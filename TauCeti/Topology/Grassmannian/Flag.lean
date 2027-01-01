@@ -10,6 +10,8 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CompleteFlag
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.BruhatCell
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.RelativePosition
 
+import TauCeti.GroupTheory.DoubleCoset.Orbits
+
 /-!
 # Forgetting a complete flag down to a plane
 
@@ -46,7 +48,7 @@ def flagProjection (x : GL (Fin N) 𝕜 ⧸ upperTriangularGroup (Fin N) 𝕜) :
   ⟨F.val i, F.property.2 i⟩
 
 /-- The underlying subspace is the corresponding term of the increasing chain. -/
-theorem coe_flagProjection (x : GL (Fin N) 𝕜 ⧸ upperTriangularGroup (Fin N) 𝕜) :
+@[simp] theorem coe_flagProjection (x : GL (Fin N) 𝕜 ⧸ upperTriangularGroup (Fin N) 𝕜) :
     (flagProjection i x).val =
       (Submodule.flagEquiv (finrank_fin_fun 𝕜) (flagQuotientEquiv 𝕜 N x)).val i :=
   (rfl)
@@ -72,7 +74,7 @@ theorem flagProjection_eq_iff {x : GL (Fin N) 𝕜 ⧸ upperTriangularGroup (Fin
     GeneralLinearGroup.mem_flagOf_iff_span_col, generalLinear_smul_standardPlane, coe_frameSpan]
   refine ⟨i, ?_⟩
   rw [Set.range_comp, Fin.range_castLE]
-  rfl
+  simp only [Fin.lt_def, Fin.val_castSucc]
 
 /-- Forgetting commutes with the general linear action. -/
 @[simp] theorem flagProjection_smul (g : GL (Fin N) 𝕜)
@@ -102,31 +104,17 @@ theorem coe_flagProjection_mk (g : GL (Fin N) 𝕜) :
 theorem coe_flagProjection_permutationGL (w : Equiv.Perm (Fin N)) :
     (flagProjection i (QuotientGroup.mk (permutationGL (k := 𝕜) w))).val =
       Pi.spanSubset 𝕜 (({l | l.castSucc < i} : Finset (Fin N)).map w.toEmbedding) := by
-  rw [coe_flagProjection_mk, Basis.flag, Submodule.map_span, Pi.spanSubset,
-    Finset.coe_map, Set.image_image, Set.image_image]
-  simp only [mulVecLin_apply, permutationGL_coe, permMatrix_mulVec,
-    Pi.basisFun_apply, Pi.single_comp_equiv, Equiv.Perm.inv_def, Equiv.symm_symm,
-    Equiv.coe_toEmbedding, Finset.coe_filter, Finset.mem_univ, true_and]
+  rw [coe_flagProjection_mk, Pi.spanSubset, map_flag_permutationGL]
 
 /-- Projecting a Bruhat cell gives the upper triangular orbit of its coordinate plane. -/
 theorem image_flagProjection_bruhatCell (w : Equiv.Perm (Fin N)) :
     flagProjection i '' bruhatCell 𝕜 w = MulAction.orbit (upperTriangularGroup (Fin N) 𝕜)
       (flagProjection i (QuotientGroup.mk (permutationGL (k := 𝕜) w))) := by
-  rw [bruhatCell_def, Set.image_image]
-  ext V
-  rw [MulAction.mem_orbit_iff]
-  constructor
-  · rintro ⟨g, hg, rfl⟩
-    obtain ⟨a, ha, b, hb, rfl⟩ := DoubleCoset.mem_doubleCoset.mp hg
-    dsimp only
-    rw [QuotientGroup.mk_mul_of_mem _ hb, flagProjection_mk, flagProjection_mk, mul_smul]
-    exact ⟨⟨a, ha⟩, rfl⟩
-  · rintro ⟨a, rfl⟩
-    refine ⟨a.val * permutationGL w, DoubleCoset.mem_doubleCoset.mpr
-      ⟨a.val, a.property, 1, (upperTriangularGroup _ _).one_mem, (mul_one _).symm⟩, ?_⟩
-    dsimp only
-    rw [flagProjection_mk, flagProjection_mk, mul_smul]
-    rfl
+  rw [bruhatCell_def, ← preimage_orbit_eq_doubleCoset,
+    Set.image_preimage_eq _ QuotientGroup.mk_surjective]
+  unfold MulAction.orbit
+  rw [← Set.range_comp]
+  simp only [Function.comp_def, Subgroup.smul_def, flagProjection_smul]
 
 /-- The pivot set of a projected flag remembers the values, but not the order,
 of the first `i` entries in its Bruhat permutation. -/
@@ -188,16 +176,18 @@ theorem mem_range_pi_flagProjection_iff (V : (j : Fin (N + 1)) → finiteGrassma
     dsimp only
     rw [coe_flagProjection, hF]
 
-variable [TopologicalSpace 𝕜] [IsTopologicalRing 𝕜]
+variable [TopologicalSpace 𝕜]
 
 @[fun_prop]
 theorem continuous_flagProjection : Continuous (flagProjection (𝕜 := 𝕜) i) := by
-  apply QuotientGroup.isOpenQuotientMap_mk.continuous_comp_iff.mp
-  simp only [Function.comp_def, flagProjection_mk]
-  exact continuous_id.smul continuous_const
+  apply (QuotientGroup.isQuotientMap_mk _).continuous_iff.mpr
+  simp only [Function.comp_def, flagProjection_mk, generalLinear_smul_standardPlane]
+  refine continuous_frameSpan.comp (Continuous.subtype_mk ?_ _)
+  exact continuous_pi fun j ↦ continuous_pi fun l ↦
+    Units.continuous_val.matrix_elem l (Fin.castLE (Nat.le_of_lt_succ i.isLt) j)
 
 /-- Each Grassmannian has the quotient topology for its forgetful map from complete flags. -/
-theorem isOpenQuotientMap_flagProjection [IsOpenUnits 𝕜] :
+theorem isOpenQuotientMap_flagProjection [IsTopologicalRing 𝕜] [IsOpenUnits 𝕜] :
     IsOpenQuotientMap (flagProjection (𝕜 := 𝕜) i) := by
   refine ⟨flagProjection_surjective i, continuous_flagProjection i, ?_⟩
   apply IsOpenMap.of_comp QuotientGroup.isOpenQuotientMap_mk.continuous
