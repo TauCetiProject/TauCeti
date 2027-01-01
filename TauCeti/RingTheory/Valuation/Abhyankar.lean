@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Valuation.Extension
 import Mathlib.RingTheory.KrullDimension.Field
 import TauCeti.Algebra.BigOperators.Finsupp.ZPow
 import TauCeti.Algebra.GroupWithZero.Range
+import TauCeti.GroupTheory.Subgroup.AdditiveRank
 import TauCeti.Order.KrullDimension
 import TauCeti.RingTheory.AlgebraicIndependent.Basic
 import TauCeti.RingTheory.Valuation.Height
@@ -58,6 +59,9 @@ height when its restriction to `K` does.
   such elements.
 * `Valuation.HasExtension.lift_rank_add_lift_trdeg_le`: the Abhyankar inequality
   `rr(Γ_L / Γ_K) + trdeg(κ_L / κ_K) ≤ trdeg(L / K)`.
+* `Valuation.HasExtension.rank_valueGroup_add_trdeg_le_rank_add_trdeg`: the same inequality with
+  the value groups of the valuation subrings of `K` and `L`, in the additive form
+  `rr(Γ_L) + trdeg(κ_L / κ_K) ≤ rr(Γ_K) + trdeg(L / K)`, in `ℕ∞`.
 * `Valuation.HasExtension.lift_rank_add_lift_trdeg_le_of_forall_exists_map_sub_lt`: the same with
   `trdeg(E / K)` on the right, for a `K`-algebra `E` that approximates `L`.
 * `Valuation.HasExtension.lift_rank_add_lift_trdeg_le_of_forall_exists_map_sub_algebraMap_lt`: the
@@ -363,6 +367,57 @@ theorem lift_rank_add_lift_trdeg_le :
     ⟨y, by simpa [pos_iff_ne_zero] using hy⟩
 
 end Valuation.HasExtension
+
+namespace Valuation
+
+variable {K : Type u} {Γ₀ : Type v} [Field K] [LinearOrderedCommGroupWithZero Γ₀]
+
+/-- The value group of a valuation `v` on a field, as a subgroup of the units of its codomain, has
+the rank over `ℤ` of the value group of the valuation subring of `v`. -/
+theorem lift_rank_valueGroup_eq_lift_rank_valuationSubring (v : Valuation K Γ₀) :
+    Cardinal.lift.{u} (Module.rank ℤ (Additive v.valueGroup)) =
+      Cardinal.lift.{v} (Module.rank ℤ (Additive v.valuationSubring.ValueGroupˣ)) :=
+  (v.isEquiv_valuation_valuationSubring.orderMonoidIso.toMulEquiv.trans
+    ((MulEquiv.subgroupCongr (MonoidWithZeroHom.valueGroup_eq_top_of_surjective _
+      v.valuationSubring.valuation_surjective)).trans
+        Subgroup.topEquiv)).toAdditive.toIntLinearEquiv.lift_rank_eq
+
+namespace HasExtension
+
+variable {L : Type*} [Field L] [Algebra K L] {Γ₁ : Type*} [LinearOrderedCommGroupWithZero Γ₁]
+  (vK : Valuation K Γ₀) (vL : Valuation L Γ₁) [vK.HasExtension vL]
+
+/-- **The Abhyankar inequality, additive form.** If `vL` extends `vK`, then the rational rank of
+the value group of `L`, plus the transcendence degree of the residue field extension, is at most
+the rational rank of the value group of `K` plus the transcendence degree of `L / K`:
+`rr(Γ_L) + trdeg(κ_L / κ_K) ≤ rr(Γ_K) + trdeg(L / K)`. The value groups are those of the valuation
+subrings, and the two sides are compared in `ℕ∞`. -/
+theorem rank_valueGroup_add_trdeg_le_rank_add_trdeg :
+    ((Module.rank ℤ (Additive vL.valuationSubring.ValueGroupˣ)).toENat +
+      (Algebra.trdeg (ResidueField vK.valuationSubring)
+        (ResidueField vL.valuationSubring)).toENat : ℕ∞) ≤
+      (Module.rank ℤ (Additive vK.valuationSubring.ValueGroupˣ)).toENat +
+        (Algebra.trdeg K L).toENat := by
+  have h := OrderHomClass.mono Cardinal.toENat (lift_rank_add_lift_trdeg_le vK vL)
+  simp only [map_add, Cardinal.toENat_lift] at h
+  -- `Γ_L` has the rank of `Γ_L / Γ_K` plus the rank of the image `H` of `Γ_K`.
+  set H := (vL.comap (algebraMap K L)).valueGroup.subgroupOf vL.valueGroup
+  have hH := congrArg Cardinal.toENat ((Subgroup.subgroupOfEquivOfLe
+    (valueGroup_comap_le vL (algebraMap K L))).trans (val_isEquiv_comap (vR := vK)
+      (vA := vL)).symm.orderMonoidIso.toMulEquiv).toAdditive.toIntLinearEquiv.lift_rank_eq
+  have hK := congrArg Cardinal.toENat (lift_rank_valueGroup_eq_lift_rank_valuationSubring vK)
+  have hL := congrArg Cardinal.toENat (lift_rank_valueGroup_eq_lift_rank_valuationSubring vL)
+  simp only [Cardinal.toENat_lift] at hH hK hL
+  rw [← hK, ← hL, ← Subgroup.rank_additive_quotient_add_rank_additive H, map_add, hH]
+  calc _ = (Module.rank ℤ (Additive vK.valueGroup)).toENat +
+        ((Module.rank ℤ (Additive (vL.valueGroup ⧸ H))).toENat +
+          (Algebra.trdeg (ResidueField vK.valuationSubring)
+            (ResidueField vL.valuationSubring)).toENat) := by ring
+    _ ≤ _ := add_le_add le_rfl h
+
+end HasExtension
+
+end Valuation
 
 namespace ValuationSubring
 

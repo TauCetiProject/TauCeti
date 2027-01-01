@@ -43,6 +43,8 @@ and about `U ∩ κ(p)` on `R / p`, as in arguments by induction on the height.
   `Valuation.centerIdeal` on `R` is the maximal ideal.
 * `ValuationSubring.dominates_iff_isLocalHom`: domination as a local homomorphism `R → V`
   compatible with the maps to `K`.
+* `ValuationSubring.Dominates.exists_isLocalHom_algebraMap`: a dominating valuation subring is an
+  `R`-algebra with `R → V` a local homomorphism.
 * `ValuationSubring.dominates_iff_le_toLocalSubring`: for a local subring, domination is
   Mathlib's domination order on `LocalSubring K`.
 * `ValuationSubring.exists_dominates`: every local ring mapping to `K` is dominated by a valuation
@@ -132,6 +134,14 @@ when `R → V` is a local homomorphism. -/
 theorem dominates_iff_isLocalHom [Algebra R V] [IsScalarTower R V K] :
     V.Dominates R ↔ IsLocalHom (algebraMap R V) :=
   dominates_iff_isLocalHom_of_coe_eq _ fun r ↦ (IsScalarTower.algebraMap_apply R V K r).symm
+
+/-- A valuation subring dominating `R` carries an `R`-algebra structure, compatible with the map
+to `K`, for which `R → V` is a local homomorphism. -/
+theorem Dominates.exists_isLocalHom_algebraMap (hV : V.Dominates R) :
+    ∃ (_ : Algebra R V) (_ : IsScalarTower R V K), IsLocalHom (algebraMap R V) := by
+  obtain ⟨h, hl⟩ := dominates_iff_exists_isLocalHom_codRestrict.mp hV
+  let : Algebra R V := ((algebraMap R K).codRestrict V h).toAlgebra
+  exact ⟨this, .of_algebraMap_eq fun _ ↦ rfl, hl⟩
 
 variable (K R) in
 /-- **Existence of a dominating valuation**: every local ring with a map to a field `K` is
