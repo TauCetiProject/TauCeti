@@ -117,8 +117,6 @@ private theorem ord_norm_eq_finsum_of_isAffineOpen_of_ne_zero
   have : IsScalarTower Γ(Y, V) (Y.presheaf.stalk y) X.functionField := .of_algebraMap_eq' rfl
   have : IsScalarTower Γ(Y, V) Γ(X, f ⁻¹ᵁ V) X.functionField :=
     .of_algebraMap_eq' (f.functionFieldMap_comp_algebraMap_comp_germ V (f ⁻¹ᵁ V) le_rfl hy)
-  have : IsFractionRing Γ(X, f ⁻¹ᵁ V) X.functionField :=
-    functionField_isFractionRing_of_isAffineOpen X _ hU
   -- The points of the fibre, indexed by the primes of `B₀` over `p`.
   let x (q : p.primesOver Γ(X, f ⁻¹ᵁ V)) : X := hU.fromSpec ⟨q.val, q.property.1⟩
   have hxU (q : p.primesOver Γ(X, f ⁻¹ᵁ V)) : x q ∈ f ⁻¹ᵁ V := hU.fromSpec_mem _
