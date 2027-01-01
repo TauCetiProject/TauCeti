@@ -54,6 +54,8 @@ projective.
   not `π` is surjective.
 * `BialgHom.HasConjugationWeight.mapDomain_mem_levi_cocharacter_iff`: a point `x(a)` of a subgroup
   `𝔾ₐ` normalized through the character `α` lies in `Z_G(λ)` if and only if `⟨α, ψ⟩ = 0` or `a = 0`.
+* `BialgHom.HasConjugationWeight.mapDomain_mem_unipotent_cocharacter_iff`: the point `x(a)` lies in
+  `U_G(λ)` if and only if `0 < ⟨α, ψ⟩` or `a = 0`.
 * `BialgHom.leviDefiningHopfIdeal_cocharacter_le_ker` and
   `BialgHom.parabolicDefiningHopfIdeal_cocharacter_le_ker`: `D(X) → G` factors through `Z_G(λ)`
   and `P_G(λ)`.
@@ -231,6 +233,65 @@ theorem exists_comp_eq_mk_parabolic_comp_conjugationCoeff_zero
   exact hψ h hh
 
 end Limit
+
+section Unipotent
+
+open AdditiveGroup Cocharacter LaurentPolynomial
+
+variable {R H X A : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommGroup X] [CommRing A]
+  [Algebra R A] {x : H →ₐc[R] SymmetricAlgebra R R} {π : H →ₐc[R] MonoidAlgebra R X} {α : X}
+
+/-- If `0 < ⟨α, ψ⟩`, then conjugation by `ψ(t)` multiplies the parameter of `x` by a positive power
+of `t`, which tends to `0`. Hence `x` lies in the dynamic unipotent subgroup of `ψ`. -/
+private theorem HasConjugationWeight.mapDomain_mem_unipotent_cocharacter
+    (h : x.HasConjugationWeight π α) (ψ : X →* Multiplicative ℤ)
+    (hα : 0 < DiagonalizableGroup.pairing α ψ) (a : A) :
+    x.mapDomain (gaPointsMulEquiv.symm (.ofAdd a)) ∈ unipotent A (π.cocharacter ψ) := by
+  obtain ⟨n, hn⟩ := Int.eq_ofNat_of_zero_le hα.le
+  have hn0 : n ≠ 0 := by rintro rfl; simp [hn] at hα
+  have hF : ofPolyPoint A (x.mapDomain
+      (gaPointsMulEquiv.symm (.ofAdd (Polynomial.C a * Polynomial.X ^ n)))) =
+      conjugate A (π.cocharacter ψ) (x.mapDomain (gaPointsMulEquiv.symm (.ofAdd a))) := by
+    have h := h.pointsHom_mul_mapDomain ψ (genericUnit A) (C a)
+    rw [hn] at h
+    rw [conjugate_apply, constPoint_apply, ← AlgHom.mapValue_apply, ofPolyPoint_def,
+      mapValue_mapDomain_gaPointsMulEquiv_symm, mapValue_mapDomain_gaPointsMulEquiv_symm,
+      IsScalarTower.coe_toAlgHom', ← LaurentPolynomial.C_eq_algebraMap, genericPoint_eq_pointsHom,
+      h, mul_inv_cancel_right]
+    refine congrArg (fun b ↦ x.mapDomain (gaPointsMulEquiv.symm (.ofAdd b))) ?_
+    rw [mul_comm]
+    simp
+  refine mem_unipotent_iff.mpr ⟨mem_parabolic_of_eq hF, ?_⟩
+  rw [limit_apply, extend_unique hF, evalZeroPoint_def, mapValue_mapDomain_gaPointsMulEquiv_symm,
+    AlgHom.restrictScalars_apply, map_mul, map_pow, Polynomial.aeval_X, zero_pow hn0, mul_zero,
+    ofAdd_zero, map_one, map_one]
+
+/-- **A subgroup `𝔾ₐ` in the dynamic unipotent subgroup of a cocharacter.** Let `x : 𝔾ₐ → G` be a
+closed subgroup that `D(X)` normalizes through the character `α`, and let `ψ` be a cocharacter of
+`D(X)`. The point `x(a)` lies in the dynamic unipotent subgroup of the cocharacter of `ψ` exactly
+when `0 < ⟨α, ψ⟩` or `a = 0`. -/
+theorem HasConjugationWeight.mapDomain_mem_unipotent_cocharacter_iff
+    (h : x.HasConjugationWeight π α) (hx : Function.Surjective x) (ψ : X →* Multiplicative ℤ)
+    (a : A) :
+    x.mapDomain (gaPointsMulEquiv.symm (.ofAdd a)) ∈ unipotent A (π.cocharacter ψ) ↔
+      0 < DiagonalizableGroup.pairing α ψ ∨ a = 0 := by
+  refine ⟨fun hu ↦ (lt_or_ge 0 _).imp_right fun hle ↦ ?_, ?_⟩
+  · rcases hle.eq_or_lt with h0 | hlt
+    · have h₁ := eq_one_of_mem_unipotent_of_mem_levi hu
+        ((h.mapDomain_mem_levi_cocharacter_iff hx ψ a).mpr (.inl h0))
+      simpa using mapDomain_injective_of_surjective x hx (h₁.trans (map_one _).symm)
+    · -- Otherwise `x(a)` also lies in the dynamic unipotent subgroup of `ψ⁻¹`.
+      have h' := h.mapDomain_mem_unipotent_cocharacter ψ⁻¹ (by simpa using hlt) a
+      rw [cocharacter_inv] at h'
+      have h₁ := Subgroup.disjoint_def.mp (disjoint_unipotent_parabolic_oppositeCocharacter _) hu
+        (unipotent_le_parabolic h')
+      simpa using mapDomain_injective_of_surjective x hx (h₁.trans (map_one _).symm)
+  · rintro (hα | rfl)
+    · exact h.mapDomain_mem_unipotent_cocharacter ψ hα a
+    · rw [ofAdd_zero, map_one, map_one]
+      exact one_mem _
+
+end Unipotent
 
 /-! ### Lie algebras -/
 

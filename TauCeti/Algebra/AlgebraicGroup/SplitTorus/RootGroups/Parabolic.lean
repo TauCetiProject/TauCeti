@@ -1,0 +1,123 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Diagonalizable
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Points
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
+
+/-!
+# Dynamic subgroups of cocharacters of a split torus, compared through the roots
+
+Let `T` be a split maximal torus of an affine group `G` with root groups `x_i` for a root datum, and
+let `ψ` and `ψ'` be cocharacters of `T`. This file compares the dynamic subgroups `U(ψ)`, `P(ψ)` and
+`P(ψ')` of `G` through the signs of the pairings `⟨α_i, ψ⟩` and `⟨α_i, ψ'⟩` with the roots.
+
+The point `x_i(a)` lies in `U(ψ)` if and only if `⟨α_i, ψ⟩ > 0` or `a = 0`, over every commutative
+algebra. For a smooth group and points over a field, the Lie algebras of the base change decide the
+inclusions: `P(ψ) ⊆ P(ψ')` if `⟨α_i, ψ'⟩ ≥ 0` whenever `⟨α_i, ψ⟩ ≥ 0`, and `U(ψ) ⊆ P(ψ')` if
+`⟨α_i, ψ'⟩ ≥ 0` whenever `⟨α_i, ψ⟩ > 0`. The first inclusion needs `G` connected over the field,
+because `P(ψ)` is the whole group for `ψ = 1`.
+
+## Main results
+
+* `TauCeti.SplitMaximalTorus.RootGroups.rootPoints_mem_unipotent_cocharacter_iff`: the root groups
+  in `U(ψ)`.
+* `TauCeti.SplitMaximalTorus.RootGroups.parabolic_cocharacter_le_parabolic_cocharacter`: the
+  inclusion `P(ψ) ⊆ P(ψ')` over a field.
+* `TauCeti.SplitMaximalTorus.RootGroups.unipotent_cocharacter_le_parabolic_cocharacter`: the
+  inclusion `U(ψ) ⊆ P(ψ')` over a field.
+
+## References
+
+* B. Conrad, O. Gabber and G. Prasad, *Pseudo-reductive Groups*, §2.1.
+-/
+
+public section
+
+open CategoryTheory TauCeti.Cocharacter
+open scoped TensorProduct
+
+universe u v w
+
+namespace TauCeti.SplitMaximalTorus.RootGroups
+
+variable {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R} {r : ℕ} {ι : Type v} {Y : Type w}
+  [AddCommGroup Y]
+
+section RootPoints
+
+variable [Algebra.FiniteType R H] {T : SplitMaximalTorus R H r}
+  {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} (D : T.RootGroups P)
+  {A : Type*} [CommRing A] [Algebra R A]
+
+/-- **The root groups in the dynamic unipotent subgroup of a cocharacter of the torus.** The point
+`x_i(a)` lies in the dynamic unipotent subgroup of the cocharacter of `ψ` exactly when
+`0 < ⟨α_i, ψ⟩` or `a = 0`. -/
+@[simp]
+theorem rootPoints_mem_unipotent_cocharacter_iff
+    (ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ) (i : ι) (a : A) :
+    D.rootPoints i (.ofAdd a) ∈ unipotent A (T.coordinateMap.hom.cocharacter ψ) ↔
+      0 < DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ ∨ a = 0 := by
+  rw [rootPoints_ofAdd]
+  exact (D.hasConjugationWeight i).mapDomain_mem_unipotent_cocharacter_iff (D.rootHom_surjective i)
+    ψ a
+
+end RootPoints
+
+section Field
+
+variable [Algebra.Smooth R H] {T : SplitMaximalTorus R H r}
+  {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} (D : T.RootGroups P)
+  (K : Type u) [Field K] [Algebra R K]
+  {ψ ψ' : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ}
+
+include D
+
+/-- **Inclusion of dynamic parabolic subgroups over a field.** If `⟨α_i, ψ'⟩ ≥ 0` for every root
+`α_i` with `⟨α_i, ψ⟩ ≥ 0`, then the dynamic parabolic subgroup of `ψ` lies in that of `ψ'` on points
+over every field `K` over `R` with `G_K` connected. -/
+theorem parabolic_cocharacter_le_parabolic_cocharacter [ConnectedSpace (PrimeSpectrum (K ⊗[R] H))]
+    (h : ∀ i, 0 ≤ DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ →
+      0 ≤ DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ') :
+    parabolic K (T.coordinateMap.hom.cocharacter ψ) ≤
+      parabolic K (T.coordinateMap.hom.cocharacter ψ') := by
+  intro g hg
+  rw [← baseChangePointsMulEquiv_mem_parabolic_iff (S := K),
+    ← BialgHom.cocharacter_monoidAlgebraBaseChange, ← hom_baseChange_coordinateMap,
+    BialgHom.mem_parabolic_iff_toIdeal_le_ker] at hg ⊢
+  refine (HopfIdeal.toIdeal_le_toIdeal.mpr ?_).trans hg
+  refine (BialgHom.parabolicDefiningHopfIdeal_cocharacter_le_iff (H := .of K (K ⊗[R] H))
+    (T.baseChange K).coordinateMap.hom ψ ψ').mpr fun χ hχ ↦ ?_
+  obtain ⟨i, rfl⟩ := D.nontrivialAdjointWeights_baseChange_subset_range_root K hχ
+  exact h i
+
+/-- **A dynamic unipotent subgroup inside a dynamic parabolic subgroup over a field.** If
+`⟨α_i, ψ'⟩ ≥ 0` for every root `α_i` with `⟨α_i, ψ⟩ > 0`, then the dynamic unipotent subgroup of `ψ`
+lies in the dynamic parabolic subgroup of `ψ'` on points over every field `K` over `R`. -/
+theorem unipotent_cocharacter_le_parabolic_cocharacter
+    (h : ∀ i, 0 < DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ →
+      0 ≤ DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ') :
+    unipotent K (T.coordinateMap.hom.cocharacter ψ) ≤
+      parabolic K (T.coordinateMap.hom.cocharacter ψ') := by
+  intro g hg
+  rw [← baseChangePointsMulEquiv_mem_unipotent_iff (S := K),
+    ← BialgHom.cocharacter_monoidAlgebraBaseChange, ← hom_baseChange_coordinateMap,
+    BialgHom.mem_unipotent_iff_toIdeal_le_ker] at hg
+  rw [← baseChangePointsMulEquiv_mem_parabolic_iff (S := K),
+    ← BialgHom.cocharacter_monoidAlgebraBaseChange, ← hom_baseChange_coordinateMap,
+    BialgHom.mem_parabolic_iff_toIdeal_le_ker]
+  refine (HopfIdeal.toIdeal_le_toIdeal.mpr ?_).trans hg
+  refine BialgHom.parabolicDefiningHopfIdeal_cocharacter_le_unipotentDefiningHopfIdeal_cocharacter
+    (H := .of K (K ⊗[R] H)) (T.baseChange K).coordinateMap.hom fun χ hχ ↦ ?_
+  obtain ⟨i, rfl⟩ := D.nontrivialAdjointWeights_baseChange_subset_range_root K hχ
+  exact h i
+
+end Field
+
+end TauCeti.SplitMaximalTorus.RootGroups

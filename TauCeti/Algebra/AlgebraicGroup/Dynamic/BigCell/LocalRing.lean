@@ -24,6 +24,10 @@ local `k`-algebra `A`:
 (`BialgHom.exists_mapValue_mul_mul_eq_of_vanishingIdeal_eq_bot`). It is enough to use the elements
 `g` of a fixed Zariski dense subgroup of `G(k)`.
 
+Over any base ring, a point of `G` over a local ring lies in the cell as soon as its image under
+some local homomorphism to a local ring does, for instance over a field containing the residue field
+(`BialgHom.exists_unipotent_mul_parabolic_eq_of_mapValue_of_isLocalHom`).
+
 The proof moves the closed point of `Spec A` into the cell by a rational translation. As `A` is
 local, the whole translated point then factors through the cell.
 
@@ -40,6 +44,30 @@ open WithConv TauCeti TauCeti.Cocharacter
 universe u v
 
 namespace BialgHom
+
+/-- **Membership in the big cell is an open condition at the closed point.** Let `λ` be a
+cocharacter of a smooth affine group `G` over a commutative ring `R`, and let `φ : A → B` be a local
+homomorphism of `R`-algebras to a local ring, such as a field. If the image under `φ` of a point
+`x ∈ G(A)` is a product `u q` with `u ∈ U_G(λ)(B)` and `q ∈ P_G(-λ)(B)`, then `x` is such a product
+over `A`. -/
+theorem exists_unipotent_mul_parabolic_eq_of_mapValue_of_isLocalHom {R H : Type u} [CommRing R]
+    [CommRing H] [HopfAlgebra R H] [Algebra.Smooth R H] (l : H →ₐc[R] LaurentPolynomial R)
+    {A : Type v} [CommRing A] [Algebra R A] {B : Type*} [CommRing B] [IsLocalRing B] [Algebra R B]
+    (φ : A →ₐ[R] B) [IsLocalHom φ] {x : WithConv (H →ₐ[R] A)} {u q : WithConv (H →ₐ[R] B)}
+    (hu : u ∈ unipotent B l) (hq : q ∈ parabolic B l.oppositeCocharacter)
+    (hx : u * q = AlgHom.mapValue φ x) :
+    ∃ u' ∈ unipotent A l, ∃ q' ∈ parabolic A l.oppositeCocharacter, u' * q' = x := by
+  obtain ⟨d, hd⟩ := (l.exists_comp_bigCellCoordinateMap_eq_iff (g := (u * q).ofConv)).mpr
+    ⟨u, hu, q, hq, toConv_ofConv _⟩
+  -- The closed point of `Spec B` has a principal open neighbourhood `f` in `G` inside the cell.
+  obtain ⟨f, hf, hcell⟩ := l.exists_forall_isUnit_exists_unipotent_mul_parabolic_eq
+    ((IsLocalRing.maximalIdeal B).comap d.toRingHom)
+  refine hcell x (isUnit_of_map_unit φ _ ?_)
+  have h : d (l.bigCellCoordinateMap f) = φ (x.ofConv f) :=
+    (DFunLike.congr_fun hd f).trans (by rw [hx, AlgHom.mapValue_apply, ofConv_toConv,
+      AlgHom.comp_apply])
+  rw [← h]
+  exact IsLocalRing.notMem_maximalIdeal.mp hf
 
 variable {k H : Type u} [Field k] [CommRing H] [HopfAlgebra k H] [Algebra.Smooth k H]
 

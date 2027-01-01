@@ -14,6 +14,7 @@ import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.AdjointWei
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Ideals
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Unipotent
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
 import TauCeti.AlgebraicGeometry.GroupScheme.Diagonalizable.Smooth
@@ -63,6 +64,12 @@ so a split torus whose Lie algebra contains `𝔤_1` contains every central subg
   and only if `ψ` pairs nonnegatively with its adjoint weights.
 * `BialgHom.parabolicDefiningHopfIdeal_cocharacter_le_iff`: the inclusion between the dynamic
   parabolic subgroups of two cocharacters, in terms of the adjoint weights.
+* `BialgHom.le_unipotentDefiningHopfIdeal_cocharacter_of_adjointWeightSpace_le`: a smooth subgroup
+  contains the dynamic unipotent subgroup of `ψ` if its Lie algebra contains the weight spaces that
+  pair positively with `ψ`.
+* `BialgHom.parabolicDefiningHopfIdeal_cocharacter_le_unipotentDefiningHopfIdeal_cocharacter`: a
+  criterion for the dynamic unipotent subgroup of one cocharacter to lie in the dynamic parabolic
+  subgroup of another.
 * `BialgHom.le_parabolicDefiningHopfIdeal_cocharacter_of_adjointWeightSpace_le`: a smooth subgroup
   containing the diagonalizable subgroup contains the dynamic parabolic subgroup of `ψ` if its Lie
   algebra contains the weight spaces on which `ψ` is nonnegative.
@@ -147,6 +154,40 @@ theorem leviDefiningHopfIdeal_cocharacter_comp_mkBialgHom_le_iff {X : Type w} [C
     leviDefiningHopfIdeal_eq_map_of_surjective _ hsurj, cocharacter_comp]
   exact (HopfIdeal.map_eq_bot_iff_le_ker _ _ hsurj).trans
     (by rw [HopfIdeal.kerOfSurjective_mkBialgHom]) |>.symm
+
+/-! ### The dynamic unipotent subgroup -/
+
+/-- **A smooth subgroup contains a dynamic unipotent subgroup as soon as its Lie algebra does.** Let
+`I` cut out a smooth closed subgroup `Q` of an affine group `G` of finite type over a field of any
+characteristic, let `D(X) → Q` be a homomorphism and let `ψ` be a cocharacter of `D(X)`. If
+`Lie Q` contains the weight spaces of `D(X)` on `Lie G` for all characters `χ` with `⟨χ, ψ⟩ > 0`,
+then `Q` contains the dynamic unipotent subgroup of `ψ`. Neither `G` nor `Q` has to be connected,
+and `G` need not be smooth. -/
+theorem le_unipotentDefiningHopfIdeal_cocharacter_of_adjointWeightSpace_le
+    {X : Type w} [CommGroup X] {π : H →ₐc[k] MonoidAlgebra k X} {I : HopfIdeal k H}
+    [Algebra.Smooth k (H ⧸ I.toIdeal)]
+    (hI : I.toIdeal ≤ RingHom.ker (π : H →ₐ[k] MonoidAlgebra k X).toRingHom)
+    {ψ : X →* Multiplicative ℤ}
+    (h : ∀ χ, 0 < DiagonalizableGroup.pairing χ ψ →
+      (Derivation.adjointWeightSpace π χ).map
+        (Derivation.cotangentLinearEquiv (R := k) (A := H) (B := k)).toLinearMap ≤
+          (I.lieSubalgebra (B := k)).toSubmodule) :
+    I ≤ (π.cocharacter ψ).unipotentDefiningHopfIdeal := by
+  have hker : I.toIdeal ≤ RingHom.ker (π.cocharacter ψ).toAlgHom.toRingHom := fun x hx ↦ by
+    rw [← cocharacter_id_comp]
+    exact (congrArg ((BialgHom.id k (MonoidAlgebra k X)).cocharacter ψ) (hI hx)).trans (map_zero _)
+  -- `I ∩ U(ψ)` is the dynamic unipotent subgroup of `ψ` in `I`, so it is smooth.
+  have : Algebra.Smooth k (H ⧸ ((π.cocharacter ψ).unipotentDefiningHopfIdeal ⊔ I).toIdeal) := by
+    rw [sup_comm]
+    exact (smoothCommHopfAlgProperty_iff _).mp <|
+      smoothCommHopfAlgProperty_quotient_sup_unipotentDefiningHopfIdeal hker <|
+        (smoothCommHopfAlgProperty_iff _).mpr inferInstance
+  refine HopfIdeal.le_of_lieSubalgebra_le_of_geometricallyConnected_of_smooth
+    (K := _root_.CommHopfAlgCat.of k H)
+    (geometricallyConnectedCommHopfAlgProperty_quotient_unipotentDefiningHopfIdeal _) ?_
+  rw [← LieSubalgebra.toSubmodule_le_toSubmodule,
+    lieSubalgebra_unipotentDefiningHopfIdeal_cocharacter_toSubmodule]
+  simpa only [Submodule.map_iSup, iSup_le_iff] using h
 
 /-! ### The dynamic parabolic subgroup -/
 
@@ -261,6 +302,26 @@ theorem le_parabolicDefiningHopfIdeal_cocharacter_of_adjointWeightSpace_le
   rw [← LieSubalgebra.toSubmodule_le_toSubmodule,
     lieSubalgebra_parabolicDefiningHopfIdeal_cocharacter_toSubmodule]
   simpa only [Submodule.map_iSup, iSup_le_iff] using h
+
+/-- **A dynamic unipotent subgroup inside a dynamic parabolic subgroup.** Let `ψ` and `ψ'` be
+cocharacters of a diagonalizable group `D(X)` with a homomorphism `D(X) → G`, for a smooth affine
+group `G` over a field. If `⟨χ, ψ'⟩ ≥ 0` for every nontrivial adjoint weight `χ` with
+`⟨χ, ψ⟩ > 0`, then the dynamic unipotent subgroup of `ψ` lies in the dynamic parabolic subgroup of
+`ψ'`. -/
+theorem parabolicDefiningHopfIdeal_cocharacter_le_unipotentDefiningHopfIdeal_cocharacter
+    (π : H →ₐc[k] MonoidAlgebra k X) {ψ ψ' : X →* Multiplicative ℤ}
+    (h : ∀ χ ∈ Derivation.nontrivialAdjointWeights π, 0 < DiagonalizableGroup.pairing χ ψ →
+      0 ≤ DiagonalizableGroup.pairing χ ψ') :
+    parabolicDefiningHopfIdeal (π.cocharacter ψ') ≤
+      (π.cocharacter ψ).unipotentDefiningHopfIdeal := by
+  refine le_unipotentDefiningHopfIdeal_cocharacter_of_adjointWeightSpace_le
+    (π.parabolicDefiningHopfIdeal_cocharacter_le_ker ψ') fun χ hχ ↦ ?_
+  refine (Submodule.map_mono ?_).trans
+    (lieSubalgebra_parabolicDefiningHopfIdeal_cocharacter_toSubmodule π ψ').ge
+  by_cases hbot : Derivation.adjointWeightSpace π χ = ⊥
+  · exact hbot ▸ bot_le
+  · have hχ1 : χ ≠ 1 := by rintro rfl; simp at hχ
+    exact le_iSup₂_of_le χ (h χ (Derivation.mem_nontrivialAdjointWeights.mpr ⟨hχ1, hbot⟩) hχ) le_rfl
 
 /-! ### Centralizers of cocharacters of a diagonalizable subgroup -/
 

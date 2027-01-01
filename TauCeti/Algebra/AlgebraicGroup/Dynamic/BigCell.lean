@@ -56,7 +56,9 @@ compares it with the product with two factors
 (`BialgHom.tripleBigCellAlgEquiv_parabolicBigCellCoordinateMap`). A point factors through it exactly
 when it is a product of points of the three subgroups in that order
 (`BialgHom.exists_comp_tripleBigCellCoordinateMap_eq_iff`), and the three factors are unique
-(`TauCeti.Cocharacter.eq_of_unipotent_mul_levi_mul_unipotent_eq`).
+(`TauCeti.Cocharacter.eq_of_unipotent_mul_levi_mul_unipotent_eq`). The products of points
+of the two opposite parabolic subgroups have this form
+(`TauCeti.Cocharacter.exists_unipotent_mul_levi_mul_unipotent_eq_of_mem_parabolic`).
 
 For formally smooth groups over any base ring all three multiplication maps are formally étale; see
 `TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell.FormallyEtale`. For smooth groups over any base
@@ -345,6 +347,20 @@ theorem exists_comp_tripleBigCellCoordinateMap_eq_iff {A : Type*} [CommRing A] [
   · rintro ⟨v, hv, z, hz, u, hu, hvzu⟩
     rw [← levi_oppositeCocharacter] at hz
     exact ⟨v * z, mul_mem (unipotent_le_parabolic hv) (levi_le_parabolic hz), u, hu, hvzu⟩
+
+/-- **The products of two opposite dynamic parabolic subgroups lie in the big cell.** A product of a
+point of `P_G(-λ)` and a point of `P_G(λ)` is a product of points of `U_G(-λ)`, `Z_G(λ)` and
+`U_G(λ)`, in that order. -/
+theorem _root_.TauCeti.Cocharacter.exists_unipotent_mul_levi_mul_unipotent_eq_of_mem_parabolic
+    {A : Type*} [CommRing A] [Algebra R A] {l : H →ₐc[R] LaurentPolynomial R}
+    {p q : WithConv (H →ₐ[R] A)} (hp : p ∈ parabolic A l.oppositeCocharacter)
+    (hq : q ∈ parabolic A l) :
+    ∃ v ∈ unipotent A l.oppositeCocharacter, ∃ z ∈ levi A l, ∃ u ∈ unipotent A l,
+      v * z * u = p * q := by
+  have hy := limit_mem_levi (A := A) ⟨p, hp⟩
+  rw [levi_oppositeCocharacter] at hy
+  exact ⟨_, mul_limit_inv_mem_unipotent hp, _, mul_mem hy (limit_mem_levi (A := A) ⟨q, hq⟩),
+    _, limit_inv_mul_mem_unipotent hq, by group⟩
 
 local notation "Q₁" => Bialgebra.Quotient.mkBialgHom
   l.oppositeCocharacter.unipotentDefiningHopfIdeal.toIdeal
