@@ -13,8 +13,8 @@ public import TauCeti.RepresentationTheory.OrbitSpace
 public import Mathlib.Topology.Homeomorph.Defs
 import Mathlib.Algebra.Module.Submodule.Union
 import Mathlib.Analysis.Convex.Topology
-import Mathlib.Order.Filter.Finite
 import Mathlib.RepresentationTheory.Stabilizer
+import TauCeti.Algebra.Order.Field.Pi
 import TauCeti.Analysis.Convex.ZeroLocus
 import TauCeti.LinearAlgebra.Reflection
 
@@ -206,18 +206,6 @@ theorem _root_.Convex.subset_closure_inter_openChamber [TopologicalSpace V] [Con
   exact add_pos_of_nonneg_of_pos (mul_nonneg ha.le (mem_closedChamber.1 (hKC hk) i))
     (mul_pos hb (hc i))
 
-/-- Finitely many positive reals stay positive after adding a small positive multiple of any other
-reals. -/
-private theorem exists_pos_forall_pos_add_mul [Finite ι] (a b : ι → ℝ) :
-    ∃ t : ℝ, 0 < t ∧ ∀ i, 0 < a i → 0 < a i + t * b i := by
-  have hev : ∀ᶠ t in 𝓝 (0 : ℝ), ∀ i, 0 < a i → 0 < a i + t * b i :=
-    eventually_all.2 fun i ↦ eventually_imp_distrib_left.2 fun hi ↦ by
-      have hc : Continuous fun t : ℝ ↦ a i + t * b i := by fun_prop
-      exact (hc.tendsto 0).eventually (lt_mem_nhds (by simpa using hi))
-  obtain ⟨t, ht, ht0⟩ := ((hev.filter_mono nhdsWithin_le_nhds).and
-    (self_mem_nhdsWithin : Set.Ioi (0 : ℝ) ∈ 𝓝[>] 0)).exists
-  exact ⟨t, ht0, ht⟩
-
 /-- A point `y` of the closed chamber of a regular `x₀` moves into the closed chamber in every
 direction `v` lying on the side of `x₀` of the walls through `y`, for small positive times. -/
 private theorem exists_pos_add_smul_mem_closedChamber [Finite ι] {y v : V}
@@ -231,7 +219,7 @@ private theorem exists_pos_add_smul_mem_closedChamber [Finite ι] {y v : V}
   by_cases hi : α i y = 0
   · rw [hi, zero_mul, zero_add]
     exact mul_nonneg ht0.le (hv i hi)
-  · exact (ht i ((mem_closedChamber.1 hy i).lt_of_ne (mul_ne_zero hi (hx₀ i)).symm)).le
+  · exact (ht i (.inl ((mem_closedChamber.1 hy i).lt_of_ne (mul_ne_zero hi (hx₀ i)).symm))).le
 
 /-- If there is a regular point, every point `y` lies in the closed chamber of a regular point,
 namely of `y + t • x₀` for small `t > 0`. -/
@@ -242,7 +230,7 @@ private theorem exists_forall_apply_ne_zero_and_mem_closedChamber [Finite ι]
     fun i ↦ α i y * α i x₀
   have hpos (i : ι) (hi : α i y ≠ 0) : 0 < α i y * α i (y + t • x₀) := by
     rw [map_add, map_smul, smul_eq_mul, mul_add, mul_left_comm]
-    exact ht i (mul_self_pos.2 hi)
+    exact ht i (.inl (mul_self_pos.2 hi))
   refine ⟨y + t • x₀, fun i ↦ ?_, mem_closedChamber.2 fun i ↦ ?_⟩
   · by_cases hi : α i y = 0
     · rw [map_add, map_smul, smul_eq_mul, hi, zero_add]
