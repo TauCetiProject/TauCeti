@@ -70,7 +70,8 @@ permutes the root functionals, and permutes the coroots compatibly, preserving t
   linear forms which pair like the coroots and the roots.
 * `RootPairing.reflection_indexNeg_neg` says the reflection in `-β` is the reflection in `β`.
 * `RootPairing.root_weylGroupToPerm_eq_add` says the action preserves decompositions of roots as
-  sums of two roots.
+  sums of two roots, and `RootPairing.root_weylGroupToPerm_eq_smul_iff` that it preserves the
+  relation that one root is a given multiple of another.
 * `RootPairing.weylGroup.mk_reflection_eq_ofIdx` identifies the Weyl-group subtype element
   constructed from `Equiv.reflection P i` with `weylGroup.ofIdx P i`.
 * `RootPairing.weylGroup.ofIdx_mul_self` says a simple reflection is an involution, and
@@ -85,6 +86,8 @@ permutes the root functionals, and permutes the coroots compatibly, preserving t
 * `RootPairing.weylGroup.smul_sub_mem_rootSpan` says every Weyl-group element moves each weight by
   an element of the root span, and `RootPairing.weylGroup.mk_rootSpan_smul` that the Weyl group acts
   trivially on the weights modulo the root span.
+* `RootPairing.weylGroup.coweightEquiv_symm_sub_mem_corootSpan` says every Weyl-group element moves
+  each coweight by an element of the coroot span.
 * `RootPairing.weylGroup.toLinearMap_smul_apply_of_mem_corootKer_flip` says the Weyl group
   preserves the pairing with a coweight killed by every root.
 * `RootPairing.weylGroup.smul_mem_iff_of_forall_mapsTo` says a set of weights mapped into itself
@@ -458,6 +461,12 @@ lemma root_weylGroupToPerm_eq_add (w : P.weylGroup) {i j k : ι}
   rw [← P.weylGroup_apply_root w k, ← P.weylGroup_apply_root w i, ← P.weylGroup_apply_root w j,
     hk, smul_add]
 
+/-- A Weyl-group element preserves the relation that one root is a given multiple of another. -/
+lemma root_weylGroupToPerm_eq_smul_iff (w : P.weylGroup) {i j : ι} {c : R} :
+    P.root (P.weylGroupToPerm w j) = c • P.root (P.weylGroupToPerm w i) ↔
+      P.root j = c • P.root i := by
+  rw [← P.weylGroup_apply_root, ← P.weylGroup_apply_root, ← smul_comm w, smul_left_cancel_iff]
+
 section
 
 /-- A simple reflection of the Weyl group is the corresponding reflection of the root pairing. -/
@@ -533,6 +542,14 @@ theorem weylGroup.smul_sub_mem_rootSpan (w : P.weylGroup) (x : M) :
     | one => exact one_mem _
     | mul a b ha hb iha ihb => exact mul_mem iha ihb
   simpa only [image_univ] using weylGroup.smul_sub_mem_span_of_mem_closure_ofIdx hw x
+
+variable {P} in
+/-- Every element of the Weyl group, in its contragredient action on the coweight space, moves each
+coweight by an element of the coroot span. -/
+theorem weylGroup.coweightEquiv_symm_sub_mem_corootSpan (w : P.weylGroup) (y : N) :
+    (w : P.Aut).coweightEquiv.symm y - y ∈ P.corootSpan R := by
+  rw [← P.weylGroupFlipEquiv_smul, ← P.rootSpan_flip]
+  exact weylGroup.smul_sub_mem_rootSpan _ y
 
 variable {P} in
 /-- A linear map vanishing on the roots takes the same value throughout each Weyl orbit. -/
