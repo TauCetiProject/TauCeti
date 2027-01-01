@@ -46,6 +46,8 @@ C⋆-module norm `‖x‖ = √‖∑' i, ⟪x i, x i⟫_A‖`.
 * `TauCeti.hilbertSum.single A E i`: the inclusion of the `i`-th summand, as an adjointable map
   whose adjoint is the coordinate projection `x ↦ x i` (`TauCeti.hilbertSum.adjoint_single_apply`).
   The inclusions are isometries with mutually orthogonal ranges.
+* `TauCeti.hilbertSum.inner_sub_sum_single_self`: the inner square of `x` minus a finite
+  truncation.
 * `TauCeti.hilbertSum.hasSum_single`: every `x` is the sum `∑ i, single i (x i)`, and therefore
   the finitely supported families are dense (`TauCeti.hilbertSum.dense_setOf_finite_support`) and
   a closed subspace containing every summand is everything
@@ -472,6 +474,19 @@ theorem adjoint_single_comp_single_of_ne {i j : ι} (h : i ≠ j) :
 theorem isometry_single (i : ι) : Isometry (single A E i) :=
   AdjointableMap.isometry_of_adjoint_comp_self_eq_id (adjoint_single_comp_single i)
 
+/-- The inner square of `x` minus its truncation to a finite set `s` of coordinates is
+`⟪x, x⟫ - ∑ i ∈ s, ⟪x i, x i⟫`. -/
+theorem inner_sub_sum_single_self (x : hilbertSum A E) (s : Finset ι) :
+    ⟪x - ∑ i ∈ s, single A E i (x i), x - ∑ i ∈ s, single A E i (x i)⟫_A =
+      ⟪x, x⟫_A - ∑ i ∈ s, ⟪x i, x i⟫_A := by
+  refine HasSum.unique (hasSum_inner _ _) ?_
+  have hs : HasSum (fun j ↦ if j ∈ s then ⟪x j, x j⟫_A else 0) (∑ i ∈ s, ⟪x i, x i⟫_A) := by
+    simpa using hasSum_sum_of_ne_finset_zero (L := SummationFilter.unconditional ι)
+      (f := fun j ↦ if j ∈ s then ⟪x j, x j⟫_A else 0) (s := s) fun j hj ↦ by simp [hj]
+  convert (hasSum_inner x x).sub hs using 1
+  funext j
+  by_cases hj : j ∈ s <;> simp [hj]
+
 /-- Every element of the Hilbert direct sum is the sum of its coordinates, included through the
 summands. Density of the finitely supported families follows: see
 `TauCeti.hilbertSum.dense_setOf_finite_support`. -/
@@ -479,15 +494,7 @@ theorem hasSum_single (x : hilbertSum A E) : HasSum (fun i ↦ single A E i (x i
   rw [HasSum, tendsto_iff_norm_sub_tendsto_zero]
   have key (s : Finset ι) : ‖∑ i ∈ s, single A E i (x i) - x‖ =
       √‖⟪x, x⟫_A - ∑ i ∈ s, ⟪x i, x i⟫_A‖ := by
-    rw [norm_eq_sqrt_norm_inner_self (A := A)]
-    congr 2
-    refine HasSum.unique (hasSum_inner _ _) ?_
-    have hs : HasSum (fun j ↦ if j ∈ s then ⟪x j, x j⟫_A else 0) (∑ i ∈ s, ⟪x i, x i⟫_A) := by
-      simpa using hasSum_sum_of_ne_finset_zero (L := SummationFilter.unconditional ι)
-        (f := fun j ↦ if j ∈ s then ⟪x j, x j⟫_A else 0) (s := s) fun j hj ↦ by simp [hj]
-    convert (hasSum_inner x x).sub hs using 1
-    funext j
-    by_cases hj : j ∈ s <;> simp [hj]
+    rw [norm_sub_rev, norm_eq_sqrt_norm_inner_self (A := A), inner_sub_sum_single_self]
   simp_rw [key]
   simpa using ((tendsto_const_nhds (x := ⟪x, x⟫_A)).sub (hasSum_inner x x)).norm.sqrt
 
