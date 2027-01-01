@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Coalgebra.GroupLike
 public import Mathlib.RingTheory.DedekindDomain.Basic
 public import TauCeti.Algebra.HopfAlgebra.Form.BaseChange
+public import TauCeti.QuantumGroups.HalfAlgebra.Serre.CoefficientRing.Laurent
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Coproduct
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Specialization
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.Specialization
@@ -33,6 +34,9 @@ cases, for every Cartan datum.
 * `R` is an algebra over a localization of `A` which is a Dedekind domain
   (`IsIntegralFormTensorSeparated.of_isDedekindDomain`,
   `IsIntegralFormTensorSeparated.of_isScalarTower`).
+* In particular, `R` is the Serre coefficient ring or a field of any characteristic in which
+  the Laurent parameter has infinite multiplicative order
+  (`IsIntegralFormTensorSeparated.of_isGenericQuantumParameter`).
 * `R` is arbitrary and `U_A` is flat over `A`. Flatness of `U_A` is not proved here.
 
 ## Main definitions
@@ -123,6 +127,20 @@ instance [Module.Flat ℤ[T;T⁻¹] (integralForm D (FractionRing ℤ[T;T⁻¹])
 factors through the principal ideal domain `ℚ[v, v⁻¹]`. -/
 instance [Algebra ℚ R] : IsIntegralFormTensorSeparated D R :=
   .of_rat_algebra (span_integralForm_fractionRing_eq_top D) R
+
+/-- Tensor separation holds over the Serre coefficient ring for every Cartan datum. -/
+instance : IsIntegralFormTensorSeparated D SerreCoefficientRing :=
+  .of_isDedekindDomain D _ (Algebra.algebraMapSubmonoid ℤ[T;T⁻¹] serreCoefficientDenominators)
+
+open SerreCoefficientRing in
+/-- Tensor separation holds over every field of any characteristic in which the Laurent
+parameter has infinite multiplicative order. -/
+theorem IsIntegralFormTensorSeparated.of_isGenericQuantumParameter
+    (K : Type*) [Field K] [Algebra ℤ[T;T⁻¹] K]
+    (h : IsGenericQuantumParameter (laurentParameter K)) : IsIntegralFormTensorSeparated D K := by
+  let := laurentAlgebra K h
+  have := isScalarTower_laurentAlgebra K h
+  exact .of_isScalarTower (R := SerreCoefficientRing) D K
 
 variable [IsIntegralFormTensorSeparated D R]
 

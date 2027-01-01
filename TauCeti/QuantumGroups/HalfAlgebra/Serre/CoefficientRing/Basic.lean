@@ -321,6 +321,19 @@ theorem map_laurentEval_laurentQuantumFactorial {K : Type*} [Field K]
   rw [f.map_laurentEval_laurentQuantumFactorial (u := parameter ^ d) (by
     rw [h]; exact ((isGenericQuantumParameter_apply_parameter f).pow hd).sub_inv_ne_zero), h]
 
+/-- At every positive power of the parameter, a divided power belongs to a submodule over
+the Serre coefficient ring exactly when the corresponding ordinary power does. -/
+theorem _root_.Submodule.quantumDividedPower_mem_iff
+    {K A : Type*} [Field K] [Algebra SerreCoefficientRing K] [Semiring A]
+    [Algebra K A] [Module SerreCoefficientRing A] [IsScalarTower SerreCoefficientRing K A]
+    (S : Submodule SerreCoefficientRing A) {d : ℕ} (hd : 0 < d) (x : A) (n : ℕ) :
+    quantumDividedPower (algebraMap SerreCoefficientRing K (parameter : SerreCoefficientRing) ^ d)
+      x n ∈ S ↔ x ^ n ∈ S := by
+  rw [quantumDividedPower_def, ← map_laurentEval_laurentQuantumFactorial _ hd,
+    ← (isUnit_laurentEval_laurentQuantumFactorial hd n).unit_spec, ← map_units_inv,
+    algebraMap_smul]
+  exact S.smul_mem_iff_of_isUnit (Units.isUnit _)
+
 /-- A subalgebra over the localized coefficient ring contains the quantum divided powers of its
 elements at every power `v ^ d`. For `d > 0` the quantum factorials there are units. For `d = 0` the
 divided powers of positive exponent are zero, because `[1] = 0` at the parameter `1`. -/
@@ -334,11 +347,7 @@ theorem _root_.Subalgebra.quantumDividedPower_mem_of_parameter_pow {K A : Type*}
   · cases n with
     | zero => rw [quantumDividedPower_zero]; exact S.one_mem
     | succ n => simp [quantumDividedPower_def, quantumFactorial_def, quantumInteger_def]
-  obtain ⟨c, hc⟩ := isUnit_laurentEval_laurentQuantumFactorial hd n
-  rw [quantumDividedPower_def,
-    ← map_laurentEval_laurentQuantumFactorial (algebraMap SerreCoefficientRing K) hd n, ← hc,
-    ← map_units_inv, algebraMap_smul]
-  exact S.smul_mem (S.pow_mem hx n) _
+  exact (S.toSubmodule.quantumDividedPower_mem_iff (K := K) hd x n).mpr (S.pow_mem hx n)
 
 end SerreCoefficientRing
 

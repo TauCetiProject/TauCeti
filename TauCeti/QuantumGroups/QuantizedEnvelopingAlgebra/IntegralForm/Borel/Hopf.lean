@@ -149,8 +149,7 @@ private theorem map_val_sum_smul_tmul (B : Subalgebra R (IntegralFormBaseChange 
         ((x a : IntegralFormBaseChange D R) ⊗ₜ[R] (y a : IntegralFormBaseChange D R)) := by
   rw [map_sum]
   refine sum_congr rfl fun a _ => ?_
-  rw [← algebraMap_smul R (c a) (x a ⊗ₜ[R] y a), map_smul, algebraMap_smul,
-    Algebra.TensorProduct.map_tmul, Subalgebra.coe_val]
+  rw [AlgHom.map_smul_of_tower, Algebra.TensorProduct.map_tmul, Subalgebra.coe_val]
 
 section Restricted
 
