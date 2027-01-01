@@ -20,8 +20,14 @@ for every function `h` on `G`, the function `w ↦ h(ψ(w))`, where `h` is appli
 `G(k)`-coordinate, has values in a finitely generated `R`-submodule of `k` and is continuous for the
 module topology of this submodule (`TauCeti.FGContinuous`).
 
-For a field `R` over which `k` is algebraic this expresses that `ψ` is continuous with a finite
-coefficient model on `W`. Suppose that `G` has a model over `R`, with coordinate ring
+The submodule depends on `h`, but it is the same for all of `W`. Fargues and Scholze, and
+`Representation.IsFGContinuous`, only ask for such a submodule on each compact subset of `W`. For a
+general ring `R` the condition used here is stronger. For example, the homomorphism from the discrete
+group `ℤ` to `𝔾ₘ(ℚ_ℓ)` with `1 ↦ ℓ` satisfies the condition on compact subsets for `R = ℤ_ℓ`, but
+its values are unbounded, so it is not FG-continuous over `ℤ_ℓ` in the present sense.
+
+For a field `R` over which `k` is algebraic, FG-continuity expresses that `ψ` is continuous with a
+finite coefficient model on `W`. Suppose that `G` has a model over `R`, with coordinate ring
 `A ⊆ H` of finite type over `R`. Then there is one finite extension `E` of `R` in `k` such that all
 the `G(k)`-coordinates of the values of `ψ` on `W` are `E`-points of the model
 (`TauCeti.Langlands.LArthurHom.IsFGContinuous.exists_finiteDimensional`). No model is chosen in the
@@ -42,7 +48,7 @@ definition.
 * D. Ciubotaru, M. Harris, *On the generalized Ramanujan and Arthur conjectures over function
   fields*, arXiv:2311.15300, §1.2.
 * L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*, §VIII.1, for
-  the continuity condition.
+  the notion of an FG-continuous function.
 -/
 
 public section
@@ -64,7 +70,9 @@ section Def
 variable {η : W →* Q} (R : Type*) [CommRing R] [TopologicalSpace R] [Algebra R k]
 
 /-- An Arthur homomorphism `ψ` is **FG-continuous** over `R` on `W` if each coordinate function of
-`G`, applied to the `G(k)`-coordinate of `ψ(w)`, is an FG-continuous function of `w`. -/
+`G`, applied to the `G(k)`-coordinate of `ψ(w)`, is an FG-continuous function of `w`. The condition
+is on all of `W` and not only on its compact subsets, unlike that of
+`Representation.IsFGContinuous`. -/
 def IsFGContinuous (ψ : LArthurHom ρ η) : Prop :=
   ∀ h : H, FGContinuous R fun w ↦ (ψ.weil w).left.ofConv h
 

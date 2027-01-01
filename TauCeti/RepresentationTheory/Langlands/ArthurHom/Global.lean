@@ -49,7 +49,7 @@ place of `E` above `P`. It is a semisimple class in the component of `Frob_P`, i
 the lift of Frobenius, and it descends to conjugacy classes of weak global Arthur homomorphisms.
 Another embedding `j` replaces it by its conjugate by a value of `ψ` on `W_F`. This element need not
 lie in `G(k)`, so the class itself can change, as `Frob_P` does; it does not change if `η` is
-trivial, as for a split group.
+trivial. For a split group one can arrange this by taking `Q` trivial.
 
 ## Main definitions
 
@@ -192,8 +192,8 @@ theorem exists_satakeClass_atPlace_eq (h : (ψ.atPlace j).IsUnramified) :
     (ψ.commute_weil_algebraicHom u _).inv_left.eq]
 
 variable {ψ j} in
-/-- If `W_F` acts trivially, as for a split group, then the Satake evaluation at `P` does not depend
-on the embedding. -/
+/-- If `η` is trivial, as one can arrange for a split group by taking `Q` trivial, then the Satake
+evaluation at `P` does not depend on the embedding. -/
 theorem satakeClass_atPlace_eq_of_forall_eq_one (h : (ψ.atPlace j).IsUnramified)
     (hη : ∀ w, η w = 1) (v : kˣ) : (ψ.atPlace j').satakeClass v = (ψ.atPlace j).satakeClass v := by
   obtain ⟨u, hu⟩ := exists_satakeClass_atPlace_eq j' h
