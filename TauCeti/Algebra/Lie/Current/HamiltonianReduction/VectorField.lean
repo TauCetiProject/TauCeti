@@ -134,39 +134,29 @@ theorem completedOperPoisson_residueFunctional_residueFunctional (a b : R⸨X⸩
   ext N : 1
   let _ : Invertible (2 : Stage Unit R N) :=
     invertibleTwoOfRingHom (algebraMap R (Stage Unit R N))
-  set D := relativeLaurentSeriesDerivation R (Stage Unit R N)
-  set q := genericTuple Unit R N ()
-  let g := HahnSeries.mapAlgHom (Γ := ℤ) (Algebra.ofId R (Stage Unit R N))
   -- `g` extends the scalars of Laurent series from `R` to the stage.
+  let g := HahnSeries.mapAlgHom (Γ := ℤ) (Algebra.ofId R (Stage Unit R N))
   have hg (x : R⸨X⸩) (n : ℤ) : algebraMap R (Stage Unit R N) (x.coeff n) = (g x).coeff n := by
     simp [g, Algebra.ofId_apply]
-  have hgD (x : R⸨X⸩) : g (relativeLaurentSeriesDerivation R R x) = D (g x) :=
-    (relativeLaurentSeriesDerivation_mapAlgHom _ x).symm
-  rw [← eval_genericTuple]
-  refine (eval_completedOperPoisson (q := q) _ _).trans ?_
-  -- Integrate `Res(b a q')` by parts.
-  have hI := LaurentSeries.residuePairing_eq_neg_swap (Stage Unit R N) (g b * g a) q
-  simp only [LaurentSeries.residuePairing_apply,
-    ← relativeLaurentSeriesDerivation_apply R (Stage Unit R N)] at hI
-  have key : g b * (g a * D q + 2 * (D (g a) * q) -
-      HahnSeries.C ⅟(2 : Stage Unit R N) * D (D (D (g a)))) =
-      (g b * g a * D q + q * D (g b * g a)) + (D (g a) * g b - g a * D (g b)) * q -
-        HahnSeries.C ⅟(2 : Stage Unit R N) * (g b * D (D (D (g a)))) := by
-    rw [D.leibniz, smul_eq_mul, smul_eq_mul]
-    ring
-  have hR : eval (genericTuple Unit R N) ⟨N, isPoleBound_genericTuple Unit R N⟩
-      (residueFunctional () (relativeLaurentSeriesDerivation R R a * b -
-        a * relativeLaurentSeriesDerivation R R b)) =
-      ((D (g a) * g b - g a * D (g b)) * q).coeff (-1) := by
-    rw [eval_residueFunctional, LaurentSeries.residueProductPairing_apply, map_sub, map_mul,
-      map_mul, ← hgD, ← hgD]
-  simp only [gradient_residueFunctional, Pi.single_eq_same,
-    LaurentSeries.residueProductPairing_apply, operLieDeriv_eq_relativeLaurentSeriesDerivation R,
-    HahnSeries.invOf_ofNat]
-  rw [key, map_sub, hR, AlgHom.commutes, map_mul (algebraMap R _),
-    TauCeti.map_invOf_ofNat (algebraMap R _), hg, map_mul g, hgD, hgD, hgD, HahnSeries.coeff_sub,
-    HahnSeries.coeff_add, HahnSeries.coeff_add, hI, neg_add_cancel, zero_add, HahnSeries.C_apply,
-    HahnSeries.coeff_single_zero_mul]
+  have hgD (x : R⸨X⸩) : g (relativeLaurentSeriesDerivation R R x) =
+      LaurentSeries.derivative (Stage Unit R N) (g x) := by
+    rw [← relativeLaurentSeriesDerivation_apply R, relativeLaurentSeriesDerivation_mapAlgHom]
+  have hab : g (relativeLaurentSeriesDerivation R R a * b -
+      a * relativeLaurentSeriesDerivation R R b) =
+      LaurentSeries.derivative (Stage Unit R N) (g a) * g b -
+        g a * LaurentSeries.derivative (Stage Unit R N) (g b) := by
+    rw [map_sub, map_mul, map_mul, hgD, hgD]
+  have h := residueProductPairing_operLieDeriv (g a) (g b) (genericTuple Unit R N ())
+  rw [← hab, LaurentSeries.residuePairing_apply, Function.iterate_succ_apply',
+    Function.iterate_one] at h
+  rw [← eval_genericTuple, map_sub (eval _ _), eval_residueFunctional, AlgHom.commutes,
+    map_mul (algebraMap R _), TauCeti.map_invOf_ofNat (algebraMap R _), hg, map_mul g, hgD, hgD,
+    hgD, LaurentSeries.residueProductPairing_apply, mul_comm (HahnSeries.mapAlgHom _ _),
+    ← LaurentSeries.residueProductPairing_apply]
+  refine (eval_completedOperPoisson (q := genericTuple Unit R N ()) _ _).trans ?_
+  rw [gradient_residueFunctional, gradient_residueFunctional, Pi.single_eq_same,
+    Pi.single_eq_same]
+  exact h
 
 end ProjectiveGeneralLinear
 

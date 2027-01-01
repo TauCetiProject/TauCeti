@@ -78,22 +78,15 @@ private theorem tendsto_coeff_comap_snd (v : ι → ℱ) :
     Tendsto (fun p : ι × ℤ ↦ coeff p.2 (v p.1)) (comap Prod.snd atBot) (𝓝 0) :=
   (tendsto_coeff_uncurry v).comp (tendsto_id.prodMk tendsto_const_nhds)
 
-omit [Finite ι] in
-private theorem exists_nat_forall_smul_mem (U : Set 𝒜) (hU : U ∈ 𝓝 0) :
-    ∃ N : ℕ, ∀ f : 𝒜, proj N f = 0 → ∀ x : 𝒜, RingHom.id 𝒜 f • x ∈ U := by
-  obtain ⟨N, -, hN⟩ := hasBasis_nhds_zero.mem_iff.1 hU
-  exact ⟨N, fun f hf x ↦ hN (by simp [hf])⟩
-
 /-- The derivation of a vector field, before it is known to be linear in the vector field. -/
 private def vectorFieldAux (v : ι → ℱ) : Derivation k 𝒜 𝒜 :=
-  (CompletedDifferential.lift (RingHom.id 𝒜) exists_nat_forall_smul_mem _
+  (CompletedDifferential.lift (.id 𝒜) (fun _ ↦ exists_nat_forall_mul_mem_of_mem_nhds_zero) _
     (tendsto_coeff_comap_snd v)).compDer (d ι k)
 
 private theorem continuous_vectorFieldAux_uncurry :
     Continuous fun y : (ι → ℱ) × 𝒜 ↦ vectorFieldAux y.1 y.2 :=
-  (CompletedDifferential.continuous_lift_uncurry exists_nat_forall_smul_mem
-    tendsto_coeff_comap_snd tendsto_coeff_uncurry fun p ↦
-      (continuous_coeff p.2).comp (continuous_apply p.1)).comp
+  (CompletedDifferential.continuous_lift_uncurry _ tendsto_coeff_comap_snd
+    tendsto_coeff_uncurry fun p ↦ (continuous_coeff p.2).comp (continuous_apply p.1)).comp
     (continuous_id.prodMap continuous_d)
 
 private theorem continuous_vectorFieldAux (v : ι → ℱ) : Continuous (vectorFieldAux v) :=

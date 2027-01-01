@@ -407,19 +407,16 @@ theorem lie_operFunctionLieDeriv (a b : R⸨X⸩) :
       ((mapDerivation _ (t.continuous_operFunctionLieDeriv p a)).restrictScalars K)
       (fun x ↦ by simp) (a := ofLaurentSeries ν R b) (by simp) (universalTuple R) j
     simpa [operFunctionLieDeriv_apply] using h
-  refine derivation_ext_of_continuous
-    (((t.continuous_operFunctionLieDeriv p a).comp (t.continuous_operFunctionLieDeriv p b)).sub
-      ((t.continuous_operFunctionLieDeriv p b).comp (t.continuous_operFunctionLieDeriv p a)))
-    (t.continuous_operFunctionLieDeriv p _).neg fun j m ↦ ?_
-  have h := congrFun (t.operCoordinatesLieDeriv_commutator p ∂ (ofLaurentSeries ν R a)
-    (ofLaurentSeries ν R b) (universalTuple R)) j
-  simp only [Derivation.commutator_apply, _root_.neg_apply, operFunctionLieDeriv_coord,
-    ← coeff_mapDerivation _ (t.continuous_operFunctionLieDeriv p _), hD]
-  rw [← map_sub, ← map_neg]
-  congr 1
-  simp only [Pi.sub_apply, Derivation.coe_restrictScalars, derivative_ofLaurentSeries, ← map_mul,
+  have h := t.operCoordinatesLieDeriv_commutator p ∂ (ofLaurentSeries ν R a)
+    (ofLaurentSeries ν R b) (universalTuple R)
+  simp only [Derivation.coe_restrictScalars, derivative_ofLaurentSeries, ← map_mul,
     ← map_sub] at h
-  rw [← h]
+  simp only [operFunctionLieDeriv_apply] at hD ⊢
+  rw [lie_vectorField, ← map_neg, ← h]
+  simp only [hD]
+  congr 1
+  ext1 j
+  simp only [Pi.sub_apply, Pi.neg_apply]
   abel
 
 /-- **The action on coordinates.** If `p j` has degree `d j`, then the derivation for the vector
