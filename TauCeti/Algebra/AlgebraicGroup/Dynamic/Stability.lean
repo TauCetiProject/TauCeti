@@ -222,6 +222,26 @@ theorem extend_mem_quotientPointsSubgroup {I : HopfIdeal R H} (hI : I.IsCocharac
   simpa only [ofConv_toConv, AlgHom.comp_apply, AlgHom.restrictScalars_apply,
     Polynomial.coe_toLaurentAlg, map_zero] using hz
 
+/-- The limit of a point in a closed subgroup stable under the cocharacter stays in it. -/
+theorem limit_mem_quotientPointsSubgroup {I : HopfIdeal R H} (hI : I.IsCocharacterStable l)
+    (g : parabolic A l) (hg : g.val ∈ CommHopfAlgCat.quotientPointsSubgroup
+      (_root_.CommHopfAlgCat.of R H) I (CommAlgCat.of R A)) :
+    limit A l g ∈ CommHopfAlgCat.quotientPointsSubgroup
+      (_root_.CommHopfAlgCat.of R H) I (CommAlgCat.of R A) := by
+  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff] at hg ⊢
+  intro x hx
+  rw [limit_apply_eq_coeff_conjugate, coeff_conjugate]
+  exact hg _ (HopfIdeal.isCocharacterStable_iff_coeff_mem.mp hI x hx 0)
+
+/-- Transport limit preservation to a subgroup presented by a stable Hopf ideal. -/
+theorem limit_mem_of_eq_quotientPointsSubgroup {K : Subgroup (WithConv (H →ₐ[R] A))}
+    {I : HopfIdeal R H} (hI : I.IsCocharacterStable l)
+    (he : CommHopfAlgCat.quotientPointsSubgroup (_root_.CommHopfAlgCat.of R H) I
+      (CommAlgCat.of R A) = K) :
+    ∀ g : parabolic A l, g.val ∈ K → limit A l g ∈ K := by
+  subst K
+  exact limit_mem_quotientPointsSubgroup hI
+
 end Ring
 
 end Cocharacter

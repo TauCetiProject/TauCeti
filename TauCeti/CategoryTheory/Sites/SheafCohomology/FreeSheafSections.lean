@@ -23,6 +23,8 @@ universe-lifted representable presheaves (`TauCeti.CategoryTheory.uliftFreeYoned
 
 * `TauCeti.CategoryTheory.FreeSheafSections Φ`: the identification of the morphisms out of the
   sheaves `Φ U` with sections over `U`;
+* `TauCeti.CategoryTheory.FreeSheafSections.sheafSectionsCorepresentableBy`: the sheaf `Φ U`
+  corepresents the functor of sections over `U`;
 * `TauCeti.CategoryTheory.FreeSheafSections.surjective_precomp_zero`: if restriction of sections
   along `i : U ⟶ V` is surjective, then so is `Ext⁰(Φ V, F) ⟶ Ext⁰(Φ U, F)`.
 -/
@@ -61,6 +63,35 @@ lemma equiv_symm_comp {Φ : C ⥤ Sheaf J AddCommGrpCat.{w}} (e : FreeSheafSecti
     {F G : Sheaf J AddCommGrpCat.{w}} (s : F.obj.obj (op U)) (g : F ⟶ G) :
     (e.equiv U F).symm s ≫ g = (e.equiv U G).symm (g.hom.app (op U) s) := by
   rw [AddEquiv.eq_symm_apply, e.equiv_comp, AddEquiv.apply_symm_apply]
+
+section Corepresentable
+
+variable {Φ : C ⥤ Sheaf J AddCommGrpCat.{w}} (e : FreeSheafSections Φ)
+
+/-- The free abelian sheaf `Φ U` corepresents the functor of sections over `U`. -/
+def sheafSectionsCorepresentableBy (U : C) :
+    ((sheafSections J AddCommGrpCat.{w}).obj (op U) ⋙ forget AddCommGrpCat).CorepresentableBy
+      (Φ.obj U) where
+  homEquiv := (e.equiv U _).toEquiv
+  homEquiv_comp g f := e.equiv_comp f g
+
+/-- The universal property `sheafSectionsCorepresentableBy` is the identification `equiv` of
+morphisms with sections. -/
+lemma sheafSectionsCorepresentableBy_homEquiv_apply {U : C} {F : Sheaf J AddCommGrpCat.{w}}
+    (f : Φ.obj U ⟶ F) : (e.sheafSectionsCorepresentableBy U).homEquiv f = e.equiv U F f :=
+  (rfl)
+
+/-- Under the universal properties of `Γ(V, -)` and `Γ(U, -)`, precomposition with `Φ i` is the
+restriction of sections along `i : U ⟶ V`. -/
+lemma sheafSectionsCorepresentableBy_homEquiv_map_comp {U V : C} (i : U ⟶ V)
+    {F : Sheaf J AddCommGrpCat.{w}} (f : Φ.obj V ⟶ F) :
+    (e.sheafSectionsCorepresentableBy U).homEquiv (Φ.map i ≫ f) =
+      ((sheafSections J AddCommGrpCat.{w}).map i.op).app F
+        ((e.sheafSectionsCorepresentableBy V).homEquiv f) := by
+  rw [sheafSectionsCorepresentableBy_homEquiv_apply, sheafSectionsCorepresentableBy_homEquiv_apply]
+  exact e.equiv_map_comp i f
+
+end Corepresentable
 
 /-- If restriction of sections along `i` is surjective, then so is `Ext⁰(Φ V, F) ⟶ Ext⁰(Φ U, F)`. -/
 lemma surjective_precomp_zero [HasSheafify J AddCommGrpCat.{w}]

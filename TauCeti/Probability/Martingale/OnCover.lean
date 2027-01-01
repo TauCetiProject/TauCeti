@@ -16,6 +16,7 @@ import Mathlib.Order.Interval.Finset.SuccPred
 import Mathlib.Order.SuccPred.LinearLocallyFinite
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.MeasurePreserving
+import TauCeti.MeasureTheory.Integral.Lebesgue.BiUnion
 
 /-!
 # Martingales with relatively σ-integrable levels
@@ -27,7 +28,14 @@ martingales in `Lᵖ` on infinite measure spaces even when the levels are outsid
 A function measurable for `⨅ i, ℱ i` and σ-integrable at every level is a constant martingale on
 a cover (`TauCeti.MartingaleOnCover.const`), and strongly adapted relative conditional expectations
 of one Banach-valued function that is σ-integrable at every level form a martingale on a cover
-(`MeasureTheory.StronglyAdapted.martingaleOnCover_of_isRelativeCondExp`).
+(`MeasureTheory.StronglyAdapted.martingaleOnCover_of_isRelativeCondExp`). Without strong
+adaptedness, such a family has a version that is a martingale on a cover
+(`TauCeti.exists_martingaleOnCover_ae_eq_of_isRelativeCondExp`); on σ-finite levels this applies to
+every function in `Lᵖ`, `1 ≤ p ≤ ∞` (`MeasureTheory.MemLp.exists_martingaleOnCover_ae_eq`). On a
+linear time order, a strongly `ℱ n`-measurable function `x` that is σ-integrable at the levels up to
+`n`, and has relative conditional expectations at the levels before `n`, generates a martingale on a
+cover that equals `x` from time `n` on
+(`MeasureTheory.StronglyMeasurable.exists_martingaleOnCover_eq_of_le`).
 Martingales on a cover are closed under sums,
 negatives and constant scalar multiples, under restriction of the measure to an event measurable
 at every time, under scaling of the measure by a finite constant, under sampling along a monotone
@@ -40,6 +48,9 @@ integrable levels, and it suffices that every level lie below an integrable one
 (`TauCeti.MartingaleOnCover.martingale_of_forall_exists_le_integrable`).
 Restricted by the indicator of an event measurable at every time on which the levels are
 integrable, a martingale on a cover becomes one of Mathlib's martingales.
+For pairwise almost everywhere disjoint events, each known at its own time before `n`, the integrals
+of the norm at these times over the events add up to at most the integral of the norm at time `n`
+(`TauCeti.MartingaleOnCover.tsum_setLIntegral_eNorm_le`).
 On discrete time orders, among strongly adapted processes whose later levels are σ-integrable at
 every earlier level, adjacent differences with relative conditional mean zero characterize these
 martingales. Adding an initial value to partial sums of martingale differences gives a martingale
@@ -114,6 +125,61 @@ theorem _root_.MeasureTheory.StronglyAdapted.martingaleOnCover_of_isRelativeCond
     (hu : ∀ i, IsRelativeCondExp (ℱ.le i) μ u (f i)) : MartingaleOnCover f ℱ μ :=
   ⟨hf, fun i j hij ↦ (hu j).sigmaIntegrable_of_le (ℱ.mono hij) (hσ i),
     fun i j hij ↦ (hu j).isRelativeCondExp_of_le (hu i) (ℱ.mono hij) (hσ i)⟩
+
+/-- **Martingale versions of generated families.** Let `u` have values in a Banach space and be
+σ-integrable at every level of the filtration. If every `f i` is a relative conditional expectation
+of `u` with respect to `ℱ i`, then `f` has a version `g` that is a martingale on a cover: every
+`g i` agrees almost everywhere with `f i` and is again a relative conditional expectation of `u`.
+No measurability of `f` is assumed, and the measure need not be σ-finite on the levels. -/
+theorem exists_martingaleOnCover_ae_eq_of_isRelativeCondExp [CompleteSpace E] {u : Ω → E}
+    (hσ : ∀ i, SigmaIntegrable (ℱ i) u μ) (hf : ∀ i, IsRelativeCondExp (ℱ.le i) μ u (f i)) :
+    ∃ g : ι → Ω → E, MartingaleOnCover g ℱ μ ∧ (∀ i, IsRelativeCondExp (ℱ.le i) μ u (g i)) ∧
+      ∀ i, f i =ᵐ[μ] g i := by
+  choose g hgm hfg using fun i ↦ (hf i).exists_finStronglyMeasurable_trim_ae_eq
+  have hgrel (i : ι) : IsRelativeCondExp (ℱ.le i) μ u (g i) := (hf i).congr_right (hfg i)
+  exact ⟨g, StronglyAdapted.martingaleOnCover_of_isRelativeCondExp
+    (fun i ↦ (hgm i).stronglyMeasurable) hσ hgrel, hgrel, hfg⟩
+
+/-- **Martingale versions of families generated in `Lᵖ`.** Let the measure be σ-finite on every
+level of a filtration `ℱ` and let `1 ≤ p ≤ ∞`. If every `f i` is a relative conditional expectation
+of one and the same function `u ∈ Lᵖ` with respect to `ℱ i`, then `f` has a version `g` that is a
+martingale on a cover: every `g i` agrees almost everywhere with `f i` and is again a relative
+conditional expectation of `u`. No measurability of `f` is assumed. For a function `u` that is only
+σ-integrable at every level, see `TauCeti.exists_martingaleOnCover_ae_eq_of_isRelativeCondExp`. -/
+theorem _root_.MeasureTheory.MemLp.exists_martingaleOnCover_ae_eq [CompleteSpace E]
+    [SigmaFiniteFiltration μ ℱ] {p : ℝ≥0∞} {u : Ω → E} (hu : MemLp u p μ) (hp : 1 ≤ p)
+    (hf : ∀ i, IsRelativeCondExp (ℱ.le i) μ u (f i)) :
+    ∃ g : ι → Ω → E, MartingaleOnCover g ℱ μ ∧ (∀ i, IsRelativeCondExp (ℱ.le i) μ u (g i)) ∧
+      ∀ i, f i =ᵐ[μ] g i :=
+  exists_martingaleOnCover_ae_eq_of_isRelativeCondExp (fun i ↦ hu.sigmaIntegrable (ℱ.le i) hp) hf
+
+/-- **The martingale generated by its value at time `n`.** Let `ℱ` be a filtration indexed by a
+linear order and let `x` be strongly `ℱ n`-measurable, with values in a Banach space. Suppose that
+`x` is σ-integrable at every level `i ≤ n` and has a relative conditional expectation at every level
+`i < n`. Then there is a martingale on a cover `g`, each of whose levels is a relative conditional
+expectation of `x`, with `g i = x` for every `i ≥ n`.
+
+The relative conditional expectations exist whenever the measure is σ-finite on the levels before
+`n` (`TauCeti.SigmaIntegrable.exists_isRelativeCondExp`), but this is not required. -/
+theorem _root_.MeasureTheory.StronglyMeasurable.exists_martingaleOnCover_eq_of_le [CompleteSpace E]
+    {κ : Type*} [LinearOrder κ] {ℱ : Filtration κ m} {n : κ} {x : Ω → E}
+    (hx : StronglyMeasurable[ℱ n] x) (hσ : ∀ i ≤ n, SigmaIntegrable (ℱ i) x μ)
+    (hex : ∀ i < n, ∃ f, IsRelativeCondExp (ℱ.le i) μ x f) :
+    ∃ g : κ → Ω → E, MartingaleOnCover g ℱ μ ∧ (∀ i, IsRelativeCondExp (ℱ.le i) μ x (g i)) ∧
+      ∀ i, n ≤ i → g i = x := by
+  have hσ' (i : κ) : SigmaIntegrable (ℱ i) x μ :=
+    (le_total i n).elim (hσ i) fun hni ↦ (hσ n le_rfl).mono_measurableSpace (ℱ.mono hni)
+  -- Before time `n` take a strongly measurable relative conditional expectation, then `x` itself.
+  have hk (i : κ) : ∃ k, StronglyMeasurable[ℱ i] k ∧ IsRelativeCondExp (ℱ.le i) μ x k ∧
+      (n ≤ i → k = x) := by
+    rcases lt_or_ge i n with hin | hni
+    · obtain ⟨f, hf⟩ := hex i hin
+      obtain ⟨k, hkm, hfk⟩ := hf.exists_finStronglyMeasurable_trim_ae_eq
+      exact ⟨k, hkm.stronglyMeasurable, hf.congr_right hfk, fun h ↦ absurd h hin.not_ge⟩
+    · have hxi : StronglyMeasurable[ℱ i] x := hx.mono (ℱ.mono hni)
+      exact ⟨x, hxi, (hσ' i).isRelativeCondExp_self hxi.aestronglyMeasurable, fun _ ↦ rfl⟩
+  choose g hgm hgrel hgx using hk
+  exact ⟨g, StronglyAdapted.martingaleOnCover_of_isRelativeCondExp hgm hσ' hgrel, hgrel, hgx⟩
 
 namespace MartingaleOnCover
 
@@ -277,6 +343,21 @@ theorem setLIntegral_eNorm_le (hf : MartingaleOnCover f ℱ μ) {i j : ι} (hij 
     {s : Set Ω} (hs : MeasurableSet[ℱ i] s) :
     ∫⁻ ω in s, ‖f i ω‖ₑ ∂μ ≤ ∫⁻ ω in s, ‖f j ω‖ₑ ∂μ :=
   (hf.isRelativeCondExp hij).setLIntegral_eNorm_le hs ((hf.sigmaIntegrable hij).restrict _)
+
+/-- **Norm inequality on disjoint adapted events.** If `f` is a martingale on a cover, the events
+`C k` are pairwise almost everywhere disjoint and each `C k` is known at a time `τ k ≤ n`, then
+`∑ₖ ∫⁻_{C k} ‖f (τ k)‖ ≤ ∫⁻ ‖f n‖`. The family of events need not be countable, the levels need not
+be integrable, and neither the measure nor the filtration needs to be σ-finite. -/
+theorem tsum_setLIntegral_eNorm_le {κ : Type*} (hf : MartingaleOnCover f ℱ μ) {n : ι} (τ : κ → ι)
+    (hτ : ∀ k, τ k ≤ n) {C : κ → Set Ω} (hC : ∀ k, MeasurableSet[ℱ (τ k)] (C k))
+    (hdisj : Pairwise (Function.onFun (AEDisjoint μ) C)) :
+    ∑' k, ∫⁻ ω in C k, ‖f (τ k) ω‖ₑ ∂μ ≤ ∫⁻ ω, ‖f n ω‖ₑ ∂μ :=
+  calc ∑' k, ∫⁻ ω in C k, ‖f (τ k) ω‖ₑ ∂μ
+      ≤ ∑' k, ∫⁻ ω in C k, ‖f n ω‖ₑ ∂μ :=
+        tsum_le_tsum fun k ↦ hf.setLIntegral_eNorm_le (hτ k) (hC k)
+    _ ≤ ∫⁻ ω in ⋃ k, C k, ‖f n ω‖ₑ ∂μ := tsum_setLIntegral_le_setLIntegral_iUnion₀
+        (fun k ↦ (ℱ.le _ _ (hC k)).nullMeasurableSet) hdisj _
+    _ ≤ ∫⁻ ω, ‖f n ω‖ₑ ∂μ := setLIntegral_le_lintegral _ _
 
 /-- The increment between two levels has relative conditional mean zero at the earlier level. -/
 theorem isRelativeCondExp_sub (hf : MartingaleOnCover f ℱ μ) {i j : ι} (hij : i ≤ j) :

@@ -139,7 +139,7 @@ theorem exists_mem_nhds_gaugeStabilizer_add_eq_and_mem_orbit_iff_of_stabilizerMo
   have hZ := smoothFormalAdjoint_eq_zero_and_gaugeCurvature_add_eq_iff_stabilizerMoment
     (P := P) hβ hΘ hκ o hκs hκ' hF
   refine ⟨U, hU, fun η hη ↦ (h η hη.1 ((hZ η).2 hη.2).1).1,
-    fun η hη η' hη' ↦ (h η hη.1 ((hZ η).2 hη.2).1).2 η' hη'.1 ((hZ η').2 hη'.2).1,
+    fun η hη η' hη' ↦ ((h η hη.1 ((hZ η).2 hη.2).1).2 η' hη'.1 ((hZ η').2 hη'.2).1).1,
     fun u hu η hη ↦ ⟨hUinv u hu η hη.1,
       (gaugePullback_mem_kuranishiThickening_iff_of_mem_gaugeStabilizer hΘ _ hu η).2 hη.2.1,
       ?_⟩, ?_⟩

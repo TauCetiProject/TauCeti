@@ -91,6 +91,9 @@ it is a corollary of the analytic density theorem, proved in
   `0`.
 * `TauCeti.mul_mem_representativeSubmodule`, `TauCeti.star_mem_representativeSubmodule`: the same
   closure properties for their span.
+* `TauCeti.comp_mulRight_mem_representativeSubmodule`,
+  `TauCeti.comp_mulLeft_mem_representativeSubmodule`: `𝓡(G)` is stable under translation on either
+  side.
 * `ContRepresentation.character_mem_representativeSubmodule`: characters lie in `𝓡(G)`.
 * `TauCeti.finiteDimensional_span_range_comp_mulRight`: the right translates of a function in
   `𝓡(G)` span a finite-dimensional space.
@@ -219,10 +222,9 @@ theorem finiteDimensional_span_range_comp_mulLeft {f : C(G, 𝕜)}
     FiniteDimensional 𝕜
       (Submodule.span 𝕜 (Set.range fun i ↦ f.comp (ContinuousMap.mulLeft (g i)))) :=
   finiteDimensional_span_range_comp _ (fun _ π hπ v w ↦
-    ⟨LinearMap.range (matrixCoeffₛₗ π hπ v), inferInstance, fun i ↦ by
-      refine ⟨(π (g i)).adjoint w, ?_⟩
-      ext h
-      simp [matrixCoeff_apply, ContinuousLinearMap.adjoint_inner_right]⟩) hf
+    ⟨LinearMap.range (matrixCoeffₛₗ π hπ v), inferInstance, fun i ↦
+      ⟨(π (g i)).adjoint w, by
+        rw [matrixCoeffₛₗ_apply_apply, matrixCoeff_comp_mulLeft_adjoint]⟩⟩) hf
 
 end Translation
 
@@ -284,6 +286,22 @@ theorem mem_representativeSubmodule_iff {f : C(G, 𝕜)} :
     obtain ⟨n, π, hπ, v, w, rfl⟩ := isRepresentative_iff.1 hf
     rw [← matrixCoeff_smul_right]
     exact isRepresentative_matrixCoeff _ _ _ _
+
+/-- **`𝓡(G)` is stable under right translation.** -/
+theorem comp_mulRight_mem_representativeSubmodule [SeparatelyContinuousMul G] {f : C(G, 𝕜)}
+    (hf : f ∈ representativeSubmodule 𝕜 G) (g : G) :
+    f.comp (ContinuousMap.mulRight g) ∈ representativeSubmodule 𝕜 G := by
+  obtain ⟨n, π, hπ, v, w, rfl⟩ := mem_representativeSubmodule_iff.1 hf
+  rw [matrixCoeff_comp_mulRight]
+  exact matrixCoeff_mem_representativeSubmodule _ _ _ _
+
+/-- **`𝓡(G)` is stable under left translation.** -/
+theorem comp_mulLeft_mem_representativeSubmodule [SeparatelyContinuousMul G] {f : C(G, 𝕜)}
+    (hf : f ∈ representativeSubmodule 𝕜 G) (g : G) :
+    f.comp (ContinuousMap.mulLeft g) ∈ representativeSubmodule 𝕜 G := by
+  obtain ⟨n, π, hπ, v, w, rfl⟩ := mem_representativeSubmodule_iff.1 hf
+  rw [matrixCoeff_comp_mulLeft_adjoint]
+  exact matrixCoeff_mem_representativeSubmodule _ _ _ _
 
 /-- **A product of representative functions is representative**: the product of a matrix coefficient
 of `π` and one of `ρ` is a matrix coefficient of `π ⊗ ρ`. -/

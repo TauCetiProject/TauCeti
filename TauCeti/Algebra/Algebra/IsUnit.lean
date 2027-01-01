@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Basic
 public import Mathlib.Algebra.Field.Basic
 public import Mathlib.Algebra.Group.Submonoid.Membership
+public import Mathlib.LinearAlgebra.Span.Basic
 import Mathlib.Algebra.GroupWithZero.Divisibility
 import TauCeti.Algebra.Group.Units.Basic
 
@@ -26,10 +27,18 @@ and powers of a scalar acting invertibly on `M` act invertibly. For instance, th
   in an algebra containing the scalar ring, dividing by a signed power of that unit stays
   in the scalar ring exactly when the corresponding natural power divides the numerator.
 * `Function.Injective.inv_zpow_mul_algebraMap_mem_range_iff`: the division ring formulation.
+* `Function.Injective.val_zpow_mul_algebraMap_eq_iff_of_le`: comparing two scalars multiplied by
+  integer powers of a scalar which becomes a unit in an algebra containing the scalars.
 * `IsUnit.algebraMap_of_dvd`: a divisor of a scalar mapping to a unit maps to a unit.
 * `IsUnit.algebraMap_powers`: the powers of a scalar mapping to a unit map to units.
+* `IsUnit.exists_algebraMap_div_eq_algebraMap`: in an `R`-algebra that is a division semiring,
+  the image of an element of `R` divided by the image of a unit of `R` is the image of an element
+  of `R`.
 * `IsUnit.val_unit_zpow_eq_mul_algebraMap_pow_of_le`: for a scalar `a` mapping to a unit and
   integers `m ≤ n`, the power `a ^ n` in `A` is `a ^ m` times the image of `a ^ (n - m)`.
+* `IsUnit.span_singleton_zpow_le_iff`: if the non-unit `a` of `R` maps to a unit of an algebra
+  containing `R`, then `a ^ k R ⊆ a ^ m R` for integers `m` and `k` exactly when `m ≤ k`; so these
+  submodules are pairwise different (`IsUnit.span_singleton_zpow_inj`).
 * `TauCeti.dvd_algebraMap_iff_eq_zero`: over a field, a non-unit of a commutative algebra divides no
   nonzero scalar.
 -/
@@ -74,6 +83,14 @@ theorem val_unit_zpow_eq_mul_algebraMap_pow_of_le {a : R} (h : IsUnit (algebraMa
   conv_lhs => rw [hn, zpow_add, zpow_natCast]
   simp
 
+/-- In an `R`-algebra `K` that is a division semiring, the image of `x : R` divided by the image of
+a unit `d` of `R` is the image of an element of `R`. For `R` a local ring with fraction field `K`,
+this says that a fraction whose denominator lies outside the maximal ideal is integral. -/
+theorem exists_algebraMap_div_eq_algebraMap {K : Type*} [DivisionSemiring K] [Algebra R K] {d : R}
+    (hd : IsUnit d) (x : R) : ∃ c : R, algebraMap R K x / algebraMap R K d = algebraMap R K c := by
+  obtain ⟨u, rfl⟩ := hd
+  exact ⟨x * ↑u⁻¹, by rw [map_mul, map_units_inv, div_eq_mul_inv]⟩
+
 end IsUnit
 
 /-- In an algebra containing the scalar ring, dividing by a signed power of a scalar
@@ -103,3 +120,58 @@ theorem Function.Injective.inv_zpow_mul_algebraMap_mem_range_iff
     ((π : K) ^ a)⁻¹ * algebraMap S K r ∈ (algebraMap S K).range ↔ ϖ ^ a.toNat ∣ r := by
   simpa only [Units.val_inv_eq_inv_val, Units.val_zpow_eq_zpow_val] using
     hinj.val_inv_zpow_mul_algebraMap_mem_range_iff hπ a r
+
+/-- Let a scalar `ϖ` map to a unit `π` of an algebra containing the scalars, and let `c ≤ d` be
+integers. Then the equation `π ^ c * r = π ^ d * s` for scalars `r` and `s` means that `r` is `s`
+times the natural power `ϖ ^ (d - c)`. -/
+theorem Function.Injective.val_zpow_mul_algebraMap_eq_iff_of_le
+    {S K : Type*} [CommSemiring S] [Semiring K] [Algebra S K]
+    (hinj : Function.Injective (algebraMap S K)) {ϖ : S} {π : Kˣ} (hπ : algebraMap S K ϖ = π)
+    {c d : ℤ} (hcd : c ≤ d) {r s : S} :
+    (↑(π ^ c) : K) * algebraMap S K r = (↑(π ^ d) : K) * algebraMap S K s ↔
+      r = ϖ ^ (d - c).toNat * s := by
+  have hu : IsUnit (algebraMap S K ϖ) := hπ ▸ π.isUnit
+  obtain rfl : hu.unit = π := Units.ext (hu.unit_spec.trans hπ)
+  rw [hu.val_unit_zpow_eq_mul_algebraMap_pow_of_le hcd, mul_assoc, ← map_mul, Units.mul_right_inj,
+    hinj.eq_iff]
+
+namespace IsUnit
+
+/-- For a scalar `a` mapping to a unit of an `R`-algebra, the submodules `a ^ m R` for integers `m`
+decrease. -/
+theorem span_singleton_zpow_antitone {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    {a : R} (h : IsUnit (algebraMap R A a)) :
+    Antitone fun m : ℤ ↦ Submodule.span R {((h.unit ^ m : Aˣ) : A)} := fun m k hmk ↦ by
+  refine (Submodule.span_singleton_le_iff_mem _ _).mpr <|
+    Submodule.mem_span_singleton.mpr ⟨a ^ (k - m).toNat, ?_⟩
+  rw [h.val_unit_zpow_eq_mul_algebraMap_pow_of_le hmk, Algebra.smul_def, Algebra.commutes]
+
+variable {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [FaithfulSMul R A] {a : R}
+
+/-- Let `A` be an algebra containing `R` and `a ∈ R` a non-unit that becomes a unit in `A`. Then
+`a ^ k R ⊆ a ^ m R` exactly when `m ≤ k`. -/
+theorem span_singleton_zpow_le_iff (h : IsUnit (algebraMap R A a))
+    (ha : ¬ IsUnit a) {m k : ℤ} :
+    Submodule.span R {((h.unit ^ k : Aˣ) : A)} ≤ Submodule.span R {((h.unit ^ m : Aˣ) : A)} ↔
+      m ≤ k := by
+  refine ⟨fun hle ↦ ?_, fun hmk ↦ h.span_singleton_zpow_antitone hmk⟩
+  obtain ⟨r, hr⟩ := Submodule.mem_span_singleton.mp
+    ((Submodule.span_singleton_le_iff_mem _ _).mp hle)
+  by_contra! hlt
+  -- Otherwise `a ^ (m - k)` divides `1`.
+  have h1 : 1 = a ^ (m - k).toNat * r :=
+    ((FaithfulSMul.algebraMap_injective R A).val_zpow_mul_algebraMap_eq_iff_of_le
+      h.unit_spec.symm hlt.le).mp <| by
+        rw [map_one, mul_one, ← hr, Algebra.smul_def, Algebra.commutes]
+  exact ha ((isUnit_pow_iff (by omega : (m - k).toNat ≠ 0)).mp
+    (isUnit_of_dvd_one (Dvd.intro r h1.symm)))
+
+/-- Let `A` be an algebra containing `R` and `a ∈ R` a non-unit that becomes a unit in `A`. Then
+the submodules `a ^ m R` for different integers `m` are different. -/
+theorem span_singleton_zpow_inj (h : IsUnit (algebraMap R A a)) (ha : ¬ IsUnit a) {m k : ℤ} :
+    Submodule.span R {((h.unit ^ m : Aˣ) : A)} = Submodule.span R {((h.unit ^ k : Aˣ) : A)} ↔
+      m = k := by
+  rw [le_antisymm_iff, h.span_singleton_zpow_le_iff ha, h.span_singleton_zpow_le_iff ha, and_comm,
+    ← le_antisymm_iff]
+
+end IsUnit

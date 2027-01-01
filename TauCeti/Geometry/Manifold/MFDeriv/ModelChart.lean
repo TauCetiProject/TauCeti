@@ -43,6 +43,8 @@ open set.
   atlas, `dg_y v = d(g ∘ e⁻¹)_{e y} (de_y v)`.
 * `TauCeti.mvfderiv_mfderiv_apply_of_eqOn`: if `e ∘ ι = G ∘ c` for a chart `c` of the source of
   `ι`, then `de (dι_y v) = dG_{c y} (dc_y v)`.
+* `TauCeti.bijective_mvfderiv_iff_bijective_fderiv_comp_symm`: the derivative of `g` at `y` is
+  bijective exactly when that of `g ∘ e⁻¹` at `e y` is.
 * `TauCeti.isInvertible_mfderiv_chart`: the derivative of a chart of the `C^1` maximal atlas is
   invertible, and so is the derivative of its inverse (`TauCeti.isInvertible_mfderiv_chart_symm`)
   and the derivative read in the model space (`TauCeti.isInvertible_mvfderiv_chart`).
@@ -206,6 +208,18 @@ theorem isInvertible_mvfderiv_chart (he : e ∈ IsManifold.maximalAtlas 𝓘(�
   unfold mvfderiv
   exact ContinuousLinearMap.IsInvertible.comp ⟨NormedSpace.fromTangentSpace (e y), rfl⟩
     (isInvertible_mfderiv_chart he hy)
+
+/-- **Bijectivity of a derivative through a chart of the maximal atlas.** For a chart `e` of the
+`C^1` maximal atlas and `y` in its source, the derivative of `g` at `y` is bijective exactly when
+the Fréchet derivative of `g ∘ e⁻¹` at `e y` is. -/
+theorem bijective_mvfderiv_iff_bijective_fderiv_comp_symm
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(𝕜, E) 1 M) {y : M} (hy : y ∈ e.source) (g : M → F) :
+    Bijective (mvfderiv 𝓘(𝕜, E) g y) ↔ Bijective (fderiv 𝕜 (g ∘ e.symm) (e y)) := by
+  have hcomp : ⇑(mvfderiv 𝓘(𝕜, E) g y) =
+      fderiv 𝕜 (g ∘ e.symm) (e y) ∘ mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E) e y :=
+    funext (mvfderiv_apply_eq_fderiv_comp_symm he hy g)
+  rw [hcomp]
+  exact Bijective.of_comp_iff _ (isInvertible_mfderiv_chart he hy).bijective
 
 /-- The derivative of the inverse of a chart of the `C^1` maximal atlas, at the image of a point of
 the source, inverts the derivative of the chart. -/

@@ -505,10 +505,10 @@ theorem isFloerHalfCylinder_comp_positiveEndChart_of_mem_floerPairsOfPants
     hHd (contDiffOn_of_mem_floerPairsOfPants (hKs.of_le (by simp)) (hKt.of_le (by simp)) hJ hu)
     (by simp) (fun _ hz ↦ mapsTo_of_mem_floerPairsOfPants hu hz)
     (fun _ ↦ isComplexLinearMap_of_mem_floerPairsOfPants hu) hJeq
-  exact ⟨h₁, h₂, h₃, fun ζ hζ ↦
+  exact ⟨⟨h₁, h₂, h₃, fun ζ hζ ↦
     isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_of_mem_floerPairsOfPants hKH hH hHd
       hJeq hu ((le_max_left _ _).trans hζ.1.le) ((le_max_right _ _).trans_lt hζ.1),
-    h₅.trans (setLIntegral_floerEnergyDensity_le_of_mem_floerPairsOfPants hu), huy⟩
+    h₅.trans (setLIntegral_floerEnergyDensity_le_of_mem_floerPairsOfPants hu)⟩, huy⟩
 
 end NormedSpace
 

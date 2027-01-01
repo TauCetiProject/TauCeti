@@ -43,6 +43,8 @@ linear maps.
 
 ## Main declarations
 
+* `Submodule.mem_orbit_iff_sub_mem`: the orbit of `y` consists of the points whose difference with
+  `y` lies in `p`.
 * `LinearMap.apply_eq_apply_iff_exists_smul_eq`: the fibres of a linear map with kernel `p` are
   the orbits of `Multiplicative p` acting by translations.
 * `Submodule.orbitRelQuotientAddEquiv`: the orbit space of translation by `p` is additively
@@ -93,6 +95,12 @@ theorem Submodule.orbitRel_apply_iff_sub_mem {x y : M} :
     AddAction.orbitRel p M x y ↔ x - y ∈ p :=
   (QuotientAddGroup.rightRel_apply (s := p.toAddSubgroup)).trans <| by
     rw [← sub_eq_add_neg]; exact sub_mem_comm_iff
+
+/-- A point lies in the orbit of `y` under translation by a submodule `p` exactly when its
+difference with `y` lies in `p`. -/
+@[simp]
+theorem Submodule.mem_orbit_iff_sub_mem {x y : M} : x ∈ AddAction.orbit p y ↔ x - y ∈ p :=
+  AddAction.orbitRel_apply.symm.trans p.orbitRel_apply_iff_sub_mem
 
 /-- **The fibres of a linear map with kernel `p` are the orbits of translations along `p`**, for
 the action of `p` as the multiplicative group `Multiplicative p`. -/
