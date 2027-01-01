@@ -291,8 +291,8 @@ private theorem exists_toStalkPushforwardUnit_eq (x : X) :
     ((pushforward φ).mapIso (pullbackObjUnitIso φ))).toLinearEquiv, ?_⟩
   rw [toStalkPushforwardUnit, h, Iso.toLinearMap_toLinearEquiv, Functor.mapIso_hom,
     Functor.mapIso_hom]
-  -- by definition `stalkFunctor` maps a morphism to `stalkMapCommRing` of the underlying morphism of
-  -- presheaves, and the morphism of presheaves underlying a composite is the composite
+  -- by definition `stalkFunctor` maps a morphism to `stalkMapCommRing` of the underlying morphism
+  -- of presheaves, and the morphism of presheaves underlying a composite is the composite
   exact congrArg (· ∘ₗ _) (PresheafOfModules.stalkMapCommRing_comp (S := 𝒪X.obj) x _ _)
 
 variable {φ} {N : (SheafOfModules.unit (ringCatSheaf 𝒪X)).Submodule}
