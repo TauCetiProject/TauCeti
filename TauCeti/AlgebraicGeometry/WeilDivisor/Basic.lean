@@ -33,7 +33,9 @@ support is finite.
   `coeff_pushforward_of_injective` gives the coefficient at each image point for an injective map.
   `pushforward_pullback_of_support_subset` recovers divisors supported in the range of the map.
 * `degree`, `weightedDegree`, `degreeZeroSubgroup`, `weightedDegreeZeroSubgroup`: the degrees and
-  their kernels.
+  their kernels. `weightedDegree_eq_finsum_mem_of_bijOn` computes the weighted degree as a sum over
+  a set that a map sends bijectively onto the points, such as a fundamental domain of a group
+  action on a cover of the point set.
 * `pointDifference`, `weightedPointBaseDifference`: the divisors `[x] - [y]` and
   `[x] - w x • [x₀]`. The first has degree zero; the second has weighted degree zero when
   `w x₀ = 1`.
@@ -382,6 +384,23 @@ lemma weightedDegree_eq_weight (w : X → ℤ) : weightedDegree w = Finsupp.weig
 lemma weightedDegree_apply (w : X → ℤ) (D : WeilDivisor X) :
     weightedDegree w D = D.sum fun x n => n * w x := by
   simp only [weightedDegree_eq_weight, Finsupp.weight_apply, smul_eq_mul]
+
+/-- The weighted degree is the finite sum `∑ᶠ x, D x * w x` over all points. -/
+lemma weightedDegree_eq_finsum (w : X → ℤ) (D : WeilDivisor X) :
+    weightedDegree w D = ∑ᶠ x, D x * w x := by
+  rw [weightedDegree_apply, Finsupp.sum]
+  exact (finsum_eq_sum_of_support_subset (fun x => D x * w x) fun x hx =>
+    Finsupp.mem_support_iff.2 (left_ne_zero_of_mul (Function.mem_support.1 hx))).symm
+
+/-- **The weighted degree on a fundamental domain.** If `p : Y → X` maps `S` bijectively onto `X`,
+then the weighted degree of `D` is the sum of `D (p y) * w (p y)` over `y ∈ S`. For instance, a
+divisor on the quotient of `Y` by a group action can be summed over a fundamental domain of the
+action. -/
+lemma weightedDegree_eq_finsum_mem_of_bijOn {p : Y → X} {S : Set Y}
+    (hS : Set.BijOn p S Set.univ) (w : X → ℤ) (D : WeilDivisor X) :
+    weightedDegree w D = ∑ᶠ y ∈ S, D (p y) * w (p y) := by
+  rw [weightedDegree_eq_finsum, ← finsum_mem_univ]
+  exact (finsum_mem_eq_of_bijOn p hS fun _ _ => rfl).symm
 
 @[simp]
 lemma weightedDegree_ofPoint (w : X → ℤ) (x : X) :
