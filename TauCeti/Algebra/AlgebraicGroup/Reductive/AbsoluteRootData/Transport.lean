@@ -126,9 +126,8 @@ theorem comparison_transport :
   -- By definition, the torus, the root datum and the base of the transport are `T'`, `D.rootDatum`
   -- and `D.base`. So `u` and `hu` are statements about the characters of its torus, and
   -- `Equiv.id D.rootDatum` is an equivalence with its root datum.
-  have hid : (Equiv.id D.rootDatum).weightEquiv = .refl ℤ X := by ext; simp
   have hu' : D.characterMulEquiv (D.transport hT' hu E hE) (Equiv.id D.rootDatum).weightEquiv = u :=
-    (congrArg _ hid).trans <| (D.characterMulEquiv_eq_iff _).mpr fun x ↦
+    (congrArg _ Equiv.weightEquiv_id).trans <| (D.characterMulEquiv_eq_iff _).mpr fun x ↦
       congrArg Additive.toMul (D.characterEquiv_transport_apply hT' hu E hE x)
   exact comparison_eq_iff.mpr
     ⟨isConjugation_iff.mpr <| (congrArg (HopfIdeal.IsCharacterConjugation e _ _) hu').mpr hu,
@@ -137,8 +136,10 @@ theorem comparison_transport :
 /-- The canonical comparison with the transport is the identity on the weights. -/
 theorem weightEquiv_comparison_transport :
     (D.comparison (D.transport hT' hu E hE) e).weightEquiv = .refl ℤ X := by
-  have hid : (Equiv.id D.rootDatum).weightEquiv = .refl ℤ X := by ext; simp
-  exact (congrArg Equiv.weightEquiv (D.comparison_transport hT' hu E hE)).trans hid
+  rw [comparison_transport]
+  -- `rw` does not apply, because the target of the identity is the root datum of the transport,
+  -- which is `D.rootDatum` by definition.
+  exact Equiv.weightEquiv_id
 
 /-- **The transport of an absolute root datum along an inner twist has the same Galois action** on
 the based root datum. -/
@@ -154,18 +155,21 @@ theorem galoisAction_transport (h : IsInnerTwist e) :
 values in the based automorphisms. -/
 @[simp]
 theorem basedGaloisAction_transport (h : IsInnerTwist e) :
-    (D.transport hT' hu E hE).basedGaloisAction = D.basedGaloisAction :=
-  MonoidHom.ext fun σ ↦ Subtype.ext <|
-    ((coe_basedGaloisAction_apply _ σ).trans <|
-      DFunLike.congr_fun (D.galoisAction_transport hT' hu E hE h) σ).trans
-        (D.coe_basedGaloisAction_apply σ).symm
+    (D.transport hT' hu E hE).basedGaloisAction = D.basedGaloisAction := by
+  ext σ : 2
+  rw [coe_basedGaloisAction_apply, galoisAction_transport D hT' hu E hE h]
+  -- `rw` does not apply, because the coercion is that of the based automorphisms of the base of the
+  -- transport, which is `D.base` by definition.
+  exact (D.coe_basedGaloisAction_apply σ).symm
 
 /-- The transport of an absolute root datum along an inner twist has the same Galois action on the
 weights. -/
 theorem galoisAction_transport_smul (h : IsInnerTwist e) (σ : Field.absoluteGaloisGroup k) (x : X) :
-    (D.transport hT' hu E hE).galoisAction σ • x = D.galoisAction σ • x :=
-  congrArg (fun g : D.rootDatum.Aut ↦ g • x)
-    (DFunLike.congr_fun (D.galoisAction_transport hT' hu E hE h) σ)
+    (D.transport hT' hu E hE).galoisAction σ • x = D.galoisAction σ • x := by
+  rw [galoisAction_transport D hT' hu E hE h]
+  -- The two actions on `X` are those of the automorphisms of the root datum of the transport and of
+  -- `D.rootDatum`, which are equal by definition.
+  rfl
 
 include hT' in
 /-- **Every torus of `G'` which is maximal over the algebraic closure belongs to an absolute root

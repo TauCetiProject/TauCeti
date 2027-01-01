@@ -45,6 +45,8 @@ permutations of products and powers of automorphisms is recorded.
 * `RootPairing.Equiv.symm_symm`: inverting an equivalence twice gives it back.
 * `RootPairing.Equiv.symm_comp`: the inverse of a composite is the composite of the inverses in
   the reverse order.
+* `RootPairing.Equiv.weightEquiv_id` and `RootPairing.Equiv.coweightEquiv_id`: the weight- and
+  coweight-space equivalences of the identity.
 * `RootPairing.Equiv.weightEquiv_comp` and `RootPairing.Equiv.coweightEquiv_comp`: the weight- and
   coweight-space equivalences of a composite.
 * `RootPairing.Equiv.weightEquiv_symm` and `RootPairing.Equiv.coweightEquiv_symm`: the weight- and
@@ -116,6 +118,16 @@ theorem symm_comp_self (e : P.Equiv Q) :
 theorem symm_symm (e : P.Equiv Q) :
     RootPairing.Equiv.symm Q P (RootPairing.Equiv.symm P Q e) = e := by
   ext x <;> simp [LinearEquiv.symm_apply_eq]
+
+/-- The weight-space equivalence of the identity is the identity. -/
+@[simp]
+theorem weightEquiv_id : (RootPairing.Equiv.id P).weightEquiv = .refl R M :=
+  LinearEquiv.ext fun _ ↦ rfl
+
+/-- The coweight-space equivalence of the identity is the identity. -/
+@[simp]
+theorem coweightEquiv_id : RootPairing.Equiv.coweightEquiv (RootPairing.Equiv.id P) = .refl R N :=
+  LinearEquiv.ext fun _ ↦ rfl
 
 /-- The weight-space equivalence of a composite is the composite of the weight-space
 equivalences. -/

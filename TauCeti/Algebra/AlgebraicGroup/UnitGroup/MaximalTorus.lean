@@ -130,8 +130,9 @@ theorem isMaximalTorus_baseChangeHopfIdeal_kerOfSurjective_map (L : Type u) [Fie
       simp [e])] at h
   let ε : FiniteTypeCommHopfAlgCat.baseChange (K := L) (.of k (coordinateHopfAlgebra k A)) ≅
     .of L (coordinateHopfAlgebra L (L ⊗[k] A)) := ObjectProperty.isoMk _ e
-  convert h.comapOfIso ε
-  exact (HopfIdeal.comapOfSurjective_map_of_bijective _ _
-    (ConcreteCategory.bijective_of_isIso e.hom)).symm
+  have hε : FiniteTypeCommHopfAlgCat.toBialgHom ε.hom = e.hom.hom := by
+    simp [ε, FiniteTypeCommHopfAlgCat.toBialgHom]
+  simpa only [hε, HopfIdeal.comapOfSurjective_map_of_bijective _ _
+    (ConcreteCategory.bijective_of_isIso e.hom)] using h.comapOfIso ε
 
 end TauCeti.UnitGroup

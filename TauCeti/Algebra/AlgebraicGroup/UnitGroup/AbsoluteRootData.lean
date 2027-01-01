@@ -85,8 +85,8 @@ theorem exists_absoluteRootData_torus_eq (hn : Algebra.deg k A = n + 1) {E : Typ
 
 open scoped IsMulCommutative in
 /-- **The unit group of a central division algebra `D` of degree `n + 1` has an absolute root datum
-with the root datum of `GL_{n+1}`.** The proof uses the torus of a separable maximal subfield. The
-statement with a prescribed torus is `TauCeti.UnitGroup.exists_absoluteRootData_torus_eq`. -/
+with the root datum of `GL_{n+1}`.** The statement with a prescribed torus is
+`TauCeti.UnitGroup.exists_absoluteRootData_torus_eq`. -/
 theorem exists_absoluteRootData_of_divisionRing {D : Type u} [DivisionRing D] [Algebra k D]
     [Module.Finite k D] [Algebra.IsCentral k D] (hn : Algebra.deg k D = n + 1) :
     ∃ P : AbsoluteRootData (.of k (coordinateHopfAlgebra k D))

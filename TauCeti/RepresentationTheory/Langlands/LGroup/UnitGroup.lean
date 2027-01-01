@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Pinning.RootModel
+public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Comparison
 public import TauCeti.Algebra.AlgebraicGroup.UnitGroup.AbsoluteRootData
 public import TauCeti.RepresentationTheory.Langlands.LGroup.ChangeOfPinning
 public import TauCeti.RepresentationTheory.Langlands.LGroup.GeneralLinear
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Pinning.RootModel
 import TauCeti.RepresentationTheory.Langlands.LGroup.InnerTwist
 
 /-!
@@ -49,8 +50,10 @@ variable {k : Type u} [Field k] {ι X Y : Type*} [AddCommGroup X] [AddCommGroup 
   [Algebra.Smooth R H] {p : Pinning R H (n + 1)} {W : Type*} [Group W]
   {φ : W →* Field.absoluteGaloisGroup k}
 
-/-- **The L-group of an inner twist of `GL_{n+1}` is `GL_{n+1}(K) × W`.** The isomorphism is
-`(g, w) ↦ (e(g), w)` for an isomorphism `e` of affine groups from the dual group to `GL_{n+1}`. -/
+/-- **The L-group of an inner twist `G` of `GL_{n+1}` is `GL_{n+1}(K) × W`.** The isomorphism is
+`(g, w) ↦ (e⁻¹(g), w)` for an isomorphism `e` of the coordinate Hopf algebras of the dual group and
+of `GL_{n+1}`. It is the pinned isomorphism over the canonical equivalence of the dual based root
+data, where `GL_{n+1}` is pinned as its own dual group. -/
 theorem exists_continuousMulEquiv_generalLinear_of_isInnerTwist
     {G : FiniteTypeCommHopfAlgCat.{u, u} k}
     {ψ : CommHopfAlgCat.baseChange (K := AlgebraicClosure k) G.obj ≅
@@ -63,28 +66,29 @@ theorem exists_continuousMulEquiv_generalLinear_of_isInnerTwist
     [TopologicalSpace W] :
     ∃ (e : H ≅ GeneralLinear.coordinateHopfAlgebra R (n + 1))
       (E : LGroup L.coordinate K ≃ₜ* Matrix.GeneralLinearGroup (Fin (n + 1)) K × W),
-      ∀ x, E x = (GeneralLinear.pointsMulEquiv (n + 1) (BialgHom.mapDomain e.inv.hom x.left),
-        x.right) := by
+      N.IsPinnedIso (GeneralLinear.dualRootModel R n)
+          ((GeneralLinear.absoluteRootData k n).comparison D ψ).flip e ∧
+        ∀ x, E x = (GeneralLinear.pointsMulEquiv (n + 1) (BialgHom.mapDomain e.inv.hom x.left),
+          x.right) := by
   let D₀ := GeneralLinear.absoluteRootData k n
+  -- The root datum and the base of `absoluteRootData k n` are the diagonal ones by definition. The
+  -- type `RootModel` depends on them, so `base_absoluteRootData` cannot be rewritten in it.
   let N₀ : (GeneralLinear.standardPinning R n).torus.RootModel
       (GeneralLinear.standardPinning R n).borel D₀.base.flip := GeneralLinear.dualRootModel R n
   have h₀ : (D₀.base.dualGaloisAction D₀.basedGaloisAction).comp φ = 1 := by
     rw [D₀.basedGaloisAction_eq_one_iff.mpr (GeneralLinear.galoisAction_absoluteRootData k n),
       RootPairing.Base.dualGaloisAction_one, MonoidHom.one_comp]
-  obtain ⟨e, E, -, hE⟩ := exists_continuousMulEquiv_of_isInnerTwist hψ (N₀.trivialLift h₀) L K
-  have hE' (x : LGroup L.coordinate K) :
-      E.symm x = ⟨BialgHom.mapDomain e.hom.hom x.left, x.right⟩ := by
-    rw [ContinuousMulEquiv.symm_apply_eq, hE]
-    refine SemidirectProduct.ext ?_ rfl
-    rw [← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp, ← _root_.CommHopfAlgCat.hom_comp,
-      e.inv_hom_id]
-    simp
-  exact ⟨e.symm, E.symm.trans (generalLinearContinuousMulEquiv (N₀.trivialLift_coordinate h₀) K),
-    fun x ↦ by simp [hE']⟩
+  obtain ⟨e, E, he, hE⟩ :=
+    exists_continuousMulEquiv_of_isInnerTwist hψ.symm L (N₀.trivialLift h₀) K
+  rw [← D₀.symm_comparison D, RootPairing.Equiv.flip_symm, RootPairing.Equiv.symm_symm] at he
+  exact ⟨e, E.trans (generalLinearContinuousMulEquiv (N₀.trivialLift_coordinate h₀) K), he,
+    fun x ↦ by simp [hE]⟩
 
 /-- **The L-group of the unit group of a central simple algebra `A` of degree `n + 1` is
-`GL_{n+1}(K) × W`**, which is the L-group of `GL_{n+1}`. The isomorphism is `(g, w) ↦ (e(g), w)` for
-an isomorphism `e` of affine groups from the dual group to `GL_{n+1}`. -/
+`GL_{n+1}(K) × W`**, which is the L-group of `GL_{n+1}`. The isomorphism is `(g, w) ↦ (e⁻¹(g), w)`
+for an isomorphism `e` of the coordinate Hopf algebras of the dual group and of `GL_{n+1}`. It is
+the pinned isomorphism over the canonical equivalence of the dual based root data through an inner
+twist `ψ` between the unit group and `GL_{n+1}`. -/
 theorem exists_continuousMulEquiv_generalLinear_of_deg_eq {A : Type u} [Ring A] [Algebra k A]
     [Module.Finite k A] [Algebra.IsCentral k A] [IsSimpleRing A] (hn : Algebra.deg k A = n + 1)
     {D : AbsoluteRootData (.of k (UnitGroup.coordinateHopfAlgebra k A)) ι X Y}
@@ -92,11 +96,19 @@ theorem exists_continuousMulEquiv_generalLinear_of_deg_eq {A : Type u} [Ring A] 
     (L : N.PinnedAction ((D.base.dualGaloisAction D.basedGaloisAction).comp φ))
     (K : Type*) [CommRing K] [Algebra R K] [TopologicalSpace K] [IsTopologicalRing K]
     [TopologicalSpace W] :
-    ∃ (e : H ≅ GeneralLinear.coordinateHopfAlgebra R (n + 1))
+    ∃ (ψ : CommHopfAlgCat.baseChange (K := AlgebraicClosure k)
+          (UnitGroup.coordinateHopfAlgebra k A) ≅
+        CommHopfAlgCat.baseChange (K := AlgebraicClosure k)
+          (GeneralLinear.coordinateHopfAlgebra k (n + 1)))
+      (e : H ≅ GeneralLinear.coordinateHopfAlgebra R (n + 1))
       (E : LGroup L.coordinate K ≃ₜ* Matrix.GeneralLinearGroup (Fin (n + 1)) K × W),
-      ∀ x, E x = (GeneralLinear.pointsMulEquiv (n + 1) (BialgHom.mapDomain e.inv.hom x.left),
-        x.right) :=
-  let ⟨_, hψ⟩ := UnitGroup.exists_isInnerTwist_generalLinear hn
-  exists_continuousMulEquiv_generalLinear_of_isInnerTwist hψ L K
+      IsInnerTwist ψ ∧
+        N.IsPinnedIso (GeneralLinear.dualRootModel R n)
+          ((GeneralLinear.absoluteRootData k n).comparison D ψ).flip e ∧
+        ∀ x, E x = (GeneralLinear.pointsMulEquiv (n + 1) (BialgHom.mapDomain e.inv.hom x.left),
+          x.right) :=
+  let ⟨ψ, hψ⟩ := UnitGroup.exists_isInnerTwist_generalLinear hn
+  let ⟨e, E, h⟩ := exists_continuousMulEquiv_generalLinear_of_isInnerTwist hψ L K
+  ⟨ψ, e, E, hψ, h⟩
 
 end TauCeti.Langlands.LGroup

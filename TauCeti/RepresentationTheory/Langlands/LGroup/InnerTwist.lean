@@ -41,9 +41,10 @@ composition of inner twists. It does depend on `ψ`: if `ψ` is changed by an ou
   and `TauCeti.Langlands.LGroup.innerTwistEquiv_trans`: compatibility with identities, inverses and
   composition.
 * `TauCeti.Langlands.LGroup.existsUnique_isPinnedIso_comparison`: the pinned isomorphism of dual
-  groups, over a field.
-* `TauCeti.Langlands.LGroup.exists_continuousMulEquiv_of_isInnerTwist`: over a field, inner twists
-  have isomorphic L-groups.
+  groups, if these are defined over a field `R` of characteristic zero.
+* `TauCeti.Langlands.LGroup.exists_continuousMulEquiv_of_isInnerTwist`: inner twists have isomorphic
+  L-groups, if the dual groups are defined over a field `R` of characteristic zero. The base field
+  `k` is arbitrary.
 
 ## References
 
@@ -145,10 +146,11 @@ variable {R : Type u} [Field R] [CharZero R] {H H' : _root_.CommHopfAlgCat.{u} R
   [Algebra.FiniteType R H] [Algebra.FiniteType R H'] [Algebra.Smooth R H] [Algebra.Smooth R H']
   {r : ℕ} {p : Pinning R H r} {p' : Pinning R H' r}
 
-/-- **The dual groups are isomorphic as pinned groups**, over a field of characteristic zero: for
-every isomorphism `ψ : G ≃ G'` over an algebraic closure there is exactly one pinned isomorphism of
-dual groups over the canonical equivalence of the dual based root data. It is not assumed that `ψ`
-is an inner twist. -/
+/-- **The dual groups are isomorphic as pinned groups**, if they are defined over a field `R` of
+characteristic zero: for every isomorphism `ψ : G ≃ G'` over an algebraic closure of the base field
+`k` there is exactly one pinned isomorphism of dual groups over the canonical equivalence of the
+dual based root data. The field `k` is arbitrary, and it is not assumed that `ψ` is an inner
+twist. -/
 theorem existsUnique_isPinnedIso_comparison (N : p.torus.RootModel p.borel D.base.flip)
     (N' : p'.torus.RootModel p'.borel D'.base.flip)
     (ψ : CommHopfAlgCat.baseChange (K := AlgebraicClosure k) G'.obj ≅
@@ -163,10 +165,11 @@ theorem existsUnique_isPinnedIso_comparison (N : p.torus.RootModel p.borel D.bas
       AddEquiv.ext <| N.characterEquiv.surjective.forall.mpr fun x ↦ by simp
   exact ⟨e, he', fun _ hf ↦ hf.eq he'⟩
 
-/-- **Inner twists have isomorphic L-groups**, over a field of characteristic zero. The isomorphism
-is one of topological groups, and it is `(g, w) ↦ (e⁻¹(g), w)` for the pinned isomorphism `e` of the
-dual groups over the canonical equivalence of the dual based root data. So it lies over `W`, it
-preserves the section `W → G(K) ⋊ W`, and it is algebraic on the dual group. -/
+/-- **Inner twists have isomorphic L-groups**, if the dual groups are defined over a field `R` of
+characteristic zero. The base field `k` is arbitrary. The isomorphism is one of topological groups,
+and it is `(g, w) ↦ (e⁻¹(g), w)` for the pinned isomorphism `e` of the coordinate Hopf algebras of
+the dual groups over the canonical equivalence of the dual based root data. So it lies over `W`, it
+preserves the section of `W`, and it is algebraic on the dual group. -/
 theorem exists_continuousMulEquiv_of_isInnerTwist (hψ : IsInnerTwist ψ)
     {N : p.torus.RootModel p.borel D.base.flip} {N' : p'.torus.RootModel p'.borel D'.base.flip}
     (L : N.PinnedAction ((D.base.dualGaloisAction D.basedGaloisAction).comp φ))
@@ -176,15 +179,9 @@ theorem exists_continuousMulEquiv_of_isInnerTwist (hψ : IsInnerTwist ψ)
       N.IsPinnedIso N' (RootPairing.Equiv.symm _ _ (D.comparison D' ψ).flip) e ∧
         ∀ x, E x = ⟨BialgHom.mapDomain e.inv.hom x.left, x.right⟩ := by
   obtain ⟨e, he, -⟩ := existsUnique_isPinnedIso_comparison N N' ψ
-  refine ⟨e, { innerTwistEquiv K hψ he L L' with
-    continuous_toFun := continuous_changeOfPinning ..
-    continuous_invFun := ?_ }, he, fun x ↦
-      SemidirectProduct.ext (changeOfPinning_left ..) (changeOfPinning_right ..)⟩
-  have h : Continuous (innerTwistEquiv K hψ he L L').symm := by
-    rw [changeOfPinning_symm]
-    exact continuous_changeOfPinning ..
-  -- The field `invFun` of an equivalence is the function of its inverse by definition.
-  exact h
+  exact ⟨e, changeOfPinningContinuousMulEquiv K he L L' fun w ↦
+    (D.autCongr_comparison_dualGaloisAction_of_isInnerTwist D' hψ (φ w)).symm, he, fun x ↦
+      SemidirectProduct.ext (by simp) (by simp)⟩
 
 end Field
 

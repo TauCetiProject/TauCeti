@@ -210,12 +210,12 @@ theorem finite_of_finiteDimensional {𝕜 A : Type*} [Field 𝕜] [Ring A] [Alge
     [FiniteDimensional 𝕜 A] (a : A) : (spectrum 𝕜 a).Finite :=
   (IsIntegral.of_finite 𝕜 a).finite_spectrum
 
-/-- **An integral algebra over an infinite field is spanned by its units**: for all but finitely
-many scalars `c`, the element `c - a` is a unit. -/
+/-- **An integral algebra over an infinite field is spanned by its units.** -/
 theorem _root_.Algebra.span_setOf_isUnit_eq_top (𝕜 A : Type*) [Field 𝕜] [Infinite 𝕜] [Ring A]
     [Algebra 𝕜 A] [Algebra.IsIntegral 𝕜 A] : Submodule.span 𝕜 {a : A | IsUnit a} = ⊤ := by
   refine eq_top_iff.mpr fun a _ ↦ ?_
   have ha : IsIntegral 𝕜 a := Algebra.IsIntegral.isIntegral a
+  -- The element `c - a` is a unit for all but finitely many scalars `c`.
   obtain ⟨c, hc⟩ := ha.finite_spectrum.infinite_compl.nonempty
   rw [Set.mem_compl_iff, notMem_iff_isUnit_smul_one_sub] at hc
   rw [← sub_sub_cancel (c • 1) a]
