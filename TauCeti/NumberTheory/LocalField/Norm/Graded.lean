@@ -614,23 +614,16 @@ private theorem natCard_ker_normGradedMap_succ_eq (hℓ : (finrank K L).Prime) {
   refine Nat.card_congr (E.subtypeEquiv fun g ↦ ?_)
   induction g using QuotientGroup.induction_on with | H x => ?_
   -- Write `x = 1 + a π ^ (t + 1)`; its coordinate is the residue of `a`.
-  obtain ⟨u, hu, hux⟩ :=
-    mem_unitFiltration_iff_exists.1 ((congrArg (unitFiltration L) hψ).le x.property)
-  rw [(IsDiscreteValuationRing.irreducible_iff_uniformizer _).1 hπ, Ideal.span_singleton_pow,
-    Ideal.mem_span_singleton'] at hu
-  obtain ⟨a, ha⟩ := hu
+  obtain ⟨a, ha⟩ := exists_coe_unitFiltrationToIntegerUnits_sub_one_eq_mul_pow t hπ
+    ⟨x, (congrArg (unitFiltration L) hψ).le x.property⟩
   have hxa : ((x : Lˣ) : L) = 1 + a * π ^ (t + 1) := by
-    rw [← hux, ← sub_add_cancel (u : 𝒪[L]) 1, ← ha]
-    push_cast
-    ring
+    have ha' := congrArg (fun z : 𝒪[L] ↦ (z : L)) ha
+    push_cast [coe_unitFiltrationToIntegerUnits] at ha'
+    linear_combination ha'
   have hE : E (QuotientGroup.mk x) = residue 𝒪[L] a := by
     simp only [E, Equiv.trans_apply, MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv,
       unitFiltrationGradedCongr_mk, AddEquiv.toEquiv_eq_coe, AddEquiv.coe_toEquiv]
-    refine unitFiltrationGradedSuccEquivResidueFieldOfUniformizer_ofMul_mk_eq_residue t π hπ _ a
-      (Subtype.ext ?_)
-    rw [AddSubgroupClass.coe_sub, OneMemClass.coe_one, coe_unitFiltrationToIntegerUnits, hxa]
-    push_cast
-    ring
+    exact unitFiltrationGradedSuccEquivResidueFieldOfUniformizer_ofMul_mk_eq_residue t π hπ _ a ha
   rw [hE, MonoidHom.mem_ker,
     ← algebraMap_unitFiltrationGradedSuccEquivResidueFieldOfUniformizer_normGradedMap_mk hℓ hG
       hπK hσ hγ x hxa, map_eq_zero_iff _ (algebraMap 𝓀[K] 𝓀[L]).injective,
