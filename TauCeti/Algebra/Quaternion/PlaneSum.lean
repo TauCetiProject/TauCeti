@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Quaternion.HermitianPlane
 public import TauCeti.LinearAlgebra.ExteriorPower.Prod.ExteriorStar
 
 import TauCeti.LinearAlgebra.ExteriorPower.WedgePairing
+import TauCeti.LinearAlgebra.SesquilinearForm.Prod
 
 /-!
 # The orthogonal sum of two quaternionic Hermitian planes
@@ -95,21 +96,17 @@ variable (a b) in
 /-- The orthogonal sum `H₁ ⊥ H₂` of the Hermitian forms of the planes `ℍ[R,a,b,c₁]` and
 `ℍ[R,a,b,c₂]`, on their product: `H ((x, z), (x', z')) = H₁ (x, x') + H₂ (z, z')`. -/
 noncomputable def prodHermitianForm : U₁ × U₂ →ₗ⋆[E] U₁ × U₂ →ₗ[E] E :=
-  ((hermitianForm a b c₁).comp (LinearMap.fst E U₁ U₂)).compl₂ (LinearMap.fst E U₁ U₂) +
-    ((hermitianForm a b c₂).comp (LinearMap.snd E U₁ U₂)).compl₂ (LinearMap.snd E U₁ U₂)
+  (hermitianForm a b c₁).sesqProd (hermitianForm a b c₂)
 
 @[simp]
 theorem prodHermitianForm_apply (x y : U₁ × U₂) :
     prodHermitianForm a b c₁ c₂ x y =
       hermitianForm a b c₁ x.1 y.1 + hermitianForm a b c₂ x.2 y.2 :=
-  (rfl)
+  LinearMap.sesqProd_apply _ _ x y
 
 /-- The orthogonal sum of the two Hermitian forms is Hermitian. -/
-theorem isSymm_prodHermitianForm : (prodHermitianForm a b c₁ c₂).IsSymm := by
-  refine LinearMap.isSymm_def.mpr fun x y ↦ ?_
-  rw [prodHermitianForm_apply, prodHermitianForm_apply, map_add,
-    LinearMap.isSymm_def.mp (isSymm_hermitianForm c₁),
-    LinearMap.isSymm_def.mp (isSymm_hermitianForm c₂)]
+theorem isSymm_prodHermitianForm : (prodHermitianForm a b c₁ c₂).IsSymm :=
+  (isSymm_hermitianForm c₁).sesqProd (isSymm_hermitianForm c₂)
 
 variable (a b) in
 /-- The basis `(1, 0), (j₁, 0), (0, 1), (0, j₂)` of `ℍ[R,a,b,c₁] × ℍ[R,a,b,c₂]` over `R[ω]`. -/
@@ -131,6 +128,19 @@ theorem prodPlaneBasis_two : prodPlaneBasis a b c₁ c₂ 2 = (0, of₂ 1) := by
 @[simp]
 theorem prodPlaneBasis_three : prodPlaneBasis a b c₁ c₂ 3 = (0, of₂ ⟨0, 0, 1, 0⟩) := by
   simp [prodPlaneBasis, show (3 : Fin 4) = finSumFinEquiv (m := 2) (n := 2) (.inr 1) from rfl]
+
+/-- The coordinates of `(x, z)` in the basis `(1, 0), (j₁, 0), (0, 1), (0, j₂)` are those of `x`
+in the basis `1, j₁` followed by those of `z` in the basis `1, j₂`. -/
+@[simp]
+theorem prodPlaneBasis_repr (p : U₁ × U₂) :
+    (prodPlaneBasis a b c₁ c₂).repr p = Finsupp.equivFunOnFinite.symm
+      ![(planeBasis a b c₁).repr p.1 0, (planeBasis a b c₁).repr p.1 1,
+        (planeBasis a b c₂).repr p.2 0, (planeBasis a b c₂).repr p.2 1] := by
+  -- The four indices of `Fin 4` split as `Fin 2 ⊕ Fin 2`.
+  have hi : ∀ i : Fin 4, (finSumFinEquiv (m := 2) (n := 2)).symm i =
+      ![.inl 0, .inl 1, .inr 0, .inr 1] i := by decide
+  ext i : 1
+  fin_cases i <;> simp [prodPlaneBasis, hi]
 
 /-- **The Gram matrix of `B₁ ⊥ B₂`** in the basis `(1, 0), (j₁, 0), (0, 1), (0, j₂)` is
 `diag(1, -c₁, 1, -c₂)`. -/
@@ -181,17 +191,15 @@ theorem wedgePairing_prodPlaneVol_map_inl_map_inr (hkk : 2 + 2 = finrank E (U₁
       -((planeBasis a b c₁).exteriorPowerTopEquiv x *
         (planeBasis a b c₂).exteriorPowerTopEquiv y) := by
   have hfin := finrank_prodPlane a b c₁ c₂
-  rw [wedgePairing_apply_eq_of_coe_mul_eq _ hkk _ _
-    (((planeBasis a b c₁).exteriorPowerTopEquiv x * (planeBasis a b c₂).exteriorPowerTopEquiv y) •
-      (prodPlaneBasis a b c₁ c₂).topVector), map_smul, prodPlaneVol_topVector, smul_eq_mul,
-    mul_neg_one]
   -- Write `x` and `y` as multiples of `1 ∧ j₁` and `1 ∧ j₂`, and expand in the exterior algebra.
-  conv_lhs => rw [← (planeBasis a b c₁).exteriorPowerTopEquiv.symm_apply_apply x,
-    ← (planeBasis a b c₂).exteriorPowerTopEquiv.symm_apply_apply y]
-  rw [Module.Basis.exteriorPowerTopEquiv_symm_apply, Module.Basis.exteriorPowerTopEquiv_symm_apply,
-    map_smul, map_smul, SetLike.val_smul, SetLike.val_smul, SetLike.val_smul, smul_mul_smul_comm,
-    Module.Basis.coe_topVector_eq_ιMulti _ hfin, map_apply_ιMulti, map_apply_ιMulti]
-  simp [ExteriorAlgebra.ιMulti_apply, Matrix.vecTail, mul_assoc]
+  obtain ⟨r, rfl⟩ := (planeBasis a b c₁).exists_smul_ιMulti_eq x
+  obtain ⟨s, rfl⟩ := (planeBasis a b c₂).exists_smul_ιMulti_eq y
+  rw [wedgePairing_apply_eq_of_coe_mul_eq _ hkk _ _
+    ((r * s) • (prodPlaneBasis a b c₁ c₂).topVector)]
+  · simp [Module.Basis.det_self]
+  · rw [Submodule.coe_smul, Module.Basis.coe_topVector_eq_ιMulti _ hfin]
+    simp [map_apply_ιMulti, ExteriorAlgebra.ιMulti_apply, Matrix.vecTail, smul_smul, mul_comm s r,
+      mul_assoc]
 
 /-- **The volume of `B₁ ⊥ B₂`** relative to `prodPlaneVol` is `c₁ c₂`. So the quaternion algebra
 acting on `⋀²(B₁ ⊥ B₂)`, with `j` acting by the exterior operator, is `ℍ[R,a,b,c₁ c₂]`. -/
@@ -199,22 +207,19 @@ theorem sesqVolume_prodHermitianForm :
     (prodHermitianForm a b c₁ c₂).sesqVolume (prodPlaneVol a b c₁ c₂) =
       algebraMap R E (c₁ * c₂) := by
   have hfin := finrank_prodPlane a b c₁ c₂
-  have h := (prodHermitianForm a b c₁ c₂).mul_sesqVolume_eq_det (prodPlaneVol a b c₁ c₂)
-    (prodPlaneBasis a b c₁ c₂ ∘ finCongr hfin) (prodPlaneBasis a b c₁ c₂ ∘ finCongr hfin)
-  rw [← Module.Basis.topVector_eq_ιMulti hfin, prodPlaneVol_topVector] at h
-  -- The Gram matrix, reindexed along `finrank = 4`, is `diag(1, -c₁, 1, -c₂)`.
-  have hdet : (Matrix.of fun i j ↦ prodHermitianForm a b c₁ c₂
-      ((prodPlaneBasis a b c₁ c₂ ∘ finCongr hfin) i)
-        ((prodPlaneBasis a b c₁ c₂ ∘ finCongr hfin) j)).det =
-      (Matrix.diagonal ![1, -algebraMap R E c₁, 1, -algebraMap R E c₂]).det := by
-    rw [← Matrix.det_submatrix_equiv_self (finCongr hfin).symm]
-    congr 1
-    refine Matrix.ext fun i j ↦ ?_
-    simp only [Matrix.submatrix_apply, Matrix.of_apply, Function.comp_apply,
-      Equiv.apply_symm_apply]
-    exact prodHermitianForm_prodPlaneBasis c₁ c₂ i j
-  rw [hdet, Matrix.det_diagonal, Fin.prod_univ_four] at h
-  simpa [map_mul] using h
+  -- The basis `prodPlaneBasis`, reindexed along `finrank = 4`, is orthogonal.
+  set e := (prodPlaneBasis a b c₁ c₂).reindex (finCongr hfin).symm
+  have he : ⇑e = prodPlaneBasis a b c₁ c₂ ∘ finCongr hfin := by
+    rw [Module.Basis.coe_reindex, Equiv.symm_symm]
+  have hb : (prodHermitianForm a b c₁ c₂).IsOrthoᵢ e := LinearMap.isOrthoᵢ_def.mpr fun i k hik ↦ by
+    rw [he, Function.comp_apply, Function.comp_apply, prodHermitianForm_prodPlaneBasis,
+      Matrix.diagonal_apply_ne _ ((finCongr hfin).injective.ne hik)]
+  have h := (prodHermitianForm a b c₁ c₂).mul_sesqVolume_eq_prod (prodPlaneVol a b c₁ c₂) hb
+  rw [he, ← Module.Basis.topVector_eq_ιMulti hfin, prodPlaneVol_topVector] at h
+  simp only [Function.comp_apply] at h
+  rw [(finCongr hfin).prod_comp fun i ↦ prodHermitianForm a b c₁ c₂ (prodPlaneBasis a b c₁ c₂ i)
+      (prodPlaneBasis a b c₁ c₂ i), Fin.prod_univ_four] at h
+  simpa [prodHermitianForm_prodPlaneBasis, map_mul] using h
 
 /-! ### The exterior operator on the mixed summand -/
 
@@ -245,15 +250,18 @@ theorem exteriorStar_prodHermitianForm_prodSquareMixedEquiv_planeBasis_tmul
         (prodSquareMixedEquiv E U₁ U₂ (planeBasis a b c₁ i ⊗ₜ planeBasis a b c₂ k)) =
       algebraMap R E (![1, c₁] i * ![1, c₂] k) •
         prodSquareMixedEquiv E U₁ U₂ (planeBasis a b c₁ i.rev ⊗ₜ planeBasis a b c₂ k.rev) := by
+  -- `j² = c` in each quaternion algebra, and a scalar of `R` leaves a plane as a scalar of `R[ω]`.
+  have hj (c : R) : (⟨0, 0, 1, 0⟩ * ⟨0, 0, 1, 0⟩ : ℍ[R,a,b,c]) = c • 1 := by ext <;> simp
+  have hof (c r : R) (x : ℍ[R,a,b,c]) : BaseChangeModule.of (ofQuadraticAlgebra c) (r • x) =
+      algebraMap R E r • BaseChangeModule.of (ofQuadraticAlgebra c) x := by
+    rw [BaseChangeModule.lsmul_of, AlgHom.commutes, ← Algebra.commutes, ← Algebra.smul_def]
   have h0 : (0 : Fin 2).rev = 1 := rfl
   have h1 : (1 : Fin 2).rev = 0 := rfl
   revert i k
-  simp only [Fin.forall_fin_two, h0, h1, planeBasis_zero, planeBasis_one]
-  refine ⟨⟨?_, ?_⟩, ?_, ?_⟩ <;>
-    rw [exteriorStar_prodHermitianForm_prodSquareMixedEquiv_tmul, ← Submodule.coe_smul,
-      ← map_smul, map_mul (algebraMap R E), mul_smul, ← TensorProduct.tmul_smul,
-      TensorProduct.smul_tmul', BaseChangeModule.lsmul_of, BaseChangeModule.lsmul_of] <;>
-    congr 4 <;> ext <;> simp
+  simp only [Fin.forall_fin_two, h0, h1, planeBasis_zero, planeBasis_one, Matrix.cons_val_zero,
+    Matrix.cons_val_one, exteriorStar_prodHermitianForm_prodSquareMixedEquiv_tmul, one_mul, hj, hof,
+    map_one, map_mul, one_smul, TensorProduct.tmul_smul, ← TensorProduct.smul_tmul', map_smul,
+    Submodule.coe_smul, smul_smul, mul_comm, and_self]
 
 end QuaternionAlgebra
 
