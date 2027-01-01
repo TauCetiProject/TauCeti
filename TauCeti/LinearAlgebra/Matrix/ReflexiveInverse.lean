@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.Rank
-import TauCeti.LinearAlgebra.Matrix.Rank.Block
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.Rank
 
 /-!
 # Reflexive generalized inverses of matrices
@@ -47,30 +47,17 @@ theorem mul_mul_eq_self_iff_rank_eq {A : Matrix m n K} {X : Matrix n m K} (h : A
       exact rank_mul_le_right _ _
   · intro hr
     classical
-    -- The difference `D` is annihilated by right multiplication by `A`.
-    obtain ⟨D, hD⟩ : ∃ D : Matrix n m K, D = X - X * A * X := ⟨_, rfl⟩
-    have hDA : D * A = 0 := by
-      rw [hD, Matrix.sub_mul, sub_eq_zero]
-      symm
-      calc X * A * X * A = X * (A * X * A) := by simp only [Matrix.mul_assoc]
-        _ = X * A := by rw [h]
-    -- The direct sum of `A` and `D` factors through `X`, so their ranks add up to at most `X.rank`.
-    have hleft : fromRows A (1 - X * A) * X = fromRows (A * X) D := by
-      rw [fromRows_mul, hD, Matrix.sub_mul, Matrix.one_mul, Matrix.mul_assoc]
-    have hright : fromRows (A * X) D * fromCols A (1 - A * X) = fromBlocks A 0 0 D := by
-      rw [fromRows_mul_fromCols]
-      congr 1
-      · rw [Matrix.mul_sub, Matrix.mul_one, sub_eq_zero]
-        symm
-        calc A * X * (A * X) = (A * X * A) * X := by simp only [Matrix.mul_assoc]
-          _ = A * X := by rw [h]
-      · rw [Matrix.mul_sub, Matrix.mul_one, ← Matrix.mul_assoc, hDA, Matrix.zero_mul, sub_zero]
-    have hle : (fromBlocks A 0 0 D).rank ≤ X.rank := by
-      rw [← hright, ← hleft]
+    -- The block matrix factors through `X`, so Guttman's rank formula bounds the rank of the
+    -- difference `X - X * A * X` by zero.
+    have hfac : fromRows A (1 : Matrix n n K) * X * fromCols A (1 : Matrix m m K) =
+        fromBlocks A (A * X) (X * A) X := by
+      rw [fromRows_mul, fromRows_mul_fromCols]
+      simp [h]
+    have hle : (fromBlocks A (A * X) (X * A) X).rank ≤ X.rank := by
+      rw [← hfac]
       exact (rank_mul_le_left _ _).trans (rank_mul_le_right _ _)
-    rw [rank_fromBlocks_zero₁₂_zero₂₁, hr] at hle
-    have hzero : D = 0 := rank_eq_zero_iff.mp (by omega)
-    rw [hD, sub_eq_zero] at hzero
-    exact hzero.symm
+    rw [rank_fromBlocks_eq_add_rank_sub_of_mul_eq A (U := X) (L := X) rfl rfl, hr] at hle
+    have hzero : X - X * A * X = 0 := rank_eq_zero_iff.mp (by omega)
+    exact (sub_eq_zero.mp hzero).symm
 
 end Matrix

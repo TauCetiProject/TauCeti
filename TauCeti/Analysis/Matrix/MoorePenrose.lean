@@ -145,6 +145,7 @@ theorem eq_moorePenroseInverse_of_penrose {A : Matrix m n 𝕜} {D : Matrix n m 
       (isMoorePenroseInverse_toEuclideanLin_of_penrose h₁ h₂ h₃ h₄)
 
 /-- The Moore–Penrose inverse of a matrix satisfies the four Penrose equations. -/
+@[simp]
 theorem isMoorePenroseInverse_moorePenroseInverse (A : Matrix m n 𝕜) :
     IsMoorePenroseInverse A A.moorePenroseInverse :=
   ⟨mul_moorePenroseInverse_mul_self A, moorePenroseInverse_mul_self_mul A,

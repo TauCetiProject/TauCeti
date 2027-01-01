@@ -129,24 +129,20 @@ theorem IsMoorePenroseInverse.unique (hX : IsMoorePenroseInverse A X)
   have hleft' : A * Y = (A * X) * (A * Y) :=
     calc A * Y = (A * X * A) * Y := by rw [hX.mul_mul_self]
       _ = (A * X) * (A * Y) := Matrix.mul_assoc _ _ _
-  have hA : A * X = A * Y :=
-    calc A * X = (A * X)ᴴ := hX.isHermitian_mul.eq.symm
-      _ = ((A * Y) * (A * X))ᴴ := by rw [← hleft]
-      _ = (A * X) * (A * Y) := by
-        rw [conjTranspose_mul, hX.isHermitian_mul.eq, hY.isHermitian_mul.eq]
-      _ = A * Y := hleft'.symm
+  have hc : Commute (A * Y) (A * X) :=
+    (hY.isHermitian_mul.commute_iff hX.isHermitian_mul).mpr
+      (by rw [← hleft]; exact hX.isHermitian_mul)
+  have hA : A * X = A * Y := hleft.trans (hc.eq.trans hleft'.symm)
   have hright : X * A = (X * A) * (Y * A) :=
     calc X * A = X * (A * Y * A) := by rw [hY.mul_mul_self]
       _ = (X * A) * (Y * A) := by simp only [Matrix.mul_assoc]
   have hright' : Y * A = (Y * A) * (X * A) :=
     calc Y * A = Y * (A * X * A) := by rw [hX.mul_mul_self]
       _ = (Y * A) * (X * A) := by simp only [Matrix.mul_assoc]
-  have hB : X * A = Y * A :=
-    calc X * A = (X * A)ᴴ := hX.isHermitian_mul'.eq.symm
-      _ = ((X * A) * (Y * A))ᴴ := by rw [← hright]
-      _ = (Y * A) * (X * A) := by
-        rw [conjTranspose_mul, hX.isHermitian_mul'.eq, hY.isHermitian_mul'.eq]
-      _ = Y * A := hright'.symm
+  have hc' : Commute (X * A) (Y * A) :=
+    (hX.isHermitian_mul'.commute_iff hY.isHermitian_mul').mpr
+      (by rw [← hright]; exact hX.isHermitian_mul')
+  have hB : X * A = Y * A := hright.trans (hc'.eq.trans hright'.symm)
   calc X = X * A * X := hX.mul_mul_self'.symm
     _ = X * (A * Y) := by rw [Matrix.mul_assoc, hA]
     _ = Y * A * Y := by rw [← Matrix.mul_assoc, hB]
