@@ -109,9 +109,8 @@ finite quotients of `G_K` through which `⁅P_K, P_K⁆` dies by tuples of a fix
   finsets with exactly `n ≥ 2` elements fails, already for the trivial quotient `G_K ⧸ G_K`.
 * `TauCeti.map_wildInertiaSubgroup_restrictNormalHom`: the image of `P_K` in the Galois group of a
   finite Galois subextension `L` is the first lower ramification group `G_1` of `L/K`.
-* `TauCeti.map_wildInertiaSubgroup_restrictNormalHom_finiteGalois`,
-  `TauCeti.map_inertiaSubgroup_restrictNormalHom_finiteGalois`: the same surjections onto `G_1` and
-  `G_0`, stated for `FiniteGaloisIntermediateField` with its induced local-field structure.
+* `TauCeti.map_wildInertiaSubgroup_restrictNormalHom_finiteGalois`: the same surjection onto `G_1`,
+  stated for `FiniteGaloisIntermediateField` with its induced local-field structure.
 * `TauCeti.le_maximalTameExtension_iff`: a finite separable subextension `L` lies in `K^{t}` exactly
   when `L/K` is tamely ramified.
 * `TauCeti.mem_wildInertiaSubgroup_iff_of_isUniformizer`: `σ ∈ P_K` exactly when `σ ∈ I_K` and `σ`
@@ -855,28 +854,27 @@ theorem map_wildInertiaSubgroup_restrictNormalHom_finiteGalois :
   rw [finiteGaloisLowerRamificationGroup_def]
   exact map_wildInertiaSubgroup_restrictNormalHom L.toIntermediateField
 
-/-- **Inertia maps onto `G_0(L/K)`**, for the local-field structure on a finite Galois subextension
-`L` induced from `K`. -/
-@[simp]
-theorem map_inertiaSubgroup_restrictNormalHom_finiteGalois :
-    (inertiaSubgroup K).map (AlgEquiv.restrictNormalHom L) =
-      finiteGaloisLowerRamificationGroup K L 0 := by
-  let := finiteIntermediateFieldValuativeRel K (AlgebraicClosure K) L.toIntermediateField
-  let := finiteIntermediateFieldTopology K (AlgebraicClosure K) L.toIntermediateField
-  have := finiteIntermediateField_valuativeExtension K (AlgebraicClosure K) L.toIntermediateField
-  have := finiteIntermediateField_isNonarchimedeanLocalField K (AlgebraicClosure K)
-    L.toIntermediateField
-  rw [finiteGaloisLowerRamificationGroup_def]
-  exact map_inertiaSubgroup_restrictNormalHom L.toIntermediateField
-
 variable {L}
 
-/-- The restriction to `L` of an element of inertia lies in `G_0(L/K)`. -/
-theorem restrictNormalHom_mem_finiteGaloisLowerRamificationGroup_zero
-    {σ : Field.absoluteGaloisGroup K} (hσ : σ ∈ inertiaSubgroup K) :
-    AlgEquiv.restrictNormalHom L σ ∈ finiteGaloisLowerRamificationGroup K L 0 := by
-  rw [← map_inertiaSubgroup_restrictNormalHom_finiteGalois]
+/-- The restriction to `L` of an element of wild inertia lies in `G_1(L/K)`. -/
+theorem restrictNormalHom_mem_finiteGaloisLowerRamificationGroup_one
+    {σ : Field.absoluteGaloisGroup K} (hσ : σ ∈ wildInertiaSubgroup K) :
+    AlgEquiv.restrictNormalHom L σ ∈ finiteGaloisLowerRamificationGroup K L 1 := by
+  rw [← map_wildInertiaSubgroup_restrictNormalHom_finiteGalois]
   exact ⟨σ, hσ, rfl⟩
+
+/-- For finite Galois subextensions `L ⊆ L'`, restriction to `L` maps `G_1(L'/K)` into
+`G_1(L/K)`. -/
+theorem restrictNormalHom_inclusion_mem_finiteGaloisLowerRamificationGroup_one
+    {L' : FiniteGaloisIntermediateField K (AlgebraicClosure K)} (hLL' : L ≤ L') {τ : Gal(L'/K)}
+    (hτ : τ ∈ finiteGaloisLowerRamificationGroup K L' 1) :
+    (IntermediateField.inclusion
+      ((FiniteGaloisIntermediateField.le_iff L L').mp hLL')).restrictNormalHom τ ∈
+        finiteGaloisLowerRamificationGroup K L 1 := by
+  rw [← map_wildInertiaSubgroup_restrictNormalHom_finiteGalois] at hτ
+  obtain ⟨σ, hσ, rfl⟩ := hτ
+  rw [IntermediateField.restrictNormalHom_inclusion]
+  exact restrictNormalHom_mem_finiteGaloisLowerRamificationGroup_one hσ
 
 end FiniteGaloisIntermediateField
 

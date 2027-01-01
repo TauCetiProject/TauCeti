@@ -20,9 +20,7 @@ already lie in its image.
 
 Dually, a homomorphism out of a group factors through a surjective group homomorphism if and only
 if it kills the kernel of that surjection, and the factorization is then unique. The target only
-needs to be a monoid: a homomorphism out of a group lands in the units. Relative to a subgroup `S`,
-a homomorphism that kills the elements of `S` in the kernel of `φ` restricts to `S` as a map that
-factors uniquely through the image of `S` under `φ` (`MonoidHom.existsUnique_forall_mem_apply_eq`).
+needs to be a monoid: a homomorphism out of a group lands in the units.
 
 The homomorphisms that lift `φ` through a fixed `π` form the subtype `MonoidHom.LiftThrough π φ`.
 -/
@@ -101,31 +99,6 @@ theorem existsUnique_comp_eq_iff_ker_le {G H M : Type*} [Group G] [Group H] [Mon
     ext g
     simp
   exact ⟨_, hcomp, fun ψ hψ => (cancel_right hf).mp (hψ.trans hcomp.symm)⟩
-
-/-- Let `φ : G →* Q` map a subgroup `S` onto `T`. If `χ` kills the elements of `S` in the kernel of
-`φ`, then the restriction of `χ` to `S` factors uniquely through `S → T`: there is a unique
-`ψ : T →* M` with `ψ (φ σ) = χ σ` for every `σ ∈ S`. The target may be any monoid. -/
-@[to_additive /-- Let `φ : G →+ Q` map an additive subgroup `S` onto `T`. If `χ` kills the
-elements of `S` in the kernel of `φ`, then the restriction of `χ` to `S` factors uniquely through
-`S → T`: there is a unique `ψ : T →+ M` with `ψ (φ σ) = χ σ` for every `σ ∈ S`. The target may be
-any additive monoid. -/]
-theorem existsUnique_forall_mem_apply_eq {G Q M : Type*} [Group G] [Group Q] [Monoid M]
-    (χ : G →* M) (φ : G →* Q) {S : Subgroup G} {T : Subgroup Q} (hST : S.map φ = T)
-    (hχ : φ.ker ⊓ S ≤ χ.ker) :
-    ∃! ψ : T →* M, ∀ σ (hσ : σ ∈ S), ψ ⟨φ σ, hST ▸ Subgroup.mem_map_of_mem φ hσ⟩ = χ σ := by
-  -- The surjection `S → T` given by `φ`.
-  let r : S →* T := (MulEquiv.subgroupCongr hST).toMonoidHom.comp (φ.subgroupMap S)
-  have hr (σ : S) : r σ = ⟨φ σ, hST ▸ Subgroup.mem_map_of_mem φ σ.property⟩ := rfl
-  have hrs : Function.Surjective r :=
-    (MulEquiv.subgroupCongr hST).surjective.comp (φ.subgroupMap_surjective S)
-  have hker : r.ker ≤ (χ.comp S.subtype).ker := fun σ hσ ↦ by
-    have h1 : φ σ = 1 := by simpa [hr, Subtype.ext_iff] using hσ
-    simpa using hχ ⟨h1, σ.property⟩
-  obtain ⟨ψ, hψ, huniq⟩ := (existsUnique_comp_eq_iff_ker_le _ r hrs).2 hker
-  refine ⟨ψ, fun σ hσ ↦ ?_, fun ψ' hψ' ↦ huniq ψ' (MonoidHom.ext fun σ ↦ ?_)⟩
-  · rw [← hr ⟨σ, hσ⟩, ← comp_apply, hψ, comp_apply, Subgroup.coe_subtype]
-  · rw [comp_apply, hr, comp_apply, Subgroup.coe_subtype]
-    exact hψ' σ σ.property
 
 section LiftThrough
 
