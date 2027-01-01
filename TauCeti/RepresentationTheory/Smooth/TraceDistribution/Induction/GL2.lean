@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LocalField.QuasiCharacter
 public import TauCeti.RepresentationTheory.Smooth.TraceDistribution.Induction.GeneralLinear
-import TauCeti.NumberTheory.LocalField.Haar.Parabolic.Modulus
+import TauCeti.NumberTheory.LocalField.Haar.Parabolic.Modulus.AbsCpow
 
 /-!
 # The trace on the principal series of `GL₂` of a local field
