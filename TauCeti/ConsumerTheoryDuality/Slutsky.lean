@@ -27,17 +27,24 @@ and income `m'`. Its *Slutsky matrix* at `(p, m)` has entry `(i, j)` equal to
 derivative in `m` its value at `(0, 1)`. Where `(q, m') ↦ x q m'` is not differentiable, `fderiv`
 is `0` and so is the Slutsky matrix.
 
+Say that the Marshallian demand of a utility `u` is *given by* `x` if it is the single bundle
+`x q m'` at all prices `q` with positive coordinates and all incomes `m' ≥ 0`. Below, `p` is a price
+with positive coordinates.
+
 The *Slutsky equation* says that the Slutsky matrix is the derivative in the prices of the
-Hicksian demand. If the Marshallian demand of a utility `u` is given by `x` and some bundle reaches
-the level `ū`, then the Hicksian demand at `(q, ū)` is the bundle `x q (e(q, ū))` demanded at the
-income `e(q, ū) = expenditure u q ū`, and its derivative in `q` at `p` is the Slutsky matrix at
+Hicksian demand. If `u` is continuous on the orthant, its Marshallian demand is given by `x` and
+some nonnegative bundle reaches the level `ū`, then the Hicksian demand at `(q, ū)`, for `q` with
+positive coordinates, is the bundle `x q (e(q, ū))` demanded at the income
+`e(q, ū) = expenditure u q ū`. If moreover `(q, m') ↦ x q m'` is differentiable at `(p, e(p, ū))`,
+then `q ↦ x q (e(q, ū))` is differentiable at `p`, and its derivative there is the Slutsky matrix at
 `(p, e(p, ū))`.
 
-Where the Hicksian demand near `p` is given by `x` in this way and `x` is differentiable at
-`(p, e(p, ū))`, the Slutsky matrix at `(p, e(p, ū))` is the second derivative of `e(·, ū)` at `p`.
-It is therefore symmetric, it is negative semidefinite, and it sends `p` to `0`. Where `x` is not
-differentiable, the Slutsky matrix is `0`, so for a continuous utility whose Marshallian demand is
-given by `x` the three properties hold with no differentiability hypothesis.
+Let `u` be upper semicontinuous on the orthant. Where the Hicksian demand near `p` is given by `x`
+in this way and `x` is differentiable at `(p, e(p, ū))`, the Slutsky matrix at `(p, e(p, ū))` is the
+second derivative of `e(·, ū)` at `p`. It is therefore symmetric, it is negative semidefinite, and
+it sends `p` to `0`. Where `x` is not differentiable, the Slutsky matrix is `0`, so for a utility
+that is continuous on the orthant and whose Marshallian demand is given by `x` the three properties
+hold with no differentiability hypothesis.
 
 ## Main results
 
@@ -46,12 +53,14 @@ given by `x` the three properties hold with no differentiability hypothesis.
   `(q, m') ↦ x q m'` in the compensated direction `(w, x p m ⬝ᵥ w)`, along which the income moves
   just enough to keep `x p m` affordable.
 * `hicksianDemand_eq_singleton`: for `u` continuous on the orthant, if the Marshallian demand is
-  given by `x`, then the Hicksian demand at `(q, ū)` is `{x q (e(q, ū))}` for every reachable `ū`.
+  given by `x`, then the Hicksian demand at `(q, ū)` is `{x q (e(q, ū))}` for every `q` with
+  positive coordinates and every `ū` reached by some nonnegative bundle.
 * `hasFDerivAt_slutskyMatrix_of_hicksianDemand_eq_singleton`: for `u` upper semicontinuous on the
   orthant, if the Hicksian demand at `(p, ū)` is `{x p (e(p, ū))}` and `x` is differentiable at
   `(p, e(p, ū))`, then `q ↦ x q (e(q, ū))` has at `p` the derivative given by the Slutsky matrix.
-* `hasFDerivAt_hicksian_slutskyMatrix`: the Slutsky equation for a continuous utility whose
-  Marshallian demand is given by `x`.
+* `hasFDerivAt_hicksian_slutskyMatrix`: the Slutsky equation for a utility that is continuous on the
+  orthant and whose Marshallian demand is given by `x`, at a level `ū` reached by some nonnegative
+  bundle, if `x` is differentiable at `(p, e(p, ū))`.
 * `dotProduct_apply_nonpos_of_hasFDerivAt_of_mem_hicksianDemand`,
   `apply_self_eq_zero_of_hasFDerivAt_of_hicksianDemand_eq_singleton`: for every utility, the
   derivative `D` at `p` of a selection `h` from the Hicksian demand near `p` satisfies
@@ -61,8 +70,9 @@ given by `x` the three properties hold with no differentiability hypothesis.
   the Hicksian demand at `(q, ū)` is `{x q (e(q, ū))}` and `x` is differentiable at
   `(p, e(p, ū))`, then the Slutsky matrix `S` at `(p, e(p, ū))` is symmetric, satisfies
   `w ⬝ᵥ S w ≤ 0`, and sends `p` to `0`.
-* `slutskyMatrix_isSymm_negSemidef`: the same three properties for a continuous utility whose
-  Marshallian demand is given by `x`, at every level `ū` and with no differentiability hypothesis.
+* `slutskyMatrix_isSymm_negSemidef`: the same three properties for a utility that is continuous on
+  the orthant and whose Marshallian demand is given by `x`, at every level `ū` and with no
+  differentiability hypothesis.
 
 No differentiability, monotonicity or convexity of `u` is assumed. The Slutsky equation combines
 Shephard's lemma, by which `e(·, ū)` has gradient `x p (e(p, ū))` at `p`, with the chain rule for
@@ -282,7 +292,7 @@ theorem dotProduct_slutskyMatrix_mulVec_nonpos (hu : UpperSemicontinuousOn u (Ic
 
 /-- **The prices are in the kernel of the Slutsky matrix.** Under the hypotheses of
 `isSymm_slutskyMatrix`, the Slutsky matrix of `x` at `(p, e(p, ū))` sends `p` to `0`: scaling all
-prices by the same factor leaves the Hicksian demand unchanged. -/
+prices by the same positive factor leaves the Hicksian demand unchanged. -/
 theorem slutskyMatrix_mulVec_self_eq_zero (hu : UpperSemicontinuousOn u (Ici 0))
     (hp : ∀ i, 0 < p i)
     (hh : ∀ᶠ q in 𝓝 p, hicksianDemand u q ū = {x q (expenditure u q ū)})

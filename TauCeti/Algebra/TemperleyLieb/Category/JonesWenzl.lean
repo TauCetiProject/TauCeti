@@ -53,7 +53,7 @@ theorem condExp_toTLAlg_jonesWenzl (h : ∀ k ∈ Finset.Icc 1 (n + 1), IsUnit (
   | zero => simp
   | succ m =>
     have hidem := isIdempotentElem_jonesWenzl (n := m + 1) (δ := δ)
-      fun k hk ↦ h k (Finset.Icc_subset_Icc le_rfl (Nat.le_succ _) hk)
+      (isUnit_qInt_of_le (by omega) h)
     rw [jonesWenzl_add_two]
     simp only [map_sub, map_smul, map_mul, toTLAlg_strandIncl, toTLAlg_e,
       TLAlg.condExp_incl, TLAlg.condExp_incl_mul_e_last_mul_incl]
