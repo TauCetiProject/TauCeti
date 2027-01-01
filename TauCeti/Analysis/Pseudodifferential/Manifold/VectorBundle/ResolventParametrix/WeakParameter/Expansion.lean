@@ -90,6 +90,9 @@ namespace `TauCeti`).
 * `TauCeti.exists_expansionRightNormalizedResolventParametrix_chartCutoffSection_sub_smul_eq_add`:
   the right parametrix of an expansion of `1 - r P` in a chart and a frame, with a remainder free of
   the factor `r`.
+* `exists_smul_sectionPatchedExpansionRightNormalizedResolventParametrix_eq`
+  (namespace `TauCeti`): `r G(r)` is the patched quantization of weakly parametric symbols of
+  frequency order `-d`.
 * `exists_norm_smul_sectionPatchedExpansionRightNormalizedResolventParametrix_le`
   (namespace `TauCeti`): `r G(r)` gains `d` orders uniformly in `r`.
 * `exists_sectionPatchedExpansionRightNormalizedResolventParametrix_sub_smul_sub_le`
@@ -238,6 +241,27 @@ def sectionPatchedExpansionRightNormalizedResolventParametrix {ι : Type*} [Fint
       (ψ₁ i).contDiff (ψ₁ i).hasCompactSupport _).toSymbol (hr i)
 
 omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [∀ x, IsScalarTower ℝ ℂ (E x)] in
+/-- The patched parametrix of an expansion on a bundle is the patched quantization of the symbols
+`ψ₁ᵢ Bₙ,ᵢ`. -/
+theorem sectionPatchedExpansionRightNormalizedResolventParametrix_def {ι : Type*} [Fintype ι]
+    {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    {t : ι → Trivialization V (π V E)} [∀ i, MemTrivializationAtlas (t i)]
+    (hE : ∀ i, (e i).source ⊆ (t i).baseSet) (φ ψ₁ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ))
+    {R : ι → Opens ℂ} {p : ι → Symbol n V V d} (hp : ∀ i, (p i).IsParameterElliptic (R i))
+    (b : ι → (l : ℕ) → Symbol n V V (d - ((l + 1 : ℕ) : ℝ))) (N : ℕ) (r : ℂ)
+    (hr : ∀ i, r ∈ R i) :
+    sectionPatchedExpansionRightNormalizedResolventParametrix he hE φ ψ₁ θ hp b N r hr =
+      sectionPatchedSymbolQuantization he hE φ θ
+        (fun i ↦ ((WeakParameterSymbol.ofSymbol (Symbol.ofSpatial
+          (fun x ↦ ψ₁ i x • ContinuousLinearMap.id ℂ V) ((ψ₁ i).contDiff.smul contDiff_const))).comp
+            (WeakParameterSymbol.expansionRightNormalizedResolventParametrix (p i) (hp i) (b i)
+              N)).toSymbol (hr i))
+        fun i ↦ (WeakParameterSymbol.hasCompactSpatialSupport_ofSymbol_ofSpatial_comp
+          (ψ₁ i).contDiff (ψ₁ i).hasCompactSupport _).toSymbol (hr i) :=
+  (rfl)
+
+omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [∀ x, IsScalarTower ℝ ℂ (E x)] in
 /-- The patched parametrix of an expansion `G(r) u` is the sum over the charts of the sections
 `tᵢ⁻¹ ((θᵢ wᵢ) ∘ eᵢ)` of the Schwartz functions `wᵢ = ψ₁ᵢ · Op(Bₙ,ᵢ(r)) (φᵢ · tᵢ(u ∘ eᵢ⁻¹))`. -/
 theorem sectionPatchedExpansionRightNormalizedResolventParametrix_eq_sum {ι : Type*} [Fintype ι]
@@ -280,6 +304,51 @@ theorem exists_sectionPatchedExpansionRightNormalizedResolventParametrix_eq_sum 
         ∑ i, (t i).chartCutoffSection (he i) (hE i) (θ i) (w i) :=
   exists_sectionPatchedSymbolQuantization_eq_sum he hE φ θ _ _ u
 
+omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [∀ x, IsScalarTower ℝ ℂ (E x)] in
+/-- **The patched parametrix of an expansion times the parameter is a patched quantization.** For
+the patched parametrix `G(r)` of expansions `1 - r (pᵢ + bᵢ₀ + bᵢ₁ + ⋯)` on a bundle
+(`TauCeti.sectionPatchedExpansionRightNormalizedResolventParametrix`), there are weakly parametric
+symbols `Bᵢ` on `Rᵢ`, of frequency order `0 + 0 - d = -d` and vanishing at the positions outside the
+support of `ψ₁ᵢ`, such that `r G(r)` is the patched quantization of the `Bᵢ(r)`, for every `r` in
+every `Rᵢ`. The truncated parametrices decay in the parameter
+(`TauCeti.WeakParameterSymbol.hasParameterDecay_expansionRightNormalizedResolventParametrix`), so
+`Bᵢ(r) = r ψ₁ᵢ Bₙ,ᵢ(r)` is weakly parametric. -/
+theorem exists_smul_sectionPatchedExpansionRightNormalizedResolventParametrix_eq {ι : Type*}
+    [Fintype ι] {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    {t : ι → Trivialization V (π V E)} [∀ i, MemTrivializationAtlas (t i)]
+    (hE : ∀ i, (e i).source ⊆ (t i).baseSet) (φ ψ₁ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ))
+    {R : ι → Opens ℂ} {p : ι → Symbol n V V d} (hp : ∀ i, (p i).IsParameterElliptic (R i))
+    (b : ι → (l : ℕ) → Symbol n V V (d - ((l + 1 : ℕ) : ℝ))) (N : ℕ) :
+    ∃ (B : ∀ i, WeakParameterSymbol n (R i) V V d (0 + 0 - d))
+      (hB : ∀ i, (B i).HasCompactSpatialSupport),
+      (∀ i (r : R i) (x : CoordinateSpace n), x ∉ tsupport (ψ₁ i) → ∀ ξ,
+        ((B i).toSymbol r.property).coefficient (x, ξ) = 0) ∧
+      ∀ (r : ℂ) (hr : ∀ i, r ∈ R i),
+        r • sectionPatchedExpansionRightNormalizedResolventParametrix he hE φ ψ₁ θ hp b N r hr =
+          sectionPatchedSymbolQuantization he hE φ θ (fun i ↦ (B i).toSymbol (hr i))
+            fun i ↦ (hB i).toSymbol (hr i) := by
+  choose B hB hBA using fun i ↦
+    ((WeakParameterSymbol.hasParameterDecay_expansionRightNormalizedResolventParametrix
+      (hp := hp i) (a := b i) N).comp_right (WeakParameterSymbol.ofSymbol (R := R i) (d := d)
+        (Symbol.ofSpatial (fun x ↦ ψ₁ i x • ContinuousLinearMap.id ℂ V)
+          ((ψ₁ i).contDiff.smul contDiff_const)))).exists_quantizeSchwartzValue_eq_smul
+      (K := tsupport (ψ₁ i)) fun r x hx ξ ↦
+        WeakParameterSymbol.coefficient_toSymbol_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport
+          (ψ₁ i).contDiff _ r.property hx ξ
+  refine ⟨B, fun i ↦ WeakParameterSymbol.hasCompactSpatialSupport_iff_forall_mem.2
+    ⟨tsupport (ψ₁ i), (ψ₁ i).hasCompactSupport, fun x hx ξ r hr ↦ by
+      rw [← WeakParameterSymbol.coefficient_toSymbol _ hr, hB i ⟨r, hr⟩ x hx ξ]⟩, hB,
+    fun r hr ↦ LinearMap.ext fun u ↦ ?_⟩
+  obtain ⟨w, hw, hG⟩ :=
+    exists_sectionPatchedExpansionRightNormalizedResolventParametrix_eq_sum he hE φ ψ₁ θ hp b N r
+      hr u
+  -- `r wᵢ` is the quantization of `Bᵢ(r)`.
+  rw [LinearMap.smul_apply, hG, sectionPatchedSymbolQuantization_eq_sum he hE φ θ _ _ u
+    (fun i ↦ r • w i) fun i ↦ funext fun y ↦ by
+      rw [smul_apply, hw, hBA i ⟨r, hr i⟩, Pi.smul_apply], Finset.smul_sum]
+  simp only [Trivialization.chartCutoffSection_smul]
+
 omit [∀ x, IsScalarTower ℝ ℂ (E x)] in
 /-- **The patched parametrix of an expansion gains `d` orders after multiplication by `r`.** For
 every real `s`, the operators `r G(r)`, `G(r)` the patched parametrix of an expansion on a bundle
@@ -309,27 +378,16 @@ theorem exists_norm_smul_sectionPatchedExpansionRightNormalizedResolventParametr
           (r • sectionPatchedExpansionRightNormalizedResolventParametrix he hE φ ψ₁ θ hp b N r hr
             u)‖ ≤
         C * ‖sectionChartReading hc Φ s₀ ρ₀ hρ₀ b₀ s u‖ := by
-  -- `r ψ₁ᵢ Bₙ,ᵢ(r)` is a weakly parametric symbol `Bᵢ(r)` of frequency order `-d`, vanishing
-  -- outside the support of `ψ₁ᵢ`.
-  choose B hB hBA using fun i ↦
-    ((WeakParameterSymbol.hasParameterDecay_expansionRightNormalizedResolventParametrix
-      (hp := hp i) (a := b i) N).comp_right (WeakParameterSymbol.ofSymbol (R := R i) (d := d)
-        (Symbol.ofSpatial (fun x ↦ ψ₁ i x • ContinuousLinearMap.id ℂ V)
-          ((ψ₁ i).contDiff.smul contDiff_const)))).exists_quantizeSchwartzValue_eq_smul
-      (K := tsupport (ψ₁ i)) fun r x hx ξ ↦
-        WeakParameterSymbol.coefficient_toSymbol_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport
-          (ψ₁ i).contDiff _ r.property hx ξ
+  -- `r G(r)` is the patched quantization of symbols `Bᵢ(r)` of frequency order `-d`.
+  obtain ⟨B, hBc, hB, hBG⟩ :=
+    exists_smul_sectionPatchedExpansionRightNormalizedResolventParametrix_eq he hE φ ψ₁ θ hp b N
   obtain ⟨C, hC⟩ := exists_norm_sectionChartReading_sum_chartCutoffSection_toSymbol_le
     (hρ₀ := hρ₀) (b₀ := b₀) hΦ hρΦ he hE φ θ B hB s
   refine ⟨C, fun r hr u ↦ ?_⟩
-  obtain ⟨w, hw, hG⟩ :=
-    exists_sectionPatchedExpansionRightNormalizedResolventParametrix_eq_sum he hE φ ψ₁ θ hp b N r
-      hr u
-  -- `r wᵢ` is the quantization of `Bᵢ(r)`.
-  have h := hC r hr u (fun i ↦ r • w i) fun i ↦ funext fun y ↦ by
-    rw [smul_apply, hw, hBA i ⟨r, hr i⟩, Pi.smul_apply]
-  simp only [Trivialization.chartCutoffSection_smul, ← Finset.smul_sum] at h
-  rwa [hG, show s + d = s - (0 + 0 - d) by ring]
+  obtain ⟨w, hw, hG⟩ := exists_sectionPatchedSymbolQuantization_eq_sum he hE φ θ
+    (fun i ↦ (B i).toSymbol (hr i)) (fun i ↦ (hBc i).toSymbol (hr i)) u
+  rw [← LinearMap.smul_apply, hBG r hr, hG, show s + d = s - (0 + 0 - d) by ring]
+  exact hC r hr u w hw
 
 omit [∀ x, IsScalarTower ℝ ℂ (E x)] in
 /-- **The error of one local parametrix of an expansion on the bundle.** In the setting of
