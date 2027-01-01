@@ -240,9 +240,7 @@ theorem not_exists_norm_le_quotientSeminorm_of_not_isPreconnected
       (p := p) hc m
   have h := hC (Submodule.Quotient.mk u)
   rw [quotientSeminorm_mk, hu0, mul_zero] at h
-  refine hu ?_
-  rw [← SetLike.mem_coe, ← (isClosed_polynomialClasses (m + 1) m).closure_eq]
-  exact QuotientAddGroup.norm_mk_eq_zero_iff_mem_closure.1 (le_antisymm h (norm_nonneg _))
+  exact hu ((Submodule.Quotient.mk_eq_zero _).1 (norm_le_zero_iff.1 h))
 
 end Polynomial
 

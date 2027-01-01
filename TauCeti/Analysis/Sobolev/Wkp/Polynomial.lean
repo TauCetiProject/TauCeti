@@ -47,13 +47,13 @@ highest weak derivative are the polynomial and its classical iterated gradient a
 The subspace of polynomial classes itself needs neither boundedness nor connectedness.
 
 The quotient `W^{m+1,p}(Ω) ⧸ polynomialClasses (m + 1) m` carries Mathlib's quotient norm
-`‖[u]‖ = inf_q ‖u - q‖` and is complete. The polynomial classes are closed
-(`TauCeti.Wkp.isClosed_polynomialClasses`), so Mathlib's
-`Submodule.Quotient.normedAddCommGroup` makes the quotient a Banach space. The top seminorm
-`|·|_{m+1,p}` descends to the quotient as `TauCeti.Wkp.quotientSeminorm m`, is bounded there by
-the quotient norm, and on a preconnected domain it vanishes only at zero
-(`TauCeti.Wkp.quotientSeminorm_eq_zero_iff`). The Deny–Lions lemma compares these two quantities
-on the quotient.
+`‖[u]‖ = inf_q ‖u - q‖` and is complete. The polynomial classes are closed, as an instance
+(`TauCeti.Wkp.isClosed_polynomialClasses`, with `TauCeti.Wkp.isClosed_polynomialClasses_succ` for
+successor orders), so Mathlib's `Submodule.Quotient.normedAddCommGroup` makes the quotient a Banach
+space automatically. The top seminorm `|·|_{m+1,p}` descends to the quotient as
+`TauCeti.Wkp.quotientSeminorm m`, is bounded there by the quotient norm, and on a preconnected
+domain it vanishes only at zero (`TauCeti.Wkp.quotientSeminorm_eq_zero_iff`). The Deny–Lions
+lemma compares these two quantities on the quotient.
 
 ## Main declarations
 
@@ -67,7 +67,10 @@ on the quotient.
   on an open set of finite measure that is not preconnected, the top seminorm vanishes on some
   function that is not almost everywhere a polynomial of degree at most `m`.
 * `TauCeti.Wkp.finiteDimensional_polynomialClasses`, `TauCeti.Wkp.isClosed_polynomialClasses`:
-  on every open set, the polynomial classes form a finite-dimensional closed subspace.
+  instances saying that, on every open set, the polynomial classes form a finite-dimensional
+  closed subspace; `TauCeti.Wkp.finiteDimensional_polynomialClasses_succ` and
+  `TauCeti.Wkp.isClosed_polynomialClasses_succ` restate them at successor orders for instance
+  search.
 * `TauCeti.Wkp.polynomialL`: the Sobolev class of a polynomial on a bounded domain.
 * `TauCeti.Wkp.seminorm_polynomialL`, `TauCeti.Wkp.seminorm_sub_polynomialL`: seminorms of
   order exceeding the degree vanish on, and are unchanged by subtracting, Sobolev classes of
@@ -323,7 +326,7 @@ private theorem range_representedPolynomialsClass (k m : ℕ) :
 
 /-- The polynomial classes of degree at most `m` form a finite-dimensional subspace of
 `W^{k,p}(Ω)`, on every open set `Ω`. -/
-theorem finiteDimensional_polynomialClasses (k m : ℕ) :
+instance finiteDimensional_polynomialClasses {k m : ℕ} :
     FiniteDimensional ℝ (polynomialClasses (mu := mu) (Omega := Omega) (p := p) k m) := by
   have : FiniteDimensional ℝ (representedPolynomials (mu := mu) (Omega := Omega) (p := p) k m) :=
     Submodule.finiteDimensional_of_le fun _ hq => hq.1
@@ -332,12 +335,26 @@ theorem finiteDimensional_polynomialClasses (k m : ℕ) :
 
 /-- The polynomial classes of degree at most `m` form a closed subspace of `W^{k,p}(Ω)`, on every
 open set `Ω`, so the quotient by them is a Hausdorff normed space. -/
-theorem isClosed_polynomialClasses (k m : ℕ) :
+instance isClosed_polynomialClasses {k m : ℕ} :
     IsClosed
       ((polynomialClasses k m : Submodule ℝ (Wkp mu Omega p k)) : Set (Wkp mu Omega p k)) :=
-  have : FiniteDimensional ℝ (polynomialClasses (mu := mu) (Omega := Omega) (p := p) k m) :=
-    finiteDimensional_polynomialClasses k m
   Submodule.isClosed_of_finiteDimensional _
+
+/-- `TauCeti.Wkp.finiteDimensional_polynomialClasses` at a successor order, where instance search
+sees `W^{k+1,p}(Ω)` unfolded to its iterated-graph stage and so does not find the instance for a
+variable order. -/
+instance finiteDimensional_polynomialClasses_succ {k m : ℕ} :
+    FiniteDimensional ℝ (polynomialClasses (mu := mu) (Omega := Omega) (p := p) (k + 1) m) :=
+  finiteDimensional_polynomialClasses
+
+/-- `TauCeti.Wkp.isClosed_polynomialClasses` at a successor order, where instance search sees
+`W^{k+1,p}(Ω)` unfolded to its iterated-graph stage. With it, the quotient
+`W^{m+1,p}(Ω) ⧸ polynomialClasses (m + 1) m` receives Mathlib's Hausdorff normed structure
+`Submodule.Quotient.normedAddCommGroup` automatically. -/
+instance isClosed_polynomialClasses_succ {k m : ℕ} :
+    IsClosed ((polynomialClasses (k + 1) m : Submodule ℝ (Wkp mu Omega p (k + 1))) :
+      Set (Wkp mu Omega p (k + 1))) :=
+  isClosed_polynomialClasses
 
 /-! ### Sobolev classes of polynomials on bounded domains -/
 
