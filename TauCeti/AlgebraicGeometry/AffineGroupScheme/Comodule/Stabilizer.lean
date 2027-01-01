@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Action
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.SchemePoints
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Orbit
+import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
 
 /-!
 # Stabilizers of sections for an affine group scheme
@@ -67,8 +68,8 @@ theorem schemeAction_stabilizerHopfIdeal_eq
     exact (WithConv.algHom_inv_apply g a).symm
   have h₁ : toUnit ((algSpec (CommRingCat.of R)).obj (op T)) ≫ x = (algSpec (CommRingCat.of R)).map
       (CommAlgCat.ofHom ((Algebra.ofId R T).comp q)).op := by
-    rw [CommAlgCat.ofHom_comp, op_comp, Functor.map_comp, ← hq, ← Category.assoc]
-    exact congrArg (· ≫ x) (toUnit_unique _ _)
+    obtain rfl : x = q.toSection := (cancel_epi _).1 (hq.trans q.toUnit_comp_toSection.symm)
+    exact q.toUnit_algSpec_comp_toSection
   have h₂ : Spec.mapMulEquiv g ≫ orbitMap _ x = (algSpec (CommRingCat.of R)).map
       (CommAlgCat.ofHom (((Algebra.ofId R T).comp q).pointAct g⁻¹)).op := by
     rw [← toConv_ofConv g⁻¹, ← comp_orbitAlgHom, ← hinv, AlgHom.comp_assoc, CommAlgCat.ofHom_comp,

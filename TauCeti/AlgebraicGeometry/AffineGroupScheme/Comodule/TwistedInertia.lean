@@ -52,6 +52,12 @@ universe u
 variable {k H B : Type u} [Field k] [CommRing H] [HopfAlgebra k H] [CommRing B] [Algebra k B]
   [ComoduleAlgebra k H B]
 
+-- The underlying scheme of `𝐆[k, H]` has three names in this file, which agree by definition,
+-- together with the group structure (`hopfSpec_obj_eq_asOver`): `(hopfSpec _).obj _`, for which the
+-- action `specModObj` is an instance, `(Spec H).asOver (Spec k)`, the target of `Spec.mapMulEquiv`,
+-- and `𝐗[k, H]`, which is used in `specModObj_smul_map_eq_pointAct` and
+-- `isClosedImmersion_lift_algSpec_map`. No rewriting lemma applies between them, because they occur
+-- in the types of morphisms. The steps that change the name have a comment.
 /-- The affine group scheme `G = Spec H` over `Spec k`. -/
 local notation "𝐆[" k ", " H "]" =>
   Grp.X (Functor.obj (hopfSpec (CommRingCat.of k)) (op (CommHopfAlgCat.of k H)))
@@ -71,6 +77,7 @@ private theorem smul_map_eq_iff (f : B →ₐ[k] B) {E : Type u} [CommRing E] [A
         (algSpec (.of k)).map (CommAlgCat.ofHom p).op ≫
           (algSpec (.of k)).map (CommAlgCat.ofHom f).op ↔
       p.pointAct u⁻¹ = p.comp f := by
+  -- `hg` replaces `(Spec H).asOver` by `𝐆[k, H]`, and the formula for the action uses `𝐗[k, H]`.
   rw [hg.trans (CommHopfAlgCat.mapMulEquiv_eq_algSpec_map H E u), ← Functor.map_comp, ← op_comp,
     ← CommAlgCat.ofHom_comp]
   refine (specModObj_smul_map_eq_pointAct k H B E u p).congr_left.trans ?_
@@ -86,12 +93,14 @@ private theorem exists_smul_toSection_eq (f : B →ₐ[k] B) {E : Type u} [CommR
     (g : 𝐗[k, E] ⟶ 𝐆[k, H]) (p : 𝐗[k, E] ⟶ 𝐗[k, B])
     (hgp : g • p = p ≫ (algSpec (.of k)).map (CommAlgCat.ofHom f).op) :
     ∃ (q : B →ₐ[k] k) (a : 𝐗[k, E] ⟶ 𝐆[k, H]), a • (toUnit _ ≫ q.toSection) = p := by
+  -- `Spec.mapMulEquiv` has the target `(Spec H).asOver`, which is `𝐆[k, H]`.
   obtain ⟨u, rfl⟩ := (Spec.mapMulEquiv (R := k) (S := H) (T := E)).surjective g
   obtain ⟨p, rfl⟩ := (algSpecHomEquivAlgHom (R := .of k) (.of k B) (.of k E)).symm.surjective p
   rw [algSpecHomEquivAlgHom_symm_apply] at hgp ⊢
   obtain ⟨q, a, rfl⟩ := h u p ((smul_map_eq_iff f rfl p).1 hgp)
   refine ⟨q, Spec.mapMulEquiv a⁻¹, ?_⟩
   rw [AlgHom.toUnit_algSpec_comp_toSection, CommHopfAlgCat.mapMulEquiv_eq_algSpec_map]
+  -- The formula for the action uses the name `𝐗[k, H]` for `𝐆[k, H]`.
   exact (specModObj_smul_map_eq_pointAct k H B E a⁻¹ _).trans (by rw [inv_inv])
 
 /-- The morphism to the twisted inertia given by a pair of points is inducing if the images of the
@@ -106,6 +115,7 @@ private theorem isInducing_lift (f : B →ₐ[k] B) {C : Type u} [CommRing C] [A
     Topology.IsInducing c.left := by
   have hi : Topology.IsInducing (c ≫ twistedInertia.incl 𝐆[k, H] _).left := by
     rw [hc, CommHopfAlgCat.mapMulEquiv_eq_algSpec_map]
+    -- The pair is now a morphism to the product of `𝐗[k, H]`, which is `𝐆[k, H]`, and `𝐗[k, B]`.
     exact (isClosedImmersion_lift_algSpec_map u.ofConv r hs).isClosedEmbedding.isInducing
   exact .of_comp c.left.continuous (twistedInertia.incl 𝐆[k, H] _).left.continuous hi
 

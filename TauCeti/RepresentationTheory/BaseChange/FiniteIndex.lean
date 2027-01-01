@@ -13,6 +13,7 @@ import TauCeti.RepresentationTheory.BaseChange.Endomorphism
 import TauCeti.RepresentationTheory.BaseChange.OfGL
 import TauCeti.RepresentationTheory.Induction.Basic
 import TauCeti.RepresentationTheory.Induction.FiniteDimensional.Basic
+import TauCeti.RepresentationTheory.Induction.Imprimitivity
 import TauCeti.RepresentationTheory.Subrepresentation.RelativeMaschke
 import TauCeti.RingTheory.Finiteness.Descent
 import TauCeti.RingTheory.Idempotents.Corner.BaseChange
@@ -132,20 +133,23 @@ theorem isDefinedOver_of_comp_subtype [Group G] {ρ : Representation L G V} [Fin
   have : H.FiniteIndex := ⟨fun h ↦ NeZero.ne (H.index : k) (by simp [h])⟩
   have : NeZero (H.index : L) :=
     ⟨by simpa using (algebraMap k L).injective.ne (NeZero.ne (H.index : k))⟩
-  obtain ⟨V₀, hV₀⟩ := isDefinedOver_iff.1 h
+  -- A `k`-form `V₀` of the restriction, as an `H`-stable submodule of `ρ.restrictScalars k`.
+  obtain ⟨V₀, ε, hε, _⟩ : ∃ (V₀ : Subrepresentation ((ρ.restrictScalars k).comp H.subtype))
+      (ε : (V₀.toRepresentation.baseChange L).Equiv (ρ.comp H.subtype)),
+      (∀ c v, ε (c ⊗ₜ v) = c • (v : V)) ∧ Module.Finite k V₀.toSubmodule := by
+    have hρ : (ρ.restrictScalars k).comp H.subtype = restrictScalars k (ρ.comp H.subtype) := by
+      ext; simp
+    obtain ⟨V₀, hV₀⟩ := isDefinedOver_iff.1 h
+    rw [hρ]
+    exact ⟨V₀, V₀.baseChangeEquivOfIsBaseChange hV₀, V₀.baseChangeEquivOfIsBaseChange_tmul hV₀,
+      .of_isBaseChange_of_faithfullyFlat hV₀⟩
   let σ := V₀.toRepresentation
-  let ε := V₀.baseChangeEquivOfIsBaseChange hV₀
-  have : Module.Finite k V₀.toSubmodule := .of_isBaseChange_of_faithfullyFlat hV₀
-  have hσ (h : H) : V₀.toSubmodule.subtype ∘ₗ σ h =
-      ρ.restrictScalars k (H.subtype h) ∘ₗ V₀.toSubmodule.subtype := by
-    ext v
-    simp [σ, Subrepresentation.toRepresentation_apply]
   -- The extension to `L` of the map `Ind V₀ → V`, `⟦g ⊗ v⟧ ↦ ρ g⁻¹ v`.
-  let p₀ := IndV.lift (τ := ρ.restrictScalars k) H.subtype V₀.toSubmodule.subtype hσ
-  let p : IntertwiningMap ((ind H.subtype σ).baseChange L) ρ := ⟨p₀.liftBaseChange L, fun g ↦
-    TensorProduct.AlgebraTensorModule.ext fun c x ↦ by
-      have := congr($(IndV.lift_comp_ind H.subtype _ hσ g) x)
-      simpa [p₀] using congrArg (c • ·) this⟩
+  let p₀ := V₀.indLift
+  let p : IntertwiningMap ((ind H.subtype σ).baseChange L) ρ :=
+    LinearMap.intertwiningMap_of_isIntertwiningMap _ _ (p₀.toLinearMap.liftBaseChange L)
+      ((LinearMap.isIntertwiningMap_liftBaseChange_iff _ ρ _).2 fun g x ↦ by
+        simpa using p₀.isIntertwining _ _ g x).isIntertwining
   -- The generators `⟦1 ⊗ v⟧` give an `H`-equivariant section of `p`.
   let j := (IndV.mk H.subtype σ 1).baseChange L
   have hj (h : H) : j ∘ₗ σ.baseChange L h = (ind H.subtype σ).baseChange L h ∘ₗ j := by
@@ -154,9 +158,9 @@ theorem isDefinedOver_of_comp_subtype [Group G] {ρ : Representation L G V} [Fin
     exact congrArg _ (LinearMap.ext fun v ↦ (ind_apply_map_mk_one H.subtype σ h v).symm)
   have hpj : p.toLinearMap ∘ₗ j = ε.toLinearEquiv.toLinearMap :=
     TensorProduct.AlgebraTensorModule.ext fun c v ↦ by
-      have := IndV.lift_mk H.subtype _ hσ 1 v
-      simpa [p, p₀, j, ε] using congrArg (c • ·) this
-  obtain ⟨i, hi⟩ := p.exists_comp_eq_id_of_neZero_index H (j ∘ₗ ε.symm.toLinearEquiv.toLinearMap)
+      simpa [p, p₀, j, hε] using congrArg (c • ·) (V₀.indLift_mk 1 v)
+  obtain ⟨i, hi⟩ := p.exists_comp_eq_id_of_isUnit_index H (NeZero.ne (H.index : L)).isUnit
+    (j ∘ₗ ε.symm.toLinearEquiv.toLinearMap)
     (fun h hh x ↦ (congrArg j (ε.symm.toIntertwiningMap.isIntertwining _ _ ⟨h, hh⟩ x)).trans
       congr($(hj ⟨h, hh⟩) (ε.symm x)))
     (fun x ↦ by simpa using congr($hpj (ε.symm x)))

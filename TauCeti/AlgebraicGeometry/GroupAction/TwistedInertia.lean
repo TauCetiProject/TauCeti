@@ -137,7 +137,10 @@ theorem topologicalKrullDim_twistedInertia_le_of_geometricPoint (φ : X ⟶ X) {
     (twistedInertia G φ).left.fromSpecAlgebraicClosure t
   let := (Spec.preimage (b ≫ (twistedInertia G φ).hom)).hom.toAlgebra
   let c : (algSpec (.of k)).obj (op (CommAlgCat.of k E)) ⟶ twistedInertia G φ :=
-    Over.homMk b (Spec.map_preimage _).symm
+    Over.homMk b (by
+      -- `algebraMap k E` is by definition the homomorphism of the algebra structure chosen above.
+      rw [algSpec_obj_hom]
+      exact (Spec.map_preimage _).symm)
   obtain ⟨i, a, ha⟩ := hx E (c ≫ twistedInertia.toGroup G φ) (c ≫ twistedInertia.toSpace G φ)
     (twistedInertia.comp_toGroup_smul G φ c)
   rw [← comp_orbitMap] at ha
