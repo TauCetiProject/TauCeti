@@ -25,8 +25,8 @@ This applies, for example, to every matrix.
   spectrum, `cfc f (c • a) → cfc f a` as `c → 1` for `f` continuous at the nonzero points of the
   spectrum.
 
-An algebra carrying a continuous functional calculus over `R` has a continuous algebra map from `R`,
-so scalar shifts are continuous without a `ContinuousSMul R A` assumption:
+An algebra carrying a continuous functional calculus over `R` has a continuous algebra map from `R`.
+If addition is separately continuous, scalar shifts are continuous without `ContinuousSMul R A`:
 
 * `TauCeti.continuous_algebraMap_of_cfc` — `algebraMap R A` is continuous.
 * `TauCeti.continuous_add_smul_one_of_cfc` — `r ↦ a + r • 1` is continuous.
@@ -53,8 +53,8 @@ theorem continuous_algebraMap_of_cfc {p : A → Prop} [ContinuousFunctionalCalcu
   have hr : ContinuousMap.const (spectrum R (0 : A)) r = algebraMap R _ r := by ext; simp
   rw [Function.comp_apply, hr, AlgHomClass.commutes]
 
-/-- In an algebra carrying a continuous functional calculus over `R`, the shift `a + r • 1` depends
-continuously on the scalar `r`. -/
+/-- In an algebra carrying a continuous functional calculus over `R` with separately continuous
+addition, the shift `a + r • 1` depends continuously on `r` without `ContinuousSMul R A`. -/
 theorem continuous_add_smul_one_of_cfc {p : A → Prop} [ContinuousFunctionalCalculus R A p]
     [SeparatelyContinuousAdd A] (a : A) : Continuous fun r : R ↦ a + r • (1 : A) := by
   simpa only [← Algebra.algebraMap_eq_smul_one] using

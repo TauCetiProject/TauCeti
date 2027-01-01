@@ -8,9 +8,11 @@ module
 public import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.GeometricMean
 import Mathlib.Algebra.Star.UnitaryStarAlgAut
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Transfer
+import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Isometric
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Continuity
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unital
+import TauCeti.Analysis.Normed.Ring.Units
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Polar.Basic
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Sqrt.Basic
 import TauCeti.Topology.LimUnder
@@ -67,9 +69,13 @@ The definition is phrased through Mathlib's `CFC.conjSqrt`, like `TauCeti.geomet
 * `TauCeti.opMeanPSD`: the regularized operator mean of nonnegative elements, the limit of
   `opMean f (a + ε • 1) (b + ε • 1)` as `ε > 0` tends to `0`; `Filter.Tendsto.opMeanPSD_eq`
   computes it from a known limit.
-* `TauCeti.opMeanPSD_congr`: for nonnegative `b` only the values of `f` on `(0, ∞)` matter;
+* `ContinuousOn.opMean`, `IsStrictlyPositive.opMeanPSD_eq_opMean`: in a complete normed algebra
+  with continuous star and isometric real functional calculus, for `f` continuous on `[0, ∞)`,
+  the formula mean is continuous and agrees with the regularized mean for strictly positive
+  first and nonnegative second arguments.
+* `Set.EqOn.opMeanPSD_congr`: for nonnegative `b` only the values of `f` on `(0, ∞)` matter;
   `TauCeti.opMeanPSD_swap`: exchanging nonnegative arguments replaces `f` by its transpose;
-  `TauCeti.opMeanPSD_self`, `TauCeti.opMeanPSD_const`, `TauCeti.opMeanPSD_id`: the diagonal,
+  `TauCeti.opMeanPSD_self`, `TauCeti.opMeanPSD_const`, `LE.le.opMeanPSD_id`: the diagonal,
   constant functions and the identity function, for nonnegative `a`, singular or not.
   `TauCeti.opMeanPSD_const_add_mul` evaluates every affine function.
 * `TauCeti.tendsto_opMean_add_smul_one_of_not_nonneg`, `TauCeti.opMeanPSD_of_not_nonneg`: if `a` is
@@ -202,6 +208,16 @@ theorem _root_.Filter.Tendsto.opMeanPSD_eq [T2Space A] {c : A}
     (h : Tendsto (fun ε : ℝ ↦ opMean f (a + ε • 1) (b + ε • 1)) (𝓝[>] 0) (𝓝 c)) :
     opMeanPSD f a b = c := by
   rw [opMeanPSD_def, h.limUnder_eq]
+
+@[simp]
+theorem opMeanPSD_zero_fun [T2Space A] (a b : A) : opMeanPSD 0 a b = 0 := by
+  apply Filter.Tendsto.opMeanPSD_eq
+  simp only [opMean_zero_fun]
+  exact tendsto_const_nhds
+
+@[simp]
+theorem opMeanPSD_const_zero [T2Space A] (a b : A) : opMeanPSD (fun _ ↦ 0) a b = 0 :=
+  opMeanPSD_zero_fun a b
 
 /-- If `a` is not nonnegative, the means of `a + ε • 1` and `b + ε • 1` tend to the junk value `0`
 as `ε > 0` tends to `0`: they vanish for small `ε`. -/
@@ -558,14 +574,14 @@ theorem wgm_half_eq_geometricMean (a : A) (hb : 0 ≤ b := by cfc_tac) :
 
 /-- For nonnegative `b`, the regularized operator mean depends only on the values of `f` on
 `(0, ∞)`. -/
-theorem opMeanPSD_congr {g : ℝ → ℝ} (hfg : Set.EqOn f g (Set.Ioi 0))
+theorem _root_.Set.EqOn.opMeanPSD_congr {g : ℝ → ℝ} (hfg : Set.EqOn f g (Set.Ioi 0))
     (hb : 0 ≤ b := by cfc_tac) : opMeanPSD f a b = opMeanPSD g a b := by
   by_cases ha : 0 ≤ a
   · rw [opMeanPSD_def, opMeanPSD_def]
     refine Filter.limUnder_congr ?_
     filter_upwards [self_mem_nhdsWithin] with ε hε
-    exact opMean_congr_of_isStrictlyPositive hfg (isStrictlyPositive_add_smul_one ha hε)
-      (isStrictlyPositive_add_smul_one hb hε)
+    exact opMean_congr_of_isStrictlyPositive hfg (ha.isStrictlyPositive_add_smul_one hε)
+      (hb.isStrictlyPositive_add_smul_one hε)
   · rw [opMeanPSD_of_not_nonneg f ha, opMeanPSD_of_not_nonneg g ha]
 
 /-- For nonnegative `a` and `b` and every function `f`, exchanging the arguments of the regularized
@@ -575,15 +591,15 @@ theorem opMeanPSD_swap (f : ℝ → ℝ) (ha : 0 ≤ a := by cfc_tac) (hb : 0 �
   rw [opMeanPSD_def, opMeanPSD_def]
   refine Filter.limUnder_congr ?_
   filter_upwards [self_mem_nhdsWithin] with ε hε
-  exact opMean_swap f (isStrictlyPositive_add_smul_one ha hε)
-    (isStrictlyPositive_add_smul_one hb hε)
+  exact opMean_swap f (ha.isStrictlyPositive_add_smul_one hε)
+    (hb.isStrictlyPositive_add_smul_one hε)
 
 /-- The regularized operator mean of a nonnegative element with itself is `f 1 • a`. -/
 @[simp]
 theorem opMeanPSD_self (f : ℝ → ℝ) (ha : 0 ≤ a := by cfc_tac) : opMeanPSD f a a = f 1 • a := by
   refine Filter.Tendsto.opMeanPSD_eq (((tendsto_add_smul_one a).const_smul (f 1)).congr' ?_)
   filter_upwards [self_mem_nhdsWithin] with ε hε
-  exact (opMean_self f (isStrictlyPositive_add_smul_one ha hε)).symm
+  exact (opMean_self f (ha.isStrictlyPositive_add_smul_one hε)).symm
 
 /-- The regularized operator mean for an affine function, including singular first arguments. -/
 theorem opMeanPSD_const_add_mul (r s : ℝ) (ha : 0 ≤ a := by cfc_tac)
@@ -593,7 +609,7 @@ theorem opMeanPSD_const_add_mul (r s : ℝ) (ha : 0 ≤ a := by cfc_tac)
   refine Filter.Tendsto.opMeanPSD_eq ((((tendsto_add_smul_one a).const_smul r).add
     ((tendsto_add_smul_one b).const_smul s)).congr' ?_)
   filter_upwards [self_mem_nhdsWithin] with ε hε
-  exact (opMean_const_add_mul r s (isStrictlyPositive_add_smul_one ha hε)
+  exact (opMean_const_add_mul r s (ha.isStrictlyPositive_add_smul_one hε)
     (hb.add (.smul (.all ε) (.one A)))).symm
 
 /-- The regularized operator mean for a constant function `r` is `r • a`. -/
@@ -602,8 +618,55 @@ theorem opMeanPSD_const (r : ℝ) (ha : 0 ≤ a := by cfc_tac) (hb : IsSelfAdjoi
   simpa using opMeanPSD_const_add_mul r 0 ha hb
 
 /-- The regularized operator mean for the identity function is `b`, also when `a` is singular. -/
-theorem opMeanPSD_id (ha : 0 ≤ a := by cfc_tac) (hb : IsSelfAdjoint b := by cfc_tac) :
+theorem _root_.LE.le.opMeanPSD_id (ha : 0 ≤ a := by cfc_tac) (hb : IsSelfAdjoint b := by cfc_tac) :
     opMeanPSD (fun x ↦ x) a b = b := by
   simpa using opMeanPSD_const_add_mul 0 1 ha hb
 
 end TauCeti
+
+section Continuity
+
+open Set TauCeti
+
+variable {A : Type*} [NormedRing A] [StarRing A] [PartialOrder A] [StarOrderedRing A]
+  [NormedAlgebra ℝ A] [IsometricContinuousFunctionalCalculus ℝ A IsSelfAdjoint]
+  [ContinuousStar A] [CompleteSpace A] {f : ℝ → ℝ}
+
+/-- For `f` continuous on `[0, ∞)`, the operator mean is jointly continuous in a strictly positive
+first argument and a nonnegative second argument. -/
+theorem ContinuousOn.opMean (hf : ContinuousOn f (Ici 0)) :
+    ContinuousOn (fun p : A × A ↦ TauCeti.opMean f p.1 p.2)
+      ({a | IsStrictlyPositive a} ×ˢ {b | 0 ≤ b}) := by
+  let s : Set (A × A) := {a | IsStrictlyPositive a} ×ˢ {b | 0 ≤ b}
+  have hs : ContinuousOn (fun p : A × A ↦ CFC.sqrt p.1) s :=
+    continuousOn_sqrt.comp continuousOn_fst fun _ hp ↦ hp.1.nonneg
+  have hi : ContinuousOn (fun p : A × A ↦ (CFC.sqrt p.1)⁻¹ʳ) s :=
+    NormedRing.continuousOn_inverse.comp hs fun _ hp ↦ hp.1.sqrt.isUnit
+  have hx : ContinuousOn (fun p : A × A ↦ conjSqrt p.1⁻¹ʳ p.2) s := by
+    simp only [conjSqrt_apply, sqrt_ringInverse]
+    exact (hi.mul continuousOn_snd).mul hi
+  -- Extend across zero so the function is continuous on a neighborhood of every spectrum.
+  have hg : Continuous fun x ↦ f (max 0 x) :=
+    hf.comp_continuous (by fun_prop) fun x ↦ le_max_left 0 x
+  have hc := hx.cfc_of_mem_nhdsSet (fun x ↦ f (max 0 x)) univ_mem
+    (fun p hp ↦ (conjSqrt_nonneg _ hp.2).isSelfAdjoint) hg.continuousOn
+  refine ((hs.mul hc).mul hs).congr fun p hp ↦ ?_
+  have hfg : EqOn f (fun x ↦ f (max 0 x)) (Ici 0) := fun x hx ↦ by
+    simp only [max_eq_right (mem_Ici.1 hx)]
+  rw [opMean_congr_nonneg hfg hp.2]
+  rfl
+
+/-- For a strictly positive first argument and a nonnegative second argument, regularization
+preserves the operator mean of a function continuous on `[0, ∞)`. -/
+theorem IsStrictlyPositive.opMeanPSD_eq_opMean {a b : A} (ha : IsStrictlyPositive a)
+    (hb : 0 ≤ b) (hf : ContinuousOn f (Ici 0)) : opMeanPSD f a b = opMean f a b := by
+  apply Filter.Tendsto.opMeanPSD_eq
+  refine (hf.opMean (a, b) ⟨ha, hb⟩).tendsto.comp
+    (f := fun ε : ℝ ↦ (a + ε • 1, b + ε • 1)) ?_
+  refine tendsto_nhdsWithin_iff.2 ⟨(tendsto_add_smul_one a).prodMk_nhds
+    (tendsto_add_smul_one b), ?_⟩
+  filter_upwards [self_mem_nhdsWithin] with ε hε
+  exact ⟨ha.nonneg.isStrictlyPositive_add_smul_one hε,
+    (hb.isStrictlyPositive_add_smul_one hε).nonneg⟩
+
+end Continuity

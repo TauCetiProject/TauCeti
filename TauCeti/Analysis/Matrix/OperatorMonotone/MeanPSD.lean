@@ -7,15 +7,12 @@ module
 
 public import TauCeti.Analysis.Matrix.OperatorMonotone.Basic
 public import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.OperatorMean
-import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Isometric
 import Mathlib.Topology.Order.AtTopBotIxx
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
-import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.OperatorMonotone.HalfLine
 import TauCeti.Analysis.Matrix.OperatorPerspective
 import TauCeti.Analysis.Matrix.Order
-import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.Topology.Algebra.Order.Field
 import TauCeti.Topology.Order.Monotone.Convergence
 
@@ -85,46 +82,17 @@ positive definite `A` and positive semidefinite `B`. -/
 theorem _root_.ContinuousOn.matrix_opMean (hf : ContinuousOn f (Ici 0)) :
     ContinuousOn (fun p : Matrix n n 𝕜 × Matrix n n 𝕜 ↦ TauCeti.opMean f p.1 p.2)
       ({A | A.PosDef} ×ˢ {B | B.PosSemidef}) := by
-  -- Replace `f` by the continuous function `x ↦ f (max 0 x)`, which agrees with it on `[0, ∞)`.
-  have hg : Continuous fun x ↦ f (max 0 x) :=
-    hf.comp_continuous (by fun_prop) fun x ↦ le_max_left 0 x
-  have hsqrt : ContinuousOn (sqrt : Matrix n n 𝕜 → Matrix n n 𝕜) {A | A.PosDef} := by
-    -- Mathlib's continuity of the square root needs a norm; the `ℓ²` operator norm induces the
-    -- entrywise topology.
-    open scoped Matrix.Norms.L2Operator in
-    let := Matrix.l2OpNormedAlgebraReal (n := n) (𝕜 := 𝕜)
-    exact CFC.continuousOn_sqrt.mono fun _ hA ↦ hA.posSemidef.nonneg
-  have hfst : MapsTo Prod.fst ({A | A.PosDef} ×ˢ {B | B.PosSemidef} :
-      Set (Matrix n n 𝕜 × Matrix n n 𝕜)) {A | A.PosDef} := fun p hp ↦ hp.1
-  have hs := hsqrt.comp continuousOn_fst hfst
-  have hi := continuousOn_inv_sqrt_posDef.comp continuousOn_fst hfst
-  have hX : ContinuousOn (fun p : Matrix n n 𝕜 × Matrix n n 𝕜 ↦
-      (sqrt p.1)⁻¹ * p.2 * (sqrt p.1)⁻¹) ({A | A.PosDef} ×ˢ {B | B.PosSemidef}) :=
-    (hi.mul continuousOn_snd).mul hi
-  have hXh : MapsTo (fun p : Matrix n n 𝕜 × Matrix n n 𝕜 ↦ (sqrt p.1)⁻¹ * p.2 * (sqrt p.1)⁻¹)
-      ({A | A.PosDef} ×ˢ {B | B.PosSemidef}) {X | X.IsHermitian} :=
-    fun p hp ↦ Matrix.isHermitian_inv_sqrt_mul_mul_inv_sqrt p.1 hp.2.isHermitian
-  refine ((hs.mul ((TauCeti.continuousOn_matrix_cfc hg).comp hX hXh)).mul hs).congr fun p hp ↦ ?_
-  have hfg : EqOn f (fun x ↦ f (max 0 x)) (Ici 0) := fun x hx ↦ by
-    simp only [max_eq_right (mem_Ici.1 hx)]
-  rw [TauCeti.opMean_congr_nonneg hfg hp.2.nonneg, TauCeti.opMean_eq_sqrt_mul_mul,
-    ← nonsing_inv_eq_ringInverse]
-  simp only [Pi.mul_apply, Function.comp_apply]
+  open scoped Matrix.Norms.L2Operator in
+  let := Matrix.l2OpNormedAlgebraReal (n := n) (𝕜 := 𝕜)
+  exact hf.opMean.mono fun _ hp ↦ ⟨hp.1.isStrictlyPositive, hp.2.nonneg⟩
 
 /-- For `f` continuous on `[0, ∞)`, `A` positive definite and `B` positive semidefinite, the
 regularized operator mean `opMeanPSD f A B` is the operator mean `opMean f A B`. -/
 theorem PosDef.opMeanPSD_eq_opMean {A B : Matrix n n 𝕜} (hA : A.PosDef) (hB : B.PosSemidef)
     (hf : ContinuousOn f (Ici 0)) : TauCeti.opMeanPSD f A B = TauCeti.opMean f A B := by
-  have hlim : Tendsto (fun ε : ℝ ↦ (A + ε • 1, B + ε • 1)) (𝓝[>] 0)
-      (𝓝[{A | A.PosDef} ×ˢ {B | B.PosSemidef}] (A, B)) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
-    · have h : Continuous fun ε : ℝ ↦ (A + ε • 1, B + ε • 1) := by fun_prop
-      simpa using (h.tendsto 0).mono_left nhdsWithin_le_nhds
-    · filter_upwards [self_mem_nhdsWithin] with ε hε
-      exact ⟨(TauCeti.isStrictlyPositive_add_smul_one hA.posSemidef.nonneg hε).posDef,
-        (TauCeti.isStrictlyPositive_add_smul_one hB.nonneg hε).posDef.posSemidef⟩
-  exact Filter.Tendsto.opMeanPSD_eq <|
-    (hf.matrix_opMean (A, B) ⟨hA, hB⟩).tendsto.comp hlim
+  open scoped Matrix.Norms.L2Operator in
+  let := Matrix.l2OpNormedAlgebraReal (n := n) (𝕜 := 𝕜)
+  exact hA.isStrictlyPositive.opMeanPSD_eq_opMean hB.nonneg hf
 
 end Matrix
 
@@ -212,7 +180,7 @@ theorem IsOperatorMonotoneOn.tendsto_opMean_add_smul_one (hf : IsOperatorMonoton
   swap
   · exact tendsto_nhds_limUnder ⟨0, tendsto_opMean_add_smul_one_of_not_nonneg f hA B⟩
   have hpd {X : Matrix n n ℂ} (hX : 0 ≤ X) (ε : Ioi (0 : ℝ)) : (X + (ε : ℝ) • 1).PosDef :=
-    (isStrictlyPositive_add_smul_one hX ε.property).posDef
+    (hX.isStrictlyPositive_add_smul_one ε.property).posDef
   have hstep (X : Matrix n n ℂ) {ε δ : ℝ} (h : ε ≤ δ) : X + ε • 1 ≤ X + δ • 1 :=
     add_le_add le_rfl (smul_le_smul_of_nonneg_right h zero_le_one)
   have hmono : Monotone fun ε : Ioi (0 : ℝ) ↦ opMean f (A + (ε : ℝ) • 1) (B + (ε : ℝ) • 1) :=
@@ -248,8 +216,8 @@ theorem IsOperatorMonotoneOn.opMeanPSD_nonneg (hf : IsOperatorMonotoneOn f (Ioi 
   by_cases hA : 0 ≤ A
   · refine ge_of_tendsto (hf.tendsto_opMean_add_smul_one hf0 hB) ?_
     filter_upwards [self_mem_nhdsWithin] with ε hε
-    exact opMean_nonneg_of_isStrictlyPositive hf0 (isStrictlyPositive_add_smul_one hA hε)
-      (isStrictlyPositive_add_smul_one hB.nonneg hε)
+    exact opMean_nonneg_of_isStrictlyPositive hf0 (hA.isStrictlyPositive_add_smul_one hε)
+      (hB.nonneg.isStrictlyPositive_add_smul_one hε)
   · rw [opMeanPSD_of_not_nonneg f hA]
 
 /-- **Joint monotonicity of the regularized mean.** For `f` operator monotone and nonnegative on
@@ -263,8 +231,8 @@ theorem IsOperatorMonotoneOn.opMeanPSD_le_opMeanPSD (hf : IsOperatorMonotoneOn f
   · refine le_of_tendsto_of_tendsto (hf.tendsto_opMean_add_smul_one hf0 hB)
       (hf.tendsto_opMean_add_smul_one hf0 hB') ?_
     filter_upwards [self_mem_nhdsWithin] with ε hε
-    exact hf.opMean_le_opMean hf0 (isStrictlyPositive_add_smul_one hA hε).posDef
-      (isStrictlyPositive_add_smul_one hB.nonneg hε).posDef (add_le_add hAA' le_rfl)
+    exact hf.opMean_le_opMean hf0 (hA.isStrictlyPositive_add_smul_one hε).posDef
+      (hB.nonneg.isStrictlyPositive_add_smul_one hε).posDef (add_le_add hAA' le_rfl)
       (add_le_add hBB' le_rfl)
   · rw [opMeanPSD_of_not_nonneg f hA]
     exact hf.opMeanPSD_nonneg hf0 hB'
@@ -292,8 +260,8 @@ theorem IsOperatorMonotoneOn.sum_smul_opMeanPSD_le (hf : IsOperatorMonotoneOn f 
   filter_upwards [self_mem_nhdsWithin] with ε hε
   simpa only [hsum, Function.comp_apply] using
     (hf.isOperatorConcaveOn (IsUpperSet.Ioi 0)).sum_smul_opMean_le hθ
-      (fun j ↦ (isStrictlyPositive_add_smul_one (hC j).nonneg hε).posDef)
-      (fun j ↦ (isStrictlyPositive_add_smul_one (hD j).nonneg hε).posDef)
+      (fun j ↦ ((hC j).nonneg.isStrictlyPositive_add_smul_one hε).posDef)
+      (fun j ↦ ((hD j).nonneg.isStrictlyPositive_add_smul_one hε).posDef)
 
 /-- **Superadditivity of the regularized mean.** For `f` operator monotone and nonnegative on
 `(0, ∞)` and positive semidefinite `A`, `A'`, `B`, `B'`,
@@ -331,8 +299,8 @@ private theorem IsOperatorMonotoneOn.map_opMean_le_opMean_add_smul_one
   cases isEmpty_or_nonempty n
   · rw [Subsingleton.elim (opMean f A B) 0, map_zero]
     exact opMean_nonneg_of_isStrictlyPositive hf0
-      (isStrictlyPositive_add_smul_one (hΦ A hA.posSemidef).nonneg hη)
-      (isStrictlyPositive_add_smul_one (hΦ B hB.posSemidef).nonneg hη)
+      ((hΦ A hA.posSemidef).nonneg.isStrictlyPositive_add_smul_one hη)
+      ((hΦ B hB.posSemidef).nonneg.isStrictlyPositive_add_smul_one hη)
   -- `Ψ X = Φ X + c * tr X` with `c > 0` maps positive definite matrices to such matrices.
   have htA : 0 < ‖A.trace‖ := norm_pos_iff.2 hA.trace_pos.ne'
   set c : ℝ := η / (‖A.trace‖ + ‖B.trace‖)
@@ -354,7 +322,7 @@ private theorem IsOperatorMonotoneOn.map_opMean_le_opMean_add_smul_one
   have hpd {X : Matrix n n ℂ} (hX : X.PosDef) : (Ψ X).PosDef := by
     have hX0 : 0 < ‖X.trace‖ := norm_pos_iff.2 hX.trace_pos.ne'
     rw [hΨ hX.posSemidef]
-    exact (isStrictlyPositive_add_smul_one (hΦ X hX.posSemidef).nonneg (by positivity)).posDef
+    exact ((hΦ X hX.posSemidef).nonneg.isStrictlyPositive_add_smul_one (by positivity)).posDef
   calc Φ (opMean f A B) ≤ Ψ (opMean f A B) := by
         rw [hΨ hM]
         exact le_add_of_nonneg_right (hshift _)
@@ -398,9 +366,9 @@ theorem IsOperatorMonotoneOn.map_opMeanPSD_le (hf : IsOperatorMonotoneOn f (Ioi 
       _ ≤ Φ X + ε • r • 1 + ε • 1 := by gcongr
       _ = Φ X + ((r + 1) * ε) • 1 := by module
   have hpd {X : Matrix n n ℂ} (hX : 0 ≤ X) : (X + ε • 1).PosDef :=
-    (isStrictlyPositive_add_smul_one hX hε).posDef
+    (hX.isStrictlyPositive_add_smul_one hε).posDef
   have hpd' {X : Matrix n n ℂ} (hX : 0 ≤ X) : (Φ (X + ε • 1) + ε • 1).PosDef :=
-    (isStrictlyPositive_add_smul_one (hΦ _ (hpd hX).posSemidef).nonneg hε).posDef
+    ((hΦ _ (hpd hX).posSemidef).nonneg.isStrictlyPositive_add_smul_one hε).posDef
   exact (hf.map_opMean_le_opMean_add_smul_one hf0 Φ hΦ (hpd hA) (hpd hB.nonneg) hε).trans
     (hf.opMean_le_opMean hf0 (hpd' hA) (hpd' hB.nonneg) (hle A) (hle B))
 
