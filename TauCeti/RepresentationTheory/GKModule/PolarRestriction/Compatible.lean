@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.GKModule.Compatible
-public import TauCeti.RepresentationTheory.GKModule.PolarRestriction
+public import TauCeti.RepresentationTheory.GKModule.PolarRestriction.Finiteness
 import TauCeti.RepresentationTheory.Compact.Semisimple
 import TauCeti.RepresentationTheory.Continuous.GFinite.TensorProduct
 

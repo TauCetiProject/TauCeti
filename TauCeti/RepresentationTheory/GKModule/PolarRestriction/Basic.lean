@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Lie.Module
 public import TauCeti.RepresentationTheory.SymmetricAlgebra.Basic
-import TauCeti.LinearAlgebra.SymmetricAlgebra.FiniteType
 
 /-!
 # Polar restrictions: definition
@@ -26,7 +25,8 @@ theorem for `(𝔤, K)`-modules.
 `r : 𝔤 → Q` and `π : 𝔤 → 𝔤`. This file verifies it only for `Q = 0`, `π = 0`. It is proved for the
 fixed subgroup `K` of a Cartan involution of a real reductive group in
 `TauCeti/RepresentationTheory/GKModule/PolarRestriction/RealReductive.lean`, and the finiteness
-theorem is deduced from it in `TauCeti/RepresentationTheory/GKModule/PolarRestriction.lean`.
+theorem is deduced from it in
+`TauCeti/RepresentationTheory/GKModule/PolarRestriction/Finiteness.lean`.
 
 ## Main definitions
 

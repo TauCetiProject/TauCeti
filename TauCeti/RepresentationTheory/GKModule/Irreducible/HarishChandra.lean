@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.GKModule.Compatible
 public import TauCeti.RepresentationTheory.GKModule.Irreducible.Basic
-public import TauCeti.RepresentationTheory.GKModule.PolarRestriction
+public import TauCeti.RepresentationTheory.GKModule.PolarRestriction.Finiteness
 import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Symmetrization.Equivariance
 import TauCeti.RepresentationTheory.Admissible.CommutingAlgebra
 import TauCeti.RepresentationTheory.Compact.Semisimple
