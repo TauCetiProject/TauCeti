@@ -16,26 +16,28 @@ Let `ψ` be a continuous real function on `Ω × [0, 1]`, and write `S_t = {x �
 the level sets of the family `ψ(·, t)`. The sweeping lemma propagates the vanishing of a function,
 or of anything that vanishes on open sets, from the region `{ψ(·, 0) < 0}` to the region
 `{ψ(·, 1) < 0}`, by moving the hypersurfaces `S_t` continuously. Its only analytic input is
-uniqueness across each `S_t` away from a set `U` on which vanishing is already known. This is
-how Holmgren's local uniqueness theorem across a noncharacteristic hypersurface becomes John's
-global uniqueness theorem, for functions and for distributions alike.
+uniqueness across each `S_t`, at the points where vanishing is not already known. This is how
+Holmgren's local uniqueness theorem across a noncharacteristic hypersurface becomes John's global
+uniqueness theorem, for functions and for distributions alike.
 
 The set `{x | u = 0 near x}` is open, and in the set-theoretic form `O` stands for it
 (`TauCeti.sep_subset_of_sweeping`). Suppose that
-* `O` is open and contains `U` and `{x ∈ Ω | ψ x 0 < 0}`;
-* the sets `S_t \ U`, `t ∈ [0, 1)`, all lie in one compact subset `K` of `Ω`;
-* for each `t ∈ [0, 1)`, if `{x ∈ Ω | ψ x t < 0} ⊆ O`, then every point of `S_t \ U` lies in `O`.
+* `O` is open and contains `{x ∈ Ω | ψ x 0 < 0}`;
+* the sets `S_t \ O`, `t ∈ [0, 1)`, all lie in one compact subset `K` of `Ω`;
+* for each `t ∈ [0, 1)`, if `{x ∈ Ω | ψ x t < 0} ⊆ O`, then `S_t ⊆ O`.
 
-Then `{x ∈ Ω | ψ x 1 < 0} ⊆ O`. The last hypothesis is implied by local uniqueness across
-`S_t` off `U`: if `u = 0` on `{ψ(·, t) < 0}` near `x ∈ S_t \ U`, then `u = 0` near `x`.
-No monotonicity of `ψ` in `t` is needed. For a function `u` the same statement reads
-`u = 0` on `{x ∈ Ω | ψ x 1 < 0}` (`TauCeti.eqOn_zero_of_sweeping`).
+Then `{x ∈ Ω | ψ x 1 < 0} ⊆ O`. No monotonicity of `ψ` in `t` is needed.
+
+For a function `u` (`TauCeti.eqOn_zero_of_sweeping`) the conclusion reads `u = 0` on
+`{x ∈ Ω | ψ x 1 < 0}`. There `u` is also assumed to vanish on an open set `U`, and the last two
+hypotheses are stated for `S_t \ U`. The last one is then implied by local uniqueness across `S_t`
+off `U`: if `u = 0` on `{ψ(·, t) < 0}` near `x ∈ S_t \ U`, then `u = 0` near `x`.
 
 The proof is a connectedness argument on `[0, 1]`. The set of `t` with
 `{x ∈ Ω | ψ x t < 0} ⊆ O` is closed, since `ψ(x, ·)` is continuous. It is open to the right of
 each of its points `t < 1`: `ψ(·, t)` is positive on the compact set `K \ O`, hence so is
 `ψ(·, s)` for `s` near `t`, and a point `x ∉ O` with `ψ(x, s) < 0 ≤ ψ(x, t)` lies on some `S_r`
-with `r` between `t` and `s`, by the intermediate value theorem, so in `U` or in `K`.
+with `r` between `t` and `s`, by the intermediate value theorem, so in `K \ O`.
 
 ## Main declarations
 
@@ -55,15 +57,14 @@ open Set Filter Function Topology
 
 namespace TauCeti
 
-variable {X : Type*} [TopologicalSpace X] {Ω U K : Set X} {ψ : X → ℝ → ℝ}
+variable {X : Type*} [TopologicalSpace X] {Ω K : Set X} {ψ : X → ℝ → ℝ}
 
 /-- The step of the sweeping argument: if `{x ∈ Ω | ψ x t < 0} ⊆ O` for some `t ∈ [0, 1)`, then
 the same holds for every `s` slightly larger than `t`. -/
 private theorem eventually_sep_subset_of_sweeping {O : Set X}
     (hψ : ContinuousOn (uncurry ψ) (Ω ×ˢ Icc 0 1)) (hO : IsOpen O) (hK : IsCompact K)
-    (hKΩ : K ⊆ Ω) (hSK : ∀ t ∈ Ico (0 : ℝ) 1, {x ∈ Ω | ψ x t = 0} \ U ⊆ K) (hUO : U ⊆ O)
-    (hloc : ∀ t ∈ Ico (0 : ℝ) 1, ∀ x ∈ {x ∈ Ω | ψ x t = 0} \ U,
-      {y ∈ Ω | ψ y t < 0} ⊆ O → x ∈ O)
+    (hKΩ : K ⊆ Ω) (hSK : ∀ t ∈ Ico (0 : ℝ) 1, {x ∈ Ω | ψ x t = 0} \ O ⊆ K)
+    (hloc : ∀ t ∈ Ico (0 : ℝ) 1, {x ∈ Ω | ψ x t < 0} ⊆ O → {x ∈ Ω | ψ x t = 0} ⊆ O)
     {t : ℝ} (ht01 : t ∈ Ico 0 1) (htΛ : {x ∈ Ω | ψ x t < 0} ⊆ O) :
     ∀ᶠ s in 𝓝[>] t, {x ∈ Ω | ψ x s < 0} ⊆ O := by
   -- `ψ(·, t)` is positive on the compact set `K \ O`.
@@ -71,9 +72,7 @@ private theorem eventually_sep_subset_of_sweeping {O : Set X}
     have hxΩ := hKΩ hx.1
     rcases lt_trichotomy (ψ x t) 0 with h | h | h
     · exact absurd (htΛ ⟨hxΩ, h⟩) hx.2
-    · by_cases hxU : x ∈ U
-      · exact absurd (hUO hxU) hx.2
-      · exact absurd (hloc t ht01 x ⟨⟨hxΩ, h⟩, hxU⟩ htΛ) hx.2
+    · exact absurd (hloc t ht01 htΛ ⟨hxΩ, h⟩) hx.2
     · exact h
   -- Hence so is `ψ(·, s)` for every `s ∈ [0, 1]` near `t`.
   have hnear : ∀ᶠ s in 𝓝 t, ∀ x ∈ K \ O, s ∈ Icc 0 1 → 0 < ψ x s := by
@@ -99,7 +98,7 @@ private theorem eventually_sep_subset_of_sweeping {O : Set X}
   obtain ⟨r, hr, hr0⟩ := intermediate_value_Icc' hs.1.le
     ((hψ.comp (Continuous.prodMk_right x).continuousOn fun _ hr ↦ ⟨hx.1, hr⟩).mono hts)
     ⟨hx.2.le, hxt⟩
-  have hxK : x ∈ K := hSK r (hts' hr) ⟨⟨hx.1, hr0⟩, fun h ↦ hxO (hUO h)⟩
+  have hxK : x ∈ K := hSK r (hts' hr) ⟨⟨hx.1, hr0⟩, hxO⟩
   have hdist : dist r t < ε := by
     rw [Real.dist_eq, abs_of_nonneg (sub_nonneg.2 hr.1)]
     linarith [hr.2, hs.2.trans_le (min_le_left _ _)]
@@ -107,16 +106,14 @@ private theorem eventually_sep_subset_of_sweeping {O : Set X}
 
 /-- **The sweeping lemma.** Let `ψ` be continuous on `Ω × [0, 1]`, with level sets
 `S_t = {x ∈ Ω | ψ x t = 0}`, and let `O` be open (the set near whose points some `u` vanishes).
-Suppose that `O` contains `U` and `{x ∈ Ω | ψ x 0 < 0}`, that every `S_t \ U`, `t ∈ [0, 1)`, lies
-in a fixed compact set `K ⊆ Ω`, and that for each `t ∈ [0, 1)`, once `{x ∈ Ω | ψ x t < 0} ⊆ O`,
-every point of `S_t \ U` lies in `O` (as local uniqueness across `S_t` off `U` gives). Then
-`{x ∈ Ω | ψ x 1 < 0} ⊆ O`. -/
+Suppose that `O` contains `{x ∈ Ω | ψ x 0 < 0}`, that every `S_t \ O`, `t ∈ [0, 1)`, lies in a
+fixed compact set `K ⊆ Ω`, and that for each `t ∈ [0, 1)`, once `{x ∈ Ω | ψ x t < 0} ⊆ O`, also
+`S_t ⊆ O` (as local uniqueness across `S_t` gives). Then `{x ∈ Ω | ψ x 1 < 0} ⊆ O`. -/
 theorem sep_subset_of_sweeping {O : Set X} (hψ : ContinuousOn (uncurry ψ) (Ω ×ˢ Icc 0 1))
     (hO : IsOpen O) (hK : IsCompact K) (hKΩ : K ⊆ Ω)
-    (hSK : ∀ t ∈ Ico (0 : ℝ) 1, {x ∈ Ω | ψ x t = 0} \ U ⊆ K) (hUO : U ⊆ O)
+    (hSK : ∀ t ∈ Ico (0 : ℝ) 1, {x ∈ Ω | ψ x t = 0} \ O ⊆ K)
     (h₀ : {x ∈ Ω | ψ x 0 < 0} ⊆ O)
-    (hloc : ∀ t ∈ Ico (0 : ℝ) 1, ∀ x ∈ {x ∈ Ω | ψ x t = 0} \ U,
-      {y ∈ Ω | ψ y t < 0} ⊆ O → x ∈ O) :
+    (hloc : ∀ t ∈ Ico (0 : ℝ) 1, {x ∈ Ω | ψ x t < 0} ⊆ O → {x ∈ Ω | ψ x t = 0} ⊆ O) :
     {x ∈ Ω | ψ x 1 < 0} ⊆ O := by
   -- `Λ` is the set of times up to which vanishing has been propagated.
   set Λ : Set ℝ := {t | {x ∈ Ω | ψ x t < 0} ⊆ O} with hΛ
@@ -135,7 +132,7 @@ theorem sep_subset_of_sweeping {O : Set X} (hψ : ContinuousOn (uncurry ψ) (Ω 
         |>.preimage_isClosed_of_isClosed isClosed_Icc isClosed_Ici
   -- `Λ` contains `0` and is open to the right of each of its points `t < 1`, so it contains `1`.
   exact hclosed.Icc_subset_of_forall_mem_nhdsWithin h₀
-    (fun t ht ↦ eventually_sep_subset_of_sweeping hψ hO hK hKΩ hSK hUO hloc ht.2 ht.1)
+    (fun t ht ↦ eventually_sep_subset_of_sweeping hψ hO hK hKΩ hSK hloc ht.2 ht.1)
     ⟨zero_le_one, le_rfl⟩
 
 /-- **The sweeping lemma for functions.** Let `ψ` be continuous on `Ω × [0, 1]`, with level sets
@@ -144,7 +141,7 @@ theorem sep_subset_of_sweeping {O : Set X} (hψ : ContinuousOn (uncurry ψ) (Ω 
 and that for each `t ∈ [0, 1)`, once `u = 0` on `{x ∈ Ω | ψ x t < 0}`, `u` vanishes on `Ω` near
 every point of `S_t \ U` (as local uniqueness across `S_t` off `U` gives). Then `u = 0` on
 `{x ∈ Ω | ψ x 1 < 0}`. -/
-theorem eqOn_zero_of_sweeping {M : Type*} [Zero M] {u : X → M}
+theorem eqOn_zero_of_sweeping {M : Type*} [Zero M] {u : X → M} {U : Set X}
     (hψ : ContinuousOn (uncurry ψ) (Ω ×ˢ Icc 0 1)) (hK : IsCompact K) (hKΩ : K ⊆ Ω)
     (hSK : ∀ t ∈ Ico (0 : ℝ) 1, {x ∈ Ω | ψ x t = 0} \ U ⊆ K) (hU : IsOpen U)
     (huU : EqOn u 0 (U ∩ Ω)) (hu₀ : EqOn u 0 {x ∈ Ω | ψ x 0 < 0})
@@ -159,11 +156,15 @@ theorem eqOn_zero_of_sweeping {M : Type*} [Zero M] {u : X → M}
       ⟨hx, left_mem_Icc.2 zero_le_one⟩
   have hUO : U ⊆ O :=
     (hU.subset_interior_iff (t := {x | x ∈ Ω → u x = 0})).2 fun y hyU hyΩ ↦ huU ⟨hyU, hyΩ⟩
-  refine fun x hx ↦ hO x (sep_subset_of_sweeping hψ isOpen_interior hK hKΩ hSK hUO
-    (fun y hy ↦ ?_) (fun t ht y hy hsub ↦ ?_) hx) hx.1
+  refine fun x hx ↦ hO x (sep_subset_of_sweeping hψ isOpen_interior hK hKΩ
+    (fun t ht ↦ (sdiff_subset_sdiff_right hUO).trans (hSK t ht))
+    (fun y hy ↦ ?_) (fun t ht hsub y hy ↦ ?_) hx) hx.1
   · refine mem_interior_iff_mem_nhds.2 ?_
     filter_upwards [eventually_nhdsWithin_iff.1 ((hψ₀ y hy.1).eventually_lt_const hy.2)]
       with z hz hzΩ using hu₀ ⟨hzΩ, hz hzΩ⟩
-  · exact mem_interior_iff_mem_nhds.2 (hloc t ht y hy fun z hz ↦ hO z (hsub hz) hz.1)
+  · by_cases hyU : y ∈ U
+    · exact hUO hyU
+    · exact mem_interior_iff_mem_nhds.2
+        (hloc t ht y ⟨hy, hyU⟩ fun z hz ↦ hO z (hsub hz) hz.1)
 
 end TauCeti
