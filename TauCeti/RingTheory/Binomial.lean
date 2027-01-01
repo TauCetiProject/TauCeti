@@ -103,6 +103,9 @@ span. This gives independence of integral toral constructions from a choice of l
   central binomial coefficients `(2n choose n) / 4 ^ n`, the coefficients of `(1 - y) ^ (-1/2)`.
 * `Nat.add_multichoose_eq`: the Chu--Vandermonde identity for the multichoose numbers of natural
   numbers.
+* `Nat.sum_range_centralBinom_div_four_pow_mul_centralBinom_div_four_pow`: over a field of
+  characteristic zero, the normalized central binomial coefficients `C(2n, n) / 4 ^ n` convolve to
+  `1`.
 
 ## References
 
@@ -1045,6 +1048,17 @@ theorem add_multichoose_eq (a b k : ℕ) :
   rw [← Nat.cast_add] at h
   simp only [TauCeti.Ring.multichoose_natCast] at h
   exact_mod_cast h
+
+/-- The normalized central binomial coefficients `C(2n, n) / 4 ^ n` convolve to `1`. -/
+theorem sum_range_centralBinom_div_four_pow_mul_centralBinom_div_four_pow
+    {K : Type*} [Field K] [CharZero K] (n : ℕ) :
+    ∑ i ∈ Finset.range (n + 1),
+      (i.centralBinom : K) / 4 ^ i * ((n - i).centralBinom / 4 ^ (n - i)) = 1 := by
+  have h := TauCeti.Ring.add_multichoose_eq (r := (2⁻¹ : K)) (s := 2⁻¹) n
+    (Commute.all _ _)
+  rw [show (2⁻¹ : K) + 2⁻¹ = 1 by norm_num, _root_.Ring.multichoose_one,
+    Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at h
+  simpa only [TauCeti.Ring.multichoose_inv_two] using h.symm
 
 end Nat
 

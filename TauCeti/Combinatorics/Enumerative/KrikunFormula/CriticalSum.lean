@@ -314,7 +314,7 @@ theorem hasSum_krikunNumber_succ_one_mul_pow :
 
 /-- The closed form `6^(k+2) (2k - 1)‼ / (8√3 (k+2)!)` of the critical Krikun sum of the
 `(k + 2)`-gon, rewritten with the central binomial coefficient `C(2k + 4, k + 2)`. -/
-theorem _root_.Nat.six_pow_mul_doubleFactorial_div_eq_centralBinom_mul_three_pow_div (k : ℕ) :
+private theorem six_pow_mul_doubleFactorial_div_eq_centralBinom_mul_three_pow_div (k : ℕ) :
     (6 : ℝ) ^ (k + 2) * (2 * (k + 2) - 5)‼ / (8 * √3 * (k + 2)!) =
       (k + 2).centralBinom * 3 ^ (k + 2) / (8 * √3 * ((2 * k + 3) * (2 * k + 1))) := by
   have hdf : ((2 * k + 3)‼ : ℝ) = (2 * k + 3) * ((2 * k + 1) * (2 * k - 1)‼) := by
@@ -356,7 +356,7 @@ theorem hasSum_krikunNumber_mul_pow {p : ℕ} (hp : 2 ≤ p) :
   -- the closed form in terms of the central binomial coefficient
   have hclosed : 6 ^ (k + 2) * (2 * (k + 2) - 5)‼ / (8 * √3 * (k + 2)!) =
       (2 * (k + 2)).choose (k + 2) * 3 ^ (k + 2) / (8 * √3 * ((2 * k + 3) * (2 * k + 1))) := by
-    rw [Nat.six_pow_mul_doubleFactorial_div_eq_centralBinom_mul_three_pow_div,
+    rw [six_pow_mul_doubleFactorial_div_eq_centralBinom_mul_three_pow_div,
       Nat.centralBinom_eq_two_mul_choose]
   refine (hasSum_nat_add_iff' 1).1 ?_
   convert hasSum_krikunNumber_succ_mul_pow (Nat.succ_ne_zero (k + 1)) using 1
@@ -431,7 +431,7 @@ theorem criticalKrikunSum_add_two (k : ℕ) :
     criticalKrikunSum (k + 2) = ENNReal.ofReal
       ((k + 2).centralBinom * 3 ^ (k + 2) / (8 * √3 * ((2 * k + 3) * (2 * k + 1)))) := by
   rw [criticalKrikunSum_of_two_le (by omega),
-    Nat.six_pow_mul_doubleFactorial_div_eq_centralBinom_mul_three_pow_div]
+    six_pow_mul_doubleFactorial_div_eq_centralBinom_mul_three_pow_div]
 
 /-- **The downward steps as second differences**: `Z(k + 2) 12^-(k+1)` is `√3 / 6` times the
 second difference at `k` of the normalized central binomial coefficients `C(2n, n) / 4 ^ n`. -/

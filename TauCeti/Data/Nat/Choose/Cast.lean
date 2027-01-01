@@ -19,6 +19,7 @@ import Mathlib.Data.Rat.Cast.CharZero
 import Mathlib.Data.Rat.Cast.Lemmas
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 
 /-!
@@ -38,7 +39,8 @@ strict log-concavity of consecutive binomial coefficients.
 In a characteristic-zero division semiring, `Nat.cast_choose_add_one_div_cast_choose` and
 `Nat.cast_choose_add_two_div_cast_choose` give the ratios of binomial coefficients obtained by
 raising both indices by one or by two. `Nat.cast_centralBinom_succ` gives the ratio of
-successive central binomial coefficients.
+successive central binomial coefficients. `Nat.two_mul_succ_mul_centralBinom_succ_div_four_pow_succ`
+is the ratio recurrence for the normalized coefficients `C(2n, n) / 4 ^ n` over a field.
 
 In a division ring of characteristic zero,
 `Nat.sum_antidiagonal_inv_factorial_mul_inv_factorial_succ_mul_neg_one_pow` gives the coefficients
@@ -149,6 +151,19 @@ theorem cast_centralBinom_succ {K : Type*} [DivisionSemiring K] [CharZero K] (n 
     exact_mod_cast (Nat.cast_commute (α := K) (n + 1) n.centralBinom).inv_left₀
   rw [div_eq_mul_inv, mul_assoc, hc.eq, ← mul_assoc, ← h,
     mul_inv_cancel_right₀ (Nat.cast_add_one_ne_zero n)]
+
+/-- The ratio recurrence of the normalized central binomial coefficients:
+`2 (n + 1) · C(2n + 2, n + 1) / 4 ^ (n + 1) = (2n + 1) · C(2n, n) / 4 ^ n`. -/
+theorem two_mul_succ_mul_centralBinom_succ_div_four_pow_succ
+    {K : Type*} [Field K] [CharZero K] (n : ℕ) :
+    2 * ((n : K) + 1) * ((n + 1).centralBinom / 4 ^ (n + 1)) =
+      (2 * n + 1) * (n.centralBinom / 4 ^ n) := by
+  have h : ((n : K) + 1) * ((n + 1).centralBinom : K) =
+      2 * (2 * n + 1) * (n.centralBinom : K) := by
+    exact_mod_cast Nat.succ_mul_centralBinom_succ n
+  rw [pow_succ]
+  field_simp
+  linear_combination 2 * h
 
 /-- The coefficients of the Cauchy product of the exponential series with the series
 `∑ (n + 1)!⁻¹ (-x)ⁿ`: `∑_{i + j = n} (i!)⁻¹ ((j + 1)!)⁻¹ (-1)ʲ = ((n + 1)!)⁻¹`, in a division ring

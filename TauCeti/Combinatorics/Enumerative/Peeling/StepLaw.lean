@@ -9,7 +9,8 @@ public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 public import TauCeti.Combinatorics.Enumerative.KrikunFormula.CriticalSum
 public import TauCeti.Combinatorics.Enumerative.Peeling.HarmonicFunction
-import TauCeti.Analysis.SpecificLimits.CentralBinomial
+import Mathlib.Analysis.Real.Sqrt
+import TauCeti.RingTheory.Binomial
 
 /-!
 # The critical step law of the peeling process and harmonicity
