@@ -67,6 +67,8 @@ arguments follow those for Silverstein's equation of sample covariance matrices 
   as the finite measures converge weakly and the variances and spectral parameters converge.
 * `TauCeti.Probability.IsPasturSolution.tendsto`: the solution depends continuously on `ν`,
   `t` and `z`.
+* `TauCeti.Probability.continuous_of_forall_isPasturSolution`: the laws solving the Pastur
+  equation depend continuously on the variance.
 * `TauCeti.Probability.IsPasturSolution.hasDerivAt`,
   `TauCeti.Probability.IsPasturSolution.hasDerivWithinAt_variance`: with `w = z + t m`, the solution
   has the derivatives `m_ν'(w) / (1 - t m_ν'(w))` in `z` and `m m_ν'(w) / (1 - t m_ν'(w))` in `t`.
@@ -396,6 +398,18 @@ theorem IsPasturSolution.tendsto {ι : Type*} {l : Filter ι}
   refine h.tendsto_of_tendsto_sub hz hν hts hzs (hms.mono fun _ hi ↦ hi.im_pos.le) ?_
   exact tendsto_const_nhds.congr' (hms.mono fun _ hi ↦
     (sub_eq_zero.2 hi.eq_resolventTransform).symm)
+
+/-- A family of probability laws solving the Pastur equation for a fixed initial law depends
+continuously on the variance. -/
+theorem continuous_of_forall_isPasturSolution {ν : ProbabilityMeasure ℝ}
+    {μ : ℝ≥0 → ProbabilityMeasure ℝ}
+    (hμ : ∀ t, ∀ z : ℂ, 0 < z.im →
+      IsPasturSolution (ν : Measure ℝ) t z (resolventTransform (μ t : Measure ℝ) z)) :
+    Continuous μ := by
+  refine continuous_iff_continuousAt.2 fun t ↦
+    ProbabilityMeasure.tendsto_iff_tendsto_resolventTransform.2 fun z hz ↦ ?_
+  exact IsPasturSolution.tendsto (ν := ν.toFiniteMeasure) (hμ t z hz) hz
+    tendsto_const_nhds tendsto_id tendsto_const_nhds (.of_forall fun s ↦ hμ s z hz)
 
 /-! ### Dependence on the variance and the spectral parameter -/
 
