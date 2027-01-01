@@ -35,7 +35,7 @@ turns statements about Iwasawa modules into multiplicities of the algebraic repr
 
 The action is integral: in the bases of pure symmetric tensors of standard basis vectors, the
 matrix of `Sym^{kᵢ}(hᵢ)` has entries in `ℤ_p` that are polynomials in the entries of `hᵢ`
-(`TauCeti.toMatrix_symPowerRep_map`, `TauCeti.continuous_toMatrix_symPowerRep`). So `H` acts on
+(`Matrix.symmetricPower_map`, `TauCeti.continuous_toMatrix_symPowerRep`). So `H` acts on
 the lattice `⨂ᵢ Sym^{kᵢ}(ℤ_pⁿ)` through a continuous homomorphism into the compact ring of
 `ℤ_p`-matrices, which extends to `ℤ_p[[H]]` by the universal property of the completed group
 algebra (`TauCeti.completedGroupAlgebra.continuousLift`). Surjectivity is the absolute
@@ -127,7 +127,8 @@ theorem map_symPowerMatrix [Fintype ι] [DecidableEq ι] (K : Type) [CommRing K]
         (PiTensorProduct.map fun i ↦ symPowerRep K n (k i)
           (SpecialLinearGroup.toGL (SpecialLinearGroup.map (algebraMap ℤ_[p] K) (h.val i)))) := by
   simp only [symPowerMatrix_apply, map_kroneckerPi,
-    PiTensorProduct.toMatrix_map, SpecialLinearGroup.toGL_map, toMatrix_symPowerRep_map]
+    PiTensorProduct.toMatrix_map, SpecialLinearGroup.toGL_map, toMatrix_symPowerRep,
+    GeneralLinearGroup.val_map_apply, symmetricPower_map]
 
 variable [CompactSpace H] (K : Type) [CommRing K] [Algebra ℤ_[p] K]
 

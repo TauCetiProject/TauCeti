@@ -108,7 +108,8 @@ private theorem continuous_trace_mul_symPowerSubgroupRep
     (continuous_algebraMap ℚ_[p] K).comp continuous_subtypeVal
   simp_rw [LinearMap.trace_eq_matrix_trace K ((Pi.basisFun K (Fin n)).symmetricPower k),
     LinearMap.toMatrix_mul, symPowerSubgroupRep_apply, SpecialLinearGroup.toGL_map,
-    toMatrix_symPowerRep_map]
+    toMatrix_symPowerRep, GeneralLinearGroup.val_map_apply, symmetricPower_map,
+    ← toMatrix_symPowerRep]
   exact (continuous_const.matrix_mul ((continuous_toMatrix_symPowerRep.comp
     (SpecialLinearGroup.continuous_toGL.comp continuous_subtypeVal)).matrix_map hι)).matrix_trace
 

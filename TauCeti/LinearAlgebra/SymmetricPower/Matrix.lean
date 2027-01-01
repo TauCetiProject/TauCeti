@@ -29,11 +29,11 @@ that do not depend on `R`.
 
 ## Main results
 
-* `Matrix.symmetricPower_apply`: its entries.
+* `Matrix.symmetricPower_apply_ofFn`: its entries.
 * `Matrix.symmetricPower_one`, `Matrix.symmetricPower_mul`, `Matrix.symmetricPower_map`,
   `Matrix.symmetricPower_smul`: the identity, products, ring homomorphisms and scalar multiples.
 * `Matrix.symmetricPower_diagonal`: the symmetric power of a diagonal matrix is diagonal.
-* `Matrix.symmetricPower_zero`, `Matrix.symmetricPower_one_right`: the exponents `0` and `1`.
+* `Matrix.symmetricPower_zero_right`, `Matrix.symmetricPower_one_right`: the exponents `0` and `1`.
 * `Matrix.IsEigenvalueEnumeration.symmetricPower`: if the eigenvalues of `A` are the `α i`, those of
   its symmetric power are the products `∏_{i ∈ s} α i`.
 * `Matrix.det_symmetricPower`: `det (Sym^n A) = det A ^ (r + n - 1).choose r` for a matrix `A` with
@@ -69,14 +69,21 @@ theorem symmetricPower_def : A.symmetricPower n =
       (SymmetricPower.map (ι := Fin n) A.mulVecLin) :=
   (rfl)
 
-/-- **The entries of a symmetric power.** The entry at `(s, t)` is the sum, over the orderings `p`
-of `s`, of the products of the entries of `A` at `p i` and at the `i`-th member of a fixed ordering
-of `t`. -/
-theorem symmetricPower_apply (s t : Sym κ n) : A.symmetricPower n s t =
-    ∑ p ∈ Finset.univ.filter (fun p : Fin n → κ ↦ Sym.ofFn p = s),
-      ∏ i, A (p i) (Function.surjInv Sym.ofFn_surjective t i) := by
-  simp [symmetricPower_def, Basis.linearMap_toMatrix_symmetricPower_map_apply,
-    LinearMap.toMatrix_eq_toMatrix']
+/-- **The entries of a symmetric power.** For any ordering `q` of an unordered tuple `t`, the entry
+at `(s, t)` is the sum, over the orderings `p` of `s`, of the products of the entries of `A` at
+`(p i, q i)`. -/
+theorem symmetricPower_apply_ofFn (s : Sym κ n) (q : Fin n → κ) :
+    A.symmetricPower n s (Sym.ofFn q) =
+      ∑ p ∈ Finset.univ.filter (fun p : Fin n → κ ↦ Sym.ofFn p = s), ∏ i, A (p i) (q i) := by
+  -- The formula is known for one ordering of `t`, and `q` is a permutation `σ` of that one.
+  have hq := Function.surjInv_eq Sym.ofFn_surjective (Sym.ofFn q)
+  rw [symmetricPower_def, Basis.linearMap_toMatrix_symmetricPower_map_apply]
+  generalize Function.surjInv Sym.ofFn_surjective (Sym.ofFn q) = r at hq ⊢
+  obtain ⟨σ, rfl⟩ := Sym.ofFn_eq_ofFn_iff.1 hq
+  refine Finset.sum_equiv (σ.symm.arrowCongr (.refl κ)) (fun p ↦ ?_) fun p _ ↦ ?_
+  · simp [Equiv.arrowCongr, Sym.ofFn_comp_perm]
+  · rw [← Equiv.prod_comp σ]
+    simp [LinearMap.toMatrix_eq_toMatrix']
 
 @[simp]
 theorem symmetricPower_one : (1 : Matrix κ κ R).symmetricPower n = 1 := by
@@ -115,12 +122,11 @@ theorem symmetricPower_diagonal (d : κ → R) :
 
 /-- The zeroth symmetric power of a matrix is the identity matrix of size one. -/
 @[simp]
-theorem symmetricPower_zero : A.symmetricPower 0 = 1 := by
+theorem symmetricPower_zero_right : A.symmetricPower 0 = 1 := by
   ext s t
-  obtain rfl := Subsingleton.elim s t
-  rw [symmetricPower_apply, Finset.sum_eq_single_of_mem default (by simp [Subsingleton.elim _ s])
-    fun p _ hp ↦ (hp (Subsingleton.elim _ _)).elim]
-  simp
+  obtain rfl := Subsingleton.elim s (Sym.ofFn Fin.elim0)
+  obtain rfl := Subsingleton.elim t (Sym.ofFn Fin.elim0)
+  simp [symmetricPower_apply_ofFn, Subsingleton.elim _ (Fin.elim0 : Fin 0 → κ)]
 
 /-- The first symmetric power of a matrix is the matrix itself, up to `Sym.oneEquiv`. -/
 @[simp]
@@ -129,14 +135,11 @@ theorem symmetricPower_one_right :
   ext s t
   obtain ⟨i, rfl⟩ := Sym.oneEquiv.surjective s
   obtain ⟨j, rfl⟩ := Sym.oneEquiv.surjective t
-  have hj : Function.surjInv Sym.ofFn_surjective (Sym.oneEquiv j) = fun _ ↦ j := by
-    have := Function.surjInv_eq Sym.ofFn_surjective (Sym.oneEquiv j)
-    rw [Sym.ofFn_eq_oneEquiv, Sym.oneEquiv.apply_eq_iff_eq] at this
-    exact funext fun x ↦ Subsingleton.elim x 0 ▸ this
-  rw [symmetricPower_apply, hj, Finset.sum_eq_single_of_mem (fun _ ↦ i)
-    (Finset.mem_filter.2 ⟨Finset.mem_univ _, Sym.ofFn_eq_oneEquiv _⟩)]
-  · rw [reindex_apply, submatrix_apply, Equiv.symm_apply_apply, Equiv.symm_apply_apply,
-      Fin.prod_univ_one]
+  rw [← Sym.ofFn_eq_oneEquiv fun _ ↦ j, symmetricPower_apply_ofFn,
+    Finset.sum_eq_single_of_mem (fun _ ↦ i)
+      (Finset.mem_filter.2 ⟨Finset.mem_univ _, Sym.ofFn_eq_oneEquiv _⟩)]
+  · rw [Sym.ofFn_eq_oneEquiv, reindex_apply, submatrix_apply, Equiv.symm_apply_apply,
+      Equiv.symm_apply_apply, Fin.prod_univ_one]
   · intro p hp hne
     rw [Finset.mem_filter, Sym.ofFn_eq_oneEquiv, Sym.oneEquiv.apply_eq_iff_eq] at hp
     exact (hne (funext fun x ↦ Subsingleton.elim x 0 ▸ hp.2)).elim
@@ -187,9 +190,8 @@ theorem det_symmetricPower {R κ : Type*} [CommRing R] [Fintype κ] [DecidableEq
     (algebraMap (FractionRing P) K).injective.comp (IsFractionRing.injective P (FractionRing P))
   have hY : (Y.symmetricPower n).det =
       Y.det ^ (Fintype.card κ + n - 1).choose (Fintype.card κ) := hι <| by
-    rw [map_pow, RingHom.map_det, RingHom.map_det, RingHom.mapMatrix_apply,
-      RingHom.mapMatrix_apply,
-      ← symmetricPower_map, det_symmetricPower_of_isAlgClosed]
+    simp only [map_pow, RingHom.map_det, RingHom.mapMatrix_apply, ← symmetricPower_map,
+      det_symmetricPower_of_isAlgClosed]
   rw [← mvPolynomialX_map_eval₂ (Int.castRingHom R) A, ← MvPolynomial.coe_eval₂Hom,
     symmetricPower_map, ← RingHom.mapMatrix_apply, ← RingHom.mapMatrix_apply, ← RingHom.map_det,
     ← RingHom.map_det, hY, map_pow]

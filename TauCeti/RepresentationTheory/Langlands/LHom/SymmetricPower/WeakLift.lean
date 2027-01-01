@@ -36,10 +36,11 @@ condition that `Φ v` be nonempty.
   `TauCeti.Langlands.LHom.isWeakLift_symmetricPowerFinTwo_iff`: weak symmetric power lifts in terms
   of the eigenvalues of the Satake parameters.
 * `TauCeti.Langlands.LHom.IsWeakLift.eventually_apply_eq_pow_of_symmetricPower`: if `π` has the
-  central character `ω`, then the central character of a weak symmetric power lift of degree `k` is
+  central character `ω` and there are Frobenius elements at almost all places, then the central
+  character of a weak symmetric power lift of degree `k`, if it has one, is
   `ω ^ (n + k - 1).choose n` on the uniformizers at almost all places.
 * `TauCeti.Langlands.LHom.isWeakLift_symmetricPower_zero_iff`: the trivial character of `GL₁` is a
-  weak lift of degree `0`.
+  weak lift of `π` of degree `0` exactly if `π` has Satake parameters at almost all places.
 * `TauCeti.Langlands.LHom.isWeakLift_symmetricPowerFinTwo_detRepresentation`: `μ ^ k ∘ det` is a
   weak symmetric power lift of `μ ∘ det`.
 
@@ -179,14 +180,12 @@ theorem isWeakLift_symmetricPowerFinTwo_detRepresentation (μ : HeckeCharacter F
   -- The eigenvalues of `√q • t` are `μ(ϖ)` and `μ(ϖ) q`, and `√q ^ k • Sym^k t = Sym^k (√q • t)`.
   have h :=
     (isEigenvalueEnumeration_iff_charpoly_eq_prod.2 hP.symm).reindex_symmetricPower_fin_two k
-  rw [symmetricPower_smul, reindex_apply, submatrix_smul, Pi.smul_apply, Pi.smul_apply,
-    ← reindex_apply, ← coe_generalLinearHom_symmetricPower_apply _ (t, w),
-    isEigenvalueEnumeration_iff_charpoly_eq_prod, Nat.add_sub_cancel_left 1 1, pow_one] at h
-  rw [Nat.add_sub_cancel, h]
+  simp only [symmetricPower_smul, reindex_apply, submatrix_smul, Pi.smul_apply, Nat.reduceSub,
+    pow_one, isEigenvalueEnumeration_iff_charpoly_eq_prod] at h
+  rw [coe_generalLinearHom_symmetricPower_apply, reindex_apply, Nat.add_sub_cancel, h]
   refine Finset.prod_congr rfl fun j _ ↦ ?_
   have hj : k - (j : ℕ) + j = k := Nat.sub_add_cancel (Nat.lt_succ_iff.1 j.isLt)
-  rw [Fin.val_zero, Fin.val_one, pow_zero, mul_one, pow_one, mul_pow, ← mul_assoc, ← pow_add, hj]
-  simp
+  simp [mul_pow, ← mul_assoc, ← pow_add, hj]
 
 end NumberField
 

@@ -102,7 +102,7 @@ theorem symmetricPowerBialgHom_zero (e : Sym (Fin n) 0 ≃ Fin m) :
       (Bialgebra.unitBialgHom R (coordinateHopfAlgebra R n)).comp
         (Bialgebra.counitBialgHom R (coordinateHopfAlgebra R m)) :=
   BialgHom.coe_toAlgHom_injective <| coordinateHopfAlgebra_algHom_ext_of_map_genericMatrix R m <| by
-    rw [BialgHom.coe_toAlgHom, map_genericMatrix_symmetricPowerBialgHom, symmetricPower_zero,
+    rw [BialgHom.coe_toAlgHom, map_genericMatrix_symmetricPowerBialgHom, symmetricPower_zero_right,
       reindex_apply, submatrix_one_equiv]
     ext i j
     have h := congrFun₂ (map_counit_genericMatrix R m) i j
