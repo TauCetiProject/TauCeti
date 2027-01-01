@@ -52,15 +52,6 @@ private theorem polygamma_sub_polygammaStirlingSum {n : ℕ} (hn : 1 ≤ n) (N :
   rw [iteratedDeriv_succ_stirlingSeriesRemainder (N + 1) hn hz, Nat.add_sub_cancel]
   ring
 
-/-- The derivative of a Stirling term which enters the error bounds. -/
-private theorem abs_iteratedDeriv_stirlingTerm {n : ℕ} (hn : 1 ≤ n) (N : ℕ) {x : ℝ} (hx : 0 ≤ x) :
-    |iteratedDeriv (n + 1) (stirlingTerm (N + 1)) x| =
-      |(bernoulli (2 * N + 2) : ℝ)| * (2 * N + 3).ascFactorial (n - 1) / x ^ (2 * N + n + 2) := by
-  rw [iteratedDeriv_succ_stirlingTerm (Nat.succ_pos N) hn x, abs_mul, abs_div, abs_mul,
-    abs_pow, abs_neg, abs_one, one_pow, one_mul, Nat.abs_cast, abs_of_nonneg (pow_nonneg hx _)]
-  congr 2
-  omega
-
 /-- **Error bound for the asymptotic expansion of the polygamma functions**: for `n ≥ 1`, every `N`
 and `z` in the slit plane, the difference between `ψ⁽ⁿ⁾(z)` and the terms of its expansion up to
 `B_{2N}` is less than the norm of the first omitted term divided by
@@ -71,9 +62,10 @@ theorem norm_polygamma_sub_polygammaStirlingSum_lt {n : ℕ} (hn : 1 ≤ n) (N :
       |(bernoulli (2 * N + 2) : ℝ)| * (2 * N + 3).ascFactorial (n - 1) / ‖z‖ ^ (2 * N + n + 2) /
         Real.cos (z.arg / 2) ^ (2 * N + n + 3) := by
   have h := norm_iteratedDeriv_stirlingSeriesRemainder_lt (Nat.succ_pos N) (n + 1) hz
-  rwa [abs_iteratedDeriv_stirlingTerm hn N (norm_nonneg z),
+  rwa [← Real.norm_eq_abs, norm_iteratedDeriv_succ_stirlingTerm (Nat.succ_pos N) hn, norm_norm,
     ← polygamma_sub_polygammaStirlingSum hn N hz,
-    show 2 * (N + 1) + (n + 1) = 2 * N + n + 3 by ring] at h
+    show 2 * (N + 1) + (n + 1) = 2 * N + n + 3 by ring,
+    show 2 * (N + 1) + n = 2 * N + n + 2 by ring] at h
 
 /-- The error bound for the asymptotic expansion of the polygamma functions, uniformly in a closed
 sector: for `n ≥ 1`, every `N`, `δ > 0` and `z ≠ 0` with `|arg z| ≤ π - δ`, the difference between
@@ -86,9 +78,10 @@ theorem norm_polygamma_sub_polygammaStirlingSum_lt_of_abs_arg_le {n : ℕ} (hn :
         Real.sin (δ / 2) ^ (2 * N + n + 3) := by
   have h := norm_iteratedDeriv_stirlingSeriesRemainder_lt_of_abs_arg_le (Nat.succ_pos N) (n + 1)
     hδ hz hz0
-  rwa [abs_iteratedDeriv_stirlingTerm hn N (norm_nonneg z),
+  rwa [← Real.norm_eq_abs, norm_iteratedDeriv_succ_stirlingTerm (Nat.succ_pos N) hn, norm_norm,
     ← polygamma_sub_polygammaStirlingSum hn N (mem_slitPlane_of_abs_arg_le hδ hz hz0),
-    show 2 * (N + 1) + (n + 1) = 2 * N + n + 3 by ring] at h
+    show 2 * (N + 1) + (n + 1) = 2 * N + n + 3 by ring,
+    show 2 * (N + 1) + n = 2 * N + n + 2 by ring] at h
 
 /-- **Asymptotic expansion of the polygamma functions** (DLMF 5.15.8, 5.15.9): for `n ≥ 1`, `δ > 0`
 and every `N`, the difference between `ψ⁽ⁿ⁾(z)` and the terms of its expansion up to `B_{2N}` is

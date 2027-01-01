@@ -9,7 +9,6 @@ public import TauCeti.Analysis.SpecialFunctions.Gamma.Polygamma
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Envelope
 
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
-import TauCeti.Analysis.Calculus.Deriv.ZPow
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Reciprocal
 
 /-!
@@ -32,8 +31,6 @@ On `(0, ∞)`, Alzer's complete monotonicity theorem
 
 ## Main declarations
 
-* `TauCeti.hasDerivAt_stirlingTerm`, `TauCeti.iteratedDeriv_succ_stirlingTerm`: the derivatives of
-  the terms of Stirling's series.
 * `TauCeti.deriv_stirlingSeriesRemainder`, `TauCeti.deriv_realStirlingSeriesRemainder`: derivative
   of the remainder on the slit plane and on `(0, ∞)`.
 * `TauCeti.digamma_lt_log_sub_inv_two_mul`, `TauCeti.log_sub_inv_two_mul_sub_lt_digamma`,
@@ -61,25 +58,6 @@ open scoped Nat
 namespace TauCeti
 
 /-! ### Digamma brackets on `(0, ∞)` -/
-
-/-- The derivative of the `j`-th Stirling term `B_{2j} / (2j (2j - 1) z^{2j - 1})` at `z ≠ 0` is
-`-B_{2j} / (2j z^{2j})`. -/
-theorem hasDerivAt_stirlingTerm {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CharZero 𝕜] (j : ℕ)
-    {z : 𝕜} (hz : z ≠ 0) :
-    HasDerivAt (stirlingTerm j) (-((bernoulli (2 * j) : 𝕜) / ((2 * j : 𝕜) * z ^ (2 * j)))) z := by
-  rcases Nat.eq_zero_or_pos j with rfl | hj
-  · simpa [funext (stirlingTerm_zero (𝕜 := 𝕜))] using hasDerivAt_const z (0 : 𝕜)
-  have h2j1 : 2 * (j : 𝕜) - 1 ≠ 0 := sub_ne_zero.mpr (by exact_mod_cast (by omega : 2 * j ≠ 1))
-  have hj0 : (j : 𝕜) ≠ 0 := Nat.cast_ne_zero.2 hj.ne'
-  let c : 𝕜 := (bernoulli (2 * j) : 𝕜) / ((2 * j : 𝕜) * (2 * j - 1 : 𝕜))
-  have hd := HasDerivAt.const_div_pow (hasDerivAt_id z) hz c (2 * j - 1)
-  refine (hd.congr_of_eventuallyEq (Eventually.of_forall fun t ↦ ?_)).congr_deriv ?_
-  · simp only [stirlingTerm_def, c, id_eq, div_eq_mul_inv, mul_inv]; ring
-  · have hpow : z ^ (2 * j - 1 + 1) = z ^ (2 * j) := by congr 1; omega
-    rw [id_eq, hpow, Nat.cast_sub (by omega : 1 ≤ 2 * j)]
-    push_cast
-    dsimp only [c]
-    field_simp
 
 /-- First derivative of `stirlingSeriesRemainder n` on the slit plane:
 `r_n'(z) = ψ(z) - log z + 1 / (2z) + ∑_{j=1}^{n-1} B_{2j} / (2j z^{2j})`. -/
@@ -146,9 +124,13 @@ theorem log_sub_inv_two_mul_sub_lt_digamma {x : ℝ} (hx : 0 < x) :
 
 /-! ### Alzer's polygamma brackets on `(0, ∞)` -/
 
-/-- The order-`p` Stirling partial sum for the `k`-th polygamma function `(-1)^{k+1} ψ^{(k)}(z)`:
+/-- For `k ≥ 1`, the order-`p` Stirling partial sum for the signed `k`-th polygamma function
+`(-1)^{k+1} ψ^{(k)}(z)`:
 `S_k(p; z) = (k - 1)! / z^k + k! / (2 z^{k+1}) +`
-`∑_{i=1}^p B_{2i} ((2i + 1).ascFactorial (k - 1)) / z^{2i+k}`, for `z` in a division ring. -/
+`∑_{i=1}^p B_{2i} ((2i + 1).ascFactorial (k - 1)) / z^{2i+k}`, for `z` in a division ring.
+
+For `k = 0` the same formula, with the truncated subtraction `k - 1 = 0`, gives only a formal value,
+which is not a partial sum of the expansion of `-ψ(z)`. -/
 noncomputable def polygammaStirlingSum {𝕜 : Type*} [DivisionRing 𝕜] (k p : ℕ) (z : 𝕜) : 𝕜 :=
   ((k - 1)! : 𝕜) / z ^ k + (k ! : 𝕜) / (2 * z ^ (k + 1)) +
     ∑ i ∈ Finset.Icc 1 p,
@@ -178,8 +160,8 @@ theorem polygammaStirlingSum_succ {𝕜 : Type*} [DivisionRing 𝕜] (k p : ℕ)
 
 /-- `TauCeti.polygammaStirlingSum` with the coefficients written as quotients of factorials:
 for `k ≥ 1`, the `i`-th term of the sum is `((2i + k - 1)! / (2i)!) B_{2i} / z^{2i+k}`. -/
-theorem polygammaStirlingSum_eq_factorial_div {𝕜 : Type*} [Field 𝕜] [CharZero 𝕜] {k : ℕ}
-    (hk : 1 ≤ k) (p : ℕ) (z : 𝕜) :
+theorem polygammaStirlingSum_eq_factorial_div {𝕜 : Type*} [DivisionRing 𝕜] [CharZero 𝕜]
+    {k : ℕ} (hk : 1 ≤ k) (p : ℕ) (z : 𝕜) :
     polygammaStirlingSum k p z =
       ((k - 1)! : 𝕜) / z ^ k + (k ! : 𝕜) / (2 * z ^ (k + 1)) +
         ∑ i ∈ Finset.Icc 1 p,
@@ -187,63 +169,17 @@ theorem polygammaStirlingSum_eq_factorial_div {𝕜 : Type*} [Field 𝕜] [CharZ
   rw [polygammaStirlingSum_def]
   congr 1
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have h : ((2 * i)! : 𝕜) * ((2 * i + 1).ascFactorial (k - 1) : ℕ) = ((2 * i + k - 1)! : 𝕜) := by
-    rw [Nat.add_sub_assoc hk]
+  have h : ((2 * i + 1).ascFactorial (k - 1) : ℕ) * ((2 * i)! : 𝕜) = ((2 * i + k - 1)! : 𝕜) := by
+    rw [Nat.add_sub_assoc hk, ← Nat.cast_comm]
     exact_mod_cast Nat.factorial_mul_ascFactorial (2 * i) (k - 1)
-  rw [← h, mul_div_cancel_left₀ _ (Nat.cast_ne_zero.2 (2 * i).factorial_ne_zero), mul_comm]
+  rw [← h, mul_div_cancel_right₀ _ (Nat.cast_ne_zero.2 (2 * i).factorial_ne_zero),
+    Nat.cast_comm]
 
 /-- Coercion of a real polygamma Stirling sum to `ℂ`. -/
 @[simp]
 theorem ofReal_polygammaStirlingSum (k p : ℕ) (x : ℝ) :
     ((polygammaStirlingSum k p x : ℝ) : ℂ) = polygammaStirlingSum k p (x : ℂ) := by
   simp [polygammaStirlingSum_def]
-
-private theorem iteratedDeriv_bernoulli_div_two_mul_pow {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-    [CharZero 𝕜] {i k : ℕ} (hi : 1 ≤ i) (hk : 1 ≤ k) (z : 𝕜) :
-    iteratedDeriv k (fun t : 𝕜 ↦ (bernoulli (2 * i) : 𝕜) / ((2 * i : 𝕜) * t ^ (2 * i))) z =
-      (-1 : 𝕜) ^ k *
-        ((bernoulli (2 * i) : 𝕜) * (((2 * i + 1).ascFactorial (k - 1) : ℕ) : 𝕜) /
-          z ^ (2 * i + k)) := by
-  have heq : (fun t : 𝕜 ↦ (bernoulli (2 * i) : 𝕜) / ((2 * i : 𝕜) * t ^ (2 * i))) =
-      fun t : 𝕜 ↦ ((bernoulli (2 * i) : 𝕜) / (2 * i : 𝕜)) / t ^ (2 * i) := by
-    ext t; simp only [div_eq_mul_inv, mul_inv]; ring
-  have hidx : 1 + (k - 1) = k := Nat.add_sub_cancel' hk
-  have hasc : (((2 * i).ascFactorial k : ℕ) : 𝕜) =
-      (2 * (i : 𝕜)) * (((2 * i + 1).ascFactorial (k - 1) : ℕ) : 𝕜) := by
-    have h := Nat.ascFactorial_mul_ascFactorial (2 * i) 1 (k - 1)
-    rw [hidx, Nat.ascFactorial_succ, Nat.ascFactorial_zero, add_zero, mul_one] at h
-    exact_mod_cast h.symm
-  have hi0 : (i : 𝕜) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
-  rw [heq, TauCeti.iteratedDeriv_const_div_pow, hasc]
-  field_simp
-
-/-- For `j ≥ 1` and `k ≥ 1`, the derivative of order `k + 1` of the `j`-th Stirling term is
-`(-1)^{k+1} B_{2j} ((2j + 1).ascFactorial (k - 1)) / z^{2j+k}`, up to sign the `j`-th term of
-`TauCeti.polygammaStirlingSum`. At `z = 0` both sides vanish. -/
-theorem iteratedDeriv_succ_stirlingTerm {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CharZero 𝕜]
-    {j k : ℕ} (hj : 1 ≤ j) (hk : 1 ≤ k) (z : 𝕜) :
-    iteratedDeriv (k + 1) (stirlingTerm j) z =
-      (-1 : 𝕜) ^ (k + 1) * ((bernoulli (2 * j) : 𝕜) *
-        (((2 * j + 1).ascFactorial (k - 1) : ℕ) : 𝕜) / z ^ (2 * j + k)) := by
-  obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le' hj
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hk
-  have heq : (stirlingTerm (i + 1) : 𝕜 → 𝕜) = fun t ↦ (bernoulli (2 * (i + 1)) : 𝕜) /
-      ((2 * (i + 1) : ℕ) * (2 * i + 1 : ℕ)) / t ^ (2 * i + 1) := by
-    funext t
-    rw [stirlingTerm_def, div_div, show 2 * (i + 1) - 1 = 2 * i + 1 by omega]
-    push_cast
-    ring_nf
-  have hasc : (2 * i + 1).ascFactorial (m + 1 + 1) =
-      (2 * i + 1) * (2 * (i + 1)) * (2 * (i + 1) + 1).ascFactorial m := by
-    have h := Nat.ascFactorial_mul_ascFactorial (2 * i + 1) 2 m
-    rw [show m + 1 + 1 = 2 + m by ring, ← h,
-      Nat.ascFactorial_succ, Nat.ascFactorial_succ, Nat.ascFactorial_zero]
-    ring_nf
-  have h1 : ((2 * i + 1 : ℕ) : 𝕜) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
-  have h2 : ((2 * (i + 1) : ℕ) : 𝕜) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
-  rw [heq, TauCeti.iteratedDeriv_const_div_pow, hasc, Nat.add_sub_cancel,
-    show 2 * i + 1 + (m + 1 + 1) = 2 * (i + 1) + (m + 1) by ring, Nat.cast_mul, Nat.cast_mul]
-  field_simp
 
 private theorem iteratedDeriv_inv_two_mul (k : ℕ) (z : ℂ) :
     iteratedDeriv k (fun t : ℂ ↦ 1 / (2 * t)) z =
@@ -298,8 +234,12 @@ theorem iteratedDeriv_succ_stirlingSeriesRemainder (n : ℕ) {k : ℕ} (hk : 1 �
     have hIco : Finset.Ico 1 n = Finset.Icc 1 (n - 1) := by
       ext i; simp only [Finset.mem_Ico, Finset.mem_Icc]; omega
     rw [Finset.mul_sum, hIco]
-    exact Finset.sum_congr rfl fun i hi ↦
-      iteratedDeriv_bernoulli_div_two_mul_pow (Finset.mem_Icc.mp hi).1 hk z
+    refine Finset.sum_congr rfl fun i hi ↦ ?_
+    have hi0 : ((2 * i : ℕ) : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (by grind)
+    have h := iteratedDeriv_succ_const_div_natCast_mul_pow (k - 1) hi0 (bernoulli (2 * i) : ℂ) z
+    push_cast [Nat.sub_add_cancel hk] at h ⊢
+    rw [h]
+    ring
   rw [hsum_eq, hlog, polygammaStirlingSum_def]
   ring
 

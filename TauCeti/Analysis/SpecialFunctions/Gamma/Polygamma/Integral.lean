@@ -7,10 +7,9 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Polygamma
 
-import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.SpecialValues
-import TauCeti.MeasureTheory.Integral.Exp.Decay
+import TauCeti.NumberTheory.LSeries.ComplexHurwitz.Continuation
 
 /-!
 # The Laplace representation of the polygamma functions
@@ -47,30 +46,8 @@ representation of `ψ⁽ⁿ⁾` is integrable on `(0, ∞)`. -/
 theorem integrableOn_pow_mul_exp_neg_mul_div_one_sub_exp_neg {n : ℕ} (hn : 1 ≤ n) {z : ℂ}
     (hz : 0 < z.re) :
     IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ n * (exp (-(z * t)) / (1 - exp (-t)))) (Ioi 0) := by
-  -- `1 / (1 - e^{-t})` differs from `1 / t` by at most `1`
-  refine Integrable.mono' ((integrableOn_pow_mul_exp_neg_mul_Ioi (n - 1) hz).add
-    (integrableOn_pow_mul_exp_neg_mul_Ioi n hz))
-    (Measurable.aestronglyMeasurable (by fun_prop)) ?_
-  filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t)
-  have hk : |1 / (1 - Real.exp (-t))| ≤ 1 / t + 1 := by
-    have h := abs_one_div_sub_one_div_one_sub_exp_neg_le t
-    rw [abs_sub_comm] at h
-    linarith [abs_sub_abs_le_abs_sub (1 / (1 - Real.exp (-t))) (1 / t),
-      abs_of_pos (one_div_pos.2 ht)]
-  have hnorm : ‖(1 - exp (-t : ℂ))⁻¹‖ = |1 / (1 - Real.exp (-t))| := by
-    rw [one_div, ← Real.norm_eq_abs, ← norm_real]
-    push_cast
-    rfl
-  have hpow : t ^ n = t ^ (n - 1) * t := by rw [← pow_succ, Nat.sub_add_cancel hn]
-  calc ‖(t : ℂ) ^ n * (exp (-(z * t)) / (1 - exp (-t)))‖
-      = t ^ n * Real.exp (-(z.re * t)) * |1 / (1 - Real.exp (-t))| := by
-        rw [div_eq_mul_inv, norm_mul, norm_mul, hnorm, norm_pow, norm_real,
-          Real.norm_of_nonneg ht.le, norm_exp]
-        simp [mul_assoc]
-    _ ≤ t ^ n * Real.exp (-(z.re * t)) * (1 / t + 1) := by gcongr
-    _ = t ^ (n - 1) * Real.exp (-(z.re * t)) + t ^ n * Real.exp (-(z.re * t)) := by
-        rw [hpow]
-        field_simp
+  simpa only [add_sub_cancel_right, cpow_natCast] using
+    integrableOn_cpow_mul_exp_neg_mul_div_one_sub_exp_neg (s := n + 1) (by simp; omega) hz
 
 /-- **Laplace representation of the polygamma functions**: for `n ≥ 1` and `Re z > 0`,
 `ψ⁽ⁿ⁾(z) = (-1)ⁿ⁺¹ ∫₀^∞ tⁿ e^{-zt} / (1 - e^{-t}) dt`. -/
