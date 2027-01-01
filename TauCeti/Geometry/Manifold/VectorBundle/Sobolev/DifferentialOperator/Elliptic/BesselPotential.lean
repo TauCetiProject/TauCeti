@@ -55,7 +55,9 @@ where `ker D'` consists of smooth sections.
 ## Main results
 
 * `TauCeti.IsSectionElliptic.memBesselPotential_of_differentialOperatorCLM`,
-  `TauCeti.IsSectionElliptic.exists_besselPotentialOfContMDiffSection_eq`: elliptic regularity.
+  `TauCeti.IsSectionElliptic.exists_besselPotentialOfContMDiffSection_eq`,
+  `exists_besselPotentialInclusion_eq_and_besselPotentialDifferentialOperatorCLM_eq` in the
+  namespace `TauCeti.IsSectionElliptic`: elliptic regularity.
 * `TauCeti.IsSectionElliptic.exists_norm_ofMemBesselPotential_le`: the elliptic estimate for
   distributional sections.
 * `TauCeti.IsSectionElliptic.exists_norm_besselPotentialOfContMDiffSection_le`: the elliptic
@@ -224,6 +226,31 @@ theorem exists_besselPotentialOfContMDiffSection_eq [CompactSpace M]
   obtain ⟨v, hv, hDv⟩ := hDe.exists_eq_ofSection_of_differentialOperatorCLM_eq_ofSection
     (by simpa using congrArg (B.besselPotentialToDistribution t p) hu)
   exact ⟨v, A.besselPotentialToDistribution_injective (by simp [hv]), hDv⟩
+
+/-- **Elliptic regularity on `H^{s,p}`.** Let `1 < p < ∞` and let `D` be elliptic of order at most
+`m`. If `f ∈ H^{r,p}` and `D f` is the element `g` of `H^{t,p}`, then `f` is the element of
+`H^{k,p}`, for `k = t + m`, whose image under `D` is `g`. -/
+theorem exists_besselPotentialInclusion_eq_and_besselPotentialDifferentialOperatorCLM_eq
+    (hDe : IsSectionElliptic ⟨D, hD⟩) (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) {q k : ℝ}
+    (h : q + m ≤ r) (hqt : q ≤ t) (hk : t + m = k) (hrk : r ≤ k)
+    {f : A.besselPotentialSpace r p} {g : B.besselPotentialSpace t p}
+    (hf : A.besselPotentialDifferentialOperatorCLM B hp hp_top hD h f =
+      B.besselPotentialInclusion hqt g) :
+    ∃ u : A.besselPotentialSpace k p, A.besselPotentialInclusion hrk u = f ∧
+      A.besselPotentialDifferentialOperatorCLM B hp hp_top hD hk.le u = g := by
+  have hdist := congrArg (B.besselPotentialToDistribution q p) hf
+  rw [SquareChartPartition.besselPotentialToDistribution_besselPotentialInclusion,
+    SquareChartPartition.besselPotentialToDistribution_besselPotentialDifferentialOperatorCLM]
+    at hdist
+  have hmem : A.MemBesselPotential k p (A.besselPotentialToDistribution r p f) :=
+    hk ▸ hDe.memBesselPotential_of_differentialOperatorCLM A B hp hp_top
+      (hdist ▸ B.memBesselPotential_besselPotentialToDistribution g)
+  refine ⟨A.ofMemBesselPotential hmem, A.besselPotentialToDistribution_injective ?_,
+    B.besselPotentialToDistribution_injective ?_⟩
+  · rw [SquareChartPartition.besselPotentialToDistribution_besselPotentialInclusion,
+      SquareChartPartition.besselPotentialToDistribution_ofMemBesselPotential]
+  · rw [SquareChartPartition.besselPotentialToDistribution_besselPotentialDifferentialOperatorCLM,
+      SquareChartPartition.besselPotentialToDistribution_ofMemBesselPotential, hdist]
 
 /-- Smoothness of solutions in the form of the regularity hypothesis of the comparison lemmas in
 `TauCeti/Analysis/Fredholm/Regularity.lean`: an element of `H^{s,p}` sent by `D` to a smooth

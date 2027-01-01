@@ -32,6 +32,8 @@ sections, one of them smooth
 
 ## Main results
 
+* `TauCeti.SquareChartPartition.besselPotentialMetricPairing_def`: it is the pairing
+  `TauCeti.SquareChartPartition.besselPotentialPairing` with the dual-density section `g(v, ·) ρ`.
 * `TauCeti.SquareChartPartition.besselPotentialMetricPairing_besselPotentialOfContMDiffSection`: on
   smooth sections it is the integral `∫ g(v, u) dV`.
 * `besselPotentialMetricPairing_besselPotentialInclusion`,
@@ -93,13 +95,20 @@ def besselPotentialMetricPairing :
   map_add' v v' := by ext; simp
   map_smul' c v := by ext; simp
 
+/-- The pairing with `v` is the pairing `TauCeti.SquareChartPartition.besselPotentialPairing` with
+the dual-density section `g(v, ·) ρ`. -/
+theorem besselPotentialMetricPairing_def (v : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯) :
+    B.besselPotentialMetricPairing s p g v =
+      B.besselPotentialPairing s p (dualDensitySectionEquiv g riemannianDensitySection_ne_zero v) :=
+  (rfl)
+
 /-- The pairing with `v` is the value at the dual-density test `g(v, ·) ρ`. -/
 theorem besselPotentialMetricPairing_apply (v : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯)
     (u : B.besselPotentialSpace s p) :
     B.besselPotentialMetricPairing s p g v u = B.besselPotentialToDistribution s p u
       (BundleTest.dualDensityCLE g riemannianDensitySection_ne_zero
         (BundleTest.ofCompactSpace 𝓘(ℝ, E) F V v)) := by
-  rw [besselPotentialMetricPairing, LinearMap.coe_mk, AddHom.coe_mk, besselPotentialPairing_apply]
+  rw [besselPotentialMetricPairing_def, besselPotentialPairing_apply]
   congr 1
   ext x w
   simp [BundleTest.dualDensityCLE_apply_apply]

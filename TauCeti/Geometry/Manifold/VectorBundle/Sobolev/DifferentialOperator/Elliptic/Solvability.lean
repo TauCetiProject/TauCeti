@@ -216,12 +216,15 @@ theorem existsUnique_besselPotentialDifferentialOperatorCLM_eq (hDe : IsSectionE
   have hf' := (hDe.mem_range_besselPotentialDifferentialOperatorCLM_iff A B gW hgW hDD' hp hp_top
     h).2 hf
   -- `D` restricts to a bijection from the complement of its kernel onto its range.
-  obtain ⟨⟨u, hu⟩, hu₀, huniq⟩ :=
-    (LinearMap.kerComplementEquivRange _ hc.symm).bijective.existsUnique ⟨f, hf'⟩
-  refine ⟨u, ⟨Subtype.ext_iff.1 hu₀, fun v hv ↦ (Submodule.mem_iInf _).1 hu ⟨v, hv⟩⟩,
-    fun u' ⟨hu'f, hu'⟩ ↦ ?_⟩
-  exact Subtype.ext_iff.1
-    (huniq ⟨u', (Submodule.mem_iInf _).2 fun v ↦ hu' v v.property⟩ (Subtype.ext hu'f))
+  set e := LinearMap.kerComplementEquivRange _ hc.symm
+  have happ (x) : (e x : B.besselPotentialSpace t p) =
+      A.besselPotentialDifferentialOperatorCLM B hp hp_top hD h.le x :=
+    LinearMap.kerComplementEquivRange_apply_coe _ _ x
+  obtain ⟨⟨u, hu⟩, hu₀, huniq⟩ := e.bijective.existsUnique ⟨f, hf'⟩
+  refine ⟨u, ⟨(happ _).symm.trans (congrArg Subtype.val hu₀),
+    fun v hv ↦ (Submodule.mem_iInf _).1 hu ⟨v, hv⟩⟩, fun u' ⟨hu'f, hu'⟩ ↦ ?_⟩
+  exact congrArg Subtype.val (huniq ⟨u', (Submodule.mem_iInf _).2 fun v ↦ hu' v v.property⟩
+    (Subtype.ext ((happ _).trans hu'f)))
 
 end Solvability
 

@@ -205,6 +205,15 @@ theorem exists_ofContMDiffSection_eq (hDe : IsSectionElliptic ⟨D, hD⟩) (h : 
     (by simpa using congrArg (B.toDistribution t) hu)
   exact ⟨v, A.toDistribution_injective s (by simp [hv]), hDv⟩
 
+/-- Smoothness of solutions in the form of the regularity hypothesis of the comparison lemmas in
+`TauCeti/Analysis/Fredholm/Regularity.lean`: an element of `H^s` sent by `D` to a smooth section is
+a smooth section. -/
+private theorem forall_exists_ofContMDiffSection_eq (hDe : IsSectionElliptic ⟨D, hD⟩)
+    (h : t + m ≤ s) :
+    ∀ u f, A.sobolevDifferentialOperatorCLM B hD h u = B.ofContMDiffSection t f →
+      ∃ v, A.ofContMDiffSection s v = u :=
+  fun _ _ hu ↦ (hDe.exists_ofContMDiffSection_eq A B h hu).imp fun _ ↦ And.left
+
 /-- **Elliptic regularity on Sobolev spaces.** Let `D` be elliptic of order at most `m`. If
 `f ∈ H^r` and `D f` is the element `g` of `H^t`, then `f` is the element of `H^k`, for
 `k = t + m`, whose image under `D` is `g`. -/
@@ -340,36 +349,6 @@ theorem injective_sobolevDifferentialOperatorCLM_iff (hDe : IsSectionElliptic �
   exact (Submodule.map_injective_of_injective (A.ofContMDiffSection_injective s)).eq_iff'
     (Submodule.map_bot _)
 
-/-- **Surjectivity does not depend on the Sobolev order.** An elliptic operator `D` of order at most
-`m` is surjective as an operator `H^(t + m) → H^t` exactly when it is surjective on smooth
-sections. -/
-theorem surjective_sobolevDifferentialOperatorCLM_iff (hDe : IsSectionElliptic ⟨D, hD⟩)
-    (h : t + m = s) :
-    Function.Surjective (A.sobolevDifferentialOperatorCLM B hD h.le) ↔ Function.Surjective D := by
-  refine ⟨fun hs f ↦ ?_, fun hs ↦ ?_⟩
-  · obtain ⟨u, hu⟩ := hs (B.ofContMDiffSection t f)
-    obtain ⟨v, -, hv⟩ := hDe.exists_ofContMDiffSection_eq A B h.le hu
-    exact ⟨v, hv⟩
-  · have : Subsingleton (Cₛ^∞⟮I₀; G, W⟯ ⧸ LinearMap.range D) :=
-      Submodule.Quotient.subsingleton_iff.2 (LinearMap.range_eq_top.2 hs)
-    have hc := ContinuousLinearMap.isCompl_range_map_of_regularity (T' := D) (K := ⊥)
-      (i := A.ofContMDiffSection s)
-      (hDe.isClosed_range_sobolevDifferentialOperatorCLM A B h) (fun u ↦ by simp)
-      (B.ofContMDiffSection_injective t) (B.denseRange_ofContMDiffSection t)
-      (fun _ _ hu ↦ (hDe.exists_ofContMDiffSection_eq A B h.le hu).imp fun _ ↦ And.left)
-      (LinearMap.range_eq_top.2 hs ▸ isCompl_top_bot)
-    rw [Submodule.map_bot] at hc
-    exact LinearMap.range_eq_top.1 (eq_top_of_isCompl_bot hc)
-
-/-- **Invertibility does not depend on the Sobolev order.** An elliptic operator `D` of order at
-most `m` is bijective as an operator `H^(t + m) → H^t` exactly when it is bijective on smooth
-sections. -/
-theorem bijective_sobolevDifferentialOperatorCLM_iff (hDe : IsSectionElliptic ⟨D, hD⟩)
-    (h : t + m = s) :
-    Function.Bijective (A.sobolevDifferentialOperatorCLM B hD h.le) ↔ Function.Bijective D :=
-  and_congr (hDe.injective_sobolevDifferentialOperatorCLM_iff A B h.le)
-    (hDe.surjective_sobolevDifferentialOperatorCLM_iff A B h)
-
 /-- **Ranges contained in an elliptic range.** Let `D` be elliptic of order at most `m` and let `R`
 be a differential operator of order at most `k` into the same bundle. If the range of `R` on smooth
 sections is contained in that of `D`, then the same holds on Sobolev spaces: `R` maps `H^q` into the
@@ -436,7 +415,35 @@ theorem isCompl_range_sobolevDifferentialOperatorCLM_map
   exact ContinuousLinearMap.isCompl_range_map_of_regularity (T' := D) (i := A.ofContMDiffSection s)
     (hDe.isClosed_range_sobolevDifferentialOperatorCLM A B h) (fun u ↦ by simp)
     (B.ofContMDiffSection_injective t) (B.denseRange_ofContMDiffSection t)
-    (fun _ _ hu ↦ (hDe.exists_ofContMDiffSection_eq A B h.le hu).imp fun _ ↦ And.left) hK
+    (forall_exists_ofContMDiffSection_eq A B hDe h.le) hK
+
+omit [CompactSpace M] in
+/-- **Surjectivity does not depend on the Sobolev order.** An elliptic operator `D` of order at most
+`m` is surjective as an operator `H^(t + m) → H^t` exactly when it is surjective on smooth
+sections. -/
+theorem surjective_sobolevDifferentialOperatorCLM_iff [SigmaCompactSpace M]
+    (hDe : IsSectionElliptic ⟨D, hD⟩) (h : t + m = s) :
+    Function.Surjective (A.sobolevDifferentialOperatorCLM B hD h.le) ↔ Function.Surjective D := by
+  refine ⟨fun hs f ↦ ?_, fun hs ↦ ?_⟩
+  · obtain ⟨u, hu⟩ := hs (B.ofContMDiffSection t f)
+    obtain ⟨v, -, hv⟩ := hDe.exists_ofContMDiffSection_eq A B h.le hu
+    exact ⟨v, hv⟩
+  · -- `M` is compact, being covered by the compact supports of the finitely many cutoffs of `A`.
+    have := A.compactSpace
+    have hc := hDe.isCompl_range_sobolevDifferentialOperatorCLM_map A B h (K := ⊥)
+      (LinearMap.range_eq_top.2 hs ▸ isCompl_top_bot)
+    rw [Submodule.map_bot] at hc
+    exact LinearMap.range_eq_top.1 (eq_top_of_isCompl_bot hc)
+
+omit [CompactSpace M] in
+/-- **Invertibility does not depend on the Sobolev order.** An elliptic operator `D` of order at
+most `m` is bijective as an operator `H^(t + m) → H^t` exactly when it is bijective on smooth
+sections. -/
+theorem bijective_sobolevDifferentialOperatorCLM_iff [SigmaCompactSpace M]
+    (hDe : IsSectionElliptic ⟨D, hD⟩) (h : t + m = s) :
+    Function.Bijective (A.sobolevDifferentialOperatorCLM B hD h.le) ↔ Function.Bijective D :=
+  and_congr (hDe.injective_sobolevDifferentialOperatorCLM_iff A B h.le)
+    (hDe.surjective_sobolevDifferentialOperatorCLM_iff A B h)
 
 /-- The kernel of an elliptic operator on Sobolev spaces has the dimension of its kernel on smooth
 sections. -/
@@ -473,7 +480,7 @@ theorem isFredholm_sobolevDifferentialOperatorCLM (hDe : IsSectionElliptic ⟨D,
     (hDe.isClosed_range_sobolevDifferentialOperatorCLM A B h) (fun u ↦ by simp)
     (B.ofContMDiffSection_injective t)
     (B.denseRange_ofContMDiffSection t)
-    fun _ _ hu ↦ (hDe.exists_ofContMDiffSection_eq A B h.le hu).imp fun _ ↦ And.left
+    (forall_exists_ofContMDiffSection_eq A B hDe h.le)
 
 /-- **Lower-order perturbations do not change the index.** If `D` is elliptic of order at most `m`
 and `D'` differs from `D` by an operator of order `k < m`, then `D'` and `D` have the same index as
