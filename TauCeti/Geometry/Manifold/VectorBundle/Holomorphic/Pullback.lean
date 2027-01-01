@@ -18,11 +18,6 @@ Let `V` be a holomorphic vector bundle over a complex manifold `M` and `f : N �
 of complex manifolds. The Cauchy–Riemann operators of `V` and of the pullback bundle `f *ᵖ V`
 commute with pulling back, `∂bar (s ∘ f) = (∂bar s) ∘ df` (`TauCeti.dbarSection_comp`).
 
-More generally, for a pseudoholomorphic map `f` of almost complex manifolds the `(0,1)`-part of the
-pulled back one-form `η ∘ df` with values in `f *ᵖ V` is the pullback `η^{0,1} ∘ df` of the
-`(0,1)`-part of `η`
-(`TauCeti.SmoothAlmostComplexStructure.zeroOnePart_comp_mfderiv_apply_of_isPseudoholomorphicAt`).
-
 ## References
 
 * J.-P. Demailly, *Complex Analytic and Differential Geometry*, Chapter V, §12.
@@ -34,33 +29,6 @@ open Bundle FiberBundle
 open scoped ContDiff Manifold TauCeti.ComplexManifold
 
 namespace TauCeti
-
-namespace SmoothAlmostComplexStructure
-
-variable {E H M E' H' N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
-  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-  [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
-  [TopologicalSpace N] [ChartedSpace H' N] [IsManifold I' ∞ N]
-  {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, Module ℂ (V x)]
-  [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, TopologicalSpace (V x)] [∀ x, IsTopologicalAddGroup (V x)]
-  [∀ x, ContinuousSMul ℂ (V x)]
-
-/-- **The `(0,1)`-part commutes with pseudoholomorphic pullback**: `(η ∘ df)^{0,1} = η^{0,1} ∘ df`
-for a one-form `η` at `f x` with values in `V`, where `η ∘ df` has values in `f *ᵖ V`. -/
-theorem zeroOnePart_comp_mfderiv_apply_of_isPseudoholomorphicAt
-    {j : SmoothAlmostComplexStructure I' N} {J : SmoothAlmostComplexStructure I M} {f : N → M}
-    {x : N} (hf : IsPseudoholomorphicAt j J f x) (η : TangentSpace I (f x) →L[ℝ] V (f x))
-    (v : TangentSpace I' x) :
-    j.zeroOnePart (V := f *ᵖ V) (η.comp (mfderiv I' I f x)) v =
-      J.zeroOnePart η (mfderiv I' I f x v) := by
-  refine (zeroOnePart_apply (V := f *ᵖ V) _ v).trans ?_
-  -- The fibre of `f *ᵖ V` at `x` is `V (f x)` by definition, with the same operations. `rw` does
-  -- not identify them, so both sides are first restated in `V (f x)`.
-  change (2⁻¹ : ℝ) • (η (mfderiv I' I f x v) + Complex.I • η (mfderiv I' I f x (j x v))) =
-    J.zeroOnePart η (mfderiv I' I f x v)
-  rw [zeroOnePart_apply, hf.mfderiv_apply_commute]
-
-end SmoothAlmostComplexStructure
 
 open SmoothAlmostComplexStructure
 

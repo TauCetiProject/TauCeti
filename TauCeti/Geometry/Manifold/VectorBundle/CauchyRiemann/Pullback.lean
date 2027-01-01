@@ -14,11 +14,13 @@ import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 # Pulling back Cauchy–Riemann operators along a diffeomorphism
 
 A map that is pseudoholomorphic at a point pulls forms of type `(0,1)` back to forms of the same
-type there, and the pullback of a `dbarSMulRight` term is the corresponding term of the
-pulled-back data. A smooth pseudoholomorphic diffeomorphism identifies sections and type `(0,1)`
-forms with coefficients in a vector bundle with those of its pullback bundle. These
-identifications transport real and complex linear Cauchy–Riemann operators, their regularity on
-open sets and the solutions of the Cauchy–Riemann equation.
+type there, the `(0,1)`-part of a pulled-back form is the pullback of its `(0,1)`-part
+(`TauCeti.SmoothAlmostComplexStructure.zeroOnePart_comp_mfderiv_apply_of_isPseudoholomorphicAt`),
+and the pullback of a `dbarSMulRight` term is the corresponding term of the pulled-back data. A
+smooth pseudoholomorphic diffeomorphism identifies sections and type `(0,1)` forms with coefficients
+in a vector bundle with those of its pullback bundle. These identifications transport real and
+complex linear Cauchy–Riemann operators, their regularity on open sets and the solutions of the
+Cauchy–Riemann equation.
 -/
 
 public noncomputable section
@@ -48,6 +50,21 @@ theorem isZeroOneForm_formPullback {x : M} (hf : IsPseudoholomorphicAt j j' f x)
   intro v
   simp only [formPullback_apply, hf.mfderiv_apply_commute]
   exact h (mfderiv I J f x v)
+
+/-- **The `(0,1)`-part commutes with pseudoholomorphic pullback**: `(η ∘ df)^{0,1} = η^{0,1} ∘ df`
+for a one-form `η` at `f x` with values in `V`, where `η ∘ df` has values in `f *ᵖ V`. -/
+theorem SmoothAlmostComplexStructure.zeroOnePart_comp_mfderiv_apply_of_isPseudoholomorphicAt
+    [∀ y, IsScalarTower ℝ ℂ (V y)] [∀ y, IsTopologicalAddGroup (V y)]
+    [∀ y, ContinuousSMul ℂ (V y)] {x : M} (hf : IsPseudoholomorphicAt j j' f x)
+    (η : TangentSpace J (f x) →L[ℝ] V (f x)) (v : TangentSpace I x) :
+    j.zeroOnePart (V := f *ᵖ V) (η.comp (mfderiv I J f x)) v =
+      j'.zeroOnePart η (mfderiv I J f x v) := by
+  refine (zeroOnePart_apply (V := f *ᵖ V) _ v).trans ?_
+  -- The fibre of `f *ᵖ V` at `x` is `V (f x)` by definition, with the same operations. `rw` does
+  -- not identify them, so both sides are first restated in `V (f x)`.
+  change (2⁻¹ : ℝ) • (η (mfderiv I J f x v) + Complex.I • η (mfderiv I J f x (j x v))) =
+    j'.zeroOnePart η (mfderiv I J f x v)
+  rw [zeroOnePart_apply, hf.mfderiv_apply_commute]
 
 /-- At a point `x` where `f` is pseudoholomorphic and `g` is differentiable at `f x`, the pullback
 of `j'.dbarSMulRight g σ` is the `j.dbarSMulRight` term of `g ∘ f` and the pulled-back section. -/

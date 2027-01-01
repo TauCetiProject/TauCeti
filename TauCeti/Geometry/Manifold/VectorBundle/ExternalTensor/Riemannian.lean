@@ -14,7 +14,6 @@ import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Analysis.Normed.Module.TensorProduct.FiniteDimension
 import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback.Riemannian
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Inner
 import TauCeti.Geometry.Manifold.VectorBundle.TensorProduct.Hermitian
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 

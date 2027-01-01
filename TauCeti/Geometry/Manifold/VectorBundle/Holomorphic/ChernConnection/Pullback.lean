@@ -10,10 +10,12 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.ChernConnection
 public import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
+import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Pullback
 import TauCeti.Geometry.Manifold.VectorBundle.Complexification
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Pullback.Curvature
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Pullback.Hom
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Pullback.Metric
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexLinear
 import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.Pullback
 
 /-!
@@ -35,27 +37,12 @@ connection of `V` (`TauCeti.isChernConnection_pullback_chernConnection`,
 
 public section
 
-open Bundle FiberBundle Filter Set
+open Bundle Set
 open scoped ContDiff Manifold Topology TauCeti.ComplexManifold
 
 namespace TauCeti
 
 open SmoothAlmostComplexStructure
-
-/-- Every vector of `f *ᵖ V` at `x` is the value of a pulled back section `s ∘ f`, with `s`
-differentiable at `f x`. -/
-private theorem exists_mdifferentiableAt_comp_eq {E M E' N F : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [TopologicalSpace M] [ChartedSpace E M] [NormedAddCommGroup E']
-    [NormedSpace ℝ E'] [TopologicalSpace N] [ChartedSpace E' N] [NormedAddCommGroup F]
-    [NormedSpace ℝ F] {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
-    [∀ x, NormedAddCommGroup (V x)] [FiberBundle F V] {f : C(N, M)} {x : N}
-    (hf : MDifferentiableAt 𝓘(ℝ, E') 𝓘(ℝ, E) f x) (w : V (f x)) : ∃ s : Π y : M, V y,
-      MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (T% s) (f x) ∧
-      MDifferentiableAt 𝓘(ℝ, E') (𝓘(ℝ, E').prod 𝓘(ℝ, F))
-        (fun y ↦ TotalSpace.mk' F (E := (f : N → M) *ᵖ V) y (s (f y))) x ∧ s (f x) = w := by
-  have hs := mdifferentiableAt_extend 𝓘(ℝ, E) F w
-  refine ⟨_, hs, ?_, extend_apply_self ..⟩
-  simpa only [sectionPullback_apply] using Manifold.mdifferentiableAt_sectionPullback f hf hs
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
@@ -86,37 +73,27 @@ theorem isChernConnection_pullback_chernConnection (hf : MDifferentiable 𝓘(�
   have hc : IsChernConnection (ofComplexManifold E M) (dbarSection E F) cov :=
     isChernConnection_chernConnection hV
   set covf := cov.pullback (J := 𝓘(ℝ, E')) f
-  -- The two linear conditions are tensorial and hold for the pulled back sections `s ∘ f`, which
-  -- take all values, so they hold for all sections.
   refine ⟨fun σ x hσ ↦ ?_, hc.isMetricCompatible.pullback hfℝ, fun σ x hσ ↦ ?_⟩
-  · -- The failure to commute with `i` is the derivative of the endomorphism `i` of `f *ᵖ V`.
+  · -- The endomorphism `i` of `V` is parallel, so its pullback, the endomorphism `i` of `f *ᵖ V`,
+    -- is parallel.
     let A (y : N) := (Complex.smulIEquiv (((f : N → M) *ᵖ V) y)).toContinuousLinearMap
     have hA : MDifferentiableAt 𝓘(ℝ, E') (𝓘(ℝ, E').prod 𝓘(ℝ, F →L[ℝ] F))
         (fun y ↦ TotalSpace.mk' (F →L[ℝ] F)
           (E := fun z ↦ ((f : N → M) *ᵖ V) z →L[ℝ] ((f : N → M) *ᵖ V) z) y (A y)) x :=
       (contMDiff_smulIEquiv_bundle (n := 1)).mdifferentiableAt one_ne_zero
-    obtain ⟨s, hs, hsf, hsx⟩ := exists_mdifferentiableAt_comp_eq (F := F) (hfℝ x) (σ x)
-    ext v
-    have h := covf.hom_apply covf hA hσ v
-    have hs' := covf.hom_apply covf hA hsf v
+    have hpar : covf.hom covf A x = 0 := cov.hom_pullback_eq_zero cov f (hfℝ x)
+      ((contMDiff_smulIEquiv_bundle (n := 1)).mdifferentiableAt one_ne_zero)
+      (cov.hom_smulIEquiv_eq_zero fun _ hs ↦ hc.apply_I_smul hs)
     have hAσ : (fun y ↦ A y (σ y)) = Complex.I • σ :=
       funext fun y ↦ Complex.smulIEquiv_apply (σ y)
-    have hAsf : (fun y ↦ A y (s (f y))) = fun y ↦ (Complex.I • s (f y) : V (f y)) :=
-      funext fun y ↦ Complex.smulIEquiv_apply (s (f y))
-    rw [hAσ] at h
-    rw [hAsf] at hs'
-    -- `∇ (i (s ∘ f)) = i ∇ (s ∘ f)`. The fibre of `f *ᵖ V` at `y` is `V (f y)` by definition, with
-    -- the same multiplication by `i`, so `i (s ∘ f)` is `(i s) ∘ f`.
-    have hI := cov.pullback_apply_comp f (hfℝ x) (hs.const_smul_section Complex.I)
-    rw [hc.apply_I_smul hs] at hI
-    have hIsf : covf (fun y ↦ (Complex.I • s (f y) : V (f y))) x v =
-        Complex.I • covf (fun y ↦ s (f y)) x v :=
-      (DFunLike.congr_fun hI v).trans (congrArg (Complex.I • ·)
-        (DFunLike.congr_fun (cov.pullback_apply_comp f (hfℝ x) hs) v)).symm
-    exact (sub_eq_zero.1 (h.symm.trans ((congrArg (covf.hom covf A x v) hsx.symm).trans
-      (hs'.trans (sub_eq_zero.2 (hIsf.trans (Complex.smulIEquiv_apply _).symm)))))).trans
-        (Complex.smulIEquiv_apply _)
-  · obtain ⟨s, hs, hsf, hsx⟩ := exists_mdifferentiableAt_comp_eq (F := F) (hfℝ x) (σ x)
+    ext v
+    rw [← hAσ, covf.covariantDerivative_clm_apply_of_hom_eq_zero covf hA hσ hpar v]
+    exact Complex.smulIEquiv_apply _
+  · -- The condition is tensorial and holds for the pulled back sections `s ∘ f`, which take all
+    -- values, so it holds for all sections.
+    obtain ⟨s, hs, hsf, hsx⟩ :=
+      Manifold.exists_mdifferentiableAt_sectionPullback_eq (F₀ := F) f (hfℝ x) (σ x)
+    simp only [sectionPullback_apply] at hsf
     have hT := (isRealCauchyRiemannOperator_dbarSection (E := E') (F := F)
       (V := (f : N → M) *ᵖ V)).tensorialAt_sub_zeroOnePart covf.isCovariantDerivativeOnUniv
         (mem_univ x)
