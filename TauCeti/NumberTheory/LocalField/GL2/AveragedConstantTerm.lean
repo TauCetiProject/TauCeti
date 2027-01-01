@@ -13,7 +13,6 @@ public import TauCeti.NumberTheory.LocalField.Haar.Character
 public import TauCeti.NumberTheory.LocalField.TateZeta.Basic
 public import TauCeti.NumberTheory.LocalField.Units.FormMeasure
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperUnitriangular
-import TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal
 import TauCeti.MeasureTheory.Group.ModularCharacter.GeneralLinearGroup
 import TauCeti.MeasureTheory.Group.OrbitCutoff.Iwasawa
 import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
@@ -58,8 +57,6 @@ regular elements of `T` do.
 * `TauCeti.GL2.continuous_averagedConstantTerm_diagonal`: continuity of `F_f` on `T`.
 * `TauCeti.GL2.forall_averagedConstantTerm_diagonal_eq_zero_iff`: the averaged constant term
   vanishes on `T` if and only if these orbital integrals do.
-* `TauCeti.GL2.averagedConstantTerm_smul_of_charpoly`: the averaged constant term of the product
-  with a function of the characteristic polynomial.
 * `TauCeti.GL2.unipotentIntegral_const_smul`, `TauCeti.GL2.unipotentIntegral_add`: linearity of
   `θ(s, f)` in `f`.
 * `TauCeti.GL2.unipotentIntegral_mul_of_charpoly`: the unipotent integral of the product with a
@@ -67,8 +64,7 @@ regular elements of `T` do.
 * `TauCeti.GL2.unipotentIntegral_apply_zero`: the value `θ(0, f)`.
 * `TauCeti.GL2.integral_orbitalMeasure_diagonal_eq_zero_iff`: the orbital integral at a regular
   diagonal element vanishes if and only if the averaged constant term does.
-* `TauCeti.GL2.integral_orbitalMeasure_diagonal_eq_zero`,
-  `TauCeti.GL2.unipotentIntegral_apply_zero_eq_zero`: vanishing for functions whose
+* `TauCeti.GL2.unipotentIntegral_apply_zero_eq_zero`: vanishing of `θ(0, f)` for functions whose
   averaged constant term vanishes.
 
 ## References
@@ -325,15 +321,6 @@ theorem integral_orbitalMeasure_diagonal_eq_zero_iff (hf : Continuous f) (hC : I
     (ENNReal.toReal_ne_zero.2 (iwasawaConstant_ne_zero_and_ne_top μ κ ν η))
   simpa [sub_eq_zero, eq_div_iff] using Units.val_injective.ne (ht.ne zero_ne_one : t 0 ≠ t 1)
 
-/-- The orbital integral at a regular diagonal element `γ` vanishes if the averaged constant term
-vanishes at `γ`. -/
-theorem integral_orbitalMeasure_diagonal_eq_zero (hf : Continuous f) (hC : IsCompact C)
-    (hfC : Function.support f ⊆ C * (Subgroup.center (GL (Fin 2) F) : Set (GL (Fin 2) F)))
-    (ht : Function.Injective t)
-    (h : (finTwoMeasure μ).averagedConstantTerm κ f (GeneralLinearGroup.diagonal t) = 0) :
-    ∫ g, f g ∂η.orbitalMeasure ν (centralizer_diagGL_of_injective ht).ge = 0 :=
-  (integral_orbitalMeasure_diagonal_eq_zero_iff μ κ ν η hf hC hfC ht).2 h
-
 /-- **The averaged constant term vanishes if and only if the split orbital integrals do**, for
 continuous functions which are compactly supported modulo the centre. The orbital integrals are
 those at the regular elements of the diagonal torus; the value at a scalar matrix is a limit of
@@ -343,7 +330,7 @@ theorem forall_averagedConstantTerm_diagonal_eq_zero_iff (hf : Continuous f) (hC
     (∀ t, (finTwoMeasure μ).averagedConstantTerm κ f (GeneralLinearGroup.diagonal t) = 0) ↔
       ∀ (t : Fin 2 → Fˣ) (ht : Function.Injective t),
         ∫ g, f g ∂η.orbitalMeasure ν (centralizer_diagGL_of_injective ht).ge = 0 := by
-  refine ⟨fun h t ht ↦ integral_orbitalMeasure_diagonal_eq_zero μ κ ν η hf hC hfC ht (h t),
+  refine ⟨fun h t ht ↦ (integral_orbitalMeasure_diagonal_eq_zero_iff μ κ ν η hf hC hfC ht).2 (h t),
     fun h t ↦ ?_⟩
   replace h {s : Fin 2 → Fˣ} (hs : s 0 ≠ s 1) :=
     have hs' : Function.Injective s := by
@@ -363,25 +350,6 @@ theorem forall_averagedConstantTerm_diagonal_eq_zero_iff (hf : Continuous f) (hC
   simpa using congrFun this 1
 
 end Orbital
-
-/-! ### Products with functions of the characteristic polynomial -/
-
-/-- If `Φ g` depends only on the characteristic polynomial of `g`, multiplication by `Φ` multiplies
-the averaged constant term at a diagonal matrix by the value of `Φ` there. Here the average can be
-over any subgroup `K`. -/
-theorem averagedConstantTerm_smul_of_charpoly {k : Type*} [CommRing k]
-    [MeasurableSpace (GL (Fin 2) k)] {K : Subgroup (GL (Fin 2) k)} {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] {𝕜 : Type*} [RCLike 𝕜] [NormedSpace 𝕜 E]
-    [CompleteSpace E] (lam : Measure (upperUnitriangularGroup (Fin 2) k)) (κ : Measure K)
-    (f : GL (Fin 2) k → 𝕜) {Φ : GL (Fin 2) k → E}
-    (hΦ : ∀ g h : GL (Fin 2) k, g.val.charpoly = h.val.charpoly → Φ g = Φ h) (t : Fin 2 → kˣ) :
-    lam.averagedConstantTerm κ (fun g ↦ f g • Φ g) (GeneralLinearGroup.diagonal t) =
-      lam.averagedConstantTerm κ f (GeneralLinearGroup.diagonal t) •
-        Φ (GeneralLinearGroup.diagonal t) := by
-  refine averagedConstantTerm_smul_of_forall lam κ f fun k n ↦ hΦ _ _ ?_
-  rw [Units.val_mul, Units.val_mul, coe_units_inv, charpoly_units_conj', Units.val_mul,
-    GeneralLinearGroup.coe_diagonal_apply]
-  exact (UpperUnitriangularGroup.mem_iff.1 n.property).charpoly_diagonal_mul _
 
 /-! ### The unipotent integral -/
 
