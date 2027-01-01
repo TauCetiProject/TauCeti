@@ -51,6 +51,9 @@ for instance the local factor `[E₂(K) : φ E₁(K)] / #E₁(K)[φ]` of an isog
   a homomorphism whose kernel contains a subgroup of finite index has finite range.
 * `Subgroup.finiteIndex_map` and its additive form `AddSubgroup.finiteIndex_map`: the instance that
   the image of a subgroup of finite index has finite index if the range of the homomorphism does.
+* `Subgroup.finiteIndex_subgroupOf_map` and its additive form
+  `AddSubgroup.finiteIndex_subgroupOf_map`: if `H ⊓ K` has finite index in `K`, then
+  `f(H) ⊓ f(K)` has finite index in `f(K)`.
 
 For a subgroup `H` and a surjective homomorphism `f` with proof `hf`, use
 `H.index_map_mul_relIndex_ker f hf`. The same dot notation works for additive subgroups.
@@ -161,6 +164,14 @@ instance finiteIndex_map (f : G →* G') [f.range.FiniteIndex] (H : Subgroup G) 
   refine ⟨?_⟩
   rw [H.index_map f]
   exact mul_ne_zero FiniteIndex.index_ne_zero FiniteIndex.index_ne_zero
+
+/-- If `H ⊓ K` has finite index in `K`, then `f(H) ⊓ f(K)` has finite index in `f(K)`. -/
+@[to_additive /-- If `H ⊓ K` has finite index in `K`, then `f(H) ⊓ f(K)` has finite index in
+`f(K)`. -/]
+instance finiteIndex_subgroupOf_map (H K : Subgroup G) (f : G →* G')
+    [(H.subgroupOf K).FiniteIndex] :
+    ((H.map f).subgroupOf (K.map f)).FiniteIndex :=
+  isFiniteRelIndex_iff_finiteIndex.1 ((isFiniteRelIndex_iff_finiteIndex.2 inferInstance).map f)
 
 end Subgroup
 

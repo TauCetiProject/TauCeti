@@ -7,8 +7,8 @@ module
 
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Defect.Basic
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Domination.Basic
+import TauCeti.Algebra.Group.Subgroup.Finite
 import TauCeti.Algebra.Group.Subgroup.Pointwise
-import TauCeti.GroupTheory.PGroup.Basic
 
 /-!
 # Defect groups of dominated blocks
@@ -19,7 +19,8 @@ nonzero central idempotent) of `R[H]` dominated by `b` (`TauCeti.BlockDominates 
 `c π(b) = c`).
 
 Because `b` is a relative trace from `D` to `G`, its image `π(b)` is a relative trace from `f(D)`
-to `H` scaled by the index `|ker f : D ⊓ ker f|` (`TauCeti.mapDomainRingHom_relTrace_top`).
+to `H` scaled by the index `|ker f : D ⊓ ker f|`
+(`Function.Surjective.mapDomainRingHom_relTrace_top`).
 Since `c π(b) = c` and `c ≠ 0`, we have `π(b) ≠ 0`, which gives two consequences:
 
 * The index `|ker f : D ⊓ ker f|` is prime to `p`, so `D ⊓ ker f` is a Sylow `p`-subgroup of
@@ -35,14 +36,8 @@ defect-zero consequence `d(c) = 0` (`TauCeti.BlockDominates.blockDefect_eq_zero_
 
 ## Main results
 
-* `TauCeti.BlockDominates.mapDomain_ne_zero`: `π(b) ≠ 0` when `b` dominates a nonzero `c`.
-* `TauCeti.BlockDominates.mem_relTraceIdeal_map`: domination pushes trace-ideal membership forward
-  along a surjection.
-* `TauCeti.IsBlockIdempotent.not_dvd_relIndex_ker_of_mapDomain_ne_zero`,
-  `TauCeti.IsBlockIdempotent.exists_sylow_eq_subgroupOf_ker_of_mapDomain_ne_zero`: if `π(b) ≠ 0`,
-  then `p ∤ |ker f : D ⊓ ker f|` and `D ⊓ ker f` is a Sylow `p`-subgroup of `ker f`.
-* `TauCeti.BlockDominates.exists_sylow_eq_subgroupOf_ker`: the same for a block dominating a
-  nonzero `c`.
+* `TauCeti.BlockDominates.exists_sylow_eq_subgroupOf_ker`: if `b` dominates a nonzero `c`, then
+  `D ⊓ ker f` is a Sylow `p`-subgroup of `ker f`.
 * `TauCeti.BlockDominates.exists_le_conj_map`: any `p`-subgroup `Q ≤ H` with `Br_Q(c) ≠ 0` lies in
   a conjugate of `f(D)`.
 * `TauCeti.BlockDominates.exists_isDefectGroup_le_map`: some defect group of `c` lies in `f(D)`.
@@ -65,74 +60,11 @@ namespace TauCeti
 open _root_.MonoidAlgebra
 open scoped _root_.MonoidAlgebra Pointwise
 
-section General
-
-/-- If `b` dominates a nonzero element `c`, then the image of `b` under `mapDomain f` is nonzero. -/
-theorem BlockDominates.mapDomain_ne_zero {R G H : Type*} [CommSemiring R] [Monoid G] [Monoid H]
-    {f : G →* H} {b : Subalgebra.center R R[G]} {c : Subalgebra.center R R[H]}
-    (h : BlockDominates f b c) (hc : c ≠ 0) : mapDomain f (b : R[G]) ≠ 0 := by
-  intro h0
-  refine hc (Subtype.ext ?_)
-  rw [← blockDominates_iff.1 h, h0, mul_zero, ZeroMemClass.coe_zero]
-
-/-- **Domination pushes trace-ideal membership forward.** For a surjective homomorphism
-`f : G →* H`, if `b ∈ Z(R[G])` dominates `c ∈ Z(R[H])` and `b` is a relative trace from `D` to `G`,
-then `c` is a relative trace from `f(D)` to `H`. -/
-theorem BlockDominates.mem_relTraceIdeal_map {R G H : Type*} [CommSemiring R] [Group G] [Group H]
-    {f : G →* H} (hf : Function.Surjective f) {b : Subalgebra.center R R[G]}
-    {c : Subalgebra.center R R[H]} (h : BlockDominates f b c) {D : Subgroup G}
-    [(D.subgroupOf ⊤).FiniteIndex] [((D.map f).subgroupOf ⊤).FiniteIndex]
-    (hb : (⟨b, center_le_conjInvariants ⊤ b.property⟩ : conjInvariants R (⊤ : Subgroup G)) ∈
-      relTraceIdeal R (le_top : D ≤ ⊤)) :
-    (⟨c, center_le_conjInvariants ⊤ c.property⟩ : conjInvariants R (⊤ : Subgroup H)) ∈
-      relTraceIdeal R (le_top : D.map f ≤ ⊤) := by
-  have hmap := mapDomainRingHom_mem_relTraceIdeal_map hf hb
-  have heq : (⟨c, center_le_conjInvariants ⊤ c.property⟩ : conjInvariants R (⊤ : Subgroup H)) =
-      ⟨c, center_le_conjInvariants ⊤ c.property⟩ *
-        ⟨mapDomainRingHom R f (b : R[G]),
-          Subgroup.map_top_of_surjective f hf ▸
-            mapDomainRingHom_mem_conjInvariants_map f (center_le_conjInvariants ⊤ b.property)⟩ :=
-    Subtype.ext <| by
-      simp only [Subalgebra.coe_mul, mapDomainRingHom_apply, blockDominates_iff.1 h]
-  rw [heq]
-  exact Ideal.mul_mem_left _ _ hmap
-
-end General
-
 section Artinian
 
 variable {R G H : Type*} [CommRing R] [IsArtinianRing R] [Group G] [Finite G] [Group H]
   {p : ℕ} [Fact p.Prime] [CharP R p] {f : G →* H}
   {b : Subalgebra.center R R[G]} {c : Subalgebra.center R R[H]} {D : Subgroup G}
-
-/-- **Nonvanishing image forces `p ∤ |ker f : D ⊓ ker f|`.** If a block `b` of `R[G]` with defect
-group `D` has nonzero image under `mapDomain f`, then `p` does not divide `|ker f : D ⊓ ker f|`. -/
-theorem IsBlockIdempotent.not_dvd_relIndex_ker_of_mapDomain_ne_zero (hb : IsBlockIdempotent b)
-    (hD : IsDefectGroup R p (b : R[G]) D) (hfb : mapDomain f (b : R[G]) ≠ 0) :
-    ¬ p ∣ D.relIndex f.ker := by
-  have hmem :=
-    ((TauCeti.isDefectGroup_iff_minimal hb.isPrimitiveIdempotent_conjInvariants).1 hD).prop
-  have := not_dvd_relIndex_ker_inf_of_mem_relTraceIdeal f le_top hmem
-    (by simpa [mapDomainRingHom_apply] using hfb)
-  rwa [inf_top_eq] at this
-
-/-- **Defect groups meet the kernel in a Sylow subgroup.** If a block `b` of `R[G]` with defect
-group `D` has nonzero image under `mapDomain f`, then `D ⊓ ker f` is a Sylow `p`-subgroup of
-`ker f`. -/
-theorem IsBlockIdempotent.exists_sylow_eq_subgroupOf_ker_of_mapDomain_ne_zero
-    (hb : IsBlockIdempotent b) (hD : IsDefectGroup R p (b : R[G]) D)
-    (hfb : mapDomain f (b : R[G]) ≠ 0) :
-    ∃ S : Sylow p f.ker, (S : Subgroup f.ker) = D.subgroupOf f.ker := by
-  obtain ⟨S, hS⟩ := (hD.isPGroup.comap_of_injective f.ker.subtype
-    f.ker.subtype_injective).exists_le_sylow
-  refine ⟨S, ?_⟩
-  by_contra hne
-  have hnotle : ¬ (S : Subgroup f.ker) ≤ D.subgroupOf f.ker := fun hle ↦
-    hne (le_antisymm hle hS)
-  have hdvd : p ∣ (D.subgroupOf f.ker).relIndex (S : Subgroup f.ker) :=
-    S.isPGroup.dvd_index_subgroupOf hnotle
-  exact hb.not_dvd_relIndex_ker_of_mapDomain_ne_zero hD hfb
-    (hdvd.trans (Subgroup.relIndex_dvd_index_of_le hS))
 
 /-- If a block `b` of `R[G]` with defect group `D` dominates a nonzero `c ∈ Z(R[H])`, then
 `D ⊓ ker f` is a Sylow `p`-subgroup of `ker f`. -/
@@ -191,20 +123,9 @@ theorem BlockDominates.blockDefect_add_factorization_ker_le (h : BlockDominates 
   have : Finite H := Finite.of_surjective f hf
   obtain ⟨D, hD⟩ := hb.exists_isDefectGroup p
   obtain ⟨S, hS⟩ := h.exists_sylow_eq_subgroupOf_ker hb hD hc
-  have hcard := Subgroup.card_ker_mul_card_range (f.comp D.subtype)
-  have hrange : (f.comp D.subtype).range = D.map f := by
-    rw [MonoidHom.range_comp, Subgroup.range_subtype]
-  have hker : Nat.card (f.comp D.subtype).ker = Nat.card (D.subgroupOf f.ker) := by
-    rw [← MonoidHom.comap_ker, ← Subgroup.subgroupOf]
-    calc Nat.card (f.ker.subgroupOf D)
-        = Nat.card ((f.ker.subgroupOf D).map D.subtype) :=
-          (Subgroup.card_map_of_injective D.subtype_injective).symm
-      _ = Nat.card (f.ker ⊓ D : Subgroup G) := by rw [Subgroup.subgroupOf_map_subtype]
-      _ = Nat.card (D ⊓ f.ker : Subgroup G) := by rw [inf_comm]
-      _ = Nat.card ((D.subgroupOf f.ker).map f.ker.subtype) := by
-          rw [Subgroup.subgroupOf_map_subtype]
-      _ = Nat.card (D.subgroupOf f.ker) := Subgroup.card_map_of_injective f.ker.subtype_injective
-  rw [hker, hrange, ← hS, S.card_eq_multiplicity, hb.card_eq_pow_blockDefect hD] at hcard
+  have hcard := (f.ker.subgroupOf D).card_mul_index
+  rw [← Subgroup.relIndex, Subgroup.relIndex_ker, Subgroup.card_subgroupOf_comm f.ker D,
+    ← hS, S.card_eq_multiplicity, hb.card_eq_pow_blockDefect hD] at hcard
   have hfac := congrArg (fun n : ℕ ↦ n.factorization p) hcard
   rw [Nat.factorization_mul (pow_ne_zero _ (Fact.out : p.Prime).ne_zero) Nat.card_pos.ne',
     add_apply, Nat.factorization_pow_self Fact.out,

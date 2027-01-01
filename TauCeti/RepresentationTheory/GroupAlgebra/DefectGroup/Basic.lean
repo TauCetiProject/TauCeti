@@ -73,6 +73,10 @@ conjugate of `P`, since by the Mackey formula the other summands of `Tr_P^G(a)` 
   `TauCeti.IsBlockIdempotent.brauerProjection_ne_zero_iff_exists_le_conj`: for a defect group `D`
   of such an idempotent `e`, a `p`-subgroup `Q` has `Br_Q(e) ≠ 0` exactly when it lies in a
   conjugate of `D`.
+* `TauCeti.IsBlockIdempotent.not_dvd_relIndex_ker_of_mapDomain_ne_zero`,
+  `TauCeti.IsBlockIdempotent.exists_sylow_eq_subgroupOf_ker_of_mapDomain_ne_zero`: if a block `b`
+  with defect group `D` has nonzero image under `f : G →* H`, then `p ∤ |ker f : D ⊓ ker f|` and
+  `D ⊓ ker f` is a Sylow `p`-subgroup of `ker f`.
 
 ## References
 
@@ -430,6 +434,30 @@ theorem brauerProjection_ne_zero_iff_exists_le_conj (hb : IsBlockIdempotent b) {
     brauerProjection Q (b : MonoidAlgebra R G) ≠ 0 ↔ ∃ g : G, Q ≤ MulAut.conj g • D :=
   TauCeti.brauerProjection_ne_zero_iff_exists_le_conj hb.isPrimitiveIdempotent_conjInvariants
     hD hQ
+
+/-- **Nonvanishing image forces `p ∤ |ker f : D ⊓ ker f|`.** If a block `b` of `R[G]` with defect
+group `D` has nonzero image under `mapDomain f`, then `p` does not divide `|ker f : D ⊓ ker f|`. -/
+theorem not_dvd_relIndex_ker_of_mapDomain_ne_zero {H : Type*} [Group H] {f : G →* H}
+    {D : Subgroup G} (hb : IsBlockIdempotent b)
+    (hD : IsDefectGroup R p (b : MonoidAlgebra R G) D)
+    (hfb : mapDomain f (b : MonoidAlgebra R G) ≠ 0) :
+    ¬ p ∣ D.relIndex f.ker := by
+  have hmem :=
+    ((TauCeti.isDefectGroup_iff_minimal hb.isPrimitiveIdempotent_conjInvariants).1 hD).prop
+  have := f.not_dvd_relIndex_ker_inf_of_mem_relTraceIdeal le_top hmem
+    (by simpa [mapDomainRingHom_apply] using hfb)
+  rwa [inf_top_eq] at this
+
+/-- **Defect groups meet the kernel in a Sylow subgroup.** If a block `b` of `R[G]` with defect
+group `D` has nonzero image under `mapDomain f`, then `D ⊓ ker f` is a Sylow `p`-subgroup of
+`ker f`. -/
+theorem exists_sylow_eq_subgroupOf_ker_of_mapDomain_ne_zero {H : Type*} [Group H] {f : G →* H}
+    {D : Subgroup G} (hb : IsBlockIdempotent b)
+    (hD : IsDefectGroup R p (b : MonoidAlgebra R G) D)
+    (hfb : mapDomain f (b : MonoidAlgebra R G) ≠ 0) :
+    ∃ S : Sylow p f.ker, (S : Subgroup f.ker) = D.subgroupOf f.ker :=
+  ⟨(hD.isPGroup.comap_subtype (K := f.ker)).toSylow
+    (hb.not_dvd_relIndex_ker_of_mapDomain_ne_zero hD hfb), rfl⟩
 
 end IsBlockIdempotent
 
