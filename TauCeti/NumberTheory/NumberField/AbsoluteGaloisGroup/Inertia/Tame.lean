@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Algebra.Equiv
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Decomposition
-public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Above
+public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Above.Basic
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Basic
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.ValuationSubring
 public import TauCeti.NumberTheory.NumberField.FinitePlace.Transport

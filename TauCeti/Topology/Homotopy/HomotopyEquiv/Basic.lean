@@ -13,7 +13,7 @@ import TauCeti.Topology.Homotopy.Contractible
 /-!
 # Homotopy equivalences: path connectedness, products, and slices of a cylinder
 
-A homotopy equivalence `e : X ≃ₕ Y` is not surjective, so path connectedness of `Y` cannot be
+A homotopy equivalence `e : X ≃ₕ Y` need not be surjective, so path connectedness of `Y` cannot be
 read off from the image of a path in `X`. What replaces surjectivity is the trace of the
 homotopy `e.toFun ∘ e.invFun ≃ id`: evaluated at a point `y`, it is a path from
 `e.toFun (e.invFun y)` to `y`. Two points of `Y` are therefore joined to points in the image of

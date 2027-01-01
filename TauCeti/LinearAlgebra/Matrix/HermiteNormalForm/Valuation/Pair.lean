@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 public import TauCeti.RingTheory.Valuation.Pair
 import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent
@@ -53,6 +54,10 @@ decomposition of `GL_ι(A)` into block triangular matrices times `GL_ι(R)`.
 * `Subring.IsValuationPair.exists_blockTriangular_mul`,
   `Subring.IsValuationPair.exists_mul_blockTriangular`: some `W : GL ι R` makes `W * M`, and
   some `k : GL ι R` makes `M * k`, block triangular for a given weight.
+* `Subring.IsValuationPair.exists_mem_range_map_mul_mem_blockTriangularGroup`: every `g : GL ι A` is
+  the product of an element of `GL ι R` and one of a given standard parabolic subgroup.
+* `ValuationRing.exists_mul_map_blockTriangular`: for a valuation ring `R` and a square matrix `M`
+  over its fraction field, some `k : GL ι R` makes `M * k` block triangular for a given weight.
 * `Subring.IsValuationPair.exists_mul_apply_mem_and_mul_mul_eq_one`: a matrix `P` with a left
   inverse over `A` has `P * U` primitive (entries in `R` and a left inverse over `R`) for some
   `U : GL κ A`.
@@ -249,6 +254,18 @@ theorem IsValuationPair.exists_mul_blockTriangular (hR : R.IsValuationPair) {α 
   rw [← transpose_transpose M, ← transpose_mul]
   exact hW.transpose
 
+/-- **Iwasawa decomposition of `GL ι A` over a valuation pair**, for a standard parabolic subgroup:
+for a valuation pair `R ⊆ A`, every `g : GL ι A` is `k * p` with `k` in the image of `GL ι R` and
+`p` block upper triangular. -/
+theorem IsValuationPair.exists_mem_range_map_mul_mem_blockTriangularGroup (hR : R.IsValuationPair)
+    {α : Type*} [LinearOrder α] (b : ι → α) (g : GL ι A) :
+    ∃ k ∈ (GeneralLinearGroup.map (n := ι) R.subtype).range,
+      ∃ p ∈ TauCeti.blockTriangularGroup A b, g = k * p := by
+  obtain ⟨W, hW⟩ := hR.exists_blockTriangular_mul b g.val
+  exact ⟨(GeneralLinearGroup.map R.subtype W)⁻¹, inv_mem ⟨W, rfl⟩,
+    GeneralLinearGroup.map R.subtype W * g, TauCeti.mem_blockTriangularGroup_iff.2 hW,
+    (inv_mul_cancel_left _ g).symm⟩
+
 omit [DecidableEq ι] in
 /-- **Primitive bases over a valuation pair.** For a valuation pair `R ⊆ A`, a matrix `P` with a
 left inverse over `A` becomes primitive after a change of basis: for some `U : GL κ A`, the matrix
@@ -289,3 +306,29 @@ theorem IsValuationPair.exists_mul_apply_mem_and_mul_mul_eq_one (hR : R.IsValuat
     exact mul_eq_one_comm.1 hSU
 
 end Subring
+
+namespace ValuationRing
+
+variable {R K ι : Type*} [CommRing R] [IsDomain R] [ValuationRing R] [Field K] [Algebra R K]
+  [IsFractionRing R K] [Fintype ι] [DecidableEq ι]
+
+variable (R) in
+/-- **Block triangular reduction over the fraction field of a valuation ring.** For a valuation
+ring `R` with fraction field `K`, every square matrix `M` over `K` and every `b : ι → α` into a
+preorder, some `k : GL ι R` makes `M * k` block triangular for `b`. -/
+theorem exists_mul_map_blockTriangular {α : Type*} [Preorder α] (b : ι → α) (M : Matrix ι ι K) :
+    ∃ k : GL ι R, (M * (GeneralLinearGroup.map (algebraMap R K) k).val).BlockTriangular b := by
+  have hsub : (valuation R K).valuationSubring.toSubring = (valuation R K).integer := by
+    ext x
+    rw [ValuationSubring.mem_toSubring, Valuation.mem_valuationSubring_iff,
+      Valuation.mem_integer_iff]
+  have hpair := (valuation R K).valuationSubring.isValuationPair_toSubring
+  rw [hsub] at hpair
+  obtain ⟨k, hk⟩ := hpair.exists_mul_blockTriangular b M
+  -- transport `k` along the isomorphism of `R` with its image in `K`
+  refine ⟨GeneralLinearGroup.map ((equivInteger R K).symm : (valuation R K).integer →+* R) k, ?_⟩
+  convert hk using 3
+  ext i j
+  simp [← coe_equivInteger_apply]
+
+end ValuationRing

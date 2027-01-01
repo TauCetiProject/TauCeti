@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
+public import TauCeti.Algebra.CharP.Frobenius.PowRingHom
 public import TauCeti.RingTheory.WittVector.Truncated.Frobenius
 
 import Mathlib.Algebra.Group.Subgroup.Basic
 import Mathlib.RingTheory.Spectrum.Prime.Homeomorph
 import Mathlib.RingTheory.WittVector.Identities
+import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
 
 /-!
@@ -120,6 +122,28 @@ theorem verschiebung_mul_frobenius (n : ℕ) (x : TruncatedWittVector p n R)
   simp only [frobenius_wittVector_truncate, ← map_mul, verschiebung_wittVector_truncate,
     WittVector.verschiebung_mul_frobenius]
 
+/-- Verschiebung is linear when scalars on the source act through Witt Frobenius. -/
+noncomputable def verschiebungLinear {B : Type*} [CommSemiring B] {n : ℕ}
+    (f : B →+* TruncatedWittVector p (n + 1) R) :
+    letI := f.toAlgebra
+    letI := ((frobenius n).comp f).toAlgebra
+    TruncatedWittVector p n R →ₗ[B] TruncatedWittVector p (n + 1) R := by
+  letI := f.toAlgebra
+  letI := ((frobenius n).comp f).toAlgebra
+  exact
+    { toFun := verschiebung n
+      map_add' := map_add _
+      map_smul' := fun b x => by
+        simp only [Algebra.smul_def, RingHom.algebraMap_toAlgebra, RingHom.comp_apply,
+          RingHom.id_apply]
+        rw [mul_comm, verschiebung_mul_frobenius, mul_comm] }
+
+/-- The underlying function of the linear Verschiebung is Verschiebung. -/
+@[simp]
+theorem verschiebungLinear_apply {B : Type*} [CommSemiring B] {n : ℕ}
+    (f : B →+* TruncatedWittVector p (n + 1) R)
+    (x : TruncatedWittVector p n R) : verschiebungLinear f x = verschiebung n x := (rfl)
+
 /-- The composite of Verschiebung followed by Frobenius is multiplication by `p`. -/
 @[simp]
 theorem frobenius_verschiebung (n : ℕ) (x : TruncatedWittVector p n R) :
@@ -156,6 +180,19 @@ theorem verschiebung_frobenius [CharP R p] (n : ℕ) (x : TruncatedWittVector p 
   obtain ⟨x, rfl⟩ := WittVector.truncate_surjective p (n + 1) R x
   simp only [frobenius_wittVector_truncate, verschiebung_wittVector_truncate,
     WittVector.verschiebung_frobenius, map_mul, map_natCast]
+
+/-- If `p = 0` in `R`, then the Verschiebung of the coordinatewise `p`-th power of `x`, cut off at
+the length of `x`, is `p * x`. This is the version of
+`TruncatedWittVector.verschiebung_frobenius` with a Frobenius that preserves the length. -/
+theorem truncate_verschiebung_map_powRingHom (h : (p : R) = 0) (n : ℕ)
+    (x : TruncatedWittVector p n R) :
+    truncate n.le_succ (verschiebung n (map n (TauCeti.powRingHom R p h) x)) = p * x := by
+  rcases TauCeti.subsingleton_or_charP_of_natCast_eq_zero Fact.out h with _ | _
+  · exact Subsingleton.elim _ _
+  obtain ⟨x, rfl⟩ := WittVector.truncate_surjective p n R x
+  rw [TauCeti.powRingHom_eq_frobenius, map_frobenius_wittVector_truncate,
+    verschiebung_wittVector_truncate, WittVector.verschiebung_frobenius,
+    truncate_wittVector_truncate, map_mul, map_natCast, mul_comm]
 
 /-- The additive map which shifts Witt coordinates up by `k` positions. -/
 noncomputable def iterateVerschiebung (n : ℕ) :

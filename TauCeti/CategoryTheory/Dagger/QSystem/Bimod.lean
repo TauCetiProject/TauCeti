@@ -54,6 +54,13 @@ Frobenius equations on each side are the daggers of one another, so the class
   exactly when it identifies the two actions of `Q`.
 * `Bimod.balancedProjector_comp_balancedProjector`, `Bimod.dagger_balancedProjector`: the projector
   is idempotent, and self-adjoint for dagger Frobenius bimodules.
+* `Bimod.actRight_comp_dagger_actRight_eq_balancedProjector`,
+  `Bimod.actLeft_comp_dagger_actLeft_eq_balancedProjector`: for a dagger Frobenius bimodule `X`
+  (respectively `Y`) and the regular bimodule of `Q` on the other side, the projector is
+  `ρ_X†ρ_X`, respectively `λ_Y†λ_Y`.
+* `Bimod.unit_comp_balancedProjector_comp_actRight`,
+  `Bimod.actRight_comp_unit_comp_balancedProjector` and their left analogues: for any bimodule `X`,
+  the action `ρ_X` splits the projector on `X ⊗ Q`, with section `p(1 ⊗ i_Q)`.
 * `Bimod.whiskerRight_hom_comp_balancedProjector`, `Bimod.whiskerLeft_hom_comp_balancedProjector`:
   the projector is natural in both bimodules.
 * `Bimod.isSplitCoequalizerOfBalancedProjector`: a splitting of the projector is a split
@@ -335,6 +342,26 @@ theorem balancedProjector_eq_dagger_actRight_whiskerRight [DaggerFrobeniusBimod 
   rw [associator_inv_naturality_right_assoc, whisker_exchange]
   monoidal
 
+/-- For a dagger Frobenius `P`-`Q`-bimodule `X` and the regular bimodule of `Q` on the right, the
+balanced projector on `X ⊗ Q` is `ρ_X†ρ_X`. When `Q` is a Q-system this is the range
+projection of the isometry `ρ_X†`. -/
+@[reassoc]
+theorem actRight_comp_dagger_actRight_eq_balancedProjector [DaggerMonoidalCategory C]
+    [DaggerFrobeniusBimod M] :
+    M.actRight ≫ dagger M.actRight = balancedProjector M (regular Q) :=
+  (DaggerFrobeniusBimod.actRight_comp_dagger_actRight' M).trans
+    (balancedProjector_eq_dagger_actRight_whiskerRight M (regular Q)).symm
+
+/-- For a dagger Frobenius `Q`-`R`-bimodule `Y` and the regular bimodule of `Q` on the left, the
+balanced projector on `Q ⊗ Y` is `λ_Y†λ_Y`. When `Q` is a Q-system this is the range
+projection of the isometry `λ_Y†`. -/
+@[reassoc]
+theorem actLeft_comp_dagger_actLeft_eq_balancedProjector [DaggerMonoidalCategory C]
+    [DaggerFrobeniusBimod N] :
+    N.actLeft ≫ dagger N.actLeft = balancedProjector (regular Q) N :=
+  (DaggerFrobeniusBimod.actLeft_comp_dagger_actLeft' N).trans
+    (balancedProjector_eq_whiskerLeft_dagger_actLeft (regular Q) N).symm
+
 /-- The balanced projector of dagger Frobenius bimodules is self-adjoint. -/
 @[simp]
 theorem dagger_balancedProjector [DaggerMonoidalCategory C] [DaggerFrobeniusBimod M]
@@ -385,6 +412,95 @@ theorem balancedProjector_comp_eq_self_iff [DaggerMonoidalCategory C] [IsQSystem
 theorem balancedProjector_comp_balancedProjector [DaggerMonoidalCategory C] [IsQSystem Q.X] :
     balancedProjector M N ≫ balancedProjector M N = balancedProjector M N :=
   balancedProjector_comp_of_balanced M N (actRight_whiskerRight_comp_balancedProjector M N)
+
+section Regular
+
+-- The underlying object of `regular Q` is `Q.X` only by unfolding `regular`. Without this attribute
+-- `reassoc` cannot reassociate the composites below, which pass through `X ⊗ Q` or `Q ⊗ Y`.
+attribute [local implicit_reducible] regular
+
+/-- The right action of a Q-system `Q` on a `P`-`Q`-bimodule `X` absorbs the balanced projector on
+`X ⊗ Q`. -/
+@[reassoc (attr := simp)]
+theorem balancedProjector_regular_comp_actRight [IsQSystem Q.X] :
+    balancedProjector M (regular Q) ≫ M.actRight = M.actRight :=
+  balancedProjector_comp_of_balanced M (regular Q)
+    ((Iso.inv_comp_eq _).1 (Bimod.right_assoc M).symm)
+
+/-- The left action of a Q-system `Q` on a `Q`-`R`-bimodule `Y` absorbs the balanced projector on
+`Q ⊗ Y`. -/
+@[reassoc (attr := simp)]
+theorem balancedProjector_regular_comp_actLeft [IsQSystem Q.X] :
+    balancedProjector (regular Q) N ≫ N.actLeft = N.actLeft :=
+  balancedProjector_comp_of_balanced (regular Q) N (Bimod.left_assoc N)
+
+/-- The morphism `p(1 ⊗ i_Q) : X ⟶ X ⊗ Q`, the balanced projector on the unit of a Q-system `Q`, is
+a section of the right action of `Q` on `X`. -/
+@[reassoc]
+theorem unit_comp_balancedProjector_comp_actRight [IsQSystem Q.X] :
+    ((ρ_ M.X).inv ≫ M.X ◁ η[Q.X] ≫ balancedProjector M (regular Q)) ≫ M.actRight = 𝟙 M.X := by
+  have h := balancedProjector_regular_comp_actRight M
+  dsimp only [regular] at h ⊢
+  rw [Category.assoc, Category.assoc, h, Bimod.actRight_one, Iso.inv_hom_id]
+
+/-- The morphism `p(i_Q ⊗ 1) : Y ⟶ Q ⊗ Y`, the balanced projector on the unit of a Q-system `Q`, is
+a section of the left action of `Q` on `Y`. -/
+@[reassoc]
+theorem unit_comp_balancedProjector_comp_actLeft [IsQSystem Q.X] :
+    ((λ_ N.X).inv ≫ η[Q.X] ▷ N.X ≫ balancedProjector (regular Q) N) ≫ N.actLeft = 𝟙 N.X := by
+  have h := balancedProjector_regular_comp_actLeft N
+  dsimp only [regular] at h ⊢
+  rw [Category.assoc, Category.assoc, h, Bimod.one_actLeft, Iso.inv_hom_id]
+
+/-- The balanced projector on `X ⊗ Q` is the right action `ρ_X` followed by `p(1 ⊗ i_Q)`, the
+balanced projector on the unit of `Q`. -/
+@[reassoc]
+theorem actRight_comp_unit_comp_balancedProjector [DaggerMonoidalCategory C]
+    [DaggerFrobeniusObj Q.X] :
+    M.actRight ≫ (ρ_ M.X).inv ≫ M.X ◁ η[Q.X] ≫ balancedProjector M (regular Q) =
+      balancedProjector M (regular Q) := by
+  have h : M.X ◁ Q.X ◁ η[Q.X] ≫ M.X ◁ μ[Q.X] = M.X ◁ (ρ_ Q.X).hom := by
+    rw [← MonoidalCategory.whiskerLeft_comp, MonObj.mul_one]
+  have hb := actRight_whiskerRight_comp_balancedProjector M (regular Q)
+  dsimp only [regular] at hb ⊢
+  rw [rightUnitor_inv_naturality_assoc, ← whisker_exchange_assoc, hb,
+    associator_naturality_right_assoc, reassoc_of% h]
+  monoidal
+
+/-- The balanced projector on `Q ⊗ Y` is the left action `λ_Y` followed by `p(i_Q ⊗ 1)`, the
+balanced projector on the unit of `Q`. -/
+@[reassoc]
+theorem actLeft_comp_unit_comp_balancedProjector [DaggerMonoidalCategory C]
+    [DaggerFrobeniusObj Q.X] :
+    N.actLeft ≫ (λ_ N.X).inv ≫ η[Q.X] ▷ N.X ≫ balancedProjector (regular Q) N =
+      balancedProjector (regular Q) N := by
+  have h : η[Q.X] ▷ Q.X ▷ N.X ≫ μ[Q.X] ▷ N.X = (λ_ Q.X).hom ▷ N.X := by
+    rw [← comp_whiskerRight, MonObj.one_mul]
+  have hb := (Iso.inv_comp_eq _).2 (actRight_whiskerRight_comp_balancedProjector (regular Q) N)
+  dsimp only [regular] at hb ⊢
+  rw [leftUnitor_inv_naturality_assoc, whisker_exchange_assoc, ← hb,
+    associator_inv_naturality_left_assoc, reassoc_of% h]
+  monoidal
+
+end Regular
+
+/-- For a dagger Frobenius bimodule `X` the section `p(1 ⊗ i_Q)` of the right action is `ρ_X†`. -/
+theorem dagger_actRight_eq_unit_comp_balancedProjector [DaggerMonoidalCategory C]
+    [DaggerFrobeniusBimod M] :
+    dagger M.actRight =
+      (ρ_ M.X).inv ≫ M.X ◁ η[Q.X] ≫ balancedProjector M (regular Q) := by
+  refine Eq.trans ?_ (congrArg (fun f : M.X ⊗ Q.X ⟶ M.X ⊗ Q.X =>
+    (ρ_ M.X).inv ≫ M.X ◁ η[Q.X] ≫ f) (actRight_comp_dagger_actRight_eq_balancedProjector M))
+  rw [Bimod.actRight_one_assoc, Iso.inv_hom_id_assoc]
+
+/-- For a dagger Frobenius bimodule `Y` the section `p(i_Q ⊗ 1)` of the left action is `λ_Y†`. -/
+theorem dagger_actLeft_eq_unit_comp_balancedProjector [DaggerMonoidalCategory C]
+    [DaggerFrobeniusBimod N] :
+    dagger N.actLeft =
+      (λ_ N.X).inv ≫ η[Q.X] ▷ N.X ≫ balancedProjector (regular Q) N := by
+  refine Eq.trans ?_ (congrArg (fun f : Q.X ⊗ N.X ⟶ Q.X ⊗ N.X =>
+    (λ_ N.X).inv ≫ η[Q.X] ▷ N.X ≫ f) (actLeft_comp_dagger_actLeft_eq_balancedProjector N))
+  rw [Bimod.one_actLeft_assoc, Iso.inv_hom_id_assoc]
 
 /-- The balanced projector commutes with the left action of `P` on `X ⊗ Y`. -/
 @[reassoc]

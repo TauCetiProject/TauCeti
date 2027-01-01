@@ -85,6 +85,10 @@ Tag 0C4K): over each of finitely many affine opens of `T` this is the absolute s
   is relatively ample, then so is `a`.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.IsRelativelyAmple.pow`: positive powers of a
   relatively ample class are relatively ample.
+* `TauCeti.AlgebraicGeometry.LineBundleClass.IsRelativelyAmple.mul` and
+  `TauCeti.AlgebraicGeometry.LineBundleClass.IsRelativelyAmple.mul_pullback`: products of
+  relatively ample classes, and the product of a class relatively ample for `f ≫ g` with the
+  pullback of a class relatively ample for `g`, are relatively ample.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.IsRelativelyAmple.pullback`: the pullback of a
   `g`-ample class along an affine morphism `f` is `f ≫ g`-ample.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.isRelativelyAmple_of_isAffineHom`: every line-bundle
@@ -193,6 +197,26 @@ theorem IsRelativelyAmple.pow {f : X ⟶ S} {a : LineBundleClass X} (h : a.IsRel
   isAmple_pullback V hV := by
     rw [pullback_pow]
     exact (h.isAmple_pullback V hV).pow hn
+
+/-- **Products of relatively ample classes are relatively ample.** -/
+theorem IsRelativelyAmple.mul {f : X ⟶ S} {a b : LineBundleClass X} (ha : a.IsRelativelyAmple f)
+    (hb : b.IsRelativelyAmple f) : (a * b).IsRelativelyAmple f where
+  isAmple_pullback V hV := by
+    rw [pullback_mul]
+    exact (ha.isAmple_pullback V hV).mul (hb.isAmple_pullback V hV)
+
+/-- If `a` is relatively ample for `f ≫ g` and `b` is relatively ample for `g`, then `a * f^*b` is
+relatively ample for `f ≫ g`. -/
+theorem IsRelativelyAmple.mul_pullback {T : Scheme.{u}} {f : X ⟶ S} {g : S ⟶ T}
+    {a : LineBundleClass X} {b : LineBundleClass S} (ha : a.IsRelativelyAmple (f ≫ g))
+    (hb : b.IsRelativelyAmple g) :
+    (a * LineBundleClass.pullback f b).IsRelativelyAmple (f ≫ g) where
+  isAmple_pullback V hV := by
+    rw [Scheme.Hom.comp_preimage]
+    have ha' := ha.isAmple_pullback V hV
+    rw [Scheme.Hom.comp_preimage] at ha'
+    have h := ha'.mul_pullback (f := f ∣_ g ⁻¹ᵁ V) (hb.isAmple_pullback V hV)
+    rwa [pullback_comp, morphismRestrict_ι, ← pullback_comp, ← pullback_mul] at h
 
 /-- **Relative ampleness is preserved by affine pullback.** If `a` is relatively ample for
 `g : Y ⟶ S` and `f : X ⟶ Y` is an affine morphism, for instance a closed immersion, then the

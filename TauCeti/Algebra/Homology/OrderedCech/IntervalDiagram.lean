@@ -529,6 +529,9 @@ def flagComplexFunctor : IntervalDiagram S C ⥤ ChainComplex C ℕ where
   obj := flagComplex
   map := flagComplexMap
 
+instance : (flagComplexFunctor S C).PreservesZeroMorphisms where
+  map_zero _ _ := flagComplexMap_zero
+
 end ComplexMap
 
 section Total
@@ -547,6 +550,10 @@ abbrev total (A : IntervalDiagram S (ChainComplex D ℕ)) : ChainComplex D ℕ :
 /-- The chain map of totals induced by a map of interval diagrams. -/
 def totalMap (α : A ⟶ B) : A.total ⟶ B.total :=
   HomologicalComplex₂.total.map (flagComplexMap α) (ComplexShape.down ℕ)
+
+/-- The map on flag totals is the total map of the induced morphism of flag bicomplexes. -/
+lemma totalMap_eq (α : A ⟶ B) :
+    totalMap α = HomologicalComplex₂.total.map (flagComplexMap α) (.down ℕ) := (rfl)
 
 /-- The chain map of totals induced by `α` acts on the summand of each flag and degree by the
 component of `α`. -/

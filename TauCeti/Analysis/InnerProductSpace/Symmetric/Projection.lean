@@ -34,6 +34,11 @@ squared lengths `‖P_{K i} y‖²` of the projections onto pairwise orthogonal 
 
 * `ContinuousLinearMap.isSymmetricProjection_of_apply`: an idempotent self-adjoint continuous
   linear map is a symmetric projection.
+* `ContinuousLinearMap.norm_apply_eq_of_adjoint` and
+  `ContinuousLinearMap.inner_apply_apply_eq_of_adjoint`: a map `T` with a left inverse `S` that is
+  adjoint to it is an isometry, and `T ∘ S` is self-adjoint.
+* `ContinuousLinearMap.inner_apply_apply_apply_eq_neg_of_adjoint`: if `S` is adjoint to `T` and `J`
+  is skew-adjoint, then `S ∘ J ∘ T` is skew-adjoint.
 * `LinearMap.IsSymmetricProjection.norm_sq_eq_add_norm_sq`: `‖y‖² = ‖p y‖² + ‖(1 - p) y‖²`.
 * `LinearMap.IsSymmetricProjection.norm_sq_eq_add_norm_sub_apply_sq`: the same splitting with the
   residual written `y - p y`.
@@ -140,5 +145,27 @@ variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpac
 theorem isSymmetricProjection_of_apply {T : E →L[𝕜] E} (hTT : ∀ y, T (T y) = T y)
     (hT : ∀ a b, ⟪T a, b⟫_𝕜 = ⟪a, T b⟫_𝕜) : (T : E →ₗ[𝕜] E).IsSymmetricProjection :=
   ⟨LinearMap.ext hTT, hT⟩
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
+  {T : E →L[𝕜] F} {S : F →L[𝕜] E}
+
+/-- A continuous linear map with a left inverse that is adjoint to it preserves norms. The spaces
+need not be complete; on complete spaces this is one direction of
+`ContinuousLinearMap.norm_map_iff_adjoint_comp_self`. -/
+theorem norm_apply_eq_of_adjoint (hST : ∀ a, S (T a) = a)
+    (hadj : ∀ a b, ⟪T a, b⟫_𝕜 = ⟪a, S b⟫_𝕜) (a : E) : ‖T a‖ = ‖a‖ := by
+  rw [@norm_eq_sqrt_re_inner 𝕜, @norm_eq_sqrt_re_inner 𝕜, hadj, hST]
+
+/-- If `S` is adjoint to `T`, then `T ∘ S` is self-adjoint. The spaces need not be complete. -/
+theorem inner_apply_apply_eq_of_adjoint (hadj : ∀ a b, ⟪T a, b⟫_𝕜 = ⟪a, S b⟫_𝕜) (a b : F) :
+    ⟪T (S a), b⟫_𝕜 = ⟪a, T (S b)⟫_𝕜 := by
+  rw [hadj, ← inner_conj_symm a, hadj, inner_conj_symm]
+
+/-- If `S` is adjoint to `T` and `J` is skew-adjoint, then `S ∘ J ∘ T` is skew-adjoint. The spaces
+need not be complete. -/
+theorem inner_apply_apply_apply_eq_neg_of_adjoint {J : F →L[𝕜] F}
+    (hJ : ∀ a b, ⟪J a, b⟫_𝕜 = -⟪a, J b⟫_𝕜) (hadj : ∀ a b, ⟪T a, b⟫_𝕜 = ⟪a, S b⟫_𝕜) (a b : E) :
+    ⟪S (J (T a)), b⟫_𝕜 = -⟪a, S (J (T b))⟫_𝕜 := by
+  rw [← inner_conj_symm, ← hadj, inner_conj_symm, hJ, hadj]
 
 end ContinuousLinearMap

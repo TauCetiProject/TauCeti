@@ -241,14 +241,14 @@ theorem le_hurwitzOrder_of_standardOrder_le {Λ : Subalgebra ℤ ℍ[ℚ,-1,-1]}
   have hi := hle i_mem_standardOrder
   have hj := hle j_mem_standardOrder
   -- the reduced traces of `x`, `x i`, `x j`, `x k` are `2 t, -2 x₁, -2 x₂, -2 x₃`
-  obtain ⟨A, hA⟩ := hΛ.two_mul_re_add_mul_imI_mem_range hx
-  obtain ⟨B, hB⟩ := hΛ.two_mul_re_add_mul_imI_mem_range (Λ.mul_mem hx hi)
-  obtain ⟨C, hC⟩ := hΛ.two_mul_re_add_mul_imI_mem_range (Λ.mul_mem hx hj)
-  obtain ⟨D, hD⟩ := hΛ.two_mul_re_add_mul_imI_mem_range (Λ.mul_mem hx (Λ.mul_mem hi hj))
+  obtain ⟨A, hA⟩ := hΛ.reducedTrace_mem_range hx
+  obtain ⟨B, hB⟩ := hΛ.reducedTrace_mem_range (Λ.mul_mem hx hi)
+  obtain ⟨C, hC⟩ := hΛ.reducedTrace_mem_range (Λ.mul_mem hx hj)
+  obtain ⟨D, hD⟩ := hΛ.reducedTrace_mem_range (Λ.mul_mem hx (Λ.mul_mem hi hj))
   obtain ⟨n, hn⟩ := hΛ.normForm_mem_range hx
   simp only [eq_intCast] at hA hB hC hD hn
-  simp only [QuaternionAlgebra.re_mul, zero_mul, add_zero, QuaternionAlgebra.imI_mul,
-    QuaternionAlgebra.imJ_mul, QuaternionAlgebra.imK_mul] at hA hB hC hD
+  simp only [reducedTrace_apply, QuaternionAlgebra.re_mul, zero_mul, add_zero,
+    QuaternionAlgebra.imI_mul, QuaternionAlgebra.imJ_mul, QuaternionAlgebra.imK_mul] at hA hB hC hD
   rw [normForm_apply_coordinates] at hn
   have hsum : A ^ 2 + B ^ 2 + C ^ 2 + D ^ 2 = 4 * n := by
     have : (A : ℚ) ^ 2 + (B : ℚ) ^ 2 + (C : ℚ) ^ 2 + (D : ℚ) ^ 2 = 4 * n := by

@@ -51,6 +51,8 @@ namespace `TauCeti.arithmeticCuspForms`.
   cusps may be checked after extension of the base field.
 * `TauCeti.arithmeticForms.extendScalars`: extension of scalars, as a semilinear map.
 * `TauCeti.arithmeticForms.baseChangeEquiv`: the isomorphism `K' ⊗ M(N, K) ≃ M(N, K')`.
+* `TauCeti.arithmeticForms.extendScalars_induction`: statements compatible with linear combinations
+  may be checked on the forms which come from `K`.
 * `TauCeti.arithmeticForms.finite_iff`, `TauCeti.arithmeticForms.finrank_eq`: finite dimensionality
   and the dimension are independent of the base field.
 
@@ -360,6 +362,14 @@ theorem coe_extendScalars (f : arithmeticForms K N k) :
       extendScalarsRule K' f.val :=
   (rfl)
 
+/-- Extension of scalars of an arithmetic modular form is that of the underlying weak form. -/
+@[simp]
+theorem inclusion_extendScalars (f : arithmeticForms K N k) :
+    Submodule.inclusion arithmeticForms_le_weakArithmeticForms (extendScalars K' k f) =
+      weakArithmeticForms.extendScalars K' k
+        (Submodule.inclusion arithmeticForms_le_weakArithmeticForms f) :=
+  Subtype.ext (by simp)
+
 /-- Extension of scalars along the identity of `K` is the identity. -/
 @[simp]
 theorem extendScalars_self (f : arithmeticForms K N k) : extendScalars K k f = f :=
@@ -415,6 +425,19 @@ theorem baseChangeEquiv_symm_extendScalars (f : arithmeticForms K N k) :
     (baseChangeEquiv K' k).symm (extendScalars K' k f) = 1 ⊗ₜ f := by
   rw [LinearEquiv.symm_apply_eq, baseChangeEquiv_tmul, one_smul]
 
+variable (K) {K'} in
+/-- To prove a statement about all arithmetic modular forms over `K'` which is compatible with
+linear combinations, it suffices to consider the forms which come from `K`. -/
+@[elab_as_elim]
+theorem extendScalars_induction {P : arithmeticForms K' N k → Prop}
+    (extendScalars : ∀ f : arithmeticForms K N k, P (extendScalars K' k f))
+    (add : ∀ f g, P f → P g → P (f + g)) (smul : ∀ (a : K') f, P f → P (a • f))
+    (f : arithmeticForms K' N k) : P f := by
+  obtain ⟨t, rfl⟩ := (baseChangeEquiv (K := K) K' k).surjective f
+  induction t with
+  | add x y hx hy => rw [map_add]; exact add _ _ hx hy
+  | tmul a f => rw [baseChangeEquiv_tmul]; exact smul _ _ (extendScalars f)
+
 variable (K N k) in
 /-- The space of arithmetic modular forms over `K'` is finite dimensional exactly when the one over
 `K` is. -/
@@ -447,6 +470,15 @@ theorem coe_extendScalars (f : arithmeticCuspForms K N k) :
     (extendScalars K' k f : ∀ A : CommAlgCat.{u} K', MuMarkedWeierstrassCurve A N → A) =
       extendScalarsRule K' f.val :=
   (rfl)
+
+/-- Extension of scalars of an arithmetic cusp form is that of the underlying arithmetic modular
+form. -/
+@[simp]
+theorem inclusion_extendScalars (f : arithmeticCuspForms K N k) :
+    Submodule.inclusion arithmeticCuspForms_le_arithmeticForms (extendScalars K' k f) =
+      arithmeticForms.extendScalars K' k
+        (Submodule.inclusion arithmeticCuspForms_le_arithmeticForms f) :=
+  Subtype.ext (by simp)
 
 /-- Extension of scalars along the identity of `K` is the identity. -/
 @[simp]
@@ -503,6 +535,19 @@ theorem baseChangeEquiv_tmul (a : K') (f : arithmeticCuspForms K N k) :
 theorem baseChangeEquiv_symm_extendScalars (f : arithmeticCuspForms K N k) :
     (baseChangeEquiv K' k).symm (extendScalars K' k f) = 1 ⊗ₜ f := by
   rw [LinearEquiv.symm_apply_eq, baseChangeEquiv_tmul, one_smul]
+
+variable (K) {K'} in
+/-- To prove a statement about all arithmetic cusp forms over `K'` which is compatible with linear
+combinations, it suffices to consider the forms which come from `K`. -/
+@[elab_as_elim]
+theorem extendScalars_induction {P : arithmeticCuspForms K' N k → Prop}
+    (extendScalars : ∀ f : arithmeticCuspForms K N k, P (extendScalars K' k f))
+    (add : ∀ f g, P f → P g → P (f + g)) (smul : ∀ (a : K') f, P f → P (a • f))
+    (f : arithmeticCuspForms K' N k) : P f := by
+  obtain ⟨t, rfl⟩ := (baseChangeEquiv (K := K) K' k).surjective f
+  induction t with
+  | add x y hx hy => rw [map_add]; exact add _ _ hx hy
+  | tmul a f => rw [baseChangeEquiv_tmul]; exact smul _ _ (extendScalars f)
 
 variable (K N k) in
 /-- The space of arithmetic cusp forms over `K'` is finite dimensional exactly when the one over

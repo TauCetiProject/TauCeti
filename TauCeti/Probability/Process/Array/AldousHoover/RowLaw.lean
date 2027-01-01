@@ -5,11 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.Probability.IdentDistrib
 public import TauCeti.Probability.Process.Array
 public import TauCeti.Probability.Process.Array.AldousHoover.Basic
 public import TauCeti.Probability.Process.IIDMixture.Basic
 import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.Probability.ProductMeasure
+import TauCeti.Probability.ProductMeasure.Integral
+import TauCeti.Probability.ProductMeasure.Prod
 
 /-!
 # The random row law of a separate Aldous--Hoover coding
@@ -50,6 +54,13 @@ the row mixing law of a coded array.
   the random row law;
 * `TauCeti.Probability.AldousHoover.map_separateRowLaw_noiseMeasure` — the law of the random row
   law is its image under uniform noise;
+* `TauCeti.Probability.AldousHoover.map_eval_separateRowLaw` — the law of one coordinate of a coded
+  row, as an identity in distribution in
+  `TauCeti.Probability.AldousHoover.identDistrib_eval_separateRowLaw`, with
+  `TauCeti.Probability.AldousHoover.memLp_eval_separateRowLaw_iff` for its integrability;
+* `TauCeti.Probability.AldousHoover.integral_mul_self_eval_separateRowLaw` and
+  `TauCeti.Probability.AldousHoover.integral_mul_eval_separateRowLaw_of_ne` — the second moments of
+  a coded row, on and off the diagonal;
 * `TauCeti.Probability.AldousHoover.separateRowLaw_colReindex` — permuting columns reindexes
   the row law;
 * `TauCeti.Probability.AldousHoover.map_separateRowLaw_colReindex` — the row mixing law is
@@ -69,6 +80,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory unitInterval
+open scoped ENNReal
 
 namespace TauCeti.Probability.AldousHoover
 
@@ -109,6 +121,63 @@ theorem measurable_separateRowLaw {g : I × I × I × I → α} (hg : Measurable
     Measurable (separateRowLaw g) :=
   (TauCeti.MeasureTheory.measurable_map_of_measurable_uncurry
     (measurable_separateRow hg)).subtype_mk
+
+/-- The law of the `l`-th coordinate of a coded row is the law of `g (z.1, V, z.2 l, W)` for
+independent uniform variables `V` and `W`. -/
+theorem map_eval_separateRowLaw {g : I × I × I × I → α} (hg : Measurable g) (z : I × (ℕ → I))
+    (l : ℕ) : (separateRowLaw g z : Measure (ℕ → α)).map (fun x ↦ x l) =
+      (volume : Measure (I × I)).map fun y ↦ g (z.1, y.1, z.2 l, y.2) := by
+  rw [separateRowLaw_toMeasure]
+  refine (Measure.map_map (measurable_pi_apply l)
+    ((measurable_separateRow hg).comp measurable_prodMk_left)).trans ?_
+  rw [Measure.volume_eq_prod,
+    ← (measurePreserving_prodMk_eval_infinitePi (μ := (volume : Measure I))
+      (fun _ : ℕ ↦ (volume : Measure I)) l).map_eq]
+  exact (Measure.map_map (f := fun p : I × (ℕ → I) ↦ (p.1, p.2 l))
+    (g := fun y : I × I ↦ g (z.1, y.1, z.2 l, y.2))
+    (hg.comp (by fun_prop : Measurable fun y : I × I ↦ (z.1, y.1, z.2 l, y.2)))
+    (by fun_prop)).symm
+
+/-- The `l`-th coordinate of a coded row has the law of `g (z.1, V, z.2 l, W)` for independent
+uniform variables `V` and `W`. -/
+theorem identDistrib_eval_separateRowLaw {g : I × I × I × I → α} (hg : Measurable g)
+    (z : I × (ℕ → I)) (l : ℕ) :
+    IdentDistrib (fun x : ℕ → α ↦ x l) (fun y : I × I ↦ g (z.1, y.1, z.2 l, y.2))
+      (separateRowLaw g z : Measure (ℕ → α)) volume where
+  aemeasurable_fst := (measurable_pi_apply l).aemeasurable
+  aemeasurable_snd := (hg.comp (by fun_prop)).aemeasurable
+  map_eq := map_eval_separateRowLaw hg z l
+
+/-- The `l`-th coordinate of a coded row is in `L^p` if and only if `g (z.1, V, z.2 l, W)` is, for
+independent uniform variables `V` and `W`. -/
+theorem memLp_eval_separateRowLaw_iff {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E]
+    [BorelSpace E] {g : I × I × I × I → E} (hg : Measurable g) (z : I × (ℕ → I)) (l : ℕ)
+    {p : ℝ≥0∞} :
+    MemLp (fun x : ℕ → E ↦ x l) p (separateRowLaw g z : Measure (ℕ → E)) ↔
+      MemLp (fun y : I × I ↦ g (z.1, y.1, z.2 l, y.2)) p volume :=
+  (identDistrib_eval_separateRowLaw hg z l).memLp_iff
+
+/-- The second moment of the `l`-th coordinate of a coded row. -/
+theorem integral_mul_self_eval_separateRowLaw {𝕜 : Type*} [RCLike 𝕜] {g : I × I × I × I → 𝕜}
+    (hg : Measurable g) (z : I × (ℕ → I)) (l : ℕ) :
+    ∫ x, x l * x l ∂(separateRowLaw g z : Measure (ℕ → 𝕜)) =
+      ∫ y : I × I, g (z.1, y.1, z.2 l, y.2) ^ 2 := by
+  simpa only [sq] using (identDistrib_eval_separateRowLaw hg z l).sq.integral_eq
+
+/-- The mixed second moment of two different coordinates of a coded row. They are conditionally
+independent given the row variable `s`, so the cell variables are integrated out first. The two
+coordinates may be in `L^p` and `L^q` for any conjugate exponents, for example both in `L^2`. -/
+theorem integral_mul_eval_separateRowLaw_of_ne {𝕜 : Type*} [RCLike 𝕜] {g : I × I × I × I → 𝕜}
+    (hg : Measurable g) (z : I × (ℕ → I)) {i j : ℕ} (hij : i ≠ j) {p q : ℝ≥0∞}
+    [ENNReal.HolderTriple p q 1] (hi : MemLp (fun y : I × I ↦ g (z.1, y.1, z.2 i, y.2)) p volume)
+    (hj : MemLp (fun y : I × I ↦ g (z.1, y.1, z.2 j, y.2)) q volume) :
+    ∫ x, x i * x j ∂(separateRowLaw g z : Measure (ℕ → 𝕜)) =
+      ∫ s, (∫ x, g (z.1, s, z.2 i, x)) * ∫ x, g (z.1, s, z.2 j, x) := by
+  have hrow : Measurable fun (r : I × (ℕ → I)) j ↦ g (z.1, r.1, z.2 j, r.2 j) :=
+    (measurable_separateRow hg).comp measurable_prodMk_left
+  rw [separateRowLaw_toMeasure, integral_map hrow.aemeasurable
+    ((measurable_pi_apply i).fun_mul (measurable_pi_apply j)).aestronglyMeasurable]
+  exact integral_mul_eval_prod_infinitePi_of_ne (P := fun _ : ℕ ↦ (volume : Measure I)) hij hi hj
 
 /-- Permuting the columns of the noise reindexes the corresponding row law. -/
 @[simp]

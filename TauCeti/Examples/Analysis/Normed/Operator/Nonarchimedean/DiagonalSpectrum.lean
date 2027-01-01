@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.Padics.PadicNumbers
+import TauCeti.Analysis.Matrix.CharPowerSeries.Geometric
 public import TauCeti.Analysis.Normed.Operator.Nonarchimedean.Spectrum
+import TauCeti.Analysis.Normed.Operator.RowCompact.Diagonal
 
 /-!
 # Invertibility and spectrum of `diag (ϖ ^ i)`
@@ -27,6 +30,9 @@ there: `u` is injective (`TauCeti.DiagonalSpectrumExample.injective`) but not su
 (`TauCeti.DiagonalSpectrumExample.not_surjective`), so `0` lies in its spectrum
 (`TauCeti.DiagonalSpectrumExample.zero_mem_spectrum`). The criterion only describes the nonzero
 spectrum.
+
+For the ratio `p` in the p-adic field, the coefficient of degree `n` has valuation
+`n.choose 2` (`TauCeti.DiagonalSpectrumExample.valuation_coeff_charPowerSeries`).
 
 ## References
 
@@ -90,5 +96,21 @@ theorem evalAt_charPowerSeries_eq_zero_iff (a : K) :
     (diagonalCLM d).charPowerSeries.evalAt a = 0 ↔ a ∈ Set.range (ϖ⁻¹ ^ ·) := by
   rw [evalAt_charPowerSeries_diagonalCLM_eq_zero_iff (tendsto_cofinite hϖ1 hd)]
   simp [hd, mul_eq_one_iff_eq_inv₀, pow_ne_zero _ hϖ, inv_pow, eq_comm]
+
+/-- The Fredholm coefficients for the diagonal of successive powers of `p` have triangular
+p-adic valuations, starting with two zeros. -/
+theorem valuation_coeff_charPowerSeries {p : ℕ} [Fact p.Prime] {a : ℕ →ᵇ ℚ_[p]}
+    (ha : ∀ i, a i = (p : ℚ_[p]) ^ i) (n : ℕ) :
+    (PowerSeries.coeff n (diagonalCLM a).charPowerSeries).valuation = n.choose 2 := by
+  have hu := isRowCompact_diagonalCLM (tendsto_cofinite Padic.norm_p_lt_one ha)
+  rw [hu.charPowerSeries_eq_charPowerSeries_matrixCoeff, matrixCoeff_diagonalCLM,
+    funext ha, Matrix.coeff_charPowerSeries]
+  have h := Matrix.norm_charCoeff_diagonal_pow (Padic.norm_p_lt_one (p := p)) n
+  have hp : (1 : ℝ) < p := Nat.one_lt_cast.mpr (Fact.out : p.Prime).one_lt
+  rw [Padic.norm_p, inv_pow, ← zpow_natCast, ← zpow_neg] at h
+  have hc := norm_pos_iff.mp (lt_of_lt_of_eq (by positivity) h.symm)
+  rw [Padic.norm_eq_zpow_neg_valuation hc, zpow_right_inj₀ (by positivity) hp.ne',
+    neg_inj] at h
+  exact h
 
 end TauCeti.DiagonalSpectrumExample

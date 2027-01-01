@@ -716,4 +716,10 @@ theorem IsMatching.lt_neg_shiftedEntry_or_lt_shiftedEntry {gap : ℕ}
 
 end Matched
 
+/-- The difference of two natural numbers is at most the cubic gap `500 (a + b) ^ 3` of the
+separated block rule. -/
+theorem sub_le_five_hundred_mul_add_pow_three (a b : ℕ) : a - b ≤ 500 * (a + b) ^ 3 :=
+  ((Nat.sub_le a b).trans (Nat.le_add_right a b)).trans
+    ((Nat.le_self_pow (by decide) _).trans (Nat.le_mul_of_pos_left _ (by decide)))
+
 end TauCeti.DiscreteSeries

@@ -10,6 +10,8 @@ public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 public import Mathlib.Topology.Algebra.Constructions
 public import Mathlib.Topology.Instances.Matrix
 
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Descend.Topology
+
 /-!
 # Residual descent of continuous representations with discrete coefficients
 
@@ -21,12 +23,11 @@ matrix entries of `ρ`. When `K` is a field algebraic over a finite field `F`, t
 generate a finite subfield `k` of `K`, and `ρ` takes values in `GL_n(k)`. The descent itself,
 `TauCeti.CoefficientDescent.descend`, works for any subring of `K` containing the entries, so `ρ`
 descends to every finite `k' ⊇ k` (via `TauCeti.CoefficientDescent.entries_subset_range_of_le`);
-here we show that the descended homomorphism is continuous.
+the descended homomorphism is continuous by `TauCeti.CoefficientDescent.continuous_descend`.
 
 ## Main results
 
 * `TauCeti.ResidualDescent.finite_range`: a continuous `ρ` has finite image.
-* `TauCeti.ResidualDescent.continuous_descend`: the descended homomorphism is continuous.
 * `TauCeti.ResidualDescent.exists_finite_descend`: for `K` algebraic over a finite field `F`, a
   continuous `ρ` is the image of a continuous `Γ →* GL_n(k)` for a finite subfield `k`.
 * `TauCeti.ResidualDescent.finite_entryField`: for `K` algebraic over a finite field `F`, the
@@ -57,25 +58,7 @@ theorem continuous_entry {ρ : Γ →* GL n K} (hρ : Continuous ρ) (i j : n) :
     Continuous fun g ↦ (ρ g : Matrix n n K) i j :=
   ((Units.continuous_val (M := Matrix n n K)).comp hρ).matrix_elem i j
 
-variable [DiscreteTopology K]
-
-/-- The descended homomorphism is continuous for every topology on `R`: its matrix entries are
-functions of the entries of `ρ`, which take values in the discrete space `K`. -/
-theorem continuous_descend {R : Type*} [CommRing R] [TopologicalSpace R]
-    {ρ : Γ →* GL n K} (hρ : Continuous ρ) {f : R →+* K} (hf : Function.Injective f)
-    (h : entries ρ ⊆ Set.range f) : Continuous (descend hf h) := by
-  refine Units.continuous_iff.2 ⟨continuous_pi fun i ↦ continuous_pi fun j ↦ ?_,
-    continuous_pi fun i ↦ continuous_pi fun j ↦ ?_⟩
-  · refine ((continuous_of_discreteTopology (f := Function.invFun f)).comp
-      (continuous_entry hρ i j)).congr fun g ↦ ?_
-    rw [Function.comp_apply, Function.comp_apply, ← map_descend_apply hf h,
-      Function.leftInverse_invFun hf]
-  · refine ((continuous_of_discreteTopology (f := Function.invFun f)).comp
-      (((Units.continuous_coe_inv (M := Matrix n n K)).comp hρ).matrix_elem i j)).congr fun g ↦ ?_
-    rw [Function.comp_apply, Function.comp_apply, ← map_inv, ← map_inv (descend hf h),
-      ← map_descend_apply hf h, Function.leftInverse_invFun hf]
-
-variable [CompactSpace Γ]
+variable [DiscreteTopology K] [CompactSpace Γ]
 
 /-- **Finite image.** A continuous homomorphism from a compact group to `GL_n(K)`, `K` discrete,
 takes finitely many values. -/
@@ -121,7 +104,7 @@ theorem exists_finite_descend [Finite F] [Algebra.IsAlgebraic F K] {ρ : Γ →*
       ∀ g, Matrix.GeneralLinearGroup.map (algebraMap k K) (ρk g) = ρ g :=
   ⟨entryField F ρ, descend (algebraMap (entryField F ρ) K).injective
     (entries_subset_range_of_le F le_rfl), finite_entryField F hρ,
-    continuous_descend hρ _ _, map_descend _ _⟩
+    continuous_descend _ continuous_of_discreteTopology hρ _, map_descend _ _⟩
 
 end EntryField
 

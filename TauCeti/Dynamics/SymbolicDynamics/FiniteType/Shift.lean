@@ -54,6 +54,10 @@ def sftShift (A : α → α → Bool) : sftOneSided A → sftOneSided A :=
 theorem coe_sftShift (x : sftOneSided A) : (sftShift A x : ℕ → α) = shift (1 : ℕ) x.val :=
   (rfl)
 
+/-- `sftShift A` is the restriction of the shift of the space of all sequences. -/
+theorem sftShift_eq_restrict : sftShift A = (mapsTo_shift_sftOneSided A).restrict _ _ _ :=
+  (rfl)
+
 @[simp]
 theorem sftShift_apply (x : sftOneSided A) (k : ℕ) : (sftShift A x).val k = x.val (k + 1) := by
   rw [coe_sftShift, shift_apply, add_comm]

@@ -19,7 +19,7 @@ import TauCeti.Geometry.Manifold.Morse.DG.Unbroken
 # A chain system of fundamental classes on the circle that does not extend to the Latour cells
 
 The fibration theorem for DG Morse homology
-(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_dgMorseFibrationHomologyIso_naturality`) asks
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_quasiIso_dgMorseComplex_naturality`) asks
 that the twisting chain system `S` on the trajectory spaces extend to the Latour cells
 (`TauCeti.IsAdaptedPseudoGradient.ExtendsToLatourCells`). Over a ring whose only unit is `1` every
 chain system representing fundamental classes of the trajectory spaces does
@@ -105,9 +105,8 @@ theorem augment_chain_circleCos_eq_zero_of_brownModel_cocycle_eq {Y : Type u} [T
       have := manifoldMorseIndex_circleCosMaxCrit_eq_add_one
       rw [hmax] at hx
       omega) circleCosMaxCrit
-  rw [hN, TwistingCocycle.toRowFinite_m, barraudCorneaCocycle_m, loopChainAugmentation_def,
-    cubicalChainAugmentation_eq_augment, cubicalChainSumMap_apply] at h
-  exact (LinearMap.congr_fun (NormalizedCubicalChain.augment_map _ _) _).symm.trans h
+  rwa [hN, TwistingCocycle.toRowFinite_m, barraudCorneaCocycle_m, loopChainAugmentation_def,
+    cubicalChainAugmentation_cubicalChainSumMap] at h
 
 end BrownModel
 

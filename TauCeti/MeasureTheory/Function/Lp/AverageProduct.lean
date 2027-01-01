@@ -9,17 +9,22 @@ public import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.MeasureTheory.Measure.Map.Basic
+import TauCeti.Topology.Instances.RealVectorSpace
 
 /-!
 # Averaging on a probability product
 
 Integrating along the probability factor maps `Lᵖ` on a product to `Lᵖ` on its first factor
 for `1 ≤ p`. The formulas for `p = 1` and `p = ∞` identify both endpoint operators with
-the same slice integral on their common domain.
+the same slice integral on their common domain. Averaging is dual to pullback along the first
+projection: pairing `g` with a function of the first variable only sees the slice integral of `g`.
 
 ## Main declarations
 
 * `MeasureTheory.eLpNorm_integral_prod_left_le'`: the weighted bound for a finite factor.
+* `MeasureTheory.MemLp.integrable_fst_smul`, `MeasureTheory.MemLp.integral_fst_smul`: for `a` and
+  `g` at conjugate exponents, `a(x) g(x, y)` is integrable and
+  `∫ a(x) g(x, y) d(μ ⊗ ν) = ∫ a(x) (∫ g(x, y) dν) dμ`.
 * `MeasureTheory.Lp.averageProduct`: the bounded linear averaging map.
 * `MeasureTheory.Lp.coeFn_averageProduct`: its slice integral formula.
 * `MeasureTheory.Lp.opNorm_averageProduct_le`: the averaging operator is a contraction.
@@ -74,6 +79,30 @@ theorem MemLp.integral_prod_left [IsFiniteMeasure ν] (hp : 1 ≤ p)
       rw [Measure.map_apply_univ measurable_prodMk_left.aemeasurable,
         ENNReal.coe_toNNReal (measure_ne_top ν Set.univ)]) hfbind
   exact (memLp_congr_ae (ae_integral_map_prodMk hf.aestronglyMeasurable)).1 havg
+
+section Pairing
+
+variable {𝕜 : Type*} [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] [IsFiniteMeasure ν]
+  {q : ℝ≥0∞} [p.HolderConjugate q] {a : α → 𝕜} {g : α × β → E}
+
+omit [NormedSpace ℝ E] in
+/-- The product of a function `a ∈ Lᵖ(μ)` of the first variable and a function `g ∈ L^q(μ ⊗ ν)` at
+the conjugate exponent is integrable, if `ν` is finite. -/
+theorem MemLp.integrable_fst_smul (ha : MemLp a p μ) (hg : MemLp g q (μ.prod ν)) :
+    Integrable (fun z ↦ a z.1 • g z) (μ.prod ν) :=
+  memLp_one_iff_integrable.1 ((ha.comp_fst ν).smul hg)
+
+/-- **Averaging is dual to pullback along the first projection.** If `a ∈ Lᵖ(μ)` and
+`g ∈ L^q(μ ⊗ ν)` at conjugate exponents, with `ν` finite, then
+`∫ a(x) g(x, y) d(μ ⊗ ν) = ∫ a(x) (∫ g(x, y) dν) dμ`. -/
+theorem MemLp.integral_fst_smul (ha : MemLp a p μ) (hg : MemLp g q (μ.prod ν)) :
+    ∫ z, a z.1 • g z ∂μ.prod ν = ∫ x, a x • ∫ y, g (x, y) ∂ν ∂μ := by
+  have : SMulCommClass ℝ 𝕜 E := (ContinuousConstSMul.smulCommClass_real 𝕜 E).symm
+  rw [← TauCeti.integral_integral_eq_integral_prod (ha.integrable_fst_smul hg)]
+  refine integral_congr_ae (hg.ae_memLp_prod_right.mono fun x hx ↦ ?_)
+  exact (hx.integrable (ENNReal.HolderConjugate.one_le q p)).integral_smul (a x)
+
+end Pairing
 
 variable [IsProbabilityMeasure ν]
 

@@ -41,6 +41,9 @@ Comparisons between two functions on each summand also pass to a countable sum o
 (`MeasureTheory.eLpNorm_sum_measure_le_mul_of_forall_le`). Unlike subadditivity, this keeps the
 constant unchanged and works at every exponent, including `∞`; it therefore glues estimates
 on disjoint measurable pieces without a loss depending on the number of pieces.
+If the measure is σ-finite on a sub-σ-algebra, a comparison on every finite-measure set
+in that sub-σ-algebra holds globally with the same constant
+(`MeasureTheory.eLpNorm_le_mul_of_forall_restrict_le`).
 
 For the real-valued norm `lpNorm`, monotonicity in the measure needs `f ∈ Lᵖ(μ)`, since
 `lpNorm` is `0` off `Lᵖ` (`MeasureTheory.lpNorm_mono_measure`). In particular, on the subsets of
@@ -52,6 +55,8 @@ and if `ψ = 1` on `t`, the `Lᵖ` norm of `f` on `t` is at most that of `ψ •
 
 * `MeasureTheory.eLpNorm_sum_measure_le_mul_of_forall_le`: scaled comparisons pass to a countable
   sum of measures, with no loss in the constant.
+* `MeasureTheory.eLpNorm_le_mul_of_forall_restrict_le`: scaled comparisons on finite-measure
+  restrictions in a σ-finite sub-σ-algebra pass to the whole space.
 * `MeasureTheory.lpNorm_mono_measure`: monotonicity of `lpNorm` in the measure.
 * `MeasureTheory.lpNorm_restrict_mono_set`: monotonicity of `lpNorm` in the set.
 * `MeasureTheory.lpNorm_restrict_le_lpNorm_smul`: comparing `lpNorm` across a cutoff.
@@ -269,6 +274,23 @@ theorem eLpNorm_restrict_iUnion_of_directed {ι ε' : Type*} [Countable ι] [Top
   refine iSup_mono fun i ↦ ?_
   rw [eLpNorm_eq_eLpNorm' hp0 hp (aestronglyMeasurable_iUnion_iff.1 hf i),
     eLpNorm'_eq_lintegral_eNorm]
+
+/-- A scaled comparison of Lᵖ seminorms on every finite-measure set measurable in a
+sub-σ-algebra holds globally if the measure is σ-finite on that sub-σ-algebra. -/
+theorem eLpNorm_le_mul_of_forall_restrict_le {m' : MeasurableSpace α} (hm : m' ≤ m)
+    [SigmaFinite (μ.trim hm)] {E F : Type*} [TopologicalSpace E] [ENorm E]
+    [TopologicalSpace.PseudoMetrizableSpace E] [TopologicalSpace F] [ENorm F]
+    {f : α → E} {g : α → F} {c : ℝ≥0∞}
+    (h : ∀ s, MeasurableSet[m'] s → μ s ≠ ∞ →
+      eLpNorm f p (μ.restrict s) ≤ c * eLpNorm g p (μ.restrict s)) :
+    eLpNorm f p μ ≤ c * eLpNorm g p μ := by
+  have he := eLpNorm_restrict_iUnion_of_directed (μ := μ) (p := p) f
+    (monotone_spanningSets (μ.trim hm)).directed_le
+  rw [iUnion_spanningSets, Measure.restrict_univ] at he
+  rw [he]
+  exact iSup_le fun i ↦ (h _ (measurableSet_spanningSets _ i)
+    (measure_spanningSets_trim_lt_top hm μ i).ne).trans
+      (mul_le_mul_right (eLpNorm_mono_measure g Measure.restrict_le_self) c)
 
 /-- **Subadditivity of `lpNorm` over a finite cover.** For `1 ≤ p`, the `Lᵖ` norm of `f` on a set
 covered by the sets `s i`, `i ∈ t`, is at most the sum of its `Lᵖ` norms on the pieces, provided

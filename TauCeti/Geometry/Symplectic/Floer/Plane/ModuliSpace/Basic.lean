@@ -49,8 +49,8 @@ planes the conditions at the end are stable.
   here, as the asymptotic loop is part of the condition on the plane. So the results on
   `TauCeti.SymplecticForm.floerPlanes`, where the energy bound and the limit of the actions are
   prescribed instead of the orbit, apply to them.
-* **Convergence.** Pointwise convergence of Floer planes to a `C¹` map gives locally uniform
-  convergence of their derivatives
+* **Convergence.** Pointwise convergence of Floer planes gives locally uniform convergence of
+  their derivatives
   (`TauCeti.SymplecticForm.IsFloerPlane.tendstoLocallyUniformly_fderiv`). The same holds for
   planes with a common asymptotic loop, read in the end lift at heights tending to infinity
   (`TauCeti.SymplecticForm.IsFloerPlane.tendstoLocallyUniformly_fderiv_comp_realChart_add`).
@@ -364,10 +364,10 @@ theorem exists_forall_mem_floerPlanes
     hE u hu.contDiff hu.mem hu.isComplexLinearMap,
     (hu.hasDerivAt_and_tendsto_hamiltonianAction hKH hH hB hJt hJeq hKs hKt hJ).2⟩⟩
 
-/-- **Pointwise convergence of Floer planes to a `C¹` map gives convergence of the derivatives.** If
-Floer planes `w_k` in the compact set `B`, asymptotic to loops `x_k`, converge pointwise to a `C¹`
-map `f` along a countably generated filter, then their derivatives converge to that of `f`, locally
-uniformly. Nothing is said here about the asymptotics of `f`: it need not be asymptotic to the limit
+/-- **Pointwise convergence of Floer planes gives convergence of the derivatives.** If Floer planes
+`w_k` in the compact set `B`, asymptotic to loops `x_k`, converge pointwise to a map `f` along a
+countably generated filter, then their derivatives converge to that of `f`, locally uniformly.
+Nothing is said here about the asymptotics of `f`: it need not be asymptotic to the limit
 of the `x_k`, as energy can be lost at the end. -/
 theorem tendstoLocallyUniformly_fderiv
     (hKH : ∀ w x, w ≠ 0 → T₀ ≤ (positive.endCoord w).re →
@@ -380,7 +380,7 @@ theorem tendstoLocallyUniformly_fderiv
     (hJ : ContDiff ℝ (⊤ : ℕ∞)
       (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
     {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated] {y : ι → ℝ → V} {w : ι → ℝ × ℝ → V}
-    (hw : ∀ k, ω.IsFloerPlane K J B (y k) (w k)) {f : ℝ × ℝ → V} (hf : ContDiff ℝ 1 f)
+    (hw : ∀ k, ω.IsFloerPlane K J B (y k) (w k)) {f : ℝ × ℝ → V}
     (hlim : ∀ z, Tendsto (fun k ↦ w k z) l (𝓝 (f z))) :
     TendstoLocallyUniformly (fun k ↦ fderiv ℝ (w k)) (fderiv ℝ f) l := by
   have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
@@ -388,28 +388,18 @@ theorem tendstoLocallyUniformly_fderiv
     (hKs.of_le (hle (n := 3))) (hKt.of_le (hle (n := 3))) (hJ.of_le (hle (n := 2)))
   have hs (k : ι) : ContDiff ℝ (⊤ : ℕ∞) (w k) := (hw k).contDiff_of_contDiff (hKs.of_le (by simp))
     (hKt.of_le (by simp)) hJ
-  -- Convergence in the compact-open topology is detected by sequences.
-  let F (k : ι) : C(ℝ × ℝ, ℝ × ℝ →L[ℝ] V) :=
-    ⟨fderiv ℝ (w k), (hw k).contDiff.continuous_fderiv one_ne_zero⟩
-  let F' : C(ℝ × ℝ, ℝ × ℝ →L[ℝ] V) := ⟨fderiv ℝ f, hf.continuous_fderiv one_ne_zero⟩
-  have hF : Tendsto F l (𝓝 F') → TendstoLocallyUniformly (fun k ↦ ⇑(F k)) F' l :=
-    ContinuousMap.tendsto_iff_tendstoLocallyUniformly.1
-  refine hF (tendsto_of_seq_tendsto fun k hk ↦ ?_)
-  refine ContinuousMap.tendsto_iff_tendstoLocallyUniformly.2 (tendstoLocallyUniformlyOn_univ.1 ?_)
-  refine (ω.tendstoLocallyUniformlyOn_fderiv_of_floer isOpen_univ
-    (hKs.of_le (hle (n := 2))).contDiffOn (hKt.of_le (hle (n := 2))).contDiffOn
-    (hJ.of_le (hle (n := 1))).contDiffOn isOpen_univ (fun _ _ ↦ mem_univ _)
-    (fun n ↦ (hs (k n)).contDiffOn) (fun n z _ ↦ (hw (k n)).isComplexLinearMap z)
-    (fun D hD _ ↦ ?_) fun z _ ↦ (hlim z).comp hk).2.1
+  refine tendstoLocallyUniformly_fderiv_of_eventually_floer (hKs.of_le (hle (n := 2)))
+    (hKt.of_le (hle (n := 2))) (hJ.of_le (hle (n := 1))) hs (fun D hD ↦ ?_)
+    (fun _ ↦ ⟨univ, univ_mem, .of_forall fun k z _ ↦ (hw k).isComplexLinearMap z⟩) hlim
   obtain ⟨M, hM⟩ :=
     ω.exists_forall_norm_fderiv_le_of_isCompact_of_setLIntegral_floerEnergyDensity_le
       isOpen_univ hD (subset_univ D) hB (hKs.of_le (hle (n := 2))).contDiffOn
       (hKt.of_le (hle (n := 2))).contDiffOn (hJ.of_le (hle (n := 2))).contDiffOn
       (fun z _ ↦ hJt z) E
-  exact ⟨M, fun n z hz ↦ hM (hs (k n)).contDiffOn (fun z _ ↦ (hw (k n)).mem z)
-    (fun z _ ↦ (hw (k n)).isComplexLinearMap z)
-    ((setLIntegral_univ _).trans_le (hE _ (hw (k n)).contDiff (hw (k n)).mem
-      (hw (k n)).isComplexLinearMap)) z hz⟩
+  exact ⟨M, fun k z hz ↦ hM (hs k).contDiffOn (fun z _ ↦ (hw k).mem z)
+    (fun z _ ↦ (hw k).isComplexLinearMap z)
+    ((setLIntegral_univ _).trans_le (hE _ (hw k).contDiff (hw k).mem
+      (hw k).isComplexLinearMap)) z hz⟩
 
 /-- **Convergence of the derivatives far out on the end.** Let `w_k` be, for large `k` along a
 countably generated filter, Floer planes in the compact set `B` with the same asymptotic loop `x`,

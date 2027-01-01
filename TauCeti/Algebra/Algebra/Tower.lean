@@ -42,6 +42,8 @@ operators over an `RCLike` field, with the structure an instance provides in a c
   (g.restrictScalars R)`.
 * `TauCeti.IsScalarTower.toAlgHom_self`: the structure map from an algebra to itself is the
   identity as a homomorphism over the base.
+* `IsScalarTower.toAlgHom_eq_ofId`: the structure map of the trivial tower `R → R → A` is
+  `Algebra.ofId R A`.
 * `IsScalarTower.restrictScalars_toAlgHom`: for a tower `R → S → A → B`, the structure map
   `A → B` over `S`, restricted to `R`, is the structure map over `R`.
 * `IsScalarTower.of_algebraMap_rightInverse`: a tower `R → S → M` gives a tower `S → R → M` when
@@ -105,6 +107,14 @@ end LinearMap
 theorem TauCeti.IsScalarTower.toAlgHom_self (R S : Type*) [CommSemiring R] [CommSemiring S]
     [Algebra R S] : IsScalarTower.toAlgHom R S S = AlgHom.id R S :=
   AlgHom.ext fun s ↦ Algebra.algebraMap_self_apply s
+
+/-- For the trivial tower `R → R → A`, the structure map `IsScalarTower.toAlgHom R R A` is
+`Algebra.ofId R A`. -/
+-- Not `simp`: lemmas on the structure map of a tower `R → S → A` are stated for
+-- `IsScalarTower.toAlgHom R S A`, and rewriting would keep them from applying when `S = R`.
+theorem IsScalarTower.toAlgHom_eq_ofId (R A : Type*) [CommSemiring R] [Semiring A] [Algebra R A] :
+    IsScalarTower.toAlgHom R R A = Algebra.ofId R A :=
+  Subsingleton.elim _ _
 
 /-- For a tower `R → S → A → B`, the structure map `A → B` as a homomorphism of `S`-algebras
 restricts to the structure map as a homomorphism of `R`-algebras. -/

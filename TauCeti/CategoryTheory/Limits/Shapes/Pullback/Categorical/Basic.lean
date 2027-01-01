@@ -13,7 +13,8 @@ public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.Categorical.Basic
 
 The fully faithful functor `toComma F G` remembers the comparison as an arrow. A square of functors
 that commutes up to a natural isomorphism `e` gives a functor `patchingFunctor e` from its corner to
-the categorical pullback of the other two sides. The lemma `mkNatIso_coherence` checks the
+the categorical pullback of the other two sides, and every functor to the categorical pullback is
+isomorphic to one of this form (`isoPatchingFunctor`). The lemma `mkNatIso_coherence` checks the
 compatibility that Mathlib's `CategoricalPullback.mkNatIso` asks for objectwise.
 
 Isomorphisms and morphisms of `F ⊡ G` are also described by their components: `nonempty_iso_iff`
@@ -152,5 +153,39 @@ variable (e : P ⋙ F ≅ Q ⋙ G)
     ((patchingFunctor e).map f).snd = Q.map f := (rfl)
 
 end PatchingFunctor
+
+/-- A functor `J` to a categorical pullback is isomorphic to the functor `patchingFunctor e` of a
+square `e` on its two projections, if the components of `e` are the structural isomorphisms of the
+objects `J X`. The components of the isomorphism are identities. -/
+def isoPatchingFunctor (J : D ⥤ F ⊡ G) (e : (J ⋙ π₁ F G) ⋙ F ≅ (J ⋙ π₂ F G) ⋙ G)
+    (h : ∀ X, e.hom.app X = (J.obj X).iso.hom) : J ≅ patchingFunctor e :=
+  have w (X : D) : F.map (𝟙 (J.obj X).fst) ≫ (J.obj X).iso.hom =
+      (J.obj X).iso.hom ≫ G.map (𝟙 (J.obj X).snd) := by simp
+  mkNatIso (Iso.refl (J ⋙ π₁ F G)) (Iso.refl (J ⋙ π₂ F G))
+    (mkNatIso_coherence J (patchingFunctor e) (Iso.refl _) (Iso.refl _) fun X ↦ by
+      rw [patchingFunctor_obj_iso, Iso.app_hom, h X]
+      -- The components of `Iso.refl (J ⋙ π₁ F G)` and `Iso.refl (J ⋙ π₂ F G)` are the identities in
+      -- `w X`, at `(π₁ F G).obj (J.obj X)`, which is `(J.obj X).fst` only by definition, and
+      -- similarly for `π₂`.
+      exact w X)
+
+section IsoPatchingFunctor
+
+variable (J : D ⥤ F ⊡ G) (e : (J ⋙ π₁ F G) ⋙ F ≅ (J ⋙ π₂ F G) ⋙ G)
+  (h : ∀ X, e.hom.app X = (J.obj X).iso.hom)
+
+@[simp] theorem isoPatchingFunctor_hom_app_fst (X : D) :
+    ((isoPatchingFunctor J e h).hom.app X).fst = 𝟙 (J.obj X).fst := (rfl)
+
+@[simp] theorem isoPatchingFunctor_hom_app_snd (X : D) :
+    ((isoPatchingFunctor J e h).hom.app X).snd = 𝟙 (J.obj X).snd := (rfl)
+
+@[simp] theorem isoPatchingFunctor_inv_app_fst (X : D) :
+    ((isoPatchingFunctor J e h).inv.app X).fst = 𝟙 (J.obj X).fst := (rfl)
+
+@[simp] theorem isoPatchingFunctor_inv_app_snd (X : D) :
+    ((isoPatchingFunctor J e h).inv.app X).snd = 𝟙 (J.obj X).snd := (rfl)
+
+end IsoPatchingFunctor
 
 end CategoryTheory.Limits.CategoricalPullback

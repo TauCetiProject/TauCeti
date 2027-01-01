@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.ModularSymbols.Hom.Cohomology
+import Mathlib.Algebra.GroupWithZero.Action.Regular
+import TauCeti.Algebra.Group.Hom.Lift
+import TauCeti.Algebra.Module.Torsion.Hom
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
 
 /-!
@@ -34,6 +37,12 @@ invertibility hypothesis. For the full modular group with trivial coefficients b
 ## Main definitions
 
 * `TauCeti.ModularSymbol.parabolicH1 ρ`: the parabolic cohomology `H¹_par(Γ, V)`.
+* `TauCeti.ModularSymbol.parabolicCharacter ρ`: for a trivial action `ρ`, the injective map from
+  `H¹_par(Γ, V)` to the characters `Γ → V`.
+* `TauCeti.ModularSymbol.parabolicH1Map f φ hf`: the map `H¹_par(Γ, V) → H¹_par(Γ', V')` induced by
+  an equivariant map `φ : V → V'` and a homomorphism `f : Γ' → Γ` that maps cusp stabilisers into
+  cusp stabilisers; `TauCeti.ModularSymbol.parabolicH1Res ρ ρ' h hρ` is the restriction to a
+  subgroup `Γ' ≤ Γ`.
 * `TauCeti.ModularSymbol.toParabolicH1 ρ`: the map `δ : Symb_Γ(V) → H¹_par(Γ, V)`.
 * `TauCeti.ModularSymbol.symbQuotEisEquiv ρ`: the isomorphism
   `Symb_Γ(V) / Eis_Γ(V) ≃ H¹_par(Γ, V)` induced by `δ`.
@@ -44,6 +53,10 @@ invertibility hypothesis. For the full modular group with trivial coefficients b
   cocycle is a coboundary on every cusp stabiliser.
 * `TauCeti.ModularSymbol.mem_parabolicH1_iff_of_forall_exists_smul_mem`: one cusp in each
   `Γ`-orbit suffices.
+* `TauCeti.ModularSymbol.mem_parabolicH1_iff_of_isTrivial`: for a trivial action, a class is
+  parabolic iff the corresponding character of `Γ` vanishes on the elements of trace `±2`.
+* `TauCeti.ModularSymbol.mem_range_parabolicCharacter_iff`: the characters of the parabolic classes
+  are those that vanish on the elements of trace `±2`.
 * `TauCeti.ModularSymbol.range_toH1`: the image of `δ` is `H¹_par(Γ, V)`.
 * `TauCeti.ModularSymbol.ker_toParabolicH1` and `TauCeti.ModularSymbol.toParabolicH1_surjective`:
   `δ : Symb_Γ(V) → H¹_par(Γ, V)` is surjective with kernel `Eis_Γ(V)`.
@@ -68,14 +81,14 @@ former is invariant under adding a coboundary.
 
 public section
 
-open Matrix.SpecialLinearGroup OnePoint Representation groupCohomology
+open Matrix.SpecialLinearGroup OnePoint Representation groupCohomology CategoryTheory
 open scoped MatrixGroups
 
 namespace TauCeti.ModularSymbol
 
 open ModularSymbols
 
-variable {R V : Type} [CommRing R] [AddCommGroup V] [Module R V] {Γ : Subgroup SL(2, ℤ)}
+variable {R V : Type} [CommRing R] [AddCommGroup V] [Module R V] {Γ Γ' : Subgroup SL(2, ℤ)}
 
 /-! ### Parabolic cohomology -/
 
@@ -117,6 +130,203 @@ theorem mem_parabolicH1_iff_of_forall_exists_smul_mem {s : Set (OnePoint ℚ)}
   obtain ⟨γ, hγ⟩ := hs c
   rw [← resNatTrans_app_map_conj_eq_zero_iff _ γ, ← cuspStabilizer_smul_eq_map_conj]
   exact h _ hγ
+
+/-- **Parabolic classes with trivial coefficients.** For a trivial action, a class in `H¹(Γ, V)` is
+parabolic iff the corresponding homomorphism `Γ → V` vanishes on the elements of trace `2` or
+`-2`. -/
+theorem mem_parabolicH1_iff_of_isTrivial [ρ.IsTrivial] {y : H1 (Rep.of ρ)} :
+    y ∈ parabolicH1 ρ ↔ ∀ γ : Γ, |(γ : SL(2, ℤ)).val.trace| = 2 →
+      (H1IsoOfIsTrivial (Rep.of ρ)).hom y (Additive.ofMul γ) = 0 := by
+  have key (c : OnePoint ℚ) :=
+    map₁_eq_zero_iff_of_isTrivial (cuspStabilizer Γ c).subtype (Rep.of ρ) y
+  simp only [mem_parabolicH1_iff, resNatTrans_app]
+  refine ⟨fun h γ hγ ↦ ?_, fun h c ↦ (key c).2 fun γ ↦
+    h γ (exists_mem_cuspStabilizer_iff.1 ⟨c, γ.property⟩)⟩
+  obtain ⟨c, hc⟩ := exists_mem_cuspStabilizer_iff.2 hγ
+  exact (key c).1 (h c) ⟨γ, hc⟩
+
+/-! ### Pullback and restriction of parabolic classes -/
+
+section Map
+
+variable {V' V'' : Type} [AddCommGroup V'] [Module R V'] [AddCommGroup V''] [Module R V'']
+  {Γ'' : Subgroup SL(2, ℤ)} {ρ' : Representation R Γ' V'} {ρ'' : Representation R Γ'' V''}
+
+/-- **Functoriality of parabolic cohomology.** Let `f : Γ' → Γ` be a homomorphism between subgroups
+of `SL(2, ℤ)` that maps the stabiliser of every cusp into the stabiliser of some cusp. Together with
+a `Γ'`-equivariant map `φ : V → V'`, where `Γ'` acts on `V` through `f`, it induces a map
+`H¹_par(Γ, V) → H¹_par(Γ', V')`. -/
+noncomputable def parabolicH1Map (f : Γ' →* Γ) (φ : Rep.res f (Rep.of ρ) ⟶ Rep.of ρ')
+    (hf : ∀ c, ∃ c', (cuspStabilizer Γ' c).map f ≤ cuspStabilizer Γ c') :
+    parabolicH1 ρ →ₗ[R] parabolicH1 ρ' :=
+  (groupCohomology.map f φ 1).hom.restrict fun x hx ↦ by
+    induction x using H1_induction_on with | h F => ?_
+    rw [H1π_comp_map_apply, H1π_mem_parabolicH1_iff]
+    intro c
+    obtain ⟨c', hc'⟩ := hf c
+    obtain ⟨v, hv⟩ := (H1π_mem_parabolicH1_iff F).1 hx c'
+    refine ⟨φ.hom v, fun γ hγ ↦ ?_⟩
+    have hφ : φ.hom (ρ (f γ) v) = ρ' γ (φ.hom v) := by simpa using Rep.hom_comm_apply φ γ v
+    rw [TauCeti.groupCohomology.mapCocycles₁_apply, ← hv _ (hc' ⟨γ, hγ, rfl⟩), map_sub, hφ]
+
+/-- The class in `H¹(Γ', V')` underlying the image of a parabolic class under
+`TauCeti.ModularSymbol.parabolicH1Map` is its image in group cohomology. -/
+@[simp]
+theorem coe_parabolicH1Map_apply {f : Γ' →* Γ} (φ : Rep.res f (Rep.of ρ) ⟶ Rep.of ρ')
+    (hf : ∀ c, ∃ c', (cuspStabilizer Γ' c).map f ≤ cuspStabilizer Γ c') (x : parabolicH1 ρ) :
+    (parabolicH1Map f φ hf x : H1 (Rep.of ρ')) =
+      groupCohomology.map f φ 1 (x : H1 (Rep.of ρ)) :=
+  (rfl)
+
+/-- The map of parabolic classes induced by the identities is the identity. -/
+@[simp]
+theorem parabolicH1Map_id
+    (hf : ∀ c, ∃ c', (cuspStabilizer Γ c).map (MonoidHom.id Γ) ≤ cuspStabilizer Γ c') :
+    parabolicH1Map (MonoidHom.id Γ) (𝟙 (Rep.of ρ)) hf = LinearMap.id :=
+  LinearMap.ext fun x ↦ Subtype.ext <| by
+    rw [coe_parabolicH1Map_apply, groupCohomology.map_id, ModuleCat.id_apply, LinearMap.id_apply]
+
+/-- The map of parabolic classes induced by a composition is the composition of the maps. -/
+theorem parabolicH1Map_comp {f : Γ' →* Γ} {g : Γ'' →* Γ'} (φ : Rep.res f (Rep.of ρ) ⟶ Rep.of ρ')
+    (ψ : Rep.res g (Rep.of ρ') ⟶ Rep.of ρ'')
+    (hf : ∀ c, ∃ c', (cuspStabilizer Γ' c).map f ≤ cuspStabilizer Γ c')
+    (hg : ∀ c, ∃ c', (cuspStabilizer Γ'' c).map g ≤ cuspStabilizer Γ' c')
+    (hfg : ∀ c, ∃ c', (cuspStabilizer Γ'' c).map (f.comp g) ≤ cuspStabilizer Γ c') :
+    parabolicH1Map (f.comp g) ((Rep.resFunctor g).map φ ≫ ψ) hfg =
+      parabolicH1Map g ψ hg ∘ₗ parabolicH1Map f φ hf :=
+  LinearMap.ext fun x ↦ Subtype.ext <| by
+    rw [LinearMap.comp_apply, coe_parabolicH1Map_apply, coe_parabolicH1Map_apply,
+      coe_parabolicH1Map_apply, groupCohomology.map_comp, ModuleCat.comp_apply]
+
+end Map
+
+section Res
+
+variable {Γ'' : Subgroup SL(2, ℤ)} {ρ' : Representation R Γ' V} {ρ'' : Representation R Γ'' V}
+
+variable (ρ ρ') in
+/-- **Restriction of parabolic classes** to a subgroup `Γ' ≤ Γ`, for a representation `ρ` of `Γ`
+whose restriction to `Γ'` is `ρ'`. -/
+noncomputable def parabolicH1Res (h : Γ' ≤ Γ) (hρ : ∀ γ, ρ' γ = ρ (Subgroup.inclusion h γ)) :
+    parabolicH1 ρ →ₗ[R] parabolicH1 ρ' :=
+  parabolicH1Map (Subgroup.inclusion h) (Rep.ofHom ⟨LinearMap.id, fun γ ↦ by ext; simp [hρ]⟩)
+    fun c ↦ ⟨c, by rintro _ ⟨γ, hγ, rfl⟩; simpa using hγ⟩
+
+/-- Restriction of parabolic classes is `TauCeti.ModularSymbol.parabolicH1Map` for the inclusion of
+the subgroup and the identity of the coefficients. -/
+theorem parabolicH1Res_def (h : Γ' ≤ Γ) (hρ : ∀ γ, ρ' γ = ρ (Subgroup.inclusion h γ)) :
+    parabolicH1Res ρ ρ' h hρ =
+      parabolicH1Map (Subgroup.inclusion h) (Rep.ofHom ⟨LinearMap.id, fun γ ↦ by ext; simp [hρ]⟩)
+        fun c ↦ ⟨c, by rintro _ ⟨γ, hγ, rfl⟩; simpa using hγ⟩ :=
+  (rfl)
+
+/-- The class in `H¹(Γ', V)` underlying the restriction of a parabolic class to `Γ' ≤ Γ` is its
+pullback in group cohomology along the inclusion. -/
+@[simp]
+theorem coe_parabolicH1Res_apply (h : Γ' ≤ Γ) (hρ : ∀ γ, ρ' γ = ρ (Subgroup.inclusion h γ))
+    (x : parabolicH1 ρ) :
+    (parabolicH1Res ρ ρ' h hρ x : H1 (Rep.of ρ')) =
+      groupCohomology.map (A := Rep.of ρ) (B := Rep.of ρ') (Subgroup.inclusion h)
+        (Rep.ofHom ⟨LinearMap.id, fun γ ↦ by ext; simp [hρ]⟩) 1 (x : H1 (Rep.of ρ)) := by
+  rw [parabolicH1Res_def, coe_parabolicH1Map_apply]
+
+/-- Restriction of parabolic classes from `Γ` to `Γ` is the identity. -/
+@[simp]
+theorem parabolicH1Res_refl (h : Γ ≤ Γ) (hρ : ∀ γ, ρ γ = ρ (Subgroup.inclusion h γ)) :
+    parabolicH1Res ρ ρ h hρ = LinearMap.id :=
+  -- by definition, the inclusion of `Γ` in itself is the identity homomorphism, and the identity of
+  -- `V` as a morphism of representations is the identity morphism `𝟙`
+  parabolicH1Map_id _
+
+/-- Restriction of parabolic classes is transitive. -/
+theorem parabolicH1Res_comp (h : Γ' ≤ Γ) (h' : Γ'' ≤ Γ')
+    (hρ : ∀ γ, ρ' γ = ρ (Subgroup.inclusion h γ))
+    (hρ' : ∀ γ, ρ'' γ = ρ' (Subgroup.inclusion h' γ)) :
+    parabolicH1Res ρ' ρ'' h' hρ' ∘ₗ parabolicH1Res ρ ρ' h hρ =
+      parabolicH1Res ρ ρ'' (h'.trans h) fun γ ↦ (hρ' γ).trans (hρ _) :=
+  -- by definition, the inclusions of `Γ''` in `Γ'` and of `Γ'` in `Γ` compose to the inclusion of
+  -- `Γ''` in `Γ`, and the identity of `V` composes with itself to the identity of `V`
+  (parabolicH1Map_comp _ _ _ _ _).symm
+
+end Res
+
+/-! ### Parabolic classes with trivial coefficients as characters -/
+
+variable (ρ) in
+/-- For a trivial action on `V`, the character `Γ → V` of a parabolic class in `H¹(Γ, V)`. -/
+noncomputable def parabolicCharacter [ρ.IsTrivial] : parabolicH1 ρ →ₗ[R] (Additive Γ →+ V) :=
+  (H1IsoOfIsTrivial (Rep.of ρ)).toLinearEquiv.toLinearMap.domRestrict (parabolicH1 ρ)
+
+/-- The character of a parabolic class is its image under
+`groupCohomology.H1IsoOfIsTrivial`. -/
+theorem parabolicCharacter_apply [ρ.IsTrivial] (x : parabolicH1 ρ) :
+    parabolicCharacter ρ x = (H1IsoOfIsTrivial (Rep.of ρ)).hom (x : H1 (Rep.of ρ)) :=
+  (rfl)
+
+/-- For a trivial action, a parabolic class is determined by its character. -/
+theorem parabolicCharacter_injective [ρ.IsTrivial] : Function.Injective (parabolicCharacter ρ) :=
+  -- by definition, the character is the value of a linear equivalence at the underlying class
+  (H1IsoOfIsTrivial (Rep.of ρ)).toLinearEquiv.injective.comp Subtype.val_injective
+
+@[simp]
+theorem parabolicCharacter_inj [ρ.IsTrivial] {x y : parabolicH1 ρ} :
+    parabolicCharacter ρ x = parabolicCharacter ρ y ↔ x = y :=
+  parabolicCharacter_injective.eq_iff
+
+/-- The characters of the parabolic classes are the characters that vanish on the elements of trace
+`2` or `-2`. -/
+theorem mem_range_parabolicCharacter_iff [ρ.IsTrivial] {ψ : Additive Γ →+ V} :
+    ψ ∈ LinearMap.range (parabolicCharacter ρ) ↔
+      ∀ γ : Γ, |(γ : SL(2, ℤ)).val.trace| = 2 → ψ (Additive.ofMul γ) = 0 := by
+  rw [parabolicCharacter, LinearMap.range_domRestrict, Submodule.mem_map_equiv,
+    mem_parabolicH1_iff_of_isTrivial, ← Iso.toLinearEquiv_apply, LinearEquiv.apply_symm_apply]
+
+/-- The character of a parabolic class vanishes on the elements of trace `2` or `-2`. -/
+theorem parabolicCharacter_apply_ofMul_eq_zero [ρ.IsTrivial] (x : parabolicH1 ρ)
+    {γ : Γ} (hγ : |(γ : SL(2, ℤ)).val.trace| = 2) :
+    parabolicCharacter ρ x (Additive.ofMul γ) = 0 :=
+  mem_range_parabolicCharacter_iff.1 (LinearMap.mem_range_self _ x) γ hγ
+
+/-- For trivial actions, the map of parabolic classes induced by `f : Γ' → Γ` and `φ : V → V'` sends
+a character `ψ` of `Γ` to the character `γ ↦ φ (ψ (f γ))` of `Γ'`. -/
+@[simp]
+theorem parabolicCharacter_parabolicH1Map_apply [ρ.IsTrivial] {V' : Type} [AddCommGroup V']
+    [Module R V'] {ρ' : Representation R Γ' V'} [ρ'.IsTrivial] {f : Γ' →* Γ}
+    (φ : Rep.res f (Rep.of ρ) ⟶ Rep.of ρ')
+    (hf : ∀ c, ∃ c', (cuspStabilizer Γ' c).map f ≤ cuspStabilizer Γ c') (x : parabolicH1 ρ)
+    (γ : Additive Γ') :
+    parabolicCharacter ρ' (parabolicH1Map f φ hf x) γ =
+      φ.hom (parabolicCharacter ρ x (f.toAdditive γ)) := by
+  rw [parabolicCharacter_apply, parabolicCharacter_apply, coe_parabolicH1Map_apply,
+    H1IsoOfIsTrivial_hom_map_apply]
+
+/-- For trivial actions, restriction of parabolic classes is restriction of characters. -/
+@[simp]
+theorem parabolicCharacter_parabolicH1Res [ρ.IsTrivial] {ρ' : Representation R Γ' V} [ρ'.IsTrivial]
+    (h : Γ' ≤ Γ) (hρ : ∀ γ, ρ' γ = ρ (Subgroup.inclusion h γ)) (x : parabolicH1 ρ) :
+    parabolicCharacter ρ' (parabolicH1Res ρ ρ' h hρ x) =
+      (parabolicCharacter ρ x).comp (Subgroup.inclusion h).toAdditive :=
+  AddMonoidHom.ext fun γ ↦ by simp [parabolicH1Res_def]
+
+/-- For a trivial action on a torsion-free module, the parabolic cohomology is torsion-free. -/
+instance [ρ.IsTrivial] [Module.IsTorsionFree R V] : Module.IsTorsionFree R (parabolicH1 ρ) :=
+  parabolicCharacter_injective.moduleIsTorsionFree _ (map_smul _)
+
+/-- For a trivial action on `V`, if `r` acts injectively on `V`, a parabolic class is divisible by
+`r` exactly when the values of its character are. -/
+theorem exists_smul_eq_iff_forall_parabolicCharacter [ρ.IsTrivial] {r : R} (hr : IsSMulRegular V r)
+    {x : parabolicH1 ρ} :
+    (∃ y, r • y = x) ↔ ∀ g, ∃ v : V, r • v = parabolicCharacter ρ x g := by
+  refine ⟨fun ⟨y, hy⟩ g ↦ ⟨parabolicCharacter ρ y g, by simp [← hy]⟩, fun h ↦ ?_⟩
+  have hr' : Function.Injective (DistribSMul.toAddMonoidHom V r) := fun v w hvw ↦
+    hr (by simpa only [DistribSMul.toAddMonoidHom_apply] using hvw)
+  let ψ := (parabolicCharacter ρ x).codLift (DistribSMul.toAddMonoidHom V r) hr' fun g ↦ by
+    simpa only [Set.mem_range, DistribSMul.toAddMonoidHom_apply] using h g
+  have hψ (g) : r • ψ g = parabolicCharacter ρ x g := by
+    rw [← DistribSMul.toAddMonoidHom_apply, AddMonoidHom.comp_codLift_apply]
+  obtain ⟨y, hy⟩ := mem_range_parabolicCharacter_iff (ρ := ρ) (ψ := ψ) |>.2 fun γ hγ ↦
+    hr.right_eq_zero_of_smul <| (hψ _).trans (parabolicCharacter_apply_ofMul_eq_zero x hγ)
+  exact ⟨y, parabolicCharacter_injective <| AddMonoidHom.ext fun g ↦ by simp [hy, hψ]⟩
 
 end ParabolicH1
 

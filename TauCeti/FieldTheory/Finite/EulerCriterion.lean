@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Norm.Defs
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.FieldTheory.Finite.GaloisField
 import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
+import TauCeti.Algebra.GroupWithZero.Units.CardPowEq
 import TauCeti.FieldTheory.Finite.Card
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.PowMonoidHom
 
@@ -40,6 +41,10 @@ characteristic two where every element is already a square).
   `r ^ (#F / 2) = -1`.
 * `TauCeti.FiniteField.two_mul_natCard_range_powMonoidHom_two`: in odd characteristic half of the
   units are squares.
+* `TauCeti.FiniteField.pow_card_sub_one_div_two_eq_neg_one_iff` and
+  `TauCeti.FiniteField.ncard_pow_card_sub_one_div_two_eq_neg_one`: in odd characteristic,
+  `y ^ ((#F - 1) / 2) = -1` exactly for the nonzero `y` with `y ^ ((#F - 1) / 2) ≠ 1`, and there are
+  `(#F - 1) / 2` of them.
 * `TauCeti.FiniteField.algebraMap_pow_card_sub_one_div`: for `n ∣ #F - 1`, raising `a ∈ F` to the
   Euler exponent `(#F' - 1) / n` in a finite extension `F'/F` agrees with raising
   `a ^ ((#F - 1) / n)` to the extension degree `[F' : F]`.
@@ -106,6 +111,55 @@ theorem two_mul_natCard_range_powMonoidHom_two {F : Type*} [Field F] (hF : ringC
   have h2 : Nat.card (rootsOfUnity 2 F) = 2 :=
     (IsPrimitiveRoot.neg_one (R := F) (ringChar F) hF).card_rootsOfUnity
   rw [← Nat.card_units F, ← Subgroup.card_ker_mul_card_range (powMonoidHom 2 : Fˣ →* Fˣ), hker, h2]
+
+/-- In a field `F` of characteristic other than two, `y ^ ((#F - 1) / 2) = -1` holds exactly for
+the nonzero `y` with `y ^ ((#F - 1) / 2) ≠ 1`. For infinite `F` the exponent is `0` and neither
+side holds. -/
+theorem pow_card_sub_one_div_two_eq_neg_one_iff {F : Type*} [Field F] (hF : ringChar F ≠ 2)
+    {y : F} : y ^ ((Nat.card F - 1) / 2) = -1 ↔ y ≠ 0 ∧ y ^ ((Nat.card F - 1) / 2) ≠ 1 := by
+  have hne : (1 : F) ≠ -1 := (Ring.neg_one_ne_one_of_char_ne_two hF).symm
+  rcases finite_or_infinite F with hfin | hinf
+  swap
+  · rw [Nat.card_eq_zero_of_infinite, Nat.zero_sub, Nat.zero_div, pow_zero]
+    exact iff_of_false hne fun h ↦ h.2 rfl
+  have := Fintype.ofFinite F
+  have he : (Nat.card F - 1) / 2 = Fintype.card F / 2 := by
+    have := FiniteField.odd_card_of_char_ne_two hF
+    rw [Nat.card_eq_fintype_card]
+    omega
+  refine ⟨fun h ↦ ⟨?_, fun h1 ↦ hne (h1.symm.trans h)⟩, fun ⟨hy, h1⟩ ↦ ?_⟩
+  · rintro rfl
+    rcases eq_or_ne ((Nat.card F - 1) / 2) 0 with h0 | h0
+    · rw [h0, pow_zero] at h
+      exact hne h
+    · rw [zero_pow h0] at h
+      exact zero_ne_one (neg_eq_zero.mp h.symm).symm
+  · rw [he] at h1 ⊢
+    exact (FiniteField.pow_dichotomy hF hy).resolve_left h1
+
+/-- **Nonsquares in a finite field.** In a field `F` of characteristic other than two, exactly
+`(#F - 1) / 2` elements `y` satisfy `y ^ ((#F - 1) / 2) = -1`. For infinite `F` both sides are
+`0`. -/
+theorem ncard_pow_card_sub_one_div_two_eq_neg_one {F : Type*} [Field F] (hF : ringChar F ≠ 2) :
+    {y : F | y ^ ((Nat.card F - 1) / 2) = -1}.ncard = (Nat.card F - 1) / 2 := by
+  rcases finite_or_infinite F with hfin | hinf
+  swap
+  · have hne : (1 : F) ≠ -1 := (Ring.neg_one_ne_one_of_char_ne_two hF).symm
+    simp only [Nat.card_eq_zero_of_infinite, Nat.zero_sub, Nat.zero_div, pow_zero, hne,
+      Set.ofPred_false, Set.ncard_empty]
+  classical
+  have hodd : Nat.card F % 2 = 1 := by
+    have := Fintype.ofFinite F
+    rw [Nat.card_eq_fintype_card]
+    exact FiniteField.odd_card_of_char_ne_two hF
+  have := Finite.one_lt_card (α := F)
+  have he : 0 < (Nat.card F - 1) / 2 := by omega
+  have hmul : Nat.card F - 1 = (Nat.card F - 1) / 2 * 2 := by omega
+  have hdiv : (Nat.card F - 1) / ((Nat.card F - 1) / 2) = 2 :=
+    Nat.div_eq_of_eq_mul_right he hmul
+  rw [← Nat.card_coe_set_eq]
+  refine (natCard_pow_eq_of_ne_zero he.ne' (neg_ne_zero.mpr (one_ne_zero : (1 : F) ≠ 0))).trans ?_
+  rw [Nat.gcd_eq_right ⟨2, hmul⟩, hdiv, neg_one_sq, ite_eq_left rfl]
 
 /-! ### Powers and squares in finite field extensions -/
 

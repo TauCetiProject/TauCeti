@@ -8,11 +8,16 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Local
+import TauCeti.MeasureTheory.Measure.Haar.MultHaar
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Comp
 import TauCeti.MeasureTheory.Function.MetricDerivative.Basic
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.MeasureTheory.Integral.DivergenceTheorem
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.Analysis.Calculus.ContDiff.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.Comp
@@ -58,8 +63,15 @@ where this derivative always exists, for the canonical one.
   `TauCeti.eNorm_le_lintegral_Ioc_deriv_of_tendsto_nhdsGT` and
   `TauCeti.eNorm_le_lintegral_Ici_deriv_of_tendsto_atTop` are its limits for a curve tending to
   `0` at the left end of `(c, x]` or at `∞`.
+* `TauCeti.integral_Ioi_eq_zero_of_ae_hasDerivAt_of_integrableOn_inv_smul`:
+  if `g` is absolutely continuous on every
+  compact subinterval of `(0, ∞)`, with derivative `g' x` at almost every `x > 0`, and `x⁻¹ • g x`
+  is integrable on `(0, ∞)`, then `∫ x in Ioi 0, g' x = 0` (by convention if `g'` is not
+  integrable on `(0, ∞)`).
 * `AbsolutelyContinuousOnInterval.integral_mul_deriv_eq_deriv_mul_of_ae_hasDerivAt`:
   integration by parts with supplied almost-everywhere derivatives.
+* `TauCeti.intervalIntegral_eq_rpow_neg_smul_sub_add`: integration by parts against a real
+  power on an interval with positive endpoints.
 * `TauCeti.integral_mul_deriv_eq_deriv_mul_of_ae_hasDerivAt_of_integrable`: global integration by
   parts on `ℝ` for locally absolutely continuous functions valued in a real normed algebra with
   supplied almost-everywhere derivatives whose product and product-derivative terms are integrable.
@@ -75,6 +87,8 @@ where this derivative always exists, for the canonical one.
   `IntervalIntegrable.ae_hasDerivAt_intervalIntegral_left` treat a variable lower limit, and
   `IntervalIntegrable.comp_intervalIntegral_left_eq_add_integral` is the resulting chain rule for
   `φ (∫ r in s..c, k r)`.
+* `MeasureTheory.LocallyIntegrableOn.locallyAbsolutelyContinuousOn_intervalIntegral`: primitives of
+  functions that are locally integrable on an interval are locally absolutely continuous there.
 * `AbsolutelyContinuousOnInterval.clm_apply_eq_add_intervalIntegral`: the fundamental theorem
   of calculus for `Φ v`, with `v` absolutely continuous and `Φ` a `C¹` path of operators from a
   real normed space to a real Banach space: `Φ t (v t) = Φ a (v a) + ∫ s in a..t, Φ' v + Φ v'`.
@@ -313,6 +327,61 @@ theorem eNorm_le_lintegral_Ici_deriv_of_tendsto_atTop {x : ℝ}
 
 end TauCeti
 
+namespace TauCeti
+
+open Filter Topology
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- If `g` is absolutely continuous on the compact subintervals of `(0, ∞)`, with derivative `g' x`
+at almost every `x > 0`, and `x⁻¹ • g x` is integrable on `(0, ∞)`, then the integral of `g'` over
+`(0, ∞)` is `0` (by convention if `g'` is not integrable). -/
+theorem integral_Ioi_eq_zero_of_ae_hasDerivAt_of_integrableOn_inv_smul {g g' : ℝ → E}
+    (hac : ∀ a b : ℝ, 0 < a → a ≤ b → AbsolutelyContinuousOnInterval g a b)
+    (hd : ∀ᵐ x, 0 < x → HasDerivAt g (g' x) x)
+    (hg : IntegrableOn (fun x ↦ x⁻¹ • g x) (Ioi 0)) :
+    ∫ x in Ioi 0, g' x = 0 := by
+  by_cases hE : CompleteSpace E
+  swap
+  · exact integral_of_not_completeSpace hE
+  by_cases hg' : IntegrableOn g' (Ioi 0)
+  swap
+  · exact integral_undef hg'
+  have hftc {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) : ∫ x in a..b, g' x = g b - g a := by
+    apply (hac a b ha hab).integral_eq_sub_of_ae_hasDerivAt
+    filter_upwards [hd] with x hx hmem
+    rw [uIoc_of_le hab] at hmem
+    exact hx (ha.trans hmem.1)
+  -- `g` has limits at `∞` and at `0⁺`, which vanish since `x⁻¹` is not integrable there
+  have h₁ : IntegrableOn g' (Ioi 1) := hg'.mono_set (Ioi_subset_Ioi zero_le_one)
+  have htop : Tendsto g atTop (𝓝 (g 1 + ∫ x in Ioi 1, g' x)) := by
+    refine ((intervalIntegral_tendsto_integral_Ioi 1 h₁ tendsto_id).const_add (g 1)).congr' ?_
+    filter_upwards [eventually_ge_atTop 1] with x hx
+    rw [id, hftc one_pos hx, add_sub_cancel]
+  have hbot : Tendsto g (𝓝[>] 0) (𝓝 (g 1 - ∫ x in (0 : ℝ)..1, g' x)) := by
+    have hc := intervalIntegral.continuousOn_primitive_interval_left (f := g') (μ := volume)
+      (a := 0) (b := 1) (by
+        rw [uIcc_of_le zero_le_one, integrableOn_Icc_iff_integrableOn_Ioc]
+        exact hg'.mono_set fun x hx ↦ hx.1)
+    have hc₀ := (hc 0 left_mem_uIcc).tendsto.mono_left (nhdsWithin_mono 0
+      (uIcc_of_le (zero_le_one (α := ℝ)) ▸ Ioc_subset_Icc_self))
+    rw [nhdsWithin_Ioc_eq_nhdsGT one_pos] at hc₀
+    refine (hc₀.const_sub (g 1)).congr' ?_
+    filter_upwards [Ioc_mem_nhdsGT one_pos] with x hx
+    rw [hftc hx.1 hx.2, sub_sub_cancel]
+  have hi : Integrable g multHaar := integrable_multHaar_iff.2 hg
+  have h0 := (hi.integrableAtFilter _).eq_zero_of_tendsto (by
+    intro s hs
+    obtain ⟨r, hr, hsub⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1 hs
+    exact measure_mono_top hsub (multHaar_Ioo_zero hr)) hbot
+  have hinf := (hi.integrableAtFilter _).eq_zero_of_tendsto (by
+    intro s hs
+    obtain ⟨r, hr⟩ := mem_atTop_sets.1 hs
+    exact measure_mono_top (fun _ hx ↦ hr _ (le_of_lt hx)) (multHaar_Ioi r)) htop
+  rw [← intervalIntegral.integral_interval_add_Ioi hg' h₁, ← sub_eq_zero.1 h0, hinf]
+
+end TauCeti
+
 namespace AbsolutelyContinuousOnInterval
 
 variable {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] [FiniteDimensional ℝ A]
@@ -336,6 +405,27 @@ theorem integral_mul_deriv_eq_deriv_mul_of_ae_hasDerivAt
     ((hf.intervalIntegrable_of_ae_hasDerivAt hff').mul_continuousOn hg.continuousOn)
     ((hg.intervalIntegrable_of_ae_hasDerivAt hgg').continuousOn_mul hf.continuousOn)] at h
   exact eq_sub_of_add_eq' h
+
+/-- Integration by parts for an absolutely continuous scalar weight and a Banach-valued
+absolutely continuous function, with derivatives supplied almost everywhere. -/
+theorem integral_smul_deriv_eq_deriv_smul_of_ae_hasDerivAt
+    {𝕜 : Type*} [RCLike 𝕜]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E] [CompleteSpace E]
+    {f f' : ℝ → 𝕜} {g g' : ℝ → E}
+    (hf : AbsolutelyContinuousOnInterval f a b)
+    (hg : AbsolutelyContinuousOnInterval g a b)
+    (hff' : ∀ᵐ t, t ∈ uIoc a b → HasDerivAt f (f' t) t)
+    (hgg' : ∀ᵐ t, t ∈ uIoc a b → HasDerivAt g (g' t) t) :
+    ∫ t in a..b, f t • g' t = f b • g b - f a • g a - ∫ t in a..b, f' t • g t := by
+  have hder : ∀ᵐ t, t ∈ uIoc a b →
+      HasDerivAt (fun t ↦ f t • g t) (f t • g' t + f' t • g t) t := by
+    filter_upwards [hff', hgg'] with t ht hu hmem
+    exact (ht hmem).fun_smul (hu hmem)
+  have h := (hf.fun_smul hg).integral_eq_sub_of_ae_hasDerivAt hder
+  rw [intervalIntegral.integral_add
+    ((hg.intervalIntegrable_of_ae_hasDerivAt hgg').continuousOn_smul hf.continuousOn)
+    ((hf.intervalIntegrable_of_ae_hasDerivAt hff').smul_continuousOn hg.continuousOn)] at h
+  exact eq_sub_of_add_eq h
 
 end AbsolutelyContinuousOnInterval
 
@@ -468,6 +558,62 @@ theorem IntervalIntegrable.absolutelyContinuousOnInterval_intervalIntegral'
   rw [dist_eq_norm, intervalIntegral.integral_interval_sub_left hx hy,
     Real.dist_eq, intervalIntegral.integral_interval_sub_left hx.norm hy.norm]
   exact intervalIntegral.norm_integral_le_abs_integral_norm
+
+/-- The primitive, based at a point of an interval `s`, of a function that is locally integrable on
+`s` is locally absolutely continuous on `s`. -/
+theorem MeasureTheory.LocallyIntegrableOn.locallyAbsolutelyContinuousOn_intervalIntegral
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {f : ℝ → F} {s : Set ℝ} {t₀ : ℝ}
+    (hf : LocallyIntegrableOn f s) (hs : s.OrdConnected) (ht₀ : t₀ ∈ s) :
+    TauCeti.LocallyAbsolutelyContinuousOn (fun x ↦ ∫ r in t₀..x, f r) s := by
+  refine hs.locallyAbsolutelyContinuousOn_iff.2 fun a ha b hb hab ↦ ?_
+  -- The primitive is absolutely continuous on the hull of `a`, `b` and `t₀`.
+  have hmin : min a t₀ ∈ s := min_rec' (· ∈ s) ha ht₀
+  have hmax : max b t₀ ∈ s := max_rec' (· ∈ s) hb ht₀
+  have hle : min a t₀ ≤ max b t₀ := (min_le_right _ _).trans (le_max_right _ _)
+  refine ((hf.intervalIntegrable
+    (hs.uIcc_subset hmin hmax)).absolutelyContinuousOnInterval_intervalIntegral' (c := t₀) ?_).mono
+    ?_
+  · rw [uIcc_of_le hle]
+    exact ⟨min_le_right _ _, le_max_right _ _⟩
+  · rw [uIcc_of_le hle, uIcc_of_le hab]
+    exact Icc_subset_Icc (min_le_left _ _) (le_max_left _ _)
+
+namespace TauCeti
+
+open Real
+
+/-- **Integration by parts against `u ^ (-β)`.** Let `0 < a, 0 < T`, let `a` lie between `c` and
+`T`, and let `u ^ β f(u)` be integrable between `c` and `T`. With `G(s) = ∫_c^s u ^ β f(u) du`,
+`∫ₐ^T f = T ^ (-β) G(T) - a ^ (-β) G(a) + β ∫ₐ^T s ^ (-β - 1) G(s) ds`. -/
+theorem intervalIntegral_eq_rpow_neg_smul_sub_add {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {f : ℝ → E} {β a c T : ℝ} (ha : 0 < a)
+    (hT : 0 < T) (hac : a ∈ uIcc c T)
+    (hf : IntervalIntegrable (fun u ↦ u ^ β • f u) volume c T) :
+    ∫ u in a..T, f u = T ^ (-β) • (∫ u in c..T, u ^ β • f u) -
+      a ^ (-β) • (∫ u in c..a, u ^ β • f u) +
+      β • ∫ s in a..T, s ^ (-β - 1) • ∫ u in c..s, u ^ β • f u := by
+  by_cases hE : CompleteSpace E
+  swap
+  · simp [intervalIntegral, integral_of_not_completeSpace hE]
+  have hpos (x : ℝ) (hx : x ∈ uIcc a T) : 0 < x := (lt_min ha hT).trans_le hx.1
+  have hsub : uIcc a T ⊆ uIcc c T := uIcc_subset_uIcc hac right_mem_uIcc
+  have hφ : AbsolutelyContinuousOnInterval (fun x : ℝ ↦ x ^ (-β)) a T :=
+    ContDiffOn.absolutelyContinuousOnInterval fun x hx ↦
+      (contDiffAt_rpow_const_of_ne (hpos x hx).ne').contDiffWithinAt
+  let G := fun s ↦ ∫ u in c..s, u ^ β • f u
+  have hG : AbsolutelyContinuousOnInterval G a T :=
+    (hf.absolutelyContinuousOnInterval_intervalIntegral' left_mem_uIcc).mono hsub
+  have h := hφ.integral_smul_deriv_eq_deriv_smul_of_ae_hasDerivAt hG
+    (f' := fun x ↦ -β * x ^ (-β - 1)) (g' := fun x ↦ x ^ β • f x)
+    (ae_of_all _ fun x hx ↦ hasDerivAt_rpow_const (.inl (hpos x (uIoc_subset_uIcc hx)).ne'))
+    (hf.ae_hasDerivAt_integral.mono fun _ hx hxI ↦
+      hx (hsub (uIoc_subset_uIcc hxI)) c left_mem_uIcc)
+  simp_rw [mul_smul, intervalIntegral.integral_smul, neg_smul, sub_neg_eq_add] at h
+  refine Eq.trans (intervalIntegral.integral_congr ?_) h
+  intro x hx
+  simp only [rpow_neg (hpos x hx).le, inv_smul_smul₀ (rpow_pos_of_pos (hpos x hx) β).ne']
+
+end TauCeti
 
 /-- An interval integral with variable lower limit is absolutely continuous on the integrability
 interval, provided its fixed upper limit belongs to that interval. -/
@@ -602,7 +748,7 @@ theorem IntervalIntegrable.abs_integral_mul_abs_pow_integral {g : ℝ → ℝ} {
 
 namespace TauCeti
 
-open intervalIntegral
+open _root_.intervalIntegral
 open scoped Nat
 
 /-- With `Λ s = ∫ r in t₀..s, ‖M r‖` for a function `M` into a normed group, the integral of

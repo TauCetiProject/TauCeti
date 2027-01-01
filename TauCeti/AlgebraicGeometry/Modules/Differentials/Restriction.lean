@@ -16,6 +16,8 @@ an affine base. The canonical isomorphism sends the differential of a local func
 differential of its restriction. This permits affine computations of differentials to be used
 on arbitrary schemes. The isomorphism is `relativeDifferentialsRestrictIso`, characterized by
 `relativeDifferentialsRestrictIso_hom_app_d` and `relativeDifferentialsRestrictIso_inv_app_d`.
+For functions on an open subset of the target, not necessarily contained in the image, the formula
+is `relativeDifferentialsRestrictIso_hom_app_unit_app_d`.
 
 The definition `restrictDerivation` restricts an `R`-derivation of the structure sheaf along an open
 immersion.
@@ -118,6 +120,24 @@ lemma relativeDifferentialsRestrictIso_inv_app_d (U : X.Opens) (a : Γ(X, U)) :
   rw [Iso.inv_hom_id_apply] at h
   rw [← h]
   exact (relativeDifferentialsRestrictIso R f).modules_hom_inv_id_app_apply U _
+
+/-- For a function `a` on an open subset `V` of `Y`, the restriction comparison carries the
+restriction of `d a` to `f⁻¹(V)`, given by the unit of the adjunction between restriction and
+pushforward, to the differential of the pullback of `a` to `f⁻¹(V)`. -/
+@[simp↓]
+lemma relativeDifferentialsRestrictIso_hom_app_unit_app_d (V : Y.Opens) (a : Γ(Y, V)) :
+    (relativeDifferentialsRestrictIso R f).hom.app (f ⁻¹ᵁ V)
+        (((Scheme.Modules.restrictAdjunction f).unit.app (Y.relativeDifferentials R)).app V
+          ((Y.universalDerivation R).d a)) =
+      (X.universalDerivation R).d (f.app V a) := by
+  -- The unit of the adjunction is the restriction to `f(f⁻¹(V))`, and `d` commutes with it.
+  have hunit := (ConcreteCategory.congr_hom (Scheme.Modules.restrictAdjunction_unit_app_app f
+    (Y.relativeDifferentials R) V) ((Y.universalDerivation R).d a)).trans
+      ((Y.universalDerivation R).d_map (homOfLE (f.image_preimage_le V)).op a).symm
+  refine (congrArg _ hunit).trans
+    ((relativeDifferentialsRestrictIso_hom_app_d R f _ _).trans (congrArg _ ?_))
+  rw [Scheme.Hom.appIso_hom', ← ConcreteCategory.comp_apply, Scheme.Hom.map_appLE,
+    Scheme.Hom.appLE_eq_app]
 
 end
 
