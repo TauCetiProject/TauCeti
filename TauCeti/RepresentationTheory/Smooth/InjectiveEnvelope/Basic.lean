@@ -19,7 +19,8 @@ representation `V` is an essential monomorphism from `V` to an injective object 
 `SmoothRep A G`. This file shows that every smooth representation has one.
 
 A morphism of smooth representations is an essential monomorphism among smooth representations
-exactly when it is one among all representations of `G`: concretely, it is injective and its range
+exactly when it is one among all representations of `G`
+(`CategoryTheory.ObjectProperty.isEssentialMono_hom_iff`): concretely, it is injective and its range
 meets every nonzero subrepresentation of the target. If `V → E` is an injective envelope of `V`
 among all representations of `G`, then its image consists of smooth vectors, and `V → E^∞` is an
 injective envelope of `V` among smooth representations. An injective envelope is unique up to an
@@ -31,9 +32,8 @@ envelope of the inflation of `M` to `G`, then `V^N` is an injective envelope of 
 
 ## Main results
 
-* `TauCeti.SmoothRep.isEssentialMono_ι_map_iff` and `TauCeti.SmoothRep.isEssentialMono_iff`:
-  essential monomorphisms of smooth representations, compared with those of all representations and
-  described by their range.
+* `TauCeti.SmoothRep.isEssentialMono_iff`: essential monomorphisms of smooth representations are
+  the injective maps with essential range.
 * `TauCeti.IsEssentialMono.homEquiv_smoothPartAdjunction`: the corestriction to the smooth vectors
   of an essential monomorphism out of a smooth representation is essential.
 * `TauCeti.SmoothRep.exists_injective_and_isEssentialMono`: every smooth representation has an
@@ -96,30 +96,11 @@ variable {A : Type u} [CommRing A] {G : Type v} [Group G] [TopologicalSpace G]
 
 variable [SeparatelyContinuousMul G]
 
-/-- A morphism of smooth representations is an essential monomorphism in `SmoothRep A G` exactly
-when it is one in the category `Rep A G` of all representations. -/
-theorem isEssentialMono_ι_map_iff {V W : SmoothRep.{w} A G} (f : V ⟶ W) :
-    IsEssentialMono ((ι A G).map f) ↔ IsEssentialMono f := by
-  refine ⟨fun h ↦ ⟨(ι A G).mono_of_mono_map h.mono, fun g hg ↦ (ι A G).mono_of_mono_map <|
-    h.mono_of_mono_comp _ (by simpa using (ι A G).map_mono (f ≫ g))⟩, fun h ↦
-    ⟨have := h.mono; inferInstance, fun {X} g hg ↦ ?_⟩⟩
-  -- The image of `g` is a quotient of `W`, so it is smooth.
-  let g' : W ⟶ ⟨Limits.image g, (isSmoothProperty A G).prop_of_epi (Limits.factorThruImage g)
-    W.property⟩ := ObjectProperty.homMk (Limits.factorThruImage g)
-  have hfg : (ι A G).map (f ≫ g') ≫ Limits.image.ι g = (ι A G).map f ≫ g := by
-    simp [g']
-  have : Mono ((ι A G).map (f ≫ g') ≫ Limits.image.ι g) := hfg ▸ hg
-  have : Mono g' := h.mono_of_mono_comp g' <|
-    (ι A G).mono_of_mono_map (mono_of_mono _ (Limits.image.ι g))
-  have : Mono (Limits.factorThruImage g) := (ι A G).map_mono g'
-  rw [← Limits.image.fac g]
-  infer_instance
-
 /-- **Essential monomorphisms of smooth representations** are the injective intertwining maps whose
 range meets every nonzero subrepresentation of the target. -/
 theorem isEssentialMono_iff {V W : SmoothRep.{w} A G} (f : V ⟶ W) :
     IsEssentialMono f ↔ Function.Injective f.hom.hom ∧ IsEssential f.hom.hom.range :=
-  (isEssentialMono_ι_map_iff f).symm.trans (Rep.isEssentialMono_iff f.hom)
+  (ObjectProperty.isEssentialMono_hom_iff f).symm.trans (Rep.isEssentialMono_iff f.hom)
 
 /-- **The smooth part of an injective envelope.** If `j` is an essential monomorphism from a smooth
 representation `V` to a representation `E`, then its corestriction `V ⟶ E^∞` to the smooth vectors
@@ -132,7 +113,8 @@ theorem _root_.TauCeti.IsEssentialMono.homEquiv_smoothPartAdjunction {V : Smooth
   exact (isEssentialMono_iff _).2
     ⟨fun x y hxy ↦ hinj ((hval x).symm.trans ((congrArg Subtype.val hxy).trans (hval y))),
       isEssential_range_of_semilinear hess _ (e := E.ρ.smoothVectors.toSubmodule.subtype)
-        Subtype.val_injective (fun g ↦ ⟨g, fun _ ↦ rfl⟩) fun v ↦ ⟨v, hval v⟩⟩
+        Subtype.val_injective (fun g ↦ ⟨g, E.ρ.smoothVectors.coe_toRepresentation_apply g⟩)
+        fun v ↦ ⟨v, hval v⟩⟩
 
 /-- **Every smooth representation has an injective envelope**: an essential monomorphism into an
 injective object of `SmoothRep A G`. -/

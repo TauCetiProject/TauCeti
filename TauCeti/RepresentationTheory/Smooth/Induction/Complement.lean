@@ -71,7 +71,8 @@ noncomputable def smoothVectorsCoindEquivLocallyConstant [ContinuousMul P] [Comp
     refine mem_smoothVectors_iff.2 (Subgroup.isOpen_mono (H₁ :=
       (rightTranslationStabilizer φ).map P.subtype) ?_ ?_)
     · rintro _ ⟨y, hy, rfl⟩
-      refine mem_stabilizer.2 (Subtype.ext (funext fun g ↦ ?_))
+      rw [stabilizer_coind_eq]
+      refine mem_rightTranslationStabilizer.2 fun g ↦ ?_
       exact (congrArg (fun z ↦ σ z.1 (φ z.2)) (hHP.equiv_mul_right g y)).trans
         (congrArg _ (mem_rightTranslationStabilizer.1 hy _))
     · exact hP.isOpenMap_subtypeVal _ (isOpen_rightTranslationStabilizer φ.isLocallyConstant)⟩

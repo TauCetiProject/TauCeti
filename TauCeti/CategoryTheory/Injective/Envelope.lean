@@ -7,6 +7,8 @@ module
 
 public import Mathlib.CategoryTheory.Adjunction.Limits
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Kernels
+public import Mathlib.CategoryTheory.Limits.Shapes.Images
+public import Mathlib.CategoryTheory.ObjectProperty.EpiMono
 public import Mathlib.CategoryTheory.Preadditive.Injective.Basic
 
 /-!
@@ -51,6 +53,9 @@ categories, in particular to representations of a quiver.
   essential exactly when `g` is, if the morphism divided out is zero, and dividing out `p ≫ f` for
   an epimorphism `p` is the same as dividing out `f`.
 * `CategoryTheory.Functor.isEssentialMono_map_iff`: equivalences preserve and reflect essential
+  monomorphisms.
+* `CategoryTheory.ObjectProperty.isEssentialMono_hom_iff`: the inclusion of a full subcategory
+  closed under quotients preserves and reflects essential monomorphisms, if it preserves
   monomorphisms.
 * `CategoryTheory.Functor.isEssentialMono_cokernelDesc_map_iff`: equivalences preserve the
   essentiality of the map out of a cokernel.
@@ -226,6 +231,30 @@ theorem _root_.CategoryTheory.Functor.isEssentialMono_map_iff {D : Type*} [Categ
       infer_instance
     have : Mono (g ≫ e.inv) := hg' ▸ F.map_mono g'
     exact mono_of_mono g e.inv
+
+open Limits in
+/-- **Essential monomorphisms in a full subcategory closed under quotients.** If the inclusion of
+the full subcategory preserves monomorphisms, then a morphism of the subcategory is an essential
+monomorphism exactly when it is one in the ambient category. The ambient category is assumed to have
+factorizations into a strong epimorphism and a monomorphism, as every abelian category does. -/
+@[simp]
+theorem _root_.CategoryTheory.ObjectProperty.isEssentialMono_hom_iff
+    [HasStrongEpiMonoFactorisations C] {P : ObjectProperty C} [P.IsClosedUnderQuotients]
+    [P.ι.PreservesMonomorphisms] {X Y : P.FullSubcategory} (f : X ⟶ Y) :
+    IsEssentialMono f.hom ↔ IsEssentialMono f := by
+  refine ⟨fun h ↦ ⟨(P.ι.mono_map_iff_mono f).1 h.mono, fun g hg ↦ (P.ι.mono_map_iff_mono g).1 <|
+    h.mono_of_mono_comp g.hom (P.ι.map_mono (f ≫ g))⟩, fun h ↦
+    ⟨(P.ι.mono_map_iff_mono f).2 h.mono, fun g hg ↦ ?_⟩⟩
+  -- The image of `g` is a quotient of `Y`, so it lies in the subcategory.
+  let g' : Y ⟶ ⟨image g, P.prop_of_epi (factorThruImage g) Y.property⟩ :=
+    ObjectProperty.homMk (factorThruImage g)
+  have hfg : (f ≫ g').hom ≫ image.ι g = f.hom ≫ g := by simp [g']
+  have : Mono ((f ≫ g').hom ≫ image.ι g) := hfg ▸ hg
+  have : Mono g' := h.mono_of_mono_comp g' <|
+    (P.ι.mono_map_iff_mono _).1 (mono_of_mono (f ≫ g').hom (image.ι g))
+  have : Mono (factorThruImage g) := P.ι.map_mono g'
+  rw [← image.fac g]
+  infer_instance
 
 open Limits in
 /-- **Equivalences preserve the essentiality of the map out of a cokernel**: for `w : f ≫ g = 0`,
