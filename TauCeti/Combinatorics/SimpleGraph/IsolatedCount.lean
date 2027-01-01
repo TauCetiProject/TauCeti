@@ -34,6 +34,8 @@ vertices permutes its isolated vertices, so it preserves the count.
   `SimpleGraph.isolatedCount_top`: the count vanishes exactly when no vertex is isolated, every
   vertex of the empty graph is isolated, and no vertex of the complete graph on at least two
   vertices is;
+* `SimpleGraph.isolatedCount_antitone`, `SimpleGraph.monotone_isolatedCount_eq_zero`: adding edges
+  does not increase the count, so the absence of isolated vertices is an increasing property;
 * `SimpleGraph.isolatedCount_add_one_ne_card`: a graph never has all vertices but one isolated;
 * `SimpleGraph.isolatedCount_deleteIncidenceSet_add_indicator`: erasing the edges at `v` adds `v`
   and the vertices whose only neighbour is `v` to the isolated vertices;
@@ -80,6 +82,18 @@ theorem isolatedCount_eq_zero_iff {G : SimpleGraph V} :
 theorem isolatedCount_bot : (⊥ : SimpleGraph V).isolatedCount = Fintype.card V := by
   classical
   simp [isolatedCount_eq_card_filter_isIsolated]
+
+/-- Adding edges does not increase the number of isolated vertices. -/
+theorem isolatedCount_antitone : Antitone (isolatedCount : SimpleGraph V → ℕ) := by
+  classical
+  intro G H hGH
+  simp only [isolatedCount_eq_card_filter_isIsolated]
+  exact card_le_card <| monotone_filter_right _ fun _ _ hv w hw ↦ hv w (hGH hw)
+
+/-- The absence of isolated vertices is an increasing property: adding edges preserves it. -/
+theorem monotone_isolatedCount_eq_zero :
+    Monotone fun G : SimpleGraph V ↦ G.isolatedCount = 0 :=
+  fun _ _ h hG ↦ Nat.le_zero.1 ((isolatedCount_antitone h).trans_eq hG)
 
 /-- A graph never has all vertices but one isolated: the ends of an edge are two vertices that are
 not isolated. -/

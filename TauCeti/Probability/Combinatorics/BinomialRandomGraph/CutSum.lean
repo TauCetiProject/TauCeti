@@ -227,13 +227,8 @@ to `0`. -/
 theorem tendsto_cutSum_logTime_nhds_zero {a : ℝ} (ha : 1 / 2 < a) (b : ℝ) :
     Tendsto (fun n : ℕ ↦ cutSum n (logTime a b n)) atTop (𝓝 0) := by
   obtain ⟨a', ha', haa'⟩ := exists_between ha
-  refine tendsto_cutSum_nhds_zero ha' tendsto_id ?_
-  filter_upwards [eventually_natCast_mul_logTime (one_half_pos.trans ha) b,
-    ((tendsto_log_atTop.comp tendsto_natCast_atTop_atTop).const_mul_atTop
-      (sub_pos.2 haa')).eventually_ge_atTop (-b)] with n hn hlog
-  simp only [Function.comp_apply] at hlog ⊢
-  rw [hn]
-  linarith
+  exact tendsto_cutSum_nhds_zero ha' tendsto_id
+    (eventually_mul_log_le_natCast_mul_logTime haa' b)
 
 end TauCeti.RandomGraph
 
