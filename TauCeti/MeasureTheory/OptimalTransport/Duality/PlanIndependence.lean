@@ -54,7 +54,7 @@ theorem IsCoupling.tendsto_kantorovichDualValue_max_neg_min (hπ : IsCoupling π
   · intro n
     refine ae_of_all _ fun z ↦ ?_
     rw [Real.norm_eq_abs]
-    exact abs_sup_neg_inf_add_sup_neg_inf_le n.cast_nonneg _ _
+    exact abs_neg_sup_inf_add_neg_sup_inf_le n.cast_nonneg _ _
   · refine ae_of_all _ fun z ↦ tendsto_const_nhds.congr' ?_
     filter_upwards [Real.eventually_max_neg_min_eq (φ z.1),
       Real.eventually_max_neg_min_eq (ψ z.2)] with n hx hy

@@ -169,7 +169,7 @@ private theorem rampSum_replicate (d : ℕ) (a : ℤ) (y : ℝ) :
   | succ d ih =>
     rw [List.replicate_succ, rampSum_cons, ih, ← mul_add, Nat.cast_succ, min_comm 1 y,
       min_comm (d : ℝ), min_comm _ y, add_comm (d : ℝ) 1,
-      TauCeti.sup_zero_inf_add zero_le_one d.cast_nonneg]
+      TauCeti.zero_sup_inf_add zero_le_one d.cast_nonneg]
 
 private theorem rampSum_flatMap_replicate (d : ℕ) (l : List ℤ) (x : ℝ) :
     rampSum (l.flatMap (List.replicate d)) (d * x) = d * rampSum l x := by

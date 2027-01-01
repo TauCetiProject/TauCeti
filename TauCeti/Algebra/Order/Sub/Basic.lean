@@ -12,13 +12,13 @@ public import Mathlib.Order.CompleteLattice.Basic
 # Truncated subtraction, infima, and clamping
 
 In a semilattice with ordered subtraction, the positive part `x ↦ (x - t) ⊔ 0` is monotone
-(`TauCeti.monotone_sup_sub_zero`). In a lattice-ordered commutative additive monoid with ordered
+(`TauCeti.monotone_tsub_sup_zero`). In a lattice-ordered commutative additive monoid with ordered
 subtraction and `ExistsAddOfLE` (including lattice-ordered abelian groups as well as `ℕ`, `ℝ≥0`,
 `ℝ≥0∞` and their products), every `a` satisfies `a - a = 0`
-(`TauCeti.sub_self_eq_zero_of_existsAddOfLE`), adding the positive part of `b - a` to `a` gives
-`a ⊔ b` (`TauCeti.add_sup_sub_zero_eq_sup`) and adding it to `a ⊓ b` gives `b`
-(`TauCeti.inf_add_sup_sub_zero_eq_right`). Clamping `t` to `[0, a + b]` for `0 ≤ a` and `0 ≤ b` is
-the sum of clamping `t` to `[0, a]` and clamping `t - a` to `[0, b]` (`TauCeti.sup_zero_inf_add`).
+(`TauCeti.tsub_self_of_existsAddOfLE`), adding the positive part of `b - a` to `a` gives
+`a ⊔ b` (`TauCeti.add_tsub_sup_zero_eq_sup`) and adding it to `a ⊓ b` gives `b`
+(`TauCeti.inf_add_tsub_sup_zero_eq_right`). Clamping `t` to `[0, a + b]` for `0 ≤ a` and `0 ≤ b` is
+the sum of clamping `t` to `[0, a]` and clamping `t - a` to `[0, b]` (`TauCeti.zero_sup_inf_add`).
 
 In a canonically ordered additive commutative monoid, subtracting an element disjoint
 from the minuend leaves the minuend unchanged.
@@ -38,7 +38,7 @@ public section
 namespace TauCeti
 
 /-- The positive part `x ↦ (x - t) ⊔ 0` of `x - t` is monotone in `x`. -/
-theorem monotone_sup_sub_zero {α : Type*} [Add α] [Zero α] [Sub α] [SemilatticeSup α]
+theorem monotone_tsub_sup_zero {α : Type*} [Add α] [Zero α] [Sub α] [SemilatticeSup α]
     [OrderedSub α] (t : α) : Monotone fun x : α ↦ (x - t) ⊔ 0 :=
   fun _ _ hxy ↦ sup_le_sup (tsub_le_iff_right.2 (hxy.trans le_tsub_add)) le_rfl
 
@@ -46,7 +46,7 @@ section ExistsAddOfLE
 
 /-- With ordered subtraction and `ExistsAddOfLE`, subtracting an element from itself gives `0`.
 Neither cancellation, commutativity nor a canonical order is needed. -/
-theorem sub_self_eq_zero_of_existsAddOfLE {α : Type*} [AddMonoid α] [PartialOrder α] [Sub α]
+theorem tsub_self_of_existsAddOfLE {α : Type*} [AddMonoid α] [PartialOrder α] [Sub α]
     [OrderedSub α] [ExistsAddOfLE α] (a : α) : a - a = 0 := by
   have : AddRightMono α := ⟨fun _ _ _ h ↦ tsub_le_iff_right.1 (add_tsub_le_right.trans h)⟩
   have h0 : a - a ≤ 0 := tsub_le_iff_right.2 (zero_add a).ge
@@ -59,14 +59,14 @@ theorem sub_self_eq_zero_of_existsAddOfLE {α : Type*} [AddMonoid α] [PartialOr
     _ = a - a := by rw [add_assoc, ← hu, add_zero]
 
 /-- An element plus the positive part of the excess of another over it is their supremum. -/
-theorem add_sup_sub_zero_eq_sup {α : Type*} [AddCommMonoid α] [SemilatticeSup α] [Sub α]
+theorem add_tsub_sup_zero_eq_sup {α : Type*} [AddCommMonoid α] [SemilatticeSup α] [Sub α]
     [OrderedSub α] [ExistsAddOfLE α] (a b : α) : a + ((b - a) ⊔ 0) = a ⊔ b := by
   have : AddLeftMono α := ⟨fun _ _ _ h ↦ tsub_le_iff_left.1 (add_tsub_le_left.trans h)⟩
   refine le_antisymm ?_ (sup_le (le_add_of_nonneg_right le_sup_right)
     (tsub_le_iff_left.1 le_sup_left))
   calc a + ((b - a) ⊔ 0) ≤ a + (a ⊔ b - a) := add_le_add_right
         (sup_le (tsub_le_tsub_right le_sup_right a)
-          ((sub_self_eq_zero_of_existsAddOfLE a).ge.trans (tsub_le_tsub_right le_sup_left a))) a
+          ((tsub_self_of_existsAddOfLE a).ge.trans (tsub_le_tsub_right le_sup_left a))) a
     _ = a ⊔ b := add_tsub_cancel_of_le le_sup_left
 
 section Lattice
@@ -75,10 +75,10 @@ variable {α : Type*} [AddCommMonoid α] [Lattice α] [Sub α] [OrderedSub α] [
 
 /-- The infimum of two elements plus the positive part of the excess of the second over the first
 is the second. -/
-theorem inf_add_sup_sub_zero_eq_right (a b : α) : a ⊓ b + ((b - a) ⊔ 0) = b := by
+theorem inf_add_tsub_sup_zero_eq_right (a b : α) : a ⊓ b + ((b - a) ⊔ 0) = b := by
   have : AddLeftMono α := ⟨fun _ _ _ h ↦ tsub_le_iff_left.1 (add_tsub_le_left.trans h)⟩
   have h : a ⊓ b + ((b - a ⊓ b) ⊔ 0) = b := by
-    rw [add_sup_sub_zero_eq_sup, sup_eq_right.2 inf_le_right]
+    rw [add_tsub_sup_zero_eq_sup, sup_eq_right.2 inf_le_right]
   refine le_antisymm ((add_le_add_right (sup_le_sup_right (tsub_le_tsub_left inf_le_left b) 0)
     _).trans h.le) ?_
   -- `b` is below both `a + (b - a) ⊔ 0` and `b + (b - a) ⊔ 0`, hence below their infimum.
@@ -88,7 +88,7 @@ theorem inf_add_sup_sub_zero_eq_right (a b : α) : a ⊓ b + ((b - a) ⊔ 0) = b
 
 /-- Clamping `t` to `[0, a + b]` is the sum of clamping `t` to `[0, a]` and clamping the remaining
 time `t - a` to `[0, b]`. -/
-theorem sup_zero_inf_add {a b : α} (ha : 0 ≤ a) (hb : 0 ≤ b) (t : α) :
+theorem zero_sup_inf_add {a b : α} (ha : 0 ≤ a) (hb : 0 ≤ b) (t : α) :
     0 ⊔ (t ⊓ (a + b)) = (0 ⊔ (t ⊓ a)) + (0 ⊔ ((t - a) ⊓ b)) := by
   have : AddLeftMono α := ⟨fun _ _ _ h ↦ tsub_le_iff_left.1 (add_tsub_le_left.trans h)⟩
   -- Clamping `s` to `[0, c]` can be done in either order, even if the lattice is not modular.
@@ -96,7 +96,7 @@ theorem sup_zero_inf_add {a b : α} (ha : 0 ≤ a) (hb : 0 ≤ b) (t : α) :
     refine le_antisymm (sup_le (le_inf le_sup_left hc) (inf_le_inf_right _ le_sup_right)) ?_
     -- Every `y` is `0 ⊓ y + 0 ⊔ y`; compare after adding the invertible element `0 ⊓ s`.
     have hsum (y : α) : 0 ⊓ y + (0 ⊔ y) = y := by
-      simpa only [tsub_zero, sup_comm] using inf_add_sup_sub_zero_eq_right 0 y
+      simpa only [tsub_zero, sup_comm] using inf_add_tsub_sup_zero_eq_right 0 y
     obtain ⟨u, hu⟩ := exists_add_of_le (inf_le_left : 0 ⊓ s ≤ 0)
     have h : 0 ⊓ s + (0 ⊔ s) ⊓ c ≤ 0 ⊓ s + (0 ⊔ (s ⊓ c)) := by
       have hw : 0 ⊓ (s ⊓ c) = 0 ⊓ s := by rw [← inf_assoc, inf_eq_left.2 (inf_le_left.trans hc)]
@@ -110,7 +110,7 @@ theorem sup_zero_inf_add {a b : α} (ha : 0 ≤ a) (hb : 0 ≤ b) (t : α) :
       refine le_antisymm (sup_le (tsub_le_iff_right.2 (sup_le (add_nonneg le_sup_left ha)
         (tsub_le_iff_right.1 le_sup_right))) le_sup_left)
         (sup_le le_sup_right ((tsub_le_tsub_right le_sup_right a).trans le_sup_left))
-    simpa only [h, inf_comm] using inf_add_sup_sub_zero_eq_right a (0 ⊔ t)
+    simpa only [h, inf_comm] using inf_add_tsub_sup_zero_eq_right a (0 ⊔ t)
   refine le_antisymm ?_ (le_inf ((add_le_add_right inf_le_left _).trans hr.le)
     (add_le_add inf_le_right inf_le_right))
   rw [← tsub_le_iff_left]

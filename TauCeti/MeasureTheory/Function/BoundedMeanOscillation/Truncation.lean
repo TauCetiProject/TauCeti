@@ -22,9 +22,9 @@ second-countable pseudometric spaces (`TauCeti.MemBMO.max_min`, `TauCeti.MemVMO.
 without the local-finiteness assumption of the general postcomposition preservation theorems.
 
 For pointwise bounds and agreement, import `TauCeti.Algebra.Order.Group.Lattice`: the clipped
-value has norm at most `|M|` (`TauCeti.abs_sup_inf_le`), and for nonnegative heights at most the
-original norm (`TauCeti.abs_sup_inf_le_abs`). It equals the original value once its absolute
-value is at most the height (`TauCeti.sup_neg_inf_eq_self_of_abs_le`).
+value has norm at most `|M|` (`TauCeti.abs_neg_sup_inf_le`), and for nonnegative heights at most the
+original norm (`TauCeti.abs_neg_sup_inf_le_abs`). It equals the original value once its absolute
+value is at most the height (`TauCeti.neg_sup_inf_eq_self_of_abs_le`).
 `TauCeti.Algebra.Order.Group.Lattice` is re-exported by
 `TauCeti.MeasureTheory.Function.LpSeminorm.Clipping`, which also provides essential
 boundedness (`MeasureTheory.AEStronglyMeasurable.memLp_top_max_min`) and finite-exponent `Lᵖ`
@@ -78,7 +78,7 @@ theorem MemBMO.max_min [SecondCountableTopology X] (hb : MemBMO b μ) {M : ℝ} 
   apply memBMO_iff.2
   refine ⟨hb.locallyIntegrable.mono
     (hcont.comp_aestronglyMeasurable hb.locallyIntegrable.aestronglyMeasurable)
-    (.of_forall fun x ↦ abs_sup_inf_le_abs hM (b x)), ?_⟩
+    (.of_forall fun x ↦ abs_neg_sup_inf_le_abs hM (b x)), ?_⟩
   exact (bmoSeminorm_max_min_le hb.locallyIntegrable.aestronglyMeasurable M).trans_lt
     (ENNReal.mul_lt_top (by finiteness) hb.bmoSeminorm_lt_top)
 

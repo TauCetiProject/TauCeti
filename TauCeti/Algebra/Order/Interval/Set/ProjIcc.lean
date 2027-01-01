@@ -42,7 +42,7 @@ theorem abs_projIcc_sub_projIcc_mul_le (hc : 0 ≤ c) (hc1 : c ≤ 1) (a : R) :
   rcases le_total 0 a with ha | ha
   · exact h0 ha
   · have hodd (b : R) : max (-1) (min 1 (-b)) = -max (-1) (min 1 b) := by
-      simpa only [min_comm] using (TauCeti.neg_sup_neg_inf zero_le_one b).symm
+      simpa only [min_comm] using (TauCeti.neg_neg_sup_inf zero_le_one b).symm
     have := h0 (neg_nonneg.2 ha)
     rwa [mul_neg, hodd, hodd, neg_sub_neg, abs_sub_comm] at this
 

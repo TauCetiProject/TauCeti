@@ -41,7 +41,7 @@ public section
 theorem ENNReal.ofReal_max_neg_min_add_max_neg_min_le {r : ℝ} (hr : 0 ≤ r) (a b : ℝ) :
     ENNReal.ofReal (max (-r) (min a r) + max (-r) (min b r)) ≤ ENNReal.ofReal (a + b) := by
   simpa only [ENNReal.ofReal_max, ENNReal.ofReal_zero, max_eq_left zero_le] using
-    ENNReal.ofReal_le_ofReal (TauCeti.sup_neg_inf_add_sup_neg_inf_le hr a b)
+    ENNReal.ofReal_le_ofReal (TauCeti.neg_sup_inf_add_neg_sup_inf_le hr a b)
 
 /-- A real number is eventually unchanged by truncation to `[-n, n]`. -/
 theorem Real.eventually_max_neg_min_eq (a : ℝ) :
@@ -49,7 +49,7 @@ theorem Real.eventually_max_neg_min_eq (a : ℝ) :
   obtain ⟨N, hN⟩ := exists_nat_ge |a|
   filter_upwards [Filter.eventually_ge_atTop N] with n hn
   rw [min_comm]
-  exact TauCeti.sup_neg_inf_eq_self_of_abs_le (hN.trans (Nat.cast_le.2 hn))
+  exact TauCeti.neg_sup_inf_eq_self_of_abs_le (hN.trans (Nat.cast_le.2 hn))
 
 /-- A real number is eventually unchanged by truncation from below at `-n`. -/
 theorem Real.eventually_max_neg_eq (a : ℝ) :

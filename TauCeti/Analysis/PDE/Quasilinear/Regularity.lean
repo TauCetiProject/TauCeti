@@ -520,7 +520,7 @@ theorem energyFormH1_max_neg_min_eq_of_ae_abs_le {ι : Type*} [Fintype ι]
     (c : EuclideanSpace ℝ ι → ℝ) (v : W1p mu Ω 2) :
     energyFormH1 (fun x => A x (max (-M) (min M (W1p.value u x)))) b c u v =
       energyFormH1 (fun x => A x (W1p.value u x)) b c u v :=
-  energyFormH1_congr_ae (huM.mono fun x hx => by rw [sup_neg_inf_eq_self_of_abs_le hx]) .rfl .rfl
+  energyFormH1_congr_ae (huM.mono fun x hx => by rw [neg_sup_inf_eq_self_of_abs_le hx]) .rfl .rfl
     u v
 
 end TauCeti.PDE

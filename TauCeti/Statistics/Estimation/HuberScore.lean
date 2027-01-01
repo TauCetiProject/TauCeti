@@ -57,7 +57,7 @@ theorem huberScore_def (k x : ℝ) : huberScore k x = max (-k) (min k x) := (rfl
 /-- The Huber score is the identity on `[-k, k]`. -/
 theorem huberScore_of_abs_le {k x : ℝ} (h : |x| ≤ k) : huberScore k x = x := by
   rw [huberScore_def]
-  exact sup_neg_inf_eq_self_of_abs_le h
+  exact neg_sup_inf_eq_self_of_abs_le h
 
 /-- The Huber score is `-k` at and below `-k`. -/
 theorem huberScore_of_le_neg {k x : ℝ} (h : x ≤ -k) : huberScore k x = -k :=
@@ -73,7 +73,7 @@ theorem huberScore_of_ge {k x : ℝ} (hk : 0 ≤ k) (h : k ≤ x) : huberScore k
 
 /-- The Huber score is bounded by the clipping constant. -/
 theorem abs_huberScore_le {k : ℝ} (hk : 0 ≤ k) (x : ℝ) : |huberScore k x| ≤ k :=
-  (abs_sup_inf_le k x).trans_eq (abs_of_nonneg hk)
+  (abs_neg_sup_inf_le k x).trans_eq (abs_of_nonneg hk)
 
 /-- The Huber score is continuous. -/
 @[fun_prop]

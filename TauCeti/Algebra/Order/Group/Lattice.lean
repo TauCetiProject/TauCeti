@@ -21,31 +21,37 @@ absolute value.
 
 In any lattice-ordered additive group (not necessarily commutative), clipping to a symmetric
 interval `[-M, M]` via `(-M) ⊔ (M ⊓ x)` is bounded in absolute value by `|M|`
-(`TauCeti.abs_sup_inf_le`), fixes elements with `|x| ≤ M` (`TauCeti.sup_neg_inf_eq_self_of_abs_le`),
-and for `0 ≤ M` does not increase absolute value (`TauCeti.abs_sup_inf_le_abs`); similarly,
-truncating from below at any nonpositive height does not increase absolute value
-(`TauCeti.abs_sup_le_abs_of_nonpos`).
+(`TauCeti.abs_neg_sup_inf_le`), fixes elements with `|x| ≤ M`
+(`TauCeti.neg_sup_inf_eq_self_of_abs_le`), and for `0 ≤ M` does not increase absolute value
+(`TauCeti.abs_neg_sup_inf_le_abs`); similarly, truncating from below at any nonpositive height does
+not increase absolute value (`TauCeti.abs_sup_le_abs_of_nonpos`).
 
 Clamping to `[-r, r]` is written `(-r) ⊔ (x ⊓ r)` for sums. It leaves a nonnegative sum nonnegative
-when applied to both summands (`TauCeti.add_sup_neg_inf_nonneg`). For `0 ≤ r` it commutes with
-negation (`TauCeti.neg_sup_neg_inf`) and does not increase the positive part or the absolute value
-of a sum (`TauCeti.sup_neg_inf_add_sup_neg_inf_le`, `TauCeti.abs_sup_neg_inf_add_sup_neg_inf_le`).
-These use that every lattice-ordered group, commutative or not, is a distributive lattice
+when applied to both summands (`TauCeti.neg_sup_inf_add_neg_sup_inf_nonneg`). For `0 ≤ r` it
+commutes with negation (`TauCeti.neg_neg_sup_inf`) and does not increase the positive part or the
+absolute value of a sum (`TauCeti.neg_sup_inf_add_neg_sup_inf_le`,
+`TauCeti.abs_neg_sup_inf_add_neg_sup_inf_le`). These use the classical theorem of Birkhoff and Fuchs
+that every lattice-ordered group, commutative or not, is a distributive lattice
 (`Group.toDistribLattice`, `AddGroup.toDistribLattice`).
 
 In a lattice-ordered abelian group, `|x - y| + |y - z| = |x - z|` for `y` between `x ⊓ z` and
 `x ⊔ z` (`TauCeti.abs_sub_add_abs_sub_of_inf_le_of_le_sup`). The median
 `u = 0 ⊔ (a ⊓ b) + 0 ⊓ (a ⊔ b)` of `0`, `a` and `b` is the common initial segment of `a` and `b`:
-it satisfies `|u| + |a - u| = |a|` (`TauCeti.abs_sup_zero_inf_add_inf_zero_sup_add_abs_sub`) and
-`2 • |u| = |a| + |b| - |b - a|` (`TauCeti.two_nsmul_abs_sup_zero_inf_add_inf_zero_sup`).
+it satisfies `|u| + |a - u| = |a|` (`TauCeti.abs_zero_sup_inf_add_zero_inf_sup_add_abs_sub`) and
+`2 • |u| = |a| + |b| - |b - a|` (`TauCeti.two_nsmul_abs_zero_sup_inf_add_zero_inf_sup`).
+
+## References
+
+* G. Birkhoff, *Lattice-ordered groups*, Ann. of Math. (2) 43 (1942), 298–331.
+* L. Fuchs, *Partially ordered algebraic systems*, Pergamon Press, 1963.
 -/
 
 public section
 
-/-- Every lattice-ordered group, commutative or not, is a distributive lattice. The commutative case
-is `CommGroup.toDistribLattice`. -/
+/-- Every lattice-ordered group, commutative or not, is a distributive lattice (Birkhoff 1942,
+Fuchs 1963). The commutative case is `CommGroup.toDistribLattice`. -/
 @[to_additive /-- Every lattice-ordered additive group, commutative or not, is a distributive
-lattice. The commutative case is `AddCommGroup.toDistribLattice`. -/]
+lattice (Birkhoff 1942, Fuchs 1963). The commutative case is `AddCommGroup.toDistribLattice`. -/]
 abbrev Group.toDistribLattice (α : Type*) [Group α] [Lattice α] [MulLeftMono α]
     [MulRightMono α] : DistribLattice α :=
   .ofInfSupLe fun z x y ↦ by
@@ -144,7 +150,7 @@ variable {α : Type*} [AddGroup α] [Lattice α] [AddLeftMono α] [AddRightMono 
 
 /-- The sup-inf clipping formula is bounded by the absolute value of its height,
 including when the height is negative. -/
-theorem abs_sup_inf_le (M x : α) : |(-M) ⊔ (M ⊓ x)| ≤ |M| :=
+theorem abs_neg_sup_inf_le (M x : α) : |(-M) ⊔ (M ⊓ x)| ≤ |M| :=
   abs_le'.2 ⟨sup_le (neg_le_abs M) (inf_le_left.trans (le_abs_self M)),
     ((neg_le_neg_iff.2 le_sup_left).trans_eq (neg_neg M)).trans (le_abs_self M)⟩
 
@@ -154,7 +160,7 @@ theorem abs_sup_le_abs_of_nonpos {a : α} (ha : a ≤ 0) (x : α) : |x ⊔ a| �
     (neg_le_neg_iff.2 le_sup_left).trans (neg_le_abs x)⟩
 
 /-- Clipping to a symmetric interval does not increase absolute value. -/
-theorem abs_sup_inf_le_abs {M : α} (hM : 0 ≤ M) (x : α) :
+theorem abs_neg_sup_inf_le_abs {M : α} (hM : 0 ≤ M) (x : α) :
     |(-M) ⊔ (M ⊓ x)| ≤ |x| := by
   have hM' : -M ≤ 0 := neg_nonpos.2 hM
   rw [sup_comm]
@@ -165,19 +171,19 @@ theorem abs_sup_inf_le_abs {M : α} (hM : 0 ≤ M) (x : α) :
 /-- Clipping to a symmetric interval fixes every element whose absolute value is at most
 its height. -/
 @[simp]
-theorem sup_neg_inf_eq_self_of_abs_le {M x : α} (h : |x| ≤ M) :
+theorem neg_sup_inf_eq_self_of_abs_le {M x : α} (h : |x| ≤ M) :
     (-M) ⊔ (M ⊓ x) = x := by
   rw [inf_eq_right.2 (abs_le'.1 h).1, sup_eq_right.2 (neg_le.1 (abs_le'.1 h).2)]
 
 /-- Negation commutes with clamping to a symmetric interval `[-r, r]`. -/
-theorem neg_sup_neg_inf {r : α} (hr : 0 ≤ r) (x : α) :
+theorem neg_neg_sup_inf {r : α} (hr : 0 ≤ r) (x : α) :
     -((-r) ⊔ (x ⊓ r)) = (-r) ⊔ (-x ⊓ r) := by
   let : DistribLattice α := AddGroup.toDistribLattice α
   rw [neg_sup, neg_neg, neg_inf, inf_sup_left, inf_eq_right.2 ((neg_nonpos.2 hr).trans hr),
     sup_comm, inf_comm]
 
 /-- Clamping two elements with nonnegative sum to `[-r, r]` leaves a nonnegative sum. -/
-theorem add_sup_neg_inf_nonneg {r a b : α} (h : 0 ≤ a + b) :
+theorem neg_sup_inf_add_neg_sup_inf_nonneg {r a b : α} (h : 0 ≤ a + b) :
     0 ≤ ((-r) ⊔ (a ⊓ r)) + ((-r) ⊔ (b ⊓ r)) := by
   let : DistribLattice α := AddGroup.toDistribLattice α
   rw [← neg_le_iff_add_nonneg, neg_sup, neg_neg, neg_inf, inf_sup_left]
@@ -186,9 +192,9 @@ theorem add_sup_neg_inf_nonneg {r a b : α} (h : 0 ≤ a + b) :
 
 /-- Clamping both summands to the same symmetric interval does not increase the positive part of
 their sum. -/
-theorem sup_neg_inf_add_sup_neg_inf_le {r : α} (hr : 0 ≤ r) (a b : α) :
+theorem neg_sup_inf_add_neg_sup_inf_le {r : α} (hr : 0 ≤ r) (a b : α) :
     ((-r) ⊔ (a ⊓ r)) + ((-r) ⊔ (b ⊓ r)) ≤ (a + b) ⊔ 0 := by
-  rw [← le_sub_iff_add_le, sub_eq_add_neg, neg_sup_neg_inf hr]
+  rw [← le_sub_iff_add_le, sub_eq_add_neg, neg_neg_sup_inf hr]
   -- Clamping `a = (a + b) + -b` raises the clamped value of `-b` by at most `(a + b) ⊔ 0`.
   have h (y : α) : y ≤ ((a + b) ⊔ 0) + y := le_add_of_nonneg_left le_sup_right
   refine sup_le (le_sup_left.trans (h _)) ?_
@@ -200,12 +206,12 @@ theorem sup_neg_inf_add_sup_neg_inf_le {r : α} (hr : 0 ≤ r) (a b : α) :
 
 /-- Clamping both summands to the same symmetric interval does not increase the absolute
 value of their sum. -/
-theorem abs_sup_neg_inf_add_sup_neg_inf_le {r : α} (hr : 0 ≤ r) (a b : α) :
+theorem abs_neg_sup_inf_add_neg_sup_inf_le {r : α} (hr : 0 ≤ r) (a b : α) :
     |((-r) ⊔ (a ⊓ r)) + ((-r) ⊔ (b ⊓ r))| ≤ |a + b| := by
-  refine abs_le'.2 ⟨(sup_neg_inf_add_sup_neg_inf_le hr a b).trans
+  refine abs_le'.2 ⟨(neg_sup_inf_add_neg_sup_inf_le hr a b).trans
     (sup_le (le_abs_self _) (abs_nonneg _)), ?_⟩
-  rw [neg_add_rev, neg_sup_neg_inf hr, neg_sup_neg_inf hr]
-  refine (sup_neg_inf_add_sup_neg_inf_le hr (-b) (-a)).trans ?_
+  rw [neg_add_rev, neg_neg_sup_inf hr, neg_neg_sup_inf hr]
+  refine (neg_sup_inf_add_neg_sup_inf_le hr (-b) (-a)).trans ?_
   rw [← neg_add_rev]
   exact sup_le (neg_le_abs _) (abs_nonneg _)
 
@@ -232,7 +238,7 @@ theorem abs_sub_add_abs_sub_of_inf_le_of_le_sup {x y z : α} (h₁ : x ⊓ z ≤
 
 /-- The median `u = 0 ⊔ (a ⊓ b) + 0 ⊓ (a ⊔ b)` of `0`, `a` and `b` lies between `0` and `a`:
 `|u| + |a - u| = |a|`. -/
-theorem abs_sup_zero_inf_add_inf_zero_sup_add_abs_sub (a b : α) :
+theorem abs_zero_sup_inf_add_zero_inf_sup_add_abs_sub (a b : α) :
     |(0 ⊔ (a ⊓ b)) + (0 ⊓ (a ⊔ b))| + |a - ((0 ⊔ (a ⊓ b)) + (0 ⊓ (a ⊔ b)))| = |a| := by
   simpa only [zero_sub, abs_neg, abs_sub_comm a] using
     abs_sub_add_abs_sub_of_inf_le_of_le_sup (x := 0) (z := a)
@@ -241,10 +247,10 @@ theorem abs_sup_zero_inf_add_inf_zero_sup_add_abs_sub (a b : α) :
 
 /-- Twice the absolute value of the median `u = 0 ⊔ (a ⊓ b) + 0 ⊓ (a ⊔ b)` of `0`, `a` and `b` is
 `|a| + |b| - |b - a|`: `u` is the common initial segment of `a` and `b`. -/
-theorem two_nsmul_abs_sup_zero_inf_add_inf_zero_sup (a b : α) :
+theorem two_nsmul_abs_zero_sup_inf_add_zero_inf_sup (a b : α) :
     2 • |(0 ⊔ (a ⊓ b)) + (0 ⊓ (a ⊔ b))| = |a| + |b| - |b - a| := by
-  have ha := abs_sup_zero_inf_add_inf_zero_sup_add_abs_sub a b
-  have hb := abs_sup_zero_inf_add_inf_zero_sup_add_abs_sub b a
+  have ha := abs_zero_sup_inf_add_zero_inf_sup_add_abs_sub a b
+  have hb := abs_zero_sup_inf_add_zero_inf_sup_add_abs_sub b a
   rw [inf_comm b a, sup_comm b a] at hb
   have hsum (y : α) : (0 ⊔ y) + (0 ⊓ y) = y := by rw [add_comm, inf_add_sup, zero_add]
   have hab := abs_sub_add_abs_sub_of_inf_le_of_le_sup (x := b) (z := a)
