@@ -27,7 +27,8 @@ submodules `p(α) V ⊗ 𝔤_α` over the characters `α`.
   `TauCeti.Bialgebra.adDerivation_mapValue_mapDomain_eq_smul_of_mem_tangentTensor`: the same for the
   image of a point under a map of coefficients.
 * `Derivation.adDerivation_mapDomain_eq_smul_of_mem_adjointWeightSpace`: a rational point `t` of
-  `D(M)` acts on the derivations of weight `α` with values in the base ring as multiplication by `α(t)`.
+  `D(M)` acts on the derivations of weight `α` with values in the base ring as multiplication by
+  `α(t)`.
 * `TauCeti.Bialgebra.adTangentValuedIn_mapDomain_eq_iSup`: the weight decomposition of the
   conjugate of the tangent vectors with values in `V` by a point of `D(M)`.
 
