@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Permutation
 public import TauCeti.Combinatorics.Enumerative.MarginMatrix
 public import TauCeti.Data.Fin.Tuple.Standardize
+public import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.Data.Fintype.Sort
 import TauCeti.GroupTheory.Perm.PermCongr
 import TauCeti.Order.Extension.Linear
@@ -40,6 +41,9 @@ its permutation matrix (`TauCeti.levelMatrix_id_id`). So the matrices of natural
 row and column sums equal to `1` are the permutation matrices
 (`Matrix.hasMarginals_one_iff_exists_permMatrix_eq`).
 
+Without monotonicity hypotheses, every matrix of natural numbers with the prescribed row and
+column sums is still realized by a permutation.
+
 ## Main definitions
 
 * `TauCeti.levelMatrix f g w`: the matrix with entries `#{x | f x = i ∧ g (w x) = j}`.
@@ -59,6 +63,8 @@ row and column sums equal to `1` are the permutation matrices
   standardization of the second coordinates of a monotone listing of the pairs `(i, j)` with
   multiplicities `A i j`, after an injective monotone map of the column labels into a linear order.
 * `TauCeti.natCard_perm_and_inv_strictMonoOn_levels_eq_card`: the number of these permutations.
+* `TauCeti.exists_levelMatrix_eq_of_hasMarginals`: existence of a permutation realizing a
+  matrix with the prescribed margins.
 * `Matrix.hasMarginals_one_iff_exists_permMatrix_eq`: a square matrix of natural numbers has all row
   and column sums equal to `1` exactly when it is a permutation matrix.
 
@@ -88,6 +94,13 @@ def levelMatrix (f : X → ι) (g : X → κ) (w : Equiv.Perm X) : Matrix ι κ 
 theorem levelMatrix_apply (f : X → ι) (g : X → κ) (w : Equiv.Perm X) (i : ι) (j : κ) :
     levelMatrix f g w i j = #{x | f x = i ∧ g (w x) = j} :=
   (rfl)
+
+/-- For labellings of a finite type by types with decidable equality, the entry of the level
+matrix at `(i, j)` counts occurrences of `(i, j)` in the family `x ↦ (f x, g (w x))`. -/
+theorem levelMatrix_apply_eq_occCount (f : X → ι) (g : X → κ) (w : Equiv.Perm X)
+    (i : ι) (j : κ) :
+    levelMatrix f g w i j = Function.occCount (fun x ↦ (f x, g (w x))) (i, j) := by
+  simp only [levelMatrix_apply, Function.occCount_eq_card_filter, Prod.mk.injEq]
 
 /-- **Inverting the permutation exchanges the two labellings and transposes the matrix**: the
 transpose of `levelMatrix f g w` is `levelMatrix g f w⁻¹`. -/
@@ -321,6 +334,41 @@ theorem natCard_perm_and_inv_strictMonoOn_levels_eq_card (hf : Monotone f) (hg :
   rw [Nat.card_congr (levelMatrixEquiv hf hg), card_marginMatrices]
 
 end Equiv
+
+section Realization
+
+variable {X ι κ : Type*} [Fintype X] [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ]
+
+/-- Every matrix over ℕ with the given level-set sizes as margins is realized by a permutation.
+The domain is finite and the labellings take values in finite types with decidable equality. -/
+theorem exists_levelMatrix_eq_of_hasMarginals (f : X → ι) (g : X → κ) {A : Matrix ι κ ℕ}
+    (hA : A.HasMarginals (fun i ↦ #{x | f x = i}) (fun j ↦ #{x | g x = j})) :
+    ∃ w : Equiv.Perm X, levelMatrix f g w = A := by
+  -- Sort the labellings independently, then transport the permutation back.
+  let e := (Fintype.equivFin X).symm
+  let : LinearOrder ι := LinearOrder.lift' (Fintype.equivFin ι) (Fintype.equivFin ι).injective
+  let : LinearOrder κ := LinearOrder.lift' (Fintype.equivFin κ) (Fintype.equivFin κ).injective
+  let s := Tuple.sort (f ∘ e)
+  let t := Tuple.sort (g ∘ e)
+  have hA' : A.HasMarginals (fun i ↦ #{x | (f ∘ e ∘ s) x = i})
+      (fun j ↦ #{x | (g ∘ e ∘ t) x = j}) := by
+    convert hA using 1 <;> funext b
+    · exact card_equiv (s.trans e) fun _ ↦ by simp [mem_filter]
+    · exact card_equiv (t.trans e) fun _ ↦ by simp [mem_filter]
+  let v := (levelMatrixEquiv (Tuple.monotone_sort (f ∘ e))
+    (Tuple.monotone_sort (g ∘ e))).symm ⟨A, hA'⟩
+  have hv : levelMatrix (f ∘ e ∘ s) (g ∘ e ∘ t) v = A :=
+    levelMatrix_levelMatrixEquiv_symm (Tuple.monotone_sort (f ∘ e))
+      (Tuple.monotone_sort (g ∘ e)) ⟨A, hA'⟩
+  refine ⟨e.permCongr (t * v.val * s⁻¹), ?_⟩
+  rw [levelMatrix_permCongr, ← hv]
+  ext i j
+  simp only [levelMatrix_apply]
+  refine (card_equiv s fun x ↦ ?_).symm
+  rw [mem_filter, mem_filter]
+  simp [Equiv.Perm.mul_apply, Equiv.Perm.inv_def]
+
+end Realization
 
 end TauCeti
 
