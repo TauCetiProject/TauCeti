@@ -454,7 +454,7 @@ theorem homEquiv_symm_base_comp_yOneQuotientπ_eq_iff_of_j_ne {k : Type u} [Fiel
       ∃ a ∈ H ⊔ Subgroup.zpowers (-1), (gammaOneDiamondHom a).app _ α' = α := by
   refine (homEquiv_symm_base_comp_yOneQuotientπ_eq_iff hN h4 H s E E α α').trans ⟨?_, ?_⟩
   · rintro ⟨a, ha, σ, hσ, h⟩
-    obtain hσ | hσ := EllObj.hom_eq_id_or_eq_negIso_hom h0 h1 σ hσ
+    obtain hσ | hσ := EllObj.hom_eq_id_or_eq_negIso_hom h0 h1 σ.hom hσ
     · exact ⟨a, Subgroup.mem_sup_left ha, by rwa [hσ, op_id, Functor.map_id_apply] at h⟩
     · refine ⟨a * -1, Subgroup.mul_mem_sup ha (Subgroup.mem_zpowers _), ?_⟩
       rwa [hσ, gammaOne_map_negIso_hom, gammaOneDiamondHom_app_gammaOneDiamondHom_app_apply,
@@ -489,7 +489,7 @@ theorem baseChangeMap_gammaOneQuotientRestrictIso_inv :
 
 /-- The projections `Y₁(N) ⟶ Y_H` over `B'` and over `B` are compatible with the base change
 maps. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem yOneQuotientπ_comp_yOneQuotientBaseChangeMap :
     yOneQuotientπ hN' h4 H ≫ yOneQuotientBaseChangeMap hN h4 H hN' p =
       (yOneCoarseModuliData hN' h4).baseChangeMap (yOneCoarseModuliData hN h4)
@@ -517,6 +517,13 @@ theorem isPullback_yOneQuotientBaseChangeMap :
   rw [yOneQuotientCoarseModuliData_structureMap, yOneQuotientCoarseModuliData_structureMap] at h
   -- the coarse moduli schemes are `Y_H`, by `yOneQuotientCoarseModuliData_M`
   exact h
+
+/-- The base change map of `Y_H` lies over `p`. -/
+@[reassoc (attr := simp)]
+theorem yOneQuotientBaseChangeMap_comp_yOneQuotientToBase :
+    yOneQuotientBaseChangeMap hN h4 H hN' p ≫ yOneQuotientToBase hN h4 H =
+      yOneQuotientToBase hN' h4 H ≫ p :=
+  (isPullback_yOneQuotientBaseChangeMap hN h4 H hN' p).w
 
 end BaseChange
 
@@ -684,23 +691,24 @@ theorem isPullback_yOneQuotientToJLine {R' : Type u} [CommRing R']
   isPullback_toJLine _ φ _ _ (isPullback_baseChangeMap_gammaOneQuotient hN H (by omega) _ _
     (gammaOneQuotientRestrictIso hN H hN' _).symm) (classify_baseChangeMap _ _ _)
 
+/-- The base change maps of `Y_H` are compatible with the `j`-maps. -/
+@[reassoc (attr := simp)]
+theorem yOneQuotientBaseChangeMap_comp_yOneQuotientToJLine {R' : Type u} [CommRing R']
+    (hN' : ∀ b : Spec (.of R'), (N : (Spec (.of R')).residueField b) ≠ 0) (φ : R →+* R') :
+    yOneQuotientBaseChangeMap hN h4 H hN' (Spec.map (CommRingCat.ofHom φ)) ≫
+        yOneQuotientToJLine hN h4 H =
+      yOneQuotientToJLine hN' h4 H ≫ Spec.map (CommRingCat.ofHom (mapRingHom φ)) :=
+  (isPullback_yOneQuotientToJLine hN h4 H hN' φ).w
+
 /-- **The `j`-map of `Y_H` is finite**, over every ring in which `N` is invertible. The ring need
 not be Noetherian, since the `j`-map is the base change of that over `ℤ[1/N]`. -/
 instance isFinite_yOneQuotientToJLine : IsFinite (yOneQuotientToJLine hN h4 H) := by
-  have h {R₀ : Type u} [CommRing R₀] [IsNoetherianRing R₀]
-      (hN₀ : ∀ b : Spec (.of R₀), (N : (Spec (.of R₀)).residueField b) ≠ 0) (φ : R₀ →+* R) :
-      IsFinite (yOneQuotientToJLine hN h4 H) :=
-    have : IsFinite (yOneQuotientToJLine hN₀ h4 H) := by
-      rw [← yOneQuotientCoarseModuliData_toJLine]
-      exact isFinite_toJLine _ _ (hasProperty_isFinite_gammaOneQuotientRelRepData hN₀ H)
-    MorphismProperty.of_isPullback (isPullback_yOneQuotientToJLine hN₀ h4 H hN φ) this
-  have : Scheme.IsInvertibleOn N (Spec (.of R)) :=
-    (Scheme.isInvertibleOn_iff_forall_residueField_ne_zero _ _).mpr hN
-  have : IsNoetherianRing (Localization.Away (N : ULift.{u} ℤ)) :=
-    IsLocalization.isNoetherianRing (.powers (N : ULift.{u} ℤ)) _
-      (isNoetherianRing_of_ringEquiv ℤ ULift.ringEquiv.symm)
-  exact h Scheme.natCast_residueField_Spec_localizationAway_ne_zero
-    (Spec.preimage ((Spec (.of R)).toSpecIntLocalization N)).hom
+  obtain ⟨R₀, _, _, _, _, hN₀, ⟨φ⟩⟩ :=
+    Scheme.exists_ringHom_of_forall_natCast_residueField_ne_zero hN
+  have : IsFinite (yOneQuotientToJLine hN₀ h4 H) := by
+    rw [← yOneQuotientCoarseModuliData_toJLine]
+    exact isFinite_toJLine _ _ (hasProperty_isFinite_gammaOneQuotientRelRepData hN₀ H)
+  exact MorphismProperty.of_isPullback (isPullback_yOneQuotientToJLine hN₀ h4 H hN φ) this
 
 /-- **The `j`-map of the coarse moduli scheme `Y_H` is flat**, over every ring in which `N` is
 invertible: the problem `[Γ₁(N)]/H` is a quotient of `[Γ(N)]`

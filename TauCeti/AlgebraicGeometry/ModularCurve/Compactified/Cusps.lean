@@ -203,8 +203,8 @@ private theorem exists_finrank_xOneQuotientCuspsToBase_eq (s : Spec (.of R)) :
       (xOneQuotientCuspsToBase hN h4 H).finrank s = (yOneQuotientToJLine hN h4 H).finrank x := by
   let x : Spec (.of R[X]) := Spec.map (CommRingCat.ofHom (evalRingHom 0)) s
   have hx : Spec.map (CommRingCat.ofHom (C : R →+* R[X])) x = s := by
-    rw [← Scheme.Hom.comp_apply, ← Spec.map_comp, ← CommRingCat.ofHom_comp,
-      show (evalRingHom 0).comp C = RingHom.id R from eval₂RingHom_comp_C _ _]
+    have h : (evalRingHom 0).comp C = RingHom.id R := RingHom.ext fun _ ↦ eval_C
+    rw [← Scheme.Hom.comp_apply, ← Spec.map_comp, ← CommRingCat.ofHom_comp, h]
     simp
   exact ⟨x, by rw [← finrank_xOneQuotientCuspsToBase, hx]⟩
 

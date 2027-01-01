@@ -70,7 +70,7 @@ private theorem forall_eq_or_forall_eq_inv {σ : (MulAut A)ᵐᵒᵖ}
     DFunLike.congr_fun ((congrArg (fun α ↦ (naiveLevelEquiv _ α).val) hα).trans
       (naiveLevelEquiv_naiveLevelAction_hom_app σ _ α)) a
   have hinj := (naiveLevelEquiv _ α).property.injective
-  obtain h | h := EllObj.hom_eq_id_or_eq_negIso_hom h0 h1 e he
+  obtain h | h := EllObj.hom_eq_id_or_eq_negIso_hom h0 h1 e.hom he
   · refine .inl fun a ↦ hinj ((hσ a).symm.trans ?_)
     rw [h, op_id, Functor.map_id_apply]
   · exact .inr fun a ↦ hinj ((hσ a).symm.trans (h ▸ naiveLevelEquiv_map_negIso_hom _ α a))

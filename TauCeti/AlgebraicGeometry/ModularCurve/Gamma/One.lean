@@ -9,8 +9,6 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.ExactOrder.Sch
 public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Restrict
 public import TauCeti.NumberTheory.ArithmeticFunction.JordanTotient
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.ExactOrder.Comparison
-import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.NaiveExactOrder.Basic
-import TauCeti.AlgebraicGeometry.ResidueField
 
 /-!
 # The moduli problem `[Γ₁(N)]`
@@ -289,10 +287,8 @@ theorem natCard_gammaOne_obj {K : Type u} [Field K] [IsSepClosed K] (hN : (N : K
     (s : Spec (.of K) ⟶ B) (E : EllipticCurveGeom (Spec (.of K))) :
     (Nat.card ((gammaOne B N).obj (op ⟨_, s, E⟩)) : ℤ) =
       ArithmeticFunction.jordanTotient 2 N := by
-  rw [← E.natCard_isOfNaiveExactOrder hN, Nat.card_congr (gammaOneEquiv _)]
-  exact congrArg _ (Nat.card_congr (Equiv.subtypeEquivRight fun P ↦
-    E.isOfExactOrder_iff_isOfNaiveExactOrder fun x ↦
-      (Spec.natCast_residueField_ne_zero_iff x).mpr hN))
+  rw [Nat.card_congr (gammaOneEquiv _)]
+  exact E.natCard_isOfExactOrder hN
 
 /-- An `S`-point of exact order one is the zero section, so an object of `Ell/B` has exactly one
 `[Γ₁(1)]`-structure. -/

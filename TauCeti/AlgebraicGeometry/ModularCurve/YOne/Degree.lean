@@ -135,7 +135,8 @@ private theorem finrank_yOneQuotientToJLine_mul_natCard_of_isDomain [IsDomain R]
     have h := (Scheme.ΓSpecIso (.of L)).commRingCatIsoToRingEquiv.symm.injective
       ((map_natCast _ n).trans hv)
     exact X_ne_C (n : R) <| FaithfulSMul.algebraMap_injective R[X] L <| h.symm.trans (by simp)
-  rw [← Scheme.Hom.natCard_comp_eq_finrank _ L, ← hE]
+  rw [← Scheme.Hom.numberOfRationalPoints_eq_finrank _ L, Scheme.Hom.numberOfRationalPoints_def,
+    ← hE]
   exact natCard_yOneQuotient_mul_natCard hN h4 H _ (mod_cast hj 0) (mod_cast hj 1728)
 
 /-- **The degree of the `j`-map of `Y_H`**: the rank of the finite flat morphism `Y_H ⟶ 𝔸¹_R` at
@@ -145,26 +146,10 @@ theorem finrank_yOneQuotientToJLine_mul_natCard (x : Spec (.of R[X])) :
     ((yOneQuotientToJLine hN h4 H).finrank x *
       Nat.card (H ⊔ Subgroup.zpowers (-1) : Subgroup (ZMod N)ˣ) : ℤ) =
         ArithmeticFunction.jordanTotient 2 N := by
-  have h {R₀ : Type u} [CommRing R₀] [IsDomain R₀] [CharZero R₀]
-      (hN₀ : ∀ b : Spec (.of R₀), (N : (Spec (.of R₀)).residueField b) ≠ 0) (φ : R₀ →+* R) :
-      ((yOneQuotientToJLine hN h4 H).finrank x *
-        Nat.card (H ⊔ Subgroup.zpowers (-1) : Subgroup (ZMod N)ˣ) : ℤ) =
-          ArithmeticFunction.jordanTotient 2 N := by
-    rw [Scheme.Hom.finrank_of_isPullback _ _ _ _ (isPullback_yOneQuotientToJLine hN₀ h4 H hN φ) x]
-    exact finrank_yOneQuotientToJLine_mul_natCard_of_isDomain hN₀ h4 H _
-  -- the ring `R` is an algebra over `ℤ[1/N]`
-  have : Scheme.IsInvertibleOn N (Spec (.of R)) :=
-    (Scheme.isInvertibleOn_iff_forall_residueField_ne_zero _ _).mpr hN
-  have : CharZero (ULift.{u} ℤ) :=
-    charZero_of_injective_ringHom (f := (ULift.ringEquiv (R := ℤ)).symm.toRingHom)
-      ULift.up_injective
-  have hle : Submonoid.powers (N : ULift.{u} ℤ) ≤ nonZeroDivisors _ :=
-    powers_le_nonZeroDivisors_of_noZeroDivisors (Nat.cast_ne_zero.mpr (NeZero.ne N))
-  have : IsDomain (Localization.Away (N : ULift.{u} ℤ)) := IsLocalization.isDomain_localization hle
-  have : CharZero (Localization.Away (N : ULift.{u} ℤ)) :=
-    charZero_of_injective_algebraMap (IsLocalization.injective _ hle)
-  exact h Scheme.natCast_residueField_Spec_localizationAway_ne_zero
-    (Spec.preimage ((Spec (.of R)).toSpecIntLocalization N)).hom
+  obtain ⟨R₀, _, _, _, _, hN₀, ⟨φ⟩⟩ :=
+    Scheme.exists_ringHom_of_forall_natCast_residueField_ne_zero hN
+  rw [Scheme.Hom.finrank_of_isPullback _ _ _ _ (isPullback_yOneQuotientToJLine hN₀ h4 H hN φ) x]
+  exact finrank_yOneQuotientToJLine_mul_natCard_of_isDomain hN₀ h4 H _
 
 /-- **The `j`-map of `Y_H` has constant rank**, also when `Spec R` is not connected. -/
 theorem finrank_yOneQuotientToJLine_eq (x y : Spec (.of R[X])) :

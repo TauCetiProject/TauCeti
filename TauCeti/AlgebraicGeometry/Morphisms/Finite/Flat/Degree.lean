@@ -10,6 +10,7 @@ public import Mathlib.FieldTheory.IsSepClosed
 public import Mathlib.FieldTheory.Perfect
 public import Mathlib.LinearAlgebra.Dimension.Localization
 public import TauCeti.AlgebraicGeometry.Morphisms.Affine.Degree
+public import TauCeti.AlgebraicGeometry.RationalPoint.Count
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
 import TauCeti.RingTheory.Etale.Reduced
 import TauCeti.RingTheory.Spectrum.Prime.FreeLocus
@@ -44,7 +45,7 @@ structure on `K(X)` over `K(Y)`, which would clash with `Algebra.id` for an endo
 
 If the source is only reduced, and the target is the spectrum of a domain whose fraction field is
 perfect, then the generic fibre is étale and the rank is the number of its geometric points
-(`AlgebraicGeometry.Scheme.Hom.natCard_comp_eq_finrank`).
+(`AlgebraicGeometry.Scheme.Hom.numberOfRationalPoints_eq_finrank`).
 
 ## Main results
 
@@ -53,8 +54,9 @@ perfect, then the generic fibre is étale and the rank is the number of its geom
 * `AlgebraicGeometry.Scheme.Hom.finrank_eq_finrank_fieldRange_functionFieldMap`: the rank of a
   finite flat dominant morphism of integral schemes is the degree `[K(X) : f^* K(Y)]` at every
   point.
-* `AlgebraicGeometry.Scheme.Hom.natCard_comp_eq_finrank`: the rank of a finite flat morphism from a
-  reduced scheme is the number of geometric points over the generic point.
+* `AlgebraicGeometry.Scheme.Hom.numberOfRationalPoints_eq_finrank`: the rank of a finite flat
+  morphism from a reduced scheme to the spectrum of a domain `D` with perfect fraction field is the
+  number of points with values in a separably closed field containing `D`.
 
 ## References
 
@@ -122,12 +124,12 @@ theorem Scheme.Hom.finrank_eq_finrank_fieldRange_functionFieldMap (f : X ⟶ Y) 
 a domain with perfect fraction field, and `f : X ⟶ Spec D` a finite flat morphism with `X` reduced.
 Then the rank of `f` at every point of `Spec D` is the number of points of `X` with values in a
 separably closed field `L` containing `D` which lie over `Spec L ⟶ Spec D`. -/
-theorem Scheme.Hom.natCard_comp_eq_finrank {D : Type u} [CommRing D] [IsDomain D]
+theorem Scheme.Hom.numberOfRationalPoints_eq_finrank {D : Type u} [CommRing D] [IsDomain D]
     [PerfectField (FractionRing D)] {X : Scheme.{u}} [IsReduced X] (f : X ⟶ Spec (.of D))
     [IsFinite f] [Flat f] (L : Type u) [Field L] [IsSepClosed L] [Algebra D L] [FaithfulSMul D L]
     (y : Spec (.of D)) :
-    Nat.card {x : Spec (.of L) ⟶ X // x ≫ f = Spec.map (CommRingCat.ofHom (algebraMap D L))} =
-      f.finrank y := by
+    f.numberOfRationalPoints L = f.finrank y := by
+  rw [Scheme.Hom.numberOfRationalPoints_def]
   have : IsAffine X := isAffine_of_isAffineHom f
   wlog hX : ∃ A : CommRingCat.{u}, X = Spec A generalizing X
   · rw [← Scheme.Hom.finrank_comp_left_of_isIso X.isoSpec.inv f,
