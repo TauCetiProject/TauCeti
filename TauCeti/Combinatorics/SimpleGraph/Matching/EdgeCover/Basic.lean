@@ -25,9 +25,10 @@ vertex (there is no edge cover) and when `V` is infinite (every edge cover is in
 The two inequalities of Gallai's identity come from two constructions, neither of which needs
 `V` to be finite.
 
-* A matching `M` extends to an edge cover by adding, at each vertex it leaves unmatched, one edge of
-  `G` at that vertex; this cover has at most `|M| + |V \ V(M)|` edges, and for a maximum matching
-  that number is `n − ν(G)`.
+* If every vertex of `G` has a neighbour, a matching `M` extends to an edge cover by adding, at each
+  vertex it leaves unmatched, one edge of `G` at that vertex; this cover has at most
+  `|M| + |V \ V(M)|` edges. When `V` is finite and `M` is a maximum matching, that number is
+  `n − ν(G)`.
 * Every set `F` of edges of `G` contains a matching `M` with `|V(F)| ≤ |M| + |F|`, where `V(F)` is
   the set of vertices lying on an edge of `F`. The bound is trivial when `F` is infinite. When `F`
   is finite, add its edges one at a time: an edge with both ends new to `V(F)` extends the
