@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.GroupAction.FixingSubgroup
+public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Basic
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Stabilizer
 public import TauCeti.Geometry.Lie.Subgroup.LieAlgebra
 import TauCeti.Geometry.Lie.Adjoint.Exponential.Formula
@@ -29,6 +30,8 @@ elements of `S` under the adjoint representation (`TauCeti.Lie.adjointCentralize
   centralizer of `S`.
 * `TauCeti.Lie.mem_lieSubalgebraOfSubgroup_inf_adjointCentralizer`: the Lie algebra of
   `K ∩ Z_G(S)`, for a closed subgroup `K`.
+* `TauCeti.Lie.toSubmodule_lieSubalgebraOfSubgroup_adjointCentralizer`: the Lie algebra of `Z_G(𝔞)`
+  is the restricted root space of `0`.
 -/
 
 public noncomputable section
@@ -100,5 +103,21 @@ theorem mem_lieSubalgebraOfSubgroup_inf_adjointCentralizer {K : Subgroup G}
       Z ∈ lieSubalgebraOfSubgroup (I := I) K ∧ ∀ X ∈ S, ⁅Z, X⁆ = 0 := by
   rw [lieSubalgebraOfSubgroup_inf hK (isClosed_adjointCentralizer S), LieSubalgebra.mem_inf,
     mem_lieSubalgebraOfSubgroup_adjointCentralizer]
+
+/-! ### The centralizer of a subspace -/
+
+/-- The Lie algebra of the centralizer of a subspace `𝔞` in `G` is the centralizer `𝔤₀` of `𝔞` in
+`𝔤`, the restricted root space of `0`. -/
+theorem toSubmodule_lieSubalgebraOfSubgroup_adjointCentralizer
+    (𝔞 : Submodule ℝ (LeftInvariantDerivation I G)) :
+    (lieSubalgebraOfSubgroup (I := I)
+      (adjointCentralizer (𝔞 : Set (LeftInvariantDerivation I G)))).toSubmodule =
+        𝔞.restrictedRootSpace 0 := by
+  ext X
+  rw [LieSubalgebra.mem_toSubmodule, mem_lieSubalgebraOfSubgroup_adjointCentralizer,
+    Submodule.mem_restrictedRootSpace_zero]
+  refine ⟨fun h Y ↦ ?_, fun h Y hY ↦ ?_⟩
+  · rw [← lie_skew, h Y Y.property, neg_zero]
+  · rw [← lie_skew, h ⟨Y, hY⟩, neg_zero]
 
 end TauCeti.Lie

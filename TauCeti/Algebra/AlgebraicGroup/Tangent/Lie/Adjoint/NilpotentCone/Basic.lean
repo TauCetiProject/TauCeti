@@ -862,17 +862,17 @@ end ConnectedUnbundled
 
 section Scaled
 
-variable {k : Type u} {H : Type v} [Field k] [CommRing H] [HopfAlgebra k H]
+variable {k : Type u} {H : Type v} [CommRing k] [IsDomain k] [CommRing H] [HopfAlgebra k H]
   [Module.Finite k (Bialgebra.CotangentSpace k H)]
+  [Module.Projective k (Bialgebra.CotangentSpace k H)]
 
-/-- **An element scaled by the adjoint action is nilpotent.** If `Ad(g) x = c x` for a rational
-point `g` and a scalar `c` that is not a root of unity, then `ad x` is nilpotent. The field may have
-any characteristic. -/
+/-- Suppose the cotangent module of an affine group over a domain is finite projective.
+If `Ad(g) x = c • x` for a point `g` and `c` is not a root of unity, then `ad x` is nilpotent. -/
 theorem isNilpotent_ad_of_basePointsRepresentation_eq_smul {g : WithConv (H →ₐ[k] k)}
     {x : Module.Dual k (Bialgebra.CotangentSpace k H)} {c : k} (hc : ¬IsOfFinOrder c)
     (h : Comodule.basePointsRepresentation _ g x = c • x) :
     IsNilpotent (LieAlgebra.ad k _ x) := by
-  refine (Algebra.IsIntegral.isIntegral (R := k) _).isNilpotent_of_mul_eq_smul_mul
+  refine (Algebra.IsIntegral.isIntegral (R := k) _).isAlgebraic.isNilpotent_of_mul_eq_smul_mul
     ((Group.isUnit g).map (Comodule.basePointsRepresentation (H := H) _)) hc ?_
   ext y
   simp [h]

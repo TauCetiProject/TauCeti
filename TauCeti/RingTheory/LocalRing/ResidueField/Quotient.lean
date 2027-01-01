@@ -39,6 +39,8 @@ identifies `ResidueField R` with `L` as an `R₀`-algebra. More generally, a rin
   vanishes on the maximal ideal.
 * `TauCeti.charP_of_maximalIdeal_le_ker`: a nonzero ring receiving such a homomorphism has the
   characteristic of the residue field.
+* `TauCeti.maximalIdeal_le_ker_algebraMap`: if a generator of the maximal ideal vanishes in an
+  `R`-algebra, then so does the maximal ideal.
 * `IsLocalRing.add_pow_natCard_residueField_pow`: if the maximal ideal vanishes in an `R`-algebra
   and the residue field has `q` elements, the `q ^ n`-th power map of the algebra is additive.
   `IsLocalRing.sub_pow_natCard_residueField_pow` is the version for differences.
@@ -120,6 +122,14 @@ ideal has the characteristic of the residue field. -/
 theorem charP_of_maximalIdeal_le_ker {B : Type*} [Semiring B] [Nontrivial B] {f : R →+* B}
     (hf : maximalIdeal R ≤ RingHom.ker f) (p : ℕ) [CharP (ResidueField R) p] : CharP B p :=
   charP_of_injective_ringHom (residueFieldLift f hf).injective p
+
+/-- If an element whose principal ideal contains the maximal ideal vanishes in an `R`-algebra, then
+the maximal ideal vanishes in this algebra. By `Subalgebra.ker_algebraMap` it also vanishes in every
+subalgebra. -/
+theorem maximalIdeal_le_ker_algebraMap {R : Type*} [CommSemiring R] [IsLocalRing R] {A : Type*}
+    [Semiring A] [Algebra R A] {π : R} (hπ : maximalIdeal R ≤ Ideal.span {π})
+    (h : algebraMap R A π = 0) : maximalIdeal R ≤ RingHom.ker (algebraMap R A) :=
+  hπ.trans ((Ideal.span_singleton_le_iff_mem _).2 (RingHom.mem_ker.2 h))
 
 /-- The cast cardinality of the residue field lies in the maximal ideal. When the residue field
 is infinite, `Nat.card` is zero. -/

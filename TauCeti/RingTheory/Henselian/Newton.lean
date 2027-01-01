@@ -28,10 +28,17 @@ times `c + Y + Y² H(Y)`, a polynomial with the simple root `0` modulo `J`. Hens
 root `t ∈ J`, and `t (1 + t H(t)) = -c` with `1 + t H(t)` a unit, because `J` lies in the Jacobson
 radical; so `t` is a unit multiple of `c`.
 
+For a bound on the derivative in terms of powers of `J`, divide the value by the derivative
+twice. The first quotient controls the precision of the root. The second lies in `J` and
+supplies the input to Newton's lemma.
+
 ## Main results
 
 * `TauCeti.HenselianRing.exists_isRoot_add_mul_of_eval_eq_mul`: Newton's lemma: if
   `f(a) = f'(a) ^ 2 * c` with `c ∈ J`, then `f` has a root `a + f'(a) * c * s` for some unit `s`.
+
+* `TauCeti.HenselianRing.exists_isRoot_sub_mem_pow`: if `J ^ h ⊆ (f'(a))` and
+  `f(a) ∈ J ^ n` with `2 * h < n`, a root is congruent to `a` modulo `J ^ (n - h)`.
 
 ## References
 
@@ -75,5 +82,25 @@ theorem exists_isRoot_add_mul_of_eval_eq_mul {f : R[X]} {a c : R} (hc : c ∈ J)
     rw [mul_neg, eq_neg_iff_add_eq_zero, ← u.mul_inv_cancel_left t, hu]
     linear_combination (↑u⁻¹ : R) * ht0
   rw [IsRoot, mul_assoc, ← htu, hft, ht0, mul_zero]
+
+/-- If the derivative at `a` generates an ideal containing `J ^ h` and the value at `a` lies
+in `J ^ n` with `2 * h < n`, there is a root congruent to `a` modulo `J ^ (n - h)`. -/
+theorem exists_isRoot_sub_mem_pow {f : R[X]} {a : R} {h n : ℕ} (hn : 2 * h < n)
+    (ha : f.eval a ∈ J ^ n) (hd : J ^ h ≤ Ideal.span {f.derivative.eval a}) :
+    ∃ b, f.IsRoot b ∧ b - a ∈ J ^ (n - h) := by
+  have split {m : ℕ} (hm : h ≤ m) :
+      J ^ m ≤ Ideal.span {f.derivative.eval a} * J ^ (m - h) := by
+    calc
+      J ^ m = J ^ h * J ^ (m - h) := by rw [← pow_add, Nat.add_sub_of_le hm]
+      _ ≤ _ := Ideal.mul_mono_left hd
+  obtain ⟨z, hz, he⟩ := Ideal.mem_span_singleton_mul.mp (split (by omega) ha)
+  obtain ⟨c, hc, hc'⟩ := Ideal.mem_span_singleton_mul.mp (split (by omega) hz)
+  have hcJ : c ∈ J := by
+    simpa only [pow_one] using (Ideal.pow_le_pow_right (m := 1) (by omega) hc)
+  obtain ⟨s, -, hs⟩ := exists_isRoot_add_mul_of_eval_eq_mul hcJ (f := f) (a := a)
+    (by rw [sq, mul_assoc, hc', he])
+  refine ⟨_, hs, ?_⟩
+  rw [add_sub_cancel_left, hc']
+  exact (J ^ (n - h)).mul_mem_right s hz
 
 end TauCeti.HenselianRing

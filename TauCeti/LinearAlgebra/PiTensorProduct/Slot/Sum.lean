@@ -152,14 +152,17 @@ it is the differential of the tensor product of complexes. -/
 noncomputable def slotSum (f : ∀ i, Module.End R (M i)) : Module.End R (⨂[R] i, M i) :=
   ∑ i, PiTensorProduct.map (update (fun _ ↦ LinearMap.id) i (f i))
 
+/-- The slot sum applied to an arbitrary tensor. -/
+theorem slotSum_apply (f : ∀ i, Module.End R (M i)) (x : ⨂[R] i, M i) :
+    slotSum ι f x = ∑ i, PiTensorProduct.map (update (fun _ ↦ LinearMap.id) i (f i)) x := by
+  rw [slotSum, LinearMap.sum_apply]
+
 /-- On a pure tensor, the slot sum applies `f` to each factor in turn. -/
 @[simp]
 theorem slotSum_tprod (f : ∀ i, Module.End R (M i)) (m : ∀ i, M i) :
     slotSum ι f (PiTensorProduct.tprod R m) =
       ∑ i, PiTensorProduct.tprod R (update m i (f i (m i))) := by
-  simp only [slotSum, LinearMap.sum_apply, PiTensorProduct.map_tprod]
-  refine Finset.sum_congr rfl fun i _ ↦ congrArg _ (funext fun j ↦ ?_)
-  rcases eq_or_ne j i with rfl | hj <;> simp [*]
+  simp only [slotSum_apply, map_update_tprod]
 
 /-- If all endomorphisms outside one slot vanish then the slot sum acts in that slot
 and leaves the other factors unchanged. -/
