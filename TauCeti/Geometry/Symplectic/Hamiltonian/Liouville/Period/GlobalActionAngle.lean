@@ -113,7 +113,7 @@ In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibrati
 * `periodLattice_eq_closure_developingForm`: exact period forms `p • da_j` spanning the period
   lattice are the developing forms of `a`.
 * `latticeMonodromyHom_eq_one_of_periodLattice_eq_closure_smul_mfderiv`: exact period forms
-  `p • da_j` spanning the period lattice force trivial linear monodromy.
+  `p • da_j` spanning the period lattice at a point force trivial linear monodromy there.
 * `exists_actionAngle_iff`, `exists_injective_actionAngle_iff`: Duistermaat's criterion for
   action–angle coordinates on `B × Tⁿ` and for global action–angle coordinates.
 * `exists_mfderiv_eq_mulVec_of_actionAngle`: the differentials of the actions of two charts differ
@@ -292,29 +292,34 @@ theorem periodLattice_eq_closure_developingForm (ha : ContMDiff J 𝓘(ℝ, ι �
   -- `comp_apply` (by `rw` or `simp`) produces a motive that is not type-correct.
   exact (degreeOneEquiv_developingForm_apply p ⟨a, ha⟩ j b v).symm
 
-/-- **Exact period forms force trivial monodromy.** If the period lattice is spanned at every point
-by the exact one-forms `p • da_j` of a `C¹` map `a : B → ℝ^ι`, then its linear monodromy is
-trivial: these are the differentials of the `C¹` functions `p • a_j`
+/-- **Exact period forms force trivial monodromy.** Let `σ` be closed and let the projection of the
+period lattices of the regular Lagrangian torus fibration `π` be a covering map. If the exact
+one-forms `p • da_j` of a `C¹` map `a : B → ℝ^ι` are periods at every point and generate the period
+lattice at `x`, then the linear monodromy at `x` is trivial: these are the differentials of the `C¹`
+functions `p • a_j`
 (`latticeMonodromyHom_eq_one_of_periodLattice_eq_closure_mvfderiv`). -/
 theorem latticeMonodromyHom_eq_one_of_periodLattice_eq_closure_smul_mfderiv
     (hL : IsCoveringMap (latticeProj (F →L[ℝ] ℝ) (E := fun b : B ↦ TangentSpace J b →L[ℝ] ℝ)
       (h.periodLattice hσc)))
     (ha : ContMDiff J 𝓘(ℝ, ι → ℝ) 1 a)
-    (hΛ : ∀ b, h.periodLattice hσc b = AddSubgroup.closure (range fun j ↦
+    (haΛ : ∀ j b, (p • ((ContinuousLinearMap.proj j : (ι → ℝ) →L[ℝ] ℝ).comp
+      (mfderiv J 𝓘(ℝ, ι → ℝ) a b) : F →L[ℝ] ℝ)) ∈ h.periodLattice hσc b) {x : B}
+    (hΛ : h.periodLattice hσc x = AddSubgroup.closure (range fun j ↦
       p • ((ContinuousLinearMap.proj j : (ι → ℝ) →L[ℝ] ℝ).comp
-        (mfderiv J 𝓘(ℝ, ι → ℝ) a b) : F →L[ℝ] ℝ))) (x : B) :
+        (mfderiv J 𝓘(ℝ, ι → ℝ) a x) : F →L[ℝ] ℝ))) :
     latticeMonodromyHom hL x = 1 := by
-  refine h.latticeMonodromyHom_eq_one_of_periodLattice_eq_closure_mvfderiv hσc hL
+  have hd (j : ι) (b : B) : mvfderiv J (fun y ↦ p • a y j) b =
+      (p • ((ContinuousLinearMap.proj j : (ι → ℝ) →L[ℝ] ℝ).comp
+        (mfderiv J 𝓘(ℝ, ι → ℝ) a b) : F →L[ℝ] ℝ)) := by
+    have hab := ha.mdifferentiableAt (x := b) one_ne_zero
+    rw [mvfderiv_const_smul (mdifferentiableAt_pi_space.1 hab j), mvfderiv_apply hab]
+    -- `rfl`: `mvfderiv J a b` is `mfderiv J 𝓘(ℝ, ι → ℝ) a b` read through the definitional
+    -- identifications `TangentSpace J b = F` and `TangentSpace 𝓘(ℝ, ι → ℝ) (a b) = ι → ℝ`.
+    rfl
+  exact h.latticeMonodromyHom_eq_one_of_periodLattice_eq_closure_mvfderiv hσc hL
     (g := fun j b ↦ p • a b j) (fun j ↦ (contMDiff_pi_module_iff.1 ha j).const_smul p)
-    (fun b ↦ ?_) x
-  have hab := ha.mdifferentiableAt (x := b) one_ne_zero
-  rw [hΛ b]
-  congr 2
-  funext j
-  rw [mvfderiv_const_smul (mdifferentiableAt_pi_space.1 hab j), mvfderiv_apply hab]
-  -- `rfl`: `mvfderiv J a b` is `mfderiv J 𝓘(ℝ, ι → ℝ) a b` read through the definitional
-  -- identifications `TangentSpace J b = F` and `TangentSpace 𝓘(ℝ, ι → ℝ) (a b) = ι → ℝ`.
-  rfl
+    (fun j b ↦ (hd j b).symm ▸ haΛ j b)
+    (hΛ.trans (congrArg (AddSubgroup.closure ∘ range) (funext fun j ↦ (hd j x).symm)))
 
 end ExactForms
 
