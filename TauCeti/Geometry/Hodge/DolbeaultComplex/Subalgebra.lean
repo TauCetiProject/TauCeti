@@ -70,9 +70,10 @@ def restrict (S : Subalgebra ℂ A) (hconj : ∀ x ∈ S, X.conj.toEquiv x ∈ S
   conj_mem hx := by
     rw [Subalgebra.mem_grading_iff] at hx ⊢
     exact X.coe_restrictConj hconj _ ▸ X.conj_mem hx
-  -- Here and in `restrictHom`, a restricted linear map is the ambient one on underlying elements, by
-  -- `LinearMap.coe_restrict_apply`. Rewriting with that lemma is not possible, as it is stated for
-  -- the coercion out of `Subalgebra.toSubmodule S` and not out of `S`; the two agree by definition.
+  -- Here and in `restrictHom`, a restricted linear map is the ambient one on underlying elements,
+  -- by `LinearMap.coe_restrict_apply`. Rewriting with that lemma is not possible, as it is stated
+  -- for the coercion out of `Subalgebra.toSubmodule S` and not out of `S`; the two agree by
+  -- definition.
   del := X.del.restrict (p := Subalgebra.toSubmodule S) (q := Subalgebra.toSubmodule S) hdel
   delBar := X.delBar.restrict (p := Subalgebra.toSubmodule S) (q := Subalgebra.toSubmodule S)
     fun _ ↦ X.delBar_mem_of_stable hconj hdel

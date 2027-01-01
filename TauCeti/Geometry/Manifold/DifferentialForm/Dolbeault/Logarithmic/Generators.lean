@@ -181,7 +181,7 @@ private theorem del_mem_smoothLogFormsOf {hu : MDifferentiable 𝓘(ℂ, E') �
     exact .inr (.inr (.inl rfl))
   · rw [del_logDeriv hJ, map_zero]
     exact .inl rfl
-  · rw [← delBar_logNormSq hJ, del_delBar_logNormSq hJ, map_zero]
+  · rw [del_mapCoeff_conj_logDeriv hJ, map_zero]
     exact .inl rfl
 
 private theorem isHomogeneousElem_of_mem {x : ⨁ k, SmoothForm 𝓘(ℝ, E') N ℂ k}

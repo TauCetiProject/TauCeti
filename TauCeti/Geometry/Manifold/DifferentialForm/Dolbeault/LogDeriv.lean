@@ -28,7 +28,8 @@ No integrability of the almost complex structure is needed.
 * `TauCeti.SmoothForm.del_logNormSq`, `TauCeti.SmoothForm.delBar_logNormSq`: `∂ log |u|² = dlog u`,
   and `∂bar log |u|²` is its conjugate.
 * `TauCeti.SmoothForm.del_logDeriv`, `TauCeti.SmoothForm.delBar_logDeriv`: `dlog u` is killed by
-  `∂` and `∂bar`.
+  `∂` and `∂bar`, and so is its conjugate (`TauCeti.SmoothForm.del_mapCoeff_conj_logDeriv`,
+  `TauCeti.SmoothForm.delBar_mapCoeff_conj_logDeriv`).
 * `TauCeti.SmoothForm.del_delBar_logNormSq`: `log |u|²` is pluriharmonic.
 -/
 
@@ -103,10 +104,25 @@ theorem delBar_logDeriv (hu : ContMDiff I 𝓘(ℝ, ℂ) ∞ u) (hu₀ : ∀ x, 
   rw [(isOfType_logDeriv hJ hu hu₀).delBar_eq, mextDerivₗ_logDeriv, map_zero]
 
 include hJ in
+/-- The conjugate of the logarithmic derivative of a nowhere vanishing pseudoholomorphic function is
+`∂`-closed. -/
+@[simp]
+theorem del_mapCoeff_conj_logDeriv (hu : ContMDiff I 𝓘(ℝ, ℂ) ∞ u) (hu₀ : ∀ x, u x ≠ 0) :
+    J.del (mapCoeff (Complex.conjCLE : ℂ →L[ℝ] ℂ) (logDeriv u hu hu₀)) = 0 := by
+  rw [← mapCoeff_delBar_of_map_smul_conj J (by simp), delBar_logDeriv hJ, map_zero]
+
+include hJ in
+/-- The conjugate of the logarithmic derivative of a nowhere vanishing pseudoholomorphic function is
+`∂bar`-closed. -/
+@[simp]
+theorem delBar_mapCoeff_conj_logDeriv (hu : ContMDiff I 𝓘(ℝ, ℂ) ∞ u) (hu₀ : ∀ x, u x ≠ 0) :
+    J.delBar (mapCoeff (Complex.conjCLE : ℂ →L[ℝ] ℂ) (logDeriv u hu hu₀)) = 0 := by
+  rw [← mapCoeff_del_of_map_smul_conj J (by simp), del_logDeriv hJ, map_zero]
+
+include hJ in
 /-- The function `log |u|²` of a nowhere vanishing pseudoholomorphic function is pluriharmonic. -/
 theorem del_delBar_logNormSq (hu : ContMDiff I 𝓘(ℝ, ℂ) ∞ u) (hu₀ : ∀ x, u x ≠ 0) :
     J.del (J.delBar (logNormSq u hu hu₀)) = 0 := by
-  rw [delBar_logNormSq hJ, ← mapCoeff_delBar_of_map_smul_conj J (by simp), delBar_logDeriv hJ,
-    map_zero]
+  rw [delBar_logNormSq hJ, del_mapCoeff_conj_logDeriv hJ]
 
 end TauCeti.SmoothForm
