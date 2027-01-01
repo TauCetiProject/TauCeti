@@ -50,10 +50,11 @@ interval rings of the Fargues–Fontaine curve are strongly noetherian.
 * `TauCeti.MvPowerSeries.restrictedSumCongr` and
   `TauCeti.MvPowerSeries.coe_restrictedSumEquiv_restrictedSumCongr`: renaming each family of
   variables, and the compatibility of iteration with these renamings.
-* `TauCeti.MvPowerSeries.restrictedFinAddEquiv` and
-  `TauCeti.MvPowerSeries.restrictedFinAddFirstBlockAlgHom`: separating a block `Fin (k + m)` into
-  `Fin k` inner variables and `Fin m` outer variables, and the isometric inclusion of the first
-  block.
+* `TauCeti.MvPowerSeries.restrictedFinAddEquiv`,
+  `TauCeti.MvPowerSeries.restrictedFinAddFirstBlockAlgHom` and
+  `TauCeti.MvPowerSeries.restrictedFinAddLastBlockAlgHom`: separating a block `Fin (k + m)` into
+  `Fin k` inner variables and `Fin m` outer variables, the isometric inclusion of the first
+  block, and the isometric inclusion of the last block.
 
 Its compatibility with bounded coefficient maps is
 `TauCeti.MvPowerSeries.coe_restrictedSumEquiv_restrictedMap`, in
@@ -419,6 +420,35 @@ theorem restrictedFinAddFirstBlockAlgHom_X (i : Fin k) :
         IsRestricted.subring (R := R) r) :=
   Subtype.ext (rename_X _ i)
 
+omit [∀ l, Fact (0 < r l)] in
+/-- **Inclusion of the last `m` variables** into restricted series in `k + m` variables,
+sending `X j` to `X (Fin.natAdd k j)`. -/
+noncomputable def restrictedFinAddLastBlockAlgHom :
+    IsRestricted.subring (R := R) (r ∘ Fin.natAdd k) →ₐ[R]
+      IsRestricted.subring (R := R) r where
+  __ := ((rename (Fin.natAddEmb k)).toRingHom.comp
+    (IsRestricted.subring (R := R) (r ∘ Fin.natAdd k)).subtype).codRestrict _
+    fun f ↦ f.property.rename_of_injective (Fin.natAddEmb k)
+  commutes' a := Subtype.ext (rename_C _ a)
+
+omit [∀ l, Fact (0 < r l)] in
+/-- `restrictedFinAddLastBlockAlgHom` acts as `MvPowerSeries.rename (Fin.natAddEmb k)` on the
+underlying series. -/
+@[simp]
+theorem coe_restrictedFinAddLastBlockAlgHom
+    (f : IsRestricted.subring (R := R) (r ∘ Fin.natAdd k)) :
+    (restrictedFinAddLastBlockAlgHom (k := k) f : MvPowerSeries (Fin (k + m)) R) =
+      rename (Fin.natAddEmb k) (f : MvPowerSeries (Fin m) R) := (rfl)
+
+omit [∀ l, Fact (0 < r l)] in
+/-- `restrictedFinAddLastBlockAlgHom` sends `X j` to `X (Fin.natAdd k j)`. -/
+@[simp]
+theorem restrictedFinAddLastBlockAlgHom_X (j : Fin m) :
+    restrictedFinAddLastBlockAlgHom (k := k) ⟨X j, isRestricted_X (r ∘ Fin.natAdd k) j⟩ =
+      (⟨X (Fin.natAdd k j), isRestricted_X r (Fin.natAdd k j)⟩ :
+        IsRestricted.subring (R := R) r) :=
+  Subtype.ext (rename_X _ j)
+
 /-- **Restricted series in `k + m` variables are restricted series in the last `m` variables over
 restricted series in the first `k` variables.** Reindexing `Fin (k + m)` into `Fin m ⊕ Fin k` and
 applying `restrictedSumEquiv` gives a Gauss-norm-preserving ring isomorphism
@@ -572,6 +602,28 @@ theorem norm_restrictedFinAddFirstBlockAlgHom
 theorem isometry_restrictedFinAddFirstBlockAlgHom :
     Isometry (restrictedFinAddFirstBlockAlgHom (k := k) (m := m) (R := R) (r := r)) :=
   AddMonoidHomClass.isometry_iff_norm _ |>.mpr norm_restrictedFinAddFirstBlockAlgHom
+
+/-- Including the last block of variables preserves the Gauss norm. -/
+@[simp]
+theorem norm_restrictedFinAddLastBlockAlgHom
+    (f : IsRestricted.subring (R := R) (r ∘ Fin.natAdd k)) :
+    ‖restrictedFinAddLastBlockAlgHom (k := k) f‖ = ‖f‖ := by
+  refine le_antisymm (norm_le_iff.mpr fun t ↦ ?_) (norm_le_iff.mpr fun u ↦ ?_)
+  · rw [coe_restrictedFinAddLastBlockAlgHom]
+    by_cases ht : t ∈ Set.range (Finsupp.mapDomain (Fin.natAddEmb k))
+    · obtain ⟨u, rfl⟩ := ht
+      rw [← Finsupp.embDomain_eq_mapDomain, coeff_embDomain_rename, Finsupp.prod_embDomain]
+      exact norm_coeff_mul_prod_le f u
+    · rw [coeff_rename_eq_zero _ _ ht, norm_zero, zero_mul]
+      exact norm_nonneg f
+  · have h := norm_coeff_mul_prod_le (restrictedFinAddLastBlockAlgHom (k := k) f)
+      (Finsupp.embDomain (Fin.natAddEmb k) u)
+    rwa [coe_restrictedFinAddLastBlockAlgHom, coeff_embDomain_rename, Finsupp.prod_embDomain] at h
+
+/-- Including the last block of variables is an isometry for the Gauss norms. -/
+theorem isometry_restrictedFinAddLastBlockAlgHom :
+    Isometry (restrictedFinAddLastBlockAlgHom (k := k) (m := m) (R := R) (r := r)) :=
+  AddMonoidHomClass.isometry_iff_norm _ |>.mpr norm_restrictedFinAddLastBlockAlgHom
 
 end FinAdd
 

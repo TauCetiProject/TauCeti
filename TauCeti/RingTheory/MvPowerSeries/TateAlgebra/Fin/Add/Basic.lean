@@ -31,6 +31,11 @@ This file computes their coefficients across `finSumFinEquiv`, by comparing with
 construction that reindexes `Fin (k + m)` to `Fin m ⊕ Fin k` via
 `finSumFinEquiv.symm.trans (Equiv.sumComm _ _)` and then applies `restrictedSumEquiv`.
 
+It also shows that the products `f(X₁, …, Xₖ) · g(X_{k+1}, …, X_{k+m})` of a series in the first
+block of variables and a series in the last block determine continuous additive maps out of
+`R{X/r}`: they include the monomials, whose additive span is dense. This is the sense in which
+`R{X/r}` is the completed tensor product of the restricted series in the two blocks.
+
 ## Main results
 
 * `TauCeti.MvPowerSeries.coeff_coeff_restrictedFinAddEquiv` and
@@ -42,6 +47,8 @@ construction that reindexes `Fin (k + m)` to `Fin m ⊕ Fin k` via
   multivariate polynomial inclusions.
 * `TauCeti.MvPowerSeries.restrictedFinAddEquiv_restrictedMap`: compatibility with bounded
   coefficient maps.
+* `TauCeti.MvPowerSeries.restrictedFinAdd_ext_of_continuous`: continuous additive maps agreeing
+  on the products of a series in the first block and a series in the last block are equal.
 
 ## References
 
@@ -237,5 +244,47 @@ theorem restrictedFinAddEquiv_restrictedMap (f : IsRestricted.subring (R := R) r
   simp only [coeff_restrictedMap, coeff_coeff_restrictedFinAddEquiv]
 
 end Map
+
+section Ext
+
+variable {k m : ℕ} {R : Type*} [NormedCommRing R] [IsUltrametricDist R]
+  {r : Fin (k + m) → ℝ} [∀ l, Fact (0 < r l)]
+
+/-- **Products of the two blocks of variables determine continuous additive maps.** Two continuous
+additive maps out of the restricted series in `k + m` variables are equal once they agree on every
+product `f(X₁, …, Xₖ) · g(X_{k+1}, …, X_{k+m})` of a series in the first `k` variables and a series
+in the last `m` variables. -/
+theorem restrictedFinAdd_ext_of_continuous {E : Type*} [AddMonoid E] [TopologicalSpace E]
+    [T2Space E] {φ ψ : IsRestricted.subring (R := R) r →+ E} (hφ : Continuous φ)
+    (hψ : Continuous ψ)
+    (h : ∀ (f : IsRestricted.subring (R := R) (r ∘ Fin.castAdd m))
+      (g : IsRestricted.subring (R := R) (r ∘ Fin.natAdd k)),
+      φ (restrictedFinAddFirstBlockAlgHom f * restrictedFinAddLastBlockAlgHom g) =
+        ψ (restrictedFinAddFirstBlockAlgHom f * restrictedFinAddLastBlockAlgHom g)) :
+    φ = ψ := by
+  refine DFunLike.coe_injective (hφ.ext_on (dense_closure_monomial dense_univ) hψ fun x hx ↦ ?_)
+  induction hx using AddSubgroup.closure_induction with
+  | mem _ hm =>
+    obtain ⟨⟨t, a⟩, -, rfl⟩ := hm
+    -- a monomial `a Xᵗ` is `a X₁^t₁ ⋯ Xₖ^tₖ` times `X_{k+1}^t_{k+1} ⋯ X_{k+m}^t_{k+m}`
+    have hsplit : (⟨monomial t a, isRestricted_monomial r t a⟩ : IsRestricted.subring (R := R) r) =
+        restrictedFinAddFirstBlockAlgHom (algebraMap R _ a *
+          ∏ i, (⟨X i, isRestricted_X (r ∘ Fin.castAdd m) i⟩ :
+            IsRestricted.subring (R := R) (r ∘ Fin.castAdd m)) ^ t (Fin.castAdd m i)) *
+        restrictedFinAddLastBlockAlgHom (∏ j, (⟨X j, isRestricted_X (r ∘ Fin.natAdd k) j⟩ :
+            IsRestricted.subring (R := R) (r ∘ Fin.natAdd k)) ^ t (Fin.natAdd k j)) := by
+      rw [mk_monomial_eq_algebraMap_mul_prod, Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _,
+        Fin.prod_univ_add, map_mul, AlgHom.commutes, map_prod, map_prod, mul_assoc]
+      simp only [map_pow, restrictedFinAddFirstBlockAlgHom_X, restrictedFinAddLastBlockAlgHom_X]
+    exact (congrArg φ hsplit).trans ((h _ _).trans (congrArg ψ hsplit).symm)
+  | zero => simp
+  | add _ _ _ _ h₁ h₂ => simp [h₁, h₂]
+  | neg x _ h =>
+    -- additive inverses in the monoid `E` are unique
+    calc φ (-x) = φ (-x) + ψ (x + -x) := by rw [add_neg_cancel, map_zero, add_zero]
+      _ = φ (-x + x) + ψ (-x) := by rw [map_add, map_add, ← h, add_assoc]
+      _ = ψ (-x) := by rw [neg_add_cancel, map_zero, zero_add]
+
+end Ext
 
 end TauCeti.MvPowerSeries
