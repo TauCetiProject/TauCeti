@@ -19,9 +19,9 @@ on the full randomized series. The upper estimate compares the random sum with
 the input, while the reverse estimate need only control the selected partial sum.
 This formulation accommodates estimates proved on a dense Fourier core.
 
-The product-space formulation generalizes the passage from iterated to product
-`Lᵖ` in the sharp dyadic shell theorem of
-`TauCeti.Analysis.Fourier.LittlewoodPaley.SharpReconstruction.Series`.
+For a σ-finite spatial measure, the randomized series converges in `Lᵖ` on the product
+of the phase torus and the spatial measure space. The sharp shell and line
+Littlewood–Paley theorems use this formulation.
 
 ## References
 
@@ -95,9 +95,11 @@ theorem unconditional_and_exists_hasSum_of_steinhausMoment_bounds [CompleteSpace
   rw [hω, h1]
   simp
 
-/-- Finite Steinhaus bounds on a dense set give convergence and two-sided bounds in the
-product of the phase torus and the spatial measure space. The phase at each index is
-the first character of its own circle, shared by every partial sum containing it. -/
+/-- Let the ranges of a projection family on `Lᵖ` of a σ-finite measure space span a
+dense subspace. Two-sided finite Steinhaus estimates on a dense test set imply
+unconditional reconstruction and convergence of the randomized series in product
+`Lᵖ` with the same bounds. The phase at each index is the first character of its own
+circle, shared by every partial sum containing it. -/
 theorem unconditional_and_exists_steinhausSeries_of_bounds [CompleteSpace E]
     {α U : Type*} [MeasurableSpace α] {μ : Measure α} [SigmaFinite μ]
     [Fact (1 ≤ ENNReal.ofReal p)] (P : ProjectionFamily ι ℂ (Lp E (.ofReal p) μ))

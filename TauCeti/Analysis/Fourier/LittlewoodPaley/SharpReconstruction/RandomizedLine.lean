@@ -23,8 +23,8 @@ Every nonzero block agrees almost everywhere with a homogeneous band. Separating
 the low projection costs at most `h` for analysis and one for synthesis, giving
 the common bound `19 h β`.
 
-The conversion of the finite estimates to norms of Bochner classes follows the
-shell argument in `TauCeti.Analysis.Fourier.LittlewoodPaley.SharpReconstruction.Series`.
+`TauCeti.steinhausMoment_Lp_bounds_of_eLpNorm` converts the finite estimates on
+representatives into bounds on the norms of their Bochner classes.
 
 ## References
 
@@ -114,18 +114,8 @@ private theorem block_core_bounds
     have hne (j) : (k ∘ e) j ≠ 0 := fun he ↦ i.succAbove_ne j (hk (he.trans hi.symm))
     obtain ⟨hu, hl⟩ := highBlock_core_bounds h hB hp (hk.comp e.injective) hne a
       (f ∘ e) (fun j ↦ hf (e j))
-    have hsplit : f = Pi.single i (f i) + Function.extend e (f ∘ e) 0 := by
-      funext j
-      cases j using i.succAboveCases with
-      | x =>
-        have hn : i ∉ Set.range e := by simp [e]
-        simp [Function.extend_apply' _ _ _ hn]
-      | p j =>
-        simp only [Pi.add_apply, Pi.single_eq_of_ne (i.succAbove_ne j), zero_add]
-        exact (e.injective.extend_apply (f ∘ e) 0 j).symm
-    have hsum := steinhausMoment_add_le hp.le (Pi.single i (f i)) (Function.extend e (f ∘ e) 0)
-    rw [← hsplit, steinhausMoment_single (zero_lt_one.trans hp),
-      steinhausMoment_extend_zero] at hsum
+    have hsum := steinhausMoment_le_norm_add_succAbove hp.le f i
+    rw [← Fin.coe_succAboveEmb i] at hsum
     have hm := steinhausMoment_comp_embedding_le hp.le f e
     have hn := norm_le_steinhausMoment hp.le f i
     simp only [NNReal.coe_mul, NNReal.coe_ofNat] at hu hl ⊢
