@@ -304,7 +304,7 @@ theorem _root_.TauCeti.SmoothTwoForm.IsSymplectic.exists_isPairOfPantsFrame_isFr
   have hul (q : Puncture) (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) :
       Tendsto (u ∘ positiveEndChart q) (atTop ×ˢ 𝓝[Icc 0 1] t) (𝓝 ((x q).val (q.endSign * t))) :=
     ((FiberBundle.continuous_proj E (TangentSpace I : M → Type _)).tendsto _).comp (hus q t ht)
-  obtain ⟨T, χ, ρ, Θ, Ψ, hT, -, hχ, hχJ, hΘ, hχe⟩ :=
+  obtain ⟨T, χ, ρ, Θ, Ψ, hT, -, hχ, hχJ, hΘ, -, hχe⟩ :=
     hσ.exists_isPairOfPantsFrame_isUnitaryOrbitFrame hF le_rfl hH (fun q ↦ (hHs q).of_le (by simp))
       hJe hJq hJqω hJu hJω hul
   exact ⟨χ, ρ, hχ, hχJ,

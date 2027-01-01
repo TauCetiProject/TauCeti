@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.LinearRecurrence.SolutionShift
 public import TauCeti.Algebra.LinearRecurrence.NatShift
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.Recurrence
+public import TauCeti.LinearAlgebra.Matrix.Control.Realization
+import Mathlib.LinearAlgebra.Matrix.Reindex
 
 /-!
 # Shortest recurrences for Markov parameters
@@ -15,12 +16,12 @@ public import TauCeti.LinearAlgebra.Matrix.Charpoly.Recurrence
 The Markov parameters of a realization `(A, B, C)` are the matrices `M k = C * A ^ k * B`.
 By Cayley–Hamilton, their entries satisfy a common scalar recurrence.
 
-Conversely, with exactly one output, each input gives a scalar
-response sequence that serves as an initial state in the solution space of the
-recurrence. The state transition shifts the sequence forward and the output reads
-its zeroth term. With no outputs, the response matrices have no rows, so the
-zero matrices give a realization of any prescribed dimension. Transposition
-handles the cases of one input or no inputs.
+Conversely, an order-`d` recurrence gives an observability form on `Fin d × p`, where
+`p` indexes the outputs. With exactly one output, reindexing the states along
+`Fin d × p ≃ Fin d` gives a realization of dimension `d`. With no outputs, the response
+matrices have no rows, so the zero matrices work in every dimension. Both constructions
+work over any semiring. Over a commutative semiring, transposition also handles one input
+or no inputs.
 
 ## Main results
 
@@ -49,30 +50,24 @@ namespace TauCeti
 
 variable {R m p : Type*} {M : ℕ → Matrix p m R} {d : ℕ} {a : Fin d → R}
 
-/-- With at most one output and any set of inputs, a matrix sequence `M` satisfying a common
-recurrence of order `d` has a realization `C * A ^ k * B = M k` with `d` states. -/
-theorem exists_mul_pow_mul_of_recurrence_of_subsingleton_output [CommSemiring R]
-    [Subsingleton p] (h : ∀ k, M (k + d) = ∑ j, a j • M (k + j)) :
+private theorem exists_mul_pow_mul_of_recurrence_of_subsingleton_output [Semiring R]
+    [Subsingleton p] (h : IsRecursion M d a) :
     ∃ (A : Matrix (Fin d) (Fin d) R) (B : Matrix (Fin d) m R) (C : Matrix p (Fin d) R),
-      ∀ k : ℕ, C * A ^ k * B = M k := by
-  cases isEmpty_or_nonempty p with
-  | inl hp => exact ⟨0, 0, 0, fun _ ↦ Subsingleton.elim _ _⟩
-  | inr hp =>
-    obtain ⟨i⟩ := hp
-    let E : LinearRecurrence R := ⟨d, a⟩
-    have hs (j : m) : E.IsSolution (fun k ↦ M k i j) := by
-      intro k
-      simpa only [E, Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul] using
-        congrArg (fun D ↦ D i j) (h k)
-    let u (j : m) : E.solSpace :=
-      ⟨fun k ↦ M k i j, (E.is_sol_iff_mem_solSpace _).mp (hs j)⟩
-    refine ⟨LinearMap.toMatrix E.basis E.basis E.solutionShift,
-      of fun r j ↦ E.basis.repr (u j) r, of fun _ r ↦ (E.basis r).val 0, fun k ↦ ?_⟩
-    rw [Matrix.mul_assoc]
-    ext i' j
-    rw [Subsingleton.elim i' i]
-    simpa only [Matrix.mul_apply, Matrix.of_apply, Matrix.mulVec_apply_eq_sum, u] using
-      E.sum_solutionShift_pow_repr k (u j)
+      IsRealization M A B C := by
+  rcases isEmpty_or_nonempty p with hp | hp
+  · exact ⟨0, 0, 0, isRealization_iff.mpr fun _ ↦ Subsingleton.elim _ _⟩
+  obtain ⟨i⟩ := hp
+  let : Unique p := uniqueOfSubsingleton i
+  let e := Equiv.prodUnique (Fin d) p
+  let A := observabilityFormState p a
+  let B := observabilityFormInput M d
+  let C := observabilityFormOutput (R := R) p d
+  refine ⟨reindexRingEquiv R e A, B.submatrix e.symm id, C.submatrix id e.symm, ?_⟩
+  rw [isRealization_iff]
+  intro k
+  rw [← map_pow, coe_reindexRingEquiv, reindex_apply, submatrix_mul_equiv,
+    submatrix_mul_equiv, submatrix_id_id]
+  exact isRealization_iff.mp (isRealization_observabilityForm h) k
 
 /-- **Realization in the recurrence order.** It suffices for one of the two
 channel sets to be subsingleton. The other one is arbitrary. -/
@@ -80,16 +75,13 @@ theorem exists_mul_pow_mul_of_recurrence [CommSemiring R]
     (hmp : Subsingleton m ∨ Subsingleton p) (h : ∀ k, M (k + d) = ∑ j, a j • M (k + j)) :
     ∃ (A : Matrix (Fin d) (Fin d) R) (B : Matrix (Fin d) m R) (C : Matrix p (Fin d) R),
       ∀ k : ℕ, C * A ^ k * B = M k := by
+  have hr : IsRecursion M d a := isRecursion_iff.mpr h
   rcases hmp with hm | hp
-  · have ht (k : ℕ) : (M (k + d))ᵀ = ∑ j, a j • (M (k + j))ᵀ := by
-      rw [h, transpose_sum]
-      simp only [transpose_smul]
-    obtain ⟨A, B, C, hA⟩ := exists_mul_pow_mul_of_recurrence_of_subsingleton_output
-      (M := fun k ↦ (M k)ᵀ) ht
-    refine ⟨Aᵀ, Cᵀ, Bᵀ, fun k ↦ ?_⟩
-    simpa only [transpose_mul, transpose_pow, transpose_transpose, Matrix.mul_assoc] using
-      congrArg Matrix.transpose (hA k)
-  · exact exists_mul_pow_mul_of_recurrence_of_subsingleton_output h
+  · obtain ⟨A, B, C, hA⟩ := exists_mul_pow_mul_of_recurrence_of_subsingleton_output hr.transpose
+    refine ⟨Aᵀ, Cᵀ, Bᵀ, ?_⟩
+    simpa only [transpose_transpose] using isRealization_iff.mp hA.transpose
+  · obtain ⟨A, B, C, hA⟩ := exists_mul_pow_mul_of_recurrence_of_subsingleton_output hr
+    exact ⟨A, B, C, isRealization_iff.mp hA⟩
 
 variable {K : Type*} [Field K] {S : ℕ → Matrix p m K} {r : ℕ}
 

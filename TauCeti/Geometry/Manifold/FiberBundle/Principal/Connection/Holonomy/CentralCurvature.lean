@@ -15,8 +15,7 @@ public import TauCeti.RepresentationTheory.InvariantForm
 import TauCeti.Geometry.Lie.Adjoint.Intertwiner
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Pushforward
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Pushforward.Naturality
-import TauCeti.Geometry.Manifold.SmoothApprox.Basic
-import TauCeti.Geometry.Manifold.Topology
+import TauCeti.Geometry.Manifold.Instances.UniversalCover
 
 /-!
 # The adjoint holonomy representation of a connection with central curvature
@@ -184,8 +183,6 @@ theorem holonomy_ofCurve_eq (h : IsFlatCompanion β β' A A' f φ N r) {c : ℝ 
   exact h.isConnectionForm.holonomy_fiberwiseMap (φ := φ) h.isConnectionForm' h.mpullback_eq
     (h.fiberwiseMap_op_smul x₀) hc
 
-variable [IB.Boundaryless] [FiniteDimensional ℝ EB] [T2Space B]
-
 /-- With complete source group model, each value of the companion representation lies in `φ(G)`
 by choosing a `C²` representative of the loop class. -/
 private theorem exists_holonomy_eq (h : IsFlatCompanion β β' A A' f φ N r)
@@ -247,9 +244,8 @@ private theorem isFlatCompanion_extend {H EH HH : Type*} [NormedAddCommGroup EH]
       IsFlatCompanion β (GroupLieAlgebra.bracketCLM IH H) A A'
       (fun _ ↦ Extend.inl φ hφ.continuous : ∀ b, P b → Extend P φ hφ.continuous b) φ N r := by
   have hf : ContMDiff (IB.prod IG) (IB.prod IH) ∞ (fiberwiseMap (F := G) (F' := H)
-      (fun _ ↦ Extend.inl φ hφ.continuous : ∀ b, P b → Extend P φ hφ.continuous b)) := by
-    rw [ManifoldTotalSpace.fiberwiseMap_eq]
-    exact Extend.contMDiff_inl hφ.continuous hφ
+      (fun _ ↦ Extend.inl φ hφ.continuous : ∀ b, P b → Extend P φ hφ.continuous b)) :=
+    Extend.contMDiff_inl hφ.continuous hφ
   have hfφ (b : B) (p : P b) (g : G) := Extend.inl_smul φ hφ.continuous p g
   have hA' := hA.pushforwardForm (hf := hf) hφ hfφ
   have hAA' := hA.mpullback_pushforwardForm (hf := hf) hφ hfφ

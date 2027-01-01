@@ -89,8 +89,10 @@ theorem mem_range_tateCyclotomicMap_iff
     x ∈ LinearMap.range (tateCyclotomicMap L q hq ℓ) ↔
       ∀ n, tateTorsionExponent L q hq (ℓ ^ n) (TateModule.proj n x) = 0 := by
   simp only [LinearMap.mem_range, tateCyclotomicMap, TateModule.mapLinearMap_apply]
-  have h := TateModule.mem_range_map_iff (tateUnitHom L q hq)
-    (tateUnitHom_levelMap_injective L q hq ℓ) x
+  have (n : ℕ) : Finite (TateModule.levelMap (p := ℓ) (tateUnitHom L q hq) n).ker := by
+    rw [(AddMonoidHom.ker_eq_bot_iff _).2 (tateUnitHom_levelMap_injective L q hq ℓ n)]
+    infer_instance
+  have h := TateModule.mem_range_map_iff (tateUnitHom L q hq) x
   simp only [AddMonoidHom.mem_range] at h
   refine h.trans (forall_congr' fun n ↦ ?_)
   rw [exact_tateRootsOfUnityHom_tateTorsionExponent L q hq (ℓ ^ n) (TateModule.proj n x)]

@@ -909,7 +909,6 @@ theorem ContDiff.exists_norm_iteratedFDeriv_comp_le [ProperSpace F] {g : F → G
     ∃ C, ∀ x, ‖iteratedFDeriv 𝕜 m (g ∘ f) x‖ ≤ C := by
   obtain ⟨R, hR⟩ := hb 0 (Nat.zero_le _)
   obtain ⟨C, hC⟩ := TauCeti.exists_forall_norm_iteratedFDeriv_le_of_forall_exists hb
-  obtain ⟨C', hC'⟩ := TauCeti.exists_bound_iteratedFDeriv_comp_of_isCompact isOpen_univ
-    (isCompact_closedBall (0 : F) R) (Set.subset_univ _) hg.contDiffOn hf
-    (fun x ↦ by simpa using hR x) fun i _ hi x ↦ hC i hi x
-  exact ⟨C', hC' m le_rfl⟩
+  obtain ⟨C', hC'⟩ := (isCompact_closedBall (0 : F) R).exists_bound_iteratedFDeriv_comp isOpen_univ
+    (Set.subset_univ _) hg.contDiffOn C
+  exact ⟨C', fun x ↦ hC' (by simpa using hR x) hf.contDiffAt (fun i _ hi ↦ hC i hi x) m le_rfl⟩

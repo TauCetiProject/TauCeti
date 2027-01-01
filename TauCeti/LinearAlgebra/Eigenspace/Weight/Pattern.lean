@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Decomposition
+public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.LinearAlgebra.Eigenspace.EigenPart.Basic
 import TauCeti.LinearAlgebra.Charpoly.Dual
 import TauCeti.LinearAlgebra.Dimension.DirectSum
@@ -21,6 +22,7 @@ import TauCeti.LinearAlgebra.Eigenspace.TensorProduct.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Transport
 import TauCeti.LinearAlgebra.Submodule.Prod.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Decomposition
+import TauCeti.LinearAlgebra.Trace.Submodule
 
 /-!
 # Weight patterns of endomorphisms
@@ -58,6 +60,9 @@ inverses, so the laws below can be chained.
   `(√q) ^ i`.
 * `Module.End.finsum_weightPattern`: for `0 < q ≠ 1`, the pattern of a `q`-geometric semisimple
   endomorphism sums to `dim V`.
+* `Module.End.trace_eq_finsum_weightPattern_mul`: for `0 < q ≠ 1`, an endomorphism acting on the
+  norm eigenspace of `(√q) ^ i` of a `q`-geometric semisimple `A` by a scalar `c i` has trace
+  `∑ᶠ i, n_A(i) c(i)`.
 * `Module.End.weightPattern_prodMap`: patterns add under direct sums.
 * `Module.End.weightPattern_one`: for `q ≠ 1` the identity has its whole dimension in degree `0`.
 * `Module.End.weightPattern_tensorProduct`: for `0 < q ≠ 1` and `q`-geometric semisimple `A` and
@@ -282,6 +287,26 @@ theorem finsum_weightPattern [FiniteDimensional K V] {q : ℝ} (hq₀ : 0 < q) (
     ∑ᶠ i, A.weightPattern q i = finrank K V := by
   have h := isInternal_normEigenspace_zpow hq₀ hq₁ hA
   exact TauCeti.finsum_finrank_eq_finrank_of_isInternal h
+
+/-- **The trace of an endomorphism that is scalar on the norm eigenspaces.** For `0 < q ≠ 1` and
+a `q`-geometric semisimple endomorphism `A` of a finite-dimensional space, an endomorphism `B`
+acting on each norm eigenspace `A.normEigenspace ((√q) ^ i)` by a scalar `c i` has trace
+`∑ᶠ i, n_A(i) c(i)`, where `n_A` is the weight pattern of `A`. For `B = 1` and `c = 1`
+this is the image in `K` of `Module.End.finsum_weightPattern`. -/
+theorem trace_eq_finsum_weightPattern_mul [FiniteDimensional K V] {q : ℝ} (hq₀ : 0 < q)
+    (hq₁ : q ≠ 1) {A : End K V} (hA : ⨆ i : ℤ, A.normEigenspace (√q ^ i) = ⊤) {B : End K V}
+    (c : ℤ → K) (hB : ∀ i, ∀ v ∈ A.normEigenspace (√q ^ i), B v = c i • v) :
+    LinearMap.trace K V B = ∑ᶠ i, (A.weightPattern q i : K) * c i := by
+  have h := isInternal_normEigenspace_zpow hq₀ hq₁ hA
+  have hfin := WellFoundedGT.finite_ne_bot_of_iSupIndep h.submodule_iSupIndep
+  rw [finsum_eq_sum_of_support_subset _ (s := hfin.toFinset) fun i hi ↦ ?_]
+  · simp only [weightPattern_def]
+    exact LinearMap.trace_eq_sum_finrank_mul_of_isInternal h hfin hB
+      fun i hi _ ↦ hfin.mem_toFinset.mpr hi
+  · rw [Set.Finite.coe_toFinset]
+    refine fun hbot ↦ hi ?_
+    dsimp only
+    rw [weightPattern_def, Submodule.finrank_eq_zero.2 hbot, Nat.cast_zero, zero_mul]
 
 /-- **Weight patterns add under direct sums.** -/
 @[simp]

@@ -11,6 +11,7 @@ public import Mathlib.Topology.Algebra.Module.Equiv.Basic
 import Mathlib.Topology.Sequences
 import TauCeti.Topology.Algebra.Group.Baire
 import TauCeti.Topology.Algebra.IsUniformGroup.Submodule
+import TauCeti.Topology.Algebra.Module.Graph
 import TauCeti.Topology.Algebra.OpenMapping.Factorization
 import TauCeti.Topology.Algebra.OpenMapping.NonMeagre
 
@@ -317,13 +318,9 @@ its graph is the closed set of pairs `(x, y)` with `g y = f x`. In particular th
 maps between Banach spaces over a nontrivially normed field. -/
 theorem LinearMap.continuous_of_injective_comp_eq {X : Type*} [TopologicalSpace X] [T2Space X]
     (e : E →ₗ[R] F) {f : E → X} {g : F → X} (hf : Continuous f) (hg : Continuous g)
-    (hg_inj : Injective g) (h : ∀ x, g (e x) = f x) : Continuous e := by
-  refine e.continuous_of_isClosed_graph_of_hasZeroSequenceOfUnits ?_
-  have : (e.graph : Set (E × F)) = {q | g q.2 = f q.1} := by
-    ext q
-    simp only [SetLike.mem_coe, LinearMap.mem_graph_iff, Set.mem_ofPred_eq, ← h q.1, hg_inj.eq_iff]
-  rw [this]
-  exact isClosed_eq (hg.comp continuous_snd) (hf.comp continuous_fst)
+    (hg_inj : Injective g) (h : ∀ x, g (e x) = f x) : Continuous e :=
+  e.continuous_of_isClosed_graph_of_hasZeroSequenceOfUnits <|
+    e.isClosed_graph_of_continuous_comp_of_injective hg hg_inj (hf.congr fun x ↦ (h x).symm)
 
 namespace ContinuousLinearMap
 

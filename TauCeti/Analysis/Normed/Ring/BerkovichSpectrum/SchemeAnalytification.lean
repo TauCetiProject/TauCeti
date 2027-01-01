@@ -131,6 +131,13 @@ theorem mk_eq_mk_iff {x : X.left} {p p' : MulRingSeminorm (X.left.residueField x
     (⟨x, p, hp⟩ : SchemeAnalytification X) = ⟨x, p', hp'⟩ ↔ p = p' := by
   simp
 
+/-- At a point `y = (x, |·|)` of the analytification, the absolute value `|a(x)|_y` of an element
+`a` of the local ring `𝒪_{X,x}` vanishes exactly when `a` is not a unit. -/
+theorem seminorm_residue_eq_zero_iff (y : SchemeAnalytification X)
+    (a : X.left.presheaf.stalk y.point) :
+    y.seminorm (X.left.residue y.point a) = 0 ↔ ¬IsUnit a :=
+  (map_eq_zero y.seminorm).trans (IsLocalRing.residue_ne_zero_iff_isUnit a).not_right
+
 /-- The value `|f(x)|` of a section `f` over an open `U` at a point `y = (x, |·|)` of the
 analytification lying over `U`. -/
 noncomputable abbrev evalAt (U : X.left.Opens) (f : Γ(X.left, U)) (y : SchemeAnalytification X)
@@ -185,6 +192,23 @@ theorem continuous_evalAt (U : X.left.Opens) (f : Γ(X.left, U)) :
 theorem continuous_evalAt_top (f : Γ(X.left, ⊤)) :
     Continuous fun y : SchemeAnalytification X ↦ evalAt ⊤ f y trivial :=
   (continuous_evalAt ⊤ f).comp (continuous_id.subtype_mk fun _ ↦ trivial)
+
+/-- Continuity on the points over an open `U` is local on `U`: a function on these points is
+continuous when every point of the analytification over `U` lies over an open `V ≤ U` on whose
+points the function is continuous. -/
+theorem continuous_of_forall_exists_le {T : Type*} [TopologicalSpace T] {U : X.left.Opens}
+    {g : {y : SchemeAnalytification X // y.point ∈ U} → T}
+    (h : ∀ y : {y : SchemeAnalytification X // y.point ∈ U}, ∃ (V : X.left.Opens) (hVU : V ≤ U),
+      y.val.point ∈ V ∧ Continuous fun z : {z : SchemeAnalytification X // z.point ∈ V} ↦
+        g ⟨z.val, hVU z.property⟩) :
+    Continuous g := by
+  refine continuous_iff_continuousAt.mpr fun y ↦ ?_
+  obtain ⟨V, hVU, hy, hg⟩ := h y
+  have hS : IsOpen {z : {y : SchemeAnalytification X // y.point ∈ U} | z.val.point ∈ V} :=
+    (isOpen_setOf_point_mem V).preimage continuous_subtypeVal
+  refine ContinuousOn.continuousAt ?_ (hS.mem_nhds hy)
+  rw [continuousOn_iff_continuous_domRestrict]
+  exact hg.comp ((continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk fun z ↦ z.property)
 
 /-! ### The structure map to the Berkovich spectrum of the base -/
 
@@ -728,6 +752,14 @@ theorem range_affineChart : range (affineChart ι hι) = {y | y.point ∈ range 
     Homeomorph.range_coe, image_univ, range_map]
   exact congrArg (fun f : Spec (CommRingCat.of A) ⟶ X.left ↦ point ⁻¹' range f)
     (Over.homMk_left _ _)
+
+/-- The image of the affine chart attached to an affine open `W` of `X` consists of the points over
+`W`. -/
+theorem range_affineChart_fromSpec {W : X.left.Opens} (hW : IsAffineOpen W)
+    [Algebra k Γ(X.left, W)]
+    (hi : hW.fromSpec ≫ X.hom = Spec.map (CommRingCat.ofHom (algebraMap k Γ(X.left, W)))) :
+    range (affineChart hW.fromSpec hi) = {y | y.point ∈ W} := by
+  simp only [range_affineChart, hW.range_fromSpec, SetLike.mem_coe]
 
 end Chart
 

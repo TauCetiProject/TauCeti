@@ -10,9 +10,11 @@ public import Mathlib.NumberTheory.NumberField.CanonicalEmbedding.Basic
 public import Mathlib.RingTheory.ClassGroup.Basic
 public import TauCeti.NumberTheory.NumberField.FractionalIdeal.Basic
 import TauCeti.Algebra.Module.ZLattice.Summable
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.RingTheory.FractionalIdeal.Norm
 
 /-!
-# The index of one ideal lattice in another
+# Ideal lattices in the mixed embedding
 
 An invertible fractional ideal `I` of a number field `K` is a full `ℤ`-lattice in `K`, and its
 image `mixedEmbedding.idealLattice K I` is a full lattice in the mixed space.  If `J ≤ I` are two
@@ -22,7 +24,10 @@ lattice of `I * 𝔞` has index `N 𝔞` in the lattice of `I`, which is how con
 modulo `𝔞` are counted among the lattice points of `I`.
 
 The index is computed in `K` by `NumberField.relIndex_fractionalIdeal_eq_absNorm_div_absNorm`, and
-transported to the mixed space along the injective embedding.
+transported to the mixed space along the injective embedding. The embedding also identifies the
+nonzero elements of `I` with the nonzero lattice points. The covolume formulas express complex
+powers of the lattice covolume in terms of the ideal norm, the number of complex places, and the
+absolute discriminant.
 
 ## Main definitions
 
@@ -30,6 +35,8 @@ transported to the mixed space along the injective embedding.
   ideal `I` and the points of its lattice `idealLattice K I`, given by the mixed embedding.
 * `NumberField.mixedEmbedding.coeIdealLatticeEquiv`: the same bijection for the fractional ideal
   `I` in place of its underlying submodule.
+* `NumberField.mixedEmbedding.nonzeroIdealPointEquiv`: the mixed embedding on nonzero points of
+  a fractional ideal and its lattice.
 * `Ideal.mixedBasisElem`: the `ν`-th `ℤ`-basis element of a nonzero integral ideal `I` in `K`,
   indexed by `NumberField.mixedEmbedding.index K`.
 * `Ideal.mixedLatticeBasis`: an `ℝ`-basis of `mixedSpace K` indexed by `index K` whose `ℤ`-span is
@@ -43,6 +50,10 @@ transported to the mixed space along the injective embedding.
   `N 𝔞` in the lattice of `I`.
 * `NumberField.mixedEmbedding.covolume_idealLattice_mul_mk0`: the covolume of the lattice of
   `I * 𝔞` is `N 𝔞` times the covolume of the lattice of `I`.
+* `NumberField.mixedEmbedding.covolume_sq_idealLattice_cpow`: the complex power of the squared
+  covolume in terms of the ideal norm, the number of complex places, and the discriminant.
+* `NumberField.mixedEmbedding.covolume_sq_idealLattice_cpow_mul_absNorm_cpow`: the inverse norm
+  and complex-place factors cancel in that power, leaving the discriminant factor.
 * `NumberField.mixedEmbedding.norm_ne_zero_of_mem_idealLattice`: the nonzero points of an ideal
   lattice have nonzero norm.
 * `NumberField.mixedEmbedding.mixedEmbedding_mul_mem_idealLattice_iff`: multiplication by the
@@ -114,6 +125,61 @@ theorem covolume_idealLattice_mul_mk0 (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) (�
   push_cast
   ring
 
+open Complex InfinitePlace in
+open scoped Classical in
+/-- Complex power `(V_{σ(I)} ^ 2) ^ (s / 2)` expanded in terms of `N(I)`, `2 ^ (-r₂)`, and
+`|d_K|`. -/
+theorem covolume_sq_idealLattice_cpow (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) (s : ℂ) :
+    (ZLattice.covolume (idealLattice K I) ^ 2 : ℂ) ^ (s / 2) =
+      ((FractionalIdeal.absNorm I.val : ℝ) : ℂ) ^ s *
+        (((2⁻¹ : ℝ) : ℂ) ^ s) ^ nrComplexPlaces K *
+        (((|discr K| : ℤ) : ℂ)) ^ (s / 2) := by
+  set N_I : ℝ := (FractionalIdeal.absNorm I.val : ℝ)
+  set D_K : ℝ := ((|discr K| : ℤ) : ℝ)
+  have hNI_pos : 0 < N_I := Rat.cast_pos.mpr (FractionalIdeal.absNorm_pos I.ne_zero)
+  have hDK_pos : 0 < D_K := Int.cast_pos.mpr (abs_pos.mpr (discr_ne_zero K))
+  have hV_pos : 0 < ZLattice.covolume (idealLattice K I) := ZLattice.covolume_pos (idealLattice K I)
+  have h1 : (ZLattice.covolume (idealLattice K I) ^ 2 : ℂ) ^ (s / 2) =
+      (ZLattice.covolume (idealLattice K I) : ℂ) ^ s := by
+    rw [TauCeti.ofReal_pow_cpow hV_pos.le 2 (s / 2), Nat.cast_ofNat,
+      mul_div_cancel₀ _ two_ne_zero]
+  have hcov : ZLattice.covolume (idealLattice K I) = N_I * 2⁻¹ ^ nrComplexPlaces K * √D_K := by
+    rw [covolume_idealLattice]
+    simp [N_I, D_K]
+  rw [h1, hcov, ofReal_mul,
+    Complex.ofReal_mul_cpow (mul_nonneg hNI_pos.le (by positivity)),
+    ofReal_mul, Complex.ofReal_mul_cpow hNI_pos.le, ofReal_pow,
+    TauCeti.ofReal_pow_cpow (by positivity) (nrComplexPlaces K) s, cpow_nat_mul,
+    Real.sqrt_eq_rpow, ← cpow_mul_ofReal_nonneg hDK_pos.le, ofReal_intCast |discr K|]
+  congr 2
+  push_cast
+  ring
+
+open Complex InfinitePlace in
+open scoped Classical in
+/-- In the covolume power, the inverse ideal norm and the complex-place powers of two cancel,
+leaving the absolute discriminant to the power `s / 2`. -/
+theorem covolume_sq_idealLattice_cpow_mul_absNorm_cpow
+    (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) (s : ℂ) :
+    (ZLattice.covolume (idealLattice K I) ^ 2 : ℂ) ^ (s / 2) *
+      ((FractionalIdeal.absNorm I.val : ℚ) : ℂ) ^ (-s) * ((2 : ℂ) ^ s) ^ nrComplexPlaces K =
+      ((|discr K| : ℤ) : ℂ) ^ (s / 2) := by
+  set N_I : ℝ := (FractionalIdeal.absNorm I.val : ℝ)
+  have hNI : 0 < N_I := Rat.cast_pos.mpr (FractionalIdeal.absNorm_pos I.ne_zero)
+  have hnorm : (N_I : ℂ) ^ s * ((FractionalIdeal.absNorm I.val : ℚ) : ℂ) ^ (-s) = 1 := by
+    rw [← ofReal_ratCast, ← cpow_add _ _ (ofReal_ne_zero.mpr hNI.ne'), add_neg_cancel,
+      cpow_zero]
+  have htwo :
+      (((2⁻¹ : ℝ) : ℂ) ^ s) ^ nrComplexPlaces K * ((2 : ℂ) ^ s) ^ nrComplexPlaces K = 1 := by
+    rw [← ofReal_ofNat, ← mul_pow, ← Complex.ofReal_mul_cpow (by positivity)]
+    norm_num
+  rw [covolume_sq_idealLattice_cpow]
+  calc
+    _ = ((N_I : ℂ) ^ s * ((FractionalIdeal.absNorm I.val : ℚ) : ℂ) ^ (-s)) *
+        ((((2⁻¹ : ℝ) : ℂ) ^ s) ^ nrComplexPlaces K * ((2 : ℂ) ^ s) ^ nrComplexPlaces K) *
+        ((|discr K| : ℤ) : ℂ) ^ (s / 2) := by ring
+    _ = _ := by rw [hnorm, htwo, one_mul, one_mul]
+
 /-- A nonzero point of an ideal lattice has nonzero norm: it is the image of a nonzero element of
 `K`, whose norm `|N(a)|` does not vanish. -/
 theorem norm_ne_zero_of_mem_idealLattice {I : (FractionalIdeal (𝓞 K)⁰ K)ˣ} {x : mixedSpace K}
@@ -155,6 +221,21 @@ noncomputable def idealLatticeEquiv (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
 theorem coe_idealLatticeEquiv (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) (a : (I : Submodule (𝓞 K) K)) :
     (idealLatticeEquiv I a : mixedSpace K) = mixedEmbedding K a :=
   LinearEquiv.ofInjective_apply (h := (mixedEmbedding_injective K).comp Subtype.val_injective) _ a
+
+/-- The mixed embedding identifies the nonzero elements of a fractional ideal with the
+nonzero points of its ideal lattice. -/
+noncomputable def nonzeroIdealPointEquiv (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
+    {a : (I : Submodule (𝓞 K) K) // (a : K) ≠ 0} ≃ {z : idealLattice K I // z ≠ 0} :=
+  Equiv.subtypeEquiv (idealLatticeEquiv I) fun a ↦ by
+    have h := (Submodule.coe_eq_zero (p := idealLattice K I) (x := idealLatticeEquiv I a)).not
+    rwa [coe_idealLatticeEquiv, map_eq_zero_iff _ (mixedEmbedding_injective K)] at h
+
+/-- On nonzero points, `nonzeroIdealPointEquiv` acts by the mixed embedding. -/
+@[simp]
+theorem coe_nonzeroIdealPointEquiv (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
+    (a : {a : (I : Submodule (𝓞 K) K) // (a : K) ≠ 0}) :
+    ((nonzeroIdealPointEquiv I a).val : mixedSpace K) = mixedEmbedding K (a.val : K) := by
+  simp only [nonzeroIdealPointEquiv, Equiv.subtypeEquiv_apply, coe_idealLatticeEquiv]
 
 /-- The points of a fractional ideal `I` are in bijection with the points of its lattice
 `idealLattice K I`, by the mixed embedding. This is `idealLatticeEquiv` for the fractional ideal

@@ -92,14 +92,10 @@ omit [∀ x : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (
 function has nonzero order, that bound reads `0 ≤ 0`. The zero function has order `0` everywhere. -/
 lemma finite_setOf_ord_lt (D : SchemeWeilDivisor X) (f : X.functionField) :
     {y : CodimensionOnePoint X | X.ord f y < -WeilDivisor.coeff D y}.Finite := by
-  have hfin : (Function.support fun y : CodimensionOnePoint X ↦ X.ord f y).Finite := by
-    rcases eq_or_ne f 0 with rfl | hf
-    · simp
-    simpa using finite_support_orderAt (X := X) (Additive.ofMul (Units.mk0 f hf))
-  refine ((D.support.finite_toSet).union hfin).subset fun y hy ↦ ?_
+  refine (D.support.finite_toSet.union (finite_setOf_ord_ne_zero f)).subset fun y hy ↦ ?_
   by_contra hcon
   simp only [Set.mem_union, not_or, Finset.mem_coe, WeilDivisor.mem_support_iff,
-    Function.mem_support, ne_eq, not_not] at hcon
+    Set.mem_ofPred_eq, ne_eq, not_not] at hcon
   rw [Set.mem_ofPred_eq, hcon.1, hcon.2] at hy
   simp at hy
 

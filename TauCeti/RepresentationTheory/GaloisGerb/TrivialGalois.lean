@@ -1,0 +1,134 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.GroupTheory.GroupExtension.Basic
+public import TauCeti.LinearAlgebra.End.DiagonalAction
+public import TauCeti.RepresentationTheory.GaloisGerb.Category
+public import TauCeti.RepresentationTheory.GaloisGerb.Grading
+
+/-!
+# Gerb representations with trivial Galois group
+
+When the quotient is trivial, the band inclusion is an isomorphism. The character
+of each weight then determines the entire action, even if the band points do not
+separate weights. This includes the case `K = F`.
+
+Gerb representations are then finite-dimensional `X`-graded `K`-spaces.
+`ofGrading` builds the representation from the grading, `smul_eq_gradingSMul`
+shows that the action is unique, and `homEquivGraded` identifies the morphisms
+with graded linear maps.
+-/
+
+public noncomputable section
+
+open CategoryTheory TauCeti
+
+namespace GroupExtension.GerbRep
+
+universe f k x e v
+
+variable {F : Type f} {K : Type k} {X : Type x} {E : Type e}
+    [Field F] [Field K] [Algebra F K] [AddCommGroup X] [Group E]
+    (S : GroupExtension (Multiplicative X →* Kˣ) E (K ≃ₐ[F] K))
+    [Subsingleton (K ≃ₐ[F] K)] [DecidableEq X]
+    {M : Type v} [AddCommGroup M] [Module K M] (G : InternalGrading K M X)
+
+/-- The extension acts diagonally by evaluating each band point at the weights. -/
+def gradingSMul : E →* Module.End K M :=
+  G.isInternal.diagonalAlgHom.toMonoidHom.comp (MonoidHom.pi fun x ↦
+    ((Units.coeHom K).comp (MonoidHom.eval (Multiplicative.ofAdd x))).comp
+      S.inlEquivOfSubsingleton.symm.toMonoidHom)
+
+/-- On one piece the diagonal operator is scalar multiplication. -/
+theorem gradingSMul_apply_of_mem (a : E) {x : X} {m : M} (hm : m ∈ G.piece x) :
+    gradingSMul S G a m = (S.inlEquivOfSubsingleton.symm a (.ofAdd x) : K) • m :=
+  G.isInternal.diagonalAlgHom_apply_of_mem (fun y ↦
+    (S.inlEquivOfSubsingleton.symm a (.ofAdd y) : K)) hm
+
+/-- The diagonal operators form a distributive action of the extension group. -/
+@[instance_reducible] def gradingDistribMulAction : DistribMulAction E M :=
+  DistribMulAction.compHom M (gradingSMul S G)
+
+/-- The bundled scalar action evaluates the diagonal operator. This is not a `simp` lemma: its
+left-hand side would match every scalar multiplication, as the action is only a local instance. -/
+theorem gradingDistribMulAction_smul (a : E) (m : M) :
+    letI := gradingDistribMulAction S G
+    a • m = gradingSMul S G a m := (rfl)
+
+/-- Equip a finite-dimensional graded space with its gerb representation. -/
+@[expose] def ofGrading (rho : Representation ℤ (K ≃ₐ[F] K) X) [Module.Finite K M] :
+    GerbRep S rho := by
+  letI := MulSemiringAction.compHom K S.rightHom
+  letI := gradingDistribMulAction S G
+  letI : SMulDistribClass E K M := ⟨fun a c m ↦ by
+    rw [MulAction.compHom_smul_def S.rightHom, Subsingleton.elim (S.rightHom a) 1, one_smul,
+      gradingDistribMulAction_smul, gradingDistribMulAction_smul, map_smul]⟩
+  have act (a : E) (m : EquivariantModuleCat.of K E M) :
+      a • m = gradingSMul S G a m := gradingDistribMulAction_smul S G a m
+  refine ⟨EquivariantModuleCat.of K E M, inferInstance, G, ?_, ?_⟩
+  · intro x d m hm
+    rw [act, gradingSMul_apply_of_mem S G (S.inl d) hm, inlEquivOfSubsingleton_symm_inl]
+  · intro a x m hm
+    rw [Subsingleton.elim (S.rightHom a) 1, map_one, one_apply_eq_self, act,
+      gradingSMul_apply_of_mem S G a hm]
+    exact (G.piece x).smul_mem _ hm
+
+variable (rho : Representation ℤ (K ≃ₐ[F] K) X)
+
+/-- The constructor retains the given grading. -/
+@[simp]
+theorem ofGrading_grading [Module.Finite K M] : (ofGrading S G rho).grading = G := (rfl)
+
+/-- The constructed representation acts through the diagonal operator. -/
+@[simp]
+theorem ofGrading_smul [Module.Finite K M] (a : E) (m : (ofGrading S G rho).toEquivariant) :
+    a • m = gradingSMul S G a m :=
+  gradingDistribMulAction_smul S G a m
+
+variable {S rho}
+
+variable (V W : GerbRep.{f, k, x, e, v} S rho)
+
+/-- Forgetting equivariance identifies gerb morphisms with graded linear maps. -/
+def homEquivGraded :
+    (V ⟶ W) ≃ {g : V.toEquivariant →ₗ[K] W.toEquivariant //
+      ∀ x, Set.MapsTo g (V.grading.piece x) (W.grading.piece x)} := by
+  letI := MulSemiringAction.compHom K S.rightHom
+  let lift : {g : V.toEquivariant →ₗ[K] W.toEquivariant //
+      ∀ x, Set.MapsTo g (V.grading.piece x) (W.grading.piece x)} → (V ⟶ W) := by
+    intro g
+    refine ⟨⟨g.val, ?_⟩, g.prop⟩
+    intro a m
+    obtain ⟨d, rfl⟩ := S.inl_surjective a
+    exact map_inl_smul_of_mapsTo V W g.val g.prop d m
+  exact ⟨fun g ↦ ⟨g.hom.hom, g.mapsTo⟩, lift, fun _ ↦ rfl, fun _ ↦ rfl⟩
+
+/-- The forward equivalence retains the underlying linear map. -/
+@[simp]
+theorem homEquivGraded_apply (g : V ⟶ W) :
+    letI := MulSemiringAction.compHom K S.rightHom
+    (homEquivGraded V W g).val = g.hom.hom := (rfl)
+
+/-- Lifting a graded map to a morphism retains its linear map. -/
+@[simp]
+theorem homEquivGraded_symm_apply_hom_hom
+    (g : {g : V.toEquivariant →ₗ[K] W.toEquivariant //
+      ∀ x, Set.MapsTo g (V.grading.piece x) (W.grading.piece x)}) :
+    letI := MulSemiringAction.compHom K S.rightHom
+    ((homEquivGraded V W).symm g).hom.hom = g.val := (rfl)
+
+/-- Every action compatible with the weights agrees with the action built from the grading. -/
+theorem smul_eq_gradingSMul (a : E) (m : V.toEquivariant) :
+    a • m = gradingSMul S V.grading a m := by
+  let _ := MulSemiringAction.compHom K S.rightHom
+  have h := ((homEquivGraded V (ofGrading S V.grading rho)).symm
+    ⟨LinearMap.id, fun _ ↦ Set.mapsTo_id _⟩).hom.comm a m
+  rw [homEquivGraded_symm_apply_hom_hom, ofGrading_smul] at h
+  -- The identity has the same carrier at both ends, bundled with different actions.
+  exact h
+
+end GroupExtension.GerbRep

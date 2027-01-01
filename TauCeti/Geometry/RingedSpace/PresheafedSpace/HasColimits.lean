@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.RingedSpace.PresheafedSpace.HasColimits
 public import Mathlib.Topology.Sheaves.Functors
 public import TauCeti.Geometry.RingedSpace.PresheafedSpace.Basic
+import TauCeti.Geometry.RingedSpace.PresheafedSpace.MapPresheaf
 
 /-!
 # Sections of colimits of presheafed spaces
@@ -26,10 +27,20 @@ equalizer of the two maps `Γ(Y, q⁻¹ U) ⟶ Γ(X, f⁻¹ q⁻¹ U)` given by 
 `AlgebraicGeometry.PresheafedSpace.colimitPresheafObjIsoComponentwiseLimit` for a parallel pair,
 again for an arbitrary colimit cocone. In particular `q` is a monomorphism on sections.
 
+Conversely, `q` is a coequalizer as soon as it is one on points and its sections are these
+equalizers. Hence, when `C` has equalizers, a functor `C ⥤ D` that preserves them, such as the one
+that forgets the topology of a topological ring, carries coequalizers of presheafed spaces with
+values in `C` to coequalizers of presheafed spaces with values in `D`.
+
 ## Main definitions
 
 * `AlgebraicGeometry.PresheafedSpace.isLimitSectionsForkOfIsColimitCofork`: the sections of a
   coequalizer of presheafed spaces are an equalizer.
+* `AlgebraicGeometry.PresheafedSpace.isColimitCoforkOfIsLimitSectionsFork`: a cofork which is a
+  coequalizer on points and an equalizer on sections is a coequalizer.
+* `AlgebraicGeometry.PresheafedSpace.isColimitCoforkMapPresheaf`: when `C` has equalizers, changing
+  coefficients along a functor `C ⥤ D` that preserves them preserves coequalizers of presheafed
+  spaces.
 
 ## Main results
 
@@ -66,6 +77,69 @@ theorem isSheaf_of_isColimit (F : J ⥤ PresheafedSpace.{_, _, v} C)
     (limit_isSheaf _ fun j ↦ Sheaf.pushforward_sheaf_of_sheaf _ (hF (unop j))))
 
 end Sheaf
+
+/-! ### Recognizing a coequalizer -/
+
+section Recognition
+
+variable {C : Type u} [Category.{v} C] {X Y Z : PresheafedSpace.{v, u, w} C} {f g : X ⟶ Y}
+  {q : Y ⟶ Z} {w : f ≫ q = g ≫ q}
+  (hbase : IsColimit (Cofork.ofπ (f := f.base) (g := g.base) q.base (congrArg Hom.base w)))
+  (hsections : ∀ U : Opens Z,
+    IsLimit (Fork.ofι (q.c.app (op U)) (c_app_comp_appLE_eq_of_comp_eq w U)))
+
+/-- The morphism out of `Z` induced by a morphism `k` out of `Y` that coequalizes `f` and `g`. -/
+private noncomputable def descOfIsLimitSectionsFork {T : PresheafedSpace.{v, u, w} C}
+    (k : Y ⟶ T) (hk : f ≫ k = g ≫ k) : Z ⟶ T :=
+  let d := Cofork.IsColimit.desc hbase k.base (congrArg Hom.base hk)
+  have hd : q.base ≫ d = k.base := Cofork.IsColimit.π_desc' hbase _ _
+  have hle (U : Opens T) :
+      (Opens.map q.base).obj ((Opens.map d).obj U) ≤ (Opens.map k.base).obj U :=
+    fun y hy ↦ (congr($hd y) ▸ hy : k.base y ∈ U)
+  have hcond (U : Opens T) := (Hom.appLE_comp_appLE f k U _ _ (hle U) le_rfl).trans <|
+    (Hom.congr_appLE hk _ _).trans (Hom.appLE_comp_appLE g k U _ _ (hle U)
+      (map_base_obj_le_map_base_obj_of_comp_eq w _)).symm
+  { base := d
+    c :=
+      { app U := Fork.IsLimit.lift (hsections ((Opens.map d).obj U.unop))
+          (k.appLE U.unop _ (hle U.unop)) (hcond U.unop)
+        -- After the monomorphism `q.c`, both sides are the map `k.appLE U _ _` on sections. The
+        -- sections of the direct image along `d` are by definition those of `𝒪_Z` over preimages,
+        -- so the factorization and naturality are applied as terms: `rw` does not see through this.
+        naturality U V i := by
+          refine Fork.IsLimit.hom_ext (hsections ((Opens.map d).obj V.unop)) ?_
+          refine (Category.assoc _ _ _).trans <| ((congrArg _ (Fork.IsLimit.lift_ι' ..)).trans
+            (Hom.map_appLE ..)).trans ?_
+          refine ((Hom.appLE_map k (hle U.unop) ((Opens.map q.base).map
+            ((Opens.map d).map i.unop)).op).symm.trans ?_).trans (Category.assoc _ _ _).symm
+          refine (congrArg (· ≫ _) (Fork.IsLimit.lift_ι' (hsections ((Opens.map d).obj U.unop))
+            _ (hcond U.unop)).symm).trans ((Category.assoc _ _ _).trans ?_)
+          exact congrArg _ (q.c.naturality ((Opens.map d).map i.unop).op).symm } }
+
+/-- The morphism `descOfIsLimitSectionsFork` is a factorization of `k` through `q`. -/
+private theorem comp_descOfIsLimitSectionsFork {T : PresheafedSpace.{v, u, w} C}
+    (k : Y ⟶ T) (hk : f ≫ k = g ≫ k) :
+    q ≫ descOfIsLimitSectionsFork (w := w) hbase hsections k hk = k := by
+  refine ext_of_app (Cofork.IsColimit.π_desc' hbase _ _) fun U ↦ ?_
+  -- on sections, the composite is by definition the map induced by `k`, followed by `q.c` and the
+  -- restriction along the equality of opens given by the first argument of `ext_of_app`
+  refine (congrArg (· ≫ _) (Fork.IsLimit.lift_ι' (hsections _) _ _)).trans ?_
+  exact (Hom.appLE_map ..).trans (Hom.appLE_eq_app ..)
+
+/-- **Recognizing a coequalizer.** A morphism `q : Y ⟶ Z` of presheafed spaces with `f ≫ q = g ≫ q`
+is a coequalizer of `f` and `g` when it is one on points and, over every open `U` of `Z`, the
+sections of `𝒪_Z` are the equalizer of the maps given by `f` and `g` on the sections of `𝒪_Y` over
+the preimage of `U`. -/
+noncomputable def isColimitCoforkOfIsLimitSectionsFork : IsColimit (Cofork.ofπ q w) :=
+  have : Epi q := epi_of_base_surjective_of_c_app_mono q
+    ((TopCat.epi_iff_surjective q.base).mp (Cofork.IsColimit.epi hbase))
+    fun U ↦ Fork.IsLimit.mono (hsections U.unop)
+  Cofork.IsColimit.mk' _ fun s ↦
+    have h := comp_descOfIsLimitSectionsFork (w := w) hbase hsections s.π s.condition
+    ⟨descOfIsLimitSectionsFork (w := w) hbase hsections s.π s.condition, h,
+      fun hm ↦ (cancel_epi q).mp (hm.trans h.symm)⟩
+
+end Recognition
 
 /-! ### Sections of a coequalizer -/
 
@@ -138,6 +212,24 @@ noncomputable def isLimitSectionsForkOfIsColimitCofork (U : Opens Z) :
 /-- The projection onto a coequalizer of presheafed spaces is a monomorphism on sections. -/
 theorem mono_c_app_of_isColimit_cofork (U : Opens Z) : Mono (q.c.app (op U)) :=
   Fork.IsLimit.mono (isLimitSectionsForkOfIsColimitCofork hq U)
+
+variable {D : Type*} [Category* D] (F : C ⥤ D)
+  [PreservesLimitsOfShape WalkingParallelPair F]
+
+/-- **Changing coefficients preserves coequalizers** of presheafed spaces, when `C` has equalizers:
+if `q` is a coequalizer of `f` and `g` and `F : C ⥤ D` preserves equalizers, then
+`F.mapPresheaf.map q` is a coequalizer of `F.mapPresheaf.map f` and `F.mapPresheaf.map g`. For
+instance `F` can forget a topology on the sections. -/
+noncomputable def isColimitCoforkMapPresheaf :
+    IsColimit (Cofork.ofπ (f := F.mapPresheaf.map f) (g := F.mapPresheaf.map g)
+      (F.mapPresheaf.map q) (by rw [← Functor.map_comp, w, Functor.map_comp])) :=
+  -- `F.mapPresheaf` does not change the maps on points, by definition (`mapPresheaf_map_f`)
+  isColimitCoforkOfIsLimitSectionsFork (isColimitCoforkMapOfIsColimit (forget C) w hq) fun U ↦ by
+    refine IsLimit.equivOfNatIsoOfIso (parallelPair.eqOfHomEq
+      (F.mapPresheaf_map_appLE f _).symm (F.mapPresheaf_map_appLE g _).symm) _ _ ?_
+      (isLimitForkMapOfIsLimit F _ (isLimitSectionsForkOfIsColimitCofork hq U))
+    -- on sections `F.mapPresheaf.map q` is by definition `F.map` of `q` (`mapPresheaf_map_c`)
+    exact Fork.ext (Iso.refl _) ((Category.id_comp _).trans (Category.comp_id _).symm)
 
 end Coequalizer
 

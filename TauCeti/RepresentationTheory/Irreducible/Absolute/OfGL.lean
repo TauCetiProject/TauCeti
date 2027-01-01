@@ -25,7 +25,8 @@ condition with irreducibility after extension of scalars, which is how absolute 
 residual Galois representation is usually stated.
 
 * The span criterion is unchanged by any field extension `K / k`: the matrices `ρ g` span `M_n(k)`
-  exactly when they span `M_n(K)`.
+  exactly when they span `M_n(K)`. It is also unchanged by conjugating `ρ` by a matrix of
+  `GL(n, k)`.
 * Over an algebraically closed field `K`, Burnside's theorem identifies spanning with
   irreducibility. Hence `ρ` is absolutely irreducible exactly when its extension of scalars to `K`
   is irreducible, for any algebraically closed extension `K`, such as an algebraic closure of `k`.
@@ -44,6 +45,8 @@ dimension. In dimension two, two anticommuting values already suffice away from 
   of the matrices `ρ g`.
 * `Representation.isAbsolutelyIrreducible_ofGL_map_iff`: absolute irreducibility is preserved and
   reflected by every field extension.
+* `Representation.isAbsolutelyIrreducible_ofGL_conj_iff`: absolute irreducibility is invariant
+  under conjugation by `GL(n, k)`.
 * `Representation.isAbsolutelyIrreducible_ofGL_iff_isIrreducible_map`: `ρ` is absolutely
   irreducible exactly when its extension of scalars to an algebraically closed field is
   irreducible.
@@ -104,6 +107,16 @@ theorem isAbsolutelyIrreducible_ofGL_map_iff {K : Type*} [Field K] [Algebra k K]
   simp only [isAbsolutelyIrreducible_ofGL_iff, MonoidHom.comp_apply,
     GeneralLinearGroup.val_map_apply]
   exact and_congr_right fun _ ↦ span_range_map_algebraMap_eq_top_iff
+
+/-- **Absolute irreducibility is invariant under conjugation.** For `P ∈ GL(n, k)`, the
+representation `g ↦ P ρ(g) P⁻¹` is absolutely irreducible exactly when `ρ` is, because `P` is an
+equivalence between the two. -/
+@[simp]
+theorem isAbsolutelyIrreducible_ofGL_conj_iff {ρ : G →* GL n k} (P : GL n k) :
+    (ofGL ((MulAut.conj P : GL n k →* GL n k).comp ρ)).IsAbsolutelyIrreducible ↔
+      (ofGL ρ).IsAbsolutelyIrreducible :=
+  (P.ofGLIntertwiner (ρ := ρ) (σ := (MulAut.conj P : GL n k →* GL n k).comp ρ)
+    fun g ↦ by simp).isAbsolutelyIrreducible_iff.symm
 
 /-- **Absolute irreducibility is irreducibility over an algebraic closure.** For an algebraically
 closed extension `K` of `k`, the representation `ofGL ρ` is absolutely irreducible exactly when its

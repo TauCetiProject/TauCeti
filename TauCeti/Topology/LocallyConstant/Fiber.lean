@@ -35,6 +35,10 @@ fibers of `f ∘ g` (`LocallyConstant.comap_toOpens_fiberClopens`,
 (`LocallyConstant.mem_fiberOpen_iff`); these fibers lie in `U` and cover it
 (`LocallyConstant.fiberOpen_le`, `LocallyConstant.mem_fiberOpen`).
 
+For distinct values `a` and `b`, any clopen set with decidable membership is the fiber over `a`
+of a locally constant function taking the value `b` elsewhere
+(`LocallyConstant.exists_fiberClopens_eq`).
+
 When `f` takes a constant value `b₀` off a compact set, its fibers over the other values are compact
 open, and `IsLocallyConstant.fiberCompactOpens` packages them as pairwise disjoint elements of
 `CompactOpens X`. A compact open set `K ⊆ X × Y` whose slice at `x` is `π (f x)`, with `π b₀ = ⊥`,
@@ -185,6 +189,20 @@ theorem mem_fiberClopens {f : LocallyConstant X α} {a : α} {x : X} :
 theorem coe_fiberClopens (f : LocallyConstant X α) (a : α) :
     (f.fiberClopens a : Set X) = f ⁻¹' {a} :=
   (rfl)
+
+/-- Given distinct values `a` and `b` and decidable membership in a clopen set `U`, there is a
+locally constant function with fiber `U` over `a` that takes the value `b` outside `U`. -/
+theorem exists_fiberClopens_eq (U : Clopens X) {a b : α} (hab : a ≠ b)
+    [∀ x : X, Decidable (x ∈ U)] :
+    ∃ f : LocallyConstant X α, f.fiberClopens a = U ∧ ∀ x, f x = if x ∈ U then a else b := by
+  let f := (ofIsClopen U.isClopen).map fun i ↦ if i = 0 then a else b
+  have value (x : X) : f x = if x ∈ U then a else b := by
+    have h0 : ofIsClopen U.isClopen x = 0 ↔ x ∈ U :=
+      Set.ext_iff.mp (ofIsClopen_fiber_zero U.isClopen) x
+    simp only [f, LocallyConstant.map_apply, Function.comp_apply, h0]
+  refine ⟨f, SetLike.ext fun x ↦ ?_, value⟩
+  rw [mem_fiberClopens, value]
+  by_cases hx : x ∈ U <;> simp [hx, hab.symm]
 
 /-- A property holds at every point of the fiber of `f` over `a` if and only if it holds at every
 `x` with `f x = a`. -/

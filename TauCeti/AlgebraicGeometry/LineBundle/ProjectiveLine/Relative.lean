@@ -16,7 +16,11 @@ import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 
 Every line bundle is, locally on the base near a prime, the twist whose index is its
 degree on the residue fibre. This gives local surjectivity of the degree coproduct map
-to the relative Picard sheaf.
+to the relative Picard sheaf. For a finite family of line bundles one can choose a common
+basic open neighbourhood of the prime.
+
+The simultaneous classification on a basic open is adapted from Richard Eager's unpublished
+Lean formalization of Grassmannians.
 -/
 
 public section
@@ -111,6 +115,40 @@ theorem exists_mem_pullback_mk_eq_pullback_twistingSheafClass (p : PrimeSpectrum
   refine ⟨U, hp, ?_⟩
   rw [pullback_mk_N, mul_inv_eq_one] at hU
   exact hU
+
+/-- Let finitely many line bundles on the projective line over a ring `R` have degrees
+`d j` on the fibre over a prime `P`. There is a basic open neighbourhood `D(a)` of `P`
+on which all these bundles become the corresponding twists `𝒪(d j)`. -/
+theorem exists_notMem_forall_nonempty_iso_twistingSheaf {κ : Type*} [Finite κ]
+    (L : κ → InvertibleSheaf (projectiveLine R)) {d : κ → ℤ} (P : PrimeSpectrum R)
+    (hL : ∀ j, ((LineBundleClass.mk (L j)).pullback (baseChangeProjection R
+      P.asIdeal.ResidueField)).eulerDegree P.asIdeal.ResidueField = d j) :
+    ∃ a ∉ P.asIdeal, ∀ j, Nonempty
+      ((Scheme.Modules.pullback (baseChangeProjection R (Localization.Away a))).obj (L j).obj ≅
+        Proj.twistingSheaf (SymmetricAlgebra.homogeneousSubmodule
+          (Localization.Away a) (Fin 2 → Localization.Away a)) (d j)) := by
+  choose U hPU hU using fun j ↦ exists_mem_pullback_mk_eq_pullback_twistingSheafClass R P (L j)
+  obtain ⟨_, ⟨_, ⟨a, rfl⟩, rfl⟩, haP, haU⟩ :=
+    PrimeSpectrum.isBasis_basic_opens.exists_subset_of_mem_open (Set.mem_iInter.2 hPU)
+      (isOpen_iInter_of_finite fun j ↦ (U j).isOpen)
+  refine ⟨a, haP, fun j ↦ ?_⟩
+  replace hU := hU j
+  rw [hL j] at hU
+  let S := Localization.Away a
+  let g := baseChangeProjection R S
+  have hg : Set.range g ⊆ Set.range ((projectiveLine R ↘ Spec (.of R)) ⁻¹ᵁ U j).ι := by
+    rw [Scheme.Opens.range_ι, Scheme.Pullback.range_fst_of_isPullback
+      (isPullback_baseChangeProjection R S)]
+    apply Set.preimage_mono
+    intro q hq
+    refine Set.mem_iInter.1 (haU ?_) j
+    exact (PrimeSpectrum.localization_away_comap_range S a).le hq
+  have key := congrArg (LineBundleClass.pullback (IsOpenImmersion.lift _ g hg)) hU
+  simp only [LineBundleClass.pullback_comp, IsOpenImmersion.lift_fac] at key
+  rw [pullback_twistingSheafClass_baseChangeProjection] at key
+  rw [LineBundleClass.pullback_mk, twistingSheafClass_eq_mk,
+    LineBundleClass.mk_eq_mk_iff] at key
+  simpa only [InvertibleSheaf.pullback_obj_obj] using key
 
 end
 

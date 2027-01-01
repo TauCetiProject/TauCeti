@@ -34,6 +34,7 @@ spectrum is a contravariant functor out of the full subcategory of sheafy Huber 
   and composition (`TauCeti.HuberPairCat.plusEquiv_refl`, `TauCeti.HuberPairCat.plusEquiv_trans`).
 * `TauCeti.HuberPairCat.toTopCommRingCat`: the functor forgetting the ring of integral
   elements.
+* `TauCeti.HuberPairCat.isTate`: the Huber pairs whose underlying ring is a Tate ring.
 * `TauCeti.HuberPairCat.isCompleteSeparated`: the Huber pairs whose ring is complete and
   Hausdorff, in the sense of `TauCeti.TopCommRingCat.IsCompleteSeparated`.
 * `TauCeti.HuberPairCat.uniformSpace`, `TauCeti.HuberPairCat.isUniformAddGroup`: the group
@@ -204,6 +205,10 @@ theorem plusEquiv_trans (e : X ≅ Y) (f : Y ≅ Z) :
 def toTopCommRingCat : HuberPairCat.{u} ⥤ TopCommRingCat.{u} where
   obj X := TopCommRingCat.of X
   map f := ⟨f.hom.toRingHom, f.hom.continuous_toRingHom⟩
+
+/-- The Huber pairs whose underlying ring is a Tate ring. -/
+-- Keep this transparent so that the subcategory witness supplies the Tate ring instance.
+abbrev isTate : ObjectProperty HuberPairCat.{u} := fun X ↦ IsTateRing X
 
 /-- The Huber pairs whose ring is complete and Hausdorff for the group uniformity of its
 topology. -/

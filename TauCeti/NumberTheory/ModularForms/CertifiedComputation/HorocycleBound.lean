@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Analysis.Complex.QuasiPeriodic.ShiftedSeries
 public import Mathlib.Data.Matrix.Mul
+import TauCeti.Analysis.Complex.UpperHalfPlane.InversionBounds
 import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
+import TauCeti.Analysis.Normed.Group.Basic
 
 /-!
 # A horocycle bound from automorphy under `S` and retained coefficients
@@ -148,10 +150,8 @@ theorem iSup_norm_apply_add_mul_I_le_of_eq_smul_mulVec {ι : Type*} [Fintype ι]
   have hr₀ : y₀ < r₀ := by
     rw [hr₀_def, lt_div_iff₀ (by positivity)]
     nlinarith
-  have hs₀ : 0 ≤ s := by
-    have h := hs fun _ ↦ 1
-    rw [pi_norm_const, norm_one, mul_one] at h
-    exact (norm_nonneg _).trans h
+  have hs₀ : 0 ≤ s :=
+    (subsingleton_or_nonneg_of_norm_le hs).resolve_left (not_subsingleton _)
   have : Nonempty (Set.Icc (-(1 / 2) : ℝ) (1 / 2)) := ⟨⟨0, by norm_num, by norm_num⟩⟩
   set M₀ := ⨆ t : Set.Icc (-(1 / 2) : ℝ) (1 / 2), ‖F (t + y₀ * I)‖
   have hM₀ : 0 ≤ M₀ := Real.iSup_nonneg fun _ ↦ norm_nonneg _
@@ -160,21 +160,18 @@ theorem iSup_norm_apply_add_mul_I_le_of_eq_smul_mulVec {ι : Type*} [Fintype ι]
       ‖F (t + y₀ * I)‖ ≤ σ * (A * U + δ * M₀) := by
     have him : ((t : ℂ) + y₀ * I).im = y₀ := by simp
     have hz₁ : r₀ ≤ (-((t : ℂ) + y₀ * I)⁻¹).im := by
-      have h := div_sq_add_sq_le_im_neg_inv (w := t + y₀ * I) (c := 1 / 2)
+      simpa only [hr₀_def, him] using im_div_quarter_add_sq_le_im_neg_inv (τ := t + y₀ * I)
         (by simpa using abs_le.2 ht) (him.symm ▸ hy₀.le)
-      rwa [him, show ((1 : ℝ) / 2) ^ 2 = 1 / 4 by norm_num] at h
     have hz₂ : (-((t : ℂ) + y₀ * I)⁻¹).im ≤ y₀⁻¹ := by
       have h := im_neg_inv_le_inv_im (w := t + y₀ * I) (him.symm ▸ hy₀.le)
       rwa [him] at h
     have hz := norm_apply_le_mul_add_mul hr₀ hM₀ hU₀ ha hN
       (norm_le_iSup_norm_mul_exp fun i x ↦ hF i _ (by simpa using hy₀))
       hA hδ hU hz₁ hz₂ fun i ↦ hF i _ ((hy₀.trans hr₀).trans_le hz₁)
-    have hτ : y₀ ^ k ≤ ‖(t : ℂ) + y₀ * I‖ ^ k := by
-      gcongr
-      simpa [abs_of_pos hy₀] using Complex.abs_im_le_norm ((t : ℂ) + y₀ * I)
-    rw [hS t ht, norm_smul, norm_inv, norm_pow, hσ_def, mul_assoc]
-    exact mul_le_mul (inv_anti₀ (by positivity) hτ) ((hs _).trans (by gcongr))
-      (norm_nonneg _) (by positivity)
+    rw [hS t ht, hσ_def, mul_assoc]
+    simpa only [him] using
+      norm_inv_pow_smul_le_of_norm_le (τ := t + y₀ * I) (k := k) (him.symm ▸ hy₀)
+        ((hs _).trans (mul_le_mul_of_nonneg_left hz hs₀))
   -- `M₀ ≤ σ(A U + δ M₀)`, solved for `M₀`
   have hM₀le : M₀ ≤ σ * (A * U + δ * M₀) := ciSup_le fun t ↦ hpt t t.property
   have hden : 0 < 1 - σ * δ := by linarith

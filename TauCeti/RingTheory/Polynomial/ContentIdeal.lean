@@ -27,6 +27,8 @@ multiplicativity `c(f * g) = c(f) * c(g)`.
 * `Polynomial.contentIdeal_C_mul_X_add_C`: the content ideal of `C a * X + C b` is `(a, b)`.
 * `Polynomial.contentIdeal_C_mul`: the content ideal of `C a * p` is `(a)` times the content
   ideal of `p`.
+* `Polynomial.map_ne_zero_of_contentIdeal_eq_top`: a polynomial whose coefficients generate the unit
+  ideal has nonzero image over every nontrivial ring.
 -/
 
 public section
@@ -126,5 +128,12 @@ theorem contentIdeal_C_mul {R : Type*} [CommSemiring R] (a : R) (p : R[X]) :
     contentIdeal_le_iff.2 fun n => by
       simpa [coeff_C_mul] using coeff_mem_contentIdeal (C a * p) n
   simpa only [Submodule.mem_comap, LinearMap.mulLeft_apply] using hle hx
+
+/-- A polynomial whose coefficients generate the unit ideal is not mapped to zero by any ring
+homomorphism to a nontrivial ring. -/
+theorem map_ne_zero_of_contentIdeal_eq_top {R S : Type*} [CommSemiring R] [CommSemiring S]
+    [Nontrivial S] {p : R[X]} (hp : p.contentIdeal = ⊤) (φ : R →+* S) : p.map φ ≠ 0 := by
+  rw [Ne, ← contentIdeal_eq_bot_iff, contentIdeal_map_eq_map_contentIdeal, hp, Ideal.map_top]
+  exact top_ne_bot
 
 end Polynomial

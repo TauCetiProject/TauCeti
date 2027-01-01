@@ -6,12 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.AlgebraMap
+public import Mathlib.LinearAlgebra.Basis.Defs
 public import TauCeti.QuantumGroups.HalfAlgebra.Basic
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Generator
 
+import Mathlib.LinearAlgebra.Basis.Basic
 import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 import TauCeti.QuantumGroups.HalfAlgebra.PolynomialProjection
+import TauCeti.QuantumGroups.QuantumInteger.Span
 import TauCeti.RingTheory.Algebraic.LinearIndependent
 
 /-!
@@ -23,8 +26,13 @@ generic Cartan parameter, so a simple generator generates a polynomial subalgebr
 In rank one this is the whole half algebra and the radical of the free pairing vanishes.
 The radical also vanishes for empty index types, with no restriction on the parameter.
 
+If `χ i i = t²` and no quantum factorial at `t` is zero, then the quantum divided powers `θᵢ^(n)`
+at `t` are linearly independent in any rank (`linearIndependent_quantumDividedPower_halfGenerator`),
+and in rank one they are a basis (`halfDividedPowerBasis`).
+
 The rank-one norm is the quantum factorial times a power of the parameter in Lusztig's
-form with generator norm one.
+form with generator norm one. So `θᵢⁿ = 0` if `[n]! = 0` and the parameter is not its own inverse,
+and the product formula for the divided powers of `θᵢ` holds at every parameter.
 See G. Lusztig, *Introduction to Quantum Groups*, §1.2 for the form and its normalization.
 -/
 
@@ -54,6 +62,14 @@ theorem halfPairing_generator_pow_aeval (i : I) (n : ℕ) (p : Polynomial R) :
 theorem halfGenerator_pow_ne_zero {i : I} {n : ℕ}
     (h : freePairing χ (ι R i ^ n) (ι R i ^ n) ≠ 0) : halfGenerator χ hχ i ^ n ≠ 0 := fun h0 =>
   h (by simpa [h0] using (halfPairing_generator_pow_aeval χ hχ i n (X ^ n)).symm)
+
+/-- A power of a simple generator is zero exactly when its norm for Lusztig's form is zero. -/
+theorem halfGenerator_pow_eq_zero_iff {i : I} {n : ℕ} :
+    halfGenerator χ hχ i ^ n = 0 ↔ freePairing χ (ι R i ^ n) (ι R i ^ n) = 0 := by
+  refine ⟨fun h ↦ by_contra fun h' ↦ halfGenerator_pow_ne_zero χ hχ h' h, fun h ↦ ?_⟩
+  rw [← halfMk_ι, ← map_pow, halfMk_eq_zero_iff, mem_halfRadical]
+  intro y
+  rw [freePairing_ι_pow_left, h, zero_mul]
 
 /-- Polynomial evaluation at a simple generator is injective when the norms of its powers for
 Lusztig's form are not zero divisors. -/
@@ -176,7 +192,77 @@ theorem quantumFactorial_eq_zero_of_freePairing_ι_pow_eq_zero {i : I} {t : K}
   · rw [freePairing_ι_pow_ι_pow_quantumFactorial χ i h1 hχ] at h
     exact (mul_eq_zero.mp h).resolve_left (pow_ne_zero _ (ne_zero_of_sub_inv_ne_zero h1))
 
+/-- If the diagonal braiding at `i` is `t²` with `t ≠ t⁻¹`, and `[n]_t! = 0`, then `θᵢⁿ = 0` in the
+half algebra. -/
+theorem halfGenerator_pow_eq_zero_of_quantumFactorial_eq_zero (hsymm : ∀ i j, χ i j = χ j i)
+    {i : I} {t : K} (ht : t - t⁻¹ ≠ 0) (hχ : χ i i = t ^ 2) {n : ℕ}
+    (h : quantumFactorial t n = 0) : halfGenerator χ hsymm i ^ n = 0 := by
+  rw [halfGenerator_pow_eq_zero_iff, freePairing_ι_pow_ι_pow_quantumFactorial χ i ht hχ, h,
+    mul_zero]
+
+/-- The product `θᵢ^(a) θᵢ^(b) = [a + b choose a]_t θᵢ^(a + b)` in the half algebra, if the diagonal
+braiding at `i` is `t²`. This holds for every `t`: if `[a + b]_t! = 0`, then both sides are zero. -/
+theorem quantumDividedPower_halfGenerator_mul_quantumDividedPower_halfGenerator
+    (hsymm : ∀ i j, χ i j = χ j i) {i : I} {t : K} (hχ : χ i i = t ^ 2) (a b : ℕ) :
+    quantumDividedPower t (halfGenerator χ hsymm i) a *
+        quantumDividedPower t (halfGenerator χ hsymm i) b =
+      quantumBinomial t (a + b) a • quantumDividedPower t (halfGenerator χ hsymm i) (a + b) := by
+  by_cases hab : quantumFactorial t (a + b) = 0
+  · rw [quantumDividedPower_eq_zero_of_quantumFactorial_eq_zero hab, smul_zero]
+    rcases quantumDividedPower_cases t (halfGenerator χ hsymm i) (halfGenerator χ hsymm i) a b with
+      h | h | h
+    · rw [h, zero_mul]
+    · rw [h, mul_zero]
+    · have ht := sub_inv_ne_zero_of_quantumFactorial_ne_zero (n := max a b)
+        (fun h0 ↦ by simp [show a = 0 by omega, show b = 0 by omega] at hab) h
+      rw [quantumDividedPower_def, quantumDividedPower_def, smul_mul_smul_comm, ← pow_add,
+        halfGenerator_pow_eq_zero_of_quantumFactorial_eq_zero χ hsymm ht hχ hab, smul_zero]
+  · exact quantumDividedPower_mul_quantumDividedPower _ hab
+
 end QuantumFactorial
+
+section DividedPower
+
+variable {K I : Type*} [Field K] [DecidableEq I] {χ : I → I → K} {hχ : ∀ i j, χ i j = χ j i}
+  {i : I} {t : K}
+
+/-- If `χ i i = t²` and no quantum factorial at `t` is zero, then the quantum divided powers
+`θᵢ^(n)` at `t` are linearly independent. -/
+theorem linearIndependent_quantumDividedPower_halfGenerator (ht : χ i i = t ^ 2)
+    (hgen : ∀ n, quantumFactorial t n ≠ 0) :
+    LinearIndependent K (quantumDividedPower t (halfGenerator χ hχ i)) :=
+  linearIndependent_quantumDividedPower hgen <|
+    linearIndependent_halfGenerator_pow χ hχ i fun n => (IsRegular.of_ne_zero fun h =>
+      hgen n (quantumFactorial_eq_zero_of_freePairing_ι_pow_eq_zero χ ht h)).left
+
+/-- If `i` is the only index and no quantum factorial at `t` is zero, then the quantum divided
+powers `θᵢ^(n)` at `t` span the half algebra. -/
+theorem span_range_quantumDividedPower_halfGenerator_eq_top [Subsingleton I]
+    (hgen : ∀ n, quantumFactorial t n ≠ 0) :
+    Submodule.span K (Set.range (quantumDividedPower t (halfGenerator χ hχ i))) = ⊤ := by
+  rw [← toSubmodule_adjoin_range_quantumDividedPower hgen fun _ _ => ⟨_, rfl⟩,
+    Algebra.toSubmodule_eq_top, eq_top_iff, ← adjoin_range_halfGenerator χ hχ]
+  refine Algebra.adjoin_mono ?_
+  rintro _ ⟨j, rfl⟩
+  obtain rfl := Subsingleton.elim i j
+  exact ⟨1, quantumDividedPower_one
+    (sub_inv_ne_zero_of_quantumFactorial_ne_zero one_ne_zero (hgen 1)) _⟩
+
+variable [Subsingleton I] (ht : χ i i = t ^ 2) (hgen : ∀ n, quantumFactorial t n ≠ 0)
+
+variable (χ hχ i) in
+/-- The basis of the half algebra formed by the quantum divided powers `θᵢ^(n)` at `t`, if `i` is
+the only index, `χ i i = t²` and no quantum factorial at `t` is zero. -/
+def halfDividedPowerBasis : Module.Basis ℕ K (Half χ hχ) :=
+  .mk (linearIndependent_quantumDividedPower_halfGenerator ht hgen)
+    (span_range_quantumDividedPower_halfGenerator_eq_top hgen).ge
+
+@[simp]
+theorem halfDividedPowerBasis_apply (n : ℕ) :
+    halfDividedPowerBasis χ hχ i ht hgen n = quantumDividedPower t (halfGenerator χ hχ i) n :=
+  Module.Basis.mk_apply ..
+
+end DividedPower
 
 section Cartan
 

@@ -100,6 +100,12 @@ theorem apply_eq (hΘ : IsLevelTrivialization J I' μ b U Θ) (hu : ∀ i, c (b 
     (p : P) : μ (Θ (p, u)) = c :=
   b.ext fun i ↦ (hΘ.apply_basis p u i).trans (hu i).symm
 
+/-- A map `μ` with a level trivialization over `U` is `G`-invariant over `U`. -/
+theorem apply_smul_of_mem (hΘ : IsLevelTrivialization J I' μ b U Θ) {x : M}
+    (hx : (fun i ↦ μ x (b i)) ∈ U) (g : G) : μ (g • x) = μ x := by
+  obtain ⟨⟨p, v⟩, rfl⟩ : x ∈ range Θ := hΘ.range_eq ▸ hx
+  exact b.ext fun i ↦ by rw [← hΘ.map_smul, hΘ.apply_basis, hΘ.apply_basis]
+
 /-- The slice at `u` is onto the level of the covector `c` with coordinates `u`. -/
 theorem range_slice (hΘ : IsLevelTrivialization J I' μ b U Θ)
     (hu : ∀ i, c (b i) = (u : ι → ℝ) i) : range (fun p ↦ Θ (p, u)) = μ ⁻¹' {c} := by

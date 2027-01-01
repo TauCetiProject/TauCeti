@@ -38,6 +38,11 @@ the target of `Φ`. The graph condition is open in the topology of uniform conve
 * `TauCeti.SobolevSection.mk_toSection_mapChart_symm`: the inverse sends `f` to the section
   `x ↦ Φ⁻¹ (x, f x)`.
 * `TauCeti.SobolevSection.isOpen_mapChart_source`: the source is open in `W^{1,p}(V)`.
+* `TauCeti.SobolevSection.mapChart_ofExponentLEL`,
+  `TauCeti.SobolevSection.ofExponentLEL_mem_mapChart_source_iff`: the chart commutes with lowering
+  the exponent `p`.
+* `TauCeti.SobolevSection.tendsto_nhds_of_eventually_coe_eq_mapChart`: the chart is continuous for
+  the topology of uniform convergence on the maps `M → N`.
 
 ## References
 
@@ -49,7 +54,7 @@ public section
 
 noncomputable section
 
-open Bundle MeasureTheory Module Set TopologicalSpace
+open Bundle Filter MeasureTheory Module Set TopologicalSpace
 open scoped Manifold ContDiff ENNReal Topology
 
 universe u
@@ -154,10 +159,54 @@ theorem mapChart_apply (w : SobolevSection A volume p 1) (x : M) :
 theorem mapChart_source : (mapChart (A := A) (p := p) Φ h hn hproj).source =
     {w | ∀ x, TotalSpace.mk' F x (toSection w x) ∈ Φ.source} := (rfl)
 
+/-- **The chart does not depend on the exponent.** For `p ≤ q`, the chart on `W^{1,p}(V)` takes at
+the image of `w ∈ W^{1,q}(V)` the value of the chart on `W^{1,q}(V)` at `w`. -/
+@[simp]
+theorem mapChart_ofExponentLEL {q : ℝ≥0∞} [Fact (1 ≤ q)] (hpq : p ≤ q)
+    (w : SobolevSection A volume q 1) :
+    mapChart Φ h hn hproj (A.sectionChartData.ofExponentLEL volume 1 hpq w) =
+      mapChart Φ (h.mono hpq le_rfl) hn hproj w := by
+  funext x
+  rw [mapChart_apply, mapChart_apply, toSection_ofExponentLEL hpq (h.mono hpq le_rfl)]
+
+/-- For `p ≤ q`, an element of `W^{1,q}(V)` lies in the source of the chart exactly when its image
+in `W^{1,p}(V)` does. -/
+theorem ofExponentLEL_mem_mapChart_source_iff {q : ℝ≥0∞} [Fact (1 ≤ q)] (hpq : p ≤ q)
+    {w : SobolevSection A volume q 1} :
+    A.sectionChartData.ofExponentLEL volume 1 hpq w ∈ (mapChart Φ h hn hproj).source ↔
+      w ∈ (mapChart Φ (h.mono hpq le_rfl) hn hproj).source := by
+  simp only [mapChart_source, mem_ofPred_eq, toSection_ofExponentLEL hpq (h.mono hpq le_rfl)]
+
 /-- The source of the chart is open in the Banach space `W^{1,p}(V)`. -/
 theorem isOpen_mapChart_source : IsOpen (mapChart (A := A) (p := p) Φ h hn hproj).source := by
   rw [mapChart_source]
   exact isOpen_setOfPred_forall_mk_toSection_mem h Φ.open_source
+
+/-- **The chart is continuous for uniform convergence**: if `w i → w₀` in `W^{1,p}(V)`, with `w₀`
+in the source of the chart, then the continuous maps `x ↦ (Φ (x, w i x)).2` converge to
+`x ↦ (Φ (x, w₀ x)).2` in the compact-open topology. -/
+theorem tendsto_nhds_of_eventually_coe_eq_mapChart [T2Space M] {w₀ : SobolevSection A volume p 1}
+    (hw₀ : w₀ ∈ (mapChart Φ h hn hproj).source) {ι : Type*} {l : Filter ι}
+    {w : ι → SobolevSection A volume p 1} (hw : Tendsto w l (𝓝 w₀)) {v₀ : C(M, N)}
+    (hv₀ : ⇑v₀ = mapChart Φ h hn hproj w₀) {v : ι → C(M, N)}
+    (hv : ∀ᶠ i in l, ⇑(v i) = mapChart Φ h hn hproj (w i)) : Tendsto v l (𝓝 v₀) := by
+  rw [ContinuousMap.tendsto_nhds_compactOpen]
+  intro K hK O hO hKO
+  -- The vectors `z` in the source of `Φ` with `(Φ z).2 ∈ O` if `z.proj ∈ K` form an open set.
+  have hopen := Φ.contMDiffOn.continuousOn.isOpen_inter_preimage Φ.open_source
+    ((hK.isClosed.isOpen_compl.prod isOpen_univ).union (isOpen_univ.prod hO))
+  have h0 (x : M) : TotalSpace.mk' F x (toSection w₀ x) ∈
+      Φ.source ∩ Φ ⁻¹' (Kᶜ ×ˢ univ ∪ univ ×ˢ O) := by
+    refine ⟨hw₀ x, ?_⟩
+    by_cases hxK : x ∈ K
+    · refine Or.inr ⟨mem_univ _, ?_⟩
+      rw [← mapChart_apply h hn hproj, ← congrFun hv₀ x]
+      exact hKO hxK
+    · exact Or.inl ⟨(hproj _ (hw₀ x)).symm ▸ hxK, mem_univ _⟩
+  filter_upwards [hv, hw.eventually
+    ((isOpen_setOfPred_forall_mk_toSection_mem h hopen).mem_nhds h0)] with i hi hmem x hx
+  rw [hi, mapChart_apply]
+  exact ((hmem x).2.resolve_left fun h' ↦ h'.1 ((hproj _ (hmem x).1).symm ▸ hx)).2
 
 /-- The target of the chart consists of the Sobolev maps with graph in the target of `Φ`. -/
 @[simp]

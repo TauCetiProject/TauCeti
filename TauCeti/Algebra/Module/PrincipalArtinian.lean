@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 import Mathlib.LinearAlgebra.Projection
 import Mathlib.RingTheory.Finiteness.Prod
 import Mathlib.RingTheory.HopkinsLevitzki
+import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.Algebra.Module.Injective.PrincipalIdealRing
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.RingTheory.Length
@@ -304,11 +305,8 @@ theorem nonempty_linearEquiv_prod_pi_of_length_torsionBy_eq_add_mul
       length R (torsionBy R N (ϖ ^ i)) + t * i := by
     simp [length_torsionBy_self hϖ hn hi]
   refine nonempty_linearEquiv_of_forall_length_torsionBy_eq hϖ hn fun i ↦ ?_
-  rcases le_total i k with hi | hi
-  · rw [h i hi, key i hi]
-  · have hik : ϖ ^ i = ϖ ^ k := by
-      rw [pow_eq_zero_of_le hi (pow_nilpotencyClass hn), pow_nilpotencyClass hn]
-    rw [hik, h k le_rfl, key k le_rfl]
+  rw [← pow_min_eq_pow_of_pow_eq_zero (pow_nilpotencyClass hn) i, h _ (min_le_right _ _),
+    key _ (min_le_right _ _)]
 
 end Length
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.LpSection.Chart
-public import TauCeti.Topology.VectorBundle.BundleMap
+public import TauCeti.MeasureTheory.Function.LpSection.Measurable.BundleMap
 
 /-!
 # Transport of `Lᵖ` sections along bundle maps
@@ -33,14 +33,13 @@ a trivial line bundle they are the Koopman operators `f ↦ f ∘ φ⁻¹`. Math
 `MeasureTheory.Lp.compMeasurePreservingₗᵢ` is the special case of the trivial bundle with identity
 fibre maps.
 
-The only regularity asked of the bundle map is that it is continuous in charts
-(`TauCeti.IsContinuousBundleMap`): for every vector `v` of the model fibre and every pair of atlas
-charts, the coordinates of `A y` applied to the chart section through `v` depend continuously on
-`y`. This makes transported sections measurable
-(`TauCeti.AEStronglyMeasurableSection.comp_bundleMap`): the coordinates of `A^* s` are obtained from
-the coordinates of `s ∘ ψ` by applying a family of linear maps that is continuous in the vector and
-measurable in the base point. The map `ψ` itself need not be continuous; for measurability it is
-only required to be quasi-measure-preserving, and for the operators to be measure preserving.
+The only regularity asked of the bundle map is that it is a.e.-strongly measurable in charts
+(`TauCeti.AEStronglyMeasurableBundleMap`), which makes transported sections measurable. When `ψ` is
+a.e.-measurable, and `N` or the model fibre of `E'` is second countable, bundle maps that are
+continuous in charts have this property
+(`TauCeti.IsContinuousBundleMap.aestronglyMeasurableBundleMap`). The map `ψ` itself need not be
+continuous, only measure preserving. Sums, multiples and adjoints of these operators are treated in
+`TauCeti.MeasureTheory.Function.LpSection.BundleMap.Algebra`.
 
 ## Main definitions
 
@@ -53,10 +52,9 @@ only required to be quasi-measure-preserving, and for the operators to be measur
 
 ## Main results
 
-* `TauCeti.AEStronglyMeasurableSection.comp_bundleMap`: transported measurable sections are
-  measurable.
 * `TauCeti.LpSection.coeFn_compBundleMap`: the operator is `s ↦ (y ↦ A y (s (ψ y)))`.
-* `TauCeti.LpSection.norm_compBundleMap_le`: its norm is at most an essential bound of `‖A y‖`.
+* `TauCeti.LpSection.norm_compBundleMap_le`, `TauCeti.LpSection.norm_compBundleMap_le_essSup`: its
+  norm is at most any essential bound `C ≥ 0` of `‖A y‖`, hence at most the essential supremum.
 * `TauCeti.LpSection.compBundleMap_comp`, `TauCeti.LpSection.compBundleMap_id`: transport is
   compatible with composition of bundle maps and is the identity for the identity bundle map;
   `TauCeti.LpSection.compBundleMapₗᵢ_comp`, `TauCeti.LpSection.compBundleMapₗᵢ_id`,
@@ -70,6 +68,8 @@ only required to be quasi-measure-preserving, and for the operators to be measur
 
 * L. I. Nicolaescu, *Lectures on the Geometry of Manifolds*, 3rd ed., §10.2.3, for the `L²` spaces
   of sections.
+* M. Reed, B. Simon, *Methods of Modern Mathematical Physics IV: Analysis of Operators*, §XIII.16
+  (decomposable operators).
 -/
 
 public section
@@ -92,54 +92,6 @@ variable {𝕜 M N P F F' F'' : Type*} [RCLike 𝕜]
   {E'' : P → Type*} [TopologicalSpace (TotalSpace F'' E'')] [∀ z, NormedAddCommGroup (E'' z)]
   [∀ z, NormedSpace 𝕜 (E'' z)] [FiberBundle F'' E''] [VectorBundle 𝕜 F'' E'']
   {ψ : N → M}
-
-/-! ### Measurability of transported sections -/
-
-section Measurable
-
-variable [MeasurableSpace M] [MeasurableSpace N] [OpensMeasurableSpace M]
-  [SecondCountableTopology M] [OpensMeasurableSpace N] [SecondCountableTopology N]
-  {μ : Measure M} {ν : Measure N}
-
-/-- A bundle map continuous in charts, covering a quasi-measure-preserving map, transports
-a.e.-strongly measurable sections to a.e.-strongly measurable sections. -/
-theorem AEStronglyMeasurableSection.comp_bundleMap {A : ∀ y, E (ψ y) →L[𝕜] E' y}
-    (hA : IsContinuousBundleMap 𝕜 F F' ψ A) (hψ : QuasiMeasurePreserving ψ ν μ) {s : ∀ x, E x}
-    (hs : AEStronglyMeasurableSection 𝕜 F μ s) :
-    AEStronglyMeasurableSection 𝕜 F' ν (fun y ↦ A y (s (ψ y))) := by
-  cases isEmpty_or_nonempty M
-  · have : IsEmpty N := Function.isEmpty ψ
-    exact .of_isEmpty _
-  obtain ⟨p, hp⟩ := FiberBundle.exists_iUnion_baseSet_trivializationAt_eq_univ F E (B := M)
-  refine .mk fun e' _ ↦ ?_
-  have hcover : e'.baseSet = ⋃ n, ψ ⁻¹' (trivializationAt F E (p n)).baseSet ∩ e'.baseSet := by
-    rw [← iUnion_inter, ← preimage_iUnion, hp, preimage_univ, univ_inter]
-  rw [hcover, aestronglyMeasurable_iUnion_iff]
-  intro n
-  -- On the part of the base set of `e'` lying over the base set of `e`, the coordinates of the
-  -- transported section in `e'` are the coordinates of `s ∘ ψ` in `e` followed by the chart
-  -- expression of the bundle map, which is continuous in the vector and measurable in the point.
-  set e := trivializationAt F E (p n)
-  -- `ψ` is only a.e.-measurable, so replace this part by a measurable subset of full measure.
-  obtain ⟨S, hSsub, hS, hSae⟩ := ((hψ.aemeasurable.nullMeasurableSet_preimage
-    e.open_baseSet.measurableSet).inter
-    e'.open_baseSet.measurableSet.nullMeasurableSet).exists_measurable_subset_ae_eq
-  rw [← Measure.restrict_congr_set hSae]
-  -- The coordinates of `s ∘ ψ` in `e`, on the preimage of the base set of `e`.
-  have hc : AEStronglyMeasurable (fun y ↦ e.continuousLinearMapAt 𝕜 (ψ y) (s (ψ y)))
-      (ν.restrict S) :=
-    ((hs.aestronglyMeasurable_continuousLinearMapAt e).comp_quasiMeasurePreserving
-      (hψ.restrict (mapsTo_preimage _ _))).mono_measure
-      (Measure.restrict_mono (hSsub.trans inter_subset_left) le_rfl)
-  refine (hc.apply_of_forall_of_continuousAt
-    (g := fun y w ↦ e'.continuousLinearMapAt 𝕜 y (A y (e.symmL 𝕜 (ψ y) w)))
-    (fun w ↦ ((isContinuousBundleMap_iff.1 hA e e' w).mono hSsub).aestronglyMeasurable hS)
-    (ae_of_all _ fun y ↦ ((e'.continuousLinearMapAt 𝕜 y).continuous.comp
-      ((A y).continuous.comp (e.symmL 𝕜 (ψ y)).continuous)).continuousAt)).congr ?_
-  filter_upwards [ae_restrict_mem hS] with y hy
-  rw [e.symmL_continuousLinearMapAt (hSsub hy).1]
-
-end Measurable
 
 section Bounded
 
@@ -191,7 +143,7 @@ variable [MeasurableSpace M] [MeasurableSpace N] [MeasurableSpace P] {μ : Measu
 omit [ContinuousFiberNorm F E] in
 /-- A bundle map whose fibre maps have essentially bounded norm, covering a measure-preserving map,
 transports sections with `p`-integrable fibre norm to sections with `p`-integrable fibre norm. -/
-theorem memLp_norm_comp_bundleMap (hA : IsContinuousBundleMap 𝕜 F F' ψ A)
+theorem memLp_norm_comp_bundleMap (hA : AEStronglyMeasurableBundleMap 𝕜 F F' ψ ν A)
     (hψ : MeasurePreserving ψ ν μ) (hAC : ∀ᵐ y ∂ν, ‖A y‖ ≤ C) {s : ∀ x, E x}
     (hs : AEStronglyMeasurableSection 𝕜 F μ s) (hsp : MemLp (fun x ↦ ‖s x‖) p μ) :
     MemLp (fun y ↦ ‖A y (s (ψ y))‖) p ν := by
@@ -203,10 +155,11 @@ theorem memLp_norm_comp_bundleMap (hA : IsContinuousBundleMap 𝕜 F F' ψ A)
 
 namespace LpSection
 
-/-- The transport `s ↦ (y ↦ A y (s (ψ y)))` of `Lᵖ` sections along a bundle map continuous in
-charts with essentially bounded fibre maps, covering a measure-preserving map, as a linear map. -/
+/-- The transport `s ↦ (y ↦ A y (s (ψ y)))` of `Lᵖ` sections along an a.e.-strongly measurable
+bundle map with essentially bounded fibre maps, covering a measure-preserving map, as a linear
+map. -/
 private def compBundleMapₗ (hψ : MeasurePreserving ψ ν μ) (A : ∀ y, E (ψ y) →L[𝕜] E' y)
-    (hA : IsContinuousBundleMap 𝕜 F F' ψ A) (hAC : ∃ C, ∀ᵐ y ∂ν, ‖A y‖ ≤ C) :
+    (hA : AEStronglyMeasurableBundleMap 𝕜 F F' ψ ν A) (hAC : ∃ C, ∀ᵐ y ∂ν, ‖A y‖ ≤ C) :
     LpSection 𝕜 F E p μ →ₗ[𝕜] LpSection 𝕜 F' E' p ν where
   toFun f := mk (fun y ↦ A y (f (ψ y)))
     (f.aestronglyMeasurableSection.comp_bundleMap hA hψ.quasiMeasurePreserving)
@@ -221,7 +174,7 @@ private def compBundleMapₗ (hψ : MeasurePreserving ψ ν μ) (A : ∀ y, E (�
     rw [hy, map_smul]
 
 private theorem compBundleMapₗ_apply (hψ : MeasurePreserving ψ ν μ)
-    (hA : IsContinuousBundleMap 𝕜 F F' ψ A) (hAC : ∃ C, ∀ᵐ y ∂ν, ‖A y‖ ≤ C)
+    (hA : AEStronglyMeasurableBundleMap 𝕜 F F' ψ ν A) (hAC : ∃ C, ∀ᵐ y ∂ν, ‖A y‖ ≤ C)
     (f : LpSection 𝕜 F E p μ) :
     compBundleMapₗ hψ A hA hAC f = mk (fun y ↦ A y (f (ψ y)))
       (f.aestronglyMeasurableSection.comp_bundleMap hA hψ.quasiMeasurePreserving)
@@ -232,7 +185,7 @@ private theorem compBundleMapₗ_apply (hψ : MeasurePreserving ψ ν μ)
 /-- If the fibre maps have norm at most `C` almost everywhere, the transport of `f` has norm at most
 `max C 0` times the norm of `f`. -/
 private theorem norm_compBundleMapₗ_le (hψ : MeasurePreserving ψ ν μ)
-    (hA : IsContinuousBundleMap 𝕜 F F' ψ A) (hAC : ∃ C, ∀ᵐ y ∂ν, ‖A y‖ ≤ C)
+    (hA : AEStronglyMeasurableBundleMap 𝕜 F F' ψ ν A) (hAC : ∃ C, ∀ᵐ y ∂ν, ‖A y‖ ≤ C)
     (hC : ∀ᵐ y ∂ν, ‖A y‖ ≤ C) (f : LpSection 𝕜 F E p μ) :
     ‖compBundleMapₗ hψ A hA hAC f‖ ≤ max C 0 * ‖f‖ := by
   -- Bound the `eLpNorm` pointwise, then pull it back along the measure-preserving `ψ`.
@@ -257,20 +210,23 @@ private theorem norm_compBundleMapₗ_le (hψ : MeasurePreserving ψ ν μ)
 variable [Fact (1 ≤ p)]
 
 variable (p) in
-/-- **Transport along a bundle map.** A bundle map `A y : E (ψ y) →L[𝕜] E' y` continuous in charts,
-covering a measure-preserving map `ψ` from `ν` to `μ`, whose fibre maps have essentially bounded
-norm, induces the bounded operator `s ↦ (y ↦ A y (s (ψ y)))` from `Lᵖ(E, μ)` to `Lᵖ(E', ν)`. -/
+/-- **Transport along a bundle map.** An a.e.-strongly measurable bundle map
+`A y : E (ψ y) →L[𝕜] E' y`, covering a measure-preserving map `ψ` from `ν` to `μ`, whose fibre maps
+have essentially bounded norm, induces the bounded operator `s ↦ (y ↦ A y (s (ψ y)))` from
+`Lᵖ(E, μ)` to `Lᵖ(E', ν)`. -/
 def compBundleMap (hψ : MeasurePreserving ψ ν μ) (A : ∀ y, E (ψ y) →L[𝕜] E' y)
-    (hA : IsContinuousBundleMap 𝕜 F F' ψ A) (hAC : ∃ C, ∀ᵐ y ∂ν, ‖A y‖ ≤ C) :
+    (hA : AEStronglyMeasurableBundleMap 𝕜 F F' ψ ν A) (hAC : ∃ C, ∀ᵐ y ∂ν, ‖A y‖ ≤ C) :
     LpSection 𝕜 F E p μ →L[𝕜] LpSection 𝕜 F' E' p ν :=
   -- The bound is supplied by a tactic: elaborating it as a term makes unification unfold the
   -- normed group structure of `LpSection` and time out.
   (compBundleMapₗ hψ A hA hAC).mkContinuous (max hAC.choose 0) fun f ↦ by
+    -- `compBundleMapₗ` is the linear map of which the bound is asked.
     exact norm_compBundleMapₗ_le hψ hA hAC hAC.choose_spec f
 
 /-- The value of the transport of `f` is the class of `y ↦ A y (f (ψ y))`. -/
-theorem compBundleMap_apply (hψ : MeasurePreserving ψ ν μ) (hA : IsContinuousBundleMap 𝕜 F F' ψ A)
-    (hAC : ∃ C, ∀ᵐ y ∂ν, ‖A y‖ ≤ C) (f : LpSection 𝕜 F E p μ) :
+theorem compBundleMap_apply (hψ : MeasurePreserving ψ ν μ)
+    (hA : AEStronglyMeasurableBundleMap 𝕜 F F' ψ ν A) (hAC : ∃ C, ∀ᵐ y ∂ν, ‖A y‖ ≤ C)
+    (f : LpSection 𝕜 F E p μ) :
     compBundleMap p hψ A hA hAC f = mk (fun y ↦ A y (f (ψ y)))
       (f.aestronglyMeasurableSection.comp_bundleMap hA hψ.quasiMeasurePreserving)
       (memLp_norm_comp_bundleMap hA hψ hAC.choose_spec f.aestronglyMeasurableSection
@@ -278,9 +234,9 @@ theorem compBundleMap_apply (hψ : MeasurePreserving ψ ν μ) (hA : IsContinuou
   (rfl)
 
 @[simp]
-theorem compBundleMap_mk (hψ : MeasurePreserving ψ ν μ) (hA : IsContinuousBundleMap 𝕜 F F' ψ A)
-    (hAC : ∃ C, ∀ᵐ y ∂ν, ‖A y‖ ≤ C) {s : ∀ x, E x} (hs : AEStronglyMeasurableSection 𝕜 F μ s)
-    (hsp : MemLp (fun x ↦ ‖s x‖) p μ) :
+theorem compBundleMap_mk (hψ : MeasurePreserving ψ ν μ)
+    (hA : AEStronglyMeasurableBundleMap 𝕜 F F' ψ ν A) (hAC : ∃ C, ∀ᵐ y ∂ν, ‖A y‖ ≤ C)
+    {s : ∀ x, E x} (hs : AEStronglyMeasurableSection 𝕜 F μ s) (hsp : MemLp (fun x ↦ ‖s x‖) p μ) :
     compBundleMap p hψ A hA hAC (mk s hs hsp) =
       mk (fun y ↦ A y (s (ψ y))) (hs.comp_bundleMap hA hψ.quasiMeasurePreserving)
         (memLp_norm_comp_bundleMap hA hψ hAC.choose_spec hs hsp) := by
@@ -289,8 +245,9 @@ theorem compBundleMap_mk (hψ : MeasurePreserving ψ ν μ) (hA : IsContinuousBu
   rw [hy]
 
 /-- The transport of `f` agrees `ν`-almost everywhere with `y ↦ A y (f (ψ y))`. -/
-theorem coeFn_compBundleMap (hψ : MeasurePreserving ψ ν μ) (hA : IsContinuousBundleMap 𝕜 F F' ψ A)
-    (hAC : ∃ C, ∀ᵐ y ∂ν, ‖A y‖ ≤ C) (f : LpSection 𝕜 F E p μ) :
+theorem coeFn_compBundleMap (hψ : MeasurePreserving ψ ν μ)
+    (hA : AEStronglyMeasurableBundleMap 𝕜 F F' ψ ν A) (hAC : ∃ C, ∀ᵐ y ∂ν, ‖A y‖ ≤ C)
+    (f : LpSection 𝕜 F E p μ) :
     ∀ᵐ y ∂ν, compBundleMap p hψ A hA hAC f y = A y (f (ψ y)) := by
   rw [compBundleMap_apply]
   exact coeFn_mk _ _
@@ -298,38 +255,64 @@ theorem coeFn_compBundleMap (hψ : MeasurePreserving ψ ν μ) (hA : IsContinuou
 /-- The norm of the transport of `f` is the `Lᵖ(ν)` norm of the fibre norm of
 `y ↦ A y (f (ψ y))`. -/
 theorem norm_compBundleMap_apply (hψ : MeasurePreserving ψ ν μ)
-    (hA : IsContinuousBundleMap 𝕜 F F' ψ A) (hAC : ∃ C, ∀ᵐ y ∂ν, ‖A y‖ ≤ C)
+    (hA : AEStronglyMeasurableBundleMap 𝕜 F F' ψ ν A) (hAC : ∃ C, ∀ᵐ y ∂ν, ‖A y‖ ≤ C)
     (f : LpSection 𝕜 F E p μ) :
     ‖compBundleMap p hψ A hA hAC f‖ = (eLpNorm (fun y ↦ ‖A y (f (ψ y))‖) p ν).toReal := by
   rw [compBundleMap_apply]
   exact norm_mk _ _
 
-/-- The transport along a bundle map whose fibre maps have norm at most `C` almost everywhere has
-norm at most `C`. -/
+/-- The transport along a bundle map whose fibre maps have norm at most `C`, with `C ≥ 0`, almost
+everywhere has norm at most `C`. -/
 theorem norm_compBundleMap_le (hψ : MeasurePreserving ψ ν μ)
-    (hA : IsContinuousBundleMap 𝕜 F F' ψ A) (hAC : ∃ C, ∀ᵐ y ∂ν, ‖A y‖ ≤ C) (hC₀ : 0 ≤ C)
+    (hA : AEStronglyMeasurableBundleMap 𝕜 F F' ψ ν A) (hAC : ∃ C, ∀ᵐ y ∂ν, ‖A y‖ ≤ C) (hC₀ : 0 ≤ C)
     (hC : ∀ᵐ y ∂ν, ‖A y‖ ≤ C) : ‖compBundleMap p hψ A hA hAC‖ ≤ C :=
   ContinuousLinearMap.opNorm_le_bound _ hC₀ fun f ↦ by
     have h := norm_compBundleMapₗ_le hψ hA hAC hC f
-    rw [max_eq_left hC₀] at h
-    exact h
+    rwa [max_eq_left hC₀, compBundleMapₗ_apply, ← compBundleMap_apply] at h
+
+/-- **The norm of the operator of a bundle map** is at most the essential supremum of the norms of
+the fibre maps. The essential supremum is finite, so its real value loses nothing. -/
+theorem norm_compBundleMap_le_essSup (hψ : MeasurePreserving ψ ν μ)
+    (hA : AEStronglyMeasurableBundleMap 𝕜 F F' ψ ν A) (hAC : ∃ C, ∀ᵐ y ∂ν, ‖A y‖ ≤ C) :
+    ‖compBundleMap p hψ A hA hAC‖ ≤ (essSup (fun y ↦ ‖A y‖ₑ) ν).toReal := by
+  have ⟨C, hC⟩ := hAC
+  have hfin : essSup (fun y ↦ ‖A y‖ₑ) ν ≠ ∞ := by
+    refine ne_top_of_le_ne_top (ENNReal.ofReal_ne_top : ENNReal.ofReal C ≠ ∞)
+      (essSup_le_of_ae_le _ ?_)
+    filter_upwards [hC] with y hy
+    rw [← ofReal_norm]
+    exact ENNReal.ofReal_le_ofReal hy
+  refine norm_compBundleMap_le hψ hA hAC ENNReal.toReal_nonneg ?_
+  filter_upwards [ENNReal.ae_le_essSup (μ := ν) fun y ↦ ‖A y‖ₑ] with y hy
+  rw [← toReal_eNorm]
+  exact ENNReal.toReal_mono hfin hy
+
+/-- Bundle maps covering the same map that agree almost everywhere induce the same operator. -/
+theorem compBundleMap_congr {A₂ : ∀ y, E (ψ y) →L[𝕜] E' y} (hψ : MeasurePreserving ψ ν μ)
+    (hA : AEStronglyMeasurableBundleMap 𝕜 F F' ψ ν A) (hAC : ∃ C, ∀ᵐ y ∂ν, ‖A y‖ ≤ C)
+    (hA₂ : AEStronglyMeasurableBundleMap 𝕜 F F' ψ ν A₂) (hA₂C : ∃ C, ∀ᵐ y ∂ν, ‖A₂ y‖ ≤ C)
+    (h : ∀ᵐ y ∂ν, A y = A₂ y) :
+    compBundleMap p hψ A hA hAC = compBundleMap p hψ A₂ hA₂ hA₂C := by
+  refine ContinuousLinearMap.ext fun f ↦ ext _ _ ?_
+  filter_upwards [coeFn_compBundleMap hψ hA hAC f, coeFn_compBundleMap hψ hA₂ hA₂C f, h]
+    with y h₁ h₂ h₃
+  rw [h₁, h₂, h₃]
 
 /-- **Functoriality.** Transport along `A` covering `ψ` followed by transport along `A₂` covering
-`ψ₂` is transport along the composite bundle map `z ↦ A₂ z ∘ A (ψ₂ z)` covering `ψ ∘ ψ₂`. When `ψ₂`
-is continuous and `E'` has finite rank, `TauCeti.IsContinuousBundleMap.comp` supplies the continuity
-in charts of the composite. -/
+`ψ₂` is transport along the composite bundle map `z ↦ A₂ z ∘ A (ψ₂ z)` covering `ψ ∘ ψ₂`. -/
 theorem compBundleMap_comp {ψ₂ : P → N} (hψ : MeasurePreserving ψ ν μ)
-    (hψ₂ : MeasurePreserving ψ₂ ρ ν) (hA : IsContinuousBundleMap 𝕜 F F' ψ A)
+    (hψ₂ : MeasurePreserving ψ₂ ρ ν) (hA : AEStronglyMeasurableBundleMap 𝕜 F F' ψ ν A)
     (hAC : ∃ C, ∀ᵐ y ∂ν, ‖A y‖ ≤ C) {A₂ : ∀ z, E' (ψ₂ z) →L[𝕜] E'' z}
-    (hA₂ : IsContinuousBundleMap 𝕜 F' F'' ψ₂ A₂) (hA₂C : ∃ C, ∀ᵐ z ∂ρ, ‖A₂ z‖ ≤ C)
-    (hA₁₂ : IsContinuousBundleMap 𝕜 F F'' (ψ ∘ ψ₂) fun z ↦ (A₂ z).comp (A (ψ₂ z))) :
+    (hA₂ : AEStronglyMeasurableBundleMap 𝕜 F' F'' ψ₂ ρ A₂) (hA₂C : ∃ C, ∀ᵐ z ∂ρ, ‖A₂ z‖ ≤ C) :
     (compBundleMap p hψ₂ A₂ hA₂ hA₂C).comp (compBundleMap p hψ A hA hAC) =
-      compBundleMap p (hψ.comp hψ₂) (fun z ↦ (A₂ z).comp (A (ψ₂ z))) hA₁₂
+      compBundleMap p (hψ.comp hψ₂) (fun z ↦ (A₂ z).comp (A (ψ₂ z)))
+        (hA₂.comp hA hψ₂.quasiMeasurePreserving)
         (exists_ae_norm_comp_le hψ₂.quasiMeasurePreserving hAC hA₂C) := by
   refine ContinuousLinearMap.ext fun f ↦ (ext_iff _ _).2 ?_
   filter_upwards [coeFn_compBundleMap hψ₂ hA₂ hA₂C (compBundleMap p hψ A hA hAC f),
     hψ₂.quasiMeasurePreserving.ae (coeFn_compBundleMap hψ hA hAC f),
-    coeFn_compBundleMap (hψ.comp hψ₂) hA₁₂ _ f] with z h₁ h₂ h₃
+    coeFn_compBundleMap (hψ.comp hψ₂) (hA₂.comp hA hψ₂.quasiMeasurePreserving)
+      (exists_ae_norm_comp_le hψ₂.quasiMeasurePreserving hAC hA₂C) f] with z h₁ h₂ h₃
   -- The two sides differ by unfolding `ψ ∘ ψ₂` inside the fibre, which `rw` cannot reach.
   rw [ContinuousLinearMap.comp_apply, h₁, h₂, h₃]
   rfl
@@ -338,10 +321,10 @@ theorem compBundleMap_comp {ψ₂ : P → N} (hψ : MeasurePreserving ψ ν μ)
 @[simp]
 theorem compBundleMap_id :
     compBundleMap p (MeasurePreserving.id μ) (fun x ↦ ContinuousLinearMap.id 𝕜 (E x))
-      (isContinuousBundleMap_id 𝕜 F E) ⟨1, ae_of_all _ fun _ ↦ ContinuousLinearMap.norm_id_le⟩ =
+      (.id 𝕜 F E μ) ⟨1, ae_of_all _ fun _ ↦ ContinuousLinearMap.norm_id_le⟩ =
       ContinuousLinearMap.id 𝕜 (LpSection 𝕜 F E p μ) := by
   refine ContinuousLinearMap.ext fun f ↦ (ext_iff _ _).2 ?_
-  filter_upwards [coeFn_compBundleMap (MeasurePreserving.id μ) (isContinuousBundleMap_id 𝕜 F E)
+  filter_upwards [coeFn_compBundleMap (MeasurePreserving.id μ) (.id 𝕜 F E μ)
     ⟨1, ae_of_all _ fun _ ↦ ContinuousLinearMap.norm_id_le⟩ f] with x hx
   simp only [hx, ContinuousLinearMap.id_apply, id_eq]
 
@@ -350,11 +333,11 @@ theorem compBundleMap_id :
 variable {A : ∀ y, E (ψ y) →ₗᵢ[𝕜] E' y}
 
 variable (p) in
-/-- **Transport along an isometric bundle map.** A bundle map of linear isometries
-`A y : E (ψ y) →ₗᵢ[𝕜] E' y` continuous in charts, covering a measure-preserving map `ψ` from `ν` to
-`μ`, induces the linear isometry `s ↦ (y ↦ A y (s (ψ y)))` from `Lᵖ(E, μ)` to `Lᵖ(E', ν)`. -/
+/-- **Transport along an isometric bundle map.** An a.e.-strongly measurable bundle map of linear
+isometries `A y : E (ψ y) →ₗᵢ[𝕜] E' y`, covering a measure-preserving map `ψ` from `ν` to `μ`,
+induces the linear isometry `s ↦ (y ↦ A y (s (ψ y)))` from `Lᵖ(E, μ)` to `Lᵖ(E', ν)`. -/
 def compBundleMapₗᵢ (hψ : MeasurePreserving ψ ν μ) (A : ∀ y, E (ψ y) →ₗᵢ[𝕜] E' y)
-    (hA : IsContinuousBundleMap 𝕜 F F' ψ fun y ↦ (A y).toContinuousLinearMap) :
+    (hA : AEStronglyMeasurableBundleMap 𝕜 F F' ψ ν fun y ↦ (A y).toContinuousLinearMap) :
     LpSection 𝕜 F E p μ →ₗᵢ[𝕜] LpSection 𝕜 F' E' p ν where
   toLinearMap := (compBundleMap p hψ _ hA (exists_ae_norm_toContinuousLinearMap_le A)).toLinearMap
   norm_map' f := by
@@ -365,13 +348,13 @@ def compBundleMapₗᵢ (hψ : MeasurePreserving ψ ν μ) (A : ∀ y, E (ψ y) 
 
 @[simp]
 theorem coe_compBundleMapₗᵢ (hψ : MeasurePreserving ψ ν μ)
-    (hA : IsContinuousBundleMap 𝕜 F F' ψ fun y ↦ (A y).toContinuousLinearMap) :
+    (hA : AEStronglyMeasurableBundleMap 𝕜 F F' ψ ν fun y ↦ (A y).toContinuousLinearMap) :
     ⇑(compBundleMapₗᵢ p hψ A hA) =
       compBundleMap p hψ _ hA (exists_ae_norm_toContinuousLinearMap_le A) :=
   (rfl)
 
 theorem coeFn_compBundleMapₗᵢ (hψ : MeasurePreserving ψ ν μ)
-    (hA : IsContinuousBundleMap 𝕜 F F' ψ fun y ↦ (A y).toContinuousLinearMap)
+    (hA : AEStronglyMeasurableBundleMap 𝕜 F F' ψ ν fun y ↦ (A y).toContinuousLinearMap)
     (f : LpSection 𝕜 F E p μ) :
     ∀ᵐ y ∂ν, compBundleMapₗᵢ p hψ A hA f y = A y (f (ψ y)) :=
   coeFn_compBundleMap hψ hA (exists_ae_norm_toContinuousLinearMap_le A) f
@@ -380,22 +363,20 @@ theorem coeFn_compBundleMapₗᵢ (hψ : MeasurePreserving ψ ν μ)
 followed by transport along `A₂` covering `ψ₂` is transport along `z ↦ A₂ z ∘ A (ψ₂ z)`. -/
 theorem compBundleMapₗᵢ_comp {ψ₂ : P → N} (hψ : MeasurePreserving ψ ν μ)
     (hψ₂ : MeasurePreserving ψ₂ ρ ν)
-    (hA : IsContinuousBundleMap 𝕜 F F' ψ fun y ↦ (A y).toContinuousLinearMap)
+    (hA : AEStronglyMeasurableBundleMap 𝕜 F F' ψ ν fun y ↦ (A y).toContinuousLinearMap)
     {A₂ : ∀ z, E' (ψ₂ z) →ₗᵢ[𝕜] E'' z}
-    (hA₂ : IsContinuousBundleMap 𝕜 F' F'' ψ₂ fun z ↦ (A₂ z).toContinuousLinearMap)
-    (hA₁₂ : IsContinuousBundleMap 𝕜 F F'' (ψ ∘ ψ₂)
-      fun z ↦ ((A₂ z).comp (A (ψ₂ z))).toContinuousLinearMap) :
+    (hA₂ : AEStronglyMeasurableBundleMap 𝕜 F' F'' ψ₂ ρ fun z ↦ (A₂ z).toContinuousLinearMap) :
     (compBundleMapₗᵢ p hψ₂ A₂ hA₂).comp (compBundleMapₗᵢ p hψ A hA) =
-      compBundleMapₗᵢ p (hψ.comp hψ₂) (fun z ↦ (A₂ z).comp (A (ψ₂ z))) hA₁₂ :=
+      compBundleMapₗᵢ p (hψ.comp hψ₂) (fun z ↦ (A₂ z).comp (A (ψ₂ z)))
+        (hA₂.comp hA hψ₂.quasiMeasurePreserving) :=
   LinearIsometry.ext fun f ↦ DFunLike.congr_fun (compBundleMap_comp hψ hψ₂ hA
-    (exists_ae_norm_toContinuousLinearMap_le A) hA₂ (exists_ae_norm_toContinuousLinearMap_le A₂)
-    hA₁₂) f
+    (exists_ae_norm_toContinuousLinearMap_le A) hA₂ (exists_ae_norm_toContinuousLinearMap_le A₂)) f
 
 /-- Transport along the identity isometric bundle map is the identity. -/
 @[simp]
 theorem compBundleMapₗᵢ_id :
     compBundleMapₗᵢ p (MeasurePreserving.id μ) (fun x ↦ (LinearIsometry.id : E x →ₗᵢ[𝕜] E x))
-      (isContinuousBundleMap_id 𝕜 F E) = LinearIsometry.id :=
+      (.id 𝕜 F E μ) = LinearIsometry.id :=
   LinearIsometry.ext fun f ↦ DFunLike.congr_fun compBundleMap_id f
 
 variable {ψ' : M → N} {B : ∀ x, E' (ψ' x) →ₗᵢ[𝕜] E x}
@@ -404,8 +385,8 @@ variable {ψ' : M → N} {B : ∀ x, E' (ψ' x) →ₗᵢ[𝕜] E x}
 fibrewise. -/
 private theorem compBundleMapₗᵢ_compBundleMapₗᵢ (hψ : MeasurePreserving ψ ν μ)
     (hψ' : MeasurePreserving ψ' μ ν)
-    (hA : IsContinuousBundleMap 𝕜 F F' ψ fun y ↦ (A y).toContinuousLinearMap)
-    (hB : IsContinuousBundleMap 𝕜 F' F ψ' fun x ↦ (B x).toContinuousLinearMap)
+    (hA : AEStronglyMeasurableBundleMap 𝕜 F F' ψ ν fun y ↦ (A y).toContinuousLinearMap)
+    (hB : AEStronglyMeasurableBundleMap 𝕜 F' F ψ' μ fun x ↦ (B x).toContinuousLinearMap)
     (hBA : ∀ (s : ∀ x, E x) x, B x (A (ψ' x) (s (ψ (ψ' x)))) = s x) (f : LpSection 𝕜 F E p μ) :
     compBundleMapₗᵢ p hψ' B hB (compBundleMapₗᵢ p hψ A hA f) = f :=
   (ext_iff _ _).2 <| by
@@ -417,14 +398,14 @@ private theorem compBundleMapₗᵢ_compBundleMapₗᵢ (hψ : MeasurePreserving
 variable (p) in
 /-- **The unitary of a bundle isomorphism.** Let `A y : E (ψ y) →ₗᵢ[𝕜] E' y` cover a
 measure-preserving map `ψ` from `ν` to `μ` and `B x : E' (ψ' x) →ₗᵢ[𝕜] E x` cover a
-measure-preserving map `ψ'` from `μ` to `ν`, both continuous in charts, such that transporting any
-section along `A` and then along `B`, or along `B` and then along `A`, gives it back. Then
+measure-preserving map `ψ'` from `μ` to `ν`, both a.e.-strongly measurable, such that transporting
+any section along `A` and then along `B`, or along `B` and then along `A`, gives it back. Then
 transport along `A` is a linear isometric equivalence `Lᵖ(E, μ) ≃ₗᵢ[𝕜] Lᵖ(E', ν)` with inverse
 transport along `B`; for `p = 2` it is a unitary operator. -/
 def compBundleMapEquiv (hψ : MeasurePreserving ψ ν μ) (hψ' : MeasurePreserving ψ' μ ν)
     (A : ∀ y, E (ψ y) →ₗᵢ[𝕜] E' y) (B : ∀ x, E' (ψ' x) →ₗᵢ[𝕜] E x)
-    (hA : IsContinuousBundleMap 𝕜 F F' ψ fun y ↦ (A y).toContinuousLinearMap)
-    (hB : IsContinuousBundleMap 𝕜 F' F ψ' fun x ↦ (B x).toContinuousLinearMap)
+    (hA : AEStronglyMeasurableBundleMap 𝕜 F F' ψ ν fun y ↦ (A y).toContinuousLinearMap)
+    (hB : AEStronglyMeasurableBundleMap 𝕜 F' F ψ' μ fun x ↦ (B x).toContinuousLinearMap)
     (hBA : ∀ (s : ∀ x, E x) x, B x (A (ψ' x) (s (ψ (ψ' x)))) = s x)
     (hAB : ∀ (t : ∀ y, E' y) y, A y (B (ψ y) (t (ψ' (ψ y)))) = t y) :
     LpSection 𝕜 F E p μ ≃ₗᵢ[𝕜] LpSection 𝕜 F' E' p ν where
@@ -435,8 +416,8 @@ def compBundleMapEquiv (hψ : MeasurePreserving ψ ν μ) (hψ' : MeasurePreserv
   norm_map' := (compBundleMapₗᵢ p hψ A hA).norm_map
 
 variable (hψ : MeasurePreserving ψ ν μ) (hψ' : MeasurePreserving ψ' μ ν)
-  (hA : IsContinuousBundleMap 𝕜 F F' ψ fun y ↦ (A y).toContinuousLinearMap)
-  (hB : IsContinuousBundleMap 𝕜 F' F ψ' fun x ↦ (B x).toContinuousLinearMap)
+  (hA : AEStronglyMeasurableBundleMap 𝕜 F F' ψ ν fun y ↦ (A y).toContinuousLinearMap)
+  (hB : AEStronglyMeasurableBundleMap 𝕜 F' F ψ' μ fun x ↦ (B x).toContinuousLinearMap)
   (hBA : ∀ (s : ∀ x, E x) x, B x (A (ψ' x) (s (ψ (ψ' x)))) = s x)
   (hAB : ∀ (t : ∀ y, E' y) y, A y (B (ψ y) (t (ψ' (ψ y)))) = t y)
 
@@ -470,7 +451,7 @@ theorem compBundleMapEquiv_symm :
 theorem compBundleMapEquiv_refl :
     compBundleMapEquiv p (MeasurePreserving.id μ) (MeasurePreserving.id μ)
       (fun x ↦ (LinearIsometry.id : E x →ₗᵢ[𝕜] E x)) (fun _ ↦ LinearIsometry.id)
-      (isContinuousBundleMap_id 𝕜 F E) (isContinuousBundleMap_id 𝕜 F E) (fun _ _ ↦ rfl)
+      (.id 𝕜 F E μ) (.id 𝕜 F E μ) (fun _ _ ↦ rfl)
       (fun _ _ ↦ rfl) = LinearIsometryEquiv.refl 𝕜 (LpSection 𝕜 F E p μ) :=
   LinearIsometryEquiv.ext fun f ↦ DFunLike.congr_fun compBundleMapₗᵢ_id f
 
@@ -479,22 +460,20 @@ equivalence of the composite bundle isomorphism `(z ↦ A₂ z ∘ A (ψ₂ z), 
 theorem compBundleMapEquiv_trans {ψ₂ : P → N} {ψ₂' : N → P} (hψ₂ : MeasurePreserving ψ₂ ρ ν)
     (hψ₂' : MeasurePreserving ψ₂' ν ρ) {A₂ : ∀ z, E' (ψ₂ z) →ₗᵢ[𝕜] E'' z}
     {B₂ : ∀ y, E'' (ψ₂' y) →ₗᵢ[𝕜] E' y}
-    (hA₂ : IsContinuousBundleMap 𝕜 F' F'' ψ₂ fun z ↦ (A₂ z).toContinuousLinearMap)
-    (hB₂ : IsContinuousBundleMap 𝕜 F'' F' ψ₂' fun y ↦ (B₂ y).toContinuousLinearMap)
+    (hA₂ : AEStronglyMeasurableBundleMap 𝕜 F' F'' ψ₂ ρ fun z ↦ (A₂ z).toContinuousLinearMap)
+    (hB₂ : AEStronglyMeasurableBundleMap 𝕜 F'' F' ψ₂' ν fun y ↦ (B₂ y).toContinuousLinearMap)
     (hBA₂ : ∀ (t : ∀ y, E' y) y, B₂ y (A₂ (ψ₂' y) (t (ψ₂ (ψ₂' y)))) = t y)
-    (hAB₂ : ∀ (u : ∀ z, E'' z) z, A₂ z (B₂ (ψ₂ z) (u (ψ₂' (ψ₂ z)))) = u z)
-    (hA₁₂ : IsContinuousBundleMap 𝕜 F F'' (ψ ∘ ψ₂)
-      fun z ↦ ((A₂ z).comp (A (ψ₂ z))).toContinuousLinearMap)
-    (hB₁₂ : IsContinuousBundleMap 𝕜 F'' F (ψ₂' ∘ ψ')
-      fun x ↦ ((B x).comp (B₂ (ψ' x))).toContinuousLinearMap) :
+    (hAB₂ : ∀ (u : ∀ z, E'' z) z, A₂ z (B₂ (ψ₂ z) (u (ψ₂' (ψ₂ z)))) = u z) :
     (compBundleMapEquiv p hψ hψ' A B hA hB hBA hAB).trans
         (compBundleMapEquiv p hψ₂ hψ₂' A₂ B₂ hA₂ hB₂ hBA₂ hAB₂) =
       compBundleMapEquiv p (hψ.comp hψ₂) (hψ₂'.comp hψ') (fun z ↦ (A₂ z).comp (A (ψ₂ z)))
-        (fun x ↦ (B x).comp (B₂ (ψ' x))) hA₁₂ hB₁₂
+        (fun x ↦ (B x).comp (B₂ (ψ' x)))
+        (hA₂.comp hA hψ₂.quasiMeasurePreserving)
+        (hB.comp hB₂ hψ'.quasiMeasurePreserving)
         (fun s x ↦ (congrArg (B x) (hBA₂ (fun y ↦ A y (s (ψ y))) (ψ' x))).trans (hBA s x))
         (fun u z ↦ (congrArg (A₂ z) (hAB (fun y ↦ B₂ y (u (ψ₂' y))) (ψ₂ z))).trans
           (hAB₂ u z)) :=
-  LinearIsometryEquiv.ext fun f ↦ DFunLike.congr_fun (compBundleMapₗᵢ_comp hψ hψ₂ hA hA₂ hA₁₂) f
+  LinearIsometryEquiv.ext fun f ↦ DFunLike.congr_fun (compBundleMapₗᵢ_comp hψ hψ₂ hA hA₂) f
 
 /-! ### Trivial bundles -/
 
@@ -505,12 +484,14 @@ of a trivial bundle with `Lp`, it is Mathlib's `MeasureTheory.Lp.compMeasurePres
 theorem trivialEquiv_compBundleMapₗᵢ_id (hψ : MeasurePreserving ψ ν μ)
     (f : LpSection 𝕜 F (Trivial M F) p μ) :
     trivialEquiv 𝕜 p ν (compBundleMapₗᵢ p hψ (fun _ ↦ LinearIsometry.id)
-      (isContinuousBundleMap_trivial_id 𝕜 F ψ) f) =
+      ((isContinuousBundleMap_trivial_id 𝕜 F ψ).aestronglyMeasurableBundleMap
+        hψ.aemeasurable) f) =
       Lp.compMeasurePreservingₗᵢ 𝕜 ψ hψ (trivialEquiv 𝕜 p μ f) := by
+  have hid := (isContinuousBundleMap_trivial_id 𝕜 F ψ).aestronglyMeasurableBundleMap
+    hψ.aemeasurable
   refine Lp.ext ?_
-  filter_upwards [coeFn_trivialEquiv (compBundleMapₗᵢ p hψ (fun _ ↦ LinearIsometry.id)
-      (isContinuousBundleMap_trivial_id 𝕜 F ψ) f),
-    coeFn_compBundleMapₗᵢ hψ (isContinuousBundleMap_trivial_id 𝕜 F ψ) f,
+  filter_upwards [coeFn_trivialEquiv (compBundleMapₗᵢ p hψ (fun _ ↦ LinearIsometry.id) hid f),
+    coeFn_compBundleMapₗᵢ hψ hid f,
     Lp.coeFn_compMeasurePreserving (trivialEquiv 𝕜 p μ f) hψ,
     hψ.quasiMeasurePreserving.ae (coeFn_trivialEquiv f)] with y h₁ h₂ h₃ h₄
   rw [h₁, h₂, LinearIsometry.id_apply, ← h₄]

@@ -18,6 +18,7 @@ import Mathlib.Data.Rat.BigOperators
 import Mathlib.Data.Rat.Cast.CharZero
 import Mathlib.Data.Rat.Cast.Lemmas
 import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
@@ -39,6 +40,11 @@ In a characteristic-zero division semiring, `Nat.cast_choose_add_one_div_cast_ch
 `Nat.cast_choose_add_two_div_cast_choose` give the ratios of binomial coefficients obtained by
 raising both indices by one or by two. `Nat.cast_centralBinom_succ` gives the ratio of
 successive central binomial coefficients.
+
+In a characteristic-zero division semiring, `Nat.cast_add_choose_add_one` and
+`Nat.cast_add_choose_sub_one` write the neighbours `C(r + t, r ± 1)` of a binomial coefficient
+`C(r + t, r)` as multiples of it. In a division ring of characteristic zero,
+`Nat.cast_add_choose_add_two` and `Nat.cast_add_choose_sub_two` do the same for `C(r + t, r ± 2)`.
 
 In a division ring of characteristic zero,
 `Nat.sum_antidiagonal_inv_factorial_mul_inv_factorial_succ_mul_neg_one_pow` gives the coefficients
@@ -136,7 +142,60 @@ theorem cast_choose_add_two_div_cast_choose {n k : ℕ} (hk : k ≤ n) :
     ring
   simpa using congrArg (NNRat.cast : ℚ≥0 → K) h
 
+/-- Raising the lower index of `C(r + t, r)` by one multiplies it by `t / (r + 1)`. -/
+theorem cast_add_choose_add_one (r t : ℕ) :
+    ((r + t).choose (r + 1) : K) = (r + t).choose r * t / (r + 1) := by
+  rw [eq_div_iff (cast_add_one_ne_zero r)]
+  have h := choose_succ_right_eq (r + t) r
+  rw [Nat.add_sub_cancel_left] at h
+  exact_mod_cast congrArg (Nat.cast : ℕ → K) h
+
+/-- Lowering the lower index of `C(r + t, r)` by one, for `1 ≤ r`, multiplies it by
+`r / (t + 1)`. -/
+theorem cast_add_choose_sub_one {r : ℕ} (hr : 1 ≤ r) (t : ℕ) :
+    ((r + t).choose (r - 1) : K) = (r + t).choose r * r / (t + 1) := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hr
+  rw [Nat.add_sub_cancel, eq_div_iff (cast_add_one_ne_zero t), cast_succ]
+  exact (cast_choose_succ_mul m t).symm
+
 end DivisionSemiring
+
+section DivisionRing
+
+variable {K : Type*} [DivisionRing K] [CharZero K]
+
+/-- Raising the lower index of `C(r + t, r)` by two multiplies it by
+`t (t - 1) / ((r + 1) (r + 2))`. -/
+theorem cast_add_choose_add_two (r t : ℕ) :
+    ((r + t).choose (r + 2) : K) = (r + t).choose r * t * (t - 1) / ((r + 1) * (r + 2)) := by
+  rw [eq_div_iff (by exact_mod_cast (Nat.mul_pos r.succ_pos (r + 1).succ_pos).ne')]
+  -- Without the division, the identity is the cast of one between integers.
+  have h : ((r + t).choose (r + 2) : ℤ) * ((r + 1) * (r + 2)) =
+      (r + t).choose r * t * (t - 1) := by
+    have h1 := cast_choose_mul_sub (R := ℤ) (r + t) r
+    have h2 := cast_choose_mul_sub (R := ℤ) (r + t) (r + 1)
+    push_cast at h1 h2
+    linear_combination -((r : ℤ) + 1) * h2 - ((t : ℤ) - 1) * h1
+  exact_mod_cast congrArg (Int.cast : ℤ → K) h
+
+/-- Lowering the lower index of `C(r + t, r)` by two, for `2 ≤ r`, multiplies it by
+`r (r - 1) / ((t + 1) (t + 2))`. -/
+theorem cast_add_choose_sub_two {r : ℕ} (hr : 2 ≤ r) (t : ℕ) :
+    ((r + t).choose (r - 2) : K) = (r + t).choose r * r * (r - 1) / ((t + 1) * (t + 2)) := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hr
+  rw [Nat.add_sub_cancel,
+    eq_div_iff (by exact_mod_cast (Nat.mul_pos t.succ_pos (t + 1).succ_pos).ne')]
+  -- Without the division, the identity is the cast of one between integers.
+  have h : ((m + 2 + t).choose m : ℤ) * ((t + 1) * (t + 2)) =
+      (m + 2 + t).choose (m + 2) * (m + 2 : ℕ) * ((m + 2 : ℕ) - 1) := by
+    have h1 := cast_choose_succ_mul (R := ℤ) (m + 1) t
+    have h2 := cast_choose_succ_mul (R := ℤ) m (t + 1)
+    rw [show m + 1 + (t + 1) = m + 2 + t by omega] at h2
+    push_cast at h1 h2 ⊢
+    linear_combination -((t : ℤ) + 1) * h2 - ((m : ℤ) + 1) * h1
+  exact_mod_cast congrArg (Int.cast : ℤ → K) h
+
+end DivisionRing
 
 /-- The ratio of successive central binomial coefficients, cast to a division semiring of
 characteristic zero: `C(2n + 2, n + 1) = 2 (2n + 1) / (n + 1) · C(2n, n)`. -/

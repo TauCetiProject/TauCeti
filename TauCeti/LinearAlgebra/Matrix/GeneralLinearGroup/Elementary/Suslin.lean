@@ -46,9 +46,9 @@ The proof has two steps.
 
 * A. A. Suslin, *On the structure of the special linear group over polynomial rings*, Izv. Akad.
   Nauk SSSR Ser. Mat. 41 (1977), 235–252; English transl. Math. USSR Izv. 11 (1977), 221–238,
-  §1, Lemma 1.3 and Corollaries 1.4 and 1.5.
+  §1, Corollary 1.4.
 * T. Y. Lam, *Serre's Problem on Projective Modules*, Springer Monographs in Mathematics (2006),
-  Chapter I, §5.
+  Chapter I, §9.
 -/
 
 public section
@@ -266,10 +266,8 @@ private theorem mul_transvectionUnit_mul_inv_mem_relativeElementarySubgroupGL_of
     simp [hij.symm]
   · rw [vecMul, single_dotProduct]
     exact I.mul_mem_right _ _ hx
-  · have e : single i j x = vecMulVec (Pi.single i 1) (Pi.single j x) := by
-      rw [vecMulVec_single_single, one_mul]
-    rw [Units.val_mul, Units.val_mul, coe_transvectionUnit_eq_one_add_single, e,
-      GeneralLinearGroup.coe_mul_one_add_vecMulVec_mul_inv]
+  · rw [Units.val_mul, Units.val_mul, coe_transvectionUnit_eq_one_add_single,
+      GeneralLinearGroup.coe_mul_one_add_single_mul_inv, mulVec_single_one, single_vecMul]
 
 /-- **Suslin's normality theorem**, relative form. In size at least three, the relative elementary
 subgroup `Eₙ(R, I)` is normal in `GLₙ(R)`. -/
@@ -283,6 +281,12 @@ theorem normal_relativeElementarySubgroupGL (hn : 3 ≤ Fintype.card n) :
           mul_transvectionUnit_mul_inv_mem_relativeElementarySubgroupGL_of_three_le hn (h * e)
             hij hx
     exact hle hg
+
+/-- `TauCeti.normal_relativeElementarySubgroupGL` as an instance, for matrices indexed by `Fin m`
+with `3 ≤ m`. -/
+instance normal_relativeElementarySubgroupGL_fin {m : ℕ} [Fact (3 ≤ m)] :
+    (relativeElementarySubgroupGL (Fin m) I).Normal :=
+  normal_relativeElementarySubgroupGL (by simpa using Fact.out (p := 3 ≤ m))
 
 /-- **Suslin's normality theorem.** In size at least three, the elementary subgroup `Eₙ(R)` is
 normal in `GLₙ(R)`. -/

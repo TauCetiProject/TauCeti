@@ -48,6 +48,11 @@ hitting probability is harmonic everywhere, hence constant.
   weight outside `A ∪ B`.
 * `TauCeti.ElectricalNetwork.sum_cond_mul_hitBefore_sub_eq_zero` and
   `TauCeti.ElectricalNetwork.harmonicAt_hitBefore`: harmonicity outside `A ∪ B`.
+* `TauCeti.ElectricalNetwork.harmonicAt_ite_hitBefore`: the hitting probability stays harmonic
+  outside `A ∪ B` when it is replaced by `1` outside a set that borders only on `A`.
+* `TauCeti.ElectricalNetwork.hitBefore_eq_of_harmonicAt`: the hitting probability is the only
+  potential equal to `1` on `A \ B`, to `0` on `B` and harmonic outside `A ∪ B`, if every vertex can
+  reach `A ∪ B`; `TauCeti.ElectricalNetwork.eqOn_hitBefore` is the agreement on `A ∪ B`.
 * `TauCeti.ElectricalNetwork.hitBefore_singleton_eq_voltage_div`: on a preconnected network,
   `P_x(τ_a < τ_z) = v x / R(a ↔ z)`; both sides vanish when `a = z`.
 * `TauCeti.ElectricalNetwork.hitBefore_singleton_eq_one_sub_voltage_div`: on a preconnected
@@ -171,6 +176,46 @@ theorem harmonicAt_hitBefore_of_notMem_union (hx : x ∉ A ∪ B) :
     N.HarmonicAt (N.hitBefore A B) x := by
   rw [Set.mem_union, not_or] at hx
   exact harmonicAt_hitBefore hx.1 hx.2
+
+/-- **Cutting off a hitting probability.** Suppose that a set `S` of vertices containing `A ∩ B`
+borders only on vertices of `A`. The potential equal to `P_·(τ_A < τ_B)` on `S` and to `1` outside
+`S` is harmonic at every vertex outside `A` and `B`. No connectivity is assumed. -/
+theorem harmonicAt_ite_hitBefore {S : Set V} [DecidablePred (· ∈ S)] (hAB : A ∩ B ⊆ S)
+    (hS : ∀ u ∈ S, ∀ v ∉ S, v ∉ A → N.cond u v = 0) (hxA : x ∉ A) (hxB : x ∉ B) :
+    N.HarmonicAt (fun u => if u ∈ S then N.hitBefore A B u else 1) x := by
+  rw [harmonicAt_def]
+  by_cases hxS : x ∈ S
+  · refine (Finset.sum_congr rfl fun u _ => ?_).trans
+      (sum_cond_mul_hitBefore_sub_eq_zero (N := N) hxA hxB)
+    by_cases huS : u ∈ S
+    · simp [hxS, huS]
+    by_cases huA : u ∈ A
+    · have huB : u ∉ B := fun huB => huS (hAB ⟨huA, huB⟩)
+      simp [hxS, huS, hitBefore_eq_one_of_mem_of_notMem (N := N) huA huB]
+    · simp [hS x hxS u huS huA]
+  · refine Finset.sum_eq_zero fun u _ => ?_
+    by_cases huS : u ∈ S
+    · simp [N.symm x u, hS u huS x hxS hxA]
+    · simp [hxS, huS]
+
+/-- A potential equal to `1` on `A \ B` and to `0` on `B` agrees with the hitting probability
+`P_·(τ_A < τ_B)` on `A ∪ B`. -/
+theorem eqOn_hitBefore {f : V → ℝ} (hfA : ∀ v ∈ A, v ∉ B → f v = 1) (hfB : ∀ v ∈ B, f v = 0) :
+    Set.EqOn f (N.hitBefore A B) (A ∪ B) := by
+  intro v hv
+  by_cases hvB : v ∈ B
+  · rw [hfB v hvB, hitBefore_eq_zero_of_mem hvB]
+  · have hvA := hv.resolve_right hvB
+    rw [hfA v hvA hvB, hitBefore_eq_one_of_mem_of_notMem hvA hvB]
+
+/-- **Hitting probabilities solve the Dirichlet problem.** If every vertex can reach `A ∪ B`, a
+potential equal to `1` on `A \ B`, to `0` on `B` and harmonic outside `A ∪ B` is
+`P_·(τ_A < τ_B)`. -/
+theorem hitBefore_eq_of_harmonicAt (hAB : ∀ v, ∃ b ∈ A ∪ B, N.graph.Reachable v b) {f : V → ℝ}
+    (hfA : ∀ v ∈ A, v ∉ B → f v = 1) (hfB : ∀ v ∈ B, f v = 0)
+    (hf : ∀ v ∉ A ∪ B, N.HarmonicAt f v) : N.hitBefore A B = f :=
+  N.eq_of_eqOn_of_harmonicAt (eqOn_hitBefore hfA hfB).symm
+    (fun _ hv => harmonicAt_hitBefore_of_notMem_union hv) hf hAB
 
 variable {a z : V}
 

@@ -25,6 +25,7 @@ the Lie algebra of the structure group, which induces a fibre pairing on the adj
 
 * Associated charts carry the fibre map to `β`
   (`TauCeti.AssociatedBundle.bilinMap_trivializationAt`).
+* The fibre map is symmetric when `β` is (`TauCeti.AssociatedBundle.bilinMap_comm`).
 * The fibre map is nondegenerate exactly when `β` is
   (`TauCeti.AssociatedBundle.separatingLeft_bilinMap_iff`,
   `TauCeti.AssociatedBundle.separatingRight_bilinMap_iff`,
@@ -92,7 +93,13 @@ theorem bilinMap_trivializationAt (hβ : ∀ (g : G) (u v : F), β (g • u) (g 
   obtain ⟨v, rfl⟩ := (mk_bijective (G := G) (F := F) p).2 v
   rw [trivializationAt_mk_snd hb, trivializationAt_mk_snd hb, hβ, bilinMap_mk hβ]
 
-/-! ### Nondegeneracy and positivity -/
+/-! ### Symmetry, nondegeneracy and positivity -/
+
+/-- **Symmetric bilinear maps induce symmetric fibre maps.** -/
+theorem bilinMap_comm (hβs : ∀ u v, β u v = β v u) (b : B) (x y : AssociatedBundle G P F b) :
+    bilinMap G P β b x y = bilinMap G P β b y x :=
+  -- The fibre is a type synonym of `F` and the fibre map is `β` itself.
+  hβs x y
 
 /-- The fibre map is left-separating exactly when the bilinear map is. -/
 theorem separatingLeft_bilinMap_iff (b : B) :

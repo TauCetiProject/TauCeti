@@ -16,13 +16,20 @@ import TauCeti.LinearAlgebra.Multilinear.Family
 # The box tensor product of a type `A` module with a type `DA` bimodule
 
 Gluing a bordered three-manifold with one boundary component to one with two boundary components
-gives a bordered three-manifold whose type `A` module is the box tensor product `M ⊠ P` of the type
-`A` module `M` of the first with the type `DA` bimodule `P` of the second. This file constructs
-`M ⊠ P` for an `A∞` right module `M` over `(B, dB)` and a type `DA` bimodule `P = ^B P_A`
+gives a bordered three-manifold whose type `A` module is the box tensor product `M ⊠_I P`, over the
+ring of idempotents of `B`, of the type `A` module `M` of the first with the type `DA` bimodule `P`
+of the second. This file constructs the ambient tensor product `M ⊠ P`, over the ground ring `R`,
+for an `A∞` right module `M` over `(B, dB)` and a type `DA` bimodule `P = ^B P_A`
 (`TauCeti.TypeDAStructure`), over a ring of characteristic two, when one of the two is bounded:
 either `P` is left bounded (`TauCeti.TypeDAStructure.IsLeftBounded`), with no condition on `M`, or
 the operations of `M` vanish from some arity on, with no condition on `P`. For a differential module
 `M` this is `TauCeti.TypeDAStructure.boxModule`.
+
+As in `TauCeti.LowDimTopology.Bordered.TypeDA.Basic`, the tensor product in `M ⊠ P` is taken over
+`R` on the generators of `P`. When moreover `M` is strictly unital for the units `ιB` of `B` and the
+idempotents `ιB s` are cycles, `M ⊠_I P` is the restriction of `M ⊠ P` to a submodule,
+`TauCeti.TypeDAStructure.typeABoxTensorModule` in
+`TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA.Tensor.Basic`.
 
 In a basis `Y` of generators of `P`, the elements of `M ⊠ P` are the row vectors `ψ : Y → M`,
 standing for `∑ y, ψ y ⊗ y`. The operation `m_{n+1}(ψ, a₁, …, aₙ)` of `M ⊠ P` cuts `a₁, …, aₙ`
@@ -1196,7 +1203,11 @@ characteristic two, and suppose that `P` is left bounded or that the operations 
 some arity on. The row vectors `Y → M`, standing for `∑ y, ψ y ⊗ y`, form an `A∞` right module over
 `(A, dA)`. Its operation `m_{n+1}(ψ, a₁, …, aₙ)` (`TauCeti.TypeDAStructure.typeABoxAct`) sums, over
 the ways of cutting `a₁, …, aₙ` into consecutive, possibly empty, blocks, the operations of the
-matrix module of `M` on `ψ` and the coefficient matrices `δ` of `P` on the blocks. -/
+matrix module of `M` on `ψ` and the coefficient matrices `δ` of `P` on the blocks. All row vectors
+occur, since the tensor product is taken over `R` on the generators of `P`. When moreover `M` is
+strictly unital for the units `ιB` of `B` and the idempotents `ιB s` are cycles, the box tensor
+product over the idempotents is the restriction
+`TauCeti.TypeDAStructure.typeABoxTensorModule`. -/
 noncomputable def typeABoxModule [CharP R 2]
     (h : P.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0) :
     UngradedAInfinityRightModule dA (Y → M) where
@@ -1207,10 +1218,14 @@ noncomputable def typeABoxModule [CharP R 2]
     -- the differential and product terms of the blocks, and these insertions are the
     -- differential and product terms of the relation. In characteristic two the sum vanishes.
     obtain ⟨K, hK⟩ := P.exists_isFiniteUpTo Mm h n
+    have hupd {E} (hE : E ∈ P.twistMatrices n) (k : ℕ) (hk : K ≤ k) (l : Fin k) :=
+      hK k hk n le_rfl (Function.update (fun _ => P.blockMatrix a) l E)
+        ((Function.forall_update_iff _ fun _ F => F ∈ P.twistMatrices n).2
+          ⟨hE, fun _ _ => P.blockMatrix_mem_twistMatrices a⟩)
     rw [P.ungradedStasheffComp_typeABoxAct Mm h,
       ((Mm.matrix Y).matrix (Fin (n + 1))).twistedDifferential_twistedDifferential_eq_sum
-        (P.blockMatrix_mem_twistMatrices a) (P.map_blockMatrix_mem_twistMatrices a)
-        (P.curvature_mem_twistMatrices a) fun k hk => hK k hk n le_rfl,
+        (fun k hk => hK k hk n le_rfl _ fun _ => P.blockMatrix_mem_twistMatrices a)
+        (hupd (P.map_blockMatrix_mem_twistMatrices a)) (hupd (P.curvature_mem_twistMatrices a)),
       P.curvature_blockMatrix a, P.sum_matrixAct_update_curvature Mm hK]
     rw [add_assoc, add_self_eq_zero_of_charTwo R]
 
@@ -1304,6 +1319,17 @@ theorem exists_forall_ge_typeABoxModule_act_eq_zero [CharP R 2]
   let ⟨L, hL⟩ := hP
   ⟨K * L + 1, fun k hk => by
     rw [typeABoxModule_act, P.typeABoxAct_eq_zero_of_mul_lt Mm hK hL (by omega)]⟩
+
+variable {P} in
+/-- If the conditions that the operations of `M` and of `P` vanish from some arity on both have the
+alternative `p`, so does that for `M ⊠ P`. When `M ⊠ P` is the first factor of a box tensor product,
+`p` says that the second factor is bounded. -/
+theorem or_exists_forall_ge_typeABoxModule_act_eq_zero [CharP R 2] {p : Prop}
+    (hMP : P.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0)
+    (hM : p ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0) (hP : p ∨ ∃ L, ∀ l, L ≤ l → P.coeff l = 0) :
+    p ∨ ∃ K, ∀ k, K ≤ k → (P.typeABoxModule Mm hMP).act k = 0 :=
+  (or_and_left.mpr ⟨hM, hP⟩).imp_right fun h =>
+    P.exists_forall_ge_typeABoxModule_act_eq_zero Mm h.1 h.2
 
 /-- **For a differential module, `M ⊠ P` is `TauCeti.TypeDAStructure.boxModule`.**
 A differential module, viewed as an `A∞` module, has no operations beyond `m₂`, so only the cuts

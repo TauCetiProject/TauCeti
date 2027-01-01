@@ -9,6 +9,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Hasse
 public import TauCeti.Combinatorics.ElectricalNetwork.EffectiveResistance
 public import TauCeti.Combinatorics.SimpleGraph.RootedForest
 public import TauCeti.Combinatorics.Tiling.Rectangle.Grid.Basic
+public import TauCeti.Combinatorics.Tiling.Rectangle.Multigraph
 public import TauCeti.Combinatorics.Tiling.Rectangle.SmithNetwork
 import TauCeti.Combinatorics.Tiling.Rectangle.Poles
 import TauCeti.Combinatorics.Tiling.Rectangle.Resistance
@@ -26,9 +27,10 @@ path on the `m + 1` segments of the grid. The `k` tiles of a row are parallel wi
   `m v / (k u)`, that of `m` resistors in series, each made of `k` parallel ones.
 * `TauCeti.RectTiling.voltage_grid`: the voltage of the unit current from the top to the bottom
   edge grows linearly with the level.
-* `TauCeti.RectTiling.sum_prod_edgeCond_grid`: the total weight of the spanning trees is
-  `(k u / v) ^ m`. For square tiles it is `k ^ m`: a spanning tree of the network with
-  one wire per tile chooses one tile from each row.
+* `TauCeti.RectTiling.sum_forestWeight_edgeCond_grid`: the total weight of the spanning trees is
+  `(k u / v) ^ m`.
+* `TauCeti.RectTiling.card_spanningTree_smithMultigraph_grid`: the multigraph with one wire per tile
+  has `k ^ m` spanning trees, since each of them chooses one tile from each row.
 
 ## References
 
@@ -125,23 +127,51 @@ segment `s`. -/
   rw [level_gridSegment, grid_W] at h
   rw [hti, hbj, h, mul_div_cancel_left₀ _ (grid_W k m hu hv ▸ (grid k m hu hv).W_pos.ne')]
 
-/-- **Spanning trees of a grid.** The total weight of the spanning trees of the Smith network of a
-grid is `(k u / v) ^ m`. When the tiles are squares this is `k ^ m`, the number of ways to choose
-one tile from each row. -/
-theorem sum_prod_edgeCond_grid [DecidableRel (grid k m hu hv).smithNetwork.graph.Adj] :
-    ∑ T ∈ (grid k m hu hv).smithNetwork.graph.spanningTrees,
-      ∏ e ∈ T, (grid k m hu hv).smithNetwork.edgeCond e = (k * (u / v)) ^ m := by
-  have hT := isTree_smithNetwork_grid k m hu hv
-  have hcard := hT.card_edgeFinset
-  rw [card_smithVertex_grid, add_left_inj] at hcard
-  rw [hT.spanningTrees_eq, Finset.sum_singleton]
-  refine (Finset.prod_eq_pow_card fun e he => ?_).trans (congrArg _ hcard)
+/-- Every edge of the Smith network of a grid carries the conductance `k u / v` of the `k` tiles of
+a row. -/
+private theorem edgeCond_grid_of_mem_edgeSet {e : Sym2 (grid k m hu hv).SmithVertex}
+    (he : e ∈ (grid k m hu hv).smithNetwork.graph.edgeSet) :
+    (grid k m hu hv).smithNetwork.edgeCond e = k * (u / v) := by
   induction e with | _ p q
   obtain ⟨p, rfl⟩ := (gridSegment k m hu hv).surjective p
   obtain ⟨q, rfl⟩ := (gridSegment k m hu hv).surjective q
-  rw [mem_edgeFinset, mem_edgeSet] at he
+  rw [mem_edgeSet] at he
   rw [ElectricalNetwork.edgeCond_mk, smithNetwork_cond, smithCond_gridSegment,
     ite_eq_left ((pathGraphIsoSmithNetworkGrid k m hu hv).map_adj_iff.1 he)]
+
+/-- The Smith network of a grid with `m` rows has `m` edges. -/
+private theorem card_edgeFinset_smithNetwork_grid
+    [Fintype (grid k m hu hv).smithNetwork.graph.edgeSet] :
+    (grid k m hu hv).smithNetwork.graph.edgeFinset.card = m := by
+  have hcard := (isTree_smithNetwork_grid k m hu hv).card_edgeFinset
+  rwa [card_smithVertex_grid, add_left_inj] at hcard
+
+/-- **Spanning trees of a grid.** The total weight of the spanning trees of the Smith network of a
+grid is `(k u / v) ^ m`. When the tiles are squares this is `k ^ m`, the number of ways to choose
+one tile from each row. -/
+theorem sum_forestWeight_edgeCond_grid [DecidableRel (grid k m hu hv).smithNetwork.graph.Adj] :
+    ∑ T ∈ (grid k m hu hv).smithNetwork.graph.spanningTrees,
+      forestWeight (grid k m hu hv).smithNetwork.edgeCond T = (k * (u / v)) ^ m := by
+  rw [(isTree_smithNetwork_grid k m hu hv).spanningTrees_eq, Finset.sum_singleton]
+  exact (forestWeight_eq_pow_card fun e he =>
+    edgeCond_grid_of_mem_edgeSet k m hu hv (mem_edgeFinset.1 he)).trans
+      (congrArg _ (card_edgeFinset_smithNetwork_grid k m hu hv))
+
+/-- The Smith multigraph of a grid with `k` columns and `m` rows has `k ^ m` spanning trees, the
+number of ways to choose one tile from each row. The shape of the tiles does not matter. -/
+@[simp] theorem card_spanningTree_smithMultigraph_grid :
+    Nat.card (grid k m hu hv).smithMultigraph.SpanningTree = k ^ m := by
+  classical
+  rw [SerreGraph.card_spanningTree_ofEnds fun i _ =>
+      (grid k m hu hv).smithNetwork_adj_topOf_bottomOf i,
+    (isTree_smithNetwork_grid k m hu hv).spanningTrees_eq, Finset.sum_singleton]
+  refine (Finset.prod_eq_pow_card fun e he => ?_).trans
+    (congrArg _ (card_edgeFinset_smithNetwork_grid k m hu hv))
+  -- The conductance of an edge is `u / v` for each tile over it, and it is `k u / v` in total.
+  have h := edgeCond_grid_of_mem_edgeSet k m hu hv (mem_edgeFinset.1 he)
+  simp only [edgeCond_smithNetwork, aspectRatio_apply, grid_a, grid_b, Finset.sum_const,
+    nsmul_eq_mul, mul_left_inj' (div_pos hu hv).ne'] at h
+  exact_mod_cast h
 
 end RectTiling
 

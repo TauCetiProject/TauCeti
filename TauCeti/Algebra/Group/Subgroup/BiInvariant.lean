@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.Group.Subgroup.Lattice
+import Mathlib.Algebra.Group.Units.Equiv
 
 /-!
 # Bi-invariant functions
@@ -23,9 +25,12 @@ conjugation by `H`. This file records that the two sets of functions are in bije
 ## Main results
 
 * `Subgroup.BiInvariant`: invariance under left and right translation by `K`.
+* `Subgroup.biInvariant_iff_forall_mul_eq`: the two one-sided invariances.
 * `Subgroup.biInvariant_bot`, `Subgroup.biInvariant_top_iff`: the trivial and the full subgroup.
 * `Subgroup.BiInvariant.comp_eq_of_forall_mem_doubleCoset`: a map sending every `x` into its
   double coset `K x K` fixes every bi-invariant function.
+* `Subgroup.biInvariant_sum_sum_mul_mul`: for a finite subgroup `K`, the sum of the translates
+  `x ↦ F (l * x * l')` over `l, l' ∈ K` is `K`-bi-invariant.
 * `Subgroup.tupleBiInvariantFunctions`: the functions on `H × (ι → G)` invariant under diagonal
   left and right multiplication by `H`.
 * `Subgroup.tupleConjInvariantFunctions`: the functions on `ι → G` invariant under simultaneous
@@ -71,6 +76,13 @@ theorem BiInvariant.mul_right (hf : K.BiInvariant f) (x : G) {b : G} (hb : b ∈
     f (x * b) = f x := by
   simpa using hf 1 ⟨b, hb⟩ x
 
+/-- A function is bi-invariant exactly when it is invariant under left translation and under right
+translation. -/
+theorem biInvariant_iff_forall_mul_eq :
+    K.BiInvariant f ↔ ∀ u ∈ K, ∀ x, f (u * x) = f x ∧ f (x * u) = f x :=
+  ⟨fun hf _ hu x ↦ ⟨hf.mul_left x hu, hf.mul_right x hu⟩, fun hf a b x ↦ by
+    rw [(hf b b.property _).2, (hf a a.property x).1]⟩
+
 /-- Every function is bi-invariant for the trivial subgroup. -/
 @[simp] theorem biInvariant_bot (f : G → k) : (⊥ : Subgroup G).BiInvariant f := fun a b x => by
   rw [(mem_bot.1 a.property : (a : G) = 1), (mem_bot.1 b.property : (b : G) = 1), one_mul,
@@ -88,6 +100,14 @@ theorem BiInvariant.comp_eq_of_forall_mem_doubleCoset {σ : G → G}
     (fun y ↦ f (σ y)) = f := funext fun y ↦ by
   obtain ⟨k₁, hk₁, k₂, hk₂, hy⟩ := hσK y
   rw [hy, hf.mul_right _ hk₂, hf.mul_left _ hk₁]
+
+/-- For a finite subgroup `K` and any function `F` on `G`, the sum of the translates
+`x ↦ ∑_{l, l' ∈ K} F (l * x * l')` is `K`-bi-invariant. -/
+theorem biInvariant_sum_sum_mul_mul {M : Type*} [AddCommMonoid M] [Fintype K] (F : G → M) :
+    K.BiInvariant fun x ↦ ∑ l : K, ∑ l' : K, F (l * x * l') := fun a b x ↦
+  -- Translating by `a` and `b` reindexes the two sums over `K`.
+  Fintype.sum_equiv (Equiv.mulRight a) _ _ fun l ↦
+    Fintype.sum_equiv (Equiv.mulLeft b) _ _ fun l' ↦ by simp [mul_assoc]
 
 end BiInvariant
 

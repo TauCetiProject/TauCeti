@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.GaltonWatson.ConditionedTree
 public import TauCeti.Probability.GaltonWatson.TiltedLaw.Critical
 import TauCeti.Analysis.PSeries
-import TauCeti.Probability.Distributions.Geometric.Basic
+import TauCeti.Probability.GaltonWatson.GeometricOffspring
 
 /-!
 # Examples: tilted laws of weight sequences and their critical tilts
@@ -79,8 +79,7 @@ theorem offspringMean_tiltedLaw_one_eq_one_iff {t : ℝ≥0∞} :
     have h2 : ENNReal.ofReal (1 - p) = 2⁻¹ := by
       rw [show (1 - p : ℝ) = 2⁻¹ by norm_num [p], ENNReal.ofReal_inv_of_pos two_pos,
         ENNReal.ofReal_ofNat]
-    rw [← h2, tiltedLaw_one_eq_geometricMeasure hp, Measure.offspringMean_def,
-      lintegral_cast_geometricMeasure]
+    rw [← h2, tiltedLaw_one_eq_geometricMeasure hp, Measure.offspringMean_geometricMeasure]
     norm_num [p]
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ h1⟩
   exact eq_of_offspringMean_tiltedLaw_eq zero_ne_one (by simp) (by simp) (h.trans h1.symm)

@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Process.Stopping
+import Mathlib.Order.Int.ConditionallyCompleteOrder
+import Mathlib.Order.SuccPred.Int
 import TauCeti.MeasureTheory.Function.LpSeminorm.GeometricTail
 import TauCeti.Probability.Process.Adapted
 import TauCeti.Probability.Process.HittingTime.Basic
@@ -90,7 +92,7 @@ time. -/
 private theorem isStoppingTime_firstCrossing (hf : StronglyAdapted F f) (k : ℤ) (t : ℝ≥0∞) :
     IsStoppingTime F
       (fun ω ↦ Function.hittingAfter (fun n ↦ ‖f n ω - f (k - 1) ω‖ₑ) (Ioi t) k) :=
-  isStoppingTime_hittingAfter_int fun n hn ↦
+  isStoppingTime_hittingAfter_of_measurableSet fun n hn ↦
     measurableSet_lt measurable_const (hf.measurable_eNorm_sub_of_le le_rfl (by omega))
 
 /-- Where the running oscillation after `k` exceeds `t`, the first time after `k` at which the
@@ -105,13 +107,6 @@ private theorem exists_firstCrossing_eq {k : ℤ} {t : ℝ≥0∞} {ω : Ω}
   obtain ⟨j, hj⟩ := WithTop.ne_top_iff_exists.1 hne
   exact ⟨j, hj.symm⟩
 
-/-- The first time after `k` at which the oscillation `‖fₙ - fₖ₋₁‖` exceeds `t` is `j` exactly
-when the oscillation exceeds `t` at `j ≥ k` and at no time in `[k, j)`. -/
-private theorem firstCrossing_eq_iff {k j : ℤ} {t : ℝ≥0∞} {ω : Ω} :
-    Function.hittingAfter (fun n ↦ ‖f n ω - f (k - 1) ω‖ₑ) (Ioi t) k = j ↔
-      k ≤ j ∧ t < ‖f j ω - f (k - 1) ω‖ₑ ∧ ∀ i ∈ Ico k j, ¬t < ‖f i ω - f (k - 1) ω‖ₑ :=
-  hittingAfter_eq_iff_int (u := fun n ω ↦ ‖f n ω - f (k - 1) ω‖ₑ)
-
 /-- A stopped oscillation bound controls the running oscillation itself: test it with the first
 time the oscillation exceeds `a`. -/
 theorem StoppedOscillationBound.measure_inter_lt_iSup_le (hf : StronglyAdapted F f)
@@ -121,7 +116,7 @@ theorem StoppedOscillationBound.measure_inter_lt_iSup_le (hf : StronglyAdapted F
     fun ω _ ↦ Function.start_le_hittingAfter _ _ _)
   rintro ω ⟨hωA, hω⟩
   obtain ⟨j, hj⟩ := exists_firstCrossing_eq hω
-  exact ⟨hωA, j, hj, (firstCrossing_eq_iff.1 hj).2.1⟩
+  exact ⟨hωA, j, hj, (Function.hittingAfter_eq_iff.1 hj).2.1⟩
 
 /-- The running-oscillation bound implies the stopped oscillation bound, since the stopped
 oscillation is one of the values over which the running oscillation is a supremum. -/
@@ -154,7 +149,7 @@ private theorem measurableSet_firstCrossing (hf : StronglyAdapted F f) {k : ℤ}
   by_cases hkj : k ≤ j
   · exact (F.mono hkj _ hA).inter ((isStoppingTime_firstCrossing hf k t).measurableSet_eq j)
   · have hB : firstCrossing f k t A j = ∅ :=
-      eq_empty_of_forall_notMem fun ω hω ↦ hkj (firstCrossing_eq_iff.1 hω.2).1
+      eq_empty_of_forall_notMem fun ω hω ↦ hkj (Function.hittingAfter_eq_iff.1 hω.2).1
     simp [hB]
 
 private theorem pairwise_disjoint_firstCrossing (k : ℤ) (t : ℝ≥0∞) (A : Set Ω) :
@@ -169,7 +164,7 @@ private theorem iUnion_firstCrossing (k : ℤ) (t : ℝ≥0∞) (A : Set Ω) :
   ext ω
   simp only [mem_iUnion, mem_ofPred_eq]
   refine ⟨fun ⟨j, hj⟩ ↦ ?_, exists_firstCrossing_eq⟩
-  obtain ⟨hkj, hjt, -⟩ := firstCrossing_eq_iff.1 hj
+  obtain ⟨hkj, hjt, -⟩ := Function.hittingAfter_eq_iff.1 hj
   exact lt_of_lt_of_le hjt (le_iSup₂_of_le j hkj le_rfl)
 
 /-- After the first crossing of `t` at time `j`, exceeding `t + a` forces the oscillation
@@ -179,7 +174,7 @@ private theorem firstCrossing_inter_subset (k : ℤ) (t : ℝ≥0∞) (A : Set �
       firstCrossing f k t A j ∩ {ω | (a : ℝ≥0∞) < ⨆ n ≥ j, ‖f n ω - f (j - 1) ω‖ₑ} := by
   rintro ω ⟨hωB, hω⟩
   refine ⟨hωB, ?_⟩
-  obtain ⟨hkj, -, hbefore⟩ := firstCrossing_eq_iff.1 hωB.2
+  obtain ⟨hkj, -, hbefore⟩ := Function.hittingAfter_eq_iff.1 hωB.2
   simp only [mem_ofPred_eq, lt_iSup_iff, exists_prop] at hω ⊢
   obtain ⟨n, hkn, hn⟩ := hω
   have hjn : j ≤ n := not_lt.1 fun hnj ↦

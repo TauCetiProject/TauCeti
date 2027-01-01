@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.AffineSpace.Basic
 public import TauCeti.CategoryTheory.Comma.Over.Pullback
 import TauCeti.Algebra.MvPolynomial.Polynomial
 import TauCeti.Algebra.MvPolynomial.Equiv
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 import Mathlib.Algebra.MvPolynomial.Equiv
 import Mathlib.RingTheory.Smooth.StandardSmooth
@@ -66,10 +67,9 @@ variable (R : Type u) [CommRing R]
 /-- The affine line `Spec R[X] → Spec R` is smooth of relative dimension one. -/
 instance smoothOfRelativeDimension_SpecMap_algebraMap_polynomial :
     SmoothOfRelativeDimension 1 (Spec.map (CommRingCat.ofHom (algebraMap R (Polynomial R)))) := by
-  rw [HasRingHomProperty.Spec_iff (P := @SmoothOfRelativeDimension 1)]
-  apply RingHom.locally_of RingHom.isStandardSmoothOfRelativeDimension_respectsIso
-  rw [CommRingCat.hom_ofHom, RingHom.isStandardSmoothOfRelativeDimension_algebraMap]
-  exact .of_algEquiv (n := 1) (e := MvPolynomial.uniqueAlgEquiv R (Fin 1))
+  have : Algebra.IsStandardSmoothOfRelativeDimension 1 R (Polynomial R) :=
+    .of_algEquiv (n := 1) (e := MvPolynomial.uniqueAlgEquiv R (Fin 1))
+  infer_instance
 
 /-- The origin `Spec R → Spec R[X]`, the spectrum of `Polynomial.constantCoeff`, is a section of
 the affine line `Spec R[X] → Spec R`. -/

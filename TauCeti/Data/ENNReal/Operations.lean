@@ -8,6 +8,7 @@ module
 public import Mathlib.Basic.ENNReal.Operations
 public import Mathlib.Basic.ENNReal.Real
 import Mathlib.Basic.ENNReal.Inv
+import Mathlib.Basic.NNReal.Basic
 
 /-!
 # Suprema and infima in `ℝ≥0∞`
@@ -30,6 +31,8 @@ constant is attained (`ENNReal.le_mul_of_iInf_le`).
 
 A random time with values in `ℝ≥0∞` can be a stopping time, whose finite value is read by
 `WithTop.untopA`. For a finite value this is `ENNReal.toNNReal` (`ENNReal.untopA_eq_toNNReal`).
+
+The positive real numbers are the points of the interval `(0, ∞)` (`ENNReal.image_ofReal_Ioi_zero`).
 
 ## References
 
@@ -125,5 +128,10 @@ theorem untopA_eq_toNNReal {x : ℝ≥0∞} (hx : x ≠ ∞) : WithTop.untopA x 
   lift x to NNReal using hx
   -- The coercion to `ℝ≥0∞` is by definition the one to `WithTop ℝ≥0`.
   exact (WithTop.untopD_coe _ x).trans (ENNReal.toNNReal_coe x).symm
+
+/-- The positive real numbers in `[0, ∞]` are the points of the interval `(0, ∞)`. -/
+theorem image_ofReal_Ioi_zero : ENNReal.ofReal '' Set.Ioi 0 = Set.Ioo 0 ∞ := by
+  rw [← NNReal.coe_zero, ← NNReal.image_coe_Ioi, Set.image_image]
+  simp only [ofReal_coe_nnreal, image_coe_Ioi, coe_zero]
 
 end ENNReal

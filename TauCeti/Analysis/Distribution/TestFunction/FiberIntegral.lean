@@ -9,11 +9,15 @@ public import TauCeti.Analysis.Distribution.TestFunction.ChangeOfVariables
 public import TauCeti.Analysis.Distribution.TensorProduct
 public import TauCeti.Analysis.Distribution.Gluing
 public import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
+public import TauCeti.Analysis.Calculus.Taylor.Polynomial
 import TauCeti.Analysis.Distribution.TestFunction.Integral
+import TauCeti.Analysis.Calculus.FDeriv.Basic
 import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.MeasureTheory.Measure.Haar.Disintegration
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
+import TauCeti.Topology.Algebra.Module.Equiv.Prod
 import Mathlib.Analysis.LocallyConvex.HahnBanach
 
 /-!
@@ -31,7 +35,12 @@ for every `g` continuous on `Ω'` (`TestFunction.integral_fiberIntegralCLM_smul`
 property determines `f_♯ φ` (`TestFunction.eq_fiberIntegralCLM_iff`), and `f_♯` is a continuous
 linear map `𝓓(Ω, ℝ) →L[ℝ] 𝓓(Ω', ℝ)` (`TestFunction.fiberIntegralCLM`), supported in
 `f '' supp φ` (`TestFunction.tsupport_fiberIntegralCLM_subset`). Its transpose pulls distributions
-back along `f`, see `TauCeti.Analysis.Distribution.Submersion`.
+back along `f`, see `TauCeti.Analysis.Distribution.Submersion`. Applied to the real and imaginary
+parts, it integrates complex test functions over the fibres, as a continuous complex-linear map
+`𝓓(Ω, ℂ) →L[ℂ] 𝓓(Ω', ℂ)` (`TestFunction.complexFiberIntegralCLM`) which extends the real one
+(`TestFunction.complexFiberIntegralCLM_postcompCLM_ofRealCLM`) and is determined by the same
+defining identity (`TestFunction.integral_complexFiberIntegralCLM_smul`,
+`TestFunction.eq_complexFiberIntegralCLM_iff`).
 
 When `f` is a diffeomorphism and `ν = μ`, the fibres are points, and `f_♯` is the pushforward of
 test densities `TestFunction.pushforwardCLM` of a change of variables. In general the fibres are
@@ -45,10 +54,13 @@ Since the defining identity determines `f_♯ φ`, fibre integration only depend
 `f_♯ ((g ∘ f) φ) = g f_♯ φ` for `g` smooth on `Ω'`
 (`TestFunction.fiberIntegralCLM_smulLeftCLMOfContDiffOn`), and it is multiplicative on products:
 the fibre integral of `φ ⊗ ψ` along `k₁ × k₂` is `k₁_♯ φ ⊗ k₂_♯ ψ`
-(`TestFunction.fiberIntegralCLM_prodMap_prodSMulCLM`). Along a projection, it integrates over the
-other factor: `fst_♯ φ (x) = ∫ φ (x, y) dy` (`TestFunction.fiberIntegralCLM_fst_apply`, and
+(`TestFunction.fiberIntegralCLM_prodMap_prodSMulCLM`). Along a linear map `A` it intertwines the
+derivative `∂_v` with `∂_{A v}` (`TestFunction.fiberIntegralCLM_lineDerivOp`). Along a projection,
+it integrates over the other factor: `fst_♯ φ (x) = ∫ φ (x, y) dy`
+(`TestFunction.fiberIntegralCLM_fst_apply`, and
 `TestFunction.fiberIntegralCLM_apply_eq_integral_of_measurePreserving` after an identification
-with a product).
+with a product); along `(x, y) ↦ x - y` it is `v ↦ ∫ φ (v + y, y) dy`
+(`TestFunction.fiberIntegralCLM_sub_apply`).
 
 ## Construction
 
@@ -431,71 +443,158 @@ theorem fiberIntegralCLM_smulLeftCLMOfContDiffOn {g : E' → ℝ} (hg : ContDiff
   simp only [smulLeftCLMOfContDiffOn_apply, smul_eq_mul, Pi.mul_apply, Function.comp_apply] at h ⊢
   convert h using 3 <;> ring
 
-/-- A real test function times a function continuous on its domain is integrable. -/
-private theorem integrable_ofReal_mul {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
-    [MeasurableSpace X] [OpensMeasurableSpace X] {U : Opens X} (m : Measure X)
-    [IsFiniteMeasureOnCompacts m] (g : 𝓓(U, ℝ)) {k : X → ℂ} (hk : ContinuousOn k U) :
-    Integrable (fun x ↦ (g x : ℂ) * k x) m := by
-  have hK := (tsupport_comp_subset Complex.ofReal_zero g).trans g.tsupport_subset
-  exact (integrableOn_iff_integrable_of_support_subset
-    ((Function.support_mul_subset_left _ _).trans (subset_tsupport _))).1
-    (ContinuousOn.integrableOn_compact (g.hasCompactSupport.comp_left Complex.ofReal_zero)
-      ((Complex.continuous_ofReal.comp g.continuous).continuousOn.mul (hk.mono hK)))
+section LineDeriv
 
-include hf hfΩ hsurj in
-/-- **Fibre integrals of complex test functions.** A complex test function `φ` on `Ω` has a fibre
-integral along `f`: a complex test function `ψ` on `Ω'`, supported in `f '' supp φ`, with
-`∫ y, ψ y * h y ∂ν = ∫ x, φ x * h (f x) ∂μ` for every complex function `h` continuous on `Ω'`.
-It is the fibre integral of the real part of `φ` plus `i` times that of the imaginary part. -/
-theorem exists_integral_mul_eq_integral_mul_comp (φ : 𝓓(Ω, ℂ)) :
-    ∃ ψ : 𝓓(Ω', ℂ), tsupport ψ ⊆ f '' tsupport φ ∧ ∀ h : E' → ℂ, ContinuousOn h Ω' →
-      ∫ y, ψ y * h y ∂ν = ∫ x, φ x * h (f x) ∂μ := by
+open LineDeriv
+
+variable {A : E →L[ℝ] E'} (hA : ContDiffOn ℝ ∞ A Ω) (hAΩ : MapsTo A Ω Ω')
+  (hAsurj : ∀ x ∈ Ω, Function.Surjective (fderiv ℝ A x))
+
+/-- **Fibre integration along a linear map commutes with derivatives**: the fibre integral along `A`
+of the derivative of `φ` in the direction `v` is the derivative in the direction `A v` of the fibre
+integral of `φ`. -/
+theorem fiberIntegralCLM_lineDerivOp (φ : 𝓓(Ω, ℝ)) (v : E) :
+    fiberIntegralCLM μ ν A hA hAΩ hAsurj (∂_{v} φ) =
+      ∂_{A v} (fiberIntegralCLM μ ν A hA hAΩ hAsurj φ) := by
+  -- Integrate by parts against a smooth function `g` on `E'` and against `g ∘ A` on `E`.
+  refine ((eq_fiberIntegralCLM_iff μ ν hA hAΩ hAsurj).2 fun g hg _ _ ↦ ?_).symm
+  have hgA : ContDiff ℝ ∞ fun x ↦ g (A x) := hg.comp A.contDiff
+  have hg' : Continuous fun y ↦ fderiv ℝ g y (A v) :=
+    (hg.continuous_fderiv (by simp)).clm_apply continuous_const
+  have hibp' := (((hg.of_le (by simp)).contDiffOn.hasWeakFDerivOn_fderiv (Ω := Ω')
+    (μ := ν)).hasWeakLineDerivOn (A v)).integral_lineDeriv_smul_eq_neg_integral_smul
+      (fiberIntegralCLM μ ν A hA hAΩ hAsurj φ)
+  have hibp := (((hgA.of_le (by simp)).contDiffOn.hasWeakFDerivOn_fderiv (Ω := Ω)
+    (μ := μ)).hasWeakLineDerivOn v).integral_lineDeriv_smul_eq_neg_integral_smul φ
+  simp only [lineDerivOp_apply]
+  rw [hibp', hibp, integral_fiberIntegralCLM_smul μ ν hA hAΩ hAsurj φ hg'.continuousOn]
+  congr 1
+  refine integral_congr_ae (Eventually.of_forall fun x ↦ ?_)
+  have h : HasFDerivAt (fun x ↦ g (A x)) ((fderiv ℝ g (A x)).comp A) x :=
+    ((hg.differentiable (by simp)) (A x)).hasFDerivAt.comp x A.hasFDerivAt
+  simp [h.fderiv]
+
+/-- Fibre integration along a linear map `A` commutes with iterated derivatives: directions `m i` on
+the source become directions `A (m i)` on the target. -/
+theorem fiberIntegralCLM_iteratedLineDerivOp (φ : 𝓓(Ω, ℝ)) {j : ℕ} (m : Fin j → E) :
+    fiberIntegralCLM μ ν A hA hAΩ hAsurj (∂^{m} φ) =
+      ∂^{fun i ↦ A (m i)} (fiberIntegralCLM μ ν A hA hAΩ hAsurj φ) := by
+  induction j with
+  | zero => rfl
+  | succ j ih =>
+    rw [iteratedLineDerivOp_succ_left, iteratedLineDerivOp_succ_left,
+      fiberIntegralCLM_lineDerivOp, ih]
+    simp only [Fin.tail_def]
+
+end LineDeriv
+
+variable (f) in
+/-- **Fibre integration of complex test functions** along a submersion `f`: the fibre integral
+`fiberIntegralCLM` of the real part plus `i` times that of the imaginary part. It is the density
+with respect to `ν` of the image under `f` of the complex measure `φ μ`:
+`∫ y, f_♯ φ y • h y ∂ν = ∫ x, φ x • h (f x) ∂μ` for every `h` continuous on `Ω'` with values in a
+complex normed space (`TestFunction.integral_complexFiberIntegralCLM_smul`). -/
+def complexFiberIntegralCLM : 𝓓(Ω, ℂ) →L[ℂ] 𝓓(Ω', ℂ) :=
+  letI T : 𝓓(Ω, ℂ) →L[ℝ] 𝓓(Ω', ℂ) :=
+    postcompCLM (𝕜 := ℝ) Complex.ofRealCLM ∘L fiberIntegralCLM μ ν f hf hfΩ hsurj ∘L
+        postcompCLM (𝕜 := ℝ) Complex.reCLM +
+      postcompCLM (𝕜 := ℝ) (Complex.I • Complex.ofRealCLM) ∘L
+        fiberIntegralCLM μ ν f hf hfΩ hsurj ∘L postcompCLM (𝕜 := ℝ) Complex.imCLM
+  { toFun := T
+    map_add' := map_add T
+    map_smul' c φ := by
+      ext y
+      apply Complex.ext <;> simp [T, postcompCLM_reCLM_smul, postcompCLM_imCLM_smul] <;> ring
+    cont := T.continuous }
+
+/-- The complex fibre integral is the fibre integral of the real part plus `i` times that of the
+imaginary part. -/
+theorem complexFiberIntegralCLM_apply (φ : 𝓓(Ω, ℂ)) (y : E') :
+    complexFiberIntegralCLM μ ν f hf hfΩ hsurj φ y =
+      (fiberIntegralCLM μ ν f hf hfΩ hsurj (postcompCLM (𝕜 := ℝ) Complex.reCLM φ) y : ℂ) +
+        Complex.I * (fiberIntegralCLM μ ν f hf hfΩ hsurj (postcompCLM (𝕜 := ℝ) Complex.imCLM φ) y :
+          ℂ) := by
+  simp [complexFiberIntegralCLM]
+
+/-- On real test functions, the complex fibre integral is the fibre integral
+`fiberIntegralCLM`. -/
+@[simp]
+theorem complexFiberIntegralCLM_postcompCLM_ofRealCLM (φ : 𝓓(Ω, ℝ)) :
+    complexFiberIntegralCLM μ ν f hf hfΩ hsurj (postcompCLM (𝕜 := ℝ) Complex.ofRealCLM φ) =
+      postcompCLM (𝕜 := ℝ) Complex.ofRealCLM (fiberIntegralCLM μ ν f hf hfΩ hsurj φ) := by
+  ext y
+  simp [complexFiberIntegralCLM_apply]
+
+/-- **The defining identity of complex fibre integration**: integrating a function `h` with values
+in a complex normed space against `f_♯ φ` is integrating `h ∘ f` against `φ`. -/
+theorem integral_complexFiberIntegralCLM_smul {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W]
+    (φ : 𝓓(Ω, ℂ)) {h : E' → W} (hh : ContinuousOn h Ω') :
+    ∫ y, complexFiberIntegralCLM μ ν f hf hfΩ hsurj φ y • h y ∂ν = ∫ x, φ x • h (f x) ∂μ := by
+  by_cases hW : CompleteSpace W
+  swap
+  · simp [integral_of_not_completeSpace hW]
   set φr : 𝓓(Ω, ℝ) := postcompCLM (𝕜 := ℝ) Complex.reCLM φ
   set φi : 𝓓(Ω, ℝ) := postcompCLM (𝕜 := ℝ) Complex.imCLM φ
   set ψr : 𝓓(Ω', ℝ) := fiberIntegralCLM μ ν f hf hfΩ hsurj φr
   set ψi : 𝓓(Ω', ℝ) := fiberIntegralCLM μ ν f hf hfΩ hsurj φi
+  -- A real test function times `h` (on `Ω'`), or times `h ∘ f` (on `Ω`), is integrable.
+  have hint' (g : 𝓓(Ω', ℝ)) : Integrable (fun y ↦ g y • h y) ν :=
+    g.integrable_smul_of_continuousOn hh g.tsupport_subset
+  have hint (g : 𝓓(Ω, ℝ)) : Integrable (fun x ↦ g x • h (f x)) μ :=
+    g.integrable_smul_of_continuousOn (hh.comp hf.continuousOn hfΩ) g.tsupport_subset
+  have hintI' : Integrable (fun y ↦ Complex.I • (ψi y • h y)) ν := (hint' ψi).smul _
+  have hintI : Integrable (fun x ↦ Complex.I • (φi x • h (f x))) μ := (hint φi).smul _
+  -- The defining identity of fibre integration, for the real and imaginary parts.
+  have hpart (g : 𝓓(Ω, ℝ)) := integral_fiberIntegralCLM_smul μ ν hf hfΩ hsurj g hh
   have hφr (x : E) : φr x = (φ x).re := by simp [φr]
   have hφi (x : E) : φi x = (φ x).im := by simp [φi]
-  set ψ : 𝓓(Ω', ℂ) := postcompCLM (𝕜 := ℝ) Complex.ofRealCLM ψr +
-    Complex.I • postcompCLM (𝕜 := ℝ) Complex.ofRealCLM ψi
-  have hψ (y : E') : ψ y = (ψr y : ℂ) + Complex.I * (ψi y : ℂ) := by simp [ψ]
-  refine ⟨ψ, ?_, fun h hh ↦ ?_⟩
-  · -- Off `f '' supp φ`, both fibre integrals vanish.
-    have hsub (g : 𝓓(Ω, ℝ)) (hg : ∀ x, φ x = 0 → g x = 0) :
-        tsupport (fiberIntegralCLM μ ν f hf hfΩ hsurj g) ⊆ f '' tsupport φ :=
-      (tsupport_fiberIntegralCLM_subset μ ν hf hfΩ hsurj g).trans (image_mono (closure_mono
-        fun x hx h0 ↦ hx (hg x h0)))
-    have hr := hsub φr fun x h0 ↦ by rw [hφr, h0, Complex.zero_re]
-    have hi := hsub φi fun x h0 ↦ by rw [hφi, h0, Complex.zero_im]
-    refine closure_minimal (fun y hy ↦ ?_) (φ.hasCompactSupport.isCompact.image_of_continuousOn
-      (hf.continuousOn.mono φ.tsupport_subset)).isClosed
-    by_contra hyK
-    have h0r : ψr y = 0 := image_eq_zero_of_notMem_tsupport fun h ↦ hyK (hr h)
-    have h0i : ψi y = 0 := image_eq_zero_of_notMem_tsupport fun h ↦ hyK (hi h)
-    exact hy (by rw [hψ, h0r, h0i]; simp)
-  · -- A real test function times `h` (on `Ω'`), or times `h ∘ f` (on `Ω`), is integrable.
-    have hint' (g : 𝓓(Ω', ℝ)) := integrable_ofReal_mul ν g hh
-    have hint (g : 𝓓(Ω, ℝ)) : Integrable (fun x ↦ (g x : ℂ) * h (f x)) μ :=
-      integrable_ofReal_mul μ g (hh.comp hf.continuousOn hfΩ)
-    -- The defining identity of fibre integration, for the real and imaginary parts.
-    have hpart (g : 𝓓(Ω, ℝ)) : ∫ y, (fiberIntegralCLM μ ν f hf hfΩ hsurj g y : ℂ) * h y ∂ν =
-        ∫ x, (g x : ℂ) * h (f x) ∂μ := by
-      simpa only [Complex.real_smul] using integral_fiberIntegralCLM_smul μ ν hf hfΩ hsurj g hh
-    have hφ (x : E) : φ x * h (f x) =
-        (φr x : ℂ) * h (f x) + Complex.I * ((φi x : ℂ) * h (f x)) := by
-      have hx : (postcompCLM (𝕜 := ℝ) Complex.ofRealCLM φr +
-          Complex.I • postcompCLM (𝕜 := ℝ) Complex.ofRealCLM φi) x = φ x :=
-        congrArg (· x) (postcompCLM_re_add_I_smul_im φ)
-      simp only [add_apply, smul_apply, postcompCLM_apply, Function.comp_apply,
-        Complex.ofRealCLM_apply, smul_eq_mul] at hx
-      rw [← hx]
-      ring
-    have hψh (y : E') : ψ y * h y = (ψr y : ℂ) * h y + Complex.I * ((ψi y : ℂ) * h y) := by
-      rw [hψ]
-      ring
-    simp_rw [hψh, hφ]
-    rw [integral_add (hint' ψr) ((hint' ψi).const_mul _), integral_const_mul, hpart, hpart,
-      integral_add (hint φr) ((hint φi).const_mul _), integral_const_mul]
+  have hφ (x : E) : φ x • h (f x) = φr x • h (f x) + Complex.I • (φi x • h (f x)) := by
+    rw [hφr, hφi, ← Complex.coe_smul, ← Complex.coe_smul, smul_smul, ← add_smul,
+      mul_comm Complex.I, Complex.re_add_im]
+  have hψh (y : E') : complexFiberIntegralCLM μ ν f hf hfΩ hsurj φ y • h y =
+      ψr y • h y + Complex.I • (ψi y • h y) := by
+    rw [complexFiberIntegralCLM_apply, add_smul, mul_smul, Complex.coe_smul, Complex.coe_smul]
+  simp_rw [hψh, hφ]
+  rw [integral_add (hint' ψr) hintI', integral_smul, hpart, hpart, integral_add (hint φr) hintI,
+    integral_smul]
+
+/-- **The defining identity of complex fibre integration**, for complex-valued `h`: integrating
+against `f_♯ φ` is integrating against `φ` after composing with `f`. -/
+theorem integral_complexFiberIntegralCLM_mul (φ : 𝓓(Ω, ℂ)) {h : E' → ℂ} (hh : ContinuousOn h Ω') :
+    ∫ y, complexFiberIntegralCLM μ ν f hf hfΩ hsurj φ y * h y ∂ν = ∫ x, φ x * h (f x) ∂μ :=
+  integral_complexFiberIntegralCLM_smul μ ν hf hfΩ hsurj φ hh
+
+/-- **Characterization of complex fibre integration**: `f_♯ φ` is the only complex test function on
+`Ω'` whose integral against every real smooth function `g` compactly supported in `Ω'` is the
+integral of `φ` against `g ∘ f`. -/
+theorem eq_complexFiberIntegralCLM_iff {φ : 𝓓(Ω, ℂ)} {ψ : 𝓓(Ω', ℂ)} :
+    ψ = complexFiberIntegralCLM μ ν f hf hfΩ hsurj φ ↔
+      ∀ g : E' → ℝ, ContDiff ℝ ∞ g → HasCompactSupport g → tsupport g ⊆ Ω' →
+        ∫ y, ψ y * (g y : ℂ) ∂ν = ∫ x, φ x * (g (f x) : ℂ) ∂μ := by
+  have key (g : E' → ℝ) (hg : ContDiff ℝ ∞ g) :=
+    integral_complexFiberIntegralCLM_mul μ ν hf hfΩ hsurj φ (h := fun y ↦ (g y : ℂ))
+      (Complex.continuous_ofReal.comp hg.continuous).continuousOn
+  refine ⟨?_, fun h ↦ ext_of_forall_integral_smul_eq (μ := ν) fun g hg hgc hgΩ ↦ ?_⟩
+  · rintro rfl g hg - -
+    exact key g hg
+  · simpa only [Complex.real_smul, mul_comm (g _ : ℂ)] using
+      (h g hg hgc hgΩ).trans (key g hg).symm
+
+/-- The complex fibre integral of `φ` is supported in the image under `f` of the support of `φ`. -/
+theorem tsupport_complexFiberIntegralCLM_subset (φ : 𝓓(Ω, ℂ)) :
+    tsupport (complexFiberIntegralCLM μ ν f hf hfΩ hsurj φ) ⊆ f '' tsupport φ := by
+  -- Off `f '' supp φ`, the fibre integrals of the real and imaginary parts both vanish.
+  have hr := (tsupport_fiberIntegralCLM_subset μ ν hf hfΩ hsurj _).trans
+    (image_mono (tsupport_postcompCLM_subset (𝕜 := ℝ) Complex.reCLM φ))
+  have hi := (tsupport_fiberIntegralCLM_subset μ ν hf hfΩ hsurj _).trans
+    (image_mono (tsupport_postcompCLM_subset (𝕜 := ℝ) Complex.imCLM φ))
+  refine closure_minimal (fun y hy ↦ ?_) (φ.hasCompactSupport.isCompact.image_of_continuousOn
+    (hf.continuousOn.mono φ.tsupport_subset)).isClosed
+  by_contra hyK
+  refine hy ?_
+  rw [complexFiberIntegralCLM_apply, image_eq_zero_of_notMem_tsupport fun h ↦ hyK (hr h),
+    image_eq_zero_of_notMem_tsupport fun h ↦ hyK (hi h)]
+  simp
 
 /-- **The fibre integral of a product along `(x, z) ↦ Φ x + z`.** Let `e` identify `E` with
 `X × E'`, carrying `μ` to `μX.prod ν`, and let `f` be `v ↦ Φ x + z` on `Ω` for `e v = (x, z)`. If a
@@ -675,7 +774,7 @@ end Prod
 
 section Projection
 
-open Function MeasureTheory Set TopologicalSpace TestFunction
+open Function MeasureTheory Set TopologicalSpace TestFunction TauCeti
 
 variable {E₁ E D : Type*} [NormedAddCommGroup E₁] [NormedSpace ℝ E₁] [FiniteDimensional ℝ E₁]
   [MeasurableSpace E₁] [BorelSpace E₁] [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -755,5 +854,97 @@ theorem TestFunction.fiberIntegralCLM_snd_apply {V : Opens (E × D)} {O : Opens 
   simpa [Homeomorph.prodComm_symm, Homeomorph.coe_prodComm] using
     fiberIntegralCLM_apply_eq_integral_of_measurePreserving _ ν μ hf hfO hsurj
       (Homeomorph.prodComm E D) he (fun _ _ ↦ by simp [Homeomorph.coe_prodComm]) φ y
+
+/-- **Fibre integrals along `(x, y) ↦ x - y`.** The fibre integral of a test function `φ` on
+`V ⊆ E × E` along `(x, y) ↦ x - y`, for the product measure `μ.prod μ`, is
+`v ↦ ∫ y, φ (v + y, y) ∂μ`. -/
+@[simp]
+theorem TestFunction.fiberIntegralCLM_sub_apply {V : Opens (E × E)} {Ω : Opens E}
+    (μ : Measure E) [μ.IsAddHaarMeasure]
+    {hf : ContDiffOn ℝ ∞ (fun p : E × E ↦ p.1 - p.2) V}
+    {hfΩ : MapsTo (fun p : E × E ↦ p.1 - p.2) V Ω}
+    {hsurj : ∀ p ∈ V, Surjective (fderiv ℝ (fun p : E × E ↦ p.1 - p.2) p)} (φ : 𝓓(V, ℝ)) (v : E) :
+    fiberIntegralCLM (μ.prod μ) μ (fun p : E × E ↦ p.1 - p.2) hf hfΩ hsurj φ v =
+      ∫ y, φ (v + y, y) ∂μ := by
+  -- The shear `(x, y) ↦ (x - y, y)` is the inverse of `(v, y) ↦ (y + v, y)`.
+  set e := (ContinuousLinearMap.id ℝ E).prodSliceCoords.symm
+  have he : MeasurePreserving e.toHomeomorph (μ.prod μ) (μ.prod μ) := by
+    convert measurePreserving_sub_prod μ μ using 1
+    ext <;> simp [e]
+  simpa [e, add_comm] using fiberIntegralCLM_apply_eq_integral_of_measurePreserving _ μ μ hf hfΩ
+    hsurj e.toHomeomorph he (fun _ _ ↦ by simp [e]) φ v
+
+omit [FiniteDimensional ℝ E] [BorelSpace E] in
+/-- A test function on an open subset of `E × E` is integrable along each line
+`y ↦ (c + y, y)`. -/
+theorem TestFunction.integrable_apply_add_self [OpensMeasurableSpace E] {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {n : ℕ∞} {V : Opens (E × E)} {μ : Measure E}
+    [IsFiniteMeasureOnCompacts μ]
+    (ψ : 𝓓^{n}(V, F)) (c : E) :
+    Integrable (fun y ↦ ψ (c + y, y)) μ :=
+  (ψ.continuous.comp (by fun_prop)).integrable_of_hasCompactSupport
+    (ψ.hasCompactSupport.comp_isClosedEmbedding
+      ((show LeftInverse Prod.snd fun y : E ↦ (c + y, y) from fun _ ↦ rfl).isClosedEmbedding
+        continuous_snd (by fun_prop)))
+
+section Taylor
+
+open LineDeriv
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The terms of the Taylor polynomial of `φ` at `(y, y)`, evaluated at `(c + y, y)`, are the
+values at `(y, y)` of iterated derivatives of `φ` in the direction `(c, 0)`. -/
+private theorem iteratedFDeriv_apply_add_self_eq {V : Opens (E × E)} (φ : 𝓓(V, ℝ)) (c y : E)
+    (j : ℕ) : iteratedFDeriv ℝ j φ (y, y) (fun _ ↦ (c + y, y) - (y, y)) =
+      (∂^{fun _ : Fin j ↦ ((c, 0) : E × E)} φ) (0 + y, y) := by
+  rw [iteratedLineDerivOp_apply_eq_iteratedFDeriv, zero_add]
+  simp
+
+omit [FiniteDimensional ℝ E] [BorelSpace E] in
+/-- The Taylor polynomial of a test function `φ` on an open subset of `E × E` at the point `(y, y)`,
+evaluated at `(c + y, y)`, is integrable in `y`. -/
+theorem TestFunction.integrable_taylorPolynomial_apply_add_self [OpensMeasurableSpace E]
+    {V : Opens (E × E)}
+    {μ : Measure E} [IsFiniteMeasureOnCompacts μ] (φ : 𝓓(V, ℝ)) (k : ℕ) (c : E) :
+    Integrable (fun y ↦ taylorPolynomial k φ (y, y) (c + y, y)) μ := by
+  simp only [taylorPolynomial_apply, iteratedFDeriv_apply_add_self_eq]
+  exact integrable_finsetSum _ fun j _ ↦ (integrable_apply_add_self _ 0).fun_smul _
+
+/-- **Taylor polynomials of fibre integrals along `(x, y) ↦ x - y`.** The Taylor polynomial at the
+origin of the fibre integral of `φ` along `(x, y) ↦ x - y` is the integral over `y` of the Taylor
+polynomials of `φ` at the points `(y, y)`. -/
+theorem TestFunction.taylorPolynomial_fiberIntegralCLM_sub_zero_apply {V : Opens (E × E)}
+    {Ω : Opens E} (μ : Measure E) [μ.IsAddHaarMeasure]
+    {hf : ContDiffOn ℝ ∞ (fun p : E × E ↦ p.1 - p.2) V}
+    {hfΩ : MapsTo (fun p : E × E ↦ p.1 - p.2) V Ω}
+    {hsurj : ∀ p ∈ V, Surjective (fderiv ℝ (fun p : E × E ↦ p.1 - p.2) p)} (φ : 𝓓(V, ℝ)) (k : ℕ)
+    (v : E) :
+    taylorPolynomial k (fiberIntegralCLM (μ.prod μ) μ (fun p : E × E ↦ p.1 - p.2) hf hfΩ hsurj φ)
+      0 v = ∫ y, taylorPolynomial k φ (y, y) (v + y, y) ∂μ := by
+  -- Fibre integration along `p ↦ p.1 - p.2` is fibre integration along the linear map `fst - snd`,
+  -- which turns the derivative in the direction `(v, 0)` into the derivative in the direction `v`.
+  set A := ContinuousLinearMap.fst ℝ E E - ContinuousLinearMap.snd ℝ E E
+  have hAsurj : ∀ p ∈ V, Surjective (fderiv ℝ A p) :=
+    fun p _ ↦ A.surjective_fderiv_of_surjective (fun v ↦ ⟨(v, 0), by simp [A]⟩) p
+  have hAΩ : MapsTo A V Ω := fun p hp ↦ by simpa [A] using hfΩ hp
+  have hA := fiberIntegralCLM_congr (μ.prod μ) μ A.contDiff.contDiffOn hAΩ hAsurj
+    (f₂ := fun p : E × E ↦ p.1 - p.2) (fun p _ ↦ by simp [A]) (hf₂ := hf) (hf₂Ω := hfΩ)
+    (hsurj₂ := hsurj)
+  have hderiv (j : ℕ) : ∂^{fun _ : Fin j ↦ v}
+      (fiberIntegralCLM (μ.prod μ) μ (fun p : E × E ↦ p.1 - p.2) hf hfΩ hsurj φ) =
+      fiberIntegralCLM (μ.prod μ) μ (fun p : E × E ↦ p.1 - p.2) hf hfΩ hsurj
+        (∂^{fun _ : Fin j ↦ ((v, 0) : E × E)} φ) := by
+    rw [hA, fiberIntegralCLM_iteratedLineDerivOp]
+    simp [A]
+  have hint (j : ℕ) : Integrable
+      (fun y ↦ (∂^{fun _ : Fin j ↦ ((v, 0) : E × E)} φ) (0 + y, y)) μ :=
+    integrable_apply_add_self _ 0
+  simp only [taylorPolynomial_apply, iteratedFDeriv_apply_add_self_eq]
+  rw [integral_finsetSum _ fun j _ ↦ (hint j).fun_smul _]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [integral_smul, ← fiberIntegralCLM_sub_apply μ (hf := hf) (hfΩ := hfΩ) (hsurj := hsurj),
+    ← hderiv, iteratedLineDerivOp_apply_eq_iteratedFDeriv, sub_zero]
+
+end Taylor
 
 end Projection

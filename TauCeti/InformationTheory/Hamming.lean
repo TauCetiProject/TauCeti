@@ -42,9 +42,10 @@ Two words that agree on a finite set `s` of coordinates are at distance at most
 
 The file also records that Hamming weight and distance on a function whose domain is a disjoint
 union split as sums over the two coordinate types, and that on `Fin (n + 1)` they split off the
-first coordinate (`TauCeti.hammingNorm_cons`, `TauCeti.hammingDist_cons`). Weight also splits
-over a retained coordinate set and its complement. These identities let constructions assembled
-from independent coordinate blocks reduce their Hamming data to the data of the blocks.
+first coordinate (`TauCeti.hammingNorm_cons`, `TauCeti.hammingDist_cons`). Weight is additive on
+concatenated words (`TauCeti.hammingNorm_append`), and also splits over a retained coordinate set
+and its complement. These identities let constructions assembled from independent coordinate blocks
+reduce their Hamming data to the data of the blocks.
 On a product of finite types, the weight is the sum of the row weights
 (`Function.hammingNorm_eq_sum_curry`). A lower bound on each nonzero row thus gives a
 lower bound on the total weight (`Function.card_filter_mul_le_hammingNorm_of_forall_curry`).
@@ -419,6 +420,12 @@ theorem hammingNorm_cons {n : ℕ} {X : Fin (n + 1) → Type*} [∀ i, Zero (X i
     hammingNorm (Fin.cons a x : ∀ i, X i) = hammingNorm x + if a = 0 then 0 else 1 := by
   simp only [hammingNorm, Finset.card_filter, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ]
   by_cases h : a = 0 <;> simp [h, add_comm]
+
+/-- The Hamming weight of a concatenation of two words is the sum of their weights. -/
+@[simp]
+theorem hammingNorm_append {A : Type*} [Zero A] [DecidableEq A] {m n : ℕ} (x : Fin m → A)
+    (y : Fin n → A) : hammingNorm (Fin.append x y) = hammingNorm x + hammingNorm y := by
+  simp [hammingNorm, Finset.card_filter, Fin.sum_univ_add]
 
 /-- Hamming weight splits over a retained coordinate set and its complement. -/
 theorem hammingNorm_eq_domRestrict_add_domRestrict_compl {A : ι → Type*} [Fintype ι]

@@ -45,8 +45,10 @@ that a pointwise bound `m ≤ K σ` on `[a, a + K]` gives `m ≤ ∫_a^{a+K} σ`
 bound `0 ≤ f ≤ c₁ g₁ + c₂ g₂` integrates to the same bound for the integrals, also when `g₂` is
 only controlled through its lower integral, and turns a bound
 on the Lebesgue integral of a nonnegative function into integrability and a bound on its Bochner
-integral. Finally, the set integrals of two integrable functions over any set differ by at most
-their `L¹` distance.
+integral. If the integral of a nonnegative function over a part of `s` is within `δ` of its integral
+over `s`, then its integral over any measurable part of `s` disjoint from the first is less than
+`δ`. Finally, the set integrals of two integrable functions over any set differ by at most their
+`L¹` distance.
 
 ## Main statements
 
@@ -86,6 +88,8 @@ their `L¹` distance.
   `s` integrates against a finite measure `μ` carried by `s` to at most `C μ(X)`.
 * `TauCeti.integral_eq_setIntegral_of_ae_eq_indicator`: if `f₀` is almost everywhere the zero
   extension `1_s f` and `Φ x 0 = 0`, then `∫ Φ x (f₀ x) = ∫_s Φ x (f x)`.
+* `MeasureTheory.Integrable.integral_sub_indicator_div_mul_eq`: pairing a scaled difference
+  of a constant and an indicator with a mean-zero function gives a scaled set integral.
 * `TauCeti.integral_indicator_one_smul`: for measurable `s`, `∫ 1_s • f = ∫_s f`.
   `TauCeti.integral_indicatorConstLp_one_smul` is the same for the `Lᵖ` class `𝟙_s`.
 * `TauCeti.integral_mul_eq_setIntegral_sub_mul`: if `h` vanishes off `B` and has integral zero,
@@ -115,6 +119,9 @@ their `L¹` distance.
   with Bochner integral at most `E`.
 * `MeasureTheory.integrableOn_and_setIntegral_le_of_nonneg_of_setLIntegral_ofReal_le`: the
   same with pointwise nonnegativity on an arbitrary `Ω ⊆ S`.
+* `MeasureTheory.IntegrableOn.setLIntegral_ofReal_lt_of_setIntegral_lt_add`: if the integral of a
+  nonnegative `f` over `t ⊆ s` is within `δ` of its integral over `s`, then the Lebesgue integral of
+  `f` over every measurable part of `s` disjoint from `t` is less than `δ`.
 * `MeasureTheory.integral_conj_mul_self`: the integral of `conj (f x) * f x` is the real integral
   of `‖f x‖²`.
 * `Continuous.eq_zero_of_integral_conj_mul_self_eq_zero`: a continuous square-integrable function
@@ -571,6 +578,19 @@ theorem Continuous.eq_zero_of_integral_conj_mul_self_eq_zero {X 𝕜 : Type*} [T
 
 namespace MeasureTheory
 
+/-- Pairing a scaled difference of a constant and an indicator with an integrable function
+of integral zero gives the negative of its set integral divided by the same denominator. -/
+theorem Integrable.integral_sub_indicator_div_mul_eq {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {g : α → ℝ} {s : Set α} {p d : ℝ} (hg : Integrable g μ)
+    (hmean : ∫ x, g x ∂μ = 0) (hs : MeasurableSet s) :
+    ∫ x, (p - s.indicator 1 x) / d * g x ∂μ = -(∫ x in s, g x ∂μ) / d := by
+  have hi : Integrable (fun x ↦ s.indicator (fun _ ↦ (1 : ℝ)) x • g x) μ := by
+    simp_rw [← indicator_smul_apply_left, one_smul]
+    exact hg.indicator hs
+  simp_rw [div_mul_eq_mul_div₀, sub_mul, Pi.one_def, ← smul_eq_mul]
+  rw [integral_div, integral_sub (hg.fun_smul p) hi, MeasureTheory.integral_smul,
+    TauCeti.integral_indicator_one_smul hs, hmean, smul_zero, zero_sub]
+
 /-- If `a < b` and `μ [a, b]` is finite, the integral of half the difference of the shifted
 signs gives the mass of `(a, b)` plus half the mass of each endpoint. -/
 theorem Measure.integral_sign_sub_sub_sign_sub_div_two (μ : Measure ℝ) {a b : ℝ} (hab : a < b)
@@ -696,6 +716,21 @@ theorem integrableOn_and_setIntegral_le_of_nonneg_of_setLIntegral_ofReal_le {α 
   integrableOn_and_setIntegral_le_of_setLIntegral_ofReal_le hf
     ((ae_restrict_iff₀ (aestronglyMeasurable_const.nullMeasurableSet_le hf)).2
       (ae_of_all _ hf0)) hΩS hE0 hE
+
+/-- Let `f` be integrable and almost everywhere nonnegative on `s`, and let `t` and `t'` be disjoint
+parts of `s`, with `t'` measurable. If the integral of `f` over `s` exceeds that over `t` by less
+than `δ`, then the Lebesgue integral of `f` over `t'` is less than `δ`. -/
+theorem IntegrableOn.setLIntegral_ofReal_lt_of_setIntegral_lt_add {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {f : α → ℝ} {s t t' : Set α} {δ : ℝ} (hf : IntegrableOn f s μ)
+    (hf₀ : 0 ≤ᵐ[μ.restrict s] f) (ht : t ⊆ s) (ht' : t' ⊆ s) (htm : MeasurableSet t')
+    (hd : Disjoint t t') (h : ∫ x in s, f x ∂μ < ∫ x in t, f x ∂μ + δ) :
+    ∫⁻ x in t', ENNReal.ofReal (f x) ∂μ < ENNReal.ofReal δ := by
+  have hf₀' : 0 ≤ᵐ[μ.restrict t'] f := ae_restrict_of_ae_restrict_of_subset ht' hf₀
+  have hle := setIntegral_mono_set hf hf₀ (union_subset ht ht').eventuallySubset
+  rw [setIntegral_union hd htm (hf.mono_set ht) (hf.mono_set ht')] at hle
+  rw [← ofReal_integral_eq_lintegral_ofReal (hf.mono_set ht') hf₀',
+    ENNReal.ofReal_lt_ofReal_iff_of_nonneg (integral_nonneg_of_ae hf₀')]
+  linarith
 
 /-- The integral over `S × B` of a function `f` of the second coordinate is the integral over
 `S × β` of `f` times the indicator of `B`. -/

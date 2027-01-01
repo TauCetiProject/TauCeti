@@ -23,6 +23,7 @@ pullback along `x ↦ c x + b` into these two steps.
 * `TauCeti.mapsTo_add_right_comap_smulAddMap_one`, `TauCeti.mapsTo_smul_comap_smulAddMap_one`: the
   translation maps `{x | x + b ∈ Ω}` into `Ω`, and the dilation maps into `{x | x + b ∈ Ω}` every
   set which `x ↦ c x + b` maps into `Ω`.
+* `TauCeti.coe_comap_smulAddMap`: the preimage of `Ω` under `x ↦ c x + b` as an iterated preimage.
 -/
 
 public section
@@ -42,6 +43,14 @@ def smulAddMap [Add E] [ContinuousAdd E] [SMul R E] [ContinuousConstSMul R E] (c
 theorem smulAddMap_apply [Add E] [ContinuousAdd E] [SMul R E] [ContinuousConstSMul R E] (c : R)
     (b x : E) : smulAddMap c b x = c • x + b :=
   (rfl)
+
+/-- The preimage of `Ω` under `x ↦ c x + b` is the preimage under the dilation `x ↦ c x` of the
+preimage under the translation `x ↦ x + b`. -/
+theorem coe_comap_smulAddMap [Add E] [ContinuousAdd E] [SMul R E] [ContinuousConstSMul R E]
+    (Ω : Opens E) (c : R) (b : E) :
+    (Opens.comap (smulAddMap c b) Ω : Set E) = (c • ·) ⁻¹' ((· + b) ⁻¹' Ω) := by
+  ext x
+  simp
 
 variable (R) [Monoid R] [Add E] [ContinuousAdd E] [MulAction R E] [ContinuousConstSMul R E]
 
