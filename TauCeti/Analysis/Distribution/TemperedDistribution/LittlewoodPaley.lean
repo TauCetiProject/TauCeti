@@ -1088,10 +1088,8 @@ theorem exists_fourierMultiplierCLM_inv_smul_eq_and_norm_le [CompleteSpace F] {p
     ∃ g : Lp F p (volume : Measure E),
       fourierMultiplierCLM F (fun ξ ↦ (φ (R⁻¹ • ξ) : ℂ)) (f : 𝓢'(E, F)) = g ∧
         ‖g‖ ≤ (∫ x, ‖𝓕⁻ (fun ξ ↦ (φ ξ : ℂ)) x‖) * ‖f‖ := by
-  obtain ⟨g, hg, hgf⟩ := exists_fourierMultiplierCLM_eq_and_norm_le (φ.lowPassSchwartz hR) f
-  rw [φ.coe_lowPassSchwartz, TauCeti.integral_norm_fourierInv_comp_smul (fun ξ ↦ (φ ξ : ℂ))
-    (inv_ne_zero hR)] at hgf
-  exact ⟨g, by rw [← hg, φ.coe_lowPassSchwartz], hgf⟩
+  simpa [φ.coe_lowPassSchwartz] using exists_fourierMultiplierCLM_comp_smul_eq_and_norm_le
+    (φ.lowPassSchwartz one_ne_zero) (inv_ne_zero hR) f
 
 /-- **A low-pass truncation is absorbed by a narrower multiplier.** If the symbol `g`, of temperate
 growth, is supported in the ball of radius `R * φ.rIn`, `R > 0`, on which `φ (R⁻¹ ·)` equals `1`,
