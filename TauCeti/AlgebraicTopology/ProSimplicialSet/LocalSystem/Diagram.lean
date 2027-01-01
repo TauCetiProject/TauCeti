@@ -448,6 +448,16 @@ def pullbackCompFiberIso :
   · rfl
   · assumption
 
+/-- The inverse component transports along the reverse equality of realized vertices. -/
+@[simp] theorem pullbackCompFiberIso_inv_app (L : OnDiagram G D) :
+    (pullbackCompFiberIso D x f).inv.app L =
+      L.obj.map (eqToHom (map_point_app x f L.stage).symm) := by
+  unfold pullbackCompFiberIso
+  generalize_proofs
+  erw [isoOfStages_inv_app]
+  · rfl
+  · assumption
+
 end LevelMap
 
 /-- Evaluating after returning from a restriction evaluates at the restricted vertices. -/
@@ -472,6 +482,15 @@ def fromReindexCompFiberIso {J : Type*} [Category* J] [IsCofilteredOrEmpty J] (H
   unfold fromReindexCompFiberIso
   generalize_proofs _ _ hstage hcomp
   erw [isoOfStages_hom_app _ hstage hcomp]
+  rfl
+
+/-- The inverse reindexing comparison also acts by the identity on every fibre. -/
+@[simp] theorem fromReindexCompFiberIso_inv_app {J : Type*} [Category* J]
+    [IsCofilteredOrEmpty J] (H : J ⥤ I) (L : OnDiagram (H ⋙ F) D) :
+    (fromReindexCompFiberIso D x H).inv.app L = 𝟙 (L.obj.obj (point x (H.op.obj L.stage))) := by
+  unfold fromReindexCompFiberIso
+  generalize_proofs _ _ hstage hcomp
+  erw [isoOfStages_inv_app _ hstage hcomp]
   rfl
 
 omit [IsCofilteredOrEmpty I] in
@@ -705,25 +724,54 @@ def ofStageCompFiberIso (i : I) :
     ((OnDiagram.presentationEquiv D F).funInvIdAssoc (OnDiagram.fiber D x)) ≪≫
       ιCompDescIso (OnDiagram.evaluationCocone D x) (op i)
 
-/-- The forward comparison applies the equivalence comparison at the representative,
-then evaluates at the stage vertex. -/
+/-- The stage comparison evaluates the inverse unit at the representative. -/
 @[simp] theorem ofStageCompFiberIso_hom_app (i : I) (L : FundamentalGroupoid |F.obj i| ⥤ D) :
     (ofStageCompFiberIso D x i).hom.app L =
-      (Functor.isoWhiskerLeft (OnDiagram.ofStage F D i)
-        ((OnDiagram.presentationEquiv D F).funInvIdAssoc (OnDiagram.fiber D x))).hom.app L ≫
-      (ιCompDescIso (OnDiagram.evaluationCocone D x) (op i)).hom.app L := by
-  -- Align the endpoints before expanding the composite to avoid reducing the equivalence.
-  unfold ofStageCompFiberIso fiber OnDiagram.fiber OnDiagram.evaluationCocone
-  erw [Iso.trans_hom, NatTrans.comp_app]
+      (OnDiagram.fiber D x).map ((OnDiagram.presentationEquiv D F).unitInv.app
+        ((OnDiagram.ofStage F D i).obj L)) := by
+  unfold ofStageCompFiberIso fiber
+  -- Keep the presentation equivalence abstract while identifying the stage endpoints.
+  generalize OnDiagram.presentationEquiv D F = e
+  erw [Iso.trans_hom, NatTrans.comp_app, ιCompDescIso_hom_app, Category.comp_id]
+  exact CategoryTheory.Equivalence.funInvIdAssoc_hom_app e
+    (OnDiagram.fiber D x) ((OnDiagram.ofStage F D i).obj L)
 
-/-- The inverse comparison reverses stage evaluation and then the equivalence comparison. -/
+/-- The inverse stage comparison evaluates the unit at the representative. -/
 @[simp] theorem ofStageCompFiberIso_inv_app (i : I) (L : FundamentalGroupoid |F.obj i| ⥤ D) :
     (ofStageCompFiberIso D x i).inv.app L =
-      (ιCompDescIso (OnDiagram.evaluationCocone D x) (op i)).inv.app L ≫
-      (Functor.isoWhiskerLeft (OnDiagram.ofStage F D i)
-        ((OnDiagram.presentationEquiv D F).funInvIdAssoc (OnDiagram.fiber D x))).inv.app L := by
-  unfold ofStageCompFiberIso fiber OnDiagram.fiber OnDiagram.evaluationCocone
-  erw [Iso.trans_inv, NatTrans.comp_app]
+      (OnDiagram.fiber D x).map ((OnDiagram.presentationEquiv D F).unit.app
+        ((OnDiagram.ofStage F D i).obj L)) := by
+  unfold ofStageCompFiberIso fiber
+  generalize OnDiagram.presentationEquiv D F = e
+  erw [Iso.trans_inv, NatTrans.comp_app, ιCompDescIso_inv_app, Category.id_comp]
+  exact CategoryTheory.Equivalence.funInvIdAssoc_inv_app e
+    (OnDiagram.fiber D x) ((OnDiagram.ofStage F D i).obj L)
+
+/-- Pullback along the pro-morphism induced by a level map computes the fibre at
+the image of the compatible vertices. -/
+@[simps! hom_app inv_app]
+def pullbackCompFiberIso {G : I ⥤ SSet.{u}} (f : F ⟶ G) :
+    pullback (Pro.lim.map f) ⋙ fiber D x ≅ fiber D (F := G) ((Functor.sectionsFunctor I).map
+      (Functor.whiskerRight f (SSet.evaluation.obj (op ⦋0⦌))) x) :=
+  (Functor.associator _ _ _).symm ≪≫
+    Functor.isoWhiskerRight (CatCommSq.vInv (OnDiagram.pullback D f)
+      (OnDiagram.presentationEquiv D G) (OnDiagram.presentationEquiv D F)
+      (pullback (Pro.lim.map f)) ⟨OnDiagram.pullbackCompPresentationEquivIso D f⟩).iso
+      (OnDiagram.fiber D x) ≪≫
+    Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft (OnDiagram.presentationEquiv D G).inverse
+      (OnDiagram.pullbackCompFiberIso D x f)
+
+/-- Pullback along the reindexing morphism computes the fibre at the restricted vertices. -/
+@[simps! hom_app inv_app]
+def reindexCompFiberIso {J : Type u} [SmallCategory J] [IsCofiltered J] (H : J ⥤ I) :
+    pullback (Pro.reindex H F) ⋙ fiber D x ≅ fiber D (F := H ⋙ F) (H.sectionsPrecomp x) :=
+  (Functor.associator _ _ _).symm ≪≫
+    Functor.isoWhiskerRight (CatCommSq.vInv (OnDiagram.fromReindex F D H)
+      (OnDiagram.presentationEquiv D (H ⋙ F)) (OnDiagram.presentationEquiv D F)
+      (pullback (Pro.reindex H F)) ⟨OnDiagram.fromReindexCompPresentationEquivIso D F H⟩).iso
+      (OnDiagram.fiber D x) ≪≫
+    Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft
+      (OnDiagram.presentationEquiv D (H ⋙ F)).inverse (OnDiagram.fromReindexCompFiberIso D x H)
 
 variable [∀ i, (F.obj i).IsPreconnected]
 
