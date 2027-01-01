@@ -24,6 +24,8 @@ traces of integral elements of a noncommutative finite-dimensional algebra are c
 
 ## Main results
 
+* `Matrix.aeval_eq_zero_of_isRoot_charpoly`: a polynomial over `R` killing a matrix over a field
+  vanishes at the roots of its characteristic polynomial.
 * `Matrix.isIntegral_of_isRoot_charpoly`: the roots of the characteristic polynomial of a matrix
   integral over `R` are integral over `R`.
 * `Matrix.isIntegral_trace`: the trace of a matrix over a commutative ring which is integral over
@@ -38,20 +40,25 @@ namespace Matrix
 
 variable {R k n : Type*} [CommRing R] [Field k] [Algebra R k] [Fintype n] [DecidableEq n]
 
-/-- Every root of the characteristic polynomial of a matrix integral over `R` is integral over `R`:
-it lies in the spectrum, so it is killed by every monic polynomial over `R` killing the matrix. -/
-theorem isIntegral_of_isRoot_charpoly {M : Matrix n n k}
-    (hM : IsIntegral R M) {μ : k} (hμ : M.charpoly.IsRoot μ) : IsIntegral R μ := by
-  obtain ⟨p, hpm, hp⟩ := hM
+/-- Every polynomial over `R` killing a matrix over a field vanishes at the roots of the
+characteristic polynomial of the matrix, since these lie in its spectrum. -/
+theorem aeval_eq_zero_of_isRoot_charpoly {M : Matrix n n k} {p : R[X]} (hp : aeval M p = 0) {μ : k}
+    (hμ : M.charpoly.IsRoot μ) : aeval μ p = 0 := by
   have hn : Nonempty n := by
     by_contra h
     rw [not_nonempty_iff] at h
     simp [Matrix.charpoly, Matrix.det_isEmpty] at hμ
   have hσ : (p.map (algebraMap R k)).eval μ ∈ spectrum k (aeval M (p.map (algebraMap R k))) :=
     spectrum.subset_polynomial_aeval M _ ⟨μ, Matrix.mem_spectrum_iff_isRoot_charpoly.2 hμ, rfl⟩
-  rw [aeval_map_algebraMap, aeval_def, hp, spectrum.zero_eq, Set.mem_singleton_iff,
+  rwa [aeval_map_algebraMap, hp, spectrum.zero_eq, Set.mem_singleton_iff,
     eval_map_algebraMap] at hσ
-  exact ⟨p, hpm, by rwa [← aeval_def]⟩
+
+/-- Every root of the characteristic polynomial of a matrix integral over `R` is integral over `R`.
+-/
+theorem isIntegral_of_isRoot_charpoly {M : Matrix n n k}
+    (hM : IsIntegral R M) {μ : k} (hμ : M.charpoly.IsRoot μ) : IsIntegral R μ := by
+  obtain ⟨p, hpm, hp⟩ := hM
+  exact ⟨p, hpm, aeval_eq_zero_of_isRoot_charpoly hp hμ⟩
 
 /-- **The trace of an integral matrix is integral.** If a square matrix `M` over a commutative ring
 `A` is integral over `R`, then so is its trace. -/
