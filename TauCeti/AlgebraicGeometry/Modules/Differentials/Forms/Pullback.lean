@@ -443,6 +443,33 @@ lemma differentialFormsPullbackEquiv_apply
       differentialFormsPullback R (X := X) (Y := Y) e.hom.left p s :=
   (rfl)
 
+/-- Pullback along the identity isomorphism is the identity equivalence on global `p`-forms. -/
+@[simp]
+theorem differentialFormsPullbackEquiv_refl (p : ℕ) :
+    differentialFormsPullbackEquiv R (Iso.refl (Over.mk (X ↘ Spec (.of R)))) p =
+      LinearEquiv.refl R _ := by
+  apply LinearEquiv.toLinearMap_injective
+  exact (toLinearMap_differentialFormsPullbackEquiv R _ p).trans (differentialFormsPullback_id R p)
+
+/-- Reversing an isomorphism reverses the induced equivalence on global `p`-forms. -/
+@[simp]
+theorem differentialFormsPullbackEquiv_symm
+    (e : Over.mk (X ↘ Spec (.of R)) ≅ Over.mk (Y ↘ Spec (.of R))) (p : ℕ) :
+    differentialFormsPullbackEquiv R e.symm p = (differentialFormsPullbackEquiv R e p).symm := by
+  apply LinearEquiv.toLinearMap_injective
+  exact (toLinearMap_differentialFormsPullbackEquiv R e.symm p).trans
+    (toLinearMap_differentialFormsPullbackEquiv_symm R e p).symm
+
+/-- Composing isomorphisms composes the induced equivalences on global `p`-forms contravariantly. -/
+theorem differentialFormsPullbackEquiv_trans
+    (e₁ : Over.mk (X ↘ Spec (.of R)) ≅ Over.mk (Y ↘ Spec (.of R)))
+    (e₂ : Over.mk (Y ↘ Spec (.of R)) ≅ Over.mk (Z ↘ Spec (.of R))) (p : ℕ) :
+    differentialFormsPullbackEquiv R (e₁ ≪≫ e₂) p =
+      (differentialFormsPullbackEquiv R e₂ p).trans (differentialFormsPullbackEquiv R e₁ p) := by
+  apply LinearEquiv.toLinearMap_injective
+  exact (toLinearMap_differentialFormsPullbackEquiv R (e₁ ≪≫ e₂) p).trans
+    (differentialFormsPullback_comp R e₁.hom.left e₂.hom.left p)
+
 /-- Applying the inverse of `differentialFormsPullbackEquiv R e p` to a form is pulling it back
 along `e⁻¹`. -/
 @[simp]

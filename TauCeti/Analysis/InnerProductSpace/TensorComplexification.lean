@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.InnerProductSpace.TensorProduct
 public import TauCeti.LinearAlgebra.BilinearForm.Complexification
 public import TauCeti.Topology.Algebra.Module.Complexification
+import TauCeti.Analysis.InnerProductSpace.Complexification
+import TauCeti.Analysis.InnerProductSpace.Nondegenerate
 
 /-!
 # The Hermitian inner product on `ℂ ⊗[ℝ] W`
@@ -80,14 +82,6 @@ theorem norm_imaginaryPart_le (u : ℂ ⊗[ℝ] W) : ‖imaginaryPart W u‖ ≤
     rw [norm_sq_eq_norm_realPart_sq_add_norm_imaginaryPart_sq u]
     exact le_add_of_nonneg_left (sq_nonneg _)
 
-/-- The topology of `ℂ ⊗[ℝ] W` with the product topology of real and imaginary parts is induced from
-`W × W`. -/
-private theorem complexificationTopology_eq_induced (W : Type*) [AddCommGroup W] [Module ℝ W]
-    [TopologicalSpace W] : complexificationTopology W =
-      .induced (fun u ↦ (realPart W u, imaginaryPart W u)) instTopologicalSpaceProd :=
-  letI := complexificationTopology W
-  (isInducing_realPart_prod_imaginaryPart W).eq_induced
-
 /-- The topology of Mathlib's norm on `ℂ ⊗[ℝ] W` is the product topology of the real and imaginary
 parts, for every real inner product space `W`. -/
 instance instIsComplexificationTopologyTensorProduct : IsComplexificationTopology W where
@@ -101,10 +95,16 @@ instance instIsComplexificationTopologyTensorProduct : IsComplexificationTopolog
       one_tmul_realPart_add_I_tmul_imaginaryPart W
     -- Both topologies are induced along the real and imaginary parts.
     exact (hφ.isEmbedding φ.continuous hc).eq_induced.trans
-      (complexificationTopology_eq_induced W).symm
+      (letI := complexificationTopology W
+       (isInducing_realPart_prod_imaginaryPart W).eq_induced.symm)
 
-private theorem isSymm_innerₗ : LinearMap.BilinForm.IsSymm (innerₗ W) :=
-  ⟨fun v u ↦ real_inner_comm u v⟩
+/-- `TauCeti.tensorEquivComplexification` is isometric for the `L²` norm on the pairs of real and
+imaginary parts. -/
+private theorem norm_toLp_tensorEquivComplexification (u : ℂ ⊗[ℝ] W) :
+    ‖WithLp.toLp 2 (tensorEquivComplexification W u)‖ = ‖u‖ := by
+  rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), WithLp.complexification_norm_sq_eq,
+    norm_sq_eq_norm_realPart_sq_add_norm_imaginaryPart_sq]
+  simp
 
 variable (W) in
 /-- **The Hermitian inner product on `ℂ ⊗[ℝ] W`** for a real inner product space `W`, compatible
@@ -115,14 +115,8 @@ propositionally. -/
 @[expose, instance_reducible]
 def complexInnerProductSpace : InnerProductSpace ℂ (ℂ ⊗[ℝ] W) where
   norm_smul_le c u := by
-    refine le_of_eq ((sq_eq_sq₀ (norm_nonneg _) (by positivity)).1 ?_)
-    rw [mul_pow, norm_sq_eq_norm_realPart_sq_add_norm_imaginaryPart_sq,
-      norm_sq_eq_norm_realPart_sq_add_norm_imaginaryPart_sq u, TauCeti.realPart_smul,
-      TauCeti.imaginaryPart_smul, norm_sub_sq_real, norm_add_sq_real, Complex.sq_norm,
-      Complex.normSq_apply]
-    simp only [norm_smul, inner_smul_left, inner_smul_right, mul_pow, Real.norm_eq_abs, sq_abs,
-      conj_trivial, real_inner_comm (realPart W u)]
-    ring
+    rw [← norm_toLp_tensorEquivComplexification, map_smul, WithLp.toLp_smul,
+      WithLp.complexification_norm_smul, norm_toLp_tensorEquivComplexification]
   inner u v := LinearMap.BilinForm.sesqComplexification (innerₗ W) u v
   norm_sq_eq_re_inner u := by
     rw [← one_tmul_realPart_add_I_tmul_imaginaryPart W u,

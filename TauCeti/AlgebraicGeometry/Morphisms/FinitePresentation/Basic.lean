@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
 public import Mathlib.AlgebraicGeometry.Limits
+import TauCeti.AlgebraicGeometry.Morphisms.Terminal
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Equalizer
 import Mathlib.RingTheory.RingHom.FinitePresentation
 
@@ -155,9 +156,7 @@ lemma locallyOfFinitePresentation_terminal_from_Spec_iff (R : CommRingCat.{u}) :
     CommRingCat.ofHom ((algebraMap ℤ R).comp ULift.ringEquiv.toRingHom)
   have : MorphismProperty.RespectsIso @LocallyOfFinitePresentation :=
     MorphismProperty.IsStableUnderBaseChange.respectsIso
-  have := isIso_of_isTerminal specULiftZIsTerminal.{u} terminalIsTerminal (terminal.from _)
-  rw [← terminal.comp_from (Spec.map g),
-    MorphismProperty.cancel_right_of_respectsIso (P := @LocallyOfFinitePresentation),
+  rw [MorphismProperty.terminal_from_Spec_iff @LocallyOfFinitePresentation g,
     LocallyOfFinitePresentation.SpecMap_iff, ← RingHom.finitePresentation_algebraMap]
   refine ⟨fun h ↦ ?_, fun h ↦ h.comp (.of_bijective ULift.ringEquiv.bijective)⟩
   have : algebraMap ℤ R = g.hom.comp ULift.ringEquiv.symm.toRingHom := by

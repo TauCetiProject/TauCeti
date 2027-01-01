@@ -271,6 +271,14 @@ theorem continuousLinearMapAt_complexification_tmulConj (x : B) (w : ℂ ⊗[ℝ
   · have hx' : x ∉ e.complexification.baseSet := by simpa using hx
     simp [continuousLinearMapAt_apply, linearMapAt_def_of_notMem _ hx']
 
+/-- Over the base set of `e`, the fibre vector with coordinates `conj v` in the complexified frame
+`e.complexification` is the conjugate of the one with coordinates `v`. -/
+theorem complexification_symm_conj {x : B} (hx : x ∈ e.baseSet) (v : Complexification F) :
+    e.complexification.symm x (Complexification.conj F v) =
+      tmulConj (E x) (e.complexification.symm x v) := by
+  rw [complexification_symm_apply e hx, complexification_symm_apply e hx]
+  simp [← e.symmL_apply (R := ℝ) hx, TensorProduct.tmul_neg, TensorProduct.neg_tmul]
+
 @[simp] theorem coordChangeL_complexification (e' : Trivialization F (π F E))
     [MemTrivializationAtlas e'] {b : B} (hb : b ∈ e.baseSet ∩ e'.baseSet) :
     (e.complexification.coordChangeL ℂ e'.complexification b :

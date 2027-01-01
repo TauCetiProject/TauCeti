@@ -20,7 +20,8 @@ the order increases to one. The limit may be infinite.
 Write `H α` for the Hellinger integral of order `α`. As `α` increases to one, the difference
 quotient `(H α - 1) / (α - 1)` tends to the Kullback–Leibler divergence, by
 `TauCeti.tendsto_hellingerIntegral_sub_one_div_nhdsLT_one`. Below order one
-the Rényi divergence is at least this quotient, because `log x ≤ x - 1`. When the first measure
+the Rényi divergence is at least this quotient, by
+`TauCeti.ofReal_hellingerIntegral_sub_one_div_le_renyiDiv`. When the first measure
 is not absolutely continuous with respect to the second, the Kullback–Leibler divergence is
 infinite, so this lower bound gives the limit. When it is absolutely continuous, `H α` tends to
 one, and `TauCeti.renyiDiv_eq_ofReal_dslope_mul` writes the Rényi divergence as the quotient
@@ -52,18 +53,6 @@ theorem renyiDiv_eq_ofReal_dslope_mul {α : ℝ} (h₀ : hellingerIntegral α P 
   simp only [smul_eq_mul, Real.log_one, sub_zero] at h
   rw [h]
 
-/-- Below order one, the Rényi divergence of finite measures is at least the difference
-quotient at one of the Hellinger integral, because `log x ≤ x - 1`. -/
-private theorem ofReal_hellingerIntegral_sub_one_div_le_renyiDiv
-    [IsFiniteMeasure P] [IsFiniteMeasure Q] {α : ℝ} (hα0 : 0 ≤ α) (hα1 : α < 1) :
-    ENNReal.ofReal (((hellingerIntegral α P Q).toReal - 1) / (α - 1)) ≤ renyiDiv α P Q := by
-  by_cases h₀ : hellingerIntegral α P Q = 0
-  · simp [renyiDiv_eq_top_of_hellingerIntegral_eq_zero h₀]
-  have htop := (hellingerIntegral_lt_top (P := P) (Q := Q) hα0 hα1.le).ne
-  rw [renyiDiv_eq_of_hellingerIntegral_ne_zero_ne_top h₀ htop]
-  exact ENNReal.ofReal_le_ofReal (div_le_div_of_nonpos_of_le (sub_neg.2 hα1).le
-    (Real.log_le_sub_one_of_pos (ENNReal.toReal_pos h₀ htop)))
-
 /-- When `P` is not absolutely continuous with respect to `Q`, the Rényi divergence of
 probability measures tends to infinity as the order increases to one. -/
 private theorem tendsto_renyiDiv_nhdsLT_one_of_not_absolutelyContinuous
@@ -77,7 +66,7 @@ private theorem tendsto_renyiDiv_nhdsLT_one_of_not_absolutelyContinuous
   rw [InformationTheory.klDiv_of_not_ac hPQ] at h ⊢
   refine tendsto_nhds_top_mono h ?_
   filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with α hα
-  exact ofReal_hellingerIntegral_sub_one_div_le_renyiDiv hα.1.le hα.2
+  exact ofReal_hellingerIntegral_sub_one_div_le_renyiDiv hα.2.le
 
 /-- When `P ≪ Q`, the Rényi divergence of probability measures tends to their
 Kullback–Leibler divergence as the order increases to one. -/

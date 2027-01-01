@@ -120,7 +120,8 @@ theorem nonempty_componentCoset_iff_mem_range :
 and `m` have the same class in the `τ`-coinvariants of `A`. -/
 theorem nonempty_componentCoset_iff {τ : A ≃+ A} :
     (κ.componentCoset (τ.toIntLinearEquiv : A →ₗ[ℤ] A) m b : Set A).Nonempty ↔
-      (κ.toCoinvariants τ b).toAdd = Coinvariants.mk τ.zpowersRepresentation m := by
+      (κ.toCoinvariants τ.zpowersRepresentation b).toAdd =
+        Coinvariants.mk τ.zpowersRepresentation m := by
   rw [nonempty_componentCoset_iff_mem_range, ← τ.coinvariantsKer_zpowersRepresentation,
     ← Coinvariants.mk_eq_iff, toAdd_toCoinvariants_apply, eq_comm]
 

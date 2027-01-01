@@ -53,8 +53,9 @@ capacity of `S`, for arbitrary `A` and `B`.
   and avoiding `B`, together with `σ`, has the same cut capacity as in the original network.
 * `TauCeti.arrowSum_union_sdiff_le_arrowSum_auxTerminalCapacity`: the normalization lemma.
 * `TauCeti.TerminalCut.IsMinimum.isMinimum_union_sdiff` and
-  `TauCeti.TerminalCut.IsMinimum.arrowSum_union_sdiff`: normalizing a minimum `σ`–`τ` cut gives a
-  minimum cut between `A` and `B` of the same capacity.
+  `TauCeti.TerminalCut.IsMinimum.arrowSum_union_sdiff`: if `A` and `B` are disjoint, then under the
+  hypotheses of the normalization lemma, normalizing a minimum `σ`–`τ` cut gives a minimum cut
+  between `A` and `B` of the same capacity.
 * `TauCeti.AuxTerminalHom.excessAt_inl` and `TauCeti.AuxTerminalHom.excessAt_inr_true`: the excess
   of an assignment at an original vertex and at the fresh sink.
 
@@ -438,9 +439,10 @@ theorem arrowSum_union_sdiff_le_arrowSum_auxTerminalCapacity [PartialOrder K]
         rw [arrowSum_auxTerminalCapacity cap cσ cτ hσ hτ]
         abel
 
-/-- **Normalization of minimum auxiliary cuts.** Under the hypotheses of the normalization lemma
-`TauCeti.arrowSum_union_sdiff_le_arrowSum_auxTerminalCapacity`, normalizing a minimum cut `S`
-between the fresh terminals to the vertex set `(S.toLeft ∪ A) \ B` preserves its capacity. -/
+/-- **Normalization of minimum auxiliary cuts.** Let `A` and `B` be disjoint. Under the hypotheses
+of the normalization lemma `TauCeti.arrowSum_union_sdiff_le_arrowSum_auxTerminalCapacity`,
+normalizing a minimum cut `S` between the fresh terminals to the vertex set
+`(S.toLeft ∪ A) \ B` preserves its capacity. -/
 theorem TerminalCut.IsMinimum.arrowSum_union_sdiff [PartialOrder K] [IsOrderedAddMonoid K]
     (hAB : Disjoint A B) {cap : Assignment Q K} (hcap : 0 ≤ cap) {cσ cτ : V → K}
     (hcσ : ∀ a ∈ A, ∑ w, ∑ e : Q a w, cap e ≤ cσ a)
@@ -455,7 +457,7 @@ theorem TerminalCut.IsMinimum.arrowSum_union_sdiff [PartialOrder K] [IsOrderedAd
   rw [← (isAdmissible_union_sdiff hAB S.toLeft).arrowSum_auxTerminalCapacity cap cσ cτ]
   exact hS.le (isAdmissible_iff.2 ⟨by simp, by simp⟩)
 
-/-- Under the hypotheses of the normalization lemma
+/-- Let `A` and `B` be disjoint. Under the hypotheses of the normalization lemma
 `TauCeti.arrowSum_union_sdiff_le_arrowSum_auxTerminalCapacity`, normalizing a minimum cut `S`
 between the fresh terminals gives a minimum cut `(S.toLeft ∪ A) \ B` between `A` and `B` in the
 original network. -/
@@ -480,8 +482,8 @@ variable [AddCommMonoid K] [Fintype V] [∀ v w, Fintype (Q v w)]
 
 /-- The capacities of the auxiliary network for flows between the vertex sets `A` and `B`: `cap` on
 the original arrows, the total capacity leaving `a` on the arrow from the fresh source to `a ∈ A`,
-and the total capacity entering `b` on the arrow from `b ∈ B` to the fresh sink. These satisfy the
-hypotheses of the normalization lemmas with equality. -/
+and the total capacity entering `b` on the arrow from `b ∈ B` to the fresh sink. The two lower
+bounds on the capacities of the new arrows in the normalization lemmas hold with equality. -/
 def setFlowCapacity (cap : Assignment Q K) (A B : Finset V) :
     Assignment (AuxTerminalHom Q A B) K :=
   auxTerminalCapacity cap (fun a ↦ ∑ w, ∑ e : Q a w, cap e) fun b ↦ ∑ v, ∑ e : Q v b, cap e
