@@ -15,16 +15,15 @@ import Mathlib.Analysis.Calculus.ContDiff.Operations
 A linear system `∂ₜu + ∂ₓ(A u) = 0`, for a linear map `A` of `Fin m → ℝ` with strictly increasing
 eigenvalues `c 0 < ⋯ < c (m - 1)` and eigenvectors `v k`, is strictly hyperbolic with the constant
 speeds `c k` and eigenvectors `v k`, since the Jacobian of `A` is `A` at every state. A field with
-constant speed is linearly degenerate, so a linear system has no rarefaction fans: this is the
-negative control of the classification of characteristic fields. Scalar linear transport
-`∂ₜu + c ∂ₓu = 0` is the case `m = 1`, `A = c • id`.
+constant speed is linearly degenerate (`TauCeti.isLinearlyDegenerateOn_of_forall_eq`) and has no
+rarefaction fans (`TauCeti.not_isRarefactionFan_of_forall_eq`), so a linear system has no
+rarefaction fans: this is the negative control of the classification of characteristic fields.
+Scalar linear transport `∂ₜu + c ∂ₓu = 0` is the case `m = 1`, `A = c • id`.
 
 ## Main statements
 
 * `TauCeti.isStrictlyHyperbolicOn_linear`: a linear system with strictly increasing eigenvalues
   is strictly hyperbolic.
-* `TauCeti.isLinearlyDegenerateOn_const`: a field with constant speed is linearly degenerate.
-* `TauCeti.not_isRarefactionFan_const`: a field with constant speed has no rarefaction fans.
 
 ## References
 
@@ -56,18 +55,13 @@ theorem isStrictlyHyperbolicOn_linear (A : (Fin m → ℝ) →L[ℝ] Fin m → �
     rw [A.fderiv]
     exact hv k
 
-/-- **A field with constant speed is linearly degenerate**, on every set of states. -/
-theorem isLinearlyDegenerateOn_const (c : Fin m → ℝ) (r : Fin m → (Fin m → ℝ) → Fin m → ℝ)
-    (k : Fin m) (U : Set (Fin m → ℝ)) : IsLinearlyDegenerateOn (fun k _ ↦ c k) r k U :=
-  isLinearlyDegenerateOn_iff.2 fun _ _ ↦ by simp
-
-/-- **A field with constant speed has no rarefaction fans**; in particular a linear system has
-none. -/
-theorem not_isRarefactionFan_const (c : Fin m → ℝ) (r : Fin m → (Fin m → ℝ) → Fin m → ℝ)
-    (k : Fin m) (W : ℝ → Fin m → ℝ) (σ τ : ℝ) :
-    ¬IsRarefactionFan (fun k _ ↦ c k) r k W σ τ := fun hR ↦
-  (isLinearlyDegenerateOn_const c r k univ).not_isRarefactionFan (left_mem_Icc.2 hR.lt.le)
-    (mem_univ _) (differentiableAt_const _) hR
+/-- The fields of a linear system are linearly degenerate, and it has no rarefaction fans. -/
+example (c : Fin m → ℝ) (r : Fin m → (Fin m → ℝ) → Fin m → ℝ) (k : Fin m) (W : ℝ → Fin m → ℝ)
+    (σ τ : ℝ) :
+    IsLinearlyDegenerateOn (fun k _ ↦ c k) r k univ ∧
+      ¬IsRarefactionFan (fun k _ ↦ c k) r k W σ τ :=
+  ⟨isLinearlyDegenerateOn_of_forall_eq isOpen_univ fun _ _ ↦ rfl,
+    not_isRarefactionFan_of_forall_eq fun _ _ ↦ rfl⟩
 
 /-- Scalar linear transport `∂ₜu + c ∂ₓu = 0` is strictly hyperbolic with speed `c` and
 eigenvector `1`. -/

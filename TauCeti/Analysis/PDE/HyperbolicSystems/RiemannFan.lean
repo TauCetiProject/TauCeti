@@ -297,6 +297,15 @@ theorem IsLinearlyDegenerateOn.not_isRarefactionFan (h : IsLinearlyDegenerateOn 
     ¬IsRarefactionFan lam r k W σ τ := fun hR ↦
   (hR.hasDerivWithinAt hξ hlam).1 (h _ hU)
 
+/-- **A field whose speed is constant along a profile has no rarefaction fan along it**: the speed
+of a fan takes the values `σ < τ` at its ends. -/
+theorem not_isRarefactionFan_of_forall_eq {c : ℝ} (h : ∀ ξ ∈ Icc σ τ, lam k (W ξ) = c) :
+    ¬IsRarefactionFan lam r k W σ τ := fun hR ↦ by
+  have hσ := left_mem_Icc.2 hR.lt.le
+  have hτ := right_mem_Icc.2 hR.lt.le
+  exact hR.lt.ne ((hR.speed_eq σ hσ).symm.trans ((h σ hσ).trans
+    ((h τ hτ).symm.trans (hR.speed_eq τ hτ))))
+
 /-- The derivative of a rarefaction fan is continuous on its interval of speeds, when the fan
 lies in an open set where `λ_k` is `C¹` and `r_k` is continuous. -/
 theorem IsRarefactionFan.continuousOn_derivWithin (hR : IsRarefactionFan lam r k W σ τ)
