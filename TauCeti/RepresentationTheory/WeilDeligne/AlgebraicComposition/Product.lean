@@ -334,8 +334,7 @@ theorem algebraicCompPi_algebraicCompPi :
   refine WeilDeligneParameter.ext (MonoidHom.ext fun w ↦ ?_) ?_
   · rw [algebraicCompPi_r, algebraicCompPi_r, matrixActionPi_corestrict_desc c]
     refine congrArg _ (funext fun j ↦ Units.ext ?_)
-    rw [Representation.coe_matrixHom, algebraicCompPi_r, LinearMap.coe_unitsMap_toMatrixAlgEquiv,
-      MonoidHom.coe_toHomUnits]
+    rw [Representation.coe_matrixHom, algebraicCompPi_r, Representation.coe_matrixHom]
   · rw [algebraicCompPi_N, algebraicCompPi_N, matrixDifferentialPi_corestrict_desc c]
     simp only [algebraicCompPi_N]
 

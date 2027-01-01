@@ -5,14 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.AsGroupHom
 public import TauCeti.RepresentationTheory.Continuous.Determinant.Basic
 public import TauCeti.RepresentationTheory.OfGL
 public import Mathlib.LinearAlgebra.Matrix.Basis
 public import Mathlib.Topology.Algebra.Group.Matrix
 public import Mathlib.LinearAlgebra.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+public import Mathlib.Topology.Algebra.IsOpenUnits
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
-import TauCeti.RepresentationTheory.AsGroupHom
 
 /-!
 # Framed continuous representations
@@ -51,6 +52,9 @@ in `TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic`).
 
 * `TauCeti.ContinuousRep.frame_pi_basisFun_ofFramed`: the frame of `ofFramed ρ` in the standard
   basis is `ρ`.
+* `TauCeti.ContinuousRep.continuous_matrixHom_of_isOpenUnits`: if the matrix ring has open units,
+  the matrices of the `ρ g` in `b` depend continuously on `g` even when inversion on `Γ` is not
+  continuous.
 * `TauCeti.ContinuousRep.frame_eq_mul_mul`: the change-of-basis formula.
 * `TauCeti.ContinuousRep.nonempty_iso_ofFramed_iff`: isomorphism classes of framed
   representations are `GL_n(A)`-conjugacy classes.
@@ -173,6 +177,22 @@ theorem ofFramedIsoOfEqToMatrix_symm_apply (x : M) :
     ← ofFramedIsoOfEqToMatrix_apply b ρ r hr, Iso.apply_symm_apply]
 
 end Coordinates
+
+section OpenUnits
+
+variable {Γ : Type*} [Group Γ] [TopologicalSpace Γ] {M : Type*} [AddCommGroup M] [Module A M]
+  [TopologicalSpace M] [IsModuleTopology A M]
+
+/-- **The matrix form of a continuous representation is continuous if the matrix ring has open
+units**, as it does over a topological ring with open units. Here `GL n A` has the topology of the
+matrix entries, so nothing is asked of the inversion of `Γ`. See `frame` for the case in which
+inversion on `Γ` is continuous and nothing is asked of the matrix ring. -/
+theorem continuous_matrixHom_of_isOpenUnits [IsOpenUnits (Matrix n n A)] (b : Module.Basis n A M)
+    (ρ : ContinuousRep Γ A M) : Continuous (ρ.toRepresentation.matrixHom b) :=
+  IsOpenUnits.isOpenEmbedding_unitsVal.continuous_iff.2 <|
+    (ρ.continuous_toMatrix b).congr fun g ↦ (ρ.toRepresentation.coe_matrixHom b g).symm
+
+end OpenUnits
 
 section Frame
 
