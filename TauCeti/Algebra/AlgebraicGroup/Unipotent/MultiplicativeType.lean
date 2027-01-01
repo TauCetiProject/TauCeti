@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.FieldExtension
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Morphism
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.Coconnected
 
 /-!
 # Homomorphisms between unipotent groups and groups of multiplicative type are trivial
@@ -48,6 +49,8 @@ they apply to `αₚ`, and to `μₚ` as a group of multiplicative type.
   homomorphisms from a group of multiplicative type to a unipotent group are trivial.
 * `TauCeti.multiplicativeTypeCommHopfAlgProperty.algebraMap_bijective_of_unipotent`: a unipotent
   group of multiplicative type is trivial.
+* `TauCeti.FiniteTypeCommHopfAlgCat.sup_eq_augmentation_of_multiplicativeType_of_unipotent`: a
+  closed subgroup of multiplicative type meets a unipotent closed subgroup trivially.
 
 ## References
 
@@ -142,5 +145,25 @@ theorem algebraMap_bijective_of_unipotent (hU : unipotentCommHopfAlgProperty k D
     (hU.apply_eq_algebraMap_counit_of_multiplicativeType hD (CoalgHom.id k D) a).symm⟩⟩
 
 end multiplicativeTypeCommHopfAlgProperty
+
+/-- **A closed subgroup of multiplicative type meets a unipotent closed subgroup trivially**, over
+any field and scheme-theoretically: the Hopf ideals `I` and `U` of the two subgroups generate the
+augmentation ideal. Neither subgroup has to be smooth. -/
+theorem FiniteTypeCommHopfAlgCat.sup_eq_augmentation_of_multiplicativeType_of_unipotent
+    {G : FiniteTypeCommHopfAlgCat.{u, u} k} {I U : HopfIdeal k G}
+    (hI : multiplicativeTypeCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient G I))
+    (hU : unipotentCommHopfAlgProperty k (CommHopfAlgCat.quotient G.obj U)) :
+    I ⊔ U = HopfIdeal.augmentation k G := by
+  -- The restriction of functions from `I` to the intersection, a unipotent group, is trivial.
+  have h := hI.bialgHom_eq_unit_comp_counit_of_unipotent
+    (hU.of_surjective (CommHopfAlgCat.quotientMapOfLe G.obj (le_sup_right : U ≤ I ⊔ U)).hom
+      (CommHopfAlgCat.quotientMapOfLe_surjective _ _))
+    (CommHopfAlgCat.quotientMapOfLe G.obj (le_sup_left : I ≤ I ⊔ U)).hom
+  refine le_antisymm (HopfIdeal.le_augmentation k G _) fun x hx ↦ ?_
+  have hx' := congr($h (CommHopfAlgCat.mkQuotient G.obj I |>.hom x))
+  rw [← CommHopfAlgCat.comp_apply, CommHopfAlgCat.mkQuotient_comp_quotientMapOfLe] at hx'
+  refine (CommHopfAlgCat.mkQuotient_eq_zero_iff _ _ _).mp (hx'.trans ?_)
+  rw [BialgHom.comp_apply, Bialgebra.counitBialgHom_apply, CoalgHomClass.counit_comp_apply,
+    (HopfIdeal.mem_augmentation k G).mp hx, map_zero]
 
 end TauCeti

@@ -9,6 +9,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.Existence
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.PointCentralizer
 public import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Conjugation
+import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.Containment
+import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.Borel.Torus
 import TauCeti.Algebra.AlgebraicGroup.Representation.NeatPoint.CyclicClosure
 import TauCeti.Algebra.AlgebraicGroup.Solvable.MaximalTorus
@@ -67,6 +69,8 @@ has a smaller ideal, and `I.conjugate g` cuts out `g T g⁻¹` when `I` cuts out
 * `TauCeti.HopfIdeal.IsMaximalTorus.le_of_isNormal`: a maximal torus contains every normal torus.
 * `TauCeti.HopfIdeal.IsMaximalTorus.exists_mem_quotientPointsSubgroup_conjugate_eq`: two maximal
   tori of `G` inside a closed subgroup are conjugate by one of its rational points.
+* `TauCeti.HopfIdeal.IsMaximalTorus.exists_isBorelOverAlgClosed_le_of_le`: in a closed subgroup that
+  contains a Borel subgroup of `G`, every maximal torus lies in a Borel subgroup of `G`.
 * `TauCeti.HopfIdeal.IsMaximalTorus.isMaximalTorus_iff_exists_eq_conjugate`: the maximal tori are
   exactly the conjugates of any one of them.
 * `TauCeti.HopfIdeal.IsMaximalTorus.exists_mem_stabilizer_conjugate_eq`: the normalizer of a
@@ -144,6 +148,20 @@ theorem IsMaximalTorus.exists_mem_quotientPointsSubgroup_conjugate_eq
       I.conjugate b = J := by
   exact exists_mem_quotientPointsSubgroup_conjugate_eq_of_map hBI hBJ
     ((hI.map_of_le hBI).exists_conjugate_eq (hJ.map_of_le hBJ))
+
+omit [IsAlgClosed k] in
+/-- **Maximal tori and Borel subgroups in a closed subgroup.** Let `P` be a closed subgroup of an
+affine group of finite type over an algebraically closed field, and suppose that `P` contains a
+Borel subgroup `C` and a maximal torus `T` of the group. Then `T` is contained in a Borel subgroup
+of the group that is contained in `P`. In Hopf ideal order, these inclusions read `P ≤ B ≤ T`. -/
+theorem IsMaximalTorus.exists_isBorelOverAlgClosed_le_of_le {P T : HopfIdeal k H}
+    (hT : IsMaximalTorus k H.obj T) (hPT : P ≤ T) (hC : IsBorelOverAlgClosed k H C) (hPC : P ≤ C) :
+    ∃ B : HopfIdeal k H, P ≤ B ∧ B ≤ T ∧ IsBorelOverAlgClosed k H B := by
+  have : IsAlgClosed k := ((isBorelOverAlgClosed_iff k H C).mp hC).1
+  obtain ⟨S, hCS, hS⟩ := hC.exists_isMaximalTorus_ge
+  obtain ⟨g, hg, rfl⟩ := hS.exists_mem_quotientPointsSubgroup_conjugate_eq hT (hPC.trans hCS) hPT
+  exact ⟨C.conjugate g, (conjugate_eq_self_of_mem_quotientPointsSubgroup P hg).ge.trans
+    (conjugate_mono g hPC), conjugate_mono g hCS, hC.conjugate g⟩
 
 /-- **The maximal tori are exactly the conjugates of any one of them.** Over an algebraically
 closed field, once `I` cuts out a maximal torus of an affine group of finite
