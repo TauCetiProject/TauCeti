@@ -13,7 +13,7 @@ public import TauCeti.Geometry.Manifold.Morse.Examples.Circle.DoubleCover
 # The direct map after the Umkehr map of the double cover of the circle
 
 On the circle `S¹ = ℝ ⧸ 2πℤ`, let `φ` be the double cover `x ↦ 2 • x + c`
-(`TauCeti.circleDoubleCover c`) for `c ≠ 0, π`, and let `X₀` and `X₁` be pseudo-gradients adapted
+(`AddCircle.doubleCover c`) for `c ≠ 0, π`, and let `X₀` and `X₁` be pseudo-gradients adapted
 to the height function `circleCos`. This file proves that
 
 `φ_* φ_! = 2 · Id`
@@ -37,7 +37,7 @@ extrema. Along the identity, such signed integral continuation chain systems are
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
-* `homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_circleDoubleCover`:
+* `homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_doubleCover`:
   `φ_* φ_! = 2 · Id` on DG Morse homology.
 
 ## References
@@ -55,22 +55,6 @@ namespace TauCeti
 
 local instance morseDGCircleDegreeTwoPiPos : Fact (0 < 2 * π) := ⟨two_pi_pos⟩
 
-/-- The double cover has mapping degree `2` for an orientation indexed by any `n = 1`, such as the
-dimension of the model space of the circle. -/
-private theorem continuousDegree_circleDoubleCover_of_eq_one {n : ℕ} (hn : n = 1)
-    (o : Manifold.Orientation 𝓘(ℝ) (AddCircle (2 * π)) (Fin n)) (c : AddCircle (2 * π)) :
-    continuousDegree o o (circleDoubleCover c) = 2 := by
-  subst hn
-  exact continuousDegree_circleDoubleCover o c
-
-/-- The double cover preserves every orientation indexed by any `n = 1`, such as the dimension of
-the model space of the circle. -/
-private theorem orientationSign_circleDoubleCover_of_eq_one {n : ℕ} (hn : n = 1)
-    (o : Manifold.Orientation 𝓘(ℝ) (AddCircle (2 * π)) (Fin n)) (c x : AddCircle (2 * π)) :
-    Manifold.Orientation.orientationSign o o (circleDoubleCover c) x = 1 := by
-  subst hn
-  exact orientationSign_circleDoubleCover o c x
-
 namespace IsAdaptedPseudoGradient
 
 variable {X₀ X₁ : (θ : AddCircle (2 * π)) → TangentSpace 𝓘(ℝ) θ}
@@ -86,10 +70,10 @@ variable {X₀ X₁ : (θ : AddCircle (2 * π)) → TangentSpace 𝓘(ℝ) θ}
   (hθ₀ : ∀ x : criticalPoints 𝓘(ℝ) circleCos, θ₀ x = x₀)
   {Y : Type} [TopologicalSpace Y] {θ : C(AddCircle (2 * π), Y)} {y₀ : Y}
   (hθφ : ∀ x : criticalPoints 𝓘(ℝ) circleCos,
-    θ (circleDoubleCover c x) = y₀)
+    θ (AddCircle.doubleCover c x) = y₀)
   (hθ : ∀ x : criticalPoints 𝓘(ℝ) circleCos, θ x = y₀)
   (g : C(Y₀, Y)) (hg : g x₀ = y₀)
-  (H : (g.comp θ₀).Homotopy (θ.comp (circleDoubleCover c)))
+  (H : (g.comp θ₀).Homotopy (θ.comp (AddCircle.doubleCover c)))
   {R : Type} [CommRing R] [DecidableEq (criticalPoints 𝓘(ℝ) circleCos)]
   {S₀ : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ) circleCos ↦
     (manifoldMorseIndex 𝓘(ℝ) circleCos x : ℤ)) (hX₀.morseBrokenTrajectorySpaceComp hc₀) R}
@@ -101,10 +85,10 @@ variable {X₀ X₁ : (θ : AddCircle (2 * π)) → TangentSpace 𝓘(ℝ) θ}
   (T : ContinuationChainSystem
     (fun (x y : criticalPoints 𝓘(ℝ) circleCos) (z : criticalPoints 𝓘(ℝ) circleCos) ↦
       hX₀.morseContinuationSpaceSourceComp
-        (circleDoubleCover c) hX₁ isMorse_circleCos hc₀ x y z)
+        (AddCircle.doubleCover c) hX₁ isMorse_circleCos hc₀ x y z)
     (fun (x : criticalPoints 𝓘(ℝ) circleCos) (y z : criticalPoints 𝓘(ℝ) circleCos) ↦
       hX₀.morseContinuationSpaceTargetComp
-        (circleDoubleCover c) hX₁ isMorse_circleCos hc₁ x y z)
+        (AddCircle.doubleCover c) hX₁ isMorse_circleCos hc₁ x y z)
     S₀ S₁)
   [DecidableEq (criticalPoints 𝓘(ℝ) (-circleCos))]
   (Tm' : (hX₀.negMorseTwistingChainSystem isMorse_circleCos hc₀ S₀).MarkedHomotopy
@@ -117,11 +101,11 @@ variable {X₀ X₁ : (θ : AddCircle (2 * π)) → TangentSpace 𝓘(ℝ) θ}
   (T' : ContinuationChainSystem
     (fun (x y : criticalPoints 𝓘(ℝ) (-circleCos)) (z : criticalPoints 𝓘(ℝ) (-circleCos)) ↦
       (hX₀.neg isMorse_circleCos).morseContinuationSpaceSourceComp
-        (circleDoubleCover c) (hX₁.neg isMorse_circleCos)
+        (AddCircle.doubleCover c) (hX₁.neg isMorse_circleCos)
         isMorse_circleCos.neg (neg_apply_ne_of_forall_criticalPoints_ne hc₀) x y z)
     (fun (x : criticalPoints 𝓘(ℝ) (-circleCos)) (y z : criticalPoints 𝓘(ℝ) (-circleCos)) ↦
       (hX₀.neg isMorse_circleCos).morseContinuationSpaceTargetComp
-        (circleDoubleCover c) (hX₁.neg isMorse_circleCos)
+        (AddCircle.doubleCover c) (hX₁.neg isMorse_circleCos)
         isMorse_circleCos.neg (neg_apply_ne_of_forall_criticalPoints_ne hc₁) x y z)
     (hX₀.negMorseTwistingChainSystem isMorse_circleCos hc₀ S₀)
     (hX₁.negMorseTwistingChainSystem isMorse_circleCos hc₁ S₁))
@@ -175,7 +159,7 @@ variable {X₀ X₁ : (θ : AddCircle (2 * π)) → TangentSpace 𝓘(ℝ) θ}
   (o : Manifold.Orientation 𝓘(ℝ) (AddCircle (2 * π)) (Fin (finrank ℝ ℝ)))
   (hT : ∀ r : criticalPoints 𝓘(ℝ) circleCos, manifoldMorseIndex 𝓘(ℝ) circleCos r = 1 →
     ∀ (p : criticalPoints 𝓘(ℝ) circleCos)
-      (v : hX₀.morseContinuationSpace (circleDoubleCover c) hX₁
+      (v : hX₀.morseContinuationSpace (AddCircle.doubleCover c) hX₁
         isMorse_circleCos c₀ c₁ p r),
       NormalizedCubicalChain.zeroEquiv _ R (T.chain p r 0) v =
         (hX₀.fundamentalSign 𝔬₀ o p * hX₁.fundamentalSign 𝔬₁ o r : ℤ))
@@ -183,7 +167,7 @@ variable {X₀ X₁ : (θ : AddCircle (2 * π)) → TangentSpace 𝓘(ℝ) θ}
     manifoldMorseIndex 𝓘(ℝ) (-circleCos) x = 0 →
     ∀ (w : criticalPoints 𝓘(ℝ) (-circleCos))
       (v : (hX₀.neg isMorse_circleCos).morseContinuationSpace
-        (circleDoubleCover c) (hX₁.neg isMorse_circleCos)
+        (AddCircle.doubleCover c) (hX₁.neg isMorse_circleCos)
         isMorse_circleCos.neg (-c₀) (-c₁) x w),
       NormalizedCubicalChain.zeroEquiv _ R (T'.chain x w 0) v =
         ((𝔬₀.dual hX₀ isMorse_circleCos o).augmentationSign x *
@@ -203,18 +187,18 @@ circle: `T` at the maxima by the fundamental signs, and `T'` and `Γ` at the min
 by the augmentation signs of the dual orientation data. Then, for every DG local system `𝓕` and in
 every degree of DG Morse homology, the Umkehr map `φ_!` built from `T`, followed by the direct map
 `φ_*` built from `T'`, is multiplication by `2`. -/
-theorem homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_circleDoubleCover
+theorem homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_doubleCover
     (h0 : c ≠ 0) (hπ : c ≠ ((π : ℝ) : AddCircle (2 * π)))
     (𝓕 : DGLocalSystem Y y₀ R) (k : ℤ) :
     homologyMap (hX₀.dgMorseComplexUmkehrHom
-        (circleDoubleCover c) hX₁
+        (AddCircle.doubleCover c) hX₁
         (hX₀.isMorseSmale_of_finrank_eq_one isMorse_circleCos (finrank_self ℝ))
         (hX₁.isMorseSmale_of_finrank_eq_one isMorse_circleCos (finrank_self ℝ))
         isMorse_circleCos isMorse_circleCos hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T 𝓕 ≫
       (CochainComplex.shiftFunctorZero' (ModuleCat R)
         ((finrank ℝ ℝ : ℤ) - finrank ℝ ℝ) (sub_self _)).hom.app _ ≫
       (hX₀.neg isMorse_circleCos).dgMorseComplexDirectHom
-        (circleDoubleCover c) (hX₁.neg isMorse_circleCos)
+        (AddCircle.doubleCover c) (hX₁.neg isMorse_circleCos)
         ((hX₀.isMorseSmale_of_finrank_eq_one isMorse_circleCos (finrank_self ℝ)).neg
           isMorse_circleCos)
         ((hX₁.isMorseSmale_of_finrank_eq_one isMorse_circleCos (finrank_self ℝ)).neg
@@ -230,21 +214,21 @@ theorem homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_circleD
           Ioo ((-circleCos) y) ((-circleCos) x) ⊆ closure (range (-c₁))))
         (fun x ↦ (hθ₀ (Set.equivOfEq criticalPoints_neg x) : θ₀ x = x₀))
         (fun x ↦ (hθφ (Set.equivOfEq criticalPoints_neg x) :
-          θ (circleDoubleCover c x) = y₀))
+          θ (AddCircle.doubleCover c x) = y₀))
         (fun x ↦ (hθ (Set.equivOfEq criticalPoints_neg x) : θ x = y₀)) g hg H Tm' T' 𝓕) k =
       (2 : ℤ) • 𝟙 _ := by
-  refine ((hX₀.isMorseSmaleMap_circleDoubleCover hX₁ h0)
+  refine ((hX₀.isMorseSmaleMap_doubleCover hX₁ h0)
     |>.homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_eq_continuousDegree_smul
     (hX₀.isMorseSmale_of_finrank_eq_one isMorse_circleCos (finrank_self ℝ))
     (hX₁.isMorseSmale_of_finrank_eq_one isMorse_circleCos (finrank_self ℝ))
-    isMorse_circleCos isMorse_circleCos (hX₀.isMorseSmaleMap_circleDoubleCover_neg hX₁ hπ)
+    isMorse_circleCos isMorse_circleCos (hX₀.isMorseSmaleMap_doubleCover_neg hX₁ hπ)
     hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T Tm' T' K Γ hε 𝔬₀ 𝔬₁ o o rfl
     (fun r hr p v ↦ ?_) hT' hΓ 𝓕 k).trans ?_
   · rw [finCongr_refl, Manifold.Orientation.reindex_refl,
-      orientationSign_circleDoubleCover_of_eq_one (finrank_self ℝ), mul_one]
+      AddCircle.orientationSign_doubleCover, mul_one]
     exact hT r (hr.trans (finrank_self ℝ)) p v
   · rw [finCongr_refl, Manifold.Orientation.reindex_refl,
-      continuousDegree_circleDoubleCover_of_eq_one (finrank_self ℝ), Int.cast_smul_eq_zsmul]
+      AddCircle.continuousDegree_doubleCover, Int.cast_smul_eq_zsmul]
 
 end IsAdaptedPseudoGradient
 

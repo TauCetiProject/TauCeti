@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Degree.Continuous.RegularValue
 public import TauCeti.Geometry.Manifold.Degree.Global
 public import TauCeti.Geometry.Manifold.Instances.AddCircle.Cover
+public import TauCeti.Geometry.Manifold.Instances.AddCircle.DoubleCover
 public import TauCeti.Geometry.Manifold.Orientation.AddCircle
 
 /-!
@@ -28,8 +30,14 @@ precomposed with the covering map of the period circles
 that `coverMap` carries the fundamental class of `ℝ / pℤ` to `k` times that of `ℝ / qℤ`, is
 `AddCircle.singularHomologyMap_coverMap_fundamentalClass`.
 
+The rotated double cover `x ↦ 2 • x + c` of one circle (`AddCircle.doubleCover c`) preserves every
+orientation used on both sides (`AddCircle.orientationSign_doubleCover`), and has mapping degree
+`2` (`AddCircle.continuousDegree_doubleCover`).
+
 ## Main results
 
+* `AddCircle.orientationSign_doubleCover`, `AddCircle.continuousDegree_doubleCover`: the double
+  cover `x ↦ 2 • x + c` preserves orientations and has mapping degree `2`.
 * `AddCircle.degree_coverMap`: the covering map `ℝ / (k q)ℤ → ℝ / qℤ` has degree `k`.
 * `AddCircle.degree_prodMap_id_coverMap`: so does its product with the identity of a connected
   oriented manifold.
@@ -79,5 +87,47 @@ theorem degree_prodMap_id_coverMap (o : Manifold.Orientation I X (Fin m))
       (isOrientationPreservingAt_coverMap h z.2),
     ← singleton_prod_singleton, preimage_prod_map_prod, preimage_id, ncard_prod,
     ncard_singleton, one_mul, ncard_preimage_coverMap_singleton h hp]
+
+/-! ### The rotated double covers -/
+
+section DoubleCover
+
+variable {p : ℝ} [Fact (0 < p)] {n : ℕ}
+
+/-- The double cover preserves every orientation of the circle, used on both sides, at every
+point. -/
+@[simp]
+theorem orientationSign_doubleCover
+    (o : Manifold.Orientation 𝓘(ℝ) (AddCircle p) (Fin n)) (c x : AddCircle p) :
+    Manifold.Orientation.orientationSign o o (doubleCover c) x = 1 := by
+  obtain rfl : n = 1 := by simpa using o.card_eq
+  have h : Manifold.Orientation.orientationSign (AddCircle.orientation p)
+      (AddCircle.orientation p) (doubleCover c) x = 1 :=
+    Manifold.Orientation.orientationSign_of_isOrientationPreservingAt
+      (isOrientationPreservingAt_of_mfderiv_eq_smul two_pos (mfderiv_doubleCover c x))
+  exact (Manifold.Orientation.orientationSign_self_eq o (AddCircle.orientation p)).trans h
+
+/-- **The double cover of the circle has mapping degree `2`**, for every orientation `o` of the
+circle used on both sides. The point `c` is a regular value with the two preimages `0` and `p / 2`,
+at both of which the double cover preserves `o`. -/
+@[simp]
+theorem continuousDegree_doubleCover
+    (o : Manifold.Orientation 𝓘(ℝ) (AddCircle p) (Fin n)) (c : AddCircle p) :
+    continuousDegree o o (doubleCover c) = 2 := by
+  classical
+  obtain rfl : n = 1 := by simpa using o.card_eq
+  rw [continuousDegree_eq_degreeAtRegularValue_of_isRegularValue o o (y := c)
+      (isRegularValue_iff.2 fun x _ ↦
+        isRegularPoint_iff.2 (surjective_mfderiv_doubleCover c x)),
+    degreeAtRegularValue_eq_sum (s := {0, ((p / 2 : ℝ) : AddCircle p)})
+      fun x ↦ by simp [doubleCover_eq_iff, -doubleCover_apply]]
+  rw [Finset.sum_eq_card_nsmul fun x _ ↦ orientationSign_doubleCover o c x]
+  have h0 : (0 : AddCircle p) ≠ ((p / 2 : ℝ) : AddCircle p) := fun h ↦ by
+    have h2 := addOrderOf_period_div (p := p) (n := 2) two_pos
+    rw [Nat.cast_ofNat, ← h, addOrderOf_zero] at h2
+    omega
+  simp [Finset.card_insert_of_notMem, h0]
+
+end DoubleCover
 
 end AddCircle
