@@ -12,6 +12,7 @@ public import Mathlib.Topology.Algebra.IsOpenUnits
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 public import Mathlib.Topology.Maps.Proper.Basic
+public import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
 public import TauCeti.RingTheory.Norm.Units
 import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Algebra.Algebra.Units.BaseChange
@@ -49,9 +50,15 @@ for instance to the adeles of a number field, then the group `Dˣ Rˣ` of the pr
 * `IsModuleTopology.compactSpace_units_quotient_zpowers`: `Dˣ ⧸ t ^ ℤ` is compact for a
   finite-dimensional division algebra `D` over such a field and a unit `t` with `t ^ n → 0`.
 * `IsModuleTopology.isProperMap_normUnits`: for such `K` and `D` the norm `Dˣ → Kˣ` is proper.
+* `IsModuleTopology.continuous_subgroup_units_of_forall_eq`: a homomorphism between subgroups of
+  the units of two algebras, the first one with the module topology, is continuous if it is the
+  restriction of a linear map between the algebras.
 * `IsModuleTopology.continuous_subgroup_units_of_linearMap`: a homomorphism between subgroups of
   the units of two algebras over a topological field, the first one with the module topology, is
-  continuous if it is the restriction of a linear map.
+  continuous if it is the restriction of a linear map defined on a subspace.
+* `IsModuleTopology.continuous_centralizerUnitsCongr_of_forall_eq`,
+  `IsModuleTopology.continuous_centralizerUnitsCongr`: the same for the isomorphism between the
+  centralizers of two units given by an isomorphism between their centralizers in the algebras.
 * `IsBaseChange.isClosed_range_unitsMap_sup_range_algebraMap`: `Dˣ Rˣ` is closed in `Aˣ`.
 -/
 
@@ -151,6 +158,22 @@ theorem isProperMap_normUnits (K D : Type*) [Field K] [TopologicalSpace K]
   ext n
   simp [hz]
 
+/-- **A homomorphism between groups of units which extends to a linear map of the algebras is
+continuous.** Let `A` and `B` be algebras over a semiring `R` with a topology, where `A` has the
+module topology and the addition and the scalar multiplication of `B` are continuous. A homomorphism
+from a subgroup of `Aˣ` to a subgroup of `Bˣ` is continuous if it is the restriction of a linear map
+`A → B`. -/
+theorem continuous_subgroup_units_of_forall_eq {R A B : Type*} [CommSemiring R] [TopologicalSpace R]
+    [Semiring A] [Algebra R A] [TopologicalSpace A] [IsModuleTopology R A]
+    [Semiring B] [Algebra R B] [TopologicalSpace B] [ContinuousAdd B] [ContinuousSMul R B]
+    (L : A →ₗ[R] B) {H : Subgroup Aˣ} {H' : Subgroup Bˣ} {φ : H →* H'}
+    (h : ∀ w : H, ((φ w : Bˣ) : B) = L (w : Aˣ)) : Continuous φ := by
+  have hLc := continuous_of_linearMap L
+  exact IsEmbedding.subtypeVal.continuous_iff.2 <| Units.continuous_iff.2
+    ⟨(hLc.comp (Units.continuous_val.comp continuous_subtypeVal)).congr fun w ↦ (h w).symm,
+      (hLc.comp (Units.continuous_coe_inv.comp continuous_subtypeVal)).congr fun w ↦ by
+        simpa using (h w⁻¹).symm⟩
+
 /-- **A homomorphism between groups of units which is linear in the algebras is continuous.** Let
 `A` and `B` be algebras over a topological field, where `A` has the module topology and the addition
 and the scalar multiplication of `B` are continuous. A homomorphism from a subgroup of `Aˣ` to a
@@ -163,13 +186,40 @@ theorem continuous_subgroup_units_of_linearMap {K A B : Type*} [Field K] [Topolo
     (hS : ∀ w ∈ H, (w : A) ∈ S)
     (h : ∀ w : H, ((φ w : Bˣ) : B) = f ⟨(w : Aˣ), hS w w.property⟩) : Continuous φ := by
   obtain ⟨L, hL⟩ := LinearMap.exists_extend f
-  have hL' (w : H) : L (w : Aˣ) = (φ w : Bˣ) :=
-    (LinearMap.congr_fun hL ⟨(w : Aˣ), hS w w.property⟩).trans (h w).symm
-  have hLc := continuous_of_linearMap L
-  exact IsEmbedding.subtypeVal.continuous_iff.2 <| Units.continuous_iff.2
-    ⟨(hLc.comp (Units.continuous_val.comp continuous_subtypeVal)).congr hL',
-      (hLc.comp (Units.continuous_coe_inv.comp continuous_subtypeVal)).congr fun w ↦ by
-        simpa using hL' w⁻¹⟩
+  exact continuous_subgroup_units_of_forall_eq L fun w ↦
+    (h w).trans (LinearMap.congr_fun hL ⟨(w : Aˣ), hS w w.property⟩).symm
+
+/-- Let `A` and `B` be algebras over a semiring `R` with a topology, where `A` has the module
+topology and the addition and the scalar multiplication of `B` are continuous. If an isomorphism
+between the centralizers in `A` and `B` of units `u` and `v` is the restriction of a linear map `A →
+B`, then the isomorphism between the centralizers of `u` and `v` in the groups of units is
+continuous. -/
+theorem continuous_centralizerUnitsCongr_of_forall_eq {R A B : Type*} [CommSemiring R]
+    [TopologicalSpace R] [Semiring A] [Algebra R A] [TopologicalSpace A] [IsModuleTopology R A]
+    [Semiring B] [Algebra R B] [TopologicalSpace B] [ContinuousAdd B] [ContinuousSMul R B]
+    {u : Aˣ} {v : Bˣ}
+    (e : Subalgebra.centralizer R {(u : A)} ≃ₐ[R] Subalgebra.centralizer R {(v : B)})
+    (L : A →ₗ[R] B) (hL : ∀ c, (e c : B) = L c) :
+    Continuous e.centralizerUnitsCongr :=
+  continuous_subgroup_units_of_forall_eq L (φ := e.centralizerUnitsCongr.toMonoidHom)
+    fun w ↦ (e.coe_centralizerUnitsCongr w
+      (Subalgebra.coe_mem_centralizer_singleton_iff.2 w.property)).trans (hL _)
+
+/-- Let `A` and `B` be algebras over a topological field, where `A` has the module topology and the
+addition and the scalar multiplication of `B` are continuous. Then an isomorphism between the
+centralizers in `A` and `B` of units `u` and `v` gives a continuous isomorphism between the
+centralizers of `u` and `v` in the groups of units. -/
+theorem continuous_centralizerUnitsCongr {K A B : Type*} [Field K] [TopologicalSpace K]
+    [Ring A] [Algebra K A] [TopologicalSpace A] [IsModuleTopology K A]
+    [Ring B] [Algebra K B] [TopologicalSpace B] [ContinuousAdd B] [ContinuousSMul K B]
+    {u : Aˣ} {v : Bˣ}
+    (e : Subalgebra.centralizer K {(u : A)} ≃ₐ[K] Subalgebra.centralizer K {(v : B)}) :
+    Continuous e.centralizerUnitsCongr :=
+  continuous_subgroup_units_of_linearMap (S := (Subalgebra.centralizer K {(u : A)}).toSubmodule)
+    (φ := e.centralizerUnitsCongr.toMonoidHom)
+    ((Subalgebra.val _).toLinearMap ∘ₗ e.toLinearMap)
+    (fun _ hw ↦ Subalgebra.coe_mem_centralizer_singleton_iff.2 hw)
+    fun w ↦ e.coe_centralizerUnitsCongr w _
 
 end IsModuleTopology
 

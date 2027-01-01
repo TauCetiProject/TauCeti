@@ -12,6 +12,7 @@ import TauCeti.LinearAlgebra.QuadraticForm.Witt.Pfister.Clifford
 import TauCeti.NumberTheory.LocalField.QuadraticForm.AnisotropicQuaternary
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Real
 import TauCeti.NumberTheory.QuadraticForm.Global.Isometry
+import TauCeti.NumberTheory.QuadraticForm.Global.NormForm
 import TauCeti.NumberTheory.Quaternion.Localization
 
 /-!
@@ -38,6 +39,8 @@ isometric over `F`.
   `ℍ[F,c,d]` are isomorphic if and only if they are ramified at the same finite and real places.
 * `TauCeti.QuaternionAlgebra.nonempty_algEquiv_iff_ramifiedPlaces_eq`: the same in terms of the
   finite sets `ramifiedFinitePlaces` and `ramifiedRealPlaces`.
+* `TauCeti.QuaternionAlgebra.nonempty_algEquiv_matrix_iff_forall_not_isRamifiedAt`: `ℍ[F,a,b]` is
+  split if and only if it is ramified nowhere.
 
 ## References
 
@@ -149,5 +152,16 @@ theorem nonempty_algEquiv_iff_ramifiedPlaces_eq :
         ramifiedRealPlaces a b = ramifiedRealPlaces c d := by
   simp only [nonempty_algEquiv_iff_forall_isRamifiedAt_iff, Finset.ext_iff,
     mem_ramifiedFinitePlaces, mem_ramifiedRealPlaces]
+
+/-- **A quaternion algebra over a number field which is not ramified anywhere is split.** The
+quaternion algebra `ℍ[F,a,b]` is isomorphic to `M₂(F)` if and only if it is ramified at no finite
+and at no real place. -/
+theorem nonempty_algEquiv_matrix_iff_forall_not_isRamifiedAt :
+    Nonempty (ℍ[F,(a : F),(b : F)] ≃ₐ[F] Matrix (Fin 2) (Fin 2) F) ↔
+      (∀ v : HeightOneSpectrum (𝓞 F), ¬IsRamifiedAt a b v) ∧
+        ∀ w : {w : InfinitePlace F // w.IsReal}, ¬IsRamifiedAtReal a b w := by
+  let : Invertible (2 : F) := invertibleOfNonzero two_ne_zero
+  rw [← hilbertSymbol_eq_one_iff_nonempty_algEquiv_matrix, hilbertSymbol_eq_one_iff_forall_places]
+  simp only [not_isRamifiedAt_iff, not_isRamifiedAtReal_iff]
 
 end TauCeti.QuaternionAlgebra
