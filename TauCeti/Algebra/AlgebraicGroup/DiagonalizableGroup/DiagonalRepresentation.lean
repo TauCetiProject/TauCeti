@@ -56,8 +56,8 @@ theorem tangentMatrix_derivationComp_diagonalCoordinateMap {X : Type v} [AddComm
 
 /-- **Matrices that permute the weights of a diagonal representation.** Let `w` be an endomorphism
 of the character group `G`. If the entry of an invertible matrix over a commutative `R`-algebra in
-row `i` and column `j` vanishes unless `w` sends the `i`-th weight to the `j`-th weight, then the matrix acts on `D(G)` through
-`w`. -/
+row `i` and column `j` vanishes unless `w` sends the `i`-th weight to the `j`-th weight, then the
+matrix acts on `D(G)` through `w`. -/
 theorem conjugatesBy_diagonalCoordinateMap {G : Type v} [CommGroup G]
     {B : Type*} [CommRing B] [Algebra R B] (b : Module.Basis (Fin n) R M) {wt : Fin n → G}
     {g : WithConv (GeneralLinear.coordinateHopfAlgebra R n →ₐ[R] B)} {w : G →* G}

@@ -26,10 +26,11 @@ import TauCeti.Algebra.Lie.Chevalley.Reductive
 /-!
 # The reductive group of the Chevalley Lie algebra
 
-Let `P` be a finite reduced root datum whose character lattice `X` is that of a split torus,
-and let `k` be a field of characteristic zero. This file constructs a split reductive group over `k`
-whose Lie algebra is the Chevalley Lie algebra `𝔤` of `P` over `k`, and whose roots and Weyl group
-with respect to a split maximal torus are those of `P`.
+Let `P` be a finite reduced root datum whose character lattice `X` is that of a split torus, and let
+`k` be a field of characteristic zero. This file constructs a split reductive group over `k` whose
+Lie algebra is the Chevalley Lie algebra `𝔤` of `P` over `k`, and whose roots with respect to a
+split maximal torus are those of `P`. Every reflection of `P` is induced by a rational point that
+normalizes the torus.
 
 ## Outline of the proof
 

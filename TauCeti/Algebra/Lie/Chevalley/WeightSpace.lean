@@ -12,16 +12,17 @@ public import TauCeti.Algebra.Lie.Chevalley.Basic
 import Mathlib.LinearAlgebra.DirectSum.Finite
 import TauCeti.Algebra.Lie.Chevalley.BaseChange
 import TauCeti.Algebra.Lie.Chevalley.Reductive
+import TauCeti.Algebra.Lie.Weights.Eigenvector
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 
 /-!
 # Weight spaces of modules over the Chevalley Lie algebra
 
-Let `P` be a finite integral root pairing on `X` and `Y` with a table `c` of Chevalley constants, and
-let `M` be a module over the extension `K ⊗ ChevalleyLieAlgebra c` of the Chevalley Lie algebra to a
-commutative ring `K`. The Cartan weight space of a character `x : X` consists of the vectors on which
-the Cartan vector `H_y` of every cocharacter `y : Y` acts by `⟨x, y⟩`. The weights are integral and
-take the central directions of `Y` into account.
+Let `P` be a finite integral root pairing on `X` and `Y` with a table `c` of Chevalley constants,
+and let `M` be a module over the extension `K ⊗ ChevalleyLieAlgebra c` of the Chevalley Lie algebra
+to a commutative ring `K`. The Cartan weight space of a character `x : X` consists of the vectors on
+which the Cartan vector `H_y` of every cocharacter `y : Y` acts by `⟨x, y⟩`. The weights are
+integral and take the central directions of `Y` into account.
 
 The root vector `eᵢ` shifts the weights by `αᵢ`, so the sum of the weight spaces is a submodule, and
 an irreducible module with a nonzero weight vector is the sum of its weight spaces. If the module is
@@ -80,11 +81,10 @@ theorem mem_cartanWeightSpace_iff {x : X} {m : M} :
 /-- The root vector `eᵢ` shifts the weights by the root `αᵢ`. -/
 theorem tmul_root_lie_mem_cartanWeightSpace {x : X} {m : M} (hm : m ∈ cartanWeightSpace c K M x)
     (i : ι) : ⁅e[i], m⁆ ∈ cartanWeightSpace c K M (x + P.root i) := by
-  rw [mem_cartanWeightSpace_iff] at hm ⊢
-  intro y
-  have h (a : K) : ⁅a • e[i], m⁆ = a • ⁅e[i], m⁆ := smul_lie a _ m
-  rw [leibniz_lie, tmul_cartan_lie_tmul_root, hm, h, lie_smul, ← add_smul]
-  simp [add_comm]
+  have h := lie_mem_iInf_eigenspace_toEnd_add (H := fun y ↦ h[y])
+    (χ := fun y ↦ (P.toLinearMap (P.root i) y : K))
+    (by simpa [Submodule.mem_iInf] using fun y ↦ tmul_cartan_lie_tmul_root c y i) hm
+  simpa [cartanWeightSpace, add_comm] using h
 
 /-- A morphism of modules respects the Cartan weight spaces. -/
 theorem cartanWeightSpace_le_comap {N : Type*} [AddCommGroup N] [Module K N] [LieRingModule A₀ N]
@@ -120,7 +120,7 @@ private theorem lie_mem_iSup_cartanWeightSpace (z : A₀) {m : M}
   | zero => simp
   | add m m' _ _ h h' => rw [lie_add]; exact add_mem h h'
 
-/-- **An irreducible module with a nonzero weight vector is the sum of its Cartan weight spaces.** -/
+/-- **An irreducible module with a nonzero weight vector is the sum of its weight spaces.** -/
 theorem iSup_cartanWeightSpace_eq_top [LieModule.IsIrreducible K A₀ M] {x : X}
     (hx : cartanWeightSpace c K M x ≠ ⊥) : ⨆ x, cartanWeightSpace c K M x = ⊤ := by
   let U : LieSubmodule K A₀ M :=

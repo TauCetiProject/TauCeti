@@ -30,10 +30,12 @@ isogeny type are given by the character lattice.
 ## Outline of the proof
 
 The Chevalley Lie algebra of `P` over `k` is the Lie algebra of a reductive group `G` with a split
-maximal torus `T`, whose roots and Weyl group are those of `P`
-(`RootPairing.ChevalleyLieAlgebra.exists_splitMaximalTorus_lieEquiv`). Twice the half sum of the
-positive coroots pairs positively with the positive roots, so its dynamic parabolic subgroup is a
-Borel subgroup containing `T`, and its simple roots are the simple roots of `b`
+maximal torus `T`, whose roots are those of `P`, and every reflection of `P` is induced by a
+rational point that normalizes `T`
+(`RootPairing.ChevalleyLieAlgebra.exists_splitMaximalTorus_lieEquiv`). So the Weyl group of `T` is
+that of `P` (`BialgHom.weylGroup_eq_map_weylGroup`). Twice the half sum of the positive coroots
+pairs positively with the positive roots, so its dynamic parabolic subgroup is a Borel subgroup
+containing `T`, and its simple roots are the simple roots of `b`
 (`TauCeti.SplitMaximalTorus.isBorelOver_parabolicDefiningHopfIdeal_cocharacter`). A choice of simple
 root vectors completes the pinning.
 

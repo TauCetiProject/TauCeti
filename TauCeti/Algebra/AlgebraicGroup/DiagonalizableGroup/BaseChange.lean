@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.FiniteType
 public import TauCeti.Algebra.AlgebraicGroup.FiniteType.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
 
 /-!
@@ -41,6 +42,9 @@ in `G`.
   in the character group.
 * `TauCeti.DiagonalizableGroup.baseChangeTowerIso_inv_comp_baseChangeMap_comp_hom_one_tmul`: the
   coefficients of the scalar extension to `K` of a morphism `D(G)_A → (Spec H)_A`.
+* `TauCeti.DiagonalizableGroup.kerOfSurjective_baseChangeMap_comp_hom`: the base change of a closed
+  immersion of a diagonalizable group, read in standard coordinates, is cut out by the base change
+  of its defining ideal.
 * `TauCeti.DiagonalizableGroup.baseChangePointsMulEquiv_apply_coe`: the equivalence reads a
   point by evaluating it on `1 ⊗ single g 1`.
 * `TauCeti.DiagonalizableGroup.baseChangePointsMulEquiv_mapDomain_scalarTensorBialgEquiv`:
@@ -154,6 +158,44 @@ theorem baseChangeTowerIso_inv_comp_baseChangeMap_comp_hom_one_tmul {k A K : Typ
     one_smul]
   ext x
   simp
+
+section ClosedImmersion
+
+variable {R : Type u} (S : Type v) [CommRing R] [CommRing S] [Algebra R S]
+  {H : _root_.CommHopfAlgCat.{u} R} {G : FGCommGrpCat.{u}} (π : H ⟶ (coordinateRing R G).obj)
+
+/-- The base change of a closed immersion `D(G) → Spec H`, read in the standard coordinates of
+`D(G)` over `S`, is a closed immersion. -/
+theorem baseChangeMap_comp_hom_surjective (hπ : Function.Surjective π.hom) :
+    Function.Surjective (CommHopfAlgCat.baseChangeMap (K := S) π ≫
+      (baseChangeCoordinateHopfAlgebraIso R S G).hom).hom := by
+  rw [_root_.CommHopfAlgCat.hom_comp, BialgHom.coe_comp]
+  exact (ConcreteCategory.bijective_of_isIso _).2.comp
+    (CommHopfAlgCat.baseChangeMap_surjective _ hπ)
+
+/-- The base change of a closed immersion `D(G) → Spec H`, read in the standard coordinates of
+`D(G)` over `S`, is cut out by the base change of the defining ideal. -/
+theorem kerOfSurjective_baseChangeMap_comp_hom (hπ : Function.Surjective π.hom)
+    (hS : Function.Surjective (CommHopfAlgCat.baseChangeMap (K := S) π ≫
+      (baseChangeCoordinateHopfAlgebraIso R S G).hom).hom) :
+    HopfIdeal.kerOfSurjective _ hS =
+      CommHopfAlgCat.baseChangeHopfIdeal (K := S) (HopfIdeal.kerOfSurjective π.hom hπ) :=
+  ((HopfIdeal.map_id _).symm.trans
+    (CommHopfAlgCat.map_baseChangeHopfIdeal_kerOfSurjective (Iso.refl _)
+      (baseChangeCoordinateHopfAlgebraIso R S G) hπ hS
+      (by rw [Iso.refl_inv, Category.id_comp]))).symm
+
+/-- The base change of a homomorphism `D(G) → Spec H`, read in the standard coordinates of `D(G)`
+over `S`, restricts `1 ⊗ h` to the restriction of `h`, with coefficients mapped along `R → S`. -/
+theorem baseChangeMap_comp_hom_one_tmul (h : H) :
+    (CommHopfAlgCat.baseChangeMap (K := S) π ≫
+      (baseChangeCoordinateHopfAlgebraIso R S G).hom).hom (1 ⊗ₜ h) =
+        MonoidAlgebra.mapAlgHom _ (Algebra.ofId R S) (π.hom h) := by
+  rw [_root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply, CommHopfAlgCat.baseChangeMap_apply_tmul,
+    baseChangeCoordinateHopfAlgebraIso_hom_apply, MonoidAlgebra.scalarTensorBialgEquiv_tmul,
+    one_smul]
+
+end ClosedImmersion
 
 /-- The `A`-points of the base change `K ⊗[k] k[G]` of the diagonalizable group `D(G)` are
 the character group `G →* Aˣ`.
