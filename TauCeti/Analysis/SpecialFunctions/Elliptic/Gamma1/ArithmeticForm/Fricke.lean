@@ -66,6 +66,13 @@ theorem quotientMuMarkedWeierstrassCurve_def :
         isMonHom := α.property.1
         isClosedImmersion := α.property.2 } := (rfl)
 
+/-- Transporting the quotient marking to the period curve recovers the dual kernel immersion. -/
+theorem quotientMuMarkedWeierstrassCurve_marking :
+    (z.quotientMuMarkedWeierstrassCurve N).marking ≫
+      eqToHom (by simp only [quotientMuMarkedWeierstrassCurve_curve]) =
+        (multiplicativeLevelEquiv _ (z.quotientMuMarking N)).val := by
+  exact Category.comp_id (multiplicativeLevelEquiv _ (z.quotientMuMarking N)).val
+
 /-- The marking on the quotient is the unique one sending the standard primitive root
 to the point of `-z/N`. -/
 theorem quotientMuMarkedWeierstrassCurve_eq_ofPoint :
@@ -120,12 +127,13 @@ theorem quotientAvatar_eq_smul_slash_S
       (analyticAvatar k f ∣[k] ModularGroup.S)
         ((⟨N, Nat.cast_pos.mpr (NeZero.pos N)⟩ : {r : ℝ // 0 < r}) • z) := by
   funext z
-  rw [quotientAvatar_eq_mul_analyticAvatar hf, frickeGL_smul_eq_S_smul, Pi.smul_apply,
-    smul_eq_mul, ModularForm.SL_slash_apply, ModularGroup.denom_S]
-  rw [coe_pos_real_smul, Complex.real_smul, Complex.ofReal_natCast]
-  rw [mul_left_comm, ← inv_zpow', zpow_neg, ← div_eq_mul_inv, ← div_zpow, mul_comm]
-  congr 2
-  field_simp [z.ne_zero, NeZero.ne (N : ℂ)]
+  have h : (-(z : ℂ))⁻¹ = -(N : ℂ) / (N * (z : ℂ)) := by
+    field_simp [z.ne_zero, NeZero.ne (N : ℂ)]
+  simp only [quotientAvatar_eq_mul_analyticAvatar hf, frickeGL_smul_eq_S_smul, Pi.smul_apply,
+    smul_eq_mul, ModularForm.SL_slash_apply, ↓ModularGroup.denom_S, coe_pos_real_smul,
+    Complex.real_smul, Complex.ofReal_natCast]
+  rw [← inv_zpow', h, div_zpow, div_eq_mul_inv, zpow_neg]
+  ac_rfl
 
 /-- The Laurent expansion of the quotient pullback is the expansion on the Tate curve
 of parameter `X^N` marked by `X`, times the differential factor `(-N)^k`. -/
