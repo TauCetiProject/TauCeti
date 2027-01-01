@@ -25,7 +25,9 @@ products over divisors of pairwise coprime integers, the Möbius quotients `mobi
 
 ## Main results
 
-* `TauCeti.iterate_sq_add_ne_zero`: the critical orbit of `t ^ 2 + a` does not vanish.
+* `TauCeti.iterate_sq_add_ne_zero`, `TauCeti.adjustedCriticalOrbit_X_sq_add_C_ne_zero`: over any
+  commutative ring, the critical orbit and Stoll's adjusted critical orbit of `t ^ 2 + a` do not
+  vanish at positive indices if `-a` is not a square.
 * `TauCeti.exists_padicValInt_iterate_sq_add_eq_ite`,
   `TauCeti.exists_factorization_natAbs_iterate_sq_add_eq_ite`: the valuations along the orbit.
 * `TauCeti.exists_padicValInt_adjustedCriticalOrbit_X_sq_add_C_eq_ite`: the valuations along Stoll's
@@ -128,14 +130,15 @@ theorem padicValInt_eq_ite_of_sq_add {a : ℤ} {x : ℕ → ℤ} (hx : ∀ n, x 
 
 
 /-- If `-a` is not a square, the critical orbit of `t ^ 2 + a` has no zero after its start. -/
-theorem iterate_sq_add_ne_zero {a : ℤ} (ha : ¬IsSquare (-a)) {n : ℕ} (hn : 0 < n) :
-    (fun t : ℤ ↦ t ^ 2 + a)^[n] 0 ≠ 0 := by
+theorem iterate_sq_add_ne_zero {R : Type*} [CommRing R] {a : R} (ha : ¬IsSquare (-a))
+    {n : ℕ} (hn : 0 < n) :
+    (fun t : R ↦ t ^ 2 + a)^[n] 0 ≠ 0 := by
   cases n with
   | zero => omega
   | succ k =>
     rw [Function.iterate_succ_apply']
     intro h
-    exact ha ⟨(fun t : ℤ ↦ t ^ 2 + a)^[k] 0, by linear_combination -h⟩
+    exact ha ⟨(fun t : R ↦ t ^ 2 + a)^[k] 0, by linear_combination -h⟩
 
 /-- A prime `p` dividing some term `x n` with `n ≥ 1` of the critical orbit `x` of `t ^ 2 + a`
 has an index `m ≥ 1` such that, for `n ≥ 1`, the `p`-adic valuation of `x n` is that
@@ -185,10 +188,14 @@ theorem natAbs_adjustedCriticalOrbit_X_sq_add_C (a : ℤ) (n : ℕ) :
 
 /-- If `-a` is not a square, Stoll's adjusted critical orbit of `t ^ 2 + a` does not vanish at
 positive indices. -/
-theorem adjustedCriticalOrbit_X_sq_add_C_ne_zero {a : ℤ} (ha : ¬IsSquare (-a)) {n : ℕ}
-    (hn : 0 < n) : adjustedCriticalOrbit (X ^ 2 + C a : ℤ[X]) 0 0 n ≠ 0 := by
-  rw [← Int.natAbs_ne_zero, natAbs_adjustedCriticalOrbit_X_sq_add_C, Int.natAbs_ne_zero]
-  exact iterate_sq_add_ne_zero ha hn
+theorem adjustedCriticalOrbit_X_sq_add_C_ne_zero {R : Type*} [CommRing R] {a : R}
+    (ha : ¬IsSquare (-a)) {n : ℕ} (hn : 0 < n) :
+    adjustedCriticalOrbit (X ^ 2 + C a : R[X]) 0 0 n ≠ 0 := by
+  rw [adjustedCriticalOrbit_X_sq_add_C]
+  split_ifs
+  · intro h0
+    exact ha ⟨0, by rw [h0, mul_zero]⟩
+  · exact iterate_sq_add_ne_zero ha hn
 
 /-- Let `c = adjustedCriticalOrbit (X ^ 2 + C a) 0 0`. A prime `p` dividing some
 `c n`, `n ≥ 1`, has an index `m ≥ 1` such that, for `n ≥ 1`, the `p`-adic valuation of `c n` is
