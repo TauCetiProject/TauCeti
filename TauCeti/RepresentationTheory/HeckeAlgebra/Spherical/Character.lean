@@ -25,8 +25,8 @@ a family of intertwining maps `π → σ` that separates the vectors of `π`, if
 vectors (`Representation.HasSphericalCharacter.of_forall_intertwiningMap`). In particular it passes
 to every subrepresentation with nonzero fixed vectors
 (`Representation.HasSphericalCharacter.of_injective`). Over a commutative ring without zero
-divisors, an intertwining map into a torsion-free module that does not kill some fixed vector forces
-the characters of its source and target to agree
+divisors, if the source and the target of an intertwining map both have a spherical character, the
+target is torsion-free and the map does not kill some fixed vector, then the two characters agree
 (`Representation.HasSphericalCharacter.eq_of_apply_ne_zero`).
 
 On a torsion-free module over a commutative ring without zero divisors, for instance a vector space,
@@ -185,9 +185,9 @@ namespace Representation
 
 variable {π : Representation k G V} {σ : Representation k G W}
 
-/-- **Spherical characters along an intertwining map.** If an intertwining map into a torsion-free
-representation does not kill some `K`-fixed vector, then its source and target have the same
-spherical character. -/
+/-- **Spherical characters along an intertwining map.** Let `σ` be a representation with spherical
+character `χ`, and `π` a torsion-free representation with spherical character `ψ`. If some
+intertwining map from `σ` to `π` does not kill some `K`-fixed vector, then `χ = ψ`. -/
 theorem HasSphericalCharacter.eq_of_apply_ne_zero {χ ψ : K.HeckeFunctionAlgebra k →ₐ[k] k}
     (h : σ.HasSphericalCharacter K χ)
     (h' : π.HasSphericalCharacter K ψ) (Φ : IntertwiningMap σ π) {w : W}

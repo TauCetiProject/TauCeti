@@ -14,6 +14,7 @@ import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
 import TauCeti.NumberTheory.LocalField.Uniformizer
 import TauCeti.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.Smooth.Jacquet.Contraction
+import TauCeti.RepresentationTheory.Stabilizer
 import TauCeti.RingTheory.Valuation.ValuationSubring
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Iwahori
 
@@ -381,7 +382,8 @@ theorem bijOn_coinvariantsMk_invariants_iwahori {N : ℕ} [MulArchimedean Γ₀�
     congrArg Subtype.val (hbij.1 (a₁ := ⟨x, hx⟩) (a₂ := ⟨y, hy⟩) (Subtype.ext (by simpa using h)))
   refine ⟨fun x hx t ↦ ?_, fun x hx y hy ↦ hinj (fun u ↦ hx ⟨u, hle u.property⟩)
     fun u ↦ hy ⟨u, hle u.property⟩, fun w hw ↦ ?_⟩
-  · exact (ρ.jacquetRep_apply_mk t x).trans (congrArg _ (hx ⟨_, t.property⟩))
+  · rw [MonoidHom.comp_apply, Subgroup.subtype_apply, jacquetRep_apply_mk, mem_stabilizer.1
+      (mem_invariants_comp_subtype_iff.1 hx (Subgroup.mem_comap.1 t.property))]
   · obtain ⟨⟨x, hx⟩, hxw⟩ := hbij.2 ⟨w, fun t ↦ hw ⟨t, hle t.property⟩⟩
     replace hxw : Coinvariants.mk _ x = w := by simpa using congrArg Subtype.val hxw
     refine ⟨x, fun g ↦ ?_, hxw⟩
@@ -393,9 +395,10 @@ theorem bijOn_coinvariantsMk_invariants_iwahori {N : ℕ} [MulArchimedean Γ₀�
     have hdx : ρ (𝒪.unitDiag d : GL (Fin N) K) x = x := by
       refine hinj (apply_mem_invariants_of_mem_normalizer hN hx) hx ?_
       rw [ValuationSubring.unitDiag_coe, ← jacquetRep_apply_mk, hxw]
-      exact hw ⟨_, Subgroup.mem_comap.2 (𝒪.unitDiag_coe d ▸ hd)⟩
-    rw [MonoidHom.comp_apply, Subgroup.subtype_apply, hg, map_mul, mul_apply_eq_comp,
-      show ρ u x = x from hx ⟨u, hu⟩, hdx]
+      exact mem_stabilizer.1 <| mem_invariants_comp_subtype_iff.1 hw <|
+        Subgroup.mem_comap.2 (𝒪.unitDiag_coe d ▸ hd)
+    have hux : ρ u x = x := mem_stabilizer.1 (mem_invariants_comp_subtype_iff.1 hx hu)
+    rw [MonoidHom.comp_apply, Subgroup.subtype_apply, hg, map_mul, mul_apply_eq_comp, hux, hdx]
 
 /-- **Iwahori eigenvectors and Jacquet eigenvectors.** A vector `x ∈ V^{I₁}` satisfies
 `U_t x = ξ t • x` for all dominant `t` if and only if `pr_𝒩 x` satisfies

@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 public import TauCeti.NumberTheory.LocalField.Teichmuller
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Basic
 public import TauCeti.RingTheory.Valuation.Discrete.UnitPart
+public import TauCeti.Topology.Algebra.Group.CompactlyGenerated
 public import TauCeti.Topology.Algebra.Group.Shear
 import TauCeti.Topology.Algebra.ValuativeRel.NormalizedValuation
 
@@ -43,7 +44,8 @@ such as the count of its power classes, to the group of principal units `U(K,1)`
 * `TauCeti.isLocallyConstant_normalizedAbsoluteValue_units`: consequently, the normalized
   absolute value is locally constant on `Kˣ`.
 * `TauCeti.normalizedValuation_comp_zpowersHom`: a uniformizer splits the normalized valuation.
-* `TauCeti.instSigmaCompactSpaceUnits`: `Kˣ` is σ-compact.
+* `TauCeti.isCompactlyGeneratedGroup_units` and `TauCeti.instSigmaCompactSpaceUnits`: `Kˣ` is
+  compactly generated, and therefore σ-compact.
 * `TauCeti.existsUnique_eq_zpow_mul`: every `x : Kˣ` is uniquely `ϖ ^ n * u` with `u ∈ U(K,0)`.
 * `TauCeti.coe_unitsEquivIntProd_apply_snd_eq_mul` and `TauCeti.unitsEquivIntProd_trans_prodShear`:
   how the splitting changes with the uniformizer; the splittings attached to `ϖ` and `ϖ'` differ
@@ -190,14 +192,18 @@ theorem unitsEquivIntProd_symm_apply (hϖ : normalizedValuation K ϖ = .ofAdd 1)
   (rfl)
 
 variable (K) in
-/-- The multiplicative group of a nonarchimedean local field is σ-compact: a uniformizer splitting
-identifies it with `ℤ × U(K,0)`, a countable discrete group times a compact one. -/
-instance instSigmaCompactSpaceUnits : SigmaCompactSpace Kˣ := by
-  obtain ⟨ϖ, hϖ⟩ := normalizedValuation_surjective (K := K) (.ofAdd 1)
-  have : CompactSpace (unitFiltration K 0) :=
-    isCompact_iff_compactSpace.1 (isCompact_unitFiltration 0)
-  exact isSigmaCompact_univ_iff.1 <| by
-    simpa using isSigmaCompact_range (unitsEquivIntProd K ϖ hϖ).symm.continuous
+/-- The multiplicative group of a nonarchimedean local field is compactly generated: it is an
+extension of `ℤ` by the compact group of units of the ring of integers. -/
+theorem isCompactlyGeneratedGroup_units : IsCompactlyGeneratedGroup Kˣ :=
+  .of_isCompact_ker (f := normalizedValuation K) <| by
+    rw [ker_normalizedValuation]
+    exact isCompact_unitFiltration 0
+
+variable (K) in
+/-- The multiplicative group of a nonarchimedean local field is σ-compact, as it is compactly
+generated. -/
+instance instSigmaCompactSpaceUnits : SigmaCompactSpace Kˣ :=
+  (isCompactlyGeneratedGroup_units K).sigmaCompactSpace
 
 /-- **Uniqueness of the decomposition.** Every `x : Kˣ` is uniquely `ϖ ^ n * u` with `n : ℤ` and
 `u ∈ U(K,0)`. -/

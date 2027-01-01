@@ -12,7 +12,7 @@ public import TauCeti.RepresentationTheory.Intertwining
 public import TauCeti.RepresentationTheory.LinearCharacter.Eigenspace
 public import TauCeti.RepresentationTheory.LinearCharacter.WeightSpace
 import Mathlib.RingTheory.FiniteType
-import TauCeti.RingTheory.Artinian.Socle
+import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Exists
 import TauCeti.RingTheory.Support.Fiber
 
 /-!
@@ -45,9 +45,10 @@ linear form `ℓ` with `ℓ (ρ g v) = χ g * ℓ v`, that is, a `χ⁻¹`-eigen
 of `ρ`.
 
 A finitely generated representation of a commutative group over an algebraically closed field has
-such a form for some `χ`, as soon as it has a nonzero vector whose stabilizer has a finitely
-generated quotient; the representation need not be finite-dimensional. Conversely, if such a form
-for `χ` is nonzero at a vector whose orbit spans a finite-dimensional space, then `χ` has a nonzero
+a nonzero form of this kind for some `χ`, as soon as it has a nonzero vector whose stabilizer `S`
+is such that `T ⧸ S` is finitely generated, where `T` is the group; the representation need not be
+finite-dimensional. Conversely, for a representation of a commutative monoid, if such a form for `χ`
+is nonzero at a vector whose orbit spans a finite-dimensional space, then `χ` has a nonzero
 eigenvector in the representation.
 
 ## Main definitions
@@ -73,9 +74,9 @@ eigenvector in the representation.
 * `Representation.exists_linearCharacter_intertwiningMap_ne_zero`: a finitely generated
   representation of a commutative group over an algebraically closed field has a nonzero
   intertwining map to the line of a character that is trivial on the stabilizer of a given nonzero
-  vector, if the quotient by this stabilizer is finitely generated.
+  vector, if the quotient of the group by this stabilizer is finitely generated.
 * `Representation.IntertwiningMap.exists_ne_zero_forall_apply_eq_smul`: for a representation of a
-  commutative group over a field, if an intertwining map to the line of `χ` is nonzero at a
+  commutative monoid over a field, if an intertwining map to the line of `χ` is nonzero at a
   `G`-finite vector, then there is a nonzero `χ`-eigenvector.
 
 ## References
@@ -267,9 +268,9 @@ end Dual
 open scoped MonoidAlgebra in
 /-- **Equivariant linear forms on a finitely generated representation of a commutative group.** Let
 `ρ` be a finitely generated representation of a commutative group `T` over an algebraically closed
-field, and `s` a nonzero vector whose stabilizer `S` has a finitely generated quotient `T ⧸ S`. Then
-there is a nonzero intertwining map from `ρ` to the line of a linear character that is trivial on
-`S`. -/
+field, and `s` a nonzero vector with stabilizer `S`, such that the quotient `T ⧸ S` is finitely
+generated. Then there is a nonzero intertwining map from `ρ` to the line of a linear character that
+is trivial on `S`. -/
 theorem exists_linearCharacter_intertwiningMap_ne_zero {k T V : Type*} [Field k] [IsAlgClosed k]
     [CommGroup T] [AddCommGroup V] [Module k V] (ρ : Representation k T V)
     [Module.Finite k[T] ρ.asModule] {s : V} (hs : s ≠ 0) [Group.FG (T ⧸ ρ.stabilizer s)] :
@@ -299,60 +300,31 @@ theorem exists_linearCharacter_intertwiningMap_ne_zero {k T V : Type*} [Field k]
     (M := ρ.asModule) (s := s') ((map_ne_zero_iff _ ρ.asModuleEquiv.symm.injective).2 hs)
   let ψ : T →* kˣ := ((χ : k[T] →* k).comp (MonoidAlgebra.of k T)).toHomUnits
   refine ⟨ψ, fun t ht ↦ Units.ext ?_, ?_⟩
-  · have h1 : χ (MonoidAlgebra.of k T t - 1) = 0 := hχ _ (hI t ht)
-    rw [map_sub, map_one, sub_eq_zero] at h1
-    exact h1
+  · simpa [ψ, sub_eq_zero] using hχ _ (hI t ht)
   · refine ⟨(ℓ ∘ₗ ρ.asModuleEquiv.symm.toLinearMap).intertwiningMap_of_isIntertwiningMap _ _
       fun t v ↦ ?_, fun h0 ↦ hℓ ?_⟩
     · have := h (MonoidAlgebra.of k T t) (ρ.asModuleEquiv.symm v)
       rw [← asModuleEquiv_symm_map_rho] at this
       simpa [ψ] using this
     · ext v
-      exact congr($h0 (ρ.asModuleEquiv v))
+      simpa using congr($h0 (ρ.asModuleEquiv v))
 
-open scoped MonoidAlgebra in
 /-- **From equivariant linear forms to eigenvectors.** Let `ρ` be a representation of a commutative
-group over a field, and `ℓ` an intertwining map from `ρ` to the line of a linear character `χ`. If
+monoid over a field, and `ℓ` an intertwining map from `ρ` to the line of a linear character `χ`. If
 `ℓ y ≠ 0` for a vector `y` whose orbit spans a finite-dimensional space, then `χ` has a nonzero
 eigenvector in `ρ`. In general the eigenvector cannot be a multiple of `y`, and there is none
 without the finiteness: take the group algebra of `ℤ` acting on itself, with its augmentation. -/
-theorem IntertwiningMap.exists_ne_zero_forall_apply_eq_smul {k T V : Type*} [Field k] [CommGroup T]
+theorem IntertwiningMap.exists_ne_zero_forall_apply_eq_smul {k T V : Type*} [Field k] [CommMonoid T]
     [AddCommGroup V] [Module k V] {ρ : Representation k T V} {χ : T →* kˣ}
     (ℓ : IntertwiningMap ρ (ofLinearCharacter χ)) {y : V} (hy : ρ.IsGFinite y) (hℓy : ℓ y ≠ 0) :
     ∃ v ≠ 0, ∀ t, ρ t v = (χ t : k) • v := by
-  let I := Ideal.torsionOf k[T] ρ.asModule (ρ.asModuleEquiv.symm y)
-  have hI (r : k[T]) : r ∈ I ↔ ρ.asAlgebraHom r y = 0 := Iff.rfl
-  let ψ : k[T] →ₐ[k] k := MonoidAlgebra.lift k k T ((Units.coeHom k).comp χ)
-  have hℓ (r : k[T]) : ℓ (ρ.asAlgebraHom r y) = ψ r * ℓ y := by
-    induction r using MonoidAlgebra.induction_linear with
-    | zero => simp
-    | add a b ha hb => simp [ha, hb, add_mul]
-    | single t c =>
-      have := ℓ.isIntertwining _ _ t y
-      simp [ψ, asAlgebraHom_single, this, mul_assoc]
-  have hψ (r : k[T]) (hr : r ∈ I) : ψ r = 0 := by
-    have h := hℓ r
-    rw [(hI r).1 hr, map_zero] at h
-    exact (mul_eq_zero.1 h.symm).resolve_right hℓy
-  -- The cyclic module `k[T] ⧸ I` generated by `y` is finite-dimensional.
-  have : Module.Finite k (k[T] ⧸ I) := by
-    have := hy.finiteDimensional_cyclicSubrepresentation
-    let f : (k[T] ⧸ I) →ₗ[k[T]] ρ.asModule := I.liftQ (LinearMap.toSpanSingleton _ _ _) le_rfl
-    have hf : Function.Injective f := LinearMap.ker_eq_bot.1 (Submodule.ker_liftQ_eq_bot' _ _ rfl)
-    let g : (k[T] ⧸ I) →ₗ[k] V := ρ.asModuleEquiv.toLinearMap ∘ₗ f.restrictScalars k
-    refine Module.Finite.of_injective (g.codRestrict (ρ.cyclicSubrepresentation y).toSubmodule
-      fun x ↦ ?_) fun a b h ↦ hf (ρ.asModuleEquiv.injective congr($(h).val))
-    obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
-    exact mem_cyclicSubrepresentation_iff_exists_asAlgebraHom.2 ⟨x, rfl⟩
-  have : IsArtinianRing (k[T] ⧸ I) := .of_finite k _
-  obtain ⟨r, hr0, hr⟩ := (Ideal.Quotient.liftₐ I ψ hψ).exists_ne_zero_forall_smul_eq_smul
-    (V := k[T] ⧸ I)
-  obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective r
-  refine ⟨ρ.asAlgebraHom r y, fun h ↦ hr0 (Ideal.Quotient.eq_zero_iff_mem.2 h), fun t ↦ ?_⟩
-  have h : MonoidAlgebra.single t 1 * r - (χ t : k) • r ∈ I := by
-    have hχ := DFunLike.congr_fun (Ideal.Quotient.liftₐ_comp I ψ hψ) (MonoidAlgebra.single t 1)
-    rw [← Ideal.Quotient.eq, map_mul, ← Ideal.Quotient.mkₐ_eq_mk k, map_smul]
-    exact (hr _).trans (congrArg (· • _) (hχ.trans (by simp [ψ])))
-  simpa [sub_eq_zero] using (hI _).1 h
+  have := hy.finiteDimensional_cyclicSubrepresentation
+  obtain ⟨v, -, hv0, hv⟩ := TauCeti.exists_mem_ne_zero_forall_apply_eq_smul_of_linearMap
+    (S := (ρ.cyclicSubrepresentation y).toSubmodule) (f := ρ) (η := fun t ↦ (χ t : k))
+    (L := ℓ.toLinearMap) (fun t _ hx ↦ (ρ.cyclicSubrepresentation y).apply_mem_toSubmodule t hx)
+    (fun s t x _ ↦ by rw [← mul_apply_eq_comp, ← map_mul, mul_comm, map_mul, mul_apply_eq_comp])
+    ⟨y, mem_cyclicSubrepresentation_self y, hℓy⟩
+    fun t x _ ↦ by simpa using ℓ.isIntertwining _ _ t x
+  exact ⟨v, hv0, hv⟩
 
 end Representation

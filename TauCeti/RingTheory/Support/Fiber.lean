@@ -17,6 +17,7 @@ import Mathlib.RingTheory.Jacobson.Ring
 import TauCeti.Algebra.Module.Torsion.Localization
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.Finiteness.Nakayama.Basic
+import TauCeti.RingTheory.Ideal.Quotient.AlgHom
 
 /-!
 # The support of a finite module and the rank of its reductions
@@ -101,12 +102,10 @@ theorem exists_algHom_linearMap_ne_zero {k : Type*} [Field k] [IsAlgClosed k] [A
     .of_surjective (Ideal.Quotient.factorₐ k hle) (Ideal.Quotient.factor_surjective hle)
   let : Field (R ⧸ 𝔪) := Ideal.Quotient.field 𝔪
   have : Module.Finite k (R ⧸ 𝔪) := finite_of_finite_type_of_isJacobsonRing k (R ⧸ 𝔪)
-  let e : k ≃ₐ[k] R ⧸ 𝔪 := .ofBijective (Algebra.ofId k _)
-    IsAlgClosed.algebraMap_bijective_of_isIntegral
-  let χ : R →ₐ[k] k := (e.symm : (R ⧸ 𝔪) →ₐ[k] k).comp (Ideal.Quotient.mkₐ k 𝔪)
+  obtain ⟨χ, hker⟩ := h𝔪.exists_algHom_ker_eq k k
   have hχ (r : R) : r - algebraMap k R (χ r) ∈ 𝔪 := by
-    rw [← Ideal.Quotient.eq]
-    exact (e.apply_symm_apply (Ideal.Quotient.mk 𝔪 r)).symm
+    rw [← hker, RingHom.sub_mem_ker_iff]
+    exact (χ.commutes _).symm
   -- By Nakayama's lemma `M ⧸ 𝔪 M` is nonzero, as `𝔪` contains the annihilator of `s`.
   have hsupp : (⟨𝔪, h𝔪.isPrime⟩ : PrimeSpectrum R) ∈ support R M :=
     mem_support_iff'.2 ⟨s, fun r hr h ↦ hr (hle h)⟩
@@ -116,7 +115,7 @@ theorem exists_algHom_linearMap_ne_zero {k : Type*} [Field k] [IsAlgClosed k] [A
   obtain ⟨m, rfl⟩ := Submodule.mkQ_surjective _ y
   refine ⟨χ, fun r hr ↦ ?_, f ∘ₗ (Submodule.mkQ _).restrictScalars k,
     fun h ↦ hf (LinearMap.congr_fun h m), fun r m ↦ ?_⟩
-  · simp [χ, Ideal.Quotient.eq_zero_iff_mem.2 (hle hr)]
+  · exact RingHom.mem_ker.1 (hker.ge (hle hr))
   · have h : (Submodule.mkQ (𝔪 • (⊤ : Submodule R M))) (r • m) =
         χ r • (Submodule.mkQ (𝔪 • (⊤ : Submodule R M))) m := by
       rw [← algebraMap_smul R (χ r), ← map_smul, ← sub_eq_zero, ← map_sub, ← sub_smul,

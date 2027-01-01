@@ -228,6 +228,13 @@ theorem jacquetRepMkUpperTriangular_surjective (ρ : Representation R (GL m K) V
   obtain ⟨v, rfl⟩ := Coinvariants.mk_surjective _ y
   exact ⟨v, ρ.jacquetRepMkUpperTriangular_apply v⟩
 
+/-- The kernel of the projection `Representation.jacquetRepMkUpperTriangular` is the span of the
+vectors `u v - v` with `u` upper unitriangular. -/
+theorem ker_jacquetRepMkUpperTriangular (ρ : Representation R (GL m K) V) :
+    LinearMap.ker ρ.jacquetRepMkUpperTriangular.toLinearMap =
+      Coinvariants.ker (ρ.comp (upperUnitriangularGroup m K).subtype) :=
+  ρ.ker_jacquetRepMk
+
 /-- **The universal property of the unnormalised Jacquet module**: the torus maps from `V_𝒩` to `τ`
 are the maps from `V` to `τ` that are equivariant for the upper triangular matrices, acting on `τ`
 through their diagonal. -/

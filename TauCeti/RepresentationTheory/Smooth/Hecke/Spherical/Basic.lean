@@ -158,11 +158,12 @@ subgroup of `G` whose pro-order is invertible in the field `k`. Every character 
 Hecke functions of `(G, K)` with values in `k` is the spherical character of an irreducible smooth
 representation of `G` over `k`. -/
 theorem exists_isIrreducible_hasSphericalCharacter {k : Type u} [Field k] {G : Type v} [Group G]
-    [TopologicalSpace G] [IsTopologicalGroup G] {K : Subgroup G} [CompactSpace K]
-    [FiniteStabilizerOrbits G (G ⧸ K)] (hKo : IsOpen (K : Set G)) (hK : HasUnitProOrder k K)
+    [TopologicalSpace G] [SeparatelyContinuousMul G] {K : Subgroup G} [CompactSpace K]
+    (hKo : IsOpen (K : Set G)) (hK : HasUnitProOrder k K)
     (θ : K.HeckeFunctionAlgebra k →ₐ[k] k) :
     ∃ (W : Type (max u v)) (_ : AddCommGroup W) (_ : Module k W) (σ : Representation k G W),
       IsSmooth σ ∧ σ.IsIrreducible ∧ HasSphericalCharacter K σ θ := by
+  have := IsHeckeTriple.top_of_isCompact_of_isOpen (isCompact_iff_compactSpace.2 inferInstance) hKo
   -- `f ↦ f^ι` identifies the algebra of Hecke functions with the opposite algebra of level `K`.
   let ψ : (HeckeAlgebraLevel G K k)ᵐᵒᵖ →ₐ[k] k := θ.comp
     ((toLevelAlgEquiv K k).symm.toAlgHom.comp
