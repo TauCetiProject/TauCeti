@@ -408,8 +408,10 @@ instance isMonoidal_tildeFunctorCompPullbackIso_hom (φ : R ⟶ S) :
   let e := (tildeFunctorCompPullbackIso φ).symm
   have : NatTrans.IsMonoidal e.hom :=
     NatTrans.IsMonoidal.of_oplax _
-      (Adjunction.app_tensorUnit_comp_η_of_conjugateEquiv adj₁ adj₂ hconj)
-      (Adjunction.app_tensor_comp_δ_of_conjugateEquiv adj₁ adj₂ hconj)
+      (Adjunction.app_tensorUnit_comp_η_of_conjugateEquiv adj₁ adj₂ hconj
+        NatTrans.IsMonoidal.unit)
+      fun X Y ↦ Adjunction.app_tensor_comp_δ_of_conjugateEquiv adj₁ adj₂ hconj X Y
+        (NatTrans.IsMonoidal.tensor _ _)
   exact Iso.instIsMonoidalInvFunctor e
 
 /-- Affine base change of global sections `moduleSpecΓPullback φ` is monoidal. -/
