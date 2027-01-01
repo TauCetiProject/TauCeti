@@ -171,7 +171,7 @@ theorem actionAssocIso_hom_hom_hom (M : InvertibleSheaf X) :
       Functor.OplaxMonoidal.δ (InvertibleSheaf.pullback (pullback.snd S.hom f)) L M ⊵ₗ E.chain ≫
         (αₗ ((InvertibleSheaf.pullback (pullback.snd S.hom f)).obj L)
           ((InvertibleSheaf.pullback (pullback.snd S.hom f)).obj M) E.chain).hom :=
-  congr(($(Inserter.monoidalLeftActionStruct_actionAssocIso L M E.obj)).hom.hom).trans
+  (Inserter.actionAssocIso_hom_hom_hom L M E).trans
     (Functor.restrictMonoidalLeftAction_actionAssocIso_hom _ L M E.chain)
 
 /-- The inverse of the associativity isomorphism of the action, on the underlying chains. -/
@@ -180,7 +180,7 @@ theorem actionAssocIso_inv_hom_hom (M : InvertibleSheaf X) :
       (αₗ ((InvertibleSheaf.pullback (pullback.snd S.hom f)).obj L)
           ((InvertibleSheaf.pullback (pullback.snd S.hom f)).obj M) E.chain).inv ≫
         Functor.LaxMonoidal.μ (InvertibleSheaf.pullback (pullback.snd S.hom f)) L M ⊵ₗ E.chain :=
-  congr(($(Inserter.monoidalLeftActionStruct_actionAssocIso L M E.obj)).inv.hom).trans
+  (Inserter.actionAssocIso_inv_hom_hom L M E).trans
     (Functor.restrictMonoidalLeftAction_actionAssocIso_inv _ L M E.chain)
 
 /-- The unit isomorphism of the action, on the underlying chains. -/
@@ -188,7 +188,7 @@ theorem actionUnitIso_hom_hom_hom :
     (λₗ[InvertibleSheaf X] E).hom.hom.hom =
       Functor.OplaxMonoidal.η (InvertibleSheaf.pullback (pullback.snd S.hom f)) ⊵ₗ E.chain ≫
         (λₗ E.chain).hom :=
-  congr(($(Inserter.monoidalLeftActionStruct_actionUnitIso E.obj)).hom.hom).trans
+  (Inserter.actionUnitIso_hom_hom_hom E).trans
     (Functor.restrictMonoidalLeftAction_actionUnitIso_hom _ E.chain)
 
 /-- The inverse of the unit isomorphism of the action, on the underlying chains. -/
@@ -196,7 +196,7 @@ theorem actionUnitIso_inv_hom_hom :
     (λₗ[InvertibleSheaf X] E).inv.hom.hom =
       (λₗ E.chain).inv ≫
         Functor.LaxMonoidal.ε (InvertibleSheaf.pullback (pullback.snd S.hom f)) ⊵ₗ E.chain :=
-  congr(($(Inserter.monoidalLeftActionStruct_actionUnitIso E.obj)).inv.hom).trans
+  (Inserter.actionUnitIso_inv_hom_hom E).trans
     (Functor.restrictMonoidalLeftAction_actionUnitIso_inv _ E.chain)
 
 /-- For the first bundle `E₀` of a chain, the members of the comparison
@@ -237,7 +237,7 @@ theorem actionObj_frobeniusIso_hom_hom_app (d : σ →₀ ℤ) :
           ((E.bundle 0).obj.obj ((d + δ).mapDomain 𝔇.index))).hom ≫
         ((InvertibleSheaf.pullback (pullback.snd S.hom f)).obj L).obj ◁
           E.frobeniusIso.hom.hom.app d := by
-  have h := (frobeniusIso_hom (L ⊙ₗ E)).trans 
+  have h := (frobeniusIso_hom (L ⊙ₗ E)).trans
       (Inserter.monoidalLeftActionStruct_actionObj_hom L E.obj)
   rw [Functor.restrictLeftLinear_μₗ, ← frobeniusIso_hom E] at h
   replace h := congr(($h).hom.app d)

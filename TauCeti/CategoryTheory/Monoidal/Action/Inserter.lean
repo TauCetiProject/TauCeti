@@ -114,6 +114,36 @@ theorem proj_μₗ (c : C) (X : Inserter F G) : μₗ (proj F G) c X = 𝟙 _ :=
 @[simp]
 theorem proj_δₗ (c : C) (X : Inserter F G) : δₗ (proj F G) c X = 𝟙 _ := (rfl)
 
+section FullSubcategory
+
+/-! The structure isomorphisms of the action on a full subcategory of the inserter, such as the
+iso-inserter, are those of the action on `D`. These are not `simp` lemmas, because `simp` proves
+them. -/
+
+variable {P : ObjectProperty (Inserter F G)} [P.IsStableUnderLeftAction C]
+
+/-- The associativity isomorphism of the action, on the underlying objects of `D`. -/
+theorem actionAssocIso_hom_hom_hom (c c' : C) (X : P.FullSubcategory) :
+    (αₗ c c' X).hom.hom.hom = (αₗ c c' X.obj.obj).hom := by
+  simp
+
+/-- The inverse of the associativity isomorphism of the action, on the underlying objects. -/
+theorem actionAssocIso_inv_hom_hom (c c' : C) (X : P.FullSubcategory) :
+    (αₗ c c' X).inv.hom.hom = (αₗ c c' X.obj.obj).inv := by
+  simp
+
+/-- The unit isomorphism of the action, on the underlying objects of `D`. -/
+theorem actionUnitIso_hom_hom_hom (X : P.FullSubcategory) :
+    (λₗ[C] X).hom.hom.hom = (λₗ[C] X.obj.obj).hom := by
+  simp
+
+/-- The inverse of the unit isomorphism of the action, on the underlying objects. -/
+theorem actionUnitIso_inv_hom_hom (X : P.FullSubcategory) :
+    (λₗ[C] X).inv.hom.hom = (λₗ[C] X.obj.obj).inv := by
+  simp
+
+end FullSubcategory
+
 end Action
 
 section LeftLinear
@@ -144,8 +174,10 @@ private theorem lift_δₗ_comm (c : C) (j : J) :
 /-- The functor into the inserter given by a left-linear functor `H` and a left-linear
 transformation `H ⋙ F ⟶ H ⋙ G` is left-linear, with the lineators of `H`. -/
 instance leftLinearLift : (lift F G H η).LeftLinear C :=
+  -- The morphism of `D` underlying `(lift F G H η).map f` is `H.map f`, and the action is that on
+  -- `D`, by definition. So the axioms are those of `H`.
   .ofIso _ (fun c j ↦ mkIso (Functor.LeftLinear.μₗIso H c j).symm (by exact lift_δₗ_comm H η c j))
-    (fun f j ↦ hom_ext (δₗ_naturality_left H f j))
+    (fun _ _ f j ↦ hom_ext (δₗ_naturality_left H f j))
     (fun c _ _ f ↦ hom_ext (δₗ_naturality_right H c f))
     (fun c c' j ↦ hom_ext (δₗ_associativity H c c' j))
     (fun j ↦ hom_ext (δₗ_unitality_hom H j))
@@ -153,12 +185,12 @@ instance leftLinearLift : (lift F G H η).LeftLinear C :=
 /-- The lineator `μₗ` of a lift is that of the underlying functor. -/
 @[simp]
 theorem lift_μₗ_hom (c : C) (j : J) : (μₗ (lift F G H η) c j).hom = μₗ H c j :=
-  (rfl)
+  congrArg Hom.hom (Functor.LeftLinear.ofIso_μₗ (lift F G H η) _ _ _ _ _ c j)
 
 /-- The lineator `δₗ` of a lift is that of the underlying functor. -/
 @[simp]
 theorem lift_δₗ_hom (c : C) (j : J) : (δₗ (lift F G H η) c j).hom = δₗ H c j :=
-  (rfl)
+  congrArg Hom.hom (Functor.LeftLinear.ofIso_δₗ (lift F G H η) _ _ _ _ _ c j)
 
 end Lift
 
@@ -189,17 +221,18 @@ variable {J : Type*} [Category* J] [MonoidalLeftAction C J] (H : J ⥤ D) [H.Lef
 /-- The functor into the iso-inserter given by a left-linear functor `H` and a left-linear
 isomorphism `H ⋙ F ≅ H ⋙ G` is left-linear, with the lineators of `H`. -/
 instance leftLinearLift : (lift H η).LeftLinear C :=
+  -- This is the definition of `lift H η`.
   inferInstanceAs ((ObjectProperty.lift _ (Inserter.lift F G H η.hom) _).LeftLinear C)
 
 /-- The lineator `μₗ` of a lift is that of the underlying functor. -/
 @[simp]
 theorem lift_μₗ_hom_hom (c : C) (j : J) : (μₗ (lift H η) c j).hom.hom = μₗ H c j :=
-  (rfl)
+  lift_μₗ_hom H η.hom c j
 
 /-- The lineator `δₗ` of a lift is that of the underlying functor. -/
 @[simp]
 theorem lift_δₗ_hom_hom (c : C) (j : J) : (δₗ (lift H η) c j).hom.hom = δₗ H c j :=
-  (rfl)
+  lift_δₗ_hom H η.hom c j
 
 end IsoInserter
 

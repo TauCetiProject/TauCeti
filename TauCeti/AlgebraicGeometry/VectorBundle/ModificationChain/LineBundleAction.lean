@@ -172,7 +172,7 @@ with identity lineators. -/
 instance bundleFunctorLeftLinear (j : Fin (k + 1)) :
     (bundleFunctor n U j).LeftLinear (InvertibleSheaf X) :=
   .ofIso _ (fun L C ↦ Iso.refl (L ⊙ₗ C.bundle j))
-    (fun _ _ ↦ (Category.comp_id _).trans (Category.id_comp _).symm)
+    (fun _ _ _ _ ↦ (Category.comp_id _).trans (Category.id_comp _).symm)
     (fun _ _ _ _ ↦ (Category.comp_id _).trans (Category.id_comp _).symm)
     (fun L M C ↦ Category.comp_eq_comp_comp_of_eq_id rfl rfl
       (actionHomRight_id L (M ⊙ₗ C.bundle j)) rfl)
@@ -182,13 +182,13 @@ instance bundleFunctorLeftLinear (j : Fin (k + 1)) :
 @[simp]
 lemma bundleFunctor_μₗ (j : Fin (k + 1)) (L : InvertibleSheaf X) (C : ModificationChain n U) :
     μₗ (bundleFunctor n U j) L C = 𝟙 (L ⊙ₗ C.bundle j) :=
-  (rfl)
+  Functor.LeftLinear.ofIso_μₗ (bundleFunctor n U j) _ _ _ _ _ L C
 
 /-- The lineator `δₗ` of `bundleFunctor` is the identity. -/
 @[simp]
 lemma bundleFunctor_δₗ (j : Fin (k + 1)) (L : InvertibleSheaf X) (C : ModificationChain n U) :
     δₗ (bundleFunctor n U j) L C = 𝟙 (L ⊙ₗ C.bundle j) :=
-  (rfl)
+  Functor.LeftLinear.ofIso_δₗ (bundleFunctor n U j) _ _ _ _ _ L C
 
 section Functoriality
 

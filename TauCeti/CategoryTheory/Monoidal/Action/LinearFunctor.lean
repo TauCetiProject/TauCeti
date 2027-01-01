@@ -212,12 +212,11 @@ lemma ofOplaxLeftLinear_toOplaxLeftLinear (F : D ⥤ D') [inst : F.OplaxLeftLine
 /-- A functor `F` with isomorphisms `F (c ⊙ₗ d) ≅ c ⊙ₗ F d` is left-linear if these are natural and
 compatible with the associativity and unit isomorphisms of the actions. They are the oplax
 lineators, and their inverses are the lax ones. -/
--- The body is exposed so that the lineators are the given isomorphisms by definition.
-@[expose, instance_reducible]
+@[instance_reducible]
 def ofIso (F : D ⥤ D') (e : ∀ (c : C) (d : D), F.obj (c ⊙ₗ d) ≅ c ⊙ₗ F.obj d)
-    (naturality_left : ∀ {c c' : C} (f : c ⟶ c') (d : D),
+    (naturality_left : ∀ ⦃c c' : C⦄ (f : c ⟶ c') (d : D),
       F.map (f ⊵ₗ d) ≫ (e c' d).hom = (e c d).hom ≫ f ⊵ₗ F.obj d)
-    (naturality_right : ∀ (c : C) {d d' : D} (f : d ⟶ d'),
+    (naturality_right : ∀ (c : C) ⦃d d' : D⦄ (f : d ⟶ d'),
       F.map (c ⊴ₗ f) ≫ (e c d').hom = (e c d).hom ≫ c ⊴ₗ F.map f)
     (associativity : ∀ (c c' : C) (d : D),
       (e (c ⊗ c') d).hom ≫ (αₗ c c' (F.obj d)).hom =
@@ -225,8 +224,8 @@ def ofIso (F : D ⥤ D') (e : ∀ (c : C) (d : D), F.obj (c ⊙ₗ d) ≅ c ⊙�
     (unitality : ∀ d : D, (e (𝟙_ C) d).hom ≫ (λₗ (F.obj d)).hom = F.map (λₗ d).hom) :
     F.LeftLinear C where
   δₗ c d := (e c d).hom
-  δₗ_naturality_left := naturality_left
-  δₗ_naturality_right := naturality_right
+  δₗ_naturality_left f d := naturality_left f d
+  δₗ_naturality_right c _ _ f := naturality_right c f
   δₗ_associativity := associativity
   δₗ_unitality_inv d := by
     rw [← cancel_mono (λₗ (F.obj d)).hom, Category.assoc, unitality, ← F.map_comp]
@@ -242,6 +241,38 @@ def ofIso (F : D ⥤ D') (e : ∀ (c : C) (d : D), F.obj (c ⊙ₗ d) ≅ c ⊙�
   μₗ_unitality d := by rw [Iso.eq_inv_comp, unitality]
   μₗ_comp_δₗ c d := (e c d).inv_hom_id
   δₗ_comp_μₗ c d := (e c d).hom_inv_id
+
+/-- The oplax lineators of `ofIso` are the given isomorphisms. -/
+@[simp]
+lemma ofIso_δₗ (F : D ⥤ D') (e : ∀ (c : C) (d : D), F.obj (c ⊙ₗ d) ≅ c ⊙ₗ F.obj d)
+    (naturality_left : ∀ ⦃c c' : C⦄ (f : c ⟶ c') (d : D),
+      F.map (f ⊵ₗ d) ≫ (e c' d).hom = (e c d).hom ≫ f ⊵ₗ F.obj d)
+    (naturality_right : ∀ (c : C) ⦃d d' : D⦄ (f : d ⟶ d'),
+      F.map (c ⊴ₗ f) ≫ (e c d').hom = (e c d).hom ≫ c ⊴ₗ F.map f)
+    (associativity : ∀ (c c' : C) (d : D),
+      (e (c ⊗ c') d).hom ≫ (αₗ c c' (F.obj d)).hom =
+        F.map (αₗ c c' d).hom ≫ (e c (c' ⊙ₗ d)).hom ≫ c ⊴ₗ (e c' d).hom)
+    (unitality : ∀ d : D, (e (𝟙_ C) d).hom ≫ (λₗ (F.obj d)).hom = F.map (λₗ d).hom)
+    (c : C) (d : D) :
+    letI := ofIso F e naturality_left naturality_right associativity unitality
+    δₗ F c d = (e c d).hom :=
+  (rfl)
+
+/-- The lax lineators of `ofIso` are the inverses of the given isomorphisms. -/
+@[simp]
+lemma ofIso_μₗ (F : D ⥤ D') (e : ∀ (c : C) (d : D), F.obj (c ⊙ₗ d) ≅ c ⊙ₗ F.obj d)
+    (naturality_left : ∀ ⦃c c' : C⦄ (f : c ⟶ c') (d : D),
+      F.map (f ⊵ₗ d) ≫ (e c' d).hom = (e c d).hom ≫ f ⊵ₗ F.obj d)
+    (naturality_right : ∀ (c : C) ⦃d d' : D⦄ (f : d ⟶ d'),
+      F.map (c ⊴ₗ f) ≫ (e c d').hom = (e c d).hom ≫ c ⊴ₗ F.map f)
+    (associativity : ∀ (c c' : C) (d : D),
+      (e (c ⊗ c') d).hom ≫ (αₗ c c' (F.obj d)).hom =
+        F.map (αₗ c c' d).hom ≫ (e c (c' ⊙ₗ d)).hom ≫ c ⊴ₗ (e c' d).hom)
+    (unitality : ∀ d : D, (e (𝟙_ C) d).hom ≫ (λₗ (F.obj d)).hom = F.map (λₗ d).hom)
+    (c : C) (d : D) :
+    letI := ofIso F e naturality_left naturality_right associativity unitality
+    μₗ F c d = (e c d).inv :=
+  (rfl)
 
 section comp
 

@@ -214,7 +214,7 @@ theorem actionObj_frobeniusIso (L : InvertibleSheaf X) (E : GlobalShtuka ha c n 
     (L ⊙ₗ E).frobeniusIso = L.tensorPullbackIsoOfEq
       (partialFrobenius_fst (IsPullback.of_hasPullback S.hom f).flip ha) E.frobeniusIso :=
   Iso.ext <| by
-    have h := (frobeniusIso_hom (L ⊙ₗ E)).trans 
+    have h := (frobeniusIso_hom (L ⊙ₗ E)).trans
       (Inserter.monoidalLeftActionStruct_actionObj_hom L E.obj)
     rw [bundleFunctorCompFrobeniusTwist_δₗ, bundleFunctorCompToFiniteLocallyFree_μₗ,
       ← frobeniusIso_hom E] at h
@@ -240,7 +240,7 @@ theorem actionAssocIso_hom_hom_hom_app (L M : InvertibleSheaf X) (E : GlobalShtu
       (E.chain.bundle j).obj ≫ (α_ ((InvertibleSheaf.pullbackSnd f S).obj L)
         ((InvertibleSheaf.pullbackSnd f S).obj M) (E.chain.bundle j).obj).hom :=
   (congrArg (ModificationChain.Hom.app · j)
-    congr(($(Inserter.monoidalLeftActionStruct_actionAssocIso L M E.obj)).hom.hom)).trans
+    (Inserter.actionAssocIso_hom_hom_hom L M E)).trans
     (chainAction_actionAssocIso_hom_app L M E.chain j)
 
 /-- The inverse of the associativity isomorphism of the action, on every bundle. -/
@@ -250,7 +250,7 @@ theorem actionAssocIso_inv_hom_hom_app (L M : InvertibleSheaf X) (E : GlobalShtu
       ((InvertibleSheaf.pullbackSnd f S).obj M) (E.chain.bundle j).obj).inv ≫
         μ (InvertibleSheaf.pullbackSnd f S) L M ▷ (E.chain.bundle j).obj :=
   (congrArg (ModificationChain.Hom.app · j)
-    congr(($(Inserter.monoidalLeftActionStruct_actionAssocIso L M E.obj)).inv.hom)).trans
+    (Inserter.actionAssocIso_inv_hom_hom L M E)).trans
     (chainAction_actionAssocIso_inv_app L M E.chain j)
 
 /-- On every bundle, the unit isomorphism of the action is the unit comparison of the pullback of
@@ -260,7 +260,7 @@ theorem actionUnitIso_hom_hom_hom_app (E : GlobalShtuka ha c n x) (j : Fin (m + 
       η (InvertibleSheaf.pullbackSnd f S) ▷ (E.chain.bundle j).obj ≫
         (λ_ (E.chain.bundle j).obj).hom :=
   (congrArg (ModificationChain.Hom.app · j)
-    congr(($(Inserter.monoidalLeftActionStruct_actionUnitIso E.obj)).hom.hom)).trans
+    (Inserter.actionUnitIso_hom_hom_hom E)).trans
     (chainAction_actionUnitIso_hom_app E.chain j)
 
 /-- The inverse of the unit isomorphism of the action, on every bundle. -/
@@ -269,7 +269,7 @@ theorem actionUnitIso_inv_hom_hom_app (E : GlobalShtuka ha c n x) (j : Fin (m + 
       (λ_ (E.chain.bundle j).obj).inv ≫
         ε (InvertibleSheaf.pullbackSnd f S) ▷ (E.chain.bundle j).obj :=
   (congrArg (ModificationChain.Hom.app · j)
-    congr(($(Inserter.monoidalLeftActionStruct_actionUnitIso E.obj)).inv.hom)).trans
+    (Inserter.actionUnitIso_inv_hom_hom E)).trans
     (chainAction_actionUnitIso_inv_app E.chain j)
 
 section Restrict
@@ -279,6 +279,7 @@ variable {J : Type w'} [Fintype J] {d : J → Fin m} {y : J → (S ⟶ Over.mk f
 /-- The functor forgetting the Frobenius isomorphism is left-linear for the action of line bundles
 on `X`. -/
 local instance : (forget ha c n x).LeftLinear (InvertibleSheaf X) :=
+  -- This is the definition of `forget`.
   inferInstanceAs (((isGlobalShtuka ha c n x).ι ⋙ Inserter.proj _ _).LeftLinear (InvertibleSheaf X))
 
 /-- Shrinking the opens of a chain is left-linear for the action of line bundles on `X`. -/
@@ -418,7 +419,7 @@ private theorem ofBundleActionObjIso_inv_app (L : InvertibleSheaf X) (V : FixedR
 @[no_expose]
 instance ofBundleLeftLinear : (ofBundle ha c n x).LeftLinear (InvertibleSheaf X) :=
   .ofIso _ ofBundleActionObjIso
-    (fun u V ↦ hom_ext fun j ↦ by
+    (fun _ _ u V ↦ hom_ext fun j ↦ by
       simp only [comp_hom_hom_app, ofBundleActionObjIso_hom_app, ofBundle_map_hom_hom_app,
         actionHomLeft_hom_hom, ModificationChain.actionHomLeft_app, FixedRank.actionHomLeft_hom]
       exact FiniteLocallyFreeSheaf.pullbackLineBundleTensorIso_hom_naturality_left _ u V.obj)
@@ -444,7 +445,8 @@ to `S × X`. -/
 theorem ofBundle_δₗ_hom_hom_app (L : InvertibleSheaf X) (V : FixedRank X n) (j : Fin (m + 1)) :
     (δₗ (ofBundle ha c n x) L V).hom.hom.app j =
       (FiniteLocallyFreeSheaf.pullbackLineBundleTensorIso (pullback.snd S.hom f) L V.obj).hom :=
-  ofBundleActionObjIso_hom_app L V j
+  congr(($(Functor.LeftLinear.ofIso_δₗ (ofBundle ha c n x) _ _ _ _ _ L V)).hom.hom.app j).trans
+    (ofBundleActionObjIso_hom_app L V j)
 
 /-- On every bundle the comparison `L_S ⊗ V_S ⟶ (L ⊗ V)_S` is the inverse tensor comparison of the
 pullback to `S × X`. -/
@@ -452,7 +454,8 @@ pullback to `S × X`. -/
 theorem ofBundle_μₗ_hom_hom_app (L : InvertibleSheaf X) (V : FixedRank X n) (j : Fin (m + 1)) :
     (μₗ (ofBundle ha c n x) L V).hom.hom.app j =
       (FiniteLocallyFreeSheaf.pullbackLineBundleTensorIso (pullback.snd S.hom f) L V.obj).inv :=
-  ofBundleActionObjIso_inv_app L V j
+  congr(($(Functor.LeftLinear.ofIso_μₗ (ofBundle ha c n x) _ _ _ _ _ L V)).hom.hom.app j).trans
+    (ofBundleActionObjIso_inv_app L V j)
 
 end OfBundle
 
