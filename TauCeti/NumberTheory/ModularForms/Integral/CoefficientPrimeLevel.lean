@@ -87,13 +87,17 @@ private theorem exists_mem_cuspFormCharSpace_qExpansion_eq_map_and_map_eq_of_mul
 /-- The trace step from level `M` with `M / ℓ = N`, with the level `N` of the output as a
 variable. -/
 private theorem exists_mem_cuspFormCharSpace_qExpansion_eq_map_and_map_eq_of_div_eq
-    {M : ℕ} [NeZero M] (hℓ : ℓ.Prime) (hℓM : ℓ ∥ M) (hMN : M / ℓ = N) (hNM : N ∣ M)
+    {M : ℕ} (hℓ : ℓ.Prime) (hℓM : ℓ ∥ M) (hMN : M / ℓ = N) (hNM : N ∣ M)
     {χ : (ZMod N)ˣ →* ℂˣ} {k : ℤ} {f : CuspForm ((Gamma1 M).map (mapGL ℝ)) k}
     (hf : f ∈ cuspFormCharSpace k (χ.comp (ZMod.unitsMap hNM)))
     {F : (integralClosure ℤ ℂ)⟦X⟧} (hF : qExpansion 1 f = F.map (algebraMap _ ℂ))
     (red : integralClosure ℤ ℂ →+* R) [CharP R ℓ] :
     ∃ k' : ℤ, ∃ g ∈ cuspFormCharSpace (N := N) k' χ, ∃ G : (integralClosure ℤ ℂ)⟦X⟧,
       qExpansion 1 g = G.map (algebraMap _ ℂ) ∧ G.map red = F.map red := by
+  -- `ℓ ∥ 0` would force `ℓ = 1`
+  have : NeZero M := ⟨by
+    rintro rfl
+    exact hℓ.ne_one (by simpa using hℓM.coprime)⟩
   subst hMN
   obtain ⟨i, g, hg, G, hG, hGF⟩ :=
     exists_mem_cuspFormCharSpace_qExpansion_eq_map_and_map_eq_of_isExactDivisor hℓ hℓM hf hF red
@@ -134,7 +138,6 @@ theorem exists_mem_cuspFormCharSpace_qExpansion_eq_map_and_map_eq_of_mul_pow_of_
     exists_mem_cuspFormCharSpace_qExpansion_eq_map_and_map_eq_of_pow_succ hℓ r hf₁
       (algebraMap _ ℂ) hF₁ τ τO hτO red hred
   -- Step 4: the trace from `Γ₁(N) ∩ Γ₀(ℓ)` down to `Γ₁(N)`
-  have : NeZero (N * ℓ) := ⟨mul_ne_zero (NeZero.ne N) hℓ.ne_zero⟩
   obtain ⟨k₃, f₃, hf₃, F₃, hF₃, hF₃F₂⟩ :=
     exists_mem_cuspFormCharSpace_qExpansion_eq_map_and_map_eq_of_div_eq hℓ
       ⟨dvd_mul_left ℓ N, by rwa [Nat.mul_div_cancel _ hℓ.pos]⟩ (Nat.mul_div_cancel _ hℓ.pos)
