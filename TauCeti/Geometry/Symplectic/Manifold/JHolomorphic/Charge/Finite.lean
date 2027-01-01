@@ -41,6 +41,8 @@ contradiction.
 * `TauCeti.PositiveCohomologyAssignment.exists_pos_forall_finite_preimage_of_chart`: a small
   `J`-holomorphic disc in a chart, with derivative close to one nonzero complex linear map, meets
   `Z` in a finite set if it meets it in a compact set.
+* `TauCeti.PositiveCohomologyAssignment.exists_pos_forall_finite_preimage_comp_mul`: the same for
+  the rescaled discs `z ↦ v (R z)` of a `J`-holomorphic disc `v` of radius `ε` and `0 < R < ε`.
 * `TauCeti.PositiveCohomologyAssignment.exists_pos_forall_finite_preimage_leaf`: small discs in the
   leaves of a foliation, near its centre, meet `Z` in finite sets if they meet it in compact sets.
 
@@ -265,6 +267,51 @@ theorem exists_pos_forall_finite_preimage_of_chart (hE : 4 ≤ finrank ℝ E) (h
   · rw [dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg ht.1]
     exact (mul_le_of_le_one_left (norm_nonneg _) ht.2).trans (huV z (hsub hz))
 
+/-- **Rescaled pseudoholomorphic discs meet the support finitely often, if compactly.** Under the
+hypotheses of `TauCeti.PositiveCohomologyAssignment.exists_pos_forall_finite_preimage_of_chart`,
+there are `r > 0` and `κ > 0` with the following property. Let `v` be a `C¹` disc of radius `ε` in
+the chart at `y` that satisfies the Cauchy–Riemann equation for `J` read in the chart. Suppose that
+`v` stays within `r` of the image of `y`, and that its derivative differs by less than
+`min 1 (κ ‖L‖)` from one nonzero map `L : ℂ → E` that is complex linear for the structure at `y`,
+where `ε (‖L‖ + 1) ≤ r`. If, for `0 < R < ε`, the disc `σ z = v (R z)` in `Y` meets `Z` in a compact
+set, it meets `Z` in a finite set. -/
+theorem exists_pos_forall_finite_preimage_comp_mul (hE : 4 ≤ finrank ℝ E) (hZc : IsClosed Z)
+    {U : Set Y} (hU : U ∈ 𝓝 y) (hZ : μH[2] (extChartAt I y '' (Z ∩ U)) ≠ ⊤) :
+    ∃ r > 0, ∃ κ > 0, ∀ (v : ℂ → E) (L : ℂ →L[ℝ] E), L ≠ 0 →
+      L 1 + J.inChart y (extChartAt I y y) (L Complex.I) = 0 → ∀ ε : ℝ, ε * (‖L‖ + 1) ≤ r →
+      ContDiffOn ℝ 1 v (ball 0 ε) →
+      (∀ z ∈ ball (0 : ℂ) ε, fderiv ℝ v z 1 + J.inChart y (v z) (fderiv ℝ v z Complex.I) = 0) →
+      (∀ z ∈ ball (0 : ℂ) ε, v z ∈ ball (extChartAt I y y) r ∧
+        ‖fderiv ℝ v z - L‖ < min 1 (κ * ‖L‖)) →
+      ∀ R : ℝ, 0 < R → R < ε → ∀ σ : C(𝔻, Y), (∀ z : 𝔻, σ z = (extChartAt I y).symm (v (R * z))) →
+        IsCompact (σ ⁻¹' Z) → (σ ⁻¹' Z).Finite := by
+  obtain ⟨r, hr, κ, hκ, H⟩ := A.exists_pos_forall_finite_preimage_of_chart hE hZc hU hZ
+  refine ⟨r, hr, κ, hκ, fun v L hL hLJ ε hε hv hvCR hvr R hR hRε σ hσ hK ↦ ?_⟩
+  have hRz {z : ℂ} (hz : z ∈ ball (0 : ℂ) 1) : (R : ℂ) * z ∈ ball (0 : ℂ) ε := by
+    rw [mem_ball_zero_iff] at hz ⊢
+    rw [norm_mul, Complex.norm_of_nonneg hR.le]
+    exact (mul_le_of_le_one_right hR.le hz.le).trans_lt hRε
+  have hd (z : ℂ) : fderiv ℝ (fun z ↦ v (R * z)) z = R • fderiv ℝ v (R * z) := by
+    simpa only [Complex.real_smul] using fderiv_comp_smul (𝕜 := ℝ) (f := v) (c := R) (x := z)
+  have hRn (T : ℂ →L[ℝ] E) : ‖R • T‖ = R * ‖T‖ := by rw [norm_smul, Real.norm_of_nonneg hR.le]
+  have hlt (z : ℂ) (hz : z ∈ ball (0 : ℂ) 1) := lt_min_iff.1 (hvr _ (hRz hz)).2
+  refine H (fun z ↦ v (R * z)) (R • L) (smul_ne_zero hR.ne' hL) ?_
+    (hv.comp (by fun_prop) fun z hz ↦ hRz hz)
+    (fun z hz ↦ mem_ball_iff_norm.1 (hvr _ (hRz hz)).1) (fun z hz ↦ ?_) (fun z hz ↦ ?_)
+    (fun z hz ↦ ?_) σ hσ hK
+  · simp only [smul_apply, map_smul, ← smul_add, hLJ, smul_zero]
+  · have hR1 : R * (‖L‖ + 1) ≤ r := le_trans (by gcongr) hε
+    rw [hd z, hRn]
+    refine le_trans ?_ hR1
+    gcongr
+    linarith [norm_le_norm_add_norm_sub' (fderiv ℝ v (R * z)) L, (hlt z hz).1]
+  · rw [hd z]
+    simp only [smul_apply, map_smul, ← smul_add]
+    rw [hvCR _ (hRz hz), smul_zero]
+  · rw [hd z, ← smul_sub, hRn, hRn, mul_left_comm]
+    gcongr
+    exact (hlt z hz).2.le
+
 end PositiveCohomologyAssignment
 
 namespace PositiveCohomologyAssignment
@@ -288,51 +335,36 @@ theorem exists_pos_forall_finite_preimage_leaf (hE : 4 ≤ finrank ℝ E) (hZc :
     (hZ : μH[2] (extChartAt I (e 0) '' (Z ∩ U)) ≠ ⊤) :
     ∃ δ > 0, ∀ w : N, ‖w‖ < δ → ∀ R : ℝ, 0 < R → R < δ → ∀ σ : C(𝔻, Y),
       (∀ z : 𝔻, σ z = e (w, R • (z : ℂ))) → IsCompact (σ ⁻¹' Z) → (σ ⁻¹' Z).Finite := by
-  obtain ⟨r, hr, κ, hκ, H⟩ := A.exists_pos_forall_finite_preimage_of_chart hE hZc hU hZ
+  obtain ⟨r, hr, κ, hκ, H⟩ := A.exists_pos_forall_finite_preimage_comp_mul hE hZc hU hZ
   set L := IsDiscFoliation.leafDeriv I e (e 0) 0
   have h0 : (0 : N × ℂ) ∈ IsDiscFoliation.chartSource I e (e 0) := h.zero_mem_chartSource
   have hL : L ≠ 0 := h.leafDeriv_ne_zero h0
   obtain ⟨δ, hδ, hball⟩ := h.exists_pos_forall_dist_leafDeriv_lt hr
     (ε := min 1 (κ * ‖L‖)) (by positivity)
-  refine ⟨min δ (min 1 (r / (‖L‖ + 1))), by positivity, fun w hw R hR hRδ σ hσ hK ↦ ?_⟩
-  have hR1 : R * (‖L‖ + 1) ≤ r := by
-    rw [← le_div_iff₀ (by positivity)]
-    exact (hRδ.trans_le ((min_le_right _ _).trans (min_le_right _ _))).le
-  have hp (z : ℂ) (hz : z ∈ ball (0 : ℂ) 1) := hball (w, R • z) (by
-    rw [mem_ball_zero_iff, Prod.norm_mk, norm_smul, Real.norm_of_nonneg hR.le]
-    exact max_lt (hw.trans_le (min_le_left _ _)) ((mul_le_of_le_one_right hR.le
-      (mem_ball_zero_iff.1 hz).le).trans_lt (hRδ.trans_le (min_le_left _ _))))
-  have hd (z : ℂ) (hz : z ∈ ball (0 : ℂ) 1) :
-      fderiv ℝ (fun z ↦ extChartAt I (e 0) (e (w, R • z))) z =
-        R • IsDiscFoliation.leafDeriv I e (e 0) (w, R • z) := by
-    refine ((h.hasFDerivAt_leaf (hp z hz).1).comp z
-      ((hasFDerivAt_id z).const_smul R)).fderiv.trans ?_
-    ext v
-    simp
-  have hRn (T : ℂ →L[ℝ] E) : ‖R • T‖ = R * ‖T‖ := by rw [norm_smul, Real.norm_of_nonneg hR.le]
-  refine H (fun z ↦ extChartAt I (e 0) (e (w, R • z))) (R • L) (smul_ne_zero hR.ne' hL) ?_ ?_
-    (fun z hz ↦ ?_) (fun z hz ↦ ?_) (fun z hz ↦ ?_) (fun z hz ↦ ?_) σ (fun z ↦ ?_) hK
-  · rw [smul_apply, smul_apply, map_smul, ← smul_add]
-    exact (congrArg (R • ·) (h.leafDeriv_cauchyRiemann h0)).trans (smul_zero R)
-  · exact (h.contDiffOn_chart (y := e 0)).comp
-      (contDiff_const.prodMk (contDiff_const_smul R)).contDiffOn fun z hz ↦ (hp z hz).1
-  · exact (dist_eq_norm _ _).symm.trans_lt (hp z hz).2.1
-  · have h1 := (lt_min_iff.1 (hp z hz).2.2).1
-    rw [dist_eq_norm] at h1
-    rw [hd z hz, hRn]
-    refine le_trans ?_ hR1
-    gcongr
-    linarith [norm_le_norm_add_norm_sub' (IsDiscFoliation.leafDeriv I e (e 0) (w, R • z)) L]
-  · have h1 := h.leafDeriv_cauchyRiemann (hp z hz).1
-    rw [hd z hz]
-    simp only [smul_apply, map_smul, ← smul_add]
-    rw [h1, smul_zero]
-  · have h1 := (lt_min_iff.1 (hp z hz).2.2).2
-    rw [dist_eq_norm] at h1
-    rw [hd z hz, ← smul_sub, hRn, hRn, mul_left_comm]
-    gcongr
-  · rw [hσ, (extChartAt I (e 0)).left_inv
-      (IsDiscFoliation.mem_chartSource_iff.1 (hp z (mem_ball_zero_iff.2 z.norm_lt_one)).1).2]
+  set ε := min δ (r / (‖L‖ + 1))
+  refine ⟨ε, lt_min hδ (by positivity), fun w hw R hR hRε σ hσ hK ↦ ?_⟩
+  -- The leaf through `w`, read in the chart at `e 0`, on the disc of radius `ε`.
+  have hp (z : ℂ) (hz : z ∈ ball (0 : ℂ) ε) := hball (w, z) (by
+    rw [mem_ball_zero_iff, Prod.norm_mk]
+    exact max_lt (hw.trans_le (min_le_left _ _)) ((mem_ball_zero_iff.1 hz).trans_le
+      (min_le_left _ _)))
+  have hd (z : ℂ) (hz : z ∈ ball (0 : ℂ) ε) :
+      fderiv ℝ (fun z ↦ extChartAt I (e 0) (e (w, z))) z =
+        IsDiscFoliation.leafDeriv I e (e 0) (w, z) :=
+    (h.hasFDerivAt_leaf (hp z hz).1).fderiv
+  refine H (fun z ↦ extChartAt I (e 0) (e (w, z))) L hL (h.leafDeriv_cauchyRiemann h0) ε
+    ((le_div_iff₀ (by positivity)).1 (min_le_right _ _))
+    ((h.contDiffOn_chart (y := e 0)).comp (contDiff_const.prodMk contDiff_id).contDiffOn
+      fun z hz ↦ (hp z hz).1) (fun z hz ↦ ?_) (fun z hz ↦ ?_) R hR hRε σ (fun z ↦ ?_) hK
+  · rw [hd z hz]
+    exact h.leafDeriv_cauchyRiemann (hp z hz).1
+  · rw [hd z hz, ← dist_eq_norm]
+    exact ⟨(hp z hz).2.1, (hp z hz).2.2⟩
+  · have hz : R • (z : ℂ) ∈ ball (0 : ℂ) ε := by
+      rw [mem_ball_zero_iff, norm_smul, Real.norm_of_nonneg hR.le]
+      exact (mul_le_of_le_one_right hR.le z.norm_lt_one.le).trans_lt hRε
+    rw [hσ, ← Complex.real_smul, (extChartAt I (e 0)).left_inv
+      (IsDiscFoliation.mem_chartSource_iff.1 (hp _ hz).1).2]
 
 end PositiveCohomologyAssignment
 
