@@ -56,6 +56,8 @@ For the upper triangular subgroup of `GL₂` this gives `δ_P(p) = |p₀| / |p�
   of `δ_P`.
 * `Units.blockModulusChar_id`: for the upper triangular subgroup the character is
   `TauCeti.borelModulusChar` of the diagonal entries.
+* `TauCeti.blockModulusChar_apply_eq_normalizedAbsCpowCharacter`: for `u = q ^ s` in `ℂ` the
+  character is `p ↦ |det(Ad(p) | 𝔫)| ^ s`.
 * `TauCeti.blockModulusChar_fin_two_apply_inclusion`: for `GL₂` the character for the positive
   square root of `q` is `diag(α, β) ↦ |α/β|^{1/2}` on the diagonal subgroup.
 * `Units.isSmoothCharacter_blockModulusChar`: the character is smooth.
@@ -271,6 +273,16 @@ theorem val_blockModulusChar_eq_normalizedAbsoluteValue {K : Type*} [DivisionSem
   (Subgroup.val_modulusChar_eq_conjModulus _ _ _ hu p).trans <|
     congrArg _ (conjModulus_unitriangularSubgroup p)
 
+/-- **Complex powers of the modulus character**: if `r = q ^ s` for the order `q` of the residue
+field, the modulus character for `r` is `p ↦ |det(Ad(p) | 𝔫)| ^ s`. For `s = 1 / 2` this is
+`δ_P^{1/2}`. -/
+theorem blockModulusChar_apply_eq_normalizedAbsCpowCharacter {r : ℂˣ} {s : ℂ}
+    (hr : (r : ℂ) = (Nat.card 𝓀[F] : ℂ) ^ s) (p : blockTriangularGroup F b) :
+    blockModulusChar F b r p = normalizedAbsCpowCharacter F s (blockRadicalAdDet F b p) := by
+  ext
+  rw [Units.blockModulusChar_apply, coe_normalizedAbsCpowCharacter_apply_eq_zpow]
+  simp [hr, Complex.cpow_neg]
+
 /-- **The square root of the modulus character of the upper triangular subgroup of `GL₂(F)`** is
 `diag(α, β) ↦ |α/β|^{1/2}` on the diagonal subgroup, for the positive square root `r` of the order
 of the residue field. -/
@@ -288,10 +300,8 @@ theorem blockModulusChar_fin_two_apply_inclusion {r : ℂˣ}
           (UpperTriangularGroup.diagonalHom t) := Subtype.ext (by simp)
   have ht : borelModulusChar (MonoidHom.id Fˣ) t = t 0 / t 1 := by
     simp [borelModulusChar_eq_prod_zpow_fin, div_eq_mul_inv]
-  rw [ContinuousMulEquiv.symm_apply_apply, h, Units.blockModulusChar_apply, blockRadicalAdDet_id,
+  rw [ContinuousMulEquiv.symm_apply_apply, h,
+    blockModulusChar_apply_eq_normalizedAbsCpowCharacter hr, blockRadicalAdDet_id,
     UpperTriangularGroup.diag_diagonalHom, ht]
-  ext
-  rw [coe_normalizedAbsCpowCharacter_apply_eq_zpow]
-  simp [hr, Complex.cpow_neg]
 
 end TauCeti

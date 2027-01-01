@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
 public import TauCeti.RepresentationTheory.Smooth.Induction.Normalized.GeneralLinear
 public import TauCeti.RepresentationTheory.Smooth.TraceDistribution.Induction
 import Mathlib.MeasureTheory.Measure.Haar.Basic
-import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
 import TauCeti.NumberTheory.LocalField.Haar.ParabolicModulus
 import TauCeti.NumberTheory.LocalField.ParabolicQuotient
 import TauCeti.Topology.Algebra.Group.Units
@@ -165,7 +164,7 @@ theorem traceDistribution_normalizedParabolicIndGL_obj (hG : HasCofinalUnitProOr
     (leviSubgroup_le_normalizer_unitriangularSubgroup F b) (leviProdUnitriangularHomeomorph b F)
     coe_leviProdUnitriangularHomeomorph_apply (inflation_obj_ρ_apply_one.{u, v, v', w} r W)
     (isOpen_integralGL_integer F m) hPK (fun a n h ↦ ?_) μ μM μN κ f).trans ?_
-  · have := leviProjection_mem_integralGL_integer
+  · have := leviProjection_mem_integralGL
       (p := leviProdUnitriangularHomeomorph b F (a, n)) (by simpa using h)
     rwa [leviProjection_leviProdUnitriangularHomeomorph] at this
   · -- Restriction and twisting only change the action, so the trace is that on the module `W.obj`.

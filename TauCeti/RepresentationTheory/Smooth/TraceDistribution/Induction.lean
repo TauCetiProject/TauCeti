@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Group.OpenSubgroup.Compact
 import TauCeti.MeasureTheory.Group.OpenSubgroup.Product
 import TauCeti.MeasureTheory.Group.OpenSubgroup.Quotient
+import TauCeti.MeasureTheory.Group.Prod
 import TauCeti.MeasureTheory.Integral.Bochner.LocallyConstant
 import TauCeti.MeasureTheory.Measure.Haar.SemidirectGraph
 import TauCeti.RepresentationTheory.Smooth.Averaging
@@ -20,14 +21,16 @@ import TauCeti.RepresentationTheory.Smooth.FiniteDimensional
 import TauCeti.RepresentationTheory.Smooth.Induction.Admissible
 import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.LocallyConstant.CompactSupport.OpenClosed
+import TauCeti.Topology.Maps.IsClosedEmbedding
 
 /-!
 # The trace distribution of a smoothly induced representation
 
-Let `G` be a locally profinite group, `H` a closed subgroup and `K` a compact open subgroup with
-`G = H K`, and let `σ` be a finite-dimensional smooth representation of `H` over `𝕜 = ℝ` or `ℂ`.
-This file computes the trace distribution of the smooth induction `Ind_H^G σ` in terms of the
-character of `σ`: for a test function `f` and Haar measures `μ`, `ν` and `κ` on `G`, `H` and `K`,
+Let `G` be a second countable locally profinite group, `H` a closed subgroup and `K` a compact open
+subgroup with `G = H K`, and let `σ` be a finite-dimensional smooth representation of `H` over
+`𝕜 = ℝ` or `ℂ`. This file computes the trace distribution of the smooth induction `Ind_H^G σ` in
+terms of the character of `σ`: for a test function `f` and Haar measures `μ`, `ν` and `κ` on `G`,
+`H` and `K`,
 
 `tr (Ind_H^G σ)(f, μ) = μ(K) / (κ(K) ν(H ∩ K)) ∫_H tr σ(h) ∫_K f(k⁻¹ h k) dκ(k) dν(h)`
 
@@ -136,10 +139,17 @@ private def evalInvariants (X : SmoothRep.{max v w} A H) (K : OpenSubgroup G) (y
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
+/-- `evalInvariants` is evaluation, by definition. -/
+private theorem evalInvariants_apply (X : SmoothRep.{max v w} A H) (K : OpenSubgroup G) (y : G)
+    (w : invariants (((indFunctor A H).obj X).obj.ρ.comp (K : Subgroup G).subtype)) :
+    evalInvariants X K y w = w.val.val.val y :=
+  rfl
+
 private theorem evalInvariants_mul_of_mem (X : SmoothRep.{max v w} A H) (K : OpenSubgroup G) (y : G)
     {k : G} (hk : k ∈ K) : evalInvariants X K (y * k) = evalInvariants X K y :=
-  LinearMap.ext fun w ↦ (indFunctor_obj_ρ_apply_val_val X k w.val y).symm.trans
-    congr(($(w.property ⟨k, hk⟩)).val.val y)
+  LinearMap.ext fun w ↦ by
+    rw [evalInvariants_apply, evalInvariants_apply, ← indFunctor_obj_ρ_apply_val_val X k w.val y]
+    exact congr(($(w.property ⟨k, hk⟩)).val.val y)
 
 variable [T2Space G] (X : SmoothRep.{max v w} A H) (ν : HaarMeasureWithValues A H)
 
@@ -167,6 +177,13 @@ private theorem evalInvariants_comp_spread (K : OpenSubgroup G) {f : compactlySu
     (x y : G) : evalInvariants X K x ∘ₗ spread hH X ν K hf y =
       integratedAction ν X.obj.ρ (slice hH x y f) :=
   rfl
+
+/-- `evalInvariants_comp_spread` on a vector. -/
+private theorem evalInvariants_spread (K : OpenSubgroup G) {f : compactlySupported A G A}
+    (hf : f ∈ invariants ((compactlySupportedRep A G G A).comp (K : Subgroup G).subtype))
+    (x y : G) (v : X.obj) : evalInvariants X K x (spread hH X ν K hf y v) =
+      integratedAction ν X.obj.ρ (slice hH x y f) v :=
+  LinearMap.congr_fun (evalInvariants_comp_spread hH X ν K hf x y) v
 
 end Kernel
 
@@ -256,16 +273,6 @@ private theorem smul_apply_integratedAction_eq_integral (hH : IsClosed (H : Set 
         rw [Subgroup.subtype_apply] at this
         simp [F, slice_apply, mul_assoc, this]
 
-omit [CompactSpace K] [T2Space G] in
-/-- The integral over a compact group of a right `J`-invariant function, for an open subgroup `J`,
-is a finite sum. -/
-private theorem integral_eq_measureReal_mul_sum (κ : Measure K) [κ.IsHaarMeasure] {J : Subgroup K}
-    (hJ : IsOpen (J : Set K)) [Fintype (K ⧸ J)] {Φ : K → 𝕜}
-    (hΦ : ∀ y, ∀ k ∈ J, Φ (y * k) = Φ y) :
-    ∫ k, Φ k ∂κ = (κ.real J : 𝕜) * ∑ q : K ⧸ J, Φ q.out := by
-  rw [integral_eq_measureReal_smul_tsum_quotientGroup_of_isOpen hJ hΦ, tsum_fintype,
-    RCLike.real_smul_eq_coe_mul]
-
 /-- The operator of a test function `f` right invariant under `K₀`, on a right `K₀`-invariant vector
 `w` of the induced representation: up to a constant, the value at `x` is the sum over `y ∈ K / K₀`
 of `∫ f(x⁻¹ h y) σ(h) w(y) dν(h)`. -/
@@ -287,23 +294,47 @@ private theorem smul_integratedAction_eq_sum (hH : IsClosed (H : Set G))
   rw [map_sub, sub_eq_zero, map_smul, map_smul, smul_eq_mul, ← RCLike.real_smul_eq_coe_mul,
     smul_apply_integratedAction_eq_integral X hH hK hHK μ ν κ f w x L, smul_eq_mul,
     _root_.map_sum]
-  refine integral_eq_measureReal_mul_sum κ (K₀.isOpen.preimage continuous_subtypeVal)
-    fun y k hk ↦ ?_
+  rw [integral_eq_measureReal_smul_tsum_quotientGroup_of_isOpen
+    (J := (K₀ : Subgroup G).subgroupOf K) (K₀.isOpen.preimage continuous_subtypeVal)
+    fun y k hk ↦ ?_, tsum_fintype, RCLike.real_smul_eq_coe_mul]
   have hk : (k : G) ∈ K₀ := Subgroup.mem_subgroupOf.1 hk
   rw [Subgroup.coe_mul, slice_right_mul_of_mem hH hf x (y : G) hk, hw _ _ hk]
 
-/-- The trace of an operator `T` of the form `∑ S i ∘ E i`, up to constants, by cyclicity. -/
-private theorem mul_projectiveTrace_eq_sum {V W ι : Type*} [AddCommGroup V] [Module 𝕜 V]
-    [FiniteDimensional 𝕜 V] [AddCommGroup W] [Module 𝕜 W] [FiniteDimensional 𝕜 W] {s : Finset ι}
-    {T : Module.End 𝕜 W} {c d : 𝕜} {S : ι → V →ₗ[𝕜] W} {E : ι → W →ₗ[𝕜] V}
-    (h : ∀ w, c • T w = d • ∑ i ∈ s, S i (E i w)) :
-    c * LinearMap.projectiveTrace 𝕜 W T = d * ∑ i ∈ s, LinearMap.trace 𝕜 V (E i ∘ₗ S i) := by
-  have h : c • T = d • ∑ i ∈ s, S i ∘ₗ E i := by
-    ext w
-    simpa using h w
-  have := congrArg (LinearMap.projectiveTrace 𝕜 W) h
-  rw [map_smul, map_smul, _root_.map_sum, smul_eq_mul, smul_eq_mul] at this
-  simp_rw [this, LinearMap.projectiveTrace_cyclic (E _) (S _), LinearMap.projectiveTrace_eq_trace]
+omit [IsTopologicalGroup G] [SecondCountableTopology G] [BorelSpace G] [T2Space G] in
+/-- The constant relating the Haar measures in the coordinates `G = H K` is not zero. -/
+private theorem measureReal_div_mul_ne_zero (hH : IsClosed (H : Set G)) (hK : IsOpen (K : Set G))
+    (μ : Measure G) [μ.IsHaarMeasure] (ν : Measure H) [ν.IsHaarMeasure] (κ : Measure K)
+    [κ.IsHaarMeasure] : κ.real univ / μ.real K * ν.real (K.subgroupOf H) ≠ 0 :=
+  have hKc : IsCompact (K : Set G) := isCompact_iff_compactSpace.2 ‹_›
+  mul_ne_zero (div_ne_zero (ENNReal.toReal_pos (NeZero.ne _) (measure_ne_top _ _)).ne'
+    (OpenSubgroup.measureReal_ne_zero ⟨K, hK⟩ hKc μ))
+    (Subgroup.measureReal_subgroupOf_ne_zero hK hKc hH ν)
+
+/-- The operator of a test function `f` invariant under `K₀` on both sides, on the `K₀`-invariants
+of the induced representation: it is the sum over `y ∈ K / K₀` of a multiple of evaluation at `y`
+followed by `spread` at `y`. The factor is on the side of `σ`, since instance search for the scalar
+action on endomorphisms of these invariants is slow. -/
+private theorem integratedActionInvariants_eq_sum (hH : IsClosed (H : Set G))
+    (hK : IsOpen (K : Set G)) (hHK : (H : Set G) * (K : Set G) = univ) (μ : Measure G)
+    [μ.IsHaarMeasure] (ν : Measure H) [ν.IsHaarMeasure] (κ : Measure K) [κ.IsHaarMeasure]
+    {f : compactlySupported 𝕜 G 𝕜} {K₀ : OpenSubgroup G}
+    (hf₁ : f ∈ invariants ((compactlySupportedRep 𝕜 G G 𝕜).comp (K₀ : Subgroup G).subtype))
+    (hf₂ : f ∈ invariants ((compactlySupportedRightRep 𝕜 G 𝕜).comp (K₀ : Subgroup G).subtype))
+    [Fintype (K ⧸ (K₀ : Subgroup G).subgroupOf K)] :
+    ((indFunctor 𝕜 H).obj X).obj.ρ.integratedActionInvariants K₀ ⟨f, hf₁⟩ (ofMeasureRCLike 𝕜 μ) =
+      ∑ q : K ⧸ (K₀ : Subgroup G).subgroupOf K,
+        spread hH X (ofMeasureRCLike 𝕜 ν) K₀ hf₁ (q.out : K) ∘ₗ
+          ((((κ.real univ / μ.real K * ν.real (K.subgroupOf H) : ℝ) : 𝕜)⁻¹ *
+            (κ.real ((K₀ : Subgroup G).subgroupOf K) : 𝕜)) • evalInvariants X K₀ (q.out : K)) := by
+  refine LinearMap.ext fun w ↦ Subtype.ext (indFunctor_obj_ext fun x ↦ ?_)
+  have h := smul_integratedAction_eq_sum X hH hK hHK μ ν κ hf₂ (w := w.val) (fun y k hk ↦ by
+    rw [← evalInvariants_apply, evalInvariants_mul_of_mem X K₀ y hk, evalInvariants_apply]) x
+  rw [← eq_inv_smul_iff₀ (RCLike.ofReal_ne_zero.2 (measureReal_div_mul_ne_zero hH hK μ ν κ))] at h
+  rw [← evalInvariants_apply, ← evalInvariants_apply, LinearMap.sum_apply, _root_.map_sum,
+    evalInvariants_apply, coe_integratedActionInvariants_apply, h, smul_smul, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun q _ ↦ ?_
+  rw [LinearMap.comp_apply, evalInvariants_spread, LinearMap.smul_apply, map_smul,
+    evalInvariants_apply]
 
 variable [FiniteDimensional 𝕜 X.obj]
   [((indFunctor 𝕜 H).obj X).obj.ρ.HasFiniteProjectiveInvariants]
@@ -329,37 +360,28 @@ private theorem mul_traceDistribution_indFunctor_obj (hG : HasCofinalUnitProOrde
     K₀.isOpen.preimage continuous_subtypeVal
   have := Subgroup.quotient_finite_of_isOpen _ hJ
   have := Fintype.ofFinite (K ⧸ (K₀ : Subgroup G).subgroupOf K)
-  let ρ := ((indFunctor 𝕜 H).obj X).obj.ρ
-  obtain ⟨_, _, htr⟩ := ρ.traceDistribution_eq_projectiveTrace_of_isCompact hG hK₀ hu₀ hf₁
-    (ofMeasureRCLike 𝕜 μ)
-  rw [htr, integral_eq_measureReal_mul_sum κ hJ fun y k hk ↦ ?_]
-  · simp_rw [← evalInvariants_comp_spread hH X (ofMeasureRCLike 𝕜 ν) K₀ hf₁]
-    let S (q : K ⧸ (K₀ : Subgroup G).subgroupOf K) : X.obj →ₗ[𝕜]
-        invariants (ρ.comp (K₀ : Subgroup G).subtype) :=
-      spread hH X (ofMeasureRCLike 𝕜 ν) K₀ hf₁ (q.out : K)
-    let E (q : K ⧸ (K₀ : Subgroup G).subgroupOf K) :
-        invariants (ρ.comp (K₀ : Subgroup G).subtype) →ₗ[𝕜] X.obj :=
-      evalInvariants X K₀ (q.out : K)
-    refine mul_projectiveTrace_eq_sum (S := S) (E := E) fun w ↦ ?_
-    refine Subtype.ext (indFunctor_obj_ext fun x ↦ ?_)
-    -- By definition the linear map `ev` sends `w` to its value at `x`.
-    let ev := evalInvariants X K₀ x
-    refine (ev.map_smul _ _).trans (.trans ?_ (ev.map_smul _ _).symm)
-    rw [_root_.map_sum]
-    have hT : ev (ρ.integratedActionInvariants K₀ ⟨f, hf₁⟩ (ofMeasureRCLike 𝕜 μ) w) =
-        (integratedAction (ofMeasureRCLike 𝕜 μ) ρ f w.val).val.val x :=
-      congr(($(ρ.coe_integratedActionInvariants_apply K₀ ⟨f, hf₁⟩ _ w)).val.val x)
-    rw [hT]
-    exact smul_integratedAction_eq_sum X hH hK hHK μ ν κ hf₂ (w := w.val)
-      (fun y k hk ↦ congr($(evalInvariants_mul_of_mem X K₀ y hk) w)) x
+  obtain ⟨_, _, htr⟩ := ((indFunctor 𝕜 H).obj X).obj.ρ
+    |>.traceDistribution_eq_projectiveTrace_of_isCompact hG hK₀ hu₀ hf₁ (ofMeasureRCLike 𝕜 μ)
+  rw [htr, integral_eq_measureReal_smul_tsum_quotientGroup_of_isOpen hJ fun y k hk ↦ ?_,
+    tsum_fintype, RCLike.real_smul_eq_coe_mul]
+  · -- The trace is cyclic.
+    have h := (congrArg (LinearMap.projectiveTrace 𝕜 _)
+      (integratedActionInvariants_eq_sum X hH hK hHK μ ν κ hf₁ hf₂)).trans
+        (LinearMap.projectiveTrace_sum_comp _ _ _)
+    refine (congrArg (_ * ·) h).trans ?_
+    rw [Finset.mul_sum, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun q _ ↦ ?_
+    rw [LinearMap.smul_comp, evalInvariants_comp_spread, map_smul,
+      LinearMap.projectiveTrace_eq_trace, smul_eq_mul, ← mul_assoc,
+      mul_inv_cancel_left₀ <| RCLike.ofReal_ne_zero.2 <| measureReal_div_mul_ne_zero hH hK μ ν κ]
   · have hk : (k : G) ∈ K₀ := Subgroup.mem_subgroupOf.1 hk
     rw [Subgroup.coe_mul, slice_right_mul_of_mem hH hf₂ _ (y : G) hk,
       slice_mul_of_mem hH hf₁ (y : G) y hk]
 
-/-- **The trace distribution of a smoothly induced representation.** Let `H` be a closed subgroup of
-`G` and `K` a compact open subgroup with `G = H K`, and let `σ` be a finite-dimensional smooth
-representation of `H`. For a test function `f` and Haar measures `μ`, `ν` and `κ` on `G`, `H` and
-`K`, the trace of `f` on `Ind_H^G σ` is
+/-- **The trace distribution of a smoothly induced representation.** Let `G` be second countable,
+`H` a closed subgroup of `G` and `K` a compact open subgroup with `G = H K`, and let `σ` be a
+finite-dimensional smooth representation of `H`. For a test function `f` and Haar measures `μ`, `ν`
+and `κ` on `G`, `H` and `K`, the trace of `f` on `Ind_H^G σ` is
 
 `μ(K) / (κ(K) ν(H ∩ K)) ∫_H tr σ(h) ∫_K f(k⁻¹ h k) dκ(k) dν(h)`.
 
@@ -376,9 +398,6 @@ theorem traceDistribution_indFunctor_obj (hG : HasCofinalUnitProOrder 𝕜 G)
   have : LocallyCompactSpace H :=
     have := hKc.locallyCompactSpace_of_mem_nhds_of_group (hK.mem_nhds K.one_mem)
     hH.locallyCompactSpace
-  have h₁ : μ.real K ≠ 0 := OpenSubgroup.measureReal_ne_zero ⟨K, hK⟩ hKc μ
-  have h₂ : κ.real univ ≠ 0 := (ENNReal.toReal_pos (NeZero.ne _) (measure_ne_top _ _)).ne'
-  have h₃ : ν.real (K.subgroupOf H) ≠ 0 := Subgroup.measureReal_subgroupOf_ne_zero hK hKc hH ν
   -- The outer integral may be taken over `K`.
   have hswap : ∫ h : H, X.obj.ρ.character h *
         ∫ k : K, (f : LocallyConstant G 𝕜) ((k : G)⁻¹ * h * k) ∂κ ∂ν =
@@ -392,15 +411,14 @@ theorem traceDistribution_indFunctor_obj (hG : HasCofinalUnitProOrder 𝕜 G)
   have h := mul_traceDistribution_indFunctor_obj X hG hH hK hHK μ ν κ f
   simp_rw [trace_integratedAction_ofMeasureRCLike, slice_apply] at h
   rw [hswap, ← h, ← mul_assoc, ← RCLike.ofReal_mul,
-    show μ.real K / (κ.real univ * ν.real (K.subgroupOf H)) *
-      (κ.real univ / μ.real K * ν.real (K.subgroupOf H)) = 1 by field_simp, RCLike.ofReal_one,
-    one_mul]
+    ← inv_div, mul_div_right_comm, inv_mul_cancel₀ (measureReal_div_mul_ne_zero hH hK μ ν κ),
+    RCLike.ofReal_one, one_mul]
 
 /-- **The trace distribution of a parabolically induced representation.** In
-`TauCeti.SmoothRep.traceDistribution_indFunctor_obj`, let `M` and `N` be subgroups such that `M`
-normalizes `N` and multiplication is a homeomorphism `e : M × N ≃ₜ H`, let `σ` be trivial on `N`,
-and suppose that `m n ∈ K` implies `m ∈ K`. For Haar measures on `M` and `N`, the trace of `f` on
-`Ind_H^G σ` is
+`TauCeti.SmoothRep.traceDistribution_indFunctor_obj`, with `G` second countable, let `M` and `N` be
+subgroups such that `M` normalizes `N` and multiplication is a homeomorphism `e : M × N ≃ₜ H`, let
+`σ` be trivial on `N`, and suppose that `m n ∈ K` implies `m ∈ K`. For Haar measures on `M` and `N`,
+the trace of `f` on `Ind_H^G σ` is
 
 `μ(K) / (κ(K) μ_M(M ∩ K) μ_N(N ∩ K)) ∫_M tr σ(m) ∫_K ∫_N f(k⁻¹ m n k) dn dk dm`,
 
@@ -422,12 +440,8 @@ theorem traceDistribution_indFunctor_obj_of_homeomorph {M N : Subgroup G}
   have : LocallyCompactSpace (M × N) :=
     have := hH.locallyCompactSpace
     e.isClosedEmbedding.locallyCompactSpace
-  have : LocallyCompactSpace M := (Topology.IsClosedEmbedding.of_continuous_injective_isClosedMap
-    (.prodMk_left (1 : N)) (Prod.mk_left_injective (1 : N))
-    (isClosedMap_prodMk_right (1 : N))).locallyCompactSpace
-  have hN : Topology.IsClosedEmbedding fun n : N ↦ ((1 : M), n) :=
-    .of_continuous_injective_isClosedMap (.prodMk_right (1 : M)) (Prod.mk_right_injective (1 : M))
-      (isClosedMap_prodMk_left (1 : M))
+  have : LocallyCompactSpace M := (isClosedEmbedding_prodMkLeft (1 : N)).locallyCompactSpace
+  have hN := isClosedEmbedding_prodMkRight (Y := N) (1 : M)
   have : LocallyCompactSpace N := hN.locallyCompactSpace
   have hN : IsClosed (N : Set G) := by
     have h := (hH.isClosedEmbedding_subtypeVal.comp (e.isClosedEmbedding.comp hN)).isClosed_range

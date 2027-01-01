@@ -13,8 +13,8 @@ import TauCeti.MeasureTheory.Measure.Haar.Unique
 # Haar measure in the coordinates `G = H K` for a compact open subgroup `K`
 
 Let `K` be a compact open subgroup of a second countable topological group `G` and `H` a subgroup
-with `G = H K`. For a Haar measure `μ` on `G`, a left invariant measure `dh = ν` on `H` and a Haar
-measure `dk = κ` on `K`, the image of `dh dk` under `(h, k) ↦ h * k` is the multiple
+with `G = H K`. For a Haar measure `μ` on `G`, an s-finite left invariant measure `dh = ν` on `H`
+and a Haar measure `dk = κ` on `K`, the image of `dh dk` under `(h, k) ↦ h * k` is the multiple
 `κ(K) / μ(K) * ν(H ∩ K)` of `μ` (`MeasureTheory.map_mul_prod_eq_smul_of_isOpen`). Neither `G` nor
 `H` has to be unimodular: an example is a parabolic subgroup `H` of a reductive group over a
 nonarchimedean local field, with the Iwasawa decomposition `G = H K`.
@@ -30,16 +30,17 @@ open scoped ENNReal Pointwise
 
 namespace MeasureTheory
 
-/-- **Haar measure in the coordinates `G = H K`**, for `K` compact and open. If `μ` is a Haar
-measure on `G`, `ν` a left invariant measure on a subgroup `H` with `G = H K` and `κ` a Haar measure
-on `K`, then the image of `ν × κ` under `(h, k) ↦ h * k` is `κ(K) / μ(K) * ν(H ∩ K)` times `μ`.
-Neither `G` nor `H` has to be unimodular, and `H` does not have to be closed. -/
+/-- **Haar measure in the coordinates `G = H K`**, for `G` second countable and `K` compact and
+open. If `μ` is a Haar measure on `G`, `ν` an s-finite left invariant measure on a subgroup `H` with
+`G = H K` and `κ` a Haar measure on `K`, then the image of `ν × κ` under `(h, k) ↦ h * k` is
+`κ(K) / μ(K) * ν(H ∩ K)` times `μ`. Neither `G` nor `H` has to be unimodular, and `H` does not have
+to be closed. -/
 @[to_additive map_add_prod_eq_smul_of_isOpen
-/-- **Additive Haar measure in the coordinates `G = H + K`**, for `K` compact and open. If `μ` is an
-additive Haar measure on `G`, `ν` a left invariant measure on an additive subgroup `H` with
-`G = H + K` and `κ` an additive Haar measure on `K`, then the image of `ν × κ` under
-`(h, k) ↦ h + k` is `κ(K) / μ(K) * ν(H ∩ K)` times `μ`. Neither `G` nor `H` has to be unimodular,
-and `H` does not have to be closed. -/]
+/-- **Additive Haar measure in the coordinates `G = H + K`**, for `G` second countable and `K`
+compact and open. If `μ` is an additive Haar measure on `G`, `ν` an s-finite left invariant measure
+on an additive subgroup `H` with `G = H + K` and `κ` an additive Haar measure on `K`, then the image
+of `ν × κ` under `(h, k) ↦ h + k` is `κ(K) / μ(K) * ν(H ∩ K)` times `μ`. Neither `G`
+nor `H` has to be unimodular, and `H` does not have to be closed. -/]
 theorem map_mul_prod_eq_smul_of_isOpen {G : Type*} [Group G] [TopologicalSpace G]
     [IsTopologicalGroup G] [SecondCountableTopology G] [MeasurableSpace G] [BorelSpace G]
     {H K : Subgroup G} [CompactSpace K] (hK : IsOpen (K : Set G))

@@ -40,7 +40,8 @@ the identity of `M` has projective trace `e` and Mathlib trace `0`
 * `LinearMap.projectiveTrace_comp_dualTensorHom_comm_lTensor`: the trace as a closed loop of a
   tensor `t : P ⊗ N` and a pairing `e : N ⊗ M → R`, around a map `f : P → M`.
 * `LinearMap.projectiveTrace_cyclic`: `tr_M (g ∘ f) = tr_N (f ∘ g)` for linear maps
-  `f : M → N` and `g : N → M` between finite projective modules.
+  `f : M → N` and `g : N → M` between finite projective modules. The version for a finite sum
+  `∑ gᵢ ∘ fᵢ` is `LinearMap.projectiveTrace_sum_comp`.
 * `LinearMap.projectiveTrace_eq_trace`: on finite free modules the projective trace is Mathlib's
   `LinearMap.trace`.
 * `LinearMap.projectiveTrace_baseChange`: the trace commutes with extension of scalars.
@@ -106,6 +107,13 @@ theorem projectiveTrace_cyclic {N : Type*} [AddCommMonoid N] [Module R N] [Modul
     have h₂ : f ∘ₗ ψ.smulRight m = ψ.smulRight (f m) := by ext; simp
     simp [h₁, h₂]
   | add g₁ g₂ h₁ h₂ => simp [add_comp, comp_add, h₁, h₂]
+
+/-- Cyclicity of the trace for a sum of composites `gᵢ ∘ fᵢ` through the same module. -/
+theorem projectiveTrace_sum_comp {ι N : Type*} [AddCommMonoid N] [Module R N] [Module.Finite R N]
+    [Module.Projective R N] (s : Finset ι) (f : ι → M →ₗ[R] N) (g : ι → N →ₗ[R] M) :
+    projectiveTrace R M (∑ i ∈ s, g i ∘ₗ f i) = ∑ i ∈ s, projectiveTrace R N (f i ∘ₗ g i) := by
+  rw [map_sum]
+  exact Finset.sum_congr rfl fun i _ ↦ projectiveTrace_cyclic (f i) (g i)
 
 theorem projectiveTrace_mul_comm (f g : Module.End R M) :
     projectiveTrace R M (f * g) = projectiveTrace R M (g * f) :=

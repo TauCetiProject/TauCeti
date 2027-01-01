@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.Algebra.GroupAction.DiagonalOrbits
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.LeviProjection
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
@@ -53,8 +52,6 @@ For the ring of integers of a valuation the file also has:
 
 * `HeckeRing.GLn.mem_integralGL_integer_iff`, `HeckeRing.GLn.diagGL_mem_integralGL_integer_iff`:
   membership in `integralGL v.integer F n` in terms of the entries.
-* `HeckeRing.GLn.leviProjection_mem_integralGL_integer`: the Levi projection of a standard parabolic
-  subgroup preserves integrality.
 * `Valuation.exists_eq_mul_diagGL_mul_mem_integralGL`, `Valuation.map_eq_of_mul_diagGL_mul_eq`: the
   Iwasawa decomposition, and the uniqueness of the valuations of its diagonal entries.
 
@@ -242,21 +239,6 @@ theorem diagGL_mem_integralGL_integer_iff {m F : Type*} [Fintype m] [DecidableEq
   refine forall_congr' fun i ↦ ?_
   rw [Pi.inv_apply, Units.val_inv_eq_inv_val, map_inv₀,
     inv_le_one₀ (pos_iff_ne_zero.2 (v.ne_zero_iff.2 (t i).ne_zero)), ← le_antisymm_iff]
-
-/-- **The Levi projection preserves integrality**: over the ring of integers `𝒪` of a valuation, the
-block diagonal part of a block upper triangular matrix in `GL m 𝒪` is in `GL m 𝒪`. -/
-theorem leviProjection_mem_integralGL_integer {F Γ₀ m α : Type*} [Field F]
-    [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation F Γ₀} [Fintype m] [DecidableEq m]
-    [LinearOrder α] {b : m → α} {p : blockTriangularGroup F b}
-    (hp : (p : GL m F) ∈ integralGL v.integer F m) :
-    (leviProjection b F p : GL m F) ∈ integralGL v.integer F m := by
-  rw [mem_integralGL_integer_iff] at hp ⊢
-  have h (q : blockTriangularGroup F b) (hq : ∀ i j, (q : GL m F).val i j ∈ v.integer) (i j : m) :
-      (leviProjection b F q : GL m F).val i j ∈ v.integer := by
-    rw [coe_leviProjection, blockDiagonalPart_apply]
-    split_ifs
-    exacts [hq i j, zero_mem _]
-  exact ⟨h p hp.1, by simpa using h p⁻¹ (by simpa using hp.2)⟩
 
 /-- **The Iwasawa decomposition** `GL_m(F) = N T GL_m(𝒪)` for the ring of integers `𝒪` of a
 valuation of a field `F`: every `g` is `u * t * k` with `u` upper unitriangular, `t` diagonal and

@@ -475,8 +475,8 @@ end FiniteProjective
 
 open MeasureTheory in
 /-- **The trace of the integrated action is the integral against the character.** On a
-finite-dimensional smooth real or complex representation, `tr (∫ f(g) ρ(g) dm(g))` is
-`∫ f(g) tr ρ(g) dm(g)`. -/
+finite-dimensional smooth real or complex representation, for a left invariant measure `m` which is
+finite on compact sets, `tr (∫ f(g) ρ(g) dm(g))` is `∫ f(g) tr ρ(g) dm(g)`. -/
 theorem trace_integratedAction_ofMeasureRCLike {𝕜 G V : Type*} [RCLike 𝕜] [Group G]
     [TopologicalSpace G] [IsTopologicalGroup G] [T2Space G] [MeasurableSpace G] [BorelSpace G]
     [AddCommGroup V] [Module 𝕜 V] [FiniteDimensional 𝕜 V] (m : Measure G) [m.IsMulLeftInvariant]

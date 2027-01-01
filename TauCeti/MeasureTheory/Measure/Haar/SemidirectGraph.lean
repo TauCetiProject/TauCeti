@@ -29,12 +29,12 @@ along `Subgroup.semidirectGraphHomeomorph` yields:
   `μU.prod μH` is zero by definition when `μH` is not s-finite). Bi-invariance follows when the
   additional hypotheses of `TauCeti.isMulRightInvariant_map_semidirectGraphHomeomorph` hold.
 
-If a subgroup `P` of `G` is homeomorphic to `M × N` by multiplication, for subgroups `M` and `N`
-such that `M` normalizes `N`, then `P` is the image of the semidirect graph of `N` and the
-inclusion of `M`, so the product of Haar measures on `M` and `N` is a Haar measure on `P`
+If a subgroup `P` of a second countable group `G` is homeomorphic to `M × N` by multiplication, for
+subgroups `M` and `N` such that `M` normalizes `N`, then `P` is the image of the semidirect graph of
+`N` and the inclusion of `M`, so the product of s-finite Haar measures on `M` and `N` is a Haar
+measure on `P`
 (`TauCeti.isHaarMeasure_map_of_coe_eq_mul`). For a parabolic subgroup `P = M N` this is the left
-Haar measure `dm dn`. If `m n ∈ K` implies `m ∈ K`, for a subgroup `K`, then the measure of `P ∩ K`
-is the product of the measures of `M ∩ K` and `N ∩ K` (`TauCeti.measureReal_map_prod_subgroupOf`).
+Haar measure `dm dn`.
 
 Additive counterparts (`isAddRightInvariant_*`, `isAddLeftInvariant_*`, `isAddHaarMeasure_*` and
 `AddSubgroup.measurePreserving_semidirectGraphAction_neg_neg_prod`) are provided via
@@ -210,13 +210,15 @@ theorem isHaarMeasure_map_semidirectGraphHomeomorph [BorelSpace (U × H)]
     (Subgroup.measurable_semidirectGraphAction_inv_apply_mul hU hι)
   {}
 
-/-- **Haar measure on a product `P = M N` of subgroups.** Let `M` normalize `N` and let
-multiplication be a homeomorphism `e` from `M × N` onto the subgroup `P`. Then the image of the
-product of Haar measures on `M` and `N` is a (left) Haar measure on `P`. -/
+/-- **Haar measure on a product `P = M N` of subgroups** of a second countable group. Let `M`
+normalize `N` and let multiplication be a homeomorphism `e` from `M × N` onto the subgroup `P`. Then
+the image of the product of s-finite Haar measures on `M` and `N` is a (left) Haar measure on
+`P`. -/
 @[to_additive
-/-- **Haar measure on a sum `P = M + N` of additive subgroups.** Let `M` normalize `N` and let
-addition be a homeomorphism `e` from `M × N` onto the additive subgroup `P`. Then the image of the
-product of additive Haar measures on `M` and `N` is a (left) additive Haar measure on `P`. -/]
+/-- **Haar measure on a sum `P = M + N` of additive subgroups** of a second countable group. Let `M`
+normalize `N` and let addition be a homeomorphism `e` from `M × N` onto the additive subgroup `P`.
+Then the image of the product of s-finite additive Haar measures on `M` and `N` is a (left) additive
+Haar measure on `P`. -/]
 theorem isHaarMeasure_map_of_coe_eq_mul {G : Type*} [Group G] [TopologicalSpace G]
     [IsTopologicalGroup G] [SecondCountableTopology G] [MeasurableSpace G] [BorelSpace G]
     {M N P : Subgroup G} (hMN : M ≤ Subgroup.normalizer (N : Set G)) (e : M × N ≃ₜ P)
@@ -239,26 +241,6 @@ theorem isHaarMeasure_map_of_coe_eq_mul {G : Type*} [Group G] [TopologicalSpace 
   congr 1
   ext p
   simp [φ, ψ]
-
-/-- **The measure of `P ∩ K` in the coordinates `P = M N`.** Let multiplication be a measurable
-equivalence `e` from `M × N` onto the subgroup `P`, and let `K` be a subgroup such that `m n ∈ K`
-implies `m ∈ K`. For the image on `P` of a product measure, the measure of `P ∩ K` is the product of
-the measures of `M ∩ K` and `N ∩ K`. -/
-@[to_additive measureReal_map_prod_addSubgroupOf
-/-- **The measure of `P ∩ K` in the coordinates `P = M + N`.** Let addition be a measurable
-equivalence `e` from `M × N` onto the additive subgroup `P`, and let `K` be an additive subgroup
-such that `m + n ∈ K` implies `m ∈ K`. For the image on `P` of a product measure, the measure of
-`P ∩ K` is the product of the measures of `M ∩ K` and `N ∩ K`. -/]
-theorem measureReal_map_prod_subgroupOf {G : Type*} [Group G] [MeasurableSpace G]
-    {M N P K : Subgroup G} (e : M × N ≃ᵐ P) (he : ∀ p, (e p : G) = p.1 * p.2)
-    (hK : ∀ (m : M) (n : N), (m * n : G) ∈ K → (m : G) ∈ K) (μM : Measure M) (μN : Measure N)
-    [SFinite μN] : ((μM.prod μN).map e).real (K.subgroupOf P) =
-      μM.real (K.subgroupOf M) * μN.real (K.subgroupOf N) := by
-  rw [← measureReal_prod_prod, measureReal_def, measureReal_def, e.map_apply]
-  congr 2
-  ext p
-  simp only [Set.mem_preimage, SetLike.mem_coe, Subgroup.mem_subgroupOf, Set.mem_prod, he]
-  exact ⟨fun h ↦ ⟨hK _ _ h, (K.mul_mem_cancel_left (hK _ _ h)).1 h⟩, fun h ↦ mul_mem h.1 h.2⟩
 
 end TauCeti
 

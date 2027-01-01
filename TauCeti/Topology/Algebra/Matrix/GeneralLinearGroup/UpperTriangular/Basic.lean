@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Constructions
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # The block upper triangular subgroups of `GL ι R` are closed
@@ -39,14 +40,9 @@ the vanishing of the entries below the diagonal blocks. -/
 instance isClosed_blockTriangularGroup {m α : Type*} [Fintype m] [DecidableEq m] [LinearOrder α]
     (R : Type*) [CommRing R] [TopologicalSpace R] [T1Space R] (b : m → α) :
     IsClosed (blockTriangularGroup R b : Set (GL m R)) := by
-  have h : (blockTriangularGroup R b : Set (GL m R)) =
-      Units.val ⁻¹' ⋂ (i : m) (j : m) (_ : b j < b i), {M : Matrix m m R | M i j = 0} := by
-    ext g
-    simp [mem_blockTriangularGroup_iff, BlockTriangular]
-  rw [h]
-  refine IsClosed.preimage Units.continuous_val
-    (isClosed_iInter fun i => isClosed_iInter fun j => isClosed_iInter fun _ => ?_)
-  exact isClosed_singleton.preimage (continuous_id.matrix_elem i j)
+  convert (isClosed_setOfPred_forall_apply_eq (fun i j ↦ b j < b i) (0 : Matrix m m R)).preimage
+    Units.continuous_val
+  exact Set.ext fun _ ↦ mem_blockTriangularGroup_iff
 
 variable (ι R : Type*) [Fintype ι] [LinearOrder ι] [CommRing R] [TopologicalSpace R] [T1Space R]
 

@@ -25,6 +25,11 @@ carries the product measure over the first base to the one over the second. Like
 `μ.prod P` with `μ` right invariant and `P` arbitrary, translating the first coordinate by a
 constant or by a further variable preserves almost everywhere strong measurability.
 
+If multiplication identifies `M × N` with a subgroup `P = M N`, for subgroups `M` and `N` of a
+group, and `K` is a subgroup such that `m n ∈ K` implies `m ∈ K`, then the image on `P` of a product
+measure `μM.prod μN` with `μN` s-finite gives `P ∩ K` the product of the measures of `M ∩ K` and
+`N ∩ K`.
+
 Suppose `G` is a σ-compact group with measurable multiplication `MeasurableMul₂ G` and measurable
 inversion, and `F` is a σ-compact space, where both are R₁ spaces (for instance Hausdorff) whose
 open sets are measurable. A measure on `G × F` that is finite on compact sets and invariant under
@@ -68,6 +73,8 @@ product measures without `MeasurableMul₂ G`.
 * `TauCeti.measurePreserving_skew_mul_left`: if `T` carries `μ` to `μ'` and `ν` is left invariant,
   the skew product `(x, z) ↦ (T x, f x * z)` carries `μ.prod ν` to `μ'.prod ν` for measurable `f`;
   its additive form is `TauCeti.measurePreserving_skew_add_left`.
+* `TauCeti.measureReal_map_prod_subgroupOf`: the measure of `P ∩ K` for the image of a product
+  measure on `P = M N`; its additive form is `TauCeti.measureReal_map_prod_addSubgroupOf`.
 * `MeasureTheory.Measure.measurePreserving_prod_apply_inv_inv`: for s-finite measures invariant
   under inversion, `(u, h) ↦ (φ h u⁻¹, h⁻¹)` preserves the product measure when `φ` is jointly
   measurable and every `φ h` preserves the first measure; its additive form is
@@ -349,6 +356,26 @@ theorem measurePreserving_skew_mul_left {X Y G : Type*} [MeasurableSpace X] [Mea
     MeasurePreserving (fun q : X × G ↦ (T q.1, f q.1 * q.2)) (μ.prod ν) (μ'.prod ν) :=
   hT.skew_product (g := fun x z ↦ f x * z) (by fun_prop)
     (.of_forall fun x ↦ (measurePreserving_mul_left ν (f x)).map_eq)
+
+/-- **The measure of `P ∩ K` in the coordinates `P = M N`.** Let multiplication be a measurable
+equivalence `e` from `M × N` onto the subgroup `P`, and let `K` be a subgroup such that `m n ∈ K`
+implies `m ∈ K`. For the image on `P` of a product measure `μM.prod μN` with `μN` s-finite, the
+measure of `P ∩ K` is the product of the measures of `M ∩ K` and `N ∩ K`. -/
+@[to_additive measureReal_map_prod_addSubgroupOf
+/-- **The measure of `P ∩ K` in the coordinates `P = M + N`.** Let addition be a measurable
+equivalence `e` from `M × N` onto the additive subgroup `P`, and let `K` be an additive subgroup
+such that `m + n ∈ K` implies `m ∈ K`. For the image on `P` of a product measure `μM.prod μN` with
+`μN` s-finite, the measure of `P ∩ K` is the product of the measures of `M ∩ K` and `N ∩ K`. -/]
+theorem measureReal_map_prod_subgroupOf {G : Type*} [Group G] [MeasurableSpace G]
+    {M N P K : Subgroup G} (e : M × N ≃ᵐ P) (he : ∀ p, (e p : G) = p.1 * p.2)
+    (hK : ∀ (m : M) (n : N), (m * n : G) ∈ K → (m : G) ∈ K) (μM : Measure M) (μN : Measure N)
+    [SFinite μN] : ((μM.prod μN).map e).real (K.subgroupOf P) =
+      μM.real (K.subgroupOf M) * μN.real (K.subgroupOf N) := by
+  rw [← measureReal_prod_prod, measureReal_def, measureReal_def, e.map_apply]
+  congr 2
+  ext p
+  simp only [Set.mem_preimage, SetLike.mem_coe, Subgroup.mem_subgroupOf, Set.mem_prod, he]
+  exact ⟨fun h ↦ ⟨hK _ _ h, (K.mul_mem_cancel_left (hK _ _ h)).1 h⟩, fun h ↦ mul_mem h.1 h.2⟩
 
 end TauCeti
 
