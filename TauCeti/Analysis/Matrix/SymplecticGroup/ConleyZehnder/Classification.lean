@@ -15,6 +15,7 @@ import TauCeti.LinearAlgebra.Eigenspace.Det
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.RankOne
 import TauCeti.Topology.Circle.MonotoneArc
 import TauCeti.Topology.Homotopy.Path
+import TauCeti.Topology.Homotopy.Product
 
 /-!
 # The Conley–Zehnder index classifies nondegenerate symplectic paths in dimension two
@@ -126,14 +127,7 @@ theorem homotopic_of_maslovIndex_eq {A : GLSymplectic ι ℝ} {γ₀ γ₁ : Pat
     have : ContractibleSpace (ball (0 : EuclideanSpace ℝ (Fin 2)) 1) :=
       (convex_ball 0 1).contractibleSpace ⟨0, mem_ball_self one_pos⟩
     exact SimplyConnectedSpace.paths_homotopic _ _
-  have hp : (γ₀.map Φ.continuous).Homotopic (γ₁.map Φ.continuous) := by
-    have key (γ : Path A A) : Path.Homotopic.Quotient.mk (γ.map Φ.continuous) =
-        Path.Homotopic.prod (Path.Homotopic.Quotient.mk ((γ.map Φ.continuous).map continuous_fst))
-          (Path.Homotopic.Quotient.mk ((γ.map Φ.continuous).map continuous_snd)) :=
-      (Path.Homotopic.prod_projLeft_projRight (a₁ := (Φ A).1) (b₁ := (Φ A).2)
-        (Path.Homotopic.Quotient.mk (γ.map Φ.continuous))).symm
-    exact Path.Homotopic.Quotient.exact ((key γ₀).trans ((congrArg₂ Path.Homotopic.prod
-      (Path.Homotopic.Quotient.eq.2 hd) (Path.Homotopic.Quotient.eq.2 hc)).trans (key γ₁).symm))
+  have hp := Path.Homotopic.iff_map_fst_snd.mpr ⟨hd, hc⟩
   obtain ⟨F⟩ := hp
   exact ⟨(F.compContinuousMap Φ.symm.toContinuousMap).cast (by ext t; simp) (by ext t; simp)⟩
 

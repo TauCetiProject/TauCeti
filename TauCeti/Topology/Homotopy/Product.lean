@@ -74,6 +74,22 @@ variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
 
 namespace Homotopic
 
+/-- Two paths in a product are homotopic relative to their endpoints exactly when their
+coordinate paths are homotopic relative to the endpoints. -/
+theorem iff_map_fst_snd {a b : X × Y} {γ δ : Path a b} :
+    γ.Homotopic δ ↔ (γ.map continuous_fst).Homotopic (δ.map continuous_fst) ∧
+      (γ.map continuous_snd).Homotopic (δ.map continuous_snd) := by
+  refine ⟨fun h ↦ ⟨h.map ContinuousMap.fst, h.map ContinuousMap.snd⟩, ?_⟩
+  rintro ⟨hfst, hsnd⟩
+  obtain ⟨F⟩ := hfst
+  obtain ⟨G⟩ := hsnd
+  have rebuild (p : Path a b) : (p.map continuous_fst).prod (p.map continuous_snd) = p := by
+    rcases a with ⟨a₁, a₂⟩
+    rcases b with ⟨b₁, b₂⟩
+    apply Path.ext
+    simp only [Path.prod_coe, Path.map_coe, Function.comp_apply, Prod.eta]
+  exact ⟨by simpa only [rebuild] using prodHomotopy F G⟩
+
 variable {a₁ a₂ : X} {b₁ b₂ : Y}
 
 /-- A path in a product that moves both coordinates at once is homotopic to the path that first

@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Diffeomorphism.MappingClassGroup.Annulus.Homotopy
 public import TauCeti.Topology.Instances.AddCircle.PathDisplacement
 
-import Mathlib.Topology.Homotopy.Product
+import TauCeti.Topology.Homotopy.Product
 import TauCeti.Topology.Instances.AddCircle.Lift
 import TauCeti.Topology.UnitInterval.Contractible
 import TauCeti.Topology.UnitInterval.PathConnected
@@ -57,18 +57,7 @@ provided the cuff length is nonzero. -/
 theorem twistDisplacement_eq_iff_homotopic {L : ℝ} (hL : L ≠ 0) (γ δ : Path a b) :
     twistDisplacement L γ = twistDisplacement L δ ↔ γ.Homotopic δ := by
   simp only [twistDisplacement_def, mul_right_inj' hL, Path.addCircleDisplacement_eq_iff_homotopic]
-  refine ⟨fun h ↦ ?_, fun h ↦ h.map ⟨Prod.snd, continuous_snd⟩⟩
-  rw [← Path.Homotopic.Quotient.eq]
-  let γq := Path.Homotopic.Quotient.mk γ
-  let δq := Path.Homotopic.Quotient.mk δ
-  have hfst : Path.Homotopic.projLeft γq = Path.Homotopic.projLeft δq := Subsingleton.elim _ _
-  have hsnd : Path.Homotopic.projRight γq = Path.Homotopic.projRight δq := by
-    simpa only [Path.Homotopic.projRight, γq, δq, ← Path.Homotopic.Quotient.mk_map] using
-      Path.Homotopic.Quotient.eq.mpr h
-  calc
-    γq = Path.Homotopic.prod (Path.Homotopic.projLeft γq) (Path.Homotopic.projRight γq) :=
-      (Path.Homotopic.prod_projLeft_projRight γq).symm
-    _ = _ := by rw [hfst, hsnd, Path.Homotopic.prod_projLeft_projRight]
+  rw [Path.Homotopic.iff_map_fst_snd, and_iff_right (SimplyConnectedSpace.paths_homotopic _ _)]
 
 variable (f : RelativeDiff ((𝓡∂ 1).prod 𝓘(ℝ)) Annulus ∞
   (((𝓡∂ 1).prod 𝓘(ℝ)).boundary Annulus))
