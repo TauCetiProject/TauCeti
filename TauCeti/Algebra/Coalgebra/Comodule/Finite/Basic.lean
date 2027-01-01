@@ -42,6 +42,8 @@ this identification as a linear equivalence over a commutative semiring.
 ## Main results
 
 * `TauCeti.FGComoduleCat.isZero_of_subsingleton`: comodules with one element are zero objects.
+* `TauCeti.FGComoduleCat.isZero_iff_subsingleton`: the zero objects are the comodules with one
+  element.
 * `TauCeti.FGComoduleCat.exact_toLinearMap_iff`: exactness in terms of the underlying linear maps.
 * `TauCeti.FGComoduleCat.exact_comp_iff_of_injective`: exactness after an injective morphism.
 * `TauCeti.FGComoduleCat.isSplitMono_forget₂_map_iff`: the forgetful functor to semimodules sends a
@@ -295,6 +297,12 @@ theorem hom_ext_toLinearMap {M N : FGComoduleCat.{u, v, w} R C} {f g : M ⟶ N}
 theorem isZero_of_subsingleton (M : FGComoduleCat.{u, v, w} R C) [Subsingleton M] :
     Limits.IsZero M :=
   .of_full_of_faithful_of_isZero incl M (ComoduleCat.isZero_of_subsingleton R C M.obj)
+
+/-- The zero objects among the finite comodules are those whose underlying module is trivial. -/
+theorem isZero_iff_subsingleton {M : FGComoduleCat.{u, v, w} R C} : IsZero M ↔ Subsingleton M := by
+  refine ⟨fun h ↦ subsingleton_of_forall_eq 0 fun m ↦ ?_, fun _ ↦ isZero_of_subsingleton M⟩
+  have hm := congrArg (fun f ↦ f.hom.toLinearMap m) (h.eq_of_src (𝟙 M) 0)
+  simpa using hm
 
 /-- Exactness of a sequence of finitely generated comodules, in terms of the underlying linear
 maps. -/

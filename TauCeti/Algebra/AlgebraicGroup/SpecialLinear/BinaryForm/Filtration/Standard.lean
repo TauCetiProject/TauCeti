@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.Filtration.Tensor
-public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Dual
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.Basic
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.ConstantForms
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.LinearForms
@@ -14,6 +13,7 @@ import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Standard.Pairing
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.Filtration
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.Projective.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.RightRigid
+import TauCeti.CategoryTheory.Monoidal.TensorPow.ExactPairing
 
 /-!
 # Tensor products and tensor powers filtered by binary forms and by their duals
@@ -30,7 +30,7 @@ The filtration of `R_a ⊗ R_b` is `TauCeti.SpecialLinear.exists_finiteFlag_tens
 case of `R_a* ⊗ R_b*` follows from it, because this is the dual of `R_b ⊗ R_a`, and the dual of a
 filtered representation is filtered by the duals of the factors
 (`TauCeti.FGComoduleCat.hasFiniteFlag_dual`). For the tensor powers note that `V ≅ R_1` is
-self-dual.
+self-dual, and so are its tensor powers.
 
 ## Main results
 
@@ -132,24 +132,14 @@ theorem hasFiniteFlag_dual_binaryForms_tensorPow (n : ℕ) :
       (FGComoduleCat.of (Dual R (binaryForms R d)) :
         FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R 2))).isoClosure
       (tensorPow (FGComoduleCat.of (Fin 2 → R)) n) := by
-  induction n with
-  | zero =>
-    have : Module.Projective R (𝟙_ (FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R 2))) :=
-      (FGComoduleCat.isProjective_iff _).mp (ObjectProperty.prop_unit _)
-    -- The dual in `instExactPairingDual` is `FGComoduleCat.dual` by definition.
-    let t : FGComoduleCat.dual R _ (𝟙_ (FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R 2))) ≅
-        𝟙_ _ :=
-      rightDualIso (X := 𝟙_ _) (FGComoduleCat.instExactPairingDual R _ _) exactPairingUnit
-    exact ExactStructure.le_hasFiniteFlag _ _ _ ⟨_, ⟨0⟩,
-      ⟨t.symm ≪≫ (FGComoduleCat.dualMapIso (unitIsoConstantForms R)).symm⟩⟩
-  | succ n ih =>
-    -- The standard representation is self-dual.
-    let V : FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R 2) := FGComoduleCat.of (Fin 2 → R)
-    -- The module underlying `V` is `Fin 2 → R` by definition.
-    have : Module.Projective R V := inferInstanceAs (Module.Projective R (Fin 2 → R))
-    let t : FGComoduleCat.dual R _ V ≅ V :=
-      rightDualIso (X := V) (FGComoduleCat.instExactPairingDual R _ _) (standardPairing R)
-    exact hasFiniteFlag_dual_binaryForms_tensor (ExactStructure.le_hasFiniteFlag _ _ _ ⟨_, ⟨1⟩,
-      ⟨t.symm ≪≫ (FGComoduleCat.dualMapIso (standardIsoLinearForms R)).symm⟩⟩) ih
+  let V : FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R 2) := FGComoduleCat.of (Fin 2 → R)
+  -- The module underlying `V` is `Fin 2 → R` by definition.
+  have : Module.Projective R V := inferInstanceAs (Module.Projective R (Fin 2 → R))
+  -- The standard representation is self-dual, and so are its tensor powers.
+  let t : FGComoduleCat.dual R _ (tensorPow V n) ≅ tensorPow V n :=
+    rightDualIso (FGComoduleCat.instExactPairingDual R _ _) ((standardPairing R).tensorPow n)
+  exact ObjectProperty.prop_of_iso _ t <|
+    FGComoduleCat.hasFiniteFlag_dual (Θ := binaryFormsObj R)
+      (hasFiniteFlag_binaryForms_tensorPow R n)
 
 end TauCeti.SpecialLinear

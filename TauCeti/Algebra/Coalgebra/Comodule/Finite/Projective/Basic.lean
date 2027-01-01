@@ -13,7 +13,6 @@ public import TauCeti.CategoryTheory.Monoidal.Subcategory
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.Basic
 import Mathlib.RingTheory.SimpleModule.InjectiveProjective
 import TauCeti.Algebra.Category.ModuleCat.Biproducts
-import TauCeti.Algebra.Coalgebra.Comodule.Finite.Zero
 import TauCeti.CategoryTheory.ObjectProperty.Biproducts
 
 /-!

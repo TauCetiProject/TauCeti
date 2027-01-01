@@ -441,13 +441,9 @@ themselves. The hypothesis holds if `H` is commutative, see `TauCeti.Comodule.du
 def dualEvalOfInvolutive : Hom R H M (Module.Dual R (Module.Dual R M)) where
   toLinearMap := Module.Dual.eval R M
   map_coact := by
-    have happ := contravariantDualEval_apply (M := M) (CoalgHom.id R H) fun a ↦ by simpa using hS a
-    -- The contravariant dual with respect to the identity is the dual, though not by `rfl`.
-    generalize contravariantDualEval (M := M) (CoalgHom.id R H) _ = E at happ
-    obtain ⟨f, hf⟩ := E
-    obtain rfl : f = Module.Dual.eval R M :=
-      LinearMap.ext fun m ↦ LinearMap.ext fun φ ↦ happ m φ
-    rwa [contravariantDual_id R H M, contravariantDual_id R H (Module.Dual R M)] at hf
+    have h := map_eval_coact_contravariantDual M (CoalgHom.id R H) (CoalgHom.id R H)
+      fun a ↦ by simpa using hS a
+    rwa [contravariantDual_id R H M, contravariantDual_id R H (Module.Dual R M)] at h
 
 /-- The underlying linear map of the biduality morphism is evaluation. -/
 @[simp]

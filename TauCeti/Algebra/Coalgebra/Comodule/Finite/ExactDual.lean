@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Abelian
-public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Dual
 import TauCeti.LinearAlgebra.Exact
 
 /-!
@@ -50,6 +49,7 @@ theorem shortExact_dual {S : ShortComplex (FGComoduleCat.{u, v, w} R H)} (hS : S
     rw [dualMap_toLinearMap, dualMap_toLinearMap]
     exact LinearMap.shortExact_dualMap_iff
       (f := S.f.hom.toLinearMap) (g := S.g.hom.toLinearMap).mpr ((shortExact_iff S).mp hS)
-  exact ⟨hom_ext_toLinearMap h.2.1.linearMap_comp_eq_zero, (shortExact_iff _).mpr h⟩
+  -- The function underlying a morphism is that of its linear map, see `hom_toLinearMap_apply`.
+  exact ⟨by rw [← dualMap_comp, S.zero, dualMap_zero], (shortExact_iff _).mpr h⟩
 
 end TauCeti.FGComoduleCat
