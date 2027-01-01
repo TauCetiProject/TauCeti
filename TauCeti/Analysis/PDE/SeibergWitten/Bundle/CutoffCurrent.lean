@@ -167,16 +167,9 @@ theorem cutoffPhaseForm_apply_eq_phaseForm {x : M}
     (hα : CMDiff ∞ (T% α)) {χ : ℝ → ℝ} (hx : α x ≠ 0) (hχ : χ (‖α x‖ ^ 2) = 1)
     (v : TangentSpace I x) :
     cov.cutoffPhaseForm J χ α x ![v] = cov.phaseForm J (fun y ↦ ‖α y‖⁻¹ • α y) x v := by
-  have hpos : 0 < ‖α x‖ ^ 2 := pow_pos (norm_pos_iff.2 hx) 2
-  obtain ⟨n, hn, hnα⟩ := VectorBundle.exists_contMDiff_eq_inv_norm hα (half_pos hpos)
-  -- Near `x`, `‖α‖⁻¹` agrees with the smooth function `n`.
-  have hev : (fun y ↦ ‖α y‖⁻¹) =ᶠ[𝓝 x] n :=
-    ((((contMDiff_norm_sq_bundle I ∞ F V).comp hα).continuous.continuousAt).eventually
-      (lt_mem_nhds (half_lt_self hpos))).mono fun y hy ↦ (hnα y hy.le).symm
-  have hps : cov.phaseForm J (fun y ↦ ‖α y‖⁻¹ • α y) x = ‖α x‖⁻¹ ^ 2 • cov.phaseForm J α x :=
-    phaseForm_smul cov J α hJ ((hn.mdifferentiableAt (by simp)).congr_of_eventuallyEq hev)
-      (hα.mdifferentiableAt (by simp))
-  rw [hps, cutoffPhaseForm_apply, hχ]
+  have : IsContMDiffRiemannianBundle I 1 F V := .of_le (n := ∞) (by simp)
+  rw [cov.phaseForm_inv_norm_smul J α hJ (hα.mdifferentiableAt (by simp)) hx,
+    cutoffPhaseForm_apply, hχ]
   simp [div_eq_inv_mul, inv_pow]
 
 /-- The **cutoff current** `Θ = i F_∇ + d(χ(|α|²) τ)` of a section `α` of a Hermitian line, where

@@ -102,7 +102,7 @@ omit [ContMDiffCovariantDerivative cov₂ ∞] in
 /-- **The differentiated projected equation.** If
 `∇*∇α = (r / 4) (κ - |α|² - |β|²) α + 𝔞`, then
 `∇_v (∇*∇α) = (r / 4) (κ - |α|² - |β|²) ∇_v α - (r / 2) (⟪∇_v α, α⟫ + ⟪∇_v β, β⟫) α + ∇_v 𝔞`. -/
-private theorem covariantDerivative_roughLaplacian_apply (hcov₁ : cov₁.IsMetricCompatible)
+theorem covariantDerivative_roughLaplacian_apply (hcov₁ : cov₁.IsMetricCompatible)
     (hcov₂ : cov₂.IsMetricCompatible) (hα : CMDiff ∞ (T% α)) (hβ : CMDiff ∞ (T% β))
     (h𝔞 : CMDiff ∞ (T% 𝔞))
     (heq : ∀ y, cov₁.roughLaplacian (∇ᵀ) α y =

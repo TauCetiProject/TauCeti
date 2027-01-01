@@ -16,14 +16,13 @@ public import Mathlib.MeasureTheory.Measure.Hausdorff
 public import Mathlib.Topology.MetricSpace.Closeds
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CutoffCurrent
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DiscCharge.Limit
-import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.CanonicalLine
+import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.Decay
 import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.PositiveLimit
 import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.WeakLimit
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Step
 import TauCeti.Geometry.Manifold.Current.Coefficients
 import TauCeti.Geometry.Manifold.Current.Mass.SequentialCompactness
-import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.MetricAdjoint
 import TauCeti.Topology.MapClusterPt
 import TauCeti.Topology.MetricSpace.Closeds
 
@@ -173,31 +172,8 @@ theorem exists_forall_eventually_lt_norm_of_tendsto_of_isLargeParameterSolution 
       (∀ᶠ n in l, ∀ y, ν y (α n y) = P y (χ n y)) →
       (∀ᶠ n in l, {y | α n y = 0} ⊆ Z n) → Tendsto Z l (𝓝 Z₀) →
       ∀ K, IsCompact K → Disjoint K (Z₀ : Set M) → ∀ᶠ n in l, ∀ y ∈ K, δ < ‖α n y‖ := by
-  let gL := ContMDiffRiemannianMetric.ofInnerProductSpace I ∞ F' L
-  let gV := ContMDiffRiemannianMetric.ofInnerProductSpace I ∞ F V
-  let q (x : M) : V x →L[ℝ] L x := gL.adjoint gV x (ν x)
-  have hq : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F')) ∞
-      (fun x ↦ TotalSpace.mk' (F →L[ℝ] F') (E := fun y ↦ V y →L[ℝ] L y) x (q x)) :=
-    (gL.contMDiff_adjoint gV).clm_bundle_apply hν.contMDiff
-  have hadj (x : M) (a : L x) (s : V x) : ⟪ν x a, s⟫_ℝ = ⟪a, q x s⟫_ℝ := by
-    have h := gL.inner_adjoint_apply gV x (ν x) s a
-    rw [ContMDiffRiemannianMetric.ofInnerProductSpace_inner,
-      ContMDiffRiemannianMetric.ofInnerProductSpace_inner] at h
-    rw [real_inner_comm, ← h, real_inner_comm]
-  have hqν (x : M) (a : L x) : q x (ν x a) = a := ext_inner_left ℝ fun b ↦ by
-    rw [← hadj, hν.inner_apply_apply]
-  have hqP (x : M) (s : V x) : q x (P x s) = q x s := ext_inner_left ℝ fun b ↦ by
-    rw [← hadj, ← hadj, ← hPadj, hν.proj_apply]
-  have hqκ (x : M) (s : V x) (ψ : positiveHalfSpinors o ρ) (hs : κ x s = ψ) :
-      κ x (ν x (q x s)) = cliffordProjection o ρ (Ω x) ψ := by
-    obtain ⟨a, ha⟩ := hν.exists_apply_eq hQ hρ h₂ (Fact.out : finrank ℝ U = 4).symm
-      (fun y ↦ hjo.hodgeStar_eq_self_of_inner_eq_kahlerTwoForm o (hτo y) (hΩω y)) hκJ hPκ hL
-      (hs ▸ ψ.property)
-    rw [← hqP, ← ha, hqν, ha, hPκ x s ψ hs]
-  obtain ⟨δ, hδ, r₀, -, hloc⟩ :=
-    exists_forall_exists_apply_eq_zero_dist_lt_of_isLargeParameterSolution o hQ hρ h₂ hcov hcomp hcd
-      hJs hJp hτo hκc hκJ hjo hω hΩω hν.contMDiff hq hqν hadj hν.mem_positiveHalfSpinors hqκ hΛ
-      one_pos
+  obtain ⟨δ, hδ, r₀, -, hloc⟩ := exists_forall_exists_eq_zero_dist_lt_of_isLargeParameterSolution o
+    hQ hρ h₂ hcov hcomp hcd hJs hJp hτo hκc hκJ hPadj hjo hω hΩω hPκ hL hν hΛ one_pos
   refine ⟨δ, hδ, fun {ι l r θ η χ α Z Z₀} hr h hαχ hZ hlim K hK hKZ ↦ ?_⟩
   obtain ⟨ε, hε, hsep⟩ := hK.exists_pos_eventually_le_dist_of_isKuratowskiLimit
     hlim.isKuratowskiLimit hKZ
@@ -207,9 +183,8 @@ theorem exists_forall_eventually_lt_norm_of_tendsto_of_isLargeParameterSolution 
   filter_upwards [h, hαχ, hZ, hr', hsep, hr.eventually_ge_atTop r₀]
     with n hn hαn hZn hrn hsepn hr₀n y hy
   by_contra! hle
-  have hqα (y : M) : q y (χ n y) = α n y := by rw [← hqP, ← hαn, hqν]
-  obtain ⟨z, hz, hzy⟩ := hloc (r n) hr₀n hn y (by rwa [hqα])
-  linarith [hsepn y hy z (hZn (show α n z = 0 by rw [← hqα, hz])), dist_comm y z]
+  obtain ⟨z, hz, hzy⟩ := hloc (r n) hr₀n hn hαn y hle
+  linarith [hsepn y hy z (hZn hz), dist_comm y z]
 
 /-! ### The limit current -/
 
