@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Base
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector.RootSpan
 
 /-!
 # The Weyl vector under extension of scalars
@@ -23,6 +24,8 @@ datum over `ℤ`. Over `S = ℚ` it is `ρ = ½ ⊗ 2ρ`, computed from the inte
 
 * `RootPairing.twoWeylVector_baseChange` and `RootPairing.weylVector_baseChange`: `2ρ = 1 ⊗ 2ρ`
   and `ρ = ½ ⊗ 2ρ`.
+* `RootPairing.toLinearMap_weylVector_baseChange_eq_zero_of_mem_corootKer`: if all roots vanish on
+  `x`, then so does `ρ`.
 * `RootPairing.coroot'_baseChange_one_tmul_add_weylVector`: `⟨1 ⊗ x + ρ, β^∨⟩ = ⟨x, β^∨⟩ + ht(β^∨)`.
 
 ## References
@@ -54,6 +57,20 @@ from the sum `2ρ` of the positive roots in the lattice. -/
 theorem weylVector_baseChange [Invertible (2 : S)] :
     weylVector (P.baseChange S) (b.baseChange S) = ⅟(2 : S) ⊗ₜ twoWeylVector P b := by
   rw [weylVector_def, twoWeylVector_baseChange, smul_tmul', smul_eq_mul, mul_one]
+
+omit [CharZero R] in
+variable {P} in
+/-- If all roots of the extension vanish on `x`, then so does the half-sum `ρ` of the positive
+roots. -/
+theorem toLinearMap_weylVector_baseChange_eq_zero_of_mem_corootKer [Module.Free R M]
+    [Module.Finite R M] [Invertible (2 : S)] {x : S ⊗[R] N}
+    (hx : x ∈ (P.flip.baseChange S).corootKer) :
+    (P.baseChange S).toLinearMap (weylVector (P.baseChange S) (b.baseChange S)) x = 0 := by
+  refine toLinearMap_weylVector_eq_zero_of_mem_corootKer_flip _ (mem_corootKer.2 fun i ↦ ?_)
+  have hroot : (P.flip.baseChange S).coroot' i = (P.baseChange S).flip.coroot' i := by
+    ext y
+    simp [coroot']
+  rw [← hroot, mem_corootKer.1 hx i]
 
 /-- **The values of the coroots at `1 ⊗ x + ρ`** are `⟨x, β^∨⟩ + ht(β^∨)`, where `ht(β^∨)` is the
 height of the coroot `β^∨`. They lie in the image of `R`, also when `ρ` does not come from `M`. -/
