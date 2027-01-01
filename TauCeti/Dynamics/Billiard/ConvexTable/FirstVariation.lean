@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Dynamics.Billiard.ConvexTable.ClosedChord
 public import TauCeti.Dynamics.Billiard.ConvexTable.Perimeter
-import TauCeti.Algebra.BigOperators.Finset.Periodic
 import TauCeti.Algebra.BigOperators.Module
+import TauCeti.Data.Int.Periodic
 
 /-!
 # The first variation of the perimeter on possibly degenerate configurations
@@ -184,9 +184,6 @@ theorem perimeterVariation_configurationShift (hs : s ∈ quasiPeriodicSequences
     (hu : Periodic u (q : ℤ)) (m n : ℤ) :
     T.perimeterVariation q (configurationShift ℓ m n s) (fun j => u (j + m)) =
       T.perimeterVariation q s u := by
-  rcases q.eq_zero_or_pos with rfl | hq
-  · simp [perimeterVariation_def]
-  have hq' : (q : ℤ) ≠ 0 := by exact_mod_cast hq.ne'
   -- The contribution `f j` of the side from `s_j` to `s_{j+1}` is periodic in `j`.
   let f : ℤ → ℝ := fun j =>
     ⟪deriv T (s (j + 1)), T.closedChordDir (s j) (s (j + 1))⟫ * u (j + 1) -
@@ -195,22 +192,10 @@ theorem perimeterVariation_configurationShift (hs : s ∈ quasiPeriodicSequences
     simp only [f, add_right_comm j (q : ℤ) 1, hu j, hu (j + 1),
       T.closedChordDir_add_natCast_of_mem_quasiPeriodicSequences hs,
       T.deriv_add_natCast_of_mem_quasiPeriodicSequences hs]
-  have hm (j : ℕ) : f (j + m) = f ((j + (m % q).toNat : ℕ) : ℤ) := by
-    have h := hf.int_mul (m / q) (j + m % q)
-    rw [Int.cast_id, add_assoc, mul_comm, Int.emod_add_mul_ediv] at h
-    rw [h, Nat.cast_add, Int.toNat_of_nonneg (Int.emod_nonneg m hq')]
-  calc T.perimeterVariation q (configurationShift ℓ m n s) (fun j => u (j + m))
-      = ∑ j ∈ Finset.range q, f (j + m) := by
-        rw [perimeterVariation_def]
-        refine Finset.sum_congr rfl fun j _ => ?_
-        simp only [f, configurationShift_apply, closedChordDir_add_int_mul,
-          T.periodic_deriv.int_mul n _, add_right_comm (j : ℤ) 1 m]
-    _ = ∑ j ∈ Finset.range q, f ((j + (m % q).toNat : ℕ) : ℤ) :=
-        Finset.sum_congr rfl fun j _ => hm j
-    _ = ∑ j ∈ Finset.range q, f j :=
-        Finset.sum_range_add_of_periodic (f := fun j : ℕ => f j)
-          (fun j => by simpa using hf j) _
-    _ = T.perimeterVariation q s u := (T.perimeterVariation_def q s u).symm
+  rw [perimeterVariation_def, perimeterVariation_def, ← hf.sum_range_add_intCast m]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  simp only [f, configurationShift_apply, closedChordDir_add_int_mul,
+    T.periodic_deriv.int_mul n _, add_right_comm (j : ℤ) 1 m]
 
 /-! ### Moving one vertex -/
 

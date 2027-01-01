@@ -77,8 +77,8 @@ private def ofCoords (ℓ : ℝ) (p : ℕ) (x : EuclideanSpace ℝ (Fin q)) : �
   quasiPeriodicExtend ℓ p x.ofLp
 
 private theorem ofCoords_toCoords (hs : s ∈ quasiPeriodicSequences ℓ p q) :
-    ofCoords ℓ p (toCoords q s) = s :=
-  quasiPeriodicExtend_restrict hs
+    ofCoords ℓ p (toCoords q s) = s := by
+  rw [ofCoords, toCoords, WithLp.ofLp_toLp, quasiPeriodicExtend_restrict hs]
 
 private theorem toCoords_ofCoords (x : EuclideanSpace ℝ (Fin q)) :
     toCoords q (ofCoords ℓ p x) = x := by
@@ -93,15 +93,19 @@ private theorem continuous_ofCoords :
 private def vertexDual (q : ℕ) [NeZero q] (j : ℤ) : StrongDual ℝ (EuclideanSpace ℝ (Fin q)) :=
   EuclideanSpace.proj (Fin.ofNat q (j % q).toNat)
 
+private theorem vertexDual_apply (j : ℤ) (x : EuclideanSpace ℝ (Fin q)) :
+    vertexDual q j x = x (Fin.ofNat q (j % q).toNat) := by
+  rw [vertexDual, EuclideanSpace.coe_proj]
+
 private theorem ofCoords_apply (x : EuclideanSpace ℝ (Fin q)) (j : ℤ) :
-    ofCoords ℓ p x j = vertexDual q j x + (j / q : ℤ) * (p * ℓ) :=
-  quasiPeriodicExtend_apply _ _
+    ofCoords ℓ p x j = vertexDual q j x + (j / q : ℤ) * (p * ℓ) := by
+  rw [ofCoords, quasiPeriodicExtend_apply, vertexDual_apply]
 
 /-- Translating all coordinates by `n ℓ` translates the configuration by `n ℓ`. -/
 private theorem ofCoords_add_zsmul (x : EuclideanSpace ℝ (Fin q)) (n : ℤ) :
     ofCoords ℓ p (x + n • toCoords q fun _ => ℓ) = configurationShift ℓ 0 n (ofCoords ℓ p x) := by
   ext j
-  have h : vertexDual q j (toCoords q fun _ => ℓ) = ℓ := by simp [vertexDual, toCoords]
+  have h : vertexDual q j (toCoords q fun _ => ℓ) = ℓ := by simp [vertexDual_apply, toCoords]
   rw [configurationShift_apply, add_zero, ofCoords_apply, ofCoords_apply, map_add, map_zsmul, h,
     zsmul_eq_mul]
   ring

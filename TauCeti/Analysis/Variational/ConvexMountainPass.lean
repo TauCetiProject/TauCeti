@@ -304,14 +304,14 @@ private theorem exists_lt_forall_mem_sphere_le (hKc : IsClosed K) (hWc : Continu
         ⟨hlim, .of_forall fun n ↦ hΛK _ (hv _) _ (hx _).2⟩)
     have h₂ : Tendsto (fun n ↦ W (x n)) atTop (𝓝 (W a)) :=
       tendsto_of_tendsto_of_tendsto_of_le_of_le hd tendsto_const_nhds (fun n ↦ (hdx n).le)
-        fun n ↦ hmax _ (hx n).2 (by linarith [show dist (x n) a = r from (hx n).1])
+        fun n ↦ hmax _ (hx n).2 (by linarith [mem_sphere.1 (hx n).1])
     refine tendsto_nhds_unique h₁ ((h₂.comp hφ.tendsto_atTop).congr fun n ↦ ?_)
     exact (hΛW _ (hv _) _ (hx _).2).symm
   -- So `W` is `W a` at `y - v n`, which is near the sphere and not `a`.
   obtain ⟨n, hn⟩ := ((tendsto_iff_dist_tendsto_zero.1 hlim).eventually_lt_const hr).exists
   have hn' : dist (y - v (φ n)) (x (φ n)) < r := by
     rwa [dist_comm, ← dist_add_right _ _ (v (φ n)), sub_add_cancel]
-  have hxn : dist (x (φ n)) a = r := (hx (φ n)).1
+  have hxn : dist (x (φ n)) a = r := mem_sphere.1 (hx (φ n)).1
   have hmem : y - v (φ n) ∈ K := by
     simpa [sub_eq_add_neg] using hΛK _ (neg_mem (hv (φ n))) y hy.2
   have hWn : W (y - v (φ n)) = W a := by
@@ -348,6 +348,6 @@ theorem exists_lt_forall_le_zero_of_isLocalMaxOn (hKc : IsClosed K) (hK : Convex
   obtain ⟨t, ht⟩ := mem_range_of_exists_le_of_exists_ge (c := ε / 2)
     (show Continuous fun t ↦ dist (γ t) a by fun_prop) ⟨0, by rw [γ.source, dist_self]; positivity⟩
     ⟨1, by rw [γ.target]; linarith⟩
-  exact (hγ t).2.not_ge (hc _ ⟨ht, (hγ t).1⟩)
+  exact (hγ t).2.not_ge (hc _ ⟨mem_sphere.2 ht, (hγ t).1⟩)
 
 end TauCeti

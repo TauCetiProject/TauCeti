@@ -70,12 +70,13 @@ theorem perimeterVariation_nonpos_of_isLocalMaxOn {s' : ℤ → ℝ}
     (hs' : s' ∈ closedBirkhoffConfigurations ℓ p q) :
     T.perimeterVariation q s (s' - s) ≤ 0 := by
   -- Differentiate the perimeter along the segment from `s` to `s'`.
-  let S : ℝ → ℤ → ℝ := fun t j => s j + t * (s' - s) j
-  have hS₀ : S 0 = s := funext fun j => by simp [S]
+  let S : ℝ → ℤ → ℝ := fun t => s + t • (s' - s)
+  have hS₀ : S 0 = s := by simp [S]
   have hS (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : S t ∈ closedBirkhoffConfigurations ℓ p q :=
     convex_closedBirkhoffConfigurations.add_smul_sub_mem hs hs' ht
-  have hd (j : ℤ) : HasDerivWithinAt (fun t => S t j) ((s' - s) j) (Icc 0 1) 0 :=
-    ((hasDerivAt_mul_const ((s' - s) j)).const_add (s j)).hasDerivWithinAt
+  have hd (j : ℤ) : HasDerivWithinAt (fun t => S t j) ((s' - s) j) (Icc 0 1) 0 := by
+    simp only [S, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+    exact ((hasDerivAt_mul_const ((s' - s) j)).const_add (s j)).hasDerivWithinAt
   have h := T.hasDerivWithinAt_configurationPerimeter_comp hd hS (by rwa [hS₀])
   have hloc : IsLocalMaxOn (fun t => T.configurationPerimeter q (S t)) (Icc 0 1) 0 :=
     IsLocalMaxOn.comp_continuousOn (by rwa [hS₀]) hS (by fun_prop) ⟨le_rfl, zero_le_one⟩
