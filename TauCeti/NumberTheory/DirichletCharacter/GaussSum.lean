@@ -120,6 +120,18 @@ theorem gaussSum_mul_gaussSum_inv_eq_neg_one_mul_card_of_isPrimitive
         _ = _ := by rw [χ.apply_neg_one_mul_self, one_mul]
     _ = _ := by rw [hprod]
 
+/-- For a primitive Dirichlet character `χ` of positive modulus `n` and a residue `a`,
+`τ(χ) · 𝓕(χ⁻¹)(a) = n · χ(a)`, where `τ(χ)` is the Gauss sum against the standard additive
+character. -/
+theorem IsPrimitive.gaussSum_mul_dft_inv {n : ℕ} [NeZero n] {χ : DirichletCharacter ℂ n}
+    (hχ : χ.IsPrimitive) (a : ZMod n) :
+    gaussSum χ ZMod.stdAddChar * ZMod.dft (⇑χ⁻¹) a = n * χ a := by
+  have hprod := gaussSum_mul_gaussSum_inv_eq_neg_one_mul_card_of_isPrimitive hχ
+    (ZMod.isPrimitive_stdAddChar n)
+  rw [ZMod.card] at hprod
+  rw [hχ.inv.fourierTransform_eq_inv_mul_gaussSum, inv_inv, ← neg_one_mul, map_mul]
+  linear_combination (χ a * χ (-1)) * hprod + ((n : ℂ) * χ a) * χ.apply_neg_one_mul_self
+
 /-- The Gauss sum of a primitive Dirichlet character against a primitive additive character is
 nonzero. -/
 theorem gaussSum_ne_zero_of_isPrimitive
