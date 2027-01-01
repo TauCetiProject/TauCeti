@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Path.Double
-public import Mathlib.Analysis.Complex.Basic
 import Mathlib.Analysis.LocallyConvex.WithSeminorms
-import TauCeti.Topology.Circle.Loop
 
 /-!
 # The line with two origins is not arcwise connected
@@ -24,18 +22,12 @@ to `s` and `t` inside `[s, t]` (`Continuous.eq_of_frequently_nhdsGE_prod_nhdsLE`
 that fails here: the path that runs from one origin to `1 / 2` and back to the other origin takes
 equal values at `t` and `1 - t` for all `0 < t < 1`, but its ends are distinct.
 
-By contrast, an arc joins the two origins of the plane with two origins, which is not Hausdorff
-either: it runs once around a circle through the origin. Loop deletion still fails there, for the
-path that runs out and back along the real axis.
-
 ## Main results
 
 * `TauCeti.LineWithTwoOrigins`, `TauCeti.LineWithTwoOrigins.origin`: the space and its two origins.
 * `Path.not_injective_lineWithTwoOrigins`: no arc joins the two origins.
 * `TauCeti.LineWithTwoOrigins.exists_path_frequently_eq`: loop deletion fails for a path between the
   two origins.
-* `TauCeti.exists_injective_path_doubleGlueData_complex`: an arc joins the two origins of the plane
-  with two origins.
 
 ## References
 
@@ -112,25 +104,5 @@ theorem exists_path_frequently_eq :
     (by rw [hδ, hδ, hsymm])
 
 end LineWithTwoOrigins
-
-/-- In the plane with two origins an arc joins the two origins, because the origin of the plane lies
-on a circle. So a space can fail to be Hausdorff at two points and still contain an arc between
-them. -/
-theorem exists_injective_path_doubleGlueData_complex :
-    ∃ δ : Path
-        ((doubleGlueData ℂ ⟨{0}ᶜ, isOpen_compl_singleton⟩).toGlueData.ι ⟨false⟩ (0 : ℂ))
-        ((doubleGlueData ℂ ⟨{0}ᶜ, isOpen_compl_singleton⟩).toGlueData.ι ⟨true⟩ (0 : ℂ)),
-      Injective δ := by
-  -- The loop runs once around the unit circle, translated so that it starts at `0`.
-  let f : C(Circle, ℂ) := ⟨fun z ↦ (z : ℂ) - 1, by fun_prop⟩
-  have hf : 0 = f 1 := by simp [f]
-  have hinj : Injective f := (sub_left_injective (b := (1 : ℂ))).comp Circle.coe_injective
-  refine (exists_injective_path_doubleGlueData_iff rfl doubleGlueData_false_ne_true).2
-    ⟨f.toBasedLoop.cast hf hf, fun s hs t ht hst ↦ ?_⟩
-  rw [Path.cast_coe, ContinuousMap.toBasedLoop_apply, ContinuousMap.toBasedLoop_apply] at hst
-  rcases eq_or_of_unitToCircle_eq (hinj hst) with h | ⟨-, h⟩ | ⟨h, -⟩
-  · exact h
-  · exact absurd h ht.2.ne
-  · exact absurd h hs.2.ne
 
 end TauCeti

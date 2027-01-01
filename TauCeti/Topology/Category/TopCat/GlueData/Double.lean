@@ -30,10 +30,7 @@ homeomorphic to `ℂ` but not Hausdorff.
 
 A path of `X` that meets `U` lifts through the fold map to a path of the double with its ends in any
 prescribed copies: it changes copies at a parameter where it lies in `U`. So the double is
-path-connected exactly when `X` is and `U` is nonempty. Arcs behave differently. Let `U` be the
-complement of a point `x`, so that only `x` is doubled. The two copies of `x` are joined by an arc,
-that is, by an injective path, exactly when there is a simple loop in `X` based at `x`: the arc
-folds to the loop, and the loop lifts to the arc.
+path-connected exactly when `X` is and `U` is nonempty.
 
 ## Main declarations
 
@@ -56,8 +53,6 @@ folds to the loop, and the loop lifts to the arc.
   copies.
 * `TauCeti.pathConnectedSpace_doubleGlueData_iff`: the double is path-connected exactly when `X` is
   path-connected and `U` is nonempty.
-* `TauCeti.exists_injective_path_doubleGlueData_iff`: when `U` is the complement of a point `x`, the
-  two copies of `x` are joined by an arc exactly when there is a simple loop based at `x`.
 
 ## References
 
@@ -285,7 +280,7 @@ theorem not_disjoint_nhds_doubleGlueData_ι {x : X} (hx : x ∈ closure (U : Set
         |>.map_nhds_eq x).le)
   exact (map_neBot (hf := this)).ne (disjoint_self.1 (h'.mono_right heq.le))
 
-/-! ### Paths and arcs in the double -/
+/-! ### Paths in the double -/
 
 variable {x y : X}
 
@@ -343,42 +338,5 @@ theorem pathConnectedSpace_doubleGlueData_iff :
       (fun i ↦ isPathConnected_range ((doubleGlueData X U).ι_isOpenEmbedding i).continuous)
       ⟨(doubleGlueData X U).toGlueData.ι ⟨false⟩ u, mem_iInter.2 fun i ↦
         ⟨u, doubleGlueData_ι_eq_iff.2 ⟨rfl, Or.inr hu⟩⟩⟩
-
-/-- **The two copies of a doubled point are joined by an arc exactly when the point lies on a simple
-loop.** Here the double of `X` is taken along the complement of `x`, so that only `x` is doubled,
-and a simple loop is a path from `x` to `x` that is injective on `[0, 1)`. -/
-theorem exists_injective_path_doubleGlueData_iff (hU : (U : Set X) = {x}ᶜ)
-    {i j : (doubleGlueData X U).J} (hij : i ≠ j) :
-    (∃ δ : Path ((doubleGlueData X U).toGlueData.ι i x) ((doubleGlueData X U).toGlueData.ι j x),
-        Injective δ) ↔ ∃ γ : Path x x, InjOn γ (Ico 0 1) := by
-  have hmem {y : X} : y ∈ U ↔ y ≠ x := by rw [← SetLike.mem_coe, hU, mem_compl_singleton_iff]
-  constructor
-  · rintro ⟨δ, hδ⟩
-    refine ⟨(δ.map (doubleFold U).continuous).cast (doubleFold_ι i x).symm (doubleFold_ι j x).symm,
-      fun s hs t ht hst ↦ hδ ?_⟩
-    simp only [Path.cast_coe, Path.map_coe, comp_apply] at hst
-    by_cases h : doubleFold U (δ s) = x
-    · -- Before the parameter `1`, the path `δ` takes no value over `x` but its source.
-      have key {r : I} (hr : r ∈ Ico 0 1) (hrx : doubleFold U (δ r) = x) :=
-        ((doubleFold_eq_iff hij).1 hrx).resolve_right fun hrj ↦
-          hr.2.ne (hδ (hrj.trans δ.target.symm))
-      rw [key hs h, key ht (hst.symm.trans h)]
-    · exact injOn_doubleFold (hmem.2 h) (hmem.2 fun h' ↦ h (hst.trans h')) hst
-  · rintro ⟨γ, hγ⟩
-    have hx {t : I} (ht : t ∈ Ico (0 : I) 1) (h : γ t = x) : t = 0 :=
-      hγ ht ⟨le_rfl, zero_lt_one⟩ (h.trans γ.source.symm)
-    obtain ⟨m, hm0, hm1⟩ := exists_between (zero_lt_one (α := I))
-    obtain ⟨δ, hδ⟩ := γ.exists_path_doubleGlueData
-      ⟨γ m, mem_range_self m, hmem.2 fun h ↦ hm0.ne' (hx ⟨hm0.le, hm1⟩ h)⟩ i j
-    have hne : δ 0 ≠ δ 1 := by simp [hij, hmem]
-    have hinj : InjOn δ (Ico 0 1) :=
-      InjOn.of_comp (g := doubleFold U) (hγ.congr fun t _ ↦ (hδ t).symm)
-    -- It remains to see that `δ` does not take its value at `1` on `[0, 1)`.
-    refine ⟨δ, ?_⟩
-    rw [← injOn_univ, univ_eq_Icc, ← insert_right_Ico zero_le_one, injOn_insert right_notMem_Ico]
-    refine ⟨hinj, ?_⟩
-    rintro ⟨t, ht, hδt⟩
-    have ht0 : t = 0 := hx ht (by rw [← hδ, hδt, hδ, γ.target])
-    exact hne (ht0 ▸ hδt)
 
 end TauCeti
