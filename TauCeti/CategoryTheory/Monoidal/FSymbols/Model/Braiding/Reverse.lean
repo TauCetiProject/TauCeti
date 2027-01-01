@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Model.Braiding.Basic
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.RSymbols.Reverse
+public import TauCeti.CategoryTheory.Monoidal.Pivotal.Ribbon.Reverse
 import TauCeti.CategoryTheory.Monoidal.Ext
 
 /-!
@@ -14,13 +15,16 @@ import TauCeti.CategoryTheory.Monoidal.Ext
 
 R-symbols `Q` for F-symbols `P` give a braiding on the model of `P`. The reversed R-symbols
 `Q.reverse` give the reversed braiding, whose isomorphism `V ⊗ W ≅ W ⊗ V` is the inverse of the
-original isomorphism `W ⊗ V ≅ V ⊗ W`.
+original isomorphism `W ⊗ V ≅ V ⊗ W`. For a pivotal structure on the model whose twist is ribbon,
+reversing the R-symbols replaces the scalar `θ_a` of the twist by `θ_a⁻¹`.
 
 ## Main results
 
 * `TauCeti.PreRSymbols.reverse_braiding`: the isomorphism given by reversed pre-R-symbols.
 * `TauCeti.RSymbols.reverse_braidedCategory`: the braided category structure given by `Q.reverse`
   is Mathlib's `CategoryTheory.reverseBraiding` of the one given by `Q`.
+* `TauCeti.RSymbols.twistScalar_reverse`: the scalars of the twist for `Q.reverse` are inverse to
+  those for `Q`.
 
 ## References
 
@@ -70,5 +74,27 @@ theorem RSymbols.reverse_braidedCategory (Q : RSymbols P) :
     ← braidedCategory_braiding]
   -- The braiding of the reducible definition `reverseBraiding` is `(β_ W V).symm`.
   rfl
+
+/-- **The twist of reversed R-symbols.** For a fixed pivotal structure on the model, replacing the
+R-symbols `Q` by `Q.reverse` replaces the scalar `θ_V` of the twist by `θ_V⁻¹`, if the twist at `Vᘁ`
+is the mate of the twist at `V`. For a ribbon twist this holds for every `V`, by
+`TauCeti.RibbonCategory.twist_rightDual`. For `V = simple P a` the theorem says that reversal
+replaces `θ_a` by `θ_a⁻¹`. -/
+theorem RSymbols.twistScalar_reverse {R : Type v} [CommRing R] {P : FSymbols R N} (Q : RSymbols P)
+    [RigidCategory (Model P.toPreFSymbols)] [PivotalCategory (Model P.toPreFSymbols)]
+    {V : Model P.toPreFSymbols}
+    (h : letI := Q.braidedCategory;
+      (balancedOfBraidedPivotal (Model P.toPreFSymbols)).twist.hom.app (Vᘁ) =
+        ((balancedOfBraidedPivotal (Model P.toPreFSymbols)).twist.hom.app V)ᘁ)
+    (hV : Function.Bijective (algebraMap R (End V))) :
+    (letI := Q.reverse.braidedCategory;
+      letI := balancedOfBraidedPivotal (Model P.toPreFSymbols);
+      BalancedCategory.twistScalar hV) =
+    (letI := Q.braidedCategory;
+      letI := balancedOfBraidedPivotal (Model P.toPreFSymbols);
+      BalancedCategory.twistScalar hV)⁻¹ := by
+  rw [Q.reverse_braidedCategory]
+  let := Q.braidedCategory
+  exact twistScalar_reverseBraiding h hV
 
 end TauCeti
