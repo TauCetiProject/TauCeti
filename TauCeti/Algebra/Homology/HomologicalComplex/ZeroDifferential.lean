@@ -225,19 +225,20 @@ lemma epi_homologyMap_fromGraded [∀ i, Epi (e i)] (i : ι) :
   exact epi_of_epi (((graded c E).iCyclesIso i (c.next i) rfl rfl).inv ≫
     (graded c E).homologyπ i) _
 
+/-- The map out of the graded complex is a quasi-isomorphism at `i` exactly when
+the map to homology at `i` is invertible. -/
+lemma quasiIsoAt_fromGraded_iff (i : ι) :
+    QuasiIsoAt (K.fromGraded e) i ↔ IsIso (e i ≫ K.homologyπ i) := by
+  rw [quasiIsoAt_iff_isIso_homologyMap,
+    ← isIso_comp_left_iff ((graded c E).XIsoHomologyOfDEqZero i (by simp) (by simp)).hom _]
+  rw [XIsoHomologyOfDEqZero_hom, Category.assoc, homologyπ_naturality,
+    iCyclesIso_inv_cyclesMap_fromGraded_assoc]
+
 /-- If every `e i ≫ K.homologyπ i` is an isomorphism, for instance when each `e i` is a section
 of `K.homologyπ i`, then `K.fromGraded e` is a quasi-isomorphism. -/
 lemma quasiIso_fromGraded (he : ∀ i, IsIso (e i ≫ K.homologyπ i)) :
     QuasiIso (K.fromGraded e) where
-  quasiIsoAt i := by
-    rw [quasiIsoAt_iff_isIso_homologyMap]
-    have := (graded c E).isIso_homologyπ (c.prev i) i rfl rfl
-    have : IsIso ((((graded c E).iCyclesIso i (c.next i) rfl rfl).inv ≫
-        (graded c E).homologyπ i) ≫ homologyMap (K.fromGraded e) i) := by
-      rw [Category.assoc, homologyπ_naturality, reassoc_of% iCyclesIso_inv_cyclesMap_fromGraded]
-      exact he i
-    exact IsIso.of_isIso_comp_left (((graded c E).iCyclesIso i (c.next i) rfl rfl).inv ≫
-      (graded c E).homologyπ i) _
+  quasiIsoAt i := (K.quasiIsoAt_fromGraded_iff e i).2 (he i)
 
 end
 

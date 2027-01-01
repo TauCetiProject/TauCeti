@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.FieldDivision
 public import Mathlib.RingTheory.PowerSeries.Basic
+import Mathlib.RingTheory.PowerSeries.NoZeroDivisors
 import TauCeti.Algebra.Polynomial.FieldDivision
 
 /-!
@@ -36,6 +37,12 @@ The corrected coefficients `2, 1, 3, 4, 7, …` are the Lucas numbers, and the r
 * `PowerSeries.exists_degree_lt_iff_eq_exceptionalCorrection`: for `f * Q = P` and a polynomial
   `f₁`, the series `f + f₁` is a fraction with denominator `Q` and a numerator of degree less than
   that of `Q` if and only if `f₁` is the exceptional correction.
+* `PowerSeries.mk_sub_coeff_div_mul_coe`: if `(∑ f(n) Xⁿ) * Q = P`, then subtracting the
+  coefficients of `P / Q` from `f` leaves the coefficients of the fraction of `P % Q` by `Q`.
+* `PowerSeries.mul_coe_eq_mod_iff`: for `f * Q = P` with `Q ≠ 0`, the sum of `f` and the exceptional
+  correction is the only power series `g` with `g * Q = P % Q`.
+  `PowerSeries.coeff_eq_coeff_iff_notMem_support_exceptionalCorrection`: the coefficients of `f` and
+  `g` agree exactly outside the exceptional set.
 * `PowerSeries.exceptionalCorrection_eq_of_mul_coe_eq`: the exceptional correction depends only on
   the power series.
 * `Polynomial.support_exceptionalCorrection_nonempty_iff`,
@@ -141,13 +148,38 @@ namespace PowerSeries
 
 open Polynomial (exceptionalCorrection)
 
-variable {P Q : K[X]} {f : K⟦X⟧}
+variable {P Q : K[X]} {f g : K⟦X⟧}
 
 /-- If `f * Q = P`, then the sum of `f` and the exceptional correction is the fraction with
 denominator `Q` whose numerator is the remainder of `P` modulo `Q`. -/
 theorem add_coe_exceptionalCorrection_mul_coe (hf : f * (Q : K⟦X⟧) = P) :
     (f + (exceptionalCorrection P Q : K⟦X⟧)) * (Q : K⟦X⟧) = (P % Q : K[X]) := by
   simp [← Polynomial.add_exceptionalCorrection_mul, add_mul, hf]
+
+/-- Let `f * Q = P` with `Q ≠ 0`. A power series `g` is the fraction with denominator `Q` whose
+numerator is the remainder of `P` modulo `Q` if and only if it is the sum of `f` and the exceptional
+correction. -/
+theorem mul_coe_eq_mod_iff (hQ : Q ≠ 0) (hf : f * (Q : K⟦X⟧) = P) :
+    g * (Q : K⟦X⟧) = (P % Q : K[X]) ↔ g = f + (exceptionalCorrection P Q : K⟦X⟧) := by
+  rw [← add_coe_exceptionalCorrection_mul_coe hf]
+  exact mul_left_inj' (Polynomial.coe_eq_zero_iff.not.2 hQ)
+
+/-- Let `f * Q = P` and `g * Q = P % Q` with `Q ≠ 0`. The coefficients of `X ^ n` in `f` and `g`
+agree if and only if `n` is not in the exceptional set of `f`. -/
+theorem coeff_eq_coeff_iff_notMem_support_exceptionalCorrection (hQ : Q ≠ 0)
+    (hf : f * (Q : K⟦X⟧) = P) (hg : g * (Q : K⟦X⟧) = (P % Q : K[X])) (n : ℕ) :
+    coeff n g = coeff n f ↔ n ∉ (exceptionalCorrection P Q).support := by
+  rw [(mul_coe_eq_mod_iff hQ hf).1 hg, map_add, Polynomial.coeff_coe, add_eq_left,
+    Polynomial.notMem_support_iff]
+
+/-- If `∑ f(n) Xⁿ` is the fraction of `P` by `Q`, then subtracting from `f` the coefficients of the
+quotient `P / Q` leaves the coefficients of the fraction of the remainder `P % Q` by `Q`. -/
+theorem mk_sub_coeff_div_mul_coe {f : ℕ → K} (hf : mk f * (Q : K⟦X⟧) = P) :
+    mk (fun n ↦ f n - (P / Q).coeff n) * (Q : K⟦X⟧) = (P % Q : K[X]) := by
+  rw [← add_coe_exceptionalCorrection_mul_coe hf]
+  congr 1
+  ext n
+  simp [sub_eq_add_neg]
 
 /-- **The finite prefix of a rational power series**: let `f * Q = P` with `Q ≠ 0`. For a polynomial
 `f₁`, the series `f + f₁` is a fraction with denominator `Q` and a numerator of degree less than

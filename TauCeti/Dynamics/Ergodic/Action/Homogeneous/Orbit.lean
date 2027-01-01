@@ -15,6 +15,8 @@ public import Mathlib.MeasureTheory.Integral.IntervalAverage
 `TauCeti.Equidistributes` combines density in a closed orbit with convergence of
 time averages to an invariant probability there. For a one-parameter group this
 implies `TauCeti.HasHomogeneousOrbitClosure` for its image subgroup.
+The criterion `TauCeti.hasHomogeneousOrbitClosure_iff_exists_connectedSubgroup`
+uses a closed connected subgroup with a closed orbit of finite volume.
 
 ## References
 
@@ -50,6 +52,18 @@ theorem hasHomogeneousOrbitClosure_iff {U : Subgroup G} {x : X} :
     exact ⟨L, hu, hc, hl, he, hv.exists_isProbabilityMeasure⟩
   · rintro ⟨L, hu, hc, hl, he, hv⟩
     exact ⟨L, hu, hc, hl, he, he ▸ isClosed_closure, hv⟩
+
+/-- An orbit closure is homogeneous if and only if it is the closed orbit of finite
+volume of a closed connected subgroup that contains the acting subgroup. -/
+theorem hasHomogeneousOrbitClosure_iff_exists_connectedSubgroup {U : Subgroup G} {x : X} :
+    HasHomogeneousOrbitClosure U x ↔
+      ∃ L : Subgroup G, U ≤ L ∧ closure (orbit U x) = orbit L x ∧
+        L.IsClosedConnectedWithClosedFiniteVolumeOrbit x := by
+  constructor
+  · rintro ⟨L, hu, hc, hl, he, hv⟩
+    exact ⟨L, hu, he, hc, hl, hv⟩
+  · rintro ⟨L, hu, he, hv⟩
+    exact ⟨L, hu, hv.closed, hv.connected, he, hv.hasClosedFiniteVolumeOrbit⟩
 
 /-- The trajectory is dense in a closed homogeneous orbit, and its time averages
 converge to the integrals for an invariant probability on this orbit. -/

@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import Mathlib.Topology.Homotopy.Lifting
-public import Mathlib.Topology.Homotopy.Path
 
 import TauCeti.Analysis.Normed.Module.Normalize
+import TauCeti.Topology.Circle.Arc
 
 /-!
 # The degree of a loop and the angle swept by a path in the circle
@@ -71,6 +71,8 @@ The same angle for an unbundled map `w : I → Circle` is `Circle.sweptAngle w`,
 * `Circle.degree_map_pow`: the pointwise `n`-th power of a loop has `n` times its degree.
 * `Circle.expLoop`, `Circle.degree_expLoop`: the loop `t ↦ exp(2πit)`, going once
   counterclockwise around the circle, has degree `1`.
+* `TauCeti.not_exists_continuous_circleExp_eq`: the identity map of the circle has no continuous
+  lift through `Circle.exp`.
 * `Circle.degree_eq_of_forall_eq_pow`: for `a`, `b` of the same sign the loop `t ↦ (z / ‖z‖)ⁿ`,
   `z = a cos 2πt + i b sin 2πt`, has degree `n`.
 * `Circle.degree_inv`: the pointwise inverse of a loop has the opposite degree.
@@ -567,6 +569,15 @@ theorem degree_expLoop : degree expLoop = 1 :=
   degree_eq_of_sub_eq expLoop (θ := fun t => 2 * π * t) (by fun_prop) (fun _ => rfl)
     (n := 1) (by simp)
 
+/-- **The circle has no continuous logarithm**: no continuous real function `g` satisfies
+`exp (g z) = z` for every point `z` of the circle. -/
+theorem _root_.TauCeti.not_exists_continuous_circleExp_eq :
+    ¬ ∃ g : Circle → ℝ, Continuous g ∧ ∀ z, exp (g z) = z := by
+  rintro ⟨g, hg, hexp⟩
+  have h := degree_eq_of_sub_eq expLoop (hg.comp expLoop.continuous) (fun t ↦ hexp (expLoop t))
+    (n := 0) (by simp)
+  simp at h
+
 /-- The numbers `a cos θ` and `b sin θ` do not vanish together for `a ≠ 0` and `b ≠ 0`. -/
 private theorem mul_cos_sq_add_mul_sin_sq_pos {a b : ℝ} (ha : a ≠ 0) (hb : b ≠ 0) (θ : ℝ) :
     0 < (a * cos θ) ^ 2 + (b * sin θ) ^ 2 := by
@@ -664,18 +675,8 @@ theorem degree_eq_of_forall_eq_zpow_mul_zpow {x : Circle × Circle} {y : Circle}
 /-- A loop in the circle that avoids some point `c` has degree zero. -/
 theorem degree_eq_zero_of_forall_ne {x c : Circle} (γ : Path x x) (h : ∀ t, γ t ≠ c) :
     degree γ = 0 := by
-  set δ := γ.mul (Path.refl (-c⁻¹))
-  have hslit (t : I) : (δ t : ℂ) ∈ Complex.slitPlane := by
-    refine Complex.mem_slitPlane_iff_arg.2 ⟨fun hπ ↦ h t ?_, coe_ne_zero _⟩
-    have hδ : δ t = -1 := by
-      rw [← exp_arg (δ t), hπ]
-      exact Circle.ext (by simp [coe_exp, Complex.exp_pi_mul_I])
-    simpa [δ, neg_eq_iff_eq_neg, mul_neg, mul_inv_eq_one] using hδ
-  have hδ := degree_eq_of_sub_eq δ (θ := fun t ↦ Complex.arg (δ t))
-    (continuous_iff_continuousAt.2 fun t ↦ (Complex.continuousAt_arg (hslit t)).comp
-      (f := fun s ↦ (δ s : ℂ)) (by fun_prop))
-    (fun t ↦ exp_arg _) (n := 0) (by simp)
-  simpa [δ] using hδ
+  obtain ⟨l, hl, hle⟩ := exists_continuousOn_exp_eq c
+  exact degree_eq_of_sub_eq γ (hl.comp_continuous γ.continuous h) (fun t ↦ hle (γ t)) (by simp)
 
 /-- Two loops in the circle that are never antipodal, `γ₀ t ≠ -γ₁ t` for every `t`, have the same
 degree. -/

@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.Bialgebra.TensorProduct
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 import TauCeti.Algebra.Bialgebra.Hom.Basic
-import TauCeti.Algebra.Bialgebra.TensorProduct
+import TauCeti.Algebra.Bialgebra.Tensor.Product
 
 /-!
 # Composition and the convolution product of bialgebra morphisms

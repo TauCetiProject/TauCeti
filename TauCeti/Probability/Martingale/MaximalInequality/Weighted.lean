@@ -17,8 +17,10 @@ import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.Lebesgue.ShiftedSuperlevel
 import TauCeti.MeasureTheory.Measure.WithDensity.Trim
+import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Process.Adapted
 import TauCeti.Probability.Process.Filtration.Comp
+import TauCeti.Topology.Order.LeftRight
 
 /-!
 # Weighted level-set and norm inequalities for Doob's maximal function
@@ -90,6 +92,13 @@ the supremum of the process over all times, in terms of the supremum of the norm
 * `TauCeti.MartingaleOnCover.eLpNorm_biSup_eNorm_le`,
   `TauCeti.MartingaleOnCover.eLorentzNorm_biSup_eNorm_le_eLpNorm`: the unweighted strong and
   weak-type Doob inequalities on a σ-finite filtration.
+* `TauCeti.MartingaleOnCover.exists_memLp_forall_mem_norm_le`,
+  `TauCeti.MartingaleOnCover.exists_memLp_forall_norm_le`: if the value at `n` of a martingale on a
+  cover is in `Lᵖ` (`1 < p ≤ ∞`), then its paths before `n` are bounded by one random variable in
+  `Lᵖ`, over a countable set of times and, for right-continuous paths and times in a
+  second-countable linear order, over all times.
+* `MeasureTheory.Martingale.exists_memLp_forall_mem_norm_le_of_subset_Icc`: the same bound for a
+  martingale over a countable set of times in `[s, n]`, if the measure is σ-finite on `ℱ s`.
 * `TauCeti.MartingaleOnCover.eLpNorm_iSup_eNorm_le`: the strong Doob inequality for the supremum
   over all times of a martingale on a cover, for a countable time set.
 * `TauCeti.MartingaleOnCover.rpow_mul_measure_le_eLpNorm_sub_rpow`: the weak maximal inequality for
@@ -743,6 +752,85 @@ theorem eLpNorm_iSup_eNorm_le [Countable ι] [SigmaFiniteFiltration μ ℱ]
     ((measurable_biSup_le fun j _ ↦ (hf.stronglyAdapted j).eNorm).mono
       (ℱ.le N) le_rfl).aemeasurable, ENNReal.mul_iSup]
   exact iSup_mono fun N ↦ hf.eLpNorm_biSup_eNorm_le hp
+
+/-- **A martingale in `Lᵖ` is dominated in `Lᵖ` on a countable set of times** (`1 < p ≤ ∞`), for a
+martingale on a cover with respect to a σ-finite filtration. If `f n ∈ Lᵖ`, then almost surely the
+values of `f` at all the times of a countable set before `n` are bounded by one random variable in
+`Lᵖ`. No regularity of the paths is needed, the measure may be infinite, and the values of `f` need
+not be integrable. -/
+theorem exists_memLp_forall_mem_norm_le [SigmaFiniteFiltration μ ℱ]
+    (hf : MartingaleOnCover f ℱ μ) {S : Set ι} (hS : S.Countable) (hSn : ∀ t ∈ S, t ≤ n)
+    {p : ℝ≥0∞} (hp : 1 < p) (hn : MemLp (f n) p μ) :
+    ∃ R : Ω → ℝ, MemLp R p μ ∧ ∀ᵐ ω ∂μ, ∀ t ∈ S, ‖f t ω‖ ≤ R ω := by
+  rcases eq_or_ne p ∞ with rfl | hp_top
+  · exact ⟨fun _ ↦ lpNorm (f n) ∞ μ, memLp_top_const _, (ae_ball_iff hS).2 fun t ht ↦
+      (hf.isRelativeCondExp (hSn t ht)).ae_norm_le_of_ae_norm_le hn.aestronglyMeasurable
+        aestronglyMeasurable_const (ae_le_lpNorm_exponent_top hn)⟩
+  -- Sample `f` at the countably many times `insert n S`, where Doob's inequality applies.
+  let κ : Set ι := insert n S
+  have : Countable κ := (hS.insert n).to_subtype
+  let m : κ := ⟨n, mem_insert n S⟩
+  let G (ω : Ω) : ℝ≥0∞ := ⨆ j ≤ m, ‖f j ω‖ₑ
+  have hp1 : 1 < p.toReal := by
+    simpa using (ENNReal.toReal_lt_toReal ENNReal.one_ne_top hp_top).2 hp
+  have hlt : eLpNorm G p μ < ∞ := by
+    have hmono : Monotone ((↑) : κ → ι) := fun _ _ h ↦ h
+    have h := (hf.comp hmono).eLpNorm_biSup_eNorm_le (n := m) hp1
+    rw [ENNReal.ofReal_toReal hp_top] at h
+    exact h.trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hn.eLpNorm_lt_top)
+  have hmeas : AEStronglyMeasurable G μ := aestronglyMeasurable_of_eLpNorm_lt_top hlt
+  have hp0 : p ≠ 0 := (zero_lt_one.trans hp).ne'
+  have hfin : ∀ᵐ ω ∂μ, G ω < ∞ := ae_lt_top_of_eLpNorm_ne_top hp0 hlt.ne
+  have hR := hmeas.aemeasurable.ennreal_toReal.aestronglyMeasurable
+  refine ⟨fun ω ↦ (G ω).toReal, (memLp_iff_eLpNorm_of_ne_zero hp0).2
+    ((eLpNorm_congr_eNorm_ae hR hmeas ?_).trans_lt hlt), ?_⟩
+  · filter_upwards [hfin] with ω hω
+    rw [Real.eNorm_toReal hω.ne, eNorm_eq_self]
+  · filter_upwards [hfin] with ω hω t ht
+    rw [← toReal_eNorm]
+    exact ENNReal.toReal_mono hω.ne
+      (le_iSup₂ (f := fun (j : κ) (_ : j ≤ m) ↦ ‖f j ω‖ₑ) ⟨t, mem_insert_of_mem n ht⟩ (hSn t ht))
+
+/-- **A martingale in `Lᵖ` is dominated in `Lᵖ` on a countable set of times in `[s, n]`**
+(`1 < p ≤ ∞`), if the measure is σ-finite on `ℱ s`. If `f n ∈ Lᵖ`, then almost surely the values of
+`f` at all the times of a countable subset of `[s, n]` are bounded by one random variable in `Lᵖ`.
+
+The measure need not be σ-finite on `ℱ r` for `r < s`. At such times `f r` vanishes almost
+everywhere, and a martingale need not be a martingale on a cover, so this is stated for martingales.
+For a σ-finite filtration, `TauCeti.MartingaleOnCover.exists_memLp_forall_mem_norm_le` has no lower
+bound on the times. -/
+theorem _root_.MeasureTheory.Martingale.exists_memLp_forall_mem_norm_le_of_subset_Icc
+    (hf : Martingale f ℱ μ) {s : ι} [SigmaFinite (μ.trim (ℱ.le s))] {S : Set ι} (hS : S.Countable)
+    (hSn : S ⊆ Icc s n) {p : ℝ≥0∞} (hp : 1 < p) (hn : MemLp (f n) p μ) :
+    ∃ R : Ω → ℝ, MemLp R p μ ∧ ∀ᵐ ω ∂μ, ∀ t ∈ S, ‖f t ω‖ ≤ R ω := by
+  obtain rfl | ⟨r, hr⟩ := S.eq_empty_or_nonempty
+  · exact ⟨0, MemLp.zero, by simp⟩
+  -- The filtration is σ-finite from time `s` on.
+  have hτ : Monotone ((↑) : Ici s → ι) := fun _ _ h ↦ h
+  have : SigmaFiniteFiltration μ (ℱ.comp hτ) :=
+    Filtration.sigmaFiniteFiltration_comp_of_le hτ (n := s) Subtype.property
+  obtain ⟨R, hR, hfR⟩ := (hf.comp hτ).martingaleOnCover.exists_memLp_forall_mem_norm_le
+    (n := ⟨n, (hSn hr).1.trans (hSn hr).2⟩) (hS.preimage Subtype.val_injective)
+    (fun _ ht ↦ (hSn ht).2) hp hn
+  exact ⟨R, hR, hfR.mono fun ω h t ht ↦ h ⟨t, (hSn ht).1⟩ ht⟩
+
+/-- **A right-continuous martingale in `Lᵖ` is dominated in `Lᵖ`** (`1 < p ≤ ∞`), for a martingale
+on a cover with respect to a σ-finite filtration, with times in a second-countable linear order. If
+`f n ∈ Lᵖ`, then almost surely the values of `f` at all times `t ≤ n` are bounded by one random
+variable in `Lᵖ`. The measure may be infinite, and the values of `f` need not be integrable. -/
+theorem exists_memLp_forall_norm_le [TopologicalSpace ι] [OrderTopology ι]
+    [SecondCountableTopology ι] [SigmaFiniteFiltration μ ℱ] (hf : MartingaleOnCover f ℱ μ)
+    (hcont : ∀ᵐ ω ∂μ, ∀ t < n, ContinuousWithinAt (fun u ↦ f u ω) (Ioi t) t)
+    {p : ℝ≥0∞} (hp : 1 < p) (hn : MemLp (f n) p μ) :
+    ∃ R : Ω → ℝ, MemLp R p μ ∧ ∀ᵐ ω ∂μ, ∀ t ≤ n, ‖f t ω‖ ≤ R ω := by
+  obtain ⟨S, hSc, hSn, hS⟩ :=
+    TopologicalSpace.exists_countable_subset_Iic_exists_mem_lt (α := ℝ) n
+  obtain ⟨R, hR, hfR⟩ := hf.exists_memLp_forall_mem_norm_le hSc (fun _ ht ↦ hSn ht) hp hn
+  refine ⟨R, hR, ?_⟩
+  filter_upwards [hcont, hfR] with ω hω hfω t ht
+  by_contra! h
+  obtain ⟨s, hs, hlt⟩ := hS (fun u hu ↦ (hω u hu).norm) ht h
+  exact (hfω s hs).not_gt hlt
 
 /-- **Doob's weak-type inequality for Banach-valued martingales on a cover.** For `1 ≤ p < ∞`, on a
 σ-finite filtration, the running supremum up to `n` of the norms of a martingale on a cover has

@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.Coprime.Basic
 public import Mathlib.RingTheory.PowerSeries.Basic
 public import TauCeti.Algebra.Polynomial.Quasipolynomial.Basic
-import TauCeti.Algebra.LinearRecurrence.IntExtension
+import TauCeti.Algebra.LinearRecurrence.NatShift
 import TauCeti.Algebra.Polynomial.Quasipolynomial.ForwardDiff
 import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.Algebra.Polynomial.Reverse.Involution
@@ -31,9 +31,11 @@ coefficients `1, 0, -1, 0, …` have the least quasiperiod `4`, as `1 + X ^ 2` d
 but no power of `1 - X ^ 2`. The fraction must be in lowest terms: `(1 + X) / (1 - X ^ 2)` has the
 constant coefficients `1`, of quasiperiod `1`, and `1 - X ^ 2` divides no power of `1 - X`.
 
-The proof uses recurrences: the condition on `f` says that `(E ^ N - 1) ^ (d + 1)` annihilates `f`,
-where `E` is the shift of sequences, and the polynomials in `E` that annihilate `f` are the
-multiples of an explicit one, by `IsCoprime.aeval_funLeft_succ_tail_eq_zero_iff`.
+The proof uses recurrences: by `TauCeti.exists_quasipolynomial_natCast_iff_fwdDiff`, the condition
+on `f` says that `(E ^ N - 1) ^ (d + 1)` annihilates `f`, where `E` is the shift of sequences. The
+polynomials in `E` that annihilate `f` are the multiples of an explicit one, by
+`IsCoprime.aeval_funLeft_succ_tail_eq_zero_iff`. For denominators that are not in lowest terms, see
+`TauCeti.RingTheory.PowerSeries.Quasipolynomial`.
 
 ## Main results
 
@@ -55,30 +57,6 @@ open Polynomial
 
 namespace TauCeti
 
-/-- A sequence is the restriction to `ℕ` of a quasipolynomial of quasiperiod `N` with
-constituents of degree at most `d` if and only if `(X ^ N - 1) ^ (d + 1)`, evaluated at the shift,
-annihilates it. -/
-private lemma exists_constituents_iff_aeval_funLeft_succ {R : Type*} [CommRing R] [Algebra ℚ R]
-    (f : ℕ → R) (N d : ℕ) :
-    (∃ c : ZMod N → R[X], (∀ a, (c a).natDegree ≤ d) ∧ ∀ n : ℕ, f n = (c n).eval (n : R)) ↔
-      aeval (LinearMap.funLeft R R Nat.succ) ((X ^ N - 1 : R[X]) ^ (d + 1)) f = 0 := by
-  constructor
-  · rintro ⟨c, hc, hf⟩
-    have h := (exists_quasipolynomial_iff_fwdDiff (fun n : ℤ ↦ (c n).eval (n : R)) N d).1
-      ⟨c, hc, fun _ ↦ rfl⟩
-    rw [← aeval_funLeft_add_one_X_pow_sub_one_pow (R := R)] at h
-    simpa [← hf] using aeval_funLeft_succ_natCast_eq_zero h
-  · intro h
-    obtain rfl | hN := eq_or_ne N 0
-    · exact ⟨fun a : ℤ ↦ C (f a.toNat), fun a ↦ by simp, fun n ↦ by
-        rw [eval_C]; exact congrArg f (Int.toNat_natCast n).symm⟩
-    obtain ⟨g, ⟨hg, hgf⟩, -⟩ :=
-      existsUnique_int_extension
-      (by simp [coeff_zero_eq_eval_zero, hN]) h
-    rw [aeval_funLeft_add_one_X_pow_sub_one_pow] at hg
-    obtain ⟨c, hc, hgc⟩ := (exists_quasipolynomial_iff_fwdDiff g N d).2 hg
-    exact ⟨c, hc, fun n ↦ by simpa [hgf] using hgc n⟩
-
 /-- **Quasipolynomials and the reduced denominator**: let `(∑ f(n) Xⁿ) * Q = P` with `P` and `Q`
 coprime, over an integral domain that is a `ℚ`-algebra. Then `f` is, at every `n ≥ 0`, a
 quasipolynomial of quasiperiod `N ≠ 0` with constituents of degree at most `d` if and only if
@@ -94,7 +72,8 @@ theorem exists_quasipolynomial_iff_dvd {R : Type*} [CommRing R] [IsDomain R] [Al
     simp at hQ
   have hrev : ((X ^ N - 1 : R[X]) ^ (d + 1)).reverse = (1 - X ^ N) ^ (d + 1) := by
     simpa using congrArg (· ^ (d + 1)) (reverse_X_pow_sub_C N (1 : R))
-  rw [exists_constituents_iff_aeval_funLeft_succ f N, ← hrev,
+  rw [exists_quasipolynomial_natCast_iff_fwdDiff,
+    ← aeval_funLeft_succ_X_pow_sub_one_pow (R := R), ← hrev,
     dvd_reverse_iff_of_coeff_zero_ne_zero hQ]
   by_cases hdeg : P.degree < Q.degree
   · have h := hPQ.aeval_funLeft_succ_tail_eq_zero_iff_reverse_dvd hf (k := 0)

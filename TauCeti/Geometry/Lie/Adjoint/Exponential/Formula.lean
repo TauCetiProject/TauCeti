@@ -6,14 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.Adjoint.Infinitesimal
+public import TauCeti.Geometry.Lie.Tangent.Bracket
 public import TauCeti.Analysis.Normed.Operator.Exponential
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.Algebra.Lie.Derivation.NormedExp
+public import TauCeti.Algebra.Lie.Solvable.Basic
 import Mathlib.Analysis.ODE.ExistUnique
+import Mathlib.Analysis.SpecialFunctions.Exponential
 import TauCeti.Analysis.Normed.Algebra.Basic
+import TauCeti.Analysis.Normed.Operator.AffineExponential
 import TauCeti.Geometry.Lie.Exponential.Trotter
 import TauCeti.Geometry.Lie.Subgroup.LieAlgebra
-import TauCeti.Analysis.Normed.Operator.InvariantSubmodule
+import TauCeti.Analysis.Normed.Operator.LoweringExponential
 
 /-!
 # The adjoint action on the Lie-group exponential
@@ -59,10 +63,15 @@ the exponential of their sum is the product of their exponentials.
 * `LeftInvariantDerivation.Ad_lieExp`: **the adjoint-exponential formula
   `Ad (lieExp X) = exp (ad X)`** as an identity of bounded operators on left-invariant
   derivations, and `LeftInvariantDerivation.Ad_lieExp_apply` its pointwise form.
+* `TauCeti.Lie.Ad_lieExp_sub_mem_of_forall_lie_mem`: if `ad X` maps `S` into `T ≤ S`, then so does
+  `Ad (lieExp X) - 1`.
 * `TauCeti.Lie.Ad_lieExp_mem_of_forall_lie_mem`: `Ad (lieExp X)` preserves every subspace that
   `ad X` preserves.
+* `TauCeti.Lie.Ad_lieExp_sub_self_mem_of_forall_lie_mem`: if moreover `⁅X, Y⁆` is in the subspace,
+  then so is `Ad (lieExp X) Y - Y`.
 * `LeftInvariantDerivation.Ad_lieExp_eq_normedExp`: `Ad (lieExp X) = e^{ad X}` as automorphisms of
   the Lie algebra, `e^{ad X}` being the norm-free exponential `LieDerivation.normedExp` of `ad X`.
+* `TauCeti.Lie.Ad_lieExp_apply_of_lie_eq_smul`: `Ad (lieExp X) Y = exp c • Y` if `⁅X, Y⁆ = c • Y`.
 
 ## References
 
@@ -79,7 +88,7 @@ noncomputable section
 
 namespace TauCeti.Lie
 
-open Set
+open Filter Set
 open scoped ContDiff Manifold
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -96,10 +105,7 @@ theorem hasDerivAt_tangentAd_mulInvariantExp_smul_apply
     let _ : T2Space G := I.t2Space_of_lieGroup ∞
     let f : ℝ → E := fun s => (show E from tangentAd (I := I)
       (mulInvariantExp (I := I) (G := G) (s • X)) Y)
-    HasDerivAt f
-      ((Module.End.toContinuousLinearMap E)
-        ((groupLieAlgebraEquivModelVectorSpace (I := I) (G := G)).conj
-          (LieAlgebra.ad ℝ (GroupLieAlgebra I G) X)) (f t)) t := by
+    HasDerivAt f (GroupLieAlgebra.bracketCLM I G X (f t)) t := by
   let _ : T2Space G := I.t2Space_of_lieGroup ∞
   dsimp only
   let f : ℝ → E := fun s => (show E from tangentAd (I := I)
@@ -143,13 +149,7 @@ theorem hasDerivAt_tangentAd_mulInvariantExp_smul_apply
     exact (one_smul ℝ (show E from LieAlgebra.ad ℝ (GroupLieAlgebra I G) X
       (show GroupLieAlgebra I G from f t))).symm
   rw [← hshift] at hderiv
-  -- Fold the local orbit and bounded adjoint operator back into the theorem's target.
-  change HasDerivAt f
-    ((Module.End.toContinuousLinearMap E)
-      ((groupLieAlgebraEquivModelVectorSpace (I := I) (G := G)).conj
-        (LieAlgebra.ad ℝ (GroupLieAlgebra I G) X)) (f t)) t
-  apply hderiv.congr_deriv
-  rfl
+  exact hderiv.congr_deriv (GroupLieAlgebra.bracketCLM_apply I G X (f t)).symm
 
 /-- **A linear map along a one-parameter adjoint orbit.** For a linear map `φ` from `𝔤` to a real
 normed space, the derivative of `t ↦ φ (Ad_{exp (t • X)} Y)` at `s` is `φ ⁅X, Ad_{exp (s • X)} Y⁆`.
@@ -164,8 +164,9 @@ theorem hasDerivAt_linearMap_apply_tangentAd_mulInvariantExp_smul
   -- `φ` as a continuous linear map on the model space `E`, to which `GroupLieAlgebra I G` reduces
   -- definitionally; the derivative of the orbit is stated on `E`.
   let Φ : E →L[ℝ] F := LinearMap.toContinuousLinearMap (show E →ₗ[ℝ] F from φ)
-  exact Φ.hasFDerivAt.comp_hasDerivAt s
-    (hasDerivAt_tangentAd_mulInvariantExp_smul_apply (I := I) (G := G) X Y s)
+  exact (Φ.hasFDerivAt.comp_hasDerivAt s
+    (hasDerivAt_tangentAd_mulInvariantExp_smul_apply (I := I) (G := G) X Y s)).congr_deriv
+      (congrArg φ (GroupLieAlgebra.bracketCLM_apply I G X _))
 
 /-- At `t = 0`, the derivative of `t ↦ φ (Ad_{exp (t • X)} Y)` is `φ ⁅X, Y⁆`. -/
 theorem hasDerivAt_linearMap_apply_tangentAd_mulInvariantExp_smul_zero
@@ -183,24 +184,17 @@ exponential of `ad X`. -/
 theorem tangentAd_mulInvariantExp_apply (X Y : GroupLieAlgebra I G) :
     let _ : T2Space G := I.t2Space_of_lieGroup ∞
     (show E from tangentAd (I := I) (mulInvariantExp (I := I) (G := G) X) Y) =
-      NormedSpace.exp
-        ((Module.End.toContinuousLinearMap E)
-          ((groupLieAlgebraEquivModelVectorSpace (I := I) (G := G)).conj
-            (LieAlgebra.ad ℝ (GroupLieAlgebra I G) X)))
-        (show E from Y) := by
+      NormedSpace.exp (GroupLieAlgebra.bracketCLM I G X) (show E from Y) := by
   let _ : T2Space G := I.t2Space_of_lieGroup ∞
   dsimp only
-  let A := (Module.End.toContinuousLinearMap E)
-    ((groupLieAlgebraEquivModelVectorSpace (I := I) (G := G)).conj
-      (LieAlgebra.ad ℝ (GroupLieAlgebra I G) X))
+  let A := GroupLieAlgebra.bracketCLM I G X
   -- `GroupLieAlgebra I G` is definitionally the model space `E`, while the normed operator
   -- exponential is stated on `E`; the explicit ascriptions expose that boundary.
   let f : ℝ → E := fun t => (show E from tangentAd (I := I)
     (mulInvariantExp (I := I) (G := G) (t • X)) Y)
   let g : ℝ → E := fun t => NormedSpace.exp (t • A) (show E from Y)
-  have hf (t : ℝ) : HasDerivAt f (A (f t)) t := by
-    simpa only [f, A] using
-      hasDerivAt_tangentAd_mulInvariantExp_smul_apply (I := I) (G := G) X Y t
+  have hf (t : ℝ) : HasDerivAt f (A (f t)) t :=
+    hasDerivAt_tangentAd_mulInvariantExp_smul_apply (I := I) (G := G) X Y t
   have hg (t : ℝ) : HasDerivAt g (A (g t)) t :=
     (ContinuousLinearMap.hasDerivAt_exp_smul_apply A t (show E from Y)).congr_deriv
       (ContinuousLinearMap.apply_exp_smul_apply A t _).symm
@@ -229,29 +223,23 @@ theorem tangentAd_mulInvariantExp_smul_apply_eq_self_of_lie_eq_zero {X Y : Group
     tangentAd (I := I) (mulInvariantExp (I := I) (G := G) (t • X)) Y = Y := by
   let _ : T2Space G := I.t2Space_of_lieGroup ∞
   dsimp only
-  let A := (Module.End.toContinuousLinearMap E)
-    ((groupLieAlgebraEquivModelVectorSpace (I := I) (G := G)).conj
-      (LieAlgebra.ad ℝ (GroupLieAlgebra I G) X))
-  -- `GroupLieAlgebra I G` is definitionally the model space `E`, and `A` is `ad X` read on `E`
-  -- through the identity conjugation, so applying `A` to `Y` is the bracket `⁅X, Y⁆` by
-  -- definitional unfolding of `Module.End.toContinuousLinearMap` and `LinearEquiv.conj`.
-  have hAY_eq_bracket : A (show E from Y) =
-      (show E from LieAlgebra.ad ℝ (GroupLieAlgebra I G) X Y) := by
-    rfl
-  -- The zeros of `GroupLieAlgebra I G` and of `E` coincide definitionally.
+  let A := GroupLieAlgebra.bracketCLM I G X
+  -- `A` is the bracket with `X`; the zeros of `GroupLieAlgebra I G` and of `E` coincide
+  -- definitionally.
   have hAY : A (show E from Y) = 0 := by
-    rw [hAY_eq_bracket, LieAlgebra.ad_apply, h]
+    rw [show A (show E from Y) = ⁅X, Y⁆ from GroupLieAlgebra.bracketCLM_apply I G X Y, h]
     rfl
   -- Restate the goal on `E`, which `GroupLieAlgebra I G` is definitionally, so that it matches
   -- the operator-exponential form `tangentAd_mulInvariantExp_apply`.
   change (show E from tangentAd (I := I)
     (mulInvariantExp (I := I) (G := G) (t • X)) Y) = (show E from Y)
-  rw [tangentAd_mulInvariantExp_apply]
-  simp only [map_smul]
-  -- Re-expose the definitionally equal model representatives so that the eigenvector identity
-  -- for the operator exponential matches this tangent-Lie-algebra goal; `Y` is an eigenvector of
-  -- `A` with eigenvalue `0`.
-  change NormedSpace.exp (t • A) (show E from Y) = (show E from Y)
+  -- `GroupLieAlgebra.bracketCLM I G` is linear; the ascription states this with `t • X` taken in
+  -- `E`, since a bare `map_smul` sees the scalar action of `GroupLieAlgebra I G` and does not
+  -- apply.
+  rw [tangentAd_mulInvariantExp_apply,
+    show GroupLieAlgebra.bracketCLM I G (t • X) = t • A from
+      (GroupLieAlgebra.bracketCLM I G).map_smul t X]
+  -- `Y` is an eigenvector of `A` with eigenvalue `0`.
   have hAY' : (t • A) (show E from Y) = (0 : ℝ) • (show E from Y) := by
     rw [smul_apply, hAY, smul_zero, zero_smul]
   rw [ContinuousLinearMap.exp_apply_of_apply_eq_smul _ hAY', NormedSpace.exp_zero, one_smul]
@@ -331,24 +319,10 @@ theorem _root_.LeftInvariantDerivation.Ad_lieExp (X : LeftInvariantDerivation I 
   let ε := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
     BoundarylessManifold.isInteriorPoint
   -- The tangent-level operator `ad (ε X)`, read on the model space `E`.
-  let A := (Module.End.toContinuousLinearMap E)
-    ((groupLieAlgebraEquivModelVectorSpace (I := I) (G := G)).conj
-      (LieAlgebra.ad ℝ (GroupLieAlgebra I G) (ε X)))
-  -- The isometric identification `e` used for the norm and the Lie equivalence `ε` used for the
-  -- bracket are the same evaluation at the identity, read in `E` and in `GroupLieAlgebra I G`.
-  have he : ∀ Z : LeftInvariantDerivation I G, (e Z : E) = ε Z := fun Z =>
-    leftInvariantDerivationLinearIsometryEquivModelVectorSpace_apply_eq_lieEquiv_apply Z
+  let A := GroupLieAlgebra.bracketCLM I G (ε X)
   have had : e.toContinuousLinearEquiv.conjContinuousAlgEquiv (LinearMap.toContinuousLinearMap
-      (LieAlgebra.ad ℝ (LeftInvariantDerivation I G) X)) = A := by
-    ext Y
-    rw [ContinuousLinearEquiv.conjContinuousAlgEquiv_apply_apply]
-    simp only [LinearIsometryEquiv.coe_toContinuousLinearEquiv,
-      LinearIsometryEquiv.coe_symm_toContinuousLinearEquiv, LinearMap.coe_toContinuousLinearMap',
-      LieAlgebra.ad_apply]
-    rw [he, LieEquiv.map_lie, ← he (e.symm Y), e.apply_symm_apply]
-    -- `A Y` unfolds to the tangent bracket `⁅ε X, Y⁆`, `groupLieAlgebraEquivModelVectorSpace`
-    -- being the identity of `E`.
-    rfl
+      (LieAlgebra.ad ℝ (LeftInvariantDerivation I G) X)) = A :=
+    leftInvariantDerivationLinearIsometryEquivModelVectorSpace_conj_ad X
   -- Conjugate both sides by `e`: the exponential commutes with conjugation, the conjugate of
   -- `ad X` is `A`, and the conjugate of `Ad (lieExp X)` is the tangent adjoint of the exponential.
   apply e.toContinuousLinearEquiv.conjContinuousAlgEquiv.injective
@@ -386,26 +360,54 @@ theorem _root_.LeftInvariantDerivation.Ad_lieExp_apply (X Y : LeftInvariantDeriv
         (LieAlgebra.ad ℝ (LeftInvariantDerivation I G) X)) Y :=
   DFunLike.congr_fun X.Ad_lieExp Y
 
+/-- If `ad X` maps a subspace `S` of the Lie algebra into a subspace `T ≤ S`, then so does
+`Ad (lieExp X) - 1`. -/
+theorem Ad_lieExp_sub_mem_of_forall_lie_mem [T2Space G]
+    {S T : Submodule ℝ (LeftInvariantDerivation I G)} (hTS : T ≤ S)
+    {X : LeftInvariantDerivation I G} (hX : ∀ Y ∈ S, ⁅X, Y⁆ ∈ T) {Y : LeftInvariantDerivation I G}
+    (hY : Y ∈ S) : Ad (I := I) (lieExp X) Y - Y ∈ T := by
+  have _ : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
+    finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
+  have _ : CompleteSpace (LeftInvariantDerivation I G) := FiniteDimensional.completeSpace ℝ _
+  have hAd := X.Ad_lieExp_apply Y
+  dsimp only at hAd
+  rw [hAd]
+  refine ContinuousLinearMap.exp_apply_sub_mem T.isClosed_of_finiteDimensional hTS
+    (fun Z hZ ↦ ?_) hY
+  simpa only [LinearMap.coe_toContinuousLinearMap', LieAlgebra.ad_apply] using hX Z hZ
+
 /-- **The adjoint action of an exponential preserves an `ad`-invariant subspace**: if `ad X`
 preserves `S`, then so does `Ad (lieExp X) = exp (ad X)`. -/
 theorem Ad_lieExp_mem_of_forall_lie_mem [T2Space G]
     {S : Submodule ℝ (LeftInvariantDerivation I G)} {X : LeftInvariantDerivation I G}
     (hX : ∀ Y ∈ S, ⁅X, Y⁆ ∈ S) {Y : LeftInvariantDerivation I G} (hY : Y ∈ S) :
     Ad (I := I) (lieExp X) Y ∈ S := by
+  simpa only [sub_add_cancel] using
+    add_mem (Ad_lieExp_sub_mem_of_forall_lie_mem le_rfl hX hY) hY
+
+/-- If `ad X` preserves a subspace `S` and maps `Y` into it, then `Ad (exp X)` moves `Y` by an
+element of `S`. -/
+theorem Ad_lieExp_sub_self_mem_of_forall_lie_mem [T2Space G]
+    {S : Submodule ℝ (LeftInvariantDerivation I G)}
+    {X Y : LeftInvariantDerivation I G} (hX : ∀ Z ∈ S, ⁅X, Z⁆ ∈ S) (hY : ⁅X, Y⁆ ∈ S) :
+    Ad (I := I) (lieExp X) Y - Y ∈ S := by
   have _ : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
     finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
-  have _ : CompleteSpace (LeftInvariantDerivation I G) := FiniteDimensional.completeSpace ℝ _
-  let A := LinearMap.toContinuousLinearMap (LieAlgebra.ad ℝ (LeftInvariantDerivation I G) X)
-  have hA : S ∈ Module.End.invtSubmodule A.toLinearMap :=
-    (Module.End.mem_invtSubmodule_iff_forall_mem_of_mem _).2 fun Z hZ => by
-      simpa only [A, ContinuousLinearMap.coe_coe, LinearMap.coe_toContinuousLinearMap',
-        LieAlgebra.ad_apply] using hX Z hZ
-  have h := (Module.End.mem_invtSubmodule_iff_forall_mem_of_mem _).1
-    ((A.forall_exp_smul_mem_invtSubmodule_iff S.isClosed_of_finiteDimensional).mpr hA 1) Y hY
-  have hAd := LeftInvariantDerivation.Ad_lieExp_apply X Y
-  dsimp only at hAd
-  rw [hAd]
-  simpa only [one_smul, ContinuousLinearMap.coe_coe] using h
+  have := FiniteDimensional.completeSpace ℝ (LeftInvariantDerivation I G)
+  let T := LinearMap.toContinuousLinearMap (LieAlgebra.ad ℝ (LeftInvariantDerivation I G) X)
+  have hT (Z : LeftInvariantDerivation I G) : T Z = ⁅X, Z⁆ := by
+    simp only [T, LinearMap.coe_toContinuousLinearMap', LieAlgebra.ad_apply]
+  have hAd : Ad (I := I) (lieExp X) Y = NormedSpace.exp T Y :=
+    LeftInvariantDerivation.Ad_lieExp_apply (I := I) X Y
+  -- The displacement is the sum of the series `∑ (n + 1)!⁻¹ (ad X)ⁿ ⁅X, Y⁆`.
+  have hsum := ContinuousLinearMap.hasSum_affineExp_sub_self T 0 Y
+  rw [ContinuousLinearMap.affineExp_def, map_zero, add_zero, zero_add, ← hAd] at hsum
+  refine S.isClosed_of_finiteDimensional.mem_of_tendsto hsum
+    (Eventually.of_forall fun s ↦ S.sum_mem fun n _ ↦ S.smul_mem _ ?_)
+  clear * - hX hY hT
+  induction n with
+  | zero => rwa [Function.iterate_zero_apply, hT]
+  | succ n hn => rw [Function.iterate_succ_apply', hT]; exact hX _ hn
 
 /-- **The adjoint-exponential formula**, as an identity of automorphisms of the Lie algebra:
 `Ad (lieExp X)` is the exponential `e^{ad X}` of the inner derivation `ad X`. -/
@@ -415,5 +417,31 @@ theorem _root_.LeftInvariantDerivation.Ad_lieExp_eq_normedExp [T2Space G]
   refine LieEquiv.ext fun Y ↦ (X.Ad_lieExp_apply Y).trans ?_
   exact ((LieDerivation.ad ℝ (LeftInvariantDerivation I G) X).linearEquiv_normedExp_apply
     (.refl ℝ _) (by simp) Y).symm
+
+/-- **An eigenvector of `ad X` is an eigenvector of `Ad (lieExp X)`**: if `⁅X, Y⁆ = c • Y`, then
+`Ad (lieExp X) Y = exp c • Y`. -/
+theorem Ad_lieExp_apply_of_lie_eq_smul [T2Space G] {X Y : LeftInvariantDerivation I G} {c : ℝ}
+    (h : ⁅X, Y⁆ = c • Y) : Ad (I := I) (lieExp X) Y = Real.exp c • Y := by
+  have _ : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
+    finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
+  rw [LeftInvariantDerivation.Ad_lieExp_eq_normedExp, Real.exp_eq_exp_ℝ]
+  exact LieDerivation.normedExp_apply_of_apply_eq_smul _ (by simpa using h)
+
+/-- On any term of the derived series, the adjoint action of the exponential of an
+element of that term is the exponential of its inner derivation there. -/
+theorem derivedSeriesCongr_Ad_lieExp [T2Space G] {k : ℕ}
+    (X : LieAlgebra.derivedSeries ℝ (LeftInvariantDerivation I G) k) :
+    let _ : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
+      finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
+    (Ad (I := I) (lieExp X.val)).derivedSeriesCongr k =
+      (LieDerivation.ad ℝ _ X).normedExp := by
+  intro
+  let J := LieAlgebra.derivedSeries ℝ (LeftInvariantDerivation I G) k
+  refine LieEquiv.ext fun Y ↦ Subtype.ext ?_
+  rw [LieEquiv.coe_derivedSeriesCongr, LeftInvariantDerivation.Ad_lieExp_eq_normedExp]
+  refine ((LieDerivation.ad ℝ _ X).linearMap_normedExp_apply
+    (D' := LieDerivation.ad ℝ _ X.val) J.incl.toLinearMap (fun Z ↦ ?_) Y).symm
+  simp only [LieHom.coe_toLinearMap, LieDerivation.ad_apply_apply, LieHom.map_lie,
+    LieIdeal.incl_apply]
 
 end TauCeti.Lie

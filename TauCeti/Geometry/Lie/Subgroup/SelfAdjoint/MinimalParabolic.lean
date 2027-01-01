@@ -77,6 +77,8 @@ All in the namespace `Subgroup.IsMaximalAbelianSymmetric`:
   `N⁻ ∩ P = 1`, so the factors of `v * p` with `v ∈ N⁻` and `p ∈ P` are unique.
 * `eventually_exists_dynamicUnipotent_neg_mul_eq`: for closed `G`, the elements of `G` near `w ∈ G`
   lie in `w * N⁻ * P`.
+* `exists_mul_expUnit_eq_of_forall_commute_star_mul_self`: if `zᵀ * z` commutes with `𝔞`, then
+  `z = k * exp X` with `k ∈ K` and `X ∈ 𝔞`.
 * `exists_mul_expUnit_eq_iff_forall_commute`: the centralizer of `𝔞` in `G` is `M * exp 𝔞`.
 * `mem_minimalParabolic_of_forall_commute`, `mem_minimalParabolic_of_mem_centralizer`: `P`
   contains the centralizer of `𝔞` in `G`, and the centre of `G`.
@@ -701,6 +703,32 @@ theorem exists_mul_eq (hG : IsClosed (G : Set (GL m ℝ))) (hstar : ∀ g ∈ G,
     (expUnit_mem_ambientConnectedComponentOfOne hX)
   exact ⟨_, mul_mem hk hk', p, hp, by rw [mul_assoc, hkp]⟩
 
+/-- **Polar factors when `zᵀ * z` commutes with `𝔞`**: for a subgroup `G` of `GL m ℝ` stable under
+transposition and containing the line `t ↦ exp (t x)` through every symmetric `x` with `exp x ∈ G`,
+and a maximal abelian subspace `𝔞` of the symmetric part of its Lie algebra, an element `z ∈ G` for
+which `zᵀ * z` commutes with `𝔞` is `k * exp X` with `k` orthogonal in `G` and `X ∈ 𝔞`. -/
+theorem exists_mul_expUnit_eq_of_forall_commute_star_mul_self (hstar : ∀ g ∈ G, star g ∈ G)
+    (hexp : ∀ x : Matrix m m ℝ, IsSelfAdjoint x → TauCeti.expUnit x ∈ G →
+      ∀ t : ℝ, TauCeti.expUnit (t • x) ∈ G) {z : GL m ℝ} (hz : z ∈ G)
+    (hzz : ∀ H ∈ 𝔞, Commute (star (z : Matrix m m ℝ) * z) H) :
+    ∃ k ∈ G ⊓ unitarySubgroup (GL m ℝ), ∃ X ∈ 𝔞, k * TauCeti.expUnit X = z := by
+  -- In the polar decomposition `z = k * exp X`, `zᵀ * z = exp (2 X)`, so `X` commutes with `𝔞`.
+  obtain ⟨⟨k, X⟩, ⟨hk, hXl, hXs, hzk⟩, -⟩ := existsUnique_mul_expUnit_of_star_mem hstar hexp hz
+  dsimp only at hk hXl hXs hzk
+  have hXh : X.IsHermitian := isHermitian_iff_isSymm.2 hXs
+  have h1 : star (z : Matrix m m ℝ) * z = NormedSpace.exp ((2 : ℝ) • X) := by
+    have hu : star (k : Matrix m m ℝ) * k = 1 :=
+      mem_unitaryGroup_iff'.1 (TauCeti.mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 hk.2)
+    rw [hzk, Units.val_mul, TauCeti.expUnit_coe, star_mul, (hXh.exp.isSelfAdjoint).star_eq,
+      mul_assoc, ← mul_assoc (star _), hu, one_mul, two_smul,
+      NormedSpace.exp_add_of_commute (Commute.refl _)]
+  have h2 : ((2 : ℝ) • X).IsHermitian := by
+    rw [IsHermitian, conjTranspose_smul, star_trivial, hXh.eq]
+  have hXH (H) (hH : H ∈ 𝔞) : Commute X H := by
+    have h3 := h2.commute_exp_iff.1 (h1 ▸ (hzz H hH).symm)
+    simpa using (h3.smul_right (2⁻¹ : ℝ)).symm
+  exact ⟨k, hk, X, h𝔞.mem_of_forall_commute _ hXl hXs hXH, hzk.symm⟩
+
 /-- **The centralizer of `𝔞` in `G` is `M * exp 𝔞`**: for a subgroup `G` of `GL m ℝ` stable under
 transposition and containing the line `t ↦ exp (t x)` through every symmetric `x` with `exp x ∈ G`
 (which holds when `G` is closed with finitely many connected components,
@@ -715,32 +743,19 @@ theorem exists_mul_expUnit_eq_iff_forall_commute (hstar : ∀ g ∈ G, star g �
   refine ⟨?_, fun hzH ↦ ?_⟩
   · rintro ⟨k, hk, H, hH, rfl⟩ H' hH'
     exact h𝔞.commute_mul_expUnit hk hH hH'
-  -- The polar factors of `z` commute with `𝔞`, so the symmetric one is the exponential of an
-  -- element of `𝔞` and the orthogonal one lies in `M`.
-  obtain ⟨⟨k, X⟩, ⟨hk, hXl, hXs, hzk⟩, -⟩ := existsUnique_mul_expUnit_of_star_mem hstar hexp hz
-  dsimp only at hk hXl hXs hzk
-  have hXh : X.IsHermitian := isHermitian_iff_isSymm.2 hXs
-  -- `z` commutes with `𝔞`, hence so does `star z * z = exp (2 X)`.
+  -- `z` commutes with `𝔞`, hence so does `zᵀ * z`; the orthogonal polar factor `k` of `z` lies in
+  -- `M`, as `k = z * exp (-X)` with `X ∈ 𝔞`.
   have hzHs (H) (hH : H ∈ 𝔞) : Commute (star (z : Matrix m m ℝ)) H := by
     have := (hzH H hH).star_star
     rwa [(h𝔞.isSelfAdjoint hH).star_eq] at this
-  have hXH (H) (hH : H ∈ 𝔞) : Commute X H := by
-    have h1 : star (z : Matrix m m ℝ) * z = NormedSpace.exp ((2 : ℝ) • X) := by
-      have hu : star (k : Matrix m m ℝ) * k = 1 :=
-        mem_unitaryGroup_iff'.1 (TauCeti.mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 hk.2)
-      rw [hzk, Units.val_mul, TauCeti.expUnit_coe, star_mul, (hXh.exp.isSelfAdjoint).star_eq,
-        mul_assoc, ← mul_assoc (star _), hu, one_mul, two_smul,
-        NormedSpace.exp_add_of_commute (Commute.refl _)]
-    have h2 : ((2 : ℝ) • X).IsHermitian := by
-      rw [IsHermitian, conjTranspose_smul, star_trivial, hXh.eq]
-    have h3 := h2.commute_exp_iff.1 (h1 ▸ ((hzHs H hH).mul_left (hzH H hH)).symm)
-    simpa using (h3.smul_right (2⁻¹ : ℝ)).symm
-  refine ⟨k, mem_orthogonalCentralizer.2 ⟨hk.1, hk.2, fun H hH ↦ ?_⟩,
-    X, h𝔞.mem_of_forall_commute _ hXl hXs hXH, hzk.symm⟩
+  obtain ⟨k, hk, X, hX, hzk⟩ := h𝔞.exists_mul_expUnit_eq_of_forall_commute_star_mul_self hstar
+    hexp hz fun H hH ↦ (hzHs H hH).mul_left (hzH H hH)
+  refine ⟨k, mem_orthogonalCentralizer.2 ⟨(mem_inf.1 hk).1, (mem_inf.1 hk).2, fun H hH ↦ ?_⟩,
+    X, hX, hzk⟩
   have h1 : (k : Matrix m m ℝ) = z * NormedSpace.exp (-X) := by
-    rw [hzk, Units.val_mul, TauCeti.expUnit_coe, mul_assoc, Matrix.exp_mul_exp_neg, mul_one]
+    rw [← hzk, Units.val_mul, TauCeti.expUnit_coe, mul_assoc, Matrix.exp_mul_exp_neg, mul_one]
   rw [h1]
-  exact (hzH H hH).mul_left (hXH H hH).neg_left.exp_left
+  exact (hzH H hH).mul_left (h𝔞.commute X hX H hH).neg_left.exp_left
 
 /-- **`P` contains the centralizer of `𝔞` in `G`**: under the hypotheses of
 `Subgroup.IsMaximalAbelianSymmetric.exists_mul_expUnit_eq_iff_forall_commute`, every element of `G`

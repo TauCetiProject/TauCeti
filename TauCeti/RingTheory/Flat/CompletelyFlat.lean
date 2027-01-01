@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Monoidal.Tor.Basic
 import TauCeti.Algebra.Category.ModuleCat.Quotient
+import TauCeti.RingTheory.Flat.TensorProduct
 
 /-!
 # Complete flatness of modules
@@ -131,12 +132,8 @@ theorem IsCompletelyFaithfullyFlatModule.subsingleton_of_tensorProduct {M : Modu
     {N : Type u} [AddCommGroup N] [Module A N]
     (h : IsCompletelyFaithfullyFlatModule A I M) (hN : Module.IsTorsionBySet A N I)
     [Subsingleton (N ⊗[A] M)] : Subsingleton N := by
-  let := hN.module
-  have := hN.isScalarTower (S := A)
   have := (isCompletelyFaithfullyFlatModule_iff.1 h).2
-  rw [← Module.FaithfullyFlat.subsingleton_tensorProduct_iff_left (A ⧸ I) N
-    (N := (A ⧸ I) ⊗[A] M)]
-  exact (AlgebraTensorModule.cancelBaseChange A (A ⧸ I) (A ⧸ I) N M).toEquiv.subsingleton
+  exact I.subsingleton_of_isTorsionBySet_of_tensorProduct (M := M) hN
 
 /-- **A quotient by a nonzerodivisor is not completely flat for its own ideal.** If `a` is a
 nonzerodivisor and not a unit, then `A/(a)` is not `(a)`-completely flat: the short exact sequence

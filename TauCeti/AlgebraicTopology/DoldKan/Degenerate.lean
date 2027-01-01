@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Homology.QuasiIso
 public import Mathlib.AlgebraicTopology.DoldKan.Degeneracies
 public import Mathlib.AlgebraicTopology.DoldKan.HomotopyEquivalence
+import TauCeti.AlgebraicTopology.DoldKan.Degeneracies
 import TauCeti.AlgebraicTopology.DoldKan.ModuleCat
 
 /-!
@@ -315,15 +316,10 @@ theorem normalizedQuotientComplexSection_comp_π :
     G.normalizedQuotientComplexSection ≫ G.normalizedQuotientComplexπ = 𝟙 _ := by
   rw [← cancel_epi G.normalizedQuotientComplexπ, normalizedQuotientComplexπ_comp_section_assoc,
     Category.comp_id]
-  -- `PInfty` is the identity modulo the image of `QInfty`.
-  have hQ : QInfty ≫ G.normalizedQuotientComplexπ = 0 := by
-    refine HomologicalComplex.hom_ext _ _ fun n ↦ ModuleCat.hom_ext <| LinearMap.ext fun x ↦ ?_
-    rw [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply,
-      HomologicalComplex.zero_f, ModuleCat.hom_zero, LinearMap.zero_apply]
-    exact (G.normalizedQuotientComplexπ_f_eq_zero_iff _).2
-      (G.range_QInfty_f n ▸ LinearMap.mem_range_self _ x)
-  have h := PInfty_add_QInfty (X := G) =≫ G.normalizedQuotientComplexπ
-  rwa [Preadditive.add_comp, hQ, add_zero, Category.id_comp] at h
+  -- The quotient map vanishes on degeneracies.
+  exact HomologicalComplex.hom_ext _ _ fun n ↦ (degeneraciesVanish_iff_PInfty_f_comp _).1
+    ((G.degenerateChains_le_ker_iff _).1 fun x hx ↦
+      (G.normalizedQuotientComplexπ_f_eq_zero_iff x).2 hx)
 
 /-- **The normalization theorem for simplicial modules, for the quotient by the degenerate chains**:
 the quotient map is a homotopy equivalence, with homotopy inverse the descended idempotent

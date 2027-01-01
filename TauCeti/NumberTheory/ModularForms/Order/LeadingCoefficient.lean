@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Meromorphic.TrailingCoefficient
 public import Mathlib.NumberTheory.ModularForms.OrderAtInfty
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
 import TauCeti.Analysis.Complex.Periodic.Basic
+import TauCeti.Analysis.Complex.UpperHalfPlane.Growth
 
 /-!
 # Order and leading coefficient at `i∞` of functions meromorphic at the cusp
@@ -331,10 +332,9 @@ theorem leadingCoeffAtInfty_vadd (f : ℍ → ℂ) (x : ℝ) :
   have key {f : ℍ → ℂ} (hf : leadingCoeffAtInfty f ≠ 0) (x : ℝ) :
       leadingCoeffAtInfty (fun τ ↦ f (x +ᵥ τ)) =
         cexp (2 * π * I * (orderAtInfty f).toReal * x) * leadingCoeffAtInfty f := by
-    have hshift : Tendsto (fun τ : ℍ ↦ x +ᵥ τ) atImInfty atImInfty := by
-      simpa [atImInfty, comp_def] using tendsto_comap
     refine leadingCoeffAtInfty_eq_of_tendsto (Tendsto.congr (fun τ ↦ ?_)
-      (((tendsto_cexp_mul_of_leadingCoeffAtInfty_ne_zero hf).comp hshift).const_mul
+      (((tendsto_cexp_mul_of_leadingCoeffAtInfty_ne_zero hf).comp
+        (TauCeti.UpperHalfPlane.tendsto_vadd_atImInfty x)).const_mul
         (cexp (2 * π * I * (orderAtInfty f).toReal * x))))
     rw [comp_apply, ← mul_assoc, ← Complex.exp_add, coe_vadd, orderAtInfty_vadd]
     ring_nf
