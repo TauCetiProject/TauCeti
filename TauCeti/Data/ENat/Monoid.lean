@@ -52,6 +52,7 @@ theorem coe_ne_zero_of_add_one_le {n r : ℕ∞} (h : n + 1 ≤ r) : (r : WithTo
   exact_mod_cast hr.ne'
 
 /-- In `WithTop ℕ∞`, the order of smoothness exponents, one can cancel `+ 1` in an inequality. -/
+@[simp]
 theorem withTop_add_one_le_add_one_iff {m n : WithTop ℕ∞} : m + 1 ≤ n + 1 ↔ m ≤ n := by
   have h : AddLECancellable (1 : ℕ∞) := fun a b hab ↦
     (ENat.add_le_add_iff_left ENat.one_ne_top).1 hab

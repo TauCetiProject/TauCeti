@@ -177,6 +177,14 @@ theorem pressureVariation_eq_soundSpeed_sq_mul_add {U : ℝ × EuclideanSpace �
       e.entropyDerivative (U.1, U.2.2) * Y.2.2 := by
   rw [pressureVariation_def, e.soundSpeed_sq hU]
 
+variable {e} in
+/-- The sound speed is continuous along a continuous family of admissible states. -/
+theorem _root_.ContinuousOn.soundSpeed {T : Type*} [TopologicalSpace T] {t : Set T}
+    {U : T → ℝ × EuclideanSpace ℝ (Fin n) × ℝ} (hU : ContinuousOn U t)
+    (hmU : ∀ q ∈ t, ((U q).1, (U q).2.2) ∈ e.domain) :
+    ContinuousOn (fun q ↦ e.soundSpeed ((U q).1, (U q).2.2)) t :=
+  e.contDiffOn_soundSpeed.continuousOn.comp (hU.fst.prodMk hU.snd.snd) hmU
+
 /-- A classical solution of the full compressible Euler system on a spacetime set `D` for the
 equation of state `e`. The fluid field `U = (ρ, v, s)` is `C¹` on `D` with admissible
 density–entropy pairs, and with `B = ∂ₜ + v · ∇` the material derivative,

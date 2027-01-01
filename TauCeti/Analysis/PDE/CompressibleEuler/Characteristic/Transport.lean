@@ -49,11 +49,11 @@ on all of `C`.
 * `TauCeti.CompressibleEuler.EquationOfState.continuousOn_riccatiCoefficient`,
   `IsSoundNullHypersurface.continuousOn_transportCoefficient` in the same namespace: the
   coefficients are continuous on the hypersurface.
-* `TauCeti.CompressibleEuler.EquationOfState.sub_eq_smul_soundVector`: the differences of the
-  transverse derivatives are multiples of `r`.
-* `TauCeti.CompressibleEuler.EquationOfState.riccati_sub`,
-  `TauCeti.CompressibleEuler.EquationOfState.transport_sub`: the Riccati equation and the linear
-  transport equations for differences.
+* `TauCeti.CompressibleEuler.EquationOfState.IsSoundNullHypersurface.sub_eq_smul_soundVector`: the
+  differences of the transverse derivatives are multiples of `r`.
+* `TauCeti.CompressibleEuler.EquationOfState.IsSoundNullHypersurface.riccati_sub`,
+  `TauCeti.CompressibleEuler.EquationOfState.IsSoundNullHypersurface.transport_sub`: the Riccati
+  equation and the linear transport equations for differences.
 * `TauCeti.CompressibleEuler.EquationOfState.IsSolution.riccati`: the Riccati equation for the first
   transverse derivative of a solution.
 * `TauCeti.CompressibleEuler.EquationOfState.IsSolution.eqOn_iteratedLieDerivWithin`: the transverse
@@ -314,7 +314,7 @@ order `k` along a hypersurface with conormal `ζ`, for the field `U` on the regi
 transverse vector field `u`. With `L` the null generator and `r` the kernel of the symbol, it is
 `k (ζ (D_L u) - ζ (0, y) + |ζ'| dc(Y)) - (ℓ · ℰ(D r) + ℓ · (ℰ'(U) r) (D U)) / 2`, where
 `Y = L_u U` has the velocity component `y`. The only transverse derivative of `U` which it involves
-is `L_u U`, by `transportCoefficient_congr`. -/
+is `L_u U`, by `IsSoundNullHypersurface.transportCoefficient_congr`. -/
 noncomputable def transportCoefficient (e : EquationOfState)
     (U : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ)
     (ζ : ℝ × EuclideanSpace ℝ (Fin n) → (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ)
@@ -393,7 +393,8 @@ theorem IsSoundNullHypersurface.innerExpression_fderivWithin_smul_soundVector
 /-- **The coefficient of the linear term is determined by the first transverse derivative.** It is
 the same for two fields which agree on the hypersurface and have the same Lie derivative along `u`
 at the point. -/
-theorem transportCoefficient_congr (h : e.IsSoundNullHypersurface U C D u ζ)
+theorem IsSoundNullHypersurface.transportCoefficient_congr
+    (h : e.IsSoundNullHypersurface U C D u ζ)
     (hU : DifferentiableWithinAt ℝ U D p) (hV : DifferentiableWithinAt ℝ V D p)
     (hmU : ((U p).1, (U p).2.2) ∈ e.domain) (hUV : EqOn V U C) (hp : p ∈ C)
     (hL : lieDerivWithin ℝ V u D p = lieDerivWithin ℝ U u D p) :
@@ -456,7 +457,8 @@ same transverse derivatives of order at most `k` on a sound-null hypersurface, a
 transverse derivatives of their residuals agree at a point `p` of it, for instance because both are
 solutions. Then `L_u^(k+1) V - L_u^(k+1) U` is a multiple of `r` at `p`, and the factor is its
 density component. -/
-theorem sub_eq_smul_soundVector (h : e.IsSoundNullHypersurface U C D u ζ)
+theorem IsSoundNullHypersurface.sub_eq_smul_soundVector
+    (h : e.IsSoundNullHypersurface U C D u ζ)
     (hU : ContDiffOn ℝ (k + 1 : ℕ) U D) (hV : ContDiffOn ℝ (k + 1 : ℕ) V D)
     (hu : ContDiffOn ℝ k u D) (hmU : ∀ q ∈ D, ((U q).1, (U q).2.2) ∈ e.domain)
     (hmV : ∀ q ∈ D, ((V q).1, (V q).2.2) ∈ e.domain)
@@ -491,7 +493,8 @@ private theorem IsSoundNullHypersurface.contDiffOn_iteratedLieDerivWithin_sub
 
 /-- The common form of the equations for the differences of transverse derivatives of order
 `k + 1`, before the difference of `D V` and `D U` is computed. -/
-private theorem transport_aux (h : e.IsSoundNullHypersurface U C D u ζ)
+private theorem IsSoundNullHypersurface.transport_aux
+    (h : e.IsSoundNullHypersurface U C D u ζ)
     (hU : ContDiffOn ℝ (k + 1 + 1 : ℕ) U D) (hV : ContDiffOn ℝ (k + 1 + 1 : ℕ) V D)
     (hu : ContDiffOn ℝ (k + 1 : ℕ) u D) (hmU : ∀ q ∈ D, ((U q).1, (U q).2.2) ∈ e.domain)
     (hmV : ∀ q ∈ D, ((V q).1, (V q).2.2) ∈ e.domain)
@@ -520,7 +523,7 @@ private theorem transport_aux (h : e.IsSoundNullHypersurface U C D u ζ)
   set r : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ :=
     fun q ↦ e.soundVector (U q) (waveNormal (ζ q)) with hrdef
   have hWr (q) (hq : q ∈ C) : W q = (W q).1 • r q :=
-    sub_eq_smul_soundVector h (hU.of_le hk₁) (hV.of_le hk₁)
+    h.sub_eq_smul_soundVector (hU.of_le hk₁) (hV.of_le hk₁)
       (hu.of_le (by exact_mod_cast k.le_succ)) hmU hmV h₀ hq (hres q hq)
   have hWd : DifferentiableWithinAt ℝ W D p :=
     (h.contDiffOn_iteratedLieDerivWithin_sub hU hV hu).differentiableOn one_ne_zero p hpD
@@ -558,11 +561,12 @@ private theorem transport_aux (h : e.IsSoundNullHypersurface U C D u ζ)
 
 /-- **The Riccati equation for the first transverse derivative.** Let `U` and `V` agree on a
 sound-null hypersurface, and let their residuals agree there. Then `L_u V - L_u U = β r` on the
-hypersurface, by `sub_eq_smul_soundVector`, and the derivative of `β` along the null generator
-`(1, v - c N)` is `a β² + b β` plus half of `ℓ · L_u (ℰ(V) - ℰ(U))`. If `V` is a solution, then `U`
-is a reference field with the values of `V` and with vanishing residual on the hypersurface, and the
-last term is `-ℓ · L_u ℰ(U) / 2`. -/
-theorem riccati_sub (h : e.IsSoundNullHypersurface U C D u ζ) (hU : ContDiffOn ℝ 2 U D)
+hypersurface, by `IsSoundNullHypersurface.sub_eq_smul_soundVector`, and the derivative of `β` along
+the null generator `(1, v - c N)` is `a β² + b β` plus half of `ℓ · L_u (ℰ(V) - ℰ(U))`. If `V` is a
+solution, then `U` is a reference field with the values of `V` and with vanishing residual on the
+hypersurface, and the last term is `-ℓ · L_u ℰ(U) / 2`. -/
+theorem IsSoundNullHypersurface.riccati_sub
+    (h : e.IsSoundNullHypersurface U C D u ζ) (hU : ContDiffOn ℝ 2 U D)
     (hV : ContDiffOn ℝ 2 V D) (hu : ContDiffOn ℝ 1 u D)
     (hmU : ∀ q ∈ D, ((U q).1, (U q).2.2) ∈ e.domain)
     (hmV : ∀ q ∈ D, ((V q).1, (V q).2.2) ∈ e.domain) (hUV : EqOn V U C)
@@ -589,9 +593,9 @@ theorem riccati_sub (h : e.IsSoundNullHypersurface U C D u ζ) (hU : ContDiffOn 
       (fun q ↦ e.residual (V q) (fderivWithin ℝ V D q) -
         e.residual (U q) (fderivWithin ℝ U D q)) u D q = 0 := by
     simp only [iteratedLieDerivWithin_zero, hres q hq, sub_self]
-  have hsmul := sub_eq_smul_soundVector h (k := 0) (by simpa using hU₁) (by simpa using hV₁)
+  have hsmul := h.sub_eq_smul_soundVector (k := 0) (by simpa using hU₁) (by simpa using hV₁)
     (by simpa using hu.continuousOn) hmU hmV h₀ hp (hres₀ p hp)
-  have hmain := transport_aux h (k := 0) (by simpa using hU) (by simpa using hV) (by simpa using hu)
+  have hmain := h.transport_aux (k := 0) (by simpa using hU) (by simpa using hV) (by simpa using hu)
     hmU hmV h₀ hres₀ hp rfl
   simp only [zero_add, iteratedLieDerivWithin_one] at hsmul hmain
   rw [hmain, h.isTransverseConormal.fderivWithin_sub_eq_smulRight h.subset (h.uniqueDiffOn p hpD)
@@ -605,11 +609,13 @@ theorem riccati_sub (h : e.IsSoundNullHypersurface U C D u ζ) (hU : ContDiffOn 
 /-- **The linear transport equations for the higher transverse derivatives.** Let `k ≥ 1`, let `U`
 and `V` have the same transverse derivatives of order at most `k` on a sound-null hypersurface, and
 let the `k`-th transverse derivatives of their residuals agree there. Then
-`L_u^(k+1) V - L_u^(k+1) U = β r` on the hypersurface, by `sub_eq_smul_soundVector`, and the
-derivative of `β` along the null generator `(1, v - c N)` is `b β` plus half of
-`ℓ · L_u^(k+1) (ℰ(V) - ℰ(U))`. The coefficient `b` only depends on the first transverse derivative
-of `U`, by `transportCoefficient_congr`. -/
-theorem transport_sub (h : e.IsSoundNullHypersurface U C D u ζ) (hk : k ≠ 0)
+`L_u^(k+1) V - L_u^(k+1) U = β r` on the hypersurface, by
+`IsSoundNullHypersurface.sub_eq_smul_soundVector`, and the derivative of `β` along the null
+generator `(1, v - c N)` is `b β` plus half of `ℓ · L_u^(k+1) (ℰ(V) - ℰ(U))`. The coefficient `b`
+only depends on the first transverse derivative of `U`, by
+`IsSoundNullHypersurface.transportCoefficient_congr`. -/
+theorem IsSoundNullHypersurface.transport_sub
+    (h : e.IsSoundNullHypersurface U C D u ζ) (hk : k ≠ 0)
     (hU : ContDiffOn ℝ (k + 1 + 1 : ℕ) U D) (hV : ContDiffOn ℝ (k + 1 + 1 : ℕ) V D)
     (hu : ContDiffOn ℝ (k + 1 : ℕ) u D) (hmU : ∀ q ∈ D, ((U q).1, (U q).2.2) ∈ e.domain)
     (hmV : ∀ q ∈ D, ((V q).1, (V q).2.2) ∈ e.domain)
@@ -629,7 +635,7 @@ theorem transport_sub (h : e.IsSoundNullHypersurface U C D u ζ) (hk : k ≠ 0)
   have hL : lieDerivWithin ℝ V u D p = lieDerivWithin ℝ U u D p := by
     simpa only [iteratedLieDerivWithin_one] using h₀ 1 (by omega) hp
   have hUV : EqOn V U C := by simpa only [iteratedLieDerivWithin_zero] using h₀ 0 k.succ_pos
-  rw [transport_aux h hU hV hu hmU hmV h₀ hres hp rfl,
+  rw [h.transport_aux hU hV hu hmU hmV h₀ hres hp rfl,
     h.isTransverseConormal.fderivWithin_congr h.subset (h.uniqueDiffOn p (h.subset hp)) hUV hp
       (hV.differentiableOn h1 p (h.subset hp)) (hU.differentiableOn h1 p (h.subset hp)) hL,
     sub_self, map_zero, map_zero, zero_mul, zero_div, sub_zero]
@@ -734,7 +740,7 @@ theorem IsSolution.fderivWithin_sub_smulRight_eq (hU : e.IsSolution D U) (hV : e
         lieDerivWithin ℝ U u D p -
           (lieDerivWithin ℝ U u D p).1 • e.soundVector (U p) (waveNormal (ζ p)) := by
   have hpD := h.subset hp
-  have hsmul := sub_eq_smul_soundVector h (k := 0) (by simpa using hU.contDiffOn)
+  have hsmul := h.sub_eq_smul_soundVector (k := 0) (by simpa using hU.contDiffOn)
     (by simpa using hV.contDiffOn) (by simpa using hu) hU.mem_domain hV.mem_domain
     (fun j hj ↦ by
       obtain rfl : j = 0 := by omega
@@ -801,7 +807,7 @@ private theorem exists_continuousOn_fderivWithin_eq_mul (hU : e.IsSolution D U)
     refine ⟨fun q ↦ e.riccatiCoefficient (U q) (ζ q) *
         (lieDerivWithin ℝ V u D q - lieDerivWithin ℝ U u D q).1 +
           e.transportCoefficient U ζ u D 1 q, (hca.mul hβ).add hcb, fun q hq ↦ ?_⟩
-    have hric := riccati_sub h hU₂ hV₂ hu₁ hU.mem_domain hV.mem_domain hUV
+    have hric := h.riccati_sub hU₂ hV₂ hu₁ hU.mem_domain hV.mem_domain hUV
       (fun q hq ↦ by rw [hV.residual_eq_zero (h.subset hq), hU.residual_eq_zero (h.subset hq)]) hq
     have hzero := hres 1 q hq
     rw [iteratedLieDerivWithin_one] at hzero
@@ -810,7 +816,7 @@ private theorem exists_continuousOn_fderivWithin_eq_mul (hU : e.IsSolution D U)
     rw [hric]
     ring
   · refine ⟨_, hcb, fun q hq ↦ ?_⟩
-    have htr := transport_sub h hk hUk hVk hu hU.mem_domain hV.mem_domain hlow (hres k) hq
+    have htr := h.transport_sub hk hUk hVk hu hU.mem_domain hV.mem_domain hlow (hres k) hq
     rwa [hres (k + 1) q hq, map_zero, zero_div, add_zero] at htr
 
 /-- **The transverse derivatives of a solution are determined along the null generators.** Let `U`
@@ -844,7 +850,7 @@ theorem IsSolution.eqOn_iteratedLieDerivWithin (hU : e.IsSolution D U) (hV : e.I
   have hlow : ∀ i < k + 1,
       EqOn (iteratedLieDerivWithin ℝ i V u D) (iteratedLieDerivWithin ℝ i U u D) C :=
     fun i hi ↦ ih i hi (by omega)
-  have hsmul (q) (hq : q ∈ C) := sub_eq_smul_soundVector h (hUm.of_le hk₂) (hVm.of_le hk₂)
+  have hsmul (q) (hq : q ∈ C) := h.sub_eq_smul_soundVector (hUm.of_le hk₂) (hVm.of_le hk₂)
     (hu.of_le hk₄) hU.mem_domain hV.mem_domain hlow hq
     (hU.iteratedLieDerivWithin_residual_sub_eq_zero hV k (h.subset hq))
   set β : ℝ × EuclideanSpace ℝ (Fin n) → ℝ := fun q ↦ (iteratedLieDerivWithin ℝ (k + 1) V u D q -

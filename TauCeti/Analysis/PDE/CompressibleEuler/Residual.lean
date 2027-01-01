@@ -190,8 +190,8 @@ theorem hasFDerivAt_residual {U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ} (hU 
   have h := ((e.contDiffOn_residualL.contDiffAt
     (e.isOpen_setOf_mem_domain.mem_nhds hU)).differentiableAt (by simp)).hasFDerivAt.clm_apply
       (hasFDerivAt_const A U)
-  rw [ContinuousLinearMap.comp_zero, zero_add] at h
-  exact h
+  rw [ContinuousLinearMap.comp_zero, zero_add, ← residualVariation_def] at h
+  simpa only [residualL_apply] using h
 
 variable {e} in
 /-- The variation of the residual is jointly continuous in the admissible state, the direction and

@@ -80,25 +80,6 @@ theorem iteratedLieDerivWithin_sub_eq_zero (hs : UniqueDiffOn 𝕜 s) (hg : Cont
   rw [iteratedLieDerivWithin_sub (hg.of_le hjk) (hh.of_le hjk) hu hs (hjk.trans hn) hx, h₀ j hj,
     sub_self]
 
-/-- One step of the Leibniz rule: `L_u^(k+1) (A g) = L_u^k (A (L_u g)) + L_u^k ((L_u A) g)`. -/
-private theorem iteratedLieDerivWithin_succ_clm_apply (hs : UniqueDiffOn 𝕜 s)
-    {A : E → F →L[𝕜] G} (hA : ContDiffOn 𝕜 (k + 1 : ℕ) A s) (hg : ContDiffOn 𝕜 (k + 1 : ℕ) g s)
-    (hu : ContDiffOn 𝕜 k u s) (hx : x ∈ s) :
-    iteratedLieDerivWithin 𝕜 (k + 1) (fun y ↦ A y (g y)) u s x =
-      iteratedLieDerivWithin 𝕜 k (fun y ↦ A y (lieDerivWithin 𝕜 g u s y)) u s x +
-        iteratedLieDerivWithin 𝕜 k (fun y ↦ lieDerivWithin 𝕜 A u s y (g y)) u s x := by
-  have hk : ((k : ℕ∞ω) + 1) ≤ ((k + 1 : ℕ) : ℕ∞ω) := by exact_mod_cast le_rfl
-  have hk' : (k : ℕ∞ω) ≤ ((k + 1 : ℕ) : ℕ∞ω) := by exact_mod_cast k.le_succ
-  have h1 : ((k + 1 : ℕ) : ℕ∞ω) ≠ 0 := by exact_mod_cast k.succ_ne_zero
-  have hsum : EqOn (lieDerivWithin 𝕜 (fun y ↦ A y (g y)) u s)
-      (fun y ↦ A y (lieDerivWithin 𝕜 g u s y) + lieDerivWithin 𝕜 A u s y (g y)) s :=
-    fun y hy ↦ lieDerivWithin_clm_apply (hs y hy) (hA.differentiableOn h1 y hy)
-      (hg.differentiableOn h1 y hy)
-  rw [iteratedLieDerivWithin_succ', iteratedLieDerivWithin_congr hsum k hx]
-  exact iteratedLieDerivWithin_add
-    ((hA.of_le hk').clm_apply (contDiffOn_lieDerivWithin hg hu hs hk))
-    ((contDiffOn_lieDerivWithin hA hu hs hk).clm_apply (hg.of_le hk')) hu hs le_self_add hx
-
 /-- **The Leibniz rule at the order of vanishing.** If `g` vanishes to order `k` at `x`, then
 `L_u^k (A g) = A (L_u^k g)` at `x`. -/
 theorem iteratedLieDerivWithin_clm_apply_of_vanish (hs : UniqueDiffOn 𝕜 s)

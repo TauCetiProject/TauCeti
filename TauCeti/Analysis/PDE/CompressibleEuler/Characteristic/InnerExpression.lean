@@ -108,12 +108,6 @@ section Regularity
 variable {e} {T : Type*} {U : T → ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
   {ζ : T → (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ}
 
-/-- The sound speed is continuous along a continuous family of admissible states. -/
-theorem _root_.ContinuousOn.soundSpeed [TopologicalSpace T] {t : Set T} (hU : ContinuousOn U t)
-    (hmU : ∀ q ∈ t, ((U q).1, (U q).2.2) ∈ e.domain) :
-    ContinuousOn (fun q ↦ e.soundSpeed ((U q).1, (U q).2.2)) t :=
-  e.contDiffOn_soundSpeed.continuousOn.comp (hU.fst.prodMk hU.snd.snd) hmU
-
 /-- Applying `ℓ`, for continuous families of admissible states and of covectors with nonzero spatial
 parts, to a continuous family of states gives a continuous function. -/
 theorem continuousOn_soundCovector [TopologicalSpace T] {t : Set T}

@@ -29,7 +29,8 @@ commutes with them up to the derivative of `u`:
 
 * `TauCeti.lieDerivWithin`: the Lie derivative within a set.
 * `TauCeti.iteratedLieDerivWithin`: its iterates.
-* `TauCeti.lieDerivWithin_clm_apply`: the Leibniz rule.
+* `TauCeti.lieDerivWithin_clm_apply`, `TauCeti.iteratedLieDerivWithin_succ_clm_apply`: the Leibniz
+  rule, and one step of it for the iterates.
 * `TauCeti.lieDerivWithin_fderivWithin`: the commutation rule with the derivative.
 * `TauCeti.iteratedLieDerivWithin_clm_comp`: the iterates commute with a continuous linear map.
 * `TauCeti.contDiffOn_iteratedLieDerivWithin`: regularity of the iterates.
@@ -241,6 +242,26 @@ theorem iteratedLieDerivWithin_add {k : ℕ} {n : ℕ∞ω} (hg : ContDiffOn �
       (hkn.trans le_self_add)]
     exact iteratedLieDerivWithin_congr (fun z hz ↦ lieDerivWithin_add (hs z hz)
       (hg.differentiableOn h1 z hz) (hh.differentiableOn h1 z hz)) k hy
+
+/-- **One step of the iterated Leibniz rule**:
+`L_u^(k+1) (A g) = L_u^k (A (L_u g)) + L_u^k ((L_u A) g)`. -/
+theorem iteratedLieDerivWithin_succ_clm_apply {k : ℕ} {A : E → F →L[𝕜] G}
+    (hs : UniqueDiffOn 𝕜 s) (hA : ContDiffOn 𝕜 (k + 1 : ℕ) A s) (hg : ContDiffOn 𝕜 (k + 1 : ℕ) g s)
+    (hu : ContDiffOn 𝕜 k u s) (hy : y ∈ s) :
+    iteratedLieDerivWithin 𝕜 (k + 1) (fun z ↦ A z (g z)) u s y =
+      iteratedLieDerivWithin 𝕜 k (fun z ↦ A z (lieDerivWithin 𝕜 g u s z)) u s y +
+        iteratedLieDerivWithin 𝕜 k (fun z ↦ lieDerivWithin 𝕜 A u s z (g z)) u s y := by
+  have hk : ((k : ℕ∞ω) + 1) ≤ ((k + 1 : ℕ) : ℕ∞ω) := by exact_mod_cast le_rfl
+  have hk' : (k : ℕ∞ω) ≤ ((k + 1 : ℕ) : ℕ∞ω) := by exact_mod_cast k.le_succ
+  have h1 : ((k + 1 : ℕ) : ℕ∞ω) ≠ 0 := by exact_mod_cast k.succ_ne_zero
+  have hsum : EqOn (lieDerivWithin 𝕜 (fun z ↦ A z (g z)) u s)
+      (fun z ↦ A z (lieDerivWithin 𝕜 g u s z) + lieDerivWithin 𝕜 A u s z (g z)) s :=
+    fun z hz ↦ lieDerivWithin_clm_apply (hs z hz) (hA.differentiableOn h1 z hz)
+      (hg.differentiableOn h1 z hz)
+  rw [iteratedLieDerivWithin_succ', iteratedLieDerivWithin_congr hsum k hy]
+  exact iteratedLieDerivWithin_add
+    ((hA.of_le hk').clm_apply (contDiffOn_lieDerivWithin hg hu hs hk))
+    ((contDiffOn_lieDerivWithin hA hu hs hk).clm_apply (hg.of_le hk')) hu hs le_self_add hy
 
 /-- Iterated Lie derivatives commute with a fixed continuous linear map. -/
 theorem iteratedLieDerivWithin_clm_comp {k : ℕ} {n : ℕ∞ω} (L : F →L[𝕜] G)
