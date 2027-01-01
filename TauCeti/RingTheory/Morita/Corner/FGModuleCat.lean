@@ -49,11 +49,19 @@ section Corner
 
 variable (R : Type*) [CommSemiring R] [Algebra R A] [Module.Finite R A]
 
+-- Give each exposed lift a public witness stated using `ModuleCat.isFG` of the composite.
+-- This lets instance synthesis recognize the lift without unfolding the underlying modules.
+include R in
+/-- The corner of a finitely generated module is finitely generated over the corner ring. -/
+theorem isFG_cornerFunctor_obj (M : FGModuleCat.{v} A) :
+    ModuleCat.isFG he.Corner (((ModuleCat.isFG A).ι ⋙ he.cornerFunctor).obj M) :=
+  he.finite_corner_smul_top (S := ℤ) (M := M.obj) R
+
 /-- The corner functor `M ↦ eM` on finitely generated left modules. -/
 @[expose, implicit_reducible]
 def fgCornerFunctor : FGModuleCat.{v} A ⥤ FGModuleCat.{v} he.Corner :=
-  (ModuleCat.isFG he.Corner).lift ((ModuleCat.isFG A).ι ⋙ he.cornerFunctor) fun M ↦
-    he.finite_corner_smul_top (S := ℤ) (M := M.obj) R
+  (ModuleCat.isFG he.Corner).lift ((ModuleCat.isFG A).ι ⋙ he.cornerFunctor)
+    (he.isFG_cornerFunctor_obj R)
 
 @[simp]
 theorem fgCornerFunctor_obj_obj (M : FGModuleCat.{v} A) :
@@ -64,7 +72,8 @@ theorem fgCornerFunctor_map_hom {M M' : FGModuleCat.{v} A} (f : M ⟶ M') :
     ((he.fgCornerFunctor R).map f).hom = he.cornerFunctor.map f.hom := (rfl)
 
 instance : (he.fgCornerFunctor.{v} R).Additive :=
-  inferInstanceAs (ObjectProperty.lift _ _ _).Additive
+  inferInstanceAs (ObjectProperty.lift _ ((ModuleCat.isFG A).ι ⋙ he.cornerFunctor)
+    (he.isFG_cornerFunctor_obj R)).Additive
 
 /-- Taking the corner preserves finite colimits of finitely generated modules. -/
 instance : PreservesFiniteColimits (he.fgCornerFunctor.{v} R) := by
@@ -129,11 +138,17 @@ theorem finite_smulTop_linearMap (N : Type v) [AddCommGroup N] [Module he.Corner
     rw [he.coe_smulTopMulRight_apply, he.coe_algebraMap_corner_smul, smul_eq_mul, Algebra.commutes]
   exact .of_restrictScalars_finite S _ _
 
+include R in
+/-- Coinduction preserves finite generation when `A` is Noetherian over `R`. -/
+theorem isFG_cornerCoindFunctor_obj (N : FGModuleCat.{max u v} he.Corner) :
+    ModuleCat.isFG A (((ModuleCat.isFG he.Corner).ι ⋙ he.cornerCoindFunctor).obj N) :=
+  he.finite_smulTop_linearMap R N.obj
+
 /-- Coinduction `N ↦ Hom_{eAe}(eA, N)` on finitely generated left modules. -/
 @[expose, implicit_reducible]
 def fgCornerCoindFunctor : FGModuleCat.{max u v} he.Corner ⥤ FGModuleCat.{max u v} A :=
-  (ModuleCat.isFG A).lift ((ModuleCat.isFG he.Corner).ι ⋙ he.cornerCoindFunctor) fun N ↦
-    he.finite_smulTop_linearMap R N.obj
+  (ModuleCat.isFG A).lift ((ModuleCat.isFG he.Corner).ι ⋙ he.cornerCoindFunctor)
+    (he.isFG_cornerCoindFunctor_obj R)
 
 @[simp]
 theorem fgCornerCoindFunctor_obj_obj (N : FGModuleCat.{max u v} he.Corner) :
@@ -144,29 +159,34 @@ theorem fgCornerCoindFunctor_map_hom {N N' : FGModuleCat.{max u v} he.Corner} (g
     ((he.fgCornerCoindFunctor R).map g).hom = he.cornerCoindFunctor.map g.hom := (rfl)
 
 instance : (he.fgCornerCoindFunctor.{v} R).Full :=
-  inferInstanceAs (ObjectProperty.lift _ _ _).Full
+  inferInstanceAs (ObjectProperty.lift _ ((ModuleCat.isFG he.Corner).ι ⋙ he.cornerCoindFunctor)
+    (he.isFG_cornerCoindFunctor_obj R)).Full
 
 instance : (he.fgCornerCoindFunctor.{v} R).Faithful :=
-  inferInstanceAs (ObjectProperty.lift _ _ _).Faithful
+  inferInstanceAs (ObjectProperty.lift _ ((ModuleCat.isFG he.Corner).ι ⋙ he.cornerCoindFunctor)
+    (he.isFG_cornerCoindFunctor_obj R)).Faithful
 
 /-- The corner–coinduction adjunction restricted to finitely generated modules. -/
 noncomputable def fgCornerCoindAdjunction :
     he.fgCornerFunctor R ⊣ he.fgCornerCoindFunctor.{v} R :=
-  he.cornerCoindAdjunction.fullSubcategory _ _
+  he.cornerCoindAdjunction.fullSubcategory (he.isFG_cornerFunctor_obj R)
+    (he.isFG_cornerCoindFunctor_obj R)
 
 /-- The unit is the action map on `eA`. -/
 @[simp]
 theorem fgCornerCoindAdjunction_unit_app_hom (M : FGModuleCat.{max u v} A) :
-    ((he.fgCornerCoindAdjunction R).unit.app M).hom = he.cornerUnit.app M.obj := by
-  rw [fgCornerCoindAdjunction, Adjunction.fullSubcategory_unit_app_hom,
-    cornerCoindAdjunction_unit]
+    ((he.fgCornerCoindAdjunction R).unit.app M).hom = he.cornerUnit.app M.obj :=
+  (Adjunction.fullSubcategory_unit_app_hom he.cornerCoindAdjunction
+    (he.isFG_cornerFunctor_obj R) (he.isFG_cornerCoindFunctor_obj R) M).trans
+    (NatTrans.congr_app he.cornerCoindAdjunction_unit M.obj)
 
 /-- The counit is evaluation at `e`. -/
 @[simp]
 theorem fgCornerCoindAdjunction_counit_app_hom (N : FGModuleCat.{max u v} he.Corner) :
-    ((he.fgCornerCoindAdjunction R).counit.app N).hom = he.cornerCounitIso.hom.app N.obj := by
-  rw [fgCornerCoindAdjunction, Adjunction.fullSubcategory_counit_app_hom,
-    cornerCoindAdjunction_counit]
+    ((he.fgCornerCoindAdjunction R).counit.app N).hom = he.cornerCounitIso.hom.app N.obj :=
+  (Adjunction.fullSubcategory_counit_app_hom he.cornerCoindAdjunction
+    (he.isFG_cornerFunctor_obj R) (he.isFG_cornerCoindFunctor_obj R) N).trans
+    (NatTrans.congr_app he.cornerCoindAdjunction_counit N.obj)
 
 instance : (he.fgCornerFunctor.{max u v} R).IsLeftAdjoint :=
   (he.fgCornerCoindAdjunction R).isLeftAdjoint
