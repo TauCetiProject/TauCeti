@@ -137,8 +137,8 @@ private theorem exists_birkhoffSum_sub_le [Finite α] (φ : C(sftOneSided A, ℝ
 
 /-- The points of a net with the same symbol at the coordinate `n + c`: moving them into one fibre
 of the `(n + c)`-th iterate of the shift bounds their pressure sum by `exp (E + c ‖φ‖)` times the
-maximum of `L^(n + c) 1`. Here `E` bounds the change of `S_n φ`, and `c ‖φ‖` the last `c` terms of
-`S_(n + c) φ`. -/
+supremum norm of `L^(n + c) 1`. Here `E` bounds the difference of `S_n φ` at two points that agree
+on their first `n` coordinates, and `c ‖φ‖` bounds the last `c` terms of `S_(n + c) φ`. -/
 private theorem sum_exp_le_of_forall_apply_eq {E : ℝ}
     (hφ : ∀ x y : sftOneSided A, (∀ k < n, x.val k = y.val k) →
       birkhoffSum (sftShift A) φ n x - birkhoffSum (sftShift A) φ n y ≤ E)
@@ -190,7 +190,7 @@ private theorem sum_exp_le_of_forall_apply_eq {E : ℝ}
 
 /-- Upper bound: if the Birkhoff sums over `n` steps of two points that agree on their first `n`
 coordinates differ by at most `E`, the pressure sums at agreement on the first `c` coordinates over
-`n` steps are at most `card α * exp (E + c ‖φ‖)` times the maximum of `L^(n + c) 1`. -/
+`n` steps are at most `card α * exp (E + c ‖φ‖)` times the supremum norm of `L^(n + c) 1`. -/
 private theorem pressureNetSum_sftAgree_le {E : ℝ}
     (hφ : ∀ x y : sftOneSided A, (∀ k < n, x.val k = y.val k) →
       birkhoffSum (sftShift A) φ n x - birkhoffSum (sftShift A) φ n y ≤ E)
