@@ -36,7 +36,8 @@ points of `Y_H` over it are therefore the points of exact order `N` on `E` up to
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.natCard_fiber_yOneQuotientToJLine_mul_natCard`: the number of points
-  of `Y_H` over `j(E)`, for an elliptic curve `E` with `j ≠ 0, 1728` over an algebraically closed field.
+  of `Y_H` over `j(E)`, for an elliptic curve `E` with `j ≠ 0, 1728` over an algebraically closed
+  field.
 * `TauCeti.AlgebraicGeometry.finrank_yOneQuotientToJLine_mul_natCard`: the degree of the `j`-map of
   `Y_H`. The rank is the same at all points
   (`TauCeti.AlgebraicGeometry.finrank_yOneQuotientToJLine_eq`).
@@ -86,10 +87,12 @@ theorem natCard_fiber_yOneQuotientToJLine_mul_natCard {K : Type u} [Field K] [Is
       one_smul α := congr(($gammaOneDiamondHom_one).app _ α)
       mul_smul a b α :=
         (gammaOneDiamondHom_app_gammaOneDiamondHom_app_apply a.val b.val _ α).symm }
+  have hsmul (a : G) (α : S) : a • α = (gammaOneDiamondHom a.val).app _ α :=
+    rfl -- by definition of the action
   have hfree (α : S) : MulAction.stabilizer G α = ⊥ :=
     (Subgroup.eq_bot_iff_forall _).mpr fun a ha ↦ Subtype.ext <|
       actsFreely_iff.mp (actsFreely_gammaOneDiamond hN) ⟨(default : Spec (.of K))⟩ a.val α
-        (by rw [gammaOneDiamond_asIso_hom]; exact ha)
+        (by rwa [gammaOneDiamond_asIso_hom, ← hsmul, ← MulAction.mem_stabilizer_iff])
   -- the map `c` from `S` to the set `T` of points over `j(E)`; its fibres are the orbits of `G`
   let T := {t : Spec (.of K) ⟶ yOneQuotient hN h4 H //
     t ≫ yOneQuotientToJLine hN h4 H = E.toJLine s}
@@ -110,8 +113,8 @@ theorem natCard_fiber_yOneQuotientToJLine_mul_natCard {K : Type u} [Field K] [Is
     exact ⟨α, Subtype.ext (congrArg (· ≫ yOneQuotientπ hN h4 H) ((hc α).trans hα))⟩
   have hker (α α' : S) : MulAction.orbitRel G S α α' ↔ Setoid.ker c α α' := by
     rw [Setoid.ker_def, MulAction.orbitRel_apply, MulAction.mem_orbit_iff, Subtype.ext_iff]
-    exact .trans ⟨fun ⟨a, h⟩ ↦ ⟨a.val, a.property, h⟩, fun ⟨a, ha, h⟩ ↦ ⟨⟨a, ha⟩, h⟩⟩
-      (homEquiv_symm_base_comp_yOneQuotientπ_eq_iff_of_j_ne hN h4 H s h0 h1 α α').symm
+    simp only [hsmul, Subtype.exists, exists_prop]
+    exact (homEquiv_symm_base_comp_yOneQuotientπ_eq_iff_of_j_ne hN h4 H s h0 h1 α α').symm
   have hK : (N : K) ≠ 0 := (Spec.natCast_residueField_ne_zero_iff default).mp
     (s.natCast_residueField_ne_zero_iff.mpr (hN _))
   rw [← natCard_gammaOne_obj hK s E,
@@ -167,9 +170,8 @@ theorem finrank_yOneQuotientToJLine_comap_mul_natCard
     (H : Subgroup ((ZMod N)ˣ ⧸ Subgroup.zpowers (-1 : (ZMod N)ˣ))) (x : Spec (.of R[X])) :
     ((yOneQuotientToJLine hN h4 (H.comap (QuotientGroup.mk' _))).finrank x *
       (2 * Nat.card H) : ℤ) = ArithmeticFunction.jordanTotient 2 N := by
-  have hle : Subgroup.zpowers (-1 : (ZMod N)ˣ) ≤ H.comap (QuotientGroup.mk' _) := by
-    simpa using Subgroup.ker_le_comap (QuotientGroup.mk' (Subgroup.zpowers (-1 : (ZMod N)ˣ))) H
-  rw [← finrank_yOneQuotientToJLine_mul_natCard hN h4 _ x, sup_eq_left.mpr hle]
+  rw [← finrank_yOneQuotientToJLine_mul_natCard hN h4 _ x, 
+    sup_eq_left.mpr (QuotientGroup.le_comap_mk' _ H)]
   have hcard : Nat.card (H.comap (QuotientGroup.mk' (Subgroup.zpowers (-1 : (ZMod N)ˣ)))) =
       2 * Nat.card H := by
     rw [Subgroup.natCard_comap_mk', ZMod.natCard_zpowers_neg_one (by omega)]
@@ -210,8 +212,8 @@ include hN h4 in
 theorem finrank_toJLine_gammaZero (C : CoarseModuliData (gammaZero (Spec (.of R)) N))
     (x : Spec (.of R[X])) : (C.toJLine.finrank x : ℤ) = ArithmeticFunction.dedekindPsi N := by
   have : NeZero N := ⟨by lia⟩
-  have := isFinite_toJLine_gammaZero hN h4 C
-  have := flat_toJLine_gammaZero hN h4 C
+  have := isFinite_toJLine_gammaZero hN (by omega) C
+  have := flat_toJLine_gammaZero hN (by omega) C
   rw [← finrank_yOneQuotientToJLine_top hN h4 x, ← yOneQuotientTopIso_hom_comp_toJLine hN h4 C,
     Scheme.Hom.finrank_comp_left_of_isIso]
 

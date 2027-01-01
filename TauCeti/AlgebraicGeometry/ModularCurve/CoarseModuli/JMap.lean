@@ -108,6 +108,14 @@ theorem map_toJLine {P' : ModuliProblem (Spec (.of R))} (C' : CoarseModuliData P
     C.map C' φ ≫ C'.toJLine = C.toJLine :=
   C.hom_ext fun X α ↦ by simp
 
+/-- A property of morphisms holds for the `j`-map of a coarse moduli scheme of `𝒫` if and only if it
+holds for that of an isomorphic moduli problem. -/
+theorem morphismProperty_toJLine_iff {P' : ModuliProblem (Spec (.of R))} (C' : CoarseModuliData P')
+    (e : P ≅ P') (W : MorphismProperty Scheme.{u}) [W.RespectsIso] :
+    W C.toJLine ↔ W C'.toJLine := by
+  rw [← C.map_toJLine C' e.hom, ← mapIso_hom]
+  exact W.cancel_left_of_respectsIso _ _
+
 /-- The `j`-map of a fine moduli scheme is the `j`-map of its universal elliptic curve. -/
 theorem ofRepresentableBy_toJLine {V : EllObj (Spec (.of R))} (r : P.RepresentableBy V) :
     (ofRepresentableBy r).toJLine = V.curve.toJLine V.structureMap := by

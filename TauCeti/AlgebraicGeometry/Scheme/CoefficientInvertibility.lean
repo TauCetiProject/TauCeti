@@ -21,9 +21,9 @@ over a field, invertibility is equivalent to the order being nonzero in that fie
 The local tests impose no Noetherian or quasi-compactness assumptions and apply also
 to the empty scheme. In general, `n` is invertible on the basic open set of the global
 function `n`, which consists of the points with `n` nonzero in the residue field, and it is
-invertible on `Spec R[1/n]` for every ring `R`. A statement over all rings in which `n ≠ 0` is
-invertible that is stable under change of the ring can be proved over `ℤ[1/n]`
-(`AlgebraicGeometry.Scheme.exists_ringHom_of_forall_natCast_residueField_ne_zero`).
+invertible on `Spec R[1/n]` for every ring `R`. Every ring in which `n ≠ 0` is
+invertible receives a ring map from a Noetherian domain of characteristic zero in which `n` is
+invertible (`AlgebraicGeometry.Scheme.exists_ringHom_of_forall_natCast_residueField_ne_zero`).
 
 Invertibility pulls back along every scheme morphism, also for an integer
 (`AlgebraicGeometry.Scheme.Hom.isUnit_intCast`). It is detected by surjective
@@ -317,9 +317,10 @@ theorem isInvertibleOn_iff_nonempty_hom_Spec_intLocalization :
     exact IsInvertibleOn.of_hom f
 
 variable {n} in
-/-- **Reduction to `ℤ[1/n]`.** If `n ≠ 0` is invertible on `Spec R`, then `R` is an algebra over a
-Noetherian domain `R₀` of characteristic zero such that `n` is invertible on `Spec R₀`, namely over
-`ℤ[1/n]`. -/
+/-- **Reduction to characteristic zero.** If `n ≠ 0` is invertible on `Spec R`, then there is a ring
+map to `R` from a Noetherian domain `R₀` of characteristic zero such that `n` is invertible on
+`Spec R₀`. So a statement on all such rings `R` which is stable under change of the ring can be
+proved for such domains only. -/
 theorem exists_ringHom_of_forall_natCast_residueField_ne_zero [NeZero n] {R : Type u} [CommRing R]
     (hn : ∀ x : Spec (.of R), (n : (Spec (.of R)).residueField x) ≠ 0) :
     ∃ (R₀ : Type u) (_ : CommRing R₀) (_ : IsNoetherianRing R₀) (_ : IsDomain R₀) (_ : CharZero R₀),

@@ -14,7 +14,6 @@ public import TauCeti.AlgebraicGeometry.ModularCurve.KatzMazurQuotient.GammaOne
 public import TauCeti.AlgebraicGeometry.Scheme.CoefficientInvertibility
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
 import TauCeti.Algebra.Group.Subgroup.ZPowers
-import TauCeti.AlgebraicGeometry.ModularCurve.CoarseModuli.FiniteOverJLine
 import TauCeti.AlgebraicGeometry.ModularCurve.CoarseModuli.LevelBaseChange
 import TauCeti.AlgebraicGeometry.ModularCurve.KatzMazurQuotient.StandardLevel
 import TauCeti.AlgebraicGeometry.ModularCurve.YOne.BaseChange
@@ -709,36 +708,26 @@ theorem yOneQuotientBaseChangeMap_comp_yOneQuotientToJLine {R' : Type u} [CommRi
       yOneQuotientToJLine hN' h4 H ≫ Spec.map (CommRingCat.ofHom (mapRingHom φ)) :=
   (isPullback_yOneQuotientToJLine hN h4 H hN' φ).w
 
-/-- **The `j`-map of `Y_H` is finite**, over every ring in which `N` is invertible. The ring need
-not be Noetherian, since the `j`-map is the base change of that over `ℤ[1/N]`. -/
-instance isFinite_yOneQuotientToJLine : IsFinite (yOneQuotientToJLine hN h4 H) := by
-  obtain ⟨R₀, _, _, _, _, hN₀, ⟨φ⟩⟩ :=
-    Scheme.exists_ringHom_of_forall_natCast_residueField_ne_zero hN
-  have : IsFinite (yOneQuotientToJLine hN₀ h4 H) := by
-    rw [← yOneQuotientCoarseModuliData_toJLine]
-    exact isFinite_toJLine _ _ (hasProperty_isFinite_gammaOneQuotientRelRepData hN₀ H)
-  exact MorphismProperty.of_isPullback (isPullback_yOneQuotientToJLine hN₀ h4 H hN φ) this
-
 /-- The `j`-map of the coarse moduli scheme `Y_H` is finite, over every ring in which `N` is
-invertible. -/
+invertible: the problem `[Γ₁(N)]/H` is a quotient of `[Γ(N)]`
+(`ModuliProblem.isFppfQuotient_comp_gammaOneQuotientπ`). -/
 instance isFinite_toJLine_yOneQuotientCoarseModuliData :
-    IsFinite (yOneQuotientCoarseModuliData hN h4 H).toJLine := by
-  rw [yOneQuotientCoarseModuliData_toJLine]
-  exact isFinite_yOneQuotientToJLine hN h4 H
+    IsFinite (yOneQuotientCoarseModuliData hN h4 H).toJLine :=
+  (isFinite_and_flat_toJLine_of_isFppfQuotient (isFppfQuotient_comp_gammaOneQuotientπ hN H) hN
+    (by omega) _).1
+
+/-- **The `j`-map of `Y_H` is finite**, over every ring in which `N` is invertible. -/
+instance isFinite_yOneQuotientToJLine : IsFinite (yOneQuotientToJLine hN h4 H) := by
+  rw [← yOneQuotientCoarseModuliData_toJLine]
+  exact isFinite_toJLine_yOneQuotientCoarseModuliData hN h4 H
 
 /-- **The `j`-map of the coarse moduli scheme `Y_H` is flat**, over every ring in which `N` is
 invertible: the problem `[Γ₁(N)]/H` is a quotient of `[Γ(N)]`
-(`ModuliProblem.isFppfQuotient_comp_gammaOneQuotientπ`), and the coarse moduli schemes of these
-quotients are flat over the `j`-line (`CoarseModuliData.flat_toJLine_gammaNaiveQuotient`). -/
+(`ModuliProblem.isFppfQuotient_comp_gammaOneQuotientπ`). -/
 instance flat_toJLine_yOneQuotientCoarseModuliData :
-    Flat (yOneQuotientCoarseModuliData hN h4 H).toJLine := by
-  let e := (isFppfQuotient_comp_gammaOneQuotientπ hN H).gammaNaiveQuotientIso hN
-  obtain ⟨D, _⟩ := exists_coarseModuliData
-    (gammaNaiveQuotientRelRepData (B := Spec (.of R)) (N := N) _)
-    (hasProperty_isAffineHom_freeQuotientRelRepData _ _)
-  have : Flat D.toJLine := flat_toJLine_gammaNaiveQuotient (by omega) D
-  rw [← map_toJLine _ D e.inv, ← mapIso_inv]
-  infer_instance
+    Flat (yOneQuotientCoarseModuliData hN h4 H).toJLine :=
+  (isFinite_and_flat_toJLine_of_isFppfQuotient (isFppfQuotient_comp_gammaOneQuotientπ hN H) hN
+    (by omega) _).2
 
 /-- **The `j`-map of `Y_H` is flat**, over every ring in which `N` is invertible. -/
 instance flat_yOneQuotientToJLine : Flat (yOneQuotientToJLine hN h4 H) := by
@@ -746,26 +735,24 @@ instance flat_yOneQuotientToJLine : Flat (yOneQuotientToJLine hN h4 H) := by
   exact flat_toJLine_yOneQuotientCoarseModuliData hN h4 H
 
 omit [NeZero N] in
-include hN h4 in
-/-- **The `j`-map of `Y₀(N)`**, the coarse moduli scheme of `[Γ₀(N)]`, **is finite**, over every ring
-in which `N ≥ 4` is invertible. -/
-theorem isFinite_toJLine_gammaZero (C : CoarseModuliData (gammaZero (Spec (.of R)) N)) :
-    IsFinite C.toJLine := by
+include hN in
+/-- **The `j`-map of `Y₀(N)`**, the coarse moduli scheme of `[Γ₀(N)]`, **is finite**, over every
+ring in which `N ≥ 3` is invertible. -/
+theorem isFinite_toJLine_gammaZero (h3 : 3 ≤ N)
+    (C : CoarseModuliData (gammaZero (Spec (.of R)) N)) : IsFinite C.toJLine :=
   have : NeZero N := ⟨by lia⟩
-  rw [← MorphismProperty.cancel_left_of_respectsIso @IsFinite (yOneQuotientTopIso hN h4 C).hom,
-    yOneQuotientTopIso_hom_comp_toJLine]
-  infer_instance
+  (isFinite_and_flat_toJLine_of_isFppfQuotient (isFppfQuotient_comp_gammaOneToGammaZero hN) hN
+    h3 C).1
 
 omit [NeZero N] in
-include hN h4 in
+include hN in
 /-- **The `j`-map of `Y₀(N)`**, the coarse moduli scheme of `[Γ₀(N)]`, **is flat**, over every ring
-in which `N ≥ 4` is invertible. -/
-theorem flat_toJLine_gammaZero (C : CoarseModuliData (gammaZero (Spec (.of R)) N)) :
-    Flat C.toJLine := by
+in which `N ≥ 3` is invertible. -/
+theorem flat_toJLine_gammaZero (h3 : 3 ≤ N)
+    (C : CoarseModuliData (gammaZero (Spec (.of R)) N)) : Flat C.toJLine :=
   have : NeZero N := ⟨by lia⟩
-  rw [← MorphismProperty.cancel_left_of_respectsIso @Flat (yOneQuotientTopIso hN h4 C).hom,
-    yOneQuotientTopIso_hom_comp_toJLine]
-  infer_instance
+  (isFinite_and_flat_toJLine_of_isFppfQuotient (isFppfQuotient_comp_gammaOneToGammaZero hN) hN
+    h3 C).2
 
 end JLine
 
