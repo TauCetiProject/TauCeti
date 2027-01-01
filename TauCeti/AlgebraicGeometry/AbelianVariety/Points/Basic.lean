@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.BaseChange
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Trivial
 public import TauCeti.AlgebraicGeometry.RationalPoint.Count
 public import TauCeti.AlgebraicGeometry.RationalPoint.Galois
+public import TauCeti.AlgebraicGeometry.Scheme.OverPoints
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.AlgebraicGeometry.RationalPoint.FixedField
 import TauCeti.AlgebraicGeometry.Scheme.OverPoints
@@ -39,6 +40,8 @@ extensions of `K` whose image is the set of elements fixed by a family `S` of en
 ## Main definitions
 
 * `AbelianVariety.Points`: the additive group `A(L)`.
+* `AbelianVariety.Points.schemePointsEquiv`: the bijection from `A(L)` to the points of the scheme
+  `A.toScheme` over `K` with values in `L`.
 * `AbelianVariety.Points.map`: the map `A(L) → A(M)` of a `K`-algebra homomorphism `L → M`.
 * `AbelianVariety.Points.mapEquiv`: the isomorphism `A(L) ≃ A(M)` of an isomorphism `L ≃ M`.
 * `AbelianVariety.Points.mapHom`: the map `A(L) → B(L)` of a homomorphism `A ⟶ B`.
@@ -98,6 +101,31 @@ morphism. -/
 theorem toMul_left_comp_hom (P : A.Points K) :
     P.toMul.left ≫ A.toOver.hom = 𝟙 (Spec (.of K)) :=
   (Over.w P.toMul).trans (Spec.map_algebraMap_self K)
+
+/-! ### Points of the underlying scheme -/
+
+variable (A L) in
+/-- **The points of `A` as points of its underlying scheme**: the bijection from `A(L)` to the
+points over `K` of the scheme `A.toScheme` with values in `L`. It is
+`TauCeti.SchemePointTopology.overHomEquiv`, with the structure morphism of `A` written as that of
+the scheme `A.toScheme` over `Spec K`, the form used by results on arbitrary schemes over `K`. -/
+noncomputable def schemePointsEquiv :
+    A.Points L ≃ SchemePointTopology.Points (R := L) (A.toScheme ↘ Spec (.of K)) :=
+  Additive.toMul.trans (SchemePointTopology.overHomEquiv L A.toOver)
+
+/-- Corresponding points have the same underlying morphism of schemes. -/
+@[simp]
+theorem schemePointsEquiv_apply_val (P : A.Points L) :
+    (schemePointsEquiv A L P).val = P.toMul.left :=
+  SchemePointTopology.overHomEquiv_apply_val P.toMul
+
+/-- The point of `A` of a point `x` of its underlying scheme has the same underlying morphism of
+schemes. -/
+@[simp]
+theorem toMul_schemePointsEquiv_symm_left
+    (x : SchemePointTopology.Points (R := L) (A.toScheme ↘ Spec (.of K))) :
+    ((schemePointsEquiv A L).symm x).toMul.left = x.val := by
+  rw [← schemePointsEquiv_apply_val, Equiv.apply_symm_apply]
 
 /-! ### Extension of scalars -/
 

@@ -10,6 +10,7 @@ import Mathlib.Geometry.Manifold.WhitneyEmbedding
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Levels
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.MovingEnds.TotalEnergy
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Closed
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Topology.MetricSpace.Lebesgue
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
@@ -143,17 +144,9 @@ private theorem exists_eventually_setLIntegral_end_lt (q : Puncture) {δ : ℝ} 
     (measurableSet_lt measurable_const (measurable_positiveEndCoord q).fst)
   have hdisj : Disjoint (interior (D n)) B := Set.disjoint_left.2 fun z hz hzB ↦
     hzB.2.not_ge ((mem_preimage_truncation_iff.1 (interior_subset hz)).2 q)
-  have hint := (hu k).integrableOn
-  have hBi : IntegrableOn (ρ (u k)) B := hint.mono_set inter_subset_left
-  have hDi := hint.mono_set (interior_subset.trans (hDS n))
-  have hle : (∫ z in interior (D n), ρ (u k) z) + ∫ z in B, ρ (u k) z ≤
-      ∫ z in thricePuncturedSphereReal, ρ (u k) z := by
-    rw [← setIntegral_union hdisj hBm hDi hBi]
-    exact setIntegral_mono_set hint (ae_restrict_of_forall_mem hS.measurableSet (hρ k))
-      (union_subset (interior_subset.trans (hDS n)) inter_subset_left).eventuallySubset
-  rw [← ofReal_integral_eq_lintegral_ofReal hBi
-    (ae_restrict_of_forall_mem hBm fun z hz ↦ hρ k z hz.1)]
-  exact (ENNReal.ofReal_lt_ofReal_iff hδ).2 (by linarith)
+  exact (hu k).integrableOn.setLIntegral_ofReal_lt_of_setIntegral_lt_add
+    (ae_restrict_of_forall_mem hS.measurableSet (hρ k)) (interior_subset.trans (hDS n))
+    inter_subset_left hBm hdisj (by linarith)
 
 variable (hnd : ∀ q, ∀ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1,
   IsNondegenerateFixedPt I
@@ -224,20 +217,13 @@ theorem eventually_forall_mem_of_tendsto_setIntegral_floerEnergyDensity {D : Set
     (isCompact_preimage_truncation 1)).1
       (hloc.mono (preimage_truncation_subset_thricePuncturedSphereReal 1))
   -- Points whose images under `e` are close are near the diagonal.
-  obtain ⟨ε, hε, hεD⟩ := exists_pos_forall_dist_lt_mem_of_subset
-    (hemb.continuous.prodMap hemb.continuous) (hemb.injective.prodMap hemb.injective)
-    isClosed_diagonal hD fun p (hp : p.1 = p.2) ↦ by
-      rw [← Prod.mk.eta (p := p), ← hp]
-      exact hdiag _
-  have hclose {x y : M} (h : dist (e x) (e y) < ε) : (x, y) ∈ D :=
-    hεD (x, y) (x, x) rfl <| by
-      rwa [Prod.map_apply, Prod.map_apply, Prod.dist_eq, dist_self,
-        max_eq_right dist_nonneg, dist_comm]
+  obtain ⟨ε, hε, hclose⟩ := exists_pos_forall_dist_lt_prodMk_mem hemb.continuous hemb.injective hD
+    hdiag
   filter_upwards [Metric.tendstoUniformlyOn_iff.1 hcore ε hε,
     eventually_all.2 fun q ↦ Metric.tendstoUniformlyOn_iff.1 (hend q) ε hε] with k hk₁ hk₂ z hz
   rcases subset_preimage_truncation_union_iUnion_image_positiveEndChart 1 hz with hzR | hzR
-  · exact hclose (hk₁ z hzR)
+  · exact hclose _ _ (hk₁ z hzR)
   · obtain ⟨q, ζ, hζ, rfl⟩ := mem_iUnion.1 hzR
-    exact hclose (hk₂ q ζ ⟨(mem_Ioi.1 hζ.1).le, Ico_subset_Icc_self hζ.2⟩)
+    exact hclose _ _ (hk₂ q ζ ⟨(mem_Ioi.1 hζ.1).le, Ico_subset_Icc_self hζ.2⟩)
 
 end TauCeti.SmoothTwoForm
