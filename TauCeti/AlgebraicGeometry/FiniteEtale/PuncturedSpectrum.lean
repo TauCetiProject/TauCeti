@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.Depth.Basic
 public import Mathlib.AlgebraicGeometry.Restrict
 public import TauCeti.RingTheory.LocalRing.RingHom.Basic
 import TauCeti.Algebra.Algebra.Pi
-import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Pullback
+import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Pullback.Basic
 import TauCeti.AlgebraicGeometry.FiniteEtale.MorphismProperty
 import TauCeti.AlgebraicGeometry.PuncturedSpectrum.Connected
 
