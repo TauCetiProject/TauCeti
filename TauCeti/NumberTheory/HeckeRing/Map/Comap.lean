@@ -15,7 +15,8 @@ Let `φ : M → G` be a homomorphism of groups, `H₁` and `H₂` subgroups of `
 submonoids of `M` and `G` with `φ(Δ) ⊆ Δ'`. The map `φ⁻¹(H₁) g φ⁻¹(H₂) ↦ H₁ φ(g) H₂` sends double
 cosets in `Δ` to double cosets in `Δ'`. This file defines it and its linear extension to Hecke coset
 modules. For the images of subgroups of `M` instead of the preimages of subgroups of `G`, see
-`HeckeCoset.mapHom`.
+`HeckeCoset.mapHom`. The inclusion of a block diagonal Levi subgroup of `GL_n` is a special case,
+used in `TauCeti.NumberTheory.HeckeRing.GLn.PositiveParahoric.Levi`.
 
 In general the map is not injective and its linear extension is not multiplicative. Both hold when
 `H₁ = H₂` has an Iwahori factorization with respect to `φ` and two subgroups `N` and `N'`, `Δ`
@@ -34,10 +35,6 @@ consists of positive elements and contains `φ⁻¹(H₁)`, `φ(M)` normalizes `
   cosets `H₁ φ(g) H₂` with `g ∈ Δ`.
 
 ## References
-
-`HeckeCoset.mapComap` generalizes and replaces an earlier private definition `leviHeckeCosetMap` of
-`TauCeti.NumberTheory.HeckeRing.GLn.PositiveParahoric.Levi`, the case of the inclusion of a block
-diagonal Levi subgroup of `GL_n`.
 
 * [G. Shimura, *Introduction to the arithmetic theory of automorphic functions*][shimura1971],
   §3.1.
@@ -65,7 +62,7 @@ def mapComap (hΔ : Δ.map φ ≤ Δ') (H₁ H₂ : Subgroup G) (D : HeckeCoset 
 theorem mapComap_mk (hΔ : Δ.map φ ≤ Δ') (g : Δ) :
     mapComap hΔ H₁ H₂ (mk _ _ g) = mk H₁ H₂ ⟨φ g, hΔ (Submonoid.mem_map_of_mem φ g.property)⟩ := by
   rw [mapComap, mapHom_mk, map_mk]
-  exact mk_congr_val rfl
+  exact mk_congr_val (Submonoid.coe_inclusion hΔ _)
 
 /-- `mapComap` preserves the identity double coset. -/
 @[simp]
@@ -114,6 +111,7 @@ theorem mapComap_apply_mapComap {hΔ : Δ.map φ ≤ Δ'}
     (f : HeckeCosetModule Δ (H₁.comap φ) (H₂.comap φ) R)
     (D : HeckeCoset Δ (H₁.comap φ) (H₂.comap φ)) :
     mapComap R hΔ H₁ H₂ f (HeckeCoset.mapComap hΔ H₁ H₂ D) = f D :=
+  -- by definition `HeckeCosetModule` is `Finsupp`, and `mapComap` is `Finsupp.mapDomain`
   Finsupp.mapDomain_apply_of_injective hinj f D
 
 /-- The coefficients of `mapComap R hΔ H₁ H₂ f` outside the image of `HeckeCoset.mapComap` are
@@ -121,6 +119,7 @@ zero. -/
 theorem mapComap_apply_of_notMem_range (hΔ : Δ.map φ ≤ Δ')
     (f : HeckeCosetModule Δ (H₁.comap φ) (H₂.comap φ) R) {E : HeckeCoset Δ' H₁ H₂}
     (hE : E ∉ Set.range (HeckeCoset.mapComap hΔ H₁ H₂)) : mapComap R hΔ H₁ H₂ f E = 0 :=
+  -- by definition `HeckeCosetModule` is `Finsupp`, and `mapComap` is `Finsupp.mapDomain`
   Finsupp.mapDomain_of_notMem_range f E hE
 
 /-- **The image of `mapComap`** is spanned by the double cosets `H₁ φ(g) H₂` with `g ∈ Δ`. -/
@@ -134,18 +133,21 @@ theorem range_mapComap (hΔ : Δ.map φ ≤ Δ') :
     induction D using HeckeCoset.induction with | h g => exact ⟨g, by simpa using hD⟩
   rw [← h]
   simp only [single_eq_finsuppSingle]
+  -- by definition `HeckeCosetModule` is `Finsupp`, and `mapComap` is `Finsupp.lmapDomain`
   exact Finsupp.range_lmapDomain _
 
 /-- If `HeckeCoset.mapComap` is injective, then so is its linear extension. -/
 theorem mapComap_injective {hΔ : Δ.map φ ≤ Δ'}
     (hinj : Function.Injective (HeckeCoset.mapComap hΔ H₁ H₂)) :
     Function.Injective (mapComap R hΔ H₁ H₂) :=
+  -- by definition `HeckeCosetModule` is `Finsupp`, and `mapComap` is `Finsupp.mapDomain`
   Finsupp.mapDomain_injective hinj
 
 /-- If `HeckeCoset.mapComap` is surjective, then so is its linear extension. -/
 theorem mapComap_surjective {hΔ : Δ.map φ ≤ Δ'}
     (hsurj : Function.Surjective (HeckeCoset.mapComap hΔ H₁ H₂)) :
     Function.Surjective (mapComap R hΔ H₁ H₂) :=
+  -- by definition `HeckeCosetModule` is `Finsupp`, and `mapComap` is `Finsupp.mapDomain`
   Finsupp.mapDomain_surjective hsurj
 
 end HeckeCosetModule

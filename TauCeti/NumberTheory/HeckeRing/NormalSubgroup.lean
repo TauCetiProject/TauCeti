@@ -136,6 +136,8 @@ private theorem quotientMapLinearEquiv_single_mk {Δ : Submonoid G} (g : Δ) (a 
     quotientMapLinearEquiv N R Δ (single R (HeckeCoset.mk N N g) a) =
       MonoidAlgebra.single ⟨((g : G) : G ⧸ N), Submonoid.mem_map_of_mem _ g.property⟩ a := by
   rw [← HeckeCoset.quotientMapEquiv_mk, ← MonoidAlgebra.ofCoeff_single, single_eq_finsuppSingle]
+  -- By definition the equivalence is `MonoidAlgebra.ofCoeff` after `Finsupp.domLCongr`. This cannot
+  -- be rewritten, since its domain is `HeckeCosetModule`, a type synonym of `Finsupp`.
   exact congrArg MonoidAlgebra.ofCoeff (Finsupp.domLCongr_single _ _ a)
 
 private theorem quotientMapLinearEquiv_mul {Δ : Submonoid G} [IsHeckeTriple Δ N N]
