@@ -8,8 +8,6 @@ module
 public import TauCeti.AlgebraicTopology.DGLocalSystem.MooreEvaluation
 public import TauCeti.Dynamics.Flow.BrokenOrbit.Path
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.FreeLoop.Compactification
-import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Exact.CylinderSpace
-import TauCeti.Order.Interval.Set.Infinite
 
 /-!
 # The Barraud–Cornea cocycle of Floer moduli spaces in an exact symplectic manifold
@@ -33,8 +31,13 @@ spaces. So the push-forwards of the chains of a twisting chain system on the mod
 twisting cocycle over the cubical chains of the Moore loop space.
 
 The levels of the action on which the broken trajectories are recorded only have to avoid and to
-separate the actions of the orbits in `Q`, so there is a finite set of levels to which all of this
-applies (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_finite_isSeparatedFloerData`).
+separate the actions of the orbits in `Q`
+(`TauCeti.SmoothTwoForm.IsNondegenerate.IsSeparatedFloerData`), so there is a finite set of levels
+to which all of this applies
+(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_finite_isSeparatedFloerData`).
+These assumptions and the composition maps of the moduli spaces
+(`TauCeti.SmoothTwoForm.IsNondegenerate.IsSeparatedFloerData.brokenCylinderComp`) are in
+`TauCeti.Geometry.Symplectic.Floer.Trajectory.FreeLoop.Compactification`.
 
 For closed weakly exact manifolds and contractible orbits the analogous cocycle, for levels that are
 dense between the actions, is `TauCeti.SmoothTwoForm.floerBarraudCorneaCocycle`. No transversality
@@ -43,20 +46,13 @@ spaces is not proved here.
 
 ## Main definitions
 
-* `TauCeti.SmoothTwoForm.IsNondegenerate.IsSeparatedFloerData`: the assumptions on the data, the
-  compact set and the levels.
-
 In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate.IsSeparatedFloerData`:
 
-* `brokenCylinderComp`: the composition maps of the moduli spaces between the rest points.
 * `brokenCylinderPath`: the evaluation into Moore paths in the free loop space.
 * `brokenCylinderEvaluation`: the evaluation into Moore loops.
 * `barraudCorneaCocycle`: the twisting cocycle of a twisting chain system.
 
 ## Main results
-
-* `TauCeti.SmoothTwoForm.IsNondegenerate.exists_finite_isSeparatedFloerData`: admissible finite sets
-  of levels exist.
 
 In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate.IsSeparatedFloerData`:
 
@@ -86,139 +82,12 @@ variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {ω : SmoothTwoForm I M} {α : SmoothForm I M ℝ 1} {H : ℝ → M → ℝ}
   {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {Q : Set M} {ι : Type*} {c : ι → ℝ}
 
-/-! ### The data -/
-
-variable [FiniteDimensional ℝ E]
-
-/-- **Exact Floer data with separating levels.** The form `ω = dα` is exact, the set `Q` is compact
-and contains finitely many one-periodic orbits of the smooth Hamiltonian `H`, the almost complex
-structures `J` are smooth and tamed by `ω`, and the levels `c` avoid and separate the actions of the
-orbits in `Q`. -/
-structure IsNondegenerate.IsSeparatedFloerData (hω : ω.IsNondegenerate) (α : SmoothForm I M ℝ 1)
-    (H : ℝ → M → ℝ) (J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)) (Q : Set M)
-    (c : ι → ℝ) : Prop where
-  /-- The form is exact, with primitive `α`. -/
-  mextDeriv_eq : mextDeriv α.val = ω.val
-  /-- The set `Q` is compact. -/
-  isCompact : IsCompact Q
-  /-- The Hamiltonians are smooth. -/
-  contMDiff : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry H)
-  /-- The almost complex structures are smooth in the charts of `M`. -/
-  contDiffOn : ∀ β, ContDiffOn ℝ (⊤ : ℕ∞) (Floer.almostComplexInChartAt I β J)
-    (univ ×ˢ (extChartAt I β).target)
-  /-- The almost complex structures are tamed by `ω`. -/
-  tames : ∀ t x, (hω.symplecticFormAt x).Tames (J t x)
-  /-- There are finitely many one-periodic orbits in `Q`. -/
-  finite : {x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 | ∀ t, x t ∈ Q}.Finite
-  /-- No level is the action of an orbit in `Q`. -/
-  level_ne : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
-    (∀ t, x t ∈ Q) → ∀ i, c i ≠ exactLoopAction α.val H x
-  /-- There is a level between any two different actions of orbits in `Q`. -/
-  exists_level_mem_Ioo : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
-    (∀ t, x t ∈ Q) → ∀ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
-      (∀ t, y t ∈ Q) → exactLoopAction α.val H x < exactLoopAction α.val H y →
-        ∃ i, c i ∈ Ioo (exactLoopAction α.val H x) (exactLoopAction α.val H y)
-
-/-- **Separating levels exist**, and finitely many are enough. -/
-theorem IsNondegenerate.exists_finite_isSeparatedFloerData (hω : ω.IsNondegenerate)
-    (hα : mextDeriv α.val = ω.val) (hQ : IsCompact Q)
-    (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry H))
-    (hJ : ∀ β, ContDiffOn ℝ (⊤ : ℕ∞) (Floer.almostComplexInChartAt I β J)
-      (univ ×ˢ (extChartAt I β).target))
-    (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (J t x))
-    (hfin :
-      {x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 | ∀ t, x t ∈ Q}.Finite) :
-    ∃ C : Set ℝ, C.Finite ∧ hω.IsSeparatedFloerData α H J Q ((↑) : C → ℝ) := by
-  obtain ⟨C, hC, hdisj, hsep⟩ :=
-    (hfin.image (exactLoopAction α.val H)).exists_finite_disjoint_inter_Ioo_nonempty
-  refine ⟨C, hC, hα, hQ, hH, hJ, hJt, hfin, fun x hx hxQ i hi ↦
-    disjoint_right.1 hdisj (mem_image_of_mem _ ⟨hx, hxQ⟩) (hi ▸ i.property),
-    fun x hx hxQ y hy hyQ hxy ↦ ?_⟩
-  obtain ⟨a, haC, ha⟩ := hsep _ (mem_image_of_mem _ ⟨hx, hxQ⟩) _ (mem_image_of_mem _ ⟨hy, hyQ⟩) hxy
-  exact ⟨⟨a, haC⟩, ha⟩
-
 namespace IsNondegenerate.IsSeparatedFloerData
 
-variable {hω : ω.IsNondegenerate} (h : hω.IsSeparatedFloerData α H J Q c)
+variable [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] {hω : ω.IsNondegenerate}
+  (h : hω.IsSeparatedFloerData α H J Q c)
 
 include h
-
-/-- No level is the action of a rest point of the translation flow. -/
-theorem level_ne_of_forall_eq {u : floerCylinderSpace ω H J Q}
-    (hu : ∀ s, floerCylinderFlow ω H J Q s u = u) (i : ι) :
-    c i ≠ exactLoopAction α.val H fun t ↦ u.val (0, t) :=
-  h.level_ne _ (mem_periodicSolutions_of_floerCylinderFlow_eq hu)
-    (fun _ ↦ (mem_floerCylinderSpace.1 u.property).2 _) i
-
-/-- There is a level between any two different actions of rest points of the translation flow. -/
-theorem exists_level_mem_Ioo_of_forall_eq (u v : floerCylinderSpace ω H J Q)
-    (hu : ∀ s, floerCylinderFlow ω H J Q s u = u) (hv : ∀ s, floerCylinderFlow ω H J Q s v = v)
-    (huv : (exactLoopAction α.val H fun t ↦ u.val (0, t)) <
-      exactLoopAction α.val H fun t ↦ v.val (0, t)) :
-    ∃ i, c i ∈ Ioo (exactLoopAction α.val H fun t ↦ u.val (0, t))
-      (exactLoopAction α.val H fun t ↦ v.val (0, t)) :=
-  h.exists_level_mem_Ioo _ (mem_periodicSolutions_of_floerCylinderFlow_eq hu)
-    (fun _ ↦ (mem_floerCylinderSpace.1 u.property).2 _) _
-    (mem_periodicSolutions_of_floerCylinderFlow_eq hv)
-    (fun _ ↦ (mem_floerCylinderSpace.1 v.property).2 _) huv
-
-variable [I.Boundaryless]
-
-/-- The translation flow has finitely many rest points. -/
-theorem finite_setOf_forall_floerCylinderFlow_eq :
-    {u : floerCylinderSpace ω H J Q | ∀ s, floerCylinderFlow ω H J Q s u = u}.Finite :=
-  have := h.finite.to_subtype
-  (hω.stationaryCylinderEquiv (h.contMDiff.of_le (by simp)) J Q).finite_iff.2 ‹_›
-
-variable [T2Space M]
-
-/-- The action decreases strictly along the translation flow, away from its rest points. -/
-theorem exactLoopAction_floerCylinderFlow_lt (u : floerCylinderSpace ω H J Q) (s : ℝ) (hs : 0 < s)
-    (hu : floerCylinderFlow ω H J Q s u ≠ u) :
-    exactLoopAction α.val H (fun t ↦ (floerCylinderFlow ω H J Q s u).val (0, t)) <
-      exactLoopAction α.val H fun t ↦ u.val (0, t) :=
-  hω.exactLoopAction_floerCylinderFlow_lt h.mextDeriv_eq h.contMDiff h.contDiffOn h.tames u s hs hu
-
-/-- The action of the loop at `s = 0` is continuous on the space of Floer cylinders. -/
-theorem continuous_exactLoopAction :
-    Continuous fun u : floerCylinderSpace ω H J Q ↦ exactLoopAction α.val H fun t ↦ u.val (0, t) :=
-  hω.continuous_exactLoopAction_floerCylinderSpace h.mextDeriv_eq h.isCompact h.contMDiff
-    h.contDiffOn h.tames
-
-/-- The space of Floer cylinders with values in `Q` is compact. -/
-theorem compactSpace_floerCylinderSpace : CompactSpace (floerCylinderSpace ω H J Q) :=
-  isCompact_iff_compactSpace.1 <| hω.isCompact_floerCylinderSpace_of_mextDeriv_eq h.mextDeriv_eq
-    h.isCompact h.contMDiff h.contDiffOn h.tames
-
-/-! ### Composition maps -/
-
-/-- **The composition maps of the compactified moduli spaces** between the rest points of the
-translation flow: a broken trajectory from `x` to `y` followed by one from `y` to `z`. -/
-noncomputable def brokenCylinderComp
-    (x y z : {u : floerCylinderSpace ω H J Q | ∀ s, floerCylinderFlow ω H J Q s u = u}) :
-    C(floerBrokenCylinderSpace ω α H J Q c x.val y.val ×
-        floerBrokenCylinderSpace ω α H J Q c y.val z.val,
-      floerBrokenCylinderSpace ω α H J Q c x.val z.val) :=
-  Flow.brokenOrbitSpaceConcat h.exactLoopAction_floerCylinderFlow_lt h.continuous_exactLoopAction
-    (h.level_ne_of_forall_eq y.property)
-
-/-- The composition maps are the concatenation maps of broken orbits. -/
-theorem brokenCylinderComp_eq_brokenOrbitSpaceConcat
-    (x y z : {u : floerCylinderSpace ω H J Q | ∀ s, floerCylinderFlow ω H J Q s u = u}) :
-    h.brokenCylinderComp x y z = Flow.brokenOrbitSpaceConcat
-      h.exactLoopAction_floerCylinderFlow_lt h.continuous_exactLoopAction
-      (h.level_ne_of_forall_eq y.property) :=
-  (rfl)
-
-/-- **The composition maps are associative.** -/
-theorem brokenCylinderComp_assoc
-    (x y y' z : {u : floerCylinderSpace ω H J Q | ∀ s, floerCylinderFlow ω H J Q s u = u})
-    (u : floerBrokenCylinderSpace ω α H J Q c x.val y.val)
-    (v : floerBrokenCylinderSpace ω α H J Q c y.val y'.val)
-    (w : floerBrokenCylinderSpace ω α H J Q c y'.val z.val) :
-    h.brokenCylinderComp x y' z (h.brokenCylinderComp x y y' (u, v), w) =
-      h.brokenCylinderComp x y z (u, h.brokenCylinderComp y y' z (v, w)) :=
-  Flow.brokenOrbitSpaceConcat_assoc _ _ _ _ u v w
 
 /-! ### The evaluation into Moore paths of loops -/
 
