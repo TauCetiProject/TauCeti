@@ -642,10 +642,17 @@ theorem IsClassicalElliptic.resolvent_inv_mem_weakParameterPseudodifferentialOpe
   convert hPe.smul_inverse_one_sub_smul_mem_weakParameterPseudodifferentialOperators hμ hnonneg hc
     hR hd hδ hseg hb using 2 with r
   have hr : (r : ℂ) ≠ 0 := fun h ↦ h0 (h ▸ r.property)
-  have h := spectrum.units_smul_resolvent_self (r := (Units.mk0 (r : ℂ) hr)⁻¹) (a := P)
-  rw [inv_inv, inv_smul_eq_iff, Units.smul_def, Units.smul_def, Units.val_inv_eq_inv_val,
-    Units.val_mk0, resolvent.eq_1 ((r : ℂ) • P), map_one] at h
-  exact h
+  have hu := hPe.isUnit_one_sub_smul_of_mem hμ hnonneg hc hR hd r
+  -- `1 / r - P = (1 / r) (1 - r P)`, so `1 / r` is a resolvent point of `P`, and
+  -- `(1 / r - P) (r (1 - r P)⁻¹) = 1`.
+  have hsub : algebraMap ℂ (Module.End ℂ _) (r : ℂ)⁻¹ - P =
+      (r : ℂ)⁻¹ • (1 - (r : ℂ) • P) := by
+    rw [smul_sub, smul_smul, inv_mul_cancel₀ hr, one_smul, Algebra.algebraMap_eq_smul_one]
+  have hres : (r : ℂ)⁻¹ ∈ resolventSet ℂ P := by
+    rw [spectrum.mem_resolventSet_iff, hsub, Algebra.smul_def]
+    exact ((isUnit_iff_ne_zero.2 (inv_ne_zero hr)).map _).mul hu
+  rw [spectrum.resolvent_eq_iff_mul_left_eq_one hres, hsub, smul_mul_smul_comm,
+    inv_mul_cancel₀ hr, one_smul, Ring.mul_inverse_cancel _ hu]
 
 end Nonneg
 

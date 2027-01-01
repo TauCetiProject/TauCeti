@@ -10,7 +10,6 @@ public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Eigenbasis
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.L2
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Resolvent
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Cutoff
-import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain.Spectrum
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Smooth
 
 /-!
@@ -570,23 +569,6 @@ theorem IsSectionClassicalElliptic.exists_hilbertBasis_toLp_eq
 
 /-! ### The spectrum on smooth sections -/
 
-/-- **The spectrum of a realization of positive order consists of eigenvalues.** For `m > 0`, if
-the realization in `L²(E, μ)` of an operator `P : Γ(E) → Γ(E)` with domain `H^m(M; E)` has a
-resolvent point, then `z` lies in its spectrum exactly when it is an eigenvalue: the kernel of the
-shift by `z` is nonzero. -/
-theorem mem_spectrum_sectionChartSobolevRealization_iff
-    (P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
-    (hm : 0 < m)
-    (h₀ : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
-      hm.le).continuousResolventSet.Nonempty) {z : ℂ} :
-    z ∈ (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
-        hm.le).spectrum ↔
-      ((sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
-        hm.le).subScalar z).ker ≠ ⊥ := by
-  rw [sectionChartSobolevRealization_def] at h₀ ⊢
-  exact ContinuousLinearMap.mem_spectrum_domainOperator_iff
-    (isCompactOperator_sectionChartSobolevToLpSection he ψ t ρ hρ b hμ hψ hρψ hm) h₀
-
 /-- **Solutions of `(z - P) f = v` with smooth `v` are smooth.** On a compact manifold, let
 `P : Γ(E) → Γ(E)` be an elliptic classical pseudodifferential operator of order `m > 0` and `v` a
 smooth section. If an element `f` of the domain of the realization of `P` in `L²(E, μ)` satisfies
@@ -705,10 +687,12 @@ theorem IsSectionClassicalElliptic.resolvent_sectionChartSobolevRealization_toLp
       hρψ P hm.le (_root_.resolvent P z u)⟩
   rw [sectionChartSobolevRealization_toLp hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm.le hP,
     ← map_smul, ← map_sub] at h
+  -- `(z - P) (z - P)⁻¹ = 1` in the algebra of operators on smooth sections, evaluated at `u`.
   have hu : z • _root_.resolvent P z u - P (_root_.resolvent P z u) = u := by
-    have h := congr($(Ring.mul_inverse_cancel _ hzP) u)
-    rwa [← _root_.resolvent, mul_apply_eq_comp, LinearMap.sub_apply,
-      Module.algebraMap_end_apply, one_apply_eq_self] at h
+    have h := congr($((spectrum.resolvent_eq_iff_mul_left_eq_one
+      (spectrum.mem_resolventSet_iff.2 hzP)).1 rfl) u)
+    simpa only [mul_apply_eq_comp, LinearMap.sub_apply, Module.algebraMap_end_apply,
+      one_apply_eq_self] using h
   rwa [hu] at h
 
 section SelfAdjoint

@@ -234,8 +234,10 @@ theorem isSectionClassicalElliptic_trivialLineBundleAlgEquiv_iff :
     isClassicalElliptic_iff, isClassicalEllipticAt_iff,
     sectionClassicalPrincipalSymbol_trivialLineBundleAlgEquiv]
   refine forall₃_congr fun x ξ _ ↦ ⟨fun h h0 ↦ ?_, fun h ↦ ?_⟩
-  · rw [h0, zero_smul] at h
-    exact one_ne_zero (α := ℂ) (h.1 rfl)
+  · -- The zero map of the fibre `Bundle.Trivial M ℂ x = ℂ` is not injective.
+    rw [h0, zero_smul] at h
+    exact h.1.ne (one_ne_zero (α := Bundle.Trivial M ℂ x))
+      (by simp only [LinearMap.zero_apply])
   · exact (LinearEquiv.smulOfNeZero ℂ ℂ _ h).bijective
 
 end TauCeti

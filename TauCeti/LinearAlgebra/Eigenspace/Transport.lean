@@ -184,9 +184,9 @@ of `f`, with the same eigenvalue. -/
 @[simp]
 theorem hasEigenvector_conjAlgEquiv_iff (e : U ≃ₗ[R] W) {f : Module.End R U} {μ : R} {x : W} :
     (e.conjAlgEquiv R f).HasEigenvector μ x ↔ f.HasEigenvector μ (e.symm x) := by
-  rw [hasEigenvector_iff, hasEigenvector_iff,
-    TauCeti.eigenspace_eq_comap_of_intertwine (e := e.symm) (g := f) (fun x ↦ by simp) μ,
-    Submodule.mem_comap, LinearEquiv.coe_toLinearMap, ne_eq, ne_eq, LinearEquiv.map_eq_zero_iff]
+  simp only [hasEigenvector_iff, TauCeti.eigenspace_eq_comap_of_intertwine (e := e.symm)
+    (f := e.conjAlgEquiv R f) (g := f) (fun x ↦ by simp) μ, Submodule.mem_comap,
+    LinearEquiv.coe_toLinearMap, ne_eq, LinearEquiv.map_eq_zero_iff]
 
 /-- **Conjugation preserves eigenvalues.** For a linear equivalence `e : U ≃ W`, the conjugate
 `e ∘ f ∘ e⁻¹` of `f` has the same eigenvalues as `f`. -/
