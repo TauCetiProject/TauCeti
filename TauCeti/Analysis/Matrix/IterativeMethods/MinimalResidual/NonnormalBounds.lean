@@ -155,7 +155,7 @@ from the same starting vector, then `‖b - A y‖ ≤ ‖r - α A r‖` for `r 
 theorem IsGMRESIterate.energyNorm_one_residual_succ_le_sub_smul_mulVec {b x₀ x y : ι → 𝕜}
     {k : ℕ} (hx : IsGMRESIterate A b x₀ k x) (hy : IsGMRESIterate A b x₀ (k + 1) y) (α : 𝕜) :
     energyNorm 1 (b - A *ᵥ y) ≤ energyNorm 1 (b - A *ᵥ x - α • A *ᵥ (b - A *ᵥ x)) := by
-  obtain ⟨p, hp, hp0, hpx⟩ := hx.exists_sub_mulVec_eq_aeval_mulVec
+  obtain ⟨p, hp, hp0, hpx⟩ := exists_sub_mulVec_eq_aeval_mulVec (isGMRESIterate_def.1 hx).1
   have hdeg : ((1 - C α * X) * p).natDegree ≤ k + 1 := by
     refine natDegree_mul_le.trans ?_
     have h : (1 - C α * X : 𝕜[X]).natDegree ≤ 1 := by compute_degree

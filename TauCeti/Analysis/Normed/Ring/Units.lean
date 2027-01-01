@@ -12,6 +12,7 @@ public import TauCeti.Topology.Algebra.Group.Connected
 public import TauCeti.Topology.Algebra.IsOpenUnits
 import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Tactic.Linarith
+import TauCeti.Algebra.Ring.Commutator
 
 /-!
 # Units of normed rings
@@ -43,6 +44,8 @@ satisfies `‖(u + D)⁻¹ * u - 1‖ ≤ θ / (1 - θ)`. This follows from the 
 displacement of a left inverse of `1 + E` with `‖E‖ = θ` (which also specializes directly to
 `NormedRing.norm_units_inv_sub_one_le` and `NormedRing.norm_units_inv_sub_one_lt_one` for a unit
 near `1`). If geometric series are summable, the bound `θ < 1` ensures that `u + D` is a unit.
+A companion bound controls a right factor: if `t` and `t * a` are within `δ < 1` and `ε` of
+`1`, then `‖a - 1‖ ≤ (δ + ε) / (1 - δ)` (`NormedRing.norm_sub_one_le_of_norm_mul_sub_one_le`).
 
 For `‖u - 1‖ < 1 / 2`, right multiplication by the inverse at most doubles the norm
 (`Units.norm_mul_inv_le_two_mul`). If `g` and `h` are both within distance `1 / 2` of one,
@@ -130,6 +133,17 @@ theorem norm_sub_one_le_div_of_mul_one_add_eq_one
     _ ≤ ‖E‖ + ‖X - 1‖ * ‖E‖ := add_le_add (le_of_eq (norm_neg E)) (_root_.norm_mul_le (X - 1) E)
   rw [le_div_iff₀ (sub_pos.mpr hE)]
   linarith only [hle]
+
+/-- If `t` and `t * a` are within `δ < 1` and `ε` of `1`, then `a` is within `(δ + ε) / (1 - δ)` of
+`1`. -/
+theorem norm_sub_one_le_of_norm_mul_sub_one_le {t a : R} {δ ε : ℝ} (hδ : δ < 1)
+    (ht : ‖t - 1‖ ≤ δ) (hta : ‖t * a - 1‖ ≤ ε) : ‖a - 1‖ ≤ (δ + ε) / (1 - δ) := by
+  have e : a - 1 = (t * a - 1) - (t - 1) - (t - 1) * (a - 1) := by noncomm_ring
+  have h : ‖a - 1‖ ≤ ε + δ + δ * ‖a - 1‖ := by
+    conv_lhs => rw [e]
+    exact norm_sub_le_of_le (norm_sub_le_of_le hta ht) (norm_mul_le_of_le ht le_rfl)
+  rw [le_div_iff₀ (sub_pos.mpr hδ)]
+  linarith
 
 /-- If the perturbation of a unit is already known to be a unit, the relative inverse
 displacement is controlled by the norm of the relative perturbation. -/
@@ -302,22 +316,14 @@ theorem norm_commutator_sub_one_le {g h : Rˣ} (hg : ‖(g : R) - 1‖ < 2⁻¹)
     ‖(↑⁅g, h⁆ : R) - 1‖ ≤ 8 * ‖(g : R) - 1‖ * ‖(h : R) - 1‖ := by
   -- This adapts Mathlib's `norm_commutator_units_sub_one_le`. The estimate
   -- `Units.norm_mul_inv_le_two_mul` replaces the two inverse norm factors.
-  set a := (g : R) - 1 with ha
-  set b := (h : R) - 1 with hb
-  have hc : a * b - b * a = (g : R) * (h : R) - (h : R) * (g : R) := by
-    simp only [ha, hb, sub_one_mul, mul_sub_one]
-    abel
-  have he : (↑⁅g, h⁆ : R) - 1 =
-      (a * b - b * a) * (↑g⁻¹ : R) * (↑h⁻¹ : R) := by
-    rw [hc]
-    simp only [commutatorElement_def, Units.val_mul, sub_mul]
-    rw [mul_assoc (h : R) (g : R), Units.mul_inv, mul_one, Units.mul_inv]
+  set a := (g : R) - 1
+  set b := (h : R) - 1
   have hab := (norm_sub_le (a * b) (b * a)).trans
     (add_le_add (norm_mul_le a b) (norm_mul_le b a))
   rw [mul_comm ‖b‖ ‖a‖] at hab
   have hg' := g.norm_mul_inv_le_two_mul hg (a * b - b * a)
   have hh' := h.norm_mul_inv_le_two_mul hh ((a * b - b * a) * (↑g⁻¹ : R))
-  rw [he]
+  rw [Units.val_commutatorElement_sub_one_eq_mul_sub_mul]
   linarith only [hh', hg', hab]
 
 /-- A commutator with a first element within distance `1 / 16` of `1` contracts

@@ -6,18 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.Filter.Ultrafilter.Basic
+public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.Valuation.ValuationRing
 public import TauCeti.RingTheory.Localization.EventuallyOne
 public import TauCeti.RingTheory.KrullDimension.LocalRing
+import TauCeti.RingTheory.Henselian.Product
+import TauCeti.RingTheory.Henselian.Quotient
 
 /-!
 # Ultraproducts of valuation domains
 
 The localization at `Submonoid.eventuallyOne` represents the ultraproduct of a family of rings.
 These rings describe the individual fibres of the spectrum of a product over the space
-of ultrafilters. Total divisibility and the domain property pass to these fibres. Absolute
-integral closedness already follows from the product and localization instances for
-`TauCeti.IsAbsolutelyIntegrallyClosed` in
+of ultrafilters. Total divisibility, the domain property and the henselian property of local rings
+pass to these fibres. Absolute integral closedness already follows from the product and
+localization instances for `TauCeti.IsAbsolutelyIntegrallyClosed` in
 `TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed`.
 
 The rank bound behaves differently. For exponents tending to infinity along the ultrafilter,
@@ -70,6 +73,33 @@ instance isLocalRing_eventuallyOne [∀ i, CommSemiring (B i)] [∀ i, IsLocalRi
     ← U.eventually_or]
   exact h.mono fun _ hi ↦ IsLocalRing.isUnit_or_isUnit_of_isUnit_add hi
 
+/-- The localization of `∀ i, B i` at `Submonoid.eventuallyOne U B` is a henselian local ring
+when each `B i` is a henselian local ring. -/
+instance henselianLocalRing_eventuallyOne [∀ i, CommRing (B i)] [∀ i, HenselianLocalRing (B i)] :
+    HenselianLocalRing (Localization (Submonoid.eventuallyOne (U : Filter ι) B)) := by
+  classical
+  let L := Localization (Submonoid.eventuallyOne (U : Filter ι) B)
+  let I : Ideal (∀ i, B i) := Ideal.pi fun i ↦ IsLocalRing.maximalIdeal (B i)
+  have surj := IsLocalization.eventuallyOne_algebraMap_surjective (U : Filter ι) B L
+  have hens := (algebraMap (∀ i, B i) L).henselianRing_of_surjective surj I
+  have hI : I.map (algebraMap (∀ i, B i) L) = IsLocalRing.maximalIdeal L := by
+    refine le_antisymm (hens.jac.trans (IsLocalRing.ringJacobson_eq_maximalIdeal L).le)
+      fun x hx ↦ ?_
+    obtain ⟨a, rfl⟩ := surj x
+    rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff,
+      IsLocalization.eventuallyOne_isUnit_algebraMap_iff (l := (U : Filter ι)),
+      ← Ultrafilter.eventually_not] at hx
+    -- Replace the coordinates of `a` that are units by zero; this does not change the image.
+    let b : ∀ i, B i := fun i ↦ if IsUnit (a i) then 0 else a i
+    have hb : b ∈ I := fun i ↦ by
+      by_cases hi : IsUnit (a i) <;> simp [b, hi]
+    have hab : algebraMap (∀ i, B i) L a = algebraMap (∀ i, B i) L b :=
+      (IsLocalization.eventuallyOne_algebraMap_eq_iff (l := (U : Filter ι))).mpr
+        (hx.mono fun i hi ↦ by simp [b, hi])
+    exact hab ▸ Ideal.mem_map_of_mem _ hb
+  have : HenselianRing L (IsLocalRing.maximalIdeal L) := hI ▸ hens
+  exact TauCeti.HenselianRing.henselianLocalRing L
+
 /-- Total divisibility passes to ultraproducts even in the presence of zero divisors. -/
 instance preValuationRing_eventuallyOne [∀ i, CommSemiring (B i)]
     [∀ i, PreValuationRing (B i)] :
@@ -114,11 +144,9 @@ theorem one_lt_ringKrullDim_eventuallyOne [∀ i, CommRing (B i)] [∀ i, IsDoma
     intro h
     obtain ⟨i, hi, hu⟩ := (ha.and h).exists
     exact hi.2 hu
-  have hbm : f b ∈ IsLocalRing.maximalIdeal L := by
-    simpa [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, isUnit_iff_dvd_one] using hndvd 0
   by_contra! hdim
-  rw [← TauCeti.radical_span_singleton_eq_maximalIdeal_of_ringKrullDim_le_one hdim hbm hb] at ham
-  obtain ⟨n, hn⟩ := ham
-  exact hndvd n (Ideal.mem_span_singleton.mp hn)
+  obtain ⟨n, hn⟩ := TauCeti.IsLocalRing.exists_dvd_pow_of_ringKrullDim_le_one hdim
+    (mem_nonZeroDivisors_of_ne_zero hb) ham
+  exact hndvd n hn
 
 end Localization

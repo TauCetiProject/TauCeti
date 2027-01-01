@@ -16,6 +16,7 @@ public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 public import Mathlib.LinearAlgebra.StdBasis
 public import Mathlib.Topology.Algebra.Module.Spaces.WeakDual
 public import TauCeti.Topology.ContinuousMap.Bounded.FiniteSupport
+import TauCeti.Topology.ContinuousMap.ZeroAtInfty.ExtendByZero
 
 /-!
 # The model space `C₀(I, E)` on a discrete index
@@ -39,6 +40,9 @@ This file develops the coordinate structure of `C₀(I, E)`:
   distinct coordinates has the maximum of their norms
   (`ZeroAtInftyContinuousMap.nnnorm_sum_single`), so any family supported on a finite set has norm
   equal to its maximum on that set (`ZeroAtInftyContinuousMap.norm_eq_sup_of_forall_eq_zero`);
+  `single i` is multiplicative (`ZeroAtInftyContinuousMap.single_mul`), and multiplying by
+  `single i b` keeps only the coordinate `i` (`ZeroAtInftyContinuousMap.single_mul_left`,
+  `ZeroAtInftyContinuousMap.single_mul_right`);
 * `ZeroAtInftyContinuousMap.not_exists_identity`: on an infinite index, `C₀(I, β)` has no
   multiplicative identity;
 * `ZeroAtInftyContinuousMap.singleCLM R i`: the isometry `x ↦ single i x` as a continuous linear
@@ -278,6 +282,23 @@ theorem smul_single_one {R : Type*} [TopologicalSpace R] [MulZeroOneClass R]
     [ContinuousConstSMul R R] (i : I) (r : R) :
     r • single i (1 : R) = single i r := by
   rw [← single_smul, smul_eq_mul, mul_one]
+
+/-- `single i` is multiplicative: `single i (b * c) = single i b * single i c`. -/
+theorem single_mul [MulZeroClass β] [ContinuousMul β] (i : I) (b c : β) :
+    single i (b * c) = single i b * single i c := by
+  ext; simp [Pi.single_mul]
+
+/-- Multiplying `f` on the left by the coordinate vector `single i b` keeps only the coordinate
+`i`: `single i b * f = single i (b * f i)`. -/
+theorem single_mul_left [MulZeroClass β] [ContinuousMul β] (i : I) (b : β) (f : C₀(I, β)) :
+    single i (b * f i) = single i b * f := by
+  ext; simp [Pi.single_mul_left]
+
+/-- Multiplying `f` on the right by the coordinate vector `single i b` keeps only the coordinate
+`i`: `f * single i b = single i (f i * b)`. -/
+theorem single_mul_right [MulZeroClass β] [ContinuousMul β] (i : I) (b : β) (f : C₀(I, β)) :
+    single i (f i * b) = f * single i b := by
+  ext; simp [Pi.single_mul_right]
 
 /-- A finite sum of coordinate vectors agrees with the given family on the summation set and
 vanishes outside it. -/
@@ -785,6 +806,19 @@ theorem equivFunOnFintype_compLeft [Fintype I] (u : E →L[R] F)
     (hu : ∃ C, ∀ x, ‖u x‖ ≤ C * ‖x‖) (f : C₀(I, E)) :
     equivFunOnFintype R F (compLeft u hu f) = u ∘ equivFunOnFintype R E f := by
   ext; simp
+
+/-- Every finite supremum-norm product embeds linearly isometrically into `C₀(I, E)`
+on an infinite discrete index, by extending its coordinates by zero. -/
+theorem nonempty_linearIsometry_pi [Infinite I] {α : Type*} [Fintype α] :
+    Nonempty ((α → E) →ₗᵢ[R] C₀(I, E)) := by
+  let : TopologicalSpace α := ⊥
+  have : DiscreteTopology α := ⟨rfl⟩
+  obtain ⟨f⟩ := nonempty_embedding_nat α
+  let e := f.trans (Infinite.natEmbedding I)
+  have he : IsOpenEmbedding e :=
+    .of_continuous_injective_isOpenMap continuous_of_discreteTopology e.injective
+      (fun _ _ ↦ isOpen_discrete _)
+  exact ⟨(extendZeroₗᵢ R he).comp (equivFunOnFintype R E).symm.toLinearIsometry⟩
 
 section Curry
 

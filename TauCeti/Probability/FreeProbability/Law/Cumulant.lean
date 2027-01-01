@@ -43,6 +43,8 @@ variance, form a semigroup:
   coefficients of the R-series of `μ`.
 * `MeasureTheory.Measure.integral_pow_card_eq_sum_prod_freeCumulant`: the moment–cumulant
   formula `m_n(μ) = ∑_{π ∈ NC(n)} ∏_{B ∈ π} κ_{|B|}(μ)`.
+* `MeasureTheory.Measure.freeCumulant_eq_of_forall_integral_pow_eq_sum_prod`: the free cumulants
+  are the only sequence satisfying the moment–cumulant formula.
 * `MeasureTheory.Measure.freeCumulant_eq_sum_mu_mul_prod_integral_pow`: its inversion
   `κ_n(μ) = ∑_{π ∈ NC(n)} μ(π, 1_n) ∏_{B ∈ π} m_{|B|}(μ)`.
 * `MeasureTheory.Measure.abs_freeCumulant_le`: the free cumulants of a probability measure
@@ -143,6 +145,38 @@ theorem integral_pow_card_eq_sum_prod_freeCumulant {α : Type*} [LinearOrder α]
     ∫ x, x ^ #s ∂μ = ∑ π : NoncrossingPartition s, ∏ B ∈ π.val.parts, μ.freeCumulant #B := by
   simpa only [eval_pow, eval_X, freeCumulant_const_X] using
     apply_pow_card_eq_sum_prod_freeCumulant (fun p : ℝ[X] => ∫ x, p.eval x ∂μ) X hs
+
+/-- **Free cumulants are determined by the moment–cumulant formula.** If the moments of `μ` are
+given by the moment–cumulant formula for a sequence `c`,
+`∫ x ^ n dμ = ∑_{π ∈ NC(n)} ∏_{B ∈ π} c #B` for every `n ≥ 1`, then `κ_n(μ) = c n` for every
+`n ≥ 1`. -/
+theorem freeCumulant_eq_of_forall_integral_pow_eq_sum_prod {c : ℕ → ℝ}
+    (h : ∀ n, n ≠ 0 → ∫ x, x ^ n ∂μ =
+      ∑ π : NoncrossingPartition (univ : Finset (Fin n)), ∏ B ∈ π.val.parts, c #B)
+    {n : ℕ} (hn : n ≠ 0) : μ.freeCumulant n = c n := by
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+  have : Nonempty (Fin n) := ⟨⟨0, Nat.pos_of_ne_zero hn⟩⟩
+  have hmc := μ.integral_pow_card_eq_sum_prod_freeCumulant (s := (univ : Finset (Fin n)))
+    univ_nonempty
+  rw [card_univ, Fintype.card_fin, h n hn] at hmc
+  have htop : (⊤ : NoncrossingPartition (univ : Finset (Fin n))).val.parts = {univ} := by
+    rw [NoncrossingPartition.coe_top, Finpartition.parts_top univ_nonempty.ne_empty]
+  -- Apart from the one-block partition, every block is a proper subset, where the induction
+  -- hypothesis applies.
+  have hrest : ∀ π ∈ (univ : Finset (NoncrossingPartition (univ : Finset (Fin n)))).erase ⊤,
+      ∏ B ∈ π.val.parts, c #B = ∏ B ∈ π.val.parts, μ.freeCumulant #B := by
+    intro π hπ
+    refine Finset.prod_congr rfl fun B hB =>
+      (ih #B ?_ (π.val.nonempty_of_mem_parts hB).card_ne_zero).symm
+    refine (card_lt_card (ssubset_of_subset_of_ne (subset_univ B) fun hBu => ?_)).trans_eq
+      (by rw [card_univ, Fintype.card_fin])
+    exact (mem_erase.1 hπ).1 (Subtype.ext ((Finpartition.eq_top_of_mem_parts (hBu ▸ hB)).trans
+      NoncrossingPartition.coe_top.symm))
+  rw [← add_sum_erase _ _ (mem_univ ⊤), ← add_sum_erase _ _ (mem_univ ⊤),
+    Finset.sum_congr rfl hrest,
+    htop, prod_singleton, prod_singleton, card_univ, Fintype.card_fin] at hmc
+  exact (add_right_cancel hmc).symm
 
 /-- **Free cumulants in terms of moments.** The free cumulant `κ_n(μ)` is the sum over the
 noncrossing partitions `π` of `{0, …, n - 1}` of the Möbius function `μ(π, 1_n)` of the lattice of

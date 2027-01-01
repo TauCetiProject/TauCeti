@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Weyl
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.TwoWeylCocharacter
 public import TauCeti.Algebra.GroupAction.TypeTags
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.TwoWeylCocharacter
+import TauCeti.LinearAlgebra.RootSystem.Dominance
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.WeightAction
 
@@ -36,12 +37,22 @@ that of `T`
 (`BialgHom.leviDefiningHopfIdeal_cocharacter_twoWeylCocharacter_eq_centralizerHopfIdeal`), so `w` is
 trivial.
 
+## Main definitions
+
+* `BialgHom.weylGroupEquiv`: the resulting isomorphism of the Weyl group of `T` with that of `P`,
+  over any base ring with connected spectrum over which the two groups agree.
+
 ## Main results
 
+* `BialgHom.exists_mem_posRoots_eq_ofAdd_root`: the nontrivial adjoint weights on which a
+  cocharacter is nonnegative are positive roots, if it is positive on the simple roots.
 * `BialgHom.weylGroup_le_range_toMulAut`: the Weyl group of `T` acts by automorphisms of `P`.
 * `BialgHom.eq_one_of_mem_weylGroup_of_twoWeylCocharacter_comp_eq`: an element of the Weyl group of
   `T` fixing `2ρ^∨` is trivial.
+* `BialgHom.map_weylGroup_le_weylGroup`: the Weyl group of `T` contains the Weyl group of `P`.
 * `BialgHom.weylGroup_eq_map_weylGroup`: the Weyl group of `T` is the Weyl group of `P`.
+* `BialgHom.exists_mem_weylGroup_comp_eq_iff`: additive maps on the characters are conjugate under
+  the Weyl group of `T` exactly when they are conjugate under that of `P`.
 
 ## References
 
@@ -56,7 +67,7 @@ namespace BialgHom
 
 universe u v w x y
 
-section FiniteIndex
+section General
 
 variable {R : Type u} {H : Type v} {M : Type w} {ι : Type x} {N : Type y} [CommRing R] [CommRing H]
   [HopfAlgebra R H] [AddCommGroup M] [AddCommGroup N]
@@ -71,7 +82,75 @@ theorem finite_index_of_range_root_subset_nontrivialAdjointWeights
   Set.finite_range_iff (Multiplicative.ofAdd.injective.comp P.root.injective) |>.mp
     ((Derivation.finite_nontrivialAdjointWeights π).subset hroots)
 
-end FiniteIndex
+/-- Let the nontrivial adjoint weights of `D(M)` be roots of a root datum with base `b`, and let the
+cocharacter `ψ` be positive on the simple roots. Then the nontrivial adjoint weights on which `ψ` is
+nonnegative are positive roots. -/
+theorem exists_mem_posRoots_eq_ofAdd_root [Module.Finite R (Bialgebra.CotangentSpace R H)]
+    [Module.Projective R (Bialgebra.CotangentSpace R H)] {b : P.Base}
+    {ψ : Multiplicative M →* Multiplicative ℤ}
+    (hroot : ∀ α ∈ Derivation.nontrivialAdjointWeights π, ∃ i, α = .ofAdd (P.root i))
+    (hψ : ∀ i ∈ b.support, 0 < DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ)
+    {α : Multiplicative M} (hα : α ∈ Derivation.nontrivialAdjointWeights π)
+    (h : 0 ≤ DiagonalizableGroup.pairing α ψ) :
+    ∃ i ∈ posRoots P b, α = .ofAdd (P.root i) := by
+  obtain ⟨i, rfl⟩ := hroot α hα
+  exact ⟨i, P.mem_posRoots_of_map_root_nonneg b (f := AddMonoidHom.toMultiplicative.symm ψ)
+    (by simpa [DiagonalizableGroup.pairing_def] using hψ)
+    (by simpa [DiagonalizableGroup.pairing_def] using h), rfl⟩
+
+/-- If the reflections of `P` are induced by points of `G` normalizing `T`, then so are all elements
+of the Weyl group of `P`. -/
+theorem map_weylGroup_le_weylGroup [ConnectedSpace (PrimeSpectrum R)]
+    {hπ : Function.Surjective π}
+    (hrefl : ∀ i, MulDistribMulAction.toMulAut P.Aut (Multiplicative M)
+      (Equiv.reflection P i) ∈ weylGroup π hπ) :
+    P.weylGroup.map (MulDistribMulAction.toMulAut P.Aut (Multiplicative M)) ≤ weylGroup π hπ := by
+  rw [RootPairing.weylGroup, Subgroup.map_le_iff_le_comap, Subgroup.closure_le]
+  rintro _ ⟨i, rfl⟩
+  exact hrefl i
+
+/-- **The identification of the Weyl group of `T` with the Weyl group of `P`**, when the two are the
+same group of automorphisms of the characters. It is characterized by the actions on the characters
+(`BialgHom.weylGroupEquiv_smul`). -/
+noncomputable def weylGroupEquiv [ConnectedSpace (PrimeSpectrum R)] {hπ : Function.Surjective π}
+    (h : weylGroup π hπ =
+      P.weylGroup.map (MulDistribMulAction.toMulAut P.Aut (Multiplicative M))) :
+    weylGroup π hπ ≃* P.weylGroup :=
+  have hinj : Function.Injective (MulDistribMulAction.toMulAut P.Aut (Multiplicative M)) :=
+    fun a b hab ↦ FaithfulSMul.eq_of_smul_eq_smul fun x : M ↦ Multiplicative.ofAdd.injective <| by
+      simpa only [MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply,
+        ← Multiplicative.ofAdd_smul] using DFunLike.congr_fun hab (.ofAdd x)
+  (MulEquiv.subgroupCongr h).trans (P.weylGroup.equivMapOfInjective _ hinj).symm
+
+/-- The element of the Weyl group of the torus which corresponds to an element of the Weyl group of
+the root datum acts on the characters in the same way. -/
+@[simp]
+theorem coe_weylGroupEquiv_symm_apply [ConnectedSpace (PrimeSpectrum R)]
+    {hπ : Function.Surjective π}
+    (h : weylGroup π hπ =
+      P.weylGroup.map (MulDistribMulAction.toMulAut P.Aut (Multiplicative M)))
+    (v : P.weylGroup) (x : M) :
+    ((weylGroupEquiv h).symm v).val (.ofAdd x) = .ofAdd (v • x) := by
+  have hv : ((weylGroupEquiv h).symm v).val =
+      MulDistribMulAction.toMulAut P.Aut (Multiplicative M) v := by
+    rw [weylGroupEquiv, MulEquiv.symm_trans_apply, MulEquiv.symm_symm,
+      MulEquiv.subgroupCongr_symm_apply]
+    exact Subgroup.coe_equivMapOfInjective_apply ..
+  rw [hv, MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply,
+    ← Multiplicative.ofAdd_smul, Subgroup.smul_def]
+
+/-- The element of the Weyl group of the root datum which corresponds to an element of the Weyl
+group of the torus acts on the characters in the same way. -/
+@[simp]
+theorem weylGroupEquiv_smul [ConnectedSpace (PrimeSpectrum R)] {hπ : Function.Surjective π}
+    (h : weylGroup π hπ =
+      P.weylGroup.map (MulDistribMulAction.toMulAut P.Aut (Multiplicative M)))
+    (w : weylGroup π hπ) (x : M) :
+    weylGroupEquiv h w • x = (w.val (.ofAdd x)).toAdd := by
+  rw [← toAdd_ofAdd (weylGroupEquiv h w • x), ← coe_weylGroupEquiv_symm_apply h,
+    MulEquiv.symm_apply_apply]
+
+end General
 
 variable {k H M : Type u} {ι : Type v} {N : Type w} [Field k] [CommRing H] [HopfAlgebra k H]
   [AddCommGroup M] [AddCommGroup N] {π : H →ₐc[k] MonoidAlgebra k (Multiplicative M)}
@@ -126,9 +205,7 @@ theorem eq_one_of_mem_weylGroup_of_twoWeylCocharacter_comp_eq [Finite ι] (b : P
   have hg : (π.cocharacter (P.twoWeylCocharacter b)).conjCocharacter (g⁻¹ : normalizerPoints π hπ) =
       π.cocharacter (P.twoWeylCocharacter b) := by
     rw [conjCocharacter_cocharacter, inv_inv, h]
-  rw [conjCocharacter_eq_self_iff,
-    ← quotientPointsSubgroup_leviDefiningHopfIdeal _ (.of k k),
-    CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker,
+  rw [conjCocharacter_eq_self_iff, mem_levi_iff_toIdeal_le_ker,
     leviDefiningHopfIdeal_cocharacter_twoWeylCocharacter_eq_centralizerHopfIdeal b hroots] at hg
   rw [← inv_eq_one, ← map_inv]
   exact (normalizerCharacterHom_eq_one_iff_centralizerHopfIdeal_le_ker π hπ g⁻¹).mpr hg
@@ -146,11 +223,7 @@ theorem weylGroup_eq_map_weylGroup (b : P.Base)
       P.weylGroup.map (MulDistribMulAction.toMulAut P.Aut (Multiplicative M)) := by
   have := finite_index_of_range_root_subset_nontrivialAdjointWeights hroots.ge
   have := b.isReduced
-  have hle : P.weylGroup.map (MulDistribMulAction.toMulAut P.Aut (Multiplicative M)) ≤
-      weylGroup π hπ := by
-    rw [RootPairing.weylGroup, Subgroup.map_le_iff_le_comap, Subgroup.closure_le]
-    rintro _ ⟨i, rfl⟩
-    exact hrefl i
+  have hle := map_weylGroup_le_weylGroup hrefl
   refine le_antisymm (fun w hw ↦ ?_) hle
   obtain ⟨f, rfl⟩ := weylGroup_le_range_toMulAut hroots hrefl hw
   -- Up to the Weyl group of `P`, `f` preserves the base, hence fixes `2ρ^∨`, so it is trivial.
@@ -166,5 +239,23 @@ theorem weylGroup_eq_map_weylGroup (b : P.Base)
         MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulDistribMulAction.toMulAut_apply,
         MulDistribMulAction.toMulEquiv_apply] using h
   exact ⟨v⁻¹, P.weylGroup.inv_mem hv, by rw [map_inv, inv_eq_iff_mul_eq_one, ← map_mul, h1]⟩
+
+/-- **Conjugacy of additive maps on the characters** under the Weyl group of a torus is conjugacy
+under the Weyl group of its root datum. This applies to integral and to real cocharacters. -/
+theorem exists_mem_weylGroup_comp_eq_iff (b : P.Base)
+    (hroots : Derivation.nontrivialAdjointWeights π =
+      Set.range fun i ↦ Multiplicative.ofAdd (P.root i))
+    (hrefl : ∀ i, MulDistribMulAction.toMulAut P.Aut (Multiplicative M)
+      (Equiv.reflection P i) ∈ weylGroup π hπ)
+    {A : Type*} [AddCommGroup A] {ν ν' : Additive (Multiplicative M) →+ A} :
+    (∃ w ∈ weylGroup π hπ, ν'.comp (MonoidHom.toAdditive w.toMonoidHom) = ν) ↔
+      ∃ w : P.weylGroup, ∀ m, ν' (.ofMul (.ofAdd (w • m))) = ν (.ofMul (.ofAdd m)) := by
+  rw [weylGroup_eq_map_weylGroup b hroots hrefl]
+  constructor
+  · rintro ⟨_, ⟨w, hw, rfl⟩, rfl⟩
+    exact ⟨⟨w, hw⟩, fun m ↦ by simp⟩
+  · rintro ⟨w, h⟩
+    refine ⟨_, Subgroup.mem_map_of_mem _ w.property, AddMonoidHom.ext fun χ ↦ ?_⟩
+    simpa [Subgroup.smul_def] using h χ.toMul.toAdd
 
 end BialgHom

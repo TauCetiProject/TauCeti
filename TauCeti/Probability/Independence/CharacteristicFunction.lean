@@ -8,8 +8,11 @@ module
 public import Mathlib.Probability.Independence.CharacteristicFunction
 public import Mathlib.Probability.IdentDistrib
 import TauCeti.Analysis.Bochner.CharFun.Basic
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.AEStronglyMeasurable
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.CramerWold
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Esseen
 import TauCeti.Probability.Distributions.Affine
+import TauCeti.Probability.Independence.Basic
 
 /-!
 # Characteristic functions and small balls of sums of independent random variables
@@ -23,6 +26,10 @@ characteristic function of `∑ i ∈ s, c i • X i` is the product of those of
 For two independent real random variables `X` and `Y`, the characteristic function of `X * Y` at `t`
 is the mean of that of `Y` at `t * X`
 (`ProbabilityTheory.IndepFun.charFun_map_fun_mul_eq_integral`).
+
+Conversely, a random vector whose characteristic function over every event of a σ-algebra is a fixed
+one multiplied by the probability of the event is independent of the σ-algebra
+(`ProbabilityTheory.hasLaw_and_indep_of_setIntegral_cexp_inner_eq`).
 
 ## Small balls
 
@@ -88,6 +95,35 @@ theorem IndepFun.charFun_map_fun_mul_eq_integral {X Y : Ω → ℝ} (h : IndepFu
   · have hmap {Z : Ω → ℝ} (hZ : AEMeasurable Z P) : charFun (P.map Z) = 0 :=
       TauCeti.charFun_of_not_isFiniteMeasure fun _ ↦ hP (Measure.isFiniteMeasure_of_map hZ)
     simp [hmap hY, hmap (hX.fun_mul hY)]
+
+/-- Let `ν` be a measure on a separable real inner product space. A random vector `Y` whose
+characteristic function over every event `A` of a σ-algebra `m` is that of `ν` multiplied by the
+probability of `A` has law `ν` and is independent of `m`. Here `m` need not consist of measurable
+sets, and `Y` is not assumed to be measurable: that it is almost everywhere measurable follows. -/
+theorem hasLaw_and_indep_of_setIntegral_cexp_inner_eq {Ω E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [SecondCountableTopology E] [MeasurableSpace E]
+    [BorelSpace E] {m mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P]
+    {Y : Ω → E} {ν : Measure E}
+    (h : ∀ A, MeasurableSet[m] A → ∀ u : E,
+      ∫ ω in A, Complex.exp (inner ℝ (Y ω) u * Complex.I) ∂P = P.real A * charFun ν u) :
+    HasLaw Y ν P ∧ Indep (.comap Y inferInstance) m P := by
+  have h0 : charFun ν 0 = 1 := by simpa using (h Set.univ .univ 0).symm
+  have hν : IsProbabilityMeasure ν := ν.norm_charFun_zero_eq_one_iff.1 (by rw [h0, norm_one])
+  -- the characteristic function of `ν` does not vanish near zero, where it has the value one
+  have hY : AEMeasurable Y P := by
+    refine (aestronglyMeasurable_of_frequently_integral_cexp_inner_ne_zero fun v ↦ ?_).aemeasurable
+    have h1 : charFun ν ((0 : ℝ) • v) = 1 := by rw [zero_smul, h0]
+    have hc : Continuous fun r : ℝ ↦ charFun ν (r • v) := by fun_prop
+    refine ((hc.continuousAt.eventually_ne (h1.trans_ne one_ne_zero)).filter_mono
+      nhdsWithin_le_nhds).frequently.mono fun r hr ↦ ?_
+    rw [← setIntegral_univ, h _ .univ]
+    simpa using hr
+  have key (A : Set Ω) (hA : MeasurableSet[m] A) : HasLaw Y (P A • ν) (P.restrict A) := by
+    have : IsFiniteMeasure (P A • ν) := ν.smul_finite (measure_ne_top P A)
+    refine ⟨hY.restrict, Measure.ext_of_charFun_of_secondCountable (funext fun u ↦ ?_)⟩
+    rw [charFun_apply, integral_map hY.restrict (by fun_prop), h A hA,
+      TauCeti.charFun_smul_measure, measureReal_def]
+  exact ⟨by simpa using key .univ .univ, indep_comap_of_forall_hasLaw_restrict key⟩
 
 /-- The characteristic function of a linear combination `∑ i ∈ s, c i • X i` of independent random
 vectors is the product of the characteristic functions of the `X i`, evaluated at `c i • t`. -/

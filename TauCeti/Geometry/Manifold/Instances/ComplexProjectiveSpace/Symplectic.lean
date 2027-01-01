@@ -102,6 +102,8 @@ under multiplication by `i`, and `ω_FS(v, i v) = Re H(v', v')` is positive for 
   the affine chart `X_k ≠ 0`.
 * `TauCeti.ComplexProjectiveSpace.compatible_fubiniStudyForm`: it is compatible with the standard
   complex structure of `CPⁿ`.
+* `TauCeti.ComplexProjectiveSpace.tames_fubiniStudyClosedForm`: so the closed form tames the
+  standard complex structure of `CPⁿ`.
 
 ## References
 
@@ -489,5 +491,13 @@ theorem compatible_fubiniStudyForm :
     rw [eval₂_fubiniStudyForm_eq_im_fubiniStudyHermitian, map_smul, map_smul, smul_eq_mul,
       Complex.I_mul_im]
     exact re_fubiniStudyHermitian_affineVector_insertZeroL_self_pos _ _ hv
+
+/-- **The Fubini–Study closed form tames the complex structure** of `CPⁿ`:
+`ω_FS(v, i v) > 0` for every nonzero tangent vector `v`. -/
+theorem tames_fubiniStudyClosedForm :
+    SmoothTwoForm.Tames (fubiniStudyClosedForm n).val
+      (SmoothAlmostComplexStructure.ofComplexManifold (Fin n → ℂ) (ComplexProjectiveSpace n)) := by
+  rw [coe_fubiniStudyClosedForm]
+  exact compatible_fubiniStudyForm.tames
 
 end TauCeti.ComplexProjectiveSpace

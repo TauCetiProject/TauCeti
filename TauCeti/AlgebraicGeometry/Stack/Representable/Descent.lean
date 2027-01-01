@@ -10,7 +10,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 public import TauCeti.AlgebraicGeometry.Stack.Representable.EssImage
 public import TauCeti.CategoryTheory.Sites.Descent.LocallyEssSurj
 import TauCeti.AlgebraicGeometry.Descent.QuasiFinite.Representable
-import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation
+import TauCeti.AlgebraicGeometry.Stack.LocallyEssSurj.Lift
 import TauCeti.AlgebraicGeometry.Stack.Yoneda
 
 /-!
@@ -99,21 +99,11 @@ theorem representableProperty_presheaf_of_fst {Q : MorphismProperty Scheme.{u}}
   have hf := isFiberwiseFullyFaithful_of_fst g hff
   refine (Hom.representableProperty_presheaf_iff_forall_essImage hf).2 fun T y ↦ ?_
   -- Over the members of an fppf covering `𝒰` of `T`, the morphism `y` lifts to `Y'`.
-  obtain ⟨R, hR, hlift⟩ := Pseudofunctor.StrongTrans.IsLocallyEssSurj.exists_covering_lift
-    (η := g) (J := Scheme.fppfTopology)
-    ((yonedaEquiv T Y).functor.obj y)
-  -- Instance search does not find the stability properties of `P`, so they are supplied by name.
-  let P : MorphismProperty Scheme.{u} := @Flat ⊓ @LocallyOfFinitePresentation
-  have : P.IsStableUnderBaseChange := .inf
-  have : P.IsMultiplicative := .inf
-  obtain ⟨(𝒰 : Scheme.Cover.{u} Scheme.fppfPrecoverage T), hle⟩ :=
-    Scheme.exists_cover_of_mem_grothendieckTopology (P := P) hR
+  obtain ⟨𝒰, hlift⟩ := exists_fppfCover_lift_obj g ((yonedaEquiv T Y).functor.obj y)
   refine presheaf_ι_of_isSheaf_of_fppfCover hQ _
     (isSheaf_essImage (isFiberwiseFullyFaithful_fst y f hf)) 𝒰 fun i ↦ ?_
-  obtain ⟨z, ⟨e⟩⟩ := hlift (𝒰.f i) (hle _ _ ⟨_⟩)
-  let t : Hom (ofScheme (𝒰.X i)) Y' := (yonedaEquiv (𝒰.X i) Y').inverse.obj z
-  have ht := (Hom.representableProperty_presheaf_iff_forall_essImage hff).1 h t
-  exact (preimage_essImage_fst (f := f) g y t (𝒰.f i) ((g.app _).toFunctor.mapIso
-    ((yonedaEquiv (𝒰.X i) Y').counitIso.app z) ≪≫ e)).symm ▸ ht
+  obtain ⟨t, ⟨e⟩⟩ := hlift i
+  exact (preimage_essImage_fst (f := f) g y t (𝒰.f i) e).symm ▸
+    (Hom.representableProperty_presheaf_iff_forall_essImage hff).1 h t
 
 end TauCeti.AlgebraicGeometry.StackInGroupoids.twoFiberProduct

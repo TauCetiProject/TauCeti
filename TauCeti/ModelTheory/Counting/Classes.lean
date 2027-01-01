@@ -24,8 +24,8 @@ setoid `TauCeti.RelationalConfiguration.isoSetoidOn V φ` (defined in
   isomorphism.
 
 Countable here means at most countable: the finite models, including the empty structure, are
-counted. Leaving them out would be wrong, not just incomplete: with countably many unary
-predicates, the sentence saying that there is exactly one element has no model on `ℕ` and
+counted. Leaving them out would be wrong, not just incomplete: with a countably infinite set of
+unary predicates, the sentence saying that there is exactly one element has no model on `ℕ` and
 continuum many pairwise non-isomorphic models on `Fin 1`.
 
 Models in arbitrary universes enter through `TauCeti.classOf`, which sends a countable model to
@@ -37,12 +37,13 @@ classes of countable models of `φ`, presented as a type in the universe of the 
 and no statement has to count a proper class of structures.
 
 In a language with countably many relation symbols of each arity there are at most continuum many
-countable models. A perfect set of pairwise non-isomorphic models, at the tier `ℕ` or at some
-finite tier, gives exactly continuum many
-(`TauCeti.HasPerfectlyManyCountableModels.countableModelCount_eq`). On a finite carrier no
-back-and-forth stratification is needed: isomorphism already has closed, hence Borel, graph, so
-Silver's theorem relative to the Borel model class gives countably many models up to isomorphism
-or a perfect set of pairwise non-isomorphic ones.
+countable models. A nonempty perfect set of pairwise non-isomorphic models, at the tier `ℕ` or at
+some finite tier, gives exactly continuum many
+(`TauCeti.HasPerfectlyManyCountableModels.countableModelCount_eq`). On a finite carrier, for such a
+language and a sentence with countable branching, no back-and-forth stratification is needed: the
+model class is Borel and isomorphism already has closed, hence Borel, graph, so
+Silver's theorem relative to the model class gives countably many models up to isomorphism
+or a nonempty perfect set of pairwise non-isomorphic ones.
 
 ## Main results
 
@@ -57,18 +58,20 @@ or a perfect set of pairwise non-isomorphic ones.
   between isomorphism classes of countable models, in any universe, and `CountableModelClasses φ`.
 * `TauCeti.exists_classOf_eq_inl_iff` and `TauCeti.exists_classOf_eq_inr_iff`: the infinite
   models land on the tier `ℕ`, the models with `n` elements on the tier `Fin n`.
-* `TauCeti.countableModelCount_le_continuum`: at most continuum many countable models.
-* `TauCeti.HasPerfectlyManyCountableModels.countableModelCount_eq`: a perfect set of pairwise
-  non-isomorphic models gives continuum many.
+* `TauCeti.countableModelCount_le_continuum`: in a language with countably many relation symbols of
+  each arity, there are at most continuum many countable models.
+* `TauCeti.HasPerfectlyManyCountableModels.countableModelCount_eq`: a nonempty perfect set of
+  pairwise non-isomorphic models gives continuum many, in such a language.
 * `TauCeti.RelationalConfiguration.countable_quotient_isoSetoidOn_or_hasPerfectAntichainOn` and
   `TauCeti.RelationalConfiguration.mk_quotient_isoSetoidOn_le_aleph0_or_eq_continuum`: on a finite
-  carrier, the models of `φ` are countably many up to isomorphism or contain a nonempty perfect
-  set of pairwise non-isomorphic ones (hence `≤ ℵ₀` or `= 𝔠`).
+  carrier, in such a language and for `φ` with countable branching, the models of `φ` are countably
+  many up to isomorphism or contain a nonempty perfect set of pairwise non-isomorphic ones (hence
+  `≤ ℵ₀` or `= 𝔠`).
 * `TauCeti.forall_countable_quotient_isoSetoidOn_fin_or_exists_hasPerfectAntichainOn`,
   `TauCeti.sum_mk_quotient_isoSetoidOn_fin_le_aleph0_or_exists_hasPerfectAntichainOn`,
   `TauCeti.sum_mk_quotient_isoSetoidOn_fin_le_aleph0_or_hasPerfectlyManyCountableModels`, and
-  `TauCeti.sum_mk_quotient_isoSetoidOn_fin_le_aleph0_or_eq_continuum`: the dichotomy summed across
-  all finite tiers `Fin n`.
+  `TauCeti.sum_mk_quotient_isoSetoidOn_fin_le_aleph0_or_eq_continuum`: the dichotomy across all
+  finite tiers `Fin n`, under the same assumptions.
 
 ## References
 
@@ -380,8 +383,8 @@ end ClassOf
 
 /-- `φ` has *perfectly many* countable models: on `ℕ` or on some `Fin n`, its model class contains
 a nonempty perfect set of configurations whose decoded structures are pairwise non-isomorphic.
-The finite tiers are needed: with countably many unary predicates, the sentence saying that there
-is exactly one element has such a set on `Fin 1` and no model on `ℕ`. -/
+The finite tiers are needed: with a countably infinite set of unary predicates, the sentence saying
+that there is exactly one element has such a set on `Fin 1` and no model on `ℕ`. -/
 def HasPerfectlyManyCountableModels (φ : L.SentenceInf ι) : Prop :=
   (isoSetoid L ℕ).HasPerfectAntichainOn (modelsOf φ) ∨
     ∃ n, (isoSetoid L (Fin n)).HasPerfectAntichainOn (modelsOf φ)
@@ -394,21 +397,21 @@ theorem hasPerfectlyManyCountableModels_iff {φ : L.SentenceInf ι} :
         ∃ n, (isoSetoid L (Fin n)).HasPerfectAntichainOn (modelsOf φ) :=
   Iff.rfl
 
-/-- A perfect set of pairwise non-isomorphic models on `ℕ` gives perfectly many countable
+/-- A nonempty perfect set of pairwise non-isomorphic models on `ℕ` gives perfectly many countable
 models. -/
 theorem HasPerfectlyManyCountableModels.of_nat {φ : L.SentenceInf ι}
     (h : (isoSetoid L ℕ).HasPerfectAntichainOn (modelsOf φ)) : HasPerfectlyManyCountableModels φ :=
   hasPerfectlyManyCountableModels_iff.2 (.inl h)
 
-/-- A perfect set of pairwise non-isomorphic models on some `Fin n` gives perfectly many countable
-models. -/
+/-- A nonempty perfect set of pairwise non-isomorphic models on some `Fin n` gives perfectly many
+countable models. -/
 theorem HasPerfectlyManyCountableModels.of_fin {φ : L.SentenceInf ι} {n : ℕ}
     (h : (isoSetoid L (Fin n)).HasPerfectAntichainOn (modelsOf φ)) :
     HasPerfectlyManyCountableModels φ :=
   hasPerfectlyManyCountableModels_iff.2 (.inr ⟨n, h⟩)
 
-/-- A perfect set of pairwise non-isomorphic models at any countable tier gives at least continuum
-many countable models, for every relational language. -/
+/-- A nonempty perfect set of pairwise non-isomorphic models at any countable tier gives at least
+continuum many countable models, for every relational language. -/
 theorem HasPerfectlyManyCountableModels.continuum_le_countableModelCount
     {φ : L.SentenceInf ι} (h : HasPerfectlyManyCountableModels φ) : 𝔠 ≤ countableModelCount φ := by
   rcases h with h | ⟨n, h⟩
@@ -425,8 +428,9 @@ theorem HasPerfectlyManyCountableModels.countableModelCount_eq [∀ n, Countable
 
 /-! ### The finite-tier dichotomy -/
 
-/-- Across all finite carriers `Fin n`, either every finite tier has countably many models up to
-isomorphism, or some finite tier contains a nonempty perfect set of pairwise non-isomorphic
+/-- In a language with countably many relation symbols of each arity, for a sentence with countable
+branching: across all finite carriers `Fin n`, either every finite tier has countably many models up
+to isomorphism, or some finite tier contains a nonempty perfect set of pairwise non-isomorphic
 models. -/
 theorem forall_countable_quotient_isoSetoidOn_fin_or_exists_hasPerfectAntichainOn
     [∀ k, Countable (L.Relations k)] [Countable ι] (φ : L.SentenceInf ι) :
@@ -438,8 +442,9 @@ theorem forall_countable_quotient_isoSetoidOn_fin_or_exists_hasPerfectAntichainO
     exact .inr ⟨n, (countable_quotient_isoSetoidOn_or_hasPerfectAntichainOn (Fin n) φ).resolve_left
       hn⟩
 
-/-- A sentence without perfectly many countable models has countably many models up to isomorphism
-on every finite carrier `Fin n`. -/
+/-- In a language with countably many relation symbols of each arity, a sentence with countable
+branching and without perfectly many countable models has countably many models up to isomorphism on
+every finite carrier `Fin n`. -/
 theorem countable_quotient_isoSetoidOn_fin_of_not_hasPerfectlyManyCountableModels
     [∀ k, Countable (L.Relations k)] [Countable ι] {φ : L.SentenceInf ι}
     (h : ¬ HasPerfectlyManyCountableModels φ) (n : ℕ) :
@@ -447,9 +452,9 @@ theorem countable_quotient_isoSetoidOn_fin_of_not_hasPerfectlyManyCountableModel
   (countable_quotient_isoSetoidOn_or_hasPerfectAntichainOn (Fin n) φ).resolve_right fun hfin =>
     h (.of_fin hfin)
 
-/-- Across all finite carriers `Fin n`, the finite tiers together contribute at most countably many
-isomorphism classes of models, or some finite tier contains a nonempty perfect set of pairwise
-non-isomorphic models. -/
+/-- In a language with countably many relation symbols of each arity, for a sentence with countable
+branching: the finite tiers `Fin n` together contribute at most countably many isomorphism classes
+of models, or some finite tier contains a nonempty perfect set of pairwise non-isomorphic models. -/
 theorem sum_mk_quotient_isoSetoidOn_fin_le_aleph0_or_exists_hasPerfectAntichainOn
     [∀ k, Countable (L.Relations k)] [Countable ι] (φ : L.SentenceInf ι) :
     (sum fun n => #(Quotient (isoSetoidOn (Fin n) φ))) ≤ ℵ₀ ∨
@@ -458,8 +463,9 @@ theorem sum_mk_quotient_isoSetoidOn_fin_le_aleph0_or_exists_hasPerfectAntichainO
     fun h => ?_
   exact (sum_le_sum _ (fun _ => ℵ₀) fun n => mk_le_aleph0_iff.2 (h n)).trans_eq (by simp)
 
-/-- The finite tiers together contribute at most countably many isomorphism classes of models, or
-`φ` has perfectly many countable models. -/
+/-- In a language with countably many relation symbols of each arity, for a sentence `φ` with
+countable branching: the finite tiers together contribute at most countably many isomorphism classes
+of models, or `φ` has perfectly many countable models. -/
 theorem sum_mk_quotient_isoSetoidOn_fin_le_aleph0_or_hasPerfectlyManyCountableModels
     [∀ k, Countable (L.Relations k)] [Countable ι] (φ : L.SentenceInf ι) :
     (sum fun n => #(Quotient (isoSetoidOn (Fin n) φ))) ≤ ℵ₀ ∨

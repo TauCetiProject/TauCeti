@@ -20,12 +20,18 @@ is exactly their conic hull, and the polyhedron locally agrees with its translat
 In particular, this cone is simplicial. These are the corner coordinates used in local models of
 symplectic toric manifolds.
 
+Near any point `x` of a finite facet polyhedron, the polyhedron is cut out by the inequalities
+active at `x` (`TauCeti.Toric.eventually_mem_facetPolyhedron_iff`); this needs no smoothness.
+
 The results at a single vertex require the point to lie in the polyhedron: the existing
 `IsSmoothVertex` predicate only tests the active normals. No compactness or Delzant hypothesis on
 the whole presentation is needed for them. Empty bases in rank zero are included.
 
 The edge basis is the dual basis `TauCeti.Toric.IsIntegralLattice.dualBasis` of the lattice basis
 formed by the active normals.
+
+A smooth vertex of a presentation with integer support constants is a lattice point: it is the
+real extension of an integral character (`TauCeti.Toric.IsSmoothVertex.exists_realCharacter_eq`).
 
 A Delzant polytope has finitely many vertices, all smooth, so some `x ∈ V` lies on no edge
 hyperplane: no edge vector at any vertex vanishes on `x`
@@ -50,6 +56,17 @@ namespace TauCeti.Toric
 variable {ι N V : Type*} [Finite ι] [AddCommGroup N]
   [NormedAddCommGroup V] [NormedSpace ℝ V]
   {i : N →+ V} {u : ι → N} {c : ι → ℝ} {x : StrongDual ℝ V}
+
+/-- **The corners of a facet polyhedron.** Near a point `x` of the facet polyhedron of a finite
+presentation, the polyhedron is cut out by the inequalities active at `x`. -/
+theorem eventually_mem_facetPolyhedron_iff (hx : x ∈ facetPolyhedron i u c) :
+    ∀ᶠ y in 𝓝 x, y ∈ facetPolyhedron i u c ↔
+      ∀ n ∈ u '' activeSet (facetPairing i u) c x, x (i n) ≤ y (i n) := by
+  rw [facetPolyhedron_eq_polyhedron] at hx
+  filter_upwards [eventually_mem_polyhedron_iff (continuous_facetPairing _ _) hx] with y hy
+  rw [facetPolyhedron_eq_polyhedron, hy, forall_mem_image]
+  refine forall₂_congr fun j _ ↦ ?_
+  rw [map_sub, sub_nonneg, facetPairing_apply, facetPairing_apply]
 
 namespace IsSmoothVertex
 
@@ -76,6 +93,24 @@ theorem eq_of_forall_apply_eq (hx : IsSmoothVertex i u c x) (hi : IsIntegralLatt
   have hj := j.property
   rw [mem_activeSet, facetPairing_apply] at hj
   simp only [ContinuousLinearMap.coe_coe, hB, h j j.property, hj]
+
+omit [Finite ι] in
+/-- **Smooth vertices with integral support constants are lattice points.** At a smooth vertex
+`x` of a facet presentation with integer support constants `k j`, the normals of the facets
+through `x` form a basis of the lattice `N` and `x` takes the integer value `k j` on each of them,
+so `x` is the real extension of an integral character. -/
+theorem exists_realCharacter_eq {k : ι → ℤ} (hx : IsSmoothVertex i u (fun j ↦ (k j : ℝ)) x)
+    (hi : IsIntegralLattice i) : ∃ m : N →+ ℤ, hi.realCharacter m = x := by
+  classical
+  have := hi.finite
+  have := Module.Finite.finite_basis hx.basis
+  have := Fintype.ofFinite (activeSet (facetPairing i u) (fun j ↦ (k j : ℝ)) x)
+  refine hi.exists_realCharacter_eq_iff.2 fun n ↦ ⟨∑ j, hx.basis.repr n j * k j, ?_⟩
+  conv_lhs => rw [← hx.basis.sum_repr n]
+  simp only [ContinuousLinearMap.coe_coe, map_sum, map_zsmul, hx.basis_apply, zsmul_eq_mul,
+    Int.cast_sum, Int.cast_mul]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [mem_activeSet_facetPairing.1 j.property]
 
 /-- The edge coordinates of a covector are its values on the active normals. -/
 @[simp]

@@ -82,4 +82,27 @@ theorem coindHeckeCharacter_indicatorDoubleCoset {g : G}
     finsum_eq_sum_of_fintype, ← σ.coindEvalOne_apply B.subtype, map_sum]
   simp only [coindEvalOne_apply, coe_coind_apply, one_mul, v]
 
+/-- A factorization of each representative of `K g K / K` gives the scalar directly
+in terms of the inducing representation. The finite relative index ensures that
+there are only finitely many terms. -/
+theorem coindHeckeCharacter_indicatorDoubleCoset_eq_finsum {g : G}
+    [(ConjAct.toConjAct g • K).IsFiniteRelIndex K] {ι : Type*}
+    (b : ι → B) (k : ι → K)
+    (hr : K.IsCosetSystem K g fun i ↦ (b i).val * (k i).val) :
+    σ.coindHeckeCharacter hBK hσ (indicatorDoubleCoset K A g) = ∑ᶠ i, σ (b i) 1 := by
+  let := hr.finite_of_isFiniteRelIndex
+  let := Fintype.ofFinite ι
+  rw [coindHeckeCharacter_indicatorDoubleCoset _ _ _ hr, finsum_eq_sum_of_fintype]
+  exact Finset.sum_congr rfl fun i _ ↦
+    coindSphericalEquiv_symm_apply_mul _ _ _ 1 (b i) (k i).property
+
+/-- At an element `b` of `B` that normalizes `K`, the double coset `K b K` is a single left coset,
+and its value under the Hecke character is `σ b 1`. In particular this holds for central `b`. -/
+theorem coindHeckeCharacter_indicatorDoubleCoset_of_mem_normalizer {b : B}
+    (hb : (b : G) ∈ Subgroup.normalizer (K : Set G))
+    [(ConjAct.toConjAct (b : G) • K).IsFiniteRelIndex K] :
+    σ.coindHeckeCharacter hBK hσ (indicatorDoubleCoset K A (b : G)) = σ b 1 := by
+  rw [coindHeckeCharacter_indicatorDoubleCoset_eq_finsum σ hBK hσ (fun _ : Unit ↦ b) (fun _ ↦ 1)
+    (by simpa using (Subgroup.isCosetSystem_one K).mul_left_of_mem_normalizer hb), finsum_unique]
+
 end Representation

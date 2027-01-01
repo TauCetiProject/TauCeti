@@ -28,6 +28,7 @@ public import Mathlib.Analysis.RCLike.Basic
   `conj ω * ω = 1` and `conj ω * z = conj z * ω = ‖z‖`.
 * `RCLike.norm_le_abs_re_add_abs_im`: `‖z‖ ≤ |re z| + |im z|`, the `RCLike` counterpart of
   `Complex.norm_le_abs_re_add_abs_im`.
+* `RCLike.abs_re_add_abs_im_le_sqrt_two_mul_norm`: `|re z| + |im z| ≤ √2 * ‖z‖`.
 * `RCLike.continuousSMul_of_continuousConstSMul`: on an `RCLike`-module with continuous addition
   and real scalar multiplication, continuous constant `K`-scalar multiplication upgrades to
   jointly continuous `K`-scalar multiplication.
@@ -44,6 +45,8 @@ public import Mathlib.Analysis.RCLike.Basic
 * `RCLike.re_sub_inv_le_sq_mul_re_sub_inv`: for real points `σ ≤ σ'` right of `re z`, with
   `σ' - σ ≤ κ δ` and `δ ≤ σ - re z`, `re (σ' - z)⁻¹` is at least `re (σ - z)⁻¹ / (1 + κ) ^ 2`.
 * `RCLike.one_sub_re_le_norm_sub_one`: `1 - re z ≤ ‖z - 1‖`.
+* `RCLike.norm_one_sub_sq`: `‖1 - z‖ ^ 2 = 1 - 2 * re z + ‖z‖ ^ 2`, the law of cosines in the
+  triangle `0, 1, z`.
 * `RCLike.norm_one_sub_sq_le`: `‖1 - z‖ ^ 2 ≤ 2 * (1 - re z)` for `‖z‖ ≤ 1`.
 * `RCLike.norm_I_le_one`: `‖I‖ ≤ 1`, uniformly over `ℝ` (where `I = 0`) and `ℂ` (where `‖I‖ = 1`).
 * `RCLike.reCLM_comp_ofRealCLM`, `RCLike.imCLM_comp_ofRealCLM`: taking the real part of a cast
@@ -133,6 +136,15 @@ theorem norm_le_abs_re_add_abs_im (z : K) : ‖z‖ ≤ |re z| + |im z| := by
   rw [norm_sq_eq_def]
   nlinarith [abs_mul_abs_self (re z), abs_mul_abs_self (im z), abs_nonneg (re z),
     abs_nonneg (im z)]
+
+/-- The sum of the absolute values of the real and imaginary parts of a scalar is at most `√2`
+times its norm. Together with `RCLike.norm_le_abs_re_add_abs_im`, this compares the norm with the
+`ℓ¹` norm of the real coordinates. -/
+theorem abs_re_add_abs_im_le_sqrt_two_mul_norm (z : K) : |re z| + |im z| ≤ √2 * ‖z‖ := by
+  rw [← Real.sqrt_sq (norm_nonneg z), ← Real.sqrt_mul zero_le_two]
+  refine (le_abs_self _).trans (Real.abs_le_sqrt ?_)
+  rw [norm_sq_eq_def]
+  nlinarith [sq_nonneg (|re z| - |im z|), abs_mul_abs_self (re z), abs_mul_abs_self (im z)]
 
 /-- The imaginary unit has norm at most `1`: it is either `0` (as over `ℝ`) or of norm `1` (as over
 `ℂ`). -/
@@ -313,13 +325,18 @@ theorem re_sub_inv_le_sq_mul_re_sub_inv {δ κ σ σ' : ℝ} {z : K} (hδ : 0 < 
 theorem one_sub_re_le_norm_sub_one (z : K) : 1 - re z ≤ ‖z - 1‖ := by
   simpa [norm_sub_rev] using re_le_norm (1 - z)
 
+/-- **The law of cosines** in the triangle `0, 1, z`:
+`‖1 - z‖ ^ 2 = 1 - 2 * re z + ‖z‖ ^ 2`. -/
+theorem norm_one_sub_sq (z : K) : ‖1 - z‖ ^ 2 = 1 - 2 * re z + ‖z‖ ^ 2 := by
+  have h := normSq_sub 1 z
+  simp only [normSq_eq_def', one_mul, conj_re, norm_one] at h
+  linarith
+
 /-- For `z` in the closed unit ball, `‖1 - z‖ ^ 2 ≤ 2 * (1 - re z)`, with equality when
 `‖z‖ = 1`. -/
 theorem norm_one_sub_sq_le {z : K} (hz : ‖z‖ ≤ 1) : ‖1 - z‖ ^ 2 ≤ 2 * (1 - re z) := by
   have hz2 : ‖z‖ ^ 2 ≤ 1 := pow_le_one₀ (norm_nonneg z) hz
-  have h := normSq_sub 1 z
-  simp only [normSq_eq_def', one_mul, conj_re, norm_one] at h
-  linarith
+  linarith [norm_one_sub_sq z]
 
 /-- Two scalars in an `RCLike` field are equal if they have the same real part and their products
 with `RCLike.I` also have the same real part. Over `ℝ` the second hypothesis is `0 = 0`; over `ℂ`

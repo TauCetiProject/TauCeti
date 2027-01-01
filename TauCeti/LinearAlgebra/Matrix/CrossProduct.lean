@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.CrossProduct
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import TauCeti.LinearAlgebra.UnitaryGroup
+import TauCeti.LinearAlgebra.CrossProduct
 
 /-!
 # How a matrix interacts with the cross product
@@ -35,6 +36,8 @@ matrix of the cross product of their vectors: `[û, v̂] = (u ⨯₃ v)^`.
 ## Main results
 
 * `Matrix.mulVec_cross_mulVec`: the Cauchy--Binet identity.
+* `Matrix.cross_dotProduct_mulVec_cross_mul_sub_mul`: the determinant of the values of the bilinear
+  form of `M` on the vectors `u ⨯₃ w` and `v ⨯₃ w` is `(u ⬝ᵥ v ⨯₃ w) ^ 2 * (w ⬝ᵥ adj M *ᵥ w)`.
 * `Matrix.mulVec_cross_mulVec_of_mem_orthogonalGroup`: orthogonal matrices preserve the cross
   product up to their determinant.
 * `Matrix.mulVec_cross_mulVec_of_mem_specialOrthogonalGroup`: rotations preserve the cross
@@ -68,6 +71,18 @@ theorem _root_.Matrix.mulVec_cross_mulVec (M : Matrix (Fin 3) (Fin 3) R) (u w : 
     simp [cross_apply, Matrix.mulVec, vec3_dotProduct, Matrix.adjugate_fin_three,
       Matrix.vecHead, Matrix.vecTail] <;>
     ring
+
+/-- The `2 × 2` determinant of the values of the bilinear form `(x, y) ↦ x ⬝ᵥ M *ᵥ y` on the two
+vectors `u ⨯₃ w` and `v ⨯₃ w`, both orthogonal to `w`, is the value of the adjugate of `M` at `w` up
+to the square of the triple product of `u`, `v` and `w`. The matrix `M` need not be symmetric. -/
+theorem _root_.Matrix.cross_dotProduct_mulVec_cross_mul_sub_mul (M : Matrix (Fin 3) (Fin 3) R)
+    (u v w : Fin 3 → R) :
+    ((u ⨯₃ w) ⬝ᵥ M *ᵥ (u ⨯₃ w)) * ((v ⨯₃ w) ⬝ᵥ M *ᵥ (v ⨯₃ w)) -
+        ((u ⨯₃ w) ⬝ᵥ M *ᵥ (v ⨯₃ w)) * ((v ⨯₃ w) ⬝ᵥ M *ᵥ (u ⨯₃ w)) =
+      (u ⬝ᵥ v ⨯₃ w) ^ 2 * (w ⬝ᵥ M.adjugate *ᵥ w) := by
+  rw [← cross_dot_cross, Matrix.mulVec_cross_mulVec, cross_cross_cross_eq_smul, mulVec_smul,
+    smul_dotProduct, dotProduct_smul, mulVec_transpose, dotProduct_comm w, ← dotProduct_mulVec,
+    smul_eq_mul, smul_eq_mul, ← mul_assoc, sq]
 
 /-- **Orthogonal matrices preserve the cross product up to their determinant**:
 `(M u) ⨯₃ (M w) = det M • M (u ⨯₃ w)` for `M ∈ O(3)`. The adjugate of an orthogonal matrix is its

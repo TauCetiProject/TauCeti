@@ -24,8 +24,8 @@ For a family `W : H → Ω → ℝ` indexed by a normed space, the **Wick power*
 of `Heₙ`. At `h = 0` it is `1` in order `0` and `0` in every positive order.
 
 For an isonormal process, the closed span of the Wick powers of order `n` is the Wiener chaos of
-order `n`. This file computes their means and covariances, `E[:W(h)ⁿ: :W(g)ᵐ:] = δₙₘ n! ⟪h, g⟫ⁿ`,
-which make chaoses of different orders orthogonal.
+order `n`. This file computes their means and mixed second moments,
+`E[:W(h)ⁿ: :W(g)ᵐ:] = δₙₘ n! ⟪h, g⟫ⁿ`, which make chaoses of different orders orthogonal.
 
 ## Main definitions
 
@@ -47,15 +47,15 @@ which make chaoses of different orders orthogonal.
   for every `h`.
 * `TauCeti.IsIsonormal.memLp_wickPower`: every Wick power has finite moments of every order.
 * `TauCeti.IsIsonormal.integral_wickPower`: `E[:W(h)ⁿ:]` is `1` for `n = 0` and `0` otherwise.
-* `TauCeti.IsIsonormal.integral_wickPower_mul`: the covariance of two Wick powers,
-  `E[:W(h)ⁿ: :W(g)ᵐ:] = δₙₘ n! ⟪h, g⟫ⁿ`.
+* `TauCeti.IsIsonormal.integral_wickPower_mul`: the mixed second moment of two Wick powers,
+  `E[:W(h)ⁿ: :W(g)ᵐ:] = δₙₘ n! ⟪h, g⟫ⁿ`. It is their covariance unless `n = m = 0`.
 
 ## Implementation notes
 
-For the covariance, write `g = a • h + k` with `a = ⟪h, g⟫ / ‖h‖²` and `k ⟂ h`. Then
-`W g = a W h + W k` almost surely, `W h` and `W k` are independent, and
-`‖g‖² = a² ‖h‖² + ‖k‖²`, so the addition formula `TauCeti.eval_hermiteHeat_add_add` and the
-scaling `TauCeti.eval_hermiteHeat_sq_mul_mul` expand `:W(g)ᵐ:` as
+For the mixed second moment, write `g = a • h + k` with `a = ⟪h, g⟫ / ‖h‖²` and `k ⟂ h`. Then
+`W g = a W h + W k` almost surely, `W h` and `W k` are independent, and `‖g‖² = a² ‖h‖² + ‖k‖²`, so
+the addition formula `TauCeti.eval_hermiteHeat_add_add` and the scaling
+`TauCeti.eval_hermiteHeat_sq_mul_mul` expand `:W(g)ᵐ:` as
 `∑ⱼ (m choose j) aᵐ⁻ʲ H_{m-j}(W h; ‖h‖²) Hⱼ(W k; ‖k‖²)`. Only the term `j = 0` survives in the
 expectation against `:W(h)ⁿ:`, and the one-dimensional Gaussian orthogonality relation
 `TauCeti.integral_eval_hermiteHeat_mul_eval_hermiteHeat_gaussianReal` gives the result. The
@@ -214,6 +214,12 @@ theorem memLp_wickPower (hW : IsIsonormal W P) (n : ℕ) (h : H) {p : ℝ≥0∞
     MemLp (wickPower W n h) p P :=
   (hW.memLp_eval _ h hp).ae_eq (hW.wickPower_ae_eq_eval_hermiteHeat n h).symm
 
+/-- The `H`-valued functional `n :W(h)ⁿ⁻¹: h` belongs to every finite `Lᵖ` space. -/
+theorem memLp_wickPower_smul_const (hW : IsIsonormal W P) (n : ℕ) (h : H) {p : ℝ≥0∞} (hp : p ≠ ∞) :
+    MemLp (fun ω ↦ ((n : ℝ) * wickPower W (n - 1) h ω) • h) p P :=
+  have := hW.isProbabilityMeasure
+  ((hW.memLp_wickPower (n - 1) h hp).const_mul _).smul (memLp_top_const h)
+
 /-- The orthogonality relation for the Hermite polynomials with variance parameter `‖h‖²`
 along `W h`, which has law `N(0, ‖h‖²)`. -/
 private theorem integral_eval_hermiteHeat_mul (hW : IsIsonormal W P) (m n : ℕ) (h : H) :
@@ -254,8 +260,9 @@ private theorem integral_eval_mul_eval_mul_eval (hW : IsIsonormal W P) (p q r : 
     (hφ.comp (hW.measurable h)).aestronglyMeasurable
     (hψ.comp (hW.measurable k)).aestronglyMeasurable
 
-/-- **Covariance of Wick powers.** For an isonormal process,
-`E[:W(h)ⁿ: :W(g)ᵐ:] = δₙₘ n! ⟪h, g⟫ⁿ`. -/
+/-- **Mixed second moments of Wick powers.** For an isonormal process,
+`E[:W(h)ⁿ: :W(g)ᵐ:] = δₙₘ n! ⟪h, g⟫ⁿ`. This is the covariance unless `n = m = 0`, where both Wick
+powers are the constant `1`. -/
 theorem integral_wickPower_mul (hW : IsIsonormal W P) (n m : ℕ) (h g : H) :
     ∫ ω, wickPower W n h ω * wickPower W m g ω ∂P =
       if n = m then (n.factorial : ℝ) * ⟪h, g⟫ ^ n else 0 := by

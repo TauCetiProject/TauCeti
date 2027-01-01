@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Order
 public import TauCeti.Analysis.CStarAlgebra.GNS.Basic
+import TauCeti.Analysis.InnerProductSpace.Contraction.Basic
 import Mathlib.Analysis.Normed.Operator.Extend
-import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.Analysis.Normed.Operator.Dense.Basic
 
 /-!
 # Contractive GNS implementers of completely positive maps
@@ -69,15 +70,15 @@ theorem gnsMap_apply_toGNS (φ : A →CP B) (f : A →ₚ[ℂ] ℂ) (g : B →�
   LinearMap.extendOfNorm_eq f.denseRange_toGNS
     ⟨1, fun a ↦ by simpa using φ.norm_toGNS_map_le f g hφ hfg a⟩ a
 
-/-- The contractive GNS implementer is unique among continuous linear maps with the prescribed
-values on algebra classes. -/
+/-- A continuous linear map sending the class of each `a` to the class of `φ a` is the GNS
+implementer of `φ`; `φ` need not be subunital. -/
 theorem eq_gnsMap_of_apply_toGNS (φ : A →CP B) (f : A →ₚ[ℂ] ℂ) (g : B →ₚ[ℂ] ℂ)
-    (hφ : φ 1 ≤ 1) (hfg : ∀ a, 0 ≤ a → g (φ a) ≤ f a)
     {T : f.GNS →L[ℂ] g.GNS} (hT : ∀ a, T (f.toGNS a) = g.toGNS (φ a)) :
     T = φ.gnsMap f g := by
   symm
-  exact LinearMap.extendOfNorm_unique f.denseRange_toGNS 1
-    (fun a ↦ by simpa using φ.norm_toGNS_map_le f g hφ hfg a) T (by ext a; exact hT a)
+  have hbound (a : A) : ‖g.toGNS (φ a)‖ ≤ ‖T‖ * ‖f.toGNS a‖ := hT a ▸ T.le_opNorm _
+  exact LinearMap.extendOfNorm_unique f.denseRange_toGNS ‖T‖ (fun a ↦ by simpa using hbound a) T
+    (by ext a; exact hT a)
 
 /-- The GNS implementer of a subunital map dominated by the source functional is a contraction. -/
 theorem norm_gnsMap_le_one (φ : A →CP B) (f : A →ₚ[ℂ] ℂ) (g : B →ₚ[ℂ] ℂ)
@@ -86,12 +87,24 @@ theorem norm_gnsMap_le_one (φ : A →CP B) (f : A →ₚ[ℂ] ℂ) (g : B →�
   LinearMap.opNorm_extendOfNorm_le f.denseRange_toGNS zero_le_one
     fun a ↦ by simpa using φ.norm_toGNS_map_le f g hφ hfg a
 
+/-- A GNS contraction preserves distances up to a square-root bound from a point `x`
+where it preserves the norm, for points no farther from the origin than `x`. -/
+theorem dist_toGNS_sq_le_of_norm_eq (E : A →CP B) (f : A →ₚ[ℂ] ℂ) (g : B →ₚ[ℂ] ℂ)
+    (hE : E 1 ≤ 1) (hfg : ∀ a, 0 ≤ a → g (E a) ≤ f a) {x y : A}
+    (hx : ‖g.toGNS (E x)‖ = ‖f.toGNS x‖) (hy : ‖f.toGNS y‖ ≤ ‖f.toGNS x‖) :
+    dist (f.toGNS y) (f.toGNS x) ^ 2 ≤
+      2 * ‖f.toGNS x‖ * dist (g.toGNS (E y)) (g.toGNS (E x)) := by
+  have hnorm : ‖E.gnsMap f g (f.toGNS x)‖ = ‖f.toGNS x‖ := by
+    rw [E.gnsMap_apply_toGNS f g hE hfg, hx]
+  simpa only [E.gnsMap_apply_toGNS f g hE hfg] using
+    ContinuousLinearMap.dist_sq_le_of_norm_apply_eq (E.norm_gnsMap_le_one f g hE hfg) hnorm hy
+
 /-- Identity maps induce identity operators on GNS Hilbert spaces. -/
 @[simp]
 theorem gnsMap_id (f : A →ₚ[ℂ] ℂ) :
     (CompletelyPositiveMap.id A).gnsMap f f = ContinuousLinearMap.id ℂ f.GNS := by
   symm
-  exact eq_gnsMap_of_apply_toGNS _ f f (by simp) (by simp) (by simp)
+  exact eq_gnsMap_of_apply_toGNS _ f f (by simp)
 
 /-- The zero completely positive map induces the zero GNS operator. -/
 @[simp]
@@ -99,7 +112,6 @@ theorem gnsMap_zero (f : A →ₚ[ℂ] ℂ) (g : B →ₚ[ℂ] ℂ) :
     (0 : A →CP B).gnsMap f g = 0 := by
   symm
   exact eq_gnsMap_of_apply_toGNS _ f g (by simp)
-    (by simpa using fun a ha ↦ f.map_nonneg ha) (by simp)
 
 /-- GNS implementers respect composition of subunital maps with compatible functional
 domination. -/
@@ -109,14 +121,8 @@ theorem gnsMap_comp (φ : A →CP B) (ψ : B →CP C)
     (hfg : ∀ a, 0 ≤ a → g (φ a) ≤ f a)
     (hgh : ∀ b, 0 ≤ b → h (ψ b) ≤ g b) :
     (ψ.comp φ).gnsMap f h = (ψ.gnsMap g h).comp (φ.gnsMap f g) := by
-  have hmono : Monotone ψ := by simpa using ψ.toPositiveLinearMap.monotone
-  have hcomp : (ψ.comp φ) 1 ≤ 1 := by
-    simpa only [comp_apply] using (hmono hφ).trans hψ
-  have hfh : ∀ a, 0 ≤ a → h ((ψ.comp φ) a) ≤ f a :=
-    fun a ha ↦ by simpa only [comp_apply] using
-      (hgh _ (map_nonneg φ ha)).trans (hfg a ha)
   symm
-  apply eq_gnsMap_of_apply_toGNS _ f h hcomp hfh
+  apply eq_gnsMap_of_apply_toGNS _ f h
   intro a
   simp only [ContinuousLinearMap.comp_apply, gnsMap_apply_toGNS _ _ _ hφ hfg,
     gnsMap_apply_toGNS _ _ _ hψ hgh, comp_apply]

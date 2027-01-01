@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.DG.Functor.Category
+public import TauCeti.CategoryTheory.DG.Composition
+public import TauCeti.CategoryTheory.DG.Functor.Evaluation.HomotopyCategory
 public import TauCeti.CategoryTheory.DG.QuasiEquivalence
 public import TauCeti.CategoryTheory.DG.Representable
 
@@ -102,44 +103,15 @@ noncomputable def dgPostcompHom (X X' : C) (n : ℤ) :
     DGHom R n X X' →ₗ[R] DGHom R n
       (⟨dgRepresentable R X⟩ : DGFunctor R Cᵒᵖ (CochainComplex (ModuleCat.{v} R) ℤ))
       ⟨dgRepresentable R X'⟩ :=
-  (DGFunctor.dgHomEquiv R _ _ n).symm.toLinearMap ∘ₗ
-    LinearMap.codRestrict (DGFunctor.natTransSubmodule _ _ n)
-      (LinearMap.pi fun Y : Cᵒᵖ ↦ dgPostcomp R Y n)
-      fun u ↦ DGFunctor.mem_natTransSubmodule.2 (isNatural_dgPostcomp R u)
+  DGFunctor.dgHomOfComponents R (fun Y ↦ dgPostcomp R Y n) (isNatural_dgPostcomp R)
 
 /-- The component at `Y` of postcomposition with `u`, as a morphism of right DG modules, is
 postcomposition with `u` on `Hom(Y, X)`. -/
 @[simp]
 theorem dgApp_dgPostcompHom {X X' : C} {n : ℤ} (u : DGHom R n X X') (Y : Cᵒᵖ) :
-    DGFunctor.dgApp R n Y (dgPostcompHom R X X' n u) = dgPostcomp R Y n u :=
-  DGFunctor.dgApp_dgHomEquiv_symm_apply R _ Y
-
-/-- Postcomposition, as a morphism of right DG modules, commutes with the differentials. -/
-@[simp]
-theorem dgPostcompHom_dgDifferential {X X' : C} {n : ℤ} (u : DGHom R n X X') :
-    dgPostcompHom R X X' (n + 1) (dgDifferential R n u) =
-      dgDifferential R n (dgPostcompHom R X X' n u) :=
-  DGFunctor.dgHom_ext R fun Y ↦ by
-    rw [DGFunctor.dgApp_dgDifferential, dgApp_dgPostcompHom, dgApp_dgPostcompHom,
-      dgPostcomp_dgDifferential]
-
-/-- Postcomposition with an identity is the identity morphism of right DG modules. -/
-@[simp]
-theorem dgPostcompHom_dgId (X : C) :
-    dgPostcompHom R X X 0 (dgId R X) =
-      dgId R (⟨dgRepresentable R X⟩ : DGFunctor R Cᵒᵖ (CochainComplex (ModuleCat.{v} R) ℤ)) :=
-  DGFunctor.dgHom_ext R fun Y ↦ by
-    rw [DGFunctor.dgApp_dgId, dgApp_dgPostcompHom, dgPostcomp_dgId]
-
-/-- Postcomposition, as a morphism of right DG modules, is functorial. -/
-@[simp]
-theorem dgPostcompHom_dgComp {X X' X'' : C} {p q n : ℤ} (u : DGHom R p X X')
-    (v : DGHom R q X' X'') (h : p + q = n) :
-    dgPostcompHom R X X'' n (dgComp R u v h) =
-      dgComp R (dgPostcompHom R X X' p u) (dgPostcompHom R X' X'' q v) h :=
-  DGFunctor.dgHom_ext R fun Y ↦ by
-    rw [DGFunctor.dgApp_dgComp, dgApp_dgPostcompHom, dgApp_dgPostcompHom, dgApp_dgPostcompHom,
-      dgPostcomp_dgComp]
+    DGFunctor.dgApp R n Y (dgPostcompHom R X X' n u) = dgPostcomp R Y n u := by
+  unfold dgPostcompHom
+  exact DGFunctor.dgApp_dgHomOfComponents R _ _ u Y
 
 /-- The **DG Yoneda embedding** of a DG category `C` into the DG category of right DG modules over
 `C`, the DG functors `Cᵒᵖ ⥤ C(R)`: an object `X` goes to the representable module `Hom(-, X)`, and
@@ -152,9 +124,10 @@ a morphism `u : X ⟶ X'` of degree `n` goes to the degree-`n` morphism of modul
 noncomputable def dgYoneda :
     EnrichedFunctor (CochainComplex (ModuleCat.{v} R) ℤ) C
       (DGFunctor R Cᵒᵖ (CochainComplex (ModuleCat.{v} R) ℤ)) :=
-  EnrichedFunctor.ofDGMap (fun X ↦ ⟨dgRepresentable R X⟩) (fun {X X'} n ↦ dgPostcompHom R X X' n)
-    (fun _ u ↦ dgPostcompHom_dgDifferential R u) (dgPostcompHom_dgId R)
-    (fun u v h ↦ dgPostcompHom_dgComp R u v h)
+  DGFunctor.ofDGMapComponents R (fun X ↦ ⟨dgRepresentable R X⟩)
+    (fun n Y ↦ dgPostcomp R Y n) (fun _ u ↦ isNatural_dgPostcomp R u)
+    (fun _ u Y ↦ dgPostcomp_dgDifferential R Y u)
+    (fun X Y ↦ dgPostcomp_dgId R Y X) (fun u w h Y ↦ dgPostcomp_dgComp R Y u w h)
 
 /-- The Yoneda embedding sends an object `X` to the representable module `Hom(-, X)`. -/
 @[simp]
@@ -164,11 +137,31 @@ theorem dgYoneda_obj (X : C) : (dgYoneda R).obj X = ⟨dgRepresentable R X⟩ :=
 /-- **The Yoneda embedding acts on morphisms by postcomposition.** -/
 @[simp]
 theorem dgYoneda_dgMap {X X' : C} {n : ℤ} (u : DGHom R n X X') :
-    (dgYoneda R).dgMap n u = dgPostcompHom R X X' n u :=
-  EnrichedFunctor.dgMap_ofDGMap (C := C)
-    (fun X ↦ (⟨dgRepresentable R X⟩ : DGFunctor R Cᵒᵖ (CochainComplex (ModuleCat.{v} R) ℤ)))
-    (fun {X X'} n ↦ dgPostcompHom R X X' n) (fun _ u ↦ dgPostcompHom_dgDifferential R u)
-    (dgPostcompHom_dgId R) (fun u v h ↦ dgPostcompHom_dgComp R u v h) n u
+    (dgYoneda R).dgMap n u = dgPostcompHom R X X' n u := by
+  unfold dgYoneda dgPostcompHom
+  exact DGFunctor.dgMap_ofDGMapComponents R _ _ _ _ _ _ n u
+
+/-- Postcomposition, as a morphism of right DG modules, commutes with the differentials. -/
+@[simp]
+theorem dgPostcompHom_dgDifferential {X X' : C} {n : ℤ} (u : DGHom R n X X') :
+    dgPostcompHom R X X' (n + 1) (dgDifferential R n u) =
+      dgDifferential R n (dgPostcompHom R X X' n u) := by
+  simpa only [dgYoneda_dgMap] using! (dgYoneda R).dgMap_dgDifferential u
+
+/-- Postcomposition with an identity is the identity morphism of right DG modules. -/
+@[simp]
+theorem dgPostcompHom_dgId (X : C) :
+    dgPostcompHom R X X 0 (dgId R X) =
+      dgId R (⟨dgRepresentable R X⟩ : DGFunctor R Cᵒᵖ (CochainComplex (ModuleCat.{v} R) ℤ)) := by
+  simpa only [dgYoneda_dgMap] using! (dgYoneda R).dgMap_dgId X
+
+/-- Postcomposition, as a morphism of right DG modules, is functorial. -/
+@[simp]
+theorem dgPostcompHom_dgComp {X X' X'' : C} {p q n : ℤ} (u : DGHom R p X X')
+    (v : DGHom R q X' X'') (h : p + q = n) :
+    dgPostcompHom R X X'' n (dgComp R u v h) =
+      dgComp R (dgPostcompHom R X X' p u) (dgPostcompHom R X' X'' q v) h := by
+  simpa only [dgYoneda_dgMap] using! (dgYoneda R).dgMap_dgComp u v h
 
 end Embedding
 
@@ -372,6 +365,51 @@ theorem dgRepresentableHomIso_hom_f_apply {n : ℤ}
     ((dgRepresentableHomIso R X F).hom.f n).hom η = dgRepresentableHomEquiv R X F n η :=
   (rfl)
 
+/-- The DG Yoneda isomorphism intertwines postcomposition by a closed module map with
+its evaluated cochain map. -/
+@[reassoc]
+theorem dgRepresentableHomIso_hom_naturality (X : C)
+    {M N : DGFunctor R Cᵒᵖ (CochainComplex (ModuleCat.{v} R) ℤ)}
+    (f : DGHom R 0 M N) (hf : f ∈ dgCycles R M N) :
+    dgHomComplexPostcomp (⟨dgRepresentable R X⟩ :
+        DGFunctor R Cᵒᵖ (CochainComplex (ModuleCat.{v} R) ℤ)) ⟨f, hf⟩ ≫
+        (dgRepresentableHomIso R X N.toEnrichedFunctor).hom =
+      (dgRepresentableHomIso R X M.toEnrichedFunctor).hom ≫
+        DGFunctor.evaluationChainMap R (op X) f hf := by
+  ext n : 1
+  apply ModuleCat.hom_ext
+  apply LinearMap.ext
+  intro g
+  have hcomp := DGFunctor.dgApp_dgComp R g f (add_zero n) (op X)
+  rw [dgComp_degree_zero_right, ← DGFunctor.ofHom_evaluationChainMap R (op X) f hf] at hcomp
+  simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply,
+    dgHomComplexPostcomp_f_apply]
+  -- The component formula uses the DG functor rebuilt from its enriched functor.
+  change dgRepresentableHomEquiv R X N.toEnrichedFunctor n (dgComp R g f (add_zero n)) =
+    (DGFunctor.evaluationChainMap R (op X) f hf).f n
+      (dgRepresentableHomEquiv R X M.toEnrichedFunctor n g)
+  rw [dgRepresentableHomEquiv_apply, hcomp,
+    Cochain.comp_v _ _ (add_zero n) 0 n n (zero_add n) (add_zero n),
+    Cochain.ofHom_v, ModuleCat.hom_comp]
+  exact congrArg ((DGFunctor.evaluationChainMap R (op X) f hf).f n)
+    (dgRepresentableHomEquiv_apply R X M.toEnrichedFunctor g).symm
+
+/-- In degree-zero homology the conjugate of the evaluated cochain map is postcomposition
+by the homotopy class of the closed map. -/
+theorem homologyMap_dgRepresentableHomIso_postcomp (X : C)
+    {M N : DGFunctor R Cᵒᵖ (CochainComplex (ModuleCat.{v} R) ℤ)}
+    (f : DGHom R 0 M N) (hf : f ∈ dgCycles R M N)
+    (g : DGHomotopyCategory.of R (⟨dgRepresentable R X⟩ :
+        DGFunctor R Cᵒᵖ (CochainComplex (ModuleCat.{v} R) ℤ)) ⟶
+      DGHomotopyCategory.of R M) :
+    (HomologicalComplex.homologyMap
+      ((dgRepresentableHomIso R X M.toEnrichedFunctor).hom ≫
+        DGFunctor.evaluationChainMap R (op X) f hf ≫
+        (dgRepresentableHomIso R X N.toEnrichedFunctor).inv) 0).hom g =
+      g ≫ DGHomotopyCategory.homOf R f hf := by
+  rw [← dgRepresentableHomIso_hom_naturality_assoc, Iso.hom_inv_id, Category.comp_id]
+  exact homologyMap_dgHomComplexPostcomp_apply f hf g
+
 /-- On closed degree-zero morphisms the Yoneda bijection is the Yoneda bijection
 `TauCeti.dgYonedaEquiv` for DG natural transformations. -/
 theorem dgRepresentableHomEquiv_homEquivDGCycles
@@ -398,6 +436,29 @@ theorem dgRepresentableHomEquiv_dgPostcompHom {X X' : C} {n : ℤ} (u : DGHom R 
         (dgApp_dgPostcompHom R u (op X))).trans <|
     (dgPostcomp_v R X u 0 n (zero_add n) (dgId R X)).trans <| by
       rw [zero_mul, Int.negOnePow_zero, one_smul, dgId_dgComp]
+
+/-- Precomposing a homogeneous map from a representable by the Yoneda image of an arrow
+acts on its value by the right module structure, in Mathlib's enriched composition order. -/
+theorem dgRepresentableHomEquiv_dgComp_dgPostcompHom {X Y : C}
+    (M : DGFunctor R Cᵒᵖ (CochainComplex (ModuleCat.{v} R) ℤ)) {p n q : ℤ}
+    (f : DGHom R p X Y)
+    (g : DGHom R n (⟨dgRepresentable R Y⟩ :
+      DGFunctor R Cᵒᵖ (CochainComplex (ModuleCat.{v} R) ℤ)) M) (h : p + n = q) :
+    dgRepresentableHomEquiv R X M.toEnrichedFunctor q
+        (dgComp R (dgPostcompHom R X Y p f) g h) =
+      ((M.toEnrichedFunctor.dgMap p (X := op Y) (Y := op X) f :
+        Cochain _ _ p).v n q ((add_comm n p).trans h)).hom
+          (dgRepresentableHomEquiv R Y M.toEnrichedFunctor n g) := by
+  have hId := dgRepresentableHomEquiv_dgPostcompHom R f
+  rw [dgRepresentableHomEquiv_apply] at hId
+  rw [dgRepresentableHomEquiv_apply, DGFunctor.dgApp_dgComp, dgComp_linearHomComplex,
+    Cochain.units_smul_v, Cochain.comp_v _ _ h 0 p q (zero_add p) h]
+  -- Reduce the value of the representable at op X to the Hom complex to evaluate at dgId.
+  erw [ModuleCat.hom_smul, ModuleCat.hom_comp, LinearMap.smul_apply, LinearMap.comp_apply, hId]
+  -- The inverse Yoneda map returns a transformation into the rebundled M.toEnrichedFunctor.
+  erw [← (dgRepresentableHomEquiv R Y M.toEnrichedFunctor n).symm_apply_apply g,
+    dgApp_dgRepresentableHomEquiv_symm_v]
+  simp only [LinearEquiv.apply_symm_apply, smul_smul, Int.units_mul_self, one_smul]
 
 /-- Postcomposition is a bijection from morphisms `X ⟶ X'` of degree `n` to morphisms of right
 DG modules `Hom(-, X) ⟶ Hom(-, X')` of degree `n`, inverse to the Yoneda bijection. -/

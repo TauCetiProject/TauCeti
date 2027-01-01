@@ -32,6 +32,8 @@ are built from them.
 * `TauCeti.Subcomodule.map_comap_eq_of_surjective`: a surjective morphism maps the inverse image
   of a subcomodule onto it.
 * `TauCeti.Subcomodule.comap_bot_toSubmodule`: the bottom inverse image as a kernel.
+* `TauCeti.Comodule.Hom.map_ker_of_comp_eq`: a surjective morphism maps kernels onto kernels in a
+  commutative square whose other side is injective.
 * `TauCeti.Comodule.Hom.ker_finite`: kernels in noetherian modules are finite.
 * `TauCeti.Comodule.Hom.eigenspace`: an eigenspace of a comodule endomorphism, as a
   subcomodule.
@@ -206,6 +208,17 @@ theorem mem_ker {f : Hom R C M N} {m : M} :
     m ∈ ker (R := R) (C := C) f ↔ f m = 0 := by
   rw [← Subcomodule.mem_toSubmodule, ker_toSubmodule, LinearMap.mem_ker]
   rfl
+
+/-- If `p ∘ q = a ∘ f` with `f` surjective and `p` injective, then `f` maps the kernel of `q` onto
+the kernel of `a`. -/
+theorem map_ker_of_comp_eq {P Q : Type*} [AddCommMonoid P] [Module R P] [Comodule R C P]
+    [AddCommMonoid Q] [Module R Q] [Comodule R C Q] {f : Hom R C M N} {a : Hom R C N Q}
+    {q : Hom R C M P} {p : Hom R C P Q} (hf : Function.Surjective f) (hp : Function.Injective p)
+    (h : p.comp q = a.comp f) : q.ker.map f = a.ker := by
+  have hker : q.ker = a.ker.comap f := SetLike.ext fun m ↦ by
+    rw [Subcomodule.mem_comap, mem_ker, mem_ker, ← comp_apply, ← h, comp_apply,
+      map_eq_zero_iff p hp]
+  rw [hker, Subcomodule.map_comap_eq_of_surjective hf]
 
 /-- A subcomodule is contained in the kernel exactly when the morphism vanishes on it. -/
 theorem le_ker_iff {f : Hom R C M N} {A : Subcomodule R C M} :

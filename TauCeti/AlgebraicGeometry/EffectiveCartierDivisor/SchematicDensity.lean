@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Basic
+public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Relative.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 
 /-!
@@ -31,6 +32,9 @@ and so identifies the strict transform of a closed subscheme with a scheme-theor
   Cartier divisor is dense.
 * `IsEffectiveCartier.isOpen_support_iff`, in the same namespace: an effective Cartier divisor has
   open support only if it is empty.
+* `IsRelativeEffectiveCartier.isSchemeTheoreticallyDominant_preimage_ι`, in the same namespace: an
+  open containing the complement of a relative effective Cartier divisor stays scheme-theoretically
+  dense after every base change.
 
 ## References
 
@@ -117,5 +121,19 @@ theorem IsEffectiveCartier.isSchemeTheoreticallyDominant_homOfLE_compl_support
     I.isAffineHom_support_compl_ι_of_locallyPrincipal hI.locallyPrincipal
   have := hI.isSchemeTheoreticallyDominant_support_compl_ι
   exact IsOpenImmersion.isSchemeTheoreticallyDominant_lift _ _ _
+
+/-- **Complements of relative effective Cartier divisors are universally scheme-theoretically
+dense.** Let `V` be an open of `X` containing the complement of a relative effective Cartier divisor
+over `S`. Then the inverse image of `V` in every base change `X'` of `X` along a morphism `T ⟶ S` is
+scheme-theoretically dense. -/
+theorem IsRelativeEffectiveCartier.isSchemeTheoreticallyDominant_preimage_ι {S T X' : Scheme.{u}}
+    {f : X ⟶ S} (hI : I.IsRelativeEffectiveCartier f) {g : T ⟶ S} {g' : X' ⟶ X} {f' : X' ⟶ T}
+    (h : IsPullback g' f' f g) {V : X.Opens} (hV : I.support.compl ≤ V) :
+    IsSchemeTheoreticallyDominant (g' ⁻¹ᵁ V).ι :=
+  have hI' := (hI.comap_of_isPullback h).isEffectiveCartier
+  have := hI'.isSchemeTheoreticallyDominant_support_compl_ι
+  Scheme.Opens.isSchemeTheoreticallyDominant_ι_of_range_subset
+    (Scheme.Opens.ι (I.comap g').support.compl) <| (Scheme.Opens.range_ι _).trans_subset <|
+      (I.compl_support_comap g').le.trans (Scheme.Hom.preimage_mono _ hV)
 
 end AlgebraicGeometry.Scheme.IdealSheafData

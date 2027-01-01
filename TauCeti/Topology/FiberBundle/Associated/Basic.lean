@@ -166,6 +166,26 @@ theorem baseSet_trivializationAt (b : B) :
     (trivializationAt F (AssociatedBundle G P F) b).baseSet = (trivializationAt G P b).baseSet := by
   rw [trivializationAt_eq_localTriv, associatedBundleCore_localTriv_baseSet]
 
+/-- **The charts of the associated bundle act by the group.** The preferred chart at `b` sends the
+point of the fibre over `x` with preferred coordinate `v` to `(x, g • v)`, where `g` is the
+coordinate change of `P` from its chart at `x` to its chart at `b`. For the class `[p, v]` of an
+arbitrary representative, see `TauCeti.AssociatedBundle.trivializationAt_mk`. -/
+theorem trivializationAt_apply (b x : B) (v : F) :
+    trivializationAt F (AssociatedBundle G P F) b ⟨x, v⟩ =
+      (x, (trivializationAt G P x).coordChange (trivializationAt G P b) x 1 • v) := by
+  rw [trivializationAt_eq_localTriv, FiberBundleCore.localTriv_apply, associatedBundleCore_indexAt]
+  exact Prod.ext rfl (associatedBundleCore_coordChange x b x v)
+
+/-- The inverse of the preferred chart at `b` sends `(x, v)` to the point of the fibre over `x`
+with preferred coordinate `g • v`, where `g` is the coordinate change of `P` from its chart at `b`
+to its chart at `x`. -/
+theorem trivializationAt_symm_apply (b : B) (q : B × F) :
+    (trivializationAt F (AssociatedBundle G P F) b).toOpenPartialHomeomorph.symm q =
+      ⟨q.1, (trivializationAt G P b).coordChange (trivializationAt G P q.1) q.1 1 • q.2⟩ := by
+  rw [trivializationAt_eq_localTriv, FiberBundleCore.localTriv_symm_apply,
+    associatedBundleCore_indexAt]
+  exact congrArg (TotalSpace.mk q.1) (associatedBundleCore_coordChange b q.1 q.1 q.2)
+
 /-- On overlaps of preferred charts, the coordinate change of the associated bundle acts on `F` by
 the transition function of `P`. -/
 theorem coordChange_trivializationAt {b b' x : B} (hb : x ∈ (trivializationAt G P b).baseSet)
@@ -283,6 +303,17 @@ theorem exists_mk {b : B} (v : AssociatedBundle G P F b) :
   let p := (FiberBundle.homeomorphAt G P b).symm 1
   obtain ⟨w, hw⟩ := (mk_bijective (F := F) p).2 v
   exact ⟨p, w, hw⟩
+
+/-- **Points as classes in the preferred section.** Over a point `b` of the base set of the
+preferred chart at `b'`, every point `v` of the associated bundle is the class of its coordinate in
+the associated chart at `b'`, taken in the point of `P` with coordinate `1` in the preferred
+trivialization of `P` at `b'`. -/
+theorem mk_symm_one_trivializationAt_snd [∀ b, Nonempty (P b)] {b' b : B}
+    (hb : b ∈ (trivializationAt G P b').baseSet) (v : AssociatedBundle G P F b) :
+    mk G ((trivializationAt G P b').symm b 1)
+      (trivializationAt F (AssociatedBundle G P F) b' ⟨b, v⟩).2 = v := by
+  obtain ⟨w, rfl⟩ := (mk_bijective (F := F) ((trivializationAt G P b').symm b 1)).surjective v
+  rw [trivializationAt_mk_symm_one_snd hb]
 
 /-- When the model fibre `F` is nonempty, every fibre of the associated bundle is nonempty. -/
 instance instNonempty [Nonempty F] (b : B) : Nonempty (AssociatedBundle G P F b) :=

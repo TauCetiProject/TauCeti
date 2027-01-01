@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicTopology.Homotopy.Relative.Compression
 public import TauCeti.Topology.CWComplex.Classical.Compression
 public import TauCeti.Topology.Homotopy.Extension.Cube
+import TauCeti.AlgebraicTopology.Homotopy.Relative.Exact
+import TauCeti.Topology.Homotopy.HomotopyGroup.LoopSpace
 
 /-!
 # Maps of disk pairs and relative homotopy groups
@@ -51,8 +53,14 @@ defined here in positive degrees.
   cube can be deformed compatibly.
 * `TauCeti.exists_homotopicRel_range_subset_of_subsingleton`: maps of disk pairs compress into `B`
   when the relative homotopy sets vanish.
+* `TauCeti.exists_homotopicRel_closedBall_range_subset_of_relHomotopyGroup`: the same for disks of
+  any dimension `n`, with the condition on paths to points of `B` for `n = 0`.
 * `TauCeti.exists_homotopicRel_range_subset_of_relHomotopyGroup`: **the compression lemma**, with
   its hypotheses on relative homotopy sets.
+* `TauCeti.homotopicRel_const_of_subsingleton_homotopyGroup`: a map from a relative CW complex to a
+  path-connected space which is constant on the base is homotopic to a constant map, relative to the
+  base, if the homotopy groups of the space vanish in the dimensions of the cells.
+  `TauCeti.homotopic_const_of_subsingleton_homotopyGroup` is the case of a CW complex.
 
 ## References
 
@@ -222,6 +230,34 @@ theorem exists_homotopicRel_range_subset_of_subsingleton {n : ℕ}
   rintro _ ⟨_, rfl⟩
   exact b.property
 
+/-- **Compressing a map of disk pairs, in every dimension.** Let `B ⊆ Y`. Suppose that every point
+of `Y` is joined by a path to a point of `B` if `n = 0`, and that the relative homotopy set
+`π_n(Y, B, b)` is trivial for every `b ∈ B` if `n` is positive. Then every map from the closed unit
+ball of the sup norm on `Fin n → ℝ` to `Y` sending the unit sphere into `B` is homotopic, relative
+to the unit sphere, to a map into `B`. -/
+theorem exists_homotopicRel_closedBall_range_subset_of_relHomotopyGroup {n : ℕ}
+    (h₀ : n = 0 → ∀ y : Y, ∃ b ∈ B, Joined y b)
+    (h : ∀ k, n = k + 1 → ∀ b : B,
+      Subsingleton (RelHomotopyGroup (Fin k) ⟨TopPair.ofSubset B, b⟩))
+    (g : C(closedBall (0 : Fin n → ℝ) 1, Y))
+    (hg : MapsTo g {x | (x : Fin n → ℝ) ∈ sphere 0 1} B) :
+    ∃ g' : C(closedBall (0 : Fin n → ℝ) 1, Y),
+      g.HomotopicRel g' {x | (x : Fin n → ℝ) ∈ sphere 0 1} ∧ range g' ⊆ B := by
+  rcases n with _ | n
+  · -- The closed unit ball of `Fin 0 → ℝ` is a point, and its unit sphere is empty.
+    have hS (x : closedBall (0 : Fin 0 → ℝ) 1) : (x : Fin 0 → ℝ) ∉ sphere 0 1 := fun hx ↦ by
+      rw [mem_sphere_zero_iff_norm, Subsingleton.elim (x : Fin 0 → ℝ) 0, norm_zero] at hx
+      exact zero_ne_one hx
+    obtain ⟨b, hb, ⟨γ⟩⟩ := h₀ rfl (g ⟨0, mem_closedBall_self zero_le_one⟩)
+    refine ⟨ContinuousMap.const _ b,
+      ⟨{ toFun q := γ q.1
+         map_zero_left x := by rw [γ.source]; exact congrArg g (Subsingleton.elim _ _)
+         map_one_left _ := γ.target
+         prop' _ x hx := absurd hx (hS x) }⟩, ?_⟩
+    rintro _ ⟨_, rfl⟩
+    exact hb
+  · exact exists_homotopicRel_range_subset_of_subsingleton (h n rfl) g hg
+
 /-! ### The compression lemma -/
 
 /-- **The compression lemma** in terms of relative homotopy groups (Hatcher, Lemma 4.6). Let `C`
@@ -235,21 +271,39 @@ theorem exists_homotopicRel_range_subset_of_relHomotopyGroup
     (h : ∀ n, Nonempty (cell C (n + 1)) → ∀ b : B,
       Subsingleton (RelHomotopyGroup (Fin n) ⟨TopPair.ofSubset B, b⟩))
     (f : C(C, Y)) (hf : MapsTo f {x : C | (x : X) ∈ D} B) :
-    ∃ g : C(C, Y), f.HomotopicRel g {x : C | (x : X) ∈ D} ∧ range g ⊆ B := by
-  refine exists_homotopicRel_range_subset (fun n hn g hg ↦ ?_) f hf
-  rcases n with _ | n
-  · -- The closed unit ball of `Fin 0 → ℝ` is a point, and its unit sphere is empty.
-    have hS (x : closedBall (0 : Fin 0 → ℝ) 1) : (x : Fin 0 → ℝ) ∉ sphere 0 1 := fun hx ↦ by
-      rw [mem_sphere_zero_iff_norm, Subsingleton.elim (x : Fin 0 → ℝ) 0, norm_zero] at hx
-      exact zero_ne_one hx
-    obtain ⟨b, hb, ⟨γ⟩⟩ := h₀ hn (g ⟨0, mem_closedBall_self zero_le_one⟩)
-    refine ⟨ContinuousMap.const _ b,
-      ⟨{ toFun q := γ q.1
-         map_zero_left x := by rw [γ.source]; exact congrArg g (Subsingleton.elim _ _)
-         map_one_left _ := γ.target
-         prop' _ x hx := absurd hx (hS x) }⟩, ?_⟩
-    rintro _ ⟨_, rfl⟩
-    exact hb
-  · exact exists_homotopicRel_range_subset_of_subsingleton (h n hn) g hg
+    ∃ g : C(C, Y), f.HomotopicRel g {x : C | (x : X) ∈ D} ∧ range g ⊆ B :=
+  exists_homotopicRel_range_subset (fun _ hn g hg ↦
+    exists_homotopicRel_closedBall_range_subset_of_relHomotopyGroup
+      (fun h0 ↦ h₀ (h0 ▸ hn)) (fun k hk ↦ h k (hk ▸ hn)) g hg) f hf
+
+/-- **Maps out of a relative CW complex are nullhomotopic when the homotopy groups in the dimensions
+of its cells vanish.** Let `Y` be path-connected, `y : Y`, and let `C` be a CW complex relative to
+`D` such that `π_{n+1}(Y, y)` is trivial whenever `C` has `(n + 1)`-cells. Then every map `C → Y`
+sending `D` to `y` is homotopic, relative to `D`, to the constant map at `y`. -/
+theorem homotopicRel_const_of_subsingleton_homotopyGroup [PathConnectedSpace Y]
+    {X : Type*} [TopologicalSpace X] [T2Space X] {C D : Set X} [RelCWComplex C D]
+    (y : Y) (h : ∀ n, Nonempty (cell C (n + 1)) → Subsingleton (HomotopyGroup.Pi (n + 1) Y y))
+    (f : C(C, Y)) (hf : ∀ x : C, (x : X) ∈ D → f x = y) :
+    f.HomotopicRel (.const C y) {x : C | (x : X) ∈ D} := by
+  -- Compress `f` into the one-point subspace `{y}`.
+  obtain ⟨g, hfg, hg⟩ := exists_homotopicRel_range_subset_of_relHomotopyGroup (B := {y})
+    (fun _ z ↦ ⟨y, mem_singleton y, PathConnectedSpace.joined z y⟩) (fun n hn b ↦ by
+      obtain rfl : b = ⟨y, rfl⟩ := Subsingleton.elim _ _
+      have := h n hn
+      exact RelHomotopyGroup.subsingleton_of_subsingleton_homotopyGroup
+        (inferInstanceAs (Subsingleton (HomotopyGroup (Fin n) ({y} : Set Y) ⟨y, rfl⟩)))
+        (HomotopyGroup.congrEquiv (X := Y) (x := y) (finSuccEquiv n)).symm.subsingleton) f hf
+  obtain rfl : g = .const C y := ContinuousMap.ext fun x ↦ hg ⟨x, rfl⟩
+  exact hfg
+
+/-- **Maps out of a CW complex are nullhomotopic when the homotopy groups in the dimensions of its
+cells vanish**: the case of an empty base of
+`TauCeti.homotopicRel_const_of_subsingleton_homotopyGroup`. -/
+theorem homotopic_const_of_subsingleton_homotopyGroup [PathConnectedSpace Y]
+    {X : Type*} [TopologicalSpace X] [T2Space X] {C : Set X} [CWComplex C]
+    (y : Y) (h : ∀ n, Nonempty (cell C (n + 1)) → Subsingleton (HomotopyGroup.Pi (n + 1) Y y))
+    (f : C(C, Y)) : f.Homotopic (.const C y) :=
+  (homotopicRel_const_of_subsingleton_homotopyGroup y h f
+    fun _ hx ↦ (notMem_empty _ hx).elim).homotopic
 
 end TauCeti

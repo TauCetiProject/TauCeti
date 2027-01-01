@@ -79,8 +79,9 @@ support-containment lemmas provide the shared geometry for chart trace and exten
   the centre contains the upward cone and misses the downward cone of its cylinder.
 * `Set.IsLipschitzChartWith.lipschitzWith`, `Set.IsLipschitzChartWith.apply_zero`: the graph of a
   chart is `L`-Lipschitz and passes through the centre.
-* `TauCeti.exists_isLipschitzChartWith_of_lipschitzOnWith`: extension of a local Lipschitz graph
-  to a global graph defining the same boundary chart.
+* `TauCeti.exists_isLipschitzChart_of_lipschitzOnWith`,
+  `TauCeti.exists_isLipschitzChartWith_of_lipschitzOnWith`: extension of a local Lipschitz graph
+  to a global graph defining the same boundary chart, uncentred and normalized.
 * `Set.IsLipschitzChartWith.mono_radii`: restriction of a chart to a smaller cylinder.
 * `Set.IsLipschitzChartWith.exists_mono_radii_two_mul_lt`: restriction to a cylinder whose
   normal radius exceeds twice the graph's tangential rise.
@@ -160,6 +161,21 @@ theorem normalCylinder_sub_subset {a b : ℝ} {L : ℝ≥0} :
     normalCylinder (E := E) (a - 2 * L * b) b ⊆ normalCylinder a b := fun z hz ↦ by
   have hb : 0 < b := (norm_nonneg _).trans_lt (mem_normalCylinder.1 hz).2.2
   exact normalCylinder_mono (by nlinarith [L.coe_nonneg]) le_rfl hz
+
+/-- Reflection `(t, y) ↦ (2 φ y - t, y)` across the graph of an `L`-Lipschitz function `φ` with
+`φ 0 = 0` maps the cylinder of normal radius `a - 2 L b` and tangential radius `b` into the
+cylinder of radii `a` and `b`: over `‖y‖ < b` the graph height satisfies `|φ y| ≤ L b`. -/
+theorem toLp_two_mul_sub_mem_normalCylinder {a b : ℝ} {L : ℝ≥0} {φ : E → ℝ} (h0 : φ 0 = 0)
+    (hφ : LipschitzWith L φ) {z : WithLp 2 (ℝ × E)} (hz : z ∈ normalCylinder (a - 2 * L * b) b) :
+    WithLp.toLp 2 (2 * φ z.snd - z.fst, z.snd) ∈ normalCylinder a b := by
+  rw [mem_normalCylinder] at hz ⊢
+  obtain ⟨h1, h2, h3⟩ := hz
+  have hheight : |φ z.snd| ≤ L * b := by
+    have := hφ.dist_le_mul z.snd 0
+    rw [h0, Real.dist_eq, sub_zero, dist_zero_right] at this
+    exact this.trans (mul_le_mul_of_nonneg_left h3.le L.coe_nonneg)
+  simp only [WithLp.toLp_fst, WithLp.toLp_snd]
+  refine ⟨?_, ?_, h3⟩ <;> linarith [abs_le.mp hheight]
 
 /-- If `|p.fst| + a' ≤ a` and `‖p.snd‖ + b' ≤ b`, the translate by `p` of a point of the
 cylinder with radii `a'`, `b'` lies in the cylinder with radii `a`, `b`. -/
@@ -327,6 +343,20 @@ theorem mem_iff (hc : IsLipschitzChart Ω e γ K h r) {x : F} (hxC : e x ∈ nor
   rw [← e.injective.mem_set_image]
   exact ⟨fun hx => (hc.image_inter_normalCylinder.subset ⟨hx, hxC⟩).1,
     fun hx => (hc.image_inter_normalCylinder.superset ⟨hx, hxC⟩).1⟩
+
+/-- A segment of chart coordinates that stays in the cylinder and strictly above the graph
+corresponds to a segment of `Ω`. -/
+theorem segment_symm_subset (hc : IsLipschitzChart Ω e γ K h r)
+    {z w : WithLp 2 (ℝ × E)}
+    (hzw : ∀ u ∈ segment ℝ z w, u ∈ normalCylinder h r ∧ γ u.snd < u.fst) :
+    segment ℝ (e.symm z) (e.symm w) ⊆ Ω := by
+  have himage : e.symm '' segment ℝ z w = segment ℝ (e.symm z) (e.symm w) :=
+    image_segment ℝ (e.symm.toAffineEquiv : WithLp 2 (ℝ × E) →ᵃ[ℝ] F) z w
+  rw [← himage]
+  rintro _ ⟨u, hu, rfl⟩
+  obtain ⟨huC, hug⟩ := hzw u hu
+  rw [hc.mem_iff (by simpa using huC)]
+  simpa using hug
 
 /-- A point whose image lies in the cylinder of a Lipschitz chart belongs to the closure of `Ω`
 exactly when its image lies on or above the graph. -/
@@ -728,6 +758,17 @@ theorem IsLipschitzChart.isLipschitzChartWith {Omega : Set F} {L : ℝ≥0}
     Omega.IsLipschitzChartWith L e φ a b :=
   ⟨hφ, h⟩
 
+/-- A set with a centered Lipschitz boundary chart is nonempty: the graph passes through the origin
+of the chart, so the set contains the points of the cylinder directly above it. -/
+theorem IsLipschitzChartWith.nonempty {Omega : Set F} {L : ℝ≥0}
+    {e : F ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)} {φ : E → ℝ} {a b : ℝ}
+    (h : Omega.IsLipschitzChartWith L e φ a b) : Omega.Nonempty := by
+  have ha := h.2.height_pos
+  have hz : WithLp.toLp 2 (a / 2, (0 : E)) ∈ normalCylinder a b := by
+    have hneg : -a < a / 2 := by linarith
+    simp [mem_normalCylinder, ha, h.2.radius_pos, hneg]
+  exact ⟨_, h.2.symm_mem_of_mul_norm_lt_fst h.1 hz (by simpa using ha)⟩
+
 /-- A centered Lipschitz boundary chart written out as a rigid-coordinate graph condition. -/
 theorem isLipschitzChartWith_iff (Omega : Set F) (L : ℝ≥0)
     (e : F ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (φ : E → ℝ) (a b : ℝ) :
@@ -1114,18 +1155,27 @@ theorem inter_tsupport_subset_chartEpigraph
   fun _ hx => mem_chartEpigraph.2 ((h.mem_iff (hs hx.2)).1 hx.1)
 
 /-- A graph that is Lipschitz only on the tangential ball of a boundary chart can be extended
-to a global Lipschitz graph defining the same chart, with the same constant and radii. -/
+to a global Lipschitz graph defining the same chart, with the same constant and radii. The graph
+need not pass through the chart centre; see `exists_isLipschitzChartWith_of_lipschitzOnWith` for
+the normalized version. -/
+theorem exists_isLipschitzChart_of_lipschitzOnWith (ha : 0 < a) (hb : 0 < b)
+    (hφ : LipschitzOnWith L φ (ball 0 b))
+    (hgraph : ∀ z ∈ normalCylinder a b, (e.symm z ∈ Omega ↔ φ z.snd < z.fst)) :
+    ∃ ψ : E → ℝ, EqOn φ ψ (ball 0 b) ∧ Omega.IsLipschitzChart e ψ L a b := by
+  obtain ⟨ψ, hψ, heq⟩ := hφ.extend_real
+  refine ⟨ψ, heq, isLipschitzChart_of_forall_mem_iff ha hb hψ fun z hz ↦ ?_⟩
+  rw [← heq (mem_ball_zero_iff.2 (mem_normalCylinder.1 hz).2.2)]
+  exact hgraph z hz
+
+/-- A graph through the origin that is Lipschitz only on the tangential ball of a boundary chart
+can be extended to a global Lipschitz graph defining the same normalized chart, with the same
+constant and radii. -/
 theorem exists_isLipschitzChartWith_of_lipschitzOnWith (ha : 0 < a) (hb : 0 < b)
     (hφ0 : φ 0 = 0) (hφ : LipschitzOnWith L φ (ball 0 b))
     (hgraph : ∀ z ∈ normalCylinder a b, (e.symm z ∈ Omega ↔ φ z.snd < z.fst)) :
     ∃ ψ : E → ℝ, EqOn φ ψ (ball 0 b) ∧ Omega.IsLipschitzChartWith L e ψ a b := by
-  obtain ⟨ψ, hψ, heq⟩ := hφ.extend_real
-  refine ⟨ψ, heq, (isLipschitzChartWith_iff ..).mpr ⟨ha, hb, ?_, hψ, ?_⟩⟩
-  · rw [← heq (mem_ball_self hb), hφ0]
-  · intro z hz
-    rw [← heq (by simpa only [mem_ball, dist_zero_right] using
-      (mem_normalCylinder.mp hz).2.2)]
-    exact hgraph z hz
+  obtain ⟨ψ, heq, hch⟩ := exists_isLipschitzChart_of_lipschitzOnWith ha hb hφ hgraph
+  exact ⟨ψ, heq, hch.isLipschitzChartWith (by rw [← heq (mem_ball_self hb), hφ0])⟩
 
 end TauCeti
 

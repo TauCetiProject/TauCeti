@@ -54,6 +54,9 @@ fpqc topology, `μ_n`, regarded as a sheaf for `J`, is still the kernel of the `
 * `AlgebraicGeometry.Scheme.isLimitMuKernelFork`: `μ_n` is the kernel of `powHom`.
 * `AlgebraicGeometry.Scheme.isLimitMuKernelForkMap`: the same holds for every topology coarser
   than the fpqc topology, such as the étale topology.
+* `AlgebraicGeometry.Scheme.muPow`, `AlgebraicGeometry.Scheme.muIncl`: for `k ∣ m * n`, the map
+  `μ_k ⟶ μ_n`, `ζ ↦ ζ ^ m`, and for `n ∣ k`, the inclusion `μ_n ⟶ μ_k`, with their composition
+  laws.
 * `AlgebraicGeometry.Scheme.GmOverMapPullbackIso`, `AlgebraicGeometry.Scheme.muOverMapPullbackIso`:
   for `f : T ⟶ S`, the restrictions of `𝔾_m` and `μ_n` of `S` to the big site of `T` are `𝔾_m` and
   `μ_n` of `T`, compatibly with `muToGm` and `powHom`.
@@ -232,6 +235,18 @@ lemma coe_gmObjSpecEquiv_symm_apply (R : CommRingCat.{u}) (h : Spec R ⟶ S) (u 
       Γ(Spec R, ⊤)) = (Scheme.ΓSpecIso R).inv (u.toMul : R) :=
   (rfl)
 
+/-- Under `gmObjSpecEquiv`, restricting `𝔾_m` along a morphism of affine `S`-schemes induced by
+`f : R ⟶ R'` is `f` on units. -/
+lemma coe_gmObjSpecEquiv_map_apply {R R' : CommRingCat.{u}} {h : Spec R ⟶ S} {h' : Spec R' ⟶ S}
+    (g : Over.mk h' ⟶ Over.mk h) (f : R ⟶ R') (hg : g.left = Spec.map f)
+    (u : Additive Γ(Spec R, ⊤)ˣ) :
+    ((gmObjSpecEquiv S R' h' ((Gm S).obj.map g.op u)).toMul : R') =
+      f ((gmObjSpecEquiv S R h u).toMul : R) := by
+  rw [Gm_map_apply, coe_gmObjSpecEquiv_apply, coe_gmObjSpecEquiv_apply, toMul_ofMul,
+    Units.coe_map]
+  exact (congr((ΓSpecIso R').hom ($(hg).appTop (u.toMul : Γ(Spec R, ⊤))))).trans
+    congr($(ΓSpecIso_naturality f) (u.toMul : Γ(Spec R, ⊤)))
+
 /-- The `n`-th power map `𝔾_m ⟶ 𝔾_m`, `t ↦ tⁿ`. In the additive notation of `Gm` it is
 multiplication by `n`. -/
 noncomputable def powHom (n : ℕ) : Gm S ⟶ Gm S where
@@ -261,6 +276,11 @@ lemma powHom_eq_nsmul_id (n : ℕ) : powHom S n = n • 𝟙 (Gm S) := by
 @[simp]
 lemma powHom_one : powHom S 1 = 𝟙 (Gm S) := by
   rw [powHom_eq_nsmul_id, one_smul]
+
+/-- Power maps of `𝔾_m` compose by multiplying the exponents. -/
+lemma powHom_mul (m n : ℕ) : powHom S (m * n) = powHom S m ≫ powHom S n := by
+  rw [powHom_eq_nsmul_id, powHom_eq_nsmul_id, powHom_eq_nsmul_id, Preadditive.nsmul_comp,
+    Preadditive.comp_nsmul, Category.comp_id, mul_smul]
 
 /-- On an affine test scheme `Spec R`, the `n`-th power map of `𝔾_m` is `u ↦ uⁿ` on `Rˣ`,
 which is multiplication by `n` in additive notation. -/
@@ -371,6 +391,12 @@ lemma muToGm_comp_powHom (n : ℕ) : muToGm S n ≫ powHom S n = 0 := by
   ext1
   exact muPresheafι_comp_powHom S n
 
+/-- The `l`-th power map kills `μ_k` whenever `k ∣ l`. -/
+@[reassoc]
+lemma muToGm_comp_powHom_of_dvd {k l : ℕ} (h : k ∣ l) : muToGm S k ≫ powHom S l = 0 := by
+  obtain ⟨c, rfl⟩ := h
+  rw [powHom_mul, muToGm_comp_powHom_assoc, zero_comp]
+
 /-- `μ_n` is the kernel of the `n`-th power map `𝔾_m ⟶ 𝔾_m`. -/
 noncomputable def isLimitMuKernelFork (n : ℕ) :
     IsLimit (KernelFork.ofι (muToGm S n) (muToGm_comp_powHom S n)) :=
@@ -393,6 +419,109 @@ lemma isZero_mu_one : IsZero (mu S 1) :=
   IsZero.of_full_of_faithful_of_isZero (sheafToPresheaf _ _) _ <|
     Functor.isZero _ fun T ↦
       AddCommGrpCat.isZero_of_subsingleton (.of (Additive (rootsOfUnity 1 Γ(T.unop.left, ⊤))))
+
+section Transition
+
+/-! ### Maps between the sheaves of roots of unity
+
+The kernel property of `μ_n` gives the maps `μ_k ⟶ μ_n`, `ζ ↦ ζ ^ m`, for `k ∣ m * n`, and the
+inclusions `μ_n ⟶ μ_k` for `n ∣ k`. A map into `μ_n` is determined by its composite with the
+inclusion `μ_n ⟶ 𝔾_m` (`mu_hom_ext`), which gives their composition laws. -/
+
+variable {k l n p : ℕ}
+
+/-- Two maps into `μ_n` agree when they agree after the inclusion `μ_n ⟶ 𝔾_m`. -/
+lemma mu_hom_ext {F : Sheaf (fpqcTopology.over S) AddCommGrpCat.{u}} {f g : F ⟶ mu S n}
+    (h : f ≫ muToGm S n = g ≫ muToGm S n) : f = g :=
+  Fork.IsLimit.hom_ext (isLimitMuKernelFork S n) h
+
+/-- For `k ∣ m * n`, the map `μ_k ⟶ μ_n`, `ζ ↦ ζ ^ m`: the factorisation of `u ↦ u ^ m` on
+`μ_k ⊂ 𝔾_m` through the kernel `μ_n` of the `n`-th power map. -/
+noncomputable def muPow (m : ℕ) (h : k ∣ m * n) : mu S k ⟶ mu S n :=
+  (isLimitMuKernelFork S n).lift (KernelFork.ofι (muToGm S k ≫ powHom S m)
+    (by rw [Category.assoc, ← powHom_mul, muToGm_comp_powHom_of_dvd S h]))
+
+/-- The map `ζ ↦ ζ ^ m` followed by the inclusion of `μ_n` is `u ↦ u ^ m` on `μ_k ⊂ 𝔾_m`. -/
+@[reassoc (attr := simp)]
+lemma muPow_comp_muToGm (m : ℕ) (h : k ∣ m * n) :
+    muPow S m h ≫ muToGm S n = muToGm S k ≫ powHom S m :=
+  Fork.IsLimit.lift_ι _
+
+/-- For `n ∣ k`, the inclusion `μ_n ⟶ μ_k`: the factorisation of `μ_n ⊂ 𝔾_m` through the kernel
+`μ_k` of the `k`-th power map. -/
+noncomputable def muIncl (h : n ∣ k) : mu S n ⟶ mu S k :=
+  (isLimitMuKernelFork S k).lift (KernelFork.ofι (muToGm S n) (muToGm_comp_powHom_of_dvd S h))
+
+/-- The inclusion `μ_n ⟶ μ_k` is compatible with the inclusions into `𝔾_m`. -/
+@[reassoc (attr := simp)]
+lemma muIncl_comp_muToGm (h : n ∣ k) : muIncl S h ≫ muToGm S k = muToGm S n :=
+  Fork.IsLimit.lift_ι _
+
+/-- On sections over an `S`-scheme `T`, the map `μ_k ⟶ μ_n` raises a root of unity to the
+`m`-th power. -/
+@[simp]
+lemma coe_muPow_app_apply (m : ℕ) (h : k ∣ m * n) (T : Over S)
+    (ζ : Additive (rootsOfUnity k Γ(T.left, ⊤))) :
+    ((Additive.toMul (α := rootsOfUnity n Γ(T.left, ⊤)) ((muPow S m h).hom.app (op T) ζ) :
+      Γ(T.left, ⊤)ˣ)) = (ζ.toMul : Γ(T.left, ⊤)ˣ) ^ m :=
+  -- By `muToGm_app_apply` and `powHom_app_apply` (both `rfl`), this is the factorisation
+  -- `muPow_comp_muToGm` evaluated at `ζ`.
+  congrArg Additive.toMul congr($(muPow_comp_muToGm S m h).hom.app (op T) ζ)
+
+/-- On sections over an `S`-scheme `T`, the inclusion `μ_n ⟶ μ_k` regards an `n`-th root of
+unity as a `k`-th root of unity. -/
+@[simp]
+lemma coe_muIncl_app_apply (h : n ∣ k) (T : Over S)
+    (ζ : Additive (rootsOfUnity n Γ(T.left, ⊤))) :
+    ((Additive.toMul (α := rootsOfUnity k Γ(T.left, ⊤)) ((muIncl S h).hom.app (op T) ζ) :
+      Γ(T.left, ⊤)ˣ)) = (ζ.toMul : Γ(T.left, ⊤)ˣ) :=
+  -- By `muToGm_app_apply` (`rfl`), this is the factorisation `muIncl_comp_muToGm` evaluated at
+  -- `ζ`.
+  congrArg Additive.toMul congr($(muIncl_comp_muToGm S h).hom.app (op T) ζ)
+
+/-- Power maps between roots of unity compose by multiplying the exponents. -/
+@[reassoc (attr := simp)]
+lemma muPow_comp_muPow (m m' : ℕ) (h : k ∣ m * n) (h' : n ∣ m' * p) :
+    muPow S m h ≫ muPow S m' h' =
+      muPow S (m * m') (h.trans ((mul_dvd_mul_left m h').trans (mul_assoc m m' p).symm.dvd)) :=
+  mu_hom_ext S (by simp [powHom_mul])
+
+/-- Inclusions of roots of unity compose to the inclusion. -/
+@[reassoc (attr := simp)]
+lemma muIncl_comp_muIncl (h : n ∣ k) (h' : k ∣ l) :
+    muIncl S h ≫ muIncl S h' = muIncl S (h.trans h') :=
+  mu_hom_ext S (by simp)
+
+/-- The inclusion of `μ_n` into itself is the identity. -/
+@[simp]
+lemma muIncl_self (h : n ∣ n) : muIncl S h = 𝟙 (mu S n) :=
+  mu_hom_ext S (by simp)
+
+/-- The map `ζ ↦ ζ ^ 1` from `μ_k` to `μ_n` is the inclusion. -/
+@[simp]
+lemma muPow_one (h : k ∣ 1 * n) : muPow S 1 h = muIncl S (h.trans (one_mul n).dvd) :=
+  mu_hom_ext S (by simp)
+
+/-- The inclusion `μ_n ⟶ μ_k` followed by `ζ ↦ ζ ^ m` is `ζ ↦ ζ ^ m` on `μ_n`. -/
+@[reassoc (attr := simp)]
+lemma muIncl_comp_muPow (m : ℕ) (h : n ∣ k) (h' : k ∣ m * p) :
+    muIncl S h ≫ muPow S m h' = muPow S m (h.trans h') :=
+  mu_hom_ext S (by simp)
+
+/-- The map `ζ ↦ ζ ^ m` followed by the inclusion `μ_n ⟶ μ_l` is `ζ ↦ ζ ^ m` into `μ_l`. -/
+@[reassoc (attr := simp)]
+lemma muPow_comp_muIncl (m : ℕ) (h : k ∣ m * n) (h' : n ∣ l) :
+    muPow S m h ≫ muIncl S h' = muPow S m (h.trans (mul_dvd_mul_left m h')) :=
+  mu_hom_ext S (by simp)
+
+/-- On `μ_n`, the map `ζ ↦ ζ ^ m` is multiplication by `m` in additive notation. In particular,
+for `k = m * n`, the inclusion `μ_n ⟶ μ_k` followed by `ζ ↦ ζ ^ m` is multiplication by `m`. -/
+lemma muPow_eq_nsmul_id (m : ℕ) (h : n ∣ m * n) : muPow S m h = m • 𝟙 (mu S n) :=
+  mu_hom_ext S (by
+    rw [muPow_comp_muToGm, powHom_eq_nsmul_id, Preadditive.nsmul_comp, Preadditive.comp_nsmul,
+      Category.comp_id, Category.id_comp])
+
+end Transition
 
 section OverMapPullback
 

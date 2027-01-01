@@ -314,7 +314,7 @@ function `x₀ χ`. -/
 private theorem energyFormH1_jumpCoefficient_contDiffSMul_eq
     {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))} {χ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
     (hχ : ContDiff ℝ ∞ χ) (hχc : HasCompactSupport χ)
-    (hχΩ : tsupport χ ⊆ (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))) {N : ℝ} (hN : 0 ≤ N)
+    (hχΩ : tsupport χ ⊆ (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))) {N : ℝ}
     (hχN : ∀ x ∈ Omega, |χ x| ≤ N) (hgradN : ∀ x ∈ Omega, ‖∇ χ x‖ ≤ N)
     {u : W1p volume Omega 2}
     (huv : W1p.value u =ᵐ[volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))]
@@ -322,7 +322,7 @@ private theorem energyFormH1_jumpCoefficient_contDiffSMul_eq
     (hug : W1p.gradient u =ᵐ[volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))]
       fun x => (if 0 < x 0 then 1 else 2 : ℝ)⁻¹ • EuclideanSpace.single 0 1)
     (v : W1p0 volume Omega 2) :
-    energyFormH1 (jumpCoefficient n) 0 0 (W1p.contDiffSMul χ hχ hN hχN hgradN u)
+    energyFormH1 (jumpCoefficient n) 0 0 (W1p.contDiffSMul χ hχ hχN hgradN u)
       (v : W1p volume Omega 2) =
       ∫ x in Omega, -Δ (fun y : EuclideanSpace ℝ (Fin (n + 1)) => y 0 * χ y) x *
         W1p.value (v : W1p volume Omega 2) x := by
@@ -335,10 +335,10 @@ private theorem energyFormH1_jumpCoefficient_contDiffSMul_eq
   -- The flux of `χ u` is `∇φ`.
   have hflux : ∀ᵐ x ∂volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))),
       matrixBilinearForm (jumpCoefficient n x) (W1p.gradient (v : W1p volume Omega 2) x)
-        (W1p.gradient (W1p.contDiffSMul χ hχ hN hχN hgradN u) x) =
+        (W1p.gradient (W1p.contDiffSMul χ hχ hχN hgradN u) x) =
       ⟪∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x,
         W1p.gradient (v : W1p volume Omega 2) x⟫_ℝ := by
-    filter_upwards [W1p.gradient_contDiffSMul_ae hχ hN hχN hgradN u, huv, hug] with x h1 h2 h3
+    filter_upwards [W1p.gradient_contDiffSMul_ae hχ hχN hgradN u, huv, hug] with x h1 h2 h3
     rw [matrixBilinearForm_jumpCoefficient_apply, h1, h2, h3, hφ,
       gradient_fun_mul (f := fun y : EuclideanSpace ℝ (Fin (n + 1)) => y 0) (by fun_prop)
         ((hχ.differentiable (by simp)) x),
@@ -382,12 +382,12 @@ theorem exists_w1p0_forall_energyFormH1_jumpCoefficient_eq_inner_and_value_eq_ju
           x ∈ K → W1p.value (u₀ : W1p volume Omega 2) x = jumpSolution n x := by
   -- A smooth cutoff `χ`, equal to one near `K` and compactly supported in `Ω`.
   obtain ⟨χ, hχ, -, hχ1, hχc, hχΩ⟩ := hK.exists_contDiff_cutoff_eventuallyEq_one Omega.isOpen hKΩ
-  obtain ⟨N, hN, hχN, hgradN⟩ := (hχ.of_le (by simp)).exists_abs_le_and_norm_gradient_le hχc
+  obtain ⟨N, -, hχN, hgradN⟩ := (hχ.of_le (by simp)).exists_abs_le_and_norm_gradient_le hχc
   -- The jump solution `u = x₀ / κ` and its cutoff `u₀ = χ u ∈ H¹₀(Ω)`.
   obtain ⟨u, huv, hug⟩ := exists_w1p_value_gradient_ae_eq_jumpSolution (n := n) (p := 2)
     ENNReal.ofNat_ne_top hb
   have hmem := W1p.contDiffSMul_mem_w1p0Submodule_of_hasCompactSupport (p := 2) (by norm_num) hχ
-    hN (fun x _ => hχN x) (fun x _ => hgradN x) hχc hχΩ u
+    (fun x _ => hχN x) (fun x _ => hgradN x) hχc hχΩ u
   -- The forcing `f = -Δ(x₀ χ) ∈ L²(Ω)`.
   have hφ : ContDiff ℝ 2 fun y : EuclideanSpace ℝ (Fin (n + 1)) => y 0 * χ y :=
     (EuclideanSpace.proj (0 : Fin (n + 1)) : EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] ℝ).contDiff.mul
@@ -399,12 +399,12 @@ theorem exists_w1p0_forall_energyFormH1_jumpCoefficient_eq_inner_and_value_eq_ju
     (hφ.continuous_laplacian.neg.memLp_of_hasCompactSupport hc.laplacian.neg).restrict _
   refine ⟨⟨_, hmem⟩, hf.toLp _, fun v => ?_, ?_⟩
   · rw [W1p0.valueL_apply, ← dirichletForcing_apply, dirichletForcing_apply_eq_setIntegral]
-    refine (energyFormH1_jumpCoefficient_contDiffSMul_eq hχ hχc hχΩ hN (fun x _ => hχN x)
+    refine (energyFormH1_jumpCoefficient_contDiffSMul_eq hχ hχc hχΩ (fun x _ => hχN x)
       (fun x _ => hgradN x) huv hug v).trans (setIntegral_congr_ae Omega.isOpen.measurableSet ?_)
     filter_upwards [(ae_restrict_iff' Omega.isOpen.measurableSet).1 hf.coeFn_toLp] with x hx hxΩ
     rw [hx hxΩ]
   · -- On `K`, the cutoff is one.
-    filter_upwards [W1p.value_contDiffSMul_ae hχ hN (fun x _ => hχN x) (fun x _ => hgradN x) u,
+    filter_upwards [W1p.value_contDiffSMul_ae hχ (fun x _ => hχN x) (fun x _ => hgradN x) u,
       huv] with x h1 h2 hxK
     rw [h1, h2, (hχ1 x hxK).self_of_nhds, one_smul]
 

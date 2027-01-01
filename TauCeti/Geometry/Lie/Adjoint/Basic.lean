@@ -43,8 +43,24 @@ The construction works over any nontrivially normed field. Its differential only
   left-invariant vector field of `X` at `g` is the right-invariant vector field of `Ad_g X` at `g`;
   `GroupLieAlgebra.mulRightInvariantVectorFieldEquiv_symm_mulInvariantVectorField` states this after
   translation back to the identity.
+* `TauCeti.Lie.continuous_uncurry_adjointContinuousLinearMap`: the tangent adjoint action is
+  jointly continuous for a `C¹` Lie group.
+* `GroupLieAlgebra.continuous_adjointContinuousLinearMap_apply`: the adjoint action on a fixed Lie
+  algebra element is continuous in the group element.
+* `Module.Basis.continuous_repr_adjoint`: for a finite-dimensional Lie algebra over a complete
+  field, the coordinates of `Ad_g X` in a basis are continuous in `g`.
+* `TauCeti.Lie.mfderiv_mul_left_mulRightInvariantVectorField`: left translation by `g` carries the
+  right-invariant vector field of `X` to that of `Ad_g X`.
 * `TauCeti.Lie.mfderiv_mul_left_mfderiv_inv`: translated back to the identity, the derivative of
   inversion at `g` is `-Ad_g`.
+* `TauCeti.Lie.mulRightInvariantVectorFieldEquiv_symm_mfderiv_mul`: the product rule for
+  right-translated derivatives.
+* `TauCeti.Lie.mulRightInvariantVectorFieldEquiv_symm_mfderiv_inv`: the right-translated derivative
+  of an inverse.
+* `TauCeti.Lie.mfderiv_mul_mul_inv`: the derivative of `(g, t) ↦ g t g⁻¹` on `G × G`.
+* `HasMFDerivAt.inv_mul_of_hasMFDerivAt_mulRightInvariantVectorField`: the quotient of
+  two solutions of right-invariant group equations has right-translated velocity
+  `Ad_(γ₁ t)⁻¹ (a₂ - a₁)`, where `a₁` and `a₂` are their right-translated velocities at `t`.
 * `TauCeti.Lie.adjointContinuousLinearMap_lie`: the differential preserves the Lie bracket.
 * `TauCeti.Lie.skew_of_eq_lie`, `TauCeti.Lie.leibniz_of_eq_lie`,
   `TauCeti.Lie.adjointContinuousLinearMap_apply_of_eq_lie`: the bracket, read as a continuous
@@ -56,6 +72,8 @@ The construction works over any nontrivially normed field. Its differential only
   form.
 * `MonoidHom.groupLieAlgebraMap_adjointContinuousLinearMap`: a homomorphism intertwines the
   adjoint actions of its differential at the identity, `dφ (Ad_k ξ) = Ad_{φ k} (dφ ξ)`.
+* `MonoidHom.adjointContinuousLinearMap_groupLieAlgebraMap_of_commute`: `Ad_g` fixes the image of
+  that differential when `g` commutes with the values of the homomorphism.
 * `MonoidHom.symm_adjointContinuousLinearMap_of_groupLieAlgebraMap_eq`: when that differential is
   a linear equivalence `e`, its inverse intertwines the adjoint actions the other way.
 * `MonoidHom.mvfderiv_adjointContinuousLinearMap`: for a homomorphism `φ` into a normed algebra,
@@ -234,6 +252,31 @@ theorem _root_.MonoidHom.groupLieAlgebraMap_adjointContinuousLinearMap
   exact (DFunLike.congr_fun (mfderiv_congr (I := J) (I' := I) hfun) ξ).trans <|
     hcomp'.trans (adjointContinuousLinearMap_apply (I := I) (φ k) _).symm
 
+/-- **The adjoint action of an element commuting with a homomorphism.** If `g` commutes with every
+value of a homomorphism `φ : K →* G`, then `Ad_g (dφ ξ) = dφ ξ`, where `dφ` is the differential of
+`φ` at the identity (zero if `φ` is not differentiable there). -/
+theorem _root_.MonoidHom.adjointContinuousLinearMap_groupLieAlgebraMap_of_commute
+    {F HK : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] [TopologicalSpace HK]
+    {J : ModelWithCorners 𝕜 F HK} {K : Type*} [TopologicalSpace K] [ChartedSpace HK K] [Group K]
+    (φ : K →* G) {g : G} (hg : ∀ k, Commute g (φ k)) (ξ : GroupLieAlgebra J K) :
+    adjointContinuousLinearMap (I := I) g (φ.groupLieAlgebraMap J I ξ) =
+      φ.groupLieAlgebraMap J I ξ := by
+  by_cases hφ : MDifferentiableAt J I φ 1
+  swap
+  · simp only [MonoidHom.groupLieAlgebraMap_apply, mfderiv_zero_of_not_mdifferentiableAt hφ,
+      zero_apply]
+    exact map_zero _
+  -- Differentiate `conj_g ∘ φ = φ` at the identity.
+  have hfun : conjDiffeomorph (I := I) (n := 1) g ∘ φ = φ := by
+    funext k
+    simp [(hg k).eq]
+  have hcomp := mfderiv_comp_apply_of_eq (1 : K)
+    ((conjDiffeomorph (I := I) (n := 1) g).mdifferentiable one_ne_zero 1) hφ (map_one φ) ξ
+  rw [MonoidHom.groupLieAlgebraMap_apply]
+  -- As above, a rewrite would change the base point of a `TangentSpace` type.
+  exact (adjointContinuousLinearMap_apply (I := I) g _).trans <|
+    hcomp.symm.trans (DFunLike.congr_fun (mfderiv_congr (I := J) (I' := I) hfun) ξ)
+
 /-- **The inverse of an invertible differential intertwines the adjoint actions.** If the
 differential at the identity of a homomorphism `φ : K →* G` is a continuous linear equivalence `e`,
 then `e⁻¹ (Ad_{φ k} η) = Ad_k (e⁻¹ η)`. -/
@@ -407,6 +450,20 @@ theorem mulInvariantVectorField_eq_mulRightInvariantVectorField_adjoint
   · exact (contMDiff_mul_right (I := I) (n := 1) (a := g)).contMDiffAt.mdifferentiableAt hreg
   · exact ((conjDiffeomorph (I := I) (n := 1) g).mdifferentiable hreg) _
 
+/-- The derivative of left translation by `g` transports the right-invariant vector field
+generated by `X` to the one generated by its adjoint image `Ad_g X`. -/
+theorem mfderiv_mul_left_mulRightInvariantVectorField (g x : G) (X : GroupLieAlgebra I G) :
+    mfderiv I I (g * ·) x (mulRightInvariantVectorField X x) =
+      mulRightInvariantVectorField (adjointContinuousLinearMap (I := I) g X) (g * x) := by
+  -- At `x` the right-invariant field of `X` is the left-invariant field of `Y = Ad_{x⁻¹} X`, which
+  -- left translation preserves.
+  obtain ⟨Y, rfl⟩ : ∃ Y, adjointContinuousLinearMap (I := I) x Y = X :=
+    ⟨_, adjointContinuousLinearMap_adjointContinuousLinearMap_inv x X⟩
+  rw [← mulInvariantVectorField_eq_mulRightInvariantVectorField_adjoint,
+    mfderiv_mul_left_mulInvariantVectorField,
+    mulInvariantVectorField_eq_mulRightInvariantVectorField_adjoint,
+    adjointContinuousLinearMap_mul, ContinuousLinearMap.comp_apply]
+
 /-- Translated back to the identity from the right, the left-invariant vector field of `X` takes
 the value `Ad_g X` at `g`. -/
 theorem _root_.GroupLieAlgebra.mulRightInvariantVectorFieldEquiv_symm_mulInvariantVectorField
@@ -415,6 +472,33 @@ theorem _root_.GroupLieAlgebra.mulRightInvariantVectorFieldEquiv_symm_mulInvaria
       adjointContinuousLinearMap (I := I) g X := by
   rw [ContinuousLinearEquiv.symm_apply_eq, mulRightInvariantVectorFieldEquiv_apply,
     mulInvariantVectorField_eq_mulRightInvariantVectorField_adjoint]
+
+/-- The adjoint action `(g, X) ↦ Ad_g X` of a `C¹` Lie group is jointly continuous. -/
+theorem continuous_uncurry_adjointContinuousLinearMap :
+    Continuous fun p : G × GroupLieAlgebra I G ↦ adjointContinuousLinearMap (I := I) p.1 p.2 := by
+  -- Translate the left-invariant field of `X` at `g` back to the identity on the right.
+  -- Both field maps use `E` for the Lie algebra, which is definitionally the same space.
+  have h := (TauCeti.contMDiff_mulRightInvariantVectorFieldEquiv_symm (I := I) (G := G)
+    (m := 0) (n := 1) (by simp)).continuous.comp
+      (contMDiff_mulInvariantVectorField_modelSpace (m := 0) (n := 1) (by simp)).continuous
+  exact (h.comp continuous_swap).congr fun p ↦
+    GroupLieAlgebra.mulRightInvariantVectorFieldEquiv_symm_mulInvariantVectorField p.2 p.1
+
+/-- The adjoint action on a fixed Lie algebra element is continuous in the group element. -/
+theorem _root_.GroupLieAlgebra.continuous_adjointContinuousLinearMap_apply
+    (X : GroupLieAlgebra I G) :
+    Continuous fun g : G ↦ adjointContinuousLinearMap (I := I) g X :=
+  (continuous_uncurry_adjointContinuousLinearMap (I := I) (G := G)).comp
+    (continuous_id.prodMk continuous_const)
+
+/-- For a finite-dimensional Lie algebra over a complete field, the coordinates of `Ad_g X` in
+a basis are continuous in `g`. -/
+theorem _root_.Module.Basis.continuous_repr_adjoint [CompleteSpace 𝕜] [FiniteDimensional 𝕜 E]
+    {ι : Type*}
+    (b : Module.Basis ι 𝕜 (GroupLieAlgebra I G)) (X : GroupLieAlgebra I G) (i : ι) :
+    Continuous fun g : G ↦ b.repr (adjointContinuousLinearMap (I := I) g X) i :=
+  (LinearMap.continuous_of_finiteDimensional (b.coord i)).comp
+    X.continuous_adjointContinuousLinearMap_apply
 
 /-- Pullback through inverse conjugation is the derivative of forward conjugation. -/
 theorem mpullback_conjugation (g x : G) (V : ∀ y : G, TangentSpace I y) :
@@ -484,6 +568,135 @@ theorem mfderiv_mul_left_mfderiv_inv (g : G) (v : TangentSpace I g) :
     -- the model space `E` with its negation.
     rfl
   rwa [inv_inv] at key
+
+section RightTranslated
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  {K : Type*} [TopologicalSpace K] {J : ModelWithCorners 𝕜 F K}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace K M] {f h : M → G} {x : M}
+
+/-- **The product rule for right-translated derivatives.** Write `δf = df · f⁻¹` for the derivative
+of a map `f : M → G` translated back to the Lie algebra from the right. Then
+`δ(f h) = δf + Ad(f) δh`. -/
+theorem mulRightInvariantVectorFieldEquiv_symm_mfderiv_mul (hf : MDifferentiableAt J I f x)
+    (hh : MDifferentiableAt J I h x) (v : TangentSpace J x) :
+    (mulRightInvariantVectorFieldEquiv I (f x * h x)).symm
+        (mfderiv J I (fun y ↦ f y * h y) x v) =
+      (mulRightInvariantVectorFieldEquiv I (f x)).symm (mfderiv J I f x v) +
+        adjointContinuousLinearMap (I := I) (f x)
+          ((mulRightInvariantVectorFieldEquiv I (h x)).symm (mfderiv J I h x v)) := by
+  obtain ⟨X, hX⟩ := (mulRightInvariantVectorFieldEquiv I (f x)).surjective (mfderiv J I f x v)
+  obtain ⟨Y, hY⟩ := (mulRightInvariantVectorFieldEquiv I (h x)).surjective (mfderiv J I h x v)
+  have hmul : MDifferentiableAt (I.prod I) I (fun q : G × G ↦ q.1 * q.2) (f x, h x) :=
+    (contMDiff_mul I 1).mdifferentiableAt one_ne_zero
+  have key : mfderiv J I (fun y ↦ f y * h y) x v =
+      mulRightInvariantVectorFieldEquiv I (f x * h x)
+        (X + adjointContinuousLinearMap (I := I) (f x) Y) := by
+    have hcomp := mfderiv_comp_apply x (g := fun q : G × G ↦ q.1 * q.2)
+      (f := fun y ↦ (f y, h y)) hmul (hf.prodMk hh) v
+    refine hcomp.trans ?_
+    rw [mfderiv_prodMk hf hh, mfderiv_prod_eq_add_apply hmul, map_add]
+    refine congrArg₂ (· + ·) ?_ ?_
+    · refine (congrArg (mfderiv I I (· * h x) (f x)) hX.symm).trans ?_
+      rw [mulRightInvariantVectorFieldEquiv_apply, mulRightInvariantVectorFieldEquiv_apply,
+        mfderiv_mul_right_mulRightInvariantVectorField]
+    · refine (congrArg (mfderiv I I (f x * ·) (h x)) hY.symm).trans ?_
+      rw [mulRightInvariantVectorFieldEquiv_apply, mulRightInvariantVectorFieldEquiv_apply,
+        mfderiv_mul_left_mulRightInvariantVectorField]
+  rw [key, ← hX, ← hY]
+  simp only [ContinuousLinearEquiv.symm_apply_apply]
+
+/-- **The right-translated derivative of an inverse**: with `δf = df · f⁻¹`,
+`δ(f⁻¹) = -Ad(f⁻¹) δf`. -/
+theorem mulRightInvariantVectorFieldEquiv_symm_mfderiv_inv (hf : MDifferentiableAt J I f x)
+    (v : TangentSpace J x) :
+    (mulRightInvariantVectorFieldEquiv I (f x)⁻¹).symm (mfderiv J I (fun y ↦ (f y)⁻¹) x v) =
+      -adjointContinuousLinearMap (I := I) (f x)⁻¹
+        ((mulRightInvariantVectorFieldEquiv I (f x)).symm (mfderiv J I f x v)) := by
+  have hinv : MDifferentiableAt J I (fun y ↦ (f y)⁻¹) x :=
+    ((contMDiff_inv I 1).mdifferentiableAt one_ne_zero).comp x hf
+  -- Differentiate `f⁻¹ f = 1` with the product rule.
+  have h := mulRightInvariantVectorFieldEquiv_symm_mfderiv_mul hinv hf v
+  have hconst : (fun y ↦ (f y)⁻¹ * f y) = fun _ ↦ (1 : G) := funext fun y ↦ inv_mul_cancel _
+  rw [hconst, mfderiv_const] at h
+  -- The left-hand side of `h` is a linear map at the value of a zero derivative. That derivative
+  -- has values in the tangent space at `1`, not at `(f x)⁻¹ * f x`; both are by definition the
+  -- model space `E`, but `zero_apply` does not rewrite across the change of base point.
+  exact eq_neg_of_add_eq_zero_left (h.symm.trans (map_zero _))
+
+/-- **The derivative of conjugation in both variables.** At `(g, t)`, the map `(g, t) ↦ g t g⁻¹`
+carries the pair of the left-invariant vectors of `X` and `Y` to the left-invariant vector of
+`Ad g (Ad t⁻¹ X - X + Y)`. -/
+theorem mfderiv_mul_mul_inv (g t : G) (X Y : GroupLieAlgebra I G) :
+    mfderiv (I.prod I) I (fun p : G × G ↦ p.1 * p.2 * p.1⁻¹) (g, t)
+        (mulInvariantVectorField X g, mulInvariantVectorField Y t) =
+      mulInvariantVectorField (adjointContinuousLinearMap (I := I) g
+        (adjointContinuousLinearMap (I := I) t⁻¹ X - X + Y)) (g * t * g⁻¹) := by
+  have hfst : MDifferentiableAt (I.prod I) I (Prod.fst : G × G → G) (g, t) := mdifferentiableAt_fst
+  have hsnd : MDifferentiableAt (I.prod I) I (Prod.snd : G × G → G) (g, t) := mdifferentiableAt_snd
+  have hmul : MDifferentiableAt (I.prod I) I (fun p : G × G ↦ p.1 * p.2) (g, t) :=
+    (contMDiff_mul I 1).mdifferentiableAt one_ne_zero
+  have hinv : MDifferentiableAt (I.prod I) I (fun p : G × G ↦ p.1⁻¹) (g, t) :=
+    ((contMDiff_inv I 1).mdifferentiableAt one_ne_zero).comp (g, t) hfst
+  apply (mulRightInvariantVectorFieldEquiv I (g * t * g⁻¹)).symm.injective
+  rw [GroupLieAlgebra.mulRightInvariantVectorFieldEquiv_symm_mulInvariantVectorField]
+  -- The right-translated derivatives of the two coordinates.
+  have hg : (mulRightInvariantVectorFieldEquiv I g).symm (mfderiv (I.prod I) I Prod.fst (g, t)
+      (mulInvariantVectorField X g, mulInvariantVectorField Y t)) =
+        adjointContinuousLinearMap (I := I) g X := by
+    rw [mfderiv_fst]
+    exact GroupLieAlgebra.mulRightInvariantVectorFieldEquiv_symm_mulInvariantVectorField X g
+  have ht : (mulRightInvariantVectorFieldEquiv I t).symm (mfderiv (I.prod I) I Prod.snd (g, t)
+      (mulInvariantVectorField X g, mulInvariantVectorField Y t)) =
+        adjointContinuousLinearMap (I := I) t Y := by
+    rw [mfderiv_snd]
+    exact GroupLieAlgebra.mulRightInvariantVectorFieldEquiv_symm_mulInvariantVectorField Y t
+  -- The product rule for the right-translated derivatives of the three factors.
+  refine (mulRightInvariantVectorFieldEquiv_symm_mfderiv_mul hmul hinv _).trans ?_
+  refine (congrArg₂ (· + ·)
+    ((mulRightInvariantVectorFieldEquiv_symm_mfderiv_mul hfst hsnd _).trans
+      (congrArg₂ (· + ·) hg (congrArg _ ht)))
+    (congrArg _ ((mulRightInvariantVectorFieldEquiv_symm_mfderiv_inv hfst _).trans
+      (congrArg (fun Z ↦ -adjointContinuousLinearMap (I := I) g⁻¹ Z) hg)))).trans ?_
+  simp only [adjointContinuousLinearMap_mul, ContinuousLinearMap.comp_apply, map_add, map_sub,
+    map_neg, adjointContinuousLinearMap_inv_adjointContinuousLinearMap,
+    adjointContinuousLinearMap_adjointContinuousLinearMap_inv]
+  abel
+
+/-- **The velocity of a quotient of two solutions.** If at time `t` the curves `γ₁` and `γ₂` have
+velocities `dR_(γ₁ t) a₁` and `dR_(γ₂ t) a₂`, then `γ₁⁻¹ γ₂` has velocity `dR_g b` at its value `g`,
+with `b = Ad_(γ₁ t)⁻¹ (a₂ - a₁)`. -/
+theorem _root_.HasMFDerivAt.inv_mul_of_hasMFDerivAt_mulRightInvariantVectorField
+    {γ₁ γ₂ : 𝕜 → G} {t : 𝕜} {a₁ a₂ : GroupLieAlgebra I G}
+    (h₁ : HasMFDerivAt 𝓘(𝕜, 𝕜) I γ₁ t
+      ((1 : 𝕜 →L[𝕜] 𝕜).smulRight (mulRightInvariantVectorField a₁ (γ₁ t))))
+    (h₂ : HasMFDerivAt 𝓘(𝕜, 𝕜) I γ₂ t
+      ((1 : 𝕜 →L[𝕜] 𝕜).smulRight (mulRightInvariantVectorField a₂ (γ₂ t)))) :
+    HasMFDerivAt 𝓘(𝕜, 𝕜) I (fun u ↦ (γ₁ u)⁻¹ * γ₂ u) t
+      ((1 : 𝕜 →L[𝕜] 𝕜).smulRight (mulRightInvariantVectorField
+        (adjointContinuousLinearMap (I := I) (γ₁ t)⁻¹ (a₂ - a₁)) ((γ₁ t)⁻¹ * γ₂ t))) := by
+  have hi : MDifferentiableAt 𝓘(𝕜, 𝕜) I (fun u ↦ (γ₁ u)⁻¹) t :=
+    ((contMDiff_inv I 1).mdifferentiableAt one_ne_zero).comp t h₁.mdifferentiableAt
+  have hq : MDifferentiableAt 𝓘(𝕜, 𝕜) I (fun u ↦ (γ₁ u)⁻¹ * γ₂ u) t :=
+    ((contMDiff_mul I 1).mdifferentiableAt one_ne_zero).comp t (hi.prodMk h₂.mdifferentiableAt)
+  refine hq.hasMFDerivAt.congr_mfderiv (ContinuousLinearMap.ext_ring ?_)
+  -- Compute both velocities in the Lie algebra by right translation.
+  have hv {γ : 𝕜 → G} {a : GroupLieAlgebra I G}
+      (h : HasMFDerivAt 𝓘(𝕜, 𝕜) I γ t
+        ((1 : 𝕜 →L[𝕜] 𝕜).smulRight (mulRightInvariantVectorField a (γ t)))) :
+      (mulRightInvariantVectorFieldEquiv I (γ t)).symm (mfderiv 𝓘(𝕜, 𝕜) I γ t (1 : 𝕜)) = a := by
+    rw [ContinuousLinearEquiv.symm_apply_eq, mulRightInvariantVectorFieldEquiv_apply, h.mfderiv]
+    erw [ContinuousLinearMap.smulRight_one_eq_toSpanSingleton,
+      ContinuousLinearMap.toSpanSingleton_apply_one]
+  erw [ContinuousLinearMap.smulRight_one_eq_toSpanSingleton,
+    ContinuousLinearMap.toSpanSingleton_apply_one]
+  rw [← mulRightInvariantVectorFieldEquiv_apply, ← ContinuousLinearEquiv.symm_apply_eq]
+  -- Match the tangent space at t with the scalar field in the two derivative rules.
+  erw [mulRightInvariantVectorFieldEquiv_symm_mfderiv_mul hi h₂.mdifferentiableAt (1 : 𝕜),
+    mulRightInvariantVectorFieldEquiv_symm_mfderiv_inv h₁.mdifferentiableAt (1 : 𝕜)]
+  rw [hv h₁, hv h₂, map_sub, sub_eq_neg_add]
+
+end RightTranslated
 
 end Differential
 

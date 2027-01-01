@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.FormalScheme.Coherent
+public import TauCeti.AlgebraicGeometry.FormalScheme.Coherent.Basic
 public import TauCeti.AlgebraicGeometry.FormalScheme.FormalSupport
 
 import TauCeti.CategoryTheory.ObjectProperty.Extensions
@@ -17,10 +17,10 @@ Let `X` be a formal scheme and `Y = V(𝒥)` the closed formal subscheme cut out
 `𝒥`. The coherent `𝒪_X`-modules formally supported on `Y`, that is, locally killed by a power of
 `𝒥`, form a full subcategory `Coh_Y(X)` of the `𝒪_X`-modules
 (`TauCeti.FormalScheme.IdealSheafData.cohSupported`). It contains zero and is closed under
-cokernels and finite direct sums. If `𝒪_X` is a coherent sheaf of rings, for instance if `X` is
-locally noetherian, it is also closed under kernels, so that `Coh_Y(X)` is an abelian category whose
-inclusion in the `𝒪_X`-modules is exact. As a subcategory of `Coh(X)` it is then a Serre
-subcategory, since formal support is a Serre class.
+cokernels, extensions and finite direct sums. If `𝒪_X` is a coherent sheaf of rings, for instance if
+`X` is locally noetherian, it is also closed under kernels, so that `Coh_Y(X)` is an abelian
+category whose inclusion in the `𝒪_X`-modules is exact. As a subcategory of `Coh(X)` it is then a
+Serre subcategory, since formal support is a Serre class.
 
 `Coh_Y(X)` grows with `Y`, and with full support it consists of all coherent modules. It is the
 category whose Grothendieck group receives the homology classes of strict complexes with support
@@ -33,8 +33,8 @@ in `Y`.
 ## Main results
 
 * `cohSupported_anti`, `cohSupported_bot`: the dependence on `Y`.
-* The instances for zero, finite products, cokernels and, if `𝒪_X` is a coherent sheaf of rings,
-  kernels, which make the full subcategory of `cohSupported 𝒥` abelian.
+* The instances for zero, finite products, cokernels, extensions and, if `𝒪_X` is a coherent sheaf
+  of rings, kernels, which make the full subcategory of `cohSupported 𝒥` abelian.
 
 ## References
 
@@ -44,7 +44,7 @@ in `Y`.
 
 public section
 
-open CategoryTheory Limits
+open CategoryTheory Limits MonoidalCategory
 
 universe u
 
@@ -63,6 +63,11 @@ theorem cohSupported_iff {F : X.Modules} :
     𝒥.cohSupported F ↔ F.IsFinitePresentation ∧ 𝒥.formallySupported F :=
   Iff.rfl
 
+/-- The modules in `Coh_Y(X)` are coherent. -/
+theorem cohSupported_le_isFinitePresentation :
+    𝒥.cohSupported ≤ SheafOfModules.isFinitePresentation X.ringCatSheaf :=
+  inf_le_left
+
 /-- The class `Coh_Y(X)` grows with `Y`: if `𝒦 ≤ 𝒥`, a coherent module formally supported on
 `V(𝒥)` is formally supported on the larger `V(𝒦)`. -/
 @[gcongr]
@@ -74,6 +79,18 @@ theorem cohSupported_anti (h : 𝒦 ≤ 𝒥) : 𝒥.cohSupported ≤ 𝒦.cohSu
 theorem cohSupported_bot :
     (⊥ : X.IdealSheafData).cohSupported = SheafOfModules.isFinitePresentation X.ringCatSheaf := by
   rw [cohSupported, formallySupported_bot, inf_top_eq]
+
+/-- The structure sheaf lies in `Coh_X(X)`. -/
+theorem cohSupported_unit :
+    (⊥ : X.IdealSheafData).cohSupported (SheafOfModules.unit X.ringCatSheaf) :=
+  cohSupported_iff.mpr ⟨inferInstance, by simp⟩
+
+/-- The tensor product of a module in `Coh_Y(X)` and one in `Coh_Z(X)` lies in `Coh_{Y ∩ Z}(X)`,
+where `Y ∩ Z = V(𝒥 ⊔ 𝒦)`. -/
+theorem cohSupported_sup_tensorObj {F G : X.Modules} (hF : 𝒥.cohSupported F)
+    (hG : 𝒦.cohSupported G) : (𝒥 ⊔ 𝒦).cohSupported (F ⊗ G) :=
+  cohSupported_iff.mpr ⟨(SheafOfModules.isFinitePresentation X.ringCatSheaf).prop_tensor hF.1 hG.1,
+    formallySupported_sup_tensorObj hF.2 hG.2⟩
 
 instance : 𝒥.cohSupported.ContainsZero := by
   rw [cohSupported]; infer_instance
@@ -96,25 +113,16 @@ instance [X.sheaf.IsCoherentRing] : 𝒥.cohSupported.IsClosedUnderKernels where
     ⟨ObjectProperty.prop_of_isLimit_kernelFork _ hk hf.1.1 hf.2.1,
       ObjectProperty.prop_of_isLimit_kernelFork _ hk hf.1.2 hf.2.2⟩
 
+/-- `Coh_Y(X)` is closed under extensions: coherent modules are, and formal support is a Serre
+class. -/
+instance : 𝒥.cohSupported.IsClosedUnderExtensions := by
+  rw [cohSupported]; infer_instance
+
 /-- The coherent modules formally supported on `V(𝒥)` form an essentially `u + 1`-small category.
 When `𝒪_X` is a coherent sheaf of rings, for instance when `X` is locally noetherian, this category
 is abelian, and its abelian `K₀` is then defined in `Type (u + 1)`. -/
 instance essentiallySmall_cohSupported (𝒥 : X.IdealSheafData) :
     EssentiallySmall.{u + 1} 𝒥.cohSupported.FullSubcategory :=
   essentiallySmallSelf.{u + 1, u, u + 1} _
-
-/-- For `Y ⊆ Y'`, if `𝒪_X` is a coherent sheaf of rings, the inclusion of `Coh_Y(X)` in
-`Coh_{Y'}(X)` preserves finite limits, which are computed in all `𝒪_X`-modules. -/
-instance [X.sheaf.IsCoherentRing] (h : 𝒥.cohSupported ≤ 𝒦.cohSupported) :
-    PreservesFiniteLimits (ObjectProperty.ιOfLE h) :=
-  have := preservesFiniteLimits_of_natIso (ObjectProperty.ιOfLECompιIso h).symm
-  preservesFiniteLimits_of_reflects_of_preserves _ 𝒦.cohSupported.ι
-
-/-- For `Y ⊆ Y'`, the inclusion of `Coh_Y(X)` in `Coh_{Y'}(X)` preserves finite colimits, which are
-computed in all `𝒪_X`-modules. -/
-instance (h : 𝒥.cohSupported ≤ 𝒦.cohSupported) :
-    PreservesFiniteColimits (ObjectProperty.ιOfLE h) :=
-  have := preservesFiniteColimits_of_natIso (ObjectProperty.ιOfLECompιIso h).symm
-  preservesFiniteColimits_of_reflects_of_preserves _ 𝒦.cohSupported.ι
 
 end TauCeti.FormalScheme.IdealSheafData

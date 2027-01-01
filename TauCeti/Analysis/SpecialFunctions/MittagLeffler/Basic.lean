@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
@@ -16,7 +17,9 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Analysis.SpecificLimits.Normed
 
 /-!
 # The two-parameter Mittag-Leffler function
@@ -43,13 +46,20 @@ bound `Complex.norm_inv_Gamma_add_natCast_mul_factorial_le` gives
 * `Complex.summable_norm_pow_div_Gamma_mul_add`: for `0 < α` the series converges absolutely.
 * `TauCeti.hasSum_mittagLeffler`, `TauCeti.differentiable_mittagLeffler`: for `0 < α` the series
   has the sum `E_{α,β}(z)` at every `z`, and `E_{α,β}` is entire.
-* `TauCeti.mittagLeffler_one_one`: `E_{1,1} = exp`.
+* `TauCeti.mittagLeffler_conj`: `E_{α,conj β}(conj z) = conj E_{α,β}(z)`.
+* `TauCeti.im_mittagLeffler_eq_zero`, `TauCeti.ofReal_re_mittagLeffler`,
+  `TauCeti.hasSum_re_mittagLeffler`: at real parameters and a real argument the value is real, and
+  for `0 < α` it is the sum of the real series.
+* `TauCeti.mittagLeffler_one_one`, `TauCeti.mittagLeffler_two_one_neg_sq`: `E_{1,1} = exp` and
+  `E_{2,1}(-z ^ 2) = cos z`.
 * `TauCeti.mittagLeffler_eq_inv_Gamma_add_mul`: for `0 < α`,
   `E_{α,β}(z) = 1 / Γ(β) + z E_{α,α+β}(z)`.
 * `TauCeti.mittagLeffler_eq_mul_add_mul_deriv`: for `0 < α`,
   `E_{α,β}(z) = β E_{α,β+1}(z) + α z E'_{α,β+1}(z)`.
 * `TauCeti.hasDerivAt_ofReal_cpow_mul_mittagLeffler`: for `0 < α` and `t > 0`,
   `d/dt [t ^ (β - 1) E_{α,β}(c t ^ α)] = t ^ (β - 2) E_{α,β-1}(c t ^ α)`.
+* `TauCeti.iteratedDeriv_mittagLeffler_zero`: for `0 ≤ α` the derivatives at `0`,
+  `E_{α,β}^(k)(0) = k! / Γ(α k + β)`.
 
 ## References
 
@@ -123,6 +133,14 @@ theorem summable_norm_pow_div_Gamma_mul_add {α : ℝ} (hα : 0 < α) (β z : �
         field_simp
     _ ≤ C * (1 / 2) ^ k := mul_le_mul_of_nonneg_right (hC k) (by positivity)
 
+/-- For `α = 0` the series of `E_{0,β}(w)` converges exactly when `‖w‖ < 1` or `Γ(β) = 0`; the
+latter happens at the poles of `Γ`, where Mathlib's `Complex.Gamma` takes the value `0`. -/
+theorem summable_pow_div_Gamma_zero_mul_add_iff (β w : ℂ) :
+    (Summable fun k : ℕ ↦ w ^ k / Complex.Gamma ((0 : ℝ) * k + β)) ↔
+      Complex.Gamma β = 0 ∨ ‖w‖ < 1 := by
+  simp only [ofReal_zero, zero_mul, zero_add]
+  exact TauCeti.summable_geometric_div_const_iff w (Complex.Gamma β)
+
 end Complex
 
 namespace TauCeti
@@ -156,6 +174,36 @@ theorem mittagLeffler_one_one (z : ℂ) : mittagLeffler 1 1 z = Complex.exp z :=
 theorem hasSum_mittagLeffler {α : ℝ} (hα : 0 < α) (β z : ℂ) :
     HasSum (fun k : ℕ ↦ z ^ k / Complex.Gamma (α * k + β)) (mittagLeffler α β z) :=
   (summable_norm_pow_div_Gamma_mul_add hα β z).of_norm.hasSum
+
+/-- Conjugation symmetry of the Mittag-Leffler function: `E_{α,conj β}(conj z) = conj E_{α,β}(z)`.
+-/
+theorem mittagLeffler_conj (α : ℝ) (β z : ℂ) :
+    mittagLeffler α (starRingEnd ℂ β) (starRingEnd ℂ z) = starRingEnd ℂ (mittagLeffler α β z) := by
+  rw [mittagLeffler_def, mittagLeffler_def, conj_tsum]
+  refine tsum_congr fun k ↦ ?_
+  rw [map_div₀, map_pow, ← Gamma_conj, map_add, map_mul, conj_ofReal, conj_natCast]
+
+/-- If `β` and `z` have zero imaginary part, then so does `E_{α,β}(z)`. The hypotheses are on
+imaginary parts so that `simp` can discharge them for expressions such as `β = 1` or `z = -x` with
+real `x`, which are not coercions of real numbers syntactically. -/
+@[simp]
+theorem im_mittagLeffler_eq_zero (α : ℝ) {β z : ℂ} (hβ : β.im = 0) (hz : z.im = 0) :
+    (mittagLeffler α β z).im = 0 := by
+  rw [← conj_eq_iff_im, ← mittagLeffler_conj, conj_eq_iff_im.2 hβ, conj_eq_iff_im.2 hz]
+
+/-- If `β` and `z` have zero imaginary part, then `E_{α,β}(z)` equals its real part. -/
+@[simp]
+theorem ofReal_re_mittagLeffler (α : ℝ) {β z : ℂ} (hβ : β.im = 0) (hz : z.im = 0) :
+    ((mittagLeffler α β z).re : ℂ) = mittagLeffler α β z :=
+  Complex.ext (ofReal_re _) (by rw [ofReal_im, im_mittagLeffler_eq_zero α hβ hz])
+
+/-- For `0 < α` and real `β`, `x`, the real series `∑ x ^ k / Γ(α k + β)` has the sum
+`E_{α,β}(x)`. -/
+theorem hasSum_re_mittagLeffler {α : ℝ} (hα : 0 < α) (β x : ℝ) :
+    HasSum (fun k : ℕ ↦ x ^ k / Real.Gamma (α * k + β)) (mittagLeffler α β x).re := by
+  rw [← hasSum_ofReal, ofReal_re_mittagLeffler α (ofReal_im β) (ofReal_im x)]
+  refine (hasSum_mittagLeffler hα β x).congr_fun fun k ↦ ?_
+  simp [← Gamma_ofReal]
 
 /-- On the ball of radius `‖z‖ + 1`, the terms of the series are bounded by the terms at the
 real point `‖z‖ + 1`. -/
@@ -239,6 +287,24 @@ theorem hasDerivAt_ofReal_cpow_mul_mittagLeffler {α : ℝ} (hα : 0 < α) (β c
   linear_combination (t : ℂ) ^ (β - 2) * deriv (mittagLeffler α β) (c * ((t ^ α : ℝ) : ℂ)) * c *
     α * hα'
 
+/-- For `α ≥ 0` the derivatives of the Mittag-Leffler function at `0` are
+`E_{α,β}^(k)(0) = k! / Γ(α k + β)`. -/
+@[simp]
+theorem iteratedDeriv_mittagLeffler_zero {α : ℝ} (hα : 0 ≤ α) (β : ℂ) (k : ℕ) :
+    iteratedDeriv k (mittagLeffler α β) 0 = k ! / Complex.Gamma (α * k + β) := by
+  have hsum : ∀ z ∈ Metric.eball (0 : ℂ) 1,
+      HasSum (fun k : ℕ ↦ (Complex.Gamma (α * k + β))⁻¹ * z ^ k) (mittagLeffler α β z) := by
+    intro z hz
+    have hs : Summable fun k : ℕ ↦ z ^ k / Complex.Gamma (α * k + β) := by
+      rcases hα.eq_or_lt with rfl | hα
+      · have hz : ‖z‖ < 1 := by simpa [← ofReal_norm] using hz
+        simpa using (summable_geometric_of_norm_lt_one hz).div_const (Complex.Gamma β)
+      · exact (hasSum_mittagLeffler hα β z).summable
+    exact (mittagLeffler_def α β z ▸ hs.hasSum).congr_fun fun k ↦ by rw [div_eq_mul_inv, mul_comm]
+  have h := hasFPowerSeriesOnBall_of_hasSum_mul_pow one_pos hsum
+  rw [iteratedDeriv_eq_iteratedFDeriv, ← h.factorial_smul]
+  simp [div_eq_mul_inv]
+
 /-! ### Special values -/
 
 /-- `E_{1,0}(z) = z e^z`: the term `k = 0` is `z ^ 0 / Γ(0) = 0`. -/
@@ -252,7 +318,8 @@ example (z : ℂ) : z * mittagLeffler 1 2 z = Complex.exp z - 1 := by
     ofReal_one, one_add_one_eq_two, add_sub_cancel_left]
 
 /-- `E_{2,1}(-z ^ 2) = cos z`. -/
-example (z : ℂ) : mittagLeffler 2 1 (-z ^ 2) = Complex.cos z := by
+@[simp]
+theorem mittagLeffler_two_one_neg_sq (z : ℂ) : mittagLeffler 2 1 (-z ^ 2) = Complex.cos z := by
   rw [mittagLeffler_def, cos_eq_tsum]
   refine tsum_congr fun k ↦ ?_
   have h : ((2 : ℝ) : ℂ) * k + 1 = ((2 * k : ℕ) : ℂ) + 1 := by push_cast; ring
@@ -261,10 +328,7 @@ example (z : ℂ) : mittagLeffler 2 1 (-z ^ 2) = Complex.cos z := by
 /-- `E_{2,1}(z ^ 2) = cosh z`. -/
 example (z : ℂ) : mittagLeffler 2 1 (z ^ 2) = Complex.cosh z := by
   have hz : z ^ 2 = -(z * I) ^ 2 := by rw [mul_pow, I_sq]; ring
-  rw [hz, ← cos_mul_I, mittagLeffler_def, cos_eq_tsum]
-  refine tsum_congr fun k ↦ ?_
-  have h : ((2 : ℝ) : ℂ) * k + 1 = ((2 * k : ℕ) : ℂ) + 1 := by push_cast; ring
-  rw [h, Gamma_nat_eq_factorial, neg_pow, ← pow_mul]
+  rw [hz, mittagLeffler_two_one_neg_sq, cos_mul_I]
 
 /-- `z E_{2,2}(z ^ 2) = sinh z`. -/
 example (z : ℂ) : z * mittagLeffler 2 2 (z ^ 2) = Complex.sinh z := by

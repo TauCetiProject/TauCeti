@@ -56,6 +56,8 @@ space is continuous exactly when its restriction to every fixed-support space is
 
 * `TauCeti.LieTestFunction.tsupport_leftDerivWord_subset`: left differentiation does not enlarge
   supports.
+* `TauCeti.LieTestFunction.coe_leftDerivWord`: iterated left differentiation is the iterated
+  derivative along right-invariant vector fields.
 * `TauCeti.LieTestFunction.fixedSupportSeminorm_le_of_tsupport_subset`: on test functions
   supported in `C`, the fixed-support seminorm is bounded by any bound on `C`; with
   `TauCeti.LieTestFunction.norm_leftDerivWord_le`, it is the supremum over `C`.
@@ -69,6 +71,9 @@ space is continuous exactly when its restriction to every fixed-support space is
   maps out of the LF topology.
 * `TauCeti.LieTestFunction.instContinuousSMul`: test functions form a complex topological vector
   space.
+* `TauCeti.LieTestFunction.continuous_toBoundedContinuousFunction`: the LF topology is finer than
+  that of uniform convergence.
+* `TauCeti.LieTestFunction.instT2Space`: the LF topology is Hausdorff.
 
 ## References
 
@@ -296,6 +301,23 @@ theorem leftDerivWord_append (w v : List (GroupLieAlgebra I G)) :
   | cons X w ih =>
     rw [List.cons_append, leftDerivWord_cons, leftDerivWord_cons, ih, LinearMap.comp_assoc]
 
+/-- Iterated left differentiation of test functions is the iterated derivative along
+right-invariant vector fields. -/
+theorem coe_leftDerivWord (w : List (GroupLieAlgebra I G)) (a : LieTestFunction I G) :
+    ⇑(leftDerivWord w a) = frameDerivWord I mulRightInvariantVectorField w a := by
+  induction w with
+  | nil => simp
+  | cons X w ih =>
+    rw [leftDerivWord_cons, LinearMap.comp_apply, coe_leftDeriv, ih, frameDerivWord_cons]
+
+/-- Iterated left differentiation along a word in a family `b` of Lie algebra elements is iterated
+differentiation along the right-invariant vector fields of `b`. -/
+theorem coe_leftDerivWord_map {ι : Type*} (b : ι → GroupLieAlgebra I G) (w : List ι)
+    (a : LieTestFunction I G) :
+    ⇑(leftDerivWord (w.map b) a) =
+      frameDerivWord I (fun j ↦ mulRightInvariantVectorField (b j)) w a := by
+  rw [coe_leftDerivWord, frameDerivWord_map]
+
 /-- Iterated left differentiation along a word does not enlarge the topological support. -/
 theorem tsupport_leftDerivWord_subset (w : List (GroupLieAlgebra I G)) (a : LieTestFunction I G) :
     tsupport (leftDerivWord w a) ⊆ tsupport a := by
@@ -408,6 +430,12 @@ the generating family of the LF topology. -/
 def inclusionFamily (C : Compacts G) : FixedSupport I G (C : Set G) →ₗ[ℝ] LieTestFunction I G :=
   (FixedSupport.inclusion I G (C : Set G)).restrictScalars ℝ
 
+omit [Group G] [LieGroup I ∞ G] in
+@[simp]
+theorem coe_inclusionFamily (C : Compacts G) :
+    ⇑(inclusionFamily I G C) = FixedSupport.inclusion I G (C : Set G) :=
+  (rfl)
+
 /-- The **LF topology** on test functions: the locally convex final topology of the inclusions of
 the fixed-support spaces of the compact subsets of `G`. -/
 instance instTopologicalSpace : TopologicalSpace (LieTestFunction I G) :=
@@ -420,17 +448,35 @@ theorem FixedSupport.continuous_inclusion (C : Compacts G) :
 
 /-- **The continuity criterion.** A linear map from test functions to a locally convex space is
 continuous for the LF topology exactly when its restriction to the fixed-support space of every
-compact set is continuous. -/
-theorem continuous_iff_continuous_comp {F : Type*} [AddCommGroup F] [Module ℂ F]
-    [TopologicalSpace F] [IsTopologicalAddGroup F] [ContinuousSMul ℝ F] [LocallyConvexSpace ℝ F]
-    (T : LieTestFunction I G →ₗ[ℂ] F) :
-    Continuous T ↔ ∀ C : Compacts G, Continuous (T ∘ₗ FixedSupport.inclusion I G (C : Set G)) :=
-  FinalLocallyConvexTopology.continuous_iff_continuous_comp (inclusionFamily I G) T
+compact set is continuous. The map may be linear over any `ℝ`-algebra `𝕜`, for instance `ℂ`, or `ℝ`
+for conjugate-linear maps. -/
+theorem continuous_iff_continuous_comp {𝕜 F : Type*} [Semiring 𝕜] [Algebra ℝ 𝕜]
+    [Module 𝕜 (LieTestFunction I G)] [IsScalarTower ℝ 𝕜 (LieTestFunction I G)] [AddCommGroup F]
+    [Module ℝ F] [Module 𝕜 F] [IsScalarTower ℝ 𝕜 F] [TopologicalSpace F] [IsTopologicalAddGroup F]
+    [ContinuousSMul ℝ F] [LocallyConvexSpace ℝ F] (T : LieTestFunction I G →ₗ[𝕜] F) :
+    Continuous T ↔ ∀ C : Compacts G, Continuous (T ∘ FixedSupport.inclusion I G (C : Set G)) := by
+  simpa only [coe_inclusionFamily] using
+    FinalLocallyConvexTopology.continuous_iff_continuous_comp (inclusionFamily I G) T
 
 /-- Test functions form a complex topological vector space. -/
 instance instContinuousSMul : ContinuousSMul ℂ (LieTestFunction I G) :=
   FinalLocallyConvexTopology.continuousSMul (inclusionFamily I G) fun C c a ↦
     (FixedSupport.inclusion I G (C : Set G)).map_smul c a
+
+variable (I G) in
+/-- The inclusion of the test functions into the bounded continuous functions is continuous for the
+LF topology. -/
+theorem continuous_toBoundedContinuousFunction : Continuous (toBoundedContinuousFunction I G) :=
+  (continuous_iff_continuous_comp _).2 fun C ↦
+    (FixedSupport.withSeminorms I G C).continuous_of_isBounded (norm_withSeminorms ℂ (G →ᵇ ℂ))
+      (toBoundedContinuousFunction I G ∘ₗ FixedSupport.inclusion I G (C : Set G))
+      (.of_real fun _ ↦ ⟨{[]}, 1, fun a ↦ by simp [fixedSupportSeminorm_apply]⟩)
+
+/-- **The LF topology is Hausdorff**, since it is finer than that of uniform convergence. -/
+instance instT2Space : T2Space (LieTestFunction I G) :=
+  .of_injective_continuous (f := toBoundedContinuousFunction I G)
+    (fun _ _ h ↦ LieTestFunction.ext fun g ↦ DFunLike.congr_fun h g)
+    (continuous_toBoundedContinuousFunction I G)
 
 end LieTestFunction
 

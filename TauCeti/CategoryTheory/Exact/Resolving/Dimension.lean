@@ -1,0 +1,144 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.CategoryTheory.Exact.Resolving
+import TauCeti.CategoryTheory.EssentialImage
+import TauCeti.CategoryTheory.Exact.Resolution.Extension
+import TauCeti.CategoryTheory.Exact.Resolution.FullSubcategory
+
+/-!
+# The subcategories of objects of bounded resolution dimension
+
+Let `E` be an exact category and `P` a property of its objects. The objects with a finite
+`P`-resolution of length at most `n` form an increasing sequence of object properties
+`TauCeti.ExactStructure.admitsFiniteResolutionOfLengthLE E P n`. It starts with `P` itself, and its
+union is the property `TauCeti.ExactStructure.admitsFiniteResolution E P` of having some finite
+`P`-resolution. These properties are defined in `TauCeti.CategoryTheory.Exact.Resolution.Basic`.
+
+Suppose that `P` is preresolving. Then every term of the sequence is extension closed, so it is an
+exact category with the conflations of `E`, and each term is a resolving subcategory of the next
+one, in which every object has a resolution of length at most one by objects of the previous term.
+The union is extension closed too, and `P` is a resolving subcategory of it. So a statement about
+resolving subcategories that is known for resolutions of length one, and is compatible with
+increasing unions, holds in general. This is how Quillen proves his resolution theorem.
+
+## Main results
+
+* `TauCeti.ExactStructure.IsPreresolving.isExtensionClosed_admitsFiniteResolutionOfLengthLE` and
+  `TauCeti.ExactStructure.IsPreresolving.isExtensionClosed_admitsFiniteResolution`: the terms of the
+  sequence and their union are extension closed.
+* `TauCeti.ExactStructure.IsPreresolving.isResolving_admitsFiniteResolutionOfLengthLE`: each term
+  is resolving in the next one.
+* `IsPreresolving.exists_finiteResolution_admitsFiniteResolutionOfLengthLE_length_le_one`:
+  every object of the next term has a resolution of length at most one by objects of the previous
+  term.
+* `TauCeti.ExactStructure.IsPreresolving.isResolving_inverseImage_ι` and
+  `TauCeti.ExactStructure.IsPreresolving.isResolving_essImage_ιOfLE`: a preresolving property is
+  resolving in the full subcategory of the objects with finite resolutions.
+
+## References
+
+* Daniel Quillen, *Higher algebraic K-theory: I*, in *Algebraic K-theory I*, Lecture Notes in
+  Mathematics **341** (1973), 85--147, §4, Corollary 1 of Theorem 3, pp. 109--111.
+* Charles A. Weibel, *The K-book: An Introduction to Algebraic K-theory*, Chapter V, Section 3.
+-/
+
+public section
+
+namespace TauCeti.ExactStructure
+
+open CategoryTheory CategoryTheory.Limits
+
+universe v u
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C]
+  [HasBinaryBiproducts C] (E : ExactStructure C) (P : ObjectProperty C)
+
+namespace IsPreresolving
+
+variable [E.IsPreresolving P]
+
+/-- For a preresolving property `P`, the objects of `P`-dimension at most `n` are closed under
+extensions. -/
+theorem isExtensionClosed_admitsFiniteResolutionOfLengthLE (n : ℕ) :
+    E.IsExtensionClosed (E.admitsFiniteResolutionOfLengthLE P n) :=
+  isExtensionClosed_admitsFiniteResolutionOfLengthLE_of_refinement IsPreresolving.isExtensionClosed
+    IsPreresolving.exists_prop_conflation_comp n
+
+/-- For a preresolving property `P`, the objects with a finite `P`-resolution are closed under
+extensions. -/
+theorem isExtensionClosed_admitsFiniteResolution :
+    E.IsExtensionClosed (E.admitsFiniteResolution P) :=
+  isExtensionClosed_admitsFiniteResolution_of_refinement IsPreresolving.isExtensionClosed
+    IsPreresolving.exists_prop_conflation_comp
+
+/-- Let `P` be a preresolving property. In the exact category of the objects of `P`-dimension at
+most `n + 1`, every object has a resolution of length at most one by objects of `P`-dimension at
+most `n`. -/
+theorem exists_finiteResolution_admitsFiniteResolutionOfLengthLE_length_le_one (n : ℕ)
+    (X : (E.admitsFiniteResolutionOfLengthLE P (n + 1)).FullSubcategory) :
+    ∃ r : (E.fullSubcategory (E.admitsFiniteResolutionOfLengthLE P (n + 1))
+      (isExtensionClosed_admitsFiniteResolutionOfLengthLE E P (n + 1))).FiniteResolution
+        ((E.admitsFiniteResolutionOfLengthLE P n).inverseImage
+          (E.admitsFiniteResolutionOfLengthLE P (n + 1)).ι) X, r.length ≤ 1 := by
+  obtain ⟨K, Q, i, p, w, hQ, hS, hK⟩ :=
+    (E.admitsFiniteResolutionOfLengthLE_succ_iff P).1 X.property
+  let K' : (E.admitsFiniteResolutionOfLengthLE P (n + 1)).FullSubcategory :=
+    ⟨K, E.monotone_admitsFiniteResolutionOfLengthLE P n.le_succ K hK⟩
+  let Q' : (E.admitsFiniteResolutionOfLengthLE P (n + 1)).FullSubcategory :=
+    ⟨Q, E.le_admitsFiniteResolutionOfLengthLE P _ Q hQ⟩
+  have hK' : ((E.admitsFiniteResolutionOfLengthLE P n).inverseImage
+      (E.admitsFiniteResolutionOfLengthLE P (n + 1)).ι) K' := hK
+  have hQ' : ((E.admitsFiniteResolutionOfLengthLE P n).inverseImage
+      (E.admitsFiniteResolutionOfLengthLE P (n + 1)).ι) Q' :=
+    E.le_admitsFiniteResolutionOfLengthLE P n Q hQ
+  exact ⟨.step (K := K') (Q := Q') hQ' _ _ _ (E.fullSubcategory_conflation_homMk hS) (.base hK'),
+    by simp⟩
+
+/-- For a preresolving property `P`, the objects of `P`-dimension at most `n` are resolving in the
+exact category of the objects of `P`-dimension at most `n + 1`. -/
+theorem isResolving_admitsFiniteResolutionOfLengthLE (n : ℕ) :
+    (E.fullSubcategory (E.admitsFiniteResolutionOfLengthLE P (n + 1))
+      (isExtensionClosed_admitsFiniteResolutionOfLengthLE E P (n + 1))).IsResolving
+      ((E.admitsFiniteResolutionOfLengthLE P n).inverseImage
+        (E.admitsFiniteResolutionOfLengthLE P (n + 1)).ι) :=
+  ExactStructure.isResolving_inverseImage_ι _
+    (isExtensionClosed_admitsFiniteResolutionOfLengthLE E P n)
+    (fun hS h₂ h₃ ↦ (E.admitsFiniteResolutionOfLengthLE_iff P).2 <|
+      exists_finiteResolution_X₁_length_le hS ((E.admitsFiniteResolutionOfLengthLE_iff P).1 h₂)
+        ((E.admitsFiniteResolutionOfLengthLE_iff P).1
+          (E.monotone_admitsFiniteResolutionOfLengthLE P n.le_succ _ h₃)))
+    (eq_top_iff.2 fun X _ ↦
+      have ⟨r, _⟩ := exists_finiteResolution_admitsFiniteResolutionOfLengthLE_length_le_one E P n X
+      (admitsFiniteResolution_iff _ _).2 ⟨r⟩)
+
+/-- **A preresolving property is resolving in the exact category of the objects with finite
+resolutions.** The property `Q` of having a finite `P`-resolution is a variable, so that the result
+applies to properties that are only provably equal to it. -/
+theorem isResolving_inverseImage_ι {Q : ObjectProperty C} [Q.ContainsZero]
+    [Q.IsClosedUnderBinaryProducts] (hQ : E.IsExtensionClosed Q)
+    (h : E.admitsFiniteResolution P = Q) :
+    (E.fullSubcategory Q hQ).IsResolving (P.inverseImage Q.ι) :=
+  ExactStructure.isResolving_inverseImage_ι hQ IsPreresolving.isExtensionClosed
+    IsPreresolving.prop_X₁
+    (eq_top_iff.2 fun X _ ↦ (admitsFiniteResolution_fullSubcategory_iff _ h.le X).2 <|
+      h.ge _ X.property)
+
+/-- **A preresolving property `P` is resolving in the exact category of the objects with finite
+resolutions**, as the essential image of the inclusion of the objects of `P`. The property `Q` of
+having a finite `P`-resolution is a variable, as in `isResolving_inverseImage_ι`. -/
+theorem isResolving_essImage_ιOfLE {Q : ObjectProperty C} [Q.ContainsZero]
+    [Q.IsClosedUnderBinaryProducts] (hQ : E.IsExtensionClosed Q)
+    (h : E.admitsFiniteResolution P = Q) (hle : P ≤ Q) :
+    (E.fullSubcategory Q hQ).IsResolving (ObjectProperty.ιOfLE hle).essImage := by
+  have : P.IsClosedUnderIsomorphisms := ObjectProperty.isClosedUnderIsomorphisms_of_containsZero P
+  rw [ObjectProperty.essImage_ιOfLE_eq_inverseImage]
+  exact isResolving_inverseImage_ι E P hQ h
+
+end IsPreresolving
+
+end TauCeti.ExactStructure

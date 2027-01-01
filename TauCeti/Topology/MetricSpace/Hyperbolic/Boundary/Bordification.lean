@@ -37,6 +37,8 @@ bordification is the infimum of `liminf (x n | y n)_p` over the sequences `x` an
 * `Metric.IsHyperbolicWith.liminf_le_extGromovProduct_add`: in a `δ`-hyperbolic space, along
   any two representing sequences the lower limit of the Gromov products exceeds the extended product
   by at most `2δ`.
+* `Metric.IsHyperbolicWith.extGromovProduct_eq_liminf`: in a `0`-hyperbolic space, the extended
+  product can be computed along any two representing sequences.
 * `Metric.extGromovProduct_eq_iInf_liminf_prod`: the lower limit over pairs of indices `(m, n)`
   gives the same infimum.
 
@@ -325,6 +327,14 @@ theorem IsHyperbolicWith.liminf_le_extGromovProduct_add (h : IsHyperbolicWith X 
   rw [← ENNReal.ofReal_min, ← ENNReal.ofReal_min,
     ← ENNReal.ofReal_add (gromovProduct_nonneg _ _ _) (mul_nonneg zero_le_two h.nonneg)]
   exact ENNReal.ofReal_le_ofReal (sub_le_iff_le_add.1 (h.min_min_gromovProduct_sub_le ..))
+
+/-- In a `0`-hyperbolic space, the extended Gromov product is the lower limit of the Gromov products
+along any two representing sequences. -/
+theorem IsHyperbolicWith.extGromovProduct_eq_liminf (h : IsHyperbolicWith X 0)
+    (hx : a.IsRepresentedBy x) (hy : b.IsRepresentedBy y) (p : X) :
+    extGromovProduct p a b = liminf (fun n ↦ ENNReal.ofReal (gromovProduct p (x n) (y n))) atTop :=
+  (extGromovProduct_le_liminf hx hy).antisymm
+    (by simpa using h.liminf_le_extGromovProduct_add hx hy p)
 
 /-! ### The lower limit over pairs of indices -/
 
