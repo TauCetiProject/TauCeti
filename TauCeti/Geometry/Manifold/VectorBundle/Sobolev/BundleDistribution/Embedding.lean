@@ -34,12 +34,14 @@ depend jointly continuously on the section and the point
 ## Main definitions
 
 * `TauCeti.SquareChartPartition.continuousSection`: the continuous representative.
+* `TauCeti.SquareChartPartition.evalL`: evaluation at a point, as a continuous linear map.
 
 ## Main results
 
 * `TauCeti.SquareChartPartition.continuous_totalSpace_continuousSection`: joint continuity.
   In particular the value at each point is continuous on `H^s(V)`
-  (`TauCeti.SquareChartPartition.continuous_continuousSection_apply`).
+  (`TauCeti.SquareChartPartition.continuous_continuousSection_apply`). For functions, see
+  `TauCeti.SquareChartPartition.continuous_continuousSection_trivial`.
 * `TauCeti.SquareChartPartition.continuousSection_ofContMDiffSection`: on smooth sections the
   embedding is the identity.
 * `TauCeti.SquareChartPartition.ofSection_continuousSection`,
@@ -118,6 +120,18 @@ theorem continuous_continuousSection_apply (hs : finrank ℝ E < 2 * s) (x : M) 
   (FiberBundle.totalSpaceMk_isInducing F V x).continuous_iff.2
     ((B.continuous_totalSpace_continuousSection hs).comp (Continuous.prodMk_left x))
 
+/-- **Evaluation at a point** of the elements of `H^s(V)`, `dim M < 2 s`, as a continuous linear
+map to the fibre. -/
+def evalL (hs : finrank ℝ E < 2 * s) (x : M) : B.sobolevSpace s →L[ℝ] V x where
+  toLinearMap := LinearMap.proj x ∘ₗ B.continuousSection hs
+  cont := B.continuous_continuousSection_apply hs x
+
+/-- Evaluation at `x` is the value at `x` of the continuous representative. -/
+@[simp]
+theorem evalL_apply (hs : finrank ℝ E < 2 * s) (x : M) (w : B.sobolevSpace s) :
+    B.evalL hs x w = B.continuousSection hs w x :=
+  (rfl)
+
 /-- The continuous representative of `w` has the distributional section represented by `w`. -/
 @[simp]
 theorem ofSection_continuousSection (hs : finrank ℝ E < 2 * s) (w : B.sobolevSpace s) :
@@ -177,4 +191,14 @@ theorem continuousSection_sobolevSpaceCongr {ι : Type*} [Fintype ι]
   C.continuousSection_eq_of_ofSection_eq hs
     ((B.continuous_totalSpace_continuousSection hs).comp (Continuous.prodMk_right w)) <| by
       rw [ofSection_continuousSection, toDistribution_sobolevSpaceCongr_apply]
+
+/-- For functions, that is, sections of a trivial bundle, `(w, x) ↦ w x` is continuous from
+`H^s × M` to the fibre. -/
+theorem continuous_continuousSection_trivial
+    (C : SquareChartPartition κ 𝓘(ℝ, E) (F →L[ℝ] ℝ)
+      (fun x : M ↦ Trivial M F x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x))
+    (hs : finrank ℝ E < 2 * s) :
+    Continuous fun p : C.sobolevSpace s × M ↦ (C.continuousSection hs p.1 p.2 : F) :=
+  (Trivial.homeomorphProd M F).continuous.snd.comp (C.continuous_totalSpace_continuousSection hs)
+
 end TauCeti.SquareChartPartition

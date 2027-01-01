@@ -23,7 +23,8 @@ with the quotient topology for the discrete topology on the smooth factor
 (`TauCeti.SeibergWitten.SobolevGaugeGroup`). It is a commutative topological group in which the
 smooth maps embed as an abstract group, and the exponential `f ↦ e^{i f}` is continuous and open; so
 its image is an open subgroup, with the topology coming from `H^(s + 1)`. The description of the
-elements of `G` as functions on `M` is not used, and not proved, here.
+elements of `G` as functions on `M` is not used here; for `n < 2 (s + 1)` it is
+`TauCeti.SeibergWitten.SobolevGaugeGroup.toContinuousMap`.
 
 The group acts continuously on the configurations `(a, ψ)` of class `H^s`, pairs of a one-form and a
 section of a complex vector bundle `W → M`, by
@@ -236,6 +237,26 @@ theorem continuous_exp : Continuous (exp A s) := by
   have h : ⇑(exp A s) = mk A s ∘ Prod.mk 1 := funext fun f ↦ exp_apply f
   rw [h]
   exact isOpenQuotientMap_mk.continuous.comp (Continuous.prodMk_right 1)
+
+/-- The exponential of a constant function is a constant gauge transformation. -/
+theorem exp_smoothToSobolev_const (t : ℝ) :
+    exp A s (.ofAdd (smoothToSobolev A (s + 1) (ContMDiffMap.const t))) =
+      const A s (Circle.exp t) := by
+  rw [← ofSmooth_circleExp, const_apply]
+  exact congrArg _ (ContMDiffMap.ext fun x ↦ by simp)
+
+/-- The constant gauge transformations depend continuously on the constant. -/
+protected theorem continuous_const : Continuous (const A s) := by
+  -- It suffices to check this after `Circle.exp`, where the constants are exponentials.
+  refine (isLocalHomeomorph_circleExp.isOpenMap.isQuotientMap Circle.exp.continuous
+    Circle.exp_surjective).continuous_iff.2 ?_
+  have h : const A s ∘ Circle.exp = fun t ↦ exp A s (.ofAdd
+      ((A.ofContMDiffSection (s + 1) ∘ₗ ContMDiffSection.trivialConst I₀ M ∞) t)) :=
+    funext fun t ↦ by
+      rw [Function.comp_apply, ← exp_smoothToSobolev_const, smoothToSobolev_const,
+        LinearMap.comp_apply]
+  rw [h]
+  exact continuous_exp.comp (continuous_ofAdd.comp (LinearMap.continuous_of_finiteDimensional _))
 
 /-- **The exponential map is open.** -/
 theorem isOpenMap_exp : IsOpenMap (exp A s) := by
