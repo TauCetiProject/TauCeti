@@ -172,7 +172,7 @@ theorem exists_isIntegralTensorGenerator {U : FGComoduleCat.{u, v, u} R C}
   refine ⟨(hA.invariantsFunctor.mapHomologicalComplex _).obj K,
     hA.invariantsFunctor.map ε ≫ (hA.corestrictCompInvariantsFunctorIso.app V).hom,
     (hε.map _ hA.exact_invariantsFunctor_map).comp_iso
-      (incl.mapIso (hA.corestrictCompInvariantsFunctorIso.app V)),
+      (hA.corestrictCompInvariantsFunctorIso.app V),
     fun n ↦ hle A _ (hK n), E.map r, hE.map r, fun n ↦ ?_⟩
   refine .trans ?_ (Submodule.map_mono
     ((hA.map_matrixCoefficientSubmodule_invariantsFunctor_obj_le (K.X n)).trans (hKE n)))

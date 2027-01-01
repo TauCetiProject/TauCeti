@@ -31,6 +31,7 @@ comodule that it covers.
 
 ## Main results
 
+* `TauCeti.FGComoduleCat.IsLeftResolution.comp_iso`: left resolutions of isomorphic comodules.
 * `TauCeti.FGComoduleCat.IsLeftResolution.map`: functors which preserve zero morphisms and
   exact sequences preserve left resolutions.
 * `TauCeti.FGComoduleCat.exists_isLeftResolution`: left resolutions from covers.
@@ -76,6 +77,13 @@ theorem IsLeftResolution.of {X : ℕ → FGComoduleCat.{u, v, w} R C} {d : ∀ n
   have h (n : ℕ) : (ChainComplex.of X d hd).d (n + 1) n = d n := ChainComplex.of_d X d n
   exact isLeftResolution_iff.mpr
     ⟨surjective, (h 0).symm ▸ exact_zero, fun n ↦ (h (n + 1)).symm ▸ (h n).symm ▸ exact_succ n⟩
+
+/-- Composing the augmentation of a left resolution with an isomorphism gives a left resolution. -/
+theorem IsLeftResolution.comp_iso {K : ChainComplex (FGComoduleCat.{u, v, w} R C) ℕ}
+    {V W : FGComoduleCat.{u, v, w} R C} {ε : K.X 0 ⟶ V} (h : IsLeftResolution ε) (e : V ≅ W) :
+    IsLeftResolution (ε ≫ e.hom) := by
+  rw [IsLeftResolution, Functor.map_comp]
+  exact ComoduleCat.IsLeftResolution.comp_iso h (incl.mapIso e)
 
 /-- A functor which preserves zero morphisms and exact sequences carries left resolutions to left
 resolutions. -/
@@ -163,8 +171,6 @@ theorem _root_.CoalgHom.exists_isLeftResolution_corestrict {D : Type x} [AddComm
     (f.isProjective_corestrict_obj_iff W).mp ((isProjective R D).prop_of_iso e.symm hV)
   obtain ⟨K, ε, hε, hK⟩ := exists_isLeftResolution ⊤ (isProjective R C ⊓ 𝒲)
     (fun _ _ _ _ _ ↦ trivial) (fun X hX ↦ ⟨hX.1, trivial⟩) (fun X hX _ ↦ hcover X hX) W hW trivial
-  refine ⟨K, (FGComoduleCat.corestrict f).map ε ≫ e.hom, ?_, hK⟩
-  rw [IsLeftResolution, Functor.map_comp]
-  exact ComoduleCat.IsLeftResolution.comp_iso (hε.corestrict f) (incl.mapIso e)
+  refine ⟨K, (FGComoduleCat.corestrict f).map ε ≫ e.hom, (hε.corestrict f).comp_iso e, hK⟩
 
 end TauCeti.FGComoduleCat

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.StrongMonoidal
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.LeftResolution.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ThickClosure.Basic
+import TauCeti.Algebra.Bialgebra.BaseChange
 import TauCeti.Algebra.Bialgebra.Tensor.Product
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Comp
 
@@ -39,6 +40,10 @@ powers of `A ⊗ U`.
   representation whose thick tensor hull contains an integral tensor generator is one.
 * `TauCeti.FGComoduleCat.IsIntegralTensorGenerator.corestrict`: transport along an isomorphism of
   coordinate rings.
+* `TauCeti.FGComoduleCat.IsIntegralTensorGenerator.baseChange`: stability under change of
+  coefficients.
+* `TauCeti.FGComoduleCat.IsIntegralTensorGenerator.exists_isLeftResolution_self`: the resolutions
+  over the base ring.
 * `BialgHom.exists_isLeftResolution_of_comp_eq_id`: the resolutions over one coefficient ring can be
   found after an isomorphism of coordinate rings.
 
@@ -87,7 +92,7 @@ theorem _root_.BialgHom.exists_isLeftResolution_of_comp_eq_id (f : C →ₐc[R] 
     ((f.toCoalgHom.isProjective_corestrict_obj_iff V).mpr hV)
   -- By definition, the terms of the image of `K` are the comodules `G.obj (K.X n)`.
   refine ⟨(G.mapHomologicalComplex _).obj K, G.map ε ≫ i.hom.app V,
-    (hε.corestrict g.toCoalgHom).comp_iso (incl.mapIso (i.app V)), fun n ↦ ?_,
+    (hε.corestrict g.toCoalgHom).comp_iso (i.app V), fun n ↦ ?_,
     E.map g.toCoalgHom.toLinearMap, hE.map _, fun n ↦ ?_⟩
   · exact tensorThickHull_le_iff.mpr
       ((tensorThickHull W).prop_of_iso (i.app W).symm (tensorThickHull_self W)) _
@@ -123,16 +128,27 @@ namespace IsIntegralTensorGenerator
 
 variable {U U' : FGComoduleCat.{u, v, u} R C}
 
+/-- The resolutions of `exists_isLeftResolution` have their terms in the thick tensor hull of every
+comodule which generates `A ⊗ U`. -/
+private theorem exists_isLeftResolution_of_tensorThickHull (hU : IsIntegralTensorGenerator U)
+    (A : Type u) [CommRing A] [Algebra R A] {W : FGComoduleCat.{u, max u v, u} A (A ⊗[R] C)}
+    (hW : tensorThickHull W ((FGComoduleCat.baseChange R C A).obj U))
+    (V : FGComoduleCat.{u, max u v, u} A (A ⊗[R] C)) (hV : FGComoduleCat.isProjective A _ V) :
+    ∃ (K : ChainComplex (FGComoduleCat.{u, max u v, u} A (A ⊗[R] C)) ℕ) (ε : K.X 0 ⟶ V),
+      IsLeftResolution ε ∧ (∀ n, tensorThickHull W (K.X n)) ∧
+        ∃ E : Submodule A (A ⊗[R] C), E.FG ∧
+          ∀ n, Comodule.matrixCoefficientSubmodule (R := A) (C := A ⊗[R] C) (M := K.X n) ≤ E := by
+  obtain ⟨K, ε, hε, hK, hE⟩ := hU.exists_isLeftResolution A V hV
+  exact ⟨K, ε, hε, fun n ↦ tensorThickHull_le_iff.mpr hW _ (hK n), hE⟩
+
 /-- A finite projective comodule whose thick tensor hull contains an integral tensor generator is an
 integral tensor generator. -/
 theorem of_tensorThickHull (hU : IsIntegralTensorGenerator U)
     (hU' : FGComoduleCat.isProjective R C U') (h : tensorThickHull U' U) :
     IsIntegralTensorGenerator U' where
   isProjective := hU'
-  exists_isLeftResolution A _ _ V hV := by
-    obtain ⟨K, ε, hε, hK, hE⟩ := hU.exists_isLeftResolution A V hV
-    exact ⟨K, ε, hε, fun n ↦
-      tensorThickHull_le_iff.mpr (tensorThickHull_baseChange A h) _ (hK n), hE⟩
+  exists_isLeftResolution A _ _ :=
+    hU.exists_isLeftResolution_of_tensorThickHull A (tensorThickHull_baseChange A h)
 
 /-- A comodule isomorphic to an integral tensor generator is an integral tensor generator. -/
 theorem of_iso (hU : IsIntegralTensorGenerator U) (e : U ≅ U') : IsIntegralTensorGenerator U' :=
@@ -148,16 +164,80 @@ theorem corestrict (hU : IsIntegralTensorGenerator U) {D : Type y} [Semiring D] 
   exists_isLeftResolution A _ _ := by
     refine BialgHom.exists_isLeftResolution_of_comp_eq_id
       (Bialgebra.TensorProduct.map (.id A A) e.symm.toBialgHom)
-      (Bialgebra.TensorProduct.map (.id A A) e.toBialgHom) ?_ fun V hV ↦ ?_
+      (Bialgebra.TensorProduct.map (.id A A) e.toBialgHom) ?_
+      (hU.exists_isLeftResolution_of_tensorThickHull A ?_)
     · rw [← TauCeti.Bialgebra.TensorProduct.map_comp, BialgHom.id_comp, e.comp_symm]
       exact BialgHom.ext fun x ↦ by simp
-    obtain ⟨K, ε, hε, hK, hE⟩ := hU.exists_isLeftResolution A V hV
-    rw [Bialgebra.TensorProduct.map_toCoalgHom]
-    exact ⟨K, ε, hε, fun n ↦ tensorThickHull_le_iff.mpr ((tensorThickHull _).prop_of_iso
-      ((corestrictCompBaseChangeIso A e.symm.toBialgHom.toCoalgHom).symm.app _ ≪≫
-        (baseChange R C A).mapIso ((e.toBialgHom.toCoalgHom.corestrictCompIsoOfCompEqId
-          e.symm.toBialgHom.toCoalgHom (congrArg BialgHom.toCoalgHom e.symm_comp)).app U))
-      (tensorThickHull_self _)) _ (hK n), hE⟩
+    · rw [Bialgebra.TensorProduct.map_toCoalgHom]
+      exact (tensorThickHull _).prop_of_iso
+        ((corestrictCompBaseChangeIso A e.symm.toBialgHom.toCoalgHom).symm.app _ ≪≫
+          (FGComoduleCat.baseChange R C A).mapIso ((e.toBialgHom.toCoalgHom.corestrictCompIsoOfCompEqId
+            e.symm.toBialgHom.toCoalgHom (congrArg BialgHom.toCoalgHom e.symm_comp)).app U))
+        (tensorThickHull_self _)
+
+/-- **Resolutions over the base ring.** If `U` is an integral tensor generator, then every finite
+projective `C`-comodule has a left resolution with terms in the thick tensor hull of `U` and with
+bounded matrix coefficients. -/
+theorem exists_isLeftResolution_self (hU : IsIntegralTensorGenerator U)
+    (V : FGComoduleCat.{u, v, u} R C) (hV : FGComoduleCat.isProjective R C V) :
+    ∃ (K : ChainComplex (FGComoduleCat.{u, v, u} R C) ℕ) (ε : K.X 0 ⟶ V), IsLeftResolution ε ∧
+      (∀ n, tensorThickHull U (K.X n)) ∧ ∃ E : Submodule R C, E.FG ∧
+        ∀ n, Comodule.matrixCoefficientSubmodule (R := R) (C := C) (M := K.X n) ≤ E := by
+  let l := Bialgebra.TensorProduct.lid R C
+  let := Comodule.baseChange (R := R) (H := C) (M := U) R
+  have h : TensorProduct.map (TensorProduct.lid R U).toLinearMap .id ∘ₗ
+      Comodule.coact (R := R) (C := R ⊗[R] C) (M := R ⊗[R] U) = (TensorProduct.map .id
+        l.symm.toBialgHom.toCoalgHom.toLinearMap ∘ₗ Comodule.coact) ∘ₗ
+          (TensorProduct.lid R U).toLinearMap := by
+    refine TensorProduct.ext' fun r m ↦ ?_
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, TensorProduct.lid_tmul, map_smul,
+      Comodule.baseChange_coact, Comodule.baseChangeCoact_tmul]
+    induction Comodule.coact (R := R) (C := C) m using TensorProduct.inductionOn with
+    | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, smul_add, hx, hy]
+    | tmul n c => simp [l, TensorProduct.smul_tmul']
+  -- By definition, `h` says that `R ⊗ U`, as a comodule over `R ⊗ C`, is `U`.
+  let e : (FGComoduleCat.baseChange R C R).obj U ≅
+      (FGComoduleCat.corestrict l.symm.toBialgHom.toCoalgHom).obj U :=
+    isoOfLinearEquiv (TensorProduct.lid R U) h
+  exact BialgHom.exists_isLeftResolution_of_comp_eq_id l.symm.toBialgHom l.toBialgHom l.comp_symm
+    (hU.exists_isLeftResolution_of_tensorThickHull R
+      ((tensorThickHull _).prop_of_iso e.symm (tensorThickHull_self _))) V hV
+
+/-- **Integral tensor generators and change of coefficients.** The scalar extension to `A` of an
+integral tensor generator over `R` is an integral tensor generator over `A`. -/
+theorem baseChange (hU : IsIntegralTensorGenerator U) (A : Type u) [CommRing A] [Algebra R A] :
+    IsIntegralTensorGenerator ((FGComoduleCat.baseChange R C A).obj U) where
+  isProjective := by
+    have : Module.Projective R U := (isProjective_iff U).mp hU.isProjective
+    -- By definition, the module underlying the scalar extension of `U` is `A ⊗[R] U`.
+    exact (isProjective_iff _).mpr (inferInstanceAs (Module.Projective A (A ⊗[R] U)))
+  exists_isLeftResolution A' _ _ := by
+    let := Algebra.compHom A' (algebraMap R A)
+    have : IsScalarTower R A A' := .of_algebraMap_eq' rfl
+    let t := TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R A C A'
+    let := Comodule.baseChange (R := R) (H := C) (M := U) A
+    let := Comodule.baseChange (R := R) (H := C) (M := U) A'
+    let := Comodule.baseChange (R := A) (H := A ⊗[R] C) (M := A ⊗[R] U) A'
+    let c := (TensorProduct.AlgebraTensorModule.cancelBaseChange R A A' A' U).symm
+    have h : TensorProduct.map c.toLinearMap .id ∘ₗ
+        Comodule.coact (R := A') (C := A' ⊗[R] C) (M := A' ⊗[R] U) =
+        (TensorProduct.map .id t.toBialgHom.toCoalgHom.toLinearMap ∘ₗ
+          Comodule.coact (R := A') (C := A' ⊗[A] (A ⊗[R] C))) ∘ₗ c.toLinearMap := by
+      refine TensorProduct.AlgebraTensorModule.ext fun a m ↦ ?_
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, c,
+        TensorProduct.AlgebraTensorModule.cancelBaseChange_symm_tmul,
+        Comodule.baseChangeCoact_tmul, Comodule.baseChange_coact]
+      induction Comodule.coact (R := R) (C := C) m using TensorProduct.inductionOn with
+      | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
+      | tmul n c => simp [t]
+    -- By definition, `h` says that the comodules `A' ⊗ U` and `A' ⊗ (A ⊗ U)` over `A' ⊗ C` agree.
+    let e : (FGComoduleCat.baseChange R C A').obj U ≅
+        (FGComoduleCat.corestrict t.toBialgHom.toCoalgHom).obj
+          ((FGComoduleCat.baseChange A (A ⊗[R] C) A').obj ((FGComoduleCat.baseChange R C A).obj U)) :=
+      isoOfLinearEquiv c h
+    exact BialgHom.exists_isLeftResolution_of_comp_eq_id t.toBialgHom t.symm.toBialgHom t.symm_comp
+      (hU.exists_isLeftResolution_of_tensorThickHull A'
+        ((tensorThickHull _).prop_of_iso e.symm (tensorThickHull_self _)))
 
 end IsIntegralTensorGenerator
 
