@@ -14,7 +14,7 @@ import Mathlib.Analysis.InnerProductSpace.NormPow
 import Mathlib.LinearAlgebra.Ray
 import TauCeti.Analysis.Calculus.Taylor.Basic
 import TauCeti.Geometry.Manifold.EmbeddedSubmanifold.NormedSpace
-import TauCeti.MeasureTheory.Function.AreaFormula.Graph
+import TauCeti.MeasureTheory.Function.AreaFormula.Graph.Basic
 
 /-!
 # Checks for the regular and the singular set of a varifold

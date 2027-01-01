@@ -149,6 +149,18 @@ theorem _root_.MeasureTheory.LocallyIntegrable.integrable_fderiv_smul [Measurabl
     ((hφ.continuous_fderiv one_ne_zero).clm_apply continuous_const)
     (hφc.fderiv_apply (𝕜 := 𝕜) v)
 
+/-- On a finite measure space, the operator norm of the derivative of a Lipschitz map into a
+complete space belongs to `Lᵖ` for every `p ∈ [0, ∞]`. -/
+theorem _root_.LipschitzWith.memLp_norm_fderiv_of_isFiniteMeasure
+    [MeasurableSpace E] [OpensMeasurableSpace E] [CompleteSpace F]
+    {μ : Measure E} [IsFiniteMeasure μ] {p : ℝ≥0∞} {u : E → F} {K : ℝ≥0}
+    (hu : LipschitzWith K u) : MemLp (fun x ↦ ‖fderiv 𝕜 u x‖) p μ := by
+  borelize (E →L[𝕜] F)
+  refine MemLp.of_bound (measurable_fderiv 𝕜 u).norm.aestronglyMeasurable K
+    (.of_forall fun x ↦ ?_)
+  rw [Real.norm_of_nonneg (norm_nonneg _)]
+  exact norm_fderiv_le_of_lipschitz 𝕜 hu
+
 section Energy
 
 variable [MeasurableSpace E] [OpensMeasurableSpace E] {μ : Measure E}
