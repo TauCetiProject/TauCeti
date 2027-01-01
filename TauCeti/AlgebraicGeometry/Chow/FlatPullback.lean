@@ -145,6 +145,16 @@ lemma coe_cyclesPullback [IsLocallyNoetherian X] (f : X ⟶ Y) [f.IsOver (Spec (
       AlgebraicCycle.pullback f (α : AlgebraicCycle Y ℤ) :=
   (rfl)
 
+/-- The pullback on cycles of fixed dimension along a surjective morphism of pure relative
+dimension is injective. In particular, this applies to the flat pullback along a vector
+bundle projection. -/
+lemma cyclesPullback_injective (f : X ⟶ Y) [f.IsOver (Spec (.of k))] [Surjective f]
+    (n : ℕ) [PureRelativeDimension n f] {m : ℤ} :
+    Function.Injective (cyclesPullback k f n (m := m)) := by
+  have := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
+  intro α β h
+  exact Subtype.ext (AlgebraicCycle.pullback_injective f (congrArg Subtype.val h))
+
 /-- Along an open immersion, of pure relative dimension zero, the pullback of `m`-cycles is the
 restriction `Chow.cyclesRestrict`. -/
 lemma coe_cyclesPullback_eq_coe_cyclesRestrict (j : X ⟶ Y) [IsOpenImmersion j]
