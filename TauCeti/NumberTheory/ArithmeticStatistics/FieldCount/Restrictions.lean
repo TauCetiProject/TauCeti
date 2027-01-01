@@ -10,7 +10,6 @@ public import TauCeti.FieldTheory.GaloisGroups.Label
 public import TauCeti.FieldTheory.Normal.Embeddings
 public import TauCeti.RingTheory.TensorProduct.BaseChange.Equiv
 import TauCeti.Algebra.GroupAction.AlgHom.Permutation
-import TauCeti.Algebra.Group.Subgroup.Ker
 
 /-!
 # Galois and local restrictions on field counts
@@ -38,28 +37,15 @@ section Galois
 
 variable {n : ℕ} (Γ : Subgroup (Perm (Fin n)))
 
--- Number the embeddings via any model carrying the transported Galois image.
-private theorem galoisImage_iff_of_map {K β : Type*} [Field K] [Algebra ℚ K]
-    (f : (K →ₐ[ℚ] AlgebraicClosure ℚ) ≃ β) {H : Subgroup (Perm β)}
-    (hf : (toPermHom Gal(AlgebraicClosure ℚ/ℚ) _).range.map f.permCongrHom.toMonoidHom = H) :
-    (∃ i : (K →ₐ[ℚ] AlgebraicClosure ℚ) ≃ Fin n,
-      (toPermHom Gal(AlgebraicClosure ℚ/ℚ) _).range.map i.permCongrHom.toMonoidHom = Γ) ↔
-    ∃ i : β ≃ Fin n, H.map i.permCongrHom.toMonoidHom = Γ := by
-  rw [← hf]
-  refine (f.equivCongr (Equiv.refl (Fin n))).exists_congr' fun i ↦ ?_
-  have hi : (f.equivCongr (Equiv.refl (Fin n))).symm i = f.trans i := by
-    ext
-    simp
-  simp only [hi, Subgroup.map_map, MulEquiv.toMonoidHom_eq_coe, ← MulEquiv.toMonoidHom_trans,
-    Equiv.permCongrHom_trans]
-
 private theorem galoisImage_congr {K L : Type*} [Field K] [Field L] [Algebra ℚ K] [Algebra ℚ L]
     (e : K ≃ₐ[ℚ] L) :
     (∃ i : (K →ₐ[ℚ] AlgebraicClosure ℚ) ≃ Fin n,
       (toPermHom Gal(AlgebraicClosure ℚ/ℚ) _).range.map i.permCongrHom.toMonoidHom = Γ) ↔
     ∃ i : (L →ₐ[ℚ] AlgebraicClosure ℚ) ≃ Fin n,
-      (toPermHom Gal(AlgebraicClosure ℚ/ℚ) _).range.map i.permCongrHom.toMonoidHom = Γ :=
-  galoisImage_iff_of_map Γ _ (e.map_range_toPermHom_arrowCongr (AlgebraicClosure ℚ))
+      (toPermHom Gal(AlgebraicClosure ℚ/ℚ) _).range.map i.permCongrHom.toMonoidHom = Γ := by
+  rw [Equiv.exists_map_permCongrHom_eq_iff
+      (e.arrowCongr (AlgEquiv.refl : AlgebraicClosure ℚ ≃ₐ[ℚ] AlgebraicClosure ℚ)),
+    e.map_range_toPermHom_arrowCongr]
 
 /-- The classes for which some numbering of the embeddings identifies the absolute
 Galois image with `Γ`. The numbering is existential, so conjugate subgroups give the
@@ -133,25 +119,9 @@ theorem mk_mem_withGaloisGroup_iff_roots (pb : PowerBasis ℚ K) :
   let E := AlgebraicClosure ℚ
   have : Fact ((p.map (algebraMap ℚ p.SplittingField)).Splits) := ⟨SplittingField.splits p⟩
   have : Fact ((p.map (algebraMap ℚ E)).Splits) := ⟨IsAlgClosed.splits _⟩
-  let f : (K →ₐ[ℚ] E) ≃ p.rootSet E := pb.liftEquiv.trans
-    (Equiv.subtypeEquivRight fun _ ↦ (minpoly.monic pb.isIntegral_gen).mem_rootSet.symm)
-  have hcomp : f.permCongrHom.toMonoidHom.comp (toPermHom Gal(E/ℚ) _) =
-      (Gal.galActionHom p E).comp (Gal.restrict p E) := by
-    refine MonoidHom.ext fun σ ↦ Equiv.ext fun x ↦ ?_
-    obtain ⟨φ, rfl⟩ := f.surjective x
-    apply Subtype.ext
-    simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, permCongrHom_coe,
-      permCongr_apply, symm_apply_apply, Gal.galActionHom_restrict]
-    simp [f, AlgEquiv.smul_algHom_apply]
-  have hf : (toPermHom Gal(E/ℚ) _).range.map f.permCongrHom.toMonoidHom =
-      (Gal.galActionHom p E).range := by
-    rw [MonoidHom.map_range, hcomp, MonoidHom.range_comp_of_surjective _ _
-      (Gal.restrict_surjective p E)]
-  rw [mk_mem_withGaloisGroup_iff]
-  refine galoisImage_iff_of_map Γ (f.trans (Gal.rootsEquivRoots p E p.SplittingField)) ?_
-  rw [← Gal.map_range_galActionHom p E p.SplittingField, ← hf, Subgroup.map_map]
-  simp only [E, MulEquiv.toMonoidHom_eq_coe, ← MulEquiv.toMonoidHom_trans,
-    Equiv.permCongrHom_trans]
+  rw [mk_mem_withGaloisGroup_iff, ← Gal.map_range_galActionHom p E p.SplittingField,
+    ← Equiv.exists_map_permCongrHom_eq_iff, ← pb.map_range_toPermHom_liftEquiv E,
+    ← Equiv.exists_map_permCongrHom_eq_iff]
 
 /-- A reference subgroup selects precisely the fields whose primitive polynomial
 has its transitive-group label. This works for every available label. -/
@@ -205,6 +175,31 @@ theorem mk_mem_localSpecification_iff (K : Type*) [Field K] [NumberField K] :
   obtain ⟨e⟩ := (FiniteExtensionClass.mk_eq_mk_iff K L).mp hL
   rw [hL, localSpecification, Set.mem_ofPred_eq, FiniteExtensionClass.lift_mk]
   exact localSpecification_congr F B e.symm
+
+variable {B} {J : V → Type*} {B' : (v : V) → J v → Type*} [∀ v j, Semiring (B' v j)]
+  [∀ v j, Algebra (F v) (B' v j)]
+
+/-- Enlarging the allowed isomorphism classes at each place weakens the specification. -/
+theorem localSpecification_mono
+    (h : ∀ v i, ∃ j, Nonempty (B v i ≃ₐ[F v] B' v j)) :
+    localSpecification F B ⊆ localSpecification F B' := by
+  intro c hc
+  induction c using FiniteExtensionClass.induction_on_intermediateField with
+  | h K =>
+    have := NumberField.of_module_finite ℚ K
+    rw [mk_mem_localSpecification_iff] at hc ⊢
+    intro v
+    obtain ⟨i, ⟨e⟩⟩ := hc v
+    obtain ⟨j, ⟨e'⟩⟩ := h v i
+    exact ⟨j, ⟨e.trans e'⟩⟩
+
+/-- Two families of representatives giving the same isomorphism classes at every place
+define the same local specification. -/
+theorem localSpecification_eq_of_isomorphic
+    (h : ∀ v i, ∃ j, Nonempty (B v i ≃ₐ[F v] B' v j))
+    (h' : ∀ v j, ∃ i, Nonempty (B' v j ≃ₐ[F v] B v i)) :
+    localSpecification F B = localSpecification F B' :=
+  Set.Subset.antisymm (localSpecification_mono F h) (localSpecification_mono F h')
 
 end Local
 

@@ -148,6 +148,13 @@ theorem isComplex_equivOfRingEquiv_iff (e : K ≃+* L) (w : InfinitePlace K) :
     (equivOfRingEquiv e w).IsComplex ↔ w.IsComplex := by
   rw [← not_isReal_iff_isComplex, ← not_isReal_iff_isComplex, isReal_equivOfRingEquiv_iff]
 
+/-- Isomorphic number fields have the same number of complex places. -/
+theorem _root_.RingEquiv.nrComplexPlaces_eq [NumberField K] [NumberField L] (e : K ≃+* L) :
+    nrComplexPlaces K = nrComplexPlaces L := by
+  classical
+  exact Fintype.card_congr ((equivOfRingEquiv e).subtypeEquiv fun w ↦
+    (isComplex_equivOfRingEquiv_iff e w).symm)
+
 /-- Transport along a ring isomorphism preserves the multiplicity of an infinite place. -/
 @[simp]
 theorem mult_equivOfRingEquiv (e : K ≃+* L) (w : InfinitePlace K) :

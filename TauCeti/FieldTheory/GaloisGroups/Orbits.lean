@@ -8,6 +8,8 @@ module
 public import Mathlib.FieldTheory.Galois.IsGaloisGroup
 public import Mathlib.FieldTheory.PolynomialGaloisGroup
 public import TauCeti.RingTheory.Polynomial.Factors
+public import TauCeti.Algebra.GroupAction.AlgHom
+import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.GroupTheory.Perm.PermCongr
 import TauCeti.GroupTheory.Perm.Recognition
 
@@ -148,6 +150,30 @@ theorem _root_.Polynomial.Gal.map_range_galActionHom (E' : Type w) [Field E'] [A
   ext g x
   rw [MonoidHom.comp_apply, Gal.galActionHom_eq_permCongr p E E' g]
   simp only [MulEquiv.coe_toMonoidHom, Equiv.permCongrHom_coe]
+
+open Equiv MulAction in
+/-- Evaluating algebra maps on a power basis generator identifies the permutation image
+of the automorphisms of a normal splitting extension with the Galois image on the roots
+of the generator's minimal polynomial. -/
+theorem _root_.PowerBasis.map_range_toPermHom_liftEquiv {K : Type*} [Ring K] [Algebra F K]
+    (pb : PowerBasis F K) (E : Type*) [Field E] [Algebra F E] [Normal F E]
+    [Fact (((minpoly F pb.gen).map (algebraMap F E)).Splits)] :
+    let f : (K →ₐ[F] E) ≃ (minpoly F pb.gen).rootSet E := pb.liftEquiv.trans
+      (Equiv.subtypeEquivRight fun _ ↦ (minpoly.monic pb.isIntegral_gen).mem_rootSet.symm)
+    (toPermHom Gal(E/F) _).range.map f.permCongrHom.toMonoidHom =
+      (Gal.galActionHom (minpoly F pb.gen) E).range := by
+  intro f
+  let q := minpoly F pb.gen
+  have hcomp : f.permCongrHom.toMonoidHom.comp (toPermHom Gal(E/F) _) =
+      (Gal.galActionHom q E).comp (Gal.restrict q E) := by
+    refine MonoidHom.ext fun σ ↦ Equiv.ext fun x ↦ ?_
+    obtain ⟨φ, rfl⟩ := f.surjective x
+    apply Subtype.ext
+    simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, permCongrHom_coe,
+      permCongr_apply, symm_apply_apply, Gal.galActionHom_restrict]
+    simp [f, AlgEquiv.smul_algHom_apply]
+  rw [MonoidHom.map_range, hcomp, MonoidHom.range_comp_of_surjective _ _
+    (Gal.restrict_surjective q E)]
 
 /-- Two roots of `p` lie in the same Galois orbit exactly when their minimal polynomials over the
 base field agree. -/

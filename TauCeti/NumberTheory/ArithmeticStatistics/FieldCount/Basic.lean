@@ -57,6 +57,25 @@ theorem discrClasses_subset_height_le :
 theorem finite_discrClasses : (discrClasses n S a b).Finite :=
   (isoFamily.finite_height_le _).subset (discrClasses_subset_height_le n S a b)
 
+/-- Enlarging the family and the interval preserves membership. -/
+theorem discrClasses_mono {S T : Set (FiniteExtensionClass ℚ)} {a b a' b' : ℝ}
+    (hST : S ⊆ T) (h : Ioo a b ⊆ Ioo a' b') :
+    discrClasses n S a b ⊆ discrClasses n T a' b' :=
+  fun _ hc ↦ ⟨hST hc.1, hc.2.1, h hc.2.2⟩
+
+/-- The selected classes depend only on the restriction in degree `n`. -/
+theorem discrClasses_congr {S T : Set (FiniteExtensionClass ℚ)}
+    (h : ∀ c : FiniteExtensionClass ℚ, c.finrank = n → (c ∈ S ↔ c ∈ T)) :
+    discrClasses n S a b = discrClasses n T a b := by
+  ext c
+  simp only [mem_discrClasses]
+  grind
+
+/-- Selecting classes in a union amounts to taking the union of the selections. -/
+theorem discrClasses_union (T : Set (FiniteExtensionClass ℚ)) :
+    discrClasses n (S ∪ T) a b = discrClasses n S a b ∪ discrClasses n T a b := by
+  simp only [discrClasses, mem_union, sep_union]
+
 /-- Number of degree-`n` number fields in `S` up to isomorphism with `a < Disc < b`. -/
 def countDiscr : ℕ := (discrClasses n S a b).ncard
 
@@ -78,17 +97,13 @@ theorem countDiscr_empty : countDiscr n ∅ a b = 0 := by
 theorem countDiscr_mono {S T : Set (FiniteExtensionClass ℚ)} {a b a' b' : ℝ}
     (hST : S ⊆ T) (h : Ioo a b ⊆ Ioo a' b') :
     countDiscr n S a b ≤ countDiscr n T a' b' :=
-  ncard_le_ncard (fun _ hc ↦ ⟨hST hc.1, hc.2.1, h hc.2.2⟩) (finite_discrClasses n T a' b')
+  ncard_le_ncard (discrClasses_mono n hST h) (finite_discrClasses n T a' b')
 
 /-- Only agreement in degree `n` matters for a degree-`n` count. -/
 theorem countDiscr_congr {S T : Set (FiniteExtensionClass ℚ)}
     (h : ∀ c : FiniteExtensionClass ℚ, c.finrank = n → (c ∈ S ↔ c ∈ T)) :
     countDiscr n S a b = countDiscr n T a b := by
-  unfold countDiscr
-  congr 1
-  ext c
-  simp only [mem_discrClasses]
-  grind
+  rw [countDiscr_eq_ncard, countDiscr_eq_ncard, discrClasses_congr n a b h]
 
 /-- Disjoint restrictions give additive counts. -/
 theorem countDiscr_union_of_disjoint {S T : Set (FiniteExtensionClass ℚ)} (h : Disjoint S T) :
@@ -96,31 +111,25 @@ theorem countDiscr_union_of_disjoint {S T : Set (FiniteExtensionClass ℚ)} (h :
   have hd : Disjoint (discrClasses n S a b) (discrClasses n T a b) :=
     h.mono (sep_subset _ _) (sep_subset _ _)
   simp only [countDiscr_eq_ncard]
-  rw [← ncard_union_eq hd (finite_discrClasses ..) (finite_discrClasses ..)]
-  congr 1
-  ext c
-  simp [or_and_right]
+  rw [discrClasses_union, ncard_union_eq hd (finite_discrClasses ..) (finite_discrClasses ..)]
 
 /-- Partition the field count by the number of complex places. -/
 theorem countDiscr_eq_sum_nrComplexPlaces :
     countDiscr n S a b = ∑ r ∈ Finset.range (n / 2 + 1),
       countDiscr n (S ∩ {c | c.nrComplexPlaces = r}) a b := by
-  classical
-  let t := (finite_discrClasses n S a b).toFinset
-  have h : MapsTo FiniteExtensionClass.nrComplexPlaces (↑t : Set _)
-      ↑(Finset.range (n / 2 + 1)) := by
+  have h := ncard_inter_preimage_eq_sum_ncard_inter_preimage_singleton
+    FiniteExtensionClass.nrComplexPlaces (discrClasses n S a b)
+    (Finset.range (n / 2 + 1)).finite_toSet
+    (fun _ _ ↦ (finite_discrClasses n S a b).inter_of_left _)
+  rw [inter_eq_left.mpr (by
     intro c hc
-    have hn := ((finite_discrClasses n S a b).mem_toFinset.mp hc).2.1
-    simpa [hn] using c.nrComplexPlaces_le
-  rw [countDiscr_eq_ncard, ncard_eq_toFinset_card _ (finite_discrClasses n S a b),
-    Finset.card_eq_sum_card_fiberwise h]
+    simpa [hc.2.1] using c.nrComplexPlaces_le), Finset.finite_toSet_toFinset] at h
+  rw [countDiscr_eq_ncard, h]
   refine Finset.sum_congr rfl fun r _ ↦ ?_
-  rw [← ncard_coe_finset, countDiscr_eq_ncard]
+  rw [countDiscr_eq_ncard]
   congr 1
   ext c
-  simp only [t, Finset.mem_coe, Finset.mem_filter, Set.Finite.mem_toFinset, mem_discrClasses,
-    mem_inter_iff, mem_ofPred_eq]
-  tauto
+  simp [and_assoc, and_left_comm, and_comm]
 
 /-- A symmetric interval gives the strict count ordered by absolute discriminant. -/
 theorem countDiscr_eq_countLT :
@@ -214,6 +223,32 @@ theorem autCountDiscr_zero : autCountDiscr 0 S a b = 0 := by
 @[simp]
 theorem autCountDiscr_empty : autCountDiscr n ∅ a b = 0 := by
   simp [autCountDiscr, Finset.sum_eq_zero, mem_discrClasses]
+
+/-- Enlarging the family and the interval can only increase the weighted count. -/
+theorem autCountDiscr_mono {S T : Set (FiniteExtensionClass ℚ)} {a b a' b' : ℝ}
+    (hST : S ⊆ T) (h : Ioo a b ⊆ Ioo a' b') :
+    autCountDiscr n S a b ≤ autCountDiscr n T a' b' := by
+  unfold autCountDiscr
+  exact Finset.sum_le_sum_of_subset_of_nonneg
+    (Finite.toFinset_mono (discrClasses_mono n hST h)) (fun _ _ _ ↦ by positivity)
+
+/-- Only agreement in degree `n` matters for the weighted count. -/
+theorem autCountDiscr_congr {S T : Set (FiniteExtensionClass ℚ)}
+    (h : ∀ c : FiniteExtensionClass ℚ, c.finrank = n → (c ∈ S ↔ c ∈ T)) :
+    autCountDiscr n S a b = autCountDiscr n T a b := by
+  unfold autCountDiscr
+  exact Finset.sum_congr (Finite.toFinset_inj.mpr (discrClasses_congr n a b h)) fun _ _ ↦ rfl
+
+/-- Reciprocal-automorphism weights add over disjoint restrictions. -/
+theorem autCountDiscr_union_of_disjoint {S T : Set (FiniteExtensionClass ℚ)} (h : Disjoint S T) :
+    autCountDiscr n (S ∪ T) a b = autCountDiscr n S a b + autCountDiscr n T a b := by
+  classical
+  have hd : Disjoint (discrClasses n S a b) (discrClasses n T a b) :=
+    h.mono (sep_subset _ _) (sep_subset _ _)
+  unfold autCountDiscr
+  rw [← Finset.sum_union (Finite.disjoint_toFinset.mpr hd)]
+  refine Finset.sum_congr (Finset.coe_injective ?_) fun _ _ ↦ rfl
+  simp only [Finite.coe_toFinset, Finset.coe_union, discrClasses_union]
 
 /-- Multiplication by the degree replaces each reciprocal weight by the number of
 embedded copies. -/

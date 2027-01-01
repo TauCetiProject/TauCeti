@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.ExtensionClass
-public import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
+public import TauCeti.NumberTheory.NumberField.InfinitePlace.Transport
 
 /-!
 # Discriminants and signatures of number field classes
@@ -52,8 +52,13 @@ theorem discr_ne_zero (c : FiniteExtensionClass ℚ) : c.discr ≠ 0 := by
 
 /-- Number of conjugate pairs of nonreal embeddings of a number field up to isomorphism. -/
 def nrComplexPlaces (c : FiniteExtensionClass ℚ) : ℕ :=
-  (c.finrank - c.lift (fun K _ _ _ ↦ Nat.card (K →ₐ[ℚ] ℝ))
-    (fun _ _ _ _ _ _ _ _ e ↦ Nat.card_congr (e.arrowCongr AlgEquiv.refl))) / 2
+  c.lift (fun K _ _ _ ↦
+    haveI := NumberField.of_module_finite ℚ K
+    NumberField.InfinitePlace.nrComplexPlaces K)
+    fun K L _ _ _ _ _ _ e ↦ by
+      have := NumberField.of_module_finite ℚ K
+      have := NumberField.of_module_finite ℚ L
+      exact e.toRingEquiv.nrComplexPlaces_eq
 
 /-- The signature statistic agrees with the number of complex places of a representative. -/
 @[simp]
@@ -61,16 +66,17 @@ theorem nrComplexPlaces_mk (K : Type*) [Field K] [NumberField K] :
     (mk ℚ K).nrComplexPlaces = NumberField.InfinitePlace.nrComplexPlaces K := by
   obtain ⟨L, _, _, _, hL⟩ := exists_mk (mk ℚ K)
   obtain ⟨e⟩ := (mk_eq_mk_iff K L).mp hL
-  rw [nrComplexPlaces, finrank_mk, hL, lift_mk,
-    ← Nat.card_congr (e.arrowCongr (AlgEquiv.refl : ℝ ≃ₐ[ℚ] ℝ)),
-    ← Nat.card_congr (RingHom.equivRatAlgHom K ℝ),
-    NumberField.InfinitePlace.natCard_ringHom_real]
-  exact NumberField.InfinitePlace.finrank_sub_nrRealPlaces_div_two_eq_nrComplexPlaces K
+  have := NumberField.of_module_finite ℚ L
+  rw [hL, nrComplexPlaces, lift_mk, e.toRingEquiv.nrComplexPlaces_eq]
 
 /-- Each complex place accounts for two embeddings. -/
 theorem nrComplexPlaces_le (c : FiniteExtensionClass ℚ) :
-    c.nrComplexPlaces ≤ c.finrank / 2 :=
-  Nat.div_le_div_right (Nat.sub_le _ _)
+    c.nrComplexPlaces ≤ c.finrank / 2 := by
+  induction c using induction_on_intermediateField with
+  | h K =>
+    have := NumberField.of_module_finite ℚ K
+    rw [nrComplexPlaces_mk, finrank_mk, ← NumberField.InfinitePlace.card_add_two_mul_card_eq_rank]
+    omega
 
 @[simp]
 theorem nrComplexPlaces_self : (self ℚ).nrComplexPlaces = 0 := by

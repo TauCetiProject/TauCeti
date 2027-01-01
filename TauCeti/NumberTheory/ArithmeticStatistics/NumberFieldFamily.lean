@@ -143,6 +143,18 @@ theorem Embedded.finrank_toFiniteExtensionClass (K : Embedded A) :
   haveI := K.property
   FiniteExtensionClass.finrank_mk K.val
 
+/-- The class of an embedded field has the field's signed discriminant. -/
+@[simp]
+theorem Embedded.discr_toFiniteExtensionClass (K : Embedded A) :
+    K.toFiniteExtensionClass.discr = discr K.val := by
+  rw [toFiniteExtensionClass_eq_mk, FiniteExtensionClass.discr_mk]
+
+/-- The class of an embedded field has the field's number of complex places. -/
+@[simp]
+theorem Embedded.nrComplexPlaces_toFiniteExtensionClass (K : Embedded A) :
+    K.toFiniteExtensionClass.nrComplexPlaces = InfinitePlace.nrComplexPlaces K.val := by
+  rw [toFiniteExtensionClass_eq_mk, FiniteExtensionClass.nrComplexPlaces_mk]
+
 /-- The class of an embedded field has the automorphism count of the field. -/
 @[simp]
 theorem Embedded.natCardAut_toFiniteExtensionClass (K : Embedded A) :
