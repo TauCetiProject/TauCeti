@@ -17,6 +17,9 @@ import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 * `Finset.prod_update_mul_apply_of_mem` / `Finset.sum_update_add_apply_of_mem`: replacing a single
   coordinate `k ∈ s` of a function by `b` and multiplying by (or adding) its old value multiplies
   the product over `s` by `b` (or adds `b` to the sum over `s`).
+* `Finset.prod_apply_update_of_mem` / `Finset.sum_apply_update_of_mem`: evaluating a family of
+  functions `f i` at a configuration updated at a coordinate `k ∈ s` splits off the factor (or
+  term) `f k t` of that coordinate.
 * `Finset.prod_update_inv` / `Finset.sum_update_neg`: inverting (or negating) a single coordinate
   `k` of a function divides the product over `s` by `f k ^ 2` (or lowers the sum over `s` by
   `2 • f k`) when `k ∈ s`, and leaves it unchanged otherwise.
@@ -50,6 +53,16 @@ theorem prod_update_mul_apply_of_mem {ι M : Type*} [DecidableEq ι] [CommMonoid
     (∏ i ∈ s, Function.update f k b i) * f k = (∏ i ∈ s, f i) * b := by
   rw [Finset.prod_update_of_mem hk, Finset.sdiff_singleton_eq_erase, ← Finset.prod_erase_mul s f hk,
     mul_comm b, mul_right_comm]
+
+/-- Evaluating a family of functions `f i` at a configuration `x` updated to `t` at a coordinate
+`k ∈ s`, the product over `s` splits off the factor `f k t`. -/
+@[to_additive /-- Evaluating a family of functions `f i` at a configuration `x` updated to `t` at a
+coordinate `k ∈ s`, the sum over `s` splits off the term `f k t`. -/]
+theorem prod_apply_update_of_mem {ι M : Type*} {X : ι → Type*} [DecidableEq ι] [CommMonoid M]
+    {s : Finset ι} {k : ι} (hk : k ∈ s) (f : ∀ i, X i → M) (x : ∀ i, X i) (t : X k) :
+    ∏ i ∈ s, f i (Function.update x k t i) = f k t * ∏ i ∈ s.erase k, f i (x i) := by
+  simp_rw [Function.apply_update f]
+  rw [Finset.prod_update_of_mem hk, Finset.sdiff_singleton_eq_erase]
 
 /-- Inverting coordinate `k` of `f` divides the product over `s` by `f k ^ 2` when `k ∈ s`, and
 leaves it unchanged otherwise. -/
