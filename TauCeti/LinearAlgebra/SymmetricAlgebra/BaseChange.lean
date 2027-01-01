@@ -428,7 +428,8 @@ theorem isIntegral_map_baseChange (f : M →ₗ[R] N) {J : Subalgebra R (Symmetr
   let ψ : SymmetricAlgebra R N →+* SymmetricAlgebra S (S ⊗[R] N) :=
     ((scalarTensorBialgEquiv (k := R) (K := S) (M := N)).toAlgEquiv : _ →+* _).comp
       (Algebra.TensorProduct.includeRight : _ →ₐ[R] S ⊗[R] SymmetricAlgebra R N).toRingHom
-  have hψ (q) : ψ q = scalarTensorBialgEquiv (k := R) (K := S) (1 ⊗ₜ[R] q) := rfl
+  have hψ (q) : ψ q = scalarTensorBialgEquiv (k := R) (K := S) (1 ⊗ₜ[R] q) := by
+    simp [ψ]
   let φ : J.map (map R f) →+* J'.map (map S (f.baseChange S)) :=
     (ψ.comp (J.map (map R f)).val.toRingHom).codRestrict _ <| by
       rintro ⟨_, p, hp, rfl⟩
@@ -437,7 +438,7 @@ theorem isIntegral_map_baseChange (f : M →ₗ[R] N) {J : Subalgebra R (Symmetr
   · rw [← Submodule.baseChange_top (R := R), Submodule.baseChange_eq_span, Submodule.map_top,
       LinearMap.coe_range]
   · rintro _ ⟨n, rfl⟩
-    have h := IsIntegral.map_of_comp_eq φ ψ (RingHom.ext fun _ ↦ rfl)
+    have h := IsIntegral.map_of_comp_eq φ ψ (RingHom.ext fun _ ↦ by simp [φ])
       (Algebra.IsIntegral.isIntegral (R := J.map (map R f)) (ι R N n))
     rwa [hψ, scalarTensorBialgEquiv_tmul_ι] at h
 

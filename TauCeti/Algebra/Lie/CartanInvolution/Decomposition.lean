@@ -42,6 +42,7 @@ operator `ad x` is skew-adjoint for `B_θ`, and for `x ∈ 𝔭` it is self-adjo
 ## Main definitions
 
 * `LieEquiv.cartanP`: the `-1`-eigenspace `𝔭` of a Lie algebra automorphism.
+* `LieEquiv.cartanPProjection`: the projection of `L` onto `𝔭` along `𝔨`, for an involution.
 * `LieEquiv.twistedForm`: the bilinear form `B_θ(x, y) = -B(x, θ y)` of a bilinear form `B`.
 * `LieEquiv.twistedKillingForm`: the bilinear form `B_θ(x, y) = -B(x, θ y)`.
 
@@ -66,6 +67,8 @@ operator `ad x` is skew-adjoint for `B_θ`, and for `x ∈ 𝔭` it is self-adjo
 * `LieEquiv.killingForm_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP`: `B(𝔨, 𝔭) = 0`.
 * `LieEquiv.bilinForm_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP`: `B(𝔨, 𝔭) = 0` for every
   `θ`-invariant bilinear form `B`.
+* `LieEquiv.bilinForm_cartanPProjection`: `B(π x, y) = B(x, y)` for `y ∈ 𝔭`, where `π` is the
+  projection onto `𝔭` along `𝔨`.
 * `LieEquiv.isSymm_twistedForm`, `LieEquiv.isAdjointPair_twistedForm_ad`,
   `LieEquiv.posDef_twistedForm`: symmetry, the adjoint of `ad x` and positive definiteness of the
   twisted form of `B`.
@@ -196,6 +199,41 @@ theorem isCompl_fixedSubalgebra_cartanP (h2 : IsUnit (2 : R)) (hθ : Function.In
   rw [LieHom.fixedSubalgebra_toSubmodule]
   exact this
 
+variable (θ) in
+/-- The projection of `L = 𝔨 ⊕ 𝔭` onto `𝔭` along `𝔨`, as an endomorphism of `L`, for an involution
+`θ` of a Lie algebra over a ring in which `2` is a unit. -/
+noncomputable def cartanPProjection (h2 : IsUnit (2 : R)) (hθ : Function.Involutive θ) :
+    L →ₗ[R] L :=
+  θ.cartanP.projection θ.toLieHom.fixedSubalgebra.toSubmodule
+    (θ.isCompl_fixedSubalgebra_cartanP h2 hθ).symm
+
+section Projection
+
+variable (h2 : IsUnit (2 : R)) (hθ : Function.Involutive θ)
+
+/-- The projection onto `𝔭` takes values in `𝔭`. -/
+theorem cartanPProjection_mem_cartanP (x : L) : θ.cartanPProjection h2 hθ x ∈ θ.cartanP :=
+  Submodule.projection_apply_mem _ x
+
+/-- The projection onto `𝔭` along `𝔨` changes a vector by an element of `𝔨`. -/
+theorem sub_cartanPProjection_mem_fixedSubalgebra (x : L) :
+    x - θ.cartanPProjection h2 hθ x ∈ θ.toLieHom.fixedSubalgebra :=
+  Submodule.sub_projection_mem _ x
+
+/-- The projection onto `𝔭` along `𝔨` fixes exactly the elements of `𝔭`. -/
+@[simp]
+theorem cartanPProjection_apply_eq_self_iff {x : L} :
+    θ.cartanPProjection h2 hθ x = x ↔ x ∈ θ.cartanP :=
+  Submodule.projection_eq_self_iff _ x
+
+/-- The projection onto `𝔭` along `𝔨` vanishes exactly on `𝔨`. -/
+@[simp]
+theorem cartanPProjection_apply_eq_zero_iff {x : L} :
+    θ.cartanPProjection h2 hθ x = 0 ↔ x ∈ θ.toLieHom.fixedSubalgebra :=
+  Submodule.projection_apply_eq_zero_iff _
+
+end Projection
+
 /-- `[𝔨, 𝔭] ⊆ 𝔭`. -/
 theorem lie_mem_cartanP {x y : L} (hx : x ∈ θ.toLieHom.fixedSubalgebra) (hy : y ∈ θ.cartanP) :
     ⁅x, y⁆ ∈ θ.cartanP := by
@@ -232,6 +270,16 @@ theorem bilinForm_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP (h2 : IsSMulRegu
   rw [mem_cartanP] at hy
   refine h2.eq_zero_of_eq_neg ?_
   conv_lhs => rw [← hBθ, hx, hy, map_neg]
+
+/-- For a `θ`-invariant bilinear form `B`, the projection `π` onto `𝔭` along `𝔨` satisfies
+`B (π x, y) = B (x, y)` for `y ∈ 𝔭`. -/
+theorem bilinForm_cartanPProjection (h2 : IsUnit (2 : R)) (hθ : Function.Involutive θ)
+    {B : LinearMap.BilinForm R L} (hBθ : ∀ x y, B (θ x) (θ y) = B x y) (x : L) {y : L}
+    (hy : y ∈ θ.cartanP) : B (θ.cartanPProjection h2 hθ x) y = B x y := by
+  have h := bilinForm_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP (h2.isSMulRegular R) hBθ
+    (sub_cartanPProjection_mem_fixedSubalgebra h2 hθ x) hy
+  rw [map_sub, LinearMap.sub_apply, sub_eq_zero] at h
+  exact h.symm
 
 /-- `𝔨` and `𝔭` are orthogonal for the Killing form, over a base ring in which multiplication by
 `2` is injective. -/

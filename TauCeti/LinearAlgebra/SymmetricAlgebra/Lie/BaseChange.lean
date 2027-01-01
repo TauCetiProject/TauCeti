@@ -71,7 +71,7 @@ theorem lieModuleDerivation_scalarTensorBialgEquiv (a : A) (y : L)
         ((lieModuleDerivation R L M y).baseChange A z) := by
   let e : A ⊗[R] _root_.SymmetricAlgebra R M ≃ₐ[A] _root_.SymmetricAlgebra A (A ⊗[R] M) :=
     (scalarTensorBialgEquiv (k := R) (K := A)).toAlgEquiv
-  have he (z) : scalarTensorBialgEquiv (k := R) (K := A) z = e z := rfl
+  have he (z) : scalarTensorBialgEquiv (k := R) (K := A) z = e z := by simp [e]
   have hι (b : A) (m : M) : e (b ⊗ₜ ι R M m) = ι A (A ⊗[R] M) (b ⊗ₜ m) :=
     scalarTensorBialgEquiv_tmul_ι b m
   have h : lieModuleDerivation A (A ⊗[R] L) (A ⊗[R] M) (a ⊗ₜ[R] y) =

@@ -60,8 +60,9 @@ section Dual
 variable [FiniteDimensional k L] [Group K] {Ad : Representation k K L}
   {B : LinearMap.BilinForm k L}
 
-/-- A nondegenerate form invariant under a Lie algebra `L` and a group `K` identifies invariant
-polynomial functions on `L` with invariant elements of `S(L)`. -/
+/-- For a nondegenerate form `B` invariant under a Lie algebra `L` and a group `K`, the map
+`S(L*) → S(L)` induced by the inverse of `L ≃ L*`, `x ↦ B (x, ·)`, sends polynomial functions on `L`
+invariant under `K` and `L` to invariant elements of `S(L)`. -/
 theorem map_toDual_symm_mem_invariants (hB : B.Nondegenerate) (hBL : B.lieInvariant L)
     (hBK : Representation.IsInvariantForm Ad B) {p : SymmetricAlgebra k (Dual k L)}
     (hp : p ∈ Ad.dual.symmetricAlgebraInvariants ⊓ lieInvariants k L (Dual k L)) :
@@ -69,11 +70,7 @@ theorem map_toDual_symm_mem_invariants (hB : B.Nondegenerate) (hBL : B.lieInvari
       Ad.symmetricAlgebraInvariants ⊓ lieInvariants k L L := by
   refine ⟨Representation.map_mem_symmetricAlgebraInvariants ⟨hBK.toDual_symm_dual_apply hB⟩ hp.1,
     ?_⟩
-  have h : (B.toDual hB).symm = ((B.lieModuleEquivDual hB hBL).symm : Dual k L ≃ₗ[k] L) :=
-    LinearEquiv.ext fun φ ↦ (LinearEquiv.symm_apply_eq _).2 <| LinearMap.ext fun x ↦
-      ((LinearMap.BilinForm.toDual_def hB).trans
-        (B.apply_lieModuleEquivDual_symm_apply hB hBL φ x)).symm
-  rw [h]
+  rw [← B.toLinearEquiv_lieModuleEquivDual hB hBL]
   exact (B.lieModuleEquivDual hB hBL).symm.map_mem_lieInvariants_iff.2 hp.2
 
 end Dual

@@ -11,9 +11,9 @@ public import TauCeti.Geometry.Lie.RealReductive.MaximalAbelian
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Lie.Module
 public import TauCeti.RepresentationTheory.SymmetricAlgebra.Basic
 public import Mathlib.RingTheory.IntegralClosure.Algebra.Defs
+import TauCeti.Algebra.Lie.Hom
 import TauCeti.Algebra.Lie.InvariantForm.IntegralRestriction
 import TauCeti.Analysis.InnerProductSpace.Spectral.Commuting
-import TauCeti.LinearAlgebra.QuadraticForm.PosDef
 import TauCeti.LinearAlgebra.SymmetricAlgebra.BaseChange
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Evaluation
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Lie.BaseChange
@@ -47,12 +47,6 @@ admissible.
 The Cartan decomposition lives on left-invariant derivations, and the adjoint action
 `TauCeti.Lie.complexAd` on the tangent space at `1`. The final statements therefore contain the
 identification `TauCeti.Lie.leftInvariantDerivationLieEquivGroupLieAlgebra` of the two.
-
-## Main definitions
-
-* `TauCeti.Lie.CartanInvolution.cartanPProjection`: the projection of `𝔤` onto `𝔭` along `𝔨`.
-* `TauCeti.Lie.ReductiveCartanDatum.orthogonalProjection`: the orthogonal projection of `𝔤` onto a
-  subspace of `𝔭`.
 
 ## Main results
 
@@ -92,40 +86,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 namespace CartanInvolution
 
-variable (D : CartanInvolution I G)
-
-/-! ### The projection onto `𝔭` -/
-
-/-- The projection of `𝔤 = 𝔨 ⊕ 𝔭` onto `𝔭` along `𝔨`, as an endomorphism of `𝔤`. -/
-def cartanPProjection : LeftInvariantDerivation I G →ₗ[ℝ] LeftInvariantDerivation I G :=
-  D.differential.cartanP.projection D.differential.toLieHom.fixedSubalgebra.toSubmodule
-    (D.differential.isCompl_fixedSubalgebra_cartanP two_ne_zero.isUnit
-      D.involutive_differential).symm
-
-/-- The projection onto `𝔭` takes values in `𝔭`. -/
-theorem cartanPProjection_mem_cartanP (X : LeftInvariantDerivation I G) :
-    D.cartanPProjection X ∈ D.differential.cartanP :=
-  Submodule.projection_apply_mem _ X
-
-/-- The projection onto `𝔭` along `𝔨` changes a vector by an element of `𝔨`. -/
-theorem sub_cartanPProjection_mem_fixedSubalgebra (X : LeftInvariantDerivation I G) :
-    X - D.cartanPProjection X ∈ D.differential.toLieHom.fixedSubalgebra :=
-  Submodule.sub_projection_mem _ X
-
-variable {D}
-
-/-- The projection onto `𝔭` is the identity on `𝔭`. -/
-theorem cartanPProjection_apply_of_mem_cartanP {X : LeftInvariantDerivation I G}
-    (hX : X ∈ D.differential.cartanP) : D.cartanPProjection X = X :=
-  Submodule.projection_apply_left _ ⟨X, hX⟩
-
-/-- The projection onto `𝔭` along `𝔨` vanishes exactly on `𝔨`. -/
-@[simp]
-theorem cartanPProjection_apply_eq_zero_iff {X : LeftInvariantDerivation I G} :
-    D.cartanPProjection X = 0 ↔ X ∈ D.differential.toLieHom.fixedSubalgebra :=
-  Submodule.projection_apply_eq_zero_iff _
-
-/-! ### Diagonalisation of abelian subspaces of `𝔭` -/
+variable {D : CartanInvolution I G}
 
 /-- **An abelian subspace of `𝔭` is diagonalisable** in the matrix model: its elements are commuting
 symmetric matrices, so they have a common basis of eigenvectors. -/
@@ -155,47 +116,6 @@ namespace ReductiveCartanDatum
 
 variable (D : ReductiveCartanDatum I G)
 
-/-! ### Orthogonal projections onto subspaces of `𝔭` -/
-
-/-- The orthogonal projection of `𝔤` onto a subspace `𝔞` of `𝔭`, for the form `B` of a reductive
-Cartan datum. It exists because `B` is positive definite on `𝔭`. -/
-def orthogonalProjection (h𝔞 : 𝔞 ≤ D.differential.cartanP) :
-    LeftInvariantDerivation I G →ₗ[ℝ] 𝔞 :=
-  have : T2Space G := I.t2Space_of_lieGroup ∞
-  have : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
-    finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
-  𝔞.projectionOnto (D.form.orthogonal 𝔞)
-    (LinearMap.BilinForm.isCompl_orthogonal_of_restrict_nondegenerate D.isSymm_form.isRefl
-      (LinearMap.BilinForm.posDef_toQuadraticMap_iff_isPosSemidef_and_nondegenerate _
-        (D.isSymm_form.restrict 𝔞) |>.1 (D.posDef_form_restrict h𝔞)).2)
-
-variable (h𝔞 : 𝔞 ≤ D.differential.cartanP)
-
-/-- The orthogonal projection onto `𝔞` is the identity on `𝔞`. -/
-@[simp]
-theorem orthogonalProjection_apply_coe (X : 𝔞) : D.orthogonalProjection h𝔞 X = X :=
-  Submodule.projectionOnto_apply_left _ X
-
-/-- The orthogonal projection `r X` of `X` onto `𝔞` satisfies `B (r X, Y) = B (X, Y)` for `Y` in
-`𝔞`. -/
-@[simp]
-theorem form_orthogonalProjection (X : LeftInvariantDerivation I G) (Y : 𝔞) :
-    D.form (D.orthogonalProjection h𝔞 X) Y = D.form X Y := by
-  have h : X - D.orthogonalProjection h𝔞 X ∈ D.form.orthogonal 𝔞 :=
-    Submodule.sub_projection_mem _ X
-  have h' : D.form Y (X - D.orthogonalProjection h𝔞 X) = 0 := h Y Y.property
-  rw [map_sub, sub_eq_zero] at h'
-  exact (D.isSymm_form.eq _ _).symm.trans (h'.symm.trans (D.isSymm_form.eq _ _))
-
-/-- The projection `π X` of `X` onto `𝔭` along `𝔨` satisfies `B (π X, Y) = B (X, Y)` for `Y` in
-`𝔭`. -/
-theorem form_cartanPProjection (X : LeftInvariantDerivation I G) {Y : LeftInvariantDerivation I G}
-    (hY : Y ∈ D.differential.cartanP) : D.form (D.cartanPProjection X) Y = D.form X Y := by
-  have h := D.form_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP
-    (D.sub_cartanPProjection_mem_fixedSubalgebra X) hY
-  rw [map_sub, LinearMap.sub_apply, sub_eq_zero] at h
-  exact h.symm
-
 /-- **Linear forms on `𝔭` factor through `𝔞` after a translation.** Let `𝔞` be maximal abelian in
 `𝔭`. For every linear form `φ` on `𝔤` there is some `k` in `K` such that `φ ∘ π` is a linear form in
 `r (Ad k X)`, where `π` and `r` are the projections onto `𝔭` and `𝔞`. Indeed `φ ∘ π` is `B (Y, ·)`
@@ -203,7 +123,7 @@ for some `Y` in `𝔭`, and some `Ad k` carries `Y` into `𝔞`. -/
 theorem exists_dual_comp_cartanPProjection_eq
     (h : D.differential.IsMaximalAbelianInP 𝔞) (φ : Dual ℝ (LeftInvariantDerivation I G)) :
     ∃ k : D.fixedSubgroup, ∃ ψ : Dual ℝ 𝔞, ∀ X,
-      φ (D.cartanPProjection X) =
+      φ (D.differential.cartanPProjection two_ne_zero.isUnit D.involutive_differential X) =
         ψ (D.orthogonalProjection h.le_cartanP (Ad (I := I) (k : G) X)) := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
   have : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
@@ -211,36 +131,22 @@ theorem exists_dual_comp_cartanPProjection_eq
   let Z := (D.form.toDual D.nondegenerate_form).symm φ
   have hZ (X) : D.form Z X = φ X := LinearMap.BilinForm.apply_toDual_symm_apply φ X
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  have hP := D.cartanPProjection_mem_cartanP Z
-  obtain ⟨k, hk, hkZ⟩ := CartanInvolution.exists_Ad_mem h hP
+  let π := D.differential.cartanPProjection two_ne_zero.isUnit D.involutive_differential
+  have hπ (X) : π X ∈ D.differential.cartanP := LieEquiv.cartanPProjection_mem_cartanP _ _ X
+  obtain ⟨k, hk, hkZ⟩ := CartanInvolution.exists_Ad_mem h (hπ Z)
   refine ⟨⟨k, Subgroup.ambientConnectedComponentOfOne_le _ hk⟩,
-    LinearMap.flip D.form (Ad (I := I) k (D.cartanPProjection Z)) ∘ₗ 𝔞.subtype, fun X ↦ ?_⟩
+    LinearMap.flip D.form (Ad (I := I) k (π Z)) ∘ₗ 𝔞.subtype, fun X ↦ ?_⟩
   have h₁ := D.form_orthogonalProjection h.le_cartanP (Ad (I := I) k X) ⟨_, hkZ⟩
   simp only [LinearMap.comp_apply, Submodule.subtype_apply, LinearMap.flip_apply]
-  rw [h₁, D.form_Ad, ← D.form_cartanPProjection X hP, ← hZ,
-    ← D.form_cartanPProjection Z (D.cartanPProjection_mem_cartanP X)]
+  rw [h₁, D.form_Ad, ← D.form_cartanPProjection X (hπ Z), ← hZ,
+    ← D.form_cartanPProjection Z (hπ X)]
   exact D.isSymm_form.eq _ _
 
 /-! ### Restriction of invariants -/
 
 section Tangent
 
-variable (h₁ : I.IsInteriorPoint (1 : G))
-
-/-- The identification of the tangent space at `1` with the left-invariant derivations intertwines
-the adjoint actions. -/
-private theorem symm_adjointRepresentation_apply
-    (h₁ : I.IsInteriorPoint (1 : G)) (g : G) (x : GroupLieAlgebra I G) :
-    (leftInvariantDerivationLieEquivGroupLieAlgebra h₁).symm (adjointRepresentation ℝ I G g x) =
-      Ad (I := I) g ((leftInvariantDerivationLieEquivGroupLieAlgebra h₁).symm x) := by
-  rw [Ad_apply, LieEquiv.apply_symm_apply, adjointRepresentation_apply, tangentAd_apply]
-
-/-- The complexified adjoint representation acts by extensions of scalars. -/
-private theorem complexAd_eq_baseChange (g : G) :
-    (complexAd I G g : ℂ ⊗[ℝ] GroupLieAlgebra I G →ₗ[ℂ] ℂ ⊗[ℝ] GroupLieAlgebra I G) =
-      (adjointRepresentation ℝ I G g).baseChange ℂ :=
-  TensorProduct.AlgebraTensorModule.ext fun c x ↦ by
-    rw [complexAd_tmul, LinearMap.baseChange_tmul, tangentAd_apply, adjointRepresentation_apply]
+variable (h𝔞 : 𝔞 ≤ D.differential.cartanP) (h₁ : I.IsInteriorPoint (1 : G))
 
 /-- **Integrality over the restrictions of invariants, over the reals.** For an abelian subspace `𝔞`
 of `𝔭` and a subgroup `K` of `G`, the algebra `S(𝔞)` is integral over the image of the elements of
@@ -262,15 +168,18 @@ theorem isIntegral_map_invariants_adjointRepresentation (hab : ∀ X ∈ 𝔞, �
   let : LieRingModule (GroupLieAlgebra I G) (Fin D.model.N → ℝ) := .compLieHom _ f
   have : LieModule ℝ (GroupLieAlgebra I G) (Fin D.model.N → ℝ) := .compLieHom _ f
   have hf (x : GroupLieAlgebra I G) (v : Fin D.model.N → ℝ) :
-      ⁅x, v⁆ = (D.model.lieHom I (e.symm x)).mulVec v := rfl
+      ⁅x, v⁆ = (D.model.lieHom I (e.symm x)).mulVec v := by
+    rw [LieRingModule.compLieHom_apply, Matrix.lie_apply, LieHom.comp_apply, LieEquiv.coe_toLieHom]
   let ρ : Representation ℝ K (Fin D.model.N → ℝ) :=
     ((Matrix.toLinAlgEquiv' : _ ≃ₐ[ℝ] _).toMulEquiv.toMonoidHom.comp
       ((Units.coeHom _).comp D.model.toGL.toMonoidHom)).comp K.subtype
-  have hρ (g : K) (v) : ρ g v = (D.model.toGL (g : G)).val.mulVec v := rfl
-  have hAd (g : G) (x) : e.symm (adjointRepresentation ℝ I G g x) = Ad (I := I) g (e.symm x) :=
-    symm_adjointRepresentation_apply h₁ g x
+  have hρ (g : K) (v) : ρ g v = (D.model.toGL (g : G)).val.mulVec v := by
+    simp [ρ]
+  have hAd (g : G) (x) : e.symm (adjointRepresentation ℝ I G g x) = Ad (I := I) g (e.symm x) := by
+    simp [e]
   let B : LinearMap.BilinForm ℝ (GroupLieAlgebra I G) := .congr e.toLinearEquiv D.form
-  have hB (x y) : B x y = D.form (e.symm x) (e.symm y) := rfl
+  have hB (x y) : B x y = D.form (e.symm x) (e.symm y) :=
+    LinearMap.BilinForm.congr_apply _ _ _ _
   refine isIntegral_map_invariants (ρ := ρ) (B := B)
     (j := e.toLinearEquiv.toLinearMap ∘ₗ 𝔞.subtype) (fun g x v ↦ ?_)
     (D.nondegenerate_form.congr _) (fun x y z ↦ ?_)
@@ -305,11 +214,9 @@ theorem isIntegral_map_invariants_complexAd (hab : ∀ X ∈ 𝔞, ∀ Y ∈ �
   refine isIntegral_map_baseChange ℂ _ (J := Representation.symmetricAlgebraInvariants
     ((adjointRepresentation ℝ I G).comp K.subtype) ⊓ lieInvariants ℝ _ _) (fun p hp ↦
     ⟨?_, scalarTensorBialgEquiv_tmul_mem_lieInvariants ℂ 1 hp.2⟩)
-  refine (Representation.mem_symmetricAlgebraInvariants _ _).2 fun g ↦ ?_
-  have hg := (Representation.mem_symmetricAlgebraInvariants _ _).1 hp.1 g
-  rw [Representation.symmetricAlgebra_apply, MonoidHom.comp_apply] at hg ⊢
-  rw [complexAd_eq_baseChange, LinearMap.map_baseChange_scalarTensorBialgEquiv,
-    LinearMap.baseChange_tmul, AlgHom.toLinearMap_apply, hg]
+  simpa [complexAd_def] using
+    Representation.scalarTensorBialgEquiv_lTensor_val_mem_symmetricAlgebraInvariants (S := ℂ)
+      ((adjointRepresentation ℝ I G).comp K.subtype) (1 ⊗ₜ ⟨p, hp.1⟩)
 
 /-- **Polynomials whose translates vanish on `𝔞` vanish on `𝔭`.** Let `𝔞` be maximal abelian in `𝔭`,
 and let `K` be the fixed subgroup of the Cartan involution. If all the `K`-translates of
@@ -325,7 +232,8 @@ theorem map_cartanPProjection_eq_zero (h : D.differential.IsMaximalAbelianInP �
         (Representation.symmetricAlgebra ((complexAd I G).comp D.fixedSubgroup.subtype) k p) = 0) :
     SymmetricAlgebra.map ℂ
       (((leftInvariantDerivationLieEquivGroupLieAlgebra h₁).toLinearEquiv.conj
-        D.cartanPProjection).baseChange ℂ) p = 0 := by
+        (D.differential.cartanPProjection two_ne_zero.isUnit
+          D.involutive_differential)).baseChange ℂ) p = 0 := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
   let e := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G) h₁
   have : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
@@ -335,12 +243,15 @@ theorem map_cartanPProjection_eq_zero (h : D.differential.IsMaximalAbelianInP �
   · refine map_eq_zero_of_forall_dual_comp_eq _ _ (fun φ ↦ ?_) hq
     obtain ⟨k, ψ, hψ⟩ :=
       D.exists_dual_comp_cartanPProjection_eq h (φ ∘ₗ e.toLinearEquiv.toLinearMap)
-    refine ⟨k, ψ, LinearMap.ext fun x ↦ (hψ (e.symm x)).trans ?_⟩
-    rw [← symm_adjointRepresentation_apply h₁]
-    rfl
+    refine ⟨k, ψ, LinearMap.ext fun x ↦ ?_⟩
+    have hAd : e.symm (adjointRepresentation ℝ I G k x) = Ad (I := I) (k : G) (e.symm x) := by
+      simp [e]
+    simpa only [LinearMap.comp_apply, LinearEquiv.conj_apply, LinearEquiv.coe_toLinearMap,
+      ← LieEquiv.toLinearEquiv_symm, LieEquiv.coe_toLinearEquiv, ← hAd] using hψ (e.symm x)
   · have hk := hp k
     rw [Representation.symmetricAlgebra_apply, MonoidHom.comp_apply] at hk
-    rw [LinearMap.baseChange_comp, ← SymmetricAlgebra.map_comp_map, ← complexAd_eq_baseChange]
+    rw [LinearMap.baseChange_comp, ← SymmetricAlgebra.map_comp_map, AlgHom.comp_apply,
+      ← Representation.baseChange_apply, ← complexAd_def]
     exact hk
 
 end Tangent
