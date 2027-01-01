@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Colimit.Module
+import TauCeti.Data.Rat.NumDenDvd
 
 /-!
 # The colimit of the integers along multiplication
@@ -23,7 +24,7 @@ isomorphism (`mulLeftEquivRat`).
 
 public section
 
-namespace AddCommGroup.DirectLimit
+namespace TauCeti.DirectLimit
 
 variable {ι : Type*} [Preorder ι] [DecidableEq ι] {c : ∀ i j : ι, i ≤ j → ℕ} {d : ι → ℕ}
 
@@ -54,26 +55,19 @@ variable [IsDirectedOrder ι]
 /-- The map `mulLeftToRat` is injective. -/
 theorem mulLeftToRat_injective (hd : ∀ i, d i ≠ 0) (hc : ∀ i j h, d i * c i j h = d j) :
     Function.Injective (mulLeftToRat hd hc) := by
-  rw [injective_iff_map_eq_zero]
-  intro z hz
-  cases isEmpty_or_nonempty ι
-  · exact Subsingleton.elim z 0
-  induction z using AddCommGroup.DirectLimit.induction_on with
-  | ih i n =>
-    rw [mulLeftToRat_of, div_eq_zero_iff, Nat.cast_eq_zero, Int.cast_eq_zero] at hz
-    rw [hz.resolve_right (hd i), map_zero]
+  unfold mulLeftToRat
+  apply AddCommGroup.DirectLimit.lift_injective
+  exact fun i ↦ (mul_left_injective₀ (inv_ne_zero (Nat.cast_ne_zero.mpr (hd i)))).comp
+    Int.cast_injective
 
 omit [IsDirectedOrder ι] in
 /-- The map `mulLeftToRat` is surjective if every positive integer divides some `d i`. -/
 theorem mulLeftToRat_surjective (hd : ∀ i, d i ≠ 0) (hc : ∀ i j h, d i * c i j h = d j)
     (hdiv : ∀ m : ℕ, m ≠ 0 → ∃ i, m ∣ d i) : Function.Surjective (mulLeftToRat hd hc) := by
   intro q
-  obtain ⟨i, e, he⟩ := hdiv q.den q.den_ne_zero
-  refine ⟨AddCommGroup.DirectLimit.of _ _ i (q.num * e), ?_⟩
-  have h0 : (e : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr fun h ↦ hd i (by rw [he, h, mul_zero])
-  rw [mulLeftToRat_of, he]
-  push_cast
-  rw [mul_div_mul_right _ _ h0, Rat.num_div_den]
+  obtain ⟨i, hi⟩ := hdiv q.den q.den_ne_zero
+  obtain ⟨k, hk⟩ := (Rat.den_dvd_iff_exists_eq_intCast_div (hd i)).mp hi
+  exact ⟨AddCommGroup.DirectLimit.of _ _ i k, by rw [mulLeftToRat_of, ← hk]⟩
 
 /-- If every positive integer divides some `d i`, the colimit of copies of `ℤ` along
 multiplication by `c i j`, where `d i * c i j = d j` and `d i ≠ 0`, is `ℚ`. -/
@@ -90,4 +84,4 @@ noncomputable def mulLeftEquivRat (hd : ∀ i, d i ≠ 0) (hc : ∀ i j h, d i *
     mulLeftEquivRat hd hc hdiv (AddCommGroup.DirectLimit.of _ _ i n) = n / d i :=
   mulLeftToRat_of hd hc i n
 
-end AddCommGroup.DirectLimit
+end TauCeti.DirectLimit
