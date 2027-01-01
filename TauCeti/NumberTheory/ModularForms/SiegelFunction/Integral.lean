@@ -140,27 +140,25 @@ end Values
 
 /-! ### Siegel functions of every level -/
 
-section Level
-
-variable {N : ℕ}
-
-variable [NeZero N]
-
 /-- At every cusp, the Laurent expansion of `g_{a/N}^{12N / gcd(6, N)}` in `exp (2 π i τ / N)`
-has algebraic integer coefficients. -/
-private theorem isIntegral_laurentQExpansion_siegelFunction_div_pow_slash_coeff
+has algebraic integer coefficients. For the junk level `N = 0` the function is the constant `1`. -/
+private theorem isIntegral_laurentQExpansion_siegelFunction_div_pow_slash_coeff {N : ℕ}
     (a : Fin 2 → ℤ) (γ : SL(2, ℤ)) (n : ℤ) :
     IsIntegral ℤ ((UpperHalfPlane.laurentQExpansion (CongruenceSubgroup.Gamma N).strictLevel
       ((fun τ : ℍ ↦ siegelFunction (fun i ↦ (a i : ℝ) / N) τ ^ (12 * N / Nat.gcd 6 N)) ∣[(0 : ℤ)]
         γ)).coeff n) := by
+  rcases eq_or_ne N 0 with rfl | hN
+  · simp only [mul_zero, Nat.zero_div, pow_zero, SL_slash_zero,
+      UpperHalfPlane.laurentQExpansion_const, map_one, HahnSeries.coeff_one]
+    split_ifs
+    exacts [isIntegral_one, isIntegral_zero]
+  have : NeZero N := ⟨hN⟩
   rw [CongruenceSubgroup.strictLevel_Gamma, siegelFunction_div_pow_slash]
   refine (mem_integralClosure_iff ℤ ℂ).mp (Subalgebra.mem_toSubring.mp
     (laurentQExpansion_siegelFunction_pow_coeff_mem (S := (integralClosure ℤ ℂ).toSubring)
       (fun ζ hζ ↦ ?_) _ n))
   exact Subalgebra.mem_toSubring.mpr ((mem_integralClosure_iff ℤ ℂ).mpr
     (IsIntegral.of_pow (NeZero.pos N) (hζ ▸ isIntegral_one)))
-
-end Level
 
 /-- A Siegel function of level `0` is the Siegel function at `0`, the zero function. -/
 private theorem siegelFunction_div_zero (a : Fin 2 → ℤ) :
