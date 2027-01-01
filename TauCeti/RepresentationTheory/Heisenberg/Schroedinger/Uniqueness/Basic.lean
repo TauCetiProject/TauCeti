@@ -12,7 +12,6 @@ public import TauCeti.Topology.Algebra.GroupExtension.FactorSet
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import TauCeti.RepresentationTheory.Heisenberg.Schroedinger.Induced
 import TauCeti.RepresentationTheory.Irreducible
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
 /-!
 # Uniqueness of the smooth Schrödinger model
@@ -91,20 +90,6 @@ variable {R X Y k E : Type*} [CommRing R] [AddCommGroup X] [Module R X]
   [AddCommGroup Y] [Module R Y] [Field k] [AddCommGroup E] [Module k E]
   {B : X →ₗ[R] Y →ₗ[R] R} {ψ : AddChar R k}
 
-variable (B ψ) in
-/-- The character `y ↦ ψ (B x y)` of `Y`, written multiplicatively. -/
-private def pairingChar (x : Multiplicative X) : Multiplicative Y →* k :=
-  (ψ.compAddMonoidHom (B x.toAdd).toAddMonoidHom).toMonoidHom
-
-variable (B ψ) in
-/-- The character `x ↦ ψ (B (-x) y)` of `X`, written multiplicatively. -/
-private def pairingCharNeg (y : Multiplicative Y) : Multiplicative X →* k :=
-  (ψ.compAddMonoidHom ((B.flip y.toAdd).toAddMonoidHom.comp (negAddMonoidHom))).toMonoidHom
-
-private theorem pairingCharNeg_apply (y : Multiplicative Y) (x : Multiplicative X) :
-    pairingCharNeg B ψ y x = ψ (B (-x.toAdd) y.toAdd) :=
-  (rfl)
-
 variable [Invertible (2 : R)]
   {ρ : Representation k
     (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension E}
@@ -161,19 +146,23 @@ private theorem exists_relNorm_apply_ne_zero [CharZero k]
     (AddSubgroup.toSubgroup (L.characterAnnihilator ψ B)).subgroupOf
       (AddSubgroup.toSubgroup (L₁.characterAnnihilator ψ B)))
   have key := sum_inv_relNorm_apply (σ := ρ.comp B.heisenbergPositionHom)
-    (τ := ρ.comp B.heisenbergModulationHom) (c := pairingChar B ψ) (KP := AddSubgroup.toSubgroup L)
-    (NP := AddSubgroup.toSubgroup L₁)
+    (τ := ρ.comp B.heisenbergModulationHom) (c := fun x ↦ B.flip.pairingChar ψ x.toAdd)
+    (KP := AddSubgroup.toSubgroup L) (NP := AddSubgroup.toSubgroup L₁)
     (KQ := AddSubgroup.toSubgroup (L₁.characterAnnihilator ψ B))
     (NQ := AddSubgroup.toSubgroup (L.characterAnnihilator ψ B))
-    (fun x y ξ ↦ apply_heisenbergPositionHom_heisenbergModulationHom hρ x.toAdd y.toAdd ξ)
-    (fun x hx y hy ↦ AddSubgroup.mem_characterAnnihilator.1
-      ((Multiplicative.mem_toSubgroup _ _).1 hy) _ ((Multiplicative.mem_toSubgroup _ _).1 hx))
-    (fun x hx y hy ↦ AddSubgroup.mem_characterAnnihilator.1
-      ((Multiplicative.mem_toSubgroup _ _).1 hy) _ ((Multiplicative.mem_toSubgroup _ _).1 hx))
+    (fun x y ξ ↦ by
+      simpa using apply_heisenbergPositionHom_heisenbergModulationHom hρ x.toAdd y.toAdd ξ)
+    (fun x hx y hy ↦ (LinearMap.pairingChar_apply _ _ _ _).trans <|
+      AddSubgroup.mem_characterAnnihilator.1
+        ((Multiplicative.mem_toSubgroup _ _).1 hy) _ ((Multiplicative.mem_toSubgroup _ _).1 hx))
+    (fun x hx y hy ↦ (LinearMap.pairingChar_apply _ _ _ _).trans <|
+      AddSubgroup.mem_characterAnnihilator.1
+        ((Multiplicative.mem_toSubgroup _ _).1 hy) _ ((Multiplicative.mem_toSubgroup _ _).1 hx))
     (fun x _ hx ↦ (Multiplicative.mem_toSubgroup _ _).2 <| by
       rw [← hL₁]
       exact AddSubgroup.mem_characterAnnihilator.2 fun y hy ↦
-        hx (ofAdd y) ((Multiplicative.mem_toSubgroup _ _).2 hy))
+        (LinearMap.pairingChar_apply _ _ _ _).symm.trans <|
+          hx (ofAdd y) ((Multiplicative.mem_toSubgroup _ _).2 hy))
     (fun x hx ↦ hv₁ _ ((Multiplicative.mem_toSubgroup _ _).1 hx))
   have hcard : Fintype.card (AddSubgroup.toSubgroup (L₁.characterAnnihilator ψ B) ⧸
       (AddSubgroup.toSubgroup (L.characterAnnihilator ψ B)).subgroupOf
@@ -227,23 +216,6 @@ private theorem exists_mem_coinvariantsKer_comp {τ : Representation k (Multipli
 
 variable [IsTopologicalAddGroup X] [IsTopologicalAddGroup Y]
 
-omit [Invertible (2 : R)] [TopologicalSpace R] in
-/-- For character-reflexive `L` and `L'`, the subquotients `L / L'` and `L'^⊥ / L^⊥` are finite. -/
-private theorem finite_quotient_of_isCharacterReflexive {L L' : AddSubgroup X}
-    (hL : L.IsCharacterReflexive ψ B) (hL' : L'.IsCharacterReflexive ψ B) :
-    Finite (AddSubgroup.toSubgroup L ⧸
-      (AddSubgroup.toSubgroup L').subgroupOf (AddSubgroup.toSubgroup L)) ∧
-    Finite (AddSubgroup.toSubgroup (L'.characterAnnihilator ψ B) ⧸
-      (AddSubgroup.toSubgroup (L.characterAnnihilator ψ B)).subgroupOf
-        (AddSubgroup.toSubgroup (L'.characterAnnihilator ψ B))) := by
-  have := Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact (U := AddSubgroup.toSubgroup L)
-    (U' := AddSubgroup.toSubgroup L') hL'.isOpen hL.isCompact
-  have := Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact
-    (U := AddSubgroup.toSubgroup (L'.characterAnnihilator ψ B))
-    (U' := AddSubgroup.toSubgroup (L.characterAnnihilator ψ B))
-    hL.isOpen_characterAnnihilator hL'.isCompact_characterAnnihilator
-  exact ⟨inferInstance, inferInstance⟩
-
 /-- **Step one.** A nonzero smooth representation with central character `ψ` has a nonzero vector
 fixed by `σ(L)` and `τ(L^⊥)` for some character-reflexive `L`. -/
 private theorem exists_ne_zero_forall_apply_eq [CharZero k] [ρ.IsSmooth] [Nontrivial E]
@@ -258,7 +230,7 @@ private theorem exists_ne_zero_forall_apply_eq [CharZero k] [ρ.IsSmooth] [Nontr
     (setOf_apply_modulationHom_eq_mem_nhds (ρ := ρ) v)
   obtain ⟨L₁, hL₁, hL₁v⟩ :=
     hrefl.exists_subset_of_mem_nhds (setOf_apply_positionHom_eq_mem_nhds (ρ := ρ) v)
-  obtain ⟨_, _⟩ := finite_quotient_of_isCharacterReflexive hL hL₁
+  obtain ⟨_, _⟩ := hL.finite_quotient hL₁
   let := Fintype.ofFinite (AddSubgroup.toSubgroup L ⧸
     (AddSubgroup.toSubgroup L₁).subgroupOf (AddSubgroup.toSubgroup L))
   obtain ⟨b, hb, hbv⟩ := exists_relNorm_apply_ne_zero (L := L) hρ
@@ -284,7 +256,7 @@ private theorem notMem_coinvariantsKer [CharZero k] [ρ.IsSmooth]
   have : IsSmooth (ρ.comp B.heisenbergModulationHom) :=
     IsSmooth.comp (continuous_heisenbergModulationHom B)
   obtain ⟨L₂, hL₂, hw₂⟩ := exists_mem_coinvariantsKer_comp hrefl hker
-  obtain ⟨_, _⟩ := finite_quotient_of_isCharacterReflexive hL hL₂
+  obtain ⟨_, _⟩ := hL.finite_quotient hL₂
   let := Fintype.ofFinite (AddSubgroup.toSubgroup (L₂.characterAnnihilator ψ B) ⧸
     (AddSubgroup.toSubgroup (L.characterAnnihilator ψ B)).subgroupOf
       (AddSubgroup.toSubgroup (L₂.characterAnnihilator ψ B)))
@@ -302,22 +274,23 @@ private theorem notMem_coinvariantsKer [CharZero k] [ρ.IsSmooth]
     (fun _ hh ↦ mem_stabilizer.2 <|
       hwM _ ((Multiplicative.mem_toSubgroup _ _).1 (Subgroup.mem_subgroupOf.1 hh))) hw₂
   have key := sum_inv_relNorm_apply (σ := ρ.comp B.heisenbergModulationHom)
-    (τ := ρ.comp B.heisenbergPositionHom) (c := pairingCharNeg B ψ)
+    (τ := ρ.comp B.heisenbergPositionHom) (c := fun y ↦ (-B).pairingChar ψ y.toAdd)
     (KP := AddSubgroup.toSubgroup (L₂.characterAnnihilator ψ B))
     (NP := AddSubgroup.toSubgroup (L.characterAnnihilator ψ B))
     (KQ := AddSubgroup.toSubgroup L) (NQ := AddSubgroup.toSubgroup L₂)
     (fun y x ξ ↦ by
-      simpa [pairingCharNeg_apply] using
-        apply_heisenbergModulationHom_heisenbergPositionHom hρ x.toAdd y.toAdd ξ)
-    (fun y hy x hx ↦ AddSubgroup.mem_characterAnnihilator.1
-      ((Multiplicative.mem_toSubgroup _ _).1 hy) _
-        (L.neg_mem ((Multiplicative.mem_toSubgroup _ _).1 hx)))
-    (fun y hy x hx ↦ AddSubgroup.mem_characterAnnihilator.1
-      ((Multiplicative.mem_toSubgroup _ _).1 hy) _
-        (L₂.neg_mem ((Multiplicative.mem_toSubgroup _ _).1 hx)))
+      simpa using apply_heisenbergModulationHom_heisenbergPositionHom hρ x.toAdd y.toAdd ξ)
+    (fun y hy x hx ↦ by
+      simpa using AddSubgroup.mem_characterAnnihilator.1
+        ((Multiplicative.mem_toSubgroup _ _).1 hy) _
+          (L.neg_mem ((Multiplicative.mem_toSubgroup _ _).1 hx)))
+    (fun y hy x hx ↦ by
+      simpa using AddSubgroup.mem_characterAnnihilator.1
+        ((Multiplicative.mem_toSubgroup _ _).1 hy) _
+          (L₂.neg_mem ((Multiplicative.mem_toSubgroup _ _).1 hx)))
     (fun y _ hy ↦ (Multiplicative.mem_toSubgroup _ _).2 <|
       AddSubgroup.mem_characterAnnihilator.2 fun u hu ↦ by
-        simpa [pairingCharNeg_apply] using
+        simpa using
           hy (ofAdd (-u)) ((Multiplicative.mem_toSubgroup _ _).2 (L.neg_mem hu)))
     (fun y hy ↦ hwM _ ((Multiplicative.mem_toSubgroup _ _).1 hy))
   -- Every `σ(a)` with `a ∈ L` fixes `w`, so the left side is `0`.
@@ -407,8 +380,7 @@ private theorem coeffMap_apply_eq_zero_of_notMem
     (hu : u ∉ L) : coeffMap hρ f hf ξ u = 0 := by
   by_contra h
   refine hu ?_
-  rw [← hL.characterAnnihilator_characterAnnihilator_flip]
-  refine AddSubgroup.mem_characterAnnihilator.2 fun y hy ↦ ?_
+  refine hL.mem_iff.2 fun y hy ↦ ?_
   -- `f (σ(u) ξ) = f (σ(u) τ(y) ξ) = ψ (B u y) f (σ(u) ξ)`.
   have heq : coeffMap hρ f hf ξ u = ψ (B u y) * coeffMap hρ f hf ξ u := by
     conv_lhs => rw [coeffMap_apply, ← hξ y hy,

@@ -61,6 +61,8 @@ two-dimensional worked case, `GL₂(𝔽₂) ≅ S₃`, is in
 * `TauCeti.exists_row_eq_of_ne_zero`: over a division ring, every nonzero vector is a prescribed
   row of some invertible matrix; `TauCeti.exists_row_eq_of_ne_zero_fin_two` is the case of a pair
   of coordinates.
+* `TauCeti.exists_vecMul_eq_of_ne_zero`: over a division ring, `GL n D` acts transitively on the
+  nonzero rows from the right.
 * `TauCeti.exists_specialLinearGroup_smul_eq_of_ne_zero`: over a field, when `Fintype.card n ≠ 1`,
   already the determinant-one matrices act transitively on the nonzero vectors.
 * `TauCeti.orbit_eq_compl_zero`: over a division ring, the `GL n D`-orbit of any nonzero vector is
@@ -143,6 +145,16 @@ theorem exists_row_eq_of_ne_zero {v : n → D} (hv : v ≠ 0) (i : n) :
   obtain rfl : (GeneralLinearGroup.transposeOpEquiv g).unop = h := congrArg MulOpposite.unop hg
   refine ⟨g, funext fun j ↦ MulOpposite.op_injective ?_⟩
   simpa [Units.smul_def] using congrFun hh j
+
+/-- **Invertible matrices act transitively on the nonzero rows** over a division ring. -/
+theorem exists_vecMul_eq_of_ne_zero {v w : n → D} (hv : v ≠ 0) (hw : w ≠ 0) :
+    ∃ g : GL n D, v ᵥ* (g : Matrix n n D) = w := by
+  obtain ⟨i, -⟩ := Function.ne_iff.1 hv
+  obtain ⟨g, rfl⟩ := exists_row_eq_of_ne_zero hv i
+  obtain ⟨g', rfl⟩ := exists_row_eq_of_ne_zero hw i
+  refine ⟨g⁻¹ * g', ?_⟩
+  rw [← single_one_vecMul, ← single_one_vecMul, vecMul_vecMul, ← Units.val_mul,
+    mul_inv_cancel_left]
 
 /-- **Completing a nonzero pair to an invertible `2 × 2` matrix** over a division ring: a pair
 `(x, y)` that is not `(0, 0)` is the row `i` of some element of `GL (Fin 2) D`. This is

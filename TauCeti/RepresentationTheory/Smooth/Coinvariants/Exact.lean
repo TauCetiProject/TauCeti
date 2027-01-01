@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Smooth.Abelian
 public import TauCeti.RepresentationTheory.Smooth.Averaging
 public import TauCeti.RepresentationTheory.Smooth.Coinvariants
 public import TauCeti.Topology.Algebra.Group.Quotient.Basic
+import TauCeti.RepresentationTheory.Coinvariants.DirectedUnion
 import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
 import Mathlib.CategoryTheory.Abelian.Exact
 
@@ -62,10 +63,7 @@ theorem mem_coinvariantsKer_comp_subtype_iff_exists_smoothAverage_eq_zero
     (hA : ∀ i, TauCeti.HasUnitProOrder A (K i)) {v : V} :
     v ∈ Coinvariants.ker (ρ.comp N.subtype) ↔
       ∃ i, smoothAverage (ρ.comp (K i).subtype) (hA i) v = 0 := by
-  have hdir : Directed (· ≤ ·) fun i ↦ Coinvariants.ker (ρ.comp (K i).subtype) :=
-    hK.mono_comp (· ≤ ·) (g := fun H : Subgroup G ↦ Coinvariants.ker (ρ.comp H.subtype))
-      fun _ _ h ↦ coinvariantsKer_comp_le (ρ.comp (Subgroup.subtype _)) (Subgroup.inclusion h)
-  rw [ρ.coinvariantsKer_comp_subtype_eq_iSup hN, Submodule.mem_iSup_of_directed _ hdir]
+  rw [ρ.mem_coinvariantsKer_comp_subtype_iff_exists hK hN]
   exact exists_congr fun i ↦ by rw [← ker_smoothAverage _ (hA i), LinearMap.mem_ker]
 
 /-- An injective map of smooth representations is injective on the coinvariants of a directed union

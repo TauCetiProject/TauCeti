@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import TauCeti.Algebra.Group.AddSubgroup.CharacterAnnihilator
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 import TauCeti.Topology.Circle.Arc
 
 /-!
@@ -52,6 +53,13 @@ smooth Stone–von Neumann theorem.
 * `AddSubgroup.isOpen_setOf_sub_mem_characterAnnihilator`: for compact `U`, each coset of the
   annihilator is open.
 * `AddSubgroup.isOpen_characterAnnihilator`: for compact `U`, the annihilator is open.
+* `AddSubgroup.IsCharacterReflexive.characterAnnihilator_le_characterAnnihilator_iff`: taking
+  annihilators reverses the inclusions into a character-reflexive subgroup.
+* `AddSubgroup.IsCharacterReflexive.finite_quotient`: the subquotients of character-reflexive
+  subgroups are finite.
+* `LinearMap.HasCharacterReflexiveSubgroups.exists_ge_ge`,
+  `LinearMap.HasCharacterReflexiveSubgroups.exists_mem`: with enough character-reflexive subgroups,
+  they form a directed family, which covers the `v` with `ψ (L v w) = 1` for all `w` near `0`.
 * `LinearMap.HasCharacterReflexiveSubgroups.eq_zero_of_forall_apply_eq_one`: with enough
   character-reflexive subgroups, the characters `v ↦ ψ (L v w)` separate the points of a T1
   space `V`.
@@ -143,6 +151,46 @@ structure IsCharacterReflexive (U : AddSubgroup V) (ψ : AddChar R M) (L : V →
   characterAnnihilator_characterAnnihilator_flip :
     (U.characterAnnihilator ψ L).characterAnnihilator ψ L.flip = U
 
+namespace IsCharacterReflexive
+
+variable {U U' : AddSubgroup V} {ψ : AddChar R M} {L : V →ₗ[R] W →ₗ[R] R}
+
+/-- An element `v` of `V` lies in a character-reflexive subgroup `U` exactly when `ψ (L v w) = 1`
+for every `w` in the annihilator of `U`. -/
+theorem mem_iff (hU : U.IsCharacterReflexive ψ L) {v : V} :
+    v ∈ U ↔ ∀ w ∈ U.characterAnnihilator ψ L, ψ (L v w) = 1 := by
+  conv_lhs => rw [← hU.characterAnnihilator_characterAnnihilator_flip]
+  exact mem_characterAnnihilator
+
+/-- Taking annihilators reverses the inclusions into a character-reflexive subgroup. -/
+theorem characterAnnihilator_le_characterAnnihilator_iff (hU' : U'.IsCharacterReflexive ψ L) :
+    U'.characterAnnihilator ψ L ≤ U.characterAnnihilator ψ L ↔ U ≤ U' :=
+  ⟨fun h _ hv ↦ hU'.mem_iff.2 fun _ hw ↦ mem_characterAnnihilator.1 (h hw) _ hv,
+    characterAnnihilator_anti⟩
+
+/-- The cosets of the annihilator of a character-reflexive subgroup are neighbourhoods. -/
+theorem eventually_sub_mem_characterAnnihilator [ContinuousSub W]
+    (hU : U.IsCharacterReflexive ψ L) (w : W) :
+    ∀ᶠ t in nhds w, t - w ∈ U.characterAnnihilator ψ L :=
+  (hU.isOpen_characterAnnihilator.preimage (continuous_id.sub continuous_const)).mem_nhds
+    (by simp)
+
+/-- For character-reflexive `U` and `U'`, the subquotients `U / U'` and `U'^⊥ / U^⊥` are finite. -/
+theorem finite_quotient [IsTopologicalAddGroup V] [IsTopologicalAddGroup W]
+    (hU : U.IsCharacterReflexive ψ L) (hU' : U'.IsCharacterReflexive ψ L) :
+    Finite (U.toSubgroup ⧸ U'.toSubgroup.subgroupOf U.toSubgroup) ∧
+      Finite ((U'.characterAnnihilator ψ L).toSubgroup ⧸
+        (U.characterAnnihilator ψ L).toSubgroup.subgroupOf
+          (U'.characterAnnihilator ψ L).toSubgroup) := by
+  have := Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact (U := U.toSubgroup)
+    (U' := U'.toSubgroup) hU'.isOpen hU.isCompact
+  have := Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact
+    (U := (U'.characterAnnihilator ψ L).toSubgroup) (U' := (U.characterAnnihilator ψ L).toSubgroup)
+    hU.isOpen_characterAnnihilator hU'.isCompact_characterAnnihilator
+  exact ⟨inferInstance, inferInstance⟩
+
+end IsCharacterReflexive
+
 end AddSubgroup
 
 namespace LinearMap
@@ -168,8 +216,25 @@ theorem HasCharacterReflexiveSubgroups.eq_zero_of_forall_apply_eq_one [T1Space V
     (hv : ∀ w, ψ (L v w) = 1) : v = 0 := by
   by_contra h
   obtain ⟨U, hU, hUv⟩ := hL.exists_subset_of_mem_nhds (isOpen_compl_singleton.mem_nhds (Ne.symm h))
-  refine hUv ?_ rfl
-  rw [← hU.characterAnnihilator_characterAnnihilator_flip]
-  exact AddSubgroup.mem_characterAnnihilator.2 fun w _ ↦ hv w
+  exact hUv (hU.mem_iff.2 fun w _ ↦ hv w) rfl
+
+/-- With enough character-reflexive subgroups, any two of them lie in a third. -/
+theorem HasCharacterReflexiveSubgroups.exists_ge_ge {L : V →ₗ[R] W →ₗ[R] R} {ψ : AddChar R M}
+    (hL : L.HasCharacterReflexiveSubgroups ψ) {U₁ U₂ : AddSubgroup V}
+    (h₁ : U₁.IsCharacterReflexive ψ L) (h₂ : U₂.IsCharacterReflexive ψ L) :
+    ∃ U : AddSubgroup V, U.IsCharacterReflexive ψ L ∧ U₁ ≤ U ∧ U₂ ≤ U := by
+  obtain ⟨U, hU, hUs⟩ := hL.exists_characterAnnihilator_subset_of_mem_nhds <| Filter.inter_mem
+    (h₁.isOpen_characterAnnihilator.mem_nhds (zero_mem _))
+    (h₂.isOpen_characterAnnihilator.mem_nhds (zero_mem _))
+  exact ⟨U, hU, hU.characterAnnihilator_le_characterAnnihilator_iff.1 fun _ hw ↦ (hUs hw).1,
+    hU.characterAnnihilator_le_characterAnnihilator_iff.1 fun _ hw ↦ (hUs hw).2⟩
+
+/-- With enough character-reflexive subgroups, every `v` with `ψ (L v w) = 1` for all `w` near `0`
+lies in one of them. -/
+theorem HasCharacterReflexiveSubgroups.exists_mem {L : V →ₗ[R] W →ₗ[R] R} {ψ : AddChar R M}
+    (hL : L.HasCharacterReflexiveSubgroups ψ) {v : V} (hv : {w | ψ (L v w) = 1} ∈ nhds 0) :
+    ∃ U : AddSubgroup V, U.IsCharacterReflexive ψ L ∧ v ∈ U :=
+  have ⟨U, hU, hUs⟩ := hL.exists_characterAnnihilator_subset_of_mem_nhds hv
+  ⟨U, hU, hU.mem_iff.2 fun _ hw ↦ hUs hw⟩
 
 end LinearMap

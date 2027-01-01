@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Coinvariants
 public import Mathlib.Topology.Algebra.Group.Quotient
 public import TauCeti.RepresentationTheory.Coinvariants
+public import TauCeti.RepresentationTheory.Coinvariants.CharTwist
 public import TauCeti.RepresentationTheory.Coinvariants.Restriction
 public import TauCeti.RepresentationTheory.Smooth.Res
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
@@ -44,6 +45,8 @@ element `g` is a Frobenius.
 
 * `Representation.instIsSmoothToCoinvariants`, `Representation.instIsSmoothToCoinvariantsOfEq`:
   coinvariants of a smooth representation are smooth.
+* `Representation.instIsSmoothToTwistedCoinvariants`: so are its twisted coinvariants, as a
+  representation of a subgroup which fixes the character.
 * `Representation.coinvariantsKer_comp_subtype_of_dense`: a dense subgroup has the same coinvariants
   on a smooth representation.
 * `Representation.Coinvariants.ker_compMap_subtype_of_dense_zpowers`: the kernel of `V_N → V_G` is
@@ -93,6 +96,13 @@ instance instIsSmoothToCoinvariantsOfEq [IsSmooth ρ] {ρ' : Representation k S 
   subst h
   rw [toCoinvariantsOfEq_rfl]
   infer_instance
+
+/-- The twisted coinvariants of a smooth representation are smooth. -/
+instance instIsSmoothToTwistedCoinvariants [IsSmooth ρ] {θ : S →* kˣ} {H : Subgroup G}
+    (hθ : ∀ h ∈ H, ∀ s, θ (MulAut.conjNormal h s) = θ s) :
+    IsSmooth (ρ.toTwistedCoinvariants hθ) :=
+  have : IsSmooth (ρ.comp H.subtype) := IsSmooth.comp continuous_subtypeVal
+  IsSmooth.of_surjective _ (ρ.toTwistedCoinvariantsMkQ_surjective hθ)
 
 omit [S.Normal] in
 /-- **Coinvariants of a dense subgroup.** On a smooth representation of `G`, a dense subgroup has

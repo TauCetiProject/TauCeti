@@ -10,6 +10,8 @@ public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
 public import Mathlib.Algebra.Module.LinearMap.Basic
 public import Mathlib.LinearAlgebra.BilinearMap
 public import TauCeti.Algebra.Group.AddChar.Basic
+import Mathlib.GroupTheory.Perm.Cycle.Type
+import TauCeti.Data.Nat.Cast.Prime
 
 /-!
 # The annihilator of an additive subgroup or submodule under a character pairing
@@ -27,16 +29,26 @@ lattice is its dual lattice.
 The annihilator is in general not an `R`-submodule: for the real character `x ↦ exp (2πix)` and
 the multiplication pairing on `ℝ`, the annihilator of `ℤ` is `ℤ`. However, when `R` is an
 `S`-algebra and `U` is an `S`-submodule (for instance an `𝒪[K]`-lattice inside a vector space over
-a local field `K`), the annihilator is an `S`-submodule. No topology, nontriviality or
-nondegeneracy enters this file; the codomain `M` of the character is an arbitrary monoid.
+a local field `K`), the annihilator is an `S`-submodule. The results on annihilators use no
+topology, nontriviality or nondegeneracy, and allow an arbitrary monoid `M` as the codomain of the
+character.
+
+The annihilator of `U` consists of the `w` whose character `v ↦ ψ (L v w)` of `V`
+(`LinearMap.pairingChar`) is trivial on `U`. If `ψ` takes values in the units of a commutative ring
+`A` and distinct values of `ψ` differ by units, then a finite subquotient of `V` whose points are
+separated by these characters has order invertible in `A`.
 
 ## Main definitions
 
+* `LinearMap.pairingChar`: the character `v ↦ ψ (L v w)` of `V` attached to `w : W`.
 * `AddSubgroup.characterAnnihilator`: the annihilator of `U` for the pairing `ψ ∘ L`.
 * `Submodule.characterAnnihilator`: the annihilator of an `S`-submodule, as an `S`-submodule.
 
 ## Main results
 
+* `LinearMap.isUnit_card_quotient_of_forall_notMem`: a finite subquotient whose points are separated
+  by the characters `v ↦ ψ (L v w)` has order invertible in `A`, if distinct values of `ψ` differ by
+  units of `A`.
 * `AddSubgroup.mem_characterAnnihilator`: the membership criterion.
 * `AddSubgroup.characterAnnihilator_bot`, `AddSubgroup.characterAnnihilator_zero`,
   `AddSubgroup.characterAnnihilator_one`: the trivial subgroup, the zero pairing and the trivial
@@ -62,6 +74,63 @@ public section
 
 variable {R V W W' M : Type*} [CommSemiring R] [AddCommGroup V] [Module R V]
   [AddCommGroup W] [Module R W] [AddCommGroup W'] [Module R W'] [Monoid M]
+
+namespace LinearMap
+
+/-- The character `v ↦ ψ (L v w)` of `V` attached to `w : W` by a pairing `L` and an additive
+character `ψ`, written multiplicatively. -/
+def pairingChar (L : V →ₗ[R] W →ₗ[R] R) (ψ : AddChar R M) (w : W) : Multiplicative V →* M :=
+  (ψ.compAddMonoidHom (L.flip w).toAddMonoidHom).toMonoidHom
+
+@[simp]
+theorem pairingChar_apply (L : V →ₗ[R] W →ₗ[R] R) (ψ : AddChar R M) (w : W)
+    (v : Multiplicative V) : L.pairingChar ψ w v = ψ (L v.toAdd w) :=
+  (rfl)
+
+@[simp]
+theorem pairingChar_zero (L : V →ₗ[R] W →ₗ[R] R) (ψ : AddChar R M) : L.pairingChar ψ 0 = 1 := by
+  ext v
+  simp
+
+/-- The characters attached to `w` are additive in `w`. -/
+theorem pairingChar_add {M : Type*} [CommMonoid M] (L : V →ₗ[R] W →ₗ[R] R) (ψ : AddChar R M)
+    (w w' : W) : L.pairingChar ψ (w + w') = L.pairingChar ψ w * L.pairingChar ψ w' := by
+  ext v
+  simp [AddChar.map_add_eq_mul]
+
+theorem pairingChar_sub {M : Type*} [CommGroup M] (L : V →ₗ[R] W →ₗ[R] R) (ψ : AddChar R M)
+    (w w' : W) : L.pairingChar ψ (w - w') = L.pairingChar ψ w / L.pairingChar ψ w' := by
+  rw [eq_div_iff_mul_eq', ← pairingChar_add, sub_add_cancel]
+
+/-- If every element of `V` outside `P'` is separated from `P'` by a character `v ↦ ψ (L v w)`, and
+distinct values of `ψ` differ by units of `A`, then the order of a finite subquotient `P / P'` is
+invertible in `A`. -/
+theorem isUnit_card_quotient_of_forall_notMem {A : Type*} [CommRing A]
+    {L : V →ₗ[R] W →ₗ[R] R} {ψ : AddChar R Aˣ}
+    (hψ : ∀ r, ψ r ≠ 1 → IsUnit ((ψ r : A) - 1)) {P P' : AddSubgroup V}
+    [Finite (P.toSubgroup ⧸ P'.toSubgroup.subgroupOf P.toSubgroup)]
+    (h : ∀ x ∉ P', ∃ w, ψ (L x w) ≠ 1 ∧ ∀ x' ∈ P', ψ (L x' w) = 1) :
+    IsUnit (Nat.card (P.toSubgroup ⧸ P'.toSubgroup.subgroupOf P.toSubgroup) : A) := by
+  -- An element of prime order `p` is sent by one of the characters to `ζ ≠ 1` with `ζ ^ p = 1`.
+  refine TauCeti.isUnit_natCast_of_forall_prime_dvd Nat.card_pos.ne' fun p hp hd ↦ ?_
+  have := Fact.mk hp
+  obtain ⟨c, hc⟩ := exists_prime_orderOf_dvd_card' p hd
+  obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective c
+  have hx : (x : Multiplicative V).toAdd ∉ P' := fun h ↦ hp.ne_one <| by
+    rw [← hc, orderOf_eq_one_iff, QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf,
+      Multiplicative.mem_toSubgroup]
+    exact h
+  have hxp : ((x : Multiplicative V) ^ p).toAdd ∈ P' := by
+    have h1 := pow_orderOf_eq_one (x : P.toSubgroup ⧸ P'.toSubgroup.subgroupOf P.toSubgroup)
+    rwa [hc, ← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf,
+      Multiplicative.mem_toSubgroup] at h1
+  obtain ⟨y, hy, hy'⟩ := h _ hx
+  refine TauCeti.isUnit_natCast_of_pow_eq_one_of_isUnit_sub_one hp ?_ (hψ _ hy)
+  have h1 := hy' _ hxp
+  rw [← L.pairingChar_apply, map_pow, pairingChar_apply] at h1
+  rw [← Units.val_pow_eq_pow_val, h1, Units.val_one]
+
+end LinearMap
 
 namespace AddSubgroup
 

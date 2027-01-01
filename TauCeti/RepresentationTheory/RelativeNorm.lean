@@ -558,21 +558,12 @@ theorem sum_inv_relNorm_apply
     ∑ b : KQ ⧸ NQ.subgroupOf KQ,
         τ (b.out : Q)⁻¹ (relNorm (σ.comp KP.subtype) (NP.subgroupOf KP) (τ (b.out : Q) v)) =
       Fintype.card (KQ ⧸ NQ.subgroupOf KQ) • v := by
-  classical
   have hconj (p : P) (q : Q) : τ q⁻¹ (σ p (τ q v)) = c p q • σ p v := by
     rw [hc, map_smul, inv_self_apply]
-  -- The trivial coset is the only one whose representative is orthogonal to `K_Q`.
-  have hone (a : KP ⧸ NP.subgroupOf KP) : (∀ q ∈ KQ, c (a.out : P) q = 1) ↔ a = 1 := by
-    conv_rhs => rw [← QuotientGroup.out_eq' a]
-    rw [QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf]
-    exact ⟨h₃ _ a.out.property, fun h q hq ↦ h₁ _ h q hq⟩
   simp_rw [relNorm_apply, map_sum, MonoidHom.coe_comp, Function.comp_apply, Subgroup.coe_subtype,
     hconj]
-  rw [Finset.sum_comm]
-  simp_rw [← Finset.sum_smul, MonoidHom.sum_quotient_subgroupOf_out _ (h₂ _ (Subtype.prop _)),
-    hone, ite_smul, zero_smul, Finset.sum_ite_eq' Finset.univ (1 : KP ⧸ NP.subgroupOf KP),
-    Finset.mem_univ, ite_true, Nat.cast_smul_eq_nsmul]
-  rw [hv _ (h₃ _ (Subtype.prop _) ((hone 1).2 rfl))]
+  exact MonoidHom.sum_sum_smul_quotient_subgroupOf_out h₁ h₂ h₃
+    (fun _ _ _ _ h ↦ mem_nonZeroDivisors_of_ne_zero (sub_ne_zero.2 h)) hv
 
 end Fourier
 

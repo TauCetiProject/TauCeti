@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Data.Nat.Factorization.Induction
 public import TauCeti.Data.Nat.Cast.IsUnit
+import Mathlib.Algebra.CharP.Lemmas
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # Natural numbers whose prime divisors cast to units
@@ -19,6 +21,8 @@ other is an induction on the prime factorization.
 
 * `TauCeti.isUnit_natCast_of_forall_prime_dvd`, `TauCeti.isUnit_natCast_iff_forall_prime_dvd`: a
   nonzero natural number casts to a unit in a semiring if and only if all of its prime divisors do.
+* `TauCeti.isUnit_natCast_of_pow_eq_one_of_isUnit_sub_one`: a prime `p` is a unit if `ζ - 1` is a
+  unit for some `ζ` with `ζ ^ p = 1`.
 * `TauCeti.isUnit_one_sub_natCast_pow`: `1 - p ^ e` is a unit when `e ≠ 0` and every prime `q ≠ p`
   is a unit.
 * `TauCeti.isUnit_intCast_of_dvd_imp`: if every prime `q ≠ p` is a unit, a nonzero integer `m` is a
@@ -45,6 +49,15 @@ cast to units. -/
 theorem isUnit_natCast_iff_forall_prime_dvd {R : Type*} [Semiring R] {n : ℕ} (hn : n ≠ 0) :
     IsUnit (n : R) ↔ ∀ p : ℕ, p.Prime → p ∣ n → IsUnit (p : R) :=
   ⟨fun hu _ _ hpn ↦ hu.natCast_of_dvd hpn, isUnit_natCast_of_forall_prime_dvd hn⟩
+
+/-- In a commutative ring, if `ζ ^ p = 1` for a prime `p` and `ζ - 1` is a unit, then `p` is a unit,
+since it divides `(ζ - 1) ^ p`. -/
+theorem isUnit_natCast_of_pow_eq_one_of_isUnit_sub_one {R : Type*} [CommRing R] {p : ℕ}
+    (hp : p.Prime) {ζ : R} (h : ζ ^ p = 1) (hζ : IsUnit (ζ - 1)) : IsUnit (p : R) := by
+  obtain ⟨r, hr⟩ := exists_add_pow_prime_eq hp (ζ - 1) 1
+  rw [sub_add_cancel, h, one_pow] at hr
+  refine isUnit_of_dvd_unit (Dvd.intro (-((ζ - 1) * r)) ?_) (hζ.pow p)
+  linear_combination hr
 
 /-- If every prime `q ≠ p` casts to a unit in a ring, then so does `1 - p ^ e` for `e ≠ 0`, since
 `p ^ e - 1` is prime to `p`. -/
