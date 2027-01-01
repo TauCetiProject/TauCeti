@@ -34,11 +34,11 @@ the finitely many dual tests given by its first factors, with arbitrarily small 
 
 The resulting norm bound extends to the completed tensor product by density. With the
 `C`-bounded approximation property the same argument gives `‖u‖ ≤ C * ‖Θ_E u‖`. The trace is
-contractive, so the isometry gives `‖tr u‖ ≤ ‖Θ_E u‖`. Conversely, Grothendieck's compactness
+contractive, so this gives `‖tr u‖ ≤ C * ‖Θ_E u‖`. Conversely, Grothendieck's compactness
 lemma places any compact set in the closed convex hull of a null sequence `x`. If the identity
-is not a limit of finite-rank contractions uniformly along `x`, then Hahn–Banach separation in
-`C₀(ℕ, E)`, whose dual is `ℓ¹(ℕ, E*)`, produces
-`u = ∑ n, f n ⊗ x n` with `‖Θ_E u‖ < re (tr u)`.
+cannot be approximated uniformly along `x` by finite-rank operators of norm at most `C`,
+Hahn–Banach separation in `C₀(ℕ, E)`, whose dual is `ℓ¹(ℕ, E*)`, produces
+`u = ∑ n, f n ⊗ x n` with `C * ‖Θ_E u‖ < re (tr u)`.
 
 ## Main definitions
 
@@ -52,6 +52,10 @@ is not a limit of finite-rank contractions uniformly along `x`, then Hahn–Bana
 * `TauCeti.CompletedProjectiveTensor.norm_tracePairing_le`: `Θ_E` is a contraction.
 * `TauCeti.CompletedProjectiveTensor.tracePairing_apply_coe_comm`: on algebraic tensors, `Θ_E u` is
   the trace of `u` composed with the corresponding finite-rank operator.
+* `TauCeti.hasBoundedApproximationPropertyWith_iff_norm_trace_le`: the `C`-bounded approximation
+  property holds iff `‖tr u‖ ≤ C * ‖Θ_E u‖` for every `u`.
+* `TauCeti.hasBoundedApproximationPropertyWith_iff_norm_le_mul_norm_tracePairing`: the `C`-bounded
+  approximation property holds iff `‖u‖ ≤ C * ‖Θ_E u‖` for every `u`.
 * `TauCeti.hasMetricApproximationProperty_iff_norm_trace_le`: the MAP holds iff
   `‖tr u‖ ≤ ‖Θ_E u‖` for every `u`.
 * `TauCeti.hasMetricApproximationProperty_of_norm_le_norm_tracePairing`: if `Θ_E` is isometric,
@@ -249,29 +253,40 @@ private theorem exists_trace_mapL_eq_of_tendsto_zero {x : ℕ → E} (hx : Tends
   refine ⟨u, fun T ↦ (hasSum_trace_mapL hu T).unique ?_⟩
   simpa using ZeroAtInftyContinuousMap.hasSum_comp_singleCLM Λ (evalNullSeq 𝕜 E hx T)
 
-/-- If the tensor trace is dominated by the trace pairing, `‖tr u‖ ≤ ‖Θ_E u‖`, then the identity
-of `E` can be approximated uniformly along any null sequence by finite-rank contractions. -/
-private theorem exists_hasFiniteRange_norm_le_one_forall_norm_sub_lt
+/-- If `‖tr u‖ ≤ C * ‖Θ_E u‖`, then the identity of `E` can be approximated uniformly along
+any null sequence by finite-rank operators of norm at most `C`. -/
+private theorem exists_hasFiniteRange_norm_le_forall_norm_sub_lt {C : ℝ≥0}
     (htrace : ∀ u : CompletedProjectiveTensor 𝕜 (StrongDual 𝕜 E) E,
-      ‖trace 𝕜 E u‖ ≤ ‖tracePairing 𝕜 E u‖)
+      ‖trace 𝕜 E u‖ ≤ C * ‖tracePairing 𝕜 E u‖)
     {x : ℕ → E} (hx : Tendsto x atTop (𝓝 0)) {δ : ℝ} (hδ : 0 < δ) :
-    ∃ R ∈ {R : E →L[𝕜] E | R.toLinearMap.HasFiniteRange ∧ ‖R‖ ≤ 1},
+    ∃ R ∈ {R : E →L[𝕜] E | R.toLinearMap.HasFiniteRange ∧ ‖R‖ ≤ C},
       ∀ n, ‖R (x n) - x n‖ < δ := by
   let : NormedSpace ℝ E := .restrictScalars ℝ 𝕜 E
   have : IsScalarTower ℝ 𝕜 E := .restrictScalars ℝ 𝕜 E
   set L := evalNullSeq 𝕜 E hx
-  -- The finite-rank contractions, evaluated along `x`.
-  set C : Set C₀(ℕ, E) := L '' {T | T.toLinearMap.HasFiniteRange ∧ ‖T‖ ≤ 1}
-  have hC : Convex ℝ C := (convex_setOf_hasFiniteRange_norm_le 1).linear_image (L.restrictScalars ℝ)
+  set A : Set C₀(ℕ, E) := L '' {T | T.toLinearMap.HasFiniteRange ∧ ‖T‖ ≤ C}
+  have hA : Convex ℝ A := (convex_setOf_hasFiniteRange_norm_le C).linear_image (L.restrictScalars ℝ)
   refine exists_mem_forall_norm_sub_lt_of_mem_closure hx (by_contra fun hnot ↦ ?_) hδ
-  obtain ⟨Λ, s, hΛC, hΛid⟩ :=
-    RCLike.geometric_hahn_banach_closed_point (𝕜 := 𝕜) hC.closure isClosed_closure hnot
+  obtain ⟨Λ, s, hΛA, hΛid⟩ :=
+    RCLike.geometric_hahn_banach_closed_point (𝕜 := 𝕜) hA.closure isClosed_closure hnot
   -- The functional `Λ` is the trace pairing with some `u ∈ E* ⊗̂π E` along `x`.
   obtain ⟨u, hu⟩ := exists_trace_mapL_eq_of_tendsto_zero hx Λ
-  have hnorm : ‖tracePairing 𝕜 E u‖ ≤ s :=
-    norm_tracePairing_le_of_forall_re_le fun T hT hT1 ↦ by
-      rw [hu]
-      exact (hΛC _ (subset_closure ⟨T, ⟨hT, hT1⟩, rfl⟩)).le
+  have hnorm : C * ‖tracePairing 𝕜 E u‖ ≤ s := by
+    rcases eq_or_lt_of_le C.coe_nonneg with hC | hC
+    · have hzero : (0 : C₀(ℕ, E)) ∈ closure A :=
+        subset_closure ⟨0, ⟨by simp, by simp⟩, map_zero L⟩
+      simpa [← hC] using (hΛA 0 hzero).le
+    rw [mul_comm, ← le_div_iff₀ hC]
+    refine norm_tracePairing_le_of_forall_re_le fun T hT hT1 ↦ ?_
+    rw [le_div_iff₀ hC]
+    let c : 𝕜 := ((C : ℝ) : 𝕜)
+    have hTc : ‖c • T‖ ≤ C := by
+      rw [norm_smul, RCLike.norm_ofReal, abs_of_nonneg C.coe_nonneg]
+      exact mul_le_of_le_one_right C.coe_nonneg hT1
+    have hs := (hΛA _ (subset_closure ⟨c • T, ⟨by simpa using hT.smul c, hTc⟩, rfl⟩)).le
+    rw [← hu] at hs
+    simpa only [mapL_smul_right, _root_.smul_apply, map_smul, smul_eq_mul, c, RCLike.mul_re,
+      RCLike.ofReal_re, RCLike.ofReal_im, zero_mul, sub_zero, mul_comm] using hs
   have htr : trace 𝕜 E u = Λ (L (ContinuousLinearMap.id 𝕜 E)) := by
     simpa [mapL_id] using hu (ContinuousLinearMap.id 𝕜 E)
   have := (htrace u).trans hnorm
@@ -397,6 +412,32 @@ theorem HasMetricApproximationProperty.norm_trace_mapL_le
   simpa only [NNReal.coe_one, one_mul] using
     (hasMetricApproximationProperty_iff.1 hE).norm_trace_mapL_le u T
 
+/-- The `C`-bounded approximation property is equivalent to the tensor trace bound
+`‖tr u‖ ≤ C * ‖Θ_E u‖` for every `u ∈ E* ⊗̂π E`. -/
+theorem hasBoundedApproximationPropertyWith_iff_norm_trace_le {C : ℝ≥0} :
+    HasBoundedApproximationPropertyWith 𝕜 E C ↔
+      ∀ u : CompletedProjectiveTensor 𝕜 (StrongDual 𝕜 E) E,
+        ‖trace 𝕜 E u‖ ≤ C * ‖tracePairing 𝕜 E u‖ := by
+  refine ⟨fun hE u ↦ by
+    simpa [mapL_id] using (hE.norm_trace_mapL_le u (.id 𝕜 E)).trans
+      (mul_le_of_le_one_right (by positivity) ContinuousLinearMap.norm_id_le),
+    fun htrace ↦ ?_⟩
+  refine hasBoundedApproximationPropertyWith_iff.2 fun K hK ε hε ↦ ?_
+  obtain ⟨R, ⟨hR, hRC⟩, hRK⟩ := exists_mem_forall_norm_sub_lt_of_forall_tendsto_zero
+    (fun _ hx _ hδ ↦ exists_hasFiniteRange_norm_le_forall_norm_sub_lt htrace hx hδ)
+    hK.totallyBounded hε
+  exact ⟨R, hR, hRC, hRK⟩
+
+/-- The `C`-bounded approximation property holds iff `C` times the norm of the trace pairing
+bounds the projective tensor norm. -/
+theorem hasBoundedApproximationPropertyWith_iff_norm_le_mul_norm_tracePairing {C : ℝ≥0} :
+    HasBoundedApproximationPropertyWith 𝕜 E C ↔
+      ∀ u : CompletedProjectiveTensor 𝕜 (StrongDual 𝕜 E) E,
+        ‖u‖ ≤ C * ‖tracePairing 𝕜 E u‖ :=
+  ⟨fun hE u ↦ hE.norm_le_mul_norm_tracePairing u,
+    fun h ↦ hasBoundedApproximationPropertyWith_iff_norm_trace_le.2 fun u ↦
+      ((trace 𝕜 E).le_of_opNorm_le norm_trace_le u).trans (by simpa only [one_mul] using h u)⟩
+
 /-- **Grothendieck's metric criterion.** A normed space `E` over `ℝ` or `ℂ` has the metric
 approximation property iff the tensor trace is dominated by the trace pairing:
 `‖tr u‖ ≤ ‖Θ_E u‖` for every `u ∈ E* ⊗̂π E`. -/
@@ -404,16 +445,8 @@ theorem hasMetricApproximationProperty_iff_norm_trace_le :
     HasMetricApproximationProperty 𝕜 E ↔
       ∀ u : CompletedProjectiveTensor 𝕜 (StrongDual 𝕜 E) E,
         ‖trace 𝕜 E u‖ ≤ ‖tracePairing 𝕜 E u‖ := by
-  refine ⟨fun hE u ↦ by
-    simpa [mapL_id] using (hE.norm_trace_mapL_le u (.id 𝕜 E)).trans
-      (mul_le_of_le_one_right (norm_nonneg _) ContinuousLinearMap.norm_id_le),
-    fun htrace ↦ ?_⟩
-  refine hasMetricApproximationProperty_iff.2 <|
-    hasBoundedApproximationPropertyWith_iff.2 fun K hK ε hε ↦ ?_
-  obtain ⟨R, ⟨hR, hR1⟩, hRK⟩ := exists_mem_forall_norm_sub_lt_of_forall_tendsto_zero
-    (fun _ hx _ hδ ↦ exists_hasFiniteRange_norm_le_one_forall_norm_sub_lt htrace hx hδ)
-    hK.totallyBounded hε
-  exact ⟨R, hR, by simpa using hR1, hRK⟩
+  simpa only [hasMetricApproximationProperty_iff, NNReal.coe_one, one_mul] using
+    (hasBoundedApproximationPropertyWith_iff_norm_trace_le (𝕜 := 𝕜) (E := E) (C := 1))
 
 /-- If the trace pairing `Θ_E : E* ⊗̂π E → (E ⊗̂ε E*)*` is isometric, then `E` has the metric
 approximation property. Since `Θ_E` is a contraction, it suffices that `‖u‖ ≤ ‖Θ_E u‖` for
@@ -421,8 +454,9 @@ every `u`. -/
 theorem hasMetricApproximationProperty_of_norm_le_norm_tracePairing
     (h : ∀ u : CompletedProjectiveTensor 𝕜 (StrongDual 𝕜 E) E, ‖u‖ ≤ ‖tracePairing 𝕜 E u‖) :
     HasMetricApproximationProperty 𝕜 E :=
-  hasMetricApproximationProperty_iff_norm_trace_le.2 fun u ↦
-    ((trace 𝕜 E).le_of_opNorm_le norm_trace_le u).trans (by rw [one_mul]; exact h u)
+  hasMetricApproximationProperty_iff.2 <|
+    hasBoundedApproximationPropertyWith_iff_norm_le_mul_norm_tracePairing.2 (by
+      simpa only [NNReal.coe_one, one_mul] using h)
 
 /-- **Grothendieck's metric criterion.** A normed space `E` over
 `ℝ` or `ℂ` has the metric approximation property iff the trace pairing
