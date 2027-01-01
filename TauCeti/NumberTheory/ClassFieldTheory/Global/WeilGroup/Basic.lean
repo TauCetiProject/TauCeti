@@ -53,8 +53,10 @@ the sequence does not matter.
   Galois group are compatible.
 * `AlgHom.isOpenQuotientMap_globalWeilToRelative`, `AlgHom.isProperMap_globalWeilToRelative`:
   `W_K → W_{L/K}` is an open quotient map with compact kernel.
-* `AlgHom.exists_relativeGlobalWeilTransition_globalWeilToRelative_eq_conj`: compatibility with the
+* `AlgHom.isKerConj_relativeGlobalWeilTransition_globalWeilToRelative`: compatibility with the
   transition maps.
+* `AlgHom.exists_globalWeilToRelative_eq_conj`: the maps `W_K → W_{L/K}` for different embeddings of
+  `L` in `Kˢ` differ by an inner automorphism.
 * `AlgHom.ker_globalWeilToRelative_le_comp`: the kernel of `W_K → W_{M/K}` is contained in that of
   `W_K → W_{L/K}` if `L` embeds into `M`.
 * `TauCeti.ClassFieldTheory.exists_ker_globalWeilToRelative_subset`: every neighbourhood of `1` in
@@ -64,8 +66,8 @@ the sequence does not matter.
   or a finite-dimensional complex representation, factors through some `W_{L/K}`.
 * `TauCeti.ClassFieldTheory.globalWeilToAbsolute_eq_iff`: the image of `w ∈ W_K` in the absolute
   Galois group is determined by the images of `w` in the relative Weil groups.
-* `TauCeti.ClassFieldTheory.exists_forall_globalWeilToRelative_eq_conj`,
-  `TauCeti.ClassFieldTheory.exists_eq_conj_of_forall_globalWeilToRelative_eq_conj`: the universal
+* `TauCeti.ClassFieldTheory.exists_forall_isKerConj_globalWeilToRelative`,
+  `TauCeti.ClassFieldTheory.exists_eq_conj_of_forall_isKerConj_globalWeilToRelative`: the universal
   property of `W_K`, existence and uniqueness up to conjugation.
 
 ## References
@@ -177,57 +179,18 @@ theorem denseRange_globalWeilToAbsolute : DenseRange (globalWeilToAbsolute K) :=
     (fun n ↦ (isOpenQuotientMap_weilTower K n).surjective)
     fun n ↦ (relativeGlobalWeilExtension K (weilField K n)).rightHom_surjective.denseRange
 
-/-! ### Conjugation by idele classes -/
-
-section KerConj
-
-variable {K} {L : Type} [Field L] [NumberField L] [Algebra K L] [IsGalois K L] {X Y : Type*}
-
-/-- Two maps to `W_{L/K}` differ by the conjugation by an element of `C_L`. -/
-private def KerConj (f g : X → RelativeGlobalWeilGroup K L) : Prop :=
-  ∃ c : IdeleClassGroup (𝓞 L) L, ∀ x, f x =
-    (relativeGlobalWeilExtension K L).inl c * g x * ((relativeGlobalWeilExtension K L).inl c)⁻¹
-
-private theorem KerConj.symm {f g : X → RelativeGlobalWeilGroup K L} (h : KerConj f g) :
-    KerConj g f := by
-  obtain ⟨c, hc⟩ := h
-  exact ⟨c⁻¹, fun x ↦ by rw [hc, map_inv]; group⟩
-
-private theorem KerConj.trans {f g h : X → RelativeGlobalWeilGroup K L} (hfg : KerConj f g)
-    (hgh : KerConj g h) : KerConj f h := by
-  obtain ⟨c, hc⟩ := hfg
-  obtain ⟨d, hd⟩ := hgh
-  exact ⟨c * d, fun x ↦ by rw [hc, hd, map_mul]; group⟩
-
-private theorem KerConj.comp {f g : X → RelativeGlobalWeilGroup K L} (h : KerConj f g)
-    (φ : Y → X) : KerConj (fun y ↦ f (φ y)) fun y ↦ g (φ y) :=
-  h.imp fun _ hc y ↦ hc (φ y)
-
-private theorem KerConj.eq_one_iff {f g : X → RelativeGlobalWeilGroup K L} (h : KerConj f g)
-    (x : X) : f x = 1 ↔ g x = 1 := by
-  obtain ⟨c, hc⟩ := h
-  rw [hc, conj_eq_one_iff]
-
-private theorem KerConj.map {M : Type} [Field M] [NumberField M] [Algebra K M] [IsGalois K M]
-    {f g : X → RelativeGlobalWeilGroup K M} (h : KerConj f g) (j : L →ₐ[K] M) :
-    KerConj (fun x ↦ j.relativeGlobalWeilTransition (f x))
-      fun x ↦ j.relativeGlobalWeilTransition (g x) := by
-  obtain ⟨c, hc⟩ := h
-  obtain ⟨d, -, hd⟩ := j.exists_relativeGlobalWeilTransition_inl_eq c
-  exact ⟨d, fun x ↦ by simp only [hc, map_mul, map_inv, hd]⟩
-
-end KerConj
+/-! ### The maps to the relative Weil groups -/
 
 /-- The composite transition maps of the tower are the transition maps along the inclusions, up to
 conjugation. -/
-private theorem kerConj_transitionOfLE {m n : ℕ} (h : m ≤ n) :
-    KerConj ((weilTower K).transitionOfLE h)
+private theorem isKerConj_transitionOfLE {m n : ℕ} (h : m ≤ n) :
+    (relativeGlobalWeilExtension K (weilField K m)).IsKerConj ((weilTower K).transitionOfLE h)
       (weilInclusion K h).relativeGlobalWeilTransition := by
   induction n, h using Nat.le_induction with
   | base =>
     have h : weilInclusion K (le_refl m) = AlgHom.id K _ := IntermediateField.inclusion_self
     rw [GroupTower.transitionOfLE_refl, h]
-    exact KerConj.symm (AlgHom.exists_relativeGlobalWeilTransition_id_eq_conj K _)
+    exact (AlgHom.isKerConj_relativeGlobalWeilTransition_id K _).symm
   | succ n h ih =>
     have hcomp : (weilInclusion K n.le_succ).comp (weilInclusion K h) =
         weilInclusion K (h.trans n.le_succ) :=
@@ -235,11 +198,8 @@ private theorem kerConj_transitionOfLE {m n : ℕ} (h : m ≤ n) :
         (monotone_weilField K n.le_succ) x
     rw [GroupTower.transitionOfLE_succ_right _ h, ← hcomp]
     -- `weilTower K n` is the transition map along `weilInclusion K n.le_succ` (`weilTower_apply`).
-    exact (ih.comp (weilTower K n)).trans
-      ((weilInclusion K h).exists_relativeGlobalWeilTransition_comp_eq_conj
-        (weilInclusion K n.le_succ))
-
-/-! ### The maps to the relative Weil groups -/
+    exact (ih.comp (weilTower K n)).trans <|
+      (weilInclusion K h).isKerConj_relativeGlobalWeilTransition_comp (weilInclusion K n.le_succ)
 
 /-- The projections of the limit, as homomorphisms from the global Weil group. By definition
 `GlobalWeilGroup K` is the limit of `weilTower K`, so the general results on limits of towers apply
@@ -279,14 +239,16 @@ private theorem exists_algHom_weilField (ι : L →ₐ[K] SeparableClosure K) :
 
 /-- Two terms of the sequence `weilField K` that contain `L` give the same map from `W_K` to
 `W_{L/K}`, up to conjugation. -/
-private theorem kerConj_weilProj {m n : ℕ} (j : L →ₐ[K] weilField K m) (k : L →ₐ[K] weilField K n)
+private theorem isKerConj_weilProj {m n : ℕ} (j : L →ₐ[K] weilField K m) (k : L →ₐ[K] weilField K n)
     (h : (weilField K m : IntermediateField K (SeparableClosure K)).val.comp j =
       (weilField K n : IntermediateField K (SeparableClosure K)).val.comp k) :
-    KerConj (fun w : GlobalWeilGroup K ↦ j.relativeGlobalWeilTransition (weilProj K m w))
+    (relativeGlobalWeilExtension K L).IsKerConj
+      (fun w : GlobalWeilGroup K ↦ j.relativeGlobalWeilTransition (weilProj K m w))
       fun w ↦ k.relativeGlobalWeilTransition (weilProj K n w) := by
   -- Both are the map through a common larger term.
   have key {m N : ℕ} (hmN : m ≤ N) (j : L →ₐ[K] weilField K m) :
-      KerConj (fun w : GlobalWeilGroup K ↦ j.relativeGlobalWeilTransition (weilProj K m w))
+      (relativeGlobalWeilExtension K L).IsKerConj
+        (fun w : GlobalWeilGroup K ↦ j.relativeGlobalWeilTransition (weilProj K m w))
         fun w ↦ ((weilInclusion K hmN).comp j).relativeGlobalWeilTransition (weilProj K N w) := by
     have h (w : GlobalWeilGroup K) :
         (weilTower K).transitionOfLE hmN (weilProj K N w) = weilProj K m w :=
@@ -294,9 +256,8 @@ private theorem kerConj_weilProj {m n : ℕ} (j : L →ₐ[K] weilField K m) (k 
         ((weilTower K).transitionOfLE_coe hmN w).trans
           ((weilProj_apply K m w).trans ((weilTower K).proj_apply m w)).symm
     simp only [← h]
-    exact (((kerConj_transitionOfLE K hmN).map j).trans
-      (j.exists_relativeGlobalWeilTransition_comp_eq_conj (weilInclusion K hmN))).comp
-        (weilProj K N)
+    exact (((isKerConj_transitionOfLE K hmN).relativeGlobalWeilTransition j).trans
+      (j.isKerConj_relativeGlobalWeilTransition_comp (weilInclusion K hmN))).comp (weilProj K N)
   have hjk : (weilInclusion K (le_max_left m n)).comp j =
       (weilInclusion K (le_max_right m n)).comp k :=
     AlgHom.ext fun x ↦ Subtype.ext (DFunLike.congr_fun h x)
@@ -309,20 +270,21 @@ def _root_.AlgHom.globalWeilToRelative (ι : L →ₐ[K] SeparableClosure K) :
     GlobalWeilGroup K →ₜ* RelativeGlobalWeilGroup K L :=
   (exists_algHom_weilField ι).choose_spec.choose.relativeGlobalWeilTransition.comp (weilProj K _)
 
-private theorem kerConj_globalWeilToRelative (ι : L →ₐ[K] SeparableClosure K) {n : ℕ}
+private theorem isKerConj_globalWeilToRelative (ι : L →ₐ[K] SeparableClosure K) {n : ℕ}
     (j : L →ₐ[K] weilField K n)
     (hj : (weilField K n : IntermediateField K (SeparableClosure K)).val.comp j = ι) :
-    KerConj ι.globalWeilToRelative
+    (relativeGlobalWeilExtension K L).IsKerConj ι.globalWeilToRelative
       fun w ↦ j.relativeGlobalWeilTransition (weilProj K n w) :=
-  kerConj_weilProj _ j ((exists_algHom_weilField ι).choose_spec.choose_spec.trans hj.symm)
+  isKerConj_weilProj _ j ((exists_algHom_weilField ι).choose_spec.choose_spec.trans hj.symm)
 
 /-- For the terms of the sequence `weilField K`, the map to the relative Weil group is the
 projection of the limit, up to conjugation. -/
-private theorem kerConj_globalWeilToRelative_val (n : ℕ) :
-    KerConj (weilField K n : IntermediateField K (SeparableClosure K)).val.globalWeilToRelative
+private theorem isKerConj_globalWeilToRelative_val (n : ℕ) :
+    (relativeGlobalWeilExtension K (weilField K n)).IsKerConj
+      (weilField K n : IntermediateField K (SeparableClosure K)).val.globalWeilToRelative
       (weilProj K n) :=
-  (kerConj_globalWeilToRelative _ (AlgHom.id K _) (AlgHom.comp_id _)).trans
-    (KerConj.comp (AlgHom.exists_relativeGlobalWeilTransition_id_eq_conj K _) (weilProj K n))
+  (isKerConj_globalWeilToRelative _ (AlgHom.id K _) (AlgHom.comp_id _)).trans
+    ((AlgHom.isKerConj_relativeGlobalWeilTransition_id K _).comp (weilProj K n))
 
 private theorem rightHom_weilProj (n : ℕ) (w : GlobalWeilGroup K) :
     (relativeGlobalWeilExtension K (weilField K n)).rightHom (weilProj K n w) =
@@ -369,17 +331,49 @@ theorem _root_.AlgHom.isProperMap_globalWeilToRelative : IsProperMap ι.globalWe
 
 /-- **The maps from the global Weil group are compatible with the transition maps**
 `W_{M/K} → W_{L/K}`, up to conjugation by an element of `C_L`. -/
-theorem _root_.AlgHom.exists_relativeGlobalWeilTransition_globalWeilToRelative_eq_conj {M : Type}
+theorem _root_.AlgHom.isKerConj_relativeGlobalWeilTransition_globalWeilToRelative {M : Type}
     [Field M] [NumberField M] [Algebra K M] [IsGalois K M] (ι : M →ₐ[K] SeparableClosure K)
     (j : L →ₐ[K] M) :
-    ∃ c : IdeleClassGroup (𝓞 L) L, ∀ w,
-      j.relativeGlobalWeilTransition (ι.globalWeilToRelative w) =
-        (relativeGlobalWeilExtension K L).inl c * (ι.comp j).globalWeilToRelative w *
-          ((relativeGlobalWeilExtension K L).inl c)⁻¹ := by
+    (relativeGlobalWeilExtension K L).IsKerConj
+      (fun w ↦ j.relativeGlobalWeilTransition (ι.globalWeilToRelative w))
+      (ι.comp j).globalWeilToRelative := by
   obtain ⟨n, k, hk⟩ := exists_algHom_weilField ι
-  exact ((kerConj_globalWeilToRelative ι k hk).map j).trans
-    ((KerConj.comp (j.exists_relativeGlobalWeilTransition_comp_eq_conj k) (weilProj K n)).trans
-      (kerConj_globalWeilToRelative (ι.comp j) (k.comp j) (by rw [← hk, AlgHom.comp_assoc])).symm)
+  exact ((isKerConj_globalWeilToRelative ι k hk).relativeGlobalWeilTransition j).trans
+    (((j.isKerConj_relativeGlobalWeilTransition_comp k).comp (weilProj K n)).trans
+      (isKerConj_globalWeilToRelative (ι.comp j) (k.comp j) (by rw [← hk, AlgHom.comp_assoc])).symm)
+
+/-- For an automorphism `s` of `L` over `K`, with a lift `e` to `W_{L/K}`, the map `W_K → W_{L/K}`
+for the embedding `ι ∘ s` is the map for `ι` followed by the conjugation by `e⁻¹`, up to conjugation
+by an element of `C_L`. -/
+theorem _root_.AlgHom.isKerConj_globalWeilToRelative_comp {e : RelativeGlobalWeilGroup K L}
+    {s : Gal(L/K)} (he : (relativeGlobalWeilExtension K L).rightHom e = s) :
+    (relativeGlobalWeilExtension K L).IsKerConj (ι.comp (s : L →ₐ[K] L)).globalWeilToRelative
+      fun w ↦ e⁻¹ * ι.globalWeilToRelative w * e := by
+  have h := (isKerConj_relativeGlobalWeilTransition_conj he).comp
+    fun w ↦ e⁻¹ * ι.globalWeilToRelative w * e
+  have h' (w) : e * (e⁻¹ * ι.globalWeilToRelative w * e) * e⁻¹ = ι.globalWeilToRelative w := by
+    group
+  simp only [h'] at h
+  exact (ι.isKerConj_relativeGlobalWeilTransition_globalWeilToRelative
+    (s : L →ₐ[K] L)).symm.trans h
+
+/-- **The map `W_K → W_{L/K}` does not depend on the embedding of `L` in `Kˢ`**, up to an inner
+automorphism of `W_{L/K}`. -/
+theorem _root_.AlgHom.exists_globalWeilToRelative_eq_conj (ι' : L →ₐ[K] SeparableClosure K) :
+    ∃ x : RelativeGlobalWeilGroup K L, ∀ w,
+      ι'.globalWeilToRelative w = x * ι.globalWeilToRelative w * x⁻¹ := by
+  obtain ⟨s, rfl⟩ := ι.exists_comp_eq_of_normal ι'
+  obtain ⟨e, he⟩ := (relativeGlobalWeilExtension K L).rightHom_surjective s
+  obtain ⟨c, hc⟩ := GroupExtension.isKerConj_iff.1 (ι.isKerConj_globalWeilToRelative_comp he)
+  exact ⟨(relativeGlobalWeilExtension K L).inl c * e⁻¹, fun w ↦ (hc w).trans (by group)⟩
+
+/-- The composites of the maps `W_K → W_{L/K}` with a homomorphism to a commutative monoid do not
+depend on the embedding of `L` in `Kˢ`. -/
+theorem _root_.AlgHom.map_globalWeilToRelative_eq {A : Type*} [CommMonoid A]
+    (ι' : L →ₐ[K] SeparableClosure K) (f : RelativeGlobalWeilGroup K L →* A)
+    (w : GlobalWeilGroup K) : f (ι.globalWeilToRelative w) = f (ι'.globalWeilToRelative w) := by
+  obtain ⟨x, hx⟩ := ι'.exists_globalWeilToRelative_eq_conj ι
+  exact isConj_iff_eq.1 (f.map_isConj (isConj_iff.2 ⟨x, (hx w).symm⟩)).symm
 
 /-- For `L → M → Kˢ`, the kernel of `W_K → W_{M/K}` is contained in that of `W_K → W_{L/K}`. -/
 theorem _root_.AlgHom.ker_globalWeilToRelative_le_comp {M : Type} [Field M] [NumberField M]
@@ -387,9 +381,8 @@ theorem _root_.AlgHom.ker_globalWeilToRelative_le_comp {M : Type} [Field M] [Num
     (ι.globalWeilToRelative : GlobalWeilGroup K →* RelativeGlobalWeilGroup K M).ker ≤
       ((ι.comp j).globalWeilToRelative : GlobalWeilGroup K →* RelativeGlobalWeilGroup K L).ker := by
   intro w hw
-  obtain ⟨c, hc⟩ := ι.exists_relativeGlobalWeilTransition_globalWeilToRelative_eq_conj j
   rw [MonoidHom.mem_ker, MonoidHom.coe_ofClass] at hw ⊢
-  rw [← conj_eq_one_iff, ← hc, hw, map_one]
+  rw [← (ι.isKerConj_relativeGlobalWeilTransition_globalWeilToRelative j).eq_one_iff, hw, map_one]
 
 /-- The map `W_K → W_{L/K}` of an embedding `ι : L → Kˢ` is the map of some finite Galois extension
 `M` of `K` in `Kˢ` that contains the image of `ι`, followed by the transition map along `L → M`, up
@@ -403,9 +396,9 @@ theorem _root_.AlgHom.exists_val_comp_eq_and_globalWeilToRelative_eq_conj :
             ((relativeGlobalWeilExtension K L).inl c)⁻¹ := by
   obtain ⟨n, i, hi⟩ := exists_algHom_weilField ι
   have h := (weilField K n).toIntermediateField.val
-    |>.exists_relativeGlobalWeilTransition_globalWeilToRelative_eq_conj i
+    |>.isKerConj_relativeGlobalWeilTransition_globalWeilToRelative i
   rw [hi] at h
-  obtain ⟨c, hc⟩ := KerConj.symm h
+  obtain ⟨c, hc⟩ := GroupExtension.isKerConj_iff.1 h.symm
   exact ⟨weilField K n, i, c, hi, hc⟩
 
 end Relative
@@ -437,7 +430,7 @@ private theorem mem_ker_globalWeilToRelative_iff (n : ℕ) (w : GlobalWeilGroup 
     (weilField K n : IntermediateField K (SeparableClosure K)).val.globalWeilToRelative w = 1 ↔
       w ∈ ((weilTower K).proj n).ker :=
   -- `weilProj K n` and `(weilTower K).proj n` have the same values (`weilProj_apply`).
-  ((kerConj_globalWeilToRelative_val n).eq_one_iff w).trans
+  ((isKerConj_globalWeilToRelative_val n).eq_one_iff w).trans
     (MonoidHom.mem_ker (f := (weilTower K).proj n)).symm
 
 /-- **The kernels of the maps to the relative Weil groups are arbitrarily small**: each
@@ -508,38 +501,38 @@ private theorem weilNormOne_succ_le (n : ℕ) :
 
 variable {K}
 
-private theorem KerConj.exists_mem_weilNormOne {X : Type*} {n : ℕ}
-    {f g : X → RelativeGlobalWeilGroup K (weilField K n)} (h : KerConj f g) :
+private theorem exists_mem_weilNormOne_of_isKerConj {X : Type*} {n : ℕ}
+    {f g : X → RelativeGlobalWeilGroup K (weilField K n)}
+    (h : (relativeGlobalWeilExtension K (weilField K n)).IsKerConj f g) :
     ∃ a ∈ weilNormOne K n, ∀ x, f x = a * g x * a⁻¹ := by
-  obtain ⟨c, hc⟩ := h
+  obtain ⟨c, hc⟩ := GroupExtension.isKerConj_iff.1 h
   obtain ⟨d, hd, hdc⟩ := exists_mem_normOne_forall_conj_inl_eq (K := K) c
   exact ⟨_, ⟨d, hd, rfl⟩, fun x ↦ (hc x).trans (hdc _).symm⟩
 
-private theorem KerConj.of_mem_weilNormOne {X : Type*} {n : ℕ}
+private theorem isKerConj_of_mem_weilNormOne {X : Type*} {n : ℕ}
     {f g : X → RelativeGlobalWeilGroup K (weilField K n)}
-    (h : ∃ a ∈ weilNormOne K n, ∀ x, f x = a * g x * a⁻¹) : KerConj f g := by
+    (h : ∃ a ∈ weilNormOne K n, ∀ x, f x = a * g x * a⁻¹) :
+    (relativeGlobalWeilExtension K (weilField K n)).IsKerConj f g := by
   obtain ⟨_, ⟨c, -, rfl⟩, hc⟩ := h
-  exact ⟨c, hc⟩
+  exact GroupExtension.isKerConj_iff.2 ⟨c, hc⟩
 
 /-- **The universal property of the global Weil group: existence.** Let `H` be a group (or monoid)
 with a topology, and let `f L : H → W_{L/K}` be continuous homomorphisms, for the finite Galois
 extensions `L/K` in `Kˢ`, that are compatible with the transition maps up to conjugation by the
 `C_L`. Then there is a continuous homomorphism `H → W_K` that induces every `f L`, up to conjugation
 by `C_L`. It is unique up to conjugation
-(`exists_eq_conj_of_forall_globalWeilToRelative_eq_conj`), and its composite with `W_K → Gal(Kˢ/K)`
-is determined by the `f L` (`globalWeilToAbsolute_eq_iff`). -/
-theorem exists_forall_globalWeilToRelative_eq_conj {H : Type*} [Monoid H] [TopologicalSpace H]
+(`exists_eq_conj_of_forall_isKerConj_globalWeilToRelative`), and its composite with
+`W_K → Gal(Kˢ/K)` is determined by the `f L` (`globalWeilToAbsolute_eq_iff`). -/
+theorem exists_forall_isKerConj_globalWeilToRelative {H : Type*} [Monoid H] [TopologicalSpace H]
     (f : ∀ L : FiniteGaloisIntermediateField K (SeparableClosure K),
       H →ₜ* RelativeGlobalWeilGroup K L)
     (hf : ∀ (L M : FiniteGaloisIntermediateField K (SeparableClosure K))
-      (h : L.toIntermediateField ≤ M.toIntermediateField), ∃ c : IdeleClassGroup (𝓞 L) L, ∀ x,
-        (IntermediateField.inclusion h).relativeGlobalWeilTransition (f M x) =
-          (relativeGlobalWeilExtension K L).inl c * f L x *
-            ((relativeGlobalWeilExtension K L).inl c)⁻¹) :
+      (h : L.toIntermediateField ≤ M.toIntermediateField),
+      (relativeGlobalWeilExtension K L).IsKerConj
+        (fun x ↦ (IntermediateField.inclusion h).relativeGlobalWeilTransition (f M x)) (f L)) :
     ∃ φ : H →ₜ* GlobalWeilGroup K, ∀ L : FiniteGaloisIntermediateField K (SeparableClosure K),
-      ∃ c : IdeleClassGroup (𝓞 L) L, ∀ x, L.toIntermediateField.val.globalWeilToRelative (φ x) =
-        (relativeGlobalWeilExtension K L).inl c * f L x *
-          ((relativeGlobalWeilExtension K L).inl c)⁻¹ := by
+      (relativeGlobalWeilExtension K L).IsKerConj
+        (fun x ↦ L.toIntermediateField.val.globalWeilToRelative (φ x)) (f L) := by
   obtain ⟨φ, hφ⟩ : ∃ φ : H →ₜ* GlobalWeilGroup K, ∀ n, ∃ a ∈ weilNormOne K n, ∀ x,
       weilProj K n (φ x) = a * f (weilField K n) x * a⁻¹ :=
     (weilTower K).exists_forall_proj_eq_conj
@@ -547,35 +540,37 @@ theorem exists_forall_globalWeilToRelative_eq_conj {H : Type*} [Monoid H] [Topol
       (weilNormOne_succ_le K) (fun n ↦ f (weilField K n))
       fun n ↦ by
         simp only [weilTower_apply]
-        exact KerConj.exists_mem_weilNormOne (hf _ _ (monotone_weilField K n.le_succ))
+        exact exists_mem_weilNormOne_of_isKerConj (hf _ _ (monotone_weilField K n.le_succ))
   refine ⟨φ, fun L ↦ ?_⟩
   -- Every `L` lies in some term of the sequence.
   obtain ⟨n, hL⟩ := exists_le_weilField K L.toIntermediateField
-  have h₁ : KerConj (fun x ↦ L.toIntermediateField.val.globalWeilToRelative (φ x))
+  have h₁ : (relativeGlobalWeilExtension K L).IsKerConj
+      (fun x ↦ L.toIntermediateField.val.globalWeilToRelative (φ x))
       fun x ↦ (IntermediateField.inclusion hL).relativeGlobalWeilTransition (weilProj K n (φ x)) :=
-    (kerConj_globalWeilToRelative _ (IntermediateField.inclusion hL)
+    (isKerConj_globalWeilToRelative _ (IntermediateField.inclusion hL)
       (AlgHom.ext fun _ ↦ rfl)).comp φ
-  have h₂ := (KerConj.of_mem_weilNormOne (hφ n)).map (IntermediateField.inclusion hL)
+  have h₂ := (isKerConj_of_mem_weilNormOne (hφ n)).relativeGlobalWeilTransition
+    (IntermediateField.inclusion hL)
   exact h₁.trans (h₂.trans (hf L (weilField K n) hL))
 
 /-- **The universal property of the global Weil group: uniqueness.** If two maps
 `φ, ψ : X → W_K`, for instance continuous homomorphisms, have the same composites with the maps
 `W_K → W_{L/K}`, up to conjugation by the `C_L`, then `ψ` is the conjugate of `φ` by an
 element of the kernel of `W_K → Gal(Kˢ/K)`. -/
-theorem exists_eq_conj_of_forall_globalWeilToRelative_eq_conj {X : Type*}
+theorem exists_eq_conj_of_forall_isKerConj_globalWeilToRelative {X : Type*}
     {φ ψ : X → GlobalWeilGroup K}
     (h : ∀ L : FiniteGaloisIntermediateField K (SeparableClosure K),
-      ∃ c : IdeleClassGroup (𝓞 L) L, ∀ x, L.toIntermediateField.val.globalWeilToRelative (ψ x) =
-        (relativeGlobalWeilExtension K L).inl c *
-          L.toIntermediateField.val.globalWeilToRelative (φ x) *
-            ((relativeGlobalWeilExtension K L).inl c)⁻¹) :
+      (relativeGlobalWeilExtension K L).IsKerConj
+        (fun x ↦ L.toIntermediateField.val.globalWeilToRelative (ψ x))
+        fun x ↦ L.toIntermediateField.val.globalWeilToRelative (φ x)) :
     ∃ z : GlobalWeilGroup K, globalWeilToAbsolute K z = 1 ∧ ∀ x, ψ x = z * φ x * z⁻¹ := by
   obtain ⟨z, hz, hφψ⟩ := (weilTower K).exists_eq_conj_of_forall_proj_eq_conj
     (fun n ↦ (isOpenQuotientMap_weilTower K n).continuous) (isCompact_weilNormOne K)
     (weilNormOne_succ_le K) (φ := φ) (ψ := ψ) fun n ↦
-      (((kerConj_globalWeilToRelative_val n).symm.comp ψ).trans
-        (KerConj.trans (h (weilField K n))
-          ((kerConj_globalWeilToRelative_val n).comp φ))).exists_mem_weilNormOne
+      exists_mem_weilNormOne_of_isKerConj (K := K) <|
+        ((isKerConj_globalWeilToRelative_val (K := K) n).symm.comp ψ).trans <|
+          (h (weilField K n)).trans
+            ((isKerConj_globalWeilToRelative_val (K := K) n).comp φ)
   refine ⟨z, (globalWeilToAbsolute_eq_one_iff_forall_weilProj K z).2 fun n ↦ ?_, hφψ⟩
   obtain ⟨c, -, hc⟩ := hz n
   exact (congrArg _ ((weilProj_apply K n z).trans hc.symm)).trans (GroupExtension.rightHom_inl _ c)

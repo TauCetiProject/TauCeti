@@ -46,6 +46,8 @@ disc, and in general it gives the asymptotics of `g` and of its derivative at th
 * `TauCeti.HasAnalyticCornerAt.mem_frontier`: the vertex of an analytic corner is a frontier point.
 * `TauCeti.HasAnalyticCornerAt.exists_eqOn_comp_cpow`: the power representation of a conformal map
   at an analytic corner.
+* `TauCeti.HasAnalyticCornerAt.exists_eqOn_ball_deriv_ne_zero`: the continuation of a conformal map
+  across an analytic arc.
 
 ## References
 
@@ -245,6 +247,33 @@ theorem exists_eqOn_comp_cpow {g : ℂ → ℂ} {x r : ℝ} (hΩ : HasAnalyticCo
   exact ⟨s, ⟨hs, hsr⟩, h, φ, hhd, fun z hz => deriv_ne_zero_of_injOn hhd isOpen_ball hhi hz, hh₀,
     hre, him.lt_of_ne fun h0 => hh' (Complex.ext hre h0), hφ, hφ', fun z hz =>
       (congrArg φ (hhf hz)).trans (hinv (hsU hz))⟩
+
+/-- **A conformal map at an analytic arc continues to a disc.** Let `Ω` be one side of an analytic
+arc near `g x`, where `g` is holomorphic on an upper half-disc about the real point `x`, with values
+in `Ω`, and is continuous and injective up to the diameter, which it sends to `frontier Ω`. Then `g`
+continues to a holomorphic function with nowhere vanishing derivative on a disc about `x`. -/
+theorem exists_eqOn_ball_deriv_ne_zero {g : ℂ → ℂ} {x r : ℝ} (hΩ : HasAnalyticCornerAt Ω π (g x))
+    (hr : 0 < r) (hgc : ContinuousOn g (ball (x : ℂ) r ∩ {z | 0 ≤ z.im}))
+    (hgd : DifferentiableOn ℂ g (ball (x : ℂ) r ∩ {z | 0 < z.im}))
+    (hgi : InjOn g (ball (x : ℂ) r ∩ {z | 0 ≤ z.im}))
+    (hgΩ : MapsTo g (ball (x : ℂ) r ∩ {z | 0 < z.im}) Ω)
+    (hgfr : ∀ z ∈ ball (x : ℂ) r, z.im = 0 → z ≠ x → g z ∈ frontier Ω) :
+    ∃ s > 0, ∃ G : ℂ → ℂ, (∀ z ∈ ball (x : ℂ) s, DifferentiableAt ℂ G z ∧ deriv G z ≠ 0) ∧
+      EqOn G g (ball (x : ℂ) s ∩ {z | 0 ≤ z.im}) := by
+  obtain ⟨s, hs, k, φ, hk, hk', hk₀, -, -, hφ, hφ', heq⟩ :=
+    hΩ.exists_eqOn_comp_cpow ⟨Real.pi_pos, by linarith [Real.pi_pos]⟩ hr hgc hgd hgi hgΩ hgfr
+  simp only [div_self Real.pi_ne_zero, ofReal_one, cpow_one] at heq
+  have hks := hk.differentiableAt (ball_mem_nhds _ hs.1)
+  have hev : ∀ᶠ z in 𝓝 (x : ℂ), AnalyticAt ℂ φ (k z) ∧ deriv φ (k z) ≠ 0 :=
+    (hk₀ ▸ hks.continuousAt.tendsto : Tendsto k (𝓝 (x : ℂ)) (𝓝 0)).eventually
+      (hφ.eventually_analyticAt.and (hφ.deriv.continuousAt.eventually_ne hφ'))
+  obtain ⟨t, ht, hts⟩ := Metric.mem_nhds_iff.1 (inter_mem hev (ball_mem_nhds _ hs.1))
+  refine ⟨t, ht, φ ∘ k, fun z hz => ?_, fun z hz => heq ⟨(hts hz.1).2, hz.2⟩⟩
+  have h₁ := hk.differentiableAt (isOpen_ball.mem_nhds (hts hz).2)
+  have h₂ := (hts hz).1.1.differentiableAt
+  refine ⟨h₂.comp z h₁, ?_⟩
+  rw [deriv_comp z h₂ h₁]
+  exact mul_ne_zero (hts hz).1.2 (hk' z (hts hz).2)
 
 end HasAnalyticCornerAt
 
