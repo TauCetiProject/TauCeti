@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.PairingSpace
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
 public import TauCeti.RepresentationTheory.InvariantForm.Hermitian
 
@@ -15,10 +16,22 @@ A continuous representation is unitary (`ContRepresentation.IsUnitary`) when eve
 preserves the inner product. This file restates that in the language of invariant sesquilinear
 forms (`Representation.IsInvariantSesqForm`), whose API then applies to the inner product.
 
+Conversely, a positive definite invariant sesquilinear form `B` of an algebraic representation `ρ`
+makes the underlying space an inner product space (`LinearMap.PairingSpace B`), on which `ρ` is
+unitary.
+
+## Main definitions
+
+* `Representation.IsInvariantSesqForm.contRepresentation`: the representation `ρ` as a continuous
+  representation on `LinearMap.PairingSpace B`.
+* `Representation.IsInvariantSesqForm.equiv`: it has the underlying representation `ρ`.
+
 ## Main results
 
 * `ContRepresentation.IsUnitary.isInvariantSesqForm_innerₛₗ`: the inner product of a unitary
   representation is an invariant sesquilinear form.
+* `Representation.IsInvariantSesqForm.isUnitary_contRepresentation`: the representation on
+  `LinearMap.PairingSpace B` is unitary.
 -/
 
 public section
@@ -33,3 +46,53 @@ theorem IsUnitary.isInvariantSesqForm_innerₛₗ {π : ContRepresentation 𝕜 
   Representation.isInvariantSesqForm_iff.mpr fun g x y ↦ hπ.inner_map_map g x y
 
 end ContRepresentation
+
+namespace Representation.IsInvariantSesqForm
+
+open LinearMap (PairingSpace)
+
+variable {𝕜 G V : Type*} [RCLike 𝕜] [Monoid G] [AddCommGroup V] [Module 𝕜 V]
+  {ρ : Representation 𝕜 G V} {B : V →ₗ⋆[𝕜] V →ₗ[𝕜] 𝕜} [B.IsPosDef]
+
+/-- **An invariant positive definite form makes a representation unitary.** If `B` is a positive
+definite sesquilinear form invariant under `ρ`, then `ρ` acts by isometries on the space `V` with
+the inner product `B`. -/
+noncomputable def contRepresentation (hB : IsInvariantSesqForm ρ B) :
+    ContRepresentation 𝕜 G (PairingSpace B) :=
+  .ofMonoidHom
+    { toFun g :=
+        (PairingSpace.linearIsometry B (ρ g) (isInvariantSesqForm_iff.1 hB g)).toContinuousLinearMap
+      map_one' := by
+        ext x
+        obtain ⟨v, rfl⟩ := (PairingSpace.equiv B).surjective x
+        simp
+      map_mul' g h := by
+        ext x
+        obtain ⟨v, rfl⟩ := (PairingSpace.equiv B).surjective x
+        simp }
+
+/-- On vectors of `V` the representation on `LinearMap.PairingSpace B` is `ρ`. -/
+@[simp]
+theorem contRepresentation_apply_equiv (hB : IsInvariantSesqForm ρ B) (g : G) (v : V) :
+    hB.contRepresentation g (PairingSpace.equiv B v) = PairingSpace.equiv B (ρ g v) :=
+  PairingSpace.linearIsometry_apply B (ρ g) (isInvariantSesqForm_iff.1 hB g) v
+
+/-- The representation on `LinearMap.PairingSpace B` is unitary. -/
+theorem isUnitary_contRepresentation (hB : IsInvariantSesqForm ρ B) :
+    hB.contRepresentation.IsUnitary :=
+  (ContRepresentation.isUnitary_iff_norm_map _).2 fun g ↦
+    (PairingSpace.linearIsometry B (ρ g) (isInvariantSesqForm_iff.1 hB g)).norm_map
+
+/-- The representation underlying the one on `LinearMap.PairingSpace B` is `ρ`. -/
+noncomputable def equiv (hB : IsInvariantSesqForm ρ B) :
+    ρ.Equiv hB.contRepresentation.toRepresentation :=
+  .mk (PairingSpace.equiv B) fun g ↦ LinearMap.ext fun v ↦
+    (hB.contRepresentation_apply_equiv g v).symm
+
+/-- The equivalence of `ρ` with the representation on `LinearMap.PairingSpace B` is the identity of
+`V`, read as a map to `LinearMap.PairingSpace B`. -/
+@[simp]
+theorem equiv_apply (hB : IsInvariantSesqForm ρ B) (v : V) : hB.equiv v = PairingSpace.equiv B v :=
+  (rfl)
+
+end Representation.IsInvariantSesqForm
