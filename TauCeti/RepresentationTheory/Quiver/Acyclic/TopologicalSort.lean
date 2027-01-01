@@ -16,6 +16,8 @@ arrow runs from an earlier entry to a later one.
 
 ## Main results
 
+* `TauCeti.Quiver.IsAcyclic.exists_isEmpty_hom_mem`: every nonempty finite set of vertices of an
+  acyclic quiver contains a vertex with no arrow into the set.
 * `TauCeti.Quiver.IsAcyclic.exists_pairwise_isEmpty_hom`: every finite set of vertices of an
   acyclic quiver has a topological ordering, along which no arrow runs forwards.
 
@@ -40,7 +42,7 @@ namespace Quiver
 /-- A nonempty finite set of vertices of an acyclic quiver contains a vertex emitting no arrow
 into the set: a maximal vertex for the reachability preorder cannot, since an arrow out of it
 would have to be matched by a path back. -/
-private theorem exists_isEmpty_hom_mem (h : IsAcyclic V) {s : Finset V} (hs : s.Nonempty) :
+theorem IsAcyclic.exists_isEmpty_hom_mem (h : IsAcyclic V) {s : Finset V} (hs : s.Nonempty) :
     ∃ i ∈ s, ∀ b ∈ s, IsEmpty (i ⟶ b) := by
   let : LE V := ⟨fun a b ↦ Nonempty (Path a b)⟩
   have : IsTrans V (· ≤ · : V → V → Prop) := ⟨fun a b c hab hbc ↦ by
@@ -64,7 +66,7 @@ theorem IsAcyclic.exists_pairwise_isEmpty_hom (h : IsAcyclic V) (s : Finset V) :
   | _ s ih =>
     rcases s.eq_empty_or_nonempty with rfl | hs
     · exact ⟨[], List.nodup_nil, by simp, List.Pairwise.nil⟩
-    · obtain ⟨i, his, hsink⟩ := exists_isEmpty_hom_mem h hs
+    · obtain ⟨i, his, hsink⟩ := h.exists_isEmpty_hom_mem hs
       obtain ⟨t, htnd, htmem, htp⟩ := ih (s.erase i) (Finset.erase_ssubset his)
       have hit : i ∉ t := fun hc ↦ by simpa using (htmem i).mp hc
       refine ⟨i :: t, List.nodup_cons.mpr ⟨hit, htnd⟩, fun v ↦ ?_,

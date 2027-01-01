@@ -237,6 +237,19 @@ theorem induction_on {motive : S.TensorRing → Prop} (x : S.TensorRing)
     rw [← (RelativeTensorAlgebra.base ℤ (∀ i, S.D i) S.ArrowSum).commutes, relativeBase_apply]
     exact base _
 
+/-- An additive map of modules is linear over the tensor ring if it commutes with the vertex
+coefficients and with every arrow. -/
+theorem map_smul_of_generators {N N' : Type*} [AddCommMonoid N] [Module S.TensorRing N]
+    [AddCommMonoid N'] [Module S.TensorRing N'] (f : N →+ N')
+    (hb : ∀ s x, f (S.base s • x) = S.base s • f x)
+    (ha : ∀ i j m x, f (S.arrow i j m • x) = S.arrow i j m • f x) (r : S.TensorRing) (x : N) :
+    f (r • x) = r • f x := by
+  induction r using induction_on S generalizing x with
+  | base s => exact hb s x
+  | arrow i j m => exact ha i j m x
+  | add a b iha ihb => rw [add_smul, map_add, iha, ihb, add_smul]
+  | mul a b iha ihb => rw [mul_smul, iha, ihb, mul_smul]
+
 variable {R : Type w}
 
 section
