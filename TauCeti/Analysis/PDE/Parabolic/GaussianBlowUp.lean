@@ -99,7 +99,7 @@ private theorem complexGaussianHeatSolution_ofReal_eq (a t x : ℝ) :
   rfl
 
 /-- The real part of the complex Gaussian solution with `z = a` real is the real Gaussian solution
-at every time, by the definition `x ^ y = Re (x ^ y)` of real powers through complex ones. -/
+at every time, including `4 a t ≥ 1`. -/
 theorem re_complexGaussianHeatSolution_ofReal (a t x : ℝ) :
     (complexGaussianHeatSolution a t x).re = gaussianHeatSolution a t x := by
   rw [complexGaussianHeatSolution_ofReal_eq, Complex.re_mul_ofReal, ← rpow_def,

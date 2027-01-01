@@ -9,8 +9,10 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 public import TauCeti.Analysis.PDE.HeatKernel.CauchyPotential
 import Mathlib.Analysis.Complex.RealDeriv
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Complex.Sqrt
+import TauCeti.Analysis.PDE.HeatKernel.GaussWeierstrass
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.NonIntegrable
 
 /-!
@@ -39,8 +41,11 @@ A solution with `|u(t, x)| ≤ C exp (a x²)` is the heat flow of each earlier s
 
 `|u(t, x)| ≤ 2^(1/4) exp (a x²)` for all `t` and `x`
 
-(`TauCeti.PDE.norm_complexGaussianHeatSolution_le`): the real part of the exponent is
-`a (1 - 8 a t) x² / |1 - 4 z t|²`, at most `a x²`, and `|1 - 4 z t|² ≥ 1 / 2`. Its initial value
+(`TauCeti.PDE.norm_complexGaussianHeatSolution_mul_one_add_I_le`). This is the case of the bound
+`‖G(t, x)‖ ≤ (‖z‖ / |Im z|)^(1/2) exp (‖z‖² / (2 |Im z|) · x²)`, valid for every `z` with
+`Im z ≠ 0` (`TauCeti.PDE.norm_complexGaussianHeatSolution_le`): the line `1 - 4 z ℝ` stays at
+distance `|Im z| / ‖z‖` from `0`, and `z / (1 - 4 z t)` runs over a circle through `0`, centred on
+the imaginary axis, of diameter `‖z‖² / |Im z|`. Its initial value
 `exp (a y²) cos (a y²)` is not integrable against the heat kernel `K_τ(x - ·)` once `4 a τ ≥ 1`,
 because `cos (a y²)` is not integrable at infinity
 (`TauCeti.not_integrableOn_Ioi_cos_mul_sq`); for a general `z` the same holds once
@@ -99,39 +104,65 @@ theorem norm_complexGaussianHeatSolution (z : ℂ) (t x : ℝ) :
     show z * (x : ℂ) ^ 2 / (1 - 4 * z * t) = ((x ^ 2 : ℝ) : ℂ) * (z / (1 - 4 * z * t)) by
       push_cast; ring, re_ofReal_mul, mul_comm (x ^ 2)]
 
-/-- **The Gaussian bound for `z = a (1 + i)`.** For `a ≥ 0` and all real `t` and `x`,
-`‖G(t, x)‖ ≤ 2^(1/4) exp (a x²)`: the solution stays in Tychonoff's class for all times. -/
-theorem norm_complexGaussianHeatSolution_le (ha : 0 ≤ a) (t x : ℝ) :
-    ‖complexGaussianHeatSolution (a * (1 + I)) t x‖ ≤
-      2 ^ (1 / 4 : ℝ) * Real.exp (a * x ^ 2) := by
-  set w : ℂ := 1 - 4 * (a * (1 + I)) * t with hw
-  have hwre : w.re = 1 - 4 * a * t := by simp [hw]
-  have hwim : w.im = -(4 * a * t) := by simp [hw]
-  -- `‖w‖² = (1 - 4 a t)² + 16 a² t² = 1/2 + 2 (4 a t - 1/2)² ≥ 1/2`.
-  have hN : normSq w = (1 - 4 * a * t) ^ 2 + 16 * a ^ 2 * t ^ 2 := by
-    rw [normSq_apply, hwre, hwim]
-    ring
-  have hN2 : 1 / 2 ≤ normSq w := by
-    rw [hN]
-    nlinarith [sq_nonneg (4 * a * t - 1 / 2)]
-  have hNpos : 0 < normSq w := lt_of_lt_of_le (by norm_num) hN2
+/-- **The Gaussian bound.** For `Im z ≠ 0` and all real `t` and `x`,
+`‖G(t, x)‖ ≤ (‖z‖ / |Im z|)^(1/2) exp (‖z‖² / (2 |Im z|) · x²)`: the solution stays in Tychonoff's
+class for all times. -/
+theorem norm_complexGaussianHeatSolution_le (hz : z.im ≠ 0) (t x : ℝ) :
+    ‖complexGaussianHeatSolution z t x‖ ≤
+      (‖z‖ / |z.im|) ^ (1 / 2 : ℝ) * Real.exp (‖z‖ ^ 2 / (2 * |z.im|) * x ^ 2) := by
+  set w : ℂ := 1 - 4 * z * t with hw
+  have hq : 0 < |z.im| := abs_pos.2 hz
+  have hz0 : 0 < ‖z‖ := norm_pos_iff.2 fun h ↦ hz (by simp [h])
+  -- `|Im z| = |Im (conj z · w)| ≤ ‖z‖ ‖w‖`: the line `1 - 4 z ℝ` stays `|Im z| / ‖z‖` from `0`.
+  have hwz : |z.im| ≤ ‖z‖ * ‖w‖ := by
+    have him : ((starRingEnd ℂ) z * w).im = -z.im := by
+      simp only [hw, mul_sub, mul_one, mul_im, conj_re, conj_im, mul_re, ofReal_re, ofReal_im,
+        sub_im, re_ofNat, im_ofNat]
+      ring
+    calc |z.im| = |((starRingEnd ℂ) z * w).im| := by rw [him, abs_neg]
+      _ ≤ ‖(starRingEnd ℂ) z * w‖ := abs_im_le_norm _
+      _ = ‖z‖ * ‖w‖ := by rw [norm_mul, norm_conj]
+  have hw0 : 0 < ‖w‖ := pos_of_mul_pos_right (hq.trans_le hwz) hz0.le
   rw [norm_complexGaussianHeatSolution, ← hw]
   refine mul_le_mul ?_ (Real.exp_le_exp.2 ?_) (Real.exp_pos _).le (by positivity)
-  · -- `‖w‖^(-1/2) = (‖w‖²)^(-1/4) ≤ (1/2)^(-1/4) = 2^(1/4)`.
-    have hsq : ‖w‖ ^ (-(1 / 2 : ℝ)) = (normSq w) ^ (-(1 / 4 : ℝ)) := by
-      rw [← Complex.sq_norm, ← Real.rpow_natCast, ← Real.rpow_mul (norm_nonneg _)]
-      norm_num
-    rw [hsq]
-    calc normSq w ^ (-(1 / 4 : ℝ)) ≤ (1 / 2 : ℝ) ^ (-(1 / 4 : ℝ)) :=
-          Real.rpow_le_rpow_of_nonpos (by norm_num) hN2 (by norm_num)
-      _ = 2 ^ (1 / 4 : ℝ) := by
-          rw [one_div 2, Real.inv_rpow (by norm_num), Real.rpow_neg (by norm_num), inv_inv]
-  · -- `Re (z / w) = a (1 - 8 a t) / ‖w‖² ≤ a`.
+  · -- `‖w‖^(-1/2) ≤ (|Im z| / ‖z‖)^(-1/2) = (‖z‖ / |Im z|)^(1/2)`.
+    calc ‖w‖ ^ (-(1 / 2 : ℝ)) ≤ (|z.im| / ‖z‖) ^ (-(1 / 2 : ℝ)) :=
+          Real.rpow_le_rpow_of_nonpos (by positivity)
+            ((div_le_iff₀ hz0).2 (by linarith [mul_comm ‖z‖ ‖w‖])) (by norm_num)
+      _ = (‖z‖ / |z.im|) ^ (1 / 2 : ℝ) := by
+          rw [Real.rpow_neg (by positivity), ← Real.inv_rpow (by positivity), inv_div]
+  · -- `Re (z / w) = Re (z conj w) / ‖w‖²` and
+    -- `‖z‖² ‖w‖² - 2 |Im z| Re (z conj w) = (4 ‖z‖² t - Re z + |Im z|)²`.
     refine mul_le_mul_of_nonneg_right ?_ (sq_nonneg x)
-    rw [div_re, hwre, hwim, ← add_div, div_le_iff₀ hNpos, hN]
-    simp only [mul_re, mul_im, ofReal_re, ofReal_im, add_re, add_im, one_re, one_im, I_re,
-      I_im]
-    nlinarith [mul_nonneg ha (sq_nonneg (a * t))]
+    have hN : 0 < normSq w := normSq_pos.2 (norm_pos_iff.1 hw0)
+    have hnz : ‖z‖ ^ 2 = z.re ^ 2 + z.im ^ 2 := by rw [← normSq_eq_norm_sq, normSq_apply]; ring
+    have hq2 : |z.im| ^ 2 = z.im ^ 2 := sq_abs _
+    rw [div_re, ← add_div, div_le_div_iff₀ hN (by positivity), normSq_apply]
+    simp only [hw, sub_re, sub_im, one_re, one_im, mul_re, mul_im, re_ofNat, im_ofNat, ofReal_re,
+      ofReal_im]
+    nlinarith [sq_nonneg (4 * (z.re ^ 2 + z.im ^ 2) * t - z.re + |z.im|)]
+
+/-- **The Gaussian bound for `z = a (1 + i)`.** For `a ≥ 0` and all real `t` and `x`,
+`‖G(t, x)‖ ≤ 2^(1/4) exp (a x²)`. -/
+theorem norm_complexGaussianHeatSolution_mul_one_add_I_le (ha : 0 ≤ a) (t x : ℝ) :
+    ‖complexGaussianHeatSolution (a * (1 + I)) t x‖ ≤
+      2 ^ (1 / 4 : ℝ) * Real.exp (a * x ^ 2) := by
+  rcases ha.eq_or_lt with rfl | ha
+  · simpa [complexGaussianHeatSolution_def] using
+      Real.one_le_rpow (by norm_num : (1 : ℝ) ≤ 2) (by norm_num : (0 : ℝ) ≤ 1 / 4)
+  -- Here `|Im z| = a` and `‖z‖ = √2 a`.
+  have him : |((a : ℂ) * (1 + I)).im| = a := by simp [abs_of_pos ha]
+  have hsq : ‖(a : ℂ) * (1 + I)‖ ^ 2 = 2 * a ^ 2 := by
+    rw [← normSq_eq_norm_sq, normSq_apply]
+    simp only [mul_re, mul_im, ofReal_re, ofReal_im, add_re, add_im, one_re, one_im, I_re, I_im]
+    ring
+  have hnorm : ‖(a : ℂ) * (1 + I)‖ = Real.sqrt 2 * a := by
+    rw [← Real.sqrt_sq (norm_nonneg _), hsq, Real.sqrt_mul (by norm_num), Real.sqrt_sq ha.le]
+  calc _ ≤ _ := norm_complexGaussianHeatSolution_le (by simp [ha.ne']) t x
+    _ = 2 ^ (1 / 4 : ℝ) * Real.exp (a * x ^ 2) := by
+      rw [him, hsq, hnorm, mul_div_cancel_right₀ _ ha.ne', Real.sqrt_eq_rpow,
+        ← Real.rpow_mul (by norm_num), show 2 * a ^ 2 / (2 * a) = a by field_simp]
+      norm_num
 
 /-- The spatial derivative `∂ₓG(t, x) = 2 z x / (1 - 4 z t) · G(t, x)`. -/
 theorem hasDerivAt_complexGaussianHeatSolution_space (z : ℂ) (t x : ℝ) :
@@ -219,9 +250,8 @@ theorem hasDerivAt_re_complexGaussianHeatSolution (hw : 1 - 4 * z * t ∈ slitPl
   exact reCLM.hasFDerivAt.comp_hasDerivAt t (hasDerivAt_complexGaussianHeatSolution hw x)
 
 /-- **The initial value has a divergent heat integral.** For `t > 0` and `4 Re z · t ≥ 1`, the
-datum `exp (Re z · y²) cos (Im z · y²)` of `Re G` is not integrable against `K_t(x - ·)`: on
-`y > 0` with `x ≥ 0` the product `K_t(x - y) exp (Re z · y²)` is bounded below by a positive
-constant, and `cos (Im z · y²)` is not integrable at infinity. -/
+datum `exp (Re z · y²) cos (Im z · y²)` of `Re G` is not integrable against `K_t(x - ·)`, for any
+real `x`. -/
 theorem not_integrable_heatKernel_mul_re_complexGaussianHeatSolution (ht : 0 < t)
     (hzt : 1 ≤ 4 * z.re * t) (x : ℝ) :
     ¬ Integrable fun y ↦ heatKernel t (x - y) * (complexGaussianHeatSolution z 0 y).re := by
@@ -237,8 +267,10 @@ theorem not_integrable_heatKernel_mul_re_complexGaussianHeatSolution (ht : 0 < t
     congr 1
     ring
   intro h
-  -- On `y > 0`, `K_t(x - y) exp (Re z · y²) ≥ c := (4 π t)^(-1/2) exp (-x² / (4 t))`.
-  set c : ℝ := (4 * Real.pi * t) ^ (-(1 : ℝ) / 2) * Real.exp (-x ^ 2 / (4 * t)) with hc
+  -- On `y > 0`, `K_t(x - y) exp (Re z · y²) ≥ c := (4 π t)^(-1/2) exp (-Re z · x²)`, because
+  -- the kernel dominates the Gaussian weight `exp (-Re z · (x - y)²)` when `4 Re z · t ≥ 1`.
+  have hz0 : 0 < z.re := by nlinarith
+  set c : ℝ := ((4 * Real.pi * t) ^ ((1 : ℝ) / 2))⁻¹ * Real.exp (-z.re * x ^ 2) with hc
   have hc0 : 0 < c := by positivity
   refine not_integrableOn_Ioi_cos_mul_sq (a := 0) (b := z.im) ?_
   refine Integrable.mono' ((h.integrableOn (s := Ioi 0)).norm.const_mul c⁻¹)
@@ -246,17 +278,14 @@ theorem not_integrable_heatKernel_mul_re_complexGaussianHeatSolution (ht : 0 < t
   refine (ae_restrict_iff' measurableSet_Ioi).2 (Eventually.of_forall fun y hy ↦ ?_)
   have hy0 : 0 < y := hy
   have hK : c ≤ heatKernel t (x - y) * Real.exp (z.re * y ^ 2) := by
-    rw [heatKernel_real_apply, hc, mul_assoc ((4 * Real.pi * t) ^ (-(1 : ℝ) / 2))]
-    refine mul_le_mul_of_nonneg_left ?_ (Real.rpow_nonneg (by positivity) _)
-    rw [← Real.exp_add, Real.exp_le_exp]
-    have hq : -(x - y) ^ 2 / (4 * t) + z.re * y ^ 2 - (-x ^ 2 / (4 * t)) =
-        (2 * x * y + (4 * z.re * t - 1) * y ^ 2) / (4 * t) := by
-      field_simp
-      ring
-    have : 0 ≤ (2 * x * y + (4 * z.re * t - 1) * y ^ 2) / (4 * t) := by
-      apply div_nonneg _ (by positivity)
-      nlinarith [sq_nonneg y]
-    linarith
+    have hG := exp_neg_mul_sq_le_mul_heatKernel_real ht hzt (x - y)
+    rw [← inv_mul_le_iff₀ (by positivity)] at hG
+    calc c ≤ ((4 * Real.pi * t) ^ ((1 : ℝ) / 2))⁻¹ * Real.exp (-z.re * (x - y) ^ 2) *
+          Real.exp (z.re * y ^ 2) := by
+          rw [hc, mul_assoc _ (Real.exp _), ← Real.exp_add]
+          gcongr
+          nlinarith [mul_nonneg (mul_nonneg hz0.le hx) hy0.le]
+      _ ≤ heatKernel t (x - y) * Real.exp (z.re * y ^ 2) := by gcongr
   rw [Real.norm_eq_abs, Real.norm_eq_abs, ← mul_assoc, abs_mul,
     abs_of_pos (mul_pos (heatKernel_pos ht _) (Real.exp_pos _)), le_inv_mul_iff₀ hc0]
   exact mul_le_mul_of_nonneg_right hK (abs_nonneg _)
@@ -293,16 +322,15 @@ theorem exists_abs_le_mul_exp_ne_heatCauchyPotential (ha : 0 ≤ a) :
       continuous_id fun p ↦ hw p.1),
     fun t ↦ reCLM.contDiff.comp (contDiff_complexGaussianHeatSolution z t),
     fun t x ↦ hasDerivAt_re_complexGaussianHeatSolution (hw t) x,
-    fun t x ↦ (abs_re_le_norm _).trans (norm_complexGaussianHeatSolution_le ha t x),
+    fun t x ↦ (abs_re_le_norm _).trans (norm_complexGaussianHeatSolution_mul_one_add_I_le ha t x),
     fun t hat ↦ ?_⟩
   have ht : 0 < t := pos_of_mul_pos_right (by linarith : 0 < 4 * a * t) (by positivity)
   rw [heatCauchyPotential_re_complexGaussianHeatSolution_eq_zero ht (by simpa [hz] using hat)]
   -- `u(t, 0) = Re (1 - 4 z t)^(-1/2)`, the real part of the inverse of a principal square root
   -- of a point of the slit plane, which is positive.
-  have hsqrt := (cpow_one_half_re_pos_iff _).2 (hw t)
   have hpos : 0 < ((1 - 4 * z * t) ^ (-(1 / 2) : ℂ)).re := by
-    rw [cpow_neg, inv_re]
-    exact div_pos hsqrt (normSq_pos.2 fun h0 ↦ by rw [h0, zero_re] at hsqrt; exact hsqrt.false)
+    rw [cpow_neg, Complex.inv_re_pos]
+    exact (cpow_one_half_re_pos_iff _).2 (hw t)
   simpa [complexGaussianHeatSolution_def] using hpos.ne'
 
 end TauCeti.PDE
