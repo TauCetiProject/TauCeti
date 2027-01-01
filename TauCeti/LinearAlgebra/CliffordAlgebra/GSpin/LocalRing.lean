@@ -8,17 +8,14 @@ module
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Even.Split.Dickson
 public import TauCeti.LinearAlgebra.CliffordAlgebra.GSpin.CliffordGroup
 public import TauCeti.RepresentationTheory.Spin.Polarization.Split.Odd
-public import Mathlib.Algebra.Central.Defs
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.RingTheory.LocalRing.Defs
 import TauCeti.LinearAlgebra.CliffordAlgebra.Even.Determinant
-import TauCeti.LinearAlgebra.CliffordAlgebra.Even.Scaling
+import TauCeti.LinearAlgebra.CliffordAlgebra.Even.Split.Odd
 import TauCeti.LinearAlgebra.CliffordAlgebra.GSpin.IsometryEquiv
-import TauCeti.LinearAlgebra.ExteriorAlgebra.Dimension
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
-import TauCeti.RepresentationTheory.Spin.Representation
+import TauCeti.LinearAlgebra.GeneralLinearGroup.AlgEquiv
 import TauCeti.RepresentationTheory.Spin.Structure
-import Mathlib.Algebra.Central.Matrix
+import Mathlib.Algebra.Central.End
 
 /-!
 # The vector action of `GSpin(Q)` over a local ring is onto `SO(Q)`
@@ -35,7 +32,9 @@ consists of the `g` with Dickson invariant `0`, in odd rank of the `g` with dete
   `TauCeti.exists_mem_specialCliffordGroup_forall_ι_eq_conj_of_isometryEquiv_splitEvenForm`: a form
   isometric to it.
 * `TauCeti.exists_mem_specialCliffordGroup_forall_ι_eq_conj_of_isometryEquiv_splitOddForm`: a form
-  isometric to the split form of rank `2n + 1`.
+  isometric to the split form of rank `2n + 1`, and
+  `CliffordAlgebra.exists_mem_specialCliffordGroup_forall_ι_eq_conj_of_det_eq_one`: any form of odd
+  rank which takes a unit value and whose even Clifford algebra is an endomorphism algebra.
 
 ## Implementation notes
 
@@ -60,107 +59,28 @@ public section
 
 open CliffordAlgebra Module
 
-/-! ### Conjugation by an even unit -/
+/-! ### Isometries of determinant one in odd rank -/
 
 namespace CliffordAlgebra
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {Q : QuadraticForm R M}
 
-/-- An even unit `u` of `C(Q)` such that `v ↦ u v u⁻¹` maps the vectors onto the vectors lies in
-`GSpin(Q)`. -/
-private theorem mem_specialCliffordGroup_of_forall_ι_eq_conj {u : (CliffordAlgebra Q)ˣ}
-    (hu : (u : CliffordAlgebra Q) ∈ even Q) {f : M → M} (hf : Function.Surjective f)
-    (h : ∀ v, ι Q (f v) = u * ι Q v * ↑u⁻¹) : u ∈ specialCliffordGroup Q := by
-  refine mem_specialCliffordGroup_iff_conj.mpr ⟨hu, fun v ↦ ⟨f v, h v⟩, fun v ↦ ?_⟩
-  obtain ⟨w, rfl⟩ := hf v
-  exact ⟨w, by simp [h, mul_assoc]⟩
-
-/-- An isometry `g` which acts on the even Clifford algebra as conjugation by an even unit `u` acts
-on the vectors as conjugation by `u` up to a scalar `r` with `r² = 1`, if some `Q e` is a unit and
-the even Clifford algebra is central. -/
-private theorem exists_forall_ι_eq_smul_conj_of_forall_mem_even [Module.Projective R M]
-    [Algebra.IsCentral R (even Q)] {e : M} (he : IsUnit (Q e)) (g : Q.IsometryEquiv Q)
-    {u : (CliffordAlgebra Q)ˣ} (hu : (u : CliffordAlgebra Q) ∈ even Q)
-    (h : ∀ x ∈ even Q, equivOfIsometry g x = u * x * ↑u⁻¹) :
-    ∃ r : R, r * r = 1 ∧ ∀ v, ι Q (g v) = r • (u * ι Q v * ↑u⁻¹) := by
-  obtain ⟨d, hd⟩ := he
-  have hu' : ((u⁻¹ : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) ∈ even Q :=
-    (mem_evenUnits_iff Q).mp (inv_mem ((mem_evenUnits_iff Q).mpr hu))
-  -- `τ(x) = u⁻¹ g(x) u` fixes the even algebra
-  obtain ⟨τ, hτdef⟩ : ∃ τ : CliffordAlgebra Q → CliffordAlgebra Q,
-      ∀ x, τ x = ↑u⁻¹ * equivOfIsometry g x * u := ⟨_, fun _ ↦ rfl⟩
-  have hτ (x : CliffordAlgebra Q) (hx : x ∈ even Q) : τ x = x := by
-    rw [hτdef, h x hx]
-    simp only [mul_assoc, Units.inv_mul_cancel_left, Units.inv_mul, mul_one]
-  have hτmul (x y : CliffordAlgebra Q) : τ (x * y) = τ x * τ y := by
-    simp only [hτdef, map_mul, mul_assoc, Units.mul_inv_cancel_left]
-  have hconj (v w : M) (x : CliffordAlgebra Q) (hx : x ∈ even Q) : ι Q v * x * ι Q w ∈ even Q :=
-    SetLike.mul_mem_graded (SetLike.mul_mem_graded (ι_mem_evenOdd_one Q v) hx)
-      (ι_mem_evenOdd_one Q w)
-  -- the even element `s = e τ(e)` satisfies `d τ(v) = v s` on vectors, where `d = Q e`
-  set E := ι Q e with hEdef
-  have hE : E * E = algebraMap R _ (d : R) := by rw [hd]; exact ι_sq_scalar Q e
-  have hτE : τ E * τ E = algebraMap R _ (d : R) := by
-    rw [← hτmul, hE, hτ _ (Subalgebra.algebraMap_mem _ _)]
-  have hτι (v : M) : (d : R) • τ (ι Q v) = ι Q v * (E * τ E) := by
-    rw [← mul_assoc, ← hτ _ (ι_mul_ι_mem_evenOdd_zero Q v e), hτmul, mul_assoc, hτE,
-      Algebra.smul_def, Algebra.commutes]
-  have hs : E * τ E ∈ even Q := by
-    have h1 : E * τ E = E * ↑u⁻¹ * ι Q (g e) * u := by
-      rw [hτdef, hEdef, equivOfIsometry_ι]
-      simp only [mul_assoc]
-    exact h1 ▸ mul_mem (hconj _ _ _ hu') hu
-  -- it is central in the even algebra, hence a scalar
-  have hcomm (x : CliffordAlgebra Q) (hx : x ∈ even Q) : x * (E * τ E) = E * τ E * x := by
-    have h1 : τ E * x * τ E = E * x * E := by
-      rw [← hτ _ (hconj e e x hx), hτmul, hτmul, hτ x hx]
-    refine d.isUnit.smul_left_cancel.mp ?_
-    calc (d : R) • (x * (E * τ E)) = E * (E * x * E) * τ E := by
-          simp only [Algebra.smul_def, ← hE, mul_assoc]
-      _ = E * τ E * x * (τ E * τ E) := by simp only [← h1, mul_assoc]
-      _ = (d : R) • (E * τ E * x) := by rw [hτE, Algebra.smul_def, Algebra.commutes]
-  obtain ⟨c, hc⟩ := (Algebra.IsCentral.mem_center_iff R (x := (⟨_, hs⟩ : even Q))).mp
-    (Subalgebra.mem_center_iff.mpr fun x ↦ Subtype.ext (hcomm x x.property))
-  replace hc : E * τ E = algebraMap R _ c := congrArg Subtype.val hc
-  have hr (v : M) : ι Q (g v) = (↑d⁻¹ * c) • (u * ι Q v * ↑u⁻¹) := by
-    have h1 : τ (ι Q v) = (↑d⁻¹ * c) • ι Q v := by
-      rw [mul_smul, ← Units.smul_def, eq_inv_smul_iff, Units.smul_def, hτι, hc, Algebra.smul_def,
-        Algebra.commutes]
-    rw [← smul_mul_assoc, ← mul_smul_comm, ← h1, hτdef, equivOfIsometry_ι]
-    simp only [mul_assoc, Units.mul_inv_cancel_left, Units.mul_inv, mul_one]
-  refine ⟨_, ?_, hr⟩
-  -- comparing the values of `Q` at `e` and `g e`
-  have h1 := ι_sq_scalar Q (g e)
-  have h2 : (u * E * ↑u⁻¹ : CliffordAlgebra Q) * (u * E * ↑u⁻¹) = algebraMap R _ (d : R) := by
-    calc _ = u * (E * E) * ↑u⁻¹ := by simp only [mul_assoc, Units.inv_mul_cancel_left]
-      _ = _ := by rw [hE, ← Algebra.commutes, mul_assoc, Units.mul_inv, mul_one]
-  rw [hr, g.map_app, smul_mul_smul_comm, h2, Algebra.smul_def, ← map_mul, ← hd] at h1
-  exact d.isUnit.mul_right_cancel
-    ((algebraMap_injective_of_projective Q h1).trans (one_mul _).symm)
-
 /-- **Lifting an isometry of determinant one to `GSpin` in odd rank.** Let `Q` be a quadratic form
 on a free module of odd rank over a local ring, taking a unit value, whose even Clifford algebra is
-the endomorphism algebra of a finite free module. Then every isometry of determinant one is
+the endomorphism algebra of a free module. Then every isometry of determinant one is
 conjugation by an element of `GSpin(Q)`. -/
-private theorem exists_mem_specialCliffordGroup_forall_ι_eq_conj_of_det_eq_one [IsLocalRing R]
+theorem exists_mem_specialCliffordGroup_forall_ι_eq_conj_of_det_eq_one [IsLocalRing R]
     [Module.Free R M] (hM : Odd (finrank R M)) {S : Type*} [AddCommGroup S] [Module R S]
-    [Module.Free R S] [Module.Finite R S] (φ₀ : even Q ≃ₐ[R] Module.End R S) {e : M}
-    (he : IsUnit (Q e)) (g : Q.IsometryEquiv Q)
+    [Module.Free R S] (φ : even Q ≃ₐ[R] Module.End R S) {e : M} (he : IsUnit (Q e))
+    (g : Q.IsometryEquiv Q)
     (hg : LinearMap.det (g.toLinearEquiv : M →ₗ[R] M) = 1) :
     ∃ u ∈ specialCliffordGroup Q, ∀ v, ι Q (g v) = u * ι Q v * ↑u⁻¹ := by
-  classical
-  let φ := φ₀.trans (algEquivMatrix (Module.Free.chooseBasis R S))
   -- the automorphism of the even algebra induced by `g` is conjugation by an even unit `u`
-  obtain ⟨P, hP⟩ := φ.exists_forall_eq_mul_mul_inv ((evenEquivOfIsometry g).trans φ)
-  let u₀ : (even Q)ˣ := Units.map (φ.symm : Matrix _ _ R →* even Q) P
+  obtain ⟨u₀, hu₀⟩ := φ.exists_units_forall_eq_mul_mul_inv (evenEquivOfIsometry g)
   let u : (CliffordAlgebra Q)ˣ := Units.map ((even Q).val : even Q →* CliffordAlgebra Q) u₀
   have hu : (u : CliffordAlgebra Q) ∈ even Q := (u₀ : even Q).property
-  have hσ (x : CliffordAlgebra Q) (hx : x ∈ even Q) : equivOfIsometry g x = u * x * ↑u⁻¹ := by
-    have h1 : evenEquivOfIsometry g ⟨x, hx⟩ = u₀ * ⟨x, hx⟩ * ↑u₀⁻¹ := by
-      apply φ.injective
-      rw [← AlgEquiv.trans_apply, hP]
-      simp [u₀]
-    exact (coe_evenEquivOfIsometry_apply g ⟨x, hx⟩).symm.trans (congrArg Subtype.val h1)
+  have hσ (x : CliffordAlgebra Q) (hx : x ∈ even Q) : equivOfIsometry g x = u * x * ↑u⁻¹ :=
+    (coe_evenEquivOfIsometry_apply g ⟨x, hx⟩).symm.trans (congrArg Subtype.val (hu₀ ⟨x, hx⟩))
   have : Algebra.IsCentral R (even Q) := ⟨fun x hx ↦ by
     obtain ⟨c, hc⟩ := (Algebra.IsCentral.mem_center_iff R).mp (MulEquivClass.apply_mem_center φ hx)
     exact Algebra.mem_bot.mpr ⟨c, φ.injective (by rw [hc, AlgEquiv.commutes])⟩⟩
@@ -186,14 +106,6 @@ variable {R : Type*} [CommRing R] [IsLocalRing R] {n : ℕ}
 
 local notation "q" => splitEvenForm R n
 
-variable (R n) in
-/-- The Clifford algebra of the split even form is the endomorphism algebra of the Fock module. -/
-private noncomputable def equivEnd :
-    CliffordAlgebra q ≃ₐ[R] Module.End R (ExteriorAlgebra R (splitEvenPolarization R n).W) :=
-  .ofBijective (spinAction _ (splitEvenPolarization R n))
-    ⟨spinAction_injective_of_line_eq_bot _ (splitEvenPolarization_line R n),
-      spinAction_surjective _⟩
-
 /-- **Lifting to `GSpin` in even rank**: over a local ring, an orthogonal automorphism of the split
 form of rank `2n` with Dickson invariant `0` is conjugation by an element of `GSpin`. The converse
 is `TauCeti.splitEvenDickson_eq_zero_of_forall_ι_eq_conj`. -/
@@ -202,15 +114,9 @@ theorem exists_mem_specialCliffordGroup_forall_ι_eq_conj_of_splitEvenDickson_eq
     ∃ u ∈ specialCliffordGroup (splitEvenForm R n), ∀ v,
       ι (splitEvenForm R n) ((g : SplitEvenSpace R n ≃ₗ[R] SplitEvenSpace R n) v) =
         u * ι (splitEvenForm R n) v * ↑u⁻¹ := by
-  classical
-  let φ := (equivEnd R n).trans (algEquivMatrix (Module.Free.chooseBasis R _))
   set σ := equivOfIsometry (QuadraticMap.orthogonalGroupEquivIsometryEquiv _ g) with hσdef
-  obtain ⟨P, hP⟩ := φ.exists_forall_eq_mul_mul_inv (σ.trans φ)
-  let u : (CliffordAlgebra q)ˣ := Units.map (φ.symm : Matrix _ _ R →* CliffordAlgebra q) P
-  have hσ (x : CliffordAlgebra q) : σ x = u * x * ↑u⁻¹ := by
-    apply φ.injective
-    rw [← AlgEquiv.trans_apply, hP]
-    simp [u]
+  obtain ⟨u, hσ⟩ := ((splitEvenPolarization R n).cliffordEquivEndOfLineEqBot
+    (splitEvenPolarization_line R n)).exists_units_forall_eq_mul_mul_inv σ
   have hι (v : SplitEvenSpace R n) :
       ι q ((g : SplitEvenSpace R n ≃ₗ[R] SplitEvenSpace R n) v) = u * ι q v * ↑u⁻¹ := by
     rw [← hσ, hσdef, equivOfIsometry_ι, QuadraticMap.coe_orthogonalGroupEquivIsometryEquiv]
@@ -266,24 +172,9 @@ theorem exists_mem_specialCliffordGroup_forall_ι_eq_conj_of_isometryEquiv_split
   obtain ⟨w, rfl⟩ := (Units.mapEquiv (equivOfIsometry e).toMulEquiv).surjective u
   refine ⟨w, e.units_map_mem_specialCliffordGroup_iff.mp hu, fun v ↦
     (equivOfIsometry e).injective ?_⟩
-  rw [equivOfIsometry_ι, ← hf, h, map_mul, map_mul, equivOfIsometry_ι]
-  rfl
-
-variable (R n) in
-/-- The even Clifford algebra of the split odd form `q ⊥ z²` is isomorphic to the Clifford algebra
-of `-q ≅ q`, hence to the endomorphism algebra of the Fock module. -/
-private noncomputable def evenEquivEnd :
-    even (splitOddForm R n) ≃ₐ[R]
-      Module.End R (ExteriorAlgebra R (splitEvenPolarization R n).W) :=
-  let e₁ : (splitOddForm R n).IsometryEquiv
-      ((splitEvenForm R n).prod (((1 : Rˣ) : R) • QuadraticMap.sq)) :=
-    { LinearEquiv.refl R _ with
-      map_app' := fun x ↦ by simp [splitOddForm_eq_prod] }
-  let e₂ : (-(↑(1 : Rˣ)⁻¹ : R) • splitEvenForm R n).IsometryEquiv (splitEvenForm R n) :=
-    { LinearEquiv.prodCongr (LinearEquiv.neg R) (LinearEquiv.refl R _) with
-      map_app' := fun x ↦ by simp }
-  (evenEquivOfIsometry e₁).trans ((CliffordAlgebra.evenProdSMulSqEquiv _ 1).trans
-    ((equivOfIsometry e₂).trans (equivEnd R n)))
+  rw [equivOfIsometry_ι, ← hf, h, map_mul, map_mul, equivOfIsometry_ι, ← map_inv,
+    Units.coe_mapEquiv, Units.coe_mapEquiv]
+  simp
 
 /-- **Lifting to `GSpin` in odd rank**: over a local ring, an isometry of determinant `1` of a form
 isometric to the split form of rank `2n + 1` is conjugation by an element of `GSpin(Q)`. -/
@@ -294,7 +185,7 @@ theorem exists_mem_specialCliffordGroup_forall_ι_eq_conj_of_isometryEquiv_split
     ∃ u ∈ specialCliffordGroup Q, ∀ v, ι Q (g v) = u * ι Q v * ↑u⁻¹ := by
   have : Module.Free R M := .of_equiv e.toLinearEquiv.symm
   refine exists_mem_specialCliffordGroup_forall_ι_eq_conj_of_det_eq_one ?_
-    ((evenEquivOfIsometry e).trans (evenEquivEnd R n)) (e := e.symm (0, 1)) ?_ g hg
+    ((evenEquivOfIsometry e).trans (evenSplitOddFormEquivEnd R n)) (e := e.symm (0, 1)) ?_ g hg
   · rw [e.toLinearEquiv.finrank_eq, ← (splitFormOddIsometryEquiv R n).toLinearEquiv.finrank_eq,
       finrank_fin_fun]
     exact odd_two_mul_add_one n

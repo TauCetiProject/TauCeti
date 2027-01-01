@@ -17,7 +17,6 @@ import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.DetKernel.Smooth
 import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Dickson.Smooth
 import TauCeti.Algebra.Bialgebra.FaithfullyFlat
 import TauCeti.Algebra.Polynomial.Laurent.Smooth
-import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.Smooth
 import TauCeti.LinearAlgebra.CliffordAlgebra.GSpin.LocalRing
 import TauCeti.LinearAlgebra.QuadraticForm.FppfNormalForm
@@ -217,12 +216,14 @@ private theorem faithfullyFlat_of_forall_isLocalRing_exists_comp_eq (hq : IsDisc
     ⟨m, hm.isPrime⟩
   let B := Localization.AtPrime Q.asIdeal
   have hB : Module.Flat (H ⊗[R] S) B := IsLocalization.flat B Q.asIdeal.primeCompl
-  let φ : H →ₐ[R] B := IsScalarTower.toAlgHom R H B
   let ψ : S →ₐ[R] B :=
     (IsScalarTower.toAlgHom R (H ⊗[R] S) B).comp Algebra.TensorProduct.includeRight
-  obtain ⟨z, hz⟩ := h B _ (hP.map ψ) φ
+  obtain ⟨z, hz⟩ := h B _ (hP.map ψ) (IsScalarTower.toAlgHom R H B)
+  have hz' : (z : coordinateHopfAlgebra b →+* B).comp f.hom.toAlgHom.toRingHom =
+      algebraMap H B := by
+    rw [← IsScalarTower.coe_toAlgHom R H B, ← hz, AlgHom.comp_toRingHom, AlgHom.toRingHom_eq_coe]
   refine ⟨B, inferInstance, inferInstance, IsLocalRing.closedPoint B, ?_, .trans H (H ⊗[R] S) B,
-    z, congrArg AlgHom.toRingHom hz⟩
+    z, hz'⟩
   rw [IsScalarTower.algebraMap_eq H (H ⊗[R] S) B, ← Ideal.comap_comap]
   refine (congrArg (Ideal.comap _) (IsLocalization.AtPrime.under_maximalIdeal B Q.asIdeal)).trans ?_
   exact congrArg PrimeSpectrum.asIdeal hQ
@@ -244,19 +245,6 @@ private theorem smooth_of_isShortExact {H : _root_.CommHopfAlgCat.{u} R}
     {f : H ⟶ coordinateHopfAlgebra b} (h : IsShortExact f (scalarMap b)) :
     f.hom.toAlgHom.toRingHom.Smooth :=
   h.smooth_iff_algebraSmooth.mpr (inferInstanceAs (Algebra.Smooth R R[T;T⁻¹]))
-
-/-- In a short exact sequence starting with the scalars `𝔾_m ⟶ GSpin(q)`, the quotient map is a
-smooth and surjective morphism of schemes. -/
-private theorem smooth_and_surjective_hopfSpec_map {H : _root_.CommHopfAlgCat.{u} R}
-    {f : H ⟶ coordinateHopfAlgebra b} (h : IsShortExact f (scalarMap b)) :
-    AlgebraicGeometry.Smooth
-        ((AlgebraicGeometry.hopfSpec (CommRingCat.of R)).map f.op).hom.hom.left ∧
-      AlgebraicGeometry.Surjective
-        ((AlgebraicGeometry.hopfSpec (CommRingCat.of R)).map f.op).hom.hom.left := by
-  rw [hopfSpec_map_hom_hom_left]
-  exact ⟨(AlgebraicGeometry.HasRingHomProperty.Spec_iff (P := @AlgebraicGeometry.Smooth)).mpr
-      (smooth_of_isShortExact b h),
-    ((AlgebraicGeometry.flat_and_surjective_SpecMap_iff _).mpr h.faithfullyFlat).2⟩
 
 end Cover
 
@@ -350,16 +338,15 @@ rank. -/
 theorem smooth_detKernelVectorAction (hn : Odd n) (hq : IsDiscrNondegenerate q) :
     AlgebraicGeometry.Smooth (detKernelVectorAction b).hom.hom.left := by
   rw [detKernelVectorAction_def]
-  exact (smooth_and_surjective_hopfSpec_map b
-    (isShortExact_detKernelVectorActionMap_scalarMap b hn hq)).1
+  exact (isShortExact_detKernelVectorActionMap_scalarMap b hn hq).smooth_hopfSpec_map_iff.mpr
+    (inferInstanceAs (Algebra.Smooth R R[T;T⁻¹]))
 
 /-- **The vector action `GSpin(q) ⟶ SO(q)` is a surjective morphism of schemes**, for `q`
 nondegenerate of odd rank. -/
 theorem surjective_detKernelVectorAction (hn : Odd n) (hq : IsDiscrNondegenerate q) :
     AlgebraicGeometry.Surjective (detKernelVectorAction b).hom.hom.left := by
   rw [detKernelVectorAction_def]
-  exact (smooth_and_surjective_hopfSpec_map b
-    (isShortExact_detKernelVectorActionMap_scalarMap b hn hq)).2
+  exact (isShortExact_detKernelVectorActionMap_scalarMap b hn hq).surjective_hopfSpec_map
 
 end Odd
 
@@ -389,9 +376,9 @@ theorem exists_comp_dicksonKernelVectorActionMap_eq {A : Type w} [CommRing A] [A
       (QuadraticOrthogonal.dicksonKernelHopfIdeal hq) (CommAlgCat.of R A) (toConv y))
   refine ⟨g.ofConv, (AlgHom.cancel_right (mkQuotient_surjective _
     (QuadraticOrthogonal.dicksonKernelHopfIdeal hq))).mp ?_⟩
-  rw [CommHopfAlgCat.quotientPointsHom_apply, ← mkQuotient_comp_dicksonKernelVectorActionMap hq]
-    at hg
-  exact congrArg ofConv hg
+  rw [CommHopfAlgCat.quotientPointsHom_apply, ← mkQuotient_comp_dicksonKernelVectorActionMap hq,
+    _root_.CommHopfAlgCat.hom_comp, BialgHom.comp_toAlgHom, ← AlgHom.comp_assoc] at hg
+  exact toConv_injective hg
 
 /-- **The exact sequence `1 → 𝔾_m → GSpin(q) → SO(q) → 1`** of affine groups over `R`, for `q`
 nondegenerate of positive even rank. -/
@@ -422,16 +409,15 @@ of positive even rank. -/
 theorem smooth_dicksonKernelVectorAction :
     AlgebraicGeometry.Smooth (dicksonKernelVectorAction hq b).hom.hom.left := by
   rw [dicksonKernelVectorAction_def]
-  exact (smooth_and_surjective_hopfSpec_map b
-    (isShortExact_dicksonKernelVectorActionMap_scalarMap hq b)).1
+  exact (isShortExact_dicksonKernelVectorActionMap_scalarMap hq b).smooth_hopfSpec_map_iff.mpr
+    (inferInstanceAs (Algebra.Smooth R R[T;T⁻¹]))
 
 /-- **The vector action `GSpin(q) ⟶ SO(q)` is a surjective morphism of schemes**, for `q`
 nondegenerate of positive even rank. -/
 theorem surjective_dicksonKernelVectorAction :
     AlgebraicGeometry.Surjective (dicksonKernelVectorAction hq b).hom.hom.left := by
   rw [dicksonKernelVectorAction_def]
-  exact (smooth_and_surjective_hopfSpec_map b
-    (isShortExact_dicksonKernelVectorActionMap_scalarMap hq b)).2
+  exact (isShortExact_dicksonKernelVectorActionMap_scalarMap hq b).surjective_hopfSpec_map
 
 end Even
 
