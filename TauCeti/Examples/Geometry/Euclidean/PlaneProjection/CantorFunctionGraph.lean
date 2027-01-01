@@ -67,7 +67,7 @@ theorem isCompact_cantorFunctionGraph : IsCompact cantorFunctionGraph :=
 theorem dimH_cantorFunctionGraph : dimH cantorFunctionGraph = 1 := by
   refine le_antisymm ?_ ?_
   · rw [cantorFunctionGraph, ContinuousLinearEquiv.dimH_image]
-    exact monotone_cantorFunction.monotoneOn _ |>.dimH_graphOn_le_one
+    exact (monotone_cantorFunction.monotoneOn _).locallyBoundedVariationOn.dimH_graphOn_le_one
   · rw [cantorFunctionGraph_eq_image]
     refine IsPreconnected.one_le_dimH (isPreconnected_Icc.image _ (Continuous.continuousOn
       (by fun_prop))) ⟨_, mem_image_of_mem _ (left_mem_Icc.2 zero_le_one),
