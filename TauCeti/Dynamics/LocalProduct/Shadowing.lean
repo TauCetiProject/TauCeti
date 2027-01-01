@@ -18,13 +18,16 @@ import TauCeti.Topology.Homeomorph.Semiconj
 
 An `α`-*pseudo-orbit* of a map `f` is a sequence `x` with `dist (f (x n)) (x (n + 1)) < α` for
 every `n`: each step follows `f` up to an error `α`. A point `y` `β`-*shadows* it when
-`dist (f^[n] y) (x n) ≤ β` for every `n`. This file proves that a homeomorphism `f` with
-hyperbolic local product structure (Bowen's axioms (A2) and (A3),
-`Homeomorph.HasHyperbolicLocalProductStructure`) has the shadowing property: for every `β > 0`
-there is `α > 0` such that every `α`-pseudo-orbit is `β`-shadowed by a true orbit. On a compact
-space the same holds for bi-infinite pseudo-orbits, and the shadowing point is unique at scales
-up to half an expansivity constant. Applied to periodic pseudo-orbits, this gives the closing
-lemma: an orbit that nearly returns to its starting point is followed by a periodic orbit.
+`dist (f^[n] y) (x n) ≤ β` for every `n`. This file proves that a uniformly continuous
+homeomorphism `f` with hyperbolic local product structure (Bowen's axioms (A2) and (A3),
+`Homeomorph.HasHyperbolicLocalProductStructure`) has the shadowing property for finite
+pseudo-orbits: for every `β > 0` there is `α > 0` such that every finite `α`-pseudo-orbit is
+`β`-shadowed by a true orbit, where `α` does not depend on the length. An infinite pseudo-orbit need
+not be shadowed: for `f x = 2 x` on `(0, ∞)` a constant sequence `c` has error `c`, however
+small `c` is, but every true orbit is unbounded. On a compact space bi-infinite pseudo-orbits are
+shadowed as well, and on a compact metric space the shadowing point is unique at scales up to half
+an expansivity constant. Applied to periodic pseudo-orbits, this gives the closing lemma: an orbit
+that nearly returns to its starting point is followed by a periodic orbit.
 
 Shadowing and closing are the tools from which density of periodic points, spectral
 decomposition and specification are derived for such homeomorphisms.
@@ -33,7 +36,9 @@ The proof of shadowing glues the pseudo-orbit at the times `0, N, 2N, …` with 
 structure: the point `y j` is taken in `W^s_δ(x (j N)) ∩ W^u_δ(f^N (y (j - 1)))`. The forward
 contraction (A3) along local stable sets keeps `f^N (y (j - 1))` close enough to `x (j N)` for
 this intersection to be nonempty, and the backward contraction along local unstable sets makes
-the pulled back points `f^(-j N) (y j)` converge geometrically.
+the distances between consecutive pulled back points `f^(-j N) (y j)` bounded by a geometric
+sequence. The last of these points shadows a finite pseudo-orbit. On a compact space, a limit of
+points shadowing longer and longer finite parts shadows a bi-infinite pseudo-orbit.
 
 ## Main results
 
@@ -41,13 +46,14 @@ the pulled back points `f^(-j N) (y j)` converge geometrically.
   finite pseudo-orbits, for a homeomorphism that is uniformly continuous.
 * `Homeomorph.HasHyperbolicLocalProductStructure.exists_forall_dist_zpow_le`: shadowing of
   bi-infinite pseudo-orbits on a compact space.
-* `Homeomorph.HasHyperbolicLocalProductStructure.existsUnique_forall_dist_zpow_le`: at scales up
-  to half an expansivity constant the shadowing point of a bi-infinite pseudo-orbit is unique.
+* `Homeomorph.HasHyperbolicLocalProductStructure.existsUnique_forall_dist_zpow_le`: on a compact
+  metric space, at scales up to half an expansivity constant the shadowing point of a bi-infinite
+  pseudo-orbit is unique.
 * `Homeomorph.HasHyperbolicLocalProductStructure.exists_isPeriodicPt_forall_dist_iterate_le`:
-  the closing lemma.
+  the closing lemma, on a compact space.
 * `exists_isPeriodicPt_forall_dist_iterate_le_of_apply_eq`, in the namespace
-  `Homeomorph.HasHyperbolicLocalProductStructure`: a pseudo-orbit that returns to its starting point
-  is shadowed by a periodic orbit.
+  `Homeomorph.HasHyperbolicLocalProductStructure`: on a compact space, a pseudo-orbit that returns
+  to its starting point is shadowed by a periodic orbit.
 
 ## References
 
