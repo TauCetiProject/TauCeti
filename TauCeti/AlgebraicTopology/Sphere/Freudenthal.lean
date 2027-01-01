@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Sphere.Suspension
 public import TauCeti.Topology.Homotopy.HomotopyGroup.ConnectedMap.Basic
 import TauCeti.AlgebraicTopology.Homotopy.Freudenthal
+import TauCeti.AlgebraicTopology.Sphere.HomotopyGroup
 import TauCeti.Topology.CWComplex.Classical.Sphere.Subtype
 import TauCeti.Geometry.Sphere.LinearIsometry
 
@@ -29,6 +30,7 @@ in degree `2n - 1` for `n = 2`, is the surjection `ℤ → ℤ/2`.
 
 * `TauCeti.ReducedSuspension.isNConnected_meridian_sphere`: the map of meridians `Sⁿ → Ω(ΣSⁿ)` is
   `(2n - 1)`-connected.
+* `TauCeti.ReducedSuspension.subsingleton_homotopyGroup_sphere`: `ΣSⁿ` is `n`-connected.
 * `TauCeti.bijective_sphereSuspensionHom`, `TauCeti.surjective_sphereSuspensionHom`: **the
   Freudenthal suspension theorem for spheres**.
 
@@ -43,7 +45,8 @@ public section
 
 noncomputable section
 
-open Metric Topology.Homotopy
+open Metric
+open scoped Topology Topology.Homotopy
 
 namespace TauCeti
 
@@ -61,6 +64,21 @@ theorem ReducedSuspension.isNConnected_meridian_sphere {ι : Type*} [Fintype ι]
   let _ := sphereSpaceCWComplex h
   exact (e.isNConnected_meridian_iff he).1 <|
     isNConnected_meridian_of_cwComplex (fun _ _ ↦ le_of_spherePolePoint_notMem_openCell h) hn
+
+/-- **The suspension `ΣSⁿ` is `n`-connected**: `πₖ(ΣSⁿ)` is trivial for `k ≤ n`. Here `Sⁿ` is the
+unit sphere of `EuclideanSpace ℝ ι` for any `ι` with `n + 1` elements, with any basepoint `x`. -/
+theorem ReducedSuspension.subsingleton_homotopyGroup_sphere {ι : Type*} [Fintype ι]
+    (h : Fintype.card ι = n + 1) (x : sphere (0 : EuclideanSpace ℝ ι) 1) {k : ℕ} (hk : k ≤ n) :
+    Subsingleton (π_ k (ReducedSuspension _ x) basepoint) := by
+  cases k with
+  | zero => exact (pathConnectedSpace_iff_subsingleton_homotopyGroup_zero _).1 inferInstance
+  | succ j =>
+    -- The meridians are surjective on `πⱼ`, and `πⱼ(Sⁿ)` is trivial.
+    have := subsingleton_homotopyGroup_sphere_of_lt (finrank_euclideanSpace.trans h) (N := Fin j)
+      (by simpa using hk) x
+    rw [← subsingleton_homotopyGroup_loopSpace_iff, ← meridian_basepoint (x₀ := x)]
+    exact ((isNConnected_meridian_sphere h x (by omega)).map_surjective (Fin j)
+      (by simpa using by omega) x).subsingleton
 
 variable [NeZero n]
 
