@@ -35,6 +35,8 @@ because the derivative of a map of constant nonzero norm is orthogonal to its va
   direction field `h` with `h x ∉ range h'`.
 * `HasFDerivAt.finrank_range_lt_of_infinite_of_isLocalExtr_norm`: the same for a nonzero
   direction field whose norm has a local extremum at `x`, such as a map into the unit sphere.
+* `HasFDerivAt.finrank_range_le_of_infinite`: without transversality, the rank of `h` at `x` is
+  still at most that of the swept map.
 
 ## References
 
@@ -65,6 +67,16 @@ private theorem sweep (hg : HasFDerivAt g g' x) (hh : HasFDerivAt h h' x) (t : �
   refine (hg₁.add ((hasFDerivAt_snd (𝕜 := 𝕜) (p := (x, t))).smul hh₁)).congr_fderiv ?_
   ext <;> simp
 
+/-- The range of the derivative of the swept map `(y, t) ↦ g y + t • h y` at `(x, t)` is
+`range (g' + t • h') ⊔ 𝕜 ∙ h x`. -/
+private theorem range_fderiv_sweep (hg : HasFDerivAt g g' x) (hh : HasFDerivAt h h' x) (t : 𝕜) :
+    LinearMap.range
+        (fderiv 𝕜 (fun q : E × 𝕜 ↦ g q.1 + q.2 • h q.1) (x, t) : E × 𝕜 →ₗ[𝕜] F) =
+      LinearMap.range ((g' : E →ₗ[𝕜] F) + t • (h' : E →ₗ[𝕜] F)) ⊔ 𝕜 ∙ h x := by
+  rw [(sweep hg hh t).fderiv, ContinuousLinearMap.coe_coprod, LinearMap.range_coprod,
+    ContinuousLinearMap.toLinearMap_toSpanSingleton, LinearMap.range_toSpanSingleton]
+  simp
+
 variable [FiniteDimensional 𝕜 F]
 
 /-- **The Lefschetz–Whitehead rank estimate.** Let `g` and `h` be differentiable at `x`, with
@@ -77,11 +89,19 @@ theorem finrank_range_lt_of_infinite (hh : HasFDerivAt h h' x) (hg : HasFDerivAt
       (fderiv 𝕜 (fun q : E × 𝕜 ↦ g q.1 + q.2 • h q.1) (x, t) : E × 𝕜 →ₗ[𝕜] F)) ≤ p}.Infinite) :
     finrank 𝕜 (LinearMap.range (h' : E →ₗ[𝕜] F)) < p := by
   refine LinearMap.finrank_range_lt_of_infinite (f := (g' : E →ₗ[𝕜] F)) hx (hp.mono fun t ht ↦ ?_)
-  -- The range of the derivative of the swept map is `range (g' + t • h') ⊔ 𝕜 ∙ h x`.
-  rw [Set.mem_ofPred_eq, (sweep hg hh t).fderiv, ContinuousLinearMap.coe_coprod,
-    LinearMap.range_coprod, ContinuousLinearMap.toLinearMap_toSpanSingleton,
-    LinearMap.range_toSpanSingleton] at ht
-  simpa using ht
+  rwa [Set.mem_ofPred_eq, range_fderiv_sweep hg hh t] at ht
+
+/-- **Rank bound along a sweep.** Let `g` and `h` be differentiable at `x`. If the swept map
+`(y, t) ↦ g y + t • h y` has rank at most `p` at `(x, t)` for infinitely many `t`, then `h` has
+rank at most `p` at `x`. Unlike `HasFDerivAt.finrank_range_lt_of_infinite`, no transversality of
+`h x` to the range of `h'` is assumed, and the bound is not strict. -/
+theorem finrank_range_le_of_infinite (hh : HasFDerivAt h h' x) (hg : HasFDerivAt g g' x) {p : ℕ}
+    (hp : {t : 𝕜 | finrank 𝕜 (LinearMap.range
+      (fderiv 𝕜 (fun q : E × 𝕜 ↦ g q.1 + q.2 • h q.1) (x, t) : E × 𝕜 →ₗ[𝕜] F)) ≤ p}.Infinite) :
+    finrank 𝕜 (LinearMap.range (h' : E →ₗ[𝕜] F)) ≤ p :=
+  (Submodule.finrank_mono le_sup_left).trans
+    (LinearMap.finrank_range_sup_le_of_infinite (f := (g' : E →ₗ[𝕜] F)) (W := 𝕜 ∙ h x)
+      (hp.mono fun t ht ↦ by rwa [Set.mem_ofPred_eq, range_fderiv_sweep hg hh t] at ht))
 
 end NontriviallyNormedField
 
