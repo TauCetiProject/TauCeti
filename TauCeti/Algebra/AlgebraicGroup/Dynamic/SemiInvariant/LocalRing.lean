@@ -56,7 +56,8 @@ theorem IsParabolicSemiInvariant.isSeparatingParabolicSemiInvariant_of_forall_is
   by_cases hVtop : V = ⊤
   · have hker := ValuationSubring.top_dominates_iff.mp (hVtop ▸ hV)
     have : IsLocalHom (algebraMap R L) :=
-      ((local_hom_tfae _).out 5 1).mp (by rwa [maximalIdeal_eq_bot])
+      ((local_hom_tfae _).out 5 1).mp <| by
+        rw [maximalIdeal_eq_bot, ← RingHom.ker_eq_comap_bot, hker]
     exact hu1 ((hsep L).eq_one_of_forall_apply_mul_eq hu h)
   let _ : Algebra R V :=
     ((algebraMap R L).codRestrict V hV.isCenteredAt.algebraMap_mem).toAlgebra

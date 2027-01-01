@@ -142,13 +142,13 @@ theorem IsParabolicSemiInvariant.isTopWeightVector [ConnectedSpace (PrimeSpectru
     rw [l.cocharacterWeightSpace_eq_comap_of_injective _ (Subcomodule.subtype_injective _)] at hx
     exact ⟨x.property, by simpa using hx⟩
   refine ⟨fun h ↦ ?_, le_antisymm (fun x hx ↦ ?_) ?_, fun i hi ↦ eq_bot_iff.mpr fun x hx ↦ ?_⟩
-  · have h0 : f = 0 := congrArg Subtype.val h
+  · have h0 : f = 0 := by simpa using congrArg Subtype.val h
     simpa [h0] using hf.counit_eq_one
   · obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp <|
       BialgHom.cyclic_inf_cocharacterWeightSpace_le_span _ hfg hfn hg
         (BialgHom.lTensor_comp_conjugationCoeff_zero_coact _ (fun h hh ↦
           Ideal.Quotient.eq_zero_iff_mem.mpr hh) f) (hmem hx)
-    exact Submodule.mem_span_singleton.mpr ⟨c, Subtype.ext hc⟩
+    exact Submodule.mem_span_singleton.mpr ⟨c, Subtype.ext (by simpa using hc)⟩
   · rw [Submodule.span_singleton_le_iff_mem,
       l.cocharacterWeightSpace_eq_comap_of_injective _ (Subcomodule.subtype_injective _)]
     simpa using hn
@@ -157,7 +157,7 @@ theorem IsParabolicSemiInvariant.isTopWeightVector [ConnectedSpace (PrimeSpectru
       Ideal.Quotient.eq_zero_iff_mem.mpr
         (BialgHom.parabolicDefiningHopfIdeal_le_unipotentDefiningHopfIdeal _ hh))
         (neg_lt_neg hi) hfn hg] at h
-    exact Subtype.ext ((Submodule.mem_bot k).mp h)
+    exact Subtype.ext (by simpa using h)
 
 /-- **The orbit of the line of a semi-invariant function is closed.** Let `f` be a parabolic
 semi-invariant function on a smooth connected group `G` over an algebraically closed field. In the
@@ -216,9 +216,8 @@ private theorem IsSeparatingParabolicSemiInvariant.isParabolicOverAlgClosed_self
   have : ConnectedSpace (PrimeSpectrum (k ⊗[k] H)) := (PrimeSpectrum.homeomorphOfRingEquiv
     (Algebra.TensorProduct.lid k H).toRingEquiv).connectedSpace_iff.mpr inferInstance
   let v : Subcomodule.cyclic k H f := ⟨f, Subcomodule.self_mem_cyclic f⟩
-  have hv0 : v ≠ 0 := fun h ↦ by
-    have h0 : f = 0 := congrArg Subtype.val h
-    simpa [h0] using hf.counit_eq_one
+  obtain ⟨n, hn⟩ := hf.exists_mem_cocharacterWeightSpace
+  have hv0 : v ≠ 0 := (hf.isTopWeightVector hn).ne_zero
   have hv : Module.IsUnimodular k v :=
     Module.isUnimodular_iff.mpr (Module.Projective.exists_dual_eq_one k hv0)
   obtain ⟨B, hB⟩ := HopfIdeal.exists_minimal_isBorelCandidate (.of k H)
