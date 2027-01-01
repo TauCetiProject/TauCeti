@@ -18,10 +18,11 @@ rectangle with corners `(0, 0)` and `(s, t)`, and the loop around that rectangle
 * `TauCeti.rectangleLoop c s t` runs out along these two edges, and back to `c 0 0` along the two
   other ones, first along `u ↦ c u t` to `c 0 t` and then along `u ↦ c 0 u`.
 
-Both are parametrized by `[0, 1]` and rest at the corners: every edge is run with
-`Real.smoothTransition`, and the edges are joined by `TauCeti.curveConcat`. So they are as smooth
-as `c` (`ContMDiff.twoEdgePath`, `ContMDiff.rectangleLoop`), although the boundary of the rectangle
-has corners. The numbers `s` and `t` may have any sign.
+Both are parametrized by `[0, 1]` and rest at the corners: two edges are joined by
+`TauCeti.curveConcatIcc`, which runs each of them with a smooth transition, and the two halves of
+the loop by `TauCeti.curveConcat`. So they are as smooth as `c` (`ContMDiff.twoEdgePath`,
+`ContMDiff.rectangleLoop`), although the boundary of the rectangle has corners. The numbers `s` and
+`t` may have any sign.
 
 These are the loops around which the holonomy of a connection is compared with its curvature.
 
@@ -53,8 +54,7 @@ variable {X : Type*} (c : ℝ → ℝ → X) (s t : ℝ)
 /-- The path from `c 0 0` along `u ↦ c u 0` to `c s 0` and then along `u ↦ c s u` to `c s t`. Each
 of the two edges is run with a smooth transition, so that the path rests at the three corners. -/
 def twoEdgePath : ℝ → X :=
-  curveConcat (fun τ ↦ c (Real.smoothTransition τ * s) 0)
-    fun τ ↦ c s (Real.smoothTransition τ * t)
+  curveConcatIcc (fun u ↦ c (u * s) 0) fun u ↦ c s (u * t)
 
 /-- The loop at `c 0 0` around the rectangle with corners `(0, 0)` and `(s, t)`, read through `c`:
 it runs through the corners `c 0 0`, `c s 0`, `c s t`, `c 0 t`, `c 0 0`, in this order, and rests
@@ -63,8 +63,7 @@ def rectangleLoop : ℝ → X :=
   curveConcat (twoEdgePath c s t) fun τ ↦ twoEdgePath (fun b a ↦ c a b) t s (1 - τ)
 
 theorem twoEdgePath_def : twoEdgePath c s t =
-    curveConcat (fun τ ↦ c (Real.smoothTransition τ * s) 0)
-      fun τ ↦ c s (Real.smoothTransition τ * t) :=
+    curveConcatIcc (fun u ↦ c (u * s) 0) fun u ↦ c s (u * t) :=
   (rfl)
 
 theorem rectangleLoop_def : rectangleLoop c s t =
@@ -73,23 +72,21 @@ theorem rectangleLoop_def : rectangleLoop c s t =
 
 /-- The path along two edges rests at its starting point up to time `0`. -/
 theorem twoEdgePath_of_nonpos {τ : ℝ} (hτ : τ ≤ 0) : twoEdgePath c s t τ = c 0 0 := by
-  rw [twoEdgePath_def]
-  exact curveConcat_eq_of_nonpos (y := c 0 0)
-    (fun u hu ↦ by simp only [Real.smoothTransition.zero_of_nonpos hu, zero_mul]) hτ
+  rw [twoEdgePath_def, curveConcatIcc_of_le (by linarith),
+    Real.smoothTransition.zero_of_nonpos (by linarith), zero_mul]
 
 /-- The path along two edges rests at its end point from time `1` on. -/
 theorem twoEdgePath_of_one_le {τ : ℝ} (hτ : 1 ≤ τ) : twoEdgePath c s t τ = c s t := by
-  rw [twoEdgePath_def]
-  exact curveConcat_eq_of_one_le (y := c s t)
-    (fun u hu ↦ by simp only [Real.smoothTransition.one_of_one_le hu, one_mul]) hτ
+  rw [twoEdgePath_def, curveConcatIcc_of_lt (by linarith),
+    Real.smoothTransition.one_of_one_le (by linarith), one_mul]
 
 @[simp]
-theorem twoEdgePath_zero : twoEdgePath c s t 0 = c 0 0 :=
-  twoEdgePath_of_nonpos c s t le_rfl
+theorem twoEdgePath_zero : twoEdgePath c s t 0 = c 0 0 := by
+  rw [twoEdgePath_def, curveConcatIcc_zero, zero_mul]
 
 @[simp]
-theorem twoEdgePath_one : twoEdgePath c s t 1 = c s t :=
-  twoEdgePath_of_one_le c s t le_rfl
+theorem twoEdgePath_one : twoEdgePath c s t 1 = c s t := by
+  rw [twoEdgePath_def, curveConcatIcc_one, one_mul]
 
 /-- The loop around a rectangle rests at its base point up to time `0`. -/
 theorem rectangleLoop_of_nonpos {τ : ℝ} (hτ : τ ≤ 0) : rectangleLoop c s t τ = c 0 0 := by
@@ -120,16 +117,13 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 theorem _root_.ContMDiff.twoEdgePath
     (hc : ContMDiff 𝓘(ℝ, ℝ × ℝ) I n fun z : ℝ × ℝ ↦ c z.1 z.2) (s t : ℝ) :
     ContMDiff 𝓘(ℝ, ℝ) I n (TauCeti.twoEdgePath c s t) := by
-  have hρ : ContDiff ℝ n Real.smoothTransition := Real.smoothTransition.contDiff
-  have h₁ : ContMDiff 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ × ℝ) n
-      fun τ : ℝ ↦ (Real.smoothTransition τ * s, (0 : ℝ)) :=
-    ((hρ.mul contDiff_const).prodMk contDiff_const).contMDiff
-  have h₂ : ContMDiff 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ × ℝ) n fun τ : ℝ ↦ (s, Real.smoothTransition τ * t) :=
-    (contDiff_const.prodMk (hρ.mul contDiff_const)).contMDiff
+  have h₁ : ContMDiff 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ × ℝ) n fun u : ℝ ↦ (u * s, (0 : ℝ)) :=
+    ((contDiff_id.mul contDiff_const).prodMk contDiff_const).contMDiff
+  have h₂ : ContMDiff 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ × ℝ) n fun u : ℝ ↦ (s, u * t) :=
+    (contDiff_const.prodMk (contDiff_id.mul contDiff_const)).contMDiff
   rw [twoEdgePath_def]
-  exact ContMDiff.curveConcat (y := c s 0) (hc.comp h₁) (hc.comp h₂)
-    (fun u hu ↦ by simp only [Real.smoothTransition.one_of_one_le hu, one_mul])
-    (fun u hu ↦ by simp only [Real.smoothTransition.zero_of_nonpos hu, zero_mul])
+  exact ContMDiffOn.curveConcatIcc (hc.comp h₁).contMDiffOn (hc.comp h₂).contMDiffOn
+    (by simp only [one_mul, zero_mul])
 
 /-- The loop around a rectangle, read through a `C^n` map of the plane, is `C^n`. -/
 theorem _root_.ContMDiff.rectangleLoop

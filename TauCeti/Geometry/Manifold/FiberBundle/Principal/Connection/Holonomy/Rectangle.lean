@@ -285,7 +285,7 @@ theorem horizontalLift_twoEdgePath (hA : IsConnectionForm A)
       horizontalLift A (fun u ↦ c u 0) 0 p s :=
     hA.horizontalLift_smoothTransition_mul (contMDiff_two_fst hc 0) s
   rw [h₁, hA.horizontalLift_smoothTransition_mul (contMDiff_two_snd hc s) t] at h
-  rw [twoEdgePath_def]
+  rw [twoEdgePath_def, curveConcatIcc_def]
   exact h
 
 end TwoEdges
