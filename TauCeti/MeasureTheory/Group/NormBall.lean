@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.Normed.Ring.Basic
 public import Mathlib.Analysis.Normed.Module.Basic
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
 public import TauCeti.MeasureTheory.Group.Opposite
 import Mathlib.Algebra.Group.Units.Opposite
 import Mathlib.Algebra.Module.Equiv.Opposite
@@ -23,6 +25,9 @@ The theorem `MeasureTheory.measure_setOf_norm_le_and_norm_inv_le_le` gives the r
 bound for any left-invariant measure, without a measurability assumption on `j`.
 In particular, finite mass on the pulled-back closed ball implies σ-finiteness
 (`MeasureTheory.Measure.sigmaFinite_of_measure_setOf_norm_sub_one_le_ne_top`).
+For a homomorphism inducing the topology of `S` and a locally finite measure, the bound becomes
+polynomial growth of the volume of the sublevel sets of any function dominating `‖j s‖` and
+`‖(j s)⁻¹‖` (`MeasureTheory.exists_measure_setOf_le_le_of_isInducing`).
 For a right-invariant measure, the same estimate holds for `j s * y` by passing to
 the opposite group and the opposite ring.
 
@@ -43,7 +48,8 @@ the bound is available on both sides, and the net is supplied by
 
 public section
 
-open Module
+open Module Topology
+open scoped ENNReal
 
 namespace MeasureTheory
 
@@ -102,6 +108,44 @@ theorem measure_setOf_norm_le_and_norm_inv_le_le (ν : Measure S) [ν.IsMulLeftI
         refine ENNReal.ofReal_le_ofReal (hcard.trans_eq ?_)
         rw [hδ, Real.coe_toNNReal _ hR]
         field_simp
+
+/-- **Polynomial volume growth of linear groups.** Let `ν` be a left-invariant, locally finite
+measure on a topological group `S`, for instance a left Haar measure of a locally compact group, and
+let `ρ` be a homomorphism from `S` into a finite-dimensional real normed algebra `E` which induces
+the topology of `S`. If `‖ρ x‖` and `‖ρ x⁻¹‖` are at most `c * u x` for a function `u`, then
+`ν {u ≤ T} = O(T ^ (2 * dim E))` for `T ≥ 1`. -/
+theorem exists_measure_setOf_le_le_of_isInducing [TopologicalSpace S] (ν : Measure S)
+    [ν.IsMulLeftInvariant] [IsLocallyFiniteMeasure ν] {ρ : S →* E} (hρ : IsInducing ρ)
+    {u : S → ℝ} {c : ℝ} (hc : 0 ≤ c) (h : ∀ x, ‖ρ x‖ ≤ c * u x) (h' : ∀ x, ‖ρ x⁻¹‖ ≤ c * u x) :
+    ∃ C : ℝ≥0∞, C ≠ ∞ ∧ ∀ T : ℝ, 1 ≤ T →
+      ν {x | u x ≤ T} ≤ ENNReal.ofReal (T ^ (2 * finrank ℝ E : ℝ)) * C := by
+  -- A ball around `1` in `E` pulls back to a set of finite measure.
+  obtain ⟨U, hU, hUν⟩ := ν.finiteAt_nhds 1
+  rw [hρ.nhds_eq_comap, map_one] at hU
+  obtain ⟨ε, hε, hεU⟩ := (Metric.nhds_basis_closedBall.comap ρ).mem_iff.1 hU
+  refine ⟨ENNReal.ofReal ((1 + 2 * c * c / ε) ^ finrank ℝ E) * ν (ρ ⁻¹' Metric.closedBall 1 ε),
+    ENNReal.mul_ne_top ENNReal.ofReal_ne_top ((measure_mono hεU).trans_lt hUν).ne, fun T hT ↦ ?_⟩
+  have hT₀ : 0 ≤ T := zero_le_one.trans hT
+  calc ν {x | u x ≤ T}
+      ≤ ν {x | ‖((1 * ρ.toHomUnits x : Eˣ) : E)‖ ≤ c * T ∧
+          ‖(((1 * ρ.toHomUnits x)⁻¹ : Eˣ) : E)‖ ≤ c * T} := by
+        refine measure_mono fun x (hx : u x ≤ T) ↦ ?_
+        have hcT : c * u x ≤ c * T := by gcongr
+        simpa only [Set.mem_ofPred_eq, one_mul, ← map_inv, MonoidHom.coe_toHomUnits] using
+          And.intro ((h x).trans hcT) ((h' x).trans hcT)
+    _ ≤ ENNReal.ofReal ((1 + 2 * (c * T) * (c * T) / ε) ^ finrank ℝ E) *
+          ν (ρ ⁻¹' Metric.closedBall 1 ε) := by
+        simpa only [Set.preimage, mem_closedBall_iff_norm, MonoidHom.coe_toHomUnits] using
+          measure_setOf_norm_le_and_norm_inv_le_le ν ρ.toHomUnits 1 hε
+    _ ≤ ENNReal.ofReal (T ^ (2 * finrank ℝ E : ℝ) * (1 + 2 * c * c / ε) ^ finrank ℝ E) *
+          ν (ρ ⁻¹' Metric.closedBall 1 ε) := by
+        gcongr
+        rw [Real.rpow_mul hT₀, Real.rpow_natCast, Real.rpow_two, ← mul_pow]
+        gcongr
+        calc 1 + 2 * (c * T) * (c * T) / ε ≤ T ^ 2 + 2 * (c * T) * (c * T) / ε := by
+              gcongr; exact one_le_pow₀ hT
+          _ = T ^ 2 * (1 + 2 * c * c / ε) := by ring
+    _ = _ := by rw [ENNReal.ofReal_mul (by positivity), mul_assoc]
 
 /-- A left-invariant measure is σ-finite if it gives finite mass to the pullback of a closed ball
 of positive radius about `1` under a homomorphism to the units of a finite-dimensional real

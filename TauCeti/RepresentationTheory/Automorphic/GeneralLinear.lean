@@ -25,9 +25,12 @@ A real matrix `X` acts by differentiation along `s ↦ x exp (s X)`.
 ## Main results
 
 * `TauCeti.adelicSmoothFunctions.hasDerivAt_apply_mul_expUnit_smul_zero`: for the units of a normed
-  algebra, the derived action of `X` differentiates along `s ↦ x exp (s X)`.
+  algebra, the derived action of `X` differentiates along `s ↦ x exp (s X)`, at `s = 0`, and
+  `TauCeti.adelicSmoothFunctions.hasDerivAt_apply_mul_expUnit_smul`: the same at every `s`.
 * `TauCeti.adelicSmoothFunctions.hasDerivAt_apply_mul_expUnit_smul_zero_lie_map_algebraMap`: the
-  same for the bracket with a real matrix.
+  bracket with a real matrix `X` differentiates along `s ↦ x exp (s X)`, at `s = 0`.
+* `TauCeti.adelicSmoothFunctions.norm_alternating_sum_apply_mul_expUnit_le`: iterated
+  differences along `s ↦ x exp (s X)` are bounded by iterated derivatives.
 * `TauCeti.adelicSmoothFunctions.isCenterFinite_matrix_iff`: finiteness under the centre of the
   enveloping algebra may be tested for `𝔤𝔩ₙ(ℂ)`.
 
@@ -57,6 +60,19 @@ section Units
 variable {R : Type*} [NormedRing R] [NormedAlgebra ℝ R] [CompleteSpace R]
   {D : Type*} [Group D] [TopologicalSpace D]
 
+/-- On the units of a complete normed real algebra `R`, the derivative of `s ↦ f (x exp (s X), t)`
+at any `s` is the value of the derived action of `X : R` on `f` at `(x exp (s X), t)`. -/
+theorem hasDerivAt_apply_mul_expUnit_smul (X : R)
+    (f : adelicSmoothFunctions 𝓘(ℝ, R) Rˣ D) (x : Rˣ) (t : D) (s : ℝ) :
+    HasDerivAt (fun s : ℝ ↦ f.val (x * TauCeti.expUnit (s • X), t))
+      ((derivedAction 𝓘(ℝ, R) Rˣ D
+        (1 ⊗ₜ[ℝ] (X : GroupLieAlgebra 𝓘(ℝ, R) Rˣ)) f).val (x * expUnit (s • X), t)) s := by
+  -- The Lie algebra of `Rˣ` is definitionally `R`, with the same real scalar action.
+  have hexp (r : ℝ) : expUnit (r • X) = mulInvariantExp (I := 𝓘(ℝ, R)) (G := Rˣ)
+      (r • (X : GroupLieAlgebra 𝓘(ℝ, R) Rˣ)) := (mulInvariantExp_eq_expUnit (r • X)).symm
+  simp only [hexp]
+  exact hasDerivAt_apply_mul_mulInvariantExp_smul (I := 𝓘(ℝ, R)) (G := Rˣ) X f x t s
+
 /-- On the units of a complete normed real algebra `R`, the derived action of `X : R` differentiates
 the archimedean component along `s ↦ x exp (s X)`. -/
 theorem hasDerivAt_apply_mul_expUnit_smul_zero (X : R)
@@ -64,11 +80,24 @@ theorem hasDerivAt_apply_mul_expUnit_smul_zero (X : R)
     HasDerivAt (fun s : ℝ ↦ f.val (x * TauCeti.expUnit (s • X), t))
       ((derivedAction 𝓘(ℝ, R) Rˣ D
         (1 ⊗ₜ[ℝ] (X : GroupLieAlgebra 𝓘(ℝ, R) Rˣ)) f).val (x, t)) 0 := by
-  have h := hasDerivAt_apply_mul_mulInvariantExp_smul_zero (I := 𝓘(ℝ, R)) (G := Rˣ)
-    (X : GroupLieAlgebra 𝓘(ℝ, R) Rˣ) f x t
-  refine HasDerivAt.congr_of_eventuallyEq h (Filter.Eventually.of_forall fun s ↦ ?_)
+  simpa only [zero_smul, expUnit_zero, mul_one] using
+    hasDerivAt_apply_mul_expUnit_smul X f x t 0
+
+/-- **Iterated differences along a one-parameter subgroup.** On the units of a complete normed real
+algebra `R`, the alternating `N`-th difference of `s ↦ f (x exp (s X), t)` at the integers
+`0, …, N` is bounded by any bound for the `N`-th iterated derivative of `f` along `X` at the points
+`(x exp (s X), t)` with `0 ≤ s ≤ N`. -/
+theorem norm_alternating_sum_apply_mul_expUnit_le (X : R)
+    (f : adelicSmoothFunctions 𝓘(ℝ, R) Rˣ D) (x : Rˣ) (t : D) (N : ℕ) {B : ℝ}
+    (hB : ∀ s ∈ Set.Icc (0 : ℝ) N, ‖(((derivedAction 𝓘(ℝ, R) Rˣ D
+      (1 ⊗ₜ[ℝ] (X : GroupLieAlgebra 𝓘(ℝ, R) Rˣ))) ^ N) f).val (x * expUnit (s • X), t)‖ ≤ B) :
+    ‖∑ j ∈ Finset.range (N + 1),
+      (-1 : ℂ) ^ j * N.choose j * f.val (x * expUnit ((j : ℝ) • X), t)‖ ≤ B := by
   -- The Lie algebra of `Rˣ` is definitionally `R`, with the same real scalar action.
-  exact congrArg (fun y : Rˣ ↦ f.val (x * y, t)) (mulInvariantExp_eq_expUnit (s • X)).symm
+  have hexp (r : ℝ) : expUnit (r • X) = mulInvariantExp (I := 𝓘(ℝ, R)) (G := Rˣ)
+      (r • (X : GroupLieAlgebra 𝓘(ℝ, R) Rˣ)) := (mulInvariantExp_eq_expUnit (r • X)).symm
+  simp only [hexp] at hB ⊢
+  exact norm_alternating_sum_apply_mul_mulInvariantExp_le (I := 𝓘(ℝ, R)) (G := Rˣ) X f x t N hB
 
 end Units
 

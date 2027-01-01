@@ -47,6 +47,7 @@ smooth representation `V` gives the morphism `A[G] ⟶ V`, `x ↦ x • v`.
 ## Main results
 
 * `TauCeti.SmoothRep.hom_ext_apply`: morphisms that agree on vectors are equal.
+* `TauCeti.SmoothRep.comp_hom_hom_apply`: the value of a composition of morphisms at a vector.
 * `TauCeti.SmoothRep.isIso_counit_app_iff`: the counit `ι (V^∞) ⟶ V` is an isomorphism exactly
   when `V` is smooth.
 * `TauCeti.SmoothRep.coreflectiveι`: over a ring, `SmoothRep A G` is a coreflective subcategory
@@ -112,6 +113,12 @@ abbrev of {V : Type w} [AddCommGroup V] [Module A V] (ρ : Representation A G V)
 theorem hom_ext_apply {V W : SmoothRep.{w} A G} {f g : V ⟶ W}
     (h : ∀ v, f.hom.hom v = g.hom.hom v) : f = g :=
   ObjectProperty.hom_ext _ <| Rep.hom_ext <| IntertwiningMap.ext <| LinearMap.ext h
+
+/-- A composition of morphisms of smooth representations acts on vectors as the composition of the
+underlying maps. This is not a `simp` lemma, because `simp` already evaluates the left side. -/
+theorem comp_hom_hom_apply {U V W : SmoothRep.{w} A G} (f : U ⟶ V) (g : V ⟶ W) (v : U.obj) :
+    (f ≫ g).hom.hom v = g.hom.hom (f.hom.hom v) := by
+  rw [ObjectProperty.FullSubcategory.comp_hom, Rep.hom_comp, IntertwiningMap.comp_apply]
 
 /-- The isomorphism of smooth representations given by a linear equivalence of the underlying
 modules that intertwines the actions. -/
