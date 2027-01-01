@@ -23,6 +23,10 @@ The proof uses `LinearMap.continuous_of_seq_closed_graph` and
 The map is characterized by its almost everywhere orbit formula, commutes with
 bounded maps in either space, and has the expected bound under an Lᵖ majorant.
 
+Completeness is not needed if the `Lᵖ` seminorm of the orbit of each `x` is at most `C ‖x‖` for a
+finite `C`. The orbits are then given by a bounded operator of norm at most `C`
+(`TauCeti.exists_clm_coeFn_ae_eq_of_forall_eLpNorm_le`).
+
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces*,
@@ -66,7 +70,28 @@ theorem coeFn_orbitLp (A : S → X →L[𝕜] Y)
   rw [orbitLp_apply]
   exact (hA x).coeFn_toLp
 
-variable [CompleteSpace X] [CompleteSpace Y] [Fact (1 ≤ p)]
+variable [Fact (1 ≤ p)]
+
+/-- If the `Lᵖ` seminorm of the orbit of each vector `x` is at most `C ‖x‖` with `C < ∞`, then the
+orbits of the operator field are given by a bounded operator into `Lᵖ` of norm at most `C`. Neither
+space need be complete. The orbits are almost everywhere strongly measurable, since otherwise their
+seminorms are infinite. -/
+theorem exists_clm_coeFn_ae_eq_of_forall_eLpNorm_le {A : S → X →L[𝕜] Y} {C : ℝ≥0∞} (hC : C ≠ ∞)
+    (hA : ∀ x, eLpNorm (fun s ↦ A s x) p μ ≤ C * ‖x‖ₑ) :
+    ∃ D : X →L[𝕜] Lp Y p μ, (∀ x, D x =ᵐ[μ] fun s ↦ A s x) ∧ ‖D‖ₑ ≤ C := by
+  have hp : p ≠ 0 := (one_pos.trans_le Fact.out).ne'
+  have hfin (x : X) : C * ‖x‖ₑ ≠ ∞ := ENNReal.mul_ne_top hC eNorm_ne_top
+  have hmem (x : X) : MemLp (fun s ↦ A s x) p μ :=
+    (memLp_iff_eLpNorm_of_ne_zero hp).2 ((hA x).trans_lt (hfin x).lt_top)
+  have hbound (x : X) : ‖orbitLp A hmem x‖ ≤ C.toReal * ‖x‖ := by
+    rw [orbitLp_apply, Lp.norm_toLp]
+    simpa only [ENNReal.toReal_mul, toReal_eNorm] using ENNReal.toReal_mono (hfin x) (hA x)
+  refine ⟨(orbitLp A hmem).mkContinuous C.toReal hbound, coeFn_orbitLp A hmem, ?_⟩
+  rw [← ofReal_norm]
+  exact ENNReal.ofReal_le_of_le_toReal
+    ((orbitLp A hmem).mkContinuous_norm_le ENNReal.toReal_nonneg hbound)
+
+variable [CompleteSpace X] [CompleteSpace Y]
 
 /-- The bounded orbit map of an operator field all of whose orbits belong to Lᵖ.
 The measure is arbitrary, and the exponent may be infinity. -/

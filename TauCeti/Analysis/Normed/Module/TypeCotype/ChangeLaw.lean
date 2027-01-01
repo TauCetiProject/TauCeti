@@ -85,27 +85,23 @@ theorem exists_lawNorm_le_mul_of_cot_lt_top (hν : SymmetricLaw 𝕜 id ν) (hu 
     ⟨q.toReal, (ENNReal.ofReal_toReal (hqr.trans ENNReal.ofReal_lt_top).ne).symm⟩
   have ha := ENNReal.one_le_ofReal.mp hq
   have har := (ENNReal.ofReal_lt_ofReal_iff'.mp hqr).1
-  have hp' := (hpr.trans_lt ENNReal.ofReal_lt_top).ne
   have hK := hu.momentBound_mul_div (E := E) ha har.le
   let B := ENNReal.ofReal (4 * Real.exp 1 * (r / a)) *
     ENNReal.ofReal (a ^ (1 / a) * lorentzEmbeddingConstant a r) *
     cot E u (.ofReal a) (.ofReal a) * eLpNorm id (.ofReal r) ν
-  let D := ENNReal.LpAddConst p * ENNReal.ofReal (johnNirenbergFactor a p.toReal)
-  have hBD : B * D ≠ ∞ := by
-    have hadd := ENNReal.LpAddConst_lt_top p
+  have hB : B ≠ ∞ := by
     have hm := hr.eLpNorm_ne_top
-    unfold B D
+    unfold B
     finiteness
-  refine ⟨(B * D).toNNReal, ?_⟩
+  obtain ⟨D, hD⟩ := hu.exists_forall_momentBound (p := .ofReal a) ENNReal.ofReal_ne_top hp
+  refine ⟨B.toNNReal * D, ?_⟩
   intro ι _ x
-  rw [ENNReal.coe_toNNReal hBD, mul_assoc]
+  rw [ENNReal.coe_mul, ENNReal.coe_toNNReal hB, mul_assoc]
   have h₁ : lawNorm ν (.ofReal r) x ≤ B * lawNorm u (.ofReal a) x := by
     simpa only [B, ENNReal.ofNNReal_toNNReal, ENNReal.coe_toNNReal hC.ne] using
       lawNorm_le_mul_of_cot_le_of_momentBound hν hu ha har (ENNReal.coe_toNNReal hC.ne).ge
         le_rfl hK x
   refine (lawNorm_mono_exponent hpr x).trans (h₁.trans (mul_le_mul' le_rfl ?_))
-  simpa only [D, ENNReal.ofReal_toReal hp'] using
-    hu.lawNorm_le_LpAddConst_mul_johnNirenbergFactor_mul (zero_lt_one.trans_le ha)
-      (ENNReal.toReal_pos hp hp') x
+  simpa only [lawNorm_def] using (hD E).eLpNorm_sum_smul_le x
 
 end TauCeti.TypeCotype

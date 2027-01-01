@@ -180,8 +180,7 @@ theorem eLpNorm_four_sq_le_of_finrank_eq_two (hE : finrank ℝ E = 2) {u : E →
       hu.continuous.aestronglyMeasurable
   have hholder : ∫⁻ x, ‖u x‖ₑ * ‖fderiv ℝ u x‖ₑ ≤
       eLpNorm u 2 volume * eLpNorm (fderiv ℝ u) 2 volume :=
-    lintegral_enorm_mul_enorm_le hu.continuous.aestronglyMeasurable
-      (hu.continuous_fderiv one_ne_zero).aestronglyMeasurable
+    lintegral_enorm_mul_enorm_le (f := u) (g := fderiv ℝ u)
   rw [← ENNReal.pow_le_pow_left_iff two_ne_zero, ← pow_mul, h4, sq]
   exact (b.lintegral_eNorm_pow_four_le hc hu).trans
     (mul_le_mul' ((hfac 0).trans hholder) ((hfac 1).trans hholder))
