@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basis
 public import TauCeti.Algebra.HopfAlgebra.Milnor.Basic
 public import TauCeti.Algebra.Module.GradedModule.Basis
+public import TauCeti.Algebra.Module.GradedModule.KoszulTwist.Algebra
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
 
 /-!
@@ -16,8 +17,9 @@ import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
 Let `p` be an odd prime. Milnor showed that the dual of the Steenrod algebra at `p` is, as an
 algebra, `Λ(τ₀, τ₁, …) ⊗ 𝔽_p[ξ₁, ξ₂, …]`, with `τₙ` in degree `2 pⁿ - 1` and `ξₙ` in degree
 `2 (pⁿ - 1)`. This file constructs this graded algebra over any commutative ring `R`, for any
-natural number `p`; the coproduct, for which `p` has to be the characteristic of `R`, is the subject
-of `TauCeti.Algebra.HopfAlgebra.Milnor.OddPrime.Coalgebra`.
+natural number `p`. The coproduct is the subject of
+`TauCeti.Algebra.HopfAlgebra.Milnor.OddPrime.Coalgebra`; it gives a coalgebra structure when `p` is
+the exponential characteristic of `R`.
 
 The elements `ξₙ` have even degree, so they commute with everything, and the graded tensor product
 of the two factors is the ordinary one. The polynomial factor is the Milnor Hopf algebra
@@ -31,11 +33,14 @@ of the two factors is the ordinary one. The polynomial factor is the Milnor Hopf
 * `TauCeti.OddPrimeMilnorHopfAlgebra.lift`: the universal property.
 * `TauCeti.OddPrimeMilnorHopfAlgebra.toMilnor`: the projection to `R[ξ₁, ξ₂, …]` which annihilates
   the `τₙ`.
-* `TauCeti.OddPrimeMilnorHopfAlgebra.signInvolution`: the involution which is `(-1) ^ n` in degree
-  `n`.
 * `TauCeti.OddPrimeMilnorHopfAlgebra.basis`: the monomial basis `τ_{s₁} ⋯ τ_{sₘ} ∏ ξₛ₊₁ ^ c s`.
 * `TauCeti.OddPrimeMilnorHopfAlgebra.grading`: the grading, with the instance that it makes the
   algebra a graded algebra.
+
+The sign involution of this graded algebra, which is `(-1) ^ n` in degree `n`, is
+`TauCeti.InternalGrading.koszulTwistAlgEquiv (grading R p) 1`. Its values on the generators are
+`TauCeti.OddPrimeMilnorHopfAlgebra.koszulTwist_tau` and
+`TauCeti.OddPrimeMilnorHopfAlgebra.koszulTwist_ofMilnor`, stated for the underlying linear map.
 
 ## References
 
@@ -122,8 +127,19 @@ theorem tau_mul_self (n : ℕ) : (tau n * tau n : OddPrimeMilnorHopfAlgebra R p)
 /-- The generators `τₙ` anticommute. -/
 theorem tau_add_mul_swap (m n : ℕ) :
     (tau m * tau n + tau n * tau m : OddPrimeMilnorHopfAlgebra R p) = 0 := by
-  simpa only [map_add, map_mul, map_zero] using! congrArg (ofExterior R p)
+  simpa only [map_add, map_mul, map_zero, ofExterior_ι_single] using congrArg (ofExterior R p)
     (ExteriorAlgebra.ι_add_mul_swap (Finsupp.single m (1 : R)) (Finsupp.single n 1))
+
+/-- Induction on elements, as sums of products `y s` with `y` in `Λ(τ₀, τ₁, …)` and `s` in
+`R[ξ₁, ξ₂, …]`. -/
+@[elab_as_elim]
+theorem inductionOn_tmul {P : OddPrimeMilnorHopfAlgebra R p → Prop}
+    (x : OddPrimeMilnorHopfAlgebra R p) (tmul : ∀ y s, P (ofExterior R p y * ofMilnor R p s))
+    (add : ∀ x y, P x → P y → P (x + y)) : P x := by
+  obtain ⟨z, rfl⟩ := (tensorEquiv R p).symm.surjective x
+  induction z with
+  | add y z hy hz => exact map_add (tensorEquiv R p).symm y z ▸ add _ _ hy hz
+  | tmul y s => exact tensorEquiv_symm_tmul y s ▸ tmul y s
 
 /-- Induction on elements, as sums of products `τ_{i₁} ⋯ τ_{iₘ} s` with `s` in
 `R[ξ₁, ξ₂, …]`. -/
@@ -131,11 +147,9 @@ theorem tau_add_mul_swap (m n : ℕ) :
 theorem induction {P : OddPrimeMilnorHopfAlgebra R p → Prop}
     (ofMilnor : ∀ s, P (ofMilnor R p s)) (tau_mul : ∀ n x, P x → P (tau n * x))
     (add : ∀ x y, P x → P y → P (x + y)) (x : OddPrimeMilnorHopfAlgebra R p) : P x := by
-  obtain ⟨z, rfl⟩ := (tensorEquiv R p).symm.surjective x
-  induction z with
-  | add y z hy hz => exact map_add (tensorEquiv R p).symm y z ▸ add _ _ hy hz
+  induction x using inductionOn_tmul with
+  | add x y hx hy => exact add _ _ hx hy
   | tmul y s =>
-    rw [tensorEquiv_symm_tmul]
     induction y using CliffordAlgebra.left_induction generalizing s with
     | algebraMap r => simpa [Algebra.algebraMap_eq_smul_one] using ofMilnor (r • s)
     | add y z hy hz => simpa only [map_add, add_mul] using add _ _ (hy s) (hz s)
@@ -185,12 +199,17 @@ theorem lift_ofMilnor (s : MilnorHopfAlgebra R p) :
   simp [lift]
 
 @[simp]
+theorem lift_ofExterior (x : ExteriorAlgebra R (ℕ →₀ R)) :
+    lift f t ht hc (ofExterior R p x) = ExteriorAlgebra.lift R ⟨t, ht⟩ x := by
+  simp [lift]
+
+@[simp]
 theorem lift_tau (n : ℕ) : lift f t ht hc (tau n) = t (Finsupp.single n 1) := by
-  simp [lift, tau]
+  rw [← ofExterior_ι_single, lift_ofExterior, ExteriorAlgebra.lift_ι_apply]
 
 end Lift
 
-/-! ### The projection to the polynomial algebra, and the sign involution -/
+/-! ### The projection to the polynomial algebra -/
 
 variable (R p) in
 /-- The projection to `R[ξ₁, ξ₂, …]` which annihilates the exterior generators `τₙ`. -/
@@ -204,32 +223,6 @@ theorem toMilnor_tau (n : ℕ) : toMilnor R p (tau n) = 0 := by
 @[simp]
 theorem toMilnor_ofMilnor (s : MilnorHopfAlgebra R p) : toMilnor R p (ofMilnor R p s) = s := by
   rw [toMilnor, lift_ofMilnor, AlgHom.id_apply]
-
-variable (R p) in
-/-- The sign involution of the graded algebra, which is `(-1) ^ n` in degree `n`: it fixes the
-`ξₙ` and changes the signs of the `τₙ`. -/
-noncomputable def signInvolution :
-    OddPrimeMilnorHopfAlgebra R p →ₐ[R] OddPrimeMilnorHopfAlgebra R p :=
-  lift (ofMilnor R p) (-(ofExterior R p).toLinearMap ∘ₗ ExteriorAlgebra.ι R)
-    (fun m ↦ by simp [← map_mul]) fun _ _ ↦ (commute_ofMilnor _ _).symm
-
-@[simp]
-theorem signInvolution_tau (n : ℕ) :
-    signInvolution R p (tau n) = (-tau n : OddPrimeMilnorHopfAlgebra R p) := by
-  rw [signInvolution, lift_tau]
-  simp [ofExterior_ι_single]
-
-@[simp]
-theorem signInvolution_ofMilnor (s : MilnorHopfAlgebra R p) :
-    signInvolution R p (ofMilnor R p s) = ofMilnor R p s := by
-  rw [signInvolution, lift_ofMilnor]
-
-@[simp]
-theorem toMilnor_signInvolution (x : OddPrimeMilnorHopfAlgebra R p) :
-    toMilnor R p (signInvolution R p x) = toMilnor R p x := by
-  have h : (toMilnor R p).comp (signInvolution R p) = toMilnor R p :=
-    algHom_ext (by simp) (by ext; simp)
-  exact AlgHom.congr_fun h x
 
 /-! ### The monomial basis -/
 
@@ -308,10 +301,10 @@ theorem basis_mem_grading (a : Finset ℕ × (ℕ →₀ ℕ)) :
 
 /-- The part of degree `n` is spanned by the monomials of degree `n`. -/
 theorem grading_eq_span (n : ℤ) :
-    grading R p n = Submodule.span R (basis R p '' {a | degree p a = n}) := by
-  refine Submodule.ext fun x ↦ ?_
-  rw [(basis R p).mem_span_image, mem_grading_iff]
-  simp [Set.subset_def]
+    grading R p n = Submodule.span R (basis R p '' {a | degree p a = n}) :=
+  (basis R p).eq_span_image_fiber_of_mem
+    (ℳ := (InternalGrading.ofBasis (basis R p) (degree p)).piece)
+    (InternalGrading.basis_mem_ofBasis_piece _ _) n
 
 private theorem basis_mul_basis_mem (a b : Finset ℕ × (ℕ →₀ ℕ)) :
     basis R p a * basis R p b ∈ grading R p (degree p a + degree p b) := by
@@ -360,6 +353,42 @@ theorem ofMilnor_xi_mem_grading (n : ℕ) :
   | succ n =>
     simpa [basis_apply, degree_def] using
       basis_mem_grading (R := R) (p := p) (∅, Finsupp.single n 1)
+
+/-! ### The sign involution -/
+
+/-- The sign automorphisms of the grading fix `R[ξ₁, ξ₂, …]`, which is in even degrees. -/
+@[simp]
+theorem koszulTwist_ofMilnor (n : ℤ) (s : MilnorHopfAlgebra R p) :
+    (InternalGrading.ofDecomposition (grading R p)).koszulTwist n (ofMilnor R p s) =
+      ofMilnor R p s := by
+  have h : (InternalGrading.koszulTwistAlgEquiv (grading R p) n).toAlgHom.comp (ofMilnor R p) =
+      ofMilnor R p := MilnorHopfAlgebra.algHom_ext fun k ↦ by
+    rw [AlgHom.comp_apply, AlgEquiv.toAlgHom_apply,
+      InternalGrading.koszulTwistAlgEquiv_apply_of_mem _ n (ofMilnor_xi_mem_grading _),
+      mul_left_comm, Int.negOnePow_two_mul, one_smul]
+  simpa using AlgHom.congr_fun h s
+
+/-- The sign automorphisms of the grading act on `τₖ`, which has odd degree, by `(-1) ^ n`. -/
+@[simp]
+theorem koszulTwist_tau (n : ℤ) (k : ℕ) :
+    (InternalGrading.ofDecomposition (grading R p)).koszulTwist n (tau k) =
+      n.negOnePow • (tau k : OddPrimeMilnorHopfAlgebra R p) := by
+  rw [← InternalGrading.koszulTwistAlgEquiv_apply,
+    InternalGrading.koszulTwistAlgEquiv_apply_of_mem _ n (tau_mem_grading k), mul_sub, mul_one,
+    mul_left_comm, Int.negOnePow_sub, Int.negOnePow_two_mul, one_mul]
+
+/-- The projection to `R[ξ₁, ξ₂, …]` is invariant under the sign automorphisms. -/
+@[simp]
+theorem toMilnor_koszulTwist (n : ℤ) (x : OddPrimeMilnorHopfAlgebra R p) :
+    toMilnor R p ((InternalGrading.ofDecomposition (grading R p)).koszulTwist n x) =
+      toMilnor R p x := by
+  induction x using induction with
+  | ofMilnor s => rw [koszulTwist_ofMilnor]
+  | tau_mul k x _ =>
+    rw [← InternalGrading.koszulTwistAlgEquiv_apply, map_mul, map_mul, map_mul,
+      InternalGrading.koszulTwistAlgEquiv_apply, koszulTwist_tau, Units.smul_def, map_zsmul,
+      toMilnor_tau, smul_zero, zero_mul, zero_mul]
+  | add x y hx hy => rw [map_add, map_add, map_add, hx, hy]
 
 end OddPrimeMilnorHopfAlgebra
 

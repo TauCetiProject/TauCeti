@@ -184,6 +184,12 @@ def ofLinearEquiv : A ⊗[R] B ≃ₗ[R] BraidedTensorProduct R 𝒜 ℬ χ wher
     (r • x).toTensorProduct = r • x.toTensorProduct :=
   toTensorProduct_of 𝒜 ℬ χ _
 
+/-- The underlying tensor of a finite sum is the sum of the underlying tensors. -/
+@[simp] theorem toTensorProduct_sum {ι : Type*} (s : Finset ι)
+    (f : ι → BraidedTensorProduct R 𝒜 ℬ χ) :
+    (∑ i ∈ s, f i).toTensorProduct = ∑ i ∈ s, (f i).toTensorProduct :=
+  map_sum (ofLinearEquiv 𝒜 ℬ χ).symm f s
+
 /-- Form the pure tensor `a ⊗ₜ b` inside `BraidedTensorProduct R 𝒜 ℬ χ`. -/
 def tmul (a : A) (b : B) : BraidedTensorProduct R 𝒜 ℬ χ := of 𝒜 ℬ χ (a ⊗ₜ[R] b)
 

@@ -22,12 +22,11 @@ to Milnor's coproduct. For `P^i P^j` this is a statement about `𝔽_p[ξ₁, ξ
 `P^(i + 1) Q₀ = Q₀ P^(i + 1) + Q₁ P^i`, the one for `P^(i + 1) β P^j` follows from it on multiplying
 by `Q₁`.
 
-The elements `Q₀ = β` and `Qₖ₊₁ = P^(p^k) Qₖ - Qₖ P^(p^k)` of `A` are mapped to the functionals dual
-to the `τₖ`.
+The elements `Q₀ = β` and `Qₖ₊₁ = P^(p^k) Qₖ - Qₖ P^(p^k)` of `A`
+(`TauCeti.OddPrimeSteenrodAlgebra.milnorPrimitive`) are mapped to the functionals dual to the `τₖ`.
 
 ## Main definitions
 
-* `TauCeti.OddPrimeSteenrodAlgebra.milnorPrimitive`: the elements `Qₖ` of the Steenrod algebra.
 * `TauCeti.OddPrimeSteenrodAlgebra.toMilnorDual`: the homomorphism to the dual of the Milnor Hopf
   algebra.
 
@@ -47,24 +46,7 @@ namespace TauCeti
 
 namespace OddPrimeSteenrodAlgebra
 
-variable (p : ℕ)
-
-/-- **Milnor's primitive elements** of the Steenrod algebra at an odd prime, defined by `Q₀ = β` and
-`Qₖ₊₁ = P^(p^k) Qₖ - Qₖ P^(p^k)`. -/
-noncomputable def milnorPrimitive : ℕ → OddPrimeSteenrodAlgebra p
-  | 0 => bockstein
-  | k + 1 => reducedPower (p ^ k) * milnorPrimitive k - milnorPrimitive k * reducedPower (p ^ k)
-
-@[simp]
-theorem milnorPrimitive_zero : milnorPrimitive p 0 = bockstein := by
-  rw [milnorPrimitive]
-
-/-- Milnor's recursion `Qₖ₊₁ = P^(p^k) Qₖ - Qₖ P^(p^k)`. -/
-theorem milnorPrimitive_succ (k : ℕ) : milnorPrimitive p (k + 1) =
-    reducedPower (p ^ k) * milnorPrimitive p k - milnorPrimitive p k * reducedPower (p ^ k) := by
-  rw [milnorPrimitive]
-
-variable [Fact p.Prime]
+variable (p : ℕ) [Fact p.Prime]
 
 open OddPrimeMilnorHopfAlgebra in
 /-- **Milnor's homomorphism** from the Steenrod algebra at an odd prime to the dual of the Milnor

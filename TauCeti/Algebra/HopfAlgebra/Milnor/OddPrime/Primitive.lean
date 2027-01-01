@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.CliffordAlgebra.Contraction
 public import TauCeti.Algebra.HopfAlgebra.Milnor.OddPrime.Coalgebra
 public import TauCeti.Algebra.HopfAlgebra.Milnor.ReducedPower
-import Mathlib.LinearAlgebra.CliffordAlgebra.Contraction
 
 /-!
 # Milnor's primitives in the dual of the odd-primary Milnor Hopf algebra
@@ -74,76 +74,71 @@ noncomputable def contraction (k : ℕ) :
     (CliffordAlgebra.contractLeft (Finsupp.basisSingleOne.coord k)).rTensor _ ∘ₗ
       (tensorEquiv R p).toLinearMap
 
+/-- The contraction `∂/∂τₖ` is the contraction of the exterior factor. -/
+theorem contraction_ofExterior_mul_ofMilnor (k : ℕ) (y : ExteriorAlgebra R (ℕ →₀ R))
+    (s : MilnorHopfAlgebra R p) :
+    contraction R p k (ofExterior R p y * ofMilnor R p s) =
+      ofExterior R p (CliffordAlgebra.contractLeft (Finsupp.basisSingleOne.coord k) y) *
+        ofMilnor R p s := by
+  simp only [contraction, LinearMap.comp_apply, AlgEquiv.toLinearMap_apply,
+    ← tensorEquiv_symm_tmul, AlgEquiv.apply_symm_apply, LinearMap.rTensor_tmul]
+
 @[simp]
 theorem contraction_ofMilnor (k : ℕ) (s : MilnorHopfAlgebra R p) :
     contraction R p k (ofMilnor R p s) = 0 := by
-  simp [contraction]
+  simpa using contraction_ofExterior_mul_ofMilnor k 1 s
 
-/-- The contraction `∂/∂τₖ` is an antiderivation. -/
+@[simp]
+theorem contraction_one (k : ℕ) : contraction R p k 1 = 0 := by
+  rw [← map_one (ofMilnor R p), contraction_ofMilnor]
+
+/-- The antiderivation rule for `∂/∂τₖ` on a product `τₙ x`: its value is `x - τₙ ∂x/∂τₖ` if
+`n = k`, and `-τₙ ∂x/∂τₖ` otherwise. -/
 theorem contraction_tau_mul (k n : ℕ) (x : OddPrimeMilnorHopfAlgebra R p) :
     contraction R p k (tau n * x) = (if n = k then x else 0) - tau n * contraction R p k x := by
-  obtain ⟨z, rfl⟩ := (tensorEquiv R p).symm.surjective x
-  induction z with
-  | add y z hy hz =>
-    simp only [map_add, mul_add, hy, hz]
+  induction x using inductionOn_tmul with
+  | add x y hx hy =>
+    simp only [map_add, mul_add, hx, hy]
     split_ifs <;> abel
   | tmul y s =>
-    have h : tau n * (tensorEquiv R p).symm (y ⊗ₜ s) = (tensorEquiv R p).symm
-        ((ExteriorAlgebra.ι R (Finsupp.single n 1) * y) ⊗ₜ s) := by
-      simp [← ofExterior_ι_single, mul_assoc]
-    rw [h]
-    simp only [contraction, LinearMap.comp_apply, AlgEquiv.toLinearMap_apply,
-      AlgEquiv.apply_symm_apply, LinearMap.rTensor_tmul, ExteriorAlgebra.ι]
-    rw [CliffordAlgebra.contractLeft_ι_mul, TensorProduct.sub_tmul, map_sub]
-    congr 1
-    · obtain rfl | h := eq_or_ne n k <;> simp [*]
-    · simp [← ofExterior_ι_single, mul_assoc]
+    rw [← mul_assoc, ← ofExterior_ι_single, ← map_mul, contraction_ofExterior_mul_ofMilnor,
+      contraction_ofExterior_mul_ofMilnor, ExteriorAlgebra.ι, CliffordAlgebra.contractLeft_ι_mul]
+    obtain rfl | h := eq_or_ne n k <;> simp [*, sub_mul, mul_assoc]
 
 @[simp]
 theorem contraction_tau (k n : ℕ) :
     contraction R p k (tau n) = if n = k then 1 else 0 := by
-  have h : contraction R p k 1 = 0 := by
-    rw [← map_one (ofMilnor R p), contraction_ofMilnor]
-  rw [← mul_one (tau n), contraction_tau_mul, h, mul_zero, sub_zero]
+  rw [← mul_one (tau n), contraction_tau_mul, contraction_one, mul_zero, sub_zero]
 
 /-- The contraction `∂/∂τₖ` is linear over `R[ξ₁, ξ₂, …]`. -/
 theorem contraction_ofMilnor_mul (k : ℕ) (s : MilnorHopfAlgebra R p)
     (x : OddPrimeMilnorHopfAlgebra R p) :
     contraction R p k (ofMilnor R p s * x) = ofMilnor R p s * contraction R p k x := by
-  induction x using induction with
-  | ofMilnor t => simp [← map_mul]
-  | tau_mul n x hx =>
-    rw [(commute_ofMilnor s (tau n)).left_comm, contraction_tau_mul, hx, contraction_tau_mul,
-      mul_sub, (commute_ofMilnor s (tau n)).left_comm]
-    simp
+  induction x using inductionOn_tmul with
   | add x y hx hy => simp only [map_add, mul_add, hx, hy]
+  | tmul y t =>
+    rw [(commute_ofMilnor s _).left_comm, ← map_mul, contraction_ofExterior_mul_ofMilnor,
+      contraction_ofExterior_mul_ofMilnor, (commute_ofMilnor s _).left_comm, ← map_mul]
 
 /-- The contraction `∂/∂τₖ` squares to zero. -/
 theorem contraction_contraction (k : ℕ) (x : OddPrimeMilnorHopfAlgebra R p) :
     contraction R p k (contraction R p k x) = 0 := by
-  induction x using induction with
-  | ofMilnor t => simp
-  | tau_mul n x hx =>
-    rw [contraction_tau_mul, map_sub, contraction_tau_mul, hx]
-    split_ifs <;> simp
-  | add x y hx hy => simp only [map_add, hx, hy, add_zero]
+  induction x using inductionOn_tmul with
+  | add x y hx hy => rw [map_add, map_add, hx, hy, add_zero]
+  | tmul y s =>
+    rw [contraction_ofExterior_mul_ofMilnor, contraction_ofExterior_mul_ofMilnor,
+      CliffordAlgebra.contractLeft_contractLeft, map_zero, zero_mul]
 
 /-- The contractions `∂/∂τₖ` anticommute. -/
 theorem contraction_add_swap (k l : ℕ) (x : OddPrimeMilnorHopfAlgebra R p) :
     contraction R p k (contraction R p l x) + contraction R p l (contraction R p k x) = 0 := by
-  induction x using induction with
-  | ofMilnor t => simp
-  | tau_mul n x hx =>
-    rw [contraction_tau_mul, map_sub, contraction_tau_mul, contraction_tau_mul, map_sub,
-      contraction_tau_mul]
-    have h : tau n * contraction R p k (contraction R p l x) +
-      tau n * contraction R p l (contraction R p k x) = 0 := by rw [← mul_add, hx, mul_zero]
-    rw [apply_ite (contraction R p k), apply_ite (contraction R p l), map_zero, map_zero]
-    refine Eq.trans ?_ h
-    abel
+  induction x using inductionOn_tmul with
   | add x y hx hy =>
     simp only [map_add]
     rw [add_add_add_comm, hx, hy, add_zero]
+  | tmul y s =>
+    simp only [contraction_ofExterior_mul_ofMilnor]
+    rw [CliffordAlgebra.contractLeft_comm, map_neg, neg_mul, neg_add_cancel]
 
 variable [ExpChar R p]
 
@@ -164,6 +159,10 @@ theorem primitive_ofMilnor (k : ℕ) (s : MilnorHopfAlgebra R p) :
   simp [primitive_apply]
 
 @[simp]
+theorem primitive_one (k : ℕ) : (primitive R p k).ofConv 1 = 0 := by
+  rw [primitive_apply, contraction_one, map_zero]
+
+@[simp]
 theorem primitive_tau_mul (k n : ℕ) (x : OddPrimeMilnorHopfAlgebra R p) :
     (primitive R p k).ofConv (tau n * x) = if n = k then Coalgebra.counit (R := R) x else 0 := by
   rw [primitive_apply, contraction_tau_mul, map_sub, counit_mul, counit_tau, zero_mul, sub_zero,
@@ -174,20 +173,17 @@ theorem primitive_tau (k n : ℕ) :
     (primitive R p k).ofConv (tau n) = if n = k then 1 else 0 := by
   simpa using primitive_tau_mul (R := R) (p := p) k n 1
 
-private theorem counit_xi_pow (i k : ℕ) :
-    Coalgebra.counit (R := R) (xi i ^ p ^ k : MilnorHopfAlgebra R p) = if i = 0 then 1 else 0 := by
-  cases i with
-  | zero => simp
-  | succ i => simp [Bialgebra.counit_pow, (expChar_pos R p).ne']
-
 /-- The functional `Qₖ` is odd. -/
-private theorem primitive_signInvolution (k : ℕ) (x : OddPrimeMilnorHopfAlgebra R p) :
-    (primitive R p k).ofConv (signInvolution R p x) = -(primitive R p k).ofConv x := by
+private theorem primitive_koszulTwistAlgEquiv (k : ℕ) (x : OddPrimeMilnorHopfAlgebra R p) :
+    (primitive R p k).ofConv (InternalGrading.koszulTwistAlgEquiv (grading R p) 1 x) =
+      -(primitive R p k).ofConv x := by
   induction x using induction with
   | ofMilnor t => simp
   | tau_mul n x _ =>
-    rw [map_mul, signInvolution_tau, neg_mul, map_neg, primitive_tau_mul, primitive_tau_mul,
-      counit_eq_counit_toMilnor, toMilnor_signInvolution, ← counit_eq_counit_toMilnor]
+    rw [map_mul, InternalGrading.koszulTwistAlgEquiv_apply, koszulTwist_tau, Int.negOnePow_one,
+      Units.neg_smul, one_smul, neg_mul, map_neg, primitive_tau_mul, primitive_tau_mul,
+      counit_eq_counit_toMilnor, InternalGrading.koszulTwistAlgEquiv_apply, toMilnor_koszulTwist,
+      ← counit_eq_counit_toMilnor]
   | add x y hx hy => simp only [map_add, hx, hy, neg_add]
 
 /-- The functional `x ↦ Qₖ(τₙ x)` is the unit of the convolution product for `n = k`, and zero
@@ -210,13 +206,13 @@ theorem primitive_mul_apply (k : ℕ) (φ : ConvolutionDual R (OddPrimeMilnorHop
   | tau_mul n x hx =>
     have h (q : ℕ × ℕ) : WithConv.toConv ((primitive R p k).ofConv ∘ₗ
         LinearMap.mulLeft R (ofMilnor R p (xi q.1 ^ p ^ q.2)) ∘ₗ
-          (signInvolution R p).toLinearMap) =
+          (InternalGrading.koszulTwistAlgEquiv (grading R p) 1).toLinearMap) =
         if q.1 = 0 then (-1 : R) • primitive R p k else 0 := by
       refine WithConv.ext (LinearMap.ext fun y ↦ ?_)
       rw [WithConv.ofConv_toConv, LinearMap.comp_apply, LinearMap.comp_apply,
-        LinearMap.mulLeft_apply, AlgHom.toLinearMap_apply, primitive_apply,
+        LinearMap.mulLeft_apply, AlgEquiv.toLinearMap_apply, primitive_apply,
         contraction_ofMilnor_mul, counit_mul, counit_ofMilnor, ← primitive_apply,
-        primitive_signInvolution, counit_xi_pow]
+        primitive_koszulTwistAlgEquiv, MilnorHopfAlgebra.counit_xi_pow]
       split_ifs <;> simp
     rw [convMul_tau_mul, toConv_primitive_comp_mulLeft_tau, sum_congr rfl fun q _ ↦ by rw [h q],
       sum_eq_single_of_mem (0, n) (by simp) fun q hq hne ↦ ?_, ite_eq_left rfl, smul_mul_assoc,

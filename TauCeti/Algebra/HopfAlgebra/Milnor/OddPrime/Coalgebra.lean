@@ -22,10 +22,11 @@ coproduct on `C = Λ(τ₀, τ₁, …) ⊗ R[ξ₁, ξ₂, …]` is given by
 * `Δ τₙ = τₙ ⊗ 1 + ∑_{i + j = n} ξᵢ ^ p ^ j ⊗ τⱼ`,
 
 where `ξ₀ = 1`. It is multiplicative for the Koszul-signed product
-`(a ⊗ b) (c ⊗ d) = (-1) ^ (|b| |c|) (a c ⊗ b d)` on `C ⊗ C`, and not for the ordinary product: for
-the latter `Δ τₙ` would not square to zero. The signs disappear from the coalgebra axioms, which
-only concern the underlying modules. So `C` is a coalgebra in the usual sense, and its linear dual
-is an associative algebra under convolution. The conjugation of `C` is not constructed here.
+`(a ⊗ b) (c ⊗ d) = (-1) ^ (|b| |c|) (a c ⊗ b d)` on `C ⊗ C`, and, unless `2 = 0` in `R`, not for
+the ordinary product: for the latter `Δ τₙ` would not square to zero. The signs disappear from the
+coalgebra axioms, which only concern the underlying modules. So `C` is a coalgebra in the usual
+sense, and its linear dual is an associative algebra under convolution. The conjugation of `C` is
+not constructed here.
 
 ## Main definitions
 
@@ -77,9 +78,6 @@ private theorem ofMilnor_basis_mem (c : ℕ →₀ ℕ) :
   · simp [degree_def, Finsupp.mul_sum, mul_left_comm]
   · simp [basis_apply]
 
-private theorem koszul_even (m n : ℤ) : χ (2 * m) n = 1 := by
-  simp [koszulBichar_apply, mul_assoc, zpow_mul]
-
 /-- Elements of `R[ξ₁, ξ₂, …]` in the second factor have even degree, and so give no sign. -/
 private theorem tmul_ofMilnor_mul_tmul (s : MilnorHopfAlgebra R p)
     (a c d : OddPrimeMilnorHopfAlgebra R p) :
@@ -91,7 +89,7 @@ private theorem tmul_ofMilnor_mul_tmul (s : MilnorHopfAlgebra R p)
   | mem s hs =>
     obtain ⟨e, rfl⟩ := hs
     rw [BraidedTensorProduct.tmul_mul_tmul_of_mem_left 𝒞 𝒞 χ _ (ofMilnor_basis_mem e),
-      show χ _ = 1 from AddChar.ext _ _ (koszul_even _), map_one, GradedAlgHom.coe_one, id_eq]
+      koszulBichar_two_mul, map_one, GradedAlgHom.coe_one, id_eq]
 
 /-- Elements of `R[ξ₁, ξ₂, …]` in the first factor have even degree, and so give no sign. -/
 private theorem tmul_mul_ofMilnor_tmul (s : MilnorHopfAlgebra R p)
@@ -105,8 +103,8 @@ private theorem tmul_mul_ofMilnor_tmul (s : MilnorHopfAlgebra R p)
     obtain ⟨e, rfl⟩ := hs
     rw [BraidedTensorProduct.tmul_mul_tmul_of_mem_right 𝒞 𝒞 χ _ _ (ofMilnor_basis_mem e),
       show BraidedTensorProduct.rightRescaleChar χ _ = 1 from AddChar.ext _ _ fun j ↦ by
-        rw [BraidedTensorProduct.rightRescaleChar_apply, koszulBichar_comm, koszul_even,
-          one_apply], map_one, GradedAlgHom.coe_one, id_eq]
+        rw [BraidedTensorProduct.rightRescaleChar_apply, koszulBichar_comm,
+          koszulBichar_two_mul, one_apply], map_one, GradedAlgHom.coe_one, id_eq]
 
 /-- The two terms `τₙ ⊗ 1` and `s ⊗ τₖ` of the coproducts of the exterior generators anticommute. -/
 private theorem tau_cross (n k : ℕ) (s : MilnorHopfAlgebra R p) :
@@ -299,6 +297,19 @@ private theorem gradedComul_apply (x : OddPrimeMilnorHopfAlgebra R p) :
     gradedComul R p x = comulAlgHom R p x := by
   rw [gradedComul, GradedAlgHom.coe_ofAdjoinRangeEqTop]
 
+/-- **Milnor's coproduct** `Δ τₙ = τₙ ⊗ 1 + ∑_{i + j = n} ξᵢ ^ p ^ j ⊗ τⱼ`, in the signed tensor
+square. -/
+@[simp]
+theorem gradedComul_tau (n : ℕ) : gradedComul R p (tau n) = tau n ⊠ 1 +
+    ∑ q ∈ antidiagonal n, ofMilnor R p (xi q.1 ^ p ^ q.2) ⊠ tau q.2 := by
+  rw [gradedComul_apply, comulAlgHom_tau]
+
+/-- **Milnor's coproduct** `Δ ξₙ = ∑_{i + j = n} ξᵢ ^ p ^ j ⊗ ξⱼ`, in the signed tensor square. -/
+@[simp]
+theorem gradedComul_ofMilnor_xi (n : ℕ) : gradedComul R p (ofMilnor R p (xi n)) =
+    ∑ q ∈ antidiagonal n, ofMilnor R p (xi q.1 ^ p ^ q.2) ⊠ ofMilnor R p (xi q.2) := by
+  rw [gradedComul_apply, comulAlgHom_xi]
+
 /-! ### The counit -/
 
 variable (R p) in
@@ -320,25 +331,25 @@ private theorem augmentRight_comp_comul :
     (BraidedTensorProduct.augmentRight 𝒞 𝒞 χ (counitAlgHom R p) counitAlgHom_eq_zero_of_mem).comp
       (gradedComul R p).toAlgHom = .id R _ := by
   refine algHom_ext (fun n ↦ ?_) (MilnorHopfAlgebra.algHom_ext fun n ↦ ?_)
-  · simp [gradedComul_apply, comulAlgHom_tau, counitAlgHom_apply]
-  · rw [AlgHom.comp_apply, AlgHom.comp_apply, GradedAlgHom.coe_toAlgHom, gradedComul_apply,
-      comulAlgHom_xi, map_sum, sum_eq_single_of_mem (n + 1, 0) (by simp) fun q hq hne ↦ ?_]
+  · simp [counitAlgHom_apply]
+  · rw [AlgHom.comp_apply, AlgHom.comp_apply, GradedAlgHom.coe_toAlgHom,
+      gradedComul_ofMilnor_xi, map_sum,
+      sum_eq_single_of_mem (n + 1, 0) (by simp) fun q hq hne ↦ ?_]
     · simp
     · have hq2 : q.2 ≠ 0 := fun h ↦ hne (Prod.ext (by simpa [h] using mem_antidiagonal.mp hq) h)
       simp [counitAlgHom_apply, hq2]
 
 /-- Moving an element of odd degree `m` past `x` gives the sign involution. -/
-private theorem rescale_eq_signInvolution {m : ℤ} (hm : Odd m) (x : OddPrimeMilnorHopfAlgebra R p) :
-    GradedAlgebra.rescale 𝒞 (χ m) x = signInvolution R p x := by
-  have h : (GradedAlgebra.rescale 𝒞 (χ m)).toAlgHom = signInvolution R p :=
-    algHom_ext (fun n ↦ by
-      have : Odd (m * (2 * (p : ℤ) ^ n - 1)) := hm.mul (by simp)
-      simp [GradedAlgebra.rescale_of_mem 𝒞 _ (tau_mem_grading n), this.neg_one_zpow])
-      (MilnorHopfAlgebra.algHom_ext fun n ↦ by
-        rw [AlgHom.comp_apply, AlgHom.comp_apply, GradedAlgHom.coe_toAlgHom,
-          GradedAlgebra.rescale_of_mem 𝒞 _ (ofMilnor_xi_mem_grading _), koszulBichar_comm,
-          koszul_even, one_smul, signInvolution_ofMilnor])
-  exact AlgHom.congr_fun h x
+private theorem rescale_eq_koszulTwistAlgEquiv {m : ℤ} (hm : Odd m)
+    (x : OddPrimeMilnorHopfAlgebra R p) :
+    GradedAlgebra.rescale 𝒞 (χ m) x = InternalGrading.koszulTwistAlgEquiv 𝒞 1 x := by
+  induction x using DirectSum.Decomposition.inductionOn 𝒞 with
+  | zero => simp only [map_zero]
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | @homogeneous i x =>
+    rw [GradedAlgebra.rescale_coe, InternalGrading.koszulTwistAlgEquiv_apply_of_mem 𝒞 1 x.property,
+      koszulBichar_apply, Int.cast_smul_eq_zsmul, ← Units.smul_def, one_mul, zpow_mul,
+      hm.neg_one_zpow, Int.negOnePow_def]
 
 /-! ### The coalgebra structure -/
 
@@ -392,10 +403,8 @@ private theorem augmentLeft_comp_comul :
     (BraidedTensorProduct.augmentLeft 𝒞 𝒞 χ (counitAlgHom R p) counitAlgHom_eq_zero_of_mem).comp
       (gradedComul R p).toAlgHom = .id R _ := by
   refine algHom_ext (fun n ↦ ?_) (MilnorHopfAlgebra.algHom_ext fun n ↦ ?_)
-  · simpa [gradedComul_apply, comulAlgHom_tau, counitAlgHom_apply] using
-      sum_counit (R := R) (p := p) n tau
-  · simpa [gradedComul_apply, comulAlgHom_xi, counitAlgHom_apply] using
-      sum_counit (n + 1) fun n ↦ ofMilnor R p (xi n)
+  · simpa [counitAlgHom_apply] using sum_counit (R := R) (p := p) n tau
+  · simpa [counitAlgHom_apply] using sum_counit (n + 1) fun n ↦ ofMilnor R p (xi n)
 
 /-- **The coalgebra structure of the odd-primary Milnor Hopf algebra.** The comultiplication is
 `TauCeti.OddPrimeMilnorHopfAlgebra.gradedComul` on underlying tensors, and the counit annihilates
@@ -459,9 +468,8 @@ theorem comul_one :
 @[simp]
 theorem comul_tau (n : ℕ) : Coalgebra.comul (R := R) (tau n : OddPrimeMilnorHopfAlgebra R p) =
     tau n ⊗ₜ 1 + ∑ q ∈ antidiagonal n, ofMilnor R p (xi q.1 ^ p ^ q.2) ⊗ₜ tau q.2 := by
-  rw [← toTensorProduct_gradedComul, gradedComul_apply, comulAlgHom_tau]
-  simp only [← BraidedTensorProduct.ofLinearEquiv_symm_apply, map_add, map_sum]
-  simp only [BraidedTensorProduct.ofLinearEquiv_symm_apply,
+  rw [← toTensorProduct_gradedComul, gradedComul_tau]
+  simp only [BraidedTensorProduct.toTensorProduct_add, BraidedTensorProduct.toTensorProduct_sum,
     BraidedTensorProduct.toTensorProduct_tmul]
 
 /-- The coproduct extends that of `R[ξ₁, ξ₂, …]`. -/
@@ -478,18 +486,17 @@ theorem comul_ofMilnor (s : MilnorHopfAlgebra R p) :
   | tmul x y => simp
 
 /-- The coproduct of `τₙ x` on ordinary tensors: moving `τⱼ` past the first factor of `Δ x` gives
-the signs of the involution `signInvolution`. -/
+the signs of the involution `InternalGrading.koszulTwistAlgEquiv (grading R p) 1`. -/
 theorem comul_tau_mul (n : ℕ) (x : OddPrimeMilnorHopfAlgebra R p) :
     Coalgebra.comul (R := R) (tau n * x) =
       (LinearMap.mulLeft R (tau n)).rTensor _ (Coalgebra.comul (R := R) x) +
         ∑ q ∈ antidiagonal n, TensorProduct.map
           (LinearMap.mulLeft R (ofMilnor R p (xi q.1 ^ p ^ q.2)) ∘ₗ
-            (signInvolution R p).toLinearMap)
+            (InternalGrading.koszulTwistAlgEquiv 𝒞 1).toLinearMap)
           (LinearMap.mulLeft R (tau q.2)) (Coalgebra.comul (R := R) x) := by
   rw [← toTensorProduct_gradedComul, map_mul, ← toTensorProduct_gradedComul x,
-    gradedComul_apply (tau n), comulAlgHom_tau, add_mul, sum_mul]
-  simp only [← BraidedTensorProduct.ofLinearEquiv_symm_apply, map_add, map_sum]
-  simp only [BraidedTensorProduct.ofLinearEquiv_symm_apply,
+    gradedComul_tau, add_mul, sum_mul]
+  simp only [BraidedTensorProduct.toTensorProduct_add, BraidedTensorProduct.toTensorProduct_sum,
     BraidedTensorProduct.toTensorProduct_tmul_one_mul]
   congr 1
   refine sum_congr rfl fun q _ ↦ ?_
@@ -497,7 +504,7 @@ theorem comul_tau_mul (n : ℕ) (x : OddPrimeMilnorHopfAlgebra R p) :
   | add y z hy hz => simp only [mul_add, BraidedTensorProduct.toTensorProduct_add, map_add, hy, hz]
   | tmul a b =>
     rw [BraidedTensorProduct.tmul_mul_tmul_of_mem_left 𝒞 𝒞 χ _ (tau_mem_grading q.2),
-      rescale_eq_signInvolution (by simp)]
+      rescale_eq_koszulTwistAlgEquiv (by simp)]
     simp
 
 section Convolution
@@ -520,7 +527,7 @@ theorem convMul_tau_mul (φ ψ : WithConv (OddPrimeMilnorHopfAlgebra R p →ₗ[
       (WithConv.toConv (φ.ofConv ∘ₗ LinearMap.mulLeft R (tau n)) * ψ).ofConv x +
         ∑ q ∈ antidiagonal n, (WithConv.toConv (φ.ofConv ∘ₗ
           LinearMap.mulLeft R (ofMilnor R p (xi q.1 ^ p ^ q.2)) ∘ₗ
-            (signInvolution R p).toLinearMap) *
+            (InternalGrading.koszulTwistAlgEquiv 𝒞 1).toLinearMap) *
             WithConv.toConv (ψ.ofConv ∘ₗ LinearMap.mulLeft R (tau q.2))).ofConv x := by
   simp only [LinearMap.convMul_apply, comul_tau_mul, map_add, map_sum,
     LinearMap.rTensor, TensorProduct.map_map, LinearMap.comp_id]
