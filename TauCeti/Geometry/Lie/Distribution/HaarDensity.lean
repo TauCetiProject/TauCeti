@@ -10,8 +10,11 @@ public import TauCeti.RepresentationTheory.Compact.Convolution
 public import TauCeti.RepresentationTheory.Continuous.Representative
 public import TauCeti.RepresentationTheory.GFinite
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import TauCeti.Geometry.Lie.Basic
+import TauCeti.Geometry.Manifold.Algebra.StoneWeierstrass
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Complete
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.ManifoldFamily
+import TauCeti.MeasureTheory.Function.AEEqOfIntegral.Separating
 import TauCeti.MeasureTheory.Integral.LocallyConvex.Basic
 import TauCeti.RepresentationTheory.Compact.HeckeAlgebra.Action
 
@@ -36,6 +39,7 @@ irreducible types of `K`.
 ## Main results
 
 * `TauCeti.CompactlySupportedDistribution.haarDensity_mem_supportedOn`: it is supported on `K`.
+* `TauCeti.CompactlySupportedDistribution.haarDensity_injective`: it determines `a`.
 * `TauCeti.CompactlySupportedDistribution.delta_mul_haarDensity`,
   `TauCeti.CompactlySupportedDistribution.haarDensity_mul_delta`: its translates by elements of `K`.
 * `TauCeti.CompactlySupportedDistribution.haarDensity_mul_apply`,
@@ -116,6 +120,27 @@ theorem haarDensity_mem_supportedOn (a : C(K, ℂ)) :
   refine mem_supportedOn_iff.2 fun f hf ↦ ?_
   have h (k : K) : f k = 0 := image_eq_zero_of_notMem_tsupport (f := f) fun h ↦ hf h k.property
   simp [h]
+
+/-- **A continuous density `a` is determined by the distribution `a · dk`.** -/
+theorem haarDensity_injective : Function.Injective (haarDensity I K) := by
+  refine (injective_iff_map_eq_zero _).2 fun a ha ↦ DFunLike.coe_injective ?_
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  -- The restrictions of smooth functions separate points and are closed under conjugation.
+  let S : Submonoid C(K, ℂ) :=
+    { carrier := Set.range (restrict (I := I) (K := K))
+      one_mem' := ⟨1, by ext; simp [restrict_apply]⟩
+      mul_mem' := by
+        rintro _ _ ⟨f, rfl⟩ ⟨g, rfl⟩
+        exact ⟨f * g, by ext; simp [restrict_apply]⟩ }
+  rw [FunLike.coe_zero]
+  refine a.continuous.eq_zero_of_separatesPoints_of_forall_integral_mul_eq_zero
+    (μ := haarProb K) S ?_ (fun x y hxy ↦ ?_) ?_
+  · rintro _ ⟨f, rfl⟩
+    exact ⟨ContMDiffMap.conj f, by ext; simp [restrict_apply]⟩
+  · obtain ⟨f, hf⟩ := exists_contMDiffMap_apply_ne (I := I) (Subtype.coe_ne_coe.2 hxy)
+    exact ⟨_, ⟨f, rfl⟩, by simpa only [restrict_apply] using hf⟩
+  · rintro _ ⟨f, rfl⟩
+    simpa [restrict_apply, mul_comm] using congr($ha f)
 
 section Translation
 

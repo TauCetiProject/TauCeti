@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.MatrixHom
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.MultiplicativeMatrix
 public import TauCeti.RepresentationTheory.Langlands.LGroup.GeneralLinear
 public import TauCeti.RepresentationTheory.Langlands.LHom.Admissible
@@ -47,8 +48,12 @@ L-homomorphism `x ↦ diag(x ^ k₀, …, x ^ kₙ₋₁)` from `GL₁` to `GL_n
 
 * `TauCeti.Langlands.LHom.generalLinearContinuousMulEquiv_pointHom_apply`: the point homomorphism is
   `(t, w) ↦ (φ(t, w), w)`.
+* `TauCeti.Langlands.LHom.generalLinearHom_apply_of_cocycle_eq_one`: the matrix part if the cocycle
+  is trivial.
 * `TauCeti.Langlands.LHom.generalLinearHom_comp_apply`: the matrix part of a composite.
 * `TauCeti.Langlands.LHom.generalLinearHom_smul_apply`: the matrix part of a conjugate.
+* `TauCeti.Langlands.LHom.IsAdmissible.isSemisimple_generalLinearHom`: the matrix part of an
+  admissible L-homomorphism preserves semisimple matrices.
 * `TauCeti.Langlands.LHom.det_generalLinearHom_determinantZPow_apply`: `det ^ k` on points.
 * `TauCeti.Langlands.LHom.ofContinuousMonoidHom_comp`,
   `TauCeti.Langlands.LHom.comp_ofContinuousMonoidHom`,
@@ -114,9 +119,15 @@ theorem generalLinearHom_apply (x : GL (Fin n) E × W) :
 
 /-- The matrix part on `GL_n(E)` is given by the homomorphism of affine groups. -/
 theorem generalLinearHom_mk_one (t : GL (Fin n) E) :
-    φ.generalLinearHom (t, 1) =
-      pointsMulEquiv m (BialgHom.mapDomain φ.hom.hom ((pointsMulEquiv (R := E) n).symm t)) := by
-  rw [generalLinearHom_apply, φ.cocycle.apply_one, map_one, mul_one]
+    φ.generalLinearHom (t, 1) = GeneralLinear.matrixHom φ.hom.hom E t := by
+  rw [generalLinearHom_apply, φ.cocycle.apply_one, map_one, mul_one, GeneralLinear.matrixHom_apply]
+
+/-- **An L-homomorphism with trivial cocycle** has the matrix part `(t, w) ↦ f(t)`, where `f` is its
+homomorphism of affine groups on invertible matrices. -/
+theorem generalLinearHom_apply_of_cocycle_eq_one (h : φ.cocycle = 1) (x : GL (Fin n) E × W) :
+    φ.generalLinearHom x = GeneralLinear.matrixHom φ.hom.hom E x.1 := by
+  rw [generalLinearHom_apply, h, CrossedCocycle.one_apply, map_one, mul_one,
+    GeneralLinear.matrixHom_apply]
 
 /-- **The point homomorphism of an L-homomorphism between general linear groups** is
 `(t, w) ↦ (φ(t, w), w)`. -/
@@ -169,6 +180,24 @@ def detCharacter : W →ₜ* Eˣ :=
 theorem detCharacter_apply (w : W) :
     φ.detCharacter w = GeneralLinearGroup.det (φ.generalLinearHom (1, w)) := by
   simp [detCharacter]
+
+/-- **Admissible L-homomorphisms between general linear groups preserve semisimple matrices**: if
+`t` is semisimple, then so is `φ(t, w)` for every `w`. -/
+theorem IsAdmissible.isSemisimple_generalLinearHom {E : Type u} [Field E] [CharZero E]
+    [TopologicalSpace E] [IsTopologicalRing E]
+    {φ : LHom (1 : W →* Aut (GeneralLinear.coordinateHopfAlgebra E n))
+      (1 : W →* Aut (GeneralLinear.coordinateHopfAlgebra E m))} (hφ : φ.IsAdmissible)
+    {x : GL (Fin n) E × W} (hx : Module.End.IsSemisimple x.1.val.mulVecLin) :
+    Module.End.IsSemisimple (φ.generalLinearHom x).val.mulVecLin := by
+  have key {k : ℕ} (y : LGroup (1 : W →* Aut (GeneralLinear.coordinateHopfAlgebra E k)) E) :
+      LGroup.IsSemisimple y ↔ Module.End.IsSemisimple
+        (LGroup.generalLinearContinuousMulEquiv rfl E y).1.val.mulVecLin := by
+    rw [LGroup.isSemisimple_iff_of_map_right_eq_one (one_apply _),
+      GeneralLinear.isSemisimplePoint_iff_isSemisimple_toLin']
+    simp [GeneralLinear.pointsMulEquiv_apply, toLin'_apply']
+  have h := (key _).1 <| hφ.isSemisimple_pointHom
+    (x := (LGroup.generalLinearContinuousMulEquiv rfl E).symm x) ((key _).2 (by simpa using hx))
+  rwa [generalLinearContinuousMulEquiv_pointHom_apply, ContinuousMulEquiv.apply_symm_apply] at h
 
 /-! ### Homomorphisms from `W` -/
 
@@ -354,9 +383,10 @@ theorem exists_det_generalLinearHom_eq [IsDomain E]
     (φ.hom.hom.mapGroupLike (GeneralLinear.determinantGroupLike E m))
   refine ⟨k, fun t w ↦ ?_⟩
   have h : GeneralLinearGroup.det (φ.generalLinearHom (t, 1)) = GeneralLinearGroup.det t ^ k := by
-    rw [generalLinearHom_mk_one, ← GeneralLinear.characterValue_determinantGroupLike,
-      GroupLike.characterValue_mapDomain, hk, GroupLike.characterValue_zpow,
-      GeneralLinear.characterValue_determinantGroupLike, MulEquiv.apply_symm_apply]
+    rw [generalLinearHom_mk_one, GeneralLinear.matrixHom_apply,
+      ← GeneralLinear.characterValue_determinantGroupLike, GroupLike.characterValue_mapDomain, hk,
+      GroupLike.characterValue_zpow, GeneralLinear.characterValue_determinantGroupLike,
+      MulEquiv.apply_symm_apply]
   rw [detCharacter_apply, ← h, ← map_mul, ← map_mul, Prod.mk_mul_mk, mul_one, one_mul]
 
 /-! ### Powers of the determinant on the diagonal -/

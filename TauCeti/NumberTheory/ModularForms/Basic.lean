@@ -57,6 +57,9 @@ AINTLIB `LeanModularForms` project
   bundled as a linear map in the same way as Mathlib's `ModularForm.restrictₗ`.
 * `ModularForm.ofSlashInvariant`, `CuspForm.ofSlashInvariant`: a `Γ'`-form which is slash
   invariant under a group `Γ` all of whose cusps are cusps of `Γ'`, read as a form for `Γ`.
+* `CuspForm.normalizerSlashₗ`: the cusp-form counterpart of the normalizer slash.
+* `CuspForm.translateₗ`: translation as a complex-linear map on cusp forms.
+* `ModularForm.normalizerSlashₗ`: slash by a positive-determinant normalizer as an endomorphism.
 * `ModularForm.translateₗ`: translation by a positive-determinant element of `GL₂(ℝ)` as a
   `ℂ`-linear map.
 
@@ -565,7 +568,7 @@ theorem _root_.SlashInvariantForm.slash_action_eqn_of_det_pos {F : Type*} [FunLi
     ← _root_.zpow_neg, ← _root_.zpow_neg, neg_neg, neg_sub]
   ring
 
-/-! ### Translation by positive-determinant matrices -/
+/-! ### Translation and slash endomorphisms by positive-determinant matrices -/
 
 namespace ModularForm
 
@@ -575,21 +578,30 @@ variable {Γ : Subgroup (GL (Fin 2) ℝ)} {k : ℤ}
 noncomputable def translateₗ [Γ.HasDetOne] (g : GL (Fin 2) ℝ) (hg : 0 < g.det.val) :
     ModularForm Γ k →ₗ[ℂ] ModularForm (ConjAct.toConjAct g⁻¹ • Γ) k where
   toFun f := translate f g
-  map_add' f f' := by
-    ext z
-    -- `translate` is sealed; pass to the underlying slash action, whose additivity is public.
-    change ((⇑(f + f') : ℍ → ℂ) ∣[k] g) z =
-      (((⇑f : ℍ → ℂ) ∣[k] g) + ((⇑f' : ℍ → ℂ) ∣[k] g)) z
-    rw [FunLike.coe_add, SlashAction.add_slash]
-  map_smul' c f := by
-    ext z
-    -- As above; scalars commute with the slash since `0 < det g`.
-    change ((⇑(c • f) : ℍ → ℂ) ∣[k] g) z = (c • ((⇑f : ℍ → ℂ) ∣[k] g)) z
-    rw [FunLike.coe_smul, ModularForm.smul_slash_of_det_pos k hg]
+  map_add' f f' := DFunLike.coe_injective <| by
+    simp only [coe_translate, FunLike.coe_add, SlashAction.add_slash]
+  map_smul' c f := DFunLike.coe_injective <| by
+    simp only [coe_translate, FunLike.coe_smul, RingHom.id_apply,
+      ModularForm.smul_slash_of_det_pos k hg]
 
 lemma translateₗ_apply [Γ.HasDetOne] (g : GL (Fin 2) ℝ) (hg : 0 < g.det.val)
     (f : ModularForm Γ k) :
     translateₗ g hg f = translate f g := (rfl)
+
+/-- Slashing by a positive-determinant element of the normalizer of `Γ` defines a
+`ℂ`-linear endomorphism of `M_k(Γ)`. -/
+noncomputable def normalizerSlashₗ [Γ.HasDetOne] {g : GL (Fin 2) ℝ} (hdet : 0 < g.det.val)
+    (hn : g ∈ Subgroup.normalizer (Γ : Set (GL (Fin 2) ℝ))) :
+    Module.End ℂ (ModularForm Γ k) :=
+  (restrictₗ k ℂ (Subgroup.conjAct_pointwise_smul_eq_self (inv_mem hn)).ge).comp (translateₗ g hdet)
+
+/-- The normalizer slash endomorphism acts on the underlying function by the weight-`k` slash. -/
+@[simp]
+theorem coe_normalizerSlashₗ [Γ.HasDetOne] {g : GL (Fin 2) ℝ} (hdet : 0 < g.det.val)
+    (hn : g ∈ Subgroup.normalizer (Γ : Set (GL (Fin 2) ℝ))) (f : ModularForm Γ k) :
+    ⇑(normalizerSlashₗ hdet hn f) = ⇑f ∣[k] g := by
+  rw [normalizerSlashₗ, LinearMap.comp_apply, restrictₗ_apply, coe_restrict, translateₗ_apply]
+  exact coe_translate f g
 
 end ModularForm
 
@@ -706,6 +718,43 @@ lemma restrictₗ_injective (h : Γ' ≤ Γ) : Function.Injective (restrictₗ k
   restrict_injective h
 
 end restrictₗ
+
+/-- Translation by a positive-determinant matrix as a complex-linear map on cusp forms. The target
+level is written `(toConjAct g)⁻¹ • Γ`, the `simp`-normal form (`ConjAct.toConjAct_inv`) of the
+level `toConjAct g⁻¹ • Γ` of Mathlib's `translate`, so that `simp` can evaluate the map with
+`coe_translateₗ`. The map transports `translate` to that level with `mcast` along
+`ConjAct.toConjAct_inv`. -/
+noncomputable def translateₗ [Γ.HasDetOne] (g : GL (Fin 2) ℝ) (hg : 0 < g.det.val) :
+    CuspForm Γ k →ₗ[ℂ] CuspForm ((ConjAct.toConjAct g)⁻¹ • Γ) k where
+  toFun f := mcast rfl (translate f g) (by rw [ConjAct.toConjAct_inv])
+  map_add' f f' := by
+    ext z
+    simp only [mcast_apply, coe_translate, FunLike.coe_add, SlashAction.add_slash, Pi.add_apply]
+  map_smul' c f := by
+    ext z
+    simp only [mcast_apply, coe_translate, FunLike.coe_smul, RingHom.id_apply,
+      ModularForm.smul_slash_of_det_pos k hg, Pi.smul_apply]
+
+/-- Linear cusp-form translation acts on underlying functions by the weight-`k` slash. -/
+@[simp]
+theorem coe_translateₗ [Γ.HasDetOne] (g : GL (Fin 2) ℝ) (hg : 0 < g.det.val)
+    (f : CuspForm Γ k) : ⇑(translateₗ g hg f) = ⇑f ∣[k] g := by
+  ext z
+  simp only [translateₗ, LinearMap.coe_mk, AddHom.coe_mk, mcast_apply, coe_translate]
+
+/-- Slash by a positive-determinant normalizer as a complex-linear endomorphism of cusp forms. -/
+noncomputable def normalizerSlashₗ [Γ.HasDetOne] {g : GL (Fin 2) ℝ} (hdet : 0 < g.det.val)
+    (hn : g ∈ Subgroup.normalizer (Γ : Set (GL (Fin 2) ℝ))) : Module.End ℂ (CuspForm Γ k) :=
+  (restrictₗ k ℂ (by
+    rw [← ConjAct.toConjAct_inv]
+    exact (Subgroup.conjAct_pointwise_smul_eq_self (inv_mem hn)).ge)).comp (translateₗ g hdet)
+
+/-- The cusp-form normalizer endomorphism acts by the weight-`k` slash on functions. -/
+@[simp]
+theorem coe_normalizerSlashₗ [Γ.HasDetOne] {g : GL (Fin 2) ℝ} (hdet : 0 < g.det.val)
+    (hn : g ∈ Subgroup.normalizer (Γ : Set (GL (Fin 2) ℝ))) (f : CuspForm Γ k) :
+    ⇑(normalizerSlashₗ hdet hn f) = ⇑f ∣[k] g := by
+  rw [normalizerSlashₗ, LinearMap.comp_apply, restrictₗ_apply, coe_restrict, coe_translateₗ]
 
 /-- A cusp form for `Γ'` which is slash invariant under a group `Γ` every cusp of which is a
 cusp of `Γ'` is a cusp form for `Γ`; see `ModularForm.ofSlashInvariant` for why the cusp
