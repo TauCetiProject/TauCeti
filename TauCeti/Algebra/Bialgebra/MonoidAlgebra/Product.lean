@@ -29,6 +29,9 @@ This is generic monoid-algebra API used by the diagonalizable-group product calc
 * `TauCeti.MonoidAlgebra.prodTensorBialgEquiv`: the bialgebra isomorphism
   `R[G × H] ≃ₐc[R] R[G] ⊗[R] R[H]`.
 
+* `TauCeti.AddMonoidAlgebra.prodTensorBialgEquiv` gives the same equivalence for
+  additive monoids, including the Laurent coordinate rings of split tori.
+
 ## Main results
 
 * `MonoidAlgebra.mapDomainBialgHom_coprod_prodTensorBialgEquiv_symm_tmul`: under this
@@ -61,6 +64,9 @@ variable {G : Type v} {H : Type w} [Monoid G] [Monoid H]
 
 /-- **The monoid algebra of a product is the tensor product of monoid algebras**, as a bialgebra
 isomorphism. Its underlying linear equivalence is `(MonoidAlgebra.tensorEquiv R).symm`. -/
+@[to_additive (dont_translate := R) _root_.TauCeti.AddMonoidAlgebra.prodTensorBialgEquiv
+/-- The additive monoid algebra of a product is the tensor product of the two
+additive monoid algebras, as a bialgebra over the coefficient semiring. -/]
 noncomputable def prodTensorBialgEquiv :
     MonoidAlgebra R (G × H) ≃ₐc[R] MonoidAlgebra R G ⊗[R] MonoidAlgebra R H :=
   .ofAlgEquiv
@@ -76,16 +82,21 @@ theorem prodTensorBialgEquiv_symm_apply (x : MonoidAlgebra R G ⊗[R] MonoidAlge
   -- By definition, `prodTensorBialgEquiv` is the inverse of `tensorEquiv`.
   (rfl)
 
+-- Simplify before a monomial at an integer index expands as a Laurent polynomial.
 /-- The forward product bialgebra equivalence sends `single (g, h) r` to
 `single g 1 ⊗ₜ single h r`. -/
-@[simp]
+@[to_additive (dont_translate := R) (attr := simp, simp↓)
+  _root_.TauCeti.AddMonoidAlgebra.prodTensorBialgEquiv_single
+/-- A monomial indexed by a pair goes to a pure tensor of monomials. -/]
 theorem prodTensorBialgEquiv_single (p : G × H) (r : R) :
     prodTensorBialgEquiv R (single p r) = single p.1 1 ⊗ₜ[R] single p.2 r :=
   tensorEquiv_symm_single_eq_single_one_tmul p r
 
 /-- The inverse product bialgebra equivalence sends `single g r ⊗ₜ single h s` to
 `single (g, h) (r * s)`. -/
-@[simp]
+@[to_additive (dont_translate := R) (attr := simp, simp↓)
+  _root_.TauCeti.AddMonoidAlgebra.prodTensorBialgEquiv_symm_single_tmul_single
+/-- The inverse sends a pure tensor of monomials to the monomial indexed by the pair. -/]
 theorem prodTensorBialgEquiv_symm_single_tmul_single (g : G) (h : H) (r s : R) :
     (prodTensorBialgEquiv R).symm (single g r ⊗ₜ[R] single h s) = single (g, h) (r * s) :=
   tensorEquiv_single_tmul_single g r h s
