@@ -11,7 +11,7 @@ import Mathlib.LinearAlgebra.Matrix.Kronecker
 import Mathlib.RingTheory.Norm.Transitivity
 import TauCeti.LinearAlgebra.Matrix.Vec
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
-import TauCeti.RingTheory.Norm.RCLike
+import TauCeti.RingTheory.Norm.NormedField
 
 /-!
 # Two-sided multiplication of rectangular matrices and Lebesgue measure
@@ -72,7 +72,7 @@ theorem lintegral_comp_matrix_mul_mul {ι κ : Type*} [Fintype ι] [DecidableEq 
       ‖P.det‖ ^ (finrank ℝ 𝕜 * card κ) * ‖Q.det‖ ^ (finrank ℝ 𝕜 * card ι) := by
     rw [LinearMap.det_restrictScalars, LinearMap.det_conj, Matrix.toLin'_apply',
       Matrix.det_mulVecLin, det_kronecker, det_transpose,
-      TauCeti.RCLike.abs_algebraNorm_eq_norm_pow, norm_mul, norm_pow, norm_pow]
+      TauCeti.abs_algebraNorm_eq_norm_pow, norm_mul, norm_pow, norm_pow]
     ring
   have h_pos : 0 < ‖P.det‖ ^ (finrank ℝ 𝕜 * card κ) * ‖Q.det‖ ^ (finrank ℝ 𝕜 * card ι) := by
     positivity

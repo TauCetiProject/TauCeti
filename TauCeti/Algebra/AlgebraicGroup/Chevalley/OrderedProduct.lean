@@ -37,6 +37,11 @@ With primitive root operators, every parameter belongs to any integral subalgebr
 the entries of the product. This supplies polynomial coordinate recovery for closed root-product
 charts without division or restrictions on the value ring.
 
+## Main definitions
+
+* `TauCeti.DynkinType.ChevalleyDatum.rootProd`: the ordered product of root subgroup elements along
+  a list of roots.
+
 ## Main results
 
 * `TauCeti.DynkinType.ChevalleyDatum.list_prod_map_rootSubgroupPoints_inj_of_degree`: ordered
@@ -62,9 +67,89 @@ open TensorProduct TauCeti.UniversalEnvelopingAlgebra
 
 attribute [local instance high] Algebra.toModule
 
-universe v
+universe v w
 
 variable {t : DynkinType} {ht : t.Valid} (D : ChevalleyDatum t ht)
+
+/-- The ordered product of the root subgroups along a list of roots, with parameters `a`. -/
+noncomputable def rootProd (l : List (Fin t.numRoots)) (A : Type v) [CommRing A]
+    (a : Fin t.numRoots → A) : D.points A :=
+  (l.map fun γ => D.rootSubgroupPoints γ A (Multiplicative.ofAdd (a γ))).prod
+
+/-- The ordered product along `l` multiplies the elements `x_γ(a γ)` for `γ` in `l`. -/
+theorem rootProd_def (l : List (Fin t.numRoots)) (A : Type v) [CommRing A]
+    (a : Fin t.numRoots → A) :
+    D.rootProd l A a =
+      (l.map fun γ => D.rootSubgroupPoints γ A (Multiplicative.ofAdd (a γ))).prod :=
+  (rfl)
+
+/-- The ordered product along the empty list is trivial. -/
+@[simp]
+theorem rootProd_nil (A : Type v) [CommRing A] (a : Fin t.numRoots → A) :
+    D.rootProd [] A a = 1 := by
+  rw [rootProd_def, List.map_nil, List.prod_nil]
+
+/-- The first root of the list gives the leftmost factor. -/
+@[simp]
+theorem rootProd_cons (γ : Fin t.numRoots) (l : List (Fin t.numRoots)) (A : Type v) [CommRing A]
+    (a : Fin t.numRoots → A) :
+    D.rootProd (γ :: l) A a =
+      D.rootSubgroupPoints γ A (Multiplicative.ofAdd (a γ)) * D.rootProd l A a := by
+  rw [rootProd_def, List.map_cons, List.prod_cons, rootProd_def]
+
+/-- The ordered product along a concatenation is the product of the ordered products. -/
+@[simp]
+theorem rootProd_append (l₁ l₂ : List (Fin t.numRoots)) (A : Type v) [CommRing A]
+    (a : Fin t.numRoots → A) :
+    D.rootProd (l₁ ++ l₂) A a = D.rootProd l₁ A a * D.rootProd l₂ A a := by
+  simp only [rootProd_def, List.map_append, List.prod_append]
+
+/-- An ordered product lies in every subgroup containing the root subgroups along the list. -/
+theorem rootProd_mem {l : List (Fin t.numRoots)} {A : Type v} [CommRing A]
+    {H : Subgroup (D.points A)} (h : ∀ γ ∈ l, ∀ u, D.rootSubgroupPoints γ A u ∈ H)
+    (a : Fin t.numRoots → A) : D.rootProd l A a ∈ H := by
+  rw [rootProd_def]
+  exact H.list_prod_mem (List.forall_mem_map.mpr fun γ hγ => h γ hγ _)
+
+/-- An ordered product depends only on the parameters of the roots in the list. -/
+theorem rootProd_congr {l : List (Fin t.numRoots)} {A : Type v} [CommRing A]
+    {a b : Fin t.numRoots → A} (h : ∀ γ ∈ l, a γ = b γ) : D.rootProd l A a = D.rootProd l A b := by
+  rw [rootProd_def, rootProd_def]
+  exact congrArg List.prod (List.map_congr_left fun γ hγ => by rw [h γ hγ])
+
+/-- An ordered product with zero parameters is trivial. -/
+@[simp]
+theorem rootProd_zero (l : List (Fin t.numRoots)) (A : Type v) [CommRing A] :
+    D.rootProd l A 0 = 1 := by
+  simp [rootProd]
+
+/-- Ring homomorphisms map an ordered product to the ordered product at the images of the
+parameters. -/
+@[simp]
+theorem map_rootProd (l : List (Fin t.numRoots)) {A : Type v} {B : Type w} [CommRing A]
+    [CommRing B] (f : A →+* B) (a : Fin t.numRoots → A) :
+    (D.pointsPresentation A).map (D.pointsPresentation B) f (D.rootProd l A a) =
+      D.rootProd l B (f ∘ a) := by
+  simp only [rootProd, map_list_prod, List.map_map]
+  congr 1
+  refine List.map_congr_left fun γ _ => ?_
+  simp [D.map_rootSubgroupPoints]
+
+/-- An ordered product without repeated roots whose only nonzero parameter is at `γ` is the root
+subgroup element `x_γ(u)` if `γ` occurs in the list, and trivial otherwise. -/
+theorem rootProd_single (l : List (Fin t.numRoots)) (hl : l.Nodup) (A : Type v)
+    [CommRing A] (γ : Fin t.numRoots) (u : A) :
+    D.rootProd l A (Pi.single γ u) =
+      if γ ∈ l then D.rootSubgroupPoints γ A (Multiplicative.ofAdd u) else 1 := by
+  induction l with
+  | nil => simp
+  | cons δ l ih =>
+    rw [List.nodup_cons] at hl
+    rw [rootProd_cons, ih hl.2]
+    by_cases hδ : δ = γ
+    · subst hδ
+      simp [hl.1]
+    · simp [Ne.symm hδ, hδ]
 
 /-- **Uniqueness of ordered root products for a degree.** In the point group of any Chevalley
 datum, an ordered product of distinct root elements whose roots all have positive degree for one

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import TauCeti.Algebra.Module.Lattice.ZPowLattice
 public import TauCeti.LinearAlgebra.Pi
 import TauCeti.Algebra.Algebra.IsUnit
 
@@ -38,6 +39,8 @@ base change along any ring map `B → B'` for which `B'` also embeds in its coef
 
 * `TauCeti.pow_smul_mem_diagonalLattice_iff`: `ξ ^ m v ∈ μ(ξ) Bⁿ` exactly when `v` lies in the
   lattice of the cocharacter `μ - m`.
+* `TauCeti.diagonalLattice_eq_zpowLattice`: for finite `n`, the lattice of a cocharacter is the case
+  of the standard basis of `Module.Basis.zpowLattice`.
 * `TauCeti.fg_diagonalLattice`, `TauCeti.span_diagonalLattice`: the lattice of a cocharacter is
   finitely generated and spans `Kⁿ`.
 * `Submodule.monotone_latticeFiltration`: `Fil^m Λ ⊆ Fil^{m'} Λ` for `m ≤ m'`.
@@ -207,28 +210,25 @@ theorem pow_smul_mem_diagonalLattice_iff (hξ : IsUnit (algebraMap B K ξ))
     rw [← zpow_natCast, ← zpow_add, add_sub_cancel]
   rw [h₁, h₂, Units.val_mul, mul_assoc, Units.mul_right_inj]
 
+/-- For finite `n`, the lattice of a cocharacter is spanned by the vectors `ξ ^ kᵢ eᵢ`: it is the
+lattice `Module.Basis.zpowLattice` of the standard basis. -/
+theorem diagonalLattice_eq_zpowLattice [Finite n] (k : n → ℤ) (hξ : IsUnit (algebraMap B K ξ)) :
+    diagonalLattice k hξ = (Pi.basisFun K n).zpowLattice B hξ.unit k := by
+  ext v
+  rw [mem_diagonalLattice, Module.Basis.mem_zpowLattice]
+  refine forall_congr' fun i ↦ exists_congr fun b ↦ ?_
+  rw [Pi.basisFun_repr, Units.eq_inv_mul_iff_mul_eq, eq_comm]
+
 /-- The lattice of a cocharacter is finitely generated. -/
 theorem fg_diagonalLattice [Finite n] (k : n → ℤ) (hξ : IsUnit (algebraMap B K ξ)) :
-    (diagonalLattice k hξ).FG :=
-  Submodule.fg_pi fun _ ↦ Submodule.fg_span_singleton _
+    (diagonalLattice k hξ).FG := by
+  rw [diagonalLattice_eq_zpowLattice]
+  exact Module.Basis.fg_zpowLattice _ _ _
 
-/-- The lattice of a cocharacter spans `Kⁿ`: it contains `ξ ^ k_i e_i`, a unit multiple of the
-coordinate vector `e_i`. -/
+/-- The lattice of a cocharacter spans `Kⁿ`. -/
 theorem span_diagonalLattice [Finite n] (k : n → ℤ) (hξ : IsUnit (algebraMap B K ξ)) :
     Submodule.span K (diagonalLattice k hξ : Set (n → K)) = ⊤ := by
-  classical
-  refine eq_top_iff.mpr (((Pi.basisFun K n).unitsSMul fun i ↦ hξ.unit ^ k i).span_eq.ge.trans
-    (Submodule.span_le.mpr ?_))
-  rintro _ ⟨i, rfl⟩
-  have hmem : Pi.single i ((hξ.unit ^ k i : Kˣ) : K) ∈ diagonalLattice k hξ := by
-    rw [mem_diagonalLattice]
-    intro j
-    rcases eq_or_ne j i with rfl | hj
-    · exact ⟨1, by simp⟩
-    · exact ⟨0, by simp [hj]⟩
-  rw [Module.Basis.unitsSMul_apply, Pi.basisFun_apply, ← Pi.single_smul,
-    Units.smul_def, smul_eq_mul, mul_one]
-  exact Submodule.subset_span hmem
+  rw [diagonalLattice_eq_zpowLattice, Module.Basis.span_zpowLattice]
 
 end TauCeti
 

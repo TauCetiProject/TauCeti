@@ -37,12 +37,11 @@ example (h : FGModuleCat.of R R ⟶ FGModuleCat.of R R) :
     (simpleFunctorπ (FGModuleCat.of R R)).app (op (FGModuleCat.of R R)) h = 0 ↔
       h.hom.hom 1 ∈ maximalIdeal R := by
   -- `End B ≃ Rᵐᵒᵖ` sends `h` to `h 1`.
-  let φ := (FGModuleCat.endRingEquiv (FGModuleCat.of R R)).trans (RingEquiv.moduleEndSelf R).symm
+  let φ := (FGModuleCat.regularEnd R).symm
   rw [simpleFunctorπ_app_eq_zero_iff, mem_jacobsonRadical_iff_not_isIso, mem_maximalIdeal,
     mem_nonunits_iff, not_iff_not]
-  have hφ : φ (End.of h) = MulOpposite.op (h.hom.hom 1) := by
-    simp only [φ, RingEquiv.trans_apply, RingEquiv.moduleEndSelf_symm_apply]
-    rw [FGModuleCat.endRingEquiv_apply]
+  have hφ : φ (End.of h) = MulOpposite.op (h.hom.hom 1) :=
+    FGModuleCat.regularEnd_symm_apply _
   exact (isUnit_iff_isIso (End.of h)).symm.trans
     ((MulEquiv.isUnit_map φ).symm.trans (by rw [hφ, isUnit_op]))
 

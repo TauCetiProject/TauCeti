@@ -10,6 +10,7 @@ import TauCeti.AlgebraicGeometry.AlgebraicCycle.Principal.GenericFiber
 import TauCeti.AlgebraicGeometry.AlgebraicCycle.Principal.Norm
 import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Basic
 import TauCeti.Topology.LocallyFinite.Basic
+import TauCeti.AlgebraicGeometry.IdealSheaf.Noetherian
 
 /-!
 # Proper pushforward on Chow groups
@@ -93,9 +94,6 @@ private lemma map_component (j : F.ι) :
   let _ : g.image.Over (Spec (.of k)) := ⟨g.imageι ≫ Y ↘ Spec (.of k)⟩
   have : LocallyOfFiniteType (g.image ↘ Spec (.of k)) :=
     inferInstanceAs (LocallyOfFiniteType (g.imageι ≫ Y ↘ Spec (.of k)))
-  have : IsProper (g.toImage ≫ g.imageι) := by rw [g.toImage_imageι]; infer_instance
-  have : IsProper g.toImage := .of_comp _ g.imageι
-  have : IsLocallyNoetherian g.image := LocallyOfFiniteType.isLocallyNoetherian g.imageι
   let _ : (F.W j).Over (Spec (.of k)) := ⟨g ≫ Y ↘ Spec (.of k)⟩
   have : LocallyOfFiniteType (F.W j ↘ Spec (.of k)) :=
     inferInstanceAs (LocallyOfFiniteType (g ≫ Y ↘ Spec (.of k)))
@@ -204,6 +202,14 @@ lemma properPushforward_cycleClass (f : X ⟶ Y) [f.IsOver (Spec (.of k))] [IsPr
     (α : cyclesOfDimension X n) :
     properPushforward k f (cycleClass α) = cycleClass (cyclesMap k f α) :=
   lift_cycleClass _ _ α
+
+/-- Proper pushforward commutes with the identification of Chow groups in equal dimensions. -/
+@[simp]
+lemma properPushforward_congr (f : X ⟶ Y) [f.IsOver (Spec (.of k))] [IsProper f] {n n' : ℤ}
+    (h : n = n') (a : ChowGroup X n) :
+    properPushforward k f (congr h a) = congr h (properPushforward k f a) := by
+  subst h
+  simp
 
 /-- Proper pushforward along the identity is the identity. -/
 @[simp]

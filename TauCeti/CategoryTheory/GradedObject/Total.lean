@@ -15,13 +15,17 @@ import TauCeti.CategoryTheory.Monoidal.Cofan
 For a monoidal category `C` with coproducts and an additive monoid `I`, the total object
 `GradedObject.total I C` sends a graded object `X` to the coproduct `∐ᵢ Xᵢ` of its components.
 When tensoring on either side preserves coproducts indexed by `I`, the tensor product
-`(∐ᵢ Xᵢ) ⊗ (∐ⱼ Yⱼ)` is the coproduct of the `Xᵢ ⊗ Yⱼ`, and sending the summand `Xᵢ ⊗ Yⱼ` to the
+`(∐ᵢ Xᵢ) ⊗ (∐ⱼ Yⱼ)` is the coproduct of the `Xᵢ ⊗ Yⱼ`. Suppose in addition that the hypotheses of
+Mathlib's convolution monoidal structure on `GradedObject I C` hold; they include that tensoring on
+either side preserves the initial object, which the unit laws of convolution need and which is not
+a case of the preceding assumption. Then sending the summand `Xᵢ ⊗ Yⱼ` to the
 summand of degree `i + j` of `X ⊗ Y` makes the total object a lax monoidal functor from graded
 objects (with the convolution tensor product) to `C`; its unit is the inclusion of `𝟙_ C` in
 degree `0`. When `C` is braided and `I` is commutative, the functor is lax braided.
 
-Consequently a (commutative) monoid object in graded objects, such as a graded algebra, has a
-(commutative) monoid object as its total object, through `CategoryTheory.Functor.mapMon` and
+Consequently a (commutative) monoid object in graded objects, such as a graded algebra, has under
+these hypotheses a (commutative) monoid object as its total object, through
+`CategoryTheory.Functor.mapMon` and
 `CategoryTheory.Functor.mapCommMon`: this is the direct-sum algebra underlying a graded
 algebra.
 
@@ -256,7 +260,9 @@ private lemma total_right_unitality (X : GradedObject I C) :
 end Laws
 
 /-- The total object `X ↦ ∐ᵢ Xᵢ` is lax monoidal, when tensoring on either side preserves
-coproducts indexed by `I`. Its tensor map sends the summand `Xᵢ ⊗ Yⱼ` of `(∐ᵢ Xᵢ) ⊗ (∐ⱼ Yⱼ)` to
+coproducts indexed by `I` and the hypotheses of Mathlib's convolution monoidal structure on
+`GradedObject I C` hold, among them that tensoring on either side preserves the initial object.
+Its tensor map sends the summand `Xᵢ ⊗ Yⱼ` of `(∐ᵢ Xᵢ) ⊗ (∐ⱼ Yⱼ)` to
 the summand of degree `i + j` of `X ⊗ Y` (`ιTotal_tensorHom_ιTotal_total_μ`), and its unit is
 the inclusion of `𝟙_ C` in degree `0` (`total_ε`). -/
 -- A definition rather than an `instance` declaration, so that its body, which uses the private
@@ -303,7 +309,8 @@ variable [AddCommMonoid I] [BraidedCategory C]
   [∀ X₂, PreservesColimit (Functor.empty.{0} C) ((curriedTensor C).flip.obj X₂)]
   [∀ (X₁ X₂ X₃ X₄ : GradedObject I C), HasTensor₄ObjExt X₁ X₂ X₃ X₄]
 
-/-- When `C` is braided and `I` is commutative, the total object is lax braided: on the summand
+/-- Under the hypotheses of `totalLaxMonoidal`, when `C` is braided and `I` is commutative, the
+total object is lax braided: on the summand
 `Xᵢ ⊗ Yⱼ`, both composites are the braiding `Xᵢ ⊗ Yⱼ ≅ Yⱼ ⊗ Xᵢ` followed by the inclusion into
 degree `i + j`. -/
 instance totalLaxBraided : (total I C).LaxBraided where

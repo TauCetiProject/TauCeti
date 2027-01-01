@@ -71,8 +71,10 @@ and `y` has entries in `I` (`TauCeti.unitsMap_mapMatrix_leftCornerGL_eq_one_iff`
 * `TauCeti.leftCornerGL_one_mem`, `TauCeti.rightCornerGL_one_mem`: a subgroup that contains the
   elementary matrices of the last column, respectively the first row, contains the unipotent corner
   matrices `L(1, y)`, respectively `R(1, p)`.
-* `TauCeti.leftCornerGL_map`, `TauCeti.rightCornerGL_map`: compatibility with ring
-  homomorphisms, and `TauCeti.unitsMap_mapMatrix_leftCornerGL_eq_one_iff`,
+* `TauCeti.leftCornerGL_map`, `TauCeti.rightCornerGL_map`,
+  `TauCeti.generalLinearGroupMap_leftCornerGL`,
+  `TauCeti.generalLinearGroupMap_rightCornerGL`: compatibility with ring homomorphisms, and
+  `TauCeti.unitsMap_mapMatrix_leftCornerGL_eq_one_iff`,
   `TauCeti.unitsMap_mapMatrix_rightCornerGL_eq_one_iff`,
   `TauCeti.unitsMap_mapMatrix_leftCornerGL_mul_transvectionUnit_eq_one_iff`: the congruence
   conditions, and `TauCeti.leftCornerGL_mem_ker_map_quotientMk_iff`,
@@ -549,12 +551,32 @@ theorem leftCornerGL_map (f : A →+* B) (a : GL (Fin n) A) (y : Fin n → A) :
   ext i j
   induction i using Fin.lastCases <;> induction j using Fin.lastCases <;> simp
 
+/-- Over commutative rings, `L(f a, f y)` is the image of `L(a, y)` under
+`Matrix.GeneralLinearGroup.map f`: this is `leftCornerGL_map`, stated with
+`Matrix.GeneralLinearGroup.map`. -/
+@[simp]
+theorem generalLinearGroupMap_leftCornerGL {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
+    (a : GL (Fin n) R) (y : Fin n → R) :
+    GeneralLinearGroup.map f (leftCornerGL a y) =
+      leftCornerGL (GeneralLinearGroup.map f a) (f ∘ y) :=
+  (leftCornerGL_map f a y).symm
+
 /-- Applying a ring homomorphism to the entries of `R(b, p)` gives `R(f b, f p)`. -/
 theorem rightCornerGL_map (f : A →+* B) (b : GL (Fin n) A) (p : Fin n → A) :
     rightCornerGL (Units.map (f.mapMatrix (m := Fin n)).toMonoidHom b) (f ∘ p) =
       Units.map (f.mapMatrix (m := Fin (n + 1))).toMonoidHom (rightCornerGL b p) := by
   ext i j
   induction i using Fin.cases <;> induction j using Fin.cases <;> simp
+
+/-- Over commutative rings, `R(f b, f p)` is the image of `R(b, p)` under
+`Matrix.GeneralLinearGroup.map f`: this is `rightCornerGL_map`, stated with
+`Matrix.GeneralLinearGroup.map`. -/
+@[simp]
+theorem generalLinearGroupMap_rightCornerGL {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
+    (b : GL (Fin n) R) (p : Fin n → R) :
+    GeneralLinearGroup.map f (rightCornerGL b p) =
+      rightCornerGL (GeneralLinearGroup.map f b) (f ∘ p) :=
+  (rightCornerGL_map f b p).symm
 
 /-- `L(a, y)` is sent to the identity by a ring homomorphism `f` exactly when `a` is and `f`
 kills the entries of `y`. For the quotient map by an ideal `I`, this says that `L(a, y)` is

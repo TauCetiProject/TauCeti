@@ -34,6 +34,7 @@ torus, because all characters of `T` are defined over `k`. By
 ## Main results
 
 * `TauCeti.AbsoluteRootData.galoisAction_ofSplit`,
+  `TauCeti.AbsoluteRootData.basedGaloisAction_ofSplit`,
   `TauCeti.AbsoluteRootData.torusGaloisAction_ofSplit`,
   `TauCeti.AbsoluteRootData.splittingAction_ofSplit`: the actions of the Galois groups are trivial.
 
@@ -115,6 +116,14 @@ theorem splittingField_ofSplit : (ofSplit hH T Ψ b hroot hrefl).splittingField 
 @[simp]
 theorem galoisAction_ofSplit : (ofSplit hH T Ψ b hroot hrefl).galoisAction = 1 :=
   galoisAction_eq_one_of_split _ T.splitTorus_quotient
+
+/-- The Galois action on the based root datum of a split group, with values in the based
+automorphisms, is trivial. -/
+@[simp]
+theorem basedGaloisAction_ofSplit : (ofSplit hH T Ψ b hroot hrefl).basedGaloisAction = 1 :=
+  MonoidHom.ext fun σ ↦ Subtype.ext <| by
+    rw [coe_basedGaloisAction_apply, galoisAction_ofSplit, one_apply, one_apply,
+      OneMemClass.coe_one]
 
 /-- The absolute Galois group acts trivially on the root datum of a split maximal torus. -/
 @[simp]

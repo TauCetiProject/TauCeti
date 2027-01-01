@@ -22,10 +22,9 @@ assumptions on the ground fields, the group or the acted-on scheme.
 
 The action after base change is the native action transported by the monoidal
 pullback functor. Its orbit morphism is the pullback of the original one.
-Surjectivity and schematic dominance of the orbit factorization survive this
-flat base change; uniqueness of locally closed image factorizations then gives
-the comparison, and monomorphicity of the pulled-back inclusion gives
-equivariance.
+Locally closed scheme images commute with flat base change
+(`Scheme.Hom.exists_isPullback_locallyClosedImage`), which gives the comparison,
+and monomorphicity of the pulled-back inclusion gives equivariance.
 
 ## References
 
@@ -54,25 +53,31 @@ attribute [local instance] Functor.modObjObj
 local instance : IsLocallyNoetherian ((Over.pullback f).obj X).left :=
   LocallyOfFiniteType.isLocallyNoetherian ((Over.pullback f).obj X).hom
 
-private theorem isPullback_orbitProjection :
-    IsPullback ((Over.pullback f).map (orbitProjection G x)).left
-      (pullback.fst G.hom f) (pullback.fst (orbitToBase G x) f) (toOrbit G x) := by
-  simpa only [orbitOver, Over.mk_hom, orbitProjection_left] using
-    Over.isPullback_pullback_map_left f (orbitProjection G x)
+private theorem exists_isPullback_orbitι :
+    ∃ π : orbitScheme ((Over.pullback f).obj G)
+        (Functor.LaxMonoidal.ε (Over.pullback f) ≫ (Over.pullback f).map x) ⟶ orbitScheme G x,
+      IsPullback
+          (orbitι ((Over.pullback f).obj G)
+            (Functor.LaxMonoidal.ε (Over.pullback f) ≫ (Over.pullback f).map x))
+          π (pullback.fst X.hom f) (orbitι G x) ∧
+        IsPullback
+          (toOrbit ((Over.pullback f).obj G)
+            (Functor.LaxMonoidal.ε (Over.pullback f) ≫ (Over.pullback f).map x))
+          (pullback.fst G.hom f) π (toOrbit G x) := by
+  have : IsLocallyNoetherian X.left := LocallyOfFiniteType.isLocallyNoetherian X.hom
+  simp only [orbitι_def, toOrbit_def]
+  refine Scheme.Hom.exists_isPullback_locallyClosedImage _ _ ?_ _
+  rw [← (Over.pullback f).map_orbitMap G X x]
+  exact Over.isPullback_pullback_map_left f (orbitMap G x)
 
-local instance : Surjective ((Over.pullback f).map (orbitProjection G x)).left :=
-  MorphismProperty.of_isPullback (isPullback_orbitProjection f G x).flip inferInstance
-
-local instance : IsSchemeTheoreticallyDominant
-    ((Over.pullback f).map (orbitProjection G x)).left :=
-  IsSchemeTheoreticallyDominant.of_isPullback (isPullback_orbitProjection f G x).flip
-
-local instance : IsImmersion ((Over.pullback f).map (orbitInclusion G x)).left := by
-  have : IsImmersion (orbitInclusion G x).left := by
-    rw [orbitInclusion_left]
-    infer_instance
-  exact MorphismProperty.of_isPullback
-    (Over.isPullback_pullback_map_left f (orbitInclusion G x)).flip inferInstance
+private theorem isPullback_orbitToBase :
+    IsPullback (exists_isPullback_orbitι f G x).choose
+      (orbitToBase ((Over.pullback f).obj G)
+        (Functor.LaxMonoidal.ε (Over.pullback f) ≫ (Over.pullback f).map x))
+      (orbitToBase G x) f := by
+  simpa only [orbitToBase_def, Over.pullback_obj_hom] using
+    (exists_isPullback_orbitι f G x).choose_spec.1.flip.paste_vert
+      (IsPullback.of_hasPullback X.hom f)
 
 /-- Extending the ground field identifies the new orbit scheme with the pullback of
 the original orbit scheme, including any nonreduced structure. -/
@@ -80,13 +85,30 @@ def orbitBaseChangeIso :
     orbitScheme ((Over.pullback f).obj G)
         (Functor.LaxMonoidal.ε (Over.pullback f) ≫ (Over.pullback f).map x) ≅
       ((Over.pullback f).obj (orbitOver G x)).left :=
-  Scheme.Hom.locallyClosedImageIsoOfFactorization
-    (orbitMap ((Over.pullback f).obj G)
-      (Functor.LaxMonoidal.ε (Over.pullback f) ≫ (Over.pullback f).map x)).left _
-      ((Over.pullback f).map (orbitProjection G x)).left
-      ((Over.pullback f).map (orbitInclusion G x)).left (by
-        rw [← Over.comp_left, ← Functor.map_comp, orbitProjection_inclusion,
-          (Over.pullback f).map_orbitMap G X x])
+  (isPullback_orbitToBase f G x).isoPullback
+
+private theorem orbitBaseChangeIso_hom_fst :
+    (orbitBaseChangeIso f G x).hom ≫ pullback.fst (orbitToBase G x) f =
+      (exists_isPullback_orbitι f G x).choose :=
+  (isPullback_orbitToBase f G x).isoPullback_hom_fst
+
+/-- The comparison is an isomorphism over the extended ground field. -/
+@[reassoc (attr := simp)]
+theorem orbitBaseChangeIso_hom_snd :
+    (orbitBaseChangeIso f G x).hom ≫ pullback.snd (orbitToBase G x) f =
+      orbitToBase ((Over.pullback f).obj G)
+        (Functor.LaxMonoidal.ε (Over.pullback f) ≫ (Over.pullback f).map x) :=
+  (isPullback_orbitToBase f G x).isoPullback_hom_snd
+
+/-- The orbit immersions commute with the projection to the original ground field model. -/
+@[reassoc (attr := simp)]
+theorem orbitBaseChangeIso_hom_fst_ι :
+    (orbitBaseChangeIso f G x).hom ≫ pullback.fst (orbitToBase G x) f ≫ orbitι G x =
+      orbitι ((Over.pullback f).obj G)
+          (Functor.LaxMonoidal.ε (Over.pullback f) ≫ (Over.pullback f).map x) ≫
+        pullback.fst X.hom f := by
+  rw [← Category.assoc, orbitBaseChangeIso_hom_fst]
+  exact (exists_isPullback_orbitι f G x).choose_spec.1.w.symm
 
 /-- The field-extension comparison intertwines the orbit immersions. -/
 -- The pullback map simplifies before this left side; use this equation with rw.
@@ -95,8 +117,9 @@ theorem orbitBaseChangeIso_hom_inclusion :
     (orbitBaseChangeIso f G x).hom ≫ ((Over.pullback f).map (orbitInclusion G x)).left =
       orbitι ((Over.pullback f).obj G)
         (Functor.LaxMonoidal.ε (Over.pullback f) ≫ (Over.pullback f).map x) := by
-  rw [orbitBaseChangeIso, orbitι_def]
-  apply Scheme.Hom.locallyClosedImageIsoOfFactorization_hom_ι
+  apply pullback.hom_ext
+  · simp [orbitOver]
+  · simp [orbitOver, orbitToBase_def]
 
 /-- The inverse comparison respects the same ambient immersion. -/
 @[reassoc (attr := simp)]
@@ -114,34 +137,11 @@ theorem toOrbit_orbitBaseChangeIso_hom :
         (Functor.LaxMonoidal.ε (Over.pullback f) ≫ (Over.pullback f).map x) ≫
         (orbitBaseChangeIso f G x).hom =
       ((Over.pullback f).map (orbitProjection G x)).left := by
-  rw [orbitBaseChangeIso, toOrbit_def]
-  apply Scheme.Hom.toLocallyClosedImage_isoOfFactorization_hom
-
-/-- The orbit immersions commute with the projection to the original ground field model. -/
-@[reassoc (attr := simp)]
-theorem orbitBaseChangeIso_hom_fst_ι :
-    (orbitBaseChangeIso f G x).hom ≫ pullback.fst (orbitToBase G x) f ≫ orbitι G x =
-      orbitι ((Over.pullback f).obj G)
-          (Functor.LaxMonoidal.ε (Over.pullback f) ≫ (Over.pullback f).map x) ≫
-        pullback.fst X.hom f := by
-  have H := congrArg (fun a ↦ a ≫ pullback.fst X.hom f)
-    (orbitBaseChangeIso_hom_inclusion f G x)
-  simpa only [Category.assoc, Over.pullback_map_left, pullback.lift_fst,
-    orbitInclusion_left, orbitOver, Over.mk_hom] using H
-
-/-- The comparison is an isomorphism over the extended ground field. -/
-@[reassoc (attr := simp)]
-theorem orbitBaseChangeIso_hom_snd :
-    (orbitBaseChangeIso f G x).hom ≫ pullback.snd (orbitToBase G x) f =
-      orbitToBase ((Over.pullback f).obj G)
-        (Functor.LaxMonoidal.ε (Over.pullback f) ≫ (Over.pullback f).map x) := by
-  have H : (orbitBaseChangeIso f G x).hom ≫
-      ((Over.pullback f).obj (orbitOver G x)).hom =
-        orbitToBase ((Over.pullback f).obj G)
-          (Functor.LaxMonoidal.ε (Over.pullback f) ≫ (Over.pullback f).map x) := by
-    rw [← Over.w ((Over.pullback f).map (orbitInclusion G x)), ← Category.assoc,
-      orbitBaseChangeIso_hom_inclusion, orbitToBase_def]
-  simpa only [Over.pullback_obj_hom, orbitOver, Over.mk_hom] using H
+  have h := (exists_isPullback_orbitι f G x).choose_spec.2.w
+  rw [← orbitBaseChangeIso_hom_fst] at h
+  apply pullback.hom_ext
+  · simpa [orbitOver] using h
+  · simp [orbitOver]
 
 /-- The inverse field-extension comparison is also over the ground field. -/
 @[reassoc (attr := simp)]
@@ -234,9 +234,7 @@ theorem isPullback_orbitToBase_baseChange :
         (Functor.LaxMonoidal.ε (Over.pullback f) ≫ (Over.pullback f).map x))
       ((orbitBaseChangeIso f G x).hom ≫ pullback.fst (orbitToBase G x) f)
       f (orbitToBase G x) :=
-  (IsPullback.of_hasPullback (orbitToBase G x) f).flip.of_iso
-    (orbitBaseChangeIso f G x).symm (.refl _) (.refl _) (.refl _)
-    (by simp) (by simp) (by simp) (by simp)
+  orbitBaseChangeIso_hom_fst f G x ▸ (isPullback_orbitToBase f G x).flip
 
 /-- Extending the ground field gives a cartesian square relating the projections from the
 base-changed and original groups onto their orbit schemes. -/
@@ -247,8 +245,6 @@ theorem isPullback_toOrbit_baseChange :
       (pullback.fst G.hom f)
       ((orbitBaseChangeIso f G x).hom ≫ pullback.fst (orbitToBase G x) f)
       (toOrbit G x) :=
-  (isPullback_orbitProjection f G x).of_iso
-    (.refl _) (orbitBaseChangeIso f G x).symm (.refl _) (.refl _)
-    (by simp [Iso.comp_inv_eq]) (by simp) (by simp) (by simp)
+  orbitBaseChangeIso_hom_fst f G x ▸ (exists_isPullback_orbitι f G x).choose_spec.2
 
 end TauCeti.SchemeAction

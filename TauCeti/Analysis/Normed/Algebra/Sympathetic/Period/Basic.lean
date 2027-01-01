@@ -57,6 +57,8 @@ As `B_1 ≅ 𝕍¹`, the last sequence exhibits `B_m` as an iterated extension o
 * `TauCeti.SympatheticVectorSpace.bDeRhamPlusAction`,
   `TauCeti.SympatheticVectorSpace.bDeRhamPlusQuotientPowAction`,
   `TauCeti.SympatheticVectorSpace.bDeRhamAction`: the actions of `B_dR⁺(C)`.
+* `TauCeti.SympatheticVectorSpace.bDeRhamLocalizedAction`: the action of `B_dR(C)` on `B_dR`,
+  extending that of `B_dR⁺(C)`.
 * `TauCeti.SympatheticVectorSpace.bDeRhamPlusQuotientPowMul`: the map `B_m ⟶ B_{n + m}` given by
   multiplication by an element of `(ker θ)^n`.
 
@@ -395,6 +397,31 @@ theorem bDeRhamPlusResidue_bDeRhamPlusMap_powerBoundedAlgebraMap (Λ : Sympathet
   bDeRhamPlusResidue_bDeRhamPlusMap p
     (RingHom.ext fun y ↦ by simp [Algebra.algebraMap_ofSubsemiring_apply]) b
 
+/-- The image of the kernel of `θ` on `W(C°♭)[1/p]` under the structure map `C° → Λ°` generates the
+kernel of `θ` on `W(Λ°♭)[1/p]` as an ideal, so the structure map induces a map
+`B_dR(C) → B_dR(Λ)`. -/
+theorem map_ker_fontaineThetaInvertP_powerBoundedAlgebraMap (Λ : SympatheticAlgebra.{u, v} p C) :
+    (RingHom.ker (fontaineThetaInvertP (powerBoundedSubring C) p)).map
+        (Localization.awayNatCastMap p
+          (WittVector.map (PreTilt.map p (powerBoundedAlgebraMap Λ)))) =
+      RingHom.ker (fontaineThetaInvertP (powerBoundedSubring Λ) p) := by
+  obtain ⟨_, _, _⟩ := Λ.isPerfectoidTateRing_base
+  exact IsIntegralPerfectoid.map_ker_fontaineThetaInvertP p _
+
+/-- `B_dR(C) → B_dR(Λ)` is compatible with morphisms of sympathetic algebras. -/
+@[simp]
+theorem bDeRhamMap_bDeRhamMap_powerBoundedAlgebraMap {Λ Λ' : SympatheticAlgebra.{u, v} p C}
+    (f : Λ ⟶ Λ') (b : BDeRham (powerBoundedSubring C) p) :
+    bDeRhamMap p (powerBoundedMap f) (IsIntegralPerfectoid.map_ker_fontaineThetaInvertP p _)
+        (bDeRhamMap p (powerBoundedAlgebraMap Λ)
+          (map_ker_fontaineThetaInvertP_powerBoundedAlgebraMap Λ) b) =
+      bDeRhamMap p (powerBoundedAlgebraMap Λ')
+        (map_ker_fontaineThetaInvertP_powerBoundedAlgebraMap Λ') b := by
+  rw [← RingHom.comp_apply, ← bDeRhamMap_comp]
+  · simp_rw [powerBoundedMap_comp_powerBoundedAlgebraMap]
+  · rw [powerBoundedMap_comp_powerBoundedAlgebraMap]
+    exact map_ker_fontaineThetaInvertP_powerBoundedAlgebraMap Λ'
+
 /-- If `t` generates the kernel of `θ` on `B_dR⁺(C)`, then its image in `B_dR⁺(Λ)` is a
 nonzerodivisor, for every sympathetic algebra `Λ`. -/
 theorem isRegular_bDeRhamPlusMap_powerBoundedAlgebraMap
@@ -451,13 +478,14 @@ noncomputable def bDeRhamPlusQuotientPowAction (m : ℕ) :
     LinearMap.ext fun x ↦ by simp [add_mul]
 
 variable (p C) in
-/-- **The action of `B_dR⁺(C)` on `B_dR`** by natural endomorphisms. -/
-noncomputable def bDeRhamAction :
-    BDeRhamPlus (powerBoundedSubring C) p →+* End (bDeRham.{u, v} p C) where
+/-- **The action of `B_dR(C)` on `B_dR`** by natural endomorphisms: `b` acts on `B_dR(Λ)` as
+multiplication by its image under `B_dR(C) → B_dR(Λ)`. It extends the action of `B_dR⁺(C)`
+(`TauCeti.SympatheticVectorSpace.bDeRhamLocalizedAction_algebraMap`). -/
+noncomputable def bDeRhamLocalizedAction :
+    BDeRham (powerBoundedSubring C) p →+* End (bDeRham.{u, v} p C) where
   toFun b := .of
-    { app Λ := ModuleCat.ofHom (LinearMap.mulLeft ℚ_[p]
-        (algebraMap _ (BDeRham (powerBoundedSubring Λ) p)
-          (bDeRhamPlusMap p (powerBoundedAlgebraMap Λ) b)))
+    { app Λ := ModuleCat.ofHom (LinearMap.mulLeft ℚ_[p] (bDeRhamMap p (powerBoundedAlgebraMap Λ)
+        (map_ker_fontaineThetaInvertP_powerBoundedAlgebraMap Λ) b))
       naturality Λ Λ' f := by
         ext x
         simp }
@@ -465,6 +493,14 @@ noncomputable def bDeRhamAction :
   map_mul' a b := by ext; simp
   map_zero' := by ext; simp
   map_add' a b := by ext; simp [add_mul]
+
+variable (p C) in
+/-- **The action of `B_dR⁺(C)` on `B_dR`** by natural endomorphisms: the restriction of the action
+of `B_dR(C)` (`TauCeti.SympatheticVectorSpace.bDeRhamLocalizedAction`) along
+`B_dR⁺(C) → B_dR(C)`. -/
+noncomputable def bDeRhamAction :
+    BDeRhamPlus (powerBoundedSubring C) p →+* End (bDeRham.{u, v} p C) :=
+  (bDeRhamLocalizedAction p C).comp (algebraMap _ _)
 
 /-- `b ∈ B_dR⁺(C)` acts on `B_dR⁺(Λ)` as multiplication by its image. -/
 @[simp]
@@ -481,13 +517,28 @@ theorem bDeRhamPlusQuotientPowAction_asHom_app (m : ℕ)
       (LinearMap.mulLeft ℚ_[p]
         (Ideal.Quotient.mk _ (bDeRhamPlusMap p (powerBoundedAlgebraMap Λ) b))) := (rfl)
 
+/-- `b ∈ B_dR(C)` acts on `B_dR(Λ)` as multiplication by its image. -/
+@[simp]
+theorem bDeRhamLocalizedAction_asHom_app (b : BDeRham (powerBoundedSubring C) p)
+    (Λ : SympatheticAlgebra.{u, v} p C) :
+    (bDeRhamLocalizedAction p C b).asHom.app Λ = ModuleCat.ofHom
+      (LinearMap.mulLeft ℚ_[p] (bDeRhamMap p (powerBoundedAlgebraMap Λ)
+        (map_ker_fontaineThetaInvertP_powerBoundedAlgebraMap Λ) b)) := (rfl)
+
+/-- The action of `B_dR(C)` on `B_dR` extends the action of `B_dR⁺(C)`. -/
+@[simp]
+theorem bDeRhamLocalizedAction_algebraMap (b : BDeRhamPlus (powerBoundedSubring C) p) :
+    bDeRhamLocalizedAction.{u, v} p C (algebraMap _ _ b) = bDeRhamAction p C b :=
+  (rfl)
+
 /-- `b ∈ B_dR⁺(C)` acts on `B_dR(Λ)` as multiplication by its image. -/
 @[simp]
 theorem bDeRhamAction_asHom_app (b : BDeRhamPlus (powerBoundedSubring C) p)
     (Λ : SympatheticAlgebra.{u, v} p C) :
     (bDeRhamAction p C b).asHom.app Λ = ModuleCat.ofHom
       (LinearMap.mulLeft ℚ_[p] (algebraMap _ (BDeRham (powerBoundedSubring Λ) p)
-        (bDeRhamPlusMap p (powerBoundedAlgebraMap Λ) b))) := (rfl)
+        (bDeRhamPlusMap p (powerBoundedAlgebraMap Λ) b))) := by
+  rw [← bDeRhamLocalizedAction_algebraMap, bDeRhamLocalizedAction_asHom_app, bDeRhamMap_algebraMap]
 
 /-- The inclusion `B_dR⁺ ⟶ B_dR` commutes with the actions of `B_dR⁺(C)`. -/
 @[reassoc]
