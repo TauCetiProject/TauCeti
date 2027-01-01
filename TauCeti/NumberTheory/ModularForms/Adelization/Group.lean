@@ -9,7 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Prod
 public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.Components
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Rat
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
-import TauCeti.NumberTheory.NumberField.Global.Adeles.Rat.Discrete
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Discrete
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
 /-!

@@ -15,6 +15,7 @@ import Mathlib.GroupTheory.GroupAction.FixingSubgroup
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 import TauCeti.Topology.Algebra.Group.NoSmallSubgroups.Separation
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Map
 import TauCeti.Topology.Algebra.Nonarchimedean.Basic
 
 /-!
@@ -246,9 +247,8 @@ theorem isLocallyConstant_of_isOpen_of_hasNoSmallSubgroups {Γ H : Type*} [Group
       map_one' := c.apply_one
       map_mul' γ δ := hmul γ γ.property δ δ.property
       continuous_toFun := hc.comp continuous_subtypeVal }
-  have hf : IsOpen (f.ker.map M.subtype : Set Γ) := by
-    rw [Subgroup.coe_map, Subgroup.coe_subtype]
-    exact hM.isOpenMap_subtypeVal _ (f.isOpen_ker_of_nonarchimedean hH)
+  have hf : IsOpen (f.ker.map M.subtype : Set Γ) :=
+    Subgroup.isOpen_map_subtype hM (f.isOpen_ker_of_nonarchimedean hH)
   refine isLocallyConstant_iff_isOpen_ker.2 (Subgroup.isOpen_mono ?_ hf)
   rintro _ ⟨γ, hγ, rfl⟩
   simpa [f] using MonoidHom.mem_ker.1 hγ

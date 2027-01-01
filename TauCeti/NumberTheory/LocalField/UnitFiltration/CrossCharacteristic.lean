@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.LocalField.UnitFiltration.Basic
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.NumberTheory.LocalField.UnitFiltration.ProP
 import TauCeti.Topology.Algebra.Group.LocallyConstant
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Map
 import TauCeti.Topology.Algebra.Group.Units.TotallyDisconnected
 import TauCeti.Topology.Algebra.Group.Profinite.ProP.Homomorphism
 
@@ -49,9 +50,8 @@ theorem isOpen_ker_of_ne_residueChar (hne : ringChar 𝓀[K] ≠ ringChar 𝓀[L
   have hV : IsProP (ringChar 𝓀[L]) (unitFiltration L 1) := unitFiltration_one_isProP _ rfl
   have hker : IsOpen (ψ.ker : Set U) := hU.isOpen_ker_of_coprime hV
     (isOpen_unitFiltration (K := L) 1) ((Nat.coprime_primes hp hq).mpr hne) ψ
-  have hmap : IsOpen ((ψ.ker.map U.subtype : Subgroup Kˣ) : Set Kˣ) := by
-    rw [Subgroup.coe_map]
-    exact (isOpen_unitFiltration (K := K) 1).isOpenMap_subtypeVal _ hker
+  have hmap : IsOpen ((ψ.ker.map U.subtype : Subgroup Kˣ) : Set Kˣ) :=
+    Subgroup.isOpen_map_subtype (isOpen_unitFiltration (K := K) 1) hker
   have hle : ψ.ker.map U.subtype ≤ χ.ker := by
     -- The bundled restriction was constructed from this composite homomorphism.
     have hψ : ψ.toMonoidHom = χ.toMonoidHom.comp U.subtype := rfl

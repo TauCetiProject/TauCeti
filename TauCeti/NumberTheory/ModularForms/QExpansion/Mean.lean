@@ -46,7 +46,7 @@ theorem intervalAverage_vadd_eq_valueAtInfty (hh : 0 < h) (hper : ∀ τ : ℍ, 
     simp only [g, ofReal_add, add_right_comm _ (h : ℂ), this]
   have hfg (t : ℝ) : f (t +ᵥ z) = g (z.re + t) := by
     have hz : ((z.re + t : ℝ) : ℂ) + z.im * I = ((t +ᵥ z : ℍ) : ℂ) := by
-      rw [coe_vadd, ofReal_add, add_right_comm, ← coe_re, ← coe_im, Complex.re_add_im, add_comm]
+      apply Complex.ext <;> simp [add_comm]
     simp only [g, hz, ofComplex_apply]
   have hint : ∫ t in (0 : ℝ)..h, f (t +ᵥ z) = ∫ t in (0 : ℝ)..h, g t := by
     simp only [hfg]

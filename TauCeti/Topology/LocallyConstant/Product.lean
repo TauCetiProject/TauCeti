@@ -10,7 +10,11 @@ public import Mathlib.Topology.LocallyConstant.Algebra
 import TauCeti.Topology.LocallyConstant.Compact
 
 /-!
-# Currying locally constant functions
+# Locally constant functions and products
+
+A function `f` on a product `X × Y` is continuous if its slices `x ↦ f (x, y)` are continuous and
+the map that sends `y` to this slice is locally constant
+(`IsLocallyConstant.continuous_of_continuous_slice`).
 
 When the second factor is compact, locally constant functions on a product are equivalent to
 locally constant families of locally constant functions on the second factor.
@@ -20,6 +24,17 @@ product of discrete quotients (`LocallyConstant.exists_discreteQuotient_prod`).
 -/
 
 public section
+
+/-- A function `f` on `X × Y` is continuous if its slices `x ↦ f (x, y)` are continuous and the map
+that sends `y` to this slice is locally constant. -/
+theorem IsLocallyConstant.continuous_of_continuous_slice {X Y Z : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] [TopologicalSpace Z] {f : X × Y → Z}
+    (hf : IsLocallyConstant fun y x ↦ f (x, y)) (hc : ∀ y, Continuous fun x ↦ f (x, y)) :
+    Continuous f := by
+  refine continuous_iff_continuousAt.mpr fun p ↦ ?_
+  refine ((hc p.2).comp continuous_fst).continuousAt.congr ?_
+  filter_upwards [(continuous_snd.tendsto p).eventually (hf.eventually_eq p.2)] with q hq
+  exact (congrFun hq q.1).symm
 
 namespace LocallyConstant
 

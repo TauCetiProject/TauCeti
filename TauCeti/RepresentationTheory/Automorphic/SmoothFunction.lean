@@ -13,6 +13,7 @@ import Mathlib.Algebra.Algebra.Subalgebra.Directed
 import Mathlib.RepresentationTheory.Coinduced
 import TauCeti.RepresentationTheory.FunLeft
 import TauCeti.RepresentationTheory.LinearCharacter.Basic
+import TauCeti.Topology.LocallyConstant.Product
 
 /-!
 # Smooth functions of finite level on a product
@@ -204,13 +205,9 @@ theorem isLocallyConstant_slice (f : adelicSmoothFunctions I G D) :
 
 /-- With continuous left multiplication on `D`, local constancy of the slices
 in the finite variable gives joint continuity. -/
-theorem continuous (f : adelicSmoothFunctions I G D) : Continuous f.val := by
-  rw [continuous_iff_continuousAt]
-  intro p
-  apply ((contMDiff_slice f p.2).continuous.comp continuous_fst).continuousAt.congr
-  filter_upwards [(continuous_snd.tendsto p).eventually
-    ((isLocallyConstant_slice f).eventually_eq p.2)] with q hq
-  exact congrArg (fun a : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ ↦ a q.1) hq.symm
+theorem continuous (f : adelicSmoothFunctions I G D) : Continuous f.val :=
+  ((isLocallyConstant_slice f).comp DFunLike.coe).continuous_of_continuous_slice
+    fun t ↦ (contMDiff_slice f t).continuous
 
 end Continuity
 

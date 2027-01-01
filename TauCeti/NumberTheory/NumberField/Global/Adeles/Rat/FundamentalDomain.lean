@@ -25,9 +25,10 @@ this fundamental domain, and the translates cover the full adele ring. The stand
 domain `[0, 1) × Ô` is the case `m = 1`. The half-open endpoint convention makes the representative
 unique.
 
-A function on `𝔸 / ℚ` which is locally constant in the finite variable is invariant under `m Ô` for
-some `m`. Its mean over `𝔸 / ℚ` is then the mean over `[0, m)` of its restriction to `ℝ`. This is
-how adelic Fourier coefficients become classical ones.
+The mean over `[0, m) × m Ô` of a function of the real component is its mean over `[0, m]`. In
+particular, if a function on `𝔸 / ℚ` is invariant under `m Ô` in the finite variable, then on
+`[0, m) × m Ô` it depends only on the real component, so its mean there is the mean over `[0, m]` of
+its restriction to `ℝ`. This is how adelic Fourier coefficients become classical ones.
 
 ## Main definitions
 
@@ -98,9 +99,9 @@ private theorem sub_algebraMap_mem_ratFundamentalDomain_iff {m : ℤ} {a : Adele
       AdeleRing.ratRealComponent a - q ∈ Set.Ico 0 (m : ℝ) ∧
         algebraMap ℚ (FiniteAdeleRing R ℚ) (m : ℚ)⁻¹ * a.2 -
           algebraMap ℚ (FiniteAdeleRing R ℚ) ((m : ℚ)⁻¹ * q) ∈ integralAdeles R ℚ := by
-  rw [mem_ratFundamentalDomain_iff, map_sub, RingHom.map_rat_algebraMap, eq_ratCast, map_mul,
-    ← mul_sub, ← AdeleRing.ratEquiv_snd, map_sub, Prod.snd_sub, AdeleRing.ratEquiv_algebraMap,
-    AdeleRing.ratEquiv_snd]
+  have hsnd : (a - algebraMap ℚ (AdeleRing R ℚ) q).2 = a.2 - algebraMap ℚ _ q := by
+    rw [AdeleRing.snd_sub, AdeleRing.algebraMap_snd_def]
+  simp [hsnd, mul_sub]
 
 section IsIntegralClosure
 
@@ -136,14 +137,14 @@ theorem existsUnique_sub_algebraMap_mem_ratFundamentalDomain {m : ℤ} (hm : 0 <
       rw [inv_mul_cancel_left₀ hmQ, map_add, ← sub_sub]
       exact sub_mem hq₀ hint
   · -- Two such translates differ by an integral multiple of `m` of absolute value less than `m`.
-    have hsub := sub_mem hq'.2 hq.2
-    rw [sub_sub_sub_cancel_left, ← map_sub, ← mul_sub, algebraMap_mem_integralAdeles_iff,
-      RingHom.mem_range, ← IsIntegralClosure.isIntegral_iff (A := R) (R := ℤ),
-      IsIntegrallyClosed.isIntegral_iff] at hsub
-    obtain ⟨n, hn⟩ := hsub
+    have hsub : algebraMap ℚ (FiniteAdeleRing R ℚ) ((m : ℚ)⁻¹ * (q - q')) ∈
+        integralAdeles R ℚ := by
+      simpa [mul_sub] using sub_mem hq'.2 hq.2
+    have hint : IsIntegral ℤ ((m : ℚ)⁻¹ * (q - q')) :=
+      (IsIntegralClosure.isIntegral_iff (A := R)).2 ((algebraMap_mem_integralAdeles_iff _).1 hsub)
+    obtain ⟨n, hn⟩ := IsIntegrallyClosed.isIntegral_iff.1 hint
     have hqn : q - q' = m * n := by
-      rw [eq_inv_mul_iff_mul_eq₀ hmQ] at hn
-      simpa using hn.symm
+      simp [show (n : ℚ) = (m : ℚ)⁻¹ * (q - q') from hn, hmQ]
     have hqn' : (q : ℝ) - q' = m * n := by exact_mod_cast hqn
     have hlt : |(m : ℝ) * n| < m * 1 := by
       rw [← hqn', abs_lt]
@@ -160,21 +161,12 @@ theorem iUnion_ratFundamentalDomain_add_algebraMap {m : ℤ} (hm : 0 < m) :
   obtain ⟨q, hq, -⟩ := existsUnique_sub_algebraMap_mem_ratFundamentalDomain hm a
   exact Set.mem_iUnion.mpr ⟨q, _, hq, sub_add_cancel _ _⟩
 
-omit [IsFractionRing R ℚ] in
-/-- The residue fields of a ring of integers of `ℚ` are finite. -/
-private theorem finite_quotient_asIdeal (v : HeightOneSpectrum R) : Finite (R ⧸ v.asIdeal) := by
-  have : Module.Finite ℤ R :=
-    .equiv (Rat.IsIntegralClosure.intEquiv R).symm.toAddEquiv.toIntLinearEquiv
-  have := Ring.HasFiniteQuotients.of_module_finite ℤ R
-  exact Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
-
 /-- **Means over `[0, m) × m Ô`.** For every additive Haar measure of `𝔸`, the mean over
 `[0, m) × m Ô` of a function of the real component is its mean over `[0, m]`. -/
 theorem setAverage_ratFundamentalDomain {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {m : ℤ} (hm : 0 < m) (μ : Measure (AdeleRing R ℚ)) [μ.IsAddHaarMeasure] (F : ℝ → E) :
     ⨍ a in ratFundamentalDomain m, F (AdeleRing.ratRealComponent a) ∂μ =
       ⨍ t in (0 : ℝ)..m, F t := by
-  have := finite_quotient_asIdeal (R := R)
   have : Countable (HeightOneSpectrum R) := Rat.HeightOneSpectrum.primesEquiv.injective.countable
   let e : AdeleRing R ℚ ≃ₜ ℝ × FiniteAdeleRing R ℚ :=
     { AdeleRing.ratEquiv.toEquiv with
@@ -202,9 +194,10 @@ theorem setAverage_ratFundamentalDomain {E : Type*} [NormedAddCommGroup E] [Norm
           (ENNReal.coe_ne_zero.2 (addHaarScalarFactor_pos_of_isAddHaarMeasure _ _).ne')
           ENNReal.coe_ne_top (fun p ↦ F p.1) _
     _ = ⨍ t in Set.Ico 0 (m : ℝ), F t := by
-        rw [setAverage_eq, setAverage_eq, ← prod_restrict, integral_fun_fst,
-          measureReal_restrict_apply_univ, measureReal_prod_prod, smul_smul, mul_inv, mul_assoc,
-          inv_mul_cancel₀ hT, mul_one]
+        rw [setAverage_eq, setAverage_eq, ← prod_restrict, integral_fun_fst, measureReal_prod_prod,
+          measureReal_restrict_apply_univ, smul_smul]
+        congr 1
+        field_simp
     _ = ⨍ t in (0 : ℝ)..m, F t := by
         rw [Set.uIoc_of_le (by exact_mod_cast hm.le)]
         exact setAverage_congr Ico_ae_eq_Ioc

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Padics.HeightOneSpectrum
+import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
 import TauCeti.NumberTheory.Padics.PadicNumbers
 import TauCeti.NumberTheory.Padics.PadicVal.Rat
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
@@ -16,9 +17,9 @@ import TauCeti.RingTheory.Valuation.Basic
 
 Let `R` be a ring of integers of `ℚ` in the sense of `IsIntegralClosure R ℤ ℚ`, and let `v` be a
 height-one prime of `R`, with rational prime `p = Rat.HeightOneSpectrum.natGenerator v`.
-This file records that `HeightOneSpectrum R` is infinite, identifies `v.asIdeal` with `(p)` and
-characterises ideals lying over it, and compares the `v`-adic valuation with the `p`-adic valuation
-`padicValRat p`.
+This file records that `HeightOneSpectrum R` is infinite and that its residue fields are finite,
+identifies `v.asIdeal` with `(p)` and characterises ideals lying over it, and compares the `v`-adic
+valuation with the `p`-adic valuation `padicValRat p`.
 
 The ideal identities build on Mathlib's `Rat.HeightOneSpectrum.span_natGenerator` and the
 bijection `Rat.HeightOneSpectrum.primesEquiv` (including its inverse ideal-transport construction
@@ -33,6 +34,7 @@ along `Rat.IsIntegralClosure.intEquiv R`).
 
 * `Infinite (HeightOneSpectrum R)`: any ring of integers of `ℚ` has infinitely many height-one
   prime ideals.
+* `Rat.HeightOneSpectrum.finite_quotient_asIdeal`: the residue field `R ⧸ v.asIdeal` is finite.
 * `Rat.HeightOneSpectrum.fact_prime_natGenerator`: the rational prime `natGenerator v` of `v` is
   prime, as an instance.
 * `Rat.HeightOneSpectrum.asIdeal_eq_span_natGenerator` and
@@ -84,6 +86,14 @@ end TauCeti
 namespace Rat.HeightOneSpectrum
 
 variable {R : Type*} [CommRing R] [Algebra R ℚ] [IsIntegralClosure R ℤ ℚ]
+
+/-- The residue fields of a ring of integers of `ℚ` at its height-one primes are finite. -/
+instance finite_quotient_asIdeal (v : HeightOneSpectrum R) : Finite (R ⧸ v.asIdeal) := by
+  have := (IsIntegralClosure.intEquiv R).toMulEquiv.isDomain ℤ
+  have : Module.Finite ℤ R :=
+    .equiv (IsIntegralClosure.intEquiv R).symm.toAddEquiv.toIntLinearEquiv
+  have := Ring.HasFiniteQuotients.of_module_finite ℤ R
+  exact Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
 
 /-- The rational prime of a height-one prime of the ring of integers of `ℚ` is prime. -/
 instance fact_prime_natGenerator (v : HeightOneSpectrum R) : Fact (natGenerator v).Prime :=

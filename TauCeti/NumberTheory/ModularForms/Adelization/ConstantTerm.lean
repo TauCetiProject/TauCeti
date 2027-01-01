@@ -162,7 +162,7 @@ instance compactSpace_unipotentRadical_quotient :
       Set.eq_univ_of_forall fun u ↦ ?_⟩
   obtain ⟨a, rfl⟩ := finTwoContinuousMulEquiv.surjective u
   obtain ⟨q, hq, -⟩ := existsUnique_sub_algebraMap_mem_ratFundamentalDomain one_pos a.toAdd
-  rw [mem_ratFundamentalDomain_iff, Int.cast_one, Int.cast_one, inv_one, map_one, one_mul] at hq
+  simp only [mem_ratFundamentalDomain_iff, Int.cast_one, inv_one, map_one, one_mul] at hq
   refine Set.mem_mul.2 ⟨_, upperRight_ofAdd_algebraMap_mem q, _, Set.mem_image_of_mem _
     ⟨_, ⟨?_, ?_⟩, AdeleRing.ratEquiv.symm_apply_apply (a.toAdd - algebraMap ℚ (AdeleRing ℤ ℚ) q)⟩,
       ?_⟩
@@ -313,11 +313,11 @@ theorem exists_constantTerm_eq_intervalAverage
     have hrb : algebraMap ℚ (FiniteAdeleRing ℤ ℚ) (r : ℚ)⁻¹ * b ∈ integralAdeles ℤ ℚ := by
       obtain h | h := abs_choice r
       · rwa [h] at hb
-      · rw [h, Int.cast_neg, inv_neg, map_neg, neg_mul] at hb
-        exact neg_mem_iff.1 hb
-    have hb' := hrK _ hrb
-    rwa [IsScalarTower.algebraMap_apply ℤ ℚ, ← mul_assoc, ← map_mul, eq_intCast,
-      mul_inv_cancel₀ (by exact_mod_cast hr), map_one, one_mul] at hb'
+      · simpa [h] using hb
+    have hrr : algebraMap ℤ (FiniteAdeleRing ℤ ℚ) r * algebraMap ℚ _ (r : ℚ)⁻¹ = 1 := by
+      rw [IsScalarTower.algebraMap_apply ℤ ℚ, ← map_mul]
+      simp [hr]
+    simpa only [Set.mem_preimage, SetLike.mem_coe, ← mul_assoc, hrr, one_mul] using hrK _ hrb
   -- So a unipotent finite part in `m Ô` can be absorbed on the right.
   have habsorb (a : GL (Fin 2) ℝ) (b : FiniteAdeleRing ℤ ℚ)
       (hb : algebraMap ℚ (FiniteAdeleRing ℤ ℚ) ((|r| : ℤ) : ℚ)⁻¹ * b ∈ integralAdeles ℤ ℚ) :

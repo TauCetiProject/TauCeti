@@ -29,9 +29,20 @@ be separately continuous.
 * `OpenSubgroup.exists_openNormalSubgroup_map_le`: for a continuous open homomorphism, an open
   subgroup whose preimage has finite index, for instance because the source is compact, contains the
   image of an open normal subgroup.
+* `Subgroup.isOpen_map_subtype`: an open subgroup of an open subgroup `J` of `G` is open in `G`.
 -/
 
 public section
+
+/-- If `J` is an open subgroup of `G` and `H` is an open subgroup of `J`, then `H` is open in
+`G`. -/
+@[to_additive /-- If `J` is an open additive subgroup of `G` and `H` is an open additive subgroup of
+`J`, then `H` is open in `G`. -/]
+theorem Subgroup.isOpen_map_subtype {G : Type*} [Group G] [TopologicalSpace G] {J : Subgroup G}
+    (hJ : IsOpen (J : Set G)) {H : Subgroup J} (hH : IsOpen (H : Set J)) :
+    IsOpen (H.map J.subtype : Set G) := by
+  rw [coe_map]
+  exact hJ.isOpenMap_subtypeVal _ hH
 
 namespace OpenSubgroup
 

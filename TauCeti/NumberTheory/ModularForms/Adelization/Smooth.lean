@@ -12,7 +12,9 @@ public import TauCeti.NumberTheory.ModularForms.Adelization.Basic
 public import TauCeti.RepresentationTheory.Automorphic.SmoothFunction
 import Mathlib.Topology.Algebra.OpenSubgroup
 import TauCeti.NumberTheory.ModularForms.UnitarySlash.GroupDerivative
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Map
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.GLPos.Basic
+import TauCeti.Topology.LocallyConstant.Product
 
 /-!
 # The adelization of a smooth function is smooth
@@ -134,14 +136,6 @@ private theorem IsAdelicLift.apply_glEquiv_symm_mul (h : IsAdelicLift J η k f �
       Prod.mk_mul_mk, mul_one, ← hv, Subgroup.subtype_apply]
   rw [hxu, h.mul_ofFinite, MonoidHom.mem_ker.mp hu, Units.val_one, one_mul]
 
-/-- If `J` is open in `GL₂(𝔸_f)` and the kernel of the character `η` of `J` is open in `J`, then the
-kernel of `η` is an open subgroup of `GL₂(𝔸_f)`. -/
-theorem isOpen_map_subtype_ker
-    (hJ : IsOpen (J : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ)))) (hη : IsOpen (η.ker : Set J)) :
-    IsOpen (η.ker.map J.subtype : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))) := by
-  rw [Subgroup.coe_map]
-  exact hJ.isOpenMap_subtypeVal _ hη
-
 /-- **An adelic lift of a smooth function is smooth of finite level**, if `J` is open, `det J`
 contains the everywhere-integral units and the kernel of `η` is open. The kernel of `η` fixes the
 lift on the right. -/
@@ -150,7 +144,7 @@ theorem IsAdelicLift.comp_glEquiv_symm_mem_smoothFunctions (h : IsAdelicLift J �
     (hdet : integralUnits ℤ ℚ ≤ J.map GeneralLinearGroup.det) (hη : IsOpen (η.ker : Set J))
     (hf : IsSmoothOnUpperHalfPlane f) :
     (fun p ↦ φ (glEquiv.symm p)) ∈ smoothFunctions :=
-  adelicSmoothFunctions.mem_iff.mpr ⟨⟨η.ker.map J.subtype, isOpen_map_subtype_ker hJ hη⟩,
+  adelicSmoothFunctions.mem_iff.mpr ⟨⟨η.ker.map J.subtype, Subgroup.isOpen_map_subtype hJ hη⟩,
     adelicSmoothFunctions.mem_level_iff.mpr
       ⟨fun t ↦ h.contMDiff_glEquiv_symm hJ hdet (hf.contDiffAt ⊤) t, fun x _ hv ↦
         mem_rightTranslationStabilizer.mpr fun t ↦ h.apply_glEquiv_symm_mul hv x t⟩⟩
@@ -169,13 +163,11 @@ theorem IsAdelicLift.continuous (h : IsAdelicLift J η k f φ)
     simpa only [Function.comp_def, MulEquiv.symm_apply_apply] using H.comp continuous_glEquiv
   -- The lift is continuous in the real variable and locally constant in the finite one.
   have hloc : IsLocallyConstant fun t ↦ fun x ↦ φ (glEquiv.symm (x, t)) :=
-    isLocallyConstant_of_le_rightTranslationStabilizer (isOpen_map_subtype_ker hJ hη) fun _ hv ↦
-      mem_rightTranslationStabilizer.mpr fun t ↦ funext fun x ↦ h.apply_glEquiv_symm_mul hv x t
-  refine continuous_iff_continuousAt.mpr fun p ↦ ?_
-  refine ((h.contMDiff_glEquiv_symm hJ hdet hf₀ p.2).continuous.comp
-    continuous_fst).continuousAt.congr ?_
-  filter_upwards [(continuous_snd.tendsto p).eventually (hloc.eventually_eq p.2)] with q hq
-  exact congrFun hq.symm q.1
+    isLocallyConstant_of_le_rightTranslationStabilizer (Subgroup.isOpen_map_subtype hJ hη)
+      fun _ hv ↦ mem_rightTranslationStabilizer.mpr fun t ↦ funext fun x ↦
+        h.apply_glEquiv_symm_mul hv x t
+  exact hloc.continuous_of_continuous_slice fun t ↦
+    (h.contMDiff_glEquiv_symm hJ hdet hf₀ t).continuous
 
 /-- **A function with a smooth adelic lift is smooth**: if a smooth function of finite level is an
 adelic lift of `f`, then `f` is smooth on the upper half-plane. -/

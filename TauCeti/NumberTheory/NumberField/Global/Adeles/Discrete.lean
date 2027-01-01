@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Extension
 import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
@@ -45,6 +46,8 @@ additive fact underlying the compactness of the norm-one idele class group.
 * `TauCeti.GlobalNumberFields.discreteTopology_principalSubgroup`: `K` is discrete in `𝔸[K]`;
   `TauCeti.GlobalNumberFields.exists_mem_nhds_zero_eq_zero_of_algebraMap_mem`: so some
   neighbourhood of `0` in `𝔸[K]` meets `K` only in `0`.
+* `TauCeti.GlobalNumberFields.discreteTopology_range_algebraMap`: `K` is discrete in its adele ring
+  with finite adeles formed over any ring of integers `R` of `K`, for instance over `ℤ` if `K = ℚ`.
 * `TauCeti.GlobalNumberFields.isClosed_principalSubgroup`: `K` is closed in `𝔸[K]`.
 * `TauCeti.GlobalNumberFields.t3Space_quotient_principalSubgroup`: `𝔸[K] / K` is Hausdorff.
 * `TauCeti.GlobalNumberFields.finite_preimage_algebraMap_of_isCompact`: a compact set of adeles
@@ -171,6 +174,30 @@ instance discreteTopology_principalSubgroup :
       (FiniteAdeleRing.algebraMap_mem_integralAdeles_iff (R := 𝓞 K) 0).mpr ⟨0, map_zero _⟩⟩
   · obtain rfl := eq_zero_of_forall_norm_lt_one_of_mem_integralAdeles h.1 h.2
     simp
+
+variable {K} in
+/-- **A number field `K` is discrete in its adele ring**, with finite adeles formed over any ring of
+integers `R` of `K`, for instance over `ℤ` if `K = ℚ`. -/
+instance discreteTopology_range_algebraMap {R : Type*} [CommRing R] [IsDedekindDomain R]
+    [Algebra R K] [IsFractionRing R K] [IsIntegralClosure R ℤ K] :
+    DiscreteTopology (Set.range (algebraMap K (AdeleRing R K))) := by
+  -- Compare with the adele ring over `𝓞 K` along the isomorphism `R ≃ 𝓞 K`.
+  let e : R ≃+* 𝓞 K := (IsIntegralClosure.equiv ℤ R K (𝓞 K)).toRingEquiv
+  let _ : Algebra R (𝓞 K) := e.toRingHom.toAlgebra
+  have : IsScalarTower R (𝓞 K) K :=
+    .of_algebraMap_eq fun x ↦ (IsIntegralClosure.algebraMap_equiv ℤ R K (𝓞 K) x).symm
+  have : Algebra.IsIntegral R (𝓞 K) := Algebra.isIntegral_of_surjective e.surjective
+  have hmem (x : Set.range (algebraMap K (AdeleRing R K))) :
+      adeleExtension R K (𝓞 K) K x ∈ AdeleRing.principalSubgroup (𝓞 K) K := by
+    obtain ⟨_, q, rfl⟩ := x
+    exact ⟨q, (adeleExtension_algebraMap R K (𝓞 K) K q).symm⟩
+  refine .of_continuous_injective (f := fun x ↦ (⟨_, hmem x⟩ : AdeleRing.principalSubgroup (𝓞 K) K))
+    (((continuous_adeleExtension R K (𝓞 K) K).comp continuous_subtypeVal).subtype_mk _) ?_
+  rintro ⟨_, q, rfl⟩ ⟨_, r, rfl⟩ h
+  have h' := congrArg Subtype.val h
+  simp only [adeleExtension_algebraMap, Algebra.algebraMap_self, RingHom.id_apply] at h'
+  obtain rfl := AdeleRing.algebraMap_injective (𝓞 K) K h'
+  rfl
 
 /-- **A neighbourhood of `0` in the adeles meeting `K` only in `0`**: the diagonal copy of a
 number field is discrete in `𝔸[K]`, so some neighbourhood of `0` in `𝔸[K]` contains the image of

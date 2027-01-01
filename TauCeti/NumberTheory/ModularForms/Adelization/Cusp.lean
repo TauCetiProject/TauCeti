@@ -15,6 +15,7 @@ import TauCeti.NumberTheory.ModularForms.Cusps.Rat.Slash
 import TauCeti.NumberTheory.ModularForms.QExpansion.BigO
 import TauCeti.NumberTheory.ModularForms.QExpansion.Mean
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.Determinant
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Map
 
 /-!
 # Cuspidality of the adelization
@@ -110,7 +111,7 @@ theorem IsAdelicLift.exists_constantTerm_eq (h : IsAdelicLift J η k f φ)
     rw [h.apply_ofReal_mul_ofFinite hγ (by simpa using hg) hu, unitarySlash_mul,
       unitarySlash_upperRightHom, unitarySlash_apply_of_det_pos k hg]
   obtain ⟨m, hm, H⟩ := exists_constantTerm_eq_intervalAverage (fun q ↦ h.ofRat_mul _)
-    (isOpen_map_subtype_ker hJ hη) hφK u
+    (Subgroup.isOpen_map_subtype hJ hη) hφK u
   refine ⟨m, hm, fun τ ↦ ?_, fun g hg ↦ ?_⟩
   · have hτ : 0 < (mapGL ℝ τ.toSL2R).det.val := by simp
     have hper := (H (mapGL ℝ τ.toSL2R)).1 0
