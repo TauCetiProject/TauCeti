@@ -16,7 +16,7 @@ import TauCeti.RepresentationTheory.Continuous.GFinite.TensorProduct
 Let `K` be a compact Lie group acting continuously on a Lie algebra `𝔤`, and let `M` be a finitely
 generated `(𝔤, K)`-module on which `K` acts smoothly, with differential the action of `Lie K`. If
 the annihilator of `M` in the centre of `U(𝔤)` has finite codimension and the pair `(𝔤, K)` has a
-polar restriction `r : 𝔤 → Q`, `π : 𝔤 → 𝔤` (`TauCeti.GKModule.IsPolarRestriction`) with `Q`
+polar restriction `r : 𝔤 → Q`, `π : 𝔤 → 𝔤` (`Representation.IsPolarRestriction`) with `Q`
 finite-dimensional and every `x - π x` in the span of the image of `Lie K`, then `M` is admissible.
 The module need not be irreducible; for irreducible modules the condition on the centre is not
 needed, see `TauCeti/RepresentationTheory/GKModule/Irreducible/HarishChandra.lean`. Both are applied

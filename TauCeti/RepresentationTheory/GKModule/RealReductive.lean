@@ -84,7 +84,7 @@ theorem IsIrreducible.hasFiniteMultiplicities_of_cartanInvolution
   have : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
   obtain ⟨𝔞, r, π, hr, hπ⟩ := D.exists_isPolarRestriction_complexAd (J := J) hL
   exact hM.hasFiniteMultiplicities_of_isCompatible_of_isPolarRestriction hι
-    (isContinuousGFinite_complexAd_comp continuous_subtypeVal) hr hπ
+    ((isContinuousGFinite_complexAd I G).comp continuous_subtypeVal) hr hπ
 
 /-- **Irreducible compatible modules of a real reductive group are Harish-Chandra modules**, for a
 compact Lie subgroup `L` of `G` containing the identity component of the fixed subgroup of a Cartan
@@ -114,7 +114,7 @@ theorem IsCompatible.isHarishChandraModule_of_cartanInvolution
   have : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
   obtain ⟨𝔞, r, π, hr, hπ⟩ := D.exists_isPolarRestriction_complexAd (J := J) hL
   exact hι.isHarishChandraModule_of_isPolarRestriction
-    (isContinuousGFinite_complexAd_comp continuous_subtypeVal) hr hπ hs
+    ((isContinuousGFinite_complexAd I G).comp continuous_subtypeVal) hr hπ hs
 
 end GKModule
 

@@ -12,6 +12,7 @@ import TauCeti.Algebra.Lie.Dual
 import TauCeti.Algebra.Lie.GeneralLinear.TraceForm
 import TauCeti.Algebra.Lie.TracePowerPolynomial
 import TauCeti.LinearAlgebra.BilinearForm.Restrict
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.IsIntegral
 import TauCeti.LinearAlgebra.Matrix.Trace.IsIntegral
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Evaluation
@@ -26,7 +27,7 @@ form `B(x, y) = tr (φ x * φ y)` is nondegenerate, and let `K` act on `𝔤` co
 of matrices. Let `r` be the orthogonal projection of `𝔤` onto an abelian subspace `𝔞`, and `π` an
 endomorphism of `𝔤` such that every element orthogonal to the kernel of `π` has a `K`-translate in
 `𝔞`. This file proves that `r`, `π` is a polar restriction
-(`TauCeti.GKModule.IsPolarRestriction`).
+(`Representation.IsPolarRestriction`).
 
 ## The argument
 
@@ -42,16 +43,16 @@ The second property of a polar restriction holds because a polynomial function v
 
 ## Main statements
 
-* `TauCeti.GKModule.isPolarRestriction_of_trace`: the criterion.
+* `Representation.isPolarRestriction_of_trace`: the criterion.
 -/
 
 public section
 
-open Matrix Representation TauCeti.SymmetricAlgebra
+open Matrix TauCeti TauCeti.SymmetricAlgebra
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
-namespace TauCeti.GKModule
+namespace Representation
 
 variable {k 𝔤 K n : Type*} [Field k] [LieRing 𝔤] [LieAlgebra k 𝔤] [Monoid K]
   {Ad : Representation k K 𝔤} {B : LinearMap.BilinForm k 𝔤}
@@ -117,8 +118,8 @@ private theorem charpoly_coeff_mem_symmetricAlgebraInvariants [Infinite k] (hB :
       SymmetricAlgebra.matrix_map_algebraMap_map_lift,
       genericMatrix_map_lift hB hBs (y := Ad g y) fun x ↦ B.toDual_def hB, hu]
     simp [mul_assoc]
-  rw [symmetricAlgebra_apply, ← AlgHom.coe_toRingHom, ← Polynomial.coeff_map, ← Matrix.charpoly_map,
-    AlgHom.coe_toRingHom, h, Matrix.coe_units_inv, Matrix.charpoly_units_conj']
+  rw [symmetricAlgebra_apply, Matrix.map_charpoly_coeff, h, Matrix.coe_units_inv,
+    Matrix.charpoly_units_conj']
 
 /-- The coefficients of the characteristic polynomial of the generic matrix are invariant under
 `𝔤`. -/
@@ -159,11 +160,7 @@ private theorem isIntegral_ι_of_charpoly_coeff_mem [Infinite k] (hB : B.Nondege
     genericMatrix_map_map_lift hB (fun x y ↦ by rw [hφB, hφB, trace_mul_comm])
       fun z ↦ by rw [hf, hr y hy]
   have hAint : IsIntegral J A := isIntegral_of_isIntegral_charpoly_coeff _ fun i ↦ by
-    have h : SymmetricAlgebra.map k r ((genericMatrix φ hB).charpoly.coeff i) =
-        A.charpoly.coeff i := by
-      rw [← AlgHom.coe_toRingHom, ← Polynomial.coeff_map, ← Matrix.charpoly_map,
-        AlgHom.coe_toRingHom]
-    rw [← h]
+    rw [← Matrix.map_charpoly_coeff]
     exact isIntegral_algebraMap (x := (⟨_, _, hS i, rfl⟩ : J))
   have hCint : IsIntegral J C :=
     ((Algebra.IsIntegral.isIntegral (R := k) (φ x)).map
@@ -217,9 +214,10 @@ theorem isPolarRestriction_of_trace [Infinite k]
     | add x y hx hy => exact hx.add hy
     | mul x y hx hy => exact hx.mul hy
     | ι x =>
-      exact isIntegral_ι_of_charpoly_coeff_mem hB hφB h𝔞 hr (fun i ↦ mem_adjointInvariants.2
-        ⟨charpoly_coeff_mem_symmetricAlgebraInvariants hB hBs hBinv hAd i,
-          charpoly_coeff_mem_lieInvariants hB hBL i⟩) x
+      exact isIntegral_ι_of_charpoly_coeff_mem hB hφB h𝔞 hr (fun i ↦
+        mem_symmetricAlgebraAdjointInvariants.2
+          ⟨charpoly_coeff_mem_symmetricAlgebraInvariants hB hBs hBinv hAd i,
+            charpoly_coeff_mem_lieInvariants hB hBL i⟩) x
   · -- `f ∘ π` is `B y` for some `y`, and a translate of `y` lies in `𝔞`.
     let y := (B.toDual hB).symm (f ∘ₗ π)
     have hy (x) : B y x = f (π x) := B.apply_toDual_symm_apply (hB := hB) _ x
@@ -230,4 +228,4 @@ theorem isPolarRestriction_of_trace [Infinite k]
       ← SymmetricAlgebra.map_comp_map, AlgHom.comp_apply, ← symmetricAlgebra_apply, hp, map_zero,
       map_zero]
 
-end TauCeti.GKModule
+end Representation

@@ -40,9 +40,11 @@ normed representations. For a compact group `G` such a representation is then se
 * `Representation.IsContinuousGFinite.of_separating`: continuity may be checked on functionals which
   separate the vectors.
 * `Representation.isContinuousGFinite_iff_exists_sum`: a representation is continuous and locally
-  finite exactly when every orbit map is a finite sum of fixed vectors with continuous coefficients.
+  finite exactly when every orbit map is a finite sum `ρ g v = ∑ i, c i g • u i` with continuous
+  scalar functions `c i` and vectors `u i` independent of `g`.
 * `Representation.IsContinuousGFinite.subrepresentation`: a subrepresentation of a continuous
   locally finite representation is one.
+* `Representation.IsContinuousGFinite.comp`: so is its restriction along a continuous homomorphism.
 * `Representation.IsContinuousGFinite.exists_model`: every vector comes from a continuous
   representation on a Euclidean space.
 
@@ -111,6 +113,14 @@ theorem subrepresentation [Field 𝕜] [TopologicalSpace 𝕜] [Module 𝕜 V] {
   isGFinite v := (S.isGFinite_toRepresentation_iff v).2 (hρ.isGFinite v)
   continuous_dual_apply := S.continuous_dual_apply_toRepresentation hρ.continuous_dual_apply
 
+/-- The restriction of a continuous locally finite representation along a continuous homomorphism is
+one. -/
+theorem comp [Field 𝕜] [TopologicalSpace 𝕜] [Module 𝕜 V] {ρ : Representation 𝕜 G V}
+    (hρ : ρ.IsContinuousGFinite) {H : Type*} [Monoid H] [TopologicalSpace H] {j : H →* G}
+    (hj : Continuous j) : IsContinuousGFinite (ρ.comp j) where
+  isGFinite v := (hρ.isGFinite v).comp j
+  continuous_dual_apply f v := (hρ.continuous_dual_apply f v).comp hj
+
 /-- **Every vector comes from a finite-dimensional model**, over `ℝ` or `ℂ`. For every vector `v`
 there are a continuous representation `π` on a Euclidean space and a linear map `T` intertwining `π`
 with `ρ` whose range contains `v`. -/
@@ -130,8 +140,9 @@ theorem exists_model [RCLike 𝕜] [Module 𝕜 V] {ρ : Representation 𝕜 G V
 
 end IsContinuousGFinite
 
-/-- **A representation is continuous and locally finite exactly when every orbit map is a finite sum
-of fixed vectors with continuous coefficients.** -/
+/-- **A representation is continuous and locally finite exactly when every orbit map is a finite
+sum** `ρ g v = ∑ i, c i g • u i` with continuous scalar functions `c i` and vectors `u i`
+independent of `g`. -/
 theorem isContinuousGFinite_iff_exists_sum [Field 𝕜] [TopologicalSpace 𝕜] [ContinuousAdd 𝕜]
     [ContinuousMul 𝕜] [Module 𝕜 V] {ρ : Representation 𝕜 G V} : ρ.IsContinuousGFinite ↔
     ∀ v, ∃ (ι : Type) (_ : Fintype ι) (c : ι → G → 𝕜) (u : ι → V),

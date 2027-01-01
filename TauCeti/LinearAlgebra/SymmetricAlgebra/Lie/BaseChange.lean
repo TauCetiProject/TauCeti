@@ -58,31 +58,19 @@ theorem lieModuleDerivation_scalarTensorBialgEquiv_tmul (a b : A) (y : L)
         (SymmetricAlgebra.scalarTensorBialgEquiv (k := k) (K := A) (b ⊗ₜ p)) =
       SymmetricAlgebra.scalarTensorBialgEquiv (k := k) (K := A)
         ((a * b) ⊗ₜ lieModuleDerivation k L M y p) := by
-  -- The case `b = 1`, to which the general one reduces by `A`-linearity.
-  have h1 : lieModuleDerivation A (A ⊗[k] L) (A ⊗[k] M) (a ⊗ₜ y)
-        (SymmetricAlgebra.scalarTensorBialgEquiv (k := k) (K := A) (1 ⊗ₜ p)) =
-      SymmetricAlgebra.scalarTensorBialgEquiv (k := k) (K := A)
-        (a ⊗ₜ lieModuleDerivation k L M y p) := by
-    induction p using SymmetricAlgebra.induction with
-    | algebraMap c =>
-      have h : (1 : A) ⊗ₜ[k] algebraMap k (SymmetricAlgebra k M) c =
-          algebraMap A _ (algebraMap k A c) := by
-        rw [Algebra.algebraMap_eq_smul_one, ← TensorProduct.smul_tmul,
-          ← Algebra.algebraMap_eq_smul_one, Algebra.TensorProduct.algebraMap_apply,
-          Algebra.algebraMap_self_apply]
-      simp [h]
-    | ι x => simp
-    | mul p q hp hq =>
-      have h : (1 : A) ⊗ₜ[k] (p * q) = (1 ⊗ₜ p) * (1 ⊗ₜ q) := by simp
-      rw [h, map_mul, Derivation.leibniz, hp, hq, Derivation.leibniz, TensorProduct.tmul_add,
-        map_add]
-      simp only [smul_eq_mul, ← map_mul, Algebra.TensorProduct.tmul_mul_tmul, one_mul]
-    | add p q hp hq => simp only [TensorProduct.tmul_add, map_add, hp, hq]
-  have hb : b ⊗ₜ[k] p = b • (1 : A) ⊗ₜ[k] p := by simp [TensorProduct.smul_tmul']
-  have hab : (a * b) ⊗ₜ[k] lieModuleDerivation k L M y p =
-      b • a ⊗ₜ[k] lieModuleDerivation k L M y p := by
-    rw [TensorProduct.smul_tmul', smul_eq_mul, mul_comm]
-  rw [hb, hab, map_smul, Derivation.map_smul, h1, map_smul]
+  let e := SymmetricAlgebra.scalarTensorBialgEquiv (k := k) (K := A) (M := M)
+  have he (z) : e.toAlgEquiv.symm (e z) = z := by simp [AlgEquiv.symm_apply_eq]
+  have h : lieModuleDerivation A (A ⊗[k] L) (A ⊗[k] M) (a ⊗ₜ y) =
+      a • ((lieModuleDerivation k L M y).baseChange A).conjAlgEquiv e.toAlgEquiv := by
+    refine SymmetricAlgebra.derivation_ext fun x ↦ ?_
+    induction x with
+    | tmul c m =>
+      rw [← SymmetricAlgebra.scalarTensorBialgEquiv_tmul_ι, _root_.smul_apply,
+        Derivation.conjAlgEquiv_apply, he]
+      simp [e, ← map_smul, TensorProduct.smul_tmul']
+    | add x x' hx hx' => simp only [map_add, hx, hx']
+  rw [h, _root_.smul_apply, Derivation.conjAlgEquiv_apply, he]
+  simp [e, ← map_smul, TensorProduct.smul_tmul']
 
 end TauCeti.SymmetricAlgebra
 

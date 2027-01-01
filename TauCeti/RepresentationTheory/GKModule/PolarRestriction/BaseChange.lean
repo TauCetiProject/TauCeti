@@ -21,32 +21,33 @@ lives, to the complexified pair `(𝔤, K)`.
 
 ## Main statements
 
-* `TauCeti.GKModule.IsPolarRestriction.baseChange`: the extension of scalars of a polar restriction.
+* `Representation.IsPolarRestriction.baseChange`: the extension of scalars of a polar restriction.
 -/
 
 public section
 
-open Representation TauCeti.SymmetricAlgebra
+open TauCeti.SymmetricAlgebra
 open scoped TensorProduct
 
-namespace TauCeti.GKModule
+namespace Representation
 
 variable {k 𝔤 K : Type*} [CommRing k] [LieRing 𝔤] [LieAlgebra k 𝔤] [Monoid K]
   {Ad : Representation k K 𝔤} {Q : Type*} [AddCommGroup Q] [Module k Q]
   {r : 𝔤 →ₗ[k] Q} {π : 𝔤 →ₗ[k] 𝔤} (A : Type*) [CommRing A] [Algebra k A]
 
 /-- The extension of scalars of an invariant element is invariant. -/
-theorem scalarTensorBialgEquiv_one_tmul_mem_adjointInvariants {p : SymmetricAlgebra k 𝔤}
-    (hp : p ∈ adjointInvariants Ad) :
+theorem scalarTensorBialgEquiv_one_tmul_mem_symmetricAlgebraAdjointInvariants
+    {p : SymmetricAlgebra k 𝔤} (hp : p ∈ Ad.symmetricAlgebraAdjointInvariants) :
     SymmetricAlgebra.scalarTensorBialgEquiv (k := k) (K := A) (1 ⊗ₜ p) ∈
-      adjointInvariants (Ad.baseChange A) := by
-  refine mem_adjointInvariants.2 ⟨?_, mem_lieInvariants.2 fun x ↦ ?_⟩
+      (Ad.baseChange A).symmetricAlgebraAdjointInvariants := by
+  refine mem_symmetricAlgebraAdjointInvariants.2 ⟨?_, mem_lieInvariants.2 fun x ↦ ?_⟩
   · simpa using Ad.scalarTensorBialgEquiv_lTensor_val_mem_symmetricAlgebraInvariants (S := A)
-      (1 ⊗ₜ ⟨p, (mem_adjointInvariants.1 hp).1⟩)
+      (1 ⊗ₜ ⟨p, (mem_symmetricAlgebraAdjointInvariants.1 hp).1⟩)
   · induction x with
     | tmul a y =>
       rw [lieModuleDerivation_scalarTensorBialgEquiv_tmul,
-        mem_lieInvariants.1 (mem_adjointInvariants.1 hp).2, TensorProduct.tmul_zero, map_zero]
+        mem_lieInvariants.1 (mem_symmetricAlgebraAdjointInvariants.1 hp).2, TensorProduct.tmul_zero,
+        map_zero]
     | add x y hx hy => rw [map_add, add_apply, hx, hy, add_zero]
 
 /-- **Extension of scalars of a polar restriction.** If `r`, `π` is a polar restriction for the
@@ -73,11 +74,11 @@ theorem IsPolarRestriction.baseChange [Module.Free k A] (h : IsPolarRestriction 
         have hψ (x) :
             ψ x = SymmetricAlgebra.scalarTensorBialgEquiv (k := k) (K := A) (1 ⊗ₜ x) := by
           simp [ψ]
-        have hJ (x : (adjointInvariants Ad).map (SymmetricAlgebra.map k r)) :
-            ψ x ∈ (adjointInvariants (Ad.baseChange A)).map
+        have hJ (x : Ad.symmetricAlgebraAdjointInvariants.map (SymmetricAlgebra.map k r)) :
+            ψ x ∈ (Ad.baseChange A).symmetricAlgebraAdjointInvariants.map
               (SymmetricAlgebra.map A (r.baseChange A)) := by
           obtain ⟨_, p, hp, rfl⟩ := x
-          exact ⟨_, scalarTensorBialgEquiv_one_tmul_mem_adjointInvariants A hp,
+          exact ⟨_, scalarTensorBialgEquiv_one_tmul_mem_symmetricAlgebraAdjointInvariants A hp,
             LinearMap.map_baseChange_scalarTensorBialgEquiv_tmul r 1 p⟩
         have h1 := (h.isIntegral.isIntegral (SymmetricAlgebra.ι k Q q)).map_of_comp_eq
           ((ψ.comp (algebraMap _ _)).codRestrict _ hJ) ψ
@@ -102,4 +103,4 @@ theorem IsPolarRestriction.baseChange [Module.Free k A] (h : IsPolarRestriction 
       simpa using DFunLike.congr_fun h0 i
     simp [Finsupp.sum, hq]
 
-end TauCeti.GKModule
+end Representation

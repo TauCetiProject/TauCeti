@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.Continuous.GFinite.Algebraic
 public import TauCeti.RepresentationTheory.SymmetricAlgebra.Basic
 
@@ -16,7 +17,7 @@ topology (`Representation.IsContinuousGFinite`): every orbit spans a finite-dime
 the matrix coefficients are continuous. Equivalently, every orbit map is a finite sum
 `ρ g v = ∑ i, c i g • u i` with continuous scalar functions `c i`
 (`Representation.isContinuousGFinite_iff_exists_sum`). In this form the condition passes
-to tensor products and to symmetric algebras.
+to tensor products, to symmetric algebras and to extensions of scalars.
 
 ## Main statements
 
@@ -24,6 +25,8 @@ to tensor products and to symmetric algebras.
   representations is continuous and locally finite.
 * `Representation.IsContinuousGFinite.symmetricAlgebra`: so is the induced representation on the
   symmetric algebra.
+* `Representation.IsContinuousGFinite.baseChange`: so is the extension of scalars along a continuous
+  homomorphism of fields.
 -/
 
 public section
@@ -36,7 +39,8 @@ variable {𝕜 G V W : Type*} [Field 𝕜] [TopologicalSpace 𝕜] [ContinuousAd
   [Monoid G] [TopologicalSpace G] [AddCommGroup V] [Module 𝕜 V] [AddCommGroup W] [Module 𝕜 W]
   {ρ : Representation 𝕜 G V} {σ : Representation 𝕜 G W}
 
-/-- The function `F : G → V` is a finite sum of fixed vectors with continuous coefficients. -/
+/-- The function `F : G → V` is a finite sum `F g = ∑ i, c i g • u i` with continuous scalar
+functions `c i` and vectors `u i` independent of `g`. -/
 private abbrev IsFiniteSum (𝕜 : Type*) [Field 𝕜] [TopologicalSpace 𝕜] {G V : Type*}
     [TopologicalSpace G] [AddCommGroup V] [Module 𝕜 V] (F : G → V) : Prop :=
   ∃ (ι : Type) (_ : Fintype ι) (c : ι → G → 𝕜) (u : ι → V),
@@ -91,6 +95,19 @@ theorem symmetricAlgebra (hρ : ρ.IsContinuousGFinite) :
     simpa only [symmetricAlgebra_apply, map_mul, LinearMap.mul_apply'] using
       IsFiniteSum.map₂ hx hy (LinearMap.mul 𝕜 (SymmetricAlgebra 𝕜 V))
   | add x y hx hy => simpa only [map_add] using IsFiniteSum.add hx hy
+
+/-- The extension of scalars of a continuous locally finite representation along a continuous
+homomorphism of fields is continuous and locally finite. -/
+theorem baseChange {𝕜' : Type*} [Field 𝕜'] [TopologicalSpace 𝕜'] [ContinuousAdd 𝕜']
+    [ContinuousMul 𝕜'] [Algebra 𝕜 𝕜'] (h𝕜 : Continuous (algebraMap 𝕜 𝕜'))
+    (hρ : ρ.IsContinuousGFinite) : (ρ.baseChange 𝕜').IsContinuousGFinite := by
+  refine isContinuousGFinite_iff_exists_sum.2 fun z ↦ ?_
+  induction z with
+  | add x y hx hy => simpa only [map_add] using IsFiniteSum.add hx hy
+  | tmul a v =>
+    obtain ⟨ι, _, c, u, hc, h⟩ := isContinuousGFinite_iff_exists_sum.1 hρ v
+    exact ⟨ι, inferInstance, fun i g ↦ algebraMap 𝕜 𝕜' (c i g), fun i ↦ a ⊗ₜ u i,
+      fun i ↦ h𝕜.comp (hc i), fun g ↦ by simp [h, TensorProduct.tmul_sum]⟩
 
 end IsContinuousGFinite
 

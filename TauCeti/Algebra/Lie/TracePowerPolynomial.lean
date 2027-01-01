@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Basis
 public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Lie.Module
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Newton
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Homogeneous
 import TauCeti.LinearAlgebra.Trace.Nilpotent
@@ -223,9 +224,9 @@ theorem charpoly_coeff_map_genericActionMatrix_mem_lieInvariants {N : Type*} [Ad
     (f : Dual R L →ₗ⁅R,L⁆ N) (i : ℕ) :
     ((genericActionMatrix R L c).map
       (SymmetricAlgebra.map R (f : Dual R L →ₗ[R] N))).charpoly.coeff i ∈ lieInvariants R L N := by
-  rw [← AlgHom.coe_toRingHom, Matrix.charpoly_map, Polynomial.coeff_map]
+  rw [← Matrix.map_charpoly_coeff]
   refine mem_lieInvariants.2 fun x ↦ ?_
-  rw [AlgHom.coe_toRingHom, ← f.map_apply_lieModuleDerivation,
+  rw [← f.map_apply_lieModuleDerivation,
     mem_lieInvariants.1 (charpoly_coeff_genericActionMatrix_mem_lieInvariants R L c i), map_zero]
 
 /-- **The lower characteristic coefficients of the generic action matrix vanish at the origin**:

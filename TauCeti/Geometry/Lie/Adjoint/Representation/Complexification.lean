@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Basic
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.Continuous.GFinite.Algebraic
 public import TauCeti.RepresentationTheory.LieHom
+import TauCeti.RepresentationTheory.Continuous.GFinite.TensorProduct
 public import Mathlib.LinearAlgebra.Complex.Module
 
 /-!
@@ -31,8 +32,7 @@ that appears in the definition of a `(𝔤, K)`-module (`TauCeti.GKModule`).
 * `TauCeti.Lie.toLieHom_complexAd`: `g` acts by the extension of scalars of the automorphism
   `tangentAd g` of `𝔤₀`.
 * `TauCeti.Lie.instIsTrivialComplexAd`: a commutative Lie group acts trivially.
-* `TauCeti.Lie.isContinuousGFinite_complexAd_comp`: the action is continuous, also along a
-  continuous homomorphism `K → G`.
+* `TauCeti.Lie.isContinuousGFinite_complexAd`: the action is continuous and locally finite.
 -/
 
 public section
@@ -106,23 +106,14 @@ theorem toLieHom_complexAd_includeRight (g : G) (Y : GroupLieAlgebra I G) :
 instance instIsTrivialComplexAd [IsMulCommutative G] : (complexAd I G).IsTrivial :=
   Representation.IsTrivial.baseChange (adjointRepresentation ℝ I G)
 
-/-- The complexified adjoint representation of `G`, restricted along a continuous homomorphism
-`j : K → G`, is a continuous locally finite representation of `K`. -/
-theorem isContinuousGFinite_complexAd_comp [FiniteDimensional ℝ E] {K : Type*}
-    [TopologicalSpace K] [Monoid K] {j : K →* G} (hj : Continuous j) :
-    Representation.IsContinuousGFinite ((complexAd I G).comp j) where
-  isGFinite x := by
-    have : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
-    exact .of_finiteDimensional _
-  continuous_dual_apply f x := by
-    have : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
-    induction x with
-    | tmul c X =>
-      have h : Continuous (f.restrictScalars ℝ ∘ₗ TensorProduct.mk ℝ ℂ (GroupLieAlgebra I G) c) :=
-        LinearMap.continuous_of_finiteDimensional _
-      refine (h.comp (X.continuous_adjointContinuousLinearMap_apply.comp hj)).congr fun g ↦ ?_
-      simp only [Function.comp_apply, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
-        TensorProduct.mk_apply, MonoidHom.comp_apply, complexAd_tmul, tangentAd_apply]
-    | add x y hx hy => simp only [map_add]; exact hx.add hy
+variable (I G) in
+/-- The complexified adjoint representation of `G` is continuous and locally finite. -/
+theorem isContinuousGFinite_complexAd [FiniteDimensional ℝ E] :
+    Representation.IsContinuousGFinite (complexAd I G) := by
+  have : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
+  rw [complexAd_eq_baseChange]
+  exact (Representation.IsContinuousGFinite.of_continuous_apply
+    (fun X ↦ continuous_adjointRepresentation_apply.comp (Continuous.prodMk_left X))
+    fun _ ↦ .of_finiteDimensional _).baseChange Complex.continuous_ofReal
 
 end TauCeti.Lie

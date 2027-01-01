@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Lie.RealReductive.Basic
 public import TauCeti.RepresentationTheory.GKModule.PolarRestriction
 import TauCeti.Geometry.Lie.RealReductive.InvariantForm
 import TauCeti.Geometry.Lie.RealReductive.MaximalAbelian
-import TauCeti.Geometry.Lie.RealReductive.Quotient
 import TauCeti.Geometry.Lie.RealReductive.TraceForm
 import TauCeti.Geometry.Lie.Subgroup.Differential
 import TauCeti.RepresentationTheory.GKModule.PolarRestriction.BaseChange
@@ -23,13 +22,13 @@ import TauCeti.RepresentationTheory.GKModule.PolarRestriction.TraceForm
 Let `G` be a real reductive group with Cartan involution `θ`, with `𝔤₀ = 𝔨 ⊕ 𝔭` the Cartan
 decomposition of its Lie algebra and `𝔞` a maximal abelian subspace of `𝔭`. This file shows that
 the adjoint action of the fixed subgroup `K` of `θ` has a polar restriction
-(`TauCeti.GKModule.IsPolarRestriction`) `r : 𝔤₀ → 𝔞`, `π : 𝔤₀ → 𝔤₀` with `X - π X` in `𝔨` for every
+(`Representation.IsPolarRestriction`) `r : 𝔤₀ → 𝔞`, `π : 𝔤₀ → 𝔤₀` with `X - π X` in `𝔨` for every
 `X`, and deduces the corresponding statement for the complexified pair `(ℂ ⊗ 𝔤₀, K)`. Neither `G`
 nor `K` need be connected, and `K` may be replaced by any subgroup containing its identity
 component.
 
 In the proof `r` is the orthogonal projection onto `𝔞` and `π` the projection onto `𝔭` along `𝔨`.
-The criterion `TauCeti.GKModule.isPolarRestriction_of_trace` applies to the trace form
+The criterion `Representation.isPolarRestriction_of_trace` applies to the trace form
 `B(X, Y) = tr (dρ X * dρ Y)` of the matrix model `ρ` of `G`. The form is nondegenerate, `𝔭` is the
 orthogonal complement of `𝔨`, and `Ad(K) 𝔞 = 𝔭` by `TauCeti.Lie.CartanInvolution.exists_Ad_mem`.
 
@@ -75,7 +74,7 @@ theorem exists_isPolarRestriction_adjointRepresentation [IsTopologicalGroup G] (
       BoundarylessManifold.isInteriorPoint
     ∃ (r : GroupLieAlgebra I G →ₗ[ℝ] 𝔞.map e.toLinearEquiv.toLinearMap)
       (π : GroupLieAlgebra I G →ₗ[ℝ] GroupLieAlgebra I G),
-      GKModule.IsPolarRestriction ((adjointRepresentation ℝ I G).comp j) r π ∧
+      Representation.IsPolarRestriction ((adjointRepresentation ℝ I G).comp j) r π ∧
         ∀ X, X - π X ∈
           D.differential.toLieHom.fixedSubalgebra.toSubmodule.map e.toLinearEquiv.toLinearMap := by
   intro e
@@ -96,7 +95,8 @@ theorem exists_isPolarRestriction_adjointRepresentation [IsTopologicalGroup G] (
     D.involutive_differential).symm
   refine ⟨(e.toLinearEquiv.submoduleMap 𝔞).toLinearMap ∘ₗ r ∘ₗ e.symm.toLinearEquiv.toLinearMap,
     e.toLinearEquiv.toLinearMap ∘ₗ Submodule.projection _ _ hkp ∘ₗ e.symm.toLinearEquiv.toLinearMap,
-    GKModule.isPolarRestriction_of_trace (φ := φ) (B := B') ?_ (fun X Y ↦ ?_) (fun g ↦ ?_) ?_ ?_ ?_,
+    Representation.isPolarRestriction_of_trace (φ := φ) (B := B') ?_ (fun X Y ↦ ?_)
+      (fun g ↦ ?_) ?_ ?_ ?_,
     fun X ↦ ⟨_, Submodule.sub_projection_mem hkp (e.symm X), ?_⟩⟩
   · exact D.reductiveCartanDatum.nondegenerate_form.congr e.toLinearEquiv
   · rw [hB'e, D.form_reductiveCartanDatum_apply]
@@ -136,7 +136,7 @@ theorem exists_isPolarRestriction_complexAd [IsTopologicalGroup G] {E' H' : Type
     ∃ (𝔞 : Submodule ℝ (GroupLieAlgebra I G))
       (r : ℂ ⊗[ℝ] GroupLieAlgebra I G →ₗ[ℂ] ℂ ⊗[ℝ] 𝔞)
       (π : ℂ ⊗[ℝ] GroupLieAlgebra I G →ₗ[ℂ] ℂ ⊗[ℝ] GroupLieAlgebra I G),
-      GKModule.IsPolarRestriction ((complexAd I G).comp L.subtype) r π ∧
+      Representation.IsPolarRestriction ((complexAd I G).comp L.subtype) r π ∧
         ∀ x, x - π x ∈ Submodule.span ℂ (Set.range
           ((LieAlgebra.includeRight ℝ (GroupLieAlgebra I G) ℂ).toLinearMap ∘ₗ
             (L.subtype.groupLieAlgebraMap J I).toLinearMap)) := by
