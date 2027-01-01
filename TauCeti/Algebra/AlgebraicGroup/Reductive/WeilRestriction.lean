@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.HopfAlgebra.WeilRestriction
+import TauCeti.Algebra.AlgebraicGroup.Connected.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Product
 import TauCeti.Algebra.AlgebraicGroup.WeilRestriction.Property
@@ -30,6 +32,8 @@ inseparable extension `L / k`, by
   if `G` is.
 * `TauCeti.reductiveCommHopfAlgProperty.iff_of_bialgEquiv_weilRestriction`: the same for a group
   isomorphic to `Res_{L/k} G`.
+* `TauCeti.reductiveCommHopfAlgProperty.connectedSpace_tensorProduct_weilRestriction`: if `G` is
+  reductive, then `Res_{L/k} G` is connected over every field extension of `k`.
 
 ## References
 
@@ -66,5 +70,18 @@ theorem reductiveCommHopfAlgProperty.iff_of_bialgEquiv_weilRestriction
     reductiveCommHopfAlgProperty k R ↔ reductiveCommHopfAlgProperty L H :=
   ((reductiveCommHopfAlgProperty k).prop_iff_of_iso
     (ObjectProperty.isoMk _ (CommHopfAlgCat.isoMk e))).trans (weilRestriction_iff H)
+
+open TensorProduct in
+/-- **The Weil restriction of a reductive group is geometrically connected.** If `G` is reductive
+over a finite separable extension `L` of `k`, then `Res_{L/k} G` is connected over every field
+extension of `k`. -/
+theorem reductiveCommHopfAlgProperty.connectedSpace_tensorProduct_weilRestriction
+    {H : FiniteTypeCommHopfAlgCat.{u, u} L} (hH : reductiveCommHopfAlgProperty L H)
+    (K : Type*) [Field K] [Algebra k K] :
+    ConnectedSpace (PrimeSpectrum (K ⊗[k] Algebra.WeilRestriction k L H)) := by
+  have h := ((reductiveCommHopfAlgProperty_iff k _).1
+    (weilRestriction_iff (k := k) H |>.2 hH)).2.1.connectedSpace_tensorProduct k K
+  exact (PrimeSpectrum.homeomorphOfRingEquiv
+    (Algebra.TensorProduct.comm k K _).toRingEquiv).connectedSpace_iff.2 h
 
 end TauCeti

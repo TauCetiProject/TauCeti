@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.DedekindDomain.Basic
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Conjugation.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
 import TauCeti.Algebra.AlgebraicGroup.Representation.Embedding
@@ -27,14 +28,15 @@ points are those at which the regular functions vanishing on the closed subgroup
 
 A closed immersion can be restricted along a further closed immersion
 (`ClosedImmersion.compSurjective`) and extended to a larger base ring
-(`ClosedImmersion.baseChange`). Neither operation changes the matrix of a point.
+(`ClosedImmersion.baseChange`). Neither operation changes the matrix of a point. A change of basis
+(`ClosedImmersion.conj`) conjugates it.
 -/
 
 public section
 
 noncomputable section
 
-open Matrix TensorProduct Topology WithConv
+open CategoryTheory Matrix TensorProduct Topology WithConv
 open scoped MatrixGroups
 
 namespace TauCeti.GeneralLinear
@@ -65,6 +67,11 @@ section Constructions
 
 variable {k H H' : Type*} [CommRing k] [Semiring H] [Bialgebra k H] [Semiring H'] [Bialgebra k H']
   (e : ClosedImmersion k H)
+
+include e in
+/-- An affine group with a closed immersion into a general linear group is of finite type. -/
+theorem finiteType : Algebra.FiniteType k H :=
+  .of_surjective (e.coord : coordinateHopfAlgebra k e.dim →ₐ[k] H) e.surjective
 
 /-- The restriction of a closed immersion into a general linear group along a closed immersion of
 affine groups, given by a surjection `f` of coordinate algebras. The definition is exposed because
@@ -197,6 +204,29 @@ theorem onPoints_compSurjective {H' : Type*} [Semiring H'] [Bialgebra k H'] (f :
   -- Both sides are now the matrix of `x` pulled back along `f.comp e.coord`; the dimension of
   -- `e.compSurjective f hf` is `e.dim` by definition.
   rfl
+
+/-- The closed immersion `x ↦ P * e(x) * P⁻¹` obtained from `e` by the change of basis with an
+invertible matrix `P` over the base ring. The definition is exposed because the type of its matrices
+depends on its dimension. -/
+@[expose, simps]
+def conj (P : GL (Fin e.dim) k) : ClosedImmersion k H where
+  dim := e.dim
+  coord := e.coord.comp (conjCoordinateIso P).hom.hom
+  surjective := by
+    simpa using e.surjective.comp (ConcreteCategory.bijective_of_isIso (conjCoordinateIso P).hom).2
+
+/-- The matrix of a point after the change of basis with `P` is the conjugate by `P` of its
+matrix. -/
+@[simp]
+theorem onPoints_conj (P : GL (Fin e.dim) k) (x : WithConv (H →ₐ[k] R)) :
+    (e.conj P).onPoints R x =
+      GeneralLinearGroup.map (algebraMap k R) P * e.onPoints R x *
+        (GeneralLinearGroup.map (algebraMap k R) P)⁻¹ := by
+  rw [onPoints_eq e, ← pointsMulEquiv_toConv_comp_conjCoordinateIso, BialgHom.mapDomain_apply,
+    ofConv_toConv]
+  -- The dimension of `e.conj P` is `e.dim` by definition.
+  exact (e.conj P).onPoints_eq R x |>.trans
+    (congrArg (pointsMulEquiv e.dim) (BialgHom.mapDomain_apply _ x))
 
 /-- Base change does not change the matrix of a point: over a `K`-algebra `S`, a point of the
 scalar extension has the matrix of the corresponding point of `Spec H`. -/

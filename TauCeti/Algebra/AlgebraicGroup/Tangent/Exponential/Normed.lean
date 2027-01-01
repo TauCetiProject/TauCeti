@@ -1,0 +1,276 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Analysis.RCLike.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.InvariantDerivation
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.OneParameter
+import Mathlib.Analysis.Calculus.FDeriv.Analytic
+import Mathlib.Analysis.Normed.Ring.InfiniteSum
+import Mathlib.Analysis.SpecificLimits.Normed
+import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
+import TauCeti.Analysis.Normed.Operator.FiniteDimensional
+
+/-!
+# The convergent exponential of a tangent vector
+
+Let `H` be a commutative bialgebra over `𝕜 = ℝ` or `ℂ`, and let `d` be a tangent vector at the
+identity of the affine monoid `G = Spec H`, with left-invariant derivation `D` of `H`. For an
+element `b` of a complete normed commutative `𝕜`-algebra `B`, the **exponential** of `d` at `b` is
+the point
+
+```text
+exp(b d) : H → B,   h ↦ ∑ₙ ε(Dⁿ h) / n! * bⁿ
+```
+
+of `G` with values in `B`. No finiteness or smoothness of `H` is needed. The series converges
+because every function `h` lies in a finite-dimensional subcomodule of `H`. This is stable under
+`D`, so `ε(Dⁿ h)` grows at most geometrically with `n`.
+
+If `D` is locally nilpotent, then the series is a finite sum, and the exponential is the algebraic
+`TauCeti.Bialgebra.expPointAt`, which exists over any base ring containing `ℚ`.
+
+## Main definitions
+
+* `TauCeti.Bialgebra.normedExp`: the exponential of a tangent vector.
+
+## Main results
+
+* `TauCeti.Bialgebra.hasSum_normedExp_apply`: the values of the exponential as sums of series.
+* `TauCeti.Bialgebra.normedExp_add`: the one-parameter law `exp((a + b) d) = exp(a d) * exp(b d)`.
+* `TauCeti.Bialgebra.mapValue_normedExp`, `BialgHom.mapDomain_normedExp`: naturality in the value
+  algebra and in the group.
+* `TauCeti.Bialgebra.normedExp_eq_expPointAt`: agreement with the algebraic exponential.
+* `TauCeti.Bialgebra.hasDerivAt_normedExp_smul_apply`: the curve `t ↦ exp(t b d)` has velocity `b d`
+  at `t = 0`.
+
+## References
+
+* J. S. Milne, *Algebraic Groups* (2017), Chapter 10.
+* T. A. Springer, *Linear Algebraic Groups*, second edition, §4.4.
+-/
+
+public section
+
+open WithConv Finset
+
+open scoped Nat
+
+namespace TauCeti.Bialgebra
+
+variable {𝕜 H : Type*} [RCLike 𝕜] [CommRing H] [Bialgebra 𝕜 H]
+  (d : Derivation 𝕜 H (CounitAlgebra 𝕜 H 𝕜))
+
+/-- The values at the identity of the iterates of a left-invariant derivation on a fixed function
+grow at most geometrically. -/
+theorem exists_forall_norm_counit_iterate_leftInvariantDerivation_le (h : H) :
+    ∃ C r : ℝ, 0 ≤ C ∧ 0 ≤ r ∧
+      ∀ n : ℕ, ‖Coalgebra.counit (R := 𝕜) ((leftInvariantDerivation d)^[n] h)‖ ≤ C * r ^ n := by
+  obtain ⟨N, hN, hh⟩ := Subcomodule.exists_finite_subcomodule_mem (R := 𝕜) (C := H) h
+  let _ : AddCommGroup N := Module.addCommMonoidToAddCommGroup 𝕜
+  have hsemi : Function.Semiconj (Subtype.val : N → H)
+      (Comodule.differential (R := 𝕜) (H := H) (M := N) d) (leftInvariantDerivation d) := by
+    intro x
+    have hsub := (Subcomodule.subtype N).map_differential d x
+    simpa only [Subcomodule.subtype_apply, ← toLinearMap_leftInvariantDerivation,
+      Derivation.coeFn_coe] using hsub
+  have : Module.Finite 𝕜 N := hN
+  obtain ⟨C, r, hC, hr, hle⟩ := Module.End.exists_forall_norm_dual_pow_apply_le
+    (Comodule.differential (R := 𝕜) (H := H) (M := N) d)
+    (Coalgebra.counit (R := 𝕜) (A := H) ∘ₗ N.toSubmodule.subtype) ⟨h, hh⟩
+  refine ⟨C, r, hC, hr, fun n ↦ ?_⟩
+  have hn := hsemi.iterate_right n ⟨h, hh⟩
+  rw [← FunLike.coe_pow_eq_iterate] at hn
+  rw [← hn]
+  exact hle n
+
+variable {B : Type*} [NormedCommRing B] [NormedAlgebra 𝕜 B]
+
+/-- The binomial coefficient in terms of inverse factorials. -/
+private theorem inv_factorial_mul_inv_factorial {i j n : ℕ} (h : i + j = n) :
+    (i ! : 𝕜)⁻¹ * (j ! : 𝕜)⁻¹ = (n ! : 𝕜)⁻¹ * (n.choose i : 𝕜) := by
+  subst h
+  rw [Nat.cast_add_choose]
+  have h (m : ℕ) : (m ! : 𝕜) ≠ 0 := Nat.cast_ne_zero.2 m.factorial_ne_zero
+  field_simp [h]
+
+/-- The divided iterates of a left-invariant derivation, evaluated at the identity, satisfy the
+Leibniz rule. -/
+private theorem inv_factorial_mul_counit_iterate_mul (n : ℕ) (x y : H) :
+    (n ! : 𝕜)⁻¹ * Coalgebra.counit (R := 𝕜) ((leftInvariantDerivation d)^[n] (x * y)) =
+      ∑ ij ∈ antidiagonal n,
+        ((ij.1 ! : 𝕜)⁻¹ * Coalgebra.counit (R := 𝕜) ((leftInvariantDerivation d)^[ij.1] x)) *
+        ((ij.2 ! : 𝕜)⁻¹ * Coalgebra.counit (R := 𝕜) ((leftInvariantDerivation d)^[ij.2] y)) := by
+  rw [Derivation.iterate_apply_mul, map_sum, mul_sum]
+  refine sum_congr rfl fun ij hij ↦ ?_
+  rw [mem_antidiagonal] at hij
+  subst n
+  rw [map_nsmul, Bialgebra.counit_mul, nsmul_eq_mul, ← mul_assoc,
+    ← inv_factorial_mul_inv_factorial rfl, mul_mul_mul_comm]
+
+/-- The exponential series of a tangent vector converges absolutely on every function. -/
+theorem summable_norm_normedExp (b : B) (h : H) :
+    Summable fun n : ℕ ↦ ‖((n ! : 𝕜)⁻¹ *
+      Coalgebra.counit (R := 𝕜) ((leftInvariantDerivation d)^[n] h)) • b ^ n‖ := by
+  obtain ⟨C, r, hC, hr, hle⟩ := exists_forall_norm_counit_iterate_leftInvariantDerivation_le d h
+  refine .of_norm_bounded_eventually_nat
+    ((Real.summable_pow_div_factorial (r * ‖b‖)).mul_left C) ?_
+  filter_upwards [Filter.eventually_gt_atTop 0] with n hn
+  rw [norm_norm, norm_smul, norm_mul, norm_inv, RCLike.norm_natCast]
+  calc (n ! : ℝ)⁻¹ * ‖Coalgebra.counit (R := 𝕜) ((leftInvariantDerivation d)^[n] h)‖ * ‖b ^ n‖
+      ≤ (n ! : ℝ)⁻¹ * (C * r ^ n) * ‖b‖ ^ n := by
+        gcongr
+        exacts [hle n, norm_pow_le' b hn]
+    _ = C * ((r * ‖b‖) ^ n / n !) := by rw [mul_pow]; ring
+
+variable [CompleteSpace B]
+
+/-- **The convergent exponential of a tangent vector** `d` at an element `b` of a complete normed
+commutative algebra `B`: the `B`-valued point `h ↦ ∑ₙ ε(Dⁿ h) / n! * bⁿ`, where `D` is the
+left-invariant derivation with value `d` at the identity. -/
+noncomputable def normedExp (b : B) : WithConv (H →ₐ[𝕜] B) :=
+  toConv <| AlgHom.ofLinearMap
+    { toFun h := ∑' n : ℕ, ((n ! : 𝕜)⁻¹ *
+        Coalgebra.counit (R := 𝕜) ((leftInvariantDerivation d)^[n] h)) • b ^ n
+      map_add' x y := by
+        rw [← (summable_norm_normedExp d b x).of_norm.tsum_add
+          (summable_norm_normedExp d b y).of_norm]
+        refine tsum_congr fun n ↦ ?_
+        rw [iterate_map_add, map_add, mul_add, add_smul]
+      map_smul' c x := by
+        rw [RingHom.id_apply, ← (summable_norm_normedExp d b x).of_norm.tsum_const_smul c]
+        refine tsum_congr fun n ↦ ?_
+        have h := map_smul ((leftInvariantDerivation d).toLinearMap ^ n) c x
+        simp only [pow_apply_eq_iterate, Derivation.coeFn_coe] at h
+        rw [h, map_smul, smul_eq_mul, mul_left_comm, mul_smul] }
+    (by
+      rw [LinearMap.coe_mk, AddHom.coe_mk, tsum_eq_single 0 fun n hn ↦ ?_]
+      · simp
+      · obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+        rw [Function.iterate_succ_apply, Derivation.map_one_eq_zero, iterate_map_zero, map_zero,
+          mul_zero, zero_smul])
+    fun x y ↦ by
+      simp only [LinearMap.coe_mk, AddHom.coe_mk]
+      rw [tsum_mul_tsum_eq_tsum_sum_antidiagonal_of_summable_norm
+        (summable_norm_normedExp d b x) (summable_norm_normedExp d b y)]
+      refine tsum_congr fun n ↦ ?_
+      rw [inv_factorial_mul_counit_iterate_mul, sum_smul]
+      refine sum_congr rfl fun ij hij ↦ ?_
+      rw [smul_mul_smul_comm, ← pow_add, mem_antidiagonal.1 hij]
+
+/-- The value of the exponential at a function is the sum of its exponential series. -/
+theorem hasSum_normedExp_apply (b : B) (h : H) :
+    HasSum (fun n : ℕ ↦ ((n ! : 𝕜)⁻¹ *
+      Coalgebra.counit (R := 𝕜) ((leftInvariantDerivation d)^[n] h)) • b ^ n)
+      ((normedExp d b).ofConv h) :=
+  (summable_norm_normedExp d b h).of_norm.hasSum
+
+/-- The value of the exponential at a function, as an infinite sum. -/
+theorem normedExp_apply (b : B) (h : H) :
+    (normedExp d b).ofConv h = ∑' n : ℕ, ((n ! : 𝕜)⁻¹ *
+      Coalgebra.counit (R := 𝕜) ((leftInvariantDerivation d)^[n] h)) • b ^ n :=
+  (hasSum_normedExp_apply d b h).tsum_eq.symm
+
+/-- The exponential at `0` is the identity. -/
+@[simp]
+theorem normedExp_zero : normedExp d (0 : B) = 1 := by
+  refine WithConv.ext (AlgHom.ext fun h ↦ (hasSum_normedExp_apply d 0 h).unique ?_)
+  convert hasSum_single 0 fun n hn ↦ ?_ using 1
+  · simp [AlgHom.convOne_apply, Algebra.algebraMap_eq_smul_one]
+  · rw [zero_pow hn, smul_zero]
+
+/-- **The one-parameter law.** The exponential turns addition of parameters into the
+multiplication of points. -/
+theorem normedExp_add (a b : B) : normedExp d (a + b) = normedExp d a * normedExp d b := by
+  refine WithConv.ext (AlgHom.ext fun h ↦ ?_)
+  let 𝓡 := Coalgebra.Repr.arbitrary 𝕜 h
+  have hmul : (normedExp d a * normedExp d b).ofConv h =
+      ∑ k ∈ 𝓡.index, (normedExp d a).ofConv (𝓡.left k) * (normedExp d b).ofConv (𝓡.right k) :=
+    𝓡.convMul_apply _ _
+  simp only [hmul, normedExp_apply, tsum_mul_tsum_eq_tsum_sum_antidiagonal_of_summable_norm
+    (summable_norm_normedExp d a _) (summable_norm_normedExp d b _)]
+  rw [← Summable.tsum_finsetSum fun k _ ↦
+    Summable.of_norm (summable_norm_sum_mul_antidiagonal_of_summable_norm
+      (summable_norm_normedExp d a _) (summable_norm_normedExp d b _))]
+  refine tsum_congr fun n ↦ ?_
+  rw [sum_comm, (Commute.all a b).add_pow', smul_sum]
+  refine sum_congr rfl fun ij hij ↦ ?_
+  rw [mem_antidiagonal] at hij
+  rw [← hij, counit_iterate_add_leftInvariantDerivation d h 𝓡, mul_sum, sum_smul]
+  refine sum_congr rfl fun k _ ↦ ?_
+  rw [smul_mul_smul_comm, mul_mul_mul_comm, inv_factorial_mul_inv_factorial rfl,
+    ← Nat.cast_smul_eq_nsmul 𝕜, smul_smul]
+  ring_nf
+
+/-- The exponential is natural in the value algebra. -/
+theorem mapValue_normedExp {C : Type*} [NormedCommRing C] [NormedAlgebra 𝕜 C] [CompleteSpace C]
+    (f : B →ₐ[𝕜] C) (hf : Continuous f) (b : B) :
+    AlgHom.mapValue f (normedExp d b) = normedExp d (f b) := by
+  refine WithConv.ext (AlgHom.ext fun h ↦ ?_)
+  refine HasSum.unique ?_ (hasSum_normedExp_apply d (f b) h)
+  simpa [Function.comp_def, AlgHom.mapValue_apply] using (hasSum_normedExp_apply d b h).map f hf
+
+/-- Scaling the tangent vector scales the parameter of the exponential. -/
+theorem normedExp_smul (c : 𝕜) (b : B) : normedExp (c • d) b = normedExp d (c • b) := by
+  refine WithConv.ext (AlgHom.ext fun h ↦ ?_)
+  refine (hasSum_normedExp_apply _ b h).unique ?_
+  convert hasSum_normedExp_apply d (c • b) h using 2 with n
+  rw [leftInvariantDerivation_smul, Derivation.iterate_smul_apply, smul_pow, map_smul,
+    smul_eq_mul, smul_smul]
+  ring_nf
+
+/-- The exponential is natural in the group: a homomorphism sends the exponential of `d` to the
+exponential of the image of `d` under the differential. -/
+theorem _root_.BialgHom.mapDomain_normedExp {K : Type*} [CommRing K] [Bialgebra 𝕜 K]
+    (f : K →ₐc[𝕜] H) (b : B) :
+    BialgHom.mapDomain f (normedExp d b) = normedExp (derivationComp f d) b := by
+  refine WithConv.ext (AlgHom.ext fun h ↦ ?_)
+  have hf := hasSum_normedExp_apply d b (f h)
+  simp only [← BialgHom.map_iterate_leftInvariantDerivation,
+    CoalgHomClass.counit_comp_apply] at hf
+  exact (BialgHom.mapDomain_apply_apply f _ h).trans (hf.unique (hasSum_normedExp_apply _ b h))
+
+/-- If the left-invariant derivation of the tangent vector is locally nilpotent, then the
+exponential series is a finite sum, and the exponential is the algebraic one. -/
+theorem normedExp_eq_expPointAt [Algebra ℚ H]
+    (hd : ∀ h, ∃ n, (leftInvariantDerivation d)^[n] h = 0) (b : B) :
+    normedExp d b = expPointAt d hd b := by
+  refine WithConv.ext (AlgHom.ext fun h ↦ ?_)
+  refine Eq.trans ?_ (expPointAt_apply d hd b h).symm
+  have hcoeff (n : ℕ) : (expPointPolynomial d hd h).coeff n =
+      (n ! : 𝕜)⁻¹ * Coalgebra.counit (R := 𝕜) ((leftInvariantDerivation d)^[n] h) := by
+    rw [coeff_expPointPolynomial, map_rat_smul, Rat.smul_def]
+    push_cast
+    rfl
+  rw [Polynomial.aeval_eq_sum_range, normedExp_apply]
+  simp only [← hcoeff]
+  refine tsum_eq_sum fun n hn ↦ ?_
+  rw [Polynomial.coeff_eq_zero_of_natDegree_lt (by simpa using hn), zero_smul]
+
+/-- **The velocity of the exponential curve** `t ↦ exp(t b d)` at `t = 0` is `b d`. -/
+theorem hasDerivAt_normedExp_smul_apply (b : B) (h : H) :
+    HasDerivAt (fun t : 𝕜 ↦ (normedExp d (t • b)).ofConv h)
+      (CounitAlgebra.algEquivSelf 𝕜 H 𝕜 (d h) • b) 0 := by
+  let p : FormalMultilinearSeries 𝕜 𝕜 B := fun n ↦ ContinuousMultilinearMap.mkPiRing 𝕜 (Fin n)
+    (((n ! : 𝕜)⁻¹ * Coalgebra.counit (R := 𝕜) ((leftInvariantDerivation d)^[n] h)) • b ^ n)
+  have hp : HasFPowerSeriesAt (fun t : 𝕜 ↦ (normedExp d (t • b)).ofConv h) p 0 := by
+    refine hasFPowerSeriesAt_iff.2 (.of_forall fun t ↦ ?_)
+    convert hasSum_normedExp_apply d (t • b) h using 2 with n
+    · simp only [p, FormalMultilinearSeries.coeff, ContinuousMultilinearMap.mkPiRing_apply,
+        Pi.one_apply, prod_const_one, one_smul, smul_pow]
+      rw [smul_comm]
+    · rw [zero_add]
+  convert hp.hasDerivAt using 1
+  have h1 : p.coeff 1 = ((1 ! : 𝕜)⁻¹ *
+      Coalgebra.counit (R := 𝕜) ((leftInvariantDerivation d)^[1] h)) • b ^ 1 := by
+    simp only [p, FormalMultilinearSeries.coeff, ContinuousMultilinearMap.mkPiRing_apply,
+      Pi.one_apply, prod_const_one, one_smul]
+  refine Eq.trans ?_ h1.symm
+  rw [Function.iterate_one, counit_leftInvariantDerivation, Nat.factorial_one, Nat.cast_one,
+    inv_one, one_mul, pow_one]
+
+end TauCeti.Bialgebra
