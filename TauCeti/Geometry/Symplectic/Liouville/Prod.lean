@@ -232,8 +232,9 @@ theorem exists_prod [FiniteDimensional ℝ E] [FiniteDimensional ℝ F]
   exact one_pos
 
 omit [T2Space M] [I.Boundaryless] [T2Space N] [J.Boundaryless] in
-/-- If the Liouville field of a completion `M × N` is a product `(X, Y)`, then both factors `X` and
-`Y` are smooth. No Liouville structure on `M` or `N` is assumed. -/
+/-- Suppose `M` and `N` are both nonempty. If the Liouville field of a completion `M × N`
+is a product `(X, Y)`, then `X` and `Y` are smooth. No Liouville structure on either factor
+is assumed. -/
 theorem contMDiff_of_interior_prodVectorField_eq [Nonempty M] [Nonempty N]
     {Ω : SmoothTwoForm (I.prod J) (M × N)} {Λ : SmoothForm (I.prod J) (M × N) ℝ 1}
     {U : Set (M × N)} (h : IsLiouvilleCompletion Ω Λ U)
