@@ -43,6 +43,8 @@ with rows `0 1` and `2`.
 * `TauCeti.SkewSemistandardYoungTableau.isLatticeWord_readingWord_iff_rectify_eq`: a tableau of
   content `ν` is a Littlewood–Richardson tableau exactly when it rectifies to the highest-weight
   tableau.
+* `TauCeti.LRTableau.rowKnuthReadingWord_highestWeight`: row `i` of the highest-weight tableau
+  reads `ν_i` letters `i`.
 * `TauCeti.SkewSemistandardYoungTableau.rectify_standardize_eq_iff_isLatticeWord`: the same, with
   the standardization rectifying to `P_ν`.
 * `TauCeti.LRTableau.standardizeEquiv`: standardization as a bijection.
@@ -119,6 +121,14 @@ theorem LRTableau.standardize_highestWeight :
     omega
   · exact absurd hab (YoungDiagram.readingIndex_lt_readingIndex_of_fst_lt hb h).not_gt
 
+/-- **Row `i` of the highest-weight tableau of shape `ν` reads `ν_i` letters `i`.** -/
+@[simp]
+theorem LRTableau.rowKnuthReadingWord_highestWeight (i : ℕ) :
+    (highestWeight ν).val.rowKnuthReadingWord i = replicate (ν.rowLen i) i := by
+  refine eq_replicate_iff.mpr ⟨by simp, fun k hk => ?_⟩
+  obtain ⟨j, -, hj, rfl⟩ := (SkewSemistandardYoungTableau.mem_rowKnuthReadingWord _).mp hk
+  simp [hj]
+
 /-! ### Destandardization along the rows of `ν` -/
 
 /-- The row of the row-superstandard tableau of `ν` containing the label `m`: the least `k` with
@@ -188,13 +198,6 @@ private theorem pairwise_knuthReadingWord_standardize
       ← SkewSemistandardYoungTableau.knuthReadingWord_toSemistandard_standardize]
   exact (stdWord_map_eq_stdWord_map_iff.mp h).imp fun h he => h.mp he.le
 
-/-- Row `i` of the highest-weight tableau of shape `ν` reads `ν_i` letters `i`. -/
-private theorem rowKnuthReadingWord_highestWeight (i : ℕ) :
-    (LRTableau.highestWeight ν).val.rowKnuthReadingWord i = replicate (ν.rowLen i) i := by
-  refine eq_replicate_iff.mpr ⟨by simp, fun k hk => ?_⟩
-  obtain ⟨j, -, hj, rfl⟩ := (SkewSemistandardYoungTableau.mem_rowKnuthReadingWord _).mp hk
-  simp [hj]
-
 /-- A weakly increasing row of distinct labels, all in row `i` of the row-superstandard tableau of
 `ν` and as many as the cells of that row, is that row. -/
 private theorem eq_range'_of_map_labelRow_eq {r : List ℕ} {i : ℕ} (hr : r.SortedLE) (hn : r.Nodup)
@@ -260,7 +263,7 @@ theorem rectify_standardize_eq_iff_isLatticeWord {T : SkewSemistandardYoungTable
   have key : (robinsonSchensted (HW.standardize.toSemistandard.knuthReadingWord.map
       (labelRow ν))).1 = (range (ν.colLen 0)).map fun i => replicate (ν.rowLen i) i := by
     rw [← knuthReadingWord_eq_map_labelRow hHW, robinsonSchensted_knuthReadingWord_fst]
-    exact map_congr_left fun i _ => rowKnuthReadingWord_highestWeight i
+    exact map_congr_left fun i _ => LRTableau.rowKnuthReadingWord_highestWeight i
   have hmap {x : List ℕ} (hx : x.Pairwise fun a b => labelRow ν a = labelRow ν b → a ≤ b) :
       (robinsonSchensted x).1.map (map (labelRow ν)) =
         (robinsonSchensted (x.map (labelRow ν))).1 := by
