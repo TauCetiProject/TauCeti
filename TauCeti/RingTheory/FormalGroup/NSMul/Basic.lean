@@ -303,13 +303,6 @@ theorem subst_nsmulSeries_invariantDifferential_mul_derivative [F.IsComm] (n : �
     push_cast
     ring
 
-/-- `P([n]_F(T))` is a unit, its constant coefficient being `1`. -/
-theorem isUnit_subst_nsmulSeries_invariantDifferential (n : ℕ) :
-    IsUnit (PowerSeries.subst (F.nsmulSeries n) F.invariantDifferential) := by
-  rw [PowerSeries.isUnit_iff_constantCoeff, PowerSeries.constantCoeff_eq,
-    PowerSeries.constantCoeff_subst_of_constantCoeff_zero (F.constantCoeff_nsmulSeries n)]
-  simp
-
 /-- **`[n]_F(T)` has linear coefficient `n`**: `[n]_F(T) = n T + ⋯`. -/
 @[simp]
 theorem coeff_one_nsmulSeries (n : ℕ) :
@@ -349,7 +342,8 @@ theorem natCast_eq_zero_of_two_le_order_nsmulSeries {n : ℕ}
 /-- **The derivative of `[n]_F` is divisible by `n`**, for a commutative formal group law `F`. -/
 theorem natCast_dvd_derivative_nsmulSeries [F.IsComm] (n : ℕ) :
     (n : PowerSeries R) ∣ PowerSeries.derivative (F.nsmulSeries n) := by
-  rw [← (F.isUnit_subst_nsmulSeries_invariantDifferential n).dvd_mul_left,
+  rw [← (F.isUnit_subst_invariantDifferential
+      (PowerSeries.HasSubst.of_constantCoeff_zero (F.constantCoeff_nsmulSeries n))).dvd_mul_left,
     F.subst_nsmulSeries_invariantDifferential_mul_derivative]
   exact dvd_mul_right _ _
 

@@ -69,8 +69,9 @@ and `e^T - 1`.
 * `FormalGroup.subst_invariantDifferential_mul_subst_pderiv_zero` and
   `FormalGroup.subst_invariantDifferential_mul_subst_pderiv_one`: the same identities at any pair
   `(u, v)` of power series that can be substituted.
-* `FormalGroup.isUnit_subst_invariantDifferential`: `P(a)` is a unit for every series `a` that can
-  be substituted, for instance `P(F(X, Y))`.
+* `FormalGroup.isUnit_invariantDifferential` and
+  `FormalGroup.isUnit_subst_invariantDifferential`: `P(T)` is a unit, and so is `P(a)` for every
+  series `a` that can be substituted, for instance `P(F(X, Y))`.
 * `FormalGroup.invariantDifferential_mul_invariantDerivation`: multiplying the invariant
   derivative by `P(T)` recovers the ordinary derivative.
 * `FormalGroup.invariantDerivation_log`: the invariant derivative of `log_F` is `1`.
@@ -203,6 +204,11 @@ theorem constantCoeff_invariantDifferential :
     PowerSeries.constantCoeff F.invariantDifferential = 1 := by
   simp [invariantDifferential, PowerSeries.constantCoeff_invOfUnit]
 
+/-- The invariant differential `P(T)` is a unit, its constant coefficient being `1`. -/
+theorem isUnit_invariantDifferential : IsUnit F.invariantDifferential := by
+  rw [PowerSeries.isUnit_iff_constantCoeff, constantCoeff_invariantDifferential]
+  exact isUnit_one
+
 /-- `P(T) · F_X(0, T) = 1`: the defining property of the invariant differential. -/
 theorem invariantDifferential_mul_subst_pderiv :
     F.invariantDifferential * subst ![0, PowerSeries.X] (pderiv 0 F.toPowerSeries) = 1 :=
@@ -301,12 +307,9 @@ theorem subst_invariantDifferential_mul_pderiv_one [F.IsComm] :
 `a = F(X, Y)`. -/
 theorem isUnit_subst_invariantDifferential {σ : Type*} {a : MvPowerSeries σ R}
     (ha : PowerSeries.HasSubst a) : IsUnit (PowerSeries.subst a F.invariantDifferential) := by
-  -- `P` has constant coefficient `1`, so it is a unit, and substitution is a ring homomorphism
-  have hP : IsUnit F.invariantDifferential := by
-    rw [PowerSeries.isUnit_iff_constantCoeff]
-    simp
+  -- substitution is a ring homomorphism, so it maps the unit `P` to a unit
   rw [← PowerSeries.coe_substAlgHom ha]
-  exact hP.map _
+  exact F.isUnit_invariantDifferential.map _
 
 section Point
 
