@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.Cube
 public import TauCeti.Analysis.Sobolev.DifferentialForm.Lp
 public import TauCeti.Analysis.Calculus.DifferentialForm.HodgeLaplacian
+import TauCeti.Analysis.InnerProductSpace.AlternatingForm.Coordinates
 import TauCeti.Analysis.InnerProductSpace.L2.Coordinates
 
 /-!
@@ -56,6 +57,16 @@ theorem cubeFormMode_def (I : powersetCard ι k) (m : ι → ℕ) (x : E) :
     cubeFormMode I m x = cubeMixedMode I.val m x • alternatingFormEquiv E k
       (ιMulti ℝ k (e ∘ powersetCard.ofFinEmbEquiv.symm I)) := (rfl)
 
+/-- On an increasing coordinate frame, only the component indexed by `I` can be nonzero. -/
+@[simp]
+theorem cubeFormMode_apply_basisFun (I : powersetCard ι k) (m : ι → ℕ) (x : E)
+    (J : powersetCard ι k) :
+    cubeFormMode I m x (e ∘ powersetCard.ofFinEmbEquiv.symm J) =
+      if I = J then cubeMixedMode I.val m x else 0 := by
+  rw [cubeFormMode_def, smul_apply, smul_eq_mul, alternatingFormEquiv_apply,
+    ← (e).exteriorPower_apply, ← (e).exteriorPower_apply, OrthonormalBasis.inner_eq_ite,
+    mul_ite, mul_one, mul_zero]
+
 @[fun_prop]
 theorem contDiff_cubeFormMode (I : powersetCard ι k) (m : ι → ℕ) {r : WithTop ℕ∞} :
     ContDiff ℝ r (cubeFormMode I m) := by
@@ -92,15 +103,6 @@ theorem laplacian_cubeFormMode (I : powersetCard ι k) (m : ι → ℕ) (x : E) 
     simp [cubeFormMode_def, L]
   rw [h, (contDiff_cubeMixedMode _ _ (r := 2)).contDiffAt.laplacian_CLM_comp_left,
     Function.comp_apply, laplacian_cubeMixedMode, ← smul_eq_mul, map_smul, Function.comp_apply]
-
--- The same tangential restriction is needed for the mode and for its contractions.
-private theorem coordinateWedge_apply_eq_zero_of_tangent {I : powersetCard ι k}
-    {i : ι} (hi : i ∈ I.val) {v : Fin k → E} (hv : ∀ j, v j i = 0) :
-    alternatingFormEquiv E k (ιMulti ℝ k (e ∘ powersetCard.ofFinEmbEquiv.symm I)) v = 0 := by
-  obtain ⟨a, ha⟩ := (powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem I i).mpr hi
-  apply alternatingFormEquiv_ιMulti_apply_eq_zero_of_forall_inner_eq_zero_left _ _ (j := a)
-  intro j
-  simp only [Function.comp_apply, ha, EuclideanSpace.basisFun_inner, hv]
 
 /-- A relative Fourier mode vanishes on every tuple of vectors tangent to a face. -/
 theorem cubeFormMode_apply_eq_zero_of_face (I : powersetCard ι k) (m : ι → ℕ)

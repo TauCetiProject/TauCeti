@@ -184,3 +184,20 @@ theorem sum_alternatingFormCoeffs_sq {k : ℕ} (α : V [⋀^Fin k]→L[ℝ] ℝ)
   simp only [sq, sum_alternatingFormCoeffs_mul]
 
 end OrthonormalBasis
+
+namespace TauCeti
+
+open Set
+
+/-- A coordinate wedge containing `dxⁱ` vanishes on tuples tangent to the hyperplane
+where the `i`-th coordinate is constant. -/
+theorem coordinateWedge_apply_eq_zero_of_tangent {k : ℕ} {I : powersetCard ι k}
+    {i : ι} (hi : i ∈ I.val) {v : Fin k → EuclideanSpace ℝ ι} (hv : ∀ j, v j i = 0) :
+    alternatingFormEquiv (EuclideanSpace ℝ ι) k
+      (ιMulti ℝ k (EuclideanSpace.basisFun ι ℝ ∘ powersetCard.ofFinEmbEquiv.symm I)) v = 0 := by
+  obtain ⟨a, ha⟩ := (powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem I i).mpr hi
+  apply alternatingFormEquiv_ιMulti_apply_eq_zero_of_forall_inner_eq_zero_left _ _ (j := a)
+  intro j
+  simp only [Function.comp_apply, ha, EuclideanSpace.basisFun_inner, hv]
+
+end TauCeti

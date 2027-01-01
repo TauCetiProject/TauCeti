@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Analysis.Fourier.SineCosineSeries.Basic
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Cosine.Transfer
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Orthogonality
 import TauCeti.MeasureTheory.Function.L2Space.Integral
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
@@ -69,7 +70,8 @@ theorem deriv_sineCosineMode (m : ℕ) (t : ℝ) :
 
 local notation "ν" => volume.restrict (Ioo (0 : ℝ) 1)
 
-private theorem sineCosineMode_memLp (m : ℕ) : MemLp (sineCosineMode c m) 2 ν :=
+/-- Every interval mode is square integrable, including the zero-frequency sine. -/
+theorem sineCosineMode_memLp (m : ℕ) : MemLp (sineCosineMode c m) 2 ν :=
   ((contDiff_sineCosineMode c m (r := 1)).continuous.continuousOn
     |>.memLp_top_restrict_of_subset_isCompact isCompact_Icc measurableSet_Ioo
       Ioo_subset_Icc_self).mono_exponent le_top
@@ -79,14 +81,13 @@ private theorem integral_mode_aux (m n : ℕ) (hm : ¬ c → 0 < m) :
       (if c then cos (n * t) else sin (n * t))) =
       if m = n then (if m = 0 then π else π / 2) else 0 := by
   by_cases hc : c
-  · have h := integral_cos_int_mul_mul_cos_int_mul m n
-    push_cast at h
-    have hneg : ((m : ℤ) = -(n : ℤ)) ↔ m = n ∧ m = 0 := by omega
-    simp only [ite_eq_left hc, h, Int.ofNat_inj, hneg]
-    by_cases hmn : m = n
-    · simp only [hmn, true_and, ite_true]
-      split <;> ring
-    · simp [hmn]
+  · have h := integral_chebyshevCosine_mul_chebyshevCosine_eq_ite m n
+    simp only [chebyshevCosine_def] at h
+    simp only [ite_eq_left hc, h]
+    split_ifs with hmn hm
+    · simp [← hmn, hm]
+    · exact chebyshevTNormSq_of_ne_zero (hmn ▸ hm)
+    · rfl
   · have h := integral_sin_int_mul_mul_sin_int_mul m n
     have hne : (m : ℤ) ≠ -n := by have := hm hc; omega
     rw [ite_eq_right hne, sub_zero] at h

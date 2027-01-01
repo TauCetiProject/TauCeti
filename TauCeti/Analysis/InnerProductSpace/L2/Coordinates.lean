@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import Mathlib.MeasureTheory.Function.L2Space
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Coordinates
 import TauCeti.MeasureTheory.Function.L2Space.ElementaryTensor
+import TauCeti.MeasureTheory.Function.Lp.FiniteDimensional
 import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
 
 /-!
@@ -64,16 +66,10 @@ private theorem orthogonal_span_coordinates_eq_bot :
     ext k
     rw [← b.inner_coordinate u, map_zero, FunLike.coe_zero, Pi.zero_apply]
     exact (Submodule.mem_orthogonal _ _).mp hf _ (Submodule.subset_span ⟨⟨i, k⟩, rfl⟩)
-  have h (i : ι) : ∀ᵐ x ∂μ, ⟪b i, f x⟫_𝕜 = 0 := by
-    filter_upwards [(innerSL 𝕜 (b i)).coeFn_compLp f, Lp.coeFn_zero 𝕜 2 μ] with x hx hx'
-    rw [hz, hx', Pi.zero_apply, innerSL_apply_apply] at hx
-    exact hx.symm
-  rw [Lp.ext_iff]
-  filter_upwards [ae_all_iff.mpr h, Lp.coeFn_zero E 2 μ] with x hx hx'
-  rw [hx', Pi.zero_apply]
-  apply b.repr.injective
-  ext i
-  rw [b.repr_apply_apply, hx, map_zero, PiLp.zero_apply]
+  let := b.toBasis.finiteDimensional_of_finite
+  rw [TauCeti.eq_sum_basis_compLpL b.toBasis f]
+  refine Finset.sum_eq_zero fun i _ ↦ ?_
+  rw [b.toContinuousLinearMap_toBasis_coord, (innerSL 𝕜 (b i)).compLpL_apply, hz, map_zero]
 
 /-- A Hilbert basis of vector-valued `L²`, using the scalar basis `u i` for the component
 along `b i`. -/

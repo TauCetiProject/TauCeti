@@ -10,7 +10,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
-# Orthogonality of sines and cosines on `[0, π]` and of cosines on `[-π, π]`
+# Orthogonality of the sine system on `[0, π]` and of the cosine system on `[-π, π]`
 
 The functions `θ ↦ sin (k θ)`, for `k` a positive natural number, are pairwise orthogonal on the
 interval `[0, π]`, each of square norm `π / 2`:
@@ -32,8 +32,7 @@ function that is integrable over a period, with values in a real normed space, t
 `cos (m ·)` and `sin (m ·)` with constant vectors as coefficients. If the function is almost
 everywhere even, the `sin (m ·)` term vanishes.
 
-On `[0, π]`, `TauCeti.integral_cos_int_mul_mul_cos_int_mul` gives the cosine relation for
-integer frequencies by evenness. For natural frequencies it is also recorded as
+The cosine counterpart on `[0, π]` is recorded in the Chebyshev vocabulary, as
 `TauCeti.integral_chebyshevCosine_mul_chebyshevCosine_eq_ite`
 (`TauCeti/Analysis/SpecialFunctions/Trigonometric/Chebyshev/Cosine/Transfer.lean`), whose
 single-mode integrals are read off `TauCeti.integral_cos_int_mul` below. The two families are
@@ -130,17 +129,6 @@ theorem integral_cos_int_mul_mul_cos_int_mul_neg_pi_pi (m n : ℤ) :
     integral_cos_int_mul_neg_pi_pi, integral_cos_int_mul_neg_pi_pi]
   simp only [sub_eq_zero, add_eq_zero_iff_eq_neg]
   split_ifs <;> ring
-
-/-- **Orthogonality of cosines on `[0, π]`.** Opposite frequencies give the same cosine,
-so both terms contribute at frequency zero. -/
-theorem integral_cos_int_mul_mul_cos_int_mul (m n : ℤ) :
-    ∫ θ in (0 : ℝ)..Real.pi, Real.cos (m * θ) * Real.cos (n * θ) =
-      (if m = n then Real.pi / 2 else 0) + if m = -n then Real.pi / 2 else 0 := by
-  have h := integral_cos_int_mul_mul_cos_int_mul_neg_pi_pi m n
-  rw [intervalIntegral.integral_eq_two_smul_of_even
-    (.of_forall fun θ ↦ by simp only [mul_neg, Real.cos_neg]), smul_eq_mul] at h
-  rw [← mul_right_inj' (two_ne_zero : (2 : ℝ) ≠ 0), h, mul_add]
-  simp [mul_ite, mul_div_cancel₀ Real.pi two_ne_zero]
 
 /-- Convolution over a period with the mode `cos (m ·)`, for an integer `m`, gives a combination of
 `cos (m ·)` and `sin (m ·)`: for `g : ℝ → E` `2π`-periodic and integrable over `[-π, π]`, with `E` a
