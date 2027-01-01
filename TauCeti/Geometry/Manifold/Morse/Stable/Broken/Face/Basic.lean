@@ -39,9 +39,10 @@ point-set facts of `TauCeti.Geometry.Manifold.Morse.Stable.Broken.Boundary.Basic
   `z₁` and `z₂` only
   (`TauCeti.IsAdaptedPseudoGradient.eq_or_eq_of_morseBrokenTrajectorySpaceComp_eq`).
 * Concatenation at any point `z` whose value is not a level is an embedding
-  (`TauCeti.IsAdaptedPseudoGradient.isEmbedding_morseBrokenTrajectorySpaceConcat`): restricting a
-  record to the levels above and below `f z` recovers its two factors. In particular, so are the
-  composition maps (`TauCeti.IsAdaptedPseudoGradient.isEmbedding_morseBrokenTrajectorySpaceComp`).
+  (`TauCeti.IsAdaptedPseudoGradient.isEmbedding_morseBrokenTrajectorySpaceConcat`, in
+  `TauCeti.Geometry.Manifold.Morse.Stable.Broken.TrajectorySpace`): restricting a record to the
+  levels above and below `f z` recovers its two factors. In particular, so are the composition maps
+  (`TauCeti.IsAdaptedPseudoGradient.isEmbedding_morseBrokenTrajectorySpaceComp`).
 * The *interior* of the face at `z`, made of the concatenations of two unbroken trajectories, meets
   no face of another critical point
   (`TauCeti.IsAdaptedPseudoGradient.disjoint_range_morseBrokenTrajectorySpaceComp_image`), and
@@ -102,8 +103,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `mem_range_morseBrokenTrajectorySpaceComp_of_fst`,
   `mem_range_morseBrokenTrajectorySpaceComp_of_snd`: a break of a factor is a break of the
   concatenation.
-* `isEmbedding_morseBrokenTrajectorySpaceConcat`, `isEmbedding_morseBrokenTrajectorySpaceComp`:
-  concatenation is an embedding.
+* `isEmbedding_morseBrokenTrajectorySpaceComp`: the composition maps are embeddings.
 * `image_morseBrokenTrajectorySpaceComp_compl_prod_compl`: the interior of a face.
 * `morseBrokenTrajectorySpaceFaceInterior`, `mem_morseBrokenTrajectorySpaceFaceInterior`: the
   once-broken trajectories, the union of the interiors of the faces.
@@ -249,22 +249,6 @@ theorem eq_of_morseBrokenTrajectorySpaceComp_eq
       hc hdense hzz' hlt.le) ⟨(a, b), rfl⟩ ⟨(a', b'), ⟨ha', mem_univ _⟩, h.symm⟩
 
 /-! ### Concatenation is an embedding -/
-
-/-- **Concatenation at `z` is an embedding.** A concatenation of broken trajectories at `z` is the
-first one above the level of `z` and the second one below it, so restricting a record to the levels
-above and below `f z` recovers the two factors. -/
-theorem isEmbedding_morseBrokenTrajectorySpaceConcat {x z y : M} (hz : ∀ i, c i ≠ f z) :
-    IsEmbedding (hX.morseBrokenTrajectorySpaceConcat (x := x) (y := y) hz) := by
-  rcases isEmpty_or_nonempty
-    (hX.morseBrokenTrajectorySpace c x z × hX.morseBrokenTrajectorySpace c z y) with h | ⟨a, b⟩
-  · exact .of_subsingleton _
-  have hzx := value_lt_of_mem_morseBrokenTrajectorySpace a.property
-  have hyz := value_lt_of_mem_morseBrokenTrajectorySpace b.property
-  refine .of_comp (map_continuous _) continuous_subtypeVal ?_
-  convert (isEmbedding_concatLevelRecords hyz.le hzx.le hz).comp
-    (IsEmbedding.subtypeVal.prodMap IsEmbedding.subtypeVal) using 1
-  funext p
-  exact coe_morseBrokenTrajectorySpaceConcat_apply ..
 
 /-- **Concatenation at a critical point is an embedding.** -/
 theorem isEmbedding_morseBrokenTrajectorySpaceComp (x z y : criticalPoints 𝓘(ℝ, E) f) :

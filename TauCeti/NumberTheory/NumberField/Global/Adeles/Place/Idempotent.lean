@@ -26,6 +26,8 @@ kills exactly the adeles whose component at `v` vanishes. The places are indexed
 * `NumberField.AdeleRing.placeIdempotent`: the idempotent of the adele ring at a place.
 * `NumberField.AdeleRing.placeIdempotent_fst_apply` and
   `NumberField.AdeleRing.placeIdempotent_snd_apply`: its components.
+* `NumberField.AdeleRing.infiniteSingle_one` and `NumberField.AdeleRing.single_one`: they are the
+  adeles supported at one place with component `1`.
 * `NumberField.AdeleRing.orthogonalIdempotents_placeIdempotent`: they are orthogonal idempotents.
 * `NumberField.AdeleRing.hasSum_placeIdempotent`: they sum to `1`.
 * `NumberField.AdeleRing.placeIdempotent_inl_mul_eq_zero_iff` and
@@ -62,6 +64,16 @@ theorem placeIdempotent_inl [DecidableEq (InfinitePlace K)] (w : InfinitePlace K
 /-- The idempotent at a finite place is the finite adele `1` supported at that place. -/
 theorem placeIdempotent_inr (v : HeightOneSpectrum (𝓞 K)) :
     placeIdempotent K (.inr v) = (0, FiniteAdeleRing.single K v 1) := (rfl)
+
+/-- The adele supported at the infinite place `w` with component `1` is the idempotent at `w`. -/
+theorem infiniteSingle_one (w : InfinitePlace K) :
+    infiniteSingle K w 1 = placeIdempotent K (.inl w) := by
+  classical rw [infiniteSingle_apply, placeIdempotent_inl]
+
+/-- The adele supported at the finite place `v` with component `1` is the idempotent at `v`. -/
+theorem single_one (v : HeightOneSpectrum (𝓞 K)) :
+    single K v 1 = placeIdempotent K (.inr v) := by
+  rw [single_apply, placeIdempotent_inr]
 
 open scoped Classical in
 /-- The component of `placeIdempotent K i` at an infinite place `w` is `1` if `i` is `w` and `0`
