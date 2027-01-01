@@ -10,7 +10,8 @@ public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.Analysis.Matrix.Spectrum
-import TauCeti.Probability.CentralLimitTheorem.Lindeberg
+import TauCeti.MeasureTheory.Function.TendstoInDistribution
+import TauCeti.Probability.CentralLimitTheorem.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 import TauCeti.Probability.Distributions.Gaussian.QuadraticForm.Law
@@ -30,7 +31,8 @@ in the operator norm, then the standardized form converges in distribution to `N
 The form has the law of `∑ⱼ λⱼ Zⱼ²` with `Zⱼ` independent standard normal variables and `λⱼ` the
 eigenvalues of `√Vₙ Aₙ √Vₙ`, so the condition says that no single eigenvalue dominates:
 `maxⱼ λⱼ² / ∑ⱼ λⱼ² → 0`. The limit is that of the weighted sums of the independent variables
-`Zⱼ² - 1`, `ProbabilityTheory.HasLaw.tendstoInDistribution_sum_mul`.
+`Zⱼ² - 1`, by the one-dimensional case of
+`TauCeti.tendstoInDistribution_sum_smul_of_tendsto_vecMulVec`.
 
 ## Main results
 
@@ -67,38 +69,52 @@ theorem tendstoInDistribution_sum_mul_sq_pi_gaussianReal {κ : ℕ → Type*} [�
       (fun n ↦ Measure.pi fun _ : κ n ↦ gaussianReal 0 1) (gaussianReal 0 1) := by
   have hf : AEMeasurable (fun x : ℝ ↦ x ^ 2 - 1) (gaussianReal 0 1) := by fun_prop
   have hL2 : MemLp (fun x : ℝ ↦ x ^ 2 - 1) 2 (gaussianReal 0 1) := by
-    have h4 : Integrable (fun x : ℝ ↦ (x ^ 2) ^ 2) (gaussianReal 0 1) := by
-      simpa only [← pow_mul] using integrable_pow_gaussianReal 0 1 (2 * 2)
-    exact ((memLp_two_iff_integrable_sq (by fun_prop)).2 h4).sub (memLp_const 1)
+    convert memLp_eval_gaussianReal (p := 2) 0 1 (Polynomial.X ^ 2 - 1) ENNReal.ofNat_ne_top using 1
+    ext x; simp
   have h0 : ∫ x, x ∂(gaussianReal 0 1).map (fun x ↦ x ^ 2 - 1) = 0 := by
-    have hsq : Integrable (fun x : ℝ ↦ x ^ 2) (gaussianReal 0 1) :=
-      (memLp_id_gaussianReal 2).integrable_sq
-    rw [integral_map hf (by fun_prop), integral_sub hsq (integrable_const _),
-      integral_sq_gaussianReal]
+    rw [integral_map hf (by fun_prop), integral_sub (integrable_pow_gaussianReal 0 1 2)
+      (integrable_const _), integral_sq_gaussianReal]
     simp
   have hvar : Var[id; (gaussianReal 0 1).map fun x ↦ x ^ 2 - 1] = 2 := by
     rw [variance_id_map hf, variance_sub_const (by fun_prop), variance_sq_gaussianReal_zero_one]
-  have key := HasLaw.tendstoInDistribution_sum_mul (Y := id) (P' := gaussianReal 0 1) (v := 1)
-    (P := fun n ↦ Measure.pi fun _ : κ n ↦ gaussianReal 0 1)
-    (ξ := fun n j z ↦ z j ^ 2 - 1) (c := fun n ↦ (√(2 * ∑ j, l n j ^ 2))⁻¹ • l n)
-    .id (fun n ↦ iIndepFun_pi (X := fun _ x ↦ x ^ 2 - 1) fun _ ↦ hf)
-    (fun n j ↦ (hasLaw_map hf).fun_comp
-      (measurePreserving_eval (fun _ : κ n ↦ gaussianReal 0 1) j).hasLaw)
-    ((memLp_map_measure_iff (by fun_prop) hf).2 hL2) h0 ?_ ?_
-  · convert key using 3 with n z
-    simp only [Pi.smul_apply, smul_eq_mul, mul_assoc, ← Finset.mul_sum, mul_sub, mul_one,
-      Finset.sum_sub_distrib, div_eq_inv_mul]
-  · have h := (hlim.div_const 2).sqrt
+  let c (n : ℕ) := (√(2 * ∑ j, l n j ^ 2))⁻¹ • l n
+  let w (n : ℕ) (j : κ n) : EuclideanSpace ℝ Unit := PiLp.single 2 () (c n j)
+  have hc : Tendsto (fun n ↦ ‖c n‖) atTop (𝓝 0) := by
+    have h := (hlim.div_const 2).sqrt
     simp only [zero_div, Real.sqrt_zero] at h
     refine h.congr fun n ↦ ?_
-    rw [norm_smul, norm_inv, Real.norm_of_nonneg (Real.sqrt_nonneg _), div_div, mul_comm _ (2 : ℝ),
-      Real.sqrt_div (sq_nonneg _), Real.sqrt_sq (norm_nonneg _), div_eq_inv_mul]
+    dsimp only [c]
+    rw [norm_smul, norm_inv, Real.norm_of_nonneg (Real.sqrt_nonneg _), div_div,
+      mul_comm _ (2 : ℝ), Real.sqrt_div (sq_nonneg _), Real.sqrt_sq (norm_nonneg _), div_eq_inv_mul]
+  have key := tendstoInDistribution_sum_smul_of_tendsto_vecMulVec
+    (μ := fun n ↦ Measure.pi fun _ : κ n ↦ gaussianReal 0 1)
+    (ξ := fun n j z ↦ z j ^ 2 - 1) (w := w) (Q := (2 : ℝ)⁻¹ • 1) (Z := id)
+    (μ' := stdGaussian (EuclideanSpace ℝ Unit))
+    (fun n ↦ iIndepFun_pi (X := fun _ x ↦ x ^ 2 - 1) fun _ ↦ hf)
+    (fun n j ↦ (hasLaw_map hf).fun_comp
+      (measurePreserving_eval (fun _ : κ n ↦ gaussianReal 0 1) j).hasLaw)
+    ((memLp_map_measure_iff (by fun_prop) hf).2 hL2) h0 ?_ ?_ ?_
+  · refine (key.continuous_comp (g := fun g ↦ g ()) (by fun_prop)).congr_map
+      (fun _ ↦ Continuous.aemeasurable (by fun_prop)) (by fun_prop)
+      (.of_forall fun n ↦ Measure.map_congr (.of_forall fun z ↦ ?_)) ?_
+    · simp only [Function.comp_apply, WithLp.ofLp_sum, Finset.sum_apply, PiLp.smul_apply, w,
+        PiLp.single_eq_same, c, Pi.smul_apply, smul_eq_mul, div_eq_inv_mul]
+      rw [← Finset.sum_sub_distrib, Finset.mul_sum _ _ (√_)⁻¹]
+      refine Finset.sum_congr rfl fun j _ ↦ ?_
+      ring
+    · simpa using (measurePreserving_eval_multivariateGaussian (μ := 0)
+        (S := (1 : Matrix Unit Unit ℝ)) Matrix.PosSemidef.one (i := ())).map_eq
   · refine tendsto_const_nhds.congr' ?_
     filter_upwards [hpos] with n hn
-    have h2 : 0 ≤ 2 * ∑ j, l n j ^ 2 := by positivity
-    simp only [Pi.smul_apply, smul_eq_mul, mul_pow, ← Finset.mul_sum, inv_pow, Real.sq_sqrt h2,
-      hvar, NNReal.coe_one]
+    ext ⟨⟩ ⟨⟩
+    simp only [Matrix.sum_apply, vecMulVec_apply, w, PiLp.single_eq_same, c, Pi.smul_apply,
+      Matrix.smul_apply, Matrix.one_apply_eq, smul_eq_mul, mul_one, ← sq, mul_pow,
+      ← Finset.mul_sum, inv_pow, Real.sq_sqrt (by positivity : 0 ≤ 2 * ∑ j, l n j ^ 2)]
     field_simp
+  · intro δ hδ
+    filter_upwards [hc.eventually (gt_mem_nhds hδ)] with n hn j
+    simpa only [w, PiLp.norm_single] using (norm_le_pi_norm (c n) j).trans hn.le
+  · simp [hvar, smul_smul, HasLaw.id]
 
 /-- **Central limit theorem for Gaussian quadratic forms.** Let `Vₙ` be positive semidefinite and
 `Aₙ` symmetric real matrices, of sizes that may depend on `n`, with `tr((Aₙ Vₙ)²) > 0` for all large
@@ -128,12 +144,12 @@ theorem tendstoInDistribution_inner_toEuclideanLin_sub_multivariateGaussian {κ 
   have key := tendstoInDistribution_sum_mul_sq_pi_gaussianReal (fun n ↦ (hB n).eigenvalues) hpos
     hlim
   simp only [htr, htr2]
-  refine ⟨fun n ↦ by fun_prop, by fun_prop, key.tendsto.congr fun n ↦ Subtype.ext ?_⟩
+  refine key.congr_map (fun n ↦ by fun_prop) (by fun_prop) (.of_forall fun n ↦ ?_) rfl
   have h := congrArg (Measure.map fun t ↦ (t - ∑ j, (hB n).eigenvalues j) /
     √(2 * ∑ j, (hB n).eigenvalues j ^ 2))
     (map_inner_toEuclideanLin_sub_multivariateGaussian (m n) (V n) (hB n))
   rw [Measure.map_map (by fun_prop) (by fun_prop), Measure.map_map (by fun_prop) (by fun_prop)] at h
-  exact h.symm
+  simpa only [Function.comp_def] using h.symm
 
 /-- **Central limit theorem for centred Gaussian quadratic forms.** Let `Vₙ` be positive
 semidefinite and `Aₙ` symmetric real matrices, of sizes that may depend on `n`, with
