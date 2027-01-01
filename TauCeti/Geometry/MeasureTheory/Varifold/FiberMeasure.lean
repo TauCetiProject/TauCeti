@@ -195,7 +195,6 @@ theorem ae_fiberMeasure_restrictOpens [SigmaFinite V.fst] {W' : Opens E} (h : W'
     W'.isOpen.measurableSet.measurableEmbedding_inclusion h
   have hκ : (restrictOpens V h).fst ⊗ₘ (fiberMeasure V).comap (inclusion h) hi.measurable =
       restrictOpens V h := by
-    have : IsSFiniteKernel (fiberMeasure V) := inferInstance
     rw [restrictOpens_def]
     exact Measure.compProd_fst_comap_prodMap_id compProd_fst_fiberMeasure hi
   filter_upwards [compProd_eq_iff_ae_eq_fiberMeasure.1 hκ] with x hx

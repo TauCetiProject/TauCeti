@@ -211,9 +211,12 @@ theorem compProd_fst_smul {R : Type*} [SMul R ℝ≥0∞] [IsScalarTower R ℝ�
 /-- If `κ` disintegrates `ρ` over its first marginal and `f` is a measurable embedding into the
 base, then the pullback of `κ` along `f` disintegrates the pullback of `ρ` along `f × id`. -/
 theorem compProd_fst_comap_prodMap_id {γ : Type*} [MeasurableSpace γ] {ρ : Measure (α × β)}
-    {κ : Kernel α β} [IsSFiniteKernel κ] (hκ : ρ.fst ⊗ₘ κ = ρ) {f : γ → α}
-    (hf : MeasurableEmbedding f) :
+    {κ : Kernel α β} (hκ : ρ.fst ⊗ₘ κ = ρ) {f : γ → α} (hf : MeasurableEmbedding f) :
     (ρ.comap (Prod.map f id)).fst ⊗ₘ κ.comap f hf.measurable = ρ.comap (Prod.map f id) := by
+  by_cases hκs : IsSFiniteKernel κ
+  swap
+  · rw [compProd_of_not_isSFiniteKernel _ _ hκs] at hκ
+    rw [← hκ, comap_zero, fst_zero, compProd_zero_left]
   have := sFinite_fst_of_compProd_fst_eq hκ
   rw [hf.fst_comap_prodMap_id, ← hf.comap_compProd ρ.fst κ, hκ]
 
