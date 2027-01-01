@@ -84,12 +84,13 @@ theorem exists_continuous_isTempered_mul_iff [TopologicalSpace Γ]
     refine ⟨equivMonoidHom.symm a.toMonoidHom, ?_,
       isTempered_iff_norm_eq_one.mpr fun γ ↦ ?_⟩
     · rw [funext (equivMonoidHom_symm_apply _)]
+      simp only [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass]
       exact a.continuous
     rw [mul_apply, equivMonoidHom_symm_apply, Units.val_mul, norm_mul]
     have ha : ‖(a γ : ℂ)‖ = ‖(c γ : ℂ)‖⁻¹ := by
       rw [MonoidHom.norm_coe_cpowCharacter_apply]
       simp [f, Real.rpow_neg_one]
-    change ‖(a γ : ℂ)‖ * ‖(c γ : ℂ)‖ = 1
+    simp only [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass]
     rw [ha, inv_mul_cancel₀ (c γ).norm_pos.ne']
 
 /-- The characters in an essentially tempered sum of characters have the same absolute value. -/
