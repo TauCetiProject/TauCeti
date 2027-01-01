@@ -41,7 +41,7 @@ isomorphism, and `ν_1(V)` is the rank of `𝟙_ C ⟶ V` when that module is fi
 
 * `TauCeti.pivotalRotate`: the rotation `(𝟙_ C ⟶ X ⊗ Y) → (𝟙_ C ⟶ Y ⊗ X)`, with
   `TauCeti.pivotalRotate_comp_whiskerLeft`, `TauCeti.pivotalRotate_comp_whiskerRight`,
-  `TauCeti.pivotalRotate_coevaluation_comp_whiskerLeft`, `TauCeti.pivotalRotate_tensor`,
+  `Quiver.Hom.pivotalRotate_coevaluation_comp_whiskerLeft`, `TauCeti.pivotalRotate_tensor`,
   `TauCeti.pivotalRotate_unit_left` and `TauCeti.pivotalRotate_unit_right`;
 * `TauCeti.frobeniusSchurRotate`: the operator `E_V^{(n+1)}` on `𝟙_ C ⟶ tensorPow V (n + 1)`, with
   `TauCeti.iterate_frobeniusSchurRotate_eq_id` and its naturality
@@ -123,7 +123,7 @@ theorem pivotalRotate_comp_whiskerRight {X X' Y : C} (f : 𝟙_ C ⟶ X ⊗ Y) (
 /-- Rotating the coevaluation of `X` with a morphism `g : Xᘁ ⟶ Y` on its second leg gives the
 coevaluation of `Y` with `φ_X⁻¹ ∘ gᘁ : Yᘁ ⟶ X` on its second leg: the rotation acts on such cups by
 pivotal transposition. -/
-theorem pivotalRotate_coevaluation_comp_whiskerLeft {X Y : C} (g : Xᘁ ⟶ Y) :
+theorem _root_.Quiver.Hom.pivotalRotate_coevaluation_comp_whiskerLeft {X Y : C} (g : Xᘁ ⟶ Y) :
     pivotalRotate (η_ X Xᘁ ≫ X ◁ g) = η_ Y Yᘁ ≫ Y ◁ (gᘁ ≫ (pivotalIsoApp X).inv) := by
   rw [pivotalRotate_comp_whiskerLeft, pivotalRotate_coevaluation, pivotalExactPairing_coevaluation,
     Category.assoc, whisker_exchange, ← coevaluation_comp_rightAdjointMate_assoc,

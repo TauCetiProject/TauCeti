@@ -174,7 +174,7 @@ theorem IsSignedSelfDuality.frobeniusSchurIndicator_two_eq {k : Type*} [CommRing
     [MonoidalLinear k C] {r : X ≅ Xᘁ} {s : ℤˣ} (h : r.IsSignedSelfDuality s) (hr : IsUnitary r.hom)
     (hX : Function.Bijective (algebraMap k (End X))) :
     frobeniusSchurIndicator k X 2 = s := by
-  refine frobeniusSchurIndicator_two_eq_of_pivotalTranspose r ?_ hX
+  refine r.frobeniusSchurIndicator_two_eq_of_pivotalTranspose ?_ hX
   rw [pivotalIsoApp_pivotalCategoryOfUnitaryDual, Int.cast_smul_eq_zsmul]
   exact (r.isSignedSelfDuality_iff_transpose hr).mp h
 
@@ -187,7 +187,7 @@ theorem isSignedSelfDuality_iff_frobeniusSchurIndicator_two_eq {k : Type*} [Comm
   refine ⟨fun h ↦ h.frobeniusSchurIndicator_two_eq hr hX, fun h ↦ ?_⟩
   -- Transposition multiplies `r` by some scalar `c`, which is then the indicator.
   obtain ⟨c, hc⟩ := r.exists_smul_hom_eq_of_surjective hX.2 ((pivotalIsoApp X).hom ≫ r.homᘁ)
-  rw [frobeniusSchurIndicator_two_eq_of_pivotalTranspose r hc.symm hX] at h
+  rw [r.frobeniusSchurIndicator_two_eq_of_pivotalTranspose hc.symm hX] at h
   rw [r.isSignedSelfDuality_iff_transpose hr, ← pivotalIsoApp_pivotalCategoryOfUnitaryDual,
     ← hc, h, Int.cast_smul_eq_zsmul]
 
