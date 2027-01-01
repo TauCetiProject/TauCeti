@@ -8,7 +8,7 @@ module
 public import TauCeti.GroupTheory.GroupExtension.Basic
 import TauCeti.GroupTheory.GroupExtension.KernelMap.Range
 import Mathlib.GroupTheory.GroupExtension.Basic
-import Mathlib.Tactic.Group
+import Mathlib.GroupTheory.SemidirectProduct
 
 /-!
 # Uniqueness of the pushout of a group extension
@@ -52,35 +52,38 @@ theorem existsUnique_equiv_of_comp_inl_eq {j : E →* E₁} {k : E →* E₂} {f
   have hjf' (m : M) : T.inl (f m) = j (S.inl m) := DFunLike.congr_fun hjf m
   have hkf' (m : M) : U.inl (f m) = k (S.inl m) := DFunLike.congr_fun hkf m
   have hsurj : Function.Surjective (T.rightHom.comp j) := hj ▸ S.rightHom_surjective
-  -- Every element of `T` is `inl n * j x`; its image has to be `inl n * k x`.
-  have hex (t : E₁) : ∃ (n : N) (x : E), t = T.inl n * j x := by
-    obtain ⟨x, hx⟩ := S.rightHom_surjective (T.rightHom t)
-    obtain ⟨n, hn⟩ := T.exists_eq_inl_mul_of_rightHom_eq ((hj' x).trans hx).symm
-    exact ⟨n, x, hn⟩
-  -- The image does not depend on the choice of `n` and `x`.
-  have hwell {n n' : N} {x x' : E} (h : T.inl n * j x = T.inl n' * j x') :
-      U.inl n * k x = U.inl n' * k x' := by
-    have hx : S.rightHom x = S.rightHom x' := by simpa [hj'] using congr(T.rightHom $h)
-    obtain ⟨m, rfl⟩ := S.exists_eq_inl_mul_of_rightHom_eq hx
-    have hn : n * f m = n' := T.inl_injective <| mul_right_cancel (b := j x') <| by
-      simpa [hjf', mul_assoc] using h
-    simp [← hn, hkf', mul_assoc]
-  choose n x hnx using hex
-  let F : E₁ →* E₂ := MonoidHom.mk' (fun t ↦ U.inl (n t) * k (x t)) fun s t ↦ by
-    have h : T.inl (n (s * t)) * j (x (s * t)) =
-        T.inl (n s * T.conjAct (j (x s)) (n t)) * j (x s * x t) := by
-      rw [← hnx, map_mul, inl_conjAct_comm, map_mul]
-      nth_rw 1 [hnx s, hnx t]
-      group
-    rw [hwell h, map_mul, hconj, inl_conjAct_comm, map_mul]
-    group
-  have hF (a : N) (y : E) : F (T.inl a * j y) = U.inl a * k y := hwell (hnx _).symm
+  -- Both `T` and `U` receive a map from the semidirect product of `N` and the middle group of `S`.
+  let p : N ⋊[T.conjAct.comp j] E →* E₁ := SemidirectProduct.lift T.inl j fun x ↦ by
+    ext n
+    simp [inl_conjAct_comm]
+  let q : N ⋊[T.conjAct.comp j] E →* E₂ := SemidirectProduct.lift U.inl k fun x ↦ by
+    ext n
+    simp [hconj, inl_conjAct_comm]
+  have hp : Function.Surjective p := fun t ↦ by
+    obtain ⟨_, ⟨n, rfl⟩, _, ⟨x, rfl⟩, rfl⟩ :=
+      (T.range_inl_mul_range_eq_univ j hsurj).symm ▸ Set.mem_univ t
+    exact ⟨.inl n * .inr x, by simp [p]⟩
+  have hpq : p.ker ≤ q.ker := by
+    rintro ⟨n, x⟩ hnx
+    rw [SemidirectProduct.mk_eq_inl_mul_inr] at hnx ⊢
+    have h : T.inl n * j x = 1 := by simpa [p] using hnx
+    have hx : S.rightHom x = 1 := by simpa [hj'] using congr(T.rightHom $h)
+    obtain ⟨m, rfl⟩ : x ∈ S.inl.range := S.range_inl_eq_ker_rightHom ▸ hx
+    have hn : n * f m = 1 := T.inl_injective <| by simpa [hjf'] using h
+    simpa [q, hkf'] using congr(U.inl $hn)
+  -- The first map is surjective, so the second one descends to `T`.
+  let F : E₁ →* E₂ := p.liftOfSurjective hp ⟨q, hpq⟩
+  have hF (a : N) (y : E) : F (T.inl a * j y) = U.inl a * k y := by
+    simpa [p, q] using p.liftOfRightInverse_comp_apply _ (Function.rightInverse_surjInv hp)
+      ⟨q, hpq⟩ (.inl a * .inr y)
   have hFinl : F.comp T.inl = U.inl := by
     ext a
     simpa using hF a 1
   have hFright : U.rightHom.comp F = T.rightHom := by
     ext t
-    rw [hnx t, MonoidHom.comp_apply, hF]
+    obtain ⟨_, ⟨n, rfl⟩, _, ⟨x, rfl⟩, rfl⟩ :=
+      (T.range_inl_mul_range_eq_univ j hsurj).symm ▸ Set.mem_univ t
+    rw [MonoidHom.comp_apply, hF]
     simp [hj', hk']
   -- `Equiv.ofMonoidHom` has no evaluation lemma; its underlying function is `F` by definition.
   obtain ⟨e₀, he₀⟩ : ∃ e₀ : T.Equiv U, ∀ t, e₀ t = F t :=
