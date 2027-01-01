@@ -10,7 +10,10 @@ public import TauCeti.RepresentationTheory.SymmetricAlgebra.RegularEigenvector
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Presentation
 public import TauCeti.RepresentationTheory.Weyl.Reflections
 import TauCeti.RepresentationTheory.SymmetricAlgebra.Degrees
+import TauCeti.RepresentationTheory.SymmetricAlgebra.ProductOfDegrees
 import TauCeti.RepresentationTheory.SymmetricAlgebra.ShephardTodd
+import TauCeti.RepresentationTheory.Stabilizer
+import TauCeti.RepresentationTheory.SymmetricAlgebra.BasicInvariants.SumOfDegrees
 
 /-!
 # Polynomial invariants, degrees, and Jacobian of a Weyl group
@@ -47,20 +50,21 @@ theory of finite Weyl groups:
   (`prod_eq_natCard_weylGroup_of_bijective_aeval_weylGroupRootRep_dual`,
   `sum_sub_one_eq_ncard_posRoots_of_bijective_aeval_weylGroupRootRep_dual`,
   `sum_eq_finrank_add_ncard_posRoots_of_bijective_aeval_weylGroupRootRep_dual`): over a field `K` of
-  characteristic zero with `M` finite-dimensional, for a finite `P.weylGroup`, the product of the
-  degrees `d k` of a finite homogeneous basic invariant system is `#W`; given a base `b : P.Base`
+  characteristic zero, for finite-dimensional `M` and finite `P.weylGroup`, the product of the
+  degrees `d k` of a finite homogeneous basic invariant system is `#W`. Given a base `b : P.Base`
   of a finite reduced crystallographic pairing, the sum of the exponents `d k - 1` is the number of
   positive roots `|Φ⁺|`, and `∑ k, d k = dim M + |Φ⁺|`.
 * **Weyl Jacobian and regular eigenvectors**
   (`exists_jacobian_eq_algebraMap_mul_prod_posRootsFinset`,
   `lift_jacobian_eq_zero_iff_not_isRegularWeight`,
   `lift_jacobian_ne_zero_iff_isRegularWeight`,
-  `charpoly_weylGroupRootRep_of_isRegularWeight_of_smul_eq`): over a field `K` of characteristic
-  zero with `M` finite-dimensional, for a finite reduced crystallographic pairing with a base
-  `b : P.Base`, up to a nonzero scalar the Jacobian of a finite homogeneous basic invariant system
-  is the product `∏ α ∈ Φ⁺, α∨` of the positive coroots; it is nonzero at `x ∈ M` precisely when
-  `x` is a regular weight, and at any regular eigenvector of `w` with unit eigenvalue `c`, the
-  characteristic polynomial of `w` on `M` is `∏ k, (X - c⁻¹ ^ (d k - 1))`.
+  `charpoly_weylGroupRootRep_of_isRegularWeight_of_smul_eq`): over a field of characteristic
+  zero, for a finite reduced crystallographic pairing with a base `b : P.Base`, the Jacobian of
+  generators of `Sym(M*)^W`, as many as the dimension of `M`, is a nonzero scalar times the
+  product `∏ α ∈ Φ⁺, α∨` of the positive coroots. It is nonzero exactly at regular weights.
+  For finite-dimensional `M` and a finite homogeneous basic invariant system, at any regular
+  eigenvector of `w` with unit eigenvalue `c`, the characteristic polynomial of `w` on `M` is
+  `∏ k, (X - c⁻¹ ^ (d k - 1))`.
 * **The product of the positive coroots**
   (`prod_posRootsFinset_ι_coroot'_mem_homogeneousSubmodule`,
   `prod_posRootsFinset_ι_coroot'_ne_zero`,
@@ -240,8 +244,9 @@ section Base
 
 variable [Finite ι] [P.IsCrystallographic] [P.IsReduced]
 
+omit [FiniteDimensional K M] in
 /-- **Sum of the exponents of a Weyl group:** for a base `b` of a finite reduced crystallographic
-root pairing on a finite-dimensional space `M` in characteristic zero, the sum of the exponents
+root pairing on a space `M` in characteristic zero, the sum of the exponents
 `d k - 1` of any finite homogeneous basic invariant system of `Sym(M*)^W` equals the number of
 positive roots `(posRoots P b).ncard`. -/
 theorem sum_sub_one_eq_ncard_posRoots_of_bijective_aeval_weylGroupRootRep_dual
@@ -252,14 +257,16 @@ theorem sum_sub_one_eq_ncard_posRoots_of_bijective_aeval_weylGroupRootRep_dual
     (hbij : Function.Bijective (MvPolynomial.aeval (R := K) f)) :
     ∑ k, (d k - 1) = (posRoots P b).ncard := by
   let _ : Finite P.weylGroup := P.finite_weylGroup_of_base b
-  let _ : Fintype P.weylGroup := Fintype.ofFinite P.weylGroup
-  rw [P.weylGroupRootRep.sum_sub_one_eq_card_of_bijective_aeval_symmetricAlgebraInvariants_dual
-      P.weylGroupRootRep_injective hf hbij,
-    ← Fintype.card_subtype, ← Nat.card_eq_fintype_card,
+  let ρ := P.weylGroupRootRep
+  rw [ρ.sum_degrees_sub_one_eq_card_pseudoreflections_of_forall_natCast_natCard_ne_zero
+      (fun H _ ↦
+        P.weylGroupRootRep.natCast_natCard_subtype_le_fixedSubmodule_ne_zero (NeZero.ne _) H)
+      P.weylGroupRootRep_injective (f := f) (d := d) ⟨hf, hbij⟩,
     P.natCard_pseudoreflections_weylGroupRootRep b]
 
+omit [FiniteDimensional K M] in
 /-- **Sum of the invariant degrees of a Weyl group:** for a base `b` of a finite reduced
-crystallographic root pairing on a finite-dimensional space `M` in characteristic zero,
+crystallographic root pairing on a space `M` in characteristic zero,
 `∑ k, d k = finrank K M + |Φ⁺|`. -/
 theorem sum_eq_finrank_add_ncard_posRoots_of_bijective_aeval_weylGroupRootRep_dual
     [Fintype κ] (b : P.Base)
@@ -269,22 +276,20 @@ theorem sum_eq_finrank_add_ncard_posRoots_of_bijective_aeval_weylGroupRootRep_du
     (hbij : Function.Bijective (MvPolynomial.aeval (R := K) f)) :
     ∑ k, d k = Module.finrank K M + (posRoots P b).ncard := by
   let _ : Finite P.weylGroup := P.finite_weylGroup_of_base b
-  let _ : Fintype P.weylGroup := Fintype.ofFinite P.weylGroup
-  rw [P.weylGroupRootRep.sum_eq_finrank_add_card_of_bijective_aeval_symmetricAlgebraInvariants_dual
-      P.weylGroupRootRep_injective hf hbij,
-    ← Fintype.card_subtype, ← Nat.card_eq_fintype_card,
+  rw [P.weylGroupRootRep.sum_degrees_eq_add_card_pseudoreflections
+      P.weylGroupRootRep_injective (f := f) (d := d) ⟨hf, hbij⟩,
+    P.natCard_eq_finrank_of_bijective_aeval_weylGroupRootRep_dual hbij,
     P.natCard_pseudoreflections_weylGroupRootRep b]
 
+omit [FiniteDimensional K M] in
 /-- **Exact Weyl Jacobian formula:** for a base `b` of a finite reduced crystallographic root
-pairing on a finite-dimensional space `M` in characteristic zero, up to a nonzero scalar in `K`,
-the Jacobian of any finite homogeneous basic invariant system of `Sym(M*)^W` is the product of the
-positive coroots `∏ α ∈ posRootsFinset P b, ι (P.coroot' α)`. -/
+pairing on a space `M` in characteristic zero, up to a nonzero scalar in `K`, the Jacobian of
+generators of `Sym(M*)^W`, as many as the dimension of `M`, is the product of the positive
+coroots `∏ α ∈ posRootsFinset P b, ι (P.coroot' α)`. -/
 theorem exists_jacobian_eq_algebraMap_mul_prod_posRootsFinset
     [Fintype κ] [DecidableEq κ] (b : P.Base) (B : Module.Basis κ K (Module.Dual K M))
-    {f : κ → P.weylGroupRootRep.dual.symmetricAlgebraInvariants} {d : κ → ℕ}
-    (hf : ∀ k, (f k : SymmetricAlgebra K (Module.Dual K M)) ∈
-      homogeneousSubmodule K (Module.Dual K M) (d k))
-    (hbij : Function.Bijective (MvPolynomial.aeval (R := K) f)) :
+    {f : κ → P.weylGroupRootRep.dual.symmetricAlgebraInvariants}
+    (hf : Function.Surjective (MvPolynomial.aeval (R := K) f)) :
     ∃ c : K, c ≠ 0 ∧
       jacobian B (fun k ↦ (f k : SymmetricAlgebra K (Module.Dual K M))) =
         algebraMap K _ c *
@@ -299,7 +304,9 @@ theorem exists_jacobian_eq_algebraMap_mul_prod_posRootsFinset
       (congrArg Subtype.val (e.apply_symm_apply H))
   obtain ⟨c, hc, hJ⟩ :=
     P.weylGroupRootRep.exists_jacobian_eq_algebraMap_mul_prod_dual_inertia_sub_one
-      P.weylGroupRootRep_injective B ℓ hker hf hbij
+      (fun H _ ↦
+        P.weylGroupRootRep.natCast_natCard_subtype_le_fixedSubmodule_ne_zero (NeZero.ne _) H)
+      P.weylGroupRootRep_injective B ℓ hker hf
   refine ⟨c, hc, hJ.trans (congrArg (algebraMap K _ c * ·) ?_)⟩
   let g (α : ι) := SymmetricAlgebra.ι K (Module.Dual K M) (P.coroot' α)
   have hpow : (∏ H : P.weylGroupRootRep.reflectingHyperplanes,
@@ -316,37 +323,35 @@ theorem exists_jacobian_eq_algebraMap_mul_prod_posRootsFinset
   simp only [e.symm_apply_apply]
   exact (eFin.prod_comp _).symm.trans (Finset.prod_coe_sort (posRootsFinset P b) g)
 
-/-- For a base `b` of a finite reduced crystallographic root pairing on a finite-dimensional space
-`M` in characteristic zero, the Jacobian of finite homogeneous basic invariants of `Sym(M*)^W`
+omit [FiniteDimensional K M] in
+/-- For a base `b` of a finite reduced crystallographic root pairing on a space `M` in
+characteristic zero, the Jacobian of generators of `Sym(M*)^W`, as many as the dimension of `M`,
 vanishes at `x ∈ M` precisely when `x` is not a regular weight (that is, `x` lies on at least one
 root hyperplane). -/
 theorem lift_jacobian_eq_zero_iff_not_isRegularWeight
     [Fintype κ] [DecidableEq κ] (b : P.Base) (B : Module.Basis κ K (Module.Dual K M))
-    {f : κ → P.weylGroupRootRep.dual.symmetricAlgebraInvariants} {d : κ → ℕ}
-    (hf : ∀ k, (f k : SymmetricAlgebra K (Module.Dual K M)) ∈
-      homogeneousSubmodule K (Module.Dual K M) (d k))
-    (hbij : Function.Bijective (MvPolynomial.aeval (R := K) f)) (x : M) :
+    {f : κ → P.weylGroupRootRep.dual.symmetricAlgebraInvariants}
+    (hf : Function.Surjective (MvPolynomial.aeval (R := K) f)) (x : M) :
     lift (Module.Dual.eval K M x)
         (jacobian B (fun k ↦ (f k : SymmetricAlgebra K (Module.Dual K M)))) = 0 ↔
       ¬ P.IsRegularWeight x := by
   let _ : Finite P.weylGroup := P.finite_weylGroup_of_base b
   exact (P.weylGroupRootRep.lift_jacobian_eq_zero_iff_exists_mem_reflectingHyperplanes
-    P.weylGroupRootRep_injective B hf hbij x).trans
+    B hf x).trans
     (P.exists_mem_reflectingHyperplanes_weylGroupRootRep_iff b x)
 
-/-- For a base `b` of a finite reduced crystallographic root pairing on a finite-dimensional space
-`M` in characteristic zero, the Jacobian of finite homogeneous basic invariants of `Sym(M*)^W` is
+omit [FiniteDimensional K M] in
+/-- For a base `b` of a finite reduced crystallographic root pairing on a space `M` in
+characteristic zero, the Jacobian of generators of `Sym(M*)^W`, as many as the dimension of `M`, is
 nonzero at `x ∈ M` precisely when `x` is a regular weight. -/
 theorem lift_jacobian_ne_zero_iff_isRegularWeight
     [Fintype κ] [DecidableEq κ] (b : P.Base) (B : Module.Basis κ K (Module.Dual K M))
-    {f : κ → P.weylGroupRootRep.dual.symmetricAlgebraInvariants} {d : κ → ℕ}
-    (hf : ∀ k, (f k : SymmetricAlgebra K (Module.Dual K M)) ∈
-      homogeneousSubmodule K (Module.Dual K M) (d k))
-    (hbij : Function.Bijective (MvPolynomial.aeval (R := K) f)) (x : M) :
+    {f : κ → P.weylGroupRootRep.dual.symmetricAlgebraInvariants}
+    (hf : Function.Surjective (MvPolynomial.aeval (R := K) f)) (x : M) :
     lift (Module.Dual.eval K M x)
         (jacobian B (fun k ↦ (f k : SymmetricAlgebra K (Module.Dual K M)))) ≠ 0 ↔
       P.IsRegularWeight x := by
-  rw [ne_eq, P.lift_jacobian_eq_zero_iff_not_isRegularWeight b B hf hbij x, not_not]
+  rw [ne_eq, P.lift_jacobian_eq_zero_iff_not_isRegularWeight b B hf x, not_not]
 
 /-- **Characteristic polynomial at a regular Weyl eigenvector (Springer).** For a base `b` of a
 finite reduced crystallographic root pairing on a finite-dimensional space `M` in characteristic
@@ -365,14 +370,11 @@ theorem charpoly_weylGroupRootRep_of_isRegularWeight_of_smul_eq
       ∏ k, (Polynomial.X - Polynomial.C ((↑(c⁻¹) : K) ^ (d k - 1))) := by
   classical
   let _ : Finite P.weylGroup := P.finite_weylGroup_of_base b
-  have hcard : Fintype.card κ = Module.finrank K (Module.Dual K M) := by
-    rw [← Nat.card_eq_fintype_card,
-      P.natCard_eq_finrank_of_bijective_aeval_weylGroupRootRep_dual hbij, Subspace.dual_finrank_eq]
-  let B : Module.Basis κ K (Module.Dual K M) :=
-    (Module.finBasis K (Module.Dual K M)).reindex (Fintype.equivFinOfCardEq hcard).symm
+  obtain ⟨B⟩ :=
+    P.weylGroupRootRep.dual.nonempty_basis_of_bijective_aeval_symmetricAlgebraInvariants hbij
   exact P.weylGroupRootRep.charpoly_eq_prod_of_eigenvector_of_jacobian_ne_zero
     B d hf (fun k ↦ (f k).property) w x c hw
-    ((P.lift_jacobian_ne_zero_iff_isRegularWeight b B hf hbij x).2 hx)
+    ((P.lift_jacobian_ne_zero_iff_isRegularWeight b B hbij.2 x).2 hx)
 
 end Base
 

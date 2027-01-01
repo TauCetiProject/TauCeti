@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.MvPolynomial.PDeriv
 public import TauCeti.RepresentationTheory.Dual
 public import TauCeti.RepresentationTheory.Pseudoreflection
 public import TauCeti.RepresentationTheory.SymmetricAlgebra.Basic
@@ -99,18 +100,9 @@ theorem isUnit_det_pderiv_of_aeval_eq [Finite G] (ρ : Representation K G V)
   have hbG : (b : SymmetricAlgebra K (Dual K V)) ∈ ρ.dual.symmetricAlgebraInvariants :=
     (ρ.dual.mem_symmetricAlgebraInvariants _).2 fun γ ↦ by
       rw [← symmetricAlgebraMulSemiringAction_smul, ← Subgroup.coe_mk_smul, hb]
-  obtain ⟨q, hq⟩ := hf ⟨b, hbG⟩
-  have hfc (i : σ) : (aeval c (P i) : SymmetricAlgebra K (Dual K V)) = f i := by
-    rw [← Subalgebra.mvPolynomial_aeval_coe]
-    exact hP i
-  have : b = aeval (fun i ↦ aeval c (P i)) q := by
-    apply Subtype.ext
-    rw [← Subalgebra.mvPolynomial_aeval_coe]
-    simp only [hfc]
-    rw [Subalgebra.mvPolynomial_aeval_coe, hq]
-  have hmem : b ∈ Algebra.adjoin K (Set.range fun i ↦ aeval c (P i)) := by
-    rw [Algebra.adjoin_range_eq_range_aeval]
-    exact ⟨q, this.symm⟩
-  exact δ.eqOn_adjoin (D2 := 0) (by rintro _ ⟨i, rfl⟩; exact hδ i) hmem
+  refine δ.apply_eq_zero_of_surjective_aeval hf (x := fun i ↦ aeval c (P i)) ?_ hδ hbG
+  intro i
+  rw [← Subalgebra.mvPolynomial_aeval_coe]
+  exact hP i
 
 end Representation

@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Determinant.Basic
 import Mathlib.Algebra.Polynomial.Eval.SMul
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
-import TauCeti.Algebra.Module.Projective.Schanuel
+import TauCeti.LinearAlgebra.Transvection
 
 /-!
 # Determinants of rank-one perturbations of scalars
@@ -35,26 +35,21 @@ namespace LinearMap
 
 section Span
 
-variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Module.Free R M]
-  [Module.Finite R M]
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+
+variable [Module.Free R M] [Module.Finite R M]
 
 /-- If an endomorphism of a finite free module is the identity modulo the span of a vector, it
 multiplies that vector by its determinant. -/
 theorem apply_eq_det_smul_of_sub_mem_span (f : M →ₗ[R] M) {x : M}
     (hf : ∀ v, v - f v ∈ R ∙ x) : f x = LinearMap.det f • x := by
-  -- `f - 1` has values in the span of `x`, so it factors through `a ↦ a • x`.
-  obtain ⟨ψ, hψ⟩ := TauCeti.exists_comp_eq_of_range_le (a := f - 1)
-    (b := toSpanSingleton R M x) (by
-      rintro _ ⟨v, rfl⟩
-      rw [range_toSpanSingleton, ← Submodule.neg_mem_iff]
-      simpa using hf v)
-  have hrepr : f = 1 + (toSpanSingleton R M x).comp ψ := by
-    rw [hψ, add_sub_cancel]
+  obtain ⟨ψ, hψ⟩ := f.exists_apply_eq_add_smul_of_sub_mem_span hf
+  have hrepr : f = 1 + (toSpanSingleton R M x).comp ψ := LinearMap.ext hψ
   have hd : LinearMap.det f = 1 + ψ x := by
     rw [hrepr, det_one_add_comp_comm]
     simp
   rw [hd, add_smul, one_smul]
-  simpa using LinearMap.congr_fun hrepr x
+  exact hψ x
 
 end Span
 

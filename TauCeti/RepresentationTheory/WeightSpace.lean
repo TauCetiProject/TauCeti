@@ -14,8 +14,10 @@ public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RepresentationTheory.Subrepresentation
 public import Mathlib.RingTheory.Noetherian.Defs
 import Mathlib.Algebra.Module.Submodule.EqLocus
+import Mathlib.RingTheory.IntegralDomain
 import Mathlib.RingTheory.Noetherian.Basic
 import TauCeti.Algebra.Group.Semiconj
+import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.LinearAlgebra.Trace.Exact
 import TauCeti.RepresentationTheory.Coset
 import TauCeti.RepresentationTheory.Intertwining.Transport
@@ -60,6 +62,13 @@ provided each element of its image lifts through `red`. The resulting representa
 ## Main results
 
 * `Representation.mem_weightSpace`: membership is the equation `ρ g v = c g • v` for every `g`.
+* `Representation.exists_mem_weightSpace_of_forall_exists_apply_eq_smul`: over a domain, a common
+  eigenvector in a torsion-free module lies in a weight space. In particular, a monoid moving
+  a vector by multiples of itself acts on it through a character
+  (`Representation.exists_character_of_sub_mem_span_singleton`).
+* `Representation.forall_pow_eq_one_iff_card_dvd_of_fixed_basis_compl`: for a faithful action
+  fixing the complement of an eigenline, a power of its character is trivial exactly when the
+  group order divides the exponent. This determines the invariant powers for tame inertia.
 * `Representation.weightSpace_eq_iInf_eigenspace`: over a ring, `ρ.weightSpace c` is the
   intersection of the eigenspaces of the `ρ g` for the eigenvalues `c g`.
 * `Representation.weightSpace_one`: for a group `G`, the trivial character cuts out the invariants.
@@ -134,6 +143,70 @@ def weightSpace (ρ : Representation k G V) (c : G →* k) : Submodule k V :=
 theorem mem_weightSpace {ρ : Representation k G V} {c : G →* k} {v : V} :
     v ∈ ρ.weightSpace c ↔ ∀ g, ρ g v = c g • v := by
   simp [weightSpace]
+
+/-- A common eigenvector lies in a weight space. For the zero vector we take the trivial
+character. -/
+theorem exists_mem_weightSpace_of_forall_exists_apply_eq_smul
+    {k V : Type*} [CommRing k] [IsDomain k] [AddCommGroup V] [Module k V]
+    [Module.IsTorsionFree k V] (ρ : Representation k G V) {v : V}
+    (hv : ∀ g, ∃ c : k, ρ g v = c • v) : ∃ c : G →* k, v ∈ ρ.weightSpace c := by
+  by_cases hv0 : v = 0
+  · exact ⟨1, hv0 ▸ zero_mem _⟩
+  choose c hc using hv
+  have hmem (g : G) : v ∈ Module.End.eigenspace (ρ g) (c g) :=
+    Module.End.mem_eigenspace_iff.mpr (hc g)
+  exact ⟨{ toFun := c
+           map_one' := MonoidHom.eigenvalue_one_of_jointEigenvector ρ c v hv0 hmem
+           map_mul' := MonoidHom.eigenvalue_mul_of_jointEigenvector ρ c v hv0 hmem },
+    mem_weightSpace.mpr hc⟩
+
+/-- If each monoid element moves `ℓ` by a multiple of itself, it acts on `ℓ` by a character. -/
+theorem exists_character_of_sub_mem_span_singleton
+    {K M : Type*} [CommRing K] [IsDomain K] [AddCommGroup M] [Module K M]
+    [Module.IsTorsionFree K M] (τ : Representation K G M)
+    {ℓ : M} (hτ : ∀ g, ℓ - τ g ℓ ∈ K ∙ ℓ) :
+    ∃ χ : G →* K, ∀ g, τ g ℓ = χ g • ℓ := by
+  obtain ⟨χ, hχ⟩ := τ.exists_mem_weightSpace_of_forall_exists_apply_eq_smul (v := ℓ) fun g ↦ by
+    obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 (hτ g)
+    exact ⟨1 - c, by rw [sub_smul, one_smul, hc, sub_sub_cancel]⟩
+  exact ⟨χ, mem_weightSpace.mp hχ⟩
+
+section
+
+variable {R I M n : Type*} [CommRing R] [IsDomain R] [Group I] [AddCommGroup M] [Module R M]
+
+open Module
+
+/-- Let the group `I` act faithfully on `M`, by scalars `χ g` on a basis vector `ℓ` and trivially on
+the other vectors of the basis. For `e = |I|`, `χ ^ k = 1` exactly when
+`e` divides `k`. -/
+theorem forall_pow_eq_one_iff_card_dvd_of_fixed_basis_compl
+    (τ : Representation R I M) (hinj : Function.Injective τ)
+    {ℓ : M} {b : Basis n R M} {i₀ : n}
+    (hb : b i₀ = ℓ) (hfix : ∀ g, ∀ i ≠ i₀, τ g (b i) = b i) {χ : I →* R}
+    (hχ : ∀ g, τ g ℓ = χ g • ℓ) (k : ℕ) : (∀ g, χ g ^ k = 1) ↔ Nat.card I ∣ k := by
+  have hinjχ : Function.Injective χ := by
+    intro g h he
+    apply hinj
+    apply b.ext
+    intro i
+    by_cases hi : i = i₀
+    · rw [hi, hb, hχ, hχ, he]
+    · rw [hfix _ i hi, hfix _ i hi]
+  constructor
+  · intro hk
+    by_cases h : k = 0
+    · simp [h]
+    have : Finite I := Finite.of_injective
+      (fun g ↦ (⟨χ g, (Polynomial.mem_nthRootsFinset (Nat.pos_of_ne_zero h) 1).2 (hk g)⟩ :
+        Polynomial.nthRootsFinset k (1 : R))) (fun _ _ he ↦ hinjχ (congrArg Subtype.val he))
+    have : IsCyclic I := isCyclic_of_injective_ringHom χ hinjχ
+    rw [← IsCyclic.exponent_eq_card, Monoid.exponent_dvd_iff_forall_pow_eq_one]
+    exact fun g ↦ (map_eq_one_iff χ hinjχ).1 (by rw [map_pow, hk])
+  · rintro ⟨j, rfl⟩ g
+    rw [pow_mul, ← map_pow, pow_card_eq_one', map_one, one_pow]
+
+end
 
 /-- Over a ring, `ρ.weightSpace c` is the intersection of the eigenspaces of the `ρ g` for the
 eigenvalues `c g`. -/

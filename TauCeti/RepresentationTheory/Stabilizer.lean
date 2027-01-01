@@ -14,7 +14,7 @@ public import TauCeti.RepresentationTheory.Pi.Basic
 import Mathlib.Algebra.Module.Submodule.Union
 import Mathlib.Algebra.Pointwise.Stabilizer
 import Mathlib.Data.Set.Pointwise.Support
-import Mathlib.LinearAlgebra.FixedSubmodule
+public import Mathlib.LinearAlgebra.FixedSubmodule
 import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 import Mathlib.RepresentationTheory.Rep.Basic
 import TauCeti.GroupTheory.Coset.Basic
@@ -717,5 +717,17 @@ theorem exists_mem_span_stabilizer_eq_biInf (s : Set V) :
   exact ⟨v, hv, hstab.trans (ρ.biInf_stabilizer_span s)⟩
 
 end InfiniteField
+
+variable {K G V : Type*} [Semiring K] [Group G] [AddCommMonoid V] [Module K V]
+  (ρ : Representation K G V) in
+/-- If the order of `G` is nonzero in `K`, so is the order of the pointwise stabilizer of each
+subspace of `V`, for example of each reflecting hyperplane. -/
+theorem natCast_natCard_subtype_le_fixedSubmodule_ne_zero (hG : (Nat.card G : K) ≠ 0)
+    (H : Submodule K V) : (Nat.card {g : G // H ≤ (ρ g).fixedSubmodule} : K) ≠ 0 := by
+  let S : Subgroup G := (fixingSubgroup (Module.End K V)ˣ (H : Set V)).comap ρ.toHomUnits
+  have hS (g : G) : g ∈ S ↔ H ≤ (ρ g).fixedSubmodule := by
+    simp [S, mem_fixingSubgroup_iff, IsMemLE.le_iff_mem_imp_mem, Units.smul_def]
+  rw [← Nat.card_congr (Equiv.subtypeEquivRight hS)]
+  exact ne_zero_of_dvd_ne_zero hG (Nat.cast_dvd_cast S.card_subgroup_dvd_card)
 
 end Representation

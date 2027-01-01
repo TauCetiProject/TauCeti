@@ -7,10 +7,8 @@ module
 
 public import TauCeti.RepresentationTheory.SymmetricAlgebra.KrullDimension
 public import TauCeti.RingTheory.GradedAlgebra.HilbertSeries
-import Mathlib.RingTheory.KrullDimension.Field
-import Mathlib.RingTheory.KrullDimension.Polynomial
-import Mathlib.RingTheory.AlgebraicIndependent.Basic
-import TauCeti.LinearAlgebra.SymmetricAlgebra.KrullDimension
+import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
+import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
 import TauCeti.RingTheory.GradedAlgebra.AlgebraicIndependent
 import TauCeti.RingTheory.GradedAlgebra.Subalgebra
 
@@ -28,9 +26,9 @@ Such systems are not unique, and this file proves that their numerical invariant
 
 * Every basic invariant has positive degree, since the invariants of degree zero are the scalars,
   and the number of basic invariants of degree one equals the rank of the linear invariants `M^G`.
-* For a finite group acting on a finite-dimensional vector space `M` over a field, a system of basic
-  invariants has exactly `finrank M` members: the invariant ring has the Krull dimension of `Sym M`,
-  which is integral over it.
+* For a finite group acting on a vector space `M`, the cardinality of a system of basic
+  invariants equals the rank of `M`. Both index transcendence bases of `Sym M`, since it is
+  integral over the invariant ring.
 * The Hilbert series of the invariant algebra is
   `∑ₙ dim (A ∩ Symⁿ M) tⁿ = ∏ᵢ (1 - t ^ d i)⁻¹`.
 * Consequently the multiset of degrees `d i` is determined by the dimensions of the invariants in
@@ -60,6 +58,10 @@ average over `G` of `det(1 - t g)⁻¹` through the degrees.
   `Module.finrank R ρ.invariants`.
 * `Representation.card_eq_finrank_of_bijective_aeval_symmetricAlgebraInvariants`: a polynomial
   generating system of the invariants of a finite group has `finrank M` members.
+  `Representation.lift_mk_eq_lift_rank_of_bijective_aeval_symmetricAlgebraInvariants` is the
+  corresponding cardinal equality for arbitrary index types, and
+  `Representation.finite_of_surjective_aeval_symmetricAlgebraInvariants` says that `M` is
+  finite-dimensional if the invariants have any finite generating family.
 * `mk_finrank_symmetricAlgebraInvariants_inf_homogeneousSubmodule_mul_prod_one_sub_X_pow` (in the
   namespace `Representation`): the Hilbert series of the invariants is `∏ᵢ (1 - t ^ d i)⁻¹`.
 * `Representation.map_univ_eq_of_finrank_eq`: the multiset of degrees is determined by the
@@ -303,8 +305,27 @@ end Subgroup
 
 section Field
 
+universe u v
+
+variable {ι : Type u} {M : Type v}
+
 variable [Field k] [Group G] [Finite G] [AddCommGroup M] [Module k M]
 variable (ρ : Representation k G M)
+
+/-- For a finite group acting on a vector space `M`, if the invariant subalgebra is a polynomial
+algebra on a family of invariants, then the cardinality of this family equals
+the rank of `M`, even in infinite dimension. -/
+theorem lift_mk_eq_lift_rank_of_bijective_aeval_symmetricAlgebraInvariants
+    {f : ι → ρ.symmetricAlgebraInvariants} (hbij : Function.Bijective (aeval (R := k) f)) :
+    Cardinal.lift.{v} (Cardinal.mk ι) = Cardinal.lift.{u} (Module.rank k M) := by
+  let b := Module.Free.chooseBasis k M
+  rw [← b.mk_eq_rank'']
+  -- Integrality makes a transcendence basis of the invariants one of the symmetric algebra.
+  have hf := (AlgEquiv.ofBijective (aeval f) hbij).isTranscendenceBasis
+    (IsTranscendenceBasis.mvPolynomial ι k)
+  have hb := (SymmetricAlgebra.equivMvPolynomial b).symm.isTranscendenceBasis
+    (IsTranscendenceBasis.mvPolynomial _ k)
+  exact (hf.algebraMap_comp (A := SymmetricAlgebra k M)).lift_cardinalMk_eq hb
 
 /-- **The number of basic invariants.** For a finite group acting on a vector space `M`, if the
 invariant subalgebra is a polynomial algebra on a family of invariants, then this family has
@@ -312,18 +333,25 @@ invariant subalgebra is a polynomial algebra on a family of invariants, then thi
 theorem card_eq_finrank_of_bijective_aeval_symmetricAlgebraInvariants
     {f : ι → ρ.symmetricAlgebraInvariants} (hbij : Function.Bijective (aeval (R := k) f)) :
     Nat.card ι = Module.finrank k M := by
-  have h := ringKrullDim_eq_of_ringEquiv (AlgEquiv.ofBijective (aeval f) hbij).toRingEquiv
-  -- Both sides are polynomial rings over `k`, whose Krull dimension is the cardinality of the
-  -- variables.
+  simpa only [Cardinal.toNat_lift] using! congrArg Cardinal.toNat
+    (ρ.lift_mk_eq_lift_rank_of_bijective_aeval_symmetricAlgebraInvariants hbij)
+
+/-- A finite family generating the invariants of a finite group forces finite dimension. -/
+theorem finite_of_surjective_aeval_symmetricAlgebraInvariants [Finite ι]
+    {f : ι → ρ.symmetricAlgebraInvariants} (hf : Function.Surjective (aeval (R := k) f)) :
+    Module.Finite k M := by
+  have := isNoetherianRing_of_surjective _ _ (aeval f).toRingHom hf
+  exact ρ.finiteDimensional_of_finiteRingKrullDim_atPrime_under_irrelevant
+
+/-- A family freely generating the invariants of a finite group indexes a basis. -/
+theorem nonempty_basis_of_bijective_aeval_symmetricAlgebraInvariants
+    {f : ι → ρ.symmetricAlgebraInvariants} (hf : Function.Bijective (aeval (R := k) f)) :
+    Nonempty (Module.Basis ι k M) := by
   let b := Module.Free.chooseBasis k M
-  rw [MvPolynomial.ringKrullDim_of_isNoetherianRing, ringKrullDim_eq_zero_of_field, zero_add,
-    ρ.ringKrullDim_symmetricAlgebraInvariants,
-    ringKrullDim_eq_of_ringEquiv (SymmetricAlgebra.equivMvPolynomial b).toRingEquiv,
-    MvPolynomial.ringKrullDim_of_isNoetherianRing, ringKrullDim_eq_zero_of_field,
-    zero_add] at h
-  have h2 : ENat.card ι = ENat.card (Module.Free.ChooseBasisIndex k M) := by exact_mod_cast h
-  rw [Module.finrank_eq_nat_card_basis b]
-  simpa using congrArg ENat.toNat h2
+  have h := ρ.lift_mk_eq_lift_rank_of_bijective_aeval_symmetricAlgebraInvariants hf
+  rw [← b.mk_eq_rank''] at h
+  obtain ⟨e⟩ := Cardinal.lift_mk_eq'.mp h
+  exact ⟨b.reindex e.symm⟩
 
 end Field
 

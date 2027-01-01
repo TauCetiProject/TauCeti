@@ -33,8 +33,7 @@ but not on `X`.
 
 This is the algebraic input to the nonvanishing of the Jacobian determinant of a family of
 polynomials over which the polynomial ring is algebraic in characteristic zero
-(`SymmetricAlgebra.jacobian_ne_zero`), or whose fraction field is separable over the fraction
-field of the generated subalgebra (`Representation.jacobian_ne_zero_of_surjective_aeval`).
+(`SymmetricAlgebra.jacobian_ne_zero`).
 
 ## Main results
 

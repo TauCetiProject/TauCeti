@@ -10,7 +10,6 @@ public import TauCeti.RepresentationTheory.SymmetricAlgebra.Molien
 import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.LinearAlgebra.Charpoly.FixedSubmodule
 import TauCeti.LinearAlgebra.End.FiniteOrder
-import TauCeti.RepresentationTheory.Dual
 import TauCeti.RepresentationTheory.SymmetricAlgebra.Degrees
 import TauCeti.RingTheory.PowerSeries.CoeffProd
 import TauCeti.RingTheory.PowerSeries.Evaluation
@@ -69,12 +68,8 @@ denominators in `K[t]` and then mapped to `K⟦u⟧` by the substitution `t = 1 
   invariant subalgebra has Hilbert series `∏ᵢ (1 - t ^ dᵢ)⁻¹`, `∏ dᵢ = #G`.
 * `Representation.sum_eq_finrank_add_card_of_mk_finrank_mul_prod_eq_one`: for such an action,
   `∑ dᵢ = dim M + N`, with `N` the number of pseudoreflections.
-* `Representation.prod_eq_card_of_bijective_aeval_symmetricAlgebraInvariants`,
-  `Representation.sum_eq_finrank_add_card_of_bijective_aeval_symmetricAlgebraInvariants`: the same
-  for a system of basic invariants, homogeneous invariants on which `Sym(M)^G` is a polynomial
-  algebra.
-* `Representation.sum_eq_finrank_add_card_of_bijective_aeval_symmetricAlgebraInvariants_dual`: the
-  sum formula for the polynomial functions `Sym(M*)^G`, with the pseudoreflections counted on `M`.
+* `Representation.prod_eq_card_of_bijective_aeval_symmetricAlgebraInvariants`: the product
+  formula for a system of basic invariants.
 
 ## References
 
@@ -387,63 +382,5 @@ theorem prod_eq_card_of_bijective_aeval_symmetricAlgebraInvariants (hρ : Functi
   ρ.prod_eq_card_of_mk_finrank_mul_prod_eq_one hρ <|
     ρ.mk_finrank_symmetricAlgebraInvariants_inf_homogeneousSubmodule_mul_prod_one_sub_X_pow K hf
       hbij
-
-/-- **The sum of the degrees of basic invariants counts the pseudoreflections.** Let a finite group
-act faithfully and linearly on a finite-dimensional vector space `M` over a field of characteristic
-zero. If the invariant subalgebra `Sym(M)^G` is a polynomial algebra on invariants `f i`
-homogeneous of degrees `d i`, then `∑ d i = dim M + N`, where `N` is the number of
-pseudoreflections, the elements whose fixed space is a hyperplane. -/
-theorem sum_eq_finrank_add_card_of_bijective_aeval_symmetricAlgebraInvariants
-    (hρ : Function.Injective ρ)
-    (hf : ∀ i, (f i : SymmetricAlgebra K M) ∈
-      TauCeti.SymmetricAlgebra.homogeneousSubmodule K M (d i))
-    (hbij : Function.Bijective (MvPolynomial.aeval (R := K) f)) :
-    ∑ i, d i = finrank K M + #{g | finrank K (M ⧸ (ρ g).fixedSubmodule) = 1} :=
-  ρ.sum_eq_finrank_add_card_of_mk_finrank_mul_prod_eq_one hρ <|
-    ρ.mk_finrank_symmetricAlgebraInvariants_inf_homogeneousSubmodule_mul_prod_one_sub_X_pow K hf
-      hbij
-
-/-- For homogeneous basic invariants of a faithful finite action in characteristic zero,
-the sum of the degrees minus one is the number of pseudoreflections on `M`. -/
-theorem sum_sub_one_eq_card_of_bijective_aeval_symmetricAlgebraInvariants
-    (hρ : Function.Injective ρ)
-    (hf : ∀ i, (f i : SymmetricAlgebra K M) ∈
-      TauCeti.SymmetricAlgebra.homogeneousSubmodule K M (d i))
-    (hbij : Function.Bijective (MvPolynomial.aeval (R := K) f)) :
-    ∑ i, (d i - 1) = #{g | finrank K (M ⧸ (ρ g).fixedSubmodule) = 1} := by
-  have h := ρ.natCard_ker_mul_sum_sub_one_eq_card_of_sum_inv_reverse_charpoly_mul_prod_eq
-    (ρ.sum_inv_reverse_charpoly_mul_prod_eq_of_mk_finrank_mul_prod_eq_one
-      (ρ.mk_finrank_symmetricAlgebraInvariants_inf_homogeneousSubmodule_mul_prod_one_sub_X_pow
-        K hf hbij))
-  rwa [(MonoidHom.ker_eq_bot_iff ρ).2 hρ, Subgroup.card_bot, one_mul] at h
-
-/-- **The sum of the degrees of basic polynomial functions counts the pseudoreflections.** Let a
-finite group act faithfully and linearly on a finite-dimensional vector space `M` over a field of
-characteristic zero. If the polynomial functions invariant under the contragredient action,
-`Sym(M*)^G`, form a polynomial algebra on invariants `f i` homogeneous of degrees `d i`, then
-`∑ d i = dim M + N`, where `N` is the number of pseudoreflections of `G` on `M`. This is
-`Representation.sum_eq_finrank_add_card_of_bijective_aeval_symmetricAlgebraInvariants` for
-`ρ.dual`, which has the same pseudoreflections as `ρ`. -/
-theorem sum_eq_finrank_add_card_of_bijective_aeval_symmetricAlgebraInvariants_dual
-    (hρ : Function.Injective ρ) {f : ι → ρ.dual.symmetricAlgebraInvariants}
-    (hf : ∀ i, (f i : SymmetricAlgebra K (Dual K M)) ∈
-      TauCeti.SymmetricAlgebra.homogeneousSubmodule K (Dual K M) (d i))
-    (hbij : Function.Bijective (MvPolynomial.aeval (R := K) f)) :
-    ∑ i, d i = finrank K M + #{g | finrank K (M ⧸ (ρ g).fixedSubmodule) = 1} := by
-  rw [ρ.dual.sum_eq_finrank_add_card_of_bijective_aeval_symmetricAlgebraInvariants
-    (ρ.dual_injective_iff.mpr hρ) hf hbij, Subspace.dual_finrank_eq]
-  simp_rw [finrank_quotient_fixedSubmodule_dual]
-
-/-- For homogeneous basic polynomial functions of a faithful finite action in characteristic
-zero, the sum of the degrees minus one is the number of pseudoreflections on `M`. -/
-theorem sum_sub_one_eq_card_of_bijective_aeval_symmetricAlgebraInvariants_dual
-    (hρ : Function.Injective ρ) {f : ι → ρ.dual.symmetricAlgebraInvariants}
-    (hf : ∀ i, (f i : SymmetricAlgebra K (Dual K M)) ∈
-      TauCeti.SymmetricAlgebra.homogeneousSubmodule K (Dual K M) (d i))
-    (hbij : Function.Bijective (MvPolynomial.aeval (R := K) f)) :
-    ∑ i, (d i - 1) = #{g | finrank K (M ⧸ (ρ g).fixedSubmodule) = 1} := by
-  simpa only [finrank_quotient_fixedSubmodule_dual] using
-    ρ.dual.sum_sub_one_eq_card_of_bijective_aeval_symmetricAlgebraInvariants
-      (ρ.dual_injective_iff.mpr hρ) hf hbij
 
 end Representation

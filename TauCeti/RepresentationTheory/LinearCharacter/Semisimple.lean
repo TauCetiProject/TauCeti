@@ -8,7 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Semisimple
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 public import TauCeti.RepresentationTheory.WeightSpace
-import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
+import Mathlib.LinearAlgebra.Basis.Prod
 import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.RepresentationTheory.LinearCharacter.Intertwining
 import TauCeti.RepresentationTheory.Subrepresentation
@@ -29,10 +29,11 @@ vectors.
 
 ## Main results
 
+* `Representation.exists_basis_forall_apply_eq_of_sub_mem_span_singleton`: if a semisimple
+  action is trivial modulo a line, a generator of that line extends to a basis whose other
+  vectors are fixed.
 * `Representation.exists_equiv_prod_ofLinearCharacter`: a semisimple representation with a
   nonzero vector of weight `χ` is the product of a subrepresentation and the line of `χ`.
-* `Representation.exists_mem_weightSpace_of_forall_exists_apply_eq_smul`: a nonzero common
-  eigenvector of the operators `ρ g` lies in the weight space of its eigenvalue character.
 * `Representation.iSup_weightSpace_eq_top`: the weight spaces of a finite-dimensional semisimple
   representation of a commutative monoid over an algebraically closed field span.
 * `Representation.exists_basis_mem_weightSpace`: such a representation has a basis of weight
@@ -43,7 +44,38 @@ public section
 
 namespace Representation
 
+open scoped Pointwise
+
 variable {k G V : Type*} [Field k] [Monoid G] [AddCommGroup V] [Module k V]
+
+open Module in
+/-- Let the monoid `I` move every vector by a multiple of `ℓ ≠ 0`. If the action is semisimple,
+then `ℓ` belongs to a basis of `M` whose other vectors are fixed by `I`. -/
+theorem exists_basis_forall_apply_eq_of_sub_mem_span_singleton
+    {n I M : Type*} [Monoid I] [AddCommGroup M] [Module k M]
+    (τ : Representation k I M) [IsSemisimpleRepresentation τ] (b₀ : Basis n k M)
+    {ℓ : M} (hℓ : ℓ ≠ 0) (hτ : ∀ g m, m - τ g m ∈ k ∙ ℓ) :
+    ∃ (b : Basis n k M) (i₀ : n), b i₀ = ℓ ∧ ∀ g, ∀ i ≠ i₀, τ g (b i) = b i := by
+  let L : Subrepresentation τ := ⟨k ∙ ℓ, fun g x hx ↦ by
+    simpa using (k ∙ ℓ).sub_mem hx (hτ g x)⟩
+  -- Semisimplicity gives a stable complement. Displacements in the complement lie in both summands.
+  obtain ⟨D, hD⟩ := exists_isCompl L
+  let C := D.toSubmodule
+  have hc : IsCompl (k ∙ ℓ) C := Subrepresentation.isCompl_toSubmodule.mpr hD
+  have hC (g : I) (x : M) (hx : x ∈ C) : τ g x = x :=
+    (sub_eq_zero.mp (Submodule.disjoint_def.1 hc.disjoint _ (hτ g x)
+      (C.sub_mem hx (D.apply_mem_toSubmodule g hx)))).symm
+  let u : k ∙ ℓ := ⟨ℓ, Submodule.mem_span_singleton_self ℓ⟩
+  let a := FiniteDimensional.basisSingleton Unit (finrank_span_singleton hℓ) u
+    (fun h ↦ hℓ (congrArg Subtype.val h))
+  let d := Free.chooseBasis k C
+  let b := (a.prod d).map ((k ∙ ℓ).prodEquivOfIsCompl C hc)
+  let e := b.indexEquiv b₀
+  refine ⟨b.reindex e, e (.inl ()), ?_, fun g i hi ↦ ?_⟩
+  · simp [b, Submodule.coe_prodEquivOfIsCompl', a, u]
+  obtain ⟨(_ | j), rfl⟩ := e.surjective i
+  · exact (hi rfl).elim
+  simpa [b, Submodule.coe_prodEquivOfIsCompl'] using hC g _ (d j).property
 
 /-- **Splitting off a line.** A semisimple representation `ρ` with a nonzero vector on which `G`
 acts through the linear character `χ` is the product of a subrepresentation and the line of
@@ -63,18 +95,6 @@ theorem exists_equiv_prod_ofLinearCharacter {ρ : Representation k G V}
     ((Equiv.refl _).prodCongr
       (f.equivOfRange hf (IntertwiningMap.range_toSubmodule _ _ f).symm).symm)⟩⟩
 
-/-- A nonzero common eigenvector of the operators `ρ g` is a weight vector: its eigenvalues form a
-character `c : G →* k`, and it lies in `ρ.weightSpace c`. -/
-theorem exists_mem_weightSpace_of_forall_exists_apply_eq_smul (ρ : Representation k G V) {v : V}
-    (hv0 : v ≠ 0) (hv : ∀ g, ∃ c : k, ρ g v = c • v) : ∃ c : G →* k, v ∈ ρ.weightSpace c := by
-  choose c hc using hv
-  have hmem (g : G) : v ∈ Module.End.eigenspace (ρ g) (c g) :=
-    Module.End.mem_eigenspace_iff.mpr (hc g)
-  exact ⟨{ toFun := c
-           map_one' := MonoidHom.eigenvalue_one_of_jointEigenvector ρ c v hv0 hmem
-           map_mul' := MonoidHom.eigenvalue_mul_of_jointEigenvector ρ c v hv0 hmem },
-    mem_weightSpace.mpr hc⟩
-
 section IsMulCommutative
 
 variable [IsMulCommutative G] [IsAlgClosed k] [FiniteDimensional k V]
@@ -85,9 +105,7 @@ theorem iSup_weightSpace_eq_top (ρ : Representation k G V) [ρ.IsSemisimpleRepr
     ⨆ c : G →* k, ρ.weightSpace c = ⊤ := by
   refine eq_top_iff.mpr ((span_setOf_forall_apply_eq_smul_eq_top ρ).ge.trans
     (Submodule.span_le.mpr fun v hv ↦ ?_))
-  rcases eq_or_ne v 0 with rfl | hv0
-  · exact zero_mem _
-  obtain ⟨c, hc⟩ := exists_mem_weightSpace_of_forall_exists_apply_eq_smul ρ hv0 hv
+  obtain ⟨c, hc⟩ := exists_mem_weightSpace_of_forall_exists_apply_eq_smul ρ hv
   exact Submodule.mem_iSup_of_mem c hc
 
 /-- **Weight bases of semisimple representations of commutative monoids**, over an algebraically
@@ -98,7 +116,7 @@ theorem exists_basis_mem_weightSpace (ρ : Representation k G V) [ρ.IsSemisimpl
       ∀ j, b j ∈ ρ.weightSpace (c j) := by
   obtain ⟨s, b, hb⟩ := exists_basis_forall_apply_eq_smul ρ
   choose c hc using fun i ↦
-    exists_mem_weightSpace_of_forall_exists_apply_eq_smul ρ (b.ne_zero i) (hb i)
+    exists_mem_weightSpace_of_forall_exists_apply_eq_smul ρ (hb i)
   let e := b.indexEquiv (Module.finBasis k V)
   exact ⟨b.reindex e, fun j ↦ c (e.symm j), fun j ↦ by simpa using hc (e.symm j)⟩
 
