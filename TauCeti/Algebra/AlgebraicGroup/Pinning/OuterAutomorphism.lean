@@ -7,7 +7,9 @@ module
 
 public import Mathlib.GroupTheory.Complement
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Automorphism
+import Mathlib.GroupTheory.ArchimedeanDensely
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Conjugacy
+import TauCeti.Algebra.AlgebraicGroup.Pinning.PositiveRoot
 import TauCeti.GroupTheory.Complement.Basic
 
 /-!
@@ -44,6 +46,10 @@ pinned automorphism.
 * `TauCeti.Pinning.toPinnedAut`: the projection of the automorphisms onto the pinned automorphisms,
   with kernel the inner automorphisms. By `TauCeti.Pinning.mul_inv_mem_range_innerAut_iff`, two
   automorphisms differ by an inner automorphism exactly when their projections are equal.
+* `TauCeti.Pinning.subsingleton_pinnedAut_of_isPositiveRoot`: a pinned group of rank one which is
+  not a torus has no nontrivial pinned automorphisms.
+* `TauCeti.Pinning.pinnedAut_eq_top_of_isCocomm`: every automorphism of a commutative group with a
+  pinning is pinned.
 
 ## References
 
@@ -73,6 +79,27 @@ theorem disjoint_range_innerAut_pinnedAut {R : Type u} [CommRing R] [IsDomain R]
     ← CommHopfAlgCat.innerConjugationIso_eq_refl_iff, ← CommHopfAlgCat.innerAut_asIso,
     ← Aut.one_asIso] at hφ
   exact Aut.ext hφ.1
+
+/-- **A pinned group of rank one which is not a torus has no nontrivial pinned automorphisms**, over
+a domain of characteristic zero. Examples are `SL₂` and `PGL₂`. -/
+theorem subsingleton_pinnedAut_of_isPositiveRoot {R : Type u} [CommRing R] [IsDomain R] [CharZero R]
+    {H : CommHopfAlgCat.{u} R} [Algebra.FiniteType R H] [Algebra.Smooth R H] (P : Pinning R H 1)
+    {α : ULift.{u} (Fin 1) →₀ ℤ} (hα : P.torus.IsPositiveRoot P.borel α) :
+    Subsingleton P.pinnedAut := by
+  refine subsingleton_of_forall_eq 1 fun σ ↦ P.characterAction_injective ?_
+  -- The action of `σ` on the characters is an automorphism of `ℤ`, so it is the identity or the
+  -- negation, and the negation does not preserve the positive root `α`.
+  let u : (ULift.{u} (Fin 1) →₀ ℤ) ≃+ ℤ := Finsupp.uniqueAddEquiv default
+  have hα' := (P.isPositiveRoot_characterAction_iff σ α).2 hα
+  obtain h | h := Int.addEquiv_eq_refl_or_neg ((u.symm.trans (P.characterAction σ).toAdd).trans u)
+  · rw [map_one]
+    refine Multiplicative.toAdd.injective (AddEquiv.ext fun x ↦ ?_)
+    exact u.injective (by simpa using DFunLike.congr_fun h (u x))
+  · have hneg : (P.characterAction σ).toAdd α = -α :=
+      u.injective (by simpa using DFunLike.congr_fun h (u α))
+    rw [hneg] at hα'
+    exact absurd hα ((P.torus.isPositiveRoot_neg_iff P.reductive P.isBorel P.borel_le_torus
+      ((P.torus.isPositiveRoot_iff _ _).1 hα).1).1 hα')
 
 variable {k : Type u} [Field k] [IsAlgClosed k] [CharZero k] {H : CommHopfAlgCat.{u} k}
   [Algebra.FiniteType k H] [Algebra.Smooth k H] {r : ℕ} (P : Pinning k H r)
@@ -139,6 +166,10 @@ theorem toPinnedAut_apply (σ : Aut H) :
 theorem toPinnedAut_coe (σ : P.pinnedAut) : P.toPinnedAut σ = σ := by
   rw [toPinnedAut_apply, outerAutEquivPinnedAut_mk_coe]
 
+/-- An automorphism that preserves the pinning is its own pinned part. -/
+theorem toPinnedAut_eq_self {σ : Aut H} (hσ : σ ∈ P.pinnedAut) : (P.toPinnedAut σ : Aut H) = σ :=
+  congrArg Subtype.val (P.toPinnedAut_coe ⟨σ, hσ⟩)
+
 /-- The automorphisms with trivial pinned part are the inner automorphisms. -/
 @[simp]
 theorem ker_toPinnedAut : P.toPinnedAut.ker = H.innerAut.range := by
@@ -168,5 +199,15 @@ theorem toPinnedAut_eq_iff {σ : Aut H} {τ : P.pinnedAut} :
 theorem mul_inv_toPinnedAut_mem_range_innerAut (σ : Aut H) :
     σ * (P.toPinnedAut σ : Aut H)⁻¹ ∈ H.innerAut.range :=
   P.toPinnedAut_eq_iff.1 rfl
+
+/-- Every automorphism of a commutative group with a pinning is pinned. -/
+@[simp]
+theorem pinnedAut_eq_top_of_isCocomm [Coalgebra.IsCocomm k H] : P.pinnedAut = ⊤ :=
+  (Subgroup.eq_top_iff' _).2 fun σ ↦ by
+    obtain ⟨g, hg⟩ := P.mul_inv_toPinnedAut_mem_range_innerAut σ
+    have h : H.innerAut g = 1 :=
+      (CommHopfAlgCat.innerAut_eq_one_iff H g).2 (HopfAlgebra.isCentralPoint_of_isCocomm g)
+    rw [mul_inv_eq_one.1 (hg.symm.trans h)]
+    exact Subtype.property _
 
 end TauCeti.Pinning

@@ -42,12 +42,16 @@ a pinned twist of its split form.
 ## Main definitions
 
 * `TauCeti.Pinning.IsPinnedTwist`: a form whose cocycle takes values in the pinned automorphisms.
+* `TauCeti.Pinning.outerAction`: the homomorphism from the Galois group to the pinned automorphisms
+  which a form determines.
 
 ## Main results
 
 * `TauCeti.Pinning.exists_formCocycle_eq_of_continuousMonoidHom`: every continuous homomorphism from
   the Galois group to the pinned automorphisms is the cocycle of a pinned twist.
 * `TauCeti.Pinning.IsPinnedTwist.exists_isBorel`: a pinned twist is quasi-split.
+* `TauCeti.Pinning.outerAction_eq_iff_isInnerTwist`: two forms have the same outer action exactly
+  when they are inner twists of each other.
 * `TauCeti.Pinning.exists_isPinnedTwist_isInnerTwist`: every form of `G₀` is an inner twist of a
   pinned twist.
 * `TauCeti.Pinning.exists_isBorel_isInnerTwist`: **existence of the quasi-split inner form**.
@@ -97,6 +101,14 @@ theorem isPinnedTwist_iff
     {e : CommHopfAlgCat.baseChange (K := L) H₁ ≅ CommHopfAlgCat.baseChange (K := L) H} :
     P.IsPinnedTwist e ↔ ∀ σ : L ≃ₐ[k] L, e.formCocycle σ ∈ (P.baseChange L).pinnedAut :=
   Iff.rfl
+
+/-- If the cocycle of a form is given by a homomorphism `φ` to the pinned automorphisms, then the
+form is a pinned twist. -/
+theorem isPinnedTwist_of_formCocycle_eq
+    {e : CommHopfAlgCat.baseChange (K := L) H₁ ≅ CommHopfAlgCat.baseChange (K := L) H}
+    {φ : Gal(L/k) →ₜ* (P.baseChange L).pinnedAut} (h : ∀ σ, e.formCocycle σ = φ σ) :
+    P.IsPinnedTwist e :=
+  fun σ ↦ h σ ▸ (φ σ).property
 
 variable (P L) in
 /-- A group with a pinning is a pinned twist of itself. -/
@@ -157,6 +169,95 @@ section AlgClosed
 
 variable [IsAlgClosed L] [CharZero L] [IsGalois k L]
 
+section Integral
+
+omit [IsGalois k L]
+
+variable [Algebra.IsIntegral k L]
+  {e : CommHopfAlgCat.baseChange (K := L) H₁ ≅ CommHopfAlgCat.baseChange (K := L) H}
+  {f : CommHopfAlgCat.baseChange (K := L) H₂ ≅ CommHopfAlgCat.baseChange (K := L) H}
+
+variable (P) in
+/-- **The outer Galois action of a form.** A form of `G`, given by an isomorphism `e` over `L`,
+determines a continuous homomorphism from the Galois group to the pinned automorphisms of `G_L`:
+it sends `σ` to the pinned part of the value at `σ` of the cocycle of `e`. -/
+noncomputable def outerAction
+    (e : CommHopfAlgCat.baseChange (K := L) H₁ ≅ CommHopfAlgCat.baseChange (K := L) H) :
+    Gal(L/k) →ₜ* (P.baseChange L).pinnedAut where
+  toFun σ := (P.baseChange L).toPinnedAut (e.formCocycle σ)
+  map_one' := by rw [NonabelianH1.Cocycle.apply_one, map_one]
+  map_mul' σ τ := by rw [NonabelianH1.Cocycle.apply_mul, map_mul, P.toPinnedAut_smul]
+  continuous_toFun := continuous_of_discreteTopology.comp e.formCocycle.continuous
+
+variable (P) in
+/-- The outer action of a form is the pinned part of its cocycle. -/
+theorem outerAction_apply
+    (e : CommHopfAlgCat.baseChange (K := L) H₁ ≅ CommHopfAlgCat.baseChange (K := L) H)
+    (σ : Gal(L/k)) : P.outerAction e σ = (P.baseChange L).toPinnedAut (e.formCocycle σ) :=
+  (rfl)
+
+variable (P) in
+/-- The outer automorphism of the outer action at `σ` is the class of the cocycle at `σ`. So the
+homomorphism from the Galois group to the outer automorphisms does not depend on the pinning. -/
+theorem mk_outerAction
+    (e : CommHopfAlgCat.baseChange (K := L) H₁ ≅ CommHopfAlgCat.baseChange (K := L) H)
+    (σ : Gal(L/k)) :
+    (QuotientGroup.mk (P.outerAction e σ : Aut (CommHopfAlgCat.baseChange (K := L) H)) :
+      Aut (CommHopfAlgCat.baseChange (K := L) H) ⧸
+        (CommHopfAlgCat.baseChange (K := L) H).innerAut.range) =
+      QuotientGroup.mk (e.formCocycle σ) := by
+  rw [outerAction_apply, toPinnedAut_apply, mk_outerAutEquivPinnedAut]
+
+/-- The outer action of a pinned twist is its cocycle. -/
+theorem IsPinnedTwist.coe_outerAction (he : P.IsPinnedTwist e) (σ : Gal(L/k)) :
+    (P.outerAction e σ : Aut (CommHopfAlgCat.baseChange (K := L) H)) = e.formCocycle σ := by
+  rw [outerAction_apply, (P.baseChange L).toPinnedAut_eq_self (he σ)]
+
+/-- If the cocycle of a form is given by a homomorphism `φ` to the pinned automorphisms, then `φ` is
+the outer action of the form. -/
+theorem outerAction_eq_of_formCocycle_eq {φ : Gal(L/k) →ₜ* (P.baseChange L).pinnedAut}
+    (h : ∀ σ, e.formCocycle σ = φ σ) : P.outerAction e = φ :=
+  DFunLike.ext _ _ fun σ ↦ by rw [outerAction_apply, h, toPinnedAut_coe]
+
+variable (P L) in
+/-- The outer action of the group itself is trivial. -/
+@[simp]
+theorem outerAction_refl :
+    P.outerAction (Iso.refl (CommHopfAlgCat.baseChange (K := L) H)) = 1 :=
+  DFunLike.ext _ _ fun σ ↦ by
+    rw [outerAction_apply, Iso.formCocycle_refl, NonabelianH1.Cocycle.one_apply, map_one]
+    simp
+
+variable (P) in
+/-- Changing a form by an isomorphism over `k` does not change its outer action. -/
+@[simp]
+theorem outerAction_mapIso_trans (i : H₁ ≅ H₂)
+    (f : CommHopfAlgCat.baseChange (K := L) H₂ ≅ CommHopfAlgCat.baseChange (K := L) H) :
+    P.outerAction ((CommHopfAlgCat.baseChangeFunctor (K := L)).mapIso i ≪≫ f) = P.outerAction f :=
+  DFunLike.ext _ _ fun σ ↦ by
+    rw [outerAction_apply, Iso.formCocycle_mapIso_trans, outerAction_apply]
+
+variable (P) in
+/-- Changing the isomorphism of a form by an automorphism `a` of `G_L` conjugates the outer action
+by the pinned part of `a`. -/
+theorem outerAction_trans_asIso
+    (e : CommHopfAlgCat.baseChange (K := L) H₁ ≅ CommHopfAlgCat.baseChange (K := L) H)
+    (a : Aut (CommHopfAlgCat.baseChange (K := L) H)) (σ : Gal(L/k)) :
+    P.outerAction (e ≪≫ a.asIso) σ = (P.baseChange L).toPinnedAut a * P.outerAction e σ *
+      ((P.baseChange L).toPinnedAut a)⁻¹ := by
+  rw [outerAction_apply, Iso.formCocycle_trans_asIso, map_mul, map_mul, map_inv,
+    P.toPinnedAut_smul, outerAction_apply]
+
+variable (P) in
+/-- **The outer action determines a form up to inner twists.** Two forms have the same outer action
+exactly when the isomorphism over `L` between them is an inner twist. -/
+theorem outerAction_eq_iff_isInnerTwist :
+    P.outerAction e = P.outerAction f ↔ IsInnerTwist (e ≪≫ f.symm) := by
+  simp only [GaloisPoints.isInnerTwist_trans_symm_iff, DFunLike.ext_iff, outerAction_apply,
+    mul_inv_mem_range_innerAut_iff (P.baseChange L)]
+
+end Integral
+
 variable (P) in
 /-- **Every form is an inner twist of a pinned twist**: the twist by the pinned parts of the values
 of the cocycle. -/
@@ -165,23 +266,9 @@ theorem exists_isPinnedTwist_isInnerTwist
     ∃ (H₂ : CommHopfAlgCat.{u} k)
       (f : CommHopfAlgCat.baseChange (K := L) H₂ ≅ CommHopfAlgCat.baseChange (K := L) H),
       P.IsPinnedTwist f ∧ IsInnerTwist (e ≪≫ f.symm) := by
-  let π : Aut (CommHopfAlgCat.baseChange (K := L) H) →ₜ* (P.baseChange L).pinnedAut :=
-    { toMonoidHom := (P.baseChange L).toPinnedAut
-      continuous_toFun := continuous_of_discreteTopology }
-  have hπ (σ : Gal(L/k)) (a : Aut (CommHopfAlgCat.baseChange (K := L) H)) :
-      π (σ • a) = σ • π a := by
-    rw [trivialMulDistribMulAction_smul, ContinuousMonoidHom.coe_mk, P.toPinnedAut_smul]
-  obtain ⟨H₂, f, hf⟩ := P.exists_formCocycle_eq_of_continuousMonoidHom (L := L) <|
-    NonabelianH1.Cocycle.equivOfTrivial trivialMulDistribMulAction_smul
-      (e.formCocycle.map (.id _) π hπ)
-  have hf' (σ : Gal(L/k)) :
-      f.formCocycle σ = ((P.baseChange L).toPinnedAut (e.formCocycle σ) : Aut _) := by
-    have h := NonabelianH1.Cocycle.map_apply (.id _) π hπ e.formCocycle σ
-    rw [ContinuousMonoidHom.coe_mk, ContinuousMonoidHom.coe_id, id_eq] at h
-    rw [hf, NonabelianH1.Cocycle.equivOfTrivial_apply, ← h]
-  refine ⟨H₂, f, fun σ ↦ hf' σ ▸ Subtype.property _,
-    GaloisPoints.isInnerTwist_trans_symm_iff.2 fun σ ↦ ?_⟩
-  exact hf' σ ▸ (P.baseChange L).mul_inv_toPinnedAut_mem_range_innerAut _
+  obtain ⟨H₂, f, hf⟩ := P.exists_formCocycle_eq_of_continuousMonoidHom (P.outerAction e)
+  exact ⟨H₂, f, isPinnedTwist_of_formCocycle_eq hf,
+    P.outerAction_eq_iff_isInnerTwist.1 (outerAction_eq_of_formCocycle_eq hf).symm⟩
 
 variable (P) in
 include P in

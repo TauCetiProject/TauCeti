@@ -33,6 +33,9 @@ coordinate map `e` from `L ⊗[k] H₁` to `L ⊗[k] H`, the pullback along `ψ`
 ## Main definitions
 
 * `CategoryTheory.Iso.formCocycle`: the cocycle of a form.
+* `TauCeti.HopfAlgebraForm`: the isomorphism classes of forms of `G` split by `L`.
+* `TauCeti.HopfAlgebraForm.equivNonabelianH1`: the classification of the forms by nonabelian
+  cohomology.
 
 ## Main results
 
@@ -179,6 +182,19 @@ theorem formCocycle_mapIso (i : H₁ ≅ H) :
     ((baseChangeFunctor (K := L)).mapIso i).formCocycle = 1 := by
   rw [← formCocycle_refl, ← formCocycle_mapIso_trans i, Iso.trans_refl]
 
+/-- The cocycles of two forms which are isomorphic over `k` are cohomologous, for all isomorphisms
+`e` and `f` over `L`. -/
+theorem mk_formCocycle_eq_of_iso (i : H₁ ≅ H₂)
+    (e : baseChange (K := L) H₁ ≅ baseChange (K := L) H)
+    (f : baseChange (K := L) H₂ ≅ baseChange (K := L) H) :
+    NonabelianH1.mk e.formCocycle = .mk f.formCocycle := by
+  let a : Aut (baseChange (K := L) H) :=
+    .of (e.symm ≪≫ (baseChangeFunctor (K := L)).mapIso i ≪≫ f)
+  have ha : e ≪≫ a.asIso = (baseChangeFunctor (K := L)).mapIso i ≪≫ f :=
+    Iso.self_symm_id_assoc _ _
+  refine NonabelianH1.mk_eq_mk_iff.2 ⟨a⁻¹, fun σ ↦ ?_⟩
+  rw [← formCocycle_mapIso_trans i f, ← ha, formCocycle_trans_asIso, inv_inv, smul_inv']
+
 end Cocycle
 
 variable [IsGalois k L]
@@ -198,19 +214,14 @@ cohomologous.** -/
 theorem mk_formCocycle_eq_iff {e : baseChange (K := L) H₁ ≅ baseChange (K := L) H}
     {f : baseChange (K := L) H₂ ≅ baseChange (K := L) H} :
     NonabelianH1.mk e.formCocycle = .mk f.formCocycle ↔ Nonempty (H₁ ≅ H₂) := by
-  rw [NonabelianH1.mk_eq_mk_iff]
   constructor
-  · rintro ⟨a, ha⟩
+  · intro h
+    obtain ⟨a, ha⟩ := NonabelianH1.mk_eq_mk_iff.1 h
     obtain ⟨i, -⟩ := exists_mapIso_eq_of_formCocycle_eq (e := e ≪≫ (a⁻¹).asIso) (f := f) <|
       NonabelianH1.Cocycle.ext fun σ ↦ by rw [formCocycle_trans_asIso, ha, smul_inv', inv_inv]
     exact ⟨i⟩
   · rintro ⟨i⟩
-    let a : Aut (baseChange (K := L) H) :=
-      .of (e.symm ≪≫ (baseChangeFunctor (K := L)).mapIso i ≪≫ f)
-    have ha : e ≪≫ a.asIso = (baseChangeFunctor (K := L)).mapIso i ≪≫ f :=
-      Iso.self_symm_id_assoc _ _
-    refine ⟨a⁻¹, fun σ ↦ ?_⟩
-    rw [← formCocycle_mapIso_trans i f, ← ha, formCocycle_trans_asIso, inv_inv, smul_inv']
+    exact mk_formCocycle_eq_of_iso i e f
 
 /-- **Closed subgroups of a form.** Let `I` cut out a closed subgroup of `G` over `k` whose base
 change to `L` is mapped into itself by the values of the cocycle of a form `G₁`. Then the
@@ -270,3 +281,153 @@ theorem exists_formCocycle_eq [IsGalois k L] {H : CommHopfAlgCat.{max v w} k}
     hom_ofHom, hom_ofHom, BialgEquiv.coe_toBialgHom, BialgEquiv.coe_toBialgHom]
 
 end TauCeti.NonabelianH1.Cocycle
+
+namespace TauCeti
+
+variable (k : Type u) (L : Type w) [Field k] [Field L] [Algebra k L] (H : CommHopfAlgCat.{v} k)
+
+/-- Two forms of an affine group are equivalent if they are isomorphic over `k`. -/
+private noncomputable def hopfAlgebraFormSetoid :
+    Setoid (Σ H₁ : CommHopfAlgCat.{v} k, baseChange (K := L) H₁ ≅ baseChange (K := L) H) where
+  r H₁ H₂ := Nonempty (H₁.1 ≅ H₂.1)
+  iseqv := ⟨fun _ ↦ ⟨.refl _⟩, fun ⟨i⟩ ↦ ⟨i.symm⟩, fun ⟨i⟩ ⟨j⟩ ↦ ⟨i ≪≫ j⟩⟩
+
+/-- **The forms of an affine group.** The affine groups `G₁` over `k` with `G₁_L ≃ G_L`, up to
+isomorphism over `k`. Affine groups are given by their coordinate Hopf algebras. -/
+def HopfAlgebraForm : Type _ :=
+  Quotient (hopfAlgebraFormSetoid k L H)
+
+namespace HopfAlgebraForm
+
+variable {k L H} {H₁ H₂ : CommHopfAlgCat.{v} k}
+
+/-- The class of a form `H₁`, with an isomorphism `e` over `L`. The class does not depend on `e`, by
+`TauCeti.HopfAlgebraForm.mk_eq_mk_iff`. -/
+noncomputable def mk (e : baseChange (K := L) H₁ ≅ baseChange (K := L) H) : HopfAlgebraForm k L H :=
+  Quotient.mk _ ⟨H₁, e⟩
+
+/-- Two forms have the same class if and only if they are isomorphic over `k`. -/
+theorem mk_eq_mk_iff {e : baseChange (K := L) H₁ ≅ baseChange (K := L) H}
+    {f : baseChange (K := L) H₂ ≅ baseChange (K := L) H} :
+    mk e = mk f ↔ Nonempty (H₁ ≅ H₂) :=
+  Quotient.eq
+
+/-- Every element of `TauCeti.HopfAlgebraForm` is the class of a form. -/
+@[elab_as_elim]
+theorem induction_on {motive : HopfAlgebraForm k L H → Prop} (c : HopfAlgebraForm k L H)
+    (mk : ∀ (H₁ : CommHopfAlgCat.{v} k) (e : baseChange (K := L) H₁ ≅ baseChange (K := L) H),
+      motive (mk e)) : motive c :=
+  Quotient.inductionOn c fun ⟨H₁, e⟩ ↦ mk H₁ e
+
+/-- A function on the forms that is constant on isomorphism classes over `k` defines a function on
+`TauCeti.HopfAlgebraForm`. -/
+noncomputable def lift {α : Sort*} (f : ∀ H₁ : CommHopfAlgCat.{v} k,
+      (baseChange (K := L) H₁ ≅ baseChange (K := L) H) → α)
+    (hf : ∀ (H₁ H₂ : CommHopfAlgCat.{v} k) (e₁ : baseChange (K := L) H₁ ≅ baseChange (K := L) H)
+      (e₂ : baseChange (K := L) H₂ ≅ baseChange (K := L) H),
+      Nonempty (H₁ ≅ H₂) → f H₁ e₁ = f H₂ e₂) :
+    HopfAlgebraForm k L H → α :=
+  Quotient.lift (fun c ↦ f c.1 c.2) fun c d ↦ hf c.1 d.1 c.2 d.2
+
+/-- The function defined by `f` sends the class of a form `H₁` with the isomorphism `e` to
+`f H₁ e`. -/
+@[simp]
+theorem lift_mk {α : Sort*} (f : ∀ H₁ : CommHopfAlgCat.{v} k,
+      (baseChange (K := L) H₁ ≅ baseChange (K := L) H) → α)
+    (hf : ∀ (H₁ H₂ : CommHopfAlgCat.{v} k) (e₁ : baseChange (K := L) H₁ ≅ baseChange (K := L) H)
+      (e₂ : baseChange (K := L) H₂ ≅ baseChange (K := L) H),
+      Nonempty (H₁ ≅ H₂) → f H₁ e₁ = f H₂ e₂)
+    (e : baseChange (K := L) H₁ ≅ baseChange (K := L) H) : lift f hf (mk e) = f H₁ e :=
+  (rfl)
+
+/-- The base point of the forms of a group is the class of the group itself. -/
+noncomputable instance : One (HopfAlgebraForm k L H) :=
+  ⟨mk (.refl _)⟩
+
+/-- The class of the identity is the base point. -/
+@[simp]
+theorem mk_refl : mk (.refl (baseChange (K := L) H)) = 1 :=
+  (rfl)
+
+/-- The class of a form of `G` is the base point if and only if the form is isomorphic to `G` over
+`k`. -/
+theorem mk_eq_one_iff {e : baseChange (K := L) H₁ ≅ baseChange (K := L) H} :
+    mk e = 1 ↔ Nonempty (H₁ ≅ H) := by
+  rw [← mk_refl, mk_eq_mk_iff]
+
+section CohomologyClass
+
+variable [Algebra.IsIntegral k L]
+
+/-- The cohomology class of a form: the class of the cocycle of any isomorphism over `L`. -/
+noncomputable def cohomologyClass :
+    HopfAlgebraForm k L H → NonabelianH1 Gal(L/k) (Aut (baseChange (K := L) H)) :=
+  lift (fun _ e ↦ .mk e.formCocycle) fun _ _ e f ⟨i⟩ ↦ i.mk_formCocycle_eq_of_iso e f
+
+/-- The cohomology class of a form is the class of its cocycle. -/
+@[simp]
+theorem cohomologyClass_mk (e : baseChange (K := L) H₁ ≅ baseChange (K := L) H) :
+    cohomologyClass (mk e) = .mk e.formCocycle := by
+  rw [cohomologyClass, lift_mk]
+
+/-- The base point has the trivial cohomology class. -/
+@[simp]
+theorem cohomologyClass_one : cohomologyClass (1 : HopfAlgebraForm k L H) = 1 := by
+  rw [← mk_refl, cohomologyClass_mk, Iso.formCocycle_refl, NonabelianH1.mk_one]
+
+end CohomologyClass
+
+variable [IsGalois k L]
+
+/-- A form is determined by its cohomology class. -/
+theorem cohomologyClass_injective :
+    Function.Injective (cohomologyClass (k := k) (L := L) (H := H)) := fun c d h ↦ by
+  induction c using induction_on with | mk H₁ e =>
+  induction d using induction_on with | mk H₂ f =>
+  rw [cohomologyClass_mk, cohomologyClass_mk, Iso.mk_formCocycle_eq_iff] at h
+  exact mk_eq_mk_iff.2 h
+
+section Classification
+
+-- The coordinate algebra of a form is an algebra of invariants in `L ⊗[k] H`, so the universe of
+-- `H` contains that of `L`.
+variable {H : CommHopfAlgCat.{max v w} k}
+
+/-- Every cohomology class is the class of a form. -/
+theorem cohomologyClass_surjective :
+    Function.Surjective (cohomologyClass (k := k) (L := L) (H := H)) := fun c ↦ by
+  induction c using NonabelianH1.induction_on with | mk c =>
+  obtain ⟨H₁, e, he⟩ := c.exists_formCocycle_eq
+  exact ⟨mk e, by rw [cohomologyClass_mk, he]⟩
+
+/-- **The classification of the forms of an affine group.** For a Galois extension `L / k`, the
+forms of `G` split by `L` are in bijection with `H¹(Gal(L/k), Aut(G_L))`. -/
+noncomputable def equivNonabelianH1 :
+    HopfAlgebraForm k L H ≃ NonabelianH1 Gal(L/k) (Aut (baseChange (K := L) H)) :=
+  .ofBijective cohomologyClass ⟨cohomologyClass_injective, cohomologyClass_surjective⟩
+
+/-- The classification sends a form to its cohomology class. -/
+@[simp]
+theorem equivNonabelianH1_apply (c : HopfAlgebraForm k L H) :
+    equivNonabelianH1 c = c.cohomologyClass :=
+  (rfl)
+
+/-- The inverse of the classification is a map of pointed sets. -/
+@[simp]
+theorem equivNonabelianH1_symm_one :
+    equivNonabelianH1.symm (1 : NonabelianH1 Gal(L/k) (Aut (baseChange (K := L) H))) = 1 := by
+  rw [Equiv.symm_apply_eq, equivNonabelianH1_apply, cohomologyClass_one]
+
+/-- The inverse of the classification sends the class of the cocycle of a form to the class of the
+form. -/
+@[simp]
+theorem equivNonabelianH1_symm_mk_formCocycle {H₁ : CommHopfAlgCat.{max v w} k}
+    (e : baseChange (K := L) H₁ ≅ baseChange (K := L) H) :
+    equivNonabelianH1.symm (.mk e.formCocycle) = mk e := by
+  rw [Equiv.symm_apply_eq, equivNonabelianH1_apply, cohomologyClass_mk]
+
+end Classification
+
+end HopfAlgebraForm
+
+end TauCeti
