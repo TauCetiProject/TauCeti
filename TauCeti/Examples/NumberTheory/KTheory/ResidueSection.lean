@@ -69,7 +69,7 @@ example (hmin : minpoly ℤ θ = X ^ 2 - X - 1) (hgen : Algebra.adjoin ℚ {(θ 
       Ideal.absNorm w.asIdeal < Ideal.absNorm v.asIdeal → w ∈ S) :
     ∃ π ∈ (insert v S).unit K, (v.valuation K).ord (π : K) = 1 := by
   refine exists_mem_unit_insert_and_ord_eq_one_of_lt_absNorm hS
-    ((minkowskiClassBound_le_convexBodySumSqConst K).trans_lt
+    ((NumberField.minkowskiClassBound_le_convexBodySumSqConst K).trans_lt
       ((NumberField.Sqrt5.convexBodySumSqConst_lt hmin hgen).trans ?_))
   have h : (2 : ℝ) ≤ Ideal.absNorm v.asIdeal := by
     exact_mod_cast Ideal.one_lt_absNorm v.ne_bot v.isPrime.ne_top

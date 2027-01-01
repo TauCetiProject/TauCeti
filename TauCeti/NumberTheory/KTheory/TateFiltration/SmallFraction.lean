@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.KTheory.TateFiltration.Criterion
 public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.StretchedBall
+public import TauCeti.NumberTheory.NumberField.ClassNumber.Minkowski
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.CongruenceLattice.SmallTuple
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Mult
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField.Extension
@@ -130,8 +131,8 @@ theorem one_mem_smallFractions (ht : 1 ≤ t) : 1 ∈ smallFractions S t := by
 the Minkowski bound and `S` contains all primes of smaller norm, then there is a unit `π` away from
 `S ∪ {v}` of order one at `v`: for `v ∉ S` the `S`-integers are a principal ideal domain, and `π`
 generates the prime over `v`. By
-`TauCeti.NumberField.mixedEmbedding.minkowskiClassBound_le_convexBodySumSqConst` this applies if the
-norm of `v` is larger than `d_K`. -/
+`TauCeti.NumberField.minkowskiClassBound_le_convexBodySumSqConst` this applies if the norm of `v` is
+larger than `d_K`. -/
 theorem exists_mem_unit_insert_and_ord_eq_one_of_lt_absNorm
     (hS : ∀ w : HeightOneSpectrum (𝓞 K), Ideal.absNorm w.asIdeal < Ideal.absNorm v.asIdeal → w ∈ S)
     (hq : NumberField.minkowskiClassBound K < Ideal.absNorm v.asIdeal) :

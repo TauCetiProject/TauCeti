@@ -7,9 +7,8 @@ module
 
 public import Mathlib.Algebra.Module.ZLattice.Covolume
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
-public import Mathlib.NumberTheory.NumberField.CanonicalEmbedding.Basic
+public import Mathlib.NumberTheory.NumberField.CanonicalEmbedding.ConvexBody
 public import Mathlib.NumberTheory.NumberField.Discriminant.Defs
-public import TauCeti.NumberTheory.NumberField.ClassNumber.Minkowski
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
@@ -47,8 +46,8 @@ d_K = 2 ^ n * Γ(n / 2 + 1) * √|Δ_K| / (π * n) ^ (n / 2),
 the constant `TauCeti.NumberField.mixedEmbedding.convexBodySumSqConst K`: the volume of `ξ B_t` is
 `2 ^ n` times the covolume of `𝓞 K` times `t * |∏ w, ξ w ^ [K_w : ℝ]| / d_K`. So a fractional
 ideal `I` with `N(I) * d_K ≤ t` has a nonzero element in each `ξ B_t` with
-`|∏ w, ξ w ^ [K_w : ℝ]| = 1`. The constant `d_K` is at least the classical bound
-`(4 / π) ^ r₂ * (n! / n ^ n) * √|Δ_K|`, and so at least one.
+`|∏ w, ξ w ^ [K_w : ℝ]| = 1`. For `I = 𝓞 K` such an element has norm at least one, and therefore
+`1 ≤ d_K`.
 
 The volume is Mathlib's volume on the mixed space, which is Lebesgue measure `dx dy` on a complex
 coordinate. For the measure `2 dx dy`, also common in this context, the volume of the body and the
@@ -71,6 +70,8 @@ In the namespace `TauCeti.NumberField.mixedEmbedding`:
 * `convex_convexBodySumSq`, `isCompact_convexBodySumSq`, `neg_mem_convexBodySumSq`: they are
   convex, compact and symmetric.
 * `norm_le_of_mem_convexBodySumSq`: the bound for the norm on `ξ B_t`.
+* `convexBodySumSq_one_subset_convexBodySum`: the ball `B_t` lies in Mathlib's `convexBodySum` with
+  the bound `n * t ^ (1 / n)`.
 * `norm_mul_sub_mul_le_of_mem_convexBodySumSq`: the norm of a difference of two products of points
   of `ξ B_t` and `ξ' B_t'` is at most `2 ^ n * (T * T')`, where `T = t * |∏ w, ξ w ^ [K_w : ℝ]|` and
   `T' = t' * |∏ w, ξ' w ^ [K_w : ℝ]|`.
@@ -78,8 +79,7 @@ In the namespace `TauCeti.NumberField.mixedEmbedding`:
   `volume_real_convexBodySumSq_eq_two_pow_mul_covolume_mul`: the volume of `ξ B_t`.
 * `exists_ne_zero_mem_ideal_mem_convexBodySumSq`: Minkowski's theorem for a fractional ideal and
   `ξ B_t`.
-* `minkowskiClassBound_le_convexBodySumSqConst` and `one_le_convexBodySumSqConst`: `d_K` is at least
-  Minkowski's bound for the norms of ideals in the ideal classes, and so at least one.
+* `one_le_convexBodySumSqConst`: `1 ≤ d_K`.
 
 ## References
 
@@ -273,6 +273,13 @@ private theorem convexBodySumFun_scale_mul_le {x y : mixedSpace K}
         rw [Real.sqrt_mul (Nat.cast_nonneg _), Real.sqrt_mul (Nat.cast_nonneg _),
           Real.sqrt_sq (by positivity), Real.sqrt_sq (by positivity), mul_mul_mul_comm,
           Real.mul_self_sqrt (Nat.cast_nonneg _), Real.mul_rpow ht ht']
+
+/-- The ball `B_t`, without a stretch, lies in the convex body of the points `x` with
+`∑ w, mult w * |x_w| ≤ n * t ^ (1 / n)`, where `n = [K : ℚ]`. -/
+theorem convexBodySumSq_one_subset_convexBodySum :
+    convexBodySumSq 1 t ⊆ convexBodySum K (finrank ℚ K * t ^ (finrank ℚ K : ℝ)⁻¹) := fun x hx ↦ by
+  have h := convexBodySumFun_scale_mul_le hx (one_mem_convexBodySumSq_one_iff.2 le_rfl)
+  simpa [convexBodySumFun_apply, normAtPlace_mixedSpaceOfRealSpace_eq_abs] using h
 
 /-- **The norm of a cross-difference.** For `x₁, x₂ ∈ ξ B_t` and `y₁, y₂ ∈ ξ' B_t'` the norm of
 `x₁ * y₁ - x₂ * y₂` is at most `2 ^ n * (t * |∏ w, ξ w ^ mult w|) * (t' * |∏ w, ξ' w ^ mult w|)`,
@@ -478,52 +485,19 @@ theorem exists_ne_zero_mem_ideal_mem_convexBodySumSq (I : (FractionalIdeal (𝓞
   exact ⟨a, ha, by simpa using hx0, hxB⟩
 
 variable (K) in
-open scoped Classical in
-/-- **Comparison of the two Minkowski bounds.** The bound for the norm of an ideal in a given ideal
-class that Minkowski's theorem gives for the convex bodies
-`NumberField.mixedEmbedding.convexBodySum` is at most the threshold `d_K` of the stretched balls:
-`B_1` is contained in the body of the points with `∑ w, mult w * |x_w| ≤ n`. -/
-theorem minkowskiClassBound_le_convexBodySumSqConst :
-    minkowskiClassBound K ≤ convexBodySumSqConst K := by
-  have hd := convexBodySumSqConst_pos K
-  have hn : (0 : ℝ) < finrank ℚ K := by exact_mod_cast finrank_pos
-  have hF : (0 : ℝ) < convexBodySumFactor K * finrank ℚ K ^ finrank ℚ K :=
-    mul_pos (NNReal.coe_pos.2 (pos_iff_ne_zero.2 (convexBodySumFactor_ne_zero K))) (pow_pos hn _)
-  have hsub : convexBodySumSq (1 : InfinitePlace K → ℝ) 1 ⊆ convexBodySum K (finrank ℚ K) :=
-    fun x hx ↦ by
-      have h := convexBodySumFun_scale_mul_le hx (one_mem_convexBodySumSq_one_iff.2 le_rfl)
-      simpa [convexBodySumFun_apply, normAtPlace_mixedSpaceOfRealSpace_eq_abs] using h
-  have hV : volume.real (convexBodySum K (finrank ℚ K)) =
-      convexBodySumFactor K * finrank ℚ K ^ finrank ℚ K := by
-    simp [measureReal_def, convexBodySum_volume]
-  -- the comparison of the volumes of `B_1` and of the larger body
-  have hvol : 2 ^ (nrRealPlaces K + nrComplexPlaces K) * √|(discr K : ℝ)| / convexBodySumSqConst K ≤
-      convexBodySumFactor K * finrank ℚ K ^ finrank ℚ K := by
-    have hr : (2 : ℝ) ^ finrank ℚ K * (2 ^ nrComplexPlaces K)⁻¹ =
-        2 ^ (nrRealPlaces K + nrComplexPlaces K) := by
-      rw [← card_add_two_mul_card_eq_rank K, two_mul, ← add_assoc, pow_add _ (_ + _),
-        mul_inv_cancel_right₀ (by positivity)]
-    have h := measureReal_mono (μ := volume) hsub (by
-      rw [convexBodySum_volume]; exact ENNReal.mul_ne_top ENNReal.coe_ne_top (by simp))
-    rw [hV, volume_real_convexBodySumSq_eq_two_pow_mul_covolume_mul _ zero_le_one,
-      covolume_integerLattice, inv_pow, ← mul_assoc, hr] at h
-    simpa [div_eq_mul_inv] using h
-  -- the classical bound is the threshold of the larger body
-  have hclass : minkowskiClassBound K * (convexBodySumFactor K * finrank ℚ K ^ finrank ℚ K) =
-      2 ^ (nrRealPlaces K + nrComplexPlaces K) * √|(discr K : ℝ)| := by
-    have h2 : (2 : ℝ) ^ nrComplexPlaces K =
-        (4 / Real.pi) ^ nrComplexPlaces K * (Real.pi / 2) ^ nrComplexPlaces K := by
-      rw [← mul_pow, div_mul_div_cancel₀ Real.pi_ne_zero]
-      norm_num
-    rw [minkowskiClassBound_def, minkowskiConstant_def, pow_add, h2]
-    push_cast [NNReal.coe_real_pi]
-    field_simp
-  exact le_of_mul_le_mul_right (hclass.trans_le ((div_le_iff₀' hd).1 hvol)) hF
-
-variable (K) in
-/-- **The Minkowski threshold is at least one.** -/
-theorem one_le_convexBodySumSqConst : 1 ≤ convexBodySumSqConst K :=
-  (one_le_minkowskiClassBound K).trans (minkowskiClassBound_le_convexBodySumSqConst K)
+/-- **The Minkowski threshold is at least one.** By Minkowski's theorem `𝓞 K` has a nonzero element
+of norm at most `d_K` in absolute value, and this norm is a nonzero integer. -/
+theorem one_le_convexBodySumSqConst : 1 ≤ convexBodySumSqConst K := by
+  obtain ⟨a, ha, ha0, haB⟩ := exists_ne_zero_mem_ideal_mem_convexBodySumSq (K := K) (ξ := 1)
+    (t := convexBodySumSqConst K) 1 (by simp)
+  obtain ⟨b, rfl⟩ := (FractionalIdeal.mem_one_iff _).1 ha
+  have hb : 1 ≤ |Algebra.norm ℤ b| :=
+    Int.one_le_abs (Algebra.norm_ne_zero_iff.2 (by simpa using ha0))
+  calc (1 : ℝ) ≤ mixedEmbedding.norm (mixedEmbedding K (algebraMap (𝓞 K) K b)) := by
+        rw [norm_eq_norm, ← Algebra.coe_norm_int]
+        exact_mod_cast hb
+    _ ≤ convexBodySumSqConst K := by
+        simpa using norm_le_of_mem_convexBodySumSq (fun _ ↦ one_ne_zero) haB
 
 /-- The Minkowski threshold of `ℚ` is `1`: the ball `B_t` is the interval `[-t, t]`. -/
 @[simp]
