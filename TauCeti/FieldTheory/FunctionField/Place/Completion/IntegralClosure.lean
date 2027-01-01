@@ -61,7 +61,7 @@ transfer provides the intrinsic-place counterpart of
 
 ## References
 
-* H. Stichtenoth, *Algebraic Function Fields and Codes*, 2nd ed., Sections I.7 and III.1.
+* H. Stichtenoth, *Algebraic Function Fields and Codes*, 2nd ed., Sections III.1 and IV.2.
 * J.-P. Serre, *Local Fields*, Chapter II, Section 3.
 -/
 
@@ -81,7 +81,8 @@ variable {k k' F F' : Type*} [Field k] [Field k'] [Field F] [Field F']
   [Algebra.IsIntegral F F'] (P : Place k F) (P' : Place k' F')
   (hP : P'.restrict k F = P)
 
-/-- Every element of `F'` remains separable over `F̂_P` inside `F̂_{P'}`. -/
+/-- If `F' / F` is separable, every element of `F'` remains separable over `F̂_P` inside `F̂_{P'}`.
+-/
 theorem isSeparable_completionEmbedding [Algebra.IsSeparable F F'] (y : F') :
     letI := P.completionExtensionAlgebra P' hP
     IsSeparable P.Completion (P'.completionEmbedding y) := by
@@ -151,8 +152,8 @@ variable {k F F' : Type*} [Field k] [Field F] [Field F']
   (hP : P'.restrict k F = P)
   [FiniteDimensional (P'.restrict k F).ResidueField P'.ResidueField]
 
-/-- Over a common constant field `k`, the completed place `P'.completionPlace` restricts to
-`P.completionPlace` along the completed field extension. -/
+/-- Over a common constant field `k` and with finite residue extension, the completed place
+`P'.completionPlace` restricts to `P.completionPlace` along the completed field extension. -/
 @[simp]
 theorem restrict_completionPlace :
     letI := P.completionExtensionAlgebra P' hP
@@ -166,8 +167,8 @@ theorem restrict_completionPlace :
   refine ⟨ramificationIdx F P', ramificationIdx_pos F P', fun x ↦ ?_⟩
   rw [algebraMap_completionExtensionAlgebra, P.ord_completionExtension P' hP x]
 
-/-- Over a common constant field `k`, completion preserves the full relative degree `f(P' ∣ P)`,
-including any inseparable residue factor. -/
+/-- Over a common constant field `k` and with finite residue extension, completion preserves the
+full relative degree `f(P' ∣ P)`, including any inseparable residue factor. -/
 theorem relativeDegree_completionPlace :
     letI := P.completionExtensionAlgebra P' hP
     letI := P.isScalarTower_completionExtensionAlgebra P' hP
