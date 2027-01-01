@@ -12,7 +12,7 @@ import TauCeti.Data.Nat.Factorization.GcdSplit
 import TauCeti.NumberTheory.DirichletCharacter.Basic
 import TauCeti.NumberTheory.DirichletCharacter.Bounds
 import TauCeti.NumberTheory.ModularForms.CharacterDecomp
-import TauCeti.NumberTheory.ModularForms.Cusps.Regular
+import TauCeti.NumberTheory.ModularForms.Cusps.Weight.One
 import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightOne.ConstantTerm
 import TauCeti.NumberTheory.ModularForms.Parity
 import TauCeti.NumberTheory.ModularForms.SturmBound

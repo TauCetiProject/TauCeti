@@ -560,6 +560,7 @@ theorem card_isRegular_cuspOrbit_Gamma1_four :
 omit [NeZero N] in
 /-- Every cusp of `Γ₁(N)` is regular away from level four. A negative translation
 has trace `-2`, whereas elements of `Γ₁(N)` have trace congruent to `2` modulo `N`. -/
+@[simp]
 theorem isRegular_cuspOrbit_Gamma1 (hN : N ≠ 4) (C : ((Gamma1 N).map sl2zToPSL2R).CuspOrbit) :
     C.IsRegular ((Gamma1 N).map (SpecialLinearGroup.map (Int.castRingHom ℝ))) := by
   by_cases h : -1 ∈ Gamma1 N

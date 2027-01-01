@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.Cusps.Codimension
+public import TauCeti.NumberTheory.ModularForms.Cusps.ConstantTerm.Regular
 public import TauCeti.NumberTheory.ModularForms.Cusps.Residue
 import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
@@ -23,7 +24,7 @@ of cusps minus one. In weight one the codimension is at most **half** the number
 More precisely, it is at most half the size of any family of cusp representatives meeting every
 cusp at which some weight-one form has a nonzero constant term. Not every cusp is of this kind: in
 odd weight the constant term vanishes at every irregular cusp
-(`ModularForm.constantTermAt_eq_zero_of_odd`), and at every cusp when `-1 ∈ H`. Applying the
+(`ModularForm.constantTermAt_eq_zero_of_not_isRegular`), and at all cusps if `-1 ∈ H`. Applying the
 bound to representatives of the regular cusps therefore gives `2 dim (M₁(H) / S₁(H)) ≤ ε∞^reg`,
 where `ε∞^reg` is the number of regular cusps. This count can exceed the number of cusps carrying
 a nonzero constant term in weight one, for instance when `-1 ∈ H`.
@@ -205,6 +206,19 @@ theorem two_mul_finrank_le_natCard_of_disjoint {ι : Type*} [Finite ι] (r : ι 
     · exact .inl ⟨⟨_, i, rfl⟩, (hspec _).trans hi⟩
     · exact .inr h0
   · rwa [hspec, hspec] at hst
+
+/-- A weight-one subspace disjoint from cusp forms has dimension at most half the number
+of regular cusps. -/
+theorem two_mul_finrank_le_card_isRegular_cuspOrbit_of_disjoint
+    {V : Submodule ℂ (ModularForm (H.map (mapGL ℝ)) 1)}
+    (hV : Disjoint V (cuspFormSubmodule (H.map (mapGL ℝ)) 1)) :
+    2 * Module.finrank ℂ V ≤ Nat.card {C : (H.map sl2zToPSL2R).CuspOrbit //
+      C.IsRegular (H.map (map (Int.castRingHom ℝ)))} := by
+  refine two_mul_finrank_le_natCard_of_disjoint H
+    (fun C ↦ Function.surjInv H.cuspOrbitOfSL2Z_surjective C.val) (fun γ ↦ ?_) hV
+  by_cases hγ : (H.cuspOrbitOfSL2Z γ).IsRegular (H.map (map (Int.castRingHom ℝ)))
+  · exact .inl ⟨⟨_, hγ⟩, Function.surjInv_eq H.cuspOrbitOfSL2Z_surjective _⟩
+  exact .inr (constantTermAt_eq_zero_of_not_isRegular hγ odd_one)
 
 variable (H) in
 /-- A subspace of weight-one modular forms disjoint from the cusp forms has dimension at most
