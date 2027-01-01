@@ -49,6 +49,7 @@ form `κ` is the case `Φ = -κ`.
 * `TauCeti.CurrentAlgebra.extendedResidueExtension`: the extended affine algebra `ĝ ⋊ R d`.
 * `TauCeti.CurrentAlgebra.toExtendedResidueExtension` and
   `TauCeti.CurrentAlgebra.degreeElement`: the inclusion of `ĝ` and the adjoined element `d`.
+* `TauCeti.CurrentAlgebra.extendedResidueExtensionProdEquiv`: the coordinates `(x, t) ↦ x + t d`.
 * `TauCeti.CurrentAlgebra.toExtendedEnveloping`: the algebra map `U → U'`.
 * `TauCeti.CurrentAlgebra.extendedEnvelopingOreEquiv`: the isomorphism `U' ≃ U[X; d]`.
 * `TauCeti.CurrentAlgebra.extendedLevelEnvelopingEquiv`: the level comparison for `U'`.
@@ -125,11 +126,50 @@ theorem exists_eq_add_smul_degreeElement (y : E') :
   have h (y : E ⋊⁅ψ⁆ R) : y = inl ψ y.left + y.right • inr ψ 1 := by ext <;> simp
   ⟨_, _, h y⟩
 
+/-- **Linear coordinates on the extended affine algebra**: `(x, t) ↦ x + t d` identifies `ĝ × R`
+with `ĝ' = ĝ ⋊ R d` as an `R`-module. -/
+def extendedResidueExtensionProdEquiv : (E × R) ≃ₗ[R] E' :=
+  (toProdl ψ).symm
+
+@[simp]
+theorem extendedResidueExtensionProdEquiv_apply (p : E × R) :
+    extendedResidueExtensionProdEquiv Φ hΦ hΦs p =
+      toExtendedResidueExtension Φ hΦ hΦs p.1 + p.2 • degreeElement Φ hΦ hΦs :=
+  -- The decomposition `⟨x, t⟩ = inl x + t • inr 1` in the underlying semidirect sum.
+  have h : (toProdl ψ).symm p = inl ψ p.1 + p.2 • inr ψ 1 := by ext <;> simp
+  h
+
+/-- The coordinates of an element `x` of `ĝ` are `(x, 0)`. -/
+@[simp]
+theorem extendedResidueExtensionProdEquiv_symm_toExtendedResidueExtension (x : E) :
+    (extendedResidueExtensionProdEquiv Φ hΦ hΦs).symm (toExtendedResidueExtension Φ hΦ hΦs x) =
+      (x, 0) := by
+  simp [LinearEquiv.symm_apply_eq]
+
+/-- The coordinates of the degree element are `(0, 1)`. -/
+@[simp]
+theorem extendedResidueExtensionProdEquiv_symm_degreeElement :
+    (extendedResidueExtensionProdEquiv Φ hΦ hΦs).symm (degreeElement Φ hΦ hΦs) = (0, 1) := by
+  simp [LinearEquiv.symm_apply_eq]
+
 /-- **The degree element acts by the degree derivation**: `⁅d, x⁆ = t x'` for `x ∈ ĝ`. -/
 theorem lie_degreeElement_toExtendedResidueExtension (x : E) :
     ⁅degreeElement Φ hΦ hΦs, toExtendedResidueExtension Φ hΦ hΦs x⁆ =
       toExtendedResidueExtension Φ hΦ hΦs (δ x) :=
   LieDerivation.lie_inr_lineHom_one_inl δ x
+
+/-- **The bracket of the extended affine algebra in coordinates**:
+`⁅x + s d, y + t d⁆ = ⁅x, y⁆ + s y' - t x'`, where `'` is the degree derivation of `ĝ`. -/
+theorem lie_extendedResidueExtensionProdEquiv (p q : E × R) :
+    ⁅extendedResidueExtensionProdEquiv Φ hΦ hΦs p, extendedResidueExtensionProdEquiv Φ hΦ hΦs q⁆ =
+      extendedResidueExtensionProdEquiv Φ hΦ hΦs (⁅p.1, q.1⁆ + p.2 • δ q.1 - q.2 • δ p.1, 0) := by
+  have h : ⁅toExtendedResidueExtension Φ hΦ hΦs p.1, degreeElement Φ hΦ hΦs⁆ =
+      -toExtendedResidueExtension Φ hΦ hΦs (δ p.1) := by
+    rw [← lie_skew, lie_degreeElement_toExtendedResidueExtension]
+  simp only [extendedResidueExtensionProdEquiv_apply, lie_add, add_lie, lie_smul, smul_lie,
+    lie_self, lie_degreeElement_toExtendedResidueExtension, h, map_sub, map_add, map_smul,
+    LieHom.map_lie, zero_smul]
+  module
 
 /-- **The degree element on modes**: `⁅d, x_n⁆ = n x_n` for `x_n = r tⁿ ⊗ x`. -/
 theorem lie_degreeElement_toExtendedResidueExtension_ofProd_single_tmul (n : ℤ) (r : R) (x : L) :

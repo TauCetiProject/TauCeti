@@ -17,6 +17,8 @@ the **completed extended enveloping algebra** `Û' = lim_n U' / I'_n`
 (`TauCeti.CurrentAlgebra.ExtendedCompletedEnveloping`), the closed uniform embedding `Û →ₐ[R] Û'`
 (`TauCeti.CurrentAlgebra.completedToExtended`), the completed degree element `d̂ ∈ Û'` and its
 coordinates `completedDegreeCoeff`, functoriality, and `extendedLevelCompletedEnvelopingEquiv`.
+`Û'` acts on the smooth `U'`-modules by `TauCeti.ModuleTower.limSmul`, and its center acts by
+`U'`-linear maps (`TauCeti.CurrentAlgebra.ExtendedCompletedEnveloping.limSmul_smul_of_mem_center`).
 
 ## References
 
@@ -97,6 +99,37 @@ theorem limπ_toExtendedCompletedEnveloping (n : ℕ) (b : UK') :
     (eTower).limπ n (ι' b) = ModuleTower.quotientsπ _ eAnti n b := by
   rw [coe_toExtendedCompletedEnveloping, ← LinearMap.comp_apply,
     ModuleTower.limπ_comp_toLimQuotients]
+
+section Action
+
+variable {Φ hΦ hΦs a} {M : ModuleCat (CentralQuotient R (toExtendedResidueExtension Φ hΦ hΦs
+    (centralElement (twoCocycleOfBilinear R L Φ hΦ hΦs))) a)}
+  (hM : smoothModules (fun n : ℕ ↦ extendedOrderLeftIdeal Φ hΦ hΦs a n) M)
+
+/-- The action of a product in `Û'` on a smooth module is the composite of the actions. -/
+theorem ExtendedCompletedEnveloping.mul_limSmul (x y : Û') (m : M) :
+    ModuleTower.limSmul hM (x * y) m = ModuleTower.limSmul hM x (ModuleTower.limSmul hM y m) :=
+  ModuleTower.limSmul_limMul _ hM x y m
+
+/-- On a smooth module, the image in `Û'` of an element of `U'` acts as that element. -/
+theorem limSmul_toExtendedCompletedEnveloping (b : UK') (m : M) :
+    ModuleTower.limSmul hM (ι' b) m = b • m := by
+  rw [coe_toExtendedCompletedEnveloping]
+  exact ModuleTower.limSmul_toLimQuotients hM b m
+
+/-- On a smooth module, a scalar of `R` acts through `Û'` as it does through `U'`. -/
+theorem ExtendedCompletedEnveloping.algebraMap_limSmul (r : R) (m : M) :
+    ModuleTower.limSmul hM (algebraMap R Û' r) m = algebraMap R UK' r • m :=
+  ModuleTower.limSmul_algebraMap _ hM r m
+
+/-- **Central elements of `Û'` act on smooth modules by `U'`-linear maps.** -/
+theorem ExtendedCompletedEnveloping.limSmul_smul_of_mem_center {z : Û'}
+    (hz : z ∈ Subalgebra.center R Û') (b : UK') (m : M) :
+    ModuleTower.limSmul hM z (b • m) = b • ModuleTower.limSmul hM z m := by
+  rw [← limSmul_toExtendedCompletedEnveloping hM, ← limSmul_toExtendedCompletedEnveloping hM,
+    ← mul_limSmul, ← mul_limSmul, Subalgebra.mem_center_iff.1 hz]
+
+end Action
 
 /-- **The kernel of the stage projection** `Û' → U' / I'_n`, an open and closed left ideal. -/
 def completedExtendedOrderLeftIdeal (n : ℕ) : Submodule Û' Û' :=
