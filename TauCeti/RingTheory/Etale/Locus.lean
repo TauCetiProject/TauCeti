@@ -15,6 +15,7 @@ import Mathlib.FieldTheory.Perfect
 import Mathlib.RingTheory.Etale.Field
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.RingTheory.Flat.Localization
+import TauCeti.RingTheory.Localization.LocalizationLocalization
 import TauCeti.RingTheory.Smooth.Fiber.Basic
 
 /-!
@@ -195,10 +196,8 @@ theorem isEtaleAt_localization_iff (M : Submonoid R) [IsLocalization M Rₘ]
     [IsLocalization (algebraMapSubmonoid S M) Sₘ] (q : Ideal Sₘ) [q.IsPrime] :
     IsEtaleAt Rₘ q ↔ IsEtaleAt R (q.under S) := by
   -- The local ring of `Sₘ` at `q` is the local ring of `S` at `q ∩ S`, as an `S`-algebra.
-  have := IsLocalization.isLocalization_isLocalization_atPrime_isLocalization
-    (algebraMapSubmonoid S M) (Localization.AtPrime q) q
-  let e : Localization.AtPrime (q.under S) ≃ₐ[R] Localization.AtPrime q :=
-    (IsLocalization.algEquiv (q.under S).primeCompl _ _).restrictScalars R
+  let e := ((algebraMapSubmonoid S M).algEquivAtPrimeOfLiesOver (Localization.AtPrime (q.under S))
+    (Localization.AtPrime q) (q.under S) q).restrictScalars R
   have : FormallyEtale R Rₘ := .of_isLocalization M
   refine ⟨fun _ ↦ ?_, fun _ ↦ ?_⟩
   · have := FormallyEtale.comp R Rₘ (Localization.AtPrime q)

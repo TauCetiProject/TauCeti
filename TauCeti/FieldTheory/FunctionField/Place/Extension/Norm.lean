@@ -122,7 +122,7 @@ private theorem length_quotient_toNat (𝔓 : HeightOneSpectrum (integralClosure
 
 /-- **The order of a norm on the local model**, in multiplicative form. -/
 private theorem valuation_norm_inv {s : Finset (Place k' F')}
-    (hs : ∀ P' : Place k' F', P' ∈ s ↔ P'.restrict k F = P) {x : F'} (hx : x ≠ 0) :
+    (hs : ∀ P' : Place k' F', P' ∈ s ↔ P'.restrict k F = P) (x : F') :
     (P.valuation (Algebra.norm F x))⁻¹ =
       ∏ P' ∈ s, ((P'.valuation x)⁻¹) ^ relativeDegree k F P' := by
   have hR : ∀ r : P.integers, algebraMap P.integers F r ∈ P.integers := fun r ↦ r.property
@@ -146,7 +146,7 @@ private theorem valuation_norm_inv {s : Finset (Place k' F')}
   have : ∀ m, IsScalarTower (integralClosure P.integers F') (ofPrime k' F' (toH m)).integers F' :=
     fun _ ↦ inferInstance
   have key := ordFrac_norm_eq_finprod (A := P.integers) (K := F)
-    (B := integralClosure P.integers F') (L := F') (fun m ↦ (ofPrime k' F' (toH m)).integers) hx
+    (B := integralClosure P.integers F') (L := F') (fun m ↦ (ofPrime k' F' (toH m)).integers) x
   -- Reindex the maximal ideals of the local model by the places above `P`: these are the primes
   -- of the local model over the centre of `P`, the maximal ideal of `𝒪_P`.
   have hs' (P' : Place k' F') : P' ∈ s ↔ P'.restrict k F = ofPrime k F (P.center hR) := by
@@ -189,7 +189,7 @@ theorem ord_norm_of_moduleFinite (P : Place k F)
     TauCeti.integralClosure.isDedekindDomain P.integers F F'
   let _ := algebraConstantsIntegralClosure (k' := k') (F' := F') P
   have := isScalarTower_constants_integralClosure (k' := k') (F' := F') P
-  have hkey := valuation_norm_inv P hs hx
+  have hkey := valuation_norm_inv P hs x
   simp only [valuation_eq_exp_neg_ord _ (Algebra.norm_ne_zero_iff.mpr hx),
     valuation_eq_exp_neg_ord _ hx, ← WithZero.exp_neg, neg_neg, ← WithZero.exp_nsmul] at hkey
   rw [← WithZero.exp_inj, hkey, ← WithZero.exp_sum]
