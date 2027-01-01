@@ -73,7 +73,7 @@ noncomputable def kottwitzSetWeilRestrictionEquiv :
   Algebra.WeilRestriction.twistedConjClassesEquiv H
     (γ := frobeniusAlgEquiv (K := E) (L := E')) (d := inertiaDegree E E') (σ := frobenius E)
     (φ := (frobenius E' : Breve E' →ₐ[E'] Breve E')) (mem_zpowers_frobeniusAlgEquiv E E')
-    orderOf_frobeniusAlgEquiv ψ (map_frobenius_symm_algebraMap ψ) (frobenius_apply_eq_iterate hψ)
+    orderOf_frobeniusAlgEquiv ψ (map_frobenius_symm_algebraMap ψ) (frobenius_map_eq_map_iterate hψ)
 
 /-- The bijection sends the class of `b` to the class of the evaluation of the norm
 `b * σ b * ⋯ * σ ^ (d - 1) b`, where `d` is the residue degree of `E'/E`, which is its degree. -/
@@ -127,7 +127,8 @@ noncomputable def twistedCentralizerWeilRestrictionEquiv
   Algebra.WeilRestriction.twistedCentralizerEquiv
     (γ := frobeniusAlgEquiv (K := E) (L := E')) (d := inertiaDegree E E') (σ := frobenius E)
     (φ := (frobenius E' : Breve E' →ₐ[E'] Breve E')) (mem_zpowers_frobeniusAlgEquiv E E')
-    orderOf_frobeniusAlgEquiv ψ (map_frobenius_symm_algebraMap ψ) (frobenius_apply_eq_iterate hψ) b
+    orderOf_frobeniusAlgEquiv ψ (map_frobenius_symm_algebraMap ψ) (frobenius_map_eq_map_iterate hψ)
+    b
 
 /-- The isomorphism `J_b(E) ≃* J_c(E')` is the restriction of the evaluation. -/
 @[simp]

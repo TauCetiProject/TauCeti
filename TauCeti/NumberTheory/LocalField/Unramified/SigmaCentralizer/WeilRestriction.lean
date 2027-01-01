@@ -76,7 +76,7 @@ noncomputable def sigmaCentralizerWeilRestrictionIso :
   CommHopfAlgCat.twistedCentralizerWeilRestrictionIso
     (γ := frobeniusAlgEquiv (K := E) (L := E')) (d := inertiaDegree E E') (σ := frobenius E)
     (φ := (frobenius E' : Breve E' →ₐ[E'] Breve E')) (mem_zpowers_frobeniusAlgEquiv E E')
-    orderOf_frobeniusAlgEquiv ψ (map_frobenius_symm_algebraMap ψ) (frobenius_apply_eq_iterate hψ)
+    orderOf_frobeniusAlgEquiv ψ (map_frobenius_symm_algebraMap ψ) (frobenius_map_eq_map_iterate hψ)
     (fun _ ↦ frobenius_eq_self_iff.1) (fun _ ↦ frobenius_eq_self_iff.1) b
 
 variable {A : Type u} [CommRing A] [Algebra E A]

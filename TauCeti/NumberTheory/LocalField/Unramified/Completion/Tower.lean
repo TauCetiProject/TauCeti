@@ -36,8 +36,8 @@ Both follow from the action of the Frobenius automorphisms on the roots of the p
 
 * `TauCeti.MaxUnramifiedCompletion.map_frobenius_pow_inertiaDegree`: a continuous `E`-algebra
   homomorphism `Breve E → Breve E'` intertwines `σ ^ d` with `σ'`.
-* `TauCeti.MaxUnramifiedCompletion.frobenius_apply_eq_iterate`: the same statement for isomorphisms,
-  with `σ ^ d` as an iterate.
+* `TauCeti.MaxUnramifiedCompletion.frobenius_map_eq_map_iterate`: the same statement for
+  isomorphisms, with `σ ^ d` as an iterate.
 * `TauCeti.MaxUnramifiedCompletion.map_frobenius_symm_algebraMap`: under an `E`-algebra isomorphism
   `Breve E ≃ Breve E'`, the Frobenius `σ` acts on `E'` as the arithmetic Frobenius of `E'/E`.
 
@@ -144,7 +144,7 @@ omit [IsUnramified E E'] in
 endomorphism over `E'`, is the `d`-th iterate of the Frobenius of `Breve E`, where `d` is the
 residue degree of `E'/E`. This is `map_frobenius_pow_inertiaDegree` with the iterate in place of the
 power. -/
-theorem frobenius_apply_eq_iterate {ψ : Breve E ≃ₐ[E] Breve E'} (hψ : Continuous ψ)
+theorem frobenius_map_eq_map_iterate {ψ : Breve E ≃ₐ[E] Breve E'} (hψ : Continuous ψ)
     (x : Breve E) :
     (frobenius E' : Breve E' →ₐ[E'] Breve E') (ψ x) =
       ψ ((⇑(frobenius E))^[inertiaDegree E E'] x) := by
