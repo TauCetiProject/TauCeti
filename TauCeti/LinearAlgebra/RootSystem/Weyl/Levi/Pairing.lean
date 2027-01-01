@@ -33,7 +33,7 @@ does the root pairing of the indivisible roots, `RootPairing.indivisible` in
 * `RootPairing.Base.leviPairing`: the root pairing of `M_J`.
 * `RootPairing.Base.leviBase`: its base `J`.
 * `RootPairing.Base.leviAut`: the restriction of an automorphism.
-* `RootPairing.Base.leviAutHom`: the restriction of an action of a monoid, such as a group.
+* `RootPairing.Base.leviAutHom`: the restriction of an action, for instance of a group.
 
 ## Main results
 
@@ -126,7 +126,14 @@ theorem leviPairing_pairingIn {S : Type*} [CommRing S] [Algebra S R] [P.IsValued
 /-- The coroot span of the Levi subgroup of `J` lies in that of `P`. -/
 theorem corootSpan_leviPairing_le_corootSpan (S : Type*) [CommRing S] [Module S N] :
     (b.leviPairing J).corootSpan S ≤ P.corootSpan S :=
-  Submodule.span_mono <| range_subset_iff.mpr fun i ↦ ⟨i, (b.leviPairing_coroot J i).symm⟩
+  P.corootSpan_restrictIdx_le _ _ S
+
+/-- The reflections of `N` in the roots of the Levi subgroup of `J` are among those in the roots of
+`P`. -/
+theorem range_reflection_flip_leviPairing_subset :
+    range (b.leviPairing J).flip.reflection ⊆ range P.flip.reflection := by
+  rw [leviPairing_def, flip_restrictIdx]
+  exact P.flip.range_reflection_restrictIdx_subset _ _
 
 instance [P.IsReduced] : (b.leviPairing J).IsReduced :=
   inferInstanceAs (P.restrictIdx _ _).IsReduced
@@ -331,34 +338,27 @@ theorem leviAut_mem_basedAut [Finite ι] [CharZero R] [IsDomain R] [P.IsCrystall
     ⟨⟨_, hmem⟩, coe_mem_leviRoots_iff.mp ((hδ i).mpr i.property),
       (coe_leviAut_indexEquiv hδ i).symm⟩
 
-/-! ### Actions of a monoid -/
+/-! ### Actions -/
 
 section Action
 
-variable {Γ : Type*} [Monoid Γ] {b : P.Base} {J : Set b.support} {μ : Γ →* P.Aut}
+variable {Γ : Type*} [MulOneClass Γ] {b : P.Base} {J : Set b.support} {μ : Γ →* P.Aut}
   (hμ : ∀ γ i, (μ γ).indexEquiv i ∈ leviRoots P b J ↔ i ∈ leviRoots P b J)
 
 /-- **The action of `Γ` on the root pairing of the Levi subgroup of `J`**, for an action `μ` of `Γ`
 on `P` under which every element permutes the roots of this subgroup. -/
-def leviAutHom : Γ →* (b.leviPairing J).Aut where
-  toFun γ := leviAut (hμ γ)
-  map_one' := by simp only [map_one, leviAut_one]
-  map_mul' γ γ' := by simp only [map_mul, leviAut_mul]
+def leviAutHom : Γ →* (b.leviPairing J).Aut :=
+  Equiv.restrictIdxHom _ hμ
 
 /-- An element of `Γ` acts on the Levi subgroup of `J` by the restriction of its action on `P`. -/
 @[simp]
 theorem leviAutHom_apply (γ : Γ) : leviAutHom hμ γ = leviAut (hμ γ) :=
-  (rfl)
+  Equiv.restrictIdxHom_apply _ hμ γ
 
 /-- If `γ` acts on `P` as a power of `φ`, it does so on the Levi subgroup of `J`. -/
 theorem leviAutHom_mem_zpowers {φ γ : Γ} (hφ : μ γ ∈ Subgroup.zpowers (μ φ)) :
-    leviAutHom hμ γ ∈ Subgroup.zpowers (leviAutHom hμ φ) := by
-  obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp hφ
-  refine Subgroup.mem_zpowers_iff.mpr ⟨k, ?_⟩
-  cases k <;>
-    simp only [Int.ofNat_eq_natCast, zpow_natCast, zpow_negSucc, leviAutHom_apply, leviAut_pow,
-      inv_leviAut] at hk ⊢ <;>
-    simp only [hk]
+    leviAutHom hμ γ ∈ Subgroup.zpowers (leviAutHom hμ φ) :=
+  Equiv.restrictIdxHom_mem_zpowers _ hμ hφ
 
 end Action
 

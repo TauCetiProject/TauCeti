@@ -84,8 +84,6 @@ datum, that is, the action for the quasi-split inner form.
 * `RootPairing.Base.hodgeDiamond_mem_invariants`,
   `RootPairing.Base.hodgeDiamond_mem_dominantChamber`: the rational invariant is fixed by `Γ` and
   dominant.
-* `RootPairing.Base.rootConeLE_dominantRepresentative_smoothAverage_hodgeDiamond`: the dominant
-  representative of the `Γ`-average of `x` is at most `x^◇`.
 * `RootPairing.Base.baseChangeHom_autFlip_smul_hodgeDiamond_eq_self`: the same invariance for the
   automorphisms of the extended dual root pairing.
 * `RootPairing.Base.baseChange_mkQ_hodgeDiamond`: `δ (x^◇)` is the average of `x^♯`, and
@@ -96,6 +94,10 @@ datum, that is, the action for the quasi-split inner form.
 * `RootPairing.fundamentalGroupCoinvariantsRepresentation_hodgeSharp`: the integral invariant for a
   normal subgroup `I` of `Γ`, with values in `(π₁)_I`, is equivariant for `Γ`.
 * `RootPairing.Base.hodgeDiamond_neg`: `(-x)^◇ = -w₀ (x^◇)`.
+* `RootPairing.Base.rootConeLE_dominantRepresentative_smoothAverage`: if `Γ` preserves the base, the
+  dominant representative of the `Γ`-average of a rational cocharacter is at most the `Γ`-average of
+  its dominant representative. For a cocharacter `x` this average is `x^◇`
+  (`RootPairing.Base.rootConeLE_dominantRepresentative_smoothAverage_hodgeDiamond`).
 
 ## References
 
@@ -512,45 +514,6 @@ theorem hodgeDiamond_mem_dominantChamber [Module.Free ℤ M] [Module.Finite ℤ 
     ← dominantRepresentative_smul_of_mem_basedAut _ _ (dualGaloisAction_preserves_dualBase hμ σ)]
   exact dominantRepresentative_mem_dominantChamber _ _ _
 
-/-- **The average of a cocharacter and its rational Hodge invariant**, for an action preserving the
-base: the dominant representative of the `Γ`-average of `x` is at most the `Γ`-average `x^◇` of the
-dominant representative of `x`. -/
-theorem rootConeLE_dominantRepresentative_smoothAverage_hodgeDiamond [Module.Free ℤ M]
-    [Module.Finite ℤ M] (x : N) :
-    (P.flip.baseChange ℚ).rootConeLE (b.flip.baseChange ℚ)
-      ((P.flip.baseChange ℚ).dominantRepresentative (b.flip.baseChange ℚ)
-        (((P.dualGaloisRepresentation μ).baseChange ℚ).smoothAverage (hasUnitProOrder_of_algebra ℚ)
-          (1 ⊗ₜ x))) (b.hodgeDiamond μ x) := by
-  set ρ := (P.dualGaloisRepresentation μ).baseChange ℚ
-  set x' := P.flip.dominantRepresentative b.flip x
-  obtain ⟨w, hw⟩ := (P.flip.baseChange ℚ).dominantRepresentative_mem_orbit (b.flip.baseChange ℚ)
-    (ρ.smoothAverage (hasUnitProOrder_of_algebra ℚ) (1 ⊗ₜ x))
-  -- The pairs `(u, v)` with `w u ≤ v` form a convex set. It contains the translates of `(x, x')`,
-  -- so it contains their average, which is the pair of the averages.
-  have h := ((PointedCone.convex (PointedCone.hull ℚ ((P.flip.baseChange ℚ).root ''
-      ((b.flip.baseChange ℚ).support : Set ι)))).linear_preimage (LinearMap.snd ℚ _ _ -
-      DistribSMul.toLinearMap ℚ (ℚ ⊗[ℤ] N) w ∘ₗ LinearMap.fst ℚ _ _)).smoothAverage_mem
-    (σ := ρ.prod ρ) (hasUnitProOrder_of_algebra ℚ) (v := (1 ⊗ₜ x, 1 ⊗ₜ x')) fun γ ↦ by
-    -- The translate of `x'` is the dominant representative of that of `x`.
-    have hγ : ρ γ (1 ⊗ₜ x') = (P.flip.baseChange ℚ).dominantRepresentative (b.flip.baseChange ℚ)
-        (w • ρ γ (1 ⊗ₜ x)) := by
-      rw [dominantRepresentative_weylGroup_smul, baseChange_apply, LinearMap.baseChange_tmul,
-        LinearMap.baseChange_tmul, dominantRepresentative_baseChange_tmul _ _ zero_le_one,
-        dualGaloisRepresentation_apply, dualGaloisRepresentation_apply,
-        ← dominantRepresentative_smul_of_mem_basedAut _ _
-          (dualGaloisAction_preserves_dualBase hμ _)]
-    have hle := rootConeLE_dominantRepresentative (b.flip.baseChange ℚ) (w • ρ γ (1 ⊗ₜ x))
-    rw [← hγ, rootConeLE_iff_sub_mem_hull] at hle
-    simpa using hle
-  have h₁ := IntertwiningMap.map_smoothAverage _ (hasUnitProOrder_of_algebra ℚ)
-    (IntertwiningMap.fst ℚ ρ ρ) (1 ⊗ₜ x, 1 ⊗ₜ x')
-  have h₂ := IntertwiningMap.map_smoothAverage _ (hasUnitProOrder_of_algebra ℚ)
-    (IntertwiningMap.snd ℚ ρ ρ) (1 ⊗ₜ x, 1 ⊗ₜ x')
-  rw [IntertwiningMap.fst_apply, IntertwiningMap.fst_apply] at h₁
-  rw [IntertwiningMap.snd_apply, IntertwiningMap.snd_apply] at h₂
-  rw [← hw, hodgeDiamond, rootConeLE_iff_sub_mem_hull, ← h₁, ← h₂]
-  simpa using h
-
 /-- **The rational Hodge invariant of the inverse cocharacter**: `(-x)^◇ = -w₀ x^◇`. -/
 theorem hodgeDiamond_neg (x : N) :
     b.hodgeDiamond μ (-x) =
@@ -571,6 +534,57 @@ theorem hodgeDiamond_neg (x : N) :
     DistribSMul.toLinearMap_apply, ← dominantRepresentative_neg] at h
   rw [hodgeDiamond, hodgeDiamond]
   exact h.symm
+
+/-- **Averages and dominant representatives**, for an action preserving the base: the dominant
+representative of the `Γ`-average of a rational cocharacter is at most the `Γ`-average of its
+dominant representative. -/
+theorem rootConeLE_dominantRepresentative_smoothAverage [Module.Free ℤ M] [Module.Finite ℤ M]
+    (v : ℚ ⊗[ℤ] N) :
+    (P.flip.baseChange ℚ).rootConeLE (b.flip.baseChange ℚ)
+      ((P.flip.baseChange ℚ).dominantRepresentative (b.flip.baseChange ℚ)
+        (((P.dualGaloisRepresentation μ).baseChange ℚ).smoothAverage
+          (hasUnitProOrder_of_algebra ℚ) v))
+      (((P.dualGaloisRepresentation μ).baseChange ℚ).smoothAverage (hasUnitProOrder_of_algebra ℚ)
+        ((P.flip.baseChange ℚ).dominantRepresentative (b.flip.baseChange ℚ) v)) := by
+  set ρ := (P.dualGaloisRepresentation μ).baseChange ℚ
+  set v' := (P.flip.baseChange ℚ).dominantRepresentative (b.flip.baseChange ℚ) v
+  obtain ⟨w, hw⟩ := (P.flip.baseChange ℚ).dominantRepresentative_mem_orbit (b.flip.baseChange ℚ)
+    (ρ.smoothAverage (hasUnitProOrder_of_algebra ℚ) v)
+  -- The pairs `(u, u')` with `w u ≤ u'` form a convex set. It contains the translates of `(v, v')`,
+  -- so it contains their average, which is the pair of the averages.
+  have h := ((PointedCone.convex (PointedCone.hull ℚ ((P.flip.baseChange ℚ).root ''
+      ((b.flip.baseChange ℚ).support : Set ι)))).linear_preimage (LinearMap.snd ℚ _ _ -
+      DistribSMul.toLinearMap ℚ (ℚ ⊗[ℤ] N) w ∘ₗ LinearMap.fst ℚ _ _)).smoothAverage_mem
+    (σ := ρ.prod ρ) (hasUnitProOrder_of_algebra ℚ) (v := (v, v')) fun γ ↦ by
+    -- The translate of `v'` is the dominant representative of that of `v`.
+    have hγ : ρ γ v' = (P.flip.baseChange ℚ).dominantRepresentative (b.flip.baseChange ℚ)
+        (w • ρ γ v) := by
+      rw [dominantRepresentative_weylGroup_smul, ← baseChangeHom_dualGaloisAction_smul,
+        ← baseChangeHom_dualGaloisAction_smul, dominantRepresentative_smul_of_mem_basedAut _ _
+          ((baseChangeHom_mem_basedAut_iff _).mpr (dualGaloisAction_preserves_dualBase hμ γ))]
+    have hle := rootConeLE_dominantRepresentative (b.flip.baseChange ℚ) (w • ρ γ v)
+    rw [← hγ, rootConeLE_iff_sub_mem_hull] at hle
+    simpa using hle
+  have h₁ := IntertwiningMap.map_smoothAverage _ (hasUnitProOrder_of_algebra ℚ)
+    (IntertwiningMap.fst ℚ ρ ρ) (v, v')
+  have h₂ := IntertwiningMap.map_smoothAverage _ (hasUnitProOrder_of_algebra ℚ)
+    (IntertwiningMap.snd ℚ ρ ρ) (v, v')
+  rw [IntertwiningMap.fst_apply, IntertwiningMap.fst_apply] at h₁
+  rw [IntertwiningMap.snd_apply, IntertwiningMap.snd_apply] at h₂
+  rw [← hw, rootConeLE_iff_sub_mem_hull, ← h₁, ← h₂]
+  simpa using h
+
+/-- **The average of a cocharacter and its rational Hodge invariant**, for an action preserving the
+base: the dominant representative of the `Γ`-average of `x` is at most the `Γ`-average `x^◇` of the
+dominant representative of `x`. -/
+theorem rootConeLE_dominantRepresentative_smoothAverage_hodgeDiamond [Module.Free ℤ M]
+    [Module.Finite ℤ M] (x : N) :
+    (P.flip.baseChange ℚ).rootConeLE (b.flip.baseChange ℚ)
+      ((P.flip.baseChange ℚ).dominantRepresentative (b.flip.baseChange ℚ)
+        (((P.dualGaloisRepresentation μ).baseChange ℚ).smoothAverage (hasUnitProOrder_of_algebra ℚ)
+          (1 ⊗ₜ x))) (b.hodgeDiamond μ x) := by
+  rw [hodgeDiamond, ← dominantRepresentative_baseChange_tmul _ _ zero_le_one]
+  exact b.rootConeLE_dominantRepresentative_smoothAverage hμ _
 
 end Based
 

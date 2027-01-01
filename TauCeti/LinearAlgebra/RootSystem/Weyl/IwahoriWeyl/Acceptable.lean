@@ -51,7 +51,8 @@ that `F` is an inner form of `φ`.
 * `RootPairing.IsInnerFrobenius.hodgeDiamond_mem_acceptableNewtonPoints_iff`: when `x^◇` is the
   maximum.
 * `RootPairing.Base.dominantNewtonPoint_mem_acceptableNewtonPoints_of_mem_corootKer`: the Newton
-  point of a basic element with Kottwitz class `x^♯` is acceptable.
+  point of a basic element with Kottwitz class `x^♯` is acceptable, if `σ` acts as `φ` modulo
+  coroots and some twisted norm of the element with an admissible exponent is a translation.
 
 ## References
 
@@ -173,7 +174,8 @@ theorem Base.mem_acceptableNewtonPoints {x : N} {ν : ℚ ⊗[ℤ] N} :
 /-- **The Newton point of a basic element is acceptable.** Suppose that all roots vanish on the
 dominant Newton point of `w`, and that the Kottwitz class of `w` is `x^♯`. Then this Newton point is
 an acceptable Newton point for `x`. Here `Γ` acts through the powers of `φ` and preserves the base,
-and `σ` acts as `φ` on the translation parts modulo the coroot lattice. -/
+`σ` acts as `φ` on the translation parts modulo the coroot lattice, and `σⁿ w = w` for some `n ≠ 0`
+for which the `n`-th twisted norm of `w` is a translation. -/
 theorem Base.dominantNewtonPoint_mem_acceptableNewtonPoints_of_mem_corootKer
     (hφ : ∀ γ, μ γ ∈ Subgroup.zpowers (μ φ)) (hb : μ φ ∈ b.basedAut)
     (hσ : ∀ f, (σ f).val 0 - (μ φ).coweightEquiv.symm (f.val 0) ∈ P.corootSpan ℤ)

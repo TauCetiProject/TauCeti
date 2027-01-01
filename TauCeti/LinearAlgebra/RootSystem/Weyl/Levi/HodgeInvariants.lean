@@ -137,24 +137,11 @@ theorem rootSpan_baseChange_flip_leviPairing [Finite ι] :
     image_image]
   simp only [TensorProduct.mk_apply]
 
-omit [Module.Free ℤ M] [Module.Finite ℤ M] in
-/-- The reflections of `N` in the roots of `M_J` are among those in the roots of `P`. -/
-theorem range_reflection_flip_leviPairing_subset :
-    range (b.leviPairing J).flip.reflection ⊆ range P.flip.reflection := by
-  rintro _ ⟨i, rfl⟩
-  exact ⟨i, by rw [← coreflection_eq_flip_reflection, ← coreflection_eq_flip_reflection,
-    leviPairing_coreflection]⟩
-
 /-- The reflections of `S ⊗ N` in the roots of `M_J` are among those in the roots of `P`. -/
 theorem range_reflection_baseChange_flip_leviPairing_subset :
     range ((b.leviPairing J).flip.baseChange S).reflection ⊆
-      range (P.flip.baseChange S).reflection := by
-  rintro _ ⟨i, rfl⟩
-  refine ⟨i, LinearEquiv.toLinearMap_injective <| TensorProduct.AlgebraTensorModule.ext
-    fun a x ↦ ?_⟩
-  rw [LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, baseChange_reflection_tmul,
-    baseChange_reflection_tmul, ← coreflection_eq_flip_reflection,
-    ← coreflection_eq_flip_reflection, leviPairing_coreflection]
+      range (P.flip.baseChange S).reflection :=
+  range_reflection_baseChange_subset S (b.range_reflection_flip_leviPairing_subset J)
 
 end BaseChange
 

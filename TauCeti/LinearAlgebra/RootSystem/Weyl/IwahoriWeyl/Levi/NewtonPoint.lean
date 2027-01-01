@@ -26,18 +26,27 @@ them with each other, and compares `ν_M` with the rational Hodge invariant `x^�
 * The Newton points of `f` and of its image agree before passing to dominant representatives. So
   `ν_G` is the dominant element of the Weyl orbit of `ν_M`, and `ν_G - ν_M` is a nonnegative
   rational combination of the simple coroots of `P`.
+
+For the comparison with `x^◇`, let a compact group `Γ` act smoothly on `P` by `μ`, through the
+powers of an element `φ`, such that it permutes the roots of `M_J`. The rational Hodge invariant
+`x^◇` and the Kottwitz classes for `M_J` are formed with this action. Suppose that `τ` acts as `φ`
+on the translation parts modulo the coroot lattice of `M_J`, and that `τⁿ f = f` for some `n ≠ 0`
+for which the `n`-th twisted norm of `f` is a translation.
+
 * Let `x` be a dominant cocharacter of `P` with the same Kottwitz class for `M_J` as `f`. Then
   `x^◇ - ν_M` is a rational combination of the coroots of `J`. The Kottwitz class of `f` is that of
   its translation part, so if `f` is the product of the translation by `x` and an element of `W_J`,
   the hypothesis holds.
 * If `f` is basic in `M_J`, this determines `ν_M`: it is the component of `x^◇` central in `M_J`.
 
-Finally, the dominant representative of an acceptable Newton point of `M_J` for `x` is an acceptable
-Newton point of `P` for `x`. In terms of Kottwitz sets, the map `B(M_J) → B(G)` carries `B(M_J, x)`
-to `B(G, x)`; here only the classes represented in the Iwahori–Weyl group are
-considered.
+Finally, if `Γ` preserves the base, the dominant representative of an acceptable Newton point of
+`M_J` for a cocharacter `x` is an acceptable Newton point of `P` for `x`. In terms of Kottwitz sets,
+the map `B(M_J) → B(G)` carries `B(M_J, x)` to `B(G, x)`; here only the classes represented in the
+Iwahori–Weyl group are considered.
 
 ## Main results
+
+The assumptions on `σ`, `τ`, `Γ`, `φ` and `f` are those above.
 
 * `RootPairing.Base.newtonPoint_leviInclusion`: functoriality of the Newton point.
 * `RootPairing.Base.dominantNewtonPoint_leviInclusion` and
@@ -50,8 +59,9 @@ considered.
 * `RootPairing.Base.dominantNewtonPoint_leviBase_eq_sub_rootSpanProj`: the Newton point of an
   element basic in `M_J`.
 * `RootPairing.Base.dominantRepresentative_mem_acceptableNewtonPoints_of_leviBase`: acceptable
-  Newton points of `M_J` give acceptable Newton points of `P`. In particular basic elements of `M_J`
-  do (`RootPairing.Base.dominantNewtonPoint_leviInclusion_mem_acceptableNewtonPoints`).
+  Newton points of `M_J` give acceptable Newton points of `P`, if `Γ` preserves the base. In
+  particular basic elements of `M_J` do
+  (`RootPairing.Base.dominantNewtonPoint_leviInclusion_mem_acceptableNewtonPoints`).
 
 ## References
 
@@ -81,8 +91,8 @@ variable {σ : P.extendedAffineWeylGroup →* P.extendedAffineWeylGroup}
   (hτσ : ∀ u, b.leviInclusion J (τ u) = σ (b.leviInclusion J u))
 include hτσ
 
-/-- **Functoriality of the Newton point**: `f` and its image in `N ⋊ W` have the same Newton point
-in `ℚ ⊗ N`. -/
+/-- **Functoriality of the Newton point**: if `τ` and `σ` are compatible with the inclusion, `f` and
+its image in `N ⋊ W` have the same Newton point in `ℚ ⊗ N`. -/
 theorem newtonPoint_leviInclusion :
     P.extendedAffineWeylGroup.subtype.newtonPoint σ (b.leviInclusion J f) =
       (b.leviPairing J).extendedAffineWeylGroup.subtype.newtonPoint τ f := by
@@ -92,9 +102,9 @@ theorem newtonPoint_leviInclusion :
 
 variable [Finite ι] [P.flip.IsReduced] [Module.Free ℤ M] [Module.Finite ℤ M]
 
-/-- **The dominant Newton points for `M_J` and for `P` are conjugate under the Weyl group**: the
-dominant Newton point of the image of `f` in `N ⋊ W` is the dominant representative of the
-`M_J`-dominant Newton point of `f`. -/
+/-- **The dominant Newton points for `M_J` and for `P` are conjugate under the Weyl group**: if `τ`
+and `σ` are compatible with the inclusion, the dominant Newton point of the image of `f` in `N ⋊ W`
+is the dominant representative of the `M_J`-dominant Newton point of `f`. -/
 theorem dominantNewtonPoint_leviInclusion :
     b.dominantNewtonPoint σ (b.leviInclusion J f) =
       (P.flip.baseChange ℚ).dominantRepresentative (b.flip.baseChange ℚ)
@@ -102,8 +112,9 @@ theorem dominantNewtonPoint_leviInclusion :
   rw [dominantNewtonPoint_def, dominantNewtonPoint_def, newtonPoint_leviInclusion hτσ,
     dominantRepresentative_dominantRepresentative_leviBase]
 
-/-- **The dominant Newton point for `P` is at least that for `M_J`**: the difference is a
-nonnegative rational combination of the simple coroots of `P`. -/
+/-- **The dominant Newton point for `P` is at least that for `M_J`**, if `τ` and `σ` are compatible
+with the inclusion: the difference is a nonnegative rational combination of the simple coroots of
+`P`. -/
 theorem rootConeLE_dominantNewtonPoint_leviInclusion :
     (P.flip.baseChange ℚ).rootConeLE (b.flip.baseChange ℚ)
       ((b.leviBase J).dominantNewtonPoint τ f) (b.dominantNewtonPoint σ (b.leviInclusion J f)) := by
@@ -132,7 +143,9 @@ include hφ hτ hf hx
 /-- **The rational Hodge invariant and the Newton point for a Levi subgroup.** Let `x` be a dominant
 cocharacter of `P`. The difference between `x^◇` and the `M_J`-dominant Newton point of `f` is a
 rational combination of the coroots of `J` exactly when the Kottwitz class of `f` for `M_J` is that
-of `x`, up to torsion. -/
+of `x`, up to torsion. Here `Γ` acts through the powers of `φ`, `τ` acts as `φ` on the
+translation parts modulo the coroot lattice of `M_J`, and `τⁿ f = f` for some `n ≠ 0` for which the
+`n`-th twisted norm of `f` is a translation. -/
 theorem hodgeDiamond_sub_dominantNewtonPoint_leviBase_mem_span_coroot_iff :
     b.hodgeDiamond μ x - (b.leviBase J).dominantNewtonPoint τ f ∈
         Submodule.span ℚ ((fun j ↦ (1 : ℚ) ⊗ₜ[ℤ] P.coroot j) '' (Subtype.val '' J)) ↔
@@ -145,7 +158,9 @@ theorem hodgeDiamond_sub_dominantNewtonPoint_leviBase_mem_span_coroot_iff :
 
 /-- **Equal Kottwitz classes for a Levi subgroup.** Let `x` be a dominant cocharacter of `P`. If `f`
 and `x` have the same Kottwitz class for `M_J`, the difference between `x^◇` and the `M_J`-dominant
-Newton point of `f` is a rational combination of the coroots of `J`. -/
+Newton point of `f` is a rational combination of the coroots of `J`. Here `Γ` acts through the
+powers of `φ`, `τ` acts as `φ` on the translation parts modulo the coroot lattice of `M_J`, and
+`τⁿ f = f` for some `n ≠ 0` for which the `n`-th twisted norm of `f` is a translation. -/
 theorem hodgeDiamond_sub_dominantNewtonPoint_leviBase_mem_span_coroot
     (hκ : (b.leviPairing J).hodgeSharp (leviAutHom hμ) (f.val 0) =
       (b.leviPairing J).hodgeSharp (leviAutHom hμ) x) :
@@ -158,7 +173,9 @@ theorem hodgeDiamond_sub_dominantNewtonPoint_leviBase_mem_span_coroot
 /-- **The Newton point of a basic element of a Levi subgroup.** Let `x` be a dominant cocharacter of
 `P`. If `f` is basic in `M_J`, that is, all roots of `M_J` vanish on its `M_J`-dominant Newton
 point, and `f` and `x` have the same Kottwitz class for `M_J` up to torsion, then this Newton point
-is the component of `x^◇` central in `M_J`. -/
+is the component of `x^◇` central in `M_J`. Here `Γ` acts through the powers of `φ`, `τ` acts as `φ`
+on the translation parts modulo the coroot lattice of `M_J`, and `τⁿ f = f` for some `n ≠ 0` for
+which the `n`-th twisted norm of `f` is a translation. -/
 theorem dominantNewtonPoint_leviBase_eq_sub_rootSpanProj
     (hκ : IsOfFinAddOrder ((b.leviPairing J).hodgeSharp (leviAutHom hμ) x -
       (b.leviPairing J).hodgeSharp (leviAutHom hμ) (f.val 0)))
@@ -175,8 +192,8 @@ end Kottwitz
 /-! ### Acceptable Newton points -/
 
 /-- **Acceptable Newton points for a Levi subgroup.** Let `Γ` preserve the base and let `x` be a
-cocharacter. If `ν` is an acceptable Newton point of `M_J` for `x`, its dominant representative is
-an acceptable Newton point of `P` for `x`. -/
+cocharacter, and let `τ` and `σ` be compatible with the inclusion. If `ν` is an acceptable Newton
+point of `M_J` for `x`, its dominant representative is an acceptable Newton point of `P` for `x`. -/
 theorem dominantRepresentative_mem_acceptableNewtonPoints_of_leviBase
     {σ : P.extendedAffineWeylGroup →* P.extendedAffineWeylGroup}
     (hτσ : ∀ u, b.leviInclusion J (τ u) = σ (b.leviInclusion J u)) (hb : ∀ γ, μ γ ∈ b.basedAut)
@@ -199,7 +216,10 @@ theorem dominantRepresentative_mem_acceptableNewtonPoints_of_leviBase
 
 /-- **Basic elements of a Levi subgroup have acceptable Newton points.** If `f` is basic in `M_J`
 and has the same Kottwitz class for `M_J` as the cocharacter `x`, the dominant Newton point of the
-image of `f` in `N ⋊ W` is an acceptable Newton point of `P` for `x`. -/
+image of `f` in `N ⋊ W` is an acceptable Newton point of `P` for `x`. Here `τ` and `σ` are
+compatible with the inclusion, `Γ` acts through the powers of `φ`, and `φ` preserves the base.
+Moreover, `τ` acts as `φ` on the translation parts modulo the coroot lattice of `M_J`, and
+`τⁿ f = f` for some `n ≠ 0` for which the `n`-th twisted norm of `f` is a translation. -/
 theorem dominantNewtonPoint_leviInclusion_mem_acceptableNewtonPoints
     {σ : P.extendedAffineWeylGroup →* P.extendedAffineWeylGroup}
     (hτσ : ∀ u, b.leviInclusion J (τ u) = σ (b.leviInclusion J u))

@@ -78,11 +78,12 @@ fixed by that element.
   `RootPairing.Base.baseChange_hodgeSharp_twistedConjClassesNewtonPoint` is the version for
   `σ`-conjugacy classes, if moreover every element is periodic.
 * `RootPairing.Base.baseChange_mkQ_dominantNewtonPoint`: if `Γ` is compact and acts smoothly through
-  the powers of an element `φ`, and `σ` acts as `φ` modulo coroots, **the image of the dominant
-  Newton point in `ℚ ⊗ (N ⧸ ℤΦ^∨)` is the `Γ`-average of the Kottwitz class.**
-* `RootPairing.Base.hodgeDiamond_sub_dominantNewtonPoint_mem_rootSpan_iff`: so the dominant Newton
-  point of `w` and the rational Hodge invariant `x^◇` agree modulo the rational span of the coroots
-  exactly when the Kottwitz class of `w` is `x^♯` up to torsion.
+  the powers of an element `φ`, `σ` acts as `φ` modulo coroots, and some twisted norm of `w` with an
+  admissible exponent is a translation, **the image of the dominant Newton point of `w` in
+  `ℚ ⊗ (N ⧸ ℤΦ^∨)` is the `Γ`-average of the Kottwitz class.**
+* `RootPairing.Base.hodgeDiamond_sub_dominantNewtonPoint_mem_rootSpan_iff`: under the same
+  assumptions, the dominant Newton point of `w` and the rational Hodge invariant `x^◇` agree modulo
+  the rational span of the coroots exactly when the Kottwitz class of `w` is `x^♯` up to torsion.
 * `RootPairing.Base.dominantNewtonPoint_eq_sub_rootSpanProj`: if moreover `w` is basic, its dominant
   Newton point is the central component of `x^◇`.
 * `RootPairing.fundamentalGroupCoinvariantsRepresentation_extendedAffineWeylGroupToCoinvariants`:
@@ -546,7 +547,8 @@ include hφ hσ hw
 
 /-- **The image of the dominant Newton point in `ℚ ⊗ (N ⧸ ℤΦ^∨)` is the average of the Kottwitz
 class.** Here the compact group `Γ` acts smoothly on `N ⧸ ℤΦ^∨`, through the powers of `φ`, and `σ`
-acts as `φ` on the translation parts modulo the coroot lattice. For the rational Hodge invariant
+acts as `φ` on the translation parts modulo the coroot lattice. Moreover, `σⁿ w = w` for some
+`n ≠ 0` for which the `n`-th twisted norm of `w` is a translation. For the rational Hodge invariant
 this is `RootPairing.Base.baseChange_mkQ_hodgeDiamond`. -/
 theorem baseChange_mkQ_dominantNewtonPoint [IsSmooth (P.fundamentalGroupRepresentation μ)] :
     (P.corootSpan ℤ).mkQ.baseChange ℚ (b.dominantNewtonPoint σ w) =
@@ -561,9 +563,9 @@ theorem baseChange_mkQ_dominantNewtonPoint [IsSmooth (P.fundamentalGroupRepresen
       rw [fundamentalGroupRepresentation_mk, dualGaloisRepresentation_apply_eq_coweightEquiv_symm,
         Submodule.Quotient.eq]
       exact h.coweightEquiv_symm_sub_mem_corootSpan hσ
-    rw [← MonoidHom.id_comp μ, fundamentalGroupRepresentation_comp] at hφx ⊢
-    exact (Subgroup.zpowers_le (H := (P.fundamentalGroupRepresentation (.id _)).stabilizer _)).mpr
-      hφx (hφ γ)
+    rw [← MonoidHom.id_comp μ, fundamentalGroupRepresentation_comp, MonoidHom.comp_apply,
+      ← mem_stabilizer] at hφx ⊢
+    exact Subgroup.zpowers_le.mpr hφx (hφ γ)
   have havg : (P.fundamentalGroupRepresentation μ).coinvariantsAverage
       (TauCeti.hasUnitProOrder_of_algebra ℚ) (P.hodgeSharp μ x) =
       (1 : ℚ) ⊗ₜ[ℤ] (Submodule.Quotient.mk x : N ⧸ P.corootSpan ℤ) := by
@@ -587,7 +589,10 @@ variable [IsSmooth (P.dualGaloisRepresentation μ)] {x : N}
 
 /-- **The difference between the rational Hodge invariant `x^◇` and the dominant Newton point of
 `w` lies in the rational span of the coroots** exactly when the Kottwitz class of `w` is `x^♯` up to
-torsion. -/
+torsion. The assumptions are those of `RootPairing.Base.baseChange_mkQ_dominantNewtonPoint`, with
+`Γ` acting smoothly on `N`: it acts through the powers of `φ`, `σ` acts as `φ` on the translation
+parts modulo the coroot lattice, and `σⁿ w = w` for some `n ≠ 0` for which the `n`-th twisted norm
+of `w` is a translation. -/
 theorem hodgeDiamond_sub_dominantNewtonPoint_mem_rootSpan_iff :
     b.hodgeDiamond μ x - b.dominantNewtonPoint σ w ∈ (P.flip.baseChange ℚ).rootSpan ℚ ↔
       IsOfFinAddOrder (P.hodgeSharp μ x - P.hodgeSharp μ (w.val 0)) := by
@@ -595,10 +600,12 @@ theorem hodgeDiamond_sub_dominantNewtonPoint_mem_rootSpan_iff :
     ← b.baseChange_mkQ_hodgeDiamond, ← b.baseChange_mkQ_dominantNewtonPoint hφ hσ hw, sub_eq_zero,
     ← rootSpan_flip, baseChange_mkQ_rootSpan_eq_iff, Submodule.Quotient.eq]
 
-/-- **The Newton point of a basic element.** Suppose that all roots vanish on the dominant Newton
-point of `w`, and that the Kottwitz class of `w` is `x^♯` up to torsion. Then the dominant Newton
-point of `w` is the central component of the rational Hodge invariant `x^◇`, for the decomposition
-of `ℚ ⊗ N` into the span of the coroots and the vectors on which all roots vanish. -/
+/-- **The Newton point of a basic element.** Let `Γ` act through the powers of `φ`, let `σ` act as
+`φ` on the translation parts modulo the coroot lattice, and suppose that `σⁿ w = w` for some `n ≠ 0`
+for which the `n`-th twisted norm of `w` is a translation. Suppose that all roots vanish on the
+dominant Newton point of `w`, and that the Kottwitz class of `w` is `x^♯` up to torsion. Then the
+dominant Newton point of `w` is the central component of the rational Hodge invariant `x^◇`, for the
+decomposition of `ℚ ⊗ N` into the span of the coroots and the vectors on which all roots vanish. -/
 theorem dominantNewtonPoint_eq_sub_rootSpanProj
     (hx : IsOfFinAddOrder (P.hodgeSharp μ x - P.hodgeSharp μ (w.val 0)))
     (hb : b.dominantNewtonPoint σ w ∈ (P.flip.baseChange ℚ).corootKer) :

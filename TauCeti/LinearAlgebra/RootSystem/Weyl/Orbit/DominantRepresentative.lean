@@ -75,18 +75,6 @@ open MulAction TauCeti TensorProduct
 
 namespace RootPairing
 
-/-- If every reflection of the root pairing `Q` is a reflection of `P`, the Weyl orbits for `Q` lie
-in the Weyl orbits for `P`. -/
-theorem orbit_weylGroup_subset_of_range_reflection_subset {ι κ R M N : Type*} [CommRing R]
-    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] {P : RootPairing ι R M N}
-    {Q : RootPairing κ R M N} (h : Set.range Q.reflection ⊆ Set.range P.reflection) (x : M) :
-    orbit Q.weylGroup x ⊆ orbit P.weylGroup x := by
-  rintro _ ⟨w, rfl⟩
-  refine (weylGroup.smul_mem_iff_of_forall_mapsTo (fun i y hy ↦ ?_) w).mpr (mem_orbit_self x)
-  obtain ⟨j, hj⟩ := h ⟨i, rfl⟩
-  rw [← hj]
-  exact mem_orbit_of_mem_orbit (weylGroup.ofIdx P j) hy
-
 variable {ι R M N : Type*} [CommRing R] [LinearOrder R] [AddCommGroup M] [Module R M]
   [AddCommGroup N] [Module R N] [Finite ι] [IsDomain R] [IsOrderedAddMonoid R]
   (P : RootPairing ι R M N) [P.IsCrystallographic] [P.IsReduced] (b : P.Base)
