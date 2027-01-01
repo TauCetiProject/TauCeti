@@ -193,8 +193,8 @@ theorem isZero_H1_of_forall_exists_zpow_eq [A.IsTrivial] (m : ℤ) (hG : ∀ g :
 
 /-- **First integral homology is the abelianization**: if `f : G →* A` exhibits `A` as an
 abelianization of `G`, then `H₁(G, ℤ) ≃+ A`, by `[g] ↦ f g`. -/
-noncomputable def _root_.Group.IsAbelianization.h1AddEquiv {G : Type} {A : Type*} [Group G] [Group A]
-    {f : G →* A} (hf : Group.IsAbelianization f) :
+noncomputable def _root_.Group.IsAbelianization.h1AddEquiv {G : Type} {A : Type*} [Group G]
+    [Group A] {f : G →* A} (hf : Group.IsAbelianization f) :
     H1 (Rep.trivial ℤ G ℤ) ≃+ Additive A :=
   (H1AddEquivOfIsTrivial (Rep.trivial ℤ G ℤ)).trans
     ((TensorProduct.rid ℤ _).toAddEquiv.trans hf.mulEquiv.toAdditive)
@@ -202,8 +202,8 @@ noncomputable def _root_.Group.IsAbelianization.h1AddEquiv {G : Type} {A : Type*
 /-- The identification of `H₁(G, ℤ)` with an abelianization `f : G →* A` sends the class of the
 cycle `m [g]` to `f g ^ m`. -/
 @[simp]
-theorem _root_.Group.IsAbelianization.h1AddEquiv_H1π_single {G : Type} {A : Type*} [Group G] [Group A]
-    {f : G →* A} (hf : Group.IsAbelianization f) (g : G) (m : ℤ) :
+theorem _root_.Group.IsAbelianization.h1AddEquiv_H1π_single {G : Type} {A : Type*} [Group G]
+    [Group A] {f : G →* A} (hf : Group.IsAbelianization f) (g : G) (m : ℤ) :
     hf.h1AddEquiv (H1π _ ((cycles₁IsoOfIsTrivial (Rep.trivial ℤ G ℤ)).inv (Finsupp.single g m))) =
       Additive.ofMul (f g ^ m) := by
   rw [Group.IsAbelianization.h1AddEquiv, AddEquiv.trans_apply, H1AddEquivOfIsTrivial_single]
@@ -212,8 +212,8 @@ theorem _root_.Group.IsAbelianization.h1AddEquiv_H1π_single {G : Type} {A : Typ
 /-- The inverse of the identification of `H₁(G, ℤ)` with an abelianization `f : G →* A` sends `f g`
 to the class of the cycle `[g]`. -/
 @[simp]
-theorem _root_.Group.IsAbelianization.h1AddEquiv_symm_ofMul {G : Type} {A : Type*} [Group G] [Group A]
-    {f : G →* A} (hf : Group.IsAbelianization f) (g : G) :
+theorem _root_.Group.IsAbelianization.h1AddEquiv_symm_ofMul {G : Type} {A : Type*} [Group G]
+    [Group A] {f : G →* A} (hf : Group.IsAbelianization f) (g : G) :
     hf.h1AddEquiv.symm (Additive.ofMul (f g)) =
       H1π _ ((cycles₁IsoOfIsTrivial (Rep.trivial ℤ G ℤ)).inv (Finsupp.single g 1)) := by
   rw [AddEquiv.symm_apply_eq, hf.h1AddEquiv_H1π_single, zpow_one]

@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Monomial
 public import TauCeti.RingTheory.BlochGroup.RankTwoHomology.Basic
 import TauCeti.LinearAlgebra.Projectivization.CoordinatePoints
-import TauCeti.RepresentationTheory.Homological.GroupHomology.BlockTriangular
 import TauCeti.RepresentationTheory.Homological.GroupHomology.Hyperhomology.MapRange
 import TauCeti.RepresentationTheory.Homological.GroupHomology.Hyperhomology.ProjectiveLine.Basic
 
@@ -74,37 +73,21 @@ private theorem isIso_fixedPointMap_torusMonomialGL {n : ℕ} [NeZero n]
   exact isIso_fixedPointMap_of_isIso_map _ w _ (e : Fˣ × Fˣ →* stabilizer (monomialGL F 2) w)
     (fun t ↦ by simp [e, MulEquiv.subgroupCongr_apply, MonoidHom.ofInjective_apply]) q
 
-/-- If the diagonal torus has the homology of the stabilizer in `GL₂(F)` of a word in `∞` and `0`,
-the words in these two points have, for the monomial matrices, the homology which the words in all
-points have for `GL₂(F)`. Here `φ` is the diagonal torus, as a homomorphism into the stabilizer. -/
+/-- If the map of a word in `∞` and `0` is an isomorphism from the homology of the diagonal torus to
+that of `GL₂(F)` with coefficients in the words in all points, the words in these two points have,
+for the monomial matrices, the homology which the words in all points have for `GL₂(F)`. -/
 private theorem isIso_map_configurationMap {n : ℕ} [NeZero n]
     (w : Fin n ↪ coordinatePoints F) (q : ℕ)
     (x : Fin n ↪ ℙ F (Fin 2 → F)) (hw : ∀ c, (w c : ℙ F (Fin 2 → F)) = x c)
-    (φ : Fˣ × Fˣ →* stabilizer (GL (Fin 2) F) x)
-    (hφ : ∀ t, (φ t : GL (Fin 2) F) = Matrix.GeneralLinearGroup.diagonal ![t.1, t.2])
-    [IsIso (map φ (Rep.isIntertwiningMap_trivial (R := k) k φ).toRes q)] :
+    (hx : (GL2Borel.torusToGL F).range ≤ stabilizer (GL (Fin 2) F) x)
+    [IsIso (fixedPointMap k (GL2Borel.torusToGL F) x hx q)] :
     IsIso (map (monomialGL F 2).subtype
       (configurationMap k n (coordinatePointsHom F) coordinatePointsHom_injective) q) := by
-  have h (t : Fˣ × Fˣ) :
-      (φ t : GL (Fin 2) F) = (monomialGL F 2).subtype.comp (torusMonomialGL F) t := by
-    rw [hφ, MonoidHom.comp_apply, Subgroup.subtype_apply, coe_torusMonomialGL]
-  have hx : ((monomialGL F 2).subtype.comp (torusMonomialGL F)).range ≤
-      stabilizer (GL (Fin 2) F) x := by
-    rintro _ ⟨t, rfl⟩
-    rw [← h]
-    exact (φ t).property
-  -- a word without repetition in two points has at most two letters
-  have : IsMultiplyPretransitive (GL (Fin 2) F) (ℙ F (Fin 2 → F)) n := by
-    have hn := Fintype.card_le_of_embedding (w.trans (equivCoordinatePoints F).symm.toEmbedding)
-    rw [Fintype.card_fin, Fintype.card_fin] at hn
-    have := NeZero.ne n
-    obtain rfl | rfl : n = 1 ∨ n = 2 := by omega
-    all_goals infer_instance
-  have := isIso_fixedPointMap_of_isIso_map (k := k) _ x hx φ h q
   have := isIso_fixedPointMap_torusMonomialGL k F w q
   refine IsIso.of_isIso_fac_left (fixedPointMap_comp_map_res (monomialGL F 2).subtype
     (configurationMap k n (coordinatePointsHom F) coordinatePointsHom_injective)
-      (torusMonomialGL F) _ (stabilizer_eq_range_torusMonomialGL w).ge hx 1 ?_ (by simp) q)
+      (torusMonomialGL F) _ (stabilizer_eq_range_torusMonomialGL w).ge hx 1 ?_
+        (fun t ↦ by simp [coe_torusMonomialGL]) q)
   rw [configurationMap_single, one_smul]
   congr 1
   exact Function.Embedding.ext fun c ↦ by
@@ -114,26 +97,26 @@ private theorem isIso_map_configurationMap {n : ℕ} [NeZero n]
 private theorem isIso_map_configurationMap_one [Infinite F] (q : ℕ) :
     IsIso (map (monomialGL F 2).subtype
       (configurationMap k 1 (coordinatePointsHom F) coordinatePointsHom_injective) q) := by
-  have := isIso_map_GL2Borel_torusHom (R := F) (k := k) k q
-  let e := (MulEquiv.subgroupCongr (stabilizer_zeroEmbedding F)).symm
-  have := e.isIso_groupHomology_map k (k := k) q
-  let φ := (e : GL2Borel F →* stabilizer (GL (Fin 2) F) (zeroEmbedding F)).comp GL2Borel.torusHom
-  have : IsIso (map φ (Rep.isIntertwiningMap_trivial (R := k) k φ).toRes q) := by
-    rw [← map_trivial_comp_map]
-    infer_instance
   exact isIso_map_configurationMap k F
     ⟨fun _ ↦ equivCoordinatePoints F 1, Function.injective_of_subsingleton _⟩ q (zeroEmbedding F)
-      (by simp) φ fun t ↦ (MulEquiv.subgroupCongr_symm_apply (stabilizer_zeroEmbedding F) _).trans
-        (GL2Borel.coe_torusHom_eq_diagonal t)
+      (by simp) (range_torusToGL_le_stabilizer_zeroEmbedding F)
 
 /-- The words with two letters: the stabilizer of `(∞, 0)` in `GL₂(F)` is the torus. -/
 private theorem isIso_map_configurationMap_two (q : ℕ) :
     IsIso (map (monomialGL F 2).subtype
       (configurationMap k 2 (coordinatePointsHom F) coordinatePointsHom_injective) q) := by
   have := (stabilizerInftyZeroEquiv F).symm.isIso_groupHomology_map k (k := k) q
+  let φ : Fˣ × Fˣ →* stabilizer (GL (Fin 2) F) (inftyZeroEmbedding F) :=
+    (stabilizerInftyZeroEquiv F).symm
+  have h (t : Fˣ × Fˣ) : (φ t : GL (Fin 2) F) = GL2Borel.torusToGL F t :=
+    (coe_stabilizerInftyZeroEquiv_symm_apply t).trans (GL2Borel.torusToGL_apply t).symm
+  have hx : (GL2Borel.torusToGL F).range ≤ stabilizer (GL (Fin 2) F) (inftyZeroEmbedding F) := by
+    rintro _ ⟨t, rfl⟩
+    rw [← h]
+    exact (φ t).property
+  have := isIso_fixedPointMap_of_isIso_map (k := k) _ (inftyZeroEmbedding F) hx φ h q
   exact isIso_map_configurationMap k F (equivCoordinatePoints F).toEmbedding q
-    (inftyZeroEmbedding F) (by simp) ((stabilizerInftyZeroEquiv F).symm : Fˣ × Fˣ →* _)
-      coe_stabilizerInftyZeroEquiv_symm_apply
+    (inftyZeroEmbedding F) (by simp) hx
 
 end Comparison
 

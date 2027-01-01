@@ -65,8 +65,8 @@ word `(0, ∞)` would give `σ_* - 1` in its place.
   of the torus. The second is a monomorphism
   (`TauCeti.mono_homologyDifferential_two_projectiveLine`), so the sequence is exact at
   `H_q(GL₂(F), C_2)` (`TauCeti.exact_homologyDifferential_three_two_projectiveLine`).
-* `TauCeti.exact_homologyDifferential_two_one_projectiveLine_one`: for `q = 1`, the sequence is exact
-  at `H_1(GL₂(F), C_1)` as well.
+* `TauCeti.exact_homologyDifferential_two_one_projectiveLine_one`: for `q = 1`, the sequence is
+  exact at `H_1(GL₂(F), C_1)` as well.
 * `TauCeti.projectiveLineSpectralSequence.page_two_d_one_zero`,
   `TauCeti.projectiveLineSpectralSequence.page_two_d_two_one`: the first differentials.
 * `TauCeti.projectiveLineSpectralSequence.mono_page_two_d_two_one`,

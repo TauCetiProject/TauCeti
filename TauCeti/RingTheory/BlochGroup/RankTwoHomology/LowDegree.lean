@@ -91,37 +91,14 @@ section Torus
 
 variable (F : Type u) [Field F]
 
-/-- The torus fixes the point `0`. -/
-private theorem range_torusToGL_le :
-    (GL2Borel.torusToGL F).range ≤ stabilizer (GL (Fin 2) F) (zeroEmbedding F) := by
-  rw [stabilizer_zeroEmbedding]
-  exact GL2Borel.range_torusToGL_le
-
-variable (k : Type u) [CommRing k]
-
-/-- The map of the point `0`, from the homology of the torus to that of `GL₂(F)` with coefficients
-in the points of the projective line, is a section of `TauCeti.rankTwoPointsToTorus`. -/
-private theorem fixedPointMap_comp_rankTwoPointsToTorus (q : ℕ) :
-    fixedPointMap k (GL2Borel.torusToGL F) (zeroEmbedding F) (range_torusToGL_le F) q ≫
-      rankTwoPointsToTorus F k q = 𝟙 _ := by
-  rw [← map_torusHom_comp_inv_comp_rankTwoPointsToTorus, ofMulActionStabilizerEquivIso_inv,
-    Category.assoc, map_trivial_comp_map_assoc, fixedPointMap_def, Category.assoc]
-  refine congrArg (· ≫ _) (map_trivial_congr k (MonoidHom.ext fun t ↦ Subtype.ext ?_) q)
-  rw [MonoidHom.codRestrict_apply, MonoidHom.comp_apply]
-  exact (GL2Borel.torusToGL_apply t).trans ((GL2Borel.coe_torusHom_eq_diagonal t).symm.trans
-    (MulEquiv.subgroupCongr_symm_apply (stabilizer_zeroEmbedding F) _).symm)
-
-/-- For infinite `F`, the map of the point `0` is an isomorphism. -/
-private theorem isIso_fixedPointMap_torusToGL [Infinite F] (q : ℕ) :
-    IsIso (fixedPointMap k (GL2Borel.torusToGL F) (zeroEmbedding F)
-      (range_torusToGL_le F) q) :=
-  IsIso.of_isIso_fac_right (fixedPointMap_comp_rankTwoPointsToTorus F k q)
-
 /-- The point `0`, as an equivariant map along the inclusion of the torus. -/
 private def zeroHom : PUnit.{u + 1} →ₑ[GL2Borel.torusToGL F] ℙ F (Fin 2 → F) where
   toFun _ := zeroEmbedding F 0
   map_smul' t _ :=
-    (DFunLike.congr_fun (mem_stabilizer_iff.1 (range_torusToGL_le F ⟨t, rfl⟩)) 0).symm
+    (DFunLike.congr_fun (mem_stabilizer_iff.1
+      (range_torusToGL_le_stabilizer_zeroEmbedding F ⟨t, rfl⟩)) 0).symm
+
+variable (k : Type u) [CommRing k]
 
 /-- **The torus generates the second homology of `GL₂`.** For an infinite field `F`, the homology
 `H₂(Fˣ × Fˣ, k)` of the diagonal torus maps onto `H₂(GL₂(F), k)`. -/
@@ -129,11 +106,10 @@ instance epi_map_torusToGL_two [Infinite F] :
     Epi (map (GL2Borel.torusToGL F) (Rep.isIntertwiningMap_trivial (R := k) k _).toRes 2) := by
   have hi : Function.Injective (zeroHom F) := Function.injective_of_subsingleton _
   have h₀ : Epi (map (GL2Borel.torusToGL F) (configurationMap k 1 (zeroHom F) hi) 2) := by
-    have := isIso_fixedPointMap_torusToGL F k 2
     refine epi_of_epi_fac (fixedPointMap_comp_map_res (GL2Borel.torusToGL F)
       (configurationMap k 1 (zeroHom F) hi) (MonoidHom.id _) (GL2Borel.torusToGL F)
       (x := ⟨fun _ ↦ PUnit.unit, Function.injective_of_subsingleton _⟩) (fun _ _ ↦ rfl)
-      (range_torusToGL_le F) 1 ?_ (by simp) 2)
+      (range_torusToGL_le_stabilizer_zeroEmbedding F) 1 ?_ (by simp) 2)
     rw [configurationMap_single, one_smul]
     congr 1
     exact Function.Embedding.ext fun c ↦ congrArg (zeroEmbedding F) (Subsingleton.elim 0 c)
@@ -194,12 +170,12 @@ theorem map_torusToGL_two_eq_zero_iff {z : H2 (Rep.trivial ℤ (Fˣ × Fˣ) ℤ)
       ∃ x : preBloch F, h2ProdSelfToExteriorSquareProdAntisymSquare Fˣ z =
         (antisymSquare.toExterior ℤ _ (preBloch.boundary F x), -preBloch.boundary F x) := by
   obtain ⟨θ, hθ⟩ : ∃ θ, θ = fixedPointMap ℤ (GL2Borel.torusToGL F) (zeroEmbedding F)
-    (range_torusToGL_le F) 2 z := ⟨_, rfl⟩
+    (range_torusToGL_le_stabilizer_zeroEmbedding F) 2 z := ⟨_, rfl⟩
   have hθz : rankTwoPointsToTorus F ℤ 2 θ = z := by
     rw [hθ]
-    exact ConcreteCategory.congr_hom (fixedPointMap_comp_rankTwoPointsToTorus F ℤ 2) z
+    exact ConcreteCategory.congr_hom (fixedPointMap_torusToGL_comp_rankTwoPointsToTorus F ℤ 2) z
   have hz := ConcreteCategory.congr_hom (fixedPointMap_comp_map_permutationAugmentation (k := ℤ)
-    (GL2Borel.torusToGL F) (zeroEmbedding F) (range_torusToGL_le F) 2) z
+    (GL2Borel.torusToGL F) (zeroEmbedding F) (range_torusToGL_le_stabilizer_zeroEmbedding F) 2) z
   rw [ModuleCat.comp_apply, ← hθ] at hz
   rw [← hz, ← hθz]
   have hX : 3 < ENat.card (ℙ F (Fin 2 → F)) := by

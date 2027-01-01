@@ -14,6 +14,7 @@ public import TauCeti.RepresentationTheory.Augmentation.Basic
 import Mathlib.SetTheory.Cardinal.Embedding
 import TauCeti.Algebra.BigOperators.AlternatingSum
 import TauCeti.Algebra.Homology.Augment
+import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.RepresentationTheory.OfMulAction.Coinvariants
 import TauCeti.RepresentationTheory.Rep.ChangeOfGroup
 
@@ -617,18 +618,6 @@ private theorem configurationDifferential_zero_hom (c : MonoidAlgebra k (Fin 1 �
     rw [configurationDifferential_single, permutationAugmentation_apply]
     simp [Unique.eq_default (configurationFace G X _ w)]
 
-variable {k G X} in
-/-- If `X` has at most one point, a chain of points is determined by its augmentation. -/
-private theorem eq_single_of_subsingleton [Subsingleton X] (w : Fin 1 ↪ X)
-    (c : MonoidAlgebra k (Fin 1 ↪ X)) :
-    c = single w ((permutationAugmentation k G (Fin 1 ↪ X)).hom c) := by
-  induction c using MonoidAlgebra.induction_linear with
-  | zero => simp
-  | add a b ha hb => rw [map_add, single_add, ← ha, ← hb]
-  | single v r =>
-    rw [permutationAugmentation_hom_single,
-      Function.Embedding.ext fun i ↦ Subsingleton.elim (v i) (w i)]
-
 /-- **Exactness of the augmentation**: a chain of points with coefficient sum zero is the image of a
 chain of words of length `2`. This holds for every `X`, also if it has at most one point. -/
 theorem exact_configurationDifferential_permutationAugmentation :
@@ -644,7 +633,9 @@ theorem exact_configurationDifferential_permutationAugmentation :
     refine fun c ↦ ⟨fun hc ↦ ⟨0, ?_⟩, ?_⟩
     · rw [map_zero]
       refine MonoidAlgebra.ext (Finsupp.ext fun w ↦ ?_)
-      rw [eq_single_of_subsingleton (G := G) w c, hc, single_zero]
+      have : Subsingleton (Fin 1 ↪ X) := Equiv.embeddingUnique.subsingleton
+      rw [c.eq_single_of_subsingleton w, permutationAugmentation_hom_single] at hc
+      simp [hc]
     · rintro ⟨x, rfl⟩
       exact congr(($(configurationDifferential_comp_permutationAugmentation k G X)).hom x)
 
