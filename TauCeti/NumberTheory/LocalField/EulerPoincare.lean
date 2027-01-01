@@ -8,11 +8,16 @@ module
 public import TauCeti.GroupTheory.BruhatTits.LatticeClass.Standard
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Centralizer
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.EulerPoincare
+public import TauCeti.NumberTheory.LocalField.GL2.AveragedConstantTerm
 public import TauCeti.NumberTheory.LocalField.Uniformizer
+import Mathlib.Algebra.Polynomial.SpecificDegree
 import TauCeti.GroupTheory.BruhatTits.LatticeClass.Degree
+import TauCeti.GroupTheory.BruhatTits.LatticeClass.End
 import TauCeti.GroupTheory.BruhatTits.LatticeClass.LocalField
 import TauCeti.GroupTheory.BruhatTits.LatticeClass.Tree
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
+import TauCeti.LinearAlgebra.Matrix.Commute
+import TauCeti.MeasureTheory.Group.AveragedConstantTerm.GeneralLinearGroup
 import TauCeti.MeasureTheory.Group.ModularCharacter.GeneralLinearGroup
 import TauCeti.MeasureTheory.Group.OrbitCutoff.ClosedOrbit
 import TauCeti.MeasureTheory.Group.QuotientMeasure.Proper
@@ -20,17 +25,19 @@ import TauCeti.NumberTheory.LocalField.EllipticCentralizer
 import TauCeti.NumberTheory.LocalField.GeneralLinear
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ClosedConjugacy
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Diagonal
 import TauCeti.Topology.LocallyConstant.Compact
 
 /-!
-# The Euler–Poincaré function of `GL₂` over a local field at elliptic elements
+# The Euler–Poincaré function of `GL₂` over a local field
 
 Let `F` be a nonarchimedean local field. The group `GL₂(F)` acts on the tree of homothety classes
 of lattices in `F²`, and an oriented edge `(v, w)` of the tree defines the Euler–Poincaré function
-`TauCeti.eulerPoincareFunction` of this action, a locally constant function on `GL₂(F)`. This file
-computes its orbital integral at an elliptic element `γ`, that is, one with irreducible
-characteristic polynomial. With `T` the centralizer of `γ` and `Γ` the group of powers of a scalar
-uniformizer,
+`ζ = TauCeti.eulerPoincareFunction` of this action, a locally constant function on `GL₂(F)`. This
+file computes its orbital integrals at the non-scalar elements `γ` of `GL₂(F)`.
+
+*Elliptic elements.* Let the characteristic polynomial of `γ` be irreducible. With `T` the
+centralizer of `γ` and `Γ` the group of powers of a scalar uniformizer,
 `∫ ζ(x⁻¹ γ x) dx = vol(Γ \ S) / vol(Γ \ T)`, the integral being over `T \ GL₂(F)`,
 where `S` is the stabilizer of the oriented edge. The numerator does not depend on `γ`, so up to a
 constant the orbital integral is the inverse of the volume of `T` modulo the centre. The sign is
@@ -41,10 +48,24 @@ its centralizer. This follows from the compactness of `T` modulo the centre
 (`TauCeti.isCompact_setOf_mem_centralizer_and_normalizedValuation_det_eq`).
 The conjugacy class of `γ` is closed, so its orbital measure is finite on compact sets.
 
+*Split elements.* If `γ` has an eigenvalue in `F`, the orbital integral of `ζ` is zero.
+This vanishing is needed of every function on `GL₂(F)` whose orbital integrals match those of a
+function on the unit group of the quaternion division algebra over `F`. An eigenvector of `γ`
+defines an end of the tree, which the centralizer of `γ` fixes. Every vertex has exactly one
+neighbour in the direction of this end, and every edge joins a vertex to this neighbour. So the
+vertices and the edges fixed by `γ` cancel in the orbital integral.
+
+It follows that the constant term of `ζ`, averaged over `GL₂(𝒪)`, vanishes on the diagonal torus:
+at a regular element it is a multiple of an orbital integral, and it is continuous on the torus.
+The same holds for the products of `ζ` with functions of the characteristic polynomial. Hence the
+unipotent integral of such a product vanishes at `s = 0`.
+
 ## Main results
 
 * `TauCeti.exists_isCompact_support_eulerPoincareFunction_subset`: the support of the
   Euler–Poincaré function is compact modulo the powers of a scalar uniformizer.
+* `TauCeti.exists_isCompact_support_eulerPoincareFunction_subset_mul_center`: it is compact modulo
+  the centre.
 * `TauCeti.cutoffMeasure_setOf_glToGraphIso_apply_eq_apply_eq_pos`,
   `TauCeti.cutoffMeasure_setOf_glToGraphIso_apply_eq_apply_eq_lt_top`: the volume of the
   stabilizer of an oriented edge modulo the powers of a scalar uniformizer is positive and finite.
@@ -54,18 +75,30 @@ The conjugacy class of `γ` is closed, so its orbital measure is finite on compa
 * `TauCeti.integral_orbitalMeasure_eulerPoincareFunction_of_irreducible`: the orbital integral of
   the Euler–Poincaré function at an elliptic element.
 * `TauCeti.integral_orbitalMeasure_eulerPoincareFunction_pos_of_irreducible`: it is positive.
+* `TauCeti.integral_orbitalMeasure_eulerPoincareFunction_eq_zero_of_mulVec_eq_smul`: the orbital
+  integral at `γ` over `H \ GL₂(F)` vanishes if `γ` and `H` have a common eigenvector.
+* `TauCeti.integral_orbitalMeasure_eulerPoincareFunction_eq_zero_of_isRoot`: the orbital integral
+  vanishes at a non-scalar element with an eigenvalue in `F`.
+* `TauCeti.integral_orbitalMeasure_eulerPoincareFunction_eq_zero_iff`: at a non-scalar element, it
+  vanishes if and only if the characteristic polynomial is reducible.
+* `TauCeti.GL2.averagedConstantTerm_eulerPoincareFunction_diagonal_eq_zero`,
+  `TauCeti.GL2.averagedConstantTerm_eulerPoincareFunction_smul_diagonal_eq_zero`: the averaged
+  constant term of the Euler–Poincaré function, and of its products with functions of the
+  characteristic polynomial, is zero on the diagonal torus.
+* `TauCeti.GL2.unipotentIntegral_eulerPoincareFunction_smul_apply_zero_eq_zero`: the unipotent
+  integral of such a product vanishes at `s = 0`.
 
 ## References
 
 * R. E. Kottwitz, *Tamagawa numbers*, Annals of Mathematics 127 (1988), 629–646, §2.
 * H. Jacquet, R. P. Langlands, *Automorphic forms on GL(2)*, Lecture Notes in Mathematics 114,
-  §15.
+  §§15–16.
 * J.-P. Serre, *Trees*, Chapter II, §1.
 -/
 
 public section
 
-open Matrix Module Polynomial MeasureTheory Measure Set ValuativeRel
+open HeckeRing.GLn Matrix Module Polynomial MeasureTheory Measure Set ValuativeRel
 open Matrix.GeneralLinearGroup (scalar det)
 open TauCeti.LatticeClass
 
@@ -116,6 +149,18 @@ theorem exists_isCompact_support_eulerPoincareFunction_subset {ϖ : Fˣ} (hϖ : 
   by_contra h
   rw [mem_ofPred_eq, not_or] at h
   exact hg (eulerPoincareFunction_eq_zero h.1 h.2)
+
+/-- The support of the Euler–Poincaré function of `GL_n(F)` is compact modulo the centre. -/
+theorem exists_isCompact_support_eulerPoincareFunction_subset_mul_center
+    (v w : LatticeClass 𝒪[F] F (ι → F)) :
+    ∃ C : Set (GL ι F), IsCompact C ∧
+      Function.support (eulerPoincareFunction (glToGraphIso 𝒪[F] F ι) v w) ⊆
+        C * (Subgroup.center (GL ι F) : Set (GL ι F)) := by
+  obtain ⟨ϖ, hϖ⟩ := exists_isUniformizer F
+  obtain ⟨C, hC, hζ⟩ := exists_isCompact_support_eulerPoincareFunction_subset hϖ v w
+  refine ⟨C, hC, hζ.trans ?_⟩
+  rw [Subgroup.set_mul_normal_comm]
+  exact mul_subset_mul_right (Subgroup.zpowers_le.2 (scalar_mem_center ϖ))
 
 end Support
 
@@ -287,5 +332,155 @@ theorem integral_orbitalMeasure_eulerPoincareFunction_pos_of_irreducible
     (cutoffMeasure_setOf_glToGraphIso_apply_eq_apply_eq_lt_top μ hϖ).ne) measureReal_univ_pos
 
 end Elliptic
+
+section Split
+
+variable [MeasurableSpace (GL (Fin 2) F)] [BorelSpace (GL (Fin 2) F)] (μ : Measure (GL (Fin 2) F))
+  [μ.IsHaarMeasure] {γ : GL (Fin 2) F}
+  {H : Subgroup (GL (Fin 2) F)} {ν : Measure H} [SFinite ν] [ν.IsInvInvariant]
+  [HasOrbitCutoff ν (GL (Fin 2) F)] {v w : LatticeClass 𝒪[F] F (Fin 2 → F)}
+
+/-- **Vanishing of the orbital integral of the Euler–Poincaré function at elements fixing an end.**
+Let `e ≠ 0` be an eigenvector of `γ` and of all elements of the subgroup `H` of the centralizer of
+`γ`. For adjacent lattice classes `v` and `w`, the orbital integral of the Euler–Poincaré function
+at `γ` over `H \ GL₂(F)` is zero. This includes the convention that it is zero if it does not
+converge. -/
+theorem integral_orbitalMeasure_eulerPoincareFunction_eq_zero_of_mulVec_eq_smul
+    (hH : H ≤ Subgroup.centralizer {γ}) (hvw : (graph 𝒪[F] F (Fin 2 → F)).Adj v w)
+    {e : Fin 2 → F} (he : e ≠ 0) (hγ : ∃ c : F, γ.val *ᵥ e = c • e)
+    (hHe : ∀ h ∈ H, ∃ c : F, h.val *ᵥ e = c • e) :
+    ∫ g, eulerPoincareFunction (glToGraphIso 𝒪[F] F (Fin 2)) v w g ∂μ.orbitalMeasure ν hH = 0 := by
+  by_cases hfin : μ.orbitalMeasure ν hH {g | glToGraphIso 𝒪[F] F (Fin 2) g v = v} = ⊤
+  · refine integral_eulerPoincareFunction_eq_zero_of_measure_eq_top ?_ hfin
+    rw [natCard_neighborSet (by simp)]
+    have := Finite.one_lt_card (α := IsLocalRing.ResidueField 𝒪[F])
+    omega
+  have : μ.IsMulRightInvariant := isMulRightInvariant_of_modularCharacter_eq_one μ
+    (DFunLike.congr_fun Matrix.GeneralLinearGroup.modularCharacter_eq_one)
+  have hP {h : GL (Fin 2) F} (hh : ∃ c : F, h.val *ᵥ e = c • e)
+      (x y : LatticeClass 𝒪[F] F (Fin 2 → F)) :
+      IsToward e (glToGraphIso 𝒪[F] F (Fin 2) h x) (glToGraphIso 𝒪[F] F (Fin 2) h y) ↔
+        IsToward e x y := by
+    obtain ⟨c, hc⟩ := hh
+    simpa only [glToGraphIso_apply] using
+      isToward_linearEquiv_smul_iff_of_apply_eq_smul (c := c) (by simpa using hc)
+  exact integral_orbitalMeasure_eulerPoincareFunction_eq_zero (P := IsToward e) hH
+    isLocallyConstant_glToGraphIso_apply hvw
+    (fun x y hxy ↦ exists_glToGraphIso_apply_eq_of_adj hvw hxy)
+    (fun x y ↦ graph_adj_iff_isToward_or_isToward he) (fun x y h ↦ h.not_isToward)
+    (existsUnique_isToward (by simp) he) (fun x y ↦ (hP hγ x y).2) (fun h hh ↦ hP (hHe h hh)) hfin
+
+/-- **The orbital integral of the Euler–Poincaré function at an element with an eigenvalue in `F`.**
+Let `γ` be a non-scalar element of `GL₂(F)` with an eigenvalue in `F`, for instance a regular
+element of a split torus, and let `H` be a subgroup of its centralizer. For adjacent lattice classes
+`v` and `w`, the orbital integral of the Euler–Poincaré function at `γ` over `H \ GL₂(F)` is zero.
+This includes the convention that it is zero if it does not converge. -/
+theorem integral_orbitalMeasure_eulerPoincareFunction_eq_zero_of_isRoot
+    (hH : H ≤ Subgroup.centralizer {γ}) (hvw : (graph 𝒪[F] F (Fin 2 → F)).Adj v w)
+    (hγ : γ.val ∉ range (Matrix.scalar (Fin 2))) {a : F} (ha : γ.val.charpoly.IsRoot a) :
+    ∫ g, eulerPoincareFunction (glToGraphIso 𝒪[F] F (Fin 2)) v w g ∂μ.orbitalMeasure ν hH = 0 := by
+  -- The eigenspace of `a` is a line, which every element commuting with `γ` preserves.
+  obtain ⟨e, he, hae⟩ := exists_mulVec_eq_zero_iff.2 ((eval_charpoly γ.val a).symm.trans ha)
+  have hne : Matrix.scalar (Fin 2) a - γ.val ≠ 0 := fun h ↦ hγ ⟨a, sub_eq_zero.1 h⟩
+  have heig {h : GL (Fin 2) F} (hh : h ∈ Subgroup.centralizer {γ}) :
+      ∃ c : F, h.val *ᵥ e = c • e := by
+    have hcomm : Commute (Matrix.scalar (Fin 2) a - γ.val) h.val :=
+      (scalar_commute a (fun _ ↦ mul_comm _ _) _).sub_left
+        (congrArg Units.val (Subgroup.mem_centralizer_singleton_iff.1 hh)).symm
+    obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 <|
+      mem_span_singleton_of_mulVec_eq_zero_fin_two hne he hae (u := h.val *ᵥ e)
+        (by rw [mulVec_mulVec, hcomm.eq, ← mulVec_mulVec, hae, mulVec_zero])
+    exact ⟨c, hc.symm⟩
+  exact integral_orbitalMeasure_eulerPoincareFunction_eq_zero_of_mulVec_eq_smul μ hH hvw he
+    (heig (Subgroup.mem_centralizer_singleton_iff.2 rfl)) fun h hh ↦ heig (hH hh)
+
+/-- **The Euler–Poincaré function detects elliptic elements.** Let `γ` be a non-scalar element of
+`GL₂(F)`. For adjacent lattice classes `v` and `w`, the orbital integral of the Euler–Poincaré
+function at `γ` is zero if and only if the characteristic polynomial of `γ` is reducible. Otherwise
+it is positive (`TauCeti.integral_orbitalMeasure_eulerPoincareFunction_pos_of_irreducible`). -/
+theorem integral_orbitalMeasure_eulerPoincareFunction_eq_zero_iff
+    (hγ : γ.val ∉ range (Matrix.scalar (Fin 2))) (ν : Measure (Subgroup.centralizer {γ}))
+    [ν.IsHaarMeasure] (hvw : (graph 𝒪[F] F (Fin 2 → F)).Adj v w) :
+    ∫ g, eulerPoincareFunction (glToGraphIso 𝒪[F] F (Fin 2)) v w g ∂μ.orbitalMeasure ν le_rfl = 0 ↔
+      ¬Irreducible γ.val.charpoly := by
+  refine ⟨fun h hirr ↦
+    (integral_orbitalMeasure_eulerPoincareFunction_pos_of_irreducible μ hirr ν hvw).ne' h,
+    fun hred ↦ ?_⟩
+  have hdeg : γ.val.charpoly.natDegree = 2 := by simp [charpoly_natDegree_eq_dim]
+  obtain ⟨a, ha⟩ := Multiset.exists_mem_of_ne_zero <|
+    mt (irreducible_iff_roots_eq_zero_of_degree_le_three hdeg.ge (by omega)).2 hred
+  have hcl : IsClosed (Subgroup.centralizer {γ} : Set (GL (Fin 2) F)) := isClosed_centralizer _
+  have := hcl.locallyCompactSpace
+  have := isMulCommutative_centralizer_of_notMem_range_scalar hγ
+  have : ν.IsMulRightInvariant := by open scoped IsMulCommutative in infer_instance
+  have := ν.isInvInvariant_of_isMulRightInvariant
+  have := Subgroup.hasOrbitCutoff_of_isClosed ν
+  exact integral_orbitalMeasure_eulerPoincareFunction_eq_zero_of_isRoot μ le_rfl hvw hγ
+    (isRoot_of_mem_roots ha)
+
+end Split
+
+namespace GL2
+
+variable [MeasurableSpace F] [BorelSpace F] [MeasurableSpace (GL (Fin 2) F)]
+  [BorelSpace (GL (Fin 2) F)] (κ : Measure (integralGL 𝒪[F] F (Fin 2)))
+  [κ.IsHaarMeasure] (μ : Measure F) [μ.IsAddHaarMeasure] {v w : LatticeClass 𝒪[F] F (Fin 2 → F)}
+
+/-- **The averaged constant term of the Euler–Poincaré function of `GL₂(F)` vanishes** on the
+diagonal torus. -/
+theorem averagedConstantTerm_eulerPoincareFunction_diagonal_eq_zero
+    (hvw : (graph 𝒪[F] F (Fin 2 → F)).Adj v w) (t : Fin 2 → Fˣ) :
+    (UpperUnitriangularGroup.finTwoMeasure μ).averagedConstantTerm κ
+      (eulerPoincareFunction (glToGraphIso 𝒪[F] F (Fin 2)) v w)
+        (GeneralLinearGroup.diagonal t) = 0 := by
+  obtain ⟨C, hC, hζ⟩ := exists_isCompact_support_eulerPoincareFunction_subset_mul_center v w
+  have hcl : IsClosed (diagonalTorus F 2 : Set (GL (Fin 2) F)) := isClosed_diagonalTorus
+  have := hcl.locallyCompactSpace
+  let ν : Measure (diagonalTorus F 2) := haar
+  have : ν.IsMulRightInvariant := by open scoped IsMulCommutative in infer_instance
+  have := ν.isInvInvariant_of_isMulRightInvariant
+  have := Subgroup.hasOrbitCutoff_of_isClosed ν
+  refine (forall_averagedConstantTerm_diagonal_eq_zero_iff μ κ ν haar
+    (isLocallyConstant_eulerPoincareFunction isLocallyConstant_glToGraphIso_apply v w).continuous
+    hC hζ).2 (fun t ht ↦ ?_) t
+  exact integral_orbitalMeasure_eulerPoincareFunction_eq_zero_of_isRoot _ _ hvw
+    (notMem_range_scalar_diagGL (ht.ne zero_ne_one)) (a := t 0)
+    (by simp [Matrix.charpoly_fin_two]; ring)
+
+/-- **Products of the Euler–Poincaré function with functions of the characteristic polynomial** have
+vanishing averaged constant term on the diagonal torus. -/
+theorem averagedConstantTerm_eulerPoincareFunction_smul_diagonal_eq_zero {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] (hvw : (graph 𝒪[F] F (Fin 2 → F)).Adj v w)
+    {Φ : GL (Fin 2) F → E}
+    (hΦ : ∀ g h : GL (Fin 2) F, g.val.charpoly = h.val.charpoly → Φ g = Φ h) (t : Fin 2 → Fˣ) :
+    (UpperUnitriangularGroup.finTwoMeasure μ).averagedConstantTerm κ
+      (fun g ↦ eulerPoincareFunction (glToGraphIso 𝒪[F] F (Fin 2)) v w g • Φ g)
+        (GeneralLinearGroup.diagonal t) = 0 := by
+  by_cases hE : CompleteSpace E
+  · rw [averagedConstantTerm_smul_of_charpoly _ _ _ hΦ,
+      averagedConstantTerm_eulerPoincareFunction_diagonal_eq_zero κ μ hvw, zero_smul]
+  · rw [averagedConstantTerm_def, integral_of_not_completeSpace hE]
+
+/-- The unipotent integral `θ(s, f)` of the product `f` of the Euler–Poincaré function with a
+function of the characteristic polynomial vanishes at `s = 0`. -/
+theorem unipotentIntegral_eulerPoincareFunction_smul_apply_zero_eq_zero
+    (hvw : (graph 𝒪[F] F (Fin 2 → F)).Adj v w) {Φ : GL (Fin 2) F → ℂ}
+    (hΦ : ∀ g h : GL (Fin 2) F, g.val.charpoly = h.val.charpoly → Φ g = Φ h) :
+    unipotentIntegral κ
+      (fun g ↦ eulerPoincareFunction (glToGraphIso 𝒪[F] F (Fin 2)) v w g • Φ g) 0 = 0 := by
+  obtain ⟨C, hC, hζ⟩ := exists_isCompact_support_eulerPoincareFunction_subset_mul_center v w
+  have h := unipotentIntegral_apply_zero_eq_zero κ addHaar
+    (Complex.continuous_ofReal.comp (isLocallyConstant_eulerPoincareFunction
+      isLocallyConstant_glToGraphIso_apply v w).continuous) hC
+    ((Function.support_comp_subset Complex.ofReal_zero _).trans hζ) <| by
+      simpa [Function.comp_def] using
+        averagedConstantTerm_eulerPoincareFunction_smul_diagonal_eq_zero κ addHaar hvw
+          (Φ := fun _ ↦ (1 : ℂ)) (fun _ _ _ ↦ rfl) 1
+  have hmul := unipotentIntegral_mul_of_charpoly κ
+    (Complex.ofReal ∘ eulerPoincareFunction (glToGraphIso 𝒪[F] F (Fin 2)) v w) hΦ 0
+  rw [h, zero_mul] at hmul
+  simpa using hmul
+
+end GL2
 
 end TauCeti

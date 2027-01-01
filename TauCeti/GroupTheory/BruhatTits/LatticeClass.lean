@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import TauCeti.Algebra.Module.Lattice
 public import TauCeti.Algebra.Module.Submodule.Pointwise
 import Mathlib.LinearAlgebra.Dimension.Free
+import TauCeti.Algebra.Module.Lattice.ValuationRing
 
 /-!
 # Homothety classes of lattices and their adjacency graph
@@ -289,12 +290,10 @@ def graph : SimpleGraph (LatticeClass O K V) where
   Adj x y := ∃ L M : fullLattices O K V, mk L = x ∧ mk M = y ∧
     maximalIdeal O • (L : Submodule O V) < M ∧ (M : Submodule O V) < L
   symm := ⟨fun _ _ ⟨L, M, hL, hM, h₁, h₂⟩ => by
-    obtain ⟨-, π, -, -, h𝔪⟩ := Submodule.exists_units_maximalIdeal_smul_eq O K V
-    -- The representatives `M` and `ϖ L` of the two classes are in the opposite position.
-    refine ⟨M, π • L, hM, (mk_smul _ _).trans hL, ?_, ?_⟩
-    · rw [h𝔪, SubMulAction.val_smul]
-      exact Submodule.pointwise_smul_lt_pointwise_smul_iff.2 h₂
-    · rwa [SubMulAction.val_smul, ← h𝔪]⟩
+    -- The representatives `M` and `π L` of the two classes are in the opposite position.
+    obtain ⟨π, h₃, h₄, -⟩ := Submodule.exists_units_maximalIdeal_smul_lt_and_smul_lt (K := K) h₁ h₂
+    rw [← SubMulAction.val_smul π L] at h₃ h₄
+    exact ⟨M, π • L, hM, (mk_smul _ _).trans hL, h₃, h₄⟩⟩
   loopless := ⟨fun _ ⟨L, M, hL, hM, h₁, h₂⟩ => by
     obtain ⟨a, rfl⟩ := mk_eq_mk_iff.1 (hM.trans hL.symm)
     rw [SubMulAction.val_smul] at h₁ h₂
