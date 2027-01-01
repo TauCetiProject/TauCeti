@@ -12,7 +12,6 @@ import TauCeti.Algebra.Category.Ring.Small
 import TauCeti.AlgebraicGeometry.AlgebraicSpace.Points.Compact
 import TauCeti.CategoryTheory.Sites.DenseSubsite.Basic
 import TauCeti.CategoryTheory.Sites.DenseSubsite.OneHypercoverDense
-import TauCeti.CategoryTheory.Sites.Sieves.Basic
 
 /-!
 # The affine étale site of an algebraic space

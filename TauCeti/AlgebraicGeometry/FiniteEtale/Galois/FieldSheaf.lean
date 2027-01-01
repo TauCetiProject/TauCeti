@@ -12,7 +12,6 @@ public import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Subcanonical
 
 import TauCeti.CategoryTheory.Sites.DenseSubsite.OneHypercoverDense
-import TauCeti.CategoryTheory.Sites.Sieves.Basic
 
 /-!
 # Étale sheaves on a field as sheaves on finite étale schemes

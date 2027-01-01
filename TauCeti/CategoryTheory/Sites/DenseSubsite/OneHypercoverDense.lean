@@ -29,9 +29,9 @@ are indexed by large types. If `K` has cofinal `w`-small covers, they can be ref
 ones: the members of a cofinal `w`-small family that factor through the image of `G` already
 cover.
 
-A subsite given by small covering families need not have finite limits. If the ambient site has
-finite limits, such a subsite can be replaced by its closure under finite limits, which is still
-essentially small.
+A subsite given by small covering families need not have finite limits. If the ambient site is
+locally `w`-small and has finite limits, such a subsite can be replaced by its closure under finite
+limits, which is still essentially `w`-small.
 
 ## Main declarations
 

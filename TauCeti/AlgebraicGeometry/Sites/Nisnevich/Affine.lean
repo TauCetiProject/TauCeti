@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.Sites.Nisnevich.Basic
 public import TauCeti.CategoryTheory.Abelian.GrothendieckAxioms.Sheaf
 
 import TauCeti.CategoryTheory.Sites.DenseSubsite.OneHypercoverDense
-import TauCeti.CategoryTheory.Sites.Sieves.Basic
 
 /-!
 # The affine Nisnevich site and Nisnevich sheafification
