@@ -64,10 +64,11 @@ For a cutoff `Y` in a linearly ordered floor ring, the integers `c` with `|c| < 
 interval `(-⌈Y⌉, ⌈Y⌉)` (`TauCeti.setOf_abs_intCast_lt_eq_Ioo`, with the membership form
 `TauCeti.mem_Ioo_neg_ceil_ceil_iff`). They are finitely many in any Archimedean lattice-ordered
 additive group with `1 ≠ 0` (`TauCeti.finite_setOf_abs_intCast_lt`). In any lattice-ordered
-additive group with `0 ≤ 1` they number at most `2 Y + 1` once `-1 ≤ 2 Y`
-(`TauCeti.ncard_setOf_abs_intCast_lt_le_two_nsmul_add_one`), hence in a ring at most `3 Y` once
-`Y ≥ 1` (`TauCeti.ncard_setOf_abs_intCast_lt_le`). This is the one-coefficient count behind boxes of
-integer polynomials with real coefficient bounds.
+additive group with `0 ≤ 1`, every finite set of integers `c` with `|c| ≤ Y` has at most `2 Y + 1`
+elements once `-1 ≤ 2 Y` (`Finset.cast_card_le_of_forall_abs_intCast_le`). Hence in a
+lattice-ordered ring there are at most `3 Y` integers with `|c| < Y` once `Y ≥ 1`, provided they are
+finitely many (`TauCeti.ncard_setOf_abs_intCast_lt_le`, whose `Set.ncard` is `0` otherwise). This is
+the one-coefficient count behind boxes of integer polynomials with real coefficient bounds.
 
 In any partially ordered additive group with `0 < 1`, the only integer in `(q - 1, q]` is `q`
 (`TauCeti.intCast_mem_Ioc_sub_one_iff`) and the only natural number in `(q, q + 1]` is `q + 1`
@@ -83,7 +84,8 @@ open scoped symmDiff
 namespace Finset
 
 /-- A finite set of integers whose pairwise differences are at most `d` has at most `d + 1`
-elements. -/
+elements, where `-1 ≤ d` (automatic when the set is nonempty). The inequality compares the image of
+`#s` in `R` with `d + 1`, so it says nothing if `1 = 0` in `R`. -/
 theorem cast_card_le_of_forall_sub_le {R : Type*} [AddCommGroupWithOne R] [Preorder R]
     [AddLeftMono R] [ZeroLEOneClass R] (s : Finset ℤ) {d : R} (hd : -1 ≤ d)
     (h : ∀ m ∈ s, ∀ n ∈ s, m ≤ n → (n : R) - m ≤ d) : (#s : R) ≤ d + 1 := by
@@ -95,6 +97,19 @@ theorem cast_card_le_of_forall_sub_le {R : Type*} [AddCommGroupWithOne R] [Preor
       have h1 : (1 : R) ≤ ((1 : ℤ) : R) + ((n - m - 1).toNat : R) := by
         simpa only [Int.cast_one] using le_add_of_nonneg_right (a := (1 : R)) hnonneg
       rwa [← Int.cast_natCast, ← Int.cast_add, hk, Int.cast_sub] at h1) h
+
+/-- A finite set of integers of absolute value at most `Y` has at most `2 Y + 1` elements, where
+`-1 ≤ 2 Y` (automatic when the set is nonempty).
+
+Like `Finset.cast_card_le_of_forall_sub_le`, this compares the image of `#s` in `K` with the bound,
+so it says nothing if `1 = 0` in `K`. It applies to every finite set of such integers, also when
+there are infinitely many of them in total. -/
+theorem cast_card_le_of_forall_abs_intCast_le {K : Type*} [AddCommGroupWithOne K] [Lattice K]
+    [AddLeftMono K] [ZeroLEOneClass K] (s : Finset ℤ) {Y : K} (hY : -1 ≤ 2 • Y)
+    (h : ∀ c ∈ s, |(c : K)| ≤ Y) : (#s : K) ≤ 2 • Y + 1 :=
+  s.cast_card_le_of_forall_sub_le hY fun m hm n hn _ ↦ by
+    rw [sub_eq_add_neg, two_nsmul]
+    exact add_le_add ((le_abs_self _).trans (h n hn)) ((neg_le_abs _).trans (h m hm))
 
 /-- Every finite set `s` of integers lies in the symmetric interval `[-n, n]` for
 `n = s.sup Int.natAbs`. -/
@@ -500,30 +515,28 @@ theorem finite_setOf_abs_intCast_lt {K : Type*} [AddCommGroupWithOne K] [Lattice
   · exact hbound (Or.inl rfl) (by simpa only [Int.cast_one] using h1)
   · exact hbound (Or.inr rfl) (by simpa only [Int.cast_neg, Int.cast_one] using h1)
 
-/-- For `-1 ≤ 2 Y`, there are at most `2 Y + 1` integers of absolute value less than `Y`, in any
-lattice-ordered additive group with `0 ≤ 1`. -/
-theorem ncard_setOf_abs_intCast_lt_le_two_nsmul_add_one {K : Type*} [AddCommGroupWithOne K]
-    [Lattice K] [AddLeftMono K] [ZeroLEOneClass K] {Y : K} (hY : -1 ≤ 2 • Y) :
-    ({c : ℤ | |(c : K)| < Y}.ncard : K) ≤ 2 • Y + 1 := by
-  by_cases hfin : {c : ℤ | |(c : K)| < Y}.Finite
-  · rw [Set.ncard_eq_toFinset_card _ hfin]
-    refine Finset.cast_card_le_of_forall_sub_le hfin.toFinset hY fun m hm n hn _ ↦ ?_
-    have hm' : |(m : K)| < Y := hfin.mem_toFinset.1 hm
-    have hn' : |(n : K)| < Y := hfin.mem_toFinset.1 hn
-    rw [sub_eq_add_neg, two_nsmul]
-    exact add_le_add ((le_abs_self _).trans hn'.le) ((neg_le_abs _).trans hm'.le)
-  · rw [Set.Infinite.ncard hfin, Nat.cast_zero]
-    simpa only [neg_add_cancel] using add_le_add_left hY 1
+/-- For `1 ≤ Y`, the number of integers of absolute value less than `Y` is at most `3 Y`, if there
+are finitely many of them, as is the case in Archimedean `K`
+(`TauCeti.finite_setOf_abs_intCast_lt`).
 
-/-- For `Y ≥ 1`, there are at most `3 Y` integers of absolute value less than `Y`. -/
+If there are infinitely many, as for `Y = X` in `ℤ[X]` ordered by the sign of the leading
+coefficient, then `Set.ncard` is `0` by convention and the inequality says nothing about them; in
+particular it does not imply finiteness. `Finset.cast_card_le_of_forall_abs_intCast_le` bounds every
+finite set of such integers in either case. -/
 theorem ncard_setOf_abs_intCast_lt_le {K : Type*} [NonAssocRing K] [Lattice K]
     [AddLeftMono K] [ZeroLEOneClass K] {Y : K} (hY : 1 ≤ Y) :
     ({c : ℤ | |(c : K)| < Y}.ncard : K) ≤ 3 * Y := by
-  have h2Y : -1 ≤ 2 • Y :=
-    (neg_nonpos.2 zero_le_one).trans (nsmul_nonneg (zero_le_one.trans hY) 2)
-  refine (ncard_setOf_abs_intCast_lt_le_two_nsmul_add_one h2Y).trans ?_
-  calc 2 • Y + 1 ≤ 2 • Y + Y := add_le_add_right hY _
-    _ = 3 * Y := by rw [← succ_nsmul]; simp
+  have hcard (s : Finset ℤ) (hs : ∀ c ∈ s, |(c : K)| < Y) : (#s : K) ≤ 3 * Y := by
+    have h2Y : -1 ≤ 2 • Y :=
+      (neg_nonpos.2 zero_le_one).trans (nsmul_nonneg (zero_le_one.trans hY) 2)
+    calc (#s : K) ≤ 2 • Y + 1 :=
+          s.cast_card_le_of_forall_abs_intCast_le h2Y fun c hc ↦ (hs c hc).le
+      _ ≤ 2 • Y + Y := add_le_add_right hY _
+      _ = 3 * Y := by rw [← succ_nsmul]; simp
+  obtain hfin | hinf := {c : ℤ | |(c : K)| < Y}.finite_or_infinite
+  · rw [Set.ncard_eq_toFinset_card _ hfin]
+    exact hcard _ fun c hc ↦ hfin.mem_toFinset.1 hc
+  · simpa [hinf.ncard] using hcard ∅
 
 end AbsIntCast
 
