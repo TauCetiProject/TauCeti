@@ -15,6 +15,7 @@ public import Mathlib.Topology.Maps.OpenQuotient
 public import TauCeti.Data.Setoid.Basic
 import Mathlib.Topology.ContinuousMap.Basic
 import Mathlib.Topology.Homeomorph.Quotient
+import TauCeti.Data.Set.Image
 
 /-!
 # Open quotient maps
@@ -32,7 +33,8 @@ The disjoint union of the members of an open cover maps to the space by an open 
 Every homeomorphism is an open quotient map (`IsHomeomorph.isOpenQuotientMap`), and discrete
 topologies descend along coinducing, quotient, and open quotient maps
 (`Topology.IsCoinducing.discreteTopology`, `Topology.IsQuotientMap.discreteTopology`,
-`IsOpenQuotientMap.discreteTopology`).
+`IsOpenQuotientMap.discreteTopology`). Quotient maps restrict over open subsets of their codomain,
+stated for a commutative square (`Topology.IsQuotientMap.of_isOpenMap_of_injective`).
 
 For a `Setoid X`, coordinate swap gives an involutive homeomorphism `Setoid.swapHomeomorph` of its
 graph `{q : X × X // r q.1 q.2}`, making openness and the generalizing property symmetric between
@@ -111,6 +113,23 @@ theorem Topology.IsQuotientMap.discreteTopology [DiscreteTopology X]
 theorem IsOpenQuotientMap.discreteTopology [DiscreteTopology X]
     (hπ : IsOpenQuotientMap π) : DiscreteTopology Y :=
   hπ.isQuotientMap.discreteTopology
+
+/-- **A quotient map restricts to a quotient map over an open subset of its codomain.** In a
+commutative square `j ∘ p' = p ∘ i` with `p` a quotient map, `p'` continuous, `i` open and `j`
+continuous and injective, if the range of `i` contains the preimage under `p` of the range of `j`,
+then `p'` is a quotient map. For subspaces this is `Topology.IsQuotientMap.restrictPreimage_isOpen`.
+-/
+theorem Topology.IsQuotientMap.of_isOpenMap_of_injective {X' Y' : Type*} [TopologicalSpace X']
+    [TopologicalSpace Y'] {p' : X' → Y'} {i : X' → X} {j : Y' → Y} (hπ : IsQuotientMap π)
+    (hp' : Continuous p') (hi : IsOpenMap i) (hj : Continuous j) (hj' : Function.Injective j)
+    (hsq : ∀ x, j (p' x) = π (i x)) (hrange : π ⁻¹' range j ⊆ range i) : IsQuotientMap p' := by
+  refine ⟨isCoinducing_iff.2 fun W ↦ ⟨fun hW ↦ ?_, fun hW ↦ hW.preimage hp'⟩, fun y ↦ ?_⟩
+  · have := hπ.isOpen_preimage.1
+      ((hj'.preimage_image_eq_image_preimage hsq hrange W).symm ▸ hi _ hW)
+    simpa only [preimage_image_eq _ hj'] using this.preimage hj
+  · obtain ⟨x, hx⟩ := hπ.surjective (j y)
+    obtain ⟨x, rfl⟩ := hrange ⟨y, hx.symm⟩
+    exact ⟨x, hj' ((hsq x).trans hx)⟩
 
 namespace Setoid
 

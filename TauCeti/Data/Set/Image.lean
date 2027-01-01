@@ -14,6 +14,8 @@ import Mathlib.Data.Quot
 This file contains elementary lemmas about images of sets under composed functions and preimages
 under an injective function. A function whose range is contained in the range of an injection
 factors uniquely through it (`Function.Injective.existsUnique_comp_eq_of_range_subset`).
+In a commutative square, taking the image along an injective side commutes with taking the preimage
+along the other sides (`Function.Injective.preimage_image_eq_image_preimage`).
 The complement of the range of the inclusion `Subtype.val : sᶜ → α` is `s`
 (`Set.compl_range_subtypeVal_compl`): this is how a closed boundary `s` of a space is recovered
 from the inclusion of the open part `sᶜ`.
@@ -87,6 +89,20 @@ theorem preimage_range_comp (hf : Injective f) (g : α → β) : f ⁻¹' range 
 /-- The fibre of an injective function `f` over `f a` is `{a}`. -/
 theorem preimage_singleton (hf : Injective f) (a : β) : f ⁻¹' {f a} = {a} := by
   rw [← image_singleton, hf.preimage_image]
+
+/-- In a commutative square `f ∘ p' = p ∘ i` with `f` injective, for which the range of `i` contains
+the preimage under `p` of the range of `f`, the preimage of the image of `s` is the image of the
+preimage of `s`. -/
+theorem preimage_image_eq_image_preimage {δ : Type*} {p : δ → γ} {p' : α → β} {i : α → δ}
+    (hf : Injective f) (hsq : ∀ x, f (p' x) = p (i x)) (hrange : p ⁻¹' range f ⊆ range i)
+    (s : Set β) : p ⁻¹' (f '' s) = i '' (p' ⁻¹' s) := by
+  ext x
+  refine ⟨?_, ?_⟩
+  · rintro ⟨y, hy, hyx⟩
+    obtain ⟨x, rfl⟩ := hrange ⟨y, hyx⟩
+    exact ⟨x, (hf (hyx.trans (hsq x).symm) ▸ hy : p' x ∈ s), rfl⟩
+  · rintro ⟨x, hx, rfl⟩
+    exact ⟨p' x, hx, hsq x⟩
 
 end Function.Injective
 
