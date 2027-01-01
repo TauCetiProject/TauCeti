@@ -7,7 +7,10 @@ module
 
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.Polynomial.Basic
+import Mathlib.Algebra.MvPolynomial.Polynomial
 import TauCeti.Algebra.Polynomial.BigOperators
+import TauCeti.Algebra.Polynomial.Eval.IntCast
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
 # Top coefficients along polynomial curves
@@ -16,6 +19,9 @@ Substituting polynomials of degree at most `d` into a polynomial of total degree
 `k` gives a polynomial of degree at most `k * d`. For positive `d` the coefficient at this
 bound depends only on the degree-`k` homogeneous component and the degree-`d` coefficients
 of the coordinates. In particular it is constant in a family with fixed leading vector.
+If the leading vector is `r • a` and the value at every large integer `n` is `n ^ (k * d) * c`, it
+follows that `c` is `r ^ k` times the value of the degree-`k` homogeneous component at `a`
+(`MvPolynomial.eq_pow_mul_eval₂_homogeneousComponent_of_eval₂_eq`).
 
 This generalizes the affine-line argument of
 `MvPolynomial.coeff_eval₂_C_add_C_mul_X_of_totalDegree_le`.
@@ -59,5 +65,26 @@ theorem coeff_eval₂Hom_C_comp_of_totalDegree_le (p : MvPolynomial σ R) (φ : 
     exact Polynomial.coeff_eq_zero_of_natDegree_lt
       (((monomial m (p.coeff m)).natDegree_eval₂Hom_C_comp_le φ g hg).trans_lt
         (Nat.mul_lt_mul_of_pos_right ((totalDegree_monomial_le _ _).trans_lt hlt) hd))
+
+/-- **Scaling along a curve.** Let `p` have total degree at most `k`, and let `g` be a polynomial
+curve of degree at most `d > 0` whose coefficient vector in degree `d` is `r • a`. If `p` takes the
+value `n ^ (k * d) * c` at `g n` for all large integers `n`, then `c` is `r ^ k` times the value at
+`a` of the homogeneous component of `p` of degree `k`. In a family of such curves with the same `a`,
+the number `c` is therefore a fixed multiple of `r ^ k`. -/
+theorem eq_pow_mul_eval₂_homogeneousComponent_of_eval₂_eq {S : Type*} [CommRing S] [HasUniqueDiv S]
+    (p : MvPolynomial σ R) (φ : R →+* S) (g : σ → Polynomial S) (hg : ∀ i, (g i).natDegree ≤ d)
+    (hd : 0 < d) (hp : p.totalDegree ≤ k) {a : σ → S} {r c : S} (ha : ∀ i, (g i).coeff d = r * a i)
+    {N : ℤ} (h : ∀ n : ℤ, N ≤ n → eval₂ φ (fun i ↦ (g i).eval (n : S)) p = n ^ (k * d) * c) :
+    c = r ^ k * eval₂ φ a (homogeneousComponent k p) := by
+  have hcurve : eval₂Hom (Polynomial.C.comp φ) g p = .C c * .X ^ (k * d) := by
+    refine Polynomial.eq_of_forall_ge_intCast_eval_eq (N := N) fun n hn ↦ ?_
+    have hC : (Polynomial.evalRingHom (n : S)).comp (Polynomial.C.comp φ) = φ :=
+      RingHom.ext fun _ ↦ Polynomial.eval_C
+    rw [coe_eval₂Hom, polynomial_eval_eval₂, hC, h n hn, Polynomial.eval_C_mul,
+      Polynomial.eval_X_pow, mul_comm]
+  have hcoeff := p.coeff_eval₂Hom_C_comp_of_totalDegree_le φ g hg hd hp
+  rw [hcurve, Polynomial.coeff_C_mul_X_pow, ite_eq_left rfl] at hcoeff
+  simp only [ha] at hcoeff
+  rw [hcoeff, (p.homogeneousComponent_isHomogeneous k).eval₂_const_mul]
 
 end MvPolynomial

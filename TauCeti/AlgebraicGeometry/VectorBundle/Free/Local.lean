@@ -47,10 +47,8 @@ theorem exists_mem_nonempty_restrict_tensor_iso {X : Scheme.{u}} (E : FiniteLoca
   let V : X.Opens := 𝟙 X ⁻¹ᵁ U
   let F := free X (ULift.{u} (Fin r))
   let i : E.obj.restrict V.ι ≅ F.obj.restrict V.ι :=
-    (restrictFunctorIsoPullback V.ι).app E.obj ≪≫ eqToIso (pullback_obj_obj V.ι E).symm ≪≫
-      eqToIso (ObjectProperty.ι_obj _).symm ≪≫
-      (isFiniteLocallyFree _).ι.mapIso (e ≪≫ (pullbackFreeIso V.ι _).symm) ≪≫
-      eqToIso (ObjectProperty.ι_obj _) ≪≫ eqToIso (pullback_obj_obj V.ι F) ≪≫
+    (restrictFunctorIsoPullback V.ι).app E.obj ≪≫
+      asIso (toModuleHom (e ≪≫ (pullbackFreeIso V.ι _).symm).hom) ≪≫
       ((restrictFunctorIsoPullback V.ι).app F.obj).symm
   exact ⟨V, hU, ⟨(asIso (Functor.LaxMonoidal.μ (restrictFunctor V.ι) _ M)).symm ≪≫
     whiskerRightIso i _ ≪≫ asIso (Functor.LaxMonoidal.μ (restrictFunctor V.ι) _ M)⟩⟩

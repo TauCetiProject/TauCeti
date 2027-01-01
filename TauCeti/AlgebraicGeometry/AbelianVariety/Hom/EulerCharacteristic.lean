@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Degree
 public import TauCeti.AlgebraicGeometry.Cohomology.EulerCharacteristic.Twist
 import TauCeti.AlgebraicGeometry.AbelianVariety.Dimension.Zero
+import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Dimension
 import TauCeti.AlgebraicGeometry.AbelianVariety.PoincareReducibility
 import TauCeti.AlgebraicGeometry.GroupScheme.Isogeny.EulerCharacteristic
 
@@ -18,15 +19,18 @@ For a homomorphism `f : A ⟶ B` of abelian varieties over a field with `dim B �
 `χ(A, f^* M) = deg f · χ(B, M)` for every coherent `𝒪_B`-module `M`, where `deg f = 0` if `f` is not
 an isogeny.
 
-For an isogeny this is the formula for isogenies of group schemes. If `f` is not an isogeny, then by
-Poincaré reducibility there is an isogeny `e` of `A` of degree different from one with `f ∘ e = f`.
-Hence `χ(A, f^* M) = χ(A, e^* f^* M) = deg e · χ(A, f^* M)`, so that `χ(A, f^* M) = 0`.
+For an isogeny this is the formula for isogenies of group schemes. If `f` is not an isogeny, then it
+is not finite, and by Poincaré reducibility there is an isogeny `e` of `A` of degree different from
+one with `f ∘ e = f`. Hence `χ(A, f^* M) = χ(A, e^* f^* M) = deg e · χ(A, f^* M)`, so that
+`χ(A, f^* M) = 0`.
 
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.AbelianVariety.twistedEulerChar_pullback_toSchemeHom`:
   `χ(A, f^* M) = deg f · χ(B, M)`, with the case `M = 𝒪_B`
   `TauCeti.AlgebraicGeometry.AbelianVariety.twistedEulerChar_trivial_pullback_toSchemeHom`.
+* `TauCeti.AlgebraicGeometry.AbelianVariety.twistedEulerChar_pullback_toSchemeHom_of_not_isFinite`:
+  `χ(A, f^* M) = 0` if `f` is not finite, without the hypothesis on the dimensions.
 * `TauCeti.AlgebraicGeometry.AbelianVariety.lengthEulerChar_trivial_eq_zero`: `χ(A, 𝒪_A) = 0` if
   `dim A > 0`.
 
@@ -63,27 +67,20 @@ private theorem IsIsogeny.twistedEulerChar_pullback {f : A ⟶ B} (hf : IsIsogen
   @GroupScheme.IsogenyOfDegree.twistedEulerChar_pullback _ _ _ _ _ _ hf.isogenyOfDegree_deg
     B.isProper M ‹_› c
 
-/-- **Euler characteristics and homomorphisms.** For a homomorphism `f : A ⟶ B` of abelian varieties
-with `dim B ≤ dim A`, `χ(A, f^* (M ⊗ c)) = deg f · χ(B, M ⊗ c)` for every coherent `𝒪_B`-module `M`
-and every line-bundle class `c` on `B`. If `f` is not an isogeny, both sides vanish. The hypothesis
-on the dimensions is needed: for `f : 0 ⟶ B` with `B` of positive dimension and `M = 𝒪_B`, the left
-side is one and `deg f = 0`. -/
-theorem twistedEulerChar_pullback_toSchemeHom (f : A ⟶ B) (hdim : B.dim ≤ A.dim)
-    (M : B.toScheme.Modules) [M.IsFinitePresentation] (c : LineBundleClass B.toScheme) :
+/-- For a homomorphism `f : A ⟶ B` of abelian varieties that is not finite,
+`χ(A, f^* (M ⊗ c)) = 0` for every coherent `𝒪_B`-module `M` and every line-bundle class `c` on `B`,
+whatever the dimensions of `A` and `B`. -/
+theorem twistedEulerChar_pullback_toSchemeHom_of_not_isFinite (f : A ⟶ B)
+    (hf : ¬ IsFinite (Hom.toSchemeHom f)) (M : B.toScheme.Modules) [M.IsFinitePresentation]
+    (c : LineBundleClass B.toScheme) :
     let _ : A.toScheme.Over (Spec (.of K)) := ⟨A.toOver.hom⟩
-    let _ : B.toScheme.Over (Spec (.of K)) := ⟨B.toOver.hom⟩
     twistedEulerChar K ((Scheme.Modules.pullback (Hom.toSchemeHom f)).obj M)
-        (LineBundleClass.pullback (Hom.toSchemeHom f) c) =
-      deg f * twistedEulerChar K M c := by
+        (LineBundleClass.pullback (Hom.toSchemeHom f) c) = 0 := by
   let _ : A.toScheme.Over (Spec (.of K)) := ⟨A.toOver.hom⟩
-  let _ : B.toScheme.Over (Spec (.of K)) := ⟨B.toOver.hom⟩
   dsimp only
-  by_cases hf : IsIsogeny f
-  · exact hf.twistedEulerChar_pullback M c
-  rw [(deg_eq_zero_iff f).mpr hf, Nat.cast_zero, zero_mul]
   -- Compare the Euler characteristics of `f^* M` and of `e^* f^* M ≅ f^* M` for an isogeny `e` of
   -- degree different from one with `f ∘ e = f`.
-  obtain ⟨e, he, hdeg, hef⟩ := exists_isIsogeny_deg_ne_one_comp_eq_self f hdim hf
+  obtain ⟨e, he, hdeg, hef⟩ := exists_isIsogeny_deg_ne_one_comp_eq_self f hf
   replace hef : Hom.toSchemeHom e ≫ Hom.toSchemeHom f = Hom.toSchemeHom f := by
     rw [← Hom.toSchemeHom_comp, hef]
   have h := he.twistedEulerChar_pullback ((Scheme.Modules.pullback (Hom.toSchemeHom f)).obj M)
@@ -97,6 +94,25 @@ theorem twistedEulerChar_pullback_toSchemeHom (f : A ⟶ B) (hdim : B.dim ≤ A.
   rw [LineBundleClass.pullback_comp, twistedEulerChar_congr i, hef] at h
   by_contra h₀
   exact hdeg (by exact_mod_cast (mul_eq_right₀ h₀).mp h.symm)
+
+/-- **Euler characteristics and homomorphisms.** For a homomorphism `f : A ⟶ B` of abelian varieties
+with `dim B ≤ dim A`, `χ(A, f^* (M ⊗ c)) = deg f · χ(B, M ⊗ c)` for every coherent `𝒪_B`-module `M`
+and every line-bundle class `c` on `B`. If `f` is not an isogeny, both sides vanish. The hypothesis
+on the dimensions is needed: for `f : 0 ⟶ B` with `B` of positive dimension and `M = 𝒪_B`, the left
+side is one and `deg f = 0`. -/
+theorem twistedEulerChar_pullback_toSchemeHom (f : A ⟶ B) (hdim : B.dim ≤ A.dim)
+    (M : B.toScheme.Modules) [M.IsFinitePresentation] (c : LineBundleClass B.toScheme) :
+    let _ : A.toScheme.Over (Spec (.of K)) := ⟨A.toOver.hom⟩
+    let _ : B.toScheme.Over (Spec (.of K)) := ⟨B.toOver.hom⟩
+    twistedEulerChar K ((Scheme.Modules.pullback (Hom.toSchemeHom f)).obj M)
+        (LineBundleClass.pullback (Hom.toSchemeHom f) c) =
+      deg f * twistedEulerChar K M c := by
+  dsimp only
+  by_cases hf : IsIsogeny f
+  · exact hf.twistedEulerChar_pullback M c
+  rw [(deg_eq_zero_iff f).mpr hf, Nat.cast_zero, zero_mul]
+  exact twistedEulerChar_pullback_toSchemeHom_of_not_isFinite f
+    (fun _ ↦ hf (isIsogeny_of_isFinite f hdim)) M c
 
 /-- The case `M = 𝒪_B` of `twistedEulerChar_pullback_toSchemeHom`: for a homomorphism `f : A ⟶ B` of
 abelian varieties with `dim B ≤ dim A`, `χ(A, f^* c) = deg f · χ(B, c)` for every line-bundle class

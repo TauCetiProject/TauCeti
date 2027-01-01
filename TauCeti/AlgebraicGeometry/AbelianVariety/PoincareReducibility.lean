@@ -53,8 +53,8 @@ It follows that `Hom(A, B) = 0` exactly when `Hom(B, A) = 0`
 homomorphism to `A × B` that is surjective onto both factors is surjective
 (`TauCeti.AlgebraicGeometry.AbelianVariety.surjective_toSchemeHom_of_forall_eq_one`).
 
-If a homomorphism `f : A ⟶ B` with `dim B ≤ dim A` is not an isogeny, then `f ∘ e = f` for an
-isogeny `e` of `A` of degree different from one
+If a homomorphism `f : A ⟶ B` is not finite, then `f ∘ e = f` for an isogeny `e` of `A` of degree
+different from one
 (`TauCeti.AlgebraicGeometry.AbelianVariety.exists_isIsogeny_deg_ne_one_comp_eq_self`).
 
 ## The proof
@@ -394,10 +394,10 @@ theorem surjective_toSchemeHom_of_forall_eq_one {S T : AbelianVariety K} (hST : 
 
 /-! ### Isogenies fixing a homomorphism -/
 
-/-- If `f : A ⟶ B` is not an isogeny and `dim B ≤ dim A`, there is an endomorphism `v ≠ 0` of `A`
-with `f ∘ v = 0` and `v² = n v`, where `n` can be taken with `|1 + n| ≥ 2`. -/
-private theorem exists_comp_eq_one_and_comp_self_eq (f : A ⟶ B) (hdim : B.dim ≤ A.dim)
-    (hf : ¬ IsIsogeny f) :
+/-- If `f : A ⟶ B` is not finite, there is an endomorphism `v ≠ 0` of `A` with `f ∘ v = 0` and
+`v² = n v`, where `n` can be taken with `|1 + n| ≥ 2`. -/
+private theorem exists_comp_eq_one_and_comp_self_eq (f : A ⟶ B)
+    (hf : ¬ IsFinite (Hom.toSchemeHom f)) :
     ∃ (v : A ⟶ A) (n : ℤ), 2 ≤ (1 + n).natAbs ∧ v ≠ 1 ∧ v ≫ f = 1 ∧ v ≫ v = v ≫ mulBy A n := by
   let p := toImage f
   have hp : p ≫ imageι f = f := toImage_imageι f
@@ -408,11 +408,13 @@ private theorem exists_comp_eq_one_and_comp_self_eq (f : A ⟶ B) (hdim : B.dim 
   have hv : (mulBy A (3 * n) / (p ≫ mulBy _ 3 ≫ s)) ≫ p = 1 := by
     rw [Hom.div_comp, Category.assoc, hs', mulBy_comp, div_self']
   refine ⟨mulBy A (3 * n) / (p ≫ mulBy _ 3 ≫ s), 3 * n, by lia, fun h ↦ hf ?_, ?_, ?_⟩
-  · -- If `v = 0`, then `p` is an isogeny, and so is the inclusion of `f(A)` in `B`.
+  · -- If `v = 0`, then `p` is an isogeny, so `f`, its composite with a closed immersion, is finite.
     have h₁ : IsIsogeny (p ≫ mulBy _ 3 ≫ s) :=
       div_eq_one.mp h ▸ isIsogeny_mulBy A (mul_ne_zero three_ne_zero hn)
     have h₂ : IsIsogeny p := ((isIsogeny_comp_iff _ _ (dim_le_of_surjective p)).mp h₁).1
-    exact hp ▸ h₂.comp (isIsogeny_of_isFinite _ (hdim.trans_eq h₂.dim_eq))
+    have := h₂.isFinite
+    rw [← hp, Hom.toSchemeHom_comp]
+    infer_instance
   · simpa only [Category.assoc, hp, Hom.one_comp] using congrArg (· ≫ imageι f) hv
   · rw [Hom.comp_div, reassoc_of% hv, Hom.one_comp, div_one]
 
@@ -456,11 +458,11 @@ private theorem isIsogeny_id_mul_and_deg_ne_one {v : A ⟶ A} {n : ℤ} (hn : 2 
     exact_mod_cast hd
   rw [← toImage_imageι v, ((isZero_iff_dim_eq_zero _).mpr hd₀).eq_of_src (imageι v) 1, Hom.comp_one]
 
-/-- If a homomorphism `f : A ⟶ B` with `dim B ≤ dim A` is not an isogeny, then `f ∘ e = f` for an
+/-- If a homomorphism `f : A ⟶ B` of abelian varieties is not finite, then `f ∘ e = f` for an
 isogeny `e` of `A` whose degree is not one. -/
-theorem exists_isIsogeny_deg_ne_one_comp_eq_self (f : A ⟶ B) (hdim : B.dim ≤ A.dim)
-    (hf : ¬ IsIsogeny f) : ∃ e : A ⟶ A, IsIsogeny e ∧ deg e ≠ 1 ∧ e ≫ f = f := by
-  obtain ⟨v, n, hn, hv₁, hvf, hv⟩ := exists_comp_eq_one_and_comp_self_eq f hdim hf
+theorem exists_isIsogeny_deg_ne_one_comp_eq_self (f : A ⟶ B)
+    (hf : ¬ IsFinite (Hom.toSchemeHom f)) : ∃ e : A ⟶ A, IsIsogeny e ∧ deg e ≠ 1 ∧ e ≫ f = f := by
+  obtain ⟨v, n, hn, hv₁, hvf, hv⟩ := exists_comp_eq_one_and_comp_self_eq f hf
   obtain ⟨he, hdeg⟩ := isIsogeny_id_mul_and_deg_ne_one hn hv₁ hv
   exact ⟨_, he, hdeg, by rw [Hom.mul_comp, hvf, Category.id_comp, _root_.mul_one]⟩
 

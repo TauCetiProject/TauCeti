@@ -7,13 +7,10 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Basic
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Basic
-import Mathlib.Algebra.MvPolynomial.Polynomial
-import TauCeti.Algebra.Polynomial.Eval.IntCast
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.Degree
-import TauCeti.AlgebraicGeometry.AbelianVariety.EulerCharacteristic
+import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.EulerCharacteristic
 import TauCeti.AlgebraicGeometry.AbelianVariety.PullbackMulBy
 import TauCeti.RingTheory.MvPolynomial.Evaluation.Curve
-import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
 # The Riemann–Roch theorem for abelian varieties
@@ -100,23 +97,13 @@ private theorem exists_forall_eq_pow_mul_of_eval_eq {p : MvPolynomial (Fin 2) �
     fin_cases i <;> simp only [γ] <;> dsimp <;> compute_degree
   have hγ₂ (i : Fin 2) : (γ i).coeff 2 = m * (1 / 2) := by
     fin_cases i <;> simp [γ, Polynomial.coeff_X] <;> ring
-  have hcurve : MvPolynomial.eval₂Hom (Polynomial.C.comp (.id ℚ)) γ p =
-      .C (F m) * .X ^ (g * 2) := by
-    refine Polynomial.eq_of_forall_ge_intCast_eval_eq (N := 0) fun n _ ↦ ?_
-    have hγn : (fun i ↦ (γ i).eval (n : ℚ)) =
-        ![(m : ℚ) / 2 * (n ^ 2 + n), (m : ℚ) / 2 * (n ^ 2 - n)] := by
-      funext i
-      fin_cases i <;> simp [γ]
-    have hC : (Polynomial.evalRingHom (n : ℚ)).comp (Polynomial.C.comp (.id ℚ)) = .id ℚ :=
-      RingHom.ext fun _ ↦ Polynomial.eval_C
-    simp only [MvPolynomial.coe_eval₂Hom, MvPolynomial.polynomial_eval_eval₂, hC, hγn,
-      MvPolynomial.eval₂_id, hF, Polynomial.eval_C_mul, Polynomial.eval_X_pow]
-    exact mul_comm _ _
-  -- Compare the coefficients of `n^{2g}`.
-  have h := p.coeff_eval₂Hom_C_comp_of_totalDegree_le (RingHom.id ℚ) γ hγ two_pos hp
-  rw [hcurve, Polynomial.coeff_C_mul_X_pow, ite_eq_left rfl] at h
-  simp only [hγ₂] at h
-  rw [h, (p.homogeneousComponent_isHomogeneous g).eval₂_const_mul]
+  refine p.eq_pow_mul_eval₂_homogeneousComponent_of_eval₂_eq (.id ℚ) γ hγ two_pos hp hγ₂ (N := 0)
+    fun n _ ↦ ?_
+  have hγn : (fun i ↦ (γ i).eval (n : ℚ)) =
+      ![(m : ℚ) / 2 * (n ^ 2 + n), (m : ℚ) / 2 * (n ^ 2 - n)] := by
+    funext i
+    fin_cases i <;> simp [γ]
+  rw [hγn, MvPolynomial.eval₂_id, hF]
 
 /-- On an abelian variety of dimension `g`, the function `m ↦ χ(A, c^m)` is a multiple of `m^g`. -/
 private theorem exists_forall_twistedEulerChar_trivial_zpow_eq (A : AbelianVariety K) {g : ℕ}
@@ -170,24 +157,25 @@ theorem twistedEulerChar_trivial_inv (A : AbelianVariety K) {g : ℕ} (hg : A.di
 
 /-- **The Riemann–Roch theorem for abelian varieties.** On an abelian variety `A` of dimension `g`
 over a field, `(c^g) = g! · χ(A, c)` for every line-bundle class `c`, where the self-intersection
-number `(c^g)` of `c` is the numerical intersection number of `g` copies of `c`. -/
+number `(c^g)` of `c` is the numerical intersection number of `g` copies of `c`, indexed by any
+finite type `I` with `g` elements. -/
 theorem eulerIntersectionNumber_const_eq_factorial_mul_twistedEulerChar (A : AbelianVariety K)
-    {g : ℕ} (hg : A.dim = g) (c : LineBundleClass A.toScheme) :
+    {I : Type*} [Fintype I] (hI : A.dim = Fintype.card I) (c : LineBundleClass A.toScheme) :
     let _ : A.toScheme.Over (Spec (.of K)) := ⟨A.toOver.hom⟩
-    eulerIntersectionNumber K (fun _ : Fin g ↦ c) =
-      g ! * twistedEulerChar K (InvertibleSheaf.trivial A.toScheme).obj c := by
+    eulerIntersectionNumber K (fun _ : I ↦ c) =
+      (Fintype.card I)! * twistedEulerChar K (InvertibleSheaf.trivial A.toScheme).obj c := by
   let _ : A.toScheme.Over (Spec (.of K)) := ⟨A.toOver.hom⟩
   dsimp only
-  have hpow (n : ℕ) := A.twistedEulerChar_trivial_zpow hg c n
+  have hpow (n : ℕ) := A.twistedEulerChar_trivial_zpow hI c n
   dsimp only at hpow
   -- The polynomial of Snapper's theorem is `χ(A, c) X^g`.
-  have h : (LineBundleClass.eulerIntersectionNumber K (fun _ : Fin g ↦ c) : ℚ) = _ :=
+  have h : (LineBundleClass.eulerIntersectionNumber K (fun _ : I ↦ c) : ℚ) = _ :=
     LineBundleClass.coe_eulerIntersectionNumber_const_eq_factorial_mul_coeff K
       (Polynomial.natDegree_C_mul_X_pow_le (twistedEulerChar K _ c : ℚ) _) fun n _ ↦ by
-        rw [← zpow_natCast, hpow, Polynomial.eval_C_mul, Polynomial.eval_X_pow, Fintype.card_fin]
+        rw [← zpow_natCast, hpow, Polynomial.eval_C_mul, Polynomial.eval_X_pow]
         push_cast
         ring
-  rw [Polynomial.coeff_C_mul_X_pow, ite_eq_left rfl, Fintype.card_fin] at h
+  rw [Polynomial.coeff_C_mul_X_pow, ite_eq_left rfl] at h
   exact_mod_cast h
 
 end TauCeti.AlgebraicGeometry.AbelianVariety
