@@ -426,6 +426,26 @@ theorem _root_.TauCeti.automorphyOrbitRel_iff {q q' : E × F} :
   rw [TauCeti.linearCocycleMulAction_smul, Prod.ext_iff]
   simp only [LinearMap.toAddMonoidHom_coe, ContinuousLinearMap.coe_coe]
 
+omit [TopologicalSpace E] in
+/-- Passing to orbits preserves distinct vectors over a chosen lift if and only if its
+whole point stabilizer acts trivially. This test also applies to nonfree effective actions. -/
+theorem _root_.TauCeti.injective_automorphyOrbitRel_mk_iff (y : E) :
+    Function.Injective (fun v : F ↦ Quotient.mk (TauCeti.automorphyOrbitRel E J) (y, v)) ↔
+      ∀ g ∈ MulAction.stabilizer G y, J g y = 1 := by
+  constructor
+  · intro hinj g hg
+    apply Units.ext
+    ext v
+    rw [Units.val_one, one_apply_eq_self]
+    apply Eq.symm
+    apply hinj
+    exact Quotient.sound ((TauCeti.automorphyOrbitRel_iff J).2
+      ⟨g, MulAction.mem_stabilizer_iff.mp hg, rfl⟩)
+  · intro h v w hvw
+    obtain ⟨g, hg, he⟩ := (TauCeti.automorphyOrbitRel_iff J).1 (Quotient.exact hvw)
+    simpa only [h g (MulAction.mem_stabilizer_iff.mpr hg), Units.val_one,
+      one_apply_eq_self] using he
+
 /-- The orbit relation is the kernel of `E × F → E ×_G F`. -/
 theorem automorphyOrbitRel_eq_ker :
     TauCeti.automorphyOrbitRel E J = Setoid.ker (hp.automorphyMk J hJ) :=
