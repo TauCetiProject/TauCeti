@@ -23,11 +23,18 @@ a comparison homomorphism `R[It,t⁻¹] → S[Jt,t⁻¹]`. If `f` is surjective 
 the affine deformation to the normal cone of a closed subscheme maps into the
 ambient deformation space by a closed immersion.
 
+The comparison preserves the deformation parameter `t⁻¹`, so it descends to
+`specialFiberMap` on the quotients by `t⁻¹`. Under the symbol isomorphisms,
+this map agrees with `AssociatedGraded.map`.
+
 ## Main declarations
 
 * `Ideal.extendedReesAlgebra.map`: the comparison homomorphism.
 * `Ideal.extendedReesAlgebra.map_surjective`: it is surjective if `f` is surjective and `J` is the
   image ideal of `I`.
+* `Ideal.extendedReesAlgebra.specialFiberMap`: the induced map on special-fibre coordinate rings.
+* `Ideal.extendedReesAlgebra.quotientEquivAssociatedGraded_specialFiberMap`: the induced map
+  agrees with the associated-graded comparison under the symbol isomorphisms.
 
 ## References
 

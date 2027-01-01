@@ -33,8 +33,9 @@ then so is `A' → ∏ Pᵢ`. Injectivity follows from faithful flatness. For su
 the idempotents of `A` lifting the unit vectors of `∏ Bᵢ` glue the preimages of the components.
 
 A pushout is generated as a ring by the images of its two components. If an ideal of `B` is the
-extension of an ideal `P` of `A`, the square `A → B`, `A ⧸ P → B ⧸ P B` is also a pushout. The
-cobase change of a localization at a submonoid `M` is the localization at the image of `M`.
+extension of an ideal `P` of `A`, the square `A → B`, `A ⧸ P → B ⧸ P B` is also a pushout. This
+quotient comparison is `CommRingCat.isPushout_quotient`. The cobase change of a localization at a
+submonoid `M` is the localization at the image of `M`.
 
 ## Main statements
 
