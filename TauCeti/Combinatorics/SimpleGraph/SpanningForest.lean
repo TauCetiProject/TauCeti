@@ -109,6 +109,11 @@ theorem Connected.isSpanningForest_iff_le_and_isTree (hG : G.Connected) :
   exact ⟨fun h ↦ ⟨h.prop.1, (hG.maximal_le_isAcyclic_iff_isTree h.prop.1).mp h⟩,
     fun h ↦ (hG.maximal_le_isAcyclic_iff_isTree h.1).mpr h.2⟩
 
+/-- The spanning forests of the complete graph on a nonempty vertex type are the trees. -/
+@[simp]
+theorem isSpanningForest_top_iff [Nonempty V] : F.IsSpanningForest ⊤ ↔ F.IsTree :=
+  connected_top.isSpanningForest_iff_le_and_isTree.trans (and_iff_right le_top)
+
 namespace IsSpanningForest
 
 /-- A spanning forest contained in another spanning forest of the same graph equals it. -/
