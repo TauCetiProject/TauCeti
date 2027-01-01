@@ -21,11 +21,11 @@ inequality with exponents `1 / t` and `1 / (1 - t)` to the sum over each dynamic
 of the combined potential at `x` is
 `exp (birkhoffSum T φ n x) ^ t * exp (birkhoffSum T ψ n x) ^ (1 - t)`.
 
-The hypotheses exclude only the indeterminate sum `⊤ + ⊥` on the right, where the pressure of
-one potential grows faster than any exponential and that of the other decays faster. When one
-pressure is `⊤` with a positive coefficient and the other is not `⊥`, the right-hand side is `⊤`.
-For `t = 0` and `t = 1` the right-hand side is the pressure with coefficient `1`, whatever the other
-one is, because `0 * ⊤ = 0` in `EReal`.
+For every `t`, the hypotheses exclude the case that one pressure is `⊤` and the other `⊥`. Only for
+`0 < t < 1` does this case give the indeterminate sum `⊤ + ⊥` on the right. When one pressure is `⊤`
+with a positive coefficient and the other is not `⊥`, the right-hand side is `⊤`. For `t = 0` and
+`t = 1` the right-hand side is the pressure with coefficient `1`, whatever the other one is, because
+`0 * ⊤ = 0` and `0 * ⊥ = 0` in `EReal`.
 
 ## Main results
 
