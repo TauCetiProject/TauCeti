@@ -62,6 +62,25 @@ theorem contDiff_cubeFormMode (I : powersetCard ι k) (m : ι → ℕ) {r : With
   unfold cubeFormMode
   fun_prop
 
+/-- A zero frequency in a sine direction makes the entire form vanish. -/
+theorem cubeFormMode_eq_zero_of_frequency_eq_zero {I : powersetCard ι k} {m : ι → ℕ} {i : ι}
+    (hi : i ∉ I.val) (hm : m i = 0) : cubeFormMode I m = 0 := by
+  funext x
+  simp [cubeFormMode_def, cubeMixedMode_eq_zero_of_frequency_eq_zero hi hm]
+
+/-- The coordinate derivative switches the scalar factor on one axis and leaves the
+coordinate covector unchanged. -/
+theorem fderiv_cubeFormMode_apply_basisFun (I : powersetCard ι k) (m : ι → ℕ) (x : E) (i : ι) :
+    fderiv ℝ (cubeFormMode I m) x (e i) =
+      ((if i ∈ I.val then -(m i * Real.pi) else m i * Real.pi) *
+        cubeMixedMode (I.val ∆ {i}) m x) • alternatingFormEquiv E k
+          (ιMulti ℝ k (e ∘ powersetCard.ofFinEmbEquiv.symm I)) := by
+  have hd := (contDiff_cubeMixedMode I.val m (r := 1)).differentiable one_ne_zero x
+  unfold cubeFormMode
+  rw [fderiv_smul_const hd (alternatingFormEquiv E k
+    (ιMulti ℝ k (e ∘ powersetCard.ofFinEmbEquiv.symm I))),
+    ContinuousLinearMap.smulRight_apply, fderiv_cubeMixedMode_apply_basisFun]
+
 /-- The coefficientwise Laplacian on a relative Fourier mode. Thus the Euclidean Hodge
 Laplacian, which has the opposite sign, acts by the sum of squared angular frequencies. -/
 theorem laplacian_cubeFormMode (I : powersetCard ι k) (m : ι → ℕ) (x : E) :
@@ -79,9 +98,9 @@ private theorem coordinateWedge_apply_eq_zero_of_tangent {I : powersetCard ι k}
     {i : ι} (hi : i ∈ I.val) {v : Fin k → E} (hv : ∀ j, v j i = 0) :
     alternatingFormEquiv E k (ιMulti ℝ k (e ∘ powersetCard.ofFinEmbEquiv.symm I)) v = 0 := by
   obtain ⟨a, ha⟩ := (powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem I i).mpr hi
-  rw [alternatingFormEquiv_ιMulti_apply]
-  refine Matrix.det_eq_zero_of_column_eq_zero a fun j ↦ ?_
-  simp only [Matrix.of_apply, Function.comp_apply, ha, EuclideanSpace.basisFun_inner, hv]
+  apply alternatingFormEquiv_ιMulti_apply_eq_zero_of_forall_inner_eq_zero_left _ _ (j := a)
+  intro j
+  simp only [Function.comp_apply, ha, EuclideanSpace.basisFun_inner, hv]
 
 /-- A relative Fourier mode vanishes on every tuple of vectors tangent to a face. -/
 theorem cubeFormMode_apply_eq_zero_of_face (I : powersetCard ι k) (m : ι → ℕ)
@@ -103,14 +122,8 @@ theorem _root_.Orientation.codifferential_cubeFormMode_apply_eq_zero_of_face
     o.codifferential hkl (cubeFormMode I m) x v = 0 := by
   rw [o.codifferential_eq_neg_sum_curryLeft e, neg_apply, sum_apply, neg_eq_zero]
   refine Finset.sum_eq_zero fun j _ ↦ ?_
-  have hd := (contDiff_cubeMixedMode I.val m (r := 1)).differentiable one_ne_zero x
-  unfold cubeFormMode
-  rw [fderiv_smul_const hd (alternatingFormEquiv E (k + 1)
-    (ιMulti ℝ (k + 1) (e ∘ powersetCard.ofFinEmbEquiv.symm I))),
-    ContinuousLinearMap.smulRight_apply,
-    ContinuousAlternatingMap.curryLeft_apply_apply, smul_apply, smul_eq_mul,
-    fderiv_cubeMixedMode_apply_basisFun]
-  rw [mul_eq_zero]
+  rw [fderiv_cubeFormMode_apply_basisFun, ContinuousAlternatingMap.curryLeft_apply_apply,
+    smul_apply, smul_eq_mul, mul_eq_zero]
   by_cases hj : i ∈ I.val ∆ {j}
   · right
     rcases Finset.mem_symmDiff.mp hj with ⟨hi, hij⟩ | ⟨hij, hi⟩
@@ -153,11 +166,7 @@ theorem coeFn_cubeFormHilbertBasis (I : powersetCard (Fin n) k) (m : CubeFrequen
   rw [cubeFormHilbertBasis, OrthonormalBasis.l2HilbertBasis_apply]
   refine Filter.EventuallyEq.trans (ContinuousLinearMap.coeFn_compLp _ _) ?_
   filter_upwards [coeFn_cubeMixedHilbertBasis I.val m] with x hx
-  -- Identify the exterior basis as in TauCeti.alternatingFormInner_eq_sum.
-  have hI : (e).exteriorPower k I = ιMulti ℝ k (e ∘ powersetCard.ofFinEmbEquiv.symm I) := by
-    rw [← OrthonormalBasis.coe_toBasis, OrthonormalBasis.toBasis_exteriorPower, basis_apply,
-      ιMulti_family, OrthonormalBasis.coe_toBasis]
-  simp [hx, hI, cubeFormMode_def]
+  simp [hx, OrthonormalBasis.exteriorPower_apply, cubeFormMode_def]
 
 /-- Each Fourier coefficient pairs just the corresponding coordinate of the form with
 the scalar mixed mode on the cube. -/

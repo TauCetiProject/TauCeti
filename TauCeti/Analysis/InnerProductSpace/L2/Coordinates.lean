@@ -92,6 +92,7 @@ theorem l2HilbertBasis_apply (p : Σ i, κ i) :
   rw [l2HilbertBasis, HilbertBasis.coe_mkOfOrthogonalEqBot]
 
 /-- Coordinates in the vector-valued basis are the scalar coordinates of the components. -/
+@[simp]
 theorem l2HilbertBasis_repr_apply (f : Lp E 2 μ) (p : Σ i, κ i) :
     (b.l2HilbertBasis u).repr f p = (u p.1).repr ((innerSL 𝕜 (b p.1)).compLp f) p.2 := by
   rw [HilbertBasis.repr_apply_apply, l2HilbertBasis_apply, b.inner_coordinate]

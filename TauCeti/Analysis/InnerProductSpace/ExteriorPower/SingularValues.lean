@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.ExteriorPower
 public import TauCeti.Analysis.InnerProductSpace.SingularValues
 
+import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Basic
 import TauCeti.Data.Finset.Sort
 
 /-!
@@ -64,9 +65,9 @@ private theorem inner_map_rightSingularBasis_exteriorPower (A : E →ₗ[ℝ] F)
       (∏ j, A.singularValues (Set.powersetCard.ofFinEmbEquiv.symm s j) ^ 2) *
         if s = t then 1 else 0 := by
   rw [← (A.rightSingularBasis.exteriorPower k).inner_eq_ite s t]
-  simp only [← OrthonormalBasis.coe_toBasis, OrthonormalBasis.toBasis_exteriorPower,
-    basis_apply, ιMulti_family, map_apply_ιMulti, inner_ιMulti_ιMulti, Function.comp_apply]
-  rw [OrthonormalBasis.coe_toBasis, ← Matrix.det_mul_row]
+  simp only [OrthonormalBasis.exteriorPower_apply, map_apply_ιMulti, inner_ιMulti_ιMulti,
+    Function.comp_apply]
+  rw [← Matrix.det_mul_row]
   refine congrArg Matrix.det (Matrix.ext fun i j ↦ ?_)
   simp only [Matrix.of_apply, A.inner_apply_rightSingularBasis, RCLike.ofReal_real_eq_id, id_eq]
 
