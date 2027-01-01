@@ -85,19 +85,6 @@ universe u
 variable {k L : Type u} [Field k] [Field L] [CharZero L] [Algebra k L]
   {H H' : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] [Algebra.FiniteType k H'] {r : ℕ}
 
-/-- **Descent of an isomorphism which matches pinnings.** Let `e` be an isomorphism over `L` which
-matches two pinnings and acts on the characters by `ψ`. There is a unique isomorphism over `k` with
-these properties exactly when `e` is fixed by conjugation. -/
-theorem Pinning.existsUnique_comapOfIso_mapIso_eq_reindex_iff
-    [Algebra.IsInvariant k L (L ≃ₐ[k] L)] [Algebra.Smooth k H] [Algebra.Smooth k H']
-    {P : Pinning L (CommHopfAlgCat.baseChange (K := L) H) r}
-    {Q : Pinning L (CommHopfAlgCat.baseChange (K := L) H') r}
-    {e : CommHopfAlgCat.baseChange (K := L) H ≅ CommHopfAlgCat.baseChange (K := L) H'} {ψ}
-    (he : Q.comapOfIso e = P.reindex ψ) :
-    (∃! f : H ≅ H', Q.comapOfIso ((CommHopfAlgCat.baseChangeFunctor (K := L)).mapIso f) =
-      P.reindex ψ) ↔ ∀ σ : L ≃ₐ[k] L, CommHopfAlgCat.scalarConjIso σ e = e := by
-  simp only [← he, Q.comapOfIso_inj, CommHopfAlgCat.existsUnique_mapIso_eq_iff]
-
 namespace SplitMaximalTorus.RootModel
 
 variable {ι X Y ι' X' Y' : Type*} [AddCommGroup X] [AddCommGroup Y] [AddCommGroup X']

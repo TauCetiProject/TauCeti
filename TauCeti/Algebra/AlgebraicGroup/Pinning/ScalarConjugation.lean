@@ -54,6 +54,9 @@ is a pinning whose simple root vectors are permuted by every `σ`; see
   fixed pinning are fixed by conjugation.
 * `TauCeti.Pinning.comapOfIso_symm_trans_scalarConjIso_eq_reindex`: if a pinning is stable under
   `σ`, then the automorphism of the split group which describes the action of `σ` is pinned.
+* `TauCeti.Pinning.existsUnique_comapOfIso_mapIso_eq_reindex_iff`: over a field of characteristic
+  zero, an isomorphism which matches two pinnings descends to the ground field, by a unique
+  isomorphism, exactly when conjugation fixes it.
 * `TauCeti.Pinning.pinnedAut_le_range_mapAut`: over a field of characteristic zero, the pinned
   automorphisms of a pinning which is fixed by the Galois group are defined over the ground field.
 
@@ -462,6 +465,19 @@ section GaloisDescent
 variable {k L : Type u} [Field k] [Field L] [CharZero L] [Algebra k L]
   [Algebra.IsInvariant k L (L ≃ₐ[k] L)] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
   [Algebra.Smooth k H]
+
+/-- **Descent of an isomorphism which matches pinnings.** Let `e` be an isomorphism over `L` which
+matches two pinnings and acts on the characters by `ψ`. There is a unique isomorphism over `k` with
+these properties exactly when `e` is fixed by conjugation. -/
+theorem existsUnique_comapOfIso_mapIso_eq_reindex_iff {H' : CommHopfAlgCat.{u} k}
+    [Algebra.FiniteType k H'] [Algebra.Smooth k H']
+    {P : Pinning L (CommHopfAlgCat.baseChange (K := L) H) r}
+    {Q : Pinning L (CommHopfAlgCat.baseChange (K := L) H') r}
+    {e : CommHopfAlgCat.baseChange (K := L) H ≅ CommHopfAlgCat.baseChange (K := L) H'} {ψ}
+    (he : Q.comapOfIso e = P.reindex ψ) :
+    (∃! f : H ≅ H', Q.comapOfIso ((CommHopfAlgCat.baseChangeFunctor (K := L)).mapIso f) =
+      P.reindex ψ) ↔ ∀ σ : L ≃ₐ[k] L, CommHopfAlgCat.scalarConjIso σ e = e := by
+  simp only [← he, Q.comapOfIso_inj, CommHopfAlgCat.existsUnique_mapIso_eq_iff]
 
 /-- **The pinned automorphisms of a pinning fixed by the Galois group are defined over the ground
 field.** Here `L` is a field of characteristic zero with fixed field `k`. The hypothesis holds for
