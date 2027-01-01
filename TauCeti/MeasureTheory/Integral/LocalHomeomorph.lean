@@ -36,9 +36,12 @@ formulas glue by `MeasureTheory.tsum_fiber_comparison_of_forall_mem_exists_isOpe
   any measure along a local homeomorphism, without a measurability assumption on the weight.
 * `IsLocalHomeomorph.lintegral_eq_lintegral_tsum_fiber`: the integral of `g` is the integral of its
   fibre sums.
-* `IsLocalHomeomorph.measurable_tsum_fiber`: the fibre sums of `g` are measurable.
 * `MeasurableEmbedding.setLIntegral_eq_lintegral_tsum_fiber_of_domRestrict`: the same over a
   measurable set on which `f` restricts to a measurable embedding matching the measures.
+* `IsLocalHomeomorph.measurable_tsum_fiber`: the fibre sums of a measurable function along a local
+  homeomorphism are measurable.
+* `IsLocalHomeomorph.exists_disjoint_cover_measurableEmbedding`: a countable disjoint cover by Borel
+  sets on which a local homeomorphism restricts to measurable embeddings.
 -/
 
 public section
@@ -48,7 +51,7 @@ open scoped ENNReal
 
 /-- A Lindelöf space is a countable disjoint union of Borel sets on which a given local
 homeomorphism restricts to a measurable embedding. -/
-private theorem IsLocalHomeomorph.exists_disjoint_cover_measurableEmbedding {X Y : Type*}
+theorem IsLocalHomeomorph.exists_disjoint_cover_measurableEmbedding {X Y : Type*}
     [TopologicalSpace X] [LindelofSpace X] [TopologicalSpace Y] [MeasurableSpace X] [BorelSpace X]
     [MeasurableSpace Y] [BorelSpace Y] {f : X → Y} (hf : IsLocalHomeomorph f) :
     ∃ W : ℕ → Set X, (∀ n, MeasurableSet (W n)) ∧ Pairwise (Disjoint on W) ∧ ⋃ n, W n = univ ∧

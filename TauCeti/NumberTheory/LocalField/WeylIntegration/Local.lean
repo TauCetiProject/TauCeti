@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Subalgebra.WeylDiscriminant
+public import TauCeti.Algebra.Algebra.Subalgebra.WeylDiscriminant
 public import TauCeti.NumberTheory.LocalField.Haar.UnitGroup
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import TauCeti.Algebra.Algebra.Bilinear
@@ -14,6 +14,7 @@ import TauCeti.Analysis.Matrix.Ultra.Mul
 import TauCeti.LinearAlgebra.Determinant.Prod
 import TauCeti.NumberTheory.LocalField.NormedField
 import TauCeti.RingTheory.NormTrace.Prod
+import TauCeti.Topology.Algebra.Algebra.Units
 import TauCeti.Topology.Algebra.Algebra.WeylDiscriminant
 import TauCeti.Topology.MetricSpace.Ultra.Prod
 
@@ -115,7 +116,7 @@ private theorem det_conjProjDeriv_one_sq {P : A →ₗ[K] E} (hP : ∀ e : E, P 
   have hdet := LinearMap.det_eq_det_mul_det_of_fst_apply_inr (g := conjProjDeriv P 1 1 t ∘ₗ σ)
     fun y ↦ by simp [hM]
   rw [h1, h2, LinearMap.det_comp, LinearMap.det_id, mul_one] at hdet
-  rw [← mul_one (_ ^ 2), ← hσσ, ← mul_pow, hdet]
+  rw [← hdet, mul_pow, hσσ, mul_one]
 
 /-- The square of the Jacobian of `(x, t) ↦ (x⁻¹ t x, P (x g))`, which determines it up to sign. -/
 private theorem det_conjProjDeriv_mul_norm_sq {P : A →ₗ[K] E}
@@ -210,31 +211,22 @@ private theorem hasStrictFDerivAt_conjProj [CompleteSpace K] (P : A →ₗ[K] E)
   refine (((h0.mul' h2).mul' h1).prodMk h3).congr_fderiv (ContinuousLinearMap.ext fun p ↦ ?_)
   rw [LinearMap.coe_toContinuousLinearMap', conjProjDeriv_apply]
   refine Prod.ext ?_ (by simp)
-  simp [mul_add, add_mul, mul_assoc, sub_eq_add_neg, add_comm, add_left_comm]
+  simp [mul_add, add_mul, mul_sub, sub_mul, mul_assoc]
+  abel
 
 /-- The inclusion of `Aˣ × T` in `A × E`. -/
 private def unitsProdHom (E : Subalgebra K A) : Aˣ × E.toSubmonoid.units →* A × E :=
-  (Units.coeHom A).prodMap
-    (((Units.coeHom A).comp E.toSubmonoid.units.subtype).codRestrict E
-      fun t ↦ E.val_mem_of_mem_units t.property)
+  (Units.coeHom A).prodMap E.unitsHom
 
 omit [FiniteDimensional K A] [CompleteSpace A] in
 private theorem unitsProdHom_apply (p : Aˣ × E.toSubmonoid.units) :
     unitsProdHom E p = ((p.1 : A), ⟨(p.2 : Aˣ), E.val_mem_of_mem_units p.2.property⟩) :=
-  rfl
+  Prod.ext rfl (E.unitsHom_apply p.2)
 
-private theorem isOpenEmbedding_unitsProdHom : IsOpenEmbedding (unitsProdHom E) := by
-  refine Units.isOpenEmbedding_val.prodMap (g := fun t : E.toSubmonoid.units ↦
-    (⟨(t : Aˣ), E.val_mem_of_mem_units t.property⟩ : E)) ⟨?_, ?_⟩
-  · exact (Units.isOpenEmbedding_val.isEmbedding.comp .subtypeVal).of_comp
-      (by fun_prop) continuous_subtypeVal
-  · convert Units.isOpenEmbedding_val.isOpen_range.preimage (continuous_subtypeVal (p := (· ∈ E)))
-    ext e
-    constructor
-    · rintro ⟨t, rfl⟩
-      exact ⟨t, rfl⟩
-    · rintro ⟨u, hu⟩
-      exact ⟨⟨u, E.mem_units_iff_val_mem.2 (hu ▸ e.property)⟩, Subtype.ext hu⟩
+private theorem isOpenEmbedding_unitsProdHom [CompleteSpace K] :
+    IsOpenEmbedding (unitsProdHom E) :=
+  have := isModuleTopologyOfFiniteDimensional (𝕜 := K) (E := A)
+  Units.isOpenEmbedding_val.prodMap E.isOpenEmbedding_unitsHom
 
 variable [ValuativeRel K] [IsNonarchimedeanLocalField K] [IsUltrametricDist A]
   [IsMulCommutative E]
@@ -284,8 +276,9 @@ private theorem conjProdFormula_of_normed {P : A →ₗ[K] E}
   let L (p : Aˣ × E.toSubmonoid.units) : A × E →L[K] A × E :=
     (conjProjDeriv P g p.1 ⟨(p.2 : Aˣ), E.val_mem_of_mem_units p.2.property⟩).toContinuousLinearMap
   have hΘ (p : U) : unitsProdHom E (Θ p) =
-      (p.val.1⁻¹.val * (p.val.2 : Aˣ) * p.val.1, P (p.val.1 * g)) :=
-    Prod.ext rfl (Subtype.ext (hτ p))
+      (p.val.1⁻¹.val * (p.val.2 : Aˣ) * p.val.1, P (p.val.1 * g)) := by
+    rw [unitsProdHom_apply]
+    exact Prod.ext (by simp only [Θ, Units.val_mul]) (Subtype.ext (hτ p))
   have hdet (p) (hp : p ∈ U) : (L p).det ≠ 0 := det_conjProjDeriv_ne_zero hPl hp.1 hp.2
   let θ' (p : Aˣ × E.toSubmonoid.units) : (A × E) ≃L[K] (A × E) :=
     if h : (L p).det ≠ 0 then (L p).toContinuousLinearEquivOfDetNeZero h else .refl K (A × E)
@@ -294,7 +287,7 @@ private theorem conjProdFormula_of_normed {P : A →ₗ[K] E}
     exact ContinuousLinearMap.coe_toContinuousLinearEquivOfDetNeZero _ _
   have hθ (p) (hp : p ∈ U) :
       HasStrictFDerivAt θ (θ' p : (A × E) →L[K] (A × E)) (unitsProdHom E p) := by
-    rw [hθ' p hp]
+    rw [hθ' p hp, unitsProdHom_apply]
     exact hasStrictFDerivAt_conjProj P g p.1 _
   have hΘθ (p : U) : unitsProdHom E (Θ p) = θ (unitsProdHom E p) := by
     rw [hΘ, unitsProdHom_apply]

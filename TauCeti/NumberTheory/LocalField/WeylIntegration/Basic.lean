@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Subalgebra.WeylDiscriminant
+public import TauCeti.Algebra.Algebra.Subalgebra.WeylDiscriminant
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.OrbitalIntegral
 public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete

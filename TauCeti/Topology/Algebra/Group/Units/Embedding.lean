@@ -18,8 +18,8 @@ The topology on `Mˣ` records both a unit and its inverse. For a monoid with zer
 `Units.isEmbedding_val_iff_continuousOn_inverse` characterizes when the value alone
 determines this topology, without any continuity assumption on multiplication.
 
-If the value determines the topology, as in a monoid with open units, then every group that embeds
-in the monoid is a topological group
+In a monoid with continuous multiplication and open units the value does determine the topology, and
+every group that embeds in the monoid is a topological group
 (`Topology.IsInducing.isTopologicalGroup_of_isOpenUnits`).
 -/
 
@@ -42,8 +42,8 @@ theorem isEmbedding_val_iff_continuousOn_inverse {M₀ : Type*} [MonoidWithZero 
 
 end Units
 
-/-- A group whose topology is induced by a homomorphism to a monoid with open units is a topological
-group: inversion is continuous on the units of the monoid. -/
+/-- A group whose topology is induced by a homomorphism to a monoid with continuous multiplication
+and open units is a topological group: inversion is continuous on the units of the monoid. -/
 theorem Topology.IsInducing.isTopologicalGroup_of_isOpenUnits {G M : Type*} [Group G]
     [TopologicalSpace G] [Monoid M] [TopologicalSpace M] [ContinuousMul M] [IsOpenUnits M]
     {f : G →* M} (hf : IsInducing f) : IsTopologicalGroup G :=

@@ -7,10 +7,10 @@ module
 
 public import Mathlib.Topology.Algebra.IsOpenUnits
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
-public import TauCeti.Algebra.Subalgebra.WeylDiscriminant
+public import TauCeti.Algebra.Algebra.Subalgebra.WeylDiscriminant
+import Mathlib.Topology.Algebra.OpenSubgroup
 import TauCeti.LinearAlgebra.Determinant.Quotient
 import TauCeti.Topology.Algebra.Algebra.Units
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 import TauCeti.Topology.Algebra.Module.GeneralLinearGroup
 
 /-!

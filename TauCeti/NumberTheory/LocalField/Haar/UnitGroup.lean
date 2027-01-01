@@ -10,16 +10,12 @@ public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.RingTheory.Norm.Defs
 public import Mathlib.Topology.IsLocalHomeomorph
 public import TauCeti.NumberTheory.LocalField.Haar.Module
-import TauCeti.Algebra.Algebra.Bilinear
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem.DomRestrict
-import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
-import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Group.Units
 import TauCeti.MeasureTheory.Integral.ComapSubtype
 import TauCeti.MeasureTheory.Integral.LocalHomeomorph
-import TauCeti.MeasureTheory.Measure.Comap
+import TauCeti.MeasureTheory.Measure.Haar.DistribChar
 import TauCeti.NumberTheory.LocalField.Haar.Jacobian
-import TauCeti.NumberTheory.LocalField.NormedField
 import TauCeti.Topology.Algebra.Algebra.Norm.Basic
 import TauCeti.Topology.Algebra.Algebra.Units
 import TauCeti.Topology.Algebra.Group.Units.Embedding
@@ -78,40 +74,39 @@ variable {K B H : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [TopologicalSpace B] [IsModuleTopology K B] [MeasurableSpace B] [BorelSpace B]
 
 /-- The measure `|N(b)|⁻¹ db` is invariant under multiplication by units from the left. -/
-theorem map_mul_left_withDensity_inv_normalizedAbsoluteValue_norm (lam : Measure B)
-    [lam.IsAddHaarMeasure] {u : B} (hu : IsUnit u) :
+theorem map_smul_withDensity_inv_normalizedAbsoluteValue_norm (lam : Measure B)
+    [lam.IsAddHaarMeasure] (u : Bˣ) :
     (lam.withDensity fun b ↦ ((normalizedAbsoluteValue K (Algebra.norm K b) : ℝ≥0) :
-      ℝ≥0∞)⁻¹).map (u * ·) =
+      ℝ≥0∞)⁻¹).map (u • ·) =
         lam.withDensity fun b ↦ ((normalizedAbsoluteValue K (Algebra.norm K b) : ℝ≥0) :
           ℝ≥0∞)⁻¹ := by
-  have : ContinuousAdd B := IsModuleTopology.toContinuousAdd K B
-  have hN : Algebra.norm K u ≠ 0 := (hu.map (Algebra.norm K)).ne_zero
-  have hc0 := coe_normalizedAbsoluteValue_ne_zero hN
-  have hdet : LinearMap.det (LinearMap.mulLeft K u) = Algebra.norm K u := by
-    rw [Algebra.norm_apply, TauCeti.Algebra.lmul_eq_mulLeft]
-  have hmap := map_linearMap_addHaar_of_isNonarchimedeanLocalField (E := K) lam
-    (f := LinearMap.mulLeft K u) (hdet ▸ hN)
-  have hm : Measurable (LinearMap.mulLeft K u) :=
-    (IsModuleTopology.continuous_of_linearMap (LinearMap.mulLeft K u)).measurable
-  have hw := measurable_inv_normalizedAbsoluteValue_norm (K := K) (B := B)
-  refine Measure.ext fun s hs ↦ ?_
-  have hs' : MeasurableSet ((u * ·) ⁻¹' s) := hm hs
-  rw [map_apply (f := (u * ·)) hm hs, withDensity_apply _ hs', withDensity_apply _ hs]
-  calc ∫⁻ b in (u * ·) ⁻¹' s, ((normalizedAbsoluteValue K (Algebra.norm K b) : ℝ≥0) : ℝ≥0∞)⁻¹ ∂lam
-      = ∫⁻ b in LinearMap.mulLeft K u ⁻¹' s,
-          ((normalizedAbsoluteValue K (Algebra.norm K u) : ℝ≥0) : ℝ≥0∞) *
-            ((normalizedAbsoluteValue K (Algebra.norm K (LinearMap.mulLeft K u b)) : ℝ≥0) :
-              ℝ≥0∞)⁻¹ ∂lam := by
-        refine lintegral_congr fun b ↦ ?_
-        rw [LinearMap.mulLeft_apply, map_mul, map_mul, NNRat.cast_mul, ENNReal.coe_mul,
-          ENNReal.mul_inv (.inl (ENNReal.coe_ne_zero.2 hc0)) (.inl ENNReal.coe_ne_top),
-          ← mul_assoc, ENNReal.mul_inv_cancel (ENNReal.coe_ne_zero.2 hc0) ENNReal.coe_ne_top,
-          one_mul]
-    _ = _ := by
-        rw [lintegral_const_mul' _ _ ENNReal.coe_ne_top, ← setLIntegral_map hs hw hm, hmap, hdet,
-          Measure.restrict_smul, lintegral_smul_measure, ENNReal.smul_def, smul_eq_mul, ← mul_assoc,
-          ENNReal.coe_inv hc0, ENNReal.mul_inv_cancel (ENNReal.coe_ne_zero.2 hc0)
-            ENNReal.coe_ne_top, one_mul]
+  have : IsTopologicalRing B := IsModuleTopology.isTopologicalRing K B
+  have : LocallyCompactSpace B := ModuleTopology.locallyCompactSpace (Module.finBasis K B)
+  have : SecondCountableTopology B := ModuleTopology.secondCountableTopology (Module.finBasis K B)
+  have hc : ((normalizedAbsoluteValue K (Algebra.norm K u.val) : ℝ≥0) : ℝ≥0∞) ≠ 0 :=
+    ENNReal.coe_ne_zero.2 (coe_normalizedAbsoluteValue_ne_zero
+      (u.isUnit.map (Algebra.norm K)).ne_zero)
+  have hdet : LinearMap.det (DistribSMul.toLinearMap K B u) = Algebra.norm K u.val := by
+    rw [Algebra.norm_apply]
+    exact congrArg LinearMap.det (LinearMap.ext fun _ ↦ Units.smul_def _ _)
+  refine map_smul_withDensity lam u fun b ↦ ?_
+  rw [distribHaarChar_eq_normalizedAbsoluteValue_det_of_isModuleTopology K, hdet, Units.smul_def,
+    smul_eq_mul, map_mul, map_mul, NNRat.cast_mul, ENNReal.coe_mul,
+    ENNReal.mul_inv (.inl hc) (.inl ENNReal.coe_ne_top),
+    ENNReal.mul_inv_cancel_left hc ENNReal.coe_ne_top]
+
+/-- A group that is openly embedded in `B` is a second countable locally compact group. -/
+private theorem topologicalProperties_of_isOpenEmbedding (K : Type*) {B H : Type*} [Field K]
+    [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K] [Ring B] [Algebra K B]
+    [FiniteDimensional K B] [TopologicalSpace B] [IsModuleTopology K B] [Group H]
+    [TopologicalSpace H] {ι : H →* B} (hι : IsOpenEmbedding ι) :
+    IsTopologicalGroup H ∧ LocallyCompactSpace H ∧ SecondCountableTopology H := by
+  have : LocallyCompactSpace B := ModuleTopology.locallyCompactSpace (Module.finBasis K B)
+  have : SecondCountableTopology B := ModuleTopology.secondCountableTopology (Module.finBasis K B)
+  have : ContinuousMul B := (IsModuleTopology.isTopologicalRing K B).toContinuousMul
+  have := IsModuleTopology.isOpenUnits K B
+  exact ⟨hι.isInducing.isTopologicalGroup_of_isOpenUnits, hι.locallyCompactSpace,
+    hι.isEmbedding.secondCountableTopology⟩
 
 variable [Group H] [TopologicalSpace H] [MeasurableSpace H] [BorelSpace H]
 
@@ -126,11 +121,7 @@ theorem isHaarMeasure_comap_withDensity_inv_normalizedAbsoluteValue_norm {ι : H
   have : LocallyCompactSpace B := ModuleTopology.locallyCompactSpace (Module.finBasis K B)
   have : SecondCountableTopology B := ModuleTopology.secondCountableTopology (Module.finBasis K B)
   have : ContinuousMul B := (IsModuleTopology.isTopologicalRing K B).toContinuousMul
-  have := IsModuleTopology.isOpenUnits K B
-  have hunits := IsOpenUnits.isOpenEmbedding_unitsVal (M := B)
-  have := hι.isInducing.isTopologicalGroup_of_isOpenUnits
-  have : LocallyCompactSpace H := hι.locallyCompactSpace
-  have : SecondCountableTopology H := hι.isEmbedding.secondCountableTopology
+  obtain ⟨_, _, _⟩ := topologicalProperties_of_isOpenEmbedding K hι
   have hm : MeasurableEmbedding ι := hι.measurableEmbedding
   let w : B → ℝ≥0∞ := fun b ↦ ((normalizedAbsoluteValue K (Algebra.norm K b) : ℝ≥0) : ℝ≥0∞)⁻¹
   let v : H → ℝ≥0 := fun h ↦ (normalizedAbsoluteValue K (Algebra.norm K (ι h)) : ℝ≥0)⁻¹
@@ -153,17 +144,9 @@ theorem isHaarMeasure_comap_withDensity_inv_normalizedAbsoluteValue_norm {ι : H
   have : ((lam.withDensity w).comap ι).IsOpenPosMeasure :=
     hdensity ▸ (withDensity_absolutelyContinuous' hv.measurable.coe_nnreal_ennreal.aemeasurable
       (ae_of_all _ fun h ↦ ENNReal.coe_ne_zero.2 (inv_ne_zero (hN h)))).isOpenPosMeasure
-  -- The invariance holds on `Bˣ`, and `ι` factors through `Bˣ`.
-  have : BorelSpace Bˣ :=
-    ⟨(congrArg (MeasurableSpace.comap Units.val) BorelSpace.measurable_eq).trans
-      hunits.isInducing.comap_borel⟩
-  have : ((lam.withDensity w).comap Units.val).IsMulLeftInvariant :=
-    Units.isMulLeftInvariant_comap_val fun u ↦
-      map_mul_left_withDensity_inv_normalizedAbsoluteValue_norm lam u.isUnit
-  have : ((lam.withDensity w).comap ι).IsMulLeftInvariant := by
-    have h := isMulLeftInvariant_comap ((lam.withDensity w).comap Units.val) ι.toHomUnits
-    rwa [hunits.measurableEmbedding.comap_comap,
-      show Units.val ∘ ι.toHomUnits = ι from funext ι.coe_toHomUnits] at h
+  have : ((lam.withDensity w).comap ι).IsMulLeftInvariant :=
+    isMulLeftInvariant_comap_of_map_mul_left_eq_self ι (fun g ↦ measurable_const_mul g) fun h ↦
+      map_smul_withDensity_inv_normalizedAbsoluteValue_norm lam (ι.toHomUnits h)
   exact { }
 
 /-- **Every Haar measure on an open group of units is `|N(b)|⁻¹ db`.** Let `H` be a group with
@@ -177,11 +160,7 @@ theorem exists_isAddHaarMeasure_eq_comap_withDensity {ι : H →* B} (hι : IsOp
   have : IsTopologicalAddGroup B := IsModuleTopology.isTopologicalAddGroup K B
   have : LocallyCompactSpace B := ModuleTopology.locallyCompactSpace (Module.finBasis K B)
   have : SecondCountableTopology B := ModuleTopology.secondCountableTopology (Module.finBasis K B)
-  have : ContinuousMul B := (IsModuleTopology.isTopologicalRing K B).toContinuousMul
-  have := IsModuleTopology.isOpenUnits K B
-  have := hι.isInducing.isTopologicalGroup_of_isOpenUnits
-  have : LocallyCompactSpace H := hι.locallyCompactSpace
-  have : SecondCountableTopology H := hι.isEmbedding.secondCountableTopology
+  obtain ⟨_, _, _⟩ := topologicalProperties_of_isOpenEmbedding K hι
   let μ₀ : Measure H := ((addHaar : Measure B).withDensity fun b ↦
     ((normalizedAbsoluteValue K (Algebra.norm K b) : ℝ≥0) : ℝ≥0∞)⁻¹).comap ι
   have : μ₀.IsHaarMeasure :=
@@ -256,8 +235,9 @@ theorem haar_image_eq_setLIntegral_of_hasStrictFDerivAt (hι : IsOpenEmbedding �
   have hd := congrArg ((↑) : ℝ≥0 → ℝ≥0∞) (hdet q)
   rw [ENNReal.coe_mul, ENNReal.coe_mul] at hd
   simp only [hinv, Pi.mul_apply, hinv', ← hΘ]
-  rw [← ENNReal.div_eq_inv_mul, ← div_eq_mul_inv, ENNReal.div_eq_div_iff (hN _)
-    ENNReal.coe_ne_top (hN _) ENNReal.coe_ne_top, mul_comm, hd, mul_comm]
+  rw [← ENNReal.div_eq_inv_mul, ← div_eq_mul_inv]
+  exact (ENNReal.div_eq_div_iff (hN _) ENNReal.coe_ne_top (hN _) ENNReal.coe_ne_top).2
+    ((mul_comm _ _).trans (hd.trans (mul_comm _ _)))
 
 /-- **Change of variables along the fibres of a map between open groups of units.** In the situation
 of `MeasureTheory.haar_image_eq_setLIntegral_of_hasStrictFDerivAt`, but with `Θ` not necessarily
@@ -283,7 +263,7 @@ theorem setLIntegral_mul_eq_lintegral_tsum_fiber_of_hasStrictFDerivAt (hι : IsO
   refine (?_ : _ = ∫⁻ p : U, g p ∂(μ.withDensity fun p ↦ (δ p : ℝ≥0∞)).comap Subtype.val).trans
     (hloc.lintegral_eq_lintegral_tsum_fiber (fun p ↦ ?_) (hg.comp measurable_subtypeVal))
   · rw [lintegral_subtype_comap hUm, setLIntegral_withDensity_eq_setLIntegral_mul _ hδ' hg hUm]
-    rfl
+    simp only [Pi.mul_apply]
   obtain ⟨V, hV, hpV, hinj⟩ := hloc.isLocallyInjective p
   refine ⟨V, hV.mem_nhds hpV, fun s hsV hs ↦ ?_⟩
   rw [hme.comap_apply, withDensity_apply _ (hme.measurableSet_image.2 hs),
