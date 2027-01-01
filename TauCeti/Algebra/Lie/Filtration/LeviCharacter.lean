@@ -56,17 +56,19 @@ structure IsLeviCharacter {R L A : Type*} [CommRing R] [LieRing L] [LieAlgebra R
 
 namespace IsLeviCharacter
 
+variable {R L A : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] {h : L}
+
+section AddCommMonoid
+
+variable [AddCommMonoid A] [Module R A] {β : L →ₗ[R] A}
+
 /-- The composite of a Levi character with a linear map of its target is a Levi character. -/
-theorem comp {R L A A' : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [AddCommMonoid A]
-    [Module R A] [AddCommMonoid A'] [Module R A'] {h : L} {β : L →ₗ[R] A}
-    (hβ : IsLeviCharacter h β) (f : A →ₗ[R] A') : IsLeviCharacter h (f ∘ₗ β) where
+theorem comp {A' : Type*} [AddCommMonoid A'] [Module R A'] (hβ : IsLeviCharacter h β)
+    (f : A →ₗ[R] A') : IsLeviCharacter h (f ∘ₗ β) where
   iSup_eigenspace_eq_top := hβ.iSup_eigenspace_eq_top
   apply_lie_left_eq_zero x := by rw [LinearMap.comp_apply, hβ.apply_lie_left_eq_zero, map_zero]
   apply_lie_eq_zero x y hx hy := by
     rw [LinearMap.comp_apply, hβ.apply_lie_eq_zero x y hx hy, map_zero]
-
-variable {R L A : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [AddCommGroup A] [Module R A]
-  {h : L} {β : L →ₗ[R] A}
 
 /-- A Levi character with values in a torsion-free module over a domain kills the eigenvectors of
 nonzero weight. -/
@@ -76,9 +78,12 @@ theorem apply_eq_zero [IsDomain R] [Module.IsTorsionFree R A] (hβ : IsLeviChara
   rw [hx, map_smul] at h0
   exact (smul_eq_zero_iff_right hj).1 h0
 
+end AddCommMonoid
+
 /-- A Levi character with values in a group without torsion kills the commutators of the elements of
 nonnegative weight. -/
-theorem apply_lie_eq_zero_of_mem_layer_zero [HasUniqueDiv A] (hβ : IsLeviCharacter h β) {x y : L}
+theorem apply_lie_eq_zero_of_mem_layer_zero [AddCommGroup A] [Module R A] [HasUniqueDiv A]
+    {β : L →ₗ[R] A} (hβ : IsLeviCharacter h β) {x y : L}
     (hx : x ∈ (LieFiltration.ofEigenspaceAd R h).layer 0)
     (hy : y ∈ (LieFiltration.ofEigenspaceAd R h).layer 0) : β ⁅x, y⁆ = 0 := by
   have h1 {z : L} (hz : z ∈ (LieFiltration.ofEigenspaceAd R h).layer 1) : β z = 0 := by
