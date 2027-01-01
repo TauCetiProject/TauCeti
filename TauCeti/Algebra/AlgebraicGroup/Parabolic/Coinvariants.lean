@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Coinvaria
 public import TauCeti.Algebra.AlgebraicGroup.Parabolic.Basic
 import TauCeti.Algebra.AlgebraicGroup.Connected.Irreducible
 import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Scheme.Coinvariants
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Parabolic.ProjectiveOrbit
 import TauCeti.AlgebraicGeometry.Morphisms.Integral.Affine
 import TauCeti.AlgebraicGeometry.Morphisms.Proper
@@ -32,6 +33,10 @@ If `N` contains a Borel subgroup, then `G/N` is proper whether or not it is affi
 connected, its coordinate algebra is a domain, so the invariant functions are the constants
 (`TauCeti.HopfIdeal.IsBorelOverAlgClosed.coinvariants_eq_bot_of_le`).
 
+For a parabolic subgroup of a smooth geometrically connected affine group over an arbitrary field,
+the invariant functions are again the constants, by descent from the algebraic closure
+(`TauCeti.HopfIdeal.IsParabolic.coinvariants_eq_bot`).
+
 As everywhere for closed subgroups in Hopf coordinates, the order is reversed: `I ≤ B` says that
 the subgroup cut out by `I` contains the subgroup cut out by `B`.
 
@@ -44,11 +49,13 @@ the subgroup cut out by `I` contains the subgroup cut out by `B`.
   subgroup, every invariant function is integral over `k`.
 * `TauCeti.HopfIdeal.IsBorelOverAlgClosed.coinvariants_eq_bot_of_le`: when moreover `G` is
   connected, the invariants are the constants.
+* `TauCeti.HopfIdeal.IsParabolic.coinvariants_eq_bot`: the functions on a smooth geometrically
+  connected group invariant under a parabolic subgroup are the constants.
 
 ## References
 
 * A. Borel, *Linear Algebraic Groups*, 2nd ed. (1991), §11.
-* J. S. Milne, *Algebraic Groups* (2017), Theorem 17.9.
+* J. S. Milne, *Algebraic Groups* (2017), Theorem 17.9 and Chapter 17.
 -/
 
 public section
@@ -120,5 +127,25 @@ theorem IsBorelOverAlgClosed.coinvariants_eq_bot_of_le [ConnectedSpace (PrimeSpe
   obtain ⟨c, hc⟩ := (IsAlgClosed.algebraMap_bijective_of_isIntegral (k := k)).2
     (⟨x, hB.isIntegral_of_mem_coinvariants hIB hx⟩ : integralClosure k G)
   exact Algebra.mem_bot.mpr ⟨c, congrArg Subtype.val hc⟩
+
+/-- **Functions invariant under a parabolic subgroup are constant.** Let `P` be a parabolic subgroup
+of a smooth geometrically connected affine group `G` over a field, cut out by `I`. Then a function
+on `G` that is invariant under right translation by `P` is constant. -/
+theorem IsParabolic.coinvariants_eq_bot {k : Type u} [Field k]
+    {H : CommHopfAlgCat.{u} k} [Algebra.Smooth k H] {I : HopfIdeal k H}
+    (hI : IsParabolic k H I) (hH : geometricallyConnectedCommHopfAlgProperty k H) :
+    I.coinvariants = ⊥ := by
+  let K := AlgebraicClosure k
+  let G : FiniteTypeCommHopfAlgCat.{u, u} K := FiniteTypeCommHopfAlgCat.baseChange (K := K)
+    ⟨H, (finiteTypeCommHopfAlgProperty_iff H).2 inferInstance⟩
+  have : Algebra.Smooth K G := Algebra.Smooth.baseChange k H K
+  have : IsReduced G := isReduced_of_smooth K G
+  have : ConnectedSpace (PrimeSpectrum G) := hH.connectedSpace_algebraicClosureBaseChange
+  obtain ⟨J, hJ, hIJ⟩ := hI.exists_le_isBorelOverAlgClosed
+  have hbot := hJ.coinvariants_eq_bot_of_le (G := G) hIJ
+  -- Coinvariants commute with base change, and equality of subspaces may be checked after it.
+  rw [CommHopfAlgCat.coinvariants_baseChangeHopfIdeal, ← Subalgebra.baseChange_bot (R := k)] at hbot
+  exact Subalgebra.toSubmodule.injective (Submodule.baseChange_injective (A := K)
+    (by simpa only [Subalgebra.toSubmodule_baseChange] using congrArg Subalgebra.toSubmodule hbot))
 
 end TauCeti.HopfIdeal

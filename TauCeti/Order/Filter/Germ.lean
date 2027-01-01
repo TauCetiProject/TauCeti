@@ -20,7 +20,10 @@ retain the same scalars as their representatives. Along a nontrivial filter the
 canonical map into germs is a local homomorphism, and constant germs of regular elements remain
 regular.
 
-The file also gives the equality criterion for Mathlib's reduced product `Filter.Product`
+The file also gives the basic categorical laws for `Filter.Germ.compTendsto'`
+(`Filter.Germ.Tendsto.compTendsto'`, `Filter.Germ.compTendsto'_id`,
+`Filter.Germ.compTendsto'_assoc`, `Filter.Germ.eq_of_compTendsto'_eq_id`) and the equality
+criterion for Mathlib's reduced product `Filter.Product`
 (`Filter.productSetoid_apply`, `Filter.Product.coe_eq_coe`), and the analogous equivalence
 relation on families defined on a set of the filter (`Filter.partialSectionSetoid`).
 -/
@@ -75,6 +78,56 @@ def compTendsto'AlgHom {β : Type*} {l' : Filter β} (g : Germ l β) (hg : g.Ten
 theorem compTendsto'AlgHom_apply {β : Type*} {l' : Filter β} (g : Germ l β)
     (hg : g.Tendsto l') (f : Germ l' A) :
     compTendsto'AlgHom (R := R) g hg f = f.compTendsto' g hg := (rfl)
+
+section CompTendsto
+
+variable {α β γ δ : Type*} {l₁ : Filter α} {l₂ : Filter β} {l₃ : Filter γ}
+
+/-- The composite of two tending germs tends to the target filter. -/
+theorem Tendsto.compTendsto' {g : Germ l₂ γ} {f : Germ l₁ β} (hg : g.Tendsto l₃)
+    (hf : f.Tendsto l₂) : (g.compTendsto' f hf).Tendsto l₃ := by
+  revert hg hf
+  refine inductionOn g fun _ hg ↦ inductionOn f fun _ hf ↦ ?_
+  exact coe_tendsto.2 ((coe_tendsto.1 hg).comp (coe_tendsto.1 hf))
+
+/-- Right identity law for `Filter.Germ.compTendsto'`. -/
+@[simp]
+theorem compTendsto'_id (g : Germ l₁ β) :
+    g.compTendsto' ((id : α → α) : Germ l₁ α) Filter.tendsto_id.germ_tendsto = g :=
+  inductionOn g fun _ ↦ rfl
+
+/-- Associativity of `Filter.Germ.compTendsto'`. -/
+theorem compTendsto'_assoc (h : Germ l₃ δ) {g : Germ l₂ γ} {f : Germ l₁ β}
+    (hf : f.Tendsto l₂) (hg : g.Tendsto l₃) :
+    (h.compTendsto' g hg).compTendsto' f hf =
+      h.compTendsto' (g.compTendsto' f hf) (hg.compTendsto' hf) := by
+  revert hf hg
+  refine inductionOn h fun _ ↦ inductionOn g fun _ ↦ inductionOn f fun _ _ _ ↦ rfl
+
+/-- Changing the inner germ in `Filter.Germ.compTendsto'` along an equality preserves the
+composite. -/
+theorem compTendsto'_congr_right (g : Germ l₂ γ) {f₁ f₂ : Germ l₁ β} (h : f₁ = f₂)
+    (hf₁ : f₁.Tendsto l₂) :
+    g.compTendsto' f₁ hf₁ = g.compTendsto' f₂ (h ▸ hf₁) := by
+  cases h
+  rfl
+
+/-- Uniqueness of inverses for `Filter.Germ.compTendsto'`: if `g₁ ∘ f = id` and `f ∘ g₂ = id`,
+then `g₁ = g₂`. -/
+theorem eq_of_compTendsto'_eq_id {f : Germ l₁ β} {g₁ g₂ : Germ l₂ α}
+    (hf : f.Tendsto l₂) (hg₂ : g₂.Tendsto l₁)
+    (h₁ : g₁.compTendsto' f hf = ((id : α → α) : Germ l₁ α))
+    (h₂ : f.compTendsto' g₂ hg₂ = ((id : β → β) : Germ l₂ β)) : g₁ = g₂ :=
+  calc g₁ = g₁.compTendsto' ((id : β → β) : Germ l₂ β) Filter.tendsto_id.germ_tendsto :=
+          (compTendsto'_id g₁).symm
+    _ = g₁.compTendsto' (f.compTendsto' g₂ hg₂) (hf.compTendsto' hg₂) :=
+          compTendsto'_congr_right g₁ h₂.symm _
+    _ = (g₁.compTendsto' f hf).compTendsto' g₂ hg₂ :=
+          (compTendsto'_assoc g₁ hg₂ hf).symm
+    _ = ((id : α → α) : Germ l₁ α).compTendsto' g₂ hg₂ := by rw [h₁]
+    _ = g₂ := by simp only [coe_compTendsto', map_id, id_eq]
+
+end CompTendsto
 
 end Filter.Germ
 

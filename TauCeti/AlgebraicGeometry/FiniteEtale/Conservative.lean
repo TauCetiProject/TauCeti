@@ -150,10 +150,10 @@ theorem iUnion_range_eq_univ_iff [PreconnectedSpace S] (x : Spec (.of Ω) ⟶ S)
   choose j hj using h
   -- The points of `X` missed by the finitely many maps `f (j s)` form an open and closed set.
   let C : Set X.obj.left := ⋂ s, (Set.range (f (j s)).hom.left)ᶜ
-  have hC : IsClosed C := isClosed_iInter fun s ↦
-    (f (j s)).hom.left.isOpenMap.isOpen_range.isClosed_compl
-  let U : X.obj.left.Opens := ⟨C, isOpen_iInter_of_finite fun s ↦
-    (f (j s)).hom.left.isClosedMap.isClosed_range.isOpen_compl⟩
+  have hC' : IsClopen C := isClopen_iInter_of_finite fun s ↦
+    (isClopen_range_hom_left (f (j s))).compl
+  have hC : IsClosed C := hC'.isClosed
+  let U : X.obj.left.Opens := ⟨C, hC'.isOpen⟩
   have hU : (U : Set X.obj.left) = C := rfl
   let v := clopenSubschemeι U hC
   refine Set.eq_univ_of_forall fun y ↦ by_contra fun hy ↦ ?_
