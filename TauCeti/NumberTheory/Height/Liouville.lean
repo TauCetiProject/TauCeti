@@ -136,6 +136,6 @@ theorem one_le_pow_mul_prod_mulHeightAff_pow_mul_norm (φ : K →+* ℂ) {z : K}
   have h := one_le_pow_mul_prod_mulHeightAff_pow_mul hz y d harch hnonarch
     (v₀ := (InfinitePlace.mk φ).val)
     (mem_multisetInfinitePlace.mpr (InfinitePlace.mk φ).isInfinitePlace)
-  rwa [totalWeight_eq_finrank] at h
+  rwa [totalWeight_eq_finrank, ← InfinitePlace.coe_apply, InfinitePlace.apply] at h
 
 end NumberField
