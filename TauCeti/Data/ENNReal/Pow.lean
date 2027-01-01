@@ -18,9 +18,6 @@ factors.
 
 A finite multiple of a positive power of `δ` is as small as desired for some `δ ≠ 0`
 (`ENNReal.exists_ne_zero_mul_pow_le`).
-
-The square of the distance `|a - b| = (a - b) + (b - a)` completes `2 a b` to `a² + b²`
-(`ENNReal.sq_add_sq_eq_two_mul_add_sq`), also for infinite `a` and `b`.
 -/
 
 public section
@@ -53,16 +50,3 @@ theorem ENNReal.exists_ne_zero_mul_pow_le {c ε : ℝ≥0∞} {n : ℕ} (hc : c 
         gcongr
         exact (pow_le_of_le_one zero_le (min_le_right _ _) hn).trans (min_le_left _ _)
     _ ≤ ε := ENNReal.mul_div_le
-
-/-- The identity `a² + b² = 2 a b + |a - b|²`, with `|a - b|` written as `(a - b) + (b - a)` for
-the truncated subtraction. It holds for infinite arguments as well. -/
-theorem ENNReal.sq_add_sq_eq_two_mul_add_sq (a b : ℝ≥0∞) :
-    a ^ 2 + b ^ 2 = 2 * (a * b) + (a - b + (b - a)) ^ 2 := by
-  wlog hab : a ≤ b generalizing a b
-  · rw [add_comm (a ^ 2), mul_comm a, add_comm (a - b)]
-    exact this b a (le_of_not_ge hab)
-  have hb : b = a + (b - a) := (add_tsub_cancel_of_le hab).symm
-  rw [tsub_eq_zero_of_le hab, zero_add]
-  generalize b - a = d at hb
-  subst hb
-  ring

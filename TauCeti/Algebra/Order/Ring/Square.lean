@@ -6,9 +6,14 @@ Authors: Kim Morrison
 module
 
 public import Mathlib.Algebra.Order.Ring.Abs
+public import Mathlib.Algebra.Order.Sub.Basic
 public import Mathlib.Data.Finset.Defs
+import Mathlib.Tactic.Ring
 
-/-! # Nonnegative square roots of square elements
+/-! # Squares and nonnegative square roots
+
+In a linearly and canonically ordered commutative semiring,
+`TauCeti.sq_add_sq_eq_two_mul_add_sq` completes a square using truncated subtraction.
 
 A square in a linearly ordered ring has a nonnegative square root, by taking the absolute
 value of any square root. Only compatibility of the order with addition is needed.
@@ -57,5 +62,19 @@ theorem injective_ite_neg_sq {R ι : Type*} [Ring R] [LinearOrder R] [IsStrictOr
   · exact (neg_neg_of_pos hk).not_gt (e ▸ hl)
   · exact (neg_neg_of_pos hl).not_gt (e ▸ hk)
   · exact h (by simp) e
+
+/-- The identity `a² + b² = 2 a b + |a - b|²`, with `|a - b|` written as `(a - b) + (b - a)` for
+the truncated subtraction. -/
+theorem sq_add_sq_eq_two_mul_add_sq {R : Type*} [CommSemiring R] [LinearOrder R]
+    [CanonicallyOrderedAdd R] [Sub R] [OrderedSub R] (a b : R) :
+    a ^ 2 + b ^ 2 = 2 * (a * b) + (a - b + (b - a)) ^ 2 := by
+  wlog hab : a ≤ b generalizing a b
+  · rw [add_comm (a ^ 2), mul_comm a, add_comm (a - b)]
+    exact this b a (le_of_not_ge hab)
+  have hb : b = a + (b - a) := (add_tsub_cancel_of_le hab).symm
+  rw [tsub_eq_zero_of_le hab, zero_add]
+  generalize b - a = d at hb
+  subst hb
+  ring
 
 end TauCeti

@@ -575,4 +575,16 @@ theorem exists_isProbabilityMeasure_forall_subset_Ioi {α : Type*} [LinearOrder 
 
 end Measure
 
+/-- The distribution function and its left limit for the restriction of a measure to the part of a
+lower set above `a`. -/
+theorem _root_.IsLowerSet.measure_restrict_inter_Ioi_Iic_Iio {ι : Type*} [LinearOrder ι]
+    [MeasurableSpace ι] [TopologicalSpace ι] [OrderClosedTopology ι] [OpensMeasurableSpace ι]
+    {B : Set ι} (hB : IsLowerSet B) (μ : Measure ι) (a : ι) {s : ι} (hs : s ∈ B) :
+    μ.restrict (B ∩ Ioi a) (Iic s) = μ (Ioc a s) ∧
+      μ.restrict (B ∩ Ioi a) (Iio s) = μ (Ioo a s) := by
+  rw [Measure.restrict_apply measurableSet_Iic, Measure.restrict_apply measurableSet_Iio]
+  constructor <;> congr 1 <;> ext r
+  · exact ⟨fun h ↦ ⟨h.2.2, h.1⟩, fun h ↦ ⟨h.2, hB h.2 hs, h.1⟩⟩
+  · exact ⟨fun h ↦ ⟨h.2.2, h.1⟩, fun h ↦ ⟨h.2, hB h.2.le hs, h.1⟩⟩
+
 end MeasureTheory

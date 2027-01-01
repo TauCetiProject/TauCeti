@@ -5,15 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Measure.FiniteMeasure
 public import Mathlib.Probability.Kernel.Defs
 public import TauCeti.Probability.Process.Predictable.Integrand
-import Mathlib.MeasureTheory.Measure.FiniteMeasure
 import Mathlib.Probability.Kernel.Composition.Prod
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.MeasureTheory.Function.AEEqOfLIntegral.Mul
 import TauCeti.MeasureTheory.Integral.Lebesgue.Cumulative
 import TauCeti.MeasureTheory.MeasurableSpace.CountablyGenerated
-import TauCeti.MeasureTheory.Measure.Prod
-import TauCeti.Probability.Kernel.Finite
+import TauCeti.MeasureTheory.Measure.Interval
+import TauCeti.Probability.Kernel.Integral
 import TauCeti.Probability.Process.Indistinguishable
 import TauCeti.Probability.Process.Predictable.Basic
 
@@ -21,7 +22,9 @@ import TauCeti.Probability.Process.Predictable.Basic
 # Uniqueness of predictable random measures
 
 Let `𝓕` be a filtration on `Ω` indexed by a linear order `ι` with least element `⊥`, and let `P` be
-a measure on `Ω` that is σ-finite on the initial σ-algebra. Let `κ` and `η` be random measures on
+a measure on `Ω` that is σ-finite on the initial σ-algebra. Give `ι` its second-countable order
+topology and Borel σ-algebra, and assume the mark space `E` is countably generated.
+Let `κ` and `η` be random measures on
 `ι × E`, that is, kernels from `Ω`, whose masses of `(⊥, t] × B` are predictable processes in `t`.
 If `κ` has finite mass on every `(⊥, t] × E` and the two measures give the same expected integral
 over the times after `⊥` to every nonnegative predictable integrand, then almost surely they agree
@@ -33,19 +36,18 @@ after the initial time. The masses need not have finite expectations.
   random measures on `ι`.
 * `ProbabilityTheory.Kernel.ae_restrict_Ioi_bot_prod_eq_of_lintegral_predictable_eq`: uniqueness
   for random measures on `ι × E` with a countably generated mark space `E`.
-* `TauCeti.IsPredictableIntegrand.ae_eq_of_forall_lintegral_mul_eq`: two predictable densities with
-  respect to a product measure `ν ⊗ ρ` that give the same expected integrals of predictable
-  integrands agree almost everywhere.
 
 ## Proof
 
 For finite random measures `K` and `L` on `ι`, Tonelli's theorem gives the integration by parts
 `∫ L (-∞, s] dK + ∫ K (-∞, s) dL = K univ * L univ`. If `K` and `L` give the same expectations to
 the integrands `K (-∞, s]`, `K (-∞, s)`, `L (-∞, s]` and `L (-∞, s)`, then the expectations of
-`(K univ) ^ 2`, `(L univ) ^ 2` and `K univ * L univ` agree, so `K univ = L univ` almost surely.
+`(K univ) ^ 2`, `(L univ) ^ 2` and `K univ * L univ` agree. When the expected product is
+finite, this implies `K univ = L univ` almost surely.
 For `κ` and `η` this is applied to their restrictions to the predictable set of times up to `t` at
 which the sum of the masses of `(⊥, s]` is at most `n`, on a set of finite measure in the initial
-σ-algebra. The bound `n` includes the jump at the current time, because the masses of `(⊥, s]`, and
+σ-algebra. This localization makes the expected product finite. The bound `n` includes
+the jump at the current time, because the masses of `(⊥, s]`, and
 not only those of `(⊥, s)`, are predictable.
 
 ## References
@@ -67,8 +69,8 @@ variable {ι Ω : Type*} {mΩ : MeasurableSpace Ω} [LinearOrder ι] [Measurable
 
 /-- Two random finite measures `K` and `L` almost surely have the same total mass if they give the
 same expected integral to `s ↦ K (-∞, s] + K (-∞, s)`, and also to `s ↦ L (-∞, s] + L (-∞, s)`.
-The order is assumed to be jointly measurable. -/
-private lemma ae_measure_univ_eq_of_lintegral_eq {K L : Ω → FiniteMeasure ι} {P : Measure Ω}
+The order is jointly measurable and the product of the total masses has finite expectation. -/
+theorem ae_measure_univ_eq_of_lintegral_eq {K L : Ω → FiniteMeasure ι} {P : Measure Ω}
     (hA : MeasurableSet {p : ι × ι | p.2 ≤ p.1})
     (hK : Measurable fun ω ↦ (K ω : Measure ι)) (hL : Measurable fun ω ↦ (L ω : Measure ι))
     (hfin : ∫⁻ ω, (K ω : Measure ι) univ * (L ω : Measure ι) univ ∂P ≠ ∞)
@@ -106,7 +108,7 @@ private lemma ae_measure_univ_eq_of_lintegral_eq {K L : Ω → FiniteMeasure ι}
     simp only [lintegral_add_left (hmeas _), hc M N]
     exact lintegral_add_left (Kernel.measurable_coe _ hA) _
   rw [hadd, hadd] at h h'
-  refine ae_eq_of_lintegral_mul_self_add_le (K'.measurable_coe .univ).aemeasurable
+  refine (K'.measurable_coe .univ).aemeasurable.ae_eq_of_lintegral_mul_self_add_le
     (L'.measurable_coe .univ).aemeasurable hfin (le_of_eq ?_)
   have hLK := parts L' K'
   simp only [mul_comm (L' _ univ)] at hLK
@@ -150,14 +152,11 @@ has mass at most `n` after the initial time, and none for `ω ∉ S`. -/
 private lemma measure_levelSet_inter_Ioi_le {ω : Ω} {μ : Measure ι}
     (hμ : ∀ s, μ (Ioc ⊥ s) ≤ φ (s, ω)) :
     μ ({s | (s, ω) ∈ levelSet φ S n t} ∩ Ioi ⊥) ≤ S.indicator (fun _ ↦ (n : ℝ≥0∞)) ω := by
-  have hlow : IsLowerSet {r | ∃ s, (s, ω) ∈ levelSet φ S n t ∧ r ≤ s} :=
-    fun _ _ hba ⟨s, hs, has⟩ ↦ ⟨s, hs, hba.trans has⟩
-  have hsub : {s | (s, ω) ∈ levelSet φ S n t} ⊆
-      {r | ∃ s, (s, ω) ∈ levelSet φ S n t ∧ r ≤ s} :=
-    fun s hs ↦ ⟨s, hs, le_rfl⟩
-  refine (measure_mono (inter_subset_inter_left _ hsub)).trans ?_
+  have hlow := (lowerClosure {s | (s, ω) ∈ levelSet φ S n t}).lower
+  refine (measure_mono (inter_subset_inter_left _ subset_lowerClosure)).trans ?_
   rw [← setLIntegral_one, hlow.setLIntegral_inter_Ioi_eq_iSup]
-  refine iSup₂_le fun r ⟨s, hs, hrs⟩ ↦ ?_
+  refine iSup₂_le fun r hr ↦ ?_
+  obtain ⟨s, hs, hrs⟩ := mem_lowerClosure.1 hr
   have h := mem_levelSet.1 hs
   rw [setLIntegral_one, indicator_of_mem h.2.1]
   exact ((measure_mono (Ioc_subset_Ioc_right hrs)).trans (hμ s)).trans h.2.2
@@ -165,22 +164,10 @@ private lemma measure_levelSet_inter_Ioi_le {ω : Ω} {μ : Measure ι}
 end Localization
 
 variable {ι Ω : Type*} {mΩ : MeasurableSpace Ω} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι]
-  [OrderTopology ι] [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι]
+  [OrderTopology ι] [SecondCountableTopology ι] [MeasurableSpace ι]
   {𝓕 : Filtration ι mΩ} {P : Measure Ω} {κ η : Kernel Ω ι}
 
-omit [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι] [BorelSpace ι] in
-/-- The expected mass of the sections of a set, as the expected integral of its indicator. -/
-private lemma lintegral_measure_eq (κ : Kernel Ω ι) {D : Set (ι × Ω)}
-    (hD : ∀ ω, MeasurableSet {s | (s, ω) ∈ D}) :
-    ∫⁻ ω, ∫⁻ s in Ioi ⊥, D.indicator 1 (s, ω) ∂κ ω ∂P =
-      ∫⁻ ω, κ ω ({s | (s, ω) ∈ D} ∩ Ioi ⊥) ∂P := by
-  refine lintegral_congr fun ω ↦ ?_
-  rw [← Measure.restrict_apply (hD ω), ← lintegral_indicator_one (hD ω)]
-  refine lintegral_congr fun s ↦ ?_
-  by_cases hs : (s, ω) ∈ D <;> simp [hs]
-
-omit [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι] [MeasurableSpace ι]
-  [BorelSpace ι] in
+omit [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι] [MeasurableSpace ι] in
 /-- The initial sets exhausting `Ω` along which the localization is done. -/
 private lemma exists_levelSet_section_eq [SigmaFiniteFiltration P 𝓕] {φ : ι × Ω → ℝ≥0∞} {t : ι}
     {ω : Ω} (hφ : Monotone fun s ↦ φ (s, ω)) (hfin : φ (t, ω) ≠ ∞) :
@@ -193,9 +180,14 @@ private lemma exists_levelSet_section_eq [SigmaFiniteFiltration P 𝓕] {φ : ι
   refine ⟨n, hn, hle, Set.ext fun s ↦ ?_⟩
   exact ⟨fun hs ↦ (mem_levelSet.1 hs).1, fun hs ↦ mem_levelSet.2 ⟨hs, hn, (hφ hs).trans hle⟩⟩
 
-/-- If one of two predictable random measures with the same expected integrals of predictable
-integrands is finite up to time `t`, then so is the other. -/
-private lemma ae_measure_Ioc_ne_top [SigmaFiniteFiltration P 𝓕]
+section FixedHorizon
+
+variable [OpensMeasurableSpace ι]
+
+/-- Suppose the masses of `(⊥, s]` for `κ` are predictable and almost surely finite at `s = t`.
+If `η` gives the same expected integrals to predictable processes after the initial time, its
+mass of `(⊥, t]` is also almost surely finite. -/
+theorem ae_measure_Ioc_ne_top [SigmaFiniteFiltration P 𝓕]
     (hκ : Measurable[𝓕.predictable] fun p : ι × Ω ↦ κ p.2 (Ioc ⊥ p.1))
     {t : ι} (hfin : ∀ᵐ ω ∂P, κ ω (Ioc ⊥ t) ≠ ∞)
     (h : ∀ H : ι × Ω → ℝ≥0∞, Measurable[𝓕.predictable] H →
@@ -232,32 +224,6 @@ private lemma ae_measure_Ioc_ne_top [SigmaFiniteFiltration P 𝓕]
   obtain ⟨n, hn, hle, -⟩ := exists_levelSet_section_eq (P := P) (𝓕 := 𝓕) (hφ ω) hωfin
   exact hω n ⟨hn, hle⟩
 
-omit [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι] [BorelSpace ι] in
-/-- An expected integral for random measures that are almost surely the restrictions of `κ` to the
-sections of a set `D`, as an expected integral for `κ`. The integrand matters only on `D`. -/
-private lemma lintegral_lintegral_eq_of_restrict {K : Ω → Measure ι} {D : Set (ι × Ω)}
-    (hD : ∀ ω, MeasurableSet {s | (s, ω) ∈ D})
-    (hK : ∀ᵐ ω ∂P, K ω = (κ ω).restrict ({s | (s, ω) ∈ D} ∩ Ioi ⊥)) {V : ι × Ω → ℝ≥0∞}
-    {W : Ω → ι → ℝ≥0∞} (hW : ∀ᵐ ω ∂P, ∀ s, (s, ω) ∈ D → W ω s = V (s, ω)) :
-    ∫⁻ ω, ∫⁻ s, W ω s ∂K ω ∂P = ∫⁻ ω, ∫⁻ s in Ioi ⊥, D.indicator V (s, ω) ∂κ ω ∂P := by
-  refine lintegral_congr_ae ?_
-  filter_upwards [hK, hW] with ω hω hWω
-  rw [hω, ← Measure.restrict_restrict (hD ω), setLIntegral_congr_fun (hD ω) hWω,
-    ← lintegral_indicator (hD ω)]
-  refine lintegral_congr fun s ↦ ?_
-  by_cases hs : (s, ω) ∈ D <;> simp [hs]
-
-omit [SecondCountableTopology ι] in
-/-- The distribution function and its left limit for the restriction of a measure to the part of a
-lower set after the initial time. -/
-private lemma measure_restrict_section_Iic_Iio {μ ν : Measure ι} {B : Set ι} (hB : IsLowerSet B)
-    (hμν : ν = μ.restrict (B ∩ Ioi ⊥)) {s : ι} (hs : s ∈ B) :
-    ν (Iic s) = μ (Ioc ⊥ s) ∧ ν (Iio s) = μ (Ioo ⊥ s) := by
-  rw [hμν, Measure.restrict_apply measurableSet_Iic, Measure.restrict_apply measurableSet_Iio]
-  constructor <;> congr 1 <;> ext r
-  · exact ⟨fun h ↦ ⟨h.2.2, h.1⟩, fun h ↦ ⟨h.2, hB h.2 hs, h.1⟩⟩
-  · exact ⟨fun h ↦ ⟨h.2.2, h.1⟩, fun h ↦ ⟨h.2, hB h.2.le hs, h.1⟩⟩
-
 omit [SecondCountableTopology ι] in
 /-- Let `κ` be almost surely finite up to time `t`. The restriction of `κ` to the sections of a
 level set after the initial time is almost surely a random finite measure `K`, and on
@@ -270,16 +236,19 @@ private lemma exists_finiteMeasure_ae_eq_restrict_levelSet {t : ι}
       ∀ᵐ ω ∂P, (K ω : Measure ι) = (κ ω).restrict ({s | (s, ω) ∈ levelSet φ S n t} ∩ Ioi ⊥) ∧
         ∀ s, (s, ω) ∈ levelSet φ S n t → (K ω : Measure ι) (Iic s) = κ ω (Ioc ⊥ s) ∧
           (K ω : Measure ι) (Iio s) = κ ω (Ioo ⊥ s) := by
-  obtain ⟨K, hKs, hK⟩ := exists_isFiniteMeasure_ae_eq_restrict κ
+  obtain ⟨K, hKs, hK⟩ := κ.measurable.aemeasurable.exists_isFiniteMeasure_ae_eq_restrict
     measurableSet_Ioc hfin (measurable_swap ((measurable_fst measurableSet_Iic).inter
       ((measurable_snd hS).inter (hφm measurableSet_Iic))))
   refine ⟨fun ω ↦ ⟨K ω, hKs ω⟩, K.measurable, hK.mono fun ω hω ↦ ?_⟩
   have hω' : K ω = (κ ω).restrict ({s | (s, ω) ∈ levelSet φ S n t} ∩ Ioi ⊥) :=
     hω.trans (congrArg _ (Set.ext fun s ↦
       ⟨fun hs ↦ ⟨hs.2, hs.1.1⟩, fun hs ↦ ⟨⟨hs.2, (mem_levelSet.1 hs.1).1⟩, hs.1⟩⟩))
-  exact ⟨hω', fun s hs ↦ measure_restrict_section_Iic_Iio (isLowerSet_levelSet (hφ ω)) hω' hs⟩
+  refine ⟨hω', fun s hs ↦ ?_⟩
+  change K ω (Iic s) = _ ∧ K ω (Iio s) = _
+  rw [hω']
+  exact (isLowerSet_levelSet (hφ ω)).measure_restrict_inter_Ioi_Iic_Iio _ _ hs
 
-omit [BorelSpace ι] in
+omit [OpensMeasurableSpace ι] in
 /-- The product of the masses on a level set of a common bound `φ` has finite expectation. -/
 private lemma lintegral_measure_levelSet_mul_ne_top {φ : ι × Ω → ℝ≥0∞}
     (hκφ : ∀ s ω, κ ω (Ioc ⊥ s) ≤ φ (s, ω))
@@ -295,7 +264,7 @@ private lemma lintegral_measure_levelSet_mul_ne_top {φ : ι × Ω → ℝ≥0�
 /-- Two predictable random measures with the same expected integrals of predictable integrands
 almost surely have the same finite mass of `(⊥, t]`, for each fixed `t`, if one of these masses is
 almost surely finite. -/
-private lemma ae_measure_Ioc_eq [SigmaFiniteFiltration P 𝓕]
+theorem ae_measure_Ioc_eq [SigmaFiniteFiltration P 𝓕]
     (hκ : Measurable[𝓕.predictable] fun p : ι × Ω ↦ κ p.2 (Ioc ⊥ p.1))
     (hη : Measurable[𝓕.predictable] fun p : ι × Ω ↦ η p.2 (Ioc ⊥ p.1)) {t : ι}
     (hfin : ∀ᵐ ω ∂P, κ ω (Ioc ⊥ t) ≠ ∞)
@@ -349,6 +318,10 @@ private lemma ae_measure_Ioc_eq [SigmaFiniteFiltration P 𝓕]
   rw [hn, Iic_inter_Ioi] at h
   exact ⟨hηω, h⟩
 
+end FixedHorizon
+
+variable [BorelSpace ι]
+
 /-- **Uniqueness of predictable random measures.** Let `κ` and `η` be random measures on `ι` whose
 masses of `(⊥, t]` are predictable, with `κ (⊥, t]` finite. If they give the same expected integral
 over the times after `⊥` to every nonnegative predictable process, then almost surely they agree
@@ -379,24 +352,19 @@ theorem ae_restrict_Ioi_bot_eq_of_lintegral_predictable_eq [SigmaFiniteFiltratio
   filter_upwards [indist_of_ae_isRightContinuous (hrc hfin) (hrc hfin')
     fun t ↦
     (hmass t).mono fun _ h ↦ h.2, hfin] with ω hω hωfin
-  have hcover : ⋃ n, Ioc ⊥ (v n) = Ioi ⊥ := by
-    simp only [← Ioi_inter_Iic, ← inter_iUnion]
-    exact inter_eq_left.2 fun s _ ↦ mem_iUnion.2 (hv.eventually_ge_atTop s).exists
-  rw [← hcover, Measure.restrict_iUnion_congr]
-  intro n
-  have : IsFiniteMeasure ((κ ω).restrict (Ioc ⊥ (v n))) :=
-    isFiniteMeasure_restrict.2 (hωfin _)
-  refine Measure.ext_of_Iic _ _ fun s ↦ ?_
-  simp only [Measure.restrict_apply measurableSet_Iic, inter_comm (Iic s), Ioc_inter_Iic]
-  exact hω _
+  refine Measure.ext_of_Iic' _ _ ?_ ?_ <;>
+    simp only [Measure.restrict_apply measurableSet_Iic, Iic_inter_Ioi]
+  · exact hωfin
+  · exact hω
 
 section Marks
 
 variable {E : Type*} [MeasurableSpace E] {κ η : Kernel Ω (ι × E)}
 
-/-- For a fixed set `B` of marks, two predictable marked random measures with the same expected
-integrals of predictable integrands almost surely agree on all products `C × B` after `⊥`. -/
-private lemma ae_forall_measure_inter_Ioi_prod_eq [SigmaFiniteFiltration P 𝓕] {B : Set E}
+/-- Fix a measurable mark set `B`. Suppose the masses of `(⊥, t] × B` are predictable for both
+measures and almost surely finite for every `t` for `κ`. If expected integrals of predictable
+integrands agree, almost surely the measures agree on `C × B` after `⊥` for every measurable `C`. -/
+theorem ae_forall_measure_inter_Ioi_prod_eq [SigmaFiniteFiltration P 𝓕] {B : Set E}
     (hB : MeasurableSet B)
     (hκ : Measurable[𝓕.predictable] fun p : ι × Ω ↦ κ p.2 (Ioc ⊥ p.1 ×ˢ B))
     (hη : Measurable[𝓕.predictable] fun p : ι × Ω ↦ η p.2 (Ioc ⊥ p.1 ×ˢ B))
@@ -409,8 +377,8 @@ private lemma ae_forall_measure_inter_Ioi_prod_eq [SigmaFiniteFiltration P 𝓕]
   have happly (κ : Kernel Ω (ι × E)) (ω : Ω) {C : Set ι} (hC : MeasurableSet C) :
       (κ.restrict (MeasurableSet.univ.prod hB)).map Prod.fst ω C = κ ω (C ×ˢ B) := by
     rw [Kernel.map_apply' _ measurable_fst _ hC, Kernel.restrict_apply,
-      Measure.restrict_apply (measurable_fst hC), ← prod_univ, prod_inter_prod, inter_univ,
-      univ_inter]
+      Measure.restrict_apply (measurable_fst hC)]
+    simp only [← prod_univ, prod_inter_prod, inter_univ, univ_inter]
   have hint (κ : Kernel Ω (ι × E)) {H : ι × Ω → ℝ≥0∞} (hH : Measurable[𝓕.predictable] H) (ω : Ω) :
       ∫⁻ s in Ioi ⊥, H (s, ω) ∂(κ.restrict (MeasurableSet.univ.prod hB)).map Prod.fst ω =
         ∫⁻ p in Ioi ⊥ ×ˢ univ, B.indicator (fun _ ↦ H (p.1, ω)) p.2 ∂κ ω := by
@@ -422,8 +390,8 @@ private lemma ae_forall_measure_inter_Ioi_prod_eq [SigmaFiniteFiltration P 𝓕]
     simp only [hind]
     rw [Kernel.map_apply _ measurable_fst, setLIntegral_map measurableSet_Ioi hHω measurable_fst,
       Kernel.restrict_apply, setLIntegral_indicator (MeasurableSet.univ.prod hB),
-      Measure.restrict_restrict (measurable_fst measurableSet_Ioi), prod_inter_prod, univ_inter,
-      inter_univ, ← prod_univ, prod_inter_prod, inter_univ, univ_inter]
+      Measure.restrict_restrict (measurable_fst measurableSet_Ioi)]
+    simp only [← prod_univ, prod_inter_prod, inter_univ, univ_inter]
   have := ae_restrict_Ioi_bot_eq_of_lintegral_predictable_eq (P := P) (𝓕 := 𝓕)
     (κ := (κ.restrict (MeasurableSet.univ.prod hB)).map Prod.fst)
     (η := (η.restrict (MeasurableSet.univ.prod hB)).map Prod.fst)
@@ -483,48 +451,3 @@ theorem ae_restrict_Ioi_bot_prod_eq_of_lintegral_predictable_eq
 end Marks
 
 end ProbabilityTheory.Kernel
-
-namespace TauCeti
-
-variable {ι Ω E : Type*} {mΩ : MeasurableSpace Ω} [LinearOrder ι] [OrderBot ι]
-  [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι] [MeasurableSpace ι]
-  [BorelSpace ι] [MeasurableSpace E] {𝓕 : Filtration ι mΩ} {P : Measure Ω} {ν : Measure ι}
-  {ρ : Measure E}
-
-/-- **Uniqueness of predictable densities.** Two nonnegative marked predictable integrands `f` and
-`g` are equal almost everywhere for `ν ⊗ P ⊗ ρ` if `f * H` and `g * H` have the same expected
-integral with respect to `ν ⊗ ρ` for every nonnegative marked predictable integrand `H`. -/
-theorem IsPredictableIntegrand.ae_eq_of_forall_lintegral_mul_eq [SigmaFinite ν]
-    [SigmaFiniteFiltration P 𝓕] [SigmaFinite ρ] {f g : ι × Ω × E → ℝ≥0∞}
-    (hf : IsPredictableIntegrand 𝓕 f) (hg : IsPredictableIntegrand 𝓕 g)
-    (h : ∀ H : ι × Ω × E → ℝ≥0∞, IsPredictableIntegrand 𝓕 H →
-      ∫⁻ ω, ∫⁻ p, f (p.1, ω, p.2) * H (p.1, ω, p.2) ∂(ν.prod ρ) ∂P =
-        ∫⁻ ω, ∫⁻ p, g (p.1, ω, p.2) * H (p.1, ω, p.2) ∂(ν.prod ρ) ∂P) :
-    f =ᵐ[ν.prod (P.prod ρ)] g := by
-  have hP : SigmaFinite P := .of_trim (𝓕.le ⊥)
-  have hle := MeasurableSpace.prod_mono 𝓕.predictable_le_prod
-    (le_refl (inferInstance : MeasurableSpace E))
-  have hσ := 𝓕.sigmaFinite_trim_predictable_prod ν P ρ hle
-  -- Integrals over predictable sets for the trimmed product measure, as iterated integrals.
-  have hset {f : ι × Ω × E → ℝ≥0∞} (hf : IsPredictableIntegrand 𝓕 f) {s : Set ((ι × Ω) × E)}
-      (hs : MeasurableSet[𝓕.predictable.prod inferInstance] s) :
-      ∫⁻ q in s, f (q.1.1, q.1.2, q.2) ∂((ν.prod P).prod ρ).trim hle =
-        ∫⁻ ω, ∫⁻ p, f (p.1, ω, p.2) * s.indicator (fun _ ↦ 1) ((p.1, ω), p.2) ∂(ν.prod ρ) ∂P := by
-    have hfs : Measurable fun q : (ι × Ω) × E ↦
-        f (q.1.1, q.1.2, q.2) * s.indicator (fun _ ↦ 1) q :=
-      hf.measurable.mul (measurable_const.indicator (hle _ hs))
-    rw [restrict_trim hle _ hs, lintegral_trim hle (isPredictableIntegrand_iff.1 hf),
-      ← lintegral_prod_symm' (fun q : (ι × E) × Ω ↦
-        f (q.1.1, q.2, q.1.2) * s.indicator (fun _ ↦ 1) ((q.1.1, q.2), q.1.2))
-        (hfs.comp (measurePreserving_prodRightComm ν ρ P).measurable),
-      (measurePreserving_prodRightComm ν ρ P).lintegral_comp hfs, ← lintegral_indicator (hle _ hs)]
-    refine lintegral_congr fun q ↦ ?_
-    by_cases hq : q ∈ s <;> simp [hq]
-  have htrim := ae_eq_of_forall_setLIntegral_eq_of_sigmaFinite (isPredictableIntegrand_iff.1 hf)
-    (isPredictableIntegrand_iff.1 hg) fun s hs _ ↦ (hset hf hs).trans <|
-      (h (fun q ↦ s.indicator (fun _ ↦ 1) ((q.1, q.2.1), q.2.2)) <|
-        isPredictableIntegrand_iff.2 (measurable_const.indicator hs)).trans (hset hg hs).symm
-  rw [← Measure.prodAssoc_prod]
-  exact (MeasurableEquiv.prodAssoc.measurableEmbedding.ae_map_iff).2 (ae_eq_of_ae_eq_trim htrim)
-
-end TauCeti

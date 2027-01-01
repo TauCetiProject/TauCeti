@@ -12,9 +12,10 @@ import TauCeti.Probability.RandomMeasure.PredictableUniqueness
 /-!
 # Uniqueness of compensators and stochastic intensities
 
-A compensator of a temporal point process `N` in a filtration `𝓕` is determined by `N` up to an
-event of probability zero, and so is a stochastic intensity up to a set of `dt P(dω) Q(dz)`-measure
-zero. The measure `P` need only be σ-finite on the initial σ-algebra of `𝓕`, and no moments of `N`
+For a countably generated mark space, a temporal point process `N` in a filtration `𝓕` determines
+its compensator almost surely. For any mark space, it determines a stochastic intensity relative
+to `Q` up to a set of `dt P(dω) Q(dz)`-measure zero.
+The measure `P` need only be σ-finite on the initial σ-algebra of `𝓕`, and no moments of `N`
 are assumed.
 
 ## Main results
@@ -27,7 +28,8 @@ are assumed.
 ## References
 
 * D. J. Daley and D. Vere-Jones, *An Introduction to the Theory of Point Processes, Volume II*,
-  second edition, Springer, 2008, Theorem 14.1.VII and Proposition 14.2.V.
+  second edition, Springer, 2008, Theorem 14.1.VII, Proposition 14.2.V and
+  Proposition 14.3.II(b), p. 391.
 -/
 
 public section
@@ -40,19 +42,6 @@ namespace TauCeti
 variable {E : Type*} [MeasurableSpace E] {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
   {𝓕 : Filtration ℝ≥0 mΩ} {N : Ω → TemporalPointMeasure E}
   {A A' : Ω → MarkedLocallyFiniteMeasure ℝ≥0 E}
-
-/-- A compensator almost surely has no mass at time `0`. -/
-theorem IsCompensator.ae_measure_zero_prod_univ (h : IsCompensator P 𝓕 N A) :
-    ∀ᵐ ω ∂P, (A ω : Measure (ℝ≥0 × E)) ({0} ×ˢ univ) = 0 := by
-  have hS : MeasurableSet (({0} : Set ℝ≥0) ×ˢ (univ : Set E)) :=
-    (measurableSet_singleton 0).prod .univ
-  have heq := h.lintegral_eq
-    (H := fun q ↦ (({0} : Set ℝ≥0) ×ˢ (univ : Set E)).indicator 1 (q.1, q.2.2))
-    (measurable_one.indicator hS).isPredictableIntegrand_deterministic
-  simp only [Prod.mk.eta, lintegral_indicator_one hS, TemporalPointMeasure.measure_zero_prod_univ,
-    lintegral_zero] at heq
-  exact (lintegral_eq_zero_iff ((Measure.measurable_coe hS).comp
-    (MarkedLocallyFiniteMeasure.measurable_iff.1 h.measurable))).1 heq.symm
 
 /-- **Uniqueness of compensators.** Two compensators of the same temporal point process, in the same
 filtration, agree almost surely as measures on `ℝ≥0 × E`. The space `E` of marks is countably

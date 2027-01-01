@@ -59,4 +59,31 @@ theorem _root_.Measurable.setLIntegral_kernel_prodMk_right {κ : Kernel α β} [
     exact lintegral_congr fun _ ↦ indicator_comp_right (s := D) (g := f) fun b ↦ (b, a)
   simpa only [h] using (hf.indicator hD).lintegral_kernel_prod_left' (κ := κ)
 
+variable {ι Ω : Type*} [MeasurableSpace ι] [MeasurableSpace Ω] {P : Measure Ω}
+  {κ : Kernel Ω ι} {A : Set ι}
+
+/-- The expected mass of the sections within `A`, as the expected integral of an indicator. -/
+theorem lintegral_measure_eq (κ : Kernel Ω ι) {D : Set (ι × Ω)}
+    (hD : ∀ ω, MeasurableSet {s | (s, ω) ∈ D}) :
+    ∫⁻ ω, ∫⁻ s in A, D.indicator 1 (s, ω) ∂κ ω ∂P =
+      ∫⁻ ω, κ ω ({s | (s, ω) ∈ D} ∩ A) ∂P := by
+  refine lintegral_congr fun ω ↦ ?_
+  rw [← Measure.restrict_apply (hD ω), ← lintegral_indicator_one (hD ω)]
+  refine lintegral_congr fun s ↦ ?_
+  by_cases hs : (s, ω) ∈ D <;> simp [hs]
+
+/-- An expected integral for random measures that are almost surely the restrictions of `κ` to the
+sections of a set `D` within `A`, as an expected integral for `κ`. Only values on `D` matter. -/
+theorem lintegral_lintegral_eq_of_restrict {K : Ω → Measure ι} {D : Set (ι × Ω)}
+    (hD : ∀ ω, MeasurableSet {s | (s, ω) ∈ D})
+    (hK : ∀ᵐ ω ∂P, K ω = (κ ω).restrict ({s | (s, ω) ∈ D} ∩ A)) {V : ι × Ω → ℝ≥0∞}
+    {W : Ω → ι → ℝ≥0∞} (hW : ∀ᵐ ω ∂P, ∀ s, (s, ω) ∈ D → W ω s = V (s, ω)) :
+    ∫⁻ ω, ∫⁻ s, W ω s ∂K ω ∂P = ∫⁻ ω, ∫⁻ s in A, D.indicator V (s, ω) ∂κ ω ∂P := by
+  refine lintegral_congr_ae ?_
+  filter_upwards [hK, hW] with ω hω hWω
+  rw [hω, ← Measure.restrict_restrict (hD ω), setLIntegral_congr_fun (hD ω) hWω,
+    ← lintegral_indicator (hD ω)]
+  refine lintegral_congr fun s ↦ ?_
+  by_cases hs : (s, ω) ∈ D <;> simp [hs]
+
 end ProbabilityTheory.Kernel
