@@ -26,6 +26,11 @@ of `β` (`RelRepData.liftsRepresentableBy`). So a relatively representable probl
 a representable one is representable, without any descent of elliptic curves. For example
 `[Γ(N)] ⟶ [Γ₁(N)]` reduces the representability of `[Γ(N)]` to that of `[Γ₁(N)]`.
 
+Conversely, if `𝒬` is relatively representable and the lifts to `𝒫` of the universal `𝒬`-structures
+are represented by schemes `Z X` over `𝒬_{E/S}`, then `𝒫` is relatively representable, by the
+schemes `Z X` over `S` (`RelRepData.ofLifts`). This constructs the representing schemes of a level
+structure given in two steps, the second depending on the first.
+
 ## Main definitions
 
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.lifts D D' φ β`: the scheme over `S` of
@@ -37,6 +42,8 @@ a representable one is representable, without any descent of elliptic curves. Fo
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.liftsRepresentableBy`: if `𝒬` is represented
   by `U`, then `𝒫` is represented by the base change of `U` to the scheme of lifts of the universal
   `𝒬`-structure.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.ofLifts`: relative representability of `𝒫`
+  from that of `𝒬` and schemes of lifts of the universal `𝒬`-structures.
 
 ## Main results
 
@@ -47,6 +54,8 @@ a representable one is representable, without any descent of elliptic curves. Fo
   projection to `U` classifies the image under `φ`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.homOfNatTrans_base_mem`: properties of the
   morphism between the bases of any two objects representing `𝒫` and `𝒬`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.mapRep_ofLifts`: for `ofLifts`, the morphism
+  `𝒫_{E/S} ⟶ 𝒬_{E/S}` induced by `φ` is the structure morphism of `Z X`.
 
 ## References
 
@@ -257,6 +266,116 @@ theorem homOfNatTrans_base_mem {W W' : MorphismProperty Scheme.{u}} [W.IsStableU
   exact (W.cancel_left_of_respectsIso _ _).mpr (D.lifts_hom_mem D' φ _ h h')
 
 end Representable
+
+/-! ### Relative representability from schemes of lifts -/
+
+section OfLifts
+
+variable (D : Q.RelRepData) (φ : P ⟶ Q)
+  (Z : ∀ X : EllObj B, Over (X.baseChangeFunctor.obj (D.rep X)).base)
+  (ξ : ∀ X, P.obj (op ((X.baseChangeFunctor.obj (D.rep X)).baseChangeFunctor.obj (Z X))))
+  (hξ : ∀ X, φ.app _ (ξ X) = Q.map (EllObj.baseChangeFunctorHom _ (Z X)).op (D.universal X))
+  (h : ∀ (X : EllObj B) (T : Over (X.baseChangeFunctor.obj (D.rep X)).base)
+    (α : P.obj (op ((X.baseChangeFunctor.obj (D.rep X)).baseChangeFunctor.obj T))),
+      φ.app _ α = Q.map (EllObj.baseChangeFunctorHom _ T).op (D.universal X) →
+        ∃! k : T ⟶ Z X, P.map (EllObj.baseChangeFunctor _ |>.map k).op (ξ X) = α)
+
+/-- **Relative representability from schemes of lifts.** Let `φ : 𝒫 ⟶ 𝒬` be a morphism of moduli
+problems, with `𝒬` relatively representable. For `X = (E/S)`, let `Z X` be a scheme over `𝒬_{E/S}`
+representing the lifts to `𝒫` of the universal `𝒬`-structure on the base change of `E` to
+`𝒬_{E/S}`: there is a `𝒫`-structure `ξ X` over `Z X` lying over the universal `𝒬`-structure, and
+every such structure over a scheme `T` over `𝒬_{E/S}` is the pull-back of `ξ X` along a unique
+morphism `T ⟶ Z X`. Then `𝒫` is relatively representable, by the schemes `Z X` regarded as schemes
+over `S`. In contrast to `RelRepData.lifts`, the problem `𝒫` is not assumed relatively
+representable. -/
+noncomputable def ofLifts : P.RelRepData where
+  rep X := Over.mk ((Z X).hom ≫ (D.rep X).hom)
+  representableBy X :=
+    fibreRepresentableBy (g := EllObj.baseChangeFunctorHom _ (Z X) ≫ X.baseChangeFunctorHom _)
+      (by
+        rw [EllObj.comp_base, EllObj.baseChangeFunctorHom_base, EllObj.baseChangeFunctorHom_base]
+        -- the composite is typed over the base of `X.baseChangeFunctor.obj (D.rep X)`, which is
+        -- `(D.rep X).left` by definition
+        rfl)
+      (representableByBaseChange (φ ▷ (yoneda.obj X ⋙ uliftFunctor.{u + 1}))
+        (D.tensorRepresentableBy (.uliftYoneda X))
+        (ξ X, ⟨EllObj.baseChangeFunctorHom _ (Z X) ≫ X.baseChangeFunctorHom _⟩)
+        (by
+          rw [tensorRepresentableBy_homEquiv, Functor.RepresentableBy.uliftYoneda_homEquiv_apply]
+          -- `φ ▷ _` acts on pairs through `φ` in the first component, by definition
+          exact Prod.ext (hξ X) rfl)
+        (fun T α hα ↦ by
+          rw [tensorRepresentableBy_homEquiv,
+            Functor.RepresentableBy.uliftYoneda_homEquiv_apply] at hα
+          -- `φ ▷ _` applies `φ` to the first component of a pair and keeps the second, by
+          -- definition, so the components of `hα` are the hypotheses on `α.1` and `α.2`
+          obtain ⟨k, hk, huniq⟩ := h X T α.1 (congrArg Prod.fst hα)
+          refine ⟨k, Prod.ext ((Functor.Monoidal.tensorObj_map_apply_fst _ _).trans hk) ?_,
+            fun k' hk' ↦ huniq k' ((Functor.Monoidal.tensorObj_map_apply_fst _ _).symm.trans
+              (congrArg Prod.fst hk'))⟩
+          rw [Functor.Monoidal.tensorObj_map_apply_snd]
+          -- the presheaf `yoneda.obj X ⋙ uliftFunctor` acts on arrows by composition, by definition
+          exact (congrArg ULift.up
+            (EllObj.baseChangeFunctor_map_baseChangeFunctorHom_assoc k _)).trans
+              (congrArg Prod.snd hα).symm))
+      (by rw [representableByBaseChange_homEquiv, op_id, Functor.map_id_apply])
+
+/-- The representing schemes of `ofLifts` are the schemes `Z X`, regarded as schemes over `S`. -/
+@[simp]
+theorem ofLifts_rep (X : EllObj B) :
+    (D.ofLifts φ Z ξ hξ h).rep X = Over.mk ((Z X).hom ≫ (D.rep X).hom) :=
+  (rfl)
+
+/-- The `𝒫`-structure on `X_T` classified by a morphism `t` to the representing scheme of `ofLifts`
+is the pull-back of `ξ X` along the arrow over `X` with morphism of bases `t`. Here `t` is regarded
+as a morphism to `Z X` through `ofLifts_rep`. -/
+theorem ofLifts_homEquiv {X : EllObj B} {T : Over X.base}
+    (t : T ⟶ (D.ofLifts φ Z ξ hξ h).rep X)
+    (f : X.baseChangeFunctor.obj T ⟶
+      (X.baseChangeFunctor.obj (D.rep X)).baseChangeFunctor.obj (Z X))
+    (hf : f ≫ EllObj.baseChangeFunctorHom _ (Z X) ≫ X.baseChangeFunctorHom _ =
+      X.baseChangeFunctorHom T)
+    (ht : f.base = (t ≫ eqToHom (D.ofLifts_rep φ Z ξ hξ h X)).left) :
+    ((D.ofLifts φ Z ξ hξ h).representableBy X).homEquiv t = P.map f.op (ξ X) := by
+  -- `ofLifts_rep` holds by definition, so the `eqToHom` in `ht` is an identity
+  have ht' : t ≫ eqToHom (D.ofLifts_rep φ Z ξ hξ h X) = t :=
+    (congrArg (t ≫ ·) (eqToHom_refl _ _)).trans (Category.comp_id t)
+  refine (fibreRepresentableBy_homEquiv _ _ _ t f hf (ht.trans (congrArg _ ht'))).trans ?_
+  rw [representableByBaseChange_homEquiv, Functor.Monoidal.tensorObj_map_apply_fst]
+
+/-- **The morphism of representing schemes induced by `φ`** is the structure morphism of `Z X` over
+`𝒬_{E/S}`. The representing scheme of `ofLifts` is identified with `Z X` through `ofLifts_rep`. -/
+@[simp]
+theorem mapRep_ofLifts (X : EllObj B) :
+    mapRep (D.ofLifts φ Z ξ hξ h) D φ X =
+      eqToHom (D.ofLifts_rep φ Z ξ hξ h X) ≫ Over.homMk (Z X).hom := by
+  refine (D.representableBy X).homEquiv.injective ?_
+  let p : Over.mk ((Z X).hom ≫ (D.rep X).hom) ⟶ D.rep X := Over.homMk (Z X).hom
+  let t := eqToHom (D.ofLifts_rep φ Z ξ hξ h X)
+  -- the arrow over `X` with morphism of bases `t`
+  let f := EllObj.Hom.lift (EllObj.baseChangeFunctorHom _ (Z X))
+    (X.baseChangeFunctor.map (t ≫ p)) t.left (by
+      rw [EllObj.baseChangeFunctorHom_base, EllObj.baseChangeFunctor_map_base, Over.comp_left]
+      -- the composites are typed through the base of `X.baseChangeFunctor.obj (D.rep X)`, which is
+      -- `(D.rep X).left` by definition
+      rfl)
+  have hf : f ≫ EllObj.baseChangeFunctorHom _ (Z X) = X.baseChangeFunctor.map (t ≫ p) :=
+    EllObj.Hom.lift_comp _ _ _ _
+  rw [homEquiv_mapRep, ← representableBy_homEquiv_id,
+    D.ofLifts_homEquiv φ Z ξ hξ h (𝟙 _) f
+      (by rw [reassoc_of% hf, EllObj.baseChangeFunctor_map_baseChangeFunctorHom])
+      ((EllObj.Hom.lift_base _ _ _ _).trans (by rw [Category.id_comp])),
+    NatTrans.naturality_apply, hξ, ← Functor.map_comp_apply, ← op_comp, hf,
+    map_baseChangeFunctor_map_universal]
+
+variable {D φ Z ξ hξ h} in
+/-- If `𝒬` has a property `W` of morphisms of schemes stable under composition, and the schemes of
+lifts `Z X` have `W` over `𝒬_{E/S}`, then `𝒫` has `W`. -/
+theorem HasProperty.ofLifts {W : MorphismProperty Scheme.{u}} [W.IsStableUnderComposition]
+    (hD : D.HasProperty W) (hZ : ∀ X, W (Z X).hom) : (D.ofLifts φ Z ξ hξ h).HasProperty W :=
+  (hasProperty_iff _).mpr fun X ↦ W.comp_mem _ _ (hZ X) ((hasProperty_iff _).mp hD X)
+
+end OfLifts
 
 end RelRepData
 

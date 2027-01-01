@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Complex.FiniteCWType
 public import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.MovingDomain
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.RiemannRoch
 
 /-!
 # The linearized one-marked evaluation map of a pseudoholomorphic curve
@@ -34,6 +36,13 @@ curve in a four-manifold with normal Chern number `d`, the complex is exact in t
 
 * `TauCeti.markedEvaluationLinearization`: the map `(ξ, v) ↦ ξ y + df_y v` on `ker D_f × T_yS`.
 * `TauCeti.markedInfinitesimalReparametrization`: the map `a ↦ (df · a, -a y)` on `ker ∂bar`.
+
+## Main results
+
+* `TauCeti.markedEvaluationLinearization_comp_markedInfinitesimalReparametrization`: the evaluation
+  vanishes on infinitesimal reparametrizations.
+* `TauCeti.exists_mem_ker_linearizedCauchyRiemannSmoothL_apply_eq_of_eulerChar_eq_two`: on a sphere,
+  if `ev_y` is onto, then already the solutions of `D_f ξ = 0` take every value at `y`.
 
 ## References
 
@@ -150,5 +159,30 @@ theorem markedInfinitesimalReparametrization_injective (y : S)
   refine Subtype.ext (differentialSection_clmApplyLinearMap_injective G f J hinj ?_)
   rw [← coe_markedInfinitesimalReparametrization_apply_fst G hf y, h,
     coe_markedInfinitesimalReparametrization_apply_fst]
+
+/-- **On a sphere the marked point can be kept fixed.** Let `f` be a pseudoholomorphic curve whose
+domain `S` is a compact connected Riemann surface with `χ(S) = 2`. If the linearized one-marked
+evaluation map `(ξ, v) ↦ ξ y + df_y v` at `y` is onto, then so is the evaluation `ξ ↦ ξ y` of the
+smooth solutions of `D_f ξ = 0`: moving the marked point in the direction `v` has the same effect as
+the infinitesimal reparametrization by a holomorphic vector field with value `v` at `y`. -/
+theorem exists_mem_ker_linearizedCauchyRiemannSmoothL_apply_eq_of_eulerChar_eq_two {S : Type}
+    [TopologicalSpace S] [ChartedSpace ℂ S] [IsManifold 𝓘(ℂ) ∞ S] [T2Space S] [CompactSpace S]
+    [ConnectedSpace S] {f : C^∞⟮𝓘(ℝ, ℂ), S; I, N⟯}
+    (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f) (hχ : eulerChar S = 2) {y : S}
+    (hy : Surjective (markedEvaluationLinearization G hf y))
+    (w : (J.pullbackComplexStructure f).Fiber y) :
+    ∃ ξ ∈ LinearMap.ker (linearizedCauchyRiemannSmoothL G hf), ξ y = w := by
+  obtain ⟨p, rfl⟩ := hy w
+  obtain ⟨a, ha, hay⟩ :=
+    exists_dbarSmoothL_tangentSpace_eq_zero_apply_eq_of_eulerChar_eq_two hχ y p.2
+  let q := p + markedInfinitesimalReparametrization G hf y ⟨a, ha⟩
+  have hq2 : q.2 = 0 := by
+    rw [Prod.snd_add, markedInfinitesimalReparametrization_apply_snd, hay, add_neg_cancel]
+  have hq : markedEvaluationLinearization G hf y q = markedEvaluationLinearization G hf y p := by
+    rw [map_add, ← LinearMap.comp_apply,
+      markedEvaluationLinearization_comp_markedInfinitesimalReparametrization, LinearMap.zero_apply,
+      add_zero]
+  exact ⟨q.1, q.1.property, by
+    rw [← hq, markedEvaluationLinearization_apply, hq2, map_zero, add_zero]⟩
 
 end TauCeti

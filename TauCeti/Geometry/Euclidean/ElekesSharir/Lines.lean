@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
 public import TauCeti.Combinatorics.Incidence.Basic
 public import TauCeti.Geometry.Euclidean.ElekesSharir.RichMotions
+import TauCeti.LinearAlgebra.AffineSpace.Codimension
 
 /-!
 # The lines of Elekes and Sharir
@@ -25,6 +26,12 @@ the number of points of `ℝ³` on at least `k` of these lines
 (`Finset.card_distanceQuadruples_le`). This is the reduction of Elekes and Sharir of the distinct
 distances problem to a problem on incidences of points and lines in space.
 
+The incidence bounds for lines in `ℝ³` that this reduction feeds need few lines in any plane.
+Through every point of `ℝ³` passes exactly one line `esLine p q` for each `p`, so the lines with
+the same `p` are pairwise disjoint, and they are not parallel. As two disjoint lines of a plane are
+parallel, a plane contains at most one line `esLine p q` for each `p`, and so at most `#P` of the
+lines of `P` (`Finset.card_esLines_in_plane_le`).
+
 ## Main definitions
 
 * `Circle.rotationCoord u b`: the coordinates in `ℝ³` of the rotation `z ↦ u z + b`.
@@ -41,14 +48,19 @@ distances problem to a problem on incidences of points and lines in space.
 * `Finset.card_filter_rotationCoord_mem_eq`: the number of lines of `P` through the coordinates of
   a rotation is the number of points of `P` it maps into `P`.
 * `Finset.card_distanceQuadruples_le`: the reduction of Elekes and Sharir.
+* `Complex.existsUnique_mem_esLine`: through every point passes exactly one line `esLine p q` for
+  a given `p`.
+* `Complex.esLine_parallel_iff`: `esLine p q` and `esLine p' q'` are parallel exactly when
+  `q - p = q' - p'`.
+* `Finset.card_esLines_in_plane_le`: at most `#P` lines of `P` lie in a plane.
 
 ## References
 
 * Larry Guth and Nets Hawk Katz, *On the Erdős distinct distances problem in the plane*,
-  arXiv:1011.4105, Section 2, in particular Lemma 2.6 and Proposition 2.7. The third coordinate
-  used here has the opposite orientation of the angle.
+  arXiv:1011.4105, Section 2, in particular Lemma 2.6 and Propositions 2.7 and 2.8. The third
+  coordinate used here has the opposite orientation of the angle.
 * Larry Guth, *The polynomial method*, lecture notes for MIT 18.S997 (Fall 2012), lecture of
-  5 October 2012, Propositions 1 and 2, for the parametrization used here.
+  5 October 2012, Propositions 1 and 2, for the parametrization used here, and Lemma 8.
 * György Elekes and Micha Sharir, *Incidences in three dimensions and distinct distances in the
   plane*, Combin. Probab. Comput. 20 (2011), 571–608.
 -/
@@ -121,6 +133,64 @@ theorem esLine_inj {p q p' q' : ℂ} : esLine p q = esLine p' q' ↔ p = p' ∧ 
     push_cast at this
     linear_combination 2 * this - h0
   exact ⟨by linear_combination (h0 - h1) / 2, by linear_combination (h0 + h1) / 2⟩
+
+/-- The line `esLine p q` is nonempty: it contains `((p + q) / 2, 0)`. -/
+theorem nonempty_esLine (p q : ℂ) : (esLine p q : Set (Fin 3 → ℝ)).Nonempty :=
+  ⟨![((p + q) / 2).re, ((p + q) / 2).im, 0], mem_esLine_iff.2 (by simp only [Matrix.cons_val,
+    re_add_im, ofReal_zero, zero_mul, add_zero])⟩
+
+/-- Two lines `esLine p q` and `esLine p' q'` have the same direction exactly when `q - p` and
+`q' - p'` agree. -/
+@[simp]
+theorem direction_esLine_eq_direction_esLine_iff {p q p' q' : ℂ} :
+    (esLine p q).direction = (esLine p' q').direction ↔ q - p = q' - p' := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [direction_esLine, direction_esLine, h]⟩
+  -- The direction vectors have last coordinate `1`, so each is the only one in its span.
+  have hmem : ![(I * (q' - p') / 2).re, (I * (q' - p') / 2).im, 1] ∈ (esLine p q).direction := by
+    rw [h, direction_esLine]
+    exact Submodule.mem_span_singleton_self _
+  rw [direction_esLine, Submodule.mem_span_singleton] at hmem
+  obtain ⟨a, ha⟩ := hmem
+  have h0 := congrFun ha 0
+  have h1 := congrFun ha 1
+  have h2 := congrFun ha 2
+  simp only [Pi.smul_apply, Matrix.cons_val, smul_eq_mul, mul_one] at h0 h1 h2
+  subst h2
+  simp only [one_mul, div_ofNat_re, div_ofNat_im, mul_re, mul_im, I_re, I_im, zero_mul,
+    zero_sub, zero_add, sub_re, sub_im] at h0 h1
+  apply Complex.ext <;> simp only [sub_re, sub_im] <;> linarith
+
+open scoped Affine in
+/-- **Guth–Katz, proof of Proposition 2.8**. The lines `esLine p q` and `esLine p' q'` are parallel
+exactly when `q - p` and `q' - p'` agree. In particular `esLine p q` and `esLine p q'` are not
+parallel for `q ≠ q'`. -/
+@[simp]
+theorem esLine_parallel_iff {p q p' q' : ℂ} : esLine p q ∥ esLine p' q' ↔ q - p = q' - p' := by
+  rw [AffineSubspace.parallel_iff_direction_eq_and_eq_bot_iff_eq_bot,
+    direction_esLine_eq_direction_esLine_iff, and_iff_left_iff_imp]
+  exact fun _ ↦ iff_of_false ((AffineSubspace.nonempty_iff_ne_bot _).1 (nonempty_esLine p q))
+    ((AffineSubspace.nonempty_iff_ne_bot _).1 (nonempty_esLine p' q'))
+
+/-- Through every point `x` of `ℝ³` passes exactly one line `esLine p q` for a given `p`: the
+rotations with coordinates `x` carry `p` to one point `q`. -/
+theorem existsUnique_mem_esLine (p : ℂ) (x : Fin 3 → ℝ) : ∃! q, x ∈ esLine p q := by
+  have hne : (1 + x 2 * I : ℂ) ≠ 0 := fun h ↦ by simpa using congrArg re h
+  -- Solving the equation of `esLine p q` for `q` gives `q (1 + x₂ i) = 2 c - p (1 - x₂ i)`.
+  refine ⟨(2 * (x 0 + x 1 * I) - p * (1 - x 2 * I)) / (1 + x 2 * I), ?_, fun q hq ↦ ?_⟩
+  · have hq := div_mul_cancel₀ (2 * (x 0 + x 1 * I) - p * (1 - x 2 * I)) hne
+    dsimp only
+    rw [mem_esLine_iff]
+    linear_combination (-1 / 2 : ℂ) * hq
+  · dsimp only at hq
+    rw [mem_esLine_iff] at hq
+    rw [eq_div_iff hne]
+    linear_combination (-2 : ℂ) * hq
+
+/-- **Guth–Katz, proof of Proposition 2.8**. For `q ≠ q'` the lines `esLine p q` and `esLine p q'`
+are disjoint. -/
+theorem disjoint_esLine {p q q' : ℂ} (h : q ≠ q') :
+    Disjoint (esLine p q : Set (Fin 3 → ℝ)) (esLine p q') :=
+  Set.disjoint_left.2 fun x hx hx' ↦ h ((existsUnique_mem_esLine p x).unique hx hx')
 
 end Complex
 
@@ -292,5 +362,25 @@ theorem card_distanceQuadruples_le :
   by_cases h : g.1 = 1
   · exact .inl ⟨hx, g.2, by rwa [h] at hg⟩
   · exact .inr ⟨hx, g, h, hg⟩
+
+/-- **Guth–Katz, Proposition 2.8**. At most `#P` lines of `P` lie in a plane of `ℝ³`, and more
+generally in an affine subspace of dimension at most `2`. -/
+theorem card_esLines_in_plane_le {S : AffineSubspace ℝ (Fin 3 → ℝ)}
+    (hS : Module.finrank ℝ S.direction ≤ 2) [DecidablePred fun ℓ ↦ ℓ ≤ S] :
+    #{ℓ ∈ P.esLines | ℓ ≤ S} ≤ #P := by
+  classical
+  rw [esLines, filter_image]
+  refine card_image_le.trans (card_le_card_of_injOn Prod.fst (fun x hx ↦ ?_) ?_)
+  · exact (mem_product.1 (mem_filter.1 hx).1).1
+  -- Two lines `esLine p q` and `esLine p q'` in `S` with `q ≠ q'` would be disjoint lines of a
+  -- plane, hence parallel, which they are not.
+  rintro ⟨p, q⟩ hx ⟨p', q'⟩ hx' (rfl : p = p')
+  rw [mem_coe, mem_filter] at hx hx'
+  by_contra hne
+  have hq : q ≠ q' := fun h ↦ hne (by rw [h])
+  have hpar := AffineSubspace.parallel_of_le_of_disjoint hx.2 hx'.2 (nonempty_esLine p q)
+    (nonempty_esLine p q') (by rw [finrank_direction_esLine]; omega)
+    (by rw [finrank_direction_esLine]; omega) (disjoint_esLine hq)
+  exact hq (by simpa using esLine_parallel_iff.1 hpar)
 
 end Finset

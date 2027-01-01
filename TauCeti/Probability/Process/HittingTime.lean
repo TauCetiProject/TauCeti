@@ -14,7 +14,7 @@ public import Mathlib.Topology.MetricSpace.HausdorffDistance
 public import Mathlib.Topology.Order.Cadlag
 import Mathlib.Topology.Metrizable.Uniformity
 import Mathlib.Topology.Order.IntermediateValue
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 import TauCeti.Probability.Process.Version
 import TauCeti.Topology.Order.LeftRight
 

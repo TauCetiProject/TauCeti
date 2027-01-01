@@ -16,6 +16,7 @@ import Mathlib.MeasureTheory.Measure.Prod
 import TauCeti.Data.Fintype.Card.Embedding
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Constructions.Pi.Append
+import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 
 /-!
@@ -47,7 +48,9 @@ and `g = -1_B` gives the probability that no particle lies in `B`.
 * `TauCeti.IsConsistentDensity.sum_map_comp`,
   `TauCeti.IsConsistentDensity.lintegral_sum_embedding_comp`: `ρ k` is the `k`-point correlation
   function.
-* `TauCeti.IsConsistentDensity.lintegral_particleCount`: `ρ 1` is the density of particles.
+* `TauCeti.IsConsistentDensity.lintegral_particleCount`: `ρ 1` is the density of particles, by
+  `TauCeti.sum_embedding_fin_one_indicator` and
+  `MeasureTheory.Measure.lintegral_pi_fin_one_indicator_mul`.
 * `TauCeti.IsConsistentDensity.integral_prod_one_add`: multiplicative statistics.
 * `TauCeti.IsConsistentDensity.measureReal_particleCount_eq_zero`: gap probabilities.
 
@@ -213,26 +216,8 @@ theorem lintegral_particleCount (h : IsConsistentDensity ν μ ρ) {B : Set E}
     ∫⁻ x, particleCount x B ∂ν = ∫⁻ y in B, ρ 1 (fun _ ↦ y) ∂μ := by
   have hf : Measurable fun y : Fin 1 → E ↦ B.indicator (1 : E → ℝ≥0∞) (y 0) :=
     (measurable_one.indicator hB).comp (measurable_pi_apply 0)
-  have hL (x : ι → E) : (particleCount x B : ℝ≥0∞) =
-      ∑ a : Fin 1 ↪ ι, B.indicator (1 : E → ℝ≥0∞) ((x ∘ a) 0) := by
-    rw [particleCount_eq_sum_indicator, Nat.cast_sum,
-      ← (Equiv.embeddingUnique (α := Fin 1) (β := ι)).sum_comp]
-    refine Finset.sum_congr rfl fun a _ ↦ ?_
-    -- Mathlib has no lemma for the values of `Equiv.embeddingUnique`: by definition it evaluates
-    -- at the default element of `Fin 1`, which is `0`.
-    have ha : Equiv.embeddingUnique a = a 0 := congrArg a (Subsingleton.elim default 0)
-    rw [Function.comp_apply, ha]
-    by_cases hx : x (a 0) ∈ B <;> simp [hx]
-  have hU := (measurePreserving_funUnique μ (Fin 1)).symm
-  simp_rw [hL]
-  rw [h.lintegral_sum_embedding_comp hf, ← lintegral_indicator hB]
-  refine (hU.lintegral_comp_emb (MeasurableEquiv.measurableEmbedding _) _).symm.trans
-    (lintegral_congr fun y ↦ ?_)
-  have hy : (MeasurableEquiv.funUnique (Fin 1) E).symm y = fun _ ↦ y := by
-    ext
-    simp
-  rw [hy]
-  by_cases hyB : y ∈ B <;> simp [hyB]
+  simp_rw [← sum_embedding_fin_one_indicator ℝ≥0∞]
+  exact (h.lintegral_sum_embedding_comp hf).trans (μ.lintegral_pi_fin_one_indicator_mul hB (ρ 1))
 
 /-- **Multiplicative statistics.** For a finite law with consistent densities and a bounded
 measurable `g`, `𝔼 ∏ᵢ (1 + g(xᵢ)) = ∑ₖ (1 / k!) ∫ g(y₁) ⋯ g(yₖ) ρₖ(y) dμ^⊗k(y)`. -/

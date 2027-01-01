@@ -24,6 +24,10 @@ at most `2 d` is `a q - p b` with `deg a ≤ d` and `deg b ≤ d`
 `(a, b) ↦ a q - p b` from pairs of polynomials of degree at most `d` onto the polynomials of degree
 at most `2 d` is surjective.
 
+For `q ≠ 0`, the Euclidean quotient `p / q` is the only polynomial `s` for which `p - s * q` has
+degree less than that of `q` (`Polynomial.div_eq_iff_degree_sub_mul_lt`), and it only depends on
+the fraction of `p` by `q` (`Polynomial.div_eq_div_of_mul_eq_mul`).
+
 The file also records the degree of a Euclidean quotient: `natDegree (p / q) = deg p - deg q` for
 `q ≠ 0` (`Polynomial.natDegree_div`), and how the remainder `p % q` changes when `p` or `q` is
 multiplied by a constant (`Polynomial.C_mul_mod`, `Polynomial.mod_C_mul`): it scales with `p`, and
@@ -85,6 +89,30 @@ theorem natDegree_div (p : K[X]) {q : K[X]} (hq : q ≠ 0) :
   rw [div_def, natDegree_C_mul (inv_ne_zero (leadingCoeff_ne_zero.mpr hq)),
     natDegree_divByMonic _ (monic_mul_leadingCoeff_inv hq),
     natDegree_mul_C (inv_ne_zero (leadingCoeff_ne_zero.mpr hq))]
+
+omit [DecidableEq K] in
+/-- **Uniqueness of the Euclidean quotient**: for `q ≠ 0`, the quotient `p / q` is the only
+polynomial `s` for which `p - s * q` has degree less than that of `q`. -/
+theorem div_eq_iff_degree_sub_mul_lt {p q s : K[X]} (hq : q ≠ 0) :
+    p / q = s ↔ (p - s * q).degree < q.degree := by
+  constructor
+  · rintro rfl
+    rw [mul_comm, ← EuclideanDomain.mod_eq_sub_mul_div]
+    exact degree_mod_lt p hq
+  · intro h
+    simpa using mul_add_div_of_degree_lt (d := s) h
+
+omit [DecidableEq K] in
+/-- The Euclidean quotient `p / q` only depends on the fraction: if `p * q' = p' * q` with nonzero
+`q` and `q'`, then `p / q = p' / q'`. -/
+theorem div_eq_div_of_mul_eq_mul {p q p' q' : K[X]} (hq : q ≠ 0) (hq' : q' ≠ 0)
+    (h : p * q' = p' * q) : p / q = p' / q' := by
+  have hmod : q' * (p % q) = q * (p' % q') := by
+    have h' : q' * p = q * p' := by linear_combination h
+    rw [← mul_mod_mul_left, ← mul_mod_mul_left, h', mul_comm q']
+  refine mul_left_cancel₀ (mul_ne_zero hq hq') ?_
+  linear_combination q' * EuclideanDomain.div_add_mod p q -
+    q * EuclideanDomain.div_add_mod p' q' - hmod + h
 
 omit [DecidableEq K] in
 /-- Scaling the dividend by a field element scales the Euclidean remainder by the same element:

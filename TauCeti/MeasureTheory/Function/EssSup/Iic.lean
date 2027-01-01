@@ -10,7 +10,7 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.Topology.Order.LeftRightNhds
 
 /-!
-# A function is bounded by its essential suprema on left half-lines
+# A function is bounded by its essential suprema on half-lines
 
 For every measure `μ` on `ℝ` and any `u : ℝ → ℝ≥0∞`, almost every `t` satisfies
 `u t ≤ eLpNormEssSup ((Iic t).indicator u) μ`: the value at `t` is at most the essential supremum
@@ -35,6 +35,9 @@ how radially decreasing majorants of kernels are built.
   `μ`-almost every `t`.
 * `TauCeti.ae_le_eLpNorm_top_indicator_Iic`: `u t ≤ eLpNorm ((Iic t).indicator u) ∞ μ` for
   `μ`-almost every `t`.
+* `TauCeti.ae_le_essSup_indicator_Ioi`: if singletons are null,
+  `v x ≤ essSup ((Ioi x).indicator v) μ`
+  for `μ`-almost every `x`.
 
 ## Proof
 
@@ -110,5 +113,17 @@ theorem ae_le_eLpNormEssSup_indicator_Iic (u : ℝ → ℝ≥0∞) :
 theorem ae_le_eLpNorm_top_indicator_Iic (u : ℝ → ℝ≥0∞) :
     ∀ᵐ t ∂μ, u t ≤ eLpNorm ((Iic t).indicator u) ∞ μ :=
   (ae_le_eLpNormEssSup_indicator_Iic u).mono fun _ ht ↦ ht.trans eLpNormEssSup_le_eLpNorm_top
+
+/-- If singletons are null, then for almost every `x`, the value `v x` is bounded by the
+essential supremum of `v` on `(x, ∞)`. -/
+theorem ae_le_essSup_indicator_Ioi [NullSingletonClass μ] (v : ℝ → ℝ≥0∞) :
+    ∀ᵐ x ∂μ, v x ≤ essSup ((Ioi x).indicator v) μ := by
+  filter_upwards [ae_le_essSup_restrict_preimage_Iic (ν := μ) OrderDual.toDual v] with x hx
+  have hI : OrderDual.toDual ⁻¹' Iic (OrderDual.toDual x) = Ici x := by
+    ext
+    simp
+  rw [hI] at hx
+  rwa [ENNReal.essSup_indicator_eq_essSup_restrict measurableSet_Ioi.nullMeasurableSet,
+    restrict_Ioi_eq_restrict_Ici]
 
 end TauCeti

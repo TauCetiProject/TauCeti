@@ -39,6 +39,8 @@ field on them.
   conformal jet is the `L²(U, ρ ds dt)` norm of the orthonormal jet.
 * `TauCeti.ConformalSobolev.toLp_jet_mem_H1_of_toLp_orthonormalJet_mem_W1p`: a map whose orthonormal
   jet lies in `W1p` for `p = 2` has its conformal jet in `H1`.
+* `TauCeti.ConformalSobolev.eqOn_zero_of_ae_jet_eq_zero`: a continuous map whose conformal jet
+  vanishes almost everywhere is zero.
 * `TauCeti.ConformalSobolev.map_W1p_two_eq_H1`: multiplication by `√ρ` carries `W1p` for `p = 2`
   onto `H1`.
 * `TauCeti.ConformalSobolev.isFredholm_jetOperator_W1p_two_iff_H1`,
@@ -109,6 +111,14 @@ theorem toLp_jet_mem_H1_of_toLp_orthonormalJet_mem_W1p (hρ : IsWeight U ρ)
     (hξ.sub hηm).aestronglyMeasurable fun z hz ↦ ?_]
   rw [Pi.sub_apply, Pi.sub_apply, jet_eq_sqrt_smul_orthonormalJet (hρ.pos z hz),
     jet_eq_sqrt_smul_orthonormalJet (hρ.pos z hz), smul_sub]
+
+/-- A map that is continuous on `U`, and whose conformal jet vanishes almost everywhere on `U`,
+vanishes on `U`. -/
+theorem eqOn_zero_of_ae_jet_eq_zero (hρ : IsWeight U ρ) (hξ : ContinuousOn ξ U)
+    (h : jet ρ ξ =ᵐ[volume.restrict U] 0) : EqOn ξ 0 U := by
+  refine eqOn_zero_of_ae_orthonormalJet_eq_zero hρ hξ (areaMeasure_absolutelyContinuous.ae_le ?_)
+  filter_upwards [h, ae_restrict_mem hρ.isOpen.measurableSet] with z hz hzU
+  rw [orthonormalJet_eq_inv_sqrt_smul_jet (hρ.pos z hzU), hz, Pi.zero_apply, smul_zero]
 
 /-! ### The isometry between the two realizations -/
 

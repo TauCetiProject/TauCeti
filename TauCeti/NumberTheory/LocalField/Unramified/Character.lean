@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LocalField.Uniformizer
-public import TauCeti.NumberTheory.LocalField.Units.Decomposition
+public import TauCeti.NumberTheory.LocalField.Units.CompactElements
 public import TauCeti.NumberTheory.LocalField.Unramified.Basic
-public import TauCeti.Topology.Algebra.Group.SmoothCharacter
 import TauCeti.NumberTheory.LocalField.DiscreteValuation
 import TauCeti.NumberTheory.LocalField.Henselian
 
@@ -49,6 +48,8 @@ geometric Frobenius to `λ`.
   the unramified character of its value at a uniformizer.
 * `TauCeti.exists_eq_unramifiedCharacter_iff`: a continuous character is unramified exactly when
   it is trivial on `U(K,0)`.
+* `TauCeti.mem_unramifiedCharacters_iff_exists_eq_unramifiedCharacter`: the characters `μ_a` are the
+  homomorphisms that are trivial on the compact elements of `Kˣ`.
 * `TauCeti.unramifiedCharacter_injective`: `a ↦ μ_a` is injective.
 * `TauCeti.unramifiedCharacter_algebraMap`: in an extension `L/K` of nonarchimedean local fields
   with ramification index `e`, the character `μ_a` of `Lˣ` restricts to `μ_{a^e}` on `Kˣ`. It is
@@ -154,6 +155,19 @@ theorem exists_eq_unramifiedCharacter_iff {δ : Kˣ →ₜ* G} :
   · obtain ⟨π, hπ⟩ := exists_isUniformizer K
     exact ⟨δ π, ContinuousMonoidHom.ext <| apply_eq_unramifiedCharacter_of_isUniformizer
       (δ := δ.toMonoidHom) hδ hπ⟩
+
+/-- The homomorphisms from `Kˣ` to a commutative group `G` which are trivial on the compact elements
+of `Kˣ` are the unramified characters `μ_a`. -/
+theorem mem_unramifiedCharacters_iff_exists_eq_unramifiedCharacter {G : Type*} [CommGroup G]
+    [TopologicalSpace G] {δ : Kˣ →* G} :
+    δ ∈ unramifiedCharacters Kˣ G ↔ ∃ a : G, δ = unramifiedCharacter K a := by
+  rw [mem_unramifiedCharacters_iff, compactElements_units_eq_unitFiltration_zero]
+  refine ⟨fun hδ ↦ ?_, ?_⟩
+  · obtain ⟨π, hπ⟩ := exists_isUniformizer K
+    exact ⟨δ π, MonoidHom.ext <| apply_eq_unramifiedCharacter_of_isUniformizer
+      (fun u hu ↦ hδ u ((mem_unitFiltration_zero u).2 hu)) hπ⟩
+  · rintro ⟨a, rfl⟩
+    exact unitFiltration_zero_le_ker_unramifiedCharacter K a
 
 variable (K) in
 /-- An unramified character determines its value at a uniformizer, so `a ↦ μ_a` is injective. -/

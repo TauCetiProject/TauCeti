@@ -19,7 +19,7 @@ for `i + j = n`, forces multiplication by `pʲ` to be injective on `H²(G, I(χ)
 a class killed by the multiplication pairs to zero with every invariant endomorphism of `I(χ)/pⁿ`
 restricted along it, and every invariant homomorphism `I(χ)/pⁱ → I(χ)/pⁿ` is such a restriction
 (`TauCeti.ZModTwist.surjective_explicitCoeff0_precomp_mulPow`). Injectivity of multiplication by `p`
-on `H²` between consecutive levels is Labute's cohomological form of the prescription property
+on `H²` between consecutive levels is equivalent to Labute's prescription property
 (`TauCeti.hasPrescriptionProperty_iff_forall_injective_explicitCoeff2_mulPow`), so a character whose
 duality maps `α₂` are injective between consecutive levels has the prescription property.
 
@@ -38,8 +38,8 @@ hold for the canonical character.
 
 ## References
 
-* J. P. Labute, *Classification of Demushkin groups*, Canad. J. Math. 19 (1967), 106–132, §2,
-  Proposition 6.
+* J. P. Labute, *Classification of Demushkin groups*, Canad. J. Math. 19 (1967), 106–132, §3,
+  Proposition 6, condition (1) (the prescription property).
 * J.-P. Serre, *Structure de certains pro-p-groupes (d'après Demuškin)*, Séminaire Bourbaki 8
   (1962/63), exposé 252, §9.
 -/

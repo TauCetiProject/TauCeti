@@ -59,12 +59,18 @@ a tree, regular of degree `q + 1` when the residue field has `q` elements (*Tree
 
 * `TauCeti.LatticeClass.mk_eq_mk_iff`: two full lattices have the same class exactly when they
   are homothetic.
+* `TauCeti.LatticeClass.mk_eq_mk_iff_exists_zpow`: over a discrete valuation ring with
+  fraction field `K`, homothety amounts to scaling by a power of a fixed uniformizer.
 * `TauCeti.LatticeClass.smul_mk`: a linear automorphism acts on classes through representatives.
 * `TauCeti.LatticeClass.smulOfUnit_smul`: scalar automorphisms act trivially.
 * `MulAction.IsPretransitive (V ≃ₗ[K] V) (LatticeClass O K V)`: over a principal ideal domain,
   linear automorphisms act transitively on lattice classes.
 * `TauCeti.LatticeClass.graph_adj_mk_iff`: adjacency of two classes, read on a fixed
   representative of the first one.
+* `LinearEquiv.map_restrictScalars_eq_of_smul_eq`: if a linear automorphism takes `L` to `L'`,
+  its restriction of scalars maps the underlying submodule onto that of `L'`.
+* `LinearEquiv.coe_neighborEquiv_smul`: if a linear automorphism sends `L` to `L'`,
+  it sends the representative of each neighbour to that of the transported neighbour.
 * `TauCeti.LatticeClass.graph_adj_smul_iff`: linear automorphisms preserve adjacency.
 
 ## References
@@ -114,6 +120,22 @@ theorem fullLattices.val_linearEquiv_smul (g : V ≃ₗ[K] V) (L : fullLattices 
     ((g • L : fullLattices O K V) : Submodule O V) = g • (L : Submodule O V) :=
   (rfl)
 
+/-- Linear automorphisms preserve and reflect inclusion of full lattices. -/
+@[simp]
+theorem fullLattices.linearEquiv_smul_le_smul_iff (g : V ≃ₗ[K] V) {L M : fullLattices O K V} :
+    g • L ≤ g • M ↔ L ≤ M := by
+  rw [← Subtype.coe_le_coe, fullLattices.val_linearEquiv_smul,
+    fullLattices.val_linearEquiv_smul, Submodule.pointwise_smul_le_pointwise_smul_iff,
+    Subtype.coe_le_coe]
+
+/-- Linear automorphisms preserve and reflect strict inclusion of full lattices. -/
+@[simp]
+theorem fullLattices.linearEquiv_smul_lt_smul_iff (g : V ≃ₗ[K] V) {L M : fullLattices O K V} :
+    g • L < g • M ↔ L < M := by
+  rw [← Subtype.coe_lt_coe, fullLattices.val_linearEquiv_smul,
+    fullLattices.val_linearEquiv_smul, Submodule.pointwise_smul_lt_pointwise_smul_iff,
+    Subtype.coe_lt_coe]
+
 /-- The translate of a full lattice by a linear automorphism `g` is its image under `g`. -/
 theorem fullLattices.val_linearEquiv_smul_eq_map (g : V ≃ₗ[K] V) (L : fullLattices O K V) :
     ((g • L : fullLattices O K V) : Submodule O V) =
@@ -121,6 +143,21 @@ theorem fullLattices.val_linearEquiv_smul_eq_map (g : V ≃ₗ[K] V) (L : fullLa
   -- The pointwise action of `g` on submodules (`Submodule.pointwise_smul_def`) is by definition the
   -- image under the action map `x ↦ g x`, which is `g` read as an `O`-linear map.
   Submodule.ext fun _ => Iff.rfl
+
+/-- Scalar automorphisms act on full lattices by homotheties. -/
+@[simp]
+theorem fullLattices.smulOfUnit_smul (a : Kˣ) (L : fullLattices O K V) :
+    (LinearEquiv.smulOfUnit a : V ≃ₗ[K] V) • L = a • L :=
+  -- `LinearEquiv.smulOfUnit a` is defined as the action of `a` on `V`, so both translates of `L`
+  -- are its image under that action.
+  Subtype.ext (Submodule.ext fun _ => Iff.rfl)
+
+/-- If a linear automorphism sends the full lattice `L` to `L'`, its restriction of scalars
+maps the underlying submodule of `L` onto that of `L'`. -/
+theorem _root_.LinearEquiv.map_restrictScalars_eq_of_smul_eq {L L' : fullLattices O K V}
+    (g : V ≃ₗ[K] V) (h : g • L = L') :
+    (L : Submodule O V).map (g.restrictScalars O).toLinearMap = L' := by
+  rw [LinearEquiv.restrictScalars_toLinearMap, ← fullLattices.val_linearEquiv_smul_eq_map, h]
 
 instance : SMulCommClass Kˣ (V ≃ₗ[K] V) (fullLattices O K V) :=
   ⟨fun a g L => Subtype.ext (smul_comm a g (L : Submodule O V))⟩
@@ -169,6 +206,21 @@ theorem ind {p : LatticeClass O K V → Prop} (h : ∀ L, p (mk L)) (x : Lattice
 theorem mk_eq_mk_iff {L M : fullLattices O K V} : mk L = mk M ↔ ∃ a : Kˣ, a • M = L :=
   Quotient.eq.trans MulAction.mem_orbit_iff
 
+/-- Over a discrete valuation ring with fraction field `K`, let `π` be the image of a
+uniformizer `t`. Two full lattices have the same class exactly when one is an integral
+power of `π` times the other. -/
+theorem mk_eq_mk_iff_exists_zpow [IsFractionRing O K] [IsDomain O] [IsDiscreteValuationRing O]
+    {t : O} (ht : Irreducible t) {π : Kˣ} (hπ : (π : K) = algebraMap O K t)
+    {L M : fullLattices O K V} :
+    mk L = mk M ↔ ∃ n : ℤ, (L : Submodule O V) = π ^ n • (M : Submodule O V) := by
+  rw [mk_eq_mk_iff]
+  constructor
+  · rintro ⟨u, rfl⟩
+    obtain ⟨n, hn⟩ := Submodule.exists_smul_eq_zpow_smul (V' := V) ht hπ u
+    exact ⟨n, (SubMulAction.val_smul u M).trans (hn _)⟩
+  · rintro ⟨n, hn⟩
+    exact ⟨π ^ n, Subtype.ext ((SubMulAction.val_smul (π ^ n) M).trans hn.symm)⟩
+
 /-- Homothetic full lattices have the same class. -/
 @[simp]
 theorem mk_smul (a : Kˣ) (L : fullLattices O K V) : mk (a • L) = mk L :=
@@ -216,10 +268,7 @@ projective linear group. -/
 theorem smulOfUnit_smul (a : Kˣ) (x : LatticeClass O K V) :
     (LinearEquiv.smulOfUnit a : V ≃ₗ[K] V) • x = x := by
   induction x using ind with | h L => ?_
-  rw [smul_mk, ← mk_smul a L]
-  -- `LinearEquiv.smulOfUnit a` is defined as the action of `a` on `V`, so both translates of `L`
-  -- are its image under that action.
-  exact congrArg mk (Subtype.ext (Submodule.ext fun _ => Iff.rfl))
+  rw [smul_mk, fullLattices.smulOfUnit_smul, mk_smul]
 
 section Graph
 
@@ -348,6 +397,31 @@ theorem coe_neighborEquiv_mk {L M : fullLattices O K V}
   congrArg Subtype.val ((neighborEquiv L).eq_symm_apply.1 (Subtype.ext
     (coe_neighborEquiv_symm_apply L ⟨M, h₁, h₂⟩).symm) :
       neighborEquiv L ⟨mk M, graph_adj_mk_of_lt h₁ h₂⟩ = ⟨M, h₁, h₂⟩)
+
+/-- If `g` sends the full lattice `L` to `L'` and the neighbor `y` to `y'`, then the
+representative of `y'` between `𝔪 L'` and `L'` is the image under `g` of the representative
+of `y` between `𝔪 L` and `L`. -/
+theorem _root_.LinearEquiv.coe_neighborEquiv_smul {L L' : fullLattices O K V}
+    (g : V ≃ₗ[K] V) (h : g • L = L')
+    (y : (graph O K V).neighborSet (mk L)) (y' : (graph O K V).neighborSet (mk L'))
+    (hy : g • y.val = y'.val) :
+    (neighborEquiv L' y' : Submodule O V) =
+      (neighborEquiv L y : Submodule O V).map ((g : V →ₗ[K] V).restrictScalars O) := by
+  let M := betweenToFullLattices L (neighborEquiv L y)
+  have h₁ : maximalIdeal O • (L' : Submodule O V) < (g • M : fullLattices O K V) := by
+    rw [← h, fullLattices.val_linearEquiv_smul, fullLattices.val_linearEquiv_smul,
+      Submodule.ideal_smul_pointwise_smul, Submodule.pointwise_smul_lt_pointwise_smul_iff]
+    exact (neighborEquiv L y).property.1
+  have h₂ : ((g • M : fullLattices O K V) : Submodule O V) < L' := by
+    rw [← h, fullLattices.val_linearEquiv_smul, fullLattices.val_linearEquiv_smul,
+      Submodule.pointwise_smul_lt_pointwise_smul_iff]
+    exact (neighborEquiv L y).property.2
+  have hy' : y' = ⟨mk (g • M), graph_adj_mk_of_lt h₁ h₂⟩ := by
+    have hM : mk M = y.val := mk_neighborEquiv_apply L y
+    apply Subtype.ext
+    exact hy.symm.trans ((congrArg (g • ·) hM.symm).trans (smul_mk g M))
+  rw [hy', coe_neighborEquiv_mk h₁ h₂, fullLattices.val_linearEquiv_smul_eq_map]
+  simp only [M, betweenToFullLattices]
 
 /-- Linear automorphisms of `V` preserve adjacency of lattice classes. -/
 @[simp]

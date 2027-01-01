@@ -1,12 +1,13 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Axel Delaval, Jie Xu, Shitan Xu
+Authors: Axel Delaval, Jie Xu, Shitan Xu, The Tau Ceti contributors
 -/
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
 import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
+import TauCeti.AlgebraicGeometry.Modules.Sheaf
 
 /-!
 # Sections of the direct image of the structure sheaf
@@ -17,6 +18,8 @@ these ring maps are isomorphisms, the module-sheaf unit identifies the two struc
 (`AlgebraicGeometry.Scheme.Hom.isIso_unitToPushforwardObjUnit_of_isIso_app`). If the direct image
 is quasi-coherent, all these ring maps are isomorphisms as soon as those over the members of an
 affine open cover are (`AlgebraicGeometry.Scheme.Hom.isIso_app_of_forall_exists_isAffineOpen`).
+The unit is an epimorphism as soon as some morphism of modules `𝒪_Y ⟶ f_* 𝒪_X` is one
+(`AlgebraicGeometry.Scheme.Hom.epi_unitToPushforwardObjUnit_of_epi`).
 
 The map `𝒪_Y ⟶ f_* 𝒪_X` determines the unit `M ⟶ f_* f^* M` of the adjunction between pullback and
 direct image, for every sheaf of modules `M` on `Y`: tensor it with `M` and apply the projection
@@ -105,6 +108,49 @@ theorem isIso_app_of_forall_exists_isAffineOpen
     fun y ↦ ConcreteCategory.bijective_of_isIso (f.app (V y))
   exact (ConcreteCategory.isIso_iff_bijective _).mpr
     (ConcreteCategory.bijective_of_isIso (φ.app U))
+
+open Scheme.Modules in
+/-- If some morphism of modules `𝒪_Y ⟶ f_* 𝒪_X` is an epimorphism, then so is the canonical one. -/
+theorem epi_unitToPushforwardObjUnit_of_epi
+    (ψ : 𝟙_ Y.Modules ⟶ (pushforward f).obj (𝟙_ X.Modules)) [Epi ψ] :
+    @Epi Y.Modules _ (𝟙_ Y.Modules) ((pushforward f).obj (𝟙_ X.Modules))
+      (SheafOfModules.unitToPushforwardObjUnit f.toRingCatSheafHom) := by
+  -- By definition, the sections of `f_* 𝒪_X` over `V` are the functions on `f ⁻¹ V`, with the
+  -- restriction maps `ρ`, and a function `c` on `V` acts on them as `f.app V c`. Let `s V` be the
+  -- image of `1` under `ψ`, so that `ψ c = c * s V`.
+  let ρ {U V : Y.Opens} (i : V ⟶ U) : Γ(X, f ⁻¹ᵁ U) →+* Γ(X, f ⁻¹ᵁ V) :=
+    (X.presheaf.map ((TopologicalSpace.Opens.map f.base).map i).op).hom
+  let s (V : Y.Opens) : Γ(X, f ⁻¹ᵁ V) := ψ.app V (1 : Γ(Y, V))
+  have hψ (V : Y.Opens) (c : Γ(Y, V)) : ψ.app V c = f.app V c * s V :=
+    (congrArg (ψ.app V) (mul_one c).symm).trans (ψ.app_smul c (1 : Γ(Y, V)))
+  have hs {U V : Y.Opens} (i : V ⟶ U) : s V = ρ i (s U) :=
+    (congrArg (ψ.app V) (map_one (Y.presheaf.map i.op).hom).symm).trans
+      (ConcreteCategory.congr_hom (ψ.mapPresheaf.naturality i.op) (1 : Γ(Y, U)))
+  -- As `ψ` is an epimorphism, every section is locally a multiple of `s`.
+  have hloc {U : Y.Opens} (y : Γ(X, f ⁻¹ᵁ U)) {x : Y} (hx : x ∈ U) :
+      ∃ (V : Y.Opens) (i : V ⟶ U) (c : Γ(Y, V)), x ∈ V ∧ f.app V c * s V = ρ i y := by
+    obtain ⟨V, i, c, hxV, hc⟩ := exists_app_eq_of_exact
+      (K := .mk ψ (0 : _ ⟶ 𝟙_ Y.Modules) Limits.comp_zero)
+      ((ShortComplex.exact_iff_epi _ rfl).2 ‹_›) y rfl hx
+    exact ⟨V, i, c, hxV, (hψ V c).symm.trans hc⟩
+  let η : 𝟙_ Y.Modules ⟶ (pushforward f).obj (𝟙_ X.Modules) :=
+    SheafOfModules.unitToPushforwardObjUnit f.toRingCatSheafHom
+  have : Sheaf.IsLocallySurjective
+      ((TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf Y).map η) := by
+    refine ⟨fun {U} (y : Γ(X, f ⁻¹ᵁ U)) x hx ↦ ?_⟩
+    -- Near `x`, the section `s` is a unit and `y * s = b * s` for a function `b`, so `y = b`.
+    obtain ⟨V, i, a, hxV, ha⟩ := hloc 1 hx
+    obtain ⟨W, j, b, hxW, hb⟩ := hloc (ρ i y * s V) hxV
+    have hu : IsUnit (s W) := by
+      rw [hs j]
+      exact (IsUnit.of_mul_eq_one_right _ (ha.trans (map_one _))).map _
+    rw [map_mul, ← hs j, hu.mul_left_inj] at hb
+    have hρ : ρ j (ρ i y) = ρ (j ≫ i) y := by
+      simp only [ρ, Functor.map_comp, op_comp, CommRingCat.hom_comp, RingHom.comp_apply]
+    -- On sections over `W`, the canonical map is `f.app W` by definition.
+    exact ⟨W, j ≫ i, ⟨b, hb.trans hρ⟩, hxW⟩
+  exact (TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf Y).epi_of_epi_map (f := η)
+    (Sheaf.epi_of_isLocallySurjective _)
 
 open Scheme.Modules in
 /-- The unit `M ⟶ f_* f^* M` of the adjunction between pullback and direct image is the composite

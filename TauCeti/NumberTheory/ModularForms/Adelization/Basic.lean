@@ -51,6 +51,8 @@ does not give a well-defined value.
 * `TauCeti.AdelicGL2.adelize_isAdelicLift`: the adelization is an adelic lift.
 * `TauCeti.AdelicGL2.IsAdelicLift.apply_ofReal_mul_ofFinite`: the value of an adelic lift at
   `g u`, for a finite part `u` that a rational matrix moves into the level.
+* `TauCeti.AdelicGL2.IsAdelicLift.of_apply_mul`: a function with `φ(γ g u) = η(u) (f |ᵤ g)(i)` is an
+  adelic lift of `f`, if `J` is open and `det J` contains the everywhere-integral units.
 * `TauCeti.AdelicGL2.IsAdelicLift.unique`: there is at most one adelic lift, if `J` is open and
   `det J` contains the everywhere-integral units.
 * `TauCeti.AdelicGL2.exists_isAdelicLift_iff`: `f` has an adelic lift exactly when it has level `J`
@@ -144,6 +146,24 @@ theorem apply_ofReal_mul_ofFinite (h : IsAdelicLift J η k f φ) {γ : GL (Fin 2
         ofFinite ((⟨_, hu⟩ : J) : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) :=
     glEquiv.injective (by simp)
   rw [key, h.apply_mul γ⁻¹ hdet, unitarySlash_mul]
+
+/-- **Adelic lifts from the formula**: if `J` is open and `det J` contains the everywhere-integral
+units, then a function `φ` with `φ(γ g u) = η(u) (f |ᵤ g)(i)` for `γ ∈ GL₂(ℚ)`, `g ∈ GL₂⁺(ℝ)` and
+`u ∈ J` is an adelic lift of `f`. -/
+theorem of_apply_mul (hJ : IsOpen (J : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))
+    (hdet : integralUnits ℤ ℚ ≤ J.map GeneralLinearGroup.det)
+    (h : ∀ (γ : GL (Fin 2) ℚ) (g : GL (Fin 2) ℝ) (u : J), 0 < g.det.val →
+      φ (ofRat γ * ofReal g * ofFinite u) = η u * unitarySlash k g f UpperHalfPlane.I) :
+    IsAdelicLift J η k f φ where
+  ofRat_mul γ x := by
+    obtain ⟨γ', g, u, hg, rfl⟩ := exists_ofRat_mul_ofReal_mul_ofFinite_eq hJ hdet x
+    rw [← mul_assoc, ← mul_assoc, ← map_mul, h _ _ _ hg, h _ _ _ hg]
+  mul_ofFinite x v := by
+    obtain ⟨γ', g, u, hg, rfl⟩ := exists_ofRat_mul_ofReal_mul_ofFinite_eq hJ hdet x
+    rw [mul_assoc, ← map_mul, ← Subgroup.coe_mul, h _ _ _ hg, h _ _ _ hg, map_mul, Units.val_mul,
+      mul_assoc, mul_left_comm]
+  apply_ofReal g hg := by
+    simpa [unitarySlash_apply_of_det_pos k hg] using h 1 g 1 hg
 
 /-- **Uniqueness of the adelic lift**: if `J` is open and `det J` contains the everywhere-integral
 units, then two adelic lifts of `f` for the same data agree. -/

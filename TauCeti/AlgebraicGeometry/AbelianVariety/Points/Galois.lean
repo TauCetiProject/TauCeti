@@ -12,6 +12,8 @@ public import TauCeti.FieldTheory.GaloisCohomology.DiscreteGalRep
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree
 public import TauCeti.Topology.Algebra.GroupAction.ForcedDiscrete
 public import TauCeti.Topology.Algebra.GroupAction.QuotientAddGroup
+import TauCeti.Algebra.Algebra.Hom
+import TauCeti.FieldTheory.IsSepClosed
 import TauCeti.RepresentationTheory.Continuous.TopRep.Zsmul
 
 /-!
@@ -50,6 +52,8 @@ homomorphism `φ : A ⟶ B` induces an equivariant map `A(Lˢ) → B(Lˢ)`, whos
 ## Main results
 
 * `AbelianVariety.PointCoeff.instContinuousSMul`: `A(Lˢ)` is a discrete `G_L`-module.
+* `AbelianVariety.pointCoeffEquiv_map_mem_range_pointCoeffBaseChange`: a point of `A` over a
+  separable extension of `L` comes from `A(Lˢ)`.
 * `AbelianVariety.pointCoeffBaseChange_smul`: `A(Lˢ) → A(Mˢ)` is equivariant along `G_M → G_L`.
 * `AbelianVariety.ker_pointCoeffMap_mulBy`: the kernel of `[n]` on `A(Lˢ)` is the `n`-torsion.
 * `AbelianVariety.pointRepH1Equiv_explicitCoeff1`: `pointRepH1Equiv` is natural in `A`.
@@ -259,7 +263,7 @@ theorem basePointCoeff_apply (P : A.Points L) :
   (rfl)
 
 theorem basePointCoeff_injective : Function.Injective (A.basePointCoeff L) :=
-  (A.pointCoeffEquiv L).injective.comp (Points.map_injective _)
+  (A.pointCoeffEquiv L).injective.comp (Points.map_injective _ (algebraMap L _).injective)
 
 /-- **A point of `A(Lˢ)` is fixed by `G_L` exactly when it comes from `A(L)`.** -/
 theorem mem_H0_pointCoeff_iff {P : A.PointCoeff L} :
@@ -332,6 +336,34 @@ theorem pointCoeffEquiv_symm_pointCoeffBaseChange_left (P : A.PointCoeff L) :
     ((A.pointCoeffEquiv M).symm (A.pointCoeffBaseChange τ P)).toMul.left =
       Spec.map (CommRingCat.ofHom τ.toRingHom) ≫ ((A.pointCoeffEquiv L).symm P).toMul.left :=
   Points.toMul_map_left (τ.restrictScalars K) _
+
+/-- **`A(Lˢ) → A(Mˢ)` is injective.** -/
+theorem pointCoeffBaseChange_injective : Function.Injective (A.pointCoeffBaseChange τ) :=
+  fun P Q hPQ ↦ by
+    obtain ⟨P, rfl⟩ := (A.pointCoeffEquiv L).surjective P
+    obtain ⟨Q, rfl⟩ := (A.pointCoeffEquiv L).surjective Q
+    rw [pointCoeffBaseChange_pointCoeffEquiv, pointCoeffBaseChange_pointCoeffEquiv] at hPQ
+    rw [Points.map_injective _ (τ.restrictScalars K).injective
+      ((A.pointCoeffEquiv M).injective hPQ)]
+
+/-- **Points over a separable extension come from the separable closure.** Let `F` be a separable
+extension of `L`. The image in `A(Mˢ)` of a point of `A` over `F`, along an embedding of `F` in `Mˢ`
+over `L`, comes from `Lˢ`. -/
+theorem pointCoeffEquiv_map_mem_range_pointCoeffBaseChange {F : Type u} [Field F] [Algebra K F]
+    [Algebra L F] [IsScalarTower K L F] [Algebra.IsSeparable L F] (j : F →ₐ[L] SeparableClosure M)
+    (R : A.Points F) :
+    A.pointCoeffEquiv M (Points.map (j.restrictScalars K) R) ∈
+      (A.pointCoeffBaseChange τ).range := by
+  -- the image of `j` lies in that of `τ`, so `j` factors through `τ`
+  have hj (x : F) : j x ∈ Set.range τ :=
+    AlgHom.mem_fieldRange.1 <| τ.separableClosure_le_fieldRange <|
+      mem_separableClosure_iff.2 <|
+        (Algebra.IsSeparable.isSeparable L x).map j j.toRingHom.injective
+  obtain ⟨i, hij⟩ := (AlgHom.range_comp_left_of_injective (A := F) τ τ.injective).ge hj
+  have hi (x : F) : τ (i x) = j x := DFunLike.congr_fun hij x
+  refine ⟨A.pointCoeffEquiv L (Points.map (i.restrictScalars K) R), ?_⟩
+  rw [pointCoeffBaseChange_pointCoeffEquiv, Points.map_map]
+  exact congrArg _ (Points.map_congr hi R)
 
 /-- **`A(Lˢ) → A(Mˢ)` is equivariant** along the map `G_M → G_L` attached to `τ`. -/
 @[simp]
@@ -445,6 +477,13 @@ theorem ker_pointCoeffMap_mulBy (n : ℤ) :
   rw [AddMonoidHom.mem_ker, AddMonoidHom.coe_ofClass, pointCoeffMap_mulBy]
   exact (Submodule.mem_torsionBy_iff n P).symm
 
+/-- If `φ ≫ ψ = [n]`, the kernel of `φ` on `A(Lˢ)` is killed by `n`. -/
+theorem zsmul_coe_kerCoeff_eq_zero {ψ : B ⟶ A} {n : ℤ} (h : φ ≫ ψ = mulBy A n)
+    (P : KerCoeff L φ) : n • (P : A.PointCoeff L) = 0 := by
+  have hP : pointCoeffMap L φ (P : A.PointCoeff L) = 0 := P.property
+  rw [← pointCoeffMap_mulBy, ← h, pointCoeffMap_comp, DistribMulActionHom.comp_apply, hP,
+    map_zero]
+
 variable [Algebra L M] [IsScalarTower K L M] (τ : SeparableClosure L →ₐ[L] SeparableClosure M)
 
 variable (φ) in
@@ -460,6 +499,11 @@ def kerCoeffBaseChange : KerCoeff L φ →+ KerCoeff M φ :=
 theorem coe_kerCoeffBaseChange (P : KerCoeff L φ) :
     (kerCoeffBaseChange φ τ P : A.PointCoeff M) = A.pointCoeffBaseChange τ P :=
   (rfl)
+
+/-- `A(Lˢ)[φ] → A(Mˢ)[φ]` is injective. -/
+theorem kerCoeffBaseChange_injective : Function.Injective (kerCoeffBaseChange φ τ) :=
+  fun P Q hPQ ↦ Subtype.ext <| A.pointCoeffBaseChange_injective τ <| by
+    rw [← coe_kerCoeffBaseChange, ← coe_kerCoeffBaseChange, hPQ]
 
 /-- `A(Lˢ)[φ] → A(Mˢ)[φ]` is equivariant along the map `G_M → G_L` attached to `τ`. -/
 @[simp]
@@ -534,6 +578,12 @@ variable (A) in
 def pointRepEquiv : A.PointCoeff K ≃+ A.pointRep.V :=
   galRepOfModuleEquiv ℤ K (A.PointCoeff K)
 
+variable (A) in
+/-- `A.pointRepEquiv` is the identification `TauCeti.galRepOfModuleEquiv` for the Galois module
+`A(Kˢ)`. -/
+theorem pointRepEquiv_def : A.pointRepEquiv = galRepOfModuleEquiv ℤ K (A.PointCoeff K) :=
+  (rfl)
+
 /-- The Galois action on `A.pointRep` is the action on `A(Kˢ)` of the restriction to `Kˢ`. -/
 @[simp]
 theorem pointRepEquiv_smul (g : Field.absoluteGaloisGroup K) (P : A.PointCoeff K) :
@@ -560,6 +610,12 @@ variable (A) in
 @[expose] def pointRepH1Equiv :
     H1 (AbsoluteGaloisGroup K) (A.PointCoeff K) ≃+ continuousCohomology 1 A.pointRep :=
   galRepOfModuleH1Equiv ℤ K (A.PointCoeff K)
+
+variable (A) in
+/-- `A.pointRepH1Equiv` is the comparison `TauCeti.galRepOfModuleH1Equiv` for the Galois module
+`A(Kˢ)`. -/
+theorem pointRepH1Equiv_def : A.pointRepH1Equiv = galRepOfModuleH1Equiv ℤ K (A.PointCoeff K) :=
+  rfl
 
 /-- `pointRepH1Equiv` is pullback of explicit classes along `absoluteGaloisGroupRestrictEquiv K`
 and `pointRepEquiv`, followed by the comparison with continuous cohomology. -/

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Basic
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Mask.FiniteRepresentability
-public import TauCeti.Probability.Distributions.Steinhaus.PhaseLaw
+public import TauCeti.Probability.RandomSums.CoefficientLaw
 import TauCeti.Analysis.Normed.Module.TypeCotype.OperatorMatrix
 import TauCeti.Analysis.Normed.Module.TypeCotype.Universality
 
@@ -15,10 +15,11 @@ import TauCeti.Analysis.Normed.Module.TypeCotype.Universality
 # Bounded triangular truncation forces finite cotype
 
 If triangular truncation is bounded on double random sums at a single nonzero moment,
-including infinity, the space has finite cotype. This holds for real signs on real spaces and
-for independent phases on complex spaces. Otherwise the space would contain almost isometric
-copies of the operators on Euclidean spaces of every dimension over its scalar field, whose
-triangular constants grow at least logarithmically.
+including infinity, the space has finite cotype. This holds for every unit probability law over the
+scalar field, that is, for real signs on real spaces and for independent phases on complex spaces
+(`TauCeti.TypeCotype.exists_cot_lt_top_of_maskConst_lower_lt_top`). Otherwise the space would
+contain almost isometric copies of the operators on Euclidean spaces of every dimension over its
+scalar field, whose triangular constants grow at least logarithmically.
 
 The conclusions also apply to the full multiplier bound by
 `TauCeti.TypeCotype.maskConst_le_maskConst_full`. No completeness is required.
@@ -51,25 +52,15 @@ theorem maskConst_lower_eq_top_of_forall_finitelyRepresentable {𝕜 : Type*} [R
   exact (ofReal_log_sub_one_div_pi_le_maskConst_continuousLinearMap_lower hν hs n).trans
     (h n).maskConst_le
 
-/-- A finite triangular constant for real signs at any nonzero moment forces finite
-Rademacher cotype. -/
-theorem exists_cot_rademacherMeasure_lt_top_of_maskConst_lower_lt_top [NormedSpace ℝ E]
-    (hs : s ≠ 0) (h : maskConst E .lower rademacherMeasure s < ∞) :
-    ∃ q : ℝ≥0∞, 2 ≤ q ∧ q < ∞ ∧ cot E rademacherMeasure q q < ∞ := by
+/-- Let `ν` be a unit probability law over an `RCLike` field, that is, the law of uniform signs or
+phases. A finite triangular constant for `ν` at any nonzero moment forces finite cotype for `ν`. -/
+theorem exists_cot_lt_top_of_maskConst_lower_lt_top {𝕜 : Type*} [RCLike 𝕜] [NormedSpace 𝕜 E]
+    {ν : Measure 𝕜} [IsProbabilityMeasure ν] (hν : IsUnitLaw ν) (hs : s ≠ 0)
+    (h : maskConst E .lower ν s < ∞) :
+    ∃ q : ℝ≥0∞, 2 ≤ q ∧ q < ∞ ∧ cot E ν q q < ∞ := by
+  have := hν.symmetricLaw.isNegInvariant
   by_contra hc
-  exact h.ne (maskConst_lower_eq_top_of_forall_finitelyRepresentable
-    isUnitLaw_rademacherMeasure.ae_norm_eq_one hs fun _ ↦
-      finitelyRepresentable_of_not_exists_cot_rademacherMeasure_lt_top hc)
-
-/-- A finite triangular constant for independent phases at any nonzero moment forces finite
-phase cotype on a complex normed space. -/
-theorem exists_cot_phaseLaw_lt_top_of_maskConst_lower_lt_top [NormedSpace ℂ E]
-    (hs : s ≠ 0) (h : maskConst E .lower phaseLaw s < ∞) :
-    ∃ q : ℝ≥0∞, 2 ≤ q ∧ q < ∞ ∧ cot E phaseLaw q q < ∞ := by
-  have := isUnitLaw_phaseLaw.symmetricLaw.isNegInvariant
-  by_contra hc
-  exact h.ne (maskConst_lower_eq_top_of_forall_finitelyRepresentable
-    isUnitLaw_phaseLaw.ae_norm_eq_one hs fun _ ↦
-      finitelyRepresentable_of_not_exists_cot_phaseLaw_lt_top hc)
+  exact h.ne (maskConst_lower_eq_top_of_forall_finitelyRepresentable hν.ae_norm_eq_one hs fun _ ↦
+    finitelyRepresentable_of_not_exists_cot_lt_top hν hc)
 
 end TauCeti.TypeCotype

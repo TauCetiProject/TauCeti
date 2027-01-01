@@ -39,6 +39,8 @@ calculation supplies reusable chain rules for functions along translated exponen
   around a fixed group element give a smooth two-parameter map.
 * `hasMFDerivAt_mulInvariantExp_smul_zero`: an exponential line has its generator as initial
   velocity.
+* `LeftInvariantDerivation.hasMFDerivAt_lieExp_smul_zero`: the one-parameter subgroup of a
+  left-invariant derivation has the tangent vector of that derivation as initial velocity.
 * `hasMFDerivAt_mulInvariantExp_zero`: the tangent-space exponential has derivative the identity
   at `0`.
 * `forall_mulInvariantExp_smul_eq_one_iff`: an exponential line is constant exactly when its
@@ -52,6 +54,8 @@ calculation supplies reusable chain rules for functions along translated exponen
   line at zero for maps to manifolds and normed spaces respectively.
 * `HasMFDerivAt.hasDerivAt_comp_mul_mulInvariantExp_smul_zero`: the chain rule after left
   translation at zero.
+* `HasMFDerivAt.hasDerivAt_comp_mul_mulInvariantExp_smul`: the chain rule after left translation
+  at every time.
 * `HasMFDerivAt.hasDerivAt_comp_mulInvariantExp_smul_mul_zero`: the chain rule after right
   translation at zero.
 * `LeftInvariantDerivation.hasDerivAt_apply_mul_lieExp_smul`: a left-invariant derivation `X`
@@ -217,6 +221,20 @@ theorem HasMFDerivAt.hasDerivAt_comp_mul_mulInvariantExp_smul_zero {f : G → F}
   simp only [mulInvariantVectorField]
   convert h using 1
   exact ContinuousLinearMap.comp_apply _ _ _
+
+/-- Differentiating a function after left multiplication along an exponential line, at every time
+`t`, gives its left-invariant directional derivative at the current point. -/
+theorem HasMFDerivAt.hasDerivAt_comp_mul_mulInvariantExp_smul {f : G → F} {g : G}
+    {Y : GroupLieAlgebra I G} {t : ℝ}
+    {f' : TangentSpace I (g * mulInvariantExp (I := I) (G := G) (t • Y)) →L[ℝ] F}
+    (hf : HasMFDerivAt I 𝓘(ℝ, F) f (g * mulInvariantExp (I := I) (G := G) (t • Y)) f') :
+    HasDerivAt
+      (fun s : ℝ => f (g * mulInvariantExp (I := I) (G := G) (s • Y)))
+      (f' (mulInvariantVectorField Y (g * mulInvariantExp (I := I) (G := G) (t • Y)))) t := by
+  have h := hf.hasDerivAt_comp_mul_mulInvariantExp_smul_zero Y
+  rw [← sub_self t] at h
+  refine (h.comp_sub_const t t).congr_of_eventuallyEq (.of_forall fun s ↦ ?_)
+  simp only [mul_assoc, ← mulInvariantExp_add_smul, add_sub_cancel]
 
 /-- Differentiating a function after right multiplication along an exponential line gives
 its right-invariant directional derivative. -/
@@ -434,6 +452,19 @@ section LieExp
 variable [FiniteDimensional ℝ E] [LieGroup I ∞ G] [T2Space G]
   [BoundarylessManifold I G]
 
+/-- The one-parameter subgroup of `X` has initial velocity `X`, read in the tangent space at the
+identity. -/
+theorem LeftInvariantDerivation.hasMFDerivAt_lieExp_smul_zero (X : LeftInvariantDerivation I G) :
+    HasMFDerivAt 𝓘(ℝ, ℝ) I (fun t : ℝ ↦ lieExp (I := I) (t • X)) 0
+      ((1 : ℝ →L[ℝ] ℝ).smulRight (leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
+        BoundarylessManifold.isInteriorPoint X)) := by
+  have hfun : (fun t : ℝ ↦ lieExp (I := I) (t • X)) = fun t : ℝ ↦
+      mulInvariantExp (I := I) (G := G) (t • leftInvariantDerivationEquivGroupLieAlgebra (I := I)
+        (G := G) BoundarylessManifold.isInteriorPoint X) :=
+    funext fun t ↦ by rw [lieExp_eq_mulInvariantExp, map_smul]
+  rw [hfun]
+  exact hasMFDerivAt_mulInvariantExp_smul_zero _
+
 /-- The tangent-space exponential has derivative the identity at `0`. -/
 theorem hasMFDerivAt_mulInvariantExp_zero :
     HasMFDerivAt 𝓘(ℝ, E) I (fun v : E ↦ mulInvariantExp (I := I) (G := G)
@@ -458,40 +489,25 @@ theorem hasMFDerivAt_mulInvariantExp_zero :
 
 namespace LeftInvariantDerivation
 
-/-- At time zero, a left-invariant derivation is the derivative along its exponential line
-through `g`. -/
-private theorem hasDerivAt_apply_mul_lieExp_smul_zero (X : LeftInvariantDerivation I G)
-    (f : C^∞⟮I, G; ℝ⟯) (g : G) :
-    HasDerivAt (fun t : ℝ ↦ f (g * lieExp (t • X))) (X f g) 0 := by
-  set v := leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
-    BoundarylessManifold.isInteriorPoint X
-  have hX : X = tangentToLeftInvariantDerivation v := by
-    rw [← leftInvariantDerivationEquivGroupLieAlgebra_symm_apply
-      BoundarylessManifold.isInteriorPoint, LinearEquiv.symm_apply_apply]
-  have hf : HasMFDerivAt I 𝓘(ℝ, ℝ) f g (mfderiv I 𝓘(ℝ, ℝ) f g) :=
-    (f.contMDiff.mdifferentiable (by simp)).mdifferentiableAt.hasMFDerivAt
-  have hexp (t : ℝ) : lieExp (t • X) = mulInvariantExp (t • v) := by
-    rw [lieExp_eq_mulInvariantExp, map_smul]
-  simp only [hexp]
-  convert hf.hasDerivAt_comp_mul_mulInvariantExp_smul_zero v using 1
-  rw [hX, tangentToLeftInvariantDerivation_apply]
-  -- `mvfderiv` into `ℝ` is `mfderiv` followed by the identification of a tangent space of `ℝ`
-  -- with `ℝ`, which is the identity.
-  rfl
-
 /-- **A left-invariant derivation differentiates along its exponential lines.** The derivative of
 `t ↦ f (g * lieExp (t • X))` at every time `t` is `X f` at the current point. -/
 theorem hasDerivAt_apply_mul_lieExp_smul (X : LeftInvariantDerivation I G) (f : C^∞⟮I, G; ℝ⟯)
     (g : G) (t : ℝ) :
     HasDerivAt (fun s : ℝ ↦ f (g * lieExp (s • X))) (X f (g * lieExp (t • X))) t := by
-  have h0 := hasDerivAt_apply_mul_lieExp_smul_zero X f (g * lieExp (t • X))
-  rw [← sub_self t] at h0
-  have h := HasDerivAt.comp_sub_const t t h0
-  have hfun : (fun s : ℝ ↦ f (g * lieExp (t • X) * lieExp ((s - t) • X))) =
-      fun s ↦ f (g * lieExp (s • X)) := by
-    funext s
-    rw [mul_assoc, ← lieExp_add_smul, add_sub_cancel]
-  simpa only [hfun] using h
+  set v := leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
+    BoundarylessManifold.isInteriorPoint X
+  have hX : X = tangentToLeftInvariantDerivation v := by
+    rw [← leftInvariantDerivationEquivGroupLieAlgebra_symm_apply
+      BoundarylessManifold.isInteriorPoint, LinearEquiv.symm_apply_apply]
+  have hexp (t : ℝ) : lieExp (t • X) = mulInvariantExp (t • v) := by
+    rw [lieExp_eq_mulInvariantExp, map_smul]
+  simp only [hexp]
+  convert (f.contMDiff.mdifferentiable (by simp)).mdifferentiableAt.hasMFDerivAt
+    |>.hasDerivAt_comp_mul_mulInvariantExp_smul using 1
+  rw [hX, tangentToLeftInvariantDerivation_apply]
+  -- `mvfderiv` into `ℝ` is `mfderiv` followed by the identification of a tangent space of `ℝ`
+  -- with `ℝ`, which is the identity.
+  rfl
 
 /-- The derivative of `f` along the exponential lines of `X` is `X f` along the same lines. -/
 theorem deriv_apply_mul_lieExp_smul (X : LeftInvariantDerivation I G) (f : C^∞⟮I, G; ℝ⟯)

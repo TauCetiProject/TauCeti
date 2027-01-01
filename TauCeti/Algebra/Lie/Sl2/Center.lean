@@ -316,7 +316,8 @@ private theorem exists_hcProjection_eq_aeval
     rw [heval, heval, dotAction_ofIdx_slTwoCartanGenerator,
       slTwoWeight_slTwoCartanGenerator] at this
     simpa [eval_comp] using this
-  obtain ⟨r, rfl⟩ := exists_eq_comp_X_sq_add_two_mul_X_of_comp_neg_X_sub_two_eq hinv
+  obtain ⟨r, rfl⟩ := exists_eq_comp_X_sq_add_two_mul_X_of_comp_neg_X_sub_two_eq
+    (mem_nonZeroDivisors_of_ne_zero two_ne_zero) hinv
   refine ⟨r, ?_⟩
   rw [← hq, aeval_comp, hcProjection_slTwoOmegaCenter]
   simp [two_smul, sq, two_mul]

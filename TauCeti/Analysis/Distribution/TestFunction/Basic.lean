@@ -55,7 +55,9 @@ function on `M` vanishing off the source of `e` and wherever `φ ∘ e` vanishes
   function vanishes on the nonempty set `Ω ∖ tsupport φ`.
 * `TestFunction.eq_zero_of_not_finiteDimensional`: on an infinite-dimensional space every test
   function is zero; equivalently, a test function that does not vanish at some point forces finite
-  dimension (`TestFunction.finiteDimensional_of_apply_ne_zero`).
+  dimension (`TestFunction.finiteDimensional_of_apply_ne_zero`), and either `E` is
+  finite-dimensional or the space of test functions is trivial
+  (`TestFunction.finiteDimensional_or_subsingleton`).
 * `TestFunction.postcompCLM_postcompCLM`: postcomposing with `L₁` and then with `L₂` is
   postcomposing with `L₂ ∘L L₁`.
 * `TestFunction.postcompCLM_conj_postcompCLM_conj`: conjugating a complex test function twice
@@ -221,6 +223,14 @@ theorem finiteDimensional_of_apply_ne_zero {φ : 𝓓^{n}(Ω, F)} {x : E} (hx : 
     FiniteDimensional ℝ E := by
   by_contra hE
   exact hx (by simp [eq_zero_of_not_finiteDimensional φ hE])
+
+/-- Either `E` is finite-dimensional, or there is only the zero test function. -/
+theorem finiteDimensional_or_subsingleton (Ω : Opens E) (F : Type*) [NormedAddCommGroup F]
+    [NormedSpace ℝ F] (n : ℕ∞) : FiniteDimensional ℝ E ∨ Subsingleton 𝓓^{n}(Ω, F) := by
+  by_cases hE : FiniteDimensional ℝ E
+  · exact .inl hE
+  · exact .inr ⟨fun φ ψ ↦
+      (eq_zero_of_not_finiteDimensional φ hE).trans (eq_zero_of_not_finiteDimensional ψ hE).symm⟩
 
 /-- Postcomposing a test function with `L₁` and then with `L₂` is postcomposing it with
 `L₂ ∘L L₁`. Unlike `SchwartzMap.postcompCLM_postcompCLM`, this is not a simp lemma: it would merge

@@ -134,6 +134,12 @@ theorem toIdeal_le_toIdeal {I J : HopfIdeal R H} :
 theorem ext {I J : HopfIdeal R H} (h : ∀ x : H, x ∈ I ↔ x ∈ J) : I = J :=
   SetLike.ext h
 
+/-- The trivial Hopf algebra has only one Hopf ideal. -/
+instance instSubsingleton [Subsingleton H] : Subsingleton (HopfIdeal R H) where
+  allEq I J := ext fun x ↦ by
+    rw [Subsingleton.elim x 0]
+    exact iff_of_true (zero_mem I) (zero_mem J)
+
 /-- Constructor from an ideal and the three Hopf-ideal closure conditions. -/
 @[expose] def ofIdeal (I : Ideal H) [I.IsTwoSided]
     (hcomul :

@@ -12,6 +12,7 @@ import Mathlib.Data.Set.Card.Arithmetic
 import TauCeti.Analysis.Convex.BoundedOverlap
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.MeanInequalities.Pow
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Combinatorics.SimpleGraph.Walk.Growth
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.OpenPos
@@ -150,6 +151,28 @@ theorem sum_rpow_le_of_le_sum_inter_nonempty
   refine Finset.sum_le_sum fun i _ ↦ ?_
   rw [← Real.mul_rpow hC (hsum i)]
   exact Real.rpow_le_rpow (hx i) (h i) (by linarith)
+
+/-- On shape-regular meshes, a bound by `A` times the maximum on each closed-cell patch
+gives a global ℓʳ bound for `1 ≤ r` with a factor depending only on the dimension and
+shape bound `σ`. -/
+theorem exists_patch_bound (σ : ℝ) :
+    ∃ N : ℝ, 0 ≤ N ∧ ∀ {r : ℝ}, 1 ≤ r → ∀ M : SimplicialMesh d,
+      (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) →
+      ∀ (x y : Fin M.numCells → ℝ), (∀ i, 0 ≤ x i) → (∀ i, 0 ≤ y i) →
+      ∀ {X Y A : ℝ}, X ^ r = ∑ i, x i ^ r → Y ^ r = ∑ i, y i ^ r → 0 ≤ Y → 0 ≤ A →
+      (∀ i B, (∀ j, ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty →
+        y j ≤ B) → x i ≤ A * B) → X ≤ N * A * Y := by
+  classical
+  let N := (d + 1) * ⌊(1 + 2 * σ) ^ d⌋₊
+  refine ⟨N, by positivity, fun {r} hr M hσ x y hx hy X Y A hX hY hY₀ hA h ↦ ?_⟩
+  have hb := M.sum_rpow_le_of_le_sum_inter_nonempty hσ hx hy hr
+    (C := A) fun i ↦ h i _ fun j hj ↦ Finset.single_le_sum
+      (f := y) (fun _ _ ↦ hy _) (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hj⟩)
+  have hr₀ : 0 < r := zero_lt_one.trans_le hr
+  rw [← hX, ← hY, ← Real.rpow_eq_rpow_sub_one_mul (Nat.cast_nonneg _) hr₀.ne',
+    mul_comm (A ^ r), ← Real.mul_rpow (Nat.cast_nonneg _) hA,
+    ← Real.mul_rpow (by positivity) hY₀] at hb
+  exact le_of_not_gt fun hlt ↦ hb.not_gt (Real.rpow_lt_rpow (by positivity) hlt hr₀)
 
 /-- In a mesh of dimension `d ≥ 2`, if the cell `i` satisfies `h_K ≤ σ ρ_K` and shares a facet with
 the cell `j`, then `h_{K_i} ≤ σ h_{K_j}`. -/

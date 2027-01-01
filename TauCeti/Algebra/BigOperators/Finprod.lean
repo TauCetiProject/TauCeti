@@ -58,6 +58,20 @@ when the support is infinite.
 * `TauCeti.finprod_sum_type`: `∏ᶠ v : α ⊕ β, f v = (∏ᶠ a, f (.inl a)) * ∏ᶠ b, f (.inr b)`.
 * `TauCeti.finprod_eq_prod_mul_finprod_compl`: a finitely supported product splits at a finset as
   the product over the finset times the product over its complement.
+* `TauCeti.finprod_mem_mul_finprod_mem_compl` and `TauCeti.finsum_mem_add_finsum_mem_compl`: a
+  finitely supported product splits into the products over a set and over its complement.
+* `TauCeti.finprod_mem_le_finprod_mem_of_subset` and
+  `TauCeti.finsum_mem_le_finsum_mem_of_subset`: a product over a set does not decrease when the set
+  grows by factors at least `1`, if only finitely many factors on the larger set differ from `1`,
+  and likewise for sums with nonnegative terms.
+* `TauCeti.finprod_mem_union_le` and `TauCeti.finsum_mem_union_le`: a product over a union of two
+  sets is at most the product of the two products if the common factors are at least `1` and only
+  finitely many factors on each set differ from `1`, and likewise for sums with nonnegative common
+  terms.
+* `TauCeti.inter_nonempty_of_finprod_lt_mul` and `TauCeti.inter_nonempty_of_finsum_lt_add`: for a
+  finitely supported family whose factors outside two sets are at least `1`, the sets meet if the
+  product of the products over them exceeds the product over everything, and likewise for sums with
+  nonnegative terms outside the sets.
 * `TauCeti.exists_ne_one_of_finprod_ne_one`, `TauCeti.exists_ne_zero_of_finsum_ne_zero`: a
   product that is not `1` has a factor that is not `1`, and likewise for sums.
 * `TauCeti.finprod_comp_eq_of_injective` and `TauCeti.finsum_comp_eq_of_injective`: reindex
@@ -225,6 +239,56 @@ theorem finprod_eq_prod_mul_finprod_compl {ι : Type*} {f : ι → M} (hf : HasF
     finprod_sum_type (fun j ↦ f (Equiv.sumCompl (fun i ↦ i ∈ T) j)) (Set.toFinite _)
       (hf.preimage Subtype.val_injective.injOn), finprod_eq_prod_of_fintype]
   simp
+
+/-- A finitely supported product splits at a set `s` as the product over `s` times the product over
+the complement of `s`. See `finprod_eq_prod_mul_finprod_compl` for a finset. -/
+@[to_additive /-- A finitely supported sum splits at a set `s` as the sum over `s` plus the sum over
+the complement of `s`. See `finsum_eq_sum_add_finsum_compl` for a finset. -/]
+theorem finprod_mem_mul_finprod_mem_compl {f : α → M} (hf : HasFiniteMulSupport f) (s : Set α) :
+    (∏ᶠ a ∈ s, f a) * ∏ᶠ a ∈ sᶜ, f a = ∏ᶠ a, f a := by
+  rw [compl_eq_univ_sdiff, finprod_mem_mul_sdiff' (subset_univ s) (hf.inter_of_right _),
+    finprod_mem_univ]
+
+section Ordered
+
+variable [Preorder M] [IsOrderedMonoid M] {g : α → M} {s t : Set α}
+
+/-- Enlarging a set by elements whose factors are at least `1` does not decrease the product over
+it, if only finitely many factors on the larger set differ from `1`. -/
+@[to_additive /-- Enlarging a set by elements whose terms are nonnegative does not decrease the sum
+over it, if only finitely many terms on the larger set are nonzero. -/]
+theorem finprod_mem_le_finprod_mem_of_subset (hst : s ⊆ t) (ht : (t ∩ mulSupport g).Finite)
+    (hg : ∀ a ∈ t \ s, 1 ≤ g a) : ∏ᶠ a ∈ s, g a ≤ ∏ᶠ a ∈ t, g a := by
+  rw [← finprod_mem_mul_sdiff' hst ht]
+  exact le_mul_of_one_le_right' (one_le_finprod' fun a ↦ one_le_finprod' (hg a))
+
+/-- The product over a union of two sets is at most the product of the products over the sets if
+the factors on the intersection are at least `1` and only finitely many factors on each set differ
+from `1`. -/
+@[to_additive /-- The sum over a union of two sets is at most the sum of the sums over the sets if
+the terms on the intersection are nonnegative and only finitely many terms on each set are
+nonzero. -/]
+theorem finprod_mem_union_le (hs : (s ∩ mulSupport g).Finite) (ht : (t ∩ mulSupport g).Finite)
+    (hg : ∀ a ∈ s ∩ t, 1 ≤ g a) :
+    ∏ᶠ a ∈ s ∪ t, g a ≤ (∏ᶠ a ∈ s, g a) * ∏ᶠ a ∈ t, g a := by
+  rw [← finprod_mem_union_inter' hs ht]
+  exact le_mul_of_one_le_right' (one_le_finprod' fun a ↦ one_le_finprod' (hg a))
+
+/-- A pigeonhole principle for finitely supported products: if the products over `s` and `t`
+multiply to more than the product over everything, and the factors outside `s ∪ t` are at least
+`1`, then `s` and `t` have a common element. -/
+@[to_additive /-- A pigeonhole principle for finitely supported sums: if the sums over `s` and `t`
+add up to more than the sum over everything, and the terms outside `s ∪ t` are nonnegative, then
+`s` and `t` have a common element. -/]
+theorem inter_nonempty_of_finprod_lt_mul (hf : HasFiniteMulSupport g) (hg : ∀ a ∉ s ∪ t, 1 ≤ g a)
+    (h : ∏ᶠ a, g a < (∏ᶠ a ∈ s, g a) * ∏ᶠ a ∈ t, g a) : (s ∩ t).Nonempty := by
+  by_contra hst
+  rw [← finprod_mem_union' (disjoint_iff_inter_eq_empty.mpr (not_nonempty_iff_eq_empty.mp hst))
+    (hf.inter_of_right _) (hf.inter_of_right _),
+    ← finprod_mem_mul_finprod_mem_compl hf (s ∪ t)] at h
+  exact h.not_ge (le_mul_of_one_le_right' (one_le_finprod' fun a ↦ one_le_finprod' (hg a)))
+
+end Ordered
 
 /-- If a product is not `1`, then one of its factors is not `1`. This is the case `s = univ` of
 `exists_ne_one_of_finprod_mem_ne_one`. -/
@@ -651,6 +715,24 @@ theorem finprod_mem_Ioo_eq_mul {ι : Type*} [LinearOrder ι] {f : ι → M} {p q
   exacts [lt_irrefl _ ht.2, lt_asymm ht.2 ht'.1]
 
 end Interval
+
+-- Adapted from B. Braams, lean-COMB, COMB/Hypergeometric/Zeilberger.lean, and lean-DLMF,
+-- DLMFMathlib/Algebra/BigOperators/CreativeTelescoping.lean.
+/-- If finitely many finitely supported functions `f j : ℤ → M` satisfy
+`∑ⱼ cⱼ • f j k = g (k + 1) - g k` for every `k ∈ ℤ`, with `g` of finite support, then their sums
+over `ℤ` satisfy `∑ⱼ cⱼ • ∑ₖ f j k = 0`. -/
+theorem sum_smul_finsum_eq_zero_of_telescoping {ι R M : Type*} [AddCommGroup M] [DistribSMul R M]
+    {s : Finset ι} {c : ι → R} {f : ι → ℤ → M} {g : ℤ → M}
+    (h : ∀ k, ∑ j ∈ s, c j • f j k = g (k + 1) - g k)
+    (hf : ∀ j ∈ s, (f j).HasFiniteSupport) (hg : g.HasFiniteSupport) :
+    ∑ j ∈ s, c j • ∑ᶠ k, f j k = 0 := by
+  calc ∑ j ∈ s, c j • ∑ᶠ k, f j k
+      = ∑ᶠ k, ∑ j ∈ s, c j • f j k :=
+        sum_map_finsum_comm s (fun j ↦ DistribSMul.toAddMonoidHom M (c j)) hf
+    _ = ∑ᶠ k, (g (k + 1) - g k) := finsum_congr h
+    _ = 0 := by
+        rw [finsum_sub_distrib (hg.fun_comp_of_injective (add_left_injective 1)) hg, sub_eq_zero]
+        exact finsum_comp_equiv (Equiv.addRight 1)
 
 end TauCeti
 

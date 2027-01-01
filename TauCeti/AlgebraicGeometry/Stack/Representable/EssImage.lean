@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Stack.FullyFaithful
 public import TauCeti.AlgebraicGeometry.Stack.Representable.SchemeProperty
 public import TauCeti.CategoryTheory.Sites.Descent.Discrete.EssImage
 import TauCeti.AlgebraicGeometry.Stack.Representable.Equivalence
+import TauCeti.CategoryTheory.Bicategory.Adjunction.Basic
 
 /-!
 # Representable properties of fully faithful morphisms
@@ -115,9 +116,10 @@ private lemma exists_presentation_essImage {f : Hom X Y} (hf : f.IsFiberwiseFull
   let φ₀ : (ofSheaf F).toSchPseudofunctor ⟶ Stack.twoFiberProduct.{u + 1, u} y f := E.inv
   have hφ₀ (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : (φ₀.app S).toFunctor.IsEquivalence :=
     E.isEquivalence_inv_app S
+  -- By definition, `E.hom` is `p`.
   have hE : φ₀ ≫ q = ofSheafMap ι :=
     Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete
-      (whiskerLeftIso φ₀ e.symm ≪≫ (α_ _ _ _).symm ≪≫ whiskerRightIso E.counit _ ≪≫ λ_ _)
+      (whiskerLeftIso φ₀ e.symm ≪≫ E.invCompCompIso _)
   exact ⟨F.property, φ₀, hφ₀, hE⟩
 
 /-- Let `f : X ⟶ Y` be fully faithful on fibres, and `P` a property of morphisms of algebraic spaces

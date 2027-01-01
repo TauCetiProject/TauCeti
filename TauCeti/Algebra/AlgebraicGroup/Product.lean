@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
-public import TauCeti.Algebra.Bialgebra.TensorProduct
+public import TauCeti.Algebra.Bialgebra.Tensor.Product
 public import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -26,7 +26,7 @@ The equivalence sends a point `f : (H₁ ⊗[R] H₂) →ₐ[R] A` to its two re
 `f ∘ (· ⊗ₜ 1)` and `f ∘ (1 ⊗ₜ ·)`; its inverse is Mathlib's tensor-product product map,
 `Algebra.TensorProduct.productMap f₁ f₂ : x ⊗ₜ y ↦ f₁ x * f₂ y`. Both restrictions are
 instances of pre-composition with the bialgebra morphisms from
-`TauCeti.Algebra.Bialgebra.TensorProduct`, so the restriction map is a monoid homomorphism by
+`TauCeti.Algebra.Bialgebra.Tensor.Product`, so the restriction map is a monoid homomorphism by
 `BialgHom.mapDomain`; Mathlib's product map is its inverse by the universal property.
 
 ## Main definitions
