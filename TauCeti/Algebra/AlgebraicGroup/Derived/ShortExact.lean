@@ -29,10 +29,9 @@ derived subgroup and its inclusion are defined over any commutative ring.
 
 * `TauCeti.FiniteTypeCommHopfAlgCat.isShortExact_abelianizationι_derivedπ`: the sequence
   `1 → G_der → G → G^ab → 1` is exact.
-* `TauCeti.FiniteTypeCommHopfAlgCat.existsUnique_comp_abelianizationι`: the universal property of
-  `G^ab`.
-* `TauCeti.FiniteTypeCommHopfAlgCat.augmentation_abelianization_eq_bot`: if `G` is its own derived
-  subgroup, then `G^ab` is trivial.
+* `CommHopfAlgCat.Hom.existsUnique_comp_abelianizationι`: the universal property of `G^ab`.
+* `FiniteTypeCommHopfAlgCat.augmentation_abelianization_eq_bot_of_derivedDefiningIdeal_eq_bot`: if
+  `G` is its own derived subgroup, then `G^ab` is trivial.
 
 ## References
 
@@ -111,15 +110,15 @@ variable {H} in
 /-- **Universal property of `G^ab`.** Every homomorphism from `G` to a commutative affine group
 factors uniquely through the projection `G → G^ab`: in coordinates, a morphism from a cocommutative
 Hopf algebra factors uniquely through `abelianizationι`. -/
-theorem existsUnique_comp_abelianizationι {K : _root_.CommHopfAlgCat.{u} k}
-    [Coalgebra.IsCocomm k K] (f : K ⟶ H.obj) :
+theorem _root_.CommHopfAlgCat.Hom.existsUnique_comp_abelianizationι
+    {K : _root_.CommHopfAlgCat.{u} k} [Coalgebra.IsCocomm k K] (f : K ⟶ H.obj) :
     ∃! g : K ⟶ H.abelianization.obj, g ≫ H.abelianizationι = f := by
   obtain ⟨g, hg, huniq⟩ := f.existsUnique_comp_coinvariantsι_derivedDefiningIdeal
   refine ⟨g ≫ eqToHom H.abelianization_obj.symm, by simpa using hg, fun g' hg' ↦ ?_⟩
   simp [← huniq (g' ≫ eqToHom H.abelianization_obj) (by simpa [abelianizationι_def] using hg')]
 
 /-- **If `G` is its own derived subgroup, then `G^ab` is the trivial group.** -/
-theorem augmentation_abelianization_eq_bot
+theorem augmentation_abelianization_eq_bot_of_derivedDefiningIdeal_eq_bot
     (hH : CommHopfAlgCat.derivedDefiningIdeal (R := k) H.obj = ⊥) :
     HopfIdeal.augmentation k H.abelianization.obj = ⊥ := by
   refine CommHopfAlgCat.augmentation_eq_bot_of_kernelHopfIdeal_eq_bot H.abelianizationι

@@ -202,7 +202,7 @@ theorem map_injective_of_surjective {φ : A →ₐc[k] B} (hφ : Function.Surjec
   map_injective_iff.2 (φ.mapDomain_injective_of_surjective hφ)
 
 /-- An isomorphism of affine groups is bijective on points. -/
-theorem map_bijective {φ : A →ₐc[k] B} (hφ : Function.Bijective φ) :
+theorem map_bijective_of_bijective {φ : A →ₐc[k] B} (hφ : Function.Bijective φ) :
     Function.Bijective (map L φ) := by
   refine ⟨map_injective_of_surjective hφ.surjective, fun x ↦ ?_⟩
   let e := BialgEquiv.ofBijective φ hφ

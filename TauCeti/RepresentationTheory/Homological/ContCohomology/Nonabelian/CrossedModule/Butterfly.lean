@@ -137,7 +137,6 @@ theorem h0Equiv_h0Fst (x : H0 G h.prodCrossedModule) : h.h0Equiv (h.h0Fst x) = h
   congrArg h.h0Snd ((MulEquiv.ofBijective _ h.h0Fst_bijective).symm_apply_apply x)
 
 /-- The isomorphism in degree `0` of the flipped butterfly is the inverse isomorphism. -/
-@[simp]
 theorem symm_h0Equiv : h.symm.h0Equiv (G := G) = h.h0Equiv.symm := by
   have hid : (ContinuousMonoidHom.id G).comp (.id G) = .id G := by ext; simp
   refine MulEquiv.ext <| h.h0Snd_bijective.surjective.forall.2 fun x ↦ ?_
@@ -206,7 +205,6 @@ theorem h1Equiv_h1Fst (x : H1 G h.prodCrossedModule) : h.h1Equiv (h.h1Fst x) = h
   congrArg h.h1Snd ((Equiv.ofBijective _ h.h1Fst_bijective).symm_apply_apply x)
 
 /-- The bijection in degree `1` of the flipped butterfly is the inverse bijection. -/
-@[simp]
 theorem symm_h1Equiv : h.symm.h1Equiv (G := G) = h.h1Equiv.symm := by
   have hid : (ContinuousMonoidHom.id G).comp (.id G) = .id G := by ext; simp
   refine Equiv.ext <| h.h1Snd_bijective.surjective.forall.2 fun x ↦ ?_
@@ -239,13 +237,15 @@ commutator braiding of `T → H` and by the trivial braiding of the complex `T' 
 theorem h1Equiv_mul [ContinuousSMul G H] [ContinuousSMul G H'] [IsMulCommutative H']
     (hι : ι.range ≤ Subgroup.center E) (x y : H1 G h.crossedModule) :
     letI := H1.commGroupOfBraiding (G := G) (h.braiding hι)
-    letI := H1.commGroupOfBraiding (G := G) (Braiding.trivial (h.symm_crossedModule_act_eq_one hι))
+    letI := H1.commGroupOfBraiding (G := G)
+      (Braiding.trivial (h.symm_crossedModule_act_eq_one_of_range_le_center hι))
     h.h1Equiv (x * y) = h.h1Equiv x * h.h1Equiv y := by
   obtain ⟨x, rfl⟩ := h.h1Fst_bijective.surjective x
   obtain ⟨y, rfl⟩ := h.h1Fst_bijective.surjective y
   rw [← H1.map_mul (h.prodBraiding hι) (h.braiding hι) _ _ _ _ _ (by simp), h1Equiv_h1Fst,
     h1Equiv_h1Fst, h1Equiv_h1Fst]
-  exact H1.map_mul (h.prodBraiding hι) (Braiding.trivial (h.symm_crossedModule_act_eq_one hι))
+  exact H1.map_mul (h.prodBraiding hι)
+    (Braiding.trivial (h.symm_crossedModule_act_eq_one_of_range_le_center hι))
     _ _ _ _ _ (by simp) x y
 
 end Degree1

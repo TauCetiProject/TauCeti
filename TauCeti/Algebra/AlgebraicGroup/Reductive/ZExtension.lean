@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Torus.Induced.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
 import TauCeti.Algebra.AlgebraicGroup.Connected.Finite
+import TauCeti.Algebra.AlgebraicGroup.Derived.Image
 import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Quotient
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.ClosedImmersion
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Finiteness
@@ -51,9 +52,12 @@ is the closed subgroup of `Gt` cut out by `TauCeti.CommHopfAlgCat.kernelHopfIdea
   the kernel is trivial over every field `F` over `k`.
 * `TauCeti.IsZExtension.galoisH1Map_eq_one_iff`: a class of `H¹(k, Z)` that becomes trivial in
   `H¹(k, Gt)` is the image of a rational point of `G` under the connecting map.
-* `TauCeti.IsZExtension.range_kernel_le_center`: the points of `Z` are central in those of `Gt`.
-* `TauCeti.IsZExtension.subsingleton_derived_points`: if `G` is commutative, then `Gt_der` has only
-  one point over any value algebra.
+* `TauCeti.IsZExtension.range_map_kernelι_le_center`: the points of `Z` are central in those of
+  `Gt`.
+* `TauCeti.IsZExtension.isShortExact_abelianizationι_derivedCover`: if `Gt_der → G` is a closed
+  immersion, then `1 → Gt_der → G → G^ab → 1` is exact.
+* `TauCeti.IsZExtension.subsingleton_galoisPoints_derived_of_isCocomm`: if `G` is commutative, then
+  `Gt_der` has only one point over any value algebra.
 * `TauCeti.isZExtension_iso_iff`: invariance under isomorphisms of `G` and `Gt`.
 * `TauCeti.isZExtension_id_iff`: the identity of `G` is a z-extension exactly when `G` is reductive
   with simply connected derived subgroup.
@@ -165,29 +169,45 @@ noncomputable abbrev derivedCover (_h : IsZExtension f) : G.obj ⟶ Gt.derived.o
   f.hom ≫ Gt.derivedπ
 
 /-- The points of `Z` are central in those of `Gt`, over any value algebra. -/
-theorem range_kernel_le_center (L : Type w) [CommRing L] [Algebra k L] :
+theorem range_map_kernelι_le_center (L : Type w) [CommRing L] [Algebra k L] :
     (GaloisPoints.map L h.kernelι.hom).toMonoidHom.range ≤
       Subgroup.center (GaloisPoints k Gt.obj L) := by
   rintro _ ⟨z, rfl⟩
   exact _root_.CommHopfAlgCat.ker_galoisPointsMap_le_center L f.hom h.isCentral_kernel
     ((h.isShortExact.mulExact_galoisPoints L).apply_apply_eq_one z)
 
-/-- If `Gt → G` is a closed immersion, for example the identity of `G`, then its kernel has only one
-point over any value algebra. -/
-theorem subsingleton_kernel_points (hf : Function.Surjective f.hom.hom) (L : Type w) [CommRing L]
-    [Algebra k L] : Subsingleton (GaloisPoints k h.kernelTorus.obj.obj L) := by
-  have hbot : HopfIdeal.augmentation k h.kernelTorus.obj.obj = ⊥ := by
-    rw [kernelTorus_obj]
-    exact (HopfIdeal.augmentation_quotient_eq_bot_iff _).2
-      (CommHopfAlgCat.kernelHopfIdeal_eq_augmentation_of_surjective f.hom hf)
-  have := AlgHom.subsingleton_withConv_of_augmentation_eq_bot (B := L) hbot
-  exact (GaloisPoints.equiv k _ L).symm.injective.subsingleton
+/-- If `Gt → G` is a closed immersion, for example the identity of `G`, then so is `Gt_der → G`. -/
+theorem derivedCover_surjective_of_surjective (hf : Function.Surjective f.hom.hom) :
+    Function.Surjective h.derivedCover.hom := by
+  rw [_root_.CommHopfAlgCat.hom_comp, BialgHom.coe_comp]
+  exact (CommHopfAlgCat.mkQuotient_surjective _ _).comp hf
+
+/-- If `Gt_der → G` is a closed immersion, then it identifies `Gt_der` with the derived subgroup of
+`G`, so the sequence `1 → Gt_der → G → G^ab → 1` is exact. -/
+theorem isShortExact_abelianizationι_derivedCover (hs : Function.Surjective h.derivedCover.hom) :
+    CommHopfAlgCat.IsShortExact G.abelianizationι h.derivedCover where
+  faithfullyFlat := G.isShortExact_abelianizationι_derivedπ.faithfullyFlat
+  surjective := hs
+  ker_eq := by
+    rw [← G.isShortExact_abelianizationι_derivedπ.ker_eq]
+    ext x
+    simp [RingHom.mem_ker, Ideal.Quotient.eq_zero_iff_mem,
+      ← f.hom.hom.comap_derivedDefiningIdeal_of_injective h.faithfullyFlat.injective]
+
+/-- If `Gt_der → G` is a closed immersion and `G` is its own derived subgroup, then `Gt_der → G` is
+an isomorphism. -/
+theorem derivedCover_bijective_of_derivedDefiningIdeal_eq_bot
+    (hs : Function.Surjective h.derivedCover.hom)
+    (hG : CommHopfAlgCat.derivedDefiningIdeal (R := k) G.obj = ⊥) :
+    Function.Bijective h.derivedCover.hom :=
+  ⟨CommHopfAlgCat.comp_mkQuotient_derivedDefiningIdeal_injective hG _ h.faithfullyFlat.injective,
+    hs⟩
 
 include h in
 /-- If `G` is commutative, for example a torus, then `Gt_der` has only one point over any value
 algebra. -/
-theorem subsingleton_derived_points [Coalgebra.IsCocomm k G.obj] (L : Type w) [CommRing L]
-    [Algebra k L] : Subsingleton (GaloisPoints k Gt.derived.obj L) := by
+theorem subsingleton_galoisPoints_derived_of_isCocomm [Coalgebra.IsCocomm k G.obj] (L : Type w)
+    [CommRing L] [Algebra k L] : Subsingleton (GaloisPoints k Gt.derived.obj L) := by
   -- `Gt_der` lies in the central subgroup `Z`, so it is commutative, and a commutative semisimple
   -- group is trivial.
   have hle := (f.hom.isCocomm_iff_kernelHopfIdeal_le_derivedDefiningIdeal

@@ -159,7 +159,7 @@ theorem apply_crossedModule_act (x : E) (t : T) :
 
 include h in
 /-- If `T'` is central in `E`, then the crossed module `T' → H'` has trivial action. -/
-theorem symm_crossedModule_act_eq_one (hι : ι.range ≤ Subgroup.center E) :
+theorem symm_crossedModule_act_eq_one_of_range_le_center (hι : ι.range ≤ Subgroup.center E) :
     h.symm.crossedModule.act = 1 := by
   refine MonoidHom.ext fun y ↦ MulEquiv.ext fun t' ↦ h.injective_right ?_
   obtain ⟨x, rfl⟩ := h.surjective_right y
@@ -428,11 +428,13 @@ noncomputable def prodBraiding : h.prodCrossedModule.Braiding where
   boundary_toFun x y := by simp
   toFun_boundary_left := by
     rintro ⟨a, a'⟩ y
-    simpa [h.mulExact_right.apply_apply_eq_one, h.symm_crossedModule_act_eq_one hι] using
+    simpa [h.mulExact_right.apply_apply_eq_one,
+      h.symm_crossedModule_act_eq_one_of_range_le_center hι] using
       (h.braiding hι).apply_boundary_left a (π y)
   toFun_boundary_right := by
     rintro x ⟨b, b'⟩
-    simpa [h.mulExact_right.apply_apply_eq_one, h.symm_crossedModule_act_eq_one hι] using
+    simpa [h.mulExact_right.apply_apply_eq_one,
+      h.symm_crossedModule_act_eq_one_of_range_le_center hι] using
       (h.braiding hι).apply_boundary_right (π x) b
   toFun_mul_right x y z := by simp [Braiding.apply_mul_right]
   toFun_mul_left x y z := by simp [Braiding.apply_mul_left]
