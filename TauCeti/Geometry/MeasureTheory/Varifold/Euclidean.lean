@@ -13,6 +13,7 @@ public import TauCeti.MeasureTheory.Measure.Support
 public import TauCeti.Topology.Grassmannian.StarProjection.Basic
 public import TauCeti.Topology.Sets.Opens
 import Mathlib.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Measure.Prod.Marginal
 
 /-!
 # Varifolds on an open subset of a Euclidean space
@@ -367,11 +368,8 @@ pulled back to `W'`. -/
 @[simp]
 theorem fst_restrictOpens (h : W' ≤ W) :
     (restrictOpens V h).fst = V.fst.comap (inclusion h) := by
-  have hi := W'.isOpen.measurableSet.measurableEmbedding_inclusion h
-  ext s hs
-  rw [Measure.fst_apply hs, restrictOpens_apply, hi.comap_apply,
-    Measure.fst_apply (hi.measurableSet_image' hs), ← prod_univ, ← prod_univ, prodMap_image_prod,
-    image_id]
+  rw [restrictOpens_def,
+    (W'.isOpen.measurableSet.measurableEmbedding_inclusion h).fst_comap_prodMap_id]
 
 /-- The first marginal of the restriction of a varifold to an open subset is σ-finite if that of the
 varifold is. -/

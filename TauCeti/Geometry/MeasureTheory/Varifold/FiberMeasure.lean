@@ -161,9 +161,7 @@ theorem compProd_eq_iff_ae_eq_fiberMeasure {κ : Kernel W (grassmannian ℝ E k)
 `A`. -/
 theorem fiberMeasure_restrict_ae_eq {A : Set W} (hA : MeasurableSet A) :
     fiberMeasure (V.restrict (Prod.fst ⁻¹' A)) =ᵐ[V.fst.restrict A] fiberMeasure V := by
-  -- `Measure.fst` is by definition the pushforward along `Prod.fst`.
-  have hfst : (V.restrict (Prod.fst ⁻¹' A)).fst = V.fst.restrict A := by
-    rw [Measure.fst, Measure.fst, Measure.restrict_map measurable_fst hA]
+  have hfst := V.fst_restrict_preimage_fst hA
   rw [← hfst]
   refine (compProd_eq_iff_ae_eq_fiberMeasure.1 ?_).symm
   rw [hfst, Measure.compProd_restrict_left _ _ hA, compProd_fst_fiberMeasure, prod_univ]

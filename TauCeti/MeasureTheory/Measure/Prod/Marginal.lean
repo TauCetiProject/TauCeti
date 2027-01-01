@@ -9,10 +9,17 @@ public import Mathlib.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
-# Finiteness of first marginals
+# First marginals: restriction, pullback and finiteness
 
-The first marginal of a measure on `α × β` can fail to inherit finiteness properties of the measure.
-This file provides instances for cases in which it is finite on compact sets or σ-finite.
+The first marginal of a measure on `α × β` commutes with restriction to a set of first coordinates
+and with pullback along a measurable embedding of the first factor. It can fail to inherit
+finiteness properties of the measure; this file provides instances for cases in which it is finite
+on compact sets or σ-finite.
+
+* `MeasureTheory.Measure.fst_restrict_preimage_fst`: the first marginal of `ρ.restrict (π ⁻¹' s)`,
+  for the first projection `π`, is `ρ.fst.restrict s`.
+* `MeasurableEmbedding.fst_comap_prodMap_id`: the first marginal of the pullback of `ρ` along
+  `f × id` is the pullback of `ρ.fst` along `f`.
 
 * `MeasureTheory.Measure.isFiniteMeasureOnCompacts_fst`: the first marginal of a measure that is
   finite on compact sets need not be finite on compact sets, since the cylinder over a compact set
@@ -38,6 +45,12 @@ instance isFiniteMeasureOnCompacts_fst {α β : Type*} [TopologicalSpace α] [R1
 
 variable {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
 
+/-- The first marginal of the restriction of `ρ` to the pairs with first coordinate in a measurable
+set `s` is the restriction of the first marginal of `ρ` to `s`. -/
+theorem fst_restrict_preimage_fst (ρ : Measure (α × β)) {s : Set α} (hs : MeasurableSet s) :
+    (ρ.restrict (Prod.fst ⁻¹' s)).fst = ρ.fst.restrict s := by
+  rw [fst, fst, restrict_map measurable_fst hs]
+
 /-- If the first marginal of `ρ` is σ-finite, then so is that of its restriction to any set. -/
 instance sigmaFinite_fst_restrict (ρ : Measure (α × β)) [SigmaFinite ρ.fst] (s : Set (α × β)) :
     SigmaFinite (ρ.restrict s).fst :=
@@ -50,3 +63,14 @@ instance sigmaFinite_fst_smul (ρ : Measure (α × β)) [SigmaFinite ρ.fst] (c 
   infer_instance
 
 end MeasureTheory.Measure
+
+/-- The first marginal of the pullback of a measure on `γ × β` along `f × id`, for a measurable
+embedding `f : α → γ`, is the pullback of its first marginal along `f`. -/
+theorem MeasurableEmbedding.fst_comap_prodMap_id {α β γ : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] [MeasurableSpace γ] {f : α → γ} (hf : MeasurableEmbedding f)
+    (ρ : MeasureTheory.Measure (γ × β)) :
+    (ρ.comap (Prod.map f _root_.id)).fst = ρ.fst.comap f := by
+  ext s hs
+  rw [MeasureTheory.Measure.fst_apply hs, (hf.prodMap .id).comap_apply, hf.comap_apply,
+    MeasureTheory.Measure.fst_apply (hf.measurableSet_image' hs), ← Set.prod_univ, ← Set.prod_univ,
+    Set.prodMap_image_prod, Set.image_id]
