@@ -100,12 +100,14 @@ theorem mem_derivativeCone :
   Iff.rfl
 
 /-- The derivative cones increase with the bound on the logarithmic derivative. -/
-theorem derivativeCone_mono (hab : a ≤ b) : derivativeCone K a ≤ derivativeCone K b :=
-  fun _ hf x ↦ ⟨(hf x).1, (hf x).2.trans (mul_le_mul_of_nonneg_right hab (hf x).1)⟩
+theorem derivativeCone_mono (hab : a ≤ b) : derivativeCone K a ≤ derivativeCone K b := by
+  intro f hf
+  rw [mem_derivativeCone] at hf ⊢
+  exact fun x ↦ ⟨(hf x).1, (hf x).2.trans (mul_le_mul_of_nonneg_right hab (hf x).1)⟩
 
 /-- For `a ≥ 0`, the constant jet `1` lies in the derivative cone `C_a`. -/
 theorem one_mem_derivativeCone (ha : 0 ≤ a) : 1 ∈ derivativeCone K a :=
-  fun x ↦ by simp [ha]
+  mem_derivativeCone.2 fun x ↦ by simp [ha]
 
 variable (K a) in
 /-- The derivative cone is closed. -/
@@ -127,13 +129,13 @@ theorem isClosed_derivativeCone : IsClosed (derivativeCone K a : Set (C1Jet ℝ 
 private theorem eq_zero_of_mem_derivativeCone (hf : f ∈ derivativeCone K a)
     (h : ∀ x, f.value x = 0) : f = 0 :=
   ext (ContinuousMap.ext fun x ↦ by simp [h x])
-    (ContinuousMap.ext fun x ↦ by simpa [h x] using (hf x).2)
+    (ContinuousMap.ext fun x ↦ by simpa [h x] using (mem_derivativeCone.1 hf x).2)
 
 variable (K a) in
 /-- The derivative cone contains no line: if `f` and `-f` both lie in it, then `f = 0`. -/
 theorem salient_derivativeCone : (derivativeCone K a : ConvexCone ℝ (C1Jet ℝ K ℝ)).Salient :=
   fun f hf hf₀ hnf ↦ hf₀ <| eq_zero_of_mem_derivativeCone hf fun x ↦
-    le_antisymm (by simpa using (hnf x).1) (hf x).1
+    le_antisymm (by simpa using (mem_derivativeCone.1 hnf x).1) (mem_derivativeCone.1 hf x).1
 
 /-- **The multiplicative Harnack inequality.** If `f ∈ C_a` and the segment `[x, y]` lies in `K`,
 then `f y ≤ exp (a ‖y - x‖) f x`. -/
@@ -141,6 +143,7 @@ theorem value_le_exp_mul_value (hf : f ∈ derivativeCone K a) {x y : K}
     (h : segment ℝ (x : E) y ⊆ K) :
     f.value y ≤ exp (a * ‖(y : E) - x‖) * f.value x := by
   classical
+  rw [mem_derivativeCone] at hf
   set L := ‖(y : E) - x‖
   -- an extension of the value of `f` to `E`, and the value along the segment
   set F : E → ℝ := fun z ↦ if hz : z ∈ K then f.value ⟨z, hz⟩ else 0
@@ -174,9 +177,8 @@ theorem value_le_exp_mul_value (hf : f ∈ derivativeCone K a) {x y : K}
       (Icc_mem_nhdsGE_of_mem ht))
     (by rw [lineMap_apply_zero, hF, Real.norm_of_nonneg (hf x).1])
     (fun t ht ↦ hD t (Ico_subset_Icc_self ht)) 1 (right_mem_Icc.2 zero_le_one)
-  rw [lineMap_apply_one, hF, Real.norm_of_nonneg (hf y).1, gronwallBound_ε0, sub_zero,
-    mul_one, mul_comm] at hgr
-  exact hgr
+  rw [lineMap_apply_one, hF, Real.norm_of_nonneg (hf y).1, gronwallBound_ε0] at hgr
+  exact hgr.trans_eq (by ring_nf)
 
 /-- A nonzero jet in a derivative cone is nonzero at some point. -/
 private theorem exists_value_ne_zero (hf : f ∈ derivativeCone K a) (hf₀ : f ≠ 0) :
@@ -189,7 +191,7 @@ private theorem exists_value_ne_zero (hf : f ∈ derivativeCone K a) (hf₀ : f 
 theorem value_pos_of_mem_derivativeCone (hK : Convex ℝ K) (hf : f ∈ derivativeCone K a)
     (hf₀ : f ≠ 0) (x : K) : 0 < f.value x := by
   obtain ⟨x₀, hx₀⟩ := exists_value_ne_zero hf hf₀
-  have hpos : 0 < f.value x₀ := lt_of_le_of_ne (hf x₀).1 (Ne.symm hx₀)
+  have hpos : 0 < f.value x₀ := lt_of_le_of_ne (mem_derivativeCone.1 hf x₀).1 (Ne.symm hx₀)
   have := value_le_exp_mul_value hf (hK.segment_subset x.property x₀.property)
   exact pos_of_mul_pos_right (hpos.trans_le this) (exp_pos _).le
 
@@ -198,6 +200,7 @@ satisfies `f y ≤ exp (a diam K) f x` for all points `x` and `y`; in particular
 most `exp (a diam K)` times its minimum. -/
 theorem value_le_exp_diam_mul_value (hK : Convex ℝ K) (hf : f ∈ derivativeCone K a) (x y : K) :
     f.value y ≤ exp (a * Metric.diam K) * f.value x := by
+  have hf' := mem_derivativeCone.1 hf
   rcases le_or_gt 0 a with ha | ha
   · have hdiam : ‖(y : E) - x‖ ≤ Metric.diam K := by
       rw [← dist_eq_norm]
@@ -205,17 +208,18 @@ theorem value_le_exp_diam_mul_value (hK : Convex ℝ K) (hf : f ∈ derivativeCo
         y.property x.property
     exact (value_le_exp_mul_value hf (hK.segment_subset x.property y.property)).trans
       (mul_le_mul_of_nonneg_right (exp_le_exp.2 (mul_le_mul_of_nonneg_left hdiam ha))
-        (hf x).1)
+        (hf' x).1)
   -- for `a < 0`, `0 ≤ ‖D f y‖ ≤ a f y` forces `f y = 0`
   have hy : f.value y = 0 :=
-    le_antisymm (nonpos_of_mul_nonneg_right ((norm_nonneg _).trans (hf y).2) ha) (hf y).1
+    le_antisymm (nonpos_of_mul_nonneg_right ((norm_nonneg _).trans (hf' y).2) ha) (hf' y).1
   rw [hy]
-  exact mul_nonneg (exp_pos _).le (hf x).1
+  exact mul_nonneg (exp_pos _).le (hf' x).1
 
 /-- For `a > 0`, adding to a real jet `f` a constant `c ≥ ‖f‖_∞ + ‖D f‖_∞ / a` gives an element of
 the derivative cone `C_a`. -/
 theorem add_smul_one_mem_derivativeCone (ha : 0 < a) (f : C1Jet ℝ K ℝ) {c : ℝ}
     (hc : ‖f.value‖ + ‖f.deriv‖ / a ≤ c) : f + c • 1 ∈ derivativeCone K a := by
+  rw [mem_derivativeCone]
   intro x
   have hv : -‖f.value‖ ≤ f.value x := neg_le_of_abs_le (f.value.norm_coe_le_norm x)
   have hd := f.deriv.norm_coe_le_norm x
@@ -245,15 +249,17 @@ private theorem hilbertProjectiveDist_one_le_of_nonneg (hK : Convex ℝ K) (ha :
   have hM (x : K) : f.value x ≤ f.value xM := hxM (mem_univ x)
   -- `max f ≤ exp (κ a diam K) min f`
   have hMm := value_le_exp_diam_mul_value hK hf xm xM
+  have hf' := mem_derivativeCone.1 hf
   have h₁ : 0 < 1 - κ := by linarith
   have hα : 0 < (1 - κ) * f.value xm := mul_pos h₁ (hpos xm)
   have hαβ : (1 - κ) * f.value xm ≤ (1 + κ) * f.value xM :=
     mul_le_mul (by linarith) ((hm xM)) (hpos xm).le (by linarith)
-  refine (PointedCone.hilbertProjectiveDist_le hα hαβ (fun x ↦ ?_) (fun x ↦ ?_)).trans
+  refine (PointedCone.hilbertProjectiveDist_le hα hαβ
+    (mem_derivativeCone.2 fun x ↦ ?_) (mem_derivativeCone.2 fun x ↦ ?_)).trans
     (ENNReal.ofReal_le_ofReal ?_)
   · -- `f - (1 - κ) min f • 1 ∈ C_a`
     have := hm x
-    have hd := (hf x).2
+    have hd := (hf' x).2
     simp only [value_sub, value_smul, value_one, deriv_sub, deriv_smul, deriv_one, smul_zero,
       sub_zero, zero_apply, sub_apply, smul_apply, one_apply,
       smul_eq_mul, mul_one]
@@ -261,7 +267,7 @@ private theorem hilbertProjectiveDist_one_le_of_nonneg (hK : Convex ℝ K) (ha :
     nlinarith [mul_nonneg (mul_nonneg ha h₁.le) (sub_nonneg.2 this)]
   · -- `(1 + κ) max f • 1 - f ∈ C_a`
     have := hM x
-    have hd := (hf x).2
+    have hd := (hf' x).2
     simp only [value_sub, value_smul, value_one, deriv_sub, deriv_smul, deriv_one, smul_zero,
       zero_sub, zero_apply, norm_neg, sub_apply, smul_apply,
       one_apply, smul_eq_mul, mul_one]
