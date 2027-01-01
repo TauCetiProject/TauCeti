@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.LinearMap.Star
+public import Mathlib.LinearAlgebra.Basis.Bilinear
 public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 import Mathlib.Tactic.LinearCombination
 
@@ -19,7 +20,10 @@ asked of the scalars or of the values, so this holds over commutative semirings 
 any module that is an additive group. It is a module-valued, semiring form of the reverse
 direction of `LinearMap.isAlt_iff_eq_neg_flip`, which is stated for scalar-valued forms over a
 `CharZero` integral domain. Without a condition on doubling, a map with `ω x y + ω y x = 0` for all
-`x` and `y` is alternating as soon as `ω x x = 0` for the `x` in a spanning set.
+`x` and `y` is alternating as soon as `ω x x = 0` for the `x` in a spanning set. An alternating map
+is determined by its values on the pairs `(b i, b j)` with `i < j` of vectors of an ordered basis,
+and it vanishes on a cyclic module, so a nonzero cyclic module carries no alternating map with
+zero left radical.
 
 For a star-sesquilinear form `a : V →ₗ⋆[R] V →ₗ[R] R` over a commutative star semiring, Mathlib's
 `LinearMap.IsSymm` (`∀ u v, starRingEnd R (a u v) = a v u`) is equivalent to the Hermitian
@@ -38,7 +42,8 @@ value `B x y`.
 Symmetry, nonnegativity and positive semidefiniteness pass to the pullback
 `(x, y) ↦ B (f x) (f y)` of a sesquilinear form along any linear map `f`. For the inclusion of a
 submodule this is the restriction of the form, and for the inverse of a linear equivalence it is
-the form written in new coordinates.
+the form written in new coordinates. A pullback `(x, y) ↦ B (f x) (g y)` along two linear maps is
+zero once it vanishes on spanning sets of their domains.
 
 ## Main results
 
@@ -49,14 +54,25 @@ the form written in new coordinates.
   is injective on its values.
 * `LinearMap.IsAlt.of_add_eq_zero_of_span_eq_top`: a sesquilinear map with `ω x y + ω y x = 0` for
   all `x` and `y` is alternating when `ω x x = 0` for the `x` in a spanning set.
+* `LinearMap.IsAlt.ext_basis`: two alternating sesquilinear maps are equal when they agree on the
+  pairs `(b i, b j)` with `i < j` of vectors of a basis.
+* `LinearMap.IsAlt.eq_zero_of_span_singleton_eq_top`: an alternating sesquilinear map on a cyclic
+  module is zero.
+* `LinearMap.IsAlt.subsingleton_of_span_singleton_eq_top`: a cyclic module carrying an alternating
+  map with zero left radical is trivial.
 * `LinearMap.IsSymm.involutive_of_ne_zero`: a nonzero `σ`-Hermitian form forces `σ` to be
   involutive.
 * `LinearMap.eq_zero_of_forall_apply_self_eq_zero`: over a commutative ring with an involution
   moving some `z` with `z - σ z` cancellable, a sesquilinear form vanishing on the diagonal is
   zero.
+* `LinearMap.bijective_flip_iff_of_apply_swap`: a module-valued star-sesquilinear pairing with
+  `b y x = ι (b x y)`, for a star-semilinear automorphism `ι` of the values, is perfect in one
+  argument if and only if it is perfect in the other.
 * `LinearMap.IsSymm.comp_compl₂`, `LinearMap.IsNonneg.comp_compl₂`,
   `LinearMap.IsPosSemidef.comp_compl₂`: the pullback `(x, y) ↦ B (f x) (f y)` along a linear map
   `f` keeps symmetry, nonnegativity and positive semidefiniteness.
+* `LinearMap.apply_eq_zero_of_span_eq_top`: a sesquilinear map vanishes on the pairs
+  `(f x, g y)` once it vanishes on those with `x` and `y` in spanning sets.
 * `TauCeti.scalarSesqForm R a`: the sesquilinear form `(x, y) ↦ star x * a * y` on `R`, for any
   `a` in a commutative star semiring.
 -/
@@ -107,6 +123,40 @@ theorem of_add_eq_zero_of_span_eq_top {R R₁ M N : Type*} [CommSemiring R] [Com
   | add x y _ _ hx hy => simp [hx, hy, h]
   | smul c x _ hx => simp [hx]
 
+/-- **Extensionality for alternating maps on a basis**: two alternating sesquilinear maps are equal
+when they agree on the pairs `(b i, b j)` with `i < j`, for a basis `b` indexed by a linearly
+ordered type. -/
+theorem ext_basis {R R₁ M N ι : Type*} [CommSemiring R] [CommSemiring R₁] [AddCommMonoid M]
+    [Module R₁ M] [AddCommMonoid N] [Module R N] {I₁ I₂ : R₁ →+* R} [LinearOrder ι]
+    {B B' : M →ₛₗ[I₁] M →ₛₗ[I₂] N} (hB : B.IsAlt) (hB' : B'.IsAlt) (b : Module.Basis ι R₁ M)
+    (h : ∀ i j, i < j → B (b i) (b j) = B' (b i) (b j)) : B = B' := by
+  have hswap {C : M →ₛₗ[I₁] M →ₛₗ[I₂] N} (hC : C.IsAlt) (x y : M) : C x y + C y x = 0 := by
+    simpa [hC x, hC y, add_comm] using hC (x + y)
+  refine LinearMap.ext_basis b b fun i j ↦ ?_
+  rcases lt_trichotomy i j with hij | rfl | hij
+  · exact h i j hij
+  · rw [hB, hB']
+  · exact left_neg_eq_right_neg (hswap hB _ _) (h j i hij ▸ hswap hB' _ _)
+
+/-- **An alternating map on a cyclic module vanishes**: if `g` spans `M`, then
+`B (r • g) (s • g)` is a multiple of `B g g = 0`. -/
+theorem eq_zero_of_span_singleton_eq_top {R R₁ M N : Type*} [CommSemiring R] [CommSemiring R₁]
+    [AddCommMonoid M] [Module R₁ M] [AddCommMonoid N] [Module R N] {I₁ I₂ : R₁ →+* R}
+    {B : M →ₛₗ[I₁] M →ₛₗ[I₂] N} (hB : B.IsAlt) {g : M} (hg : R₁ ∙ g = ⊤) : B = 0 :=
+  ext_on hg fun x hx ↦ ext_on hg fun y hy ↦ by
+    rw [Set.mem_singleton_iff.mp hx, Set.mem_singleton_iff.mp hy, hB.self_eq_zero,
+      LinearMap.zero_apply, LinearMap.zero_apply]
+
+/-- **A cyclic module with a nondegenerate alternating map is zero**: if `g` spans `M` and the
+alternating map `B` has zero left radical, then `M` is trivial, since `B` vanishes
+(`LinearMap.IsAlt.eq_zero_of_span_singleton_eq_top`). -/
+theorem subsingleton_of_span_singleton_eq_top {R R₁ M N : Type*} [CommSemiring R]
+    [CommSemiring R₁] [AddCommMonoid M] [Module R₁ M] [AddCommMonoid N] [Module R N]
+    {I₁ I₂ : R₁ →+* R} {B : M →ₛₗ[I₁] M →ₛₗ[I₂] N} (hB : B.IsAlt) (hsep : B.SeparatingLeft)
+    {g : M} (hg : R₁ ∙ g = ⊤) : Subsingleton M := by
+  refine subsingleton_of_forall_eq 0 fun x ↦ hsep x fun y ↦ ?_
+  rw [hB.eq_zero_of_span_singleton_eq_top hg, LinearMap.zero_apply, LinearMap.zero_apply]
+
 end IsAlt
 
 /-- **A nonzero Hermitian form forces an involution**: if `B` is `σ`-Hermitian and nonzero over a
@@ -139,6 +189,22 @@ theorem eq_zero_of_forall_apply_self_eq_zero {K V : Type*} [CommRing K] [AddComm
   have h' : (z - σ z) * B x y = 0 := by linear_combination h
   simpa using (mul_right_mem_nonZeroDivisors_eq_zero_iff hz).1 (by rwa [mul_comm] at h')
 
+/-- Let `ι` be a star-semilinear automorphism of `ω` and `b` a pairing with values in `ω`, linear in
+the first argument and star-semilinear in the second, such that `b y x = ι (b x y)`. Every linear
+map to `ω` is `b · y` for a unique `y` if and only if every star-semilinear map to `ω` is `b x` for
+a unique `x`. -/
+theorem bijective_flip_iff_of_apply_swap {R M ω : Type*} [CommSemiring R] [StarRing R]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid ω] [Module R ω]
+    (ι : ω ≃ₗ⋆[R] ω) {b : M →ₗ[R] M →ₗ⋆[R] ω} (hb : ∀ x y, b y x = ι (b x y)) :
+    Function.Bijective b.flip ↔ Function.Bijective b := by
+  let e : (M →ₗ⋆[R] ω) ≃ (M →ₗ[R] ω) :=
+    { toFun f := ι.toLinearMap.comp f
+      invFun f := ι.symm.toLinearMap.comp f
+      left_inv f := LinearMap.ext fun x ↦ ι.symm_apply_apply (f x)
+      right_inv f := LinearMap.ext fun x ↦ ι.apply_symm_apply (f x) }
+  have h : (b.flip : M → M →ₗ[R] ω) = e ∘ b := funext fun x ↦ LinearMap.ext fun y ↦ hb x y
+  rw [h, e.bijective.of_comp_iff']
+
 /-! ### Pullback along a linear map -/
 
 section Pullback
@@ -163,6 +229,17 @@ linear map is positive semidefinite. -/
 theorem IsPosSemidef.comp_compl₂ [LE R] {I : R →+* R} {B : M →ₛₗ[I] M →ₗ[R] R}
     (hB : B.IsPosSemidef) (f : N →ₗ[R] M) : ((B.comp f).compl₂ f).IsPosSemidef :=
   ⟨hB.isSymm.comp_compl₂ f, hB.isNonneg.comp_compl₂ f⟩
+
+/-- A sesquilinear map vanishes on all pairs `(f x, g y)` once it vanishes on the pairs with `x`
+and `y` in spanning sets. -/
+theorem apply_eq_zero_of_span_eq_top {P V₁ V₂ : Type*} [AddCommMonoid P] [Module R P]
+    [AddCommMonoid V₁] [Module R V₁] [AddCommMonoid V₂] [Module R V₂] {I : R →+* R}
+    (B : M →ₛₗ[I] N →ₗ[R] P) (f : V₁ →ₗ[R] M) (g : V₂ →ₗ[R] N) {S₁ : Set V₁} {S₂ : Set V₂}
+    (hS₁ : Submodule.span R S₁ = ⊤) (hS₂ : Submodule.span R S₂ = ⊤)
+    (h : ∀ x ∈ S₁, ∀ y ∈ S₂, B (f x) (g y) = 0) (x : V₁) (y : V₂) : B (f x) (g y) = 0 := by
+  have : (B.comp f).compl₂ g = 0 :=
+    ext_on hS₁ fun x hx ↦ ext_on hS₂ fun y hy ↦ h x hx y hy
+  exact congr_fun₂ this x y
 
 end Pullback
 

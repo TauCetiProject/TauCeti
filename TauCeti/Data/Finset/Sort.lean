@@ -31,6 +31,9 @@ increasing order are the concatenation, over the values `y` of `f` on `s` in inc
 the sorted fibres `{x ∈ s | f x = y}`. Consequently the ordered product of a word along `s` is the
 ordered product, over the values of `f` on `s`, of the ordered products along the fibres.
 
+The sorted list of `s` starts with the least element of `s` and ends with the greatest one
+(`Finset.head?_sort`, `Finset.getLast?_sort`).
+
 Consecutive entries of the sorted list of `s` are the pairs of positions of `s` with no position of
 `s` strictly between them, so a chain condition on the sorted list is a condition on such adjacent
 pairs.
@@ -86,6 +89,12 @@ followed by the sorted elements at least `a` (`Finset.sort_eq_sort_filter_lt_app
 elements above `a` are those at least `b` (`Finset.filter_lt_eq_filter_le`).
 
 Sorting the interval `[a, b)` of natural numbers lists `a, a + 1, …, b - 1`, `Nat.sort_Ico`.
+
+For a type `α` whose lexicographic synonym `Lex α` is linearly ordered, such as functions
+`Fin N → ℕ` or finitely supported functions `σ →₀ ℕ` over a linearly ordered `σ`, a finset
+`s : Finset α` is enumerated by `Fin s.card` in increasing lexicographic order:
+`Finset.lexEquivOfFin s`. It is the only enumeration of `s` increasing for the lexicographic order
+(`Finset.strictMono_lexEquivOfFin`, `Finset.lexEquivOfFin_unique`).
 
 For finite sets `s ⊆ u` in a linear order, `Finset.orderEmbOfFinSubset` sends the position of an
 element in the increasing enumeration of `s` to its position in the increasing enumeration of
@@ -802,6 +811,54 @@ theorem coe_zipWith_sub_sort_tail_append_singleton_eq_map (s : Finset β) (c : �
   rw [key, ← Multiset.map_coe, hl, sort_eq]
 
 end SortedDifferences
+
+section Endpoints
+
+variable {α : Type*} [LinearOrder α] {s : Finset α} {a : α}
+
+/-- The sorted list of a finset starts with its least element. -/
+theorem head?_sort (h : IsLeast (s : Set α) a) : (s.sort (· ≤ ·)).head? = some a := by
+  have hs : 0 < (s.sort (· ≤ ·)).length := List.length_pos_of_mem ((mem_sort _).2 (mem_coe.1 h.1))
+  rw [List.head?_eq_getElem?, List.getElem?_eq_getElem hs, sorted_zero_eq_min',
+    (isLeast_min' s ⟨a, h.1⟩).unique h]
+
+/-- The sorted list of a finset ends with its greatest element. -/
+theorem getLast?_sort (h : IsGreatest (s : Set α) a) :
+    (s.sort (· ≤ ·)).getLast? = some a := by
+  have hs : 0 < (s.sort (· ≤ ·)).length := List.length_pos_of_mem ((mem_sort _).2 (mem_coe.1 h.1))
+  rw [List.getLast?_eq_getElem?, List.getElem?_eq_getElem (Nat.sub_lt hs one_pos),
+    sorted_last_eq_max', (isGreatest_max' s ⟨a, h.1⟩).unique h]
+
+end Endpoints
+
+section Lex
+
+variable {α : Type*} [LinearOrder (Lex α)]
+
+/-- The increasing enumeration of a finset `s` in the lexicographic order of `Lex α`
+(`Finset.strictMono_lexEquivOfFin`). -/
+noncomputable def lexEquivOfFin (s : Finset α) : Fin s.card ≃ s :=
+  ((s.map toLex.toEmbedding).orderIsoOfFin (card_map _)).toEquiv.trans
+    (Equiv.subtypeEquiv ofLex fun x ↦ by simp)
+
+/-- The lexicographic enumeration of a finset is increasing for the lexicographic order. -/
+theorem strictMono_lexEquivOfFin (s : Finset α) :
+    StrictMono fun i ↦ toLex (s.lexEquivOfFin i : α) :=
+  -- The enumeration is `orderIsoOfFin` followed by `ofLex`, and `toLex ∘ ofLex` is the identity
+  -- by definition, so the order isomorphism's monotonicity is the claim.
+  ((s.map toLex.toEmbedding).orderIsoOfFin (card_map _)).strictMono
+
+/-- Any enumeration of a finset `s` by `Fin s.card` that is increasing for the lexicographic order
+is `Finset.lexEquivOfFin s`. -/
+theorem lexEquivOfFin_unique {s : Finset α} {f : Fin s.card → α} (hfs : ∀ i, f i ∈ s)
+    (hf : StrictMono fun i ↦ toLex (f i)) : f = fun i ↦ (s.lexEquivOfFin i : α) := by
+  have hs : (s.map toLex.toEmbedding).card = s.card := card_map _
+  have h₁ := orderEmbOfFin_unique hs (fun i ↦ mem_map_of_mem _ (hfs i)) hf
+  have h₂ := orderEmbOfFin_unique hs (fun i ↦ mem_map_of_mem _ (s.lexEquivOfFin i).property)
+    s.strictMono_lexEquivOfFin
+  exact funext fun i ↦ toLex.injective (congrFun (h₁.trans h₂.symm) i)
+
+end Lex
 
 end Finset
 

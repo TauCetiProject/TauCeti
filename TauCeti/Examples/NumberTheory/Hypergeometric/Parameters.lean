@@ -38,13 +38,18 @@ noncomputable def half : Parameters where
     exact (AddCircle.coe_eq_coe_iff_of_mem_Ioc (a := 0) (by norm_num) (by norm_num)).not.2
         (by norm_num)
 
-example : half.degree = 1 := by
-  rw [← Parameters.card_α]
-  rfl
+theorem half_α : half.α = {((1 / 2 : ℚ) : AddCircle (1 : ℚ))} := (rfl)
+
+/-- The class `1` of `β` is the class of `0`. -/
+theorem half_β : half.β = {0} := by
+  simp [half, AddCircle.coe_period]
+
+theorem degree_half : half.degree = 1 := by
+  rw [← Parameters.card_α, half_α, Multiset.card_singleton]
 
 -- The class `1` of `β` is the class of `0`, displayed as `1` by `rep` and as `0` by `rep0`.
 example : half.β = {0} ∧ rep 0 = 1 ∧ rep0 0 = 0 :=
-  ⟨by simp [half, AddCircle.coe_period], rep_zero, rep0_zero⟩
+  ⟨half_β, rep_zero, rep0_zero⟩
 
 /-- The pair `α = {1/4, 3/4}`, `β = {1/2, 1}`. -/
 noncomputable def quarter : Parameters where

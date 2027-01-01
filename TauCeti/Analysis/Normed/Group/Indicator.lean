@@ -29,6 +29,10 @@ increases it by at most `|e|`, and only on `t`, if `‖f‖ ≤ e` on `t \ s`
 
 Replacing the members `f i` of a family of functions by `0` for indices `i ∉ s` keeps a bound on
 their norms over `s`, made nonnegative (`TauCeti.norm_indicator_apply_le`).
+
+For a dependent function `s : ∀ i, E i` into normed groups, such as a section of a vector bundle,
+the norm of the function equal to `s` on `U` and to `0` off it is the indicator of the norm of `s`
+(`TauCeti.norm_piecewise_zero`).
 -/
 
 public section
@@ -94,6 +98,16 @@ theorem norm_indicator_apply_le {ι α E : Type*} [SeminormedAddCommGroup E] {s 
   · rw [indicator_of_mem hi]
     exact (hf hi).trans (le_max_left _ _)
   · simp [indicator_of_notMem hi]
+
+/-- The norm of the dependent function equal to `s` on `U` and to `0` off it is the indicator
+function of the norm of `s`. -/
+theorem norm_piecewise_zero {ι : Type*} {E : ι → Type*} [∀ i, SeminormedAddGroup (E i)] {U : Set ι}
+    [DecidablePred (· ∈ U)] (s : ∀ i, E i) :
+    (fun i ↦ ‖U.piecewise s 0 i‖) = U.indicator fun i ↦ ‖s i‖ := by
+  funext i
+  by_cases hi : i ∈ U
+  · rw [piecewise_eq_of_mem _ _ _ hi, indicator_of_mem hi]
+  · rw [piecewise_eq_of_notMem _ _ _ hi, indicator_of_notMem hi, Pi.zero_apply, norm_zero]
 
 end TauCeti
 

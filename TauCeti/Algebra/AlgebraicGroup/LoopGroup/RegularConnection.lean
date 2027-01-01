@@ -8,10 +8,15 @@ module
 public import Mathlib.CategoryTheory.SingleObj
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.GaugeGroupoid
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Jet
-import Mathlib.RingTheory.Flat.TorsionFree
+-- API for users of this file: the instance that the 2-fibre products below are groupoids.
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Groupoid
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.MapBase
+import TauCeti.Algebra.AlgebraicGroup.LoopGroup.LieAlgebra
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.TorsorDerivation
+import TauCeti.CategoryTheory.Equivalence.Trans
 import TauCeti.RingTheory.Derivation.FormalFlow
 import TauCeti.RingTheory.PowerSeries.Derivative
+import TauCeti.RingTheory.TensorProduct.Injective
 
 /-!
 # Regular connections and their isomorphisms over the punctured disc
@@ -65,7 +70,11 @@ the equation `g' = g` for `𝔾ₘ` has no solution with `g(0) = 1`.
 * `TauCeti.HopfAlgebra.regularGaugeGroupoidFiber k H R`: the functor sending a gauge
   transformation over the disc to its value at `t = 0`.
 * `TauCeti.HopfAlgebra.puncturedHomEquiv a b`: over a `ℚ`-algebra `R`, the isomorphisms over the
-  punctured disc between two regular connections are the elements of `G(R)`.
+  punctured disc between two regular connections are the elements of `G(R)`. The same bijection for
+  `CategoryTheory.Iso` is `TauCeti.HopfAlgebra.puncturedIsoEquiv a b`.
+* `TauCeti.HopfAlgebra.puncturedPullbackEquivalence F F'`: over a `ℚ`-algebra `R`, for functors `F`
+  and `F'` to connections on the disc, the 2-fibre product over the punctured disc is equivalent to
+  that over the one-object groupoid of `G(R)`.
 
 ## Main results
 
@@ -78,7 +87,8 @@ the equation `g' = g` for `𝔾ₘ` has no solution with `g(0) = 1`.
 * `TauCeti.HopfAlgebra.isIsomorphic_objEquiv_powerSeries`: over a `ℚ`-algebra, any two connections
   on the disc are isomorphic.
 * `TauCeti.HopfAlgebra.relativeLaurentSeriesDerivation_pointGauge_single_smul_mapValue`: the gauge
-  action of positive loops on connections with a pole, in terms of power series.
+  action of positive loops on connections with a pole, in terms of power series; the case without a
+  pole is `TauCeti.HopfAlgebra.relativeLaurentSeriesDerivation_pointGauge_mapValue`.
 * `TauCeti.HopfAlgebra.existsUnique_mapValue_eq_and_pointGauge_eq`: a gauge transformation over
   the punctured disc between regular connections extends uniquely to the disc.
 * `TauCeti.HopfAlgebra.isIsomorphic_objEquiv_mapValue_ofPowerSeriesAlg` and
@@ -98,8 +108,8 @@ the equation `g' = g` for `𝔾ₘ` has no solution with `g(0) = 1`.
 
 public section
 
-open CategoryTheory WithConv PowerSeries TensorProduct
-open scoped LaurentSeries
+open CategoryTheory Limits WithConv PowerSeries TensorProduct
+open scoped LaurentSeries CategoricalPullback
 
 universe u v w
 
@@ -190,13 +200,10 @@ theorem eq_of_pointGauge_eq_of_positiveLoopEvalZero_eq [HasUniqueDiv R]
     (hg : (d⁄dX.restrictScalars k : Derivation k R⟦X⟧ R⟦X⟧).pointGauge g A = A')
     (hg' : (d⁄dX.restrictScalars k : Derivation k R⟦X⟧ R⟦X⟧).pointGauge g' A = A')
     (h : positiveLoopEvalZero k H R g = positiveLoopEvalZero k H R g') : g = g' := by
-  -- Embed `R` in the `ℚ`-algebra `R ⊗[ℤ] ℚ`.
-  let : Algebra ℚ (R ⊗[ℤ] ℚ) := Algebra.TensorProduct.rightAlgebra
-  let φ : R →ₐ[k] R ⊗[ℤ] ℚ := Algebra.TensorProduct.includeLeft
-  have hφ : Function.Injective φ :=
-    Algebra.TensorProduct.includeLeft_injective (algebraMap ℤ ℚ).injective_int
+  -- Embed `R` in a `ℚ`-algebra `S`.
+  obtain ⟨S, _, _, _, φ, hφ⟩ := exists_algHom_injective_of_hasUniqueDiv k R
   have key {p : WithConv (H →ₐ[k] R⟦X⟧)} (hp : (d⁄dX.restrictScalars k).pointGauge p A = A') :
-      (d⁄dX.restrictScalars k : Derivation k (R ⊗[ℤ] ℚ)⟦X⟧ (R ⊗[ℤ] ℚ)⟦X⟧).pointGauge
+      (d⁄dX.restrictScalars k : Derivation k S⟦X⟧ S⟦X⟧).pointGauge
         (AlgHom.mapValue (PowerSeries.mapAlgHom φ) p)
         (Derivation.mapValue (PowerSeries.mapAlgHom φ) A) =
           Derivation.mapValue (PowerSeries.mapAlgHom φ) A' := by
@@ -267,6 +274,17 @@ theorem relativeLaurentSeriesDerivation_pointGauge_single_smul_mapValue (s : ℕ
   rw [_root_.smul_apply, _root_.smul_apply, smul_eq_mul, smul_eq_mul, map_mul,
     relativeLaurentSeriesDerivation_ofPowerSeriesAlg, Derivation.restrictScalars_apply]
 
+/-- The gauge action over the punctured disc extends the gauge action over the disc. -/
+theorem relativeLaurentSeriesDerivation_pointGauge_mapValue
+    (g : WithConv (H →ₐ[k] R⟦X⟧)) (A : Derivation k H (Bialgebra.CounitAlgebra k H R⟦X⟧)) :
+    (relativeLaurentSeriesDerivation k R).pointGauge
+        (AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) g)
+        (Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) A) =
+      Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k)
+        ((d⁄dX.restrictScalars k : Derivation k R⟦X⟧ R⟦X⟧).pointGauge g A) :=
+  (Derivation.mapValue_pointGauge _ _ _
+    (relativeLaurentSeriesDerivation_ofPowerSeriesAlg k R) g A).symm
+
 /-- The case of a `ℚ`-algebra in `exists_mapValue_eq_of_pointGauge_mapValue_eq`. -/
 private theorem exists_mapValue_eq_of_pointGauge_mapValue_eq_of_rat [Algebra ℚ R]
     {A A' : Derivation k H (Bialgebra.CounitAlgebra k H R⟦X⟧)} {g : WithConv (H →ₐ[k] R⸨X⸩)}
@@ -281,8 +299,7 @@ private theorem exists_mapValue_eq_of_pointGauge_mapValue_eq_of_rat [Algebra ℚ
   obtain ⟨u', hu', -⟩ := exists_pointGauge_eq_zero_and_positiveLoopEvalZero_eq A' 1
   have key {B} {v : WithConv (H →ₐ[k] R⟦X⟧)} (hv : (d⁄dX.restrictScalars k).pointGauge v B = 0) :
       D.pointGauge (AlgHom.mapValue ι v) (Derivation.mapValue ι B) = 0 := by
-    rw [← Derivation.mapValue_pointGauge (d⁄dX.restrictScalars k) ι D
-      (relativeLaurentSeriesDerivation_ofPowerSeriesAlg k R), hv, map_zero]
+    rw [relativeLaurentSeriesDerivation_pointGauge_mapValue, hv, map_zero]
   -- Between the horizontal trivialisations of `A` and `A'`, the loop `g` becomes constant.
   have hs : AlgHom.mapValue ι u' * g * (AlgHom.mapValue ι u)⁻¹ ∈
       D.pointGaugeStabilizer (H := H) 0 :=
@@ -304,24 +321,15 @@ private theorem exists_mapValue_eq_of_pointGauge_mapValue_eq [HasUniqueDiv R]
         (Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) A) =
       Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) A') :
     ∃ p : WithConv (H →ₐ[k] R⟦X⟧), AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) p = g := by
-  -- Extend after embedding `R` in the `ℚ`-algebra `R ⊗[ℤ] ℚ`; positivity of a loop descends.
-  let : Algebra ℚ (R ⊗[ℤ] ℚ) := Algebra.TensorProduct.rightAlgebra
-  let φ : R →ₐ[k] R ⊗[ℤ] ℚ := Algebra.TensorProduct.includeLeft
-  have hφ : Function.Injective φ :=
-    Algebra.TensorProduct.includeLeft_injective (algebraMap ℤ ℚ).injective_int
-  have hφι (B : Derivation k H (Bialgebra.CounitAlgebra k H R⟦X⟧)) :
-      Derivation.mapValue (HahnSeries.mapAlgHom φ)
-          (Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) B) =
-        Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k)
-          (Derivation.mapValue (PowerSeries.mapAlgHom φ) B) := by
-    rw [Derivation.mapValue_mapValue, HahnSeries.mapAlgHom_comp_ofPowerSeriesAlg,
-      Derivation.mapValue_mapValue]
+  -- Extend after embedding `R` in a `ℚ`-algebra `S`; positivity of a loop descends.
+  obtain ⟨S, _, _, _, φ, hφ⟩ := exists_algHom_injective_of_hasUniqueDiv k R
   have hS := congrArg (Derivation.mapValue (HahnSeries.mapAlgHom φ)) hg
-  rw [Derivation.mapValue_pointGauge _ _ _ (relativeLaurentSeriesDerivation_mapAlgHom φ), hφι,
-    hφι] at hS
+  rw [Derivation.mapValue_pointGauge _ _ _ (relativeLaurentSeriesDerivation_mapAlgHom φ),
+    Derivation.mapValue_mapAlgHom_mapValue_ofPowerSeriesAlg,
+    Derivation.mapValue_mapAlgHom_mapValue_ofPowerSeriesAlg] at hS
   obtain ⟨q, hq⟩ := exists_mapValue_eq_of_pointGauge_mapValue_eq_of_rat hS
   obtain ⟨p, hp⟩ := (map_mem_range_positiveLoopToLoop_app_iff (f := CommAlgCat.ofHom φ) hφ).1
-    ⟨q, (positiveLoopToLoop_app_apply k H (.of k (R ⊗[ℤ] ℚ)) q).trans
+    ⟨q, (positiveLoopToLoop_app_apply k H (.of k S) q).trans
       (hq.trans (loopGroup_map_apply k H (CommAlgCat.ofHom φ) g).symm)⟩
   exact ⟨p, (positiveLoopToLoop_app_apply k H (.of k R) p).symm.trans hp⟩
 
@@ -340,11 +348,9 @@ theorem existsUnique_mapValue_eq_and_pointGauge_eq [HasUniqueDiv R]
   obtain ⟨p, rfl⟩ := exists_mapValue_eq_of_pointGauge_mapValue_eq hg
   refine ⟨p, ⟨rfl, ?_⟩, fun q hq ↦
     AlgHom.mapValue_injective HahnSeries.ofPowerSeries_injective hq.1⟩
-  refine Derivation.eq_of_forall_mapValue_eq
-    (fun _ : Unit ↦ (HahnSeries.ofPowerSeriesAlg ℤ k : R⟦X⟧ →ₐ[k] R⸨X⸩))
-    (fun x y h ↦ HahnSeries.ofPowerSeries_injective (h ())) fun _ ↦ ?_
-  rw [Derivation.mapValue_pointGauge _ _ _ (relativeLaurentSeriesDerivation_ofPowerSeriesAlg k R),
-    hg]
+  refine Derivation.mapValue_injective (phi := HahnSeries.ofPowerSeriesAlg ℤ k)
+    HahnSeries.ofPowerSeries_injective ?_
+  rw [← relativeLaurentSeriesDerivation_pointGauge_mapValue, hg]
 
 end Punctured
 
@@ -362,6 +368,13 @@ noncomputable def regularToPuncturedGaugeGroupoid :
     (relativeLaurentSeriesDerivation_ofPowerSeriesAlg k R)
 
 variable {k H R}
+
+/-- The restriction functor is base change along `R⟦t⟧ → R⸨t⸩`. -/
+theorem regularToPuncturedGaugeGroupoid_eq_map :
+    regularToPuncturedGaugeGroupoid k H R =
+      Derivation.GaugeGroupoid.map (HahnSeries.ofPowerSeriesAlg ℤ k) _
+        (relativeLaurentSeriesDerivation_ofPowerSeriesAlg k R) :=
+  (rfl)
 
 /-- The restriction functor restricts the tangent vector `A` of a connection `d + A dt`. -/
 @[simp]
@@ -504,8 +517,9 @@ theorem regularToPuncturedGaugeGroupoid_comp_map {S : Type*} [CommRing S] [Algeb
 
 /-- **Isomorphisms over the punctured disc between regular connections are the elements of `G(R)`**,
 for a `ℚ`-algebra `R`: extend the isomorphism to the disc and take its value at `t = 0`. The
-identity corresponds to `1` (`TauCeti.HopfAlgebra.puncturedHomEquiv_id`) and composition to
-multiplication in `G(R)` (`TauCeti.HopfAlgebra.puncturedHomEquiv_comp`). -/
+identity corresponds to `1` (`TauCeti.HopfAlgebra.puncturedHomEquiv_id`), composition to
+multiplication in `G(R)` (`TauCeti.HopfAlgebra.puncturedHomEquiv_comp`) and the inverse isomorphism
+to the inverse in `G(R)` (`TauCeti.HopfAlgebra.puncturedHomEquiv_inv`). -/
 noncomputable def puncturedHomEquiv [Algebra ℚ R]
     (a b : (d⁄dX.restrictScalars k : Derivation k R⟦X⟧ R⟦X⟧).GaugeGroupoid H) :
     ((regularToPuncturedGaugeGroupoid k H R).obj a ⟶
@@ -560,6 +574,252 @@ theorem puncturedHomEquiv_comp [Algebra ℚ R]
   obtain ⟨g, rfl⟩ := (regularToPuncturedGaugeGroupoid k H R).map_surjective g
   rw [← Functor.map_comp, puncturedHomEquiv_map, puncturedHomEquiv_map, puncturedHomEquiv_map,
     Derivation.GaugeGroupoid.gauge_comp, map_mul]
+
+/-- The inverse of an arrow over the punctured disc corresponds to the inverse in `G(R)`. -/
+-- Every arrow is an isomorphism, but instance search does not find `IsIso f` over `R⸨t⸩`.
+@[simp]
+theorem puncturedHomEquiv_inv [Algebra ℚ R]
+    {a b : (d⁄dX.restrictScalars k : Derivation k R⟦X⟧ R⟦X⟧).GaugeGroupoid H}
+    (f : (regularToPuncturedGaugeGroupoid k H R).obj a ⟶
+      (regularToPuncturedGaugeGroupoid k H R).obj b) [IsIso f] :
+    puncturedHomEquiv b a (inv f) = (puncturedHomEquiv a b f)⁻¹ :=
+  eq_inv_of_mul_eq_one_left <| by
+    rw [← puncturedHomEquiv_comp, IsIso.hom_inv_id, puncturedHomEquiv_id]
+
+/-- The inverse of an isomorphism over the punctured disc corresponds to the inverse in `G(R)`. -/
+@[simp]
+theorem puncturedHomEquiv_iso_inv [Algebra ℚ R]
+    {a b : (d⁄dX.restrictScalars k : Derivation k R⟦X⟧ R⟦X⟧).GaugeGroupoid H}
+    (i : (regularToPuncturedGaugeGroupoid k H R).obj a ≅
+      (regularToPuncturedGaugeGroupoid k H R).obj b) :
+    puncturedHomEquiv b a i.inv = (puncturedHomEquiv a b i.hom)⁻¹ := by
+  rw [← puncturedHomEquiv_inv, IsIso.Iso.inv_hom]
+
+/-- `TauCeti.HopfAlgebra.puncturedHomEquiv` as a bijection from the isomorphisms, in the sense of
+category theory, between the restrictions of two connections on the disc to `G(R)`. -/
+noncomputable def puncturedIsoEquiv [Algebra ℚ R]
+    (a b : (d⁄dX.restrictScalars k : Derivation k R⟦X⟧ R⟦X⟧).GaugeGroupoid H) :
+    ((regularToPuncturedGaugeGroupoid k H R).obj a ≅
+      (regularToPuncturedGaugeGroupoid k H R).obj b) ≃ WithConv (H →ₐ[k] R) :=
+  (Groupoid.isoEquivHom ((regularToPuncturedGaugeGroupoid k H R).obj a)
+    ((regularToPuncturedGaugeGroupoid k H R).obj b)).trans (puncturedHomEquiv a b)
+
+@[simp]
+theorem puncturedIsoEquiv_apply [Algebra ℚ R]
+    {a b : (d⁄dX.restrictScalars k : Derivation k R⟦X⟧ R⟦X⟧).GaugeGroupoid H}
+    (i : (regularToPuncturedGaugeGroupoid k H R).obj a ≅
+      (regularToPuncturedGaugeGroupoid k H R).obj b) :
+    puncturedIsoEquiv a b i = puncturedHomEquiv a b i.hom :=
+  (rfl)
+
+@[simp]
+theorem puncturedIsoEquiv_symm_apply_hom [Algebra ℚ R]
+    (a b : (d⁄dX.restrictScalars k : Derivation k R⟦X⟧ R⟦X⟧).GaugeGroupoid H)
+    (g : WithConv (H →ₐ[k] R)) :
+    ((puncturedIsoEquiv a b).symm g).hom = (puncturedHomEquiv a b).symm g :=
+  (rfl)
+
+@[simp]
+theorem puncturedIsoEquiv_symm_apply_inv [Algebra ℚ R]
+    (a b : (d⁄dX.restrictScalars k : Derivation k R⟦X⟧ R⟦X⟧).GaugeGroupoid H)
+    (g : WithConv (H →ₐ[k] R)) :
+    ((puncturedIsoEquiv a b).symm g).inv = (puncturedHomEquiv b a).symm g⁻¹ := by
+  rw [Equiv.eq_symm_apply, puncturedHomEquiv_iso_inv, puncturedIsoEquiv_symm_apply_hom,
+    Equiv.apply_symm_apply]
+
+section Pullback
+
+variable {C : Type*} [Category* C] {E : Type*} [Category* E]
+  (F : C ⥤ (d⁄dX.restrictScalars k : Derivation k R⟦X⟧ R⟦X⟧).GaugeGroupoid H)
+  (F' : E ⥤ (d⁄dX.restrictScalars k : Derivation k R⟦X⟧ R⟦X⟧).GaugeGroupoid H)
+
+/-- **Pairs of connections on the disc with an isomorphism over the punctured disc.** For a
+`ℚ`-algebra `R` and functors `F`, `F'` to connections on the disc, the 2-fibre product of `F` and
+`F'` over the gauge groupoid of the punctured disc is equivalent to their 2-fibre product over the
+one-object groupoid of `G(R)`, formed with the fibres at `t = 0`. When `C` and `E` are groupoids, so
+are both 2-fibre products, by `CategoryTheory.Limits.CategoricalPullback.isGroupoid`. -/
+-- The components of the image of an object must reduce in the types of the lemmas below.
+@[expose] noncomputable def puncturedPullbackEquivalence [Algebra ℚ R] :
+    (F ⋙ regularToPuncturedGaugeGroupoid k H R) ⊡ (F' ⋙ regularToPuncturedGaugeGroupoid k H R) ≌
+      (F ⋙ regularGaugeGroupoidFiber k H R) ⊡ (F' ⋙ regularGaugeGroupoidFiber k H R) :=
+  have := HasUniqueDiv.of_module_rat R
+  (CategoricalPullback.mapBaseEquivalence F F' (regularToPuncturedGaugeGroupoid k H R)).symm.trans
+    (CategoricalPullback.mapBaseEquivalence F F' (regularGaugeGroupoidFiber k H R))
+
+/-- The equivalence keeps the first component. -/
+@[simp]
+theorem puncturedPullbackEquivalence_functor_obj_fst [Algebra ℚ R]
+    (x : (F ⋙ regularToPuncturedGaugeGroupoid k H R) ⊡
+      (F' ⋙ regularToPuncturedGaugeGroupoid k H R)) :
+    ((puncturedPullbackEquivalence F F').functor.obj x).fst = x.fst :=
+  (rfl)
+
+/-- The equivalence keeps the second component. -/
+@[simp]
+theorem puncturedPullbackEquivalence_functor_obj_snd [Algebra ℚ R]
+    (x : (F ⋙ regularToPuncturedGaugeGroupoid k H R) ⊡
+      (F' ⋙ regularToPuncturedGaugeGroupoid k H R)) :
+    ((puncturedPullbackEquivalence F F').functor.obj x).snd = x.snd :=
+  (rfl)
+
+/-- The equivalence sends an isomorphism over the punctured disc to the element of `G(R)` given by
+`TauCeti.HopfAlgebra.puncturedHomEquiv`: the value at `t = 0` of its extension to the disc. -/
+@[simp]
+theorem puncturedPullbackEquivalence_functor_obj_iso_hom [Algebra ℚ R]
+    (x : (F ⋙ regularToPuncturedGaugeGroupoid k H R) ⊡
+      (F' ⋙ regularToPuncturedGaugeGroupoid k H R)) :
+    ((puncturedPullbackEquivalence F F').functor.obj x).iso.hom =
+      puncturedHomEquiv (F.obj x.fst) (F'.obj x.snd) x.iso.hom := by
+  have := HasUniqueDiv.of_module_rat R
+  -- The equivalence is `liftBase` for the punctured disc followed by `mapBase` for the fibre.
+  have h := puncturedHomEquiv_map
+    ((regularToPuncturedGaugeGroupoid k H R).preimageIso (X := F.obj x.fst) (Y := F'.obj x.snd)
+      x.iso).hom
+  rw [← regularGaugeGroupoidFiber_map, Functor.preimageIso_hom, Functor.map_preimage] at h
+  exact (congrArg Iso.hom <| (CategoricalPullback.mapBase_obj_iso F F' _ _).trans <|
+    congrArg (regularGaugeGroupoidFiber k H R).mapIso
+      (CategoricalPullback.liftBase_obj_iso F F' _ x)).trans h.symm
+
+/-- The equivalence sends the inverse of an isomorphism over the punctured disc to the inverse in
+`G(R)`. -/
+@[simp]
+theorem puncturedPullbackEquivalence_functor_obj_iso_inv [Algebra ℚ R]
+    (x : (F ⋙ regularToPuncturedGaugeGroupoid k H R) ⊡
+      (F' ⋙ regularToPuncturedGaugeGroupoid k H R)) :
+    ((puncturedPullbackEquivalence F F').functor.obj x).iso.inv =
+      (puncturedHomEquiv (F.obj x.fst) (F'.obj x.snd) x.iso.hom)⁻¹ := by
+  rw [← puncturedPullbackEquivalence_functor_obj_iso_hom]
+  exact (IsIso.Iso.inv_hom _).symm.trans (SingleObj.inv_as_inv _ _)
+
+/-- The equivalence keeps the first component of a morphism. -/
+@[simp]
+theorem puncturedPullbackEquivalence_functor_map_fst [Algebra ℚ R]
+    {x y : (F ⋙ regularToPuncturedGaugeGroupoid k H R) ⊡
+      (F' ⋙ regularToPuncturedGaugeGroupoid k H R)} (f : x ⟶ y) :
+    ((puncturedPullbackEquivalence F F').functor.map f).fst = f.fst :=
+  (rfl)
+
+/-- The equivalence keeps the second component of a morphism. -/
+@[simp]
+theorem puncturedPullbackEquivalence_functor_map_snd [Algebra ℚ R]
+    {x y : (F ⋙ regularToPuncturedGaugeGroupoid k H R) ⊡
+      (F' ⋙ regularToPuncturedGaugeGroupoid k H R)} (f : x ⟶ y) :
+    ((puncturedPullbackEquivalence F F').functor.map f).snd = f.snd :=
+  (rfl)
+
+/-- The inverse equivalence keeps the first component. -/
+@[simp]
+theorem puncturedPullbackEquivalence_inverse_obj_fst [Algebra ℚ R]
+    (y : (F ⋙ regularGaugeGroupoidFiber k H R) ⊡ (F' ⋙ regularGaugeGroupoidFiber k H R)) :
+    ((puncturedPullbackEquivalence F F').inverse.obj y).fst = y.fst :=
+  (rfl)
+
+/-- The inverse equivalence keeps the second component. -/
+@[simp]
+theorem puncturedPullbackEquivalence_inverse_obj_snd [Algebra ℚ R]
+    (y : (F ⋙ regularGaugeGroupoidFiber k H R) ⊡ (F' ⋙ regularGaugeGroupoidFiber k H R)) :
+    ((puncturedPullbackEquivalence F F').inverse.obj y).snd = y.snd :=
+  (rfl)
+
+/-- The inverse equivalence sends an element `g ∈ G(R)` to the isomorphism over the punctured disc
+given by `TauCeti.HopfAlgebra.puncturedIsoEquiv`: its extension to the disc has the value `g` at
+`t = 0`. -/
+@[simp]
+theorem puncturedPullbackEquivalence_inverse_obj_iso [Algebra ℚ R]
+    (y : (F ⋙ regularGaugeGroupoidFiber k H R) ⊡ (F' ⋙ regularGaugeGroupoidFiber k H R)) :
+    ((puncturedPullbackEquivalence F F').inverse.obj y).iso =
+      (puncturedIsoEquiv (F.obj y.fst) (F'.obj y.snd)).symm y.iso.hom := by
+  have := HasUniqueDiv.of_module_rat R
+  -- The inverse is `liftBase` for the fibre followed by `mapBase` for the punctured disc.
+  have h : puncturedIsoEquiv (F.obj y.fst) (F'.obj y.snd)
+      ((regularToPuncturedGaugeGroupoid k H R).mapIso
+        ((regularGaugeGroupoidFiber k H R).preimageIso y.iso)) = y.iso.hom := by
+    rw [puncturedIsoEquiv_apply, Functor.mapIso_hom, puncturedHomEquiv_map,
+      ← regularGaugeGroupoidFiber_map, Functor.preimageIso_hom, Functor.map_preimage]
+  exact ((CategoricalPullback.mapBase_obj_iso F F' _ _).trans <|
+    congrArg (regularToPuncturedGaugeGroupoid k H R).mapIso
+      (CategoricalPullback.liftBase_obj_iso F F' _ y)).trans ((Equiv.eq_symm_apply _).mpr h)
+
+/-- The inverse equivalence keeps the first component of a morphism. -/
+@[simp]
+theorem puncturedPullbackEquivalence_inverse_map_fst [Algebra ℚ R]
+    {x y : (F ⋙ regularGaugeGroupoidFiber k H R) ⊡ (F' ⋙ regularGaugeGroupoidFiber k H R)}
+    (f : x ⟶ y) : ((puncturedPullbackEquivalence F F').inverse.map f).fst = f.fst :=
+  (rfl)
+
+/-- The inverse equivalence keeps the second component of a morphism. -/
+@[simp]
+theorem puncturedPullbackEquivalence_inverse_map_snd [Algebra ℚ R]
+    {x y : (F ⋙ regularGaugeGroupoidFiber k H R) ⊡ (F' ⋙ regularGaugeGroupoidFiber k H R)}
+    (f : x ⟶ y) : ((puncturedPullbackEquivalence F F').inverse.map f).snd = f.snd :=
+  (rfl)
+
+/-! The unit and the counit of the equivalence are the identity on both components. By
+`CategoryTheory.Equivalence.trans_unit_app` and its analogues they are composites of those of the
+two equivalences `CategoricalPullback.mapBaseEquivalence`, whose components are identities by
+definition. -/
+
+@[simp]
+theorem puncturedPullbackEquivalence_unitIso_hom_app_fst [Algebra ℚ R]
+    (x : (F ⋙ regularToPuncturedGaugeGroupoid k H R) ⊡
+      (F' ⋙ regularToPuncturedGaugeGroupoid k H R)) :
+    ((puncturedPullbackEquivalence F F').unitIso.hom.app x).fst = 𝟙 x.fst :=
+  (congrArg CategoricalPullback.Hom.fst (Equivalence.trans_unit_app _ _ x)).trans
+    (Category.comp_id (𝟙 x.fst))
+
+@[simp]
+theorem puncturedPullbackEquivalence_unitIso_hom_app_snd [Algebra ℚ R]
+    (x : (F ⋙ regularToPuncturedGaugeGroupoid k H R) ⊡
+      (F' ⋙ regularToPuncturedGaugeGroupoid k H R)) :
+    ((puncturedPullbackEquivalence F F').unitIso.hom.app x).snd = 𝟙 x.snd :=
+  (congrArg CategoricalPullback.Hom.snd (Equivalence.trans_unit_app _ _ x)).trans
+    (Category.comp_id (𝟙 x.snd))
+
+@[simp]
+theorem puncturedPullbackEquivalence_unitIso_inv_app_fst [Algebra ℚ R]
+    (x : (F ⋙ regularToPuncturedGaugeGroupoid k H R) ⊡
+      (F' ⋙ regularToPuncturedGaugeGroupoid k H R)) :
+    ((puncturedPullbackEquivalence F F').unitIso.inv.app x).fst = 𝟙 x.fst :=
+  (congrArg CategoricalPullback.Hom.fst (Equivalence.trans_unitInv_app _ _ x)).trans
+    (Category.comp_id (𝟙 x.fst))
+
+@[simp]
+theorem puncturedPullbackEquivalence_unitIso_inv_app_snd [Algebra ℚ R]
+    (x : (F ⋙ regularToPuncturedGaugeGroupoid k H R) ⊡
+      (F' ⋙ regularToPuncturedGaugeGroupoid k H R)) :
+    ((puncturedPullbackEquivalence F F').unitIso.inv.app x).snd = 𝟙 x.snd :=
+  (congrArg CategoricalPullback.Hom.snd (Equivalence.trans_unitInv_app _ _ x)).trans
+    (Category.comp_id (𝟙 x.snd))
+
+@[simp]
+theorem puncturedPullbackEquivalence_counitIso_hom_app_fst [Algebra ℚ R]
+    (y : (F ⋙ regularGaugeGroupoidFiber k H R) ⊡ (F' ⋙ regularGaugeGroupoidFiber k H R)) :
+    ((puncturedPullbackEquivalence F F').counitIso.hom.app y).fst = 𝟙 y.fst :=
+  (congrArg CategoricalPullback.Hom.fst (Equivalence.trans_counit_app _ _ y)).trans
+    (Category.comp_id (𝟙 y.fst))
+
+@[simp]
+theorem puncturedPullbackEquivalence_counitIso_hom_app_snd [Algebra ℚ R]
+    (y : (F ⋙ regularGaugeGroupoidFiber k H R) ⊡ (F' ⋙ regularGaugeGroupoidFiber k H R)) :
+    ((puncturedPullbackEquivalence F F').counitIso.hom.app y).snd = 𝟙 y.snd :=
+  (congrArg CategoricalPullback.Hom.snd (Equivalence.trans_counit_app _ _ y)).trans
+    (Category.comp_id (𝟙 y.snd))
+
+@[simp]
+theorem puncturedPullbackEquivalence_counitIso_inv_app_fst [Algebra ℚ R]
+    (y : (F ⋙ regularGaugeGroupoidFiber k H R) ⊡ (F' ⋙ regularGaugeGroupoidFiber k H R)) :
+    ((puncturedPullbackEquivalence F F').counitIso.inv.app y).fst = 𝟙 y.fst :=
+  (congrArg CategoricalPullback.Hom.fst (Equivalence.trans_counitInv_app _ _ y)).trans
+    (Category.comp_id (𝟙 y.fst))
+
+@[simp]
+theorem puncturedPullbackEquivalence_counitIso_inv_app_snd [Algebra ℚ R]
+    (y : (F ⋙ regularGaugeGroupoidFiber k H R) ⊡ (F' ⋙ regularGaugeGroupoidFiber k H R)) :
+    ((puncturedPullbackEquivalence F F').counitIso.inv.app y).snd = 𝟙 y.snd :=
+  (congrArg CategoricalPullback.Hom.snd (Equivalence.trans_counitInv_app _ _ y)).trans
+    (Category.comp_id (𝟙 y.snd))
+
+end Pullback
 
 end Groupoid
 

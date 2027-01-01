@@ -87,6 +87,12 @@ theorem isHeredityStep_comap_mk_iff :
   rw [← Quotient.comapMkRelIso_symm_apply, ← Quotient.comapMkRelIso_symm_apply] at h
   simpa only [e, OrderIso.symm_apply_apply, Quotient.comapMkRelIso_apply] using h.symm
 
+/-- A nonzero heredity ideal of the quotient gives a strict step upstairs. -/
+theorem isHeredityStep_comap_mk (hu : U ≠ ⊥) (hh : U.IsLeftHeredity) :
+    IsHeredityStep I (U.comap (Quotient.mk I)) := by
+  have e := (isHeredityStep_comap_mk_iff (I := I)).mpr (isHeredityStep_bot_iff.mpr ⟨hu, hh⟩)
+  rwa [Quotient.comap_mk_eq_iff_eq_bot.mpr rfl] at e
+
 end Lift
 
 /-- Descend a series modulo an ideal contained in its first term. -/

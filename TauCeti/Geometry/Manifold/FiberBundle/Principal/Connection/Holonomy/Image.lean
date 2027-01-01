@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Gauge
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Representation
+import TauCeti.Geometry.Manifold.Diffeomorph.Equivariant
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Classification
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Range
 
@@ -167,7 +168,7 @@ theorem image_conjugacyClass_framedRepresentationLocus [LieGroup IG ∞ G] {x₀
   refine Set.Subset.antisymm ?_ fun c ⟨σ, hσ, Φ, hproj, hΦg⟩ ↦ ?_
   · rintro _ ⟨ρ, ⟨Φ, hproj, hΦg, -⟩, rfl⟩
     exact ⟨ρ, rfl, Φ, hproj, hΦg⟩
-  obtain ⟨k, hk⟩ := PrincipalBundle.exists_op_smul_eq_of_proj_eq
+  obtain ⟨k, hk⟩ := ManifoldTotalSpace.exists_op_smul_eq_of_proj_eq G
     (x := Φ y₀) (y := σ.flatBundleLift isQuotientCoveringMap (basepointLift x₀))
     (by rw [hproj, hy₀, MonoidHom.proj_flatBundleLift, proj_basepointLift])
   obtain ⟨Ψ, hΨproj, hΨg, hΨ⟩ :=
@@ -177,11 +178,11 @@ theorem image_conjugacyClass_framedRepresentationLocus [LieGroup IG ∞ G] {x₀
       σ.flatBundleLift isQuotientCoveringMap (basepointLift x₀) := by
     rw [← hk, smul_smul, ← MulOpposite.op_mul, mul_inv_cancel, MulOpposite.op_one, one_smul]
   refine ⟨(MulAut.conj k).toMonoidHom.comp σ,
-    ⟨Φ.trans Ψ, fun y ↦ ?_, fun h y ↦ ?_, ?_⟩, hσ ▸ MonoidHom.conjugacyClass_eq_iff.2 ⟨k, rfl⟩⟩
-  · rw [Diffeomorph.coe_trans, Function.comp_apply, hΨproj, hproj]
-  · rw [Diffeomorph.coe_trans, Function.comp_apply, Function.comp_apply, hΦg, hΨg]
-  · rw [Diffeomorph.coe_trans, Function.comp_apply, hy₀k, hΨg, hΨ, smul_smul,
-      ← MulOpposite.op_mul, mul_inv_cancel, MulOpposite.op_one, one_smul]
+    ⟨Φ.trans Ψ, fun y ↦ (hΨproj (Φ y)).trans (hproj y), fun h ↦ Φ.trans_apply_smul Ψ
+      (fun h ↦ hΦg h.unop) (fun h ↦ hΨg h.unop) (MulOpposite.op h), ?_⟩,
+    hσ ▸ MonoidHom.conjugacyClass_eq_iff.2 ⟨k, rfl⟩⟩
+  rw [Diffeomorph.coe_trans, Function.comp_apply, hy₀k, hΨg, hΨ, smul_smul,
+    ← MulOpposite.op_mul, mul_inv_cancel, MulOpposite.op_one, one_smul]
 
 /-! ### The images of the holonomy maps -/
 
@@ -197,7 +198,6 @@ theorem range_framedFlatModuliHolonomy (hβ : ∀ a b : GroupLieAlgebra IG G, β
     {x₀ : X} {y₀ : ManifoldTotalSpace G P} (hy₀ : ManifoldTotalSpace.proj G P y₀ = x₀) :
     Set.range (framedFlatModuliHolonomy IB IG hβ y₀ hy₀) =
       framedRepresentationLocus IB IG x₀ y₀ := by
-  have : T2Space G := IG.t2Space_of_lieGroup ∞
   ext ρ
   refine ⟨ρ.exists_diffeomorph_of_mem_range_framedFlatModuliHolonomy hβ hy₀, ?_⟩
   rintro ⟨Φ, hproj, hΦg, hΦy₀⟩
@@ -209,7 +209,6 @@ isomorphic to the flat bundle of one, equivalently every, representative. -/
 theorem range_flatModuliHolonomy (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) {x₀ : X}
     {y₀ : ManifoldTotalSpace G P} (hy₀ : ManifoldTotalSpace.proj G P y₀ = x₀) :
     Set.range (flatModuliHolonomy IB IG hβ y₀ hy₀) = representationLocus G P IB IG x₀ := by
-  have : T2Space G := IG.t2Space_of_lieGroup ∞
   ext c
   induction c using MonoidHom.ConjugacyClass.induction_on with | h ρ =>
   refine ⟨fun hρ ↦
@@ -228,7 +227,6 @@ to `[e₀, 1]`. -/
 def framedFlatModuliHolonomyEquiv (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) {x₀ : X}
     (y₀ : ManifoldTotalSpace G P) (hy₀ : ManifoldTotalSpace.proj G P y₀ = x₀) :
     framedFlatModuli IB IG hβ y₀ ≃ framedRepresentationLocus IB IG x₀ y₀ :=
-  have : T2Space G := IG.t2Space_of_lieGroup ∞
   (Equiv.ofInjective _ (framedFlatModuliHolonomy_injective hβ hy₀)).trans
     (Set.equivOfEq (range_framedFlatModuliHolonomy hβ hy₀))
 
@@ -258,7 +256,6 @@ to `P`. -/
 def flatModuliHolonomyEquiv (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) {x₀ : X}
     (y₀ : ManifoldTotalSpace G P) (hy₀ : ManifoldTotalSpace.proj G P y₀ = x₀) :
     flatModuli G P IB IG hβ ≃ representationLocus G P IB IG x₀ :=
-  have : T2Space G := IG.t2Space_of_lieGroup ∞
   (Equiv.ofInjective _ (flatModuliHolonomy_injective hβ hy₀)).trans
     (Set.equivOfEq (range_flatModuliHolonomy hβ hy₀))
 
@@ -328,8 +325,7 @@ theorem conjugacyClass_mem_representationLocus_iff :
   obtain ⟨Ψ, hΨproj, hΨg, -⟩ :=
     σ.exists_diffeomorph_flatBundleCore_conj isQuotientCoveringMap (IB := IB) (IG := IG)
       (n := ∞) k
-  refine ⟨Φ.trans Ψ, fun y ↦ ?_, fun h y ↦ ?_⟩
-  · rw [Diffeomorph.coe_trans, Function.comp_apply, hΨproj, hproj]
-  · rw [Diffeomorph.coe_trans, Function.comp_apply, Function.comp_apply, hΦg, hΨg]
+  exact ⟨Φ.trans Ψ, fun y ↦ (hΨproj (Φ y)).trans (hproj y), fun h ↦ Φ.trans_apply_smul Ψ
+    (fun h ↦ hΦg h.unop) (fun h ↦ hΨg h.unop) (MulOpposite.op h)⟩
 
 end MonoidHom

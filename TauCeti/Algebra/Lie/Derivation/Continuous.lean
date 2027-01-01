@@ -159,6 +159,15 @@ theorem continuous_apply (a : A) :
       ((D : derivationLieAlgebra R A) : Module.End R A) a :=
   continuous_iff.mp continuous_id a
 
+/-- The bracket with a fixed continuous derivation is continuous in the topology of pointwise
+convergence. -/
+@[fun_prop]
+theorem continuous_const_lie (E : continuousDerivationLieAlgebra R A) :
+    Continuous fun D : continuousDerivationLieAlgebra R A => ⁅E, D⁆ := by
+  refine continuous_iff.mpr fun a => ?_
+  simp only [LieSubalgebra.coe_bracket, Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp]
+  exact ((continuous E).comp (continuous_apply a)).sub (continuous_apply _)
+
 instance [T2Space A] : T2Space (continuousDerivationLieAlgebra R A) :=
   .of_injective_continuous (fun _ _ h => ext (congrFun h)) isInducing_coeFn.continuous
 

@@ -77,6 +77,8 @@ surfaces carries fundamental class to fundamental class
 * `TauCeti.comap_complexHomologicalOrientation_of_mem_maximalAtlas`: on an open subset of the
   source of a holomorphic chart, the canonical homological orientation is pulled back from that of
   `ℂ` along the chart.
+* `TauCeti.comap_unitDisc_coe_complexHomologicalOrientation`: the canonical homological orientation
+  of the open unit disc is the restriction of that of `ℂ`.
 * `TauCeti.comap_coe_comp_subdisc_complexHomologicalOrientation`: the round subdisc maps of the
   open unit disc preserve the restriction of the canonical homological orientation of `ℂ`.
 * `Diffeomorph.mapFundamentalClass_complexHomologicalOrientation`,
@@ -246,6 +248,18 @@ theorem comap_complexHomologicalOrientation_of_mem_maximalAtlas {e : OpenPartial
   comap_complexHomologicalOrientation (k := 1) _ fun u ↦
     IsLocalDiffeomorphAt.comp (K := 𝓘(ℂ, ℂ)) (P := ℂ) (isLocalDiffeomorph_subtype_val u)
       (e.isLocalDiffeomorphAt_of_mem_maximalAtlas he (hU u.property))
+
+/-- The canonical homological orientation of the open unit disc, as a Riemann surface, is the
+restriction of the canonical homological orientation of `ℂ`. -/
+@[simp]
+theorem comap_unitDisc_coe_complexHomologicalOrientation :
+    (complexHomologicalOrientation ℂ).comap Complex.UnitDisc.isOpenEmbedding_coe =
+      complexHomologicalOrientation Complex.UnitDisc :=
+  comap_complexHomologicalOrientation (k := 1) _ fun z ↦ by
+    -- The inclusion is the chart of `𝔻` at `z`.
+    rw [← Complex.UnitDisc.isOpenEmbedding_coe.singletonChartedSpace_chartAt_eq (x := z)]
+    exact (chartAt ℂ z).isLocalDiffeomorphAt_of_mem_maximalAtlas
+      (IsManifold.chart_mem_maximalAtlas z) (mem_chart_source ℂ z)
 
 /-- The round subdisc maps `z ↦ c + r z`, `r > 0`, of the open unit disc
 (`TauCeti.Complex.UnitDisc.subdisc`), read in `ℂ`, pull the canonical homological orientation of

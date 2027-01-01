@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.PowerSeries.Log
 public import TauCeti.NumberTheory.Padics.Measure.MahlerDuality
 public import TauCeti.RingTheory.PowerSeries.OpenDisc.Basic
 import Mathlib.Analysis.Normed.Ring.Ultra
+import TauCeti.Analysis.Normed.Ring.CompactMonoid
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Data.Nat.Digits
 import TauCeti.NumberTheory.Padics.Basic
@@ -65,6 +66,8 @@ families; every statement assumes the relevant boundedness. The disc norm `S_h` 
   `TauCeti.zpow_neg_lt_amiceRadius_zero`: `p ^ (-i) < r_0` whenever `1 < (p - 1) i`.
 * `TauCeti.eventually_norm_sub_one_lt_amiceRadius_zero`: near `1` the values of a continuous
   multiplicative map from a topological monoid to a normed ring are within `r_0` of `1`.
+* `TauCeti.exists_forall_norm_sub_one_lt_amiceRadius_of_generators`: a common radius for a
+  compact family of characters controlled on finitely many topological generators.
 * `TauCeti.amiceRadius_zero_pow_sub_one_le_norm_factorial`: the sharp bound `r_0 ^ (n - 1) ≤ ‖n!‖`
   for `n ≠ 0`, in every normed algebra over `ℚ_[p]`, and its consequence
   `TauCeti.amiceRadius_zero_pow_sub_one_le_norm_natCast`: `r_0 ^ (n - 1) ≤ ‖n‖`.
@@ -233,6 +236,22 @@ omit hp in
 /-- Every radius below `1` is exceeded by some radius `r_h`. -/
 theorem exists_lt_amiceRadius {r : ℝ} (hr : r < 1) : ∃ h, r < amiceRadius p h :=
   (tendsto_amiceRadius.eventually (lt_mem_nhds hr)).exists
+
+omit hp in
+/-- A compact family of continuous characters admits a common Amice bound if the distances
+from one on finitely many topological generators vary continuously and are less than one. -/
+theorem exists_forall_norm_sub_one_lt_amiceRadius_of_generators
+    {G R ι X : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+    [SeminormedRing R] [IsUltrametricDist R] [Finite ι] [TopologicalSpace X] [CompactSpace X]
+    {u : ι → G} (hu : (Subgroup.closure (Set.range u)).topologicalClosure = ⊤)
+    (χ : X → G →* R) (hχ : ∀ x, Continuous (χ x))
+    (hc : ∀ i, Continuous fun x ↦ ‖χ x (u i) - 1‖)
+    (hlt : ∀ i x, ‖χ x (u i) - 1‖ < 1) :
+    ∃ h, ∀ x g, ‖χ x g - 1‖ < amiceRadius p h := by
+  obtain ⟨B, _, hB, hbound⟩ :=
+    exists_forall_norm_sub_one_le_of_generators hu χ hχ hc hlt
+  obtain ⟨h, hh⟩ := exists_lt_amiceRadius (p := p) hB
+  exact ⟨h, fun x g ↦ (hbound x g).trans_lt hh⟩
 
 /-! ### The weights `‖⌊n / pʰ⌋!‖` -/
 

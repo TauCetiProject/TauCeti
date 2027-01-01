@@ -29,9 +29,14 @@ functions coming from affinoid opens of the `Xᵢ` are dense.
 ## Main results
 
 * `TauCeti.AdicSpace.IsTildeLimit.affinoid`: the criterion for an affinoid vertex.
+* `TauCeti.AdicSpace.IsTildeLimit.of_whisker`: a tilde-limit can be detected on a subsystem
+  with a morphism to each index.
 * `TauCeti.AdicSpace.IsTildeLimit.of_iso`: invariance under isomorphisms of cones.
 * `TauCeti.AdicSpace.isTildeLimit_of_isIso_π`: a cone over a connected diagram whose projections
   are isomorphisms is a tilde-limit; this contains the constant diagrams.
+* `TauCeti.AdicSpace.isHomeomorph_pointMap_of_subsingleton`: for a one-point vertex over a diagram
+  of spaces with at most one point, such as adic spectra of fields, the point map is a
+  homeomorphism.
 * `TauCeti.AdicSpace.injective_eval_compatiblePoints`: over a preconnected diagram with injective
   transition maps, a compatible family is determined by its value at one index.
 * `TauCeti.AdicSpace.IsTildeLimit.injective_π_base`: over a preconnected diagram with injective
@@ -98,6 +103,18 @@ theorem injective_eval_compatiblePoints [IsPreconnected I]
   (F ⋙ ObjectProperty.ι PreAdicSpace.isAdic ⋙ forgetToTop ⋙
     forget TopCat).eval_section_injective_of_isPreconnected hF i
 
+/-- If the vertex of a cone has exactly one point and every space of the diagram has at most one
+point, as for adic spectra of complete fields of rank one, then the point map is a
+homeomorphism. -/
+theorem isHomeomorph_pointMap_of_subsingleton (c : Cone F) [Subsingleton c.pt.obj]
+    [Nonempty c.pt.obj] (hF : ∀ i, Subsingleton (F.obj i).obj) : IsHomeomorph (pointMap c) := by
+  have : Subsingleton (compatiblePoints F) :=
+    ⟨fun v w ↦ Subtype.ext (funext fun i ↦ (hF i).elim _ _)⟩
+  let x : c.pt.obj := Classical.arbitrary _
+  have := uniqueOfSubsingleton x
+  have := uniqueOfSubsingleton (pointMap c x)
+  convert (Homeomorph.homeomorphOfUnique c.pt.obj (compatiblePoints F)).isHomeomorph
+
 /-- The elements of the ring of an affinoid open `d` of the vertex of a cone that are images of
 elements of the ring of an affinoid open `e` of some `F.obj i` through which `d` factors. -/
 def stageSections (c : Cone F) (d : CompleteAffinoidOpen c.pt.obj) : Set d.Ring :=
@@ -154,6 +171,41 @@ theorem IsTildeLimit.affinoid {c : Cone F} (hc : IsHomeomorph (pointMap c))
   isHomeomorph_pointMap := hc
   exists_dense_stageSections x :=
     ⟨A, hA x, hd.mono (Set.iUnion_subset fun i ↦ range_subset_stageSections (hφ i))⟩
+
+/-- Restricting the index category of a cone can only remove stage sections. -/
+theorem _root_.CategoryTheory.Limits.Cone.stageSections_whisker_subset
+    {J : Type*} [Category* J] (c : Cone F) (G : J ⥤ I)
+    (d : CompleteAffinoidOpen c.pt.obj) : stageSections (c.whisker G) d ⊆ stageSections c d := by
+  rintro a ⟨j, e, φ, h, ha⟩
+  exact ⟨G.obj j, e, φ, h, ha⟩
+
+/-- A cone is a tilde-limit if its restriction is one and each index receives a morphism
+from an index in the subsystem. In particular this applies to any initial functor. -/
+theorem IsTildeLimit.of_whisker {J : Type*} [Category* J] {c : Cone F} {G : J ⥤ I}
+    (hc : IsTildeLimit (c.whisker G)) (hG : ∀ i, ∃ j, Nonempty (G.obj j ⟶ i)) :
+    IsTildeLimit c where
+  isHomeomorph_pointMap := by
+    let P := F ⋙ ObjectProperty.ι PreAdicSpace.isAdic ⋙ forgetToTop ⋙ forget TopCat
+    -- Functor composition is definitionally associative here. On the underlying families
+    -- r is precomposition with G.obj, as used for continuity and pointwise evaluation.
+    let r : compatiblePoints F → compatiblePoints (G ⋙ F) := G.sectionsPrecomp (P := P)
+    have hr : Continuous r := continuous_induced_rng.2 <|
+      (Pi.continuous_precomp' (A := fun i ↦ (F.obj i).obj) G.obj).comp continuous_subtypeVal
+    have hinj : Function.Injective r := G.sectionsPrecomp_injective P hG
+    have hf : ⇑(pointMap (c.whisker G)) = r ∘ pointMap c := by
+      funext x
+      apply Subtype.ext
+      funext j
+      exact (coe_pointMap_apply (c.whisker G) x j).trans <|
+        (coe_pointMap_apply c x (G.obj j)).symm.trans <|
+          (Functor.sectionsPrecomp_coe (P := P) G (pointMap c x) j).symm
+    have h := hc.isHomeomorph_pointMap
+    rw [hf] at h
+    exact isHomeomorph_iff_isEmbedding_surjective.mpr
+      ⟨.of_comp (pointMap c).continuous hr h.isEmbedding, h.surjective.of_comp_left hinj⟩
+  exists_dense_stageSections x := by
+    obtain ⟨d, hx, hd⟩ := hc.exists_dense_stageSections x
+    exact ⟨d, hx, hd.mono (c.stageSections_whisker_subset G d)⟩
 
 namespace IsTildeLimit
 

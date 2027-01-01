@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.PicardGroup
-public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
+public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module.Basic
 public import TauCeti.RingTheory.DeltaRing.Basic
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Endomorphism
 
@@ -46,6 +46,8 @@ elements unique up to units in the rigidity of maps of prisms (Bhatt and Scholze
   lie in the Jacobson radical of `B`.
 * `TauCeti.Prism.isBounded_of_isLeftRegular` and `TauCeti.Prism.isBounded_of_pow_eq_zero`:
   a prism is bounded if `B ⧸ J` has no `p`-torsion, or if a power of `p` vanishes in `B ⧸ J`.
+* `TauCeti.Prism.isTransversal_iff_isSMulRegular`: a prism is transversal exactly when `p` is a
+  nonzerodivisor on the `B`-module `B ⧸ J`.
 * `TauCeti.Prism.IsTransversal.isBounded`: every transversal prism is bounded.
 * `TauCeti.Prism.IsTransversal.isLeftRegular_natCast`: if a prism is transversal, then `p`
   acts injectively on `B`.
@@ -119,6 +121,13 @@ def IsTransversal : Prop :=
 This is not a simp lemma so that simplification preserves `IsTransversal` as a named hypothesis. -/
 theorem isTransversal_iff : P.IsTransversal ↔ IsLeftRegular (p : B ⧸ P.ideal) :=
   Iff.rfl
+
+/-- A prism `(B, J)` is transversal exactly when `p`, as an element of `B`, is a nonzerodivisor on
+the `B`-module `B ⧸ J`. -/
+theorem isTransversal_iff_isSMulRegular :
+    P.IsTransversal ↔ IsSMulRegular (B ⧸ P.ideal) (p : B) := by
+  rw [isTransversal_iff, ← map_natCast (algebraMap B (B ⧸ P.ideal)), isLeftRegular_iff]
+  exact isSMulRegular_algebraMap_iff (B ⧸ P.ideal)
 
 /-- A transversal prism is bounded since its quotient has no `p`-torsion. -/
 theorem IsTransversal.isBounded {P : Prism p B} (h : P.IsTransversal) : P.IsBounded :=

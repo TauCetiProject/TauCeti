@@ -66,6 +66,8 @@ quotient of `∂ᵢz - v ∂ᵢw` by `w`, one order lower.
   positive-order element of `W^{k,p}(Ω)` and one of `W^{k,∞}(Ω)`, possibly of different orders.
 * `TauCeti.Wkp.exists_value_ae_eq_mul_top`: the product of an element of `W^{k,p}(Ω)` and one of
   `W^{k,∞}(Ω)` lies in `W^{k,p}(Ω)`; for `p = ∞`, `W^{k,∞}(Ω)` is closed under multiplication.
+  `TauCeti.Wkp.exists_value_ae_eq_mul_prod_top` is the version with finitely many factors in
+  `W^{k,∞}(Ω)`.
 * `TauCeti.Wkp.seminorm_le_pow_mul_sum_choose_mul_of_value_ae_eq_mul`: the Leibniz estimate for
   the seminorms of such a product, and `TauCeti.Wkp.seminorm_le_of_value_ae_eq_mul`, its form for
   constant bounds.
@@ -187,6 +189,22 @@ theorem exists_value_ae_eq_mul_top : ∀ (k : ℕ) (u : Wkp mu Omega p k) (w : W
       exact ⟨z₁ + z₂, hasWeakLineDerivOn_value_mul_top_of_value_ae_eq u w v hz₁ hz₂⟩
     choose d hd using hd
     exact exists_value_ae_eq_of_forall_hasWeakLineDerivOn k (memLp_value_mul_top u w) d hd
+
+/-- **Products with finitely many factors in `W^{k,∞}(Ω)`.** For `u ∈ W^{k,p}(Ω)` and finitely many
+`w l ∈ W^{k,∞}(Ω)` some element of `W^{k,p}(Ω)` has value `u ∏ l, w l` almost everywhere on `Ω`. -/
+theorem exists_value_ae_eq_mul_prod_top {ι : Type*} (s : Finset ι) (k : ℕ) (u : Wkp mu Omega p k)
+    (w : ι → Wkp mu Omega ∞ k) :
+    ∃ z : Wkp mu Omega p k, (value k z : E → ℝ) =ᵐ[mu.restrict Omega]
+      fun x => value k u x * ∏ l ∈ s, value k (w l) x := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => exact ⟨u, by simp⟩
+  | insert l s hl ih =>
+    obtain ⟨z, hz⟩ := ih
+    obtain ⟨z', hz'⟩ := exists_value_ae_eq_mul_top k z (w l)
+    refine ⟨z', ?_⟩
+    filter_upwards [hz, hz'] with x h₁ h₂
+    rw [h₂, h₁, Finset.prod_insert hl, mul_right_comm, mul_assoc]
 
 /-! ### The Leibniz estimate -/
 

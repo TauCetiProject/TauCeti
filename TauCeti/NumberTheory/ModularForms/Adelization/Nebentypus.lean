@@ -36,6 +36,9 @@ trivial on `ℝ_{>0}`.
 
 * `TauCeti.AdelicGL2.mem_levelFunctions_iff_of_componentGroup_eq_map`: the functions of level `J`
   when the rational intersection of `J` is the image of a subgroup `Γ` of `SL₂(ℤ)`.
+* `TauCeti.AdelicGL2.lowerRightZMod_map_mapGL`: the lower-right character of `K₀(N)` at the finite
+  part of a matrix in `Γ₀(N)`.
+* `TauCeti.AdelicGL2.isOpen_ker_levelCharacter`: the level character has open kernel.
 * `TauCeti.AdelicGL2.levelFunctions_level0`: the functions of level `K₀(N)` and character
   `levelCharacter N χ` are `functionCharSpace k χ`.
 * `TauCeti.AdelicGL2.mem_levelFunctions_level1_iff`: the functions of level `K₁(N)` and trivial
@@ -79,6 +82,26 @@ theorem levelCharacter_eq_one_of_mem_level1 (χ : (ZMod N)ˣ →* ℂˣ)
     levelCharacter N χ u = 1 := by
   rw [levelCharacter_apply, lowerRightZMod_eq_one_iff.mpr hu, map_one, inv_one]
 
+/-- The kernel of the level character of `K₀(N)` is open: it contains `K₁(N)`. -/
+theorem isOpen_ker_levelCharacter (χ : (ZMod N)ˣ →* ℂˣ) :
+    IsOpen ((levelCharacter N χ).ker : Set (level0 ℚ (Ideal.span {(N : ℤ)}))) := by
+  have hle : (level1 ℚ (Ideal.span {(N : ℤ)})).subgroupOf (level0 ℚ (Ideal.span {(N : ℤ)})) ≤
+      (levelCharacter N χ).ker := fun u hu ↦
+    MonoidHom.mem_ker.2 (levelCharacter_eq_one_of_mem_level1 N χ (Subgroup.mem_subgroupOf.1 hu))
+  exact Subgroup.isOpen_mono hle (Subgroup.subgroupOf_isOpen _ _
+    (isOpen_level1 ℚ (Ideal.span_singleton_natCast_ne_bot (NeZero.ne N))))
+
+/-- At the finite part of a matrix `γ ∈ Γ₀(N)` the lower-right character of `K₀(N)` is the
+lower-right entry of `γ` modulo `N`. -/
+theorem lowerRightZMod_map_mapGL (γ : Gamma0 N)
+    (h : GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ))
+      (mapGL ℚ (γ : SL(2, ℤ))) ∈ level0 ℚ (Ideal.span {(N : ℤ)})) :
+    lowerRightZMod N ⟨_, h⟩ = (Gamma0Map N).toHomUnits γ := by
+  refine Units.ext ?_
+  rw [val_lowerRightZMod_of_eq_map N (γ := (γ : SL(2, ℤ)).toGL)
+    (by ext; simp [mapGL_coe_matrix]), MonoidHom.coe_toHomUnits, Gamma0Map_apply]
+  simp
+
 /-! ### Functions of level `K₀(N)` and `K₁(N)` -/
 
 section ComponentGroup
@@ -116,12 +139,7 @@ theorem levelFunctions_level0 (k : ℤ) (χ : (ZMod N)ˣ →* ℂˣ) :
   have hχ (δ : Gamma0 N) (h : GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ))
       (mapGL ℚ (δ : SL(2, ℤ))) ∈ level0 ℚ (Ideal.span {(N : ℤ)})) :
       ((levelCharacter N χ ⟨_, h⟩ : ℂˣ) : ℂ)⁻¹ = χ ((Gamma0Map N).toHomUnits δ) := by
-    have hd : lowerRightZMod N ⟨_, h⟩ = (Gamma0Map N).toHomUnits δ := by
-      refine Units.ext ?_
-      rw [val_lowerRightZMod_of_eq_map N (γ := (δ : SL(2, ℤ)).toGL)
-        (by ext; simp [mapGL_coe_matrix]), MonoidHom.coe_toHomUnits, Gamma0Map_apply]
-      simp
-    rw [levelCharacter_apply, hd, Units.val_inv_eq_inv_val, inv_inv]
+    rw [levelCharacter_apply, lowerRightZMod_map_mapGL, Units.val_inv_eq_inv_val, inv_inv]
   ext f
   rw [mem_levelFunctions_iff_of_componentGroup_eq_map (AdelicExamples.GL2.componentGroup_level0 N),
     mem_functionCharSpace_iff, Subtype.forall]
@@ -169,10 +187,9 @@ lift of the same function at level `K₁(N)` with trivial character. -/
 theorem IsAdelicLift.level1_of_level0 {χ : (ZMod N)ˣ →* ℂˣ} {f : ℍ → ℂ}
     {φ : GL (Fin 2) (AdeleRing ℤ ℚ) → ℂ}
     (h : IsAdelicLift (level0 ℚ (Ideal.span {(N : ℤ)})) (levelCharacter N χ) k f φ) :
-    IsAdelicLift (level1 ℚ (Ideal.span {(N : ℤ)})) 1 k f φ := by
-  have hη : (levelCharacter N χ).comp (Subgroup.inclusion (level1_le_level0 ℚ _)) = 1 :=
-    MonoidHom.ext fun u ↦ levelCharacter_eq_one_of_mem_level1 N χ u.property
-  exact hη ▸ h.mono (level1_le_level0 ℚ _)
+    IsAdelicLift (level1 ℚ (Ideal.span {(N : ℤ)})) 1 k f φ :=
+  h.mono_of_forall_eq_one (level1_le_level0 ℚ _) fun _ hu ↦
+    levelCharacter_eq_one_of_mem_level1 N χ hu
 
 end Lift
 

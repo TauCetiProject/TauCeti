@@ -7,12 +7,14 @@ module
 
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.BigOperators.Finprod
+public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.Algebra.GroupWithZero.Units.Fintype
 public import Mathlib.Algebra.Ring.Int.Units
 public import Mathlib.Data.Fintype.Pi
 public import Mathlib.Data.Set.Card
 
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.CharP.Two
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Algebra.BigOperators.Finset.Filter
 import TauCeti.Data.Fin.PartialProd
@@ -24,8 +26,9 @@ A finite sum of integer units over a finset is the cardinality of the finset min
 of terms equal to `-1` (`Finset.sum_units_eq_card_sub_two_mul_card_filter`), and equally the number
 of terms equal to `1` minus the number of terms equal to `-1`
 (`Finset.sum_units_eq_card_filter_sub_card_filter`). Over a finite type, the `finsum` form expresses
-this as the difference of set cardinalities (`Int.finsum_units_eq_ncard_sub_ncard`). Every finset
-carries signs `±1` whose sum is the parity of its cardinality
+this as the difference of set cardinalities (`Int.finsum_units_eq_ncard_sub_ncard`). In a ring of
+characteristic two such a sum is the number of its terms (`Int.cast_finsum_units_eq_natCard`).
+Every finset carries signs `±1` whose sum is the parity of its cardinality
 (`Finset.exists_sum_units_eq_card_mod_two`). The same sum is twice the number of terms equal to
 `1` minus the cardinality (`Finset.sum_units_eq_two_mul_card_filter_sub_card`). Weighting each sign
 function by a power of `x` for the number of positive signs gives `(1 + x) ^ Fintype.card ι`
@@ -69,6 +72,22 @@ theorem sum_units_eq_two_mul_card_filter_sub_card {ι : Type*} (t : Finset ι) (
   have h₂ := sum_units_eq_card_sub_two_mul_card_filter t s
   omega
 
+/-- A finite sum of signs has the parity of the number of summands: it is the image of
+an integer of the form `t.card + 2 * j`. -/
+theorem _root_.Finset.exists_sum_eq_card_add_two_mul_of_sign {ι R : Type*}
+    [AddCommGroupWithOne R] (t : Finset ι) {x : ι → R} (hx : ∀ i ∈ t, x i = 1 ∨ x i = -1) :
+    ∃ j : ℤ, ∑ i ∈ t, x i = ((t.card + 2 * j : ℤ) : R) := by
+  classical
+  let s : ι → ℤˣ := fun i ↦ if x i = 1 then 1 else -1
+  have hs : ∀ i ∈ t, x i = ((s i : ℤ) : R) := by
+    intro i hi
+    by_cases h : x i = 1
+    · simp [s, h]
+    · simpa [s, h] using (hx i hi).resolve_left h
+  refine ⟨-((t.filter fun i ↦ s i = -1).card : ℤ), ?_⟩
+  rw [Finset.sum_congr rfl hs, ← Int.cast_sum, sum_units_eq_card_sub_two_mul_card_filter,
+    mul_neg, sub_eq_add_neg]
+
 /-- Every finite set carries a sign function whose sum over the set is the parity of its
 cardinality. -/
 theorem exists_sum_units_eq_card_mod_two {α : Type*} (s : Finset α) :
@@ -108,6 +127,20 @@ theorem finsum_units_eq_ncard_sub_ncard {ι : Type*} [Finite ι] (s : ι → ℤ
   have := Fintype.ofFinite ι
   simp only [finsum_eq_sum_of_fintype, Finset.sum_units_eq_card_filter_sub_card_filter,
     Set.ncard_eq_toFinset_card', Set.toFinset_ofPred]
+
+/-- **A sum of signs reduces modulo two to the number of its terms.** In a ring of characteristic
+two, the image of the `finsum` of a family of integer units is the cardinality of the index type;
+for an infinite index type both are zero. -/
+theorem cast_finsum_units_eq_natCard {ι : Type*} (R : Type*) [NonAssocRing R] [CharP R 2]
+    (s : ι → ℤˣ) : ((∑ᶠ i, (s i : ℤ) : ℤ) : R) = Nat.card ι := by
+  cases finite_or_infinite ι
+  · have := Fintype.ofFinite ι
+    rw [finsum_eq_sum_of_fintype, Finset.sum_units_eq_card_sub_two_mul_card_filter]
+    simp [CharTwo.two_eq_zero]
+  · rw [finsum_of_infinite_support, Nat.card_eq_zero_of_infinite]
+    · simp
+    · rw [Function.support_eq_univ fun i ↦ (s i).ne_zero]
+      exact Set.infinite_univ
 
 /-- The generating function of sign assignments on a finite type, weighted by `x` to the number
 of positive signs, is `(1 + x) ^ Fintype.card ι`. -/

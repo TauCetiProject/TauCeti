@@ -22,6 +22,8 @@ For a topological group `G`, a covariant function with compact support modulo `H
 induction as soon as it is locally constant
 (`Representation.mem_compactInduction_iff_isLocallyConstant`), because such a function is uniformly
 locally constant (`Representation.exists_mem_nhds_one_forall_eq_of_isCompact`).
+Up to the action of `H`, a compactly induced vector has only finitely many values
+(`Representation.exists_finite_forall_apply_eq_of_mem_compactInduction`).
 `Representation.compactInduction_eq_smoothVectors` gives equality with smooth coinduction when
 the coset space is compact. `Representation.IntertwiningMap.compactInductionLift` uses
 `Representation.IntertwiningMap.coindSummand` to extend intertwiners from an open subgroup.
@@ -32,6 +34,8 @@ writes every compactly induced vector as a sum of translates of these identity-c
 hence compact induction of a torsion module is torsion
 (`Representation.isTorsion_compactInduction`). Compact induction of a module killed by a set of
 scalars is killed by it (`Representation.isTorsionBySet_compactInduction`).
+Compact induction of an injective intertwining map is injective
+(`Representation.compactInductionMap_injective`).
 Compact induction only depends on the smooth vectors of the inducing representation
 (`Representation.compactInductionMap_subtype_surjective`). The images, under a map
 `f : c-Ind_H^G τ → ρ`, of the compact inductions of the subrepresentations of `τ` form a monotone
@@ -131,6 +135,32 @@ def compactInduction : Subrepresentation (σ.coind H.subtype) where
     f ∈ σ.compactInduction ↔
       f ∈ (σ.coind H.subtype).smoothVectors ∧ IsCompact (coindSupport f) :=
   (Iff.rfl)
+
+variable (σ) in
+/-- A vector of the compact induction takes, up to the action of `H`, only finitely many values:
+there is a finite set `s` of vectors such that every value of `f` is `σ h v` with `h : H` and
+`v ∈ s`. -/
+theorem exists_finite_forall_apply_eq_of_mem_compactInduction {f : σ.coindV H.subtype}
+    (hf : f ∈ σ.compactInduction) :
+    ∃ s : Set V, s.Finite ∧ ∀ x : G, ∃ h : H, ∃ v ∈ s, f.val x = σ h v := by
+  obtain ⟨hs, hc⟩ := mem_compactInduction_iff.1 hf
+  let r (x : G) := f.val x⁻¹
+  have hr : IsLocallyConstant r := isLocallyConstant_coindV_inv_of_mem_smoothVectors hs
+  let O (v : V) : Set (G ⧸ H) := QuotientGroup.mk '' {x | r x = v}
+  have hO (v : V) : IsOpen (O v) := QuotientGroup.isOpenMap_coe _ (hr.isOpen_fiber v)
+  obtain ⟨t, ht⟩ := hc.elim_finite_subcover O hO <| by
+    rw [coindSupport_def]
+    rintro _ ⟨x, _, rfl⟩
+    exact mem_iUnion.2 ⟨r x⁻¹, x⁻¹, rfl, rfl⟩
+  refine ⟨insert 0 (t : Set V), t.finite_toSet.insert 0, fun x ↦ ?_⟩
+  by_cases hx : f.val x = 0
+  · exact ⟨1, 0, .inl rfl, by rw [hx, map_zero]⟩
+  obtain ⟨v, hv, y, he, hy⟩ := mem_iUnion₂.1 (ht (coindSupport_mk_inv_mem_iff.2 hx))
+  have hm : x * y ∈ H := by simpa only [inv_inv] using QuotientGroup.eq.mp hy.symm
+  refine ⟨⟨x * y, hm⟩, v, .inr hv, ?_⟩
+  have hcov := f.property ⟨x * y, hm⟩ y⁻¹
+  simp only [Subgroup.subtype_apply, mul_inv_cancel_right] at hcov
+  exact hcov.trans (congrArg (σ ⟨x * y, hm⟩) he)
 
 section LocallyConstant
 
@@ -287,6 +317,14 @@ theorem compactInductionMap_apply_apply (φ : σ.IntertwiningMap τ)
     (compactInductionMap φ f).val.val g = φ (f.val.val g) := by
   rw [compactInductionMap, IntertwiningMap.codRestrict_apply_coe, IntertwiningMap.comp_apply,
     Subrepresentation.coe_subtype, coe_coindMap_apply_apply]
+
+/-- Compact induction of an injective intertwining map is injective, since it acts by
+postcomposition. -/
+theorem compactInductionMap_injective {φ : σ.IntertwiningMap τ} (hφ : Function.Injective φ) :
+    Function.Injective (compactInductionMap (G := G) φ) := fun f f' h ↦
+  Subtype.ext <| Subtype.ext <| funext fun g ↦ hφ <| by
+    rw [← compactInductionMap_apply_apply, ← compactInductionMap_apply_apply, h]
+
 variable {ρ : Representation A G V}
 
 /-- For an intertwiner into the restriction of `ρ`, transport the value of a coinduced
@@ -753,9 +791,7 @@ instance linear_cIndFunctor (A : Type u) [CommRing A] (H : Subgroup G) :
 any subgroup of any topological group. -/
 instance preservesMonomorphisms_cIndFunctor (A : Type u) [Ring A] (H : Subgroup G) :
     (cIndFunctor.{u, v, w} A H).PreservesMonomorphisms where
-  preserves f _ := (mono_iff_injective _).2 fun x y h ↦ cIndFunctor_obj_ext fun g ↦
-    (mono_iff_injective f).1 inferInstance <|
-      (cIndFunctor_map_hom_hom_apply_val_val f x g).symm.trans <|
-        congr(($h).val.val g).trans (cIndFunctor_map_hom_hom_apply_val_val f y g)
+  preserves f _ := (mono_iff_injective _).2 <|
+    Representation.compactInductionMap_injective ((mono_iff_injective f).1 inferInstance)
 
 end TauCeti.SmoothRep

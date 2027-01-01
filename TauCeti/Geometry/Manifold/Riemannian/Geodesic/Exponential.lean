@@ -48,6 +48,9 @@ defined for all time.
 * `TauCeti.Manifold.IsGeodesicallyCompleteAt`: every geodesic leaving `p` is defined for all time.
 * `TauCeti.Manifold.IsGeodesicallyCompleteAt.geodesicInterval_eq_univ`: at such a point every
   maximal geodesic interval is the whole real line.
+* `TauCeti.Manifold.IsGeodesicallyCompleteAt.existsUnique_isGeodesicCurve`: if moreover `q` has
+  exactly one preimage under `exp_p`, there is exactly one all-time geodesic `γ` with `γ 0 = p` and
+  `γ 1 = q`.
 * `TauCeti.Manifold.mem_geodesicInterval_iff_smul_mem_expDomain`: the maximal interval of `v` is
   the set of times `t` with `t • v` in the domain.
 * `TauCeti.Manifold.riemannianExp_smul`,
@@ -72,8 +75,12 @@ defined for all time.
   radius over a compact base have compact exponential image when they lie in the domain.
 * `TauCeti.Manifold.isOpen_expDomain`: the natural domain is open.
 * `TauCeti.Manifold.contMDiffOn_riemannianExp`: the exponential map is smooth on its domain.
+* `TauCeti.Manifold.hasMFDerivAt_riemannianExp_comp_continuousLinearMap`: the chain rule for the
+  exponential map in a frame of the tangent space.
 * `TauCeti.Manifold.mfderiv_riemannianExp_eq_mfderivExp`: the differential of the exponential map
   is that of the exponential map of the Levi-Civita connection, `CovariantDerivative.mfderivExp`.
+* `TauCeti.Manifold.isLocalDiffeomorphAt_riemannianExp_iff_isInvertible_mfderivExp`: the exponential
+  map is a local diffeomorphism exactly where that differential is invertible.
 * `TauCeti.Manifold.curveVelocity_riemannianExp_add_smul` and
   `TauCeti.Manifold.curveVelocity_riemannianExp_smul`: velocities of affine and radial curves
   through the exponential map.
@@ -443,6 +450,15 @@ theorem contMDiffAt_riemannianExp [T2Space M] {p : M}
   (contMDiffOn_riemannianExp (I := I) (M := M) p v hv).contMDiffAt
     (isOpen_expDomain (I := I) (M := M) p |>.mem_nhds hv)
 
+/-- Chain rule for the exponential map in a frame: for a continuous linear map `L` into `T_p M`, the
+derivative of `y ↦ exp_p (L y)` is that of `exp_p` at `L y`, composed with `L`. -/
+theorem hasMFDerivAt_riemannianExp_comp_continuousLinearMap [T2Space M] {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {p : M} (L : F →L[ℝ] TangentSpace I p) {y : F}
+    (hy : L y ∈ expDomain I M p) :
+    HasMFDerivAt 𝓘(ℝ, F) I (fun y ↦ riemannianExp I M p (L y)) y
+      ((mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) (L y)).comp L) :=
+  ((contMDiffAt_riemannianExp hy).mdifferentiableAt (by simp)).hasMFDerivAt.comp y L.hasMFDerivAt
+
 omit [I.Boundaryless] in
 /-- The Riemannian exponential map read on the model space is that of the Levi-Civita
 connection. -/
@@ -472,6 +488,33 @@ theorem mfderiv_riemannianExp_eq_mfderivExp [T2Space M] {p : M} {v : TangentSpac
   -- as a rewrite rule, because the composite starts from the tangent space to `T_p M` at `v`, which
   -- is `T_p M` only after unfolding `TangentSpace`.
   rfl
+
+/-- The Riemannian exponential map is a local diffeomorphism at a vector of its domain exactly when
+the differential of the exponential map of the Levi-Civita connection is invertible there. -/
+theorem isLocalDiffeomorphAt_riemannianExp_iff_isInvertible_mfderivExp [T2Space M] {p : M}
+    {v : TangentSpace I p} (hv : v ∈ expDomain I M p) :
+    IsLocalDiffeomorphAt 𝓘(ℝ, TangentSpace I p) I ∞ (riemannianExp I M p) v ↔
+      ((leviCivitaConnection I M).mfderivExp p v).IsInvertible := by
+  let L := tangentSpaceCastModel I p
+  constructor
+  · intro h
+    have hL : IsLocalDiffeomorphAt 𝓘(ℝ, E) 𝓘(ℝ, TangentSpace I p) ∞ L.symm (L v) := by
+      simpa only [ContinuousLinearEquiv.coe_toDiffeomorph] using
+        L.symm.toDiffeomorph.isLocalDiffeomorph (L v)
+    refine (leviCivitaConnection I M).isInvertible_mfderivExp_of_isLocalDiffeomorphAt
+      (n := ∞) (by simp) ?_
+    rw [exp_leviCivitaConnection_comp_tangentSpaceCastModel_symm]
+    exact IsLocalDiffeomorphAt.comp (hf := hL)
+      (hg := by simpa only [L, ContinuousLinearEquiv.symm_apply_apply] using h)
+  · intro h
+    have hL : IsLocalDiffeomorphAt 𝓘(ℝ, TangentSpace I p) 𝓘(ℝ, E) ∞ L v := by
+      simpa only [ContinuousLinearEquiv.coe_toDiffeomorph] using
+        L.toDiffeomorph.isLocalDiffeomorph v
+    rw [expDomain_eq_expDomain_leviCivitaConnection] at hv
+    have hloc := (leviCivitaConnection I M).isLocalDiffeomorphAt_exp (n := ⊤) le_top hv h
+    rw [exp_leviCivitaConnection_comp_tangentSpaceCastModel_symm] at hloc
+    have hcomp := IsLocalDiffeomorphAt.comp (hf := hL) (hg := hloc)
+    rwa [Function.comp_assoc, L.symm_comp_self, Function.comp_id] at hcomp
 
 /-- The velocity of the exponential image of a path is the differential of the exponential map
 applied to the derivative of the path in the tangent space. -/
@@ -958,6 +1001,22 @@ theorem IsGeodesicallyCompleteAt.geodesicInterval_eq_univ {p : M}
     (hp : IsGeodesicallyCompleteAt I M p) (v : TangentSpace I p) :
     geodesicInterval I M p v = univ :=
   hp v
+
+/-- **Unique geodesics from the exponential map.** If `M` is geodesically complete at `p` and `q` is
+the exponential at `p` of exactly one tangent vector, then exactly one all-time geodesic passes
+through `p` at the parameter `0` and through `q` at the parameter `1`. -/
+theorem IsGeodesicallyCompleteAt.existsUnique_isGeodesicCurve [I.Boundaryless] [T2Space M] {p q : M}
+    (hp : IsGeodesicallyCompleteAt I M p) (hq : ∃! v, riemannianExp I M p v = q) :
+    ∃! γ : ℝ → M, IsGeodesicCurve I γ ∧ γ 0 = p ∧ γ 1 = q := by
+  obtain ⟨v, hv, huniq⟩ := hq
+  refine ⟨fun t ↦ riemannianExp I M p (t • v), ⟨?_, by simp, by simpa using hv⟩, ?_⟩
+  · have h := (isGeodesicCurveOnFrom_riemannianExp_smul p v).isGeodesicCurveOn
+    rwa [hp.geodesicInterval_eq_univ, isGeodesicCurveOn_univ] at h
+  · rintro γ ⟨hγ, rfl, h1⟩
+    have h (t : ℝ) : γ t = riemannianExp I M (γ 0) (t • curveVelocity I γ 0) := by
+      simpa only [sub_zero] using hγ.eq_riemannianExp_sub_smul 0 t
+    have hγv : curveVelocity I γ 0 = v := huniq _ (by rw [← h1, h 1, one_smul])
+    exact funext fun t ↦ by rw [h t, hγv]
 
 /-- **Completeness at a point via the exponential map.**  The exponential map at `p` is defined on
 all of `T_p M` exactly when every geodesic leaving `p` is defined for all time. -/

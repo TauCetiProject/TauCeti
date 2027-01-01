@@ -49,7 +49,12 @@ the union of the disjoint subfamily.
 * `TauCeti.exists_measure_convexSection_le_sqrt_mul` — the doubling property of sections;
 * `TauCeti.exists_countable_pairwiseDisjoint_convexSection` — the Vitali covering lemma for
   sections;
-* `TauCeti.exists_countable_pairwiseDisjoint_convexSection_measure_le` — its measure form.
+* `TauCeti.exists_countable_pairwiseDisjoint_convexSection_measure_le` — its measure form;
+* `MeasureTheory.Measure.exists_forall_measure_le_mul_of_forall_convexSection` — if every
+  point `y` of a set `F` is the centre of a section with `V (S(y, k)) ≤ b ν(S(y, k / q))`, then
+  `V F ≤ b ν(O)` for every set `O ⊆ Ω` that contains `F` and the smaller sections `S(y, k / q)`,
+  and whose points are centres of compactly contained sections of a fixed height `H`, where all
+  the heights `k` are at most `H`; no doubling is needed for the measures `V` and `ν`.
 
 ## References
 
@@ -57,6 +62,8 @@ the union of the disjoint subfamily.
   Pure Appl. Math. 44 (1991), 965–969.
 * L. A. Caffarelli, *Interior `W^{2,p}` estimates for solutions of the Monge–Ampère equation*,
   Ann. of Math. 131 (1990), 135–150, for covering arguments with sections.
+* G. De Philippis, A. Figalli and O. Savin, *A note on interior `W^{2,1+ε}` estimates for the
+  Monge–Ampère equation*, Math. Ann. 357 (2013), 11–22, for the comparison of measures.
 * C. E. Gutiérrez, *The Monge–Ampère Equation*, 2nd ed., Progress in Nonlinear Differential
   Equations and Their Applications 89, Birkhäuser, 2016, §3.3 (engulfing) and the covering
   lemmas for sections used in its `W^{2,p}` estimates.
@@ -257,9 +264,8 @@ theorem exists_countable_pairwiseDisjoint_convexSection :
   obtain ⟨s, hst, hdisj, hcov⟩ := Vitali.exists_disjoint_subfamily_covering_enlargement
     (fun i => convexSection Ω u (c i) (ℓ i) (h i)) t h 2 one_lt_two (fun i hi => (hh i hi).le) H
     (fun i hi => by nlinarith [hh i hi, hhH i hi]) hne
-  refine ⟨s, hst, hdisj.countable_of_isOpen (fun i _ => isOpen_convexSection hΩ
-    (hu.continuousOn hΩ) (ℓ i).continuous_of_finiteDimensional) fun i hi => hne i (hst hi),
-    hdisj, fun i hi => ?_⟩
+  refine ⟨s, hst, hdisj.countable_of_isOpen (fun i _ => hu.isOpen_convexSection hΩ)
+    fun i hi => hne i (hst hi), hdisj, fun i hi => ?_⟩
   obtain ⟨j, hj, hij, hhij⟩ := hcov i hi
   have hjt := hst hj
   exact ⟨j, hj, hC Ω u D H lam Lam (c i) (c j) (ℓ i) (ℓ j) (h i) (h j) hΩ hu hD hlam hMA hMA'
@@ -319,8 +325,7 @@ theorem exists_countable_pairwiseDisjoint_convexSection_measure_le :
     exact hA Ω u (c j) (ℓ j) (h j) K lam Lam hΩ hu (hc j hjt) (hℓ j hjt) hK hloc.1 hloc.2 hlam
       hMA hMA'
   have hmeas : ∀ j ∈ s, MeasurableSet (convexSection Ω u (c j) (ℓ j) (h j)) := fun j _ =>
-    (isOpen_convexSection hΩ (hu.continuousOn hΩ)
-      (ℓ j).continuous_of_finiteDimensional).measurableSet
+    (hu.isOpen_convexSection hΩ).measurableSet
   calc μ (⋃ i ∈ t, convexSection Ω u (c i) (ℓ i) (h i))
       ≤ μ (⋃ j ∈ s, convexSection Ω u (c j) (ℓ j) (2 * (1 + C * Lam / lam) ^ 2 * h j)) := by
         refine measure_mono (iUnion₂_subset fun i hi => ?_)
@@ -333,5 +338,68 @@ theorem exists_countable_pairwiseDisjoint_convexSection_measure_le :
           μ (convexSection Ω u (c j) (ℓ j) (h j)) :=
         tsum_le_tsum fun j => hdbl j j.property
     _ = _ := by rw [ENNReal.tsum_mul_left, measure_biUnion hs hdisj hmeas]
+
+/-- **Comparison of measures through sections.** For every `κ` there is `q ≥ 1`, depending only on
+`E`, `μ` and `κ`, with the following property. Let `u` be convex on an open set `Ω`, with `λ μ ≤
+MA_u ≤ Λ μ` on `Ω` for the Monge–Ampère measure of `u` extended by `⊤` off `Ω`, where `0 < λ` and `Λ
+≤ κ λ`. Let `O ⊆ Ω` be such that every section of height `H` centred at a point of `O`, with any
+supporting slope, is bounded with closure inside `Ω`. Let `V` and `ν` be measures and `F ⊆ O`, and
+suppose that for every `y ∈ F` there are a supporting slope `m` of `u` at `y` and a height `0 < k ≤
+H` with `S(y, k / q) ⊆ O` and `V (S(y, k)) ≤ b ν(S(y, k / q))`. Then `V F ≤ b ν(O)`. -/
+theorem _root_.MeasureTheory.Measure.exists_forall_measure_le_mul_of_forall_convexSection
+    (κ : ℝ≥0) :
+    ∃ q : ℝ≥0, 1 ≤ q ∧ ∀ (Ω : Set E) [DecidablePred (· ∈ Ω)] (u : E → ℝ) (H : ℝ) (lam Lam : ℝ≥0)
+      (F O : Set E) (V ν : Measure E) (b : ℝ≥0∞), IsOpen Ω → ConvexOn ℝ Ω u → O ⊆ Ω →
+      (∀ z ∈ O, ∀ n : E →ₗ[ℝ] ℝ, (∀ w ∈ Ω, u z + (n w - n z) ≤ u w) →
+        Bornology.IsBounded (convexSection Ω u z n H) ∧ closure (convexSection Ω u z n H) ⊆ Ω) →
+      0 < lam → Lam ≤ κ * lam →
+      (lam : ℝ≥0∞) • μ.restrict Ω ≤ mongeAmpereMeasure μ (fun y => if y ∈ Ω then u y else ⊤) →
+      mongeAmpereMeasure μ (fun y => if y ∈ Ω then u y else ⊤) ≤ (Lam : ℝ≥0∞) • μ.restrict Ω →
+      F ⊆ O →
+      (∀ y ∈ F, ∃ (m : E →ₗ[ℝ] ℝ) (k : ℝ), (∀ w ∈ Ω, u y + (m w - m y) ≤ u w) ∧ 0 < k ∧ k ≤ H ∧
+        convexSection Ω u y m (k / q) ⊆ O ∧
+        V (convexSection Ω u y m k) ≤ b * ν (convexSection Ω u y m (k / q))) →
+      V F ≤ b * ν O := by
+  obtain ⟨C, hC⟩ := exists_countable_pairwiseDisjoint_convexSection μ (E := E)
+  refine ⟨4 * (1 + C * κ) ^ 2, ?_, fun Ω _ u H lam Lam F O V ν b hΩ hu hOΩ hO hlam hκ hlo hhi hFO
+    hF => ?_⟩
+  · exact one_le_mul (by norm_num) (one_le_pow₀ (le_add_of_nonneg_right zero_le))
+  choose! m k hm hk hkH hkO hV using hF
+  set θ : ℝ := 1 + C * Lam / lam
+  have hθ : 1 ≤ θ := le_add_of_nonneg_right (by positivity)
+  have hθκ : θ ≤ 1 + C * κ := by
+    simp only [θ, mul_div_assoc]
+    gcongr
+    exact_mod_cast (div_le_iff₀ hlam).2 hκ
+  set q : ℝ := 4 * (1 + C * κ) ^ 2
+  have hθq : 4 * θ ^ 2 ≤ q := by simp only [q]; gcongr
+  have hq : ((4 * (1 + C * κ) ^ 2 : ℝ≥0) : ℝ) = q := by push_cast; rfl
+  simp only [hq] at hkO hV
+  have hq0 : 0 < q := lt_of_lt_of_le (by positivity) hθq
+  obtain ⟨s, hsF, hsc, hdisj, hcov⟩ := hC Ω u O H lam Lam F id m (fun y => k y / q) hΩ hu hO hlam
+    hlo hhi (fun y hy => hOΩ (hFO hy)) hm hkO (fun y hy => div_pos (hk y hy) hq0) fun y hy => by
+      rw [mul_div_assoc', div_le_iff₀ hq0]
+      calc 4 * θ * k y ≤ k y * (4 * θ ^ 2) := by
+              have := mul_nonneg (hk y hy).le (mul_nonneg (by linarith : 0 ≤ θ) (sub_nonneg.2 hθ))
+              linarith
+        _ ≤ H * q := mul_le_mul (hkH y hy) hθq (by positivity) ((hk y hy).le.trans (hkH y hy))
+  -- The enlarged sections cover `F`.
+  have hsub : F ⊆ ⋃ y ∈ s, convexSection Ω u y (m y) (k y) := fun y hy => by
+    obtain ⟨z, hz, hyz⟩ := hcov y hy
+    refine mem_biUnion hz (convexSection_mono_height ?_ (hyz (mem_convexSection_iff.2
+      ⟨hOΩ (hFO hy), by simpa using div_pos (hk y hy) hq0⟩)))
+    rw [mul_div_assoc', div_le_iff₀ hq0]
+    nlinarith [hk z (hsF hz)]
+  calc V F ≤ ∑' y : s, V (convexSection Ω u y (m y) (k y)) :=
+        (measure_mono hsub).trans (measure_biUnion_le V hsc _)
+    _ ≤ ∑' y : s, b * ν (convexSection Ω u y (m y) (k y / q)) :=
+        tsum_le_tsum fun y => hV y (hsF y.property)
+    _ = b * ν (⋃ y ∈ s, convexSection Ω u y (m y) (k y / q)) := by
+        rw [ENNReal.tsum_mul_left]
+        exact congrArg (b * ·) (measure_biUnion hsc hdisj fun y _ =>
+          (hu.isOpen_convexSection hΩ).measurableSet).symm
+    _ ≤ b * ν O := by
+        gcongr
+        exact iUnion₂_subset fun y hy => hkO y (hsF hy)
 
 end TauCeti
