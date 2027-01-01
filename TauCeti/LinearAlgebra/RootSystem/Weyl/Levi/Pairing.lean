@@ -41,8 +41,8 @@ does the root pairing of the indivisible roots, `RootPairing.indivisible` in
 * `RootPairing.Base.corootSpan_leviPairing` and
   `RootPairing.Base.closure_range_coreflection_leviPairing`: the coroot lattice of `M_J` is spanned
   by the simple coroots of `J`, and its coreflections generate the same group as those of `J`.
-* `RootPairing.Base.mem_dominantChamber_flip_leviBase_iff`: a cocharacter is dominant for `M_J`
-  exactly when the simple roots of `J` are nonnegative on it.
+* `RootPairing.Base.dominantChamber_flip_leviBase`: a cocharacter is dominant for `M_J` exactly when
+  the simple roots of `J` are nonnegative on it.
 * `RootPairing.Base.leviAut_mul`, `RootPairing.Base.leviAut_pow`, `RootPairing.Base.inv_leviAut`:
   restriction is compatible with the group operations.
 * `RootPairing.Base.leviAut_mem_basedAut`: a based automorphism which permutes the roots of `M_J`
@@ -223,19 +223,18 @@ theorem corootSpan_leviPairing :
   rw [← b.image_coe_support_leviBase J, image_image]
   simpa using (b.leviBase J).span_int_coroot_support.symm
 
-variable {b J} in
-/-- **Dominance for the Levi subgroup of `J`**: a cocharacter is dominant for it exactly when the
-simple roots of `J` are nonnegative on it. -/
-theorem mem_dominantChamber_flip_leviBase_iff [Preorder R] {x : N} :
-    x ∈ dominantChamber (b.leviPairing J).flip (b.leviBase J).flip ↔ ∀ j ∈ J, 0 ≤ P.root' j x := by
-  simp only [mem_dominantChamber_flip_iff, mem_support_leviBase, leviPairing_root']
+/-- **Dominance for the Levi subgroup of `J`**: the dominant chamber of cocharacters for the base
+`J` of the root pairing of `M_J` is the cone `RootPairing.leviDominantChamber` of the cocharacters
+on which the simple roots of `J` are nonnegative. -/
+theorem dominantChamber_flip_leviBase [Preorder R] :
+    dominantChamber (b.leviPairing J).flip (b.leviBase J).flip =
+      P.flip.leviDominantChamber b.flip J := by
+  ext x
+  -- `J` is a set of simple roots for `b.flip` too, since `b.flip.support` is `b.support`.
+  refine (mem_dominantChamber_flip_iff _ _ _).trans <|
+    Iff.trans ?_ (mem_leviDominantChamber (P := P.flip) (b := b.flip)).symm
+  simp only [mem_support_leviBase, leviPairing_root', flip_coroot']
   exact ⟨fun h j hj ↦ h ⟨j, coe_mem_leviRoots hj⟩ ⟨j, hj, rfl⟩, fun h i ⟨j, hj, hji⟩ ↦ hji ▸ h j hj⟩
-
-/-- A dominant cocharacter is dominant for every standard Levi subgroup. -/
-theorem dominantChamber_flip_subset_dominantChamber_flip_leviBase [Preorder R] :
-    dominantChamber P.flip b.flip ⊆ dominantChamber (b.leviPairing J).flip (b.leviBase J).flip :=
-  fun x hx ↦ mem_dominantChamber_flip_leviBase_iff.mpr fun j _ ↦
-    (mem_dominantChamber_flip_iff P b x).mp hx j j.property
 
 /-- The coreflections of the Levi subgroup of `J` generate the same group as the simple
 coreflections of `J`. -/

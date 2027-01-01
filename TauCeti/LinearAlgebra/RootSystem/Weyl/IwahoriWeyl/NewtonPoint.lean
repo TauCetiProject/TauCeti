@@ -574,15 +574,12 @@ theorem baseChange_mkQ_dominantNewtonPoint [IsSmooth (P.fundamentalGroupRepresen
     exact smoothAverage_apply_of_mem_invariants _ _ <| (mem_invariants _ _).mpr fun γ ↦ by
       rw [baseChange_apply, LinearMap.baseChange_tmul, hinv]
   -- Average the identity between the images in `ℚ ⊗ (N ⧸ ℤΦ^∨)_Γ`.
-  let avg := (P.fundamentalGroupRepresentation μ).coinvariantsAverage
-    (TauCeti.hasUnitProOrder_of_algebra (A := ℚ) ℚ)
-  have hκ := congrArg (avg.toAddMonoidHom.toIntLinearMap.liftBaseChange ℚ)
-    (b.baseChange_hodgeSharp_dominantNewtonPoint
-      (fun f ↦ extendedAffineWeylGroupToCoinvariants_map_of_sub_mem (hσ f)) ⟨n, x, h⟩)
-  rw [b.dominantNewtonPoint_eq_tmul h, LinearMap.baseChange_tmul, hodgeSharp_dominantRepresentative,
-    LinearMap.liftBaseChange_tmul, LinearMap.liftBaseChange_tmul, one_smul,
-    AddMonoidHom.coe_toIntLinearMap, LinearMap.toAddMonoidHom_coe, havg, smul_tmul',
-    smul_eq_mul, mul_one] at hκ
+  have hκ := b.baseChange_hodgeSharp_dominantNewtonPoint
+    (fun f ↦ extendedAffineWeylGroupToCoinvariants_map_of_sub_mem (hσ f)) ⟨n, x, h⟩
+  rw [b.dominantNewtonPoint_eq_tmul h, LinearMap.baseChange_tmul,
+    hodgeSharp_dominantRepresentative] at hκ
+  replace hκ := smul_coinvariantsAverage_eq_of_tmul_eq _ (TauCeti.hasUnitProOrder_of_algebra ℚ) hκ
+  rw [havg, one_smul, smul_tmul', smul_eq_mul, mul_one] at hκ
   rw [dominantNewtonPoint_def, baseChange_mkQ_corootSpan_dominantRepresentative, h.newtonPoint_eq,
     LinearMap.baseChange_tmul, Submodule.mkQ_apply, hκ]
 

@@ -111,8 +111,8 @@ theorem hodgeDiamond_leviBase_of_mem_dominantChamber {Γ : Type*} [Group Γ] [To
     [IsSmooth (P.dualGaloisRepresentation μ)] [Finite ι] [P.flip.IsReduced] {x : N}
     (hx : x ∈ dominantChamber P.flip b.flip) :
     (b.leviBase J).hodgeDiamond (leviAutHom hμ) x = b.hodgeDiamond μ x := by
-  rw [hodgeDiamond_of_mem_dominantChamber _ _
-      (b.dominantChamber_flip_subset_dominantChamber_flip_leviBase J hx),
+  rw [hodgeDiamond_of_mem_dominantChamber _ _ ((b.dominantChamber_flip_leviBase J).ge
+      (P.flip.dominantChamber_subset_leviDominantChamber b.flip J hx)),
     hodgeDiamond_of_mem_dominantChamber _ _ hx]
   simp only [dualGaloisRepresentation_leviAutHom]
 
