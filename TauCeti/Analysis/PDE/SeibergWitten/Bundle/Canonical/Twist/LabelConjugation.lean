@@ -17,9 +17,10 @@ import TauCeti.LinearAlgebra.CliffordAlgebra.Hermitian.QuaternionicStructure
 # Duality of the signed Seiberg–Witten count: the labels `E` and `K ⊗ E⁻¹`
 
 Let `(X, g, j)` be a closed almost Hermitian four-manifold with canonical `Spinᶜ` structure `s_ω`
-and canonical line `K`. Every `Spinᶜ` structure of `X` is a twist `s_ω ⊗ E` by a Hermitian line, its
-label. Charge conjugation exchanges the labels `E` and `K ⊗ E⁻¹`: Taubes's isomorphism
-`conj (s_ω ⊗ E) ≃ s_ω ⊗ (K ⊗ E⁻¹)`
+and canonical line `K`. Every `Spinᶜ` structure of `X` inducing the orientation of `s_ω` is
+equivalent to a twist `s_ω ⊗ E` by a Hermitian line, its label
+(`TauCeti.SpinCStructure.exists_contMDiff_twist_equiv_of_fiberOrientation_eq`). Charge conjugation
+exchanges the labels `E` and `K ⊗ E⁻¹`: Taubes's isomorphism `conj (s_ω ⊗ E) ≃ s_ω ⊗ (K ⊗ E⁻¹)`
 (`TauCeti.OrthonormalFrameBundle.chargeConjTwistEquivTwistCanonicalBundle`) is smooth, and the
 signed count of Seiberg–Witten solutions is invariant under smooth equivalence and changes by a
 universal sign under charge conjugation. This file combines these facts. Writing `SW(E, η)` for the
@@ -53,13 +54,13 @@ The perturbation changes sign in the duality. That the counts for `η` and `-η`
 * `TauCeti.OrthonormalFrameBundle.canonicalMonopoleCount_twist_neg_ne_zero_iff_of_add_eq`: the
   counts of two such labels are nonzero together.
 * `TauCeti.OrthonormalFrameBundle.IsCanonicalConnection.`
-  `exists_forall_ge_canonicalMonopoleCount_twist_neg_eq_negOnePow_mul_taubesCount`: on labels whose
-  area is at least that of `K`, the count for the opposite perturbation is, up to the sign, Taubes's
-  count in the class dual to `c₁(K) - c₁(E)`.
+  `exists_forall_ge_canonicalMonopoleCount_twist_neg_eq_negOnePow_mul_taubesCount_of_areaHom_le`:
+  on labels whose area is at least that of `K`, the count for the opposite perturbation is, up to
+  the sign, Taubes's count in the class dual to `c₁(K) - c₁(E)`.
 * `TauCeti.OrthonormalFrameBundle.IsCanonicalConnection.`
-  `exists_forall_ge_canonicalMonopoleCount_twist_neg_eq_negOnePow`,
-  `TauCeti.OrthonormalFrameBundle.IsCanonicalConnection.`
-  `exists_forall_ge_canonicalMonopoleCount_twist_neg_eq_zero`: the values of this count.
+  `exists_forall_ge_canonicalMonopoleCount_twist_neg_eq_negOnePow_of_lineFirstChernClass_eq`,
+  `TauCeti.OrthonormalFrameBundle.IsCanonicalConnection.exists_forall_ge_canonicalMonopoleCount_`
+  `twist_neg_eq_zero_of_areaHom_le_of_lineFirstChernClass_ne`: the values of this count.
 
 ## References
 
@@ -323,7 +324,7 @@ every Hermitian line `E = L ×_{U(1)} ℂ` whose area `∫_{PD(c₁(E))} ω` is 
 signed count of `s_ω ⊗ E` with perturbation `-(F_{A₀} - (r / 4) ω)` is
 `(-1) ^ ((b₀ - b₁ + b₂⁺) / 2)` times Taubes's count of `j`-holomorphic curves in the class
 `PD(c₁(K) - c₁(E))`, without point constraints. The threshold `r₀` does not depend on `E`. -/
-theorem exists_forall_ge_canonicalMonopoleCount_twist_neg_eq_negOnePow_mul_taubesCount
+theorem exists_forall_ge_canonicalMonopoleCount_twist_neg_eq_negOnePow_mul_taubesCount_of_areaHom_le
     (hoX : ∀ x, OrthonormalFrameLift.fiberOrientation (𝔰 : SpinCStructure _ _ 4)
       (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x = oX.orientationAt x)
     {P : Type*} [IsEmpty P] (y : P → X) :
@@ -353,10 +354,10 @@ theorem exists_forall_ge_canonicalMonopoleCount_twist_neg_eq_negOnePow_mul_taube
 
 /-- **The label `K` counts `±1` for the opposite perturbation.** In the situation of
 `TauCeti.OrthonormalFrameBundle.IsCanonicalConnection.`
-`exists_forall_ge_canonicalMonopoleCount_twist_neg_eq_negOnePow_mul_taubesCount`, for large `r` the
-signed count of `s_ω ⊗ E` with perturbation `-(F_{A₀} - (r / 4) ω)` is
+`exists_forall_ge_canonicalMonopoleCount_twist_neg_eq_negOnePow_mul_taubesCount_of_areaHom_le`,
+for large `r` the signed count of `s_ω ⊗ E` with perturbation `-(F_{A₀} - (r / 4) ω)` is
 `(-1) ^ ((b₀ - b₁ + b₂⁺) / 2)` for every Hermitian line `E` with `c₁(E) = c₁(K)`. -/
-theorem exists_forall_ge_canonicalMonopoleCount_twist_neg_eq_negOnePow
+theorem exists_forall_ge_canonicalMonopoleCount_twist_neg_eq_negOnePow_of_lineFirstChernClass_eq
     (hoX : ∀ x, OrthonormalFrameLift.fiberOrientation (𝔰 : SpinCStructure _ _ 4)
       (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x = oX.orientationAt x) :
     ∃ r₀ : ℝ, ∀ r ≥ r₀,
@@ -370,7 +371,8 @@ theorem exists_forall_ge_canonicalMonopoleCount_twist_neg_eq_negOnePow
             o b hJV he hoX)
           (-(hA.isConnectionForm.circleCurvature - (r / 4) • j.kahlerTwoForm hj)) =
         ε[n, X, oX] := by
-  obtain ⟨r₀, hr₀⟩ := exists_forall_ge_canonicalMonopoleCount_twist_neg_eq_negOnePow_mul_taubesCount
+  obtain ⟨r₀, hr₀⟩ :=
+    exists_forall_ge_canonicalMonopoleCount_twist_neg_eq_negOnePow_mul_taubesCount_of_areaHom_le
     hj hJ₀ e h₀ h₂ o hQ b ρ hρ hJV hu hA hu₁ hW he hω hoX (PEmpty.elim : PEmpty.{1} → X)
   refine ⟨r₀, fun r hr L _ _ _ _ _ _ hc ↦ ?_⟩
   rw [hr₀ r hr L (by rw [hc]), hc, sub_self, map_zero, map_zero,
@@ -380,11 +382,12 @@ theorem exists_forall_ge_canonicalMonopoleCount_twist_neg_eq_negOnePow
 
 /-- **The other labels of at least the area of `K` count zero for the opposite perturbation.** In
 the situation of `TauCeti.OrthonormalFrameBundle.IsCanonicalConnection.`
-`exists_forall_ge_canonicalMonopoleCount_twist_neg_eq_negOnePow_mul_taubesCount`, for large `r` the
-signed count of `s_ω ⊗ E` with perturbation `-(F_{A₀} - (r / 4) ω)` vanishes for every Hermitian
-line `E` with `c₁(E) ≠ c₁(K)` whose area is at least that of `K`. So a label with nonzero count for
-this perturbation has `c₁(E) = c₁(K)` or smaller area than `K`. -/
-theorem exists_forall_ge_canonicalMonopoleCount_twist_neg_eq_zero
+`exists_forall_ge_canonicalMonopoleCount_twist_neg_eq_negOnePow_mul_taubesCount_of_areaHom_le`,
+for large `r` the signed count of `s_ω ⊗ E` with perturbation `-(F_{A₀} - (r / 4) ω)` vanishes for
+every Hermitian line `E` with `c₁(E) ≠ c₁(K)` whose area is at least that of `K`. So a label with
+nonzero count for this perturbation has `c₁(E) = c₁(K)` or smaller area than `K`. -/
+theorem
+  exists_forall_ge_canonicalMonopoleCount_twist_neg_eq_zero_of_areaHom_le_of_lineFirstChernClass_ne
     (hoX : ∀ x, OrthonormalFrameLift.fiberOrientation (𝔰 : SpinCStructure _ _ 4)
       (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x = oX.orientationAt x) :
     ∃ r₀ : ℝ, ∀ r ≥ r₀,
@@ -399,7 +402,8 @@ theorem exists_forall_ge_canonicalMonopoleCount_twist_neg_eq_zero
           (isCompatibleOrientation_of_fiberOrientation_canonicalSpinCStructure hj hJ₀ hF[n] e h₀ h₂
             o b hJV he hoX)
           (-(hA.isConnectionForm.circleCurvature - (r / 4) • j.kahlerTwoForm hj)) = 0 := by
-  obtain ⟨r₀, hr₀⟩ := exists_forall_ge_canonicalMonopoleCount_twist_neg_eq_negOnePow_mul_taubesCount
+  obtain ⟨r₀, hr₀⟩ :=
+    exists_forall_ge_canonicalMonopoleCount_twist_neg_eq_negOnePow_mul_taubesCount_of_areaHom_le
     hj hJ₀ e h₀ h₂ o hQ b ρ hρ hJV hu hA hu₁ hW he hω hoX (PEmpty.elim : PEmpty.{1} → X)
   refine ⟨r₀, fun r hr L _ _ _ _ _ _ harea hc ↦ ?_⟩
   rw [hr₀ r hr L harea, SmoothAlmostComplexStructure.taubesCount_eq_zero_of_areaHom_nonpos
