@@ -25,6 +25,9 @@ The Hochschild boundary `b` and Connes' boundary `B` descend to this quotient. T
 transposes are exactly the existing normalized cochain operators, so the cochain identities
 give `b² = B² = bB + Bb = 0` on chains. On a tensor, `B` is the signed sum of cyclic
 rotations with an initial unit. These are the operators used for periodic Chern chains.
+The map `bPred` is `b` with values in the preceding degree, extended by zero to degree zero, for
+identities which hold in all degrees. Maps that are multilinear and normalized in each of two tuples
+extend to bilinear maps of normalized chains, `lift₂`.
 Linear maps of normalized chains commuting with `b` assemble into a chain map, `chainMapOfComm`.
 Since `B` sends cycles to cycles and boundaries to boundaries, it descends to normalized
 Hochschild homology as `homologyB : HH_n(A/R) → HH_{n+1}(A/R)`, computed on representing cycles
@@ -162,6 +165,45 @@ theorem cochainEquiv_apply {n : ℕ} (f : normalizedHochschildChains R A n →�
 theorem cochainEquiv_symm_apply {n : ℕ} (φ : normalizedHochschildCochains R A M n) :
     (cochainEquiv R A M n).symm φ = lift φ := (rfl)
 
+section Bilinear
+
+variable {A' : Type*} [AddCommGroup A'] [Module R A'] [One A'] {m n : ℕ}
+
+/-- Bilinear maps on normalized chains are determined by their values on pairs of tensors. -/
+theorem hom_ext₂ {f g : normalizedHochschildChains R A m →ₗ[R]
+      normalizedHochschildChains R A' n →ₗ[R] M}
+    (h : ∀ a a', f (tensor R A m a) (tensor R A' n a') = g (tensor R A m a) (tensor R A' n a')) :
+    f = g :=
+  hom_ext fun a ↦ hom_ext fun a' ↦ h a a'
+
+/-- Extend a map that is multilinear and normalized in each of two tuples to a bilinear map on
+normalized chains. -/
+def lift₂ (φ : MultilinearMap (RingHom.id R) (fun _ : Fin (m + 1) ↦ A)
+      (MultilinearMap (RingHom.id R) (fun _ : Fin (n + 1) ↦ A') M))
+    (hφ : ∀ a i, i ≠ 0 → a i = 1 → φ a = 0)
+    (hφ' : ∀ a a' i, i ≠ 0 → a' i = 1 → φ a a' = 0) :
+    normalizedHochschildChains R A m →ₗ[R] normalizedHochschildChains R A' n →ₗ[R] M :=
+  lift ⟨(cochainEquiv R A' M n).symm.toLinearMap.compMultilinearMap
+      (φ.codRestrict (normalizedHochschildCochains R A' M n)
+        fun a ↦ mem_normalizedHochschildCochains_iff.2 (hφ' a)),
+    mem_normalizedHochschildCochains_iff.2 fun a i hi ha ↦ by
+      have h : φ.codRestrict (normalizedHochschildCochains R A' M n)
+          (fun a ↦ mem_normalizedHochschildCochains_iff.2 (hφ' a)) a = 0 :=
+        Subtype.ext (by rw [MultilinearMap.codRestrict_apply_coe, hφ a i hi ha, Submodule.coe_zero])
+      rw [LinearMap.compMultilinearMap_apply, h, map_zero]⟩
+
+/-- The bilinear extension evaluates on a pair of tensors as the original map. -/
+@[simp]
+theorem lift₂_tensor_tensor (φ : MultilinearMap (RingHom.id R) (fun _ : Fin (m + 1) ↦ A)
+      (MultilinearMap (RingHom.id R) (fun _ : Fin (n + 1) ↦ A') M))
+    (hφ : ∀ a i, i ≠ 0 → a i = 1 → φ a = 0)
+    (hφ' : ∀ a a' i, i ≠ 0 → a' i = 1 → φ a a' = 0) (a : Fin (m + 1) → A)
+    (a' : Fin (n + 1) → A') :
+    lift₂ φ hφ hφ' (tensor R A m a) (tensor R A' n a') = φ a a' := by
+  simp [lift₂]
+
+end Bilinear
+
 end normalizedHochschildChains
 
 /-- There are no degenerate tensors in degree zero. -/
@@ -278,6 +320,20 @@ def b (n : ℕ) : normalizedHochschildChains R A (n + 1) →ₗ[R]
   lift ⟨hochschildCoboundary R A _ n (tensor R A n),
     hochschildCoboundary_mem_normalizedHochschildCochains
       (tensor_mem_normalizedHochschildCochains R A n)⟩
+
+/-- The Hochschild boundary on normalized chains of degree `n`, with values in degree `n - 1`. It is
+zero in degree zero. -/
+def bPred : ∀ n : ℕ, normalizedHochschildChains R A n →ₗ[R] normalizedHochschildChains R A (n - 1)
+  | 0 => 0
+  | n + 1 => b R A n
+
+/-- The Hochschild boundary vanishes in degree zero. -/
+@[simp]
+theorem bPred_zero : bPred R A 0 = 0 := (rfl)
+
+/-- In positive degrees, `bPred` is the Hochschild boundary `b`. -/
+@[simp]
+theorem bPred_succ (n : ℕ) : bPred R A (n + 1) = b R A n := (rfl)
 
 /-- On tensors the normalized Hochschild boundary is the alternating sum of multiplication
 faces, with the last face multiplying the last and first arguments in that order. -/

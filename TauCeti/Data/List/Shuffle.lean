@@ -30,6 +30,7 @@ multiplicities.
 
 ## Main statements
 
+* `List.shuffles_induction`: induction on two words along the recursion for shuffles.
 * `List.length_shuffles`: there are `(u.length + v.length).choose u.length` shuffles, one for each
   set of positions carrying the entries of `u`.
 * `List.perm_append_of_mem_shuffles`: a shuffle of `u` and `v` is a permutation of `u ++ v`.
@@ -69,6 +70,14 @@ theorem shuffles_cons_cons (a b : α) (u v : List α) :
     shuffles (a :: u) (b :: v) =
       (shuffles u (b :: v)).map (a :: ·) ++ (shuffles (a :: u) v).map (b :: ·) := by
   simp [shuffles]
+
+/-- Induction on two words along the recursion for shuffles. -/
+@[elab_as_elim]
+theorem shuffles_induction {motive : List α → List α → Prop} (nil_left : ∀ v, motive [] v)
+    (nil_right : ∀ a u, motive (a :: u) [])
+    (cons_cons : ∀ a u b v, motive u (b :: v) → motive (a :: u) v → motive (a :: u) (b :: v))
+    (u v : List α) : motive u v :=
+  shuffles.induct motive nil_left nil_right cons_cons u v
 
 /-- A shuffle of `u` and `v` is a permutation of `u ++ v`. -/
 theorem perm_append_of_mem_shuffles {u v w : List α} (hw : w ∈ shuffles u v) : w ~ u ++ v := by
