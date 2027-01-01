@@ -7,6 +7,8 @@ module
 
 public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.GroupTheory.SpecificGroups.Alternating
+public import TauCeti.GroupTheory.Perm.Table
+import TauCeti.GroupTheory.SpecificGroups.Alternating.Basic
 
 /-!
 # The ATLAS permutation model of the McLaughlin group
@@ -18,6 +20,8 @@ generator is included so that both directions compute without a search. As check
 transcription, the generators have orders `2` and `5` and their product has order `11`
 (`McL.orderOf_a`, `McL.orderOf_b`, `McL.orderOf_a_mul_b`). Both generators are even permutations,
 so the model lies in the alternating group of degree `275` (`McL.le_alternatingGroup`).
+The instances of `Equiv.Perm.HasTable` for the generators and their inverses let the kernel check
+equations between words by comparing tables of images.
 No assertion about the order or simplicity of the model is made here.
 
 `McLaughlin.Presentation` shows that the presented McLaughlin group maps onto this model.
@@ -147,23 +151,26 @@ theorem a_mem : a ∈ McL := McL_def ▸ Subgroup.subset_closure (by simp)
 
 theorem b_mem : b ∈ McL := McL_def ▸ Subgroup.subset_closure (by simp)
 
-/- Each sign is a separate kernel evaluation over a few hundred points, kept in its own
-declaration so that the two evaluations do not share one heartbeat budget. -/
-private theorem sign_a : Equiv.Perm.sign a = 1 := by decide +kernel
-
-private theorem sign_b : Equiv.Perm.sign b = 1 := by decide +kernel
-
-/-- Both ATLAS generators of the model of `McL` are even permutations, so every element of
-the model lies in the alternating group of degree `275`. -/
-theorem le_alternatingGroup : McL ≤ alternatingGroup (Fin 275) := by
-  rw [McL_def, Subgroup.closure_le, Set.pair_subset_iff]
-  exact ⟨Equiv.Perm.mem_alternatingGroup.mpr sign_a, Equiv.Perm.mem_alternatingGroup.mpr sign_b⟩
-
 /-! ### Direction and composition checks -/
 
 private theorem direction_checks : b 0 = 23 ∧ b⁻¹ 0 = 154 ∧
     (a * b) 0 = 81 ∧ (b * a) 0 = 24 := by
   decide +kernel
+
+/-! ### Tables of the generators
+
+With these instances the kernel computes with words in the generators and their inverses through
+their tables, in `11` rows of `25` points. -/
+
+instance : Equiv.Perm.HasTable 9 25 11 a := .ofPerm a (by decide)
+
+instance : Equiv.Perm.HasTable 9 25 11 b := .ofPerm b (by decide)
+
+instance : Equiv.Perm.HasTable 9 25 11 a⁻¹ := .ofPerm a⁻¹ (by decide)
+
+instance : Equiv.Perm.HasTable 9 25 11 b⁻¹ := .ofPerm b⁻¹ (by decide)
+
+/-! ### Generator orders -/
 
 /-- The first file generator is an involution. -/
 theorem orderOf_a : orderOf a = 2 :=
@@ -172,12 +179,24 @@ theorem orderOf_a : orderOf a = 2 :=
 /-- The second file generator has order five. -/
 theorem orderOf_b : orderOf b = 5 :=
   have : Fact (Nat.Prime 5) := ⟨by decide⟩
-  orderOf_eq_prime (by decide +kernel) (by decide +kernel)
+  orderOf_eq_prime (Equiv.Perm.eq_one_of_table (by decide +kernel)) (by decide +kernel)
 
 /-- The product of the file generators has order eleven. -/
 theorem orderOf_a_mul_b : orderOf (a * b) = 11 :=
   have : Fact (Nat.Prime 11) := ⟨by decide⟩
-  orderOf_eq_prime (by decide +kernel) (by decide +kernel)
+  orderOf_eq_prime (Equiv.Perm.eq_one_of_table (by decide +kernel)) (by decide +kernel)
+
+/-! ### Parity -/
+
+/-- Both ATLAS generators of the model of `McL` are even permutations, so every element of
+the model lies in the alternating group of degree `275`. -/
+theorem le_alternatingGroup : McL ≤ alternatingGroup (Fin 275) := by
+  have hb : b ∈ alternatingGroup (Fin 275) :=
+    Equiv.Perm.mem_alternatingGroup_of_odd_orderOf (by rw [orderOf_b]; decide)
+  have hab : a * b ∈ alternatingGroup (Fin 275) :=
+    Equiv.Perm.mem_alternatingGroup_of_odd_orderOf (by rw [orderOf_a_mul_b]; decide)
+  rw [McL_def, Subgroup.closure_le, Set.pair_subset_iff]
+  exact ⟨(Subgroup.mul_mem_cancel_right _ hb).mp hab, hb⟩
 
 end McL
 

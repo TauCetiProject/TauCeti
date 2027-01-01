@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoriality
 public import TauCeti.GroupTheory.GroupExtension.Cohomology
+public import TauCeti.GroupTheory.GroupExtension.IsKerConj
 public import TauCeti.GroupTheory.GroupExtension.Transfer.Basic
 public import TauCeti.RepresentationTheory.Rep.OfMulDistribMulAction
 import TauCeti.GroupTheory.GroupExtension.Cohomology.Hom
@@ -37,8 +38,11 @@ fundamental classes of a class formation satisfy, and transfer homomorphisms are
 ## Main results
 
 * `GroupExtension.exists_isTransferHom`: existence.
-* `GroupExtension.IsTransferHom.conj`, `GroupExtension.IsTransferHom.exists_eq_conj`: uniqueness up
+* `GroupExtension.IsTransferHom.conj`, `GroupExtension.IsTransferHom.isKerConj`: uniqueness up
   to conjugation by the kernel.
+* `GroupExtension.IsTransferHom.ker_eq`: the kernel is that of the transfer.
+* `GroupExtension.IsTransferHom.apply_eq_inl_iff_of_comp_inl_eq`: the values on an extension
+  identified with the inverse image of `ker q`.
 * `GroupExtension.IsTransferHom.surjective`: a criterion for surjectivity.
 * `GroupExtension.IsTransferHom.map_eq_prod_smul`: on the kernel it is the norm.
 * `GroupExtension.IsTransferHom.id`, `GroupExtension.IsTransferHom.comp`: the identity is a transfer
@@ -103,6 +107,43 @@ theorem apply_eq_inl_iff (h : S.IsTransferHom T q i φ) (hi : Function.Injective
   obtain ⟨b, hb, hb'⟩ := h.exists_eq_inl x
   rw [hb, hi (ha.trans hb'.symm)]
 
+/-- If `i` is injective, the kernel of a transfer homomorphism is the kernel of the transfer on the
+inverse image of `ker q`. -/
+theorem ker_eq (h : S.IsTransferHom T q i φ) (hi : Function.Injective i) :
+    φ.ker = (S.restrict q.ker).transfer.ker.map (q.ker.comap S.rightHom).subtype := by
+  ext e
+  have hx (x : q.ker.comap S.rightHom) : φ x = 1 ↔ (S.restrict q.ker).transfer x = 1 := by
+    rw [← map_one T.inl, h.apply_eq_inl_iff hi, map_one, eq_comm]
+  refine ⟨fun he ↦ ?_, ?_⟩
+  · have hq : e ∈ q.ker.comap S.rightHom := by
+      rw [Subgroup.mem_comap, MonoidHom.mem_ker, ← h.rightHom_apply, MonoidHom.mem_ker.1 he,
+        map_one]
+    exact ⟨⟨e, hq⟩, (hx ⟨e, hq⟩).1 he, rfl⟩
+  · rintro ⟨x, hx', rfl⟩
+    exact (hx x).2 hx'
+
+/-- **A transfer homomorphism on an extension of `ker q`.** Let `ρ` be a morphism of extensions from
+an extension `S₁` of `G₁` that is the identity on the kernel `M` and lies over an injective
+homomorphism with image `ker q`. If `i` is injective, a transfer homomorphism is determined after
+`ρ` by the transfer of `S₁`. This is `apply_eq_inl_iff` for an extension isomorphic to the inverse
+image of `ker q`. -/
+theorem apply_eq_inl_iff_of_comp_inl_eq (h : S.IsTransferHom T q i φ) (hi : Function.Injective i)
+    {E₁ G₁ : Type*} [Group E₁] [Group G₁] [Finite G₁] {S₁ : GroupExtension M E₁ G₁} {p : G₁ →* G}
+    (hp : Function.Injective p) (hpq : p.range = q.ker) {ρ : E₁ →* E} (hinl : ρ.comp S₁.inl = S.inl)
+    (hright : S.rightHom.comp ρ = p.comp S₁.rightHom) (e : E₁) (a : A) :
+    φ (ρ e) = T.inl a ↔ i a = S₁.transfer e := by
+  have he (e : E₁) : ρ e ∈ q.ker.comap S.rightHom :=
+    hpq.le ⟨S₁.rightHom e, (DFunLike.congr_fun hright e).symm⟩
+  refine (h.apply_eq_inl_iff hi ⟨ρ e, he e⟩ a).trans (iff_of_eq (congrArg _ ?_))
+  exact transfer_apply_of_bijective (S := S.restrict q.ker)
+    (p := p.codRestrict q.ker fun g ↦ hpq.le ⟨g, rfl⟩)
+    ⟨fun _ _ hg ↦ hp (congrArg Subtype.val hg),
+      fun g ↦ (hpq.ge g.property).imp fun _ ↦ Subtype.ext⟩
+    (ρ := ρ.codRestrict _ he) (MonoidHom.ext fun m ↦ Subtype.ext <|
+      (DFunLike.congr_fun hinl m).trans (S.restrict_inl q.ker m).symm)
+    (MonoidHom.ext fun e ↦ Subtype.ext <|
+      (S.restrict_rightHom q.ker _).trans (DFunLike.congr_fun hright e)) e
+
 /-- If `i` is injective and `q` is surjective, a transfer homomorphism is surjective as soon as the
 transfer of the inverse image of `ker q` takes every value in the image of `i`. -/
 theorem surjective (h : S.IsTransferHom T q i φ) (hi : Function.Injective i)
@@ -137,14 +178,14 @@ theorem conj (h : S.IsTransferHom T q i φ) (a : A) :
 /-- **Uniqueness of transfer homomorphisms.** If `i` is injective, `q` is surjective and every
 `1`-cocycle of `Q` with values in `A` is a coboundary, then two transfer homomorphisms differ by the
 conjugation by an element of `A`. -/
-theorem exists_eq_conj [MulDistribMulAction Q A] (h : S.IsTransferHom T q i φ)
+theorem isKerConj [MulDistribMulAction Q A] (h : S.IsTransferHom T q i φ)
     (h' : S.IsTransferHom T q i φ') (hi : Function.Injective i) (hq : Function.Surjective q)
     (hT : T.InducesAction) (hA : ∀ u : Q → A, IsMulCocycle₁ u → IsMulCoboundary₁ u) :
-    ∃ a : A, ∀ e, φ' e = T.inl a * φ e * (T.inl a)⁻¹ := by
+    T.IsKerConj φ' φ := by
   have hsurj : Function.Surjective (q.comp S.rightHom) := hq.comp S.rightHom_surjective
   -- Both homomorphisms are the transfer on the kernel of `E → Q`, and `E` is an extension of `Q` by
   -- this kernel.
-  refine hT.exists_eq_conj_of_comp_inl_eq (S := ofSurjective hsurj) (MonoidHom.id Q)
+  refine hT.isKerConj_of_comp_inl_eq (S := ofSurjective hsurj) (MonoidHom.id Q)
     (fun _ _ ↦ rfl) hA φ φ' ?_ (h.rightHom_comp.trans (ofSurjective_rightHom hsurj).symm)
     (h'.rightHom_comp.trans (ofSurjective_rightHom hsurj).symm)
   rw [ofSurjective_inl]

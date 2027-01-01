@@ -69,6 +69,7 @@ to the category of perfect `k`-algebras of characteristic `p`.
 * `TauCeti.ADLV.wittSphericalLocus_scalar_mul` and
   `TauCeti.ADLV.wittBoundedSphericalLocus_scalar_mul`: replacing `b` by `p ^ c b` and `μ` by
   `μ + (c, …, c)` does not change the loci.
+* `TauCeti.ADLV.twistedConjugate_wittMapGL`: base change commutes with `σ`-conjugation.
 * `TauCeti.ADLV.wittFrobeniusTwist_wittFrobeniusTwist`: the composition of two Frobenius twists.
 * `TauCeti.ADLV.wittFrobeniusTwist_bijective`: over a perfect ring with `p = 0`, the Frobenius
   twist is a bijection on lattices, so `TauCeti.ADLV.wittFrobeniusTwistHom` is an isomorphism.
@@ -340,6 +341,14 @@ theorem wittMapGL_wittFrobeniusGL (S : Type*) [CommRing S] [Algebra k S] (r : �
     ← GeneralLinearGroup.map_comp, ← Localization.awayNatCastMap_comp,
     WittVector.map_comp_frobenius_pow]
 
+/-- **Base change commutes with `σ`-conjugation.** The image of `g⁻¹ b σ(g)` under base change along
+`k → S` is the `σ`-conjugate of the image of `b` by the image of `g`. -/
+theorem twistedConjugate_wittMapGL (S : Type*) [CommRing S] [Algebra k S] (r : ℕ)
+    (b g : GL ι (Localization.Away (p : 𝕎 k))) :
+    (wittFrobeniusGL p ι r S).twistedConjugate (wittMapGL S b) (wittMapGL S g) =
+      wittMapGL S ((wittFrobeniusGL p ι r k).twistedConjugate b g) :=
+  (MonoidHom.map_twistedConjugate _ (MonoidHom.ext (wittMapGL_wittFrobeniusGL S r)) b g).symm
+
 variable {n r : ℕ} {b : GL (Fin n) (Localization.Away (p : WittVector p k))} {μ : Fin n → ℤ}
   {S T : (CommAlgCat.isPerfectFpAlgebra.{w} (R := k) p).FullSubcategory}
 
@@ -576,9 +585,7 @@ lattice over a perfect field lies in `X_{≤μ}(b)` can be tested over any perfe
 theorem isFieldwiseEmbedding_wittBoundedSphericalLocus_ι
     (b : GL (Fin n) (Localization.Away (p : 𝕎 k))) (μ : Fin n → ℤ) :
     IsFieldwiseEmbedding (wittBoundedSphericalLocus.{w, u} r b μ).ι :=
-  isFieldwiseEmbedding_ι_of_exists_ideal fun Λ ↦ by
-    obtain ⟨I, hI⟩ := exists_ideal_map_mem_wittBoundedSphericalLocus_iff r b μ Λ
-    exact ⟨I, ⊤, fun φ ↦ by rw [hI φ, Ideal.map_top, and_iff_left rfl]⟩
+  isFieldwiseEmbedding_wittRelativePositionLELocus_ι _ _ _
 
 /-- The inclusion of `X_μ(b)` into the lattice functor is a fieldwise embedding: whether a lattice
 over a perfect field lies in `X_μ(b)` can be tested over any perfect extension field. -/

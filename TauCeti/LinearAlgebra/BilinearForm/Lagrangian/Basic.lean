@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.PerfectPairing.BaseChange
 import Mathlib.LinearAlgebra.TensorProduct.Decomposition
+import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 import TauCeti.Algebra.DirectSum.IsCompl
 
 /-!
@@ -49,6 +50,12 @@ theorem IsLagrangian.mem_iff (h : B.IsLagrangian L) {y : M} :
 theorem IsLagrangian.apply_eq_zero (h : B.IsLagrangian L) {x y : M} (hx : x ∈ L) (hy : y ∈ L) :
     B x y = 0 :=
   h.mem_iff.mp hy x hx
+
+/-- A Lagrangian is recovered by contraction after any injective scalar extension. -/
+theorem IsLagrangian.comap_mk_baseChange (K : Type*) [CommSemiring K] [Algebra R K]
+    [FaithfulSMul R K] (h : B.IsLagrangian L) :
+    ((L.baseChange K).restrictScalars R).comap (TensorProduct.mk R K M 1) = L := by
+  simpa only [h.orthogonal_eq] using comap_mk_baseChange_orthogonal K B L
 
 end Semiring
 

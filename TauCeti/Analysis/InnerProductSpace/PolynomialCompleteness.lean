@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.InnerProductSpace.WeightedOrthogonalBasis
 public import TauCeti.Probability.Moments.VanishingMoments
 public import Mathlib.Algebra.Polynomial.Sequence
+import TauCeti.LinearAlgebra.Span.Basic
+import TauCeti.MeasureTheory.Function.L2Space.Integral
 
 /-!
 # Completeness of an orthogonal polynomial system from moment determinacy
@@ -34,6 +36,9 @@ orthogonal family satisfies. Requiring `degree` rather than `natDegree` matters 
   exponential moment, via `TauCeti.integrable_pow_of_exp_moment`.
 * `TauCeti.memLp_two_bareNormalized` — the normalized-family `MemLp` obligation, discharged from
   that same exponential moment so callers need not repeat it.
+* `TauCeti.orthogonal_span_range_polynomialEval_eq_bot_of_span_eq_top` — the classes of a spanning
+  polynomial family have dense span in `L²`.
+* `TauCeti.orthogonal_span_range_polynomialEval_eq_bot` — its exact-degree specialization.
 * `TauCeti.orthogonal_span_range_bareNormalizedLp_eq_bot_of_span_eq_top` — the completeness input
   of `TauCeti.hilbertBasisOfWeightedMeasure`, from spanning alone.
 * `TauCeti.orthogonal_span_range_bareNormalizedLp_eq_bot` — its exact-degree specialization.
@@ -72,31 +77,41 @@ theorem memLp_two_bareNormalized {ν : Measure ℝ}
     MemLp (fun x : ℝ => (algebraMap ℝ 𝕜) ((p n).eval x / Real.sqrt (c n))) 2 ν :=
   memLp_two_algebraMap_eval_div (𝕜 := 𝕜) hexp (p n) _
 
-/-- **Spanning transfers a vanishing integral from a family to every polynomial.** If every
-pairing `q ↦ ∫ q(x)·G(x)` is integrable, each pairing against a member `p n` vanishes, and the
-`p n` span `ℝ[X]`, then the pairing against every polynomial vanishes.
+/-- If `μ` has a finite exponential moment and `p` spans `ℝ[X]`, the `L²(μ; 𝕜)` classes of
+the evaluations of `p` have trivial orthogonal complement. -/
+theorem orthogonal_span_range_polynomialEval_eq_bot_of_span_eq_top {μ : Measure ℝ}
+    {ι : Type*} {p : ι → ℝ[X]} {g : ι → Lp 𝕜 2 μ}
+    (hexp : ∃ a : ℝ, 0 < a ∧ Integrable (fun x ↦ Real.exp (a * |x|)) μ)
+    (hspan : Submodule.span ℝ (Set.range p) = ⊤)
+    (hg : ∀ n, g n =ᵐ[μ] fun x ↦ algebraMap ℝ 𝕜 ((p n).eval x)) :
+    (Submodule.span 𝕜 (Set.range g))ᗮ = ⊥ := by
+  have hmom : ∀ k : ℕ, MemLp (fun x : ℝ => x ^ k) 2 μ :=
+    memLp_pow_of_forall_integrable_pow (fun x _ _ => norm_pow x _) ENNReal.ofNat_ne_top
+      (integrable_pow_of_exp_moment hexp)
+  let F := polynomialEvalLp 𝕜 hmom
+  have hgF : g = F ∘ p := funext fun n =>
+    Lp.ext ((hg n).trans (coeFn_polynomialEvalLp 𝕜 hmom (p n)).symm)
+  rw [hgF, ← Submodule.span_range_eq_span_range_comp_of_span_eq_top (S := 𝕜) hspan F,
+    Submodule.eq_bot_iff]
+  intro G hG
+  refine Lp.eq_zero_iff_ae_eq_zero.mpr
+    (ae_eq_zero_of_forall_moment_eq_zero_of_exists_integrable_exp hexp (Lp.memLp G) ?_)
+  intro n
+  have h := (Submodule.mem_orthogonal _ _).mp hG (F (X ^ n)) (Submodule.subset_span ⟨_, rfl⟩)
+  rw [L2.inner_eq_integral_algebraMap_mul (coeFn_polynomialEvalLp 𝕜 hmom (X ^ n))] at h
+  simpa only [eval_pow, eval_X, map_pow] using h
 
-Stated for an arbitrary measure and integrand: those three are the only inputs. -/
-private theorem integral_algebraMap_eval_mul_eq_zero_of_span_eq_top {ν : Measure ℝ}
-    {G : ℝ → 𝕜} {p : ℕ → Polynomial ℝ} (hspan : Submodule.span ℝ (Set.range p) = ⊤)
-    (hint : ∀ q : Polynomial ℝ, Integrable (fun x : ℝ => (algebraMap ℝ 𝕜) (q.eval x) * G x) ν)
-    (hfam : ∀ n : ℕ, ∫ x, (algebraMap ℝ 𝕜) ((p n).eval x) * G x ∂ν = 0) (q : Polynomial ℝ) :
-    ∫ x, (algebraMap ℝ 𝕜) (q.eval x) * G x ∂ν = 0 := by
-  -- The pairing is `ℝ`-linear, so Mathlib's spanning criterion applies to it directly.
-  let F : Polynomial ℝ →ₗ[ℝ] 𝕜 :=
-    { toFun := fun q => ∫ x, (algebraMap ℝ 𝕜) (q.eval x) * G x ∂ν
-      map_add' := fun a b => by
-        rw [← integral_add (hint a) (hint b)]
-        refine integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
-        simp [map_add, add_mul]
-      map_smul' := fun r a => by
-        rw [RingHom.id_apply, ← integral_smul]
-        refine integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
-        simp [map_mul, Algebra.smul_def, mul_assoc] }
-  have hF : F = 0 := (Submodule.linearMap_eq_zero_iff_of_span_eq_top F hspan).2 <| by
-    rintro ⟨_, n, rfl⟩
-    exact hfam n
-  simpa [F] using LinearMap.congr_fun hF q
+/-- Under one exponential moment, only `0` is orthogonal to all members of a sequence of polynomials
+of degrees `0, 1, 2, …`. -/
+theorem orthogonal_span_range_polynomialEval_eq_bot {μ : Measure ℝ}
+    {p : ℕ → ℝ[X]} {g : ℕ → Lp 𝕜 2 μ}
+    (hexp : ∃ a : ℝ, 0 < a ∧ Integrable (fun x ↦ Real.exp (a * |x|)) μ)
+    (hdeg : ∀ n, (p n).degree = n)
+    (hg : ∀ n, g n =ᵐ[μ] fun x ↦ algebraMap ℝ 𝕜 ((p n).eval x)) :
+    (Submodule.span 𝕜 (Set.range g))ᗮ = ⊥ := by
+  refine orthogonal_span_range_polynomialEval_eq_bot_of_span_eq_top hexp ?_ hg
+  let S : Polynomial.Sequence ℝ := ⟨p, hdeg⟩
+  exact S.span fun i ↦ (leadingCoeff_ne_zero.mpr (S.ne_zero i)).isUnit
 
 /-- **Completeness of a spanning polynomial family.**
 
@@ -117,44 +132,14 @@ theorem orthogonal_span_range_bareNormalizedLp_eq_bot_of_span_eq_top {μ : Measu
       fun n => memLp_two_bareNormalized (𝕜 := 𝕜) hexp p c n) :
     (Submodule.span 𝕜 (Set.range
       (bareNormalizedLp (𝕜 := 𝕜) (fun n x => (p n).eval x) w c hmem)))ᗮ = ⊥ := by
-  set ν : Measure ℝ := μ.withDensity (fun x => ENNReal.ofReal (w x))
-  rw [Submodule.eq_bot_iff]
-  intro G hG
-  -- Integrability of `q · G` for every polynomial `q`, by Cauchy–Schwarz.
-  have hGmem : MemLp (⇑G) 2 ν := Lp.memLp G
-  have hint : ∀ q : Polynomial ℝ,
-      Integrable (fun x : ℝ => (algebraMap ℝ 𝕜) (q.eval x) * G x) ν := fun q => by
-    simpa only [Pi.mul_def] using
-      (memLp_two_algebraMap_eval (𝕜 := 𝕜) hexp q).integrable_mul hGmem
-  -- `G` is orthogonal to each member of the family, hence to each `p n` after clearing `√cₙ`.
-  have hfam : ∀ n : ℕ, ∫ x, (algebraMap ℝ 𝕜) ((p n).eval x) * G x ∂ν = 0 := by
-    intro n
-    have h0 := (Submodule.mem_orthogonal _ _).mp hG _ (Submodule.subset_span ⟨n, rfl⟩)
-    rw [MeasureTheory.L2.inner_def] at h0
-    -- The `Lp` representative is a real cast, so the conjugation in `⟪·,·⟫` is the identity.
-    have h1 : ∫ x, (algebraMap ℝ 𝕜) ((p n).eval x / Real.sqrt (c n)) * G x ∂ν = 0 := by
-      rw [← h0]
-      refine integral_congr_ae ?_
-      filter_upwards [coeFn_bareNormalizedLp (𝕜 := 𝕜) (fun n x => (p n).eval x) w c hmem n]
-        with x hx
-      rw [hx, RCLike.inner_apply, RCLike.algebraMap_eq_ofReal, RCLike.conj_ofReal]
-      exact mul_comm _ _
-    have hs : Real.sqrt (c n) ≠ 0 := ne_of_gt (Real.sqrt_pos.mpr (hc n))
-    have h2 : ∀ x : ℝ, (algebraMap ℝ 𝕜) ((p n).eval x) * G x
-        = (algebraMap ℝ 𝕜 (Real.sqrt (c n)))
-          * ((algebraMap ℝ 𝕜) ((p n).eval x / Real.sqrt (c n)) * G x) := fun x => by
-      rw [← mul_assoc, ← map_mul]
-      congr 2
-      field_simp
-    simp_rw [h2]
-    rw [integral_const_mul, h1, mul_zero]
-  -- Transfer to every polynomial through the spanning hypothesis.
-  have hpoly := integral_algebraMap_eval_mul_eq_zero_of_span_eq_top hspan hint hfam
-  -- In particular every monomial moment vanishes, so moment determinacy applies.
-  have hmom : ∀ n : ℕ, ∫ x, (algebraMap ℝ 𝕜 x) ^ n * G x ∂ν = 0 := fun n => by
-    simpa [eval_pow, eval_X, map_pow] using hpoly (Polynomial.X ^ n)
-  have := ae_eq_zero_of_forall_moment_eq_zero_of_exists_integrable_exp hexp hGmem hmom
-  exact (Lp.eq_zero_iff_ae_eq_zero).mpr this
+  refine orthogonal_span_range_polynomialEval_eq_bot_of_span_eq_top
+    (p := fun n ↦ (Real.sqrt (c n))⁻¹ • p n) hexp ?_ ?_
+  · rw [← hspan, Submodule.span_range_eq_iSup, Submodule.span_range_eq_iSup]
+    exact iSup_congr fun n ↦ Submodule.span_singleton_smul_eq
+      (Real.sqrt_pos.mpr (hc n)).ne'.isUnit.inv _
+  · intro n
+    simpa [smul_eq_C_mul, div_eq_mul_inv, mul_comm] using
+      coeFn_bareNormalizedLp (𝕜 := 𝕜) (fun n x ↦ (p n).eval x) w c hmem n
 
 /-- **Completeness of an exact-degree polynomial family** — the specialization of
 `TauCeti.orthogonal_span_range_bareNormalizedLp_eq_bot_of_span_eq_top` that every classical
