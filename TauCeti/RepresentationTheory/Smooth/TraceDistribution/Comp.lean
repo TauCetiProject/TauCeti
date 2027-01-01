@@ -9,7 +9,6 @@ public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Pushforward
 public import TauCeti.RepresentationTheory.Smooth.TraceDistribution
 import TauCeti.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.Smooth.Averaging
-import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Map
 
 /-!
@@ -21,8 +20,8 @@ Let `e : G ≃ₜ* H` be an isomorphism of topological groups, and let `ρ` be a
 
 ## Main results
 
-* `Representation.HasFiniteProjectiveInvariants.comp_continuousMulEquiv`: the restriction of `ρ`
-  along `e` has finite projective invariants.
+* `Representation.HasFiniteProjectiveInvariants.comp`: the restriction of `ρ` along a continuous open
+  homomorphism, for instance along `e`, has finite projective invariants.
 * `Representation.traceDistribution_comp_continuousMulEquiv`: the trace distribution of the
   restriction of `ρ` along `e`.
 
@@ -41,23 +40,28 @@ namespace Representation
 variable {A G H V : Type*} [CommRing A] [Group G] [TopologicalSpace G] [Group H]
   [TopologicalSpace H] [AddCommGroup V] [Module A V] {ρ : Representation A H V}
 
-/-- The restriction along an isomorphism of topological groups of a representation with finite
-projective invariants has finite projective invariants. -/
-instance HasFiniteProjectiveInvariants.comp_continuousMulEquiv [ρ.HasFiniteProjectiveInvariants]
-    (e : G ≃ₜ* H) : HasFiniteProjectiveInvariants (ρ.comp ((e : G ≃* H) : G →* H)) := by
-  have he : IsOpenMap ((e : G ≃* H) : G →* H) := by simpa using e.toHomeomorph.isOpenMap
+/-- The restriction along a continuous open homomorphism of a representation with finite projective
+invariants has finite projective invariants: the image of a compact open subgroup of invertible
+pro-order is again such a subgroup. -/
+theorem HasFiniteProjectiveInvariants.comp [ρ.HasFiniteProjectiveInvariants] {φ : G →* H}
+    (hφ : Continuous φ) (hφo : IsOpenMap φ) : HasFiniteProjectiveInvariants (ρ.comp φ) := by
   have hK (K : OpenSubgroup G) (hK : IsCompact (K : Set G)) (hKA : HasUnitProOrder A K) :
-      IsCompact (K.map ((e : G ≃* H) : G →* H) he : Set H) ∧
-        HasUnitProOrder A (K.map ((e : G ≃* H) : G →* H) he) := by
-    refine ⟨?_, hKA.of_equiv <|
-      e.ofSubgroups (K : Subgroup G) _ (OpenSubgroup.toSubgroup_map _ he K).symm⟩
-    rw [OpenSubgroup.coe_map]
-    exact hK.image e.continuous
+      IsCompact (K.map φ hφo : Set H) ∧
+        HasUnitProOrder A (K.map φ hφo : Subgroup H) := by
+    rw [OpenSubgroup.coe_map, OpenSubgroup.toSubgroup_map]
+    exact ⟨hK.image hφ, hKA.of_surjective (φ.subgroupMap K)
+      ((hφ.comp continuous_subtypeVal).subtype_mk _) (φ.subgroupMap_surjective K)⟩
   refine ⟨fun K hKc hKA ↦ ?_, fun K hKc hKA ↦ ?_⟩ <;>
-    rw [invariants_comp_comp_subtype, ← OpenSubgroup.toSubgroup_map _ he] <;>
+    rw [invariants_comp_comp_subtype, ← OpenSubgroup.toSubgroup_map _ hφo] <;>
     obtain ⟨h₁, h₂⟩ := hK K hKc hKA
   · exact finite_invariants _ h₁ h₂
   · exact projective_invariants _ h₁ h₂
+
+/-- The restriction along an isomorphism of topological groups of a representation with finite
+projective invariants has finite projective invariants. -/
+instance HasFiniteProjectiveInvariants.comp_continuousMulEquiv [ρ.HasFiniteProjectiveInvariants]
+    (e : G ≃ₜ* H) : HasFiniteProjectiveInvariants (ρ.comp ((e : G ≃* H) : G →* H)) :=
+  .comp e.continuous e.toHomeomorph.isOpenMap
 
 variable [IsTopologicalGroup G] [IsTopologicalGroup H] [T2Space G] [T2Space H]
 

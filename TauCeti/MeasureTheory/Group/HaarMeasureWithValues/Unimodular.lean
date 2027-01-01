@@ -12,22 +12,24 @@ import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Real
 import TauCeti.MeasureTheory.Group.ModularCharacter
 
 /-!
-# Haar measures with values on a unimodular group
+# Right invariance of Haar measures with values
 
-Let `G` be a locally compact group which is unimodular, in the sense that the modular character of
-its real Haar measure is trivial. Then every left Haar measure on `G`, with values in any module, is
-right invariant: a compact open set `K` and its translate `K g` have the same volume for the real
-Haar measure, so they consist of the same number of left cosets of a small compact open subgroup.
-Hence the character by which `G` acts on `A`-valued Haar measures is trivial, when it is defined.
+Let `G` be a locally compact group, and let `g` be an element at which the modular character of the
+real Haar measure is trivial. Then right translation by `g` fixes every left Haar measure on `G`,
+with values in any module: a compact open set `K` and its translate `K g` have the same volume for
+the real Haar measure, so they consist of the same number of left cosets of a small compact open
+subgroup. Hence the character by which `G` acts on `A`-valued Haar measures is trivial at `g`, when
+it is defined. If `G` is unimodular, this applies to every `g`, and every left Haar measure is right
+invariant.
 
 A right invariant Haar measure is invariant under inversion.
 
 ## Main results
 
-* `TauCeti.HaarMeasureWithValues.rightTranslation_apply_eq_self_of_modularCharacter_eq_one`: every
-  Haar measure on a unimodular group is right invariant.
+* `TauCeti.HaarMeasureWithValues.rightTranslation_apply_eq_self_of_modularCharacter_eq_one`: right
+  translation by `g` fixes every Haar measure, if the modular character is trivial at `g`.
 * `TauCeti.HaarMeasureWithValues.rightTranslationCharacter_eq_one_of_modularCharacter_eq_one`:
-  on a unimodular group the character of right translation is trivial.
+  in that case the character of right translation is trivial at `g`.
 * `TauCeti.HaarMeasureWithValues.integral_congrLeftₗ_inv`: `∫ f(x⁻¹) dμ = ∫ f(x) dμ` for a right
   invariant `μ`.
 
@@ -45,27 +47,29 @@ namespace TauCeti.HaarMeasureWithValues
 
 variable {A G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
-/-- **Haar measures on a unimodular group are right invariant.** The values may lie in any
-module. -/
+/-- Right translation by an element with trivial modular character fixes every left Haar measure. The
+values may lie in any module. In particular, Haar measures on a unimodular group are right
+invariant. -/
 theorem rightTranslation_apply_eq_self_of_modularCharacter_eq_one [LocallyCompactSpace G]
-    {R : Type*} [Semiring R] [AddCommMonoid A] [Module R A]
-    (hG : (Measure.modularCharacter : G →* ℝ≥0) = 1) (g : G) (μ : HaarMeasureWithValues A G) :
+    {R : Type*} [Semiring R] [AddCommMonoid A] [Module R A] {g : G}
+    (hg : Measure.modularCharacter g = 1) (μ : HaarMeasureWithValues A G) :
     rightTranslation R A G g μ = μ := by
   borelize G
-  have : (Measure.haar : Measure G).IsMulRightInvariant :=
-    Measure.isMulRightInvariant_of_modularCharacter_eq_one_of_regular _ (DFunLike.congr_fun hG)
   ext K
   rw [rightTranslation_apply_apply]
-  exact apply_eq_of_measure_eq Measure.haar μ (measure_smul _ (op g) (K : Set G))
+  refine apply_eq_of_measure_eq Measure.haar μ ?_
+  rw [CompactOpens.coe_smul, ← Set.preimage_smul_inv]
+  simpa [hg] using
+    Measure.measure_preimage_mul_right_eq_modularCharacter_mul_of_regular Measure.haar g⁻¹ (K : Set G)
 
-/-- **Unimodular groups.** If the modular character of `G` is trivial, then so is the character by
-which `G` acts by right translation on the `A`-valued Haar measures. -/
+/-- The character by which `G` acts by right translation on the `A`-valued Haar measures is trivial
+at the elements with trivial modular character. -/
 theorem rightTranslationCharacter_eq_one_of_modularCharacter_eq_one [LocallyCompactSpace G]
     [Semiring A] {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ : Set G)) (h : HasUnitProOrder A U₀)
-    (hG : (Measure.modularCharacter : G →* ℝ≥0) = 1) : rightTranslationCharacter A hU₀ h = 1 := by
-  ext g
+    {g : G} (hg : Measure.modularCharacter g = 1) : rightTranslationCharacter A hU₀ h g = 1 := by
+  ext
   rw [coe_rightTranslationCharacter_apply, ← rightTranslation_apply_apply (R := A),
-    rightTranslation_apply_eq_self_of_modularCharacter_eq_one hG, normalized_apply_self, one_apply,
+    rightTranslation_apply_eq_self_of_modularCharacter_eq_one hg, normalized_apply_self,
     Units.val_one]
 
 /-- A right invariant Haar measure is invariant under inversion. -/

@@ -82,7 +82,8 @@ theorem IsIrreducible.nonempty_smoothDual_equiv_comp_inverseTranspose [ρ.IsAdmi
   have hμ₀ : μ ≠ 0 := fun h ↦ by
     simpa [μ, h] using normalized_apply_self (A := k) (U₀ := K) hKc hKu
   have hμ (g : GL n F) : rightTranslation k k (GL n F) g μ = μ :=
-    rightTranslation_apply_eq_self_of_modularCharacter_eq_one modularCharacter_eq_one g μ
+    rightTranslation_apply_eq_self_of_modularCharacter_eq_one
+      (DFunLike.congr_fun modularCharacter_eq_one g) μ
   have hθμ : μ.pushforward θ = μ :=
     pushforward_eq_self_of_involutive (fun g ↦ by simp [θ]) μ
   refine nonempty_equiv_of_traceDistribution_eq (V := ρ.dual.smoothVectors.toSubmodule) hG hμ₀
