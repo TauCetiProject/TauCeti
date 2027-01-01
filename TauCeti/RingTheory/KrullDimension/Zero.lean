@@ -9,7 +9,9 @@ public import Mathlib.RingTheory.Ideal.Colon
 public import Mathlib.RingTheory.Ideal.MinimalPrime.Localization
 public import Mathlib.RingTheory.KrullDimension.Basic
 public import Mathlib.RingTheory.Spectrum.Prime.RingHom
+public import Mathlib.RingTheory.Spectrum.Prime.Topology
 
+import Mathlib.Topology.InductiveDimension.Classes
 import TauCeti.RingTheory.Ideal.MinimalPrime.Localization
 
 /-!
@@ -33,7 +35,9 @@ residue field of `S`. No hypothesis on `S` is needed in either statement.
 The principal ideal of any element is comaximal with its annihilator modulo the nilradical
 (`TauCeti.span_singleton_sup_nilradical_colon_eq_top`). Over a ring this gives
 `1 = u * a + c` with `c * a` nilpotent, providing the coefficient `c` for stable-range-one
-shortening. The comaximality proof uses `Ideal.exists_mul_pow_mem_of_mem_minimalPrimes`.
+shortening. The comaximality proof uses `Ideal.exists_mul_pow_mem_of_mem_minimalPrimes`. The
+comaximality also shows that the basic open sets of the spectrum are closed
+(`PrimeSpectrum.isClopen_basicOpen_of_krullDimLE_zero`), so the spectrum is totally separated.
 
 For an ideal `I` with `A ⧸ I` zero-dimensional, for instance Artinian, every prime containing `I`
 is minimal over `I` (`Ideal.mem_minimalPrimes_of_krullDimLE_zero_quotient`).
@@ -110,3 +114,34 @@ theorem Ideal.mem_minimalPrimes_of_krullDimLE_zero_quotient {A : Type*} [CommRin
   rw [Ideal.minimalPrimes_eq_comap]
   exact ⟨p.map (Ideal.Quotient.mk I), Ideal.mem_minimalPrimes_of_krullDimLE_zero _,
     Ideal.comap_map_mk hIp⟩
+
+namespace PrimeSpectrum
+
+variable {A : Type*} [CommSemiring A] [Ring.KrullDimLE 0 A]
+
+/-- In the spectrum of a commutative semiring of Krull dimension at most zero, basic open sets are
+closed. -/
+theorem isClopen_basicOpen_of_krullDimLE_zero (a : A) :
+    IsClopen (basicOpen a : Set (PrimeSpectrum A)) := by
+  -- write `1 = b + c` with `b` a multiple of `a` and `c * a` nilpotent: then `a` vanishes exactly
+  -- where `c` does not
+  obtain ⟨b, hb, c, hc, hbc⟩ := Submodule.mem_sup.mp
+    ((Ideal.eq_top_iff_one _).mp (TauCeti.span_singleton_sup_nilradical_colon_eq_top a))
+  have hca : c * a ∈ nilradical A := Ideal.mem_colon_span_singleton.mp hc
+  suffices h : (basicOpen a : Set (PrimeSpectrum A))ᶜ = basicOpen c from
+    ⟨isOpen_compl_iff.mp (h ▸ isOpen_basicOpen), isOpen_basicOpen⟩
+  ext p
+  simp only [Set.mem_compl_iff, SetLike.mem_coe, mem_basicOpen, not_not]
+  refine ⟨fun hap hcp ↦ p.isPrime.ne_top ((Ideal.eq_top_iff_one _).mpr ?_), fun hcp ↦ ?_⟩
+  · exact hbc ▸ add_mem ((Ideal.span_singleton_le_iff_mem _).mpr hap hb) hcp
+  · exact (p.isPrime.mem_or_mem (nilradical_le_prime p.asIdeal hca)).resolve_left hcp
+
+/-- The spectrum of a commutative semiring of Krull dimension at most zero is totally separated. -/
+instance totallySeparatedSpace_of_krullDimLE_zero : TotallySeparatedSpace (PrimeSpectrum A) :=
+  have : ZeroDimensionalSpace (PrimeSpectrum A) :=
+    .of_isTopologicalBasis (by
+      rintro _ ⟨a, rfl⟩
+      exact isClopen_basicOpen_of_krullDimLE_zero a) isTopologicalBasis_basic_opens
+  inferInstance
+
+end PrimeSpectrum

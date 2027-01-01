@@ -29,7 +29,9 @@ components is injective (`ConnectedComponents.mk_injective`). A space that acts 
 totally disconnected space with continuous orbit maps is totally disconnected
 (`TotallyDisconnectedSpace.of_continuous_smul`). More generally an injective family of maps
 into a totally disconnected space with continuous evaluations has a totally disconnected
-parameter space (`TotallyDisconnectedSpace.of_injective_continuous_apply`).
+parameter space (`TotallyDisconnectedSpace.of_injective_continuous_apply`). A space with a
+continuous map to a totally disconnected space whose fibres are totally disconnected is totally
+disconnected (`TotallyDisconnectedSpace.of_isTotallyDisconnected_preimage_singleton`).
 
 The universe lift `ULift X` of a topological space embeds into `X` via `ULift.down`
 (`Topology.IsEmbedding.uliftDown`), so it is totally disconnected when `X` is. Mathlib records the
@@ -107,6 +109,15 @@ theorem ConnectedComponents.mk_injective {X : Type*} [TopologicalSpace X]
     [TotallyDisconnectedSpace X] :
     Function.Injective (ConnectedComponents.mk : X → ConnectedComponents X) := fun x y h ↦ by
   simpa using ConnectedComponents.coe_eq_coe.1 h
+
+/-- **A space that maps continuously to a totally disconnected space with totally disconnected
+fibres is totally disconnected**: a connected subset lies in one fibre. -/
+theorem TotallyDisconnectedSpace.of_isTotallyDisconnected_preimage_singleton {X Y : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] [TotallyDisconnectedSpace Y] {f : X → Y}
+    (hf : Continuous f) (h : ∀ y, IsTotallyDisconnected (f ⁻¹' {y})) :
+    TotallyDisconnectedSpace X :=
+  ⟨fun C _ hC _ hx _ hy ↦ h _ C (fun _ hz ↦ (hC.image f hf.continuousOn).subsingleton
+    (Set.mem_image_of_mem f hz) (Set.mem_image_of_mem f hx)) hC hx hy⟩
 
 /-- An injective family of maps into a totally disconnected space with continuous evaluations
 has a totally disconnected parameter space. -/

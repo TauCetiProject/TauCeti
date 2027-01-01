@@ -33,8 +33,8 @@ It is surjective because `H¹(M, A(Mˢ))` is a torsion group and the torsion of 
 * For a homomorphism `φ : A ⟶ B` that is smooth, `φ(A(M))` is open in `B(M)`, and the points of `B`
   over the separable closure of `K` in `M` are dense in `B(M)`. So every point of `B(M)` is the sum
   of an element of `φ(A(M))` and such a point.
-* If `φ` is an étale homomorphism, a point `P` of `A(Mˢ)` comes from `Kˢ` as soon as `φ(P)` does
-  (`AbelianVariety.pointCoeffMap_mem_range_pointCoeffBaseChange_iff_of_etale`).
+* If `φ` is an unramified homomorphism, a point `P` of `A(Mˢ)` comes from `Kˢ` as soon as `φ(P)`
+  does (`AbelianVariety.pointCoeffMap_mem_range_pointCoeffBaseChange_iff_of_formallyUnramified`).
 * Let `P ∈ A(Mˢ)` be a point such that `g • P - P` comes from `Kˢ` for all `g ∈ G_M`. Averaging over
   the finite orbit of `P` shows that a multiple `n P` with `n ≠ 0` is the sum of a point of `A(M)`
   and one that comes from `Kˢ`. By the first two steps for `φ = [n]` the same holds for `P`.
@@ -125,7 +125,8 @@ theorem exists_sub_basePointCoeff_mem_range (hK : DenseRange (algebraMap K M)) {
     rw [basePointCoeff_apply, Points.map_map]
     exact pointCoeffEquiv_map_mem_range_pointCoeffBaseChange τ
       ((IsScalarTower.toAlgHom K M (SeparableClosure M)).comp (separableClosure K M).val) R
-  refine ⟨Q, (pointCoeffMap_mem_range_pointCoeffBaseChange_iff_of_etale τ (φ := mulBy A n)).1 ?_⟩
+  refine ⟨Q, (pointCoeffMap_mem_range_pointCoeffBaseChange_iff_of_formallyUnramified τ
+    (φ := mulBy A n)).1 ?_⟩
   have key : pointCoeffMap M (mulBy A n) (P - A.basePointCoeff M Q) =
       (n • P - A.basePointCoeff M (Points.mapHom M (mulBy A n) Q +
         Points.map (separableClosure K M).val R)) +
@@ -161,7 +162,7 @@ private theorem exists_cocycle_mem_range {M : Type u} [Field M] [Algebra K M]
       ((c : AbsoluteGaloisGroup M → KerCoeff M (mulBy A n)) g : A.PointCoeff M) :=
     (cocyclesMap1_apply ..).trans (DistribMulActionHom.kerSubtype_apply _ _)
   -- the `n`-torsion of `A(Mˢ)` comes from `Kˢ`
-  obtain ⟨T, hT⟩ := (kerCoeffBaseChange_bijective_of_etale τ).2
+  obtain ⟨T, hT⟩ := (kerCoeffBaseChange_bijective_of_formallyUnramified τ).2
     ((c : AbsoluteGaloisGroup M → KerCoeff M (mulBy A n)) g)
   exact ⟨T, by rw [hd, ← hT, coe_kerCoeffBaseChange]⟩
 
