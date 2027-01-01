@@ -10,7 +10,9 @@ public import Mathlib.NumberTheory.NumberField.CanonicalEmbedding.Basic
 import Mathlib.Algebra.Module.ZLattice.Summable
 import Mathlib.LinearAlgebra.LinearIndependent.BaseChange
 import TauCeti.Algebra.Module.ZLattice.LeastGauge
+import TauCeti.LinearAlgebra.Dimension.Span
 import TauCeti.LinearAlgebra.Dual.Lemmas
+import TauCeti.LinearAlgebra.LinearIndependent.Extraction.Basic
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Basic
 
 /-!
@@ -51,6 +53,11 @@ is finitely generated, and it spans over `ℝ` exactly when `Λ` spans over `K`.
 * `NumberField.mixedEmbedding.linearIndependent_real_mixedEmbedding_mul`: `K`-linear independence of
   vectors in `ι → K` lifts to `ℝ`-linear independence of their scalar multiples by any family in `K`
   with `ℝ`-linearly independent mixed embeddings.
+* `Submodule.mixedEmbedding_mul_mem_mixedImage`: the mixed image is stable under multiplication by
+  `𝓞 K`.
+* `Submodule.exists_linearIndependent_of_finrank_mul_lt_card`: a set with more than
+  `[K : ℚ] * l` vectors of the mixed image independent over `ℝ` contains the images of `l + 1`
+  vectors of the module independent over `K`.
 * `Submodule.discreteTopology_mixedImage_iff`: the mixed image is discrete exactly when the
   module is finitely generated; the instance form takes `[Module.Finite (𝓞 K) Λ]`.
 * `Submodule.span_real_mixedImage_eq_top_iff`: the mixed image spans `ι → mixedSpace K` over `ℝ`
@@ -248,6 +255,12 @@ theorem mixedImage_mono {Λ Λ' : Submodule (𝓞 K) (ι → K)} (h : Λ ≤ Λ'
     Λ.mixedImage ≤ Λ'.mixedImage :=
   fun _ ⟨x, hx, hxy⟩ ↦ ⟨x, h hx, hxy⟩
 
+/-- The mixed image is stable under multiplication by `𝓞 K`, stated on preimages: the mixed
+embedding of an integral multiple of a vector of `Λ` lies in `Λ.mixedImage`. -/
+theorem mixedEmbedding_mul_mem_mixedImage {Λ : Submodule (𝓞 K) (ι → K)} (a : 𝓞 K) {x : ι → K}
+    (hx : x ∈ Λ) : (fun i ↦ mixedEmbedding K ((a : K) * x i)) ∈ Λ.mixedImage :=
+  mem_mixedImage.2 ⟨a • x, Λ.smul_mem a hx, by ext1 i; simp [Algebra.smul_def]⟩
+
 variable [NumberField K]
 
 /-- The `ℤ`-linear equivalence between an `𝓞 K`-submodule `Λ` of `ι → K` and its mixed image,
@@ -270,6 +283,26 @@ theorem finite_setOf_gauge_le (Λ : Submodule (𝓞 K) (ι → K)) [DiscreteTopo
   ((ZLattice.finite_setOf_gauge_le Λ.mixedImage hB hBa r).preimage
     (Function.Injective.piMap fun _ ↦ mixedEmbedding_injective K).injOn).subset
       fun x hx ↦ ⟨mem_mixedImage.2 ⟨x, hx.1, rfl⟩, hx.2⟩
+
+/-- If a set contains more than `[K : ℚ] * l` vectors of `Λ.mixedImage` independent over `ℝ`, then
+it contains the images of `l + 1` vectors of `Λ` independent over `K`: the preimages span more than
+`l` dimensions over `K`. -/
+theorem exists_linearIndependent_of_finrank_mul_lt_card {Λ : Submodule (𝓞 K) (ι → K)} {κ : Type*}
+    [Fintype κ] {l : ℕ} (hl : finrank ℚ K * l < Fintype.card κ) {v : κ → ι → mixedSpace K}
+    (hv : LinearIndependent ℝ v) {s : Set (ι → mixedSpace K)}
+    (hvs : ∀ k, v k ∈ Λ.mixedImage ∧ v k ∈ s) :
+    ∃ x : Fin (l + 1) → ι → K, LinearIndependent K x ∧
+      ∀ k, x k ∈ Λ ∧ (fun j ↦ mixedEmbedding K (x k j)) ∈ s := by
+  choose u huΛ hu using fun k ↦ mem_mixedImage.1 (hvs k).1
+  let f : (ι → K) →ₗ[ℚ] ι → mixedSpace K :=
+    LinearMap.piMap fun _ ↦ (mixedEmbedding K).toRatAlgHom.toLinearMap
+  have huv : f ∘ u = v := funext hu
+  have hcard := LinearIndependent.card_le_finrank_mul (K := K) (f := f) (u := u) (huv ▸ hv)
+  obtain ⟨x, hx, hxu⟩ := (le_rank_span_iff_exists_linearIndependent (n := l + 1)).1 <| by
+    rw [Nat.cast_succ, Cardinal.natCast_add_one_le_iff]
+    exact lt_rank_of_lt_finrank (lt_of_mul_lt_mul_left (hl.trans_le hcard) (Nat.zero_le _))
+  choose i hi using hxu
+  exact ⟨x, hx, fun k ↦ hi k ▸ ⟨huΛ _, (hu _).symm ▸ (hvs _).2⟩⟩
 
 section Finite
 

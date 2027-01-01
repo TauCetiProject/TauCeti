@@ -10,9 +10,11 @@ public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.ModuleCovolume
 public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.ReducedBasis
 import Mathlib.Analysis.Convex.Measure
 import TauCeti.Algebra.Module.Torsion.Basic
+import TauCeti.Algebra.Order.Module.Pointwise
 import TauCeti.Analysis.Convex.Gauge.StarConvex
 import TauCeti.Analysis.Convex.Topology
 import TauCeti.Analysis.LocallyConvex.Absorbent
+import TauCeti.LinearAlgebra.Dimension.Span
 import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.NumberTheory.GeometryOfNumbers.MinkowskiSecond
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Basic
@@ -190,24 +192,14 @@ theorem successiveMinimum_le {B : Set (ι → mixedSpace K)} {t : ℝ} (ht : 0 <
     successiveMinimum Λ B l ≤ t :=
   csInf_le ⟨0, fun _ hs ↦ hs.1.le⟩ ⟨ht, x, hx, fun k ↦ ⟨hxΛ k, hxB k⟩⟩
 
-/-- A set whose `K`-span has rank greater than `l`, possibly infinite, contains `l + 1` vectors
-independent over `K`. -/
-private theorem exists_linearIndependent_of_lt_rank_span {s : Set (ι → K)}
-    (hl : (l : Cardinal) < Module.rank K (span K s)) :
-    ∃ x : Fin (l + 1) → ι → K, LinearIndependent K x ∧ ∀ k, x k ∈ s := by
-  obtain ⟨b, hbs, hbspan, hb⟩ := exists_linearIndependent K s
-  rw [← hbspan, rank_span_set hb, ← Cardinal.natCast_add_one_le_iff, ← Nat.cast_succ,
-    ← Cardinal.lift_mk_fin, ← Cardinal.lift_uzero (Cardinal.mk b), Cardinal.lift_mk_le'] at hl
-  obtain ⟨e⟩ := hl
-  exact ⟨_, hb.comp _ e.injective, fun k ↦ hbs (e k).property⟩
-
 /-- If the mixed embeddings of a set of module points lie in a positive dilate `t • B` and the
 cardinal rank of their `K`-span exceeds `l`, the `l`-th successive minimum is at most `t`. -/
 theorem successiveMinimum_le_of_lt_rank_span {B : Set (ι → mixedSpace K)} {t : ℝ}
     (ht : 0 < t) {s : Set (ι → K)}
     (hsΛ : s ⊆ Λ) (hsB : ∀ x ∈ s, (fun j ↦ mixedEmbedding K (x j)) ∈ t • B)
     (hl : (l : Cardinal) < Module.rank K (span K s)) : successiveMinimum Λ B l ≤ t := by
-  obtain ⟨x, hx, hxs⟩ := exists_linearIndependent_of_lt_rank_span hl
+  obtain ⟨x, hx, hxs⟩ := (le_rank_span_iff_exists_linearIndependent (n := l + 1)).1
+    (by rwa [Nat.cast_succ, Cardinal.natCast_add_one_le_iff])
   exact successiveMinimum_le ht hx (fun k ↦ hsΛ (hxs k)) fun k ↦ hsB _ (hxs k)
 
 /-- Dilating `B` by `c > 0` divides every successive minimum over `K` by `c`. -/
@@ -228,8 +220,7 @@ theorem successiveMinimum_of_rank_span_le (B : Set (ι → mixedSpace K))
   rw [successiveMinimum_def]
   refine (congrArg sInf (Set.eq_empty_of_forall_notMem ?_)).trans Real.sInf_empty
   rintro t ⟨-, x, hx, hxΛ⟩
-  have h : ((l + 1 : ℕ) : Cardinal) ≤ Module.rank K (span K (Λ : Set (ι → K))) :=
-    le_rank_iff.2 ⟨fun k ↦ ⟨x k, subset_span (hxΛ k).1⟩, .of_comp (Submodule.subtype _) hx⟩
+  have h := le_rank_span_iff_exists_linearIndependent.2 ⟨x, hx, fun k ↦ (hxΛ k).1⟩
   exact absurd (Nat.cast_le.1 (h.trans hl)) (Nat.not_succ_le_self l)
 
 /-- From the dimension of the `K`-span of `Λ` on, the successive minima over `K` vanish, if this
@@ -274,7 +265,8 @@ theorem exists_pos_linearIndependent_mem_smul {B : Set (ι → mixedSpace K)} (h
     (hl : (l : Cardinal) < Module.rank K (span K (Λ : Set (ι → K)))) :
     ∃ t : ℝ, 0 < t ∧ ∃ x : Fin (l + 1) → ι → K, LinearIndependent K x ∧
       ∀ k, x k ∈ Λ ∧ (fun j ↦ mixedEmbedding K (x k j)) ∈ t • B := by
-  obtain ⟨x, hx, hxΛ⟩ := exists_linearIndependent_of_lt_rank_span hl
+  obtain ⟨x, hx, hxΛ⟩ := (le_rank_span_iff_exists_linearIndependent (n := l + 1)).1
+    (by rwa [Nat.cast_succ, Cardinal.natCast_add_one_le_iff])
   obtain ⟨t, ht, hxB⟩ := hB.exists_pos_forall_mem_smul fun k j ↦ mixedEmbedding K (x k j)
   exact ⟨t, ht, x, hx, fun k ↦ ⟨hxΛ k, hxB k⟩⟩
 
@@ -355,18 +347,6 @@ theorem span_setOf_mem_eq_span_image {B : Set (ι → mixedSpace K)} (hBs : Star
     exact (finrank_span_eq_card (hx.comp _ Subtype.val_injective)).trans
       (Fintype.card_fin_lt_of_le (finrank_le_of_rank_le hU))
   exact (eq_of_le_of_finrank_eq hle hdim).symm
-
-/-- If a dilate `t • B` with `0 ≤ t` contains a nonzero vector, then `0 < t`. -/
-private theorem pos_of_mem_smul {E : Type*} [AddCommGroup E] [Module ℝ E] {B : Set E} {t : ℝ}
-    (ht : 0 ≤ t) {v : E} (hv : v ≠ 0) (h : v ∈ t • B) : 0 < t := by
-  refine ht.lt_of_ne' ?_
-  rintro rfl
-  exact hv (Set.zero_smul_set_subset _ h)
-
-/-- The mixed embedding of an integral multiple of a vector of `Λ` lies in the mixed image. -/
-private theorem mixedEmbedding_mul_mem_mixedImage (a : 𝓞 K) {x : ι → K} (hx : x ∈ Λ) :
-    (fun i ↦ mixedEmbedding K ((a : K) * x i)) ∈ Λ.mixedImage :=
-  mem_mixedImage.2 ⟨a • x, Λ.smul_mem a hx, by ext1 i; simp [Algebra.smul_def]⟩
 
 variable [NumberField K]
 
@@ -527,41 +507,9 @@ theorem finrank_span_setOf_mem [Finite ι] [DiscreteTopology Λ.mixedImage]
   rw [Fin.card_filter_val_lt, min_eq_right]
   exact le_of_le_of_eq (finrank_mono (span_mono fun _ hx ↦ hx.1)) hn
 
-/-- If `t • B` contains more than `[K : ℚ] * l` vectors of `Λ.mixedImage` independent over `ℝ`, then
-it contains the images of `l + 1` vectors of `Λ` independent over `K`: the preimages span more than
-`l` dimensions over `K`. -/
-private theorem exists_linearIndependent_of_lt_card {B : Set (ι → mixedSpace K)} {t : ℝ} {m : ℕ}
-    (hm : finrank ℚ K * l < m) {v : Fin m → ι → mixedSpace K} (hv : LinearIndependent ℝ v)
-    (hvB : ∀ k, v k ∈ Λ.mixedImage ∧ v k ∈ t • B) :
-    ∃ x : Fin (l + 1) → ι → K, LinearIndependent K x ∧
-      ∀ k, x k ∈ Λ ∧ (fun j ↦ mixedEmbedding K (x k j)) ∈ t • B := by
-  choose u huΛ hu using fun k ↦ mem_mixedImage.1 (hvB k).1
-  let f : (ι → K) →ₗ[ℚ] ι → mixedSpace K :=
-    LinearMap.piMap fun _ ↦ (mixedEmbedding K).toRatAlgHom.toLinearMap
-  have huv : f ∘ u = v := funext hu
-  have hu' : LinearIndependent ℚ u := .of_comp f (huv ▸ hv.restrict_scalars' ℚ)
-  have := FiniteDimensional.span_of_finite K (Set.finite_range u)
-  have : Module.Finite ℚ (span K (Set.range u)) := .trans K _
-  have hspan : LinearIndependent ℚ
-      fun k ↦ (⟨u k, subset_span ⟨k, rfl⟩⟩ : span K (Set.range u)) :=
-    .of_comp ((span K (Set.range u)).subtype.restrictScalars ℚ) hu'
-  have hcard := hspan.fintype_card_le_finrank
-  rw [Fintype.card_fin, ← finrank_mul_finrank ℚ K] at hcard
-  obtain ⟨x, hx, hxu⟩ := exists_linearIndependent_of_lt_rank_span
-    (lt_rank_of_lt_finrank (lt_of_mul_lt_mul_left (hm.trans_le hcard) (Nat.zero_le _)))
-  choose i hi using hxu
-  exact ⟨x, hx, fun k ↦ hi k ▸ ⟨huΛ _, (hu _).symm ▸ (hvB _).2⟩⟩
-
 variable [Fintype ι]
 
 section Lattice
-
-open scoped Classical in
-private theorem successiveMinNat_nonneg (L : Submodule ℤ (ι → mixedSpace K))
-    (B : ConvexBody (ι → mixedSpace K)) (i : ℕ) : 0 ≤ ZLattice.successiveMinNat L B i := by
-  rcases lt_or_ge i (finrank ℝ (ι → mixedSpace K)) with h | h
-  · exact (ZLattice.successiveMinNat_of_lt L B h).symm ▸ ZLattice.successiveMin_nonneg _ _ _
-  · exact (ZLattice.successiveMinNat_of_le L B h).ge
 
 open scoped Classical in
 /-- **The real minima are at most the minima over `K`**: below the dimension of the `K`-span of `Λ`,
@@ -594,7 +542,7 @@ theorem successiveMinimum_le_successiveMin_mixedImage {B : ConvexBody (ι → mi
     successiveMinimum Λ B l ≤ ZLattice.successiveMinNat Λ.mixedImage B (finrank ℚ K * l) := by
   rcases le_or_gt (finrank K (span K (Λ : Set (ι → K)))) l with hl | hl
   · rw [successiveMinimum_of_finrank_span_le _ hl]
-    exact successiveMinNat_nonneg _ _ _
+    exact ZLattice.successiveMinNat_nonneg _ _ _
   have hdl : finrank ℚ K * l < finrank ℝ (ι → mixedSpace K) := by
     rw [mixedEmbedding.finrank_pi]
     exact Nat.mul_lt_mul_of_pos_left
@@ -616,9 +564,10 @@ theorem successiveMinimum_le_successiveMin_mixedImage {B : ConvexBody (ι → mi
     exact ⟨t, ht.le, w, (linearIndependent_real_mixedEmbedding_mul
       (linearIndependent_real_mixedEmbedding_reducedIntegralBasis K) hx).comp e he,
       fun m ↦ ⟨mixedEmbedding_mul_mem_mixedImage _ (hxΛ _), hwB m⟩⟩
-  · obtain ⟨x, hx, hxB⟩ := exists_linearIndependent_of_lt_card (Nat.lt_succ_self _) hv hvB
-    exact successiveMinimum_le (pos_of_mem_smul ht (hv.ne_zero 0) (hvB 0).2) hx (fun k ↦ (hxB k).1)
-      fun k ↦ (hxB k).2
+  · obtain ⟨x, hx, hxB⟩ := exists_linearIndependent_of_finrank_mul_lt_card
+      ((Nat.lt_succ_self _).trans_eq (Fintype.card_fin _).symm) hv hvB
+    exact successiveMinimum_le (Set.pos_of_mem_smul_set_of_ne_zero ht (hvB 0).2 (hv.ne_zero 0)) hx
+      (fun k ↦ (hxB k).1) fun k ↦ (hxB k).2
 
 open scoped Classical in
 /-- **Bombieri–Gubler Remark C.2.10**: the zeroth successive minimum over `K` equals the zeroth real
@@ -643,7 +592,7 @@ theorem successiveMinimum_zero_eq_successiveMin_mixedImage (Λ : Submodule (𝓞
       fun k ↦ ⟨mem_mixedImage.2 ⟨x k, (hxB k).1, rfl⟩, (hxB k).2⟩⟩
   · rintro ⟨ht, v, hv, hvB⟩
     choose u huΛ hu using fun m ↦ mem_mixedImage.1 (hvB m).1
-    refine ⟨pos_of_mem_smul ht (hv.ne_zero 0) (hvB 0).2, u,
+    refine ⟨Set.pos_of_mem_smul_set_of_ne_zero ht (hvB 0).2 (hv.ne_zero 0), u,
       (linearIndependent_unique_iff (ι := Fin 1)).2 fun h ↦ ?_,
       fun k ↦ ⟨huΛ k, hu k ▸ (hvB k).2⟩⟩
     refine hv.ne_zero 0 ((hu 0).symm.trans (funext fun j ↦ ?_))
@@ -677,10 +626,10 @@ theorem successiveMin_mixedImage_le_mul (Λ : Submodule (𝓞 K) (ι → K))
     rw [ZLattice.successiveMin_def]
     refine (congrArg sInf (Set.eq_empty_of_forall_notMem ?_)).trans Real.sInf_empty
     rintro t ⟨ht, v, hv, hvB⟩
-    refine hne ⟨t, pos_of_mem_smul ht (hv.ne_zero 0) (hvB 0).2,
-      exists_linearIndependent_of_lt_card ?_ hv hvB⟩
-    exact (Nat.mul_lt_mul_of_pos_left (Nat.lt_succ_self l) finrank_pos).trans_eq
-      (Nat.sub_add_cancel hd_pos).symm
+    refine hne ⟨t, Set.pos_of_mem_smul_set_of_ne_zero ht (hvB 0).2 (hv.ne_zero 0),
+      exists_linearIndependent_of_finrank_mul_lt_card ?_ hv hvB⟩
+    rw [Fintype.card_fin, Nat.sub_add_cancel hd_pos]
+    exact Nat.mul_lt_mul_of_pos_left (Nat.lt_succ_self l) finrank_pos
   rw [← div_le_iff₀' hcK, successiveMinimum_def]
   refine le_csInf hne fun t ⟨ht, v, hv, hvΛB⟩ ↦ ?_
   rw [div_le_iff₀' hcK]

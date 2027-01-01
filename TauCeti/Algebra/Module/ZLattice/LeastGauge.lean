@@ -21,6 +21,8 @@ has a member of least gauge. The set `K` need not be convex, star-shaped or symm
 
 ## Main results
 
+* `ZLattice.finite_setOf_exists_mem_smul`: a discrete lattice has finitely many vectors in the
+  dilates of a relatively compact set by factors in a bounded interval `[0, r]`.
 * `ZLattice.finite_setOf_gauge_le`: a discrete lattice has finitely many vectors of bounded gauge
   with respect to a relatively compact absorbent set.
 * `ZLattice.exists_mem_forall_gauge_le`: every nonempty set of vectors of a discrete lattice has a
@@ -41,18 +43,27 @@ section TopologicalVectorSpace
 variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
   [ContinuousSMul ℝ E] {K : Set E}
 
+/-- Only finitely many vectors of a discrete lattice lie in the dilates `b • K` with `0 ≤ b ≤ r` of
+a relatively compact set `K`. The set `K` need not be star-shaped, so these dilates need not lie in
+`r • K`. -/
+theorem finite_setOf_exists_mem_smul (L : Submodule ℤ E) [DiscreteTopology L]
+    (hK : IsCompact (closure K)) (r : ℝ) :
+    {x : E | x ∈ L ∧ ∃ b ∈ Set.Icc 0 r, x ∈ b • K}.Finite := by
+  -- The set lies in the compact set `[0, r] • closure K`.
+  refine ((L.toAddSubgroup.finite_preimage_coe_of_isCompact
+    ((isCompact_Icc (a := 0) (b := r)).smul_set hK)).image Subtype.val).subset ?_
+  rintro x ⟨hxL, b, hb, hxb⟩
+  exact ⟨⟨x, hxL⟩, Set.smul_subset_smul_left subset_closure (Set.smul_set_subset_smul hb hxb), rfl⟩
+
 /-- Only finitely many vectors of a discrete lattice have gauge at most `r` and lie in some positive
 dilate of a relatively compact set `K`. Vectors in no positive dilate have gauge `sInf ∅ = 0`. -/
 private theorem finite_setOf_mem_smul_and_gauge_le (L : Submodule ℤ E) [DiscreteTopology L]
     (hK : IsCompact (closure K)) (r : ℝ) :
     {x : E | x ∈ L ∧ {b : ℝ | 0 < b ∧ x ∈ b • K}.Nonempty ∧ gauge K x ≤ r}.Finite := by
-  -- The set lies in the compact set `[0, r + 1] • closure K`.
-  refine ((L.toAddSubgroup.finite_preimage_coe_of_isCompact
-    ((isCompact_Icc (a := 0) (b := r + 1)).smul_set hK)).image Subtype.val).subset ?_
+  refine (finite_setOf_exists_mem_smul L hK (r + 1)).subset ?_
   rintro x ⟨hxL, hne, hx⟩
   obtain ⟨b, ⟨hb₀, hxb⟩, hb⟩ := exists_lt_of_csInf_lt hne (hx.trans_lt (lt_add_one r))
-  exact ⟨⟨x, hxL⟩, Set.smul_subset_smul_left subset_closure
-    (Set.smul_set_subset_smul (Set.mem_Icc.2 ⟨hb₀.le, hb.le⟩) hxb), rfl⟩
+  exact ⟨hxL, b, ⟨hb₀.le, hb.le⟩, hxb⟩
 
 /-- **Gauge sublevels of a lattice are finite.** For a discrete `ℤ`-submodule `L` of a real
 topological vector space `E` and a relatively compact absorbent set `K`, only finitely many vectors

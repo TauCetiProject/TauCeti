@@ -293,6 +293,13 @@ theorem successiveMinNat_of_le (L : Submodule ℤ E) (K : ConvexBody E) {i : ℕ
     (hi : finrank ℝ E ≤ i) : successiveMinNat L K i = 0 :=
   dite_eq_right hi.not_gt
 
+/-- The natural-index extension of the successive minima is nonnegative at every index. -/
+theorem successiveMinNat_nonneg (L : Submodule ℤ E) (K : ConvexBody E) (i : ℕ) :
+    0 ≤ successiveMinNat L K i := by
+  rcases lt_or_ge i (finrank ℝ E) with hi | hi
+  · exact (successiveMin_nonneg L K _).trans_eq (successiveMinNat_of_lt L K hi).symm
+  · exact (successiveMinNat_of_le L K hi).ge
+
 /-- The natural-index extension of the successive minima is the foundational successive minimum
 `MeasureTheory.successiveMin` at every index: below the dimension by
 `MeasureTheory.coe_successiveMin`, and beyond it both sides vanish. -/
