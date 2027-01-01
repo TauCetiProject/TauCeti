@@ -35,6 +35,7 @@ or `DQ` is needed, which is what lets semiconcavity alone bound the divergence o
 
 * `TauCeti.toDual_symm_hadamardFactor_eq_intervalIntegral`: the Riesz representative of the
   Hadamard factor is the average of the gradient along the segment.
+* `TauCeti.hasFDerivAt_toDual_symm_hadamardFactor`: the derivative of the averaged gradient.
 * `ConvexOn.trace_fderiv_toDual_symm_hadamardFactor_le`: the one-sided divergence bound.
 
 ## Provenance
@@ -61,7 +62,7 @@ noncomputable section
 open Set InnerProductSpace Laplacian ContinuousLinearMap
 open scoped Gradient
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
 
 /-- **The Hadamard factor as an averaged gradient.** The Riesz representative of
 `hadamardFactor H a b` is the average `∫₀¹ ∇H((1 - t) a + t b) dt` of the gradient of `H` along the
@@ -74,61 +75,63 @@ theorem TauCeti.toDual_symm_hadamardFactor_eq_intervalIntegral (H : E → ℝ) (
     ← LinearIsometryEquiv.coe_toLinearIsometry]
   exact ((toDual ℝ E).symm.toLinearIsometry.intervalIntegral_comp_comm _).symm
 
-/-- The divergence bound of `ConvexOn.trace_fderiv_toDual_symm_hadamardFactor_le` when `P` and
-`Q` are `C¹` near `x`, where the field can be differentiated under the integral sign. -/
-private theorem trace_fderiv_toDual_symm_hadamardFactor_le_of_contDiffAt {H : E → ℝ} {s : Set E}
-    (hconv : ConvexOn ℝ s H) (hH : ContDiff ℝ 2 H) {P Q : E → E} {x : E}
-    (hP : ContDiffAt ℝ 1 P x) (hQ : ContDiffAt ℝ 1 Q x)
-    (hs : segment ℝ (Q x) (P x) ⊆ interior s) {c M : ℝ} (hc : 0 ≤ c)
-    (hPc : ∀ v, ⟪v, fderiv ℝ P x v⟫_ℝ ≤ c * ‖v‖ ^ 2)
-    (hQc : ∀ v, ⟪v, fderiv ℝ Q x v⟫_ℝ ≤ c * ‖v‖ ^ 2)
-    (hM : ∀ z ∈ segment ℝ (Q x) (P x), Δ H z ≤ M) :
-    LinearMap.trace ℝ E (fderiv ℝ (fun y ↦ (toDual ℝ E).symm (hadamardFactor H (Q y) (P y))) x :
-      E →ₗ[ℝ] E) ≤ c * M := by
+/-- **The derivative of an averaged gradient.** If `H` is `C²` and `P Q : E → E` are
+differentiable at `x`, the vector field `y ↦ ∫₀¹ ∇H((1 - t) Q y + t P y) dt`, the Riesz
+representative of `hadamardFactor H (Q y) (P y)`, has derivative
+`∫₀¹ D²H(z_t) ∘ ((1 - t) DQ(x) + t DP(x)) dt` at `x`, where `z_t = (1 - t) Q x + t P x`. -/
+theorem TauCeti.hasFDerivAt_toDual_symm_hadamardFactor {H : E → ℝ} (hH : ContDiff ℝ 2 H)
+    {P Q : E → E} {x : E} (hP : DifferentiableAt ℝ P x) (hQ : DifferentiableAt ℝ Q x) :
+    HasFDerivAt (fun y ↦ (toDual ℝ E).symm (hadamardFactor H (Q y) (P y)))
+      (∫ t in (0 : ℝ)..1, fderiv ℝ (∇ H) ((1 - t) • Q x + t • P x) ∘L
+        ((1 - t) • fderiv ℝ Q x + t • fderiv ℝ P x)) x := by
   have hg : ContDiff ℝ 1 (∇ H) := hH.gradient_right (m := 1) (by norm_num)
-  -- The field is the average of `∇ H` along the segment from `Q y` to `P y`.
-  have hb : (fun y ↦ (toDual ℝ E).symm (hadamardFactor H (Q y) (P y))) =
-      fun y ↦ ∫ t in (0 : ℝ)..1, ∇ H ((1 - t) • Q y + t • P y) :=
-    funext fun y ↦ TauCeti.toDual_symm_hadamardFactor_eq_intervalIntegral H (Q y) (P y)
-  -- Differentiate under the integral sign, on a neighbourhood where `P` and `Q` are `C¹`.
-  obtain ⟨u, hu, hPu⟩ := hP.contDiffOn (m := 1) le_rfl (by simp)
-  obtain ⟨u', hu', hQu⟩ := hQ.contDiffOn (m := 1) le_rfl (by simp)
-  have hPu' : ContDiffOn ℝ 1 (fun p : E × ℝ ↦ P p.1) ((u ∩ u') ×ˢ uIcc 0 1) :=
-    (hPu.mono inter_subset_left).comp contDiff_fst.contDiffOn fun p hp ↦ hp.1
-  have hQu' : ContDiffOn ℝ 1 (fun p : E × ℝ ↦ Q p.1) ((u ∩ u') ×ˢ uIcc 0 1) :=
-    (hQu.mono inter_subset_right).comp contDiff_fst.contDiffOn fun p hp ↦ hp.1
-  have hder := intervalIntegral.hasFDerivAt_integral_of_contDiffOn (μ := MeasureTheory.volume)
-    (f := fun y t ↦ ∇ H ((1 - t) • Q y + t • P y)) (x₀ := x) (Filter.inter_mem hu hu')
-    (hg.comp_contDiffOn (((contDiffOn_const.sub contDiffOn_snd).smul hQu').add
-      (contDiffOn_snd.smul hPu')))
-  set A : ℝ → E →L[ℝ] E := fun t ↦ fderiv ℝ (∇ H) ((1 - t) • Q x + t • P x) ∘L
-    ((1 - t) • fderiv ℝ Q x + t • fderiv ℝ P x)
-  have hA (t : ℝ) : fderiv ℝ (fun y ↦ ∇ H ((1 - t) • Q y + t • P y)) x = A t :=
-    ((hg.differentiable one_ne_zero _).hasFDerivAt.comp x
-      (((hQ.differentiableAt one_ne_zero).hasFDerivAt.const_smul (1 - t)).add
-        ((hP.differentiableAt one_ne_zero).hasFDerivAt.const_smul t))).fderiv
-  have hAc : Continuous A := by
-    have := hH.continuous_fderiv_gradient (by norm_num)
-    fun_prop
-  have htr (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : TauCeti.traceCLM ℝ E (A t) ≤ c * M := by
-    have hseg : (1 - t) • Q x + t • P x ∈ segment ℝ (Q x) (P x) :=
-      ⟨1 - t, t, by linarith [ht.2], ht.1, by ring, rfl⟩
-    have hq (v : E) :
-        ⟪v, ((1 - t) • fderiv ℝ Q x + t • fderiv ℝ P x) v⟫_ℝ ≤ c * ‖v‖ ^ 2 := by
-      simp only [add_apply, smul_apply, inner_add_right, real_inner_smul_right]
-      nlinarith [mul_nonneg (sub_nonneg.2 ht.2) (sub_nonneg.2 (hQc v)),
-        mul_nonneg ht.1 (sub_nonneg.2 (hPc v))]
-    rw [TauCeti.traceCLM_apply]
-    exact (hconv.trace_fderiv_gradient_comp_le (mem_interior_iff_mem_nhds.1 (hs hseg))
-      (.of_forall (hH.differentiable (by norm_num))) (hg.differentiable one_ne_zero _) hq).trans
-      (mul_le_mul_of_nonneg_left (hM _ hseg) hc)
-  rw [hb, hder.fderiv, intervalIntegral.integral_congr fun t _ ↦ hA t, ← TauCeti.traceCLM_apply,
-    ← (TauCeti.traceCLM ℝ E).intervalIntegral_comp_comm (hAc.intervalIntegrable 0 1)]
-  calc ∫ t in (0 : ℝ)..1, TauCeti.traceCLM ℝ E (A t) ≤ ∫ _ in (0 : ℝ)..1, c * M :=
-        intervalIntegral.integral_mono_on zero_le_one
-          (((TauCeti.traceCLM ℝ E).continuous.comp hAc).intervalIntegrable 0 1)
-          intervalIntegrable_const htr
-    _ = c * M := by simp
+  -- The field is `K (Q y, P y)` for a map `K` differentiable at `(Q x, P x)`, so its derivative
+  -- at `x` only depends on the first-order jets of `P` and `Q` at `x`. We compute it for their
+  -- affine approximations `P'` and `Q'` by differentiating under the integral sign in `E`: in
+  -- `E × E` the integrand would take values in `E × E →L[ℝ] E`, where Mathlib's two topologies
+  -- are not reducibly equal and `IntervalIntegrable` cannot be stated.
+  set K : E × E → E := fun p ↦ (toDual ℝ E).symm (hadamardFactor H p.1 p.2)
+  have hK : DifferentiableAt ℝ K (Q x, P x) :=
+    ((toDual ℝ E).symm.contDiff.comp (ContDiff.contDiff_hadamardFactor_uncurry_of_succ 1 H
+      (by simpa [one_add_one_eq_two] using hH))).differentiable one_ne_zero _
+  set P' : E → E := fun y ↦ P x + fderiv ℝ P x (y - x)
+  set Q' : E → E := fun y ↦ Q x + fderiv ℝ Q x (y - x)
+  have hP' : HasFDerivAt P' (fderiv ℝ P x) x := by
+    simpa [P'] using ((fderiv ℝ P x).hasFDerivAt.comp x ((hasFDerivAt_id x).sub_const x)).const_add
+      (P x)
+  have hQ' : HasFDerivAt Q' (fderiv ℝ Q x) x := by
+    simpa [Q'] using ((fderiv ℝ Q x).hasFDerivAt.comp x ((hasFDerivAt_id x).sub_const x)).const_add
+      (Q x)
+  have hP'x : P' x = P x := by simp [P']
+  have hQ'x : Q' x = Q x := by simp [Q']
+  have hA (t : ℝ) : fderiv ℝ (fun y ↦ ∇ H ((1 - t) • Q' y + t • P' y)) x =
+      fderiv ℝ (∇ H) ((1 - t) • Q x + t • P x) ∘L ((1 - t) • fderiv ℝ Q x + t • fderiv ℝ P x) := by
+    have := (hg.differentiable one_ne_zero _).hasFDerivAt.comp x
+      ((hQ'.fun_const_smul (1 - t)).fun_add (hP'.fun_const_smul t))
+    rw [hP'x, hQ'x] at this
+    exact this.fderiv
+  have haff : HasFDerivAt (fun y ↦ K (Q' y, P' y)) (∫ t in (0 : ℝ)..1,
+      fderiv ℝ (∇ H) ((1 - t) • Q x + t • P x) ∘L
+        ((1 - t) • fderiv ℝ Q x + t • fderiv ℝ P x)) x := by
+    have hf : ContDiffOn ℝ 1 (Function.uncurry fun (y : E) (t : ℝ) ↦
+        ∇ H ((1 - t) • Q' y + t • P' y)) (univ ×ˢ uIcc 0 1) :=
+      (hg.comp (by fun_prop : ContDiff ℝ 1 fun q : E × ℝ ↦
+        (1 - q.2) • Q' q.1 + q.2 • P' q.1)).contDiffOn
+    have := intervalIntegral.hasFDerivAt_integral_of_contDiffOn (μ := MeasureTheory.volume)
+      (x₀ := x) Filter.univ_mem hf
+    rw [intervalIntegral.integral_congr fun t _ ↦ hA t] at this
+    exact this.congr_of_eventuallyEq (.of_forall fun y ↦
+      TauCeti.toDual_symm_hadamardFactor_eq_intervalIntegral H (Q' y) (P' y))
+  have h₁ := hK.hasFDerivAt.comp x (hQ.hasFDerivAt.prodMk hP.hasFDerivAt)
+  have h₂ := (show DifferentiableAt ℝ K (Q' x, P' x) by rwa [hQ'x, hP'x]).hasFDerivAt.comp x
+    (hQ'.prodMk hP')
+  rw [hQ'x, hP'x] at h₂
+  rw [h₂.unique haff] at h₁
+  exact h₁
+
+section FiniteDimensional
+
+variable [FiniteDimensional ℝ E]
 
 /-- **The one-sided divergence bound for an averaged gradient.** Let `H` be `C²` and convex on a
 set `s` whose interior contains the segment from `Q x` to `P x`, and let `P Q : E → E` be
@@ -145,30 +148,31 @@ theorem ConvexOn.trace_fderiv_toDual_symm_hadamardFactor_le {H : E → ℝ} {s :
     (hM : ∀ z ∈ segment ℝ (Q x) (P x), Δ H z ≤ M) :
     LinearMap.trace ℝ E (fderiv ℝ (fun y ↦ (toDual ℝ E).symm (hadamardFactor H (Q y) (P y))) x :
       E →ₗ[ℝ] E) ≤ c * M := by
-  -- The field is `K (Q y, P y)` for a map `K` differentiable at `(Q x, P x)`, so its derivative
-  -- at `x` only depends on the first-order jets of `P` and `Q` at `x`; replace them by their
-  -- affine approximations `P'` and `Q'`, which are `C¹`.
-  set K : E × E → E := fun p ↦ (toDual ℝ E).symm (hadamardFactor H p.1 p.2)
-  have hK : DifferentiableAt ℝ K (Q x, P x) :=
-    ((toDual ℝ E).symm.contDiff.comp (ContDiff.contDiff_hadamardFactor_uncurry_of_succ 1 H
-      (by simpa [one_add_one_eq_two] using hH))).differentiable one_ne_zero _
-  set P' : E → E := fun y ↦ P x + fderiv ℝ P x (y - x)
-  set Q' : E → E := fun y ↦ Q x + fderiv ℝ Q x (y - x)
-  have hP' : HasFDerivAt P' (fderiv ℝ P x) x := by
-    simpa [P'] using ((fderiv ℝ P x).hasFDerivAt.comp x ((hasFDerivAt_id x).sub_const x)).const_add
-      (P x)
-  have hQ' : HasFDerivAt Q' (fderiv ℝ Q x) x := by
-    simpa [Q'] using ((fderiv ℝ Q x).hasFDerivAt.comp x ((hasFDerivAt_id x).sub_const x)).const_add
-      (Q x)
-  have hP'x : P' x = P x := by simp [P']
-  have hQ'x : Q' x = Q x := by simp [Q']
-  have hjet : fderiv ℝ (fun y ↦ K (Q y, P y)) x = fderiv ℝ (fun y ↦ K (Q' y, P' y)) x := by
-    have h₁ := hK.hasFDerivAt.comp x (hQ.hasFDerivAt.prodMk hP.hasFDerivAt)
-    have h₂ := (show DifferentiableAt ℝ K (Q' x, P' x) by rwa [hQ'x, hP'x]).hasFDerivAt.comp x
-      (hQ'.prodMk hP')
-    rw [hQ'x, hP'x] at h₂
-    exact h₁.fderiv.trans h₂.fderiv.symm
-  have h := trace_fderiv_toDual_symm_hadamardFactor_le_of_contDiffAt hconv hH (P := P') (Q := Q')
-    (x := x) (by fun_prop) (by fun_prop) (by rwa [hP'x, hQ'x]) hc (by rwa [hP'.fderiv])
-    (by rwa [hQ'.fderiv]) (by rwa [hP'x, hQ'x])
-  exact (congrArg (fun L : E →L[ℝ] E ↦ LinearMap.trace ℝ E L) hjet).trans_le h
+  have hg : ContDiff ℝ 1 (∇ H) := hH.gradient_right (m := 1) (by norm_num)
+  set A : ℝ → E →L[ℝ] E := fun t ↦ fderiv ℝ (∇ H) ((1 - t) • Q x + t • P x) ∘L
+    ((1 - t) • fderiv ℝ Q x + t • fderiv ℝ P x)
+  have hAc : Continuous A := by
+    have := hH.continuous_fderiv_gradient (by norm_num)
+    fun_prop
+  -- Each `D²H(z_t)` is positive, which bounds the trace of `A t` by `c ΔH(z_t) ≤ c M`.
+  have htr (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : TauCeti.traceCLM ℝ E (A t) ≤ c * M := by
+    have hseg : (1 - t) • Q x + t • P x ∈ segment ℝ (Q x) (P x) :=
+      ⟨1 - t, t, by linarith [ht.2], ht.1, by ring, rfl⟩
+    have hq (v : E) :
+        ⟪v, ((1 - t) • fderiv ℝ Q x + t • fderiv ℝ P x) v⟫_ℝ ≤ c * ‖v‖ ^ 2 := by
+      simp only [add_apply, smul_apply, inner_add_right, real_inner_smul_right]
+      nlinarith [mul_nonneg (sub_nonneg.2 ht.2) (sub_nonneg.2 (hQc v)),
+        mul_nonneg ht.1 (sub_nonneg.2 (hPc v))]
+    rw [TauCeti.traceCLM_apply]
+    exact (hconv.trace_fderiv_gradient_comp_le (mem_interior_iff_mem_nhds.1 (hs hseg))
+      (.of_forall (hH.differentiable (by norm_num))) (hg.differentiable one_ne_zero _) hq).trans
+      (mul_le_mul_of_nonneg_left (hM _ hseg) hc)
+  rw [(TauCeti.hasFDerivAt_toDual_symm_hadamardFactor hH hP hQ).fderiv, ← TauCeti.traceCLM_apply,
+    ← (TauCeti.traceCLM ℝ E).intervalIntegral_comp_comm (hAc.intervalIntegrable 0 1)]
+  calc ∫ t in (0 : ℝ)..1, TauCeti.traceCLM ℝ E (A t) ≤ ∫ _ in (0 : ℝ)..1, c * M :=
+        intervalIntegral.integral_mono_on zero_le_one
+          (((TauCeti.traceCLM ℝ E).continuous.comp hAc).intervalIntegrable 0 1)
+          intervalIntegrable_const htr
+    _ = c * M := by simp
+
+end FiniteDimensional

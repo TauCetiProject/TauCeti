@@ -21,7 +21,6 @@ import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Convex.Semiconcave.Basic
 import TauCeti.Analysis.Convex.Strong
 import TauCeti.Analysis.Convolution.Oscillation
-import TauCeti.Analysis.InnerProductSpace.Orthonormal.Coordinates
 import TauCeti.Analysis.Sobolev.Mollification.Lipschitz
 import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 import TauCeti.Topology.Algebra.Support.Prod
@@ -65,7 +64,8 @@ converge almost everywhere to those of `u`.
   `ContDiffBump.norm_gradient_curry_normed_convolution_le`: a common Lipschitz constant of the
   slices of `u` near time `t` bounds that of the slice at time `t` and its gradient.
 * `LipschitzWith.ae_tendsto_gradient_curry_normed_convolution`: almost everywhere convergence of
-  the spatial gradients of the mollifications.
+  the spatial gradients of the mollifications, from that of their full derivatives
+  (`LipschitzWith.ae_tendsto_fderiv_normed_convolution`).
 
 ## Provenance
 
@@ -84,7 +84,7 @@ and the slicewise hypotheses are required only on the times the kernel samples.
 The almost everywhere convergence of spatial gradients is adapted from
 `HamiltonJacobi.Weak.ae_tendsto_gradient_convolution_spatial`
 (`PDE/Hyperbolic/HamiltonJacobi/Weak/GradientConvergence.lean`); it reuses
-`LipschitzWith.ae_tendsto_fderiv_normed_convolution_apply` instead of reproving it.
+`LipschitzWith.ae_tendsto_fderiv_normed_convolution` instead of reproving it.
 -/
 
 public section
@@ -369,19 +369,17 @@ theorem _root_.LipschitzWith.ae_tendsto_gradient_curry_normed_convolution {K : �
     ∀ᵐ p ∂μ, Filter.Tendsto
       (fun i ↦ gradient (curry ((φ i).normed μ ⋆[lsmul ℝ ℝ, μ] uncurry u) p.1) p.2) l
       (𝓝 (gradient (u p.1) p.2)) := by
-  let b := stdOrthonormalBasis ℝ E
-  filter_upwards [ae_all_iff.2 fun j ↦
-      hu.ae_tendsto_fderiv_normed_convolution_apply (μ := μ) hφ hφA ((0 : ℝ), b j),
+  filter_upwards [hu.ae_tendsto_fderiv_normed_convolution (μ := μ) hφ hφA,
     hu.ae_differentiableAt (μ := μ)] with ⟨t, x⟩ hp hd
-  refine b.tendsto_iff_forall_repr_tendsto.2 fun j ↦ ?_
   have hconv (i : ι) : DifferentiableAt ℝ ((φ i).normed μ ⋆[lsmul ℝ ℝ, μ] uncurry u) (t, x) :=
     ((φ i).contDiff_normed_convolution (n := 1) hu.continuous.locallyIntegrable).differentiable
       one_ne_zero _
-  have h := hp j
-  rw [hd.lineDeriv_eq_fderiv, hd.fderiv_apply_zero_mk] at h
-  simp only [(hconv _).fderiv_apply_zero_mk, uncurry_apply_pair] at h
+  -- The gradient of a slice is the Riesz representative of the derivative restricted to `E`.
+  have h := ((InnerProductSpace.toDual ℝ E).symm.continuous.comp
+    ((compL ℝ E (ℝ × E) ℝ).flip (inr ℝ ℝ E)).continuous).tendsto _ |>.comp hp
   have hc (F : ℝ × E → ℝ) : curry F t = fun y ↦ F (t, y) := funext (curry_apply F t)
-  simpa only [b.repr_apply_apply, real_inner_comm _ (b j), inner_gradient_left, hc] using h
+  simpa only [Function.comp_def, flip_apply, compL_apply, ← TauCeti.fderiv_slice_right (hconv _),
+    ← TauCeti.fderiv_slice_right hd, uncurry_apply_pair, hc, gradient] using h
 
 end SpaceTimeConvergence
 

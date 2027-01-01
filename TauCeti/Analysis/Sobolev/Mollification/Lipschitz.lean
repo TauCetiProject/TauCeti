@@ -32,6 +32,8 @@ dominated convergence, as in the Leibniz rule `TauCeti.HasWeakLineDerivOn.lipsch
 
 * `LipschitzWith.fderiv_normed_convolution`: for vector-valued functions the full derivative
   is the mollification of the almost-everywhere Fréchet derivative.
+* `LipschitzWith.ae_tendsto_fderiv_normed_convolution`: these derivatives converge almost
+  everywhere to the Fréchet derivative as the bumps shrink.
 * `LipschitzWith.fderiv_normed_convolution_apply`: the directional derivative of the mollification
   is the mollification of the almost-everywhere directional derivative.
 * `LipschitzWith.norm_fderiv_normed_convolution_apply_le`: these derivatives are bounded by
@@ -62,6 +64,15 @@ section FDeriv
 variable {F : Type*}
   [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] {f : E → F}
 
+/-- The almost-everywhere Fréchet derivative of a Lipschitz function is locally integrable. -/
+private theorem locallyIntegrable_fderiv (hf : LipschitzWith K f) :
+    LocallyIntegrable (fderiv ℝ f) μ := by
+  borelize (E →L[ℝ] F)
+  exact (locallyIntegrable_const (K : ℝ)).mono
+    (measurable_fderiv ℝ f).aestronglyMeasurable
+    (.of_forall fun z ↦ by simpa only [Real.norm_eq_abs, abs_of_nonneg K.coe_nonneg] using
+      (norm_fderiv_le_of_lipschitz ℝ hf (x₀ := z)))
+
 /-- The derivative of a normalized-bump mollification of a Lipschitz function is the
 mollification of its almost-everywhere Fréchet derivative. -/
 theorem fderiv_normed_convolution (hf : LipschitzWith K f)
@@ -70,16 +81,22 @@ theorem fderiv_normed_convolution (hf : LipschitzWith K f)
       (ρ.normed μ ⋆[lsmul ℝ ℝ, μ] fderiv ℝ f) x := by
   have hD : TauCeti.HasWeakFDerivOn μ ⊤ f (fderiv ℝ f) :=
     hf.locallyLipschitz.locallyLipschitzOn.hasWeakFDerivOn_fderiv
-  have hU : LocallyIntegrable (fderiv ℝ f) μ := by
-    borelize (E →L[ℝ] F)
-    exact (locallyIntegrable_const (K : ℝ)).mono
-      (measurable_fderiv ℝ f).aestronglyMeasurable
-      (.of_forall fun z ↦ by simpa only [Real.norm_eq_abs, abs_of_nonneg K.coe_nonneg] using
-        (norm_fderiv_le_of_lipschitz ℝ hf (x₀ := z)))
-  have h := hD.fderiv_convolution_right hf.continuous.locallyIntegrable hU
+  have h := hD.fderiv_convolution_right hf.continuous.locallyIntegrable hf.locallyIntegrable_fderiv
     (ρ.normed μ) ρ.contDiff_normed ρ.hasCompactSupport_normed x (fun _ _ ↦ trivial)
   rw [convolution_flip, convolution_flip] at h
   exact h
+
+/-- As normalized bumps shrink to `0` with a bounded ratio of outer to inner radius, the
+Fréchet derivatives of the mollifications of a Lipschitz function converge almost everywhere to
+its Fréchet derivative. -/
+theorem ae_tendsto_fderiv_normed_convolution (hf : LipschitzWith K f) {ι : Type*}
+    {l : Filter ι} {ρ : ι → ContDiffBump (0 : E)} {C : ℝ}
+    (hρ : Tendsto (fun i => (ρ i).rOut) l (𝓝 0)) (h'ρ : ∀ᶠ i in l, (ρ i).rOut ≤ C * (ρ i).rIn) :
+    ∀ᵐ x ∂μ, Tendsto (fun i => fderiv ℝ ((ρ i).normed μ ⋆[lsmul ℝ ℝ, μ] f) x) l
+      (𝓝 (fderiv ℝ f x)) := by
+  filter_upwards [ContDiffBump.ae_convolution_tendsto_right_of_locallyIntegrable hρ h'ρ
+    hf.locallyIntegrable_fderiv] with x hx
+  simpa only [hf.fderiv_normed_convolution] using hx
 
 end FDeriv
 
