@@ -286,6 +286,7 @@ theorem derivedAction_one_tmul_smoothing (X : GroupLieAlgebra I G) :
 
 /-! ### Growth -/
 
+variable (I m) in
 /-- **Growth of `R(Φ) φ`, with constants uniform in `Φ` and `φ`.** For every real exponent `N` there
 are a constant `C` and a natural number `k` such that `‖φ‖ ≤ A * K ^ N` implies
 `‖R(Φ) φ‖ ≤ C * (∫ K ^ k * ‖Φ‖) * A * K ^ N`, for all `Φ` and `φ`. -/
@@ -317,7 +318,7 @@ theorem exists_forall_norm_smoothing_le (N : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (φ : K.moderateGrowthSubmodule ℂ ℂ (μ.prod m)) (A : ℝ),
       (∀ p, ‖φ.val p‖ ≤ A * K p ^ N) →
         ∀ x, ‖(smoothing hK Φ φ).val x‖ ≤ C * A * K x ^ N :=
-  have ⟨C, k, hC, h⟩ := exists_forall_norm_smoothing_le_integral (I := I) (m := m) hK N
+  have ⟨C, k, hC, h⟩ := exists_forall_norm_smoothing_le_integral I m hK N
   ⟨C * ∫ p, K p ^ k * ‖Φ p‖ ∂μ.prod m, mul_nonneg hC <| integral_nonneg fun p ↦
     mul_nonneg (pow_nonneg (K.nonneg p) k) (norm_nonneg _), h Φ⟩
 

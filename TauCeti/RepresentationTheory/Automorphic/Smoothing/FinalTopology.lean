@@ -15,7 +15,7 @@ import TauCeti.RepresentationTheory.Automorphic.Smoothing.Deriv
 /-!
 # Smoothing on the space of functions of uniform moderate growth
 
-Let `G` be a second countable real Lie group and `Gf` a Hausdorff topological group, for instance
+Let `G` be a second countable real Lie group and `Gf` a topological group, for instance
 the archimedean and the finite adelic points of a reductive group, with left-invariant measures `μ`
 and `m`, where `m` is s-finite and finite on compact sets. Let `K` be a height on `G × Gf` such that
 some negative power of `K (·, 1)` is `μ`-integrable, and `Γ` a subgroup of `G × Gf`. The space
@@ -23,24 +23,22 @@ some negative power of `K (·, 1)` is `μ`-integrable, and `Γ` a subgroup of `G
 locally convex final topology of its stages, and so does the space of adelic Schwartz functions.
 This file proves that the operators `(R(Φ) f) x = ∫ p, Φ p * f (x * p) ∂(μ.prod m)` are continuous
 on `UniformModerateGrowth I K Γ`, and that `R(Φ) f` also depends continuously on `Φ`. If `Gf` is
-second countable, the convolution algebra of adelic Schwartz functions thus acts by continuous
-operators.
+Hausdorff and second countable, the convolution algebra of adelic Schwartz functions thus acts by
+continuous operators.
 
 Joint continuity in `Φ` and `f` is proved on the stages, for `Φ` of fixed support and level in the
 finite variable and `f` of fixed level and exponent. It is not claimed for the final topologies.
 
 ## Main definitions
 
-* `TauCeti.UniformModerateGrowth.toModerateGrowth`: a function of uniform moderate growth as a
-  measurable function of moderate growth.
-* `TauCeti.UniformModerateGrowth.smoothing hK`: the continuous operators `R(Φ)`, linear in `Φ`.
+* `TauCeti.UniformModerateGrowth.smoothing m hK`: the continuous operators `R(Φ)`, linear in `Φ`.
 
 ## Main results
 
 * `TauCeti.UniformModerateGrowth.continuous_smoothing_left`: continuity in `Φ`.
 * `TauCeti.UniformModerateGrowth.continuous_smoothing_ofStage`: joint continuity on the stages.
 * `TauCeti.UniformModerateGrowth.smoothing_convolution`: `R(Φ * Φ') = R(Φ) R(Φ')`, if
-  `Gf` is second countable.
+  `Gf` is Hausdorff and second countable.
 * `TauCeti.UniformModerateGrowth.representation_smoothing`: `R(u) R(Φ) = R(u · Φ)` for `u` in the
   enveloping algebra.
 * `TauCeti.UniformModerateGrowth.contRepresentation_smoothing`,
@@ -78,34 +76,9 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 attribute [local instance 100] LieRing.ofAssociativeRing
 
-variable (I K Γ) in
-/-- The measurable function of moderate growth underlying a function of uniform moderate growth. -/
-def toModerateGrowth [CompleteSpace E] (ν : Measure (G × Gf)) :
-    UniformModerateGrowth I K Γ →ₗ[ℂ] K.moderateGrowthSubmodule ℂ ℂ ν :=
-  LinearMap.codRestrict _ ((adelicSmoothFunctions I G Gf).val.toLinearMap ∘ₗ toSmooth I K Γ)
-    fun f ↦ val_mem_moderateGrowthSubmodule_of_mem_uniformModerateGrowth ν (toSmooth_mem f)
-
-@[simp]
-theorem coe_toModerateGrowth [CompleteSpace E] (ν : Measure (G × Gf))
-    (f : UniformModerateGrowth I K Γ) :
-    (toModerateGrowth I K Γ ν f).val = (toSmooth I K Γ f).val :=
-  (rfl)
-
-/-- The inclusion of a stage does not change the underlying measurable function of moderate
-growth. -/
-@[simp]
-theorem toModerateGrowth_ofStage [CompleteSpace E] (ν : Measure (G × Gf)) {J : OpenSubgroup Gf}
-    {N : ℝ} (f : UniformGrowthStage I K Γ J.toSubgroup N) :
-    toModerateGrowth I K Γ ν (ofStage I K Γ J N f) =
-      UniformGrowthStage.toModerateGrowth I K Γ J.toSubgroup N ν f :=
-  Subtype.ext <| by
-    rw [coe_toModerateGrowth, toSmooth_ofStage, UniformGrowthStage.coe_toModerateGrowth]
-
 variable [FiniteDimensional ℝ E] [I.Boundaryless] {μ : Measure G} [μ.IsMulLeftInvariant]
-  {m : Measure Gf} [SFinite m] [IsFiniteMeasureOnCompacts m] [m.IsMulLeftInvariant]
+  (m : Measure Gf) [SFinite m] [IsFiniteMeasureOnCompacts m] [m.IsMulLeftInvariant]
   (hK : K.restrictFst.HasIntegrableInvPow μ)
-
-variable [T2Space Gf]
 
 /-- **Smoothing by adelic Schwartz functions** as continuous operators on the space of functions of
 uniform moderate growth: `(R(Φ) f) x = ∫ p, Φ p * f (x * p) ∂(μ.prod m)`. -/
@@ -114,8 +87,8 @@ def smoothing : AdelicSchwartzFunction I K.restrictFst Gf →ₗ[ℂ]
   toFun Φ := codRestrictL
     (AdelicSchwartzFunction.smoothing hK Φ ∘ₗ toModerateGrowth I K Γ (μ.prod m)) fun J N ↦ by
       obtain ⟨C, J', φ, rfl⟩ := Φ.exists_ofStage_eq
-      exact ⟨J', N, ⟨UniformGrowthStage.smoothing Γ hK C J.toSubgroup J' N (m := m) φ,
-        (UniformGrowthStage.continuous_smoothing Γ hK C J.toSubgroup J' N (m := m)).comp
+      exact ⟨J', N, ⟨UniformGrowthStage.smoothing Γ m hK C J.toSubgroup J' N φ,
+        (UniformGrowthStage.continuous_smoothing Γ m hK C J.toSubgroup J' N).comp
           (.prodMk_right φ)⟩, fun f ↦ by simp [UniformGrowthStage.toSmooth_smoothing]⟩
   map_add' Φ Ψ := ContinuousLinearMap.ext fun f ↦ ext <| by simp
   map_smul' c Φ := ContinuousLinearMap.ext fun f ↦ ext <| by simp
@@ -124,14 +97,14 @@ variable (Φ Φ' : AdelicSchwartzFunction I K.restrictFst Gf) (f : UniformModera
 
 /-- On the underlying smooth functions `R(Φ)` is `TauCeti.AdelicSchwartzFunction.smoothing`. -/
 theorem toSmooth_smoothing :
-    toSmooth I K Γ (smoothing (m := m) hK Φ f) = AdelicSchwartzFunction.smoothing hK Φ
+    toSmooth I K Γ (smoothing m hK Φ f) = AdelicSchwartzFunction.smoothing hK Φ
       (toModerateGrowth I K Γ (μ.prod m) f) := by
   simp [smoothing]
 
 /-- `(R(Φ) f) x = ∫ p, Φ p * f (x * p) ∂(μ.prod m)`. -/
 @[simp]
 theorem toSmooth_smoothing_apply (x : G × Gf) :
-    (toSmooth I K Γ (smoothing (m := m) hK Φ f)).val x =
+    (toSmooth I K Γ (smoothing m hK Φ f)).val x =
       ∫ p, Φ p * (toSmooth I K Γ f).val (x * p) ∂μ.prod m := by
   simp [toSmooth_smoothing]
 
@@ -142,8 +115,8 @@ that of `Φ`, and its exponent is that of `f`. -/
 theorem smoothing_ofStage {C : Compacts Gf} {J J' : OpenSubgroup Gf} {N : ℝ}
     (φ : adelicSchwartzStage I K.restrictFst (C : Set Gf) (J' : Subgroup Gf))
     (f : UniformGrowthStage I K Γ J.toSubgroup N) :
-    smoothing (m := m) hK (.ofStage C J' φ) (ofStage I K Γ J N f) =
-      ofStage I K Γ J' N (UniformGrowthStage.smoothing Γ hK C J.toSubgroup J' N (m := m) φ f) :=
+    smoothing m hK (.ofStage C J' φ) (ofStage I K Γ J N f) =
+      ofStage I K Γ J' N (UniformGrowthStage.smoothing Γ m hK C J.toSubgroup J' N φ f) :=
   ext <| by
     rw [toSmooth_smoothing, toModerateGrowth_ofStage, toSmooth_ofStage,
       UniformGrowthStage.toSmooth_smoothing]
@@ -154,30 +127,31 @@ in a stage of functions of uniform moderate growth. -/
 theorem continuous_smoothing_ofStage (C : Compacts Gf) (J J' : OpenSubgroup Gf) (N : ℝ) :
     Continuous fun p : adelicSchwartzStage I K.restrictFst (C : Set Gf) (J' : Subgroup Gf) ×
       UniformGrowthStage I K Γ J.toSubgroup N ↦
-        smoothing (m := m) hK (.ofStage C J' p.1) (ofStage I K Γ J N p.2) := by
+        smoothing m hK (.ofStage C J' p.1) (ofStage I K Γ J N p.2) := by
   simp only [smoothing_ofStage]
   exact (ofStage I K Γ J' N).continuous.comp
-    (UniformGrowthStage.continuous_smoothing Γ hK C J.toSubgroup J' N)
+    (UniformGrowthStage.continuous_smoothing Γ m hK C J.toSubgroup J' N)
 
 /-- **For fixed `f`, the function `R(Φ) f` depends continuously on `Φ`** in the space of adelic
 Schwartz functions. -/
-theorem continuous_smoothing_left : Continuous fun Φ ↦ smoothing (m := m) hK Φ f := by
+theorem continuous_smoothing_left : Continuous fun Φ ↦ smoothing m hK Φ f := by
   obtain ⟨J, N, g, rfl⟩ := exists_ofStage_eq f
   have h := (AdelicSchwartzFunction.continuous_iff_continuous_comp
-    ((ContinuousLinearMap.coeLM ℂ ∘ₗ smoothing (m := m) hK).flip (ofStage I K Γ J N g))).2
+    ((ContinuousLinearMap.coeLM ℂ ∘ₗ smoothing m hK).flip (ofStage I K Γ J N g))).2
       fun C J' ↦ by
         simpa [Function.comp_def] using
-          (continuous_smoothing_ofStage Γ hK C J J' N).comp (.prodMk_left g)
+          (continuous_smoothing_ofStage Γ m hK C J J' N).comp (.prodMk_left g)
   exact h.congr fun Φ ↦ by simp
 
 /-! ### Convolution, derivatives and translations -/
 
 /-- **The convolution algebra of adelic Schwartz functions acts by continuous operators** on the
-functions of uniform moderate growth, if `Gf` is second countable: `R(Φ * Φ') = R(Φ) R(Φ')`. -/
-theorem smoothing_convolution [SecondCountableTopology Gf] :
-    smoothing (m := m) hK
+functions of uniform moderate growth, if `Gf` is Hausdorff and second countable:
+`R(Φ * Φ') = R(Φ) R(Φ')`. -/
+theorem smoothing_convolution [T2Space Gf] [SecondCountableTopology Gf] :
+    smoothing m hK
         (AdelicSchwartzFunction.convolution hK (.ofMeasureRCLike ℂ m) Φ Φ') =
-      (smoothing (m := m) hK Φ ∘L smoothing (m := m) hK Φ' :
+      (smoothing m hK Φ ∘L smoothing m hK Φ' :
         UniformModerateGrowth I K Γ →L[ℂ] UniformModerateGrowth I K Γ) :=
   ContinuousLinearMap.ext fun f ↦ ext <| by
     rw [toSmooth_smoothing, AdelicSchwartzFunction.smoothing_convolution,
@@ -189,8 +163,8 @@ theorem smoothing_convolution [SecondCountableTopology Gf] :
 `Φ` by the derivative of left translation. -/
 theorem representation_smoothing
     (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) :
-    UniformModerateGrowth.representation I K Γ u (smoothing (m := m) hK Φ f) =
-      smoothing (m := m) hK (UniversalEnvelopingAlgebra.lift ℂ
+    UniformModerateGrowth.representation I K Γ u (smoothing m hK Φ f) =
+      smoothing m hK (UniversalEnvelopingAlgebra.lift ℂ
         (AdelicSchwartzFunction.leftDerivedAction I Gf _) u Φ) f :=
   ext <| by
     rw [toSmooth_representation, toSmooth_smoothing, toSmooth_smoothing,
@@ -199,8 +173,8 @@ theorem representation_smoothing
 /-- **Right translation of `R(Φ) f`** by `y` is the left translation of `Φ`:
 `R(y) (R(Φ) f) = R(Φ (y⁻¹ ·)) f`. -/
 theorem contRepresentation_smoothing (y : G × Gf) :
-    contRepresentation I K Γ y (smoothing (m := m) hK Φ f) =
-      smoothing (m := m) hK (AdelicSchwartzFunction.leftTranslate y Φ) f :=
+    contRepresentation I K Γ y (smoothing m hK Φ f) =
+      smoothing m hK (AdelicSchwartzFunction.leftTranslate y Φ) f :=
   ext <| by
     rw [toSmooth_contRepresentation, toSmooth_smoothing, toSmooth_smoothing,
       AdelicSchwartzFunction.rightTranslate_smoothing]
@@ -209,8 +183,8 @@ theorem contRepresentation_smoothing (y : G × Gf) :
 right invariant, for instance if they are Haar measures on unimodular groups. -/
 theorem smoothing_contRepresentation [μ.IsMulRightInvariant] [m.IsMulRightInvariant]
     (y : G × Gf) :
-    smoothing (m := m) hK Φ (contRepresentation I K Γ y f) =
-      smoothing (m := m) hK (AdelicSchwartzFunction.rightTranslate y⁻¹ Φ) f :=
+    smoothing m hK Φ (contRepresentation I K Γ y f) =
+      smoothing m hK (AdelicSchwartzFunction.rightTranslate y⁻¹ Φ) f :=
   ext <| Subtype.ext <| funext fun x ↦ by
     have := hK.sigmaFinite
     have := topologicalGroup_of_lieGroup I ∞ (G := G)
@@ -225,8 +199,8 @@ and `Γ` is contained in `Γ'`, then the operators `R(Φ)` relative to `K` and `
 functions of uniform moderate growth relative to `K'` and `Γ'`. -/
 theorem smoothing_inclusion (h : HasModerateGrowth K K') (hΓ : Γ ≤ Γ')
     (hK' : K'.restrictFst.HasIntegrableInvPow μ) (f : UniformModerateGrowth I K' Γ') :
-    smoothing (m := m) hK Φ (inclusion hΓ h f) =
-      inclusion hΓ h (smoothing (m := m) hK'
+    smoothing m hK Φ (inclusion hΓ h f) =
+      inclusion hΓ h (smoothing m hK'
         (.changeHeight (GroupHeight.hasModerateGrowth_restrictFst h) Φ) f) :=
   ext <| Subtype.ext <| funext fun x ↦ by simp
 
