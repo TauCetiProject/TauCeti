@@ -45,7 +45,7 @@ positive real number `exp(y_w / m_w)` at each infinite place `w`.
 ## References
 
 * F. Calegari and D. Geraghty, *Modularity lifting beyond the Taylor–Wiles method*, Invent. Math.
-  211 (2018), §8.2, pp. 78–79.
+  211 (2018), pp. 297–433; arXiv:1207.4224v2, §8.2, pp. 78–79.
 -/
 
 public section
@@ -59,32 +59,12 @@ namespace TauCeti.GlobalNumberFields
 
 variable {K : Type*} [Field K] [NumberField K]
 
-omit [NumberField K] in
-/-- The normalized absolute value of a unit of the completion at an infinite place is positive. -/
-private theorem completionNormalizedAbsValue_units_pos (w : InfinitePlace K) (a : w.Completionˣ) :
-    0 < completionNormalizedAbsValue w a := by
-  rw [completionNormalizedAbsValue_apply]
-  exact pow_pos (norm_pos_iff.mpr a.ne_zero) _
-
-omit [NumberField K] in
-/-- The logarithm of the normalized absolute value at `w` is `m_w` times the logarithm of the
-ordinary absolute value. -/
-private theorem log_completionNormalizedAbsValue (w : InfinitePlace K) (a : w.Completion) :
-    Real.log (completionNormalizedAbsValue w a) = w.mult * Real.log ‖a‖ := by
-  rw [completionNormalizedAbsValue_apply, Real.log_pow]
-
-/-- The multiplicities of the infinite places, divided by `[K : ℚ]`, add up to `1`. -/
-private theorem sum_mult_div_finrank :
-    ∑ w : InfinitePlace K, (w.mult / finrank ℚ K : ℝ) = 1 := by
-  rw [← Finset.sum_div, ← Nat.cast_sum, sum_mult_eq, div_self]
-  exact_mod_cast finrank_pos.ne'
-
 /-- The projection of a vector on the infinite places to the sum-zero hyperplane along the vector
 of multiplicities lies in that hyperplane. -/
 private theorem sub_mult_mul_sum_mem (f : InfinitePlace K → ℝ) :
     (fun w ↦ f w - (w.mult / finrank ℚ K : ℝ) * ∑ v, f v) ∈
       singleParityCheckCode ℝ (InfinitePlace K) := by
-  rw [mem_singleParityCheckCode, Finset.sum_sub_distrib, ← Finset.sum_mul, sum_mult_div_finrank,
+  rw [mem_singleParityCheckCode, Finset.sum_sub_distrib, ← Finset.sum_mul, sum_mult_div_finrank K,
     one_mul, sub_self]
 
 /-- **The archimedean logarithm in the sum-zero hyperplane.** The coordinate of `ℓ(x)` at an
@@ -102,8 +82,8 @@ def ideleHyperplaneLog :
           Real.log (completionNormalizedAbsValue v (v.ideleInfiniteCoord x.toMul)) +
             Real.log (completionNormalizedAbsValue v (v.ideleInfiniteCoord y.toMul)) := by
       rw [map_mul, Units.val_mul, map_mul, Real.log_mul
-        (completionNormalizedAbsValue_units_pos v _).ne'
-        (completionNormalizedAbsValue_units_pos v _).ne']
+        (completionNormalizedAbsValue_pos v (Units.ne_zero _)).ne'
+        (completionNormalizedAbsValue_pos v (Units.ne_zero _)).ne']
     simp only [toMul_add, Submodule.coe_add, Pi.add_apply, h, Finset.sum_add_distrib]
     ring
 
@@ -123,7 +103,7 @@ theorem continuous_ideleHyperplaneLog : Continuous (ideleHyperplaneLog (K := K))
       Real.log (completionNormalizedAbsValue w (w.ideleInfiniteCoord x.toMul)) :=
     ((continuous_completionNormalizedAbsValue w).comp (Units.continuous_val.comp
       ((continuous_ideleInfiniteCoord w).comp continuous_toMul))).log
-      fun x ↦ (completionNormalizedAbsValue_units_pos w _).ne'
+      fun x ↦ (completionNormalizedAbsValue_pos w (Units.ne_zero _)).ne'
   refine Continuous.subtype_mk (continuous_pi fun w ↦ ?_) _
   exact (hlog w).sub (continuous_const.mul (continuous_finsetSum _ fun v _ ↦ hlog v))
 
@@ -178,21 +158,21 @@ idele with trivial finite component whose component at each infinite place `w` i
 number `exp(y_w / m_w)`, so that its normalized absolute value at `w` is `exp y_w`. -/
 def ideleHyperplaneExp :
     Multiplicative (singleParityCheckCode ℝ (InfinitePlace K)) →ₜ* IdeleGroup (𝓞 K) K where
-  toFun y := ∏ w, IdeleGroup.ofCompletion (𝓞 K) K w
-    (completionNormSection w (NNReal.expUnits (.ofAdd ((y.toAdd : InfinitePlace K → ℝ) w))))
+  toFun y :=
+    ∏ w, ideleNormSection K w (NNReal.expUnits (.ofAdd ((y.toAdd : InfinitePlace K → ℝ) w)))
   map_one' := by simp
   map_mul' y z := by
     simp only [toAdd_mul, Submodule.coe_add, Pi.add_apply, ofAdd_add, map_mul,
       Finset.prod_mul_distrib]
   continuous_toFun := continuous_finsetProd _ fun w _ ↦
-    (IdeleGroup.continuous_ofCompletion _ _ w).comp <| (completionNormSection w).continuous.comp <|
-      NNReal.expUnits.continuous.comp <| continuous_ofAdd.comp <|
+    (ideleNormSection K w).continuous.comp <| NNReal.expUnits.continuous.comp <|
+      continuous_ofAdd.comp <|
         (continuous_apply w).comp (continuous_subtypeVal.comp continuous_toAdd)
 
 /-- `ideleHyperplaneExp y` is the product over the infinite places of its components. -/
 theorem ideleHyperplaneExp_apply (y : Multiplicative (singleParityCheckCode ℝ (InfinitePlace K))) :
-    ideleHyperplaneExp y = ∏ w, IdeleGroup.ofCompletion (𝓞 K) K w
-      (completionNormSection w (NNReal.expUnits (.ofAdd ((y.toAdd : InfinitePlace K → ℝ) w)))) :=
+    ideleHyperplaneExp y =
+      ∏ w, ideleNormSection K w (NNReal.expUnits (.ofAdd ((y.toAdd : InfinitePlace K → ℝ) w))) :=
   (rfl)
 
 /-- The infinite components of `ideleHyperplaneExp y` are the positive real numbers
@@ -202,6 +182,7 @@ theorem ideleInfiniteCoord_ideleHyperplaneExp
     w.ideleInfiniteCoord (ideleHyperplaneExp y) =
       completionNormSection w (NNReal.expUnits (.ofAdd ((y.toAdd : InfinitePlace K → ℝ) w))) := by
   classical
+  simp_rw [ideleHyperplaneExp_apply, ideleNormSection_apply]
   exact (ideleInfiniteCoord_prod_ofCompletion w Finset.univ _).trans (by simp)
 
 /-- The normalized absolute value of the component of `ideleHyperplaneExp y` at `w` is
@@ -218,8 +199,8 @@ theorem completionNormalizedAbsValue_ideleInfiniteCoord_ideleHyperplaneExp
 theorem toFiniteIdele_ideleHyperplaneExp
     (y : Multiplicative (singleParityCheckCode ℝ (InfinitePlace K))) :
     IdeleGroup.toFiniteIdele (𝓞 K) K (ideleHyperplaneExp y) = 1 := by
-  simp only [ideleHyperplaneExp_apply, map_prod, IdeleGroup.toFiniteIdele_ofCompletion,
-    Finset.prod_const_one]
+  simp only [ideleHyperplaneExp_apply, ideleNormSection_apply, map_prod,
+    IdeleGroup.toFiniteIdele_ofCompletion, Finset.prod_const_one]
 
 /-- The components of `ideleHyperplaneExp y` at the real places are positive. -/
 theorem extensionEmbeddingOfIsReal_ideleInfiniteCoord_ideleHyperplaneExp_pos

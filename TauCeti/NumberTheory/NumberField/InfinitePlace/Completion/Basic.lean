@@ -188,6 +188,18 @@ theorem continuous_completionNormalizedAbsValue (w : InfinitePlace K) :
   ext x
   exact completionNormalizedAbsValue_apply w x
 
+/-- The normalized absolute value of a nonzero element of the completion is positive. -/
+theorem completionNormalizedAbsValue_pos (w : InfinitePlace K) {x : w.Completion} (hx : x ≠ 0) :
+    0 < completionNormalizedAbsValue w x := by
+  rw [completionNormalizedAbsValue_apply]
+  exact pow_pos (norm_pos_iff.mpr hx) _
+
+/-- The logarithm of the normalized absolute value at `w` is `m_w` times the logarithm of the
+ordinary absolute value. -/
+theorem log_completionNormalizedAbsValue (w : InfinitePlace K) (x : w.Completion) :
+    Real.log (completionNormalizedAbsValue w x) = w.mult * Real.log ‖x‖ := by
+  rw [completionNormalizedAbsValue_apply, Real.log_pow]
+
 /-- The completion of a field at a real place is not isomorphic to `ℂ` as a ring. -/
 theorem IsReal.not_nonempty_ringEquiv_complex {w : InfinitePlace K} (hw : w.IsReal) :
     ¬ Nonempty (w.val.Completion ≃+* ℂ) := fun ⟨e⟩ =>
