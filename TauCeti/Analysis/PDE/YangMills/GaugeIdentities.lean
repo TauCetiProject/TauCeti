@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Calculus.FDeriv.MaurerCartan
 import TauCeti.Algebra.Star.Unitary.Basic
-import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.FDeriv.Mul
 import TauCeti.Analysis.Calculus.SecondDerivative
@@ -64,7 +63,7 @@ Basic identities for the right Maurer–Cartan form are in
   provided `O⁻¹` is `C^m` on `X`; in a normed star-algebra over a trivially starred field with
   continuous involution, unitarity of `O` on `X` replaces the inverse-regularity hypothesis.
 * `TauCeti.exists_contDiffOn_eqOn_gaugeAction`: `O·A` is regular up to the boundary of a set with
-  unique derivatives.
+  unique derivatives, with an explicit formula at the boundary.
 
 ## References
 
@@ -345,27 +344,34 @@ theorem connectionCurvature_bianchi {n : ℕ∞ω} {A : E → E →L[𝕜] 𝔸}
 
 /-! ### Higher regularity of the gauge action -/
 
+/-- **The gauge transform is regular up to the boundary.** On a set `S` with unique derivatives, let
+the connection `A` and `O⁻¹` be `C^m` and the gauge transformation `O` be `C^r` with `m + 1 ≤ r`.
+Then the gauge transform `O·A` in the interior of `S` is the restriction of a connection that is
+`C^m` on `S`, given there by `O A_v O⁻¹ - (∂ᵥO) O⁻¹` for the derivative of `O` within `S`. -/
+theorem exists_contDiffOn_eqOn_gaugeAction {m r : ℕ∞ω} (hmr : m + 1 ≤ r) {S : Set E}
+    (hS : UniqueDiffOn 𝕜 S) {A : E → E →L[𝕜] 𝔸} (hA : ContDiffOn 𝕜 m A S) {O : E → 𝔸}
+    (hO : ContDiffOn 𝕜 r O S) (hOinv : ContDiffOn 𝕜 m (fun y ↦ (O y)⁻¹ʳ) S) :
+    ∃ A' : E → E →L[𝕜] 𝔸, ContDiffOn 𝕜 m A' S ∧
+      (∀ x ∈ S, ∀ v, A' x v = O x * A x v * (O x)⁻¹ʳ - fderivWithin 𝕜 O S x v * (O x)⁻¹ʳ) ∧
+      Set.EqOn A' (gaugeAction 𝕜 O A) (interior S) := by
+  have hOm : ContDiffOn 𝕜 m O S := hO.of_le (le_self_add.trans hmr)
+  have hR := (mul 𝕜 𝔸).flip.contDiff.comp_contDiffOn hOinv
+  refine ⟨fun x ↦ ((mul 𝕜 𝔸).flip (O x)⁻¹ʳ ∘L mul 𝕜 𝔸 (O x)) ∘L A x -
+    (mul 𝕜 𝔸).flip (O x)⁻¹ʳ ∘L fderivWithin 𝕜 O S x,
+    ((hR.clm_comp ((mul 𝕜 𝔸).contDiff.comp_contDiffOn hOm)).clm_comp hA).sub
+      (hR.clm_comp (hO.fderivWithin hS hmr)), fun x _ v ↦ by simp, fun x hx ↦ ?_⟩
+  ext v
+  simp [fderivWithin_of_mem_nhds (mem_interior_iff_mem_nhds.1 hx)]
+
 /-- **Higher regularity of the gauge action on an open set.** If `A` and `O⁻¹` are `C^m` on an open
 set `X` and `O` is `C^r` on `X` with `m + 1 ≤ r`, then `O·A` is `C^m` on `X`. -/
 theorem contDiffOn_gaugeAction {m r : WithTop ℕ∞} (hmr : m + 1 ≤ r) {X : Set E} (hX : IsOpen X)
     {A : E → E →L[𝕜] 𝔸} (hA : ContDiffOn 𝕜 m A X) {O : E → 𝔸} (hO : ContDiffOn 𝕜 r O X)
     (hOinv : ContDiffOn 𝕜 m (fun y ↦ (O y)⁻¹ʳ) X) :
     ContDiffOn 𝕜 m (gaugeAction 𝕜 O A) X := by
-  have hm_le : m ≤ r := le_trans (by simp) hmr
-  have hOm : ContDiffOn 𝕜 m O X := hO.of_le hm_le
-  have hfderiv : ContDiffOn 𝕜 m (fderiv 𝕜 O) X := hO.fderiv_of_isOpen hX hmr
-  have hO_mul : ContDiffOn 𝕜 m (fun y ↦ mul 𝕜 𝔸 (O y)) X :=
-    (mul 𝕜 𝔸).contDiff.comp_contDiffOn hOm
-  have hinv_mul : ContDiffOn 𝕜 m (fun y ↦ (mul 𝕜 𝔸).flip (O y)⁻¹ʳ) X :=
-    (mul 𝕜 𝔸).flip.contDiff.comp_contDiffOn hOinv
-  have h1 : ContDiffOn 𝕜 m
-      (fun y ↦ ((mul 𝕜 𝔸).flip (O y)⁻¹ʳ).comp ((mul 𝕜 𝔸 (O y)).comp (A y))) X :=
-    hinv_mul.clm_comp (hO_mul.clm_comp hA)
-  have h2 : ContDiffOn 𝕜 m (fun y ↦ ((mul 𝕜 𝔸).flip (O y)⁻¹ʳ).comp (fderiv 𝕜 O y)) X :=
-    hinv_mul.clm_comp hfderiv
-  refine (h1.sub h2).congr fun y _ ↦ ?_
-  ext v
-  simp [gaugeAction_apply, rightMaurerCartan_apply]
+  obtain ⟨A', hA', -, hOA⟩ := exists_contDiffOn_eqOn_gaugeAction hmr hX.uniqueDiffOn hA hO hOinv
+  rw [hX.interior_eq] at hOA
+  exact hA'.congr fun x hx ↦ (hOA hx).symm
 
 /-- **Higher regularity of the gauge action for unitary-valued maps.** In a normed star-algebra
 with continuous involution over a trivially starred field `𝕜`, if `A` is `C^m` on an open set `X`,
@@ -382,23 +388,5 @@ theorem contDiffOn_gaugeAction_of_mem_unitary [StarRing 𝕜] [TrivialStar 𝕜]
   have hOinv : ContDiffOn 𝕜 m (fun y ↦ (O y)⁻¹ʳ) X :=
     hstar.congr fun y hy ↦ Unitary.ringInverse_coe ⟨O y, hOmem y hy⟩
   exact contDiffOn_gaugeAction hmr hX hA hO hOinv
-
-/-- **The gauge transform is regular up to the boundary.** On a set `S` with unique derivatives, let
-the connection `A` be `C^m` and the gauge transformation `O` be `C^r` with `m + 1 ≤ r` and with
-invertible values. Then the gauge transform `O·A` in the interior of `S` is the restriction of a
-connection that is `C^m` on `S`. -/
-theorem exists_contDiffOn_eqOn_gaugeAction [HasSummableGeomSeries 𝔸] {m r : ℕ∞ω}
-    (hmr : m + 1 ≤ r) {S : Set E} (hS : UniqueDiffOn 𝕜 S) {A : E → E →L[𝕜] 𝔸}
-    (hA : ContDiffOn 𝕜 m A S) {O : E → 𝔸} (hO : ContDiffOn 𝕜 r O S) (hu : ∀ x ∈ S, IsUnit (O x)) :
-    ∃ A' : E → E →L[𝕜] 𝔸, ContDiffOn 𝕜 m A' S ∧
-      Set.EqOn A' (gaugeAction 𝕜 O A) (interior S) := by
-  have hOm : ContDiffOn 𝕜 m O S := hO.of_le (le_self_add.trans hmr)
-  have hR := (mul 𝕜 𝔸).flip.contDiff.comp_contDiffOn (hOm.inverse hu)
-  refine ⟨fun x ↦ ((mul 𝕜 𝔸).flip (O x)⁻¹ʳ ∘L mul 𝕜 𝔸 (O x)) ∘L A x -
-    (mul 𝕜 𝔸).flip (O x)⁻¹ʳ ∘L fderivWithin 𝕜 O S x,
-    ((hR.clm_comp ((mul 𝕜 𝔸).contDiff.comp_contDiffOn hOm)).clm_comp hA).sub
-      (hR.clm_comp (hO.fderivWithin hS hmr)), fun x hx ↦ ?_⟩
-  ext v
-  simp [fderivWithin_of_mem_nhds (mem_interior_iff_mem_nhds.1 hx)]
 
 end TauCeti

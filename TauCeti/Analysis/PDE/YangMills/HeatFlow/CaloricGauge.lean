@@ -189,7 +189,7 @@ theorem isCovariantYangMillsHeatFlow_iff_of_deTurck (b : OrthonormalBasis ι ℝ
 /-- **The linearised flow in the local caloric gauge.** If `A_s = 0` and `B_s = 0`, then `B` solves
 the linearised flow around `A` exactly when `∂_sB_i = D^ℓ(D_ℓB_i - D_iB_ℓ) + [B^ℓ, F_{ℓi}]`. -/
 theorem isLinearizedYangMillsHeatFlow_iff_of_localCaloric (b : OrthonormalBasis ι ℝ E)
-    (hA : ContDiffOn ℝ ∞ A (J ×ˢ univ)) (hB : ContDiffOn ℝ ∞ B (J ×ˢ univ))
+    (hA : ContDiffOn ℝ 2 A (interior J ×ˢ univ)) (hB : ContDiffOn ℝ ∞ B (J ×ˢ univ))
     (hA0 : ∀ z ∈ interior J ×ˢ univ, A z (1, 0) = 0)
     (hB0 : ∀ z ∈ interior J ×ˢ univ, B z (1, 0) = 0) :
     IsLinearizedYangMillsHeatFlow J A B ↔ ∀ s ∈ interior J, ∀ x v : E,
@@ -240,21 +240,20 @@ theorem fderiv_apply_of_localCaloric (h : IsDynamicYangMillsHeatFlow J I A)
   ((isDynamicYangMillsHeatFlow_iff b).1 h).fderiv_apply_of_localCaloric
     (by simpa [interior_prod_eq] using ⟨hs, ht⟩) (by simpa [interior_prod_eq] using h0) v
 
-/-- **The equation for `F_{0j}` in the local caloric gauge**: if `A_s = 0`, then
+/-- **The curvature of the dynamic flow in the local caloric gauge**: where `A_s = 0`,
+`∂_sF_{vw} = D^ℓD_ℓF_{vw} - 2 ∑ ℓ, [F_{vℓ}, F_{wℓ}]` for all vectors `v` and `w`. For
+`v = (0, 1, 0)` and `w = (0, 0, w')` this is the equation
 `∂_sF_{0j} - D^ℓD_ℓF_{0j} = 2 ∑ ℓ, [F_{jℓ}, F_{0ℓ}]`. -/
 theorem fderiv_connectionCurvature_of_localCaloric (h : IsDynamicYangMillsHeatFlow J I A)
-    (b : OrthonormalBasis ι ℝ E)
-    (h0 : ∀ z ∈ interior J ×ˢ interior I ×ˢ univ, A z (1, 0) = 0) {s t : ℝ}
-    (hs : s ∈ interior J) (ht : t ∈ interior I) (x v : E) :
-    fderiv ℝ (fun y ↦ connectionCurvature ℝ A y (0, 1, 0) (0, 0, v)) (s, t, x) (1, 0) -
-        connectionLaplacian (fun i ↦ (0, 0, b i)) A
-          (fun y ↦ connectionCurvature ℝ A y (0, 1, 0) (0, 0, v)) (s, t, x) =
-      2 • ∑ i, ⁅connectionCurvature ℝ A (s, t, x) (0, 0, v) (0, 0, b i),
-        connectionCurvature ℝ A (s, t, x) (0, 1, 0) (0, 0, b i)⁆ := by
-  rw [((isDynamicYangMillsHeatFlow_iff b).1 h).fderiv_connectionCurvature_of_localCaloric
-    (by simpa [interior_prod_eq] using ⟨hs, ht⟩) (h0 _ ⟨hs, ht, mem_univ x⟩),
-    sub_sub_cancel_left, ← smul_neg, ← Finset.sum_neg_distrib]
-  simp only [lie_skew]
+    (b : OrthonormalBasis ι ℝ E) {s t : ℝ} (hs : s ∈ interior J) (ht : t ∈ interior I) (x : E)
+    (h0 : A (s, t, x) (1, 0) = 0) (v w : ℝ × ℝ × E) :
+    fderiv ℝ (fun y ↦ connectionCurvature ℝ A y v w) (s, t, x) (1, 0) =
+      connectionLaplacian (fun i ↦ (0, 0, b i)) A (fun y ↦ connectionCurvature ℝ A y v w)
+          (s, t, x) -
+        2 • ∑ i, ⁅connectionCurvature ℝ A (s, t, x) v (0, 0, b i),
+          connectionCurvature ℝ A (s, t, x) w (0, 0, b i)⁆ :=
+  ((isDynamicYangMillsHeatFlow_iff b).1 h).fderiv_connectionCurvature_of_localCaloric
+    (by simpa [interior_prod_eq] using ⟨hs, ht⟩) h0 v w
 
 end IsDynamicYangMillsHeatFlow
 

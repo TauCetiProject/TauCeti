@@ -48,6 +48,12 @@ are pointwise and follow from the Ricci and Bianchi identities.
 * `TauCeti.connectionCovariantDerivative_curvatureDivergence_sub_swap`: the identity
   `D_v(D^ℓ F_{ℓw}) - D_w(D^ℓ F_{ℓv}) = Δ_A F_{vw} - 2 ∑ ℓ, [F_{vℓ}, F_{wℓ}]`.
 * `TauCeti.sum_connectionCovariantDerivative_curvatureDivergence_eq_zero`: `D^k D^ℓ F_{ℓk} = 0`.
+* `TauCeti.curvatureDivergence_eq_zero_of_connectionCurvature_eventuallyEq_zero`: `D^ℓ F_ℓ` vanishes
+  for flat connections.
+* `TauCeti.curvatureVariation_swap`, `TauCeti.curvatureVariation_add_right`,
+  `TauCeti.curvatureVariation_smul_right`, `TauCeti.curvatureDivergenceVariation_add_right`,
+  `TauCeti.curvatureDivergenceVariation_smul_right`: the variations are antisymmetric, respectively
+  linear, in their vector arguments.
 * `TauCeti.hasDerivAt_connectionCurvature_add_smul`,
   `TauCeti.hasDerivAt_curvatureDivergence_add_smul`: the variations are derivatives along `A + t B`.
 * `TauCeti.curvatureVariation_connectionCovariantDerivative`,
@@ -170,6 +176,15 @@ theorem curvatureDivergence_smul_right (c : ℝ) (v : W) :
   simp only [curvatureDivergence_def, Finset.smul_sum, map_smul]
   refine Finset.sum_congr rfl fun ℓ _ ↦ ?_
   rw [connectionCovariantDerivative_const_smul c, smul_apply]
+
+/-- The covariant divergence of the curvature vanishes at `x` if the connection is flat near `x`. -/
+theorem curvatureDivergence_eq_zero_of_connectionCurvature_eventuallyEq_zero
+    (hA : connectionCurvature ℝ A =ᶠ[𝓝 x] 0) (v : W) : curvatureDivergence e A x v = 0 := by
+  rw [curvatureDivergence_def]
+  refine Finset.sum_eq_zero fun ℓ _ ↦ ?_
+  have hev : (fun y ↦ connectionCurvature ℝ A y (e ℓ) v) =ᶠ[𝓝 x] fun _ ↦ 0 :=
+    hA.mono fun y hy ↦ by simp only [hy, Pi.zero_apply, zero_apply]
+  rw [connectionCovariantDerivative_congr rfl hev, connectionCovariantDerivative_zero, zero_apply]
 
 /-- Rescaling the family of vectors by `c` multiplies the covariant divergence of the curvature by
 `c ^ 2`. -/
@@ -445,6 +460,68 @@ theorem curvatureVariation_congr (hA : A x = A' x) (hB : B =ᶠ[𝓝 x] B') (v w
   simp only [curvatureVariation_def]
   rw [connectionCovariantDerivative_congr hA (hB.mono fun y hy ↦ congrArg (· w) hy),
     connectionCovariantDerivative_congr hA (hB.mono fun y hy ↦ congrArg (· v) hy)]
+
+/-! The first variation of the curvature is an alternating bilinear form in the two vectors. -/
+
+omit [Fintype ι] in
+/-- The first variation of the curvature is antisymmetric: `(d_A B)_{wv} = -(d_A B)_{vw}`. -/
+theorem curvatureVariation_swap (A B : W → W →L[ℝ] 𝔸) (x v w : W) :
+    curvatureVariation A B x w v = -curvatureVariation A B x v w := by
+  simp only [curvatureVariation_def, neg_sub]
+
+omit [Fintype ι] in
+/-- The first variation of the curvature vanishes on equal vectors. -/
+@[simp]
+theorem curvatureVariation_self (A B : W → W →L[ℝ] 𝔸) (x v : W) :
+    curvatureVariation A B x v v = 0 := by
+  rw [curvatureVariation_def, sub_self]
+
+omit [Fintype ι] in
+theorem curvatureVariation_add_right (hB : DifferentiableAt ℝ B x) (v w₁ w₂ : W) :
+    curvatureVariation A B x v (w₁ + w₂) =
+      curvatureVariation A B x v w₁ + curvatureVariation A B x v w₂ := by
+  simp only [curvatureVariation_def, map_add]
+  rw [connectionCovariantDerivative_add (by fun_prop) (by fun_prop), add_apply]
+  abel
+
+omit [Fintype ι] in
+theorem curvatureVariation_add_left (hB : DifferentiableAt ℝ B x) (v₁ v₂ w : W) :
+    curvatureVariation A B x (v₁ + v₂) w =
+      curvatureVariation A B x v₁ w + curvatureVariation A B x v₂ w := by
+  simp only [curvatureVariation_swap A B x w, curvatureVariation_add_right hB, neg_add]
+
+omit [Fintype ι] in
+theorem curvatureVariation_smul_right (c : ℝ) (v w : W) :
+    curvatureVariation A B x v (c • w) = c • curvatureVariation A B x v w := by
+  simp only [curvatureVariation_def, map_smul, smul_sub]
+  rw [connectionCovariantDerivative_const_smul c, smul_apply]
+
+omit [Fintype ι] in
+theorem curvatureVariation_smul_left (c : ℝ) (v w : W) :
+    curvatureVariation A B x (c • v) w = c • curvatureVariation A B x v w := by
+  simp only [curvatureVariation_swap A B x w, curvatureVariation_smul_right, smul_neg]
+
+/-- The first variation of `D^ℓ F_ℓ` is additive in its free argument. -/
+theorem curvatureDivergenceVariation_add_right (hA : ContDiffAt ℝ 1 A x) (hB : ContDiffAt ℝ 2 B x)
+    (v w : W) : curvatureDivergenceVariation e A B x (v + w) =
+      curvatureDivergenceVariation e A B x v + curvatureDivergenceVariation e A B x w := by
+  simp only [curvatureDivergenceVariation_def, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun ℓ _ ↦ ?_
+  have hev : (fun y ↦ curvatureVariation A B y (e ℓ) (v + w)) =ᶠ[𝓝 x]
+      fun y ↦ curvatureVariation A B y (e ℓ) v + curvatureVariation A B y (e ℓ) w := by
+    filter_upwards [hB.eventually (by simp)] with y hy
+    exact curvatureVariation_add_right (hy.differentiableAt two_ne_zero) _ _ _
+  rw [connectionCovariantDerivative_congr rfl hev, connectionCovariantDerivative_add
+    (differentiableAt_curvatureVariation hA hB _ _)
+    (differentiableAt_curvatureVariation hA hB _ _), map_add, lie_add, add_apply]
+  abel
+
+/-- The first variation of `D^ℓ F_ℓ` is homogeneous in its free argument. -/
+theorem curvatureDivergenceVariation_smul_right (c : ℝ) (v : W) :
+    curvatureDivergenceVariation e A B x (c • v) = c • curvatureDivergenceVariation e A B x v := by
+  simp only [curvatureDivergenceVariation_def, curvatureVariation_smul_right,
+    connectionCovariantDerivative_const_smul, map_smul, smul_apply, lie_smul, ← smul_add,
+    Finset.smul_sum]
 
 /-- The first variation of `D^ℓ F_ℓ` at `x` depends only on the germs at `x` of the connection and
 of its variation. -/

@@ -90,55 +90,6 @@ theorem ymCurvature_swap (A : EuclideanSpace ℝ ι → ι → 𝔸) (x : Euclid
   simp only [ymCurvature_def]
   abel
 
-omit [Fintype ι] in
-/-- The covariant derivative commutes with negation. -/
-@[simp] theorem covDeriv_neg [Finite ι] (A : EuclideanSpace ℝ ι → ι → 𝔸) (j : ι)
-    (B : EuclideanSpace ℝ ι → 𝔸) (x : EuclideanSpace ℝ ι) :
-    covDeriv A j (fun y ↦ -B y) x = -covDeriv A j B x := by
-  have := Fintype.ofFinite ι
-  simp only [covDeriv_def, partialDeriv_def, fderiv_fun_neg, neg_apply, neg_mul, mul_neg]
-  abel
-
-omit [Fintype ι] in
-/-- The covariant derivative of a finite sum of functions differentiable at `x` is the sum of
-their covariant derivatives. -/
-theorem covDeriv_sum [Finite ι] {κ : Type*} (s : Finset κ) (A : EuclideanSpace ℝ ι → ι → 𝔸) (j : ι)
-    {B : κ → EuclideanSpace ℝ ι → 𝔸} {x : EuclideanSpace ℝ ι}
-    (hB : ∀ i ∈ s, DifferentiableAt ℝ (B i) x) :
-    covDeriv A j (fun y ↦ ∑ i ∈ s, B i y) x = ∑ i ∈ s, covDeriv A j (B i) x := by
-  have := Fintype.ofFinite ι
-  simp only [covDeriv_def, partialDeriv_def, fderiv_fun_sum hB, sum_apply,
-    Finset.mul_sum, Finset.sum_mul, Finset.sum_add_distrib, Finset.sum_sub_distrib]
-
-/-- The covariant derivative of a `C^n` function by a `C^m` potential is `C^m` when
-`m + 1 ≤ n`. -/
-theorem _root_.ContDiffAt.covDeriv {m n : WithTop ℕ∞} {A : EuclideanSpace ℝ ι → ι → 𝔸}
-    {B : EuclideanSpace ℝ ι → 𝔸} {x : EuclideanSpace ℝ ι} (hA : ContDiffAt ℝ m A x)
-    (hB : ContDiffAt ℝ n B x) (hmn : m + 1 ≤ n) (j : ι) :
-    ContDiffAt ℝ m (fun y ↦ covDeriv A j B y) x := by
-  have hAj := contDiffAt_pi.1 hA j
-  have hB' : ContDiffAt ℝ m B x := hB.of_le (le_self_add.trans hmn)
-  exact ((hB.fderiv_right hmn).clm_apply contDiffAt_const).add
-    ((hAj.mul hB').sub (hB'.mul hAj))
-
-/-- The curvature of a `C^n` potential is `C^m` when `m + 1 ≤ n`. -/
-theorem _root_.ContDiffAt.ymCurvature {m n : WithTop ℕ∞} {A : EuclideanSpace ℝ ι → ι → 𝔸}
-    {x : EuclideanSpace ℝ ι} (hA : ContDiffAt ℝ n A x) (hmn : m + 1 ≤ n) (j k : ι) :
-    ContDiffAt ℝ m (fun y ↦ ymCurvature A y j k) x := by
-  have hA' : ContDiffAt ℝ m A x := hA.of_le (le_self_add.trans hmn)
-  have hd := hA.fderiv_right hmn
-  have hpart (i l : ι) : ContDiffAt ℝ m (fun y ↦ partialDeriv i (fun z ↦ A z l) y) x := by
-    have h := contDiffAt_pi.1 (hd.clm_apply (contDiffAt_const (c := EuclideanSpace.single i 1))) l
-    refine h.congr_of_eventuallyEq ?_
-    have h1 : ContDiffAt ℝ 1 A x :=
-      hA.of_le ((by simp : (1 : WithTop ℕ∞) ≤ m + 1).trans hmn)
-    filter_upwards [h1.eventually (by simp)] with y hy
-    simp [partialDeriv_def, fderiv_apply (hy.differentiableAt one_ne_zero) l,
-      ContinuousLinearMap.comp_apply]
-  exact ((hpart j k).sub (hpart k j)).add
-    (((contDiffAt_pi.1 hA' j).mul (contDiffAt_pi.1 hA' k)).sub
-      ((contDiffAt_pi.1 hA' k).mul (contDiffAt_pi.1 hA' j)))
-
 /-! ### The Ricci identity in coordinates -/
 
 /-- The one-form `v ↦ ∑ j, v_j A_j(y)` of a potential. -/

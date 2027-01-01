@@ -178,10 +178,8 @@ theorem _root_.ContDiffAt.connectionCurvature {m n : ℕ∞ω} (hA : ContDiffAt 
   have hflip {G : E → E →L[𝕜] E →L[𝕜] 𝔸} (hG : ContDiffAt 𝕜 m G x) :
       ContDiffAt 𝕜 m (fun y ↦ (G y).flip) x := hL.contDiffAt.comp x hG
   have hmul : ContDiffAt 𝕜 m (fun y ↦ (mul 𝕜 𝔸).bilinearComp (A y) (A y)) x :=
-    (contDiff_precomp_comp.contDiffAt.comp x
-      ((contDiffAt_const (c := mul 𝕜 𝔸)).prodMk hA')).congr_of_eventuallyEq <| .of_forall fun _ ↦ by
-        ext
-        rfl
+    (contDiffOn_univ.1 (contDiffOn_const.clm_bilinearComp contDiffOn_id
+      contDiffOn_id)).contDiffAt.comp x hA'
   rw [connectionCurvature_def]
   exact (hd.sub (hflip hd)).add (hmul.sub (hflip hmul))
 

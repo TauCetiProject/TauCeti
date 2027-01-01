@@ -43,7 +43,10 @@ local notation "ℝ⁴" => EuclideanSpace ℝ (Fin 4)
 local notation "𝐞" => EuclideanSpace.basisFun (Fin 4) ℝ
 
 /-- The solution `(1 + 16 s)^(-1/2)` of `f' = -8 f³`. -/
-private def amplitude (s : ℝ) : ℝ := (√(1 + 16 * s))⁻¹
+def amplitude (s : ℝ) : ℝ := (√(1 + 16 * s))⁻¹
+
+theorem amplitude_def (s : ℝ) : amplitude s = (√(1 + 16 * s))⁻¹ :=
+  (rfl)
 
 private theorem amplitude_zero : amplitude 0 = 1 := by simp [amplitude]
 
@@ -76,7 +79,7 @@ def spatiallyConstantConnection (T : ℝ⁴ →L[ℝ] 𝔸) (z : ℝ × ℝ⁴) 
 
 variable {s : ℝ} (T : ℝ⁴ →L[ℝ] 𝔸) (x u v w : ℝ⁴)
 
-private theorem spatiallyConstantConnection_apply (z : ℝ × ℝ⁴) (a : ℝ) :
+theorem spatiallyConstantConnection_apply (z : ℝ × ℝ⁴) (a : ℝ) :
     spatiallyConstantConnection T z (a, v) = amplitude z.1 • T v := by
   simp [spatiallyConstantConnection]
 
@@ -195,7 +198,7 @@ def quaternionForm : ℝ⁴ →L[ℝ] ℍ :=
     (EuclideanSpace.proj 1).smulRight (⟨0, 0, 1, 0⟩ : ℍ) +
       (EuclideanSpace.proj 2).smulRight (⟨0, 0, 0, 1⟩ : ℍ)
 
-private theorem quaternionForm_apply (v : ℝ⁴) : quaternionForm v = ⟨0, v 0, v 1, v 2⟩ := by
+theorem quaternionForm_apply (v : ℝ⁴) : quaternionForm v = ⟨0, v 0, v 1, v 2⟩ := by
   ext <;> simp [quaternionForm]
 
 /-- **A spatially constant Yang–Mills heat flow**: the connection

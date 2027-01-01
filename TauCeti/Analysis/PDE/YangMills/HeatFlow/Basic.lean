@@ -53,8 +53,9 @@ The covariant and the dynamic flow are both instances of one equation on a norme
   for `F_{ij}`, `F_{si}` and, for the dynamic flow, `F_{0j}`.
 * `TauCeti.IsCovariantYangMillsHeatFlow.comp_smul_prodMap`: invariance under
   `A_j ↦ λA_j(λ²s, λx)`, `A_s ↦ λ²A_s(λ²s, λx)`.
-* `TauCeti.isCovariantYangMillsHeatFlow_comp_snd`: a connection on `E` with `D^ℓ F_{ℓj} = 0`, in
-  particular a flat one, is a stationary flow with `A_s = 0`.
+* `TauCeti.isCovariantYangMillsHeatFlow_comp_snd`,
+  `TauCeti.isCovariantYangMillsHeatFlow_comp_snd_of_connectionCurvature_eq_zero`: a connection on
+  `E` with `D^ℓ F_{ℓj} = 0`, in particular a flat one, is a stationary flow with `A_s = 0`.
 * `TauCeti.IsLinearizedYangMillsHeatFlow.add`, `TauCeti.IsLinearizedYangMillsHeatFlow.const_smul`:
   the solutions of the linearised flow form a vector space.
 * `TauCeti.IsLinearizedYangMillsHeatFlow.congr_sub_connectionCovariantDerivative`: the linearised
@@ -241,29 +242,14 @@ def IsDynamicYangMillsHeatFlow (J I : Set ℝ) (A : ℝ × ℝ × E → ℝ × �
 
 /-- A one-form `B` on `J × E`, smooth there, solves the **linearised Yang–Mills heat flow** around
 the connection `A` if `D_sB_i - D_iB_s = D^ℓ(D_ℓB_i - D_iB_ℓ) + [B^ℓ, F_{ℓi}]` at all interior times
-of `J`. The sum is over an orthonormal basis of `E`, and does not depend on it if `A` is smooth
-(`TauCeti.isLinearizedYangMillsHeatFlow_iff`). -/
+of `J`. The sum is over an orthonormal basis of `E`, and does not depend on it if `A` is `C²` at
+the interior times (`TauCeti.isLinearizedYangMillsHeatFlow_iff`). -/
 def IsLinearizedYangMillsHeatFlow (J : Set ℝ) (A B : ℝ × E → ℝ × E →L[ℝ] 𝔸) : Prop :=
   ContDiffOn ℝ ∞ B (J ×ˢ univ) ∧ ∀ s ∈ interior J, ∀ x v : E,
     curvatureVariation A B (s, x) (1, 0) (0, v) =
       curvatureDivergenceVariation (fun i ↦ (0, stdOrthonormalBasis ℝ E i)) A B (s, x) (0, v)
 
 variable {J I : Set ℝ}
-
-theorem isCovariantYangMillsHeatFlow_def {A : ℝ × E → ℝ × E →L[ℝ] 𝔸} :
-    IsCovariantYangMillsHeatFlow J A ↔
-      ContDiffOn ℝ ∞ A (J ×ˢ univ) ∧ ∀ s ∈ interior J, ∀ x v : E,
-        connectionCurvature ℝ A (s, x) (1, 0) (0, v) =
-          curvatureDivergence (fun i ↦ (0, stdOrthonormalBasis ℝ E i)) A (s, x) (0, v) :=
-  Iff.rfl
-
-theorem isDynamicYangMillsHeatFlow_def {A : ℝ × ℝ × E → ℝ × ℝ × E →L[ℝ] 𝔸} :
-    IsDynamicYangMillsHeatFlow J I A ↔
-      ContDiffOn ℝ ∞ A (J ×ˢ I ×ˢ univ) ∧
-        ∀ s ∈ interior J, ∀ t ∈ interior I, ∀ (x : E) (v : ℝ × E),
-          connectionCurvature ℝ A (s, t, x) (1, 0) (0, v) =
-            curvatureDivergence (fun i ↦ (0, 0, stdOrthonormalBasis ℝ E i)) A (s, t, x) (0, v) :=
-  Iff.rfl
 
 theorem isLinearizedYangMillsHeatFlow_def {A B : ℝ × E → ℝ × E →L[ℝ] 𝔸} :
     IsLinearizedYangMillsHeatFlow J A B ↔
@@ -344,10 +330,10 @@ theorem isDynamicYangMillsHeatFlow_iff_forall (b : OrthonormalBasis ι ℝ E)
   exact and_congr_right fun _ ↦ ⟨fun h s hs t ht x ↦ h (s, t, x) ⟨hs, ht⟩,
     fun h z hz ↦ h z.1 hz.1 z.2.1 hz.2 z.2.2⟩
 
-/-- The linearised Yang–Mills heat flow around a smooth connection, for every orthonormal basis of
-`E`. -/
+/-- The linearised Yang–Mills heat flow around a connection which is `C²` at the interior times, for
+every orthonormal basis of `E`. -/
 theorem isLinearizedYangMillsHeatFlow_iff (b : OrthonormalBasis ι ℝ E)
-    {A B : ℝ × E → ℝ × E →L[ℝ] 𝔸} (hA : ContDiffOn ℝ ∞ A (J ×ˢ univ)) :
+    {A B : ℝ × E → ℝ × E →L[ℝ] 𝔸} (hA : ContDiffOn ℝ 2 A (interior J ×ˢ univ)) :
     IsLinearizedYangMillsHeatFlow J A B ↔
       ContDiffOn ℝ ∞ B (J ×ˢ univ) ∧ ∀ s ∈ interior J, ∀ x v : E,
         curvatureVariation A B (s, x) (1, 0) (0, v) =
@@ -357,7 +343,8 @@ theorem isLinearizedYangMillsHeatFlow_iff (b : OrthonormalBasis ι ℝ E)
   have hJ : J ×ˢ univ ∈ 𝓝 (s, x) :=
     prod_mem_nhds (mem_interior_iff_mem_nhds.1 hs) univ_mem
   have h := curvatureDivergenceVariation_comp_orthonormalBasis (stdOrthonormalBasis ℝ E) b
-    (LinearMap.inr ℝ ℝ E) ((hA.contDiffAt hJ).of_le (by norm_cast))
+    (LinearMap.inr ℝ ℝ E)
+    (hA.contDiffAt ((isOpen_interior.prod isOpen_univ).mem_nhds ⟨hs, mem_univ x⟩))
     ((hB.contDiffAt hJ).of_le (by norm_cast)) (0, v)
   simp only [LinearMap.inr_apply] at h
   rw [h]
@@ -431,8 +418,9 @@ theorem comp_smul_prodMap (h : IsCovariantYangMillsHeatFlow J A) {c : ℝ} (hc :
 end IsCovariantYangMillsHeatFlow
 
 /-- **Stationary flows.** If a smooth connection `a` on `E` satisfies the Yang–Mills equation
-`D^ℓ F_{ℓj} = 0`, in particular if it is flat, then the connection on space-time with `A_j = a_j`
-and `A_s = 0` is a covariant Yang–Mills heat flow. -/
+`D^ℓ F_{ℓj} = 0`, then the connection on space-time with `A_j = a_j` and `A_s = 0` is a covariant
+Yang–Mills heat flow. For flat connections see
+`TauCeti.isCovariantYangMillsHeatFlow_comp_snd_of_connectionCurvature_eq_zero`. -/
 theorem isCovariantYangMillsHeatFlow_comp_snd [FiniteDimensional ℝ E] {a : E → E →L[ℝ] 𝔸}
     (ha : ContDiff ℝ ∞ a) (b : OrthonormalBasis ι ℝ E)
     (h : ∀ x v, curvatureDivergence b a x v = 0) (J : Set ℝ) :
@@ -446,6 +434,16 @@ theorem isCovariantYangMillsHeatFlow_comp_snd [FiniteDimensional ℝ E] {a : E �
   simp only [add_zero, coe_snd', map_zero, zero_apply] at h1 h2
   rw [h1, h2]
   exact (h _ _).symm
+
+/-- **Flat connections are stationary**: if a smooth connection `a` on `E` has vanishing curvature,
+then the connection on space-time with `A_j = a_j` and `A_s = 0` is a covariant Yang–Mills heat
+flow. -/
+theorem isCovariantYangMillsHeatFlow_comp_snd_of_connectionCurvature_eq_zero
+    [FiniteDimensional ℝ E] {a : E → E →L[ℝ] 𝔸} (ha : ContDiff ℝ ∞ a)
+    (h : connectionCurvature ℝ a = 0) (J : Set ℝ) :
+    IsCovariantYangMillsHeatFlow J fun z : ℝ × E ↦ a z.2 ∘L ContinuousLinearMap.snd ℝ ℝ E :=
+  isCovariantYangMillsHeatFlow_comp_snd ha (stdOrthonormalBasis ℝ E) (fun _ ↦
+    curvatureDivergence_eq_zero_of_connectionCurvature_eventuallyEq_zero (.of_eq h)) J
 
 /-! ### The linearised flow -/
 
@@ -543,16 +541,21 @@ end IsLinearizedYangMillsHeatFlow
 
 /-! ### The dynamic flow -/
 
-variable (E) in
-/-- The inclusion `(s, x) ↦ (s, 0, x)` of `ℝ × E` into `ℝ × ℝ × E`, as the space-time directions at
+section HeatSpaceInclusion
+
+variable (F : Type*) [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- The inclusion `(s, x) ↦ (s, 0, x)` of `ℝ × F` into `ℝ × ℝ × F`, as the space-time directions at
 a fixed dynamic time. -/
-def heatSpaceInclusion : ℝ × E →L[ℝ] ℝ × ℝ × E :=
-  (ContinuousLinearMap.fst ℝ ℝ E).prod
-    ((0 : ℝ × E →L[ℝ] ℝ).prod (ContinuousLinearMap.snd ℝ ℝ E))
+def heatSpaceInclusion : ℝ × F →L[ℝ] ℝ × ℝ × F :=
+  (ContinuousLinearMap.fst ℝ ℝ F).prod
+    ((0 : ℝ × F →L[ℝ] ℝ).prod (ContinuousLinearMap.snd ℝ ℝ F))
 
 @[simp]
-theorem heatSpaceInclusion_apply (z : ℝ × E) : heatSpaceInclusion E z = (z.1, 0, z.2) :=
+theorem heatSpaceInclusion_apply (z : ℝ × F) : heatSpaceInclusion F z = (z.1, 0, z.2) :=
   (rfl)
+
+end HeatSpaceInclusion
 
 namespace IsDynamicYangMillsHeatFlow
 
