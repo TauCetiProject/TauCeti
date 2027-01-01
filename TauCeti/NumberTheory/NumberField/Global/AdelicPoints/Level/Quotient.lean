@@ -9,6 +9,7 @@ public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
 public import TauCeti.GroupTheory.GroupAction.Quotient.Hom
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Basic
 public import TauCeti.Topology.Algebra.Group.DoubleCoset
+import TauCeti.GroupTheory.DoubleCoset.Refinement
 import TauCeti.GroupTheory.Index.Pi
 
 /-!
@@ -60,7 +61,9 @@ class set is a point, while `X_U` is `SL₂(ℤ)\SL₂(ℝ)`.
   `G(K)` on `G(𝔸_K)/K_∞U`.
 * `TauCeti.AdelicPoints.LevelQuotient.levelMap`: the level map `X_{U'} → X_U`. On orbit spaces it is
   induced by the projection `G(𝔸_K)/K_∞'U' → G(𝔸_K)/K_∞U`
-  (`TauCeti.AdelicPoints.LevelQuotient.levelMap_eq_comp_orbitRelQuotientMap`).
+  (`TauCeti.AdelicPoints.LevelQuotient.levelMap_eq_comp_orbitRelQuotientMap`). For `K_∞' = K_∞` its
+  fibre over `[x]` consists of the classes `[x u]` with `u ∈ U`
+  (`TauCeti.AdelicPoints.LevelQuotient.levelMap_eq_mk_iff`).
 * `TauCeti.AdelicPoints.LevelQuotient.translate`: the Hecke translation `X_{g U g⁻¹} ≃ₜ X_U`.
 * `TauCeti.AdelicPoints.LevelQuotient.toClassSet`,
   `TauCeti.AdelicPoints.LevelQuotient.classSetHomeomorph`: the map to the class set
@@ -320,6 +323,23 @@ theorem levelMap_def (hU : U' ≤ U) (hK : Kinf' ≤ Kinf) :
 theorem levelMap_mk (hU : U' ≤ U) (hK : Kinf' ≤ Kinf) (x : AdelicPoints R K H) :
     levelMap hU hK (mk U' Kinf' x) = mk U Kinf x :=
   DoubleCoset.quotientMapOfLERight_apply_mk _ _ x
+
+/-- **The fibre of the level map** over the class of `x`: it consists of the classes of `x u` for
+`u ∈ U`. -/
+theorem levelMap_eq_mk_iff (h : U' ≤ U) {q : LevelQuotient U' Kinf} {x : AdelicPoints R K H} :
+    levelMap h (le_refl Kinf) q = mk U Kinf x ↔
+      ∃ u ∈ U, q = mk U' Kinf (x * finiteEmbed R K H u) := by
+  rw [mk_def U, levelMap_def, DoubleCoset.quotientMapOfLERight_eq_mk_iff]
+  simp only [← mk_def]
+  constructor
+  · rintro ⟨k, hk, rfl⟩
+    -- Only the finite component of `k` matters, as `K_∞` is the same at both levels.
+    refine ⟨finiteProjection R K H k, (mem_levelSubgroup_iff.1 hk).2, ?_⟩
+    refine (mk_mul_of_mem (k := k⁻¹ * finiteEmbed R K H (finiteProjection R K H k)) ?_).symm.trans
+      (by simp [mul_assoc])
+    simpa [U'.one_mem] using (mem_levelSubgroup_iff.1 hk).1
+  · rintro ⟨u, hu, rfl⟩
+    exact ⟨finiteEmbed R K H u, by simp [hu, Kinf.one_mem], rfl⟩
 
 /-- In terms of the orbit spaces of the rational points, the level map is induced by the projection
 `G(𝔸_K)/K_∞'U' → G(𝔸_K)/K_∞U` of coset spaces. -/
