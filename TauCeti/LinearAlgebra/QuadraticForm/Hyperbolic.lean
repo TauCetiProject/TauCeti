@@ -40,7 +40,8 @@ hypothesis and is proved directly in `TauCeti/LinearAlgebra/QuadraticForm/Repres
   frame `u₁, …, u_a`, `v₁, …, v_a`.
 * `TauCeti.OrthogonalHyperbolicFrame.standard`: the standard hyperbolic frame of the model
   `(Dual (Fin a → R) × (Fin a → R)) × W`.
-* `TauCeti.OrthogonalHyperbolicFrame.map`: transport of hyperbolic frames along isometries.
+* `TauCeti.OrthogonalHyperbolicFrame.map`: transport of hyperbolic frames along isometric
+  equivalences intertwining the embeddings.
 
 ## Main results
 
@@ -700,7 +701,7 @@ theorem finrank_eq [HasRankNullity.{v} R] (hX : Module.rank R X < Cardinal.aleph
     Cardinal.toNat_add (hS ▸ Cardinal.natCast_lt_aleph0) hT, hS, Cardinal.toNat_natCast,
     add_comm, Module.finrank]
 
-/-! #### Transport along isometries -/
+/-! #### Transport along isometric equivalences -/
 
 /-- **Transport of hyperbolic frames.** Isometric equivalences `φ : W ≅ W'` and `ψ : X ≅ X'` with
 `ψ ∘ j = j' ∘ φ` carry a hyperbolic frame of `j` to the hyperbolic frame of `j'` with vectors
