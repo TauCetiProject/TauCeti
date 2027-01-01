@@ -46,16 +46,14 @@ Fourier bound `1` at all conjugate exponents with `p ≤ 2` (`TauCeti.fourierBou
 At `r = ∞` an infinite-dimensional space has Fourier type `1` only. If the scalar space `L∞(μ)` is
 infinite-dimensional, it contains disjoint indicators of sets of positive measure, so `L∞(μ; X)`
 contains an isometric copy of `ℓ∞(ℕ; X)`
-(`TauCeti.exists_linearIsometry_lp_top_Lp_top_of_not_finiteDimensional`). For `q < ∞` that
-sequence space has no Fourier bound at `(p, q)` on a nonzero space `V`
-(`TauCeti.not_fourierBound_lp_of_gt`), and Fourier bounds pass to subspaces
-(`TauCeti.FourierBound.of_linearIsometry`). The same holds for the endpoint
-`TauCeti.linftySigma` of classes with σ-finite support, whose disjoint sets can be chosen inside a
-single σ-finite support. An infinite-dimensional scalar `L∞` therefore has a Fourier bound at
-`(p, q)` exactly when `p = 1` and `q = ∞`
-(`TauCeti.exists_fourierBound_Lp_top_iff`, `TauCeti.exists_fourierBound_linftySigma_iff`). Without
-infinite dimension this fails: for a Dirac measure, `L∞(μ)` is a copy of `ℂ`, which has Fourier
-type `p` for every `p ≤ 2`.
+(`TauCeti.exists_linearIsometry_lp_top_Lp_top_of_not_finiteDimensional`). For `q < ∞` that sequence
+space has no Fourier bound at `(p, q)` on a nonzero space `V` (`TauCeti.not_fourierBound_lp_of_gt`),
+and Fourier bounds pass to subspaces (`TauCeti.FourierBound.of_linearIsometry`). The same holds for
+the endpoint `TauCeti.linftySigma` of classes with σ-finite support, whose disjoint sets can be
+chosen inside a single σ-finite support. An infinite-dimensional scalar `L∞` therefore has a Fourier
+bound at `(p, q)` exactly when `p = 1` and `q = ∞` (`TauCeti.exists_fourierBound_Lp_iff` at `r = ∞`,
+`TauCeti.exists_fourierBound_linftySigma_iff`). Without infinite dimension this fails: for a Dirac
+measure, `L∞(μ)` is a copy of `ℂ`, which has Fourier type `p` for every `p ≤ 2`.
 
 ## References
 
@@ -138,7 +136,8 @@ theorem not_fourierBound_linftySigma [Nontrivial V] (hp : p ≠ ∞) (hq : q ≠
 
 /-- **Fourier type of an infinite-dimensional `Lʳ`.** On a nonzero space `V`, an
 infinite-dimensional scalar Lebesgue space `Lʳ(μ)`, `1 ≤ r ≤ ∞`, has a Fourier bound at `(p, q)` if
-and only if `p` and `q` are conjugate and `p ≤ r ≤ q`. -/
+and only if `p` and `q` are conjugate and `p ≤ r ≤ q`. At `r = ∞` this says that `p = 1` and
+`q = ∞`. -/
 theorem exists_fourierBound_Lp_iff [Nontrivial V] (hdim : ¬ FiniteDimensional ℂ (Lp ℂ r μ)) :
     (∃ A, FourierBound (Lp ℂ r μ) V p q A) ↔ p⁻¹ + q⁻¹ = 1 ∧ p ≤ r ∧ r ≤ q := by
   refine ⟨fun ⟨A, h⟩ ↦ ?_, fun ⟨hpq, hpr, hrq⟩ ↦ ⟨1, fourierBound_Lp hpr hrq hpq⟩⟩
@@ -149,18 +148,6 @@ theorem exists_fourierBound_Lp_iff [Nontrivial V] (hdim : ¬ FiniteDimensional �
   rcases eq_or_ne r ∞ with rfl | hr
   · exact not_fourierBound_Lp_top hp hqr.ne hdim h
   · exact not_fourierBound_Lp_of_gt hdim hp hr hqr h
-
-/-- **Fourier type of an infinite-dimensional `L∞`.** On a nonzero space `V`, an
-infinite-dimensional scalar space `L∞(μ)` has a Fourier bound at `(p, q)` if and only if `p = 1` and
-`q = ∞`. -/
-theorem exists_fourierBound_Lp_top_iff [Nontrivial V] (h : ¬ FiniteDimensional ℂ (Lp ℂ ∞ μ)) :
-    (∃ A, FourierBound (Lp ℂ ∞ μ) V p q A) ↔ p = 1 ∧ q = ∞ := by
-  rw [exists_fourierBound_Lp_iff h, top_le_iff]
-  constructor
-  · rintro ⟨hpq, -, rfl⟩
-    exact ⟨by simpa using hpq, rfl⟩
-  · rintro ⟨rfl, rfl⟩
-    simp
 
 /-- **Fourier type of an infinite-dimensional `L∞` with σ-finite support.** On a nonzero space `V`,
 if the scalar space `TauCeti.linftySigma ℂ ℂ μ` is infinite-dimensional, it has a Fourier bound at

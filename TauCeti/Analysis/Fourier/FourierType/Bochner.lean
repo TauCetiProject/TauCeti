@@ -146,8 +146,9 @@ theorem exists_fourier_bochnerComplexMethod
       rw [bochnerUpperEndpoint_eq_top_of_sigmaFinite]
       exact Submodule.mem_top)
   have hT₁ (x : bochnerUpperEndpoint ℂ X₁ p₁ (volume : Measure V)) :
-      (T₁ x : Lp X₁ q₁ volume) = U₁ x :=
-    ContinuousLinearMap.coe_codRestrict_apply _ _ _ _
+      (T₁ x : Lp X₁ q₁ volume) = U₁ x := by
+    rw [ContinuousLinearMap.coe_codRestrict_apply, ContinuousLinearMap.comp_apply,
+      Submodule.subtypeL_apply]
   have hc (x : B.inter) : D.fstToSum (U₀ (B.interFst x)) = D.sndToSum (T₁ (B.interSnd x)) := by
     have he := B.embed₀_interFst x
     rw [bochnerCouple_embed₀_apply, bochnerCouple_embed₁_apply, L1AddLinfty.ofLp_eq_ofLp_iff] at he

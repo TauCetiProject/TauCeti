@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fourier.FourierType.Extension
-import TauCeti.Analysis.Fourier.Continuous
+public import TauCeti.Analysis.Fourier.FourierType.Basic
 public import TauCeti.MeasureTheory.Function.Lp.BochnerDual
+import TauCeti.Analysis.Fourier.Continuous
 
 /-!
 # Duality for Fourier type
@@ -34,9 +34,10 @@ with a Fourier bound.
   same exponents `(p, q)`, then `∫ M (𝓕 f) g = ∫ M f (𝓕 g)` for `f ∈ Lᵖ(V; X)`, `g ∈ Lᵖ(V; Y)` and a
   bounded bilinear map `M : X × Y → Z`. If `Z` is not complete, then both integrals are zero by
   convention.
-* `TauCeti.FourierBound.bochnerDualMap_comp_fourierCLM`: for conjugate exponents, the adjoint of the
-  Fourier transform of `X` sends the functional on `L^q(V; X)` represented by `G ∈ Lᵖ(V; X⋆)` to the
-  functional on `Lᵖ(V; X)` represented by the Fourier transform of `G`.
+* `TauCeti.FourierBound.bochnerDualMap_comp_fourierCLM`: if `X` and `X⋆` both have Fourier bounds at
+  the same conjugate exponents `(p, q)`, then the adjoint of the Fourier transform of `X` sends the
+  functional on `L^q(V; X)` represented by `G ∈ Lᵖ(V; X⋆)` to the functional on `Lᵖ(V; X)`
+  represented by the Fourier transform of `G`.
 
 ## References
 
@@ -97,19 +98,21 @@ theorem FourierBound.integral_bilin_fourierCLM_eq (h : FourierBound X V p q A)
   -- Otherwise both sides are bounded bilinear maps of `(f, g)`, and integrable functions are dense.
   have : p.HolderConjugate q := ENNReal.holderConjugate_iff.2 h.inv_add_inv_eq_one
   let S : Lp X p (volume : Measure V) →L[ℂ] Lp Y p (volume : Measure V) →L[ℂ] Z :=
-    (M.lpPairing volume q p).comp h.fourierCLM
+    (M.lpPairing volume q p).bilinearComp h.fourierCLM (.id ℂ _)
   let T : Lp X p (volume : Measure V) →L[ℂ] Lp Y p (volume : Measure V) →L[ℂ] Z :=
-    ((M.lpPairing volume p q).flip.comp h'.fourierCLM).flip
+    (M.lpPairing volume p q).bilinearComp (.id ℂ _) h'.fourierCLM
   have hS (f g) : S f g = ∫ ξ, M (h.fourierCLM f ξ) (g ξ) := by
-    rw [ContinuousLinearMap.comp_apply, M.lpPairing_eq_integral]
+    rw [ContinuousLinearMap.bilinearComp_apply, ContinuousLinearMap.id_apply,
+      M.lpPairing_eq_integral]
   have hT (f g) : T f g = ∫ x, M (f x) (h'.fourierCLM g x) := by
-    rw [ContinuousLinearMap.flip_apply, ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.flip_apply, M.lpPairing_eq_integral]
-  suffices S = T by rw [← hS, ← hT, this]
-  refine DFunLike.coe_injective (S.continuous.ext_on h.dense_setOf_integrable T.continuous
-    fun f hf ↦ DFunLike.coe_injective ((S f).continuous.ext_on h'.dense_setOf_integrable
-      (T f).continuous fun g hg ↦ ?_))
-  rw [hS, hT, key hf hg]
+    rw [ContinuousLinearMap.bilinearComp_apply, ContinuousLinearMap.id_apply,
+      M.lpPairing_eq_integral]
+  have hST : Function.uncurry (fun f g ↦ S f g) = Function.uncurry fun f g ↦ T f g :=
+    S.continuous₂.ext_on (h.dense_setOf_integrable.prod h'.dense_setOf_integrable) T.continuous₂
+      fun ⟨f, g⟩ ⟨hf, hg⟩ ↦ by
+        rw [Function.uncurry_apply_pair, Function.uncurry_apply_pair, hS, hT, key hf hg]
+  rw [← hS, ← hT]
+  exact congrFun hST (f, g)
 
 end Multiplication
 

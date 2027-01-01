@@ -9,6 +9,8 @@ public import TauCeti.Analysis.Fourier.LpSpace
 public import TauCeti.MeasureTheory.Integral.RieszThorin
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
+import TauCeti.Analysis.Fourier.ChangeOfVariables
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.Lp.Operator.Extension
 import TauCeti.MeasureTheory.Function.SimpleFunc.Lp
@@ -53,6 +55,10 @@ Together with the inequality this characterizes the exponents for which a Hausdo
 `‖𝓕 f‖_{p'} ≤ C ‖f‖_p` holds: for `1 ≤ p`, exactly those with `p ≤ 2`
 (`TauCeti.exists_forall_eLpNorm_fourier_le_mul_iff`).
 
+A bound `‖𝓕 f‖_q ≤ C ‖f‖_p` at other exponents `(p, q)` is excluded by dilation: in positive
+dimension it forces `1 / p + 1 / q = 1`
+(`TauCeti.inv_add_inv_eq_one_of_forall_eLpNorm_fourier_le`).
+
 ## Main declarations
 
 * `MeasureTheory.Integrable.eLpNorm_fourier_le`: **the Hausdorff–Young inequality**
@@ -63,6 +69,8 @@ Together with the inequality this characterizes the exponents for which a Hausdo
   finite constant, already for Gaussians.
 * `TauCeti.exists_forall_eLpNorm_fourier_le_mul_iff`: for `1 ≤ p`, a bound
   `‖𝓕 f‖_{p'} ≤ C ‖f‖_p` with a finite constant holds if and only if `p ≤ 2`.
+* `TauCeti.inv_add_inv_eq_one_of_forall_eLpNorm_fourier_le`: a bound `‖𝓕 f‖_q ≤ C ‖f‖_p` with a
+  finite constant holds only at conjugate exponents.
 
 ## References
 
@@ -234,5 +242,43 @@ theorem exists_forall_eLpNorm_fourier_le_mul_iff [Nontrivial E] {p : ℝ≥0∞}
   by_contra! hp2
   obtain ⟨f, hf⟩ := exists_mul_eLpNorm_lt_eLpNorm_fourier (E := E) hp2 hC
   exact (h f f.integrable).not_gt hf
+
+/-- **Fourier estimates only hold at conjugate exponents.** On a nontrivial finite-dimensional real
+inner product space, an estimate `‖𝓕 f‖_q ≤ C ‖f‖_p` with a finite constant `C` for all
+`f ∈ L¹ ∩ Lᵖ` forces `p⁻¹ + q⁻¹ = 1`: dilating a function by `R` multiplies its `Lᵖ` norm by
+`R ^ (n / p)` and the `L^q` norm of its Fourier transform by `R ^ (n - n / q)`, where `n` is the
+dimension of the space. -/
+theorem inv_add_inv_eq_one_of_forall_eLpNorm_fourier_le [Nontrivial E] {p q : ℝ≥0∞} (hp₀ : p ≠ 0)
+    (hq₀ : q ≠ 0) {C : ℝ≥0∞} (hC : C ≠ ∞) (h : ∀ f : E → ℂ, Integrable f → MemLp f p →
+      eLpNorm (𝓕 f) q volume ≤ C * eLpNorm f p volume) : p⁻¹ + q⁻¹ = 1 := by
+  lift C to ℝ≥0 using hC
+  -- Test the estimate on the dilations `x ↦ g (R⁻¹ • x)` of the Gaussian `g`, its own transform.
+  let g : 𝓢(E, ℂ) := .gaussian (b := Real.pi) (by simpa using Real.pi_pos)
+  have hgF : 𝓕 (g : E → ℂ) = g := by
+    rw [← SchwartzMap.fourier_coe, SchwartzMap.fourier_gaussian_pi]
+  have hg₀ : eLpNorm g q volume ≠ 0 := by
+    rw [SchwartzMap.eLpNorm_gaussian_pi hq₀]
+    exact (ENNReal.ofReal_pos.2 (Real.rpow_pos_of_pos
+      (ENNReal.toReal_rpow_inv_toReal_pos hq₀) _)).ne'
+  have hexp : (Module.finrank ℝ E : ℝ) - Module.finrank ℝ E / q.toReal -
+      Module.finrank ℝ E / p.toReal = 0 := by
+    refine Real.eq_zero_of_forall_rpow_le
+      (K := C * (eLpNorm g p volume).toReal / (eLpNorm g q volume).toReal) fun R hR ↦ ?_
+    have hR₀ : R⁻¹ ≠ 0 := inv_ne_zero hR.ne'
+    have hgp : MemLp (fun x ↦ g (R⁻¹ • x)) p volume := by
+      simpa only [ContinuousLinearEquiv.smulLeft_apply_apply, Units.smul_mk0] using
+        (g.memLp p hp₀ volume).comp_continuousLinearEquiv (.smulLeft (Units.mk0 R⁻¹ hR₀))
+    have hle := h _ (g.integrable.comp_smul hR₀) hgp
+    rw [eLpNorm_fourier_comp_inv_smul _ hR, Measure.eLpNorm_comp_inv_smul volume _ hR.ne', hgF,
+      abs_of_pos hR] at hle
+    exact Real.rpow_sub_le_div_of_ofReal_rpow_mul_le hR hg₀
+      (g.memLp p hp₀ volume).eLpNorm_ne_top hle
+  have hn : (Module.finrank ℝ E : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Module.finrank_pos.ne'
+  have hreal : p.toReal⁻¹ + q.toReal⁻¹ = 1 := by
+    have h₀ : (Module.finrank ℝ E : ℝ) * (1 - p.toReal⁻¹ - q.toReal⁻¹) = 0 := by
+      linear_combination hexp
+    linarith [(mul_eq_zero.1 h₀).resolve_left hn]
+  simpa using ENNReal.inv_add_inv_eq_inv_of_toReal_inv_add_inv_eq_inv (p := 1) hp₀ hq₀ one_ne_zero
+    (by simpa using hreal)
 
 end TauCeti
