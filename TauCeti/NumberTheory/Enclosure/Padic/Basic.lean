@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Pointwise.Set.Basic
-public import Mathlib.NumberTheory.Padics.PadicNumbers
+public import Mathlib.NumberTheory.Padics.RingHoms
 import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
@@ -86,6 +86,10 @@ If `v < N` and `v' < N'`, the product certifies the valuation `v + v'` of `x y`.
   products of points from the two input balls.
 * `TauCeti.PadicEnclosure.normalizedVal_mul_lt_prec_iff`: a product certifies its valuation
   exactly when both factors do.
+* `TauCeti.PadicEnclosure.toZModPow_eq_num_mul_inv_den`,
+  `TauCeti.PadicEnclosure.appr_eq_val_num_mul_inv_den`: for `z ∈ ℤ_p` and `m ≤ N`, the residue of
+  `z` modulo `p ^ m`, and so `PadicInt.appr z m`, is computed from the centre alone, as
+  `c.num * c.den⁻¹` in `ZMod (p ^ m)`.
 
 ## References
 
@@ -650,6 +654,38 @@ theorem normalizedVal_mul_lt_prec_iff (E : PadicEnclosure p x) (F : PadicEnclosu
     (E.mul F).normalizedVal < (E.mul F).prec ↔
       E.normalizedVal < E.prec ∧ F.normalizedVal < F.prec := by
   simp [lt_min_iff, and_comm]
+
+/-- **Residues of `p`-adic integers from enclosures.** If `z ∈ ℤ_p` has an enclosure with centre
+`c` and precision at least `m`, then the residue of `z` modulo `p ^ m` is `c.num * c.den⁻¹` in
+`ZMod (p ^ m)`. The centre is then a `p`-adic integer, so its denominator is invertible modulo
+`p ^ m`. -/
+theorem toZModPow_eq_num_mul_inv_den {z : ℤ_[p]} (E : PadicEnclosure p z) {m : ℕ}
+    (hm : (m : ℤ) ≤ E.prec) :
+    PadicInt.toZModPow m z = (E.center.num : ZMod (p ^ m)) * (E.center.den : ZMod (p ^ m))⁻¹ := by
+  have hp1 : (1 : ℝ) ≤ p := mod_cast hp.out.one_lt.le
+  have hle : ‖(z : ℚ_[p]) - E.center‖ ≤ (p : ℝ) ^ (-(m : ℤ)) := (E.ofLE m hm).norm_sub_le
+  have hc₁ : ‖(E.center : ℚ_[p])‖ ≤ 1 := IsUltrametricDist.norm_le_of_norm_sub_le z.norm_le_one
+    ((norm_sub_rev _ _).trans_le (hle.trans (zpow_le_one_of_nonpos₀ hp1 (by omega))))
+  obtain ⟨c, hc⟩ : ∃ c : ℤ_[p], (c : ℚ_[p]) = E.center := ⟨⟨E.center, hc₁⟩, rfl⟩
+  have hzc : PadicInt.toZModPow m z = PadicInt.toZModPow m c :=
+    (PadicInt.dist_le_pow_iff_toZModPow_eq m).mp (by rwa [dist_eq_norm, PadicInt.norm_def,
+      PadicInt.coe_sub, hc])
+  have hnum : PadicInt.toZModPow m c * E.center.den = E.center.num := by
+    rw [← map_natCast (PadicInt.toZModPow m), ← map_mul, ← map_intCast (PadicInt.toZModPow m)]
+    congr 1
+    rw [← PadicInt.coe_inj, PadicInt.coe_mul, PadicInt.coe_natCast, PadicInt.coe_intCast, hc]
+    exact_mod_cast Rat.mul_den_eq_num E.center
+  have hunit : IsUnit (E.center.den : ZMod (p ^ m)) := by
+    simpa using (PadicInt.isUnit_den E.center hc₁).map (PadicInt.toZModPow m)
+  rw [hzc, ← hnum, mul_assoc, ZMod.mul_inv_of_unit _ hunit, mul_one]
+
+/-- **The approximation `appr z m` from an enclosure.** If `z ∈ ℤ_p` has an enclosure with centre
+`c` and precision at least `m`, then `PadicInt.appr z m`, the representative in `[0, p ^ m)` of `z`
+modulo `p ^ m`, is the representative of `c.num * c.den⁻¹` in `ZMod (p ^ m)`. -/
+theorem appr_eq_val_num_mul_inv_den {z : ℤ_[p]} (E : PadicEnclosure p z) {m : ℕ}
+    (hm : (m : ℤ) ≤ E.prec) :
+    z.appr m = ((E.center.num : ZMod (p ^ m)) * (E.center.den : ZMod (p ^ m))⁻¹).val := by
+  rw [← PadicInt.val_toZModPow_eq_appr, E.toZModPow_eq_num_mul_inv_den hm]
 
 end PadicEnclosure
 

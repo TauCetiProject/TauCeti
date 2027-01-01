@@ -144,6 +144,8 @@ Borel measurable structure on the scalar field.
   linear automorphism of `ι → 𝕜`.
 * `LinearEquiv.toEuclideanIsometry`: a linear automorphism of `ι → 𝕜` preserving the Euclidean
   norm, as a linear isometric automorphism of `EuclideanSpace 𝕜 ι`.
+* `PiLp.norm_sq_toLp_mul_le`: if `‖xᵢ‖ ≤ Xᵢ` for all `i`, then `(wᵢ xᵢ)ᵢ` has squared `L²` norm
+  at most `∑ i, ‖wᵢ‖² Xᵢ²`.
 * `PiLp.inner_single_left`, `PiLp.inner_single_right`: the inner product against `PiLp.single 2 i v`
   extracts the `i`-th coordinate inner product.
 * `PiLp.norm_sq_eq_sum_inner`: the squared norm of an element of a finite Hilbert sum is the sum
@@ -1223,6 +1225,17 @@ theorem toEuclideanIsometry_toLp (A : (ι → 𝕜) ≃ₗ[𝕜] (ι → 𝕜))
 end LinearEquiv
 
 namespace PiLp
+
+/-- **Weighted box bound for the `L²` norm.** If `‖xᵢ‖ ≤ Xᵢ` for all `i`, then the vector
+`(wᵢ xᵢ)ᵢ` has squared `L²` norm at most `∑ i, ‖wᵢ‖² Xᵢ²`. -/
+theorem norm_sq_toLp_mul_le {ι 𝕜 : Type*} [Fintype ι] [NonUnitalSeminormedRing 𝕜]
+    {w x : ι → 𝕜} {X : ι → ℝ} (h : ∀ i, ‖x i‖ ≤ X i) :
+    ‖WithLp.toLp 2 (fun i ↦ w i * x i)‖ ^ 2 ≤ ∑ i, ‖w i‖ ^ 2 * X i ^ 2 := by
+  rw [norm_sq_eq_of_L2]
+  gcongr with i
+  rw [← mul_pow]
+  gcongr
+  exact (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_left (h i) (norm_nonneg _))
 
 open scoped InnerProductSpace
 
