@@ -340,6 +340,7 @@ theorem TendstoLpLocMFDeriv.tendsto_eLpNorm_fderiv_sub {v : ι → M → F}
       (volume.restrict K)) l (𝓝 0) := by
   refine (h e he K hK hKe).congr fun i ↦ eLpNorm_congr_ae ?_
   filter_upwards [ae_restrict_mem hK.isClosed.measurableSet] with y hy
-  rw [Pi.sub_apply, Pi.sub_apply, chartWeakMFDeriv_mvfderiv he (hKe hy) (hv i _)]
+  rw [Pi.sub_apply, Pi.sub_apply, chartWeakMFDeriv_mvfderiv he
+    ((e.isOpen_extend_target (I := I)).interior_eq.symm ▸ hKe hy) (hv i _)]
 
 end TauCeti

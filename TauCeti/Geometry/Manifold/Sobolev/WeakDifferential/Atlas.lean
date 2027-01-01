@@ -12,7 +12,6 @@ import TauCeti.Analysis.Sobolev.W1p.ChangeOfVariables
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
 import TauCeti.Geometry.Manifold.ExtChartAt.ExtendCoordChange
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
-import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
 # Weak differentials in every chart, and their existence
@@ -24,9 +23,6 @@ shows that the defining property holds in every chart `e` of the `C¹` maximal a
 that every member of `W^{1,p}_loc(M; F)` (`TauCeti.MemW1pLocM I p u`) has a weak differential.
 
 * `TauCeti.chartWeakMFDeriv_comp_fderiv_transition`: the transition law for chart expressions.
-* `TauCeti.chartWeakMFDeriv_mvfderiv`: the chart expression of the differential of a function is the
-  derivative of its representative.
-* `TauCeti.chartWeakMFDeriv_smul_add_smulRight`: the product rule for chart expressions.
 * `TauCeti.HasWeakMFDerivFun.hasWeakFDerivOn_extend`: in every chart `e` of the maximal atlas, the
   chart expression `y ↦ Du (e⁻¹ y) ∘ de⁻¹_y` is a weak derivative of `u ∘ e⁻¹` on the chart target.
   Chart changes are `C¹` maps with invertible derivative, along which weak derivatives transform by
@@ -123,33 +119,6 @@ theorem chartWeakMFDeriv_comp_fderiv_transition (he : e ∈ IsManifold.maximalAt
   rw [chartWeakMFDeriv_eq_chartTangentHom fun _ ↦ (0 : F),
     chartWeakMFDeriv_eq_chartTangentHom fun _ ↦ (0 : F)]
   exact chartTangentHom_comp_fderiv_transition he he' _ Du (hΩ.interior_eq.symm ▸ hy)
-
-omit [MeasureSpace E] in
-/-- The chart expression of the differential of a function is the derivative of its representative
-in the chart. -/
-theorem chartWeakMFDeriv_mvfderiv (he : e ∈ IsManifold.maximalAtlas I 1 M) {y : E}
-    (hy : y ∈ (e.extend I).target)
-    (hu : MDifferentiableAt I 𝓘(ℝ, F) u ((e.extend I).symm y)) :
-    chartWeakMFDeriv I e (fun x ↦ mvfderiv I u x) y = fderiv ℝ (u ∘ (e.extend I).symm) y := by
-  have hsymm : MDifferentiableAt 𝓘(ℝ, E) I (e.extend I).symm y :=
-    e.mdifferentiableAt_extend_symm_of_mem_interior one_ne_zero he
-      ((e.isOpen_extend_target (I := I)).interior_eq.symm ▸ hy)
-  ext v
-  rw [chartWeakMFDeriv_apply]
-  exact (mvfderiv_comp_apply y hu hsymm v).symm.trans (mvfderiv_eq_fderiv_apply _ y v)
-
-omit [MeasureSpace E] in
-/-- **Product rule for chart expressions.** The chart expression of `ρ • Du + dρ ⊗ u` is
-`ρ • Du + D(ρ) ⊗ u`, with `ρ`, `u` and `Du` read in the chart. -/
-theorem chartWeakMFDeriv_smul_add_smulRight (he : e ∈ IsManifold.maximalAtlas I 1 M) {ρ : M → ℝ}
-    {y : E} (hy : y ∈ (e.extend I).target)
-    (hρ : MDifferentiableAt I 𝓘(ℝ, ℝ) ρ ((e.extend I).symm y)) :
-    chartWeakMFDeriv I e (fun x ↦ ρ x • Du x + (mvfderiv I ρ x).smulRight (u x)) y =
-      (ρ ∘ (e.extend I).symm) y • chartWeakMFDeriv I e Du y +
-        (fderiv ℝ (ρ ∘ (e.extend I).symm) y).smulRight ((u ∘ (e.extend I).symm) y) := by
-  rw [← chartWeakMFDeriv_mvfderiv he hy hρ]
-  simp only [chartWeakMFDeriv_apply]
-  exact ContinuousLinearMap.add_comp ..
 
 /-- On a manifold without boundary, `Du` is a weak differential of `u` exactly when, in each
 preferred chart, its chart expression is a weak derivative of the chart representative on the
