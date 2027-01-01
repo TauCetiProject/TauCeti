@@ -455,9 +455,11 @@ theorem pencilBase_hom_ext {f g : T ⟶ pencilBase N A}
     (h : pencilBaseParameter f = pencilBaseParameter g) : f = g := by
   refine Scheme.Hom.ext_of_specHomRingHom_eq <| IsLocalization.ringHom_ext
     (Submonoid.powers ((N : Polynomial A) * (1 - Polynomial.X ^ N)))
-    (Polynomial.ringHom_ext (fun a ↦ ?_) h)
-  simpa [IsScalarTower.algebraMap_apply A (Polynomial A) (ParameterRing N A)] using
-    DFunLike.congr_fun (congrArg Scheme.Hom.specHomRingHom hA) a
+    (Polynomial.ringHom_ext (fun a ↦ ?_) ?_)
+  · simpa [IsScalarTower.algebraMap_apply A (Polynomial A) (ParameterRing N A)] using
+      DFunLike.congr_fun (congrArg Scheme.Hom.specHomRingHom hA) a
+  · rw [RingHom.comp_apply, RingHom.comp_apply, ← ParameterRing.parameter_def,
+      ← pencilBaseParameter_def, ← pencilBaseParameter_def, h]
 
 /-- The morphism `T ⟶ T₀` to the parameter scheme of the Dwork pencil with parameter `t`, for a
 global function `t` on a scheme `T` over `A` such that `N` and `1 - tᴺ` are invertible. -/
@@ -581,8 +583,8 @@ theorem hypersurfaceToRelativeHypersurface_comp_eq_hypersurfaceToPencil [Algebra
     { φ.comp f.specHomRingHom with commutes' := DFunLike.congr_fun hA }
   have hχ : χ.toRingHom = φ.comp f.specHomRingHom := rfl
   have hs : χ (ParameterRing.parameter N A) = s := by
-    change φ (f.specHomRingHom _) = s
-    rw [← pencilBaseParameter_def, ht, h]
+    rw [← AlgHom.coe_toRingHom, ← AlgHom.toRingHom_eq_coe, hχ, RingHom.comp_apply,
+      ← pencilBaseParameter_def, ht, h]
   rw [hypersurfaceToRelativeHypersurface_relativeHypersurfaceToPencil, hypersurfaceToPencil_def]
   congr 1
   rw [← hχ]

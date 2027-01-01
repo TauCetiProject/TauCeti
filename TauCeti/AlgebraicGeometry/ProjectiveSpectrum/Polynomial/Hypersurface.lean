@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.FieldExten
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.Quotient
 public import TauCeti.RingTheory.GradedAlgebra.HomogeneousLocalization.Dehomogenization
 import Mathlib.RingTheory.Polynomial.UniqueFactorization
+import TauCeti.Algebra.MvPolynomial.Units
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Integral
 import TauCeti.RingTheory.MvPolynomial.CommonZero
 import TauCeti.RingTheory.MvPolynomial.JointlyRelPrime
@@ -30,8 +31,8 @@ fields `K` over `R`:
 * if at every nonzero zero of `G` over every such `K` some partial derivative of `G` is nonzero, the
   hypersurface in `ℙⁿ` is smooth over `R` of relative dimension `n - 1` (the **Jacobian
   criterion**), and for `n ≥ 2` and `G` of positive degree its geometric fibres are integral;
-* if there are at least two variables and `G` stays irreducible over every field `K` over `R`, the
-  hypersurface is geometrically integral over `R`.
+* if there are at least two variables and `G` is irreducible over every such `K`, the hypersurface
+  is geometrically integral over `R`.
 
 ## Main definitions
 
@@ -301,14 +302,20 @@ end Integral
 section GeometricallyIntegral
 
 /-- The projective hypersurface of a homogeneous polynomial in at least two variables that is
-irreducible over every field `K` over `R` is geometrically integral over `R`. -/
+irreducible over every algebraically closed field `K` over `R` is geometrically integral over
+`R`. -/
 theorem geometricallyIntegral_of_irreducible {σ : Type v} [Nontrivial σ] {R : Type (max u v)}
     [CommRing R] {G : MvPolynomial σ R} {d : ℕ} (hG : G.IsHomogeneous d)
-    (hirr : ∀ (K : Type (max u v)) [Field K] [Algebra R K], Irreducible (map (algebraMap R K) G)) :
-    GeometricallyIntegral (projectiveHypersurface hG ↘ Spec (.of R)) :=
-  ⟨geometrically_iff_of_commRing.mpr fun K _ _ _ _ _ h ↦
-    have : Fact (Irreducible (map (algebraMap R K) G)) := ⟨hirr K⟩
-    .of_isIso ((isPullback_coeffMap hG K).isoIsPullback _ _ h).hom⟩
+    (hirr : ∀ (K : Type (max u v)) [Field K] [IsAlgClosed K] [Algebra R K],
+      Irreducible (map (algebraMap R K) G)) :
+    GeometricallyIntegral (projectiveHypersurface hG ↘ Spec (.of R)) := by
+  refine ⟨geometrically_iff_of_commRing.mpr fun K _ _ _ _ _ h ↦ ?_⟩
+  -- Irreducibility over the algebraic closure of `K` descends to `K`.
+  have : Fact (Irreducible (map (algebraMap R K) G)) :=
+    ⟨.of_map (f := map (algebraMap K (AlgebraicClosure K))) <| by
+      rw [map_map, ← IsScalarTower.algebraMap_eq]
+      exact hirr (AlgebraicClosure K)⟩
+  exact .of_isIso ((isPullback_coeffMap hG K).isoIsPullback _ _ h).hom
 
 /-- **A nonsingular family of projective hypersurfaces of positive dimension is geometrically
 integral.** Let `G ∈ R[X₀, …, Xₙ]` be homogeneous of positive degree with `n ≥ 2`, and suppose that
@@ -321,10 +328,10 @@ theorem geometricallyIntegral {R : Type u} [CommRing R] {n d : ℕ}
       aeval b G = 0 → ∃ j, aeval b (pderiv j G) ≠ 0) :
     GeometricallyIntegral (projectiveHypersurface hG ↘ Spec (.of R)) := by
   have : Nontrivial (Fin (n + 1)) := Fin.nontrivial_iff_two_le.mpr (by omega)
-  refine geometricallyIntegral_of_irreducible hG fun K _ _ ↦ ?_
-  refine irreducible_of_isHomogeneous (K := AlgebraicClosure K) hn (hG.map _) hd fun b hb h ↦ ?_
+  refine geometricallyIntegral_of_irreducible hG fun K _ _ _ ↦ ?_
+  refine irreducible_of_isHomogeneous (K := K) hn (hG.map _) hd fun b hb h ↦ ?_
   rw [aeval_map_algebraMap] at h
-  obtain ⟨j, hj⟩ := hsm (AlgebraicClosure K) b hb h
+  obtain ⟨j, hj⟩ := hsm K b hb h
   exact ⟨j, by rwa [pderiv_map, aeval_map_algebraMap]⟩
 
 end GeometricallyIntegral
