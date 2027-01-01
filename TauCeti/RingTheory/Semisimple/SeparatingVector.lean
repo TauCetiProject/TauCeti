@@ -91,9 +91,9 @@ theorem AlgHom.exists_linearEquiv_map_mul_eq {K R M : Type*} [Field K] [CommRing
     ∃ e : R ≃ₗ[K] M, ∀ r s, e (r * s) = f r (e s) := by
   let := Module.compHom M f.toRingHom
   have := f.isScalarTower_compHom (M := M)
-  have hsmul (r : R) (v : M) : r • v = f r v := MulAction.compHom_smul_def ..
+  have hsmul (r : R) (v : M) : r • v = f r v := by
+    rw [MulAction.compHom_smul_def]
+    simp
   have : FaithfulSMul R M := ⟨fun h ↦ hf (LinearMap.ext fun v ↦ by rw [← hsmul, h, hsmul])⟩
   obtain ⟨e⟩ := IsSemisimpleRing.nonempty_linearEquiv_of_finrank_eq K R M h
-  exact ⟨e.restrictScalars K, fun r s ↦ by
-    rw [LinearEquiv.restrictScalars_apply, LinearEquiv.restrictScalars_apply, ← smul_eq_mul,
-      map_smul, hsmul]⟩
+  exact ⟨e.restrictScalars K, fun r s ↦ by simp [← smul_eq_mul, hsmul]⟩

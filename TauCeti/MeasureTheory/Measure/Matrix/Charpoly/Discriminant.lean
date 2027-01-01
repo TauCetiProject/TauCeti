@@ -74,8 +74,7 @@ theorem ae_discr_affineMap_apply_ne_zero {K S E : Type*} [Field K] [TopologicalS
   rw [Measure.map_apply L.continuous.measurable
     (isClosed_eq (MvPolynomial.continuous_eval q) continuous_const).measurableSet] at hnull
   filter_upwards [hμ.ae_le (measure_eq_zero_iff_ae_notMem.1 hnull)] with x hx h
-  refine hx ?_
-  rw [Set.mem_preimage, Set.mem_ofPred_eq, hL, hqL, h, map_zero]
+  exact hx (by simp only [Set.mem_preimage, Set.mem_ofPred_eq, hL, hqL, h, map_zero])
 
 /-- Let `K` be a nondiscrete, locally compact, second countable field. Almost every square matrix
 over `K` has nonzero discriminant, for every law absolutely continuous with respect to an additive

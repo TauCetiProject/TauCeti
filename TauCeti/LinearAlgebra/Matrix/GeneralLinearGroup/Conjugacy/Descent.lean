@@ -67,7 +67,7 @@ theorem exists_gl_mul_eq_mul_of_map {A B : Matrix n n k₀}
   obtain ⟨Q, hQ⟩ := exists_units_forall_mul_eq_mul_of_baseChange k'
     (a := fun _ : Unit ↦ A) (b := fun _ ↦ B)
     ⟨Units.map (N := k' ⊗[k₀] Matrix n n k₀) (matrixEquivTensor n k₀ k') P, fun _ ↦ by
-      rw [← hmap, ← hmap, Units.coe_map, MonoidHom.coe_ofClass, ← map_mul, hP, map_mul]⟩
+      simpa [hmap, -matrixEquivTensor_apply] using congrArg (matrixEquivTensor n k₀ k') hP⟩
   exact ⟨Q, hQ ()⟩
 
 namespace GeneralLinearGroup

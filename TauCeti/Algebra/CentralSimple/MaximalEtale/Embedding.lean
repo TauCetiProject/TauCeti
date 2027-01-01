@@ -104,7 +104,7 @@ private theorem exists_unit_conj_of_splitting (hE : finrank K E = n) {f g : E �
     rw [map_mul, map_mul, ← splitHom_one_tmul, ← splitHom_one_tmul]
     refine LinearMap.ext fun v ↦ ?_
     obtain ⟨s, rfl⟩ := ef.surjective v
-    rw [mul_apply_eq_comp, mul_apply_eq_comp, hu, ← hef, hu, heg]⟩
+    simp [hu, ← hef, heg]⟩
   exact ⟨w, fun x ↦ by rw [hw, Units.mul_inv_cancel_right]⟩
 
 include e in

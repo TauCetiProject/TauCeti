@@ -56,7 +56,7 @@ private theorem baseChange_mulLeftRightRep_apply (L : Type*) [CommRing L] [Algeb
     Representation.baseChange L (mulLeftRightRep (K := K) a) p z =
       (1 ⊗ₜ FreeMonoid.lift a p.1) * z * (1 ⊗ₜ p.2.unop) := by
   induction z with
-  | add x y hx hy => rw [map_add, hx, hy, mul_add, add_mul]
+  | add x y hx hy => simp only [map_add, hx, hy, mul_add, add_mul]
   | tmul c x => simp [mulLeftRightRep_apply]
 
 /-- **Simultaneous conjugacy descends.** Let `A` be a finite-dimensional algebra over a field `K`
@@ -74,7 +74,7 @@ theorem exists_units_forall_mul_eq_mul_of_baseChange [FiniteDimensional K A] (L 
     | one => simp [← Algebra.TensorProduct.one_def]
     | of_mul i w ih =>
       simp only [map_mul, FreeMonoid.lift_eval_of, hmul]
-      rw [← mul_assoc, hu, mul_assoc, ih, mul_assoc]
+      grind [mul_assoc]
   -- Left multiplication by `u` is an equivalence of the representations after base change.
   obtain ⟨φ⟩ := Representation.nonempty_equiv_of_nonempty_equiv_baseChange (L := L)
     (mulLeftRightRep (K := K) a) (mulLeftRightRep b)
