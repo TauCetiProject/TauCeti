@@ -46,7 +46,8 @@ theorem exists_not_measurableSet_pairwise :
     (borelReducible_bot_of_borelComplete borelComplete_graphClass)
   have hinj : Function.Injective (Subtype.val ∘ g) :=
     Subtype.val_injective.comp fun x y hxy ↦ (hiso x y).2 (hxy ▸ Setoid.refl' _ _)
-  obtain ⟨B, hB⟩ := exists_not_measurableSet_of_continuum_le (X := ℕ → Bool) (by simp)
+  obtain ⟨B, hB⟩ := exists_not_measurableSet_of_continuum_lt_two_power (X := ℕ → Bool)
+    (by simp [Cardinal.cantor])
   refine ⟨Subtype.val ∘ g '' B, by rintro _ ⟨x, -, rfl⟩; exact (g x).property,
     fun hA ↦ hB ?_, ?_⟩
   · simpa only [preimage_image_eq _ hinj] using hA.preimage (measurable_subtypeVal.comp hg)

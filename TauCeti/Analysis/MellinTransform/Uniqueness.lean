@@ -6,15 +6,24 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.MellinTransform.Basic
+import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.MellinInversion
+import TauCeti.Analysis.MellinTransform.Analytic
 import TauCeti.Analysis.Fourier.IntegrableUniqueness
 import TauCeti.MeasureTheory.Measure.Haar.MultHaar
 
 /-!
-# Uniqueness on a vertical Mellin line
+# Uniqueness of the Mellin transform
 
 An absolutely convergent Mellin transform on a single vertical line determines its input almost
 everywhere on the positive ray, whether or not the transform is integrable along the line.
+On a strip of absolute convergence `a < Re s < b` much less is needed: the transform is
+holomorphic there, so by the identity theorem it is determined by its values on any set with an
+accumulation point in the strip (`TauCeti.mellin_eqOn_of_accPt`), and hence so is its input
+(`TauCeti.ae_eq_of_mellin_eqOn_of_accPt`). Without the accumulation point this fails: `e^{-x}`
+and `2 e^{-2x}` have transforms `Γ(s)` and `2^{1-s} Γ(s)`, which agree exactly at the isolated
+points `1 + 2πik / log 2`, `k ∈ ℤ`.
 In particular, if the Mellin transform of a continuous function on the ray converges absolutely
 at one real exponent, a single nonzero value of the function on the ray implies that the
 transform is nonzero (`ContinuousOn.mellin_ne_zero`).
@@ -24,12 +33,17 @@ continuous sum of zero contributions by comparing their Mellin transforms.
 
 The reduction uses Mathlib's `mellin_eq_fourier` and the multiplicative Haar measure `dt / t`,
 which has the same null sets as Lebesgue measure on the positive ray.
+
+## References
+
+* C. Bardaro, P. L. Butzer, I. Mantellini and G. Schmeisser, *Mellin Analysis, Transform Theory,
+  and Applications*, Birkhäuser, 2025, Theorem 6.77, p. 176, Remark 6.78 and Theorem 6.79, p. 177.
 -/
 
 public section
 
-open Complex MeasureTheory Set
-open scoped FourierTransform
+open Complex Filter MeasureTheory Set
+open scoped FourierTransform Topology
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
 
@@ -96,5 +110,34 @@ theorem eqOn_Ici_of_mellin_integral_Ioi_eq_on_verticalLine {f g : ℝ → E} {a 
     simpa only [indicator_of_mem hxa] using hx
   rw [restrict_Ioi_eq_restrict_Ici] at htail
   exact Measure.eqOn_of_ae_eq htail hf hg (by simp)
+
+omit [CompleteSpace E] in
+/-- **Identity theorem for Mellin transforms.** If `f, g ∈ X_(a,b)` and `𝓜f = 𝓜g` on a set `S`
+with an accumulation point `s₀` in the strip `a < Re s < b`, then `𝓜f = 𝓜g` on the whole strip.
+The set `S` need not lie in the strip. -/
+theorem mellin_eqOn_of_accPt {f g : ℝ → E} {a b : ℝ} {S : Set ℂ} {s₀ : ℂ}
+    (hf : ∀ σ ∈ Ioo a b, MellinConvergent f σ) (hg : ∀ σ ∈ Ioo a b, MellinConvergent g σ)
+    (hs₀ : s₀.re ∈ Ioo a b) (hacc : AccPt s₀ (𝓟 S)) (h : EqOn (mellin f) (mellin g) S) :
+    EqOn (mellin f) (mellin g) {s | s.re ∈ Ioo a b} := by
+  by_cases hE : CompleteSpace E
+  · have hU : IsOpen {s : ℂ | s.re ∈ Ioo a b} := isOpen_Ioo.preimage continuous_re
+    have hconn : IsPreconnected {s : ℂ | s.re ∈ Ioo a b} :=
+      ((convex_halfSpace_re_gt a).inter (convex_halfSpace_re_lt b)).isPreconnected
+    refine AnalyticOnNhd.eqOn_of_preconnected_of_frequently_eq
+      ((differentiableOn_mellin hf).analyticOnNhd hU)
+      ((differentiableOn_mellin hg).analyticOnNhd hU) hconn hs₀ ?_
+    exact (accPt_iff_frequently_nhdsNE.mp hacc).mono fun s hs ↦ h hs
+  · intro s _
+    simp only [mellin, integral_of_not_completeSpace hE]
+
+/-- **Uniqueness from a set with an accumulation point.** If `f, g ∈ X_(a,b)` and `𝓜f = 𝓜g` on
+a set `S` with an accumulation point `s₀` in the strip `a < Re s < b`, then `f = g` almost
+everywhere on `(0, ∞)`. -/
+theorem ae_eq_of_mellin_eqOn_of_accPt {f g : ℝ → E} {a b : ℝ} {S : Set ℂ} {s₀ : ℂ}
+    (hf : ∀ σ ∈ Ioo a b, MellinConvergent f σ) (hg : ∀ σ ∈ Ioo a b, MellinConvergent g σ)
+    (hs₀ : s₀.re ∈ Ioo a b) (hacc : AccPt s₀ (𝓟 S)) (h : EqOn (mellin f) (mellin g) S) :
+    f =ᵐ[volume.restrict (Ioi 0)] g :=
+  (hf _ hs₀).ae_eq_of_mellin_eq_on_verticalLine (hg _ hs₀) fun s hs ↦
+    mellin_eqOn_of_accPt hf hg hs₀ hacc h (by rwa [mem_ofPred_eq, hs])
 
 end TauCeti

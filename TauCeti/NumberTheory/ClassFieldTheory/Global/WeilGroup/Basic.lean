@@ -55,6 +55,8 @@ the sequence does not matter.
   `W_K → W_{L/K}` is an open quotient map with compact kernel.
 * `AlgHom.exists_relativeGlobalWeilTransition_globalWeilToRelative_eq_conj`: compatibility with the
   transition maps.
+* `AlgHom.ker_globalWeilToRelative_le_comp`: the kernel of `W_K → W_{M/K}` is contained in that of
+  `W_K → W_{L/K}` if `L` embeds into `M`.
 * `TauCeti.ClassFieldTheory.exists_ker_globalWeilToRelative_subset`: every neighbourhood of `1` in
   `W_K` contains the kernel of some `W_K → W_{L/K}`.
 * `TauCeti.ClassFieldTheory.exists_comp_globalWeilToRelative_eq`: a continuous homomorphism from
@@ -378,6 +380,16 @@ theorem _root_.AlgHom.exists_relativeGlobalWeilTransition_globalWeilToRelative_e
   exact ((kerConj_globalWeilToRelative ι k hk).map j).trans
     ((KerConj.comp (j.exists_relativeGlobalWeilTransition_comp_eq_conj k) (weilProj K n)).trans
       (kerConj_globalWeilToRelative (ι.comp j) (k.comp j) (by rw [← hk, AlgHom.comp_assoc])).symm)
+
+/-- For `L → M → Kˢ`, the kernel of `W_K → W_{M/K}` is contained in that of `W_K → W_{L/K}`. -/
+theorem _root_.AlgHom.ker_globalWeilToRelative_le_comp {M : Type} [Field M] [NumberField M]
+    [Algebra K M] [IsGalois K M] (ι : M →ₐ[K] SeparableClosure K) (j : L →ₐ[K] M) :
+    (ι.globalWeilToRelative : GlobalWeilGroup K →* RelativeGlobalWeilGroup K M).ker ≤
+      ((ι.comp j).globalWeilToRelative : GlobalWeilGroup K →* RelativeGlobalWeilGroup K L).ker := by
+  intro w hw
+  obtain ⟨c, hc⟩ := ι.exists_relativeGlobalWeilTransition_globalWeilToRelative_eq_conj j
+  rw [MonoidHom.mem_ker, MonoidHom.coe_ofClass] at hw ⊢
+  rw [← conj_eq_one_iff, ← hc, hw, map_one]
 
 end Relative
 

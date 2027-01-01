@@ -62,6 +62,8 @@ do not use the Lie bracket, and are defined for every `k`-module `L` with a basi
   algebra whose coordinates form the generic tuple.
 * `TauCeti.CurrentAlgebra.evalFirstOrder`: evaluation at the first-order deformation
   `d + (A + ε B) dt`.
+* `TauCeti.CurrentAlgebra.gradientCurrent`: the gradient of a function at a connection, as a
+  current.
 * `TauCeti.CurrentAlgebra.hamiltonianMap`: the substitution `H_x ↦ H_(q x) + ℓ(x₋₁)` for a linear
   map `q : L → L'` and a linear form `ℓ` on `L`.
 
@@ -85,6 +87,10 @@ do not use the Lie bracket, and are defined for every `k`-module `L` with a basi
   agrees at a connection with the derivative in a given direction if it does so on linear functions.
 * `TauCeti.CurrentAlgebra.evalFirstOrder_vectorFieldDerivation_add_lie`: the Hamiltonian vector
   field of `H_x`.
+* `TauCeti.CurrentAlgebra.evalFirstOrder_adConnection_gradientCurrent`,
+  `TauCeti.CurrentAlgebra.evalConnection_affinePoisson`: the Hamiltonian vector field of a function
+  `f` is the covariant derivative of its gradient current `X`, and
+  `{f, g}(A) = Res κ(X' + [A, X], Y) dt` if `Y` is the gradient current of `g`.
 * `TauCeti.CurrentAlgebra.evalConnection_rTensor` and
   `TauCeti.CurrentAlgebra.evalConnection_map`: evaluation is natural in the coefficient algebra, and
   `TauCeti.CurrentAlgebra.evalConnection_rTensor_add_smul_rTensor` compares the first-order
@@ -733,6 +739,58 @@ theorem evalConnection_hamiltonian (A x : currentAlgebra k L) :
     evalConnection b κ A (hamiltonian b x) = residueProductPairing k L κ A x := by
   simp
 
+/-! ### The gradient current -/
+
+section Gradient
+
+variable [Fintype ι] [DecidableEq ι]
+
+/-- **The gradient current** of a function `g` on connections at `d + A dt`: the current
+`X = ∑ i, ∇_i g ⊗ b i`, where `∇_i g` are the components of the gradient of `g` in the coordinates
+`κ(A, b i)`. It satisfies `g(A + ε B) = g(A) + ε Res κ(B, X) dt` for all `B`
+(`TauCeti.CurrentAlgebra.snd_evalFirstOrder_eq_residueProductPairing_gradientCurrent`). -/
+def gradientCurrent (A : currentAlgebra k L) :
+    LaurentCoordinateAlgebra ι k →ₗ[k] currentAlgebra k L :=
+  (∑ i, (TensorProduct.mk k k⸨X⸩ L).flip (b i) ∘ₗ LinearMap.proj i) ∘ₗ
+    gradient (connectionCoordinates b κ A) (exists_isPoleBound_connectionCoordinates b κ A)
+
+theorem gradientCurrent_apply (A : currentAlgebra k L) (g : LaurentCoordinateAlgebra ι k) :
+    gradientCurrent b κ A g = ∑ i, gradient (connectionCoordinates b κ A)
+      (exists_isPoleBound_connectionCoordinates b κ A) g i ⊗ₜ b i := by
+  simp [gradientCurrent]
+
+/-- The gradient current of the coordinate `q_(i,j)` is the mode `t^(-1-j) ⊗ b i`. -/
+@[simp]
+theorem gradientCurrent_coord (A : currentAlgebra k L) (i : ι) (j : ℤ) :
+    gradientCurrent b κ A (coord i j) = HahnSeries.single (-1 - j) 1 ⊗ₜ b i := by
+  rw [gradientCurrent_apply, gradient_coord, Fintype.sum_eq_single i fun i' hi ↦ by simp [hi],
+    Pi.single_eq_same]
+
+/-- The gradient current of a constant vanishes. -/
+@[simp]
+theorem gradientCurrent_algebraMap (A : currentAlgebra k L) (r : k) :
+    gradientCurrent b κ A (algebraMap k _ r) = 0 := by
+  simp [gradientCurrent_apply]
+
+/-- **The Leibniz rule** for gradient currents. -/
+theorem gradientCurrent_mul (A : currentAlgebra k L) (f g : LaurentCoordinateAlgebra ι k) :
+    gradientCurrent b κ A (f * g) = evalConnection b κ A f • gradientCurrent b κ A g +
+      evalConnection b κ A g • gradientCurrent b κ A f := by
+  simp [gradientCurrent_apply, gradient_mul, evalConnection, TensorProduct.add_tmul,
+    TensorProduct.smul_tmul', Finset.sum_add_distrib, Finset.smul_sum]
+
+/-- **The linear term of `g(A + ε B)` is the residue pairing of `B` with the gradient current**. -/
+theorem snd_evalFirstOrder_eq_residueProductPairing_gradientCurrent (A B : currentAlgebra k L)
+    (g : LaurentCoordinateAlgebra ι k) :
+    (evalFirstOrder b κ A B g).snd = residueProductPairing k L κ B (gradientCurrent b κ A g) := by
+  rw [evalFirstOrder, snd_evalFirstOrder_eq_sum_residueProductPairing, gradientCurrent_apply,
+    map_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [residueProductPairing_tmul_right, connectionCoordinates_apply,
+    LaurentSeries.residueProductPairing_apply, LaurentSeries.residueProductPairing_apply, mul_comm]
+
+end Gradient
+
 end Evaluation
 
 /-! ### The bracket at connections -/
@@ -835,6 +893,68 @@ theorem evalFirstOrder_vectorFieldDerivation_add_lie (A x : currentAlgebra k L)
   evalFirstOrder_eq_of_derivation_hamiltonian b
     ((continuous_affinePoisson b hκ hκs).comp (.prodMk_right _))
     (evalConnection_affinePoisson_hamiltonian_hamiltonian b hκ hκs A x) f
+
+section Gradient
+
+variable [Fintype ι] [DecidableEq ι]
+
+variable (κ) in
+/-- **The gradient current of the linear function `H_x` is `x`**, at every connection. -/
+@[simp]
+theorem gradientCurrent_hamiltonian (A x : currentAlgebra k L) :
+    gradientCurrent b κ A (hamiltonian b x) = x := by
+  -- The coefficients of both sides are continuous in `x`, and on the modes this is
+  -- `TauCeti.CurrentAlgebra.gradientCurrent_coord`.
+  let _ : TopologicalSpace k := ⊥
+  have : DiscreteTopology k := ⟨rfl⟩
+  let _ : TopologicalSpace L := ⊥
+  have : DiscreteTopology L := ⟨rfl⟩
+  let _ : TopologicalSpace (DualNumber k) := ⊥
+  have : DiscreteTopology (DualNumber k) := ⟨rfl⟩
+  have : Module.Free k L := .of_basis b
+  refine CurrentAlgebra.ext k L fun n ↦ LinearMap.congr_fun (linearMap_ext_of_continuous b.span_eq
+    (φ := coeff k L n ∘ₗ gradientCurrent b κ A ∘ₗ hamiltonian b) (ψ := coeff k L n) ?_
+    (isLocallyConstant_coeff k L n).continuous ?_) x
+  · simp only [LinearMap.coe_comp, Function.comp_def, gradientCurrent_apply, map_sum, coeff_tmul,
+      coeff_gradient]
+    exact continuous_finsetSum _ fun i _ ↦
+      (continuous_of_discreteTopology (f := fun z : DualNumber k ↦ z.snd • b i)).comp
+        ((LaurentCoordinateAlgebra.continuous_evalFirstOrder _ _).comp (continuous_hamiltonian b))
+  · rintro m _ ⟨i, rfl⟩
+    obtain ⟨j, rfl⟩ : ∃ j, m = -1 - j := ⟨-1 - m, by ring⟩
+    simp [hamiltonian_single_tmul]
+
+/-- **The Hamiltonian vector field of a function is the covariant derivative of its gradient
+current.** Let `X` be the gradient current of `f` at `d + A dt`. Then
+`g(A + ε (X' + [A, X])) = g(A) + ε {f, g}(A)` for every function `g`. For `f = H_x` this is
+`TauCeti.CurrentAlgebra.evalFirstOrder_vectorFieldDerivation_add_lie`. -/
+theorem evalFirstOrder_adConnection_gradientCurrent (A : currentAlgebra k L)
+    (f g : LaurentCoordinateAlgebra ι k) :
+    evalFirstOrder b κ A
+        ((vectorFieldDerivation k L 1).adConnection A (gradientCurrent b κ A f)) g =
+      inl (evalConnection b κ A g) + inr (evalConnection b κ A (affinePoisson b hκ hκs f g)) := by
+  refine evalFirstOrder_eq_of_derivation_hamiltonian b
+    ((continuous_affinePoisson b hκ hκs).comp (.prodMk_right _)) (fun y ↦ ?_) g
+  -- The bracket of `f` with a linear function `H_y` is given by the vector field of `H_y`.
+  have h := congrArg snd (evalFirstOrder_vectorFieldDerivation_add_lie b hκ hκs A y f)
+  rw [snd_evalFirstOrder_eq_residueProductPairing_gradientCurrent,
+    ← LieDerivation.adConnection_apply, residueProductPairing_adConnection_left_eq_neg_swap hκ hκs,
+    ← PoissonBracket.apply_skew] at h
+  simp only [map_neg, snd_add, snd_inl, snd_inr, zero_add, neg_inj] at h
+  exact h.symm
+
+/-- **The affine Poisson bracket in terms of gradient currents**:
+`{f, g}(A) = Res κ(X' + [A, X], Y) dt`, where `X` and `Y` are the gradient currents of `f` and `g`
+at `d + A dt`. -/
+theorem evalConnection_affinePoisson (A : currentAlgebra k L) (f g : LaurentCoordinateAlgebra ι k) :
+    evalConnection b κ A (affinePoisson b hκ hκs f g) = residueProductPairing k L κ
+      ((vectorFieldDerivation k L 1).adConnection A (gradientCurrent b κ A f))
+        (gradientCurrent b κ A g) := by
+  rw [← snd_evalFirstOrder_eq_residueProductPairing_gradientCurrent,
+    evalFirstOrder_adConnection_gradientCurrent b hκ hκs]
+  simp
+
+end Gradient
 
 end Connection
 

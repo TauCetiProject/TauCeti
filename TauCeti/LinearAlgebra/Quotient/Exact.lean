@@ -5,14 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Exact
+public import Mathlib.Algebra.Exact.Basic
 
 /-!
 # Exact sequences of quotient modules
 
-For an injection `f : M → N` with projective cokernel and a submodule `S` of `M`, this file
-provides an abstract linear isomorphism `N / f(S) ≃ (M / S) × (N / f(M))`.
-This permits finite projectivity and constant ranks to be transported along injections.
+For any `f : M → P` and a submodule `N` of `f(M)`, the sequence `M / f⁻¹(N) → P / N → P / f(M)` is
+exact (`Submodule.exact_mapQ_comap_factor`).
 
 For a short exact sequence `0 → K' → E → Q → 0`, a linear equivalence `V ≃ E` which carries a
 submodule `K` of `V` onto the image of `K'` induces `K × (V ⧸ K) ≃ K' × Q`
@@ -23,22 +22,14 @@ public section
 
 namespace Submodule
 
-variable {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M]
-  [AddCommGroup N] [Module R N] (p : Submodule R M)
-
-/-- For an injective map with projective cokernel, `N ⧸ p.map f` is noncanonically linearly
-isomorphic to `(M ⧸ p) × (N ⧸ LinearMap.range f)`. -/
-theorem nonempty_quotient_map_equiv_prod (f : M →ₗ[R] N) (hf : Function.Injective f)
-    [Module.Projective R (N ⧸ LinearMap.range f)] :
-    Nonempty ((N ⧸ p.map f) ≃ₗ[R] (M ⧸ p) × (N ⧸ LinearMap.range f)) := by
-  have h := p.subtype.exact_cokerToCokerComp_factor f
-  obtain ⟨e, _, _⟩ := h.exists_linearEquiv_prod_of_projective
-    (p.subtype.cokerToCokerComp_injective f hf) (factor_surjective _)
-  let e₁ : (N ⧸ p.map f) ≃ₗ[R] N ⧸ LinearMap.range (f ∘ₗ p.subtype) :=
-    quotEquivOfEq _ _ (by rw [LinearMap.range_comp, range_subtype])
-  let e₂ : (M ⧸ LinearMap.range p.subtype) ≃ₗ[R] M ⧸ p :=
-    quotEquivOfEq _ _ (range_subtype p)
-  exact ⟨e₁.trans (e.trans (e₂.prodCongr (LinearEquiv.refl _ _)))⟩
+open LinearMap in
+/-- For `N ≤ range f`, the sequence `M ⧸ f⁻¹(N) → P ⧸ N → P ⧸ range f` is exact in the middle.
+The first map is injective by `Submodule.mapQ_injective_iff`, and the second is surjective by
+`Submodule.factor_surjective`. -/
+theorem exact_mapQ_comap_factor {R M P : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    [AddCommGroup P] [Module R P] {f : M →ₗ[R] P} {N : Submodule R P} (h : N ≤ range f) :
+    Function.Exact ((N.comap f).mapQ N f le_rfl) (factor h) := by
+  rw [LinearMap.exact_iff, factor, ker_mapQ, range_mapQ, comap_id]
 
 end Submodule
 

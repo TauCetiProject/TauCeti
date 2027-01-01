@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Cluster.Seed.Laurent.Classical
 public import TauCeti.Algebra.Cluster.Seed.UpperBound.Basic
 public import TauCeti.AlgebraicGeometry.Modules.CoherentHartogs.Intersection
 import TauCeti.RingTheory.Localization.Away.AdjoinInv
 import TauCeti.RingTheory.Localization.Normal
 import TauCeti.RingTheory.SerreCondition.Normal
-import Mathlib.Algebra.MvPolynomial.Division
 
 /-!
 # The Starfish lemma
@@ -29,6 +29,16 @@ members of any pair `(x_i, x_j)` (`i ≠ j`) or `(x_i, x'_i)` — Hartogs extens
 `s.upperBound S ≤ R` inside `F` (`TauCeti.Seed.upperBound_le_of_starfish`). When `R` is generated
 over `C` by elements lying in `s.upperBound S`, this yields an isomorphism `s.upperBound S ≃ₐ[C] R`.
 
+Since every chart of the star is reachable, the upper cluster algebra
+`U_C = s.upperClusterAlgebra S` lies in the upper bound and hence in `R`. Over a commutative
+coefficient ring, the Laurent phenomenon places the cluster algebra `A_C = s.clusterAlgebra S`
+in `U_C`, so `A_C ⊆ R` as well. These inclusions restrict the embedding `R → F` to injective
+`C`-algebra maps (`Subalgebra.codRestrictOfInjective`). Conversely, if a `C`-algebra generating
+family of `R` lies in `U_C`, then `U_C = R` inside `F`
+(`Subalgebra.eq_range_of_le_of_adjoin_eq_top`); if it lies in `A_C`, then also
+`A_C = U_C` (`TauCeti.Seed.clusterAlgebra_eq_upperClusterAlgebra_of_adjoin_eq_top`). Then
+`AlgHom.equivOfRangeEq` identifies these algebras with `R`.
+
 ## Main results
 
 * `TauCeti.Seed.chartAlgebra_le_adjoin_inv`: a chart whose mutable coordinates divide `a` and whose
@@ -39,6 +49,9 @@ over `C` by elements lying in `s.upperBound S`, this yields an isomorphism `s.up
 * `TauCeti.Seed.upperBound_le_of_starfish_of_isIntegrallyClosed`: the normal Noetherian case.
 * `TauCeti.Seed.upperBoundToRing` and `TauCeti.Seed.upperBoundEquivOfAdjoinEqTop`: algebra
   realization and equality criterion when generators of `R` lie in the upper bound.
+* `TauCeti.Seed.upperClusterAlgebra_le_of_starfish` and
+  `TauCeti.Seed.clusterAlgebra_le_of_starfish`: the Starfish inclusions `U_C ⊆ R` and `A_C ⊆ R`,
+  with depth and normal variants.
 
 ## References
 
@@ -329,48 +342,127 @@ theorem upperBound_le_of_starfish_of_isIntegrallyClosed [DecidableEq K]
 
 end Starfish
 
+section ClusterAlgebras
+
+/-! ### Starfish inclusions for the cluster and upper cluster algebras -/
+
+variable {𝕂 C R F I K : Type*} [CommMonoidWithZero 𝕂] [CommSemiring C] [CommRing R]
+  [IsNoetherianRing R] [Field F] [Algebra C R] [Algebra C F] [Algebra R F]
+  [IsScalarTower C R F] [IsFractionRing R F] [Fintype I] [DecidableEq I] [DecidableEq K]
+
+/-- **Starfish inclusion for the upper cluster algebra under depth at least two.** Under the
+hypotheses of `TauCeti.Seed.upperBound_le_of_two_le_depth`, the upper cluster algebra
+`s.upperClusterAlgebra S` lies in `R` inside `F`. -/
+theorem upperClusterAlgebra_le_of_two_le_depth [Fintype K]
+    {c : CoefficientSystem 𝕂 C} (s : Seed c row (1 : Cˣ) F)
+    (S : Set {i : I // i ∉ Set.range row}) (x : I → R) (x' : K → R)
+    (hx : ∀ i, algebraMap R F (x i) = (s.chart.monomial (Finsupp.single i 1) : F))
+    (hx' : ∀ k, algebraMap R F (x' k) = s.exchangeElement k)
+    (hS : ∀ j ∈ S, IsUnit (x j))
+    (hdepth : ∀ p : PrimeSpectrum R, p ∉ starfishOpen row x x' →
+      2 ≤ depth (ModuleCat.of (Localization.AtPrime p.asIdeal) (Localization.AtPrime p.asIdeal))) :
+    s.upperClusterAlgebra S ≤ (IsScalarTower.toAlgHom C R F).range :=
+  (s.upperClusterAlgebra_le_upperBound S).trans
+    (s.upperBound_le_of_two_le_depth S x x' hx hx' hS hdepth)
+
+/-- **Starfish inclusion for the upper cluster algebra (`S₂` case).** Under the hypotheses of
+`TauCeti.Seed.upperBound_le_of_starfish`, the upper cluster algebra `s.upperClusterAlgebra S`
+lies in `R` inside `F`. -/
+theorem upperClusterAlgebra_le_of_starfish
+    {c : CoefficientSystem 𝕂 C} (s : Seed c row (1 : Cˣ) F)
+    (S : Set {i : I // i ∉ Set.range row}) (hS₂ : Module.SatisfiesSerreS 2 R R)
+    (x : I → R) (x' : K → R)
+    (hx : ∀ i, algebraMap R F (x i) = (s.chart.monomial (Finsupp.single i 1) : F))
+    (hx' : ∀ k, algebraMap R F (x' k) = s.exchangeElement k)
+    (hS : ∀ j ∈ S, IsUnit (x j))
+    (hcover : ∀ p : Ideal R, p.IsPrime → p.height = 1 →
+      (∀ i j : K, i ≠ j → x (row i) ∉ p ∨ x (row j) ∉ p) ∧
+      (∀ i, x (row i) ∉ p ∨ x' i ∉ p)) :
+    s.upperClusterAlgebra S ≤ (IsScalarTower.toAlgHom C R F).range :=
+  (s.upperClusterAlgebra_le_upperBound S).trans
+    (s.upperBound_le_of_starfish S hS₂ x x' hx hx' hS hcover)
+
+/-- **Starfish inclusion for the upper cluster algebra (normal Noetherian case).** For a
+Noetherian integrally closed domain `R`, the height-one coprimality hypothesis implies
+`s.upperClusterAlgebra S ≤ R` inside `Frac(R)`. -/
+theorem upperClusterAlgebra_le_of_starfish_of_isIntegrallyClosed
+    [IsIntegrallyClosed R] {c : CoefficientSystem 𝕂 C} (s : Seed c row (1 : Cˣ) F)
+    (S : Set {i : I // i ∉ Set.range row}) (x : I → R) (x' : K → R)
+    (hx : ∀ i, algebraMap R F (x i) = (s.chart.monomial (Finsupp.single i 1) : F))
+    (hx' : ∀ k, algebraMap R F (x' k) = s.exchangeElement k)
+    (hS : ∀ j ∈ S, IsUnit (x j))
+    (hcover : ∀ p : Ideal R, p.IsPrime → p.height = 1 →
+      (∀ i j : K, i ≠ j → x (row i) ∉ p ∨ x (row j) ∉ p) ∧
+      (∀ i, x (row i) ∉ p ∨ x' i ∉ p)) :
+    s.upperClusterAlgebra S ≤ (IsScalarTower.toAlgHom C R F).range :=
+  (s.upperClusterAlgebra_le_upperBound S).trans
+    (s.upperBound_le_of_starfish_of_isIntegrallyClosed S x x' hx hx' hS hcover)
+
+end ClusterAlgebras
+
+section ClusterAlgebrasCommRing
+
+variable {𝕂 C R F I K : Type*} [CommMonoidWithZero 𝕂] [CommRing C] [CommRing R]
+  [IsNoetherianRing R] [Field F] [Algebra C R] [Algebra C F] [Algebra R F]
+  [IsScalarTower C R F] [IsFractionRing R F] [Fintype I] [DecidableEq I] [DecidableEq K]
+
+/-- **Starfish inclusion for the cluster algebra under depth at least two.** Over a commutative
+coefficient ring `C`, the Laurent phenomenon places the cluster algebra `s.clusterAlgebra S` in
+the upper cluster algebra, so under the hypotheses of
+`TauCeti.Seed.upperBound_le_of_two_le_depth` it lies in `R` inside `F`. -/
+theorem clusterAlgebra_le_of_two_le_depth [Fintype K]
+    {c : CoefficientSystem 𝕂 C} (s : Seed c row (1 : Cˣ) F)
+    (S : Set {i : I // i ∉ Set.range row}) (x : I → R) (x' : K → R)
+    (hx : ∀ i, algebraMap R F (x i) = (s.chart.monomial (Finsupp.single i 1) : F))
+    (hx' : ∀ k, algebraMap R F (x' k) = s.exchangeElement k)
+    (hS : ∀ j ∈ S, IsUnit (x j))
+    (hdepth : ∀ p : PrimeSpectrum R, p ∉ starfishOpen row x x' →
+      2 ≤ depth (ModuleCat.of (Localization.AtPrime p.asIdeal) (Localization.AtPrime p.asIdeal))) :
+    s.clusterAlgebra S ≤ (IsScalarTower.toAlgHom C R F).range :=
+  (s.clusterAlgebra_le_upperClusterAlgebra_of_commRing S).trans
+    (s.upperClusterAlgebra_le_of_two_le_depth S x x' hx hx' hS hdepth)
+
+/-- **Starfish inclusion for the cluster algebra (`S₂` case).** Over a commutative coefficient
+ring `C`, under the hypotheses of `TauCeti.Seed.upperBound_le_of_starfish`, the cluster algebra
+`s.clusterAlgebra S` lies in `R` inside `F`. -/
+theorem clusterAlgebra_le_of_starfish
+    {c : CoefficientSystem 𝕂 C} (s : Seed c row (1 : Cˣ) F)
+    (S : Set {i : I // i ∉ Set.range row}) (hS₂ : Module.SatisfiesSerreS 2 R R)
+    (x : I → R) (x' : K → R)
+    (hx : ∀ i, algebraMap R F (x i) = (s.chart.monomial (Finsupp.single i 1) : F))
+    (hx' : ∀ k, algebraMap R F (x' k) = s.exchangeElement k)
+    (hS : ∀ j ∈ S, IsUnit (x j))
+    (hcover : ∀ p : Ideal R, p.IsPrime → p.height = 1 →
+      (∀ i j : K, i ≠ j → x (row i) ∉ p ∨ x (row j) ∉ p) ∧
+      (∀ i, x (row i) ∉ p ∨ x' i ∉ p)) :
+    s.clusterAlgebra S ≤ (IsScalarTower.toAlgHom C R F).range :=
+  (s.clusterAlgebra_le_upperClusterAlgebra_of_commRing S).trans
+    (s.upperClusterAlgebra_le_of_starfish S hS₂ x x' hx hx' hS hcover)
+
+/-- **Starfish inclusion for the cluster algebra (normal Noetherian case).** For a Noetherian
+integrally closed domain `R` and a commutative coefficient ring `C`, the height-one coprimality
+hypothesis implies `s.clusterAlgebra S ≤ R` inside `Frac(R)`. -/
+theorem clusterAlgebra_le_of_starfish_of_isIntegrallyClosed
+    [IsIntegrallyClosed R] {c : CoefficientSystem 𝕂 C} (s : Seed c row (1 : Cˣ) F)
+    (S : Set {i : I // i ∉ Set.range row}) (x : I → R) (x' : K → R)
+    (hx : ∀ i, algebraMap R F (x i) = (s.chart.monomial (Finsupp.single i 1) : F))
+    (hx' : ∀ k, algebraMap R F (x' k) = s.exchangeElement k)
+    (hS : ∀ j ∈ S, IsUnit (x j))
+    (hcover : ∀ p : Ideal R, p.IsPrime → p.height = 1 →
+      (∀ i j : K, i ≠ j → x (row i) ∉ p ∨ x (row j) ∉ p) ∧
+      (∀ i, x (row i) ∉ p ∨ x' i ∉ p)) :
+    s.clusterAlgebra S ≤ (IsScalarTower.toAlgHom C R F).range :=
+  (s.clusterAlgebra_le_upperClusterAlgebra_of_commRing S).trans
+    (s.upperClusterAlgebra_le_of_starfish_of_isIntegrallyClosed S x x' hx hx' hS hcover)
+
+end ClusterAlgebrasCommRing
+
 section Examples
 
 -- Rank zero: `starfishOpen` is the whole spectrum.
 example {R I : Type*} [CommRing R] (row : Empty ↪ I) (x : I → R) (x' : Empty → R) :
     starfishOpen row x x' = ⊤ :=
   starfishOpen_of_isEmpty row x x'
-
--- In `R = ℚ[X, Y]`, `D(X) ⊔ D(Y)` misses only `(X, Y)`, which has height two, so
--- `R[X⁻¹] ∩ R[Y⁻¹] = R` inside `Frac(R)`.
-example :
-    ⨅ i : Fin 2, Algebra.adjoin (MvPolynomial (Fin 2) ℚ)
-      {(algebraMap (MvPolynomial (Fin 2) ℚ) (FractionRing (MvPolynomial (Fin 2) ℚ))
-        (MvPolynomial.X i))⁻¹} =
-      (Algebra.ofId (MvPolynomial (Fin 2) ℚ) (FractionRing (MvPolynomial (Fin 2) ℚ))).range := by
-  refine TauCeti.iInf_adjoin_inv_eq_range_of_satisfiesSerreS_two
-    (TauCeti.satisfiesSerreS_two_of_forall_isIntegrallyClosed
-      (TauCeti.forall_isDomain_and_isIntegrallyClosed_of_isIntegrallyClosed
-        (MvPolynomial (Fin 2) ℚ)))
-    (fun i : Fin 2 ↦ MvPolynomial.X i) (fun i ↦ MvPolynomial.X_ne_zero i)
-    fun p hp hp1 ↦ ?_
-  by_contra hnot
-  push Not at hnot
-  let q : Ideal (MvPolynomial (Fin 2) ℚ) := Ideal.span {MvPolynomial.X 0}
-  have hq_prime : q.IsPrime :=
-    (Ideal.span_singleton_prime (MvPolynomial.X_ne_zero 0)).mpr MvPolynomial.prime_X
-  have hbot_lt_q : (⊥ : Ideal (MvPolynomial (Fin 2) ℚ)) < q :=
-    lt_of_le_of_ne bot_le fun h ↦ MvPolynomial.X_ne_zero (0 : Fin 2) <| by
-      have hx0 : MvPolynomial.X (0 : Fin 2) ∈ q := Ideal.subset_span (Set.mem_singleton _)
-      rw [← h] at hx0
-      exact Ideal.mem_bot.mp hx0
-  have hq_lt_p : q < p := by
-    refine lt_of_le_of_ne (Ideal.span_le.mpr (Set.singleton_subset_iff.mpr (hnot 0))) fun h ↦ ?_
-    have hx1 : MvPolynomial.X (1 : Fin 2) ∈ q := h ▸ hnot 1
-    obtain ⟨g, hg⟩ := Ideal.mem_span_singleton.mp hx1
-    have hev := congrArg (MvPolynomial.eval ![0, (1 : ℚ)]) hg
-    simp at hev
-  have hq1 : 1 ≤ q.height := by
-    have h := Ideal.height_add_one_le_of_lt_of_isPrime hbot_lt_q
-    simpa using h
-  have hp2 : q.height + 1 ≤ p.height := Ideal.height_add_one_le_of_lt_of_isPrime hq_lt_p
-  rw [hp1] at hp2
-  exact absurd ((add_le_add hq1 (le_refl (1 : ℕ∞))).trans hp2) (by decide)
 
 end Examples
 

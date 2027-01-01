@@ -110,7 +110,6 @@ private theorem exists_coboundary_on_fixedSubgroup (hd : C.differential = D.diff
     simp only [f, ← conj_lieExp, hF, Subgroup.coe_mul, map_mul]
     group
   have := topologicalGroup_of_lieGroup (G := G) I ∞
-  have := isCompact_iff_compactSpace.mp C.isCompact_fixedSubgroup
   have := Subgroup.locallyPathConnectedSpace_of_isClosed I C.isClosed_fixedSubgroup
   let K₀ := Subgroup.connectedComponentOfOne C.fixedSubgroup
   have : K₀.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient

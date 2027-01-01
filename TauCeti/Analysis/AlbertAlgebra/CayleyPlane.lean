@@ -22,8 +22,8 @@ hence compact.
 
 The automorphism group `F₄ = TauCeti.automorphismGroup ℝ J` is a compact topological group acting
 continuously on `J` by isometries (`TauCeti/Analysis/AlbertAlgebra/AutomorphismGroup.lean`), so it
-also acts continuously and by isometries on `𝕆P²`. Its transitive action on `𝕆P²` is not proved
-here.
+also acts continuously and by isometries on `𝕆P²`. For transitivity over any real closed field,
+see `TauCeti/Algebra/AlbertAlgebra/Compact/Transitivity.lean`.
 
 ## Main results
 

@@ -8,11 +8,13 @@ module
 public import Mathlib.LinearAlgebra.RootSystem.Reduced
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Tangent
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.AdjointWeight
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Differential
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Commutative
+import TauCeti.LinearAlgebra.RootSystem.Basic
 
 /-!
 # Weight spaces of a system of root groups
@@ -26,7 +28,8 @@ of the differential of `x_i` and hence free of rank one, and all other weight sp
 By definition `Lie G` is the sum of `Lie T` and the images of the differentials of the `x_i`. These
 lie in the weight spaces of weight `1` and `α_i`, which are independent, so they fill them and leave
 no room for other weights. Neither the relation between opposite root groups nor any property of the
-fibres of `G` is used.
+fibres of `G` is used. If `G` is a smooth connected group over a field, it follows that every closed
+central subgroup of `G` is contained in `T`.
 
 ## Main definitions
 
@@ -44,10 +47,14 @@ fibres of `G` is used.
   tangent vectors with values in the weight space of `α_i`, over an `R`-algebra.
 * `TauCeti.SplitMaximalTorus.RootGroups.nontrivialAdjointWeights_subset_range_root`: every
   nontrivial weight of `T` on `Lie G` is a root of `P`.
+* `TauCeti.SplitMaximalTorus.RootGroups.nontrivialAdjointWeights_baseChange_subset_range_root`: the
+  same after every base change.
 * `TauCeti.SplitMaximalTorus.RootGroups.nontrivialAdjointWeights_eq_range_root`: over a nonzero ring
   the nontrivial weights are exactly the roots.
 * `TauCeti.SplitMaximalTorus.RootGroups.adjointWeightSpace_ofAdd_root_pow_eq_bot`: if `P` is
   reduced, then `n α_i` with `n ≥ 2` is not a weight.
+* `TauCeti.SplitMaximalTorus.RootGroups.definingIdeal_le_of_isCentral`: closed central subgroups of
+  a smooth connected group over a field are contained in `T`.
 
 ## References
 
@@ -60,6 +67,7 @@ fibres of `G` is used.
 public section
 
 open TauCeti.AdditiveGroup
+open scoped TensorProduct
 
 universe u v w
 
@@ -79,20 +87,12 @@ private theorem adjointWeightSpace_option_elim (k : Option ι) :
         fun i ↦ LinearMap.range (Derivation.dualCotangentMap (D.rootHom i).hom) := by
   -- `isInternal_adjointWeightSpace` is stated with classical decidable equality of characters.
   let := Classical.decEq (SplitTorus.characterGroup (ULift.{u} (Fin r)))
-  have hinj : Function.Injective fun k : Option ι ↦
-      k.elim (1 : SplitTorus.characterGroup (ULift.{u} (Fin r))) fun i ↦ .ofAdd (P.root i) :=
-    Option.injective_iff.mpr ⟨Multiplicative.ofAdd.injective.comp P.root.injective, by
-      rintro ⟨i, hi⟩
-      exact P.ne_zero i (Multiplicative.ofAdd.injective hi)⟩
   have hind := (Derivation.isInternal_adjointWeightSpace T.coordinateMap.hom).submodule_iSupIndep
-  have hone : LinearMap.range (Derivation.dualCotangentMap T.coordinateMap.hom) ≤
-      Derivation.adjointWeightSpace T.coordinateMap.hom 1 := by
-    simpa only [BialgHom.id_comp] using
-      T.coordinateMap.hom.range_dualCotangentMap_le_adjointWeightSpace_one (.id R _)
   have htop := (iSup_option_elim _ _).trans D.range_sup_iSup_range_eq_top
-  refine (congrFun (((hind.comp hinj).le_iff_eq_of_iSup_eq_top htop).mp ?_) k).symm
+  refine (congrFun (((hind.comp P.option_elim_ofAdd_root_injective).le_iff_eq_of_iSup_eq_top
+    htop).mp ?_) k).symm
   rintro (_ | i)
-  · exact hone
+  · exact T.coordinateMap.hom.range_dualCotangentMap_self_le_adjointWeightSpace_one
   · exact (D.hasConjugationWeight i).range_dualCotangentMap_le
 
 /-- **The root space of `α_i` is the image of the differential of the root group `x_i`.** -/
@@ -118,6 +118,17 @@ theorem mem_adjointWeightSpace_one_iff {x : Module.Dual R (Bialgebra.CotangentSp
     ← (Derivation.cotangentLinearEquiv (R := R) (B := R)).toEquiv.exists_congr_right]
   simp_rw [LinearEquiv.coe_toEquiv, derivationCompLieHom_apply,
     ← Derivation.cotangentLinearEquiv_dualCotangentMap, EmbeddingLike.apply_eq_iff_eq]
+
+/-- **Central subgroups lie in the torus.** In a smooth connected group over a field with a system
+of root groups for a split maximal torus `T`, every closed central subgroup is contained in `T`. -/
+theorem definingIdeal_le_of_isCentral {k : Type u} [Field k] {H : CommHopfAlgCat.{u} k}
+    [Algebra.Smooth k H] [ConnectedSpace (PrimeSpectrum H)] {T : SplitMaximalTorus k H r}
+    {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} (D : T.RootGroups P) {I : HopfIdeal k H}
+    (hI : I.IsCentral) : T.definingIdeal ≤ I := by
+  rw [T.definingIdeal_eq_kerOfSurjective]
+  refine BialgHom.kerOfSurjective_le_of_isCentral T.surjective (fun x hx ↦ ?_) hI
+  rw [← T.definingIdeal_eq_kerOfSurjective]
+  exact D.mem_adjointWeightSpace_one_iff.mp hx
 
 /-- The differential of the root group `x_i`, as a linear equivalence from `R` to the root space of
 `α_i`. In particular this root space is free of rank one. -/
@@ -187,6 +198,16 @@ theorem nontrivialAdjointWeights_subset_range_root :
   by_contra h
   exact hα ((Derivation.iSup_adjointWeightSpace_eq_top_iff _ _).mp htop α
     fun h' ↦ h (h'.resolve_left hα1))
+
+include D in
+/-- **After every base change, the nontrivial weights of `T` on `Lie G` are roots of `P`**, if `T`
+has a system of root groups. -/
+theorem nontrivialAdjointWeights_baseChange_subset_range_root (S : Type u) [CommRing S]
+    [Algebra R S] :
+    Derivation.nontrivialAdjointWeights (T.baseChange S).coordinateMap.hom ⊆
+      Set.range fun i ↦ Multiplicative.ofAdd (P.root i) :=
+  (Derivation.nontrivialAdjointWeights_baseChange_subset _ _
+    (baseChange_coordinateMap_hom_one_tmul S T)).trans D.nontrivialAdjointWeights_subset_range_root
 
 include D in
 /-- **Over a nonzero ring the nontrivial weights of `T` on `Lie G` are the roots**, if `T` has a

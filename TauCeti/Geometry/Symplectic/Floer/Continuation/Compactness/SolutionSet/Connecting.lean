@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Action
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet
+public import TauCeti.Geometry.Symplectic.Floer.Trajectory.AsymptoticMap.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
 import TauCeti.Analysis.Calculus.ContDiff.Prod
-import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Ends
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Homotopy
 import TauCeti.Geometry.Symplectic.Floer.Translation.Basic
@@ -25,7 +25,9 @@ on the cylinder. For two loops `x₋` and `x₊` and a set `B`, this file introd
 equation, of period one in `t` and with values in `B`, whose loops converge uniformly to `x₋` as
 `s → -∞` and to `x₊` as `s → ∞`. For data `(J_t, 0, H_t)` that do not depend on `s` these are the
 connecting trajectories of `(H, J)`
-(`TauCeti.SymplecticForm.mem_connectingCylinderSet_comp_snd_iff`). Both depend on the Hamiltonians
+(`TauCeti.SymplecticForm.mem_connectingCylinderSet_comp_snd_iff`), and between different loops
+there are none or infinitely many
+(`TauCeti.SymplecticForm.infinite_connectingCylinderSet_comp_snd`). Both depend on the Hamiltonians
 only through their Hamiltonian vector fields
 (`TauCeti.SymplecticForm.connectingCylinderSet_eq_of_hamiltonianVectorField_eq`,
 `TauCeti.SymplecticForm.isConnectingTrajectory_iff_of_hamiltonianVectorField_eq`). A Floer cylinder
@@ -33,7 +35,10 @@ determines its two ends (`TauCeti.SymplecticForm.eq_and_eq_of_mem_connectingCyli
 bounded image (`TauCeti.SymplecticForm.isBounded_range_of_mem_connectingCylinderSet`). A loop `x`
 that is an orbit of every `H_{(s, ·)}` gives the stationary cylinder `(s, t) ↦ x(t)` from `x` to `x`
 for the data `(J, 0, H_{(s, t)})`
-(`TauCeti.SymplecticForm.comp_snd_mem_connectingCylinderSet`).
+(`TauCeti.SymplecticForm.comp_snd_mem_connectingCylinderSet`). For smooth data that are cylindrical
+near the ends, with `J` tamed by `ω` on the compact set `B`, the cylinders between orbits of the
+Hamiltonians of the ends are asymptotic maps in the sense of `TauCeti.SymplecticForm.AsymptoticMap`
+(`TauCeti.SymplecticForm.exists_asymptoticMap_of_mem_connectingCylinderSet`).
 
 Let now `K_s = 0` and `K_t = H_{(s, t)}`, a homotopy that is `H₋` for `s ≤ -R` and `H₊` for `s ≥ R`,
 let `B` be compact with `J` tamed by `ω` on `B`, and let `x₋` and `x₊` be orbits of `H₋` and `H₊`.
@@ -50,7 +55,10 @@ The energy identity of continuation cylinders gives two estimates.
   (`TauCeti.SymplecticForm.exists_connectingCylinderSet_subset_floerCylinderSet`), and the
   compactness theorems for cylinders of bounded energy apply. For a family of homotopies one bound
   holds over every compact set of parameters
-  (`TauCeti.SymplecticForm.exists_forall_connectingCylinderSet_subset_floerCylinderSet`).
+  (`TauCeti.SymplecticForm.exists_forall_connectingCylinderSet_subset_floerCylinderSet`), since a
+  multiple of the indicator function of `[-R, R] × [0, 1]` serves as `b` for all of them
+  (`TauCeti.Floer.exists_forall_neg_fderiv_le_indicator`). For a single homotopy this
+  gives an integrable `b` (`TauCeti.Floer.exists_integrable_neg_fderiv_le`).
 
 The action `A` (`TauCeti.SymplecticForm.hamiltonianAction`) increases along Floer trajectories.
 
@@ -149,6 +157,22 @@ theorem mem_connectingCylinderSet_comp_snd_iff {J : ℝ → V → AlmostComplexS
       h.isComplexLinearMap, (ENNReal.ofReal_toReal h.lintegral_floerEnergyDensity_ne_top).ge⟩⟩,
       h.tendstoUniformly_atBot, h.tendstoUniformly_atTop⟩
 
+/-- **Cylinders between different loops come in infinite families.** For data `(J_t, 0, H_t)` that
+do not depend on `s`, if there is a Floer cylinder between two different loops, there are infinitely
+many: its translations in `s` are pairwise different. -/
+theorem infinite_connectingCylinderSet_comp_snd {J : ℝ → V → AlmostComplexStructure V}
+    {H : ℝ → V → ℝ} {x y : ℝ → V} (hne : x ≠ y)
+    (h : (ω.connectingCylinderSet (fun z ↦ J z.2) (fun _ _ ↦ 0) (fun z ↦ H z.2) B x y).Nonempty) :
+    (ω.connectingCylinderSet (fun z ↦ J z.2) (fun _ _ ↦ 0) (fun z ↦ H z.2) B x y).Infinite := by
+  obtain ⟨u, hu⟩ := h
+  rw [mem_connectingCylinderSet_comp_snd_iff] at hu
+  refine infinite_of_injective_forall_mem (f := fun (a : ℝ) z ↦ u (z + (a, 0))) (fun a b hab ↦ ?_)
+    fun a ↦ mem_connectingCylinderSet_comp_snd_iff.2 (hu.comp_add_right a)
+  refine (sub_eq_zero.1 (hu.eq_zero_of_comp_add_eq hne fun z ↦ ?_)).symm
+  have hz : u (z + (-a, 0) + (a, 0)) = u (z + (-a, 0) + (b, 0)) := congrFun hab (z + (-a, 0))
+  rwa [show z + (-a, 0) + (a, 0) = z by ext <;> simp,
+    show z + (-a, 0) + (b, 0) = z + (b - a, 0) by ext <;> simp [sub_eq_neg_add, add_assoc]] at hz
+
 /-- The connecting trajectories depend only on the Hamiltonian vector fields. In particular those of
 `H` and `H + c(t)` are the same. -/
 theorem isConnectingTrajectory_iff_of_hamiltonianVectorField_eq
@@ -183,6 +207,38 @@ theorem comp_snd_mem_connectingCylinderSet {J : ℝ × ℝ → V → AlmostCompl
   all_goals exact TendstoUniformly.const_left
 
 end Defs
+
+section Asymptotic
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  {ω : SymplecticForm V}
+
+/-- **Continuation cylinders are asymptotic maps.** Let the Floer data be smooth and cylindrical
+near the ends, with `K_s` and `K_t` of period one in `t` and `J` tamed by `ω` on the compact set
+`B`. Then a Floer cylinder in `B` from an orbit of `H₋` to an orbit of `H₊` is an asymptotic map:
+its slice defects tend to zero at both ends. -/
+theorem exists_asymptoticMap_of_mem_connectingCylinderSet
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ}
+    {Jm Jp : ℝ → V → AlmostComplexStructure V} {Hm Hp : ℝ → V → ℝ} {R : ℝ} {u₀ : ℝ × ℝ → V}
+    {B : Set V} (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u₀)
+    (hKs : ContDiff ℝ (⊤ : ℕ∞) (uncurry Ks)) (hKt : ContDiff ℝ (⊤ : ℕ∞) (uncurry Kt))
+    (hJ : ContDiff ℝ (⊤ : ℕ∞)
+      fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hKsper : ∀ s t, Ks (s, t + 1) = Ks (s, t)) (hKtper : ∀ s t, Kt (s, t + 1) = Kt (s, t))
+    (hB : IsCompact B) (hJt : ∀ z, ∀ x ∈ B, ω.Tames (J z x)) {xm xp : ℝ → V}
+    (hxm : ∀ t, HasDerivAt xm (ω.hamiltonianVectorField (Hm t) (xm t)) t)
+    (hxp : ∀ t, HasDerivAt xp (ω.hamiltonianVectorField (Hp t) (xp t)) t) {u : ℝ × ℝ → V}
+    (hu : u ∈ ω.connectingCylinderSet J Ks Kt B xm xp) :
+    ∃ w : AsymptoticMap ω Hm Hp xm xp, ⇑w = u := by
+  obtain ⟨⟨E, hE⟩, hum, hup⟩ := mem_connectingCylinderSet.1 hu
+  exact ⟨⟨u, contDiff_of_mem_floerCylinderSet (n := 2) hE, periodic_of_mem_floerCylinderSet hE,
+    hum, hup,
+    tendstoUniformlyOn_sliceDefect_atBot_of_mem_floerCylinderSet hcyl hKs hKt hJ hKsper hKtper hB
+      hJt hE hxm hum,
+    tendstoUniformlyOn_sliceDefect_atTop_of_mem_floerCylinderSet hcyl hKs hKt hJ hKsper hKtper hB
+      hJt hE hxp hup⟩, rfl⟩
+
+end Asymptotic
 
 section Homotopy
 
@@ -350,31 +406,14 @@ theorem exists_forall_connectingCylinderSet_subset_floerCylinderSet {P : Type*}
     (hxp : ∀ t, HasDerivAt xp (ω.hamiltonianVectorField (Hp t) (xp t)) t) :
     ∃ E, ∀ p ∈ C, ω.connectingCylinderSet (J p) (fun _ _ ↦ 0) (H p) B xm xp ⊆
       ω.floerCylinderSet (J p) (fun _ _ ↦ 0) (H p) B E := by
-  -- `∂_s H` vanishes for `s ∉ [-R, R]` and is bounded on the compact set
-  -- `[-R, R] × [0, 1] × C × B`.
-  have hF : ContDiffOn ℝ 1 (fun q : (ℝ × ℝ) × (P × V) ↦ H q.2.1 q.1 q.2.2)
-      (univ ×ˢ (O ×ˢ univ)) :=
-    (hH.of_le (by simp)).comp
-      (f := fun q : (ℝ × ℝ) × (P × V) ↦ ((q.2.1, q.1), q.2.2)) (by fun_prop)
-      fun q hq ↦ ⟨⟨hq.2.1, mem_univ _⟩, mem_univ _⟩
-  have hcont := ((hF.fderiv_partial_of_isOpen (m := 0)
-    (isOpen_univ.prod (hO.prod isOpen_univ))).continuousOn).clm_apply
-      (continuousOn_const (c := stdComplexLineReal))
-  obtain ⟨c, hc⟩ := (((isCompact_Icc (a := -R) (b := R)).prod
-    (isCompact_Icc (a := (0 : ℝ)) (b := 1))).prod (hC.prod hB)).exists_bound_of_continuousOn
-    (hcont.mono fun q hq ↦ ⟨mem_univ _, hCO hq.2.1, mem_univ _⟩)
-  refine ⟨_, fun p hp ↦ connectingCylinderSet_subset_floerCylinderSet (hcyl p hp)
+  obtain ⟨c, -, hc⟩ := exists_forall_neg_fderiv_le_indicator hO hC hCO (hH.of_le (by simp))
+    (fun p hp ↦ (hcyl p hp).hamiltonianT_eq_of_le_neg)
+    (fun p hp ↦ (hcyl p hp).hamiltonianT_eq_of_le) hB
+  exact ⟨_, fun p hp ↦ connectingCylinderSet_subset_floerCylinderSet (hcyl p hp)
     (hH.contDiff_slice (hCO hp)) (hJ p hp) (hHper p hp) hB (hJt p hp) hxm hxp
-    (b := (Icc (-R) R ×ˢ Icc (0 : ℝ) 1).indicator fun _ ↦ c) ?_ fun z hz x hx ↦ ?_⟩
-  · exact ((integrable_indicator_iff (measurableSet_Icc.prod measurableSet_Icc)).2
+    ((integrable_indicator_iff (measurableSet_Icc.prod measurableSet_Icc)).2
       (continuousOn_const.integrableOn_compact (isCompact_Icc.prod isCompact_Icc))).integrableOn
-  · by_cases h : z ∈ Icc (-R) R ×ˢ Icc (0 : ℝ) 1
-    · rw [indicator_of_mem h]
-      exact (neg_le_abs _).trans (hc (z, p, x) ⟨h, hp, hx⟩)
-    · rw [indicator_of_notMem h, fderiv_apply_stdComplexLineReal_eq_zero_of_notMem_Icc
-        (fun s hs t ↦ (hcyl p hp).hamiltonianT_eq_of_le_neg (s, t) hs)
-        (fun s hs t ↦ (hcyl p hp).hamiltonianT_eq_of_le (s, t) hs) x
-        fun h' ↦ h ⟨h', hz.2⟩, neg_zero]
+    fun z hz ↦ hc p hp z hz.2⟩
 
 /-- **The continuation cylinders between two orbits have bounded energy.** Let `H_{(s, t)}` be a
 smooth homotopy of period one in `t`, equal to `H₋` for `s ≤ -R` and to `H₊` for `s ≥ R`, and let
