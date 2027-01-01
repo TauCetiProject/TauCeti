@@ -14,6 +14,7 @@ import Mathlib.RingTheory.Ideal.Quotient.PowTransition
 import TauCeti.LinearAlgebra.Basis.QuotientSpan
 import TauCeti.LinearAlgebra.FreeAlgebra
 import TauCeti.LinearAlgebra.Submodule.Quotient
+import TauCeti.RingTheory.Ideal.Operations
 
 /-!
 # The truncated Magnus algebra
@@ -478,17 +479,6 @@ theorem list_prod_map_ι_mem_filtration {q : ℕ} {l : List X} (hl : q ≤ l.len
 theorem ι_mem_filtration_one (i : X) : ι R X d i ∈ filtration 1 := by
   simpa using list_prod_map_ι_mem_filtration (R := R) (d := d) (l := [i]) le_rfl
 
-/-- A product of `l.length` generators lies in the `l.length`-th power of the augmentation
-ideal. -/
-private theorem list_prod_map_ι_mem_filtration_one_pow (l : List X) :
-    (l.map (ι R X d)).prod ∈ filtration 1 ^ l.length := by
-  induction l using List.reverseRecOn with
-  | nil => simp [Submodule.pow_zero]
-  | append_singleton l i ih =>
-    rw [List.map_append, List.prod_append, List.length_append, List.length_singleton,
-      Submodule.pow_succ]
-    simpa using Submodule.mul_mem_mul ih (ι_mem_filtration_one i)
-
 /-- The word-length filtration is the filtration by the powers of the augmentation ideal
 `filtration 1`. -/
 theorem filtration_eq_pow (q : ℕ) :
@@ -496,7 +486,7 @@ theorem filtration_eq_pow (q : ℕ) :
   refine le_antisymm (Ideal.map_le_iff_le_comap.2 <| FreeAlgebra.wordLengthIdeal_le_iff.2
     fun l hl ↦ ?_) ?_
   · rw [Ideal.mem_comap, RingHom.coe_coe, mk_list_prod_map_ι, ← hl]
-    exact list_prod_map_ι_mem_filtration_one_pow l
+    simpa using Ideal.list_prod_mem_pow (l := l.map (ι R X d)) (by simp [ι_mem_filtration_one])
   · induction q with
     | zero => simp
     | succ q ih =>

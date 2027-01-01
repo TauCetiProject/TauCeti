@@ -8,6 +8,8 @@ module
 public import Mathlib.Topology.Algebra.Algebra
 public import TauCeti.Algebra.FreeAlgebra.KillCompl
 public import TauCeti.Topology.Algebra.FreeAlgebra.TruncatedMagnus
+import TauCeti.RingTheory.Ideal.Maps
+import TauCeti.RingTheory.Ideal.Operations
 
 /-!
 # The profinite Magnus algebra
@@ -54,6 +56,8 @@ pro-`p` Galois group of a local field of characteristic `p` [Abrashkin 2010, §1
   a Hausdorff algebra is determined by the images of the generators.
 * `TauCeti.MagnusAlgebra.mem_filtration_succ_iff`: `filtration (n + 1)` is the kernel of the
   projections to the levels of degree `n`.
+* `TauCeti.MagnusAlgebra.mem_filtration_one_iff`: the augmentation ideal `filtration 1` is the
+  kernel of the projection to the level `(∅, 0)`, the constant term.
 * `TauCeti.MagnusAlgebra.closure_filtration_one_pow`: over a Hausdorff topological ring,
   `filtration n` is the closure of the `n`-th power of the augmentation ideal.
 
@@ -441,12 +445,11 @@ theorem X_mem_filtration_one (i : I) : X R i ∈ filtration R I 1 :=
       exact zero_mem _
 
 /-- The `n`-th power of the augmentation ideal lies in `filtration n`. -/
-theorem filtration_one_pow_le (n : ℕ) : filtration R I 1 ^ n ≤ filtration R I n := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [Submodule.pow_succ]
-    exact Submodule.mul_le.2 fun x hx y hy ↦ mul_mem_filtration (ih hx) hy
+theorem filtration_one_pow_le (n : ℕ) : filtration R I 1 ^ n ≤ filtration R I n := fun _ hx ↦
+  mem_filtration_iff.2 fun j ↦ by
+    rw [filtration_eq_pow]
+    exact Ideal.pow_le_comap_pow_of_le_comap (proj R I j)
+      (fun _ hy ↦ mem_filtration_iff.1 hy j) n hx
 
 /-- An element lies in `filtration (n + 1)` iff its projections to all the levels of degree `n`
 vanish. -/
@@ -462,22 +465,49 @@ theorem mem_filtration_succ_iff {n : ℕ} {x : MagnusAlgebra R I} :
     rw [← transition_proj hjk]
     exact transition_mem_filtration hjk hk
 
+/-- **The augmentation ideal is the kernel of the constant term**: an element lies in
+`filtration 1` iff its projection to the level `(∅, 0)`, a copy of `R`, vanishes. -/
+theorem mem_filtration_one_iff {x : MagnusAlgebra R I} :
+    x ∈ filtration R I 1 ↔ proj R I (∅, 0) x = 0 := by
+  refine ⟨fun hx ↦ mem_filtration_succ_iff.1 hx ∅, fun hx ↦ mem_filtration_succ_iff.2 fun S ↦ ?_⟩
+  -- at degree `0`, every element is a scalar
+  have hsurj (y : TruncatedMagnusAlgebra R S 0) : ∃ r, algebraMap R _ r = y := by
+    obtain ⟨p, rfl⟩ := TruncatedMagnusAlgebra.mk_surjective y
+    induction p using FreeAlgebra.induction with
+    | grade0 r => exact ⟨r, ((TruncatedMagnusAlgebra.mk R S 0).commutes r).symm⟩
+    | grade1 i =>
+      refine ⟨0, ?_⟩
+      rw [map_zero, mk_ι]
+      simpa using (list_prod_map_ι_eq_zero (R := R) (d := 0) (l := [i]) (by simp)).symm
+    | mul a b ha hb =>
+      obtain ⟨r, hr⟩ := ha
+      obtain ⟨s, hs⟩ := hb
+      exact ⟨r * s, by rw [map_mul, map_mul, hr, hs]⟩
+    | add a b ha hb =>
+      obtain ⟨r, hr⟩ := ha
+      obtain ⟨s, hs⟩ := hb
+      exact ⟨r + s, by rw [map_add, map_add, hr, hs]⟩
+  obtain ⟨r, hr⟩ := hsurj (proj R I (S, 0) x)
+  have h0 : r • basisWords R (∅ : Finset I) 0 ⟨1, le_rfl⟩ = 0 := by
+    have hle : ((∅ : Finset I), 0) ≤ (S, 0) := ⟨Finset.empty_subset _, le_rfl⟩
+    rw [← hx, ← transition_proj hle, ← hr, AlgHom.commutes, Algebra.algebraMap_eq_smul_one,
+      basisWords_apply]
+    simp
+  have hr0 : r = 0 := by
+    simpa [-basisWords_apply] using
+      congrArg (fun y ↦ (basisWords R (∅ : Finset I) 0).repr y ⟨1, le_rfl⟩) h0
+  rw [← hr, hr0, map_zero]
+
 /-- The noncommutative polynomials all of whose monomials have degree at least `n` map into the
 `n`-th power of the augmentation ideal. -/
 theorem ofFreeAlgebra_mem_filtration_one_pow {n : ℕ} {p : FreeAlgebra R I}
     (hp : p ∈ FreeAlgebra.wordLengthIdeal R I n) :
     ofFreeAlgebra R I p ∈ filtration R I 1 ^ n := by
-  have key (l : List I) : (l.map (X R)).prod ∈ filtration R I 1 ^ l.length := by
-    induction l using List.reverseRecOn with
-    | nil => simp [Submodule.pow_zero]
-    | append_singleton l i ih =>
-      rw [List.map_append, List.prod_append, List.length_append, List.length_singleton,
-        Submodule.pow_succ]
-      simpa using Submodule.mul_mem_mul ih (X_mem_filtration_one i)
   refine (FreeAlgebra.wordLengthIdeal_le_iff.2 fun l hl ↦ ?_ : FreeAlgebra.wordLengthIdeal R I n ≤
     (filtration R I 1 ^ n).comap (ofFreeAlgebra R I)) hp
   rw [Ideal.mem_comap, ← hl]
-  simpa [map_list_prod, Function.comp_def] using key l
+  simpa [map_list_prod, Function.comp_def] using
+    Ideal.list_prod_mem_pow (l := l.map (X R)) (by simp [X_mem_filtration_one])
 
 variable [TopologicalSpace R] [IsTopologicalSemiring R] [T2Space R]
 
