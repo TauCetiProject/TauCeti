@@ -144,14 +144,9 @@ variable {P} in
 /-- The adic space `𝒴` is analytic whenever `𝒪_𝒴` is a sheaf. -/
 theorem isAnalytic_spaYAdicSpace (h : (spaYPresheaf P ϖ).IsSheaf) :
     (spaYAdicSpace P hI h).IsAnalytic := by
-  rw [AdicSpace.isAnalytic_iff_analyticPoints_eq_univ, spaYAdicSpace_obj, Set.eq_univ_iff_forall]
-  intro y
-  have hy : spaYInclusion p ϖ y ∈ (spaPreAdicSpace P hI).analyticPoints := by
-    rw [analyticPoints_presentationLimitPreAdicSpace]
-    exact Set.mem_preimage.mpr ((spaYInclusion_apply_val ϖ y).symm ▸
-      spaY_subset_spaAnalytic hI y.property)
-  exact PreAdicSpace.preimage_analyticPoints_subset
-    ((spaPreAdicSpace P hI).ofRestrict (isOpenEmbedding_spaYInclusion p ϖ)) hy
+  rw [AdicSpace.isAnalytic_iff_analyticPoints_eq_univ, spaYAdicSpace_obj]
+  exact analyticPoints_presentationLimitPreAdicSpace_restrict_eq_univ P _ _ _ _ fun y ↦
+    (spaYInclusion_apply_val ϖ y).symm ▸ spaY_subset_spaAnalytic hI y.property
 
 /-! ### Sheafiness of `𝒪_𝒴` -/
 
@@ -221,14 +216,9 @@ theorem spaXAdicSpace_obj (h : (spaYPresheaf P ϖ).IsSheaf) :
 /-- The quotient `𝒳` is analytic when `𝒪_𝒴` is a sheaf and `R` is perfect of characteristic `p`. -/
 theorem isAnalytic_spaXAdicSpace (h : (spaYPresheaf P ϖ).IsSheaf) :
     (spaXAdicSpace P hI h).IsAnalytic := by
-  rw [AdicSpace.isAnalytic_iff_analyticPoints_eq_univ, spaXAdicSpace_obj, Set.eq_univ_iff_forall]
-  intro x
-  let hq := isColimitQuotientPresheafedCofork P hI
-  have hφ := nonwanderingSet_spaYFrobenius_base P hI
-  obtain ⟨y, rfl⟩ := (PreAdicSpace.isOpenQuotientMap_toCyclicQuotient_base hq h hφ).surjective x
-  have hy := (isAnalytic_spaYAdicSpace hI h).mem_analyticPoints y
-  exact Set.mem_preimage.mp <|
-    (PreAdicSpace.preimage_analyticPoints_toCyclicQuotient hq h hφ).symm ▸ hy
+  rw [AdicSpace.isAnalytic_iff_analyticPoints_eq_univ, spaXAdicSpace_obj]
+  exact (PreAdicSpace.analyticPoints_cyclicQuotient_eq_univ_iff (X := spaYPreAdicSpace P hI) _ h
+    _).mpr (isAnalytic_spaYAdicSpace hI h).analyticPoints_eq_univ
 
 variable (P hI) in
 /-- **Witt Frobenius as an endomorphism of the adic space `𝒴`**: the morphism of pre-adic spaces

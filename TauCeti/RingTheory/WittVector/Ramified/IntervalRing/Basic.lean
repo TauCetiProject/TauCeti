@@ -649,8 +649,9 @@ theorem continuous_toIntervalRing [TopologicalSpace (RamifiedWittVector π R)] {
   have hg {x : W R} (hx : IsTopologicallyNilpotent (toIntervalRing hpow hπ hc hr hs hR x)) :
       g x ∈ (Ideal.span {(⟨algebraMap O B π, _⟩ : powerBoundedSubring B)}).radical :=
     hJ.isTopologicallyNilpotent_iff_mem_radical.1 (isTopologicallyNilpotent_mk _ hx)
-  refine continuous_subtypeVal.comp <| hI.continuous_of_map_le_radical hJ
-    (Submodule.fg_span (by simp)) (f := g) ?_
+  have hgc (x : W R) : (g x : B) = toIntervalRing hpow hπ hc hr hs hR x := by simp [g]
+  refine (continuous_subtypeVal.comp <| hI.continuous_of_map_le_radical hJ
+    (Submodule.fg_span (by simp)) (f := g) ?_).congr hgc
   rw [Ideal.map_le_iff_le_comap, Ideal.span_le, Set.insert_subset_iff, Set.singleton_subset_iff]
   refine ⟨hg ?_, hg (tendsto_pow_atTop_nhds_zero_of_norm_lt_one ?_)⟩
   · rw [AlgHom.commutes]

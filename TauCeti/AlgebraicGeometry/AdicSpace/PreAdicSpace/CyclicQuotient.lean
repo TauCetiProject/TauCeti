@@ -59,7 +59,8 @@ The main examples are the adic Fargues–Fontaine curves `𝒴 / φ^ℤ`
   `TauCeti.PreAdicSpace.isAdic_cyclicQuotient`: the quotient of a locally affinoid space is locally
   affinoid, and that of an adic space is an adic space.
 * `TauCeti.PreAdicSpace.preimage_analyticPoints_toCyclicQuotient`: a point is analytic exactly when
-  its image in the quotient is.
+  its image in the quotient is. So all points of the quotient are analytic exactly when all points
+  of `X` are (`TauCeti.PreAdicSpace.analyticPoints_cyclicQuotient_eq_univ_iff`).
 
 ## References
 
@@ -254,7 +255,8 @@ theorem exists_isWanderingOpen_toCyclicQuotient_base_eq (z : cyclicQuotient hq h
 /-- **The quotient of a locally affinoid space is locally affinoid.** -/
 theorem isLocallyAffinoid_cyclicQuotient (hX' : isLocallyAffinoid X) :
     isLocallyAffinoid (cyclicQuotient hq hX hφ) := by
-  -- the quotient is covered by the charts on wandering opens
+  -- the quotient is covered by the charts on wandering opens, which by definition send `⟨x, hx⟩` to
+  -- the image of `x`
   choose V hV x hx hbase using exists_isWanderingOpen_toCyclicQuotient_base_eq hq hX hφ
   have := fun z ↦ isOpenImmersion_ofRestrict_comp_toCyclicQuotient hq hX hφ (hV z)
   exact isLocallyAffinoid_of_jointly_surjective
@@ -277,9 +279,16 @@ theorem preimage_analyticPoints_toCyclicQuotient :
   obtain ⟨V, hV, hx⟩ := notMem_nonwanderingSet_iff.mp (hφ ▸ Set.notMem_empty x)
   lift V to Opens X using hV.isOpen
   have := isOpenImmersion_ofRestrict_comp_toCyclicQuotient hq hX hφ hV
+  -- by definition, `⟨x, hx⟩` is sent to `x` in `X` and to the image of `x` in the quotient
   exact Set.ext_iff.mp ((preimage_analyticPoints_of_isOpenImmersion
     (X.ofRestrict V.isOpenEmbedding ≫ toCyclicQuotient hq hX hφ)).trans
       (preimage_analyticPoints_of_isOpenImmersion (X.ofRestrict V.isOpenEmbedding)).symm) ⟨x, hx⟩
+
+/-- **All points of the quotient are analytic exactly when all points of `X` are.** -/
+theorem analyticPoints_cyclicQuotient_eq_univ_iff :
+    (cyclicQuotient hq hX hφ).analyticPoints = Set.univ ↔ X.analyticPoints = Set.univ := by
+  rw [← preimage_analyticPoints_toCyclicQuotient hq hX hφ, Set.preimage_eq_univ_iff,
+    (isOpenQuotientMap_toCyclicQuotient_base hq hX hφ).surjective.range_eq, Set.univ_subset_iff]
 
 /-! ### The quotient as a ringed space -/
 

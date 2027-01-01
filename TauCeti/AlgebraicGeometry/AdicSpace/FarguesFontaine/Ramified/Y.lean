@@ -186,7 +186,7 @@ theorem ramifiedSpaY_subset_spa (ϖ : R) : ramifiedSpaY π ϖ ⊆ spa (⊤ : Sub
 
 /-- **`𝒴` consists of analytic points** of `Spa(W_π(R), W_π(R))`, for the `(π, [ϖ])`-adic
 topology. -/
-theorem ramifiedSpaY_subset_spaAnalytic [IsTopologicalRing (RamifiedWittVector π R)] {ϖ : R}
+theorem ramifiedSpaY_subset_spaAnalytic {ϖ : R}
     (hI : IsAdic (Ideal.span {algebraMap O (RamifiedWittVector π R) π, teichmuller ϖ})) :
     ramifiedSpaY π ϖ ⊆ spaAnalytic (⊤ : Subring (W R)) := fun v hv ↦
   (mem_spaAnalytic_iff _ _).mpr ⟨hv.1, (isAnalyticPoint_iff_not_le_supp_of_isAdic hI v).mpr

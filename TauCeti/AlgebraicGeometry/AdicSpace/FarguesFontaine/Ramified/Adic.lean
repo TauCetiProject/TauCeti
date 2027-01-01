@@ -152,6 +152,7 @@ private theorem isSheafy_ramifiedSpaYPreAdicSpace_restrict_window {r s : ℚ≥0
     (P.isOpen_span_annulusNumerators hI.isOpen)
     (isSheafyRing_ratLoc_ramifiedSpaYWindow P hI hπ hR hr hrs) _ fun x ↦ ?_
   rw [rationalSubset_annulusNumerators_eq_image_ramifiedSpaYWindow hr]
+  -- by definition, a point of the restriction to `U` is mapped to `Spa` by the inclusion of `𝒴`
   obtain ⟨_, y, hy, rfl⟩ := x
   exact ⟨y, hy, (ramifiedSpaYInclusion_apply_val ϖ y).symm⟩
 
@@ -193,15 +194,9 @@ theorem ramifiedSpaYAdicSpace_obj :
 
 /-- **The adic space `𝒴` is analytic.** -/
 theorem isAnalytic_ramifiedSpaYAdicSpace : (ramifiedSpaYAdicSpace P hI hπ hR).IsAnalytic := by
-  rw [AdicSpace.isAnalytic_iff_analyticPoints_eq_univ, ramifiedSpaYAdicSpace_obj,
-    Set.eq_univ_iff_forall]
-  intro y
-  have hy : ramifiedSpaYInclusion π ϖ y ∈ (ramifiedSpaPreAdicSpace P hI).analyticPoints := by
-    rw [analyticPoints_presentationLimitPreAdicSpace]
-    exact Set.mem_preimage.mpr ((ramifiedSpaYInclusion_apply_val ϖ y).symm ▸
-      ramifiedSpaY_subset_spaAnalytic hI y.property)
-  exact PreAdicSpace.preimage_analyticPoints_subset
-    ((ramifiedSpaPreAdicSpace P hI).ofRestrict (isOpenEmbedding_ramifiedSpaYInclusion π ϖ)) hy
+  rw [AdicSpace.isAnalytic_iff_analyticPoints_eq_univ, ramifiedSpaYAdicSpace_obj]
+  exact analyticPoints_presentationLimitPreAdicSpace_restrict_eq_univ P _ _ _ _ fun y ↦
+    (ramifiedSpaYInclusion_apply_val ϖ y).symm ▸ ramifiedSpaY_subset_spaAnalytic hI y.property
 
 /-- The period domain `𝒴` as a ringed space, forgetting the topology on sections. -/
 abbrev ramifiedSpaYRingSheafedSpace : SheafedSpace.{_, _, v} CommRingCat.{v} :=
@@ -352,11 +347,8 @@ theorem ramifiedSpaXAdicSpace_obj :
 /-- **The Fargues–Fontaine curve `X` is analytic**, because `𝒴` is. -/
 theorem isAnalytic_ramifiedSpaXAdicSpace : (ramifiedSpaXAdicSpace P hI hπ hR).IsAnalytic := by
   rw [AdicSpace.isAnalytic_iff_analyticPoints_eq_univ, ramifiedSpaXAdicSpace_obj,
-    Set.eq_univ_iff_forall]
-  intro x
-  obtain ⟨y, rfl⟩ := (PreAdicSpace.isOpenQuotientMap_toCyclicQuotient_base _ h𝒴 _).surjective x
-  rw [← Set.mem_preimage, PreAdicSpace.preimage_analyticPoints_toCyclicQuotient]
-  exact (isAnalytic_ramifiedSpaYAdicSpace P hI hπ hR.surjective).mem_analyticPoints y
+    PreAdicSpace.analyticPoints_cyclicQuotient_eq_univ_iff]
+  exact (isAnalytic_ramifiedSpaYAdicSpace P hI hπ hR.surjective).analyticPoints_eq_univ
 
 /-! ### The quotient in `(Adic)` -/
 
