@@ -271,7 +271,7 @@ theorem faithful_etaleRealization (hinj : Injective (g.comp (algebraMap A L))) :
     let := (g.comp (algebraMap A L)).toAlgebra
     have : FaithfulSMul A (WittVector p k) := (faithfulSMul_iff_algebraMap_injective A _).2 hinj
     -- `ModuleCat.extendScalars` maps `f` to `f.hom.baseChange W(k)`, by definition.
-    exact hom_ext <| ModuleCat.hom_ext <|
+    exact RingHom.BaseChangeIdentifiedFiniteProjectiveModules.hom_ext <| ModuleCat.hom_ext <|
       (LinearMap.baseChange_inj (S := WittVector p k) (f := α.hom.hom.hom)
         (g := β.hom.hom.hom)).mp <| congrArg ModuleCat.Hom.hom h''
 

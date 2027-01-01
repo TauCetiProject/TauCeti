@@ -277,20 +277,27 @@ theorem pre_app_hom {L L' : (derivedCompleteAt.{w} S).FullSubcategory} (f : L' �
   have h₂ : ((derivedCompleteAtTensorIsoCurriedTensor S).hom.app M).app L' ≫ (β_ M L').hom ≫
       f ▷ M ≫ e = ((derivedCompleteAtTensor S).obj M).map f ≫
         ((derivedCompleteAtTensorIsoCurriedTensor S).hom.app M).app L ≫ (β_ M L).hom ≫ e := by
-    rw [← BraidedCategory.braiding_naturality_right_assoc, NatTrans.naturality_assoc]
-    -- `((curriedTensor _).obj M).map f` is `M ◁ f`.
-    rfl
+    rw [← BraidedCategory.braiding_naturality_right_assoc, NatTrans.naturality_assoc,
+      curriedTensor_obj_map]
   have h₃ (g : ((derivedCompleteAtTensor S).obj M).obj L ⟶ N) :
       (derivedCompletionAtUnit S).app (((derivedTensor (ModuleCat.{u} A)).obj M.obj).obj L'.obj) ≫
           (((derivedCompleteAtTensor S).obj M).map f ≫ g).hom =
         ((derivedTensor (ModuleCat.{u} A)).obj M.obj).map f.hom ≫ (derivedCompletionAtUnit S).app
-          (((derivedTensor (ModuleCat.{u} A)).obj M.obj).obj L.obj) ≫ g.hom :=
-    ((derivedCompletionAtUnit S).naturality_assoc
-      (((derivedTensor (ModuleCat.{u} A)).obj M.obj).map f.hom) g.hom).symm
+          (((derivedTensor (ModuleCat.{u} A)).obj M.obj).obj L.obj) ≫ g.hom := by
+    -- `derivedCompleteAtTensor` is a reflected bifunctor (`Functor.reflectedBifunctor`): by
+    -- definition it acts on `f` by the derived completion of `M ⊗^L f`.
+    have hf : (((derivedCompleteAtTensor S).obj M).map f).hom = (derivedCompletionAt S).map
+        (((derivedTensor (ModuleCat.{u} A)).obj M.obj).map f.hom) := rfl
+    rw [ObjectProperty.FullSubcategory.comp_hom, hf]
+    -- In the same way, the source of `g.hom` is the derived completion of `M ⊗^L L`. This holds by
+    -- definition, but not syntactically, so `rw` does not apply.
+    exact derivedCompletionAtUnit_app_comp_map_assoc S _ g.hom
   have h₄ := congrArg InducedCategory.Hom.hom ((curry_eq e).symm.trans he)
   rw [completedDerivedTensorAtHomAdj_homEquiv] at h₄
   rw [h₁, curry_eq, completedDerivedTensorAtHomAdj_homEquiv, h₂, h₃,
-    derivedTensorHomAdj_homEquiv_naturality_one, h₄]
+    derivedTensorHomAdj_homEquiv_naturality_one, h₄, ObjectProperty.FullSubcategory.id_hom]
+  -- This is the identity of `((ihom L).obj N).obj`, which is `RHom_A(L, N)` by definition
+  -- (`ihom_obj_obj`), but not syntactically.
   exact Category.id_comp _
 
 end derivedCompleteAt

@@ -59,8 +59,9 @@ variables (`CategoryTheory.Functor.hasLeftDerivedFunctor₂_tensor_of_inverts`).
   `TauCeti.leftDerivedTensorObjIsoKFlatTensor_naturality`), on the homotopy category the functors
   `LF.obj (DerivedCategory.Q.obj P)` and `LF.flip.obj (DerivedCategory.Q.obj P)` are the
   totalized tensor products with `P` on the left and on the right
-  (`TauCeti.qhCompObjIsoOfIsKFlat`, `TauCeti.qhCompFlipObjIsoOfIsKFlat`; the second is natural in
-  `P` by `TauCeti.Qh_map_whiskerLeft_comp_qhCompFlipObjIsoOfIsKFlat_inv`), and derived tensoring
+  (`TauCeti.qhCompObjIsoOfIsKFlat`, `TauCeti.qhCompFlipObjIsoOfIsKFlat`), naturally in `P`
+  (`TauCeti.Qh_map_whiskerRight_comp_qhCompObjIsoOfIsKFlat_inv`,
+  `TauCeti.Qh_map_whiskerLeft_comp_qhCompFlipObjIsoOfIsKFlat_inv`), and derived tensoring
   with the unit complex `𝟙_ (CochainComplex C ℤ)` on either side is naturally isomorphic to the
   identity
   (`TauCeti.leftDerivedTensorLeftUnitor`, `TauCeti.leftDerivedTensorRightUnitor`).
@@ -713,6 +714,51 @@ lemma qhCompObjIsoOfIsKFlat_hom_app (P : CochainComplex C ℤ) [P.IsKFlat]
   -- `Qh.obj (quotient.obj (P ⊗ L))` or as its image under the homotopy-category tensor bifunctor
   -- (`Functor.map₂HomotopyCategory_obj_obj`).
   rfl
+
+/-- The isomorphisms `qhCompObjIsoOfIsKFlat` are natural in the K-flat complex: for
+`q : P' ⟶ P`, they identify `q ▷ L` with the action of `q` on the first variable of `LF`. -/
+@[reassoc]
+lemma Qh_map_whiskerRight_comp_qhCompObjIsoOfIsKFlat_inv {P P' : CochainComplex C ℤ}
+    [P.IsKFlat] [P'.IsKFlat] (q : P' ⟶ P) (L : CochainComplex C ℤ) :
+    -- `X` and `Y` are the classes of `P' ⊗ L` and `P ⊗ L`, written as values of the tensor
+    -- bifunctor on homotopy categories. `reassoc` needs this form.
+    CategoryStruct.comp
+        (X := (((MonoidalCategory.curriedTensor C).map₂HomotopyCategory _ _ (.up ℤ)).obj
+          ((HomotopyCategory.quotient _ _).obj P') ⋙ DerivedCategory.Qh).obj
+            ((HomotopyCategory.quotient _ _).obj L))
+        (Y := (((MonoidalCategory.curriedTensor C).map₂HomotopyCategory _ _ (.up ℤ)).obj
+          ((HomotopyCategory.quotient _ _).obj P) ⋙ DerivedCategory.Qh).obj
+            ((HomotopyCategory.quotient _ _).obj L))
+        (DerivedCategory.Qh.map ((HomotopyCategory.quotient _ _).map (q ▷ L)))
+        ((qhCompObjIsoOfIsKFlat LF α P).inv.app ((HomotopyCategory.quotient _ _).obj L)) =
+      (qhCompObjIsoOfIsKFlat LF α P').inv.app ((HomotopyCategory.quotient _ _).obj L) ≫
+        (LF.map (DerivedCategory.Q.map q)).app
+          (DerivedCategory.Qh.obj ((HomotopyCategory.quotient _ _).obj L)) := by
+  let e := DerivedCategory.quotientCompQhIso C
+  -- This is the naturality square of `α` at `q`, evaluated at `L`. The source and target of `α` are
+  -- composites with whiskering functors, whose values on `q` unfold by definition.
+  have hα : (LF.map (DerivedCategory.Q.map q)).app (DerivedCategory.Q.obj L) ≫ (α.app P).app L =
+      (α.app P').app L ≫ DerivedCategory.Q.map (q ▷ L) := congr_app (α.naturality q) L
+  have he : DerivedCategory.Q.map (q ▷ L) ≫ e.inv.app (P ⊗ L) = e.inv.app (P' ⊗ L) ≫
+      (HomotopyCategory.quotient _ _ ⋙ DerivedCategory.Qh).map (q ▷ L) := e.inv.naturality _
+  have h : (LF.map (DerivedCategory.Q.map q)).app _ ≫
+        (LF.obj (DerivedCategory.Q.obj P)).map (e.hom.app L) ≫ (α.app P).app L ≫
+          e.inv.app (P ⊗ L) =
+      ((LF.obj (DerivedCategory.Q.obj P')).map (e.hom.app L) ≫ (α.app P').app L ≫
+        e.inv.app (P' ⊗ L)) ≫ (HomotopyCategory.quotient _ _ ⋙ DerivedCategory.Qh).map (q ▷ L) := by
+    simp only [Category.assoc, ← NatTrans.naturality_assoc, reassoc_of% hα, he]
+  -- The target of `h` is the class of `P ⊗ L`, which is the value of the tensor bifunctor on
+  -- homotopy categories (`Functor.map₂HomotopyCategory_obj_obj`). Its last map
+  -- `(quotient _ _ ⋙ Qh).map (q ▷ L)` is `Qh.map ((quotient _ _).map (q ▷ L))` by
+  -- `Functor.comp_map`.
+  have h' : (LF.map (DerivedCategory.Q.map q)).app _ ≫ (qhCompObjIsoOfIsKFlat LF α P).hom.app _ =
+      (qhCompObjIsoOfIsKFlat LF α P').hom.app ((HomotopyCategory.quotient _ _).obj L) ≫
+        DerivedCategory.Qh.map ((HomotopyCategory.quotient _ _).map (q ▷ L)) := by
+    simp only [qhCompObjIsoOfIsKFlat_hom_app]
+    exact h
+  -- The same identification of the classes of `P' ⊗ L` and `P ⊗ L` relates `h'` to the goal.
+  exact (CommSq.horiz_inv (f := (qhCompObjIsoOfIsKFlat LF α P').app _)
+    (i := (qhCompObjIsoOfIsKFlat LF α P).app _) ⟨h'.symm⟩).w.symm
 
 section BoundedAbove
 
