@@ -49,9 +49,9 @@ nonmodular characteristic we also give the lookup in the chosen models from the 
 ## Implementation notes
 
 For the count and the matching of blocks, `[∀ i, NeZero (d i)]` rules out padding a presentation
-with trivial rings. For exhaustion we simply discard such factors. The remaining index is finite
-when `G` is finite, since the center is finite-dimensional and splits as one copy of `k` for
-each remaining block.
+with trivial rings. For exhaustion `Matrix.piMatrixNonemptyAlgEquiv` discards such factors. The
+remaining index is finite when `G` is finite, since the center is finite-dimensional and splits
+as one copy of `k` for each remaining block.
 
 Only the *representation*-level dictionary is new here. The module-level one, that the blocks of a
 presentation of any semisimple ring are in bijection with the isomorphism classes of its simple
@@ -100,21 +100,12 @@ theorem _root_.AlgEquiv.exists_nonempty_equiv_blockRepresentation [Finite G]
     (σ : Representation k G W) [σ.IsIrreducible] :
     ∃ i, Nonempty (σ.Equiv (blockRepresentation e i)) := by
   let J := {i : ι // Nonempty (Fin (d i))}
-  let p : (Π i, Matrix (Fin (d i)) (Fin (d i)) k) ≃ₐ[k]
-      Π i : J, Matrix (Fin (d i.val)) (Fin (d i.val)) k :=
-    { toFun := fun a i => a i.val
-      invFun := Matrix.piMatrixNonemptyExtend k (fun i => Fin (d i))
-      left_inv := Matrix.piMatrixNonemptyExtend_restrict
-      right_inv := fun a => funext fun i =>
-        Matrix.piMatrixNonemptyExtend_apply_of_nonempty a i.property
-      map_add' := fun _ _ => rfl
-      map_mul' := fun _ _ => rfl
-      map_smul' := fun _ _ => rfl }
+  let e' := e.trans (Matrix.piMatrixNonemptyAlgEquiv k fun i => Fin (d i))
   have (i : J) : NeZero (d i.val) := ⟨(Fin.pos_iff_nonempty.mpr i.property).ne'⟩
-  obtain ⟨c⟩ := (e.trans p).nonempty_equiv_index_simpleSubmoduleClasses
+  obtain ⟨c⟩ := e'.nonempty_equiv_index_simpleSubmoduleClasses
   have := IsNoetherianRing.of_finite k k[G]
   have : Finite J := .of_equiv _ c.symm
-  have : IsSemisimpleRing k[G] := (e.trans p).symm.toRingEquiv.isSemisimpleRing
+  have : IsSemisimpleRing k[G] := e'.symm.toRingEquiv.isSemisimpleRing
   have (i : J) : (blockRepresentation e i.val).IsIrreducible :=
     isIrreducible_blockRepresentation e i.val
   have hinj := Representation.simpleModuleClass_asModule_injective

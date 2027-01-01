@@ -90,6 +90,8 @@ the blockwise matrix units, feeding the retract criteria in
   `{i // Nonempty (d i)}` to all blocks `ι` as an `R`-algebra homomorphism, with evaluation,
   `Pi.single`, and restriction simp lemmas (`piMatrixNonemptyExtend_apply_of_nonempty`,
   `piMatrixNonemptyExtend_single`, `piMatrixNonemptyExtend_restrict`).
+* `Matrix.piMatrixNonemptyAlgEquiv`: restriction to the nonempty blocks as an algebra
+  equivalence, with inverse `Matrix.piMatrixNonemptyExtend`. The block index may be infinite.
 * `Matrix.piMatrixIntertwiner`: the matrix
   `∑ i, ∑ a : d i, f (E^i_{a, b i}) * U i * f' (E^i_{b i, a})` constructed from two maps out of
   `Π i, Matrix (d i) (d i) R`, which intertwines non-unital algebra homomorphisms over a
@@ -516,6 +518,52 @@ theorem piMatrixNonemptyExtend_restrict (z : Π i, Matrix (d i) (d i) R) :
 
 end NonemptyExtend
 
+section NonemptyEquiv
+
+variable (R : Type*) {ι : Type*} (d : ι → Type*) [CommSemiring R] [∀ i, Fintype (d i)]
+
+open scoped Classical in
+/-- Restriction to the nonempty blocks is an algebra equivalence: a matrix on an empty
+index type is unique, so extending by zero recovers the original family. -/
+noncomputable def piMatrixNonemptyAlgEquiv :
+    (Π i, Matrix (d i) (d i) R) ≃ₐ[R]
+      Π i : {i : ι // Nonempty (d i)}, Matrix (d i.val) (d i.val) R where
+  toFun z i := z i.val
+  invFun := piMatrixNonemptyExtend R d
+  left_inv := piMatrixNonemptyExtend_restrict
+  right_inv z := funext fun i ↦ piMatrixNonemptyExtend_apply_of_nonempty z i.property
+  map_add' _ _ := rfl
+  map_mul' _ _ := rfl
+  map_smul' _ _ := rfl
+
+variable {R d}
+
+/-- Restriction preserves each nonempty block. -/
+@[simp]
+theorem piMatrixNonemptyAlgEquiv_apply (z : Π i, Matrix (d i) (d i) R)
+    (i : {i : ι // Nonempty (d i)}) :
+    piMatrixNonemptyAlgEquiv R d z i = z i.val :=
+  (rfl)
+
+/-- The inverse of restriction recovers the given matrix at each nonempty block. -/
+@[simp]
+theorem piMatrixNonemptyAlgEquiv_symm_apply_coe
+    (z : Π i : {i : ι // Nonempty (d i)}, Matrix (d i.val) (d i.val) R)
+    (i : {i : ι // Nonempty (d i)}) :
+    (piMatrixNonemptyAlgEquiv R d).symm z i.val = z i := by
+  simpa only [piMatrixNonemptyAlgEquiv_apply] using
+    congrFun ((piMatrixNonemptyAlgEquiv R d).apply_symm_apply z) i
+
+/-- The inverse is extension by zero. Leave this untagged so `simp` can cancel the equivalence
+with its inverse before evaluating individual blocks. -/
+theorem piMatrixNonemptyAlgEquiv_symm_apply [∀ i, DecidableEq (d i)]
+    (z : Π i : {i : ι // Nonempty (d i)}, Matrix (d i.val) (d i.val) R) :
+    (piMatrixNonemptyAlgEquiv R d).symm z = piMatrixNonemptyExtend R d z := by
+  rw [AlgEquiv.symm_apply_eq]
+  funext i
+  rw [piMatrixNonemptyAlgEquiv_apply, piMatrixNonemptyExtend_apply_of_nonempty z i.property]
+
+end NonemptyEquiv
 
 section Intertwiner
 
