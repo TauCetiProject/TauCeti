@@ -114,8 +114,7 @@ theorem exists_smul_unimodularOneZero_eq (v : unimodularSubMulAction R (Fin 2 �
 
 /-- `SL(2, R)` acts transitively on the unimodular vectors of `R²`. Hence it acts transitively on
 `ℙ¹(R)`, the unimodular vectors up to a unit; the instance for this is the general
-`MulAction.orbitRel.Quotient.instIsPretransitiveOfSMulCommClass`, to be imported from
-`TauCeti.Algebra.GroupAction.OrbitRelQuotient.Transitive`. -/
+`MulAction.orbitRel.Quotient.instIsPretransitiveOfSMulCommClass`. -/
 instance instIsPretransitiveUnimodular :
     MulAction.IsPretransitive (SpecialLinearGroup (Fin 2) R)
       (unimodularSubMulAction R (Fin 2 → R)) where

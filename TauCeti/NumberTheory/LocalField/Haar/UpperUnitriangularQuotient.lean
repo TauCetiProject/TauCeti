@@ -14,7 +14,6 @@ public import TauCeti.NumberTheory.LocalField.Uniformizer
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Data.NNRat.BigOperators
 import TauCeti.Algebra.BigOperators.ZPow
-import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Transitive
 import TauCeti.Analysis.SpecificLimits.BilateralGeometric
 import TauCeti.Data.Int.Sign
 import TauCeti.MeasureTheory.Group.ModularCharacter.GeneralLinearGroup
