@@ -283,42 +283,65 @@ theorem sheafClass_succ_eq_zero_iff {n : ℕ} (φ : LinearMap.ker
 
 section Equiv
 
-variable {A : ℕ → Type*} [∀ n, AddCommGroup (A n)]
-  (c : ∀ n, LinearMap.ker (mextDerivₗ I n : SmoothForm I M F n →ₗ[ℝ] SmoothForm I M F (n + 1)) →+
-    A n)
-  (hc : ∀ n, Function.Surjective (c n)) (hc₀ : ∀ φ, c 0 φ = 0 ↔ φ.val = 0)
-  (hc₁ : ∀ n φ, c (n + 1) φ = 0 ↔ ∃ ψ : SmoothForm I M F n, mextDerivₗ I n ψ = φ.val)
+-- The closed forms are given as a family `Z` of subgroups, since the closed real forms are a real
+-- and the closed complex-valued forms a complex subspace.
+variable {S : ℕ → Type*} [∀ n, SetLike (S n) (SmoothForm I M F n)]
+  [∀ n, AddSubgroupClass (S n) (SmoothForm I M F n)] {Z : ∀ n, S n}
+  (hZ : ∀ n φ, φ ∈ Z n ↔ mextDerivₗ I n φ = 0) {A : ℕ → Type*} [∀ n, AddCommGroup (A n)]
+  (c : ∀ n, Z n →+ A n) (hc : ∀ n, Function.Surjective (c n))
+  (hc₀ : ∀ φ, c 0 φ = 0 ↔ (φ : SmoothForm I M F 0) = 0)
+  (hc₁ : ∀ n φ, c (n + 1) φ = 0 ↔ ∃ ψ : SmoothForm I M F n, mextDerivₗ I n ψ = φ)
 
-/-- **The de Rham theorem for coefficients in a real Banach space `F`.** Let `c n` be surjective
-additive maps from the closed `F`-valued `n`-forms to groups `A n`, such that the forms of class
-zero are the exact ones, that is, only zero if `n = 0`. Then `A n ≃ Hⁿ(M, F)`, on a
-finite-dimensional, Hausdorff and `σ`-compact smooth manifold `M`. The equivalence sends `c n φ` to
-the class `TauCeti.SmoothForm.sheafClass` of `φ`. -/
+/-- The class in sheaf cohomology, on a subgroup `Z n` consisting of the closed forms. -/
+private def sheafClassOfMem (n : ℕ) : Z n →+
+    Sheaf.H ((constantSheaf (Opens.grothendieckTopology (TopCat.of M)) AddCommGrpCat.{0}).obj
+      (AddCommGrpCat.of F)) n :=
+  (sheafClass I M F n).comp <| AddMonoidHom.mk' (fun φ ↦ ⟨φ, (hZ n φ).1 φ.property⟩)
+    fun _ _ ↦ Subtype.ext <| by simp only [AddMemClass.coe_add]
+
+omit [FiniteDimensional ℝ E] [T2Space M] [SigmaCompactSpace M] in
+private theorem sheafClassOfMem_apply (n : ℕ) (φ : Z n) :
+    sheafClassOfMem I M F hZ n φ = sheafClass I M F n ⟨φ, (hZ n φ).1 φ.property⟩ :=
+  rfl
+
+private theorem sheafClassOfMem_surjective (n : ℕ) :
+    Function.Surjective (sheafClassOfMem I M F hZ n) := fun x ↦ by
+  obtain ⟨φ, rfl⟩ := sheafClass_surjective I M F n x
+  exact ⟨⟨φ.val, (hZ n _).2 φ.property⟩, sheafClassOfMem_apply I M F hZ n _⟩
+
+/-- **The de Rham theorem for coefficients in a real Banach space `F`.** Let `Z n` be the group of
+closed `F`-valued `n`-forms, and let `c n` be surjective additive maps from `Z n` to groups `A n`,
+such that the forms of class zero are the exact ones, that is, only zero if `n = 0`. Then
+`A n ≃ Hⁿ(M, F)`, on a finite-dimensional, Hausdorff and `σ`-compact smooth manifold `M`. The
+equivalence sends `c n φ` to the class `TauCeti.SmoothForm.sheafClass` of `φ`. -/
 def sheafClassEquiv (n : ℕ) : A n ≃+
     Sheaf.H ((constantSheaf (Opens.grothendieckTopology (TopCat.of M)) AddCommGrpCat.{0}).obj
       (AddCommGrpCat.of F)) n :=
-  ((c n).toIntLinearMap.equivOfSurjectiveOfKerEq (sheafClass I M F n).toIntLinearMap (hc n)
-    (sheafClass_surjective I M F n) <| Submodule.ext fun φ ↦ by
+  ((c n).toIntLinearMap.equivOfSurjectiveOfKerEq (sheafClassOfMem I M F hZ n).toIntLinearMap (hc n)
+    (sheafClassOfMem_surjective I M F hZ n) <| Submodule.ext fun φ ↦ by
       rw [LinearMap.mem_ker, LinearMap.mem_ker, AddMonoidHom.coe_toIntLinearMap,
-        AddMonoidHom.coe_toIntLinearMap]
+        AddMonoidHom.coe_toIntLinearMap, sheafClassOfMem_apply]
       cases n with
-      | zero => exact (hc₀ φ).trans (sheafClass_zero_eq_zero_iff I M F φ).symm
-      | succ n => exact (hc₁ n φ).trans (sheafClass_succ_eq_zero_iff I M F φ).symm).toAddEquiv
+      | zero => rw [hc₀, sheafClass_zero_eq_zero_iff]
+      | succ n => rw [hc₁, sheafClass_succ_eq_zero_iff]).toAddEquiv
 
 /-- `TauCeti.SmoothForm.sheafClassEquiv` sends the class `c n φ` of a closed form `φ` to its class
 in sheaf cohomology. -/
 @[simp]
-theorem sheafClassEquiv_apply (n : ℕ)
-    (φ : LinearMap.ker (mextDerivₗ I n : SmoothForm I M F n →ₗ[ℝ] SmoothForm I M F (n + 1))) :
-    sheafClassEquiv I M F c hc hc₀ hc₁ n (c n φ) = sheafClass I M F n φ :=
-  LinearMap.equivOfSurjectiveOfKerEq_apply (c n).toIntLinearMap _ (hc n) _ _ φ
+theorem sheafClassEquiv_apply (n : ℕ) (φ : Z n) :
+    sheafClassEquiv I M F hZ c hc hc₀ hc₁ n (c n φ) =
+      sheafClass I M F n ⟨φ, (hZ n φ).1 φ.property⟩ := by
+  rw [← sheafClassOfMem_apply I M F hZ]
+  exact LinearMap.equivOfSurjectiveOfKerEq_apply (c n).toIntLinearMap
+    (sheafClassOfMem I M F hZ n).toIntLinearMap (hc n) _ _ φ
 
 /-- The inverse of `TauCeti.SmoothForm.sheafClassEquiv` sends the class of a closed form `φ` in
 sheaf cohomology to `c n φ`. -/
 @[simp]
 theorem sheafClassEquiv_symm_sheafClass (n : ℕ)
     (φ : LinearMap.ker (mextDerivₗ I n : SmoothForm I M F n →ₗ[ℝ] SmoothForm I M F (n + 1))) :
-    (sheafClassEquiv I M F c hc hc₀ hc₁ n).symm (sheafClass I M F n φ) = c n φ := by
+    (sheafClassEquiv I M F hZ c hc hc₀ hc₁ n).symm (sheafClass I M F n φ) =
+      c n ⟨φ.val, (hZ n _).2 φ.property⟩ := by
   rw [AddEquiv.symm_apply_eq, sheafClassEquiv_apply]
 
 end Equiv
