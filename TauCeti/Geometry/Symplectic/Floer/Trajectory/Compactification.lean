@@ -382,13 +382,10 @@ otherwise this is `TauCeti.SmoothTwoForm.floerBrokenTrajectorySpaceComp`. -/
 noncomputable def floerBrokenTrajectorySpaceOrbitComp
     (x y z : contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1) :
     C(floerBrokenTrajectorySpace ω H J c x y × floerBrokenTrajectorySpace ω H J c y z,
-      floerBrokenTrajectorySpace ω H J c x z) where
-  toFun p := ⟨concatLevelRecords c (hc y y.property) p.1.val p.2.val,
-    concatLevelRecords_mem_floerBrokenTrajectorySpace (hc y y.property)
-      (contractibleLoopAction_mem_Ioo_of_mem_floerBrokenTrajectorySpace hω hωe hH hHper hJ hJper hJt
-        hJ₀ p.1.property p.2.property) p.1.property p.2.property⟩
-  continuous_toFun := ((continuous_concatLevelRecords (hc y y.property)).comp
-    (continuous_subtypeVal.prodMap continuous_subtypeVal)).subtype_mk _
+      floerBrokenTrajectorySpace ω H J c x z) :=
+  Flow.brokenRecordsConcat _ _ _
+    (isConnectingRelation_floerTrajectorySpace hω hωe hH hHper hJ hJper hJt hJ₀).apply_mem_Ioo
+    (hc y y.property)
 
 /-- The record of a composite is the concatenation of the records of its two factors. -/
 @[simp]
@@ -397,7 +394,8 @@ theorem coe_floerBrokenTrajectorySpaceOrbitComp_apply
     (p : floerBrokenTrajectorySpace ω H J c x y × floerBrokenTrajectorySpace ω H J c y z) :
     (floerBrokenTrajectorySpaceOrbitComp hω hωe hH hHper hJ hJper hJt hJ₀ hc x y z p).val =
       concatLevelRecords c (hc y y.property) p.1.val p.2.val :=
-  (rfl)
+  Flow.coe_brokenRecordsConcat_apply (R := fun a b u ↦ u ∈ floerTrajectorySpace ω H J a b)
+    (isConnectingRelation_floerTrajectorySpace hω hωe hH hHper hJ hJper hJt hJ₀).apply_mem_Ioo _ p
 
 /-- If the action of `y` lies strictly between those of `z` and `x`, the composition map at `y` is
 `TauCeti.SmoothTwoForm.floerBrokenTrajectorySpaceComp`. -/
@@ -407,7 +405,8 @@ theorem floerBrokenTrajectorySpaceOrbitComp_eq
       Ioo (contractibleLoopAction ω.val H z) (contractibleLoopAction ω.val H x)) :
     floerBrokenTrajectorySpaceOrbitComp hω hωe hH hHper hJ hJper hJt hJ₀ hc x y z =
       floerBrokenTrajectorySpaceComp ω H J (hc y y.property) h :=
-  ContinuousMap.ext fun p ↦ Subtype.ext <| by simp
+  Flow.brokenRecordsConcat_eq_comp (R := fun a b u ↦ u ∈ floerTrajectorySpace ω H J a b)
+    (isConnectingRelation_floerTrajectorySpace hω hωe hH hHper hJ hJper hJt hJ₀).apply_mem_Ioo _ h
 
 /-- **The composition maps indexed by the orbits are associative.** -/
 theorem floerBrokenTrajectorySpaceOrbitComp_assoc
@@ -419,10 +418,9 @@ theorem floerBrokenTrajectorySpaceOrbitComp_assoc
       floerBrokenTrajectorySpaceOrbitComp hω hωe hH hHper hJ hJper hJt hJ₀ hc x y z
         (u, floerBrokenTrajectorySpaceOrbitComp hω hωe hH hHper hJ hJper hJt hJ₀ hc y y' z
           (v, w)) :=
-  Subtype.ext <| by
-    simpa using concatLevelRecords_assoc (hc y y.property) (hc y' y'.property)
-      (contractibleLoopAction_lt_of_mem_floerBrokenTrajectorySpace hω hωe hH hHper hJ hJper hJt hJ₀
-        v.property).le u.val v.val w.val
+  Flow.brokenRecordsConcat_assoc (R := fun a b u ↦ u ∈ floerTrajectorySpace ω H J a b)
+    (isConnectingRelation_floerTrajectorySpace hω hωe hH hHper hJ hJper hJt hJ₀).apply_mem_Ioo _ _
+    u v w
 
 /-- **Composites are broken.** If some level lies between the actions of `q` and `x₀`, no composite
 at `q` is unbroken. -/
@@ -444,12 +442,9 @@ theorem floerBrokenTrajectorySpaceOrbitComp_mem_floerBrokenTrajectorySpaceBounda
     (hne : (floerLevels ω H c x y).Nonempty)
     (p : floerBrokenTrajectorySpace ω H J c x y × floerBrokenTrajectorySpace ω H J c y z) :
     floerBrokenTrajectorySpaceOrbitComp hω hωe hH hHper hJ hJper hJt hJ₀ hc x y z p ∈
-      floerBrokenTrajectorySpaceBoundary ω H J c x z := by
-  rw [floerBrokenTrajectorySpaceOrbitComp_eq hω hωe hH hHper hJ hJper hJt hJ₀ hc x y z
-    (contractibleLoopAction_mem_Ioo_of_mem_floerBrokenTrajectorySpace hω hωe hH hHper hJ hJper hJt
-      hJ₀ p.1.property p.2.property)]
-  exact floerBrokenTrajectorySpaceComp_mem_floerBrokenTrajectorySpaceBoundary hω hωe hH hHper hJ
-    hJper hJt hJ₀ _ _ hne p
+      floerBrokenTrajectorySpaceBoundary ω H J c x z :=
+  (isConnectingRelation_floerTrajectorySpace hω hωe hH hHper hJ hJper hJt
+    hJ₀).brokenRecordsConcat_mem_brokenRecordsBoundary _ hne p
 
 /-! ### Compactness -/
 
