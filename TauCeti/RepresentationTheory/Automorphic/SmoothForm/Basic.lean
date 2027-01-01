@@ -167,8 +167,7 @@ def smoothAutomorphicFormsSubrepresentation (H : GroupHeight (G × D)) (Γ : Sub
     Subrepresentation (rightTranslate I G D) where
   toSubmodule := smoothAutomorphicForms I H Γ
   apply_mem_toSubmodule y _ hf := rightTranslate_mem_smoothAutomorphicForms H.one_le y
-    ((HasModerateGrowth.iff_isBigO H.nonneg).2
-      ⟨1, zero_le_one, by simpa using H.isBigO_rpow_comp_mul_right 1 y⟩) hf
+    (H.hasModerateGrowth_self_comp_mul_right y) hf
 
 @[simp]
 theorem mem_smoothAutomorphicFormsSubrepresentation {H : GroupHeight (G × D)} :

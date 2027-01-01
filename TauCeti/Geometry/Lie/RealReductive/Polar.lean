@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.Diffeomorph
 public import Mathlib.Geometry.Manifold.SmoothEmbedding
 import TauCeti.Analysis.Calculus.ContDiff.Star
 import TauCeti.Analysis.Matrix.Exponential.Log
+import TauCeti.Geometry.Lie.Exponential.Generation
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 
 /-!
@@ -26,7 +27,9 @@ the **global Cartan decomposition**: `(k, X) ↦ k * exp X` is
   `K` for which the inclusion `K → G` is a smooth embedding, such as the one of the
   closed-subgroup theorem (`TauCeti.Lie.EmbeddedLieSubgroupData.ofIsClosed`).
 
-It follows that elements of `𝔭` with commuting exponentials commute
+It follows that `K` meets every connected component of `G`
+(`TauCeti.Lie.CartanInvolution.connectedComponentOfOne_sup_fixedSubgroup_eq_top`), and that elements
+of `𝔭` with commuting exponentials commute
 (`TauCeti.Lie.CartanInvolution.lie_eq_zero_of_commute_lieExp`).
 
 The homeomorphism is the Cartan decomposition `K × 𝔭_H ≃ₜ G` of the matrix-cover model, read through
@@ -86,6 +89,18 @@ theorem sigmaCompactSpace : SigmaCompactSpace G := by
   have := I.t2Space_of_lieGroup (G := G) ∞
   rw [← isSigmaCompact_univ_iff, ← D.cartanHomeomorph.surjective.range_eq]
   exact isSigmaCompact_range D.cartanHomeomorph.continuous
+
+omit [T2Space G] in
+/-- **The fixed subgroup of a Cartan involution meets every connected component**: it generates `G`
+together with the identity component. -/
+theorem connectedComponentOfOne_sup_fixedSubgroup_eq_top [IsTopologicalGroup G] :
+    Subgroup.connectedComponentOfOne G ⊔ D.fixedSubgroup = ⊤ := by
+  have := I.t2Space_of_lieGroup (G := G) ∞
+  refine eq_top_iff.2 fun g _ ↦ ?_
+  obtain ⟨p, rfl⟩ := D.cartanHomeomorph.surjective g
+  rw [cartanHomeomorph_apply]
+  exact mul_mem (Subgroup.mem_sup_right p.1.property)
+    (Subgroup.mem_sup_left (lieExp_mem_connectedComponent_one _))
 
 /-- The Cartan involution sends `k * exp X` to `k * (exp X)⁻¹`, for `k ∈ K` and `X ∈ 𝔭`. -/
 theorem θ_cartanHomeomorph (p : D.fixedSubgroup × D.differential.cartanP) :
