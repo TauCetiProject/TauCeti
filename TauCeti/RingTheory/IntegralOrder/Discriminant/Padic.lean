@@ -43,15 +43,6 @@ namespace TauCeti.IntegralOrder.IsOrder
 
 universe v
 
-/-- Every element of the residue field of `ℤ_p` is the class of an integer. -/
-private theorem surjective_algebraMap_int_residueField (p : ℕ) [Fact p.Prime] :
-    Function.Surjective (algebraMap ℤ (ResidueField ℤ_[p])) := fun y ↦ by
-  obtain ⟨x, rfl⟩ := residue_surjective y
-  refine ⟨x.zmodRepr, ?_⟩
-  have := (residue_eq_zero_iff _).mpr x.zmodRepr_spec.2
-  rw [map_sub, sub_eq_zero, map_natCast] at this
-  rw [this, map_natCast]
-
 variable {B : Type v} [Ring B] [Algebra ℚ B] [FiniteDimensional ℚ B] [IsSemisimpleRing B]
   {Λ : Subalgebra ℤ B}
 
@@ -78,7 +69,6 @@ theorem exists_algEquiv_pi_matrix_isDiscreteValuationRing (hΛ : IsOrder ℚ Λ)
         Nonempty (ℤ_[p] ⊗[ℤ] Λ ≃ₐ[ℤ_[p]] ∀ i, Matrix (Fin (n i)) (Fin (n i)) (S i)) := by
   obtain ⟨r, n, S, _, _, _, hn, hS, hfin, het, hirr, he⟩ :=
     hΛ.exists_algEquiv_pi_matrix_isDiscreteValuationRing_of_not_discrIdeal_le ℤ_[p]
-      (surjective_algebraMap_int_residueField p)
       (hΛ.not_discrIdeal_le_ker_algebraMap_residueField p h)
   exact ⟨r, n, S, inferInstance, inferInstance, inferInstance, hn, hS, hfin, het,
     fun i ↦ by simpa using hirr i p PadicInt.irreducible_p, he⟩
@@ -103,7 +93,6 @@ theorem exists_algEquiv_pi_matrix_integralClosure (hΛ : IsOrder ℚ Λ) (p : �
           ∀ (x : Λ) (i : Fin r), e' (1 ⊗ₜ (x : B)) i =
             (e (1 ⊗ₜ x) i).map (algebraMap (integralClosure ℤ_[p] (L i)) (L i)) :=
   hΛ.exists_algEquiv_pi_matrix_integralClosure_of_not_discrIdeal_le ℤ_[p] ℚ_[p]
-    (surjective_algebraMap_int_residueField p)
     (hΛ.not_discrIdeal_le_ker_algebraMap_residueField p h)
 
 end TauCeti.IntegralOrder.IsOrder

@@ -14,6 +14,7 @@ import Mathlib.RingTheory.Artinian.Ring
 import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.Henselian.SemisimpleFiber
+import TauCeti.RingTheory.Semisimple.BaseChange
 import TauCeti.RingTheory.Semisimple.Trace.Reduced.Representation
 
 /-!
@@ -24,9 +25,10 @@ semisimple `F`-algebra. Let `𝔪` be a maximal ideal of `R` which does not cont
 ideal of `Λ` for the reduced trace form, and `k = R ⧸ 𝔪`. Then the fibre `k ⊗[R] Λ` is a semisimple
 ring (`TauCeti.IntegralOrder.IsOrder.isSemisimpleRing_tensorProduct_of_not_discrIdeal_le`).
 
-Hence, over a Henselian local `R`-algebra `A` with finite residue field `k`, such as the completion
-of a Dedekind domain `R` at `𝔪`, the order becomes a product of matrix algebras over finite étale
-local `A`-algebras
+Hence, over a Henselian local `R`-algebra `A` with finite residue field, such that the kernel of the
+map from `R` to this field does not contain the discriminant ideal, the order becomes a product of
+matrix algebras over finite étale local `A`-algebras. An example of `A` is the completion of a
+Dedekind domain `R` at a maximal ideal `𝔪` as above with finite residue field
 (`TauCeti.IntegralOrder.IsOrder.exists_algEquiv_pi_matrix_etale_of_not_discrIdeal_le`).
 
 An element `x` of `Λ` whose image in `k ⊗[R] Λ` lies in the radical has `x y` nilpotent modulo `𝔪`
@@ -144,21 +146,33 @@ theorem isSemisimpleRing_tensorProduct_of_not_discrIdeal_le (hΛ : IsOrder F Λ)
   simpa only [TensorProduct.smul_tmul', smul_eq_mul, inv_mul_cancel₀ hdk, smul_zero] using this
 
 /-- **The structure of an order away from its discriminant ideal.** Let `A` be a Henselian local
-`R`-algebra with finite residue field `k`, such that the map from `R` to `k` is surjective and its
-kernel does not contain the discriminant ideal of the `R`-order `Λ`; for instance the completion of
-a Dedekind domain `R` at a prime with finite residue field. Then `A ⊗[R] Λ` is a finite product of
-matrix algebras over finite étale local `A`-algebras. -/
+`R`-algebra with finite residue field `k`, such that the kernel of the map from `R` to `k` does not
+contain the discriminant ideal of the `R`-order `Λ`; for instance the completion of a Dedekind
+domain `R` at a prime with finite residue field, or the integral closure of this completion in a
+finite extension of its fraction field. Then `A ⊗[R] Λ` is a finite product of matrix algebras over
+finite étale local `A`-algebras. -/
 theorem exists_algEquiv_pi_matrix_etale_of_not_discrIdeal_le (hΛ : IsOrder F Λ) (A : Type u)
     [CommRing A] [IsLocalRing A] [HenselianRing A (maximalIdeal A)] [Finite (ResidueField A)]
-    [Algebra R A] (hA : Function.Surjective (algebraMap R (ResidueField A)))
-    (h : ¬ discrIdeal F Λ ≤ RingHom.ker (algebraMap R (ResidueField A))) :
+    [Algebra R A] (h : ¬ discrIdeal F Λ ≤ RingHom.ker (algebraMap R (ResidueField A))) :
     ∃ (r : ℕ) (n : Fin r → ℕ) (S : Fin r → Type (max u v)) (_ : ∀ i, CommRing (S i))
       (_ : ∀ i, Algebra A (S i)),
       (∀ i, NeZero (n i)) ∧ (∀ i, IsLocalRing (S i)) ∧ (∀ i, Module.Finite A (S i)) ∧
         (∀ i, Algebra.Etale A (S i)) ∧
         Nonempty (A ⊗[R] Λ ≃ₐ[A] ∀ i, Matrix (Fin (n i)) (Fin (n i)) (S i)) := by
   have := hΛ.finite
-  have := hΛ.isSemisimpleRing_tensorProduct_of_not_discrIdeal_le (ResidueField A) hA h
+  -- The image of `R` in the residue field `k` of `A` is a finite field `κ`. The fibre over `κ` is
+  -- semisimple, and remains so over `k` since `κ` is perfect.
+  have : IsSemisimpleRing (ResidueField A ⊗[R] Λ) := by
+    let κ := R ⧸ RingHom.ker (algebraMap R (ResidueField A))
+    let : Algebra κ (ResidueField A) := (RingHom.kerLift (algebraMap R (ResidueField A))).toAlgebra
+    have : IsScalarTower R κ (ResidueField A) := .of_algebraMap_eq fun _ ↦ rfl
+    have : Finite κ := .of_injective _ (RingHom.kerLift_injective (algebraMap R (ResidueField A)))
+    have := RingHom.ker_isPrime (algebraMap R (ResidueField A))
+    let : Field κ := (Finite.isField_of_domain κ).toField
+    have := hΛ.isSemisimpleRing_tensorProduct_of_not_discrIdeal_le κ Ideal.Quotient.mk_surjective
+      (by rwa [Ideal.Quotient.algebraMap_eq, Ideal.mk_ker])
+    exact (Algebra.TensorProduct.baseChangeTowerAlgEquiv R κ Λ (ResidueField A)).toRingEquiv
+      |>.isSemisimpleRing
   have : Module.Free A (A ⊗[R] Λ) := by
     refine hΛ.free_tensorProduct_of_map_discrIdeal_eq_top A ?_
     obtain ⟨d, hd, hdk⟩ := Set.not_subset.mp h

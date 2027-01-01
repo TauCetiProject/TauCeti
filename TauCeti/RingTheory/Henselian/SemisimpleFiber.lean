@@ -18,6 +18,7 @@ import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.Etale.ClosedFiber
 import TauCeti.RingTheory.Henselian.Integral
 import TauCeti.RingTheory.Idempotents.Lifting.MatrixUnits
+import TauCeti.RingTheory.Idempotents.Matrix
 import TauCeti.RingTheory.Idempotents.Corner.MatrixUnits
 import TauCeti.RingTheory.Idempotents.Corner.Projective
 import TauCeti.RingTheory.Idempotents.Corner.SMulTop
@@ -81,26 +82,16 @@ private theorem exists_algEquiv_matrix_etale [Finite (ResidueField R)] {C : Type
     (isMatrixUnits_single_one (n := Fin n) (R := D)).lift_of_ker_le_jacobson hJ hlift
   have he : IsIdempotentElem (E 0 0) := hE.isIdempotentElem 0
   -- The upper left entry identifies the closed fibre of the corner of `E 0 0` with `D`.
-  have hfc (x : he.Corner) : f x.val = single 0 0 (f x.val 0 0) := by
-    rw [← he.mul_corner_val x, ← he.corner_val_mul x, map_mul, map_mul, hfE]
-    ext i j
-    simp [single_mul_apply, mul_single_apply, single_apply, ite_and, eq_comm (a := (0 : Fin n))]
-  let g : he.Corner →+* D :=
-    { toFun x := f x.val 0 0
-      map_one' := by rw [IsIdempotentElem.Corner.val_one, hfE, single_apply_same]
-      map_mul' x y := by
-        rw [IsIdempotentElem.Corner.val_mul, map_mul, hfc x, hfc y, single_mul_single_same]
-        simp only [single_apply_same]
-      map_zero' := by rw [IsIdempotentElem.Corner.val_zero, map_zero, Matrix.zero_apply]
-      map_add' x y := by rw [IsIdempotentElem.Corner.val_add, map_add, Matrix.add_apply] }
-  have hg : Function.Surjective g := fun d ↦ by
-    obtain ⟨x, hx⟩ := hf (single 0 0 d)
-    exact ⟨he.compress x, by simp [g, hx, hfE]⟩
+  let c := he.cornerMap (isIdempotentElem_single_one 0) f.toNonUnitalRingHom (hfE 0 0)
+  let g : he.Corner →+* D := (cornerSingleOneEquiv (α := D) (0 : Fin n)).toRingHom.comp c
+  have hg : Function.Surjective g :=
+    (cornerSingleOneEquiv (α := D) (0 : Fin n)).surjective.comp (he.cornerMap_surjective _ _ _ hf)
   have hgker (x : he.Corner) :
       g x = 0 ↔ x ∈ maximalIdeal R • (⊤ : Submodule R he.Corner) := by
-    rw [IsIdempotentElem.Corner.mem_smul_top_iff, ← hker, hfc x]
-    exact ⟨fun h ↦ (congrArg (single 0 0) h).trans (single_zero ..), fun h ↦ by
-      simpa [g] using congrFun₂ h 0 0⟩
+    have hc : (c x).val = f x.val := he.val_cornerMap _ _ _ x
+    rw [IsIdempotentElem.Corner.mem_smul_top_iff, ← hker, ← hc]
+    exact (map_eq_zero_iff _ (cornerSingleOneEquiv (α := D) (0 : Fin n)).injective).trans
+      Subtype.ext_iff
   let : CommRing he.Corner :=
     { mul_comm x y := commute_of_surjective_finite_divisionRing
         (ringJacobson_eq_maximalIdeal R).ge hg (fun z ↦ (hgker z).mp) x y }
@@ -128,17 +119,13 @@ private theorem exists_corner_algEquiv_matrix_etale [Finite (ResidueField R)] {C
     ∃ (S : Type v) (_ : CommRing S) (_ : Algebra R S), IsLocalRing S ∧ Module.Finite R S ∧
       Algebra.Etale R S ∧ Nonempty (he.Corner ≃ₐ[R] Matrix (Fin (n i)) (Fin (n i)) S) := by
   let g : he.Corner →+* Matrix (Fin (n i)) (Fin (n i)) (D i) :=
-    { toFun x := f x.val i
-      map_one' := by rw [IsIdempotentElem.Corner.val_one, hfe, Pi.single_eq_same]
-      map_mul' x y := by rw [IsIdempotentElem.Corner.val_mul, map_mul, Pi.mul_apply]
-      map_zero' := by rw [IsIdempotentElem.Corner.val_zero, map_zero, Pi.zero_apply]
-      map_add' x y := by rw [IsIdempotentElem.Corner.val_add, map_add, Pi.add_apply] }
+    (he.restrictCorner ((Pi.evalRingHom _ i).comp f).toIntAlgHom (by simp [hfe])).toRingHom
   have hg : Function.Surjective g := fun m ↦ by
     obtain ⟨x, hx⟩ := hf (Pi.single i m)
     exact ⟨he.compress x, by simp [g, hx, hfe]⟩
   refine exists_algEquiv_matrix_etale (R := R) hg fun x ↦ ?_
   rw [IsIdempotentElem.Corner.mem_smul_top_iff, ← hker]
-  refine ⟨fun h ↦ ?_, fun h ↦ congrFun h i⟩
+  refine ⟨fun h ↦ ?_, fun h ↦ by simp [g, h]⟩
   rw [← he.mul_corner_val x, map_mul, hfe]
   ext j : 1
   obtain rfl | hj := eq_or_ne j i
