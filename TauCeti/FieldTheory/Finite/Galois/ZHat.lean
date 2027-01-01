@@ -10,7 +10,6 @@ public import TauCeti.FieldTheory.Finite.SepClosedSubfield
 public import TauCeti.FieldTheory.IsSepClosed
 public import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Basic
 import TauCeti.FieldTheory.Galois.FixedField
-import TauCeti.FieldTheory.Galois.Restriction
 
 /-!
 # The absolute Galois group of a finite field is `ℤ̂`
@@ -86,13 +85,11 @@ private theorem frobeniusAlgEquivOfAlgebraic_lift_bijective :
     Function.Bijective (zHat.lift (_root_.FiniteField.frobeniusAlgEquivOfAlgebraic k L) :
       zHat.{v} →ₜ* Gal(L/k)) :=
   ⟨zHat.lift_injective_of_forall_orderOf _ (fun n ↦ Gal(frobeniusLevel k L n/k))
-    (fun n ↦ (frobeniusLevel k L n).val.restrictNormalContinuousMonoidHom)
+    (fun n ↦ ⟨AlgEquiv.restrictNormalHom _, InfiniteGalois.restrictNormalHom_continuous _⟩)
     (fun n ↦ by
       rw [IsGalois.card_aut_eq_finrank]
       exact finrank_fixedField_zpowers_frobeniusAlgEquivOfAlgebraic_pow k L n.ne_zero)
-    (fun n ↦ by
-      rw [IntermediateField.restrictNormalContinuousMonoidHom_val_apply]
-      exact orderOf_restrictNormalHom_frobeniusAlgEquivOfAlgebraic k L n),
+    (orderOf_restrictNormalHom_frobeniusAlgEquivOfAlgebraic k L),
   zHat.lift_surjective _ (topologicalClosure_zpowers_frobeniusAlgEquivOfAlgebraic k L)⟩
 
 /-- **The absolute Galois group of a finite field is the profinite integers.** For a finite field

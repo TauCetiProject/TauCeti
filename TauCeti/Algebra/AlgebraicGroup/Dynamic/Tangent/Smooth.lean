@@ -14,6 +14,7 @@ import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.AdjointWei
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Ideals
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
 import TauCeti.AlgebraicGeometry.GroupScheme.Diagonalizable.Smooth
 
@@ -62,10 +63,17 @@ so a split torus whose Lie algebra contains `𝔤_1` contains every central subg
   and only if `ψ` pairs nonnegatively with its adjoint weights.
 * `BialgHom.parabolicDefiningHopfIdeal_cocharacter_le_iff`: the inclusion between the dynamic
   parabolic subgroups of two cocharacters, in terms of the adjoint weights.
+* `BialgHom.le_parabolicDefiningHopfIdeal_cocharacter_of_adjointWeightSpace_le`: a smooth subgroup
+  containing the diagonalizable subgroup contains the dynamic parabolic subgroup of `ψ` if its Lie
+  algebra contains the weight spaces on which `ψ` is nonnegative.
 * `BialgHom.leviDefiningHopfIdeal_cocharacter_comp_mkBialgHom_le_iff`: a connected closed subgroup
   lies in the centralizer of a cocharacter `ψ` if and only if `ψ` kills its adjoint weights.
 * `BialgHom.leviDefiningHopfIdeal_cocharacter_le_iff`: the inclusion between the centralizers of two
   cocharacters, in terms of the adjoint weights that they kill.
+* `BialgHom.parabolicDefiningHopfIdeal_cocharacter_prod_eq` and
+  `BialgHom.leviDefiningHopfIdeal_cocharacter_prod_eq`: if the cocharacters in a nonempty finite
+  family of cocharacters of one diagonalizable group `D(X)` with a homomorphism `D(X) → G` all have
+  the same dynamic parabolic subgroup of `G` (and the same centralizer), then so has their product.
 * `BialgHom.leviDefiningHopfIdeal_cocharacter_eq_centralizerHopfIdeal`: for regular `ψ`, `Z(λ)` is
   the centralizer of `D(X)`.
 * `BialgHom.leviDefiningHopfIdeal_cocharacter_eq_kerOfSurjective`: for regular `ψ`, `Z(λ) = D(X)` if
@@ -221,6 +229,43 @@ theorem parabolicDefiningHopfIdeal_cocharacter_le_iff {X : Type u} [CommGroup X]
   simp_rw [πI, I, π.mem_nontrivialAdjointWeights_liftBialgHom_parabolicDefiningHopfIdeal_iff ψ,
     and_imp]
 
+/-- **A smooth subgroup contains a dynamic parabolic subgroup as soon as its Lie algebra does.** Let
+`I` cut out a smooth closed subgroup `Q` of a smooth connected affine group `G` over a field of any
+characteristic, let `D(X) → Q` be a homomorphism and let `ψ` be a cocharacter of `D(X)`. If `Lie Q`
+contains the weight spaces of `D(X)` on `Lie G` for all characters `χ` with `⟨χ, ψ⟩ ≥ 0`, then `Q`
+contains the dynamic parabolic subgroup of `ψ`. The subgroup `Q` need not be connected. -/
+theorem le_parabolicDefiningHopfIdeal_cocharacter_of_adjointWeightSpace_le
+    [ConnectedSpace (PrimeSpectrum H)] {π : H →ₐc[k] MonoidAlgebra k X}
+    {I : HopfIdeal k H} [Algebra.Smooth k (H ⧸ I.toIdeal)]
+    (hI : I.toIdeal ≤ RingHom.ker (π : H →ₐ[k] MonoidAlgebra k X).toRingHom)
+    {ψ : X →* Multiplicative ℤ}
+    (h : ∀ χ, 0 ≤ DiagonalizableGroup.pairing χ ψ →
+      (Derivation.adjointWeightSpace π χ).map
+        (Derivation.cotangentLinearEquiv (R := k) (A := H) (B := k)).toLinearMap ≤
+          (I.lieSubalgebra (B := k)).toSubmodule) :
+    I ≤ parabolicDefiningHopfIdeal (π.cocharacter ψ) := by
+  let f := CommHopfAlgCat.mkQuotient H.obj I
+  have hf : Function.Surjective f.hom := CommHopfAlgCat.mkQuotient_surjective H.obj I
+  have hfI : f.hom = Bialgebra.Quotient.mkBialgHom I.toIdeal := CommHopfAlgCat.hom_mkQuotient ..
+  let πI := Bialgebra.Quotient.liftBialgHom I.toIdeal π hI
+  have hπ : πI.comp f.hom = π := hfI ▸ Bialgebra.Quotient.liftBialgHom_comp_mkBialgHom ..
+  -- `I ∩ P(ψ)` is the dynamic parabolic subgroup of `ψ` in `I`, so it is smooth.
+  have hsup : (parabolicDefiningHopfIdeal (πI.cocharacter ψ)).comapOfSurjective f.hom hf =
+      parabolicDefiningHopfIdeal (π.cocharacter ψ) ⊔ I := by
+    rw [comapOfSurjective_parabolicDefiningHopfIdeal, cocharacter_comp, hπ]
+    simp only [hfI, HopfIdeal.kerOfSurjective_mkBialgHom]
+  have : Algebra.Smooth k
+      (H ⧸ (parabolicDefiningHopfIdeal (π.cocharacter ψ) ⊔ I).toIdeal) := by
+    rw [← hsup]
+    exact (f.smooth_quotient_comapOfSurjective_iff hf _).mpr
+      (smooth_quotient_parabolicDefiningHopfIdeal _)
+  refine HopfIdeal.le_of_lieSubalgebra_le_of_geometricallyConnected_of_smooth
+    (K := _root_.CommHopfAlgCat.of k H) (π.cocharacter ψ
+      |>.geometricallyConnectedCommHopfAlgProperty_quotient_parabolicDefiningHopfIdeal) ?_
+  rw [← LieSubalgebra.toSubmodule_le_toSubmodule,
+    lieSubalgebra_parabolicDefiningHopfIdeal_cocharacter_toSubmodule]
+  simpa only [Submodule.map_iSup, iSup_le_iff] using h
+
 /-! ### Centralizers of cocharacters of a diagonalizable subgroup -/
 
 section Centralizer
@@ -338,6 +383,69 @@ theorem kerOfSurjective_le_of_isCentral {σ : Type u}
   exact h.trans ((CommHopfAlgCat.centerDefiningIdeal_le_iff (.of k H) I).mpr hI)
 
 end Centralizer
+
+/-! ### Products of cocharacters with the same dynamic parabolic subgroup -/
+
+section Prod
+
+variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k} [Algebra.Smooth k H]
+  [ConnectedSpace (PrimeSpectrum H)] {X : Type u} [CommGroup X] {π : H →ₐc[k] MonoidAlgebra k X}
+  {ι : Type*} {s : Finset ι} {ψ : ι → X →* Multiplicative ℤ} {I : HopfIdeal k H}
+
+/-- If the cocharacters `ψ i` have the same dynamic parabolic subgroup, then their pairings with a
+nontrivial adjoint weight are all nonnegative or all negative. -/
+private theorem forall_pairing_nonneg_or_forall_pairing_neg
+    (h : ∀ i ∈ s, parabolicDefiningHopfIdeal (π.cocharacter (ψ i)) = I) {χ : X}
+    (hχ : χ ∈ Derivation.nontrivialAdjointWeights π) :
+    (∀ i ∈ s, 0 ≤ DiagonalizableGroup.pairing χ (ψ i)) ∨
+      ∀ i ∈ s, DiagonalizableGroup.pairing χ (ψ i) < 0 := by
+  by_contra! ⟨⟨i, hi, hneg⟩, j, hj, hpos⟩
+  exact hneg.not_ge ((parabolicDefiningHopfIdeal_cocharacter_le_iff π (ψ j) (ψ i)).mp
+    ((h i hi).trans (h j hj).symm).le χ hχ hpos)
+
+/-- **The dynamic parabolic subgroup of a product of cocharacters.** Let `ψ i`, for `i` in a
+nonempty finite set, be cocharacters of a diagonalizable group `D(X)` with a homomorphism
+`D(X) → G`, for a smooth connected affine group `G` over a field. If they all have the same dynamic
+parabolic subgroup, then this is also the dynamic parabolic subgroup of their product. -/
+theorem parabolicDefiningHopfIdeal_cocharacter_prod_eq (hs : s.Nonempty)
+    (h : ∀ i ∈ s, parabolicDefiningHopfIdeal (π.cocharacter (ψ i)) = I) :
+    parabolicDefiningHopfIdeal (π.cocharacter (∏ i ∈ s, ψ i)) = I := by
+  obtain ⟨i, hi⟩ := hs
+  have key (χ) (hχ : χ ∈ Derivation.nontrivialAdjointWeights π) :
+      0 ≤ DiagonalizableGroup.pairing χ (∏ i ∈ s, ψ i) ↔
+        0 ≤ DiagonalizableGroup.pairing χ (ψ i) := by
+    rw [DiagonalizableGroup.pairing_prod_right]
+    obtain hsign | hsign := forall_pairing_nonneg_or_forall_pairing_neg h hχ
+    · exact iff_of_true (Finset.sum_nonneg hsign) (hsign i hi)
+    · exact iff_of_false (Finset.sum_neg hsign ⟨i, hi⟩).not_ge (hsign i hi).not_ge
+  rw [← h i hi]
+  exact le_antisymm
+    ((parabolicDefiningHopfIdeal_cocharacter_le_iff ..).mpr fun χ hχ ↦ (key χ hχ).mpr)
+    ((parabolicDefiningHopfIdeal_cocharacter_le_iff ..).mpr fun χ hχ ↦ (key χ hχ).mp)
+
+/-- **The centralizer of a product of cocharacters.** Let `ψ i`, for `i` in a nonempty finite set,
+be cocharacters of a diagonalizable group `D(X)` with a homomorphism `D(X) → G`, for a smooth
+connected affine group `G` over a field. If they all have the same dynamic parabolic subgroup and
+the same centralizer, then this is also the centralizer of their product. Equality of the
+centralizers does not suffice: the product of a cocharacter and its inverse is trivial. -/
+theorem leviDefiningHopfIdeal_cocharacter_prod_eq (hs : s.Nonempty)
+    (h : ∀ i ∈ s, parabolicDefiningHopfIdeal (π.cocharacter (ψ i)) = I) {M : HopfIdeal k H}
+    (hM : ∀ i ∈ s, leviDefiningHopfIdeal (π.cocharacter (ψ i)) = M) :
+    leviDefiningHopfIdeal (π.cocharacter (∏ i ∈ s, ψ i)) = M := by
+  obtain ⟨i, hi⟩ := hs
+  rw [← hM i hi]
+  refine le_antisymm ?_ ?_ <;> rw [leviDefiningHopfIdeal_cocharacter_le_iff] <;>
+    intro χ hχ h0
+  · rw [DiagonalizableGroup.pairing_prod_right]
+    exact Finset.sum_eq_zero fun j hj ↦ (leviDefiningHopfIdeal_cocharacter_le_iff π (ψ i) (ψ j)).mp
+      ((hM j hj).trans (hM i hi).symm).le χ hχ h0
+  · -- All the pairings `⟨χ, ψ j⟩` have the same sign, so their sum vanishes only if they do.
+    rw [DiagonalizableGroup.pairing_prod_right] at h0
+    obtain hsign | hsign := forall_pairing_nonneg_or_forall_pairing_neg h hχ
+    · exact (Finset.sum_eq_zero_iff_of_nonneg hsign).mp h0 i hi
+    · exact absurd h0 (Finset.sum_neg hsign ⟨i, hi⟩).ne
+
+end Prod
 
 end BialgHom
 

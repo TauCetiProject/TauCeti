@@ -48,6 +48,10 @@ geometric Frobenius to `λ`.
   the unramified character of its value at a uniformizer.
 * `TauCeti.exists_eq_unramifiedCharacter_iff`: a continuous character is unramified exactly when
   it is trivial on `U(K,0)`.
+* `TauCeti.unramifiedCharacter_mul_pow`: twisting by `μ_a` with `a ^ n = 1` does not change the
+  `n`-th power of a character.
+* `TauCeti.eq_or_eq_unramifiedCharacter_neg_one_mul`: two characters with the same square which
+  agree on `U(K,0)` are equal or differ by the unramified quadratic character `μ_{-1}`.
 * `TauCeti.mem_unramifiedCharacters_iff_exists_eq_unramifiedCharacter`: the characters `μ_a` are the
   homomorphisms that are trivial on the compact elements of `Kˣ`.
 * `TauCeti.unramifiedCharacter_injective`: `a ↦ μ_a` is injective.
@@ -155,6 +159,36 @@ theorem exists_eq_unramifiedCharacter_iff {δ : Kˣ →ₜ* G} :
   · obtain ⟨π, hπ⟩ := exists_isUniformizer K
     exact ⟨δ π, ContinuousMonoidHom.ext <| apply_eq_unramifiedCharacter_of_isUniformizer
       (δ := δ.toMonoidHom) hδ hπ⟩
+
+/-- If `a ^ n = 1`, then twisting a character by the unramified character `μ_a` does not change its
+`n`-th power. -/
+theorem unramifiedCharacter_mul_pow {G : Type*} [CommGroup G] [TopologicalSpace G]
+    [ContinuousMul G] {a : G} {n : ℕ} (ha : a ^ n = 1) (χ : Kˣ →ₜ* G) :
+    (unramifiedCharacter K a * χ) ^ n = χ ^ n := by
+  ext x
+  simp [mul_pow, ← zpow_natCast, zpow_comm a, (zpow_natCast a n).trans ha]
+
+/-- Two characters of `Kˣ` with the same square which agree on the units `U(K,0)` of the valuation
+ring are equal or differ by the unramified quadratic character `μ_{-1}`. -/
+theorem eq_or_eq_unramifiedCharacter_neg_one_mul {R : Type*} [CommRing R] [NoZeroDivisors R]
+    [TopologicalSpace Rˣ] [ContinuousMul Rˣ] {η χ : Kˣ →ₜ* Rˣ} (hη : η ^ 2 = χ ^ 2)
+    (h : ∀ u : Kˣ, valuation K (u : K) = 1 → η u = χ u) :
+    η = χ ∨ η = unramifiedCharacter K (-1 : Rˣ) * χ := by
+  obtain ⟨π, hπ⟩ := exists_isUniformizer K
+  -- The quotient `η / χ` is trivial on `U(K,0)`, so it is an unramified character `μ_a`.
+  obtain ⟨a, ha⟩ : ∃ a, ∀ x, η x / χ x = unramifiedCharacter K a x :=
+    ⟨_, apply_eq_unramifiedCharacter_of_isUniformizer
+      (δ := (η : Kˣ →* Rˣ) / (χ : Kˣ →* Rˣ)) (fun u hu ↦ by simp [h u hu]) hπ⟩
+  obtain rfl : η = unramifiedCharacter K a * χ :=
+    ContinuousMonoidHom.ext fun x ↦ div_eq_iff_eq_mul.1 (ha x)
+  have h1 : a ^ 2 = 1 := by
+    simpa [mul_pow, (isUniformizer_def π).1 hπ] using DFunLike.congr_fun hη π
+  have h2 : (a : R) ^ 2 = 1 := by rw [← Units.val_pow_eq_pow_val, h1, Units.val_one]
+  rcases sq_eq_one_iff.1 h2 with h2 | h2
+  · obtain rfl : a = 1 := Units.ext h2
+    exact .inl (by ext; simp)
+  · obtain rfl : a = -1 := Units.ext h2
+    exact .inr rfl
 
 /-- The homomorphisms from `Kˣ` to a commutative group `G` which are trivial on the compact elements
 of `Kˣ` are the unramified characters `μ_a`. -/

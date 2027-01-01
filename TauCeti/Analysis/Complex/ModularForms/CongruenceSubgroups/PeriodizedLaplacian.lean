@@ -35,7 +35,8 @@ quadratic form `⟪Δ u, u⟫` is the Dirichlet energy of `u` over a fundamental
 
 ## Main declarations
 
-* `Subgroup.periodizeLp`: periodization `C_c(ℍ, ℂ) → L²(Γ \ ℍ, μ_Γ)`.
+* `Subgroup.periodizeLp`: periodization `C_c(ℍ, ℂ) → L²(Γ \ ℍ, μ_Γ)`; the inner product of a
+  periodization with an `L²` class unfolds to `ℍ` (`Subgroup.inner_periodizeLp_left`).
 * `Subgroup.periodizedLaplacian`: the hyperbolic Laplacian on periodized test functions, with
   `Subgroup.mem_domain_periodizedLaplacian_iff` and `Subgroup.periodizedLaplacian_apply`.
 * `Subgroup.isSymmetricBoundedBelow_periodizedLaplacian`: it is symmetric and nonnegative.
@@ -158,6 +159,17 @@ theorem exists_periodizedLaplacian_eq (u : Γ.periodizedLaplacian.domain) :
       Γ.periodizedLaplacian u = Γ.periodizeLp (hyperbolicLaplacianTestFunction φ) := by
   obtain ⟨u, φ, rfl⟩ := u
   exact ⟨φ, rfl, Γ.periodizedLaplacian_apply φ⟩
+
+/-- **Unfolding in `L²(Γ \ ℍ)`**: the inner product of a periodization with an element `u` of
+`L²(Γ \ ℍ, μ_Γ)` is the integral over `ℍ` of the lift of `u` against the conjugate of the
+function periodized. -/
+theorem inner_periodizeLp_left (h : C_c(ℍ, ℂ)) (u : Lp ℂ 2 Γ.quotientVolume) :
+    ⟪Γ.periodizeLp h, u⟫_ℂ = ∫ z, u (Quotient.mk (orbitRel Γ ℍ) z) * conj (h z) := by
+  rw [L2.inner_def, ← Γ.integral_mul_conj_periodize
+    ((Lp.memLp u).locallyIntegrable one_le_two) h.hasCompactSupport h.continuous]
+  refine integral_congr_ae ?_
+  filter_upwards [Γ.coeFn_periodizeLp h] with x hx
+  rw [hx, RCLike.inner_apply]
 
 /-- The `L²` inner product of two periodizations is the integral over `Γ \ ℍ` of the product of the
 second with the conjugate of the first. -/

@@ -13,7 +13,6 @@ public import TauCeti.LinearAlgebra.BilinearForm.Coroot
 public import TauCeti.LinearAlgebra.BilinearForm.ReflectionReduction
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Orthogonal.Normalizer
 public import TauCeti.Topology.Algebra.Group.Connected
-import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Basic
 import TauCeti.Geometry.Lie.Adjoint.OperatorExponential
 import TauCeti.Geometry.Lie.Subgroup.Unitary.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Coroot.ReflectionGroup
@@ -152,24 +151,6 @@ namespace IsMaximalAbelianSymmetric
 
 variable (h𝔞 : G.IsMaximalAbelianSymmetric 𝔞)
 include h𝔞
-
-/-- For a root vector `X`, the matrix `T = X * Xᵀ - Xᵀ * X` lies in `𝔞`. -/
-private theorem mul_transpose_sub_mem {μ : Dual ℝ 𝔞} {X : Matrix m m ℝ}
-    (hX : X ∈ G.linearLieAlgebra) (hXT : Xᵀ ∈ G.linearLieAlgebra)
-    (hXμ : ∀ H : 𝔞, (H : Matrix m m ℝ) * X - X * H = μ H • X) : X * Xᵀ - Xᵀ * X ∈ 𝔞 := by
-  -- `X` and `Xᵀ` are root vectors for `μ` and `-μ`, so their bracket commutes with `𝔞`.
-  have h1 : X ∈ 𝔞.restrictedRootSpace μ := Submodule.mem_restrictedRootSpace.2 fun H ↦ by
-    rw [LieRing.of_associative_ring_bracket, hXμ]
-  have h2 : Xᵀ ∈ 𝔞.restrictedRootSpace (-μ) := Submodule.mem_restrictedRootSpace.2 fun H ↦ by
-    rw [LieRing.of_associative_ring_bracket, LinearMap.neg_apply, neg_smul,
-      (h𝔞.isSymm H H.property).mul_transpose_sub_transpose_mul_eq_neg_smul (hXμ H)]
-  have h3 := Submodule.lie_mem_restrictedRootSpace h1 h2
-  rw [add_neg_cancel, Submodule.mem_restrictedRootSpace_zero] at h3
-  refine h𝔞.mem_of_forall_commute _ (commutator_mem_linearLieAlgebra hX hXT)
-    ((isSymm_mul_transpose_self X).sub (isSymm_transpose_mul_self X)) fun H hH ↦ ?_
-  have h := h3 ⟨H, hH⟩
-  rw [← commute_iff_lie_eq, LieRing.of_associative_ring_bracket] at h
-  exact h.symm
 
 /-- The coroot of `μ` for the trace form is `(2 / μ T) • T`, for `T = X * Xᵀ - Xᵀ * X` and a root
 vector `X` of `μ`. -/

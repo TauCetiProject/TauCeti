@@ -203,27 +203,13 @@ theorem substBounds_substBounds : ∀ {m k l : ℕ} (σ : Fin m → L.Term (α �
     (τ : Fin k → L.Term (α ⊕ Fin l)) (φ : L.BoundedFormulaInf ι α m),
     substBounds τ (substBounds σ φ) =
       substBounds (fun i => (σ i).subst (Sum.elim (var ∘ Sum.inl) τ)) φ := by
-  have hcomp {m k l : ℕ} (σ : Fin m → L.Term (α ⊕ Fin k)) (τ : Fin k → L.Term (α ⊕ Fin l)) :
-      (fun a => (Sum.elim (var ∘ Sum.inl) σ a).subst (Sum.elim (var ∘ Sum.inl) τ)) =
-        Sum.elim (var ∘ Sum.inl) fun i => (σ i).subst (Sum.elim (var ∘ Sum.inl) τ) := by
-    funext a
-    cases a <;> rfl
-  have hlift {m k l : ℕ} (σ : Fin m → L.Term (α ⊕ Fin k)) (τ : Fin k → L.Term (α ⊕ Fin l)) :
-      (fun i => (liftSubst σ i).subst (Sum.elim (var ∘ Sum.inl) (liftSubst τ))) =
-        liftSubst fun i => (σ i).subst (Sum.elim (var ∘ Sum.inl) τ) := by
-    funext i
-    induction i using Fin.lastCases with
-    | last => simp
-    | cast i =>
-      simpa only [liftSubst_castSucc, ← Term.liftAt_one_self] using
-        Term.subst_liftAt_one_self_liftSubst τ (σ i)
   intro m k l σ τ φ
   induction φ generalizing k l with
   | falsum => rfl
-  | equal t₁ t₂ => simp [hcomp]
-  | rel R ts => simp [hcomp]
+  | equal t₁ t₂ => simp only [substBounds_equal, Term.subst_sumElim_subst_sumElim_var_inl]
+  | rel R ts => simp only [substBounds_rel, Term.subst_sumElim_subst_sumElim_var_inl]
   | imp φ ψ ihφ ihψ => simp [ihφ, ihψ]
-  | all φ ih => simp only [substBounds_all, ih, hlift]
+  | all φ ih => simp only [substBounds_all, ih, Term.subst_liftSubst_liftSubst]
   | iSup φs ih => simp [ih]
   | iInf φs ih => simp [ih]
 
@@ -236,37 +222,19 @@ theorem _root_.TauCeti.BoundedFormulaInf.subst_substBounds {β : Type*} :
       substBounds
         (fun i => (σ i).subst (Sum.elim (Term.relabel Sum.inl ∘ f) (Term.var ∘ Sum.inr)))
         (TauCeti.BoundedFormulaInf.subst φ f) := by
-  have hterm {m k : ℕ} (σ : Fin m → L.Term (α ⊕ Fin k)) (f : α → L.Term β) :
-      (fun x => (Sum.elim (Term.var ∘ Sum.inl) σ x).subst
-        (Sum.elim (Term.relabel Sum.inl ∘ f) (Term.var ∘ Sum.inr))) =
-      fun x => (Sum.elim (Term.relabel Sum.inl ∘ f) (Term.var ∘ Sum.inr) x).subst
-        (Sum.elim (Term.var ∘ Sum.inl)
-          fun i =>
-            (σ i).subst (Sum.elim (Term.relabel Sum.inl ∘ f) (Term.var ∘ Sum.inr))) := by
-    funext x
-    rcases x with a | i
-    · simp [Term.relabel_eq_subst, Function.comp_def]
-    · simp
-  have hlift {m k : ℕ} (σ : Fin m → L.Term (α ⊕ Fin k)) (f : α → L.Term β) :
-      (fun i =>
-          (liftSubst σ i).subst (Sum.elim (Term.relabel Sum.inl ∘ f) (Term.var ∘ Sum.inr))) =
-        liftSubst fun i =>
-          (σ i).subst (Sum.elim (Term.relabel Sum.inl ∘ f) (Term.var ∘ Sum.inr)) := by
-    funext i
-    induction i using Fin.lastCases with
-    | last => simp
-    | cast i =>
-      simpa only [liftSubst_castSucc] using
-        (Term.relabel_sumMap_subst f Fin.castSucc (σ i)).symm
   intro m k σ φ f
   induction φ generalizing k with
   | falsum => simp
   | equal t₁ t₂ =>
-    simp only [substBounds_equal, TauCeti.BoundedFormulaInf.subst_equal, Term.subst_subst, hterm]
+    simp only [substBounds_equal, TauCeti.BoundedFormulaInf.subst_equal,
+      Term.subst_sumElim_relabel_inl_subst_sumElim_var_inl]
   | rel R ts =>
-    simp only [substBounds_rel, TauCeti.BoundedFormulaInf.subst_rel, Term.subst_subst, hterm]
+    simp only [substBounds_rel, TauCeti.BoundedFormulaInf.subst_rel,
+      Term.subst_sumElim_relabel_inl_subst_sumElim_var_inl]
   | imp φ ψ ihφ ihψ => simp [ihφ, ihψ]
-  | all φ ih => simp only [substBounds_all, TauCeti.BoundedFormulaInf.subst_all, ih, hlift]
+  | all φ ih =>
+    simp only [substBounds_all, TauCeti.BoundedFormulaInf.subst_all, ih,
+      Term.subst_liftSubst_sumElim_relabel_inl]
   | iSup φs ih => simp [ih]
   | iInf φs ih => simp [ih]
 

@@ -86,7 +86,8 @@ homomorphism from the topological abelianization of `Gal(Ω/K)`. -/
 def abelianizationRestrictNormal (E : IntermediateField K Ω) [IsAbelianGalois K E] :
     TopologicalAbelianization Gal(Ω/K) →ₜ* Gal(E/K) :=
   letI : T2Space Gal(E/K) := krullTopology_t2
-  TopologicalAbelianization.lift E.val.restrictNormalContinuousMonoidHom
+  TopologicalAbelianization.lift
+    ⟨AlgEquiv.restrictNormalHom E, InfiniteGalois.restrictNormalHom_continuous E⟩
 
 open scoped IsMulCommutative in
 /-- On the class of `σ`, abelianized restriction to `E` is ordinary Galois restriction. -/
@@ -96,8 +97,9 @@ theorem abelianizationRestrictNormal_mk (E : IntermediateField K Ω) [IsAbelianG
     E.abelianizationRestrictNormal (σ : TopologicalAbelianization Gal(Ω/K)) =
       AlgEquiv.restrictNormalHom E σ := by
   let : T2Space Gal(E/K) := krullTopology_t2
-  exact (TopologicalAbelianization.lift_mk E.val.restrictNormalContinuousMonoidHom σ).trans
-    (E.restrictNormalContinuousMonoidHom_val_apply σ)
+  let f : Gal(Ω/K) →ₜ* Gal(E/K) :=
+    ⟨AlgEquiv.restrictNormalHom E, InfiniteGalois.restrictNormalHom_continuous E⟩
+  exact TopologicalAbelianization.lift_mk f σ
 
 /-- Precomposing abelianized restriction to `E` with the quotient map recovers Galois
 restriction. -/

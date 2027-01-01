@@ -51,6 +51,8 @@ restriction, and conjugation transport properties.
   intermediate field `f.fieldRange`, transported along the isomorphism `M ≃ f.fieldRange`.
 * `IntermediateField.fixingSubgroup_lift`: an automorphism fixes an intermediate field of a normal
   intermediate field exactly when its restriction does.
+* `IntermediateField.restrictNormalHom_mem_fixingSubgroup_restrict_iff`: its membership form, for
+  an intermediate field `E` of `K/F` inside a normal intermediate field `M`.
 * `IntermediateField.restrictRestrictAlgEquivMapHom_eq_restrictNormal`: Mathlib's restriction
   `Gal(L/K) →* Gal(H/F)` is `AlgEquiv.restrictNormal` applied after restricting scalars to `F`.
 * `IntermediateField.algebraMap_restrictRestrictAlgEquivMapHom_apply`: the restriction `σ|_H` is
@@ -65,6 +67,8 @@ restriction, and conjugation transport properties.
   restriction.
 * `AlgHom.restrictNormalHom_restrictNormalHom`: restriction along a composite of embeddings is
   the composite of the restrictions.
+* `AlgHom.restrictNormalHom_restrictScalars`: restriction along an embedding commutes with
+  restriction of scalars to a smaller base field.
 * `IntermediateField.restrictNormalHom_inclusion`: restricting through a larger normal
   intermediate field agrees with direct restriction.
 * `IntermediateField.restrictNormalHom_inclusion_restrictNormalHom_inclusion`: restriction along
@@ -101,6 +105,8 @@ restriction, and conjugation transport properties.
   `TauCeti.index_embeddingSubgroup_eq_finSepDegree`, `TauCeti.finiteIndex_embeddingSubgroup`,
   `TauCeti.comap_restrictNormalHom_embeddingSubgroup`, and
   `TauCeti.map_autCongr_embeddingSubgroup`.
+* `TauCeti.fixingSubgroup_restrict_eq_embeddingSubgroup`: for intermediate fields `E ≤ M`, the
+  subgroup of `Gal(M/K)` fixing `E` is `TauCeti.embeddingSubgroup K E M`.
 * `InfiniteGalois.normalAutEquivQuotient_eq_isGalois`: for any closed normal subgroup of a finite
   Galois group, the infinite Galois quotient equivalence agrees with
   `IsGalois.normalAutEquivQuotient`.
@@ -266,6 +272,17 @@ theorem IntermediateField.fixingSubgroup_lift {L : IntermediateField F K} [Norma
   have hval : L.val = IsScalarTower.toAlgHom F L K := (rfl)
   rw [IntermediateField.lift, hval, IntermediateField.map_fixingSubgroup]
 
+/-- The restriction of `σ ∈ Gal(K/F)` to a normal intermediate field `M ⊇ E` fixes `E`, viewed
+inside `M`, exactly when `σ` fixes `E`. This is the membership form of
+`IntermediateField.fixingSubgroup_lift`. -/
+theorem IntermediateField.restrictNormalHom_mem_fixingSubgroup_restrict_iff
+    {E M : IntermediateField F K} [Normal F M] (hEM : E ≤ M) (σ : Gal(K/F)) :
+    AlgEquiv.restrictNormalHom M σ ∈ (IntermediateField.restrict hEM).fixingSubgroup ↔
+      σ ∈ E.fixingSubgroup := by
+  have h := IntermediateField.fixingSubgroup_lift (IntermediateField.restrict hEM)
+  rw [IntermediateField.lift_restrict] at h
+  rw [h, Subgroup.mem_comap]
+
 /-- Including the units of a normal intermediate field `L` into `Kˣ` intertwines the action of
 `Gal(L/F)` on `Lˣ`, through restriction, with the action of `Gal(K/F)` on `Kˣ`. -/
 theorem IntermediateField.units_map_val_restrictNormalHom (L : IntermediateField F K)
@@ -293,6 +310,20 @@ theorem AlgHom.restrictNormalHom_restrictNormalHom {N : Type*} [Field N] [Algebr
   ((f.comp h).restrictNormalHom_eq_iff.2 fun x ↦ by
     rw [AlgHom.comp_apply, AlgHom.comp_apply, h.restrictNormalHom_commutes,
       f.restrictNormalHom_commutes]).symm
+
+/-- **Restriction commutes with restriction of scalars**: for a tower `k ⊆ F`, restricting
+`σ ∈ Gal(K/F)` along `f : M →ₐ[F] K` and then restricting scalars to `k` is restricting
+`σ.restrictScalars k` along `f.restrictScalars k`. -/
+@[simp]
+theorem AlgHom.restrictNormalHom_restrictScalars {k : Type*} [Field k] [Algebra k F]
+    [Algebra k K] [Algebra k M] [IsScalarTower k F K] [IsScalarTower k F M] [Normal F M]
+    [Normal k M] (f : M →ₐ[F] K) (σ : Gal(K/F)) :
+    (f.restrictScalars k).restrictNormalHom (σ.restrictScalars k) =
+      (f.restrictNormalHom σ).restrictScalars k := by
+  rw [AlgHom.restrictNormalHom_eq_iff]
+  intro x
+  rw [AlgHom.restrictScalars_apply, AlgEquiv.restrictScalars_apply, AlgEquiv.restrictScalars_apply,
+    AlgHom.restrictScalars_apply, AlgHom.restrictNormalHom_commutes]
 
 /-- Restricting first to a normal intermediate field and then along an inclusion is the same
 as restricting directly to the smaller field. -/
@@ -420,21 +451,6 @@ theorem AlgHom.isOpen_ker_restrictNormalHom_comp_restrictScalarsHom
       (AlgEquiv.restrictScalarsHom K : Gal(Ω/F) →* Gal(Ω/K))).ker : Set Gal(Ω/F)) :=
   (MonoidHom.continuous_iff_isOpen_ker _).1 <|
     j.continuous_restrictNormalHom.comp (AlgEquiv.continuous_restrictScalarsHom K F Ω)
-
-/-- Continuous restriction along the inclusion of a normal intermediate field acts by
-Mathlib's ordinary restriction on each automorphism. -/
-theorem IntermediateField.restrictNormalContinuousMonoidHom_val_apply
-    (L : IntermediateField F K) [Normal F L] (σ : Gal(K/F)) :
-    L.val.restrictNormalContinuousMonoidHom σ = AlgEquiv.restrictNormalHom L σ := by
-  rw [AlgHom.coe_restrictNormalContinuousMonoidHom, L.restrictNormalHom_val]
-
-/-- The kernel of continuous restriction along the inclusion fixes the intermediate field. -/
-theorem IntermediateField.ker_restrictNormalContinuousMonoidHom_val
-    (L : IntermediateField F K) [Normal F L] :
-    L.val.restrictNormalContinuousMonoidHom.toMonoidHom.ker = L.fixingSubgroup := by
-  change (L.val.restrictNormalContinuousMonoidHom : Gal(K/F) →* Gal(L/F)).ker = _
-  rw [AlgHom.toMonoidHom_restrictNormalContinuousMonoidHom, L.restrictNormalHom_val,
-    L.restrictNormalHom_ker]
 
 end RestrictAlong
 
@@ -703,6 +719,18 @@ theorem autCongr_equivFixedFieldEmbeddingSubgroup_comp_restrictNormalHom
   exact (σ.restrictNormal_commutes (IntermediateField.fixedField (embeddingSubgroup K L M)) y).symm
 
 end EmbeddingSubgroup
+
+/-- For intermediate fields `E ≤ M` of `Ω / K`, with `M` an `E`-algebra through the inclusion, the
+subgroup of `Gal(M/K)` fixing `E`, viewed inside `M`, is `TauCeti.embeddingSubgroup K E M`. -/
+theorem fixingSubgroup_restrict_eq_embeddingSubgroup {K Ω : Type*} [Field K] [Field Ω]
+    [Algebra K Ω] {E M : IntermediateField K Ω} (hEM : E ≤ M) [Algebra E M] [IsScalarTower K E M]
+    (h : ∀ c : E, (algebraMap E M c : Ω) = c) :
+    (IntermediateField.restrict hEM).fixingSubgroup = embeddingSubgroup K E M := by
+  rw [embeddingSubgroup_def]
+  congr 1
+  ext x
+  rw [IntermediateField.mem_restrict, AlgHom.mem_fieldRange]
+  exact ⟨fun hx ↦ ⟨⟨x, hx⟩, Subtype.ext (h _)⟩, fun ⟨c, hc⟩ ↦ hc ▸ (h c).symm ▸ c.property⟩
 
 end TauCeti
 

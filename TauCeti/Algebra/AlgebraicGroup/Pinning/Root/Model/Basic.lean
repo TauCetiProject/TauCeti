@@ -14,7 +14,9 @@ public import TauCeti.LinearAlgebra.RootSystem.Weyl.Transport
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
 import TauCeti.LinearAlgebra.RootSystem.EquivComp
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
+import TauCeti.LinearAlgebra.RootSystem.WeightAction
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
+import TauCeti.RepresentationTheory.ToMultiplicative
 
 /-!
 # Realizing a based root datum on a split maximal torus
@@ -23,7 +25,11 @@ The character lattice of a split maximal torus includes the central characters.
 Identifying it with the weight lattice of a root datum determines the corresponding
 cocharacter identification by the perfect pairing. The model also matches the
 adjoint weights, the simple roots selected by a subgroup and the normalizer action
-with the given roots, base and Weyl action.
+with the given roots, base and Weyl action. The automorphisms of the root datum then act on the
+characters of the torus (`TauCeti.SplitMaximalTorus.RootModel.characterAut`), and a homomorphism of
+weight lattices gives a homomorphism of the tori of two models
+(`TauCeti.SplitMaximalTorus.RootModel.torusHom`). Every homomorphism of the tori comes from exactly
+one homomorphism of weight lattices.
 
 For a Borel pair this supplies the geometric lattices for the absolute based root datum
 and its integral dual. A pinning supplies such a pair. Existence of a model for a given
@@ -36,6 +42,8 @@ see `TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.RootGroups`.
 public section
 
 noncomputable section
+
+open CategoryTheory
 
 namespace TauCeti.SplitMaximalTorus
 
@@ -84,6 +92,17 @@ theorem mem_nontrivialAdjointWeights_iff (χ : Multiplicative (ULift.{u} (Fin r)
     Multiplicative.ofAdd (M.characterEquiv (P.root i)) ∈
       Derivation.nontrivialAdjointWeights T.coordinateMap.hom :=
   (M.mem_nontrivialAdjointWeights_iff _).mpr ⟨i, rfl⟩
+
+/-- The character of a root of the model is not trivial. -/
+theorem characterEquiv_root_ne_zero (i : ι) : M.characterEquiv (P.root i) ≠ 0 :=
+  (map_ne_zero_iff _ M.characterEquiv.injective).mpr (P.ne_zero i)
+
+/-- The root space of a root of the model contains a nonzero vector. -/
+theorem exists_mem_adjointWeightSpace_root_ne_zero (i : ι) :
+    ∃ x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom
+      (Multiplicative.ofAdd (M.characterEquiv (P.root i))), x ≠ 0 :=
+  Submodule.exists_mem_ne_zero_of_ne_bot
+    ((Derivation.mem_nontrivialAdjointWeights ..).mp (M.root_mem_nontrivialAdjointWeights i)).2
 
 /-- The action on characters corresponding to a Weyl element of the root datum. -/
 @[simp] theorem weylGroupEquiv_symm_apply (w : P.weylGroup) (x : X) :
@@ -170,6 +189,133 @@ theorem exists_normalizerCharacterHom_apply_eq_reflection (i : ι) :
   rw [hg, M.weylGroupEquiv_symm_apply, RootPairing.weylGroup.ofIdx_smul]
   exact congrArg (fun y ↦ Multiplicative.ofAdd (M.characterEquiv y))
     (RootPairing.Equiv.reflection_smul P i x)
+
+/-- The action of the automorphisms of the root datum on the characters of the torus, through the
+identification of the weight lattice with the character lattice. -/
+def characterAut : P.Aut →* MulAut (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) :=
+  (MulAut.congr (AddEquiv.toMultiplicative M.characterEquiv.toAddEquiv)).toMonoidHom.comp
+    (P.weightRepresentation (.id _)).toMulAut
+
+/-- An automorphism of the root datum acts on a character through the corresponding weight. -/
+@[simp] theorem characterAut_apply (g : P.Aut) (x : ULift.{u} (Fin r) →₀ ℤ) :
+    M.characterAut g (.ofAdd x) = .ofAdd (M.characterEquiv (g • M.characterEquiv.symm x)) := by
+  simp [characterAut]
+
+/-- The inverse of the action of an automorphism of the root datum on the characters is the action
+of the inverse automorphism. -/
+@[simp] theorem characterAut_symm_apply (g : P.Aut) (x : ULift.{u} (Fin r) →₀ ℤ) :
+    (M.characterAut g).symm (.ofAdd x) =
+      .ofAdd (M.characterEquiv (g⁻¹ • M.characterEquiv.symm x)) := by
+  rw [← MulAut.inv_apply, ← map_inv, characterAut_apply]
+
+section TorusHom
+
+variable {ι' X' Y' ι'' X'' Y'' : Type*} [AddCommGroup X'] [AddCommGroup Y'] [AddCommGroup X'']
+  [AddCommGroup Y''] {P' : RootDatum ι' X' Y'} {P'' : RootDatum ι'' X'' Y''} {b' : P'.Base}
+  {b'' : P''.Base} {H' H'' : _root_.CommHopfAlgCat.{u} R} [Algebra.FiniteType R H']
+  [Algebra.FiniteType R H''] [Module.Projective R (Bialgebra.CotangentSpace R H')]
+  [Module.Projective R (Bialgebra.CotangentSpace R H'')] {r' r'' : ℕ}
+  {T' : SplitMaximalTorus R H' r'} {T'' : SplitMaximalTorus R H'' r''} {B' : HopfIdeal R H'}
+  {B'' : HopfIdeal R H''} (M' : T'.RootModel B' b') (M'' : T''.RootModel B'' b'')
+
+/-- **The homomorphism of tori given by a homomorphism of weight lattices.** For root models `M` and
+`M'` on tori `T` and `T'`, a homomorphism `p : X → X'` of the weight lattices gives a homomorphism
+`T' → T`. This is its map of coordinate rings, which sends the character of a weight `x` to the
+character of `p x`. -/
+def torusHom (p : X →ₗ[ℤ] X') :
+    (DiagonalizableGroup.coordinateRing R (SplitTorus.characterGroup (ULift.{u} (Fin r)))).obj ⟶
+      (DiagonalizableGroup.coordinateRing R (SplitTorus.characterGroup (ULift.{u} (Fin r')))).obj :=
+  (DiagonalizableGroup.coordinateMap R (FGCommGrpCat.ofHom (M'.characterEquiv.toLinearMap ∘ₗ p ∘ₗ
+    M.characterEquiv.symm.toLinearMap).toAddMonoidHom.toMultiplicative :
+      SplitTorus.characterGroup _ ⟶ SplitTorus.characterGroup _)).hom
+
+/-- The homomorphism of tori given by `p` is the map of group algebras given by the homomorphism of
+character lattices. -/
+-- Not a `simp` lemma: it would rewrite the left side of `hom_torusHom_single`.
+theorem hom_torusHom (p : X →ₗ[ℤ] X') : (M.torusHom M' p).hom =
+    MonoidAlgebra.mapDomainBialgHom R (M'.characterEquiv.toLinearMap ∘ₗ
+      p ∘ₗ M.characterEquiv.symm.toLinearMap).toAddMonoidHom.toMultiplicative :=
+  DiagonalizableGroup.toBialgHom_coordinateMap R _
+
+/-- The homomorphism of tori given by `p` sends the character of a weight to the character of its
+image under `p`. -/
+@[simp]
+theorem hom_torusHom_single (p : X →ₗ[ℤ] X') (x : ULift.{u} (Fin r) →₀ ℤ) (a : R) :
+    (M.torusHom M' p).hom (MonoidAlgebra.single (.ofAdd x) a) =
+      MonoidAlgebra.single (.ofAdd (M'.characterEquiv (p (M.characterEquiv.symm x)))) a :=
+  DiagonalizableGroup.coordinateMap_single R _ _ a
+
+/-- The identity of the weight lattice gives the identity of the torus. -/
+@[simp]
+theorem torusHom_id : M.torusHom M .id = 𝟙 _ := by
+  have h : (M.characterEquiv.toLinearMap ∘ₗ .id ∘ₗ
+      M.characterEquiv.symm.toLinearMap).toAddMonoidHom.toMultiplicative = .id _ := by
+    ext
+    simp
+  refine _root_.CommHopfAlgCat.hom_ext ?_
+  rw [hom_torusHom, h, MonoidAlgebra.mapDomainBialgHom_id, CommHopfAlgCat.hom_id_eq_bialgHom_id]
+
+/-- The homomorphisms of tori compose. -/
+@[reassoc (attr := simp)]
+theorem torusHom_comp_torusHom (p : X →ₗ[ℤ] X') (p' : X' →ₗ[ℤ] X'') :
+    M.torusHom M' p ≫ M'.torusHom M'' p' = M.torusHom M'' (p' ∘ₗ p) := by
+  have h : (M''.characterEquiv.toLinearMap ∘ₗ (p' ∘ₗ p) ∘ₗ
+      M.characterEquiv.symm.toLinearMap).toAddMonoidHom.toMultiplicative =
+        (M''.characterEquiv.toLinearMap ∘ₗ p' ∘ₗ
+          M'.characterEquiv.symm.toLinearMap).toAddMonoidHom.toMultiplicative.comp
+            (M'.characterEquiv.toLinearMap ∘ₗ p ∘ₗ
+              M.characterEquiv.symm.toLinearMap).toAddMonoidHom.toMultiplicative := by
+    ext
+    simp
+  refine _root_.CommHopfAlgCat.hom_ext ?_
+  rw [_root_.CommHopfAlgCat.hom_comp, hom_torusHom, hom_torusHom, hom_torusHom, h,
+    MonoidAlgebra.mapDomainBialgHom_comp]
+
+/-- An isomorphism of weight lattices gives the isomorphism of tori with the corresponding map of
+characters. -/
+theorem torusHom_linearEquiv (e : X ≃ₗ[ℤ] X') : M.torusHom M' e.toLinearMap =
+    (SplitTorus.characterCoordinateRingIso R
+      ((M.characterEquiv.symm.trans e).trans M'.characterEquiv).toAddEquiv).hom := by
+  have h : (M'.characterEquiv.toLinearMap ∘ₗ e.toLinearMap ∘ₗ
+      M.characterEquiv.symm.toLinearMap).toAddMonoidHom.toMultiplicative =
+        (AddEquiv.toMultiplicative
+          ((M.characterEquiv.symm.trans e).trans M'.characterEquiv).toAddEquiv :
+            Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →*
+              Multiplicative (ULift.{u} (Fin r') →₀ ℤ)) := by
+    ext
+    simp
+  rw [torusHom, h, SplitTorus.characterCoordinateRingIso_hom]
+
+/-- The homomorphism of tori determines the homomorphism of weight lattices. -/
+theorem torusHom_injective : Function.Injective (M.torusHom M') := by
+  have : Nontrivial R := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
+  intro p q h
+  ext x
+  have h' := congrArg (·.hom (MonoidAlgebra.single (.ofAdd (M.characterEquiv x)) 1)) h
+  rw [hom_torusHom_single, hom_torusHom_single, LinearEquiv.symm_apply_apply] at h'
+  exact M'.characterEquiv.injective <| Multiplicative.ofAdd.injective <|
+    MonoidAlgebra.single_left_injective one_ne_zero h'
+
+/-- Two homomorphisms of weight lattices are equal if they give the same homomorphism of tori. -/
+@[simp]
+theorem torusHom_inj {p q : X →ₗ[ℤ] X'} : M.torusHom M' p = M.torusHom M' q ↔ p = q :=
+  (M.torusHom_injective M').eq_iff
+
+/-- Every homomorphism of the tori of two root models comes from a homomorphism of weight
+lattices. -/
+theorem torusHom_surjective : Function.Surjective (M.torusHom M') := by
+  intro F
+  let g : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative (ULift.{u} (Fin r') →₀ ℤ) :=
+    MonoidAlgebra.mapDomainBialgHomPreimage R F.hom
+  refine ⟨M'.characterEquiv.symm.toLinearMap ∘ₗ
+    (AddMonoidHom.toMultiplicative.symm g).toIntLinearMap ∘ₗ M.characterEquiv.toLinearMap,
+      _root_.CommHopfAlgCat.hom_ext ?_⟩
+  rw [hom_torusHom, ← MonoidAlgebra.mapDomainBialgHom_mapDomainBialgHomPreimage R F.hom]
+  congr 1
+  ext
+  simp [g]
+
+end TorusHom
 
 section Map
 

@@ -57,34 +57,34 @@ variable (K Ω : Type*) [Field K] [NumberField K] [Field Ω] [Algebra K Ω] [Nor
 /-- **Restriction to `G_{K,S}`.** For `Ω / K` normal, restricting an automorphism of `Ω` to the
 maximal extension `K_S` unramified outside `S` is a continuous homomorphism
 `Gal(Ω / K) → G_{K,S}`. -/
-def restrictionS : Gal(Ω/K) →ₜ* galoisGroupS K Ω S :=
-  (maxUnramifiedOutside K Ω S).val.restrictNormalContinuousMonoidHom
+def restrictionS : Gal(Ω/K) →ₜ* galoisGroupS K Ω S where
+  toMonoidHom := AlgEquiv.restrictNormalHom (maxUnramifiedOutside K Ω S)
+  continuous_toFun := InfiniteGalois.restrictNormalHom_continuous _
 
 variable {K Ω S}
 
 /-- The restriction of `σ` to `K_S` agrees with `σ` on `K_S`. -/
 @[simp]
 theorem coe_restrictionS_apply (σ : Gal(Ω/K)) (x : maxUnramifiedOutside K Ω S) :
-    ((restrictionS K Ω S σ x : maxUnramifiedOutside K Ω S) : Ω) = σ x := by
-  rw [restrictionS, IntermediateField.restrictNormalContinuousMonoidHom_val_apply]
-  exact AlgEquiv.restrictNormalHom_apply (maxUnramifiedOutside K Ω S) σ x
+    ((restrictionS K Ω S σ x : maxUnramifiedOutside K Ω S) : Ω) = σ x :=
+  AlgEquiv.restrictNormal_commutes σ (maxUnramifiedOutside K Ω S) x
 
 /-- `restrictionS` is `AlgEquiv.restrictNormalHom` on `K_S`. -/
 theorem restrictionS_apply (σ : Gal(Ω/K)) :
     restrictionS K Ω S σ = AlgEquiv.restrictNormalHom (maxUnramifiedOutside K Ω S) σ :=
-  (maxUnramifiedOutside K Ω S).restrictNormalContinuousMonoidHom_val_apply σ
+  (rfl)
 
 variable (K Ω S)
 
 /-- **Restriction to `G_{K,S}` is surjective.** -/
 theorem restrictionS_surjective : Function.Surjective (restrictionS K Ω S) :=
-  (maxUnramifiedOutside K Ω S).val.restrictNormalContinuousMonoidHom_surjective
+  AlgEquiv.restrictNormalHom_surjective Ω
 
 /-- **The kernel of restriction** is the closed normal subgroup `H_S = Gal(Ω / K_S)` fixing
 `K_S`. -/
 theorem ker_restrictionS :
     (restrictionS K Ω S).toMonoidHom.ker = (maxUnramifiedOutside K Ω S).fixingSubgroup :=
-  (maxUnramifiedOutside K Ω S).ker_restrictNormalContinuousMonoidHom_val
+  (maxUnramifiedOutside K Ω S).restrictNormalHom_ker
 
 /-- An automorphism of `Ω` restricts to the identity of `K_S` exactly when it fixes `K_S`. -/
 theorem restrictionS_eq_one_iff {σ : Gal(Ω/K)} :
@@ -93,15 +93,13 @@ theorem restrictionS_eq_one_iff {σ : Gal(Ω/K)} :
   exact MonoidHom.mem_ker.symm
 
 /-- **Restriction to `G_{K,S}` is an open map.** -/
-theorem isOpenMap_restrictionS : IsOpenMap (restrictionS K Ω S) := by
-  rw [restrictionS, AlgHom.coe_restrictNormalContinuousMonoidHom,
-    IntermediateField.restrictNormalHom_val]
-  exact isOpenMap_restrictNormalHom (maxUnramifiedOutside K Ω S)
+theorem isOpenMap_restrictionS : IsOpenMap (restrictionS K Ω S) :=
+  isOpenMap_restrictNormalHom (maxUnramifiedOutside K Ω S)
 
 /-- **Restriction to `G_{K,S}` is a quotient map**: `G_{K,S}` carries the quotient topology of
 `Gal(Ω / K)`. -/
 theorem isQuotientMap_restrictionS : Topology.IsQuotientMap (restrictionS K Ω S) :=
-  (maxUnramifiedOutside K Ω S).val.isQuotientMap_restrictNormalContinuousMonoidHom
+  isQuotientMap_restrictNormalHom (maxUnramifiedOutside K Ω S)
 
 variable {S}
 
@@ -136,7 +134,7 @@ theorem galoisGroupSMap_comp_restrictionS {S T : Set (HeightOneSpectrum (𝓞 K)
     (h : S ⊆ T) :
     (galoisGroupSMap K Ω h).comp (restrictionS K Ω T) = restrictionS K Ω S :=
   ContinuousMonoidHom.ext fun σ ↦ by
-    rw [ContinuousMonoidHom.comp_toFun, coe_galoisGroupSMap, restrictionS_apply, restrictionS_apply]
+    rw [ContinuousMonoidHom.comp_toFun, coe_galoisGroupSMap]
     exact restrictNormalHom_inclusion (maxUnramifiedOutside_mono h) σ
 
 /-- The transition map `G_{K,T} → G_{K,S}` acts on `K_S` by applying the element of `G_{K,T}`. -/
