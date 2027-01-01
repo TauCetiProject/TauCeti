@@ -138,38 +138,44 @@ theorem toFunction_eq_of_mk_eq (f : HeckeCosetModule Δ H₁ H₂ R) {g g' : G}
     (h : (g : G ⧸ H₂) = g') : toFunction f g = toFunction f g' := by
   rw [← toFunction_mul_right f g (QuotientGroup.eq.1 h), mul_inv_cancel_left]
 
+/-- The function of an element of the Hecke coset module is supported on finitely many cosets of
+`H₂`. -/
+theorem finite_support_toFunction_on_quotient [IsHeckeTriple Δ H₁ H₂]
+    (f : HeckeCosetModule Δ H₁ H₂ R) :
+    (Function.support fun q : G ⧸ H₂ ↦ toFunction f q.out).Finite := by
+  simpa only [← toFunction_apply] using
+    finite_support_sum_mul_indicator_doubleCoset_on_quotient f fun _ _ ↦ inferInstance
+
 end Semiring
 
 section Invariants
 
 variable {G R V : Type*} [Group G] [CommRing R] [AddCommGroup V] [Module R V] {Δ : Submonoid G}
-  {H₁ H₂ : Subgroup G} [IsHeckeTriple Δ H₁ H₂]
-
-/-- The function of an element of the Hecke coset module is supported on finitely many cosets of
-`H₂`. -/
-theorem finite_support_toFunction (f : HeckeCosetModule Δ H₁ H₂ R) :
-    (Function.support fun q : G ⧸ H₂ ↦ toFunction f q.out).Finite := by
-  simpa only [← toFunction_apply] using
-    finite_support_sum_mul_indicator_doubleCoset_on_quotient f fun _ _ ↦ inferInstance
+  {H₁ H₂ : Subgroup G}
 
 /-- An element `f` of the Hecke coset module acts from the `H₂`-invariants to the `H₁`-invariants of
 a representation by the Hecke operator of its function `toFunction f`. -/
-theorem coe_invariantsActionLinearMap_eq_heckeOperator (ρ : Representation R G V)
-    (f : HeckeCosetModule Δ H₁ H₂ R) (v : invariants (ρ.comp H₂.subtype)) :
+theorem coe_invariantsActionLinearMap_eq_heckeOperator [IsHeckeTriple Δ H₁ H₂]
+    (ρ : Representation R G V) (f : HeckeCosetModule Δ H₁ H₂ R)
+    (v : invariants (ρ.comp H₂.subtype)) :
     (invariantsActionLinearMap ρ f v : V) = ρ.heckeOperator H₂ (toFunction f) v := by
   rw [coe_invariantsActionLinearMap_apply]
   exact congrArg (ρ.heckeOperator H₂ · (v : V)) (funext fun g ↦ (toFunction_apply f g).symm)
 
-/-- **The Hecke coset module preserves stable submodules**: if `W` is stable under `ρ(g)` for
-`g ∈ Δ`, then every element of `HeckeCosetModule Δ H₁ H₂ R` maps the `H₂`-invariant vectors in `W`
-into `W`. -/
-theorem coe_invariantsActionLinearMap_mem {ρ : Representation R G V} {W : Submodule R V}
-    (hW : ∀ g ∈ Δ, ∀ w ∈ W, ρ g w ∈ W) (f : HeckeCosetModule Δ H₁ H₂ R)
+/-- **The Hecke coset module preserves stable submodules**: if `H₁ ≤ Δ` and `W` is stable under
+`ρ(g)` for `g ∈ Δ`, then every element of `HeckeCosetModule Δ H₁ H₂ R` maps the `H₂`-invariant
+vectors in `W` into `W`. -/
+theorem coe_invariantsActionLinearMap_mem (h₁ : H₁.toSubmonoid ≤ Δ) {ρ : Representation R G V}
+    {W : Submodule R V} (hW : ∀ g ∈ Δ, ∀ w ∈ W, ρ g w ∈ W) (f : HeckeCosetModule Δ H₁ H₂ R)
     {v : invariants (ρ.comp H₂.subtype)} (hv : (v : V) ∈ W) :
     (invariantsActionLinearMap ρ f v : V) ∈ W := by
-  rw [coe_invariantsActionLinearMap_eq_heckeOperator]
-  exact heckeOperator_apply_mem (fun g hg ↦ hW g <| mem_of_toFunction_ne_zero
-    (IsHeckeTriple.left_le H₂) (IsHeckeTriple.right_le H₁) hg) hv
+  rw [invariantsActionLinearMap_apply, sum_def, LinearMap.sum_apply, Submodule.coe_sum]
+  refine W.sum_mem fun D _ ↦ W.smul_mem _ ?_
+  rcases finite_or_infinite (DecompQuotient H₁ H₂ (D.rep : G)) with h | h
+  · have := Fintype.ofFinite (DecompQuotient H₁ H₂ (D.rep : G))
+    rw [HeckeCoset.invariantsHecke_apply]
+    exact W.sum_mem fun i _ ↦ hW _ (Δ.mul_mem (h₁ i.out.property) D.rep.property) _ hv
+  · simp [HeckeCoset.invariantsHecke_eq_zero_of_infinite]
 
 /-- **The Hecke module of a stable subspace.** Let `W` be a subspace of a representation `ρ` of `G`
 which is stable under `ρ(g)` for `g ∈ Δ`. The `H`-invariant vectors in `W` form a submodule for the
@@ -180,7 +186,7 @@ noncomputable def invariantsSubmodule (ρ : Representation R G V) (H : Subgroup 
   toAddSubmonoid := (W.comap (invariants (ρ.comp H.subtype)).subtype).toAddSubmonoid
   smul_mem' f _ hv := by
     rw [smul_invariants_def, ← AlgHom.toLinearMap_apply, toLinearMap_invariantsAction]
-    exact coe_invariantsActionLinearMap_mem hW f hv
+    exact coe_invariantsActionLinearMap_mem (IsHeckeTriple.left_le H) hW f hv
 
 @[simp]
 theorem mem_invariantsSubmodule {ρ : Representation R G V} {H : Subgroup G} [IsHeckeTriple Δ H H]
@@ -198,7 +204,7 @@ theorem coe_smul_invariants_coind_apply {A G Γ W : Type*} [CommRing A] [Group G
     (ψ : invariants ((coind e ρ).comp H.subtype)) (x : G) :
     ((f • ψ : invariants ((coind e ρ).comp H.subtype)) : coindV e ρ).val x =
       ∑ᶠ q : G ⧸ H, toFunction f q.out • (ψ : coindV e ρ).val (x * q.out) := by
-  have h_fin := finite_support_toFunction f
+  have h_fin := finite_support_toFunction_on_quotient f
   -- evaluation of an endomorphism of `coindV e ρ` at `ψ` and then at `x`
   let L : Module.End A (coindV e ρ) →ₗ[A] W :=
     LinearMap.proj x ∘ₗ (coindV e ρ).subtype ∘ₗ LinearMap.applyₗ (ψ : coindV e ρ)

@@ -83,6 +83,8 @@ inverted double coset `Γ₂ δ⁻¹ Γ₁` (`HeckeCoset.invEquiv`).
   `Γ`-invariant map is `q ∘ ρ(g)`.
 * `HeckeCoset.invariantsHecke_apply` and `HeckeCoset.invariantsHecke_eq_sum_of_isCosetSystem`:
   the sum formulas on invariants using canonical or arbitrary left coset representatives.
+  `HeckeCoset.invariantsHecke_eq_zero_of_infinite`: if there are infinitely many, the operator is
+  zero.
 * `HeckeCoset.invariantsHecke_map`: equivariance of `invariantsHecke` under the maps induced by
   intertwining maps on subgroup invariants via `Representation.IntertwiningMap.invariantsMap`.
 * `HeckeCoset.invariantsHecke_comp`: composition on invariants is given by the mixed-level
@@ -179,6 +181,16 @@ theorem invariantsHecke_apply [Fintype (DecompQuotient Γ₁ Γ₂ (D.rep : G))]
     (D.invariantsHecke ρ v : V) =
       ∑ i : DecompQuotient Γ₁ Γ₂ (D.rep : G), ρ ((i.out : G) * D.rep) (v : V) :=
   D.invariantsHecke_eq_sum_of_isCosetSystem ρ (Subgroup.isCosetSystem_out_mul Γ₁ Γ₂ _) v
+
+/-- A double coset which is an infinite union of left cosets of `Γ₂` acts as zero. -/
+theorem invariantsHecke_eq_zero_of_infinite [Infinite (DecompQuotient Γ₁ Γ₂ (D.rep : G))] :
+    D.invariantsHecke ρ = 0 := by
+  ext v
+  rw [coe_invariantsHecke, heckeOperator_indicator_eq_zero_of_infinite
+    (fun _ hx _ hk ↦ mul_mem_doubleCoset_of_mem_right (H := (Γ₁ : Set G)) hx hk)
+    ((Subgroup.isCosetSystem_out_mul Γ₁ Γ₂ (D.rep : G)).finite_iff.not.1
+      (not_finite_iff_infinite.2 ‹_›))]
+  simp
 
 variable {ρ}
 

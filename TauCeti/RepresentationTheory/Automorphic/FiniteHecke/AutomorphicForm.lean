@@ -29,9 +29,9 @@ too.
 
 ## Main definitions
 
-* `TauCeti.adelicSmoothFunctions.automorphicFormsHeckeModule`,
-  `TauCeti.adelicSmoothFunctions.cuspFormsHeckeModule`,
-  `TauCeti.adelicSmoothFunctions.smoothAutomorphicFormsHeckeModule`: the forms of level `J` as
+* `TauCeti.adelicSmoothFunctions.automorphicFormsHeckeSubmodule`,
+  `TauCeti.adelicSmoothFunctions.cuspFormsHeckeSubmodule`,
+  `TauCeti.adelicSmoothFunctions.smoothAutomorphicFormsHeckeSubmodule`: the forms of level `J` as
   submodules of the smooth functions of level `J` over the Hecke ring.
 
 ## References
@@ -65,25 +65,25 @@ section General
 variable [ContinuousConstSMul (ConjAct D) D]
 
 /-- The Hecke operators between two levels preserve automorphic forms. -/
-theorem invariantsActionLinearMap_mem_automorphicForms [IsHeckeTriple Δ J₁ J₂]
+theorem invariantsActionLinearMap_mem_automorphicForms (hJ : J₁.toSubmonoid ≤ Δ)
     (hΔ : ∀ t ∈ Δ, HasModerateGrowth height fun x ↦ height (x * (1, t)))
     (T : HeckeCosetModule Δ J₁ J₂ ℂ)
     {f : invariants ((finiteRightTranslate I G D).comp J₂.subtype)}
     (hf : f.val ∈ automorphicForms I Γ K h) :
     (HeckeCosetModule.invariantsActionLinearMap (finiteRightTranslate I G D) T f :
       adelicSmoothFunctions I G D) ∈ automorphicForms I Γ K h :=
-  HeckeCosetModule.coe_invariantsActionLinearMap_mem
+  HeckeCosetModule.coe_invariantsActionLinearMap_mem hJ
     (fun t ht _ ↦ finiteRightTranslate_mem_automorphicForms (hΔ t ht)) T hf
 
 /-- The Hecke operators between two levels preserve smooth automorphic forms. -/
-theorem invariantsActionLinearMap_mem_smoothAutomorphicForms [IsHeckeTriple Δ J₁ J₂]
+theorem invariantsActionLinearMap_mem_smoothAutomorphicForms (hJ : J₁.toSubmonoid ≤ Δ)
     (h : ∀ x, 1 ≤ height x) (hΔ : ∀ t ∈ Δ, HasModerateGrowth height fun x ↦ height (x * (1, t)))
     (T : HeckeCosetModule Δ J₁ J₂ ℂ)
     {f : invariants ((finiteRightTranslate I G D).comp J₂.subtype)}
     (hf : f.val ∈ smoothAutomorphicForms I height Γ) :
     (HeckeCosetModule.invariantsActionLinearMap (finiteRightTranslate I G D) T f :
       adelicSmoothFunctions I G D) ∈ smoothAutomorphicForms I height Γ :=
-  HeckeCosetModule.coe_invariantsActionLinearMap_mem
+  HeckeCosetModule.coe_invariantsActionLinearMap_mem hJ
     (fun t ht _ ↦ finiteRightTranslate_mem_smoothAutomorphicForms h (hΔ t ht)) T hf
 
 variable [IsHeckeTriple Δ J J]
@@ -92,7 +92,7 @@ variable (I Γ K J) in
 /-- **The Hecke module of automorphic forms of level `J`**, as a submodule of the smooth functions
 of level `J` over the Hecke ring `𝕋 Δ J ℂ`. The height is assumed to dominate its right translates
 by `Δ`, up to a power. -/
-def automorphicFormsHeckeModule (h : ∀ x, 1 ≤ height x)
+def automorphicFormsHeckeSubmodule (h : ∀ x, 1 ≤ height x)
     (hΔ : ∀ t ∈ Δ, HasModerateGrowth height fun x ↦ height (x * (1, t))) :
     Submodule (𝕋 Δ J ℂ) (invariants ((finiteRightTranslate I G D).comp J.subtype)) :=
   HeckeCosetModule.invariantsSubmodule _ J (automorphicForms I Γ K h) fun t ht _ ↦
@@ -101,7 +101,7 @@ def automorphicFormsHeckeModule (h : ∀ x, 1 ≤ height x)
 variable (I Γ J) in
 /-- **The Hecke module of smooth automorphic forms of level `J`**, as a submodule of the smooth
 functions of level `J` over the Hecke ring `𝕋 Δ J ℂ`. -/
-def smoothAutomorphicFormsHeckeModule (h : ∀ x, 1 ≤ height x)
+def smoothAutomorphicFormsHeckeSubmodule (h : ∀ x, 1 ≤ height x)
     (hΔ : ∀ t ∈ Δ, HasModerateGrowth height fun x ↦ height (x * (1, t))) :
     Submodule (𝕋 Δ J ℂ) (invariants ((finiteRightTranslate I G D).comp J.subtype)) :=
   HeckeCosetModule.invariantsSubmodule _ J (smoothAutomorphicForms I height Γ) fun t ht _ ↦
@@ -111,13 +111,13 @@ variable {hΔ : ∀ t ∈ Δ, HasModerateGrowth height fun x ↦ height (x * (1,
   {f : invariants ((finiteRightTranslate I G D).comp J.subtype)}
 
 @[simp]
-theorem mem_automorphicFormsHeckeModule :
-    f ∈ automorphicFormsHeckeModule I Γ K J h hΔ ↔ IsAutomorphicForm Γ K height f.val :=
+theorem mem_automorphicFormsHeckeSubmodule :
+    f ∈ automorphicFormsHeckeSubmodule I Γ K J h hΔ ↔ IsAutomorphicForm Γ K height f.val :=
   HeckeCosetModule.mem_invariantsSubmodule.trans mem_automorphicForms
 
 @[simp]
-theorem mem_smoothAutomorphicFormsHeckeModule :
-    f ∈ smoothAutomorphicFormsHeckeModule I Γ J h hΔ ↔
+theorem mem_smoothAutomorphicFormsHeckeSubmodule :
+    f ∈ smoothAutomorphicFormsHeckeSubmodule I Γ J h hΔ ↔
       f.val ∈ smoothAutomorphicForms I height Γ :=
   HeckeCosetModule.mem_invariantsSubmodule
 
@@ -131,14 +131,14 @@ variable [IsTopologicalGroup G] [IsTopologicalGroup D]
   [∀ i, DiscreteTopology (Γ.subgroupOf (N i))] [∀ i, CompactSpace (N i ⧸ Γ.subgroupOf (N i))]
 
 /-- The Hecke operators between two levels preserve cusp forms. -/
-theorem invariantsActionLinearMap_mem_cuspForms [IsHeckeTriple Δ J₁ J₂]
+theorem invariantsActionLinearMap_mem_cuspForms (hJ : J₁.toSubmonoid ≤ Δ)
     (hΔ : ∀ t ∈ Δ, HasModerateGrowth height fun x ↦ height (x * (1, t)))
     (T : HeckeCosetModule Δ J₁ J₂ ℂ)
     {f : invariants ((finiteRightTranslate I G D).comp J₂.subtype)}
     (hf : f.val ∈ cuspForms I Γ K N h) :
     (HeckeCosetModule.invariantsActionLinearMap (finiteRightTranslate I G D) T f :
       adelicSmoothFunctions I G D) ∈ cuspForms I Γ K N h :=
-  HeckeCosetModule.coe_invariantsActionLinearMap_mem
+  HeckeCosetModule.coe_invariantsActionLinearMap_mem hJ
     (fun t ht _ ↦ finiteRightTranslate_mem_cuspForms (hΔ t ht)) T hf
 
 variable [IsHeckeTriple Δ J J]
@@ -146,7 +146,7 @@ variable [IsHeckeTriple Δ J J]
 variable (I Γ K J N) in
 /-- **The Hecke module of cusp forms of level `J`** for a family `N` of subgroups, as a submodule of
 the smooth functions of level `J` over the Hecke ring `𝕋 Δ J ℂ`. -/
-def cuspFormsHeckeModule (h : ∀ x, 1 ≤ height x)
+def cuspFormsHeckeSubmodule (h : ∀ x, 1 ≤ height x)
     (hΔ : ∀ t ∈ Δ, HasModerateGrowth height fun x ↦ height (x * (1, t))) :
     Submodule (𝕋 Δ J ℂ) (invariants ((finiteRightTranslate I G D).comp J.subtype)) :=
   HeckeCosetModule.invariantsSubmodule _ J (cuspForms I Γ K N h) fun t ht _ ↦
@@ -156,13 +156,14 @@ variable {hΔ : ∀ t ∈ Δ, HasModerateGrowth height fun x ↦ height (x * (1,
   {f : invariants ((finiteRightTranslate I G D).comp J.subtype)}
 
 @[simp]
-theorem mem_cuspFormsHeckeModule :
-    f ∈ cuspFormsHeckeModule I Γ K J N h hΔ ↔ f.val ∈ cuspForms I Γ K N h :=
+theorem mem_cuspFormsHeckeSubmodule :
+    f ∈ cuspFormsHeckeSubmodule I Γ K J N h hΔ ↔ f.val ∈ cuspForms I Γ K N h :=
   HeckeCosetModule.mem_invariantsSubmodule
 
-theorem cuspFormsHeckeModule_le_automorphicFormsHeckeModule :
-    cuspFormsHeckeModule I Γ K J N h hΔ ≤ automorphicFormsHeckeModule I Γ K J h hΔ := fun _ hf ↦
-  mem_automorphicFormsHeckeModule.2 (mem_cuspForms.1 (mem_cuspFormsHeckeModule.1 hf)).1
+theorem cuspFormsHeckeSubmodule_le_automorphicFormsHeckeSubmodule :
+    cuspFormsHeckeSubmodule I Γ K J N h hΔ ≤ automorphicFormsHeckeSubmodule I Γ K J h hΔ :=
+  fun _ hf ↦
+    mem_automorphicFormsHeckeSubmodule.2 (mem_cuspForms.1 (mem_cuspFormsHeckeSubmodule.1 hf)).1
 
 end CuspForm
 

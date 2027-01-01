@@ -494,10 +494,9 @@ theorem finiteHecke_normalizedIndicator_inclusion (h : IsUnit (ν (J.toCompactOp
 is right invariant under `J` and left invariant under `J'`. On the functions of level `J` the
 operator `R(a)` is `ν(J)` times the sum over the cosets of `J`. -/
 theorem finiteHecke_eq_smul_heckeOperatorL (ha : J' ≤ (compactlySupportedRep ℂ D D ℂ).stabilizer a)
-    (hl : ∀ k ∈ J', ∀ t, a.val (k * t) = a.val t)
     (hr : ∀ t, ∀ k ∈ J.toSubgroup, a.val (t * k) = a.val t) :
     finiteHecke ν ha = ν (J.toCompactOpens hJ) • heckeOperatorL (I := I) (H := H) (Γ := Γ)
-      (N := N) hl hr :=
+      (N := N) (le_stabilizer_compactlySupportedRep_iff.1 ha) hr :=
   ContinuousLinearMap.ext fun f ↦ ext <| by
     rw [toSmooth_finiteHecke, ν.integratedAction_eq_smul_heckeOp J hJ _ a
       (fun u hu t ↦ hr t u hu) fun _ hu ↦ finiteRightTranslate_toSmooth_eq_self f hu]

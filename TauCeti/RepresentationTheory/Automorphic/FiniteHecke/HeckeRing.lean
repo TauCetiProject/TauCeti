@@ -50,8 +50,9 @@ acts by `ν(J₂)` times the action of `∑ c_C [C]`.
   Hecke operators as sums over cosets.
 * `TauCeti.UniformGrowthStage.heckeCosetAction_mul`: the product acts by composition, at mixed
   levels.
-* `TauCeti.UniformGrowthStage.seminorm_heckeCosetAction_single_le`: the seminorms of the operator of
-  a double coset `⊔ᵢ tᵢ J₂` are bounded by `∑ᵢ H (1, tᵢ) ^ k`.
+* `TauCeti.UniformGrowthStage.seminorm_heckeCosetAction_single_le`: if
+  `H (x tᵢ) ^ N ≤ A * (H x ^ N * H (1, tᵢ) ^ k)` for all `x` and `i`, the operator of a double coset
+  `C = ⊔ᵢ tᵢ J₂` satisfies `p_u(C f) ≤ A * (∑ᵢ H (1, tᵢ) ^ k) * p_u(f)`.
 * `TauCeti.UniformGrowthStage.heckeCosetAction_single_mk_one`: for `J' ≤ J` the double coset
   `J' 1 J` acts as the inclusion of the functions of level `J` in those of level `J'`.
 * `TauCeti.UniformGrowthStage.heckeRingAction_toHeckeRingAlgEquiv`: the comparison with the
@@ -114,20 +115,14 @@ theorem invariantsHecke_eq_degree_smul (C : HeckeCoset Δ J₁ J₂) (c : ℂ)
     (hf : f.val = algebraMap ℂ (adelicSmoothFunctions I G D) c) :
     (C.invariantsHecke (finiteRightTranslate I G D) f : adelicSmoothFunctions I G D) =
       C.degree • f.val := by
-  by_cases hfin : (QuotientGroup.mk '' doubleCoset (C.rep : D) J₁ J₂ : Set (D ⧸ J₂)).Finite
-  · obtain ⟨n, t, ht⟩ : ∃ n, ∃ t : Fin n → D, J₁.IsCosetSystem J₂ (C.rep : D) t :=
-      ⟨_, Subgroup.exists_isCosetSystem_fin_of_finite hfin⟩
+  have ht := Subgroup.isCosetSystem_out_mul J₁ J₂ (C.rep : D)
+  rw [← ht.natCard_eq_degree]
+  rcases finite_or_infinite (DecompQuotient J₁ J₂ (C.rep : D)) with h | h
+  · have := Fintype.ofFinite (DecompQuotient J₁ J₂ (C.rep : D))
     refine Subtype.ext (funext fun p ↦ ?_)
-    rw [val_invariantsHecke_apply C ht, hf, ← ht.natCard_eq_degree]
+    rw [val_invariantsHecke_apply C ht, hf]
     simp
-  · have h := Subgroup.isCosetSystem_out_mul J₁ J₂ (C.rep : D)
-    have := not_finite_iff_infinite.1 (h.finite_iff.not.2 hfin)
-    have hJ : ∀ x ∈ doubleCoset (C.rep : D) J₁ J₂, ∀ k ∈ J₂,
-        x * k ∈ doubleCoset (C.rep : D) J₁ J₂ :=
-      fun _ hx _ hk ↦ mul_mem_doubleCoset_of_mem_right hx hk
-    rw [HeckeCoset.coe_invariantsHecke, heckeOperator_indicator_eq_zero_of_infinite hJ hfin,
-      ← h.natCard_eq_degree]
-    simp
+  · simp [HeckeCoset.invariantsHecke_eq_zero_of_infinite]
 
 end adelicSmoothFunctions
 
@@ -365,12 +360,11 @@ of `T`. -/
 theorem finiteHecke_eq_smul_heckeCosetAction [IsTopologicalGroup D] [T2Space D]
     (ν : HaarMeasureWithValues ℂ D) {J : OpenSubgroup D} (hJ : IsCompact (J : Set D))
     [IsHeckeTriple Δ J' J.toSubgroup] {a : compactlySupported ℂ D ℂ}
-    (ha : J' ≤ (compactlySupportedRep ℂ D D ℂ).stabilizer a)
     {T : HeckeCosetModule Δ J' J.toSubgroup ℂ} (hT : ⇑a.val = HeckeCosetModule.toFunction T) :
-    finiteHecke ν ha =
+    finiteHecke (a := a) ν (le_stabilizer_compactlySupportedRep_iff.2 fun k hk t ↦ by
+        simpa [hT] using HeckeCosetModule.toFunction_mul_mul T hk (one_mem _) t) =
       ν (J.toCompactOpens hJ) • heckeCosetAction I H Γ J' J.toSubgroup N Δ T := by
-  refine (finiteHecke_eq_smul_heckeOperatorL ν hJ ha
-    (fun k hk t ↦ by simpa [hT] using HeckeCosetModule.toFunction_mul_mul T hk (one_mem _) t)
+  refine (finiteHecke_eq_smul_heckeOperatorL ν hJ _
     fun t _ hk ↦ by simpa only [hT] using HeckeCosetModule.toFunction_mul_right T t hk).trans ?_
   congr 1
   refine ContinuousLinearMap.ext fun f ↦ ext ?_
