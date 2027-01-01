@@ -48,7 +48,7 @@ In the Hecke ring `H = 𝕋 ⊤ GL_n(R) S` of `(GL_n(K), GL_n(R))`, over any coe
 
 ## Main results
 
-* `HeckeRing.GLn.relIndex_conjAct_inv_minusculeDiag`: `K η_j K` and `K η_j⁻¹ K` have the same
+* `HeckeRing.GLn.relIndex_conjAct_inv_minusculeDiag_eq`: `K η_j K` and `K η_j⁻¹ K` have the same
   degree.
 * `HeckeRing.GLn.single_minusculeCoset_self_mul_single_inv`: `T^{(n)} [K η_j⁻¹ K] = T^{(n - j)}`.
 * `HeckeRing.GLn.single_inv_minusculeDiag_eq`: `[K η_j⁻¹ K] = (T^{(n)})⁻¹ T^{(n - j)}`.
@@ -93,7 +93,7 @@ open scoped Pointwise in
 /-- **`K η_j K` and `K η_j⁻¹ K` have the same degree**, where `K = GL_n(R)`:
 `[K : K ∩ η_j⁻¹ K η_j] = [K : K ∩ η_j K η_j⁻¹]`, as inverse transpose preserves `K` and inverts
 `η_j`. -/
-theorem relIndex_conjAct_inv_minusculeDiag {R : Type*} [CommRing R] [Algebra R K] (π : Kˣ)
+theorem relIndex_conjAct_inv_minusculeDiag_eq {R : Type*} [CommRing R] [Algebra R K] (π : Kˣ)
     (n j : ℕ) :
     (ConjAct.toConjAct (minusculeDiag π n j)⁻¹ • integralGL R K (Fin n)).relIndex
         (integralGL R K (Fin n)) =

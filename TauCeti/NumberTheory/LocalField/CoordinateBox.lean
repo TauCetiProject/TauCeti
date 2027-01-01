@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 public import TauCeti.NumberTheory.LocalField.Uniformizer
 import Mathlib.Data.Fintype.Order
 import TauCeti.Order.Filter.Pi
@@ -31,7 +30,6 @@ ACL files.
   of `0`.
 * `TauCeti.isCompact_valuationBox`: coordinate boxes are compact.
 * `IsCompact.exists_subset_valuationBox`: every compact set lies in some coordinate box.
-* `TauCeti.smul_mem_valuationBox_iff`: `GL_ι(𝒪[K])` preserves the coordinate boxes.
 -/
 
 public section
@@ -93,19 +91,5 @@ theorem _root_.IsCompact.exists_subset_valuationBox [Finite ι] {s : Set (ι →
   obtain ⟨m, hm⟩ := Finite.exists_ge n
   exact ⟨m, fun x hx ↦ mem_valuationBox.mpr fun i ↦ (hn i (mem_image_of_mem _ hx)).trans
     (uniformizer_zpow_anti (hm i))⟩
-
-/-- The matrices in `GL_ι(𝒪[K])` preserve the coordinate boxes. -/
-theorem smul_mem_valuationBox_iff [Fintype ι] [DecidableEq ι] {k : Matrix.GeneralLinearGroup ι K}
-    (hk : k ∈ HeckeRing.GLn.integralGL 𝒪[K] K ι) {m : ℤ} {x : ι → K} :
-    k • x ∈ valuationBox K ι m ↔ x ∈ valuationBox K ι m := by
-  have key {k : Matrix.GeneralLinearGroup ι K} (hk : k ∈ HeckeRing.GLn.integralGL 𝒪[K] K ι)
-      {x : ι → K} (hx : x ∈ valuationBox K ι m) : k • x ∈ valuationBox K ι m := by
-    obtain ⟨k, rfl⟩ := hk
-    refine mem_valuationBox.2 fun i ↦ ?_
-    rw [Units.smul_def, Matrix.smul_eq_mulVec]
-    refine (valuation K).map_sum_le fun j _ ↦ ?_
-    rw [map_mul]
-    exact (mul_le_mul' (k i j).property (mem_valuationBox.1 hx j)).trans_eq (one_mul _)
-  exact ⟨fun h ↦ by simpa using key (inv_mem hk) h, key hk⟩
 
 end TauCeti

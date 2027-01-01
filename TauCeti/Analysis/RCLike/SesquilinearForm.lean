@@ -56,6 +56,8 @@ real-part bilinear pairing `(u, v) ↦ RCLike.re (a u v)`:
 * `LinearMap.forall_apply_eq_zero_iff_re_apply_self_eq_zero` and
   `LinearMap.setOf_forall_apply_eq_zero_eq`: the kernel identity
   `{u | ∀ v, a u v = 0} = {u | q(u) = 0}` for nonnegative Hermitian forms.
+* `LinearMap.IsPosSemidef.apply_eq_zero_of_apply_self_eq_zero`: a positive semidefinite form
+  vanishes against its null vectors.
 * `LinearMap.sum_re_apply_self_le_re_apply_self`: Bessel's inequality.
 * `LinearMap.sesqOfRealForm`: the Hermitian form `β x y + I * β (I • x) y` with real part `β`.
 * `LinearMap.exists_isSymm_re_apply_self_eq`: polarization of a real-linear functional on the span
@@ -234,6 +236,14 @@ theorem forall_apply_eq_zero_iff_re_apply_self_eq_zero {a : V →ₗ⋆[𝕜] V 
   have hcs := a.norm_apply_sq_le_re_apply_self_mul ha hpos u v
   rw [hu, zero_mul] at hcs
   exact norm_eq_zero.mp (sq_eq_zero_iff.mp (le_antisymm hcs (sq_nonneg _)))
+
+open scoped ComplexOrder in
+/-- A positive semidefinite form vanishes against its null vectors. -/
+theorem IsPosSemidef.apply_eq_zero_of_apply_self_eq_zero {a : V →ₗ⋆[𝕜] V →ₗ[𝕜] 𝕜}
+    (ha : a.IsPosSemidef) {u : V} (hu : a u u = 0) (v : V) : a v u = 0 := by
+  rw [← ha.isSymm.eq, (a.forall_apply_eq_zero_iff_re_apply_self_eq_zero
+    (a.isSymm_iff_eq_star.1 ha.isSymm) fun w ↦ (RCLike.nonneg_iff.1 (ha.nonneg w)).1).2
+      (by rw [hu, map_zero]) v, map_zero]
 
 /-- **Bessel's inequality** for a nonnegative Hermitian sesquilinear form: if the vectors `uᵢ` are
 pairwise orthogonal and `a (uᵢ) (uᵢ) = a (uᵢ) v`, as for the orthogonal projections of `v` to

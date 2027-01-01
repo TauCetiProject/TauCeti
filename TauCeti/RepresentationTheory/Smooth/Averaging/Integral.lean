@@ -24,7 +24,7 @@ form `φ`, `∫_K φ (ρ k v) dμ(k) = μ(K) φ (e_K v)`.
 ## Main results
 
 * `Representation.integrableOn_apply_apply`: the matrix coefficient `g ↦ φ (ρ g v)` is integrable
-  on subsets of compact sets.
+  over every compact set of finite measure.
 * `Representation.setIntegral_apply_apply_eq_measureReal_smul_smoothAverage`: the formula above.
 -/
 

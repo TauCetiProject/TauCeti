@@ -35,8 +35,8 @@ facts about the Whittaker functionals and Whittaker functions of `ρ`.
 * `Representation.exists_whittakerFunctionals_equiv_of_continuous`,
   `Representation.rank_whittakerFunctionals_eq_of_continuous`,
   `Representation.isWhittakerGeneric_iff_of_continuous`: independence of the additive character.
-* `Representation.IsWhittakerGeneric.continuous`: an additive character with a nonzero Whittaker
-  functional on a smooth representation is continuous.
+* `Representation.IsWhittakerGeneric.continuous_addChar`: an additive character with a nonzero
+  Whittaker functional on a smooth representation of `GLₙ₊₁(F)`, `n ≥ 1`, is continuous.
 * `Representation.exists_valuation_div_le_of_whittakerMap_diagonal_ne_zero`: the bound for the
   ratios `tᵢ / tᵢ₊₁` over a field with a valuative topology.
 * `Representation.exists_add_toAdd_normalizedValuation_le_of_whittakerMap_diagonal_mul_ne_zero`:
@@ -106,8 +106,9 @@ theorem isWhittakerGeneric_iff_of_continuous (hψ : Continuous ψ) (h1 : ψ ≠ 
 
 /-- If a smooth representation of `GLₙ₊₁(F)`, `n ≥ 1`, is generic for `ψ`, then `ψ` is
 continuous. -/
-theorem IsWhittakerGeneric.continuous {ρ : Representation ℂ (GL (Fin (n + 1)) F) V} [ρ.IsSmooth]
-    [NeZero n] (h : ρ.IsWhittakerGeneric (Circle.toUnits.compAddChar ψ)) : Continuous ψ := by
+theorem IsWhittakerGeneric.continuous_addChar
+    {ρ : Representation ℂ (GL (Fin (n + 1)) F) V} [ρ.IsSmooth] [NeZero n]
+    (h : ρ.IsWhittakerGeneric (Circle.toUnits.compAddChar ψ)) : Continuous ψ := by
   refine (AddChar.isLocallyConstant_of_setOf_eq_one_mem_nhds_zero ?_).continuous
   filter_upwards [h.eventually_apply_eq_one] with x hx
   exact Circle.ext (by simpa using congrArg Units.val hx)

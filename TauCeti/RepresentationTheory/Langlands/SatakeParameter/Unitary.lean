@@ -18,8 +18,7 @@ import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 Let `ρ` be a complex representation of `GL_n(K)`, `K` the fraction field of a discrete valuation
 ring `R` with finite residue field, with an invariant sesquilinear form `B` such that `B (v, v) ≠ 0`
 for `v ≠ 0`; for instance, a unitary representation with its inner product. If `ρ` has the Satake
-parameter `t`, then the multiset of eigenvalues of `t` is stable under `α ↦ (conj α)⁻¹`. In other
-words, `t` is conjugate to the inverse of its conjugate transpose.
+parameter `t`, then the set of eigenvalues of `t` is stable under `α ↦ (conj α)⁻¹`.
 
 The reason is that the Hecke operators `[K₀ η_j K₀]` and `[K₀ η_j⁻¹ K₀]` are adjoint for `B` on the
 vectors fixed by `K₀ = GL_n(R)`, while `[K₀ η_j⁻¹ K₀] = ρ(η_n)⁻¹ [K₀ η_{n - j} K₀]`. On eigenvalues
@@ -42,8 +41,8 @@ open ComplexConjugate HeckeRing.GLn IsLocalRing Matrix TauCeti
 
 namespace Representation
 
-/-- If `conj (e_j(z)) = conj (e_n(z)) e_{n - j}(z)` for every `j`, the multiset of the `zᵢ` is
-stable under `α ↦ (conj α)⁻¹`: this is the statement for the zeros of `∏ᵢ (X - zᵢ)`. -/
+/-- If `conj (e_j(z)) = conj (e_n(z)) e_{n - j}(z)` for every `j`, the set of zeros of
+`∏ᵢ (X - zᵢ)` is stable under `α ↦ (conj α)⁻¹`. -/
 private theorem prod_inv_conj_sub_eq_zero {n : ℕ} {z : Fin n → ℂ}
     (h : ∀ j ≤ n, conj ((Finset.univ.val.map z).esymm j) =
       conj ((Finset.univ.val.map z).esymm n) * (Finset.univ.val.map z).esymm (n - j))
@@ -97,7 +96,7 @@ private theorem conj_esymm_eq (hB : ρ.IsInvariantSesqForm B) (hB0 : ∀ v, B v 
     rw [minusculeDiag_of_le π le_rfl, ← doubleCosetOperator_minusculeDiag_apply_of_le ρ π le_rfl hv,
       hT le_rfl, Nat.sub_self, mul_zero, pow_zero, one_mul]
   have hadj := ρ.sesqForm_doubleCosetOperator_left_eq_right_inv hB
-    (relIndex_conjAct_inv_minusculeDiag (R := R) π n j) hv hv
+    (relIndex_conjAct_inv_minusculeDiag_eq (R := R) π n j) hv hv
   -- move `ρ (η_n)⁻¹` to the first variable
   rw [doubleCosetOperator_inv_minusculeDiag_apply ρ π j hv, ← hB.apply (minusculeDiag π n n) v,
     self_inv_apply, hn, hT hj, hT (n.sub_le j)] at hadj

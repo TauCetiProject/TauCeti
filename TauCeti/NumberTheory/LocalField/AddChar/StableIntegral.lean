@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 public import TauCeti.NumberTheory.LocalField.Topology
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.Analysis.Complex.Circle
+import TauCeti.Analysis.Fourier.CharacterAnnihilator
 import TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec
 import TauCeti.MeasureTheory.Integral.AddChar
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar.LinearEquiv
@@ -34,6 +35,7 @@ averages over `c`.
 
 ## Main results
 
+* `TauCeti.smul_mem_valuationBox_iff`: `GL_ι(𝒪[F])` preserves the coordinate boxes.
 * `TauCeti.exists_mem_integralGL_smul_eq_add_single_dotProduct`,
   `TauCeti.exists_valuationBox_forall_exists_mem_smul_eq_add_single_dotProduct`: the matrix
   `1 + eᵢ ᵗc` is integral for `c ∈ P^ι`, and close to `1` for `c` small.
@@ -54,6 +56,21 @@ namespace TauCeti
 
 variable {F : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F]
   [IsNonarchimedeanLocalField F] {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-! ### Integral matrices and coordinate boxes -/
+
+/-- The matrices in `GL_ι(𝒪[F])` preserve the coordinate boxes. -/
+theorem smul_mem_valuationBox_iff {k : GL ι F} (hk : k ∈ integralGL 𝒪[F] F ι) {m : ℤ} {x : ι → F} :
+    k • x ∈ valuationBox F ι m ↔ x ∈ valuationBox F ι m := by
+  have key {k : GL ι F} (hk : k ∈ integralGL 𝒪[F] F ι) {x : ι → F} (hx : x ∈ valuationBox F ι m) :
+      k • x ∈ valuationBox F ι m := by
+    obtain ⟨k, rfl⟩ := hk
+    refine mem_valuationBox.2 fun i ↦ ?_
+    rw [Units.smul_def, smul_eq_mulVec]
+    refine (valuation F).map_sum_le fun j _ ↦ ?_
+    rw [map_mul]
+    exact (mul_le_mul' (k i j).property (mem_valuationBox.1 hx j)).trans_eq (one_mul _)
+  exact ⟨fun h ↦ by simpa using key (inv_mem hk) h, key hk⟩
 
 /-! ### The matrices `1 + eᵢ ᵗc` -/
 
@@ -135,22 +152,18 @@ theorem setIntegral_valuationBox_addChar_dotProduct {ψ : AddChar F Circle} (hψ
     ∫ y in (valuationBox F ι r : Set (ι → F)), (ψ (y ⬝ᵥ x) : ℂ) ∂μ =
       (valuationBox F ι (-ψ.conductorExponent - r) : Set (ι → F)).indicator
         (fun _ ↦ (μ.real (valuationBox F ι r) : ℂ)) x := by
-  have h0 : {x | ψ x = 1} ∈ 𝓝 (0 : F) := AddChar.setOf_eq_one_mem_nhds_zero hψ
-  have h := AddChar.forall_dotProduct_eq_one_iff_forall_valuation_le h0 hψ1 r x
-  by_cases hx : x ∈ valuationBox F ι (-ψ.conductorExponent - r)
-  · rw [Set.indicator_of_mem hx, setIntegral_congr_fun (g := fun _ ↦ 1)
-      (isOpen_valuationBox r).measurableSet]
-    · simp
-    · intro y hy
-      simp [h.2 (mem_valuationBox.1 hx) y (mem_valuationBox.1 hy)]
-  · rw [Set.indicator_of_notMem hx]
-    have hx' := mt (fun H ↦ mem_valuationBox.2 (h.1 H)) hx
-    push Not at hx'
-    obtain ⟨y, hy, hy1⟩ := hx'
-    have key := (ψ.compAddMonoidHom (((dotProductBilin F F).flip x).toAddMonoidHom)
-      ).setIntegral_vadd_addSubgroup_eq_zero μ (valuationBox F ι r) 0 (mem_valuationBox.2 hy)
-      (by simpa using hy1)
-    simpa using key
+  have hU : ((valuationBox F ι r).characterAnnihilator ψ (dotProductBilin F F) : Set (ι → F)) =
+      valuationBox F ι (-ψ.conductorExponent - r) := by
+    ext y
+    simpa [AddSubgroup.mem_characterAnnihilator] using
+      AddChar.forall_dotProduct_eq_one_iff_forall_valuation_le
+        (AddChar.setOf_eq_one_mem_nhds_zero hψ) hψ1 r y
+  -- the integral is the Fourier transform of the indicator of the box at `-x`
+  have h := congrFun (VectorFourier.fourierIntegral_indicator_addSubgroup ψ μ (dotProductBilin F F)
+    (isOpen_valuationBox r).measurableSet (1 : ℂ)) (-x)
+  rw [hU, VectorFourier.fourierIntegral] at h
+  rw [← integral_indicator (isOpen_valuationBox r).measurableSet]
+  simpa [Set.indicator, Circle.smul_def] using h
 
 /-- **Stability of oscillatory integrals.** Suppose that for all `c ∈ (P ^ r)^ι` the linear map
 `x ↦ x + (c ⬝ᵥ x) eᵢ` is given by a matrix `g` with `|det g| = 1`, which preserves the compact

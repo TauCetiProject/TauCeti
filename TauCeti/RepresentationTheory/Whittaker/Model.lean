@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Circle
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.RegularCharacter
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.LastColumn
 public import TauCeti.RepresentationTheory.Coinduced.Reciprocity
 public import TauCeti.RepresentationTheory.LinearCharacter.Intertwining
 public import TauCeti.RepresentationTheory.Smooth.Basic
@@ -57,6 +57,9 @@ character `ψ`.
 
 ## Main results
 
+* `Representation.mem_whittakerFunctionals_iff_comp_stabilizeGL`: a linear form is a Whittaker
+  functional for `GLₙ₊₂(R)` exactly when it is one for `GLₙ₊₁(R)` and transforms by `ψ(xₙ)` under
+  the last column.
 * `Representation.whittakerMap_apply_mul_left`, `Representation.whittakerMap_apply_mul_right`: the
   two transformation laws of Whittaker functions;
   `Representation.whittakerMap_apply_diagonal_mul_mul`: the first one behind a diagonal matrix.
@@ -138,6 +141,30 @@ theorem whittakerFunctionals_apply_apply (ℓ : ρ.whittakerFunctionals ψ)
     {u : GL (Fin (n + 1)) R} (hu : u ∈ upperUnitriangularGroup (Fin (n + 1)) R) (v : V) :
     (ℓ : Dual k V) (ρ u v) = ψ (∑ i : Fin n, u i.castSucc i.succ) * (ℓ : Dual k V) v :=
   mem_whittakerFunctionals_iff.1 ℓ.property u hu v
+
+/-- **Whittaker functionals, one column at a time.** A linear form is a Whittaker functional of a
+representation of `GLₙ₊₂(R)` exactly when it transforms by `ψ(xₙ)` under the matrices
+`[[1, x], [0, 1]]` and is a Whittaker functional for the action of `GLₙ₊₁(R)` in the upper left
+corner. -/
+theorem mem_whittakerFunctionals_iff_comp_stabilizeGL
+    {ρ : Representation k (GL (Fin (n + 2)) R) V} {ℓ : Dual k V} :
+    ℓ ∈ ρ.whittakerFunctionals ψ ↔
+      (∀ x v, ℓ (ρ (leftCornerGL 1 x) v) = ψ (x (Fin.last n)) * ℓ v) ∧
+        ℓ ∈ whittakerFunctionals (n := n) (ρ.comp (stabilizeGL R (Nat.le_succ (n + 1)))) ψ := by
+  rw [mem_whittakerFunctionals_iff, mem_whittakerFunctionals_iff]
+  refine ⟨fun h ↦ ⟨fun x v ↦ ?_, fun u hu v ↦ ?_⟩, fun ⟨h1, h2⟩ u hu v ↦ ?_⟩
+  · rw [h _ (leftCornerGL_mem_upperUnitriangularGroup_iff.2 (one_mem _)), Fin.sum_univ_castSucc]
+    simp [← Fin.castSucc_succ, Fin.ext_iff]
+  · rw [MonoidHom.comp_apply, ← leftCornerGL_zero,
+      h _ (leftCornerGL_mem_upperUnitriangularGroup_iff.2 hu), Fin.sum_univ_castSucc]
+    simp [← Fin.castSucc_succ]
+  · obtain ⟨⟨u', y⟩, h⟩ := lastColumnEquiv.surjective ⟨u, hu⟩
+    have hu' : u = leftCornerGL 1 y * leftCornerGL (u' : GL (Fin (n + 1)) R) 0 := by
+      simpa using (congrArg Subtype.val h).symm
+    have h3 := h2 u' u'.property v
+    rw [MonoidHom.comp_apply, ← leftCornerGL_zero] at h3
+    rw [hu', map_mul, mul_apply_eq_comp, h1, h3, Fin.sum_univ_castSucc]
+    simp [AddChar.map_add_eq_mul, ← Fin.castSucc_succ, mul_left_comm, mul_assoc]
 
 variable (ρ ψ) in
 /-- The Whittaker functionals are the equivariant maps, for the group `N` of upper unitriangular
