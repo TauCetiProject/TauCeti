@@ -27,17 +27,20 @@ import TauCeti.LinearAlgebra.Matrix.Trace.TransposeMul
 /-!
 # Traces generate the invariant polynomials in matrix entries
 
-Let `Y` be a multiplicative family of `n × n` matrices over a commutative algebra `A`, whose base
-ring `R` is a `ℚ`-algebra. For each invertible rational matrix `g`, let `θ g` be an endomorphism of
-`A` that conjugates `Y` by `g`. This file proves the first fundamental theorem for matrix invariants
-of Procesi and Razmyslov in this form: each subalgebra of `A` that contains the traces of the
-members of `Y` contains every polynomial in the entries of `Y` that all `θ g` fix. An example is the
-algebra of functions on a set on which the invertible rational matrices act.
+Let `Y` be a multiplicative family of `n × n` matrices over a commutative `ℚ`-algebra `A`, which is
+also an algebra over a commutative semiring `R`. For each invertible rational matrix `g`, let `θ g`
+be an endomorphism of `A` that conjugates `Y` by `g`. This file proves the first fundamental theorem
+for matrix invariants of Procesi and Razmyslov in this form: if an `R`-subalgebra of `A` contains
+the traces of the members of `Y`, then its `ℚ`-span contains every polynomial in the entries of `Y`
+with coefficients in `R` that all `θ g` fix. If `R` is a `ℚ`-algebra, the subalgebra is its own
+`ℚ`-span. An example is the algebra of functions on a set on which the invertible rational matrices
+act.
 
 ## Main results
 
-* `TauCeti.mem_of_forall_trace_mem_of_mem_adjoin_of_map_eq`: the traces of a multiplicative
-  matrix family over a commutative algebra generate the invariant polynomials in its entries.
+* `TauCeti.mem_span_of_forall_trace_mem_of_mem_adjoin_of_map_eq`: the traces of a multiplicative
+  matrix family over a commutative `ℚ`-algebra generate the invariant polynomials in its entries, up
+  to rational factors.
 * `TauCeti.mem_adjoin_trace_of_map_eq`: the statement for invariance under rational matrices.
 * `TauCeti.mem_adjoin_trace_of_smul_eq`: the statement for an action of `GL n k`.
 * `MonoidHom.mem_adjoin_trace_of_smul_eq`: over a commutative `ℚ`-algebra, the invariants of
@@ -133,7 +136,7 @@ private theorem lift_fixed (U : Submodule ℚ M)
 
 section Algebra
 
-variable {R A H : Type*} [CommRing R] [CommRing A] [Algebra R A] [Algebra ℚ A]
+variable {R A H : Type*} [CommSemiring R] [CommRing A] [Algebra R A] [Algebra ℚ A]
 
 /-- The coefficient `c • tr (B * ⨂ l, Y (w l))` of a rational matrix `B`, as a `ℚ`-linear map. The
 scalar `c` gives arbitrary coefficients in `R`. -/
@@ -210,43 +213,38 @@ private theorem map_mem (s : Finset (Σ d : ℕ, R × (Fin d → H))) (g : GL (F
   rw [← hB, ← coeff_action Y θ hθ]
   exact ⟨_, rfl⟩
 
-variable [Algebra ℚ R]
-
-/-- The coefficient of a linear combination of factor-permutation matrices belongs to `S`. -/
+/-- The coefficient of a linear combination of factor-permutation matrices belongs to the `ℚ`-span
+of `S`. -/
 private theorem coeff_mem [Mul H] (hm : ∀ a b, Y (a * b) = Y a * Y b) (S : Subalgebra R A)
     (ht : ∀ a, (Y a).trace ∈ S) (c : R) (w : Fin d → H)
     (B : M) (hb : B ∈ Submodule.span ℚ (Set.range (factorPermHom (ι := Fin d) (Fin n) ℚ))) :
-    coeffFamily Y c w B ∈ S := by
-  induction hb using Submodule.span_induction with
-  | zero => simp
-  | add a b _ _ ha hb => rw [map_add]; exact S.add_mem ha hb
-  | smul q a _ ha => rw [map_smul]; exact (S.toSubmodule.restrictScalars ℚ).smul_mem q ha
-  | mem p hp =>
-    obtain ⟨σ, rfl⟩ := hp
-    rw [coeffFamily_apply, RingHom.mapMatrix_apply, map_factorPermHom]
-    exact S.smul_mem (trace_factorPermHom_mul_kroneckerPi_mem Y hm S ht σ w) c
+    coeffFamily Y c w B ∈ Submodule.span ℚ (S : Set A) := by
+  refine Submodule.mapsTo_span (f := coeffFamily Y c w) ?_ hb
+  rintro _ ⟨σ, rfl⟩
+  rw [coeffFamily_apply, RingHom.mapMatrix_apply, map_factorPermHom]
+  exact S.smul_mem (trace_factorPermHom_mul_kroneckerPi_mem Y hm S ht σ w) c
 
 /-- **Procesi–Razmyslov first fundamental theorem for simultaneous conjugation.**
-Let `R` be a commutative `ℚ`-algebra, `A` a commutative `R`-algebra, and `S` a subalgebra of `A`
-that contains the trace of each member of the multiplicative matrix family `Y` over `A`. Then `S`
-contains each polynomial in the entries of `Y` that is fixed by the endomorphisms `θ g` for the
-invertible rational matrices `g`. The maps `θ g` must implement conjugation on `Y` as `hθ` states;
-they need not satisfy the laws of an action. -/
-theorem mem_of_forall_trace_mem_of_mem_adjoin_of_map_eq [Mul H]
+Let `R` be a commutative semiring, `A` a commutative `ℚ`-algebra that is also an `R`-algebra, and
+`S` an `R`-subalgebra of `A` that contains the trace of each member of the multiplicative matrix
+family `Y` over `A`. Then the `ℚ`-span of `S` contains each polynomial over `R` in the entries of
+`Y` that is fixed by the endomorphisms `θ g` for the invertible rational matrices `g`. The maps `θ
+g` must implement conjugation on `Y` as `hθ` states; they need not satisfy the laws of an action. -/
+theorem mem_span_of_forall_trace_mem_of_mem_adjoin_of_map_eq [Mul H]
     (Y : H → Matrix (Fin n) (Fin n) A) (hm : ∀ a b, Y (a * b) = Y a * Y b)
     (θ : GL (Fin n) ℚ → A →ₐ[R] A)
     (hθ : ∀ g h, (Y h).map (θ g) =
       (g⁻¹).val.map (algebraMap ℚ A) * Y h * g.val.map (algebraMap ℚ A))
     (S : Subalgebra R A) (ht : ∀ a, (Y a).trace ∈ S)
     (f : A) (hf : f ∈ Algebra.adjoin R {a | ∃ h i j, a = Y h i j})
-    (hfix : ∀ g, θ g f = f) : f ∈ S := by
+    (hfix : ∀ g, θ g f = f) : f ∈ Submodule.span ℚ (S : Set A) := by
   classical
   obtain ⟨s, hs⟩ := Submodule.mem_iSup_iff_exists_finset.mp (entries_mem Y f hf)
   clear hf
   induction s using Finset.induction_on generalizing f with
   | empty =>
     have hf0 : f = 0 := by simpa using hs
-    exact hf0 ▸ S.zero_mem
+    exact hf0 ▸ zero_mem _
   | @insert b s _ ih =>
     rw [Finset.iSup_insert] at hs
     obtain ⟨_, ⟨B, rfl⟩, v, hv, rfl⟩ := Submodule.mem_sup.mp hs
@@ -270,7 +268,7 @@ theorem mem_of_forall_trace_mem_of_mem_adjoin_of_map_eq [Mul H]
     have hr : L B + v - L C ∈ U := by
       rw [add_sub_right_comm, ← map_sub]
       exact U.add_mem hbc hv
-    have h := S.add_mem (ih _ (fun g ↦ by rw [map_sub, hfix g, hg g]) hr)
+    have h := add_mem (ih _ (fun g ↦ by rw [map_sub, hfix g, hg g]) hr)
       (coeff_mem Y hm S ht b.2.1 b.2.2 C hc)
     rwa [sub_add_cancel] at h
 
@@ -298,8 +296,10 @@ theorem mem_adjoin_trace_of_map_eq {R A : Type*} [CommRing R] [CommRing A] [Alge
     {f : A} (hf : f ∈ Algebra.adjoin R {a | ∃ h i j, a = Y h i j}) (hfix : ∀ g, φ g f = f) :
     f ∈ Algebra.adjoin R {a | ∃ l : List H, a = trace (l.map Y).prod} := by
   -- The products of the `Y h` are a multiplicative family, indexed by the free monoid.
-  refine TauCeti.mem_of_forall_trace_mem_of_mem_adjoin_of_map_eq (FreeMonoid.lift Y)
-    (map_mul _) φ (fun g w ↦ ?_) _ (fun w ↦ ?_) f (Algebra.adjoin_mono ?_ hf) hfix
+  let S := Algebra.adjoin R {a | ∃ l : List H, a = trace (l.map Y).prod}
+  refine Submodule.span_le (p := S.toSubmodule.restrictScalars ℚ).2 subset_rfl <|
+    TauCeti.mem_span_of_forall_trace_mem_of_mem_adjoin_of_map_eq (FreeMonoid.lift Y)
+      (map_mul _) φ (fun g w ↦ ?_) S (fun w ↦ ?_) f (Algebra.adjoin_mono ?_ hf) hfix
   · refine (FreeMonoid.lift Y).map_eq_conj_of_forall_of FreeMonoid.of
       (fun _ _ h ↦ FreeMonoid.hom_eq h) (φ g) (algebraMap ℚ A) g (fun h ↦ ?_) w
     rw [FreeMonoid.lift_eval_of]

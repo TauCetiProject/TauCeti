@@ -99,8 +99,8 @@ coefficients `map f` acts on the constant coefficient.
   power series, has zero coefficients from `s` on.
 * `Polynomial.coe_sum`, `Polynomial.smul_eq_coe_mul`: viewing polynomials as power series
   commutes with finite sums, and a polynomial acts on power series by multiplication.
-* `Polynomial.coe_one_sub_X_pow`: the polynomial `(1 - X) ^ N`, viewed as a power series, is
-  `(1 - X) ^ N`, over every ring.
+* `Polynomial.coe_one_sub_X_pow_pow`: the polynomial `(1 - X ^ N) ^ k`, viewed as a power series,
+  is `(1 - X ^ N) ^ k`, over every ring.
 * `Polynomial.coe_comp`: the image of `f.comp g` in `A⟦X⟧` is `f`, with coefficients mapped by
   `PowerSeries.C`, evaluated at the image of `g`.
 * `Polynomial.isRegular_coe_of_ne_zero`: over a ring without zero divisors, a nonzero polynomial
@@ -582,9 +582,11 @@ theorem coe_sum {ι : Type*} (s : Finset ι) (f : ι → R[X]) :
     ((∑ i ∈ s, f i : R[X]) : R⟦X⟧) = ∑ i ∈ s, (f i : R⟦X⟧) :=
   map_sum coeToPowerSeries.ringHom f s
 
-/-- The power series of the polynomial `(1 - X) ^ N` is `(1 - X) ^ N`. -/
-theorem coe_one_sub_X_pow {R : Type*} [Ring R] (N : ℕ) :
-    (((1 - X : R[X]) ^ N : R[X]) : R⟦X⟧) = (1 - PowerSeries.X) ^ N := by
+/-- The power series of the polynomial `(1 - X ^ N) ^ k` is `(1 - X ^ N) ^ k`. The simp lemma
+applies before `Polynomial.coe_pow`, which leaves the coercion of `1 - X ^ N`. -/
+@[simp↓]
+theorem coe_one_sub_X_pow_pow {R : Type*} [Ring R] (N k : ℕ) :
+    (((1 - X ^ N : R[X]) ^ k : R[X]) : R⟦X⟧) = (1 - PowerSeries.X ^ N) ^ k := by
   rw [← coeToPowerSeries.ringHom_apply, map_pow, map_sub]
   simp
 

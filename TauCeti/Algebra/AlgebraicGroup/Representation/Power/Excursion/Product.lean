@@ -13,6 +13,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.Power.Excursion.Basi
 For a coherent action linear over a finite constant quotient of a split extension,
 `PowerRepAction.RepLinear.excursion_tensor` identifies the operator of a tensor product
 at a common tuple with the product of the two operators on the monoidal unit.
+The external tensor product on disjoint legs uses the concatenated tuple.
 The maps at the two ends need only be equivariant for the kernel on the diagonal.
 
 ## References
@@ -97,5 +98,37 @@ theorem excursion_tensor (V W : PowerRep R H I) (γ : I → Γ)
   rw [ht', tensorHom_comp_tensorHom_assoc, tensorHom_comp_tensorHom_assoc]
   rw [hu]
   simp only [Category.assoc]
+
+variable {J : Type} [Finite J]
+
+/-- At the concatenated tuple, the operator of the external tensor product is the product
+of the two operators. The maps on the diagonal subgroup use the comparison
+`PowerRep.diagonalExternalTensorIso` after restriction to the subgroup. -/
+@[simp↓]
+theorem excursion_externalTensor (V : PowerRep R H I) (W : PowerRep R H J)
+    (γ : I → Γ) (γ' : J → Γ)
+    (a : 𝟙_ _ ⟶ (P).obj ((D I).obj V)) (b : (P).obj ((D I).obj V) ⟶ 𝟙_ _)
+    (c : 𝟙_ _ ⟶ (P).obj ((D J).obj W)) (d : (P).obj ((D J).obj W) ⟶ 𝟙_ _) :
+    L.excursion h hp (PowerRep.externalTensor V W) (Sum.elim γ γ')
+      ((λ_ _).inv ≫ (a ⊗ₘ c) ≫ μ P _ _ ≫ (P).map (PowerRep.diagonalExternalTensorIso V W).inv)
+      ((P).map (PowerRep.diagonalExternalTensorIso V W).hom ≫ δ P _ _ ≫
+        (b ⊗ₘ d) ≫ (λ_ _).hom) =
+      L.excursion h hp V γ a b * L.excursion h hp W γ' c d := by
+  rw [PowerRep.diagonalExternalTensorIso_inv, PowerRep.diagonalExternalTensorIso_hom,
+    Functor.map_comp, Functor.map_comp]
+  simp only [Category.assoc]
+  rw [← μ_natural_assoc, ← δ_natural_assoc, tensorHom_comp_tensorHom_assoc,
+    tensorHom_comp_tensorHom_assoc]
+  have hprod := L.excursion_tensor h hp
+    ((repPullbackProjective R H (Sum.inl : I → I ⊕ J)).obj V)
+    ((repPullbackProjective R H (Sum.inr : J → I ⊕ J)).obj W) (Sum.elim γ γ')
+    (a ≫ (P).map ((PowerRep.diagonalComp R H Sum.inl).inv.app V))
+    ((P).map ((PowerRep.diagonalComp R H Sum.inl).hom.app V) ≫ b)
+    (c ≫ (P).map ((PowerRep.diagonalComp R H Sum.inr).inv.app W))
+    ((P).map ((PowerRep.diagonalComp R H Sum.inr).hom.app W) ≫ d)
+  rw [excursion_repPullbackProjective, excursion_repPullbackProjective,
+    Sum.elim_comp_inl, Sum.elim_comp_inr] at hprod
+  simpa only [Functor.comp_obj, repDiagonalRestrictProjective, comp_μ, comp_δ,
+    Category.assoc] using hprod
 
 end TauCeti.PowerRepAction.RepLinear
