@@ -60,12 +60,12 @@ instance : SymmetricCategory (GerbRep.{f, k, x, e, k} S ρ) where
 theorem braiding_eq : β_ V W = braiding V W := (rfl)
 
 -- Simplify on vectors only, leaving categorical expressions for the coherence lemmas.
-@[simp↓] theorem braiding_hom_apply (v : V.toEquivariant) (w : W.toEquivariant) :
+@[simp↓] theorem monoidal_braiding_hom_tmul (v : V.toEquivariant) (w : W.toEquivariant) :
     letI := MulSemiringAction.compHom K S.rightHom
     (β_ V W).hom.hom.hom (SemilinearTensor.tmul K v w) = SemilinearTensor.tmul K w v :=
   braiding_hom_tmul V W v w
 
-@[simp↓] theorem braiding_inv_apply (w : W.toEquivariant) (v : V.toEquivariant) :
+@[simp↓] theorem monoidal_braiding_inv_tmul (w : W.toEquivariant) (v : V.toEquivariant) :
     letI := MulSemiringAction.compHom K S.rightHom
     (β_ V W).inv.hom.hom (SemilinearTensor.tmul K w v) = SemilinearTensor.tmul K v w :=
   braiding_inv_tmul V W w v

@@ -108,7 +108,7 @@ theorem coevaluation_leftDual_eq :
     η_ (ᘁV) V = V.coevaluation ≫ (braiding V.dual V).inv := (rfl)
 
 -- Keep the generic triangle identities available. Simplify only after applying the maps.
-@[simp↓] theorem evaluation_apply (φ : V.dual.toEquivariant) (v : V.toEquivariant) :
+@[simp↓] theorem evaluation_rightDual_tmul (φ : V.dual.toEquivariant) (v : V.toEquivariant) :
     letI := MulSemiringAction.compHom K S.rightHom
     (ε_ V Vᘁ).hom.hom (SemilinearTensor.tmul K φ v) =
       DFunLike.coe (F := Module.Dual K V.toEquivariant) φ v :=
@@ -121,7 +121,7 @@ theorem coevaluation_leftDual_eq :
         (coevaluationTensor K V.toEquivariant) :=
   V.coevaluation_apply a
 
-@[simp↓] theorem evaluation_leftDual_apply (v : V.toEquivariant) (φ : V.dual.toEquivariant) :
+@[simp↓] theorem evaluation_leftDual_tmul (v : V.toEquivariant) (φ : V.dual.toEquivariant) :
     letI := MulSemiringAction.compHom K S.rightHom
     (ε_ (ᘁV) V).hom.hom (SemilinearTensor.tmul K v φ) =
       DFunLike.coe (F := Module.Dual K V.toEquivariant) φ v := by
