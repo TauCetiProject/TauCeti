@@ -17,6 +17,7 @@ import TauCeti.Probability.Distributions.Laplace.Mixture
 import TauCeti.Probability.Moments.Sample.Mean
 import TauCeti.Statistics.Learning.Privacy.Mechanisms
 import TauCeti.Statistics.Minimax.LeCam
+import TauCeti.Topology.Order.ProjIcc
 
 /-!
 # The central minimax rate of a private mean
@@ -214,6 +215,7 @@ private theorem ofReal_min_sq_div_le_iSup {n : ℕ} {ε : ℝ} (M : Kernel (Fin 
     exact (mul_le_mul_of_nonneg_right (min_le_right _ _) (by positivity)).trans
       (by rw [one_div]; exact inv_mul_le_one)
   let p : I := ⟨q, hq0, hq1⟩
+  have hp : (p : ℝ) = q := rfl
   -- the law of `n` zero observations is a Dirac law, so the release law is `M 0`
   have h0 : M ∘ₘ (Measure.pi fun _ : Fin n ↦ Ber((1 : ℝ), 0, 0)) = M fun _ ↦ 0 := by
     simp only [bernoulliMeasure_zero, Measure.pi_dirac]
@@ -230,10 +232,12 @@ private theorem ofReal_min_sq_div_le_iSup {n : ℕ} {ε : ℝ} (M : Kernel (Fin 
     rw [smul_apply, smul_apply, ENNReal.smul_def, smul_eq_mul, smul_eq_mul]
     gcongr
     rw [← ofReal_measureReal, ← ofReal_measureReal (s := {0}ᶜ),
-      probReal_compl_eq_one_sub (measurableSet_singleton 0), hb0, sub_sub_cancel,
-      ← ENNReal.ofReal_mul (Real.exp_pos ε).le, ← ENNReal.ofReal_add (sub_nonneg.2 hq1)
-      (by positivity), ← ENNReal.ofReal_pow hbase, ← ENNReal.ofReal.eq_1]
-    refine ENNReal.ofReal_le_ofReal ?_
+      probReal_compl_eq_one_sub (measurableSet_singleton 0), hb0, sub_sub_cancel]
+    rw [← ENNReal.ofReal_coe_nnreal, Real.coe_toNNReal _ (Real.exp_pos 1).le]
+    suffices (1 - q + Real.exp ε * q) ^ n ≤ Real.exp 1 by
+      simpa only [ENNReal.ofReal_pow hbase, ENNReal.ofReal_add (sub_nonneg.2 hq1)
+        (by positivity : 0 ≤ Real.exp ε * q),
+        ENNReal.ofReal_mul (Real.exp_pos ε).le] using ENNReal.ofReal_le_ofReal this
     calc (1 - q + Real.exp ε * q) ^ n ≤ Real.exp (q * (Real.exp ε - 1)) ^ n := by
           gcongr
           linarith [Real.add_one_le_exp (q * (Real.exp ε - 1))]
@@ -244,7 +248,7 @@ private theorem ofReal_min_sq_div_le_iSup {n : ℕ} {ε : ℝ} (M : Kernel (Fin 
   refine le_trans (ENNReal.ofReal_le_ofReal ?_)
     (ofReal_mul_exp_neg_le_iSup_of_klDiv_le M zero_le_one hKL)
   have he : 1 / 3 ≤ Real.exp (-1) := le_trans (by norm_num) Real.exp_neg_one_gt_d9.le
-  rw [show (p : ℝ) = q from rfl, show ((0 : I) : ℝ) = 0 from rfl]
+  rw [hp, Set.Icc.coe_zero]
   nlinarith [sq_nonneg q]
 
 /-- **The lower bound for the central minimax risk of a private mean.** For every number `n` of
@@ -268,9 +272,8 @@ theorem ofReal_min_div_le_centralMinimaxMeanRisk (n : ℕ) (ε : ℝ) :
     have hε : 0 ≤ ε := by
       simpa using hdp.measureReal_le (D := 0) (D' := 0) (by simp) MeasurableSet.univ
     have hε0 : 0 < ε := hε.lt_of_ne fun h0 ↦ by
-      rw [← h0] at h
-      simp at h
-      linarith
+      rw [← h0, mul_zero, zero_pow two_ne_zero, div_zero] at h
+      exact (not_lt_of_ge (by positivity)) h
     have hε1 : ε ≤ 1 := by
       by_contra! h1
       have := (one_div_lt_one_div (by positivity) (by positivity)).1 h
@@ -316,17 +319,12 @@ theorem centralMinimaxMeanRisk_le_one {n : ℕ} {ε : ℝ} (hε : 0 ≤ ε) :
 
 /-- The mean of `n` observations clipped to `[-1, 1]`. -/
 private def clippedMean (n : ℕ) (D : Fin n → ℝ) : ℝ :=
-  finiteMean ℝ fun i ↦ (projIcc (-1 : ℝ) 1 (by norm_num) (D i) : ℝ)
-
-/-- Clipping to `[-1, 1]` is measurable. -/
-private theorem measurable_projIcc_coe :
-    Measurable fun x : ℝ ↦ (projIcc (-1 : ℝ) 1 (by norm_num) x : ℝ) :=
-  (continuous_subtypeVal.comp continuous_projIcc).measurable
+  finiteMean ℝ fun i ↦ clipUnit (D i)
 
 /-- The clipped mean is measurable. -/
 private theorem measurable_clippedMean (n : ℕ) : Measurable (clippedMean n) :=
   continuous_finiteMean.measurable.comp
-    (Measurable.of_eval fun i ↦ measurable_projIcc_coe.comp (measurable_pi_apply i))
+    (Measurable.of_eval fun i ↦ continuous_clipUnit.measurable.comp (measurable_pi_apply i))
 
 /-- The clipped mean changes by at most `2 / n` when at most one observation changes. -/
 private theorem abs_clippedMean_sub_le {n : ℕ} {D D' : Fin n → ℝ} (hD : hammingDist D D' ≤ 1) :
@@ -336,12 +334,11 @@ private theorem abs_clippedMean_sub_le {n : ℕ} {D D' : Fin n → ℝ} (hD : ha
     abs_of_nonneg (by positivity : (0 : ℝ) ≤ (n : ℝ)⁻¹)]
   gcongr
   -- only the changed observation contributes to the sum, by at most `2`
-  calc _ ≤ ∑ i, |(projIcc (-1 : ℝ) 1 (by norm_num) (D i) : ℝ) -
-          projIcc (-1 : ℝ) 1 (by norm_num) (D' i)| := Finset.abs_sum_le_sum_abs _ _
+  calc _ ≤ ∑ i, |clipUnit (D i) - clipUnit (D' i)| := Finset.abs_sum_le_sum_abs _ _
     _ ≤ ∑ i, if D i ≠ D' i then 2 else 0 := Finset.sum_le_sum fun i _ ↦ by
         split_ifs with h
-        · have h1 := (projIcc (-1 : ℝ) 1 (by norm_num) (D i)).property
-          have h2 := (projIcc (-1 : ℝ) 1 (by norm_num) (D' i)).property
+        · have h1 := clipUnit_mem_Icc (D i)
+          have h2 := clipUnit_mem_Icc (D' i)
           rw [abs_le]
           constructor <;> linarith [h1.1, h1.2, h2.1, h2.2]
         · simp [not_not.1 h]
@@ -358,16 +355,15 @@ private theorem clippedMean_moments {n : ℕ} [Nonempty (Fin n)] (P : Measure �
     MemLp (clippedMean n) 2 (Measure.pi fun _ ↦ P) ∧
       ∫ D, clippedMean n D ∂(Measure.pi fun _ ↦ P) = ∫ x, x ∂P ∧
       variance (clippedMean n) (Measure.pi fun _ ↦ P) ≤ 1 / n := by
-  have hI : ∀ᵐ x ∂P, (projIcc (-1 : ℝ) 1 (by norm_num) x : ℝ) ∈ Icc (-1 : ℝ) 1 :=
-    ae_of_all _ fun x ↦ (projIcc _ _ _ x).property
-  have hmem := memLp_of_bounded hI measurable_projIcc_coe.aestronglyMeasurable 2
+  have hI : ∀ᵐ x ∂P, clipUnit x ∈ Icc (-1 : ℝ) 1 := ae_of_all _ clipUnit_mem_Icc
+  have hmem := memLp_of_bounded hI continuous_clipUnit.measurable.aestronglyMeasurable 2
   refine ⟨hmem.finiteMean_pi, ?_, ?_⟩
   · have hae : ∀ᵐ x ∂P, x ∈ Icc (-1 : ℝ) 1 := mem_ae_iff.2 hP
     refine (integral_finiteMean_pi (hmem.integrable one_le_two)).trans
       (integral_congr_ae (hae.mono fun x hx ↦ ?_))
-    simp only [projIcc_of_mem _ hx]
+    exact clipUnit_of_mem hx
   · refine (variance_finiteMean_pi hmem).trans_le ?_
-    have hv := variance_le_sq_of_bounded hI measurable_projIcc_coe.aemeasurable
+    have hv := variance_le_sq_of_bounded hI continuous_clipUnit.measurable.aemeasurable
     rw [Fintype.card_fin, one_div]
     exact mul_le_of_le_one_right (by positivity) (by linarith)
 
