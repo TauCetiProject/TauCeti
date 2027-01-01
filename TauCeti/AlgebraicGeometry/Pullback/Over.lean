@@ -238,6 +238,11 @@ instance isProper_over_pullback_obj_hom {S S' : Scheme.{u}} (f : S' ⟶ S)
   dsimp only [Over.pullback, Over.mk_hom]
   infer_instance
 
+/-- The base change of a finite structure morphism in `Over` is finite. -/
+instance isFinite_over_pullback_obj_hom {S S' : Scheme.{u}} (f : S' ⟶ S)
+    (Y : Over S) [IsFinite Y.hom] : IsFinite ((Over.pullback f).obj Y).hom :=
+  inferInstanceAs (IsFinite (Limits.pullback.snd Y.hom f))
+
 /-- The base change of a flat structure morphism in `Over` is flat. -/
 instance flat_over_pullback_obj_hom {S S' : Scheme.{u}} (f : S' ⟶ S)
     (Y : Over S) [Flat Y.hom] : Flat ((Over.pullback f).obj Y).hom := by

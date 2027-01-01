@@ -22,7 +22,9 @@ the general quotient sheaf at `J := Scheme.fppfTopology`, this isomorphism is
 
 The main instance is an fppf covering `q : U ⟶ M` (flat, locally of finite presentation and
 surjective) with its kernel pair `R = U ×_M U`: then `h_R ⟶ h_U ×_{h_M} h_U` is an isomorphism and
-`h_U ⟶ h_M` is fppf locally surjective, so `U/(U ×_M U) ≅ h_M`.
+`h_U ⟶ h_M` is fppf locally surjective, so `U/(U ×_M U) ≅ h_M`. The same holds for every pair of
+maps `R ⇉ U` which is a kernel pair of `q`
+(`TauCeti.AlgebraicGeometry.Spaces.quotientSheaf.isIso_desc_of_isKernelPair`).
 
 ## Main definitions
 
@@ -48,6 +50,21 @@ universe u
 
 variable {R U M : Scheme.{u}} {s t : R ⟶ U}
 
+/-- For an fppf covering `q : U ⟶ M` (flat, locally of finite presentation and surjective) with
+kernel pair `t, s : R ⇉ U`, the factorisation of `q` through the quotient sheaf of `s` and `t` is an
+isomorphism. -/
+theorem quotientSheaf.isIso_desc_of_isKernelPair (q : U ⟶ M) [Flat q]
+    [LocallyOfFinitePresentation q] [Surjective q] (hk : IsKernelPair q t s) :
+    IsIso (TauCeti.CategoryTheory.quotientSheaf.desc
+      (Scheme.fppfTopology.uliftYoneda.{0}.map q)
+      (TauCeti.CategoryTheory.quotientSheaf.uliftYoneda_map_condition hk.w)) := by
+  have := Sheaf.isLocallySurjective_uliftYoneda_map_of_mem.{0} (J := Scheme.fppfTopology)
+    (Precoverage.generate_mem_toGrothendieck q.singleton_mem_fppfPrecoverage)
+  have : Epi (Scheme.fppfTopology.uliftYoneda.{0}.map q) :=
+    (Sheaf.isLocallySurjective_iff_epi _).1 this
+  exact TauCeti.CategoryTheory.quotientSheaf.isIso_desc_of_isKernelPair _
+    (hk.map Scheme.fppfTopology.uliftYoneda.{0})
+
 /-- For an fppf covering `q : U ⟶ M` (flat, locally of finite presentation and surjective), the
 factorisation of `q` through the quotient sheaf of its kernel pair `U ×_M U ⇉ U` is an
 isomorphism. -/
@@ -57,8 +74,7 @@ instance quotientSheaf.isIso_desc_kernelPair (q : U ⟶ M) [Flat q]
       (Scheme.fppfTopology.uliftYoneda.{0}.map q)
       (TauCeti.CategoryTheory.quotientSheaf.uliftYoneda_map_condition
         (pullback.condition (f := q) (g := q)))) :=
-  TauCeti.CategoryTheory.quotientSheaf.isIso_desc_kernelPair q
-    (Precoverage.generate_mem_toGrothendieck q.singleton_mem_fppfPrecoverage)
+  quotientSheaf.isIso_desc_of_isKernelPair q (IsPullback.of_hasPullback q q)
 
 /-- For an fppf covering `q : U ⟶ M` (flat, locally of finite presentation and surjective), the
 quotient sheaf of the kernel pair `U ×_M U ⇉ U` is the representable sheaf `h_M`. -/

@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Degree
-public import TauCeti.AlgebraicGeometry.GroupScheme.TranslationQuotient
 import TauCeti.AlgebraicGeometry.AbelianScheme.Isogeny.SubgroupQuotient
-import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Quotient
 import TauCeti.CategoryTheory.Monoidal.Grp.KernelPair
 
@@ -45,12 +43,9 @@ over `Spec K`. Here `H` can be any scheme over `K`, finite or not. For such a `q
 * the scheme-theoretic kernel of `j ≫ q`, for a homomorphism `j : D ⟶ B`, is `H ×_B D`
   (`TauCeti.AlgebraicGeometry.AbelianVariety.isPullback_snd_comp_of_isPullback`).
 
-The rank `n` of a finite `H` is at least `1`, and multiplication by the nonzero integer `n` is an
-isogeny in every characteristic (`TauCeti.AlgebraicGeometry.AbelianVariety.isIsogeny_mulBy`), hence
-affine. The quotient is then the one constructed for abelian schemes in
-`TauCeti.AlgebraicGeometry.AbelianScheme.exists_isIsogeny_isKernelPair_of_finrank`, which uses
-Deligne's theorem that `H` is killed by `n`, transported along the identification of abelian
-schemes over `Spec K` with abelian varieties over `K`.
+The quotient is the one constructed for abelian schemes in
+`TauCeti.AlgebraicGeometry.AbelianScheme.exists_isIsogeny_isKernelPair`, transported along the
+identification of abelian schemes over `Spec K` with abelian varieties over `K`.
 
 ## References
 
@@ -154,25 +149,13 @@ theorem exists_isIsogeny_isKernelPair (A : AbelianVariety K) [GrpObj H] (i : H �
     [IsMonHom i] [Mono i] [IsFinite H.hom] :
     ∃ (B : AbelianVariety K) (q : A ⟶ B), IsIsogeny q ∧
       IsKernelPair (Hom.toOverHom q) (fst A.toOver H) (rightTranslationAlong i) := by
-  -- the rank `n` of `H` is positive since `H` has the unit point
-  let n := H.hom.finrank (IsLocalRing.closedPoint K)
-  have hH : ∀ s, H.hom.finrank s = n := fun s ↦ congrArg H.hom.finrank (Subsingleton.elim _ _)
-  have hn : (n : ℤ) ≠ 0 := by
-    have := H.hom.one_le_finrank_map (η[H].left (IsLocalRing.closedPoint K))
-    rw [hH] at this
-    omega
   -- the abelian scheme `ofAbelianVariety A` is `A` with the same group law, by definition, but
   -- instance search does not unfold it, so the data are restated with `A'` in their types
   let A' := AbelianScheme.ofAbelianVariety A
   let i' : H ⟶ A'.toOver := i
-  have : IsCommMonObj A'.toOver := A.isCommMonObj
   have : IsMonHom i' := ‹IsMonHom i›
   have : Mono i' := ‹Mono i›
-  -- multiplication by the nonzero integer `n` is an isogeny, hence affine
-  have : IsAffineHom (A'.mulBy n).left := by
-    rw [← AbelianScheme.toOverHom_mulBy_toAbelianVariety A' n]
-    exact (isIsogeny_mulBy A hn).isFinite.toIsAffineHom
-  obtain ⟨B, q, -, hq, hk⟩ := A'.exists_isIsogeny_isKernelPair_of_finrank i' hH
+  obtain ⟨B, q, hq, hk⟩ := A'.exists_isIsogeny_isKernelPair i'
   obtain ⟨q', hq'⟩ : ∃ q' : A ⟶ B.toAbelianVariety, Hom.toOverHom q' = AbelianScheme.toOverHom q :=
     ⟨AbelianScheme.toAbelianVarietyHom q, AbelianScheme.toOverHom_toAbelianVarietyHom q⟩
   refine ⟨B.toAbelianVariety, q', ?_, ?_⟩
