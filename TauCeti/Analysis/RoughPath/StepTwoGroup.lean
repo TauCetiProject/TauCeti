@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.RoughPath.HolderRoughPath
+public import TauCeti.Topology.Algebra.Group.Heisenberg.Bilinear
 
 /-!
 # Level-2 rough paths as paths in a normed group
@@ -13,7 +14,9 @@ public import TauCeti.Analysis.RoughPath.HolderRoughPath
 The pairs `(a, A)` of a vector and a second-level tensor over `ℝ^d` form a group
 `RoughPath.StepTwoGroup d` under the truncated tensor product
 `(a, A) (b, B) = (a + b, A + B + a ⊗ b)`; `(a, A)` stands for the element `1 + a + A` of the tensor
-algebra truncated at degree two. It carries the homogeneous norm
+algebra truncated at degree two. This is the Heisenberg group of the bilinear map `(a, b) ↦ a ⊗ b`
+from `TauCeti.GroupTheory.SpecificGroups.Heisenberg.Bilinear`, with the vector written first, and
+the group structure comes from there. It carries the homogeneous norm
 `‖(a, A)‖ = max ‖a‖ (max √‖A‖ √‖-A + a ⊗ a‖)`, in which the second level counts with the
 exponent `1 / 2`; the last term is `√` of the norm of the second level of `(a, A)⁻¹`, which makes
 the norm symmetric. The distance `dist g h = ‖g⁻¹ * h‖` is invariant under left translations,
@@ -27,6 +30,8 @@ to level-2 rough paths.
 ## Main definitions
 
 * `TauCeti.RoughPath.StepTwoGroup d`: the group of pairs `(a, A)`, with its homogeneous norm.
+* `TauCeti.RoughPath.StepTwoGroup.extensionEquiv`: the isomorphism of topological groups with the
+  Heisenberg group of `(a, b) ↦ a ⊗ b`, which carries the product topology.
 * `TauCeti.RoughPath.StepTwoGroup.homeomorphProd`: the group is homeomorphic to
   `ℝ^d × (ℝ^d ⊗ ℝ^d)`.
 * `TauCeti.RoughPath.stepTwoPath X XX`: the path `t ↦ (X t, XX 0 t + X 0 ⊗ (X t - X 0))`.
@@ -58,36 +63,61 @@ public section
 
 noncomputable section
 
-open Filter Set Topology
+open Filter Multiplicative Set Topology
 
 namespace TauCeti
+
+attribute [local instance] trivialMulDistribMulAction
 
 namespace RoughPath
 
 variable {d : ℕ}
 
 /-- The pairs `(a, A)` of a vector and a second-level tensor over `ℝ^d`, standing for the elements
-`1 + a + A` of the tensor algebra truncated at degree two, with the truncated tensor product. -/
-@[ext]
-structure StepTwoGroup (d : ℕ) where
-  /-- The first level, a vector. -/
-  level₁ : Vec d
-  /-- The second level, a tensor. -/
-  level₂ : Ten2 d
+`1 + a + A` of the tensor algebra truncated at degree two, with the truncated tensor product. This
+is the Heisenberg group of the bilinear map `outer`, which stores the tensor first; use
+`StepTwoGroup.of a A`, `StepTwoGroup.level₁` and `StepTwoGroup.level₂` for the order `(a, A)`.
+
+It is not reducible, because its topology comes from the homogeneous norm and not from the product
+topology of the Heisenberg group; see `StepTwoGroup.extensionEquiv` for the comparison. -/
+def StepTwoGroup (d : ℕ) : Type :=
+  (LinearMap.BilinMap.bilinearFactorSet (outerCLM (d := d)).toLinearMap₁₂).Extension
 
 namespace StepTwoGroup
 
-instance : Mul (StepTwoGroup d) :=
-  ⟨fun g h ↦ ⟨g.level₁ + h.level₁, g.level₂ + h.level₂ + outer g.level₁ h.level₁⟩⟩
+instance : Group (StepTwoGroup d) :=
+  inferInstanceAs (Group
+    (LinearMap.BilinMap.bilinearFactorSet (outerCLM (d := d)).toLinearMap₁₂).Extension)
 
-instance : One (StepTwoGroup d) := ⟨⟨0, 0⟩⟩
+/-- The element `(a, A)` with first level `a` and second level `A`. -/
+def of (a : Vec d) (A : Ten2 d) : StepTwoGroup d := ⟨ofAdd A, ofAdd a⟩
 
-instance : Inv (StepTwoGroup d) := ⟨fun g ↦ ⟨-g.level₁, -g.level₂ + outer g.level₁ g.level₁⟩⟩
+/-- The first level, a vector. -/
+def level₁ (g : StepTwoGroup d) : Vec d := (FactorSet.Extension.right g).toAdd
+
+/-- The second level, a tensor. -/
+def level₂ (g : StepTwoGroup d) : Ten2 d := (FactorSet.Extension.left g).toAdd
+
+@[simp] theorem level₁_of (a : Vec d) (A : Ten2 d) : (of a A).level₁ = a := (rfl)
+
+@[simp] theorem level₂_of (a : Vec d) (A : Ten2 d) : (of a A).level₂ = A := (rfl)
+
+@[simp] theorem of_level₁_level₂ (g : StepTwoGroup d) : of g.level₁ g.level₂ = g := (rfl)
+
+@[ext]
+theorem ext {g h : StepTwoGroup d} (h₁ : g.level₁ = h.level₁) (h₂ : g.level₂ = h.level₂) :
+    g = h := by
+  rw [← of_level₁_level₂ g, h₁, h₂, of_level₁_level₂]
+
+@[simp] theorem of_inj {a b : Vec d} {A B : Ten2 d} : of a A = of b B ↔ a = b ∧ A = B := by
+  simp [StepTwoGroup.ext_iff]
 
 @[simp] theorem level₁_mul (g h : StepTwoGroup d) : (g * h).level₁ = g.level₁ + h.level₁ := (rfl)
 
 @[simp] theorem level₂_mul (g h : StepTwoGroup d) :
-    (g * h).level₂ = g.level₂ + h.level₂ + outer g.level₁ h.level₁ := (rfl)
+    (g * h).level₂ = g.level₂ + h.level₂ + outer g.level₁ h.level₁ :=
+  HeisenbergGroup.Bilinear.bilinearExtension_toAdd_mul_left.trans
+    (congrArg (g.level₂ + h.level₂ + ·) (outerCLM_apply g.level₁ h.level₁))
 
 @[simp] theorem level₁_one : (1 : StepTwoGroup d).level₁ = 0 := (rfl)
 
@@ -96,17 +126,9 @@ instance : Inv (StepTwoGroup d) := ⟨fun g ↦ ⟨-g.level₁, -g.level₂ + ou
 @[simp] theorem level₁_inv (g : StepTwoGroup d) : g⁻¹.level₁ = -g.level₁ := (rfl)
 
 @[simp] theorem level₂_inv (g : StepTwoGroup d) :
-    g⁻¹.level₂ = -g.level₂ + outer g.level₁ g.level₁ := (rfl)
-
-instance : Group (StepTwoGroup d) where
-  mul_assoc g h k := by
-    ext1
-    · simp [add_assoc]
-    · simp only [level₁_mul, level₂_mul, outer_add_left, outer_add_right]
-      abel
-  one_mul g := by ext1 <;> simp
-  mul_one g := by ext1 <;> simp
-  inv_mul_cancel g := by ext1 <;> simp
+    g⁻¹.level₂ = -g.level₂ + outer g.level₁ g.level₁ :=
+  (congrArg level₂ (HeisenbergGroup.Bilinear.bilinearExtension_inv (p := g))).trans
+    (congrArg (-g.level₂ + ·) (outerCLM_apply g.level₁ g.level₁))
 
 /-- The second level of the increment `g⁻¹ * h`. -/
 theorem level₂_inv_mul (g h : StepTwoGroup d) :
@@ -166,7 +188,9 @@ theorem homogeneousNorm_apply (g : StepTwoGroup d) : homogeneousNorm d g = ‖g�
 
 /-- The homogeneous norm of `(a, A)` is `max ‖a‖ (max √‖A‖ √‖-A + a ⊗ a‖)`. -/
 theorem norm_def (g : StepTwoGroup d) :
-    ‖g‖ = max ‖g.level₁‖ (max √‖g.level₂‖ √‖-g.level₂ + outer g.level₁ g.level₁‖) := (rfl)
+    ‖g‖ = max ‖g.level₁‖ (max √‖g.level₂‖ √‖-g.level₂ + outer g.level₁ g.level₁‖) := by
+  rw [← level₂_inv]
+  rfl
 
 /-- The first level is bounded by the homogeneous norm. -/
 theorem norm_level₁_le (g : StepTwoGroup d) : ‖g.level₁‖ ≤ ‖g‖ := le_max_left _ _
@@ -233,7 +257,7 @@ theorem continuous_level₂ : Continuous (level₂ : StepTwoGroup d → Ten2 d) 
   abel
 
 /-- The pair `(a, A)` depends continuously on `a` and `A`. -/
-theorem continuous_mk : Continuous fun p : Vec d × Ten2 d ↦ (⟨p.1, p.2⟩ : StepTwoGroup d) := by
+theorem continuous_of : Continuous fun p : Vec d × Ten2 d ↦ of p.1 p.2 := by
   refine continuous_iff_continuousAt.2 fun p ↦ tendsto_iff_dist_tendsto_zero.2 ?_
   have h : Continuous fun q : Vec d × Ten2 d ↦
       ‖q.1 - p.1‖ + √‖q.2 - p.2 - outer p.1 (q.1 - p.1)‖ :=
@@ -243,32 +267,43 @@ theorem continuous_mk : Continuous fun p : Vec d × Ten2 d ↦ (⟨p.1, p.2⟩ :
   refine squeeze_zero (fun _ ↦ dist_nonneg) (fun q ↦ ?_) (by simpa using h.tendsto p)
   rw [dist_comm, dist_eq_norm_inv_mul]
   refine (norm_le_add_sqrt _).trans_eq ?_
-  rw [level₂_inv_mul, level₁_mul, level₁_inv, neg_add_eq_sub]
+  simp only [level₂_inv_mul, level₁_mul, level₁_inv, level₁_of, level₂_of, neg_add_eq_sub]
+
+/-- The step-2 group is isomorphic, as a topological group, to the Heisenberg group of the bilinear
+map `outer`: the homogeneous distance induces the product topology. -/
+def extensionEquiv (d : ℕ) : StepTwoGroup d ≃ₜ*
+    (LinearMap.BilinMap.bilinearFactorSet (outerCLM (d := d)).toLinearMap₁₂).Extension where
+  toMulEquiv := MulEquiv.refl _
+  continuous_toFun := FactorSet.Extension.isInducing_leftRight.continuous_iff.2
+    ((continuous_ofAdd.comp continuous_level₂).prodMk (continuous_ofAdd.comp continuous_level₁))
+  continuous_invFun := continuous_of.comp
+    ((continuous_toAdd.comp FactorSet.Extension.continuous_right).prodMk
+      (continuous_toAdd.comp FactorSet.Extension.continuous_left))
+
+@[simp]
+theorem extensionEquiv_apply (g : StepTwoGroup d) :
+    extensionEquiv d g = ⟨ofAdd g.level₂, ofAdd g.level₁⟩ := (rfl)
+
+@[simp]
+theorem extensionEquiv_symm_apply
+    (p : (LinearMap.BilinMap.bilinearFactorSet (outerCLM (d := d)).toLinearMap₁₂).Extension) :
+    (extensionEquiv d).symm p = of p.right.toAdd p.left.toAdd := (rfl)
 
 /-- Multiplication and inversion are continuous for the homogeneous distance. This is not automatic,
 since the distance is invariant under left translations only. -/
-instance : IsTopologicalGroup (StepTwoGroup d) where
-  continuous_mul := by
-    have h : Continuous fun p : StepTwoGroup d × StepTwoGroup d ↦
-        (p.1.level₁ + p.2.level₁, p.1.level₂ + p.2.level₂ + outer p.1.level₁ p.2.level₁) :=
-      (by fun_prop : Continuous _).prodMk (.add (by fun_prop)
-        (continuous_outer.comp (.prodMk (by fun_prop) (by fun_prop))))
-    exact continuous_mk.comp h
-  continuous_inv := by
-    have h : Continuous fun g : StepTwoGroup d ↦
-        (-g.level₁, -g.level₂ + outer g.level₁ g.level₁) :=
-      continuous_level₁.neg.prodMk (continuous_level₂.neg.add
-        (continuous_outer.comp (continuous_level₁.prodMk continuous_level₁)))
-    exact continuous_mk.comp h
+instance : IsTopologicalGroup (StepTwoGroup d) :=
+  have := LinearMap.BilinMap.isTopologicalGroup_extension_bilinearFactorSet
+    (B := (outerCLM (d := d)).toLinearMap₁₂) (by simpa using continuous_outer)
+  (extensionEquiv d).toHomeomorph.isInducing.isTopologicalGroup (extensionEquiv d)
 
 /-- The group is homeomorphic to the product of its two levels. -/
 def homeomorphProd (d : ℕ) : StepTwoGroup d ≃ₜ Vec d × Ten2 d where
   toFun g := (g.level₁, g.level₂)
-  invFun p := ⟨p.1, p.2⟩
+  invFun p := of p.1 p.2
   left_inv _ := rfl
   right_inv _ := rfl
   continuous_toFun := by fun_prop
-  continuous_invFun := continuous_mk
+  continuous_invFun := continuous_of
 
 @[simp]
 theorem homeomorphProd_apply (g : StepTwoGroup d) :
@@ -276,7 +311,7 @@ theorem homeomorphProd_apply (g : StepTwoGroup d) :
 
 @[simp]
 theorem homeomorphProd_symm_apply (p : Vec d × Ten2 d) :
-    (homeomorphProd d).symm p = ⟨p.1, p.2⟩ := (rfl)
+    (homeomorphProd d).symm p = of p.1 p.2 := (rfl)
 
 /-- Closed balls of the homogeneous distance are compact; in particular it is complete. -/
 instance : ProperSpace (StepTwoGroup d) := by
@@ -296,11 +331,11 @@ end StepTwoGroup
 /-- The path `t ↦ (X t, XX 0 t + X 0 ⊗ (X t - X 0))` in the step-2 group associated with a path
 `X` and a second level `XX`: the increment `(X t - X 0, XX 0 t)` started from `(X 0, 0)`. -/
 def stepTwoPath (X : ℝ → Vec d) (XX : ℝ → ℝ → Ten2 d) (t : ℝ) : StepTwoGroup d :=
-  ⟨X t, XX 0 t + outer (X 0) (X t - X 0)⟩
+  .of (X t) (XX 0 t + outer (X 0) (X t - X 0))
 
 /-- `stepTwoPath X XX t` unfolded. -/
 theorem stepTwoPath_def (X : ℝ → Vec d) (XX : ℝ → ℝ → Ten2 d) (t : ℝ) :
-    stepTwoPath X XX t = ⟨X t, XX 0 t + outer (X 0) (X t - X 0)⟩ := (rfl)
+    stepTwoPath X XX t = .of (X t) (XX 0 t + outer (X 0) (X t - X 0)) := (rfl)
 
 @[simp]
 theorem level₁_stepTwoPath (X : ℝ → Vec d) (XX : ℝ → ℝ → Ten2 d) (t : ℝ) :
@@ -314,7 +349,7 @@ theorem level₂_stepTwoPath (X : ℝ → Vec d) (XX : ℝ → ℝ → Ten2 d) (
 between `s` and `t` is `(X t - X s, XX s t)`. -/
 theorem inv_stepTwoPath_mul_stepTwoPath {X : ℝ → Vec d} {XX : ℝ → ℝ → Ten2 d} {s t : ℝ}
     (h : XX 0 t = XX 0 s + XX s t + outer (X s - X 0) (X t - X s)) :
-    (stepTwoPath X XX s)⁻¹ * stepTwoPath X XX t = ⟨X t - X s, XX s t⟩ := by
+    (stepTwoPath X XX s)⁻¹ * stepTwoPath X XX t = .of (X t - X s) (XX s t) := by
   ext1
   · simp [sub_eq_neg_add]
   · rw [StepTwoGroup.level₂_inv_mul]
@@ -359,7 +394,7 @@ theorem isHolderRoughPath_iff_stepTwoPath {X : ℝ → Vec d} {XX : ℝ → ℝ 
   have hinc (hchen : ∀ s ∈ Icc 0 T, ∀ u ∈ Icc 0 T, ∀ t ∈ Icc 0 T,
       XX s t = XX s u + XX u t + outer (X u - X s) (X t - X u)) {s t : ℝ} (hs : s ∈ Icc 0 T)
       (ht : t ∈ Icc 0 T) :
-      (stepTwoPath X XX s)⁻¹ * stepTwoPath X XX t = ⟨X t - X s, XX s t⟩ :=
+      (stepTwoPath X XX s)⁻¹ * stepTwoPath X XX t = .of (X t - X s) (XX s t) :=
     inv_stepTwoPath_mul_stepTwoPath (hchen 0 ⟨le_rfl, hs.1.trans hs.2⟩ s hs t ht)
   constructor
   · intro h
@@ -375,6 +410,7 @@ theorem isHolderRoughPath_iff_stepTwoPath {X : ℝ → Vec d} {XX : ℝ → ℝ 
     have h := isHolderRoughPath_of_dist_le hC
     refine ⟨hchen, h.holder, ?_⟩
     obtain ⟨C', hC'⟩ := h.holder₂
-    exact ⟨C', fun s hs t ht ↦ by simpa only [hinc hchen hs ht] using hC' s hs t ht⟩
+    exact ⟨C', fun s hs t ht ↦ by
+      simpa only [hinc hchen hs ht, StepTwoGroup.level₂_of] using hC' s hs t ht⟩
 
 end TauCeti

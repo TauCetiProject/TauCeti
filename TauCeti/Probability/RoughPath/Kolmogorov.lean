@@ -66,7 +66,8 @@ private theorem lintegral_edist_stepTwoPath_le (hq : 0 ≤ q)
         refine lintegral_mono_ae ?_
         filter_upwards [hchen] with ω hω
         rw [eDist_eq_eNorm_inv_mul, inv_stepTwoPath_mul_stepTwoPath (X := (X · ω)) hω]
-        exact StepTwoGroup.enorm_rpow_le hq _
+        simpa only [StepTwoGroup.level₁_of, StepTwoGroup.level₂_of] using
+          StepTwoGroup.enorm_rpow_le hq (.of (X t ω - X s ω) (XX s t ω))
     _ = 2 ^ q * (∫⁻ ω, ‖X t ω - X s ω‖ₑ ^ q ∂P + ∫⁻ ω, ‖XX s t ω‖ₑ ^ (q / 2) ∂P) := by
         rw [lintegral_const_mul' _ _ (ENNReal.rpow_ne_top_of_nonneg hq (by simp)),
           lintegral_add_left' (hXm.eNorm.pow_const q)]
@@ -104,7 +105,7 @@ theorem isAEKolmogorovProcess_stepTwoPath (hq : 0 < q) (hβ : 0 < β) (hT : 0 �
     have h := (hXXm _ (hmem t)).add (continuous_outer.measurable.comp_aemeasurable
       ((hXm 0 h0).prodMk ((hXm _ (hmem t)).sub (hXm 0 h0))))
     simp only [stepTwoPath_def]
-    exact StepTwoGroup.continuous_mk.measurable.comp_aemeasurable ((hXm _ (hmem t)).prodMk h)
+    exact StepTwoGroup.continuous_of.measurable.comp_aemeasurable ((hXm _ (hmem t)).prodMk h)
   refine ⟨fun t ↦ (hm t).mk _, .mk_of_secondCountableTopology (fun t ↦ (hm t).measurable_mk)
     (fun s t ↦ ?_) hq (by positivity), fun t ↦ (hm t).ae_eq_mk⟩
   wlog hst : s ≤ t generalizing s t
@@ -186,7 +187,7 @@ theorem exists_modification_isHolderRoughPath (hq : 0 < q) (hβ : 1 / q < β)
   · filter_upwards [hZ' t ht] with ω hω
     rw [hω, level₁_stepTwoPath]
   · filter_upwards [hZ' s hs, hZ' t ht, hchen 0 h0 s hs t ht] with ω h₁ h₂ h₃
-    rw [h₁, h₂, inv_stepTwoPath_mul_stepTwoPath (X := (X · ω)) h₃]
+    rw [h₁, h₂, inv_stepTwoPath_mul_stepTwoPath (X := (X · ω)) h₃, StepTwoGroup.level₂_of]
   · have hαq : ((α.toNNReal : ℝ≥0) : ℝ) < (β * q - 1) / q := by
       rwa [Real.coe_toNNReal α hα, sub_div, mul_div_cancel_right₀ _ hq.ne']
     obtain ⟨K, hK⟩ := hZh ω α.toNNReal hαq T.toNNReal
