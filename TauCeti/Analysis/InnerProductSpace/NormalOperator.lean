@@ -19,7 +19,6 @@ import TauCeti.Analysis.InnerProductSpace.Spectral.Commuting
 import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.LinearAlgebra.Charpoly.Roots
 import TauCeti.LinearAlgebra.Eigenspace.KernelChain
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Intertwining
 
 /-!
 # Spectral theorems for commuting normal operators
@@ -84,9 +83,7 @@ orthogonal complement of all of them is invariant under `T`. Over `ℂ`, the eig
 * `IsStarNormal.isStarNormal_sub_sum_smul_starProjection_eigenspace`: subtracting finitely many
   terms `μ • P μ`, with `P μ` the projection onto the eigenspace at `μ`, from a normal bounded
   operator leaves a normal operator, each of whose nonzero eigenvalues is an omitted eigenvalue
-  (`IsStarNormal.hasEigenvalue_of_hasEigenvalue_sub_sum_smul_starProjection_eigenspace`). For any
-  bounded operator, normal or not, the norm of such a remainder bounds every omitted eigenvalue in
-  absolute value (`ContinuousLinearMap.norm_le_norm_sub_sum_smul_starProjection_eigenspace`).
+  (`IsStarNormal.hasEigenvalue_of_hasEigenvalue_sub_sum_smul_starProjection_eigenspace`).
 
 ## References
 
@@ -98,7 +95,7 @@ public section
 
 namespace ContinuousLinearMap
 
-open Module.End Polynomial Submodule
+open Module.End Submodule
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
 
@@ -110,62 +107,6 @@ theorem mul_starProjection_eigenspace (T : E →L[𝕜] E) (μ : 𝕜)
       μ • (eigenspace (T : Module.End 𝕜 E) μ).starProjection := by
   ext x
   exact mem_eigenspace_iff.1 ((eigenspace (T : Module.End 𝕜 E) μ).starProjection_apply_mem x)
-
-/-- An eigenvalue `ν` of a bounded operator `T` outside a finite set `F` is bounded in absolute
-value by the norm of `T - ∑ μ ∈ F, μ • P μ`, where `P μ` is the orthogonal projection onto the
-eigenspace of `T` at `μ`. `T` need not be normal. -/
-theorem norm_le_norm_sub_sum_smul_starProjection_eigenspace (T : E →L[𝕜] E)
-    [∀ μ, (eigenspace (T : Module.End 𝕜 E) μ).HasOrthogonalProjection] {F : Finset 𝕜} {ν : 𝕜}
-    (hν : HasEigenvalue (T : Module.End 𝕜 E) ν) (hνF : ν ∉ F) :
-    ‖ν‖ ≤ ‖T - ∑ μ ∈ F, μ • (eigenspace (T : Module.End 𝕜 E) μ).starProjection‖ := by
-  rcases eq_or_ne ν 0 with rfl | hν0
-  · simp
-  set S := T - ∑ μ ∈ F, μ • (eigenspace (T : Module.End 𝕜 E) μ).starProjection with hS
-  -- `K = ker p(T)` with `p = ∏ μ ∈ F, (X - μ)` is closed, it contains the eigenspaces at
-  -- `μ ∈ F`, it is invariant under `T` and hence under `S`, and it contains no eigenvector at `ν`.
-  set p : 𝕜[X] := ∏ μ ∈ F, (X - C μ)
-  set A : E →L[𝕜] E := aeval T p
-  have hA {x : E} {μ : 𝕜} (hx : T x = μ • x) : A x = p.eval μ • x :=
-    (LinearMap.congr_fun (toLinearMap_aeval T p) x).trans (aeval_apply_of_mem_apply_eq_smul hx)
-  set K : Submodule 𝕜 E := LinearMap.ker (A : E →ₗ[𝕜] E)
-  have hTK {x : E} (hx : x ∈ K) : T x ∈ K := by
-    have : A * T = T * A := by
-      simpa only [map_mul, aeval_X] using congrArg (aeval T) (mul_comm p X)
-    rw [LinearMap.mem_ker, coe_coe] at hx ⊢
-    rw [← mul_apply_eq_comp, this, mul_apply_eq_comp, hx, map_zero]
-  have hPK (x : E) : (∑ μ ∈ F, μ • (eigenspace (T : Module.End 𝕜 E) μ).starProjection) x ∈ K := by
-    rw [sum_apply]
-    refine K.sum_mem fun μ hμ ↦ ?_
-    rw [smul_apply]
-    refine K.smul_mem μ ?_
-    have hmem := (eigenspace (T : Module.End 𝕜 E) μ).starProjection_apply_mem x
-    rw [LinearMap.mem_ker, coe_coe, hA (mem_eigenspace_iff.1 hmem), eval_prod,
-      Finset.prod_eq_zero hμ (by simp), zero_smul]
-  obtain ⟨v, hv⟩ := hν.exists_hasEigenvector
-  have hTv : T v = ν • v := mem_eigenspace_iff.1 hv.1
-  have hvK : v ∉ K := by
-    rw [LinearMap.mem_ker, coe_coe, hA hTv, smul_eq_zero, not_or, eval_prod]
-    refine ⟨Finset.prod_ne_zero_iff.2 fun μ hμ h0 ↦ hνF ?_, hv.2⟩
-    rw [eval_sub, eval_X, eval_C, sub_eq_zero] at h0
-    exact h0 ▸ hμ
-  -- With `d` the distance from `v` to `K`, `S (v - k) ∈ ν • v + K` gives `‖ν‖ d ≤ ‖S‖ ‖v - k‖`
-  -- for every `k ∈ K`.
-  have hd : 0 < Metric.infDist v (K : Set E) :=
-    (A.isClosed_ker.notMem_iff_infDist_pos ⟨0, K.zero_mem⟩).1 hvK
-  refine le_of_mul_le_mul_right ?_ hd
-  conv_rhs => rw [Metric.infDist_eq_iInf, Real.mul_iInf_of_nonneg (norm_nonneg _)]
-  refine le_ciInf fun ⟨k, hk⟩ ↦ ?_
-  have hj : ν • v - S (v - k) ∈ K := by
-    rw [map_sub, sub_sub_eq_add_sub, add_sub_right_comm, hS, sub_apply, hTv, sub_sub_cancel]
-    exact K.add_mem (hPK v) (K.sub_mem (hTK hk) (hPK k))
-  calc ‖ν‖ * Metric.infDist v (K : Set E)
-      ≤ ‖ν‖ * dist v (ν⁻¹ • (ν • v - S (v - k))) :=
-        mul_le_mul_of_nonneg_left (Metric.infDist_le_dist_of_mem (K.smul_mem _ hj)) (norm_nonneg _)
-    _ = ‖S (v - k)‖ := by
-        rw [dist_eq_norm, ← norm_smul, smul_sub, smul_inv_smul₀ hν0, sub_sub_cancel]
-    _ ≤ ‖S‖ * dist v k := by
-        rw [dist_eq_norm]
-        exact le_opNorm _ _
 
 end ContinuousLinearMap
 
