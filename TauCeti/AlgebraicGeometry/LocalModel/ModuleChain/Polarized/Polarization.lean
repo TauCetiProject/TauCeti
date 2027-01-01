@@ -290,6 +290,16 @@ theorem baseChange_pairing_tmul_tmul (ψ : D.Polarization P L) (S : Type v) [Com
   -- The tensors lie in the modules of `P.baseChange S` by definition (`baseChange_obj`).
   LinearMap.baseChange₂_tmul_tmul ..
 
+/-- The extension of scalars of a polarization on the vectors `1 ⊗ m`. -/
+@[simp]
+theorem baseChange_pairing_toBaseChange (ψ : D.Polarization P L) (S : Type v) [CommRing S]
+    [Algebra O S] [Algebra R S] [IsScalarTower O R S] (Λ : D.Lattice) (m : P.obj Λ)
+    (n : P.obj (D.dual Λ)) :
+    (ψ.baseChange S).pairing Λ (P.toBaseChange S Λ m) (P.toBaseChange S (D.dual Λ) n) =
+      1 ⊗ₜ[R] ψ.pairing Λ m n := by
+  rw [ELDatum.PeriodicSystem.toBaseChange_apply, ELDatum.PeriodicSystem.toBaseChange_apply,
+    baseChange_pairing_tmul_tmul, mul_one]
+
 end BaseChange
 
 end Polarization

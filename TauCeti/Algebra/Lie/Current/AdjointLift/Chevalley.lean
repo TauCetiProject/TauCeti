@@ -5,13 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.IsPerfect
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Adjoint.Exponential
 public import TauCeti.Algebra.Lie.Current.AdjointLift.Basic
 public import TauCeti.Algebra.Lie.Current.CompletedModules.CentralCharacter.Twist
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Adjoint.Perfect
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Semilocal
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Points
 import TauCeti.Algebra.Lie.Current.AdjointLift.Center
 import TauCeti.Algebra.Subalgebra.Center.Basic
+import TauCeti.RingTheory.HahnSeries.TensorProduct
 
 /-!
 # Loops of simply connected Chevalley groups fix the centre of the completed enveloping algebra
@@ -33,7 +36,9 @@ loops.
 
 The preservation of invariant forms does not need a field. For every commutative ring `K` and every
 commutative `K`-algebra `S` containing `ℚ`, all loops in `G(S⸨t⸩)` preserve the invariant forms on
-the Lie algebra over `K` (`TauCeti.DynkinType.ChevalleyDatum.adjointFormStabilizer_eq_top`).
+the Lie algebra over `K` (`TauCeti.DynkinType.ChevalleyDatum.adjointFormStabilizer_eq_top`). If `K`
+is a field of characteristic zero and `S` is a finite-dimensional commutative `K`-algebra, they form
+a perfect group.
 
 Consequently `G(K⸨t⸩)` preserves every character `χ` of the centre of `Û` and acts coherently on the
 discrete `Û`-modules, and on the smooth `U`-modules, with central character `χ`. The equivalence
@@ -51,6 +56,9 @@ algebras, are treated in `TauCeti.Algebra.Lie.Current.AdjointLift.SpecialLinear`
 
 ## Main results
 
+* `TauCeti.CurrentAlgebra.isPerfect_adjointFormStabilizer_chevalley`: the loops of `G` with
+  coefficients in a finite-dimensional commutative algebra over a field of characteristic zero form
+  a perfect group.
 * `TauCeti.CurrentAlgebra.completedEnvelopingAut_chevalley_apply_eq_self_of_mem_center`: every loop
   of `G` fixes the centre of `Û` pointwise.
 * `TauCeti.CurrentAlgebra.comp_centerCongr_completedEnvelopingAut_chevalley_symm`: every loop of `G`
@@ -139,11 +147,28 @@ theorem adjointFormStabilizerMap_chevalleyLoopEquiv {T : Type*} [CommRing T] [Al
 
 end Coefficients
 
-/-! ### Loops over a field fix the centre -/
-
 variable {K : Type u} [Field K] [CharZero K]
   {Φ : LinearMap.BilinForm K
     (Module.Dual K (Bialgebra.CotangentSpace K (K ⊗[ℤ] D.coordinateHopfAlgebra)))}
+
+include hD in
+/-- **The group of loops of `G` is perfect**, for loops with coefficients in a finite-dimensional
+commutative algebra `S` over a field `K` of characteristic zero. -/
+theorem isPerfect_adjointFormStabilizer_chevalley (S : Type*) [CommRing S] [Algebra K S]
+    [Module.Finite K S] (hΦ : Φ.lieInvariant
+      (Module.Dual K (Bialgebra.CotangentSpace K (K ⊗[ℤ] D.coordinateHopfAlgebra)))) :
+    Group.IsPerfect (Derivation.adjointFormStabilizer S⸨X⸩ Φ) := by
+  let : Algebra ℚ S := Algebra.compHom S (algebraMap ℚ K)
+  have := HahnSeries.isArtinianRing_of_finite ℤ S K
+  have hu {k : K} (hk : k ≠ 0) : IsUnit (algebraMap K S⸨X⸩ k) := hk.isUnit.map _
+  -- The unit `2` of `S⸨t⸩` has `2 ^ 2 - 1 = 3`.
+  have := D.isPerfect_points_of_finite_maximalSpectrum S⸨X⸩ hD (s := (hu two_ne_zero).unit)
+    (by rw [IsUnit.unit_spec, ← map_pow, ← map_one (algebraMap K S⸨X⸩), ← map_sub]
+        exact hu (by norm_num))
+  exact .ofSurjective (f := (chevalleyLoopEquiv hD S hΦ).toMonoidHom)
+    (chevalleyLoopEquiv hD S hΦ).surjective
+
+/-! ### Loops over a field fix the centre -/
 
 include hD in
 /-- **Every loop of `G` fixes the centre of the completed enveloping algebra pointwise**, for
