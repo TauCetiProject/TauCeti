@@ -244,7 +244,8 @@ instance instMonoidalCategory : MonoidalCategory (FiniteProjectiveModule.{v} R) 
   triangle _ _ := by ext x; simp
 
 -- `simp` needs this form: `LinearEquiv.prodComm_apply` is about `X × Y`, and does not match at the
--- underlying module of `X ⊗ Y`.
+-- underlying module of `X ⊗ Y`. Below, `↓` applies it before `hom_isoMk_hom` rewrites the braiding
+-- to `LinearEquiv.prodComm`.
 private theorem isoMk_prodComm_hom_apply (X Y : FiniteProjectiveModule.{v} R) (x : X × Y) :
     (isoMk (.prodComm R X Y) : X ⊗ Y ≅ Y ⊗ X).hom x = x.swap :=
   (isoMk_hom_apply _ _).trans <| LinearEquiv.prodComm_apply _ _ _ x
@@ -252,11 +253,11 @@ private theorem isoMk_prodComm_hom_apply (X Y : FiniteProjectiveModule.{v} R) (x
 /-- The direct sum is symmetric monoidal, with braiding exchanging the two summands. -/
 instance instSymmetricCategory : SymmetricCategory (FiniteProjectiveModule.{v} R) where
   braiding X Y := isoMk (.prodComm R X Y)
-  braiding_naturality_right _ _ _ _ := by ext x; simp [isoMk_prodComm_hom_apply, -hom_isoMk_hom]
-  braiding_naturality_left _ _ := by ext x; simp [isoMk_prodComm_hom_apply, -hom_isoMk_hom]
-  hexagon_forward _ _ _ := by ext x; simp [isoMk_prodComm_hom_apply, -hom_isoMk_hom]
-  hexagon_reverse _ _ _ := by ext x; simp [isoMk_prodComm_hom_apply, -hom_isoMk_hom]
-  symmetry _ _ := by ext x; simp [isoMk_prodComm_hom_apply, -hom_isoMk_hom]
+  braiding_naturality_right _ _ _ _ := by ext x; simp [↓isoMk_prodComm_hom_apply]
+  braiding_naturality_left _ _ := by ext x; simp [↓isoMk_prodComm_hom_apply]
+  hexagon_forward _ _ _ := by ext x; simp [↓isoMk_prodComm_hom_apply]
+  hexagon_reverse _ _ _ := by ext x; simp [↓isoMk_prodComm_hom_apply]
+  symmetry _ _ := by ext x; simp [↓isoMk_prodComm_hom_apply]
 
 @[simp]
 theorem braiding_hom_apply (X Y : FiniteProjectiveModule.{v} R) (x : X × Y) :

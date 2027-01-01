@@ -262,6 +262,18 @@ private theorem isoMk_polarizationFormProd_hom_apply_snd
 
 end Tensorator
 
+/-- Two isometries to a hyperbolic module `P × P^∨` are equal if the components of their values in
+`P` are equal and the components in `P^∨` are equal as functions on `P`. -/
+private theorem hom_hyperbolic_ext {X : SymplecticModule.{u} R} {P : FiniteProjectiveModule.{u} R}
+    {f g : X ⟶ (hyperbolic R).obj P} (h₁ : ∀ x, (f x).1 = (g x).1)
+    (h₂ : ∀ x y, (f x).2 y = (g x).2 y) : f = g :=
+  hom_ext fun x ↦ Prod.ext (h₁ x) (LinearMap.ext (h₂ x))
+
+-- `hom_isoMk_hom` would rewrite the isometry to `polarizationFormProd` before the two lemmas on its
+-- components apply.
+attribute [-simp] hom_isoMk_hom in
+attribute [local simp] isoMk_polarizationFormProd_hom_apply_fst
+  isoMk_polarizationFormProd_hom_apply_snd in
 /-- The hyperbolic module of a direct sum is the orthogonal sum of the hyperbolic modules. -/
 noncomputable instance : (hyperbolic R).Monoidal :=
   Functor.CoreMonoidal.toMonoidal
@@ -271,31 +283,11 @@ noncomputable instance : (hyperbolic R).Monoidal :=
           map_app' _ _ := (polarizationForm_apply _ _).trans (sub_self 0) }
       μIso P Q := isoMk (X := (hyperbolic R).obj P ⊗ (hyperbolic R).obj Q)
         (Y := (hyperbolic R).obj (P ⊗ Q)) (polarizationFormProd R P Q)
-      μIso_hom_natural_left _ _ := by
-        ext x
-        exact Prod.ext (by simp [-hom_isoMk_hom, isoMk_polarizationFormProd_hom_apply_fst])
-          (LinearMap.ext fun y ↦ by
-            simp [-hom_isoMk_hom, isoMk_polarizationFormProd_hom_apply_snd])
-      μIso_hom_natural_right _ _ := by
-        ext x
-        exact Prod.ext (by simp [-hom_isoMk_hom, isoMk_polarizationFormProd_hom_apply_fst])
-          (LinearMap.ext fun y ↦ by
-            simp [-hom_isoMk_hom, isoMk_polarizationFormProd_hom_apply_snd])
-      associativity _ _ _ := by
-        ext x
-        exact Prod.ext (by simp [-hom_isoMk_hom, isoMk_polarizationFormProd_hom_apply_fst])
-          (LinearMap.ext fun y ↦ by
-            simp [-hom_isoMk_hom, isoMk_polarizationFormProd_hom_apply_snd, add_assoc])
-      left_unitality _ := by
-        ext x
-        exact Prod.ext (by simp [-hom_isoMk_hom, isoMk_polarizationFormProd_hom_apply_fst])
-          (LinearMap.ext fun y ↦ by
-            simp [-hom_isoMk_hom, isoMk_polarizationFormProd_hom_apply_snd])
-      right_unitality _ := by
-        ext x
-        exact Prod.ext (by simp [-hom_isoMk_hom, isoMk_polarizationFormProd_hom_apply_fst])
-          (LinearMap.ext fun y ↦ by
-            simp [-hom_isoMk_hom, isoMk_polarizationFormProd_hom_apply_snd]) }
+      μIso_hom_natural_left _ _ := by apply hom_hyperbolic_ext <;> simp
+      μIso_hom_natural_right _ _ := by apply hom_hyperbolic_ext <;> simp
+      associativity _ _ _ := by apply hom_hyperbolic_ext <;> simp [add_assoc]
+      left_unitality _ := by apply hom_hyperbolic_ext <;> simp
+      right_unitality _ := by apply hom_hyperbolic_ext <;> simp }
 
 @[simp]
 theorem hyperbolic_μ_apply (P Q : FiniteProjectiveModule.{u} R)
@@ -313,8 +305,7 @@ theorem hyperbolic_δ_apply (P Q : FiniteProjectiveModule.{u} R) (x : (P × Q) �
 
 noncomputable instance : (hyperbolic R).Braided where
   braided _ _ := by
-    ext x
-    refine Prod.ext (by simp) (LinearMap.ext fun y ↦ ?_)
+    refine hom_hyperbolic_ext (by simp) fun x y ↦ ?_
     simp only [ConcreteCategory.comp_apply, braiding_hom_apply, hyperbolic_map_apply,
       hyperbolic_μ_apply, LinearEquiv.dualMap_apply]
     rw [LinearMap.coprod_apply, LinearMap.coprod_apply]
