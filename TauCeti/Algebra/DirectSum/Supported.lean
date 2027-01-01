@@ -9,6 +9,7 @@ public import Mathlib.Algebra.DirectSum.Decomposition
 public import Mathlib.Algebra.GradedMonoid
 public import TauCeti.Algebra.DirectSum.HomogeneousExtend
 public import TauCeti.Algebra.Module.Filtration.Basic
+import Mathlib.Algebra.BigOperators.Group.Finset.Indicator
 import TauCeti.Algebra.DirectSum.Internal
 
 /-!
@@ -201,20 +202,15 @@ of the projections. -/
 theorem supportedProj_iUnion {κ : Type*} [Fintype κ] {s : κ → Set ι}
     (hs : Pairwise (Function.onFun Disjoint s)) (x : M) :
     supportedProj ℳ (⋃ k, s k) x = ∑ k, supportedProj ℳ (s k) x := by
-  induction x using _root_.DirectSum.Decomposition.inductionOn ℳ with
-  | zero => simp
-  | @homogeneous i x =>
-    by_cases hi : ∃ k, i ∈ s k
-    · obtain ⟨k, hk⟩ := hi
-      rw [supportedProj_of_mem x.property (Set.mem_iUnion_of_mem k hk),
-        Finset.sum_eq_single k, supportedProj_of_mem x.property hk]
-      · exact fun l _ hl ↦ supportedProj_of_notMem x.property
-          fun h ↦ Set.disjoint_left.1 (hs hl) h hk
-      · simp
-    · rw [supportedProj_of_notMem x.property (by simpa using hi)]
-      exact (Finset.sum_eq_zero fun k _ ↦
-        supportedProj_of_notMem x.property fun h ↦ hi ⟨k, h⟩).symm
-  | add x y hx hy => simp only [map_add, hx, hy, Finset.sum_add_distrib]
+  classical
+  have h (S : Set ι) (i : ι) : (_root_.DirectSum.decompose ℳ (supportedProj ℳ S x) i : M) =
+      S.indicator (fun j ↦ (_root_.DirectSum.decompose ℳ x j : M)) i := by
+    rw [decompose_supportedProj, Set.indicator_apply]
+  refine (_root_.DirectSum.decompose ℳ).injective (_root_.DirectSum.ext fun i ↦ Subtype.ext ?_)
+  rw [_root_.DirectSum.decompose_sum, _root_.DirectSum.sum_apply, Submodule.coe_sum]
+  simp only [h]
+  simpa only [Finset.mem_univ, Set.iUnion_true] using
+    Finset.indicator_biUnion_apply Finset.univ s (fun _ _ _ _ hkl ↦ hs hkl) i
 
 /-- The projection onto the pieces indexed by a union of two disjoint sets is the sum of the two
 projections. -/

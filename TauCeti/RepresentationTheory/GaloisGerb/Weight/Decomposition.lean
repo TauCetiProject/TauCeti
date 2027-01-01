@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.Idempotents.OrthogonalFamily
 public import TauCeti.RepresentationTheory.GaloisGerb.Abelian
 public import TauCeti.RepresentationTheory.GaloisGerb.OrbitProjection
 public import TauCeti.RepresentationTheory.GaloisGerb.Weight.Basic
+import TauCeti.GroupTheory.GroupAction.Orbit.Finsum
 import TauCeti.RepresentationTheory.Basic
 
 /-!
@@ -162,9 +163,10 @@ theorem completeOrthogonalIdempotents_orbitProj :
     (orbitRel.Quotient.orbit_eq_orbit_out _ Quotient.out_eq').symm
   simp only [fun x ↦ V.orbitProj_eq_weightProj x (ρ.apply_mem_orbit_iff x)]
   refine V.completeOrthogonalIdempotents_weightProj _ _ (fun i j hij ↦ ?_) fun x hx ↦ ?_
-  · refine Set.disjoint_left.mpr fun x hi hj ↦ hij (Subtype.ext ?_)
-    simp only [ho, orbitRel.Quotient.mem_orbit] at hi hj
-    exact hi.symm.trans hj
+  · have h := orbitRel.Quotient.pairwiseDisjoint_orbit (V.weightOrbits : Set _)
+      (Finset.mem_coe.mpr i.property) (Finset.mem_coe.mpr j.property)
+      fun h ↦ hij (Subtype.ext h)
+    simpa only [Function.onFun, ho] using h
   · refine ⟨⟨Quotient.mk'' x, (V.mk_mem_weightOrbits_iff x).mpr hx⟩, ?_⟩
     rw [ho]
     exact orbitRel.Quotient.mem_orbit.mpr rfl

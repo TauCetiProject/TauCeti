@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Idempotents.Basic
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import Mathlib.RingTheory.Idempotents
+public import TauCeti.CategoryTheory.Retract.Basic
 
 /-!
 # Summands cut out by a complete orthogonal family of idempotents
@@ -114,36 +115,31 @@ section IsoOfEq
 variable {q : End M} (hq : IsIdempotentElem q) (h : p = q)
 
 /-- The images of two equal idempotents are isomorphic. -/
-noncomputable def imageIsoOfEq : hp.image ≅ hq.image where
-  hom := hp.imageι ≫ hq.imageπ
-  inv := hq.imageι ≫ hp.imageπ
-  hom_inv_id := by subst h; simp
-  inv_hom_id := by subst h; simp
+noncomputable def imageIsoOfEq : hp.image ≅ hq.image :=
+  hp.imageRetract.isoOfIso hq.imageRetract (.refl M) (by simp [h])
 
 /-- The comparison of the images of equal idempotents is compatible with the inclusions. -/
 @[reassoc (attr := simp)]
-theorem imageIsoOfEq_hom_comp_imageι : (hp.imageIsoOfEq hq h).hom ≫ hq.imageι = hp.imageι := by
-  subst h
-  simp [imageIsoOfEq]
+theorem imageIsoOfEq_hom_comp_imageι : (hp.imageIsoOfEq hq h).hom ≫ hq.imageι = hp.imageι :=
+  (hp.imageRetract.isoOfIso_hom_i hq.imageRetract (.refl M) (by simp [h])).trans
+    (Category.comp_id _)
 
 /-- The inverse comparison of the images of equal idempotents is compatible with the inclusions. -/
 @[reassoc (attr := simp)]
-theorem imageIsoOfEq_inv_comp_imageι : (hp.imageIsoOfEq hq h).inv ≫ hp.imageι = hq.imageι := by
-  subst h
-  simp [imageIsoOfEq]
+theorem imageIsoOfEq_inv_comp_imageι : (hp.imageIsoOfEq hq h).inv ≫ hp.imageι = hq.imageι :=
+  (Iso.inv_comp_eq _).mpr (hp.imageIsoOfEq_hom_comp_imageι hq h).symm
 
 /-- The comparison of the images of equal idempotents is compatible with the projections. -/
 @[reassoc (attr := simp)]
-theorem imageπ_comp_imageIsoOfEq_hom : hp.imageπ ≫ (hp.imageIsoOfEq hq h).hom = hq.imageπ := by
-  subst h
-  simp [imageIsoOfEq]
+theorem imageπ_comp_imageIsoOfEq_hom : hp.imageπ ≫ (hp.imageIsoOfEq hq h).hom = hq.imageπ :=
+  (hp.imageRetract.r_isoOfIso_hom hq.imageRetract (.refl M) (by simp [h])).trans
+    (Category.id_comp _)
 
 /-- The inverse comparison of the images of equal idempotents is compatible with the
 projections. -/
 @[reassoc (attr := simp)]
-theorem imageπ_comp_imageIsoOfEq_inv : hq.imageπ ≫ (hp.imageIsoOfEq hq h).inv = hp.imageπ := by
-  subst h
-  simp [imageIsoOfEq]
+theorem imageπ_comp_imageIsoOfEq_inv : hq.imageπ ≫ (hp.imageIsoOfEq hq h).inv = hp.imageπ :=
+  (Iso.comp_inv_eq _).mpr (hp.imageπ_comp_imageIsoOfEq_hom hq h).symm
 
 end IsoOfEq
 
