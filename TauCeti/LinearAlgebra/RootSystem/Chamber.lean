@@ -81,6 +81,8 @@ Weyl-invariant.
 * `RootPairing.exists_mem_dominantChamber_of_finite_weylGroup` and
   `RootPairing.exists_mem_dominantChamber`: every weight is Weyl-conjugate into the closed dominant
   chamber.
+* `RootPairing.iff_exists_weylGroup_smul_eq_of_mem_dominantChamber`: a nonempty Weyl-invariant set of
+  weights with at most one dominant element is a single Weyl orbit.
 * `RootPairing.iUnion_smul_dominantChamber_eq_univ`: the Weyl translates of the closed dominant
   chamber cover the weight space.
 * `RootPairing.ofIdx_smul_notMem_dominantChamber` and
@@ -600,6 +602,20 @@ theorem exists_mem_dominantChamber_of_finite_weylGroup (x : M) :
   rw [hsmul, posCorootSum_reflection P b hi] at hle
   rw [sub_le_self_iff, two_mul, ← two_nsmul] at hle
   exact (nsmul_nonneg_iff (by decide : 2 ≠ 0)).mp hle
+
+omit [CharZero R] in
+variable {P b} in
+/-- **A Weyl-invariant set of weights with at most one dominant element is a single orbit**: if the
+predicate `p` is preserved by the Weyl group, holds at `x`, and holds at most at one dominant
+weight, then it holds exactly on the Weyl orbit of `x`. -/
+theorem iff_exists_weylGroup_smul_eq_of_mem_dominantChamber {p : M → Prop}
+    (hp : ∀ (w : P.weylGroup) (x : M), p x → p (w • x))
+    (huniq : ∀ x ∈ dominantChamber P b, ∀ y ∈ dominantChamber P b, p x → p y → x = y)
+    {x y : M} (hx : p x) : p y ↔ ∃ w : P.weylGroup, w • x = y := by
+  refine ⟨fun hy ↦ ?_, fun ⟨w, hw⟩ ↦ hw ▸ hp w x hx⟩
+  obtain ⟨v, hv⟩ := exists_mem_dominantChamber_of_finite_weylGroup P b x
+  obtain ⟨w, hw⟩ := exists_mem_dominantChamber_of_finite_weylGroup P b y
+  exact ⟨w⁻¹ * v, by rw [mul_smul, inv_smul_eq_iff, huniq _ hv _ hw (hp v x hx) (hp w y hy)]⟩
 
 omit [CharZero R] in
 /-- Every Weyl orbit meets the closed dominant chamber. -/

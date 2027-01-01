@@ -323,18 +323,11 @@ theorem hasRelativePosition_iff_exists_weylGroup_smul_eq {g : WithConv (H →ₐ
     (hμ : HasRelativePosition O (π.cocharacter (P.coweightCocharacter μ)) g) :
     HasRelativePosition O (π.cocharacter (P.coweightCocharacter ν)) g ↔
       ∃ w : P.flip.weylGroup, w • μ = ν := by
-  refine ⟨fun hν ↦ ?_, ?_⟩
-  · have := b.flip.isReduced
-    have := P.flip.finite_weylGroup_of_base b.flip
-    obtain ⟨v, hv⟩ := exists_mem_dominantChamber_of_finite_weylGroup P.flip b.flip μ
-    obtain ⟨w, hw⟩ := exists_mem_dominantChamber_of_finite_weylGroup P.flip b.flip ν
-    refine ⟨w⁻¹ * v, ?_⟩
-    rw [mul_smul, inv_smul_eq_iff]
-    exact eq_of_hasRelativePosition_of_mem_dominantChamber hroots hW hv hw
-      ((hasRelativePosition_coweightCocharacter_smul_iff hW v μ).mpr hμ)
-      ((hasRelativePosition_coweightCocharacter_smul_iff hW w ν).mpr hν)
-  · rintro ⟨w, rfl⟩
-    exact (hasRelativePosition_coweightCocharacter_smul_iff hW w μ).mpr hμ
+  have := b.flip.isReduced
+  have := P.flip.finite_weylGroup_of_base b.flip
+  exact iff_exists_weylGroup_smul_eq_of_mem_dominantChamber (b := b.flip)
+    (fun w y ↦ (hasRelativePosition_coweightCocharacter_smul_iff hW w y).mpr)
+    (fun _ hx _ hy ↦ eq_of_hasRelativePosition_of_mem_dominantChamber hroots hW hx hy) hμ
 
 /-- A point of dominant relative position `μ` has relative position at most `lam` exactly when
 `μ ≤ lam` in the dominance order of the coweights. -/

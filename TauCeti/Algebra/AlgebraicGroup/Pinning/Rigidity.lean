@@ -79,8 +79,7 @@ theorem comapOfIso_injective_of_rootGroups (P : Pinning R L r)
   dsimp only at h
   have := Algebra.Smooth.flat R L
   have : Nontrivial R := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
-  have : Finite ι := BialgHom.finite_index_of_range_root_subset_nontrivialAdjointWeights
-    D.nontrivialAdjointWeights_eq_range_root.ge
+  have := D.finite_index
   have := b.isReduced
   ext1
   refine CommHopfAlgCat.hom_ext (D.bialgHom_ext_of_rootVector b

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
-import Mathlib.LinearAlgebra.FreeModule.PID
 
 /-!
 # Bases of weight vectors for a diagonalizable group
@@ -93,10 +92,8 @@ In particular every finite-dimensional comodule over a field has one. -/
 theorem exists_basis_mem_weightSpace [Module.Finite R V] [Module.IsTorsionFree R V] :
     ∃ (ι : Type (max v w)) (_ : Fintype ι) (b : Basis ι R V) (wt : ι → X),
       ∀ i, b i ∈ weightSpace V π (wt i) := by
-  classical
-  let b := (isInternal_weightSpace V π).collectedBasis fun x ↦
-    Module.Free.chooseBasis R (weightSpace V π x)
-  have := Module.Finite.finite_basis b
-  exact ⟨_, Fintype.ofFinite _, b, Sigma.fst, (isInternal_weightSpace V π).collectedBasis_mem _⟩
+  simp only [weightSpace_eq_comoduleWeightSpace]
+  let : Comodule R (MonoidAlgebra R X) V := Comodule.Corestrict π
+  exact Comodule.exists_basis_mem_weightSpace R X V
 
 end TauCeti.DiagonalizableGroup
