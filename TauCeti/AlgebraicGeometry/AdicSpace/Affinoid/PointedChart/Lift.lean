@@ -13,13 +13,14 @@ import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.TateSeries.Eval
 /-!
 # Lifting field-valued points of étale algebras to affinoid neighbourhoods
 
-Let `(C, C⁺)` be a standard étale algebra over a complete Tate pair `(A, A⁺)`, let `(R, R⁺)` be a
-sheafy pair over `(A, A⁺)`, and let `ε` be a point of `(R, R⁺)` with values in a complete field
-`L` at which the image of `R` generates a dense subfield. An `L`-valued point of `C` over `ε` is a
-zero in `L` of the equations of `C`. It is approximated by a tuple of fractions of elements of `R`,
-which is an approximate zero over an affinoid neighbourhood of `ε`; Newton's method turns it into a
-zero there. So the point extends to a morphism from `(C, C⁺)` to an affinoid neighbourhood of `ε`,
-and the extension is unique on a small enough neighbourhood.
+Let `(C, C⁺)` be a standard étale algebra over a complete Hausdorff Tate pair `(A, A⁺)`, let
+`(R, R⁺)` be a sheafy pair over `(A, A⁺)`, and let `ε` be a point of `(R, R⁺)` with values in a
+complete Hausdorff field `L` at which the image of `R` generates a dense subfield. An `L`-valued
+point of `C` over `ε` is a zero in `L` of the equations of `C`. It is approximated by a tuple of
+fractions of elements of `R`, which is an approximate zero over an affinoid neighbourhood of `ε`;
+Newton's method turns it into a zero there. So the point extends to a morphism from `(C, C⁺)` to an
+affinoid neighbourhood of `ε`, and the extension is unique on a small enough neighbourhood.
+Uniqueness does not need the image of `R` to generate a dense subfield.
 
 ## Main results
 
@@ -51,9 +52,10 @@ variable {A : Type*} [CommRing A] [UniformSpace A] [IsUniformAddGroup A] [IsTopo
 
 omit [UniformSpace A] [IsUniformAddGroup A] [IsTopologicalRing A] [IsTateRing A] [CompleteSpace A]
   [T2Space A] in
-/-- **Approximating a zero.** Let `x` be a zero in `L⁺` of a system of restricted series, at which
-the Jacobian determinant does not vanish. In a given dense subset of `L`, there are points `t`
-which are close enough to `x` for Newton's method to apply at `t` and to lead back to `x`. -/
+/-- **Approximating a zero.** Let `A` be a Tate ring, `L` a complete Hausdorff field and `φ : A → L`
+continuous. Let `x` be a zero in `L⁺` of a system of restricted series over `A`, at which the
+Jacobian determinant does not vanish. In a given dense subset of `L`, there are points `t` which are
+close enough to `x` for Newton's method to apply at `t` and to lead back to `x`. -/
 private theorem exists_approximation [TopologicalSpace A] [IsTopologicalRing A] [IsTateRing A]
     {φ : A →+* L} (hφ : Continuous φ) (hϖ : IsPseudoUniformizer ϖ)
     {N : ℕ} {G : Fin N → tateSeries N A} {x : Fin N → L} (hx : ∀ i, x i ∈ V.plus)
@@ -99,8 +101,8 @@ variable {W : Type*} [CommRing W] [UniformSpace W] [IsUniformAddGroup W] [IsTopo
 
 omit [IsUniformAddGroup A] [CompleteSpace A] [T2Space A] [T2Space W] [IsUniformAddGroup L]
   [CompleteSpace L] in
-/-- Morphisms of Huber pairs commute with the evaluation of restricted series at integral
-elements. -/
+/-- Morphisms of Huber pairs out of a complete pair commute with the evaluation of restricted series
+at integral elements. -/
 private theorem map_weightedEval (g : Wplus.Hom V) (y : Aplus.Hom Wplus) {N : ℕ} {t : Fin N → W}
     (ht : ∀ i, t i ∈ Wplus.plus) (f : tateSeries N A) :
     g.toRingHom (weightedEval y.toRingHom t (f : MvPowerSeries (Fin N) A)) =
@@ -112,9 +114,10 @@ private theorem map_weightedEval (g : Wplus.Hom V) (y : Aplus.Hom Wplus) {N : �
 
 omit [IsUniformAddGroup A] [CompleteSpace A] [T2Space A] in
 /-- **Lifting a zero from an approximation.** Let `x` be a zero in `L` of a system `G` of restricted
-series, let `η` be an `(L, L⁺)`-valued point of `(W, W⁺)`, and let `t` be a tuple in `W⁺` which is
-an approximate zero of `G` and whose image under `η` is close to `x`. Then `x` is the image of a
-zero of `G` in `W⁺`. -/
+series, with coefficients in a ring of definition of the Tate ring `A`, let `η` be an
+`(L, L⁺)`-valued point of a complete Hausdorff pair `(W, W⁺)` over `(A, A⁺)`, and let `t` be a tuple
+in `W⁺` which is an approximate zero of `G` and whose image under `η` is close to `x`. Then `x` is
+the image of a zero of `G` in `W⁺`. -/
 private theorem exists_zero_of_approximate_zero (hϖ : IsPseudoUniformizer ϖ)
     {P : PairOfDefinition A} {N : ℕ} {G : Fin N → tateSeries N A}
     (hG : ∀ i, G i ∈ tateSeriesPlus N A P.ringOfDefinition) (y : Aplus.Hom Wplus) (η : Wplus.Hom V)
@@ -170,11 +173,12 @@ section Tate
 variable [IsTateRing R] {T : Pair R} {ε : T.Hom V}
 
 omit [IsUniformAddGroup A] [CompleteSpace A] [T2Space A] in
-/-- **Realising an approximate zero on a neighbourhood.** Let `x` be a zero in `L⁺` of a system of
-restricted series over `A`, at which the Jacobian determinant does not vanish, let
-`(A, A⁺) → (R, R⁺)` be a morphism and `ε` a point of `(R, R⁺)` at which the image of `R` generates a
-dense subfield of `L`. On an affinoid neighbourhood of `ε` there is an approximate zero of the
-system which is close to `x` at `ε`. -/
+/-- **Realising an approximate zero on a neighbourhood.** Let `A` and `R` be Tate rings, `(R, R⁺)` a
+sheafy pair and `L` a complete Hausdorff field. Let `x` be a zero in `L⁺` of a system of restricted
+series over `A`, at which the Jacobian determinant does not vanish, let `(A, A⁺) → (R, R⁺)` be a
+morphism and `ε` a point of `(R, R⁺)` at which the image of `R` generates a dense subfield of `L`.
+On an affinoid neighbourhood of `ε` there is an approximate zero of the system which is close to `x`
+at `ε`. -/
 private theorem exists_approximate_zero (hT : IsSheafyForEveryPresentation T.plus)
     (hε : Dense (Subfield.closure (Set.range ε.toRingHom) : Set L)) (z : Aplus.Hom T)
     (hϖ : IsPseudoUniformizer ϖ) {N : ℕ} {G : Fin N → tateSeries N A} {x : Fin N → L}
@@ -237,10 +241,11 @@ end Tate
 
 variable [IsHuberRing R] {T : Pair R} {ε : T.Hom V}
 
-/-- **Lifting a point of an étale algebra to a neighbourhood.** Let `(C, C⁺)` be a standard étale
-`(A, A⁺)`-algebra, `z : (A, A⁺) → (R, R⁺)` a morphism and `χ` a point of `(C, C⁺)` over an
-`(L, L⁺)`-valued point `ε` of `(R, R⁺)`. If the image of `R` generates a dense subfield of `L`,
-then `χ` extends to an `(A, A⁺)`-morphism from `(C, C⁺)` to an affinoid neighbourhood of `ε`. -/
+/-- **Lifting a point of an étale algebra to a neighbourhood.** Let `(A, A⁺)` be a complete
+Hausdorff Tate pair, `(C, C⁺)` a standard étale `(A, A⁺)`-algebra, `z : (A, A⁺) → (R, R⁺)` a
+morphism to a sheafy pair, `L` a complete Hausdorff field and `χ` a point of `(C, C⁺)` over an
+`(L, L⁺)`-valued point `ε` of `(R, R⁺)`. If the image of `R` generates a dense subfield of `L`, then
+`χ` extends to an `(A, A⁺)`-morphism from `(C, C⁺)` to an affinoid neighbourhood of `ε`. -/
 theorem exists_hom_point_comp_eq (P : StandardEtalePresentation Aplus ϖ Cplus)
     (hT : IsSheafyForEveryPresentation T.plus)
     (hε : Dense (Subfield.closure (Set.range ε.toRingHom) : Set L))
@@ -278,9 +283,10 @@ theorem exists_hom_point_comp_eq (P : StandardEtalePresentation Aplus ϖ Cplus)
       Pair.Hom.toRingHom_comp, RingHom.comp_apply, P.toBasePairHom_toRingHom]
   · rw [Pair.Hom.toRingHom_comp, RingHom.comp_apply, P.toRingHom_lift_π_X, hvx]
 
-/-- **Uniqueness of lifts, on a neighbourhood.** Two `(A, A⁺)`-morphisms from a standard étale
-`(A, A⁺)`-algebra to `(R, R⁺)` which agree at a field-valued point `ε` of `(R, R⁺)` agree on an
-affinoid neighbourhood of `ε`. -/
+/-- **Uniqueness of lifts, on a neighbourhood.** Let `(A, A⁺)` be a complete Hausdorff Tate pair and
+`(R, R⁺)` a sheafy pair over it. Two `(A, A⁺)`-morphisms from a standard étale `(A, A⁺)`-algebra to
+`(R, R⁺)` which agree at a point `ε` of `(R, R⁺)` with values in a complete Hausdorff field agree on
+an affinoid neighbourhood of `ε`. -/
 theorem exists_hom_comp_eq (P : StandardEtalePresentation Aplus ϖ Cplus)
     (hT : IsSheafyForEveryPresentation T.plus) {α β : Cplus.Hom T}
     (hA : α.comp P.toBasePairHom = β.comp P.toBasePairHom) (hαβ : ε.comp α = ε.comp β) :

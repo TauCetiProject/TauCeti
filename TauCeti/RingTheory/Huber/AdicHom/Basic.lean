@@ -251,8 +251,9 @@ theorem exists_pairOfDefinition_map_eq (hf : IsAdicHom f) (P : PairOfDefinition 
   exact exists_pairOfDefinition_of_continuous P hf.continuous
     (hf.isOpen_map P.isOpen_extendedIdealOfDefinition)
 
-/-- For an adic homomorphism `f : A → B` and a ring of definition `A₀` of `A`, there is a ring of
-definition of `B` containing `f(A₀)` and finitely many given power-bounded elements. -/
+/-- For an adic homomorphism `f : A → B` of topological rings and a ring of definition `A₀` of `A`,
+there is a ring of definition of `B` containing `f(A₀)` and finitely many given power-bounded
+elements. -/
 theorem exists_pairOfDefinition_map_mem (hf : IsAdicHom f) (P : PairOfDefinition A) {ι : Type*}
     [Finite ι] {t : ι → B} (ht : ∀ i, IsPowerBounded (t i)) :
     ∃ Q : PairOfDefinition B, (∀ a ∈ P.ringOfDefinition, f a ∈ Q.ringOfDefinition) ∧

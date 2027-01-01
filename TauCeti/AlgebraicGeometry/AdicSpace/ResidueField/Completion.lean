@@ -130,7 +130,7 @@ theorem residueFieldCompletionHom_toRingHom :
     (residueFieldCompletionHom S x).toRingHom = residueFieldCompletionMap x.val := (rfl)
 
 /-- The image of `A` generates a dense subfield of the completed residue field at a point of
-`Spa(A, A⁺)`. -/
+`Spa(A, A⁺)` where this field is a Huber ring, as at every analytic point. -/
 theorem dense_subfieldClosure_range_residueFieldCompletionHom :
     Dense (Subfield.closure (Set.range (residueFieldCompletionHom S x).toRingHom) :
       Set (residueFieldValuation x.val).Completion) := by

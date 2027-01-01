@@ -14,9 +14,9 @@ import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.TateSeries.Newton
 /-!
 # Approximate zeros of systems of restricted power series
 
-Let `A` be a Tate ring, `φ : A → C` a continuous homomorphism to a complete Huber ring, and
-`G₁, …, G_N` restricted power series in `N` variables with coefficients in a ring of definition of
-`A`. This file states Newton's method for the zeros of the system `G` in `C` in terms of
+Let `A` be a Tate ring, `φ : A → C` a continuous homomorphism to a complete Hausdorff Huber ring,
+and `G₁, …, G_N` restricted power series in `N` variables with coefficients in a ring of definition
+of `A`. This file states Newton's method for the zeros of the system `G` in `C` in terms of
 power-bounded elements of `C`, without fixing a ring of definition of `C`: an approximate zero `t`
 at which the Jacobian determinant divides a power of a pseudouniformiser, and at which the values
 `Gᵢ(t)` are divisible by a sufficiently high power, is close to a zero, and to only one.
@@ -50,8 +50,9 @@ variable {N : ℕ}
 
 omit [T2Space C] in
 include hφ in
-/-- Evaluation of a restricted series with coefficients in a ring of definition is continuous at a
-point with power-bounded coordinates. -/
+/-- Evaluation along `φ : A → C` of a restricted series with coefficients in a ring of definition of
+the Tate ring `A` is continuous at a point of the complete Huber ring `C` with power-bounded
+coordinates. -/
 private theorem continuousAt_weightedEval_of_mem_tateSeriesPlus {g : tateSeries N A}
     (hg : g ∈ tateSeriesPlus N A P.ringOfDefinition) {x : Fin N → C}
     (hx : ∀ i, IsPowerBounded (x i)) :
@@ -91,8 +92,9 @@ private theorem continuousAt_weightedEval_of_mem_tateSeriesPlus {g : tateSeries 
   simpa only [Set.mem_preimage] using this
 
 include hφ in
-/-- **Evaluation of a restricted series is continuous in the point**, at a point with power-bounded
-coordinates. -/
+/-- **Evaluation of a restricted series is continuous in the point.** Let `φ : A → C` be a
+continuous homomorphism from a Tate ring to a complete Hausdorff Huber ring. Evaluation along `φ` of
+a restricted series over `A` is continuous at every tuple of power-bounded elements of `C`. -/
 theorem continuousAt_weightedEval_tateSeries (g : tateSeries N A) {x : Fin N → C}
     (hx : ∀ i, IsPowerBounded (x i)) :
     ContinuousAt (fun t ↦ weightedEval φ t (g : MvPowerSeries (Fin N) A)) x := by
@@ -113,7 +115,11 @@ variable {P} {ϖ : A} (hϖ : IsPseudoUniformizer ϖ) {G : Fin N → tateSeries N
   (hG : ∀ i, G i ∈ tateSeriesPlus N A P.ringOfDefinition)
 
 include hφ hG in
-/-- The data of Newton's method over a ring of definition of `C`. -/
+/-- The data of Newton's method over a ring of definition `C₀` of `C` which contains the image of a
+ring of definition `A₀` of `A`. Let `G` have coefficients in `A₀`, let `t` be a tuple in `C₀` and
+`d ∈ C₀`, and suppose that `d * J(t) = φ(ϖ) ^ k` for the Jacobian determinant `J` of `G`. Then the
+Jacobian matrix of `G` at `t` has a left inverse up to the factor `φ(ϖ) ^ k`, with entries in `C₀`.
+-/
 private theorem exists_mul_jacobianMatrix_eq_pow_smul_one {Q : PairOfDefinition C}
     (hPQ : ∀ a ∈ P.ringOfDefinition, φ a ∈ Q.ringOfDefinition) {t : Fin N → C}
     (ht : ∀ i, t i ∈ Q.ringOfDefinition) {d : C} (hd : d ∈ Q.ringOfDefinition) {k : ℕ}
@@ -140,10 +146,13 @@ private theorem exists_mul_jacobianMatrix_eq_pow_smul_one {Q : PairOfDefinition 
     RingHomCompTriple.comp_eq]
 
 include hφ hϖ hG in
-/-- **Newton's method at an approximate zero.** Let `t` be a tuple of power-bounded elements and
-suppose that `d * J(t) = ϖ ^ k` for the Jacobian determinant `J` of `G` and a power-bounded `d`, and
-that `Gᵢ(t) = ϖ ^ e * rᵢ` with `rᵢ` power-bounded and `2 * k + 1 ≤ e`. Then the system `G` has a
-zero `t + ϖ ^ (e - k) * s` with `s` a tuple of power-bounded elements. -/
+/-- **Newton's method at an approximate zero.** Let `φ : A → C` be a continuous homomorphism from a
+Tate ring to a complete Hausdorff Huber ring, `ϖ` a pseudouniformiser of `A`, and `G` a system of
+`N` restricted series in `N` variables with coefficients in a ring of definition of `A`, evaluated
+in `C` along `φ`. Let `t` be a tuple of power-bounded elements of `C` and suppose that
+`d * J(t) = φ(ϖ) ^ k` for the Jacobian determinant `J` of `G` and a power-bounded `d`, and that
+`Gᵢ(t) = φ(ϖ) ^ e * rᵢ` with `rᵢ` power-bounded and `2 * k + 1 ≤ e`. Then the system `G` has a zero
+`t + φ(ϖ) ^ (e - k) * s` with `s` a tuple of power-bounded elements. -/
 theorem exists_weightedEval_tateSeries_eq_zero {t : Fin N → C} (ht : ∀ i, IsPowerBounded (t i))
     {d : C} (hd : IsPowerBounded d) {k e : ℕ} (hke : 2 * k + 1 ≤ e)
     (hJ : d * weightedEval φ t (tateSeries.jacobian G : MvPowerSeries (Fin N) A) = φ ϖ ^ k)
@@ -179,10 +188,13 @@ theorem exists_weightedEval_tateSeries_eq_zero {t : Fin N → C} (ht : ∀ i, Is
     this
 
 include hφ hϖ hG in
-/-- **Local uniqueness of zeros near a point with invertible Jacobian.** Let `t` be a tuple of
-power-bounded elements with `d * J(t) = ϖ ^ k` for the Jacobian determinant `J` of `G` and a
-power-bounded `d`. Then the system `G` has at most one zero of the form `t + ϖ ^ (k + 1) * r` with
-`r` a tuple of power-bounded elements. -/
+/-- **Local uniqueness of zeros near a point with invertible Jacobian.** Let `φ : A → C` be a
+continuous homomorphism from a Tate ring to a complete Hausdorff Huber ring, `ϖ` a pseudouniformiser
+of `A`, and `G` a system of `N` restricted series in `N` variables with coefficients in a ring of
+definition of `A`, evaluated in `C` along `φ`. Let `t` be a tuple of power-bounded elements of `C`
+with `d * J(t) = φ(ϖ) ^ k` for the Jacobian determinant `J` of `G` and a power-bounded `d`. Then the
+system `G` has at most one zero of the form `t + φ(ϖ) ^ (k + 1) * r` with `r` a tuple of
+power-bounded elements. -/
 theorem eq_of_weightedEval_tateSeries_eq_zero {t : Fin N → C} (ht : ∀ i, IsPowerBounded (t i))
     {d : C} (hd : IsPowerBounded d) {k : ℕ}
     (hJ : d * weightedEval φ t (tateSeries.jacobian G : MvPowerSeries (Fin N) A) = φ ϖ ^ k)

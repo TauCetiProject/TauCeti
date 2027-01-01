@@ -14,14 +14,14 @@ import TauCeti.RingTheory.Huber.StandardEtale.FiniteEtale
 # Local comparison of étale algebras with the same field-valued point
 
 Two étale algebras over `(A, A⁺)` with the same completed residue field at a point are isomorphic
-near that point. This file proves this for all morphisms of Huber pairs which satisfy the lifting
-property of étale algebras for field-valued points: a point lifts to a morphism on an affinoid
-neighbourhood, and the lift is unique on a smaller one
-(`TauCeti.AdicSpace.HasUniqueLocalLifts`). The property holds for finite étale morphisms over a
-complete Hausdorff Tate ring. It also holds for affinoid open subspaces over a complete Hausdorff
-ring when `Spa(L, L⁺)` has a point to which all others specialize. It is stable under composition,
-so it holds for the composites "finite étale after rational after finite étale" that occur in
-composing étale morphisms.
+near that point. This file proves this for all morphisms to complete Hausdorff sheafy Huber pairs
+which satisfy the lifting property of étale algebras for points with values in a complete Hausdorff
+field `L`: a point lifts to a morphism on an affinoid neighbourhood, and the lift is unique on a
+smaller one (`TauCeti.AdicSpace.HasUniqueLocalLifts`). The property holds for finite étale morphisms
+over a complete Hausdorff Tate ring. It also holds for affinoid open subspaces over a complete
+Hausdorff ring when `Spa(L, L⁺)` has a point to which all others specialize. It is stable under
+composition, so it holds for the composites "finite étale after rational after finite étale" that
+occur in composing étale morphisms.
 
 ## Main definitions and results
 
@@ -66,12 +66,14 @@ following hold for every `(L, L⁺)`-valued point `ε` of a sheafy pair `(R, R�
   `(B, B⁺) → (R, R⁺)` which agree on `(A, A⁺)` and at `ε` agree on an affinoid neighbourhood of
   `ε`. -/
 structure HasUniqueLocalLifts (V : Pair L) (f : S.Hom T) : Prop where
+  /-- Points over a point `ε` with dense image extend to an affinoid neighbourhood of `ε`. -/
   exists_hom : ∀ {R : Type u} [CommRing R] [UniformSpace R] [IsUniformAddGroup R]
     [IsTopologicalRing R] [IsHuberRing R] {W : Pair R}
     (hW : IsSheafyForEveryPresentation W.plus) {ε : W.Hom V},
     Dense (Subfield.closure (Set.range ε.toRingHom) : Set L) → ∀ (z : S.Hom W) (χ : T.Hom V),
     χ.comp f = ε.comp z → ∃ (c : PointedChart hW ε) (α : T.Hom c.pair),
       α.comp f = c.hom.comp z ∧ c.point.comp α = χ
+  /-- Morphisms over `(A, A⁺)` which agree at `ε` agree on an affinoid neighbourhood of `ε`. -/
   exists_comp_eq : ∀ {R : Type u} [CommRing R] [UniformSpace R] [IsUniformAddGroup R]
     [IsTopologicalRing R] [IsHuberRing R] {W : Pair R}
     (hW : IsSheafyForEveryPresentation W.plus) {ε : W.Hom V}
@@ -102,9 +104,9 @@ namespace HasUniqueLocalLifts
 variable {L : Type u} [Field L] [UniformSpace L] [IsUniformAddGroup L]
   [IsTopologicalDivisionRing L] [IsHuberRing L] [CompleteSpace L] [T2Space L] {V : Pair L}
 
-/-- If `A` is complete and Hausdorff and every point of `Spa(L, L⁺)` specializes to `p`, then the
-structure morphism of an affinoid neighbourhood of an `(L, L⁺)`-valued point has unique local lifts
-of points. -/
+/-- If `A` and `L` are complete and Hausdorff and every point of `Spa(L, L⁺)` specializes to `p`,
+then the structure morphism of an affinoid neighbourhood of an `(L, L⁺)`-valued point of a sheafy
+pair `(A, A⁺)` has unique local lifts of `(L, L⁺)`-valued points. -/
 theorem of_pointedChart {A : Type u} [CommRing A] [UniformSpace A] [IsUniformAddGroup A]
     [IsTopologicalRing A] [IsHuberRing A] [CompleteSpace A] [T2Space A] {S : Pair A}
     {hS : IsSheafyForEveryPresentation S.plus} {ε₀ : S.Hom V} (c : PointedChart hS ε₀)
@@ -135,14 +137,15 @@ variable {A : Type u} [CommRing A] [UniformSpace A] [IsUniformAddGroup A] [IsTop
   [IsTateRing A] [CompleteSpace A] [T2Space A] {S : Pair A}
   {B : Type u} [CommRing B] [TopologicalSpace B] [IsTopologicalRing B] [IsHuberRing B] {T : Pair B}
 
-/-- The structure morphism of a standard étale algebra has unique local lifts of points. -/
+/-- The structure morphism of a standard étale algebra over a complete Hausdorff Tate pair has
+unique local lifts of points with values in a complete Hausdorff field. -/
 theorem of_standardEtalePresentation {ϖ : A} [Algebra A B] (P : StandardEtalePresentation S ϖ T)
     (V : Pair L) : HasUniqueLocalLifts V P.toBasePairHom where
   exists_hom hW _ hε z χ h := PointedChart.exists_hom_point_comp_eq P hW hε z χ h
   exists_comp_eq hW _ _ _ h hε := PointedChart.exists_hom_comp_eq P hW h hε
 
-/-- A finite étale morphism of Huber pairs over a complete Tate ring has unique local lifts of
-points. -/
+/-- A finite étale morphism of Huber pairs over a complete Hausdorff Tate ring has unique local
+lifts of points with values in a complete Hausdorff field. -/
 theorem of_isFiniteEtale {f : S.Hom T} (hf : f.IsFiniteEtale) (V : Pair L) :
     HasUniqueLocalLifts V f := by
   obtain ⟨_, hfA⟩ : ∃ _ : Algebra A B, f.toRingHom = algebraMap A B :=
@@ -155,13 +158,14 @@ theorem of_isFiniteEtale {f : S.Hom T} (hf : f.IsFiniteEtale) (V : Pair L) :
 
 end Etale
 
-/-- **Two algebras with unique local lifts of points are locally isomorphic at a common point.**
-Let `f₁ : (A, A⁺) → (B, B⁺)` and `f₂ : (A, A⁺) → (C, C⁺)` have unique local lifts of
-`(L, L⁺)`-valued points, let `ε₁` and `ε₂` be points of `(B, B⁺)` and `(C, C⁺)` over the same point
-of `(A, A⁺)`, and suppose that the images of `B` and of `C` generate dense subfields of `L` and that
-every point of `Spa(L, L⁺)` specializes to `p`. Then an adic space over `Spa(A, A⁺)` is an open
-subspace of both `Spa(B, B⁺)` and `Spa(C, C⁺)`, and as a subspace of `Spa(B, B⁺)` it contains the
-image of `p` under `ε₁`. -/
+/-- **Two algebras with unique local lifts of points are locally isomorphic at a common point.** Let
+`(A, A⁺)`, `(B, B⁺)` and `(C, C⁺)` be sheafy Huber pairs, with `B` and `C` complete and Hausdorff,
+and let `L` be a complete Hausdorff field. Let `f₁ : (A, A⁺) → (B, B⁺)` and `f₂ : (A, A⁺) → (C, C⁺)`
+have unique local lifts of `(L, L⁺)`-valued points, let `ε₁` and `ε₂` be points of `(B, B⁺)` and
+`(C, C⁺)` over the same point of `(A, A⁺)`, and suppose that the images of `B` and of `C` generate
+dense subfields of `L` and that every point of `Spa(L, L⁺)` specializes to `p`. Then an adic space
+over `Spa(A, A⁺)` is an open subspace of both `Spa(B, B⁺)` and `Spa(C, C⁺)`, and as a subspace of
+`Spa(B, B⁺)` it contains the image of `p` under `ε₁`. -/
 theorem exists_isOpenImmersion {A B C : Type u}
     [CommRing A] [UniformSpace A] [IsTopologicalRing A] [IsHuberRing A]
     [CommRing B] [UniformSpace B] [IsUniformAddGroup B] [IsTopologicalRing B] [IsHuberRing B]

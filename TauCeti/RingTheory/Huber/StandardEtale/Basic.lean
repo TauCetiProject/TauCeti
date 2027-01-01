@@ -397,8 +397,8 @@ theorem weightedEval_F_of_hom (P : StandardEtalePresentation Aplus ϖ Cplus)
       (P.F i : MvPowerSeries (Fin P.N) A) = 0 := by
   rw [← P.toRingHom_π h (P.F i), P.π_F i, map_zero]
 
-/-- The coordinate images under a Huber-pair morphism out of a standard étale presentation also
-solve the equations rescaled by arbitrary elements of `A`. -/
+/-- The coordinate images under a morphism from a pair with a standard étale presentation to a
+complete Hausdorff Huber pair also solve the equations rescaled by arbitrary elements of `A`. -/
 theorem weightedEval_smul_F_of_hom (P : StandardEtalePresentation Aplus ϖ Cplus)
     (a : Fin P.N → A) (h : Pair.Hom Cplus Uplus) (i : Fin P.N) :
     weightedEval (h.comp P.toBasePairHom).toRingHom

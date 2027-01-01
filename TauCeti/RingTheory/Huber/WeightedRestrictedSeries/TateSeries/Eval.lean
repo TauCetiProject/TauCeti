@@ -83,8 +83,9 @@ variable {A : Type*} [CommRing A] [TopologicalSpace A] [NonarchimedeanRing A]
   {C : Type*} [CommRing C] [UniformSpace C] [IsUniformAddGroup C] [NonarchimedeanRing C]
   [CompleteSpace C] {φ : A →+* C} {N : ℕ} {x : Fin N → C}
 
-/-- Continuous ring homomorphisms commute with the evaluation of restricted series at tuples of
-power-bounded elements, along any continuous homomorphism on coefficients. -/
+/-- Let `φ : A → C` and `ψ : C → C'` be continuous homomorphisms of nonarchimedean rings, with `C`
+complete and `C'` Hausdorff. At a tuple of power-bounded elements of `C`, applying `ψ` to the value
+of a restricted series along `φ` gives its value along `ψ ∘ φ` at the image of the tuple. -/
 theorem map_weightedEval_tateSeries_comp
     {C' : Type*} [CommRing C'] [TopologicalSpace C'] [NonarchimedeanRing C'] [T2Space C']
     {ψ : C →+* C'} (hφ : Continuous φ) (hψ : Continuous ψ)
@@ -94,8 +95,9 @@ theorem map_weightedEval_tateSeries_comp
   simpa only [tateSeries.coe_mapRingHom, weightedEval_map, RingHomCompTriple.comp_eq,
     RingHom.id_comp] using map_weightedEval_tateSeries hψ hx (tateSeries.mapRingHom hφ g)
 
-/-- At a tuple of power-bounded elements, evaluating `a • g` along `φ` gives `φ a` times the value
-of `g`. -/
+/-- Let `φ : A → C` be a continuous homomorphism of nonarchimedean rings, with `C` complete and
+Hausdorff. At a tuple of power-bounded elements of `C`, evaluating `a • g` along `φ` gives `φ a`
+times the value of `g`. -/
 theorem weightedEval_smul_tateSeries [T2Space C] (hφ : Continuous φ)
     (hx : ∀ i, IsPowerBounded (x i)) (a : A) (g : tateSeries N A) :
     weightedEval φ x (↑(a • g) : MvPowerSeries (Fin N) A) =

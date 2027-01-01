@@ -40,7 +40,8 @@ rational localization of the sheafy ring `B`
 ## Main results
 
 * `TauCeti.AdicSpace.exists_isFiniteEtale_isPullback_comapOfPair`: the base change of a finite étale
-  morphism of affinoids along a stably sheafy affinoid is `Spa` of a finite étale morphism.
+  morphism of affinoids over a complete Hausdorff Tate ring along a stably sheafy affinoid is `Spa`
+  of a finite étale morphism.
 * `TauCeti.AdicSpace.exists_isPullback_comapOfPair_of_isFiniteEtale`: the base change of a finite
   étale morphism of affinoids along a stably sheafy affinoid is finite étale.
 * `TauCeti.AdicSpace.IsLocallyStablySheafy.exists_isPullback_comapOfPair_of_isFiniteEtale`: if `Y`
@@ -130,9 +131,10 @@ private theorem exists_isPullback_comapOfPair_of_isFiniteEtale_of_isSheafy [IsTa
     isPullback_comapOfPair_finiteAlgebra ψ hψA hS hR hT hV⟩
 
 /-- **Affinoid base change of finite étale morphisms along a stably sheafy affinoid.** Over a
-complete Hausdorff Tate ring `A`, let `φ : (A, A⁺) → (B, B⁺)` be finite étale and
-`ψ : (A, A⁺) → (C, C⁺)` a morphism with `C` complete, Hausdorff and stably sheafy. Then the base
-change of `Spa(φ)` along `Spa(ψ)` is `Spa` of a finite étale morphism out of `(C, C⁺)`. -/
+complete Hausdorff Tate ring `A`, let `φ : (A, A⁺) → (B, B⁺)` be a finite étale morphism of sheafy
+pairs and `ψ : (A, A⁺) → (C, C⁺)` a morphism to a sheafy pair with `C` complete, Hausdorff and
+stably sheafy. Then the base change of `Spa(φ)` along `Spa(ψ)` is `Spa` of a finite étale morphism
+out of `(C, C⁺)`. -/
 theorem exists_isFiniteEtale_isPullback_comapOfPair [IsTateRing A] [TopologicalSpace B]
     [IsTopologicalRing B] [IsHuberRing B] {S : Pair A} {T : Pair B} {R : Pair C}
     (hS : IsSheafyForEveryPresentation S.plus)
@@ -151,10 +153,10 @@ theorem exists_isFiniteEtale_isPullback_comapOfPair [IsTateRing A] [TopologicalS
         hj.isFinite.isTopologicallyFiniteType.isTopologicallyFiniteType_toRingHom
         ).isSheafyRing.isSheafyForEveryPresentation W.isRingOfIntegralElements
 
-/-- The base change of `Spa(φ)`, for `φ` finite étale over a complete Hausdorff Tate ring, along a
-morphism from a stably sheafy affinoid `Spa(C, C⁺)` exists, and its projection to `Spa(C, C⁺)` is
-finite étale. See `exists_isFiniteEtale_isPullback_comapOfPair` for its description as an
-affinoid. -/
+/-- The base change of `Spa(φ)`, for `φ` a finite étale morphism of sheafy pairs over a complete
+Hausdorff Tate ring, along a morphism from `Spa(C, C⁺)`, for `C` complete, Hausdorff and stably
+sheafy, exists, and its projection to `Spa(C, C⁺)` is finite étale. See
+`exists_isFiniteEtale_isPullback_comapOfPair` for its description as an affinoid. -/
 theorem exists_isPullback_comapOfPair_of_isFiniteEtale [IsTateRing A] [TopologicalSpace B]
     [IsTopologicalRing B] [IsHuberRing B] {S : Pair A} {T : Pair B} {R : Pair C}
     (hS : IsSheafyForEveryPresentation S.plus)

@@ -91,9 +91,9 @@ theorem PairOfDefinition.exists_isRoot_add_mul_of_eval_eq_mul (P : PairOfDefinit
   rw [hs.eq_zero] at this
   exact_mod_cast this
 
-/-- **Local uniqueness of simple roots.** Let `f` be a polynomial over a Hausdorff Huber ring with
-coefficients in a ring of definition `A₀`, and let `y, z ∈ A₀` be roots of `f`, where `f'(y)` is not
-a zero divisor. If `z - y = f'(y) * c` with `c` topologically nilpotent, then `z = y`. -/
+/-- **Local uniqueness of simple roots.** Let `f` be a polynomial over a Hausdorff topological ring
+with coefficients in a ring of definition `A₀`, and let `y, z ∈ A₀` be roots of `f`, where `f'(y)`
+is not a zero divisor. If `z - y = f'(y) * c` with `c` topologically nilpotent, then `z = y`. -/
 theorem PairOfDefinition.eq_of_isRoot_of_isTopologicallyNilpotent {A : Type*} [CommRing A]
     [TopologicalSpace A] [IsTopologicalRing A] [T2Space A] (P : PairOfDefinition A) {f : A[X]}
     (hf : ∀ i, f.coeff i ∈ P.ringOfDefinition) {y z c : A} (hy : y ∈ P.ringOfDefinition)

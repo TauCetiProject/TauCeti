@@ -27,9 +27,10 @@ this algebra and the composite have a common open subspace containing the point.
 
 ## Main results
 
-* `TauCeti.AdicSpace.IsEtaleLocalDescription.comp`: étale morphisms compose.
+* `TauCeti.AdicSpace.IsEtaleLocalDescription.comp`: étale morphisms over a locally stably sheafy
+  space compose.
 * `TauCeti.AdicSpace.IsFiniteEtale.isEtaleLocalDescription_comp`: the composite of two finite étale
-  morphisms is étale.
+  morphisms over a locally stably sheafy space is étale.
 
 ## References
 
@@ -57,9 +58,10 @@ variable {A B C : Type u}
   [CommRing C] [UniformSpace C] [IsUniformAddGroup C] [IsTopologicalRing C] [IsHuberRing C]
   [CompleteSpace C] [T2Space C] {S : Pair A} {T : Pair B} {U : Pair C}
 
-/-- **Finite étale over an open part of finite étale is étale.** Let `f : (A, A⁺) → (B, B⁺)` be
-finite étale with `A` stably sheafy, let `c` be an affinoid neighbourhood in `Spa(B, B⁺)`, and let
-`g` be a finite étale morphism out of the coordinate pair of `c`. Then the composite
+/-- **Finite étale over an open part of finite étale is étale.** Let `f : (A, A⁺) → (B, B⁺)` be a
+finite étale morphism of complete Hausdorff sheafy pairs with `A` a stably sheafy Tate ring, let `c`
+be an affinoid neighbourhood in `Spa(B, B⁺)`, and let `g` be a finite étale morphism from the
+coordinate pair of `c` to a complete Hausdorff sheafy pair `(C, C⁺)`. Then the composite
 `Spa(C, C⁺) ⟶ c ⟶ Spa(B, B⁺) ⟶ Spa(A, A⁺)` is étale. -/
 private theorem isEtaleLocalDescription_comapOfPair (hS : IsSheafyForEveryPresentation S.plus)
     (hA : IsStablySheafyRing.{u, u} A) (hT : IsSheafyForEveryPresentation T.plus)
@@ -117,9 +119,9 @@ variable {X Y Z : AdicSpace.{u}}
 
 /-- **Changing the base of an affinoid factorization of an étale morphism.** Let `F` be a local
 factorization of `f : Y ⟶ X` around `y` through a finite étale morphism of affinoids, and let
-`k` be an open immersion from a stably sheafy affinoid `Spa(R, R⁺)` into the target of `F`, whose
-image contains `f y`. Then `f` also factors, around `y`, through a finite étale morphism of
-affinoids with target `Spa(R, R⁺)`. -/
+`k : Spa(R, R⁺) ⟶ X` be an open immersion, with `R` complete, Hausdorff and stably sheafy, whose
+image contains `f y` and lies in the open affinoid of `X` used by `F`. Then `f` also factors, around
+`y`, through a finite étale morphism of affinoids with target `Spa(R, R⁺)`. -/
 private theorem IsEtaleLocalDescription.AffinoidFactorization.exists_of_isStablySheafyRing
     {f : Y ⟶ X} {y : Y.obj} (F : AffinoidFactorization f y) {R : Type u} [CommRing R]
     [UniformSpace R] [IsUniformAddGroup R] [IsTopologicalRing R] [IsHuberRing R] [CompleteSpace R]
@@ -160,9 +162,10 @@ private theorem IsEtaleLocalDescription.AffinoidFactorization.exists_of_isStably
     simp only [Category.assoc]
 
 /-- **Small affinoid neighbourhoods in an open subspace of an affinoid.** Let `n` be an open
-immersion from `N` into `Spa(B, B⁺)`, and let `q` be a point of `N` with image `x`. Every
-neighbourhood of `q` contains the image of an affinoid neighbourhood of the point of `Spa(B, B⁺)`
-valued in the completed residue field at `x`. -/
+immersion from `N` into `Spa(B, B⁺)`, and let `q` be a point of `N` with image `x`, whose completed
+residue field is a Huber ring, as at every analytic point. Every neighbourhood of `q` contains the
+image of an affinoid neighbourhood of the point of `Spa(B, B⁺)` valued in the completed residue
+field at `x`. -/
 private theorem exists_pointedChart_lift {B : Type u} [CommRing B] [UniformSpace B]
     [IsUniformAddGroup B] [IsTopologicalRing B] [IsHuberRing B] {T : Pair B}
     {hT : IsSheafyForEveryPresentation T.plus} (x : spa T.plus)
