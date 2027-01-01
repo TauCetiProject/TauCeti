@@ -362,6 +362,22 @@ lemma zmodToMuEtale_app_toSheafify (ζ : rootsOfUnity n Γ(S, ⊤)) (U : S.Etale
     toSheafify_sheafifyLift _ _ _
   exact DFunLike.congr_fun (congrArg (fun m ↦ (m.app (op U)).hom) h) c
 
+/-- Replacing `ζ` by `ζ ^ k` multiplies the map `ℤ/n ⟶ μ_n`, `c ↦ ζ ^ c`, by `k`. -/
+lemma zmodToMuEtale_pow (ζ : rootsOfUnity n Γ(S, ⊤)) (k : ℕ) :
+    zmodToMuEtale (ζ ^ k) = k • zmodToMuEtale ζ := by
+  apply (fullyFaithfulSheafToPresheaf _ _).map_injective
+  apply sheafify_hom_ext _ _ _ (muEtale S n).property
+  rw [Functor.map_nsmul, Preadditive.comp_nsmul]
+  ext U c
+  have h1 := zmodToMuEtale_app_toSheafify (ζ ^ k) U.unop c
+  have h2 := zmodToMuEtale_app_toSheafify ζ U.unop c
+  simp only [NatTrans.comp_app, NatTrans.app_nsmul] at h1 h2 ⊢
+  simp only [Functor.const_obj_obj, ObjectProperty.ι_map, AddCommGrpCat.hom_comp,
+    AddMonoidHom.coe_comp, Function.comp_apply, AddCommGrpCat.hom_nsmul, smul_apply, h1, h2,
+    map_pow, ofMul_pow]
+  -- The sections of `μ_n` over `U` are the `ℤ/n`-module `Additive (rootsOfUnity n Γ(U, 𝒪_U))`.
+  exact (smul_comm (α := Additive (rootsOfUnity n Γ(U.unop.left, ⊤))) k c.down _).symm
+
 /-- **A root of `Φ_n` trivializes `μ_n`.** If `n` is invertible on `S` and `ζ` is an `n`-th root of
 unity of `Γ(S, 𝒪_S)` which is a root of the cyclotomic polynomial `Φ_n`, so that its image in
 every residue field is a primitive `n`-th root of unity, then `c ↦ ζ ^ c` is an isomorphism from

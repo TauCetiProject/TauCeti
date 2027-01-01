@@ -16,8 +16,10 @@ public import TauCeti.RepresentationTheory.Coinduced.KFinite
 A real cocharacter determines a parabolic with a projection to its Levi.
 Pull a representation of the Levi back along this projection and twist by
 the positive square root of the absolute determinant of the adjoint action
-on the Lie algebra of the unipotent radical. The left covariance law then
-has the positive half power for the right translation action.
+on the Lie algebra of the dynamic unipotent subgroup, the kernel of the
+projection. For a connected reductive group this subgroup is the unipotent
+radical of the parabolic. The left covariance law uses the positive half
+power for the right translation action.
 -/
 
 public section
@@ -91,7 +93,7 @@ private theorem coe_unipotentEquiv_apply (x : (φ).dualCotangentIntertwiner.ker.
     coe_parabolicLimitKerEquivUnipotentLieIdeal_apply]
   rfl
 
-/-- The adjoint action of the parabolic on the Lie algebra of its unipotent radical. -/
+/-- The adjoint action on the Lie algebra of the dynamic unipotent subgroup. -/
 def unipotentAdjoint : Representation ℝ (WithConv (parabolicGroup l →ₐ[ℝ] ℝ))
     (unipotentLieIdeal (B := ℝ) l) :=
   (unipotentEquiv l).conjRingEquiv.toMonoidHom.comp
@@ -112,7 +114,7 @@ theorem coe_unipotentAdjoint_apply (p : WithConv (parabolicGroup l →ₐ[ℝ] �
   exact congrArg _ (cotangentLinearEquiv_basePointsRepresentation p x.val)
 
 /-- The normalizing factor is the positive square root of the absolute determinant on
-the Lie algebra of the unipotent radical. -/
+the Lie algebra of the kernel of the dynamic Levi projection. -/
 theorem realHalfModulus_eq_sqrt_det (p : WithConv (parabolicGroup l →ₐ[ℝ] ℝ)) :
     ((φ).realHalfModulus p : ℂ) =
       Real.sqrt |LinearMap.det (unipotentAdjoint l p)| := by
