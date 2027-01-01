@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+import TauCeti.Analysis.InnerProductSpace.Projection.Diagonal
 
 /-!
 # Peaked vectors in subspaces of Euclidean space
@@ -18,15 +19,20 @@ the line spanned by `(1, …, 1)` it is attained.
 This bounds from below the norm of the identity from `ℓ₂^N` to `ℓ∞^N` on subspaces, and so the
 Gelfand numbers of this identity.
 
-For the proof, let `b` be an orthonormal basis of `M`. The numbers `s k = ∑ᵢ ‖bᵢ k‖²` add up to
-`dim M`, so `s k ≥ dim M / N` for some `k`. The vector `x = ∑ᵢ conj (bᵢ k) • bᵢ`, the orthogonal
-projection of the `k`-th unit vector to `M`, has `x k = ‖x‖² = s k`.
+By `Submodule.sum_projectorDiagonal`, the diagonal entries of the orthogonal projector onto
+`M` sum to `dim M`, so some entry `M.projectorDiagonal k` is at least `dim M / N`. Projecting
+the `k`-th unit vector onto `M` gives a vector `x` with `x k = ‖x‖² = M.projectorDiagonal k`.
+
+## References
+
+* M. Ullrich, Lean-SNumbers (Apache-2.0), <https://github.com/mario-ullrich/Lean-SNumbers>,
+  `Examples/IdentityL2Linfty.lean` and its blueprint (proof of Theorem 3.4). The projection
+  argument comes from the Bernstein estimate for the identity `ℓ∞^N → ℓ₂^N`.
 -/
 
 public section
 
 open Finset Module
-open scoped ComplexConjugate
 
 namespace Submodule
 
@@ -37,33 +43,21 @@ variable {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι]
 theorem exists_mem_ne_zero_finrank_mul_norm_sq_le {M : Submodule 𝕜 (EuclideanSpace 𝕜 ι)}
     (hM : M ≠ ⊥) :
     ∃ x ∈ M, x ≠ 0 ∧ ∃ k, (finrank 𝕜 M : ℝ) * ‖x‖ ^ 2 ≤ Fintype.card ι * ‖x k‖ ^ 2 := by
+  classical
   have hpos : 0 < finrank 𝕜 M := Nat.pos_of_ne_zero fun h ↦ hM (finrank_eq_zero.mp h)
-  let b := stdOrthonormalBasis 𝕜 M
-  let s : ι → ℝ := fun k ↦ ∑ i, ‖(b i : EuclideanSpace 𝕜 ι) k‖ ^ 2
-  have hsum : ∑ k, s k = finrank 𝕜 M := by
-    rw [sum_comm]
-    simp_rw [← EuclideanSpace.norm_sq_eq, Submodule.norm_coe, b.norm_eq_one]
-    simp
   have hne : (univ : Finset ι).Nonempty := by
     by_contra h
+    have hsum := M.sum_projectorDiagonal
     rw [not_nonempty_iff_eq_empty.mp h, sum_empty] at hsum
     exact hpos.ne (by exact_mod_cast hsum)
-  -- Some `s k` is at least the average `dim M / N`.
-  obtain ⟨k, -, hk⟩ : ∃ k ∈ univ, (finrank 𝕜 M : ℝ) ≤ Fintype.card ι * s k :=
-    exists_le_of_sum_le hne (by rw [← mul_sum, hsum]; simp)
-  let w : M := b.repr.symm (WithLp.toLp 2 fun i ↦ conj ((b i : EuclideanSpace 𝕜 ι) k))
-  have hw : ‖(w : EuclideanSpace 𝕜 ι)‖ ^ 2 = s k := by
-    rw [Submodule.norm_coe]
-    simp [w, s, EuclideanSpace.norm_sq_eq]
-  have hwk : (w : EuclideanSpace 𝕜 ι) k = ((s k : ℝ) : 𝕜) := by
-    simp only [w, ← b.sum_repr_symm]
-    simp [s, RCLike.conj_mul]
-  have hs : 0 ≤ s k := sum_nonneg fun _ _ ↦ sq_nonneg _
-  refine ⟨w, w.property, fun h ↦ ?_, k, ?_⟩
-  · rw [h, norm_zero, zero_pow two_ne_zero] at hw
-    rw [← hw, mul_zero] at hk
+  obtain ⟨k, -, hk⟩ : ∃ k ∈ univ, (finrank 𝕜 M : ℝ) ≤ Fintype.card ι * M.projectorDiagonal k :=
+    exists_le_of_sum_le hne (by rw [← mul_sum, M.sum_projectorDiagonal]; simp)
+  refine ⟨_, M.starProjection_apply_mem (EuclideanSpace.single k 1), fun h ↦ ?_, k, ?_⟩
+  · rw [M.projectorDiagonal_eq_norm_sq, h, norm_zero, zero_pow two_ne_zero, mul_zero] at hk
     exact hpos.not_ge (by exact_mod_cast hk)
-  · rw [hw, hwk, RCLike.norm_ofReal, abs_of_nonneg hs, sq, ← mul_assoc]
+  · have hs := M.projectorDiagonal_nonneg k
+    rw [← M.projectorDiagonal_eq_norm_sq, ← M.ofReal_projectorDiagonal, RCLike.norm_ofReal,
+      abs_of_nonneg hs, sq, ← mul_assoc]
     exact mul_le_mul_of_nonneg_right hk hs
 
 end Submodule

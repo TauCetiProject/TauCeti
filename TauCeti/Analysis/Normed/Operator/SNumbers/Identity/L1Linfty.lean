@@ -42,11 +42,10 @@ open scoped ENNReal NNReal
 
 namespace TauCeti
 
-variable {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι]
-
 /-- A vector `x` with `(N - n) ∑ᵢ ‖x i‖² ≤ N ‖x k‖²` for a coordinate `k` satisfies
 `∑ᵢ ‖x i‖ ≤ (1 + √((N - 1) n / (N - n))) ‖x k‖`. -/
-private theorem sum_norm_le_of_mul_sum_sq_le {n : ℕ} (hn : n < Fintype.card ι) {x : ι → 𝕜} {k : ι}
+private theorem sum_norm_le_of_mul_sum_sq_le {E : Type*} [SeminormedAddGroup E]
+    {ι : Type*} [Fintype ι] {n : ℕ} (hn : n < Fintype.card ι) {x : ι → E} {k : ι}
     (hx : ((Fintype.card ι : ℝ) - n) * ∑ i, ‖x i‖ ^ 2 ≤ Fintype.card ι * ‖x k‖ ^ 2) :
     ∑ i, ‖x i‖ ≤
       (1 + √(((Fintype.card ι : ℝ) - 1) * n / ((Fintype.card ι : ℝ) - n))) * ‖x k‖ := by
@@ -70,7 +69,7 @@ private theorem sum_norm_le_of_mul_sum_sq_le {n : ℕ} (hn : n < Fintype.card ι
         exact mul_le_mul_of_nonneg_left hrest (by linarith)
     _ = ((Fintype.card ι : ℝ) - 1) * n / ((Fintype.card ι : ℝ) - n) * ‖x k‖ ^ 2 := by ring
 
-variable [DecidableEq ι]
+variable {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι] [DecidableEq ι]
 
 /-- The `n`-th Gelfand number of the identity from `ℓ₁^N` to `ℓ∞^N` is at least
 `1 / (1 + √((N - 1) n / (N - n)))`, for `n < N`. -/
