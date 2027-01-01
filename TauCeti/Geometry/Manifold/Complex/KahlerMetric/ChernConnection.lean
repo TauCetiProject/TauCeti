@@ -9,8 +9,8 @@ public import TauCeti.Geometry.Manifold.Complex.KahlerMetric.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexStructure.HolomorphicTangentBundle
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.ChernConnection
+import TauCeti.Geometry.Manifold.Complex.KahlerMetric.Connection
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Pullback.Basic
-import TauCeti.Geometry.Symplectic.Manifold.Kahler.Connection
 
 /-!
 # The Chern connection of a Kähler manifold is its Levi-Civita connection
@@ -33,13 +33,13 @@ preserves `g` and is torsion-free. The two are the same exactly for Kähler metr
 
 * `Bundle.ContMDiffRiemannianMetric.holomorphicTangentEquiv_symm_chernConnection`: on the
   holomorphic tangent bundle it is the Chern connection `TauCeti.chernConnection`.
-* `Bundle.ContMDiffRiemannianMetric.contMDiffCovariantDerivative_chernConnection`: it is smooth for
-  a smooth metric.
+* `Bundle.ContMDiffRiemannianMetric.isMetricCompatible_holomorphicTangentEquiv_iff`: connections on
+  the two tangent bundles which correspond to each other preserve the metric at the same time.
+* `Bundle.ContMDiffRiemannianMetric.contMDiffCovariantDerivative_chernConnection`: for a
+  `C^(n + 1)` metric it is `C^n`.
 * `Bundle.ContMDiffRiemannianMetric.apply_eq_chernConnection`: uniqueness of the Chern connection.
 * `Bundle.ContMDiffRiemannianMetric.apply_eq_chernConnection_of_isTorsionFree`: a torsion-free
   connection preserving `g` and `J` is the Chern connection.
-* `TauCeti.isKahlerMetric_iff_hom_leviCivitaConnection_eq_zero`: a Hermitian metric is Kähler
-  exactly when `∇J = 0` for its Levi-Civita connection.
 * `TauCeti.IsKahlerMetric.chernConnection_apply_eq_leviCivitaConnection`: **the Chern connection of
   a Kähler metric is its Levi-Civita connection**.
 * `TauCeti.isKahlerMetric_iff_isTorsionFree_chernConnection` and
@@ -139,8 +139,10 @@ theorem holomorphicTangentEquiv_symm_chernConnection
   rw [chernConnection, Equiv.symm_apply_apply]
 
 /-- Transport of connections between the holomorphic and the real tangent bundle preserves and
-reflects compatibility with the metric. -/
-private theorem isMetricCompatible_holomorphicTangentEquiv_iff
+reflects compatibility with the metric: a connection on the holomorphic tangent bundle preserves
+`g.holomorphicTangentMetric` exactly when the corresponding connection on the real tangent bundle
+preserves `g`. -/
+theorem isMetricCompatible_holomorphicTangentEquiv_iff
     [VectorBundle ℝ E (TangentSpace 𝓘(ℂ, E) : M → Type _)]
     {cov : _root_.CovariantDerivative 𝓘(ℝ, E) E (TangentSpace 𝓘(ℂ, E) : M → Type _)} :
     letI : RiemannianBundle (TangentSpace 𝓘(ℝ, E) : M → Type _) := ⟨g.toRiemannianMetric⟩
@@ -185,7 +187,7 @@ theorem isMetricCompatible_chernConnection :
 
 /-- The almost complex structure is parallel for the Chern connection. -/
 @[simp]
-theorem hom_chernConnection_ofComplexManifold (x : M) :
+theorem hom_chernConnection_ofComplexManifold_eq_zero (x : M) :
     (g.chernConnection hg hn).hom (g.chernConnection hg hn)
       (ofComplexManifold E M).toEndomorphism x = 0 := by
   have : VectorBundle ℝ E (TangentSpace 𝓘(ℂ, E) : M → Type _) :=
@@ -279,61 +281,48 @@ theorem apply_eq_chernConnection_of_isTorsionFree
   g.apply_eq_chernConnection hg hn hm hJ
     (fun _ hτ ↦ ht.zeroOnePart_holomorphicTangentEquiv_symm hJ hτ) hσ
 
-/-- The Chern connection of a smooth Hermitian metric on a complex manifold is smooth. -/
-instance contMDiffCovariantDerivative_chernConnection [T2Space M]
-    (g : ContMDiffRiemannianMetric 𝓘(ℝ, E) ∞ E (TangentSpace 𝓘(ℝ, E) : M → Type _))
+/-- **Regularity of the Chern connection.** The Chern connection of a `C^k` Hermitian metric on a
+complex manifold is `C^n` for `n + 1 ≤ k`. -/
+theorem contMDiffCovariantDerivative_chernConnection [T2Space M] {n k : ℕ∞ω}
+    (g : ContMDiffRiemannianMetric 𝓘(ℝ, E) k E (TangentSpace 𝓘(ℝ, E) : M → Type _))
     (hg : ∀ x (v w : E), g.inner x (Complex.I • v) (Complex.I • w) = g.inner x v w)
-    (hn : (1 : ℕ∞ω) ≤ ∞) :
-    (g.chernConnection hg hn).ContMDiffCovariantDerivative ∞ := by
+    (hn : n + 1 ≤ ∞) (hk : n + 1 ≤ k) :
+    (g.chernConnection hg (le_add_self.trans hk)).ContMDiffCovariantDerivative n := by
+  have h1 : 1 ≤ k := le_add_self.trans hk
   have : VectorBundle ℝ E (TangentSpace 𝓘(ℂ, E) : M → Type _) :=
     VectorBundle.restrictScalars ℝ ℂ E _
   let : RiemannianBundle (TangentSpace 𝓘(ℂ, E) : M → Type _) :=
     ⟨g.holomorphicTangentMetric.toRiemannianMetric⟩
-  have : IsContMDiffRiemannianBundle 𝓘(ℝ, E) 1 E (TangentSpace 𝓘(ℂ, E) : M → Type _) :=
-    IsContMDiffRiemannianBundle.of_le hn
-  have : IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ E (TangentSpace 𝓘(ℂ, E) : M → Type _) :=
+  have : IsContMDiffRiemannianBundle 𝓘(ℝ, E) k E (TangentSpace 𝓘(ℂ, E) : M → Type _) :=
     instIsContMDiffRiemannianBundle g.holomorphicTangentMetric
+  have : IsContMDiffRiemannianBundle 𝓘(ℝ, E) 1 E (TangentSpace 𝓘(ℂ, E) : M → Type _) :=
+    IsContMDiffRiemannianBundle.of_le h1
+  have : IsContMDiffRiemannianBundle 𝓘(ℝ, E) (n + 1) E (TangentSpace 𝓘(ℂ, E) : M → Type _) :=
+    IsContMDiffRiemannianBundle.of_le hk
+  have : ContMDiffVectorBundle (n + 1) E (TangentSpace 𝓘(ℂ, E) : M → Type _) 𝓘(ℂ, E) :=
+    .of_le hn
   have : (TauCeti.chernConnection E E (TangentSpace 𝓘(ℂ, E) : M → Type _)
-      (g.holomorphicTangentMetric_inner_I_smul hg)).ContMDiffCovariantDerivative ∞ :=
+      (g.holomorphicTangentMetric_inner_I_smul hg)).ContMDiffCovariantDerivative n :=
     TauCeti.contMDiffCovariantDerivative_chernConnection (E := E) (M := M) (F := E)
       (V := (TangentSpace 𝓘(ℂ, E) : M → Type _)) (g.holomorphicTangentMetric_inner_I_smul hg)
-  rw [← (holomorphicTangentEquiv E M).apply_symm_apply (g.chernConnection hg hn),
+      hn le_rfl
+  rw [← (holomorphicTangentEquiv E M).apply_symm_apply (g.chernConnection hg h1),
     holomorphicTangentEquiv_symm_chernConnection]
   exact .holomorphicTangentEquiv _
+
+/-- The Chern connection of a smooth Hermitian metric on a complex manifold is smooth. -/
+instance instContMDiffCovariantDerivativeChernConnection [T2Space M]
+    (g : ContMDiffRiemannianMetric 𝓘(ℝ, E) ∞ E (TangentSpace 𝓘(ℝ, E) : M → Type _))
+    (hg : ∀ x (v w : E), g.inner x (Complex.I • v) (Complex.I • w) = g.inner x v w)
+    (hn : (1 : ℕ∞ω) ≤ ∞) :
+    (g.chernConnection hg hn).ContMDiffCovariantDerivative ∞ :=
+  g.contMDiffCovariantDerivative_chernConnection hg le_rfl le_rfl
 
 end Bundle.ContMDiffRiemannianMetric
 
 namespace TauCeti
 
 variable {g : ContMDiffRiemannianMetric 𝓘(ℝ, E) ∞ E (TangentSpace 𝓘(ℝ, E) : M → Type _)}
-
-/-- Let `∇` be a torsion-free connection which preserves a Hermitian metric on a complex manifold.
-The metric is Kähler exactly when the almost complex structure is parallel for `∇`. -/
-theorem isKahlerMetric_iff_hom_eq_zero
-    (hg : ∀ x (v w : E), g.inner x (Complex.I • v) (Complex.I • w) = g.inner x v w)
-    {cov : _root_.CovariantDerivative 𝓘(ℝ, E) E (TangentSpace 𝓘(ℝ, E) : M → Type _)}
-    (ht : cov.IsTorsionFree)
-    (hm : letI : RiemannianBundle (TangentSpace 𝓘(ℝ, E) : M → Type _) := ⟨g.toRiemannianMetric⟩
-      haveI : IsContMDiffRiemannianBundle 𝓘(ℝ, E) 1 E (TangentSpace 𝓘(ℝ, E) : M → Type _) :=
-        IsContMDiffRiemannianBundle.of_le (n := ∞) (by simp)
-      cov.IsMetricCompatible (M := M) (V := TangentSpace 𝓘(ℝ, E))) :
-    IsKahlerMetric g ↔ ∀ x, cov.hom cov (ofComplexManifold E M).toEndomorphism x = 0 := by
-  let : RiemannianBundle (TangentSpace 𝓘(ℝ, E) : M → Type _) := ⟨g.toRiemannianMetric⟩
-  have hJ := g.inner_ofComplexManifold_apply hg
-  have h := (ofComplexManifold E M).hom_eq_zero_iff_isClosed_and_nijenhuis_eq_zero hJ ht hm
-  rw [and_iff_left SmoothAlmostComplexStructure.nijenhuis_ofComplexManifold,
-    ← g.fundamentalForm_eq_kahlerTwoForm hg hJ] at h
-  exact ⟨fun hk ↦ h.2 hk.isClosed_fundamentalForm, fun hk ↦ ⟨hg, h.1 hk⟩⟩
-
-/-- **Kähler metrics are those for which the complex structure is parallel.** A Hermitian metric on
-a complex manifold is Kähler exactly when the almost complex structure is parallel for its
-Levi-Civita connection. -/
-theorem isKahlerMetric_iff_hom_leviCivitaConnection_eq_zero
-    (hg : ∀ x (v w : E), g.inner x (Complex.I • v) (Complex.I • w) = g.inner x v w) :
-    IsKahlerMetric g ↔ ∀ x, g.leviCivitaConnection.hom g.leviCivitaConnection
-      (ofComplexManifold E M).toEndomorphism x = 0 :=
-  isKahlerMetric_iff_hom_eq_zero hg (g.isTorsionFree_leviCivitaConnection (by simp))
-    (g.isMetricCompatible_leviCivitaConnection (by simp))
 
 /-- **The Chern connection of a Kähler metric is its Levi-Civita connection**, on every vector field
 at the points where it is differentiable. -/
@@ -357,7 +346,7 @@ theorem isKahlerMetric_iff_isTorsionFree_chernConnection
     exact (isTorsionFree_iff _).1 (g.isTorsionFree_leviCivitaConnection (by simp)) hX hY
   · exact (isKahlerMetric_iff_hom_eq_zero hg ht
       (g.isMetricCompatible_chernConnection hg (by simp))).2
-        (g.hom_chernConnection_ofComplexManifold hg (by simp))
+        (g.hom_chernConnection_ofComplexManifold_eq_zero hg (by simp))
 
 /-- A Hermitian metric on a complex manifold is Kähler exactly when its Chern connection agrees with
 its Levi-Civita connection on every vector field at the points where it is differentiable. -/

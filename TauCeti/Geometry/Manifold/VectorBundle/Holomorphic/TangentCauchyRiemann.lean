@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Complex.Wirtinger.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.CauchyRiemann
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.RestrictScalars
-import TauCeti.Geometry.Manifold.Complex.HolomorphicTangentBundle
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 

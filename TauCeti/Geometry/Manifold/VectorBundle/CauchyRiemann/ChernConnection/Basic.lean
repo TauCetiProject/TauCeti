@@ -85,7 +85,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   [∀ x, ContinuousSMul ℂ (V x)] [FiberBundle F V]
   {D : (Π x : M, V x) → Π x : M, TangentSpace I x →L[ℝ] V x}
 
-open SmoothAlmostComplexStructure (isZeroOneForm_iff dbarSMulRight_apply)
+open SmoothAlmostComplexStructure (apply_eq_sub_zeroOnePart isZeroOneForm_iff dbarSMulRight_apply)
 
 /-! ### The pairing determining the connection -/
 
@@ -180,17 +180,6 @@ structure IsChernConnection (cov : CovariantDerivative I F V) : Prop where
   zeroOnePart_apply ⦃σ : Π x : M, V x⦄ ⦃x : M⦄ (hσ : MDiffAt (T% σ) x) :
     j.zeroOnePart (cov σ x) = D σ x
 
-omit [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F] [VectorBundle ℂ F V] [FiniteDimensional ℝ F]
-  [ContMDiffVectorBundle 1 F V I] [IsContMDiffRiemannianBundle I 1 F V] [VectorBundle ℝ F V]
-  [FiberBundle F V] [TopologicalSpace (TotalSpace F V)] in
-/-- A real linear map is determined along `j v` by its value along `v` and its `(0,1)`-part. -/
-private theorem apply_almostComplex_eq_sub_zeroOnePart (L : TangentSpace I x →L[ℝ] V x)
-    (v : TangentSpace I x) :
-    L (j x v) = Complex.I • L v - (2 : ℝ) • Complex.I • j.zeroOnePart L v := by
-  rw [j.zeroOnePart_apply, smul_comm Complex.I (2⁻¹ : ℝ), smul_smul,
-    mul_inv_cancel₀ two_ne_zero, one_smul, smul_add, Complex.I_smul_I_smul]
-  abel
-
 /-- **Uniqueness of the Chern connection at a point.** Two connections which preserve the metric,
 which at `x` commute with multiplication by `i` and which at `x` have the same `(0,1)`-part agree
 at `x` on every section differentiable there. The metric need not be Hermitian. -/
@@ -216,7 +205,7 @@ theorem _root_.CovariantDerivative.IsMetricCompatible.apply_eq_of_zeroOnePart_eq
     have h₁ := hm.mvfderiv_inner_eq (fun _ ↦ j x v) hτ hσ
     have h₂ := hm.mvfderiv_inner_eq (fun _ ↦ v) (hτ.const_smul_section Complex.I) hσ
     beta_reduce at h₁ h₂
-    rw [apply_almostComplex_eq_sub_zeroOnePart, apply_almostComplex_eq_sub_zeroOnePart] at h₁
+    rw [apply_eq_sub_zeroOnePart, apply_eq_sub_zeroOnePart] at h₁
     rw [hi hτ] at h₂
     simp only [Pi.smul_apply, smul_apply] at h₂
     simp only [inner_sub_right, inner_sub_left, real_inner_smul_left, real_inner_smul_right] at h₁
@@ -241,7 +230,7 @@ theorem apply_almostComplex (h : IsChernConnection j D cov) (hσ : MDiffAt (T% �
     (v : TangentSpace I x) :
     cov σ x (j x v) = Complex.I • cov σ x v - (2 : ℝ) • Complex.I • D σ x v := by
   rw [← h.zeroOnePart_apply hσ]
-  exact apply_almostComplex_eq_sub_zeroOnePart _ v
+  exact apply_eq_sub_zeroOnePart _ v
 
 omit [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F] [VectorBundle ℂ F V] in
 /-- Where `D σ` vanishes, the covariant derivative of a Chern connection is complex linear in the
