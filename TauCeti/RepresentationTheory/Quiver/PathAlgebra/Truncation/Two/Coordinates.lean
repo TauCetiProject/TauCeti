@@ -50,8 +50,9 @@ abbrev vertexClass (i : Q) : algebra k Q := π (vertexIdempotent k i)
 /-- The residue class of an arrow in the quotient. -/
 abbrev arrowClass {i j : Q} (a : i ⟶ j) : algebra k Q := π (ofArrow a)
 
+-- Give both basis-vector formulas priority over `arrowIdealQuotientBasis_repr_mk`.
 /-- The stationary path at a vertex gives the corresponding basis vector. -/
-@[simp] theorem repr_vertexClass (i : Q) :
+@[simp high] theorem repr_vertexClass (i : Q) :
     C (vertexClass k i) = Finsupp.single (vertexIndex i) 1 := by
   have h : arrowIdealQuotientBasis k Q 2 (vertexIndex i) = vertexClass k i := by
     rw [arrowIdealQuotientBasis_apply, vertexIndex, coe_shortPathTwoEquiv_inl,
@@ -59,7 +60,7 @@ abbrev arrowClass {i j : Q} (a : i ⟶ j) : algebra k Q := π (ofArrow a)
   rw [← h, Module.Basis.repr_self]
 
 /-- Each arrow gives its own basis vector. -/
-@[simp] theorem repr_arrowClass {i j : Q} (a : i ⟶ j) :
+@[simp high] theorem repr_arrowClass {i j : Q} (a : i ⟶ j) :
     C (arrowClass k a) = Finsupp.single (arrowIndex a) 1 := by
   have h : arrowIdealQuotientBasis k Q 2 (arrowIndex a) = arrowClass k a := by
     rw [arrowIdealQuotientBasis_apply, arrowIndex, coe_shortPathTwoEquiv_inr,
@@ -97,7 +98,7 @@ theorem vertexClass_idempotent (i : Q) : IsIdempotentElem (vertexClass k i) :=
   exact Submodule.mul_mem_mul (ofArrow_mem_arrowIdeal b) (ofArrow_mem_arrowIdeal a)
 
 /-- A scalar annihilating the class of an arrow vanishes, even over a ring with zero divisors. -/
-theorem scalar_arrow_zero {i j : Q} (arr : i ⟶ j) (c : k)
+theorem eq_zero_of_smul_arrowClass_eq_zero {i j : Q} (arr : i ⟶ j) (c : k)
     (hc : c • arrowClass k arr = 0) : c = 0 := by
   have hC := congrArg (fun z => C z (arrowIndex arr)) hc
   simpa only [map_smul, smul_apply, repr_arrowClass, Finsupp.single_eq_same,

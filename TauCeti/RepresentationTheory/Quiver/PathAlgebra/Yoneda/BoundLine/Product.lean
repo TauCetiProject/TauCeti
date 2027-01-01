@@ -133,7 +133,7 @@ private theorem middleSequence_no_section [Nontrivial k]
   have hz' : arrowClass k firstArrow = 0 :=
     h.symm.trans (congrArg (fun x : (P middle).shiftObj 1 => x.val.unop) hs₀)
   have h₁ := (one_smul k (arrowClass k firstArrow)).trans hz'
-  exact one_ne_zero (scalar_arrow_zero k firstArrow 1 h₁)
+  exact one_ne_zero (eq_zero_of_smul_arrowClass_eq_zero k firstArrow 1 h₁)
 
 variable [h : HasExt.{w} (rightModuleCat k)]
 

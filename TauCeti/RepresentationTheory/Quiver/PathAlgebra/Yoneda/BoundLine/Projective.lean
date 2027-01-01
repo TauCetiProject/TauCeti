@@ -47,7 +47,7 @@ instance mono_firstArrow : Mono (arrowMap k firstArrow) := by
   have hz := (arrowMap_val k firstArrow x).symm.trans
     (congrArg (fun y : P middle => y.val.unop) hx)
   rw [he, mul_smul_comm, arrowClass_mul_vertexClass] at hz
-  have hc := scalar_arrow_zero k firstArrow c hz
+  have hc := eq_zero_of_smul_arrowClass_eq_zero k firstArrow c hz
   apply Subtype.ext
   apply unop_injective
   exact he.trans (hc ▸ zero_smul k _)
@@ -67,7 +67,7 @@ theorem lastArrow_kernel (x : P middle) (hx : arrowClass k lastArrow * x.val.uno
         simp only [mul_add, mul_smul_comm, arrowClass_mul_vertexClass,
           arrowClass_mul_arrowClass, smul_zero, add_zero]
       _ = 0 := (congrArg (arrowClass k lastArrow * ·) he.symm).trans hx
-  have hc := scalar_arrow_zero k lastArrow c hz
+  have hc := eq_zero_of_smul_arrowClass_eq_zero k lastArrow c hz
   simpa only [hc, zero_smul, zero_add] using he
 
 /-- The two arrow maps are exact after shifting the first by one. -/
