@@ -33,6 +33,7 @@ arbitrary coefficients, applied to the samples `c ν = f(ν/n)` with the change 
 
 ## Main statements
 
+* `TauCeti.eval_bernsteinPoly`: the values of `Bₙ f`.
 * `TauCeti.iterate_derivative_bernsteinPoly`: the derivatives of `Bₙ f`, with forward differences
   of step `1/n`.
 * `TauCeti.bernsteinPoly_eq_sum_fwdDiff`, `TauCeti.coeff_bernsteinPoly`: the expansion
@@ -78,6 +79,12 @@ theorem bernsteinPoly_def (n : ℕ) (f : K → K) :
 theorem bernsteinPoly_eq_sum_smul (n : ℕ) (f : K → K) :
     bernsteinPoly n f = ∑ k ∈ range (n + 1), f (k / n) • bernsteinPolynomial K n k := by
   simp only [bernsteinPoly_def, smul_eq_C_mul]
+
+/-- The value of `Bₙ f` at `x` is `∑_{k ≤ n} f(k/n) bₙ,ₖ(x)`. -/
+theorem eval_bernsteinPoly (n : ℕ) (f : K → K) (x : K) :
+    (bernsteinPoly n f).eval x =
+      ∑ k ∈ range (n + 1), f (k / n) * (bernsteinPolynomial K n k).eval x := by
+  simp only [bernsteinPoly_def, eval_finsetSum, eval_mul, eval_C]
 
 /-- `Bₙ f` depends only on the values of `f` at the nodes `k/n`, `k ≤ n`. -/
 theorem bernsteinPoly_congr {n : ℕ} {f g : K → K} (h : ∀ k ≤ n, f (k / n) = g (k / n)) :
@@ -130,6 +137,14 @@ theorem bernsteinPoly_id {n : ℕ} (hn : (n : K) ≠ 0) : bernsteinPoly n (fun x
   have h := congrArg ((n : K)⁻¹ • ·) (bernsteinPolynomial.sum_smul K n)
   simp only [smul_sum, ← Nat.cast_smul_eq_nsmul K, smul_smul, inv_mul_cancel₀ hn, one_smul] at h
   simp only [bernsteinPoly_eq_sum_smul, div_eq_inv_mul, h]
+
+/-- If `(n : K) ≠ 0`, the barycentre of the nodes `k/n` for `k ≤ n` with weights
+`bₙ,ₖ(x)` is `x`. -/
+theorem sum_eval_bernsteinPolynomial_smul_div {n : ℕ} (hn : (n : K) ≠ 0) (x : K) :
+    ∑ k ∈ range (n + 1), (bernsteinPolynomial K n k).eval x • ((k : K) / n) = x := by
+  have h := TauCeti.eval_bernsteinPoly n (fun t : K ↦ t) x
+  rw [bernsteinPoly_id hn, eval_X] at h
+  simpa only [smul_eq_mul, mul_comm] using h.symm
 
 /-- `Bₙ f` interpolates `f` at `0`. -/
 @[simp]

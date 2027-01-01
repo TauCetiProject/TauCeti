@@ -37,6 +37,9 @@ derivatives of `bₙ,ᵥ`.
 
 ## Main statements
 
+* `bernsteinPolynomial.succ_zero`, `bernsteinPolynomial.succ_succ`: the recurrence in the degree.
+* `bernsteinPolynomial.succ_mul_succ_succ`, `bernsteinPolynomial.succ_sub_mul_succ`: the products of
+  the basis polynomials with `X` and `1 - X`.
 * `bernsteinPolynomial.sum_choose_smul`: the identity above, over a commutative ring.
 * `bernsteinPolynomial.sum_eval`: the values of the Bernstein basis at a point sum to `1`.
 * `bernsteinPolynomial.X_mul_one_sub_X_mul_derivative`: `X (1 - X) b'ₙ,ᵥ = (ν - n X) bₙ,ᵥ`.
@@ -46,6 +49,7 @@ derivatives of `bₙ,ᵥ`.
 * `bernsteinPolynomial.iterate_derivative_sum_smul`: the iterated derivatives of a Bernstein sum.
 * `bernsteinPolynomial.sum_smul_eq_sum_fwdDiff`: the monomial coefficients of a Bernstein sum.
 * `bernsteinPolynomial.eval_nonneg`: the Bernstein basis is nonnegative on `[0, 1]`.
+* `bernsteinPolynomial.eval_pos`: the Bernstein basis is positive on `(0, 1)`.
 -/
 
 public section
@@ -56,6 +60,50 @@ open scoped fwdDiff
 namespace bernsteinPolynomial
 
 variable (R : Type*) [CommRing R]
+
+/-- `bₙ₊₁,₀ = (1 - X) bₙ,₀`. -/
+theorem succ_zero (n : ℕ) :
+    bernsteinPolynomial R (n + 1) 0 = (1 - X) * bernsteinPolynomial R n 0 := by
+  simp [bernsteinPolynomial, pow_succ']
+
+/-- The recurrence `bₙ₊₁,ₖ₊₁ = X bₙ,ₖ + (1 - X) bₙ,ₖ₊₁` of the Bernstein basis polynomials. -/
+theorem succ_succ (n k : ℕ) : bernsteinPolynomial R (n + 1) (k + 1) =
+    X * bernsteinPolynomial R n k + (1 - X) * bernsteinPolynomial R n (k + 1) := by
+  rcases lt_or_ge k n with h | h
+  · obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_lt h
+    have h1 : k + j + 1 + 1 - (k + 1) = j + 1 := by omega
+    have h2 : k + j + 1 - k = j + 1 := by omega
+    have h3 : k + j + 1 - (k + 1) = j := by omega
+    simp only [bernsteinPolynomial, Nat.choose_succ_succ', Nat.cast_add, h1, h2, h3]
+    ring
+  · rw [eq_zero_of_lt R (Nat.lt_succ_of_le h), mul_zero, add_zero]
+    simp only [bernsteinPolynomial, Nat.choose_succ_succ', Nat.choose_eq_zero_of_lt
+      (Nat.lt_succ_of_le h), add_zero, Nat.succ_sub_succ, pow_succ]
+    ring
+
+/-- `(k + 1) bₙ₊₁,ₖ₊₁ = (n + 1) X bₙ,ₖ`. -/
+theorem succ_mul_succ_succ (n k : ℕ) :
+    ((k + 1 : ℕ) : R[X]) * bernsteinPolynomial R (n + 1) (k + 1) =
+      ((n + 1 : ℕ) : R[X]) * X * bernsteinPolynomial R n k := by
+  have h := congrArg (Nat.cast : ℕ → R[X]) (Nat.add_one_mul_choose_eq n k)
+  rw [Nat.cast_mul, Nat.cast_mul] at h
+  simp only [bernsteinPolynomial, Nat.succ_sub_succ]
+  linear_combination -(X ^ (k + 1) * (1 - X) ^ (n - k)) * h
+
+/-- `(n + 1 - k) bₙ₊₁,ₖ = (n + 1) (1 - X) bₙ,ₖ`. For `k > n` the truncated difference `n + 1 - k` is
+`0` and both sides vanish. -/
+theorem succ_sub_mul_succ (n k : ℕ) :
+    ((n + 1 - k : ℕ) : R[X]) * bernsteinPolynomial R (n + 1) k =
+      ((n + 1 : ℕ) : R[X]) * (1 - X) * bernsteinPolynomial R n k := by
+  rcases lt_or_ge n k with h | h
+  · rw [eq_zero_of_lt R h, Nat.sub_eq_zero_of_le h, Nat.cast_zero, zero_mul, mul_zero]
+  have hc := congrArg (Nat.cast : ℕ → R[X]) (Nat.choose_mul_succ_eq n k)
+  rw [Nat.cast_mul, Nat.cast_mul] at hc
+  rw [bernsteinPolynomial, bernsteinPolynomial]
+  have hp : (1 - X : R[X]) ^ (n + 1 - k) = (1 - X) ^ (n - k) * (1 - X) := by
+    rw [Nat.succ_sub h, pow_succ]
+  rw [hp]
+  linear_combination -(X ^ k * (1 - X) ^ (n - k) * (1 - X)) * hc
 
 /-- The values of the Bernstein basis of degree `n` at a point sum to `1`: the evaluated form of
 Mathlib's `bernsteinPolynomial.sum`. -/
@@ -185,6 +233,15 @@ theorem sum_smul_eq_sum_fwdDiff (n : ℕ) (c : ℕ → R) :
 theorem eval_nonneg {R : Type*} [CommRing R] [PartialOrder R] [IsOrderedRing R] (n ν : ℕ) {x : R}
     (hx₀ : 0 ≤ x) (hx₁ : x ≤ 1) : 0 ≤ (bernsteinPolynomial R n ν).eval x := by
   have : 0 ≤ 1 - x := sub_nonneg.2 hx₁
+  simp only [bernsteinPolynomial, eval_mul, eval_pow, eval_natCast, eval_sub, eval_one, eval_X]
+  positivity
+
+/-- The Bernstein basis polynomials `bₙ,ᵥ`, `ν ≤ n`, are positive on `(0, 1)`. -/
+theorem eval_pos {R : Type*} [CommRing R] [PartialOrder R] [IsStrictOrderedRing R] {n ν : ℕ}
+    (hν : ν ≤ n) {x : R} (hx₀ : 0 < x) (hx₁ : x < 1) :
+    0 < (bernsteinPolynomial R n ν).eval x := by
+  have : 0 < 1 - x := sub_pos.2 hx₁
+  have := Nat.choose_pos hν
   simp only [bernsteinPolynomial, eval_mul, eval_pow, eval_natCast, eval_sub, eval_one, eval_X]
   positivity
 
