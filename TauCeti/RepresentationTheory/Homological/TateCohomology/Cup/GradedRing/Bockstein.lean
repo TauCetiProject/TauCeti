@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Bockstein
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.GradedRing.Basic
-import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.LaurentExterior
+import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.GradedRing.LaurentExterior
 
 /-!
 # The Bockstein on the Tate cohomology ring
@@ -62,29 +62,31 @@ private theorem bockstein_of_zmodMonomial_mul {G : Type} [CommGroup G] [Fintype 
         p.negOnePow • (TateRing.of p (zmodMonomial hg hn p) *
           TateRing.bockstein G n (TateRing.of q (zmodMonomial hg hn q))) := by
   obtain ⟨c, hc⟩ := exists_bockstein_zmodMonomial_eq_zsmul hg hn
+  have h₀ {r : ℤ} (hr : Even r) :
+      TateRing.bockstein G n (TateRing.of r (zmodMonomial hg hn r)) = 0 := by
+    rw [TateRing.bockstein_of, bockstein_zmodMonomial_of_even hg hn hr, map_zero]
+  have h₁ {r : ℤ} (hr : Odd r) :
+      TateRing.bockstein G n (TateRing.of r (zmodMonomial hg hn r)) =
+        c • TateRing.of (r + 1) (zmodMonomial hg hn (r + 1)) := by
+    rw [TateRing.bockstein_of, hc r hr, map_zsmul]
+  -- The products which occur in `β(x y)`, in `β(x) y` and in `x β(y)`.
+  have hpq (h : Even p ∨ Even q) := TateRing.of_zmodMonomial_mul_of_zmodMonomial hg hn h rfl
+  have hl (h : Even (p + 1) ∨ Even q) :=
+    TateRing.of_zmodMonomial_mul_of_zmodMonomial hg hn h (add_right_comm p 1 q)
+  have hr (h : Even p ∨ Even (q + 1)) :=
+    TateRing.of_zmodMonomial_mul_of_zmodMonomial hg hn h (add_assoc p q 1).symm
   obtain hp | hp := Int.even_or_odd p <;> obtain hq | hq := Int.even_or_odd q
-  · rw [← TateRing.of_cupMul rfl, cupMul_zmodMonomial hg _ (.inl hp)]
-    simp [bockstein_zmodMonomial_of_even, hp, hq, hp.add hq]
-  · rw [← TateRing.of_cupMul rfl, cupMul_zmodMonomial hg _ (.inl hp), TateRing.bockstein_of,
-      TateRing.bockstein_of, TateRing.bockstein_of, hc q hq, hc _ (hp.add_odd hq),
-      bockstein_zmodMonomial_of_even hg _ hp, map_zero, zero_mul, zero_add, Int.negOnePow_even _ hp,
-      one_smul, map_zsmul, map_zsmul, mul_smul_comm, ← TateRing.of_cupMul (add_assoc p q 1).symm,
-      cupMul_zmodMonomial hg _ (.inl hp)]
-  · rw [← TateRing.of_cupMul rfl, cupMul_zmodMonomial hg _ (.inr hq), TateRing.bockstein_of,
-      TateRing.bockstein_of, TateRing.bockstein_of, hc p hp, hc _ (hp.add_even hq),
-      bockstein_zmodMonomial_of_even hg _ hq, map_zero, mul_zero, smul_zero, add_zero, map_zsmul,
-      map_zsmul, smul_mul_assoc, ← TateRing.of_cupMul (add_right_comm p 1 q),
-      cupMul_zmodMonomial hg _ (.inr hq)]
+  · simp only [hpq (.inl hp), h₀ hp, h₀ hq, h₀ (hp.add hq), zero_mul, mul_zero, smul_zero, add_zero]
+  · simp only [hpq (.inl hp), h₀ hp, h₁ hq, h₁ (hp.add_odd hq), hr (.inl hp), zero_mul, zero_add,
+      Int.negOnePow_even p hp, one_smul, mul_smul_comm]
+  · simp only [hpq (.inr hq), h₀ hq, h₁ hp, h₁ (hp.add_even hq), hl (.inr hq), mul_zero, smul_zero,
+      add_zero, smul_mul_assoc]
   · -- The product has even degree, so its Bockstein vanishes. On the right the two terms cancel.
     obtain ⟨m, hm⟩ := exists_zsmul_zmodMonomial_eq hg hn
       (cupMul (ZMod n) p q (p + q) rfl (zmodMonomial hg hn p) (zmodMonomial hg hn q))
-    rw [← TateRing.of_cupMul rfl, ← hm, TateRing.bockstein_of, TateRing.bockstein_of,
-      TateRing.bockstein_of, map_zsmul, bockstein_zmodMonomial_of_even hg _ (hp.add_odd hq),
-      hc p hp, hc q hq, Int.negOnePow_odd _ hp, map_zsmul, map_zsmul, map_zsmul, smul_mul_assoc,
-      mul_smul_comm, ← TateRing.of_cupMul (add_right_comm p 1 q),
-      ← TateRing.of_cupMul (add_assoc p q 1).symm,
-      cupMul_zmodMonomial hg _ (.inl hp.add_one), cupMul_zmodMonomial hg _ (.inr hq.add_one)]
-    simp
+    rw [TateRing.of_mul_of, ← hm, map_zsmul, map_zsmul, h₀ (hp.add_odd hq), smul_zero]
+    simp only [h₁ hp, h₁ hq, hl (.inl hp.add_one), hr (.inr hq.add_one), smul_mul_assoc,
+      mul_smul_comm, Int.negOnePow_odd p hp, Units.neg_smul, one_smul, add_neg_cancel]
 
 /-- **The Leibniz rule for the Bockstein**: on the Tate cohomology ring of a cyclic group with
 coefficients in `ℤ/n`, where `n` divides the order, `β(x y) = β(x) y + (-1)^p x β(y)` for `x` of

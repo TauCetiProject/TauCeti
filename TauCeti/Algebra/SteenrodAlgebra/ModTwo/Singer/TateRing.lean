@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.SteenrodAlgebra.ModTwo.Augmentation
 public import TauCeti.Algebra.SteenrodAlgebra.ModTwo.Singer.Basic
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.GradedRing.Bockstein
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.ModTwo
@@ -39,8 +38,9 @@ formula holds, `Sq^1` is the Bockstein, and `Sq^r x = x²` and `Sq^s x = 0` for 
 * `TauCeti.TateCohomology.steenrodSq_smul_of`: the squares in coordinates.
 * `TauCeti.TateCohomology.steenrodSq_smul_mul`: the Cartan formula.
 * `TauCeti.TateCohomology.steenrodSq_one_smul`: `Sq^1` is the Bockstein.
-* `TauCeti.TateCohomology.steenrodSq_smul_of_eq`, `TauCeti.TateCohomology.steenrodSq_smul_of_lt`:
-  the action is unstable in nonnegative degrees.
+* `TauCeti.TateCohomology.steenrodSq_smul_of_eq_sq`,
+  `TauCeti.TateCohomology.steenrodSq_smul_of_eq_zero_of_lt`: the action is unstable in nonnegative
+  degrees.
 * `TauCeti.TateCohomology.eq_steenrodSq_smul_of_cartan`: the Cartan formula and the values in degree
   one determine the squares.
 
@@ -90,11 +90,6 @@ private theorem tateRingEquiv_single_mul (q r : ℤ) (a b : ZMod 2) :
     tateRingEquiv hG (single q a) * tateRingEquiv hG (single r b) =
       tateRingEquiv hG (single (q + r) (a * b)) := by
   simp
-
-/-- The squares on `R₊(𝔽₂)`: `Sq^s x^r = (r choose s) x^(r + s)`. -/
-private theorem steenrodSq_smul_single_zmod (s : ℕ) (r : ℤ) (a : ZMod 2) :
-    steenrodSq s • single r a = Ring.choose r s • single (r + s) a :=
-  steenrodSq_smul_single_of_forall (fun _ hi ↦ steenrodSq_smul_zmod hi.ne' a) s r
 
 end SingerModule.ModTwo
 
@@ -166,6 +161,11 @@ theorem SingerModule.ModTwo.tateRingLinearEquiv_apply (v : SingerModule (ZMod 2)
     tateRingLinearEquiv G v = tateRingEquiv hG.out v :=
   (rfl)
 
+@[simp]
+theorem SingerModule.ModTwo.tateRingLinearEquiv_symm_apply (x : TateRing ℤ G (ZMod 2)) :
+    (tateRingLinearEquiv G).symm x = (tateRingEquiv hG.out).symm x :=
+  (rfl)
+
 namespace TateCohomology
 
 private theorem steenrodSq_smul_tateRingEquiv (s : ℕ) (v : SingerModule (ZMod 2)) :
@@ -220,7 +220,7 @@ theorem steenrodSq_one_smul (x : TateRing ℤ G (ZMod 2)) :
     · rw [zsmul_eq_mul, (ZMod.intCast_eq_zero_iff_even).2 (Int.not_odd_iff_even.1 hr), zero_mul]
 
 /-- On classes of degree `s ≥ 0` of `Ĥ*(G, 𝔽₂)` the square `Sq^s` is the cup square. -/
-theorem steenrodSq_smul_of_eq {s : ℕ} {r : ℤ} (h : r = s)
+theorem steenrodSq_smul_of_eq_sq {s : ℕ} {r : ℤ} (h : r = s)
     (x : tateCohomology (Rep.trivial ℤ G (ZMod 2)) r) :
     steenrodSq s • TateRing.of r x = TateRing.of r x ^ 2 := by
   subst h
@@ -231,7 +231,7 @@ theorem steenrodSq_smul_of_eq {s : ℕ} {r : ℤ} (h : r = s)
   simp
 
 /-- The square `Sq^s` vanishes on classes of degree `r` of `Ĥ*(G, 𝔽₂)` if `0 ≤ r < s`. -/
-theorem steenrodSq_smul_of_lt {s : ℕ} {r : ℤ} (h₀ : 0 ≤ r) (h : r < s)
+theorem steenrodSq_smul_of_eq_zero_of_lt {s : ℕ} {r : ℤ} (h₀ : 0 ≤ r) (h : r < s)
     (x : tateCohomology (Rep.trivial ℤ G (ZMod 2)) r) : steenrodSq s • TateRing.of r x = 0 := by
   lift r to ℕ using h₀
   rw [steenrodSq_smul_of, Ring.choose_natCast, Nat.choose_eq_zero_of_lt (by exact_mod_cast h)]
@@ -258,8 +258,8 @@ theorem eq_steenrodSq_smul_of_cartan (T : ℕ → TateRing ℤ G (ZMod 2) →+ T
     change T i (TateRing.of 1 _) = steenrodSq i • TateRing.of 1 _
     obtain _ | _ | i := i
     · rw [hT₀, steenrodSq_zero, one_smul]
-    · rw [zero_add, hT₁, steenrodSq_smul_of_eq (by simp)]
-    · rw [hT₂ _ (by lia), steenrodSq_smul_of_lt zero_le_one (by push_cast; lia)]
+    · rw [zero_add, hT₁, steenrodSq_smul_of_eq_sq (by simp)]
+    · rw [hT₂ _ (by lia), steenrodSq_smul_of_eq_zero_of_lt zero_le_one (by push_cast; lia)]
   have h : T s = Q s := eq_of_cartan_of_closure_eq_top hT
     (fun s x y ↦ by simp [Q, steenrodSq_smul_mul]) (u := u)
     (Set.mem_singleton _) (closure_monomial_eq_top hG.out) (by rintro _ rfl; exact hu) s

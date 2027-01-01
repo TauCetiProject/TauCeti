@@ -49,8 +49,9 @@ two it is computed in `TauCeti.RepresentationTheory.Homological.TateCohomology.C
   and has order `n`.
 * `TauCeti.TateCohomology.zmodCoeff_cupMul`: in coordinates, cup product with a class of even
   degree multiplies coefficients.
+* `TauCeti.TateCohomology.bockstein_zmodMonomial_of_even`: the Bockstein vanishes on `t ^ m`.
 * `TauCeti.TateCohomology.exists_bockstein_zmodMonomial_eq_zsmul`: the Bockstein is
-  `t ^ m e ↦ c t ^ m`, `t ^ m ↦ 0`, for an integer `c` which does not depend on `m`.
+  `t ^ m e ↦ c t ^ m` in odd degrees, for an integer `c` which does not depend on `m`.
 * `TauCeti.TateCohomology.zmodCoeff_bockstein`: if `G` has order `n`, the Bockstein is
   `t ^ m e ↦ t ^ m`, `t ^ m ↦ 0`.
 * `TauCeti.TateCohomology.cupMul_eq_zero_of_odd`: for odd `n`, the product of two classes of odd

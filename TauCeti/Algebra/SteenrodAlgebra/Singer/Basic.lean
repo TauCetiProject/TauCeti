@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.DirectSum.Decomposition
 public import Mathlib.Algebra.Exact.Basic
+import Mathlib.Algebra.DirectSum.Finsupp
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.LinearAlgebra.Finsupp.MapRange
 
@@ -169,15 +170,15 @@ construction with the direct sum `⨁ r, A r`. The element `t_r ⊗ a` correspon
 `A r` with coordinate `a`. -/
 def directSumEquiv {A : ℤ → Type*} [∀ r, AddCommMonoid (A r)] (e : ∀ r, A r ≃+ M) :
     SingerModule M ≃+ DirectSum ℤ A :=
-  (liftAddHom fun r ↦ (DirectSum.of A r).comp (e r).symm.toAddMonoidHom).toAddEquiv
-    (DirectSum.toAddMonoid fun r ↦ (single r).comp (e r).toAddMonoidHom)
-    (addHom_ext fun r ↦ AddMonoidHom.ext fun a ↦ by simp)
-    (DirectSum.addHom_ext fun r x ↦ by simp)
+  (finsuppLEquivDirectSum ℤ M ℤ).toAddEquiv.trans (DirectSum.congrAddEquiv fun r ↦ (e r).symm)
 
 @[simp]
 theorem directSumEquiv_single {A : ℤ → Type*} [∀ r, AddCommMonoid (A r)] (e : ∀ r, A r ≃+ M)
     (r : ℤ) (a : M) : directSumEquiv e (single r a) = DirectSum.of A r ((e r).symm a) :=
-  liftAddHom_single _ r a
+  -- `DirectSum.congrAddEquiv` is by definition `DirectSum.map` of the coordinates.
+  (congrArg (DirectSum.map fun r ↦ (e r).symm.toAddMonoidHom)
+    ((finsuppLEquivDirectSum_single ℤ M ℤ r a).trans (DirectSum.lof_eq_of ..))).trans
+      (DirectSum.map_of (fun r ↦ (e r).symm.toAddMonoidHom) r a)
 
 @[simp]
 theorem directSumEquiv_symm_of {A : ℤ → Type*} [∀ r, AddCommMonoid (A r)] (e : ∀ r, A r ≃+ M)

@@ -15,10 +15,11 @@ powers on a cohomology ring. They satisfy the *Cartan formula* if
 `T s (x y) = ∑_(i + j = s) T i x * T j y`. This means that the *total operation*
 `x ↦ ∑_i T i x X^i`, with values in power series, is multiplicative (`TauCeti.totalOperation`).
 
-Multiplicative maps are determined by their values on generators of the ring and of its inverses,
-and so are therefore families of operators which satisfy the Cartan formula. This is how the
-Steenrod operations on the cohomology of `BC_p` are computed from their values in degrees one and
-two.
+Let `A` be a subset of a ring `R` which contains a unit `u`, such that `A` and `u⁻¹` generate `R`.
+Then an additive and multiplicative map out of `R` is determined by its values on `A`, and so is
+therefore a family of operators which satisfies the Cartan formula. This is how the Steenrod
+operations on the Tate cohomology of a group of prime order are determined by their values in
+degrees one and two.
 
 ## Main definitions
 
@@ -27,7 +28,8 @@ two.
 ## Main results
 
 * `TauCeti.eq_of_cartan_of_closure_eq_top`: families of operators which satisfy the Cartan formula
-  agree if they agree on generators.
+  agree if they agree on a set `A` which contains a unit `u`, such that `A` and `u⁻¹` generate the
+  ring.
 
 ## References
 
@@ -60,11 +62,10 @@ theorem coeff_totalOperation {R S : Type*} [NonUnitalNonAssocSemiring R] [Semiri
     (s : ℕ) (x : R) : coeff s (totalOperation T hT x) = T s x :=
   (coeff_mk s fun i ↦ T i x :)
 
-/-- **Operators which satisfy the Cartan formula are determined by their values on generators**,
-where for a unit `u` among the generators the inverse comes for free. Let `T i` and `T' i` be
-additive maps of rings `R → S` which satisfy the Cartan formula and agree on a set `A`. Let `u ∈ A`
-be a unit such that `A` and `u⁻¹` generate `R`. Then `T i = T' i` for all `i`. -/
-theorem eq_of_cartan_of_closure_eq_top {R S : Type*} [Ring R] [Ring S] {T T' : ℕ → R →+ S}
+/-- **Operators which satisfy the Cartan formula are determined by their values on a set `A`** which
+contains a unit `u`, if `A` and `u⁻¹` generate the ring. Let `T i` and `T' i` be additive maps
+`R → S` which satisfy the Cartan formula and agree on `A`. Then `T i = T' i` for all `i`. -/
+theorem eq_of_cartan_of_closure_eq_top {R S : Type*} [Ring R] [Semiring S] {T T' : ℕ → R →+ S}
     (hT : ∀ s x y, T s (x * y) = ∑ ij ∈ antidiagonal s, T ij.1 x * T ij.2 y)
     (hT' : ∀ s x y, T' s (x * y) = ∑ ij ∈ antidiagonal s, T' ij.1 x * T' ij.2 y)
     {u : Rˣ} {A : Set R} (hu : ↑u ∈ A) (hA : Subring.closure (insert ↑u⁻¹ A) = ⊤)
@@ -92,7 +93,9 @@ theorem eq_of_cartan_of_closure_eq_top {R S : Type*} [Ring R] [Ring S] {T T' : �
     | zero => rw [map_zero, map_zero]
     | one => exact h₁
     | add x y _ _ hx hy => rw [map_add, map_add, hx, hy]
-    | neg x _ hx => rw [map_neg, map_neg, hx]
+    | neg x _ hx =>
+      exact left_neg_eq_right_neg (a := f x) (by rw [← map_add, neg_add_cancel, map_zero])
+        (by rw [hx, ← map_add, add_neg_cancel, map_zero])
     | mul x y _ _ hx hy => rw [map_mul, map_mul, hx, hy]
   ext x
   simpa [f, f'] using congrArg (coeff s) (hff x)

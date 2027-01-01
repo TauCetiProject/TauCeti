@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.SteenrodAlgebra.OddPrime.Augmentation
 public import TauCeti.Algebra.SteenrodAlgebra.OddPrime.Singer.Basic
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.GradedRing.Bockstein
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.LaurentExterior
 import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.Algebra.SteenrodAlgebra.CartanFormula
+import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.GradedRing.LaurentExterior
 import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.ModTwo
 
 /-!
@@ -52,8 +52,9 @@ denoted by `b`.
 * `TauCeti.TateCohomology.bockstein_smul`: `β` acts by the Bockstein of Tate cohomology.
 * `TauCeti.TateCohomology.reducedPower_smul_mul`,
   `TauCeti.TateCohomology.bockstein_smul_of_mul`: the Cartan formulas.
-* `TauCeti.TateCohomology.reducedPower_smul_of_eq`,
-  `TauCeti.TateCohomology.reducedPower_smul_of_lt`: the action is unstable in nonnegative degrees.
+* `TauCeti.TateCohomology.reducedPower_smul_of_eq_pow`,
+  `TauCeti.TateCohomology.reducedPower_smul_of_eq_zero_of_lt`: the action is unstable in nonnegative
+  degrees.
 * `TauCeti.TateCohomology.eq_reducedPower_smul_of_cartan`: the Cartan formula and the values in
   degrees one and two determine the reduced powers.
 
@@ -74,6 +75,8 @@ noncomputable section
 namespace TauCeti
 
 open Finset OddPrimeSteenrodAlgebra TauCeti.TateCohomology
+
+section Generator
 
 variable {p : ℕ} {G : Type} [CommGroup G] [Fintype G] {g : G}
 
@@ -118,13 +121,6 @@ private theorem tateRingEquiv_single_mul_of_odd (hodd : Odd p) {q r : ℤ} (hq :
 end
 
 variable [Fact p.Prime]
-
-/-- The reduced powers on `R₊(𝔽_p)`, where `⌊d / 2⌋` is the exponent of `y` in `t_d`. -/
-private theorem reducedPower_smul_single_zmod (s : ℕ) (d : ℤ) (a : ZMod p) :
-    (reducedPower s : OddPrimeSteenrodAlgebra p) • single d a =
-      Ring.choose (d / 2) s • single (d + 2 * (p - 1) * s) a :=
-  reducedPower_smul_single_of_forall (bockstein_smul_zmod p a)
-    (fun _ hi ↦ reducedPower_smul_zmod p hi.ne' a) s d
 
 /-- The Bockstein of Tate cohomology is the operator `β` on `R₊(𝔽_p)`, up to the sign of the
 suspension. -/
@@ -221,7 +217,7 @@ private theorem tateRingEquiv_single_pow (k : ℤ) (a : ZMod p) (m : ℕ) :
       Nat.cast_succ, mul_add_one]
 
 /-- On classes of degree `2 s` the operator `P^s` is the `p`-th power. -/
-private theorem powerHom_of_eq {s : ℕ} {r : ℤ} (h : r = 2 * s)
+private theorem powerHom_of_eq_pow {s : ℕ} {r : ℤ} (h : r = 2 * s)
     (x : tateCohomology (Rep.trivial ℤ G (ZMod p)) r) :
     powerHom hg hn s (TateRing.of r x) = TateRing.of r x ^ p := by
   subst h
@@ -231,7 +227,7 @@ private theorem powerHom_of_eq {s : ℕ} {r : ℤ} (h : r = 2 * s)
     Nat.cast_one, one_smul, show 2 * (s : ℤ) + 2 * (p - 1) * s = 2 * s * p by ring]
 
 /-- On classes of degree `r` with `0 ≤ r < 2 s` the operator `P^s` vanishes. -/
-private theorem powerHom_of_lt {s : ℕ} {r : ℤ} (h₀ : 0 ≤ r) (h : r < 2 * s)
+private theorem powerHom_of_eq_zero_of_lt {s : ℕ} {r : ℤ} (h₀ : 0 ≤ r) (h : r < 2 * s)
     (x : tateCohomology (Rep.trivial ℤ G (ZMod p)) r) :
     powerHom hg hn s (TateRing.of r x) = 0 := by
   obtain ⟨a, rfl⟩ := (zmodCoeff hg hn _).symm.surjective x
@@ -242,6 +238,22 @@ private theorem powerHom_of_lt {s : ℕ} {r : ℤ} (h₀ : 0 ≤ r) (h : r < 2 *
 
 private theorem powerHom_zero (x : TateRing ℤ G (ZMod p)) : powerHom hg hn 0 x = x := by
   simp [powerHom]
+
+/-- The values of the operators `P^i` on classes of degree one. -/
+private theorem powerHom_of_one (i : ℕ) (x : tateCohomology (Rep.trivial ℤ G (ZMod p)) 1) :
+    powerHom hg hn i (TateRing.of 1 x) = if i = 0 then TateRing.of 1 x else 0 := by
+  split_ifs with h
+  · rw [h, powerHom_zero]
+  · exact powerHom_of_eq_zero_of_lt hg hn zero_le_one (by lia) x
+
+/-- The values of the operators `P^i` on classes of degree two. -/
+private theorem powerHom_of_two (i : ℕ) (x : tateCohomology (Rep.trivial ℤ G (ZMod p)) 2) :
+    powerHom hg hn i (TateRing.of 2 x) =
+      if i = 0 then TateRing.of 2 x else if i = 1 then TateRing.of 2 x ^ p else 0 := by
+  split_ifs with h h'
+  · rw [h, powerHom_zero]
+  · exact powerHom_of_eq_pow hg hn (by simp [h']) x
+  · exact powerHom_of_eq_zero_of_lt hg hn zero_le_two (by lia) x
 
 end PowerHom
 
@@ -261,8 +273,8 @@ variable (hg : ∀ x, x ∈ Subgroup.zpowers g) (hn : p ∣ Nat.card G)
 private def monomial (r : ℤ) : TateRing ℤ G (ZMod p) := TateRing.of r (zmodMonomial hg hn r)
 
 private theorem monomial_mul {q r : ℤ} (h : Even q ∨ Even r) :
-    monomial hg hn q * monomial hg hn r = monomial hg hn (q + r) := by
-  simp [monomial, cupMul_zmodMonomial hg hn h]
+    monomial hg hn q * monomial hg hn r = monomial hg hn (q + r) :=
+  TateRing.of_zmodMonomial_mul_of_zmodMonomial hg hn h rfl
 
 private theorem monomial_zero : monomial hg hn 0 = 1 := by simp [monomial]
 
@@ -320,12 +332,6 @@ private theorem eq_of_cartan (hg : ∀ x, x ∈ Subgroup.zpowers g) (hn : p ∣ 
 
 variable [Fact p.Prime]
 
-omit [Fintype G] in
-/-- Generators of a group of prime order exist. -/
-private theorem exists_generator (hG : Nat.card G = p) : ∃ g : G, ∀ x, x ∈ Subgroup.zpowers g :=
-  haveI := isCyclic_of_prime_card hG
-  IsCyclic.exists_generator
-
 /-- The operators `P^s` on the Tate cohomology ring do not depend on the generator. -/
 private theorem powerHom_eq {g' : G} (hg : ∀ x, x ∈ Subgroup.zpowers g)
     (hg' : ∀ x, x ∈ Subgroup.zpowers g') (hG : Nat.card G = p) (s : ℕ)
@@ -340,17 +346,9 @@ private theorem powerHom_eq {g' : G} (hg : ∀ x, x ∈ Subgroup.zpowers g)
       lia
     obtain rfl := ((Nat.card_eq_two_iff' (1 : G)).1 hG).unique (h hg) (h hg')
     rfl
-  · refine eq_of_cartan hg hG.symm.dvd (powerHom_mul hg _ hodd) (powerHom_mul hg' _ hodd)
-      (fun i x ↦ ?_) (fun i x ↦ ?_) s x
-    · obtain _ | i := i
-      · rw [powerHom_zero, powerHom_zero]
-      · rw [powerHom_of_lt hg _ zero_le_one (by push_cast; lia),
-          powerHom_of_lt hg' _ zero_le_one (by push_cast; lia)]
-    · obtain _ | _ | i := i
-      · rw [powerHom_zero, powerHom_zero]
-      · rw [powerHom_of_eq hg _ (by simp), powerHom_of_eq hg' _ (by simp)]
-      · rw [powerHom_of_lt hg _ zero_le_two (by push_cast; lia),
-          powerHom_of_lt hg' _ zero_le_two (by push_cast; lia)]
+  · exact eq_of_cartan hg hG.symm.dvd (powerHom_mul hg _ hodd) (powerHom_mul hg' _ hodd)
+      (fun i x ↦ by rw [powerHom_of_one, powerHom_of_one])
+      (fun i x ↦ by rw [powerHom_of_two, powerHom_of_two]) s x
 
 /-! ### The action of the Steenrod algebra -/
 
@@ -359,9 +357,11 @@ of prime order `p`. The element `β` acts by the Bockstein of Tate cohomology, s
 `TauCeti.TateCohomology.bockstein_smul`. The action of the reduced powers is given by
 `TauCeti.TateCohomology.reducedPower_smul_of`, and for odd `p` it is characterized by
 `TauCeti.TateCohomology.eq_reducedPower_smul_of_cartan`. -/
-@[no_expose] instance instModuleOddPrimeSteenrodAlgebra [hG : Fact (Nat.card G = p)] :
-    Module (OddPrimeSteenrodAlgebra p) (TateRing ℤ G (ZMod p)) :=
-  have hg := (exists_generator hG.out).choose_spec
+@[no_expose] instance instModuleOddPrimeSteenrodAlgebra {G : Type} [Group G] [Fintype G]
+    [hG : Fact (Nat.card G = p)] : Module (OddPrimeSteenrodAlgebra p) (TateRing ℤ G (ZMod p)) :=
+  have := isCyclic_of_prime_card hG.out
+  let := IsCyclic.commGroup (α := G)
+  have hg := (IsCyclic.exists_generator (α := G)).choose_spec
   moduleOfOperations (TateRing.nsmul_eq_zero (ZMod.natCast_self p)) (TateRing.bockstein G p)
     (powerHom hg hG.out.symm.dvd)
     (fun x ↦ by
@@ -378,18 +378,17 @@ of prime order `p`. The element `β` acts by the Bockstein of Tate cohomology, s
         (isAdemFamily_reducedPower_smul_bockstein_smul_sub v).map
           (-(tateRingEquiv hg hG.out.symm.dvd).toAddMonoidHom)
 
-variable [hG : Fact (Nat.card G = p)]
-
 /-- **The element `β` of the Steenrod algebra acts on `Ĥ*(G, 𝔽_p)` by the Bockstein** of
 `0 → ℤ/p → ℤ/p² → ℤ/p → 0`. -/
 @[simp]
-theorem bockstein_smul (x : TateRing ℤ G (ZMod p)) :
+theorem bockstein_smul {G : Type} [Group G] [Fintype G] [Fact (Nat.card G = p)]
+    (x : TateRing ℤ G (ZMod p)) :
     (OddPrimeSteenrodAlgebra.bockstein : OddPrimeSteenrodAlgebra p) • x =
       TateRing.bockstein G p x :=
   moduleOfOperations_bockstein_smul _ _ _ _ _ _ _ x
 
-private theorem reducedPower_smul_eq (hg : ∀ x, x ∈ Subgroup.zpowers g) (s : ℕ)
-    (x : TateRing ℤ G (ZMod p)) :
+private theorem reducedPower_smul_eq [hG : Fact (Nat.card G = p)]
+    (hg : ∀ x, x ∈ Subgroup.zpowers g) (s : ℕ) (x : TateRing ℤ G (ZMod p)) :
     (reducedPower s : OddPrimeSteenrodAlgebra p) • x = powerHom hg hG.out.symm.dvd s x :=
   (moduleOfOperations_reducedPower_smul _ _ _ _ _ _ _ s x).trans (powerHom_eq _ hg hG.out s x)
 
@@ -434,12 +433,41 @@ theorem reducedPower_smul_of (hg : ∀ x, x ∈ Subgroup.zpowers g) (s : ℕ) {r
   rwa [tateRingEquiv_single, tateRingEquiv_single, LinearEquiv.symm_apply_apply,
     ← reducedPower_smul_eq hg] at h
 
+end TateCohomology
+
+end Generator
+
+open SingerModule.OddPrime
+
+namespace TateCohomology
+
+/-- For a group of order two there is no family of operators as in `eq_reducedPower_smul_of_cartan`:
+the class `u` of degree two is the square of the class of degree one, on which the operator with
+index one vanishes, but it is sent to `u² ≠ 0`. -/
+private theorem false_of_cartan_of_card_eq_two {G : Type} [Group G] [Fintype G]
+    (hG : Nat.card G = 2) (T : ℕ → TateRing ℤ G (ZMod 2) →+ TateRing ℤ G (ZMod 2))
+    (hT : ∀ s x y, T s (x * y) = ∑ ij ∈ antidiagonal s, T ij.1 x * T ij.2 y)
+    (h₁ : ∀ x, T 1 (TateRing.of 1 x) = 0)
+    (h₂ : ∀ y, T 1 (TateRing.of 2 y) = TateRing.of 2 y ^ 2) : False := by
+  have h := hT 1 (TateRing.of 1 ((modTwoCoeff hG 1).symm 1))
+    (TateRing.of 1 ((modTwoCoeff hG 1).symm 1))
+  rw [← TateRing.of_cupMul one_add_one_eq_two, h₂, pow_two,
+    ← TateRing.of_cupMul (two_add_two_eq_four (R := ℤ)), sum_eq_zero fun ij hij ↦ ?_] at h
+  · simpa [modTwoCoeff_cupMul] using
+      congrArg (modTwoCoeff hG 4) (DirectSum.of_injective (4 : ℤ) (h.trans (map_zero _).symm))
+  · obtain hij | hij : ij = (0, 1) ∨ ij = (1, 0) := by simpa [Nat.antidiagonal_succ] using hij
+    all_goals simp [hij, h₁]
+
+variable {p : ℕ} {G : Type} [Group G] [Fintype G] [Fact p.Prime] [hG : Fact (Nat.card G = p)]
+
 /-- **The Cartan formula** for the reduced powers on `Ĥ*(G, 𝔽_p)`, for odd `p`. -/
 theorem reducedPower_smul_mul (hodd : Odd p) (s : ℕ) (x y : TateRing ℤ G (ZMod p)) :
     (reducedPower s : OddPrimeSteenrodAlgebra p) • (x * y) = ∑ ij ∈ antidiagonal s,
       ((reducedPower ij.1 : OddPrimeSteenrodAlgebra p) • x) *
         ((reducedPower ij.2 : OddPrimeSteenrodAlgebra p) • y) := by
-  obtain ⟨g, hg⟩ := exists_generator hG.out
+  have := isCyclic_of_prime_card hG.out
+  let := IsCyclic.commGroup (α := G)
+  obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := G)
   simp only [reducedPower_smul_eq hg, powerHom_mul hg _ hodd s x y]
 
 /-- The Cartan formula for the action of `β` on `Ĥ*(G, 𝔽_p)`:
@@ -454,36 +482,22 @@ theorem bockstein_smul_of_mul {q : ℤ}
   simp only [bockstein_smul, TateRing.bockstein_of_mul hG.out.symm.dvd]
 
 /-- On classes of degree `2 s ≥ 0` of `Ĥ*(G, 𝔽_p)` the reduced power `P^s` is the `p`-th power. -/
-theorem reducedPower_smul_of_eq {s : ℕ} {r : ℤ} (h : r = 2 * s)
+theorem reducedPower_smul_of_eq_pow {s : ℕ} {r : ℤ} (h : r = 2 * s)
     (x : tateCohomology (Rep.trivial ℤ G (ZMod p)) r) :
     (reducedPower s : OddPrimeSteenrodAlgebra p) • TateRing.of r x = TateRing.of r x ^ p := by
-  obtain ⟨g, hg⟩ := exists_generator hG.out
-  rw [reducedPower_smul_eq hg, powerHom_of_eq hg _ h]
+  have := isCyclic_of_prime_card hG.out
+  let := IsCyclic.commGroup (α := G)
+  obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := G)
+  rw [reducedPower_smul_eq hg, powerHom_of_eq_pow hg _ h]
 
 /-- The reduced power `P^s` vanishes on classes of degree `r` of `Ĥ*(G, 𝔽_p)` if `0 ≤ r < 2 s`. -/
-theorem reducedPower_smul_of_lt {s : ℕ} {r : ℤ} (h₀ : 0 ≤ r) (h : r < 2 * s)
+theorem reducedPower_smul_of_eq_zero_of_lt {s : ℕ} {r : ℤ} (h₀ : 0 ≤ r) (h : r < 2 * s)
     (x : tateCohomology (Rep.trivial ℤ G (ZMod p)) r) :
     (reducedPower s : OddPrimeSteenrodAlgebra p) • TateRing.of r x = 0 := by
-  obtain ⟨g, hg⟩ := exists_generator hG.out
-  rw [reducedPower_smul_eq hg, powerHom_of_lt hg _ h₀ h]
-
-omit hG [Fact p.Prime] in
-/-- For a group of order two there is no family of operators as in `eq_reducedPower_smul_of_cartan`:
-the class `u` of degree two is the square of the class of degree one, on which the operator with
-index one vanishes, but it is sent to `u² ≠ 0`. -/
-private theorem false_of_cartan_of_card_eq_two (hG : Nat.card G = 2)
-    (T : ℕ → TateRing ℤ G (ZMod 2) →+ TateRing ℤ G (ZMod 2))
-    (hT : ∀ s x y, T s (x * y) = ∑ ij ∈ antidiagonal s, T ij.1 x * T ij.2 y)
-    (h₁ : ∀ x, T 1 (TateRing.of 1 x) = 0)
-    (h₂ : ∀ y, T 1 (TateRing.of 2 y) = TateRing.of 2 y ^ 2) : False := by
-  have h := hT 1 (TateRing.of 1 ((modTwoCoeff hG 1).symm 1))
-    (TateRing.of 1 ((modTwoCoeff hG 1).symm 1))
-  rw [← TateRing.of_cupMul one_add_one_eq_two, h₂, pow_two,
-    ← TateRing.of_cupMul (two_add_two_eq_four (R := ℤ)), sum_eq_zero fun ij hij ↦ ?_] at h
-  · simpa [modTwoCoeff_cupMul] using
-      congrArg (modTwoCoeff hG 4) (DirectSum.of_injective (4 : ℤ) (h.trans (map_zero _).symm))
-  · obtain hij | hij : ij = (0, 1) ∨ ij = (1, 0) := by simpa [Nat.antidiagonal_succ] using hij
-    all_goals simp [hij, h₁]
+  have := isCyclic_of_prime_card hG.out
+  let := IsCyclic.commGroup (α := G)
+  obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := G)
+  rw [reducedPower_smul_eq hg, powerHom_of_eq_zero_of_lt hg _ h₀ h]
 
 /-- **The Cartan formula and the values on the classes of degrees one and two determine the reduced
 powers on `Ĥ*(G, 𝔽_p)`**. Let `T i` be additive operators which satisfy the Cartan
@@ -501,17 +515,18 @@ theorem eq_reducedPower_smul_of_cartan
     T s x = (reducedPower s : OddPrimeSteenrodAlgebra p) • x := by
   obtain rfl | hodd := (Fact.out : p.Prime).eq_two_or_odd'
   · exact (false_of_cartan_of_card_eq_two hG.out T hT (h₁' 1 one_pos) h₂').elim
-  obtain ⟨g, hg⟩ := exists_generator hG.out
+  have := isCyclic_of_prime_card hG.out
+  let := IsCyclic.commGroup (α := G)
+  obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := G)
   rw [reducedPower_smul_eq hg]
   refine eq_of_cartan hg hG.out.symm.dvd hT (powerHom_mul hg _ hodd) (fun i x ↦ ?_)
     (fun i x ↦ ?_) s x
-  · obtain _ | i := i
-    · rw [h₁, powerHom_zero]
-    · rw [h₁' _ i.succ_pos, powerHom_of_lt hg _ zero_le_one (by push_cast; lia)]
-  · obtain _ | _ | i := i
-    · rw [h₂, powerHom_zero]
-    · rw [zero_add, h₂', powerHom_of_eq hg _ (by simp)]
-    · rw [h₂'' _ (by lia), powerHom_of_lt hg _ zero_le_two (by push_cast; lia)]
+  · rw [powerHom_of_one]
+    split_ifs with h
+    exacts [h ▸ h₁ x, h₁' i (Nat.pos_of_ne_zero h) x]
+  · rw [powerHom_of_two]
+    split_ifs with h h'
+    exacts [h ▸ h₂ x, h' ▸ h₂' x, h₂'' i (by lia) x]
 
 end TateCohomology
 
