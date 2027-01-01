@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.RingTheory.Henselian
 import TauCeti.RingTheory.Henselian.Flat
+import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
 # Finite free refinements of flat morphisms to a Henselian local scheme
@@ -19,9 +20,9 @@ with the closed point in its image. Then a nonzero finite free `A`-algebra `C` h
 the étale localization on the base of
 `AlgebraicGeometry.Scheme.exists_etaleCover_isFinite_flat_surjective`.
 
-The affine case is `HenselianLocalRing.exists_algHom_finite_free`. The general case follows, because
-the spectrum of a local ring has one closed point: an affine open neighbourhood of a point of the
-closed fibre already covers `Spec A`.
+The affine case is `TauCeti.HenselianLocalRing.exists_algHom_finite_free`. The general case follows,
+because the spectrum of a local ring has one closed point: an affine open neighbourhood of a point
+of the closed fibre already covers `Spec A`.
 
 ## Main results
 
@@ -58,14 +59,16 @@ theorem exists_finite_free_of_henselianLocalRing {A : CommRingCat.{u}} [Henselia
   have hflat : φ.hom.Flat := Flat.SpecMap_iff.mp (hφ ▸ inferInstance)
   have hfp : φ.hom.FinitePresentation :=
     (LocallyOfFinitePresentation.SpecMap_iff φ).mp (hφ ▸ inferInstance)
-  algebraize [φ.hom]
-  have hy : PrimeSpectrum.comap φ.hom y = closedPoint A := congr($hφ y).trans hx
+  have hy : PrimeSpectrum.comap φ.hom y = closedPoint A := by
+    rw [← Spec.map_apply φ y, hφ, Scheme.Hom.comp_apply]
+    exact hx
   -- The prime `y` lies over the maximal ideal, so `Γ(X, V)` is faithfully flat over `A`.
-  have : Module.FaithfullyFlat A Γ(X, V) := ⟨fun m hm h ↦ y.isPrime.ne_top <| top_le_iff.mp <| by
-    rw [Ideal.smul_top_eq_map, Submodule.restrictScalars_eq_top_iff] at h
-    rw [← h, Ideal.map_le_iff_le_comap, eq_maximalIdeal hm]
-    exact (congrArg PrimeSpectrum.asIdeal hy).ge⟩
-  obtain ⟨C, _, _, ψ, hfin, hfree, hnt⟩ := HenselianLocalRing.exists_algHom_finite_free A Γ(X, V)
+  have hff : φ.hom.FaithfullyFlat :=
+    RingHom.FaithfullyFlat.of_flat_of_forall_isMaximal_mem_range_comap hflat
+      fun m hm ↦ ⟨y, hy.trans (PrimeSpectrum.ext (eq_maximalIdeal hm).symm)⟩
+  algebraize [φ.hom]
+  obtain ⟨C, _, _, ψ, hfin, hfree, hnt⟩ :=
+    TauCeti.HenselianLocalRing.exists_algHom_finite_free A Γ(X, V)
   refine ⟨C, _, _, Spec.map (CommRingCat.ofHom ψ.toRingHom) ≫ hV.fromSpec, ?_, hfin, hfree, hnt⟩
   rw [Category.assoc, ← hφ, ← Spec.map_comp]
   exact congrArg Spec.map (CommRingCat.hom_ext ψ.comp_algebraMap)

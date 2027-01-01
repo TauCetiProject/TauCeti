@@ -27,7 +27,8 @@ The algebra `C` is the finite part, at a point of the closed fibre, of a quasi-f
 
 ## Main results
 
-* `HenselianLocalRing.exists_algHom_finite_free`: the finite free algebra `C` and the map `B → C`.
+* `TauCeti.HenselianLocalRing.exists_algHom_finite_free`: the finite free algebra `C` and the map
+  `B → C`.
 
 ## References
 
@@ -41,6 +42,8 @@ public section
 open IsLocalRing
 
 universe u v
+
+namespace TauCeti
 
 /-- **Finite free refinement of a faithfully flat algebra over a Henselian local ring.** Let `B` be
 a faithfully flat algebra of finite presentation over a Henselian local ring `A`. Then there are a
@@ -61,3 +64,5 @@ theorem HenselianLocalRing.exists_algHom_finite_free (A : Type u) (B : Type v) [
     Module.free_of_flat_of_isLocalRing, not_subsingleton_iff_nontrivial.mp fun h ↦ he ?_⟩
   obtain ⟨n, hn : e ^ n = 0⟩ := (IsLocalization.subsingleton_iff (M := .powers e)).mp h
   exact ‹Q.IsPrime›.mem_of_pow_mem n (hn ▸ Q.zero_mem)
+
+end TauCeti
