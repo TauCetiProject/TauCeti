@@ -55,6 +55,7 @@ private theorem isClosedEmbedding_blockHom [DecidableEq ι] (N : ι → ℕ) :
   have h : Topology.IsClosedEmbedding ((Fintype.equivFin (Σ i, Fin (N i))).reindexGL ℝ) := by
     rw [← coe_reindexContinuousMulEquiv]
     exact (reindexContinuousMulEquiv ℝ (Fintype.equivFin (Σ i, Fin (N i)))).isClosedEmbedding
+  rw [funext (blockHom_apply N)]
   exact h.comp isClosedEmbedding_blockDiagonal'GL
 
 private theorem star_blockHom [DecidableEq ι] (N : ι → ℕ) (g : ∀ i, GL (Fin (N i)) ℝ) :
@@ -83,8 +84,9 @@ private theorem piHom_apply [DecidableEq ι] (h : ∀ i, (M i).H) :
     piHom M h = blockHom (fun i ↦ (M i).N) fun i ↦ (h i).val :=
   (rfl)
 
-private theorem isClosedEmbedding_piHom [DecidableEq ι] : Topology.IsClosedEmbedding (piHom M) :=
-  (isClosedEmbedding_blockHom _).comp
+private theorem isClosedEmbedding_piHom [DecidableEq ι] : Topology.IsClosedEmbedding (piHom M) := by
+  rw [funext (piHom_apply M)]
+  exact (isClosedEmbedding_blockHom _).comp
     (.piMap fun i ↦ (M i).isClosed.isClosedEmbedding_subtypeVal)
 
 private theorem star_piHom [DecidableEq ι] (h : ∀ i, (M i).H) :
