@@ -86,7 +86,8 @@ omit [IsFinite g] [IsIntegral X] [IsIntegral Y] [IsDominant g] in
 be a localization of `Γ(X, g⁻¹ U)` at the prime of `y`. Let `T` also be an algebra over `𝒪_{Y, g y}`
 such that the two structures agree on sections of `U`: the germ at `g y` of a section `r` and its
 pullback `g^* r` have the same image in `T`. Then `𝒪_{Y, g y} → T` is a local homomorphism, and the
-residue degree of `g` at `y` is the degree of the extension of residue fields it induces. -/
+residue degree of `g` at `y` is the `Module.finrank` of the extension of residue fields it induces;
+both are `0` when that extension is infinite. -/
 private lemma residueDegree_eq_finrank_of_isLocalization {U : Y.Opens} (hU : IsAffineOpen U)
     (hV : IsAffineOpen (g ⁻¹ᵁ U)) (y : X) (hy : g y ∈ U) {T : Type u} [CommRing T] [IsLocalRing T]
     [Algebra (Y.presheaf.stalk (g y)) T] [Algebra Γ(X, g ⁻¹ᵁ U) T]
@@ -111,9 +112,10 @@ private lemma residueDegree_eq_finrank_of_isLocalization {U : Y.Opens} (hU : IsA
       congr($(Y.presheaf.stalk_open_algebraMap ⟨g y, hy⟩) r), hT, AlgEquiv.commutes,
       Scheme.Hom.germ_stalkMap_apply]
     exact congr($(X.presheaf.stalk_open_algebraMap ⟨y, g.mem_preimage.mpr hy⟩) (g.app U r))
-  have hloc : IsLocalHom (algebraMap (Y.presheaf.stalk (g y)) T) :=
-    ⟨fun a ha ↦ isUnit_of_map_unit (g.stalkMap y).hom a
-      (congr($hcomp a) ▸ ha.map (e : T →+* X.presheaf.stalk y))⟩
+  have : IsLocalHom ((e : T →+* X.presheaf.stalk y).comp (algebraMap (Y.presheaf.stalk (g y)) T)) :=
+    hcomp ▸ inferInstance
+  have hloc := isLocalHom_of_comp (algebraMap (Y.presheaf.stalk (g y)) T)
+    (e : T →+* X.presheaf.stalk y)
   exact ⟨hloc, g.residueDegree_eq_finrank_residueField y e.toRingEquiv fun a ↦ congr($hcomp a)⟩
 
 omit [IsFinite g] [IsIntegral X] [IsIntegral Y] [IsDominant g] in
@@ -123,7 +125,8 @@ maximal ideal of `B` extended from the prime of `y`. Let `B` also be an algebra 
 such that the two structures agree on sections of `U`: the germ at `g y` of a section `r` and its
 pullback `g^* r` have the same image in `B`. Then, for a section `f` of `U`, the residue degree at
 `y` times the order of `g^* f` at `y` equals the order of `f` in `B_m` times the length of `B ⧸ m`
-over `𝒪_{Y, g y}`, where infinite orders and lengths count as `0`. -/
+over `𝒪_{Y, g y}`. Infinite orders and lengths count as `0`, and so does the residue degree, a
+`Module.finrank`, when the extension of residue fields is infinite. -/
 private lemma residueDegree_mul_toNat_ord_eq {U : Y.Opens} (hU : IsAffineOpen U)
     (hV : IsAffineOpen (g ⁻¹ᵁ U)) (y : X) (hy : g y ∈ U) (N : Submonoid Γ(X, g ⁻¹ᵁ U))
     {B : Type u} [CommRing B] [Algebra Γ(X, g ⁻¹ᵁ U) B] [IsLocalization N B]
@@ -185,8 +188,6 @@ theorem finsum_residueDegree_mul_toNat_ord_eq_finrank_mul_toNat_ord (x : Y)
   -- semilocal ring `B`, the localization of `S = Γ(X, g⁻¹ W)` at the complement of `p`.
   have hV : IsAffineOpen (g ⁻¹ᵁ W) := hW.preimage g
   have : Nonempty W := ⟨⟨x, hxW⟩⟩
-  have : Nonempty (g ⁻¹ᵁ W) :=
-    have ⟨y, hy⟩ := g.denseRange.exists_mem_open W.isOpen ⟨x, hxW⟩; ⟨⟨y, hy⟩⟩
   have hfin : (g.appLE W (g ⁻¹ᵁ W) le_rfl).hom.Finite := g.app_eq_appLE ▸ g.finite_app W hW
   algebraize [(g.appLE W (g ⁻¹ᵁ W) le_rfl).hom]
   have : FaithfulSMul Γ(Y, W) Γ(X, g ⁻¹ᵁ W) := (faithfulSMul_iff_algebraMap_injective _ _).mpr <|
