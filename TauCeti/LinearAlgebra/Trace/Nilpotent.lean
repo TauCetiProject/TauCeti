@@ -6,11 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.OfAssociative
+public import Mathlib.Algebra.Polynomial.Splits
+public import Mathlib.LinearAlgebra.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Trace
 
-import Mathlib.LinearAlgebra.Charpoly.Basic
+import Mathlib.Algebra.Algebra.Rat
+import Mathlib.Algebra.Lie.AdjointAction.JordanChevalley
+import Mathlib.LinearAlgebra.Eigenspace.Matrix
+import Mathlib.LinearAlgebra.Eigenspace.Minpoly
+import Mathlib.LinearAlgebra.Lagrange
 import Mathlib.LinearAlgebra.PID
 import TauCeti.Algebra.Ring.Commutator
+import TauCeti.LinearAlgebra.Charpoly.Nilpotent
+import TauCeti.LinearAlgebra.Eigenspace.Split
 import TauCeti.LinearAlgebra.End.Basic
 import TauCeti.LinearAlgebra.Trace.Idempotent
 
@@ -33,9 +41,15 @@ Two consequences for a pair of endomorphisms `A`, `B` with `⁅A, ⁅A, B⁆⁆ 
   two restricted maps under the trace, and using that `⁅A, B⁆` is nilpotent on each `V i`, shows
   that the trace of `A * B` on `V i` does not depend on `i`; it vanishes on `V 0 = 0`.
 
-Applied to the adjoint representation, the last statement says that an ad-nilpotent element is
+Applied to the adjoint representation, the second statement says that an ad-nilpotent element is
 Killing-orthogonal to every element that its adjoint action kills twice. This is the input to the
 construction of the neutral element of an `sl₂`-triple in the Jacobson–Morozov theorem.
+
+If the characteristic polynomial of `x` splits, there is also a criterion that tests only the
+*replicas* of `x`, the endomorphisms `y` for which `ad y` is a polynomial in `ad x`: if
+`trace (x * y) = 0` for all of them, then `x` is nilpotent. To see this, let `s` be the semisimple
+part of `x`. For a `ℚ`-linear map `f : K → ℚ`, the endomorphism `f(s)` is a replica of `x`, and the
+trace condition gives `∑ f(μ) ^ 2 = 0` over the eigenvalues `μ` of `s`.
 
 ## Main results
 
@@ -46,6 +60,8 @@ construction of the neutral element of an `sl₂`-triple in the Jacobson–Moroz
 * `LinearMap.isNilpotent_lie_of_lie_lie_eq_zero`: Jacobson's lemma.
 * `LinearMap.trace_mul_eq_zero_of_isNilpotent_of_lie_lie_eq_zero`: if `A` is nilpotent and
   `⁅A, ⁅A, B⁆⁆ = 0`, then `trace (A * B) = 0`.
+* `LinearMap.isNilpotent_of_forall_aeval_ad_eq_trace_mul_eq_zero`: an endomorphism with split
+  characteristic polynomial that is orthogonal to its replicas for the trace pairing is nilpotent.
 
 ## References
 
@@ -53,6 +69,12 @@ construction of the neutral element of an `sl₂`-triple in the Jacobson–Moroz
   875–881, for the nilpotence of `⁅A, B⁆`.
 * N. Jacobson, *Lie Algebras*, Interscience (1962), Chapter III, §11, for its use in the proof of
   the Jacobson–Morozov theorem.
+* J. E. Humphreys, *Introduction to Lie Algebras and Representation Theory*, §4.3, for the replica
+  criterion.
+* The proof of the replica criterion is adapted from the proof of
+  `LieModule.isNilpotent_derivedSeries_of_traceForm_eq_zero_aux`, a step of Cartan's criterion, in
+  `Mathlib/Algebra/Lie/CartanCriterion.lean` (Apache 2.0). Original copyright (c) 2026 Janos Wolosz.
+  Original author: Janos Wolosz.
 -/
 
 public section
@@ -208,6 +230,66 @@ theorem trace_mul_eq_zero_of_isNilpotent_of_lie_lie_eq_zero (hA : IsNilpotent A)
   rw [← hconst n, trace_restrict_eq_of_forall_mem]
   intro v
   simp only [mem_ker, hn, LinearMap.zero_apply]
+
+open LieAlgebra Algebra Module.End in
+attribute [local instance 100] LieRing.ofAssociativeRing in
+/-- **The replica criterion for nilpotence.** Let `x` be an endomorphism of a finite-dimensional
+vector space over a field of characteristic zero, whose characteristic polynomial splits. If
+`trace (x * y) = 0` for every `y` such that `ad y` is a polynomial in `ad x`, then `x` is
+nilpotent. -/
+theorem isNilpotent_of_forall_aeval_ad_eq_trace_mul_eq_zero (x : End K M) (hx : x.charpoly.Splits)
+    (h : ∀ y : End K M, (∃ q : K[X], q.aeval (ad K (End K M) x) = ad K (End K M) y) →
+      trace K M (x * y) = 0) : IsNilpotent x := by
+  obtain ⟨n, hn_adj, s, hns, hn_nil, hs_ss, rfl⟩ := x.exists_isNilpotent_isSemisimple
+  replace hns : Commute n s :=
+    commute_of_mem_adjoin_singleton_of_commute hns (commute_of_mem_adjoin_self hn_adj).symm
+  suffices s = 0 by simpa [this] using hn_nil
+  -- `s` has the characteristic polynomial of `n + s`, so it has a basis of eigenvectors.
+  rw [add_comm, charpoly_add_of_commute_of_isNilpotent hns.symm hn_nil] at hx
+  obtain ⟨v, μ, hsv⟩ := exists_basis_apply_eq_smul (hs_ss.iSup_eigenspace_eq_top_of_splits
+    (hx.of_dvd s.charpoly_monic.ne_zero s.minpoly_dvd_charpoly))
+  -- For a `ℚ`-linear functional `f` on `K`, let `y` be `f(s)`.
+  suffices hf : ∀ (f : K →ₗ[ℚ] ℚ) (i : Fin (finrank K M)), f (μ i) = 0 by
+    refine v.ext fun i ↦ ?_
+    rw [hsv, (Module.forall_dual_apply_eq_zero_iff ℚ (μ i)).mp fun f ↦ hf f i, zero_smul,
+      LinearMap.zero_apply]
+  intro f
+  let φ (i : Fin (finrank K M)) : K := f (μ i)
+  let y : End K M := (Matrix.diagonal φ).toLin v v
+  have hyv (i : Fin (finrank K M)) : y (v i) = φ i • v i :=
+    End.mem_eigenspace_iff.mp (hasEigenvector_toLin_diagonal φ i v).1
+  -- By Lagrange interpolation `ad y` is a polynomial in `ad s`, and `ad s` is one in `ad (n + s)`.
+  have hq : ∃ q : K[X], q.aeval (ad K (End K M) (n + s)) = ad K _ y := by
+    obtain ⟨r, hr⟩ : ∃ r : K[X], ∀ p : Fin (finrank K M) × Fin (finrank K M),
+        r.eval (μ p.1 - μ p.2) = φ p.1 - φ p.2 := by
+      refine (Polynomial.exists_eval_eq_iff _ _).mpr fun p q hpq ↦ by
+        simp only [φ, ← Rat.cast_sub, ← map_sub, hpq]
+    obtain ⟨p, hp⟩ : ∃ p : K[X], p.aeval (ad K _ (n + s)) = ad K _ s :=
+      adjoin_mem_exists_aeval K _ (ad_mem_adjoin_of_isSemisimple hns hn_nil hs_ss)
+    refine ⟨r.comp p, ?_⟩
+    rw [aeval_comp, hp]
+    refine v.end.ext fun p ↦ ?_
+    rw [aeval_apply_of_mem_apply_eq_smul (v.lie_end_of_apply_eq_smul μ s hsv p.1 p.2), hr]
+    exact (v.lie_end_of_apply_eq_smul φ y hyv p.1 p.2).symm
+  have hny : Commute n y := by
+    obtain ⟨q, hq⟩ : ∃ q : K[X], ∀ i, q.eval (μ i) = φ i :=
+      (Polynomial.exists_eval_eq_iff μ φ).mpr fun i j hij ↦ by simp [φ, hij]
+    suffices y ∈ K[s] from commute_of_mem_adjoin_singleton_of_commute this hns
+    rw [adjoin_singleton_eq_range_aeval]
+    refine ⟨q, v.ext fun i ↦ ?_⟩
+    rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, aeval_apply_of_mem_apply_eq_smul (hsv i), hq, hyv]
+  have hsum : ∑ i, φ i * μ i = 0 := by
+    rw [← h y hq, add_mul, map_add,
+      (isNilpotent_trace_of_isNilpotent (hny.isNilpotent_mul_right hn_nil)).eq_zero, zero_add,
+      trace_eq_matrix_trace _ v, Matrix.trace]
+    exact Finset.sum_congr rfl <| by simp [toMatrix_apply, hyv, hsv]
+  have hsq : ∑ i, f (μ i) ^ 2 = 0 := by
+    rw [← map_zero f, ← hsum, map_sum]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    simp only [φ]
+    rw [← Rat.smul_def, map_smul, smul_eq_mul, sq]
+  exact fun i ↦ eq_zero_of_pow_eq_zero
+    ((Finset.sum_eq_zero_iff_of_nonneg fun _ _ ↦ sq_nonneg _).mp hsq i (Finset.mem_univ i))
 
 end LinearMap
 
