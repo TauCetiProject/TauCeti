@@ -12,6 +12,7 @@ public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import Mathlib.Algebra.Group.Pointwise.Set.Card
 import TauCeti.GroupTheory.Coset.Card
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
+import TauCeti.Topology.Algebra.Nonarchimedean.Basic
 
 /-!
 # Haar measures with values in a ring
@@ -61,6 +62,9 @@ multiplied by its volume of `U₀`.
 * `TauCeti.HaarMeasureWithValues.apply_eq_normalized_mul`,
   `TauCeti.HaarMeasureWithValues.ext_of_apply_toCompactOpens_eq`: uniqueness; a Haar measure is
   determined by its value on `U₀`.
+* `TauCeti.HaarMeasureWithValues.exists_apply_eq_one_of_isClosed`: if the compact open
+  subgroups of `G` of invertible pro-order form a neighbourhood basis of `1`, every closed subgroup
+  of `G` has a Haar measure with the value `1` on a compact open subgroup.
 * `TauCeti.HaarMeasureWithValues.normalized_apply_toCompactOpens`: the normalised volume of a
   compact open subgroup `U` is `[U : U ∩ U₀] * [U₀ : U ∩ U₀]⁻¹`, and
   `TauCeti.HaarMeasureWithValues.isUnit_normalized_apply_toCompactOpens_iff` says that it is a unit
@@ -460,6 +464,19 @@ theorem normalized_apply_self : normalized A U₀ hU₀ h (U₀.toCompactOpens h
   rw [normalized_apply hU₀ h _ le_rfl (OpenSubgroup.forall_mul_mem_toCompactOpens hU₀ le_rfl),
     OpenSubgroup.ncard_image_mk_toCompactOpens hU₀ U₀, Subgroup.relIndex_self, Nat.cast_one,
     Ring.inverse_one, mul_one]
+
+/-- If the compact open subgroups of `G` of invertible pro-order in `A` form a neighbourhood basis
+of `1`, then every closed subgroup of `G` has an `A`-valued Haar measure which takes the value `1`
+on a compact open subgroup. -/
+theorem exists_apply_eq_one_of_isClosed (hG : HasCofinalUnitProOrder A G) {H : Subgroup G}
+    (hH : IsClosed (H : Set G)) :
+    ∃ (μ : HaarMeasureWithValues A H) (U : OpenSubgroup H) (hU : IsCompact (U : Set H)),
+      μ (U.toCompactOpens hU) = 1 := by
+  obtain ⟨K, hKc, hK, -⟩ := hG.exists_openSubgroup_subset Filter.univ_mem
+  have := hG.nonarchimedeanGroup
+  exact ⟨.normalized A (K.comap H.subtype continuous_subtypeVal)
+    (OpenSubgroup.isCompact_comap_subtype hKc hH) (hK.comap hKc (f := H.subtype) .subtypeVal),
+      _, _, normalized_apply_self _ _⟩
 
 /-- **Uniqueness of `A`-valued Haar measures.** Every `A`-valued Haar measure is the normalised
 measure multiplied on the right by its volume of `U₀`. -/

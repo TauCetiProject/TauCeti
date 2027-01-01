@@ -7,6 +7,8 @@ module
 
 public import TauCeti.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.Smooth.Averaging
+public import TauCeti.RepresentationTheory.Smooth.Category
+import TauCeti.RepresentationTheory.Smooth.Abelian
 
 /-!
 # Irreducible representations and vectors fixed by a subgroup
@@ -18,6 +20,10 @@ commutes with intertwining maps, the invariants `τ^C` control the maps from `τ
 representations with nonzero `C`-invariants. In particular two irreducible representations are
 equivalent if they receive maps from the same `τ` which are injective on `τ^C ≠ 0`.
 
+If a functor `L` from smooth representations of `G` to a category with zero morphisms is left
+adjoint to `R`, for instance a Jacquet functor and parabolic induction, then a nonzero morphism
+`L V ⟶ W` gives an embedding of an irreducible `V` into `R W`.
+
 ## Main results
 
 * `Representation.IsIrreducible.apply_eq_zero_of_forall_mem_invariants`: a map from `τ` to an
@@ -25,6 +31,9 @@ equivalent if they receive maps from the same `τ` which are injective on `τ^C 
   is injective on `τ^C`.
 * `Representation.IsIrreducible.nonempty_equiv_of_forall_mem_invariants`: two irreducible
   representations receiving maps from `τ` that are injective on `τ^C ≠ 0` are equivalent.
+* `CategoryTheory.Adjunction.injective_homEquiv_of_isIrreducible_of_ne_zero`: for an adjunction,
+  the morphism out of an irreducible representation which corresponds to a nonzero morphism is
+  injective.
 
 ## References
 
@@ -102,3 +111,24 @@ theorem IsIrreducible.nonempty_equiv_of_forall_mem_invariants [ρ.IsIrreducible]
     IsIrreducible.apply_eq_zero_of_forall_mem_invariants hC hρ f h hh⟩
 
 end Representation
+
+namespace CategoryTheory.Adjunction
+
+open Representation TauCeti
+
+/-- **Embedding an irreducible representation by adjunction**: let `L` be a functor from smooth
+representations of `G` over a field to a category with zero morphisms, with right adjoint `R`. If
+`V` is irreducible, the morphism `V ⟶ R W` which corresponds to a nonzero morphism `L V ⟶ W` is
+injective. -/
+theorem injective_homEquiv_of_isIrreducible_of_ne_zero {k G D : Type*} [Field k] [Group G]
+    [TopologicalSpace G] [Category* D] [Limits.HasZeroMorphisms D] {L : SmoothRep k G ⥤ D}
+    {R : D ⥤ SmoothRep k G} (adj : L ⊣ R) {V : SmoothRep k G} [V.obj.ρ.IsIrreducible] {W : D}
+    {f : L.obj V ⟶ W} (hf : f ≠ 0) : Function.Injective (adj.homEquiv V W f).hom.hom := by
+  refine (IsIrreducible.injective_or_eq_zero _).resolve_right fun h ↦ hf ?_
+  have h0 : adj.homEquiv V W f = 0 := SmoothRep.hom_ext_apply fun v ↦ by
+    rw [h, IntertwiningMap.coe_zero, Pi.zero_apply, SmoothRep.zero_hom_hom_apply]
+  have := adj.isLeftAdjoint
+  rw [← (adj.homEquiv V W).symm_apply_apply f, h0, adj.homEquiv_counit, L.map_zero,
+    Limits.zero_comp]
+
+end CategoryTheory.Adjunction

@@ -50,7 +50,6 @@ of invertible pro-order: the value at the base point splits the exact sequence
 `0 → A → LC(G ⧸ P, A) → Sp → 0`. -/
 instance hasFiniteProjectiveInvariants_generalizedSteinberg_compl_singleton [ContinuousMul G] :
     (T.generalizedSteinberg A A {s}ᶜ).HasFiniteProjectiveInvariants := by
-  have := Subgroup.compactSpace_quotient_of_le (T.subgroupB_le_standardParabolic {s}ᶜ)
   let ev : LocallyConstant (G ⧸ T.standardParabolic {s}ᶜ) A →ₗ[A] A :=
     FunLike.evalLinearMap A (LocallyConstant (G ⧸ T.standardParabolic {s}ᶜ) A)
       ((1 : G) : G ⧸ T.standardParabolic {s}ᶜ)
@@ -68,7 +67,6 @@ theorem hasCharacterValueAt_generalizedSteinberg_compl_singleton [IsTopologicalG
     [IsClosed (T.standardParabolic {s}ᶜ : Set G)] (hG : HasCofinalUnitProOrder A G) {g : G}
     (hg : ∀ x : G ⧸ T.standardParabolic {s}ᶜ, g • x ≠ x) :
     (T.generalizedSteinberg A A {s}ᶜ).HasCharacterValueAt hG g (-1) := by
-  have := Subgroup.compactSpace_quotient_of_le (T.subgroupB_le_standardParabolic {s}ᶜ)
   have h₁ : (trivial A G A).HasCharacterValueAt hG g 1 := by
     simpa using hasCharacterValueAt_projectiveTrace (ρ := trivial A G A) hG g
   rw [← zero_sub (1 : A)]
