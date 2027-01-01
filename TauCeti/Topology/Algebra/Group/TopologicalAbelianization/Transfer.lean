@@ -35,10 +35,19 @@ induced by the inclusion `H ≤ G` it is the `[G : H]`-th power map (`map_subtyp
 normal its image is fixed by the conjugation action of `G ⧸ H` on `H^{ab}` (`smul_transfer`), and
 on the class of an element of `H` it is the norm of that action (`transfer_mk_of_mem`).
 
+For subgroups `K ≤ H` of `G` with `K` open of finite index,
+`transferOfLE hKH hK : H^{ab} →ₜ* K^{ab}` is the transfer of the topological group `H` to its open
+subgroup `K`, read in `K`. It is natural for topological group isomorphisms
+(`transferOfLE_topologicalAbelianizationCongr`) and, for `H` and `K` normal in `G`, equivariant for
+conjugation by `G` (`transferOfLE_smul`). These are the transition maps of towers of open
+subgroups, such as the Kummer sequences of anabelian geometry.
+
 ## Main definitions
 
 * `TopologicalAbelianization.transfer H hH`: the continuous transfer `G^{ab} →ₜ* H^{ab}` to an open
   subgroup `H` of finite index.
+* `TopologicalAbelianization.transferOfLE hKH hK`: the continuous transfer `H^{ab} →ₜ* K^{ab}`
+  between subgroups `K ≤ H` of `G`.
 
 ## Main results
 
@@ -55,6 +64,10 @@ on the class of an element of `H` it is the norm of that action (`transfer_mk_of
 * `TopologicalAbelianization.smul_transfer`, `TopologicalAbelianization.transfer_mk_of_mem`: for
   normal `H`, the image of the transfer lies in the invariants of `G ⧸ H` acting on `H^{ab}` by
   conjugation, and on `H` the transfer is the norm of this action.
+* `TopologicalAbelianization.transferOfLE_mk`,
+  `TopologicalAbelianization.transferOfLE_topologicalAbelianizationCongr`,
+  `TopologicalAbelianization.transferOfLE_smul`: the transfer between subgroups on classes, its
+  naturality, and its equivariance for conjugation.
 
 For normal `H`, invariance of the image comes from `MonoidHom.apply_transfer_eq_self_of_conj` and
 the norm formula from `MonoidHom.transfer_apply_of_mem`; compare the pro-`p` transfer
@@ -188,6 +201,94 @@ theorem transfer_mk_of_mem [H.Normal] (h : H) :
   rw [QuotientGroup.mk'_apply, ← mk_smul_mk, QuotientGroup.out_eq']
 
 end Transfer
+
+section TransferOfLE
+
+variable {H K : Subgroup G} (hKH : K ≤ H) [K.FiniteIndex] (hK : IsOpen (K : Set G))
+
+/-- The **continuous transfer `H^{ab} →ₜ* K^{ab}` between subgroups** `K ≤ H` of `G`, for `K` open
+of finite index: the continuous transfer of the topological group `H` to its open subgroup
+`K.subgroupOf H`, read in `K` through the isomorphism `K.subgroupOf H ≃* K`. -/
+noncomputable def transferOfLE : TopologicalAbelianization H →ₜ* TopologicalAbelianization K :=
+  ContinuousMonoidHom.comp
+    ⟨map (Subgroup.subgroupOfEquivOfLe hKH : K.subgroupOf H →* K)
+        ((continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _),
+      continuous_map _ _⟩
+    (transfer (K.subgroupOf H) (hK.preimage continuous_subtypeVal))
+
+/-- On the class of `h : H`, the transfer between subgroups is Mathlib's `MonoidHom.transfer` of
+the projection `K → K^{ab}`, regarded as a homomorphism on `K.subgroupOf H`. -/
+theorem transferOfLE_mk (h : H) :
+    transferOfLE hKH hK (h : TopologicalAbelianization H) =
+      MonoidHom.transfer ((QuotientGroup.mk' (commutator K).topologicalClosure).comp
+        (Subgroup.subgroupOfEquivOfLe hKH : K.subgroupOf H →* K)) h := by
+  rw [← map_comp_mk' (Subgroup.subgroupOfEquivOfLe hKH : K.subgroupOf H →* K)
+      ((continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _),
+    MonoidHom.transfer_comp, MonoidHom.comp_apply, ← transfer_mk]
+  rfl
+
+/-- **Naturality of the transfer between subgroups.** A topological group isomorphism
+`e : G ≃ₜ* G'` carrying `K ≤ H` onto `K' ≤ H'` intertwines the transfers `H^{ab} → K^{ab}` and
+`H'^{ab} → K'^{ab}`. -/
+theorem transferOfLE_topologicalAbelianizationCongr {G' : Type*} [Group G'] [TopologicalSpace G']
+    [IsTopologicalGroup G'] (e : G ≃ₜ* G') {H' K' : Subgroup G'} (hK'H' : K' ≤ H')
+    [K'.FiniteIndex] (hK' : IsOpen (K' : Set G')) (eH : H.map e.toMulEquiv.toMonoidHom = H')
+    (eK : K.map e.toMulEquiv.toMonoidHom = K') (x : TopologicalAbelianization H) :
+    transferOfLE hK'H' hK' ((e.ofSubgroups H H' eH).topologicalAbelianizationCongr x) =
+      (e.ofSubgroups K K' eK).topologicalAbelianizationCongr (transferOfLE hKH hK x) := by
+  induction x using QuotientGroup.induction_on with | H h => ?_
+  let f : H ≃* H' := (e.ofSubgroups H H' eH).toMulEquiv
+  -- The restriction of `e` to `H` carries `K.subgroupOf H` onto `K'.subgroupOf H'`.
+  have hsub : (K.subgroupOf H).map (f : H →* H') = K'.subgroupOf H' := by
+    ext x'
+    rw [Subgroup.map_equiv_eq_comap_symm, Subgroup.mem_comap, Subgroup.mem_subgroupOf,
+      Subgroup.mem_subgroupOf, ← eK, Subgroup.mem_map_equiv]
+    exact Iff.of_eq (congrArg (· ∈ K) (e.coe_ofSubgroups_symm_apply eH x'))
+  have key := MonoidHom.transfer_apply_of_mulEquiv
+    ((((e.ofSubgroups K K' eK).topologicalAbelianizationCongr :
+        TopologicalAbelianization K →* TopologicalAbelianization K')).comp
+      ((QuotientGroup.mk' (commutator K).topologicalClosure).comp
+        (Subgroup.subgroupOfEquivOfLe hKH : K.subgroupOf H →* K))) f hsub
+    ((QuotientGroup.mk' (commutator K').topologicalClosure).comp
+      (Subgroup.subgroupOfEquivOfLe hK'H' : K'.subgroupOf H' →* K')) (fun k ↦ ?_) h
+  · rw [MonoidHom.transfer_comp] at key
+    rw [ContinuousMulEquiv.topologicalAbelianizationCongr_mk, transferOfLE_mk, transferOfLE_mk]
+    exact key
+  · simp only [MonoidHom.comp_apply, QuotientGroup.mk'_apply, MonoidHom.coe_ofClass,
+      ContinuousMulEquiv.topologicalAbelianizationCongr_mk]
+    exact congrArg _ (Subtype.ext (by simp [f]))
+
+/-- **The transfer between normal subgroups is equivariant for conjugation.** For normal
+subgroups `K ≤ H` of `G`, the transfer `H^{ab} → K^{ab}` commutes with conjugation by `G`. -/
+theorem transferOfLE_smul [H.Normal] [K.Normal] (g : ConjAct G) (x : TopologicalAbelianization H) :
+    transferOfLE hKH hK (g • x) = g • transferOfLE hKH hK x := by
+  induction x using QuotientGroup.induction_on with | H h => ?_
+  let f : H ≃* H := MulDistribMulAction.toMulEquiv H g
+  -- Conjugation by `g` on `H` carries `K.subgroupOf H` onto itself.
+  have hsub : (K.subgroupOf H).map (f : H →* H) = K.subgroupOf H := by
+    ext x'
+    rw [Subgroup.map_equiv_eq_comap_symm, Subgroup.mem_comap, Subgroup.mem_subgroupOf,
+      Subgroup.mem_subgroupOf]
+    have hx : ((f.symm x' : H) : G) = (ConjAct.ofConjAct g)⁻¹ * x' * ConjAct.ofConjAct g := by
+      simp [f, ConjAct.Subgroup.val_conj_smul, ConjAct.smul_def]
+    rw [MonoidHom.coe_ofClass, hx]
+    refine ⟨fun hx' ↦ ?_,
+      fun hx' ↦ by simpa using ‹K.Normal›.conj_mem _ hx' (ConjAct.ofConjAct g)⁻¹⟩
+    simpa [mul_assoc] using ‹K.Normal›.conj_mem _ hx' (ConjAct.ofConjAct g)
+  have key := MonoidHom.transfer_apply_of_mulEquiv
+    ((MulDistribMulAction.toMonoidHom (TopologicalAbelianization K) g).comp
+      ((QuotientGroup.mk' (commutator K).topologicalClosure).comp
+        (Subgroup.subgroupOfEquivOfLe hKH : K.subgroupOf H →* K))) f hsub
+    ((QuotientGroup.mk' (commutator K).topologicalClosure).comp
+      (Subgroup.subgroupOfEquivOfLe hKH : K.subgroupOf H →* K)) (fun k ↦ ?_) h
+  · rw [MonoidHom.transfer_comp] at key
+    rw [MulAction.Quotient.smul_mk, transferOfLE_mk, transferOfLE_mk]
+    exact key
+  · simp only [MonoidHom.comp_apply, QuotientGroup.mk'_apply,
+      MulDistribMulAction.toMonoidHom_apply, MulAction.Quotient.smul_mk]
+    exact congrArg _ (Subtype.ext (by simp [f, ConjAct.Subgroup.val_conj_smul]))
+
+end TransferOfLE
 
 /-- **Transitivity of the transfer.** For subgroups `K ≤ H ≤ G` with `K` open of finite index
 (so that `H` is open of finite index too), transferring from `G` to `H` and then from `H` to
