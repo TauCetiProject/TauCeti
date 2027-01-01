@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Parabolic.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.LeviQuotient
 public import TauCeti.NumberTheory.LocalField.Haar.ClosedSubgroupModulus
 public import TauCeti.NumberTheory.LocalField.Topology
 public import TauCeti.RepresentationTheory.Smooth.Cuspidal.Basic
@@ -14,19 +15,23 @@ public import TauCeti.Topology.Algebra.PointTopology.Separation
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Comap
+import TauCeti.Algebra.AlgebraicGroup.Parabolic.CompactQuotient
 import TauCeti.Algebra.AlgebraicGroup.Parabolic.Quotient
+import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.CompactExhaustion
 import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Noetherian
 import TauCeti.RepresentationTheory.Coinvariants
+import TauCeti.RepresentationTheory.Smooth.Jacquet.Embedding
 
 /-!
-# Cuspidality of minimal Jacquet modules
+# Jacquet's subrepresentation theorem
 
 Let `G` be a smooth affine group over a nonarchimedean local field `F` with trivial unipotent
 radical, for instance a reductive group. Jacquet's subrepresentation theorem says that every
 irreducible smooth representation `X` of `G(F)` embeds into the representation parabolically induced
 from an irreducible cuspidal representation `σ` of a Levi quotient of some parabolic subgroup of
-`G`. This file finds the parabolic subgroup and proves that `σ` is cuspidal.
+`G`. This file finds the parabolic subgroup, proves that `σ` is cuspidal, and deduces the theorem
+for `F` of characteristic zero.
 
 The parabolic subgroup `P` is any one that is minimal among those whose Jacquet module `X_N` is
 nonzero, for the unipotent radical `N` of `P`. In terms of Hopf ideals it is maximal, and it exists
@@ -56,8 +61,8 @@ Levi quotients always exist (`TauCeti.FiniteTypeCommHopfAlgCat.exists_isLeviQuot
 Suppose that `X` is irreducible and that `P(F) → M(F)` is surjective. Then `P(F) → M(F)` is a
 quotient map (`TauCeti.PointTopology.isQuotientMap_quotientPointsMap`), and `X` embeds into the
 parabolic induction of some irreducible `σ`
-(`TauCeti.SmoothRep.exists_injective_hom_twistedParabolicInd`). The surjectivity holds in
-characteristic zero
+(`TauCeti.SmoothRep.exists_injective_hom_twistedParabolicInd`), which is cuspidal by the above. This
+is the theorem. The surjectivity holds in characteristic zero
 (`TauCeti.FiniteTypeCommHopfAlgCat.IsLeviQuotient.quotientPointsMap_surjective`), and for the
 projection onto a Levi factor (`TauCeti.CommHopfAlgCat.quotientPointsMap_surjective_of_comp_eq_id`).
 
@@ -81,6 +86,11 @@ modulus character is trivial on compact subgroups, so this covers normalized par
 * `TauCeti.SmoothRep.isCuspidal_of_hom_twistedParabolicInd_ne_zero`,
   `TauCeti.SmoothRep.isCuspidal_of_hom_normalizedParabolicInd_ne_zero`: if `X` has a nonzero map to
   the parabolic induction of an irreducible `σ` for such a parabolic subgroup, then `σ` is cuspidal.
+* `TauCeti.SmoothRep.exists_isCuspidal_injective_hom_twistedParabolicInd`: an irreducible `X` embeds
+  into the parabolic induction of an irreducible cuspidal `σ` if `P(F) → M(F)` is surjective, for a
+  minimal parabolic subgroup `P` with nonzero Jacquet module and a Levi quotient `P → M`.
+* `TauCeti.SmoothRep.exists_isCuspidal_injective_hom_normalizedParabolicInd`: Jacquet's
+  subrepresentation theorem in characteristic zero, for normalized parabolic induction.
 
 ## References
 
@@ -283,5 +293,96 @@ theorem isCuspidal_of_hom_normalizedParabolicInd_ne_zero [ValuativeRel F]
     (fun K _ _ _ hg ↦ MonoidHom.apply_eq_one_of_coe_mem_unipotentRadicalPoints
       (PointTopology.isClosed_quotientPointsSubgroup F G.obj I) _
       (fun _ hK _ hg ↦ Subgroup.modulusChar_apply_eq_one_of_isCompact _ _ _ r hK hg) K hg) hf
+
+omit hp hN in
+/-- **Embeddings with cuspidal inducing data.** Let `F` be a nonarchimedean local field, let `G` be
+smooth, and let `P` be a parabolic subgroup that is minimal among those with nonzero Jacquet module,
+for an irreducible smooth representation `X` of `G(F)`. Let `P → M` be a Levi quotient such that
+`P(F) → M(F)` is surjective, and let `δ` be a smooth character of `P(F)` that is trivial on the
+rational points of the unipotent radicals of `P` and of the parabolic subgroups of `G` contained in
+`P`. Then `X` embeds into `Ind (δ ⊗ σ)` for an irreducible cuspidal representation `σ` of `M(F)`. -/
+theorem exists_isCuspidal_injective_hom_twistedParabolicInd [ValuativeRel F]
+    [IsNonarchimedeanLocalField F] [Algebra.Smooth F G]
+    [Nontrivial (Coinvariants (X.obj.ρ.comp I.unipotentRadicalPoints.subtype))]
+    [IsSimpleOrder (Subrepresentation X.obj.ρ)]
+    (hL : FiniteTypeCommHopfAlgCat.IsLeviQuotient (P := FiniteTypeCommHopfAlgCat.quotient G I) p)
+    (hs : Surjective (CommHopfAlgCat.quotientPointsMap F p))
+    {δ : CommHopfAlgCat.quotientPointsSubgroup G.obj I (CommAlgCat.of F F) →* Aˣ}
+    (hδ : IsSmoothCharacter δ)
+    (hδ' : ∀ K : HopfIdeal F G, K.IsParabolic F G.obj → I ≤ K →
+      ∀ g : CommHopfAlgCat.quotientPointsSubgroup G.obj I (CommAlgCat.of F F),
+        g.val ∈ K.unipotentRadicalPoints → δ g = 1) :
+    ∃ (σ : SmoothRep.{max u w} A (WithConv (M →ₐ[F] F)))
+      (f : X ⟶ (twistedParabolicInd.{a, u, u, w} A _ (PointTopology.quotientPointsMap F p) hδ).obj
+        σ), IsSimpleOrder (Subrepresentation σ.obj.ρ) ∧ IsCuspidal σ.obj.ρ ∧
+          Injective f.hom.hom := by
+  have := hI.compactSpace_quotient_of_isNonarchimedeanLocalField
+  let P : Subgroup (WithConv (G →ₐ[F] F)) := CommHopfAlgCat.quotientPointsSubgroup G.obj I (.of F F)
+  let φ : P →ₜ* WithConv (M →ₐ[F] F) := PointTopology.quotientPointsMap F p
+  have hφ : Topology.IsQuotientMap φ := PointTopology.isQuotientMap_quotientPointsMap p <| by
+    rwa [PointTopology.coe_quotientPointsMap]
+  -- The kernel of `φ` is `R_u(P)(F)`, so the Jacquet module for this kernel is not zero.
+  have hker (g) : φ g = 1 ↔ g.val ∈ I.unipotentRadicalPoints := by
+    rw [PointTopology.coe_quotientPointsMap, ← MonoidHom.mem_ker, hL.ker_quotientPointsMap,
+      Subgroup.mem_subgroupOf]
+  have hXI : Nontrivial (Coinvariants (X.obj.ρ.comp I.unipotentRadicalPoints.subtype)) := ‹_›
+  have : Nontrivial (Coinvariants ((X.obj.ρ.comp P.subtype).comp
+      (φ : P →* WithConv (M →ₐ[F] F)).ker.subtype)) := by
+    rw [← not_subsingleton_iff_nontrivial, Coinvariants.subsingleton_iff] at hXI ⊢
+    exact fun h ↦ hXI <| top_le_iff.mp <| h.ge.trans <|
+      coinvariantsKer_comp_le (X.obj.ρ.comp I.unipotentRadicalPoints.subtype)
+        ((P.subtype.comp (φ : P →* WithConv (M →ₐ[F] F)).ker.subtype).codRestrict _ fun g ↦
+          (hker g).mp g.property)
+  obtain ⟨σ, hσ, f, hf, -⟩ := exists_injective_hom_twistedParabolicInd.{w, a, u, u} hφ hδ
+    (fun g hg ↦ hδ' I hI le_rfl g ((hker g).mp hg)) X
+  refine ⟨σ, f, hσ, isCuspidal_of_hom_twistedParabolicInd_ne_zero.{a, u, w} hI hX hL.injective
+    hL.smooth_kernel hδ (fun K hK hIK ↦ hδ' K hK hIK.le) (f := f) fun h ↦ ?_, hf⟩
+  have : Nontrivial X.obj := (Coinvariants.mk_surjective
+    (X.obj.ρ.comp I.unipotentRadicalPoints.subtype)).nontrivial
+  obtain ⟨x, hx⟩ := exists_ne (0 : X.obj)
+  have h0 : f.hom.hom = 0 := (congrArg (·.hom.hom) h).trans Rep.zero_hom
+  exact hx (hf (by rw [h0, IntertwiningMap.coe_zero, Pi.zero_apply, Pi.zero_apply]))
+
+omit hI hX hp hN in
+/-- **Jacquet's subrepresentation theorem** in characteristic zero. Let `F` be a nonarchimedean local
+field of characteristic zero and residue characteristic `ℓ`, and let `G` be an affine group of
+finite type over `F` with trivial unipotent radical, for instance a reductive group. Every
+irreducible smooth representation `X` of `G(F)` embeds into the normalized parabolic induction of an
+irreducible cuspidal representation `σ` of `M(F)`, for a parabolic subgroup `P` of `G` with Levi
+quotient `P → M`. The normalization uses a unit `r` of the coefficient ring. If `r` is a square root of `ℓ`,
+the twist is `δ_P^{1/2}`. -/
+theorem exists_isCuspidal_injective_hom_normalizedParabolicInd [ValuativeRel F]
+    [IsNonarchimedeanLocalField F] [CharZero F]
+    (hG : FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal G = HopfIdeal.augmentation F G)
+    (ℓ : ℕ) [CharP 𝓀[F] ℓ] (r : Aˣ) (X : SmoothRep.{max u w} A (WithConv (G →ₐ[F] F)))
+    [IsSimpleOrder (Subrepresentation X.obj.ρ)] :
+    ∃ (I : HopfIdeal F G) (M : FiniteTypeCommHopfAlgCat.{u, u} F)
+      (p : M.obj ⟶ CommHopfAlgCat.quotient G.obj I)
+      (σ : SmoothRep.{max u w} A (WithConv (M →ₐ[F] F)))
+      (f : X ⟶ (normalizedParabolicInd.{a, u, u, w} A (PointTopology.quotientPointsMap F p)
+        I.quotientPointsSubgroup_le_normalizer_unipotentRadicalPoints
+        (CharP.char_is_prime 𝓀[F] ℓ).one_lt
+        (I.exists_conjModulus_unipotentRadicalPoints_apply_eq_zpow ℓ) r).obj σ),
+      I.IsParabolic F G.obj ∧
+        FiniteTypeCommHopfAlgCat.IsLeviQuotient (P := FiniteTypeCommHopfAlgCat.quotient G I) p ∧
+        IsSimpleOrder (Subrepresentation σ.obj.ρ) ∧ IsCuspidal σ.obj.ρ ∧
+        Injective f.hom.hom := by
+  -- `G` is smooth by Cartier's theorem.
+  have : Algebra.Smooth F G := HopfAlgebra.smooth_of_charZero F G
+  have : Nontrivial X.obj := not_subsingleton_iff_nontrivial.mp fun _ ↦
+    bot_ne_top (α := Subrepresentation X.obj.ρ) <| SetLike.ext fun x ↦ by
+      simp [Subsingleton.elim x 0]
+  obtain ⟨I, hI, _, hX⟩ := exists_isParabolic_forall_lt_subsingleton_coinvariants hG X.obj.ρ
+  obtain ⟨M, p, hL⟩ :=
+    FiniteTypeCommHopfAlgCat.exists_isLeviQuotient (FiniteTypeCommHopfAlgCat.quotient G I)
+  obtain ⟨σ, f, h⟩ := exists_isCuspidal_injective_hom_twistedParabolicInd.{a, u, w} hI hX hL
+    hL.quotientPointsMap_surjective (Subgroup.isSmoothCharacter_modulusChar
+      I.quotientPointsSubgroup_le_normalizer_unipotentRadicalPoints
+      (CharP.char_is_prime 𝓀[F] ℓ).one_lt
+      (I.exists_conjModulus_unipotentRadicalPoints_apply_eq_zpow ℓ) r)
+    (fun K _ _ _ hg ↦ MonoidHom.apply_eq_one_of_coe_mem_unipotentRadicalPoints
+      (PointTopology.isClosed_quotientPointsSubgroup F G.obj I) _
+      (fun _ hK _ hg ↦ Subgroup.modulusChar_apply_eq_one_of_isCompact _ _ _ r hK hg) K hg)
+  exact ⟨I, M, p, σ, f, hI, hL, h⟩
 
 end TauCeti.SmoothRep
