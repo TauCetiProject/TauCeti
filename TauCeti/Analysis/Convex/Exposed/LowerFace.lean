@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Convex.Exposed
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
+public import TauCeti.LinearAlgebra.Matrix.Integer
 import TauCeti.Analysis.Convex.Exposed
 import TauCeti.Analysis.Convex.Exposed.Hull
 import TauCeti.LinearAlgebra.AffineSpace.Codimension
@@ -26,6 +27,8 @@ Minkowski sum is the sum of the lower faces (`TauCeti.lowerFace_add`,
 `TauCeti.lowerFace_finsetSum`), and the lower face of a convex hull is the convex hull of the lower
 face (`TauCeti.lowerFace_convexHull`). For `ν ≠ 0` a lower face lies in a hyperplane, so its
 dimension is less than the number of coordinates (`TauCeti.finrank_vectorSpan_lowerFace_lt`).
+The linear map of an integer matrix carries lower faces to lower faces
+(`TauCeti.lowerFace_image_realLatticeMap`).
 
 ## Main definitions
 
@@ -40,6 +43,7 @@ dimension is less than the number of coordinates (`TauCeti.finrank_vectorSpan_lo
 * `Convex.lowerFace`: the lower face of a convex set is convex.
 * `TauCeti.lowerFace_add`, `TauCeti.lowerFace_finsetSum`: lower faces of Minkowski sums.
 * `TauCeti.lowerFace_convexHull`: the lower face of a convex hull.
+* `TauCeti.lowerFace_image_realLatticeMap`: lower faces of the image under an integer matrix.
 * `TauCeti.finrank_vectorSpan_lowerFace_lt`: for `ν ≠ 0`, a lower face has dimension less than
   the number of coordinates.
 * `TauCeti.ker_negWeight_eq_vectorSpan`: a set of codimension one in a level set of the weight for
@@ -55,7 +59,7 @@ dimension is less than the number of coordinates (`TauCeti.finrank_vectorSpan_lo
 public section
 
 open Module
-open scoped Pointwise
+open scoped Matrix Pointwise
 
 namespace TauCeti
 
@@ -144,6 +148,31 @@ theorem lowerFace_finsetSum {ι : Type*} (ν : K → ℤ) (s : Finset ι) (S : �
 theorem lowerFace_convexHull (ν : K → ℤ) (S : Set (K → ℝ)) :
     lowerFace ν (convexHull ℝ S) = convexHull ℝ (lowerFace ν S) := by
   simp only [lowerFace_eq_toExposed, ContinuousLinearMap.toExposed_convexHull]
+
+/-- The weight for `μ` of the image of a point under the real linear map of an integer matrix `A` is
+the weight of the point for the row vector `μ * A`. -/
+theorem sum_mul_realLatticeMap {K' : Type*} [Fintype K'] (A : K' → K → ℤ) (μ : K' → ℤ)
+    (y : K → ℝ) :
+    ∑ l, (μ l : ℝ) * realLatticeMap A y l = ∑ i, ((μ ᵥ* Matrix.of A) i : ℝ) * y i := by
+  simp only [realLatticeMap_apply, Matrix.vecMul, dotProduct, Matrix.of_apply, Int.cast_sum,
+    Int.cast_mul, Finset.mul_sum, Finset.sum_mul, mul_assoc]
+  exact Finset.sum_comm
+
+/-- The lower face for `μ` of the image of a set under the real linear map of an integer matrix `A`
+is the image of the lower face for the row vector `μ * A`. -/
+theorem lowerFace_image_realLatticeMap {K' : Type*} [Fintype K'] (A : K' → K → ℤ) (μ : K' → ℤ)
+    (S : Set (K → ℝ)) :
+    lowerFace μ (realLatticeMap A '' S) =
+      realLatticeMap A '' lowerFace (μ ᵥ* Matrix.of A) S := by
+  ext z
+  constructor
+  · rintro ⟨⟨y, hy, rfl⟩, h⟩
+    refine ⟨y, ⟨hy, fun w hw ↦ ?_⟩, rfl⟩
+    simpa only [sum_mul_realLatticeMap] using h _ (Set.mem_image_of_mem _ hw)
+  · rintro ⟨y, ⟨hy, h⟩, rfl⟩
+    refine ⟨Set.mem_image_of_mem _ hy, ?_⟩
+    rintro _ ⟨w, hw, rfl⟩
+    simpa only [sum_mul_realLatticeMap] using h w hw
 
 /-- For a nonzero weight, a lower face lies in a hyperplane, so its dimension is less than the
 number of variables. -/

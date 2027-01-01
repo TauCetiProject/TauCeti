@@ -22,11 +22,14 @@ integral. It also transfers an identity `M = c • A` between an integer matrix 
 to the casts into any division ring of characteristic zero, and to symmetry. The denominator of a
 product divides the product of the denominators.
 
-An integer matrix with rows `A k` also acts linearly on real vectors, by the map
-`TauCeti.realLatticeMap A : ℝ^ι → ℝ^κ`, the real extension of the homomorphism `ℤ^ι → ℤ^κ` of `A`.
+An integer matrix with rows `A k` also acts on exponents, by the homomorphism
+`TauCeti.latticeMap A : ℤ^ι → ℤ^κ` of finitely supported vectors, and linearly on real vectors, by
+its real extension `TauCeti.realLatticeMap A : ℝ^ι → ℝ^κ`.
 
 ## Main definitions
 
+* `TauCeti.latticeMap A`: the homomorphism `ℤ^ι → ℤ^κ` of an integer matrix with rows `A k`, on
+  finitely supported vectors.
 * `TauCeti.realLatticeMap A`: the linear map `ℝ^ι → ℝ^κ` of an integer matrix with rows `A k`.
 
 ## Main results
@@ -120,6 +123,18 @@ end Matrix
 namespace TauCeti
 
 variable {ι κ : Type*} [Fintype ι]
+
+/-- The homomorphism `ℤ^ι → ℤ^κ` of the integer matrix with rows `A k`, sending `α` to the vector
+of the integers `∑ i, A k i * α i`. Its source and target are the exponent lattices `ι →₀ ℤ` and
+`κ →₀ ℤ` of Laurent rings. -/
+noncomputable def latticeMap [Finite κ] (A : κ → ι → ℤ) : (ι →₀ ℤ) →+ (κ →₀ ℤ) :=
+  ((Finsupp.linearEquivFunOnFinite ℤ ℤ κ).symm.toLinearMap ∘ₗ (Matrix.of A).mulVecLin ∘ₗ
+    (Finsupp.linearEquivFunOnFinite ℤ ℤ ι).toLinearMap).toAddMonoidHom
+
+@[simp]
+theorem latticeMap_apply [Finite κ] (A : κ → ι → ℤ) (α : ι →₀ ℤ) (k : κ) :
+    latticeMap A α k = ∑ i, A k i * α i := by
+  simp [latticeMap, Matrix.mulVec, dotProduct]
 
 /-- The linear map `ℝ^ι → ℝ^κ` of the integer matrix with rows `A k`, sending `y` to the vector
 of the weights `∑ i, A k i * y i`. It is the real extension of the homomorphism `ℤ^ι → ℤ^κ` of the
