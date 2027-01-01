@@ -282,6 +282,36 @@ theorem exists_continuationHomotopy_eq_mul_add
   rw [continuationHomotopy_def, hlin₀ _ x hx, hlin₁ _ x hx]
   ring
 
+/-- Finitely many levels avoid and separate the actions of the one-periodic orbits in `{r ≤ R}`, if
+these are nondegenerate. -/
+private theorem exists_finite_separating_exactLoopAction_of_le
+    (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.interior Z ω.val = α.val) {H' : ℝ → M → ℝ}
+    (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 2 (uncurry H'))
+    (hnd : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H' t)) 1,
+      (∀ t, liouvilleRadialCoordinate Z W (x t) ≤ R) →
+        IsNondegenerateFixedPt I
+          (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H' t)) 0 1) (x 0)) :
+    ∃ C : Set ℝ, C.Finite ∧
+      (∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H' t)) 1,
+        (∀ t, liouvilleRadialCoordinate Z W (x t) ≤ R) →
+          ∀ i : C, (i : ℝ) ≠ exactLoopAction α.val H' x) ∧
+      ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H' t)) 1,
+        (∀ t, liouvilleRadialCoordinate Z W (x t) ≤ R) →
+          ∀ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H' t)) 1,
+            (∀ t, liouvilleRadialCoordinate Z W (y t) ≤ R) →
+              exactLoopAction α.val H' x < exactLoopAction α.val H' y →
+                ∃ i : C,
+                  (i : ℝ) ∈ Ioo (exactLoopAction α.val H' x) (exactLoopAction α.val H' y) := by
+  obtain ⟨C, hC, hdisj, hsep⟩ :=
+    ((h.finite_setOf_mem_periodicSolutions_liouvilleRadialCoordinate_le hZ hH hnd).image
+      (exactLoopAction α.val H')).exists_finite_disjoint_inter_Ioo_nonempty
+  refine ⟨C, hC, fun x hx hxR i he ↦
+    disjoint_left.1 hdisj i.property (he ▸ mem_image_of_mem _ ⟨hx, hxR⟩),
+    fun x hx hxR y hy hyR hxy ↦ ?_⟩
+  obtain ⟨i, hi, hi'⟩ := hsep _ (mem_image_of_mem _ ⟨hx, hxR⟩) _
+    (mem_image_of_mem _ ⟨hy, hyR⟩) hxy
+  exact ⟨⟨i, hi⟩, hi'⟩
+
 variable {J₀ J₁ : ℝ → SmoothAlmostComplexStructure I M}
 
 /-- **Homotopies of Floer data on a Liouville completion exist.** Let `R > 1`, and let `H₀` and `H₁`
@@ -291,7 +321,7 @@ type on `{r > R}`. Then there are a homotopy `J` from `J₀` to `J₁` of contac
 finite sets of levels `C₀` and `C₁` that separate the actions of the orbits in `{r ≤ R}` of `H₀` and
 of `H₁`, such that the continuation homotopy from `H₀` to `H₁`, with `J` and these levels, satisfies
 `TauCeti.SmoothTwoForm.IsNondegenerate.IsTiltedFloerHomotopy` for every large tilt `m`. In
-particular `J` is tame and no level is the action of an orbit.
+particular `J` is tame and no level is the action of an orbit in `{r ≤ R}`.
 
 The Hamiltonians need not be linear at infinity here. If they are, of slopes `a₀ ≤ a₁`, the
 continuation homotopy has nondecreasing slope by
@@ -357,29 +387,16 @@ theorem exists_isTiltedFloerHomotopy_continuationHomotopy
     (fun s hs t ↦ by rw [hJb.continuationAlmostComplex_of_one_le J₀ J₁ hJt₀ hJt₁ (z := (s, t)) hs])
     fun z ↦ hω.tames_iff.1 (hJb.tames_continuationAlmostComplex J₀ J₁ hJt₀ hJt₁ z)
   -- Finitely many levels avoid and separate the actions at each end.
-  obtain ⟨C₀, hC₀, hdisj₀, hsep₀⟩ :=
-    ((h.finite_setOf_mem_periodicSolutions_liouvilleRadialCoordinate_le hZ
-      (hH₀.of_le (by simp)) hnd₀).image
-        (exactLoopAction α.val H₀)).exists_finite_disjoint_inter_Ioo_nonempty
-  obtain ⟨C₁, hC₁, hdisj₁, hsep₁⟩ :=
-    ((h.finite_setOf_mem_periodicSolutions_liouvilleRadialCoordinate_le hZ
-      (hH₁.of_le (by simp)) hnd₁).image
-        (exactLoopAction α.val H₁)).exists_finite_disjoint_inter_Ioo_nonempty
-  refine ⟨hJb.continuationAlmostComplex J₀ J₁ hJt₀ hJt₁, fun z x hx ↦
+  obtain ⟨C₀, hC₀, hav₀, hsep₀⟩ :=
+    h.exists_finite_separating_exactLoopAction_of_le hZ (hH₀.of_le (by simp)) hnd₀
+  obtain ⟨C₁, hC₁, hav₁, hsep₁⟩ :=
+    h.exists_finite_separating_exactLoopAction_of_le hZ (hH₁.of_le (by simp)) hnd₁
+  exact ⟨hJb.continuationAlmostComplex J₀ J₁ hJt₀ hJt₁, fun z x hx ↦
     hJb.mvfderiv_continuationAlmostComplex_apply_eq_neg J₀ J₁ hJt₀ hJt₁ (hJbc x hx)
-      (fun t ↦ hJc₀ t x hx) (fun t ↦ hJc₁ t x hx) z, C₀, C₁, hC₀, hC₁,
-    fun x hx hxR y hy hyR hxy ↦ ?_, fun x hx hxR y hy hyR hxy ↦ ?_, ρ,
+      (fun t ↦ hJc₀ t x hx) (fun t ↦ hJc₁ t x hx) z, C₀, C₁, hC₀, hC₁, hsep₀, hsep₁, ρ,
     hρ.exists_forall_isTiltedFloerHomotopy ⟨.inl rfl, h₀.1, h₀.2⟩ ⟨.inr rfl, h₁.1, h₁.2⟩
-      h.mextDeriv_eq (h.isCompact_setOf_liouvilleRadialCoordinate_le hZ R)
-      (fun x hx hxR i he ↦ disjoint_left.1 hdisj₀ i.property (he ▸ mem_image_of_mem _ ⟨hx, hxR⟩))
-      (fun x hx hxR i he ↦ disjoint_left.1 hdisj₁ i.property (he ▸ mem_image_of_mem _ ⟨hx, hxR⟩))
+      h.mextDeriv_eq (h.isCompact_setOf_liouvilleRadialCoordinate_le hZ R) hav₀ hav₁
       (by simpa using hC₀.isBounded) (by simpa using hC₁.isBounded)⟩
-  · obtain ⟨i, hi, hi'⟩ := hsep₀ _ (mem_image_of_mem _ ⟨hx, hxR⟩) _
-      (mem_image_of_mem _ ⟨hy, hyR⟩) hxy
-    exact ⟨⟨i, hi⟩, hi'⟩
-  · obtain ⟨i, hi, hi'⟩ := hsep₁ _ (mem_image_of_mem _ ⟨hx, hxR⟩) _
-      (mem_image_of_mem _ ⟨hy, hyR⟩) hxy
-    exact ⟨⟨i, hi⟩, hi'⟩
 
 end Slope
 

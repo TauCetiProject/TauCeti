@@ -136,11 +136,8 @@ theorem finite_setOf_mem_periodicSolutions_liouvilleRadialCoordinate_le
           (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (G t)) 0 1) (x 0)) :
     {x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (G t)) 1 |
       ∀ t, liouvilleRadialCoordinate Z W (x t) ≤ R}.Finite :=
-  finite_setOf_mem_periodicSolutions_of_isCompact
-    (h.isNondegenerate.contMDiff_hamiltonianVectorField_uncurry (n := 1) (by simp)
-      (hG.of_le (by norm_num)))
-    (h.isCompact_setOf_liouvilleRadialCoordinate_le hZ R) 0
-    (h.isNondegenerate.forall_mem_periodicSolutions_hamiltonianVectorField_eventually_eq hG hnd)
+  h.isNondegenerate.finite_setOf_mem_periodicSolutions_hamiltonianVectorField_of_isCompact hG
+    (h.isCompact_setOf_liouvilleRadialCoordinate_le hZ R) hnd
 
 /-- **A Hamiltonian on a Liouville completion has finitely many one-periodic orbits**, contractible
 or not, if they are nondegenerate and lie in `{r ≤ R}`. For a Hamiltonian that is linear on
