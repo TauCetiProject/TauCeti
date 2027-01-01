@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import TauCeti.Analysis.Complex.Hayman.Basic
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.Laurent.Darboux
 import TauCeti.Analysis.Complex.Laurent.Expansion
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
@@ -292,6 +293,13 @@ theorem re_eq_self (hG : IsHaymanAdmissible G R₀ ρ) {r : ℝ} (hr : R₀ < r)
 theorem eventually_lt (hG : IsHaymanAdmissible G R₀ ρ) :
     ∀ᶠ r in leftNhdsRadius ρ, R₀ < r ∧ ENNReal.ofReal r < ρ :=
   eventually_lt_and_ofReal_lt_leftNhdsRadius hG.lt_radius
+
+/-- An admissible function is analytic and nonzero at the real points of `(R₀, ρ)`. -/
+theorem analyticAt_and_ne_zero (hG : IsHaymanAdmissible G R₀ ρ) {r : ℝ} (hr : R₀ < r)
+    (hrρ : ENNReal.ofReal r < ρ) : AnalyticAt ℂ G r ∧ G r ≠ 0 :=
+  ⟨DifferentiableOn.analyticAt hG.differentiableOn (Metric.isOpen_eball.mem_nhds
+      ((ofReal_mem_eball_zero_iff (hG.nonneg.trans hr.le)).2 hrρ)),
+    fun h ↦ by simpa [h] using (hG.pos r hr hrρ).2⟩
 
 /-- For an admissible function there is an angle `θ₀` with locality and decay for which
 `θ₀(r)² b(r) → ∞`: the arc `|θ| ≤ θ₀(r)` on which `G` is close to a Gaussian of standard deviation

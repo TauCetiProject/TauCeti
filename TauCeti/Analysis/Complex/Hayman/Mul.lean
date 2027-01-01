@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.Hayman.Admissible
-import Mathlib.Analysis.Complex.CauchyIntegral
-import TauCeti.Analysis.Complex.Basic
+import TauCeti.Analysis.Normed.Group.RelativeApproximation
+import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 
 /-!
@@ -58,27 +58,10 @@ section Circle
 
 variable {u v : ℂ} {g h A₁ A₂ B₁ B₂ δ θ : ℝ}
 
-/-- A value within `δ ‖p‖` of `p`, with `δ ≤ 1`, is at most `2 ‖p‖`. -/
-private theorem norm_le_two_mul_of_norm_sub_le {p : ℂ} (hδ : δ ≤ 1) (hu : ‖u - p‖ ≤ δ * ‖p‖) :
-    ‖u‖ ≤ 2 * ‖p‖ := by
-  linarith [norm_le_norm_add_norm_sub' u p, mul_le_of_le_one_left (norm_nonneg p) hδ]
-
-/-- If `u` and `v` are within `δ ‖p‖` and `δ ‖q‖` of `p` and `q`, with `0 ≤ δ ≤ 1`, then `u v` is
-within `3 δ ‖p‖ ‖q‖` of `p q`. -/
-private theorem norm_mul_sub_mul_le {p q : ℂ} (hδ₀ : 0 ≤ δ) (hδ : δ ≤ 1)
-    (hu : ‖u - p‖ ≤ δ * ‖p‖) (hv : ‖v - q‖ ≤ δ * ‖q‖) :
-    ‖u * v - p * q‖ ≤ 3 * δ * (‖p‖ * ‖q‖) := by
-  have hv' := norm_le_two_mul_of_norm_sub_le hδ hv
-  calc ‖u * v - p * q‖ = ‖(u - p) * v + p * (v - q)‖ := by ring_nf
-    _ ≤ ‖u - p‖ * ‖v‖ + ‖p‖ * ‖v - q‖ := by
-        rw [← norm_mul, ← norm_mul]; exact norm_add_le _ _
-    _ ≤ δ * ‖p‖ * (2 * ‖q‖) + ‖p‖ * (δ * ‖q‖) := by gcongr
-    _ = 3 * δ * (‖p‖ * ‖q‖) := by ring
-
 /-- **Locality of the product.** If `u` and `v` are close to the Gaussian approximations with
 parameters `(g, A₁, B₁)` and `(h, A₂, B₂)`, then `u v` is close to the Gaussian approximation with
 parameters `(g h, A₁ + A₂, B₁ + B₂)`. -/
-private theorem norm_mul_sub_gaussian_le (hg : 0 ≤ g) (hh : 0 ≤ h) (hδ₀ : 0 ≤ δ) (hδ : δ ≤ 1)
+private theorem norm_mul_sub_gaussian_le (hg : 0 ≤ g) (hh : 0 ≤ h) (hδ : δ ≤ 1)
     (hu : ‖u - g * exp (θ * A₁ * I - θ ^ 2 * B₁ / 2)‖ ≤ δ * g * Real.exp (-(θ ^ 2 * B₁ / 2)))
     (hv : ‖v - h * exp (θ * A₂ * I - θ ^ 2 * B₂ / 2)‖ ≤ δ * h * Real.exp (-(θ ^ 2 * B₂ / 2))) :
     ‖u * v - ((g * h : ℝ) : ℂ) *
@@ -96,7 +79,7 @@ private theorem norm_mul_sub_gaussian_le (hg : 0 ≤ g) (hh : 0 ≤ h) (hδ₀ :
   rw [hprod]
   have hn₁ := norm_ofReal_mul_exp_ofReal_mul_I_sub_sq_mul_div_two hg A₁ B₁ θ
   have hn₂ := norm_ofReal_mul_exp_ofReal_mul_I_sub_sq_mul_div_two hh A₂ B₂ θ
-  refine (norm_mul_sub_mul_le hδ₀ hδ (by rwa [hn₁, ← mul_assoc])
+  refine (norm_mul_sub_mul_le_of_norm_sub_le_mul hδ (by rwa [hn₁, ← mul_assoc])
     (by rwa [hn₂, ← mul_assoc])).trans_eq ?_
   rw [hn₁, hn₂, hexp]
   ring
@@ -141,18 +124,22 @@ private theorem exp_neg_mul_sqrt_add_le {s : ℝ} (hB₁ : 0 < B₁) (hB₂ : 0 
 
 /-- **Decay of the product between the two angles**, where `u` decays and `v` is bounded by its
 Gaussian envelope `2 h e^{-θ² B₂/2}`, and `θ² B₁ ≥ 1`. -/
-private theorem norm_mul_le_of_decay_of_le_exp (hg : 0 ≤ g) (hh : 0 ≤ h) (hδ₀ : 0 ≤ δ)
-    (hB₁ : 0 < B₁) (hB₂ : 0 ≤ B₂) (hθ : 1 ≤ θ ^ 2 * B₁) (hu : ‖u‖ ≤ δ * g / √B₁)
-    (hv : ‖v‖ ≤ 2 * h * Real.exp (-(θ ^ 2 * B₂ / 2))) :
+private theorem norm_mul_le_of_decay_of_le_exp (hB₂ : 0 ≤ B₂) (hθ : 1 ≤ θ ^ 2 * B₁)
+    (hu : ‖u‖ ≤ δ * g / √B₁) (hv : ‖v‖ ≤ 2 * h * Real.exp (-(θ ^ 2 * B₂ / 2))) :
     ‖u * v‖ ≤ 4 * δ * (g * h) / √(B₁ + B₂) := by
+  have hB₁ : 0 < B₁ := pos_of_mul_pos_right (one_pos.trans_le hθ) (sq_nonneg θ)
   have hs : 0 < √(B₁ + B₂) := Real.sqrt_pos.2 (by linarith)
   have hE := exp_neg_mul_sqrt_add_le hB₁ hB₂ hθ
+  have hδg : 0 ≤ δ * g / √B₁ := (norm_nonneg u).trans hu
+  have hh : 0 ≤ h := by
+    nlinarith [(norm_nonneg v).trans hv, Real.exp_pos (-(θ ^ 2 * B₂ / 2))]
+  have : 0 ≤ 2 * h * (δ * g / √B₁) := mul_nonneg (by positivity) hδg
   rw [norm_mul, le_div_iff₀ hs]
   calc ‖u‖ * ‖v‖ * √(B₁ + B₂) ≤ δ * g / √B₁ * (2 * h * Real.exp (-(θ ^ 2 * B₂ / 2))) *
         √(B₁ + B₂) := by
         gcongr
-    _ = 2 * (δ * g * h) / √B₁ * (Real.exp (-(θ ^ 2 * B₂ / 2)) * √(B₁ + B₂)) := by ring
-    _ ≤ 2 * (δ * g * h) / √B₁ * (2 * √B₁) := by gcongr
+    _ = 2 * h * (δ * g / √B₁) * (Real.exp (-(θ ^ 2 * B₂ / 2)) * √(B₁ + B₂)) := by ring
+    _ ≤ 2 * h * (δ * g / √B₁) * (2 * √B₁) := by gcongr
     _ = 4 * δ * (g * h) := by field_simp; ring
 
 /-- A value within `δ g e` of a Gaussian approximation `g E` with `‖E‖ = e` and `δ ≤ 1` is at
@@ -162,7 +149,9 @@ private theorem norm_le_two_mul_exp_of_norm_sub_le (hg : 0 ≤ g) (hδ : δ ≤ 
     ‖u‖ ≤ 2 * g * Real.exp (-(θ ^ 2 * B₁ / 2)) := by
   have hn := norm_ofReal_mul_exp_ofReal_mul_I_sub_sq_mul_div_two hg A₁ B₁ θ
   rw [mul_assoc, ← hn]
-  exact norm_le_two_mul_of_norm_sub_le hδ (by rwa [hn, ← mul_assoc])
+  refine (one_sub_mul_norm_le_and_norm_le_one_add_mul_norm (by rwa [hn, ← mul_assoc])).2.trans ?_
+  gcongr
+  linarith
 
 /-- **Decay of the product off the smaller of two arcs.** Let `u` and `v` each be bounded by a
 Gaussian envelope inside their arcs `|θ| ≤ t₁` and `|θ| ≤ t₂`, and decay outside them, with
@@ -182,17 +171,17 @@ private theorem norm_mul_le_of_min_le_abs {t₁ t₂ : ℝ} (hg : 0 ≤ g) (hh :
     nlinarith
   rcases le_total t₁ |θ| with h₁ | h₁ <;> rcases le_total t₂ |θ| with h₂ | h₂
   · exact norm_mul_le_of_decay hg hh hδ₀ hδ hB₁ hB₂ (hu₂ h₁) (hv₂ h₂)
-  · exact norm_mul_le_of_decay_of_le_exp hg hh hδ₀ (by linarith) (by linarith)
+  · exact norm_mul_le_of_decay_of_le_exp (by linarith)
       (hsq ht₁ htB₁ (by linarith) h₁) (hu₂ h₁) (hv₁ h₂)
   · rw [mul_comm u, mul_comm g, add_comm B₁]
-    exact norm_mul_le_of_decay_of_le_exp hh hg hδ₀ (by linarith) (by linarith)
+    exact norm_mul_le_of_decay_of_le_exp (by linarith)
       (hsq ht₂ htB₂ (by linarith) h₂) (hv₂ h₂) (hu₁ h₁)
   · -- Inside both arcs, `|θ|` is one of the two angles.
     rcases min_le_iff.1 hθ with h | h
-    · exact norm_mul_le_of_decay_of_le_exp hg hh hδ₀ (by linarith) (by linarith)
+    · exact norm_mul_le_of_decay_of_le_exp (by linarith)
         (hsq ht₁ htB₁ (by linarith) h) (hu₂ h) (hv₁ h₂)
     · rw [mul_comm u, mul_comm g, add_comm B₁]
-      exact norm_mul_le_of_decay_of_le_exp hh hg hδ₀ (by linarith) (by linarith)
+      exact norm_mul_le_of_decay_of_le_exp (by linarith)
         (hsq ht₂ htB₂ (by linarith) h) (hv₂ h) (hu₁ h₁)
 
 end Circle
@@ -200,13 +189,6 @@ end Circle
 namespace IsHaymanAdmissible
 
 variable {G H : ℂ → ℂ} {R₀ R₁ : ℝ} {ρ : ℝ≥0∞}
-
-/-- An admissible function is analytic and nonzero at the real points of `(R₀, ρ)`. -/
-private theorem analyticAt_and_ne_zero (hG : IsHaymanAdmissible G R₀ ρ) {r : ℝ} (hr : R₀ < r)
-    (hrρ : ENNReal.ofReal r < ρ) : AnalyticAt ℂ G r ∧ G r ≠ 0 :=
-  ⟨DifferentiableOn.analyticAt hG.differentiableOn (isOpen_eball.mem_nhds
-      ((ofReal_mem_eball_zero_iff (hG.nonneg.trans hr.le)).2 hrρ)),
-    fun h ↦ by simpa [h] using (hG.pos r hr hrρ).2⟩
 
 /-- The common interval `(max R₀ R₁, ρ)` of two admissible functions is nonempty. -/
 private theorem ofReal_max_lt (hG : IsHaymanAdmissible G R₀ ρ) (hH : IsHaymanAdmissible H R₁ ρ) :
@@ -273,7 +255,7 @@ private theorem eventually_locality_mul (hG : IsHaymanAdmissible G R₀ ρ)
   obtain ⟨hA, hB⟩ := haymanA_mul_and_haymanB_mul hG hH hr.1 hr.2
   have hg := (hG.pos r (le_max_left _ _ |>.trans_lt hr.1) hr.2).2.le
   have hh := (hH.pos r (le_max_right _ _ |>.trans_lt hr.1) hr.2).2.le
-  have hprod := norm_mul_sub_gaussian_le hg hh hδ₀.le (min_le_left _ _)
+  have hprod := norm_mul_sub_gaussian_le hg hh (min_le_left _ _)
     (hl₁ θ (hθ.trans (min_le_left _ _))) (hl₂ θ (hθ.trans (min_le_right _ _)))
   rw [hA, hB, hG.mul_eq_ofReal hH hr.1 hr.2, ofReal_re]
   refine hprod.trans ?_
