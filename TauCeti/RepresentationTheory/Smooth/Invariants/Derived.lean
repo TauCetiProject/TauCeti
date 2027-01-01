@@ -155,12 +155,21 @@ noncomputable def derivedInvariantsOfLE (h : K ≤ L) :
   have := preservesFiniteColimits_invariantsFunctor.{w} L hL
   NatTrans.mapDerivedCategory (invariantsInclusion A h)
 
+/-- The map `X^L ⟶ X^K` is the transformation of derived functors induced by the inclusions of
+invariants. -/
+theorem derivedInvariantsOfLE_eq (h : K ≤ L) :
+    have := preservesFiniteColimits_invariantsFunctor.{w} K hK
+    have := preservesFiniteColimits_invariantsFunctor.{w} L hL
+    derivedInvariantsOfLE.{w, w'} hK hL h = NatTrans.mapDerivedCategory (invariantsInclusion A h) :=
+  rfl
+
 /-- The map `X^K ⟶ X^K` for `K ≤ K` is the identity. -/
 @[simp]
 theorem derivedInvariantsOfLE_refl : derivedInvariantsOfLE.{w, w'} hK hK le_rfl = 𝟙 _ := by
   have := preservesFiniteColimits_invariantsFunctor.{w} K hK
-  exact (congrArg NatTrans.mapDerivedCategory (invariantsInclusion_refl A K)).trans
-    NatTrans.mapDerivedCategory_id
+  rw [derivedInvariantsOfLE_eq, invariantsInclusion_refl]
+  -- It remains to unfold `derivedInvariants K hK`, the functor whose identity is on the right.
+  exact NatTrans.mapDerivedCategory_id
 
 /-- The maps `X^M ⟶ X^L ⟶ X^K` for `K ≤ L ≤ M` compose. -/
 @[reassoc (attr := simp)]
@@ -170,8 +179,10 @@ theorem derivedInvariantsOfLE_comp_derivedInvariantsOfLE (h : K ≤ L) (h' : L �
   have := preservesFiniteColimits_invariantsFunctor.{w} K hK
   have := preservesFiniteColimits_invariantsFunctor.{w} L hL
   have := preservesFiniteColimits_invariantsFunctor.{w} M hM
-  exact (NatTrans.mapDerivedCategory_comp _ _).symm.trans
-    (congrArg NatTrans.mapDerivedCategory (invariantsInclusion_comp A h' h))
+  rw [derivedInvariantsOfLE_eq, derivedInvariantsOfLE_eq, derivedInvariantsOfLE_eq,
+    ← invariantsInclusion_comp A h' h]
+  -- It remains to unfold `derivedInvariants` in the types of the morphisms.
+  exact (NatTrans.mapDerivedCategory_comp _ _).symm
 
 /-- On a complex, the map `X^L ⟶ X^K` is the inclusion of invariants in every degree. -/
 @[reassoc]
@@ -185,6 +196,8 @@ theorem derivedInvariantsOfLE_app_Q_obj_comp_derivedInvariantsFactors_hom_app (h
   have := preservesFiniteColimits_invariantsFunctor.{w} L hL
   have h' := NatTrans.mapDerivedCategory_app_Q_obj (invariantsInclusion.{w} A h) X
   rw [← Category.assoc, ← Iso.app_inv, Iso.eq_comp_inv] at h'
+  rw [derivedInvariantsOfLE_eq, derivedInvariantsFactors_eq, derivedInvariantsFactors_eq]
+  -- It remains to unfold `derivedInvariants` in the types of the morphisms.
   exact h'
 
 /-- On cohomology, the map `X^L ⟶ X^K` is the inclusion `Hⁿ(X)^L ⟶ Hⁿ(X)^K`. -/
@@ -197,6 +210,9 @@ theorem homologyFunctor_map_derivedInvariantsOfLE_app (h : K ≤ L)
         (invariantsInclusion A h).app ((homologyFunctor _ n).obj X) := by
   have := preservesFiniteColimits_invariantsFunctor.{w} K hK
   have := preservesFiniteColimits_invariantsFunctor.{w} L hL
+  rw [derivedInvariantsOfLE_eq, derivedInvariantsCompHomologyFunctorIso_eq,
+    derivedInvariantsCompHomologyFunctorIso_eq]
+  -- It remains to unfold `derivedInvariants` in the types of the morphisms.
   exact NatTrans.homologyFunctor_map_mapDerivedCategory_app (invariantsInclusion.{w} A h) X n
 
 /-- For a smooth representation `V` placed in degree `n`, the map `X^L ⟶ X^K` is the inclusion
@@ -212,6 +228,9 @@ theorem derivedInvariantsOfLE_app_singleFunctor_obj_comp_derivedInvariantsSingle
   have := preservesFiniteColimits_invariantsFunctor.{w} L hL
   have h' := NatTrans.mapDerivedCategory_app_singleFunctor_obj (invariantsInclusion.{w} A h) V n
   rw [← Category.assoc, ← Iso.app_inv, Iso.eq_comp_inv] at h'
+  rw [derivedInvariantsOfLE_eq, derivedInvariantsSingleFunctorIso_eq,
+    derivedInvariantsSingleFunctorIso_eq]
+  -- It remains to unfold `derivedInvariants` in the types of the morphisms.
   exact h'
 
 end OfLE
@@ -269,8 +288,15 @@ theorem derivedHomOfMulActionQuotientIso_hom_app_Q_obj (X : CochainComplex (Smoo
           (SmoothRep.of.{max u v} (ofMulAction A G (G ⧸ K.toSubgroup)))) X).hom ≫
           Q.map ((linearHomComplexOfMulActionQuotientIso A K.toOpenSubgroup).hom.app X) := by
   have := isKProjective_singleFunctor_ofMulAction_quotient K hK
-  simp [derivedHomOfMulActionQuotientIso, Localization.liftNatTrans_app]
-  -- The two sides differ only by unfolding `NatIso.ofComponents`.
+  simp only [Functor.comp_obj, derivedHomOfMulActionQuotientIso, Iso.op_symm, Functor.mapIso_symm,
+    Iso.trans_hom, Iso.symm_hom, Functor.mapIso_inv, Iso.op_inv, Iso.app_inv,
+    Localization.liftNatIso_hom, Functor.isoWhiskerRight_hom, NatTrans.comp_app,
+    Localization.liftNatTrans_app, Localization.Lifting.compLeft_iso, Iso.refl_hom,
+    NatTrans.id_app, Functor.whiskerRight_app, Iso.refl_inv, Category.comp_id, Category.id_comp,
+    Category.assoc, Iso.inv_hom_id_app]
+  -- On the left, `derivedHomQObjIsoOfIsKProjective` is the component at `X` of a
+  -- `NatIso.ofComponents`. The source functor of that isomorphism is the expected one only after
+  -- unfolding `⋙`, so `NatIso.ofComponents_hom_app` does not apply as a rewrite.
   rfl
 
 variable {K} {L : CompactOpenSubgroup G} (hL : HasUnitProOrder A L.toSubgroup)

@@ -475,6 +475,15 @@ def derivedHomQObjIso (K : CochainComplex C ℤ) :
       fun g ↦ (derivedHomPrecompUnit_naturality_right R _ g).symm
 
 /-- The comparison of `RHom(K, M)` with the linear Hom complex from `K` to the K-injective
+replacement of `M` is precomposition with the unit of the K-injective replacement, written for the
+class of `K` in the homotopy category. -/
+lemma derivedHomQObjIso_hom_app (K : CochainComplex C ℤ) (M : DerivedCategory C) :
+    (derivedHomQObjIso R K).hom.app M =
+      ((derivedHom R C).map ((quotientCompQhIso C).hom.app K).op).app M ≫
+        derivedHomPrecompUnit R ((HomotopyCategory.quotient C _).obj K) M :=
+  (rfl)
+
+/-- The comparison of `RHom(K, M)` with the linear Hom complex from `K` to the K-injective
 replacement of `M` is natural in `K`. -/
 @[reassoc]
 theorem derivedHomQObjIso_hom_app_naturality_left {K K' : CochainComplex C ℤ} (φ : K ⟶ K')
@@ -483,9 +492,8 @@ theorem derivedHomQObjIso_hom_app_naturality_left {K K' : CochainComplex C ℤ} 
       (derivedHomQObjIso R K').hom.app M ≫
         Qh.map (((linearHomComplexHomotopyFunctor R C).map
           ((HomotopyCategory.quotient C _).map φ).op).app ((kInjectiveReplacement C).obj M)) := by
-  simp only [derivedHomQObjIso, Iso.trans_hom, Functor.mapIso_hom, Iso.op_hom, Iso.app_hom,
-    NatTrans.comp_app, NatIso.ofComponents_hom_app, asIso_hom, Category.assoc]
-  rw [← derivedHomPrecompUnit_naturality_left, ← NatTrans.comp_app_assoc,
+  rw [derivedHomQObjIso_hom_app, derivedHomQObjIso_hom_app, Category.assoc,
+    ← derivedHomPrecompUnit_naturality_left, ← NatTrans.comp_app_assoc,
     ← NatTrans.comp_app_assoc, ← Functor.map_comp, ← Functor.map_comp, ← op_comp, ← op_comp,
     quotientCompQhIso_hom_naturality]
 

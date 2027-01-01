@@ -136,6 +136,17 @@ theorem ofLinearYonedaEquiv_res {K L : CompactOpenSubgroup G} (g : G) (h : ∀ k
   -- The equivalences `ofLinearYonedaEquiv` are identities by definition.
   rfl
 
+/-- On the level systems `K ↦ Hom(T(K), Y)`, a morphism `f : Y ⟶ Y'` acts by composition
+with `f`. -/
+-- Not a `simp` lemma: `simp` evaluates the whiskered transformation on `x` first, so the left-hand
+-- side is not in normal form.
+theorem ofLinearYonedaEquiv_whiskerLeft_linearYoneda_map {Y Y' : D} (f : Y ⟶ Y')
+    (K : CompactOpenSubgroup G) (x : (ofLinearYoneda A T Y).level K) :
+    ofLinearYonedaEquiv A T Y' K
+        (((Functor.whiskerLeft T.op ((linearYoneda A D).map f)).app (op ⟨K⟩)).hom x) =
+      ofLinearYonedaEquiv A T Y K x ≫ f :=
+  (rfl)
+
 end LevelSystem
 
 open LevelSystem

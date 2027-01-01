@@ -93,6 +93,8 @@ variable (A : Type u) [CommRing A] {G : Type v} [Group G] [TopologicalSpace G]
 /-- **Derived Hom out of a tower, at infinite level.** For a tower `F_K` of complexes of objects
 of `C`, the functor `M ↦ colim_K RHom(F_K, M)` from the derived category of `C` to that of smooth
 representations of `G`. -/
+-- Exposed: it is the composite of two functors, to which their API applies through the definition.
+@[expose]
 noncomputable def derivedHomColimit :
     DerivedCategory C ⥤ DerivedCategory (SmoothRep.{max v w} A G) :=
   derivedHomDiagram A F ⋙ (colimitFunctor.{max v w} A G).mapDerivedCategory
@@ -111,7 +113,10 @@ noncomputable def derivedHomToInvariants (K : CompactOpenSubgroup G)
       (NatTrans.mapDerivedCategory (toColimitInvariantsNatTrans.{w} A K) ≫
         (Functor.mapDerivedCategoryCompIso _ _).inv)
 
-private theorem derivedHomToInvariants_app (K : CompactOpenSubgroup G)
+/-- At `M`, the map `RHom(F_K, M) ⟶ X(M)^K` is induced by the canonical maps from the level `K` of a
+level system to the `K`-invariants at infinite level, applied to the complex `RHom(F_•, M)` of level
+systems. -/
+theorem derivedHomToInvariants_app (K : CompactOpenSubgroup G)
     (hK : HasUnitProOrder A K.toSubgroup) (M : DerivedCategory C) :
     have := SmoothRep.preservesFiniteColimits_invariantsFunctor.{max v w} K.toSubgroup hK
     (derivedHomToInvariants F K hK).app M =
@@ -192,7 +197,9 @@ noncomputable def homologyDerivedHomColimitIso (M : DerivedCategory C) (n : ℤ)
     (colimitFunctor A G).mapIso (homologyDerivedHomDiagramIso A F M n)
 
 variable (A F) in
-private theorem homologyDerivedHomColimitIso_hom (M : DerivedCategory C) (n : ℤ) :
+/-- The description of the cohomology of `X(M)` is the exactness of the passage to infinite level,
+followed by the description of the cohomology of `K ↦ RHom(F_K, M)`. -/
+theorem homologyDerivedHomColimitIso_hom (M : DerivedCategory C) (n : ℤ) :
     (homologyDerivedHomColimitIso A F M n).hom =
       ((colimitFunctor.{max v w} A G).mapDerivedCategoryCompHomologyFunctorIso n).hom.app
           ((derivedHomDiagram A F).obj M) ≫

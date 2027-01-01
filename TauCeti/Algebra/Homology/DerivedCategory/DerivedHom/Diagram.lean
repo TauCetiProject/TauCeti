@@ -59,6 +59,8 @@ variable [Abelian C] [Linear R C] [HasKInjectiveResolutions C] [HasDerivedCatego
 /-- **Derived Hom out of a diagram.** For a diagram `F` of complexes indexed by `T`, the functor
 `M ↦ (t ↦ RHom(F t, M))` from the derived category of `C` to that of presheaves of `R`-modules
 on `T`. It is computed by linear Hom complexes into the K-injective replacement of `M`. -/
+-- Exposed, like `derivedHom`: the values are in the image of `Qh` only through this definition.
+@[expose]
 noncomputable def derivedHomDiagram : DerivedCategory C ⥤ DerivedCategory (Tᵒᵖ ⥤ ModuleCat.{v} R) :=
   kInjectiveReplacement C ⋙ linearHomComplexDiagramHomotopyFunctor R F ⋙ Qh
 
@@ -73,7 +75,11 @@ noncomputable def derivedHomDiagramCompEvaluationIso (t : T) :
         (linearHomComplexDiagramHomotopyFunctorCompEvaluationIso R F t) Qh) ≪≫
     (derivedHomQObjIso R (F.obj t)).symm
 
-private lemma derivedHomDiagramCompEvaluationIso_hom_app (t : T) (M : DerivedCategory C) :
+/-- At `M`, the identification of the value of `TauCeti.derivedHomDiagram R F` at `t` is the
+comparison of the derived functor of evaluation at `t` with evaluation of complexes, followed by
+the comparison of `Hom^•(F t, I)` with `RHom(F t, M)` for `I` the K-injective replacement
+of `M`. -/
+lemma derivedHomDiagramCompEvaluationIso_hom_app (t : T) (M : DerivedCategory C) :
     (derivedHomDiagramCompEvaluationIso R F t).hom.app M =
       ((evaluation Tᵒᵖ (ModuleCat.{v} R)).obj (op t)).mapDerivedCategoryFactorsh.hom.app
           ((linearHomComplexDiagramHomotopyFunctor R F).obj ((kInjectiveReplacement C).obj M)) ≫

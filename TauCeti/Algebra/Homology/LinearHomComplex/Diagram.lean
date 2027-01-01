@@ -70,6 +70,15 @@ def linearHomComplexDiagramHomotopy {M M' : CochainComplex C ℤ} {ψ ψ' : M �
       prevD_eq _ (show (ComplexShape.up ℤ).Rel (i - 1) i from sub_add_cancel i 1)] at hc ⊢
     exact hc
 
+/-- At `t`, the homotopy `TauCeti.linearHomComplexDiagramHomotopy` is the homotopy between maps of
+linear Hom complexes out of `F t`. -/
+@[simp]
+lemma linearHomComplexDiagramHomotopy_hom_app {M M' : CochainComplex C ℤ} {ψ ψ' : M ⟶ M'}
+    (h : Homotopy ψ ψ') (i j : ℤ) (t : Tᵒᵖ) :
+    ((linearHomComplexDiagramHomotopy R F h).hom i j).app t =
+      (linearHomComplexPostcompHomotopy R (F.obj t.unop) h).hom i j :=
+  (rfl)
+
 /-- The functor `M ↦ (t ↦ Hom^•(F t, M))` on homotopy categories. -/
 @[expose]
 def linearHomComplexDiagramHomotopyFunctor :
