@@ -29,10 +29,10 @@ The derivative bound integrates along segments to the multiplicative Harnack ine
 `f y ≤ exp (a ‖y - x‖) f x` (`TauCeti.C1Jet.value_le_exp_mul_value`). On a convex set it follows
 that a nonzero element of the cone is strictly positive everywhere
 (`TauCeti.C1Jet.value_pos_of_mem_derivativeCone`), and that its maximum is at most
-`exp (a diam K)` times its minimum. Comparing with the constant jet `1` then gives the diameter
-bound: for `0 ≤ a` and `κ < 1`, any two nonzero elements of `C_{κ a}` are at Hilbert distance at
-most `2 log ((1 + κ) / (1 - κ)) + 2 κ a diam K` in `C_a`
-(`TauCeti.C1Jet.hilbertProjectiveDist_le_of_mem_derivativeCone`).
+`exp (a diam K)` times its minimum (`TauCeti.C1Jet.value_le_exp_diam_mul_value`). Comparing with
+the constant jet `1` then gives the diameter bound: for `0 ≤ a` and `κ < 1`, any two nonzero
+elements of `C_{κ a}` are at Hilbert distance at most `2 log ((1 + κ) / (1 - κ)) + 2 κ a diam K`
+in `C_a` (`TauCeti.C1Jet.hilbertProjectiveDist_le_of_mem_derivativeCone`).
 
 ## Main definitions
 
@@ -47,6 +47,8 @@ most `2 log ((1 + κ) / (1 - κ)) + 2 κ a diam K` in `C_a`
 * `TauCeti.C1Jet.value_le_exp_mul_value`: `f y ≤ exp (a ‖y - x‖) f x` along a segment in `K`.
 * `TauCeti.C1Jet.value_pos_of_mem_derivativeCone`: on a convex set, nonzero elements of the cone
   are strictly positive.
+* `TauCeti.C1Jet.value_le_exp_diam_mul_value`: on a convex set, `f y ≤ exp (a diam K) f x` for
+  all points `x` and `y`.
 * `TauCeti.C1Jet.add_smul_one_mem_derivativeCone`: for `a > 0`, every real jet becomes an element
   of the cone after adding a large enough constant.
 * `TauCeti.C1Jet.hilbertProjectiveDist_one_le_of_mem_derivativeCone` and
@@ -191,6 +193,25 @@ theorem value_pos_of_mem_derivativeCone (hK : Convex ℝ K) (hf : f ∈ derivati
   have := value_le_exp_mul_value hf (hK.segment_subset x.property x₀.property)
   exact pos_of_mul_pos_right (hpos.trans_le this) (exp_pos _).le
 
+/-- **The Harnack inequality across a convex set.** On a convex set, an element `f` of `C_a`
+satisfies `f y ≤ exp (a diam K) f x` for all points `x` and `y`; in particular its maximum is at
+most `exp (a diam K)` times its minimum. -/
+theorem value_le_exp_diam_mul_value (hK : Convex ℝ K) (hf : f ∈ derivativeCone K a) (x y : K) :
+    f.value y ≤ exp (a * Metric.diam K) * f.value x := by
+  rcases le_or_gt 0 a with ha | ha
+  · have hdiam : ‖(y : E) - x‖ ≤ Metric.diam K := by
+      rw [← dist_eq_norm]
+      exact Metric.dist_le_diam_of_mem (isCompact_iff_compactSpace.2 ‹_›).isBounded
+        y.property x.property
+    exact (value_le_exp_mul_value hf (hK.segment_subset x.property y.property)).trans
+      (mul_le_mul_of_nonneg_right (exp_le_exp.2 (mul_le_mul_of_nonneg_left hdiam ha))
+        (hf x).1)
+  -- for `a < 0`, `0 ≤ ‖D f y‖ ≤ a f y` forces `f y = 0`
+  have hy : f.value y = 0 :=
+    le_antisymm (nonpos_of_mul_nonneg_right ((norm_nonneg _).trans (hf y).2) ha) (hf y).1
+  rw [hy]
+  exact mul_nonneg (exp_pos _).le (hf x).1
+
 /-- For `a > 0`, adding to a real jet `f` a constant `c ≥ ‖f‖_∞ + ‖D f‖_∞ / a` gives an element of
 the derivative cone `C_a`. -/
 theorem add_smul_one_mem_derivativeCone (ha : 0 < a) (f : C1Jet ℝ K ℝ) {c : ℝ}
@@ -223,14 +244,7 @@ private theorem hilbertProjectiveDist_one_le_of_nonneg (hK : Convex ℝ K) (ha :
   have hm (x : K) : f.value xm ≤ f.value x := hxm (mem_univ x)
   have hM (x : K) : f.value x ≤ f.value xM := hxM (mem_univ x)
   -- `max f ≤ exp (κ a diam K) min f`
-  have hdiam : ‖(xM : E) - xm‖ ≤ Metric.diam K := by
-    rw [← dist_eq_norm]
-    exact Metric.dist_le_diam_of_mem (isCompact_iff_compactSpace.2 ‹_›).isBounded
-      xM.property xm.property
-  have hMm : f.value xM ≤ exp (κ * a * Metric.diam K) * f.value xm :=
-    (value_le_exp_mul_value hf (hK.segment_subset xm.property xM.property)).trans
-      (mul_le_mul_of_nonneg_right (exp_le_exp.2 (mul_le_mul_of_nonneg_left hdiam
-        (mul_nonneg hκ₀ ha))) (hpos xm).le)
+  have hMm := value_le_exp_diam_mul_value hK hf xm xM
   have h₁ : 0 < 1 - κ := by linarith
   have hα : 0 < (1 - κ) * f.value xm := mul_pos h₁ (hpos xm)
   have hαβ : (1 - κ) * f.value xm ≤ (1 + κ) * f.value xM :=
