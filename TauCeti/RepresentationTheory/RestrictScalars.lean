@@ -29,7 +29,8 @@ taken in `Rep ℤ G`.
 
 * `Representation.restrictScalars`: a representation over `k`, read as a representation over a
   compatible semiring `R` with the same operators.
-* `Representation.IntertwiningMap.restrictScalars`: the same change of scalars on intertwining maps.
+* `Representation.IntertwiningMap.restrictScalars`: the same change of scalars on intertwining maps,
+  compatible with identities, composition and addition.
 * `Representation.Equiv.restrictScalars`: the same change of scalars on equivalences.
 * `Representation.restrictScalars_prod`: restriction of scalars commutes with products of
   representations.
@@ -72,8 +73,7 @@ variable {W : Type*} [AddCommMonoid W] [Module k W] [Module R W]
 
 /-- An intertwining map between representations over `k`, read as an intertwining map between their
 restrictions to `R`. The underlying function is unchanged. -/
--- Exposed because `Rep.restrictScalars` is, and its comparison maps are the identity by `rfl`.
-@[expose] def IntertwiningMap.restrictScalars (f : IntertwiningMap ρ σ) :
+def IntertwiningMap.restrictScalars (f : IntertwiningMap ρ σ) :
     IntertwiningMap (ρ.restrictScalars R) (σ.restrictScalars R) where
   toLinearMap := f.toLinearMap.restrictScalars R
   isIntertwining' g := LinearMap.ext fun v ↦ by
@@ -90,6 +90,27 @@ protected theorem IntertwiningMap.restrictScalars_apply (f : IntertwiningMap ρ 
 theorem IntertwiningMap.toLinearMap_restrictScalars (f : IntertwiningMap ρ σ) :
     (f.restrictScalars R).toLinearMap = f.toLinearMap.restrictScalars R :=
   (rfl)
+
+/-- Restricting the scalars of the identity intertwining map gives the identity. -/
+@[simp]
+theorem IntertwiningMap.restrictScalars_id :
+    (IntertwiningMap.id ρ).restrictScalars R = .id (ρ.restrictScalars R) := by
+  ext; simp
+
+/-- Restricting the scalars of intertwining maps commutes with composition. -/
+@[simp]
+theorem IntertwiningMap.restrictScalars_comp {U : Type*} [AddCommMonoid U] [Module k U]
+    [Module R U] [LinearMap.CompatibleSMul U U R k] [LinearMap.CompatibleSMul W U R k]
+    [LinearMap.CompatibleSMul V U R k] {τ : Representation k G U}
+    (f : IntertwiningMap σ τ) (g : IntertwiningMap ρ σ) :
+    (f.comp g).restrictScalars R = (f.restrictScalars R).comp (g.restrictScalars R) := by
+  ext; simp
+
+/-- Restricting the scalars of intertwining maps is additive. -/
+@[simp]
+theorem IntertwiningMap.restrictScalars_add (f g : IntertwiningMap ρ σ) :
+    (f + g).restrictScalars R = f.restrictScalars R + g.restrictScalars R := by
+  ext; simp
 
 /-- The equivalence between the restrictions of `ρ` and `σ` to `R` induced by the
 `k`-linear equivalence `e`. Both the forward and inverse maps are unchanged. -/

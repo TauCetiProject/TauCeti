@@ -119,6 +119,18 @@ def restrictScalars : Rep.{w} B G ⥤ Rep.{w} A G where
     haveI := IsScalarTower.restrictScalars A B V
     haveI := IsScalarTower.restrictScalars A B W
     ofHom (f.hom.restrictScalars A)
+  map_id V :=
+    letI := Module.restrictScalars A B V
+    haveI := IsScalarTower.restrictScalars A B V
+    hom_ext (IntertwiningMap.restrictScalars_id A)
+  map_comp {U V W} f g :=
+    letI := Module.restrictScalars A B U
+    letI := Module.restrictScalars A B V
+    letI := Module.restrictScalars A B W
+    haveI := IsScalarTower.restrictScalars A B U
+    haveI := IsScalarTower.restrictScalars A B V
+    haveI := IsScalarTower.restrictScalars A B W
+    hom_ext (IntertwiningMap.restrictScalars_comp A g.hom f.hom)
 
 variable {A}
 
@@ -140,7 +152,11 @@ lemma restrictScalars_obj_smul (V : Rep.{w} B G) (a : A) (v : (restrictScalars A
 @[simp] lemma restrictScalars_map_hom_apply {V W : Rep.{w} B G} (f : V ⟶ W)
     (v : (restrictScalars A).obj V) :
     ((restrictScalars A).map f).hom v = f.hom (v : V) :=
-  (rfl)
+  letI := Module.restrictScalars A B V
+  letI := Module.restrictScalars A B W
+  haveI := IsScalarTower.restrictScalars A B V
+  haveI := IsScalarTower.restrictScalars A B W
+  IntertwiningMap.restrictScalars_apply A f.hom v
 
 /-- `restrictScalars A` keeps the operators. -/
 @[simp] lemma restrictScalars_obj_ρ_apply (V : Rep.{w} B G) (g : G)
@@ -153,7 +169,12 @@ lemma restrictScalars_obj_smul (V : Rep.{w} B G) (a : A) (v : (restrictScalars A
 variable (A) in
 /-- Restriction of scalars of representations is an additive functor. -/
 instance additive_restrictScalars : (restrictScalars A : Rep.{w} B G ⥤ Rep.{w} A G).Additive where
-  map_add := rfl
+  map_add {V W f g} :=
+    letI := Module.restrictScalars A B V
+    letI := Module.restrictScalars A B W
+    haveI := IsScalarTower.restrictScalars A B V
+    haveI := IsScalarTower.restrictScalars A B W
+    hom_ext (IntertwiningMap.restrictScalars_add A f.hom g.hom)
 
 end RestrictScalars
 
@@ -183,7 +204,8 @@ noncomputable def extendRestrictScalarsAdj :
               rw [baseChange_apply, LinearMap.baseChange_tmul]
             exact h.trans (restrictScalars_obj_ρ_apply ((extendScalars B).obj V) g _).symm }
       naturality _ _ f := hom_ext <| IntertwiningMap.ext <| LinearMap.ext fun v ↦ by
-        exact (IntertwiningMap.baseChange_tmul f.hom B 1 v).symm }
+        exact ((restrictScalars_map_hom_apply ((extendScalars B).map f) ((1 : B) ⊗ₜ[A] v)).trans
+          (IntertwiningMap.baseChange_tmul f.hom B 1 v)).symm }
   counit :=
     { app W :=
         letI := Module.restrictScalars A B W
@@ -199,7 +221,7 @@ noncomputable def extendRestrictScalarsAdj :
         refine extendScalars_hom_ext B (V := (restrictScalars A).obj X) fun b v ↦ ?_
         simp only [Functor.comp_map, Functor.id_map, hom_comp, IntertwiningMap.comp_apply,
           hom_ofHom]
-        rw [IntertwiningMap.baseChange_tmul]
+        rw [IntertwiningMap.baseChange_tmul, restrictScalars_map_hom_apply]
         exact (map_smul f.hom b _).symm }
   left_triangle_components V := by
     refine extendScalars_hom_ext B (V := V) fun b v ↦ ?_
@@ -207,7 +229,7 @@ noncomputable def extendRestrictScalarsAdj :
       hom_id, IntertwiningMap.id_apply]
     exact (smul_tmul' b (1 : B) v).trans (by simp)
   right_triangle_components W := hom_ext <| IntertwiningMap.ext <| LinearMap.ext fun w ↦
-    one_smul B (w : W)
+    (restrictScalars_map_hom_apply _ _).trans (one_smul B (w : W))
 
 variable {A B}
 
@@ -229,7 +251,7 @@ lemma extendRestrictScalarsAdj_counit_app_hom_tmul (W : Rep.{max v w} B G) (b : 
 @[simp] lemma extendRestrictScalarsAdj_homEquiv_apply_hom_apply {V : Rep.{max v w} A G}
     {W : Rep.{max v w} B G} (f : (extendScalars B).obj V ⟶ W) (v : V) :
     ((extendRestrictScalarsAdj A B).homEquiv V W f).hom v = f.hom ((1 : B) ⊗ₜ[A] v) :=
-  (rfl)
+  restrictScalars_map_hom_apply f _
 
 /-- The adjunction sends `g : V ⟶ W` over `A` to `b ⊗ v ↦ b • g v`. -/
 @[simp] lemma extendRestrictScalarsAdj_homEquiv_symm_apply_hom_tmul {V : Rep.{max v w} A G}
@@ -361,7 +383,9 @@ def restrictScalarsComp :
           (restrictScalars_obj_ρ_apply (A := B) V g x)).trans
             (restrictScalars_obj_ρ_apply (A := A) V g x).symm)
     fun f ↦ hom_ext <| IntertwiningMap.ext <| LinearMap.ext fun x ↦
-      (restrictScalars_map_hom_apply (A := A) f x).symm
+      ((restrictScalars_map_hom_apply (A := A) ((restrictScalars B).map f) x).trans
+        (restrictScalars_map_hom_apply (A := B) f x)).trans
+          (restrictScalars_map_hom_apply (A := A) f x).symm
 
 variable {A B C}
 

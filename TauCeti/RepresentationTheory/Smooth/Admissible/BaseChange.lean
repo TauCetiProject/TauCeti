@@ -58,6 +58,8 @@ Irreducibility under every field extension is not the predicate
   decomposition of `L ⊗[k] ρ`, for `k` perfect.
 * `Representation.IsIrreducible.isIrreducible_baseChange_baseChangeJointEigenspace_of_isAdmissible`:
   for `k` finite, the scalar extensions of the summands to fields are irreducible.
+* `Representation.IsIrreducible.isIrreducible_baseChangeJointEigenspace_of_isAdmissible`: for `k`
+  finite and `L` a field, the summands are irreducible.
 * `Representation.IsIrreducible.nonempty_equiv_baseChangeJointEigenspace_iff_of_isAdmissible`: the
   summands are pairwise not isomorphic, for `k` perfect.
 * `Representation.IsIrreducible.isBaseChangeFactor_of_isAdmissible`: for `k` perfect, every map
@@ -234,10 +236,8 @@ private theorem val_center_surjective (hG : ∃ U : OpenSubgroup G, IsCompact (U
 have a compact open subgroup, and let `φ` be a map from the endomorphism field `k'` of `ρ` to a
 commutative `k`-algebra `L`. Then the subrepresentation of `L ⊗[k] ρ` on which `k'` acts through `φ`
 becomes irreducible after extending scalars to any field `L'` that is an `L`-algebra, for instance a
-residue field of `L`. If `L` is a field, the case `L' = L` says that the subrepresentation itself is
-irreducible, and these subrepresentations are the summands of
-`Representation.IsIrreducible.isInternal_baseChangeJointEigenspace_of_isAdmissible`, but `L` need
-not split the minimal polynomials of the elements of `k'`. -/
+residue field of `L`. If `L` is a field, the subrepresentation itself is irreducible
+(`Representation.IsIrreducible.isIrreducible_baseChangeJointEigenspace_of_isAdmissible`). -/
 theorem isIrreducible_baseChange_baseChangeJointEigenspace_of_isAdmissible
     (hG : ∃ U : OpenSubgroup G, IsCompact (U : Set G))
     (φ : Subalgebra.center k (IntertwiningMap ρ ρ) →ₐ[k] L) (L' : Type*) [Field L'] [Algebra L L'] :
@@ -247,6 +247,27 @@ theorem isIrreducible_baseChange_baseChangeJointEigenspace_of_isAdmissible
     hρ.isField_center_intertwiningMap.toField
   hρ.isIrreducible_baseChange_baseChangeJointEigenspace (val_center_surjective hG) φ
     (hφ := isBaseChangeFactor_of_isAdmissible hG φ) L'
+
+/-- **The summands of the scalar extension are irreducible.** Let `k` be finite, let `G` have a
+compact open subgroup, and let `φ` be an embedding of the endomorphism field `k'` of `ρ` in an
+extension field `L` of `k`. Then the subrepresentation of `L ⊗[k] ρ` on which `k'` acts through `φ`
+is irreducible. These subrepresentations are the summands of
+`Representation.IsIrreducible.isInternal_baseChangeJointEigenspace_of_isAdmissible`, but `L` need
+not split the minimal polynomials of the elements of `k'`. They stay irreducible under every field
+extension of `L`
+(`Representation.IsIrreducible.isIrreducible_baseChange_baseChangeJointEigenspace_of_isAdmissible`).
+-/
+theorem isIrreducible_baseChangeJointEigenspace_of_isAdmissible {L : Type*} [Field L] [Algebra k L]
+    (hG : ∃ U : OpenSubgroup G, IsCompact (U : Set G))
+    (φ : Subalgebra.center k (IntertwiningMap ρ ρ) →ₐ[k] L) :
+    IsIrreducible (V := (ρ.baseChangeJointEigenspace
+        (Subalgebra.center k (IntertwiningMap ρ ρ)).val φ).toSubmodule)
+      (ρ.baseChangeJointEigenspace (Subalgebra.center k (IntertwiningMap ρ ρ)).val
+        φ).toRepresentation :=
+  let _ : Field (Subalgebra.center k (IntertwiningMap ρ ρ)) :=
+    hρ.isField_center_intertwiningMap.toField
+  have := isBaseChangeFactor_of_isAdmissible hG φ
+  hρ.isIrreducible_baseChangeJointEigenspace (val_center_surjective hG) φ
 
 end Finite
 

@@ -9,8 +9,8 @@ public import Mathlib.RingTheory.TensorProduct.Maps
 public import Mathlib.RingTheory.Unramified.Basic
 public import TauCeti.RingTheory.TensorProduct.CentralBaseChange.Basic
 public import TauCeti.RingTheory.TotallySplit
+public import TauCeti.RingTheory.Unramified.Section.Representable
 import Mathlib.RingTheory.Unramified.Field
-import Mathlib.RingTheory.Unramified.Finite
 import TauCeti.Algebra.Algebra.Pi
 import TauCeti.LinearAlgebra.Eigenspace.TensorProduct.JointEigenspace
 import TauCeti.RingTheory.Idempotents.Connected.Spectrum
@@ -34,6 +34,11 @@ finite type. There are two main cases.
   field extension of `K`, this applies to every `L`, although `L ⊗[K] A` need not be a product of
   copies of `L`. For `K = ℚ` and `A = L = ℚ(∛2)`, the identity is such a point.
 
+`AlgHom.graphIdempotent` is the corresponding idempotent of `A ⊗[K] L`, for `A` unramified over `K`
+and essentially of finite type. Here `A` need not be unramified over `K`, and `K` and `A` need not
+be rings. The existence of the idempotent when `L ⊗[K] A` is unramified over `L` is deduced from
+`AlgHom.graphIdempotent` over the base `L`.
+
 ## Main definitions
 
 * `AlgHom.IsBaseChangeFactor`: the evaluation of `L ⊗[K] A` at `φ` is the projection onto a direct
@@ -51,6 +56,8 @@ finite type. There are two main cases.
 * `AlgHom.isBaseChangeFactor_of_formallyUnramified`, `AlgHom.isBaseChangeFactor_of_isSeparable`:
   every point of an unramified algebra essentially of finite type, in particular of a finite
   separable field extension, is a direct factor.
+* `AlgHom.comm_graphIdempotent`: for such an algebra, the idempotent is the idempotent
+  `AlgHom.graphIdempotent` of the graph of the point, with the tensor factors swapped.
 * `AlgHom.liftEquivRight_factorIdempotent_of_ne`: if the prime spectrum of `L` is preconnected, the
   idempotent at `φ` has value `0` at every other point.
 * `AlgHom.factorIdempotent_smul_eq_zero_iff`: for the structure map `A → L` and an `A`-module `M`,
@@ -147,16 +154,15 @@ of `L`. -/
 theorem isBaseChangeFactor_of_formallyUnramified_tensorProduct
     [Algebra.FormallyUnramified L (L ⊗[K] A)] [Algebra.EssFiniteType L (L ⊗[K] A)] :
     φ.IsBaseChangeFactor := by
-  -- The idempotent of the locus where the identity and the evaluation at `φ` agree.
+  -- The graph idempotent of the evaluation `e`, read in `L ⊗[K] A` through `(L ⊗[K] A) ⊗[L] L`.
   let e : L ⊗[K] A →ₐ[L] L := liftEquivRight K L A L φ
-  let f : L ⊗[K] A →ₐ[L] L ⊗[K] A := AlgHom.id L _
-  let g : L ⊗[K] A →ₐ[L] L ⊗[K] A := (Algebra.ofId L _).comp e
-  refine ⟨Algebra.FormallyUnramified.equalizerIdempotent f g, fun a ↦ ?_, ?_⟩
-  · refine (Algebra.FormallyUnramified.apply_mul_equalizerIdempotent f g (1 ⊗ₜ a)).trans ?_
-    simp [g, e, Algebra.ofId_apply, Algebra.smul_def]
-  · have h : e.comp f = e.comp g := AlgHom.ext fun t ↦ (e.commutes (e t)).symm
-    exact (Algebra.FormallyUnramified.map_equalizerIdempotent f g e).trans <| by
-      rw [h, Algebra.FormallyUnramified.equalizerIdempotent_self]
+  let r : (L ⊗[K] A) ⊗[L] L ≃ₐ[L] L ⊗[K] A := Algebra.TensorProduct.rid L L (L ⊗[K] A)
+  have h : e.comp r.toAlgHom = productMap e (AlgHom.id L L) := by ext; simp [r]
+  refine ⟨r e.graphIdempotent, fun a ↦ ?_, ?_⟩
+  · simpa [r, e, Algebra.smul_def] using congrArg r (e.tmul_one_mul_graphIdempotent (1 ⊗ₜ a))
+  · refine (DFunLike.congr_fun h e.graphIdempotent).trans ?_
+    rw [productMap_graphIdempotent, AlgHom.id_comp,
+      Algebra.FormallyUnramified.equalizerIdempotent_self]
 
 /-- **Over a splitting ring every point is a direct factor.** The prime spectrum of `L` need not be
 preconnected. -/
@@ -236,6 +242,22 @@ instance isBaseChangeFactor_of_formallyUnramified {K A L : Type*} [CommRing K] [
     [Algebra K A] [CommRing L] [Algebra K L] (φ : A →ₐ[K] L) [Algebra.FormallyUnramified K A]
     [Algebra.EssFiniteType K A] : φ.IsBaseChangeFactor :=
   φ.isBaseChangeFactor_of_formallyUnramified_tensorProduct
+
+/-- For `A` unramified over `K` and essentially of finite type, the idempotent at `φ` is the
+idempotent `AlgHom.graphIdempotent` of the graph of `φ`, with the tensor factors swapped. -/
+@[simp]
+theorem comm_graphIdempotent {K A L : Type*} [CommRing K] [CommRing A] [Algebra K A] [CommRing L]
+    [Algebra K L] (φ : A →ₐ[K] L) [Algebra.FormallyUnramified K A] [Algebra.EssFiniteType K A] :
+    Algebra.TensorProduct.comm K A L φ.graphIdempotent = φ.factorIdempotent := by
+  have h : ((liftEquivRight K L A L φ).restrictScalars K).comp
+      (Algebra.TensorProduct.comm K A L).toAlgHom = productMap φ (AlgHom.id K L) := by
+    ext <;> simp
+  refine eq_factorIdempotent (fun a ↦ ?_) ?_
+  · simpa [Algebra.smul_def] using
+      congrArg (Algebra.TensorProduct.comm K A L) (φ.tmul_one_mul_graphIdempotent a)
+  · refine (DFunLike.congr_fun h φ.graphIdempotent).trans ?_
+    rw [productMap_graphIdempotent, AlgHom.id_comp,
+      Algebra.FormallyUnramified.equalizerIdempotent_self]
 
 /-- **Every embedding of a finite separable field extension is a direct factor.** -/
 instance isBaseChangeFactor_of_isSeparable {F E L : Type*} [Field F] [Field E] [Algebra F E]
