@@ -168,7 +168,8 @@ theorem exists_isPolarRestriction_complexAd [IsTopologicalGroup G] {E' H' : Type
     refine Submodule.smul_mem _ c (Submodule.subset_span
       ⟨leftInvariantDerivationLieEquivGroupLieAlgebra BoundarylessManifold.isInteriorPoint Z, ?_⟩)
     rw [← hXY, LinearMap.comp_apply, LieHom.coe_toLinearMap, LieAlgebra.includeRight_apply,
-      ContinuousMonoidHom.lieMap_def, hψ]
-    exact congrArg ((1 : ℂ) ⊗ₜ[ℝ] ·) ((MonoidHom.groupLieAlgebraMap_apply ..).trans hZ.symm)
+      ContinuousMonoidHom.lieMap_def, hψ, ContinuousLinearMap.coe_coe,
+      MonoidHom.groupLieAlgebraMap_apply, ContMDiffMonoidMorphism.coe_toMonoidHom, ← hZ,
+      LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv]
 
 end TauCeti.Lie.CartanInvolution

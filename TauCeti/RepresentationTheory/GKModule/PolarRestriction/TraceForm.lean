@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Lie.OfAssociative
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import TauCeti.RepresentationTheory.GKModule.PolarRestriction
 import TauCeti.Algebra.Lie.Dual
+import TauCeti.Algebra.Lie.GeneralLinear.TraceForm
 import TauCeti.Algebra.Lie.TracePowerPolynomial
 import TauCeti.LinearAlgebra.BilinearForm.Restrict
 import TauCeti.LinearAlgebra.Matrix.Charpoly.IsIntegral
@@ -128,9 +129,9 @@ private theorem charpoly_coeff_mem_lieInvariants (hB : B.Nondegenerate)
   let _ := LieRingModule.compLieHom (n → k) φ
   have := LieModule.compLieHom (n → k) φ
   have he : ((B.lieModuleEquivDual hB hBL).symm : Module.Dual k 𝔤 →ₗ[k] 𝔤) =
-      (B.toDual hB).symm.toLinearMap := by
-    rw [← B.toLinearEquiv_lieModuleEquivDual hB hBL]
-    rfl
+      (B.toDual hB).symm.toLinearMap :=
+    LinearMap.ext fun f ↦ (B.toDual hB).injective <| LinearMap.ext fun x ↦ by
+      simp [LinearMap.BilinForm.toDual_def]
   have h := charpoly_coeff_map_genericActionMatrix_mem_lieInvariants k 𝔤 (Pi.basisFun k n)
     (B.lieModuleEquivDual hB hBL).symm i
   rwa [he] at h
@@ -208,9 +209,8 @@ theorem isPolarRestriction_of_trace [Infinite k]
       simp [hu, mul_assoc]
     rw [hφB, hφB, h, trace_units_conj]
   have hBL : B.lieInvariant 𝔤 := fun x y z ↦ by
-    simp only [hφB, LieHom.map_lie, LieRing.of_associative_ring_bracket, sub_mul, mul_sub,
-      trace_sub, neg_sub, ← mul_assoc]
-    rw [trace_mul_cycle (φ y) (φ z) (φ x)]
+    simpa only [hφB, LieHom.map_lie, traceBilinForm_apply] using
+      traceBilinForm_lieInvariant k n (φ x) (φ y) (φ z)
   refine ⟨⟨fun p ↦ ?_⟩, fun p hp ↦ eq_of_forall_lift_apply_eq fun f ↦ ?_⟩
   · induction p using SymmetricAlgebra.induction with
     | algebraMap a => exact (isIntegral_algebraMap (R := k)).tower_top

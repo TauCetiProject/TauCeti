@@ -50,6 +50,8 @@ Mathlib's invariant extensions `Algebra.IsInvariant`.
   representation by linear maps over the invariant subalgebra.
 * `Representation.symmetricAlgebraHomogeneous`: the representation of `G` on the degree-`n`
   homogeneous component `Symⁿ M`.
+* `Representation.symmetricAlgebraTprodProj`: the projection of `Sym M ⊗ W` onto its component of
+  degree `n`, as an intertwining map.
 * `Representation.invariantsSymmetricAlgebraHomogeneousOneEquiv`: the linear equivalence between
   the invariants of `Sym¹ M` and `M^G`.
 
@@ -58,6 +60,8 @@ Mathlib's invariant extensions `Algebra.IsInvariant`.
 * `Representation.symmetricAlgebra_mem_homogeneousSubmodule` and
   `Representation.decompose_symmetricAlgebra`: the induced action preserves degrees and commutes
   with taking homogeneous components.
+* `Representation.symmetricAlgebra_tprod_smul`: multiplication by an invariant element commutes
+  with the action on `Sym M ⊗ W`.
 * `Representation.isHomogeneous_symmetricAlgebraInvariants`: the invariant subalgebra is a
   homogeneous subalgebra.
 * `Representation.toSubmodule_symmetricAlgebraInvariants`: as a submodule, it is the module of
@@ -109,6 +113,8 @@ Mathlib's invariant extensions `Algebra.IsInvariant`.
 public section
 
 open TauCeti.SymmetricAlgebra
+
+open scoped TensorProduct
 
 namespace Representation
 
@@ -188,6 +194,23 @@ theorem decompose_symmetricAlgebra (g : G) (p : SymmetricAlgebra R M) (n : ℕ) 
   simpa only [SymmetricAlgebra.gradedMap_apply, symmetricAlgebra_apply] using
     ((SymmetricAlgebra.gradedMap R (ρ g)).map_directSumDecompose (x := p) (i := n)).symm
 
+/-- The projection of `Sym M ⊗ W` onto its component of degree `n`, as an intertwining map for the
+action induced by `ρ` on `Sym M` and an action `τ` on `W`. -/
+noncomputable def symmetricAlgebraTprodProj {W : Type*} [AddCommMonoid W] [Module R W]
+    (τ : Representation R G W) (n : ℕ) :
+    (ρ.symmetricAlgebra.tprod τ).IntertwiningMap (ρ.symmetricAlgebra.tprod τ) where
+  toLinearMap := (GradedAlgebra.proj (homogeneousSubmodule R M) n).rTensor W
+  isIntertwining' g := TensorProduct.ext' fun p w ↦ by
+    have := ρ.decompose_symmetricAlgebra g p n
+    simp_all [GradedAlgebra.proj_apply]
+
+@[simp]
+theorem symmetricAlgebraTprodProj_apply {W : Type*} [AddCommMonoid W] [Module R W]
+    (τ : Representation R G W) (n : ℕ) (z : SymmetricAlgebra R M ⊗[R] W) :
+    ρ.symmetricAlgebraTprodProj τ n z =
+      (GradedAlgebra.proj (homogeneousSubmodule R M) n).rTensor W z :=
+  (rfl)
+
 /-- The action of `G` on `Sym M` induced by `ρ`, bundled as an action by semiring
 endomorphisms, for use with the API of `MulSemiringAction` (fixed points, orbit polynomials).
 It is not an instance, since `ρ` cannot be inferred. -/
@@ -262,6 +285,18 @@ theorem symmetricAlgebraInvariants_eq_fixedPoints :
     haveI := ρ.smulCommClass_symmetricAlgebraMulSemiringAction
     ρ.symmetricAlgebraInvariants = FixedPoints.subalgebra R (SymmetricAlgebra R M) G :=
   (rfl)
+
+/-- Multiplication by an invariant element of `Sym M` commutes with the action of `G` on
+`Sym M ⊗ W`. -/
+theorem symmetricAlgebra_tprod_smul {W : Type*} [AddCommMonoid W] [Module R W]
+    (τ : Representation R G W) (g : G) {q : SymmetricAlgebra R M}
+    (hq : q ∈ ρ.symmetricAlgebraInvariants) (z : SymmetricAlgebra R M ⊗[R] W) :
+    ρ.symmetricAlgebra.tprod τ g (q • z) = q • ρ.symmetricAlgebra.tprod τ g z := by
+  induction z with
+  | add z w hz hw => simp only [smul_add, map_add, hz, hw]
+  | tmul p w =>
+    have := (ρ.mem_symmetricAlgebraInvariants q).1 hq g
+    simp_all [TensorProduct.smul_tmul']
 
 /-- The invariant subalgebra is homogeneous: every homogeneous component of an invariant is
 invariant. -/
