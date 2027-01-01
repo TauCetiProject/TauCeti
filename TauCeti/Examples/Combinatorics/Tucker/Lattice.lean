@@ -11,6 +11,7 @@ import TauCeti.Combinatorics.Tucker.Flag
 import TauCeti.Combinatorics.Tucker.Lattice
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Order.Group.Abs
+import Mathlib.Algebra.Order.Ring.Int
 import Mathlib.Data.Int.Interval
 import Mathlib.Tactic.FinCases
 
@@ -22,12 +23,15 @@ Small cases of Tucker's lemma on the lattice cross-polytope, `TauCeti.lattice_tu
 For `n = 1` it is the discrete intermediate value theorem. For `n = 2` and radius `2` this file
 lists the sixteen triangles of the centrally symmetric triangulation of the diamond
 `|x₀| + |x₁| ≤ 2`, and the flag of hemispheres on it: the vertex `(2, 0)`, and the upper half of the
-boundary. The flag satisfies the hypotheses of `TauCeti.flag_tucker`, so a labelling as in Tucker's
-lemma has opposite labels at two vertices of one triangle.
+boundary. The triangulation is the Freudenthal (Kuhn) triangulation copied into each closed
+quadrant, as in the proof of `TauCeti.lattice_tucker`. The flag satisfies the hypotheses of
+`TauCeti.flag_tucker`, so a labelling as in Tucker's lemma has opposite labels at two vertices of
+one triangle.
 
 ## Main definitions
 
-* `DiamondAdj x y`: `x` and `y` are equal or joined by an edge of the triangulation.
+* `DiamondAdj x y`: for points of the diamond, `x` and `y` are equal or joined by an edge of the
+  triangulation.
 * `diamondTriangles`: the sixteen triangles.
 
 ## Main results
@@ -36,6 +40,8 @@ lemma has opposite labels at two vertices of one triangle.
   adjacent points of the diamond.
 * `mem_faces_diamondPath_iff`: those on the upper half of the boundary are the faces of a path of
   four edges from `(2, 0)` to `(-2, 0)`.
+* `mem_faces_diamondFlag_zero_iff`: those in the smallest hemisphere are the faces of the vertex
+  `(2, 0)`.
 * `exists_mem_diamondTriangles_opposite_labels`: Tucker's lemma on the diamond.
 
 ## References
@@ -45,6 +51,9 @@ lemma has opposite labels at two vertices of one triangle.
 * T. Prescott and F. E. Su, *A constructive proof of Ky Fan's generalization of Tucker's lemma*,
   J. Combin. Theory Ser. A 111 (2005), 257–265, arXiv:math/0310444: the flag of hemispheres
   (p. 2) and Theorem 2 (p. 6).
+* H. Freudenthal, *Simplizialzerlegungen von beschränkter Flachheit*, Ann. of Math. 43 (1942),
+  580–582, and H. W. Kuhn, *Some combinatorial lemmas in topology*, IBM J. Res. Develop. 4
+  (1960), 518–524: the triangulation used on each quadrant.
 -/
 
 public section
@@ -83,18 +92,37 @@ example (m : ℕ) (lab : ℤ → ℤ)
 /-! ### The triangulation of the diamond -/
 
 /-- The partial sums `|x₀|` and `|x₀| + |x₁|` of `y` are those of `x`, or larger by one. -/
-@[expose] def DiamondStep (x y : Fin 2 → ℤ) : Prop :=
+def DiamondStep (x y : Fin 2 → ℤ) : Prop :=
   (|x 0| ≤ |y 0| ∧ |y 0| ≤ |x 0| + 1) ∧ |x 0| + |x 1| ≤ |y 0| + |y 1| ∧
     |y 0| + |y 1| ≤ |x 0| + |x 1| + 1
 
-instance : DecidableRel DiamondStep := fun _ _ => inferInstanceAs (Decidable (_ ∧ _))
+/-- The inequalities between partial sums defining `DiamondStep`. -/
+theorem diamondStep_iff {x y : Fin 2 → ℤ} : DiamondStep x y ↔
+    (|x 0| ≤ |y 0| ∧ |y 0| ≤ |x 0| + 1) ∧ |x 0| + |x 1| ≤ |y 0| + |y 1| ∧
+      |y 0| + |y 1| ≤ |x 0| + |x 1| + 1 := (Iff.rfl)
 
-/-- Two points are equal or joined by an edge of the triangulation: they lie in a common closed
-quadrant, and the partial sums of one are those of the other or larger by one. -/
-@[expose] def DiamondAdj (x y : Fin 2 → ℤ) : Prop :=
+instance : DecidableRel DiamondStep := fun _ _ => decidable_of_iff' _ diamondStep_iff
+
+/-- Two points lie in a common closed quadrant, and the partial sums of one are those of the other
+or larger by one. For points of the diamond `|x₀| + |x₁| ≤ 2` this says that they are equal or
+joined by an edge of the triangulation. -/
+def DiamondAdj (x y : Fin 2 → ℤ) : Prop :=
   (∀ i, 0 ≤ x i * y i) ∧ (DiamondStep x y ∨ DiamondStep y x)
 
-instance : DecidableRel DiamondAdj := fun _ _ => inferInstanceAs (Decidable (_ ∧ _))
+/-- Adjacent points lie in a common closed quadrant, and one is a step from the other. -/
+theorem diamondAdj_iff {x y : Fin 2 → ℤ} : DiamondAdj x y ↔
+    (∀ i, 0 ≤ x i * y i) ∧ (DiamondStep x y ∨ DiamondStep y x) := (Iff.rfl)
+
+instance : DecidableRel DiamondAdj := fun _ _ => decidable_of_iff' _ diamondAdj_iff
+
+/-- Every point is adjacent to itself. -/
+@[refl] theorem DiamondAdj.refl (x : Fin 2 → ℤ) : DiamondAdj x x :=
+  diamondAdj_iff.2 ⟨fun i => mul_self_nonneg (x i), .inl (diamondStep_iff.2 (by omega))⟩
+
+/-- Adjacency is symmetric. -/
+@[symm] theorem DiamondAdj.symm {x y : Fin 2 → ℤ} (h : DiamondAdj x y) : DiamondAdj y x :=
+  diamondAdj_iff.2 ⟨fun i => mul_comm (x i) (y i) ▸ (diamondAdj_iff.1 h).1 i,
+    (diamondAdj_iff.1 h).2.symm⟩
 
 /-- The sixteen triangles of the diamond `|x₀| + |x₁| ≤ 2`, four in each closed quadrant
 `0 ≤ a * x₀`, `0 ≤ b * x₁` with `a, b = ±1`. -/
@@ -104,7 +132,12 @@ instance : DecidableRel DiamondAdj := fun _ _ => inferInstanceAs (Decidable (_ �
       {![0, b], ![a, b], ![0, 2 * b]}}
 
 /-- There are `2² · 2² = 16` triangles. -/
-theorem card_diamondTriangles : #diamondTriangles = 16 := by decide +kernel
+@[simp] theorem card_diamondTriangles : #diamondTriangles = 16 := by decide +kernel
+
+/-- The sixteen triangles are the faces with three vertices. -/
+theorem mem_diamondTriangles_iff {s : Finset (Fin 2 → ℤ)} :
+    s ∈ diamondTriangles ↔ s ∈ faces diamondTriangles ∧ #s = 3 :=
+  mem_iff_mem_faces_and_card_eq (by decide +kernel)
 
 /-- The points of the diamond. -/
 private def diamondPoints : Finset (Fin 2 → ℤ) := diamondTriangles.biUnion id
@@ -167,6 +200,11 @@ theorem mem_faces_diamondTriangles_iff {s : Finset (Fin 2 → ℤ)} :
 @[expose] def diamondPath : Finset (Finset (Fin 2 → ℤ)) :=
   {{![2, 0], ![1, 1]}, {![1, 1], ![0, 2]}, {![0, 2], ![-1, 1]}, {![-1, 1], ![-2, 0]}}
 
+/-- The four edges of the path are its faces with two vertices. -/
+theorem mem_diamondPath_iff {s : Finset (Fin 2 → ℤ)} :
+    s ∈ diamondPath ↔ s ∈ faces diamondPath ∧ #s = 2 :=
+  mem_iff_mem_faces_and_card_eq (by decide +kernel)
+
 /-- The simplices of the triangulation on the upper half `|x₀| + |x₁| = 2`, `0 ≤ x₁` of the boundary
 are the faces of the path `(2, 0), (1, 1), (0, 2), (-1, 1), (-2, 0)`. -/
 theorem mem_faces_diamondPath_iff {s : Finset (Fin 2 → ℤ)} :
@@ -178,22 +216,23 @@ theorem mem_faces_diamondPath_iff {s : Finset (Fin 2 → ℤ)} :
       s ∈ faces diamondPath := by decide +kernel
   exact ⟨h₁ s, fun h => h₂ s h.1 h.2⟩
 
-/-- The only vertex of the triangulation with `|x₀| + |x₁| = 2`, `x₁ = 0` and `0 ≤ x₀` is
-`(2, 0)`. -/
-example {s : Finset (Fin 2 → ℤ)} : s ∈ faces {{![2, 0]}} ↔
-    s ∈ faces diamondTriangles ∧ ∀ x ∈ s, |x 0| + |x 1| = 2 ∧ x 1 = 0 ∧ 0 ≤ x 0 := by
-  have h₁ : ∀ s ∈ faces {{![2, 0]}}, s ∈ faces diamondTriangles ∧
-      ∀ x ∈ s, |x 0| + |x 1| = 2 ∧ x 1 = 0 ∧ 0 ≤ x 0 := by decide +kernel
-  have h₂ : ∀ s ∈ faces diamondTriangles, (∀ x ∈ s, |x 0| + |x 1| = 2 ∧ x 1 = 0 ∧ 0 ≤ x 0) →
-      s ∈ faces {{![2, 0]}} := by decide +kernel
-  exact ⟨h₁ s, fun h => h₂ s h.1 h.2⟩
-
 /-- The facets of the three hemispheres of the flag: the vertex `(2, 0)`, the edges of the path, and
 the sixteen triangles. -/
 @[expose] def diamondFlag : ℕ → Finset (Finset (Fin 2 → ℤ))
   | 0 => {{![2, 0]}}
   | 1 => diamondPath
   | _ => diamondTriangles
+
+/-- The simplices of the triangulation with `|x₀| + |x₁| = 2`, `x₁ = 0` and `0 ≤ x₀` at all vertices
+are the faces of the vertex `(2, 0)`, the smallest hemisphere of the flag. -/
+theorem mem_faces_diamondFlag_zero_iff {s : Finset (Fin 2 → ℤ)} :
+    s ∈ faces (diamondFlag 0) ↔
+      s ∈ faces diamondTriangles ∧ ∀ x ∈ s, |x 0| + |x 1| = 2 ∧ x 1 = 0 ∧ 0 ≤ x 0 := by
+  have h₁ : ∀ s ∈ faces (diamondFlag 0), s ∈ faces diamondTriangles ∧
+      ∀ x ∈ s, |x 0| + |x 1| = 2 ∧ x 1 = 0 ∧ 0 ≤ x 0 := by decide +kernel
+  have h₂ : ∀ s ∈ faces diamondTriangles, (∀ x ∈ s, |x 0| + |x 1| = 2 ∧ x 1 = 0 ∧ 0 ≤ x 0) →
+      s ∈ faces (diamondFlag 0) := by decide +kernel
+  exact ⟨h₁ s, fun h => h₂ s h.1 h.2⟩
 
 /-- **Tucker's lemma on the diamond.** If the integer points with `|x₀| + |x₁| ≤ 2` are labelled by
 `±1, ±2`, antipodally where `|x₀| + |x₁| = 2`, then one of the sixteen triangles has two vertices
