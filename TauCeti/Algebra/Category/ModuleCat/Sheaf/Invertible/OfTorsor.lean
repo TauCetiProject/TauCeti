@@ -276,8 +276,8 @@ private lemma coordEquiv_map_eq (f : U ⟶ V) (p : P.sheaf.obj.obj V)
   refine (coordFun_map f m (𝟙 V) p).trans ?_
   rw [Category.comp_id]
 
--- `dsimp%` here and in `map_frame` writes the ring maps inside the type of `val.map f` as `simp`
--- does, so that the left-hand side is in simp normal form.
+-- `dsimp%` here and below writes the rings and ring maps inside the types of `val.map f` and
+-- `val.app U` as `simp` does, so that the left-hand side is in simp normal form.
 /-- Coordinates commute with restriction. -/
 @[simp]
 lemma coordEquiv_map (f : U ⟶ V) (p : P.sheaf.obj.obj U) (m : P.toSheafOfModules.val.obj U) :
@@ -564,8 +564,10 @@ private lemma toSheafOfModulesDesc_val_app (p : P.sheaf.obj.obj U)
 /-- The morphism defined by the family `s` sends `frame p` to `s p`. -/
 @[simp]
 lemma toSheafOfModulesDesc_val_app_frame (p : P.sheaf.obj.obj U) :
-    (toSheafOfModulesDesc s hmap hsmul).val.app U (frame p) = s U p := by
-  rw [toSheafOfModulesDesc_val_app s hmap hsmul p, coordEquiv_frame, one_smul]
+    dsimp% only [sheafCompose_obj_obj, Functor.comp_obj, CommRingCat.forgetToRingCat_obj]
+      ((toSheafOfModulesDesc s hmap hsmul).val.app U (frame p)) = s U p := by
+  refine (toSheafOfModulesDesc_val_app s hmap hsmul p _).trans ?_
+  rw [coordEquiv_frame, one_smul]
 
 /-- The morphism defined by a family `s` of frames is an isomorphism. -/
 lemma isIso_toSheafOfModulesDesc
@@ -608,7 +610,8 @@ def toSheafOfModulesIso : P.toSheafOfModules ≅ M :=
 /-- The isomorphism defined by `φ` sends `frame p` to the frame `φ p`. -/
 @[simp]
 lemma toSheafOfModulesIso_hom_val_app_frame (p : P.sheaf.obj.obj U) :
-    (toSheafOfModulesIso φ).hom.val.app U (frame p) =
+    dsimp% only [sheafCompose_obj_obj, Functor.comp_obj, CommRingCat.forgetToRingCat_obj]
+      ((toSheafOfModulesIso φ).hom.val.app U (frame p)) =
       (SheafOfModules.frameSheafObjEquiv.{u, u, u} U (φ.hom.hom.app U p)).val := by
   rw [toSheafOfModulesIso, asIso_hom]
   exact toSheafOfModulesDesc_val_app_frame _ _ _ p
@@ -616,8 +619,9 @@ lemma toSheafOfModulesIso_hom_val_app_frame (p : P.sheaf.obj.obj U) :
 /-- The inverse of the isomorphism defined by `φ` sends the frame `φ p` to `frame p`. -/
 @[simp]
 lemma toSheafOfModulesIso_inv_val_app (p : P.sheaf.obj.obj U) :
-    (toSheafOfModulesIso φ).inv.val.app U
-      (SheafOfModules.frameSheafObjEquiv.{u, u, u} U (φ.hom.hom.app U p)).val = frame p := by
+    dsimp% only [sheafCompose_obj_obj, Functor.comp_obj, CommRingCat.forgetToRingCat_obj]
+      ((toSheafOfModulesIso φ).inv.val.app U
+        (SheafOfModules.frameSheafObjEquiv.{u, u, u} U (φ.hom.hom.app U p)).val) = frame p := by
   rw [← toSheafOfModulesIso_hom_val_app_frame]
   -- on sections, a composition and the identity of sheaves of modules are those of maps, by
   -- definition

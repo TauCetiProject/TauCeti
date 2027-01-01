@@ -144,7 +144,7 @@ variable (M) in
 
 It is exposed and implicitly reducible so that `rw` and `simp` can identify its action of `Rˣ` with
 that on the sections of `frameSheaf M`, which `frameSheafObjEquiv_smul` computes. -/
-@[expose, implicit_reducible, simps sheaf]
+@[expose, implicit_reducible]
 def frameTorsor [IsInvertible M] : Torsor (unitsGrpSheaf R) where
   sheaf := frameSheaf M
   map_smul U V f g s := (frameSheafObjEquiv V).injective <| Subtype.ext <| by
@@ -160,6 +160,10 @@ def frameTorsor [IsInvertible M] : Torsor (unitsGrpSheaf R) where
   bijective U := by
     exact (Equiv.prodCongrLeft fun s ↦ Equiv.ofBijective (fun g ↦ g • s) <|
       (Function.bijective_iff_existsUnique _).2 (existsUnique_smul_eq s)).bijective
+
+/-- The sheaf of sets underlying the torsor of frames is the sheaf of frames. -/
+lemma frameTorsor_sheaf [IsInvertible M] : (frameTorsor M).sheaf = frameSheaf M :=
+  rfl
 
 /-- The difference of two frames `t` and `s` in the torsor of frames is the unit `g` with
 `t = g • s`. For local frames `s_i` of `M`, the differences of `s_j` and `s_i` are thus the
