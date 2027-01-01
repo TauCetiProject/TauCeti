@@ -19,10 +19,14 @@ in terms of the coroot `α_i^∨ : 𝔾ₘ → T`:
 
 `s_i(t) = α_i^∨(α_i(t))⁻¹ t`.
 
+On cocharacters the action is given by the coreflections of `P`.
+
 ## Main results
 
 * `TauCeti.SplitMaximalTorus.mapDomain_pointsMap_reflection`: the reflection `s_i` on the points of
   `T`.
+* `RootPairing.coweightCocharacter_comp_reflection`: the reflection `s_i` on the cocharacters given
+  by coweights.
 
 ## References
 
@@ -35,6 +39,16 @@ public section
 open RootPairing TauCeti TauCeti.DiagonalizableGroup WithConv
 
 universe u v w
+
+/-- Precomposing the cocharacter of a coweight `y` with the reflection `s_i` on characters gives the
+cocharacter of `s_i y`, since the pairing is invariant: `⟨s_i χ, y⟩ = ⟨χ, s_i y⟩`. -/
+theorem RootPairing.coweightCocharacter_comp_reflection {ι X Y : Type*} [AddCommGroup X]
+    [AddCommGroup Y] (P : RootDatum ι X Y) (i : ι) (y : Y) :
+    (P.toLinearMap.coweightCocharacter y).comp (MulDistribMulAction.toMulAut P.Aut
+      (Multiplicative X) (Equiv.reflection P i)).toMonoidHom =
+      P.toLinearMap.coweightCocharacter (P.coreflection i y) := by
+  ext χ
+  simp [RootPairing.reflection_apply, RootPairing.coreflection_apply, mul_comm]
 
 namespace TauCeti.SplitMaximalTorus
 

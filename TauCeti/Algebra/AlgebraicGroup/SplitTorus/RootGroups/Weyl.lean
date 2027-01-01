@@ -8,10 +8,10 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Over
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Reflection
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ConjugatesBy.Cocharacter
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.BaseChange
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Smooth
 import TauCeti.LinearAlgebra.RootSystem.Base.Integral
@@ -55,6 +55,8 @@ over a base with connected spectrum. It is not proved here that `P` is reduced.
 
 * `TauCeti.SplitMaximalTorus.RootGroups.weylElement_eq_corootPoints_mul`:
   `n_i(u) = α_i^∨(u) n_i(1)`.
+* `TauCeti.SplitMaximalTorus.RootGroups.baseChange_weylElement`: the Weyl elements of the base
+  change.
 * `TauCeti.SplitMaximalTorus.RootGroups.weylElement_mul_self`: `n_i(u)² = α_i^∨(-1)`.
 * `TauCeti.SplitMaximalTorus.RootGroups.weylElement_mul_rootPoints_self` and
   `TauCeti.SplitMaximalTorus.RootGroups.weylElement_mul_rootPoints_reflectionPerm_self`: `n_i(u)`
@@ -63,7 +65,9 @@ over a base with connected spectrum. It is not proved here that `P` is reduced.
 * `TauCeti.SplitMaximalTorus.RootGroups.conjugatesBy_weylElement`: `n_i(u)` acts on `T` through the
   reflection `s_i`.
 * `TauCeti.SplitMaximalTorus.RootGroups.weylElement_mul_pointsHom_cocharacter`: `n_i(u)` acts on the
-  cocharacters of `T` through the coreflection of `α_i`.
+  cocharacters of `T` through the coreflection of `α_i`. For a rational Weyl element,
+  `TauCeti.SplitMaximalTorus.RootGroups.conjCocharacter_cocharacter_weylElement` is the same for the
+  conjugate of a cocharacter.
 * `TauCeti.SplitMaximalTorus.RootGroups.normalizerCharacterHom_weylElement`: a rational Weyl element
   normalizes `T` and induces `s_i` on its characters.
 * `TauCeti.SplitMaximalTorus.RootGroups.reflection_mem_weylGroup`: the reflections of `P` lie in
@@ -120,6 +124,15 @@ theorem mapValue_weylElement {B : Type*} [CommRing B] [Algebra R B] (φ : A →�
     AlgHom.mapValue φ (D.weylElement i u) = D.weylElement i (Units.map φ.toMonoidHom u) := by
   simp only [weylElement_def, map_mul, mapValue_rootPoints, map_neg, Units.coe_map,
     Units.coe_map_inv, RingHom.coe_toMonoidHom, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
+
+/-- **The Weyl elements of the base change.** For an `S`-algebra `A`, the Weyl element of `G_S` at a
+unit of `A` is that of `G`, under the identification of the `A`-points of `G` and of `G_S`. -/
+theorem baseChange_weylElement [Module.Projective R (Bialgebra.CotangentSpace R H)] (S : Type u)
+    [CommRing S] [Algebra R S] [Algebra S A] [IsScalarTower R S A] (i : ι) (u : Aˣ) :
+    (D.baseChange S).weylElement i u =
+      AlgHom.baseChangePointsMulEquiv (k := R) (K := S) (A := H) (D.weylElement i u) := by
+  rw [weylElement_def, weylElement_def, map_mul, map_mul, baseChange_rootPoints,
+    baseChange_rootPoints]
 
 /-- The inverse of the Weyl element at `u` is the Weyl element at `-u`. -/
 @[simp]
@@ -388,14 +401,16 @@ theorem conjugatesBy_weylElement (i : ι) (u : Aˣ) :
 theorem weylElement_mul_pointsHom_cocharacter (i : ι) (u c : Aˣ) (y : Y) :
     D.weylElement i u * Cocharacter.pointsHom A (T.cocharacter P y) c =
       Cocharacter.pointsHom A (T.cocharacter P (P.coreflection i y)) c * D.weylElement i u := by
-  -- The pairing is invariant: `⟨s_i χ, y⟩ = ⟨χ, s_i y⟩`.
-  have h : (P.toLinearMap.coweightCocharacter y).comp (MulDistribMulAction.toMulAut P.Aut
-      (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) (Equiv.reflection P i)).toMonoidHom =
-      P.toLinearMap.coweightCocharacter (P.coreflection i y) := by
-    ext χ
-    simp [RootPairing.reflection_apply, RootPairing.coreflection_apply, mul_comm]
-  rw [cocharacter_def, cocharacter_def, ← h]
+  rw [cocharacter_def, cocharacter_def, ← P.coweightCocharacter_comp_reflection]
   exact (D.conjugatesBy_weylElement i u).mul_pointsHom_cocharacter _ c
+
+/-- The conjugate of the cocharacter `λ_y` by a rational Weyl element `n_i(u)` is `λ_{s_i y}`. -/
+@[simp]
+theorem conjCocharacter_cocharacter_weylElement (i : ι) (u : Rˣ) (y : Y) :
+    (T.cocharacter P y).conjCocharacter (D.weylElement i u) =
+      T.cocharacter P (P.coreflection i y) := by
+  rw [cocharacter_def, cocharacter_def, ← P.coweightCocharacter_comp_reflection,
+    (D.conjugatesBy_weylElement i u).conjCocharacter_cocharacter]
 
 /-- A rational Weyl element normalizes the torus. -/
 theorem weylElement_mem_normalizerPoints (i : ι) (u : Rˣ) :

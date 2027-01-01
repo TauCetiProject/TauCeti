@@ -22,6 +22,8 @@ through the same character.
 * `TauCeti.AdditiveGroup.scaleBialgHom`: the bialgebra endomorphism `x ↦ c x`.
 * `TauCeti.AdditiveGroup.mapDomain_scaleBialgHom_gaPointsMulEquiv_symm`: on points it is `a ↦ c a`.
 * `TauCeti.AdditiveGroup.scaleBialgHom_surjective`: it is surjective for a unit `c`.
+* `BialgHom.eq_scaleBialgHom_comp_iff`: the relation `y(a) = x(c a)` between two homomorphisms
+  `𝔾ₐ → G` can be checked on points.
 * `BialgHom.HasConjugationWeight.scale`: scaling preserves the weight of a torus action.
 -/
 
@@ -96,6 +98,8 @@ end TauCeti.AdditiveGroup
 
 namespace BialgHom
 
+universe u
+
 open TauCeti TauCeti.AdditiveGroup
 
 variable {R H X : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H] [CommMonoid X]
@@ -108,5 +112,23 @@ theorem HasConjugationWeight.scale (h : x.HasConjugationWeight π α) (c : R) :
   refine hasConjugationWeight_iff_forall.mpr fun A _ _ t a ↦ ?_
   rw [mapDomain_scaleBialgHom_comp, mapDomain_scaleBialgHom_comp, h.mapDomain_mul_mapDomain,
     mul_left_comm]
+
+/-- Two homomorphisms `x, y : 𝔾ₐ → G` satisfy `y(a) = x(c a)` if they do so on the points with
+values in the algebras in the universe of the base ring. -/
+theorem eq_scaleBialgHom_comp_iff {R : Type u} [CommRing R] [Bialgebra R H]
+    {x y : H →ₐc[R] SymmetricAlgebra R R} {c : R} :
+    y = (scaleBialgHom c).comp x ↔ ∀ (A : Type u) [CommRing A] [Algebra R A] (a : A),
+      y.mapDomain (gaPointsMulEquiv.symm (.ofAdd a)) =
+        x.mapDomain (gaPointsMulEquiv.symm (.ofAdd (algebraMap R A c * a))) := by
+  refine ⟨fun h A _ _ a ↦ by rw [h, mapDomain_scaleBialgHom_comp], fun h ↦ ?_⟩
+  -- The identity of `R[x]` is the point of `𝔾ₐ` with parameter `x`.
+  have hid : (gaPointsMulEquiv (R := R)).symm (.ofAdd (ι R R 1)) =
+      toConv (AlgHom.id R (SymmetricAlgebra R R)) := by
+    rw [MulEquiv.symm_apply_eq, ← ofAdd_toAdd (gaPointsMulEquiv _), toAdd_gaPointsMulEquiv,
+      ofConv_toConv, AlgHom.id_apply]
+  have h' := h (SymmetricAlgebra R R) (ι R R 1)
+  rw [← mapDomain_scaleBialgHom_comp, hid] at h'
+  ext a
+  simpa [mapDomain_apply] using congrArg (fun p ↦ p.ofConv a) h'
 
 end BialgHom

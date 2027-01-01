@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.RootGroups
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.ChevalleySystem.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Product
 public import TauCeti.LinearAlgebra.RootSystem.EquivComp
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.ChevalleySystem
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.ChevalleySystem.Product
 import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 
 /-!
@@ -38,6 +41,8 @@ disjoint union of the coordinates of the factors. For `κ = Fin m` one can take 
 * `TauCeti.DynkinType.ChevalleyDatum.piRootGroups_rootPoints` and
   `TauCeti.DynkinType.ChevalleyDatum.piSplitMaximalTorus_corootPoints`: the root groups and coroots
   of the product on points.
+* `TauCeti.DynkinType.ChevalleyDatum.isChevalleySystem_piRootGroups`: the root groups of the product
+  are a Chevalley system.
 
 ## References
 
@@ -200,6 +205,12 @@ theorem piRootGroups_rootHom (k : κ) (γ : Fin (t k).numRoots) :
   have h := SplitMaximalTorus.RootGroups.pi_rootHom (fun k ↦ (D k).rootGroups)
     (piRootDatumEquiv D e) k γ
   rwa [piRootDatumEquiv_indexEquiv, rootGroups_rootHom] at h
+
+/-- **The root groups of a finite product of Chevalley group schemes over `ℤ` are a Chevalley
+system.** -/
+theorem isChevalleySystem_piRootGroups : (piRootGroups D e).IsChevalleySystem :=
+  (SplitMaximalTorus.RootGroups.isChevalleySystem_pi_iff _ _).mpr fun k ↦
+    (D k).isChevalleySystem_rootGroups
 
 section Points
 
