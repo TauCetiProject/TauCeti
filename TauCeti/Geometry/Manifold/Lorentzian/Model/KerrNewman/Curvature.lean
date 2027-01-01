@@ -19,8 +19,10 @@ parameter `e`, the Ricci tensor is diagonal in the orthogonal frame `TauCeti.Man
 
 So `g` solves the vacuum Einstein equation `G + Λg = 0` exactly when `e = 0`. In particular the
 Kerr–(anti-)de Sitter metrics solve it, and the Kerr metric, with `e = Λ = 0`, is Ricci flat. For
-every `e` the scalar curvature is `4Λ`. The sign of `Δ_r` plays no role: the results hold on every
-open subset of `ℝ⁴` on which `ρ²`, `Δ_r` and `sin θ` do not vanish, so on both sides of a horizon.
+every `e` the scalar curvature is `4Λ`. The results hold for every nondegenerate metric with these
+values, on an open subset of `ℝ⁴`. For `Ξ > 0` the metric is nondegenerate on every open subset on
+which `ρ²`, `Δ_r` and `sin θ` do not vanish. The sign of `Δ_r` plays no role, so the results hold on
+both sides of a horizon.
 
 ## Main results
 
@@ -64,7 +66,7 @@ private theorem sum_knadsFrameCoeff (k : Fin 4) (r θ : ℝ) :
     ∑ i, knadsFrameCoeff M a e Λ i k i r θ =
       ![0, 2 * (r / knadsRhoSq a r θ),
         cos θ / sin θ - 2 * a ^ 2 * (sin θ * cos θ / knadsRhoSq a r θ), 0] k := by
-  fin_cases k <;> simp [Fin.sum_univ_four, knadsFrameCoeff] <;> ring
+  fin_cases k <;> simp [Fin.sum_univ_four, knadsFrameCoeff_def] <;> ring
 
 section Derivatives
 
@@ -113,6 +115,7 @@ private theorem hasDerivAt_knadsFrameCoeff_radius (hρ : knadsRhoSq a r θ ≠ 0
   have hu := hasDerivAt_radius_div_knadsRhoSq hρ
   have hw := hasDerivAt_div_knadsRhoSq_radius hρ (sin θ * cos θ)
   have hv := (hX.mul hu).const_mul (a * sin θ ^ 2 * knadsDeltaTheta a Λ θ)
+  simp only [knadsFrameCoeff_def]
   fin_cases j <;> fin_cases k
   · refine (((hX.mul hX').div_const 2).sub ((hX.pow 2).mul hu)).congr_deriv ?_
     simp
@@ -162,6 +165,7 @@ private theorem hasDerivAt_knadsFrameCoeff_angle (hρ : knadsRhoSq a r θ ≠ 0)
   have hS : HasDerivAt (fun θ ↦ sin θ ^ 2) (2 * sin θ * cos θ) θ := by
     exact ((hasDerivAt_sin θ).pow 2).congr_deriv (by simp)
   have hv := (hY.mul hw).const_mul (a * knadsDeltaR M a e Λ r)
+  rw [funext (knadsFrameCoeff_def M a e Λ j k 2 r)]
   fin_cases j <;> fin_cases k
   · refine (((hY.const_mul (knadsDeltaR M a e Λ r)).mul hw).const_mul (a ^ 2)).neg.congr_deriv ?_
     simp [-mul_eq_mul_left_iff, -mul_eq_mul_right_iff]
@@ -220,17 +224,11 @@ private theorem differentiableAt_knadsFrameCoeff (hρ : knadsRhoSq a r θ ≠ 0)
     (hΔ : knadsDeltaR M a e Λ r ≠ 0) (hΔθ : knadsDeltaTheta a Λ θ ≠ 0) (hθ : sin θ ≠ 0)
     (i j l : Fin 4) :
     DifferentiableAt ℝ (fun p : ℝ × ℝ ↦ knadsFrameCoeff M a e Λ i j l p.1 p.2) (r, θ) := by
-  have hX : Differentiable ℝ (knadsDeltaR M a e Λ) := fun r ↦
-    (hasDerivAt_knadsDeltaR M a e Λ r).differentiableAt
-  have hY : Differentiable ℝ (knadsDeltaTheta a Λ) := fun θ ↦
-    (hasDerivAt_knadsDeltaTheta a Λ θ).differentiableAt
-  have hQ : Differentiable ℝ (fun p : ℝ × ℝ ↦ knadsRhoSq a p.1 p.2) :=
-    (contDiff_knadsRhoSq (k := 1)).differentiable (by simp)
   have hX2 : 2 * knadsDeltaR M a e Λ r ≠ 0 := by simpa
   have hY2 : 2 * knadsDeltaTheta a Λ θ ≠ 0 := by simpa
   have hSYQ : sin θ * knadsDeltaTheta a Λ θ * knadsRhoSq a r θ ≠ 0 := by simp [*]
   fin_cases i <;> fin_cases j <;> fin_cases l <;>
-    simp only [knadsFrameCoeff, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Fin.isValue,
+    simp only [knadsFrameCoeff_def, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Fin.isValue,
       Matrix.cons_val] <;>
     fun_prop (disch := assumption)
 
@@ -259,14 +257,7 @@ private theorem knadsFrameCoeff_ricci (hρ : knadsRhoSq a r θ ≠ 0)
   have hY := knadsDeltaTheta_def a Λ θ
   have hY' := (hasDerivAt_knadsDeltaTheta a Λ θ).deriv
   have hY'' := (hasDerivAt_deriv_knadsDeltaTheta a Λ θ).deriv
-  have hsq : knadsFrameSq M a e Λ j r θ = ![-(knadsRhoSq a r θ * knadsDeltaR M a e Λ r),
-      knadsRhoSq a r θ / knadsDeltaR M a e Λ r, knadsRhoSq a r θ / knadsDeltaTheta a Λ θ,
-      knadsRhoSq a r θ * knadsDeltaTheta a Λ θ * sin θ ^ 2] j := by
-    fin_cases j
-    exacts [knadsFrameSq_zero .., knadsFrameSq_one .., knadsFrameSq_two .., knadsFrameSq_three ..]
-  rw [hsq]
-  clear hsq
-  simp only [knadsFrameCoeff, Fin.sum_univ_four]
+  simp only [knadsFrameCoeff_def, knadsFrameSq_def, Fin.sum_univ_four]
   generalize knadsRhoSq a r θ = Q at *
   generalize knadsDeltaR M a e Λ r = X at *
   generalize deriv (knadsDeltaR M a e Λ) r = X₁ at *
@@ -277,27 +268,30 @@ private theorem knadsFrameCoeff_ricci (hρ : knadsRhoSq a r θ ≠ 0)
   generalize knadsXi a Λ = Ξ at *
   generalize sin θ = S at *
   generalize cos θ = C at *
-  fin_cases j <;> fin_cases k <;> simp <;> field_simp
-  -- The goals left are the entries `(0, 0)`, `(0, 3)`, `(1, 1)`, `(1, 2)`, `(2, 1)`, `(2, 2)`,
-  -- `(3, 0)` and `(3, 3)`. The diagonal ones need `sin² θ + cos² θ = 1` and the values of `Δ_r`,
-  -- `Δ_θ`, `ρ²` and the derivatives; the other ones are identities of rational functions.
-  all_goals subst hX hX' hX'' hY hY' hY'' hQ
-  · linear_combination
-      (-4 * a ^ 2 * (C ^ 2 * a ^ 2 + r ^ 2) * (C ^ 2 * Λ * a ^ 2 - 3) *
-        (-3 * Ξ ^ 2 * e ^ 2 + Λ * a ^ 2 * r ^ 2 + Λ * r ^ 4 + 6 * M * r - 3 * a ^ 2 -
-          3 * r ^ 2) / 9) * hsc
-  · ring
-  · linear_combination
-      (4 * a ^ 2 * (C ^ 2 * a ^ 2 + r ^ 2) * (C ^ 2 * Λ * a ^ 2 - 3) *
-        (-3 * Ξ ^ 2 * e ^ 2 + Λ * a ^ 2 * r ^ 2 + Λ * r ^ 4 + 6 * M * r - 3 * a ^ 2 -
-          3 * r ^ 2) / 9) * hsc
-  · ring
-  · ring
-  · linear_combination (-4 * S ^ 2 * a ^ 2 * (C ^ 2 * a ^ 2 + r ^ 2) * (Λ * r ^ 2 + 3) *
-      (C ^ 2 * Λ * a ^ 2 + 3) / 9) * hsc
-  · ring
-  · linear_combination (-4 * S ^ 2 * a ^ 2 * (C ^ 2 * a ^ 2 + r ^ 2) * (Λ * r ^ 2 + 3) *
-      (C ^ 2 * Λ * a ^ 2 + 3) / 9) * hsc
+  -- The diagonal entries need `sin² θ + cos² θ = 1` and the values of `Δ_r`, `Δ_θ`, `ρ²` and the
+  -- derivatives; the other ones are identities of rational functions.
+  match j, k with
+  | 0, 0 =>
+    simp only [Matrix.cons_val, Fin.isValue, Fin.reduceEq, reduceIte]
+    field_simp
+    subst hX hX' hX'' hY hY' hY'' hQ
+    linear_combination (4 * a ^ 2 * (r ^ 2 + a ^ 2 * C ^ 2) * (Λ * a ^ 2 * C ^ 2 / 3 - 1) *
+      ((r ^ 2 + a ^ 2) * (1 - Λ * r ^ 2 / 3) - 2 * M * r + Ξ ^ 2 * e ^ 2)) * hsc
+  | 1, 1 =>
+    simp only [Matrix.cons_val, Fin.isValue, Fin.reduceEq, reduceIte]
+    field_simp
+    subst hX hX' hX'' hY hY' hY'' hQ
+    linear_combination (-4 * a ^ 2 * (r ^ 2 + a ^ 2 * C ^ 2) * (Λ * a ^ 2 * C ^ 2 / 3 - 1) *
+      ((r ^ 2 + a ^ 2) * (1 - Λ * r ^ 2 / 3) - 2 * M * r + Ξ ^ 2 * e ^ 2)) * hsc
+  | 2, 2 | 3, 3 =>
+    simp only [Matrix.cons_val, Fin.isValue, Fin.reduceEq, reduceIte]
+    field_simp
+    subst hX hX' hX'' hY hY' hY'' hQ
+    linear_combination (-4 * S ^ 2 * a ^ 2 * (r ^ 2 + a ^ 2 * C ^ 2) * (Λ * r ^ 2 / 3 + 1) *
+      (Λ * a ^ 2 * C ^ 2 / 3 + 1)) * hsc
+  | 0, 1 | 0, 2 | 0, 3 | 1, 0 | 1, 2 | 1, 3 | 2, 0 | 2, 1 | 2, 3 | 3, 0 | 3, 1 | 3, 2 =>
+    simp only [Matrix.cons_val, Fin.isValue, Fin.reduceEq, reduceIte]
+    field
 
 end Derivatives
 
@@ -326,9 +320,8 @@ theorem ricciTensor_knadsFrameField (x : U) (i j : Fin 4) :
             ((x : EuclideanSpace ℝ (Fin 4)) 2) ^ 2)) *
           knadsFrameSq M a e Λ i ((x : EuclideanSpace ℝ (Fin 4)) 1)
             ((x : EuclideanSpace ℝ (Fin 4)) 2) else 0 := by
-  obtain ⟨hΞ, hρ, hΔ, hΔθ, hθ⟩ := ne_zero_of_forall_apply_eq_knadsMetric hg x
-  have hs := isLocalFrameOn_knadsFrameField hΞ
-    fun y hy ↦ (ne_zero_of_forall_apply_eq_knadsMetric hg ⟨y, hy⟩).2.1
+  obtain ⟨_, hρ, hΔ, hΔθ, hθ⟩ := ne_zero_of_forall_apply_eq_knadsMetric hg x
+  have hs := isLocalFrameOn_knadsFrameField_of_forall_apply_eq_knadsMetric hg
   have hΓ (i j l : Fin 4) : (fun y ↦ hs.coeff l y
       (cov (knadsFrameField U a Λ j) y (knadsFrameField U a Λ i y))) =
         fun y : U ↦ knadsFrameCoeff M a e Λ i j l ((y : E₄) 1) ((y : E₄) 2) := by
@@ -336,31 +329,15 @@ theorem ricciTensor_knadsFrameField (x : U) (i j : Fin 4) :
     rw [cov_knadsFrameField hg hcov i j y]
     exact hs.coeff_sum_smul (Set.mem_univ y) _ l
   have hd (i j l : Fin 4) := differentiableAt_knadsFrameCoeff hρ hΔ hΔθ hθ i j l
-  have h1 (i j l m : Fin 4) : mvfderiv 𝓘(ℝ, E₄) (fun y : U ↦
-      knadsFrameCoeff M a e Λ i j l ((y : E₄) 1) ((y : E₄) 2)) x (knadsFrameField U a Λ m x) =
-        deriv (fun r ↦ knadsFrameCoeff M a e Λ i j l r ((x : E₄) 2)) ((x : E₄) 1) *
-            (if m = 1 then 1 else 0) +
-          deriv (knadsFrameCoeff M a e Λ i j l ((x : E₄) 1)) ((x : E₄) 2) *
-            (if m = 2 then 1 else 0) := by
-    refine (mvfderiv_comp_radius_angle (hd i j l) _).trans ?_
-    rw [knadsFrameField_apply, knadsFrame_apply_one, knadsFrame_apply_two]
-  have h2 : mvfderiv 𝓘(ℝ, E₄) (fun y : U ↦
-      ∑ l, knadsFrameCoeff M a e Λ l j l ((y : E₄) 1) ((y : E₄) 2)) x
-        (knadsFrameField U a Λ i x) =
-        deriv (fun r ↦ ∑ l, knadsFrameCoeff M a e Λ l j l r ((x : E₄) 2)) ((x : E₄) 1) *
-            (if i = 1 then 1 else 0) +
-          deriv (fun θ ↦ ∑ l, knadsFrameCoeff M a e Λ l j l ((x : E₄) 1) θ) ((x : E₄) 2) *
-            (if i = 2 then 1 else 0) := by
-    refine (mvfderiv_comp_radius_angle (f := fun r θ ↦ ∑ l, knadsFrameCoeff M a e Λ l j l r θ)
-      (DifferentiableAt.fun_sum fun l _ ↦ hd l j l) _).trans ?_
-    rw [knadsFrameField_apply, knadsFrame_apply_one, knadsFrame_apply_two]
   have hΓx (i j l : Fin 4) := congrFun (hΓ i j l) x
   have hΓs : (fun y ↦ ∑ l, hs.coeff l y
       (cov (knadsFrameField U a Λ j) y (knadsFrameField U a Λ l y))) =
         fun y : U ↦ ∑ l, knadsFrameCoeff M a e Λ l j l ((y : E₄) 1) ((y : E₄) 2) :=
     funext fun y ↦ Finset.sum_congr rfl fun l _ ↦ congrFun (hΓ l j l) y
-  rw [hs.ricciTensor_apply_eq isOpen_univ hcov.isTorsionFree (Set.mem_univ x), hΓs, h2]
-  simp only [hΓ, hΓx, h1]
+  rw [hs.ricciTensor_apply_eq isOpen_univ hcov.isTorsionFree (Set.mem_univ x), hΓs,
+    mvfderiv_comp_apply_knadsFrameField (f := fun r θ ↦ ∑ l, knadsFrameCoeff M a e Λ l j l r θ)
+      (DifferentiableAt.fun_sum fun l _ ↦ hd l j l)]
+  simp only [hΓ, hΓx, mvfderiv_comp_apply_knadsFrameField (hd _ _ _)]
   refine Eq.trans ?_ (knadsFrameCoeff_ricci hρ hΔ hΔθ hθ i j)
   simp only [mul_ite, mul_one, mul_zero, Finset.sum_add_distrib, Finset.sum_ite_eq',
     Finset.mem_univ, ite_true]
@@ -390,27 +367,22 @@ theorem ricciTensor_apply_of_forall_apply_eq_knadsMetric (x : U)
   conv_lhs => rw [h v, h w]
   simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul,
     ricciTensor_knadsFrameField hg hcov x]
-  simp [Fin.sum_univ_four, knadsFrameSq_zero, knadsFrameSq_one, knadsFrameSq_two,
-    knadsFrameSq_three, -knadsAlpha_apply, -knadsBeta_apply]
+  simp [Fin.sum_univ_four, -knadsAlpha_apply, -knadsBeta_apply]
   field_simp
   ring
 
 /-- **The scalar curvature is `4Λ`** for every charge parameter `e`. -/
 theorem scalarCurvature_of_forall_apply_eq_knadsMetric (x : U) :
     g.scalarCurvature cov x = 4 * Λ := by
-  obtain ⟨hΞ, hρ, hΔ, hΔθ, hθ⟩ := ne_zero_of_forall_apply_eq_knadsMetric hg x
-  have hs := isLocalFrameOn_knadsFrameField hΞ
-    fun y hy ↦ (ne_zero_of_forall_apply_eq_knadsMetric hg ⟨y, hy⟩).2.1
-  have hgf (i j : Fin 4) : g x (knadsFrameField U a Λ i x) (knadsFrameField U a Λ j x) =
-      if i = j then knadsFrameSq M a e Λ i ((x : E₄) 1) ((x : E₄) 2) else 0 := by
-    rw [hg, knadsFrameField_apply, knadsFrameField_apply]
-    exact knadsMetric_knadsFrame hΞ x i j
+  obtain ⟨_, hρ, hΔ, hΔθ, hθ⟩ := ne_zero_of_forall_apply_eq_knadsMetric hg x
+  have hs := isLocalFrameOn_knadsFrameField_of_forall_apply_eq_knadsMetric hg
+  have hgf := apply_knadsFrameField_of_forall_apply_eq_knadsMetric hg x
   have hsq (i : Fin 4) : knadsFrameSq M a e Λ i ((x : E₄) 1) ((x : E₄) 2) ≠ 0 := by
-    fin_cases i <;> simp [knadsFrameSq_zero, knadsFrameSq_one, knadsFrameSq_two,
-      knadsFrameSq_three, *]
-  rw [g.scalarCurvature_eq_sum_div cov x (hs.toBasisAt (Set.mem_univ x)) fun i j hij ↦ by
-    change g x (hs.toBasisAt (Set.mem_univ x) i) (hs.toBasisAt (Set.mem_univ x) j) = 0
-    rw [hs.toBasisAt_coe, hs.toBasisAt_coe, hgf, ite_eq_right hij]]
+    fin_cases i <;> simp [*]
+  rw [g.scalarCurvature_eq_sum_div cov x (hs.toBasisAt (Set.mem_univ x)) <|
+    LinearMap.isOrthoᵢ_def.mpr fun i j hij ↦ by
+      rw [ContinuousLinearMap.toBilinForm_apply, hs.toBasisAt_coe, hs.toBasisAt_coe, hgf,
+        ite_eq_right hij]]
   simp only [hs.toBasisAt_coe, hgf, ricciTensor_knadsFrameField hg hcov x, ite_true,
     mul_div_cancel_right₀ _ (hsq _)]
   simp [Fin.sum_univ_four]
@@ -432,13 +404,9 @@ theorem isVacuumEinstein_iff_of_forall_apply_eq_knadsMetric [Nonempty U] :
     obtain ⟨hΞ, hρ, _, hΔθ, _⟩ := ne_zero_of_forall_apply_eq_knadsMetric hg x
     have h2 := (ricciTensor_knadsFrameField hg hcov x 2 2).symm.trans
       congr($(h x) (knadsFrameField U a Λ 2 x) (knadsFrameField U a Λ 2 x))
-    have hgf : g x (knadsFrameField U a Λ 2 x) (knadsFrameField U a Λ 2 x) =
-        knadsFrameSq M a e Λ 2 ((x : E₄) 1) ((x : E₄) 2) := by
-      rw [hg, knadsFrameField_apply]
-      exact knadsMetric_knadsFrame hΞ x 2 2
-    rw [LinearMap.smul_apply, LinearMap.smul_apply, ContinuousLinearMap.toBilinForm_apply, hgf]
-      at h2
-    simpa [knadsFrameSq_two, add_mul, hΞ, hρ, hΔθ] using h2
+    rw [LinearMap.smul_apply, LinearMap.smul_apply, ContinuousLinearMap.toBilinForm_apply,
+      apply_knadsFrameField_of_forall_apply_eq_knadsMetric hg] at h2
+    simpa [add_mul, hΞ, hρ, hΔθ] using h2
   · rintro rfl x
     refine LinearMap.ext₂ fun v w ↦ ?_
     refine (ricciTensor_apply_of_forall_apply_eq_knadsMetric hg hcov x v w).trans ?_

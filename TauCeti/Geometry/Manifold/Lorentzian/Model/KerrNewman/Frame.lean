@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Lorentzian.Model.KerrNewman.BoyerLindquist
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Basic
-import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Frame
 import TauCeti.Geometry.Manifold.VectorBundle.FrameTrivialization
@@ -150,19 +149,25 @@ theorem eq_sum_smul_knadsFrame {x : EuclideanSpace ℝ (Fin 4)} (hΞ : knadsXi a
 end Point
 
 variable (M a e Λ) in
-theorem knadsFrameSq_zero (r θ : ℝ) :
+theorem knadsFrameSq_def (i : Fin 4) (r θ : ℝ) : knadsFrameSq M a e Λ i r θ =
+    ![-(knadsRhoSq a r θ * knadsDeltaR M a e Λ r), knadsRhoSq a r θ / knadsDeltaR M a e Λ r,
+      knadsRhoSq a r θ / knadsDeltaTheta a Λ θ,
+      knadsRhoSq a r θ * knadsDeltaTheta a Λ θ * sin θ ^ 2] i := (rfl)
+
+variable (M a e Λ) in
+@[simp] theorem knadsFrameSq_zero (r θ : ℝ) :
     knadsFrameSq M a e Λ 0 r θ = -(knadsRhoSq a r θ * knadsDeltaR M a e Λ r) := (rfl)
 
 variable (M a e Λ) in
-theorem knadsFrameSq_one (r θ : ℝ) :
+@[simp] theorem knadsFrameSq_one (r θ : ℝ) :
     knadsFrameSq M a e Λ 1 r θ = knadsRhoSq a r θ / knadsDeltaR M a e Λ r := (rfl)
 
 variable (M a e Λ) in
-theorem knadsFrameSq_two (r θ : ℝ) :
+@[simp] theorem knadsFrameSq_two (r θ : ℝ) :
     knadsFrameSq M a e Λ 2 r θ = knadsRhoSq a r θ / knadsDeltaTheta a Λ θ := (rfl)
 
 variable (M a e Λ) in
-theorem knadsFrameSq_three (r θ : ℝ) :
+@[simp] theorem knadsFrameSq_three (r θ : ℝ) :
     knadsFrameSq M a e Λ 3 r θ = knadsRhoSq a r θ * knadsDeltaTheta a Λ θ * sin θ ^ 2 := (rfl)
 
 /-- **The frame is orthogonal**, and `g(eᵢ, eᵢ)` is `knadsFrameSq i`. Only `Ξ ≠ 0` is needed, since
@@ -182,9 +187,8 @@ theorem knadsMetric_knadsFrame (hΞ : knadsXi a Λ ≠ 0) (x : EuclideanSpace �
 
 /-- The **connection coefficients** `Γᵢⱼˡ` of the Kerr–Newman–(anti-)de Sitter metric in the frame
 `knadsFrame`, as functions of `r` and `θ`: `∇_{eᵢ} eⱼ = ∑ₗ Γᵢⱼˡ eₗ`. The entries of the table are
-indexed by `i`, `j` and `l`, in this order. The body is exposed, since computations with the
-connection read off the entries of the table. -/
-@[expose] def knadsFrameCoeff (M a e Λ : ℝ) (i j l : Fin 4) (r θ : ℝ) : ℝ :=
+indexed by `i`, `j` and `l`, in this order. -/
+def knadsFrameCoeff (M a e Λ : ℝ) (i j l : Fin 4) (r θ : ℝ) : ℝ :=
   letI X := knadsDeltaR M a e Λ r
   letI X' := deriv (knadsDeltaR M a e Λ) r
   letI Y := knadsDeltaTheta a Λ θ
@@ -211,6 +215,36 @@ connection read off the entries of the table. -/
       ![0, -(S ^ 2 * Y * (X * u)),
         -(S * C * Y ^ 2 + S ^ 2 * (Y * Y') / 2 + a ^ 2 * (S ^ 2 * Y ^ 2 * w)), 0]]] i j l
 
+/-- The table of the connection coefficients. -/
+theorem knadsFrameCoeff_def (M a e Λ : ℝ) (i j l : Fin 4) (r θ : ℝ) :
+    knadsFrameCoeff M a e Λ i j l r θ =
+      letI X := knadsDeltaR M a e Λ r
+      letI X' := deriv (knadsDeltaR M a e Λ) r
+      letI Y := knadsDeltaTheta a Λ θ
+      letI Y' := deriv (knadsDeltaTheta a Λ) θ
+      letI S := sin θ
+      letI C := cos θ
+      letI u := r / knadsRhoSq a r θ
+      letI w := sin θ * cos θ / knadsRhoSq a r θ
+      ![![![0, X * X' / 2 - X ^ 2 * u, -(a ^ 2 * (X * Y * w)), 0],
+          ![X' / (2 * X) - u, 0, 0, a * u],
+          ![-(a ^ 2 * w), 0, 0, a * X * C / (S * Y * knadsRhoSq a r θ)],
+          ![0, -(a * S ^ 2 * Y * (X * u)), -(a * X * (Y * w)), 0]],
+        ![![X' / (2 * X) + u, 0, 0, -(a * u)],
+          ![0, u - X' / (2 * X), a ^ 2 * (Y * w) / X, 0],
+          ![0, -(a ^ 2 * w), u, 0],
+          ![-(a * S ^ 2 * Y * u / X), 0, 0, u]],
+        ![![-(a ^ 2 * w), 0, 0, a * X * C / (S * Y * knadsRhoSq a r θ)],
+          ![0, -(a ^ 2 * w), u, 0],
+          ![0, -(X * u / Y), -(Y' / (2 * Y)) - a ^ 2 * w, 0],
+          ![a * w, 0, 0, C / S + Y' / (2 * Y) - a ^ 2 * w]],
+        ![![0, -(a * S ^ 2 * Y * (X * u)), -(a * X * (Y * w)), 0],
+          ![-(a * S ^ 2 * Y * u / X), 0, 0, u],
+          ![-(a * w), 0, 0, C / S + Y' / (2 * Y) + a ^ 2 * w],
+          ![0, -(S ^ 2 * Y * (X * u)),
+            -(S * C * Y ^ 2 + S ^ 2 * (Y * Y') / 2 + a ^ 2 * (S ^ 2 * Y ^ 2 * w)), 0]]] i j l :=
+  (rfl)
+
 /-! ### The frame as vector fields -/
 
 variable {U : Opens (EuclideanSpace ℝ (Fin 4))}
@@ -222,7 +256,7 @@ def knadsFrameField (U : Opens (EuclideanSpace ℝ (Fin 4))) (a Λ : ℝ) (i : F
 
 /-- The value of the vector field `knadsFrameField U a Λ i` is the vector `knadsFrame a Λ i x` of
 `ℝ⁴`, which is the tangent space of `U` at each of its points by definition. -/
-theorem knadsFrameField_apply (i : Fin 4) (x : U) :
+@[simp] theorem knadsFrameField_apply (i : Fin 4) (x : U) :
     knadsFrameField U a Λ i x = knadsFrame a Λ i x :=
   tangentSpaceOpenEquiv_symm_apply ..
 
@@ -242,30 +276,21 @@ theorem isLocalFrameOn_knadsFrameField (hΞ : knadsXi a Λ ≠ 0)
   simp only [knadsFrameField_apply]
   exact linearIndependent_knadsFrame a Λ x hΞ (hU x x.property)
 
-/-- The differential of a function of `r` and `θ` on an open subset of `ℝ⁴`. -/
-theorem mvfderiv_comp_radius_angle {f : ℝ → ℝ → ℝ} {x : U}
-    (hf : DifferentiableAt ℝ (fun p : ℝ × ℝ ↦ f p.1 p.2) ((x : E₄) 1, (x : E₄) 2)) (v : E₄) :
-    mvfderiv 𝓘(ℝ, E₄) (fun y : U ↦ f ((y : E₄) 1) ((y : E₄) 2)) x v =
-      deriv (fun r ↦ f r ((x : E₄) 2)) ((x : E₄) 1) * v 1 +
-        deriv (f ((x : E₄) 1)) ((x : E₄) 2) * v 2 := by
-  have hp1 : HasDerivAt (fun r ↦ (r, (x : E₄) 2)) (1, 0) ((x : E₄) 1) :=
-    HasDerivAt.prodMk (hasDerivAt_id' _) (hasDerivAt_const _ _)
-  have hp2 : HasDerivAt (fun θ ↦ ((x : E₄) 1, θ)) (0, 1) ((x : E₄) 2) :=
-    HasDerivAt.prodMk (hasDerivAt_const _ _) (hasDerivAt_id' _)
-  have h1 : HasDerivAt (fun r ↦ f r ((x : E₄) 2)) _ ((x : E₄) 1) :=
-    HasFDerivAt.comp_hasDerivAt ((x : E₄) 1) (f := fun r ↦ (r, (x : E₄) 2)) hf.hasFDerivAt hp1
-  have h2 : HasDerivAt (f ((x : E₄) 1)) _ ((x : E₄) 2) :=
-    HasFDerivAt.comp_hasDerivAt ((x : E₄) 2) (f := fun θ ↦ ((x : E₄) 1, θ)) hf.hasFDerivAt hp2
-  have h : HasFDerivAt (fun y : E₄ ↦ f (y 1) (y 2)) _ (x : E₄) :=
-    HasFDerivAt.comp (x : E₄) (f := fun y : E₄ ↦ (y 1, y 2)) hf.hasFDerivAt
-      ((EuclideanSpace.proj 1 : E₄ →L[ℝ] ℝ).hasFDerivAt.prodMk
-        (EuclideanSpace.proj 2 : E₄ →L[ℝ] ℝ).hasFDerivAt)
-  have hv : ((v 1, v 2) : ℝ × ℝ) = v 1 • (1, 0) + v 2 • (0, 1) := by simp
-  refine (congr($(mvfderiv_comp_subtype_val (J := 𝓘(ℝ, E₄))
-    (fun y : E₄ ↦ f (y 1) (y 2)) x) v)).trans ((mvfderiv_eq_fderiv_apply _ _ _).trans ?_)
-  rw [h.fderiv, h1.deriv, h2.deriv, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.prod_apply, PiLp.proj_apply, PiLp.proj_apply, hv, map_add, map_smul,
-    map_smul, smul_eq_mul, smul_eq_mul, mul_comm (v 1), mul_comm (v 2)]
+/-- The derivative along `eₘ` of a function of `r` and `θ` on an open subset of `ℝ⁴`: it is the
+derivative with respect to `r` for `m = 1`, that with respect to `θ` for `m = 2`, and `0`
+otherwise. -/
+theorem mvfderiv_comp_apply_knadsFrameField {f : ℝ → ℝ → ℝ} {x : U}
+    (hf : DifferentiableAt ℝ (fun p : ℝ × ℝ ↦ f p.1 p.2)
+      ((x : EuclideanSpace ℝ (Fin 4)) 1, (x : EuclideanSpace ℝ (Fin 4)) 2)) (m : Fin 4) :
+    mvfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin 4)) (fun y : U ↦ f ((y : EuclideanSpace ℝ (Fin 4)) 1)
+        ((y : EuclideanSpace ℝ (Fin 4)) 2)) x (knadsFrameField U a Λ m x) =
+      deriv (fun r ↦ f r ((x : EuclideanSpace ℝ (Fin 4)) 2)) ((x : EuclideanSpace ℝ (Fin 4)) 1) *
+          (if m = 1 then 1 else 0) +
+        deriv (f ((x : EuclideanSpace ℝ (Fin 4)) 1)) ((x : EuclideanSpace ℝ (Fin 4)) 2) *
+          (if m = 2 then 1 else 0) := by
+  refine (mvfderiv_comp_apply_apply hf _).trans ?_
+  rw [knadsFrameField_apply, knadsFrame_apply_one, knadsFrame_apply_two, smul_eq_mul, smul_eq_mul]
+  ring
 
 /-! ### The brackets of the frame -/
 
@@ -406,6 +431,29 @@ theorem ne_zero_of_forall_apply_eq_knadsMetric
     exact hg x v w
   exact nondegenerate_toBilinForm_knadsMetric_iff.mp (h ▸ g.nondegenerate x)
 
+/-- The frame is orthogonal for every nondegenerate metric with the values `knadsMetric`. -/
+theorem apply_knadsFrameField_of_forall_apply_eq_knadsMetric
+    (hg : ∀ (x : U) (v w : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin 4)) x),
+      g x v w = knadsMetric M a e Λ x v w) (x : U) (i j : Fin 4) :
+    g x (knadsFrameField U a Λ i x) (knadsFrameField U a Λ j x) =
+      if i = j then knadsFrameSq M a e Λ i ((x : EuclideanSpace ℝ (Fin 4)) 1)
+        ((x : EuclideanSpace ℝ (Fin 4)) 2) else 0 := by
+  rw [hg, knadsFrameField_apply, knadsFrameField_apply]
+  exact knadsMetric_knadsFrame (ne_zero_of_forall_apply_eq_knadsMetric hg x).1 x i j
+
+/-- If a nondegenerate metric on `U` has the values `knadsMetric`, then the fields
+`knadsFrameField U a Λ` are a smooth frame of the tangent bundle of `U`. -/
+theorem isLocalFrameOn_knadsFrameField_of_forall_apply_eq_knadsMetric
+    (hg : ∀ (x : U) (v w : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin 4)) x),
+      g x v w = knadsMetric M a e Λ x v w) :
+    IsLocalFrameOn 𝓘(ℝ, EuclideanSpace ℝ (Fin 4)) (EuclideanSpace ℝ (Fin 4)) ∞
+      (knadsFrameField U a Λ) Set.univ := by
+  cases isEmpty_or_nonempty U
+  · exact ⟨fun {x} _ ↦ isEmptyElim x, fun {x} _ ↦ isEmptyElim x, fun _ x ↦ isEmptyElim x⟩
+  · obtain ⟨x⟩ := ‹Nonempty U›
+    exact isLocalFrameOn_knadsFrameField (ne_zero_of_forall_apply_eq_knadsMetric hg x).1
+      fun y hy ↦ (ne_zero_of_forall_apply_eq_knadsMetric hg ⟨y, hy⟩).2.1
+
 /-- Every Levi-Civita connection of a nondegenerate metric with the values `knadsMetric` is smooth,
 whatever the class `C^k` of the metric. -/
 theorem contMDiffCovariantDerivative_of_forall_apply_eq_knadsMetric
@@ -429,33 +477,21 @@ theorem cov_knadsFrameField
     cov (knadsFrameField U a Λ j) x (knadsFrameField U a Λ i x) =
       ∑ l, knadsFrameCoeff M a e Λ i j l ((x : EuclideanSpace ℝ (Fin 4)) 1)
         ((x : EuclideanSpace ℝ (Fin 4)) 2) • knadsFrameField U a Λ l x := by
-  obtain ⟨hΞ, hρ, hΔ, hΔθ, hθ⟩ := ne_zero_of_forall_apply_eq_knadsMetric hg x
-  have hgf (y : U) (i j : Fin 4) : g y (knadsFrameField U a Λ i y) (knadsFrameField U a Λ j y) =
-      if i = j then knadsFrameSq M a e Λ i ((y : E₄) 1) ((y : E₄) 2) else 0 := by
-    rw [hg, knadsFrameField_apply, knadsFrameField_apply]
-    exact knadsMetric_knadsFrame hΞ y i j
-  have hframe := isLocalFrameOn_knadsFrameField hΞ
-    fun y hy ↦ (ne_zero_of_forall_apply_eq_knadsMetric hg ⟨y, hy⟩).2.1
+  obtain ⟨_, hρ, hΔ, hΔθ, hθ⟩ := ne_zero_of_forall_apply_eq_knadsMetric hg x
+  have hframe := isLocalFrameOn_knadsFrameField_of_forall_apply_eq_knadsMetric hg
   refine hcov.cov_eq_sum_smul_of_frame
     (fun i ↦ (contMDiff_knadsFrameField i).mdifferentiable (by simp) x)
     (hframe.generating (Set.mem_univ x)) (mlieBracket_knadsFrameField hρ) (fun i j m ↦ ?_) i j
-  simp only [hgf, mul_ite, mul_zero, Finset.sum_add_distrib, Finset.sum_ite_eq,
-    Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+  simp only [apply_knadsFrameField_of_forall_apply_eq_knadsMetric hg, mul_ite, mul_zero,
+    Finset.sum_add_distrib, Finset.sum_ite_eq, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
   rw [knadsFrameCoeff_mul_add hρ hΔ hΔθ hθ]
   by_cases hjm : j = m
   · simp only [ite_eq_left hjm]
     have hd : DifferentiableAt ℝ (fun p : ℝ × ℝ ↦ knadsFrameSq M a e Λ j p.1 p.2)
         ((x : E₄) 1, (x : E₄) 2) := by
-      have hX : Differentiable ℝ (knadsDeltaR M a e Λ) :=
-        (contDiff_knadsDeltaR (k := 1) M e Λ).differentiable (by simp)
-      have hY : Differentiable ℝ (knadsDeltaTheta a Λ) :=
-        (contDiff_knadsDeltaTheta (k := 1) Λ).differentiable (by simp)
-      have hQ : Differentiable ℝ (fun p : ℝ × ℝ ↦ knadsRhoSq a p.1 p.2) :=
-        (contDiff_knadsRhoSq (k := 1)).differentiable (by simp)
       fin_cases j <;> simp only [knadsFrameSq, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk,
         Fin.isValue, Matrix.cons_val] <;> fun_prop (disch := assumption)
-    refine (mvfderiv_comp_radius_angle hd _).trans ?_
-    rw [knadsFrameField_apply, knadsFrame_apply_one, knadsFrame_apply_two]
+    exact mvfderiv_comp_apply_knadsFrameField hd i
   · simp only [ite_eq_right hjm]
     exact congr($(mvfderiv_const (0 : ℝ)) _)
 

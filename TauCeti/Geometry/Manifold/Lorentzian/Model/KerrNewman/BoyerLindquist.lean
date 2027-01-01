@@ -285,9 +285,10 @@ theorem det_toMatrix_knadsMetric (hΔ : knadsDeltaR M a e Λ (x 1) ≠ 0)
   rw [zero_pow two_ne_zero, add_zero]
   field
 
-/-- **The Boyer–Lindquist form is nondegenerate exactly where its coefficients make sense**: where
-`Ξ`, `ρ²`, `Δ_r`, `Δ_θ` and `sin θ` do not vanish. At a zero of a denominator the corresponding
-coefficient is `0` by convention, and the form is degenerate. -/
+/-- **The Boyer–Lindquist form is nondegenerate exactly where `Ξ`, `ρ²`, `Δ_r`, `Δ_θ` and `sin θ` do
+not vanish.** At a zero of `Ξ`, `ρ²`, `Δ_r` or `Δ_θ` a coefficient with that denominator is `0` by
+the convention for division. On the axis `sin θ = 0` the coefficient `Δ_θ sin² θ/(Ξ²ρ²)` of `β²`
+vanishes. -/
 theorem nondegenerate_toBilinForm_knadsMetric_iff :
     (knadsMetric M a e Λ x).toBilinForm.Nondegenerate ↔
       knadsXi a Λ ≠ 0 ∧ knadsRhoSq a (x 1) (x 2) ≠ 0 ∧ knadsDeltaR M a e Λ (x 1) ≠ 0 ∧

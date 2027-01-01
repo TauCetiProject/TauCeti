@@ -276,6 +276,18 @@ theorem contDiff_knadsDeltaTheta (Λ : ℝ) : ContDiff ℝ k (knadsDeltaTheta a 
   fun_prop
 
 @[fun_prop]
+theorem differentiable_knadsRhoSq : Differentiable ℝ fun p : ℝ × ℝ ↦ knadsRhoSq a p.1 p.2 :=
+  (contDiff_knadsRhoSq (k := 1)).differentiable (by simp)
+
+@[fun_prop]
+theorem differentiable_knadsDeltaR (M e Λ : ℝ) : Differentiable ℝ (knadsDeltaR M a e Λ) :=
+  (contDiff_knadsDeltaR (k := 1) M e Λ).differentiable (by simp)
+
+@[fun_prop]
+theorem differentiable_knadsDeltaTheta (Λ : ℝ) : Differentiable ℝ (knadsDeltaTheta a Λ) :=
+  (contDiff_knadsDeltaTheta (k := 1) Λ).differentiable (by simp)
+
+@[fun_prop]
 theorem contDiff_knadsAlpha : ContDiff ℝ k (knadsAlpha a) := by
   unfold knadsAlpha
   fun_prop
