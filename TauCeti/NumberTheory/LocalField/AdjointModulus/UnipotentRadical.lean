@@ -50,8 +50,9 @@ The cases are the following.
   ambient group is.
 
 These cases are instances of one theorem, for a smooth normal subgroup `N` of `B` in place of
-`R_u(B)`, such that the identity component of `B ⧸ N` is reductive. In the last case `N = U(λ)`,
-which can be smaller than `R_u(P(λ))`.
+`R_u(B)`, such that the identity component of `B ⧸ N` is reductive. In the last case `N = U(λ)`.
+This is `R_u(P(λ))`, by `BialgHom.unipotentRadical_parabolicDefiningHopfIdeal_eq_iff`: the unipotent
+radical of `Z(λ)` is trivial, because that of its identity component is.
 
 In characteristic `p > 0` the equality fails for some closed subgroups that are not smooth. Let `B`
 be the subgroup of `GL₂` of matrices whose lower left entry `c` satisfies `c ^ p = 0`. Then `B(F)`

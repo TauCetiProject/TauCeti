@@ -127,6 +127,7 @@ theorem map_unipotentRadicalPoints_weightParabolicDefiningHopfIdeal
   rw [Subgroup.mem_map_equiv, MulEquiv.symm_apply_apply, HopfIdeal.unipotentRadicalPoints,
     unipotentRadical_weightParabolicDefiningHopfIdeal, mem_unitriangularSubgroup,
     Matrix.blockUnitriangular_iff_forall_le]
+  simp only [Function.comp_apply, toDual_le_toDual]
   exact mem_weightUnipotentDefiningPointsSubgroup_iff k w g
 
 end

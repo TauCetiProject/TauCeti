@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Connected.GroupScheme
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Adjoint.UnipotentRadical
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.NumberTheory.LocalField.Haar.DynamicParabolicModulus
 public import TauCeti.Topology.Algebra.PointTopology.HopfIdeal
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Radical
+import TauCeti.Algebra.AlgebraicGroup.Reductive.IdentityComponent
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Reductive.Basic
 import TauCeti.Topology.Algebra.PointTopology.Smooth.Group.Modulus
 
@@ -47,8 +49,9 @@ The character is the modulus character `Subgroup.modulusChar` of the subgroup `R
 * `TauCeti.HopfIdeal.unipotentRadicalModulusChar_eq_one_of_mem`: the character is trivial on
   `R_u(B)(F)`.
 * `TauCeti.HopfIdeal.unipotentRadicalModulusChar_eq_one_of_unipotentRadicalPoints_eq_bot` and
-  `TauCeti.HopfIdeal.unipotentRadicalModulusChar_eq_one_of_reductive`: the character is trivial if
-  `R_u(B)(F)` is, in particular if `B` is reductive.
+  `TauCeti.HopfIdeal.unipotentRadicalModulusChar_eq_one_of_reductive_identityComponent`: the
+  character is trivial if `R_u(B)(F)` is, in particular if the identity component of `B` is
+  reductive.
 * `TauCeti.HopfIdeal.isSmoothCharacter_unipotentRadicalModulusChar`: the character is smooth.
 * `TauCeti.HopfIdeal.sq_unipotentRadicalModulusChar_of_sq_eq`: the character for a square root of
   `q` is a square root of `δ_B`.
@@ -148,12 +151,17 @@ theorem unipotentRadicalModulusChar_eq_one_of_unipotentRadicalPoints_eq_bot
   have : Subsingleton B.unipotentRadicalPoints := by rw [h]; infer_instance
   rw [unipotentRadicalModulusChar_def, Subgroup.modulusChar_eq_one_of_compactSpace]
 
-/-- The modulus character of a reductive closed subgroup is trivial. -/
-theorem unipotentRadicalModulusChar_eq_one_of_reductive
-    (hB : reductiveCommHopfAlgProperty F (FiniteTypeCommHopfAlgCat.quotient G B)) (u : Aˣ) :
+/-- The modulus character of a closed subgroup with reductive identity component is trivial. If the
+subgroup itself is reductive, so is its identity component, by
+`TauCeti.reductiveCommHopfAlgProperty.identityComponent`. -/
+theorem unipotentRadicalModulusChar_eq_one_of_reductive_identityComponent
+    (hB : reductiveCommHopfAlgProperty F (FiniteTypeCommHopfAlgCat.identityComponent
+      (FiniteTypeCommHopfAlgCat.quotient G B))) (u : Aˣ) :
     B.unipotentRadicalModulusChar u = 1 :=
   B.unipotentRadicalModulusChar_eq_one_of_unipotentRadicalPoints_eq_bot
-    (unipotentRadicalPoints_eq_bot hB.unipotentRadicalDefiningIdeal_eq_augmentation) u
+    (unipotentRadicalPoints_eq_bot <|
+      FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal_eq_augmentation_of_identityComponent
+        hB.unipotentRadicalDefiningIdeal_eq_augmentation) u
 
 /-- **The modulus character of a closed subgroup is smooth**: its kernel is open. -/
 theorem isSmoothCharacter_unipotentRadicalModulusChar (u : Aˣ) :
@@ -230,7 +238,8 @@ open TauCeti
 
 /-- **The modulus character of the parabolic subgroup of a cocharacter.** Let `λ` be a cocharacter
 of an affine group of finite type over `F` such that `U(λ)` is smooth and the unipotent radical of
-the centralizer `Z(λ)` is trivial, for instance because the group is smooth and `Z(λ)` is reductive.
+the centralizer `Z(λ)` is trivial, for instance because the group is smooth and the identity
+component of `Z(λ)` is reductive.
 Then the modulus character of `P(λ)`, which is defined by conjugation on `U(λ)(F)`, is the modulus
 character of the closed subgroup `P(λ)`. -/
 theorem BialgHom.unipotentRadicalModulusChar_apply_eq_parabolicModulusChar {F : Type u} [Field F]
