@@ -36,6 +36,8 @@ of a mixture of i.i.d. laws on a compact box.
 * `Measure.ext_of_forall_integral_monomial_eq` — the compact-subtype form.
 * `Measure.ext_of_forall_integral_monomial_eq_of_support` — the ambient form on `ι → ℝ`, for
   measures supported on a common compact set.
+* `Measure.ext_of_forall_integral_monomial_mul_pow_eq_of_support` — the same on a product
+  `(ι → ℝ) × ℝ`, with the monomials `(∏ i, x i ^ n i) * y ^ k`.
 * `Measure.ext_of_forall_integral_pow_eq_of_support` — the univariate form on `ℝ`: two finite
   measures supported on a common compact set and with the same moments `∫ xⁿ` are equal.
 * `Measure.ext_of_forall_lt_card_integral_pow_eq_of_support` — on an `RCLike` field, two finite
@@ -151,6 +153,33 @@ theorem Measure.ext_of_forall_integral_monomial_eq_of_support [Fintype ι] (hK :
   have hmap := congrArg (Measure.map (Subtype.val : K → (ι → ℝ)))
     (Measure.ext_of_forall_integral_monomial_eq hmom')
   rwa [map_comap_subtypeVal hKm, map_comap_subtypeVal hKm, hμr, hνr] at hmap
+
+/-- Moment determinacy on a compact subset of the product `(ι → ℝ) × ℝ`: a finite measure carried by
+such a set is determined by the integrals of `(∏ i, x i ^ n i) * y ^ k`. -/
+theorem Measure.ext_of_forall_integral_monomial_mul_pow_eq_of_support [Fintype ι]
+    {K : Set ((ι → ℝ) × ℝ)} (hK : IsCompact K) {μ ν : Measure ((ι → ℝ) × ℝ)} [IsFiniteMeasure μ]
+    [IsFiniteMeasure ν] (hμ : μ Kᶜ = 0) (hν : ν Kᶜ = 0)
+    (hmom : ∀ (n : ι → ℕ) (k : ℕ),
+      ∫ x, (∏ i, x.1 i ^ n i) * x.2 ^ k ∂μ = ∫ x, (∏ i, x.1 i ^ n i) * x.2 ^ k ∂ν) :
+    μ = ν := by
+  let e : (ι → ℝ) × ℝ → Option ι → ℝ := fun x o ↦ o.elim x.2 x.1
+  have he : Continuous e :=
+    continuous_pi fun o ↦ by cases o <;> simp only [e, Option.elim] <;> fun_prop
+  have hsupp {ρ : Measure ((ι → ℝ) × ℝ)} (hρ : ρ Kᶜ = 0) : ρ.map e (e '' K)ᶜ = 0 := by
+    rw [Measure.map_apply he.measurable (hK.image he).measurableSet.compl]
+    exact measure_mono_null (t := Kᶜ) (fun x hx hxK ↦ hx (mem_image_of_mem e hxK)) hρ
+  have key : μ.map e = ν.map e := by
+    refine Measure.ext_of_forall_integral_monomial_eq_of_support (hK.image he) (hsupp hμ)
+      (hsupp hν) fun n ↦ ?_
+    have hmon : Continuous fun y : Option ι → ℝ ↦ ∏ o, y o ^ n o := by fun_prop
+    rw [integral_map he.aemeasurable hmon.aestronglyMeasurable,
+      integral_map he.aemeasurable hmon.aestronglyMeasurable]
+    simpa [e, Fintype.prod_option, mul_comm] using hmom (fun i ↦ n (some i)) (n none)
+  have hinv {ρ : Measure ((ι → ℝ) × ℝ)} :
+      (ρ.map e).map (fun y ↦ (fun i ↦ y (some i), y none)) = ρ := by
+    rw [Measure.map_map (by fun_prop) he.measurable]
+    simp [e, Function.comp_def]
+  rw [← hinv (ρ := μ), key, hinv]
 
 /-- **Univariate moment determinacy on a compact set.** Two finite Borel measures on `ℝ` that are
 both supported on a common compact set `K` and have the same moments `∫ xⁿ` are equal.
