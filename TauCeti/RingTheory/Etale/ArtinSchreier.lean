@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Etale.FiniteEtaleSplit.Basic
 public import TauCeti.RingTheory.Etale.SimultaneousRoots
 import TauCeti.Algebra.Polynomial.Monic
+import TauCeti.FieldTheory.Separable.Comp
 
 /-!
 # Simultaneous Artin–Schreier equations
@@ -55,9 +56,7 @@ theorem exists_faithfullyFlat_finite_etale_forall_pow_sub_self_eq {R : Type u} [
   have hq : 1 < q := by omega
   let f := fun i ↦ X ^ q - X - C (b i)
   have hm (i : ι) : (f i).Monic := monic_X_pow_sub_X_sub_C (b i) hq
-  have hs (i : ι) : (f i).Separable := by
-    simpa [f, sub_eq_add_neg] using
-      separable_C_mul_X_pow_add_C_mul_X_add_C (1 : R) (-1) (-b i) hc isUnit_one.neg
+  have hs (i : ι) : (f i).Separable := separable_X_pow_sub_X_sub_C hc (b i)
   have hd (i : ι) : 0 < (f i).natDegree := by
     rw [natDegree_sub_C, natDegree_X_pow_sub_X hq]
     exact Nat.zero_lt_of_lt hq

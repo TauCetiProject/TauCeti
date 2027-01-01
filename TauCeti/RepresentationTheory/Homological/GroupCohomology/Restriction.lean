@@ -26,10 +26,21 @@ composite `Rep.res (K.subgroupOf H).subtype (Rep.res H.subtype M)` and the singl
 comparison morphism between them is built from
 `Subgroup.subtype_comp_subgroupOfEquivOfLe` and `Rep.isIntertwiningMap_res_res`.
 
+A subgroup `T` of `H` can also be regarded as the subgroup `T.map H.subtype` of `G`. The two groups
+are isomorphic, and this gives an isomorphism between their cohomology groups, which identifies the
+restriction from `G` in two steps with the restriction in one step.
+
+## Main definitions
+
+* `TauCeti.groupCohomology.resMapSubtypeIso`: the cohomology of a subgroup `T` of `H ≤ G` is the
+  same whether `T` is regarded as a subgroup of `H` or of `G`.
+
 ## Main results
 
 * `TauCeti.groupCohomology.map_subgroupOf_trans`: restriction along a tower of subgroups is
   transitive, in every degree `n` for `n : ℕ`.
+* `TauCeti.groupCohomology.map_subtype_comp_resMapSubtypeIso_hom`: under `resMapSubtypeIso`,
+  restriction to `H` and then to `T` is restriction to `T.map H.subtype`.
 
 ## References
 
@@ -102,5 +113,53 @@ theorem map_subgroupOf_trans {K H : Subgroup G} (hKH : K ≤ H) (n : ℕ) :
     ext x
     simp
   exact map_congr hg (by ext x; simp) n
+
+section MapSubtype
+
+variable {H : Subgroup G} (T : Subgroup H) (n : ℕ)
+
+/-- For a subgroup `T` of a subgroup `H` of `G`, the cohomology of `T` with values in a
+representation of `G` does not depend on whether `T` is regarded as a subgroup of `H` or of `G`. -/
+def resMapSubtypeIso :
+    groupCohomology (Rep.res T.subtype (Rep.res H.subtype M)) n ≅
+      groupCohomology (Rep.res (T.map H.subtype).subtype M) n :=
+  mapIso (T.equivMapOfInjective H.subtype H.subtype_injective) (LinearEquiv.refl R M)
+    (fun t ↦ by ext x; simp) n
+
+/-- `resMapSubtypeIso` is the isomorphism `groupCohomology.mapIso` along the isomorphism of `T` with
+its image in `G` and the identity of `M`. -/
+theorem resMapSubtypeIso_def :
+    resMapSubtypeIso M T n =
+      mapIso (B := Rep.res T.subtype (Rep.res H.subtype M))
+        (A := Rep.res (T.map H.subtype).subtype M)
+        (T.equivMapOfInjective H.subtype H.subtype_injective) (LinearEquiv.refl R M)
+        (fun t ↦ by ext x; simp) n :=
+  (rfl)
+
+/-- **Restriction in two steps**: under `resMapSubtypeIso`, restriction from `G` to `H` and then to
+a subgroup `T` of `H` is restriction to the image of `T` in `G`. -/
+@[reassoc (attr := simp)]
+theorem map_subtype_comp_resMapSubtypeIso_hom :
+    map H.subtype (𝟙 (Rep.res H.subtype M)) n ≫
+        map T.subtype (𝟙 (Rep.res T.subtype (Rep.res H.subtype M))) n ≫
+          (resMapSubtypeIso M T n).hom =
+      map (T.map H.subtype).subtype (𝟙 (Rep.res (T.map H.subtype).subtype M)) n := by
+  rw [resMapSubtypeIso_def, mapIso_hom, ← Category.assoc, ← map_comp, ← map_comp]
+  refine map_congr (MonoidHom.ext fun x ↦ ?_) (by ext x; simp) n
+  obtain ⟨t, rfl⟩ := (T.equivMapOfInjective H.subtype H.subtype_injective).surjective x
+  simp
+
+/-- `resMapSubtypeIso` is natural in the representation. -/
+@[reassoc]
+theorem map_comp_resMapSubtypeIso_hom {M N : Rep.{u} R G} (φ : M ⟶ N) :
+    map (MonoidHom.id T) ((Rep.resFunctor T.subtype).map ((Rep.resFunctor H.subtype).map φ)) n ≫
+        (resMapSubtypeIso N T n).hom =
+      (resMapSubtypeIso M T n).hom ≫
+        map (MonoidHom.id (T.map H.subtype))
+          ((Rep.resFunctor (T.map H.subtype).subtype).map φ) n := by
+  rw [resMapSubtypeIso_def, resMapSubtypeIso_def, mapIso_hom, mapIso_hom, ← map_comp, ← map_comp]
+  exact map_congr rfl (by ext x; simp) n
+
+end MapSubtype
 
 end TauCeti.groupCohomology

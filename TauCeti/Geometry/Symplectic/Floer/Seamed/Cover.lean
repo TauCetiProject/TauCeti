@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.PathComponent
 public import TauCeti.AlgebraicTopology.Singular.MappingTorus.Seamed.TorusClass
 public import TauCeti.AlgebraicTopology.UniversalCover.Classification.AdditiveKer
-public import TauCeti.AlgebraicTopology.UniversalCover.Map
+public import TauCeti.AlgebraicTopology.UniversalCover.Map.Basic
 
 /-!
 # The reference-cylinder cover of a space of seamed paths

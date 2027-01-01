@@ -81,9 +81,11 @@ and so it is for every gauge transformation with central values
 **Action on tensorial forms.** The pullback `Φ_u^* η` of a tensorial form of type `Ad` is
 tensorial (`TauCeti.PrincipalBundle.IsAdTensorialForm.mpullback_gaugeMap`): `Φ_u` covers the
 identity of `B`, so it maps vertical vectors to vertical vectors, and it commutes with the right
-action. This gives the linear map `TauCeti.PrincipalBundle.gaugePullback u`, again a right action,
-and a linear automorphism `TauCeti.PrincipalBundle.gaugePullbackEquiv u` with inverse the pullback
-by `u⁻¹`. Since `π ∘ Φ_u = π`, it commutes with products by forms on the base,
+action. At each point it is the adjoint action, `(Φ_u^* η)_x = Ad(u(x)⁻¹) η_x`
+(`TauCeti.PrincipalBundle.IsAdTensorialForm.mpullback_gaugeMap_apply`). This gives the linear
+map `TauCeti.PrincipalBundle.gaugePullback u`, again a right action, and a linear automorphism
+`TauCeti.PrincipalBundle.gaugePullbackEquiv u` with inverse the pullback by `u⁻¹`. Since
+`π ∘ Φ_u = π`, it commutes with products by forms on the base,
 `Φ_u^* ((π^* c) ξ) = (π^* c) Φ_u^* ξ` (`TauCeti.PrincipalBundle.gaugePullback_baseFormSMul`).
 
 This is the pullback action, a right action. Applied to `u⁻¹`, these formulas describe the left
@@ -906,6 +908,17 @@ theorem mpullback_gaugeMap (hη : IsAdTensorialForm η) {u : ManifoldTotalSpace 
         (contMDiff_const_smul (op g)), hη.mpullback_op_smul,
       SmoothForm.mpullback_mapCoeff (F := EG) (G := EG)
         (Lie.adjointContinuousLinearMap (I := IG) g⁻¹)]
+
+/-- **Gauge transformations act on tensorial forms by the adjoint action.** For a tensorial form
+`η` of type `Ad` and a smooth gauge function `u`, `(Φ_u^* η)_x (v) = Ad(u(x)⁻¹) (η_x (v))`. -/
+theorem mpullback_gaugeMap_apply (hη : IsAdTensorialForm η) {u : ManifoldTotalSpace G P → G}
+    (hu : ContMDiff (IB.prod IG) IG ∞ u) (x : ManifoldTotalSpace G P)
+    (v : Fin k → TangentSpace (IB.prod IG) x) :
+    (SmoothForm.mpullback (gaugeMap u) (contMDiff_gaugeMap hu) η).val x v =
+      Lie.adjointContinuousLinearMap (I := IG) (u x)⁻¹ (η.val x v) := by
+  rw [SmoothForm.mpullback_apply]
+  exact hη.apply_eq_adjointContinuousLinearMap_apply (u x) (gaugeMap_apply u x).symm v _ fun i ↦
+    mfderiv_proj_mfderiv_gaugeMap ((contMDiff_gaugeMap hu).mdifferentiableAt (by simp)) (v i)
 
 end IsAdTensorialForm
 

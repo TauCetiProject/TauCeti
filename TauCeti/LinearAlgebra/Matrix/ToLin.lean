@@ -96,9 +96,11 @@ computation every matrix model of a Lie algebra performs on its root vectors.
   `Matrix.toLin_bijective_iff`, and `Matrix.toLin_bijective_iff_isUnit_det`: for bases of two
   modules indexed by the same finite type, the representing matrix (and, over a commutative ring,
   its determinant) is a unit if and only if the linear map is bijective.
-* `Matrix.mulVecLin_comp_mulVecLin_eq_iff` and `Matrix.mulVecLin_pow_comp_mulVecLin_eq_smul_iff`:
-  the matrix equations `M J = K A` and `M ^ k J = ε K` are the equations between the corresponding
-  linear maps.
+* `Matrix.mulVecLin_comp_mulVecLin_eq_iff`, `Matrix.mulVecLin_pow_comp_mulVecLin_eq_smul_iff`,
+  `Matrix.mulVecLin_sub_smul_one_mul_eq_zero`: the matrix equations `M J = K A`,
+  `M ^ k J = ε K`, and `(M - ρ₁ • 1) * (M - ρ₂ • 1) = 0` transport to the corresponding
+  linear maps; for the resulting eigenspace-dimension and trace formulas over a field when
+  `ρ₁ ≠ ρ₂`, see `TauCeti/LinearAlgebra/Eigenspace/Matrix.lean`.
 * `Matrix.toLin_apply_fin_two`: for bases indexed by `Fin 2`, the linear map of a matrix acts on
   coordinates by the matrix.
 * `LinearEquiv.map_toMatrix_mul_map_toMatrix_symm`: even after applying a ring homomorphism to
@@ -679,6 +681,14 @@ theorem mulVecLin_pow_comp_mulVecLin_eq_smul_iff {R m n : Type*} [CommSemiring R
     (M.mulVecLin ^ k) ∘ₗ J.mulVecLin = ε • K.mulVecLin ↔ M ^ k * J = ε • K := by
   have hsmul : ε • K.mulVecLin = (ε • K).mulVecLin := (map_smul (mulVecBilin R R) ε K).symm
   rw [← mulVecLin_pow, ← mulVecLin_mul, hsmul, mulVecLin_inj]
+
+/-- A split quadratic relation `(M - ρ₁ • 1) * (M - ρ₂ • 1) = 0` on a square matrix lifts to its
+linear endomorphism `Matrix.mulVecLin`. -/
+theorem mulVecLin_sub_smul_one_mul_eq_zero {R n : Type*} [CommRing R] [Fintype n]
+    [DecidableEq n] {M : Matrix n n R} {ρ₁ ρ₂ : R}
+    (h : (M - ρ₁ • 1) * (M - ρ₂ • 1) = 0) :
+    (M.mulVecLin - ρ₁ • 1) * (M.mulVecLin - ρ₂ • 1) = 0 := by
+  simpa [Module.End.one_eq_id, Module.End.mul_eq_comp] using congr(mulVecLin $h)
 
 /-- For bases `v` and `b` indexed by `Fin 2`, the linear map with matrix `A` sends the vector with
 coordinates `(x, y)` in `v` to the vector with coordinates `A (x, y)` in `b`. -/

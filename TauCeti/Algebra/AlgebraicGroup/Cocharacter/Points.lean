@@ -25,7 +25,10 @@ import TauCeti.LinearAlgebra.Submodule.EqOn
 
 Let `l` be a cocharacter of an affine monoid over a commutative semiring. Its generic point
 `l(T)` acts on the weight space of weight `n` by multiplication by `Tⁿ`
-(`BialgHom.endOfPoint_genericPoint_tmul_of_mem_cocharacterWeightSpace`). On an arbitrary
+(`BialgHom.endOfPoint_genericPoint_tmul_of_mem_cocharacterWeightSpace`). Conversely, over a domain,
+a vector `v` whose line is stable under `l(T)`, and on which some functional does not vanish, is a
+weight vector
+(`BialgHom.exists_mem_cocharacterWeightSpace_of_endOfPoint_genericPoint_eq`). On an arbitrary
 vector, taking the coefficient of `Tʲ` after applying `l(T)` to `a Tᵏ ⊗ v` gives
 `a ⊗ pⱼ₋ₖ(v)`, where `pⱼ₋ₖ` is the weight projection
 (`BialgHom.rTensor_coeff_endOfPoint_genericPoint_tmul`).
@@ -39,7 +42,9 @@ finite representation, and the coordinate ring is projective over the base, then
 weights is trivial (`BialgHom.eq_trivialCocharacter_of_forall_cocharacterWeightSpace_eq_bot`).
 
 The opposite cocharacter `l⁻¹` has the same weight spaces with the opposite weights
-(`BialgHom.cocharacterWeightSpace_oppositeCocharacter`).
+(`BialgHom.cocharacterWeightSpace_oppositeCocharacter`), and hence the same weight projections
+(`BialgHom.cocharacterWeightProj_oppositeCocharacter`). A nonzero vector has a highest weight
+(`BialgHom.exists_cocharacterWeightProj_ne_zero_and_forall_gt`).
 
 The generic point `l(T⁻¹)` of the opposite cocharacter acts on a vector of weight `n` by
 multiplication by `T⁻ⁿ`
@@ -59,7 +64,9 @@ vector of weight `n` by applying `l(T) g` after multiplication by `T⁻ⁿ`
 The coefficient formula then computes the action of conjugation on each weight component.
 The value `l(s)` at a unit `s` of an algebra acts on a vector of weight `m` by `s ^ m`
 (`BialgHom.endOfPoint_pointsHom_tmul_of_mem_cocharacterWeightSpace`, and
-`BialgHom.basePointsRepresentation_pointsHom_of_mem_cocharacterWeightSpace` over the base). If `s`
+`BialgHom.basePointsRepresentation_pointsHom_of_mem_cocharacterWeightSpace` over the base), so it
+multiplies a functional of the component of weight `m` by `s ^ m`
+(`BialgHom.baseChange_comp_cocharacterWeightProj_endOfPoint_pointsHom`). If `s`
 has infinite order in a domain, the weight space of weight `m` on a torsion-free representation is
 the whole eigenspace of `l(s)` for `s ^ m`
 (`BialgHom.cocharacterWeightSpace_eq_eigenspace_pointsHom`). So
@@ -76,6 +83,12 @@ formula for these coefficients gives one for the component
 (`BialgHom.baseChange_cocharacterWeightProj_endOfPoint_of_coeff_conjugate_eq`). Pairing with a
 functional gives the coefficients of the conjugate on a matrix coefficient of `v`
 (`BialgHom.coeff_conjugate_matrixCoefficient_of_mem_cocharacterWeightSpace`).
+
+On the coordinate ring of the group, right translation by `l(T)` multiplies a function of weight `n`
+by `Tⁿ` (`BialgHom.mul_genericPoint_ofConv_of_mem_cocharacterWeightSpace`). Comparing the lowest
+weights shows that for a polynomial family `F(T)` of points, a function that vanishes at `F(T) l(T)`
+is zero as soon as `F(0)` has this property
+(`BialgHom.ofPolyPoint_mul_genericPoint_ofConv_injective`).
 -/
 
 public section
@@ -104,6 +117,37 @@ theorem cocharacterWeightSpace_oppositeCocharacter {R H : Type*} [CommSemiring R
     simp
   refine le_antisymm ?_ (by simpa using hle l (-n))
   simpa using hle l.oppositeCocharacter n
+
+/-- The projection onto weight `n` for the opposite cocharacter is the projection onto weight `-n`
+for the original one. -/
+@[simp]
+theorem cocharacterWeightProj_oppositeCocharacter {R H : Type*} [CommSemiring R] [Semiring H]
+    [Bialgebra R H] (l : H →ₐc[R] LaurentPolynomial R) (V : Type*) [AddCommMonoid V] [Module R V]
+    [Comodule R H V] (n : ℤ) :
+    l.oppositeCocharacter.cocharacterWeightProj V n = l.cocharacterWeightProj V (-n) := by
+  ext v
+  have hv : v ∈ ⨆ i, l.cocharacterWeightSpace V i := by simp
+  induction hv using Submodule.iSup_induction' with
+  | mem i v hv =>
+    have hv' : v ∈ l.oppositeCocharacter.cocharacterWeightSpace V (-i) := by simpa using hv
+    by_cases h : n = -i
+    · subst h
+      rw [cocharacterWeightProj_of_mem _ hv', neg_neg, cocharacterWeightProj_of_mem _ hv]
+    · rw [cocharacterWeightProj_of_mem_of_ne _ h hv',
+        cocharacterWeightProj_of_mem_of_ne _ (by lia) hv]
+  | zero => simp
+  | add v w _ _ hv hw => rw [map_add, map_add, hv, hw]
+
+/-- **A nonzero vector has a highest weight**: a weight `n` at which its component is nonzero, such
+that its components of weights above `n` vanish. -/
+theorem exists_cocharacterWeightProj_ne_zero_and_forall_gt {R H : Type*} [CommSemiring R]
+    [Semiring H] [Bialgebra R H] (l : H →ₐc[R] LaurentPolynomial R) {V : Type*} [AddCommMonoid V]
+    [Module R V] [Comodule R H V] {v : V} (hv : v ≠ 0) :
+    ∃ n, l.cocharacterWeightProj V n v ≠ 0 ∧ ∀ i > n, l.cocharacterWeightProj V i v = 0 := by
+  obtain ⟨n, hn, hmem⟩ :=
+    l.oppositeCocharacter.exists_cocharacterWeightProj_ne_zero_and_mem_weightFiltration hv
+  refine ⟨-n, by simpa using hn, fun i hi ↦ ?_⟩
+  simpa using l.oppositeCocharacter.mem_weightFiltration_iff.mp hmem (-i) (by lia)
 
 /-- Every vector has weight `0` for the trivial cocharacter. -/
 @[simp]
@@ -135,6 +179,28 @@ theorem endOfPoint_pointsHom_tmul_of_mem_cocharacterWeightSpace
       (a * ((s ^ m : Aˣ) : A)) ⊗ₜ[R] v := by
   rw [pointsHom_apply, BialgHom.mapDomain_apply, ofConv_toConv, ofConv_toConv,
     l.endOfPoint_tmul_of_mem_cocharacterWeightSpace _ a hv, laurentEval_T]
+
+/-- A functional that factors through the projection onto weight `n` is multiplied by `s ^ n` under
+the action of the value `l(s)` at a unit `s`. -/
+theorem baseChange_comp_cocharacterWeightProj_endOfPoint_pointsHom
+    (l : H →ₐc[R] LaurentPolynomial R) {A : Type*} [CommSemiring A] [Algebra R A]
+    (φ : Module.Dual R V) (n : ℤ) (s : Aˣ) (x : A ⊗[R] V) :
+    Module.Dual.baseChange A (φ ∘ₗ l.cocharacterWeightProj V n)
+        (Comodule.endOfPoint V (pointsHom A l s).ofConv x) =
+      ((s ^ n : Aˣ) : A) * Module.Dual.baseChange A (φ ∘ₗ l.cocharacterWeightProj V n) x := by
+  induction x with
+  | add x y hx hy => simp only [map_add, mul_add, hx, hy]
+  | tmul a v =>
+    have hv : v ∈ ⨆ i, l.cocharacterWeightSpace V i := by simp
+    induction hv using Submodule.iSup_induction' with
+    | mem i v hv =>
+      rw [l.endOfPoint_pointsHom_tmul_of_mem_cocharacterWeightSpace _ _ hv]
+      by_cases h : n = i
+      · subst h
+        simp [mul_comm]
+      · simp [cocharacterWeightProj_of_mem_of_ne _ h hv]
+    | zero => simp
+    | add v w _ _ hv hw => simp only [TensorProduct.tmul_add, map_add, mul_add, hv, hw]
 
 /-- If every weight vector for `l` has the same weight for `l'`, the two cocharacters
 act identically on scalar extensions of the comodule, at every unit of the new algebra. -/
@@ -356,6 +422,27 @@ theorem endOfPoint_evalZeroPoint_tmul_of_mem_cocharacterWeightSpace
   rw [Comodule.endOfPoint_tmul, ← hzero, ← Comodule.endOfPoint_tmul, hF,
     l.rTensor_coeff_endOfPoint_genericPoint_mul_oppositeCocharacter_tmul l' a hv, add_zero]
 
+/-- **A vector spanning a line stable under a cocharacter is a weight vector**, over a domain and
+for a vector on which some functional does not vanish. -/
+theorem exists_mem_cocharacterWeightSpace_of_endOfPoint_genericPoint_eq [IsDomain R]
+    (l : H →ₐc[R] LaurentPolynomial R) {v : V} {φ : Module.Dual R V} (hφ : φ v ≠ 0)
+    {c : LaurentPolynomial R}
+    (hc : Comodule.endOfPoint V (genericPoint R l).ofConv (1 ⊗ₜ v) = c ⊗ₜ v) :
+    ∃ n, v ∈ l.cocharacterWeightSpace V n := by
+  have hproj (n : ℤ) : l.cocharacterWeightProj V n v = c.coeff n • v := by
+    have h := l.rTensor_coeff_endOfPoint_genericPoint_tmul (1 : R) 0 n v
+    rw [map_one, LaurentPolynomial.T_zero, mul_one, hc] at h
+    simpa using (congrArg (TensorProduct.lid R V) h).symm
+  -- A nonzero component `cₙ v` is fixed by the projection, so `cₙ² = cₙ` and `cₙ = 1`.
+  obtain ⟨n, hn, -⟩ := l.exists_cocharacterWeightProj_ne_zero_and_mem_weightFiltration
+    (v := v) (by rintro rfl; simp at hφ)
+  have hn0 : c.coeff n ≠ 0 := fun h ↦ hn (by rw [hproj, h, zero_smul])
+  have h := congrArg φ (l.cocharacterWeightProj_cocharacterWeightProj_self n v)
+  simp only [hproj, map_smul, smul_eq_mul] at h
+  have h1 : c.coeff n = 1 :=
+    mul_right_cancel₀ hφ ((mul_left_cancel₀ hn0 h).trans (one_mul _).symm)
+  exact ⟨n, by simpa [hproj, h1] using l.cocharacterWeightProj_mem n v⟩
+
 end GenericPoint
 
 section Conjugate
@@ -508,6 +595,52 @@ theorem coeff_conjugate_matrixCoefficient_of_mem_cocharacterWeightSpace
   | add x y hx hy => simp only [map_add, AddMonoidAlgebra.coeff_add, add_apply, hx, hy]
 
 end CoeffConjugate
+
+section RightTranslate
+
+variable {R H A : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+
+/-- **Right translation by the generic point on weight vectors of the coordinate ring.** A function
+`h` of weight `n` for right translation satisfies `h(g l(T)) = h(g) Tⁿ`. -/
+theorem mul_genericPoint_ofConv_of_mem_cocharacterWeightSpace [Semiring H] [Bialgebra R H]
+    (l : H →ₐc[R] LaurentPolynomial R) (g : WithConv (H →ₐ[R] LaurentPolynomial A)) {n : ℤ} {h : H}
+    (hh : h ∈ l.cocharacterWeightSpace H n) :
+    (g * genericPoint A l).ofConv h = g.ofConv h * LaurentPolynomial.T n := by
+  have hc := l.mem_cocharacterWeightSpace.mp hh
+  rw [Comodule.instSelf_coact, l.toCoalgHom_toLinearMap_eq_toAlgHom_toLinearMap,
+    ← LinearMap.lTensor_def] at hc
+  rw [← toConv_ofConv g, ← toConv_ofConv (genericPoint A l), genericPoint_ofConv,
+    AlgHom.convMul_toConv_comp_apply, hc]
+  simp
+
+/-- **Dominance can be checked at the limit.** Let `F` be a polynomial family of points of `G`. If a
+function on `G` is determined by its value at `F(0)`, then it is determined by its value at
+`F(T) l(T)`. -/
+theorem ofPolyPoint_mul_genericPoint_ofConv_injective [Ring H] [Bialgebra R H]
+    (l : H →ₐc[R] LaurentPolynomial R) {F : WithConv (H →ₐ[R] Polynomial A)}
+    (hF : Function.Injective (evalZeroPoint A F).ofConv) :
+    Function.Injective (ofPolyPoint A F * genericPoint A l).ofConv := by
+  refine (injective_iff_map_eq_zero _).mpr fun h h0 ↦ by_contra fun hh ↦ ?_
+  -- For the lowest weight `n` of `h`, the coefficient of `Tⁿ` is the value at `F(0)` of the
+  -- component of weight `n`.
+  obtain ⟨n, hne, hfil⟩ := l.exists_cocharacterWeightProj_ne_zero_and_mem_weightFiltration hh
+  obtain ⟨s, hs, hn⟩ := ((l.eventually_sum_cocharacterWeightProj h).and
+    (Filter.eventually_finset_mem_atTop n)).exists
+  refine hne ((injective_iff_map_eq_zero _).mp hF _ ?_)
+  have hc := congrArg (·.coeff n) h0
+  rw [← hs, map_sum] at hc
+  simp only [l.mul_genericPoint_ofConv_of_mem_cocharacterWeightSpace _
+    (l.cocharacterWeightProj_mem _ h)] at hc
+  rw [AddMonoidAlgebra.coeff_sum, sum_apply, Finset.sum_eq_single_of_mem n hn] at hc
+  · rw [← coeff_zero_ofPolyPoint_ofConv_apply]
+    simpa using hc
+  · intro m _ hmn
+    rcases hmn.lt_or_gt with hlt | hgt
+    · simp [l.mem_weightFiltration_iff.mp hfil m hlt]
+    · rw [LaurentPolynomial.coeff_mul_T]
+      exact exists_ofPolyPoint_eq_iff.mp ⟨F, rfl⟩ _ _ (by omega)
+
+end RightTranslate
 
 end BialgHom
 

@@ -136,9 +136,8 @@ private lemma reflect_sum_eq_neg [M.Finite] [M.Loopless] (P : Matroid α → ℤ
       rw [reflect_sum]
       refine sum_congr rfl fun F hF ↦ ?_
       have hF' := (mem_Ioc.1 hF).1
-      have hrk : M.eRank.toNat = (M.eRk F).toNat + (M ／ (F : Set α)).eRank.toNat := by
-        rw [← eRank_contract_add_eRk M F, ENat.toNat_add ((eRank_ne_top_iff _).2 inferInstance)
-          (eRk_ne_top_iff.2 (M.isRkFinite_set _)), add_comm]
+      have hrk : M.eRank.toNat = (M.eRk F).toNat + (M ／ (F : Set α)).eRank.toNat :=
+        (toNat_eRank_contract_add_toNat_eRk (M := M) (F : Set α)).symm.trans (add_comm _ _)
       have hd : (χ ⊥ F).natDegree ≤ (M.eRk F).toNat := by
         rw [hχ, ← eRank_restrict]
         exact natDegree_characteristicPolynomial_le _
@@ -182,7 +181,7 @@ theorem isKL_kazhdanLusztigPolynomial :
     obtain hr | hr := eq_zero_or_pos M.eRank
     · have hone : M.kazhdanLusztigPolynomial = 1 := by
         rw [kazhdanLusztigPolynomial, dite_eq_left hfin, ite_eq_left hr]
-      have htop : (⊤ : M.Flat) = ⊥ := by rw [← Flat.eRk_eq_zero_iff, Flat.coe_top, eRk_ground, hr]
+      have htop : (⊤ : M.Flat) = ⊥ := (Flat.bot_eq_top_iff.2 hr).symm
       exact ⟨fun _ ↦ hone, fun h ↦ absurd hr h.ne', by simp [hone, htop, hr]⟩
     · have hd : 0 < M.eRank.toNat :=
         ENat.toNat_pos hr.ne' ((eRank_ne_top_iff _).2 inferInstance)

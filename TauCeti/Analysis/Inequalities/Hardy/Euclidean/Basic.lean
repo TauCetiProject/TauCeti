@@ -13,7 +13,6 @@ import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Integral.Hardy
 import TauCeti.MeasureTheory.Integral.Lebesgue.Rpow.RayBound
 import TauCeti.MeasureTheory.Integral.Lebesgue.Rpow.WeightedEqZero
-import TauCeti.MeasureTheory.Integral.Lebesgue.Semicontinuity
 import TauCeti.MeasureTheory.Integral.NormRpow
 
 /-!
@@ -38,10 +37,12 @@ integral diverges whenever the function is continuous and nonzero at the origin.
   best possible in an inner product space (`TauCeti.hardy_fderiv_rpow_weight_sharp`, in the
   module `TauCeti.Analysis.Inequalities.Hardy.Euclidean.Sharp`).
 * `TauCeti.hardy_fderiv_rpow_weight_lt`: for `p > 1`, `E` nontrivial and nonzero compactly
-  supported `u`, vanishing near the origin when `p > n + s`, the inequality is strict.
+  supported `u`, vanishing near the origin when `p > n + s`, the inequality is strict. For `p = 1`
+  it can be an equality, by `TauCeti.hardy_fderiv_rpow_weight_one_eq_of_antitone_norm` in the module
+  `TauCeti.Analysis.Inequalities.Hardy.Euclidean.Equality`.
 * `TauCeti.ofReal_mul_lintegral_inv_enorm_sq_mul_sq_le`: Hardy's inequality in dimension `n ≥ 3`.
 * `TauCeti.lintegral_inv_enorm_sq_mul_sq_eq_top`: `∫ |x|⁻² ζ² = ∞` in dimension at most two
-  when `ζ(0) ≠ 0`.
+  when `ζ(0) ≠ 0`, the case `m = 2` of `LowerSemicontinuousAt.lintegral_div_enorm_pow_eq_top`.
 
 ## Method
 
@@ -282,20 +283,6 @@ theorem ofReal_mul_lintegral_inv_enorm_sq_mul_sq_le (μ : Measure E) [μ.IsAddHa
     _ = _ := by rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity), hC, ENNReal.ofReal_one,
       one_mul]
 
-private theorem lintegral_inv_enorm_sq_mul_sq_eq_top_of_nontrivial
-    (μ : Measure E) [μ.IsAddHaarMeasure]
-    (hn : finrank ℝ E ≤ 2) {ζ : E → ℝ} (hζ : ContinuousAt ζ 0) (h0 : ζ 0 ≠ 0) :
-    ∫⁻ x, ‖x‖ₑ⁻¹ ^ 2 * ENNReal.ofReal (ζ x ^ 2) ∂μ = ∞ := by
-  refine LowerSemicontinuousAt.lintegral_mul_eq_top (b := (0 : E))
-    (ENNReal.continuous_ofReal.continuousAt.comp (hζ.pow 2)).lowerSemicontinuousAt
-    (ENNReal.ofReal_pos.2 (sq_pos_of_ne_zero h0)).ne' fun S hS ↦ ?_
-  have hs : (-2 : ℝ) ≤ -(finrank ℝ E : ℝ) := by
-    have : (finrank ℝ E : ℝ) ≤ 2 := by exact_mod_cast hn
-    linarith
-  have h := setLIntegral_enorm_sub_rpow_eq_top_of_mem_interior (mu := μ) hs
-    (mem_interior_iff_mem_nhds.2 hS)
-  simpa only [zero_sub, eNorm_neg, ENNReal.rpow_neg, ENNReal.rpow_two, ENNReal.inv_pow] using h
-
 omit [Nontrivial E] in
 /-- **Divergence of the inverse-square integral in dimension at most two.** If `ζ` is
 continuous at the origin with `ζ 0 ≠ 0`, then `∫ |x|⁻² ζ² = ∞` in a space of dimension
@@ -303,15 +290,8 @@ at most two. -/
 theorem lintegral_inv_enorm_sq_mul_sq_eq_top (μ : Measure E) [μ.IsAddHaarMeasure]
     (hn : finrank ℝ E ≤ 2) {ζ : E → ℝ} (hζ : ContinuousAt ζ 0) (h0 : ζ 0 ≠ 0) :
     ∫⁻ x, ‖x‖ₑ⁻¹ ^ 2 * ENNReal.ofReal (ζ x ^ 2) ∂μ = ∞ := by
-  by_cases hE : Nontrivial E
-  · exact lintegral_inv_enorm_sq_mul_sq_eq_top_of_nontrivial μ hn hζ h0
-  · have : Subsingleton E := not_nontrivial_iff_subsingleton.mp hE
-    have hpos : 0 < ENNReal.ofReal (ζ 0 ^ 2) := ENNReal.ofReal_pos.mpr (sq_pos_of_ne_zero h0)
-    have heq : ∀ x : E, ‖x‖ₑ⁻¹ ^ 2 * ENNReal.ofReal (ζ x ^ 2) = ∞ := by
-      intro x
-      rw [Subsingleton.elim x 0]
-      simp [hpos.ne']
-    simpa only [heq, lintegral_const] using
-      ENNReal.top_mul (Measure.measure_univ_ne_zero.mpr (NeZero.ne μ))
+  have h := (ENNReal.continuous_ofReal.continuousAt.comp (hζ.pow 2)).lowerSemicontinuousAt
+    |>.lintegral_div_enorm_pow_eq_top (mu := μ) (by simpa using h0) two_ne_zero hn
+  simpa only [Function.comp_apply, Pi.pow_apply, div_eq_mul_inv, ENNReal.inv_pow, mul_comm] using h
 
 end TauCeti

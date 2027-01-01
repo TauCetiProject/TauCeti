@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Unramified.Basic
 public import TauCeti.RingTheory.WittVector.Ramified.StrictLift.Map
 
 import Mathlib.FieldTheory.Finiteness
 import Mathlib.RingTheory.AdicCompletion.LocalRing
+import Mathlib.RingTheory.Unramified.LocalRing
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Finite
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.Perfect.Basic
 
@@ -28,8 +31,9 @@ lifts (`TauCeti.RamifiedWittVector.isStrictLift_ghostComponent_zero`).
 
 Unramified extensions are themselves strict lifts: a strict lift `U` over `O` of a finite extension
 `k'` of the residue field of `O` is a local ring with maximal ideal `(π)` and residue field `k'`
-(`TauCeti.IsStrictLift.isLocalRing`, `TauCeti.IsStrictLift.maximalIdeal_eq`). For the ring of
-integers `O` of a nonarchimedean local field, `U` is the ring of integers of the unramified
+(`TauCeti.IsStrictLift.isLocalRing`, `TauCeti.IsStrictLift.maximalIdeal_eq`). It is formally
+unramified over `O` if `O` is precomplete (`TauCeti.IsStrictLift.formallyUnramified`). For the ring
+of integers `O` of a nonarchimedean local field, `U` is the ring of integers of the unramified
 extension with residue field `k'`.
 
 ## Main results
@@ -41,6 +45,8 @@ extension with residue field `k'`.
   `O'` is unramified over `O`.
 * `TauCeti.IsStrictLift.isLocalRing`, `TauCeti.IsStrictLift.maximalIdeal_eq`,
   `TauCeti.IsStrictLift.natCard_residueField`: the strict lift of a field is a local ring.
+* `TauCeti.IsStrictLift.formallyUnramified`: the strict lift of a finite extension of the residue
+  field of a precomplete `O` is formally unramified over `O`.
 
 ## References
 
@@ -138,6 +144,23 @@ theorem maximalIdeal_eq (hρ : IsStrictLift π ρ) :
 theorem natCard_residueField (hρ : IsStrictLift π ρ) :
     Nat.card (ResidueField U) = Nat.card K :=
   (natCard_eq_natCard_residueField_of_surjective (f := (ρ : U →+* K)) hρ.surjective).symm
+
+omit [IsLocalRing U] in
+/-- Over a `π`-adically precomplete `O`, a strict lift along `π` of a field that is finite over `O`
+is formally unramified. The element `π` need not generate the maximal ideal of `O`, and the residue
+field of `O` is automatically finite. -/
+theorem formallyUnramified [IsPrecomplete (Ideal.span {π}) O] [Module.Finite O K]
+    (hρ : IsStrictLift π ρ) : Algebra.FormallyUnramified O U := by
+  have := hρ.moduleFinite
+  have := hρ.isLocalRing
+  -- If the residue field were infinite, `a ↦ a ^ 0` would be injective on `K`.
+  have : Finite (ResidueField O) := Nat.finite_of_card_ne_zero fun h ↦ zero_ne_one <|
+    hρ.perfectRing.bijective_frobenius.injective (a₁ := (0 : K)) (a₂ := 1) (by simp [h])
+  refine .of_map_maximalIdeal (le_antisymm (IsLocalRing.map_maximalIdeal_le_of_isMaximal
+    (maximalIdeal.isMaximal U)) ?_)
+  rw [hρ.maximalIdeal_eq, Ideal.span_singleton_le_iff_mem]
+  refine Ideal.mem_map_of_mem _ ((mem_maximalIdeal π).2 fun h ↦ ?_)
+  simpa [hρ.algebraMap_eq_zero] using h.map (algebraMap O K)
 
 end Field
 
