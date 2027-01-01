@@ -13,6 +13,7 @@ import Mathlib.Topology.MetricSpace.Pseudo.Pi
 import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Normed.Field.ProdMap
 import TauCeti.Topology.Homeomorph.Semiconj
+import TauCeti.Topology.MetricSpace.SeparatedBalls
 
 /-!
 # Hyperbolic local product structure for homeomorphisms
@@ -59,6 +60,8 @@ alone. The first of these consequences, expansivity, is proved here.
   `(u, v) ↦ (a u, b v)` of `ℝ × ℝ` with `|b| < 1 < |a|` has hyperbolic local product structure,
   while `Isometry.not_hasHyperbolicLocalProductStructure`: no isometry of a space with a
   non-isolated point has it.
+* `Homeomorph.hasHyperbolicLocalProductStructure_of_finite`: every homeomorphism of a finite metric
+  space has hyperbolic local product structure.
 
 ## References
 
@@ -478,6 +481,27 @@ end Isometry
 namespace Homeomorph
 
 open TauCeti
+
+section Finite
+
+variable {X : Type*} [MetricSpace X]
+
+/-- Every homeomorphism of a finite metric space has hyperbolic local product structure: below the
+least distance between two distinct points, the local stable and unstable sets are singletons. -/
+theorem hasHyperbolicLocalProductStructure_of_finite [Finite X] (f : X ≃ₜ X) :
+    f.HasHyperbolicLocalProductStructure := by
+  obtain ⟨r, hr, hsep⟩ := exists_pos_pairwise_le_dist (injective_id (α := X))
+  have heq ⦃x y : X⦄ (h : dist x y < r) : x = y := by_contra fun hxy ↦ (hsep hxy).not_gt h
+  refine ⟨fun δ hδ ↦ ⟨r, hr, fun x z hxz ↦ ?_⟩, ⟨r / 2, half_pos hr, 1 / 2,
+    ⟨by norm_num, by norm_num⟩, 1, le_rfl, fun x y hy n ↦ ?_, fun x y hy n ↦ ?_⟩⟩
+  · obtain rfl := heq hxz
+    exact ⟨x, mem_localStableSet_self hδ.le, mem_localUnstableSet_self hδ.le⟩
+  · obtain rfl := heq ((dist_le_of_mem_localStableSet hy).trans_lt (half_lt_self hr))
+    simp
+  · obtain rfl := heq ((dist_le_of_mem_localUnstableSet hy).trans_lt (half_lt_self hr))
+    simp
+
+end Finite
 
 /-- On the local stable sets of `(u, v) ↦ (α u, β v)` with `1 < |α|`, the first coordinate is
 constant. -/
