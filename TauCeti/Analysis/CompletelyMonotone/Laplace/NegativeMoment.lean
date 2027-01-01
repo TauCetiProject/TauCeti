@@ -17,16 +17,19 @@ for `q > 0`,
 
 `∫ p ^ (-q) dμ(p) = Γ(q)⁻¹ ∫₀^∞ u ^ (q - 1) (∫ e^(-u p) dμ(p)) du`,
 
-an identity in `[0, ∞]` in which an atom at `0` makes both sides infinite. For the measure with
-Laplace transform `t ↦ exp (-t ^ α)`, the one-sided stable law of index `α`, the right-hand side is
-an Euler integral, and every negative moment is finite and equal to a quotient of Gamma values.
+an identity in `[0, ∞]` in which an atom at `0` makes both sides infinite. If `μ` has
+the Laplace transform `t ↦ exp (-c t ^ α)`, where `c > 0` and `α > 0`, the right-hand side is an
+Euler integral, and every negative moment is finite and given by a quotient of Gamma values. Such a
+`μ` exists only for `α ≤ 1`: for `0 < α < 1` it is a one-sided stable law of index `α`, and for
+`α = 1` it is the point mass at `c`.
 
 ## Main results
 
 * `TauCeti.lintegral_rpow_neg_eq_lintegral_laplaceTransformENN`: the negative moments as Mellin
   integrals of the Laplace transform.
-* `TauCeti.RepresentsLaplace.lintegral_rpow_neg_of_exp_neg_rpow`: the one-sided stable law of
-  index `α` has the negative moments `∫ p ^ (-q) = Γ(q / α + 1) / Γ(q + 1)`, `q ≥ 0`.
+* `TauCeti.RepresentsLaplace.lintegral_rpow_neg_of_exp_neg_mul_rpow`: a measure with the Laplace
+  transform `t ↦ exp (-c t ^ α)`, `c > 0` and `α > 0`, has the negative moments
+  `∫ p ^ (-q) = c ^ (-q / α) Γ(q / α + 1) / Γ(q + 1)`, `q ≥ 0`.
 
 ## References
 
@@ -61,22 +64,26 @@ theorem lintegral_rpow_neg_eq_lintegral_laplaceTransformENN (μ : Measure ℝ≥
   rw [hswap, lintegral_const_mul _ (by fun_prop), ← mul_assoc, ← ENNReal.ofReal_mul (by positivity),
     inv_mul_cancel₀ hΓ.ne', ENNReal.ofReal_one, one_mul]
 
-/-- **Negative moments of the one-sided stable law**: a measure on `[0, ∞)` with Laplace transform
-`t ↦ exp (-t ^ α)`, `α > 0`, has the moments `∫ p ^ (-q) = Γ(q / α + 1) / Γ(q + 1)` for all
-`q ≥ 0`. In particular they are finite and the measure has no atom at `0`. -/
-theorem RepresentsLaplace.lintegral_rpow_neg_of_exp_neg_rpow {α q : ℝ} {σ : Measure ℝ≥0}
-    (hσ : RepresentsLaplace σ fun t ↦ Real.exp (-t ^ α)) (hα : 0 < α) (hq : 0 ≤ q) :
+/-- **Negative moments of the one-sided stable laws**: a measure on `[0, ∞)` with Laplace transform
+`t ↦ exp (-c t ^ α)`, `c, α > 0`, has the moments
+`∫ p ^ (-q) = c ^ (-q / α) Γ(q / α + 1) / Γ(q + 1)` for all `q ≥ 0`. In particular they are finite
+and the measure has no atom at `0`. -/
+theorem RepresentsLaplace.lintegral_rpow_neg_of_exp_neg_mul_rpow {α c q : ℝ} {σ : Measure ℝ≥0}
+    (hσ : RepresentsLaplace σ fun t ↦ Real.exp (-(c * t ^ α))) (hα : 0 < α) (hc : 0 < c)
+    (hq : 0 ≤ q) :
     ∫⁻ p, (p : ℝ≥0∞) ^ (-q) ∂σ =
-      ENNReal.ofReal (Real.Gamma (q / α + 1) / Real.Gamma (q + 1)) := by
+      ENNReal.ofReal (c ^ (-q / α) * (Real.Gamma (q / α + 1) / Real.Gamma (q + 1))) := by
   have := hσ.isFiniteMeasure
   rcases hq.eq_or_lt with rfl | hq
   · have h := hσ.laplaceTransformENN_eq 0
     simpa [Real.zero_rpow hα.ne'] using h
-  have hval : ∫ u in Ioi (0 : ℝ), u ^ (q - 1) * Real.exp (-u ^ α) = 1 / α * Real.Gamma (q / α) := by
-    rw [integral_rpow_mul_exp_neg_rpow hα (by linarith), sub_add_cancel]
+  have hval : ∫ u in Ioi (0 : ℝ), u ^ (q - 1) * Real.exp (-(c * u ^ α)) =
+      c ^ (-q / α) * (1 / α) * Real.Gamma (q / α) := by
+    simp_rw [← neg_mul]
+    rw [integral_rpow_mul_exp_neg_mul_rpow hα (by linarith) hc, sub_add_cancel]
   have hcongr : ∫⁻ u in Ioi (0 : ℝ), ENNReal.ofReal (u ^ (q - 1)) *
         laplaceTransformENN σ u.toNNReal =
-      ∫⁻ u in Ioi (0 : ℝ), ENNReal.ofReal (u ^ (q - 1) * Real.exp (-u ^ α)) := by
+      ∫⁻ u in Ioi (0 : ℝ), ENNReal.ofReal (u ^ (q - 1) * Real.exp (-(c * u ^ α))) := by
     refine setLIntegral_congr_fun measurableSet_Ioi fun u (hu : 0 < u) ↦ ?_
     rw [hσ.laplaceTransformENN_eq, Real.coe_toNNReal u hu.le, ENNReal.ofReal_mul (by positivity)]
   rw [lintegral_rpow_neg_eq_lintegral_laplaceTransformENN σ hq, hcongr,

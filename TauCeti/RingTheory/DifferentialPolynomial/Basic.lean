@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Derivation
+public import Mathlib.RingTheory.AlgebraicIndependent.Defs
 import TauCeti.RingTheory.MvPolynomial.Rescale
 
 /-!
@@ -33,6 +34,8 @@ also differentiate the base coordinates.
 
 * `TauCeti.DifferentialPolynomial.lift_deriv`, `TauCeti.DifferentialPolynomial.eq_lift`: the
   universal property.
+* `TauCeti.DifferentialPolynomial.adjoin_range_iterate_deriv_X_zero`: the indeterminates generate
+  the differential polynomials as a differential algebra.
 * `TauCeti.DifferentialPolynomial.induction_on_deriv`: induction on differential polynomials.
 * `TauCeti.DifferentialPolynomial.derivation_ext_of_deriv`: derivations with the same rule for
   `E (∂ b)` are determined by their values at the indeterminates.
@@ -44,6 +47,8 @@ also differentiate the base coordinates.
   is freely generated as a differential algebra.
 * `TauCeti.DifferentialPolynomial.lift_sq_sub_deriv_injective`: the Miura substitution
   `yⱼ ↦ yⱼ² - yⱼ'` is injective.
+* `TauCeti.DifferentialPolynomial.lift_injective_iff`: substitution is injective exactly when the
+  family is differentially algebraically independent.
 -/
 
 public section
@@ -77,6 +82,13 @@ theorem iterate_deriv_X (n : ℕ) (p : ι × ℕ) : (deriv k ι)^[n] (X p) = X (
   induction n with
   | zero => rfl
   | succ n ih => rw [Function.iterate_succ_apply', ih, deriv_X, add_assoc]
+
+variable (k ι) in
+/-- The indeterminates `yⱼ` generate the algebra of differential polynomials as a differential
+algebra. -/
+theorem adjoin_range_iterate_deriv_X_zero :
+    Algebra.adjoin k (Set.range fun p : ι × ℕ ↦ (deriv k ι)^[p.2] (X (p.1, 0))) = ⊤ := by
+  simp
 
 /-- **Induction on differential polynomials.** A property that holds for the constants and the
 indeterminates `yⱼ` and is stable under sums, products and translation holds for all differential
@@ -223,6 +235,13 @@ theorem lift_sq_sub_deriv_injective {k ι : Type*} [CommRing k] :
 @[simp]
 theorem lift_X_left : lift (deriv k ι) (fun j ↦ X (j, 0)) = AlgHom.id k _ :=
   (eq_lift (by simp) (by simp)).symm
+
+/-- Substitution of a family is injective exactly when the elements of the family and their
+derivatives are algebraically independent. -/
+theorem lift_injective_iff {k ι B : Type*} [CommRing k] [CommRing B] [Algebra k B]
+    {D : Derivation k B B} {y : ι → B} : Function.Injective (lift D y) ↔
+      AlgebraicIndependent k fun p : ι × ℕ ↦ D^[p.2] (y p.1) :=
+  algebraicIndependent_iff_injective_aeval.symm
 
 end DifferentialPolynomial
 
