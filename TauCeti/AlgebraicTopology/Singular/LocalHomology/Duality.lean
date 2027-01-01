@@ -8,11 +8,12 @@ module
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Closed
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.PureKSheaf
 public import TauCeti.Topology.Compactification.OnePoint.Compacts
-public import TauCeti.Topology.Sheaves.Cech.ExtensionByZero
-public import TauCeti.Topology.Sheaves.Cech.Supports.Pullback
+public import TauCeti.Topology.Sheaves.Cech.Supports
 public import TauCeti.Topology.Sheaves.KSheaf.OpenCoverCech.Basic
 public import TauCeti.Topology.Sheaves.KSheaf.Pullback
 public import TauCeti.Topology.Sheaves.KSheaf.Pure.Cech
+import TauCeti.Topology.Compactness.Paracompact
+import TauCeti.Topology.Sheaves.Cech.Supports.OpenEmbedding
 import TauCeti.Topology.Sheaves.KSheaf.Equivalence
 
 /-!
@@ -235,22 +236,12 @@ section CompactSupport
 
 variable (Z)
 
-/-- The open copy of `Z` in its one-point compactification `Z⁺`, the range of `Z → Z⁺`. -/
-private def onePointRange : Opens (TopCat.of (OnePoint Z)) :=
-  ⟨range ((↑) : Z → OnePoint Z), OnePoint.isOpen_range_coe⟩
-
 /-- The inclusion `Z → Z⁺` of a space into its one-point compactification. -/
 private def onePointCoe : TopCat.of Z ⟶ TopCat.of (OnePoint Z) :=
   TopCat.ofHom ⟨(↑), OnePoint.continuous_coe⟩
 
-/-- `Z` onto its open copy in `Z⁺`. -/
-private noncomputable def onePointRangeHom :
-    TopCat.of Z ⟶ (Opens.toTopCat _).obj (onePointRange Z) :=
-  TopCat.ofHom (OnePoint.isOpenEmbedding_coe (X := Z)).isEmbedding.toHomeomorph.toContinuousMap
-
-/-- `Z` is homeomorphic to its open copy in `Z⁺`. -/
-private theorem isHomeomorph_onePointRangeHom : IsHomeomorph (onePointRangeHom Z) :=
-  (OnePoint.isOpenEmbedding_coe (X := Z)).isEmbedding.toHomeomorph.isHomeomorph
+private theorem isOpenEmbedding_onePointCoe : IsOpenEmbedding (onePointCoe Z) :=
+  OnePoint.isOpenEmbedding_coe
 
 variable {Λ : Type w} [Ring Λ] (N : ModuleCat.{w} Λ)
 
@@ -319,7 +310,8 @@ noncomputable def localHomologyIsoCompactSupportCechCohomology [T2Space M]
   have := hG.isIso_toPresheafCounit
   have hGs : G.toPresheaf.IsSheaf := hG.isSheaf_toPresheaf
   -- the stalk at `∞` of the sheaf of `G` vanishes, as `G` vanishes at the point `∞`
-  have hstalk (x : OnePoint Z) (hx : x ∉ onePointRange Z) : IsZero (G.toPresheaf.stalk x) := by
+  have hstalk (x : OnePoint Z) (hx : x ∉ range (onePointCoe Z)) :
+      IsZero (G.toPresheaf.stalk x) := by
     induction x using OnePoint.rec with
     | infty =>
       refine G.toPresheaf.isZero_stalk_of_isZero_toKPresheaf_obj
@@ -328,20 +320,17 @@ noncomputable def localHomologyIsoCompactSupportCechCohomology [T2Space M]
         (((ComplexShape.embeddingUpIntLE n).extendFunctor _).map_isZero
           (onePointPreimage_singleton_infty (Z := Z) ▸ isZero_localChainComplex_empty N))
     | coe z => exact (hx ⟨z, rfl⟩).elim
-  have := (onePointRange Z).isIso_compactSupportCechCohomologyExtend q G.toPresheaf hGs hstalk
   have := Topology.isIso_compactSupportCechCohomologyToCech_app_sheaf q ⟨G.toPresheaf, hGs⟩
-  have hprop := (isHomeomorph_onePointRangeHom Z).isProperMap
-  have hfin (y : (Opens.toTopCat _).obj (onePointRange Z)) : (onePointRangeHom Z ⁻¹' {y}).Finite :=
-    (subsingleton_singleton.preimage (isHomeomorph_onePointRangeHom Z).injective).finite
   exact localHomologyIsoCompactCoverCechCohomology N hZ hx hK h ≪≫
     (Topology.compactCoverCechCohomology _ _ q).mapIso (asIso G.toPresheafCounit).symm ≪≫
     G.toPresheaf.compactCoverCechCohomologyIso q ≪≫
     (asIso ((Topology.compactSupportCechCohomologyToCech _ _ q).app G.toPresheaf)).symm ≪≫
-    (asIso ((onePointRange Z).compactSupportCechCohomologyExtend q G.toPresheaf)).symm ≪≫
+    ((isOpenEmbedding_onePointCoe Z).compactSupportCechCohomologyIso
+      Compacts.exists_paracompactSpace_superset_of_paracompactSpace q ⟨G.toPresheaf, hGs⟩
+      hstalk).symm ≪≫
     (Topology.compactSupportCechCohomology _ _ q).mapIso
-      (G.toPresheafRangeRestrictIso (onePointCoe Z) OnePoint.isOpenEmbedding_coe) ≪≫
-    Topology.compactSupportCechCohomologyPushforwardIsoOfIsProperMapOfFiniteFibers hprop hfin q
-      ⟨_, (hG.pullback (f := onePointCoe Z) OnePoint.coe_injective).isSheaf_toPresheaf⟩ ≪≫
+      (TopCat.KPresheaf.toPresheafPullbackIso (onePointCoe Z) G
+        (isOpenEmbedding_onePointCoe Z)) ≪≫
     (Topology.compactSupportCechCohomology _ _ q).mapIso
       (TopCat.KPresheaf.toPresheafFunctor.mapIso (pullbackOnePointCoeHomologyIso Z N n))
 
