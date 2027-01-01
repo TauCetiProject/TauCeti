@@ -15,7 +15,8 @@ public import Mathlib.LinearAlgebra.Dimension.Finite
 
 A contractible space has the singular homology of a point: its homology vanishes in every positive
 degree, and its reduced homology vanishes in every degree; so a constant map, which factors through
-a point, induces zero in positive degrees (`TauCeti.singularHomologyFunctor_map_const_eq_zero`).
+a point, induces zero in positive degrees (`TauCeti.singularHomologyFunctor_map_const_eq_zero`) and
+on reduced homology (`TauCeti.reducedSingularHomologyFunctor_map_const`).
 Every map between contractible spaces therefore induces an isomorphism on singular homology
 (`TauCeti.isIso_singularHomologyFunctor_map_of_contractibleSpace`). More generally, when `Z` has
 the homology of a point, a map `Y ⟶ Z` is a homology isomorphism exactly when `Y` has the homology
@@ -26,7 +27,9 @@ with the reduced homology of the boundary sphere.  Dually, the quotient map
 `Hₖ₊₁(X) ⟶ Hₖ₊₁(X, A)` is an isomorphism whenever the subspace is contractible
 (`TopPair.singularHomologyIsoOfContractibleSpace`); for a point this is
 `TauCeti.singularHomologyIsoOfSubsetSingleton : Hₖ₊₁(X) ≅ Hₖ₊₁(X, {x})`. The connecting morphism
-`Hₖ₊₁(X, A) ⟶ Hₖ(A)` then vanishes (`TopPair.singularHomologyδ_eq_zero_of_contractibleSpace`).
+`Hₖ₊₁(X, A) ⟶ Hₖ(A)` then vanishes (`TopPair.singularHomologyδ_eq_zero_of_contractibleSpace`). In
+terms of reduced homology, `H~ₖ(X) ⟶ Hₖ(X, A)` is an isomorphism in every degree
+(`TopPair.isIso_reducedSingularHomologyπ_ofSubset`).
 
 Reduced homology is the kernel of the map induced by a map into a contractible space
 (`TauCeti.isLimitReducedSingularHomologyιOfContractibleSpace`). A point `x` of `X` therefore
@@ -178,6 +181,16 @@ theorem reducedSingularHomologyι_app_comp_map_const_eq_zero {X Y : TopCat.{w}} 
       TopCat.ofHom (ContinuousMap.const PUnit y) := rfl
   rw [h, Functor.map_comp, reducedSingularHomologyι_app_comp_map_eq_zero_of_contractibleSpace_assoc,
     zero_comp]
+
+/-- A constant map induces zero on reduced homology. -/
+@[simp]
+theorem reducedSingularHomologyFunctor_map_const {X Y : Type w} [TopologicalSpace X]
+    [TopologicalSpace Y] (y : Y) (k : ℕ) :
+    (reducedSingularHomologyFunctor R k).map (TopCat.ofHom (ContinuousMap.const X y)) = 0 := by
+  have h := reducedSingularHomologyι_app_comp_map_const_eq_zero R (X := TopCat.of X)
+    (Y := TopCat.of Y) y k
+  rw [← cancel_mono ((reducedSingularHomologyι R k).app (TopCat.of Y)),
+    (reducedSingularHomologyι R k).naturality, h, zero_comp]
 
 /-- The projection `Hₙ(X) ⟶ H~ₙ(X)` onto reduced homology determined by a point `x` of `X`: the
 identity minus the map induced by the constant map at `x`
@@ -333,6 +346,23 @@ lemma singularHomologyIsoOfSubsetSingleton_hom_naturality {Y : Type w} [Topologi
   rwa [TopPair.ofSubsetMap_fst] at h
 
 end TauCeti
+
+namespace TopPair
+
+open TauCeti
+
+variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C] (R : C)
+
+/-- **Reduced homology is the homology relative to a contractible subspace.** -/
+theorem isIso_reducedSingularHomologyπ_ofSubset {X : TopCat.{w}} (A : Set X) [ContractibleSpace A]
+    (k : ℕ) : IsIso ((ofSubset A).reducedSingularHomologyπ R k) :=
+  -- The subspace of the pair is by definition `A`.
+  have : Nonempty (ofSubset A).snd := inferInstanceAs (Nonempty A)
+  isIso_reducedSingularHomologyπ _ R
+    (isZero_reducedSingularHomologyFunctor_of_contractibleSpace R (TopCat.of A) k)
+    fun j _ ↦ isZero_reducedSingularHomologyFunctor_of_contractibleSpace R (TopCat.of A) j
+
+end TopPair
 
 namespace ModuleCat
 

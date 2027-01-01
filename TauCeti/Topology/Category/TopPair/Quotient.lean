@@ -175,6 +175,16 @@ lemma isQuotientMap_ordinaryPairQuotient (P : TopPair.{u}) :
       (fun _ : PUnit.{u + 1} ↦ P.ordinaryPairQuotientBasepoint)) :=
   TauCeti.TopCat.isQuotientMap_sumElim_of_isPushout P.isPushout_ordinaryPairQuotient
 
+/-- The basepoint of the pointed quotient is closed exactly when the subspace is closed. -/
+@[simp]
+lemma isClosed_singleton_ordinaryPairQuotientBasepoint_iff (P : TopPair.{u}) :
+    IsClosed ({P.ordinaryPairQuotientBasepoint} : Set P.ordinaryPairQuotient) ↔
+      IsClosed (Set.range P.map) := by
+  have h : P.ordinaryPairQuotientπ ⁻¹' {P.ordinaryPairQuotientBasepoint} = Set.range P.map :=
+    Set.ext P.ordinaryPairQuotientπ_eq_basepoint_iff
+  rw [← P.isQuotientMap_ordinaryPairQuotient.isClosed_preimage, isClosed_sum_iff, ← h]
+  exact and_iff_left (isClosed_discrete _)
+
 /-- When the subspace is nonempty, the collapse map alone is a quotient map: the added point is
 then the image of any point of the subspace. -/
 lemma isQuotientMap_ordinaryPairQuotientπ (P : TopPair.{u}) [Nonempty P.snd] :

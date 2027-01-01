@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.Excision
+public import TauCeti.AlgebraicTopology.Singular.ReducedRelative
 public import TauCeti.Topology.Homotopy.Extension.NeighborhoodDeformation
+import TauCeti.AlgebraicTopology.Singular.Contractible
 import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
 
 /-!
@@ -24,6 +26,13 @@ of points that the deformation of `Y` carries into `B` at time `1`.
 * The inclusions `(X, A) ⟶ (X, f⁻¹ V)` and `(Y, B) ⟶ (Y, V)` have the ends of the two deformations
   as left inverses up to homotopy. So on homology `f` is a retract of the map above, and a retract
   of an isomorphism is an isomorphism (`TopPair.isIso_singularHomologyMap_of_retract`).
+
+The main example is the quotient map `X ⟶ X / A` that collapses a closed subspace `A` to a point. A
+deformation of a neighbourhood of `A` descends to `X / A`, so `Hₙ(X, A) ⟶ Hₙ(X / A, *)` is an
+isomorphism (`TopPair.isIso_singularHomologyMap_ofSubsetMap_of_isQuotientMap`). Hence `Hₙ(X, A)` is
+the reduced homology of `X / A` (`TopPair.singularHomologyIsoOfIsQuotientMap`), and if `A` is
+contractible, `X ⟶ X / A` induces isomorphisms on reduced homology
+(`TopPair.isIso_reducedSingularHomologyFunctor_map_of_isQuotientMap`).
 
 The retract argument does not need the deformation to keep `V` inside `V`, which homotopy invariance
 for the inclusion `(Y, B) ⟶ (Y, V)` would require.
@@ -138,6 +147,74 @@ theorem isIso_singularHomologyMap_ofSubsetMap_of_neighborhoodDeformation (hA : M
   · rw [ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _ (hrY.comp hiY) rfl,
       ← ofSubsetMap_id (mapsTo_id B)]
     exact ⟨(ofSubsetHomotopy FY hFY).symm⟩
+
+/-- **Collapsing a subspace to a point induces isomorphisms on relative homology**: if a
+neighbourhood of the closed subset `A` of `X` deforms into `A`, and `f : X ⟶ Y` is the quotient map
+collapsing `A` to the point `y`, then `(X, A) ⟶ (Y, {y})` induces isomorphisms on relative singular
+homology. So the reduced homology of `X / A` is the homology of the pair `(X, A)`. -/
+theorem isIso_singularHomologyMap_ofSubsetMap_of_isQuotientMap {y : Y} (hf : IsQuotientMap f)
+    (hfA : ∀ x, f x = y ↔ x ∈ A) (hinj : InjOn f Aᶜ) (hA : IsClosed A)
+    (N : TauCeti.NeighborhoodDeformation A) (n : ℕ) :
+    IsIso (TopPair.singularHomologyMap
+      (ofSubsetMap f (B' := {y}) fun x hx ↦ (hfA x).2 hx) R n) := by
+  have hpre : f ⁻¹' {y} = A := ext hfA
+  have hy : IsClosed {y} := hf.isClosed_preimage.1 (hpre ▸ hA)
+  refine isIso_singularHomologyMap_ofSubsetMap_of_neighborhoodDeformation R f _ hpre.subset hy ?_
+    (N.collapse (f := f.hom) hf hfA hinj) N.deformation N.deformation_zero
+    (fun t x ↦ (N.collapse_deformation_apply (f := f.hom) hf hfA hinj t x).symm) n
+  refine isHomeomorph_iff_isQuotientMap_injective.2
+    ⟨hf.restrictPreimage_isOpen hy.isOpen_compl, fun x x' h ↦ Subtype.ext ?_⟩
+  exact hinj (fun hx ↦ x.property ((hfA _).2 hx)) (fun hx ↦ x'.property ((hfA _).2 hx))
+    (congrArg Subtype.val h)
+
+section Collapse
+
+open TauCeti
+
+variable {y : Y} (hf : IsQuotientMap f)
+  (hfA : ∀ x, f x = y ↔ x ∈ A) (hinj : InjOn f Aᶜ) (hA : IsClosed A) (N : NeighborhoodDeformation A)
+  (k : ℕ)
+
+/-- **The homology of a pair is the reduced homology of the quotient**: if a neighbourhood of the
+closed subset `A` of `X` deforms into `A`, and `f : X ⟶ Y` is the quotient map collapsing `A` to a
+point, then `Hₖ(X, A) ≅ H~ₖ(Y)`. -/
+def singularHomologyIsoOfIsQuotientMap :
+    (ofSubset A).singularHomology R k ≅ (reducedSingularHomologyFunctor R k).obj Y :=
+  have := isIso_singularHomologyMap_ofSubsetMap_of_isQuotientMap R f hf hfA hinj hA N k
+  have := isIso_reducedSingularHomologyπ_ofSubset R {y} k
+  asIso (TopPair.singularHomologyMap (ofSubsetMap f (B' := {y}) fun x hx ↦ (hfA x).2 hx) R k) ≪≫
+    (asIso ((ofSubset {y}).reducedSingularHomologyπ R k)).symm
+
+/-- The isomorphism `Hₖ(X, A) ≅ H~ₖ(Y)` is induced by the collapse `X ⟶ Y`. -/
+@[reassoc (attr := simp)]
+theorem reducedSingularHomologyπ_comp_singularHomologyIsoOfIsQuotientMap_hom :
+    (ofSubset A).reducedSingularHomologyπ R k ≫
+      (singularHomologyIsoOfIsQuotientMap R f hf hfA hinj hA N k).hom =
+        (reducedSingularHomologyFunctor R k).map f := by
+  have := isIso_reducedSingularHomologyπ_ofSubset R {y} k
+  let φ : ofSubset A ⟶ ofSubset {y} := ofSubsetMap f fun x hx ↦ (hfA x).2 hx
+  have hφ : (reducedSingularHomologyFunctor R k).map (Hom.fst φ) =
+      (reducedSingularHomologyFunctor R k).map f :=
+    congrArg (reducedSingularHomologyFunctor R k).map (ofSubsetMap_fst f _)
+  have h : (ofSubset A).reducedSingularHomologyπ R k ≫ TopPair.singularHomologyMap φ R k =
+      (reducedSingularHomologyFunctor R k).map f ≫ (ofSubset {y}).reducedSingularHomologyπ R k :=
+    (reducedSingularHomologyπ_naturality R φ k).trans (congrArg (· ≫ _) hφ)
+  simp only [singularHomologyIsoOfIsQuotientMap, Iso.trans_hom, asIso_hom, Iso.symm_hom,
+    asIso_inv]
+  rw [← Category.assoc, IsIso.comp_inv_eq]
+  exact h
+
+include hf hfA hinj hA N in
+/-- **Collapsing a contractible subspace induces isomorphisms on reduced homology**: if a
+neighbourhood of the closed contractible subset `A` of `X` deforms into `A`, and `f : X ⟶ Y` is the
+quotient map collapsing `A` to a point, then `H~ₖ(X) ⟶ H~ₖ(Y)` is an isomorphism. -/
+theorem isIso_reducedSingularHomologyFunctor_map_of_isQuotientMap [ContractibleSpace A] :
+    IsIso ((reducedSingularHomologyFunctor R k).map f) := by
+  have := isIso_reducedSingularHomologyπ_ofSubset R A k
+  rw [← reducedSingularHomologyπ_comp_singularHomologyIsoOfIsQuotientMap_hom R f hf hfA hinj hA N]
+  infer_instance
+
+end Collapse
 
 section Pair
 

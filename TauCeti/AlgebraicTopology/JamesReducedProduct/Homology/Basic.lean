@@ -52,6 +52,8 @@ compatible with the isomorphisms above
 
 * `TauCeti.JamesReducedProduct.filtrationNeighborhoodDeformation`: the deformation of a
   neighbourhood of `J_r X` in `J_(r+1) X` into `J_r X`.
+* `TauCeti.JamesReducedProduct.filtrationQuotientNeighborhoodDeformation`: the induced deformation
+  of a neighbourhood of the basepoint of `J_(r+1) X / J_r X`.
 * `TauCeti.JamesReducedProduct.filtrationMulLetter`: the map `k(J_r X × X) ⟶ J_(r+1) X`.
 * `TauCeti.JamesReducedProduct.filtrationProdPairHomologyIso`: the isomorphism above.
 * `TauCeti.JamesReducedProduct.letterHomologyIso`: the isomorphism `Hₙ(X, x₀) ≅ Hₙ(J_1 X, J_0 X)`.
@@ -159,6 +161,29 @@ theorem coe_filtrationNeighborhoodDeformation_deformation (h : IsClosed ({x₀} 
       map (N.homotopyRel.toHomotopy.curry p.1)
         (N.homotopyRel.curry_apply_eq (ContinuousMap.id_apply x₀) p.1) p.2 :=
   (coe_filtrationMapHomotopy _ _ _ _).trans (mapHomotopy_apply _ _ _)
+
+/-- **A neighbourhood of the basepoint of `J_(r+1) X / J_r X` deforms into it**: the deformation of
+a neighbourhood of `J_r X` in `J_(r+1) X` descends to the quotient. -/
+def filtrationQuotientNeighborhoodDeformation (h : IsClosed ({x₀} : Set X))
+    (N : NeighborhoodDeformation ({x₀} : Set X)) (r : ℕ) :
+    NeighborhoodDeformation ({(filtrationPair X x₀ r).ordinaryPairQuotientBasepoint} :
+      Set (filtrationPair X x₀ r).ordinaryPairQuotient) :=
+  (filtrationNeighborhoodDeformation h N r).collapse
+    (f := (filtrationPair X x₀ r).ordinaryPairQuotientπ.hom)
+    (filtrationPair X x₀ r).isQuotientMap_ordinaryPairQuotientπ
+    (fun _ ↦ filtrationPair_ordinaryPairQuotientπ_eq_basepoint_iff)
+    (TopPair.bijOn_ordinaryPairQuotientπ_ofSubset _).injOn
+
+/-- The deformation of the quotient is induced by that of the stage. -/
+@[simp]
+theorem filtrationQuotientNeighborhoodDeformation_deformation_π (h : IsClosed ({x₀} : Set X))
+    (N : NeighborhoodDeformation ({x₀} : Set X)) (r : ℕ) (t : I)
+    (w : filtration X x₀ (r + 1)) :
+    (filtrationQuotientNeighborhoodDeformation h N r).deformation
+        (t, (filtrationPair X x₀ r).ordinaryPairQuotientπ w) =
+      (filtrationPair X x₀ r).ordinaryPairQuotientπ
+        ((filtrationNeighborhoodDeformation h N r).deformation (t, w)) :=
+  NeighborhoodDeformation.collapse_deformation_apply ..
 
 /-! ### Multiplication by a letter as a relative homeomorphism -/
 

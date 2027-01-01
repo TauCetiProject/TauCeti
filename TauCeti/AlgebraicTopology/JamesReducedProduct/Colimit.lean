@@ -56,6 +56,8 @@ colimit of the groups `Hₙ(J_r X; M)`
 * `TauCeti.JamesReducedProduct.exists_homotopyGroupMap_subtypeVal_filtration_eq`,
   `TauCeti.JamesReducedProduct.exists_homotopyGroupMap_inclusion_filtration_eq`: for `X` a `T₁`
   space, `π_N(J X, q)` is the colimit of the groups `π_N(J_s X, q)`.
+* `TauCeti.JamesReducedProduct.oneNeighborhoodDeformation`: a neighbourhood of the empty word
+  deforms into it when a neighbourhood of the basepoint deforms into the basepoint.
 * `TauCeti.JamesReducedProduct.isColimitSingularHomologyFiltration`: if a neighbourhood of the
   basepoint deforms into it, `Hₙ(J X; M)` is the colimit of the groups `Hₙ(J_r X; M)`.
 * `TauCeti.JamesReducedProduct.exists_singularHomologyMap_subtypeVal_filtration_eq`: in that case
@@ -106,9 +108,10 @@ variable (N : NeighborhoodDeformation ({x₀} : Set X))
 
 /-- Every word has a neighbourhood that the endpoint of a neighbourhood deformation of the
 basepoint, applied to every letter, sends into a single stage: the words with at most as many
-letters away from the basepoint. -/
-private theorem iUnion_interior_preimage_filtration :
-    ⋃ r, interior (map N.endpoint N.endpoint_self ⁻¹' filtration X x₀ r) = univ := by
+letters away from the basepoint. The number of these letters is additive in the word. -/
+private theorem exists_mem_interior_preimage_filtration :
+    ∃ c : JamesReducedProduct X x₀ →* Multiplicative ℕ,
+      ∀ w, w ∈ interior (map N.endpoint N.endpoint_self ⁻¹' filtration X x₀ (c w).toAdd) := by
   classical
   let U : Set X := interior (N.endpoint ⁻¹' {x₀})
   have hx₀ : x₀ ∈ U := subset_interior_iff_mem_nhdsSet.2 N.preimage_endpoint_mem_nhdsSet rfl
@@ -117,7 +120,7 @@ private theorem iUnion_interior_preimage_filtration :
     liftMonoidHom (fun x ↦ .ofAdd (Uᶜ.indicator 1 x)) (by simp [hx₀])
   have hc {n : ℕ} (v : Fin n → X) : (c (mk v)).toAdd = ∑ i, Uᶜ.indicator (1 : X → ℕ) (v i) := by
     simp [c, List.sum_ofFn]
-  refine eq_univ_of_forall fun w ↦ mem_iUnion.2 ⟨(c w).toAdd, mem_interior.2
+  refine ⟨c, fun w ↦ mem_interior.2
     ⟨{w' | (c w').toAdd < (c w).toAdd + 1}, fun w' hw' ↦ ?_, ?_, Nat.lt_succ_self _⟩⟩
   · obtain ⟨n, v, rfl⟩ := exists_mk_eq w'
     rw [mem_preimage, map_mk, mem_filtration_iff, length_mk, Finset.card_filter]
@@ -133,6 +136,42 @@ private theorem iUnion_interior_preimage_filtration :
         (isOpen_interior.isClosed_compl.upperSemicontinuous_indicator zero_le_one).comp
           ((continuous_apply i).comp g.continuous)
     exact hs.isOpen_preimage _
+
+private theorem iUnion_interior_preimage_filtration :
+    ⋃ r, interior (map N.endpoint N.endpoint_self ⁻¹' filtration X x₀ r) = univ :=
+  have ⟨_, hc⟩ := exists_mem_interior_preimage_filtration N
+  eq_univ_of_forall fun w ↦ mem_iUnion.2 ⟨_, hc w⟩
+
+/-- **A neighbourhood of the empty word deforms into it**: a deformation of a neighbourhood of the
+basepoint, applied to every letter, sends a word with all letters near the basepoint to the empty
+word. -/
+def oneNeighborhoodDeformation :
+    NeighborhoodDeformation ({1} : Set (JamesReducedProduct X x₀)) where
+  deformation := (mapHomotopy (ContinuousMap.id_apply x₀) N.homotopyRel).toContinuousMap
+  deformation_zero w := by
+    refine ((mapHomotopy _ N.homotopyRel).apply_zero w).trans ?_
+    rw [map_id]
+    -- The continuous map underlying the identity homomorphism is the identity by definition.
+    rfl
+  mapsTo_deformation t w hw := by
+    rw [mem_singleton_iff.1 hw]
+    exact (mapHomotopy_apply _ _ _).trans (map_one _)
+  preimage_deformation_one_mem_nhdsSet := by
+    obtain ⟨c, hc⟩ := exists_mem_interior_preimage_filtration N
+    have h := hc 1
+    rw [map_one, toAdd_one, filtration_zero] at h
+    rw [nhdsSet_singleton]
+    refine Filter.mem_of_superset (mem_interior_iff_mem_nhds.1 h) fun w hw ↦ ?_
+    exact ((mapHomotopy _ N.homotopyRel).apply_one w).trans hw
+
+/-- The deformation of a neighbourhood of the empty word applies the deformation of `X` to every
+letter. -/
+@[simp]
+theorem oneNeighborhoodDeformation_deformation (p : unitInterval × JamesReducedProduct X x₀) :
+    (oneNeighborhoodDeformation N).deformation p =
+      map (N.homotopyRel.toHomotopy.curry p.1)
+        (N.homotopyRel.curry_apply_eq (ContinuousMap.id_apply x₀) p.1) p.2 :=
+  mapHomotopy_apply _ _ _
 
 include N in
 /-- A compact set of words is deformed into a single stage. -/

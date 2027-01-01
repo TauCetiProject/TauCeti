@@ -31,6 +31,8 @@ does every subset with the homotopy extension property, closed or not
 * `TauCeti.NeighborhoodDeformation.homotopyRel`: for a point, that homotopy as one relative to the
   point.
 * `TauCeti.NeighborhoodDeformation.preimageSnd`: the product with a space.
+* `TauCeti.NeighborhoodDeformation.collapse`: the deformation induced on the quotient collapsing `A`
+  to a point.
 * `TauCeti.NDRPair.neighborhoodDeformation`: the neighbourhood deformation of an NDR pair.
 
 ## References
@@ -121,6 +123,64 @@ def preimageSnd (Z : Type*) [TopologicalSpace Z] :
 @[simp]
 theorem preimageSnd_deformation_apply (Z : Type*) [TopologicalSpace Z] (p : I × (Z × X)) :
     (N.preimageSnd Z).deformation p = (p.2.1, N.deformation (p.1, p.2.2)) := (rfl)
+
+section Collapse
+
+variable {Y : Type*} [TopologicalSpace Y] {f : C(X, Y)} {y : Y}
+
+/-- A neighbourhood deformation of `A`, followed by a map `f` which identifies points off `A` only
+with themselves and is constant on `A`, takes the same path on points with the same image. -/
+private theorem factorsThrough_curry (hA : ∀ x, f x = y ↔ x ∈ A) (hinj : InjOn f Aᶜ) :
+    Function.FactorsThrough ((f.comp N.deformation).comp .prodSwap).curry f :=
+  fun x x' h ↦ ContinuousMap.ext fun t ↦ by
+    by_cases hx : x ∈ A
+    · exact ((hA _).2 (N.mapsTo_deformation t hx)).trans
+        ((hA _).2 (N.mapsTo_deformation t ((hA x').1 (h.symm.trans ((hA x).2 hx))))).symm
+    · rw [hinj hx (fun hx' ↦ hx ((hA x).1 (h.trans ((hA x').2 hx')))) h]
+
+/-- A deformation of a neighbourhood of `A ⊆ X` descends to the quotient of `X` that collapses `A`
+to a point `y`, as one of a neighbourhood of `y`. The collapse is given as a quotient map
+`f : X → Y` which sends exactly `A` to `y` and is injective off `A`. -/
+def collapse (hf : IsQuotientMap f) (hA : ∀ x, f x = y ↔ x ∈ A) (hinj : InjOn f Aᶜ) :
+    NeighborhoodDeformation ({y} : Set Y) :=
+  let F : C(X, C(I, Y)) := ((f.comp N.deformation).comp .prodSwap).curry
+  have hF := N.factorsThrough_curry hA hinj
+  have hG (t : I) (x : X) : hf.lift F hF (f x) t = f (N.deformation (t, x)) :=
+    DFunLike.congr_fun (DFunLike.congr_fun (hf.lift_comp F hF) x) t
+  { deformation := ⟨fun p ↦ hf.lift F hF p.2 p.1, by fun_prop⟩
+    deformation_zero := hf.surjective.forall.2 fun x ↦ (hG 0 x).trans (by simp)
+    mapsTo_deformation := by
+      intro t z hz
+      obtain rfl := mem_singleton_iff.1 hz
+      obtain ⟨x, hx⟩ := hf.surjective z
+      refine (congrArg (hf.lift F hF · t) hx).symm.trans ((hG t x).trans ?_)
+      exact (hA _).2 (N.mapsTo_deformation t ((hA x).1 hx))
+    preimage_deformation_one_mem_nhdsSet := by
+      -- The image of the open set `U` of points that end in `A` is open, as `U` contains `A`.
+      let U : Set X := interior (N.endpoint ⁻¹' A)
+      have hAU : A ⊆ U := subset_interior_iff_mem_nhdsSet.2 N.preimage_endpoint_mem_nhdsSet
+      have hU : f ⁻¹' (f '' U) = U := by
+        refine (subset_preimage_image f U).antisymm' ?_
+        rintro x ⟨x', hx', h⟩
+        by_cases hx : x ∈ A
+        · exact hAU hx
+        · rwa [hinj hx (fun hx'' ↦ hx ((hA x).1 (h.symm.trans ((hA x').2 hx'')))) h.symm]
+      obtain ⟨x, hx⟩ := hf.surjective y
+      have hfU : IsOpen (f '' U) := hf.isOpen_preimage.1 (hU.symm ▸ isOpen_interior)
+      refine Filter.mem_of_superset (hfU.mem_nhdsSet.2
+        (singleton_subset_iff.2 ⟨x, hAU ((hA x).1 hx), hx⟩)) ?_
+      rintro _ ⟨x, hx, rfl⟩
+      exact (hG 1 x).trans ((hA _).2 (by simpa using interior_subset hx)) }
+
+@[simp]
+theorem collapse_deformation_apply (hf : IsQuotientMap f) (hA : ∀ x, f x = y ↔ x ∈ A)
+    (hinj : InjOn f Aᶜ) (t : I) (x : X) :
+    (N.collapse hf hA hinj).deformation (t, f x) = f (N.deformation (t, x)) :=
+  -- Both sides evaluate at `t` the value at `x` of a map `X → C(I, Y)`, by the definition.
+  DFunLike.congr_fun (DFunLike.congr_fun
+    (hf.lift_comp _ (N.factorsThrough_curry hA hinj)) x) t
+
+end Collapse
 
 end NeighborhoodDeformation
 

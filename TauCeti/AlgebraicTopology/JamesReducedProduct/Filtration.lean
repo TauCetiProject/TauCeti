@@ -368,6 +368,14 @@ theorem filtrationPair_ordinaryPairQuotientπ_eq_basepoint_iff {r : ℕ}
   -- The subspace of the pair is by definition the stage `J_r X`.
   exact Iff.rfl
 
+/-- The basepoint of `J_(r+1) X / J_r X` is closed when that of `X` is. -/
+theorem isClosed_singleton_filtrationPair_ordinaryPairQuotientBasepoint
+    (h : IsClosed ({x₀} : Set X)) (r : ℕ) :
+    IsClosed ({(filtrationPair X x₀ r).ordinaryPairQuotientBasepoint} :
+      Set (filtrationPair X x₀ r).ordinaryPairQuotient) := by
+  rw [TopPair.isClosed_singleton_ordinaryPairQuotientBasepoint_iff, TopPair.range_ofSubset_map]
+  exact (isClosed_filtration h r).preimage continuous_subtypeVal
+
 /-- Multiplication by the letter of the basepoint, the unit, is constant on the filtration
 quotients: it carries `J_(r+1) X` into itself. -/
 @[simp]

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Reduced
 public import TauCeti.AlgebraicTopology.Singular.Relative
+import Mathlib.CategoryTheory.Abelian.Refinements
 
 /-!
 # Reduced connecting morphism for relative singular homology
@@ -23,6 +24,18 @@ quotient map `Hₖ₊₁(X) ⟶ Hₖ₊₁(X, A)` is an isomorphism when the red
 degrees `k` and `k + 1` (`TopPair.isIso_singularHomologyπ`). In degree zero, the class of a point
 of the subspace vanishes in relative homology
 (`TopPair.singularHomology₀Section_comp_singularHomologyπ`).
+
+The **reduced long exact sequence** is
+
+`⋯ ⟶ Hₖ₊₁(X, A) ⟶ H~ₖ(A) ⟶ H~ₖ(X) ⟶ Hₖ(X, A) ⟶ ⋯`.
+
+Its first morphism is `TopPair.reducedSingularHomologyδ` and its last one
+`TopPair.reducedSingularHomologyπ`; exactness at the three terms is
+`TopPair.reducedSingularHomology_exact_subspace`, `TopPair.reducedSingularHomology_exact_space` and
+`TopPair.reducedSingularHomology_exact_relative`. If `A` is nonempty, the sequence ends with an
+epimorphism `H~₀(X) ⟶ H₀(X, A)`. So if the maps `H~ₖ(A) ⟶ H~ₖ(X)` are monomorphisms, the maps
+`H~ₖ(X) ⟶ Hₖ(X, A)` are epimorphisms in every degree (`TopPair.epi_reducedSingularHomologyπ`), and
+if `A` is acyclic they are isomorphisms (`TopPair.isIso_reducedSingularHomologyπ`).
 
 Coefficients are an object of an abelian category with coproducts; the vanishing of the class of
 a point of the subspace only needs a preadditive category with coproducts and homology.
@@ -135,38 +148,6 @@ theorem singularHomologyMap_succ_eq_smul_iff (g : P ⟶ P) (s : ℤ) (k : ℕ)
     ← cancel_epi (P.reducedSingularHomologyδ R k), Preadditive.zsmul_comp, Category.id_comp,
     Preadditive.comp_zsmul, Category.comp_id]
 
-/-- **The reduced connecting morphism is an isomorphism when the ambient space is acyclic in the
-adjacent degrees**: if the reduced homology of `X` vanishes in degrees `k` and `k + 1`, then
-`Hₖ₊₁(X, A) ⟶ H~ₖ(A)` is an isomorphism. -/
-theorem isIso_reducedSingularHomologyδ {k : ℕ}
-    (h₁ : IsZero ((reducedSingularHomologyFunctor R (k + 1)).obj P.fst))
-    (h₀ : IsZero ((reducedSingularHomologyFunctor R k).obj P.fst)) :
-    IsIso (P.reducedSingularHomologyδ R k) := by
-  -- The long exact sequence `Hₖ₊₁(X) ⟶ Hₖ₊₁(X, A) ⟶ Hₖ(A) ⟶ Hₖ(X)` exhibits the connecting
-  -- morphism as a monomorphism, and then as a kernel of `Hₖ(A) ⟶ Hₖ(X)`, through which the
-  -- inclusion of the reduced homology of `A` factors.
-  have hX : IsZero ((toSSetPair.obj P).right.homology R (k + 1)) :=
-    h₁.of_iso ((reducedSingularHomologySuccIso R k).app P.fst).symm
-  have : Mono (δ P R k) :=
-    (P.singularHomology_exact_relative R (k + 1) k).mono_g (hX.eq_of_src _ _)
-  have hι : (reducedSingularHomologyι R k).app P.snd ≫
-      ((AlgebraicTopology.singularHomologyFunctor A k).obj R).map P.map = 0 := by
-    rw [← (reducedSingularHomologyι R k).naturality, h₀.eq_of_tgt
-      ((reducedSingularHomologyFunctor R k).map P.map) 0, zero_comp]
-  have hS := P.singularHomology_exact_subspace R (k + 1) k
-  -- The first map of the short complex `hS` is the connecting morphism, by definition.
-  have : Mono (ShortComplex.mk _ _ (P.singularHomologyδ_comp R (k + 1) k)).f := this
-  obtain ⟨m, hm⟩ := KernelFork.IsLimit.lift' hS.fIsKernel _ hι
-  -- The inclusion of the kernel fork `KernelFork.ofι δ _` is `δ`, by definition.
-  replace hm : m ≫ P.singularHomologyδ R (k + 1) k =
-      (reducedSingularHomologyι R k).app P.snd := hm
-  refine ⟨m, ?_, ?_⟩
-  · rw [← cancel_mono (P.singularHomologyδ R (k + 1) k), Category.assoc, hm]
-    exact (P.reducedSingularHomologyδ_comp_ι R k).trans (Category.id_comp _).symm
-  · rw [← cancel_mono ((reducedSingularHomologyι R k).app P.snd), Category.assoc,
-      reducedSingularHomologyδ_comp_ι]
-    exact hm.trans (Category.id_comp _).symm
-
 /-- **Degree-zero relative homology of a path-connected space vanishes** relative to a nonempty
 subspace: every point of `X` is homologous to a point of `A`, so `H₀(A) ⟶ H₀(X)` is onto. -/
 theorem isZero_singularHomology_zero [PathConnectedSpace P.fst] [Nonempty P.snd] :
@@ -214,6 +195,160 @@ theorem isIso_singularHomologyπ {k : ℕ}
     (P.singularHomology_exact_relative R (k + 1) k).epi_f
       (P.singularHomologyδ_eq_zero_of_isZero R h₀)
   exact isIso_of_mono_of_epi _
+
+section Exact
+
+/-- The morphism `Hₖ(X) ⟶ Hₖ(X, A)`, with its source written as the singular homology of the
+ambient space, the form in which reduced homology is defined. -/
+private abbrev π (k : ℕ) :
+    ((AlgebraicTopology.singularHomologyFunctor A k).obj R).obj P.fst ⟶ P.singularHomology R k :=
+  P.singularHomologyπ R k
+
+private theorem map_comp_π (k : ℕ) :
+    ((AlgebraicTopology.singularHomologyFunctor A k).obj R).map P.map ≫ P.π R k = 0 :=
+  P.homologyMap_comp_singularHomologyπ R k
+
+private theorem π_comp_δ (k : ℕ) : P.π R (k + 1) ≫ P.δ R k = 0 :=
+  P.singularHomologyπ_comp_singularHomologyδ R (k + 1) k
+
+private theorem δ_comp_map (k : ℕ) :
+    P.δ R k ≫ ((AlgebraicTopology.singularHomologyFunctor A k).obj R).map P.map = 0 :=
+  P.singularHomologyδ_comp R (k + 1) k
+
+private theorem reducedSingularHomologyδ_comp_ι' (k : ℕ) :
+    P.reducedSingularHomologyδ R k ≫ (reducedSingularHomologyι R k).app P.snd = P.δ R k :=
+  P.reducedSingularHomologyδ_comp_ι R k
+
+/-- The morphism `H~ₖ(X) ⟶ Hₖ(X, A)` from the reduced homology of the ambient space of a pair to
+the relative homology. -/
+def reducedSingularHomologyπ (k : ℕ) :
+    (reducedSingularHomologyFunctor R k).obj P.fst ⟶ P.singularHomology R k :=
+  (reducedSingularHomologyι R k).app P.fst ≫ P.π R k
+
+theorem reducedSingularHomologyπ_def (k : ℕ) : P.reducedSingularHomologyπ R k =
+    (reducedSingularHomologyι R k).app P.fst ≫ P.singularHomologyπ R k := (rfl)
+
+/-- Naturality of `H~ₖ(X) ⟶ Hₖ(X, A)` in the pair. -/
+@[reassoc]
+theorem reducedSingularHomologyπ_naturality {P P' : TopPair.{w}} (f : P ⟶ P') (k : ℕ) :
+    P.reducedSingularHomologyπ R k ≫ TopPair.singularHomologyMap f R k =
+      (reducedSingularHomologyFunctor R k).map (Hom.fst f) ≫ P'.reducedSingularHomologyπ R k := by
+  have h : P.π R k ≫ TopPair.singularHomologyMap f R k =
+      ((AlgebraicTopology.singularHomologyFunctor A k).obj R).map (Hom.fst f) ≫ P'.π R k :=
+    (singularHomologyπ_naturality f R k).symm
+  simp [reducedSingularHomologyπ, h]
+
+@[reassoc (attr := simp)]
+theorem reducedSingularHomologyFunctor_map_comp_π (k : ℕ) :
+    (reducedSingularHomologyFunctor R k).map P.map ≫ P.reducedSingularHomologyπ R k = 0 := by
+  simp [reducedSingularHomologyπ, map_comp_π]
+
+@[reassoc (attr := simp)]
+theorem reducedSingularHomologyπ_comp_reducedSingularHomologyδ (k : ℕ) :
+    P.reducedSingularHomologyπ R (k + 1) ≫ P.reducedSingularHomologyδ R k = 0 := by
+  rw [← cancel_mono ((reducedSingularHomologyι R k).app P.snd), Category.assoc,
+    reducedSingularHomologyδ_comp_ι', reducedSingularHomologyπ, Category.assoc, π_comp_δ, comp_zero,
+    zero_comp]
+
+@[reassoc (attr := simp)]
+theorem reducedSingularHomologyδ_comp_map (k : ℕ) :
+    P.reducedSingularHomologyδ R k ≫ (reducedSingularHomologyFunctor R k).map P.map = 0 := by
+  rw [← cancel_mono ((reducedSingularHomologyι R k).app P.fst), Category.assoc,
+    (reducedSingularHomologyι R k).naturality, ← Category.assoc, reducedSingularHomologyδ_comp_ι',
+    δ_comp_map, zero_comp]
+
+/-- **The reduced sequence of a pair is exact at `H~ₖ(X)`.** -/
+theorem reducedSingularHomology_exact_space (k : ℕ) :
+    (ShortComplex.mk _ _ (P.reducedSingularHomologyFunctor_map_comp_π R k)).Exact := by
+  refine (ShortComplex.exact_iff_exact_up_to_refinements _).2 fun T x hx ↦ ?_
+  have hS : (ShortComplex.mk _ _ (P.map_comp_π R k)).Exact := P.singularHomology_exact_space R k
+  obtain ⟨T', p, hp, y, hy⟩ := hS.exact_up_to_refinements
+    (x ≫ (reducedSingularHomologyι R k).app P.fst) ((Category.assoc _ _ _).trans hx)
+  dsimp only at x hy
+  exact ⟨T', p, hp, (isPullback_reducedSingularHomologyι R P.map k).lift (p ≫ x) y (by simp [← hy]),
+    by simp⟩
+
+/-- **The reduced sequence of a pair is exact at `H~ₖ(A)`.** -/
+theorem reducedSingularHomology_exact_subspace (k : ℕ) :
+    (ShortComplex.mk _ _ (P.reducedSingularHomologyδ_comp_map R k)).Exact := by
+  refine (ShortComplex.exact_iff_exact_up_to_refinements _).2 fun T x hx ↦ ?_
+  have hS : (ShortComplex.mk _ _ (P.δ_comp_map R k)).Exact :=
+    P.singularHomology_exact_subspace R (k + 1) k
+  dsimp only at x hx
+  obtain ⟨T', p, hp, y, hy⟩ := hS.exact_up_to_refinements
+    (x ≫ (reducedSingularHomologyι R k).app P.snd)
+    (by rw [Category.assoc, ← (reducedSingularHomologyι R k).naturality, reassoc_of% hx, zero_comp])
+  refine ⟨T', p, hp, y, ?_⟩
+  rw [← cancel_mono ((reducedSingularHomologyι R k).app P.snd)]
+  simpa [reducedSingularHomologyδ_comp_ι'] using hy
+
+/-- **The reduced sequence of a pair is exact at `Hₖ₊₁(X, A)`.** -/
+theorem reducedSingularHomology_exact_relative (k : ℕ) :
+    (ShortComplex.mk _ _ (P.reducedSingularHomologyπ_comp_reducedSingularHomologyδ R k)).Exact := by
+  refine (ShortComplex.exact_iff_exact_up_to_refinements _).2 fun T x hx ↦ ?_
+  have hS : (ShortComplex.mk _ _ (P.π_comp_δ R k)).Exact :=
+    P.singularHomology_exact_relative R (k + 1) k
+  dsimp only at x hx
+  have hx' : x ≫ P.δ R k = 0 := by
+    rw [← reducedSingularHomologyδ_comp_ι', reassoc_of% hx, zero_comp]
+  obtain ⟨T', p, hp, y, hy⟩ := hS.exact_up_to_refinements x hx'
+  refine ⟨T', p, hp, y ≫ (reducedSingularHomologySuccIso R k).inv.app P.fst, hy.trans ?_⟩
+  simp [reducedSingularHomologyπ, ← reducedSingularHomologySuccIso_hom]
+
+/-- **The reduced connecting morphism is an isomorphism when the ambient space is acyclic in the
+adjacent degrees**: if the reduced homology of `X` vanishes in degrees `k` and `k + 1`, then
+`Hₖ₊₁(X, A) ⟶ H~ₖ(A)` is an isomorphism. -/
+theorem isIso_reducedSingularHomologyδ {k : ℕ}
+    (h₁ : IsZero ((reducedSingularHomologyFunctor R (k + 1)).obj P.fst))
+    (h₀ : IsZero ((reducedSingularHomologyFunctor R k).obj P.fst)) :
+    IsIso (P.reducedSingularHomologyδ R k) := by
+  have : Mono (P.reducedSingularHomologyδ R k) :=
+    (P.reducedSingularHomology_exact_relative R k).mono_g (h₁.eq_of_src _ _)
+  have : Epi (P.reducedSingularHomologyδ R k) :=
+    (P.reducedSingularHomology_exact_subspace R k).epi_f (h₀.eq_of_tgt _ _)
+  exact isIso_of_mono_of_epi _
+
+/-- Every class of `H₀(X, A)` comes from the reduced homology of `X` when `A` is nonempty: subtract
+a multiple of the class of a point of `A`. -/
+instance epi_reducedSingularHomologyπ_zero [Nonempty P.snd] :
+    Epi (P.reducedSingularHomologyπ R 0) := by
+  let a := Classical.arbitrary P.snd
+  let s := singularHomology₀Section R (P.map a)
+  have hs : s ≫ P.π R 0 = 0 := P.singularHomology₀Section_comp_singularHomologyπ R a
+  let r : ((AlgebraicTopology.singularHomologyFunctor A 0).obj R).obj P.fst ⟶
+      (reducedSingularHomologyFunctor R 0).obj P.fst :=
+    kernel.lift _ (𝟙 _ - P.fst.singularHomology₀ε R ≫ s) (by simp [s]) ≫
+      eqToHom (reducedSingularHomologyFunctor_zero_obj R P.fst).symm
+  have hr : r ≫ P.reducedSingularHomologyπ R 0 = P.π R 0 := by
+    simp [r, reducedSingularHomologyπ, hs]
+  have : Epi (P.π R 0) := inferInstanceAs (Epi (P.singularHomologyπ R 0))
+  exact epi_of_epi_fac hr
+
+/-- **The map `H~ₖ(X) ⟶ Hₖ(X, A)` is an epimorphism if `A` is nonempty and the map `H~ⱼ(A) ⟶ H~ⱼ(X)`
+in the degree `j` below `k` is a monomorphism**: the connecting morphism vanishes. -/
+theorem epi_reducedSingularHomologyπ [Nonempty P.snd] {k : ℕ}
+    (h : ∀ j, j + 1 = k → Mono ((reducedSingularHomologyFunctor R j).map P.map)) :
+    Epi (P.reducedSingularHomologyπ R k) := by
+  cases k with
+  | zero => infer_instance
+  | succ k =>
+    have := h k rfl
+    exact (P.reducedSingularHomology_exact_relative R k).epi_f
+      ((cancel_mono ((reducedSingularHomologyFunctor R k).map P.map)).1 (by simp))
+
+/-- **Reduced homology is the homology relative to an acyclic subspace**, for instance relative to
+a point: if `A` is nonempty and its reduced homology vanishes in degree `k` and in the degree below
+`k`, then `H~ₖ(X) ⟶ Hₖ(X, A)` is an isomorphism. -/
+theorem isIso_reducedSingularHomologyπ [Nonempty P.snd] {k : ℕ}
+    (h₁ : IsZero ((reducedSingularHomologyFunctor R k).obj P.snd))
+    (h₀ : ∀ j, j + 1 = k → IsZero ((reducedSingularHomologyFunctor R j).obj P.snd)) :
+    IsIso (P.reducedSingularHomologyπ R k) := by
+  have : Mono (P.reducedSingularHomologyπ R k) :=
+    (P.reducedSingularHomology_exact_space R k).mono_g (h₁.eq_of_src _ _)
+  have := P.epi_reducedSingularHomologyπ R fun j hj ↦ ⟨fun _ _ _ ↦ (h₀ j hj).eq_of_tgt _ _⟩
+  exact isIso_of_mono_of_epi _
+
+end Exact
 
 end TopPair
 
