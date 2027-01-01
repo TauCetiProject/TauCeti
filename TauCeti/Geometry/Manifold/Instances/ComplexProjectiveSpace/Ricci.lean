@@ -29,6 +29,8 @@ the same Ricci form.
 
 ## Main results
 
+* `TauCeti.ComplexProjectiveSpace.metricMatrix_affineParam`: the matrix of a multiple of the
+  Fubini–Study metric in an affine chart.
 * `TauCeti.ComplexProjectiveSpace.det_metricMatrix_affineParam`: the determinant of a multiple of
   the Fubini–Study metric in an affine chart.
 * `TauCeti.ComplexProjectiveSpace.ricciForm_eq_smul_fubiniStudyForm`: a metric with fundamental
@@ -60,8 +62,10 @@ variable {n : ℕ}
     (fun x : ComplexProjectiveSpace n ↦ TangentSpace 𝓘(ℝ, Fin n → ℂ) x)}
   (hg : ∀ x (v w : Fin n → ℂ), g.inner x (I • v) (I • w) = g.inner x v w) {c : ℝ}
 
-/-- The matrix of a multiple of the Fubini–Study metric in an affine chart. -/
-private theorem metricMatrix_affineParam_apply
+/-- The entries of the matrix of a multiple of the Fubini–Study metric in an affine chart, as values
+of the Fubini–Study Hermitian form on coordinate vectors. See `metricMatrix_affineParam` for the
+matrix as an explicit function of the coordinates. -/
+theorem metricMatrix_affineParam_apply
     (h : g.fundamentalForm hg = c • fubiniStudyForm n) (k : Fin (n + 1)) (z : Fin n → ℂ)
     (i j : Fin n) :
     g.metricMatrix (Pi.basisFun ℂ (Fin n)) (affineParam k) z i j =
@@ -86,6 +90,24 @@ private theorem metricMatrix_affineParam_apply
   refine (twoFormHermitianForm_def _ _).trans ((congrArg₂ Complex.mk (hI _ _) (hω _ _)).trans ?_)
   apply Complex.ext <;> simp
 
+/-- **The matrix of the Fubini–Study metric in an affine chart.** If the fundamental form of `g` is
+`c ω_FS`, then the matrix of the metric in the coordinates `z` of an affine chart has the entries
+`(c / π) (δ_ij / r - z_i conj (z_j) / r²)` with `r = ‖a(z)‖² = 1 + ∑ |z_l|²`
+(`norm_affineVector_sq`), for the homogeneous coordinate vector `a(z)` of the point. -/
+theorem metricMatrix_affineParam (h : g.fundamentalForm hg = c • fubiniStudyForm n)
+    (k : Fin (n + 1)) (z : Fin n → ℂ) :
+    g.metricMatrix (Pi.basisFun ℂ (Fin n)) (affineParam k) z =
+      (c / (Real.pi * (‖affineVector k z‖ ^ 2 : ℝ)) : ℂ) •
+        (1 - Matrix.vecMulVec z fun j ↦ conj (z j) / ((‖affineVector k z‖ ^ 2 : ℝ) : ℂ)) := by
+  have hr0 : ((‖affineVector k z‖ ^ 2 : ℝ) : ℂ) ≠ 0 := by
+    simpa using affineVector_ne_zero k z
+  have hπ : (Real.pi : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
+  ext i j
+  rw [metricMatrix_affineParam_apply hg h, fubiniStudyHermitian_affineVector_insertZeroL_single,
+    ← norm_affineVector_sq k z, Matrix.smul_apply, Matrix.sub_apply, Matrix.one_apply,
+    Matrix.vecMulVec_apply, smul_eq_mul]
+  field_simp
+
 /-- **The determinant of the Fubini–Study metric in an affine chart.** If the fundamental form of
 `g` is `c ω_FS`, then the determinant of the metric in the coordinates `z` of an affine chart is
 `(c / π)^n / r^{n + 1}` with `r = ‖a(z)‖² = 1 + ∑ |z_l|²`, for the homogeneous coordinate vector
@@ -97,16 +119,8 @@ theorem det_metricMatrix_affineParam (h : g.fundamentalForm hg = c • fubiniStu
   have hr : ‖affineVector k z‖ ^ 2 = 1 + ∑ l, ‖z l‖ ^ 2 := norm_affineVector_sq k z
   have hr0 : ((‖affineVector k z‖ ^ 2 : ℝ) : ℂ) ≠ 0 := by
     simpa using affineVector_ne_zero k z
+  rw [metricMatrix_affineParam hg h]
   set r : ℝ := ‖affineVector k z‖ ^ 2
-  have hπ : (Real.pi : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
-  have hM : g.metricMatrix (Pi.basisFun ℂ (Fin n)) (affineParam k) z =
-      (c / (Real.pi * r) : ℂ) •
-        (1 - Matrix.vecMulVec z fun j ↦ conj (z j) / (r : ℂ)) := by
-    ext i j
-    rw [metricMatrix_affineParam_apply hg h, fubiniStudyHermitian_affineVector_insertZeroL_single,
-      ← hr, Matrix.smul_apply, Matrix.sub_apply, Matrix.one_apply, Matrix.vecMulVec_apply,
-      smul_eq_mul]
-    field_simp
   have hdot : (fun j ↦ conj (z j) / (r : ℂ)) ⬝ᵥ z = (r - 1) / r := by
     have hz : ((r - 1 : ℝ) : ℂ) = ∑ l, conj (z l) * z l := by
       rw [hr, add_sub_cancel_left]
@@ -117,7 +131,7 @@ theorem det_metricMatrix_affineParam (h : g.fundamentalForm hg = c • fubiniStu
   have h1 : 1 - ((r : ℂ) - 1) / r = 1 / r := by
     field_simp
     ring
-  rw [hM, Matrix.det_smul, det_one_sub_vecMulVec, hdot, Fintype.card_fin, h1]
+  rw [Matrix.det_smul, det_one_sub_vecMulVec, hdot, Fintype.card_fin, h1]
   push_cast
   rw [div_pow, div_pow, mul_pow, pow_succ]
   field_simp
