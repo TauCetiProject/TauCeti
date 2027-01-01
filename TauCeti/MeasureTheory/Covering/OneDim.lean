@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.MeasureTheory.Covering.BesicovitchVectorSpace
 import TauCeti.MeasureTheory.Covering.UncenteredBall
+import TauCeti.MeasureTheory.OuterMeasure.AE
 
 /-!
 # Vitali covers of subsets of the real line by intervals
@@ -34,8 +35,8 @@ measure on `ℝ` dominated on every open interval by a locally finite measure `�
 (`MeasureTheory.Measure.le_of_forall_measure_Ioo_le`).
 
 Lebesgue's density theorem on the line says that almost every point `x` of an arbitrary set `s` is
-approached by `s` in the following sense: every `y` near `x` has points of `s` on both sides at
-distance at most `ε |y - x|` (`TauCeti.Real.ae_eventually_nonempty_inter_Icc`).
+approached by `s` in the following sense: for each `ε > 0`, every `y` near `x` has points of `s`
+on both sides at distance at most `ε |y - x|` (`Set.ae_eventually_nonempty_inter_Icc`).
 
 ## Implementation notes
 
@@ -113,12 +114,25 @@ theorem exists_finset_disjoint_Icc_volume_sdiff_Ioo_lt {ι : Type*} {s : Set ℝ
   obtain ⟨i, hit, hab, hδi, hxi⟩ := hfine x hx δ hδ
   exact ⟨i, hit, by linarith, by linarith, by rwa [one_mul]⟩
 
-/-- **Gaps near a density point.** Let `s` be an arbitrary set of real numbers and `ε > 0`. For
-almost every `x ∈ s`, every `y` close enough to `x` has points of `s` on both sides (possibly `y`
-itself) at distance at most `ε |y - x|`. -/
-theorem ae_eventually_nonempty_inter_Icc (s : Set ℝ) {ε : ℝ} (hε : 0 < ε) :
-    ∀ᵐ x, x ∈ s → ∀ᶠ y in 𝓝 x, (s ∩ Icc (y - ε * |y - x|) y).Nonempty ∧
+end TauCeti.Real
+
+/-- **Gaps near a density point.** For almost every `x` in an arbitrary set `s` of real numbers
+and every `ε > 0`, each `y` sufficiently close to `x` has points of `s` on both sides (possibly
+`y` itself) at distance at most `ε |y - x|`. -/
+theorem Set.ae_eventually_nonempty_inter_Icc (s : Set ℝ) :
+    ∀ᵐ x, x ∈ s → ∀ ε > 0, ∀ᶠ y in 𝓝 x, (s ∩ Icc (y - ε * |y - x|) y).Nonempty ∧
       (s ∩ Icc y (y + ε * |y - x|)).Nonempty := by
+  let p (x ε : ℝ) := x ∈ s → ∀ᶠ y in 𝓝 x, (s ∩ Icc (y - ε * |y - x|) y).Nonempty ∧
+    (s ∩ Icc y (y + ε * |y - x|)).Nonempty
+  have hmono (x : ℝ) : Monotone (p x) := by
+    intro ε δ hεδ h hx
+    filter_upwards [h hx] with y hy
+    exact ⟨hy.1.mono (by gcongr), hy.2.mono (by gcongr)⟩
+  suffices h : ∃ᶠ ε in 𝓝[>] (0 : ℝ), ∀ᵐ x, p x ε by
+    filter_upwards [TauCeti.ae_forall_gt_of_frequently_nhdsGT hmono h] with x hx hxs ε hε
+    exact hx ε hε hxs
+  refine (eventually_mem_nhdsWithin.mono fun ε hε ↦ ?_).frequently
+  change 0 < ε at hε
   filter_upwards [ae_imp_of_ae_restrict
     (IsUnifLocDoublingMeasure.ae_tendsto_measure_inter_div volume s (2 / ε + 1))] with x hx hxs
   -- The two intervals are the closed balls of radius `r y = ε |y - x| / 2` about `y ∓ r y`.
@@ -146,8 +160,6 @@ theorem ae_eventually_nonempty_inter_Icc (s : Set ℝ) {ε : ℝ} (hε : 0 < ε)
   rw [Real.closedBall_eq_Icc] at h₁ h₂
   rw [hy, ← sub_sub, ← add_assoc]
   exact ⟨by simpa using h₁, by simpa using h₂⟩
-
-end TauCeti.Real
 
 /-! ### Comparing measures on open intervals -/
 

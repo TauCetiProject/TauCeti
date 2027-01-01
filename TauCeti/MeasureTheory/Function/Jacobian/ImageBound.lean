@@ -11,6 +11,8 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import TauCeti.MeasureTheory.Function.LusinN.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Analysis.Calculus.Deriv.Slope
+import TauCeti.Topology.Order.IntermediateValue
 
 /-!
 # Images of arbitrary sets under differentiable maps
@@ -213,39 +215,18 @@ theorem HasLusinN.monotoneOn_of_ae_deriv_nonneg {s : Set ℝ} (hn : HasLusinN f 
   have hcrit : volume (f '' {x | DifferentiableAt ℝ f x ∧ deriv f x = 0}) = 0 :=
     volume_image_eq_zero_of_ae_deriv_eq_zero (fun x hx ↦ hx.1.hasDerivAt.hasDerivWithinAt)
       (ae_of_all _ fun x hx ↦ hx.2)
-  obtain ⟨y, hy, hyn⟩ : ∃ y ∈ Ioo (f d) (f c), y ∉
-      f '' {x ∈ Ioo c d | ¬ (DifferentiableAt ℝ f x ∧ 0 ≤ deriv f x)} ∪
-        f '' {x | DifferentiableAt ℝ f x ∧ deriv f x = 0} := by
-    by_contra h
-    have := measure_mono_null (fun y hy ↦ by_contra fun hyn ↦ h ⟨y, hy, hyn⟩)
-      (measure_union_null hbad hcrit)
-    rw [Real.volume_Ioo, ENNReal.ofReal_eq_zero] at this
-    linarith
-  -- The last point `x` of `[c, d]` at which `f` is at least `y`.
-  have hK : IsCompact (Icc c d ∩ f ⁻¹' Ici y) :=
-    isCompact_Icc.of_isClosed_subset
-      ((hc.mono hsub).preimage_isClosed_of_isClosed isClosed_Icc isClosed_Ici) inter_subset_left
-  obtain ⟨x, ⟨hx, hyx : y ≤ f x⟩, hmax⟩ :=
-    hK.exists_isGreatest ⟨c, left_mem_Icc.2 hcd, hy.2.le⟩
-  have hxd : x < d := hx.2.lt_of_ne (by rintro rfl; exact hyx.not_gt hy.1)
-  have hright : ∀ᶠ t in 𝓝[>] x, f t < y := by
-    filter_upwards [Ioc_mem_nhdsGT hxd] with t ht
-    by_contra! h
-    exact (hmax ⟨⟨hx.1.trans ht.1.le, ht.2⟩, h⟩).not_gt ht.1
-  have hfx : f x = y := by
-    refine (le_of_tendsto ?_ (hright.mono fun _ ↦ le_of_lt)).antisymm hyx
-    exact (hc x (hsub hx)).mono_left (nhdsWithin_le_of_mem
-      (mem_of_superset (Ioc_mem_nhdsGT hxd) fun t ht ↦ hsub ⟨hx.1.trans ht.1.le, ht.2⟩))
-  have hcx : c < x := hx.1.lt_of_ne (by rintro rfl; exact hy.2.ne' hfx)
+  obtain ⟨y, hyn, hy⟩ := (Measure.dense_of_ae
+    (measure_eq_zero_iff_ae_notMem.1 (measure_union_null hbad hcrit))).exists_between hlt
+  obtain ⟨x, ⟨hcx, hxd⟩, hfx, hafter⟩ :=
+    (hc.mono hsub).exists_mem_Ioo_eq_and_forall_mem_Ioc_lt hcd hy.2 hy.1
   have hgood : DifferentiableAt ℝ f x ∧ 0 ≤ deriv f x := by
     by_contra h
     exact hyn (.inl ⟨x, ⟨⟨hcx, hxd⟩, h⟩, hfx⟩)
   refine hyn (.inr ⟨x, ⟨hgood.1, le_antisymm ?_ hgood.2⟩, hfx⟩)
-  refine le_of_tendsto ((hasDerivWithinAt_iff_tendsto_slope' self_notMem_Ioi).1
-    hgood.1.hasDerivAt.hasDerivWithinAt) ?_
-  filter_upwards [hright, self_mem_nhdsWithin] with t ht hxt
-  rw [slope_def_field]
-  exact div_nonpos_of_nonpos_of_nonneg (by linarith) (sub_nonneg.2 (mem_Ioi.1 hxt).le)
+  by_contra! hpos
+  have hgt := hgood.1.hasDerivAt.hasDerivWithinAt.eventually_nhdsGT_lt_of_pos hpos
+  obtain ⟨t, hxt, ht⟩ := (hgt.and (eventually_mem_set.mpr (Ioc_mem_nhdsGT hxd))).exists
+  exact (hafter t ht).not_ge (hfx.ge.trans hxt.le)
 
 /-- A function continuous on `[a, b]`, with Lusin's property (N) on `[a, b]` and with derivative
 `0` at almost every point of `[a, b]`, is constant on `[a, b]`. -/

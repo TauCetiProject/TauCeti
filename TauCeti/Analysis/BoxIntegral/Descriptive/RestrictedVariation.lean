@@ -213,6 +213,34 @@ theorem sum_ediam_image_Icc_le_eVariationStarOn {ι : Type*} {s : Finset ι} {I 
   rw [← hsum fun q ↦ Metric.ediam (F '' Icc q.1 q.2)]
   exact sum_ediam_le_eVariationStarOn hp
 
+/-- Adding an interval `[c, d]` with endpoints in `E` to the families with endpoints in
+`E ∩ (-∞, c]`: the restricted variation grows by at least the oscillation of `F` on `[c, d]`. -/
+theorem eVariationStarOn_inter_Iic_add_ediam_le {c d : ℝ} (hc : c ∈ E) (hd : d ∈ E)
+    (hcd : c ≤ d) :
+    eVariationStarOn F (E ∩ Iic c) + Metric.ediam (F '' Icc c d) ≤
+      eVariationStarOn F (E ∩ Iic d) := by
+  have : Nonempty {p // IsIntervalFamilyIn (E ∩ Iic c) p} :=
+    ⟨(0, fun _ ↦ 0), by simp [IsIntervalFamilyIn]⟩
+  rw [eVariationStarOn, ENNReal.iSup_add]
+  refine iSup_le fun ⟨p, hp⟩ ↦ ?_
+  let I : Option ℕ → ℝ × ℝ := fun o ↦ o.elim (c, d) p.2
+  have h := sum_ediam_image_Icc_le_eVariationStarOn (F := F) (E := E ∩ Iic d)
+    (s := (Finset.range p.1).insertNone) (I := I) ?_ ?_
+  · rw [Finset.sum_insertNone] at h
+    rw [add_comm]
+    exact h
+  · rintro (_ | i) hi
+    · exact ⟨⟨hc, hcd⟩, ⟨hd, le_rfl⟩, hcd⟩
+    · have := hp.1 i (by simpa using hi)
+      exact ⟨⟨this.1.1, this.1.2.trans hcd⟩, ⟨this.2.1.1, this.2.1.2.trans hcd⟩, this.2.2⟩
+  · have hdisj (i : ℕ) (hi : i < p.1) : Disjoint (Ioo c d) (Ioo (p.2 i).1 (p.2 i).2) :=
+      disjoint_left.2 fun t ht ht' ↦ (ht.1.trans ht'.2).not_ge (hp.1 i hi).2.1.2
+    rintro (_ | i) hi (_ | j) hj hij
+    · exact absurd rfl hij
+    · exact hdisj j (by simpa using hj)
+    · exact (hdisj i (by simpa using hi)).symm
+    · exact hp.2 (by simpa using hi) (by simpa using hj) (by simpa using hij)
+
 /-- The variation of `F` on `E`, which only sees the values on `E`, is at most the restricted
 variation. -/
 theorem eVariationOn_le_eVariationStarOn : eVariationOn F E ≤ eVariationStarOn F E := by
