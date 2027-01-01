@@ -27,8 +27,9 @@ completion (`AdicCompletion.isSMulRegular_of_forall_isSMulRegular_quotient`). Fo
 pair `(a, b)` on `M`, the element `a` is regular on `M ⧸ bⁿ M` for every `n`, so it is regular on
 the `(b)`-adic completion of `M`, even when `b` itself is not regular on `M`. Likewise, any element
 `a` coprime to `b` is regular on the `(b)`-adic completion of any module `M`
-(`AdicCompletion.isSMulRegular_of_isCoprime`). Combining regularity at prime divisors of `n` with
-coprime primes shows that the `(n)`-adic completion of a `ℤ`-torsion-free `R`-module is
+(`AdicCompletion.isSMulRegular_of_isCoprime`). So if `bᴺ a` kills `M`, then `bᴺ` kills this
+completion (`AdicCompletion.pow_smul_eq_zero_of_isCoprime`). Combining regularity at prime divisors
+of `n` with coprime primes shows that the `(n)`-adic completion of a `ℤ`-torsion-free `R`-module is
 `ℤ`-torsion-free (`AdicCompletion.isSMulRegular_natCast_span_natCast`,
 `AdicCompletion.isTorsionFree_int_span_natCast`).
 
@@ -121,6 +122,19 @@ theorem AdicCompletion.isSMulRegular_of_isCoprime {a b : R} (h : IsCoprime a b) 
       _ = u • (a • x) + b ^ j • (v • x) := by rw [add_smul, mul_smul, mul_comm v, mul_smul]
   rw [heq]
   exact Submodule.add_mem _ (Submodule.smul_mem _ _ hx) hb
+
+/-- If `b ^ N * m` kills `M` and `m` is coprime to `b`, then `b ^ N` kills the `(b)`-adic completion
+of `M`. -/
+theorem AdicCompletion.pow_smul_eq_zero_of_isCoprime {b m : R} {N : ℕ} (h : IsCoprime b m)
+    (hM : ∀ x : M, (b ^ N * m) • x = 0) (t : AdicCompletion (Ideal.span {b}) M) :
+    b ^ N • t = 0 := by
+  -- `m` is regular on the completion, and `b ^ N * m` kills it
+  refine (isSMulRegular_of_isCoprime h.symm).right_eq_zero_of_smul ?_
+  rw [smul_smul, mul_comm]
+  refine AdicCompletion.ext fun n ↦ ?_
+  obtain ⟨y, hy⟩ := Submodule.Quotient.mk_surjective _ (t.val n)
+  rw [val_smul_apply, val_zero_apply, ← hy, ← Submodule.Quotient.mk_smul, hM,
+    Submodule.Quotient.mk_zero]
 
 /-- Every nonzero natural number is regular on the `(n)`-adic completion of a `ℤ`-torsion-free
 `R`-module `M`. -/

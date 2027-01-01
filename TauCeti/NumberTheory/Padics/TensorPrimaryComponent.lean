@@ -21,7 +21,7 @@ import TauCeti.LinearAlgebra.TensorProduct.Torsion
 import TauCeti.NumberTheory.Padics.Module
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.NumberTheory.Padics.RingHoms
-import TauCeti.RingTheory.AdicCompletion.PrimaryComponent
+import TauCeti.RingTheory.AdicCompletion.Nilpotent
 
 /-!
 # Scalar extension to `ℤ_p` of a group of finite exponent

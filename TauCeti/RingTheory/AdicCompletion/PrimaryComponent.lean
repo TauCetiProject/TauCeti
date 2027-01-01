@@ -11,8 +11,8 @@ public import TauCeti.Algebra.Module.Torsion.PrimaryComponent
 public import TauCeti.RingTheory.AdicCompletion.Exactness
 public import TauCeti.RingTheory.AdicCompletion.Nilpotent
 public import TauCeti.RingTheory.AdicCompletion.Regular.Basic
+import TauCeti.Algebra.Group.AddSubgroup.ToIntSubmodule
 import TauCeti.Algebra.Group.Primary.Card
-import TauCeti.Algebra.Module.Submodule.Pointwise.IdealSpanSingletonPow
 import TauCeti.GroupTheory.Exponent.Coprime
 
 /-!
@@ -39,8 +39,6 @@ For an abelian group `A` of finite exponent and a natural number `n`, the `n`-ad
 
 ## Main results
 
-* `TauCeti.isAdicComplete_of_forall_pow_smul_eq_zero`: a module killed by a power of `r`
-  is complete.
 * `TauCeti.Module.HasBoundedPowTorsion.isAdicComplete_primaryComponent`: bounded parameter-power
   torsion is complete.
 * `AdicCompletion.primaryComponentEquiv`: if the parameter-power torsion of `M` is complete, it is
@@ -91,16 +89,6 @@ instance isAdicComplete_primaryComponent_of_finite {R M : Type*} [CommRing R]
   isAdicComplete_of_primaryComponent_eq_top I.primaryComponent_primaryComponent_eq_top
 
 end Ideal
-
-/-- A module killed by a power of `r` is complete for `(r)`. -/
-theorem TauCeti.isAdicComplete_of_forall_pow_smul_eq_zero {R M : Type*} [CommRing R]
-    [AddCommGroup M] [Module R M] {r : R} {n : ℕ} (h : ∀ x : M, r ^ n • x = 0) :
-    IsAdicComplete (Ideal.span {r}) M := by
-  refine TauCeti.isAdicComplete_of_pow_smul_eq_bot (k := n) ?_
-  rw [Submodule.ideal_span_singleton_pow_smul, Submodule.eq_bot_iff]
-  intro y hy
-  obtain ⟨x, -, rfl⟩ := Submodule.mem_smul_pointwise_iff_exists _ _ _ |>.mp hy
-  exact h x
 
 /-- If `M` has bounded `r`-power torsion, this torsion is complete for `(r)`. -/
 theorem TauCeti.Module.HasBoundedPowTorsion.isAdicComplete_primaryComponent {R M : Type*}
@@ -239,20 +227,6 @@ theorem of_coe_primaryComponentEquiv_symm_apply
     of (Ideal.span {r}) M ((primaryComponentEquiv r).symm y : M) = y := by
   rw [← coe_primaryComponentEquiv_apply, LinearEquiv.apply_symm_apply]
 
-omit r in
-/-- If `r ^ N * m` kills `M` and `m` is prime to `r`, then `r ^ N` kills the `(r)`-adic completion
-of `M`. -/
-theorem pow_smul_eq_zero_of_isCoprime {r m : R} {N : ℕ} (h : IsCoprime r m)
-    (hM : ∀ x : M, (r ^ N * m) • x = 0) (t : AdicCompletion (Ideal.span {r}) M) :
-    r ^ N • t = 0 := by
-  -- `m` is regular on the completion, and `r ^ N * m` kills it
-  refine (isSMulRegular_of_isCoprime h.symm).right_eq_zero_of_smul ?_
-  rw [smul_smul, mul_comm]
-  refine AdicCompletion.ext fun n ↦ ?_
-  obtain ⟨y, hy⟩ := Submodule.Quotient.mk_surjective _ (t.val n)
-  rw [val_smul_apply, val_zero_apply, ← hy, ← Submodule.Quotient.mk_smul, hM,
-    Submodule.Quotient.mk_zero]
-
 end AdicCompletion
 
 /-! ### The adic completion of an abelian group of finite exponent -/
@@ -280,10 +254,10 @@ noncomputable def primaryComponentEquivAdicCompletion (hA : AddMonoid.ExponentEx
     AddCommGroup.primaryComponent A n ≃+ AdicCompletion (Ideal.span {(n : ℤ)}) A :=
   have := (Module.hasBoundedPowTorsion_natCast_iff (R := ℤ).mpr
     (hA.hasBoundedPowTorsion n)).isAdicComplete_primaryComponent
-  -- a subgroup and the `ℤ`-submodule it defines have the same elements, by definition
-  ((LinearEquiv.ofEq _ _ (primaryComponent_toIntSubmodule_eq A n)).trans
-    ((AdicCompletion.primaryComponentEquiv (n : ℤ)).trans
-      (LinearEquiv.ofTop _ (primaryComponent_adicCompletion_eq_top hA)))).toAddEquiv
+  ((AddCommGroup.primaryComponent A n).toIntSubmoduleEquiv.symm.trans
+    ((LinearEquiv.ofEq _ _ (primaryComponent_toIntSubmodule_eq A n)).trans
+      ((AdicCompletion.primaryComponentEquiv (n : ℤ)).trans
+        (LinearEquiv.ofTop _ (primaryComponent_adicCompletion_eq_top hA))))).toAddEquiv
 
 /-- The equivalence `A[n^∞] ≃ lim A ⧸ nᵏA` is the canonical map to the completion. -/
 @[simp]
@@ -293,9 +267,18 @@ theorem primaryComponentEquivAdicCompletion_apply (hA : AddMonoid.ExponentExists
       AdicCompletion.of (Ideal.span {(n : ℤ)}) A (x : A) := by
   have := (Module.hasBoundedPowTorsion_natCast_iff (R := ℤ).mpr
     (hA.hasBoundedPowTorsion n)).isAdicComplete_primaryComponent
-  rw [primaryComponentEquivAdicCompletion]
-  -- `x` is also an element of the `ℤ`-submodule `A[n^∞]`, by definition of that submodule
-  exact AdicCompletion.coe_primaryComponentEquiv_apply (n : ℤ) _
+  simp only [primaryComponentEquivAdicCompletion, LinearEquiv.coe_toAddEquiv,
+    LinearEquiv.coe_addEquiv_apply, LinearEquiv.trans_apply, LinearEquiv.ofTop_apply,
+    AdicCompletion.coe_primaryComponentEquiv_apply, LinearEquiv.coe_ofEq_apply,
+    AddSubgroup.coe_toIntSubmoduleEquiv_symm_apply]
+
+/-- The inverse equivalence sends the image of `x ∈ A[n^∞]` in the completion to `x`. -/
+@[simp]
+theorem primaryComponentEquivAdicCompletion_symm_of (hA : AddMonoid.ExponentExists A)
+    (x : AddCommGroup.primaryComponent A n) :
+    (primaryComponentEquivAdicCompletion n A hA).symm
+      (AdicCompletion.of (Ideal.span {(n : ℤ)}) A (x : A)) = x := by
+  rw [← primaryComponentEquivAdicCompletion_apply hA, AddEquiv.symm_apply_apply]
 
 /-- The canonical map to the completion sends the element of `A[n^∞]` corresponding to `t` to
 `t`. -/

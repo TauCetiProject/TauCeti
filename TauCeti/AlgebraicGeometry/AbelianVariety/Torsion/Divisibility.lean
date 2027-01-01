@@ -10,10 +10,9 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Points.Basic
 public import TauCeti.GroupTheory.Divisible.Basic
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.Etale
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
+import TauCeti.AlgebraicGeometry.AbelianVariety.Points.Fiber
 import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.Divisibility
-import TauCeti.AlgebraicGeometry.RationalPoint.Image
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
-import TauCeti.CategoryTheory.Comma.Over
 import TauCeti.GroupTheory.Divisible.Torsion
 import TauCeti.GroupTheory.OrderOfElement.Basic
 
@@ -76,31 +75,26 @@ theorem exists_pow_eq_of_natCast_ne_zero [IsSepClosed K] {n : ℕ} (hn : (n : K)
   obtain ⟨z, hz⟩ := exists_zpow_eq_of_isSepClosed A n (e.inv ≫ x)
   exact ⟨e.hom ≫ z, by rw [← MonObj.comp_pow, ← zpow_natCast, hz, Iso.hom_inv_id_assoc]⟩
 
-/-- Over an algebraically closed field, every rational point of an abelian variety is an `n`-th
-power of a rational point for every `n ≠ 0`, also when `n` is zero in the field. -/
-theorem exists_pow_eq_of_ne_zero [IsAlgClosed K] {n : ℕ} (hn : n ≠ 0)
-    (x : 𝟙_ (Over (Spec (.of K))) ⟶ A.toOver) : ∃ y, y ^ n = x := by
-  have : Surjective (Hom.toOverHom (mulBy A n)).left :=
-    (isIsogeny_mulBy A (Int.natCast_ne_zero.mpr hn)).surjective
-  have : LocallyOfFiniteType (Hom.toOverHom (mulBy A n)).left :=
-    (isProper_toSchemeHom (mulBy A n)).toLocallyOfFiniteType
-  obtain ⟨y, hy⟩ := (Hom.toOverHom (mulBy A n)).exists_point_comp_eq_of_surjective x
-  exact ⟨y, by rw [← zpow_natCast, ← comp_toOverHom_mulBy, hy]⟩
-
 /-- The points of an abelian variety over an algebraically closed extension `Ω` of the ground field
 form a divisible group: multiplication by every integer `n ≠ 0` is surjective on `A(Ω)`, also when
 `n` is zero in the ground field. -/
 theorem Points.zsmul_surjective {A : AbelianVariety K} (Ω : Type u) [Field Ω] [IsAlgClosed Ω]
     [Algebra K Ω] {n : ℤ} (hn : n ≠ 0) : Function.Surjective fun P : A.Points Ω ↦ n • P := by
-  intro P
-  -- lift `P` along the surjective morphism `[n]`, which is of finite type
   have := (isIsogeny_mulBy A hn).surjective
-  have := (isProper_toSchemeHom (mulBy A n)).toLocallyOfFiniteType
-  obtain ⟨Q, hQ⟩ := ((Hom.toOverHom (mulBy A n)).exists_comp_eq_iff P.toMul).mpr <|
-    ((Hom.toSchemeHom (mulBy A n)).exists_comp_eq_iff_mem_range P.toMul.left).mpr
-      ((Hom.toSchemeHom (mulBy A n)).surjective _)
-  exact ⟨.ofMul Q, (Points.mapHom_mulBy n _).symm.trans
-    (Additive.toMul.injective (by rwa [Points.toMul_mapHom]))⟩
+  exact fun P ↦ (Points.mapHom_surjective_of_isAlgClosed (mulBy A n) Ω P).imp
+    fun Q hQ ↦ (Points.mapHom_mulBy n Q).symm.trans hQ
+
+/-- Over an algebraically closed field, every rational point of an abelian variety is an `n`-th
+power of a rational point for every `n ≠ 0`, also when `n` is zero in the field. -/
+theorem exists_pow_eq_of_ne_zero [IsAlgClosed K] {n : ℕ} (hn : n ≠ 0)
+    (x : 𝟙_ (Over (Spec (.of K))) ⟶ A.toOver) : ∃ y, y ^ n = x := by
+  -- the rational points, as sections of the structure morphism, are the points `A(K)`
+  let e : Additive (𝟙_ (Over (Spec (.of K))) ⟶ A.toOver) ≃+ A.Points K :=
+    (specSectionsMulEquiv K _).toAdditive
+  obtain ⟨P, hP⟩ := Points.zsmul_surjective K (Int.natCast_ne_zero.mpr hn) (e (.ofMul x))
+  refine ⟨(e.symm P).toMul, Additive.ofMul.injective (e.injective ?_)⟩
+  rw [ofMul_pow, ofMul_toMul, map_nsmul, e.apply_symm_apply, ← natCast_zsmul]
+  exact hP
 
 /-- The subgroup of rational points of `A` killed by some natural number `n` that is nonzero in
 `K`, that is, the torsion points of order prime to the characteristic of `K`. In characteristic

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Module.Torsion.BoundedPow
 public import TauCeti.Algebra.Module.Torsion.TateModule.Snake
 public import TauCeti.NumberTheory.Padics.TensorPrimaryComponent
 public import TauCeti.RingTheory.AdicCompletion.PrimaryComponent
@@ -18,16 +17,16 @@ import TauCeti.NumberTheory.Padics.Module
 Let `0 → M₁ → M₂ → M₃ → 0` be a short exact sequence of abelian groups and `p` a natural number.
 Tate modules are left exact (`TauCeti.TateModule.exact_map`), and the connecting maps of the snake
 lemma assemble into a map `δ : T_p M₃ → M̂₁` to the `p`-adic completion of `M₁`
-(`TauCeti.tateModuleδ`). This file shows that when multiplication by `p` is surjective on `M₂`
-and the torsion levels `M₁[pⁿ]` are finite, or the `p`-power torsion of `M₁` is bounded, the
-sequence
+(`TauCeti.tateModuleδ`). This file shows that the sequence
 
 `0 → T_p M₁ → T_p M₂ → T_p M₃ → M̂₁ → 0`
 
-is exact. So the cokernel of `T_p M₂ → T_p M₃` is the `p`-adic completion of `M₁`. When `p` is prime
-and `M₁` has finite exponent, this completion is the `p`-primary component `M₁[p^∞]`, and the
-cokernel is isomorphic to `M₁[p^∞]` as a module over `ℤ_[p]`. For finite `M₁` it has
-`p ^ v_p(#M₁)` elements.
+is exact when multiplication by `p` is surjective on `M₂` and, moreover, either the torsion levels
+`M₁[pⁿ]` are finite or the `p`-power torsion of `M₁` is bounded. Surjectivity on `M₂` gives
+exactness at `M̂₁`; exactness at `T_p M₃` does not use it. So, under these hypotheses, the cokernel
+of `T_p M₂ → T_p M₃` is the `p`-adic completion of `M₁`. If `p` is prime and `M₁` has finite
+exponent, this completion is the `p`-primary component `M₁[p^∞]`, and the cokernel is isomorphic to
+`M₁[p^∞]` as a module over `ℤ_[p]`. For finite `M₁` it has `p ^ v_p(#M₁)` elements.
 
 This is the situation of an isogeny `β : A ⟶ B` of abelian varieties over a field and a prime `ℓ`
 different from the characteristic. On the `ℓ`-power torsion points over a separable closure, `β`
@@ -41,7 +40,8 @@ The inputs are exactness at each level (`TauCeti.exact_levelMap_tateModuleLevel�
 representatives be divided by `p` one level at a time. Exactness at `T_p M₃` follows from
 exactness at each level by `TauCeti.TateModule.mem_range_map_iff`, which needs the kernels of the
 maps `M₂[pⁿ] → M₃[pⁿ]` to be finite: they are the images of the levels `M₁[pⁿ]`
-(`TauCeti.TateModule.exact_levelMap`).
+(`TauCeti.TateModule.exact_levelMap`). For bounded torsion, exactness at `T_p M₃` is
+`TauCeti.exact_map_tateModuleδ_of_hasBoundedPowTorsion`.
 The size of the completion of a finite group is `TauCeti.natCard_adicCompletion_span_singleton`, and
 the completion of a group of finite exponent is identified with its `p`-primary component by
 `TauCeti.AddCommGroup.primaryComponentEquivAdicCompletion`.
@@ -50,18 +50,17 @@ the completion of a group of finite exponent is identified with its `p`-primary 
 
 * `TauCeti.exact_map_tateModuleδ`: if the levels `M₁[pⁿ]` are finite, the kernel of
   `δ : T_p M₃ → M̂₁` is the image of `T_p M₂`.
-* `TauCeti.tateModuleCokernelEquiv`: the cokernel of `T_p M₂ → T_p M₃` is the `p`-adic
-  completion of `M₁`.
-* `TauCeti.TateModule.index_range_map`: for prime `p` and finite `M₁`, the image of
-  `T_p M₂ → T_p M₃` has index `p ^ v_p(#M₁)`.
-* `TauCeti.exact_map_tateModuleδ_of_hasBoundedPowTorsion`: the same exactness when the `p`-power
-  torsion of `M₁` is bounded.
+* `TauCeti.tateModuleCokernelEquiv`: if moreover multiplication by `p` is surjective on `M₂`, the
+  cokernel of `T_p M₂ → T_p M₃` is the `p`-adic completion of `M₁`.
+* `TauCeti.TateModule.index_range_map`: for prime `p`, finite `M₁` and multiplication by `p`
+  surjective on `M₂`, the image of `T_p M₂ → T_p M₃` has index `p ^ v_p(#M₁)`.
 * `TauCeti.tateModulePrimaryδ`: for prime `p` and `M₁` of finite exponent, the connecting map as a
   `ℤ_[p]`-linear map `T_p M₃ → M₁[p^∞]`. Its value is characterized by
   `TauCeti.tateModulePrimaryδ_eq_iff`, and it is natural in the short exact sequence
   (`TauCeti.tateModulePrimaryδ_mapLinearMap`).
-* `TauCeti.tateModuleCokernelEquivPrimaryComponent`: the cokernel of `T_p M₂ → T_p M₃` is
-  `M₁[p^∞]`, as a module over `ℤ_[p]`.
+* `TauCeti.tateModuleCokernelEquivPrimaryComponent`: for prime `p`, `M₁` of finite exponent and
+  multiplication by `p` surjective on `M₂`, the cokernel of `T_p M₂ → T_p M₃` is `M₁[p^∞]`, as a
+  module over `ℤ_[p]`.
 
 ## References
 
@@ -93,40 +92,6 @@ theorem exact_map_tateModuleδ [∀ n, Finite (TateModuleLevel p M₁ n)] :
   refine forall_congr' fun n ↦ ?_
   rw [tateModuleδ_apply_val, AdicCompletion.val_zero_apply]
   exact exact_levelMap_tateModuleLevelδ p hfg hf hg n _
-
-/-- **Exactness at `T_p M₃` for bounded torsion.** If the `p`-power torsion of `M₁` is bounded, for
-instance if `M₁` has finite exponent, the kernel of `T_p M₃ → M̂₁` is the image of `T_p M₂`. Here
-the levels `M₁[pⁿ]` may be infinite, unlike in `TauCeti.exact_map_tateModuleδ`. -/
-theorem exact_map_tateModuleδ_of_hasBoundedPowTorsion (hb : Module.HasBoundedPowTorsion M₁ p) :
-    Exact (TateModule.map (p := p) g.toAddMonoidHom) (tateModuleδ p hfg hf hg) := by
-  refine fun x ↦ ⟨fun h ↦ ?_, ?_⟩
-  · -- choose `y n ∈ M₂[pⁿ]` above the `n`-th level of `x`; if `p ^ N` kills the `p`-power torsion
-    -- of `M₁`, then the lifts `p ^ N • y (N + n)` of the levels of `x` are compatible
-    have h' (n : ℕ) : ∃ y, g y = TateModule.proj n x ∧ f 0 = ((p ^ n : ℕ) : ℤ) • y := by
-      rw [← tateModuleLevelδ_eq_mk_iff p hfg hf hg, ← tateModuleδ_apply_val, h,
-        AdicCompletion.val_zero_apply, Submodule.Quotient.mk_zero]
-    choose y hy hy0 using h'
-    obtain ⟨N, hN⟩ := Module.hasBoundedPowTorsion_iff.mp hb
-    simp only [natCast_zsmul, map_zero, eq_comm (a := (0 : M₂))] at hy0
-    have hcomp (m : ℕ) : p • p ^ N • y (m + 1) = p ^ N • y m := by
-      obtain ⟨z, hz⟩ := (hfg (p • y (m + 1) - y m)).1 <| by
-        rw [map_sub, map_nsmul, hy, hy, ← tateModuleTransition_apply, TateModule.proj_succ,
-          sub_self]
-      have hzp : p ^ (m + 1) • z = 0 := hf <| by
-        simp only [map_nsmul, hz, map_zero]
-        linear_combination (norm := module) p • hy0 (m + 1) - p • hy0 m
-      have hNz : p ^ N • (p • y (m + 1) - y m) = 0 := by
-        rw [← hz, ← map_nsmul, hN z _ hzp, map_zero]
-      linear_combination (norm := module) hNz
-    refine ⟨TateModule.mk (fun n ↦ ⟨p ^ N • y (N + n), AddSubgroup.torsionBy.nsmul_iff.mpr ?_⟩)
-      fun n ↦ Subtype.ext ?_, TateModule.ext fun n ↦ Subtype.ext ?_⟩
-    · rw [smul_smul, ← pow_add, Nat.add_comm, hy0]
-    · simpa only [tateModuleTransition_apply, Nat.add_assoc] using hcomp (N + n)
-    · simp only [TateModule.proj_map, TateModule.levelMap_apply, TateModule.proj_mk,
-        LinearMap.toAddMonoidHom_coe, map_nsmul, hy, Nat.add_comm N,
-        ← TateModule.coe_proj_eq_pow_nsmul]
-  · rintro ⟨y, rfl⟩
-    exact tateModuleδ_map_eq_zero p hfg hf hg y
 
 /-- **The cokernel of a Tate map.** If multiplication by `p` is surjective on `M₂` and the levels
 `M₁[pⁿ]` are finite, the cokernel of `T_p M₂ → T_p M₃` is the `p`-adic completion of `M₁`: by
@@ -251,6 +216,14 @@ theorem tateModuleCokernelEquivPrimaryComponent_mk
       tateModulePrimaryδ p hfg hf hg x := by
   rw [tateModuleCokernelEquivPrimaryComponent, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
     LinearMap.quotKerEquivOfSurjective_apply_mk]
+
+/-- The inverse equivalence sends the image of `x` under the connecting map to the class of `x`. -/
+@[simp]
+theorem tateModuleCokernelEquivPrimaryComponent_symm_tateModulePrimaryδ
+    (hp : Surjective fun x : M₂ ↦ (p : ℤ) • x) (x : TateModule p M₃) :
+    (tateModuleCokernelEquivPrimaryComponent p hfg hf hg hp).symm
+      (tateModulePrimaryδ p hfg hf hg x) = Submodule.Quotient.mk x := by
+  rw [← tateModuleCokernelEquivPrimaryComponent_mk p hfg hf hg hp, LinearEquiv.symm_apply_apply]
 
 variable {N₁ N₂ N₃ : Type*} [AddCommGroup N₁] [AddCommGroup N₂] [AddCommGroup N₃]
   [NeZero (AddMonoid.exponent N₁)] {f' : N₁ →ₗ[ℤ] N₂} {g' : N₂ →ₗ[ℤ] N₃} {α : M₁ →ₗ[ℤ] N₁}
