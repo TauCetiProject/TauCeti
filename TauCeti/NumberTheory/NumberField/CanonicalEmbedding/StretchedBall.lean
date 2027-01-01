@@ -71,8 +71,9 @@ In the namespace `TauCeti.NumberField.mixedEmbedding`:
 * `convex_convexBodySumSq`, `isCompact_convexBodySumSq`, `neg_mem_convexBodySumSq`: they are
   convex, compact and symmetric.
 * `norm_le_of_mem_convexBodySumSq`: the bound for the norm on `ξ B_t`.
-* `norm_mul_sub_mul_le_of_mem_convexBodySumSq`: the bound `2 ^ n * t * t'` for the norm of a
-  difference of two products of points of `ξ B_t` and `ξ' B_t'`.
+* `norm_mul_sub_mul_le_of_mem_convexBodySumSq`: the norm of a difference of two products of points
+  of `ξ B_t` and `ξ' B_t'` is at most `2 ^ n * (T * T')`, where `T = t * |∏ w, ξ w ^ [K_w : ℝ]|` and
+  `T' = t' * |∏ w, ξ' w ^ [K_w : ℝ]|`.
 * `volume_real_convexBodySumSq` and
   `volume_real_convexBodySumSq_eq_two_pow_mul_covolume_mul`: the volume of `ξ B_t`.
 * `exists_ne_zero_mem_ideal_mem_convexBodySumSq`: Minkowski's theorem for a fractional ideal and
@@ -484,40 +485,61 @@ class that Minkowski's theorem gives for the convex bodies
 `B_1` is contained in the body of the points with `∑ w, mult w * |x_w| ≤ n`. -/
 theorem minkowskiClassBound_le_convexBodySumSqConst :
     minkowskiClassBound K ≤ convexBodySumSqConst K := by
-  have hn : (0 : ℝ) < finrank ℚ K := by exact_mod_cast finrank_pos
   have hd := convexBodySumSqConst_pos K
+  have hn : (0 : ℝ) < finrank ℚ K := by exact_mod_cast finrank_pos
+  have hF : (0 : ℝ) < convexBodySumFactor K * finrank ℚ K ^ finrank ℚ K :=
+    mul_pos (NNReal.coe_pos.2 (pos_iff_ne_zero.2 (convexBodySumFactor_ne_zero K))) (pow_pos hn _)
   have hsub : convexBodySumSq (1 : InfinitePlace K → ℝ) 1 ⊆ convexBodySum K (finrank ℚ K) :=
     fun x hx ↦ by
       have h := convexBodySumFun_scale_mul_le hx (one_mem_convexBodySumSq_one_iff.2 le_rfl)
       simpa [convexBodySumFun_apply, normAtPlace_mixedSpaceOfRealSpace_eq_abs] using h
-  have h := ENNReal.toReal_mono (by
-    rw [convexBodySum_volume]; exact ENNReal.mul_ne_top ENNReal.coe_ne_top (by simp))
-    (measure_mono (μ := volume) hsub)
-  rw [← measureReal_def, volume_real_convexBodySumSq_eq_two_pow_mul_covolume_mul _ zero_le_one,
-    covolume_integerLattice, convexBodySum_volume] at h
-  have hdeg : finrank ℚ K = nrRealPlaces K + 2 * nrComplexPlaces K :=
-    (card_add_two_mul_card_eq_rank K).symm
-  have hr : (2 : ℝ) ^ finrank ℚ K = 2 ^ nrRealPlaces K * 4 ^ nrComplexPlaces K := by
-    rw [hdeg, pow_add, pow_mul]
-    norm_num
-  simp only [Pi.one_apply, one_pow, Finset.prod_const_one, abs_one, mul_one, ENNReal.toReal_mul,
-    ENNReal.coe_toReal, ENNReal.ofReal_natCast, ENNReal.toReal_pow, ENNReal.toReal_natCast,
-    convexBodySumFactor, NNReal.coe_div, NNReal.coe_mul, NNReal.coe_pow, NNReal.coe_ofNat,
-    NNReal.coe_real_pi, NNReal.coe_natCast, one_div, ← div_eq_mul_inv] at h
-  rw [div_le_iff₀ hd, hr] at h
-  rw [minkowskiClassBound_def, minkowskiConstant_def]
-  refine (le_of_eq ?_).trans ((inv_mul_le_iff₀ (show 0 < 2 ^ nrRealPlaces K *
-    (Real.pi / 2) ^ nrComplexPlaces K / (finrank ℚ K).factorial * (finrank ℚ K : ℝ) ^ finrank ℚ K
-    by positivity)).2 h)
-  field_simp
-  rw [mul_right_comm, ← mul_pow, mul_assoc, ← mul_pow, mul_comm √_]
-  congr 2
-  field_simp
+  have hV : volume.real (convexBodySum K (finrank ℚ K)) =
+      convexBodySumFactor K * finrank ℚ K ^ finrank ℚ K := by
+    simp [measureReal_def, convexBodySum_volume]
+  -- the comparison of the volumes of `B_1` and of the larger body
+  have hvol : 2 ^ (nrRealPlaces K + nrComplexPlaces K) * √|(discr K : ℝ)| / convexBodySumSqConst K ≤
+      convexBodySumFactor K * finrank ℚ K ^ finrank ℚ K := by
+    have hr : (2 : ℝ) ^ finrank ℚ K * (2 ^ nrComplexPlaces K)⁻¹ =
+        2 ^ (nrRealPlaces K + nrComplexPlaces K) := by
+      rw [← card_add_two_mul_card_eq_rank K, two_mul, ← add_assoc, pow_add _ (_ + _),
+        mul_inv_cancel_right₀ (by positivity)]
+    have h := measureReal_mono (μ := volume) hsub (by
+      rw [convexBodySum_volume]; exact ENNReal.mul_ne_top ENNReal.coe_ne_top (by simp))
+    rw [hV, volume_real_convexBodySumSq_eq_two_pow_mul_covolume_mul _ zero_le_one,
+      covolume_integerLattice, inv_pow, ← mul_assoc, hr] at h
+    simpa [div_eq_mul_inv] using h
+  -- the classical bound is the threshold of the larger body
+  have hclass : minkowskiClassBound K * (convexBodySumFactor K * finrank ℚ K ^ finrank ℚ K) =
+      2 ^ (nrRealPlaces K + nrComplexPlaces K) * √|(discr K : ℝ)| := by
+    have h2 : (2 : ℝ) ^ nrComplexPlaces K =
+        (4 / Real.pi) ^ nrComplexPlaces K * (Real.pi / 2) ^ nrComplexPlaces K := by
+      rw [← mul_pow, div_mul_div_cancel₀ Real.pi_ne_zero]
+      norm_num
+    rw [minkowskiClassBound_def, minkowskiConstant_def, pow_add, h2]
+    push_cast [NNReal.coe_real_pi]
+    field_simp
+  exact le_of_mul_le_mul_right (hclass.trans_le ((div_le_iff₀' hd).1 hvol)) hF
 
 variable (K) in
 /-- **The Minkowski threshold is at least one.** -/
 theorem one_le_convexBodySumSqConst : 1 ≤ convexBodySumSqConst K :=
   (one_le_minkowskiClassBound K).trans (minkowskiClassBound_le_convexBodySumSqConst K)
+
+/-- If `2 ^ n * d_K ^ 2 < q`, then `d_K ^ 2 < q`. -/
+theorem sq_convexBodySumSqConst_lt_of_two_pow_mul_lt {q : ℝ}
+    (h : 2 ^ finrank ℚ K * convexBodySumSqConst K ^ 2 < q) : convexBodySumSqConst K ^ 2 < q :=
+  (le_mul_of_one_le_left (sq_nonneg _) (one_le_pow₀ one_le_two)).trans_lt h
+
+/-- If `(2 ^ n * d_K ^ 2) ^ 6 < q ^ 5`, then `d_K ^ 2 < q`. -/
+theorem sq_convexBodySumSqConst_lt_of_pow_lt {q : ℝ}
+    (h : (2 ^ finrank ℚ K * convexBodySumSqConst K ^ 2) ^ 6 < q ^ 5) :
+    convexBodySumSqConst K ^ 2 < q := by
+  have hq : 0 < q := (Odd.pow_pos_iff (by decide)).1 ((by positivity : (0 : ℝ) ≤ _).trans_lt h)
+  have h1 : 1 ≤ 2 ^ finrank ℚ K * convexBodySumSqConst K ^ 2 :=
+    one_le_mul_of_one_le_of_one_le (one_le_pow₀ one_le_two)
+      (one_le_pow₀ (one_le_convexBodySumSqConst K))
+  exact sq_convexBodySumSqConst_lt_of_two_pow_mul_lt <|
+    lt_of_pow_lt_pow_left₀ 5 hq.le ((pow_le_pow_right₀ h1 (by simp)).trans_lt h)
 
 /-- The Minkowski threshold of `ℚ` is `1`: the ball `B_t` is the interval `[-t, t]`. -/
 @[simp]

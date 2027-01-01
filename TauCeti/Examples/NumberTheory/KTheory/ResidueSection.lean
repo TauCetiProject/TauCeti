@@ -7,7 +7,6 @@ module
 
 import TauCeti.NumberTheory.KTheory.TateFiltration.ResidueSection
 import TauCeti.NumberTheory.NumberField.WorkedExamples.Sqrt5.CongruenceLattice
-import TauCeti.NumberTheory.NumberField.WorkedExamples.Sqrt5.Invariants
 
 /-!
 # Examples: the residue section at a large prime
@@ -52,13 +51,14 @@ example {S : Set (HeightOneSpectrum (𝓞 ℚ))} {v : HeightOneSpectrum (𝓞 �
   have hq' : (3 : ℝ) ≤ Ideal.absNorm v.asIdeal := by exact_mod_cast hq
   obtain ⟨π, hπ, hπv⟩ := exists_mem_unit_insert_and_ord_eq_one_of_lt_absNorm hS
     (by simp; linarith)
-  have h₂ : convexBodySumSqConst ℚ ^ 2 < Ideal.absNorm v.asIdeal := by simp; linarith
-  refine ⟨π, hπ, hπv, residueSectionHom π hv hS hπ hπv (by simp; linarith) ?_, fun c ↦ ?_⟩
-  · calc _ = (2 : ℝ) ^ 6 := by simp
+  have h : (2 ^ finrank ℚ ℚ * convexBodySumSqConst ℚ ^ 2) ^ 6 < (Ideal.absNorm v.asIdeal : ℝ) ^ 5 :=
+    calc _ = (2 : ℝ) ^ 6 := by simp
       _ < 3 ^ 5 := by norm_num
       _ ≤ _ := by gcongr
-  · obtain ⟨u, -, hu, h⟩ := exists_mem_smallFractions_residueSection_eq (π := π) hv hS h₂ c
-    exact ⟨u, (residueSectionHom_apply hv hS h₂ hπ hπv _ _ c).trans h, hu⟩
+  refine ⟨π, hπ, hπv, residueSectionHom π hv hS hπ hπv (by simp; linarith) h, fun c ↦ ?_⟩
+  obtain ⟨u, -, hu, hc⟩ := exists_mem_smallFractions_residueSection_eq (π := π) hv hS
+    (sq_convexBodySumSqConst_lt_of_pow_lt h) c
+  exact ⟨u, by simpa using hc, hu⟩
 
 variable {K : Type*} [Field K] [NumberField K] {θ : 𝓞 K}
 
@@ -69,7 +69,8 @@ example (hmin : minpoly ℤ θ = X ^ 2 - X - 1) (hgen : Algebra.adjoin ℚ {(θ 
       Ideal.absNorm w.asIdeal < Ideal.absNorm v.asIdeal → w ∈ S) :
     ∃ π ∈ (insert v S).unit K, (v.valuation K).ord (π : K) = 1 := by
   refine exists_mem_unit_insert_and_ord_eq_one_of_lt_absNorm hS
-    ((NumberField.Sqrt5.convexBodySumSqConst_lt hmin hgen).trans ?_)
+    ((minkowskiClassBound_le_convexBodySumSqConst K).trans_lt
+      ((NumberField.Sqrt5.convexBodySumSqConst_lt hmin hgen).trans ?_))
   have h : (2 : ℝ) ≤ Ideal.absNorm v.asIdeal := by
     exact_mod_cast Ideal.one_lt_absNorm v.ne_bot v.isPrime.ne_top
   linarith
@@ -79,17 +80,17 @@ example (hmin : minpoly ℤ θ = X ^ 2 - X - 1) (hgen : Algebra.adjoin ℚ {(θ 
     {S : Set (HeightOneSpectrum (𝓞 K))} {v : HeightOneSpectrum (𝓞 K)} (hv : v ∉ S)
     (hS : ∀ w : HeightOneSpectrum (𝓞 K), Ideal.absNorm w.asIdeal < Ideal.absNorm v.asIdeal → w ∈ S)
     {π : Kˣ} (hπ : π ∈ (insert v S).unit K) (hπv : (v.valuation K).ord (π : K) = 1)
-    (hq : convexBodySumSqConst K ^ 2 < Ideal.absNorm v.asIdeal) (hq' : 14 ≤ Ideal.absNorm v.asIdeal)
-    (c c' : (IsLocalRing.ResidueField (v.valuation K).valuationSubring)ˣ) :
-    residueSection π hv hS hq (c * c') =
-      residueSection π hv hS hq c * residueSection π hv hS hq c' := by
+    (hq : 14 ≤ Ideal.absNorm v.asIdeal) :
+    ∃ h : convexBodySumSqConst K ^ 2 < Ideal.absNorm v.asIdeal, ∀ c c',
+      residueSection π hv hS h (c * c') =
+        residueSection π hv hS h c * residueSection π hv hS h c' := by
   have hd := convexBodySumSqConst_pos K
   have hd' := NumberField.Sqrt5.convexBodySumSqConst_lt hmin hgen
-  have hq'' : (14 : ℝ) ≤ Ideal.absNorm v.asIdeal := by exact_mod_cast hq'
-  refine residueSection_mul hv hS hq hπ hπv ?_ ?_ c c'
+  have hq' : (14 : ℝ) ≤ Ideal.absNorm v.asIdeal := by exact_mod_cast hq
+  refine ⟨_, residueSection_mul hv hS hπ hπv ?_ ?_⟩
   · calc convexBodySumSqConst K ^ 3 < (3 / 2) ^ 3 := by gcongr
       _ < 14 := by norm_num
-      _ ≤ _ := hq''
+      _ ≤ _ := hq'
   · rw [NumberField.Sqrt5.finrank_eq_two hmin hgen]
     calc (2 ^ 2 * convexBodySumSqConst K ^ 2) ^ 6 < (2 ^ 2 * (3 / 2) ^ 2) ^ 6 := by gcongr
       _ < (14 : ℝ) ^ 5 := by norm_num

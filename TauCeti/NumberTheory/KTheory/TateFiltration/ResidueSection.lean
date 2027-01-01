@@ -21,8 +21,9 @@ If `d_K ^ 2 < q`, every unit `c` of the residue field `k(v)` is the residue of a
 class of this fraction in `U ⧸ U₁` is the *residue section* `γ c`. It is a section of the residue
 map `U ⧸ U₁ → k(v)ˣ`.
 
-* If `2 ^ n * d_K ^ 2 < q`, then `γ c` is the class of every small fraction with residue `c`, for
-  all stretches of norm one. Hence `γ 1 = 1` and `γ c⁻¹ = (γ c)⁻¹`.
+* If `2 ^ n * (d_K * √q * t) < q ^ 2`, then `γ c` is the class of every small fraction with residue
+  `c` and bound `t`, for all stretches of norm one. If `2 ^ n * d_K ^ 2 < q`, this applies to the
+  bound `t = d_K * √q`. Hence `γ 1 = 1` and `γ c⁻¹ = (γ c)⁻¹`.
 * If `d_K ^ 3 < q` and `(2 ^ n * d_K ^ 2) ^ 6 < q ^ 5`, then `γ` is a homomorphism. The second
   condition is `2 ^ (6 n / 5) * d_K ^ (12 / 5) < q`. Here `c` and `c * c'` are represented by
   fractions with a common denominator.
@@ -41,7 +42,7 @@ to compute the tame kernel of `K`.
 
 * `TauCeti.AlgebraicK2.tateQuotientResidue_residueSection`: `γ` is a section of the residue map.
 * `TauCeti.AlgebraicK2.residueSection_unitResidue_of_mem_smallFractions`: `γ c` is the class of
-  every small fraction with residue `c`.
+  every small fraction with residue `c` and bound `t`, if `2 ^ n * (d_K * √q * t) < q ^ 2`.
 * `TauCeti.AlgebraicK2.residueSection_one`, `TauCeti.AlgebraicK2.residueSection_inv` and
   `TauCeti.AlgebraicK2.residueSection_mul`.
 * `TauCeti.AlgebraicK2.tateQuotientResidue_bijective_of_closure_eq_top` and
@@ -69,19 +70,11 @@ section Bounds
 
 variable {d q : ℝ} {n : ℕ}
 
-private theorem lt_of_two_pow_mul_lt (hd : 0 ≤ d) (h : 2 ^ n * d < q) : d < q :=
-  (le_mul_of_one_le_left hd (one_le_pow₀ one_le_two)).trans_lt h
-
 private theorem two_pow_mul_sq_lt_sq (hq : 0 < q) (h : 2 ^ n * d ^ 2 < q) :
     2 ^ n * (d * √q * (d * √q)) < q ^ 2 := by
   calc 2 ^ n * (d * √q * (d * √q)) = 2 ^ n * d ^ 2 * (√q * √q) := by ring
     _ < q * q := by rw [Real.mul_self_sqrt hq.le]; gcongr
     _ = q ^ 2 := (sq q).symm
-
-private theorem two_pow_mul_sq_lt_of_pow_lt (hd : 1 ≤ d) (hq : 0 < q)
-    (h : (2 ^ n * d ^ 2) ^ 6 < q ^ 5) : 2 ^ n * d ^ 2 < q :=
-  lt_of_pow_lt_pow_left₀ 5 hq.le <| (pow_le_pow_right₀
-    (one_le_mul_of_one_le_of_one_le (one_le_pow₀ one_le_two) (one_le_pow₀ hd)) (by simp)).trans_lt h
 
 /-- The common bound for three small units, the third root of `d ^ 3 * q ^ 2`. -/
 private theorem exists_pow_three_eq (hd : 0 < d) (hq : 0 < q) (h₃ : d ^ 3 < q)
@@ -102,14 +95,6 @@ private theorem exists_pow_three_eq (hd : 0 < d) (hq : 0 < q) (h₃ : d ^ 3 < q)
 
 end Bounds
 
-/-- The bound for the multiplicativity of the residue section implies the bound for its
-existence. -/
-private theorem sq_convexBodySumSqConst_lt {q : ℝ} (h₃ : convexBodySumSqConst K ^ 3 < q)
-    (h : (2 ^ finrank ℚ K * convexBodySumSqConst K ^ 2) ^ 6 < q ^ 5) :
-    convexBodySumSqConst K ^ 2 < q :=
-  lt_of_two_pow_mul_lt (sq_nonneg _) (two_pow_mul_sq_lt_of_pow_lt (one_le_convexBodySumSqConst K)
-    ((pow_pos (convexBodySumSqConst_pos K) 3).trans h₃) h)
-
 /-! ### The section -/
 
 variable (π) in
@@ -117,7 +102,7 @@ variable (π) in
 primes of smaller norm: the map from the units of the residue field of `v` to the `S`-units modulo
 Tate's group `U₁` that sends `c` to the class of a small fraction with bound `d_K * √q` and residue
 `c`. By `TauCeti.AlgebraicK2.residueSection_unitResidue_of_mem_smallFractions` the class does not
-depend on the small fraction when `2 ^ n * d_K ^ 2 < q`. -/
+depend on the small fraction with this bound when `2 ^ n * d_K ^ 2 < q`. -/
 noncomputable def residueSection (hv : v ∉ S)
     (hS : ∀ w : HeightOneSpectrum (𝓞 K), Ideal.absNorm w.asIdeal < Ideal.absNorm v.asIdeal → w ∈ S)
     (hq : convexBodySumSqConst K ^ 2 < Ideal.absNorm v.asIdeal)
@@ -165,7 +150,8 @@ theorem residueSection_unitResidue_of_mem_smallFractions (hπ : π ∈ (insert v
 /-- The residue section sends one to one if `2 ^ n * d_K ^ 2 < q`. -/
 theorem residueSection_one (hπ : π ∈ (insert v S).unit K) (hπv : (v.valuation K).ord (π : K) = 1)
     (h : 2 ^ finrank ℚ K * convexBodySumSqConst K ^ 2 < Ideal.absNorm v.asIdeal) :
-    residueSection π hv hS hq 1 = 1 := by
+    residueSection π hv hS (sq_convexBodySumSqConst_lt_of_two_pow_mul_lt h) 1 = 1 := by
+  have hq := sq_convexBodySumSqConst_lt_of_two_pow_mul_lt h
   have hq0 : (0 : ℝ) < Ideal.absNorm v.asIdeal := (sq_nonneg _).trans_lt hq
   have h1 : (1 : ℝ) ≤ Ideal.absNorm v.asIdeal := by
     exact_mod_cast Nat.one_le_iff_ne_zero.2 (by exact_mod_cast hq0.ne')
@@ -179,7 +165,9 @@ theorem residueSection_one (hπ : π ∈ (insert v S).unit K) (hπv : (v.valuati
 theorem residueSection_inv (hπ : π ∈ (insert v S).unit K) (hπv : (v.valuation K).ord (π : K) = 1)
     (h : 2 ^ finrank ℚ K * convexBodySumSqConst K ^ 2 < Ideal.absNorm v.asIdeal)
     (c : (IsLocalRing.ResidueField (v.valuation K).valuationSubring)ˣ) :
-    residueSection π hv hS hq c⁻¹ = (residueSection π hv hS hq c)⁻¹ := by
+    residueSection π hv hS (sq_convexBodySumSqConst_lt_of_two_pow_mul_lt h) c⁻¹ =
+      (residueSection π hv hS (sq_convexBodySumSqConst_lt_of_two_pow_mul_lt h) c)⁻¹ := by
+  have hq := sq_convexBodySumSqConst_lt_of_two_pow_mul_lt h
   obtain ⟨u, hu, rfl, hc⟩ := exists_mem_smallFractions_residueSection_eq (π := π) hv hS hq c
   rw [hc, ← map_inv, ← QuotientGroup.mk_inv]
   exact residueSection_unitResidue_of_mem_smallFractions hv hS hq hπ hπv
@@ -191,8 +179,10 @@ theorem residueSection_mul (hπ : π ∈ (insert v S).unit K) (hπv : (v.valuati
     (h₃ : convexBodySumSqConst K ^ 3 < Ideal.absNorm v.asIdeal)
     (h : (2 ^ finrank ℚ K * convexBodySumSqConst K ^ 2) ^ 6 < (Ideal.absNorm v.asIdeal : ℝ) ^ 5)
     (c c' : (IsLocalRing.ResidueField (v.valuation K).valuationSubring)ˣ) :
-    residueSection π hv hS hq (c * c') =
-      residueSection π hv hS hq c * residueSection π hv hS hq c' := by
+    residueSection π hv hS (sq_convexBodySumSqConst_lt_of_pow_lt h) (c * c') =
+      residueSection π hv hS (sq_convexBodySumSqConst_lt_of_pow_lt h) c *
+        residueSection π hv hS (sq_convexBodySumSqConst_lt_of_pow_lt h) c' := by
+  have hq := sq_convexBodySumSqConst_lt_of_pow_lt h
   have hq0 : (0 : ℝ) < Ideal.absNorm v.asIdeal := (sq_nonneg _).trans_lt hq
   obtain ⟨s, hs0, hs, hsq, hst⟩ := exists_pow_three_eq (convexBodySumSqConst_pos K) hq0 h₃ h
   -- the small fractions `a 0 / b`, `a 1 / a 0` and `a 1 / b` have residues `c`, `c'` and `c * c'`
@@ -224,21 +214,22 @@ noncomputable def residueSectionHom (hv : v ∉ S)
     (h : (2 ^ finrank ℚ K * convexBodySumSqConst K ^ 2) ^ 6 < (Ideal.absNorm v.asIdeal : ℝ) ^ 5) :
     (IsLocalRing.ResidueField (v.valuation K).valuationSubring)ˣ →*
       S.unit K ⧸ tateUnitSubgroup S π :=
-  MonoidHom.mk' (residueSection π hv hS (sq_convexBodySumSqConst_lt h₃ h))
-    (residueSection_mul hv hS _ hπ hπv h₃ h)
+  MonoidHom.mk' (residueSection π hv hS (sq_convexBodySumSqConst_lt_of_pow_lt h))
+    (residueSection_mul hv hS hπ hπv h₃ h)
 
 section
 
 variable (hv : v ∉ S)
   (hS : ∀ w : HeightOneSpectrum (𝓞 K), Ideal.absNorm w.asIdeal < Ideal.absNorm v.asIdeal → w ∈ S)
-  (hq : convexBodySumSqConst K ^ 2 < Ideal.absNorm v.asIdeal)
   (hπ : π ∈ (insert v S).unit K) (hπv : (v.valuation K).ord (π : K) = 1)
   (h₃ : convexBodySumSqConst K ^ 3 < Ideal.absNorm v.asIdeal)
   (h : (2 ^ finrank ℚ K * convexBodySumSqConst K ^ 2) ^ 6 < (Ideal.absNorm v.asIdeal : ℝ) ^ 5)
 
 /-- The values of the residue section as a homomorphism are those of the residue section. -/
+@[simp]
 theorem residueSectionHom_apply (c : (IsLocalRing.ResidueField (v.valuation K).valuationSubring)ˣ) :
-    residueSectionHom π hv hS hπ hπv h₃ h c = residueSection π hv hS hq c := (rfl)
+    residueSectionHom π hv hS hπ hπv h₃ h c =
+      residueSection π hv hS (sq_convexBodySumSqConst_lt_of_pow_lt h) c := (rfl)
 
 include hπ h₃ h in
 /-- **The residue on the units modulo `U₁`, from generators.** Suppose that the norm of `v` is so
@@ -247,15 +238,17 @@ the class of `w` for all `w` in a set `W` of generators of the `S`-units, then t
 isomorphism from the `S`-units modulo Tate's group `U₁` to the units of the residue field. -/
 theorem tateQuotientResidue_bijective_of_closure_eq_top {W : Set (S.unit K)}
     (hW : Subgroup.closure W = ⊤)
-    (hWv : ∀ w ∈ W, residueSection π hv hS hq (Set.unitResidue hv w) = w) :
+    (hWv : ∀ w ∈ W,
+      residueSection π hv hS (sq_convexBodySumSqConst_lt_of_pow_lt h) (Set.unitResidue hv w) = w) :
     Function.Bijective (tateQuotientResidue hv (one_pos.trans_eq hπv.symm)) := by
   have hcomp : (residueSectionHom π hv hS hπ hπv h₃ h).comp (Set.unitResidue hv) =
       QuotientGroup.mk' (tateUnitSubgroup S π) :=
     MonoidHom.eq_of_eqOn_dense hW fun w hw ↦
-      (residueSectionHom_apply hv hS hq hπ hπv h₃ h _).trans (hWv w hw)
+      (residueSectionHom_apply hv hS hπ hπv h₃ h _).trans (hWv w hw)
   refine ⟨Function.LeftInverse.injective (g := residueSectionHom π hv hS hπ hπv h₃ h)
     (QuotientGroup.mk_surjective.forall.2 fun u ↦ ?_),
-    Function.RightInverse.surjective (tateQuotientResidue_residueSection hv hS hq _)⟩
+    Function.RightInverse.surjective
+      (tateQuotientResidue_residueSection hv hS (sq_convexBodySumSqConst_lt_of_pow_lt h) _)⟩
   rw [tateQuotientResidue_mk]
   exact DFunLike.congr_fun hcomp u
 
@@ -266,10 +259,11 @@ residue section is a homomorphism. If the residue section sends the residue of `
 filtration of `K₂(K)` at `v` is an isomorphism. -/
 theorem tateGradedResidue_bijective_of_closure_eq_top {W : Set (S.unit K)}
     (hW : Subgroup.closure W = ⊤)
-    (hWv : ∀ w ∈ W, residueSection π hv hS hq (Set.unitResidue hv w) = w) :
+    (hWv : ∀ w ∈ W,
+      residueSection π hv hS (sq_convexBodySumSqConst_lt_of_pow_lt h) (Set.unitResidue hv w) = w) :
     Function.Bijective (tateGradedResidue K hv) :=
   tateGradedResidue_bijective_of_tateQuotientResidue_bijective hv hπ hπv
-    (tateQuotientResidue_bijective_of_closure_eq_top hv hS hq hπ hπv h₃ h hW hWv)
+    (tateQuotientResidue_bijective_of_closure_eq_top hv hS hπ hπv h₃ h hW hWv)
 
 end
 

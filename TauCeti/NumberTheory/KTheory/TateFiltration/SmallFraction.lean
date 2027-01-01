@@ -24,7 +24,8 @@ Let `d_K` be the constant `TauCeti.NumberField.mixedEmbedding.convexBodySumSqCon
 theorem for the balls `B_t`, which are normalised by `|N(x)| ≤ t`, and let `ξ` and `ξ'` be stretches
 of norm one.
 
-* If `d_K < q`, then a generator `π` exists.
+* If `q` is larger than the classical Minkowski bound `TauCeti.NumberField.minkowskiClassBound K`,
+  and in particular if `d_K < q`, then a generator `π` exists.
 * If `d_K ^ 2 < q`, then every unit of the residue field is the residue of a fraction `a / b` of
   `S`-units `a, b ∈ 𝓞 K ∩ ξ B_t`, for `t = d_K * √q`. More generally, finitely many residues are
   represented by fractions with a common small denominator.
@@ -125,18 +126,20 @@ theorem one_mem_smallFractions (ht : 1 ≤ t) : 1 ∈ smallFractions S t := by
 
 /-! ### The generator -/
 
-/-- **The steps at large primes are principal.** If the norm of the prime `v` is larger than `d_K`
-and `S` contains all primes of smaller norm, then there is a unit `π` away from `S ∪ {v}` of order
-one at `v`: for `v ∉ S` the `S`-integers are a principal ideal domain, and `π` generates the prime
-over `v`. -/
+/-- **The steps at large primes are principal.** If the norm of the prime `v` is larger than
+the Minkowski bound and `S` contains all primes of smaller norm, then there is a unit `π` away from
+`S ∪ {v}` of order one at `v`: for `v ∉ S` the `S`-integers are a principal ideal domain, and `π`
+generates the prime over `v`. By
+`TauCeti.NumberField.mixedEmbedding.minkowskiClassBound_le_convexBodySumSqConst` this applies if the
+norm of `v` is larger than `d_K`. -/
 theorem exists_mem_unit_insert_and_ord_eq_one_of_lt_absNorm
     (hS : ∀ w : HeightOneSpectrum (𝓞 K), Ideal.absNorm w.asIdeal < Ideal.absNorm v.asIdeal → w ∈ S)
-    (hq : convexBodySumSqConst K < Ideal.absNorm v.asIdeal) :
+    (hq : NumberField.minkowskiClassBound K < Ideal.absNorm v.asIdeal) :
     ∃ π ∈ (insert v S).unit K, (v.valuation K).ord (π : K) = 1 := by
   have : IsPrincipalIdealRing ((S \ {v}).integer K) :=
     NumberField.isPrincipalIdealRing_integer_of_forall_absNorm_le K fun w hw ↦ by
       have hwv : Ideal.absNorm w.asIdeal < Ideal.absNorm v.asIdeal := by
-        exact_mod_cast (hw.trans (minkowskiClassBound_le_convexBodySumSqConst K)).trans_lt hq
+        exact_mod_cast hw.trans_lt hq
       exact ⟨hS w hwv, fun h ↦ hwv.ne (congrArg (fun u ↦ Ideal.absNorm u.asIdeal) h)⟩
   rw [← Set.insert_sdiff_singleton]
   exact (Set.isPrincipal_integerPrimeOverOfNotMem_iff fun h : v ∈ S \ {v} ↦ h.2 rfl).1
