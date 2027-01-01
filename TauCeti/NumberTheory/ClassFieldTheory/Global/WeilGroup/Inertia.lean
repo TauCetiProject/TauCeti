@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Basic
-public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.LocalMap
+public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.LocalMap.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Relative.Inertia
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.LocalUnits.Above
 import TauCeti.NumberTheory.Chebotarev.RamifiedPrimes

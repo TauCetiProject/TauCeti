@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.ExteriorPower.Basis
 public import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.Basic
+public import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.LinearAlgebra.Basis.Semilinear
-import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
 /-!
 # Semilinear functoriality of exterior powers
@@ -22,6 +21,8 @@ sends the basis of wedges to the basis of wedges.
 ## Main declarations
 
 * `exteriorPower.semilinearMap n f`: the map `⋀ⁿ M → ⋀ⁿ M'` induced by `f`.
+* `exteriorPower.semilinearEquiv n e`: the equivalence `⋀ⁿ M ≃ ⋀ⁿ M'` induced by a semilinear
+  equivalence `e`. For a linear equivalence it is `LinearEquiv.exteriorPower`.
 * `exteriorPower.iterate_semilinearMap_ιMulti_family_eq_prod_smul` computes the action on
   wedges when an iterate of a semilinear endomorphism scales each vector of a family.
 -/
@@ -65,6 +66,63 @@ theorem semilinearMap_comp {b : R' →+* R''} {c : R →+* R''} [RingHomCompTrip
     (g : M' →ₛₗ[b] M'') (f : M →ₛₗ[a] M') :
     semilinearMap n (g ∘ₛₗ f) = semilinearMap n g ∘ₛₗ semilinearMap n f :=
   LinearMap.ext fun x ↦ Subtype.ext (ExteriorAlgebra.semilinearMap_comp_apply g f x)
+
+section Equiv
+
+variable {a' : R' →+* R} [RingHomInvPair a a'] [RingHomInvPair a' a]
+
+/-- The `a`-semilinear equivalence `⋀ⁿ M ≃ ⋀ⁿ M'` induced by an `a`-semilinear equivalence
+`e : M ≃ M'`. Its inverse is induced by `e.symm`. -/
+noncomputable def semilinearEquiv (n : ℕ) (e : M ≃ₛₗ[a] M') : ⋀[R]^n M ≃ₛₗ[a] ⋀[R']^n M' :=
+  .ofLinearMap (semilinearMap n e.toLinearMap) (semilinearMap n e.symm.toLinearMap)
+    (by rw [← semilinearMap_comp, LinearEquiv.comp_symm, semilinearMap_linearMap, map_id])
+    (by rw [← semilinearMap_comp, LinearEquiv.symm_comp, semilinearMap_linearMap, map_id])
+
+/-- The semilinear map underlying the equivalence induced by `e` is the map induced by `e`. -/
+@[simp]
+theorem semilinearEquiv_toLinearMap (n : ℕ) (e : M ≃ₛₗ[a] M') :
+    (semilinearEquiv n e).toLinearMap = semilinearMap n e.toLinearMap :=
+  (rfl)
+
+/-- The equivalence induced by `e` acts as the map induced by `e`. -/
+@[simp]
+theorem semilinearEquiv_apply (n : ℕ) (e : M ≃ₛₗ[a] M') (x : ⋀[R]^n M) :
+    semilinearEquiv n e x = semilinearMap n e.toLinearMap x :=
+  (rfl)
+
+/-- The inverse of the equivalence induced by `e` is induced by `e.symm`. -/
+@[simp]
+theorem semilinearEquiv_symm (n : ℕ) (e : M ≃ₛₗ[a] M') :
+    (semilinearEquiv n e).symm = semilinearEquiv n e.symm :=
+  (rfl)
+
+/-- The map induced by `e` is a left inverse of the map induced by `e.symm`. -/
+@[simp]
+theorem semilinearMap_semilinearMap_symm_apply (n : ℕ) (e : M ≃ₛₗ[a] M') (x : ⋀[R']^n M') :
+    semilinearMap n e.toLinearMap (semilinearMap n e.symm.toLinearMap x) = x :=
+  (semilinearEquiv n e).apply_symm_apply x
+
+/-- The map induced by `e.symm` is a left inverse of the map induced by `e`. -/
+@[simp]
+theorem semilinearMap_symm_semilinearMap_apply (n : ℕ) (e : M ≃ₛₗ[a] M') (x : ⋀[R]^n M) :
+    semilinearMap n e.symm.toLinearMap (semilinearMap n e.toLinearMap x) = x :=
+  (semilinearEquiv n e).symm_apply_apply x
+
+/-- For a linear equivalence, the induced equivalence is `LinearEquiv.exteriorPower`. -/
+@[simp]
+theorem semilinearEquiv_linearEquiv [Module R M'] (n : ℕ) (e : M ≃ₗ[R] M') :
+    semilinearEquiv n e = e.exteriorPower n :=
+  LinearEquiv.toLinearMap_injective (semilinearMap_linearMap n e.toLinearMap)
+
+/-- The equivalence induced by a composite is the composite of the induced equivalences. -/
+theorem semilinearEquiv_trans {b : R' →+* R''} {b' : R'' →+* R'} {c : R →+* R''} {c' : R'' →+* R}
+    [RingHomInvPair b b'] [RingHomInvPair b' b] [RingHomInvPair c c'] [RingHomInvPair c' c]
+    [RingHomCompTriple a b c] [RingHomCompTriple b' a' c'] (n : ℕ) (e : M ≃ₛₗ[a] M')
+    (e' : M' ≃ₛₗ[b] M'') :
+    semilinearEquiv n (e.trans e') = (semilinearEquiv n e).trans (semilinearEquiv n e') :=
+  LinearEquiv.toLinearMap_injective (semilinearMap_comp n e'.toLinearMap e.toLinearMap)
+
+end Equiv
 
 /-- In degree zero, the induced map is `a`. -/
 @[simp]

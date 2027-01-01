@@ -46,6 +46,8 @@ multiplicity, and hence each multiplicity, of every other partition of `ν`.
   statement that a simple root is a sum of positive roots in only the obvious way.
 * `RootPairing.exists_isKostantPartition_iff`, `RootPairing.kostantPartition_ne_zero_iff`: `ν` has a
   Kostant partition, equivalently `P(ν) ≠ 0`, exactly when `ν` is in the positive root cone.
+* `RootPairing.mem_posRootCone_of_kostantPartition_ne_zero`: `P(ν)` can be nonzero only for `ν` in
+  the positive root cone.
 
 ## Implementation notes
 
@@ -176,6 +178,14 @@ roots. -/
 @[simp] theorem kostantPartition_eq_zero_iff (ν : M) :
     kostantPartition P b ν = 0 ↔ ¬ ∃ c, IsKostantPartition P b ν c := by
   rw [← kostantPartition_pos_iff, Nat.pos_iff_ne_zero, not_ne_iff]
+
+/-- An element at which the Kostant partition function does not vanish lies in the positive root
+cone. -/
+theorem _root_.RootPairing.mem_posRootCone_of_kostantPartition_ne_zero {ν : M}
+    (h : kostantPartition P b ν ≠ 0) : ν ∈ posRootCone P b := by
+  obtain ⟨c, -, rfl⟩ := (kostantPartition_pos_iff P b ν).mp (Nat.pos_of_ne_zero h)
+  exact sum_mem fun i hi ↦
+    nsmul_mem (root_mem_posRootCone_of_mem_posRoots P b ((mem_posRootsFinset P b i).mp hi)) _
 
 /-! ## The two smallest values -/
 

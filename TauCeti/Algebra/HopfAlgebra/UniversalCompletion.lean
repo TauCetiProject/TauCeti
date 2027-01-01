@@ -16,7 +16,8 @@ import TauCeti.Algebra.HopfAlgebra.CStarCompletion
 The universal property extends the counit and coproduct of a star bialgebra with bounded
 representation seminorms. The extended maps satisfy the coalgebra laws for the minimal
 C*-tensor product. For a Hopf star algebra, algebraic cancellation gives norm-dense
-cancellation spans.
+cancellation spans. When the antipode is involutive, it extends to an isometric star
+anti-automorphism of the universal completion (`universalAntipode`).
 
 ## References
 
@@ -107,5 +108,69 @@ theorem dense_span_universalComul_mul_includeLeft :
       {z | ∃ a b, universalComul hA a * includeLeft N b = z} : Set (MinTensorProduct U U)) :=
   dense_span_comul_mul_includeLeft_of_denseRange (denseRange_of hA) (universalComul_of hA)
     HopfAlgebra.antipode_bijective
+
+section Antipode
+
+open MulOpposite
+
+variable (hS : Function.Involutive (HopfAlgebra.antipode ℂ : A → A))
+
+local notation "ι" => UniversalCompletion.of hA
+
+/-- The extension into the opposite algebra, before identifying its inverse. -/
+private def antipodeHom : U →⋆ₐ[ℂ] Uᵐᵒᵖ :=
+  extend hA
+    { (AlgHom.op (ι).toAlgHom).comp (HopfAlgebra.antipodeAlgHomOp ℂ A) with
+      map_star' := fun a => by
+        simp [AlgHom.op_apply_apply, HopfAlgebra.antipode_star_iff_involutive.mpr hS,
+          map_star, op_star] }
+
+private theorem antipodeHom_of (a : A) :
+    antipodeHom hA hS (ι a) = op (ι (HopfAlgebra.antipode ℂ a)) := by
+  rw [antipodeHom, extend_of]
+  rfl
+
+private theorem antipodeHom_involutive :
+    Function.Involutive (unop ∘ antipodeHom hA hS) :=
+  (denseRange_of hA).antipode_involutive (antipodeHom_of hA hS) hS
+
+/-- The bounded antipode of the universal completion in the Kac case. As a star algebra
+equivalence onto the opposite C*-algebra it is isometric by `StarAlgEquiv.norm_map`. -/
+def universalAntipode : U ≃⋆ₐ[ℂ] Uᵐᵒᵖ :=
+  { antipodeHom hA hS with
+    invFun := fun x => (antipodeHom hA hS x.unop).unop
+    left_inv := antipodeHom_involutive hA hS
+    right_inv := fun x => unop_injective (antipodeHom_involutive hA hS x.unop) }
+
+/-- The completed antipode agrees with the algebraic antipode on the core. -/
+@[simp]
+theorem universalAntipode_of (a : A) :
+    universalAntipode hA hS (ι a) = op (ι (HopfAlgebra.antipode ℂ a)) :=
+  antipodeHom_of hA hS a
+
+/-- Forgetting the opposite, the completed antipode is an involution. -/
+theorem universalAntipode_involutive :
+    Function.Involutive (unop ∘ universalAntipode hA hS) :=
+  antipodeHom_involutive hA hS
+
+/-- The antipode takes the image of an element back to the opposite of that element. -/
+@[simp]
+theorem universalAntipode_unop_universalAntipode (x : U) :
+    universalAntipode hA hS (universalAntipode hA hS x).unop = op x :=
+  unop_injective (universalAntipode_involutive hA hS x)
+
+/-- The inverse anti-isomorphism uses the same antipode. -/
+@[simp]
+theorem universalAntipode_symm_apply (x : Uᵐᵒᵖ) :
+    (universalAntipode hA hS).symm x = (universalAntipode hA hS x.unop).unop := (rfl)
+
+/-- The extended counit is invariant under the completed antipode. -/
+@[simp]
+theorem universalCounit_unop_universalAntipode (x : U) :
+    universalCounit hA (universalAntipode hA hS x).unop = universalCounit hA x :=
+  (denseRange_of hA).counit_unop_antipode (antipodeHom_of hA hS)
+    (universalCounit_of hA) x
+
+end Antipode
 
 end TauCeti.CStarAlgebra.UniversalCompletion

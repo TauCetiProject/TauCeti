@@ -7,8 +7,10 @@ module
 
 public import Mathlib.LinearAlgebra.RootSystem.WeylGroup
 public import Mathlib.RepresentationTheory.Basic
+public import TauCeti.Algebra.GroupAction.TypeTags
+public import TauCeti.Algebra.Module.Equiv.IntLinear
 public import TauCeti.LinearAlgebra.Reflection
-import TauCeti.LinearAlgebra.RootSystem.HomInvariance
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 
 /-!
 # Which linear automorphisms of the weight space are automorphisms of a root pairing
@@ -36,6 +38,12 @@ arise, for finitely many roots.
   (`RootPairing.exists_weightEquiv_eq_of_conj_mem`). This compares the root data of two maximal
   tori.
 
+The inverse of `TauCeti.mulAutMultiplicativeEquivIntLinearEquiv` identifies the linear
+automorphisms of the lattice `M` with the automorphisms of the character group `Multiplicative M`
+of a torus. We describe the images of automorphisms and reflections of a root
+pairing (`RootPairing.Equiv.mulAutMultiplicativeEquivIntLinearEquiv_symm_weightHom`,
+`RootPairing.Equiv.mulAutMultiplicativeEquivIntLinearEquiv_symm_reflection`).
+
 A group acting on the weight space by such automorphisms acts on the root pairing
 (`RootPairing.autOfWeightAction`). Conversely, an action on the root pairing gives a
 representation on the weight space (`RootPairing.weightRepresentation`).
@@ -47,7 +55,7 @@ representation on the weight space (`RootPairing.weightRepresentation`).
 
 public section
 
-open Module Set
+open TauCeti Module Set
 
 namespace RootPairing
 
@@ -131,6 +139,30 @@ theorem weightEquiv_injective :
 end Equiv
 
 variable {P : RootPairing ι R M N}
+
+section Multiplicative
+
+variable {ι M N : Type*} [AddCommGroup M] [AddCommGroup N] [Module ℤ N] {P : RootPairing ι ℤ M N}
+
+/-- An automorphism of an integral root pairing acts on the group `Multiplicative M` through its
+action on the weight space. -/
+theorem Equiv.mulAutMultiplicativeEquivIntLinearEquiv_symm_weightHom (f : P.Aut) :
+    (mulAutMultiplicativeEquivIntLinearEquiv M).symm (Equiv.weightHom P f) =
+      MulDistribMulAction.toMulAut P.Aut (Multiplicative M) f :=
+  MulEquiv.ext fun χ ↦ by
+    rw [mulAutMultiplicativeEquivIntLinearEquiv_symm_apply_apply, weightHom_apply_eq_smul,
+      Multiplicative.ofAdd_smul, ofAdd_toAdd, MulDistribMulAction.toMulAut_apply,
+      MulDistribMulAction.toMulEquiv_apply]
+
+/-- A reflection of the weight space and the corresponding automorphism of an integral root pairing
+act in the same way on the group `Multiplicative M`. -/
+theorem Equiv.mulAutMultiplicativeEquivIntLinearEquiv_symm_reflection (i : ι) :
+    (mulAutMultiplicativeEquivIntLinearEquiv M).symm (P.reflection i) =
+      MulDistribMulAction.toMulAut P.Aut (Multiplicative M) (Equiv.reflection P i) := by
+  rw [← Equiv.reflection_weightEquiv, ← Equiv.weightHom_apply,
+    Equiv.mulAutMultiplicativeEquivIntLinearEquiv_symm_weightHom]
+
+end Multiplicative
 
 section Finite
 

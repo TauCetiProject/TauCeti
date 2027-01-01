@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.Basic
 public import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.FilteredColimit
 import TauCeti.CategoryTheory.Subfunctor.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.RingTheory.Localization.Away.NatCast.Map
 import TauCeti.RingTheory.Perfect.PerfectClosure
 import TauCeti.RingTheory.Spectrum.Prime.RingHom
 import TauCeti.RingTheory.WittVector.FractionRing
@@ -665,19 +666,14 @@ theorem wittOrd_surjective : Function.Surjective (wittOrd (p := p) (A := A)) := 
       fun K _ _ _ φ ↦ ?_⟩
   have hK := IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (p : 𝕎 K)) (p : 𝕎 K)
   -- At the point of `φ` only the summand of the value `a = d (ker φ)` survives.
-  have hpow (a : ℤ) : Localization.awayNatCastMap p (WittVector.map φ)
-      (hA.unit ^ a).val = (hK.unit ^ a).val := by
-    have h : Units.map (Localization.awayNatCastMap p (WittVector.map φ)).toMonoidHom hA.unit =
-        hK.unit := Units.ext (by simp)
-    rw [← h, ← map_zpow, Units.coe_map, RingHom.toMonoidHom_eq_coe,
-      MonoidHom.coe_ofClass]
   classical
   have hterm (a : ℤ) : Localization.awayNatCastMap p (WittVector.map φ) ((hA.unit ^ a).val •
       algebraMap (𝕎 A.obj) (Localization.Away (p : 𝕎 A.obj))
         (WittVector.teichmuller p (PrimeSpectrum.fiberIdempotent hd a))) =
         if d.toAdd (PrimeSpectrum.comap φ ⊥) = a then (hK.unit ^ a).val else 0 := by
-    rw [smul_eq_mul, map_mul, hpow, Localization.awayNatCastMap_algebraMap,
-      WittVector.map_teichmuller, PrimeSpectrum.map_fiberIdempotent_eq_ite]
+    rw [smul_eq_mul, map_mul, Localization.awayNatCastMap_val_unit_zpow p _ hA hK,
+      Localization.awayNatCastMap_algebraMap, WittVector.map_teichmuller,
+      PrimeSpectrum.map_fiberIdempotent_eq_ite]
     simp only [LocallyConstant.toFun_eq_coe]
     split_ifs <;> simp
   refine (toAdd_wittOrd_comap_bot_eq_iff φ _ _ hK).mpr ⟨1, ?_⟩
