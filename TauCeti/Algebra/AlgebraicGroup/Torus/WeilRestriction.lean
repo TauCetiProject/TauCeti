@@ -25,8 +25,8 @@ cocharacter lattices.
 ## Main declarations
 
 * `TauCeti.torusCommHopfAlgProperty.weilRestriction`: the Weil restriction of a torus is a torus.
-* `TauCeti.HopfIdeal.torus_quotient_weilRestriction`: if `T` is a torus of `G`, then `Res_{L/K} T`
-  is a torus of `Res_{L/K} G`.
+* `TauCeti.HopfIdeal.torusCommHopfAlgProperty_quotient_weilRestriction`: if `T` is a torus of `G`,
+  then `Res_{L/K} T` is a torus of `Res_{L/K} G`.
 * `TauCeti.TorusCommHopfAlgCat.weilRestriction`: the Weil restriction as an object of the category
   of tori.
 * `TauCeti.TorusCommHopfAlgCat.toMultiplicativeTypeCommHopfAlgCat_weilRestriction`: it agrees with
@@ -59,8 +59,8 @@ theorem torusCommHopfAlgProperty.weilRestriction {H : FiniteTypeCommHopfAlgCat.{
       default).toAddEquiv.toMultiplicativeLeft.isMulTorsionFree_iff.1 inferInstance
 
 /-- **The Weil restriction of a torus of `G` is a torus of the Weil restriction of `G`.** -/
-theorem HopfIdeal.torus_quotient_weilRestriction {H : FiniteTypeCommHopfAlgCat.{u, u} L}
-    {T : HopfIdeal L H.obj}
+theorem HopfIdeal.torusCommHopfAlgProperty_quotient_weilRestriction
+    {H : FiniteTypeCommHopfAlgCat.{u, u} L} {T : HopfIdeal L H.obj}
     (hT : torusCommHopfAlgProperty L (FiniteTypeCommHopfAlgCat.quotient H T)) :
     torusCommHopfAlgProperty K (FiniteTypeCommHopfAlgCat.quotient
       (.of K (Algebra.WeilRestriction K L H)) (T.weilRestriction K)) :=

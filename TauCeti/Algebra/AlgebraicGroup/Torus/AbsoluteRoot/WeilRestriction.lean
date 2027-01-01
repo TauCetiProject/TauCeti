@@ -23,9 +23,8 @@ let `T` be a torus of `G`. An embedding `σ` of `L` in a separable closure of `K
 absolute Galois group of `L` with an open subgroup `U` of the absolute Galois group `Γ` of `K`. The
 characters of the torus `Res_{L/K} T` of `Res_{L/K} G` are the families of characters of `T` indexed
 by `Γ ⧸ U` (`TauCeti.HopfIdeal.weilRestrictionCharacterEquiv`), and the Galois action on them is the
-induced one. This file determines the absolute
-roots of `Res_{L/K} T` in these terms, and shows that its absolute Weyl group contains the products
-of the absolute Weyl groups of `T`.
+induced one. This file determines the absolute roots of `Res_{L/K} T` in these terms, and shows that
+its absolute Weyl group contains the products of the absolute Weyl groups of `T`.
 
 Over an algebraic closure `Ω` of `K` the group `Res_{L/K} G` is the product of the conjugates of
 `G` along the embeddings of `L` in `Ω`, and these embeddings correspond to the cosets of `U`. So the
@@ -112,7 +111,7 @@ private theorem characterRestriction_comp_conjugateProjection [Algebra.IsSeparab
     (τ : L →ₐ[K] AlgebraicClosure K) :
     ((CommHopfAlgCat.mkQuotient (.of K (Algebra.WeilRestriction K L H.obj))
         (T.weilRestriction K)).hom.characterRestriction
-        ((torus_quotient_weilRestriction K hT).multiplicativeType
+        ((torusCommHopfAlgProperty_quotient_weilRestriction K hT).multiplicativeType
           K _).span_groupLike_algebraicClosure_eq_top).comp
         (CommHopfAlgCat.conjugateProjection K L (AlgebraicClosure K) H.obj τ).hom =
       (MonoidAlgebra.mapDomainBialgHom _ (factorCharacter K T τ)).comp
@@ -249,7 +248,7 @@ theorem weilRestrictionCharacterEquiv_mem_absoluteRoots_iff
       CommHopfAlgCat.additiveCharacterGroup (CommHopfAlgCat.quotient H.obj T)} :
     weilRestrictionCharacterEquiv σ hU T s x ∈ HopfIdeal.absoluteRoots
         (H := .of K (Algebra.WeilRestriction K L H)) (T.weilRestriction K)
-        (torus_quotient_weilRestriction K hT) ↔
+        (torusCommHopfAlgProperty_quotient_weilRestriction K hT) ↔
       ∃ t, ∃ α ∈ T.absoluteRoots hT, Pi.single t α = x := by
   have := Algebra.IsFiniteSplit.finite_algHom K (AlgebraicClosure K) L
   have := CommHopfAlgCat.isIso_iteratedTensorProductDesc_conjugateProjection K L
@@ -281,7 +280,7 @@ theorem mem_absoluteWeylGroup_weilRestriction
     (hv : ∀ x, v (weilRestrictionCharacterEquiv σ hU T s x).toMul =
       (weilRestrictionCharacterEquiv σ hU T s fun t ↦ .ofMul (w t (x t).toMul)).toMul) :
     v ∈ HopfIdeal.absoluteWeylGroup (H := .of K (Algebra.WeilRestriction K L H))
-      (T.weilRestriction K) (torus_quotient_weilRestriction K hT) := by
+      (T.weilRestriction K) (torusCommHopfAlgProperty_quotient_weilRestriction K hT) := by
   classical
   have := Algebra.IsFiniteSplit.finite_algHom K (AlgebraicClosure K) L
   have := CommHopfAlgCat.isIso_iteratedTensorProductDesc_conjugateProjection K L

@@ -74,7 +74,7 @@ private theorem image_range_root_pi [Algebra.IsSeparable K L] :
         (D.torus.weilRestrictionCharacterEquiv σ hU s) ''
       Set.range (RootPairing.pi fun _ : Field.absoluteGaloisGroup K ⧸ U ↦ D.rootDatum).root =
     HopfIdeal.absoluteRoots (H := .of K (Algebra.WeilRestriction K L H)) (D.torus.weilRestriction K)
-      (HopfIdeal.torus_quotient_weilRestriction K D.isTorus) := by
+      (HopfIdeal.torusCommHopfAlgProperty_quotient_weilRestriction K D.isTorus) := by
   ext χ
   obtain ⟨x, rfl⟩ := (D.torus.weilRestrictionCharacterEquiv σ hU s).surjective χ
   refine Iff.trans ?_ (HopfIdeal.weilRestrictionCharacterEquiv_mem_absoluteRoots_iff
@@ -86,7 +86,8 @@ private theorem image_range_root_pi [Algebra.IsSeparable K L] :
 private theorem exists_reflection_pi [Algebra.IsSeparable K L]
     (i : Σ _ : Field.absoluteGaloisGroup K ⧸ U, ι) :
     ∃ w ∈ HopfIdeal.absoluteWeylGroup (H := .of K (Algebra.WeilRestriction K L H))
-        (D.torus.weilRestriction K) (HopfIdeal.torus_quotient_weilRestriction K D.isTorus),
+        (D.torus.weilRestriction K)
+        (HopfIdeal.torusCommHopfAlgProperty_quotient_weilRestriction K D.isTorus),
       ∀ x, ((LinearEquiv.piCongrRight fun _ ↦ D.characterEquiv).trans
           (D.torus.weilRestrictionCharacterEquiv σ hU s)
           ((RootPairing.pi fun _ ↦ D.rootDatum).reflection i x)).toMul =
@@ -136,9 +137,9 @@ noncomputable def weilRestriction :
     -- `by exact` keeps the private lemmas out of the exposed body.
     image_range_root := by exact D.image_range_root_pi σ hU s
     exists_reflection := by exact D.exists_reflection_pi σ hU s
-    splittingField := (HopfIdeal.torus_quotient_weilRestriction K
+    splittingField := (HopfIdeal.torusCommHopfAlgProperty_quotient_weilRestriction K
       D.isTorus).exists_finiteGalois_split.choose
-    split := (HopfIdeal.torus_quotient_weilRestriction K
+    split := (HopfIdeal.torusCommHopfAlgProperty_quotient_weilRestriction K
       D.isTorus).exists_finiteGalois_split.choose_spec }
 
 /-- The torus of the absolute root datum of `Res_{L/K} G` is the Weil restriction of the torus. -/
