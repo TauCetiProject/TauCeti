@@ -117,6 +117,8 @@ theorem IsMetricCompatible.apply_gradient_eq_fderiv_fderiv_of_forall_apply_eq
   have hdW : (fun y ↦ mvfderiv 𝓘(ℝ, F) u y (W y)) = fun y ↦ fderiv ℝ u y w :=
     funext fun y ↦ mvfderiv_eq_fderiv_apply u y w
   rw [hdW, (hu.hasFDerivAt_fderiv_apply le_rfl w).fderiv] at hH
-  exact hH
+  -- `hH` has the arguments in the order `(D²u(x)).flip w v`. The tangent vectors `v` and `w` are
+  -- elements of `F` by definition, which blocks rewriting with `flip_apply`.
+  exact hH.trans (ContinuousLinearMap.flip_apply (fderiv ℝ (fderiv ℝ u) x) v w)
 
 end TauCeti.Manifold.ContMDiffNondegenerateMetric

@@ -19,15 +19,15 @@ potential. A smooth function `φ` solves the *Einstein–scalar field system* if
 * `G = κ T_V(φ)`, where `T_V(φ) = dφ ⊗ dφ - (½ g⁻¹(dφ, dφ) + V(φ)) g` is the stress–energy tensor;
 * `∇^μ ∇_μ φ = V'(φ)`, the wave equation.
 
-The system of the roadmap is the case of a Lorentzian metric and its Levi-Civita connection. Like
-`IsVacuumEinstein`, the definition makes sense for every nondegenerate metric and every smooth
-connection, and no result here uses the signature.
+The usual Einstein–scalar field system is the case of a Lorentzian metric and its Levi-Civita
+connection. Like `IsVacuumEinstein`, the definition makes sense for every nondegenerate metric and
+every smooth connection, and no result here uses the signature.
 
-In dimension `d ≠ 2` the metric equation is `Ric = κ (dφ ⊗ dφ + (2 V(φ) / (d - 2)) g)`. By the
-contracted Bianchi identity it implies the wave equation on the closure of the set where `dφ ≠ 0`.
-The wave equation is a condition of its own where `φ` is locally constant: a constant field `a`
-solves the metric equation as soon as `G + κ V(a) g = 0`, but it solves the system only if also
-`V'(a) = 0`.
+In dimension `d ≠ 2` the metric equation is `Ric = κ (dφ ⊗ dφ + (2 V(φ) / (d - 2)) g)`. For the
+Levi-Civita connection and `κ ≠ 0`, the contracted Bianchi identity shows that the metric equation
+implies the wave equation on the closure of the set where `dφ ≠ 0`. The wave equation is a condition
+of its own where `φ` is locally constant: a constant field `a` solves the metric equation as soon as
+`G + κ V(a) g = 0`, but it solves the system only if also `V'(a) = 0`.
 
 ## Main definitions and results
 
@@ -38,10 +38,12 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
   trace form.
 * `IsEinsteinScalarField.scalarCurvature_eq`: the scalar curvature of a solution.
 * `IsLeviCivitaConnection.laplacian_eq_deriv_of_mem_closure` and
-  `IsLeviCivitaConnection.isEinsteinScalarField_of_dense`: the wave equation follows from the
-  metric equation where `dφ ≠ 0`.
+  `IsLeviCivitaConnection.isEinsteinScalarField_of_dense`: for the Levi-Civita connection and
+  `κ ≠ 0`, the wave equation follows from the metric equation where `dφ ≠ 0`.
 * `isEinsteinScalarField_const_iff`: constant fields are vacuum solutions with cosmological
   constant `κ V(a)` at critical points `a` of `V`.
+* `isEinsteinScalarField_add_const_potential_iff`: adding a constant `c` to the potential is adding
+  a cosmological constant `κ c`.
 * `isEinsteinScalarField_const_potential_iff`: a constant potential `c` is a cosmological constant
   `κ c` with a massless field.
 * `isEinsteinScalarField_const_smul_iff`: the scaling of the field.
@@ -134,8 +136,9 @@ theorem IsEinsteinScalarField.scalarCurvature_eq (h : g.IsEinsteinScalarField co
 
 /-! ### The wave equation as a consequence of the metric equation -/
 
-/-- If the metric equation `G = κ T_V(φ)` with `κ ≠ 0` holds near a point where `dφ ≠ 0`, then the
-wave equation `∇^μ ∇_μ φ = V'(φ)` holds at that point, by the contracted Bianchi identity. -/
+/-- For the Levi-Civita connection, if the metric equation `G = κ T_V(φ)` with `κ ≠ 0` holds near a
+point where `dφ ≠ 0`, then the wave equation `∇^μ ∇_μ φ = V'(φ)` holds at that point, by the
+contracted Bianchi identity. -/
 theorem IsLeviCivitaConnection.laplacian_eq_deriv_of_mvfderiv_ne_zero
     (h : g.IsLeviCivitaConnection cov) (hk : 2 ≤ k) (hκ : κ ≠ 0)
     (hφ : ContMDiffAt I 𝓘(ℝ) 2 φ x) (hV : DifferentiableAt ℝ V (φ x))
@@ -150,7 +153,9 @@ theorem IsLeviCivitaConnection.laplacian_eq_deriv_of_mvfderiv_ne_zero
     h.divergenceBilinearTensor_scalarFieldStress (one_le_two.trans hk) hφ hV] at hdiv
   exact sub_eq_zero.1 ((smul_eq_zero.1 ((smul_eq_zero.1 hdiv).resolve_left hκ)).resolve_right hx)
 
-/-- **The metric equation implies the wave equation** on the closure of the set where `dφ ≠ 0`. -/
+/-- **The metric equation implies the wave equation.** For the Levi-Civita connection and `κ ≠ 0`,
+the metric equation `G = κ T_V(φ)` implies `∇^μ ∇_μ φ = V'(φ)` on the closure of the set where
+`dφ ≠ 0`. -/
 theorem IsLeviCivitaConnection.laplacian_eq_deriv_of_mem_closure
     (h : g.IsLeviCivitaConnection cov) (hk : 2 ≤ k) (hκ : κ ≠ 0) (hφ : ContMDiff I 𝓘(ℝ) 2 φ)
     (hV : ContDiff ℝ 1 V)
@@ -166,8 +171,8 @@ theorem IsLeviCivitaConnection.laplacian_eq_deriv_of_mem_closure
   exact closure_minimal (fun y hy ↦ h.laplacian_eq_deriv_of_mvfderiv_ne_zero hk hκ (hφ y)
     (hV.differentiable one_ne_zero _) (.of_forall hG) hy) (isClosed_eq hL hR) hx
 
-/-- If `dφ ≠ 0` on a dense set, the metric equation `G = κ T_V(φ)` with `κ ≠ 0` implies the whole
-Einstein–scalar field system. -/
+/-- For the Levi-Civita connection, if `dφ ≠ 0` on a dense set, the metric equation `G = κ T_V(φ)`
+with `κ ≠ 0` implies the whole Einstein–scalar field system. -/
 theorem IsLeviCivitaConnection.isEinsteinScalarField_of_dense
     (h : g.IsLeviCivitaConnection cov) (hk : 2 ≤ k) (hκ : κ ≠ 0) (hφ : ContMDiff I 𝓘(ℝ) ∞ φ)
     (hV : ContDiff ℝ 1 V)
@@ -198,6 +203,28 @@ theorem isEinsteinScalarField_const_iff [Nonempty M] {a : ℝ} :
   obtain ⟨x⟩ := ‹Nonempty M›
   rw [← h.laplacian_eq x, laplacian_const]
 
+/-- **Shifting the potential.** Adding a constant `c` to the potential `V` is the same as adding the
+cosmological constant `Λ = κ c`: the Einstein–scalar field system for `V + c` is
+`G + Λ g = κ T_V(φ)` and `∇^μ ∇_μ φ = V'(φ)`. -/
+theorem isEinsteinScalarField_add_const_potential_iff {c : ℝ} :
+    g.IsEinsteinScalarField cov κ (fun s ↦ V s + c) φ ↔ ContMDiff I 𝓘(ℝ) ∞ φ ∧
+      (∀ x, g.einsteinTensor cov x + (κ * c) • (g x).toBilinForm =
+        κ • (g.scalarFieldStress V φ x).toBilinForm) ∧
+      ∀ x, g.laplacian cov φ x = deriv V (φ x) := by
+  have hG (x : M) :
+      g.einsteinTensor cov x = κ • (g.scalarFieldStress (fun s ↦ V s + c) φ x).toBilinForm ↔
+        g.einsteinTensor cov x + (κ * c) • (g x).toBilinForm =
+          κ • (g.scalarFieldStress V φ x).toBilinForm := by
+    rw [scalarFieldStress_add_const_potential, ← sub_eq_zero, ← sub_eq_zero (a := _ + _)]
+    refine Eq.congr_left ?_
+    ext v w
+    simp
+    ring
+  have hV (s : ℝ) : deriv (fun s ↦ V s + c) s = deriv V s := deriv_add_const c
+  exact ⟨fun h ↦ ⟨h.contMDiff, fun x ↦ (hG x).1 (h.einsteinTensor_eq x),
+      fun x ↦ (h.laplacian_eq x).trans (hV _)⟩,
+    fun h ↦ ⟨h.1, fun x ↦ (hG x).2 (h.2.1 x), fun x ↦ (h.2.2 x).trans (hV _).symm⟩⟩
+
 /-- **Constant potentials.** With the constant potential `c`, the Einstein–scalar field system is
 `G + Λ g = κ (dφ ⊗ dφ - ½ g⁻¹(dφ, dφ) g)` and `∇^μ ∇_μ φ = 0`, for the cosmological constant
 `Λ = κ c`. -/
@@ -206,19 +233,9 @@ theorem isEinsteinScalarField_const_potential_iff {c : ℝ} :
       (∀ x, g.einsteinTensor cov x + (κ * c) • (g x).toBilinForm =
         κ • (g.scalarFieldStress 0 φ x).toBilinForm) ∧
       ∀ x, g.laplacian cov φ x = 0 := by
-  have hG (x : M) :
-      g.einsteinTensor cov x = κ • (g.scalarFieldStress (fun _ ↦ c) φ x).toBilinForm ↔
-        g.einsteinTensor cov x + (κ * c) • (g x).toBilinForm =
-          κ • (g.scalarFieldStress 0 φ x).toBilinForm := by
-    rw [← sub_eq_zero, ← sub_eq_zero (a := _ + _)]
-    refine Eq.congr_left ?_
-    ext v w
-    simp
-    ring
-  refine ⟨fun h ↦ ⟨h.contMDiff, fun x ↦ (hG x).1 (h.einsteinTensor_eq x), fun x ↦ ?_⟩, fun h ↦
-    ⟨h.1, fun x ↦ (hG x).2 (h.2.1 x), fun x ↦ ?_⟩⟩
-  · rw [h.laplacian_eq, deriv_const]
-  · rw [h.2.2, deriv_const]
+  simpa only [Pi.zero_apply, zero_add, deriv_zero] using
+    isEinsteinScalarField_add_const_potential_iff (g := g) (cov := cov) (κ := κ) (V := 0) (φ := φ)
+      (c := c)
 
 /-- **Scaling the field.** For `c ≠ 0`, the field `c φ` solves the system with coupling `κ / c²` and
 potential `s ↦ c² V(s / c)` exactly when `φ` solves it with coupling `κ` and potential `V`. -/

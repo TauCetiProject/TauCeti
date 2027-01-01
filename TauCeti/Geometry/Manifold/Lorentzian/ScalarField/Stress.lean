@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCiv
 public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.StressForm
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Normal
 
 /-!
 # The stress–energy tensor of a scalar field with a potential
@@ -38,6 +39,7 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 * `scalarFieldStress`: the stress–energy tensor.
 * `traceOf_scalarFieldStress`: its trace.
 * `scalarFieldStress_const_smul`: its scaling under `φ ↦ c φ`.
+* `mdifferentiableAt_scalarFieldStress_apply`: its differentiability.
 * `IsLeviCivitaConnection.divergenceBilinearTensor_scalarFieldStress`: its divergence.
 * `toBilinForm_scalarFieldStress_eq_stressForm`: comparison with `LinearMap.BilinForm.stressForm`.
 * `scalarFieldStress_apply_normal_self`, `scalarFieldStress_apply_normal_mfderiv`: the energy and
@@ -123,6 +125,7 @@ theorem scalarFieldStress_const_smul (c : ℝ) :
 
 /-- In dimension `d` the trace of the stress–energy tensor of a scalar field is
 `(1 - d / 2) g⁻¹(dφ, dφ) - d V(φ)`. -/
+@[simp]
 theorem traceOf_scalarFieldStress :
     (g x).toBilinForm.traceOf (g.nondegenerate x) (g.scalarFieldStress V φ x).toBilinForm =
       (1 - finrank ℝ E / 2) * g x (g.gradient φ x) (g.gradient φ x) -
@@ -157,6 +160,24 @@ theorem toBilinForm_scalarFieldStress_eq_stressForm {s : ℝ} (hs : 2 * V (φ x)
 
 variable {g V φ x} {cov : CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
 
+/-- The stress–energy tensor of a scalar field `φ` which is `C²` at `x`, with a potential
+differentiable at `φ x`, pairs vector fields differentiable at `x` to a function differentiable
+at `x`. This is the hypothesis of `divergenceBilinearTensor_add` and its variants. -/
+theorem mdifferentiableAt_scalarFieldStress_apply (hk : 1 ≤ k) (hφ : ContMDiffAt I 𝓘(ℝ) 2 φ x)
+    (hV : DifferentiableAt ℝ V (φ x)) ⦃σ τ : Π y : M, TangentSpace I y⦄
+    (hσ : MDiffAt (T% σ) x) (hτ : MDiffAt (T% τ) x) :
+    MDiffAt (fun y ↦ g.scalarFieldStress V φ y (σ y) (τ y)) x := by
+  have hk0 : k ≠ 0 := (one_pos.trans_le hk).ne'
+  have hG := g.mdifferentiableAt_gradient hk hφ
+  have hf : MDiffAt
+      (fun y ↦ (1 / 2 : ℝ) * g y (g.gradient φ y) (g.gradient φ y) + V (φ y)) x :=
+    ((g.mdifferentiableAt_apply hk0 hG hG).const_smul (1 / 2 : ℝ)).add
+      (hV.mdifferentiableAt.comp x (hφ.mdifferentiableAt two_ne_zero))
+  have hb := mdifferentiableAt_smulRight_apply (g := g) hk0 hG hG hσ hτ
+  simp only [apply_gradient, ContinuousLinearMap.smulRight_apply, smul_apply, smul_eq_mul] at hb
+  simp only [scalarFieldStress_apply]
+  exact hb.sub (hf.mul (g.mdifferentiableAt_apply hk0 hσ hτ))
+
 /-- **The divergence of the stress–energy tensor of a scalar field**: for the Levi-Civita
 connection, `∇^μ T_μν = (∇^μ ∇_μ φ - V'(φ)) ∂_ν φ`. -/
 theorem IsLeviCivitaConnection.divergenceBilinearTensor_scalarFieldStress
@@ -167,9 +188,6 @@ theorem IsLeviCivitaConnection.divergenceBilinearTensor_scalarFieldStress
   have hk0 : k ≠ 0 := (one_pos.trans_le hk).ne'
   have hφ' : MDiffAt φ x := hφ.mdifferentiableAt two_ne_zero
   have hG := g.mdifferentiableAt_gradient hk hφ
-  have hflat (y : M) : mvfderiv I φ y = g y (g.gradient φ y) := by
-    ext w
-    rw [apply_gradient_left]
   have hN : MDiffAt (fun y ↦ (1 / 2 : ℝ) * g y (g.gradient φ y) (g.gradient φ y)) x :=
     (g.mdifferentiableAt_apply hk0 hG hG).const_smul (1 / 2 : ℝ)
   have hVφ : MDiffAt (fun y ↦ V (φ y)) x := hV.mdifferentiableAt.comp x hφ'
@@ -178,7 +196,7 @@ theorem IsLeviCivitaConnection.divergenceBilinearTensor_scalarFieldStress
   have hf : MDiffAt
       (fun y ↦ (1 / 2 : ℝ) * g y (g.gradient φ y) (g.gradient φ y) + V (φ y)) x := hN.add hVφ
   have hb := mdifferentiableAt_smulRight_apply (g := g) hk0 hG hG
-  simp only [← hflat] at hb
+  simp only [apply_gradient] at hb
   have hT : g.scalarFieldStress V φ = fun y ↦ (mvfderiv I φ y).smulRight (mvfderiv I φ y) -
       ((1 / 2 : ℝ) * g y (g.gradient φ y) (g.gradient φ y) + V (φ y)) • g y :=
     funext (g.scalarFieldStress_def V φ)
@@ -195,40 +213,6 @@ variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimens
   {S : Type*} [TopologicalSpace S] [ChartedSpace H' S] [IsManifold J ∞ S] {l : ℕ∞ω}
   {γ : ContMDiffNondegenerateMetric (I := J) (M := S) l} {F : S → M} {y : S}
   {ν : TangentSpace I (F y)}
-
-/-- The square of the gradient of `φ` along a hypersurface `F : S → M` with unit timelike normal
-`ν` and induced metric `γ` is `g⁻¹(dφ, dφ) = -dφ(ν)² + γ⁻¹(dΨ, dΨ)`, where `Ψ = φ ∘ F`. -/
-theorem apply_gradient_self_eq_of_normal (hφ : MDiffAt φ (F y))
-    (hγ : ∀ v w : TangentSpace J y, γ y v w = g (F y) (mfderiv J I F y v) (mfderiv J I F y w))
-    (hν : g (F y) ν ν = -1)
-    (horth : (g (F y)).toBilinForm.orthogonal (Submodule.span ℝ {ν}) = (mfderiv J I F y).range) :
-    g (F y) (g.gradient φ (F y)) (g.gradient φ (F y)) =
-      -mvfderiv I φ (F y) ν ^ 2 + γ y (γ.gradient (φ ∘ F) y) (γ.gradient (φ ∘ F) y) := by
-  -- The tangential part `grad φ + dφ(ν) ν` of the gradient is the image of `grad Ψ`.
-  have hmem : g.gradient φ (F y) + mvfderiv I φ (F y) ν • ν ∈ (mfderiv J I F y).range := by
-    rw [← horth, LinearMap.BilinForm.mem_orthogonal_iff]
-    intro n hn
-    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hn
-    simp [hν]
-  obtain ⟨v, hv⟩ := hmem
-  have hv' : mfderiv J I F y v = g.gradient φ (F y) + mvfderiv I φ (F y) ν • ν := hv
-  have hνF (w : TangentSpace J y) : g (F y) ν (mfderiv J I F y w) = 0 := by
-    have hw : mfderiv J I F y w ∈
-        (g (F y)).toBilinForm.orthogonal (Submodule.span ℝ {ν}) := horth ▸ ⟨w, rfl⟩
-    exact hw ν (Submodule.mem_span_singleton_self ν)
-  have hvΨ : v = γ.gradient (φ ∘ F) y := γ.eq_gradient_iff.mpr fun w ↦ by
-    by_cases hF : MDiffAt F y
-    · rw [hγ, hv', mvfderiv_comp_apply y hφ hF]
-      simp [hνF]
-    · -- Then `dF = 0`, so the tangent space of `S` is trivial since `γ` is nondegenerate.
-      have hw : w = 0 := (γ.nondegenerate y).2 w fun z ↦ by
-        rw [ContinuousLinearMap.toBilinForm_apply, hγ, mfderiv_zero_of_not_mdifferentiableAt hF]
-        simp
-      simp [hw]
-  rw [← hvΨ, hγ, hv']
-  simp only [map_add, map_smul, add_apply, smul_apply, smul_eq_mul, apply_gradient_left,
-    apply_gradient_right, hν]
-  ring
 
 /-- **The energy density of a scalar field** on a hypersurface `F : S → M` with unit timelike
 normal `ν` and induced metric `γ`: with `Ψ = φ ∘ F` and `π = dφ(ν)`,

@@ -53,7 +53,12 @@ theorem laplacian_minkowskiMetric (hcov : (minkowskiMetric E k).val.IsLeviCivita
     hcov.isMetricCompatible.apply_gradient_eq_fderiv_fderiv_of_forall_apply_eq hcov.isTorsionFree
       hk (B := lorentzForm) (fun q v w ↦ by
         rw [val_apply, minkowskiMetric_apply, ← toBilinForm_lorentzForm]
+        -- The tangent vectors `v` and `w` are elements of `ℝ × E` by definition.
         exact ContinuousLinearMap.toBilinForm_apply lorentzForm v w) hu v w
+  -- The value of the Hessian form. `TangentSpace 𝓘(ℝ, ℝ × E) p` is `ℝ × E` by definition.
+  have hC (v w : ℝ × E) :
+      (g p ∘L cov (g.gradient u) p).toBilinForm v w = fderiv ℝ (fderiv ℝ u) p v w :=
+    (ContinuousLinearMap.toBilinForm_apply _ v w).trans (hH v w)
   -- The trace formula for the Minkowski form, for a form `B` which is only propositionally equal to
   -- it, as the metric at `p` is.
   have htr (B C : LinearMap.BilinForm ℝ (ℝ × E)) (hB : B.Nondegenerate)
@@ -63,6 +68,6 @@ theorem laplacian_minkowskiMetric (hcov : (minkowskiMetric E k).val.IsLeviCivita
     exact traceOf_minkowskiForm b C
   rw [laplacian_eq_traceOf, dAlembertian_eq_sub_sum b hu, neg_sub]
   refine (htr _ _ _ (by rw [val_apply, toBilinForm_minkowskiMetric])).trans ?_
-  exact congrArg₂ (· - ·) (Finset.sum_congr rfl fun i _ ↦ hH _ _) (hH _ _)
+  exact congrArg₂ (· - ·) (Finset.sum_congr rfl fun i _ ↦ hC _ _) (hC _ _)
 
 end TauCeti.Manifold

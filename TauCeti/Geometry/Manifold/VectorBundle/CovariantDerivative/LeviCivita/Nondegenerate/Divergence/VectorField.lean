@@ -106,15 +106,10 @@ theorem IsLeviCivitaConnection.divergenceBilinearTensor_mvfderiv_smulRight
       g.laplacian cov u x • mvfderiv I u x +
         mvfderiv I (fun y ↦ (1 / 2 : ℝ) * g y (g.gradient u y) (g.gradient u y)) x := by
   have hG := g.mdifferentiableAt_gradient hk hu
-  have hflat (y : M) : mvfderiv I u y = g y (g.gradient u y) := by
-    ext w
-    rw [apply_gradient_left]
   have hdiv := h.isMetricCompatible.divergenceBilinearTensor_smulRight
     (one_pos.trans_le hk).ne' hG hG
-  simp only [← hflat] at hdiv
-  rw [hdiv, laplacian_def, h.cov_gradient_gradient hk hu, ← gradient_const_mul]
-  congr 1
-  ext w
-  rw [apply_gradient_left]
+  simp only [apply_gradient] at hdiv
+  rw [hdiv, laplacian_def, h.cov_gradient_gradient hk hu, ← gradient_const_mul,
+    apply_gradient]
 
 end TauCeti.Manifold.ContMDiffNondegenerateMetric

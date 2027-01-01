@@ -31,7 +31,8 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 * `laplacian`: the Laplacian of a function with respect to a metric and a connection.
 * `laplacian_eq_traceOf`, `laplacian_eq_sum_div`: the Laplacian as the metric trace of the Hessian,
   and in an orthogonal basis.
-* `laplacian_const`, `laplacian_add_const`, `laplacian_const_smul`, `laplacian_add`: linearity.
+* `laplacian_const`, `laplacian_zero`, `laplacian_add_const`, `laplacian_const_smul`,
+  `laplacian_neg`, `laplacian_add`, `laplacian_sub`: linearity.
 * `laplacian_congr_of_eventuallyEq`: locality.
 * `contMDiff_laplacian`: the regularity of the Laplacian.
 * `IsLeviCivitaConnection.laplacian_eq`: independence of the choice of the Levi-Civita connection.
@@ -91,6 +92,11 @@ theorem laplacian_const (c : ℝ) (x : M) : g.laplacian cov (fun _ ↦ c) x = 0 
   rw [laplacian_def, h, cov.zero]
   simp
 
+/-- The Laplacian of the zero function vanishes. -/
+@[simp]
+theorem laplacian_zero (x : M) : g.laplacian cov (0 : M → ℝ) x = 0 :=
+  g.laplacian_const cov 0 x
+
 /-- Adding a constant does not change the Laplacian. -/
 @[simp]
 theorem laplacian_add_const (u : M → ℝ) (c : ℝ) (x : M) :
@@ -104,6 +110,11 @@ theorem laplacian_const_smul (hk : 1 ≤ k) (c : ℝ) (hu : ContMDiffAt I 𝓘(�
   rw [laplacian_def, h,
     cov.isCovariantDerivativeOnUniv.smul_const c (g.mdifferentiableAt_gradient hk hu),
     ContinuousLinearMap.toLinearMap_smul, map_smul, smul_eq_mul, laplacian_def]
+
+/-- The Laplacian of `-u` is `-∇^μ ∇_μ u`, for a function `u` which is `C²` at the point. -/
+theorem laplacian_neg (hk : 1 ≤ k) (hu : ContMDiffAt I 𝓘(ℝ) 2 u x) :
+    g.laplacian cov (-u) x = -g.laplacian cov u x := by
+  rw [← neg_one_smul ℝ u, g.laplacian_const_smul cov hk _ hu, neg_one_mul]
 
 /-- The Laplacian is additive on functions which are `C²` at the point. -/
 theorem laplacian_add (hk : 1 ≤ k) (hu : ContMDiffAt I 𝓘(ℝ) 2 u x)
@@ -121,6 +132,13 @@ theorem laplacian_add (hk : 1 ≤ k) (hu : ContMDiffAt I 𝓘(ℝ) 2 u x)
       Filter.univ_mem h,
     cov.isCovariantDerivativeOnUniv.add hu' hw', ContinuousLinearMap.toLinearMap_add, map_add,
     laplacian_def, laplacian_def]
+
+/-- The Laplacian of a difference of functions which are `C²` at the point. -/
+theorem laplacian_sub (hk : 1 ≤ k) (hu : ContMDiffAt I 𝓘(ℝ) 2 u x)
+    (hw : ContMDiffAt I 𝓘(ℝ) 2 w x) :
+    g.laplacian cov (u - w) x = g.laplacian cov u x - g.laplacian cov w x := by
+  have hw' : ContMDiffAt I 𝓘(ℝ) 2 (-w) x := hw.neg
+  rw [sub_eq_add_neg, g.laplacian_add cov hk hu hw', g.laplacian_neg cov hk hw, sub_eq_add_neg]
 
 /-- The Laplacian at `x` of a function which is `C²` at `x` depends only on the function
 near `x`. -/
