@@ -67,9 +67,9 @@ theorem memLp_two_indicator_stoppedValue_leftLimProcess (hX : IsSquareIntegrable
     · exact leftLimProcess_mem_of_isClosed (A := {x | ‖x‖ₑ ≤ ⨆ t, ‖X t ω‖ₑ})
         (isClosed_le continuous_eNorm continuous_const) hs ((hX.isCadlag ω).tendsto_nhdsLT s)
         fun t _ ↦ le_iSup (fun t ↦ ‖X t ω‖ₑ) t
-  have hmeas := (hX.martingale.stronglyAdapted.isStronglyPredictable_leftLimProcess_of_isCadlag
-    hX.isCadlag).stronglyMeasurable_indicator_stoppedValue_left S
-  simp only [← lt_top_iff_ne_top] at hmeas
+  have hmeas := hX.martingale.stronglyAdapted
+    |>.stronglyMeasurable_indicator_stoppedValue_leftLimProcess
+      (fun ω ↦ (hX.isCadlag ω).tendsto_nhdsLT) S
   exact hX.memLp_two_of_eNorm_le (hmeas.mono hS.leftMeasurableSpace_le_ambient).aestronglyMeasurable
     (.of_forall fun ω ↦ (eNorm_indicator_le_eNorm_self _ _).trans (hle ω _))
 

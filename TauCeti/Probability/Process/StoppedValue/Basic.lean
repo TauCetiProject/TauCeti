@@ -83,9 +83,11 @@ norm of the process up to time `min t τ` (`MeasureTheory.biSup_eNorm_stoppedPro
 
 For a strongly progressive process on a second-countable linear order, the stopped value at any
 stopping time is strongly measurable for the σ-algebra of that stopping time
-(`MeasureTheory.IsStronglyProgressive.stronglyMeasurable_stoppedValue`). Two processes which are
-almost everywhere equal at each time have almost everywhere equal values at a random time with
-countable range (`MeasureTheory.stoppedValue_ae_eq_of_countable_range`).
+(`MeasureTheory.IsStronglyProgressive.stronglyMeasurable_stoppedValue`), and the process stopped at
+`τ` is known at time `t` from the σ-algebra of `min τ t`
+(`MeasureTheory.IsStronglyProgressive.stronglyMeasurable_stoppedProcess_min_const`). Two processes
+which are almost everywhere equal at each time have almost everywhere equal values at a random time
+with countable range (`MeasureTheory.stoppedValue_ae_eq_of_countable_range`).
 
 For a random time with countable time set and measurable level sets, the integral of a stopped
 value over the part of a measurable set `A` where the time is finite is the sum of the integrals
@@ -849,6 +851,18 @@ theorem IsStronglyProgressive.stronglyMeasurable_stoppedValue {ι Ω E : Type*}
     obtain ⟨n, hn⟩ := (hs.eventually_ge_atTop i).exists
     exact .inl (Set.mem_iUnion.2
       ⟨n, ω, by simp only [stoppedValue, h, min_eq_left (WithTop.coe_le_coe.2 hn)]⟩)
+
+/-- The value at time `t` of a strongly progressive process stopped at a stopping time `τ` is
+strongly measurable for the σ-algebra of the stopping time `min τ t`. -/
+theorem IsStronglyProgressive.stronglyMeasurable_stoppedProcess_min_const {ι Ω E : Type*}
+    [LinearOrder ι] [Nonempty ι] [TopologicalSpace ι] [OrderTopology ι]
+    [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι] [TopologicalSpace E]
+    [TopologicalSpace.PseudoMetrizableSpace E] {m : MeasurableSpace Ω} {ℱ : Filtration ι m}
+    {X : ι → Ω → E} {τ : Ω → WithTop ι} (hX : IsStronglyProgressive ℱ X)
+    (hτ : IsStoppingTime ℱ τ) (t : ι) :
+    StronglyMeasurable[(hτ.min_const t).measurableSpace] (MeasureTheory.stoppedProcess X τ t) := by
+  rw [stoppedProcess_eq_stoppedValue]
+  simpa only [min_comm] using hX.stronglyMeasurable_stoppedValue (hτ.min_const t)
 
 section CountableTimeLIntegral
 
