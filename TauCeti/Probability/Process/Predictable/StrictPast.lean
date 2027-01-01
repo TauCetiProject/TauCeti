@@ -103,6 +103,12 @@ theorem measurableSet_leftMeasurableSpace_inter_const_lt {t : ι} (hA : Measurab
     MeasurableSet[𝓕.leftMeasurableSpace τ] (A ∩ {ω | t < τ ω}) :=
   (leftMeasurableSpace_le_iff.1 le_rfl).2 t A hA
 
+/-- The strict past of a random time is monotone in the filtration. -/
+theorem leftMeasurableSpace_mono {𝓖 : Filtration ι m} (h : 𝓕 ≤ 𝓖) (τ : Ω → WithTop ι) :
+    𝓕.leftMeasurableSpace τ ≤ 𝓖.leftMeasurableSpace τ :=
+  leftMeasurableSpace_le_iff.2 ⟨(h ⊥).trans (𝓖.bot_le_leftMeasurableSpace τ),
+    fun t _ hA ↦ measurableSet_leftMeasurableSpace_inter_const_lt (h t _ hA)⟩
+
 /-- The event `{t < τ}` belongs to the strict past of `τ`. -/
 theorem measurableSet_leftMeasurableSpace_const_lt (𝓕 : Filtration ι m) (τ : Ω → WithTop ι)
     (t : ι) : MeasurableSet[𝓕.leftMeasurableSpace τ] {ω | t < τ ω} := by

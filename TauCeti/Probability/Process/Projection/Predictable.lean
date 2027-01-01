@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Process.Predictable.Time
-public import TauCeti.Probability.Process.Projection.Basic
+public import TauCeti.Probability.Process.Projection.Optional
 import TauCeti.Probability.Process.Projection.Uniqueness
 import TauCeti.Probability.Process.SectionTheorem.Predictable
 import TauCeti.Probability.Process.StoppedValue.Basic
@@ -37,6 +37,10 @@ integrable and the measure is finite, or only σ-finite on `𝓕_⊥`, every str
 with this last property is a predictable projection of `X`. On `ℕ` the predictable projection is
 thus the process `E[X_0 | 𝓕_0]`, `E[X_{n+1} | 𝓕_n]`.
 
+The predictable times are stopping times and `𝓕_{τ−}` is contained in `𝓕_τ`, so a predictable
+projection of an optional projection of `X` is a predictable projection of `X`, by the tower
+property of conditional expectations.
+
 ## Main definitions
 
 * `MeasureTheory.ProjectionSetting.predictable 𝓕`: the projection setting of the predictable times.
@@ -50,6 +54,8 @@ thus the process `E[X_0 | 𝓕_0]`, `E[X_{n+1} | 𝓕_n]`.
   uniqueness and monotonicity of the predictable projection up to indistinguishability, for an
   s-finite measure. Monotonicity requires the stopped values of both processes, set to zero where
   the time is infinite, to be integrable at every predictable time.
+* `MeasureTheory.IsPredictableProjection.of_isOptionalProjection`: the predictable projection of the
+  optional projection.
 * `MeasureTheory.IsPredictableProjection.ae_eq_condExp`,
   `MeasureTheory.IsPredictableProjection.ae_eq_condExp_of_covBy`: the predictable projection at a
   deterministic time, and at a time which covers another one.
@@ -193,6 +199,30 @@ theorem ae_le [CompleteSpace E] [PartialOrder E] [ClosedIciTopology E] [IsOrdere
 end Uniqueness
 
 end IsPredictableProjection
+
+/-! ### Relation with the optional projection -/
+
+/-- **The predictable projection of the optional projection.** If `Y` is an optional projection of
+`X`, then every predictable projection of `Y` is a predictable projection of `X`. -/
+theorem IsPredictableProjection.of_isOptionalProjection [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] {𝓕 : Filtration ι mΩ}
+    {P : Measure Ω} {X Y Z : ι → Ω → E}
+    (hZ : IsPredictableProjection 𝓕 P Y Z)
+    (hY : IsOptionalProjection 𝓕 P X Y) : IsPredictableProjection 𝓕 P X Z := by
+  refine ⟨hZ.stronglyMeasurable, fun τ (hτ : IsPredictableTime 𝓕 τ) ↦ ?_⟩
+  have hσ := hτ.isStoppingTime
+  by_cases h : SigmaFinite (P.trim hσ.leftMeasurableSpace_le_ambient)
+  swap
+  -- otherwise the conditional expectations given `𝓕_{τ−}` vanish
+  · have h0 (f : Ω → E) : P[f | 𝓕.leftMeasurableSpace τ] = 0 :=
+      condExp_of_not_sigmaFinite hσ.leftMeasurableSpace_le_ambient h
+    simpa only [ProjectionSetting.predictable_past hτ, h0] using
+      hZ.indicator_stoppedValue_ae_eq τ hτ
+  have : SigmaFinite (P.trim hσ.measurableSpace_le) :=
+    sigmaFiniteTrim_mono hσ.measurableSpace_le hσ.leftMeasurableSpace_le
+  exact (hZ.indicator_stoppedValue_ae_eq τ hτ).trans <|
+    (condExp_congr_ae (hY.indicator_stoppedValue_ae_eq τ hσ)).trans
+      (condExp_condExp_of_le hσ.leftMeasurableSpace_le hσ.measurableSpace_le)
 
 /-! ### Countable time -/
 

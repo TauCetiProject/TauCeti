@@ -58,6 +58,8 @@ the class. They are the main tool for constructing compensators.
   is a projection of `X`, provided that the values of `X` and of `Z X` at the times of `S` are
   integrable. For bounded `Z`, integrability of the values of `X` suffices
   (`MeasureTheory.IsProjection.smul_left_of_norm_le`).
+* `MeasureTheory.IsProjection.indicator`: for a compatible setting and a set `T` of times with
+  `T × Ω` in `S.measurableSpace`, the process `1_T Y` is a projection of `1_T X`.
 * `MeasureTheory.ProjectionSetting.IsCompatible.isProjection_iff_integral_eq`: for a compatible
   setting, a measure which is σ-finite on the σ-algebras `S.past τ` and processes with integrable
   values at the times of `S`, characterization by the expectations
@@ -397,6 +399,26 @@ theorem IsProjection.smul_left_of_norm_le [CompleteSpace E] {X Y : ι → Ω →
   exact (hX τ hτ).bdd_smul C ((hS.stronglyMeasurable_indicator_stoppedValue hZ hτ).mono
     (hS.past_le τ hτ)).aestronglyMeasurable (ae_of_all _ fun ω ↦
       (norm_indicator_le_norm_self _ ω).trans (hC _ ω))
+
+/-- *Restriction of the projection to a set of times*: for a compatible setting `S` and a set `T` of
+times such that `T × Ω` belongs to `S.measurableSpace`, if `Y` is a projection of `X`, then `1_T Y`
+is a projection of `1_T X`, provided that the values of `X` at the times of `S` are integrable. -/
+theorem IsProjection.indicator [CompleteSpace E] {X Y : ι → Ω → E} (hY : IsProjection S P X Y)
+    (hS : S.IsCompatible) {T : Set ι}
+    (hT : MeasurableSet[S.measurableSpace] (Prod.fst ⁻¹' T : Set (ι × Ω)))
+    (hX : ∀ τ ∈ S.times, Integrable ({ω | τ ω ≠ ⊤}.indicator (stoppedValue X τ)) P) :
+    IsProjection S P (T.indicator X) (T.indicator Y) := by
+  -- pull out the indicator, a process which is measurable for `S.measurableSpace`
+  have hZ : StronglyMeasurable[S.measurableSpace] (uncurry (T.indicator (1 : ι → Ω → ℝ))) := by
+    convert (stronglyMeasurable_const (b := (1 : ℝ))).indicator hT using 1
+    ext ⟨t, ω⟩
+    by_cases ht : t ∈ T <;> simp [ht]
+  have hZN (N : ι → Ω → E) : T.indicator (1 : ι → Ω → ℝ) • N = T.indicator N := by
+    ext t ω
+    by_cases ht : t ∈ T <;> simp [ht]
+  have h := hY.smul_left_of_norm_le hS hZ (C := 1)
+    (fun t ω ↦ by by_cases ht : t ∈ T <;> simp [ht]) hX
+  rwa [hZN, hZN] at h
 
 namespace ProjectionSetting.IsCompatible
 
