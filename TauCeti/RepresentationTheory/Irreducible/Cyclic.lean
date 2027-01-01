@@ -9,6 +9,7 @@ public import Mathlib.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.Subrepresentation
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.RepresentationTheory.Irreducible
+import TauCeti.RepresentationTheory.Subrepresentation.Cyclic
 
 /-!
 # Irreducible cyclic subrepresentations
