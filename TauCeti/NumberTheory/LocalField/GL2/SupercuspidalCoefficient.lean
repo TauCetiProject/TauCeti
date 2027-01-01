@@ -25,9 +25,10 @@ involve only the averaged constant term of `f`. They all vanish:
 * the orbital integrals of `f` at `diag(t₀, t₁)` with `t₀ ≠ t₁` are zero;
 * the unipotent integral `θ(0, f)` is zero.
 
-Since `f` is strongly cuspidal, it is also orthogonal modulo the centre to every function of the
-determinant, by `TauCeti.GL2.integral_quotient_center_eq_zero_of_det`. For the convolution operator
-of `f` this says that its trace on a one-dimensional representation `χ ∘ det` is zero.
+Since `f` is strongly cuspidal, `TauCeti.GL2.integral_quotient_center_eq_zero_of_det` applies to it:
+if `χ` is a function on `Fˣ` such that `g ↦ f(g) χ(det g)` is invariant under `Z`, then the integral
+of this function over `G ⧸ Z` is zero. For a quasicharacter `χ`, this integral is the trace of `f`,
+acting by convolution modulo the centre, on the one-dimensional representation `χ ∘ det`.
 
 ## Main results
 

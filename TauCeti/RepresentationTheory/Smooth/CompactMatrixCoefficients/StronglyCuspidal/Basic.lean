@@ -8,29 +8,33 @@ module
 public import TauCeti.MeasureTheory.Group.AveragedConstantTerm
 public import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients
 public import TauCeti.RepresentationTheory.Coinvariants.Restriction
+import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.Topology.Algebra.Group.Quotient.Compact
-import TauCeti.Topology.Maps.IsOpenEmbedding
+import TauCeti.Topology.ContinuousMap.Clopen
 
 /-!
 # Matrix coefficients of supercuspidal representations are strongly cuspidal
 
-Let `N` be a closed unimodular subgroup of a topological group `G`, for instance the unipotent
-radical of a parabolic subgroup, and let `ρ` be a smooth representation of `G` on `V`. Suppose that
-`ρ` is compact modulo the centre and that `V` is spanned by the vectors `ρ(n) v - v` with `n ∈ N`,
-that is, `V` has no coinvariants under `N`. For `GL_m` over a nonarchimedean local field and an
-irreducible admissible `ρ`, both conditions, the second one for the unipotent radicals of all proper
-parabolic subgroups, are equivalent descriptions of supercuspidal representations. This equivalence
-is not used here: both conditions are hypotheses.
+Let `N` be a subgroup of a topological group `G` that maps properly to the quotient of `G` by its
+centre, with a right invariant measure `dn` that is finite on compact sets; for instance, the
+unipotent radical of a parabolic subgroup of `GL_m` over a local field. Let `ρ` be a smooth
+representation of `G` on `V`. Suppose that `ρ` is compact modulo the centre and that `V` is spanned
+by the vectors `ρ(n) v - v` with `n ∈ N`, that is, `V` has no coinvariants under `N`. For `GL_m`
+over a nonarchimedean local field and an irreducible admissible `ρ`, both conditions, the second one
+for the unipotent radicals of all proper parabolic subgroups, are equivalent descriptions of
+supercuspidal representations. This equivalence is not used here: both conditions are hypotheses.
 
 Then every matrix coefficient `φ(g) = l(ρ(g) v)`, for a smooth linear form `l`, is strongly cuspidal
-along `N`: `∫_N φ(x n y) dn = 0` for all `x, y ∈ G`. Indeed `w ↦ ∫_N l(ρ(x n) w) dn` is a linear
-form on `V` which takes the same value at `w` and at `ρ(n) w`, so it vanishes at `ρ(n) w - w`.
+along `N`: `∫_N φ(x n y) dn = 0` for all `x, y ∈ G`. Indeed the integrals converge, because `φ` is
+compactly supported modulo the centre and `N` maps properly to the quotient. So
+`w ↦ ∫_N l(ρ(x n) w) dn` is a linear form on `V` which takes the same value at `w` and at `ρ(n) w`,
+and it vanishes at `ρ(n) w - w`.
 
-The same argument applies to the matrix coefficients of a representation `σ` of an open subgroup `H`
-that is compact modulo the centre, extended by zero to `G`. These are matrix coefficients of the
-compact induction of `σ`. The condition is now that `σ` has no coinvariants under `H ∩ g N g⁻¹` for
-every `g ∈ G`. If `G` is the product of `H` and the normalizer of `N`, as in an Iwasawa
-decomposition, it is enough to take `g = 1`.
+For `N` as above, the same argument applies to the matrix coefficients of a smooth representation
+`σ` of an open subgroup `H` that is compact modulo the centre, extended by zero to `G`. These are
+matrix coefficients of the compact induction of `σ`. The condition is now that `σ` has no
+coinvariants under `H ∩ g N g⁻¹` for every `g ∈ G`. If `G` is the product of `H` and the normalizer
+of `N`, as in an Iwasawa decomposition, it is enough to take `g = 1`.
 
 ## Main results
 
@@ -38,10 +42,11 @@ decomposition, it is enough to take `g = 1`.
   group have integral zero at the vectors that die in the coinvariants.
 * `Representation.HasCompactMatrixCoefficientsModCenter.isStronglyCuspidal_matrixCoefficient`:
   matrix coefficients of a representation that is compact modulo the centre and has no coinvariants
-  under `N` are strongly cuspidal along `N`.
+  under `N` are strongly cuspidal along `N`, if `N` maps properly to the quotient by the centre.
 * `Representation.isStronglyCuspidal_extend_matrixCoefficient`,
   `Representation.isStronglyCuspidal_extend_matrixCoefficient_of_forall_exists_mul`: the
-  corresponding statements for matrix coefficients of an open subgroup, extended by zero.
+  corresponding statements, for the same `N`, for matrix coefficients of an open subgroup, extended
+  by zero.
 
 ## References
 
@@ -184,10 +189,17 @@ theorem isStronglyCuspidal_extend_matrixCoefficient (hH : IsOpen (H : Set G))
   · simpa only [hΦ] using h0
   · rw [hΦ, hΦ, MonoidHom.comp_apply, extend_matrixCoefficient_apply]
     simp [mul_assoc]
-  · have hc : Continuous (extend ((↑) : H → G) (σ.matrixCoefficient l w) 0) :=
-      hH.isOpenEmbedding_subtypeVal.continuous_extend
-        (by simpa using H.isClosed_of_isOpen hH)
-        (σ.isLocallyConstant_matrixCoefficient l w).continuous continuous_zero
+  · have hc : Continuous (extend ((↑) : H → G) (σ.matrixCoefficient l w) 0) := by
+      -- `S` is `H` as a clopen set, so that `c`, a function on `H`, is also a function on `S`.
+      let S : TopologicalSpace.Clopens G := ⟨H, H.isClosed_of_isOpen hH, hH⟩
+      let c : C(S, 𝕜) := ⟨_, (σ.isLocallyConstant_matrixCoefficient l w).continuous⟩
+      refine (ContinuousMap.zeroExtendClopen 𝕜 S c).continuous.congr fun g ↦ ?_
+      by_cases hg : g ∈ H
+      · lift g to H using hg
+        rw [ContinuousMap.zeroExtendClopen_apply_mem S c g.property]
+        exact (Subtype.val_injective.extend_apply _ _ g).symm
+      · rw [ContinuousMap.zeroExtendClopen_apply_not_mem S c hg,
+          extend_apply' _ _ _ (by simpa using hg), Pi.zero_apply]
     have hK : IsCompact ((QuotientGroup.mk : G → G ⧸ Subgroup.center G) '' H) := by
       rw [← QuotientGroup.preimage_mk_one]
       exact Subgroup.isCompact_image_mk_preimage_mk _ isCompact_singleton
@@ -200,8 +212,10 @@ theorem isStronglyCuspidal_extend_matrixCoefficient (hH : IsOpen (H : Set G))
 
 /-- **Strongly cuspidal functions from an open subgroup, with an Iwasawa decomposition.** Let `H` be
 an open subgroup of `G` that is compact modulo the centre, such that `G` is the product of `H` and
-the normalizer of `N`. If a smooth representation `σ` of `H` has no coinvariants under `H ∩ N`, then
-its matrix coefficients, extended by zero to `G`, are strongly cuspidal along `N`. -/
+the normalizer of `N`. Let `N` map properly to the quotient of `G` by its centre, with a right
+invariant measure that is finite on compact sets. If a smooth representation `σ` of `H` has no
+coinvariants under `H ∩ N`, then its matrix coefficients, extended by zero to `G`, are strongly
+cuspidal along `N`. -/
 theorem isStronglyCuspidal_extend_matrixCoefficient_of_forall_exists_mul (hH : IsOpen (H : Set G))
     (hNZ : IsProperMap fun n : N ↦ ((n : G) : G ⧸ Subgroup.center G))
     (hHN : ∀ g : G, ∃ h ∈ H, ∃ p ∈ Subgroup.normalizer (N : Set G), g = h * p)
@@ -211,10 +225,8 @@ theorem isStronglyCuspidal_extend_matrixCoefficient_of_forall_exists_mul (hH : I
   obtain ⟨h, hh, p, hp, rfl⟩ := hHN g
   have : (MulAut.conj (h * p) • N).subgroupOf H =
       MulAut.conj (⟨h, hh⟩ : H) • N.subgroupOf H := by
-    have hpN : MulAut.conj p • N = N := by
-      ext n
-      simpa [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ← map_inv] using
-        (Subgroup.mem_normalizer_iff.1 (inv_mem hp) n).symm
+    have hpN : MulAut.conj p • N = N :=
+      (TauCeti.map_conj_eq_conj_smul p N).symm.trans (Subgroup.mem_normalizer_iff_map_conj_eq.1 hp)
     rw [map_mul, mul_smul, hpN]
     ext k
     simp [Subgroup.mem_subgroupOf, Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ← map_inv]
