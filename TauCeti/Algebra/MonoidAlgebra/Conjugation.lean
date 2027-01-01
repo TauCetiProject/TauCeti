@@ -33,6 +33,8 @@ composing Mathlib's `MonoidAlgebra.domCongrAut` with `MulAut.conjNormal`.
 * `MonoidAlgebra.of_mul_mapDomain_subtype`: inside `A[G]`, conjugation by `g` on `A[N]` is
   conjugation by the group element `g`.
 * `MonoidAlgebra.conjCenter_of_mem`: conjugation by an element of `N` fixes the centre of `A[N]`.
+* `MonoidAlgebra.finite_range_conjCenter`: for `N` finite, an element of the centre of `A[N]` has
+  finitely many conjugates.
 
 Conjugating by `g` and then by `g⁻¹` is the identity; that cancellation is left to `simp`, which
 proves it from `map_inv` and `AlgEquiv.symm_apply_apply`.
@@ -118,5 +120,12 @@ theorem conjCenter_conjCenter (g h : G) (b : Subalgebra.center R A[N]) :
 theorem conjCenter_symm (g : G) : (conjCenter R A N g).symm = conjCenter R A N g⁻¹ :=
   AlgEquiv.ext fun b ↦ (conjCenter R A N g).symm_apply_eq.2 <| by
     rw [conjCenter_conjCenter, mul_inv_cancel, conjCenter_one]
+
+/-- **An element of the centre of `A[N]` has finitely many conjugates under `G`**, for `N` finite
+and `G` arbitrary: the conjugates depend only on the induced automorphisms of `N`. -/
+theorem finite_range_conjCenter [Finite N] (b : Subalgebra.center R A[N]) :
+    (Set.range fun g ↦ conjCenter R A N g b).Finite :=
+  (Set.finite_range fun σ : N ≃* N ↦ Subalgebra.centerCongr (domCongr R A σ) b).subset <|
+    Set.range_subset_iff.2 fun g ↦ ⟨MulAut.conjNormal g, by rw [conjCenter_apply]⟩
 
 end MonoidAlgebra

@@ -44,6 +44,8 @@ For a finite normal subgroup `N`:
 
 ## Main results
 
+* `TauCeti.IsBlockIdempotent.orthogonalIdempotents_range_conjCenter`: the distinct conjugates of a
+  block are orthogonal idempotents.
 * `TauCeti.IsBlockIdempotent.isIdempotentElem_blockOrbitSum`: the orbit sum of a block is an
   idempotent.
 * `TauCeti.blockOrbitSum_eq_sum_blockCovers`: it is the sum of the blocks that cover `b`.
@@ -159,35 +161,36 @@ theorem blockCovers_conjCenter_iff {B : Subalgebra.center R R[G]} {b : Subalgebr
 
 end Conj
 
-section Finite
+section Ring
 
-variable {R : Type*} [CommRing R] [Finite N] {B : Subalgebra.center R R[G]}
-  {b b' : Subalgebra.center R R[N]}
+variable {R : Type*} [CommRing R] {b : Subalgebra.center R R[N]}
 
-/-- An element of the centre of `R[N]` has finitely many conjugates under `G`, for `N` finite. -/
-private theorem finite_orbit (b : Subalgebra.center R R[N]) :
-    (Set.range fun g ↦ conjCenter R R N g b).Finite :=
-  (Set.finite_range fun σ : N ≃* N ↦ Subalgebra.centerCongr (domCongr R R σ) b).subset <|
-    Set.range_subset_iff.2 fun g ↦ ⟨MulAut.conjNormal g, by rw [conjCenter_apply]⟩
-
-/-- An additive map that vanishes on an orbit vanishes on the sum over the orbit. -/
-private theorem map_finsum_orbit_eq_zero {M : Type*} [AddCommMonoid M]
-    (φ : Subalgebra.center R R[N] →+ M) (h : ∀ g : G, φ (conjCenter R R N g b) = 0) :
-    φ (∑ᶠ c ∈ Set.range fun g ↦ conjCenter R R N g b, c) = 0 := by
-  rw [φ.map_finsum_mem _ (finite_orbit b)]
-  exact finsum_mem_eq_zero_of_forall_eq_zero (Set.forall_mem_range.2 h)
-
-omit [Finite N] in
-/-- The conjugates of a block are orthogonal idempotents. -/
-private theorem orthogonalIdempotents_orbit (hb : IsBlockIdempotent b) :
-    OrthogonalIdempotents ((↑) : (Set.range fun g ↦ conjCenter R R N g b) →
+/-- **The distinct conjugates of a block are orthogonal idempotents.** With
+`MonoidAlgebra.finite_range_conjCenter` this gives the sum in `TauCeti.coe_blockOrbitSum` as a
+finite sum of orthogonal idempotents. -/
+theorem IsBlockIdempotent.orthogonalIdempotents_range_conjCenter (hb : IsBlockIdempotent b) :
+    OrthogonalIdempotents ((↑) : (Set.range fun g : G ↦ MonoidAlgebra.conjCenter R R N g b) →
       Subalgebra.center R R[N]) := by
-  have hc (c : Set.range fun g ↦ conjCenter R R N g b) :
+  have hc (c : Set.range fun g : G ↦ MonoidAlgebra.conjCenter R R N g b) :
       IsBlockIdempotent (c : Subalgebra.center R R[N]) := by
     obtain ⟨_, g, rfl⟩ := c
     exact hb.conjCenter g
   exact ⟨fun c ↦ (hc c).isIdempotentElem, fun c d hcd ↦
     (hc c).mul_eq_zero_of_ne (hc d) (Commute.all _ _) (Subtype.coe_injective.ne hcd)⟩
+
+end Ring
+
+section Finite
+
+variable {R : Type*} [CommRing R] [Finite N] {B : Subalgebra.center R R[G]}
+  {b b' : Subalgebra.center R R[N]}
+
+/-- An additive map that vanishes on an orbit vanishes on the sum over the orbit. -/
+private theorem map_finsum_orbit_eq_zero {M : Type*} [AddCommMonoid M]
+    (φ : Subalgebra.center R R[N] →+ M) (h : ∀ g : G, φ (conjCenter R R N g b) = 0) :
+    φ (∑ᶠ c ∈ Set.range fun g ↦ conjCenter R R N g b, c) = 0 := by
+  rw [φ.map_finsum_mem _ (finite_range_conjCenter b)]
+  exact finsum_mem_eq_zero_of_forall_eq_zero (Set.forall_mem_range.2 h)
 
 omit [Finite N] in
 /-- The sum over an orbit as a sum over a finite type. -/
@@ -201,10 +204,10 @@ private theorem finsum_orbit_eq_sum (b : Subalgebra.center R R[N])
 theorem IsBlockIdempotent.blockOrbitSum_mul_mapDomain (hb : IsBlockIdempotent b) :
     (blockOrbitSum b : R[G]) * mapDomain N.subtype (b : R[N]) =
       mapDomain N.subtype (b : R[N]) := by
-  have := (finite_orbit b).fintype
+  have := (finite_range_conjCenter b).fintype
   rw [coe_blockOrbitSum, ← mapDomain_mul, ← Subalgebra.coe_mul, finsum_orbit_eq_sum, mul_comm]
   exact congrArg (fun c : Subalgebra.center R R[N] ↦ mapDomain N.subtype (c : R[N])) <|
-    (orthogonalIdempotents_orbit hb).mul_sum_of_mem (i := ⟨b, 1, conjCenter_one b⟩)
+    hb.orthogonalIdempotents_range_conjCenter.mul_sum_of_mem (i := ⟨b, 1, conjCenter_one b⟩)
       (Finset.mem_univ _)
 
 /-- In `R[G]`, the orbit sum of a block `b` annihilates the blocks of `R[N]` that are not conjugate
@@ -221,8 +224,8 @@ theorem IsBlockIdempotent.blockOrbitSum_mul_mapDomain_eq_zero (hb : IsBlockIdemp
 /-- **The orbit sum of a block is an idempotent.** -/
 theorem IsBlockIdempotent.isIdempotentElem_blockOrbitSum (hb : IsBlockIdempotent b) :
     IsIdempotentElem (blockOrbitSum b) := by
-  have := (finite_orbit b).fintype
-  have h := (((orthogonalIdempotents_orbit hb).isIdempotentElem_sum (s := Finset.univ)).map
+  have := (finite_range_conjCenter b).fintype
+  have h := ((hb.orthogonalIdempotents_range_conjCenter.isIdempotentElem_sum (s := Finset.univ)).map
     (Subalgebra.center R R[N]).val).map (mapDomainRingHom R N.subtype)
   rw [← finsum_orbit_eq_sum, Subalgebra.coe_val, mapDomainRingHom_apply, ← coe_blockOrbitSum] at h
   exact Subtype.ext <| by rw [Subalgebra.coe_mul, h.eq]
