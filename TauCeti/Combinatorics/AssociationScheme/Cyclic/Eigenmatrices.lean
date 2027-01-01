@@ -80,24 +80,13 @@ private theorem sum_stdAddChar_mul (j : Fin (m / 2 + 1)) (b : ZMod m) :
     · rw [mem_filter_univ, mem_filter_univ, Equiv.neg_apply,
         (cyclicRel_eq_cyclicRel_iff (-a) 0 a 0).2 (Or.inr (by ring))]
     · rw [Equiv.neg_apply, neg_mul, AddChar.map_neg_eq_conj, Complex.conj_conj]
-  have hre : ∀ a ∈ ({a | cyclicRel m a 0 = j} : Finset (ZMod m)),
-      (ZMod.stdAddChar (a * b) + (starRingEnd ℂ) (ZMod.stdAddChar (a * b))) / 2 =
-        ((cos (2 * π * cyclicRel m b 0 * j / m) : ℝ) : ℂ) := by
-    intro a ha
-    rw [mem_filter_univ] at ha
-    rw [Complex.add_conj, Complex.ofReal_mul, Complex.ofReal_ofNat,
-      mul_div_cancel_left₀ _ (two_ne_zero' ℂ), re_stdAddChar_mul, ha]
-  calc
-    _ = (∑ a with cyclicRel m a 0 = j, ZMod.stdAddChar (a * b) +
-          ∑ a with cyclicRel m a 0 = j, (starRingEnd ℂ) (ZMod.stdAddChar (a * b))) / 2 := by
-      rw [← hneg, add_self_div_two]
-    _ = ∑ a with cyclicRel m a 0 = j, ((cos (2 * π * cyclicRel m b 0 * j / m) : ℝ) : ℂ) := by
-      rw [← sum_add_distrib, sum_div, sum_congr rfl hre]
-    _ = _ := by
-      rw [sum_const, nsmul_eq_mul, isAssocScheme_cyclicRel.valency_eq_card j 0]
-      simp only [cyclicRel_comm 0, Complex.ofReal_mul, Complex.ofReal_natCast]
+  rw [← Complex.conj_eq_iff_re.1 ((map_sum _ _ _).trans hneg.symm), Complex.re_sum,
+    sum_congr rfl fun a ha ↦ by rw [re_stdAddChar_mul, (mem_filter_univ a).1 ha], sum_const,
+    nsmul_eq_mul, isAssocScheme_cyclicRel.valency_eq_card j 0]
+  simp only [cyclicRel_comm 0]
 
-/-- The cosine kernel of index `j` is the average of the characters in class `j`. -/
+/-- The cosine kernel of index `j` is `m⁻¹` times the sum of the characters
+`x - y ↦ exp (2π i a (x - y) / m)` over `a` in class `j`. -/
 private theorem ofReal_cyclicIdempotent_apply (j : Fin (m / 2 + 1)) (x y : ZMod m) :
     (cyclicIdempotent m j x y : ℂ) =
       (m : ℂ)⁻¹ * ∑ a with cyclicRel m a 0 = j, ZMod.stdAddChar (a * (x - y)) := by

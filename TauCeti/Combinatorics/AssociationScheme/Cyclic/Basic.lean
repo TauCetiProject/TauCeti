@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Data.ZMod.ValMinAbs
 public import TauCeti.Combinatorics.AssociationScheme.ClassGraph
-public import Mathlib.Combinatorics.SimpleGraph.Circulant
+public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 public import Mathlib.Combinatorics.SimpleGraph.Metric
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Combinatorics.AssociationScheme.Metric
@@ -25,8 +25,9 @@ have the same difference up to sign, so a translation or a reflection of `ZMod m
 the other. Class `i` has valency `2`, except that class `0` and, for even `m`, class `m / 2` have
 valency `1` (`TauCeti.valency_cyclicRel`).
 
-The class of a pair is its distance in the cycle graph `C_m` (`TauCeti.cyclicRel_natCast_val`), and
-the scheme is metric (`TauCeti.dist_classGraph_cyclicRel`).
+The class of a pair is its distance in the cycle graph `C_m`
+(`TauCeti.cyclicRel_val_eq_cycleGraph_dist`), and the scheme is metric
+(`TauCeti.dist_classGraph_cyclicRel`).
 
 ## References
 
@@ -125,20 +126,9 @@ theorem valency_cyclicRel (i : Fin (m / 2 + 1)) :
     simp only [mem_filter_univ, cyclicRel_eq_iff, zero_sub, mem_insert, mem_singleton,
       neg_eq_iff_eq_neg, neg_neg]
   have hi : -((i : ℕ) : ZMod m) = (i : ℕ) ↔ (i : ℕ) = 0 ∨ 2 * (i : ℕ) = m := by
-    have hlt := i.isLt
-    have hm := NeZero.pos m
-    rw [neg_eq_iff_add_eq_zero, ← two_mul, ← Nat.cast_two, ← Nat.cast_mul,
-      ZMod.natCast_eq_zero_iff]
-    constructor
-    · rintro ⟨c, hc⟩
-      obtain rfl | rfl | hc2 : c = 0 ∨ c = 1 ∨ 2 ≤ c := by omega
-      · omega
-      · omega
-      · have := Nat.mul_le_mul_left m hc2
-        omega
-    · rintro (h | h)
-      · simp [h]
-      · rw [h]
+    have hv : ((i : ℕ) : ZMod m).val = i :=
+      ZMod.val_natCast_of_lt (by have := i.isLt; have := NeZero.pos m; omega)
+    rw [ZMod.neg_eq_self_iff, ← ZMod.val_eq_zero, hv]
   rw [isAssocScheme_cyclicRel.valency_eq_card i 0, hf]
   split_ifs with h
   · rw [hi.2 h, pair_eq_singleton, card_singleton, Nat.cast_one]
@@ -147,7 +137,7 @@ theorem valency_cyclicRel (i : Fin (m / 2 + 1)) :
 /-! ### The cycle graph -/
 
 /-- The cyclic class of two residues is their distance in the cycle graph `C_m`. -/
-theorem cyclicRel_natCast_val (x y : Fin m) :
+theorem cyclicRel_val_eq_cycleGraph_dist (x y : Fin m) :
     (cyclicRel m (x : ℕ) (y : ℕ) : ℕ) = (cycleGraph m).dist x y := by
   wlog h : y ≤ x generalizing x y
   · rw [cyclicRel_comm, dist_comm, this y x (le_of_not_ge h)]
