@@ -19,7 +19,9 @@ For a finite free representation of an affine group, the differential of its coo
 morphism is the differentiated comodule action. Consequently the Lie algebra of its
 scheme-theoretic kernel consists exactly of the tangent vectors acting by zero. In particular
 the differential of a faithful representation over a field is injective
-(`TauCeti.Comodule.IsFaithful.differential_injective`). Without a faithful representation, a tangent
+(`TauCeti.Comodule.IsFaithful.differential_injective`), so a faithful representation is a faithful
+module over the Lie algebra (`TauCeti.Comodule.IsFaithful.isFaithful_differentialLieModule`).
+Without a faithful representation, a tangent
 vector is still zero as soon as it acts by zero on every finite-dimensional representation
 (`Derivation.eq_zero_iff_forall_differential_eq_zero`).
 
@@ -121,5 +123,15 @@ theorem IsFaithful.differential_injective (hV : IsFaithful (k := k) (H := H) (V 
   rwa [← Derivation.mem_lieSubalgebra_kernel_coordinateBialgHom_iff d b,
     CommHopfAlgCat.lieSubalgebra_kernelHopfIdeal, LieIdeal.mem_toLieSubalgebra,
     LieHom.mem_ker] at hd
+
+attribute [local instance 100] LieRing.ofAssociativeRing in
+attribute [local instance] differentialLieRingModule differentialLieModule in
+/-- A faithful representation of an affine group is a faithful module over its Lie algebra, for the
+Lie module structure `differentialLieRingModule`. -/
+theorem IsFaithful.isFaithful_differentialLieModule
+    (hV : IsFaithful (k := k) (H := H) (V := V)) :
+    LieModule.IsFaithful k (Derivation k H (Bialgebra.CounitAlgebra k H k)) V := by
+  rw [LieModule.isFaithful_iff, toEnd_eq_differential]
+  exact hV.differential_injective
 
 end TauCeti.Comodule
