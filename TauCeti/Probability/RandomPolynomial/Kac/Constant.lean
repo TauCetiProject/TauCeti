@@ -63,8 +63,8 @@ private def profile (x : ℝ) : ℝ := √(1 / x ^ 2 - 1 / sinh x ^ 2)
 
 private theorem intervalIntegrable_one_div_add_one {R : ℝ} (hR : 0 ≤ R) :
     IntervalIntegrable (fun x : ℝ ↦ 1 / (x + 1)) volume 0 R :=
-  ContinuousOn.intervalIntegrable_of_Icc hR
-    (continuousOn_const.div (by fun_prop) fun x hx ↦ by linarith [hx.1])
+  intervalIntegral.intervalIntegrable_one_div
+    (fun x hx ↦ by rw [uIcc_of_le hR] at hx; linarith [hx.1]) (by fun_prop)
 
 /-- The function `(1/x² − 1/sinh² x)^{1/2}` is integrable on every bounded interval. -/
 theorem intervalIntegrable_sqrt_one_div_sq_sub_one_div_sinh_sq (a b : ℝ) :
@@ -94,15 +94,6 @@ theorem integrableOn_Ioi_sqrt_one_div_sq_sub_one_div_sinh_sq_sub {R : ℝ} (hR :
   field_simp
   ring
 
-/-- `TauCeti.intervalIntegrable_sqrt_one_div_sq_sub_one_div_sinh_sq` for `profile`. -/
-private theorem intervalIntegrable_profile (a b : ℝ) : IntervalIntegrable profile volume a b :=
-  intervalIntegrable_sqrt_one_div_sq_sub_one_div_sinh_sq a b
-
-/-- `TauCeti.integrableOn_Ioi_sqrt_one_div_sq_sub_one_div_sinh_sq_sub` for `profile`. -/
-private theorem integrableOn_profile_sub {R : ℝ} (hR : 0 < R) :
-    IntegrableOn (fun x ↦ profile x - 1 / x) (Ioi R) :=
-  integrableOn_Ioi_sqrt_one_div_sq_sub_one_div_sinh_sq_sub hR
-
 private theorem integral_profile_sub_eq {R : ℝ} (hR : 0 < R) :
     ∫ x in Ioi 0, (profile x - 1 / (x + 1)) =
       (∫ x in (0 : ℝ)..R, profile x) - log R + ∫ x in Ioi R, (profile x - 1 / x) := by
@@ -110,7 +101,8 @@ private theorem integral_profile_sub_eq {R : ℝ} (hR : 0 < R) :
     integrableOn_kacConstant_integrand
   have hhead : ∫ x in (0 : ℝ)..R, (profile x - 1 / (x + 1)) =
       (∫ x in (0 : ℝ)..R, profile x) - log (R + 1) := by
-    rw [intervalIntegral.integral_sub (intervalIntegrable_profile 0 R)
+    rw [intervalIntegral.integral_sub (f := profile)
+      (intervalIntegrable_sqrt_one_div_sq_sub_one_div_sinh_sq 0 R)
       (intervalIntegrable_one_div_add_one hR.le),
       intervalIntegral.integral_comp_add_right (fun x ↦ 1 / x) 1, zero_add,
       integral_one_div_of_pos one_pos (by positivity), div_one]
@@ -118,7 +110,8 @@ private theorem integral_profile_sub_eq {R : ℝ} (hR : 0 < R) :
       (∫ x in Ioi R, (profile x - 1 / x)) + (log (R + 1) - log R) := by
     have hlog := integral_Ioi_one_div_mul_add hR (r := 1) (by positivity) one_ne_zero
     rw [div_one] at hlog
-    rw [← hlog, ← integral_add (integrableOn_profile_sub hR)
+    rw [← hlog, ← integral_add (f := fun x ↦ profile x - 1 / x)
+      (integrableOn_Ioi_sqrt_one_div_sq_sub_one_div_sinh_sq_sub hR)
       (integrableOn_Ioi_one_div_mul_add hR (by positivity))]
     refine setIntegral_congr_fun measurableSet_Ioi fun x (hx : R < x) ↦ ?_
     have := hR.trans hx
@@ -206,9 +199,11 @@ private theorem integral_Ioi_four_profile_sub_mem_Icc :
       Icc (-4.545 * rexp (-8)) (-4.5 * rexp (-8)) := by
   have hint := Polynomial.integrableOn_eval_mul_exp_neg_mul_Ioi Polynomial.X 4 two_pos
   simp only [Polynomial.eval_X] at hint
-  have hlow := setIntegral_mono_on (hint.const_mul (-2.02)) (integrableOn_profile_sub four_pos)
+  have hprof : IntegrableOn (fun x ↦ profile x - 1 / x) (Ioi 4) :=
+    integrableOn_Ioi_sqrt_one_div_sq_sub_one_div_sinh_sq_sub four_pos
+  have hlow := setIntegral_mono_on (hint.const_mul (-2.02)) hprof
     measurableSet_Ioi fun x hx ↦ (profile_sub_mem_Icc (le_of_lt hx)).1
-  have hup := setIntegral_mono_on (integrableOn_profile_sub four_pos) (hint.const_mul (-2))
+  have hup := setIntegral_mono_on hprof (hint.const_mul (-2))
     measurableSet_Ioi fun x hx ↦ (profile_sub_mem_Icc (le_of_lt hx)).2
   rw [integral_const_mul, integral_Ioi_mul_exp_neg_mul 4 two_pos] at hlow hup
   norm_num at hlow hup ⊢
@@ -225,10 +220,6 @@ private theorem sinhSqSum_mul (w y : ℝ) : sinhSqSum w (w * y) = w ^ 8 * sinhSq
   simp only [sinhSqSum, Finset.sum_range_succ, Finset.sum_range_zero]
   ring
 
-private theorem sinh_sq_eq (x : ℝ) : sinh x ^ 2 = (cosh (2 * x) - 1) / 2 := by
-  rw [cosh_two_mul, cosh_sq]
-  ring
-
 private theorem sum_range_ten_cosh (x : ℝ) :
     ∑ k ∈ Finset.range 10, (2 * x) ^ (2 * k) / (2 * k)! =
       1 + 2 * (x ^ 2 * sinhSqSum 1 (x ^ 2)) := by
@@ -242,7 +233,8 @@ private theorem le_sinh_sq (x : ℝ) : x ^ 2 * sinhSqSum 1 (x ^ 2) ≤ sinh x ^ 
     (fun k _ ↦ div_nonneg ((even_two_mul k).pow_nonneg _) (Nat.cast_nonneg _))
     (hasSum_cosh (2 * x))
   rw [sum_range_ten_cosh] at h
-  rw [sinh_sq_eq]
+  have hc := cosh_eq_one_add_two_mul_sinh_half_sq (2 * x)
+  rw [mul_div_cancel_left₀ x two_ne_zero] at hc
   linarith
 
 /-- For `x² ≤ 16`, `sinh² x` is at most the sum of the first nine terms of its power series plus
@@ -252,7 +244,8 @@ private theorem sinh_sq_le {x : ℝ} (hx : x ^ 2 ≤ 16) :
   have h := cosh_le_sum_range_add (x := 2 * x) (n := 10) (by norm_num; linarith)
   rw [sum_range_ten_cosh] at h
   have : (2 * x) ^ (2 * 10) / ((2 * 10)! : ℝ) = x ^ 2 * (2 ^ 20 / 20 ! * (x ^ 2) ^ 9) := by ring
-  rw [sinh_sq_eq]
+  have hc := cosh_eq_one_add_two_mul_sinh_half_sq (2 * x)
+  rw [mul_div_cancel_left₀ x two_ne_zero] at hc
   linarith
 
 /-- A polynomial lower bound for `ψ` on `x² ∈ [a, b]` from a polynomial inequality in
@@ -342,7 +335,7 @@ private theorem integral_profile_mem_Icc {c d : BinaryQuartic ℝ} {A B : ℝ} (
   have hint (e : BinaryQuartic ℝ) : IntervalIntegrable (fun x ↦ e.eval 1 (x ^ 2)) volume A B :=
     Continuous.intervalIntegrable (by simp only [BinaryQuartic.eval_def]; fun_prop) _ _
   have hprof : IntervalIntegrable profile volume A B :=
-    intervalIntegrable_profile A B
+    intervalIntegrable_sqrt_one_div_sq_sub_one_div_sinh_sq A B
   constructor
   · refine intervalIntegral.integral_mono_on_of_le_Ioo hAB (hint c) hprof fun x hx ↦ ?_
     have hx0 := hA.trans_lt hx.1
@@ -395,7 +388,8 @@ private theorem integral_profile_three_four_mem_Icc :
 private theorem kacConstant_eq_profile : kacConstant = 2 / π * (-log 2 +
     ((∫ x in (0 : ℝ)..2, profile x) + (∫ x in (2 : ℝ)..3, profile x) +
       ∫ x in (3 : ℝ)..4, profile x) + ∫ x in Ioi 4, (profile x - 1 / x)) := by
-  have hint := intervalIntegrable_profile
+  have hint (a b : ℝ) : IntervalIntegrable profile volume a b :=
+    intervalIntegrable_sqrt_one_div_sq_sub_one_div_sinh_sq a b
   rw [intervalIntegral.integral_add_adjacent_intervals (hint 0 2) (hint 2 3),
     intervalIntegral.integral_add_adjacent_intervals (hint 0 3) (hint 3 4),
     kacConstant_eq_integral_add_integral four_pos,
