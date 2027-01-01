@@ -24,8 +24,10 @@ import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.AlgHom
 Let `k` be a perfect field of characteristic `p`, let `Q` be a `W(k)`-module and let `Dem_μ(Q)` be
 the functor of Demazure filtrations of type `μ` of `Q` on perfect `k`-algebras
 (`TauCeti.AffineGrassmannian.wittDemazureFunctor`). For `Q = W(k)ⁿ ⧸ Λ` its points over `S` are the
-Demazure filtrations of the quotient of `W(S)ⁿ` by the lattice spanned by `Λ`, so it describes the
-fibre over `Λ` of the Demazure resolution of the bounded Witt vector affine Grassmannian. If
+Demazure filtrations of type `μ` of the quotient of `W(S)ⁿ` by the lattice spanned by `Λ`. So for
+`Λ` in the bounded piece `Gr_{≤μ}(k)` of the Witt vector affine Grassmannian it describes the fibre
+over `Λ` of the Demazure resolution `D_μ → Gr_{≤μ}`
+(`TauCeti.AffineGrassmannian.isFiber_perfectAlgebraWittDemazureResolutionToSchubert`). If
 `Dem_μ(Q)` has a point over `k`, then every regular function on it is constant, that is,
 `H⁰(Dem_μ(Q), 𝒪) = k`. It follows that `Dem_μ(Q)` is connected. Since `k` is any perfect field, and
 the base change of `Dem_μ(Q)` to a perfect field `L ⊇ k` is `Dem_μ(W(L) ⊗ Q)`
