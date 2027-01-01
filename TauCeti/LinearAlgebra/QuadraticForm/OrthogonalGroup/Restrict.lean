@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Basic
-import TauCeti.LinearAlgebra.QuadraticForm.Basic
+import TauCeti.LinearAlgebra.Span.Singleton
 
 /-!
 # Restricting an orthogonal map to an invariant submodule
@@ -38,9 +38,8 @@ dimension induction in the Cartan--Dieudonné theorem.
   orthogonal complement, over any commutative ring.
 * `TauCeti.QuadraticMap.polar_apply_of_apply_mem_span_singleton`: an orthogonal map preserving the
   line of a vector `u` with `polar Q u u' = 1` scales the pairing with `u`.
-* `TauCeti.QuadraticMap.symm_apply_mem_span_singleton`,
-  `TauCeti.QuadraticMap.polar_apply_mul_polar_apply_eq_one`: the inverse of such a map preserves the
-  line too, and the scalars by which the map acts on `u` and on the pairing are inverse.
+* `TauCeti.QuadraticMap.polar_apply_mul_polar_apply_eq_one`: the scalars by which such a map acts on
+  `u` and on the pairing with `u` are inverse.
 -/
 
 public section
@@ -128,27 +127,14 @@ by `B u' (g u)`, and this scalar is inverse to `B u (g u')`. -/
 theorem polar_apply_mul_polar_apply_eq_one (hg : g ∈ orthogonalGroup Q) {u u' : M}
     (hu : g u ∈ Submodule.span R {u}) (huu' : QuadraticMap.polar Q u u' = 1) :
     QuadraticMap.polar Q u' (g u) * QuadraticMap.polar Q u (g u') = 1 := by
+  have hφ : Q.polarBilin u' u = 1 := (QuadraticMap.polar_comm Q u' u).trans huu'
   calc QuadraticMap.polar Q u' (g u) * QuadraticMap.polar Q u (g u')
       = QuadraticMap.polar Q (QuadraticMap.polar Q u' (g u) • u) (g u') := by
         rw [QuadraticMap.polar_smul_left, smul_eq_mul]
-    _ = QuadraticMap.polar Q (g u) (g u') := by
-        rw [QuadraticMap.polar_smul_eq_self_of_mem_span_singleton huu' hu]
+    _ = QuadraticMap.polar Q (g u) (g u') :=
+        congrArg (QuadraticMap.polar Q · (g u'))
+          (Submodule.apply_smul_eq_self_of_mem_span_singleton (Q.polarBilin u') hφ hu)
     _ = 1 := by rw [polar_apply_of_mem_orthogonalGroup hg, huu']
-
-/-- If a linear automorphism `g` maps `u` into the line `⟨u⟩` and `polar Q u u' = 1`, then `g⁻¹`
-maps `u` into `⟨u⟩` as well: with `g u = a • u`, the scalar `a` is inverse to
-`polar Q (g⁻¹ u) u'`. -/
-theorem symm_apply_mem_span_singleton {u u' : M} (hu : g u ∈ Submodule.span R {u})
-    (huu' : QuadraticMap.polar Q u u' = 1) : g.symm u ∈ Submodule.span R {u} := by
-  obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp hu
-  have hz : a • g.symm u = u := by rw [← map_smul, ha, g.symm_apply_apply]
-  have ha1 : QuadraticMap.polar Q (g.symm u) u' * a = 1 := by
-    simpa [QuadraticMap.polar_smul_left, huu', mul_comm] using
-      congrArg (QuadraticMap.polar Q · u') hz
-  refine Submodule.mem_span_singleton.mpr ⟨QuadraticMap.polar Q (g.symm u) u', ?_⟩
-  calc QuadraticMap.polar Q (g.symm u) u' • u
-      = QuadraticMap.polar Q (g.symm u) u' • a • g.symm u := congrArg _ hz.symm
-    _ = g.symm u := by rw [smul_smul, ha1, one_smul]
 
 end PolarOrthogonal
 

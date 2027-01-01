@@ -34,10 +34,10 @@ Gan, Gross and Prasad write their forms linearly in the first variable; the term
 `h_{GGP}(n x_{j+1}, y_j)` of their coordinate is `h(y_j, n x_{j+1})` here, by the slot exchange
 `h_{GGP}(u, v) = h(v, u)` (`TauCeti.SignedHermitianSpace.flipEquiv`).
 
-The stabilizer of the flag and `N` are the flag subgroups of
-`TauCeti.LinearAlgebra.SesquilinearForm.IsometryGroup.Flag` for the group `U(V)`, and `N` is a
-normal subgroup of the stabilizer. When `V` is finite-dimensional over a field of
-characteristic not two, they are a parabolic subgroup and its unipotent radical.
+The stabilizer of the flag and `N` are the groups `Subgroup.flagStabilizer` and
+`LinearMap.flagUnipotent` for `U(V)`, and `N` is a normal subgroup of the stabilizer. When `V` is
+finite-dimensional over a field of characteristic not two, they are a parabolic subgroup and its
+unipotent radical.
 
 The constructions work over any commutative ring with involution, so they apply to rational,
 local and adelic points alike. The Bessel model of a pair of representations of `U(V)` and `U(W)`
@@ -117,11 +117,6 @@ theorem form_y_eq_zero_of_mem_spanFlag {j : Fin r} {z : V} (hz : z ∈ spanFlag 
       simp [f.isHyperbolicFrame.form_right_left, (Fin.ne_of_lt (Fin.lt_def.2 hk)).symm]
   exact hle hz
 
-/-- A vector orthogonal to every `xₖ` is orthogonal to the whole flag. -/
-theorem form_eq_zero_of_mem_spanFlag {v : V} (hv : ∀ k, HV.form (f.x k) v = 0) {j : ℕ} {z : V}
-    (hz : z ∈ spanFlag K f.x j) : HV.form z v = 0 :=
-  LinearMap.apply_eq_zero_of_mem_spanFlag (fun k _ ↦ hv k) hz
-
 /-! ### The Bessel unipotent subgroup -/
 
 /-- The **Bessel unipotent subgroup** `N` of a frame: the isometries `n` of `V` with
@@ -146,12 +141,6 @@ theorem apply_sub_mem_spanFlag_of_mem_besselUnipotent {n : HV.form.isometryGroup
     (n : V ≃ₗ[K] V) z - z ∈ spanFlag K f.x j :=
   LinearMap.apply_sub_mem_spanFlag_of_mem_flagUnipotent hn hz
 
-/-- The group `N` stabilizes every subspace of the flag. -/
-theorem map_spanFlag_of_mem_besselUnipotent {n : HV.form.isometryGroup}
-    (hn : n ∈ f.besselUnipotent) (j : ℕ) :
-    (spanFlag K f.x j).map ((n : V ≃ₗ[K] V) : V →ₗ[K] V) = spanFlag K f.x j :=
-  Subgroup.mem_flagStabilizer_iff.1 (LinearMap.flagUnipotent_le_flagStabilizer hn) j
-
 /-- In codimension one (`r = 0`) the group `N` is trivial. -/
 theorem besselUnipotent_eq_bot (f : RelevantFrame HW HV i 0) : f.besselUnipotent = ⊥ :=
   LinearMap.flagUnipotent_eq_bot f.x
@@ -168,12 +157,6 @@ theorem mem_flagStabilizer_iff {g : HV.form.isometryGroup} :
     g ∈ f.flagStabilizer ↔
       ∀ j, (spanFlag K f.x j).map ((g : V ≃ₗ[K] V) : V →ₗ[K] V) = spanFlag K f.x j :=
   Subgroup.mem_flagStabilizer_iff
-
-/-- An element of the flag parabolic maps every subspace of the flag into itself. -/
-theorem apply_mem_spanFlag_of_mem_flagStabilizer {g : HV.form.isometryGroup}
-    (hg : g ∈ f.flagStabilizer) {j : ℕ} {z : V} (hz : z ∈ spanFlag K f.x j) :
-    (g : V ≃ₗ[K] V) z ∈ spanFlag K f.x j :=
-  Subgroup.apply_mem_spanFlag_of_mem_flagStabilizer hg hz
 
 /-- An isometry fixing every `xₖ` lies in the flag parabolic. -/
 theorem mem_flagStabilizer_of_apply_x {g : HV.form.isometryGroup}

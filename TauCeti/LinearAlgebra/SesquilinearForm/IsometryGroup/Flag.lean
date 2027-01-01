@@ -9,32 +9,29 @@ public import TauCeti.LinearAlgebra.SesquilinearForm.IsometryGroup
 public import TauCeti.LinearAlgebra.Span.Flag
 
 /-!
-# The stabilizer of a flag in a group of isometries and its unipotent subgroup
+# The unipotent subgroup of a flag in a group of isometries
 
 Let `B` be a sesquilinear form on a module `M`, let `G` be a group of linear automorphisms of `M`,
 and let `x₁, …, x_r` be vectors of `M`. Write `X_j = ⟨x₁, …, x_j⟩` for the flag which they span
-(`TauCeti.spanFlag`) and `X = X_r`. This file defines two subgroups of `G`:
+(`TauCeti.spanFlag`) and `X = X_r`. This file defines the subgroup `B.flagUnipotent G x` of the
+transformations in `G` acting trivially on the successive quotients of the flag and moving the
+vectors orthogonal to `X` only within `X`; for an isotropic flag, the latter means acting trivially
+on `X^⊥ / X`.
 
-* the stabilizer of the flag, `G.flagStabilizer x`;
-* the subgroup `B.flagUnipotent G x` of the transformations acting trivially on the successive
-  quotients of the flag and moving the vectors orthogonal to `X` only within `X`; for an isotropic
-  flag, the latter means acting trivially on `X^⊥ / X`.
-
-The second is contained in the first, and when `G` preserves `B`, it is a normal subgroup of the
-first. No hypothesis on the vectors is needed for this. The group `G` is a parameter so that the
-construction applies to the isometry group of `B` and to its subgroups alike: it gives the flag
-subgroups of the unitary group of a hermitian space
-(`TauCeti.SignedHermitianSpace.RelevantFrame.besselUnipotent`) and of the special orthogonal group
-of a quadratic form (`QuadraticMap.flagUnipotent`).
+It is contained in the stabilizer `G.flagStabilizer x` of the flag (`Subgroup.flagStabilizer`), and
+when `G` preserves `B`, it is a normal subgroup of the stabilizer. No hypothesis on the vectors is
+needed for this. The group `G` is a parameter so that the construction applies to the isometry group
+of `B` and to its subgroups alike: it gives the unipotent subgroups of flags in the unitary group of
+a hermitian space (`TauCeti.SignedHermitianSpace.RelevantFrame.besselUnipotent`) and in the special
+orthogonal group of a quadratic form (`QuadraticMap.flagUnipotent`).
 
 The name comes from the isometry groups of finite-dimensional nondegenerate hermitian or quadratic
-spaces over a field of characteristic not two, where for an isotropic flag with linearly
-independent `xᵢ` the two subgroups are the groups of rational points of a parabolic subgroup and of
-its unipotent radical. In general only the algebraic statement above is claimed.
+spaces over a field of characteristic not two, where for an isotropic flag with linearly independent
+`xᵢ` the flag stabilizer and the unipotent subgroup are the groups of rational points of a parabolic
+subgroup and of its unipotent radical. In general only the algebraic statement above is claimed.
 
 ## Main definitions
 
-* `Subgroup.flagStabilizer`: the stabilizer of the flag in `G`.
 * `LinearMap.flagUnipotent`: the unipotent subgroup of the flag in `G`.
 
 ## Main results
@@ -48,43 +45,6 @@ its unipotent radical. In general only the algebraic statement above is claimed.
 public section
 
 open TauCeti
-
-open scoped Pointwise
-
-/-! ### The flag stabilizer -/
-
-namespace Subgroup
-
-variable {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
-
-/-- The stabilizer of the flag `⟨x₁⟩ ⊂ ⟨x₁, x₂⟩ ⊂ ⋯ ⊂ ⟨x₁, …, x_r⟩` in a group `G` of linear
-automorphisms. -/
-def flagStabilizer (G : Subgroup (M ≃ₗ[R] M)) {r : ℕ} (x : Fin r → M) : Subgroup G :=
-  ⨅ j, MulAction.stabilizer G (spanFlag R x j)
-
-variable {G : Subgroup (M ≃ₗ[R] M)} {r : ℕ} {x : Fin r → M}
-
-/-- An element of `G` lies in the flag stabilizer when it maps every subspace of the flag onto
-itself. -/
-@[simp]
-theorem mem_flagStabilizer_iff {g : G} :
-    g ∈ G.flagStabilizer x ↔
-      ∀ j, (spanFlag R x j).map (g : M ≃ₗ[R] M).toLinearMap = spanFlag R x j := by
-  -- The pointwise action of `g` on submodules is `Submodule.map` along `g`.
-  have hg : DistribSMul.toLinearMap R M (g : M ≃ₗ[R] M) = (g : M ≃ₗ[R] M).toLinearMap :=
-    LinearMap.ext fun y ↦ LinearEquiv.smul_def _ y
-  simp only [flagStabilizer, Subgroup.mem_iInf, MulAction.mem_stabilizer_iff]
-  refine forall_congr' fun j ↦ ?_
-  rw [Subgroup.smul_def, Submodule.pointwise_smul_def, hg]
-
-/-- An element of the flag stabilizer maps every subspace of the flag into itself. -/
-theorem apply_mem_spanFlag_of_mem_flagStabilizer {g : G} (hg : g ∈ G.flagStabilizer x) {j : ℕ}
-    {y : M} (hy : y ∈ spanFlag R x j) : (g : M ≃ₗ[R] M) y ∈ spanFlag R x j :=
-  (mem_flagStabilizer_iff.mp hg j).le (Submodule.mem_map_of_mem hy)
-
-end Subgroup
-
-/-! ### The unipotent subgroup -/
 
 namespace LinearMap
 
@@ -131,6 +91,7 @@ def flagUnipotent (B : M →ₛₗ[I₁] M →ₛₗ[I₂] N) (G : Subgroup (M �
     exact ⟨fun i ↦ by simpa using symm_apply_sub_mem_spanFlag hnx (hnx i),
       fun v hv ↦ by simpa using symm_apply_sub_mem_spanFlag hnx (hnv v hv)⟩
 
+@[simp]
 theorem mem_flagUnipotent_iff {n : G} :
     n ∈ B.flagUnipotent G x ↔ (∀ i : Fin r, (n : M ≃ₗ[R] M) (x i) - x i ∈ spanFlag R x i) ∧
       ∀ v, (∀ i, B (x i) v = 0) → (n : M ≃ₗ[R] M) v - v ∈ spanFlag R x r :=

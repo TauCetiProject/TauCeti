@@ -13,9 +13,9 @@ public import TauCeti.LinearAlgebra.SesquilinearForm.IsometryGroup.Flag
 
 Let `Q` be a quadratic form on a module `M` over a commutative ring, with polar form
 `B = polar Q`, and let `x₁, …, x_r` be vectors of `M`, with span `X`. This file specializes the
-flag stabilizer and the unipotent subgroup of a group of isometries
-(`TauCeti.LinearAlgebra.SesquilinearForm.IsometryGroup.Flag`) to `SO(Q)` and the form `B`, and gives
-the Eichler transvections in the unipotent subgroup. The general results, such as
+flag stabilizer (`Subgroup.flagStabilizer`) and the unipotent subgroup (`LinearMap.flagUnipotent`)
+of a group of isometries to `SO(Q)` and the form `B`, and gives the Eichler transvections in the
+unipotent subgroup. The general results, such as
 `LinearMap.flagUnipotent_le_flagStabilizer`, apply directly to the two subgroups.
 
 When the `xᵢ` are the first halves of mutually orthogonal hyperbolic pairs, the flag is isotropic
@@ -66,7 +66,7 @@ noncomputable abbrev flagUnipotent (Q : QuadraticForm R M) {r : ℕ} (x : Fin r 
 
 variable {Q : QuadraticForm R M} {r : ℕ} {x : Fin r → M}
 
-@[simp]
+/-- Membership in the unipotent subgroup, in terms of the polar form. -/
 theorem mem_flagUnipotent_iff {n : specialOrthogonalGroup Q} :
     n ∈ flagUnipotent Q x ↔ (∀ i : Fin r, (n : M ≃ₗ[R] M) (x i) - x i ∈ spanFlag R x i) ∧
       ∀ v, (∀ i, polar Q (x i) v = 0) → (n : M ≃ₗ[R] M) v - v ∈ spanFlag R x r :=

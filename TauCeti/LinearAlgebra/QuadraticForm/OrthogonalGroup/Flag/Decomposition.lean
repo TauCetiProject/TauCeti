@@ -123,7 +123,7 @@ private theorem exists_mem_flagUnipotent_apply_right_eq (i : Fin r) {y : M} (hy 
       · rw [hey, h.polar_left_right]
       · rw [(hky k hk).1, h.polar_left_right_of_ne hk.ne])
     simpa [transvection_apply, h.polar_left_left_eq_zero k i, polar_smul_right, polar_sub_right,
-      polar_comm Q (f i), h.polar_left_right] using congrArg (polar Q (f i)) he
+      h.polar_right_left] using congrArg (polar Q (f i)) he
   exact ⟨_, transvection_mem_flagUnipotent (h.left_isotropic i)
     (fun k ↦ h.polar_left_left_eq_zero k i) hx, hf, fun k hk ↦
     hfix _ (h.polar_right_left_of_ne hk.ne) (by rw [h.polar_right_right hk.ne, (hky k hk).2])⟩
@@ -143,7 +143,7 @@ private theorem apply_left_mem_of_forall_lt {g : specialOrthogonalGroup Q}
         _ = polar Q (f k) ((g : M ≃ₗ[R] M) (e k)) * polar Q (f k) (e i) :=
             polar_apply_of_apply_mem_span_singleton
               (specialOrthogonalGroup_le_orthogonalGroup Q g.property) (hgk k hk)
-              ((polar_comm _ _ _).trans (h.polar_left_right k)) _
+              (h.polar_right_left k) _
         _ = 0 := by rw [h.polar_right_left_of_ne hk.ne, mul_zero]
     · exact hc k hk
   rw [← hce, Finset.sum_eq_single i (fun k _ hk ↦ by rw [hck k hk, zero_smul]) (by simp)]
@@ -173,8 +173,8 @@ private theorem exists_inv_mul_apply_right_mem {g : specialOrthogonalGroup Q}
         rw [polar_apply_of_apply_mem_span_singleton hO (hge k hk.le) (h.polar_left_right k),
           h.polar_left_right_of_ne hk.ne, mul_zero]
       have hfk : polar Q (f k) ((g : M ≃ₗ[R] M) (f i)) = 0 := by
-        rw [polar_apply_of_apply_mem_span_singleton hO (hgk k hk)
-          ((polar_comm _ _ _).trans (h.polar_left_right k)), h.polar_right_right hk.ne, mul_zero]
+        rw [polar_apply_of_apply_mem_span_singleton hO (hgk k hk) (h.polar_right_left k),
+          h.polar_right_right hk.ne, mul_zero]
       simp [polar_smul_right, hek, hfk]
   refine ⟨n, hn, Submodule.mem_span_singleton.mpr
     ⟨polar Q (e i) ((g : M ≃ₗ[R] M) (f i)), ?_⟩, hnk⟩

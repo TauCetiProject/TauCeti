@@ -7,8 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Flag.Unipotent
 public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.HyperbolicPair
-import TauCeti.LinearAlgebra.QuadraticForm.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Restrict
+import TauCeti.LinearAlgebra.Span.Singleton
 import TauCeti.LinearAlgebra.Span.UnitsSMul
 
 /-!
@@ -37,6 +37,9 @@ the flag in the flag stabilizer; see
 * `QuadraticMap.IsHyperbolicFamily.apply_left_eq_leviUnits_smul`,
   `QuadraticMap.IsHyperbolicFamily.apply_right_eq_leviUnits_inv_smul`: an element of the Levi
   subgroup scales `eᵢ` by `tᵢ` and `fᵢ` by `tᵢ⁻¹`.
+* `QuadraticMap.IsHyperbolicFamily.specialTorus_mem_leviSubgroup`,
+  `QuadraticMap.IsHyperbolicFamily.leviUnits_specialTorus`: the torus of a finite hyperbolic family
+  lies in the Levi subgroup and is a section of `leviUnits`.
 * `QuadraticMap.IsHyperbolicFamily.leviSubgroup_le_flagStabilizer`: the Levi subgroup stabilizes
   the flag of the `eᵢ`.
 
@@ -69,8 +72,10 @@ noncomputable def leviSubgroup : Subgroup (specialOrthogonalGroup Q) where
   one_mem' i := by simp [Submodule.mem_span_singleton_self]
   inv_mem' {g} hg i := by
     rw [Subgroup.coe_inv, LinearEquiv.coe_inv]
-    exact ⟨symm_apply_mem_span_singleton (hg i).1 (h.polar_left_right i),
-      symm_apply_mem_span_singleton (hg i).2 ((polar_comm _ _ _).trans (h.polar_left_right i))⟩
+    exact ⟨LinearEquiv.symm_apply_mem_span_singleton _ (Q.polarBilin (f i))
+        (h.polar_right_left i) (hg i).1,
+      LinearEquiv.symm_apply_mem_span_singleton _ (Q.polarBilin (e i))
+        (h.polar_left_right i) (hg i).2⟩
 
 @[simp]
 theorem mem_leviSubgroup_iff {g : specialOrthogonalGroup Q} :
@@ -91,14 +96,14 @@ noncomputable def leviUnits : h.leviSubgroup →* (ι → Rˣ) where
   map_one' := by
     funext i
     ext
-    simp [polar_comm Q (f i), h.polar_left_right]
+    simp [h.polar_right_left]
   map_mul' g g' := by
     funext i
     ext
     simp only [Subgroup.coe_mul, mul_apply_eq_comp, Pi.mul_apply, Units.val_mul,
       Units.val_mkOfMulEqOne]
-    rw [← polar_smul_eq_self_of_mem_span_singleton (h.polar_left_right i) (g'.property i).1]
-    simp [polar_smul_right, polar_comm Q (f i) (e i), h.polar_left_right, mul_comm]
+    obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp (g'.property i).1
+    simp [← ha, polar_smul_right, h.polar_right_left, mul_comm]
 
 theorem coe_leviUnits_apply (g : h.leviSubgroup) (i : ι) :
     (h.leviUnits g i : R) =
@@ -114,15 +119,31 @@ theorem coe_inv_leviUnits_apply (g : h.leviSubgroup) (i : ι) :
 @[simp]
 theorem apply_left_eq_leviUnits_smul (g : h.leviSubgroup) (i : ι) :
     ((g : specialOrthogonalGroup Q) : M ≃ₗ[R] M) (e i) = (h.leviUnits g i : R) • e i :=
-  (polar_smul_eq_self_of_mem_span_singleton (h.polar_left_right i) (g.property i).1).symm
+  (Submodule.apply_smul_eq_self_of_mem_span_singleton (Q.polarBilin (f i))
+    (h.polar_right_left i) (g.property i).1).symm
 
 /-- An element of the Levi subgroup scales `fᵢ` by the unit `tᵢ⁻¹`. -/
 @[simp]
 theorem apply_right_eq_leviUnits_inv_smul (g : h.leviSubgroup) (i : ι) :
     ((g : specialOrthogonalGroup Q) : M ≃ₗ[R] M) (f i) =
       (((h.leviUnits g i)⁻¹ : Rˣ) : R) • f i :=
-  (polar_smul_eq_self_of_mem_span_singleton ((polar_comm _ _ _).trans (h.polar_left_right i))
-    (g.property i).2).symm
+  (Submodule.apply_smul_eq_self_of_mem_span_singleton (Q.polarBilin (e i))
+    (h.polar_left_right i) (g.property i).2).symm
+
+/-- The torus of a finite hyperbolic family lies in the Levi subgroup. -/
+theorem specialTorus_mem_leviSubgroup [Fintype ι] (t : ι → Rˣ) :
+    h.specialTorus t ∈ h.leviSubgroup := fun i ↦ by
+  rw [specialTorus_apply_left, specialTorus_apply_right]
+  exact ⟨Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _),
+    Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)⟩
+
+/-- The torus is a section of `leviUnits`: the torus element `t` scales `eᵢ` by `tᵢ`. -/
+@[simp]
+theorem leviUnits_specialTorus [Fintype ι] (t : ι → Rˣ) :
+    h.leviUnits ⟨h.specialTorus t, h.specialTorus_mem_leviSubgroup t⟩ = t := by
+  funext i
+  ext
+  simp [coe_leviUnits_apply, polar_smul_right, h.polar_right_left]
 
 /-- The vector `fᵢ` is orthogonal to `⟨e₁, …, e_{i-1}⟩`, the `i`-th subspace of the flag of the `eᵢ`
 (counting `i : Fin r` from `0`). -/

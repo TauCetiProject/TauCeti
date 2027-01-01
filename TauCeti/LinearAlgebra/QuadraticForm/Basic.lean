@@ -46,8 +46,6 @@ This file records elementary consequences of the quadratic-map axioms.
   `polar Q x v = c • Q v`, preserves `Q`.
 * `QuadraticMap.isSymm_polarBilin`: the polar bilinear form of a scalar-valued quadratic map is
   symmetric.
-* `QuadraticMap.polar_smul_eq_self_of_mem_span_singleton`: if `polar Q u u' = 1`, a vector `z` of
-  the line `⟨u⟩` is `polar Q u' z • u`.
 * `QuadraticMap.polarBilin_smul`: the polar bilinear map commutes with scaling.
 * `QuadraticMap.exists_isSymm_toQuadraticMap_eq`: when `2` is invertible, a quadratic form is given
   by a symmetric bilinear form.
@@ -252,14 +250,6 @@ theorem isSymm_polarBilin {R M : Type*} [CommRing R] [AddCommGroup M] [Module R 
 theorem flip_polarBilin {R M P : Type*} [CommRing R] [AddCommGroup M] [Module R M]
     [AddCommGroup P] [Module R P] (Q : QuadraticMap R M P) : Q.polarBilin.flip = Q.polarBilin :=
   LinearMap.ext₂ fun x y ↦ polar_comm Q y x
-
-/-- If `polar Q u u' = 1`, the coordinate of a vector of the line `⟨u⟩` is its polar pairing with
-`u'`. -/
-theorem polar_smul_eq_self_of_mem_span_singleton {R M : Type*} [CommRing R] [AddCommGroup M]
-    [Module R M] {Q : QuadraticForm R M} {u u' z : M} (huu' : polar Q u u' = 1)
-    (hz : z ∈ Submodule.span R {u}) : polar Q u' z • u = z := by
-  obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.mp hz
-  simp [polar_comm Q u', huu']
 
 /-- The polar bilinear map of a scaled quadratic map is the scaled polar bilinear map. -/
 @[simp]

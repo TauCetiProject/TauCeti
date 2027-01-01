@@ -182,11 +182,8 @@ private theorem specialTorus_apply_f (t : Fin ℓ → Rˣ) (i : Fin ℓ) :
 /-- The split torus `GL₁^ℓ` of the Levi subgroup: `t` acts on `eᵢ` by `tᵢ`, on `e₋ᵢ` by `tᵢ⁻¹`,
 and trivially on the middle space. -/
 noncomputable def leviTorus : (Fin ℓ → Rˣ) →* D.leviSubgroup :=
-  D.isHyperbolicFamily.specialTorus.codRestrict D.leviSubgroup fun t ↦
-    D.mem_leviSubgroup_iff.mpr fun i ↦ by
-    rw [IsHyperbolicFamily.specialTorus_apply_left, specialTorus_apply_f]
-    exact ⟨Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _),
-      Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)⟩
+  D.isHyperbolicFamily.specialTorus.codRestrict D.leviSubgroup
+    D.isHyperbolicFamily.specialTorus_mem_leviSubgroup
 
 /-- The torus of the Levi subgroup is the torus of the hyperbolic family `(eᵢ, ⅟2 • e₋ᵢ)`. -/
 private theorem coe_leviTorus (t : Fin ℓ → Rˣ) :
@@ -217,11 +214,8 @@ theorem leviTorus_apply_of_mem_middleSpace (t : Fin ℓ → Rˣ) {x : M} (hx : x
 
 /-- The torus is a section of `leviUnits`: the torus element `t` scales `eᵢ` by `tᵢ`. -/
 @[simp]
-theorem leviUnits_leviTorus (t : Fin ℓ → Rˣ) : D.leviUnits (D.leviTorus t) = t := by
-  funext i
-  ext
-  rw [coe_leviUnits_apply, leviTorus_apply_e]
-  simp
+theorem leviUnits_leviTorus (t : Fin ℓ → Rˣ) : D.leviUnits (D.leviTorus t) = t :=
+  D.isHyperbolicFamily.leviUnits_specialTorus t
 
 end CommRing
 
