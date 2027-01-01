@@ -9,9 +9,10 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Normed.Module.Seminorm.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.Independence.Basic
-import Mathlib.Analysis.Calculus.Deriv.Slope
+import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Analysis.LocallyConvex.WithSeminorms
 import Mathlib.Analysis.Normed.Group.SeparationQuotient
+import Mathlib.Analysis.Normed.Module.Completion
 import Mathlib.Analysis.Normed.Module.Seminorm.Norm
 import Mathlib.MeasureTheory.Function.LpSeminorm.Prod
 import Mathlib.MeasureTheory.Integral.Prod
@@ -141,22 +142,15 @@ theorem integrable_seminorm_smul_comp_seminorm_of_hasDerivWithinAt [NormedSpace 
     (hp : Continuous p) {G G' : ℝ → F}
     (hG : ∀ t, 0 ≤ t → HasDerivWithinAt G (G' t) (Set.Ici 0) t) {C : ℝ} {n : ℕ}
     (hG' : ∀ t, 0 ≤ t → ‖G' t‖ ≤ C * (1 + t) ^ n) : Integrable (fun x ↦ p x • G' (p x)) μ := by
-  have hGc : ContinuousOn G (Set.Ici 0) := HasDerivWithinAt.continuousOn hG
-  -- `G' ∘ p` is the limit of the difference quotients of `G` at `p x`, which are continuous in `x`.
+  -- Mathlib's measurability of right derivatives needs a complete target: pass to the completion.
   have hm : AEStronglyMeasurable (fun x ↦ G' (p x)) μ := by
-    refine aestronglyMeasurable_of_tendsto_ae Filter.atTop
-      (f := fun (k : ℕ) x ↦ slope G (p x) (p x + 1 / ((k : ℝ) + 1))) (fun k ↦ ?_)
-      (ae_of_all _ fun x ↦ ?_)
-    · have hk : 0 ≤ 1 / ((k : ℝ) + 1) := by positivity
-      have h1 : ContinuousOn (fun t ↦ G (t + 1 / ((k : ℝ) + 1))) (Set.Ici 0) :=
-        hGc.comp (by fun_prop) fun t ht ↦ add_nonneg ht hk
-      simp only [slope_def_module, add_sub_cancel_left]
-      exact (((h1.comp_seminorm hp).sub (hGc.comp_seminorm hp)).const_smul _).aestronglyMeasurable
-    · have h0 := apply_nonneg p x
-      refine ((hasDerivWithinAt_iff_tendsto_slope' Set.self_notMem_Ioi).1
-        ((hG _ h0).mono (Set.Ioi_subset_Ici h0))).comp
-          (tendsto_nhdsWithin_iff.2 ⟨?_, .of_forall fun k ↦ lt_add_of_pos_right _ (by positivity)⟩)
-      simpa using (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).const_add (p x)
+    let e : F →ₗᵢ[ℝ] UniformSpace.Completion F := UniformSpace.Completion.toComplₗᵢ
+    refine e.isometry.isEmbedding.aestronglyMeasurable_comp_iff.1 <|
+      ((stronglyMeasurable_derivWithin_Ici (e ∘ G)).comp_measurable
+        hp.measurable).aestronglyMeasurable.congr (ae_of_all _ fun x ↦ ?_)
+    have h0 := apply_nonneg p x
+    exact (e.toContinuousLinearMap.hasFDerivAt.comp_hasDerivWithinAt _
+      ((hG _ h0).mono (Set.Ici_subset_Ici.2 h0))).derivWithin (uniqueDiffWithinAt_Ici _)
   refine integrable_comp_seminorm_of_norm_le (m := n + 1) (C := C) hp (G := fun t ↦ t • G' t)
     (hp.aestronglyMeasurable.smul hm) fun t ht ↦ ?_
   rw [norm_smul, Real.norm_of_nonneg ht, pow_succ', mul_left_comm]
