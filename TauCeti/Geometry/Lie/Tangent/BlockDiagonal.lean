@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
+public import TauCeti.Analysis.Matrix.Normed
 public import TauCeti.Geometry.Lie.Tangent.Differential
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # Differentials of block-diagonal maps on a product of groups
@@ -19,11 +21,18 @@ in normed spaces, for instance representations, such that `ρ(φ(g, h)) = j(ρ�
 continuous linear map `j`, for instance the inclusion of the block-diagonal matrices. Then the
 differentials at the identity satisfy `dρ(dφ(X, Y)) = j(dρ₁ X, dρ₂ Y)`
 (`MonoidHom.mvfderiv_groupLieAlgebraMap_prod`).
+
+For matrix representations with `ρ(φ(g, h)) = ρ₁ g ⊕ ρ₂ h`, the differentiability of `ρ₁` and `ρ₂`
+at the identity follows from that of `ρ` and `φ`
+(`MonoidHom.mdifferentiableAt_of_eq_fromBlocks_submatrix`).
 -/
 
 public section
 
-open scoped Manifold
+open scoped Manifold Matrix.Norms.Operator
+
+-- Use the operator-norm matrix topology for the differentiability of matrix-valued functions.
+attribute [local instance] Matrix.linftyOpTopologicalSpace
 
 namespace MonoidHom
 
@@ -59,7 +68,49 @@ theorem mvfderiv_groupLieAlgebraMap_prod (φ : G₁ × G₂ →* G)
     rw [h, j.mvfderiv_comp_apply (hr₁.prodMk_space hr₂), hr₁.mvfderiv_prodMk_apply hr₂,
       TauCeti.mvfderiv_comp_fst_apply, TauCeti.mvfderiv_comp_snd_apply, Prod.fst_one, Prod.snd_one]
   -- The Lie algebra of `G₁ × G₂` is the tangent space at `1`, which is `E₁ × E₂` by definition.
-  exact ((congrArg (mvfderiv I ρ 1) (φ.groupLieAlgebraMap_apply (I₁.prod I₂) X)).trans
-    (mvfderiv_comp_apply_of_eq 1 hρ hφ (map_one φ) X).symm).trans (hd X)
+  exact (mvfderiv_comp_one_apply hρ hφ X).symm.trans (hd X)
+
+section Matrix
+
+variable {n m p K : Type*} [Fintype n] [Fintype m] [Fintype p] [NormedCommRing K]
+  [NormedAlgebra 𝕜 K] {φ : G₁ × G₂ →* G} {ρ : G → Matrix p p K}
+
+private theorem mdifferentiableAt_submatrix (hφ : MDifferentiableAt (I₁.prod I₂) I φ 1)
+    (hρ : MDifferentiableAt I 𝓘(𝕜, Matrix p p K) ρ 1) (r : n → p) :
+    MDifferentiableAt (I₁.prod I₂) 𝓘(𝕜, Matrix n n K) (fun g ↦ (ρ (φ g)).submatrix r r) 1 := by
+  let L : Matrix p p K →L[𝕜] Matrix n n K :=
+    ⟨Matrix.submatrixLinearMap 𝕜 r r,
+      (continuous_id.matrix_submatrix r r).congr fun A ↦
+        (Matrix.submatrixLinearMap_apply 𝕜 r r A).symm⟩
+  have hL : (fun g ↦ (ρ (φ g)).submatrix r r) = L ∘ ρ ∘ φ :=
+    funext fun g ↦ (Matrix.submatrixLinearMap_apply 𝕜 r r (ρ (φ g))).symm
+  rw [hL]
+  exact L.mdifferentiableAt.comp 1 (hρ.comp_of_eq 1 hφ (map_one φ))
+
+/-- **The blocks of a differentiable block-diagonal function are differentiable.** Let
+`φ : G₁ × G₂ → G` be a homomorphism and `ρ` a matrix-valued function on `G`, both differentiable at
+the identity. If `ρ(φ(g, h))` is the block-diagonal matrix with blocks `ρ₁ g` and `ρ₂ h`, up to a
+relabelling `e` of the indices, then `ρ₁` and `ρ₂` are differentiable at the identity. -/
+theorem mdifferentiableAt_of_eq_fromBlocks_submatrix (hφ : MDifferentiableAt (I₁.prod I₂) I φ 1)
+    (hρ : MDifferentiableAt I 𝓘(𝕜, Matrix p p K) ρ 1) {ρ₁ : G₁ → Matrix n n K}
+    {ρ₂ : G₂ → Matrix m m K} (e : p ≃ n ⊕ m)
+    (h : ∀ g, ρ (φ g) = (Matrix.fromBlocks (ρ₁ g.1) 0 0 (ρ₂ g.2)).submatrix e e) :
+    MDifferentiableAt I₁ 𝓘(𝕜, Matrix n n K) ρ₁ 1 ∧
+      MDifferentiableAt I₂ 𝓘(𝕜, Matrix m m K) ρ₂ 1 := by
+  have h₁ : ρ₁ = (fun g ↦ (ρ (φ g)).submatrix (e.symm ∘ Sum.inl) (e.symm ∘ Sum.inl)) ∘
+      MonoidHom.inl G₁ G₂ := by
+    ext g i j
+    simp [h]
+  have h₂ : ρ₂ = (fun g ↦ (ρ (φ g)).submatrix (e.symm ∘ Sum.inr) (e.symm ∘ Sum.inr)) ∘
+      MonoidHom.inr G₁ G₂ := by
+    ext g i j
+    simp [h]
+  constructor
+  · rw [h₁]
+    exact (mdifferentiableAt_submatrix hφ hρ _).comp_of_eq 1 mdifferentiableAt_inl (map_one _)
+  · rw [h₂]
+    exact (mdifferentiableAt_submatrix hφ hρ _).comp_of_eq 1 mdifferentiableAt_inr (map_one _)
+
+end Matrix
 
 end MonoidHom

@@ -146,6 +146,14 @@ theorem scaling_smul_generator_zpow (n : ℤ) (z : ℍ) :
   simpa only [Subgroup.smul_def, Subgroup.coe_zpow] using
     smul_zpow_smul D.scaling_mul_generator_mul_inv n z
 
+/-- After inverse scaling, translation by the cusp width is the action of the primitive cusp
+generator: the case `n = 1` of `scaling_smul_generator_zpow`. -/
+theorem inv_smul_width_vadd (z : ℍ) :
+    D.scaling⁻¹ • (D.width +ᵥ z) = (D.generator : PSL(2, ℝ)) • (D.scaling⁻¹ • z) := by
+  rw [inv_smul_eq_iff]
+  simpa only [zpow_one, Int.cast_one, one_mul, Subgroup.smul_def, smul_inv_smul] using
+    (scaling_smul_generator_zpow D (1 : ℤ) (D.scaling⁻¹ • z)).symm
+
 /-- The exponential `coordinate`, regarded as a map into the punctured unit disc. -/
 def qCoordinate (z : ℍ) : {q : 𝔻 // q ≠ 0} :=
   ⟨Complex.UnitDisc.mk (coordinate D z) (norm_coordinate_lt_one D z), by

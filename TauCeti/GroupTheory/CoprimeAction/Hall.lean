@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.Hall
+public import TauCeti.GroupTheory.Hall.Basic
 public import Mathlib.GroupTheory.GroupAction.Quotient
 import TauCeti.Algebra.Group.Subgroup.Conjugates
 import TauCeti.Algebra.Group.Subgroup.Pointwise.Characteristic
