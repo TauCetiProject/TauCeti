@@ -86,12 +86,6 @@ theorem FG.finite_degree_le (hP : P.FG) (δ : M →+ ℤ)
   rw [hu'] at hb
   exact_mod_cast hb.trans hk
 
-/-- A submonoid of an additive monoid without nonzero additive units has none either. This is the
-additive version of `Submonoid.instSubsingletonUnits`. -/
-instance instSubsingletonAddUnits {N : Type*} [AddMonoid N] [Subsingleton (AddUnits N)]
-    {P : AddSubmonoid N} : Subsingleton (AddUnits P) :=
-  (AddUnits.map_injective (f := P.subtype) Subtype.val_injective).subsingleton
-
 /-- The case of the whole monoid of `AddSubmonoid.pos_of_finite_degree_eq_zero`. -/
 private theorem pos_of_finite_degree_eq_zero_aux [IsCancelAdd M]
     [Subsingleton (AddUnits M)] (δ : M →+ ℤ) (h0 : {x | δ x = 0}.Finite) (hpos : ∃ x, 0 < δ x)
@@ -117,9 +111,9 @@ private theorem pos_of_finite_degree_eq_zero_aux [IsCancelAdd M]
 /-- Let `P` be a cancellative additive submonoid without nonzero additive units. If an integral
 degree is zero at only finitely many elements of `P` and positive at some element of `P`, then it is
 strictly positive away from zero on `P`. -/
-theorem pos_of_finite_degree_eq_zero [IsCancelAdd P] [Subsingleton (AddUnits P)] (δ : M →+ ℤ)
-    (h0 : {x : M | x ∈ P ∧ δ x = 0}.Finite) (hpos : ∃ x ∈ P, 0 < δ x) {y : M}
-    (hy : y ∈ P) (hy0 : y ≠ 0) : 0 < δ y := by
+theorem pos_of_finite_degree_eq_zero (P : AddSubmonoid M) [IsCancelAdd P]
+    [Subsingleton (AddUnits P)] (δ : M →+ ℤ) (h0 : {x : M | x ∈ P ∧ δ x = 0}.Finite)
+    (hpos : ∃ x ∈ P, 0 < δ x) {y : M} (hy : y ∈ P) (hy0 : y ≠ 0) : 0 < δ y := by
   obtain ⟨x, hx, hxpos⟩ := hpos
   exact pos_of_finite_degree_eq_zero_aux (δ.comp P.subtype) (y := ⟨y, hy⟩)
     ((h0.preimage Subtype.val_injective.injOn).subset fun x hx => ⟨x.property, hx⟩)
@@ -144,7 +138,7 @@ theorem FG.finite_degree_eq_iff [IsCancelAdd P] [Subsingleton (AddUnits P)] (hP 
   constructor
   · rintro ⟨hfin, r, hr, x, hx, hxr⟩
     have hx0 : 0 < δ x := by lia
-    refine ⟨fun y hy hy0 => pos_of_finite_degree_eq_zero δ (by simpa using hfin 0) ⟨x, hx, hx0⟩
+    refine ⟨fun y hy hy0 => P.pos_of_finite_degree_eq_zero δ (by simpa using hfin 0) ⟨x, hx, hx0⟩
       hy hy0, ?_⟩
     rintro rfl
     simp [mem_bot.1 hx] at hx0

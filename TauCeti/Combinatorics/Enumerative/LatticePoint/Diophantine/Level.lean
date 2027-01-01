@@ -7,10 +7,9 @@ module
 
 public import TauCeti.Combinatorics.Enumerative.LatticePoint.Diophantine.Denominator
 public import TauCeti.Combinatorics.Enumerative.LatticePoint.Level
-public import TauCeti.RingTheory.PowerSeries.Rational
 import TauCeti.Algebra.Group.Submonoid.PositiveDegree
+import TauCeti.Algebra.Group.Submonoid.Units
 import TauCeti.RingTheory.MvPowerSeries.Basic
-import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
 # Counting the solutions of a linear homogeneous Diophantine system by level
@@ -19,13 +18,13 @@ Let `E_Φ` be the monoid of the vectors `α : ι → ℕ` with `Φ α = 0`, and 
 those with all coordinates positive. An integer vector `a : ι → ℤ` grades them by the level
 `L(α) = ∑ᵢ aᵢ αᵢ`. The level series of `E_Φ` and of `Ē_Φ` count their elements by level. Their
 products with `∏ (1 - λ^(L(β)))`, over the finitely many completely fundamental solutions `β`, are
-polynomials. If the grading is positive, that is, if every nonzero
-solution has positive level, then this denominator has constant coefficient `1`. Both level series
-are rational for every grading: if it is not positive, then every level `r > 0` is empty or
-infinite, and infinite levels count as `0`.
+polynomials, where a factor with `L(β) ≤ 0` is understood to be `0`. If the grading is positive,
+that is, if every nonzero solution has positive level, then the product `∏ (1 - λ^(L(β)))` has
+constant coefficient `1`, so it is a denominator of both level series. Both level series are
+rational for every grading, where levels with infinitely many elements count as `0`.
 
-This is the specialization `xᵢ ↦ λ^(aᵢ)` of Stanley's denominator theorem. Unlike
-`∏ (1 - x^β)` in several variables, the product `∏ (1 - λ^(L(β)))` need not be the least
+For a positive grading this is the specialization `xᵢ ↦ λ^(aᵢ)` of Stanley's denominator theorem.
+Unlike `∏ (1 - x^β)` in several variables, the product `∏ (1 - λ^(L(β)))` need not be the least
 denominator. For the equation `α₁ + α₂ = 2 α₃` the completely fundamental solutions are `(2, 0, 1)`
 and `(0, 2, 1)`. Graded by `α₁ + 2 α₂` they have levels `2` and `4`, and
 the level series of `E_Φ` is `(1 + λ³) / ((1 - λ²)(1 - λ⁴))`, where the factor `1 + λ` cancels.
@@ -39,8 +38,12 @@ the level series of `E_Φ` is `(1 + λ³) / ((1 - λ²)(1 - λ⁴))`, where the 
 * `Matrix.finite_level_iff`: the grading is positive, and there is a nonzero solution, exactly when
   the level sets are finite and some level `r > 0` occurs.
 * `Matrix.exists_levelSeries_solutionMonoid_mul_levelDenominator_eq_coe`,
-  `Matrix.exists_levelSeries_positiveSolutions_mul_levelDenominator_eq_coe`: it is a denominator of
-  the level series of `E_Φ` and of `Ē_Φ`.
+  `Matrix.exists_levelSeries_positiveSolutions_mul_levelDenominator_eq_coe`: the products of the
+  level series of `E_Φ` and of `Ē_Φ` with `∏ (1 - λ^(L(β)))` are polynomials, for every grading.
+* `Matrix.coeff_zero_levelDenominator`: for a positive grading, `∏ (1 - λ^(L(β)))` has constant
+  coefficient `1`.
+* `Matrix.isRational_levelSeries`: the level series of a set that is stable under addition of
+  solutions is rational if its product with `∏ (1 - λ^(L(β)))` is a polynomial.
 * `Matrix.isRational_levelSeries_solutionMonoid`, `Matrix.isRational_levelSeries_positiveSolutions`:
   both level series are rational.
 
@@ -79,9 +82,10 @@ variable (R : Type*) [CommRing R]
 /-! ### The denominator -/
 
 /-- The product `∏ (1 - λ^(L(β)))` over the completely fundamental solutions `β` of `Φ α = 0`, where
-`L` is the level for the grading `a`. It is a denominator of the level series of the solution monoid
-(`Matrix.exists_levelSeries_solutionMonoid_mul_levelDenominator_eq_coe`). A factor with `L(β) ≤ 0`
-is `0`, so the product is of interest only if the grading is positive at the nonzero solutions. -/
+`L` is the level for the grading `a`. A factor with `L(β) ≤ 0` is `0`. If the grading is positive at
+the nonzero solutions, then the product has constant coefficient `1`
+(`Matrix.coeff_zero_levelDenominator`), and it is a denominator of the level series of the solution
+monoid (`Matrix.exists_levelSeries_solutionMonoid_mul_levelDenominator_eq_coe`). -/
 noncomputable def levelDenominator : R[X] :=
   ∏ β ∈ (finite_setOf_isCompletelyFundamental_solutionMonoid Φ).toFinset,
     (1 - X ^ (level a β).toNat)
@@ -119,8 +123,8 @@ theorem exists_levelSeries_mul_levelDenominator_eq_coe {G : Set (ι → ℕ)} {P
 
 /-- **Stanley's denominator theorem along a grading**, for the solutions of `Φ α = 0` in natural
 numbers: their level series multiplied by `∏ (1 - λ^(L(β)))` is a polynomial, for the product over
-the completely fundamental solutions `β`. The product is nonzero if the grading is positive
-(`Matrix.levelDenominator_ne_zero`). -/
+the completely fundamental solutions `β`. If the grading is positive, then the product has
+constant coefficient `1` (`Matrix.coeff_zero_levelDenominator`), so it is a denominator. -/
 theorem exists_levelSeries_solutionMonoid_mul_levelDenominator_eq_coe :
     ∃ P : R[X],
       levelSeries R a (Φ.solutionMonoid : Set (ι → ℕ)) * (Φ.levelDenominator a R : PowerSeries R) =
@@ -130,8 +134,8 @@ theorem exists_levelSeries_solutionMonoid_mul_levelDenominator_eq_coe :
 
 /-- **Stanley's denominator theorem along a grading**, for the solutions of `Φ α = 0` in positive
 integers: their level series multiplied by `∏ (1 - λ^(L(β)))` is a polynomial, for the product over
-the completely fundamental solutions `β`. The product is nonzero if the grading is positive
-(`Matrix.levelDenominator_ne_zero`). -/
+the completely fundamental solutions `β`. If the grading is positive, then the product has
+constant coefficient `1` (`Matrix.coeff_zero_levelDenominator`), so it is a denominator. -/
 theorem exists_levelSeries_positiveSolutions_mul_levelDenominator_eq_coe :
     ∃ P : R[X],
       levelSeries R a Φ.positiveSolutions * (Φ.levelDenominator a R : PowerSeries R) = P :=
@@ -154,49 +158,45 @@ theorem coeff_zero_levelDenominator : (Φ.levelDenominator a R).coeff 0 = 1 := b
   have hL : 0 ≠ (level a β).toNat := by lia [ha β hβ.mem hβ.ne_zero]
   simp [coeff_X_pow, hL]
 
+/-- For a positive grading the denominator is nonzero over every nontrivial ring. -/
 theorem levelDenominator_ne_zero [Nontrivial R] : Φ.levelDenominator a R ≠ 0 := fun h => by
   simpa [h] using coeff_zero_levelDenominator R ha
 
 end Positive
 
 variable {Φ a} in
-/-- Let `G` be a set of solutions that is stable under addition of solutions. If the grading is not
-positive, then every level set of `G` for a level `r > 0` is empty or infinite, so the level series
-is constant, as infinite levels count as `0`. -/
-private theorem isRational_levelSeries {G : Set (ι → ℕ)} (hG : G ⊆ Φ.solutionMonoid)
+/-- **Rationality of level series**: let `G` be a set of vectors that is stable under addition of
+solutions of `Φ α = 0`, and suppose that its level series multiplied by `∏ (1 - λ^(L(β)))` is a
+polynomial. Then the level series of `G` is rational, where levels with infinitely many elements
+count as `0`. No positivity of the grading is needed: if it is not positive, then the polynomial
+identity carries no information, and the series is rational by
+`TauCeti.isRational_levelSeries_of_add_mem`.
+
+For every vector `w` of lower bounds this applies to the set of the solutions `α ≥ w`, by
+`Matrix.exists_genFun_mul_solutionDenominator_eq_coe` and
+`Matrix.exists_levelSeries_mul_levelDenominator_eq_coe`. -/
+theorem isRational_levelSeries {G : Set (ι → ℕ)}
     (hadd : ∀ α ∈ Φ.solutionMonoid, ∀ γ ∈ G, α + γ ∈ G)
     (h : ∃ P : R[X], levelSeries R a G * (Φ.levelDenominator a R : PowerSeries R) = P) :
     (levelSeries R a G).IsRational := by
-  by_cases ha : ∀ α ∈ Φ.solutionMonoid, α ≠ 0 → 0 < level a α
+  by_cases! ha : ∀ α ∈ Φ.solutionMonoid, α ≠ 0 → 0 < level a α
   · obtain ⟨P, hP⟩ := h
     exact PowerSeries.isRational_def.2 ⟨P, _, by simp [coeff_zero_levelDenominator R ha], hP⟩
-  · have hzero (r : ℕ) (hr : r ≠ 0) : levelCount a G r = 0 := by
-      rw [levelCount_def, Nat.card_eq_zero, ← not_nonempty_iff, ← not_finite_iff_infinite,
-        ← not_and_or]
-      rintro ⟨⟨γ, hγ, hγr⟩, hfin⟩
-      -- Translation by `γ` embeds the solutions of level `0` into the elements of `G` of level `r`.
-      have h0 : {α | α ∈ Φ.solutionMonoid ∧ level a α = 0}.Finite :=
-        (Set.Finite.preimage (add_left_injective γ).injOn (Set.toFinite {α | α ∈ G ∧
-          level a α = r})).subset fun α hα => ⟨hadd α hα.1 γ hγ, by simp [hα.2, hγr]⟩
-      exact ha fun α hα hα0 => AddSubmonoid.pos_of_finite_degree_eq_zero (level a) h0
-        ⟨γ, hG hγ, by lia⟩ hα hα0
-    obtain ⟨Q, -, hQ⟩ := PowerSeries.exists_degree_lt_coe_eq (levelSeries R a G) (d₀ := 1)
-      fun r hr => by rw [coeff_levelSeries, hzero r (by lia), Nat.cast_zero]
-    exact hQ ▸ PowerSeries.isRational_coe Q
+  · obtain ⟨α, hα, hα0, hαL⟩ := ha
+    exact isRational_levelSeries_of_add_mem R hα0 hαL (hadd α hα)
 
 /-- The level series of the solutions of `Φ α = 0` in natural numbers is rational, where
 levels with infinitely many solutions count as `0`. -/
 theorem isRational_levelSeries_solutionMonoid :
     (levelSeries R a (Φ.solutionMonoid : Set (ι → ℕ))).IsRational :=
-  isRational_levelSeries R subset_rfl (fun _ hα _ hγ => add_mem hα hγ)
+  isRational_levelSeries R (fun _ hα _ hγ => add_mem hα hγ)
     (Φ.exists_levelSeries_solutionMonoid_mul_levelDenominator_eq_coe a R)
 
 /-- The level series of the solutions of `Φ α = 0` in positive integers is rational, where
 levels with infinitely many solutions count as `0`. -/
 theorem isRational_levelSeries_positiveSolutions :
     (levelSeries R a Φ.positiveSolutions).IsRational :=
-  isRational_levelSeries R Φ.positiveSolutions_subset_solutionMonoid
-    (fun _ hα _ hγ => add_mem_positiveSolutions hα hγ)
+  isRational_levelSeries R (fun _ hα _ hγ => add_mem_positiveSolutions hα hγ)
     (Φ.exists_levelSeries_positiveSolutions_mul_levelDenominator_eq_coe a R)
 
 end Matrix

@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.PowerSeries.Basic
+public import Mathlib.Data.Finsupp.Weight
 public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.RingTheory.MvPowerSeries.GenFun
+public import TauCeti.RingTheory.MvPowerSeries.LevelSum
+public import TauCeti.RingTheory.PowerSeries.Rational
 import Mathlib.LinearAlgebra.Finsupp.LinearCombination
-import TauCeti.RingTheory.MvPowerSeries.Inverse
+import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
@@ -21,13 +23,21 @@ orthant, the numbers of elements of `G` of level `r = 0, 1, 2, …` are the coef
 *level series* `G(λ) = ∑ᵣ #{α ∈ G | L(α) = r} λʳ`. The Ehrhart series of a polytope in the
 nonnegative orthant is of this form, for the cone over the polytope graded by its height.
 
-The level series arises from the generating function `G(x) = ∑_{γ ∈ G} x^γ` by the substitution
-`xᵢ ↦ λ^(aᵢ)`. The entries of `a` may be zero or negative, so this is not a substitution into
-arbitrary power series. It makes sense if `G(x) ∏ₖ (1 - x^(βₖ))` is a polynomial for finitely many
-vectors `βₖ` of positive level. Then `G(λ) ∏ₖ (1 - λ^(L(βₖ)))` is a polynomial too, and over a
-nontrivial ring `G` has finitely many elements below each level. This is proved one factor at a
-time, since multiplication by `1 - x^β` multiplies the level series by `1 - λ^(L(β))` up to a
-polynomial.
+Suppose that `G` has finitely many elements below each level. Then the specialization `xᵢ ↦ λ^(aᵢ)`
+of the generating function `G(x) = ∑_{γ ∈ G} x^γ` is a Laurent series, and the level series is its
+part in degrees `r ≥ 0`. It is the whole specialization if `G` has no element of negative level. The
+entries of `a` may be zero or negative, so this is not a substitution into arbitrary power series.
+
+If `G(x) ∏ₖ (1 - x^(βₖ))` is a polynomial for finitely many vectors `βₖ`, then so is
+`G(λ) ∏ₖ (1 - λ^(L(βₖ)))`, where a factor with `L(βₖ) ≤ 0` is understood to be `0`. If all `βₖ` have
+positive level, then the product `∏ₖ (1 - λ^(L(βₖ)))` has constant coefficient `1`, so it is a
+denominator of `G(λ)`. In this case, over a nontrivial ring, `G` has finitely many elements below
+each level. Both statements are instances of results on arbitrary multivariate power series, in
+`TauCeti.RingTheory.MvPowerSeries.LevelSum`.
+
+If instead a nonzero vector of level at most `0` exists such that translation by it preserves `G`,
+then `G(λ)` is rational for a different reason: along each residue class modulo the absolute value
+of this level, the numbers of elements are eventually constant.
 
 If `G` is a finitely generated monoid whose nonzero elements have positive level, then it has
 finitely many elements of each level by `AddSubmonoid.FG.finite_degree_eq`.
@@ -40,10 +50,14 @@ finitely many elements of each level by `AddSubmonoid.FG.finite_degree_eq`.
 
 ## Main results
 
-* `TauCeti.finite_setOf_level_le_of_genFun_mul_prod_eq_coe`: if all `βₖ` have positive level, then
-  `G` has finitely many elements below each level.
-* `TauCeti.exists_levelSeries_mul_prod_eq_coe`: a denominator `∏ₖ (1 - x^(βₖ))` of the
-  generating function of `G` gives the denominator `∏ₖ (1 - λ^(L(βₖ)))` of its level series.
+* `TauCeti.levelSum_genFun`: the level sums of the generating function of `G` count its elements.
+* `TauCeti.finite_setOf_level_le_of_genFun_mul_prod_eq_coe`: if `G(x) ∏ₖ (1 - x^(βₖ))` is a
+  polynomial over a nontrivial ring and all `βₖ` have positive level, then `G` has finitely many
+  elements below each level.
+* `TauCeti.exists_levelSeries_mul_prod_eq_coe`: if `G(x) ∏ₖ (1 - x^(βₖ))` is a polynomial, then the
+  level series of `G` multiplied by `∏ₖ (1 - λ^(L(βₖ)))` is a polynomial.
+* `TauCeti.isRational_levelSeries_of_add_mem`: if translation by a nonzero vector of level at most
+  `0` preserves `G`, then the level series of `G` is rational.
 
 ## References
 
@@ -56,13 +70,12 @@ finitely many elements of each level by `AddSubmonoid.FG.finite_degree_eq`.
   `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`, Apache-2.0. Its file
   `EnumerativeCombinatorics/Polyhedral/LevelSpecialization.lean` proves the specialization of the
   generating function of a subset of a monoid along a positive grading, over `ℤ`
-  (`exists_levelSpec_presentation`). The proof here shares its comparison of the series after
-  multiplication by `x^β`, needs no ambient monoid, and removes the factors one at a time.
+  (`exists_levelSpec_presentation`). The specialization here needs no ambient monoid.
 -/
 
 public section
 
-open Finset Function Polynomial
+open Finset Polynomial
 
 namespace TauCeti
 
@@ -79,6 +92,10 @@ def level (a : ι → ℤ) : (ι → ℕ) →+ ℤ :=
 
 theorem level_apply (a : ι → ℤ) (α : ι → ℕ) : level a α = ∑ i, a i * α i := by
   simp [level, Fintype.linearCombination_apply, mul_comm]
+
+/-- On finitely supported functions, the level is Mathlib's `Finsupp.weight`. -/
+theorem weight_eq_level (a : ι → ℤ) (d : ι →₀ ℕ) : Finsupp.weight a d = level a d := by
+  simp [level_apply, Finsupp.weight_eq_sum, mul_comm]
 
 /-- The number of elements of level `r` of a set `G` of vectors of natural numbers. It is `0` if
 there are infinitely many. -/
@@ -102,190 +119,121 @@ theorem coeff_levelSeries (R : Type*) [Semiring R] (a : ι → ℤ) (G : Set (ι
 
 /-- The level series is defined over `ℕ`, and so is compatible with change of coefficients. -/
 @[simp]
-theorem map_levelSeries {R R' : Type*} [Semiring R] [Semiring R'] (f : R →+* R') (a : ι → ℤ)
-    (G : Set (ι → ℕ)) : PowerSeries.map f (levelSeries R a G) = levelSeries R' a G := by
+theorem _root_.RingHom.map_levelSeries {R R' : Type*} [Semiring R] [Semiring R'] (f : R →+* R')
+    (a : ι → ℤ) (G : Set (ι → ℕ)) : PowerSeries.map f (levelSeries R a G) = levelSeries R' a G := by
   ext r
   simp
 
+/-- If `G` contains `0` and every other element of `G` has nonzero level, then `0` is the only
+element of level `0`. This applies to a submonoid with a grading positive at its nonzero
+elements. -/
+theorem levelCount_zero_right {a : ι → ℤ} {G : Set (ι → ℕ)} (h0 : 0 ∈ G)
+    (ha : ∀ α ∈ G, α ≠ 0 → level a α ≠ 0) : levelCount a G 0 = 1 := by
+  rw [levelCount_def, Nat.card_eq_one_iff_exists]
+  refine ⟨⟨0, h0, by simp⟩, fun α => Subtype.ext (by_contra fun h => ?_)⟩
+  exact ha α α.property.1 h α.property.2
+
 end Defs
 
-/-! ### Positive gradings -/
+/-! ### Translation by a vector of nonpositive level -/
 
-section Positive
+section Translation
 
-variable {ι : Type*} [Fintype ι] {a : ι → ℤ} {S : AddSubmonoid (ι → ℕ)}
+variable {ι : Type*} [Fintype ι] {a : ι → ℤ} {G : Set (ι → ℕ)} {α : ι → ℕ}
 
-/-- Under a positive grading, `0` is the only element of level `0`. -/
-theorem levelCount_zero_right (ha : ∀ α ∈ S, α ≠ 0 → 0 < level a α) : levelCount a S 0 = 1 := by
-  rw [levelCount_def, Nat.card_eq_one_iff_exists]
-  refine ⟨⟨0, zero_mem S, by simp⟩, fun α => Subtype.ext (by_contra fun h => ?_)⟩
-  exact (ha α α.property.1 h).ne' α.property.2
+/-- If translation by a nonzero vector of level `0` preserves `G`, then every level set of `G` is
+empty or infinite, so `G` has level series `0`. -/
+theorem levelSeries_eq_zero_of_add_mem (R : Type*) [Semiring R] (hα0 : α ≠ 0) (hα : level a α = 0)
+    (hadd : ∀ γ ∈ G, α + γ ∈ G) : levelSeries R a G = 0 := by
+  ext r
+  rw [coeff_levelSeries, map_zero, levelCount_def]
+  rcases isEmpty_or_nonempty {γ // γ ∈ G ∧ level a γ = r} with h | ⟨γ, hγ, hγr⟩
+  · simp
+  have hmem (k : ℕ) : k • α + γ ∈ G ∧ level a (k • α + γ) = r := by
+    have h : Set.MapsTo (α + ·) G G := hadd
+    exact ⟨by simpa only [add_left_iterate] using h.iterate k hγ,
+      by rw [map_add, map_nsmul, hα, smul_zero, zero_add, hγr]⟩
+  have : Infinite {γ // γ ∈ G ∧ level a γ = r} :=
+    .of_injective (fun k => ⟨k • α + γ, hmem k⟩) fun k l hkl => by
+      obtain ⟨i, hi⟩ := Function.ne_iff.1 hα0
+      rw [Pi.zero_apply] at hi
+      simpa [hi] using congrFun (congrArg Subtype.val hkl) i
+  simp
 
-end Positive
+/-- If translation by a vector of level `-m ≤ 0` preserves `G`, then the numbers of elements of `G`
+of the levels `s, s + m, s + 2m, …` are eventually constant. -/
+theorem exists_levelCount_add_mul_eq (hadd : ∀ γ ∈ G, α + γ ∈ G) {m : ℕ} (hα : level a α = -m)
+    (s : ℕ) :
+    ∃ N, ∀ k ≥ N, levelCount a G (s + (k + 1) * m) = levelCount a G (s + k * m) := by
+  let T (k : ℕ) : Set (ι → ℕ) := {γ | γ ∈ G ∧ level a γ = (s + k * m : ℕ)}
+  have hT (k : ℕ) : levelCount a G (s + k * m) = (T k).ncard := by
+    rw [levelCount_def, ← Nat.card_coe_set_eq, Set.coe_ofPred]
+  have hsub (k : ℕ) : (α + ·) '' T (k + 1) ⊆ T k := by
+    rintro _ ⟨γ, ⟨hγ, hγr⟩, rfl⟩
+    exact ⟨hadd γ hγ, by rw [map_add, hα, hγr]; push_cast; ring⟩
+  have hinj : (α + · : (ι → ℕ) → ι → ℕ).Injective := add_right_injective α
+  simp only [hT]
+  by_cases h : ∃ k₀, (T k₀).Finite
+  · -- From the first finite level on, the numbers decrease.
+    obtain ⟨k₀, hk₀⟩ := h
+    have hfin (j : ℕ) : (T (k₀ + j)).Finite := by
+      induction j with
+      | zero => exact hk₀
+      | succ j ih => exact (ih.subset (hsub _)).of_finite_image hinj.injOn
+    have hanti : Antitone fun j => (T (k₀ + j)).ncard := antitone_nat_of_succ_le fun j => by
+      rw [← Set.ncard_image_of_injective _ hinj]
+      exact Set.ncard_le_ncard (hsub _) (hfin j)
+    obtain ⟨n, hn⟩ := WellFoundedLT.antitone_chain_condition hanti
+    refine ⟨k₀ + n, fun k hk => ?_⟩
+    obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hk
+    have h₁ := hn (n + j) (by lia)
+    have h₂ := hn (n + j + 1) (by lia)
+    simpa [add_assoc] using h₂.symm.trans h₁
+  · push Not at h
+    exact ⟨0, fun k _ => by rw [(h k).ncard, (h (k + 1)).ncard]⟩
+
+/-- If translation by a nonzero vector of level at most `0` preserves `G`, then the level series of
+`G` is rational, where levels with infinitely many elements count as `0`. -/
+theorem isRational_levelSeries_of_add_mem (R : Type*) [CommRing R] (hα0 : α ≠ 0)
+    (hα : level a α ≤ 0) (hadd : ∀ γ ∈ G, α + γ ∈ G) : (levelSeries R a G).IsRational := by
+  obtain ⟨m, hm⟩ := Int.exists_eq_neg_ofNat hα
+  obtain rfl | hm0 := m.eq_zero_or_pos
+  · simp [levelSeries_eq_zero_of_add_mem R hα0 (by simpa using hm) hadd]
+  choose N hN using exists_levelCount_add_mul_eq hadd hm
+  let B := (range m).sup N
+  obtain ⟨P, -, hP⟩ := PowerSeries.exists_degree_lt_coe_eq (d₀ := (B + 1) * m)
+    (levelSeries R a G * (1 - PowerSeries.X ^ m)) fun r hr => by
+      have hmr : m ≤ r := (Nat.le_mul_of_pos_left m B.succ_pos).trans hr
+      have hk : B + 1 ≤ r / m := (Nat.le_div_iff_mul_le hm0).2 hr
+      have hr' : r = r % m + (r / m - 1 + 1) * m := by
+        rw [Nat.sub_add_cancel (by lia), mul_comm, Nat.mod_add_div]
+      have hrm : r - m = r % m + (r / m - 1) * m := by
+        rw [Nat.sub_eq_iff_eq_add hmr]
+        linarith
+      have := hN (r % m) (r / m - 1) ((le_sup (mem_range.2 (r.mod_lt hm0))).trans (by lia))
+      rw [← hr', ← hrm] at this
+      rw [mul_sub, mul_one, map_sub, PowerSeries.coeff_mul_X_pow', ite_eq_left hmr]
+      simp [this]
+  exact PowerSeries.isRational_def.2 ⟨P, 1 - X ^ m, by simp [coeff_X_pow, hm0.ne], by simp [hP]⟩
+
+end Translation
 
 /-! ### Specialization of generating functions -/
 
 section Specialization
 
-variable {R σ : Type*} [CommRing R] (L : (σ →₀ ℕ) →+ ℤ)
-
-/-- The sums of the coefficients of `F` over the exponents of level `r`. -/
-private noncomputable def levelSum (F : MvPowerSeries σ R) (r : ℤ) : R :=
-  ∑ᶠ d, if L d = r then MvPowerSeries.coeff d F else 0
-
-/-- The condition that `F` has finitely many exponents below each level. -/
-private def FiniteBelow (F : MvPowerSeries σ R) : Prop :=
-  ∀ r : ℤ, {d | MvPowerSeries.coeff d F ≠ 0 ∧ L d ≤ r}.Finite
-
-variable {L} {F : MvPowerSeries σ R} {β : σ →₀ ℕ}
-
-private theorem FiniteBelow.finite_support (hF : FiniteBelow L F) (r : ℤ) :
-    (support fun d => if L d = r then MvPowerSeries.coeff d F else 0).Finite :=
-  (hF r).subset fun d hd => by
-    simp only [mem_support, ne_eq, ite_eq_right_iff, not_forall] at hd
-    exact ⟨hd.2, hd.1.le⟩
-
-private theorem FiniteBelow.mul_monomial (hF : FiniteBelow L F) :
-    FiniteBelow L (F * MvPowerSeries.monomial β 1) := fun r =>
-  ((hF (r - L β)).image (· + β)).subset fun d ⟨hd, hdr⟩ => by
-    rw [MvPowerSeries.coeff_mul_monomial, ne_eq, ite_eq_right_iff, not_forall, mul_one] at hd
-    obtain ⟨hβ, hd⟩ := hd
-    obtain ⟨e, rfl⟩ := exists_add_of_le hβ
-    rw [add_tsub_cancel_left] at hd
-    rw [map_add] at hdr
-    exact ⟨e, ⟨hd, by lia⟩, add_comm _ _⟩
-
-private theorem FiniteBelow.mul_one_sub_monomial (hF : FiniteBelow L F) :
-    FiniteBelow L (F * (1 - MvPowerSeries.monomial β 1)) := fun r =>
-  ((hF r).union (hF.mul_monomial (β := β) r)).subset fun d ⟨hd, hdr⟩ => by
-    by_contra h
-    simp only [Set.mem_union, Set.mem_ofPred_eq, hdr, and_true, not_or, not_not] at h
-    exact hd (by rw [mul_sub, mul_one, map_sub, h.1, h.2, sub_zero])
-
-/-- If `L β > 0`, then every exponent of `F` is the sum of an exponent of `F (1 - x^β)` and a
-multiple of `β`. -/
-private theorem FiniteBelow.of_mul_one_sub_monomial (hβ : 0 < L β)
-    (h : FiniteBelow L (F * (1 - MvPowerSeries.monomial β 1))) : FiniteBelow L F := by
+/-- The level sums of the generating function of `G` count the elements of `G`. No finiteness is
+needed: both sides are `0` at a level with infinitely many elements. -/
+theorem levelSum_genFun (R : Type*) [Semiring R] {ι : Type*} [Fintype ι] (a : ι → ℤ)
+    (G : Set (ι → ℕ)) (r : ℕ) :
+    (MvPowerSeries.genFun R G).levelSum (Finsupp.weight a) r = levelCount a G r := by
   classical
-  have hβ0 : β ≠ 0 := by
-    rintro rfl
-    simp at hβ
-  let g : MvPowerSeries σ R := fun u => if u ∈ AddSubmonoid.multiples β then 1 else 0
-  have hg (u) : MvPowerSeries.coeff u g = if u ∈ AddSubmonoid.multiples β then 1 else 0 :=
-    MvPowerSeries.coeff_apply _ _
-  have hF : F * (1 - MvPowerSeries.monomial β 1) * g = F := by
-    rw [mul_assoc, mul_comm _ g, (MvPowerSeries.mul_one_sub_monomial_eq_one_iff hβ0).2 hg, mul_one]
-  intro r
-  refine ((h r).biUnion fun e _ => ((Set.finite_Iic (r - L e).toNat).image
-    fun k => e + k • β)).subset fun d ⟨hd, hdr⟩ => ?_
-  rw [← hF, MvPowerSeries.coeff_mul] at hd
-  obtain ⟨⟨e, u⟩, heu, hne⟩ := exists_ne_zero_of_sum_ne_zero hd
-  obtain rfl := mem_antidiagonal.1 heu
-  have hu : u ∈ AddSubmonoid.multiples β := by
-    by_contra hu
-    simp [hg, hu] at hne
-  obtain ⟨k, rfl⟩ := (AddSubmonoid.mem_multiples_iff _ _).1 hu
-  have he := left_ne_zero_of_mul hne
-  rw [map_add, map_nsmul, nsmul_eq_mul] at hdr
-  have : (k : ℤ) ≤ k * L β := le_mul_of_one_le_right (by lia) hβ
-  exact Set.mem_biUnion (x := e) ⟨he, by lia⟩ ⟨k, by simp only [Set.mem_Iic]; lia, rfl⟩
+  rw [MvPowerSeries.levelSum_def, ← finsum_comp_equiv Finsupp.equivFunOnFinite.symm, levelCount_def,
+    ← Set.coe_ofPred, Nat.card_coe_set_eq, ← nsmul_one (A := R), ← Set.finsum_mem_const]
+  exact finsum_congr fun α => by
+    by_cases hα : α ∈ G <;> simp [MvPowerSeries.coeff_genFun, weight_eq_level, finsum_eq_if, hα]
 
-private theorem levelSum_mul_monomial (F : MvPowerSeries σ R) (r : ℤ) :
-    levelSum L (F * MvPowerSeries.monomial β 1) r = levelSum L F (r - L β) := by
-  have hsupp : (support fun d => if L d = r then
-      MvPowerSeries.coeff d (F * MvPowerSeries.monomial β 1) else 0) ⊆ Set.range (· + β) := by
-    intro d hd
-    by_cases hβd : β ≤ d
-    · exact ⟨d - β, tsub_add_cancel_of_le hβd⟩
-    · simp [MvPowerSeries.coeff_mul_monomial, hβd] at hd
-  rw [levelSum, levelSum, ← finsum_mem_univ, ← finsum_mem_inter_support, Set.univ_inter,
-    ← Set.inter_eq_self_of_subset_right hsupp, finsum_mem_inter_support,
-    finsum_mem_range (add_left_injective β)]
-  exact finsum_congr fun e => by
-    simp [MvPowerSeries.coeff_add_mul_monomial, eq_sub_iff_add_eq]
-
-/-- Multiplication by `1 - x^β` multiplies the series of the level sums by `1 - λ^(L β)`, up to a
-polynomial: the exponents `d` of `F` with `L d < 0 ≤ L (d + β)` contribute to finitely many
-coefficients. -/
-private theorem FiniteBelow.exists_mk_levelSum_mul_one_sub_monomial (hF : FiniteBelow L F)
-    (hβ : 0 ≤ L β) :
-    ∃ Q : R[X], (PowerSeries.mk fun r : ℕ => levelSum L F r) * (1 - PowerSeries.X ^ (L β).toNat) =
-      (PowerSeries.mk fun r : ℕ =>
-        levelSum L (F * (1 - MvPowerSeries.monomial β 1)) r) + (Q : PowerSeries R) := by
-  have hsub (r : ℤ) : levelSum L (F * (1 - MvPowerSeries.monomial β 1)) r =
-      levelSum L F r - levelSum L F (r - L β) := by
-    rw [← levelSum_mul_monomial, levelSum, levelSum, levelSum,
-      ← finsum_sub_distrib (hF.finite_support r) (hF.mul_monomial.finite_support r)]
-    exact finsum_congr fun d => by split_ifs <;> simp [mul_sub]
-  obtain ⟨Q, -, hQ⟩ := PowerSeries.exists_degree_lt_coe_eq (d₀ := (L β).toNat)
-    ((PowerSeries.mk fun r : ℕ => levelSum L F r) * (1 - PowerSeries.X ^ (L β).toNat) -
-      PowerSeries.mk fun r : ℕ => levelSum L (F * (1 - MvPowerSeries.monomial β 1)) r)
-    fun r hr => by
-      have hrβ : ((r - (L β).toNat : ℕ) : ℤ) = r - L β := by lia
-      rw [mul_sub, mul_one, map_sub, map_sub, PowerSeries.coeff_mul_X_pow', ite_eq_left hr]
-      simp only [PowerSeries.coeff_mk, hsub, hrβ, sub_self]
-  exact ⟨Q, by rw [hQ, add_sub_cancel]⟩
-
-private theorem coe_prod_one_sub_X_pow {κ : Type*} (C : Finset κ) (n : κ → ℕ) :
-    ((∏ k ∈ C, (1 - X ^ n k) : R[X]) : PowerSeries R) = ∏ k ∈ C, (1 - PowerSeries.X ^ n k) := by
-  rw [← Polynomial.coeToPowerSeries.ringHom_apply]
-  simp
-
-/-- If `F ∏ₖ (1 - x^(βₖ))` is a polynomial and all `βₖ` have positive level, then `F` has finitely
-many exponents below each level, and the series of its level sums multiplied by
-`∏ₖ (1 - λ^(L βₖ))` is a polynomial. -/
-private theorem finiteBelow_and_exists_mk_levelSum_mul_prod_eq_coe {κ : Type*} (C : Finset κ)
-    {β : κ → σ →₀ ℕ} (hβ : ∀ k ∈ C, 0 < L (β k)) {P : MvPolynomial σ R}
-    (h : F * ∏ k ∈ C, (1 - MvPowerSeries.monomial (β k) 1) = P) :
-    FiniteBelow L F ∧ ∃ Q : R[X], (PowerSeries.mk fun r : ℕ => levelSum L F r) *
-      ∏ k ∈ C, (1 - PowerSeries.X ^ (L (β k)).toNat) = Q := by
-  classical
-  induction C using Finset.induction_on generalizing F with
-  | empty =>
-    rw [prod_empty, mul_one] at h
-    subst h
-    have hmem {d} (hd : MvPowerSeries.coeff d (P : MvPowerSeries σ R) ≠ 0) : d ∈ P.support := by
-      rwa [MvPolynomial.coeff_coe, ← MvPolynomial.mem_support_iff] at hd
-    refine ⟨fun r => P.support.finite_toSet.subset fun d hd => hmem hd.1, ?_⟩
-    obtain ⟨Q, -, hQ⟩ := PowerSeries.exists_degree_lt_coe_eq
-      (PowerSeries.mk fun r : ℕ => levelSum L (P : MvPowerSeries σ R) r)
-      (d₀ := P.support.sup (fun d => (L d).toNat) + 1) fun r hr => by
-        rw [PowerSeries.coeff_mk, levelSum]
-        refine finsum_eq_zero_of_forall_eq_zero fun d => ?_
-        rw [ite_eq_right_iff]
-        refine fun hdr => by_contra fun hd => ?_
-        have := le_sup (f := fun d => (L d).toNat) (hmem hd)
-        lia
-    exact ⟨Q, by rw [prod_empty, mul_one, hQ]⟩
-  | insert k C hk ih =>
-    rw [forall_mem_insert] at hβ
-    rw [prod_insert hk, ← mul_assoc] at h
-    obtain ⟨hfin, Q, hQ⟩ := ih hβ.2 h
-    have hF := hfin.of_mul_one_sub_monomial hβ.1
-    obtain ⟨Q', hQ'⟩ := hF.exists_mk_levelSum_mul_one_sub_monomial hβ.1.le
-    refine ⟨hF, Q + Q' * ∏ k ∈ C, (1 - X ^ (L (β k)).toNat), ?_⟩
-    rw [prod_insert hk, ← mul_assoc, hQ', add_mul, hQ]
-    rw [Polynomial.coe_add, Polynomial.coe_mul, coe_prod_one_sub_X_pow]
-
-/-- The level sums of the generating function of `G` count its elements. -/
-private theorem FiniteBelow.levelSum_genFun {ι : Type*} [Fintype ι] {a : ι → ℤ} {G : Set (ι → ℕ)}
-    (hG : FiniteBelow ((level a).comp (FunLike.coeAddMonoidHom (ι →₀ ℕ)))
-      (MvPowerSeries.genFun R G)) (r : ℕ) :
-    levelSum ((level a).comp (FunLike.coeAddMonoidHom (ι →₀ ℕ))) (MvPowerSeries.genFun R G) r =
-      levelCount a G r := by
-  classical
-  nontriviality R
-  have hfin := hG.finite_support r
-  have hmem (d : ι →₀ ℕ) : d ∈ hfin.toFinset ↔ ⇑d ∈ G ∧ level a d = r := by
-    simp [MvPowerSeries.coeff_genFun, and_comm]
-  rw [levelSum, finsum_eq_sum _ hfin, levelCount_def,
-    Nat.subtype_card (hfin.toFinset.map Finsupp.equivFunOnFinite.toEmbedding), card_map,
-    card_eq_sum_ones, Nat.cast_sum]
-  · refine sum_congr rfl fun d hd => ?_
-    have := (hmem d).1 hd
-    simp [MvPowerSeries.coeff_genFun, this.1, this.2]
-  · intro α
-    rw [mem_map_equiv, hmem, Finsupp.coe_equivFunOnFinite_symm]
+variable {R : Type*} [CommRing R]
 
 /-- Suppose that the generating function of a set `G` of vectors of natural numbers, over a
 nontrivial ring, multiplied by `∏ₖ (1 - x^(βₖ))` is a polynomial, for a finite family of vectors
@@ -297,11 +245,13 @@ theorem finite_setOf_level_le_of_genFun_mul_prod_eq_coe [Nontrivial R] {ι κ : 
       ∏ k ∈ C, (1 - MvPowerSeries.monomial (Finsupp.equivFunOnFinite.symm (β k)) 1) = P) (r : ℤ) :
     {α | α ∈ G ∧ level a α ≤ r}.Finite := by
   classical
-  have hfin := (finiteBelow_and_exists_mk_levelSum_mul_prod_eq_coe
-    (L := (level a).comp (FunLike.coeAddMonoidHom (ι →₀ ℕ))) C (by simpa using hβ) h).1 r
+  have hfin := MvPowerSeries.hasFiniteSublevels_def.1
+    ((MvPowerSeries.hasFiniteSublevels_mul_prod_one_sub_monomial_iff
+      (L := Finsupp.weight a) (by simpa [weight_eq_level] using hβ)).1
+      (h ▸ MvPowerSeries.hasFiniteSublevels_coe P)) r
   refine (hfin.image Finsupp.equivFunOnFinite).subset fun α hα =>
     ⟨Finsupp.equivFunOnFinite.symm α, ?_, Equiv.apply_symm_apply _ _⟩
-  simpa [MvPowerSeries.coeff_genFun] using hα
+  simpa [MvPowerSeries.coeff_genFun, weight_eq_level] using hα
 
 /-- **Specialization of a generating function to levels**: if the generating function of a set `G`
 of vectors of natural numbers multiplied by `∏ₖ (1 - x^(βₖ))`, for a finite family of vectors `βₖ`,
@@ -316,21 +266,12 @@ theorem exists_levelSeries_mul_prod_eq_coe {ι κ : Type*} [Fintype ι] (a : ι 
       ∏ k ∈ C, (1 - MvPowerSeries.monomial (Finsupp.equivFunOnFinite.symm (β k)) 1) = P) :
     ∃ Q : R[X], levelSeries R a G *
       ((∏ k ∈ C, (1 - X ^ (level a (β k)).toNat) : R[X]) : PowerSeries R) = Q := by
-  classical
-  by_cases hβ : ∀ k ∈ C, 0 < level a (β k)
-  · obtain ⟨hfin, Q, hQ⟩ := finiteBelow_and_exists_mk_levelSum_mul_prod_eq_coe
-      (L := (level a).comp (FunLike.coeAddMonoidHom (ι →₀ ℕ))) C (by simpa using hβ) h
-    have hG : levelSeries R a G = PowerSeries.mk fun r : ℕ =>
-        levelSum ((level a).comp (FunLike.coeAddMonoidHom (ι →₀ ℕ)))
-          (MvPowerSeries.genFun R G) r := by
-      ext r
-      rw [coeff_levelSeries, PowerSeries.coeff_mk, hfin.levelSum_genFun]
-    refine ⟨Q, ?_⟩
-    rw [hG, ← hQ, coe_prod_one_sub_X_pow]
-    simp
-  · push Not at hβ
-    obtain ⟨k, hk, hk0⟩ := hβ
-    exact ⟨0, by rw [prod_eq_zero hk (by simp [Int.toNat_of_nonpos hk0])]; simp⟩
+  obtain ⟨Q, hQ⟩ := MvPowerSeries.exists_mk_levelSum_mul_prod_eq_coe (Finsupp.weight a) h
+  have hG : levelSeries R a G = PowerSeries.mk fun r : ℕ =>
+      (MvPowerSeries.genFun R G).levelSum (Finsupp.weight a) r := by
+    ext r
+    rw [coeff_levelSeries, PowerSeries.coeff_mk, levelSum_genFun]
+  exact ⟨Q, by simpa [hG, weight_eq_level] using hQ⟩
 
 end Specialization
 
