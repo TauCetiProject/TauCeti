@@ -26,18 +26,6 @@ open _root_.AlgebraicGeometry
 
 universe u
 
-/-- Two morphisms to an fppf separated presheaf, for instance to an algebraic space, agree if they
-agree on an étale atlas. -/
-theorem EtaleAtlas.hom_ext {F G : SchemePresheaf.{u}} {U : Scheme.{u}} {a : yoneda.obj U ⟶ F}
-    (ha : EtaleAtlas a) (hG : Presieve.IsSeparated Scheme.fppfTopology G) {f g : F ⟶ G}
-    (h : a ≫ f = a ≫ g) : f = g := by
-  have := ha.isLocallySurjective
-  ext T x
-  refine (hG _ (Presheaf.imageSieve_mem Scheme.fppfTopology a x)).ext fun V t ⟨y, hy⟩ ↦ ?_
-  have key (k : F ⟶ G) : G.map t.op (k.app T x) = (a ≫ k).app (.op V) y := by
-    rw [NatTrans.comp_app_apply, hy, NatTrans.naturality_apply]
-  exact (key f).trans ((congrArg (fun k : yoneda.obj U ⟶ G ↦ k.app (.op V) y) h).trans (key g).symm)
-
 /-- The category of algebraic spaces over `Scheme.{u}` is locally `u`-small. -/
 instance AlgSpace.locallySmall : LocallySmall.{u} AlgSpace.{u} where
   hom_small F G := by

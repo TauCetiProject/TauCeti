@@ -41,7 +41,9 @@ The construction follows that of Mathlib's affine étale site of a scheme.
   small.
 * `TauCeti.AlgebraicGeometry.Spaces.AlgSpace.smallEtaleAffineTopology`: the étale topology on it.
 * `TauCeti.AlgebraicGeometry.Spaces.AlgSpace.smallEtaleAffineSheafEquiv`: the equivalence of
-  categories of sheaves.
+  categories of sheaves, and
+  `TauCeti.AlgebraicGeometry.Spaces.AlgSpace.smallEtaleAffineSheafEquivFunctorIso`: the extension of
+  a sheaf from affine schemes restricts to it.
 
 ## References
 
@@ -240,6 +242,25 @@ theorem smallEtaleAffineSheafEquiv_inverse :
     (smallEtaleAffineSheafEquiv F A).inverse = (toSmallEtale F).sheafPushforwardContinuous A
       (smallEtaleAffineTopology F) (smallEtaleTopology F) :=
   (rfl)
+
+variable {F A} in
+/-- The extension of a sheaf `G` from the affine schemes étale over `F` to the small étale site of
+`F` restricts to `G`. -/
+noncomputable def smallEtaleAffineSheafEquivFunctorIso
+    (G : Sheaf (smallEtaleAffineTopology F) A) :
+    (toSmallEtale F).op ⋙ ((smallEtaleAffineSheafEquiv F A).functor.obj G).obj ≅ G.obj :=
+  (sheafToPresheaf _ _).mapIso ((smallEtaleAffineSheafEquiv F A).unitIso.symm.app G)
+
+variable {F A} in
+/-- The isomorphism `smallEtaleAffineSheafEquivFunctorIso` is natural: the extension of a morphism
+of sheaves `φ` to the small étale site of `F` restricts to `φ`. -/
+@[reassoc]
+theorem smallEtaleAffineSheafEquivFunctorIso_hom_naturality
+    {G G' : Sheaf (smallEtaleAffineTopology F) A} (φ : G ⟶ G') :
+    Functor.whiskerLeft (toSmallEtale F).op ((smallEtaleAffineSheafEquiv F A).functor.map φ).hom ≫
+        (smallEtaleAffineSheafEquivFunctorIso G').hom =
+      (smallEtaleAffineSheafEquivFunctorIso G).hom ≫ φ.hom :=
+  congr($((smallEtaleAffineSheafEquiv F A).unitIso.inv.naturality φ).hom)
 
 end Sheaves
 

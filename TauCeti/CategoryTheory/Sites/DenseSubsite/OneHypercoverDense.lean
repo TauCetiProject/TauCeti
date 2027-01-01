@@ -5,8 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
+public import Mathlib.CategoryTheory.Sites.DenseSubsite.InducedTopology
 public import Mathlib.CategoryTheory.Sites.DenseSubsite.OneHypercoverDense
 public import TauCeti.CategoryTheory.Sites.CofinalSmallCovers
+
+import Mathlib.CategoryTheory.Limits.Constructions.LimitsOfProductsAndEqualizers
+import Mathlib.CategoryTheory.ObjectProperty.LimitsClosure
+import TauCeti.CategoryTheory.Sites.Sieves.Basic
 
 /-!
 # Small covers by a cover-dense subsite
@@ -23,12 +29,19 @@ are indexed by large types. If `K` has cofinal `w`-small covers, they can be ref
 ones: the members of a cofinal `w`-small family that factor through the image of `G` already
 cover.
 
+A subsite given by small covering families need not have finite limits. If the ambient site has
+finite limits, such a subsite can be replaced by its closure under finite limits, which is still
+essentially small.
+
 ## Main declarations
 
 * `CategoryTheory.Functor.IsCoverDense.exists_ofArrows_mem`: every object of `D` has a `w`-small
   covering family by objects in the image of `G`.
 * `CategoryTheory.Functor.isOneHypercoverDense_of_hasCofinalSmallCovers`: a fully faithful dense
   subsite of a site with pullbacks and cofinal `w`-small covers is `1`-hypercover dense for `w`.
+* `CategoryTheory.Functor.exists_isOneHypercoverDense_ι`: a site with finite limits whose objects
+  have `w`-small covering families by objects of an essentially `w`-small category has a
+  `1`-hypercover dense, essentially `w`-small full subcategory that is closed under finite limits.
 -/
 
 public section
@@ -67,5 +80,38 @@ theorem isOneHypercoverDense_of_hasCofinalSmallCovers [G.IsDenseSubsite J K] [Ha
     [G.Full] [G.Faithful] [K.HasCofinalSmallCovers.{w}] : G.IsOneHypercoverDense.{w} J K :=
   have := IsDenseSubsite.isCoverDense J K G
   .of_hasPullbacks (IsCoverDense.exists_ofArrows_mem.{w} G K)
+
+/-- **Small dense subsites with finite limits.** Let `D` be locally `w`-small with finite limits,
+and let `G : C ⥤ D` be a functor from an essentially `w`-small category such that every object of
+`D` has a `w`-small covering family by objects in the image of `G`. Then `D` has an essentially
+`w`-small full subcategory with finite limits, preserved by the inclusion into `D`, which is
+cover-dense and, for the induced topology, `1`-hypercover dense for `w`. The proof takes the closure
+of the image of `G` under finite limits. -/
+theorem exists_isOneHypercoverDense_ι [EssentiallySmall.{w} C] [LocallySmall.{w} D]
+    [HasFiniteLimits D]
+    (hG : ∀ X : D, ∃ (ι : Type w) (U : ι → C) (f : ∀ i, G.obj (U i) ⟶ X),
+      Sieve.ofArrows _ f ∈ K X) :
+    ∃ (Q : ObjectProperty D) (_ : EssentiallySmall.{w} Q.FullSubcategory)
+      (_ : HasFiniteLimits Q.FullSubcategory) (_ : PreservesFiniteLimits Q.ι)
+      (_ : Q.ι.IsCoverDense K),
+      Q.ι.IsOneHypercoverDense.{w} (Q.ι.inducedTopology K) K := by
+  let Q := (G.essImage ⊔ .singleton (⊤_ D)).limitClosure WalkingCospan
+  have hle : G.essImage ⊔ .singleton (⊤_ D) ≤ Q := ObjectProperty.le_limitsClosure _ _
+  have hcover (X : D) : ∃ (ι : Type w) (U : ι → Q.FullSubcategory) (f : ∀ i, Q.ι.obj (U i) ⟶ X),
+      Sieve.ofArrows _ f ∈ K X :=
+    have ⟨ι, U, f, hf⟩ := hG X
+    ⟨ι, fun i ↦ ⟨G.obj (U i), hle _ (.inl (G.obj_mem_essImage _))⟩, f, hf⟩
+  have hdense : Q.ι.IsCoverDense K := ⟨fun X ↦
+    have ⟨_, _, f, hf⟩ := hcover X
+    K.superset_covering ((Sieve.ofArrows_le_iff).2 fun i ↦ Presieve.in_coverByImage _ (f i)) hf⟩
+  let T : Q.FullSubcategory := ⟨⊤_ D, hle _ (.inr (by simp))⟩
+  have hT : IsTerminal T := .isTerminalOfObj Q.ι _ terminalIsTerminal
+  have := hT.hasTerminal
+  have : PreservesLimit (Functor.empty.{0} Q.FullSubcategory) Q.ι :=
+    preservesTerminal_of_iso _ (Q.ι.mapIso (terminalIsTerminal.uniqueUpToIso hT))
+  have := preservesLimitsOfShape_pempty_of_preservesTerminal Q.ι
+  exact ⟨Q, inferInstance, hasFiniteLimits_of_hasTerminal_and_pullbacks,
+    preservesFiniteLimits_of_preservesTerminal_and_pullbacks _, hdense,
+    .of_hasPullbacks hcover⟩
 
 end CategoryTheory.Functor

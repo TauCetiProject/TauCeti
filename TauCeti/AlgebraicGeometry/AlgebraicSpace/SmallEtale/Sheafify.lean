@@ -23,14 +23,19 @@ Let `F` be an algebraic space over `Scheme.{u}`. Its small étale site is a larg
 affine schemes étale over `F` form an essentially `u`-small dense subsite
 (`TauCeti.AlgebraicGeometry.AlgebraicSpace.SmallEtale.AffineSite`). Therefore presheaves on the
 small étale site with values in `Type u`, `AddCommGrpCat.{u}`, `ModuleCat.{u} Λ` or
-`CommRingCat.{u}` can be sheafified, and sheaves with values in a Grothendieck abelian category form
-a Grothendieck abelian category; in particular there are enough injective abelian sheaves.
+`CommRingCat.{u}` can be sheafified. Sheaves with values in a Grothendieck abelian category in which
+presheaves on the affine étale site can be sheafified form a Grothendieck abelian category; in
+particular there are enough injective abelian sheaves. These results and their proofs follow
+Mathlib's for the small étale site of a scheme.
 
-For the same reason, every continuous functor `G` from the small étale site of `F` to a locally
-small site has an inverse image functor on sheaves, left adjoint to the direct image functor, and it
-is left exact if `G` is representably flat. For a morphism of algebraic spaces `F' ⟶ F`, the base
-change functor from the small étale site of `F` to that of `F'` is such a functor; the small étale
-sites are locally small by `Spaces.AlgSpace.locallySmall_smallEtale`.
+For the same reason, let `G` be a continuous functor from the small étale site of `F` to a locally
+small site, and `A` a category with small limits and colimits such that presheaves on the target
+with values in `A` can be sheafified. Then there is an inverse image functor along `G` on sheaves
+with values in `A`, left adjoint to the direct image functor. It is left exact if `G` is
+representably flat, small filtered colimits in `A` are exact and sheafification on the target is
+left exact. For a morphism of algebraic spaces `F' ⟶ F`, the base change functor from the small
+étale site of `F` to that of `F'` is such a functor `G`; the small étale sites are locally small by
+`Spaces.AlgSpace.locallySmall_smallEtale`.
 
 ## Main declarations
 
@@ -40,10 +45,15 @@ sites are locally small by `Spaces.AlgSpace.locallySmall_smallEtale`.
 * `TauCeti.AlgebraicGeometry.Spaces.AlgSpace.wEqualsLocallyBijective_smallEtaleTopology`: the
   morphisms inverted by sheafification are the locally bijective ones.
 * `TauCeti.AlgebraicGeometry.Spaces.AlgSpace.isGrothendieckAbelian_sheaf_smallEtaleTopology`:
-  sheaves on the small étale site form a Grothendieck abelian category.
+  sheaves on the small étale site form a Grothendieck abelian category, for coefficients in a
+  Grothendieck abelian category in which presheaves on the affine étale site can be sheafified.
 * `TauCeti.AlgebraicGeometry.Spaces.AlgSpace.isRightAdjoint_sheafPushforwardContinuous` and
   `TauCeti.AlgebraicGeometry.Spaces.AlgSpace.preservesFiniteLimits_sheafPullback`: existence and
   left exactness of inverse images along a continuous functor from the small étale site.
+
+## References
+
+* `Mathlib/AlgebraicGeometry/Sites/AffineEtale.lean`, by Christian Merten and Joël Riou
 -/
 
 public section
@@ -131,7 +141,9 @@ variable {F} {D : Type*} [Category* D] [LocallySmall.{u} D] (G : SmallEtale F �
   [HasLimitsOfSize.{u, u} A] [HasColimitsOfSize.{u, u} A]
 
 /-- **Existence of inverse images.** The direct image of sheaves along a continuous functor `G` from
-the small étale site of `F` to a locally small site has a left adjoint, `G.sheafPullback`. -/
+the small étale site of `F` to a locally small site has a left adjoint, `G.sheafPullback`, if the
+coefficient category `A` has small limits and colimits and presheaves on the target with values in
+`A` can be sheafified. -/
 instance isRightAdjoint_sheafPushforwardContinuous [HasWeakSheafify K A] :
     (G.sheafPushforwardContinuous A (smallEtaleTopology F) K).IsRightAdjoint :=
   Functor.isRightAdjoint_sheafPushforwardContinuous_of_isOneHypercoverDense.{u}
@@ -139,12 +151,14 @@ instance isRightAdjoint_sheafPushforwardContinuous [HasWeakSheafify K A] :
 
 /-- **Left exactness of inverse images.** The inverse image of sheaves along a continuous and
 representably flat functor from the small étale site of `F` to a locally small site preserves finite
-limits. -/
+limits, if the coefficient category `A` has small limits and colimits and exact small filtered
+colimits, and presheaves on the target with values in `A` have a left exact sheafification. -/
 instance preservesFiniteLimits_sheafPullback [RepresentablyFlat G] [AB5OfSize.{u, u} A]
     [HasSheafify K A] :
     PreservesFiniteLimits (G.sheafPullback A (smallEtaleTopology F) K) :=
-  Functor.preservesFiniteLimits_sheafPullback_of_isOneHypercoverDense.{u}
-    (SmallEtaleAffine.toSmallEtale F) G A (smallEtaleAffineTopology F) (smallEtaleTopology F) K
+  Functor.preservesFiniteLimits_sheafPullback_of_exists_ofArrows_mem.{u}
+    (SmallEtaleAffine.toSmallEtale F) G A (smallEtaleTopology F) K
+    SmallEtaleAffine.exists_ofArrows_mem_smallEtaleTopology
 
 end InverseImage
 
