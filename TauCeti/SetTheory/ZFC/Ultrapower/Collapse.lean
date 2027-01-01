@@ -40,8 +40,9 @@ when `U` is principal.
 
 If `U` is `κ`-complete, then `j_U` fixes every set hereditarily of cardinality below `κ`, in
 particular every ordinal below `κ`. If moreover some `f : I → κ` is constant on no set of `U`, as
-happens when `U` is nonprincipal and `κ` is its completeness, then `j_U` moves `κ`. These last
-results are stated for `I : Type u`, where the completeness of an ultrafilter is defined.
+happens when `U` is nonprincipal and `κ` is its completeness, then `j_U` moves `κ`. Here `κ` is a
+cardinal in the universe of `I`, which need not be that of the sets, so these statements compare
+cardinals and ordinals through `Cardinal.lift` and `Ordinal.lift`.
 
 ## Main declarations
 
@@ -379,76 +380,92 @@ theorem forall_embedding_apply_eq_iff :
 
 section Complete
 
-variable {I : Type u} {U : Ultrafilter I} [CountableInterFilter (U : Filter I)] {κ : Cardinal.{u}}
-  [CardinalInterFilter (U : Filter I) κ]
+variable {κ : Cardinal.{v}} [CardinalInterFilter (U : Filter I) κ]
 
 /-- If `U` is `κ`-complete and `x` has fewer than `κ` members, then the members of `j_U x` are the
 images under `j_U` of the members of `x`. -/
-theorem embedding_apply_eq_range_of_card_lt {x : ZFSet.{u}} (hx : x.card < κ) :
+theorem embedding_apply_eq_range_of_card_lt {x : ZFSet.{u}}
+    (hx : Cardinal.lift.{v} x.card < Cardinal.lift.{u} κ) :
     (U.embedding x : ZFSet.{u}) = ZFSet.range fun y : x ↦ (U.embedding y : ZFSet.{u}) := by
   ext z
   simp only [coe_embedding_apply, mem_ultrapowerMk_iff, ZFSet.mem_range]
   constructor
   · rintro ⟨f, hf, rfl⟩
-    have hJ : #(Shrink.{u} x) < κ := by
-      rwa [← Cardinal.lift_lt.{u, u + 1}, Cardinal.lift_mk_shrink'', ZFSet.cardinalMk_coe_sort,
-        Cardinal.lift_lt]
-    have hU : (⋃ y : Shrink.{u} x, {i | f i = (equivShrink x).symm y}) ∈ U :=
-      Filter.mem_of_superset hf fun i hi ↦
-        Set.mem_iUnion.2 ⟨equivShrink x ⟨f i, hi⟩, by simp⟩
-    obtain ⟨y, hy⟩ := (cardinal_iUnion_mem_iff hJ).1 hU
-    exact ⟨(equivShrink x).symm y,
-      ultrapowerMk_eq_ultrapowerMk_iff.2 (Filter.Eventually.mono hy fun _ ↦ Eq.symm)⟩
+    have hJ : Cardinal.lift.{v} #x < Cardinal.lift.{u + 1} κ := by
+      simpa [ZFSet.cardinalMk_coe_sort] using Cardinal.lift_lt.{_, u + 1}.2 hx
+    have hU : (⋃ y : x, {i | f i = y}) ∈ U :=
+      Filter.mem_of_superset hf fun i hi ↦ Set.mem_iUnion.2 ⟨⟨f i, hi⟩, rfl⟩
+    obtain ⟨y, hy⟩ := (cardinal_iUnion_mem_iff_lift hJ).1 hU
+    exact ⟨y, ultrapowerMk_eq_ultrapowerMk_iff.2 (Filter.Eventually.mono hy fun _ ↦ Eq.symm)⟩
   · rintro ⟨y, rfl⟩
     exact ⟨_, .of_forall fun _ ↦ y.property, rfl⟩
 
-/-- If `U` is `κ`-complete, then `j_U` fixes every set hereditarily of cardinality below `κ`. -/
-theorem embedding_apply_eq_of_mem_hereditarilyLT {x : ZFSet.{u}}
-    (hx : x ∈ ZFSet.hereditarilyLT κ) : (U.embedding x : ZFSet.{u}) = x := by
+/-- If `U` is `κ`-complete and `μ ≤ κ`, then `j_U` fixes every set hereditarily of cardinality below
+`μ`. -/
+theorem embedding_apply_eq_of_mem_hereditarilyLT {μ : Cardinal.{u}}
+    (hμ : Cardinal.lift.{v} μ ≤ Cardinal.lift.{u} κ) {x : ZFSet.{u}}
+    (hx : x ∈ ZFSet.hereditarilyLT μ) : (U.embedding x : ZFSet.{u}) = x := by
   induction x using ZFSet.inductionOn with
   | _ x ih =>
-    rw [embedding_apply_eq_range_of_card_lt (ZFSet.card_lt_of_mem_hereditarilyLT hx)]
+    rw [embedding_apply_eq_range_of_card_lt (κ := κ)
+      ((Cardinal.lift_lt.2 (ZFSet.card_lt_of_mem_hereditarilyLT hx)).trans_le hμ)]
     ext z
     simp only [ZFSet.mem_range, Subtype.exists]
     have h (y : ZFSet.{u}) (hy : y ∈ x) : (U.embedding y : ZFSet.{u}) = y :=
-      ih y hy ((ZFSet.isTransitive_hereditarilyLT κ).mem_trans hy hx)
+      ih y hy ((ZFSet.isTransitive_hereditarilyLT μ).mem_trans hy hx)
     grind
 
 /-- If `U` is `κ`-complete, then `j_U` fixes every ordinal below `κ`. -/
-theorem embedding_toZFSet_of_lt_ord {a : Ordinal.{u}} (ha : a < κ.ord) :
-    (U.embedding a.toZFSet : ZFSet.{u}) = a.toZFSet :=
-  embedding_apply_eq_of_mem_hereditarilyLT (ZFSet.toZFSet_mem_hereditarilyLT_iff.2 ha)
+theorem embedding_toZFSet_of_lt_ord {a : Ordinal.{u}}
+    (ha : Ordinal.lift.{v} a < Ordinal.lift.{u} κ.ord) :
+    (U.embedding a.toZFSet : ZFSet.{u}) = a.toZFSet := by
+  rw [Cardinal.lift_ord, Cardinal.lt_ord, ← Ordinal.lift_card] at ha
+  refine embedding_apply_eq_of_mem_hereditarilyLT (κ := κ) (μ := Order.succ a.card) ?_
+    (ZFSet.toZFSet_mem_hereditarilyLT_iff.2 (Cardinal.lt_ord.2 (Order.lt_succ _)))
+  rw [Cardinal.lift_succ]
+  exact Order.succ_le_of_lt ha
 
-/-- If `U` is `κ`-complete and `f : I → κ` is constant on no set of `U`, then the ordinal
-represented by `f` is at least `κ`. -/
-theorem ord_le_rank_ultrapowerMk {f : I → κ.ord.ToType} (hf : ∀ a, U.map f ≠ pure a) :
-    κ.ord ≤ (U.ultrapowerMk fun i ↦ (f i : Ordinal.{u}).toZFSet).rank := by
+/-- If `U` is `κ`-complete and the ordinal-valued function `f` is constant on no set of `U`, then
+the ordinal represented by `f` is at least `κ`. -/
+theorem ord_le_rank_ultrapowerMk {f : I → Ordinal.{u}} (hf : ∀ a, U.map f ≠ pure a) :
+    Ordinal.lift.{u} κ.ord ≤ Ordinal.lift.{v} (U.ultrapowerMk fun i ↦ (f i).toZFSet).rank := by
   by_contra! hlt
-  have hord : (U.ultrapowerMk fun i ↦ (f i : Ordinal.{u}).toZFSet).IsOrdinal := by
+  have hord : (U.ultrapowerMk fun i ↦ (f i).toZFSet).IsOrdinal := by
     simp [ZFSet.isOrdinal_toZFSet]
   have h := (embedding_toZFSet_of_lt_ord (U := U) hlt).trans hord.toZFSet_rank_eq
   rw [coe_embedding_apply, ultrapowerMk_eq_ultrapowerMk_iff] at h
-  refine hf (Ordinal.ToType.mk ⟨_, hlt⟩) (map_eq_pure_iff.2 ?_)
-  refine h.mono fun i hi ↦ ?_
-  have := Ordinal.toZFSet_injective hi
-  simp [this]
+  exact hf _ (map_eq_pure_iff.2 (h.mono fun _ hi ↦ (Ordinal.toZFSet_injective hi).symm))
 
-/-- If `U` is `κ`-complete and some `f : I → κ` is constant on no set of `U`, then `j_U` moves `κ`:
-the ordinal `j_U κ` is greater than `κ`. -/
-theorem ord_lt_rank_embedding {f : I → κ.ord.ToType} (hf : ∀ a, U.map f ≠ pure a) :
-    κ.ord < (U.embedding κ.ord.toZFSet : ZFSet.{u}).rank := by
-  refine (ord_le_rank_ultrapowerMk hf).trans_lt (ZFSet.rank_lt_of_mem ?_)
+/-- If `U` is `κ`-complete and some ordinal-valued function with values below `b` is constant on no
+set of `U`, then the ordinal `j_U b` is greater than `κ`. For `b = κ` this says that `j_U` moves
+`κ`. -/
+theorem ord_lt_rank_embedding {f : I → Ordinal.{u}} (hf : ∀ a, U.map f ≠ pure a)
+    {b : Ordinal.{u}} (hb : ∀ᶠ i in U, f i < b) :
+    Ordinal.lift.{u} κ.ord < Ordinal.lift.{v} (U.embedding b.toZFSet : ZFSet.{u}).rank := by
+  refine (ord_le_rank_ultrapowerMk hf).trans_lt (Ordinal.lift_lt.2 (ZFSet.rank_lt_of_mem ?_))
   rw [coe_embedding_apply, ultrapowerMk_mem_ultrapowerMk_iff]
-  exact .of_forall fun i ↦ Ordinal.toZFSet_mem_toZFSet_iff.2 (f i).toOrd.property
+  exact hb.mono fun _ ↦ Ordinal.toZFSet_mem_toZFSet_iff.2
 
 omit [CardinalInterFilter (U : Filter I) κ] in
 /-- If `U` is nonprincipal, then `j_U` moves the completeness of `U`. By
-`Ultrafilter.embedding_toZFSet_of_lt_ord` it is the least ordinal moved. -/
-theorem ord_completeness_lt_rank_embedding (hU : ∀ a, U ≠ pure a) :
-    U.completeness.ord < (U.embedding U.completeness.ord.toZFSet : ZFSet.{u}).rank := by
+`Ultrafilter.embedding_toZFSet_of_lt_ord` it is the least ordinal moved. The completeness is a
+cardinal in the universe of `I`, and `μ` is the same cardinal in the universe of the sets; it exists
+by `Ultrafilter.completeness_le_mk`, since `I` is `u`-small. -/
+theorem ord_completeness_lt_rank_embedding {μ : Cardinal.{u}}
+    (hμ : Cardinal.lift.{v} μ = Cardinal.lift.{u} U.completeness) (hU : ∀ a, U ≠ pure a) :
+    μ.ord < (U.embedding μ.ord.toZFSet : ZFSet.{u}).rank := by
   have := U.cardinalInterFilter_completeness
   obtain ⟨f, -, hf⟩ := U.exists_map_completeness hU
-  exact ord_lt_rank_embedding hf
+  obtain ⟨e⟩ : Nonempty (U.completeness.ord.ToType ≃ μ.ord.ToType) :=
+    Cardinal.lift_mk_eq'.1 (by simpa using hμ.symm)
+  have h := ord_lt_rank_embedding (U := U) (κ := U.completeness) (b := μ.ord)
+    (f := fun i ↦ (e (f i) : Ordinal.{u})) (fun a ha ↦ ?_)
+    (.of_forall fun i ↦ (e (f i)).toOrd.property)
+  · rwa [Cardinal.lift_ord, ← hμ, ← Cardinal.lift_ord, Ordinal.lift_lt] at h
+  · have ha := map_eq_pure_iff.1 ha
+    obtain ⟨i, hi⟩ := U.nonempty_of_mem ha
+    exact hf (f i) (map_eq_pure_iff.2 <| U.mem_of_superset ha fun _ hj ↦
+      e.injective <| Ordinal.ToType.mk.symm.injective <| Subtype.ext <| hj.trans hi.symm)
 
 end Complete
 

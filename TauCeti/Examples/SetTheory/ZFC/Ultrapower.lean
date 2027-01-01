@@ -89,6 +89,7 @@ example {I : Type u} (V : Ultrafilter I) [CountableInterFilter (V : Filter I)]
     (∀ a < V.completeness.ord, (V.embedding a.toZFSet : ZFSet.{u}) = a.toZFSet) ∧
       V.completeness.ord < (V.embedding V.completeness.ord.toZFSet : ZFSet.{u}).rank :=
   have := V.cardinalInterFilter_completeness
-  ⟨fun _ ↦ V.embedding_toZFSet_of_lt_ord, V.ord_completeness_lt_rank_embedding hV⟩
+  ⟨fun _ ha ↦ V.embedding_toZFSet_of_lt_ord (Ordinal.lift_lt.2 ha),
+    V.ord_completeness_lt_rank_embedding rfl hV⟩
 
 end TauCeti.Examples.Ultrapower
