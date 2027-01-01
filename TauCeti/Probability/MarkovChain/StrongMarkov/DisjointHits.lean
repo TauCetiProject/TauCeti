@@ -5,14 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.ProductMeasure
 public import TauCeti.Probability.Process.HittingTime.Disjoint
 public import TauCeti.Probability.Process.Markov.Chain
 import TauCeti.Data.Nat.Cast.WithTop
 import TauCeti.Probability.MarkovChain.StrongMarkov.Iterate
-import TauCeti.Probability.Process.PathLaw.Filtration
-import TauCeti.Probability.Process.PathLaw.Shift
-import TauCeti.Probability.Process.StoppedValue.Basic
 import TauCeti.Probability.WithTop
 
 /-!
@@ -58,72 +54,6 @@ namespace TauCeti.Probability
 variable {α β : Type*} [MeasurableSpace α] [MeasurableEq α] [MeasurableSpace β] {κ : Kernel α α}
   [IsMarkovKernel κ] {η : Kernel β β} [IsMarkovKernel η] {A : Set α} {ι : β → α} {ρ : Measure ℕ}
 
-omit [MeasurableSpace α] [MeasurableEq α] in
-/-- For a path that starts in `A`, suppose that the restarts at the next disjoint hit all have a
-next disjoint hit. Then the skeleton consists of the starting points of the restarts, and the
-durations are the times of their next disjoint hits. -/
-private theorem skeleton_durations_eq_of_iterate {ω : ℕ → α} (h0 : ω 0 ∈ A)
-    (h : ∀ k, disjointHits A
-      ((stoppedValue (fun n ↦ (shift α)^[n]) fun ω ↦ disjointHits A ω 1)^[k] ω) 1 ≠ ⊤) (k : ℕ) :
-    (stoppedValue (fun n ↦ (shift α)^[n]) fun ω ↦ disjointHits A ω 1)^[k] ω 0 = skeleton A ω k ∧
-      (disjointHits A ((stoppedValue (fun n ↦ (shift α)^[n]) fun ω ↦ disjointHits A ω 1)^[k] ω)
-        1).untopD 0 = durations A ω k := by
-  have hfin : disjointHits A ω k ≠ ⊤ := by
-    induction k with
-    | zero => exact disjointHits_zero_of_mem h0 ▸ WithTop.natCast_ne_top 0
-    | succ k ih =>
-      obtain ⟨t, ht⟩ := WithTop.exists_eq_natCast ih
-      have hk := h k
-      rw [iterate_stoppedValue_shift_disjointHits h0 ht] at hk
-      rw [disjointHits_add ht]
-      exact WithTop.add_ne_top.2 ⟨hk, WithTop.natCast_ne_top t⟩
-  obtain ⟨t, ht⟩ := WithTop.exists_eq_natCast hfin
-  have hk := h k
-  rw [iterate_stoppedValue_shift_disjointHits h0 ht] at hk ⊢
-  obtain ⟨r, hr⟩ := WithTop.exists_eq_natCast hk
-  have h0t : disjointHits A ((shift α)^[t] ω) 0 = (0 : ℕ) :=
-    disjointHits_zero_of_mem (by simpa [← skeleton_of_eq ht] using skeleton_mem hfin)
-  refine ⟨by simp [skeleton_of_eq ht], ?_⟩
-  rw [← add_zero k, durations_add ht, durations_of_eq h0t hr, hr, Nat.cast_withTop,
-    WithTop.untopD_coe, Nat.sub_zero]
-
-omit [IsMarkovKernel κ] [IsMarkovKernel η] in
-/-- If the first new skeleton point and the time at which it is reached are independent, and the
-time has the law of `ρ`, then `ρ` is a probability measure without an atom at `0`, and it is the
-law of the time by itself. -/
-private theorem isProbabilityMeasure_and_apply_zero_and_map_disjointHits_one
-    {P : Measure (ℕ → α)} {Q : Measure α} [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
-    (hA : MeasurableSet A)
-    (h : P.map (fun ω ↦ (skeleton A ω 1, disjointHits A ω 1)) = Q.prod (ρ.map WithTop.some)) :
-    IsProbabilityMeasure ρ ∧ ρ {0} = 0 ∧
-      P.map (fun ω ↦ disjointHits A ω 1) = ρ.map WithTop.some := by
-  have hskel : Measurable fun ω : ℕ → α ↦ skeleton A ω 1 :=
-    (measurable_pi_apply 1).comp (measurable_skeleton hA)
-  have hhit := measurable_disjointHits (S := α) hA 1
-  have hsome : Measurable (WithTop.some : ℕ → WithTop ℕ) := .of_discrete
-  have hprob := (Measure.isProbabilityMeasure_map_iff (μ := P)
-    (hskel.prodMk hhit).aemeasurable).2 inferInstance
-  have : SFinite (ρ.map WithTop.some) := by
-    by_contra hρ
-    rw [h, Measure.prod_eq_zero_of_not_sfinite hρ] at hprob
-    exact hprob.ne_zero _ rfl
-  have hmap : P.map (fun ω ↦ disjointHits A ω 1) = ρ.map WithTop.some := by
-    rw [← Measure.snd_map_prodMk hskel hhit, h, Measure.snd_prod]
-  refine ⟨(Measure.isProbabilityMeasure_map_iff hsome.aemeasurable).1
-    (hmap ▸ (Measure.isProbabilityMeasure_map_iff hhit.aemeasurable).2 inferInstance), ?_, hmap⟩
-  have h0 : ρ.map WithTop.some {((0 : ℕ) : WithTop ℕ)} = ρ {0} := by
-    rw [Measure.map_apply hsome (measurableSet_singleton _)]
-    congr 1
-    ext n
-    simp
-  rw [← h0, ← hmap, Measure.map_apply hhit (measurableSet_singleton _),
-    measure_eq_zero_iff_ae_notMem]
-  refine .of_forall fun ω hω ↦ ?_
-  have hle := natCast_le_disjointHits A ω 1
-  rw [mem_preimage, mem_singleton_iff] at hω
-  rw [hω, Nat.cast_le] at hle
-  omega
-
 /-- The chain watched at the iterates of the stopping time `σ₁`. Almost surely it starts in `A`, and
 each of its restarts at the next disjoint hit has a next disjoint hit. -/
 private theorem markovChainLaw_map_prodMk_iterate_disjointHits_one_and_ae_ne_top
@@ -141,15 +71,17 @@ private theorem markovChainLaw_map_prodMk_iterate_disjointHits_one_and_ae_ne_top
       ((stoppedValue (fun n ↦ (shift α)^[n]) fun ω ↦ disjointHits A ω 1)^[k] ω) 1 ≠ ⊤ := by
   rcases isEmpty_or_nonempty β with hβ | ⟨⟨b₀⟩⟩
   · simp [Measure.eq_zero_of_isEmpty ν, Measure.markovChainLaw_eq_comp]
-  have (b : β) := (Measure.isProbabilityMeasure_map_iff (μ := η b) hι.aemeasurable).2 inferInstance
-  have hone (b : β) := isProbabilityMeasure_and_apply_zero_and_map_disjointHits_one hA (h b)
-  obtain ⟨_, hρ, -⟩ := hone b₀
+  have hone (b : β) := map_disjointHits_eq_of_map_prodMk_eq_prod hA (h b)
+  have : IsProbabilityMeasure (ρ.map WithTop.some) := hone b₀ ▸ inferInstance
+  have := Measure.isProbabilityMeasure_of_map (μ := ρ) (f := WithTop.some)
+    Measurable.of_discrete.aemeasurable
+  have hρ : ρ {0} = 0 := measure_singleton_eq_zero_of_map_disjointHits_eq hA (hone b₀) one_pos
   have hhit := measurable_disjointHits (S := α) hA 1
   have hlaw := Measure.markovChainLaw_map_prodMk_iterate_stoppedValue_eq_prod (κ := κ) (η := η)
     (ρ := ρ) ν (Filtration.adapted_piLE.isStoppingTime_disjointHits hA 1) hι fun b ↦ by
       rw [← h b]
       refine Measure.map_congr ?_
-      filter_upwards [ae_ne_top_of_map_eq_map_coe hhit.aemeasurable (hone b).2.2] with ω hω
+      filter_upwards [ae_ne_top_of_map_eq_map_coe hhit.aemeasurable (hone b)] with ω hω
       obtain ⟨t, ht⟩ := WithTop.exists_eq_natCast hω
       rw [stoppedValue_of_eq_natCast (τ := fun ω ↦ disjointHits A ω 1) ht, skeleton_of_eq ht]
   refine ⟨hlaw, .and ?_ ?_⟩
@@ -198,7 +130,8 @@ theorem markovChainLaw_map_prodMk_skeleton_durations_eq_prod (ν : Measure β)
   rw [← hlaw]
   refine map_congr ?_
   filter_upwards [hfin] with ω hω
-  have hk := skeleton_durations_eq_of_iterate hω.1 hω.2
-  exact Prod.ext (funext fun k ↦ (hk k).1.symm) (funext fun k ↦ (hk k).2.symm)
+  have hk (k : ℕ) := disjointHits_ne_top_of_iterate (k := k) hω.1 fun j _ ↦ hω.2 j
+  exact Prod.ext (funext fun k ↦ skeleton_eq_iterate_stoppedValue hω.1 (hk k))
+    (funext fun k ↦ durations_eq_iterate_stoppedValue hω.1 k)
 
 end MeasureTheory.Measure

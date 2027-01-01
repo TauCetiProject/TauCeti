@@ -7,12 +7,15 @@ module
 
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import TauCeti.Analysis.SierpinskiGasket.Neighbors
+public import TauCeti.Analysis.SierpinskiGasket.RandomWalk.Crossing.Law
 public import TauCeti.Combinatorics.ElectricalNetwork.RandomWalk
 public import TauCeti.Probability.Process.Markov.Chain
 import TauCeti.Analysis.SierpinskiGasket.Decimation
 import TauCeti.Analysis.SierpinskiGasket.RandomWalk.Basic
 import TauCeti.Analysis.SierpinskiGasket.Renormalisation
 import TauCeti.Data.Nat.Cast.WithTop
+import TauCeti.MeasureTheory.Measure.Domination
+import TauCeti.MeasureTheory.Measure.NatCast
 import TauCeti.Probability.MarkovChain.HitBefore
 import TauCeti.Probability.Process.StoppedValue.Basic
 
@@ -46,6 +49,8 @@ time `2` on.
   length of an excursion and of the point where it ends, and
   `markovChainLaw_hittingAfter_vertices_sdiff_singleton_eq_add_two_and_eq`: its value at a neighbour
   of `x`.
+* `map_hittingAfter_prodMk_exit_vertices_sdiff_singleton`: the same joint law as a product of
+  measures, the crossing-time law `crossingLaw` and the law of one step of the walk of level `n`.
 * `markovChainLaw_hittingAfter_vertices_sdiff_singleton_eq_add_two` and
   `markovChainLaw_stoppedValue_hittingAfter_vertices_sdiff_singleton_mem`: the laws of the length
   and of the end point. Almost surely an excursion has at least two steps
@@ -273,6 +278,47 @@ theorem markovChainLaw_hittingAfter_vertices_sdiff_singleton_eq_add_two_and_eq
     Nat.cast_ne_zero.2 (Finset.card_ne_zero_of_mem hz)
   rw [← ENNReal.toReal_eq_toReal_iff' (measure_ne_top _ _) (ENNReal.inv_ne_top.2 hcard)]
   simpa [measureReal_def] using hreal
+
+/-- **The law of an excursion as a product.** Run the walk of level `n + 1` from a vertex `x` of
+level `n` until it reaches a vertex of level `n` other than `x`. The joint law of the number of
+steps and of the vertex reached is the product of the crossing-time law `crossingLaw` and of the law
+of one step from `x` of the walk of level `n`. -/
+theorem map_hittingAfter_prodMk_exit_vertices_sdiff_singleton (hx : (x : Plane) ∈ vertices n) :
+    (markovChainLaw (Measure.dirac x) (levelNetwork (n + 1)).walk).map
+        (fun ω : ℕ → ↥(vertices (n + 1)) ↦
+          (Function.hittingAfter ω ({v | (v : Plane) ∈ vertices n} \ {x}) 0,
+            ω ((Function.hittingAfter ω ({v | (v : Plane) ∈ vertices n} \ {x}) 0).untopD 0))) =
+      (crossingLaw.map (Nat.cast : ℕ → WithTop ℕ)).prod
+        (((levelNetwork n).walk ⟨x, hx⟩).map (inclusion (vertices_subset_vertices_succ n))) := by
+  have hι := measurable_of_countable (inclusion (vertices_subset_vertices_succ n))
+  have hτ : Measurable fun ω : ℕ → ↥(vertices (n + 1)) ↦
+      Function.hittingAfter ω ({v | (v : Plane) ∈ vertices n} \ {x}) 0 :=
+    measurable_hittingAfter_coord (toFinite _).measurableSet 0
+  have hm : Measurable fun ω : ℕ → ↥(vertices (n + 1)) ↦
+      (Function.hittingAfter ω ({v | (v : Plane) ∈ vertices n} \ {x}) 0,
+        ω ((Function.hittingAfter ω ({v | (v : Plane) ∈ vertices n} \ {x}) 0).untopD 0)) :=
+    hτ.prodMk (measurable_id.eval_index ((measurable_of_countable (WithTop.untopD 0)).comp hτ))
+  -- Two probability measures are equal as soon as one is bounded by the other. The space is
+  -- countable, so it is enough to compare them at points, and the right-hand side has all its mass
+  -- at the points `(k + 2, z)`.
+  refine (Measure.eq_of_le_of_isProbabilityMeasure (Measure.le_iff_singleton.2 fun p ↦ ?_)).symm
+  obtain ⟨t, z⟩ := p
+  rw [← singleton_prod_singleton, Measure.prod_prod]
+  by_cases ht : ∃ k : ℕ, ((k + 2 : ℕ) : WithTop ℕ) = t
+  · obtain ⟨k, rfl⟩ := ht
+    have hpre : inclusion (vertices_subset_vertices_succ n) ⁻¹' {z} =
+        {y : ↥(vertices n) | (y : Plane) ∈ ({(z : Plane)} : Set Plane)} := by
+      ext y
+      simp [Subtype.ext_iff]
+    rw [Measure.map_natCast_singleton, crossingLaw_singleton_add_two, mul_comm ((3 / 4 : ℝ) ^ k),
+      Measure.map_apply hι (measurableSet_singleton z), hpre,
+      ← markovChainLaw_hittingAfter_vertices_sdiff_singleton_eq_add_two_and_mem hx,
+      Measure.map_apply hm .of_discrete]
+    refine measure_mono fun ω hω ↦ ?_
+    simp only [mem_preimage, mem_prod, mem_singleton_iff]
+    exact ⟨hω.1, by rw [hω.1, Nat.cast_withTop, WithTop.untopD_coe]; exact Subtype.ext hω.2⟩
+  · rw [map_natCast_crossingLaw_singleton_eq_zero (not_exists.1 ht), zero_mul]
+    exact zero_le
 
 private theorem measurableSet_hittingAfter_eq_and_mem (B : Set Plane) (k : ℕ) :
     MeasurableSet {ω : ℕ → ↥(vertices (n + 1)) |

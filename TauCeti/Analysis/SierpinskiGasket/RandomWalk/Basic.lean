@@ -12,7 +12,6 @@ public import TauCeti.Probability.MarkovChain.MeanHittingTime.Basic
 public import TauCeti.Probability.MarkovChain.Reachability
 public import TauCeti.Probability.Process.HittingTime.Disjoint
 import TauCeti.Combinatorics.ElectricalNetwork.GreenFunction
-import TauCeti.Probability.MarkovChain.Recurrence
 
 /-!
 # The simple random walk on the level graphs of the Sierpiński gasket
