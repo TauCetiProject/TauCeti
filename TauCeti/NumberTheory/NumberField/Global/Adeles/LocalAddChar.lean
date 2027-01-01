@@ -111,6 +111,12 @@ adeles supported at `v`. It is trivial on `𝒪_v`, the annihilator of `𝒪_v` 
 def adicCompletionAddChar : AddChar (v.adicCompletion K) Circle :=
   localAddChar (finiteAdeleAddChar K) v
 
+/-- The local component at `v` of the standard character `ψ_f` is `ψ_v`. -/
+@[simp]
+theorem localAddChar_finiteAdeleAddChar :
+    localAddChar (finiteAdeleAddChar K) v = adicCompletionAddChar K v :=
+  (rfl)
+
 variable {K v}
 
 /-- `ψ_v (x)` is `ψ_f` of the finite adele supported at `v` with `v`-component `x`. -/

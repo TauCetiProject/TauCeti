@@ -24,7 +24,9 @@ the `W i` with `l i (w i) = 1` for almost all `i` have a product, the linear for
 on `⨂'ᵢ W i` (`RestrictedTensor.dualTprod`). This file gives a criterion for a linear form `ℓ` on
 `⨂'ᵢ W i` to be a multiple of such a product. If all entries of a pure tensor but the one at `j` are
 held fixed, `ℓ` becomes a linear form on `W j`. Suppose that for each `j` the forms on `W j`
-obtained in this way are all multiples of one form. Then `ℓ` is a multiple of a product.
+obtained in this way are all multiples of one form `l j`, and that `l i (f₀ i) = 1` for all `i`, for
+some pure tensor `⨂ₜ f₀`. Then `ℓ` is a multiple of the product of the `l i`. Over a field such a
+normalization exists if `ℓ ≠ 0`.
 
 This is how multiplicity one passes from local groups to a restricted product of them. If `ℓ`
 transforms by a character under a subgroup of the product, then the forms on `W j` transform by a
@@ -109,8 +111,8 @@ theorem exists_apply_tprod_ne_zero {ℓ : Dual R (RestrictedTensor R W w)} (h0 :
   exact h0 (hom_ext_tprod h)
 
 /-- **A linear form on a restricted tensor product which is a multiple of `l j` in the `j`th
-variable, for every `j`, is a multiple of the product of the `l i`.** The factor is its value at a
-pure tensor `⨂ₜ f₀` with `l i (f₀ i) = 1` for all `i`. -/
+variable, for every `j`, is a multiple of the product of the `l i`**, provided that there is a pure
+tensor `⨂ₜ f₀` with `l i (f₀ i) = 1` for all `i`. The factor is the value of the form at `⨂ₜ f₀`. -/
 theorem eq_smul_dualTprod {ℓ : Dual R (RestrictedTensor R W w)} {l : ∀ i, Dual R (W i)}
     (hℓ : ∀ f hf j, ∃ a : R, ℓ ∘ₗ tprodUpdate R f hf j = a • l j) {f₀ : ∀ i, W i}
     (hf₀ : {i | f₀ i ≠ w i}.Finite) (h₀ : ∀ i, l i (f₀ i) = 1) :
@@ -143,7 +145,7 @@ theorem dualTprod_ne_zero [Nontrivial R] [NoZeroDivisors R] {l : ∀ i, Dual R (
     hl.subset fun i hi h ↦ hi (ite_eq_left h)
   refine fun h ↦ absurd (LinearMap.congr_fun h (tprod R w _ hf)) ?_
   rw [dualTprod_tprod]
-  refine finprod_induction (· ≠ (0 : R)) one_ne_zero (fun _ _ ↦ mul_ne_zero) fun i ↦ ?_
+  refine finprod_ne_zero fun i ↦ ?_
   split_ifs with hi
   · simp [hi]
   · simpa using hx i

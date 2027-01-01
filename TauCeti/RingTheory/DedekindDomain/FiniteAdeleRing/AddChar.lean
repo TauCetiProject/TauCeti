@@ -228,6 +228,13 @@ theorem coe_localAddChar (ψ : AddChar (FiniteAdeleRing R K) M) (v : HeightOneSp
     ⇑(localAddChar ψ v) = ψ ∘ single K v :=
   funext (localAddChar_apply ψ v)
 
+/-- Taking local components commutes with applying a homomorphism to the values of a character. -/
+@[simp]
+theorem localAddChar_compAddChar {N : Type*} [Monoid N] (φ : M →* N)
+    (ψ : AddChar (FiniteAdeleRing R K) M) (v : HeightOneSpectrum R) :
+    localAddChar (φ.compAddChar ψ) v = φ.compAddChar (localAddChar ψ v) :=
+  (rfl)
+
 /-- The local components of a continuous character are continuous. -/
 @[continuity, fun_prop]
 theorem continuous_localAddChar [TopologicalSpace M] {ψ : AddChar (FiniteAdeleRing R K) M}

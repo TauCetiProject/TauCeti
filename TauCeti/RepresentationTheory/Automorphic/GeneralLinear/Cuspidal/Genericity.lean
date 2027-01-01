@@ -135,7 +135,8 @@ variable [DecidableEq (HeightOneSpectrum (𝓞 K))] {W : HeightOneSpectrum (𝓞
 /-- **The local components of a cuspidal representation are generic**: if `⨂'_v ρ v` has a nonzero
 equivariant map to the cuspidal functions, then every `ρ v` is generic. -/
 theorem isWhittakerGeneric_localAddChar_of_intertwiningMap_cuspidalFunctions_ne_zero
-    (hψ : Continuous ψ) (h1 : ψ ≠ 1) (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1) (hf : f ≠ 0) (v : HeightOneSpectrum (𝓞 K)) :
+    (hψ : Continuous ψ) (h1 : ψ ≠ 1) (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1) (hf : f ≠ 0)
+    (v : HeightOneSpectrum (𝓞 K)) :
     (ρ v).IsWhittakerGeneric (localAddChar (finiteComponentAddChar ψ) v) := by
   obtain ⟨x, hx⟩ := exists_finiteWhittakerFunctional_ne_zero hψ h1 hK hf
   exact (isWhittakerGeneric_iff_exists.2

@@ -102,9 +102,7 @@ theorem whittakerCoefficient_toRepresentation_cuspidalFunctions_apply
     (g x : GL (Fin (n + 1)) 𝔸[K]) (φ : (cuspidalFunctions K n).toSubmodule) :
     whittakerCoefficient ψ ((cuspidalFunctions K n).toRepresentation g φ).val x =
       whittakerCoefficient ψ φ.val (x * g) := by
-  have h : ((cuspidalFunctions K n).toRepresentation g φ).val = fun y ↦ φ.val (y * g) :=
-    funext fun y ↦ by rw [Subrepresentation.coe_toRepresentation_apply, rightRegular_apply]
-  rw [h, whittakerCoefficient_comp_mul_right]
+  rw [Subrepresentation.coe_toRepresentation_apply, whittakerCoefficient_rightRegular_apply]
 
 /-- `W_φ` transforms on the left under an upper unitriangular matrix `u` by `ψ (∑ᵢ uᵢ,ᵢ₊₁)`. -/
 theorem whittakerCoefficient_cuspidalFunctions_upperUnitriangularGroup_mul

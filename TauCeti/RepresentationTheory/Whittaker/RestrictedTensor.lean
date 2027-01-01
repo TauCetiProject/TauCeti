@@ -20,11 +20,13 @@ additive character of `𝔸_f`, with local components `ψ_v`
 (`IsDedekindDomain.FiniteAdeleRing.localAddChar`).
 
 A `ψ`-Whittaker functional `ℓ` of `τ` gives `ψ_v`-Whittaker functionals of `ρ v`, by varying one
-entry of a pure tensor. So if `τ` is generic, every `ρ v` is generic. If in addition the local
-Whittaker functionals are unique up to scalars, then `ℓ` is a multiple of a product
-`⨂ₜ f ↦ ∏_v λ_v (f v)` of local ones, and the Whittaker functions of pure tensors are products of
-local Whittaker functions. Local uniqueness is a hypothesis here, in the form that the space of
-Whittaker functionals of each `ρ v` has dimension at most one.
+entry of a pure tensor. So if `τ` is generic, every `ρ v` is generic. Suppose in addition that the
+local Whittaker functionals are unique up to scalars, and that `λ_v (f₀ v) = 1` for all `v`, for
+local Whittaker functionals `λ_v` and some pure tensor `⨂ₜ f₀`. Then `ℓ` is a multiple of the
+product `⨂ₜ f ↦ ∏_v λ_v (f v)`, and the Whittaker functions of pure tensors are multiples of
+products of local Whittaker functions. Over a field such `λ_v` and `f₀` exist if `ℓ ≠ 0`. Local
+uniqueness is a hypothesis here, in the form that the space of Whittaker functionals of each `ρ v`
+has dimension at most one.
 
 Conversely, for continuous `ψ` a product of local Whittaker functionals is a Whittaker functional,
 provided that `λ_v (w v) = 1` for almost all `v`.
@@ -41,7 +43,7 @@ provided that `λ_v (w v) = 1` for almost all `v`.
 * `Representation.rank_whittakerFunctionals_restrictedTensorGL_le_one`: local uniqueness of
   Whittaker functionals implies global uniqueness.
 * `Representation.whittakerMap_restrictedTensorGL_tprod`: under local uniqueness, the Whittaker
-  function of a pure tensor is a product of local Whittaker functions.
+  function of a pure tensor is a multiple of a product of local Whittaker functions.
 
 ## References
 
