@@ -14,7 +14,7 @@ import TauCeti.Analysis.Sobolev.QuasilinearSection.Parametric
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Extension.TestFunction
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Frame
 import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.ChainRule
-import TauCeti.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Topology.Algebra.Module.FiniteDimension.DenseRange
 import TauCeti.Analysis.Calculus.ContinuousMap.Basic
 import all TauCeti.Geometry.Symplectic.Floer.Transversality.Conformal.Manifold.Parametric
 
