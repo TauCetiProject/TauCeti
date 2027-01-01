@@ -43,6 +43,12 @@ def sequenceCornerGradedPiece (d : ℤ) :
     Submodule k (cornerSubmodule k (mkAlgHom (Λ := Λ) (e (P := P) j)) (mkAlgHom (e i))) :=
   (gradedPiece P n Λ d).comap (cornerSubmodule k _ _).subtype
 
+/-- A corner degree is the pullback of the ambient degree along the corner inclusion. -/
+theorem sequenceCornerGradedPiece_def (d : ℤ) :
+    sequenceCornerGradedPiece P Λ i j d =
+      (gradedPiece P n Λ d).comap (cornerSubmodule k _ _).subtype :=
+  (rfl)
+
 /-- Membership in a corner word-degree span is measured in the ambient quotient. -/
 @[simp]
 theorem mem_sequenceCornerGradedPiece_iff {d : ℤ}
@@ -94,8 +100,8 @@ theorem map_baseChange_sequenceCornerGradedPiece (d : ℤ) :
     intro x
     apply Subtype.ext
     simp [LinearMap.mulLeftRight_apply]
-  unfold sequenceCornerGradedPiece
-  rw [← map_codRestrict_mulLeftRight_piece (isIdempotentElem_mkAlgHom_e P n Λ j)
+  rw [sequenceCornerGradedPiece_def, sequenceCornerGradedPiece_def,
+    ← map_codRestrict_mulLeftRight_piece (isIdempotentElem_mkAlgHom_e P n Λ j)
     (isIdempotentElem_mkAlgHom_e P n Λ i) (mkAlgHom_e_mem_gradedPiece j)
     (mkAlgHom_e_mem_gradedPiece i), Submodule.baseChange_map, ← Submodule.map_comp, hcomp,
     Submodule.map_comp, map_baseChange_gradedPiece]
@@ -105,18 +111,22 @@ theorem map_baseChange_sequenceCornerGradedPiece (d : ℤ) :
 
 variable [DirectSum.Decomposition (gradedPiece P n Λ)]
 
+private theorem isInternal_sequenceCornerGradedPiece :
+    DirectSum.IsInternal (sequenceCornerGradedPiece P Λ i j) := by
+  rw [← funext (sequenceCornerGrading_piece P Λ i j)]
+  exact (sequenceCornerGrading P Λ i j).isInternal
+
 /-- Extension of scalars commutes with taking a degree of a cyclotomic sequence corner. -/
 def sequenceCornerPieceBaseChangeEquiv (d : ℤ) :
-    k' ⊗[k] (sequenceCornerGrading P Λ i j).piece d ≃ₗ[k']
+    k' ⊗[k] sequenceCornerGradedPiece P Λ i j d ≃ₗ[k']
       sequenceCornerGradedPiece P' Λ i j d :=
-  (sequenceCornerGrading P Λ i j).isInternal.summandBaseChangeEquiv
-    (baseChangeSequenceCornerEquiv hP j i) (by
-      rw [sequenceCornerGrading_piece, map_baseChange_sequenceCornerGradedPiece i j hP])
+  (isInternal_sequenceCornerGradedPiece (P := P) (Λ := Λ) i j).summandBaseChangeEquiv
+    (baseChangeSequenceCornerEquiv hP j i) (map_baseChange_sequenceCornerGradedPiece i j hP d)
 
 /-- On pure tensors the degreewise comparison agrees with the full corner comparison. -/
 @[simp]
 theorem coe_sequenceCornerPieceBaseChangeEquiv_tmul (d : ℤ) (a : k')
-    (x : (sequenceCornerGrading P Λ i j).piece d) :
+    (x : sequenceCornerGradedPiece P Λ i j d) :
     (sequenceCornerPieceBaseChangeEquiv i j hP d (a ⊗ₜ[k] x) :
       cornerSubmodule k' (mkAlgHom (Λ := Λ) (e (P := P') j)) (mkAlgHom (e i))) =
         baseChangeSequenceCornerEquiv hP j i (a ⊗ₜ[k] (x : _)) := by
