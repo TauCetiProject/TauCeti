@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Basic
 public import TauCeti.LinearAlgebra.Basis.DiagonalTorus.Basic
 import Mathlib.LinearAlgebra.FreeModule.Finite.Quotient
@@ -36,9 +37,14 @@ faithful, so it is what turns a spanning set of weights into a closed immersion 
 
 * `TauCeti.SplitTorus.prod_ofAdd_single_eq_weightCharacter`: a weight character is the product of
   the powers of the coordinate characters given by its exponent vector.
+* `TauCeti.SplitTorus.weightCharacter_surjective`: every character of a split torus of finite rank
+  has an integral exponent vector; in rank one it is given by one integer
+  (`TauCeti.SplitTorus.exists_weightCharacter_const_eq`).
 * `TauCeti.SplitTorus.apply_weightCharacter`: evaluation of a weight character under an
   arbitrary multiplicative character.
 * `TauCeti.SplitTorus.charOfPoint_weightCharacter`: the value of a weight character at a point.
+* `TauCeti.SplitTorus.pairing_weightCharacter_eval`: a weight character pairs with the `i`-th
+  coordinate cocharacter to the `i`-th entry of its exponent vector.
 * `TauCeti.SplitTorus.weightCharacter_neg` and
   `TauCeti.SplitTorus.single_weightCharacter_mul_single_weightCharacter_neg`: the character of the
   negative exponent vector is the inverse character, and the two multiply to one in the group
@@ -93,9 +99,30 @@ theorem toAdd_weightCharacter (μ : σ → ℤ) (j : σ) :
     Multiplicative.toAdd (weightCharacter μ) j = μ j := by
   simp [weightCharacter]
 
+/-- The character with exponent vector `μ` pairs with the `i`-th coordinate cocharacter to `μ i`. -/
+@[simp]
+theorem pairing_weightCharacter_eval (μ : σ → ℤ) (i : σ) :
+    DiagonalizableGroup.pairing (weightCharacter μ)
+      (FunLike.evalAddMonoidHom (σ →₀ ℤ) i).toMultiplicative = μ i := by
+  simp [DiagonalizableGroup.pairing_def]
+
 /-- Integral exponent vectors are determined by their split-torus characters. -/
 theorem weightCharacter_injective : Function.Injective (weightCharacter (σ := σ)) :=
   Multiplicative.ofAdd.injective.comp Finsupp.equivFunOnFinite.symm.injective
+
+/-- Every character of a split torus of finite rank has an integral exponent vector. -/
+theorem weightCharacter_surjective : Function.Surjective (weightCharacter (σ := σ)) := fun x ↦
+  ⟨x.toAdd, weightCharacter_coe x.toAdd⟩
+
+/-- Every character of a split torus of rank one is given by one integral exponent. -/
+theorem exists_weightCharacter_const_eq [Subsingleton σ] (x : Multiplicative (σ →₀ ℤ)) :
+    ∃ n : ℤ, (weightCharacter fun _ ↦ n) = x := by
+  obtain ⟨μ, rfl⟩ := weightCharacter_surjective x
+  cases isEmpty_or_nonempty σ with
+  | inl _ => exact ⟨0, congrArg _ (Subsingleton.elim _ _)⟩
+  | inr h =>
+    obtain ⟨i⟩ := h
+    exact ⟨μ i, congrArg _ (funext fun j ↦ congrArg μ (Subsingleton.elim i j))⟩
 
 /-- Relabelling the exponent coordinates along `e` relabels the weight character. -/
 theorem toMultiplicative_domCongr_weightCharacter {τ : Type*} [Fintype τ] (e : σ ≃ τ)
