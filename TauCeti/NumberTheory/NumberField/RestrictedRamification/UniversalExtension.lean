@@ -53,7 +53,7 @@ fields of the fields `ℚ(μ_{pⁿ})` and for the maximal extension of `ℚ` unr
 
 public section
 
-universe u v w
+universe u v w x
 
 open CategoryTheory IsDedekindDomain Limits NumberField
 
@@ -64,13 +64,14 @@ section General
 variable {K : Type v} {Ω : Type w} [Field K] [NumberField K] [Field Ω] [Algebra K Ω]
   {S : Set (HeightOneSpectrum (𝓞 K))} (hS : S.Finite) {L : IntermediateField K Ω} [Normal K L]
   (hL : L ≤ maxUnramifiedOutside K Ω S) {R : Type u} [CommRing R] {I : Ideal R} [Finite (R ⧸ I)]
-  (H : Subgroup Gal(L/K)) {M : Rep.{w} R Gal(L/K)} (hM : finiteAdicRepresentations I M)
+  (H : Subgroup Gal(L/K))
 
-include hS hL hM
+include hS hL
 
 /-- **Finite generation of the completed relative homology of `Gal(L / K)`**, for a normal extension
 `L / K` unramified outside a finite set of finite places. -/
-theorem finite_completedRelativeBarH1 [IsPrecomplete I R] (hI : I.FG) :
+theorem finite_completedRelativeBarH1 [IsPrecomplete I R] {M : Rep.{x} R Gal(L/K)}
+    (hM : finiteAdicRepresentations I M) (hI : I.FG) :
     Module.Finite R (CompletedRelativeBarH1 I H M) :=
   have : NeZero (Nat.card (R ⧸ I)) := ⟨Nat.card_pos.ne'⟩
   CompletedRelativeBarH1.finite_of_mazurFiniteness hI hM
@@ -82,7 +83,8 @@ theorem finite_completedRelativeBarH1 [IsPrecomplete I R] (hI : I.FG) :
 unramified outside a finite set of finite places, every continuous representation of `Gal(L / K)` on
 a finitely generated module has a universal continuous extension with trivial action on the kernel
 and a section over `H`. -/
-theorem hasInitial_continuousSectionedExtension [IsNoetherianRing R] [IsAdicComplete I R] :
+theorem hasInitial_continuousSectionedExtension [IsNoetherianRing R] [IsAdicComplete I R]
+    {M : Rep.{w} R Gal(L/K)} (hM : finiteAdicRepresentations I M) :
     HasInitial (ContinuousSectionedExtension I H M) :=
   (ContinuousSectionedExtension.hasInitial_iff_finite_completedRelativeBarH1 hM).2 <|
     finite_completedRelativeBarH1 hS hL H hM I.fg_of_isNoetherianRing
