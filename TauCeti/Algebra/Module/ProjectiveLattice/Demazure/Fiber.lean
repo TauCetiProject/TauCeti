@@ -162,6 +162,8 @@ theorem coe_fiberAwayNatCastEquiv_map {B'' : Type*} [CommRing B'']
   -- The `B''`-linear maps from `B'' ⊗ Λ₀` to `B'' ⊗ (Λ₀ ⧸ Λ)` and to `B''[1/n]^κ`.
   let L : B'' ⊗[B] Λ₀.toSubmodule →ₗ[B''] B'' ⊗[B] RelQuotient Λ₀ Λ :=
     AlgebraTensorModule.lTensor B'' B'' (Submodule.mkQ _)
+  have hL (z) : L z = (Submodule.mkQ _).lTensor B'' z :=
+    congrFun (AlgebraTensorModule.coe_lTensor ..) z
   let E := (Λ₀.awayNatCastBaseChange f').toSubmodule.subtype ∘ₗ
     (Λ₀.awayNatCastBaseChangeEquiv f').toLinearMap
   ext i v
@@ -174,21 +176,22 @@ theorem coe_fiberAwayNatCastEquiv_map {B'' : Type*} [CommRing B'']
     -- They contain the kernel of `L`, which maps onto the base change of `Λ`.
     have hker : LinearMap.ker L ≤ M := by
       intro w hw
-      have hw' := (lTensor_mkQ_eq_zero_iff f' h).1 hw
+      have hw' := (lTensor_mkQ_eq_zero_iff f' h).1 ((hL w).symm.trans hw)
       rw [hΛ, toSubmodule_awayNatCastBaseChange] at hw'
       exact Submodule.span_mono (Set.image_mono (x.lattice_le_step i)) hw'
-    suffices h : (F.map φ hB).N i ≤ M.map L from (Submodule.comap_map_eq_self hker).le (h hz)
+    suffices h : (F.map φ hB).N i ≤ M.map L from
+      (Submodule.comap_map_eq_self hker).le (h ((hL z).symm ▸ hz))
     rw [Ideal.DemazureFiltration.map_N, Submodule.span_le]
     rintro _ ⟨m, hm, rfl⟩
     obtain ⟨w, rfl⟩ := LinearMap.lTensor_surjective B' (Submodule.mkQ_surjective _) m
-    refine ⟨φ.toLinearMap.rTensor _ w, ?_, LinearMap.lTensor_rTensor_comm ..⟩
+    refine ⟨φ.toLinearMap.rTensor _ w, ?_, (hL _).trans (LinearMap.lTensor_rTensor_comm ..)⟩
     exact Submodule.subset_span
       ⟨_, (mem_step_fiberAwayNatCastEquiv_iff f h₀ h F).2 ⟨w, hm, rfl⟩, (hE w).symm⟩
   · refine fun hv ↦ Submodule.span_le (p := (((F.map φ hB).N i).comap L).map E).2 ?_ hv
     rintro _ ⟨_, hv, rfl⟩
     obtain ⟨z, hz, rfl⟩ := (mem_step_fiberAwayNatCastEquiv_iff f h₀ h F).1 hv
     refine ⟨φ.toLinearMap.rTensor _ z, ?_, hE z⟩
-    exact (congrArg (· ∈ (F.map φ hB).N i) (LinearMap.lTensor_rTensor_comm ..)).mpr
-      (Ideal.DemazureFiltration.rTensor_mem_map_N hz)
+    rw [SetLike.mem_coe, Submodule.mem_comap, hL, LinearMap.lTensor_rTensor_comm]
+    exact Ideal.DemazureFiltration.rTensor_mem_map_N hz
 
 end TauCeti.ProjectiveLattice.DemazureSublattice

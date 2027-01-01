@@ -180,7 +180,9 @@ theorem connectedSpace_left_of_existsUnique_app_eq_const
   -- The value of `φ` at `w` is its value at a geometric point over `w`.
   obtain ⟨t, ht, -⟩ := h (g φ)
   refine ⟨t, LocallyConstant.ext fun w ↦ ?_⟩
-  obtain ⟨_, hK, x, hx⟩ := exists_perfectPoint_left_eq hX (X.left.fromSpecAlgebraicClosure w)
+  have hp : (p : AlgebraicClosure (X.left.residueField w)) = 0 := by
+    rw [← map_natCast (algebraMap (X.left.residueField w) _), hX, map_zero]
+  obtain ⟨_, hK, x, hx⟩ := exists_perfectPoint_left_eq hp (X.left.fromSpecAlgebraicClosure w)
   let η : PrimeSpectrum (AlgebraicClosure (X.left.residueField w)) := ⊥
   have hw := (congrArg (fun f : Spec (.of (AlgebraicClosure (X.left.residueField w))) ⟶
     X.left ↦ f η) hx).trans (X.left.fromSpecAlgebraicClosure_apply w η)
@@ -208,13 +210,15 @@ theorem geometricallyConnected_left_of_isPullback {Y : Over (Spec (CommRingCat.o
     GeometricallyConnected f.left := by
   refine geometricallyConnected_iff_forall_connectedSpace_pullback_of_isAlgClosed.2
     fun K _ _ q ↦ ?_
-  obtain ⟨_, hK, a, ha⟩ := exists_perfectPoint_left_eq hY q
+  have hp : (p : K) = 0 := not_ne_iff.1 fun h ↦ q.natCast_residueField_ne_zero_iff.1
+    ((Spec.natCast_residueField_ne_zero_iff (IsLocalRing.closedPoint K)).2 h) (hY _)
+  obtain ⟨_, hK, a, ha⟩ := exists_perfectPoint_left_eq hp q
   obtain ⟨H, j, hj, hH⟩ := hπ K hK (y.app _ a)
   obtain ⟨j₀, hj₀, -⟩ := f.exists_isFiber_perfectPointsFunctor_map ha
   obtain ⟨e, -⟩ := (hj₀.comp_isPullback h).exists_iso hj
   have hZ (t : ↥(pullback f.left q)) : (p : (pullback f.left q).residueField t) = 0 :=
     not_ne_iff.1 fun ht ↦ (Spec.natCast_residueField_ne_zero_iff _).1
-      ((pullback.snd f.left q).natCast_residueField_ne_zero_iff.1 ht) hK.natCast_eq_zero
+      ((pullback.snd f.left q).natCast_residueField_ne_zero_iff.1 ht) hp
   refine connectedSpace_left_of_existsUnique_app_eq_const (p := p) (R := K)
     (X := Over.mk (pullback.snd f.left q)) hZ (T := T) fun g ↦ ?_
   obtain ⟨t, ht, ht'⟩ := hH (e.inv ≫ g)

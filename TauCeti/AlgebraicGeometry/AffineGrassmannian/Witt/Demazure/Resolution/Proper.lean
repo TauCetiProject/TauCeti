@@ -132,7 +132,7 @@ theorem universallyClosed_of_isPullback_perfectAlgebraWittDemazureResolution
   obtain ⟨Z', f', x', _, h'⟩ := exists_isProjective_isPullback
     exists_ideal_perfectAlgebraSchubertWittLattice_map_eq_iff
       (perfectAlgebraWittDemazureResolutionToSchubert p n μ k) y
-  exact Over.Hom.universallyClosed_left_of_perfectPointsFunctor_iso hY (h.isoIsPullback _ _ h')
+  exact f.universallyClosed_left_of_perfectPointsFunctor_iso hY (h.isoIsPullback _ _ h')
     (h.isoIsPullback_hom_snd _ _ h')
 
 /-- **The Demazure resolution `D_μ → Gr_{≤μ}` is relatively projective and surjective.** Let `Y` be
