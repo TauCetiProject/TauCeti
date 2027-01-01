@@ -57,7 +57,7 @@ theorem sum_apply_fderiv_inversion [Fintype ι] (b : OrthonormalBasis ι ℝ E)
   have hφ (v : E) : fderiv ℝ (inversion c R) x v =
       (R / dist x c) ^ 2 • (ℝ ∙ (x - c))ᗮ.reflection v := by simp [fderiv_inversion]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  simp only [hφ, map_smul, ContinuousLinearMap.smul_apply, smul_smul, ← pow_add]
+  simp only [hφ, map_smul, smul_apply, smul_smul, ← pow_add]
 
 /-- **Inversion pulls back one-forms with zero normal component to themselves on the sphere.** At a
 point `x` of the sphere of centre `c` and radius `R ≠ 0`, if the linear map `ℓ` vanishes on the
