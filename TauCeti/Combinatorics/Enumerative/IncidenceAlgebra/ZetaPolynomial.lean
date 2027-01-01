@@ -484,13 +484,19 @@ theorem zeta_pow_apply [Semiring R] (m : ℕ) (a b : P) :
     refine sum_congr rfl fun x hx => ?_
     rw [zeta_of_le (mem_Icc.1 hx).1, one_mul, ih]
 
-omit [DecidableEq P] [DecidableLE P] in
+omit [LocallyFiniteOrder P] [DecidableEq P] [DecidableLE P] in
 /-- For `a ≤ b`, there is a unique `1`-step multichain from `a` to `b`. -/
 theorem numMultichains_one_of_le {a b : P} (hab : a ≤ b) : numMultichains 1 a b = 1 := by
-  classical
-  have h := zeta_pow_apply (R := ℕ) 1 a b
-  rw [pow_one, zeta_of_le hab] at h
-  exact h.symm
+  rw [numMultichains_def, Nat.card_eq_one_iff_unique]
+  refine ⟨⟨fun s t => Subtype.ext <| funext fun i => ?_⟩,
+    ⟨⟨fun i => if i = 0 then a else b, ?_, ?_, ?_⟩⟩⟩
+  · fin_cases i
+    · exact s.property.2.1.trans t.property.2.1.symm
+    · simpa using s.property.2.2.trans t.property.2.2.symm
+  · intro i j hij
+    fin_cases i <;> fin_cases j <;> simp_all
+  · simp
+  · simp
 
 /-- The square of the zeta function counts the elements of an interval: `ζ²(a, b) = #[a, b]`. -/
 @[simp]
