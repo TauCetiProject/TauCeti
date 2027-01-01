@@ -201,7 +201,25 @@ theorem extend_apply_val_of_ne (hc : outer.IsCorner c)
     (extend hc U d).val = (U ⟨d.val, hc.mem_erase_sdiff d.property hd⟩).val :=
   extendLabel_of_ne hc U d hd
 
-/-- Deleting the restored corner gives back the original tableau. -/
+/-- The restored corner is the cell carrying the largest label. -/
+@[simp]
+theorem maxCell_extend (h : inner.card < outer.card) (hc : outer.IsCorner c)
+    (U : SkewStandardYoungTableau inner (outer.erase c)) : maxCell h (extend hc U) = c :=
+  (maxCell_eq_iff h _ (Finset.mem_sdiff.mpr ⟨hc.mem, notMem_inner U⟩)).mpr <| by
+    rw [extend_apply_val_of_eq hc U _ rfl]
+    exact (hc.card_sub_card_eq_card_erase_sub_card_add_one U.le).symm
+
+/-- The cells labelled before the restored corner, together with the inner diagram, form the outer
+diagram without this corner. -/
+theorem initialDiagram_extend (hc : outer.IsCorner c)
+    (U : SkewStandardYoungTableau inner (outer.erase c)) :
+    (extend hc U).initialDiagram ((outer.erase c).card - inner.card) = outer.erase c := by
+  have hcard := hc.card_sub_card_eq_card_erase_sub_card_add_one U.le
+  have h : inner.card < outer.card := by omega
+  rw [Nat.eq_sub_of_add_eq hcard.symm, initialDiagram_eq_erase_maxCell h, maxCell_extend]
+
+/-- Deleting the restored corner gives back the original tableau. The hypothesis holds for the
+cutoff in `TauCeti.SkewStandardYoungTableau.initialDiagram_extend`. -/
 @[simp]
 theorem restrict_extend (hc : outer.IsCorner c)
     (U : SkewStandardYoungTableau inner (outer.erase c)) {l : ℕ}
@@ -247,11 +265,7 @@ private noncomputable def cornerFiberEquiv (h : inner.card < outer.card)
     have hm : maxCell h T.val = c.val := congrArg Subtype.val T.property
     T.val.restrict (Nat.zero_le _) T.val.initialDiagram_zero
       ((initialDiagram_eq_erase_maxCell h T.val).trans (congrArg _ hm))
-  invFun U := ⟨extend (mem_corners.mp c.property) U, Subtype.ext <|
-    (maxCell_eq_iff h _ (Finset.mem_sdiff.mpr ⟨(mem_corners.mp c.property).mem,
-      notMem_inner U⟩)).mpr <| by
-      rw [extend_apply_val_of_eq (mem_corners.mp c.property) U _ rfl]
-      exact ((mem_corners.mp c.property).card_sub_card_eq_card_erase_sub_card_add_one U.le).symm⟩
+  invFun U := ⟨extend (mem_corners.mp c.property) U, Subtype.ext (maxCell_extend h _ U)⟩
   left_inv _ := Subtype.ext (extend_restrict _ _ _)
   right_inv _ := restrict_extend _ _ _
 

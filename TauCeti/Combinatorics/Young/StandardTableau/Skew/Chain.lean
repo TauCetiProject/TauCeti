@@ -206,6 +206,7 @@ theorem card_initialDiagram (T : SkewStandardYoungTableau inner outer) {k : ℕ}
   simpa using grade_eq_add_of_forall_covBy (p := T.initialDiagram) (n := k)
     fun _ ht ↦ T.initialDiagram_covBy_succ (ht.trans_le hk)
 
+-- Not `@[simp]`: `YoungDiagram.cells_bot` first rewrites the type of the cells on the left.
 /-- On a straight shape, the cell labelled `0` is `(0, 0)`. -/
 theorem coe_labeling_symm_mk_zero (T : SkewStandardYoungTableau ⊥ outer)
     (h : 0 < outer.card - (⊥ : YoungDiagram).card) :

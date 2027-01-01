@@ -246,7 +246,7 @@ theorem robinsonSchensted_filter_Ico_fst_eq_rectify_restrict {w : List ℕ}
 /-- **The insertion tableau of the large letters**: if `w` is Knuth equivalent to the Knuth reading
 word of `T`, for instance if `T` is the insertion tableau of `w`, then the insertion tableau of the
 letters of `w` that are at least `k` is the rectification of the restriction of `T` to these
-letters. Here `l` is any number greater than all entries of `T`. -/
+letters. Here `l` is any number that is at least `k` and greater than all entries of `T`. -/
 theorem robinsonSchensted_filter_ge_fst_eq_rectify_restrict {w : List ℕ}
     {T : SkewSemistandardYoungTableau inner outer} (hw : KnuthEquiv w T.knuthReadingWord) {k l : ℕ}
     (hkl : k ≤ l) {μ : YoungDiagram} (hμ : T.splitShape k = μ) (hl : T.splitShape l = outer) :

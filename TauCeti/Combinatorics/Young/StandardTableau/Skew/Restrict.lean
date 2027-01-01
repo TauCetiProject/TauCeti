@@ -41,7 +41,10 @@ the cell `(0, 1)` and the label `1` in the cell `(1, 0)`.
   https://github.com/AxiomMath/EnumerativeCombinatorics, commit
   21382f1a5df31de0b713e59fd2bd0f8318cd6bfa, Apache-2.0. The restriction corresponds to
   `EnumerativeCombinatorics.SkewFilling.restrictEntries` in
-  `EnumerativeCombinatorics/Definitions.lean`, which keeps the labels as they are.
+  `EnumerativeCombinatorics/Definitions.lean`, which keeps the labels as they are, and
+  `TauCeti.SkewStandardYoungTableau.restrict_restrict` to
+  `EnumerativeCombinatorics.restrictEntries_restrictEntries` in
+  `EnumerativeCombinatorics/YoungTableau/JeuDeTaquin/Relabel.lean`.
 -/
 
 public section
@@ -166,16 +169,27 @@ theorem restrict_eq_self (hμ : T.initialDiagram k = inner) (hν : T.initialDiag
   obtain rfl : k = 0 := by simpa [hd] using hk
   rw [restrict_apply_val, toSemistandard_apply, Nat.sub_zero]
 
-/-- **A restriction of a restriction is a restriction** of the tableau, to an interval of labels
-that starts at the sum of the two lower cutoffs. -/
-theorem restrict_restrict {m n q : ℕ} {μ' ν' : YoungDiagram} (hmn : m ≤ n)
+/-- **A restriction of a restriction is a restriction** of the tableau, to any interval of labels
+that gives the same shape. By `TauCeti.SkewStandardYoungTableau.initialDiagram_restrict`, the
+interval `[min l (k + m), min l (k + n))` does; it is empty if `k + m` is at least `l`. -/
+theorem restrict_restrict {m n p q : ℕ} {μ' ν' : YoungDiagram} (hmn : m ≤ n)
     (hμ' : (T.restrict hkl hμ hν).initialDiagram m = μ')
-    (hν' : (T.restrict hkl hμ hν).initialDiagram n = ν') (hkq : k + m ≤ q)
-    (hp : T.initialDiagram (k + m) = μ') (hq : T.initialDiagram q = ν') :
-    (T.restrict hkl hμ hν).restrict hmn hμ' hν' = T.restrict hkq hp hq := by
+    (hν' : (T.restrict hkl hμ hν).initialDiagram n = ν') (hpq : p ≤ q)
+    (hp : T.initialDiagram p = μ') (hq : T.initialDiagram q = ν') :
+    (T.restrict hkl hμ hν).restrict hmn hμ' hν' = T.restrict hpq hp hq := by
   ext c
-  obtain ⟨hc, -⟩ := exists_le_apply_lt hμ' hν' c
-  rw [restrict_apply_val, restrict_apply_val, toSemistandard_apply _ ⟨c, hc⟩, restrict_apply_val,
-    Nat.sub_sub]
+  obtain ⟨hc, hm, -⟩ := exists_le_apply_lt hμ' hν' c
+  obtain ⟨hc', hk, hl⟩ : ∃ hc' : c.val ∈ outer.cells \ inner.cells,
+      k ≤ T ⟨c, hc'⟩ ∧ (T ⟨c, hc'⟩ : ℕ) < l := exists_le_apply_lt hμ hν ⟨c, hc⟩
+  obtain ⟨_, hpc, -⟩ := exists_le_apply_lt hp hq c
+  rw [restrict_mk_val T hkl hμ hν hc hc'] at hm
+  -- the cell `c` has a label, so the two lower cutoffs, which give the same diagram, are equal
+  have hcard : (T.initialDiagram (min l (k + m))).card = (T.initialDiagram p).card := by
+    rw [← T.initialDiagram_restrict hkl hμ hν, hμ', hp]
+  have hlt := (T ⟨c, hc'⟩).isLt
+  rw [T.card_initialDiagram (by omega), T.card_initialDiagram (by omega)] at hcard
+  rw [restrict_mk_val _ hmn hμ' hν' c.property hc, restrict_mk_val T hkl hμ hν hc hc',
+    restrict_mk_val T hpq hp hq c.property hc']
+  omega
 
 end TauCeti.SkewStandardYoungTableau

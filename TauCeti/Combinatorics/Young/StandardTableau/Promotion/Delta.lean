@@ -37,6 +37,7 @@ label `1` in the cell `(0, 1)`, and its rows are `0 1` and `2`.
 * `TauCeti.StandardYoungTableau.sigma_delta_eq_slide`: `ΔT` is a slide into `(0, 0)`.
 * `TauCeti.StandardYoungTableau.shapeTriangle_delta`: the triangle of shapes of `ΔT`.
 * `TauCeti.SkewStandardYoungTableau.delta_iterate_rectify`: the iterates of `Δ` are rectifications.
+  `TauCeti.StandardYoungTableau.delta_iterate_eq_rectify_restrict` is the case of a straight shape.
 * `TauCeti.StandardYoungTableau.evacuation_apply_lt_iff_mem_delta_iterate`: the labels of the
   evacuation in terms of the iterates of `Δ`.
 
@@ -172,8 +173,8 @@ variable {inner outer κ : YoungDiagram} {k l : ℕ}
 
 /-- **The iterates of `Δ` are rectifications**: applying `Δ^k` to the rectification of a standard
 skew tableau `T` gives the rectification of the tableau of the labels of `T` that are at least `k`,
-lowered by `k`. Here `l` is any upper bound of the number of cells. A tableau of straight shape is
-its own rectification (`TauCeti.SkewStandardYoungTableau.rectify_bot`). -/
+lowered by `k`. Here `l` is any upper bound of `k` and of the number of cells. A tableau of straight
+shape is its own rectification (`TauCeti.SkewStandardYoungTableau.rectify_bot`). -/
 theorem delta_iterate_rectify
     (T : SkewStandardYoungTableau inner outer) (hkl : k ≤ l) (hl : outer.card - inner.card ≤ l)
     (hκ : T.initialDiagram k = κ) :
@@ -183,3 +184,20 @@ theorem delta_iterate_rectify
     shapeTriangle_min_right _ (T.card_rectify_fst.trans_le hl)]
 
 end TauCeti.SkewStandardYoungTableau
+
+namespace TauCeti.StandardYoungTableau
+
+open SkewStandardYoungTableau
+
+/-- **The iterates of `Δ` on a standard Young tableau**: `Δ^k T` is the rectification of the tableau
+of the labels of `T` that are at least `k`, lowered by `k`. Here `l` is any upper bound of `k` and
+of the number of cells. -/
+theorem delta_iterate_eq_rectify_restrict {μ κ : YoungDiagram} {k l : ℕ}
+    (T : StandardYoungTableau μ) (hkl : k ≤ l) (hl : μ.card ≤ l)
+    (hκ : ((botEquiv μ).symm T).initialDiagram k = κ) :
+    delta^[k] ⟨μ, T⟩ = (((botEquiv μ).symm T).restrict hkl hκ
+      (initialDiagram_eq_outer _ ((Nat.sub_le _ _).trans hl))).rectify := by
+  rw [← delta_iterate_rectify _ hkl ((Nat.sub_le _ _).trans hl), rectify_bot,
+    Equiv.apply_symm_apply]
+
+end TauCeti.StandardYoungTableau
