@@ -20,6 +20,8 @@ coercion preserves them. If `ι` is a group, then adding an element of `ι` is i
 
 * `WithBotTop.coe_add`, `WithBotTop.coe_zero`: the coercion to `WithBotTop ι` preserves sums and
   zero.
+* `WithBotTop.coe_withTop_coe`: it is the composite of the coercions `ι → WithTop ι` and
+  `WithTop ι → WithBotTop ι`.
 * `WithBotTop.add_coe_neg_cancel_right`: adding an element of a group `ι` can be undone.
 * `WithBotTop.iSup_add_coe`: adding an element of an ordered group `ι` preserves suprema in
   `WithBotTop ι`.
@@ -36,6 +38,12 @@ theorem coe_add {ι : Type*} [Add ι] (a b : ι) : ((a + b : ι) : WithBotTop ι
 /-- The coercion `ι → WithBotTop ι` preserves zero. -/
 @[simp]
 theorem coe_zero {ι : Type*} [Zero ι] : ((0 : ι) : WithBotTop ι) = 0 := (rfl)
+
+/-- The coercion `ι → WithTop ι` followed by the coercion to `WithBotTop ι = WithBot (WithTop ι)` is
+the coercion `ι → WithBotTop ι`. -/
+@[simp]
+theorem coe_withTop_coe {ι : Type*} (a : ι) :
+    (((a : WithTop ι) : WithBot (WithTop ι)) : WithBotTop ι) = (a : WithBotTop ι) := (rfl)
 
 /-- Adding an element of the group `ι` to an element of `WithBotTop ι` and subtracting it again. -/
 theorem add_coe_neg_cancel_right {ι : Type*} [AddGroup ι] (e : WithBotTop ι) (n : ι) :

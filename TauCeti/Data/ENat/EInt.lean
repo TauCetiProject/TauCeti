@@ -70,7 +70,7 @@ theorem toEInt_add (d e : WithBot ℕ∞) : toEInt (d + e) = toEInt d + toEInt e
 /-- Adding a natural number in `ℤ ∪ {∞}` and in the extended integers. -/
 theorem coe_add_natCast_eq_coe_add_toEInt (d : WithTop ℤ) (n : ℕ) :
     ((d + ((n : ℤ) : WithTop ℤ) : WithTop ℤ) : EInt) = (d : EInt) + toEInt n := by
-  rw [WithBot.coe_add, toEInt_natCast, WithBotTop.coe, Function.comp_apply]
+  rw [WithBot.coe_add, toEInt_natCast, WithBotTop.coe_withTop_coe]
 
 @[simp]
 theorem toEInt_le_toEInt {d e : WithBot ℕ∞} : toEInt d ≤ toEInt e ↔ d ≤ e :=

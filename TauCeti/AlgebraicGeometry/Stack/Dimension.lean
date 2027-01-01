@@ -168,7 +168,8 @@ theorem dimAt_eq_sub [IsLocallyNoetherian U] {a : (ofScheme U).toSchPseudofuncto
     (hn : topologicalKrullDimAt U u = n) :
     dimAt X (pointSetOfHom a u) = ((n - relDimAt a (schemeEquivPointSet U u) : ℤ) : WithTop ℤ) :=
   IsDimAt.dimAt_eq ⟨U, a, u, ha, ‹_›, rfl, by
-    rw [hn, ← WithTop.coe_add, sub_add_cancel, toEInt_natCast, WithBotTop.coe, Function.comp_apply]⟩
+    rw [hn, ← WithTop.coe_add, sub_add_cancel, toEInt_natCast,
+      WithBotTop.coe_withTop_coe]⟩
 
 /-- If `U` has infinite dimension at `u`, then `X` has infinite dimension at the image of `u` under
 a smooth morphism `h_U ⟶ X`. -/

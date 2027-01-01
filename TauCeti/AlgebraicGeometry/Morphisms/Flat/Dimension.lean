@@ -18,7 +18,6 @@ import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 import TauCeti.AlgebraicGeometry.Scheme.LocalDimension
 import TauCeti.Topology.KrullDimension.Basic
-import TauCeti.Topology.KrullDimension.Local.OpenMap
 
 /-!
 # Dimension under flat morphisms
