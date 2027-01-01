@@ -10,7 +10,6 @@ public import Mathlib.Algebra.Order.Group.Unbundled.Abs
 
 import Mathlib.Data.Nat.Factorization.Basic
 import Mathlib.Algebra.Order.Ring.Abs
-import Mathlib.Data.Rat.Cast.CharZero
 import Mathlib.RingTheory.Coprime.Lemmas
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.LinearCombination
@@ -45,9 +44,11 @@ The proof uses the Lucas sequences `U = lucasU 1 2` and `V = lucasV 1 2`, which 
 * H. Hasse, *Uber eine diophantische Gleichung von Ramanujan-Nagell und ihre
   Verallgemeinerung*, Nagoya Math. J. 27 (1966), 77-102.
 
-A different formal proof, through the ring of integers of `ℚ(√-7)`, is B. S. Banwait,
-*A formal proof of the Ramanujan-Nagell theorem in Lean 4*, arXiv:2604.09808; the argument here
-does not follow it.
+B. S. Banwait, *A formal proof of the Ramanujan-Nagell theorem in Lean 4*, arXiv:2604.09808,
+works in the ring of integers of `ℚ(√-7)`. Step 3 (`lucasU_mod_seven`, `lift_pow`, `lift_mul`,
+`lucasU_add_ne_neg_one`) transposes Nagell's argument modulo `7` and his `7`-adic argument, as
+presented in Banwait's paper, Sections 2.6–2.7, to the integer sequences `U = lucasU 1 2` and
+`V = lucasV 1 2`. The descent in step 1 replaces the factorisation in `ℤ[(1 + √-7) / 2]`.
 -/
 
 public section
@@ -59,11 +60,6 @@ local notation "V" => lucasV (1 : ℤ) 2
 
 private lemma sq_lucasV_add (m : ℕ) : V m ^ 2 + 7 * U m ^ 2 = 2 ^ (m + 2) := by
   linear_combination lucasV_sq_sub_mul_lucasU_sq (1 : ℤ) 2 m
-
-private lemma two_mul_lucasU_succ (m : ℕ) : 2 * U (m + 1) = U m + V m := by
-  have h := two_mul_lucasU_add (1 : ℤ) 2 m 1
-  rw [lucasU_one, lucasV_one] at h
-  linear_combination h
 
 private lemma lucasU_step {n : ℕ} {a b c : ℤ} (ha : U n = a) (hb : U (n + 1) = b)
     (hc : b - 2 * a = c) : U (n + 2) = c := by
@@ -124,7 +120,7 @@ private lemma descent_step {j : ℕ}
   have hVU : V (j + 1) - U (j + 1) = -4 * U j := by
     have h2 : U (j + 1 + 1) = 1 * U (j + 1) - 2 * U j := by
       simpa only [add_assoc, Nat.reduceAdd] using lucasU_add_two (1 : ℤ) 2 j
-    linear_combination -two_mul_lucasU_succ (j + 1) + 2 * h2
+    linear_combination -two_mul_lucasU_succ_eq (1 : ℤ) 2 (j + 1) + 2 * h2
   have e : (c + 2 * b) ^ 2 + 7 * (-c) ^ 2 = 2 ^ (j + 1 + 2) := by
     have h2 : (2 : ℤ) * ((c + 2 * b) ^ 2 + 7 * (-c) ^ 2) = 2 * 2 ^ (j + 1 + 2) := by
       linear_combination h - (a + b + 4 * c) * hc
@@ -147,7 +143,7 @@ private lemma descent_step {j : ℕ}
   have hav : c + 2 * b = V (j + 1) ∨ c + 2 * b = -V (j + 1) := by
     apply sq_eq_sq_iff_eq_or_eq_neg.1
     linear_combination e - 7 * hc2 - sq_lucasV_add (j + 1)
-  have hs := two_mul_lucasU_succ (j + 1)
+  have hs := two_mul_lucasU_succ_eq (1 : ℤ) 2 (j + 1)
   obtain ⟨s, hs'⟩ := hb
   rcases hav with h1 | h1 <;> rcases ih' with h2 | h2
   · left; linarith
@@ -215,23 +211,26 @@ private lemma lucas_seven (n : ℕ) :
       343 * U n ^ 7 ∧
     64 * V (7 * n) = V n ^ 7 - 147 * V n ^ 5 * U n ^ 2 + 1715 * V n ^ 3 * U n ^ 4 -
       2401 * V n * U n ^ 6 := by
-  have key : ∀ a b : ℕ, lucasU (1 : ℚ) 2 (a + b) = (lucasU (1 : ℚ) 2 a * lucasV (1 : ℚ) 2 b +
-      lucasU (1 : ℚ) 2 b * lucasV (1 : ℚ) 2 a) / 2 ∧ lucasV (1 : ℚ) 2 (a + b) =
-      (lucasV (1 : ℚ) 2 a * lucasV (1 : ℚ) 2 b - 7 * lucasU (1 : ℚ) 2 a * lucasU (1 : ℚ) 2 b) / 2 :=
-    fun a b => ⟨by linear_combination two_mul_lucasU_add (1 : ℚ) 2 a b / 2,
-      by linear_combination two_mul_lucasV_add (1 : ℚ) 2 a b / 2⟩
-  have cu : ∀ m, ((U m : ℤ) : ℚ) = lucasU (1 : ℚ) 2 m := fun m => by simp
-  have cv : ∀ m, ((V m : ℤ) : ℚ) = lucasV (1 : ℚ) 2 m := fun m => by simp
-  have e2 := key n n
-  rw [← two_mul n] at e2
-  have e3 := key (2 * n) n
-  rw [show 2 * n + n = 3 * n by ring] at e3
-  have e4 := key (2 * n) (2 * n)
-  rw [show 2 * n + 2 * n = 4 * n by ring] at e4
-  have e7 := key (4 * n) (3 * n)
-  rw [show 4 * n + 3 * n = 7 * n by ring] at e7
-  constructor <;> apply Int.cast_injective (α := ℚ) <;> push_cast <;> simp only [cu, cv] <;>
-    simp only [e7.1, e7.2, e4.1, e4.2, e3.1, e3.2, e2.1, e2.2] <;> ring
+  have hn : V n ^ 2 + 7 * U n ^ 2 = 4 * 2 ^ n := by
+    linear_combination lucasV_sq_sub_mul_lucasU_sq (1 : ℤ) 2 n
+  have hu : U (7 * n) = U n * (-((2 : ℤ) ^ n) ^ 3 + 6 * ((2 : ℤ) ^ n) ^ 2 * V n ^ 2 -
+      5 * 2 ^ n * V n ^ 4 + V n ^ 6) := by
+    rw [mul_comm 7 n, lucasU_mul]
+    congr 1
+    simp [lucasU_of_two_le, lucasU_zero, lucasU_one]
+    ring
+  have hv : V (7 * n) = -7 * ((2 : ℤ) ^ n) ^ 3 * V n + 14 * ((2 : ℤ) ^ n) ^ 2 * V n ^ 3 -
+      7 * 2 ^ n * V n ^ 5 + V n ^ 7 := by
+    rw [mul_comm 7 n, lucasV_mul]
+    simp [lucasV_of_two_le, lucasV_zero, lucasV_one]
+    ring
+  constructor
+  · linear_combination 64 * hu +
+      (-(-16 * U n * ((2 : ℤ) ^ n) ^ 2 + (-28 * U n ^ 3 + 92 * U n * V n ^ 2) * 2 ^ n -
+        49 * U n ^ 5 + 154 * U n ^ 3 * V n ^ 2 - 57 * U n * V n ^ 4)) * hn
+  · linear_combination 64 * hv +
+      (-(-112 * V n * ((2 : ℤ) ^ n) ^ 2 + (-196 * U n ^ 2 * V n + 196 * V n ^ 3) * 2 ^ n -
+        343 * U n ^ 4 * V n + 294 * U n ^ 2 * V n ^ 3 - 63 * V n ^ 5)) * hn
 
 private lemma dvd_sevenU {a t s u v X : ℤ} (hu : u = a * (6 + 7 * t)) (hv : v = 2 + 7 * a * s)
     (h : 64 * X = 7 * v ^ 6 * u - 245 * v ^ 4 * u ^ 3 + 1029 * v ^ 2 * u ^ 5 - 343 * u ^ 7) :
