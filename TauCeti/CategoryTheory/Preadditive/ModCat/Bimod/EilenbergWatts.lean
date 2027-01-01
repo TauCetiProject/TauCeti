@@ -10,7 +10,6 @@ public import TauCeti.CategoryTheory.Preadditive.ModCat.Grothendieck
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Proj
 
 import TauCeti.CategoryTheory.Linear.FullSubcategory
-import TauCeti.CategoryTheory.NatTrans.IsoLocus
 
 /-!
 # The Eilenberg–Watts theorem for modules over a preadditive category
@@ -32,7 +31,7 @@ this transformation is an isomorphism when `E` preserves colimits. Conversely, t
 
 ## Main results
 
-* `TauCeti.ModCat.Bimod.isIso_tensorLeftEilenbergWattsHom_app_of_proj`: for any additive `E`,
+* `CategoryTheory.Functor.isIso_tensorLeftEilenbergWattsHom_app_of_proj`: for any additive `E`,
   the comparison is invertible at every finitely generated projective module.
 * `TauCeti.ModCat.Bimod.tensorLeftEilenbergWattsIso`: the **Eilenberg–Watts theorem**, an
   isomorphism `tensorLeft (eilenbergWatts E) ≅ E` for a colimit-preserving functor `E`.
@@ -197,15 +196,9 @@ instance (c : C) :
 
 /-- At a finitely generated projective module, the Eilenberg–Watts comparison is invertible
 for any additive `E`: both functors preserve finite coproducts of representables. -/
-theorem isIso_tensorLeftEilenbergWattsHom_app_of_proj {P : ModCat.{v} C} (hP : proj C P) :
-    IsIso ((tensorLeftEilenbergWattsHom E).app P) := by
-  obtain ⟨F, hF, ⟨r⟩⟩ := proj_iff_exists_retract_finiteFree.mp hP
-  obtain ⟨n, X, ⟨e⟩⟩ := isFiniteFree_def.mp hF
-  let α := tensorLeftEilenbergWattsHom E
-  have h (c : C) : α.isoLocus ((ModCat.yoneda C).obj c) :=
-    (α.isoLocus_iff _).2 inferInstance
-  exact (α.isoLocus_iff _).1 <| α.isoLocus.prop_of_retract (r.trans e.retract)
-    (α.isoLocus.prop_of_isColimit (coproductIsCoproduct _) fun j ↦ h (X j.as))
+theorem _root_.CategoryTheory.Functor.isIso_tensorLeftEilenbergWattsHom_app_of_proj
+    {P : ModCat.{v} C} (hP : proj C P) : IsIso ((tensorLeftEilenbergWattsHom E).app P) :=
+  (tensorLeftEilenbergWattsHom E).isIso_app_of_isIso_app_yoneda_of_proj hP
 
 /-- **The Eilenberg–Watts theorem**: a colimit-preserving functor `E : ModCat C ⥤ ModCat D` is
 naturally isomorphic to tensoring with its Eilenberg–Watts bimodule

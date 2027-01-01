@@ -16,6 +16,7 @@ public import TauCeti.CategoryTheory.Preadditive.Mat.Karoubi
 public import TauCeti.CategoryTheory.Preadditive.ModCat.FiniteFree
 public import TauCeti.CategoryTheory.Preadditive.Projective.FiniteProducts
 import TauCeti.CategoryTheory.Idempotents.Karoubi
+import TauCeti.CategoryTheory.NatTrans.IsoLocus
 
 /-!
 # Finitely generated projectives over a preadditive category
@@ -31,6 +32,10 @@ universe of Yoneda. A morphism between finitely generated projectives is a prese
 When `C` is `R`-linear, Yoneda into the finitely generated projectives and the equivalence with
 `Karoubi (Mat_ C)` are `R`-linear, for the `R`-linear structure on modules induced by `C`
 (`TauCeti.ModCat.linear`).
+
+For functors out of `ModCat C` preserving finite coproducts, a natural transformation
+invertible on the representables is invertible on the finitely generated projectives
+(`CategoryTheory.NatTrans.isIso_app_of_isIso_app_yoneda_of_proj`).
 
 ## References
 
@@ -195,6 +200,19 @@ theorem proj_iff_exists_retract_finiteFree {F : ModCat.{v} C} :
     let : Projective P := projective_of_isFiniteFree hP
     exact proj_iff.2 ⟨r.projective,
       isFinitelyGeneratedFunctor_iff_exists_epi_finiteFree.2 ⟨P, hP, r.r, inferInstance⟩⟩
+
+/-- A natural transformation between functors preserving finite coproducts is invertible at
+every finitely generated projective module if it is invertible at the representables. -/
+theorem _root_.CategoryTheory.NatTrans.isIso_app_of_isIso_app_yoneda_of_proj
+    {𝒜 : Type*} [Category* 𝒜] {F G : ModCat.{v} C ⥤ 𝒜}
+    [PreservesFiniteCoproducts F] [PreservesFiniteCoproducts G] (α : F ⟶ G)
+    [hα : ∀ X : C, IsIso (α.app ((yoneda C).obj X))]
+    {P : ModCat.{v} C} (hP : proj C P) : IsIso (α.app P) := by
+  obtain ⟨Q, hQ, ⟨r⟩⟩ := proj_iff_exists_retract_finiteFree.mp hP
+  obtain ⟨n, X, ⟨e⟩⟩ := isFiniteFree_def.mp hQ
+  exact (α.isoLocus_iff _).1 <| α.isoLocus.prop_of_retract (r.trans e.retract)
+    (α.isoLocus.prop_of_isColimit (coproductIsCoproduct _) fun j ↦
+      (α.isoLocus_iff _).2 (hα (X j.as)))
 
 /-- A projective module is finitely generated exactly when its underlying functor is
 finitely presented. -/
