@@ -14,6 +14,7 @@ import TauCeti.GroupTheory.Commensurable
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.IwahoriFactorization
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.PositiveMonoid.Exponent
 import TauCeti.NumberTheory.HeckeRing.CartanDecomposition
+import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 import TauCeti.RingTheory.Finiteness.Bilinear
 
 /-!
@@ -143,10 +144,7 @@ theorem exists_finite_span_mul_adjoin_mul_span_eq_top [IsDomain R] [IsDiscreteVa
       Submodule.span A u * Subalgebra.toSubmodule (Algebra.adjoin A c) * Submodule.span A v =
         ⊤ := by
   have : Finite (R ⧸ J) := Ring.HasFiniteQuotients.finiteQuotient hJ
-  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible R
-  have hπ₀ : algebraMap R K π ≠ 0 :=
-    (map_ne_zero_iff _ (IsFractionRing.injective R K)).2 hπ.ne_zero
-  have hϖ := (Units.val_mk0 hπ₀).symm
+  obtain ⟨π, ϖ, hπ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit R K
   have hJ₀ : J ≤ Ring.jacobson R :=
     (IsLocalRing.le_maximalIdeal hJ').trans_eq (IsLocalRing.ringJacobson_eq_maximalIdeal R).symm
   have hK₀ := fg_doubleCosetSpan_integralGL K ι J A

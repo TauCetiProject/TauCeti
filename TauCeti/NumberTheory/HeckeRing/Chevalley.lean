@@ -15,6 +15,7 @@ import TauCeti.Algebra.AlgebraicGroup.Chevalley.BruhatTits.Cartan
 import TauCeti.GroupTheory.Commensurable
 import TauCeti.NumberTheory.HeckeRing.CartanDecomposition
 import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
+import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 import TauCeti.RingTheory.Finiteness.Bilinear
 
 /-!
@@ -186,15 +187,13 @@ theorem exists_finite_span_mul_adjoin_mul_span_eq_top [IsDomain O] [IsDiscreteVa
       Submodule.span A u * Subalgebra.toSubmodule (Algebra.adjoin A c) * Submodule.span A v =
         ⊤ := by
   have : Finite (O ⧸ I) := Ring.HasFiniteQuotients.finiteQuotient hI
-  obtain ⟨p, hp⟩ := IsDiscreteValuationRing.exists_irreducible O
-  have hp₀ : algebraMap O K p ≠ 0 :=
-    (map_ne_zero_iff _ (IsFractionRing.injective O K)).mpr hp.ne_zero
+  obtain ⟨p, π, hp, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit O K
   have hI₀ : I ≤ Ring.jacobson O :=
     (IsLocalRing.le_maximalIdeal hI').trans_eq (IsLocalRing.ringJacobson_eq_maximalIdeal O).symm
   have hK₀ := D.fg_doubleCosetSpan_range_map K I A
-  rw [← D.doubleCosetSpan_mul_torusPoints_mul_eq_top I A hp (Units.val_mk0 hp₀)]
+  rw [← D.doubleCosetSpan_mul_torusPoints_mul_eq_top I A hp hπ.symm]
   exact hK₀.exists_finite_span_mul_adjoin_mul_span_eq hK₀
-    (D.exists_finite_doubleCosetSpan_torusPoints_eq_adjoin A hI₀ (Units.val_mk0 hp₀))
+    (D.exists_finite_doubleCosetSpan_torusPoints_eq_adjoin A hI₀ hπ.symm)
 
 end Field
 
