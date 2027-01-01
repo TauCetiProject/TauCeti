@@ -26,8 +26,9 @@ on `ℤ` annihilated by `Δ_[N]^[d + 1]` is determined by its values on `ℕ`.
 ## Main results
 
 * `TauCeti.fwdDiff_iter_eval_constituent_eq_zero`: a quasipolynomial of quasiperiod `N` with
-  constituents of degree less than `m` is annihilated by `Δ_[N]^[m]`. Over a ring without additive
-  torsion the converse holds (`TauCeti.fwdDiff_iter_eval_constituent_eq_zero_iff`).
+  constituents of degree less than `m` is annihilated by `Δ_[N]^[m]`. For `N ≠ 0` and over a ring
+  without additive torsion, the converse holds
+  (`TauCeti.fwdDiff_iter_eval_constituent_eq_zero_iff`).
 * `TauCeti.mem_fwdDiffNilpotentSubring_of_mem_quasipolynomials`: over every commutative ring, a
   function of quasiperiod `N` is annihilated by some iterate of `Δ_[N]`.
 * `TauCeti.exists_quasipolynomial_iff_fwdDiff`: over a `ℚ`-algebra, the functions annihilated by

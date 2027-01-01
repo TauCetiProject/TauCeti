@@ -40,7 +40,8 @@ degree of this quasipolynomial is the dimension of the polytope.
 * `TauCeti.quasipolynomialDegree_eq_sup`: over a ring without additive torsion, the degree is the
   largest degree of the constituents, for every choice of constituents at every nonzero quasiperiod.
 * `TauCeti.quasipolynomialDegree_eq_max`: over such a ring, the degree of
-  `n ↦ ∑ j ∈ s, a j n * n ^ j`, with periodic coefficients `a j`, is the largest `j` with `a j ≠ 0`.
+  `n ↦ ∑ j ∈ s, a j n * n ^ j`, with periodic coefficients `a j`, is the largest `j ∈ s` with
+  `a j ≠ 0`, or `⊥` if there is none.
 * `TauCeti.quasipolynomialDegree_lt_iff_fwdDiff`: over such a ring, a function of nonzero
   quasiperiod `N` has degree less than `k` if and only if `Δ_[N]^[k]` annihilates it.
 
@@ -69,6 +70,12 @@ of `g` at any nonzero quasiperiod (`TauCeti.quasipolynomialDegree_eq_sup`). -/
 noncomputable def quasipolynomialDegree (g : ℤ → R) : WithBot ℕ :=
   sInf {d | ∃ N ≠ 0, ∃ c : ZMod N → R[X],
     (∀ a, (c a).degree ≤ d) ∧ ∀ n : ℤ, g n = (c n).eval (n : R)}
+
+/-- The defining formula for `TauCeti.quasipolynomialDegree`. -/
+theorem quasipolynomialDegree_def (g : ℤ → R) :
+    quasipolynomialDegree g = sInf {d | ∃ N ≠ 0, ∃ c : ZMod N → R[X],
+      (∀ a, (c a).degree ≤ d) ∧ ∀ n : ℤ, g n = (c n).eval (n : R)} :=
+  (rfl)
 
 /-- If `g` has constituents of degree at most `d` at a nonzero quasiperiod, then its degree is at
 most `d`. -/
@@ -106,7 +113,7 @@ theorem quasipolynomialDegree_of_not_isQuasipolynomial (hg : ¬ IsQuasipolynomia
       (∀ a, (c a).degree ≤ d) ∧ ∀ n : ℤ, g n = (c n).eval (n : R)} = ∅ :=
     Set.eq_empty_iff_forall_notMem.2 fun d ⟨N, hN, c, _, hgc⟩ ↦
       hg <| isQuasipolynomial_iff.2 ⟨N, hN, mem_quasipolynomials_iff.2 ⟨c, hgc⟩⟩
-  rw [quasipolynomialDegree, h, WithBot.sInf_eq (by simp) (by simp)]
+  rw [quasipolynomialDegree_def, h, WithBot.sInf_eq (by simp) (by simp)]
   simp
 
 /-- The degree of the zero function is `⊥`. -/
@@ -133,6 +140,7 @@ theorem _root_.Polynomial.quasipolynomialDegree_eval_intCast_le (p : R[X]) :
   quasipolynomialDegree_le one_ne_zero (c := fun _ ↦ p) (fun _ ↦ rfl) fun _ ↦ le_rfl
 
 /-- The degree of a nonzero constant function is `0`. -/
+@[simp]
 theorem quasipolynomialDegree_const {r : R} (hr : r ≠ 0) :
     quasipolynomialDegree (fun _ : ℤ ↦ r) = 0 := by
   refine le_antisymm (by simpa using (C r).quasipolynomialDegree_eval_intCast_le.trans degree_C_le)
@@ -166,14 +174,23 @@ private theorem IsQuasipolynomial.exists_common_constituents (hf : IsQuasipolyno
     d ∘ ZMod.castHom (Nat.dvd_lcm_right N M) _, fun _ ↦ hc _, fun _ ↦ hd _,
     fun n ↦ by simp [hfc], fun n ↦ by simp [hgd]⟩
 
+/-- A scalar multiple of a quasipolynomial has at most the same degree. The scalar `r` can come from
+any type that acts on `R` compatibly with the multiplication of `R`. -/
+theorem IsQuasipolynomial.quasipolynomialDegree_const_smul_le {S : Type*} [SMul S R]
+    [IsScalarTower S R R] (hg : IsQuasipolynomial g) (r : S) :
+    quasipolynomialDegree (r • g) ≤ quasipolynomialDegree g := by
+  obtain ⟨N, hN, c, hc, hgc⟩ := hg.exists_degree_constituent_le
+  -- `r` acts on `R` as multiplication by `r • 1`
+  exact quasipolynomialDegree_le hN (c := (r • (1 : R)) • c) (by simp [hgc, smul_eq_C_mul])
+    fun a ↦ (degree_smul_le _ (c a)).trans (hc a)
+
 /-- Negation preserves the degree. -/
 @[simp]
 theorem quasipolynomialDegree_neg (g : ℤ → R) :
     quasipolynomialDegree (-g) = quasipolynomialDegree g := by
   have h {g : ℤ → R} (hg : IsQuasipolynomial g) :
       quasipolynomialDegree (-g) ≤ quasipolynomialDegree g := by
-    obtain ⟨N, hN, c, hc, hgc⟩ := hg.exists_degree_constituent_le
-    exact quasipolynomialDegree_le hN (c := -c) (by simp [hgc]) (by simpa using hc)
+    simpa using hg.quasipolynomialDegree_const_smul_le (-1 : R)
   by_cases hg : IsQuasipolynomial g
   · exact (h hg).antisymm (by simpa using h hg.neg)
   · rw [quasipolynomialDegree_of_not_isQuasipolynomial hg,
@@ -205,13 +222,6 @@ theorem IsQuasipolynomial.quasipolynomialDegree_mul_le (hf : IsQuasipolynomial f
   obtain ⟨N, hN, c, d, hc, hd, hfc, hgd⟩ := hf.exists_common_constituents hg
   exact quasipolynomialDegree_le hN (c := c * d) (by simp [hfc, hgd])
     fun a ↦ (degree_mul_le _ _).trans (add_le_add (hc a) (hd a))
-
-/-- A scalar multiple of a quasipolynomial has at most the same degree. -/
-theorem IsQuasipolynomial.quasipolynomialDegree_const_smul_le (hg : IsQuasipolynomial g) (r : R) :
-    quasipolynomialDegree (r • g) ≤ quasipolynomialDegree g := by
-  obtain ⟨N, hN, c, hc, hgc⟩ := hg.exists_degree_constituent_le
-  exact quasipolynomialDegree_le hN (c := r • c) (by simp [hgc, smul_eq_C_mul])
-    fun a ↦ (degree_smul_le r (c a)).trans (hc a)
 
 /-- The image of a quasipolynomial under a ring homomorphism has at most the same degree. -/
 theorem IsQuasipolynomial.quasipolynomialDegree_map_le {S F : Type*} [CommRing S] [FunLike F R S]
