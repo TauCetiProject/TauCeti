@@ -72,16 +72,19 @@ private theorem lintegral_edist_stepTwoPath_le (hq : 0 ≤ q)
         rw [two_mul (ENNReal.ofReal _)]
         gcongr
 
-/-- Under the hypotheses of the Kolmogorov criterion for rough paths, stopping the path
+/-- Under the moment bounds of the Kolmogorov criterion for rough paths, stopping the path
 `stepTwoPath X XX` in the step-2 group at time `T` gives a process on `ℝ≥0` that satisfies the
 Kolmogorov condition with exponents `q` and `β q` and constant `2 ^ (q + 1) max(C, 0)`. Quantitative
-results on processes satisfying the Kolmogorov condition therefore apply to `(X, XX)`. -/
+results on processes satisfying the Kolmogorov condition therefore apply to `(X, XX)`.
+
+Chen's relation is assumed only for the times `0, s, t` with `0 ≤ s ≤ t ≤ T`, almost surely for each
+pair `s, t`. The values of `XX s t` with `s > t` play no role. -/
 theorem isAEKolmogorovProcess_stepTwoPath (hq : 0 < q) (hβ : 0 < β) (hT : 0 ≤ T)
     {X : ℝ → Ω → Vec d} {XX : ℝ → ℝ → Ω → Ten2 d}
     (hXm : ∀ t ∈ Icc 0 T, AEMeasurable (X t) P)
     (hXXm : ∀ t ∈ Icc 0 T, AEMeasurable (XX 0 t) P)
-    (hchen : ∀ s ∈ Icc 0 T, ∀ u ∈ Icc 0 T, ∀ t ∈ Icc 0 T, ∀ᵐ ω ∂P,
-      XX s t ω = XX s u ω + XX u t ω + outer (X u ω - X s ω) (X t ω - X u ω))
+    (hchen : ∀ s t, 0 ≤ s → s ≤ t → t ≤ T → ∀ᵐ ω ∂P,
+      XX 0 t ω = XX 0 s ω + XX s t ω + outer (X s ω - X 0 ω) (X t ω - X s ω))
     (hX : ∀ s t, 0 ≤ s → s ≤ t → t ≤ T →
       ∫⁻ ω, ‖X t ω - X s ω‖ₑ ^ q ∂P ≤ ENNReal.ofReal (C * (t - s) ^ (β * q)))
     (hXX : ∀ s t, 0 ≤ s → s ≤ t → t ≤ T →
@@ -114,7 +117,7 @@ theorem isAEKolmogorovProcess_stepTwoPath (hq : 0 < q) (hβ : 0 < β) (hT : 0 �
         rw [h₁, h₂]
     _ ≤ 2 ^ q * (2 * ENNReal.ofReal (C * (min (t : ℝ) T - min (s : ℝ) T) ^ (β * q))) :=
         lintegral_edist_stepTwoPath_le hq.le ((hXm _ (hmem t)).sub (hXm _ (hmem s)))
-          (hchen 0 h0 _ (hmem s) _ (hmem t)) (hX _ _ (hmem s).1 hst' (hmem t).2)
+          (hchen _ _ (hmem s).1 hst' (hmem t).2) (hX _ _ (hmem s).1 hst' (hmem t).2)
           (hXX _ _ (hmem s).1 hst' (hmem t).2)
     _ ≤ 2 ^ q * (2 * (C.toNNReal * edist s t ^ (β * q))) := by
         gcongr
@@ -163,8 +166,9 @@ theorem exists_modification_isHolderRoughPath (hq : 0 < q) (hβ : 1 / q < β)
   have hβ₀ : 0 < β := (one_div_pos.2 hq).trans hβ
   have hβq : 1 < β * q := (div_lt_iff₀ hq).1 hβ
   have h0 : (0 : ℝ) ∈ Icc 0 T := ⟨le_rfl, hT⟩
-  obtain ⟨Z, hZm, -, hZ, hZh⟩ := (isAEKolmogorovProcess_stepTwoPath hq hβ₀ hT hXm hXXm hchen hX
-    hXX).exists_continuous_modification hβq
+  obtain ⟨Z, hZm, -, hZ, hZh⟩ := (isAEKolmogorovProcess_stepTwoPath hq hβ₀ hT hXm hXXm
+    (fun s t hs hst ht ↦ hchen 0 h0 s ⟨hs, hst.trans ht⟩ t ⟨hs.trans hst, ht⟩)
+    hX hXX).exists_continuous_modification hβq
   -- On `[0, T]` the process `Z` is a modification of the path associated with `(X, XX)`.
   have hZ' (t : ℝ) (ht : t ∈ Icc 0 T) :
       ∀ᵐ ω ∂P, Z t.toNNReal ω = stepTwoPath (X · ω) (XX · · ω) t := by
