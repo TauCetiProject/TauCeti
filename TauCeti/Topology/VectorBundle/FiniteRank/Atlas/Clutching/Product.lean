@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Preadditive
+public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Biproduct
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Clutching.Existence
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.HomotopyInvariance
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Map
+import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Clutching.Homotopy
 
 /-!
 # Clutching bundles over a product with a glued space
@@ -36,13 +38,19 @@ example is the sphere `T = S²`, glued from two discs along the circle.
   (`TauCeti.FiniteRankAtlas.essSurj_prodClutchingFunctor`). It can be clutched from an automorphism
   of the pullback of a single bundle `E` that is the identity over a chosen point `s₀ : S`
   (`TauCeti.FiniteRankAtlas.exists_sliceIso_eq_refl_and_nonempty_prodClutchingFunctor_obj_iso`).
+* Homotopic clutching isomorphisms give isomorphic bundles
+  (`TauCeti.FiniteRankAtlas.nonempty_prodClutchingFunctor_obj_iso_of_finiteRankAtlasHomotopic`).
 * If `m` and `g` are nullhomotopic, for instance if `A` and `B` are contractible, isomorphic
   clutched bundles have clutching isomorphisms that are homotopic up to isomorphisms over `X`
   (`TauCeti.FiniteRankAtlas.exists_finiteRankAtlasHomotopic_of_prodClutchingFunctor_obj_iso`). For
   automorphisms normalized in this way, they are homotopic up to conjugation
   (`TauCeti.FiniteRankAtlas.exists_finiteRankAtlasHomotopic_conj_of_prodClutchingFunctor_obj_iso`).
-* Clutching is additive, sends the identity of `E` to the pullback of `E`, and commutes with
-  pullback in `X` (`TauCeti.FiniteRankAtlas.nonempty_prodClutchingFunctor_obj_refl_iso`,
+* Clutching is additive, so a clutching isomorphism compatible with finite biproducts gives the
+  biproduct of the clutched bundles
+  (`TauCeti.FiniteRankAtlas.nonempty_prodClutchingFunctor_obj_iso_biproduct`, and
+  `TauCeti.FiniteRankAtlas.nonempty_prodClutchingFunctor_obj_iso_biprod` for two summands). It
+  sends the identity of `E` to the pullback of `E`, and commutes with pullback in `X`
+  (`TauCeti.FiniteRankAtlas.nonempty_prodClutchingFunctor_obj_refl_iso`,
   `TauCeti.FiniteRankAtlas.nonempty_prodClutchingFunctor_obj_pullback_iso`).
 
 The bundles are real or complex, over a paracompact regular space `X`, for instance a paracompact
@@ -304,6 +312,54 @@ instance essSurj_prodClutchingFunctor [ContractibleSpace A] [ContractibleSpace B
   exact inferInstanceAs (CategoricalPullback.map (prodTransform 𝕜 X m g) ⋙
     (clutchingEquivalence 𝕜 sq (.prodMap .id hm)).inverse).EssSurj
 
+/-- **Biproducts of clutching data.** Let `b₁` and `b₂` be biproducts of the first and of the second
+bundles of a finite family `P` of clutching data. If a clutching isomorphism `w` between their
+points is compatible with the projections, then `w` clutches the biproduct of the bundles clutched
+from the data `P j`. -/
+theorem nonempty_prodClutchingFunctor_obj_iso_biproduct {J : Type} [Finite J]
+    {P : J → ProdClutchingData 𝕜 X S} {b₁ : Bicone fun j ↦ (P j).fst}
+    {b₂ : Bicone fun j ↦ (P j).snd} (hb₁ : b₁.IsBilimit) (hb₂ : b₂.IsBilimit)
+    (w : b₁.pt.pullback (ContinuousMap.fst : C(X × S, X)) ≅ b₂.pt.pullback ContinuousMap.fst)
+    (hπ : ∀ j, pullbackMap .fst (b₁.«π» j) ≫ (P j).iso.hom = w.hom ≫ pullbackMap .fst (b₂.«π» j)) :
+    Nonempty ((prodClutchingFunctor 𝕜 sq hm).obj ⟨b₁.pt, b₂.pt, w⟩ ≅
+      ⨁ fun j ↦ (prodClutchingFunctor 𝕜 sq hm).obj (P j)) := by
+  have := Fintype.ofFinite J
+  have hι := CategoricalPullback.map_ι_comp_eq_of_map_π_comp_eq w hπ hb₁
+  let b := CategoricalPullback.biconeMk b₁ b₂ w hπ hι
+  have hb : b.IsBilimit := CategoricalPullback.biconeMkIsBilimit w hπ hι hb₁ hb₂
+  let F := prodClutchingFunctor 𝕜 sq hm
+  have hF : (F.mapBicone b).IsBilimit := isBilimitOfPreserves F hb
+  exact ⟨biproduct.uniqueUpToIso (fun j ↦ F.obj (P j)) hF⟩
+
+/-- **Direct sums of two clutching data.** Let `e₁` and `e₂` split the first and the second bundle
+of a clutching datum `R` into those of `P` and `Q`. If the clutching isomorphisms are compatible
+with the projections, then `R` clutches the direct sum of the bundles clutched from `P` and `Q`. -/
+theorem nonempty_prodClutchingFunctor_obj_iso_biprod {P Q R : ProdClutchingData 𝕜 X S}
+    (e₁ : R.fst ≅ P.fst ⊞ Q.fst) (e₂ : R.snd ≅ P.snd ⊞ Q.snd)
+    (hfst : pullbackMap .fst (e₁.hom ≫ biprod.fst) ≫ P.iso.hom =
+      R.iso.hom ≫ pullbackMap .fst (e₂.hom ≫ biprod.fst))
+    (hsnd : pullbackMap .fst (e₁.hom ≫ biprod.snd) ≫ Q.iso.hom =
+      R.iso.hom ≫ pullbackMap .fst (e₂.hom ≫ biprod.snd)) :
+    Nonempty ((prodClutchingFunctor 𝕜 sq hm).obj R ≅
+      (prodClutchingFunctor 𝕜 sq hm).obj P ⊞ (prodClutchingFunctor 𝕜 sq hm).obj Q) := by
+  -- The projections define a morphism `R ⟶ P ⊞ Q` with components `e₁` and `e₂`. The values of `π₁`
+  -- and `π₂` are the components by definition, so the lemmas on biproducts are applied by
+  -- unification.
+  let u : R ⟶ P ⊞ Q := biprod.lift ⟨_, _, hfst⟩ ⟨_, _, hsnd⟩
+  have h₁ : (CategoricalPullback.π₁ _ _).map u =
+      (e₁ ≪≫ ((CategoricalPullback.π₁ _ _).mapBiprod P Q).symm).hom :=
+    (Iso.eq_comp_inv _).2 <| (biprod.map_lift_mapBiprod ..).trans <|
+      biprod.hom_ext _ _ (biprod.lift_fst ..) (biprod.lift_snd ..)
+  have h₂ : (CategoricalPullback.π₂ _ _).map u =
+      (e₂ ≪≫ ((CategoricalPullback.π₂ _ _).mapBiprod P Q).symm).hom :=
+    (Iso.eq_comp_inv _).2 <| (biprod.map_lift_mapBiprod ..).trans <|
+      biprod.hom_ext _ _ (biprod.lift_fst ..) (biprod.lift_snd ..)
+  have h₁' : IsIso ((CategoricalPullback.π₁ _ _).map u) := h₁ ▸ Iso.isIso_hom _
+  have h₂' : IsIso ((CategoricalPullback.π₂ _ _).map u) := h₂ ▸ Iso.isIso_hom _
+  have : IsIso u := (CategoricalPullback.isIso_iff _ _ u).2 ⟨h₁', h₂'⟩
+  exact ⟨(prodClutchingFunctor 𝕜 sq hm).mapIso (asIso u) ≪≫
+    (prodClutchingFunctor 𝕜 sq hm).mapBiprod P Q⟩
+
 /-- If `A` and `B` are contractible and compact, every bundle over `X × T` is clutched from an
 automorphism `f` of the pullback to `X × S` of a single bundle `E` over `X`, and `f` can be chosen
 to be the identity over `X × {s₀}`. -/
@@ -317,6 +373,23 @@ theorem exists_sliceIso_eq_refl_and_nonempty_prodClutchingFunctor_obj_iso [Contr
     ((prodClutchingFunctor 𝕜 sq hm).objPreimage D) s₀
   exact ⟨_, f, hf, ⟨((prodClutchingFunctor 𝕜 sq hm).mapIso e).symm ≪≫
     (prodClutchingFunctor 𝕜 sq hm).objObjPreimageIso D⟩⟩
+
+/-- **Clutching depends only on the homotopy class of the clutching isomorphism.** If two
+isomorphisms `φ₀` and `φ₁` over `X × S` are homotopic through isomorphisms, they clutch isomorphic
+bundles over `X × T`. -/
+theorem nonempty_prodClutchingFunctor_obj_iso_of_finiteRankAtlasHomotopic
+    {E F : FiniteRankAtlas 𝕜 X}
+    {φ₀ φ₁ : E.pullback (ContinuousMap.fst : C(X × S, X)) ≅ F.pullback ContinuousMap.fst}
+    (h : φ₀.FiniteRankAtlasHomotopic φ₁) :
+    Nonempty ((prodClutchingFunctor 𝕜 sq hm).obj ⟨E, F, φ₀⟩ ≅
+      (prodClutchingFunctor 𝕜 sq hm).obj ⟨E, F, φ₁⟩) := by
+  -- By definition, the bundle clutched from `P` is the image under the inverse of
+  -- `clutchingEquivalence` of a datum over `X × A` and `X × B` with the same isomorphism as `P`.
+  have e (φ : E.pullback (ContinuousMap.fst : C(X × S, X)) ≅ F.pullback ContinuousMap.fst) :
+      ((CategoricalPullback.map (prodTransform 𝕜 X m g)).obj ⟨E, F, φ⟩).iso = φ :=
+    Iso.ext (map_prodTransform_obj_iso_hom m g ⟨E, F, φ⟩)
+  exact nonempty_clutchingEquivalence_inverse_obj_iso_of_finiteRankAtlasHomotopic sq
+    (.prodMap .id hm) ((congrArg₂ Iso.FiniteRankAtlasHomotopic (e φ₀) (e φ₁)).mpr h)
 
 /-- **The homotopy class of the clutching isomorphism.** If the gluing maps `m` and `g` are
 nullhomotopic, for instance if `A` and `B` are contractible, and two data give isomorphic bundles

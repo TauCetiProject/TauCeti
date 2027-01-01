@@ -114,9 +114,7 @@ restricts the representation to the diagonal matrices. -/
 noncomputable def homogeneousDiagonalCoalgHom (d : ℕ) :
     (homogeneousSubcoalgebra R ι d).toSubmodule →ₗc[R]
       MonoidAlgebra R (Multiplicative (ι →₀ ℕ)) :=
-  letI : Module.Free R (coordinateBialgebra R ι) :=
-    Module.Free.of_equiv (coordinateBialgebraAlgEquiv R ι).toLinearEquiv
-  (diagonalBialgHom R ι).toCoalgHom.comp (homogeneousSubcoalgebra R ι d).subtypeCoalgHom
+  (diagonalBialgHom R ι).toCoalgHom.comp (homogeneousSubcoalgebraInclusion R ι d)
 
 /-- The restricted diagonal coordinate map is the diagonal coordinate map of the inclusion. -/
 @[simp]

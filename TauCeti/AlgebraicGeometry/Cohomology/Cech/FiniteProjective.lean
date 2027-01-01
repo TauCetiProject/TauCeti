@@ -64,8 +64,13 @@ The ordered complex and its comparison to the full complex are defined in
 * `TauCeti.AlgebraicGeometry.exists_finite_projective_complex_cohomology_pullback`: the complex
   `P` above, with the quasi-isomorphism `ψ : P ⟶ Čₒ(U, M)`.
 * `TauCeti.AlgebraicGeometry.exists_finite_projective_complex_cohomology_pullback_of_compactSpace`:
-  such a complex for a quasi-compact scheme with affine diagonal, built from a finite affine open
-  cover.
+  for a quasi-compact scheme with affine diagonal, a complex of finite projective modules in
+  nonnegative degrees with isomorphisms as above, one for each base change and degree. The statement
+  does not give the upper bound on the degrees, the map `ψ` or any compatibility between the
+  isomorphisms. For the upper bound and `ψ` see
+  `TauCeti.AlgebraicGeometry.exists_finite_projective_complex_cohomology_pullback`; for isomorphisms
+  compatible with the canonical base change maps see
+  `TauCeti.AlgebraicGeometry.exists_finite_projective_complex_cohomologyBaseChange`.
 * `TauCeti.AlgebraicGeometry.isIso_kernelComparison_cech_of_isIso_kernelComparison_ordered` and
   `TauCeti.AlgebraicGeometry.epi_kernelComparison_cech_iff_epi_kernelComparison_ordered`: for a
   complex with a map to `Čₒ(U, M)` which is an isomorphism on `H⁰` before and after extension of
@@ -240,11 +245,9 @@ private noncomputable def kernelComparisonCechArrowIso :
   let C := (cechComplexFunctor U).obj S
   let C' := C.extend embeddingUpNat
   let θ : orderedCechComplex R U M ⟶ C' := orderedCechComplexToExtend R U M
-  have hθ := homotopyEquivalences_orderedCechComplexToExtend R U M
-  have : QuasiIso θ := homotopyEquivalences_le_quasiIso _ _ _ hθ
+  have : QuasiIso θ := quasiIso_orderedCechComplexToExtend R U M
   have : QuasiIso ((F.mapHomologicalComplex (.up ℤ)).map θ) :=
-    homotopyEquivalences_le_quasiIso _ _ _
-      (F.homotopyEquivalences_mapHomologicalComplex_map θ hθ)
+    quasiIso_extendScalars_map_orderedCechComplexToExtend R U M _
   let e₀ := C.extendXIso embeddingUpNat (embeddingUpNat_f 0)
   let e₁ := C.extendXIso embeddingUpNat (embeddingUpNat_f 1)
   have he : C'.d 0 1 ≫ e₁.hom = e₀.hom ≫ C.d 0 1 :=

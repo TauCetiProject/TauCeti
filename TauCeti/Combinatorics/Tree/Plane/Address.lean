@@ -12,7 +12,10 @@ public import Mathlib.Data.List.Lex
 public import Mathlib.Data.List.MinMax
 public import Mathlib.Order.Nat
 import TauCeti.Algebra.BigOperators.Group.List
+import TauCeti.Data.List.Lex
 import TauCeti.Data.List.Modify
+import Mathlib.Data.List.GetD
+import Mathlib.Data.List.Sort
 
 /-!
 # Ulam–Harris addresses in plane trees
@@ -34,11 +37,12 @@ words of positive integers: the root is `[]`, and the `j`-th child of the vertex
 The main results are that the vertex set satisfies the three conditions of Neveu: the root is a
 vertex, the vertices are closed under prefixes, and `u ++ [j]` is a vertex exactly when
 `1 ≤ j ≤ t.degreeAt u` (`TauCeti.PlaneTree.append_singleton_mem_vertices_iff`); that `vertices`
-lists `t.size` addresses in strictly increasing lexicographic order; the identity
-`∑_{v ∈ t} k_v(t) + 1 = |t|` between degrees and size, with its forest form; the recursions
-of the generation sizes and the height over the children of the root; the behaviour of fringe
-subtrees and grafting under concatenation of addresses and on sizes; and the vertices of a graft
-(`TauCeti.PlaneTree.mem_vertices_graft_iff`, `TauCeti.PlaneTree.vertices_graft_perm`).
+lists `t.size` addresses in strictly increasing lexicographic order, so that a vertex with a child
+is followed in depth-first order by its first child (`TauCeti.PlaneTree.getD_vertices_add_one_eq`);
+the identity `∑_{v ∈ t} k_v(t) + 1 = |t|` between degrees and size, with its forest form; the
+recursions of the generation sizes and the height over the children of the root; the behaviour of
+fringe subtrees and grafting under concatenation of addresses and on sizes; and the vertices of a
+graft (`TauCeti.PlaneTree.mem_vertices_graft_iff`, `TauCeti.PlaneTree.vertices_graft_perm`).
 
 Labels play no role in addresses, degrees, heights or generation sizes, so all definitions are
 made for arbitrary labels; unlabelled plane trees are the case `α = Unit`. These are the finite
@@ -259,6 +263,12 @@ theorem mem_vertices_of_append_mem {t : PlaneTree α} {u v : List ℕ}
   rw [mem_vertices_iff_isSome_fringe?, fringe?_append] at h
   exact mem_vertices_iff_isSome_fringe?.2 (Option.isSome_of_isSome_bind h)
 
+/-- The descendants of a vertex `u` are the addresses `u ++ v` for the vertices `v` of the fringe
+subtree at `u`. -/
+theorem append_mem_vertices_iff_of_fringe?_eq_some {t s : PlaneTree α} {u v : List ℕ}
+    (h : t.fringe? u = some s) : u ++ v ∈ t.vertices ↔ v ∈ s.vertices := by
+  simp [mem_vertices_iff_isSome_fringe?, fringe?_append, h]
+
 /-- A prefix of a vertex is a vertex. -/
 theorem take_mem_vertices {t : PlaneTree α} {u : List ℕ} (hu : u ∈ t.vertices) (k : ℕ) :
     u.take k ∈ t.vertices :=
@@ -418,6 +428,16 @@ theorem degreeAt_injective : Function.Injective (degreeAt : PlaneTree Unit → L
     refine ih _ (List.getElem_mem hj) (funext fun v ↦ ?_)
     simpa [List.getElem?_eq_getElem hj, List.getElem?_eq_getElem hj'] using
       congrFun h ((j + 1) :: v)
+
+/-- The vertices determine an unlabelled plane tree: two trees with the same vertices are equal. -/
+theorem eq_of_forall_mem_vertices_iff {t s : PlaneTree Unit}
+    (h : ∀ v, v ∈ t.vertices ↔ v ∈ s.vertices) : t = s := by
+  refine degreeAt_injective (funext fun v ↦ ?_)
+  have key (j : ℕ) : 1 ≤ j ∧ j ≤ t.degreeAt v ↔ 1 ≤ j ∧ j ≤ s.degreeAt v := by
+    rw [← append_singleton_mem_vertices_iff, ← append_singleton_mem_vertices_iff, h]
+  have h₁ := key (t.degreeAt v)
+  have h₂ := key (s.degreeAt v)
+  omega
 
 /-- The degree identity for a forest, from the degree identity for each of its trees. -/
 private theorem sum_flatMap_degreeAt_add_length_of_forall {f : PlaneForest α}
@@ -612,6 +632,67 @@ theorem nodup_vertices (t : PlaneTree α) : t.vertices.Nodup :=
 /-- A plane tree has as many addresses as vertices. -/
 @[simp] theorem card_toFinset_vertices (t : PlaneTree α) : t.vertices.toFinset.card = t.size := by
   rw [List.toFinset_card_of_nodup t.nodup_vertices, length_vertices]
+
+/-- The vertex `0` in depth-first order is the root. -/
+theorem getD_vertices_zero (t : PlaneTree α) : t.vertices.getD 0 [] = [] := by
+  cases t
+  simp
+
+/-- The vertex numbered `k` in depth-first order is a vertex; for `k ≥ t.size` it is the default
+value `[]`, the root. -/
+theorem getD_vertices_mem (t : PlaneTree α) (k : ℕ) : t.vertices.getD k [] ∈ t.vertices := by
+  rcases lt_or_ge k t.vertices.length with hk | hk
+  · rw [List.getD_eq_getElem _ _ hk]
+    exact List.getElem_mem _
+  · rw [List.getD_eq_default _ _ hk]
+    exact t.nil_mem_vertices
+
+/-- Every vertex is numbered by some `k < t.size` in depth-first order. -/
+theorem exists_getD_vertices_eq {t : PlaneTree α} {u : List ℕ} (hu : u ∈ t.vertices) :
+    ∃ k < t.size, t.vertices.getD k [] = u := by
+  obtain ⟨k, hk, rfl⟩ := List.mem_iff_getElem.1 hu
+  exact ⟨k, t.length_vertices ▸ hk, List.getD_eq_getElem _ _ hk⟩
+
+/-- Numbering the vertices in depth-first order is strictly monotone. -/
+theorem getD_vertices_lt_getD_vertices_iff {t : PlaneTree α} {k l : ℕ} (hk : k < t.size)
+    (hl : l < t.size) : t.vertices.getD k [] < t.vertices.getD l [] ↔ k < l := by
+  rw [List.getD_eq_getElem _ _ (by rwa [length_vertices]),
+    List.getD_eq_getElem _ _ (by rwa [length_vertices]),
+    t.pairwise_lt_vertices.sortedLT.getElem_lt_getElem_iff]
+
+/-- Numbering the vertices in depth-first order is monotone. -/
+theorem getD_vertices_le_getD_vertices_iff {t : PlaneTree α} {k l : ℕ} (hk : k < t.size)
+    (hl : l < t.size) : t.vertices.getD k [] ≤ t.vertices.getD l [] ↔ k ≤ l := by
+  rw [List.getD_eq_getElem _ _ (by rwa [length_vertices]),
+    List.getD_eq_getElem _ _ (by rwa [length_vertices]),
+    t.pairwise_lt_vertices.sortedLT.getElem_le_getElem_iff]
+
+/-- Numbering the vertices in depth-first order is injective. -/
+theorem getD_vertices_inj {t : PlaneTree α} {k l : ℕ} (hk : k < t.size) (hl : l < t.size) :
+    t.vertices.getD k [] = t.vertices.getD l [] ↔ k = l := by
+  rw [List.getD_eq_getElem _ _ (by rwa [length_vertices]),
+    List.getD_eq_getElem _ _ (by rwa [length_vertices]), t.nodup_vertices.getElem_inj_iff]
+
+/-- No vertex lies strictly between a vertex `u` and its first child `u ++ [1]`. -/
+theorem append_one_le_of_lt {t : PlaneTree α} {u x : List ℕ} (hx : x ∈ t.vertices) (h : u < x) :
+    u ++ [1] ≤ x := by
+  by_contra hlt
+  obtain ⟨m, hm, z, rfl⟩ := List.lt_and_lt_append_singleton_iff.1 ⟨h, not_le.1 hlt⟩
+  obtain rfl : m = 0 := by omega
+  simpa using append_singleton_mem_vertices_iff.1 (mem_vertices_of_append_mem hx)
+
+/-- If the vertex numbered `k` in depth-first order has a child, its first child is the vertex
+numbered `k + 1`. -/
+theorem getD_vertices_add_one_eq {t : PlaneTree α} {k : ℕ} (hk : k < t.size)
+    (h : t.vertices.getD k [] ++ [1] ∈ t.vertices) :
+    k + 1 < t.size ∧ t.vertices.getD (k + 1) [] = t.vertices.getD k [] ++ [1] := by
+  obtain ⟨l, hl, hle⟩ := exists_getD_vertices_eq h
+  have hkl : k < l := (getD_vertices_lt_getD_vertices_iff hk hl).1
+    (hle ▸ List.lt_append_of_ne_nil _ (List.cons_ne_nil 1 []))
+  have h₁ := append_one_le_of_lt (t.getD_vertices_mem (k + 1))
+    ((getD_vertices_lt_getD_vertices_iff hk (by omega)).2 (Nat.lt_add_one k))
+  have h₂ := (getD_vertices_le_getD_vertices_iff (k := k + 1) (by omega) hl).2 hkl
+  exact ⟨by omega, le_antisymm (hle ▸ h₂) h₁⟩
 
 /-! ### Grafting -/
 

@@ -105,8 +105,6 @@ theorem exists_compacts_eventually_tsupport_convolution_smoothApproximateIdentit
   exact (tsupport_convolution_subset μ _ a).trans <|
     (mul_subset_mul_right hU).trans subset_union_left
 
-variable [I.Boundaryless]
-
 /-- **Smooth approximate identities converge in every fixed-support seminorm.** For every test
 function `a` and every word `w` in the Lie algebra, the fixed-support seminorm of `u_U * a - a`
 along `w` tends to zero as the identity neighbourhood `U` shrinks. -/

@@ -29,6 +29,7 @@ every ring. For `m = 1` there are no such `p`, whereas `Φ_1 = X - 1`.
 ## Main results
 
 * `TauCeti.qInteger_X_eq_cyclotomic`: `[p]_X = Φ_p`.
+* `TauCeti.eval_cyclotomic_prime_eq_qInteger`: `Φ_p(q) = [p]_q`.
 * `TauCeti.qInteger_one_add_X_eq_cyclotomic_comp_X_add_one`: `[p]_{1 + X} = Φ_p(X + 1)`.
 * `TauCeti.qInteger_X_pow_eq_prod_cyclotomic`: `[n/d]_{X ^ d} = ∏ Φ_k`, over `k ∣ n` with `k ∤ d`.
 * `TauCeti.span_image_qInteger_X_pow_primeFactors_eq_span_cyclotomic`:
@@ -41,6 +42,7 @@ every ring. For `m = 1` there are no such `p`, whereas `Φ_1 = X - 1`.
   `[p]_q = p (1 + (q - 1) w) + (q - 1) ^ (p - 1)` for some `w`.
 * `TauCeti.exists_natCast_eq_sub_one_pow_mul_add_qInteger_mul`: in every ring,
   `p = (q - 1) ^ (p - 1) a + [p]_q b` for some `a` and `b`.
+* `TauCeti.radical_span_natCast_qInteger`: in every commutative ring, `√(p, [p]_q) = √(p, q - 1)`.
 
 ## References
 
@@ -185,6 +187,13 @@ variable [Ring R]
 theorem qInteger_X_eq_cyclotomic : QCrys.qInteger (X : R[X]) p = cyclotomic p R := by
   rw [cyclotomic_prime, QCrys.qInteger_eq_sum]
 
+/-- For a prime `p`, the value of the cyclotomic polynomial `Φ_p` at `q` is the `q`-integer
+`[p]_q`. -/
+@[simp]
+theorem eval_cyclotomic_prime_eq_qInteger (q : R) :
+    (cyclotomic p R).eval q = QCrys.qInteger q p := by
+  simp [cyclotomic_prime, QCrys.qInteger_eq_sum, eval_finsetSum, X_pow_eq_monomial]
+
 /-- For a prime `p`, the `q`-integer `[p]_{1 + X}` is the shifted cyclotomic polynomial
 `Φ_p(X + 1)`. -/
 theorem qInteger_one_add_X_eq_cyclotomic_comp_X_add_one :
@@ -223,5 +232,14 @@ theorem exists_natCast_eq_sub_one_pow_mul_add_qInteger_mul [Ring R] (q : R) :
   refine ⟨aeval q a, aeval q b, ?_⟩
   simpa [cyclotomic_prime, QCrys.qInteger_eq_sum, eval_geom_sum,
     Nat.totient_prime (Fact.out : p.Prime)] using congrArg (aeval q) hab
+
+/-- For a prime `p` and an element `q` of a commutative ring, `(p, [p]_q)` and `(p, q - 1)` have the
+same radical. This is the case `Φ_p(q) = [p]_q` of
+`Polynomial.radical_span_natCast_eval_cyclotomic_prime_pow`. -/
+theorem radical_span_natCast_qInteger [CommRing R] (q : R) :
+    (Ideal.span {(p : R), QCrys.qInteger q p}).radical =
+      (Ideal.span {(p : R), q - 1}).radical := by
+  simpa [cyclotomic_prime, QCrys.qInteger_eq_sum, eval_geom_sum] using
+    radical_span_natCast_eval_cyclotomic_prime_pow p q 0
 
 end TauCeti

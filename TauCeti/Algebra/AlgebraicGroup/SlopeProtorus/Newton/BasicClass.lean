@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Center.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Centralizer.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Connected.CommHopfAlgCat
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.TwistedConj
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
@@ -15,7 +17,9 @@ public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.Existence
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation
 public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet
+public import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.LocalField
 import TauCeti.Algebra.AlgebraicGroup.Center.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule.Central
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule.Semilinear
@@ -43,18 +47,26 @@ All names are in the namespace `TauCeti.MaxUnramifiedCompletion.KottwitzSet`.
 
 * `isBasic_mk_iff`, `isBasic_mk_iff_forall_mem_centerDefiningIdeal`: the class of `b` is basic if
   and only if `ν_b` is central, or equivalently factors through the center.
+* `isBasic_mk_iff_centralizerHopfIdeal_eq_bot`: the class of `b` is basic if and only if the
+  centralizer of `ν_b` is all of `G_{Breve E}`.
 * `IsBasic.newtonHom_eq`: elements of one basic class have the same Newton morphism.
 * `isBasic_mk_one`, `isBasic_of_isCocomm`: the class of `1` is basic, and if `G` is commutative,
   then every class is basic.
 * `isBasic_mk_iff_slopeSpace_adjoint_eq_top`: the criterion in terms of the adjoint representation.
 * `IsBasic.mapDomain`, `IsBasic.of_mapDomain`: basic classes under a homomorphism `G → G'` which is
-  dominant, respectively has central kernel.
+  dominant, respectively has central kernel. `isBasic_mapDomain_iff` combines the two.
 * `isBasic_mk_of_slopeSpace_eq_top`, `isBasic_mk_iff_exists_slopeSpace_standardComodule_eq_top`:
   `b` is basic if it has only one slope on a faithful representation, and for `GL_n` this is an
   equivalence for the standard representation.
 * `isBasic_mk_iff_exists_forall_eq_of_hasNewtonSlopes`: the class of an invertible matrix `b` is
   basic if and only if all Newton slopes of `x ↦ b σ(x)` are equal. For a diagonal matrix with
   entries `π ^ μ i` this is `isBasic_mk_diagonal_zpow_iff`.
+* `isBasic_iff_isBasic_twistedConjClassesEquiv`: for `GL_n` this notion of a basic class agrees with
+  `MonoidHom.TwistedConjClasses.IsBasic` for the classes of invertible matrices.
+* `kottwitzInvariant_twistedConjClassesEquiv_mk`: the Kottwitz invariant of the class of a point of
+  `GL_n` is the order of its determinant.
+* `bijOn_kottwitzInvariant_isBasic_generalLinear`: for `n ≠ 0` the basic classes in `B(GL_n)`
+  correspond to the integers under the Kottwitz invariant.
 
 ## References
 
@@ -108,6 +120,15 @@ theorem isBasic_mk_iff_forall_mem_centerDefiningIdeal {b : WithConv (H →ₐ[E]
       ∀ x ∈ CommHopfAlgCat.centerDefiningIdeal (.of E H), newtonHom b (1 ⊗ₜ x) = 0 :=
   isBasic_mk_iff.trans <|
     CommHopfAlgCat.isCentralPoint_iff_forall_mem_centerDefiningIdeal (K := Breve E) (H := H) _
+
+/-- The class of `b` is basic if and only if the centralizer of the Newton morphism `ν_b` is all of
+`G_{Breve E}`, that is, its ideal is zero. -/
+theorem isBasic_mk_iff_centralizerHopfIdeal_eq_bot {b : WithConv (H →ₐ[E] Breve E)} :
+    IsBasic (.mk _ b : KottwitzSet E H) ↔
+      BialgHom.centralizerHopfIdeal (R := Breve E) (H := Breve E ⊗[E] H) (newtonHom b) = ⊥ :=
+  isBasic_mk_iff.trans
+    (BialgHom.centralizerHopfIdeal_eq_bot_iff_isCentralPoint (R := Breve E)
+      (H := Breve E ⊗[E] H) _).symm
 
 /-- **For a basic class the Newton morphism is an invariant of the class**, and not only its
 conjugacy class. -/
@@ -194,6 +215,16 @@ theorem IsBasic.of_mapDomain (hG : geometricallyConnectedCommHopfAlgProperty E G
   rw [AlgHom.TwistedConjClasses.mapDomain_mk, isBasic_mk_iff, ← newtonHom_comp_map] at hx
   exact isBasic_mk_iff.mpr (BialgHom.isCentralPoint_of_comp_map _ hG hf hx)
 
+/-- **Basic classes under a central quotient.** Let `G` be a geometrically connected affine group of
+finite type over `E`, and let `f` be the coordinate map of a surjective homomorphism `G → G'` with
+central kernel. A class in `B(G)` is basic exactly when its image in `B(G')` is basic. -/
+theorem isBasic_mapDomain_iff (hG : geometricallyConnectedCommHopfAlgProperty E G.obj)
+    {K : _root_.CommHopfAlgCat.{u} E} {f : K ⟶ G.obj} (hf : Function.Injective f.hom)
+    (hc : (CommHopfAlgCat.kernelHopfIdeal f).IsCentral) {x : KottwitzSet E G} :
+    IsBasic (AlgHom.TwistedConjClasses.mapDomain _ f.hom x) ↔ x.IsBasic := by
+  have : Algebra.FiniteType E K := CommHopfAlgCat.finiteType_of_injective f hf
+  exact ⟨.of_mapDomain hG hc, .mapDomain hf⟩
+
 end Connected
 
 section GeneralLinear
@@ -228,6 +259,50 @@ theorem isBasic_mk_iff_exists_forall_eq_of_hasNewtonSlopes (hπ : Irreducible π
   rw [isBasic_mk_iff_exists_slopeSpace_standardComodule_eq_top hπ]
   exact exists_congr fun q ↦ hs₁.slopeSpace_eq_top_iff (frobenius_valuation_eq (E := E))
     hπ.algebraMap_breve_ne_zero hπ.valuation_algebraMap_breve_lt_one.ne
+
+/-- **The two notions of a basic class of `GL_n` agree**: a class in `B(GL_n)` has a central Newton
+morphism if and only if the corresponding `σ`-conjugacy class of invertible matrices has a constant
+tuple of Newton slopes. -/
+theorem isBasic_iff_isBasic_twistedConjClassesEquiv (hπ : Irreducible π)
+    (x : KottwitzSet E (GeneralLinear.coordinateHopfAlgebra E n)) :
+    x.IsBasic ↔ (GeneralLinear.twistedConjClassesEquiv n (frobenius E : Breve E →ₐ[E] Breve E)
+      x).IsBasic (algebraMap E (Breve E) π) := by
+  obtain ⟨b, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ x
+  obtain ⟨s, hs⟩ : ∃ s : Fin n → ℚ, _ := ⟨_, hasNewtonSlopes_newtonVectorEquiv hπ
+    (.mk _ (GeneralLinear.pointToGeneralLinear n b) : (Matrix.GeneralLinearGroup.map (n := Fin n)
+      (frobenius E : Breve E →+* Breve E)).TwistedConjClasses)⟩
+  rw [isBasic_mk_iff_exists_forall_eq_of_hasNewtonSlopes hπ
+      (MonoidHom.TwistedConjClasses.hasNewtonSlopes_mk.1 hs),
+    ← Function.isConst_iff_exists_forall_eq, Function.isConst_iff,
+    GeneralLinear.twistedConjClassesEquiv_mk, GeneralLinear.pointsMulEquiv_apply]
+  rw [← AlgEquiv.toAlgHom_toRingHom] at hs
+  exact (hs.isBasic_iff (frobenius_valuation_eq (E := E))
+    hπ.valuation_algebraMap_breve_lt_one.ne).symm
+
+/-- **The Kottwitz invariant of the class of a point of `GL_n`** over `Breve E` is the order of the
+determinant of its matrix. -/
+theorem kottwitzInvariant_twistedConjClassesEquiv_mk :
+    kottwitzInvariant E (Fin n) (GeneralLinear.twistedConjClassesEquiv n
+      (frobenius E : Breve E →ₐ[E] Breve E) (.mk _ b)) =
+        (valuation (Breve E)).discreteNormalization.ord
+          (GeneralLinear.pointsMulEquiv n b : Matrix (Fin n) (Fin n) (Breve E)).det := by
+  rw [GeneralLinear.twistedConjClassesEquiv_mk]
+  -- `kottwitzInvariant E` is defined for the coercion of `frobenius E` to a ring homomorphism, and
+  -- the class here for the coercion through `E`-algebra homomorphisms. They agree by `rfl`
+  -- (`AlgEquiv.toAlgHom_toRingHom`). One cannot rewrite with this equality here, since the type of
+  -- the argument of `kottwitzInvariant E` contains the first coercion.
+  exact MonoidHom.TwistedConjClasses.kottwitzInvariant_mk _ _
+
+/-- **Basic classes in `B(GL_n)` correspond to integers.** For `n ≠ 0` the Kottwitz invariant
+`b ↦ ord (det b)` is a bijection from the basic classes in `B(GL_n)` to `ℤ`. -/
+theorem bijOn_kottwitzInvariant_isBasic_generalLinear [NeZero n] :
+    Set.BijOn (fun x ↦ kottwitzInvariant E (Fin n) (GeneralLinear.twistedConjClassesEquiv n
+        (frobenius E : Breve E →ₐ[E] Breve E) x))
+      {x : KottwitzSet E (GeneralLinear.coordinateHopfAlgebra E n) | x.IsBasic} Set.univ := by
+  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[E]
+  -- As above, the two coercions of `frobenius E` to a ring homomorphism agree by `rfl`.
+  exact (bijOn_kottwitzInvariant_isBasic hπ).comp <| Equiv.bijOn _ fun x ↦
+    (isBasic_iff_isBasic_twistedConjClassesEquiv hπ x).symm
 
 /-- The class of a diagonal matrix with entries `π ^ μ i` in `B(GL_n)` is basic if and only if all
 the exponents `μ i` are equal. For instance, the class of `diag(π, 1)` is not basic. -/

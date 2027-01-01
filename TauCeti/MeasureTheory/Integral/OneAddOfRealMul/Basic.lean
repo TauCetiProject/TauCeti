@@ -13,9 +13,12 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.MeasureTheory.Function.L2Space
+import TauCeti.Algebra.Field.Basic
 import TauCeti.Analysis.Complex.OneAddOfRealMul.Basic
 import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
+import TauCeti.MeasureTheory.Integral.Bochner.Markov
 
 /-!
 # Integrals of the kernel `t / (1 + t m)`
@@ -38,8 +41,13 @@ Its imaginary part is `Im z + y Im m ∫ |t / (1 + t m)|² dν` for a finite mea
 `y ≥ 0` and `m` in the closed upper half-plane, this imaginary part is at least `Im z`, so
 `z - y ∫ t / (1 + t m) dν` does not vanish when `z` lies in the upper half-plane.
 
+At a real `m ≠ 0` the kernel has the pole `t = -m⁻¹`. If `mᵢ → m` through nonreal numbers and the
+kernels `t mᵢ / (1 + t mᵢ)` are bounded in `L²(ν)`, then `ν` has no mass at this pole.
+
 ## Main results
 
+* `TauCeti.integrable_mul_inv_one_add_mul`: for measures on `[0, ∞)`, division by `1 + z t`
+  preserves integrability when `z` lies in the slit plane.
 * `TauCeti.integrable_ofReal_div_one_add_ofReal_mul`,
   `TauCeti.memLp_norm_ofReal_div_one_add_ofReal_mul`: integrability of the kernel.
 * `TauCeti.integral_inv_one_add_ofReal_mul`: the integral of `(1 + t m)⁻¹` in terms of the integral
@@ -59,6 +67,8 @@ Its imaginary part is `Im z + y Im m ∫ |t / (1 + t m)|² dν` for a finite mea
   `TauCeti.sub_mul_integral_ofReal_div_one_add_ofReal_mul_ne_zero`: the imaginary part of
   `z - y ∫ t / (1 + t m) dν`, its lower bound `Im z`, and its nonvanishing in the upper
   half-plane.
+* `TauCeti.ae_one_add_ofReal_mul_ne_zero_of_tendsto`: an `L²` bound for the kernels excludes an
+  atom of `ν` at the pole of the limiting kernel.
 -/
 
 public section
@@ -68,6 +78,17 @@ open MeasureTheory Complex
 namespace TauCeti
 
 variable {ν : Measure ℝ} {z m m₁ m₂ : ℂ}
+
+/-- Off the cut, a function integrable against a measure on `[0, ∞)` stays integrable when divided
+by `1 + z u`. -/
+theorem integrable_mul_inv_one_add_mul (hpos : ∀ᵐ u ∂ν, 0 ≤ u) (hz : z ∈ slitPlane) {g : ℝ → ℂ}
+    (hg : Integrable g ν) : Integrable (fun u ↦ g u * (1 + z * u)⁻¹) ν := by
+  obtain ⟨C, hC, hbound⟩ := exists_norm_inv_ofReal_add_le (inv_mem_slitPlane_iff.2 hz)
+  refine hg.mul_bdd (c := ‖z⁻¹‖ * C) (by fun_prop) ?_
+  filter_upwards [hpos] with u hu
+  rw [inv_one_add_mul_eq (slitPlane_ne_zero hz), norm_mul, add_comm z⁻¹]
+  gcongr
+  exact (hbound u hu).trans (mul_le_of_le_one_right hC.le (inv_le_one_of_one_le₀ (by linarith)))
 
 /-- For a finite measure `ν` and `m` off the real axis, `t ↦ t / (1 + t m)` is `ν`-integrable. -/
 theorem integrable_ofReal_div_one_add_ofReal_mul [IsFiniteMeasure ν] (hm : m.im ≠ 0) :
@@ -248,5 +269,48 @@ theorem sub_mul_integral_ofReal_div_one_add_ofReal_mul_ne_zero {y : ℝ} (hy : 0
     z - y * ∫ t, (t : ℂ) / (1 + t * m) ∂ν ≠ 0 := fun h ↦
   (hz.trans_le (im_le_im_sub_mul_integral_ofReal_div_one_add_ofReal_mul (ν := ν) hy hm)).ne'
     (by rw [h, zero_im])
+
+open Filter Topology in
+/-- If nonreal numbers `mᵢ` tend to `m` and the kernels `t mᵢ / (1 + t mᵢ)` are bounded in `L²(ν)`,
+then `ν` has no mass at a pole of the kernel at `m`: `1 + t m ≠ 0` for `ν`-almost every `t`. -/
+theorem ae_one_add_ofReal_mul_ne_zero_of_tendsto {ι : Type*} {l : Filter ι} [l.NeBot] {ms : ι → ℂ}
+    {C : ℝ} (him : ∀ᶠ i in l, (ms i).im ≠ 0)
+    (hmem : ∀ᶠ i in l, MemLp (fun t : ℝ ↦ (t : ℂ) * ms i / (1 + t * ms i)) 2 ν)
+    (hC : ∀ᶠ i in l, ∫ t, ‖(t : ℂ) * ms i / (1 + t * ms i)‖ ^ 2 ∂ν ≤ C)
+    (hlim : Tendsto ms l (𝓝 m)) : ∀ᵐ t : ℝ ∂ν, 1 + (t : ℂ) * m ≠ 0 := by
+  -- There is at most one pole `t₀`; the kernels at `mᵢ` tend to infinity there.
+  by_cases hex : ∃ t₀ : ℝ, 1 + (t₀ : ℂ) * m = 0
+  swap
+  · exact .of_forall fun t ht ↦ hex ⟨t, ht⟩
+  obtain ⟨t₀, ht₀⟩ := hex
+  have ht₀m : (t₀ : ℂ) * m = -1 := by linear_combination ht₀
+  have hm0 : m ≠ 0 := by
+    rintro rfl
+    simp at ht₀
+  have hne {i : ι} (hi : (ms i).im ≠ 0) : 1 + (t₀ : ℂ) * ms i ≠ 0 :=
+    slitPlane_ne_zero (one_add_ofReal_mul_mem_slitPlane hi t₀)
+  have htop : Tendsto (fun i ↦ ‖(t₀ : ℂ) * ms i / (1 + t₀ * ms i)‖ ^ 2) l atTop := by
+    have hden : Tendsto (fun i ↦ 1 + (t₀ : ℂ) * ms i) l (𝓝[≠] 0) :=
+      tendsto_nhdsWithin_iff.2 ⟨ht₀ ▸ (hlim.const_mul _).const_add 1, him.mono fun _ ↦ hne⟩
+    have hnum : Tendsto (fun i ↦ ‖(t₀ : ℂ) * ms i‖) l (𝓝 1) := by
+      simpa only [ht₀m, norm_neg, norm_one] using (hlim.const_mul (t₀ : ℂ)).norm
+    refine (tendsto_pow_atTop two_ne_zero).comp ?_
+    simp_rw [div_eq_mul_inv, norm_mul _ (_)⁻¹]
+    exact hnum.pos_mul_atTop one_pos (tendsto_norm_inv_nhdsNE_zero_atTop.comp hden)
+  -- The mass at `t₀` is finite, since a kernel in `L²(ν)` does not vanish there.
+  have hfin : ν {t₀} ≠ ⊤ := fun h ↦ by
+    obtain ⟨i, hi, hi0⟩ := (hmem.and (htop.eventually_gt_atTop 0)).exists
+    exact not_integrable_of_measure_singleton_eq_top h hi0.ne' (hi.integrable_norm_pow two_ne_zero)
+  have hν : ν.real {t₀} = 0 := by
+    by_contra h
+    have hpos : 0 < ν.real {t₀} := measureReal_nonneg.lt_of_ne' h
+    obtain ⟨i, hgt, hi, hle⟩ :=
+      ((htop.eventually_gt_atTop (C / ν.real {t₀})).and (hmem.and hC)).exists
+    have h1 := measureReal_singleton_mul_le_integral (.of_forall fun _ ↦ sq_nonneg _)
+      (hi.integrable_norm_pow two_ne_zero) t₀
+    exact ((div_lt_iff₀' hpos).1 hgt).not_ge (h1.trans hle)
+  filter_upwards [measure_eq_zero_iff_ae_notMem.1 ((measureReal_eq_zero_iff hfin).1 hν)] with t ht h
+  refine ht (Set.mem_singleton_iff.2 (ofReal_injective (mul_right_cancel₀ hm0 ?_)))
+  linear_combination h - ht₀
 
 end TauCeti

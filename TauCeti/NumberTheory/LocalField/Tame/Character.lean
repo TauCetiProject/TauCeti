@@ -78,8 +78,14 @@ automorphisms fixing all the `π^{1/m}` over `K^{ur}`. So it identifies the tame
   character are surjective at each level, and the tame character is surjective.
 * `TauCeti.exists_forall_isPrimitiveRoot_proj_inertiaTameCharacter`: some element of inertia has a
   tame character with a primitive component at every level.
+* `TauCeti.isPrimitiveRoot_proj_inertiaTameCharacter`: this holds for every element of inertia whose
+  tame character is a topological generator.
 * `TauCeti.inertiaTameCharacter_eq_one_iff`, `TauCeti.ker_inertiaTameCharacter`: the kernel of the
   tame character is the wild inertia subgroup.
+* `TauCeti.notMem_wildInertiaSubgroup_of_topologicalClosure_zpowers_eq_top`: a topological generator
+  of tame inertia is not in wild inertia.
+* `TauCeti.mem_inertiaSubgroup_iff_forall_smul_eq`: `I_K` is the subgroup of `G_K` acting
+  trivially on `ℤ̂^{(p')}(1)`.
 * `TauCeti.inertiaTameCharacter_conj`: the tame character is `G_K`-equivariant.
 
 ## References
@@ -536,6 +542,18 @@ theorem exists_forall_isPrimitiveRoot_proj_inertiaTameCharacter :
       have := hasEnoughRootsOfUnity_algebraicClosure_of_coprime_ringChar K m.property.2
       exact HasEnoughRootsOfUnity.exists_isPrimitiveRoot (AlgebraicClosure K) m
 
+/-- If the tame character of an element `τ` of the inertia subgroup topologically generates
+`ℤ̂^{(p')}(1)`, then its level-`m` component is a primitive `m`-th root of unity for every `m` prime
+to the residue characteristic. -/
+theorem isPrimitiveRoot_proj_inertiaTameCharacter {τ : inertiaSubgroup K}
+    (hτ : (Subgroup.zpowers (inertiaTameCharacter K τ)).topologicalClosure = ⊤)
+    (m : {m : ℕ // m ≠ 0 ∧ m.Coprime (ringChar 𝓀[K])}) :
+    IsPrimitiveRoot
+      (PrimeToPTateModule.proj m (inertiaTameCharacter K τ) : (AlgebraicClosure K)ˣ) m :=
+  PrimeToPTateModule.isPrimitiveRoot_proj_of_topologicalClosure_zpowers_eq_top (fun m ↦ by
+    have := hasEnoughRootsOfUnity_algebraicClosure_of_coprime_ringChar K m.property.2
+    exact HasEnoughRootsOfUnity.exists_isPrimitiveRoot (AlgebraicClosure K) m) hτ m
+
 /-! ### The kernel is wild inertia -/
 
 /-- **The kernel of the tame character is wild inertia**: `σ ∈ I_K` has trivial tame character
@@ -563,6 +581,20 @@ theorem inertiaTameCharacter_eq_one_iff {σ : Gal(AlgebraicClosure K/K)}
     rw [coe_proj_inertiaTameCharacter_apply hσ hπ m hα, h m hm _ hα,
       div_self (ne_zero_of_pow_eq_algebraMap m.property.2 hα)]
     simp
+
+/-- A topological generator of tame inertia is not in wild inertia, because tame inertia is not
+trivial. -/
+theorem notMem_wildInertiaSubgroup_of_topologicalClosure_zpowers_eq_top
+    {τ : inertiaSubgroup K}
+    (hτ : (Subgroup.zpowers (inertiaTameCharacter K τ)).topologicalClosure = ⊤) :
+    (τ : Field.absoluteGaloisGroup K) ∉ wildInertiaSubgroup K := by
+  intro h
+  let m : {m : ℕ // m ≠ 0 ∧ m.Coprime (ringChar 𝓀[K])} := ⟨ringChar 𝓀[K] + 1, by simp, by simp⟩
+  have hprim := isPrimitiveRoot_proj_inertiaTameCharacter hτ m
+  have h1 : inertiaTameCharacter K τ = 1 := (inertiaTameCharacter_eq_one_iff τ.property).2 h
+  rw [h1, map_one, OneMemClass.coe_one] at hprim
+  have hm : ringChar 𝓀[K] + 1 = 1 := hprim.unique .one
+  exact CharP.ringChar_ne_zero_of_finite 𝓀[K] (Nat.succ_injective hm)
 
 variable (K) in
 /-- The kernel of the tame character is the wild inertia subgroup `P_K`, viewed inside `I_K`. -/
@@ -610,6 +642,31 @@ theorem quotientWildInertiaSubgroupEquiv_symm_inertiaTameCharacter (σ : inertia
   rw [ContinuousMulEquiv.symm_apply_eq, quotientWildInertiaSubgroupEquiv_mk]
 
 /-! ### Equivariance -/
+
+/-- **Inertia is the kernel of the action on the prime-to-`p` Tate module**: an automorphism of
+`K^{alg}` lies in the inertia subgroup exactly when it fixes every point of `ℤ̂^{(p')}(1)`. -/
+theorem mem_inertiaSubgroup_iff_forall_smul_eq {σ : Gal(AlgebraicClosure K/K)} :
+    σ ∈ inertiaSubgroup K ↔
+      ∀ x : PrimeToPTateModule (ringChar 𝓀[K]) (AlgebraicClosure K), σ • x = x := by
+  refine ⟨fun hσ x ↦ PrimeToPTateModule.ext fun m ↦ Subtype.ext (Units.ext ?_), fun h ↦ ?_⟩
+  · have hx : ((PrimeToPTateModule.proj m x : (AlgebraicClosure K)ˣ) : AlgebraicClosure K) ^
+        (m : ℕ) = 1 := by
+      simpa using congrArg Units.val
+        ((mem_rootsOfUnity _ _).1 (PrimeToPTateModule.proj m x).property)
+    rw [PrimeToPTateModule.coe_proj_smul, AlgEquiv.smul_def,
+      apply_eq_self_of_mem_inertiaSubgroup_of_pow_eq_one hσ m.property.2 hx]
+  refine mem_inertiaSubgroup_iff_forall_pow_eq_one.2 fun m hm ζ hζ ↦ ?_
+  have hm0 : m ≠ 0 := ne_zero_of_coprime_ringChar hm
+  have : NeZero m := ⟨hm0⟩
+  -- The root of unity `ζ` is the level-`m` component of a point of the Tate module.
+  obtain ⟨τ, hτ⟩ := proj_inertiaTameCharacter_surjective K ⟨m, hm0, hm⟩
+    (rootsOfUnity.mkOfPowEq ζ hζ)
+  dsimp only at hτ
+  have hζτ : ((PrimeToPTateModule.proj ⟨m, hm0, hm⟩ (inertiaTameCharacter K τ) :
+      (AlgebraicClosure K)ˣ) : AlgebraicClosure K) = ζ := by
+    rw [hτ, rootsOfUnity.coe_mkOfPowEq]
+  have hσζ := PrimeToPTateModule.coe_proj_smul σ (inertiaTameCharacter K τ) ⟨m, hm0, hm⟩
+  rwa [h, hζτ, AlgEquiv.smul_def, eq_comm] at hσζ
 
 /-- **The tame character is `G_K`-equivariant**: conjugating an element of inertia by `g ∈ G_K`
 applies `g` to its tame character, for the action of `G_K` on `ℤ̂^{(p')}(1)` through the roots of

@@ -12,6 +12,8 @@ public import Mathlib.Analysis.Calculus.Deriv.Add
 public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Shift
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Tangent
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 
 /-!
@@ -353,8 +355,7 @@ both sides are `0`. -/
 theorem alongCurveWithin_const (x : M) (W : 𝕜 → E) {s : Set 𝕜} {t : 𝕜} :
     alongCurveWithin cov (fun _ : 𝕜 ↦ x) W s t = derivWithin W s t := by
   have hcoord : sectionCoord 𝕜 (F := E) (V := TangentSpace I) (fun _ : 𝕜 ↦ x) W x = W :=
-    funext fun r ↦ (sectionCoord_apply (F := E) (V := TangentSpace I) _ W x r).trans
-      (continuousLinearMapAt_trivializationAt_self (I := I) x (W r))
+    sectionCoord_const_self (I := I) x W
   -- Unfold the candidate by `change`: `W` is `E`-valued, so rewriting with the defining lemmas
   -- would have to see through the identification `TangentSpace I x = E`.
   change (trivializationAt E (TangentSpace I) x).symmL 𝕜 x
@@ -443,8 +444,8 @@ theorem alongCurveWithin_eq_alongCurve {s : Set 𝕜} {t : 𝕜}
     (hV : DifferentiableAt 𝕜 (sectionCoord 𝕜 (F := E) γ V (γ t)) t) :
     alongCurveWithin cov γ V s t = alongCurve cov γ V t := by
   rw [alongCurveWithin_subset cov γ V (Set.subset_univ s) hs hV.differentiableWithinAt
-    ((mdifferentiableAt_extChartAt (I := I) (mem_chart_source H (γ t))).comp t
-      hγ).differentiableAt.differentiableWithinAt, alongCurveWithin_univ]
+    (hγ.differentiableAt_extChartAt_comp (mem_extChartAt_source _)).differentiableWithinAt,
+    alongCurveWithin_univ]
 
 variable {γ} in
 /-- Covariant derivatives of sections along locally equal curves agree after identifying

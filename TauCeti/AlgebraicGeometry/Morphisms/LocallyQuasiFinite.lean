@@ -48,6 +48,8 @@ of the chart is mapped into a hypersurface.
   quasi-finite morphism.
 * `AlgebraicGeometry.Scheme.Hom.strictMono`: a locally quasi-finite morphism
   is strictly monotone for the specialization order.
+* `AlgebraicGeometry.Scheme.Hom.isClosed_singleton_of_locallyQuasiFinite`: a point over a closed
+  point under a locally quasi-finite morphism is closed.
 * `AlgebraicGeometry.Scheme.Hom.not_subsingleton_range_comp_of_locallyQuasiFinite`: a nontrivial
   irreducible scheme mapping injectively to the source of a locally quasi-finite morphism is not
   mapped to a single point.
@@ -55,6 +57,9 @@ of the chart is mapped into a hypersurface.
   the coheight of a point is at most the coheight of its image.
 * `AlgebraicGeometry.Scheme.Hom.topologicalKrullDim_le`: the source of a locally quasi-finite
   morphism has dimension at most that of its target.
+* `AlgebraicGeometry.Scheme.Hom.not_subsingleton_image_of_topologicalKrullDim_pos`: the
+  scheme-theoretic image of a locally quasi-finite morphism from a scheme of positive dimension has
+  more than one point.
 * `AlgebraicGeometry.Scheme.Hom.isDominant_of_locallyQuasiFinite_of_topologicalKrullDim_le`:
   if the target is irreducible, its dimension is finite, and the source has dimension at
   least that of the target, the morphism is dominant.
@@ -205,6 +210,12 @@ theorem Scheme.Hom.strictMono {X Y : Scheme.{u}} (f : X ⟶ Y)
       hfxy.symm rfl
   exact hxy_eq ▸ le_rfl
 
+/-- A point over a closed point under a locally quasi-finite morphism is closed. -/
+theorem Scheme.Hom.isClosed_singleton_of_locallyQuasiFinite {X Y : Scheme.{u}} (f : X ⟶ Y)
+    [LocallyQuasiFinite f] {x : X} (hfx : IsClosed ({f x} : Set Y)) : IsClosed ({x} : Set X) :=
+  isClosed_of_subset_discrete_closed (Set.singleton_subset_iff.mpr (Set.mem_singleton (f x)))
+    (f.isDiscrete_preimage_singleton (f x)) (hfx.preimage f.continuous)
+
 /-- A nontrivial irreducible scheme mapping injectively to the source of a locally quasi-finite
 morphism is not mapped to a single point of its target, since the fibres of a locally
 quasi-finite morphism are discrete. -/
@@ -236,6 +247,16 @@ theorem Scheme.Hom.topologicalKrullDim_le {X Y : Scheme.{u}} (f : X ⟶ Y)
   rw [TauCeti.topologicalKrullDim_eq_iSup_coheight, TauCeti.topologicalKrullDim_eq_iSup_coheight]
   exact iSup_le fun x ↦ (WithBot.coe_le_coe.mpr (f.coheight_le_coheight_apply x)).trans
     (le_iSup (fun y : Y ↦ (Order.coheight y : WithBot ℕ∞)) (f x))
+
+/-- The scheme-theoretic image of a locally quasi-finite morphism `f : X ⟶ Y` from a scheme `X`
+of positive dimension has more than one point. -/
+theorem Scheme.Hom.not_subsingleton_image_of_topologicalKrullDim_pos {X Y : Scheme.{u}}
+    (f : X ⟶ Y) [LocallyQuasiFinite f] (hX : 0 < topologicalKrullDim X) :
+    ¬ Subsingleton f.image := by
+  have : LocallyQuasiFinite (f.toImage ≫ f.imageι) := by rwa [f.toImage_imageι]
+  have := LocallyQuasiFinite.of_comp f.toImage f.imageι
+  exact not_subsingleton_iff_nontrivial.mpr
+    (TauCeti.nontrivial_of_topologicalKrullDim_pos (hX.trans_le f.toImage.topologicalKrullDim_le))
 
 /-- A locally quasi-finite morphism to an irreducible scheme of finite Krull dimension is
 dominant if the source has Krull dimension at least that of the target. -/

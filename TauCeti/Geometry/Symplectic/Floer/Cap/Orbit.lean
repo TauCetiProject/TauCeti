@@ -32,7 +32,9 @@ taken by the completed modules `TauCeti.NovikovModule` and the product of class-
   (`TauCeti.Floer.exists_isSmoothBasedCap_orbitLoop`): the orbit is `C^∞`
   (`TauCeti.contMDiff_of_contMDiff_of_forall_hasMFDerivAt_timeDependent`) and every raw cap of a
   loop with a smooth periodic extension has a smooth representative
-  (`TauCeti.Floer.exists_isSmoothBasedCap_iff`).
+  (`TauCeti.Floer.exists_isSmoothBasedCap_iff`). A `1`-periodic solution of a `C^∞` field is
+  contractible exactly when it bounds a disc in the sense of `TauCeti.IsCap`
+  (`TauCeti.mem_contractiblePeriodicSolutions_iff_exists_isCap`).
 * **Cap classes with the orientation of discs.** The raw caps of a loop are oriented from the loop
   to their centre, and the torsor `TauCeti.Floer.SphericalCapClass ω c γ` glues a class `B` at the
   centre with that orientation, which lowers the capped action by the area of `B`
@@ -86,6 +88,9 @@ taken by the completed modules `TauCeti.NovikovModule` and the product of class-
   `TauCeti.SmoothTwoForm.IsNondegenerate`). It also has its recapping law: gluing `B` raises it
   by `2 c₁(B)` and the action by the area of `B`
   (`TauCeti.Floer.CappedOrbit.conleyZehnderIndex_vadd`, `TauCeti.Floer.CappedOrbit.action_vadd`).
+* **The capped orbits of a Hamiltonian.** For the Hamiltonian vector fields of a smooth
+  time-dependent Hamiltonian of a symplectic form, the capped action and the grading are
+  `TauCeti.Floer.CappedOrbit.hamiltonianAction` and `TauCeti.Floer.CappedOrbit.hamiltonianGrading`.
 * **Reflected capped orbits.** For the reflected field `X' t = -X (1 - t)`, the field of the
   reflected Hamiltonian `H∨ t = -H (1 - t)`, a capped orbit `⟨x, q⟩` of `X` reflects to the capped
   orbit `TauCeti.Floer.CappedOrbit.reflect` of `X'`: the orbit run backwards, `t ↦ x (1 - t)`
@@ -105,17 +110,25 @@ taken by the completed modules `TauCeti.NovikovModule` and the product of class-
 ## Main definitions
 
 * `TauCeti.Floer.OrbitCapClass`: the cap classes of the orbit, with the orientation of discs.
+* `TauCeti.Floer.OrbitCapClass.congrOrbit`: the identification of the cap classes of two orbits,
+  possibly of different fields, which are the same curve.
 * `TauCeti.Floer.CappedOrbit`: the capped contractible orbits.
 * `TauCeti.Floer.CappedOrbit.action`: the capped action of a capped orbit.
 * `TauCeti.Floer.CappedOrbit.conleyZehnderIndex`: the Conley–Zehnder index of a capped orbit.
 * `TauCeti.Floer.CappedOrbit.grading`: the integer grading of a capped orbit.
+* `TauCeti.Floer.CappedOrbit.hamiltonianAction`, `TauCeti.Floer.CappedOrbit.hamiltonianGrading`: the
+  action and the grading of the capped orbits of a smooth Hamiltonian.
 * `TauCeti.Floer.CappedOrbit.reflect`: the reflected capped orbit, for the reflected field.
 
 ## Main results
 
+* `TauCeti.mem_contractiblePeriodicSolutions_iff_exists_isCap`: a one-periodic orbit of a `C^∞`
+  field is contractible exactly when it bounds a disc.
 * `TauCeti.Floer.exists_isSmoothBasedCap_orbitLoop`: the loop of an orbit of a `C^∞` field has a
   smooth based cap.
 * `TauCeti.Floer.CappedOrbit.action_vadd`: the recapping law of the capped action.
+* `TauCeti.Floer.CappedOrbit.hamiltonianAction_vadd_eq_sub`: the recapping law of the action of a
+  Hamiltonian, in the form taken by the completed Floer chains.
 * `TauCeti.Floer.CappedOrbit.action_mk_homotopyClass`: the action of the class of a smooth cap is
   the capped action of its disc.
 * `TauCeti.Floer.CappedOrbit.conleyZehnderIndex_vadd`: the recapping law of the Conley–Zehnder
@@ -125,6 +138,10 @@ taken by the completed modules `TauCeti.NovikovModule` and the product of class-
 * `TauCeti.Floer.CappedOrbit.grading_eq_conleyZehnderIndex`,
   `TauCeti.Floer.CappedOrbit.grading_vadd`: the grading is the index at a nondegenerate orbit, and
   its recapping law.
+* `TauCeti.Floer.CappedOrbit.hamiltonianGrading_sub_hamiltonianGrading`: the recapping law of the
+  grading of a Hamiltonian, for two cap classes of an orbit.
+* `TauCeti.Floer.CappedOrbit.even_hamiltonianGrading_sub`: the parity of the grading does not depend
+  on the cap.
 * `TauCeti.Floer.CappedOrbit.action_reflect`,
   `TauCeti.Floer.CappedOrbit.conleyZehnderIndex_reflect`,
   `TauCeti.Floer.CappedOrbit.grading_reflect`: reflection negates the action, the Conley–Zehnder
@@ -179,6 +196,24 @@ theorem exists_isSmoothBasedCap_orbitLoop [FiniteDimensional ℝ E] [I.Boundaryl
     periodic_of_mem_periodicSolutions (contractiblePeriodicSolutions_subset x.property),
         fun t ↦ by simp⟩
 
+/-- **Contractible orbits bound discs.** A one-periodic orbit of a smooth time-dependent vector
+field is contractible exactly when it has a cap. -/
+theorem _root_.TauCeti.mem_contractiblePeriodicSolutions_iff_exists_isCap {M : Type*}
+    [TopologicalSpace M] [ChartedSpace H M] {X : ℝ → (x : M) → TangentSpace I x}
+    [FiniteDimensional ℝ E] [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] [BoundarylessManifold I M]
+    [T2Space M] (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent ((⊤ : ℕ∞) : WithTop ℕ∞)
+      (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
+    {x : ℝ → M} (hx : x ∈ periodicSolutions X 1) :
+    x ∈ contractiblePeriodicSolutions X 1 ↔ ∃ w, IsCap I w x := by
+  have : Fact ((0 : ℝ) < 1) := ⟨one_pos⟩
+  have hxp := periodic_of_mem_periodicSolutions hx
+  have hxc := continuous_of_mem_periodicSolutions hx
+  rw [mem_contractiblePeriodicSolutions, and_iff_right hx,
+    hxp.exists_nullhomotopic_iff_loop_homotopic_refl hxc 0]
+  have hxs := contMDiff_of_contMDiff_of_forall_hasMFDerivAt_timeDependent hX
+    (mem_periodicSolutions.1 hx).1
+  exact (exists_isCap_iff_homotopic_refl hxs hxp fun t ↦ by simp).symm
+
 /-! ### Cap classes with the orientation of discs -/
 
 variable (ω : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
@@ -216,6 +251,78 @@ no path-connectedness. -/
 protected theorem vsub_self (q : OrbitCapClass ω c x) : q -ᵥ q = 0 := by
   rw [vsub_def, SphericalCapClass.vsub_self, neg_zero]
 
+/-- Two orbit cap classes differ by zero exactly when they are equal. Unlike the torsor lemma
+`vsub_eq_zero_iff_eq`, this needs no path-connectedness. -/
+protected theorem vsub_eq_zero_iff_eq {q' q : OrbitCapClass ω c x} : q' -ᵥ q = 0 ↔ q' = q := by
+  rw [vsub_def, neg_eq_zero, SphericalCapClass.vsub_eq_zero_iff_eq,
+    toSphericalCapClass.injective.eq_iff]
+
+/-- The classes of the period group by which orbit cap classes differ add up. Unlike the torsor
+lemma `vsub_add_vsub_cancel`, this needs no path-connectedness. -/
+@[simp]
+protected theorem vsub_add_vsub_cancel (q₁ q₂ q₃ : OrbitCapClass ω c x) :
+    (q₁ -ᵥ q₂) + (q₂ -ᵥ q₃) = q₁ -ᵥ q₃ := by
+  rw [vsub_def, vsub_def, vsub_def, ← neg_add, SphericalCapClass.vsub_add_vsub_cancel]
+
+/-- Every contractible orbit has a cap class, since its loop is null-homotopic. -/
+instance : Nonempty (OrbitCapClass ω c x) :=
+  ⟨toSphericalCapClass.symm (SphericalCapClass.mk ω c (Classical.arbitrary (RawCap (orbitLoop x))))⟩
+
+section CongrOrbit
+
+variable {X' : ℝ → (x : M) → TangentSpace I x} {x' : contractiblePeriodicSolutions X' 1}
+
+/-- The identification of the cap classes of two orbits which are the same curve in `M`. The orbits
+may be solutions of different fields, so that they are not equal as terms. On the cap classes of the
+loops it is `TauCeti.Floer.SphericalCapClass.congrLoop`. -/
+def congrOrbit (h : ∀ t, x'.val t = x.val t) : OrbitCapClass ω c x ≃ OrbitCapClass ω c x' :=
+  toSphericalCapClass.trans ((SphericalCapClass.congrLoop (h 0).symm fun t ↦ by
+    rw [orbitLoop_apply, orbitLoop_apply, h]).trans toSphericalCapClass.symm)
+
+/-- The identification of the cap classes of two orbits which are the same curve is computed on the
+cap classes of the loops by `TauCeti.Floer.SphericalCapClass.congrLoop`. -/
+@[simp]
+theorem toSphericalCapClass_congrOrbit (h : ∀ t, x'.val t = x.val t) (q : OrbitCapClass ω c x) :
+    toSphericalCapClass (congrOrbit h q) = SphericalCapClass.congrLoop (h 0).symm
+      (fun t ↦ by rw [orbitLoop_apply, orbitLoop_apply, h]) (toSphericalCapClass q) :=
+  Equiv.apply_symm_apply _ _
+
+/-- From an orbit to itself, `TauCeti.Floer.OrbitCapClass.congrOrbit` is the identity. -/
+@[simp]
+theorem congrOrbit_refl (h : ∀ t, x.val t = x.val t) (q : OrbitCapClass ω c x) :
+    congrOrbit h q = q :=
+  toSphericalCapClass.injective (by
+    rw [toSphericalCapClass_congrOrbit, SphericalCapClass.congrLoop_refl])
+
+/-- Identifying the cap classes of orbits which are the same curve twice is identifying them
+once. -/
+@[simp]
+theorem congrOrbit_trans {X'' : ℝ → (x : M) → TangentSpace I x}
+    {x'' : contractiblePeriodicSolutions X'' 1} (h : ∀ t, x'.val t = x.val t)
+    (h' : ∀ t, x''.val t = x'.val t) (q : OrbitCapClass ω c x) :
+    congrOrbit h' (congrOrbit h q) = congrOrbit (fun t ↦ (h' t).trans (h t)) q :=
+  toSphericalCapClass.injective (by
+    rw [toSphericalCapClass_congrOrbit, toSphericalCapClass_congrOrbit,
+      toSphericalCapClass_congrOrbit, SphericalCapClass.congrLoop_trans])
+
+/-- The inverse of the identification of the cap classes of two orbits which are the same curve is
+the identification in the other direction. -/
+@[simp]
+theorem congrOrbit_symm (h : ∀ t, x'.val t = x.val t) :
+    (congrOrbit (ω := ω) (c := c) h).symm = congrOrbit fun t ↦ (h t).symm :=
+  Equiv.ext fun q ↦ (congrOrbit h).injective (by
+    rw [Equiv.apply_symm_apply, congrOrbit_trans, congrOrbit_refl])
+
+/-- Identifying the cap classes of orbits which are the same curve preserves the classes by which
+they differ. -/
+@[simp]
+theorem congrOrbit_vsub_congrOrbit (h : ∀ t, x'.val t = x.val t) (q' q : OrbitCapClass ω c x) :
+    congrOrbit h q' -ᵥ congrOrbit h q = q' -ᵥ q := by
+  rw [vsub_def, vsub_def, toSphericalCapClass_congrOrbit, toSphericalCapClass_congrOrbit,
+    SphericalCapClass.congrLoop_vsub_congrLoop]
+
+end CongrOrbit
+
 variable [PathConnectedSpace M]
 
 instance : VAdd (SphericalPeriodGroup ω c) (OrbitCapClass ω c x) :=
@@ -228,6 +335,16 @@ theorem toSphericalCapClass_vadd (B : SphericalPeriodGroup ω c) (q : OrbitCapCl
     toSphericalCapClass (B +ᵥ q) = (-B) +ᵥ toSphericalCapClass q :=
   Equiv.apply_symm_apply _ _
 
+/-- Identifying the cap classes of orbits which are the same curve commutes with recapping. -/
+@[simp]
+theorem congrOrbit_vadd {X' : ℝ → (x : M) → TangentSpace I x}
+    {x' : contractiblePeriodicSolutions X' 1} (h : ∀ t, x'.val t = x.val t)
+    (B : SphericalPeriodGroup ω c) (q : OrbitCapClass ω c x) :
+    congrOrbit h (B +ᵥ q) = B +ᵥ congrOrbit h q :=
+  toSphericalCapClass.injective (by
+    simp only [toSphericalCapClass_congrOrbit, toSphericalCapClass_vadd,
+      SphericalCapClass.congrLoop_vadd])
+
 instance : AddTorsor (SphericalPeriodGroup ω c) (OrbitCapClass ω c x) where
   vadd B q := B +ᵥ q
   zero_vadd q := toSphericalCapClass.injective (by simp)
@@ -236,8 +353,7 @@ instance : AddTorsor (SphericalPeriodGroup ω c) (OrbitCapClass ω c x) where
   vsub q' q := q' -ᵥ q
   vsub_vadd' q' q := toSphericalCapClass.injective (by simp [vsub_def])
   vadd_vsub' B q := by simp [vsub_def]
-  nonempty := ⟨toSphericalCapClass.symm
-    (Classical.arbitrary (SphericalCapClass ω c (orbitLoop x)))⟩
+  nonempty := inferInstance
 
 end OrbitCapClass
 
@@ -247,6 +363,18 @@ end OrbitCapClass
 class of it, with the orientation of discs. They are the generators of the capped Floer complex. -/
 abbrev CappedOrbit (X : ℝ → (x : M) → TangentSpace I x) : Type :=
   Σ x : contractiblePeriodicSolutions X 1, OrbitCapClass ω c x
+
+variable {ω c} in
+/-- **Equality of capped orbits.** Two capped orbits of the same field are equal if the orbits are
+the same curve and the cap classes correspond under the identification
+`TauCeti.Floer.OrbitCapClass.congrOrbit` of the cap classes of the two orbits. -/
+theorem CappedOrbit.ext_of_congrOrbit {p p' : CappedOrbit ω c X}
+    (h : ∀ t, p'.1.val t = p.1.val t) (h' : OrbitCapClass.congrOrbit h p.2 = p'.2) : p = p' := by
+  obtain ⟨x, q⟩ := p
+  obtain ⟨x', q'⟩ := p'
+  obtain rfl : x = x' := Subtype.ext (funext fun t ↦ (h t).symm)
+  rw [OrbitCapClass.congrOrbit_refl] at h'
+  exact congrArg _ h'
 
 namespace CappedOrbit
 
@@ -478,6 +606,65 @@ theorem grading_vadd (x : contractiblePeriodicSolutions X 1) (B : SphericalPerio
 
 end CappedOrbit
 
+/-! ### The capped orbits of a Hamiltonian -/
+
+namespace CappedOrbit
+
+variable {ω c} [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M]
+  [CompactSpace M] [T2Space M] {σ : SmoothTwoForm I M} {hσ₁ : IsSmoothForm I 1 σ.val}
+  {hdσ : mextDeriv σ.val = 0} {Ham : ℝ → M → ℝ} (hσ : σ.IsSymplectic)
+  (hω : ∀ y a, ω (hurewiczIntHom M y 1 a) = sphereIntegralHom y hσ₁ hdσ a)
+  (hc : ∀ y a, c (hurewiczIntHom M y 1 a) = hσ.isNondegenerate.firstChernHom y a)
+  (hHam : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) ((⊤ : ℕ∞) : WithTop ℕ∞) (uncurry Ham))
+
+/-- The capped action (`TauCeti.Floer.CappedOrbit.action`) of the capped contractible one-periodic
+orbits of a smooth Hamiltonian `Ham`, for the symplectic form `σ` and a homomorphism `ω` on
+`H₂(M; ℤ)` which is the integral of `σ` on spherical classes. -/
+abbrev hamiltonianAction (p : CappedOrbit ω c fun t ↦ σ.hamiltonianVectorField (Ham t)) : ℝ :=
+  action (X := fun t ↦ σ.hamiltonianVectorField (Ham t))
+    (hσ.isNondegenerate.contMDiff_hamiltonianVectorField_uncurry le_rfl hHam) hσ₁ hdσ hω Ham p
+
+/-- The grading (`TauCeti.Floer.CappedOrbit.grading`) of the capped contractible one-periodic orbits
+of a smooth Hamiltonian `Ham`, for the symplectic form `σ` and a homomorphism `c` on `H₂(M; ℤ)`
+which is the first Chern number of `σ` on spherical classes. -/
+abbrev hamiltonianGrading (p : CappedOrbit ω c fun t ↦ σ.hamiltonianVectorField (Ham t)) : ℤ :=
+  grading (X := fun t ↦ σ.hamiltonianVectorField (Ham t))
+    (hσ.isNondegenerate.contMDiff_hamiltonianVectorField_uncurry le_rfl hHam) hσ
+    (fun _ ↦ hσ.isNondegenerate.isHamiltonianVectorField_hamiltonianVectorField _)
+    (fun _ ↦ hHam.along_snd.of_le (by simp)) hc p
+
+/-- **The parity of the grading does not depend on the cap**: two cap classes of an orbit differ by
+a spherical class, whose degree is twice its first Chern number. -/
+theorem even_hamiltonianGrading_sub
+    {x : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (Ham t)) 1}
+    (q q' : OrbitCapClass ω c x) :
+    Even (hamiltonianGrading hσ hc hHam ⟨x, q⟩ - hamiltonianGrading hσ hc hHam ⟨x, q'⟩) := by
+  rw [hamiltonianGrading, hamiltonianGrading, grading_sub_grading]
+  exact PeriodGroup.even_degree _ _ _
+
+variable [PathConnectedSpace M] in
+/-- **The recapping law of the action of a Hamiltonian**, in the form in which it makes the
+completed combinations of capped orbits (`TauCeti.NovikovModule`) a module over the Floer Novikov
+ring `TauCeti.Floer.NovikovRing`, whose periods are minus the area:
+`A ⟨x, B +ᵥ κ⟩ = A ⟨x, κ⟩ - (-area) B`. -/
+theorem hamiltonianAction_vadd_eq_sub
+    (x : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (Ham t)) 1)
+    (B : SphericalPeriodGroup ω c) (κ : OrbitCapClass ω c x) :
+    hamiltonianAction hσ hω hHam ⟨x, B +ᵥ κ⟩ =
+      hamiltonianAction hσ hω hHam ⟨x, κ⟩ - (-PeriodGroup.area _ _) B := by
+  simp [hamiltonianAction]
+
+/-- **The recapping law of the grading of a Hamiltonian**: the gradings of two cap classes `q, q'`
+of an orbit differ by twice the first Chern number of the class `q -ᵥ q'` of the period group. -/
+theorem hamiltonianGrading_sub_hamiltonianGrading
+    {x : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (Ham t)) 1}
+    (q q' : OrbitCapClass ω c x) :
+    hamiltonianGrading hσ hc hHam ⟨x, q⟩ - hamiltonianGrading hσ hc hHam ⟨x, q'⟩ =
+      2 * PeriodGroup.chern _ _ (q -ᵥ q') :=
+  (grading_sub_grading _ _ _ _ _ _ _ _).trans (PeriodGroup.degree_apply _ _ _)
+
+end CappedOrbit
+
 /-! ### Reflected capped orbits -/
 
 namespace CappedOrbit
@@ -530,18 +717,14 @@ capped complexes of `X` and of `X'`. -/
 @[simp]
 theorem reflect_reflect (p : CappedOrbit ω c X) :
     reflect (X' := X) (fun t y ↦ by rw [hX'X, sub_sub_cancel, neg_neg]) (reflect hX'X p) = p := by
-  -- Capped orbits with equal orbits and cap classes identified along the equal loops are equal.
-  have key (y : contractiblePeriodicSolutions X 1) (h : p.1 = y) {hx} {hγ} :
-      (⟨y, OrbitCapClass.toSphericalCapClass.symm (SphericalCapClass.congrLoop hx hγ
-        (OrbitCapClass.toSphericalCapClass p.2))⟩ : CappedOrbit ω c X) = p := by
-    subst h
-    rw [SphericalCapClass.congrLoop_refl, Equiv.symm_apply_apply]
   rw [reflect_def, reflect_def]
   simp only [Equiv.apply_symm_apply, SphericalCapClass.reflect_congrLoop,
     SphericalCapClass.reflect_reflect]
   rw [SphericalCapClass.glue_eqToHom (Path.symm_symm _), SphericalCapClass.congrLoop_trans,
     SphericalCapClass.congrLoop_trans]
-  exact key _ (reflectOrbit_reflectOrbit hX'X p.1).symm
+  -- The cap classes are identified along the equal loops, by `OrbitCapClass.congrOrbit`.
+  exact (ext_of_congrOrbit (fun t ↦ congrArg (·.val t) (reflectOrbit_reflectOrbit hX'X p.1))
+    rfl).symm
 
 section Action
 

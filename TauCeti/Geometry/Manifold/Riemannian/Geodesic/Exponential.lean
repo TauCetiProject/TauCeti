@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Geodesi
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 import TauCeti.Topology.IsLocalHomeomorph.Basic
 import TauCeti.Topology.Order.Interval.Basic
 
@@ -75,8 +76,12 @@ defined for all time.
   radius over a compact base have compact exponential image when they lie in the domain.
 * `TauCeti.Manifold.isOpen_expDomain`: the natural domain is open.
 * `TauCeti.Manifold.contMDiffOn_riemannianExp`: the exponential map is smooth on its domain.
+* `TauCeti.Manifold.hasMFDerivAt_riemannianExp_comp_continuousLinearMap`: the chain rule for the
+  exponential map in a frame of the tangent space.
 * `TauCeti.Manifold.mfderiv_riemannianExp_eq_mfderivExp`: the differential of the exponential map
   is that of the exponential map of the Levi-Civita connection, `CovariantDerivative.mfderivExp`.
+* `TauCeti.Manifold.isLocalDiffeomorphAt_riemannianExp_iff_isInvertible_mfderivExp`: the exponential
+  map is a local diffeomorphism exactly where that differential is invertible.
 * `TauCeti.Manifold.curveVelocity_riemannianExp_add_smul` and
   `TauCeti.Manifold.curveVelocity_riemannianExp_smul`: velocities of affine and radial curves
   through the exponential map.
@@ -393,6 +398,21 @@ theorem contMDiffOn_riemannianExp_tangentBundle [T2Space M] :
   simp only [riemannianExp_eq_exp_leviCivitaConnection, expDomain_eq_expDomain_leviCivitaConnection]
   exact (leviCivitaConnection I M).contMDiffOn_exp_tangentBundle (n := ⊤) le_top
 
+/-- The exponential map read in a tangent trivialization is jointly smooth in the base point
+and the fibre coordinates at vectors in its domain. -/
+theorem contMDiffAt_riemannianExp_symmL [T2Space M]
+    (τ : Trivialization E (TotalSpace.proj : TangentBundle I M → M)) [MemTrivializationAtlas τ]
+    {q : M} {v : E} (hq : q ∈ τ.baseSet) (hv : τ.symmL ℝ q v ∈ expDomain I M q) :
+    ContMDiffAt (I.prod 𝓘(ℝ, E)) I ∞
+      (fun p : M × E ↦ riemannianExp I M p.1 (τ.symmL ℝ p.1 p.2)) (q, v) := by
+  let L (p : M × E) : TangentBundle I M := ⟨p.1, τ.symmL ℝ p.1 p.2⟩
+  have hL : ContMDiffAt (I.prod 𝓘(ℝ, E)) I.tangent ∞ L (q, v) := by
+    exact (τ.contMDiffOn_symmL_comp contMDiff_fst.contMDiffOn contMDiff_snd.contMDiffOn
+      (s := τ.baseSet ×ˢ univ) (fun _ hp ↦ hp.1)).contMDiffAt
+        ((τ.open_baseSet.prod isOpen_univ).mem_nhds ⟨hq, mem_univ v⟩)
+  exact (contMDiffOn_riemannianExp_tangentBundle.contMDiffAt
+    (isOpen_setOfPred_mem_expDomain.mem_nhds hv)).comp (q, v) hL
+
 /-- The exponential map is continuous on the open subset of the tangent bundle where it is
 naturally defined. -/
 theorem continuousOn_riemannianExp_tangentBundle [T2Space M] :
@@ -446,6 +466,15 @@ theorem contMDiffAt_riemannianExp [T2Space M] {p : M}
   (contMDiffOn_riemannianExp (I := I) (M := M) p v hv).contMDiffAt
     (isOpen_expDomain (I := I) (M := M) p |>.mem_nhds hv)
 
+/-- Chain rule for the exponential map in a frame: for a continuous linear map `L` into `T_p M`, the
+derivative of `y ↦ exp_p (L y)` is that of `exp_p` at `L y`, composed with `L`. -/
+theorem hasMFDerivAt_riemannianExp_comp_continuousLinearMap [T2Space M] {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {p : M} (L : F →L[ℝ] TangentSpace I p) {y : F}
+    (hy : L y ∈ expDomain I M p) :
+    HasMFDerivAt 𝓘(ℝ, F) I (fun y ↦ riemannianExp I M p (L y)) y
+      ((mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) (L y)).comp L) :=
+  ((contMDiffAt_riemannianExp hy).mdifferentiableAt (by simp)).hasMFDerivAt.comp y L.hasMFDerivAt
+
 omit [I.Boundaryless] in
 /-- The Riemannian exponential map read on the model space is that of the Levi-Civita
 connection. -/
@@ -475,6 +504,33 @@ theorem mfderiv_riemannianExp_eq_mfderivExp [T2Space M] {p : M} {v : TangentSpac
   -- as a rewrite rule, because the composite starts from the tangent space to `T_p M` at `v`, which
   -- is `T_p M` only after unfolding `TangentSpace`.
   rfl
+
+/-- The Riemannian exponential map is a local diffeomorphism at a vector of its domain exactly when
+the differential of the exponential map of the Levi-Civita connection is invertible there. -/
+theorem isLocalDiffeomorphAt_riemannianExp_iff_isInvertible_mfderivExp [T2Space M] {p : M}
+    {v : TangentSpace I p} (hv : v ∈ expDomain I M p) :
+    IsLocalDiffeomorphAt 𝓘(ℝ, TangentSpace I p) I ∞ (riemannianExp I M p) v ↔
+      ((leviCivitaConnection I M).mfderivExp p v).IsInvertible := by
+  let L := tangentSpaceCastModel I p
+  constructor
+  · intro h
+    have hL : IsLocalDiffeomorphAt 𝓘(ℝ, E) 𝓘(ℝ, TangentSpace I p) ∞ L.symm (L v) := by
+      simpa only [ContinuousLinearEquiv.coe_toDiffeomorph] using
+        L.symm.toDiffeomorph.isLocalDiffeomorph (L v)
+    refine (leviCivitaConnection I M).isInvertible_mfderivExp_of_isLocalDiffeomorphAt
+      (n := ∞) (by simp) ?_
+    rw [exp_leviCivitaConnection_comp_tangentSpaceCastModel_symm]
+    exact IsLocalDiffeomorphAt.comp (hf := hL)
+      (hg := by simpa only [L, ContinuousLinearEquiv.symm_apply_apply] using h)
+  · intro h
+    have hL : IsLocalDiffeomorphAt 𝓘(ℝ, TangentSpace I p) 𝓘(ℝ, E) ∞ L v := by
+      simpa only [ContinuousLinearEquiv.coe_toDiffeomorph] using
+        L.toDiffeomorph.isLocalDiffeomorph v
+    rw [expDomain_eq_expDomain_leviCivitaConnection] at hv
+    have hloc := (leviCivitaConnection I M).isLocalDiffeomorphAt_exp (n := ⊤) le_top hv h
+    rw [exp_leviCivitaConnection_comp_tangentSpaceCastModel_symm] at hloc
+    have hcomp := IsLocalDiffeomorphAt.comp (hf := hL) (hg := hloc)
+    rwa [Function.comp_assoc, L.symm_comp_self, Function.comp_id] at hcomp
 
 /-- The velocity of the exponential image of a path is the differential of the exponential map
 applied to the derivative of the path in the tangent space. -/

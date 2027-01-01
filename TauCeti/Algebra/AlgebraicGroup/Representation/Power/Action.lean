@@ -48,6 +48,8 @@ representations of `Q^I`. This additional datum is the structure
 * `TauCeti.PowerRepAction.ρ_tensorUnit`: `I → Γ` acts trivially on the value at the trivial
   representation.
 * `TauCeti.PowerRepAction.ρ_comp_pullbackIso_hom`: the comparison for `f` is equivariant.
+* `TauCeti.PowerRepAction.ρ_repPullbackProjective_eq_one`: the legs outside the image of `f` act
+  trivially on the value at a pullback along `f`.
 * `TauCeti.PowerRepAction.externalTensorIso_hom_naturality` and
   `TauCeti.PowerRepAction.diagonalFusionIso_hom_naturality`: the comparisons for the external tensor
   product and for the fusion are natural in both representations.
@@ -158,6 +160,19 @@ theorem ρ_comp_pullbackIso_inv (f : I → J) (V : PowerRep R H I) (γ : J → �
   -- identify the source of `comm` with `((T.functor I).obj V).V` and the action of
   -- `funLeftMonoidHom Γ f γ`.
   exact ((T.pullbackIso f).inv.app V).comm γ
+
+/-- An element of `J → Γ` whose components at the image of `f : I → J` are trivial acts trivially on
+the value at a pullback along `f`. -/
+theorem ρ_repPullbackProjective_eq_one {f : I → J} {γ : J → Γ} (hγ : γ ∘ f = 1)
+    (V : PowerRep R H I) :
+    ((T.functor J).obj ((repPullbackProjective R H f).obj V)).ρ γ = 1 := by
+  have : IsIso ((T.pullbackIso f).hom.app V).hom :=
+    inferInstanceAs (IsIso ((Action.forget E _).map ((T.pullbackIso f).hom.app V)))
+  ext
+  rw [← cancel_mono ((T.pullbackIso f).hom.app V).hom, ρ_comp_pullbackIso_hom, hγ, map_one,
+    End.one_asHom, End.one_asHom, Category.id_comp]
+  -- The source of this identity is written with `Action.res`, as in `ρ_comp_pullbackIso_hom`.
+  exact Category.comp_id _
 
 /-- The comparison for `f : I → J` is natural in the representation, as an equation between
 underlying morphisms in `E`. -/
