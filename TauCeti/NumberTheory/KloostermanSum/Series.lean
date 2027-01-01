@@ -152,11 +152,7 @@ theorem symPowerKloostermanMomentSeries_zero :
 /-- The coefficient of `X^(n + 1)` in the zeroth moment series is `p^n (p - 1)`. -/
 theorem coeff_succ_symPowerKloostermanMomentSeries_zero (n : ℕ) :
     coeff (n + 1) (symPowerKloostermanMomentSeries p 0) = (p : ℂ) ^ n * (p - 1) := by
-  have hgeom : (1 - C (p : ℂ) * X)⁻¹ = mk fun n ↦ (p : ℂ) ^ n := by
-    symm
-    exact (eq_inv_iff_mul_eq_one (by simp)).mpr
-      (powerSeries_mk_pow_mul_one_sub_C_mul_X_eq_one (p : ℂ))
-  rw [symPowerKloostermanMomentSeries_zero, hgeom, sub_mul, one_mul]
+  rw [symPowerKloostermanMomentSeries_zero, inv_one_sub_C_mul_X_eq_mk_pow, sub_mul, one_mul]
   simp [pow_succ, mul_sub]
 
 /-- The zeroth moment series is not a polynomial: every positive-degree coefficient is

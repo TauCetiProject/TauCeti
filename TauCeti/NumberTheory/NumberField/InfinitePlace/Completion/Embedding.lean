@@ -41,8 +41,13 @@ Restriction identifies the continuous complex embeddings of the completion with 
 * `NumberField.InfinitePlace.Completion.isometry_extensionEmbeddingOf`: it is an isometry.
 * `NumberField.InfinitePlace.Completion.eq_extensionEmbeddingOf`: it is the unique continuous ring
   homomorphism `K_v →+* ℂ` extending `σ`.
+* `NumberField.InfinitePlace.Completion.extensionEmbeddingOf_algebraMap_completion`: compatibility
+  with the maps `K_v → L_w` of an extension `L/K`.
 * `NumberField.InfinitePlace.Completion.extensionEmbeddingOf_conjugate`: the extension of the
   conjugate embedding is the conjugate of the extension.
+* `NumberField.InfinitePlace.Completion.extensionEmbeddingOf_of_isReal`,
+  `NumberField.InfinitePlace.Completion.surjective_extensionEmbeddingOf_of_isComplex`: at a real
+  place it is the real embedding of the completion; at a complex place it is surjective.
 -/
 
 public section
@@ -122,6 +127,47 @@ theorem eq_extensionEmbeddingOf {σ : K →+* ℂ} (h : mk σ = v) {f : v.Comple
     f = extensionEmbeddingOf v σ :=
   DFunLike.coe_injective <| funext_of_continuous hf (continuous_extensionEmbeddingOf v σ)
     fun x ↦ by rw [hfσ, extensionEmbeddingOf_algebraMap h]
+
+section Extension
+
+attribute [local instance] AbsoluteValue.Completion.algebraOfLiesOver
+
+variable {L : Type*} [Field L] [Algebra K L] {w : InfinitePlace L} [w.LiesOver v] {τ : L →+* ℂ}
+
+/-- For `w` above `v`, the extension to `L_w` of an embedding `τ` of `L` restricts on `K_v` to the
+extension of the restriction of `τ` to `K`. -/
+theorem extensionEmbeddingOf_algebraMap_completion (h : mk τ = w) (x : v.Completion) :
+    extensionEmbeddingOf w τ (algebraMap v.Completion w.Completion x) =
+      extensionEmbeddingOf v (τ.comp (algebraMap K L)) x := by
+  have hv : mk (τ.comp (algebraMap K L)) = v := by
+    rw [← comap_mk, h, LiesOver.comap_eq w v]
+  rw [← eq_extensionEmbeddingOf hv
+    (f := (extensionEmbeddingOf w τ).comp (algebraMap v.Completion w.Completion))
+    ((continuous_extensionEmbeddingOf w τ).comp (continuous_algebraMap _ _)) fun y ↦ ?_,
+    RingHom.comp_apply]
+  rw [RingHom.comp_apply, ← IsScalarTower.algebraMap_apply K v.Completion w.Completion,
+    IsScalarTower.algebraMap_apply K L w.Completion, extensionEmbeddingOf_algebraMap h,
+    RingHom.comp_apply]
+
+end Extension
+
+/-- At a complex place every extension `extensionEmbeddingOf v σ` is surjective. -/
+theorem surjective_extensionEmbeddingOf_of_isComplex (σ : K →+* ℂ) (hv : v.IsComplex) :
+    Function.Surjective (extensionEmbeddingOf v σ) := by
+  by_cases h : σ = v.embedding
+  · rw [h, extensionEmbeddingOf_embedding]
+    exact surjective_extensionEmbedding_of_isComplex hv
+  · rw [extensionEmbeddingOf_of_ne v h]
+    exact (starRingEnd ℂ).surjective.comp (surjective_extensionEmbedding_of_isComplex hv)
+
+/-- At a real place every extension `extensionEmbeddingOf v σ` is the real embedding of `K_v`. -/
+theorem extensionEmbeddingOf_of_isReal (σ : K →+* ℂ) (hv : v.IsReal)
+    (x : v.Completion) :
+    extensionEmbeddingOf v σ x = extensionEmbeddingOfIsReal hv x := by
+  by_cases h : σ = v.embedding
+  · rw [h, extensionEmbeddingOf_embedding, extensionEmbeddingOfIsReal_apply]
+  · rw [extensionEmbeddingOf_of_ne v h, RingHom.comp_apply, ← extensionEmbeddingOfIsReal_apply hv,
+      Complex.conj_ofReal]
 
 /-- The extension of the conjugate of an embedding `σ` inducing `v` is the complex conjugate of
 the extension of `σ`. -/

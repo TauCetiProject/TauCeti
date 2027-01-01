@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.Node.Basic
 public import TauCeti.RingTheory.RingHom.Etale
 import Mathlib.RingTheory.RingHom.StandardSmooth
-import TauCeti.RingTheory.Etale.Coordinates
+import TauCeti.RingTheory.Etale.Coordinates.Basic
 
 /-!
 # Coordinate opens of a node

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Convex.Body
 public import Mathlib.Analysis.Convex.Gauge
+import TauCeti.Analysis.Convex.Star
 
 /-!
 # Sublevel sets of the gauge as dilates
@@ -39,6 +40,51 @@ The statements of `TauCeti.setOfPred_gauge_le_eq_closure_smul_of_pos` and
 public section
 
 open scoped Pointwise Topology
+
+open Metric Set
+
+/-- If `t` is absorbent and `s` is star-shaped about every point of `t`, then the gauge of `s`
+is subadditive with increments measured by the gauge of `t`.
+Adapted from Mathlib's `gauge_add_le` in
+`Mathlib.Analysis.Convex.Gauge` by Yaël Dillies and Bhavik Mehta. -/
+theorem Absorbent.gauge_add_le_of_forall_starConvex {E : Type*} [AddCommGroup E] [Module ℝ E]
+    {s t : Set E} (ht : Absorbent ℝ t) (h : ∀ z ∈ t, StarConvex ℝ z s) (x y : E) :
+    gauge s (x + y) ≤ gauge s x + gauge t y := by
+  rcases s.eq_empty_or_nonempty with rfl | hs
+  · simp [gauge_empty, gauge_nonneg]
+  have ha := ht.mono (hs.subset_of_forall_starConvex h)
+  refine le_of_forall_pos_lt_add fun ε hε ↦ ?_
+  obtain ⟨a, ha, ha', u, hu, rfl⟩ :=
+    exists_lt_of_gauge_lt ha (lt_add_of_pos_right (gauge s x) (half_pos hε))
+  obtain ⟨b, hb, hb', v, hv, rfl⟩ :=
+    exists_lt_of_gauge_lt ht (lt_add_of_pos_right (gauge t y) (half_pos hε))
+  refine (gauge_le_of_mem (a := a + b) (by positivity) ?_).trans_lt (by linarith)
+  rw [mem_smul_set_iff_inv_smul_mem₀ (by positivity : a + b ≠ 0), smul_add, add_comm,
+    smul_smul, smul_smul]
+  refine h v hv hu (by positivity) (by positivity) ?_
+  rw [← mul_add, add_comm, inv_mul_cancel₀ (by positivity)]
+
+/-- On an open star-shaped neighbourhood, the strict unit sublevel of the gauge
+recovers the set itself. -/
+theorem StarConvex.gauge_lt_one_iff_mem {E : Type*} [AddCommGroup E] [Module ℝ E]
+    [TopologicalSpace E] [ContinuousSMul ℝ E] {s : Set E}
+    (h : StarConvex ℝ 0 s) (hs : IsOpen s) (hne : s.Nonempty) {x : E} :
+    gauge s x < 1 ↔ x ∈ s := by
+  have ha := absorbent_nhds_zero (𝕜 := ℝ) (hs.mem_nhds (h.mem hne))
+  exact ⟨fun hx ↦ by_contra fun hn ↦ hx.not_ge (one_le_gauge_of_notMem h (ha x) hn),
+    gauge_lt_one_of_mem_of_isOpen hs⟩
+
+/-- A bound on the outer radius of an absorbent set gives a lower bound on its gauge. -/
+theorem Absorbent.norm_le_mul_gauge {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+    {s : Set E} {R : ℝ} (hs : Absorbent ℝ s) (h : s ⊆ closedBall 0 R) (x : E) :
+    ‖x‖ ≤ R * gauge s x := by
+  rcases le_or_gt R 0 with hR | hR
+  · obtain ⟨a, _, y, hy, rfl⟩ := hs.gauge_set_nonempty (x := x)
+    have hyR := mem_closedBall_zero_iff.mp (h hy)
+    have hz := le_antisymm hR ((norm_nonneg _).trans hyR)
+    simp [hz, norm_smul, le_antisymm (hyR.trans hR) (norm_nonneg _)]
+  rw [mul_comm, ← div_le_iff₀ hR, ← gauge_closedBall hR.le]
+  exact gauge_mono hs h x
 
 section TopologicalVectorSpace
 
