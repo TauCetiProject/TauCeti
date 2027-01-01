@@ -279,9 +279,8 @@ theorem finite_floerPlaneFamilySpace_of_floerDegree_eq {O C : Set P} (hO : IsOpe
         (hJ.contDiff_slice hp') hu
       exact hreg p hp y u hy) hregEnd (x := x.val) (periodicOrbitsIn.hasDerivAt x) (by
       rw [← intCast_floerDegree hHs hL x (hnd _ (periodicOrbitsIn.periodic x)
-        (periodicOrbitsIn.hasDerivAt x) (periodicOrbitsIn.apply_mem x)), hx]
-      push_cast
-      rfl)
+        (periodicOrbitsIn.hasDerivAt x) (periodicOrbitsIn.apply_mem x))]
+      exact_mod_cast hx)
   exact (hfin.preimage (f := Prod.map id fun u : C(ℝ × ℝ, F) ↦ (u : ℝ × ℝ → F))
     (injective_id.prodMap DFunLike.coe_injective).injOn).subset fun q hq ↦ by
       obtain ⟨hp, hq⟩ := mem_floerPlaneFamilySpace.1 hq

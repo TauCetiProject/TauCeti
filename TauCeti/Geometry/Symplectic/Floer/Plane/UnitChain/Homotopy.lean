@@ -32,10 +32,10 @@ and to be regular: the linearized operators of all Floer planes for the data at 
 `p = 1`, the extended operators at all pairs `(p, u)` with `0 < p < 1`, and the linearized operators
 of all nonstationary connecting trajectories of the end data are onto.
 
-* **Boundary.** `TauCeti.SymplecticForm.PlaneHomotopyBoundary` is the space of boundary points of
+* **Boundary.** `TauCeti.SymplecticForm.PlanePathBoundary` is the space of boundary points of
   the path with output `x`: the Floer planes with output `x` for the data at `p = 0` and at `p = 1`,
   and the once-broken solutions of the path with output `x`. If `deg x = n`, it is finite
-  (`TauCeti.SymplecticForm.finite_planeHomotopyBoundary`), and the coefficient of `m_0 + m_1 + ∂h`
+  (`TauCeti.SymplecticForm.finite_planePathBoundary`), and the coefficient of `m_0 + m_1 + ∂h`
   at `x` is its number of elements modulo two
   (`TauCeti.SymplecticForm.planeUnitChain_add_add_floerMatrix_mulVec_apply`).
 * **Homotopy.** So `m_0 + m_1 = ∂h` exactly when all these numbers are even
@@ -77,7 +77,7 @@ translation from `x` to an orbit `y ≠ x`, and a pair of a parameter `p ∈ [0,
 for `(K_p, J_p)` with output `y` (`TauCeti.SymplecticForm.BrokenPlaneFamilySpace`). If `2 deg x` is
 the dimension of `V`, these are the boundary points that the compactified one-dimensional space of
 the solutions `(p, u)` of the path with output `x` is expected to have. -/
-abbrev PlaneHomotopyBoundary {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+abbrev PlanePathBoundary {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
     [FiniteDimensional ℝ V] (ω : SymplecticForm V) (K : ℝ → ℂ → V → ℂ →L[ℝ] ℝ)
     (J : ℝ → ℝ × ℝ → V → AlmostComplexStructure V) (Je : ℝ → V → AlmostComplexStructure V)
     {H : ℝ → V → ℝ} {B : Set V} (x : ω.periodicOrbitsIn H B) : Type _ :=
@@ -165,9 +165,9 @@ at `p = 0` or `p = 1` is surjective (`hregBdry`), and so are the extended operat
 plane in `B` for the data at a parameter `0 < p < 1` (`hreg`) and the linearized operator of every
 nonstationary connecting trajectory in `B` for `(H, J_e)` (`hregEnd`). If `deg x = dim_ℂ F`, then
 the path has only finitely many boundary points in `B` with output `x`. -/
-theorem finite_planeHomotopyBoundary {x : ω.periodicOrbitsIn H B}
+theorem finite_planePathBoundary {x : ω.periodicOrbitsIn H B}
     (hx : floerDegree hHs x = Module.finrank ℂ F) :
-    Finite (ω.PlaneHomotopyBoundary K J Je x) := by
+    Finite (ω.PlanePathBoundary K J Je x) := by
   have h₀ := finite_floerPlaneSpace_of_mem_pair hω hH hB hL hnd hIO hKH hJeq hJc hKs hKt hJ
     hregBdry hregEnd (p := 0) (by simp) hx
   have h₁ := finite_floerPlaneSpace_of_mem_pair hω hH hB hL hnd hIO hKH hJeq hJc hKs hKt hJ
@@ -180,7 +180,7 @@ theorem finite_planeHomotopyBoundary {x : ω.periodicOrbitsIn H B}
 variable [Fintype (ω.periodicOrbitsIn H B)]
 
 /-- **The failure of the homotopy equation counts boundary points.** For a regular path as in
-`TauCeti.SymplecticForm.finite_planeHomotopyBoundary`, let `m_0` and `m_1` be the unit chains of the
+`TauCeti.SymplecticForm.finite_planePathBoundary`, let `m_0` and `m_1` be the unit chains of the
 data at `p = 0` and `p = 1`, let `h` be the chain of the path and let `M` be the matrix of the Floer
 differential of `(H, J_e)`. If `deg x = dim_ℂ F`, the coefficient at `x` of `m_0 + m_1 + M *ᵥ h` is
 the number modulo two of boundary points of the path in `B` with output `x`. -/
@@ -188,7 +188,7 @@ theorem planeUnitChain_add_add_floerMatrix_mulVec_apply {x : ω.periodicOrbitsIn
     (hx : floerDegree hHs x = Module.finrank ℂ F) :
     (ω.planeUnitChain (K 0) (J 0) B hHs + ω.planeUnitChain (K 1) (J 1) B hHs +
       ω.floerMatrix Je B hHs *ᵥ ω.planeFamilyUnitChain K J B (Icc 0 1) hHs) x =
-      (Nat.card (ω.PlaneHomotopyBoundary K J Je x) : ZMod 2) := by
+      (Nat.card (ω.PlanePathBoundary K J Je x) : ZMod 2) := by
   have hx' : floerDegree hHs x + 1 = Module.finrank ℂ F + Module.finrank ℝ ℝ := by
     rw [hx, Module.finrank_self, Nat.cast_one]
   have h₀ := finite_floerPlaneSpace_of_mem_pair hω hH hB hL hnd hIO hKH hJeq hJc hKs hKt hJ
@@ -205,7 +205,7 @@ theorem planeUnitChain_add_add_floerMatrix_mulVec_apply {x : ω.periodicOrbitsIn
     Nat.card_sum, Nat.card_sum, Nat.cast_add, Nat.cast_add]
 
 /-- **The homotopy equation between two unit chains reduces to a parity of boundary points.** For a
-regular path as in `TauCeti.SymplecticForm.finite_planeHomotopyBoundary`, let `m_0` and `m_1` be the
+regular path as in `TauCeti.SymplecticForm.finite_planePathBoundary`, let `m_0` and `m_1` be the
 unit chains of the data at `p = 0` and `p = 1`, let `h` be the chain of the path and let `M` be the
 matrix of the Floer differential of `(H, J_e)`. Then `m_0 + m_1 = M *ᵥ h` if and only if, for every
 orbit `x` in `B` with `deg x = dim_ℂ F`, the number of boundary points of the path in `B` with
@@ -215,7 +215,7 @@ theorem planeUnitChain_add_eq_floerMatrix_mulVec_iff :
     ω.planeUnitChain (K 0) (J 0) B hHs + ω.planeUnitChain (K 1) (J 1) B hHs =
         ω.floerMatrix Je B hHs *ᵥ ω.planeFamilyUnitChain K J B (Icc 0 1) hHs ↔
       ∀ x : ω.periodicOrbitsIn H B, floerDegree hHs x = Module.finrank ℂ F →
-        Even (Nat.card (ω.PlaneHomotopyBoundary K J Je x)) := by
+        Even (Nat.card (ω.PlanePathBoundary K J Je x)) := by
   have hcount {x} (hx : floerDegree hHs x = Module.finrank ℂ F) :=
     planeUnitChain_add_add_floerMatrix_mulVec_apply hω hH hB hL hnd hO hIO hKH hJeq hJc hKs hKt hJ
       hreg hregBdry hregEnd hx
@@ -225,9 +225,8 @@ theorem planeUnitChain_add_eq_floerMatrix_mulVec_iff :
   by_cases hx : floerDegree hHs x = Module.finrank ℂ F
   · rw [hcount hx, h0 x hx, Pi.zero_apply]
   · -- All three chains have degree `n`: the differential lowers the degree `n + 1` of `h` by one.
-    rw [Pi.add_apply, Pi.add_apply, planeUnitChain_apply_of_floerDegree_ne_finrank hx,
-      planeUnitChain_apply_of_floerDegree_ne_finrank hx, add_zero, zero_add, mulVec_apply_eq_sum,
-      Pi.zero_apply]
+    simp only [Pi.add_apply, Pi.zero_apply, planeUnitChain_apply_of_floerDegree_ne_finrank hx,
+      add_zero, zero_add, mulVec_apply_eq_sum]
     refine Finset.sum_eq_zero fun y _ ↦ by_contra fun hne ↦ hx ?_
     have h₁ := floerDegree_eq_add_one_of_floerMatrix_ne_zero (left_ne_zero_of_mul hne)
     have h₂ := floerDegree_eq_finrank_of_planeFamilyUnitChain_ne_zero (right_ne_zero_of_mul hne)

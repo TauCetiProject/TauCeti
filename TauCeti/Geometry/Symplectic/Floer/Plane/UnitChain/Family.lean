@@ -148,10 +148,8 @@ the chain of the family over `{p}` is the unit chain of the datum `(K_p, J_p)`. 
 theorem planeFamilyUnitChain_singleton [Subsingleton P] (p : P) :
     ω.planeFamilyUnitChain K J B {p} hH = ω.planeUnitChain (K p) (J p) B hH := by
   funext x
-  rw [planeFamilyUnitChain_apply, planeUnitChain_apply,
-    Module.finrank_zero_of_subsingleton (M := P), Nat.cast_zero, add_zero,
-    floerPlaneFamilySpace_singleton, Nat.card_coe_set_eq, ncard_prod, ncard_singleton, one_mul,
-    Nat.card_coe_set_eq]
+  simp [planeFamilyUnitChain_apply, planeUnitChain_apply, floerPlaneFamilySpace_singleton,
+    ncard_prod, Module.finrank_zero_of_subsingleton]
 
 end Defs
 
