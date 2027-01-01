@@ -9,8 +9,8 @@ public import TauCeti.FieldTheory.Galois.ZpExtension
 public import TauCeti.NumberTheory.NumberField.RestrictedRamification.Basic
 import TauCeti.NumberTheory.LocalField.Tame.InertiaCharacter
 import TauCeti.NumberTheory.NumberField.RestrictedRamification.Inertia
-import TauCeti.NumberTheory.NumberField.RingOfIntegers.Basic
 import TauCeti.NumberTheory.NumberField.SplitsCompletely.GaloisClosure
+import TauCeti.NumberTheory.NumberField.Unramified.Subextension
 import TauCeti.NumberTheory.RamificationInertia.InfiniteGalois
 import TauCeti.RingTheory.Ideal.GoingUp
 
@@ -86,35 +86,15 @@ theorem isUnramifiedIn_of_natCast_notMem (M : IntermediateField K L)
   have : IsMulTorsionFree Gal(ι.fieldRange/K) :=
     e.symm.injective.isMulTorsionFree e.symm.toMulEquiv.toMonoidHom
   have hle := (h.of_equiv e).le_maxUnramifiedOutside
-  have hfin (N : IntermediateField K M) [FiniteDimensional K N] :
-      Algebra.IsUnramifiedIn (𝓞 N) v.asIdeal := by
-    let j := ι.comp M.val
-    have : FiniteDimensional K (N.map j) := (N.equivMap j).toLinearEquiv.finiteDimensional
-    have hN : N.map j ≤ ι.fieldRange := by
-      rintro _ ⟨x, _, rfl⟩
-      exact ⟨x, rfl⟩
-    exact (Ideal.isUnramifiedIn_map_iff _ N j).mp
-      (le_maxUnramifiedOutside_iff.mp (hN.trans hle) v hv)
-  -- Uniqueness of lifts can be tested one algebraic integer at a time.
-  intro Q hQ hQv
-  apply Algebra.FormallyUnramified.iff_comp_injective.mpr
-  intro B _ _ I hI f g hfg
-  apply IsLocalization.algHom_ext Q.primeCompl
-  refine AlgHom.ext fun x ↦ ?_
-  let N := K⟮(x : M)⟯
-  have : FiniteDimensional K N := adjoin.finiteDimensional (Algebra.IsIntegral.isIntegral (x : M))
-  obtain ⟨y, hy⟩ := (RingOfIntegers.mem_range_algebraMap_iff_coe_mem_range (K := N) x).mpr
-    ⟨⟨x, mem_adjoin_simple_self K _⟩, rfl⟩
-  have := hfin N (Q.under (𝓞 N)) inferInstance (Ideal.LiesOver.tower_bot Q _ _)
-  let ψ := Localization.localAlgHom (Q.under (𝓞 N)) Q
-    (IsScalarTower.toAlgHom (𝓞 K) (𝓞 N) (𝓞 M)) rfl
-  have heq : f.comp ψ = g.comp ψ :=
-    Algebra.FormallyUnramified.comp_injective I hI (congrArg (fun k ↦ k.comp ψ) hfg)
-  have hψ : ψ (algebraMap (𝓞 N) _ y) = algebraMap (𝓞 M) (Localization.AtPrime Q) x := by
-    rw [← hy]
-    exact Localization.localRingHom_to_map _ _ _ rfl y
-  simpa only [AlgHom.comp_apply, hψ] using!
-    DFunLike.congr_fun heq (algebraMap (𝓞 N) _ y)
+  apply isUnramifiedIn_of_forall_finiteDimensional
+  intro N _
+  let j := ι.comp M.val
+  have : FiniteDimensional K (N.map j) := (N.equivMap j).toLinearEquiv.finiteDimensional
+  have hN : N.map j ≤ ι.fieldRange := by
+    rintro _ ⟨x, _, rfl⟩
+    exact ⟨x, rfl⟩
+  exact (Ideal.isUnramifiedIn_map_iff _ N j).mp
+    (le_maxUnramifiedOutside_iff.mp (hN.trans hle) v hv)
 
 /-- In an abelian Galois extension with torsion-free pro-`p` Galois group, inertia is trivial
 at every ideal above a finite prime away from `p`. -/
