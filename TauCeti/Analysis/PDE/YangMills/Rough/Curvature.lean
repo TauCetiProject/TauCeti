@@ -24,6 +24,7 @@ import TauCeti.Data.ENNReal.Holder
 import TauCeti.Data.ENNReal.NatCastDiv
 import TauCeti.MeasureTheory.Function.Lp.Holder
 import TauCeti.MeasureTheory.Function.Lp.Translation
+import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField.Flip
 import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.MeasureTheory.Function.MemLpLoc

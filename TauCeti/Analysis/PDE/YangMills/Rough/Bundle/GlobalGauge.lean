@@ -7,11 +7,8 @@ module
 
 public import TauCeti.Analysis.PDE.YangMills.Rough.Bundle.Equivalence
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import TauCeti.Analysis.Calculus.FDeriv.Equiv
-import TauCeti.Analysis.Calculus.FDeriv.Pi.Basic
-import TauCeti.Analysis.Normed.Operator.FiniteDimensional
+import TauCeti.Analysis.Calculus.CoordinateMap
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Compression
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
 # Global gauges of rough principal bundles
@@ -92,56 +89,15 @@ private theorem box_le_sup [DecidableEq ι] {χ : OpenPartialHomeomorph E (ι �
     · simpa using ⟨hab.trans_le hj, (hx'.2 i).2⟩
     · simpa [hi] using hx'.2 i
 
-/-- The map which applies `φ i` to the coordinate `i` in the chart `χ`. -/
-private def coordMap (χ : OpenPartialHomeomorph E (ι → ℝ)) (φ : ι → ℝ → ℝ) : E → E :=
-  χ.symm ∘ Pi.map φ ∘ χ
-
 variable {χ : OpenPartialHomeomorph E (ι → ℝ)} {φ : ι → ℝ → ℝ}
 
-omit [Finite ι] in
-private theorem coordMap_apply (x : E) : coordMap χ φ x = χ.symm fun i => φ i (χ x i) := rfl
-
 private theorem coordMap_mem_box (ht : χ.target = univ) {l u : ι → ℝ} {x : E}
-    (h : ∀ i, φ i (χ x i) ∈ Ioo (l i) (u i)) : coordMap χ φ x ∈ box χ l u :=
-  mem_box.2 ⟨χ.map_target (ht ▸ mem_univ _), fun i => by
-    rw [coordMap_apply, χ.right_inv (ht ▸ mem_univ _)]
+    (h : ∀ i, φ i (χ x i) ∈ Ioo (l i) (u i)) : χ.coordMap φ x ∈ box χ l u :=
+  mem_box.2 ⟨χ.coordMap_apply φ x ▸ χ.map_target (ht ▸ mem_univ _), fun i => by
+    rw [χ.apply_coordMap (ht ▸ mem_univ _)]
     exact h i⟩
 
-omit [Finite ι] in
-private theorem coordMap_eq_self {x : E} (hx : x ∈ χ.source) (h : ∀ i, φ i (χ x i) = χ x i) :
-    coordMap χ φ x = x := by
-  rw [coordMap_apply, funext h, χ.left_inv hx]
-
 end Chart
-
-section Smooth
-
-variable [NormedSpace ℝ E] [Fintype ι] {χ : OpenPartialHomeomorph E (ι → ℝ)} {φ : ι → ℝ → ℝ}
-
-private theorem contDiffOn_coordMap (hχ : ContDiffOn ℝ 2 χ χ.source) (hχ' : ContDiff ℝ 2 χ.symm)
-    (hφ : ∀ i, ContDiff ℝ 2 (φ i)) : ContDiffOn ℝ 2 (coordMap χ φ) χ.source :=
-  have h : ContDiff ℝ 2 (Pi.map φ) := contDiff_pi.2 fun i =>
-    (hφ i).comp (contDiff_apply ℝ (fun _ => ℝ) i)
-  hχ'.comp_contDiffOn (h.comp_contDiffOn hχ)
-
-private theorem det_fderiv_coordMap_ne_zero [FiniteDimensional ℝ E] (ht : χ.target = univ)
-    (hχ : ContDiffOn ℝ 2 χ χ.source) (hχ' : ContDiff ℝ 2 χ.symm) (hφ : ∀ i t, deriv (φ i) t ≠ 0)
-    {x : E} (hx : x ∈ χ.source) : (fderiv ℝ (coordMap χ φ) x).det ≠ 0 := by
-  have hφd : DifferentiableAt ℝ (Pi.map φ) (χ x) := (TauCeti.hasFDerivAt_piMap fun i =>
-    (differentiableAt_of_deriv_ne_zero (hφ i (χ x i))).hasFDerivAt).differentiableAt
-  have hχd : DifferentiableAt ℝ χ x :=
-    (hχ.differentiableOn two_ne_zero).differentiableAt (χ.open_source.mem_nhds hx)
-  have hfd := ((hχ'.differentiable two_ne_zero _).hasFDerivAt.comp x
-    (hφd.hasFDerivAt.comp x hχd.hasFDerivAt)).fderiv
-  rw [coordMap, hfd]
-  refine ((χ.symm.isInvertible_fderiv_of_contDiffOn (n := 2) hχ'.contDiffOn
-    (by simpa using hχ) two_ne_zero (by simp [ht])).comp
-      ((TauCeti.isInvertible_fderiv_piMap fun i => by
-        rw [← toSpanSingleton_deriv, ContinuousLinearMap.isInvertible_toSpanSingleton_iff]
-        exact hφ i _).comp
-        (χ.isInvertible_fderiv_of_contDiffOn hχ hχ'.contDiffOn two_ne_zero hx))).det_ne_zero
-
-end Smooth
 
 /-! ### Gauges over boxes -/
 
@@ -194,11 +150,11 @@ private theorem exists_isGaugeOn_sup_box (hd : 3 ≤ finrank ℝ E) (hs : χ.sou
   obtain ⟨T₂, h₂⟩ := h₂
   have hsub : (box χ l₂ u₂ : Set E) ⊆ χ.source := fun x hx => (mem_box.1 hx).1
   obtain ⟨T, hT, -⟩ := h₁.exists_sup h₂ hd hV (hsub.trans hs.subset)
-    ((contDiffOn_coordMap hχ hχ' hφ).mono hsub)
-    (fun x hx => det_fderiv_coordMap_ne_zero ht hχ hχ' hφ' (hsub hx))
+    ((χ.contDiffOn_coordMap hχ hχ' hφ).mono hsub)
+    (fun x hx => χ.det_fderiv_coordMap_ne_zero two_ne_zero ht hχ hχ' hφ' (hsub hx))
     (fun x hx => ⟨coordMap_mem_box ht fun i => (hmaps i ((mem_box.1 hx).2 i)).1,
       coordMap_mem_box ht fun i => (hmaps i ((mem_box.1 hx).2 i)).2⟩)
-    fun x hxV hx => coordMap_eq_self (hsub hx) (hid x hxV hx)
+    fun x hxV hx => χ.coordMap_eq_self (hsub hx) (hid x hxV hx)
   exact ⟨T, hT⟩
 
 /-- One step of the elongation of a box in the coordinate `j`. If there are gauges over the box
@@ -317,7 +273,7 @@ private theorem exists_isGaugeOn_of_chart (hd : 3 ≤ finrank ℝ E) (P : RoughB
     exact Opens.mem_iSup.2 ⟨m, mem_box.2 ⟨hs ▸ hx, fun i =>
       abs_lt.1 ((norm_le_pi_norm (χ x) i).trans_lt hm)⟩⟩
   obtain ⟨T, hT⟩ := exists_isGaugeOn_iSup_of_mapsTo (P := P) hd (V := V) (W := W)
-    (Φ := fun m => coordMap χ fun _ => φ m)
+    (Φ := fun m => χ.coordMap fun _ => φ m)
     (fun k m hkm x hx => mem_box.2 ⟨(mem_box.1 hx).1, fun i => by
       have h : (k : ℝ) ≤ m := by exact_mod_cast hkm
       have := (mem_box.1 hx).2 i
@@ -326,14 +282,15 @@ private theorem exists_isGaugeOn_of_chart (hd : 3 ≤ finrank ℝ E) (P : RoughB
       have := (mem_box.1 hx).2 i
       exact ⟨by linarith [this.1], by linarith [this.2]⟩⟩)
     (fun m => (hsub m).trans hs.subset) (fun m => P.exists_isGaugeOn_box hd hs ht hχ hχ' _ _)
-    (fun m => (contDiffOn_coordMap hχ hχ' fun _ =>
+    (fun m => (χ.contDiffOn_coordMap hχ hχ' fun _ =>
       contDiff_infty.1 (hφ m) 2).mono (hsub _))
-    (fun m x hx => det_fderiv_coordMap_ne_zero ht hχ hχ' (fun _ t => (hφ' m t).ne') (hsub _ hx))
+    (fun m x hx => χ.det_fderiv_coordMap_ne_zero two_ne_zero ht hχ hχ'
+      (fun _ t => (hφ' m t).ne') (hsub _ hx))
     (fun m x hx => ⟨coordMap_mem_box ht (hmem m hx), coordMap_mem_box ht fun i => by
       have := hmem m hx i
       push_cast
       exact ⟨by linarith [this.1], by linarith [this.2]⟩⟩)
-    fun m x hxV _ => coordMap_eq_self (mem_box.1 hxV).1 fun i =>
+    fun m x hxV _ => χ.coordMap_eq_self (mem_box.1 hxV).1 fun i =>
       hid m _ (Ioo_subset_Icc_self ((mem_box.1 hxV).2 i))
   exact ⟨T, hT.mono hXV⟩
 

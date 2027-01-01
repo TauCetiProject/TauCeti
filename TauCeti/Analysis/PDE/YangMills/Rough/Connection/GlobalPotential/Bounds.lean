@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.YangMills.Rough.Connection.LocalPotential
-import Mathlib.Analysis.InnerProductSpace.Calculus
-import Mathlib.LinearAlgebra.Transvection.Basic
+import TauCeti.Analysis.Calculus.CoordinateMap
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Sum
 import TauCeti.Analysis.InnerProductSpace.UnitVector
 import TauCeti.Analysis.Normed.Affine.AddTorsor.TangentBall
+import TauCeti.Analysis.Sobolev.Local.FirstOrder.SobolevEmbedding.Convex
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Compression
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.Data.ENNReal.Inv
@@ -92,16 +92,6 @@ private def IsSolidAlong (c e : E) (Y : Set E) : Prop :=
 private theorem IsSolidAlong.neg {Y : Set E} (h : IsSolidAlong c e Y) : IsSolidAlong c (-e) Y :=
   fun x hx θ hθ => by simpa using h x hx θ hθ
 
-private theorem isSolidAlong_ball (he : ‖e‖ = 1) (R : ℝ) : IsSolidAlong c e (ball c R) :=
-  fun x hx θ hθ => by
-    -- The projection of `x` is in the ball, which is convex.
-    have hy : x - ⟪e, x - c⟫ • e ∈ ball c R := by
-      refine mem_ball_iff_norm.2 (lt_of_le_of_lt ?_ (mem_ball_iff_norm.1 hx))
-      rw [sub_right_comm, real_inner_comm]
-      exact norm_sub_inner_smul_le (x - c) he.le
-    have h := (convex_ball c R).add_smul_sub_mem hx hy hθ
-    rwa [sub_sub_cancel_left, smul_neg, smul_smul, ← sub_eq_add_neg] at h
-
 /-- The open half-space `{x | ⟪e, x - c⟫ < r}`. -/
 private def halfSpace (c e : E) (r : ℝ) : Opens E :=
   ⟨{x | ⟪e, x - c⟫ < r}, isOpen_lt (by fun_prop) continuous_const⟩
@@ -127,62 +117,12 @@ private theorem IsSolidAlong.inf_halfSpace (h : IsSolidAlong c e Y) (he : ‖e�
 
 /-! ### Compression of a coordinate -/
 
-/-- The map which applies `φ` to the coordinate `⟪e, x - c⟫` and fixes the orthogonal ones. -/
-private def compress (c e : E) (φ : ℝ → ℝ) (x : E) : E :=
-  x + (φ ⟪e, x - c⟫ - ⟪e, x - c⟫) • e
-
-variable {φ : ℝ → ℝ}
-
-private theorem inner_compress (he : ‖e‖ = 1) : ⟪e, compress c e φ x - c⟫ = φ ⟪e, x - c⟫ := by
-  rw [compress, add_sub_right_comm, inner_add_right, inner_smul_right, real_inner_self_eq_norm_sq,
-    he]
-  ring
-
-private theorem compress_eq_self (h : φ ⟪e, x - c⟫ = ⟪e, x - c⟫) : compress c e φ x = x := by
-  rw [compress, h, sub_self, zero_smul, add_zero]
-
-private theorem contDiff_compress (hφ : ContDiff ℝ 2 φ) : ContDiff ℝ 2 (compress c e φ) := by
-  unfold compress
-  have h : ContDiff ℝ 2 fun x : E => ⟪e, x - c⟫ := contDiff_const.inner ℝ (contDiff_id.sub
-    contDiff_const)
-  exact contDiff_id.add (((hφ.comp h).sub h).smul contDiff_const)
-
-private theorem injective_compress (he : ‖e‖ = 1) (hφ : Function.Injective φ) :
-    Function.Injective (compress c e φ) := fun x y h => by
-  have h₁ : ⟪e, x - c⟫ = ⟪e, y - c⟫ := hφ ((inner_compress he).symm.trans
-    ((congrArg (fun z => ⟪e, z - c⟫) h).trans (inner_compress he)))
-  simpa [compress, h₁] using h
-
-/-- The derivative of the compression by `φ` is `v ↦ v + (φ' ⟪e, v⟫ - ⟪e, v⟫) • e`, where `φ'` is
-the derivative of `φ` at the coordinate of the point. -/
-private theorem hasFDerivAt_compress (hφ : DifferentiableAt ℝ φ ⟪e, x - c⟫) :
-    HasFDerivAt (compress c e φ) (ContinuousLinearMap.id ℝ E +
-      (deriv φ ⟪e, x - c⟫ • innerSL ℝ e - innerSL ℝ e).smulRight e) x := by
-  have hc : HasFDerivAt (fun x : E => ⟪e, x - c⟫) (innerSL ℝ e) x := by
-    simpa [Function.comp_def] using
-      (innerSL ℝ e).hasFDerivAt.comp x ((hasFDerivAt_id x).sub_const c)
-  unfold compress
-  exact (hasFDerivAt_id x).add (((hφ.hasDerivAt.comp_hasFDerivAt x hc).sub hc).smul_const e)
-
-private theorem det_fderiv_compress_ne_zero [FiniteDimensional ℝ E] (he : ‖e‖ = 1)
-    (hφ : ∀ t, deriv φ t ≠ 0) (x : E) : (fderiv ℝ (compress c e φ) x).det ≠ 0 := by
-  rw [(hasFDerivAt_compress (differentiableAt_of_deriv_ne_zero (hφ _))).fderiv,
-    ContinuousLinearMap.det]
-  have h : ((ContinuousLinearMap.id ℝ E +
-      (deriv φ ⟪e, x - c⟫ • innerSL ℝ e - innerSL ℝ e).smulRight e : E →L[ℝ] E) : E →ₗ[ℝ] E) =
-      LinearMap.transvection
-        ((deriv φ ⟪e, x - c⟫ • innerSL ℝ e - innerSL ℝ e : E →L[ℝ] ℝ) : E →ₗ[ℝ] ℝ) e := by
-    ext v
-    simp [LinearMap.transvection.apply]
-  rw [h, LinearMap.transvection.det]
-  simpa [real_inner_self_eq_norm_sq, he] using hφ ⟪e, x - c⟫
-
-/-- Compression by `φ` with `φ t ≤ t` keeps a solid set invariant, where it does not change the sign
-of the coordinate. -/
-private theorem compress_mem {Y : Set E} (hY : IsSolidAlong c e Y) (hx : x ∈ Y)
-    (h₀ : 0 < ⟪e, x - c⟫) (h₁ : 0 ≤ φ ⟪e, x - c⟫) (h₂ : φ ⟪e, x - c⟫ ≤ ⟪e, x - c⟫) :
-    compress c e φ x ∈ Y := by
-  have h := hY x hx ((⟪e, x - c⟫ - φ ⟪e, x - c⟫) / ⟪e, x - c⟫)
+/-- A solid set contains the points obtained by moving the coordinate `t > 0` of one of its points
+to some `s ∈ [0, t]`. -/
+private theorem IsSolidAlong.add_smul_mem {Y : Set E} (hY : IsSolidAlong c e Y) (hx : x ∈ Y)
+    {s : ℝ} (h₀ : 0 < ⟪e, x - c⟫) (h₁ : 0 ≤ s) (h₂ : s ≤ ⟪e, x - c⟫) :
+    x + (s - ⟪e, x - c⟫) • e ∈ Y := by
+  have h := hY x hx ((⟪e, x - c⟫ - s) / ⟪e, x - c⟫)
     ⟨div_nonneg (sub_nonneg.2 h₂) h₀.le, (div_le_one h₀).2 (by linarith)⟩
   rwa [div_mul_cancel₀ _ h₀.ne', sub_eq_add_neg, ← neg_smul, neg_sub] at h
 
@@ -195,12 +135,37 @@ private theorem exists_compression [FiniteDimensional ℝ E] (hYb : IsBounded (Y
       (∀ x ∈ halfSpace c e b, Φ x = x) ∧
       MapsTo Φ (Y ⊓ halfSpace c (-e) (-a) : Opens E)
         (Y ⊓ halfSpace c e b' ⊓ (Y ⊓ halfSpace c (-e) (-a)) : Opens E) := by
+  classical
   obtain ⟨q, hq⟩ := hYb.subset_closedBall c
   obtain ⟨φ, hφ, hφ', hφle, hid, hmaps⟩ := exists_contDiff_deriv_pos_eqOn_Iic_mapsTo_Iio hb q
   have hmono := strictMono_of_deriv_pos hφ'
-  refine ⟨compress c e φ, contDiff_compress (contDiff_infty.1 hφ 2),
-    det_fderiv_compress_ne_zero he fun t => (hφ' t).ne', injective_compress he hmono.injective,
-    fun x hx => compress_eq_self (hid _ (mem_halfSpace.1 hx).le), fun x hx => ?_⟩
+  -- `Φ` applies `φ` to the coordinate along `e`, in an orthonormal basis which contains `e`.
+  obtain ⟨u, B, hu, hB⟩ := Orthonormal.exists_orthonormalBasis_extension (𝕜 := ℝ) (v := {e})
+    (orthonormal_subsingleton_iff.2 (by simp [he]))
+  let j : u := ⟨e, hu rfl⟩
+  have hj : B j = e := by rw [hB]
+  let χ := (B.toBasis.centeredCoords c).toOpenPartialHomeomorph
+  let ψ : u → ℝ → ℝ := Function.update (fun _ => id) j φ
+  have hΦ (x : E) : χ.coordMap ψ x = x + (φ ⟪e, x - c⟫ - ⟪e, x - c⟫) • e := by
+    rw [B.toBasis.coordMap_centeredCoords_update c j φ x, B.coe_toBasis_repr_apply,
+      B.repr_apply_apply, B.coe_toBasis, hj]
+  have hinner (x : E) : ⟪e, χ.coordMap ψ x - c⟫ = φ ⟪e, x - c⟫ := by
+    rw [hΦ, add_sub_right_comm, inner_add_right, inner_smul_right, real_inner_self_eq_norm_sq, he]
+    ring
+  have hχ : ContDiffOn ℝ 2 χ χ.source := (B.toBasis.contDiff_centeredCoords c).contDiffOn
+  have hχ' : ContDiff ℝ 2 χ.symm := B.toBasis.contDiff_centeredCoords_symm c
+  -- Each property of `ψ` holds for `φ` and for the identity.
+  have hψ {P : (ℝ → ℝ) → Prop} (h : P φ) (hid : P id) (i : u) : P (ψ i) := by
+    rcases eq_or_ne i j with rfl | hi
+    · simpa [ψ] using h
+    · simpa [ψ, hi] using hid
+  refine ⟨χ.coordMap ψ,
+    contDiffOn_univ.1 (χ.contDiffOn_coordMap hχ hχ' (hψ (contDiff_infty.1 hφ 2) contDiff_id)),
+    fun x => χ.det_fderiv_coordMap_ne_zero two_ne_zero rfl hχ hχ'
+      (hψ (P := fun φ => ∀ t, deriv φ t ≠ 0) (fun t => (hφ' t).ne') (by simp)) (mem_univ x),
+    injOn_univ.1 (χ.injOn_coordMap rfl (hψ hmono.injective Function.injective_id)),
+    fun x hx => by rw [hΦ, hid _ (mem_halfSpace.1 hx).le, sub_self, zero_smul, add_zero],
+    fun x hx => ?_⟩
   have hax : a < ⟪e, x - c⟫ := by
     have := mem_halfSpace.1 hx.2
     rwa [inner_neg_left, neg_lt_neg_iff] at this
@@ -209,11 +174,12 @@ private theorem exists_compression [FiniteDimensional ℝ E] (hYb : IsBounded (Y
     rw [he, one_mul, ← dist_eq_norm]
     exact hq hx.1
   have haφ : a < φ ⟪e, x - c⟫ := (hid a hab.le).symm.trans_lt (hmono hax)
-  have hY' := compress_mem hY hx.1 (ha.trans_lt hax) (ha.trans haφ.le) (hφle _)
+  have hY' : χ.coordMap ψ x ∈ Y :=
+    hΦ x ▸ hY.add_smul_mem hx.1 (ha.trans_lt hax) (ha.trans haφ.le) (hφle _)
   refine ⟨⟨hY', mem_halfSpace.2 ?_⟩, hY', mem_halfSpace.2 ?_⟩
-  · rw [inner_compress he]
+  · rw [hinner]
     exact hmaps hxq
-  · rwa [inner_neg_left, inner_compress he, neg_lt_neg_iff]
+  · rwa [inner_neg_left, hinner, neg_lt_neg_iff]
 
 end Solid
 
@@ -382,36 +348,38 @@ theorem exists_forall_isPotentialOn_eLpNormW1_le {ι : Type*} [Fintype ι] (hd :
           (D.connection.potential i) μ ≤ M) →
       ∃ T A, D.connection.IsPotentialOn X T A ∧
         eLpNormW1 (finrank ℝ E) (finrank ℝ E / 2) X A μ ≤ C := by
-  change HasBoundedPotentials {D : RoughConnection.{w} S X μ | ∀ x ∈ X, ∃ i,
-    ball x ℓ ∩ X ⊆ D.bundle.cover i ∧ eLpNormW1 (finrank ℝ E) (finrank ℝ E / 2)
-      (⟨ball x ℓ, isOpen_ball⟩ ⊓ X) (D.connection.potential i) μ ≤ M} X
   have hε : 0 < ℓ / (Fintype.card ι + 1) := by positivity
-  refine hasBoundedPotentials_of_short hd hXb b (fun i x hx => hX x hx i) hε fun Y hY hs =>
-    ⟨M, fun D hD => ?_⟩
-  rcases (Y : Set E).eq_empty_or_nonempty with he | ⟨x, hx⟩
-  · rw [Opens.coe_eq_empty.1 he]
-    exact ⟨0, 0, D.connection.isPotentialOn_bot 0 0, by simp⟩
-  · obtain ⟨i, hi, hM⟩ := hD x (hY hx)
-    have hYx : Y ≤ ⟨ball x ℓ, isOpen_ball⟩ ⊓ X := fun y hy => ⟨?_, hY hy⟩
-    · exact ⟨_, _, (D.connection.isPotentialOn_transition i).mono (hYx.trans hi),
-        (eLpNormW1_mono hYx).trans hM⟩
-    · -- All coordinates of `y - x` are less than `ℓ / (d + 1)`.
-      refine mem_ball_iff_norm.2 ?_
-      calc ‖y - x‖ ≤ ∑ i : ι, ℓ / (Fintype.card ι + 1) := by
-            refine (b.norm_le_sum_norm_inner (y - x)).trans (Finset.sum_le_sum fun k _ => ?_)
-            rw [Real.norm_eq_abs, ← sub_sub_sub_cancel_right y x c, inner_sub_right]
-            exact (abs_sub_lt_iff.2 ⟨hs k y hy x hx, hs k x hx y hy⟩).le
-        _ = Fintype.card ι * (ℓ / (Fintype.card ι + 1)) := by simp
-        _ < ℓ := by
-            rw [mul_div_assoc', div_lt_iff₀ (by positivity)]
-            linarith
+  obtain ⟨C, hC⟩ : HasBoundedPotentials {D : RoughConnection.{w} S X μ | ∀ x ∈ X, ∃ i,
+      ball x ℓ ∩ X ⊆ D.bundle.cover i ∧ eLpNormW1 (finrank ℝ E) (finrank ℝ E / 2)
+        (⟨ball x ℓ, isOpen_ball⟩ ⊓ X) (D.connection.potential i) μ ≤ M} X := by
+    refine hasBoundedPotentials_of_short hd hXb b (fun i x hx => hX x hx i) hε fun Y hY hs =>
+      ⟨M, fun D hD => ?_⟩
+    rcases (Y : Set E).eq_empty_or_nonempty with he | ⟨x, hx⟩
+    · rw [Opens.coe_eq_empty.1 he]
+      exact ⟨0, 0, D.connection.isPotentialOn_bot 0 0, by simp⟩
+    · obtain ⟨i, hi, hM⟩ := hD x (hY hx)
+      have hYx : Y ≤ ⟨ball x ℓ, isOpen_ball⟩ ⊓ X := fun y hy => ⟨?_, hY hy⟩
+      · exact ⟨_, _, (D.connection.isPotentialOn_transition i).mono (hYx.trans hi),
+          (eLpNormW1_mono hYx).trans hM⟩
+      · -- All coordinates of `y - x` are less than `ℓ / (d + 1)`.
+        refine mem_ball_iff_norm.2 ?_
+        calc ‖y - x‖ ≤ ∑ i : ι, ℓ / (Fintype.card ι + 1) := by
+              refine (b.norm_le_sum_norm_inner (y - x)).trans (Finset.sum_le_sum fun k _ => ?_)
+              rw [Real.norm_eq_abs, ← sub_sub_sub_cancel_right y x c, inner_sub_right]
+              exact (abs_sub_lt_iff.2 ⟨hs k y hy x hx, hs k x hx y hy⟩).le
+          _ = Fintype.card ι * (ℓ / (Fintype.card ι + 1)) := by simp
+          _ < ℓ := by
+              rw [mul_div_assoc', div_lt_iff₀ (by positivity)]
+              linarith
+  exact ⟨C, fun D hD => hC D hD⟩
 
 /-- **Global potentials with bounds, in `W^{1,d/2}` on a ball.** In dimension `d ≥ 3`, let `R`,
 `ℓ > 0` and `M` be given. There is a constant `C`, depending also on the structure group, such that
 every rough connection on the ball `B(c, R)`
 
-* such that every `B(x, ℓ) ∩ B(c, R)` with `x ∈ B(c, R)` lies in some member of the cover,
-* and whose local potentials have `W^{1,d/2}` norms at most `M` on the members of the cover,
+* such that every `B(x, ℓ) ∩ B(c, R)` with `x ∈ B(c, R)` lies in some member `U i` of the cover,
+* where `i` can be chosen such that the local potential `A i` has `W^{1,d/2}` norm at most `M` on
+  `B(x, ℓ) ∩ B(c, R)`,
 
 is equivalent to the connection of a global potential whose `W^{1,d/2}` norm on `B(c, R)` is at most
 `C`. The members of the cover can be any open sets, and their number is not bounded. For example,
@@ -420,9 +388,9 @@ they can be the traces on `B(c, R)` of unit balls. The norm
 theorem exists_forall_isEquivalent_ofPotential_le (hd : 3 ≤ finrank ℝ E) (c : E) (R : ℝ)
     {ℓ : ℝ} (hℓ : 0 < ℓ) (M : ℝ≥0) :
     ∃ C : ℝ≥0, ∀ D : RoughConnection.{w} S ⟨ball c R, isOpen_ball⟩ μ,
-      (∀ x ∈ ball c R, ∃ i, ball x ℓ ∩ ball c R ⊆ D.bundle.cover i) →
-      (∀ i, eLpNormW1 (finrank ℝ E / 2) (finrank ℝ E / 2) (D.bundle.cover i)
-        (D.connection.potential i) μ ≤ M) →
+      (∀ x ∈ ball c R, ∃ i, ball x ℓ ∩ ball c R ⊆ D.bundle.cover i ∧
+        eLpNormW1 (finrank ℝ E / 2) (finrank ℝ E / 2)
+          (⟨ball x ℓ, isOpen_ball⟩ ⊓ ⟨ball c R, isOpen_ball⟩) (D.connection.potential i) μ ≤ M) →
       ∃ (A : E → E →L[ℝ] S.NormedLieAlgebra)
         (hA : S.IsRoughPotential ⟨ball c R, isOpen_ball⟩ A μ),
         D.IsEquivalent (ofPotential.{w₁} hA) ∧
@@ -440,8 +408,8 @@ theorem exists_forall_isEquivalent_ofPotential_le (hd : 3 ≤ finrank ℝ E) (c 
     (μ := μ) hp (ENNReal.natCast_ne_top _) hexp hm (2 * ℓ)
   obtain ⟨C, hC⟩ := exists_forall_isPotentialOn_eLpNormW1_le.{w} (S := S) (μ := μ)
     (X := ⟨ball c R, isOpen_ball⟩) hd isBounded_ball (stdOrthonormalBasis ℝ E) c
-    (fun x hx i => isSolidAlong_ball ((stdOrthonormalBasis ℝ E).orthonormal.norm_eq_one i) R x hx)
-    hℓ (K * M)
+    (fun x hx i θ hθ => sub_mul_inner_smul_mem_ball
+      ((stdOrthonormalBasis ℝ E).orthonormal.norm_eq_one i).le hx hθ) hℓ (K * M)
   let C' : ℝ≥0∞ := (μ (ball c R) ^
     (1 / (finrank ℝ E / 2 : ℝ≥0∞).toReal - 1 / (finrank ℝ E : ℝ≥0∞).toReal) + 1) * C
   have hC' : C' ≠ ∞ := by
@@ -450,9 +418,9 @@ theorem exists_forall_isEquivalent_ofPotential_le (hd : 3 ≤ finrank ℝ E) (c 
     have := ENNReal.rpow_ne_top_of_nonneg h (measure_ball_lt_top (μ := μ) (x := c) (r := R)).ne
     simp only [C']
     finiteness
-  refine ⟨C'.toNNReal, fun D hleb hM => ?_⟩
+  refine ⟨C'.toNNReal, fun D hD => ?_⟩
   obtain ⟨T, A, hA, hAC⟩ := hC D fun x hx => by
-    obtain ⟨i, hi⟩ := hleb x hx
+    obtain ⟨i, hi, hM⟩ := hD x hx
     obtain ⟨y, hy⟩ := exists_ball_subset_ball_inter_ball (ball_subset_closedBall hx) ℓ
     have hb : IsBounded (ball x ℓ ∩ ball c R) := isBounded_ball.subset inter_subset_left
     refine ⟨i, hi, ?_⟩
@@ -460,7 +428,7 @@ theorem exists_forall_isEquivalent_ofPotential_le (hd : 3 ≤ finrank ℝ E) (c 
     refine (hK (Ω := ⟨ball x ℓ, isOpen_ball⟩ ⊓ ⟨ball c R, isOpen_ball⟩)
       ((convex_ball x ℓ).inter (convex_ball c R)) hb
       ((diam_mono inter_subset_left isBounded_ball).trans (diam_ball hℓ.le)) ?_ _).trans
-      (by gcongr; exact (eLpNormW1_mono hi).trans (hM i))
+      (by gcongr)
     refine (hmle (pos_of_mem_ball hx)).trans ?_
     rw [← Measure.addHaar_real_ball_center μ y]
     exact measureReal_mono hy hb.measure_lt_top.ne
@@ -475,7 +443,7 @@ constant `C`, depending also on the structure group, such that every rough conne
 
 * whose cover has members `U i ⊇ B(z_i, 1) ∩ B(c, R)`, for points `z_i` such that the balls
   `B(z_i, 1/2)` cover `B(c, R)`,
-* and whose local potentials have `W^{1,d/2}` norms at most `M` on the members of the cover,
+* and whose local potentials `A i` have `W^{1,d/2}` norms at most `M` on `B(z_i, 1) ∩ B(c, R)`,
 
 is equivalent to the connection of a global potential whose `W^{1,d/2}` norm on `B(c, R)` is at most
 `C`. This is
@@ -486,17 +454,18 @@ theorem exists_forall_isEquivalent_ofPotential_le_of_half_ball (hd : 3 ≤ finra
     ∃ C : ℝ≥0, ∀ (D : RoughConnection.{w} S ⟨ball c R, isOpen_ball⟩ μ) (z : D.bundle.ι → E),
       (∀ i, ball (z i) 1 ∩ ball c R ⊆ D.bundle.cover i) →
       ball c R ⊆ ⋃ i, ball (z i) (1 / 2) →
-      (∀ i, eLpNormW1 (finrank ℝ E / 2) (finrank ℝ E / 2) (D.bundle.cover i)
-        (D.connection.potential i) μ ≤ M) →
+      (∀ i, eLpNormW1 (finrank ℝ E / 2) (finrank ℝ E / 2)
+        (⟨ball (z i) 1, isOpen_ball⟩ ⊓ ⟨ball c R, isOpen_ball⟩) (D.connection.potential i) μ ≤ M) →
       ∃ (A : E → E →L[ℝ] S.NormedLieAlgebra)
         (hA : S.IsRoughPotential ⟨ball c R, isOpen_ball⟩ A μ),
         D.IsEquivalent (ofPotential.{w₁} hA) ∧
           eLpNormW1 (finrank ℝ E / 2) (finrank ℝ E / 2) ⟨ball c R, isOpen_ball⟩ A μ ≤ C := by
   obtain ⟨C, hC⟩ := exists_forall_isEquivalent_ofPotential_le.{w, w₁} (S := S) (μ := μ) hd c R
     (ℓ := 1 / 2) (by norm_num) M
-  refine ⟨C, fun D z hcov hhalf hM => hC D (fun x hx => ?_) hM⟩
+  refine ⟨C, fun D z hcov hhalf hM => hC D fun x hx => ?_⟩
   obtain ⟨i, hi⟩ := mem_iUnion.1 (hhalf hx)
-  refine ⟨i, (inter_subset_inter_left _ (ball_subset_ball' ?_)).trans (hcov i)⟩
-  linarith [mem_ball.1 hi]
+  have hsub : ball x (1 / 2) ∩ ball c R ⊆ ball (z i) 1 ∩ ball c R :=
+    inter_subset_inter_left _ (ball_subset_ball' (by linarith [mem_ball.1 hi]))
+  exact ⟨i, hsub.trans (hcov i), (eLpNormW1_mono hsub).trans (hM i)⟩
 
 end TauCeti.CompactMatrixStructureGroup.RoughConnection

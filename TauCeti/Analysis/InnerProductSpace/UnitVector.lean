@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
+import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Analysis.Normed.Module.RCLike.Real
 import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 
@@ -47,6 +48,8 @@ equality, by Pythagoras, when `e` is a unit vector.
 * `TauCeti.inner_sq_add_norm_sub_sq_eq_norm_sq`: `⟪d, e⟫² + ‖d - ⟪d, e⟫ e‖² = ‖d‖²` for `‖e‖ = 1`.
 * `TauCeti.inner_sq_add_norm_sub_sq_le`: `⟪d, e⟫² + ‖d - ⟪d, e⟫ e‖² ≤ ‖d‖²` for `‖e‖ ≤ 1`.
 * `TauCeti.norm_sub_inner_smul_le`: in particular `‖d - ⟪d, e⟫ e‖ ≤ ‖d‖` for `‖e‖ ≤ 1`.
+* `TauCeti.sub_mul_inner_smul_mem_ball`: a ball centred at `c` contains the segment from each of its
+  points `x` to `x - ⟪e, x - c⟫ e`, for `‖e‖ ≤ 1`.
 -/
 
 public section
@@ -195,5 +198,18 @@ theorem norm_sub_inner_smul_le {F : Type*} [NormedAddCommGroup F] [InnerProductS
     (d : F) {e : F} (he : ‖e‖ ≤ 1) : ‖d - ⟪d, e⟫_ℝ • e‖ ≤ ‖d‖ :=
   (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1
     (by nlinarith [inner_sq_add_norm_sub_sq_le d he, sq_nonneg ⟪d, e⟫_ℝ])
+
+/-- For `‖e‖ ≤ 1`, a ball centred at `c` contains the segment from each of its points `x` to
+`x - ⟪e, x - c⟫ e`. If `e` is a unit vector, this is the projection of `x` on the hyperplane through
+`c` orthogonal to `e`. -/
+theorem sub_mul_inner_smul_mem_ball {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+    {c e x : F} {R θ : ℝ} (he : ‖e‖ ≤ 1) (hx : x ∈ Metric.ball c R) (hθ : θ ∈ Set.Icc (0 : ℝ) 1) :
+    x - (θ * ⟪e, x - c⟫_ℝ) • e ∈ Metric.ball c R := by
+  have hy : x - ⟪e, x - c⟫_ℝ • e ∈ Metric.ball c R := by
+    refine mem_ball_iff_norm.2 (lt_of_le_of_lt ?_ (mem_ball_iff_norm.1 hx))
+    rw [sub_right_comm, real_inner_comm]
+    exact norm_sub_inner_smul_le (x - c) he
+  have h := (convex_ball c R).add_smul_sub_mem hx hy hθ
+  rwa [sub_sub_cancel_left, smul_neg, smul_smul, ← sub_eq_add_neg] at h
 
 end TauCeti

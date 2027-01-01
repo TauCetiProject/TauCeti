@@ -55,6 +55,9 @@ function (`MeasureTheory.memLp_indicator_of_memLp_top`).
   `f ∈ Lᵖ` and a bound for the real-valued seminorms.
 * `MeasureTheory.exists_eLpNorm_le_of_ae_norm_le`: on a set of finite measure, one constant
   bounds the `Lᵖ` seminorms of all functions with a common almost-everywhere norm bound.
+* `TauCeti.eLpNorm_const_mul_norm_mul_norm_le`: Hölder's inequality
+  `‖C ‖f‖ ‖g‖‖_r ≤ C ‖f‖_p ‖g‖_q` for a multiple of the product of two norms, with
+  `1 / r = 1 / p + 1 / q`.
 * `TauCeti.memLp_fun_prod_of_memLp_mul_card`: a product over a nonempty finset `s` of functions
   in `L^(p * s.card)` lies in `Lᵖ`.
 * `MeasureTheory.tendsto_eLpNorm_zero_of_exponent_le`: on a finite measure space, convergence to
@@ -182,6 +185,19 @@ theorem eLpNorm_le_rpow_inv_mul_eLpNorm_of_eLpNorm_norm_rpow_le {ν : Measure α
     mul_inv_cancel₀ hr.ne', ENNReal.rpow_one, ENNReal.rpow_one] at hpow
 
 end Rpow
+
+/-- **Hölder's inequality for a multiple of the product of two norms.** For `1/r = 1/p + 1/q`, the
+function `C ‖f‖ ‖g‖` has `L^r` seminorm at most `C ‖f‖_{Lᵖ} ‖g‖_{L^q}`. -/
+theorem eLpNorm_const_mul_norm_mul_norm_le {α F G : Type*} [MeasurableSpace α] {μ : Measure α}
+    [NormedAddCommGroup F] [NormedAddCommGroup G] {p q r : ℝ≥0∞} [ENNReal.HolderTriple p q r]
+    {f : α → F} {g : α → G} (C : NNReal) (hf : AEStronglyMeasurable f μ)
+    (hg : AEStronglyMeasurable g μ) :
+    eLpNorm (fun x => (C : ℝ) * (‖f x‖ * ‖g x‖)) r μ ≤ C * (eLpNorm f p μ * eLpNorm g q μ) := by
+  refine (eLpNorm_le_eLpNorm_mul_eLpNorm_of_norm (p := p) (q := q) (r := r)
+    (fun (y : F) (z : G) => (C : ℝ) * (‖y‖ * ‖z‖)) C
+    (by simp only [Function.uncurry_def]; fun_prop) hf hg
+    (.of_forall fun x => ?_)).trans_eq (mul_assoc _ _ _)
+  exact ((Real.norm_of_nonneg (by positivity)).trans (mul_assoc _ _ _).symm).le
 
 /-- **Hölder's inequality** for a finite product with a common exponent: a product of functions
 indexed by a nonempty finset `s` lies in `Lᵖ` when every factor lies in `L^(p * s.card)`. This is

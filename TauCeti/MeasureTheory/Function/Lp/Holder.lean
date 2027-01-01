@@ -49,7 +49,7 @@ heterogeneous `Lp` scalar multiplication
 public section
 
 open MeasureTheory Filter
-open scoped ENNReal NNReal Topology
+open scoped ENNReal Topology
 
 namespace ContinuousLinearMap
 
@@ -65,19 +65,6 @@ theorem holderL_ae_eq_of_measure_le {E F G H : Type*} [MeasurableSpace E]
     B.holderL μ p q r a c =ᵐ[ν] fun x => B (f x) (g x) := by
   filter_upwards [(B.coeFn_holder (r := r) a c).filter_mono (ae_mono hν), ha, hc] with x h₁ h₂ h₃
   exact h₁.trans (congrArg₂ (fun u v => B u v) h₂ h₃)
-
-/-- **Hölder's inequality for a multiple of the product of two norms.** For `1/r = 1/p + 1/q`, the
-function `C ‖f‖ ‖g‖` has `L^r` seminorm at most `C ‖f‖_{Lᵖ} ‖g‖_{L^q}`. -/
-theorem _root_.TauCeti.eLpNorm_const_mul_norm_mul_norm_le {α F G : Type*} [MeasurableSpace α]
-    {μ : Measure α} [NormedAddCommGroup F] [NormedAddCommGroup G] {p q r : ℝ≥0∞}
-    [ENNReal.HolderTriple p q r] {f : α → F} {g : α → G} (C : ℝ≥0) (hf : AEStronglyMeasurable f μ)
-    (hg : AEStronglyMeasurable g μ) :
-    eLpNorm (fun x => (C : ℝ) * (‖f x‖ * ‖g x‖)) r μ ≤ C * (eLpNorm f p μ * eLpNorm g q μ) := by
-  refine (eLpNorm_le_eLpNorm_mul_eLpNorm_of_norm (p := p) (q := q) (r := r)
-    (fun (y : F) (z : G) => (C : ℝ) * (‖y‖ * ‖z‖)) C
-    (by simp only [Function.uncurry_def]; fun_prop) hf hg
-    (.of_forall fun x => ?_)).trans_eq (mul_assoc _ _ _)
-  exact ((Real.norm_of_nonneg (by positivity)).trans (mul_assoc _ _ _).symm).le
 
 /-- **Hölder products of convergent functions converge.** Let `B` be a continuous bilinear map and
 let `1/r = 1/p + 1/q`. If `fᵢ → f` in `Lᵖ` and `gᵢ → g` in `L^q`, with `f ∈ Lᵖ` and `g ∈ L^q`, then

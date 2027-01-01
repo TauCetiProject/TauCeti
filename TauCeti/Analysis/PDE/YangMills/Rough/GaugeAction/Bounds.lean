@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.YangMills.Rough.GaugeAction
-public import TauCeti.Analysis.Sobolev.Local.FirstOrder.MixedNorm
+public import TauCeti.Analysis.Sobolev.VectorD1p.Norm
 import TauCeti.Analysis.Normed.Operator.Bilinear
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.Data.ENNReal.NatCastDiv
-import TauCeti.MeasureTheory.Function.Lp.Holder
+import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 
 /-!
 # Bounds for gauge transformations in the critical norm

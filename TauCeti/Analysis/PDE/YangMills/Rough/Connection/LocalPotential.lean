@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.YangMills.Rough.Bundle.Gauge
 public import TauCeti.Analysis.PDE.YangMills.Rough.Connection.Equivalence
-public import TauCeti.Analysis.Sobolev.Local.FirstOrder.MixedNorm
+public import TauCeti.Analysis.Sobolev.VectorD1p.Norm
 import TauCeti.Analysis.PDE.YangMills.Rough.GaugeAction.Bounds
 import TauCeti.Analysis.PDE.YangMills.SobolevGauge.ChangeOfVariables
 import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Critical

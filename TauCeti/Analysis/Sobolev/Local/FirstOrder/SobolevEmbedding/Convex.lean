@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
+public import TauCeti.Analysis.Sobolev.VectorD1p.Norm
 import TauCeti.Analysis.Sobolev.Embedding
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.SobolevEmbedding
 import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.CriticalSobolev
@@ -28,6 +28,8 @@ constant is explicit.
 
 * `TauCeti.exists_eLpNorm_le_mul_eLpNorm_add_eLpNorm_of_convex`: the uniform inequality for
   vector-valued functions with a weak derivative.
+* `TauCeti.exists_eLpNormW1_le_mul_eLpNormW1_of_convex`: the same inequality for the norms
+  `TauCeti.eLpNormW1`.
 -/
 
 public section
@@ -72,5 +74,24 @@ theorem exists_eLpNorm_le_mul_eLpNorm_add_eLpNorm_of_convex [FiniteDimensional �
   · rw [ENNReal.rpow_neg, ENNReal.rpow_neg, ENNReal.inv_le_inv]
     refine ENNReal.rpow_le_rpow ?_ (by positivity)
     exact (ENNReal.ofReal_le_ofReal hmΩ).trans (ENNReal.ofReal_toReal hb.measure_lt_top.ne).le
+
+/-- **The critical Sobolev inequality, uniformly over convex domains**, for the norms
+`TauCeti.eLpNormW1`. In dimension `d`, let `1 ≤ p < d` with Sobolev conjugate `1/q + 1/d = 1/p`, and
+let `m > 0` and `R` be given. Then `‖u‖_{L^q(Ω)} + ‖Du‖_{L^p(Ω)}` is at most a constant times the
+`W^{1,p}(Ω)` norm of `u`, for all bounded convex open sets `Ω` of diameter at most `R` and measure
+at least `m`. -/
+theorem exists_eLpNormW1_le_mul_eLpNormW1_of_convex [FiniteDimensional ℝ F] (hp : 1 ≤ p)
+    (hq : q ≠ ∞) (hpq : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹) {m : ℝ} (hm : 0 < m) (R : ℝ) :
+    ∃ C : ℝ≥0, ∀ {Ω : Opens E}, Convex ℝ (Ω : Set E) → IsBounded (Ω : Set E) →
+      diam (Ω : Set E) ≤ R → m ≤ μ.real Ω → ∀ u : E → F,
+        eLpNormW1 q p Ω u μ ≤ C * eLpNormW1 p p Ω u μ := by
+  obtain ⟨C, hC⟩ := exists_eLpNorm_le_mul_eLpNorm_add_eLpNorm_of_convex F μ hp hq hpq hm R
+  refine ⟨C + 1, fun {Ω} hc hb hR hmΩ u => ?_⟩
+  by_cases hu : eLpNormW1 p p Ω u μ = ∞
+  · simp [hu]
+  obtain ⟨D, hD⟩ := exists_hasWeakFDerivOn_of_eLpNormW1_ne_top hu
+  have h := hC hc hb hR hmΩ hD
+  rw [hD.eLpNormW1_eq, hD.eLpNormW1_eq, ENNReal.coe_add, ENNReal.coe_one, add_mul, one_mul]
+  exact add_le_add h le_add_self
 
 end TauCeti

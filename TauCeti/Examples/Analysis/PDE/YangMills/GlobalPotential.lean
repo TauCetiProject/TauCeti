@@ -33,7 +33,7 @@ public section
 open MeasureTheory Metric Module Set TopologicalSpace
 open scoped ENNReal RealInnerProductSpace
 
-namespace TauCeti.YangMills
+namespace TauCeti.Examples.GlobalPotential
 
 local notation "ℝ⁴" => EuclideanSpace ℝ (Fin 4)
 
@@ -139,4 +139,4 @@ example {n E : Type*} [Fintype n] [DecidableEq n] {S : CompactMatrixStructureGro
       D.IsEquivalent (RoughConnection.ofPotential (hi ▸ D.connection.isRoughPotential i)) :=
   ⟨fun _ _ => by rw [hi]; exact inter_subset_right, D.isEquivalent_ofPotential_of_cover_eq hd hi⟩
 
-end TauCeti.YangMills
+end TauCeti.Examples.GlobalPotential

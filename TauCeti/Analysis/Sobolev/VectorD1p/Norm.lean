@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Sobolev.Local.FirstOrder
 public import TauCeti.Analysis.Sobolev.VectorD1p.Membership
 public import TauCeti.MeasureTheory.Function.Jacobian
 import TauCeti.Analysis.Sobolev.Leibniz
-import TauCeti.Analysis.Sobolev.Local.FirstOrder.SobolevEmbedding.Convex
 import TauCeti.Analysis.Sobolev.W1p.ChangeOfVariables
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
 import TauCeti.Data.ENNReal.Inv
@@ -26,8 +25,9 @@ derivative. For `q = p` it is the `W^{1,p}(Ω)` norm.
 The point of a second exponent is that estimates whose constant must not depend on the domain can be
 made for the critical exponent `1/q = 1/p - 1/d`. On that scale the Sobolev inequality is part of
 the norm, and the norm is monotone in `Ω`. So the Sobolev inequality, whose constant depends on the
-shape of the domain, is used once, on a convex domain
-(`TauCeti.exists_eLpNormW1_le_mul_eLpNormW1_of_convex`).
+shape of the domain, is used once, on a convex domain: this is
+`TauCeti.exists_eLpNormW1_le_mul_eLpNormW1_of_convex`, in
+`TauCeti.Analysis.Sobolev.Local.FirstOrder.SobolevEmbedding.Convex`.
 
 ## Main declarations
 
@@ -49,7 +49,7 @@ public section
 
 noncomputable section
 
-open Bornology Filter MeasureTheory Metric Module Set TopologicalSpace
+open Filter MeasureTheory Set TopologicalSpace
 open scoped ENNReal NNReal
 
 namespace TauCeti
@@ -348,24 +348,5 @@ theorem exists_eLpNormW1_comp_fderiv_le [μ.IsAddHaarMeasure] [FiniteDimensional
   exact (h₂ hΩK fun x => A (Φ x)).trans (by gcongr; exact h₁ hΩK hmaps A)
 
 end
-
-/-- **The critical Sobolev inequality, uniformly over convex domains**, for the norms
-`TauCeti.eLpNormW1`. In dimension `d`, let `1 ≤ p < d` with Sobolev conjugate `1/q + 1/d = 1/p`, and
-let `m > 0` and `R` be given. Then `‖u‖_{L^q(Ω)} + ‖Du‖_{L^p(Ω)}` is at most a constant times the
-`W^{1,p}(Ω)` norm of `u`, for all bounded convex open sets `Ω` of diameter at most `R` and measure
-at least `m`. -/
-theorem exists_eLpNormW1_le_mul_eLpNormW1_of_convex {E F : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-    [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] {μ : Measure E}
-    [μ.IsAddHaarMeasure] (hp : 1 ≤ p) (hq : q ≠ ∞) (hpq : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹)
-    {m : ℝ} (hm : 0 < m) (R : ℝ) :
-    ∃ C : ℝ≥0, ∀ {Ω : Opens E}, Convex ℝ (Ω : Set E) → IsBounded (Ω : Set E) →
-      diam (Ω : Set E) ≤ R → m ≤ μ.real Ω → ∀ u : E → F,
-        eLpNormW1 q p Ω u μ ≤ C * eLpNormW1 p p Ω u μ := by
-  obtain ⟨C, hC⟩ := exists_eLpNorm_le_mul_eLpNorm_add_eLpNorm_of_convex F μ hp hq hpq hm R
-  refine ⟨C + 1, fun {Ω} hc hb hR hmΩ u => le_mul_eLpNormW1_of_forall (by simp) fun D hD => ?_⟩
-  have h := hC hc hb hR hmΩ hD
-  rw [hD.eLpNormW1_eq, hD.eLpNormW1_eq, ENNReal.coe_add, ENNReal.coe_one, add_mul, one_mul]
-  exact add_le_add h le_add_self
 
 end TauCeti
