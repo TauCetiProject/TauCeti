@@ -16,7 +16,7 @@ import TauCeti.LinearAlgebra.Charpoly.Filtration
 import TauCeti.LinearAlgebra.Charpoly.Inverse
 import TauCeti.LinearAlgebra.Charpoly.Pi
 import TauCeti.LinearAlgebra.Charpoly.Quotient
-import TauCeti.LinearAlgebra.Eigenspace.Commute
+import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Exists
 import TauCeti.Data.Multiset.Bind
 
 /-!
