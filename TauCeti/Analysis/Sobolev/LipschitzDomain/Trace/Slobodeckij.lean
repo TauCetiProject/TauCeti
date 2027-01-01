@@ -126,6 +126,8 @@ private theorem exists_slobodeckijEnergy_lipschitzChartTrace_comp_le (hp1 : 1 < 
   have hp0 : p ≠ 0 := (zero_lt_one.trans hp1).ne'
   have hq : 1 ≤ p.toReal := by simpa using ENNReal.toReal_mono hp hp1.le
   have hq0 : 0 ≤ p.toReal := zero_le_one.trans hq
+  obtain ⟨x, hx⟩ := h.nonempty
+  have hM : 0 ≤ M := (abs_nonneg _).trans (hψM x hx)
   obtain ⟨C, hC⟩ := W1p.exists_slobodeckijEnergy_normalEpigraphTrace_le (E := E) hp1 hp
   set c : ℝ≥0∞ := ((L + 1 : ℝ≥0) : ℝ≥0∞) ^ finrank ℝ E
   set B : ℝ≥0∞ := c ^ 2 * (C * ((1 + L) * ENNReal.ofReal (2 * M)) ^ p.toReal)

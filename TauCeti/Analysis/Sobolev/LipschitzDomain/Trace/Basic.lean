@@ -252,9 +252,11 @@ theorem W1p.lipschitzChartTrace_ae_eq_zero_of_notMem_tsupport (hp : p ≠ (∞ :
       Function.support θ = normalCylinder a b ∧ ∀ z, z ∈ e.symm ⁻¹' tsupport ψ ↔ θ z = 1 :=
     exists_contDiff_support_eq_eq_one_iff (isOpen_normalCylinder a b)
       ((isClosed_tsupport ψ).preimage e.symm.continuous) fun z hz => by simpa using hs hz
-  have hθc : HasCompactSupport θ := isCompact_of_isClosed_isBounded (isClosed_tsupport θ) <| by
+  have hθb : Bornology.IsBounded (tsupport θ) := by
     rw [tsupport, hθs]
     exact (isBounded_normalCylinder a b).closure
+  have hθc : HasCompactSupport θ :=
+    Metric.isCompact_of_isClosed_isBounded (isClosed_tsupport θ) hθb
   obtain ⟨N, -, hθN, hgN⟩ := (hθ.of_le (by simp)).exists_abs_le_and_norm_gradient_le hθc
   -- The localized function `v` is unchanged by `θ`, so its trace is unchanged by `θ` on the graph.
   set v := W1p.lipschitzChartLocalizeL h ψ hψ hψM hgM hs u

@@ -248,7 +248,8 @@ theorem W1p.normalEpigraphTrace_contDiffSMul_ae {φ : C(E, ℝ)} {K : NNReal} (h
   have hcl : {x : WithLp 2 (ℝ × E) | φ x.snd ≤ x.fst} ⊆
       closure (normalEpigraph φ : Set (WithLp 2 (ℝ × E))) := fun x hx => by
     rw [coe_normalEpigraph, closure_eq_self_union_frontier, frontier_setOf_lt_fst φ.continuous]
-    exact (lt_or_eq_of_le hx).imp id Eq.symm
+    have hx' : φ x.snd ≤ x.fst := hx
+    exact hx'.lt_or_eq.imp id Eq.symm
   exact W1p.apply_contDiffSMul_ae_of_denseRange (ContinuousLinearMap.continuous _)
     (W1p.denseRange_restrictL_ofTestFunctionₗ_normalEpigraph hp hφ)
     φ.continuous.normalGraphEmbedding.aemeasurable

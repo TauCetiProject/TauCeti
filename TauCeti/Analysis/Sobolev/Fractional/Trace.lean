@@ -146,6 +146,25 @@ private theorem lintegral_boundary_sub_rpow_le (hu : ContDiff ℝ 1 u) (a : ℝ)
         gcongr
         exact hu.lintegral_enorm_toLp_add_sub_rpow_le _ hq h
 
+/-- **Hardy's inequality on every normal line**, integrated over the tangential variable. -/
+private theorem lintegral_hardy_le {D : ℝ → E → ℝ≥0∞}
+    (hD : Measurable fun z : ℝ × E ↦ D z.1 z.2) {q : ℝ} (hq : 1 < q) :
+    ∫⁻ r in Ioi (0 : ℝ), ∫⁻ y : E, ((∫⁻ t in Ioc 0 r, D t y) / ENNReal.ofReal r) ^ q ≤
+      ENNReal.ofReal ((q / (q - 1)) ^ q) * ∫⁻ r in Ioi (0 : ℝ), ∫⁻ y : E, D r y ^ q := by
+  have hA : Measurable fun z : ℝ × E ↦ ∫⁻ t in Ioc 0 z.1, D t z.2 :=
+    Measurable.setLIntegral_Ioc (g := fun w : (ℝ × E) × ℝ ↦ D w.2 w.1.2)
+      (hD.comp (by fun_prop : Measurable fun w : (ℝ × E) × ℝ ↦ (w.2, w.1.2)))
+      measurable_const measurable_fst
+  have hAr : Measurable fun z : ℝ × E ↦ ((∫⁻ t in Ioc 0 z.1, D t z.2) / ENNReal.ofReal z.1) ^ q :=
+    (hA.div (by fun_prop)).pow_const q
+  calc _ = ∫⁻ y : E, ∫⁻ r in Ioi (0 : ℝ), ((∫⁻ t in Ioc 0 r, D t y) / ENNReal.ofReal r) ^ q :=
+        lintegral_lintegral_swap hAr.aemeasurable
+    _ ≤ ∫⁻ y : E, ENNReal.ofReal ((q / (q - 1)) ^ q) * ∫⁻ r in Ioi (0 : ℝ), D r y ^ q :=
+        lintegral_mono fun y ↦ hardy_le hq (hD.comp measurable_prodMk_right).aemeasurable
+    _ = ENNReal.ofReal ((q / (q - 1)) ^ q) * ∫⁻ y : E, ∫⁻ r in Ioi (0 : ℝ), D r y ^ q :=
+        lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
+    _ = _ := congrArg _ (lintegral_lintegral_swap (hD.pow_const q).aemeasurable).symm
+
 /-- **The radial integral.** After polar coordinates in the increment `h`, the three-segment
 estimate is integrated over `r = ‖h‖ ∈ (0, ∞)` by Hardy's inequality on every normal line. -/
 private theorem lintegral_radial_le (hu : ContDiff ℝ 1 u) (a : ℝ) {q : ℝ} (hq : 1 < q) :
@@ -159,29 +178,13 @@ private theorem lintegral_radial_le (hu : ContDiff ℝ 1 u) (a : ℝ) {q : ℝ} 
     ENNReal.rpow_ne_top_of_nonneg (sub_nonneg.2 hq.le) ENNReal.ofNat_ne_top
   set D : ℝ → E → ℝ≥0∞ := fun r y ↦ ‖fderiv ℝ u (WithLp.toLp 2 (a + r, y))‖ₑ
   have hD : Measurable fun z : ℝ × E ↦ D z.1 z.2 := by unfold D; fun_prop
-  have hDq : Measurable fun z : ℝ × E ↦ D z.1 z.2 ^ q := hD.pow_const q
-  have hDi : Measurable fun r ↦ ∫⁻ y : E, D r y ^ q := hDq.lintegral_prod_right'
-  have hA : Measurable fun z : ℝ × E ↦ ∫⁻ t in Ioc 0 z.1, D t z.2 :=
-    Measurable.setLIntegral_Ioc (g := fun w : (ℝ × E) × ℝ ↦ D w.2 w.1.2)
-      (hD.comp (by fun_prop : Measurable fun w : (ℝ × E) × ℝ ↦ (w.2, w.1.2)))
-      measurable_const measurable_fst
-  have hAr : Measurable fun z : ℝ × E ↦ ((∫⁻ t in Ioc 0 z.1, D t z.2) / ENNReal.ofReal z.1) ^ q :=
-    (hA.div (by fun_prop)).pow_const q
-  -- Exchange the two integrals and apply Hardy's inequality for every `y`.
-  have hHardy : ∫⁻ r in Ioi (0 : ℝ), ∫⁻ y : E, ((∫⁻ t in Ioc 0 r, D t y) / ENNReal.ofReal r) ^ q ≤
-      ENNReal.ofReal ((q / (q - 1)) ^ q) * ∫⁻ r in Ioi (0 : ℝ), ∫⁻ y : E, D r y ^ q :=
-    calc _ = ∫⁻ y : E, ∫⁻ r in Ioi (0 : ℝ), ((∫⁻ t in Ioc 0 r, D t y) / ENNReal.ofReal r) ^ q :=
-          lintegral_lintegral_swap hAr.aemeasurable
-      _ ≤ ∫⁻ y : E, ENNReal.ofReal ((q / (q - 1)) ^ q) * ∫⁻ r in Ioi (0 : ℝ), D r y ^ q :=
-          lintegral_mono fun y ↦ hardy_le hq (hD.comp measurable_prodMk_right).aemeasurable
-      _ = ENNReal.ofReal ((q / (q - 1)) ^ q) * ∫⁻ y : E, ∫⁻ r in Ioi (0 : ℝ), D r y ^ q :=
-          lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
-      _ = _ := congrArg _ (lintegral_lintegral_swap hDq.aemeasurable).symm
+  have hDi : Measurable fun r ↦ ∫⁻ y : E, D r y ^ q := (hD.pow_const q).lintegral_prod_right'
+  have hHardy := lintegral_hardy_le hD hq
   calc _ = 2 ^ (q - 1) * (2 * ∫⁻ r in Ioi (0 : ℝ), ∫⁻ y : E,
           ((∫⁻ t in Ioc 0 r, D t y) / ENNReal.ofReal r) ^ q) +
         ∫⁻ r in Ioi (0 : ℝ), ∫⁻ y : E, D r y ^ q := by
-        simp only [lintegral_add_right _ hDi, lintegral_const_mul' _ _ hK,
-          lintegral_const_mul' _ _ ENNReal.ofNat_ne_top]
+        refine (lintegral_add_right _ hDi).trans ?_
+        rw [lintegral_const_mul' _ _ hK, lintegral_const_mul' _ _ ENNReal.ofNat_ne_top]
     _ ≤ 2 ^ (q - 1) * (2 * (ENNReal.ofReal ((q / (q - 1)) ^ q) *
           ∫⁻ r in Ioi (0 : ℝ), ∫⁻ y : E, D r y ^ q)) +
         ∫⁻ r in Ioi (0 : ℝ), ∫⁻ y : E, D r y ^ q := by gcongr
@@ -233,8 +236,8 @@ private theorem lintegral_segmentBound_div_le [Nontrivial E] (hu : ContDiff ℝ 
         rw [hkernel, segmentBound]
         ring
     _ = _ := by
-        simp only [hcancel, one_mul, ENNReal.div_rpow_of_nonneg _ _ hq0.le, ENNReal.div_eq_inv_mul,
-          lintegral_const_mul' _ _ hinv, mul_comm (ENNReal.ofReal r ^ q)⁻¹]
+        simp_rw [hcancel, one_mul, ENNReal.div_rpow_of_nonneg _ _ hq0.le, div_eq_mul_inv,
+          lintegral_mul_const' _ _ hinv]
 
 /-- **Gagliardo's trace estimate for `C¹` functions.** For `p > 1` there is a constant `C` such
 that the boundary values on the hyperplane `{a} × E` of every `C¹` function `u` on `ℝ × E` satisfy
