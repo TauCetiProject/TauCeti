@@ -146,6 +146,18 @@ theorem comp_dagger_mul : u ≫ dagger μ[Q] = dagger μ[P] ≫ (u ⊗ₘ u) := 
   simpa only [dagger_comp, dagger_tensorHom, dagger_dagger] using
     congrArg dagger (IsMonHom.mul_hom (dagger u))
 
+include u in
+omit [DaggerMonoidalCategory C] in
+/-- Unitarily equivalent monoid objects have the same scalar `i†i`. -/
+theorem one_comp_dagger_one : η[Q] ≫ dagger η[Q] = η[P] ≫ dagger η[P] := by
+  rw [← IsMonHom.one_hom u, dagger_comp, Category.assoc, (isUnitary u).hom_dagger_id_assoc]
+
+/-- A unitary equivalence intertwines the endomorphisms `m m†`. -/
+@[reassoc]
+theorem comp_dagger_mul_comp_mul :
+    u ≫ dagger μ[Q] ≫ μ[Q] = (dagger μ[P] ≫ μ[P]) ≫ u := by
+  rw [comp_dagger_mul_assoc, ← IsMonHom.mul_hom, Category.assoc]
+
 /-- A unitary equivalence of Q-systems is a morphism of Q-systems. -/
 instance isQSystemHom : IsQSystemHom u where
   whiskerRight_comp_pairing := by
@@ -176,8 +188,8 @@ theorem isQSystem [IsQSystem P] : IsQSystem Q where
   toDaggerFrobeniusObj := daggerFrobeniusObj u
   dagger_mul_comp_mul := by
     have := (isUnitary u).isIso
-    rw [← cancel_epi u, comp_dagger_mul_assoc u, ← IsMonHom.mul_hom,
-      IsQSystem.dagger_mul_comp_mul_assoc, Category.comp_id]
+    rw [← cancel_epi u, comp_dagger_mul_comp_mul, IsQSystem.dagger_mul_comp_mul, Category.id_comp,
+      Category.comp_id]
 
 end IsQSystemEquiv
 

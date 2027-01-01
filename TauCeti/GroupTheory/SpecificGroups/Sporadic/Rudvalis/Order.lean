@@ -992,8 +992,9 @@ private theorem testBit_row_apply_apply {g : Equiv.Perm (Fin 4060)} (hg : g ∈ 
 /-- The four points form a base: only the identity of the model fixes all of them. -/
 private theorem eq_one_of_forall_mem_seeds {g : Equiv.Perm (Fin 4060)} (hg : g ∈ Ru)
     (hB : ∀ s ∈ seeds, g s = s) : g = 1 :=
-  eq_one_of_bitRowCell_of_bitPlanesCell (row := row) (k := 6) (F := fixedPts)
-    (testBit_row_apply_apply hg) hB cells.2.1 cells.2.2
+  -- Such an element fixes the twenty points that are alone in their cells, so it preserves their
+  -- rows, which tell all the points apart.
+  eq_one_of_bitRowCell_of_bitPlanesCell (testBit_row_apply_apply hg) hB cells.2.1 cells.2.2
 
 end Ru
 

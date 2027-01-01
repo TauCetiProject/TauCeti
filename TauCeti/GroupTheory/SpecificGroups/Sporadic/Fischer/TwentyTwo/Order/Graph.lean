@@ -970,8 +970,9 @@ preserves the graph and fixes all of them. -/
 private theorem eq_one_of_forall_mem_seeds {g : Equiv.Perm (Fin 3510)}
     (hg : ∀ x y : Fin 3510, (graphRow (g x)).testBit (g y) = (graphRow x).testBit y)
     (hB : ∀ s ∈ seeds, g s = s) : g = 1 :=
-  eq_one_of_bitRowCell_of_bitPlanesCell (row := graphRow) (k := 3) (F := fixedPts)
-    hg hB cells.2.1 cells.2.2
+  -- Such a permutation fixes the points that are alone in their cells, so it preserves their rows,
+  -- which tell all the points apart.
+  eq_one_of_bitRowCell_of_bitPlanesCell hg hB cells.2.1 cells.2.2
 
 /-- A group of permutations of the `3510` points that preserve the graph with the rows
 `Fi22.graphRow` has at most `129123503308800 = 3510 * 693 * 512 * 240 * 36 * 6 * 2` elements. -/

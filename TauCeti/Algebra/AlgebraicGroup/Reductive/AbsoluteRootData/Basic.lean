@@ -10,14 +10,17 @@ public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.AbsoluteRoot.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Cocharacter.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.BaseChange
+public import TauCeti.Algebra.Group.TypeTags.IntDual
 public import TauCeti.LinearAlgebra.RootSystem.DualAction
 public import TauCeti.LinearAlgebra.RootSystem.WeightAction
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
 import Mathlib.FieldTheory.Galois.Profinite
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Character.Rational
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Splitting
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.CoweightCocharacter
 import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
 import TauCeti.Algebra.Group.Subgroup.Finite
+import TauCeti.LinearAlgebra.RootSystem.Reduced
 
 /-!
 # The absolute root datum of a reductive group, with its Galois action
@@ -57,12 +60,23 @@ its finite Galois group (`TauCeti.AbsoluteRootData.galoisAction_factor`).
 * `TauCeti.AbsoluteRootData.splittingAction`: the action of the Galois group of the splitting field
   on the based root datum, and `TauCeti.AbsoluteRootData.basedSplittingAction`: the same action with
   values in the based automorphisms.
+* `TauCeti.AbsoluteRootData.torusRestriction`: the coordinate map of the torus over the algebraic
+  closure, with values in the group algebra of its characters.
 * `TauCeti.AbsoluteRootData.cocharacterEquiv`: the coweights are the cocharacters of the torus.
+* `TauCeti.AbsoluteRootData.cocharacterHom`: a coweight as a homomorphism from the characters of the
+  torus to `ℤ`.
 * `TauCeti.AbsoluteRootData.characterMulEquiv`: the isomorphism between the characters of two tori
   attached to a linear equivalence of the weights.
 
 ## Main results
 
+* `TauCeti.AbsoluteRootData.finite_index`, `TauCeti.AbsoluteRootData.module_free` and
+  `TauCeti.AbsoluteRootData.module_finite`: there are finitely many roots, and the weight lattice is
+  free of finite rank.
+* `TauCeti.AbsoluteRootData.isMaximalTorus_kerOfSurjective_torusRestriction`: the kernel of the
+  restriction to the torus is a maximal torus over the algebraic closure.
+* `TauCeti.AbsoluteRootData.cocharacterHom_bijective`: every homomorphism from the characters of the
+  torus to `ℤ` comes from exactly one coweight.
 * `TauCeti.AbsoluteRootData.exists_groupLikeBaseChange_eq_characterEquiv_iff`: a character of the
   torus is defined over `k` exactly when the Galois action fixes it.
 * `TauCeti.AbsoluteRootData.galoisAction_eq_iff`: the based action of `σ` is the only based
@@ -181,6 +195,64 @@ theorem finite_index : Finite ι :=
 noncomputable def torusObj : TorusCommHopfAlgCat k :=
   ⟨FiniteTypeCommHopfAlgCat.quotient H D.torus, D.isTorus⟩
 
+/-- **The restriction to the torus** over the algebraic closure, with values in the group algebra of
+its characters: the coordinate map of the closed immersion `T → G` over the algebraic closure, where
+`T` is the diagonalizable group with this character group. -/
+noncomputable def torusRestriction :
+    AlgebraicClosure k ⊗[k] H.obj →ₐc[AlgebraicClosure k] MonoidAlgebra (AlgebraicClosure k)
+      (CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H.obj D.torus)) :=
+  (CommHopfAlgCat.mkQuotient H.obj D.torus).hom.characterRestriction
+    (D.isTorus.multiplicativeType k _).span_groupLike_algebraicClosure_eq_top
+
+/-- The restriction to the torus in terms of `BialgHom.characterRestriction`. -/
+theorem torusRestriction_def :
+    D.torusRestriction = (CommHopfAlgCat.mkQuotient H.obj D.torus).hom.characterRestriction
+      (D.isTorus.multiplicativeType k _).span_groupLike_algebraicClosure_eq_top :=
+  (rfl)
+
+/-- The restriction to the torus is surjective. -/
+theorem torusRestriction_surjective : Function.Surjective D.torusRestriction :=
+  BialgHom.characterRestriction_surjective _ (CommHopfAlgCat.mkQuotient_surjective H.obj D.torus)
+
+/-- A function restricts to zero on the torus exactly when it belongs to the base change of the
+ideal of the torus. -/
+@[simp]
+theorem torusRestriction_eq_zero_iff {x : AlgebraicClosure k ⊗[k] H.obj} :
+    D.torusRestriction x = 0 ↔
+      x ∈ CommHopfAlgCat.baseChangeHopfIdeal (K := AlgebraicClosure k) D.torus := by
+  rw [torusRestriction_def, BialgHom.characterRestriction_mkQuotient_eq_zero_iff]
+
+/-- The kernel of the restriction to the torus is a maximal torus over the algebraic closure. -/
+theorem isMaximalTorus_kerOfSurjective_torusRestriction :
+    HopfIdeal.IsMaximalTorus (AlgebraicClosure k)
+      (FiniteTypeCommHopfAlgCat.baseChange (K := AlgebraicClosure k) H).obj
+      (HopfIdeal.kerOfSurjective
+        (K := MonoidAlgebra (AlgebraicClosure k)
+          (CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H.obj D.torus)))
+        D.torusRestriction D.torusRestriction_surjective) := by
+  convert D.isMaximalTorus_baseChange
+  ext x
+  rw [HopfIdeal.mem_kerOfSurjective]
+  exact D.torusRestriction_eq_zero_iff
+
+include D in
+/-- The weight lattice of an absolute root datum is free: it is the character lattice of a torus. -/
+theorem module_free : Module.Free ℤ X :=
+  have ⟨_, ⟨φ⟩⟩ := exists_characterLattice_addEquiv_of_torus k _ D.isTorus
+  .of_equiv (D.characterEquiv.trans φ.toIntLinearEquiv).symm
+
+include D in
+/-- The weight lattice of an absolute root datum is finitely generated: it is the character lattice
+of a torus. -/
+theorem module_finite : Module.Finite ℤ X :=
+  have ⟨_, ⟨φ⟩⟩ := exists_characterLattice_addEquiv_of_torus k _ D.isTorus
+  .equiv (D.characterEquiv.trans φ.toIntLinearEquiv).symm
+
+/-- The dual of the root datum is reduced. -/
+instance isReduced_flip : D.rootDatum.flip.IsReduced :=
+  have := D.finite_index
+  D.rootDatum.flip_isReduced
+
 /-- **The coweights are the cocharacters** of the torus over the algebraic closure: the
 identification dual to `TauCeti.AbsoluteRootData.characterEquiv`. -/
 noncomputable def cocharacterEquiv : Y ≃ₗ[ℤ] MultiplicativeTypeCommHopfAlgCat.cocharacterLattice
@@ -207,6 +279,81 @@ theorem cocharacterLatticeLinearEquivDual_cocharacterEquiv (x : X) (y : Y) :
       (D.characterEquiv x) = D.rootDatum.toLinearMap x y := by
     simp
   exact (LinearMap.congr_fun h _).trans h'
+
+/-- The homomorphism `χ ↦ ⟨χ, y⟩` from the characters of the torus to `ℤ` given by an element `y` of
+the cocharacter lattice. -/
+noncomputable def cocharacterHom (y : Y) :
+    CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H.obj D.torus) →*
+      Multiplicative ℤ :=
+  (AddEquiv.toMultiplicativeLeft D.characterEquiv.toAddEquiv).monoidHomCongrLeftEquiv
+    (D.rootDatum.coweightCocharacter y)
+
+/-- The homomorphism of `y` sends the character of `x` to the pairing `⟨x, y⟩`. -/
+@[simp]
+theorem cocharacterHom_apply (y : Y) (x : X) :
+    D.cocharacterHom y (D.characterEquiv x).toMul =
+      .ofAdd (D.rootDatum.toLinearMap x y) := by
+  simp [cocharacterHom]
+
+/-- A homomorphism from the characters of the torus is that of `y` exactly when it sends the
+character of `x` to the pairing `⟨x, y⟩`, for all `x`. -/
+theorem cocharacterHom_eq_iff {y : Y}
+    {φ : CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H.obj D.torus) →*
+      Multiplicative ℤ} :
+    D.cocharacterHom y = φ ↔
+      ∀ x, φ (D.characterEquiv x).toMul = .ofAdd (D.rootDatum.toLinearMap x y) := by
+  refine ⟨fun h x ↦ by rw [← h, cocharacterHom_apply], fun h ↦ MonoidHom.ext fun χ ↦ ?_⟩
+  obtain ⟨x, rfl⟩ : ∃ x, (D.characterEquiv x).toMul = χ :=
+    ⟨D.characterEquiv.symm (.ofMul χ), by rw [LinearEquiv.apply_symm_apply, toMul_ofMul]⟩
+  rw [cocharacterHom_apply, h]
+
+/-- The homomorphism of `0` is trivial. -/
+@[simp]
+theorem cocharacterHom_zero : D.cocharacterHom 0 = 1 :=
+  D.cocharacterHom_eq_iff.mpr fun x ↦ by simp
+
+/-- The homomorphism of a sum is the product of the homomorphisms. -/
+@[simp]
+theorem cocharacterHom_add (y y' : Y) :
+    D.cocharacterHom (y + y') = D.cocharacterHom y * D.cocharacterHom y' :=
+  D.cocharacterHom_eq_iff.mpr fun x ↦ by simp
+
+/-- The homomorphism of `-y` is the inverse of the homomorphism of `y`. -/
+@[simp]
+theorem cocharacterHom_neg (y : Y) : D.cocharacterHom (-y) = (D.cocharacterHom y)⁻¹ :=
+  D.cocharacterHom_eq_iff.mpr fun x ↦ by simp
+
+/-- The homomorphism of a difference is the quotient of the homomorphisms. -/
+@[simp]
+theorem cocharacterHom_sub (y y' : Y) :
+    D.cocharacterHom (y - y') = D.cocharacterHom y / D.cocharacterHom y' :=
+  D.cocharacterHom_eq_iff.mpr fun x ↦ by simp
+
+/-- The homomorphism of an integer multiple `n • y` is the `n`-th power of the homomorphism
+of `y`. -/
+@[simp]
+theorem cocharacterHom_zsmul (n : ℤ) (y : Y) :
+    D.cocharacterHom (n • y) = D.cocharacterHom y ^ n :=
+  D.cocharacterHom_eq_iff.mpr fun x ↦ by simp [← ofAdd_zsmul]
+
+/-- Under the duality between characters and cocharacters of the torus, the homomorphism of `y` is
+the cocharacter `D.cocharacterEquiv y` of the torus. -/
+theorem toAdd_intDualMulEquiv_cocharacterHom (y : Y) :
+    (MonoidHom.intDualMulEquiv (D.cocharacterHom y)).toAdd =
+      MultiplicativeTypeCommHopfAlgCat.cocharacterLatticeLinearEquivDual
+        D.torusObj.toMultiplicativeTypeCommHopfAlgCat (D.cocharacterEquiv y) := by
+  refine LinearMap.ext fun χ ↦ ?_
+  obtain ⟨x, rfl⟩ := D.characterEquiv.surjective χ
+  -- The evaluation lemma is about the characters of `D.torusObj`. They are the characters of the
+  -- quotient by `D.torus` only after unfolding `torusObj`, so the lemma cannot be used by `rw`.
+  refine Eq.trans ?_ (D.cocharacterLatticeLinearEquivDual_cocharacterEquiv x y).symm
+  rw [← ofMul_toMul (D.characterEquiv x), MonoidHom.toAdd_intDualMulEquiv_apply_ofMul,
+    cocharacterHom_apply, toAdd_ofAdd]
+
+/-- The homomorphisms from the characters of the torus to `ℤ` are the elements of the cocharacter
+lattice. -/
+theorem cocharacterHom_bijective : Function.Bijective D.cocharacterHom :=
+  (Equiv.bijective _).comp D.rootDatum.coweightCocharacter_bijective
 
 /-- **If the torus has no nonzero characters, then the character lattice vanishes.** -/
 theorem character_rank_zero [Subsingleton (CommHopfAlgCat.additiveCharacterGroup
@@ -305,6 +452,15 @@ theorem characterMulEquiv_symm (g : X ≃ₗ[ℤ] X') :
     D'.characterMulEquiv D g.symm = (D.characterMulEquiv D' g).symm :=
   (D'.characterMulEquiv_eq_iff D).mpr fun x ↦ by
     rw [MulEquiv.eq_symm_apply, characterMulEquiv_apply, LinearEquiv.apply_symm_apply]
+
+/-- The isomorphism of characters given by an equivalence of root data is adjoint to its map on
+the cocharacter lattices. -/
+theorem cocharacterHom_comp_characterMulEquiv (f : D.rootDatum.Equiv D'.rootDatum) (y : Y') :
+    (D'.cocharacterHom y).comp (D.characterMulEquiv D' f.weightEquiv).toMonoidHom =
+      D.cocharacterHom (f.coweightEquiv y) :=
+  ((D.cocharacterHom_eq_iff).mpr fun x ↦ by
+    rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, characterMulEquiv_apply,
+      cocharacterHom_apply, RootPairing.Equiv.toLinearMap_weightEquiv]).symm
 
 /-- Linear automorphisms of the weights, as automorphisms of the characters of the torus. -/
 noncomputable def characterMulAut : (X ≃ₗ[ℤ] X) →* MulAut
@@ -455,6 +611,12 @@ noncomputable def galoisAction : Field.absoluteGaloisGroup k →* D.rootDatum.Au
 theorem coe_basedGaloisAction_apply (σ : Field.absoluteGaloisGroup k) :
     (D.basedGaloisAction σ : D.rootDatum.Aut) = D.galoisAction σ :=
   (rfl)
+
+/-- The Galois action with values in the based automorphisms is trivial exactly when the Galois
+action on the root datum is. -/
+@[simp]
+theorem basedGaloisAction_eq_one_iff : D.basedGaloisAction = 1 ↔ D.galoisAction = 1 := by
+  simp [MonoidHom.ext_iff, Subtype.ext_iff]
 
 /-- The based action of `σ` is the based part of its action on the root datum of the torus. The
 instance argument is `TauCeti.AbsoluteRootData.finite_index`. -/
