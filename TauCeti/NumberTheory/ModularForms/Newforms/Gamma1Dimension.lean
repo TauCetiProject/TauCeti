@@ -7,10 +7,6 @@ module
 
 public import TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.Gamma1Dimension
 public import TauCeti.NumberTheory.ModularForms.Newforms.Dimension
-import Mathlib.Tactic.Simproc.Divisors
-import Mathlib.Tactic.Simproc.Factors
-import TauCeti.NumberTheory.ModularForms.SturmBound
-import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Index
 
 /-!
 # Arithmetic dimension of the full newspace on Γ₁(N)
@@ -52,25 +48,8 @@ theorem card_newform_two_of_le_twelve {N : ℕ} [NeZero N] (hN : N ≤ 12) :
   rw [← Newform.finrank_cuspFormsNew]
   apply Nat.cast_injective (R := ℚ)
   rw [natCast_finrank_cuspFormsNew_eq_sum_gamma1CuspDim (by decide)]
-  have hdim (M : ℕ) (hM : M ∈ N.divisors) :
-      gamma1CuspDim 2 M = if M = 11 then 1 else 0 := by
-    have := Nat.pos_of_mem_divisors hM
-    have := (Nat.le_of_dvd (NeZero.pos N) (Nat.dvd_of_mem_divisors hM)).trans hN
-    by_cases h : M ≤ 2
-    · have : NeZero M := ⟨(Nat.pos_of_mem_divisors hM).ne'⟩
-      rw [← finrank_cuspForm_eq_gamma1CuspDim M (by decide),
-        CuspForm.finrank_eq_zero_of_mul_index_lt_twelve, Nat.cast_zero, ite_eq_right (by omega)]
-      interval_cases M <;> simp [Gamma1_index, Gamma0_prime_index 2 Nat.prime_two]
-    by_cases h₄ : M ≤ 4
-    · have : 3 ≤ M := by omega
-      interval_cases M <;> norm_num
-    rw [gamma1CuspDim_of_five_le 2 (by omega)]
-    have : 5 ≤ M := by omega
-    interval_cases M <;>
-      norm_num [Nat.divisors_ofNat, Nat.totient_eq_mul_prod_factors, Nat.primeFactors,
-        -Nat.toFinset_factors]
   rw [Finset.sum_eq_single N]
-  · rw [hdim N (Nat.mem_divisors_self N (NeZero.ne N)), Nat.div_self (NeZero.pos N)]
+  · rw [gamma1CuspDim_two_of_le_twelve hN, Nat.div_self (NeZero.pos N)]
     simp
   · intro M hM hne
     have hd := Nat.dvd_of_mem_divisors hM
@@ -78,7 +57,9 @@ theorem card_newform_two_of_le_twelve {N : ℕ} [NeZero N] (hN : N ≤ 12) :
       rintro rfl
       have := NeZero.pos N
       omega
-    rw [hdim M hM, ite_eq_right hm, mul_zero]
+    have : NeZero M := ⟨(Nat.pos_of_mem_divisors hM).ne'⟩
+    have hle := (Nat.le_of_dvd (NeZero.pos N) hd).trans hN
+    rw [gamma1CuspDim_two_of_le_twelve hle, ite_eq_right hm, mul_zero]
   · exact fun h ↦ (h (Nat.mem_divisors_self N (NeZero.ne N))).elim
 
 end TauCeti

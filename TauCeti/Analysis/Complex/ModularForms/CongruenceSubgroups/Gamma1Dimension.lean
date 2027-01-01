@@ -6,12 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.Gamma0Dimension
+import Mathlib.Tactic.Simproc.Divisors
+import Mathlib.Tactic.Simproc.Factors
 import TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.OddWeight
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Cusp.Gamma1
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Elliptic.Gamma.One
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Index
 import TauCeti.NumberTheory.ModularForms.EisensteinSeries.Dimension
 import TauCeti.NumberTheory.ModularForms.FiniteDimensional
+import TauCeti.NumberTheory.ModularForms.SturmBound
 
 /-!
 # The dimension of cusp forms on Γ₁(N)
@@ -190,5 +193,23 @@ theorem finrank_cuspForm_eq_gamma1CuspDim (N : ℕ) [NeZero N] (hk : k ≠ 1) :
       rw [← hc, Nat.cast_mul, Nat.cast_ofNat]
       simp only [h4, false_and, ↓reduceIte]
       split_ifs <;> ring
+
+/-- In weight two the full cusp space through level twelve has dimension zero
+except at level eleven, where it has dimension one. -/
+theorem gamma1CuspDim_two_of_le_twelve (hN : N ≤ 12) :
+    gamma1CuspDim 2 N = if N = 11 then 1 else 0 := by
+  have := NeZero.pos N
+  by_cases h : N ≤ 2
+  · rw [← finrank_cuspForm_eq_gamma1CuspDim N (by decide),
+      CuspForm.finrank_eq_zero_of_mul_index_lt_twelve, Nat.cast_zero, ite_eq_right (by omega)]
+    interval_cases N <;> simp [Gamma1_index, Gamma0_prime_index 2 Nat.prime_two]
+  by_cases h₄ : N ≤ 4
+  · have : 3 ≤ N := by omega
+    interval_cases N <;> norm_num
+  rw [gamma1CuspDim_of_five_le 2 (by omega)]
+  have : 5 ≤ N := by omega
+  interval_cases N <;>
+    norm_num [Nat.divisors_ofNat, Nat.totient_eq_mul_prod_factors, Nat.primeFactors,
+      -Nat.toFinset_factors]
 
 end CongruenceSubgroup
