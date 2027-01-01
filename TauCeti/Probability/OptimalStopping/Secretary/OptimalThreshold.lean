@@ -55,6 +55,11 @@ bounds on harmonic differences. The tail at the threshold is at most `1` and at 
 
 * T. S. Ferguson, *Optimal Stopping and Applications*, Chapter 2, §2.1, equation (4), p. 2.3, for
   the optimal threshold, and pp. 2.3–2.4 for its approximation by `n / e`.
+* J. P. Gilbert and F. Mosteller, *Recognizing the maximum of a sequence*, J. Amer. Statist.
+  Assoc. 61 (1966), 35–73, for the approximation `(n - 1/2) / e + 1/2` of the optimal number
+  `r - 1` of candidates to pass over, as reported in the introduction of L. Bayón et al., *A variant
+  of the secretary problem: the best or the worst*, arXiv:1603.03928. The original paper was not
+  consulted; the explicit bounds here are proved independently from the midpoint rule.
 -/
 
 public section
@@ -223,8 +228,8 @@ theorem _root_.Nat.secretaryThreshold_lt_exp_neg_one_mul_sub_half_add (n : ℕ) 
   push_cast
   linarith
 
-/-- The optimal threshold is `m` as soon as `m - 1` lies below the lower bound and `m` is at least
-`(n - 1/2) / e + 1/2`. -/
+/-- The optimal threshold is `m` as soon as `m - 1 < (n - 1/2) / e + 1/2 - 1 / (3n)` and
+`(n - 1/2) / e + 1/2 ≤ m`. -/
 theorem secretaryThreshold_eq_of_lt_of_le {n m : ℕ}
     (h1 : (m : ℝ) - 1 < Real.exp (-1) * (n - 1 / 2) + 1 / 2 - 1 / (3 * n))
     (h2 : Real.exp (-1) * (n - 1 / 2) + 1 / 2 ≤ m) : secretaryThreshold n = m := by

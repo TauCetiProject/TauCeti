@@ -25,11 +25,11 @@ Near the line `σ = 1`, for any `c ≥ 0` and `σ ≥ 1 - c / log n`, each term 
 partial summation up to the level `N`.
 
 Differences of harmonic numbers are logarithms up to the end terms: for `a ≤ b`,
-`log ((b + 1) / (a + 1)) ≤ H_b - H_a`, and `H_b - H_a ≤ log (b / a)` when moreover `a ≠ 0`. Both
-come from the monotonicity of Mathlib's two sequences converging to the Euler–Mascheroni constant,
-`H_n - log (n + 1)` increasing and `H_n - log n` decreasing. The midpoint rule, which compares
-`1 / k` with `log ((2k + 1) / (2k - 1))`, is sharper: `H_b - H_a` is at most
-`log ((2b + 1) / (2a + 1))`, and falls short of it by at most `(1/(2a + 1)² - 1/(2b + 1)²) / 6`.
+`log ((b + 1) / (a + 1)) ≤ H_b - H_a`, because Mathlib's sequence `H_n - log (n + 1)`, which
+converges to the Euler–Mascheroni constant, is increasing. The midpoint rule, which compares
+`1 / k` with `log ((2k + 1) / (2k - 1))`, gives an upper bound and a lower bound with a smaller
+error: `H_b - H_a` is at most `log ((2b + 1) / (2a + 1))`, and falls short of it by at most
+`(1/(2a + 1)² - 1/(2b + 1)²) / 6`.
 
 The same Mathlib bound controls any sum of reciprocals `∑_{i ∈ s} (d i)⁻¹` whose positive
 denominators are distinct elements of `[1, m]`: those reciprocals form a subfamily of the harmonic
@@ -52,8 +52,8 @@ is `log (2 n + 1) ≤ 2 ∑_{i < n} 1/(2 i + 1)`, the odd-denominator analogue o
   injective on the points of `s` where it is positive, then `∑_{i ∈ s} (d i)⁻¹ ≤ 1 + log m`.
 * `Finset.sum_inv_tsub_add_tsub_le_two_mul_harmonic`: reciprocal distances from an interval
   contribute at most one harmonic sum on each side.
-* `TauCeti.log_add_one_div_add_one_le_harmonic_sub_harmonic` and
-  `TauCeti.harmonic_sub_harmonic_le_log_div`: the two logarithmic bounds on `H_b - H_a`.
+* `TauCeti.log_add_one_div_add_one_le_harmonic_sub_harmonic`:
+  `log ((b + 1) / (a + 1)) ≤ H_b - H_a` for `a ≤ b`.
 * `TauCeti.harmonic_sub_harmonic_le_log_two_mul_add_one_div` and
   `TauCeti.log_two_mul_add_one_div_sub_le_harmonic_sub_harmonic`: the two midpoint bounds on
   `H_b - H_a`.
@@ -151,16 +151,6 @@ theorem log_add_one_div_add_one_le_harmonic_sub_harmonic {a b : ℕ} (hab : a �
   rw [Real.log_div (by positivity) (by positivity)]
   linarith
 
-/-- For `0 < a ≤ b`, the harmonic difference `H_b - H_a = 1/(a + 1) + ⋯ + 1/b` is at most
-`log (b / a)`. -/
-theorem harmonic_sub_harmonic_le_log_div {a b : ℕ} (ha : a ≠ 0) (hab : a ≤ b) :
-    (harmonic b : ℝ) - harmonic a ≤ Real.log (b / a) := by
-  have hb : b ≠ 0 := by omega
-  have h := Real.strictAnti_eulerMascheroniSeq'.antitone hab
-  simp only [Real.eulerMascheroniSeq', ha, hb, ↓reduceIte] at h
-  rw [Real.log_div (by exact_mod_cast hb) (by exact_mod_cast ha)]
-  linarith
-
 /-- The midpoint upper bound on a harmonic difference: for `a ≤ b`,
 `H_b - H_a = 1/(a + 1) + ⋯ + 1/b` is at most `log ((2b + 1) / (2a + 1))`. -/
 theorem harmonic_sub_harmonic_le_log_two_mul_add_one_div {a b : ℕ} (hab : a ≤ b) :
@@ -217,8 +207,8 @@ theorem log_two_mul_add_one_div_sub_le_harmonic_sub_harmonic {a b : ℕ} (hab : 
     push_cast at h hstep ⊢
     linarith
 
-/-- A numerical enclosure of a harmonic difference close to `t`. If `x = (2b + 1) / (2a + 1) / e^t`
-lies in `[l, u]` with `l ≥ 1`, then `H_b - H_a` lies between
+/-- A numerical enclosure of a harmonic difference close to `t`. Let `a ≤ b`. If
+`x = (2b + 1) / (2a + 1) / e^t` lies in `[l, u]` with `l ≥ 1`, then `H_b - H_a` lies between
 `t + 2 (l - 1) / (l + 1) - 1 / (6 (2a + 1)²)` and `t + (u - 1)`. This combines the midpoint bounds
 with `2 (x - 1) / (x + 1) ≤ log x ≤ x - 1`. -/
 theorem harmonic_sub_harmonic_mem_Icc {a b : ℕ} {t l u : ℝ} (hab : a ≤ b) (hl : 1 ≤ l)
