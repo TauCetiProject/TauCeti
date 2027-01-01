@@ -76,9 +76,17 @@ private theorem injective_and_exists_of_isCategoricalQuotient (h : IsCategorical
     exact (hι _).trans ((hcomp t₁).symm.trans (ht.trans ((hcomp t₂).trans (hι _).symm)))
   · -- an invariant section is a compatible family on the diagram of sections over `U`
     have hinv (g : G) : L.map (Quiver.Hom.op (X := SingleObj.star G) (Y := SingleObj.star G) g) s =
-        s :=
-      congr($((Hom.appLE_def (σ g).asIso.hom _ _ (map_base_obj_le_of_comp_eq
-        ((Category.id_comp _).trans (h.asIso_hom_comp g).symm) U)).symm) s).trans (hs g _)
+        s := by
+      have e := map_base_obj_le_of_comp_eq
+        ((Category.id_comp _).trans (h.asIso_hom_comp g).symm) U
+      have hL : L.map (Quiver.Hom.op (X := SingleObj.star G) (Y := SingleObj.star G) g) =
+          (σ g).asIso.hom.appLE _ _ e := by
+        rw [componentwiseDiagram_map, Hom.appLE_def]
+        -- `F.map g` is `(Aut.toEnd (σ g)).asHom`, which is `(σ g).asIso.hom`, by definition (the
+        -- type of the restriction map depends on it, so it cannot be rewritten), and the two
+        -- restriction maps agree because morphisms of opens are unique
+        rfl
+      exact congr($hL s).trans (hs g e)
     have hL := isLimitOfPreserves (CategoryTheory.forget C) (limit.isLimit L)
     obtain ⟨t', ht'⟩ := hE.surjective
       ((Types.isLimitEquivSections hL).symm ⟨fun _ ↦ s, fun g ↦ hinv g.unop⟩)

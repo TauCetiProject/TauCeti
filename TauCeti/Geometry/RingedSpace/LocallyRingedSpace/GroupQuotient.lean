@@ -10,11 +10,12 @@ public import TauCeti.CategoryTheory.Aut.CategoricalQuotient
 public import TauCeti.Geometry.RingedSpace.PresheafedSpace.Basic
 import Mathlib.Geometry.RingedSpace.LocallyRingedSpace.HasColimits
 import TauCeti.Data.Set.Image
+import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Basic
 import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Descent
 import TauCeti.Geometry.RingedSpace.OpenImmersion
 import TauCeti.Geometry.RingedSpace.PresheafedSpace.GroupQuotient
 import TauCeti.Topology.Category.TopCat.GroupQuotient
-import TauCeti.Topology.Maps.OpenQuotient
+import TauCeti.Topology.Constructions.Basic
 
 /-!
 # Quotients of locally ringed spaces by groups
@@ -56,12 +57,15 @@ the points and the sections of the colimit of an action, in
 
 * `AlgebraicGeometry.LocallyRingedSpace.IsGeometricQuotient.isCategoricalQuotient`: the universal
   property.
+* `AlgebraicGeometry.LocallyRingedSpace.IsGeometricQuotient.isOpenQuotientMap`: the quotient
+  morphism is open.
 * `AlgebraicGeometry.LocallyRingedSpace.exists_isGeometricQuotient`: existence.
 * `AlgebraicGeometry.LocallyRingedSpace.isGeometricQuotient_iff_isCategoricalQuotient`: geometric
   and categorical quotients agree.
 * `AlgebraicGeometry.LocallyRingedSpace.IsGeometricQuotient.of_isOpenImmersion`: restriction to open
   subsets of the quotient.
-* `AlgebraicGeometry.LocallyRingedSpace.isGeometricQuotient_id`: the quotient by a trivial action.
+* `AlgebraicGeometry.LocallyRingedSpace.isGeometricQuotient_of_isIso`: an isomorphism is the
+  quotient by a trivial action.
 
 ## References
 
@@ -114,7 +118,14 @@ theorem base_eq_base_iff {x y : X} :
     q.base x = q.base y ↔ ∃ g, (ρ g).asIso.hom.base x = y := by
   refine ⟨h.exists_base_eq, ?_⟩
   rintro ⟨g, rfl⟩
-  exact congr($(congrArg (fun f : X ⟶ Y ↦ f.base) (h.asIso_hom_comp g)) x).symm
+  exact (base_base_apply_of_comp_eq (h.asIso_hom_comp g) x).symm
+
+/-- **The quotient morphism is open**: the preimage of the image of an open subset is the union of
+its translates. -/
+theorem isOpenQuotientMap : IsOpenQuotientMap q.base :=
+  -- the action of `g` on the underlying space is the map `(ρ g).asIso.hom.base`
+  TopCat.isOpenQuotientMap_of_apply_eq_apply_iff
+    (σ := (forgetToTop.mapAut X).comp ρ) h.isQuotientMap h.base_eq_base_iff
 
 /-- **The structure sheaf of the quotient is the sheaf of invariants**: a section of `𝒪_X` over
 `q⁻¹ U` comes from a section of `𝒪_Y` over `U` exactly when it is invariant. -/
@@ -134,7 +145,7 @@ theorem isCategoricalQuotient : IsCategoricalQuotient ρ q :=
     Hom.existsUnique_comp_eq_of_mem_range q h.isQuotientMap h.app_injective f
       (fun x y e ↦ by
         obtain ⟨g, rfl⟩ := h.exists_base_eq e
-        exact congr($(congrArg (fun k : X ⟶ Z ↦ k.base) (hf g)) x).symm)
+        exact (base_base_apply_of_comp_eq (hf g) x).symm)
       fun W V e s ↦ h.exists_app_eq V _ fun g e' ↦
         congr($(PresheafedSpace.appLE_comp_appLE_of_comp_eq (congrArg Hom.toHom (hf g)) e e' e) s)
 
@@ -152,24 +163,6 @@ theorem comp_iff_of_surjective {K : Type*} [Group K] {f : K →* G} (hf : Functi
       fun U s hs ↦ h.exists_app_eq U s (hf.forall.2 hs)⟩
 
 end IsGeometricQuotient
-
-/-- The identity is bijective on sections. -/
-private theorem id_c_app_bijective (U : Opens X) :
-    Function.Bijective ((𝟙 X : X ⟶ X).c.app (op U)) := by
-  have : IsIso (C := PresheafedSpace CommRingCat) (𝟙 X : X ⟶ X).toHom := by
-    rw [id_toHom]
-    infer_instance
-  exact ConcreteCategory.bijective_of_isIso _
-
-/-- The geometric quotient by a trivial action is the identity. There is no condition on `X`, which
-may for instance have nilpotent sections. -/
-theorem isGeometricQuotient_id {ρ : G →* Aut X} (hρ : ∀ g, ρ g = 1) :
-    IsGeometricQuotient ρ (𝟙 X) where
-  asIso_hom_comp g := by simp [hρ]
-  isQuotientMap := .id
-  exists_base_eq e := ⟨1, by rw [hρ]; exact e⟩
-  app_injective U := (id_c_app_bijective U).injective
-  exists_app_eq U s _ := (id_c_app_bijective U).surjective s
 
 /-! ### Restriction to open subsets -/
 
@@ -196,8 +189,7 @@ theorem IsGeometricQuotient.of_isOpenImmersion {ρ : G →* Aut X} {q : X ⟶ Y}
   have hio := PresheafedSpace.IsOpenImmersion.base_open (f := i.toHom)
   have hjo := PresheafedSpace.IsOpenImmersion.base_open (f := j.toHom)
   have hj : Function.Injective j.base := hjo.injective
-  have hsq (x : X') : j.base (q'.base x) = q.base (i.base x) :=
-    congr($(congrArg (fun f : X' ⟶ Y ↦ f.base) sq) x)
+  have hsq := base_base_apply_eq_of_comp_eq sq
   have hinv (g : G) : (ρ' g).asIso.hom ≫ q' = q' := by
     rw [← cancel_mono j, Category.assoc, sq, reassoc_of% (hi g), h.asIso_hom_comp]
   -- On sections, the square compares `q'` over `W` with `q` over the image of `W`.
@@ -220,11 +212,11 @@ theorem IsGeometricQuotient.of_isOpenImmersion {ρ : G →* Aut X} {q : X ⟶ Y}
       (hJ W) le_rfl le_rfl (hI W)
     rw [PresheafedSpace.Hom.appLE_eq_app, PresheafedSpace.Hom.appLE_eq_app] at hW
     exact congr($hW t)
-  refine ⟨hinv, h.isQuotientMap.of_isOpenMap_of_injective q'.base.hom.continuous hio.isOpenMap
-    hjo.continuous hj hsq hrange, fun {x y} e ↦ ?_, fun W ↦ ?_, fun W s hs ↦ ?_⟩
+  refine ⟨hinv, h.isQuotientMap.of_comp_eq_comp_of_isOpenMap q'.base.hom.continuous
+    hio.isOpenMap hjo.continuous hj (funext fun x ↦ (hsq x).symm) hrange,
+    fun {x y} e ↦ ?_, fun W ↦ ?_, fun W s hs ↦ ?_⟩
   · obtain ⟨g, hg⟩ := h.exists_base_eq ((hsq x).symm.trans ((congrArg j.base e).trans (hsq y)))
-    exact ⟨g, hio.injective
-      (congr($(congrArg (fun f : X' ⟶ X ↦ f.base) (hi g)) x).trans hg)⟩
+    exact ⟨g, hio.injective ((base_base_apply_eq_of_comp_eq (hi g) x).trans hg)⟩
   · intro t₁ t₂ ht
     obtain ⟨t₁, rfl⟩ := (hbj W).surjective t₁
     obtain ⟨t₂, rfl⟩ := (hbj W).surjective t₂
@@ -261,14 +253,27 @@ theorem isGeometricQuotient_iff_isCategoricalQuotient :
   rw [← hρ, IsCategoricalQuotient.comp_iff_of_surjective hsurj] at h
   have : PreservesColimitsOfSize.{u, 0} forgetToSheafedSpace.{u} :=
     preservesColimitsOfSize_shrink.{0, u, u, u} _
-  have hP := h.map (forgetToSheafedSpace ⋙ SheafedSpace.forgetToPresheafedSpace)
+  let F := forgetToSheafedSpace.{u} ⋙ SheafedSpace.forgetToPresheafedSpace
+  have hP := h.map F
   have hT := hP.map (PresheafedSpace.forget CommRingCat.{u})
-  have hS := PresheafedSpace.c_app_injective_of_isCategoricalQuotient
-    (C := CommRingCat.{u}) hP
-  exact ⟨h.asIso_hom_comp, TopCat.isQuotientMap_of_isCategoricalQuotient hT,
-    (TopCat.apply_eq_apply_iff_of_isCategoricalQuotient hT).1, hS, fun U s ↦
-      (PresheafedSpace.exists_c_app_eq_iff_of_isCategoricalQuotient (C := CommRingCat.{u}) hP
-        (U := U) (s := s)).2⟩
+  -- The functors forget structure: `F.map f` is `f.toHom` and its image in `TopCat` is `f.base`, by
+  -- definition. So the facts about the images of `q` and of the action are about `q` and `ρ`.
+  have hbase : IsQuotientMap q.base := TopCat.isQuotientMap_of_isCategoricalQuotient hT
+  have hfib {x y : X} : q.base x = q.base y ↔
+      ∃ g, (ρ.range.subtype g).asIso.hom.base x = y :=
+    TopCat.apply_eq_apply_iff_of_isCategoricalQuotient hT
+  have hinj (U : Opens Y) : Function.Injective (q.c.app (op U)) :=
+    PresheafedSpace.c_app_injective_of_isCategoricalQuotient (C := CommRingCat.{u}) hP U
+  have hsec (U : Opens Y) (s : X.presheaf.obj (op ((Opens.map q.base).obj U))) :
+      (∃ t, q.c.app (op U) t = s) ↔
+        ∀ g e, (ρ.range.subtype g).asIso.hom.toHom.appLE _ _ e s = s :=
+    PresheafedSpace.exists_c_app_eq_iff_of_isCategoricalQuotient (C := CommRingCat.{u}) hP
+  exact ⟨h.asIso_hom_comp, hbase, hfib.1, hinj, fun U s ↦ (hsec U s).2⟩
+
+/-- An isomorphism is a geometric quotient by a trivial action. There is no condition on `X`, which
+may for instance have nilpotent sections. -/
+theorem isGeometricQuotient_of_isIso [IsIso q] (hρ : ∀ g, ρ g = 1) : IsGeometricQuotient ρ q :=
+  isGeometricQuotient_iff_isCategoricalQuotient.2 (.of_isIso hρ)
 
 /-- **Quotients of locally ringed spaces by groups exist**: for every action of a group on a locally
 ringed space `X`, the orbit space with the sheaf of invariant sections is a locally ringed space,

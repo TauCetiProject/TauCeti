@@ -138,9 +138,17 @@ private noncomputable def descPsh : Y.toPresheafedSpace ⟶ Z.toPresheafedSpace 
         rw [Category.assoc, descApp_comp, Category.assoc, hn, reassoc_of% descApp_comp]
         simp [PresheafedSpace.Hom.map_appLE, PresheafedSpace.Hom.appLE_map] }
 
+/-- On sections over `W`, the composite `c ≫ g` is `descApp` followed by `c`, hence the restriction
+of `h` from `h⁻¹ W` to `c⁻¹ g⁻¹ W`. -/
+private theorem comp_descPsh_c_app (W : Opens Z) :
+    (c.toHom ≫ descPsh c hq hc h hh hr).c.app (op W) =
+      h.toHom.appLE W _ (preimage_descBase_le c hq h hh W) := by
+  rw [PresheafedSpace.comp_c_app]
+  exact descApp_comp c hq hc h hh hr W
+
 private theorem comp_descPsh : c.toHom ≫ descPsh c hq hc h hh hr = h.toHom := by
   refine PresheafedSpace.ext_of_app (comp_descBase c hq h hh) fun W ↦ ?_
-  refine (congrArg (· ≫ _) (descApp_comp c hq hc h hh hr W)).trans ?_
+  rw [comp_descPsh_c_app]
   exact (PresheafedSpace.Hom.appLE_map ..).trans (PresheafedSpace.Hom.appLE_eq_app ..)
 
 /-- **Descent of a morphism whose sections descend.** Let `c : X ⟶ Y` be a topological quotient map

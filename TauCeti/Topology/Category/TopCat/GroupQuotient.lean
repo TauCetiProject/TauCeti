@@ -10,19 +10,23 @@ public import TauCeti.CategoryTheory.Aut.CategoricalQuotient
 import Mathlib.Topology.Category.TopCat.EpiMono
 import Mathlib.Topology.Category.TopCat.Limits.Basic
 import TauCeti.CategoryTheory.Limits.Shapes.SingleObj
+import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
 # Quotients of topological spaces by groups
 
 Let a group `G` act on a topological space `T` by automorphisms, `σ : G →* Aut T`. This file
-describes a categorical quotient `p : T ⟶ S` of the action in `TopCat`: it is a quotient map whose
-fibres are the orbits of `G`, so `S` is the orbit space. The colimit property of `p` is a
+describes a categorical quotient `p : T ⟶ S` of the action in `TopCat`: it is an open quotient map
+whose fibres are the orbits of `G`, so `S` is the orbit space. The colimit property of `p` is a
 hypothesis, so the results apply to every construction of the quotient.
 
 ## Main results
 
 * `TopCat.isQuotientMap_of_isCategoricalQuotient`: `p` is a quotient map.
 * `TopCat.apply_eq_apply_iff_of_isCategoricalQuotient`: the fibres of `p` are the orbits of `G`.
+* `TopCat.isOpenQuotientMap_of_isCategoricalQuotient`: `p` is an open map.
+* `TopCat.isOpenQuotientMap_of_apply_eq_apply_iff`: every quotient map whose fibres are the orbits
+  of `G` is open.
 -/
 
 public section
@@ -51,5 +55,26 @@ theorem apply_eq_apply_iff_of_isCategoricalQuotient {G : Type w} [Group G] {T S 
   -- the action of `g` on the points of `T` is the map `(σ g).asIso.hom`, by definition
   eq_comm.trans <| ((SingleObj.Types.nonempty_isColimit_iff _).1
     ⟨isColimitOfPreserves (forget TopCat.{u}) h.nonempty_isColimit.some⟩).2 y x
+
+/-- A quotient map whose fibres are the orbits of a group acting by automorphisms is open. -/
+theorem isOpenQuotientMap_of_apply_eq_apply_iff {G : Type w} [Group G] {T S : TopCat.{u}}
+    {σ : G →* Aut T} {p : T ⟶ S} (hp : IsQuotientMap p)
+    (h : ∀ {x y : T}, p x = p y ↔ ∃ g, (σ g).asIso.hom x = y) : IsOpenQuotientMap p := by
+  let _ : MulAction G T :=
+    { smul g x := (σ g).asIso.hom x
+      one_smul x := by
+        change (σ 1).asIso.hom x = x
+        simp
+      mul_smul g g' x := by
+        change (σ (g * g')).asIso.hom x = (σ g).asIso.hom ((σ g').asIso.hom x)
+        simp }
+  have : ContinuousConstSMul G T := ⟨fun g ↦ (σ g).asIso.hom.hom.continuous⟩
+  exact hp.isOpenQuotientMap_of_fibers_eq_orbits (G := G) fun _ _ ↦ eq_comm.trans h
+
+/-- **The categorical quotient of a topological space by a group is an open quotient map.** -/
+theorem isOpenQuotientMap_of_isCategoricalQuotient {G : Type w} [Group G] {T S : TopCat.{u}}
+    {σ : G →* Aut T} {p : T ⟶ S} (h : IsCategoricalQuotient σ p) : IsOpenQuotientMap p :=
+  isOpenQuotientMap_of_apply_eq_apply_iff (isQuotientMap_of_isCategoricalQuotient h)
+    (apply_eq_apply_iff_of_isCategoricalQuotient h)
 
 end TopCat
