@@ -85,12 +85,9 @@ theorem wedgeWith_alpha_beta_apply_ne_zero (x : IwasawaManifold) :
     (W alpha beta).val x ≠ 0 := by
   let u : Cover := (coframe x).symm (1, 0, 0)
   let v : Cover := (coframe x).symm (0, 1, 0)
-  obtain ⟨hu, hu', _⟩ := Prod.mk.inj (coframe_symm_apply x (1, 0, 0)) |>.imp_right Prod.mk.inj
-  obtain ⟨hv, hv', _⟩ := Prod.mk.inj (coframe_symm_apply x (0, 1, 0)) |>.imp_right Prod.mk.inj
   have he : (W alpha beta).val x ![u, v] = 1 := by
     refine (SmoothForm.wedgeWith_apply_one_one _ alpha beta x u v).trans ?_
-    rw [hu, hv', hv, hu']
-    exact (show (1 : ℂ) * 1 - 0 * 0 = 1 by simp)
+    simp [u, v]
   intro h
   rw [h] at he
   exact zero_ne_one he
@@ -109,7 +106,7 @@ def delGamma : Dolbeault.closedForms Cover IwasawaManifold ℂ 2 0 :=
       rw [delBar_del_ofComplexManifold, delBar_gamma, map_zero, neg_zero]⟩
 
 /-- The cocycle is represented by the holomorphic differential of the central form. -/
-theorem coe_delGamma : delGamma.val.val = (J).del gamma :=
+@[simp] theorem coe_delGamma : delGamma.val.val = (J).del gamma :=
   (rfl)
 
 /-- The class of `∂γ` is nonzero in Dolbeault cohomology. There are no boundaries at `q = 0`. -/

@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Instances.IwasawaManifold.Cover
 public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Manifold.DifferentialForm.Quotient
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
 
 /-!
@@ -30,14 +31,6 @@ open SmoothAlmostComplexStructure
 local notation "Iᵣ" => 𝓘(ℝ, Cover)
 local notation "I𝕔" => 𝓘(ℂ, Cover)
 local notation "W" => SmoothForm.wedgeWith (ContinuousLinearMap.mul ℝ ℂ)
-
-local instance : ContMDiffConstSMul Iᵣ ∞ DeckGroup Cover where
-  contMDiff_const_smul g :=
-    Cover.contMDiff_smul_real (HeisenbergGroup.map GaussianInt.toComplex g)
-
-/-- The quotient projection as a smooth map of real manifolds. -/
-theorem contMDiff_mk_real : ContMDiff Iᵣ Iᵣ ∞ mk :=
-  (isLocalDiffeomorph_mk (n := ∞)).restrictScalars ℝ |>.contMDiff
 
 /-- The descended first invariant form, with pullback `dx`. -/
 def alpha : SmoothForm Iᵣ IwasawaManifold ℂ 1 :=
@@ -104,34 +97,40 @@ private theorem exists_coframe (x : IwasawaManifold) :
     ∃ e : TangentSpace I𝕔 x ≃L[ℂ] ℂ × ℂ × ℂ, ∀ v : Cover,
       e v = (alpha.val x ![v], beta.val x ![v], gamma.val x ![v]) := by
   obtain ⟨p, rfl⟩ := mk_surjective x
-  obtain ⟨D, hD⟩ := (isLocalDiffeomorph_mk (n := ∞)).isInvertible_mfderiv (by simp) p
+  have h := isLocalDiffeomorph_mk (n := 1) p
+  let D := h.mfderivToContinuousLinearEquiv one_ne_zero
   refine ⟨D.symm.trans (Cover.coframe p), fun v ↦ ?_⟩
-  obtain ⟨u, rfl⟩ := D.surjective v
-  refine (congrArg (Cover.coframe p) (D.symm_apply_apply u)).trans ?_
-  refine (coframe_eval_mk p u).trans ?_
+  -- The tangent spaces of the cover and quotient both have model fibre `Cover`.
+  refine (coframe_eval_mk p (D.symm v)).trans ?_
   exact congrArg (fun w : Cover ↦
     (alpha.val (mk p) ![w], beta.val (mk p) ![w], gamma.val (mk p) ![w]))
-    (DFunLike.congr_fun hD u).symm
+    (h.mfderiv_mfderivToContinuousLinearEquiv_symm_apply one_ne_zero v)
 
 /-- **The invariant coframe of the Iwasawa manifold.** At every point the three evaluations
 identify the complex tangent space with `ℂ³`. -/
 def coframe (x : IwasawaManifold) : TangentSpace I𝕔 x ≃L[ℂ] ℂ × ℂ × ℂ :=
   (exists_coframe x).choose
 
-/-- Evaluation of the coframe is independent of the lift of the point to the cover. -/
-theorem coframe_apply (x : IwasawaManifold) (v : Cover) :
+/-- The coframe evaluates a tangent vector by the three invariant forms `α`, `β` and `γ`. -/
+@[simp] theorem coframe_apply (x : IwasawaManifold) (v : TangentSpace I𝕔 x) :
     coframe x v = (alpha.val x ![v], beta.val x ![v], gamma.val x ![v]) :=
   (exists_coframe x).choose_spec v
 
 /-- The derivative of the projection identifies the two coframes. -/
-theorem coframe_mfderiv_mk (p v : Cover) :
+@[simp high] theorem coframe_mfderiv_mk (p v : Cover) :
     coframe (mk p) (mfderiv I𝕔 I𝕔 mk p v) = Cover.coframe p v :=
   (coframe_apply _ _).trans (coframe_eval_mk p v).symm
 
-/-- The dual frame evaluates the three invariant forms to the given coordinates. -/
-theorem coframe_symm_apply (x : IwasawaManifold) (w : ℂ × ℂ × ℂ) :
-    (alpha.val x ![(coframe x).symm w], beta.val x ![(coframe x).symm w],
-      gamma.val x ![(coframe x).symm w]) = w :=
-  (coframe_apply x _).symm.trans ((coframe x).apply_symm_apply w)
+@[simp] theorem alpha_apply_coframe_symm (x : IwasawaManifold) (w : ℂ × ℂ × ℂ) :
+    alpha.val x ![(coframe x).symm w] = w.1 := by
+  simpa only [coframe_apply] using congrArg Prod.fst ((coframe x).apply_symm_apply w)
+
+@[simp] theorem beta_apply_coframe_symm (x : IwasawaManifold) (w : ℂ × ℂ × ℂ) :
+    beta.val x ![(coframe x).symm w] = w.2.1 := by
+  simpa only [coframe_apply] using congrArg (fun z ↦ z.2.1) ((coframe x).apply_symm_apply w)
+
+@[simp] theorem gamma_apply_coframe_symm (x : IwasawaManifold) (w : ℂ × ℂ × ℂ) :
+    gamma.val x ![(coframe x).symm w] = w.2.2 := by
+  simpa only [coframe_apply] using congrArg (fun z ↦ z.2.2) ((coframe x).apply_symm_apply w)
 
 end TauCeti.IwasawaManifold

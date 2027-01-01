@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.Instances.IwasawaManifold
 public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 public import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
-import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
 import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
 import TauCeti.Geometry.Manifold.DifferentialForm.Squared
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
@@ -20,6 +19,13 @@ import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
 In Heisenberg coordinates the left-invariant coframe is `dx, dy, dz - x dy`. The shear in
 the differential of left multiplication cancels the translation of the coefficient `x`.
 The sign in the structure equation follows from the group law `z + z' + x y'`.
+
+## References
+
+* I. Nakamura, *Complex parallelisable manifolds and their small deformations*,
+  J. Differential Geom. 10 (1975), 85–112.
+* D. Angella, *The cohomologies of the Iwasawa manifold and of its small deformations*,
+  J. Geom. Anal. 23 (2013), §4.2.
 -/
 
 public noncomputable section
@@ -30,29 +36,6 @@ namespace TauCeti.IwasawaManifold.Cover
 
 local notation "Iᵣ" => 𝓘(ℝ, Cover)
 local notation "W" => SmoothForm.wedgeWith (ContinuousLinearMap.mul ℝ ℂ)
-
-/-- Projection onto the first complex coordinate. -/
-def xCLM : Cover →L[ℂ] ℂ :=
-  (ContinuousLinearMap.fst ℂ ℂ (ℂ × ℂ)).comp toProd.toContinuousLinearMap
-
-/-- Projection onto the second complex coordinate. -/
-def yCLM : Cover →L[ℂ] ℂ :=
-  (ContinuousLinearMap.fst ℂ ℂ ℂ).comp
-    ((ContinuousLinearMap.snd ℂ ℂ (ℂ × ℂ)).comp toProd.toContinuousLinearMap)
-
-/-- Projection onto the central coordinate. -/
-def zCLM : Cover →L[ℂ] ℂ :=
-  (ContinuousLinearMap.snd ℂ ℂ ℂ).comp
-    ((ContinuousLinearMap.snd ℂ ℂ (ℂ × ℂ)).comp toProd.toContinuousLinearMap)
-
-@[simp] theorem xCLM_apply (p : Cover) : xCLM p = p.x := by
-  simp [xCLM]
-
-@[simp] theorem yCLM_apply (p : Cover) : yCLM p = p.y := by
-  simp [yCLM]
-
-@[simp] theorem zCLM_apply (p : Cover) : zCLM p = p.z := by
-  simp [zCLM]
 
 private def coord (L : Cover →L[ℂ] ℂ) : SmoothForm Iᵣ Cover ℂ 0 :=
   SmoothForm.ofFunction ⟨L.restrictScalars ℝ, (L.restrictScalars ℝ).contMDiff⟩
@@ -114,40 +97,19 @@ private theorem ddcoord (L : Cover →L[ℂ] ℂ) :
 
 /-- The left-invariant coordinate map on tangent vectors is a complex-linear isomorphism. -/
 def coframe (p : Cover) : Cover ≃L[ℂ] ℂ × ℂ × ℂ :=
-  { toLinearMap := (toProd.toContinuousLinearMap.comp (shear (-p.x))).toLinearMap
-    invFun := fun v ↦ shear p.x (toProd.symm v)
-    left_inv := by
-      intro v
-      change shear p.x (toProd.symm (toProd (shear (-p.x) v))) = v
-      rw [toProd.symm_apply_apply]
-      ext <;> simp [shear_apply]
-    right_inv := by
-      intro v
-      change toProd (shear (-p.x) (shear p.x (toProd.symm v))) = v
-      obtain ⟨v, rfl⟩ := toProd.surjective v
-      rw [toProd.symm_apply_apply]
-      apply congrArg toProd
-      ext <;> simp [shear_apply]
-    continuous_toFun := (toProd.toContinuousLinearMap.comp (shear (-p.x))).continuous
-    continuous_invFun := (shear p.x).continuous.comp toProd.symm.continuous }
+  let e := ContinuousLinearEquiv.refl ℂ ℂ
+  toProd.trans (e.prodCongr (e.skewProd e (p.x • ContinuousLinearMap.id ℂ ℂ)).symm)
 
 /-- The three components of the coframe are the evaluations of `alpha`, `beta` and `gamma`. -/
-theorem coframe_apply (p v : Cover) :
+@[simp] theorem coframe_apply (p v : Cover) :
     coframe p v = (alpha.val p ![v], beta.val p ![v], gamma.val p ![v]) := by
-  change toProd (shear (-p.x) v) = _
-  simp [shear_apply, sub_eq_add_neg]
+  simp [coframe]
 
 /-- The frame dual to the invariant forms is the differential of left translation. -/
-theorem coframe_symm_apply (p : Cover) (v : ℂ × ℂ × ℂ) :
-    (coframe p).symm v = shear p.x (toProd.symm v) :=
-  (rfl)
-
-/-- Smoothness over the reals of left multiplication on the Iwasawa cover. -/
-theorem contMDiff_smul_real (g : HeisenbergGroup ℂ) :
-    ContMDiff Iᵣ Iᵣ ∞ (g • · : Cover → Cover) := by
-  have h : ContMDiff 𝓘(ℂ, Cover) 𝓘(ℂ, Cover) ∞ (g • · : Cover → Cover) :=
-    contMDiff_const_smul g
-  simpa using h.restrictScalars ℝ
+@[simp] theorem coframe_symm_apply (p : Cover) (v : ℂ × ℂ × ℂ) :
+    (coframe p).symm v = shear p.x (toProd.symm v) := by
+  obtain ⟨x, y, z⟩ := v
+  simp [coframe, shear_apply]
 
 private theorem mfderiv_smul_real (g : HeisenbergGroup ℂ) (p : Cover) :
     mfderiv Iᵣ Iᵣ (g • · : Cover → Cover) p = (shear g.x).restrictScalars ℝ := by
@@ -160,8 +122,7 @@ private theorem mfderiv_smul_real (g : HeisenbergGroup ℂ) (p : Cover) :
 private theorem invariant (g : HeisenbergGroup ℂ) (η : SmoothForm Iᵣ Cover ℂ 1)
     (hη : ∀ p v : Cover, η.val (g • p) ![shear g.x v] = η.val p ![v]) :
     SmoothForm.mpullback (g • ·) (contMDiff_smul_real g) η = η := by
-  refine Subtype.ext (funext fun p ↦ ContinuousAlternatingMap.ext fun v ↦ ?_)
-  obtain ⟨u, rfl⟩ : ∃ u, v = ![u] := ⟨v 0, by ext i; fin_cases i; rfl⟩
+  refine SmoothBundleForm.ext_eval₁ fun p u ↦ ?_
   rw [SmoothForm.mpullback_apply_one, mfderiv_smul_real]
   exact hη p u
 

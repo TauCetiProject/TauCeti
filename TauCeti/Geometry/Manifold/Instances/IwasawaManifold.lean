@@ -8,6 +8,9 @@ module
 public import TauCeti.Geometry.Manifold.Instances.Quotient
 public import TauCeti.NumberTheory.Zsqrtd.GaussianInt
 public import TauCeti.Topology.Algebra.Group.Heisenberg.Basic
+import TauCeti.Geometry.Manifold.Algebra.SMul.Basic
+import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.RestrictScalars
 
 /-!
 # The Iwasawa manifold
@@ -139,6 +142,33 @@ theorem toProd_symm_apply (a b c : ℂ) : toProd.symm (a, b, c) = mk a b c := (r
 @[simp] theorem y_mk (a b c : ℂ) : (mk a b c).y = b := (rfl)
 
 @[simp] theorem z_mk (a b c : ℂ) : (mk a b c).z = c := (rfl)
+
+/-- Projection onto the first complex coordinate. -/
+def xCLM : Cover →L[ℂ] ℂ :=
+  (ContinuousLinearMap.fst ℂ ℂ (ℂ × ℂ)).comp toProd.toContinuousLinearMap
+
+/-- Projection onto the second complex coordinate. -/
+def yCLM : Cover →L[ℂ] ℂ :=
+  (ContinuousLinearMap.fst ℂ ℂ ℂ).comp
+    ((ContinuousLinearMap.snd ℂ ℂ (ℂ × ℂ)).comp toProd.toContinuousLinearMap)
+
+/-- Projection onto the central coordinate. -/
+def zCLM : Cover →L[ℂ] ℂ :=
+  (ContinuousLinearMap.snd ℂ ℂ ℂ).comp
+    ((ContinuousLinearMap.snd ℂ ℂ (ℂ × ℂ)).comp toProd.toContinuousLinearMap)
+
+@[simp] theorem xCLM_apply (p : Cover) : xCLM p = p.x := by
+  simp [xCLM]
+
+@[simp] theorem yCLM_apply (p : Cover) : yCLM p = p.y := by
+  simp [yCLM]
+
+@[simp] theorem zCLM_apply (p : Cover) : zCLM p = p.z := by
+  simp [zCLM]
+
+/-- The first coordinate is holomorphic on the cover. -/
+theorem differentiable_x : Differentiable ℂ x := by
+  simpa only [show x = ⇑xCLM from (funext xCLM_apply).symm] using xCLM.differentiable
 
 /-- A point of the cover is determined by its coordinates. -/
 @[ext]
@@ -281,6 +311,13 @@ instance instContMDiffConstSMul {n : ℕ∞ω} :
     simp_rw [smul_eq_shear_add]
     exact (shear _).contMDiff.add contMDiff_const
 
+/-- Smoothness over the reals of left multiplication on the Iwasawa cover. -/
+theorem contMDiff_smul_real (g : HeisenbergGroup ℂ) :
+    ContMDiff 𝓘(ℝ, Cover) 𝓘(ℝ, Cover) ∞ (g • · : Cover → Cover) := by
+  have h : ContMDiff 𝓘(ℂ, Cover) 𝓘(ℂ, Cover) ∞ (g • · : Cover → Cover) :=
+    contMDiff_const_smul g
+  simpa using h.restrictScalars ℝ
+
 /-- The differential of left multiplication by an element of the complex Heisenberg group is the
 shear by its `x`-coordinate, at every point. -/
 theorem mfderiv_smul (g : HeisenbergGroup ℂ) (p : Cover) :
@@ -340,6 +377,11 @@ theorem deck_smul_mk (γ : DeckGroup) (a b c : ℂ) :
 instance instContMDiffConstSMulDeckGroup {n : ℕ∞ω} :
     ContMDiffConstSMul 𝓘(ℂ, Cover) n DeckGroup Cover where
   contMDiff_const_smul γ := contMDiff_const_smul (HeisenbergGroup.map GaussianInt.toComplex γ)
+
+/-- The deck transformations are smooth on the underlying real manifold. -/
+instance instContMDiffConstSMulDeckGroupReal {n : ℕ∞ω} :
+    ContMDiffConstSMul 𝓘(ℝ, Cover) n DeckGroup Cover := by
+  simpa using (instContMDiffConstSMulDeckGroup (n := n)).restrictScalars ℝ
 
 /-- The deck group acts by homeomorphisms. -/
 instance : ContinuousConstSMul DeckGroup Cover where
@@ -436,6 +478,10 @@ theorem isLocalDiffeomorph_mk {n : ℕ∞ω} : IsLocalDiffeomorph 𝓘(ℂ, Cove
 /-- The projection from the cover is holomorphic. -/
 theorem mdifferentiable_mk : MDifferentiable 𝓘(ℂ, Cover) 𝓘(ℂ, Cover) mk :=
   (isLocalDiffeomorph_mk (n := 1)).contMDiff.mdifferentiable one_ne_zero
+
+/-- The quotient projection as a smooth map of real manifolds. -/
+theorem contMDiff_mk_real : ContMDiff 𝓘(ℝ, Cover) 𝓘(ℝ, Cover) ∞ mk :=
+  (isLocalDiffeomorph_mk (n := ∞)).restrictScalars ℝ |>.contMDiff
 
 /-- The projection from the cover is continuous. -/
 theorem continuous_mk : Continuous mk := continuous_quot_mk

@@ -205,6 +205,25 @@ theorem IsOfType.mdifferentiable_apply_of_delBar_eq_zero {U : Opens E} {p : ℕ}
     -- The fibre of `η` at `z` is read in its model space `E [⋀^Fin (p + 1)]→L[ℝ] F`.
     exact key _ hz
 
+/-- Let a function on the ambient space agree on an open domain with a coefficient of a
+pulled-back holomorphic form. It is complex differentiable at every point of the domain.
+No regularity of the function outside the domain is needed. -/
+theorem IsOfType.differentiableAt_mpullback_coeff
+    {V H M : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [TopologicalSpace H]
+    {I : ModelWithCorners ℝ V H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+    {J : SmoothAlmostComplexStructure I M} {p : ℕ} {α : SmoothForm I M F p}
+    (hα : α.IsOfType J p 0) (hd : J.delBar α = 0)
+    {U : Opens E} {π : U → M} (hπ : ContMDiff 𝓘(ℝ, E) I ∞ π)
+    (hJ : IsPseudoholomorphic (ofComplexManifold E U) J π) (w : Fin p → E)
+    {f : E → F} (hf : ∀ z : U, f z = (SmoothForm.mpullback π hπ α).val z w)
+    {v : E} (hv : v ∈ U) : DifferentiableAt ℂ f v := by
+  have hdβ : (ofComplexManifold E U).delBar (SmoothForm.mpullback π hπ α) = 0 := by
+    rw [← (ofComplexManifold E U).mpullback_delBar hπ hJ, hd, map_zero]
+  have h := (hα.mpullback hπ hJ).mdifferentiable_apply_of_delBar_eq_zero hdβ w ⟨v, hv⟩
+  rw [← funext hf] at h
+  exact mdifferentiableAt_iff_differentiableAt.1
+    ((Manifold.mdifferentiableAt_comp_subtype_val_iff (x := (⟨v, hv⟩ : U))).1 h)
+
 /-- Restriction to an open domain commutes with constant-vector holomorphic contraction. -/
 theorem mpullback_holInterior {U : Opens E} (v : E)
     (η : SmoothForm 𝓘(ℝ, E) E F (k + 1)) :

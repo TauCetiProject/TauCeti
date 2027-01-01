@@ -6,12 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Instances.IwasawaManifold.Coefficients
+import TauCeti.LinearAlgebra.Prod
 
 /-!
 # The first holomorphic Hodge number of the Iwasawa manifold
 
 Evaluation on the invariant frame identifies `H^(1,0)` with three copies of `ℂ`. In particular
 the inclusion of the invariant one-forms computes Dolbeault cohomology in this bidegree.
+
+## References
+
+* I. Nakamura, *Complex parallelisable manifolds and their small deformations*,
+  J. Differential Geom. 10 (1975), 85–112.
+* D. Angella, *The cohomologies of the Iwasawa manifold and of its small deformations*,
+  J. Geom. Anal. 23 (2013), §4.2.
 -/
 
 public noncomputable section
@@ -27,43 +35,39 @@ local notation "I𝕔" => 𝓘(ℂ, Cover)
 local notation "J" => ofComplexManifold Cover IwasawaManifold
 local notation "Z" => Dolbeault.closedForms Cover IwasawaManifold ℂ 1 0
 
-private theorem linear_expansion (L : (ℂ × ℂ × ℂ) →ₗ[ℂ] ℂ) (a b c : ℂ) :
-    L (a, b, c) = L (1, 0, 0) * a + L (0, 1, 0) * b + L (0, 0, 1) * c := by
-  have he : (a, b, c) =
-      a • ((1, 0, 0) : ℂ × ℂ × ℂ) + b • (0, 1, 0) + c • (0, 0, 1) := by
-    ext <;> simp
-  rw [he, map_add, map_add, map_smul, map_smul, map_smul, smul_eq_mul, smul_eq_mul, smul_eq_mul,
-    mul_comm a, mul_comm b, mul_comm c]
-
 /-- Every holomorphic one-form is a constant linear combination of the invariant one-forms.
 One may read off the coefficients at any single point. -/
 theorem coframe_expansion (η : Z) (x : IwasawaManifold) :
     η.val.val = coframeCoeff η x (1, 0, 0) • alpha + coframeCoeff η x (0, 1, 0) • beta +
       coframeCoeff η x (0, 0, 1) • gamma := by
-  refine Subtype.ext (funext fun y ↦ ContinuousAlternatingMap.ext fun v ↦ ?_)
-  obtain ⟨u, rfl⟩ : ∃ u, v = ![u] := ⟨v 0, by ext i; fin_cases i; rfl⟩
+  refine SmoothBundleForm.ext_eval₁ fun y u ↦ ?_
   have he : coframeCoeff η y (coframe y u) = η.val.val.val y ![u] := by
     refine (coframeCoeff_apply _ _ _).trans ?_
     exact congrArg (fun z : Cover ↦ η.val.val.val y ![z]) ((coframe y).symm_apply_apply u)
   rw [← he, coframeCoeff_eq η y x]
   refine (congrArg (coframeCoeff η x) (coframe_apply y u)).trans ?_
-  rw [linear_expansion]
-  rfl
+  rw [LinearMap.apply_eq_smul_add_smul_add_smul]
+  simp [mul_comm]
 
 /-- Coordinates of a holomorphic one-form in the invariant coframe. -/
 private def coordinates (x : IwasawaManifold) : Z →ₗ[ℂ] ℂ × ℂ × ℂ where
   toFun η :=
     (coframeCoeff η x (1, 0, 0), coframeCoeff η x (0, 1, 0), coframeCoeff η x (0, 0, 1))
   map_add' η μ := by
-    simp only [coframeCoeff_apply, Submodule.coe_add]
-    rfl
+    simp [coframeCoeff_apply, Prod.mk_add_mk]
   map_smul' c η := by
-    simp only [coframeCoeff_apply, Submodule.coe_smul]
-    rfl
+    simp only [coframeCoeff_apply, Submodule.coe_smul, Pi.smul_apply,
+      SmoothForm.smul_toRoughForm, smul_apply, Prod.smul_mk, RingHom.id_apply]
+
+private theorem coordinates_apply (x : IwasawaManifold) (η : Z) :
+    coordinates x η =
+      (coframeCoeff η x (1, 0, 0), coframeCoeff η x (0, 1, 0), coframeCoeff η x (0, 0, 1)) :=
+  (rfl)
 
 private theorem coordinates_injective (x : IwasawaManifold) :
     Function.Injective (coordinates x) := by
   intro η μ h
+  rw [coordinates_apply, coordinates_apply] at h
   obtain ⟨h₁, h₂, h₃⟩ := Prod.mk.inj h |>.imp_right Prod.mk.inj
   refine Subtype.ext (Subtype.ext ?_)
   rw [coframe_expansion η x, coframe_expansion μ x, h₁, h₂, h₃]
@@ -83,15 +87,13 @@ def invariantOneForm (a b c : ℂ) : Z :=
 /-- Evaluation of an invariant one-form in the dual frame is the usual dot product. -/
 @[simp] theorem coframeCoeff_invariantOneForm (a b c : ℂ) (x : IwasawaManifold) (w : ℂ × ℂ × ℂ) :
     coframeCoeff (invariantOneForm a b c) x w = a * w.1 + b * w.2.1 + c * w.2.2 := by
-  rw [coframeCoeff_apply]
-  exact congrArg (fun z : ℂ × ℂ × ℂ ↦ a * z.1 + b * z.2.1 + c * z.2.2)
-    (coframe_symm_apply x w)
+  simp [coframeCoeff_apply]
 
 private theorem coordinates_surjective (x : IwasawaManifold) :
     Function.Surjective (coordinates x) := by
   rintro ⟨a, b, c⟩
   refine ⟨invariantOneForm a b c, ?_⟩
-  simp [coordinates, coframeCoeff_invariantOneForm]
+  simp [coordinates_apply]
 
 /-- **The Dolbeault group of bidegree `(1,0)` of the Iwasawa manifold.** The coordinates
 of a holomorphic one-form in the invariant coframe identify its class with a triple of
@@ -106,9 +108,9 @@ def oneZeroEquiv :
 theorem oneZeroEquiv_mk (x : IwasawaManifold) (η : Z) :
     oneZeroEquiv (dolbeaultCohomology.mk 1 0 η) =
       (coframeCoeff η x (1, 0, 0), coframeCoeff η x (0, 1, 0), coframeCoeff η x (0, 0, 1)) := by
-  rw [oneZeroEquiv, LinearEquiv.trans_apply, ← dolbeaultCohomology.mkZeroEquiv_apply,
-    LinearEquiv.symm_apply_apply, coframeCoeff_eq η x (mk 0)]
-  rfl
+  erw [oneZeroEquiv, LinearEquiv.trans_apply, ← dolbeaultCohomology.mkZeroEquiv_apply,
+    LinearEquiv.symm_apply_apply, LinearEquiv.ofBijective_apply, coordinates_apply,
+    coframeCoeff_eq η x (mk 0)]
 
 /-- The inverse sends a triple to the class of the corresponding invariant form. -/
 @[simp] theorem oneZeroEquiv_symm_apply (a b c : ℂ) :
