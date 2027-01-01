@@ -68,9 +68,8 @@ end TauCeti.DendriteSpace
 
 /-- In a dendrite, the intersection of two preconnected sets is preconnected. -/
 theorem IsPreconnected.inter (hs : IsPreconnected s) (ht : IsPreconnected t) :
-    IsPreconnected (s ∩ t) := by
-  rw [← sInter_pair]
-  exact TauCeti.DendriteSpace.isPreconnected_sInter (by simp [hs, ht])
+    IsPreconnected (s ∩ t) :=
+  hs.inter_of_forall_not_isJordanCurve ht TauCeti.DendriteSpace.not_isJordanCurve
 
 /-- A preconnected subset of a dendrite is locally path-connected. -/
 theorem IsPreconnected.locallyPathConnectedSpace (hs : IsPreconnected s) :

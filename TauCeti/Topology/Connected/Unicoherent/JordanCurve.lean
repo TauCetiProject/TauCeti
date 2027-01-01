@@ -51,10 +51,6 @@ unicoherent. -/
 theorem UnicoherentSpace.of_forall_not_isJordanCurve {X : Type*} [TopologicalSpace X] [T2Space X]
     [ConnectedSpace X] [LocallyPathConnectedSpace X] (h : ∀ C : Set X, ¬ IsJordanCurve C) :
     UnicoherentSpace X where
-  isPreconnected_inter s t _ _ hs ht _ := by
-    have : PathConnectedSpace X := .of_locallyPathConnectedSpace
-    rw [← Set.sInter_pair]
-    exact isPreconnected_sInter_of_existsUnique_isArcBetween (by simp [hs, ht]) fun x _ y _ hxy ↦
-      (existsUnique_isArcBetween_iff h).2 ⟨PathConnectedSpace.joined x y, hxy⟩
+  isPreconnected_inter _ _ _ _ hs ht _ := hs.inter_of_forall_not_isJordanCurve ht h
 
 end TauCeti

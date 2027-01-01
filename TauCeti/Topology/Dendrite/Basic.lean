@@ -28,6 +28,8 @@ the circle are not.
 
 ## Main results
 
+* `TauCeti.dendriteSpace_iff_forall_not_isJordanCurve`: a compact, connected, locally connected,
+  metrizable space is a dendrite if and only if it contains no simple closed curve.
 * `Homeomorph.dendriteSpace_iff`: being a dendrite is invariant under homeomorphisms.
 * `TauCeti.DendriteSpace.of_subsingleton`, `TauCeti.dendriteSpace_unitInterval`: a one-point space
   and the unit interval are dendrites.
@@ -80,6 +82,13 @@ class DendriteSpace (X : Type*) [TopologicalSpace X] : Prop extends CompactSpace
 -- see Note [lower instance priority]
 attribute [instance 100] DendriteSpace.toCompactSpace DendriteSpace.toConnectedSpace
   DendriteSpace.toLocallyConnectedSpace DendriteSpace.toMetrizableSpace
+
+/-- A compact, connected, locally connected, metrizable space is a dendrite if and only if it
+contains no simple closed curve. -/
+theorem dendriteSpace_iff_forall_not_isJordanCurve [CompactSpace X] [ConnectedSpace X]
+    [LocallyConnectedSpace X] [MetrizableSpace X] :
+    DendriteSpace X ↔ ∀ C : Set X, ¬ IsJordanCurve C :=
+  ⟨fun _ ↦ DendriteSpace.not_isJordanCurve, fun h ↦ { not_isJordanCurve := h }⟩
 
 /-- A space homeomorphic to a dendrite is a dendrite. -/
 protected theorem _root_.Homeomorph.dendriteSpace [DendriteSpace X] (e : X ≃ₜ Y) :

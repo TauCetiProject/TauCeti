@@ -32,6 +32,9 @@ Jordan curve theorem.
 * `IsPreconnected.inter_of_union_eq_univ`, `IsConnected.inter_of_union_eq_univ`: two closed
   (pre)connected sets covering a unicoherent space have a (pre)connected intersection.
 * `TauCeti.unicoherentSpace_iff_isConnected_inter`: the definition in terms of connected sets.
+* `TauCeti.forall_isPreconnected_inter_iff_forall_unicoherentSpace`: the intersection of any two
+  closed preconnected sets of a space is preconnected if and only if every nonempty closed connected
+  subset is unicoherent.
 * `Homeomorph.unicoherentSpace_iff`: unicoherence is invariant under homeomorphisms.
 * `TauCeti.UnicoherentSpace.of_forall_not_disjoint`: to prove that a connected space is unicoherent,
   it is enough that the intersection of two closed preconnected sets covering it is never the union
@@ -63,7 +66,7 @@ unicoherent, connected
 
 public section
 
-open Set
+open Set Topology
 
 namespace TauCeti
 
@@ -103,6 +106,34 @@ theorem unicoherentSpace_iff_isConnected_inter :
   obtain rfl | htne := t.eq_empty_or_nonempty
   · simpa using isPreconnected_empty
   exact (H s t hsc htc ⟨hsne, hs⟩ ⟨htne, ht⟩ h).isPreconnected
+
+/-- **Hereditary unicoherence.** In a topological space, the intersection of any two closed
+preconnected sets is preconnected if and only if every nonempty closed connected subset is
+unicoherent as a subspace. -/
+theorem forall_isPreconnected_inter_iff_forall_unicoherentSpace :
+    (∀ ⦃s t : Set X⦄, IsClosed s → IsClosed t → IsPreconnected s → IsPreconnected t →
+      IsPreconnected (s ∩ t)) ↔ ∀ ⦃k : Set X⦄, IsClosed k → IsConnected k → UnicoherentSpace k := by
+  refine ⟨fun H k hk hkc ↦ ?_, fun H s t hsc htc hs ht ↦ ?_⟩
+  · have := isConnected_iff_connectedSpace.1 hkc
+    have hval := hk.isClosedEmbedding_subtypeVal
+    refine ⟨fun s t hsc htc hs ht _ ↦ ?_⟩
+    rw [← hval.isInducing.isPreconnected_image] at hs ht ⊢
+    rw [image_inter hval.injective]
+    exact H (hval.isClosedMap s hsc) (hval.isClosedMap t htc) hs ht
+  · obtain hst | hst := (s ∩ t).eq_empty_or_nonempty
+    · exact hst ▸ isPreconnected_empty
+    -- two sets that meet have a connected union, which is unicoherent
+    have hu := hsc.union htc
+    have hsub : s ∩ t ⊆ s ∪ t := inter_subset_left.trans subset_union_left
+    have := H hu ⟨hst.mono hsub, hs.union' hst ht⟩
+    have hpre {r : Set X} (hr : IsPreconnected r) (h : r ⊆ s ∪ t) :
+        IsPreconnected ((↑) ⁻¹' r : Set ↥(s ∪ t)) :=
+      hr.preimage_of_isClosedMap Subtype.val_injective hu.isClosedMap_subtypeVal (by simpa)
+    have h := (hpre hs subset_union_left).inter_of_union_eq_univ (hpre ht subset_union_right)
+      (hsc.preimage continuous_subtypeVal) (htc.preimage continuous_subtypeVal)
+      (by rw [← preimage_union, Subtype.coe_preimage_self])
+    rwa [← preimage_inter, ← IsInducing.subtypeVal.isPreconnected_image,
+      Subtype.image_preimage_coe, inter_eq_right.2 hsub] at h
 
 /-- A space homeomorphic to a unicoherent space is unicoherent. -/
 protected theorem _root_.Homeomorph.unicoherentSpace [UnicoherentSpace X] (e : X ≃ₜ Y) :
