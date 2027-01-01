@@ -35,6 +35,8 @@ The twisted actions of the Steenrod algebras are constructed in
   elements `t_r ⊗ a`, the coefficient of `t_r`, and the degrees with nonzero coefficient.
 * `TauCeti.SingerModule.shift`: the additive automorphism `t_r ⊗ a ↦ t_(r + t) ⊗ a`.
 * `TauCeti.SingerModule.liftAddHom`: the additive maps out of it.
+* `TauCeti.SingerModule.directSumEquiv`: the isomorphism with a direct sum `⨁ r, A r` of groups
+  which are identified with `M`.
 * `TauCeti.SingerModule.mapAddHom`: functoriality for additive maps.
 * `TauCeti.SingerModule.grading`: the grading induced by a grading of `M`.
 -/
@@ -161,6 +163,26 @@ theorem linearMap_ext {R A : Type*} [Semiring R] [Module R (SingerModule M)] [Ad
     f = g :=
   LinearMap.toAddMonoidHom_injective <| addHom_ext fun r ↦ AddMonoidHom.ext fun a ↦ by
     simpa using h r a
+
+/-- Coordinates `e r : A r ≃+ M` on a family of groups identify the group underlying the Singer
+construction with the direct sum `⨁ r, A r`. The element `t_r ⊗ a` corresponds to the element of
+`A r` with coordinate `a`. -/
+def directSumEquiv {A : ℤ → Type*} [∀ r, AddCommMonoid (A r)] (e : ∀ r, A r ≃+ M) :
+    SingerModule M ≃+ DirectSum ℤ A :=
+  (liftAddHom fun r ↦ (DirectSum.of A r).comp (e r).symm.toAddMonoidHom).toAddEquiv
+    (DirectSum.toAddMonoid fun r ↦ (single r).comp (e r).toAddMonoidHom)
+    (addHom_ext fun r ↦ AddMonoidHom.ext fun a ↦ by simp)
+    (DirectSum.addHom_ext fun r x ↦ by simp)
+
+@[simp]
+theorem directSumEquiv_single {A : ℤ → Type*} [∀ r, AddCommMonoid (A r)] (e : ∀ r, A r ≃+ M)
+    (r : ℤ) (a : M) : directSumEquiv e (single r a) = DirectSum.of A r ((e r).symm a) :=
+  liftAddHom_single _ r a
+
+@[simp]
+theorem directSumEquiv_symm_of {A : ℤ → Type*} [∀ r, AddCommMonoid (A r)] (e : ∀ r, A r ≃+ M)
+    (r : ℤ) (x : A r) : (directSumEquiv e).symm (DirectSum.of A r x) = single r (e r x) := by
+  simp [AddEquiv.symm_apply_eq]
 
 /-! ### Functoriality for additive maps
 
