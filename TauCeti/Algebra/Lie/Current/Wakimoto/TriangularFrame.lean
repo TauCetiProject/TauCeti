@@ -513,11 +513,16 @@ theorem isAffineCurrentMap_wakimotoCurrent (h : IsTriangularFrame ρ 𝔫)
   have key (x y : L) :=
     h.pairingDefect_eq_zero_and_formDefect_eq_zero hΦ hΨ hΨs hc hΦ𝔫' hc𝔫 h0 x y
   rw [← isAffineCurrentMap_smul_one_iff] at hj ⊢
+  rw [wakimotoCurrent]
   refine isAffineCurrentMap_wakimotoState hj hc (fun x y ↦ ?_) fun x y ↦ ?_
-  · rw [one_smul]
-    exact (sub_eq_zero.mp (key x y).2).symm
-  · rw [one_smul, one_mul, map_neg]
-    exact eq_neg_of_add_eq_zero_left (key x y).1
+  · have h2 := (key x y).2
+    rw [formDefect, sub_eq_zero] at h2
+    rw [one_smul]
+    exact h2.symm
+  · have h1 := (key x y).1
+    rw [pairingDefect] at h1
+    rw [one_smul, one_mul, map_neg]
+    exact eq_neg_of_add_eq_zero_left h1
 
 end Currents
 

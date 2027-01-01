@@ -29,8 +29,6 @@ values on the variables.
 * `KaehlerDifferential.mvPolynomial_D_apply`: the corresponding sum over `i : σ` when `[Fintype σ]`.
 * `KaehlerDifferential.dualDerivation_mvPolynomialBasis`: the derivation dual to `d (X i)` is
   `MvPolynomial.pderiv i`.
-* `MvPolynomial.derivation_eq_sum_smul_pderiv`: `D = ∑ i, D (X i) • pderiv i` for a derivation `D`
-  of a polynomial ring in finitely many variables.
 * `Derivation.liftKaehlerDifferential_mem_of_forall_X_mem`: if `D (X i) ∈ N` for all `i`, then the
   contraction of every one-form with `D` lies in `N`.
 -/
@@ -72,13 +70,6 @@ theorem dualDerivation_mvPolynomialBasis (i : σ) :
     rw [Module.Basis.dualDerivation_apply, mvPolynomialBasis_repr_apply]
 
 end KaehlerDifferential
-
-/-- For finitely many variables, every derivation of a polynomial ring is the combination
-`∑ i, D (X i) • ∂/∂X i` of the partial derivatives. -/
-theorem MvPolynomial.derivation_eq_sum_smul_pderiv {R σ : Type*} [CommSemiring R] [Fintype σ]
-    (D : Derivation R (MvPolynomial σ R) (MvPolynomial σ R)) : D = ∑ i, D (X i) • pderiv i :=
-  Derivation.ext fun p ↦ by
-    simp [derivation_apply_eq_sum D p, ← Derivation.coeFn_coe, mul_comm]
 
 /-- If the values of a derivation on the variables lie in a submodule, then so do its contractions
 with all one-forms. -/

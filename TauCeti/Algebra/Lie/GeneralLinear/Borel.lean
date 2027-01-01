@@ -541,7 +541,7 @@ theorem isCompl_strictUpperTriangular_lowerTriangular :
     codisjoint_iff.mpr (top_le_iff.mp fun A _ => Submodule.mem_sup.mpr ?_)⟩
   · rcases le_or_gt j i with h | h
     · exact hA i j h
-    · exact hA' h
+    · exact mem_lowerTriangular_iff.mp hA' i j h
   · refine ⟨.of fun i j => if i < j then A i j else 0, fun i j hij => by simp [hij],
       A - .of fun i j => if i < j then A i j else 0, mem_lowerTriangular_iff.mpr fun i j hij => ?_,
       add_sub_cancel _ _⟩
@@ -570,8 +570,9 @@ theorem lowerTriangularDiag_apply (A : lowerTriangular R n) :
 theorem lie_lie_single_apply_of_mem_lowerTriangular {A B : Matrix n n R}
     (hA : A ∈ lowerTriangular R n) (hB : B ∈ lowerTriangular R n) (i j : n) (c : R) :
     ⁅A, ⁅B, single i j c⁆⁆ i j = (A i i - A j j) * (B i i - B j j) * c := by
-  have h1 := congrFun (IsLowerTriangular.diag_mul hA hB) i
-  have h2 := congrFun (IsLowerTriangular.diag_mul hB hA) j
+  rw [mem_lowerTriangular_iff_isLowerTriangular] at hA hB
+  have h1 := congrFun (hA.diag_mul hB) i
+  have h2 := congrFun (hB.diag_mul hA) j
   simp only [Matrix.diag_apply, Pi.mul_apply] at h1 h2
   simp only [LieRing.of_associative_ring_bracket, mul_sub, sub_mul, Matrix.sub_apply,
     ← Matrix.mul_assoc, mul_single_mul_apply, mul_single_apply_same, h1]

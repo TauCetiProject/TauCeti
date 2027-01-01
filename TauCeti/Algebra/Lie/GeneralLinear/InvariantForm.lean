@@ -25,7 +25,7 @@ It follows that `Φ` is symmetric. Nothing is assumed about the characteristic o
 * `LinearMap.BilinForm.lieInvariant.apply_single_single_eq_zero`: the vanishing on matrix units.
 * `LinearMap.BilinForm.lieInvariant.apply_eq_apply_of_forall_single`: the values of `Φ` are
   determined by the pairs of diagonal entries and the pairs of opposite entries.
-* `LinearMap.BilinForm.lieInvariant.isSymm`: an invariant form on `gl n R` is symmetric.
+* `LinearMap.BilinForm.lieInvariant.isSymm_matrix`: an invariant form on `gl n R` is symmetric.
 * `LinearMap.BilinForm.lieInvariant.apply_eq_zero_of_mem_strictUpperTriangular`: the strictly upper
   triangular matrices are orthogonal to the upper triangular ones.
 * `LinearMap.BilinForm.lieInvariant.apply_eq_apply_diagonal_of_mem_lowerTriangular`: on lower
@@ -97,7 +97,7 @@ theorem apply_eq_apply_of_forall_single (hΦ : Φ.lieInvariant (Matrix n n R))
   rw [hΦ.apply_single_single_eq_zero h h', hΦ.apply_single_single_eq_zero h h']
 
 /-- **An invariant form on `gl n R` is symmetric**, over every commutative ring `R`. -/
-theorem isSymm (hΦ : Φ.lieInvariant (Matrix n n R)) : Φ.IsSymm := by
+theorem isSymm_matrix (hΦ : Φ.lieInvariant (Matrix n n R)) : Φ.IsSymm := by
   -- the brackets of opposite matrix units with each other and with diagonal ones
   have h1 {i j : n} (hij : i ≠ j) : Φ (Matrix.single i i 1) (Matrix.single i i 1) -
       Φ (Matrix.single j j 1) (Matrix.single i i 1) =

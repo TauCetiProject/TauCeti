@@ -10,9 +10,9 @@ public import Mathlib.Algebra.MvPolynomial.Eval
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.ScalarExtension
 public import TauCeti.Algebra.Lie.BaseChange.Hom
 public import TauCeti.RingTheory.Derivation.Basic
+import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.LinearAlgebra.TensorProduct.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Tower
-import TauCeti.RingTheory.Kaehler.MvPolynomial
 
 /-!
 # The Lie algebra of a group acts on charts of its homogeneous spaces
@@ -285,6 +285,7 @@ theorem mapValue : IsHomogeneousChart 𝔭 (AlgHom.mapValue (e : B →ₐ[R] C) 
   have h : Function.Bijective (Prod.map (fun D : Derivation R B B ↦ D.conjAlgEquiv e)
       ((e : B →ₐ[R] C).toLinearMap.rTensor 𝔭)) :=
     .prodMap (conjAlgEquiv_bijective e) (hr 𝔭)
+  rw [isHomogeneousChart_iff] at hg ⊢
   refine (Function.Bijective.of_comp_iff _ h).mp ?_
   convert (hr 𝔤).comp hg using 1
   exact funext fun z ↦ homogeneousChartMap_mapValue e z.1 z.2
