@@ -340,7 +340,7 @@ theorem besselCoordinate_map_isometryEquiv {n : specialOrthogonalGroup Q}
         ⟨_, (D.besselUnipotent_map_isometryEquiv φ).ge (Subgroup.mem_map_of_mem _ hn)⟩ =
       D.besselCoordinate ⟨n, hn⟩ := by
   refine congrArg Multiplicative.ofAdd (Finset.sum_congr rfl fun i _ ↦ ?_)
-  simpa using φ.toIsometry.associated_apply ((n : M ≃ₗ[R] M) (D.characterVector i)) (D.f i)
+  simp
 
 end Transport
 
