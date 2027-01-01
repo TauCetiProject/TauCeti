@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Lie.SemiDirect
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.ScalarExtension
 public import TauCeti.Algebra.Lie.BaseChange.Hom
+public import TauCeti.RingTheory.Derivation.Basic
 
 /-!
 # The Lie algebra of a group acts on charts of its homogeneous spaces
@@ -60,6 +61,11 @@ the free-field realization of affine Kac–Moody algebras.
   decomposition of `Ad g x`.
 * `LieSubalgebra.IsHomogeneousChart.vectorField_eq_and_correction_eq`: its uniqueness.
 * `LieSubalgebra.IsHomogeneousChart.correction_lie`: the cocycle identity.
+* `LieSubalgebra.IsHomogeneousChart.mapValue`: charts can be changed by an isomorphism of coordinate
+  rings, which conjugates the vector fields.
+* `LieSubalgebra.IsHomogeneousChart.apply_vectorField_eq_zero_of_mem` and
+  `LieSubalgebra.IsHomogeneousChart.rTensor_correction_of_mem`: at a point where the chart is the
+  identity of `G`, the vector field of `x ∈ 𝔭` vanishes and its correction is `x`.
 
 ## References
 
@@ -246,6 +252,123 @@ theorem toSemiDirectSum_left (x : 𝔤) : (hg.toSemiDirectSum x).left = hg.corre
 @[simp]
 theorem toSemiDirectSum_right (x : 𝔤) : (hg.toSemiDirectSum x).right = hg.vectorField x :=
   (rfl)
+
+/-! ### Change of coordinates -/
+
+section MapValue
+
+variable {C : Type*} [CommRing C] [Algebra R C] (e : B ≃ₐ[R] C)
+
+private theorem homogeneousChartMap_mapValue (D : Derivation R B B) (β : B ⊗[R] 𝔭) :
+    homogeneousChartMap 𝔭 (AlgHom.mapValue (e : B →ₐ[R] C) g)
+        (D.conjAlgEquiv e, (e : B →ₐ[R] C).toLinearMap.rTensor 𝔭 β) =
+      (e : B →ₐ[R] C).toLinearMap.rTensor 𝔤 (homogeneousChartMap 𝔭 g (D, β)) := by
+  rw [homogeneousChartMap_apply, homogeneousChartMap_apply, map_add,
+    rTensor_scalarExtensionLogDeriv D (e : B →ₐ[R] C) (D.conjAlgEquiv e) (by simp)]
+  congr 1
+  induction β with
+  | add β γ hβ hγ => simp only [map_add, hβ, hγ]
+  | tmul b x => simp
+
+include hg in
+/-- **Charts can be changed by an isomorphism of coordinate rings.** -/
+theorem mapValue : IsHomogeneousChart 𝔭 (AlgHom.mapValue (e : B →ₐ[R] C) g) := by
+  have hr (M : Type _) [AddCommGroup M] [Module R M] :
+      Function.Bijective ((e : B →ₐ[R] C).toLinearMap.rTensor M) :=
+    (e.toLinearEquiv.rTensor M).bijective
+  have h : Function.Bijective (Prod.map (fun D : Derivation R B B ↦ D.conjAlgEquiv e)
+      ((e : B →ₐ[R] C).toLinearMap.rTensor 𝔭)) :=
+    .prodMap (conjAlgEquiv_bijective e) (hr 𝔭)
+  refine (Function.Bijective.of_comp_iff _ h).mp ?_
+  convert (hr 𝔤).comp hg using 1
+  exact funext fun z ↦ homogeneousChartMap_mapValue e z.1 z.2
+
+private theorem vectorField_mapValue_and_correction_mapValue (x : 𝔤) :
+    (hg.mapValue e).vectorField x = (hg.vectorField x).conjAlgEquiv e ∧
+      (hg.mapValue e).correction x =
+        (e : B →ₐ[R] C).toLinearMap.rTensor 𝔭 (hg.correction x) := by
+  refine (hg.mapValue e).vectorField_eq_and_correction_eq ?_
+  have h := homogeneousChartMap_mapValue (g := g) e (hg.vectorField x) (hg.correction x)
+  rw [homogeneousChartMap_apply, homogeneousChartMap_apply,
+    hg.scalarExtensionLogDeriv_vectorField_add_correction, rTensor_adjointLieAut] at h
+  simpa using h
+
+/-- The vector fields of a chart in other coordinates. -/
+@[simp]
+theorem vectorField_mapValue (x : 𝔤) :
+    (hg.mapValue e).vectorField x = (hg.vectorField x).conjAlgEquiv e :=
+  (hg.vectorField_mapValue_and_correction_mapValue e x).1
+
+/-- The correction of a chart in other coordinates. -/
+@[simp]
+theorem correction_mapValue (x : 𝔤) :
+    (hg.mapValue e).correction x = (e : B →ₐ[R] C).toLinearMap.rTensor 𝔭 (hg.correction x) :=
+  (hg.vectorField_mapValue_and_correction_mapValue e x).2
+
+end MapValue
+
+/-! ### The base point -/
+
+section BasePoint
+
+variable {ε : B →ₐ[R] R}
+
+/-- The value at a base point of a `B`-linear map depends only on the value of its argument. Values
+in a `B`-module `N` are taken by a map `χ` which is semilinear over the evaluation `ε`. -/
+private theorem apply_linearMap_eq {M N P : Type*} [AddCommGroup M] [Module R M] [AddCommGroup N]
+    [Module R N] [Module B N] [AddCommGroup P] [Module R P] {χ : N →ₗ[R] P}
+    (hχ : ∀ (b : B) (n : N), χ (b • n) = ε b • χ n) (f : B ⊗[R] M →ₗ[B] N) {u : B ⊗[R] M} {m : M}
+    (h : ε.toLinearMap.rTensor M u = 1 ⊗ₜ m) : χ (f u) = χ (f (1 ⊗ₜ m)) := by
+  let k : M →+ P := (χ : N →+ P).comp ((f : B ⊗[R] M →+ N).comp (TensorProduct.mk R B M 1 : M →+ _))
+  have hk (n : M) : k n = χ (f (1 ⊗ₜ n)) := rfl
+  have key (v : B ⊗[R] M) :
+      χ (f v) = k (TensorProduct.lid R M (ε.toLinearMap.rTensor M v)) := by
+    induction v with
+    | add v w hv hw => simp only [map_add, hv, hw]
+    | tmul b n =>
+      have hb : b ⊗ₜ[R] n = b • (1 : B) ⊗ₜ[R] n := by simp [TensorProduct.smul_tmul']
+      have hr : (1 : B) ⊗ₜ[R] (ε b • n) = algebraMap R B (ε b) • (1 : B) ⊗ₜ[R] n := by
+        rw [TensorProduct.tmul_smul, algebraMap_smul]
+      rw [hb, _root_.map_smul, hχ, ← hb, LinearMap.rTensor_tmul, TensorProduct.lid_tmul,
+        AlgHom.toLinearMap_apply, hk, hr, _root_.map_smul, hχ, AlgHom.commutes,
+        Algebra.algebraMap_self, RingHom.id_apply]
+  rw [key, h, TensorProduct.lid_tmul, one_smul, hk]
+
+/-- The value at the base point of `Ad g x`, when `g` is the identity there. -/
+private theorem rTensor_adjointLieAut_of_mapValue_eq_one (hε : AlgHom.mapValue ε g = 1) (x : 𝔤) :
+    ε.toLinearMap.rTensor 𝔤 (adjointLieAut R H B g (1 ⊗ₜ x)) = 1 ⊗ₜ x := by
+  rw [rTensor_adjointLieAut, hε, map_one]
+  simp
+
+private theorem linearEquiv_symm_one_tmul {x : 𝔤} (hx : x ∈ 𝔭) :
+    hg.linearEquiv.symm (1 ⊗ₜ x) = (0, 1 ⊗ₜ ⟨x, hx⟩) := by
+  rw [LinearEquiv.symm_apply_eq, linearEquiv_apply, homogeneousChartMap_apply]
+  simp
+
+/-- **The elements of `𝔭` fix the base point**: if the chart is the identity of `G` at the point
+`ε`, then the vector fields of the elements of `𝔭` vanish at `ε`. -/
+theorem apply_vectorField_eq_zero_of_mem (hε : AlgHom.mapValue ε g = 1) {x : 𝔤} (hx : x ∈ 𝔭)
+    (b : B) : ε (hg.vectorField x b) = 0 := by
+  let χ : Derivation R B B × (B ⊗[R] 𝔭) →ₗ[R] R :=
+    { toFun z := ε (z.1 b), map_add' y z := by simp, map_smul' r z := by simp }
+  have h := apply_linearMap_eq (χ := χ) (fun c z ↦ by simp [χ]) hg.linearEquiv.symm.toLinearMap
+    (rTensor_adjointLieAut_of_mapValue_eq_one hε x)
+  simpa [χ, hg.linearEquiv_symm_one_tmul hx] using h
+
+/-- **The correction of an element of `𝔭` at the base point** is the element itself: if the chart is
+the identity of `G` at the point `ε`, then `c(x)` has the value `x` at `ε` for `x ∈ 𝔭`. -/
+theorem rTensor_correction_of_mem (hε : AlgHom.mapValue ε g = 1) {x : 𝔤} (hx : x ∈ 𝔭) :
+    ε.toLinearMap.rTensor 𝔭 (hg.correction x) = 1 ⊗ₜ ⟨x, hx⟩ := by
+  have h := apply_linearMap_eq
+    (χ := ε.toLinearMap.rTensor 𝔭 ∘ₗ LinearMap.snd R (Derivation R B B) (B ⊗[R] 𝔭))
+    (fun c ⟨D, β⟩ ↦ by
+      induction β with
+      | add β γ _ _ => simp_all [smul_add]
+      | tmul b y => simp [TensorProduct.smul_tmul'])
+    hg.linearEquiv.symm.toLinearMap (rTensor_adjointLieAut_of_mapValue_eq_one hε x)
+  simpa [hg.linearEquiv_symm_one_tmul hx] using h
+
+end BasePoint
 
 end IsHomogeneousChart
 
