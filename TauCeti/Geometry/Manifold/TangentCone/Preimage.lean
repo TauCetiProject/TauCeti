@@ -57,8 +57,8 @@ namespace TauCeti
 variable {𝕜 E E' M M' : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [FiniteDimensional 𝕜 E] [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [FiniteDimensional 𝕜 E']
   [TopologicalSpace M] [ChartedSpace E M] [TopologicalSpace M'] [ChartedSpace E' M']
-  {n : ℕ∞ω} [IsManifold 𝓘(𝕜, E) n M] [IsManifold 𝓘(𝕜, E') n M'] {F : M → M'} {s : Set M}
-  {t : Set M'} {y : M} {ψ : OpenPartialHomeomorph M' E'} {L' : Submodule 𝕜 E'}
+  {n : ℕ∞ω} [IsManifold 𝓘(𝕜, E) n M] {F : M → M'} {s : Set M} {t : Set M'}
+  {y : M} {ψ : OpenPartialHomeomorph M' E'} {L' : Submodule 𝕜 E'}
 
 omit [FiniteDimensional 𝕜 E] in
 /-- **The cut is transverse.** Let `ψ` be a slice chart of `t` at `x ∈ t` and `P` a surjection
