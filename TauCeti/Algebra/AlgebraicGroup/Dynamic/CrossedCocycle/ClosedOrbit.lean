@@ -23,10 +23,10 @@ values in `G`. The main example is the scheme of `L`-parameters. There `G` is th
 reductive group over a local field, and `Γ` is a finitely generated group that replaces the Weil
 group.
 
-This file proves that a semisimple crossed cocycle has a closed orbit, if a torus of `G` has a
-Cartan decomposition over valuation rings (`BialgHom.HasCartanDecomposition`). More generally, the
-torus can be a diagonalizable group with a finitely generated character group. The general linear
-group has this property (`TauCeti.GeneralLinear.hasCartanDecomposition_diagonalTorusCoordinateMap`).
+This file proves that a semisimple crossed cocycle has a closed orbit, if a homomorphism `D(X) → G`
+from a diagonalizable group has a Cartan decomposition over valuation rings
+(`BialgHom.HasCartanDecomposition`). An example is the diagonal torus of the general linear group
+(`TauCeti.GeneralLinear.hasCartanDecomposition_diagonalTorusCoordinateMap`).
 
 ## Outline of the proof
 
@@ -42,6 +42,12 @@ transform of `c` by a point of the dynamic unipotent subgroup `U(λ)`.
 The converse needs more than the existence of an element that moves `c` to its limit: this element
 must be in `U(λ)`.
 
+If `Γ` is not finitely generated, for example if it is the Weil group, then the theorem applies to
+the restrictions of `c` to finitely generated groups. A finite subset of `Γ` determines if `c` is
+semisimple (`TauCeti.CrossedCocycle.exists_finset_forall_isSemisimple_comap_iff`), so the
+restriction to a sufficiently large finitely generated subgroup is also semisimple. Hence each tuple
+in `Γ` is a part of a tuple `δ` such that the tuple of the values of `c` at `δ` has a closed orbit.
+
 ## Main results
 
 * `TauCeti.CrossedCocycle.hasClosedGaugeOrbit_iff_forall_isCocharacterLimit`: a gauge orbit is
@@ -50,6 +56,9 @@ must be in `U(λ)`.
   orbit contains its limits, without a Cartan decomposition.
 * `TauCeti.CrossedCocycle.IsSemisimple.hasClosedGaugeOrbit`: semisimple crossed cocycles have closed
   gauge orbits.
+* `TauCeti.CrossedCocycle.IsSemisimple.exists_hasClosedGaugeOrbit_and_determinesStabilizer`: for a
+  semisimple crossed cocycle of an arbitrary group, a tuple of its values has a closed orbit and
+  determines its stabilizer.
 
 ## References
 
@@ -96,14 +105,14 @@ theorem IsCocharacterLimit.exists_smul_eq_of_hasClosedGaugeOrbit {Γ : Type w} [
       (hl.exists_pointAct_eq_of_isClosed_orbit hx h)
   exact ⟨g, hg⟩
 
-variable {X : Type x} [CommGroup X] [Group.FG X]
+variable {X : Type x} [CommGroup X]
   {π : H →ₐc[k] MonoidAlgebra k X} {Γ : Type w} [Group Γ] [Group.FG Γ]
 
 /-- **Closed gauge orbits and limits.** Let `G = Spec H` be of finite type over an algebraically
-closed field, let `D(X) → G` have a Cartan decomposition, where the character group `X` is finitely
-generated, for example the diagonal torus of `GLₙ`, and let `Γ` be a finitely generated group. The
-gauge orbit of a crossed cocycle of `Γ` with values in `G` is closed if and only if it contains each
-limit of the crossed cocycle along a cocharacter of `G`. -/
+closed field, let `D(X) → G` have a Cartan decomposition, for example the diagonal torus of `GLₙ`,
+and let `Γ` be a finitely generated group. The gauge orbit of a crossed cocycle of `Γ` with values
+in `G` is closed if and only if it contains each limit of the crossed cocycle along a cocharacter of
+`G`. -/
 theorem hasClosedGaugeOrbit_iff_forall_isCocharacterLimit (hπ : π.HasCartanDecomposition)
     {Q : Type v} [Monoid Q] {ρ : Q →* Aut H} {η : Γ →* Q}
     {c : CrossedCocycle ((pointsAction ρ k).comp η)} :
@@ -130,9 +139,9 @@ theorem hasClosedGaugeOrbit_iff_forall_isCocharacterLimit (hπ : π.HasCartanDec
   exact ⟨g, hg⟩
 
 /-- **Semisimple crossed cocycles have closed gauge orbits.** Here `G = Spec H` is of finite type
-over an algebraically closed field and `D(X) → G` has a Cartan decomposition, where the character
-group `X` is finitely generated, for example the diagonal torus of `GLₙ`. The group `Γ` is finitely
-generated, and it acts on `G` through a finite group. -/
+over an algebraically closed field and `D(X) → G` has a Cartan decomposition, for example the
+diagonal torus of `GLₙ`. The group `Γ` is finitely generated, and it acts on `G` through a finite
+group. -/
 theorem IsSemisimple.hasClosedGaugeOrbit (hπ : π.HasCartanDecomposition)
     {Q : Type u} [Group Q] [Finite Q] {ρ : Q →* Aut H} {η : Γ →* Q}
     {c : CrossedCocycle ((pointsAction ρ k).comp η)} (hc : c.IsSemisimple) :
@@ -140,5 +149,30 @@ theorem IsSemisimple.hasClosedGaugeOrbit (hπ : π.HasCartanDecomposition)
   (hasClosedGaugeOrbit_iff_forall_isCocharacterLimit hπ).mpr fun l d hd ↦
     let ⟨u, _, hu⟩ := isSemisimple_iff_exists_smul_eq.mp hc l d hd
     ⟨u, hu⟩
+
+/-- **The closed orbit of a tuple of values.** Let `c` be a semisimple crossed cocycle of an
+arbitrary group `Γ` with values in `G = Spec H`, where `G` and `D(X) → G` are as in
+`TauCeti.CrossedCocycle.IsSemisimple.hasClosedGaugeOrbit`. Then there is a tuple `δ` in `Γ` that
+determines the stabilizer of `c`, and such that the tuple of the values of `c` at `δ` has a closed
+orbit. -/
+theorem IsSemisimple.exists_hasClosedGaugeOrbit_and_determinesStabilizer
+    (hπ : π.HasCartanDecomposition) {Γ : Type w} [Group Γ] {Q : Type u} [Group Q] [Finite Q]
+    {ρ : Q →* Aut H} {η : Γ →* Q} {c : CrossedCocycle ((pointsAction ρ k).comp η)}
+    (hc : c.IsSemisimple) :
+    ∃ (n : ℕ) (δ : Fin n → Γ),
+      HasClosedGaugeOrbit 𝐏[k, H] (fun R ↦ pointsAction ρ R) natural[ρ] (𝟙 _)
+        (θ := η.comp (FreeGroup.lift δ)) (c.comap (FreeGroup.lift δ)) ∧
+      DeterminesStabilizer 𝐏[k, H] (fun R ↦ (pointsAction ρ R).comp η)
+        (fun _ _ f γ x ↦ mapValue_pointsAction ρ (CommAlgCat.Hom.hom f) (η γ) x) c
+        (Set.range δ) := by
+  have : IsNoetherianRing H := Algebra.FiniteType.isNoetherianRing k H
+  obtain ⟨S, hS⟩ := c.exists_finset_forall_isSemisimple_comap_iff
+  -- Each tuple `δ` becomes a tuple with a closed orbit when the elements of `S` are appended.
+  refine crossedCocycleFunctor.exists_hasClosedGaugeOrbit_and_determinesStabilizer
+    (φ := fun R ↦ pointsAction ρ R) (hφ := natural[ρ]) c fun n δ ↦
+      ⟨n + S.card, Fin.append δ fun i ↦ S.equivFin.symm i, Fin.castAdd _,
+        funext fun i ↦ Fin.append_left _ _ i, ?_⟩
+  refine IsSemisimple.hasClosedGaugeOrbit hπ ((hS _ fun γ hγ ↦ ?_).mpr hc)
+  exact ⟨.of (Fin.natAdd n (S.equivFin ⟨γ, hγ⟩)), by simp⟩
 
 end TauCeti.CrossedCocycle

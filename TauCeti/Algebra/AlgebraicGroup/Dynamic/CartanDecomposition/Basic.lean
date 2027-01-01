@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Finiteness
 public import Mathlib.RingTheory.Bialgebra.MonoidAlgebra
+public import Mathlib.RingTheory.FiniteType
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.QuotientGroup
 
 /-!
 # Cartan decompositions over valuation rings
@@ -21,11 +24,12 @@ ring of a field `K`, and an algebra over `k`. The Cartan decomposition says that
 `V`.
 
 The Hilbert–Mumford criterion is for an action of a group `G` of finite type on an affine scheme of
-finite type over an algebraically closed field. If `X` is finitely generated, then this property is
-the only other condition on `G`: the criterion does not ask that `G` is reductive. There a point of
-`G(K)` describes a specialization in an orbit, and the decomposition replaces this point by a point
-of the torus. The valuation rings are arbitrary, so the property covers also the valuations of rank
-more than one.
+finite type over an algebraically closed field. This property is the only other condition on `G`:
+the criterion does not ask that `G` is reductive. There a point of `G(K)` describes a specialization
+in an orbit, and the decomposition replaces this point by a point of `D(X)`. The proof uses that `X`
+is finitely generated, and one can always arrange this
+(`BialgHom.HasCartanDecomposition.exists_subgroup_fg`). The valuation rings are arbitrary, so the
+property covers also the valuations of rank more than one.
 
 ## Main definitions
 
@@ -35,6 +39,11 @@ more than one.
 ## Main results
 
 * `BialgHom.hasCartanDecomposition_id`: a diagonalizable group has a Cartan decomposition.
+* `BialgHom.HasCartanDecomposition.comp`: the image of a Cartan decomposition under a homomorphism
+  that is surjective on points with values in fields. The case of an isomorphism is
+  `BialgHom.HasCartanDecomposition.comp_bialgEquiv`.
+* `BialgHom.HasCartanDecomposition.exists_subgroup_fg`: if `G` is of finite type, then the character
+  group in a Cartan decomposition can be replaced by a finitely generated subgroup.
 
 ## References
 
@@ -85,6 +94,41 @@ theorem hasCartanDecomposition_of_surjective (h : ∀ (K : Type v) [Field K] [Al
   fun K _ _ _ _ _ g ↦ by
     obtain ⟨d, rfl⟩ := h K g
     exact ⟨1, 1, d, by rw [map_one, one_mul, mul_one]⟩
+
+/-- Let `D(X) → G` have a Cartan decomposition, and let `f` present a homomorphism `G → G'` that is
+surjective on points with values in fields, for example an isomorphism. Then the composition
+`D(X) → G'` has a Cartan decomposition. -/
+theorem HasCartanDecomposition.comp (hπ : π.HasCartanDecomposition) {H' : Type v}
+    [CommSemiring H'] [Bialgebra k H'] (f : H' →ₐc[k] H)
+    (hf : ∀ (K : Type v) [Field K] [Algebra k K],
+      Function.Surjective (mapDomain f : WithConv (H →ₐ[k] K) → _)) :
+    (π.comp f).HasCartanDecomposition :=
+  fun K _ _ V _ _ g ↦ by
+    obtain ⟨g, rfl⟩ := hf K g
+    obtain ⟨a, b, d, rfl⟩ := hπ K V g
+    exact ⟨mapDomain f a, mapDomain f b, d, by
+      simp only [map_mul, mapDomain_comp, MonoidHom.comp_apply, mapDomain_mapValue_apply]⟩
+
+/-- If `D(X) → G` has a Cartan decomposition, then so has its composition with an isomorphism from
+`G` to `G'`. -/
+theorem HasCartanDecomposition.comp_bialgEquiv (hπ : π.HasCartanDecomposition) {H' : Type v}
+    [CommSemiring H'] [Bialgebra k H'] (e : H' ≃ₐc[k] H) :
+    (π.comp e.toBialgHom).HasCartanDecomposition :=
+  hπ.comp _ fun _ _ _ g ↦ ⟨e.mapDomainMulEquiv.symm g, by
+    rw [← BialgEquiv.mapDomainMulEquiv_apply, MulEquiv.apply_symm_apply]⟩
+
+/-- **The character group can be finitely generated.** Let `G` be of finite type and let `D(X) → G`
+have a Cartan decomposition. Then `D(X) → G` factors through the quotient `D(Y)` of `D(X)` for a
+finitely generated subgroup `Y` of `X`, and `D(Y) → G` has a Cartan decomposition. -/
+theorem HasCartanDecomposition.exists_subgroup_fg [Algebra.FiniteType k H]
+    (hπ : π.HasCartanDecomposition) :
+    ∃ (Y : Subgroup X) (π' : H →ₐc[k] MonoidAlgebra k Y), Group.FG Y ∧
+      (MonoidAlgebra.mapDomainBialgHom k Y.subtype).comp π' = π ∧ π'.HasCartanDecomposition := by
+  obtain ⟨Y, hY, π', rfl⟩ := π.exists_fg_mapDomainBialgHom_comp_eq
+  refine ⟨Y, π', (Group.fg_iff_subgroup_fg Y).mpr hY, rfl, fun K _ _ V _ _ g ↦ ?_⟩
+  obtain ⟨a, b, d, rfl⟩ := hπ K V g
+  exact ⟨a, b, mapDomain (MonoidAlgebra.mapDomainBialgHom k Y.subtype) d, by
+    rw [mapDomain_comp, MonoidHom.comp_apply]⟩
 
 /-- A diagonalizable group has a Cartan decomposition for itself. -/
 theorem hasCartanDecomposition_id {k : Type u} [CommSemiring k] :
