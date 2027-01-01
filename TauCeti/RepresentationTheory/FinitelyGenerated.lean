@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.LinearAlgebra.DirectSum.Finite
 public import Mathlib.Order.RelSeries
+public import Mathlib.RepresentationTheory.Coinvariants
 public import Mathlib.RepresentationTheory.Intertwining
 public import Mathlib.RepresentationTheory.Stabilizer
 public import TauCeti.RepresentationTheory.Intertwining.DirectSum
@@ -58,6 +59,8 @@ for any subgroups `U_i` fixing `v_i`.
   along `f : H →* G` if `G = f(H) C` and each vector has finitely many translates by `C`.
 * `Representation.finite_asModule_of_isSimpleOrder`: an irreducible representation is finitely
   generated.
+* `Representation.finite_asModule_toCoinvariants_comp`: if `P = φ(M) N`, the coinvariants `V_N` of a
+  finitely generated representation `V` of `P` are finitely generated over `M`.
 * `Representation.finite_asModule_of_finite_asModule_comp`: finite generation ascends from the
   restriction along any `f : H →* G`.
 * `Representation.finite_asModule_comp_subtype_iff`,
@@ -178,6 +181,25 @@ theorem finite_asModule_comp_of_finite_image {H : Type*} [Monoid H] (f : H →* 
   refine ρ.finite_asModule_comp_of_forall_exists_finite f fun v ↦ ⟨_, hfin v, fun g ↦ ?_⟩
   obtain ⟨h, c, hc, rfl⟩ := hC g
   exact ⟨h, _, ⟨c, hc, rfl⟩, by rw [map_mul, mul_apply_eq_comp]⟩
+
+/-- **The coinvariants of a finitely generated representation are finitely generated.** If
+`P = φ(M) N` and the representation `V` of `P` is finitely generated over `A[P]`, then `V_N` is
+finitely generated over `A[M]`, by the classes of generators of `V`. -/
+theorem finite_asModule_toCoinvariants_comp {A P M V : Type*} [CommRing A] [Group P]
+    [Group M] [AddCommGroup V] [Module A V]
+    (ρ : Representation A P V) [Module.Finite A[P] ρ.asModule] {N : Subgroup P} [N.Normal]
+    {φ : M →* P} (hφ : φ.range ⊔ N = ⊤) :
+    Module.Finite A[M] (asModule ((ρ.toCoinvariants N).comp φ)) := by
+  have : Module.Finite A[P] (ρ.toCoinvariants N).asModule :=
+    finite_asModule_of_surjective (ρ.toCoinvariantsMkQ N) (Coinvariants.mk_surjective _)
+  -- `N` acts trivially on `V_N`, so each vector has a single translate by `N`.
+  refine (ρ.toCoinvariants N).finite_asModule_comp_of_finite_image φ
+    (C := (N : Set P)) (fun p ↦ ?_) fun x ↦ (Set.finite_singleton x).subset ?_
+  · obtain ⟨_, ⟨m, rfl⟩, n, hn, h⟩ := Subgroup.mem_sup_of_normal_right.1 (hφ ▸ Subgroup.mem_top p)
+    exact ⟨m, n, hn, h⟩
+  · rintro _ ⟨n, hn, rfl⟩
+    simpa only [Set.mem_singleton_iff, MonoidHom.comp_apply, Subgroup.subtype_apply] using
+      isTrivial_apply ((ρ.toCoinvariants N).comp N.subtype) ⟨n, hn⟩ x
 
 variable (ρ) in
 /-- **Finite generation ascends along a homomorphism.** If the restriction of `ρ` along

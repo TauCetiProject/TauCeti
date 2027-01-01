@@ -148,13 +148,7 @@ theorem blockEmbedding_diagGL_mul (h : m + j ≤ n) (t : Fin m → Rˣ)
     blockEmbedding h (GeneralLinearGroup.diagonal t * k) x =
       GeneralLinearGroup.diagonal (fun i : Fin n ↦ if hi : (i : ℕ) < m then t ⟨i, hi⟩ else 1) *
         blockEmbedding h k x := by
-  rw [← stabilizeGL_mul_blockEmbedding]
-  congr 1
-  ext a b
-  rw [coe_stabilizeGL_apply, GeneralLinearGroup.coe_diagonal_apply]
-  rcases eq_or_ne a b with rfl | hab
-  · by_cases ha : (a : ℕ) < m <;> simp [ha]
-  · simp [hab, Fin.val_ne_of_ne hab]
+  rw [← stabilizeGL_mul_blockEmbedding, stabilizeGL_diagonal]
 
 @[simp]
 theorem det_blockEmbedding {R : Type*} [CommRing R] (h : m + j ≤ n) (g : GL (Fin m) R)

@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Exponents
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SubspaceOrbit
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 
@@ -53,6 +54,8 @@ orbit-stabilizer theorem is the number of `(n - j)`-dimensional subspaces of `k�
 
 ## Main results
 
+* `HeckeRing.GLn.minusculeDiag_mul_diagonal_zpow`: multiplication by `η_j` adds `1` to the first
+  `j` exponents of `diag(π ^ e)`.
 * `HeckeRing.GLn.map_mem_conjAct_minusculeDiag_iff`: the integral points of `η_j GL_n(R) η_j⁻¹`.
 * `HeckeRing.GLn.relIndex_conjAct_minusculeDiag`: `[K : K ∩ η_j K η_j⁻¹]` is the index of the
   stabilizer of `S_j` in `GL_n(k)`.
@@ -133,6 +136,32 @@ theorem minusculeDiag_mul (π π' : Kˣ) (n j : ℕ) :
   congr 1
   funext i
   by_cases h : (i : ℕ) < j <;> simp [h]
+
+/-- The matrices `diag(π^{(i)}, 1^{(n - i)})` and `diag(π'^{(j)}, 1^{(n - j)})` commute. -/
+theorem commute_minusculeDiag (π π' : Kˣ) (n i j : ℕ) :
+    Commute (minusculeDiag π n i) (minusculeDiag π' n j) := by
+  rw [minusculeDiag, minusculeDiag]
+  exact (Commute.all _ _).map _
+
+/-- Multiplying `diag(π ^ e)` by `diag(π^{(j)}, 1^{(n - j)})` adds `1` to the first `j`
+exponents. -/
+theorem minusculeDiag_mul_diagonal_zpow (π : Kˣ) {n : ℕ} (j : ℕ) (e : Fin n → ℤ) :
+    minusculeDiag π n j * GeneralLinearGroup.diagonal (fun i ↦ π ^ e i) =
+      GeneralLinearGroup.diagonal fun i ↦ π ^ (e i + if (i : ℕ) < j then 1 else 0) := by
+  rw [minusculeDiag, ← map_mul]
+  congr 1
+  ext i
+  by_cases h : (i : ℕ) < j <;> simp [h, zpow_add_one₀, mul_comm]
+
+/-- Stabilization carries `diag(π^{(j)}, 1^{(m - j)})` to `diag(π^{(j)}, 1^{(n - j)})` for
+`j ≤ m ≤ n`. -/
+@[simp]
+theorem stabilizeGL_minusculeDiag (π : Kˣ) {m n j : ℕ} (h : m ≤ n) (hj : j ≤ m) :
+    stabilizeGL K h (minusculeDiag π m j) = minusculeDiag π n j := by
+  rw [minusculeDiag, minusculeDiag, stabilizeGL_diagonal]
+  congr 1
+  ext i
+  split_ifs <;> first | rfl | lia
 
 /-- A ring homomorphism `f` carries `diag(π^{(j)}, 1^{(n - j)})` to
 `diag(f(π)^{(j)}, 1^{(n - j)})`. -/

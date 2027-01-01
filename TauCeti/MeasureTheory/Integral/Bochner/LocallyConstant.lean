@@ -12,6 +12,7 @@ public import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import TauCeti.MeasureTheory.Integral.Bochner.SimpleFunc
 public import TauCeti.Topology.LocallyConstant.CompactSupport.Filtration
 import Mathlib.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.Topology.LocallyConstant.Compact
 import TauCeti.Topology.Spectral.Prespectral
 
 /-!
@@ -35,6 +36,9 @@ constant function on a compact space) on a measurable space with `[OpensMeasurab
 * A linear map that is constant on a locally constant family over a compact space with a
   probability measure takes the same value on its pointwise mean
   (`IsLocallyConstant.map_integral_apply_eq`).
+* A locally constant map to a vector space without a topology has an integral over a compact set, a
+  vector that is characterized by its images under linear maps to Banach spaces
+  (`IsLocallyConstant.exists_forall_setIntegral_apply_eq`).
 * For an arbitrary measure `μ`, the integral of a locally constant function on a compact space
   taking values almost everywhere in an `R`-submodule lies in that submodule
   (`IsLocallyConstant.integral_mem`), via `MeasureTheory.integral_mem_of_finite_range`.
@@ -162,6 +166,38 @@ theorem map_integral_apply_eq {Z F : Type*} [CompactSpace X] [IsProbabilityMeasu
     h_diff ▸ (hf.comp (· - f x₀)).integral_apply_mem (.of_forall fun x ↦ by simp [hv])
   rw [← sub_add_cancel (fun z ↦ ∫ x, f x z ∂μ) (f x₀), map_add, LinearMap.mem_ker.1 h_ker,
     zero_add, hv]
+
+omit [NormedAddCommGroup E] [NormedSpace ℝ E] in
+/-- **Integrals of linear functions of a locally constant map.** A locally constant map `φ` to a
+real vector space takes finitely many values on a compact set `D`, so there is a vector `v`, the
+integral of `φ` over `D`, with `∫ x in D, L (φ x) = L v` for every linear map `L` to a Banach space.
+No topology on the vector space is needed. -/
+theorem exists_forall_setIntegral_apply_eq {V : Type*} [AddCommGroup V] [Module ℝ V] {φ : X → V}
+    (hφ : IsLocallyConstant φ) {D : Set X} (hD : IsCompact D) (μ : Measure X)
+    [IsFiniteMeasureOnCompacts μ] :
+    ∃ v : V, ∀ {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+      (L : V →ₗ[ℝ] E), ∫ x in D, L (φ x) ∂μ = L v := by
+  classical
+  have : IsFiniteMeasure (μ.restrict D) := ⟨by simpa using hD.measure_lt_top⟩
+  have hfin := hφ.finite_image_of_isCompact hD
+  -- The simple function that agrees with `φ` where the value of `φ` is attained on `D`.
+  let c (w : V) : V := if w ∈ φ '' D then w else 0
+  let S : SimpleFunc X V := .mk (c ∘ φ) (fun w ↦ ((hφ.comp c).isOpen_fiber w).measurableSet) <|
+    (hfin.insert 0).subset <| range_subset_iff.2 fun x ↦ by
+      simp only [Function.comp_apply, c]
+      split_ifs with h
+      · exact mem_insert_of_mem _ h
+      · exact mem_insert _ _
+  have hSφ (x : X) : S x = c (φ x) := congrFun (SimpleFunc.coe_mk (c ∘ φ) _ _) x
+  have hS : ∀ᵐ x ∂μ.restrict D, S x = φ x := by
+    have hm : MeasurableSet {x | S x = φ x} := by
+      simpa only [hSφ, preimage_ofPred_eq] using (hφ {w | c w = w}).measurableSet
+    refine (ae_restrict_iff hm).2 (.of_forall fun x hx ↦ ?_)
+    rw [hSφ]
+    exact ite_eq_left (mem_image_of_mem φ hx)
+  refine ⟨∑ b ∈ S.range, (μ.restrict D).real (S ⁻¹' {b}) • b, fun {E} _ _ _ L ↦ ?_⟩
+  rw [integral_congr_ae (hS.mono fun x hx ↦ congrArg L hx.symm), S.integral_comp_eq_sum L, map_sum]
+  simp only [map_smul]
 
 end IsLocallyConstant
 

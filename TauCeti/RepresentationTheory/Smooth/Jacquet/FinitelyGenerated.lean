@@ -55,16 +55,8 @@ theorem finite_asModule_jacquetFunctor {P : Type v} [Group P] [TopologicalSpace 
     (hφ : (φ : M →* P).range ⊔ N = ⊤) (V : SmoothRep.{w} A P)
     [Module.Finite A[P] V.obj.ρ.asModule] :
     Module.Finite A[M] ((jacquetFunctor A N φ).obj V).obj.ρ.asModule := by
-  have : Module.Finite A[P] (V.obj.ρ.toCoinvariants N).asModule :=
-    finite_asModule_of_surjective (V.obj.ρ.toCoinvariantsMkQ N) (Coinvariants.mk_surjective _)
   rw [jacquetFunctor_obj_obj_ρ]
-  -- `N` acts trivially on `V_N`, so each vector has a single translate by `N`.
-  refine (V.obj.ρ.toCoinvariants N).finite_asModule_comp_of_finite_image (φ : M →* P)
-    (C := (N : Set P)) (fun p ↦ ?_) fun x ↦ (Set.finite_singleton x).subset ?_
-  · obtain ⟨_, ⟨m, rfl⟩, n, hn, h⟩ := Subgroup.mem_sup_of_normal_right.1 (hφ ▸ Subgroup.mem_top p)
-    exact ⟨m, n, hn, h⟩
-  · rintro _ ⟨n, hn, rfl⟩
-    exact isTrivial_apply ((V.obj.ρ.toCoinvariants N).comp N.subtype) ⟨n, hn⟩ x
+  exact finite_asModule_toCoinvariants_comp V.obj.ρ hφ
 
 /-- **Jacquet modules preserve finite generation.** Let `P` be a subgroup of `G` with `G = P C` for
 a compact set `C`, and let `P = φ(M) N`. If the smooth representation `V` of `G` is finitely
