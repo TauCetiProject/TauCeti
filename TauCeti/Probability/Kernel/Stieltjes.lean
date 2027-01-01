@@ -24,6 +24,8 @@ file bundles `ω ↦ dX(ω)` as a kernel from `Ω` to `R`.
   monotone and right-continuous (`TauCeti.measurable_stieltjesMeasureOfMono`), for instance for an
   adapted increasing process. The definition of the kernel does not need this compactness.
 * `TauCeti.stieltjesKernelOfMono_apply`: its values.
+* `TauCeti.stieltjesKernelOfMono_sub_const`: it does not change when a random variable constant in
+  time is subtracted from `X`.
 * `TauCeti.isSFiniteKernel_stieltjesKernelOfMono`: it is always s-finite, so it can be composed with
   an s-finite measure on `Ω`. The masses of the measures `dX(ω)` may be infinite.
 
@@ -69,6 +71,20 @@ theorem stieltjesKernelOfMono_apply (hX : Measurable fun ω ↦ stieltjesMeasure
 theorem stieltjesKernelOfMono_of_not_measurable
     (hX : ¬ Measurable fun ω ↦ stieltjesMeasureOfMono (X · ω)) : stieltjesKernelOfMono X = 0 := by
   rw [stieltjesKernelOfMono, dite_eq_right hX]
+
+/-- Subtracting from `X` a process constant in time does not change the kernel of the Stieltjes
+measures of the paths. The random variable `c` need not be measurable. -/
+@[simp]
+theorem stieltjesKernelOfMono_sub_const (X : R → Ω → ℝ) (c : Ω → ℝ) :
+    stieltjesKernelOfMono (fun t ω ↦ X t ω - c ω) = stieltjesKernelOfMono X := by
+  have h : (fun ω ↦ stieltjesMeasureOfMono fun t ↦ X t ω - c ω)
+      = fun ω ↦ stieltjesMeasureOfMono (X · ω) := by
+    simp only [stieltjesMeasureOfMono_sub_const]
+  by_cases hX : Measurable fun ω ↦ stieltjesMeasureOfMono (X · ω)
+  · ext1 ω
+    rw [stieltjesKernelOfMono_apply hX, stieltjesKernelOfMono_apply (h ▸ hX), congrFun h ω]
+  · rw [stieltjesKernelOfMono_of_not_measurable hX,
+      stieltjesKernelOfMono_of_not_measurable (h ▸ hX)]
 
 /-- The kernel of the Stieltjes measures of the paths gives no mass to a bottom element. -/
 @[simp]

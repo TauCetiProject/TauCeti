@@ -12,9 +12,8 @@ public import TauCeti.RingTheory.Valuation.Discrete.LocalizationAtCenter
 public import TauCeti.RingTheory.Valuation.Discrete.TameSymbol.Basic
 public import TauCeti.RingTheory.Valuation.LocalizationAtCenter
 import TauCeti.RingTheory.Ideal.Height
-import TauCeti.RingTheory.Ideal.MinimalPrime.Localization
 import TauCeti.RingTheory.Intersection.PrincipalDivisor
-import TauCeti.RingTheory.OrderOfVanishing
+import TauCeti.RingTheory.OrderOfVanishing.Basic
 import TauCeti.RingTheory.Valuation.Discrete.SteinbergPairing
 import TauCeti.RingTheory.Valuation.Discrete.TameSymbol.SymbolGroup
 
@@ -44,6 +43,8 @@ disjoint one by the Steinberg relation
 
 * `TauCeti.finsum_log_ordFrac_tameSymbol_eq_zero`: the reciprocity law, for any surjective
   valuations `v q : K → ℤᵐ⁰` centred at the primes `q` of height one.
+* `TauCeti.finsum_ord_sub_ord_eq_zero_of_tameUnit_eq_div`: the same with the tame units written as
+  fractions of elements of `A`, without residue fields.
 * `TauCeti.finite_support_log_ordFrac_tameSymbol`: the sum in the reciprocity law is finite.
 * `TauCeti.finsum_log_ordFrac_tameSymbol_fractionRing_eq_zero`: the reciprocity law for the
   valuations of the discrete valuation rings `A_q` on `FractionRing A`.
@@ -84,72 +85,26 @@ private lemma finite_support_toNat_divisorTerm {a : A} (ha : a ≠ 0) (b : A) :
   (finite_setOf_height_eq_one_and_mem_of_ne_zero ha).subset fun q hq ↦
     not_not.1 fun h ↦ hq (by simp [divisorTerm_eq_zero b h])
 
-/-- The intersection number of the divisors of `a` and `b`, as a sum over the primes of height
-one. -/
-private lemma finsum_divisorTerm {a : A} (ha : a ≠ 0) (b : A) :
-    ∑ᶠ q : {q : PrimeSpectrum A // q.asIdeal.height = 1}, divisorTerm a b q.val =
-      ∑ᶠ (p : PrimeSpectrum A) (_ : p.asIdeal ∈ (span {a}).minimalPrimes),
-        Module.length (Localization.AtPrime p.asIdeal) (Localization.AtPrime p.asIdeal ⧸
-          (span {a}).map (algebraMap A (Localization.AtPrime p.asIdeal))) *
-        Ring.ord (A ⧸ p.asIdeal) (Ideal.Quotient.mk p.asIdeal b) := by
-  have h (p : PrimeSpectrum A) : Module.length (Localization.AtPrime p.asIdeal)
-      (Localization.AtPrime p.asIdeal ⧸
-        (span {a}).map (algebraMap A (Localization.AtPrime p.asIdeal))) *
-      Ring.ord (A ⧸ p.asIdeal) (Ideal.Quotient.mk p.asIdeal b) = divisorTerm a b p := by
-    rw [divisorTerm, Ideal.map_span, Set.image_singleton, Ring.ord, Ring.ord]
-  simp_rw [h]
-  have hmin := forall_mem_minimalPrimes_notMem_of_mem_nonZeroDivisors
-    (mem_nonZeroDivisors_of_ne_zero ha)
-  refine (finsum_set_coe_eq_finsum_mem {q : PrimeSpectrum A | q.asIdeal.height = 1}).trans
-    (finsum_mem_inter_support_eq' _ {q : PrimeSpectrum A | q.asIdeal.height = 1}
-      {q | q.asIdeal ∈ (span {a}).minimalPrimes} fun q hq ↦ ⟨fun hq₁ ↦ ?_, fun hq' ↦
-      height_eq_one_of_mem_minimalPrimes_span_singleton hmin hq'⟩)
-  exact mem_minimalPrimes_span_singleton_of_height_eq_one hmin
-    (not_not.1 fun h ↦ hq (divisorTerm_eq_zero b h)) hq₁
-
 variable [Ring.KrullDimLE 2 A]
-
-private lemma divisorTerm_ne_top {a b : A} (ha : a ≠ 0)
-    (q : {q : PrimeSpectrum A // q.asIdeal.height = 1})
-    [IsDiscreteValuationRing (Localization.AtPrime q.val.asIdeal)]
-    (hab : a ∉ q.val.asIdeal ∨ b ∉ q.val.asIdeal) : divisorTerm a b q.val ≠ ⊤ := by
-  by_cases haq : a ∈ q.val.asIdeal
-  · refine WithTop.mul_ne_top (Ring.ord_ne_top (mem_nonZeroDivisors_of_ne_zero ?_))
-      (Ring.ord_ne_top (mem_nonZeroDivisors_of_ne_zero ?_))
-    · exact (map_ne_zero_iff _
-        (IsLocalization.injective _ q.val.asIdeal.primeCompl_le_nonZeroDivisors)).2 ha
-    · simpa [Ideal.Quotient.eq_zero_iff_mem] using hab.resolve_left (not_not.2 haq)
-  · simp [divisorTerm_eq_zero b haq]
 
 /-- The intersection numbers of the divisors of `a` and `b` in the two orders agree, when no prime
 of height one contains both. -/
 private lemma finsum_toNat_divisorTerm_comm {a b : A} (ha : a ≠ 0) (hb : b ≠ 0)
-    [∀ q : {q : PrimeSpectrum A // q.asIdeal.height = 1},
-      IsDiscreteValuationRing (Localization.AtPrime q.val.asIdeal)]
     (hab : ∀ q : {q : PrimeSpectrum A // q.asIdeal.height = 1},
       a ∉ q.val.asIdeal ∨ b ∉ q.val.asIdeal) :
     ∑ᶠ q : {q : PrimeSpectrum A // q.asIdeal.height = 1}, (divisorTerm a b q.val).toNat =
       ∑ᶠ q : {q : PrimeSpectrum A // q.asIdeal.height = 1}, (divisorTerm b a q.val).toNat := by
-  have hcast {a b : A} (ha : a ≠ 0) (hab : ∀ q : {q : PrimeSpectrum A // q.asIdeal.height = 1},
-      a ∉ q.val.asIdeal ∨ b ∉ q.val.asIdeal) :
-      ((∑ᶠ q : {q : PrimeSpectrum A // q.asIdeal.height = 1}, (divisorTerm a b q.val).toNat : ℕ) :
-        ℕ∞) = ∑ᶠ q : {q : PrimeSpectrum A // q.asIdeal.height = 1}, divisorTerm a b q.val := by
-    refine ((Nat.castAddMonoidHom ℕ∞).map_finsum (finite_support_toNat_divisorTerm ha b)).trans
-      (finsum_congr fun q ↦ ?_)
-    exact ENat.natCast_toNat (divisorTerm_ne_top ha q (hab q))
-  have hdim {a : A} (ha : a ≠ 0) : Ring.KrullDimLE 1 (A ⧸ span {a}) :=
-    krullDimLE_quotient_of_one_le_height
-      (one_le_height_span_singleton_of_mem_nonZeroDivisors (mem_nonZeroDivisors_of_ne_zero ha))
-  have := hdim ha
-  have := hdim hb
-  rw [← Nat.cast_inj (R := ℕ∞), hcast ha hab, hcast hb fun q ↦ (hab q).symm, finsum_divisorTerm ha,
-    finsum_divisorTerm hb]
-  exact finsum_length_mul_ord_comm (mem_nonZeroDivisors_of_ne_zero ha)
-    (mem_nonZeroDivisors_of_ne_zero hb) fun p hp ↦
-      (hab ⟨⟨p, hp.isPrime⟩, height_eq_one_of_mem_minimalPrimes_span_singleton
-        (forall_mem_minimalPrimes_notMem_of_mem_nonZeroDivisors
-          (mem_nonZeroDivisors_of_ne_zero ha)) hp⟩).resolve_left
-            (not_not.2 (hp.le (mem_span_singleton_self a)))
+  have h (a b : A) :
+      ∑ᶠ q : {q : PrimeSpectrum A // q.asIdeal.height = 1}, (divisorTerm a b q.val).toNat =
+        ∑ᶠ (q : PrimeSpectrum A) (_ : q.asIdeal.height = 1),
+          (Ring.ord (Localization.AtPrime q.asIdeal) (algebraMap A _ a)).toNat *
+            (Ring.ord (A ⧸ q.asIdeal) (Ideal.Quotient.mk q.asIdeal b)).toNat :=
+    (finsum_subtype_eq_finsum_cond (f := fun q ↦ (divisorTerm a b q).toNat) _).trans <|
+      finsum_congr fun q ↦ finsum_congr fun _ ↦ by rw [divisorTerm, ENat.toNat_mul]
+  rw [h, h]
+  exact finsum_toNat_ord_localization_mul_toNat_ord_quotient_comm
+    (mem_nonZeroDivisors_of_ne_zero ha) (mem_nonZeroDivisors_of_ne_zero hb)
+    fun q hq h1 haq ↦ (hab ⟨⟨q, hq⟩, h1⟩).resolve_left (not_not.2 haq)
 
 section Reciprocity
 
@@ -304,6 +259,32 @@ theorem finsum_log_ordFrac_tameSymbol_eq_zero (hsurj : ∀ q, Function.Surjectiv
         hz hd fun q hq ↦ (hde q hq).1, hz he fun q hq ↦ (hde q hq).2, neg_zero, add_zero]
     rw [div_eq_mul_inv, hc.map_mul_left, hc.map_inv_left,
       key ha fun q hq ↦ (hab q hq).1, key hb fun q hq ↦ (hab q hq).2, neg_zero, add_zero]
+
+include hv in
+/-- **Tame reciprocity through fractions.** If the tame unit of `x` and `y` at each prime `q` of
+height one is the fraction `a q / b q` of elements of `A` outside `q`, then the integers
+`ord_{A/q}(a q) - ord_{A/q}(b q)` add up to zero. This is
+`TauCeti.finsum_log_ordFrac_tameSymbol_eq_zero` without residue fields: that difference is the order
+of vanishing in `A ⧸ q` of the tame symbol. -/
+theorem finsum_ord_sub_ord_eq_zero_of_tameUnit_eq_div (hsurj : ∀ q, Function.Surjective (v q))
+    (x y : Kˣ) {a b : {q : PrimeSpectrum A // q.asIdeal.height = 1} → A}
+    (ha : ∀ q, a q ∉ q.val.asIdeal) (hb : ∀ q, b q ∉ q.val.asIdeal)
+    (h : ∀ q, ((v q).tameUnit x y : K) = algebraMap A K (a q) / algebraMap A K (b q)) :
+    ∑ᶠ q, (((Ring.ord (A ⧸ q.val.asIdeal) (Ideal.Quotient.mk q.val.asIdeal (a q))).toNat : ℤ) -
+      (Ring.ord (A ⧸ q.val.asIdeal) (Ideal.Quotient.mk q.val.asIdeal (b q))).toNat) = 0 := by
+  rw [← finsum_log_ordFrac_tameSymbol_eq_zero hv hsurj x y]
+  refine finsum_congr fun q ↦ ?_
+  have h0 {c : A} (hc : c ∉ q.val.asIdeal) : c ≠ 0 := fun h0 ↦ hc (h0 ▸ zero_mem _)
+  have hmem {c : A} (hc : c ∉ q.val.asIdeal) :
+      fracUnit K (h0 hc) ∈ (v q).valuationSubring.unitGroup :=
+    ((v q).mem_unitGroup_iff_ord_eq_zero _).2 <| by
+      rw [coe_fracUnit, (hv q).ord_algebraMap_eq_zero hc]
+  have hunit : (v q).tameUnit x y =
+      ((⟨_, hmem (ha q)⟩ / ⟨_, hmem (hb q)⟩ : (v q).valuationSubring.unitGroup) : Kˣ) :=
+    eq_fracUnit_div (h0 (ha q)) (h0 (hb q)) (h q)
+  rw [← residueOrd_ofMul, (v q).tameSymbol_eq_of_tameUnit_eq _ hunit, map_div, ofMul_div, map_sub,
+    residueOrd_unitGroupToResidueFieldUnits hv q (ha q) _ (coe_fracUnit (h0 (ha q))),
+    residueOrd_unitGroupToResidueFieldUnits hv q (hb q) _ (coe_fracUnit (h0 (hb q)))]
 
 end Reciprocity
 

@@ -12,7 +12,7 @@ public import TauCeti.Analysis.InnerProductSpace.TensorProduct.Basic
 public import TauCeti.Analysis.Normed.Operator.Completion
 import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Topology.Algebra.Module.Span
-import TauCeti.Topology.UniformSpace.Completion
+import TauCeti.Topology.UniformSpace.Completion.Basic
 
 /-!
 # Completed tensor products of Hilbert spaces and amplified operators

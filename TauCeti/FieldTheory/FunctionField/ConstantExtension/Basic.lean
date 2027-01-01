@@ -40,8 +40,8 @@ carried out after a finite constant field extension.
   is finite over the original field.
 * `TauCeti.finiteDimensional_of_finiteDimensional_of_constantCompositum_eq_top`: in a compositum
   `F' = F · E'`, `F' / E'` is finite when `F / E` is.
-* `TauCeti.finiteDimensional_base_of_constantCompositum_eq_top`: conversely, for an exact `k` and
-  separable `k' / k`, a compositum finite over the original field has finite constants.
+* `TauCeti.finiteDimensional_base_of_isIntegrallyClosedIn`: conversely, for an exact `k` and
+  separable `k' / k`, a finite extension of the original field has finite constants.
 * `TauCeti.isSeparable_of_constantCompositum_eq_top`: the compositum of a separable constant
   field extension is separable over the original field.
 * `TauCeti.isPurelyInseparable_of_constantCompositum_eq_top`: the compositum of a purely
@@ -135,16 +135,15 @@ theorem finiteDimensional_of_finiteDimensional_of_constantCompositum_eq_top
     rw [constantCompositum_def]
     exact (constantCompositum_eq_top_iff_adjoin_range_eq_top F E' F').mp hcomp
 
-/-- **Finiteness of the compositum detects finiteness of the constants**: if `k` is exact in `F`,
-`k' / k` is separable and the compositum `F · k'` is finite over `F`, then `k' / k` is finite.  This
-is the converse of `TauCeti.finiteDimensional_of_constantCompositum_eq_top`, by the degree identity
-`[F · k' : F] = [k' : k]` of linear disjointness. -/
-theorem finiteDimensional_base_of_constantCompositum_eq_top [FiniteDimensional F F']
-    [Algebra.IsSeparable k k'] (hex : IsIntegrallyClosedIn k F)
-    (h : constantCompositum F k' F' = ⊤) : FiniteDimensional k k' := by
-  have hrank := finrank_constantCompositum_eq_finrank_of_isSeparable F k' F' hex
-  rw [h, IntermediateField.finrank_top'] at hrank
-  exact Module.finite_of_finrank_pos (hrank ▸ Module.finrank_pos)
+/-- **A finite extension detects finiteness of the constants**: if `k` is exact in `F`, `k' / k` is
+separable and `k'` lies in a finite extension `F'` of `F`, then `k' / k` is finite.  For
+`F' = F · k'` this is the converse of `TauCeti.finiteDimensional_of_constantCompositum_eq_top`. The
+proof is the degree identity `[F · k' : F] = [k' : k]` of linear disjointness. -/
+theorem finiteDimensional_base_of_isIntegrallyClosedIn [FiniteDimensional F F']
+    [Algebra.IsSeparable k k'] (hex : IsIntegrallyClosedIn k F) : FiniteDimensional k k' :=
+  Module.finite_of_finrank_pos <| by
+    rw [← finrank_constantCompositum_eq_finrank_of_isSeparable F k' F' hex]
+    exact Module.finrank_pos
 
 /-- Adjoining purely inseparable constants produces a purely inseparable extension of the
 original field, whether or not the constant extension is finite. -/

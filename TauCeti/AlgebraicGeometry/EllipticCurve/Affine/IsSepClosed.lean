@@ -15,9 +15,10 @@ import TauCeti.FieldTheory.IsSepClosed
 
 Fixing `x = a` in the Weierstrass equation leaves the monic quadratic
 `Y² + (a₁a + a₃)Y − (a³ + a₂a² + a₄a + a₆)` in `Y`, whose derivative is `2Y + (a₁a + a₃)`. A
-separably closed field has a root of it unless that derivative vanishes identically, which happens
-only in characteristic `2` at an `a` with `a₁a + a₃ = 0`. So `a` is the `x`-coordinate of a
-solution away from that case. Combined with the general coordinate descent lemma from
+separably closed field has a root of it whenever that derivative does not vanish identically. It
+vanishes identically only in characteristic `2` at an `a` with `a₁a + a₃ = 0`, and there the
+quadratic need not have a root in the field. So `a` is the `x`-coordinate of a solution away from
+that case. Combined with the general coordinate descent lemma from
 `Affine.BaseChange`, this shows that a solution whose `x`-coordinate is already rational has a
 rational `y`-coordinate too.
 
@@ -33,8 +34,8 @@ closed field also extracts the inseparable square root.
 ## Main results
 
 * `WeierstrassCurve.Affine.exists_point_on_curve_of_isSepClosed`: over a separably closed field,
-  an element at which the quadratic in `y` is separable is the `x`-coordinate of a solution of
-  `W.Equation`.
+  an element at which the quadratic in `y` has a nonzero derivative is the `x`-coordinate of a
+  solution of `W.Equation`.
 * `WeierstrassCurve.mem_range_y_of_equation_of_mem_range_x_of_isSepClosed`: such a solution over an
   extension, with `x`-coordinate in the image of the base field, has its `y`-coordinate there too.
 -/
@@ -48,7 +49,8 @@ namespace Affine
 variable {F : Type*} [Field F] [IsSepClosed F] (W : Affine F)
 
 /-- **Over a separably closed field an `x`-coordinate is realised by a point** as soon as the
-quadratic in `y` it leaves behind is separable, which is the hypothesis `2 ≠ 0 ∨ a₁a + a₃ ≠ 0`.
+derivative `2y + (a₁a + a₃)` of the quadratic in `y` it leaves behind is not the zero polynomial,
+which is the hypothesis `2 ≠ 0 ∨ a₁a + a₃ ≠ 0`. The quadratic may have a double root.
 In characteristic `2` at an `a` with `a₁a + a₃ = 0` the equation reads `y² = a³ + a₂a² + a₄a + a₆`,
 whose solution is purely inseparable over the base field and need not lie in it. -/
 theorem exists_point_on_curve_of_isSepClosed (a : F) (h : (2 : F) ≠ 0 ∨ W.a₁ * a + W.a₃ ≠ 0) :
@@ -63,7 +65,8 @@ variable {F : Type*} [Field F] (W : WeierstrassCurve F)
   {Ω : Type*} [CommRing Ω] [NoZeroDivisors Ω] [Algebra F Ω] {x y : Ω}
 
 /-- **The `y`-coordinate of a point with rational `x` is rational** over a separably closed field,
-under the same separability side condition as `Affine.exists_point_on_curve_of_isSepClosed`. -/
+under the same side condition as `Affine.exists_point_on_curve_of_isSepClosed`: the derivative of
+the quadratic in `y` is not the zero polynomial. -/
 theorem mem_range_y_of_equation_of_mem_range_x_of_isSepClosed [IsSepClosed F]
     (heq : (W.baseChange Ω).toAffine.Equation x y) {x₀ : F} (hx : algebraMap F Ω x₀ = x)
     (h : (2 : F) ≠ 0 ∨ W.a₁ * x₀ + W.a₃ ≠ 0) :

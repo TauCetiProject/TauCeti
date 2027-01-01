@@ -5,15 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Distribution.TestFunction
+public import Mathlib.Topology.Algebra.ContinuousAffineMap
 public import TauCeti.Analysis.Distribution.TestFunction.Basic
 import TauCeti.Analysis.Calculus.LineDeriv.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
+import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.Calculus.IteratedFDeriv.FDerivApply
 import TauCeti.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Complex.RealDeriv
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import Mathlib.Analysis.Calculus.Gradient.Basic
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import TauCeti.Topology.Instances.RealVectorSpace
 import TauCeti.Analysis.Calculus.ContDiff.Indicator
@@ -53,6 +58,9 @@ indices; the statements about `lineDerivCLM`, the classical derivatives and the 
   `∂_{v} φ` are bounded by `‖v‖` times a bound on those of order at most `r + 1` of `φ`.
 * `TestFunction.lineDerivOp_one_apply_eq_deriv`: on the real line, `∂_{1} φ` is the derivative
   of `φ`.
+* `TestFunction.intervalIntegral_lineDerivOp_one_eq_sub`,
+  `TestFunction.intervalIntegral_eq_sub_of_ae_eq_lineDerivOp_one`: the fundamental theorem of
+  calculus for a test function on the real line, `∫ s in a..b, ∂_{1} φ s = φ b - φ a`.
 * `TestFunction.coe_iterate_lineDerivOp_one`: repeated derivatives on the real line agree with
   the iterates of the ordinary derivative.
 * `TestFunction.im_lineDerivOp_ofReal_apply_ofReal`: in the plane, a derivative along a real
@@ -71,6 +79,11 @@ indices; the statements about `lineDerivCLM`, the classical derivatives and the 
   derivatives of test functions commute.
 * `TestFunction.lineDeriv_lineDerivOp_eq_fderiv_fderiv`: the classical directional derivative of
   `∂_{v} φ` in the direction `w` is `D²φ(x) v w`.
+* `TestFunction.lineDerivOp_left_add_lineDerivOp_left_add`: expands `∂_{v + w} (∂_{v + w} φ)`.
+* `TestFunction.integral_lineDerivOp_left_add_lineDerivOp_left_add_smul`: the same expansion for
+  the second distributional derivative of a locally integrable function.
+* `TestFunction.norm_lineDerivOp_lineDerivOp_le_of_eq_comp`: a bound for the second derivatives of a
+  test function that is the composite of a function with a continuous affine map.
 * `TestFunction.lineDerivOp_laplacianCLM`: the Laplacian of test functions commutes with
   directional derivatives.
 * `TestFunction.lineDeriv_fun_smul_of_differentiableOn`: the product of a `C^n` test function on
@@ -168,6 +181,22 @@ derivative. -/
 theorem lineDerivOp_one_apply_eq_deriv {Ω : Opens ℝ} (φ : 𝓓(Ω, F)) (x : ℝ) :
     ∂_{(1 : ℝ)} φ x = deriv φ x := by
   rw [lineDerivOp_apply_eq_fderiv, fderiv_apply_one_eq_deriv]
+
+/-- **The fundamental theorem of calculus for a test function on the real line.** -/
+theorem intervalIntegral_lineDerivOp_one_eq_sub [CompleteSpace F] {Ω : Opens ℝ} (φ : 𝓓(Ω, F))
+    (a b : ℝ) : ∫ s in a..b, ∂_{(1 : ℝ)} φ s = φ b - φ a :=
+  intervalIntegral.integral_eq_sub_of_hasDerivAt (fun s _ ↦ by
+    rw [lineDerivOp_one_apply_eq_deriv]
+    exact (φ.contDiff.differentiable (by simp) s).hasDerivAt)
+    ((∂_{(1 : ℝ)} φ : 𝓓(Ω, F)).continuous.intervalIntegrable a b)
+
+/-- **The fundamental theorem of calculus for a test function on the real line**, for a function
+almost everywhere equal to the derivative `∂_{1} φ`. -/
+theorem intervalIntegral_eq_sub_of_ae_eq_lineDerivOp_one [CompleteSpace F] {Ω : Opens ℝ}
+    {g : ℝ → F} {φ : 𝓓(Ω, F)} (h : g =ᵐ[MeasureTheory.volume] ⇑(∂_{(1 : ℝ)} φ : 𝓓(Ω, F)))
+    (a b : ℝ) : ∫ s in a..b, g s = φ b - φ a := by
+  rw [intervalIntegral.integral_congr_ae (h.mono fun s hs _ ↦ hs)]
+  exact intervalIntegral_lineDerivOp_one_eq_sub φ a b
 
 /-- Iterating the directional derivative in direction `1` on a real-line test function
 agrees with iterating its ordinary derivative. -/
@@ -306,6 +335,45 @@ theorem lineDeriv_lineDerivOp_eq_fderiv_fderiv (φ : 𝓓(Ω, F)) (v w x : E) :
     lineDeriv ℝ (∂_{v} φ : 𝓓(Ω, F)) x w = fderiv ℝ (fderiv ℝ (φ : E → F)) x v w := by
   rw [lineDeriv_lineDerivOp_comm, ← lineDerivOp_apply, lineDerivOp_eq_lineDerivCLM ℝ,
     lineDerivOp_eq_lineDerivCLM ℝ, lineDerivCLM_lineDerivCLM_apply φ le_top le_top]
+
+/-- Expanding the second derivative of a test function in the direction `v + w`. -/
+theorem lineDerivOp_left_add_lineDerivOp_left_add (φ : 𝓓(Ω, F)) (v w : E) :
+    ∂_{v + w} (∂_{v + w} φ) = ∂_{v} (∂_{v} φ) + (2 : ℝ) • ∂_{v} (∂_{w} φ) + ∂_{w} (∂_{w} φ) := by
+  simp only [lineDerivOp_add, lineDerivOp_left_add, φ.lineDerivOp_comm w v, two_smul]
+  abel
+
+open MeasureTheory in
+/-- Expanding the second distributional derivative of a locally integrable function in the direction
+`v + w`. -/
+theorem integral_lineDerivOp_left_add_lineDerivOp_left_add_smul [MeasurableSpace E]
+    [OpensMeasurableSpace E] {μ : Measure E} (φ : 𝓓(Ω, ℝ)) {u : E → F}
+    (hu : LocallyIntegrableOn u Ω μ) (v w : E) :
+    ∫ x, ∂_{v + w} (∂_{v + w} φ) x • u x ∂μ = ∫ x, ∂_{v} (∂_{v} φ) x • u x ∂μ +
+      (2 : ℝ) • ∫ x, ∂_{v} (∂_{w} φ) x • u x ∂μ + ∫ x, ∂_{w} (∂_{w} φ) x • u x ∂μ := by
+  have hint (χ : 𝓓(Ω, ℝ)) : Integrable (fun x => χ x • u x) μ := χ.integrable_smul hu
+  simp only [lineDerivOp_left_add_lineDerivOp_left_add, _root_.add_apply, _root_.smul_apply,
+    add_smul, smul_assoc]
+  have h2 := (hint (∂_{v} (∂_{w} φ))).fun_smul (2 : ℝ)
+  rw [integral_add ((hint _).fun_add h2) (hint _), integral_add (hint _) h2, integral_smul]
+
+/-- If a test function is the composite of `χ` with a continuous affine map `g`, `χ` is `C^2` at
+`g x`, and the second derivative of `χ` at `g x` is bounded by `D`, then
+`‖∂_v ∂_w φ x‖ ≤ D * ‖g.contLinear v‖ * ‖g.contLinear w‖`. -/
+theorem norm_lineDerivOp_lineDerivOp_le_of_eq_comp {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] (φ : 𝓓(Ω, F)) {χ : G → F} {g : E →ᴬ[ℝ] G} (hφ : ⇑φ = χ ∘ g) {x : E}
+    (hχ : ContDiffAt ℝ 2 χ (g x)) {D : ℝ} (hD : ‖iteratedFDeriv ℝ 2 χ (g x)‖ ≤ D) (v w : E) :
+    ‖∂_{v} (∂_{w} φ) x‖ ≤ D * ‖g.contLinear v‖ * ‖g.contLinear w‖ := by
+  have h2 : fderiv ℝ (fderiv ℝ φ) x v w = iteratedFDeriv ℝ 2 φ x ![v, w] := by
+    simp [iteratedFDeriv_two_apply]
+  have h : ∂_{v} (∂_{w} φ) x = iteratedFDeriv ℝ 2 χ (g x) fun i => g.contLinear (![v, w] i) := by
+    rw [lineDerivOp_comm, lineDerivOp_apply, lineDeriv_lineDerivOp_eq_fderiv_fderiv,
+      h2, hφ, g.iteratedFDeriv_comp_right hχ le_rfl,
+      ContinuousMultilinearMap.compContinuousLinearMap_apply]
+  rw [h]
+  refine ((iteratedFDeriv ℝ 2 χ (g x)).le_opNorm _).trans ?_
+  rw [Fin.prod_univ_two, ← mul_assoc]
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
+  gcongr
 
 /-! ### Multiplication by a function differentiable on `Ω` -/
 

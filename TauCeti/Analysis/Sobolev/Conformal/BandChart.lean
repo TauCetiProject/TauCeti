@@ -351,6 +351,20 @@ theorem norm_fderiv_le_two_mul_norm_fderiv_comp_chart_div {w : ℝ × ℝ → V}
     _ ≤ ‖fderiv ℝ (w ∘ Φ.chart) ζ‖ * (2 * ‖v‖ / Φ.scale ζ) := by gcongr
     _ = 2 * ‖fderiv ℝ (w ∘ Φ.chart) ζ‖ / Φ.scale ζ * ‖v‖ := by ring
 
+/-- **The weighted derivative is bounded by the derivative in the chart.** For `a ≥ 0`, the
+derivative of a map `w` differentiable at `φ(ζ)`, divided by `a`, is at most twice the derivative of
+`w ∘ φ` at `ζ` divided by `r(ζ) a`. For a weight `ρ` on the domain and `a = √ρ(φ(ζ))`, the left side
+is the derivative of `w` in the metric `ρ (ds² + dt²)`. -/
+theorem norm_inv_smul_fderiv_le_two_mul_norm_fderiv_comp_chart_div {w : ℝ × ℝ → V} {ζ : ℝ × ℝ}
+    (hw : DifferentiableAt ℝ w (Φ.chart ζ)) {a : ℝ} (ha : 0 ≤ a) :
+    ‖a⁻¹ • fderiv ℝ w (Φ.chart ζ)‖ ≤
+      2 * ‖fderiv ℝ (w ∘ Φ.chart) ζ‖ / (Φ.scale ζ * a) := by
+  rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 ha)]
+  calc _ ≤ a⁻¹ * (2 * ‖fderiv ℝ (w ∘ Φ.chart) ζ‖ / Φ.scale ζ) := by
+        gcongr
+        exact Φ.norm_fderiv_le_two_mul_norm_fderiv_comp_chart_div hw
+    _ = _ := by rw [div_eq_mul_inv, div_eq_mul_inv, mul_inv]; ring
+
 end Weighted
 
 /-- A map of period one in the angular coordinate, read in the band coordinates and then in the

@@ -372,6 +372,11 @@ linearised sheaf. -/
 lemma trivial_obj : (trivial G X).obj = LinearizedModules.trivial G X :=
   rfl
 
+/-- The sheaf of modules underlying a linearised invertible sheaf is invertible. -/
+instance (L : LinearizedInvertibleSheaf G X) :
+    AlgebraicGeometry.SheafOfModules.isInvertible X.left L.obj.obj :=
+  L.property
+
 variable (G X) in
 /-- The forgetful functor from linearised invertible sheaves to invertible sheaves. -/
 @[expose, simps!]

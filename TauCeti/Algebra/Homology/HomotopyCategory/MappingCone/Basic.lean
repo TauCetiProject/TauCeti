@@ -50,6 +50,8 @@ whose cones are acyclic.
   homotopy equivalence is contractible.
 * `CochainComplex.quasiIso_iff_acyclic_mappingCone`: in an abelian category, a morphism is a
   quasi-isomorphism exactly when its mapping cone is acyclic.
+* `CategoryTheory.ObjectProperty.IsStableUnderMappingCone`: the class of properties of cochain
+  complexes stable under mapping cones.
 * `CochainComplex.mappingCone.isIso_inr_of_isZero` and
   `CochainComplex.mappingCone.isIso_triangle_mor₃_of_isZero`: the mapping cone of `0 ⟶ L` is `L`,
   and the mapping cone of `K ⟶ 0` is `K⟦1⟧`. Degreewise, `CochainComplex.mappingCone.inr f` is an
@@ -783,6 +785,31 @@ theorem quasiIso_iff_acyclic_mappingCone {K L : CochainComplex C ℤ} (φ : K �
     (HomotopyCategory.mappingCone_triangleh_distinguished φ)
 
 end CochainComplex
+
+namespace CategoryTheory.ObjectProperty
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] [HasBinaryBiproducts C]
+  (P Q : ObjectProperty (CochainComplex C ℤ))
+
+/-- A property of cochain complexes is stable under mapping cones if it holds for the mapping cone
+of every morphism between complexes satisfying it. -/
+class IsStableUnderMappingCone : Prop where
+  /-- The mapping cone of a morphism between complexes satisfying `P` satisfies `P`. -/
+  prop_mappingCone {K L : CochainComplex C ℤ} (f : K ⟶ L) (hK : P K) (hL : P L) :
+    P (CochainComplex.mappingCone f)
+
+/-- The mapping cone of a morphism between complexes satisfying a property stable under mapping
+cones satisfies it. -/
+theorem prop_mappingCone [P.IsStableUnderMappingCone] {K L : CochainComplex C ℤ} (f : K ⟶ L)
+    (hK : P K) (hL : P L) : P (CochainComplex.mappingCone f) :=
+  IsStableUnderMappingCone.prop_mappingCone f hK hL
+
+instance [P.IsStableUnderMappingCone] [Q.IsStableUnderMappingCone] :
+    (P ⊓ Q).IsStableUnderMappingCone where
+  prop_mappingCone f hK hL :=
+    ⟨P.prop_mappingCone f hK.1 hL.1, Q.prop_mappingCone f hK.2 hL.2⟩
+
+end CategoryTheory.ObjectProperty
 
 namespace CategoryTheory.NatTrans
 

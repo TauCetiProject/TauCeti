@@ -7,16 +7,15 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.RingTheory.Localization.FractionRing
-public import Mathlib.LinearAlgebra.Dimension.RankNullity
-import Mathlib.Algebra.Module.LocalizedModule.Submodule
 import Mathlib.LinearAlgebra.Dimension.Localization
-import Mathlib.LinearAlgebra.Dimension.Finite
+import TauCeti.Algebra.Module.LocalizedModule.Saturation
+import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # Matrix rank over a domain and its fraction field
 
-Passing to the total quotient ring preserves the rank of the column span, even
-over a ring with zero divisors. For a domain, passage to the fraction field then
+Localizing at non-zero-divisors preserves the rank of the column span, even over
+a ring with zero divisors. For a domain, passage to the fraction field then
 shows that transposition preserves rank with arbitrary index types.
 This gives rank-nullity for the left kernel without a freeness assumption on the kernel.
 -/
@@ -30,15 +29,15 @@ namespace Matrix
 variable {R : Type*} [CommRing R] [IsDomain R] {m n : Type*}
 
 omit [IsDomain R] in
-/-- Extending scalars to the total quotient ring preserves the extended rank of a
-matrix. The index types may be infinite and the ring may have zero divisors. -/
-theorem eRank_map_of_isFractionRing (K : Type*) [CommRing K] [Algebra R K]
-    [IsFractionRing R K]
+/-- Localization at non-zero-divisors preserves the extended rank of a matrix.
+The index types may be infinite and the ring may have zero divisors. -/
+theorem eRank_map_of_isLocalization (K : Type*) [CommRing K] [Algebra R K]
+    (p : Submonoid R) [IsLocalization p K] (hp : p ≤ R⁰)
     (A : Matrix m n R) : (A.map (algebraMap R K)).eRank = A.eRank := by
   let f := (Algebra.linearMap R K).compLeft m
   have hf : Function.Injective f := by
     intro v w h
-    exact funext fun i ↦ IsFractionRing.injective R K (congrFun h i)
+    exact funext fun i ↦ IsLocalization.injective K hp (congrFun h i)
   have hc : (A.map (algebraMap R K)).col = f ∘ A.col := by
     funext j i
     rw [col_map, Function.comp_apply, Function.comp_apply]
@@ -50,41 +49,36 @@ theorem eRank_map_of_isFractionRing (K : Type*) [CommRing K] [Algebra R K]
   unfold eRank cRank
   rw [hc, Set.range_comp, he]
   -- The K-span in the localized ambient space is the localization of the R-span.
-  have := isLocalizedModule_id R⁰ (m → K) K
+  have := isLocalizedModule_id p (m → K) K
   let S := f '' Set.range A.col
   let i : (m → K) →ₗ[R] (m → K) := LinearMap.id
-  have hs : (span R S).localized' K R⁰ i = span K S := by
+  have hs : (span R S).localized' K p i = span K S := by
     rw [localized'_span]
     exact congrArg (span K) (Set.image_id S)
-  have hr : Module.rank K ((span R S).localized' K R⁰ i) = Module.rank R (span R S) :=
-    (IsFractionRing.rank_right_eq R K _).trans
-      (IsLocalizedModule.rank_eq R⁰ le_rfl ((span R S).toLocalized' K R⁰ i))
+  have hr := congrArg Cardinal.toENat (Submodule.lift_rank_localized' K hp i (span R S))
   rw [hs] at hr
-  exact congrArg Cardinal.toENat hr
+  simpa only [Cardinal.toENat_lift] using hr
 
 omit [IsDomain R] in
-/-- Passing to the total quotient ring also preserves the natural-number rank. -/
-theorem rank_map_of_isFractionRing (K : Type*) [CommRing K] [Algebra R K]
-    [IsFractionRing R K]
+/-- Localization at non-zero-divisors also preserves the natural-number rank. -/
+theorem rank_map_of_isLocalization (K : Type*) [CommRing K] [Algebra R K]
+    (p : Submonoid R) [IsLocalization p K] (hp : p ≤ R⁰)
     (A : Matrix m n R) : (A.map (algebraMap R K)).rank = A.rank := by
-  rw [← eRank_toNat_eq_rank, eRank_map_of_isFractionRing, eRank_toNat_eq_rank]
+  rw [← eRank_toNat_eq_rank, eRank_map_of_isLocalization K p hp, eRank_toNat_eq_rank]
 
 /-- A nonzero outer product has rank one over a domain. Neither index type
 has to be finite, and no entry has to be a unit. -/
 theorem rank_vecMulVec_eq_one_of_ne_zero {w : m → R} {v : n → R}
     (hw : w ≠ 0) (hv : v ≠ 0) : (vecMulVec w v).rank = 1 := by
   rw [← finrank_span_range_col, ← rank_eq_one_iff_finrank_eq_one]
-  have hsub : span R (Set.range (vecMulVec w v).col) ≤ R ∙ w := by
-    refine span_le.mpr ?_
-    rintro _ ⟨j, rfl⟩
-    exact mem_span_singleton.mpr ⟨v j, funext fun i ↦ mul_comm (v j) (w i)⟩
-  refine le_antisymm ((Submodule.rank_mono hsub).trans ?_) ?_
-  · simpa using rank_span_le (R := R) ({w} : Set (m → R))
-  · obtain ⟨i, hi⟩ := Function.ne_iff.mp hw
-    obtain ⟨j, hj⟩ := Function.ne_iff.mp hv
+  refine le_antisymm ?_ ?_
+  · have h := cRank_sum_vecMulVec_le {()} (fun _ ↦ w) (fun _ ↦ v)
+    rw [Finset.sum_singleton, Finset.card_singleton, Nat.cast_one] at h
+    exact h
+  · obtain ⟨j, hj⟩ := Function.ne_iff.mp (col_injective.ne (vecMulVec_ne_zero hw hv))
     rw [Cardinal.one_le_iff_pos, rank_pos_iff_exists_ne_zero]
     refine ⟨⟨_, subset_span (Set.mem_range_self j)⟩, ?_⟩
-    exact fun h ↦ mul_ne_zero hi hj (congrFun (congrArg Subtype.val h) i)
+    exact fun h ↦ hj (congrArg Subtype.val h)
 
 /-- Evaluating functionals on the columns produces all rows. When the column space
 has finite dimension, its dual therefore bounds the dimension of the row space. -/
@@ -113,12 +107,13 @@ even when both index types are infinite. -/
 @[simp]
 theorem eRank_transpose (A : Matrix m n R) : Aᵀ.eRank = A.eRank := by
   let B := A.map (algebraMap R (FractionRing R))
-  rw [← eRank_map_of_isFractionRing (FractionRing R) Aᵀ, transpose_map,
-    ← eRank_map_of_isFractionRing (FractionRing R) A]
+  rw [← eRank_map_of_isLocalization (FractionRing R) R⁰ le_rfl Aᵀ, transpose_map,
+    ← eRank_map_of_isLocalization (FractionRing R) R⁰ le_rfl A]
   exact le_antisymm (eRank_transpose_le_of_field B) (eRank_transpose_le_of_field Bᵀ)
 
 /-- A matrix over a domain and its transpose have the same natural-number rank.
 In the infinite-rank case both sides are zero. -/
+@[simp]
 theorem rank_transpose_of_isDomain (A : Matrix m n R) : Aᵀ.rank = A.rank := by
   rw [← eRank_toNat_eq_rank, eRank_transpose, eRank_toNat_eq_rank]
 
@@ -132,17 +127,3 @@ theorem finrank_ker_vecMulLinear [Fintype m] (A : Matrix m n R) :
   omega
 
 end Matrix
-
-universe u
-
-/-- Rank-nullity in natural numbers when the ambient rank is finite. In particular
-this applies to submodules of finite free modules over a non-Noetherian domain,
-where the submodule need not be finitely generated. -/
-theorem Submodule.finrank_quotient_add_finrank_of_rank_lt_aleph0
-    {R : Type*} [Ring R] [HasRankNullity.{u} R] {M : Type u} [AddCommGroup M] [Module R M]
-    (N : Submodule R M) (h : Module.rank R M < Cardinal.aleph0) :
-    finrank R (M ⧸ N) + finrank R N = finrank R M := by
-  have he := N.rank_quotient_add_rank
-  obtain ⟨hq, hn⟩ := Cardinal.add_lt_aleph0_iff.mp (he.trans_lt h)
-  unfold Module.finrank
-  rw [← Cardinal.toNat_add hq hn, he]

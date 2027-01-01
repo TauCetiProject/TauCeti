@@ -14,6 +14,7 @@ public import Mathlib.RingTheory.Localization.BaseChange
 public import Mathlib.RingTheory.TensorProduct.Finite
 public import TauCeti.RingTheory.FittingIdeal.Generators
 import Mathlib.RingTheory.Etale.Kaehler
+import TauCeti.Algebra.Module.Projective.Complement
 import TauCeti.RingTheory.Kaehler.UnramifiedBase
 
 /-!
@@ -48,6 +49,8 @@ compatible ring isomorphisms of the bases and of the algebras.
   submodule `N` of a projective module under a base change are the extensions of the
   minors ideals of `N`.
 * `Submodule.minorsIdeal_baseChange`: the same for `N.baseChange S`.
+* `IsBaseChange.minorsIdeal_range`: the minors ideals of the base change of a linear map into a
+  projective module are the extensions of those of the map.
 * `TauCeti.fittingIdeal_baseChange`: `Fitt_k(S ⊗[R] M) = Fitt_k(M) S`.
 * `IsBaseChange.fittingIdeal_eq_map`: the same for any base change of `M`, in particular for a
   localization of `M`.
@@ -58,6 +61,8 @@ compatible ring isomorphisms of the bases and of the algebras.
   `k < dim_{κ(p)} κ(p) ⊗[R] M`.
 * `TauCeti.fittingIdeal_zero_eq_top_iff`: `Fitt₀(M) = R` exactly when `M = 0`, and
   `TauCeti.fittingIdeal_zero_map_eq_top_iff`: `Fitt₀(M) S = S` exactly when `S ⊗[R] M = 0`.
+* `Submodule.minorsIdeal_finrank_eq_top_iff`: a submodule of a finite free module is everything
+  exactly when its maximal minors generate the unit ideal.
 * `TauCeti.fittingIdeal_zero_ne_bot_iff_isTorsion`: over a domain, `Fitt₀(M) ≠ 0` exactly when
   `M` is torsion.
 * `TauCeti.fittingIdeal_kaehlerDifferential_eq_map`: `Fitt_k(Ω[B⁄S]) = Fitt_k(Ω[A⁄R]) B` for
@@ -144,29 +149,18 @@ theorem minorsIdeal_span_image [Projective R F] (hj : IsBaseChange S j)
     choose v hv hvw using hw
     obtain rfl : w = fun i ↦ j (v i) := funext fun i ↦ (hvw i).symm
     -- Finitely many vectors `v i` of the projective module `F` factor through a finite free
-    -- module `T`: `v i = B (A (v i))`, where `T` is spanned by the coordinates of the `v i` in a
-    -- free module of which `F` is a direct summand.
-    classical
-    obtain ⟨σ, hσ⟩ := Module.projective_def'.1 ‹Projective R F›
-    let J : Finset F := Finset.univ.biUnion fun i ↦ (σ (v i)).support
-    let A : F →ₗ[R] (J → R) := LinearMap.pi fun a ↦ FunLike.evalLinearMap R (F →₀ R) a.val ∘ₗ σ
-    let B : (J → R) →ₗ[R] F := Fintype.linearCombination R fun a : J ↦ (a : F)
+    -- module: `v i = B (A (v i))`, where `B ∘ A` is an endomorphism of `F` through `Rⁿ`.
+    obtain ⟨n, A, B, hBA'⟩ :=
+      (Fintype.linearCombination R v).exists_comp_comp_eq_self_of_projective
     have hBA (i : Fin p) : B (A (v i)) = v i := by
-      have h := congr($hσ (v i))
-      rw [LinearMap.comp_apply, LinearMap.id_apply,
-        Finsupp.linearCombination_apply_of_mem_supported R (s := J)
-          ((Finsupp.mem_supported R _).2 fun a ha ↦
-            Finset.mem_coe.2 (Finset.mem_biUnion.2 ⟨i, Finset.mem_univ _, ha⟩))] at h
-      refine Eq.trans ?_ h
-      simpa [B, A, Fintype.linearCombination_apply] using
-        Finset.sum_coe_sort J fun a ↦ σ (v i) a • a
-    have hj' := TensorProduct.isBaseChange R (J → R) S
-    let B' : S ⊗[R] (J → R) →ₗ[S] W := hj'.lift (j ∘ₗ B)
-    have hB' (t : J → R) : B' (1 ⊗ₜ t) = j (B t) := hj'.lift_eq _ t
+      simpa [Fintype.linearCombination_apply_single] using LinearMap.congr_fun hBA' (Pi.single i 1)
+    have hj' := TensorProduct.isBaseChange R (Fin n → R) S
+    let B' : S ⊗[R] (Fin n → R) →ₗ[S] W := hj'.lift (j ∘ₗ B)
+    have hB' (t : Fin n → R) : B' (1 ⊗ₜ t) = j (B t) := hj'.lift_eq _ t
     have hdet : (Matrix.of fun i k ↦ g k (j (v i))).det ∈
-        (Submodule.span S (TensorProduct.mk R S (J → R) 1 '' (N.map A))).minorsIdeal p := by
+        (Submodule.span S (TensorProduct.mk R S (Fin n → R) 1 '' (N.map A))).minorsIdeal p := by
       have hmem (i : Fin p) : (1 : S) ⊗ₜ[R] A (v i) ∈
-          Submodule.span S (TensorProduct.mk R S (J → R) 1 '' (N.map A)) :=
+          Submodule.span S (TensorProduct.mk R S (Fin n → R) 1 '' (N.map A)) :=
         Submodule.subset_span ⟨A (v i), Submodule.mem_map_of_mem (hv i), rfl⟩
       have := Submodule.det_mem_minorsIdeal (fun k ↦ g k ∘ₗ B') hmem
       simpa [hB', hBA] using this
@@ -181,6 +175,19 @@ theorem minorsIdeal_span_image [Projective R F] (hj : IsBaseChange S j)
       simp [toDual_comp_apply]
     rw [Ideal.mem_comap, ← hmap]
     exact Submodule.det_mem_minorsIdeal _ fun i ↦ Submodule.subset_span ⟨v i, hv i, rfl⟩
+
+/-- Let `j : F → W` exhibit `W` as the base change of a projective `R`-module `F` to `S`, and let
+`ψ : M' → W` be an `S`-linear map compatible through `i : M → M'` and `j` with an `R`-linear map
+`φ : M → F`. If the image of `i` spans `M'` over `S`, in particular if `M'` is the base change of
+`M`, then the minors ideals of `ψ` are the extensions to `S` of those of `φ`. -/
+theorem minorsIdeal_range [Projective R F] (hj : IsBaseChange S j) {M M' : Type*}
+    [AddCommGroup M] [Module R M] [AddCommGroup M'] [Module S M'] {i : M → M'}
+    (hi : Submodule.span S (Set.range i) = ⊤) {φ : M →ₗ[R] F} {ψ : M' →ₗ[S] W}
+    (h : ∀ m, ψ (i m) = j (φ m)) (p : ℕ) :
+    (range ψ).minorsIdeal p = ((range φ).minorsIdeal p).map (algebraMap R S) := by
+  have hψ : ψ ∘ i = j ∘ φ := funext h
+  rw [← hj.minorsIdeal_span_image, range_eq_map, ← hi, Submodule.map_span, ← Set.range_comp, hψ,
+    coe_range, ← Set.range_comp]
 
 end IsBaseChange
 
@@ -290,6 +297,14 @@ theorem fittingIdeal_zero_eq_top_iff : fittingIdeal R M 0 = ⊤ ↔ Subsingleton
   rw [mem_support_iff_nontrivial_residueField_tensorProduct] at hp
   exact p.isPrime.ne_top <| top_le_iff.mp <|
     h ▸ (fittingIdeal_le_iff_lt_finrank p.asIdeal 0).mpr finrank_pos
+
+/-- A submodule `N` of a finite free module is everything exactly when its ideal of maximal minors
+is the unit ideal. -/
+theorem _root_.Submodule.minorsIdeal_finrank_eq_top_iff [Free R F] [Module.Finite R F]
+    {N : Submodule R F} : N.minorsIdeal (finrank R F) = ⊤ ↔ N = ⊤ := by
+  rw [← Submodule.Quotient.subsingleton_iff (p := N),
+    ← fittingIdeal_zero_eq_top_iff (R := R) (M := F ⧸ N),
+    fittingIdeal_eq_minorsIdeal_ker N.mkQ_surjective, N.ker_mkQ, Nat.sub_zero]
 
 /-- The base change `S ⊗[R] M` of a finite module `M` vanishes exactly when `Fitt₀(M)` extends to
 the unit ideal of `S`. -/

@@ -76,6 +76,8 @@ Lagrangian with primitive `0` (`TauCeti.CotangentBundle.isExactLagrangianMap_zer
   Lagrangian iff `α` is exact.
 * `TauCeti.CotangentBundle.isExactLagrangianMap_zeroSection`: the zero section is exact
   Lagrangian.
+* `TauCeti.CotangentBundle.mpullback_zeroSection_neg_liouvilleForm`: `-λ` pulls back to `0 = d0`
+  along the zero section.
 
 ## References
 
@@ -293,6 +295,20 @@ theorem isExactLagrangianMap_zeroSection :
     convert h using 2 with x
     simp [zeroSection]
   · exact mextDeriv_ofFunction_zero.symm
+
+omit [FiniteDimensional ℝ E] in
+/-- **The primitive `-λ` of `ω = -dλ` pulls back to `0 = d0` along the zero section.** This is the
+form in which the zero section, with primitive `0`, is a boundary condition for Floer strips and
+half-cylinders, whose energy identities use a primitive of `ω` itself. -/
+theorem mpullback_zeroSection_neg_liouvilleForm :
+    mpullback I (I.prod 𝓘(ℝ, E →L[ℝ] ℝ))
+      (zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ))
+      (-liouvilleForm I M).val = mextDeriv (RoughForm.ofFunction I (0 : M → ℝ)) := by
+  rw [NegMemClass.coe_neg, map_neg, mextDeriv_ofFunction_zero, neg_eq_zero]
+  -- Write the zero section as `x ↦ (x, 0)` to identify it with the graph of the zero one-form.
+  unfold zeroSection
+  simpa [SmoothForm.coe_mpullback] using
+    congrArg Subtype.val (mpullback_liouvilleForm (0 : SmoothForm I M ℝ 1))
 
 end CotangentBundle
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.LaurentSeries
+public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 public import TauCeti.RingTheory.HahnSeries.EventualCoeff
 public import TauCeti.RingTheory.HahnSeries.Map
 
@@ -33,6 +34,7 @@ limit is replaced here by the assumed pointwise agreement with the prescribed li
 
 * `TauCeti.tendsto_laurentSeries_iff_coeff` characterizes convergence by a common lower support
   bound and eventual equality of every coefficient.
+* `PowerSeries.hasSum_coe_monomial`: a power series is the sum of its monomials.
 * `TauCeti.tendsto_laurentSeries_iff_orderTop_sub` gives the equivalent order formulation.
 * `TauCeti.LaurentSeries.continuous_mapRingHom`: applying a field embedding to the coefficients
   is continuous.
@@ -43,7 +45,7 @@ limit is replaced here by the assumed pointwise agreement with the prescribed li
 public section
 
 open Filter Topology WithZero
-open scoped LaurentSeries Topology
+open scoped LaurentSeries PowerSeries Topology
 
 namespace TauCeti
 
@@ -88,6 +90,16 @@ theorem tendsto_laurentSeries_iff_coeff {ι : Type*} {l : Filter ι}
         fun z hz ↦ by rw [HahnSeries.coeff_sub, hi z hz, sub_self]) hD
   · rw [Filter.not_neBot.mp hl]
     simp
+
+/-- A power series is the sum of its monomials for the valuation topology on Laurent series. -/
+theorem _root_.PowerSeries.hasSum_coe_monomial (g : K⟦X⟧) :
+    HasSum (fun n ↦ ((PowerSeries.monomial n (PowerSeries.coeff n g) : K⟦X⟧) : K⸨X⸩))
+      (g : K⸨X⸩) := by
+  refine (tendsto_laurentSeries_iff_coeff _ _).mpr ⟨⟨0, .of_forall fun s z hz ↦ ?_⟩, fun z ↦ ?_⟩
+  · rw [← map_sum, PowerSeries.coeff_coe, ite_eq_left hz]
+  · filter_upwards [eventually_ge_atTop {z.natAbs}] with s hs
+    rw [← map_sum, PowerSeries.coeff_coe, PowerSeries.coeff_coe, map_sum]
+    simp [PowerSeries.coeff_monomial, Finset.singleton_subset_iff.mp hs]
 
 /-- Convergence of Laurent series is equivalent to the order of the difference eventually being
 at least every prescribed integer. This includes a zero difference, whose order is `⊤`. -/

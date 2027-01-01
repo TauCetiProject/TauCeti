@@ -59,6 +59,9 @@ the Euler characteristic is additive along the two short exact sequences through
 * `AlgebraicGeometry.Scheme.Modules.eulerCharBelow_tensor_of_finite_support`:
   `χ(X, E ⊗ M) = r · χ(X, M)` for a coherent sheaf `M` with finite support on a scheme locally of
   finite type over `k`.
+* `AlgebraicGeometry.Scheme.Modules.eulerCharBelow_tensor_sub_mul_add_of_shortExact`:
+  `χ(X, E ⊗ M) - r · χ(X, M)` is additive in a short exact sequence of coherent sheaves on a scheme
+  proper over `k` whose connecting maps out of the top degree of the truncation vanish.
 * `AlgebraicGeometry.Scheme.Modules.eulerCharBelow_tensor_sub_mul_eq_of_finite`:
   `χ(X, E ⊗ M) - r · χ(X, M) = χ(X, E ⊗ N) - r · χ(X, N)` for a morphism `M ⟶ N` of coherent
   sheaves on a scheme proper over `k`, bijective on stalks away from finitely many points, for the
@@ -123,7 +126,7 @@ scheme `X` proper over a field `k`, let `E` be a vector bundle of constant rank 
 `0 ⟶ M₁ ⟶ M₂ ⟶ M₃ ⟶ 0` a short exact sequence of coherent sheaves. If the connecting maps
 `Hⁿ(X, M₃) → Hⁿ⁺¹(X, M₁)` and `Hⁿ(X, E ⊗ M₃) → Hⁿ⁺¹(X, E ⊗ M₁)` vanish, then
 `χ(X, E ⊗ M) - r · χ(X, M)`, truncated at `n + 1`, is additive along it. -/
-private theorem eulerCharBelow_tensor_sub_mul_add_of_shortExact (k : Type u) [Field k]
+theorem eulerCharBelow_tensor_sub_mul_add_of_shortExact (k : Type u) [Field k]
     [X.Over (Spec (.of k))] [IsProper (X ↘ Spec (.of k))] {r : ℕ}
     (E : FiniteLocallyFreeSheaf.FixedRank X r) {S : ShortComplex X.Modules} (hS : S.ShortExact)
     [S.X₁.IsFinitePresentation] [S.X₂.IsFinitePresentation] (n : ℕ)

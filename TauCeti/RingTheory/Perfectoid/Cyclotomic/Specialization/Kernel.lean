@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Level
 public import TauCeti.RingTheory.Perfectoid.PreTilt.ValuationRing
 
 import TauCeti.RingTheory.WittVector.Complete
+import TauCeti.Topology.Algebra.Valued.NormedValued
 
 /-!
 # The infinite Witt specialization kernel
@@ -30,7 +31,8 @@ only if `θ(φ^j(a)) = 0` for every `j ≥ 0`. The ideal `I` of such `a` contain
 saturated for `p`. Its zeroth Witt coordinates are all divisible by that of `μ`: otherwise
 `μ₀ = a₀ * c` for some `a ∈ I` and a nonunit `c ∈ O_C♭`, and writing `a = ξ * b` (Fontaine's
 kernel is `(ξ)`) shows that `φ(b) ∈ I` with `μ₀ = φ(b)₀ * c ^ p`. Iterating, every power of `c`
-divides `μ₀ ≠ 0`, which is impossible by `PreTilt.eq_zero_of_forall_pow_dvd`. Then
+divides `μ₀ ≠ 0`, which is impossible by
+`PreTilt.eq_zero_of_forall_pow_dvd`. Then
 `WittVector.eq_span_singleton_of_coeff_zero_dvd` gives `I = (μ)`. Finally, `a ∈ (ξ_(j+1))`
 forces `θ(φ^j(a)) = 0`, because `ξ` divides `φ^j(ξ_(j+1))`.
 
@@ -40,6 +42,12 @@ As a consequence the ideal `(μ)` does not depend on the choice of `ε`.
 
 * `PreTilt.mu_dvd_of_forall_fontaineTheta_iterate_eq_zero`: if `θ(φ^j(a)) = 0` for all `j`,
   then `μ ∣ a`.
+* `PreTilt.mu_dvd_of_forall_fontaineTheta_iterate_eq_zero_of_forall_exists_dvd_pow`,
+  `PreTilt.mem_span_mu_iff_of_forall_exists_dvd_pow`,
+  `PreTilt.mem_span_frobeniusEquiv_symm_mu_iff_of_forall_exists_dvd_pow` and the `τ`
+  divisibility criterion derived from the latter: the `μ` and `τ` criteria over any `p`-adically
+  complete valuation ring `V` of rank at most one in which `ξ` generates the kernel of `θ`, such
+  as `𝓞_ℂ_[p]`; the statements for `O_C` below are their cases.
 * `PreTilt.mem_span_mu_iff`: `a ∈ (μ)` if and only if `θ(φ^j(a)) = 0` for all `j`.
 * `PreTilt.frobeniusEquiv_symm_mu_dvd_of_forall_fontaineTheta_iterate_succ_eq_zero`,
   `PreTilt.mem_span_frobeniusEquiv_symm_mu_iff`: the same for `τ = φ^(-1)(μ)` and `j ≥ 1`: `a ∈ (τ)`
@@ -72,25 +80,25 @@ namespace PreTilt
 
 open TauCeti.Perfectoid _root_.WittVector
 
-section PerfectoidField
+section RankOne
 
-open scoped NormedField Valued
+variable {p : ℕ} [Fact p.Prime] {V : Type*} [CommRing V] [IsDomain V] [ValuationRing V]
+  [Fact ¬IsUnit (p : V)] [IsAdicComplete (Ideal.span {(p : V)}) V]
 
-variable {p : ℕ} [Fact p.Prime] {C : Type*} [NontriviallyNormedField C] [IsUltrametricDist C]
-  [CompleteSpace C] [IsPerfectoidTateRing p C]
-  [Fact ¬IsUnit (p : 𝒪[C])] [IsAdicComplete (Ideal.span {(p : 𝒪[C])}) (𝒪[C])]
-
-/-- The induction behind `mu_dvd_of_forall_fontaineTheta_iterate_eq_zero`: if `a` is killed by
-every `θ ∘ φ^j` and `μ₀ = a₀ * c`, then `c ^ p ^ n` divides `μ₀` for every `n`. -/
-private theorem pow_pow_dvd_coeff_zero_mu (ε : PreTilt (𝒪[C]) p)
+omit [ValuationRing V] in
+/-- The induction behind `mu_dvd_of_forall_fontaineTheta_iterate_eq_zero_of_forall_exists_dvd_pow`:
+if `ξ` generates the kernel of `θ`, `a` is killed by every `θ ∘ φ^j` and `μ₀ = a₀ * c`, then
+`c ^ p ^ n` divides `μ₀` for every `n`. -/
+private theorem pow_pow_dvd_coeff_zero_mu (ε : PreTilt V p)
+    (hker : RingHom.ker (fontaineTheta V p) = Ideal.span {xi p ε})
     (hε : IsPrimitiveRoot
-      (PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt (𝒪[C]) p) p).symm ε)) p) (n : ℕ) :
-    ∀ (a : WittVector p (PreTilt (𝒪[C]) p)) (c : PreTilt (𝒪[C]) p),
-      (∀ j, fontaineTheta (𝒪[C]) p (((frobeniusEquiv p (PreTilt (𝒪[C]) p))^[j]) a) = 0) →
+      (PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt V p) p).symm ε)) p) (n : ℕ) :
+    ∀ (a : WittVector p (PreTilt V p)) (c : PreTilt V p),
+      (∀ j, fontaineTheta V p (((frobeniusEquiv p (PreTilt V p))^[j]) a) = 0) →
       (mu p ε).coeff 0 = a.coeff 0 * c → c ^ p ^ n ∣ (mu p ε).coeff 0 := by
   -- Writing `a = ξ * b` gives `φ^(-1)(μ)₀ = b₀ * c`, hence `μ₀ = φ(b)₀ * c ^ p` with `φ(b)` again
   -- killed by every `θ ∘ φ^j`.
-  have hp0 : (p : 𝒪[C]) ≠ 0 := hε.neZero'.out
+  have hp0 : (p : V) ≠ 0 := hε.neZero'.out
   induction n with
   | zero =>
     intro a c _ h
@@ -99,11 +107,11 @@ private theorem pow_pow_dvd_coeff_zero_mu (ε : PreTilt (𝒪[C]) p)
   | succ n ih =>
     intro a c ha h
     obtain ⟨b, rfl⟩ : xi p ε ∣ a := by
-      rw [← Ideal.mem_span_singleton, ← ker_fontaineTheta_eq_span_xi ε hε]
+      rw [← Ideal.mem_span_singleton, ← hker]
       simpa only [RingHom.mem_ker, Function.iterate_zero_apply] using ha 0
     -- `θ(φ^(j+1)(ξ)) = p ≠ 0`, so `φ(b)` is again killed by every `θ ∘ φ^j`
-    have hb (j : ℕ) : fontaineTheta (𝒪[C]) p
-        (((frobeniusEquiv p (PreTilt (𝒪[C]) p))^[j]) (frobeniusEquiv p _ b)) = 0 := by
+    have hb (j : ℕ) : fontaineTheta V p
+        (((frobeniusEquiv p (PreTilt V p))^[j]) (frobeniusEquiv p _ b)) = 0 := by
       have := ha (j + 1)
       rw [iterate_map_mul, map_mul, fontaineTheta_iterate_frobeniusEquiv_succ_xi ε
         (ε.untilt_eq_one_of_isPrimitiveRoot hε)] at this
@@ -120,20 +128,24 @@ private theorem pow_pow_dvd_coeff_zero_mu (ε : PreTilt (𝒪[C]) p)
         mul_pow]
     simpa only [← pow_mul, ← pow_succ'] using ih _ (c ^ p) hb h2
 
-/-- **Divisibility by `μ`.** If the sharp of `ε ^ (1 / p)` is a primitive `p`-th root of unity and
+/-- **Divisibility by `μ`** over a `p`-adically complete valuation ring `V` in which `ξ`
+generates the kernel of `θ` and every nonzero element divides some power of every nonunit. If the
+sharp of `ε ^ (1 / p)` is a primitive `p`-th root of unity and
 `θ(φ^j(a)) = 0` for every `j ≥ 0`, then `μ` divides `a`. -/
-theorem mu_dvd_of_forall_fontaineTheta_iterate_eq_zero (ε : PreTilt (𝒪[C]) p)
+theorem mu_dvd_of_forall_fontaineTheta_iterate_eq_zero_of_forall_exists_dvd_pow
+    (hV : ∀ ⦃x d : V⦄, ¬IsUnit x → d ≠ 0 → ∃ n, d ∣ x ^ n) (ε : PreTilt V p)
+    (hker : RingHom.ker (fontaineTheta V p) = Ideal.span {xi p ε})
     (hε : IsPrimitiveRoot
-      (PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt (𝒪[C]) p) p).symm ε)) p)
-    {a : WittVector p (PreTilt (𝒪[C]) p)}
-    (ha : ∀ j, fontaineTheta (𝒪[C]) p (((frobeniusEquiv p (PreTilt (𝒪[C]) p))^[j]) a) = 0) :
+      (PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt V p) p).symm ε)) p)
+    {a : WittVector p (PreTilt V p)}
+    (ha : ∀ j, fontaineTheta V p (((frobeniusEquiv p (PreTilt V p))^[j]) a) = 0) :
     mu p ε ∣ a := by
-  set φ := frobeniusEquiv p (PreTilt (𝒪[C]) p)
-  let I : Ideal (WittVector p (PreTilt (𝒪[C]) p)) :=
-    ⨅ j : ℕ, RingHom.ker ((fontaineTheta (𝒪[C]) p).comp ((φ : _ →+* _) ^ j))
-  have hmem (x) : x ∈ I ↔ ∀ j, fontaineTheta (𝒪[C]) p ((φ^[j]) x) = 0 := by
+  set φ := frobeniusEquiv p (PreTilt V p)
+  let I : Ideal (WittVector p (PreTilt V p)) :=
+    ⨅ j : ℕ, RingHom.ker ((fontaineTheta V p).comp ((φ : _ →+* _) ^ j))
+  have hmem (x) : x ∈ I ↔ ∀ j, fontaineTheta V p ((φ^[j]) x) = 0 := by
     simp [I, RingHom.coe_pow]
-  have hp0 : (p : 𝒪[C]) ≠ 0 := hε.neZero'.out
+  have hp0 : (p : V) ≠ 0 := hε.neZero'.out
   have hI : I = Ideal.span {mu p ε} := by
     -- `I` contains `μ`, is saturated for `p`, and `μ₀` divides the zeroth coordinates of `I`
     refine eq_span_singleton_of_coeff_zero_dvd (mu p ε)
@@ -148,10 +160,76 @@ theorem mu_dvd_of_forall_fontaineTheta_iterate_eq_zero (ε : PreTilt (𝒪[C]) p
       obtain ⟨c, hc⟩ := (ValuationRing.dvd_total _ _).resolve_left hndvd
       have hcu : ¬IsUnit c := fun hu ↦ hndvd (by rw [hc, hu.mul_right_dvd])
       exact coeff_zero_mu_ne_zero p (ε.ne_one_of_isPrimitiveRoot hε)
-        (eq_zero_of_forall_pow_dvd c hcu fun n ↦
+        (eq_zero_of_forall_pow_dvd hV hcu fun n ↦
           (pow_dvd_pow c (Nat.lt_pow_self (Fact.out : p.Prime).one_lt).le).trans
-            (pow_pow_dvd_coeff_zero_mu ε hε n x c ((hmem x).mp hx) hc))
+            (pow_pow_dvd_coeff_zero_mu ε hker hε n x c ((hmem x).mp hx) hc))
   exact Ideal.mem_span_singleton.mp (hI ▸ (hmem a).mpr ha)
+
+variable (hV : ∀ ⦃x d : V⦄, ¬IsUnit x → d ≠ 0 → ∃ n, d ∣ x ^ n) (ε : PreTilt V p)
+  (hker : RingHom.ker (fontaineTheta V p) = Ideal.span {xi p ε})
+  (hε : IsPrimitiveRoot (PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt V p) p).symm ε)) p)
+include hV hker hε
+
+/-- **The ideal `(μ)`** over a `p`-adically complete valuation ring `V` in which `ξ` generates the
+kernel of `θ` and every nonzero element divides some power of every nonunit: if the sharp of
+`ε ^ (1 / p)` is a primitive `p`-th root of unity, an element of `W(V♭)` lies in `(μ)` exactly when
+it is killed by `θ ∘ φ^j` for every `j ≥ 0`. -/
+theorem mem_span_mu_iff_of_forall_exists_dvd_pow {a : WittVector p (PreTilt V p)} :
+    a ∈ Ideal.span {mu p ε} ↔
+      ∀ j, fontaineTheta V p (((frobeniusEquiv p (PreTilt V p))^[j]) a) = 0 := by
+  refine ⟨fun h j ↦ ?_, fun h ↦ Ideal.mem_span_singleton.mpr
+    (mu_dvd_of_forall_fontaineTheta_iterate_eq_zero_of_forall_exists_dvd_pow hV ε hker hε h)⟩
+  obtain ⟨b, rfl⟩ := Ideal.mem_span_singleton.mp h
+  rw [iterate_map_mul, map_mul,
+    fontaineTheta_iterate_frobeniusEquiv_mu_eq_zero ε (ε.untilt_eq_one_of_isPrimitiveRoot hε),
+    zero_mul]
+
+/-- **The ideal `(τ)`**, where `τ = φ^(-1)(μ)`, under the hypotheses of
+`mem_span_mu_iff_of_forall_exists_dvd_pow`: an element of `W(V♭)` lies in `(τ)` exactly when it
+is killed by `θ ∘ φ^j` for every `j ≥ 1`. -/
+theorem mem_span_frobeniusEquiv_symm_mu_iff_of_forall_exists_dvd_pow
+    {a : WittVector p (PreTilt V p)} :
+    a ∈ Ideal.span {(frobeniusEquiv p (PreTilt V p)).symm (mu p ε)} ↔
+      ∀ j, fontaineTheta V p (((frobeniusEquiv p (PreTilt V p))^[j + 1]) a) = 0 := by
+  rw [Ideal.mem_span_singleton, ← map_dvd_iff (frobeniusEquiv p (PreTilt V p)),
+    RingEquiv.apply_symm_apply, ← Ideal.mem_span_singleton,
+    mem_span_mu_iff_of_forall_exists_dvd_pow hV ε hker hε]
+  simp only [Function.iterate_succ_apply]
+
+/-- **Divisibility by `τ = φ^(-1)(μ)`** over a `p`-adically complete valuation ring `V` in which
+`ξ` generates the kernel of `θ` and every nonzero element divides some power of every nonunit: if
+the sharp of `ε ^ (1 / p)` is a primitive `p`-th root of unity and `θ(φ^j(a)) = 0` for every
+`j ≥ 1`, then `φ^(-1)(μ)` divides `a`. -/
+theorem
+    frobeniusEquiv_symm_mu_dvd_of_forall_fontaineTheta_iterate_succ_eq_zero_of_forall_exists_dvd_pow
+    {a : WittVector p (PreTilt V p)}
+    (ha : ∀ j, fontaineTheta V p (((frobeniusEquiv p (PreTilt V p))^[j + 1]) a) = 0) :
+    (frobeniusEquiv p (PreTilt V p)).symm (mu p ε) ∣ a :=
+  Ideal.mem_span_singleton.mp
+    ((mem_span_frobeniusEquiv_symm_mu_iff_of_forall_exists_dvd_pow hV ε hker hε).mpr ha)
+
+end RankOne
+
+section PerfectoidField
+
+open scoped NormedField Valued
+
+variable {p : ℕ} [Fact p.Prime] {C : Type*} [NontriviallyNormedField C] [IsUltrametricDist C]
+  [CompleteSpace C] [IsPerfectoidTateRing p C]
+  [Fact ¬IsUnit (p : 𝒪[C])] [IsAdicComplete (Ideal.span {(p : 𝒪[C])}) (𝒪[C])]
+
+/-- **Divisibility by `μ`.** If the sharp of `ε ^ (1 / p)` is a primitive `p`-th root of unity and
+`θ(φ^j(a)) = 0` for every `j ≥ 0`, then `μ` divides `a`. -/
+theorem mu_dvd_of_forall_fontaineTheta_iterate_eq_zero (ε : PreTilt (𝒪[C]) p)
+    (hε : IsPrimitiveRoot
+      (PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt (𝒪[C]) p) p).symm ε)) p)
+    {a : WittVector p (PreTilt (𝒪[C]) p)}
+    (ha : ∀ j, fontaineTheta (𝒪[C]) p (((frobeniusEquiv p (PreTilt (𝒪[C]) p))^[j]) a) = 0) :
+    mu p ε ∣ a :=
+  mu_dvd_of_forall_fontaineTheta_iterate_eq_zero_of_forall_exists_dvd_pow
+    (fun _ _ ↦ (Valuation.integer.integers
+      (NormedField.valuation (K := C))).exists_dvd_pow_of_not_isUnit)
+    ε (ker_fontaineTheta_eq_span_xi ε hε) hε ha
 
 /-- If `η ∈ 𝒪[C]♭` has untilt `1`, then `μ = [ε] - 1` divides `[η] - 1` in `W(𝒪[C]♭)`. -/
 theorem mu_dvd_teichmuller_sub_one (ε : PreTilt (𝒪[C]) p)
@@ -187,13 +265,11 @@ theorem mem_span_mu_iff (ε : PreTilt (𝒪[C]) p)
       (PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt (𝒪[C]) p) p).symm ε)) p)
     {a : WittVector p (PreTilt (𝒪[C]) p)} :
     a ∈ Ideal.span {mu p ε} ↔
-      ∀ j, fontaineTheta (𝒪[C]) p (((frobeniusEquiv p (PreTilt (𝒪[C]) p))^[j]) a) = 0 := by
-  refine ⟨fun h j ↦ ?_, fun h ↦
-    Ideal.mem_span_singleton.mpr (mu_dvd_of_forall_fontaineTheta_iterate_eq_zero ε hε h)⟩
-  obtain ⟨b, rfl⟩ := Ideal.mem_span_singleton.mp h
-  rw [iterate_map_mul, map_mul,
-    fontaineTheta_iterate_frobeniusEquiv_mu_eq_zero ε (ε.untilt_eq_one_of_isPrimitiveRoot hε),
-    zero_mul]
+      ∀ j, fontaineTheta (𝒪[C]) p (((frobeniusEquiv p (PreTilt (𝒪[C]) p))^[j]) a) = 0 :=
+  mem_span_mu_iff_of_forall_exists_dvd_pow
+    (fun _ _ ↦ (Valuation.integer.integers
+      (NormedField.valuation (K := C))).exists_dvd_pow_of_not_isUnit)
+    ε (ker_fontaineTheta_eq_span_xi ε hε) hε
 
 /-- An element of `A_inf` lies in `(τ)`, where `τ = φ^(-1)(μ)`, exactly when it is killed by
 `θ ∘ φ^j` for every `j ≥ 1`, provided the sharp of `ε ^ (1 / p)` is a primitive `p`-th root of
@@ -203,10 +279,11 @@ theorem mem_span_frobeniusEquiv_symm_mu_iff (ε : PreTilt (𝒪[C]) p)
       (PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt (𝒪[C]) p) p).symm ε)) p)
     {a : WittVector p (PreTilt (𝒪[C]) p)} :
     a ∈ Ideal.span {(frobeniusEquiv p (PreTilt (𝒪[C]) p)).symm (mu p ε)} ↔
-      ∀ j, fontaineTheta (𝒪[C]) p (((frobeniusEquiv p (PreTilt (𝒪[C]) p))^[j + 1]) a) = 0 := by
-  rw [Ideal.mem_span_singleton, ← map_dvd_iff (frobeniusEquiv p (PreTilt (𝒪[C]) p)),
-    RingEquiv.apply_symm_apply, ← Ideal.mem_span_singleton, mem_span_mu_iff ε hε]
-  simp only [Function.iterate_succ_apply]
+      ∀ j, fontaineTheta (𝒪[C]) p (((frobeniusEquiv p (PreTilt (𝒪[C]) p))^[j + 1]) a) = 0 :=
+  mem_span_frobeniusEquiv_symm_mu_iff_of_forall_exists_dvd_pow
+    (fun _ _ ↦ (Valuation.integer.integers
+      (NormedField.valuation (K := C))).exists_dvd_pow_of_not_isUnit)
+    ε (ker_fontaineTheta_eq_span_xi ε hε) hε
 
 /-- **Divisibility by `τ = φ^(-1)(μ)`.** If the sharp of `ε ^ (1 / p)` is a primitive `p`-th root
 of unity and `θ(φ^j(a)) = 0` for every `j ≥ 1`, then `φ^(-1)(μ)` divides `a`. -/
@@ -217,7 +294,10 @@ theorem frobeniusEquiv_symm_mu_dvd_of_forall_fontaineTheta_iterate_succ_eq_zero
     {a : WittVector p (PreTilt (𝒪[C]) p)}
     (ha : ∀ j, fontaineTheta (𝒪[C]) p (((frobeniusEquiv p (PreTilt (𝒪[C]) p))^[j + 1]) a) = 0) :
     (frobeniusEquiv p (PreTilt (𝒪[C]) p)).symm (mu p ε) ∣ a :=
-  Ideal.mem_span_singleton.mp ((mem_span_frobeniusEquiv_symm_mu_iff ε hε).mpr ha)
+  frobeniusEquiv_symm_mu_dvd_of_forall_fontaineTheta_iterate_succ_eq_zero_of_forall_exists_dvd_pow
+    (fun _ _ ↦ (Valuation.integer.integers
+      (NormedField.valuation (K := C))).exists_dvd_pow_of_not_isUnit)
+    ε (ker_fontaineTheta_eq_span_xi ε hε) hε ha
 
 /-- The ideal `(μ)` does not depend on the choice of `ε`: any two admissible compatible systems
 of roots of unity give the same ideal. -/

@@ -20,30 +20,32 @@ import TauCeti.RingTheory.Norm.Minpoly
 # The `L`-polynomial of a Kloosterman sum and the lifting relation
 
 Let `F` be a finite field with `q` elements, `χ` a multiplicative and `ψ` a nontrivial additive
-character of `F` with values in an integral domain, and `a, b ∈ F`. For a monic polynomial `g`
-of degree `d` with roots `α₁, …, α_d` (in a splitting field), the Kloosterman weight is
+character of `F` with values in a commutative ring without zero divisors, and `a, b ∈ F`.
+For a monic polynomial `g` of degree `d` with roots `α₁, …, α_d` in a splitting field,
+the Kloosterman weight is
 
 `κ(g) = χ(α₁ ⋯ α_d) · ψ(a ∑ αᵢ + b ∑ αᵢ⁻¹)`,
 
 read off from the coefficients of `g = X ^ d + ⋯ + c₁ X + c₀` as
 `χ((-1) ^ d c₀) · ψ(-a · nextCoeff g - b · c₁ / c₀)` (`MulChar.kloostermanWeight`). It vanishes
 when `c₀ = 0`, because `χ(0) = 0`. It is multiplicative on monic polynomials, its value at
-`X - c` is `χ(c) ψ(a c + b c⁻¹)`, and its `L`-series is the quadratic polynomial
+`X - c` is `χ(c) ψ(a c + b c⁻¹)`, and its `L`-series is a polynomial of degree at most two
 
 `L(κ, T) = 1 + K(χ, ψ; a, b) T + χ(-b / a) q T²`
 
-whenever `(a, b) ≠ (0, 0)` (`TauCeti.lSeries_kloostermanWeight_eq`): the coefficient of `T` is the
-Kloosterman sum, the coefficient of `T²` comes from the single `c₀ = -b / a` for which the sum over
-`c₁` does not cancel, and in degree at least three a coefficient that enters `κ` only through an
-additive character with nonzero frequency is free. For `a = 0` the coefficient of `T²` is
-`χ(0) q = 0`, through Lean's convention `-b / 0 = 0`.
+whenever `(a, b) ≠ (0, 0)` (`TauCeti.lSeries_kloostermanWeight_eq`). The coefficient of `T` is the
+Kloosterman sum. For nonzero `a` and `b`, only `c₀ = -b / a` contributes to the coefficient
+of `T²` after summing over `c₁`. When exactly one frequency vanishes, this coefficient is
+`χ(0) q = 0`, using Lean's convention `-b / 0 = 0` when `a = 0`. In degree at least three a
+coefficient that enters `κ` only through an additive character with nonzero frequency is free.
 
 Over a finite extension `E / F` of degree `n`, the lifted sum of `κ` is the Kloosterman sum of
 the lifted characters `χ ∘ N_{E/F}` and `ψ ∘ Tr_{E/F}` (`TauCeti.extensionSum_kloostermanWeight`),
 because `Tr_{E/F}(α⁻¹)` is read off from the reversed minimal polynomial of `α`. The root-power
-identity then gives the **lifting relation** (`TauCeti.kloostermanSum_lift`): if
+identity then gives the **lifting relation** (`TauCeti.kloostermanSum_lift`). For
+`(a, b) ≠ (0, 0)`, if
 `ω₁ + ω₂ = -K(χ, ψ; a, b)` and `ω₁ ω₂ = χ(-b / a) q`, so that
-`L(κ, T) = (1 - ω₁ T)(1 - ω₂ T)`, then
+`L(κ, T) = (1 - ω₁ T)(1 - ω₂ T)` (`MulChar.lSeries_kloostermanWeight_eq_mul`), then
 
 `K(χ ∘ N_{E/F}, ψ ∘ Tr_{E/F}; a, b) = -(ω₁ ^ n + ω₂ ^ n)`.
 
@@ -63,6 +65,8 @@ Combined with a uniform point-count bound, this is the route to Weil's bound
 * `MulChar.coeff_two_lSeries_kloostermanWeight`: the coefficient of `T²` is `χ(-b / a) q`.
 * `MulChar.coeff_lSeries_kloostermanWeight_eq_zero`: the coefficients of `T ^ d`, `d ≥ 3`, vanish.
 * `TauCeti.lSeries_kloostermanWeight_eq`: `L(κ, T) = 1 + K(χ, ψ; a, b) T + χ(-b / a) q T²`.
+* `MulChar.lSeries_kloostermanWeight_eq_mul` factors this polynomial using two elements with
+  the prescribed sum and product. When one frequency vanishes, one factor is constant.
 * `TauCeti.extensionSum_kloostermanWeight`: the lifted sum of `κ` over `E` is
   `K(χ ∘ N_{E/F}, ψ ∘ Tr_{E/F}; a, b)`.
 * `TauCeti.kloostermanSum_lift`: the lifting relation
@@ -291,6 +295,23 @@ theorem lSeries_kloostermanWeight_eq {F R : Type*} [Field F] [Finite F] [CommRin
   · simp [χ.coeff_two_lSeries_kloostermanWeight hψ hab]
   · simp [χ.coeff_lSeries_kloostermanWeight_eq_zero hψ hab (by omega : 3 ≤ k + 3)]
 
+/-- For a nontrivial additive character and frequencies not both zero, two elements
+with the prescribed sum and product give a factorization of the Kloosterman
+`L`-polynomial. When one frequency vanishes, one factor is constant. -/
+theorem _root_.MulChar.lSeries_kloostermanWeight_eq_mul
+    {F R : Type*} [Field F] [Finite F] [CommRing R]
+    [NoZeroDivisors R] (χ : MulChar F R) {ψ : AddChar F R} (hψ : ψ ≠ 1)
+    {a b : F} (hab : a ≠ 0 ∨ b ≠ 0) {ω₁ ω₂ : R}
+    (hadd : ω₁ + ω₂ = -kloostermanSum χ ψ a b) (hmul : ω₁ * ω₂ = χ (-b / a) * Nat.card F) :
+    Polynomial.lSeries (χ.kloostermanWeight ψ a b) =
+      (1 - PowerSeries.C ω₁ * PowerSeries.X) * (1 - PowerSeries.C ω₂ * PowerSeries.X) := by
+  obtain ⟨x, hx⟩ := AddChar.ne_one_iff.mp hψ
+  have : Nontrivial R := nontrivial_of_ne _ _ hx
+  have : IsDomain R := NoZeroDivisors.to_isDomain R
+  rw [lSeries_kloostermanWeight_eq χ hψ hab, ← hmul, ← neg_eq_iff_eq_neg.mpr hadd,
+    map_neg, map_add, map_mul]
+  ring
+
 section Lift
 
 /-- The lifted sum `TauCeti.Polynomial.extensionSum E (χ.kloostermanWeight ψ a b)` over a finite
@@ -323,22 +344,21 @@ theorem extensionSum_kloostermanWeight {F : Type*} [Field F] (E : Type*) [Field 
     AddChar.liftTrace_apply]
 
 /-- **The lifting relation for Kloosterman sums.** Let `ψ` be a nontrivial additive character
-with values in an integral domain, `(a, b) ≠ (0, 0)`, and let `ω₁, ω₂` be the reciprocal roots of
-the Kloosterman `L`-polynomial: `ω₁ + ω₂ = -K(χ, ψ; a, b)` and `ω₁ ω₂ = χ(-b / a) q`. Then over
-every finite extension `E / F`,
-`K(χ ∘ N_{E/F}, ψ ∘ Tr_{E/F}; a, b) = -(ω₁ ^ [E : F] + ω₂ ^ [E : F])`. -/
+with values in a commutative ring without zero divisors. For `(a, b) ≠ (0, 0)`, suppose
+`ω₁ + ω₂ = -K(χ, ψ; a, b)` and `ω₁ ω₂ = χ(-b / a) q`. Then over every finite extension `E / F`,
+`K(χ ∘ N_{E/F}, ψ ∘ Tr_{E/F}; a, b) = -(ω₁ ^ [E : F] + ω₂ ^ [E : F])`.
+When one frequency vanishes, one of `ω₁, ω₂` is zero and its factor is constant. -/
 theorem kloostermanSum_lift {F : Type*} [Field F] [Finite F] (E : Type*) [Field E] [Finite E]
-    [Algebra F E] {R : Type*} [CommRing R] [IsDomain R] (χ : MulChar F R) {ψ : AddChar F R}
+    [Algebra F E] {R : Type*} [CommRing R] [NoZeroDivisors R]
+    (χ : MulChar F R) {ψ : AddChar F R}
     (hψ : ψ ≠ 1) {a b : F} (hab : a ≠ 0 ∨ b ≠ 0) {ω₁ ω₂ : R}
     (hadd : ω₁ + ω₂ = -kloostermanSum χ ψ a b) (hmul : ω₁ * ω₂ = χ (-b / a) * Nat.card F) :
     kloostermanSum (χ.liftNorm E) (ψ.liftTrace E) (algebraMap F E a) (algebraMap F E b) =
       -(ω₁ ^ Module.finrank F E + ω₂ ^ Module.finrank F E) := by
   have hL : Polynomial.lSeries (χ.kloostermanWeight ψ a b) =
       ∏ i : Fin 2, (1 - PowerSeries.C (![ω₁, ω₂] i) * PowerSeries.X) := by
-    rw [lSeries_kloostermanWeight_eq χ hψ hab, Fin.prod_univ_two, ← hmul,
-      show kloostermanSum χ ψ a b = -(ω₁ + ω₂) by rw [hadd, neg_neg]]
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, map_neg, map_add, map_mul]
-    ring
+    simpa only [Fin.prod_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one] using
+      χ.lSeries_kloostermanWeight_eq_mul hψ hab hadd hmul
   rw [← extensionSum_kloostermanWeight,
     Polynomial.extensionSum_eq_neg_sum_pow E
       (χ.isMonicMultiplicative_kloostermanWeight ψ a b) _ hL]

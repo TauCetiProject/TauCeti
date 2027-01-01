@@ -6,14 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Subgroup.Defs
+public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.RingTheory.Ideal.Defs
 public import Mathlib.RingTheory.Jacobson.Radical
 public import Mathlib.RingTheory.LocalRing.Defs
 public import Mathlib.Topology.Algebra.Constructions
 public import Mathlib.Topology.Algebra.Group.Defs
 import Mathlib.Algebra.Ring.GeomSum
+import Mathlib.LinearAlgebra.SModEq.Pow
 import Mathlib.RingTheory.LocalRing.RingHom.Basic
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NoncommRing
+import TauCeti.Algebra.Ring.SubOnePow
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import TauCeti.RingTheory.Jacobson.Basic
 import TauCeti.RingTheory.Jacobson.Polynomial
@@ -78,6 +82,13 @@ so `1 + I` is an iterated extension of additive groups.
   in `J`, then `u ^ n ^ m ∈ 1 + J ^ (m + 1)` for every `u ∈ 1 + J`;
   `Ideal.pow_pow_eq_one_of_mem_principalUnitGroup`: hence `u ^ n ^ m = 1` for every `u ∈ 1 + J`
   when `J ^ (m + 1) = 0`, so that for `n > 0` the group `1 + J` has exponent dividing `n ^ m`.
+* `Ideal.mem_principalUnitGroup_span_singleton_pow`: in a commutative ring,
+  `u ∈ 1 + (x) ^ s` exactly when `x ^ s ∣ u - 1`.
+* `Ideal.pow_mem_principalUnitGroup_pow_succ`: in a commutative ring, if `(n : R) ∈ I`, then for
+  `s ≥ 1` the `n`-th power map sends `1 + I ^ s` into `1 + I ^ (s + 1)`.
+* `Ideal.exists_pow_inv_mul_mem_principalUnitGroup_span_pow_add`: for a prime `p` in the
+  Jacobson radical and `1 < (p - 1) s`, every unit of `1 + (p) ^ (s + 1)` is the `p`-th power of
+  a unit of `1 + (p) ^ s` modulo `1 + (p) ^ (s + n + 1)`, for every `n`.
 
 ## References
 
@@ -359,5 +370,77 @@ theorem pow_injective_principalUnitGroup (hI : I ≤ Ring.jacobson R) (hn : IsUn
   simpa only [mem_bot, sub_eq_zero] using h.mp (by
     rw [mem_bot, sub_eq_zero, ← Units.val_pow_eq_pow_val, ← Units.val_pow_eq_pow_val]
     exact congrArg (fun w : I.principalUnitGroup ↦ (w.val : R)) huv)
+
+/-- Membership in the principal unit group of a power of a principal ideal. -/
+theorem mem_principalUnitGroup_span_singleton_pow {x : R} {s : ℕ} {u : Rˣ} :
+    u ∈ (span {x} ^ s).principalUnitGroup ↔ x ^ s ∣ (u : R) - 1 := by
+  rw [mem_principalUnitGroup, span_singleton_pow, mem_span_singleton]
+
+/-- **The `n`-th power map climbs the `I`-adic filtration.** If `(n : R) ∈ I`, then for `s ≥ 1`
+the `n`-th power of a principal unit of `I ^ s` is a principal unit of `I ^ (s + 1)`. -/
+theorem pow_mem_principalUnitGroup_pow_succ (hn : (n : R) ∈ I) {s : ℕ} (hs : s ≠ 0) {u : Rˣ}
+    (hu : u ∈ (I ^ s).principalUnitGroup) : u ^ n ∈ (I ^ (s + 1)).principalUnitGroup := by
+  simpa [mem_principalUnitGroup, SModEq.sub_mem] using
+    SModEq.pow_add_one hn hs (SModEq.sub_mem.mpr (mem_principalUnitGroup.mp hu))
+
+/-- **The binomial expansion at depth `s`.** If `p` is prime and `1 < (p - 1) s`, a unit `u` with
+`u - 1 = pˢ a` has `u ^ p - 1 = pˢ⁺¹ (a + p w)` for some `w`. -/
+private theorem exists_pow_sub_one_eq_prime_pow_succ_mul {p : ℕ} (hp : p.Prime) {s : ℕ}
+    (hs : 1 < (p - 1) * s) {u : Rˣ} {a : R} (ha : (u : R) - 1 = (p : R) ^ s * a) :
+    ∃ w, ((u ^ p : Rˣ) : R) - 1 = (p : R) ^ (s + 1) * (a + p * w) := by
+  obtain ⟨k, rfl⟩ : ∃ k, s = k + 1 := Nat.exists_eq_succ_of_ne_zero (by rintro rfl; simp at hs)
+  have hpk : p ≠ 2 ∨ k ≠ 0 := by
+    by_contra! h
+    obtain ⟨rfl, rfl⟩ := h
+    simp at hs
+  obtain ⟨w, hw⟩ := TauCeti.exists_one_add_prime_pow_succ_nsmul_pow_eq hp hpk a
+  refine ⟨w, ?_⟩
+  simp only [nsmul_eq_mul, Nat.cast_pow] at hw
+  rw [Units.val_pow_eq_pow_val, ← sub_add_cancel (u : R) 1, ha, add_comm _ 1, hw,
+    add_sub_cancel_left]
+
+/-- One step of the successive approximation of `p`-th roots: if `v = 1 + pˢ⁺¹ a`, then
+`u = 1 + pˢ a` is a unit, and `u ^ p ≡ v` modulo `1 + (p) ^ (s + 2)`. -/
+private theorem exists_pow_inv_mul_mem_principalUnitGroup_span_pow_add_two {p : ℕ}
+    (hp : p.Prime) (hJ : span {(p : R)} ≤ Ring.jacobson R) {s : ℕ} (hs : 1 < (p - 1) * s)
+    {v : Rˣ} (hv : v ∈ (span {(p : R)} ^ (s + 1)).principalUnitGroup) :
+    ∃ u ∈ (span {(p : R)} ^ s).principalUnitGroup,
+      (u ^ p)⁻¹ * v ∈ (span {(p : R)} ^ (s + 2)).principalUnitGroup := by
+  obtain ⟨a, ha⟩ := mem_principalUnitGroup_span_singleton_pow.mp hv
+  have hs0 : s ≠ 0 := by rintro rfl; simp at hs
+  have hmem : (p : R) ^ s * a ∈ Ring.jacobson R :=
+    hJ <| mul_mem_right _ _ <|
+      pow_mem_of_mem _ (mem_span_singleton_self _) _ (Nat.pos_of_ne_zero hs0)
+  let u : Rˣ := ((TauCeti.Ring.isUnit_add_iff_of_mem_jacobson hmem).mpr isUnit_one).unit
+  have hu : (u : R) - 1 = (p : R) ^ s * a := by simp [u]
+  obtain ⟨w, hw⟩ := exists_pow_sub_one_eq_prime_pow_succ_mul hp hs hu
+  refine ⟨u, mem_principalUnitGroup_span_singleton_pow.mpr ⟨a, hu⟩,
+    mem_principalUnitGroup_span_singleton_pow.mpr ⟨-(↑(u ^ p)⁻¹ * w), ?_⟩⟩
+  -- `(u ^ p)⁻¹ v - 1 = (u ^ p)⁻¹ ((v - 1) - (u ^ p - 1)) = -(u ^ p)⁻¹ pˢ⁺² w`.
+  have hv' : (v : R) = 1 + (p : R) ^ (s + 1) * a := by rw [← ha, add_sub_cancel]
+  have hup : ((u ^ p : Rˣ) : R) = 1 + (p : R) ^ (s + 1) * (a + p * w) := by
+    rw [← hw, add_sub_cancel]
+  have hinv : ((u ^ p)⁻¹ : Rˣ) * (u ^ p : Rˣ) = (1 : R) := by
+    rw [← Units.val_mul, inv_mul_cancel, Units.val_one]
+  rw [Units.val_mul, hv']
+  linear_combination hinv - (((u ^ p)⁻¹ : Rˣ) : R) * hup
+
+/-- **Successive approximation of `p`-th roots.** Let `p` be a prime in the Jacobson radical of
+`R`, and let `1 < (p - 1) s`. For every principal unit `v` of `(p) ^ (s + 1)` and every `n` there
+is a principal unit `u` of `(p) ^ s` with `(u ^ p)⁻¹ v ∈ 1 + (p) ^ (s + n + 1)`. -/
+theorem exists_pow_inv_mul_mem_principalUnitGroup_span_pow_add {p : ℕ} (hp : p.Prime)
+    (hJ : span {(p : R)} ≤ Ring.jacobson R) {s : ℕ} (hs : 1 < (p - 1) * s) {v : Rˣ}
+    (hv : v ∈ (span {(p : R)} ^ (s + 1)).principalUnitGroup) (n : ℕ) :
+    ∃ u ∈ (span {(p : R)} ^ s).principalUnitGroup,
+      (u ^ p)⁻¹ * v ∈ (span {(p : R)} ^ (s + n + 1)).principalUnitGroup := by
+  induction n with
+  | zero => exact ⟨1, one_mem _, by simpa using hv⟩
+  | succ n ih =>
+    obtain ⟨u, hu, huv⟩ := ih
+    obtain ⟨t, ht, htv⟩ := exists_pow_inv_mul_mem_principalUnitGroup_span_pow_add_two hp hJ
+      (hs.trans_le (Nat.mul_le_mul_left _ (Nat.le_add_right s n))) huv
+    refine ⟨u * t, mul_mem hu (principalUnitGroup_pow_antitone _ (Nat.le_add_right s n) ht), ?_⟩
+    rw [mul_pow, mul_inv, mul_comm (u ^ p)⁻¹, mul_assoc]
+    exact htv
 
 end Ideal

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.Topology.UniformSpace.CompactConvergence
 public import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Topology.ContinuousMap.Ordered
@@ -33,11 +34,18 @@ real-valued proof of Pietsch domination this gives the sign of the functional pr
 separating the uniformly positive functions from a cone: it is nonpositive on the nonnegative
 functions, so its negation is a positive functional.
 
+Precomposition with a homeomorphism of compact spaces is a linear isometry equivalence for the
+supremum norms.
+
 The union of the ranges of two continuous maps out of compact spaces is a compact space. A
 continuous map from a compact space into a metric space (or normed additive group) stays at
 a uniform positive distance from every point outside its range, and attains its supremum norm
 when the domain is nonempty. A real-valued one is bounded in absolute value by its supremum
-norm.
+norm. Consequently a cost `f x + f y - 2 m`, whose level `m` moves by at most the supremum norm
+of the change of `f`, moves by at most four times that norm.
+
+Between pseudometric spaces, with compact domain, the continuous maps which have two points at
+distance at most `δ` with images at distance at least `η` form a closed set.
 
 ## Main results
 
@@ -52,8 +60,16 @@ norm.
 * `ContinuousMap.exists_pos_le_norm_sub_of_notMem_range`: the normed-group form `δ ≤ ‖f x - y‖`.
 * `ContinuousMap.abs_apply_le_norm`: a real-valued continuous map on a compact space has
   `|f x| ≤ ‖f‖`.
+* `ContinuousMap.norm_eq_iSup_of_nonneg`: the norm of a nonnegative real-valued continuous map on a
+  compact space is the supremum of its values.
+* `ContinuousMap.abs_add_sub_two_mul_sub_le`: `f x + f y - 2 m` is `4`-Lipschitz in `f` for the
+  supremum norm when the level `m` is `1`-Lipschitz.
 * `ContinuousMap.exists_norm_coe_eq_norm`: a continuous map on a nonempty compact space attains
   its supremum norm.
+* `ContinuousMap.isClosed_setOf_exists_dist_le_and_le_dist`: the maps with two points at distance
+  at most `δ` whose images are at distance at least `η` form a closed set.
+* `Homeomorph.compLinearIsometryEquiv`: precomposition with a homeomorphism `X ≃ₜ Y` of compact
+  spaces, as a linear isometry equivalence `C(Y, E) ≃ₗᵢ[𝕜] C(X, E)`.
 * `TauCeti.instIsBoundedSMulContinuousMap`: on a compact domain, pointwise scalar multiplication
   satisfies `‖g • f‖ ≤ ‖g‖ * ‖f‖` for the sup norms.
 * `ContinuousMap.norm_evalCLM_le_one`, `ContinuousMap.norm_evalCLM`: point evaluation on `C(K, E)`
@@ -70,6 +86,21 @@ open Metric
 variable {X : Type*} [TopologicalSpace X]
 
 namespace ContinuousMap
+
+/-- For a compact pseudometric space `α`, the continuous maps `f` from `α` to a pseudometric space
+with two points at distance at most `δ` whose images are at distance at least `η` form a closed
+set. -/
+theorem isClosed_setOf_exists_dist_le_and_le_dist {α β : Type*} [PseudoMetricSpace α]
+    [CompactSpace α] [PseudoMetricSpace β] (δ η : ℝ) :
+    IsClosed {f : C(α, β) | ∃ x y, dist x y ≤ δ ∧ η ≤ dist (f x) (f y)} := by
+  have himage : {f : C(α, β) | ∃ x y, dist x y ≤ δ ∧ η ≤ dist (f x) (f y)} =
+      Prod.fst '' {p : C(α, β) × α × α | dist p.2.1 p.2.2 ≤ δ ∧
+        η ≤ dist (p.1 p.2.1) (p.1 p.2.2)} := by
+    ext f
+    simp
+  rw [himage]
+  exact isClosedMap_fst_of_compactSpace _ <|
+    .and (isClosed_le (by fun_prop) continuous_const) (isClosed_le continuous_const (by fun_prop))
 
 /-- Let `𝕜` be a linearly ordered semiring (`IsOrderedRing 𝕜`) with a topology in which addition
 and multiplication by a constant are continuous. The continuous functions into `𝕜` that are
@@ -132,6 +163,25 @@ norm. -/
 theorem abs_apply_le_norm [CompactSpace X] (f : C(X, ℝ)) (x : X) : |f x| ≤ ‖f‖ :=
   Real.norm_eq_abs (f x) ▸ f.norm_coe_le_norm x
 
+/-- The norm of a nonnegative continuous function on a compact space is the supremum of its values.
+On the empty space both sides are `0`. -/
+theorem norm_eq_iSup_of_nonneg [CompactSpace X] {f : C(X, ℝ)} (hf : ∀ x, 0 ≤ f x) :
+    ‖f‖ = ⨆ x, f x := by
+  simp only [f.norm_eq_iSup_norm, Real.norm_of_nonneg (hf _)]
+
+/-- For `f, g : C(X, ℝ)` on a compact space, a cost `f x + f y - 2 m` paying the values at two
+points minus twice a level `m` is `4`-Lipschitz for the supremum norm when the level is
+`1`-Lipschitz: if `|m - m'| ≤ ‖f - g‖`, then
+`|(f x + f y - 2 m) - (g x + g y - 2 m')| ≤ 4 ‖f - g‖`. -/
+theorem abs_add_sub_two_mul_sub_le [CompactSpace X] (f g : C(X, ℝ)) (x y : X) {m m' : ℝ}
+    (hm : |m - m'| ≤ ‖f - g‖) :
+    |(f x + f y - 2 * m) - (g x + g y - 2 * m')| ≤ 4 * ‖f - g‖ := by
+  have hx := (f - g).abs_apply_le_norm x
+  have hy := (f - g).abs_apply_le_norm y
+  rw [sub_apply, abs_le] at hx hy
+  rw [abs_le] at hm ⊢
+  constructor <;> linarith [hm.1, hm.2, hx.1, hx.2, hy.1, hy.2]
+
 /-- A continuous map on a nonempty compact space attains its supremum norm. -/
 theorem exists_norm_coe_eq_norm {E : Type*} [CompactSpace X] [Nonempty X]
     [SeminormedAddCommGroup E] (f : C(X, E)) : ∃ x, ‖f x‖ = ‖f‖ := by
@@ -161,7 +211,71 @@ theorem norm_evalCLM {K 𝕜 E : Type*} [TopologicalSpace K] [CompactSpace K]
   simpa only [evalCLM_apply, const_apply, hc, div_self hv] using
     (evalCLM 𝕜 (M := E) x).ratio_le_opNorm (const K v)
 
+/-- A continuous function on a compact space in the closure of the span of a set `S` of continuous
+functions is a uniform limit of linear combinations of any set of functions containing those of
+`S`. -/
+theorem ofFun_mem_closure_span_of_mem_topologicalClosure {X R M : Type*}
+    [TopologicalSpace X] [CompactSpace X] [Semiring R] [UniformSpace M] [AddCommGroup M]
+    [IsTopologicalAddGroup M] [Module R M] [ContinuousConstSMul R M] {S : Set C(X, M)}
+    {S' : Set (X → M)} (hS : ∀ ψ ∈ S, ⇑ψ ∈ S') {φ : X → M} (hφc : Continuous φ)
+    (hφ : ⟨φ, hφc⟩ ∈ (Submodule.span R S).topologicalClosure) :
+    UniformFun.ofFun φ ∈
+      _root_.closure (UniformFun.ofFun '' (Submodule.span R S' : Set (X → M))) := by
+  have hc : Continuous fun f : C(X, M) ↦ UniformFun.ofFun ⇑f :=
+    ContinuousMap.isUniformEmbedding_uniformFunOfFun.uniformContinuous.continuous
+  have hle : Submodule.span R S ≤
+      (Submodule.span R S').comap (FunLike.coeLinearMap R C(X, M)) :=
+    Submodule.span_le.2 fun ψ hψ ↦ Submodule.subset_span (hS ψ hψ)
+  rw [← SetLike.mem_coe, Submodule.topologicalClosure_coe] at hφ
+  exact map_mem_closure (f := fun f : C(X, M) ↦ UniformFun.ofFun ⇑f) hc hφ
+    fun f hf ↦ ⟨⇑f, hle hf, rfl⟩
+
 end ContinuousMap
+
+namespace Homeomorph
+
+variable {Y : Type*} [TopologicalSpace Y] [CompactSpace X] [CompactSpace Y]
+  (𝕜 E : Type*) [Semiring 𝕜] [SeminormedAddCommGroup E] [Module 𝕜 E] [ContinuousConstSMul 𝕜 E]
+
+/-- Precomposition with a homeomorphism `X ≃ₜ Y` of compact spaces, as a linear isometry
+equivalence `C(Y, E) ≃ₗᵢ[𝕜] C(X, E)` for the supremum norms. -/
+def compLinearIsometryEquiv (e : X ≃ₜ Y) : C(Y, E) ≃ₗᵢ[𝕜] C(X, E) where
+  __ := e.symm.continuousMapCongr (Homeomorph.refl E)
+  map_add' f g := ContinuousMap.add_comp f g e.toContinuousMap
+  map_smul' c f := ContinuousMap.smul_comp c f e.toContinuousMap
+  norm_map' f := by
+    rw [ContinuousMap.norm_eq_iSup_norm, ContinuousMap.norm_eq_iSup_norm]
+    exact e.surjective.iSup_comp fun y ↦ ‖f y‖
+
+/-- `e.compLinearIsometryEquiv 𝕜 E` sends `f` to `f ∘ e`. -/
+@[simp]
+theorem compLinearIsometryEquiv_apply (e : X ≃ₜ Y) (f : C(Y, E)) :
+    e.compLinearIsometryEquiv 𝕜 E f = f.comp e.toContinuousMap :=
+  (rfl)
+
+/-- The inverse of precomposition with `e` is precomposition with `e.symm`. -/
+@[simp]
+theorem compLinearIsometryEquiv_symm (e : X ≃ₜ Y) :
+    (e.compLinearIsometryEquiv 𝕜 E).symm = e.symm.compLinearIsometryEquiv 𝕜 E :=
+  (rfl)
+
+/-- Precomposition with the identity is the identity. -/
+@[simp]
+theorem compLinearIsometryEquiv_refl :
+    (Homeomorph.refl X).compLinearIsometryEquiv 𝕜 E = LinearIsometryEquiv.refl 𝕜 C(X, E) := by
+  ext f x
+  simp
+
+/-- Precomposition with a composite is the composite of the precompositions, in the opposite
+order. -/
+theorem compLinearIsometryEquiv_trans {Z : Type*} [TopologicalSpace Z] [CompactSpace Z]
+    (e : X ≃ₜ Y) (e' : Y ≃ₜ Z) :
+    (e.trans e').compLinearIsometryEquiv 𝕜 E =
+      (e'.compLinearIsometryEquiv 𝕜 E).trans (e.compLinearIsometryEquiv 𝕜 E) := by
+  ext f x
+  simp
+
+end Homeomorph
 
 namespace TauCeti
 

@@ -35,7 +35,10 @@ The renumbering `n ↦ n + k` of chain complexes indexed by `ℤ` is such an emb
 (`ComplexShape.embeddingDown'Add_f_surjective`). For it, the comparison is stated with the
 transports `HomologicalComplex.XIsoOfEq` between degrees `n + k` and `n'` with `n + k = n'`
 (`ChainComplex.restrictionAddHomologyIso`), so that it applies to the shifted complexes that
-appear in long exact sequences, such as `n ↦ n + 2` and `n ↦ n - 2`.
+appear in long exact sequences, such as `n ↦ n + 2` and `n ↦ n - 2`. The maps in homology induced
+by chain maps out of and into such a restriction are computed on classes of cycles
+(`ChainComplex.liftCycles_homologyπ_restrictionAddHomologyIso_inv_homologyMap`,
+`ChainComplex.liftCycles_homologyπ_homologyMap_restrictionAddHomologyIso_hom`).
 
 ## Main definitions
 
@@ -244,6 +247,28 @@ lemma comp_restriction_embeddingDown'Add_d_eq_zero_iff {n n' m m' : ℤ} (hn : n
   rw [restriction_embeddingDown'Add_d, Category.assoc, XIsoOfEq_hom_comp_d,
     ← K.d_comp_XIsoOfEq_hom hm, ← Category.assoc, ← cancel_mono (K.XIsoOfEq hm).hom, zero_comp]
 
+variable {K k} in
+/-- A chain map `φ` out of the restriction of `K` along `n ↦ n + k` sends a cycle of `K` in degree
+`n' = n + k` to a cycle in degree `n`. -/
+lemma comp_XIsoOfEq_hom_f_d_eq_zero {L : ChainComplex C ℤ}
+    (φ : K.restriction (ComplexShape.embeddingDown'Add 1 k) ⟶ L) {n n' m m' : ℤ}
+    (hn : n + k = n') (hm : m + k = m') {A : C} (z : A ⟶ K.X n') (hz : z ≫ K.d n' m' = 0) :
+    (z ≫ (K.XIsoOfEq hn.symm).hom ≫ φ.f n) ≫ L.d n m = 0 := by
+  have h := (K.comp_restriction_embeddingDown'Add_d_eq_zero_iff k hn hm
+    (z ≫ (K.XIsoOfEq hn.symm).hom)).2 (by simpa using hz)
+  rw [Category.assoc, Category.assoc, φ.comm, ← Category.assoc, ← Category.assoc, h, zero_comp]
+
+variable {K k} in
+/-- A chain map `φ` into the restriction of `K` along `n ↦ n + k` sends a cycle in degree `n` to a
+cycle of `K` in degree `n' = n + k`. -/
+lemma comp_f_XIsoOfEq_hom_d_eq_zero {L : ChainComplex C ℤ}
+    (φ : L ⟶ K.restriction (ComplexShape.embeddingDown'Add 1 k)) {n n' m m' : ℤ}
+    (hn : n + k = n') (hm : m + k = m') {A : C} (z : A ⟶ L.X n) (hz : z ≫ L.d n m = 0) :
+    (z ≫ φ.f n ≫ (K.XIsoOfEq hn).hom) ≫ K.d n' m' = 0 := by
+  have h := (K.comp_restriction_embeddingDown'Add_d_eq_zero_iff k hn hm (z ≫ φ.f n)).1
+    (by rw [Category.assoc, φ.comm, reassoc_of% hz, zero_comp])
+  rwa [Category.assoc z] at h
+
 variable [CategoryWithHomology C]
 
 /-- The homology of the restriction of `K` along the renumbering `n ↦ n + k` in degree `n` is the
@@ -309,5 +334,41 @@ lemma homologyMap_restrictionAddHomologyIso_inv (φ : K ⟶ L) (n n' : ℤ) (hn 
         homologyMap (restrictionMap φ (ComplexShape.embeddingDown'Add 1 k)) n := by
   rw [Iso.comp_inv_eq, Category.assoc, homologyMap_restrictionMap_restrictionAddHomologyIso_hom,
     Iso.inv_hom_id_assoc]
+
+variable {k}
+
+/-- The map from the homology of `K` in degree `n' = n + k` to that of `L` in degree `n` induced by
+a chain map `φ` out of the restriction of `K` along `n ↦ n + k` sends the class of a cycle to the
+class of its image under `φ`. -/
+@[reassoc]
+lemma liftCycles_homologyπ_restrictionAddHomologyIso_inv_homologyMap
+    (φ : K.restriction (ComplexShape.embeddingDown'Add 1 k) ⟶ L) {n n' : ℤ} (hn : n + k = n')
+    {A : C} (z : A ⟶ K.X n') (m m' : ℤ) (hm : (ComplexShape.down ℤ).next n = m)
+    (hm' : (ComplexShape.down ℤ).next n' = m') (hz : z ≫ K.d n' m' = 0) :
+    K.liftCycles z m' hm' hz ≫ K.homologyπ n' ≫ (K.restrictionAddHomologyIso k n n' hn).inv ≫
+        homologyMap φ n =
+      L.liftCycles (z ≫ (K.XIsoOfEq hn.symm).hom ≫ φ.f n) m hm
+          (comp_XIsoOfEq_hom_f_d_eq_zero φ hn (by simp at hm hm'; omega) z hz) ≫
+        L.homologyπ n := by
+  rw [liftCycles_homologyπ_restrictionAddHomologyIso_inv_assoc K k hn z m m' hm hm' hz,
+    homologyπ_naturality, liftCycles_comp_cyclesMap_assoc]
+  simp only [Category.assoc]
+
+/-- The map from the homology of `L` in degree `n` to that of `K` in degree `n' = n + k` induced by
+a chain map `φ` into the restriction of `K` along `n ↦ n + k` sends the class of a cycle to the
+class of its image under `φ`. -/
+@[reassoc]
+lemma liftCycles_homologyπ_homologyMap_restrictionAddHomologyIso_hom
+    (φ : L ⟶ K.restriction (ComplexShape.embeddingDown'Add 1 k)) {n n' : ℤ} (hn : n + k = n')
+    {A : C} (z : A ⟶ L.X n) (m m' : ℤ) (hm : (ComplexShape.down ℤ).next n = m)
+    (hm' : (ComplexShape.down ℤ).next n' = m') (hz : z ≫ L.d n m = 0) :
+    L.liftCycles z m hm hz ≫ L.homologyπ n ≫ homologyMap φ n ≫
+        (K.restrictionAddHomologyIso k n n' hn).hom =
+      K.liftCycles (z ≫ φ.f n ≫ (K.XIsoOfEq hn).hom) m' hm'
+          (comp_f_XIsoOfEq_hom_d_eq_zero φ hn (by simp at hm hm'; omega) z hz) ≫
+        K.homologyπ n' := by
+  rw [homologyπ_naturality_assoc, liftCycles_comp_cyclesMap_assoc,
+    liftCycles_homologyπ_restrictionAddHomologyIso_hom K k hn _ m m' hm hm']
+  simp only [Category.assoc]
 
 end ChainComplex

@@ -7,9 +7,10 @@ module
 
 public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.Combinatorics.Enumerative.Partition.YoungDiagram
+public import Mathlib.RingTheory.PowerSeries.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 public import TauCeti.Algebra.Ring.QPochhammer.Basic
-public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Basic
+public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Multinomial
 import Mathlib.Analysis.Normed.Field.Instances
 import Mathlib.Analysis.Normed.Module.Completion
 import Mathlib.Topology.Algebra.InfiniteSum.GroupCompletion
@@ -20,6 +21,7 @@ import TauCeti.Combinatorics.Enumerative.Partition.ColumnSquares
 import TauCeti.Combinatorics.Enumerative.Partition.LargestPart
 import TauCeti.RingTheory.Polynomial.GaussianBinomial.Vandermonde
 import TauCeti.RingTheory.PowerSeries.EvalAt
+import TauCeti.RingTheory.PowerSeries.ProdOneSubXPow
 import TauCeti.Topology.Algebra.UniformRing
 
 /-!
@@ -39,8 +41,9 @@ evaluates the sum of these weights over the partitions of `n`:
 
 `∑_{λ ⊢ n} w_q(λ) = q ^ n / (q; q)_n`
 
-in every field in which `(q; q)_n ≠ 0`. For `‖q‖ < 1` the right side is also
-`∑_N #{ν ⊢ N : the largest part of ν is n} q ^ N`
+in every field in which `(q; q)_n ≠ 0`. Multiplied by `(q; q)_n`, which `∏ᵢ (q; q)_{mᵢ}` divides, it
+is an identity without division that holds in every commutative ring. For `‖q‖ < 1` the right side
+is also `∑_N #{ν ⊢ N : the largest part of ν is n} q ^ N`
 (`Nat.Partition.hasSum_card_filter_sup_eq_mul_pow`). It is the identity that, combined with the
 count of partitions with large parts by their largest part
 (`Nat.Partition.card_restricted_lt_eq_sum_card_filter_sup_eq`), evaluates the weighted sum
@@ -52,8 +55,17 @@ formula.
 * `Nat.Partition.sum_gaussianBinomial_mul_qPochhammer_mul_pow_div_eq`: the finite form
   `∑_{λ ⊢ n} [a ℓ(λ)]_q (q; q)_{ℓ(λ)} w_q(λ) = q ^ n [n + a - 1 n]_q`, where `ℓ(λ)` is the number
   of parts of `λ`, over every field in which `(q; q)_n ≠ 0`.
-* `Nat.Partition.sum_pow_div_prod_qPochhammer_eq`: **Hall's identity**
-  `∑_{λ ⊢ n} w_q(λ) = q ^ n / (q; q)_n` over every field in which `(q; q)_n ≠ 0`.
+* `TauCeti.sum_partition_pow_mul_qPochhammer_mul_qMultinomial`: the identity of successive Durfee
+  squares, `∑_{λ ⊢ n} q ^ (∑ᵢ (λ'ᵢ) ^ 2) (q; q)_n / ∏ᵢ (q; q)_{mᵢ} = q ^ n`, in every commutative
+  ring. The quotient is written without division as `(q ^ (ℓ(λ) + 1); q)_{n - ℓ(λ)}` times a
+  Gaussian multinomial coefficient
+  (`Nat.Partition.qPochhammer_mul_qMultinomial_mul_prod_qPochhammer`), so `∏ᵢ (q; q)_{mᵢ}` divides
+  `(q; q)_n` (`Nat.Partition.prod_qPochhammer_count_dvd`).
+* `TauCeti.sum_partition_pow_mul_prod_ringInverse_qPochhammer`: **Hall's identity**
+  `∑_{λ ⊢ n} w_q(λ) = q ^ n / (q; q)_n` in every commutative ring in which `(q; q)_n` is a unit.
+  `Nat.Partition.sum_pow_div_prod_qPochhammer_eq` is the case of a field in which `(q; q)_n ≠ 0`,
+  and `TauCeti.sum_partition_X_pow_mul_prod_ringInverse_qPochhammer` the case `q = X` of formal
+  power series.
 * `Nat.Partition.hasSum_card_filter_sup_eq_mul_pow`: the right side as a generating function,
   `∑_N #{ν ⊢ N : the largest part of ν is n} q ^ N = q ^ n / (q; q)_n` in a normed field, for
   `‖q‖ < 1`. It evaluates the formal identity
@@ -73,15 +85,17 @@ and the finite form follows by strong induction on `n` from the q-Vandermonde id
 (`TauCeti.gaussianBinomial_add_succ_eq_sum_pow_mul`). Since
 `[a ℓ]_q (q; q)_ℓ = ∏_{i < ℓ} (1 - q ^ (a - i))` tends to `1` as `a → ∞` when `‖q‖ < 1`, and
 `(q; q)_n [n + a - 1 n]_q` tends to `1` likewise, letting `a → ∞` in the finite form gives Hall's
-identity for real `0 < q < 1` (`TauCeti.tendsto_prod_one_sub_pow`). Cleared of denominators, it
-is an identity between integer polynomials with infinitely many real roots, hence it holds in every
-field.
+identity for real `0 < q < 1` (`TauCeti.tendsto_prod_one_sub_pow`). Multiplied by `(q; q)_n`, both
+sides are values at `q` of integer polynomials. These agree at infinitely many real numbers, hence
+they are equal, and the identity holds in every commutative ring.
 
 ## References
 
 * P. Majumder, *An elementary proof of a power series identity for the weighted sum of all finite
   abelian p-groups*, arXiv:1407.3066, pp. 5–6, following P. Hall, *A partition formula connected
   with Abelian groups*, Comment. Math. Helv. 11 (1938), 126–129.
+* R. P. Stanley, *Enumerative Combinatorics, Volume 1*, 2nd ed., Cambridge University Press, 2012,
+  equation (1.111) in the proof of Lemma 1.10.9, for the identity of successive Durfee squares.
 -/
 
 public section
@@ -285,47 +299,96 @@ private theorem sum_weight_eq_of_norm_lt_one (hq : ‖q‖ < 1) (n : ℕ) :
 
 end Hall
 
-section HallField
+section HallRing
 
-/-! ### Hall's identity in a field -/
+/-! ### Hall's identity in a commutative ring -/
 
-/-- The polynomial `(∑_μ X ^ e(μ) ∏_{ν ≠ μ} M_ν) (X; X)_n - X ^ n ∏_ν M_ν` over the partitions
-of `n`, where `e(μ) = ∑ᵢ (μ'ᵢ) ^ 2` and `M_ν = ∏ᵢ (X; X)_{mᵢ(ν)}`: Hall's identity with its
-denominators cleared. -/
-private noncomputable def hallPoly (n : ℕ) : Polynomial ℤ :=
-  (∑ μ : n.Partition, Polynomial.X ^ minSum μ.parts *
-      ∏ ν ∈ univ.erase μ, multProd Polynomial.X ν.parts) * qPochhammer Polynomial.X Polynomial.X n -
-    Polynomial.X ^ n * ∏ ν : n.Partition, multProd Polynomial.X ν.parts
+/-- **The quotient of `(q; q)_n` by `∏ᵢ (q; q)_{mᵢ}`**, where `mᵢ` is the multiplicity of the part
+`i` of a partition `μ` of `n`. With `ℓ` the number of parts of `μ`, it is
+`(q ^ (ℓ + 1); q)_{n - ℓ} = ∏_{i = ℓ + 1}^{n} (1 - q ^ i)` times the Gaussian multinomial
+coefficient `[ℓ; m₁, m₂, …]_q`, in every commutative ring. -/
+theorem qPochhammer_mul_qMultinomial_mul_prod_qPochhammer {R : Type*} [CommRing R] {n : ℕ}
+    (μ : n.Partition) (q : R) :
+    qPochhammer (q ^ (Multiset.card μ.parts + 1)) q (n - Multiset.card μ.parts) *
+        (Multiset.toFinsupp μ.parts).qMultinomial q *
+        ∏ i ∈ μ.parts.toFinset, qPochhammer q q (μ.parts.count i) = qPochhammer q q n := by
+  have h := (Multiset.toFinsupp μ.parts).qMultinomial_mul_prod_qPochhammer q
+  rw [Multiset.toFinsupp_sum_eq, Finsupp.prod, Multiset.toFinsupp_support] at h
+  simp only [Multiset.toFinsupp_apply] at h
+  rw [mul_assoc, h, mul_comm, qPochhammer_self_mul_qPochhammer_pow_succ,
+    Nat.add_sub_cancel' μ.card_parts_le]
 
-private theorem multProd_ne_zero {K : Type*} [Field K] {q : K} {n : ℕ}
-    (hq : qPochhammer q q n ≠ 0) (ν : n.Partition) : multProd q ν.parts ≠ 0 :=
-  prod_ne_zero_iff.2 fun _ _ ↦ ne_zero_of_dvd_ne_zero hq
-    (qPochhammer_dvd_of_le q q ((Multiset.count_le_card _ _).trans ν.card_parts_le))
+/-- For a partition of `n` with multiplicities `mᵢ`, the product `∏ᵢ (q; q)_{mᵢ}` divides
+`(q; q)_n`. -/
+theorem prod_qPochhammer_count_dvd {R : Type*} [CommRing R] {n : ℕ} (μ : n.Partition) (q : R) :
+    ∏ i ∈ μ.parts.toFinset, qPochhammer q q (μ.parts.count i) ∣ qPochhammer q q n :=
+  Dvd.intro_left _ (μ.qPochhammer_mul_qMultinomial_mul_prod_qPochhammer q)
 
-private theorem aeval_hallPoly {K : Type*} [Field K] {q : K} {n : ℕ}
-    (hq : qPochhammer q q n ≠ 0) :
-    Polynomial.aeval q (hallPoly n) = (∏ ν : n.Partition, multProd q ν.parts) *
-      ((∑ μ : n.Partition, weight q μ.parts) * qPochhammer q q n - q ^ n) := by
-  have hM : ∀ ν : n.Partition, Polynomial.aeval q (multProd (Polynomial.X : Polynomial ℤ) ν.parts) =
-      multProd q ν.parts := fun ν ↦ by
-    simp only [multProd, _root_.map_prod, map_qPochhammer, Polynomial.aeval_X]
-  have hw : ∀ μ : n.Partition, q ^ minSum μ.parts * ∏ ν ∈ univ.erase μ, multProd q ν.parts =
-      (∏ ν : n.Partition, multProd q ν.parts) * weight q μ.parts := fun μ ↦ by
-    rw [← mul_prod_erase univ _ (mem_univ μ), weight]
-    field_simp [multProd_ne_zero hq μ]
-  simp only [hallPoly, map_sub, map_mul, map_sum, _root_.map_prod, map_pow, Polynomial.aeval_X,
-    map_qPochhammer, hM, hw, ← mul_sum]
-  ring
+/-- **The identity of successive Durfee squares**, without division. For a partition `λ` of `n`
+write `ℓ` for the number of its parts, `λ'` for its conjugate and `mᵢ` for the multiplicity of its
+part `i`. In every commutative ring,
 
-private theorem hallPoly_eq_zero (n : ℕ) : hallPoly n = 0 := by
-  refine Polynomial.map_injective (Int.castRingHom ℝ) Int.cast_injective ?_
-  rw [Polynomial.map_zero]
-  refine Polynomial.eq_zero_of_infinite_isRoot _ ((Set.Ioo_infinite (zero_lt_one' ℝ)).mono ?_)
+`∑_{λ ⊢ n} q ^ (∑ᵢ (λ'ᵢ) ^ 2) (q ^ (ℓ + 1); q)_{n - ℓ} [ℓ; m₁, m₂, …]_q = q ^ n`.
+
+The factor after the power of `q` is the quotient of `(q; q)_n` by `∏ᵢ (q; q)_{mᵢ}`
+(`Nat.Partition.qPochhammer_mul_qMultinomial_mul_prod_qPochhammer`). For `q = X` in `ℤ[X]` this is
+a polynomial identity. -/
+theorem _root_.TauCeti.sum_partition_pow_mul_qPochhammer_mul_qMultinomial {R : Type*} [CommRing R]
+    (q : R) (n : ℕ) :
+    ∑ μ : n.Partition, q ^ (μ.conjugate.parts.map (· ^ 2)).sum *
+        (qPochhammer (q ^ (Multiset.card μ.parts + 1)) q (n - Multiset.card μ.parts) *
+          (Multiset.toFinsupp μ.parts).qMultinomial q) = q ^ n := by
+  -- It suffices to treat the variable of `ℤ[X]`, and there the evaluations at real `0 < x < 1`.
+  suffices h : ∑ μ : n.Partition, (Polynomial.X : Polynomial ℤ) ^
+      (μ.conjugate.parts.map (· ^ 2)).sum *
+        (qPochhammer (Polynomial.X ^ (Multiset.card μ.parts + 1)) Polynomial.X
+          (n - Multiset.card μ.parts) *
+          (Multiset.toFinsupp μ.parts).qMultinomial Polynomial.X) = Polynomial.X ^ n by
+    simpa using congrArg (Polynomial.aeval q) h
+  refine Polynomial.map_injective (Int.castRingHom ℝ) Int.cast_injective
+    (Polynomial.eq_of_infinite_eval_eq _ _ ((Set.Ioo_infinite (zero_lt_one' ℝ)).mono ?_))
   rintro x ⟨hx0, hx1⟩
   have hx : ‖x‖ < 1 := by rwa [Real.norm_of_nonneg hx0.le]
-  rw [Set.mem_ofPred_eq, Polynomial.IsRoot, Polynomial.eval_map, ← algebraMap_int_eq,
-    ← Polynomial.aeval_def, aeval_hallPoly (qPochhammer_ne_zero_of_norm_lt_one hx hx.le n),
-    sum_weight_eq_of_norm_lt_one hx, sub_self, mul_zero]
+  have hne := qPochhammer_ne_zero_of_norm_lt_one hx hx.le n
+  simp only [Set.mem_ofPred_eq, Polynomial.eval_map, ← algebraMap_int_eq, ← Polynomial.aeval_def,
+    map_sum, map_mul, map_pow, map_qPochhammer, map_finsupp_qMultinomial, Polynomial.aeval_X]
+  rw [← sum_weight_eq_of_norm_lt_one hx n, sum_mul]
+  refine sum_congr rfl fun μ _ ↦ ?_
+  have hM := ne_zero_of_dvd_ne_zero hne (μ.prod_qPochhammer_count_dvd x)
+  rw [weight_parts, ← μ.qPochhammer_mul_qMultinomial_mul_prod_qPochhammer x]
+  field_simp
+
+/-- **Hall's identity in a commutative ring** in which `(q; q)_n` is a unit: with `λ'` the conjugate
+of a partition `λ` of `n` and `mᵢ` the multiplicity of its part `i`,
+`∑_{λ ⊢ n} q ^ (∑ᵢ (λ'ᵢ) ^ 2) ∏ᵢ (q; q)_{mᵢ}⁻¹ = q ^ n (q; q)_n⁻¹`. -/
+theorem _root_.TauCeti.sum_partition_pow_mul_prod_ringInverse_qPochhammer {R : Type*} [CommRing R]
+    {q : R} {n : ℕ} (hq : IsUnit (qPochhammer q q n)) :
+    ∑ μ : n.Partition, q ^ (μ.conjugate.parts.map (· ^ 2)).sum *
+        ∏ i ∈ μ.parts.toFinset, Ring.inverse (qPochhammer q q (μ.parts.count i)) =
+      q ^ n * Ring.inverse (qPochhammer q q n) := by
+  rw [← sum_partition_pow_mul_qPochhammer_mul_qMultinomial q n, sum_mul]
+  refine sum_congr rfl fun μ _ ↦ ?_
+  have hunit := IsUnit.prod_iff.1 (isUnit_of_dvd_unit (μ.prod_qPochhammer_count_dvd q) hq)
+  have hinv : (∏ i ∈ μ.parts.toFinset, Ring.inverse (qPochhammer q q (μ.parts.count i))) *
+      ∏ i ∈ μ.parts.toFinset, qPochhammer q q (μ.parts.count i) = 1 := by
+    rw [← prod_mul_distrib]
+    exact prod_eq_one fun i hi ↦ Ring.inverse_mul_cancel _ (hunit i hi)
+  rw [mul_assoc]
+  congr 1
+  rw [Ring.eq_mul_inverse_iff_mul_eq _ _ _ hq,
+    ← μ.qPochhammer_mul_qMultinomial_mul_prod_qPochhammer q, mul_left_comm, hinv, mul_one]
+
+/-- **Hall's identity for formal power series**: over every commutative ring, with `λ'` the
+conjugate of a partition `λ` of `n` and `mᵢ` the multiplicity of its part `i`,
+`∑_{λ ⊢ n} X ^ (∑ᵢ (λ'ᵢ) ^ 2) ∏ᵢ (X; X)_{mᵢ}⁻¹ = X ^ n (X; X)_n⁻¹`. Every `(X; X)_m` is a unit. -/
+theorem _root_.TauCeti.sum_partition_X_pow_mul_prod_ringInverse_qPochhammer (R : Type*) [CommRing R]
+    (n : ℕ) :
+    ∑ μ : n.Partition, (PowerSeries.X : PowerSeries R) ^ (μ.conjugate.parts.map (· ^ 2)).sum *
+        ∏ i ∈ μ.parts.toFinset,
+          Ring.inverse (qPochhammer PowerSeries.X PowerSeries.X (μ.parts.count i)) =
+      PowerSeries.X ^ n * Ring.inverse (qPochhammer PowerSeries.X PowerSeries.X n) :=
+  sum_partition_pow_mul_prod_ringInverse_qPochhammer <| (isUnit_qPochhammer_self_iff _ n).2
+    fun i _ ↦ PowerSeries.isUnit_one_sub_X_pow i.succ_ne_zero
 
 /-- **Hall's identity.** The weights `q ^ (∑ᵢ (λ'ᵢ) ^ 2) / ∏ᵢ (q; q)_{mᵢ}` of the partitions `λ`
 of `n`, where `λ'` is the conjugate partition and `mᵢ` the multiplicity of the part `i`, sum to
@@ -336,13 +399,10 @@ theorem sum_pow_div_prod_qPochhammer_eq {K : Type*} [Field K] {q : K} {n : ℕ}
     ∑ μ : n.Partition, q ^ (μ.conjugate.parts.map (· ^ 2)).sum /
         ∏ i ∈ μ.parts.toFinset, qPochhammer q q (μ.parts.count i) =
       q ^ n / qPochhammer q q n := by
-  have h := aeval_hallPoly hq
-  rw [hallPoly_eq_zero, map_zero, eq_comm] at h
-  simp only [← weight_parts]
-  exact (eq_div_iff hq).2 (sub_eq_zero.1 ((_root_.mul_eq_zero.1 h).resolve_left
-    (prod_ne_zero_iff.2 fun ν _ ↦ multProd_ne_zero hq ν)))
+  simpa only [Ring.inverse_eq_inv, prod_inv_distrib, ← div_eq_mul_inv] using
+    sum_partition_pow_mul_prod_ringInverse_qPochhammer hq.isUnit
 
-end HallField
+end HallRing
 
 section LargestPart
 

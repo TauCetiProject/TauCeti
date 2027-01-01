@@ -24,7 +24,7 @@ the fact that `A` has minimal area among the classes of nonconstant `J`-spheres.
 This file proves that minimality for every `σ`-tame `J`: a nonconstant smooth `J`-holomorphic
 sphere has area at least `a`
 (`TauCeti.le_sphereIntegral_smul_fubiniStudyForm_prod_torusSymplecticForm`). Indeed its area is
-positive, since `σ` tames `J` (`TauCeti.SmoothTwoForm.Tames.sphereIntegral_eq_zero_iff`), and
+positive, since `σ` tames `J` (`TauCeti.SmoothTwoForm.Tames.sphereIntegral_pos`), and
 every positive spherical area of `S²(a) × T` is at least `a`, the area of the first factor
 (`TauCeti.integralTopForm_le_integralTopForm_mpullback_prod_torusSymplecticForm`).
 
@@ -61,7 +61,9 @@ namespace TauCeti
 
 attribute [local instance] Complex.finrank_real_complex_fact
 
-variable {ι : Type} [Fintype ι] {p : ι ⊕ ι → ℝ} [∀ i, Fact (0 < p i)] {a : ℝ}
+section MinimalArea
+
+variable {ι : Type*} [Fintype ι] {p : ι ⊕ ι → ℝ} [∀ i, Fact (0 < p i)] {a : ℝ}
   {J : SmoothAlmostComplexStructure (𝓘(ℝ, ℂ).prod (ModelWithCorners.pi fun _ : ι ⊕ ι ↦ 𝓘(ℝ)))
     (OnePoint ℂ × ∀ i, AddCircle (p i))}
 
@@ -80,8 +82,7 @@ theorem le_sphereIntegral_smul_fubiniStudyForm_prod_torusSymplecticForm
       (w OnePoint.infty) (map ⟨w, hw.continuous⟩ rfl ⟦riemannSphereSquare⟧) := by
   have hσ := isClosed_smul_fubiniStudyForm_prod_torusSymplecticForm a p
   -- The area is positive, since `σ` tames `J` and `w` is not constant.
-  have hpos := (hJ.sphereIntegral_nonneg hσ hw hhol).lt_of_ne
-    fun h ↦ hnc ((hJ.sphereIntegral_eq_zero_iff hσ hw hhol).1 h.symm)
+  have hpos := hJ.sphereIntegral_pos hσ hw hhol hnc
   rw [← integralTopForm_mpullback_eq_sphereIntegral hσ hw, ← SmoothForm.coe_mpullback w hw]
     at hpos ⊢
   -- A positive spherical area of `S²(a) × T` is at least the area `a` of the first factor.
@@ -91,6 +92,12 @@ theorem le_sphereIntegral_smul_fubiniStudyForm_prod_torusSymplecticForm
     (isCompact_univ.of_isClosed_subset (isClosed_tsupport _) (Set.subset_univ _)) hw hpos
   rwa [SmoothForm.smul_toRoughForm, integralTopForm_smul, OnePoint.integralTopForm_fubiniStudyForm,
     mul_one] at h
+
+end MinimalArea
+
+variable {ι : Type} [Fintype ι] {p : ι ⊕ ι → ℝ} [∀ i, Fact (0 < p i)] {a : ℝ}
+  {J : SmoothAlmostComplexStructure (𝓘(ℝ, ℂ).prod (ModelWithCorners.pi fun _ : ι ⊕ ι ↦ 𝓘(ℝ)))
+    (OnePoint ℂ × ∀ i, AddCircle (p i))}
 
 /-- **A genus-zero `J`-holomorphic map in a class of area `a` of `S²(a) × T` has exactly one
 nonconstant component.** Let `a > 0`, let `J` be an almost complex structure on `S²(a) × T` tamed

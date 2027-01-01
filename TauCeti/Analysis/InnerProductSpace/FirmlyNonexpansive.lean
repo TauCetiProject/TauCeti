@@ -18,7 +18,14 @@ the relation with pairs `(T x, x - T x)` using the real part of the inner produc
 nonexpansiveness of the reflection. More generally, for `0 < δ`,
 `lipschitzOnWith_add_smul_sub_iff` characterizes nonexpansiveness of the relaxation
 `x ↦ x + δ • (T x - x)` by an averagedness inequality for `T`; firm nonexpansiveness is the case
-`δ = 2`.
+`δ = 2`. `TauCeti.firmlyNonexpansiveOn_tfae` collects these characterizations, together with firm
+nonexpansiveness of the residual map, into one list of equivalent conditions
+(Bauschke–Combettes, Proposition 4.4).
+
+## References
+
+* H. H. Bauschke and P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
+  Spaces*, 2nd ed., CMS Books in Mathematics, Springer, 2017, Proposition 4.4, p. 70.
 -/
 
 public section
@@ -102,5 +109,21 @@ theorem FirmlyNonexpansiveOn.iff_lipschitzOnWith_reflection (T : E → E) (s : S
     module
   rw [hrefl, lipschitzOnWith_add_smul_sub_iff two_pos, FirmlyNonexpansiveOn.iff_norm_sub_sq_add_le]
   norm_num
+
+/-- The characterizations of firm nonexpansiveness on a set `s`: `T` is firmly nonexpansive on
+`s`, iff its residual map `x ↦ x - T x` is, iff its reflection `x ↦ 2 T x - x` is nonexpansive
+on `s`, iff `‖T x - T y‖² ≤ Re ⟪x - y, T x - T y⟫` on `s`, iff
+`0 ≤ Re ⟪T x - T y, (x - T x) - (y - T y)⟫` on `s`. This is Bauschke–Combettes,
+Proposition 4.4(i)–(v); over `ℝ` the real parts are the inner products themselves. -/
+theorem firmlyNonexpansiveOn_tfae (T : E → E) (s : Set E) :
+    List.TFAE [FirmlyNonexpansiveOn T s, FirmlyNonexpansiveOn (fun x ↦ x - T x) s,
+      LipschitzOnWith 1 (fun x ↦ (2 : 𝕜) • T x - x) s,
+      ∀ x ∈ s, ∀ y ∈ s, ‖T x - T y‖ ^ 2 ≤ RCLike.re ⟪x - y, T x - T y⟫_𝕜,
+      ∀ x ∈ s, ∀ y ∈ s, 0 ≤ RCLike.re ⟪T x - T y, (x - T x) - (y - T y)⟫_𝕜] := by
+  tfae_have 1 ↔ 2 := (FirmlyNonexpansiveOn_sub_iff T s).symm
+  tfae_have 1 ↔ 3 := FirmlyNonexpansiveOn.iff_lipschitzOnWith_reflection T s
+  tfae_have 1 ↔ 4 := FirmlyNonexpansiveOn.iff_norm_sub_sq_le_re_inner T s
+  tfae_have 1 ↔ 5 := FirmlyNonexpansiveOn.iff_re_inner_sub_sub_nonneg T s
+  tfae_finish
 
 end TauCeti

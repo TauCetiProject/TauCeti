@@ -35,7 +35,7 @@ an open neighbourhood `O` of the compact closure of `A.image i`, for every chart
 components restrict to elements of `W^{k,p}(A.image i)` (`TauCeti.MemWkpLoc.exists_wkp`) and these
 form an element of `W^{k,p}(V)` with section `s`
 (`TauCeti.SobolevSection.exists_ae_eq_coord_of_memWkpLoc`, through
-`TauCeti.SectionChartData.chartValueL_ae_eq_coord`). That element is unique
+`TauCeti.SobolevSection.exists_represents_iff_forall_exists_value_ae_eq`). That element is unique
 (`TauCeti.SobolevSection.eq_of_ae_eq_coord`). The chart expressions of a `Cᵏ` section satisfy this
 hypothesis for every exponent, as do their expressions in every chart of the maximal atlas and
 every trivialization of the trivialization atlas
@@ -114,12 +114,8 @@ theorem memWkpLoc_coord (w : SobolevSection A volume p k) {s : ∀ x, V x}
   refine (finBasis ℝ F).memWkpLoc_iff.2 fun j ↦
     memWkpLoc_of_forall_wkp (Ω := A.image i) fun W _ hWΩ ↦ ?_
   have hW : W ≤ A.image i := SetLike.coe_subset_coe.1 (subset_closure.trans hWΩ)
-  have hcs := A.sectionChartData_coord_ae_eq volume i s
-  have hrepr := (SectionChartData.value_ae_eq_repr_coord ((hs i).trans hcs.symm) j).trans
-    (hcs.fun_comp fun v ↦ (finBasis ℝ F).repr v j)
   exact ⟨Wkp.restrictL hW k ((w : A.sectionChartData.SobolevData volume p k) i j),
-    (Wkp.value_restrictL_ae hW k _).trans (ae_restrict_of_ae_restrict_of_subset
-      (SetLike.coe_subset_coe.2 hW) hrepr)⟩
+    value_restrictL_ae_eq_repr_coord (hs i) hW j⟩
 
 /-- **Sobolev sections from local classes.** Let `s` be a section of `V` whose chart expression
 `A.coord i s` lies, for every chart `i`, in the local Sobolev class `MemWkpLoc p O k` on some open
@@ -132,21 +128,10 @@ theorem exists_ae_eq_coord_of_memWkpLoc {s : ∀ x, V x}
     ∃ w : SobolevSection A volume p k,
       ∀ i, A.sectionChartData.chartValueL volume p k i w
         =ᵐ[volume.restrict (A.image i)] A.coord i s := by
-  have hv (i : Fin A.n) (j : Fin (finrank ℝ F)) : ∃ v : Wkp volume (A.image i) p k,
-      (Wkp.value k v : ℂ → ℝ) =ᵐ[volume.restrict (A.image i)]
-        fun y ↦ (finBasis ℝ F).coord j (A.sectionChartData.coord i s y) := by
-    obtain ⟨O, hO, hcl, hsO⟩ := hs i
-    obtain ⟨v, hv⟩ := ((finBasis ℝ F).memWkpLoc_iff.1 hsO j).exists_wkp (Ω := ⟨O, hO⟩)
-      (A.isCompact_closure_image i) hcl
-    refine ⟨v, hv.trans ?_⟩
-    filter_upwards [A.sectionChartData_coord_ae_eq volume i s] with y hy
-    rw [hy, Basis.coord_apply]
-  choose v hv using hv
-  have hcoord (i : Fin A.n) : A.sectionChartData.chartValueL volume p k i v
-      =ᵐ[volume.restrict (A.image i)] A.sectionChartData.coord i s :=
-    A.sectionChartData.chartValueL_ae_eq_coord volume p k (hv i)
-  exact ⟨⟨v, (A.sectionChartData.mem_sobolevSections_iff volume p k).2 ⟨s, hcoord⟩⟩,
-    fun i ↦ (hcoord i).trans (A.sectionChartData_coord_ae_eq volume i s)⟩
+  refine exists_represents_iff_forall_exists_value_ae_eq.2 fun i j ↦ ?_
+  obtain ⟨O, hO, hcl, hsO⟩ := hs i
+  exact ((finBasis ℝ F).memWkpLoc_iff.1 hsO j).exists_wkp (Ω := ⟨O, hO⟩)
+    (A.isCompact_closure_image i) hcl
 
 end SobolevSection
 

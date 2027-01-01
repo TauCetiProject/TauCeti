@@ -1,0 +1,85 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.CategoryTheory.Sites.SheafOfTypes
+public import TauCeti.Algebra.AlgebraicGroup.PointsFunctor
+
+/-!
+# Points of a Hopf algebra in a sheaf of algebras
+
+Let `P` be a presheaf of commutative `k`-algebras on a category `C`, and let `H` be a Hopf algebra
+over `k`. The points of `H` in `P` form the presheaf of groups `X ↦ (H →ₐ[k] P(X))`. This file
+shows that if the presheaf of sets underlying `P` is a sheaf, for a presieve or for a Grothendieck
+topology, then so is the presheaf of sets underlying the points. A compatible family of algebra maps
+`H →ₐ[k] P(Xᵢ)` is glued value by value: for each `h : H` the values at `h` glue to one element of
+`P(X)`, and the result is an algebra map in `h` because sections of a sheaf are determined locally.
+
+There is no finiteness condition on `H`, and `H`, `k` and the values of `P` may live in different
+universes.
+
+## Main results
+
+* `CategoryTheory.Presieve.IsSheafFor.comp_pointsFunctor`: the sheaf condition for one presieve.
+* `CategoryTheory.Presieve.IsSheaf.comp_pointsFunctor`: the sheaf condition for a topology.
+-/
+
+public section
+
+open CategoryTheory Opposite TauCeti.HopfAlgebra
+
+universe u v w
+
+namespace CategoryTheory.Presieve
+
+variable {C : Type*} [Category* C] {k : Type u} [CommRing k] {P : Cᵒᵖ ⥤ CommAlgCat.{w} k}
+
+/-- **Points in a sheaf of algebras glue.** If the presheaf of sets underlying a presheaf `P` of
+commutative `k`-algebras is a sheaf for the presieve `S`, then so is the presheaf `X ↦ H(P(X))` of
+points of a Hopf algebra `H`. -/
+theorem IsSheafFor.comp_pointsFunctor {X : C} {S : Presieve X}
+    (hS : S.IsSheafFor (P ⋙ forget (CommAlgCat k))) (H : Type v) [Semiring H] [HopfAlgebra k H] :
+    S.IsSheafFor ((P ⋙ pointsFunctor (R := k) (H := H)) ⋙ forget GrpCat) := by
+  intro x hx
+  -- The points `x f hf`, as algebra maps.
+  let φ ⦃Y : C⦄ (f : Y ⟶ X) (hf : S f) : H →ₐ[k] P.obj (op Y) := WithConv.ofConv (x f hf)
+  -- The values of the points at a fixed `h : H` are a compatible family in `P`.
+  have hφ (h : H) : FamilyOfElements.Compatible (P := P ⋙ forget (CommAlgCat k))
+      fun Y f (hf : S f) ↦ φ f hf h := fun Y₁ Y₂ Z g₁ g₂ f₁ f₂ h₁ h₂ e ↦
+    (pointsFunctor_map_apply_apply (P.map g₁.op) (x f₁ h₁) h).symm.trans
+      ((congrArg (fun p : WithConv (H →ₐ[k] P.obj (op Z)) ↦ p.ofConv h)
+        (hx g₁ g₂ h₁ h₂ e)).trans (pointsFunctor_map_apply_apply (P.map g₂.op) (x f₂ h₂) h))
+  choose ψ hψ _ using fun h ↦ hS _ (hφ h)
+  have hψ' (h : H) ⦃Y : C⦄ (f : Y ⟶ X) (hf : S f) : (P.map f.op).hom (ψ h) = φ f hf h :=
+    hψ h f hf
+  -- Two sections of `P` over `X` are equal if their restrictions along `S` are.
+  have hext {a b : P.obj (op X)}
+      (hab : ∀ ⦃Y : C⦄ (f : Y ⟶ X), S f → (P.map f.op).hom a = (P.map f.op).hom b) : a = b :=
+    hS.isSeparatedFor.ext fun Y f hf ↦ hab f hf
+  let Ψ : H →ₐ[k] P.obj (op X) :=
+    { toFun := ψ
+      map_one' := hext fun Y f hf ↦ by rw [hψ' _ f hf, map_one, map_one]
+      map_mul' := fun a b ↦ hext fun Y f hf ↦ by simp only [map_mul, hψ' _ f hf]
+      map_zero' := hext fun Y f hf ↦ by rw [hψ' _ f hf, map_zero, map_zero]
+      map_add' := fun a b ↦ hext fun Y f hf ↦ by simp only [map_add, hψ' _ f hf]
+      commutes' := fun r ↦ hext fun Y f hf ↦ by
+        rw [hψ' _ f hf, AlgHom.commutes, AlgHom.commutes] }
+  refine ⟨WithConv.toConv Ψ, fun Y f hf ↦ WithConv.ofConv_injective <| AlgHom.ext fun h ↦
+    (pointsFunctor_map_apply_apply (P.map f.op) (WithConv.toConv Ψ) h).trans (hψ' h f hf),
+    fun g hg ↦ WithConv.ofConv_injective <| AlgHom.ext fun h ↦ hext fun Y f hf ↦ ?_⟩
+  exact ((pointsFunctor_map_apply_apply (P.map f.op) g h).symm.trans
+    (congrArg (fun p : WithConv (H →ₐ[k] P.obj (op Y)) ↦ p.ofConv h) (hg f hf))).trans
+      (hψ' h f hf).symm
+
+/-- **Points in a sheaf of algebras form a sheaf.** If the presheaf of sets underlying a presheaf
+`P` of commutative `k`-algebras is a sheaf for the topology `J`, then so is the presheaf
+`X ↦ H(P(X))` of points of a Hopf algebra `H`. -/
+theorem IsSheaf.comp_pointsFunctor {J : GrothendieckTopology C}
+    (hP : IsSheaf J (P ⋙ forget (CommAlgCat k))) (H : Type v) [Semiring H] [HopfAlgebra k H] :
+    IsSheaf J ((P ⋙ pointsFunctor (R := k) (H := H)) ⋙ forget GrpCat) :=
+  fun _ S hS ↦ (hP S hS).comp_pointsFunctor H
+
+end CategoryTheory.Presieve

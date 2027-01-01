@@ -9,6 +9,8 @@ public import Mathlib.AlgebraicGeometry.IdealSheaf.Subscheme
 public import Mathlib.AlgebraicGeometry.Over
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
+public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
+import TauCeti.CategoryTheory.Comma.Over.OverClass
 
 /-!
 # Closed subschemes of a scheme over a base
@@ -28,6 +30,10 @@ scheme over `S` through its inclusion `V(I) ⟶ X ⟶ S`, and the inclusion is t
   `V(I)` is the inclusion followed by the structure morphism of `X`.
 * `AlgebraicGeometry.Scheme.IdealSheafData.isProper_subscheme`: a closed subscheme of a scheme
   proper over `S` is proper over `S`.
+* `AlgebraicGeometry.Scheme.IdealSheafData.isOver_subschemeMap`: the morphism of closed subschemes
+  induced by a morphism over `S` is a morphism over `S`. In particular this holds for the morphism
+  between the reduced closures of `x` and `f x`
+  (`AlgebraicGeometry.Scheme.Hom.isOver_closureMap`).
 * `AlgebraicGeometry.Scheme.Hom.isOver_toImage`: the factorization of a morphism over `S` through
   its scheme-theoretic image is a morphism over `S`.
 * `AlgebraicGeometry.Scheme.IdealSheafData.isFinite_subschemeι_comp_of_finite_support`: a closed
@@ -62,6 +68,11 @@ theorem over_eq_subschemeι_comp : I.subscheme ↘ S = I.subschemeι ≫ X ↘ S
 instance isOver_subschemeι : I.subschemeι.IsOver S :=
   ⟨rfl⟩
 
+/-- The morphism of closed subschemes induced by a morphism over `S` is a morphism over `S`. -/
+instance isOver_subschemeMap {Y : Scheme.{u}} [Y.Over S] (J : Y.IdealSheafData) (f : X ⟶ Y)
+    [f.IsOver S] (h : J ≤ I.map f) : (subschemeMap I J f h).IsOver S :=
+  homIsOver_of_comp_eq J.subschemeι (subschemeMap_subschemeι I J f h)
+
 /-- A closed subscheme of a scheme proper over `S` is proper over `S`. -/
 instance isProper_subscheme [IsProper (X ↘ S)] : IsProper (I.subscheme ↘ S) := by
   rw [over_eq_subschemeι_comp]
@@ -94,6 +105,12 @@ instance isOver_toImage {X Y S : Scheme.{u}} [X.Over S] [Y.Over S] (f : X ⟶ Y)
     f.toImage.IsOver S :=
   ⟨by rw [IdealSheafData.over_eq_subschemeι_comp, ← Category.assoc, f.toImage_imageι,
     comp_over]⟩
+
+/-- The morphism from the reduced closure of `x` to that of `f x` induced by a morphism `f` over `S`
+is a morphism over `S`. -/
+instance isOver_closureMap {X Y S : Scheme.{u}} [X.Over S] [Y.Over S] (f : X ⟶ Y) [f.IsOver S]
+    (x : X) : (f.closureMap x).IsOver S :=
+  homIsOver_of_comp_eq _ (f.closureMap_subschemeι x)
 
 end AlgebraicGeometry.Scheme.Hom
 

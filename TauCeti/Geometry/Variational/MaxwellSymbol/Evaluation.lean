@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Variational.MaxwellSymbol
+public import TauCeti.Geometry.Variational.Maxwell.Symbol
 public import Mathlib.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.Rank.Domain
@@ -129,7 +129,7 @@ theorem rank_map_eval_maxwellSymbol_of_eval_ne_zero (hq : eval ξ (waveSymbol ε
   have hk := ((maxwellSymbol (f ∘ ε)).map (eval (f ∘ ξ))).finrank_ker_vecMulLinear
   rw [ker_vecMulLinear_map_eval_maxwellSymbol_of_isUnit _ _ (isUnit_iff_ne_zero.mpr hq'),
     finrank_span_singleton hξ] at hk
-  rw [← rank_map_of_isFractionRing F, map_map_eval_maxwellSymbol]
+  rw [← rank_map_of_isLocalization F (nonZeroDivisors K) le_rfl, map_map_eval_maxwellSymbol]
   dsimp only [f] at hk
   omega
 

@@ -175,7 +175,7 @@ and there are one-periodic orbits `γ 0, γ 1, …, γ m = x₁` of `ε H(ε t)`
 strip `ℝ × [0, 1)` with `#(Z i) * κ ≤ E`, and levels `v i` of period one in `t` such that, writing
 `G i` for the complement of the translates `Z i + (0, n)`:
 
-* `v i` is `C¹` on `G i` and solves there the Floer equation of `ε H(ε t) dt` and `J_∞(t)`;
+* `v i` is `C³` and solves the Floer equation of `ε H(ε t) dt` and `J_∞(t)` on the whole plane;
 * the translated readings `z ↦ u_(φ n)(ℓ(z + (σ i n, 0)))` converge to `v i` on `G i`, locally
   uniformly after applying `e`;
 * the energy density of `v i` is integrable over the strip, with energy at most `E`;
@@ -234,13 +234,11 @@ theorem exists_pos_forall_exists_strictMono_levels_comp_realChart_positive
           (∀ j, γ j ∈ periodicSolutions
             (fun t ↦ ω.hamiltonianVectorField (fun y ↦ p.endSign * H (p.endSign * t) y)) 1) ∧
           (∀ i, (Z i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ (Z i).card * κ ≤ E ∧
-            ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-            (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
+            ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (v i) ∧ (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
             TendstoLocallyUniformlyOn (fun n ↦ e ∘ fun z ↦
                 u (φ n) (realChart positive.cylindricalEndLift (z + (σ i n, 0))))
               (e ∘ v i) atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-            (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i},
-              IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jend y.2 (v i y))
+            (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jend y.2 (v i y))
                 (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w x ↦ p.endSign * H (p.endSign * w.2) x)
                   (v i) y).toLinearMap) ∧
             IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0)
@@ -286,9 +284,9 @@ there are heights `σ i n`, orbits `γ j`, finite sets `Z i` and levels `v i` wi
 of that theorem, except that the energy bound of each level is replaced by the stronger bound with
 its masses below, and masses `μ i` such that:
 
-* every point `z ∈ Z i` carries a mass `μ i z ≥ κ`: for small `ε > 0` the energies of the
-  translated readings `w ↦ u_(φ n)(ℓ(w + (σ i n, 0)))` over `B_ε(z)` converge to `μ i z` plus the
-  energy of `v i` over the punctured disc, and `∫_{ℝ × [0, 1)} ρ(v i) + ∑ μ i z ≤ E`;
+* every point `z ∈ Z i` carries a mass `μ i z ≥ κ`: for small `ε > 0` the energies of the translated
+  readings `w ↦ u_(φ n)(ℓ(w + (σ i n, 0)))` over `B_ε(z)` converge to `μ i z` plus the energy of
+  `v i` over the disc, and `∫_{ℝ × [0, 1)} ρ(v i) + ∑ μ i z ≤ E`;
 * every point `z = (s, t) ∈ Z i` carries a bubble tree of mass `μ i z` along the translated
   readings, for the smooth structure `J_∞(t)` frozen at `z`, with a mass gap `η > 0`
   (`TauCeti.SmoothTwoForm.IsBubbleTree`). -/
@@ -340,13 +338,11 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_comp_realCha
           (∀ j, γ j ∈ periodicSolutions
             (fun t ↦ ω.hamiltonianVectorField (fun y ↦ p.endSign * H (p.endSign * t) y)) 1) ∧
           (∀ i, (Z i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ (Z i).card * κ ≤ E ∧
-            ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-            (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
+            ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (v i) ∧ (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
             TendstoLocallyUniformlyOn (fun n ↦ e ∘ fun z ↦
                 u (φ n) (realChart positive.cylindricalEndLift (z + (σ i n, 0))))
               (e ∘ v i) atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-            (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i},
-              IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jend y.2 (v i y))
+            (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jend y.2 (v i y))
                 (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w x ↦ p.endSign * H (p.endSign * w.2) x)
                   (v i) y).toLinearMap) ∧
             IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0)
@@ -355,7 +351,7 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_comp_realCha
             (∀ z ∈ Z i, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε,
                 ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w x ↦ p.endSign * H (p.endSign * w.2) x)
                   (fun w ↦ u (φ n) (realChart positive.cylindricalEndLift (w + (σ i n, 0)))) y)
-              atTop (𝓝 (μ i z + ∫ y in ball z ε \ {z}, ω.floerEnergyDensity (fun _ _ ↦ 0)
+              atTop (𝓝 (μ i z + ∫ y in ball z ε, ω.floerEnergyDensity (fun _ _ ↦ 0)
                 (fun w x ↦ p.endSign * H (p.endSign * w.2) x) (v i) y))) ∧
             (∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0)
               (fun w x ↦ p.endSign * H (p.endSign * w.2) x) (v i) y) + ∑ z ∈ Z i, μ i z ≤ E ∧

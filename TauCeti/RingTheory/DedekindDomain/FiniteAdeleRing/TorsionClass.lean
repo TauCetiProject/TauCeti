@@ -59,6 +59,11 @@ it contains `d Rⁿ` and is contained in `d⁻¹ Rⁿ`.
 * `IsDedekindDomain.FiniteAdeleRing.nsmul_mk_comp_eq_zero_iff`,
   `IsDedekindDomain.FiniteAdeleRing.smul_mk_comp_eq_zero_iff`: the class of a vector `z` of
   `𝔸_fⁿ` is killed by `r ∈ ℕ` or by `a ∈ R` exactly when `r z`, respectively `a z`, is integral.
+* `IsDedekindDomain.FiniteAdeleRing.smul_mk_comp_eq_zero_iff_intValuation_mul_le`: the class of `z`
+  is killed by `a` exactly when `|a|_u |z_i|_u ≤ 1` at all finite places `u`.
+* `Matrix.GeneralLinearGroup.torsionClass_eq_adelicClass_iff`: for the class map
+  `IsDedekindDomain.FiniteAdeleRing.adelicClass`, `[y']_g = [y]` exactly when `g⁻¹ y' - y` is
+  integral.
 * `Matrix.GeneralLinearGroup.torsionClass_surjective`: every class in `T_n` is a torsion class.
 * `Matrix.GeneralLinearGroup.mem_of_forall_torsionClass_mem`: a closed condition on `𝔸_fⁿ` that
   holds at `g⁻¹ y` for every `y ∈ Kⁿ` with `[y]_g` in a set `S` of classes holds at every vector
@@ -92,6 +97,11 @@ it contains `d Rⁿ` and is contained in `d⁻¹ Rⁿ`.
 * `Matrix.GeneralLinearGroup.map_mk_comp_eq_map_mk_comp_mulVec` is adapted from
   `New.Variety.torsionClass_mulVec_eq_of_mem_levelGU` in
   `src/Lib/Shimura/IntegralModel/UniversalFamily.lean` of
+  https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+  descended from https://github.com/lsernau/grh-lean).
+* `IsDedekindDomain.FiniteAdeleRing.smul_mk_comp_eq_zero_iff_intValuation_mul_le` is adapted from
+  `New.Variety.smul_torsionClass_eq_zero_iff` in
+  `src/Lib/Shimura/CongruenceRelation/HeckeNeighbours.lean` of
   https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
   descended from https://github.com/lsernau/grh-lean).
 -/
@@ -163,6 +173,31 @@ theorem smul_mk_comp_eq_zero_iff {n : Type*} {a : R} {z : n → FiniteAdeleRing 
     rw [Pi.smul_apply, Function.comp_apply, Function.comp_apply, ← Algebra.smul_def]
     exact (Submodule.Quotient.mk_smul _ a (z i)).symm
   rw [this, mk_comp_eq_zero_iff]
+
+/-- The class of `z ∈ 𝔸_fⁿ` in `(𝔸_f/Ô)ⁿ` is killed by `a ∈ R` exactly when `|a|_u |z_i|_u ≤ 1` for
+all coordinates `i` and all finite places `u`: the placewise form of `smul_mk_comp_eq_zero_iff`. -/
+theorem smul_mk_comp_eq_zero_iff_intValuation_mul_le {n : Type*} {a : R}
+    {z : n → FiniteAdeleRing R K} :
+    a • (Submodule.Quotient.mk (p := Subalgebra.toSubmodule (integralAdeles R K)) ∘ z) = 0 ↔
+      ∀ (i : n) (u : HeightOneSpectrum R), u.intValuation a * Valued.v (z i u) ≤ 1 := by
+  refine smul_mk_comp_eq_zero_iff.trans (forall_congr' fun i ↦ mem_integralAdeles.trans
+    (forall_congr' fun u ↦ ?_))
+  rw [FiniteAdeleRing.mul_apply, HeightOneSpectrum.mem_adicCompletionIntegers, map_mul,
+    IsScalarTower.algebraMap_apply R K (FiniteAdeleRing R K), FiniteAdeleRing.algebraMap_apply,
+    HeightOneSpectrum.valuedAdicCompletion_eq_valuation', HeightOneSpectrum.valuation_of_algebraMap]
+
+/-- If `a ∈ R` kills the class of `z ∈ 𝔸_fⁿ` in `(𝔸_f/Ô)ⁿ`, then `z` is integral at every finite
+place `u` that does not contain `a`. -/
+theorem valued_apply_le_one_of_smul_mk_comp_eq_zero {n : Type*} {a : R}
+    {z : n → FiniteAdeleRing R K}
+    (h : a • (Submodule.Quotient.mk (p := Subalgebra.toSubmodule (integralAdeles R K)) ∘ z) = 0)
+    {u : HeightOneSpectrum R} (ha : a ∉ u.asIdeal) (i : n) : Valued.v (z i u) ≤ 1 := by
+  simpa only [HeightOneSpectrum.intValuation_eq_one_iff.2 ha, one_mul] using
+    smul_mk_comp_eq_zero_iff_intValuation_mul_le.1 h i u
+
+/-- The class `[y] ∈ (𝔸_f/Ô)ⁿ` of a vector `y` of finite adeles. -/
+abbrev adelicClass {n : Type*} (y : n → FiniteAdeleRing R K) : n → AdeleQuotient R K :=
+  Submodule.Quotient.mk ∘ y
 
 /-- The `R`-linear map `K → 𝔸_f/Ô`, `y ↦ [h y]`, of a finite adele `h`. -/
 private def mulMkQ (h : FiniteAdeleRing R K) : K →ₗ[R] AdeleQuotient R K :=
@@ -293,6 +328,14 @@ theorem torsionClass_eq_mk_comp (g : GL n (FiniteAdeleRing R K)) (y : n → K) :
     g.torsionClass y = Submodule.Quotient.mk ∘
       ((↑g⁻¹ : Matrix n n (FiniteAdeleRing R K)) *ᵥ fun j ↦ algebraMap K _ (y j)) :=
   funext (torsionClass_apply g y)
+
+/-- The torsion class `[y']_g` is the class of `y` exactly when `g⁻¹ y' - y` is integral. -/
+theorem torsionClass_eq_adelicClass_iff (g : GL n (FiniteAdeleRing R K)) (y' : n → K)
+    (y : n → FiniteAdeleRing R K) : g.torsionClass y' = adelicClass y ↔ ∀ i,
+      (((↑g⁻¹ : Matrix n n (FiniteAdeleRing R K)) *ᵥ fun j ↦ algebraMap K _ (y' j)) - y) i ∈
+        integralAdeles R K := by
+  simp only [funext_iff, torsionClass_apply, Function.comp_apply, Submodule.Quotient.eq,
+    Subalgebra.mem_toSubmodule, Pi.sub_apply]
 
 /-- **Every class of `(𝔸_f/Ô)ⁿ` is a torsion class.** -/
 theorem torsionClass_surjective (g : GL n (FiniteAdeleRing R K)) :

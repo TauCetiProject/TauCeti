@@ -8,7 +8,7 @@ module
 public import Mathlib.Data.Fintype.Option
 public import TauCeti.GroupTheory.Amenable.Finite
 public import TauCeti.Topology.Algebra.Group.UCB.Prod
-import TauCeti.Algebra.Group.Equiv.Pi
+import TauCeti.Topology.Algebra.Group.Equiv.Pi
 
 /-!
 # Products of amenable groups
@@ -131,11 +131,7 @@ instance Amenable.pi {ι : Type u} [Finite ι] {G : ι → Type v} [∀ i, Group
       Amenable (∀ i, G i)) ?_ ?_ ?_ ι G
   · -- Reindex along `e : α ≃ β` by the cast isomorphism `(∀ a, G (e a)) ≃ (∀ b, G b)`.
     intro α β e h G _ _ _ _
-    have := h (fun a => G (e a))
-    let φ : (∀ a, G (e a)) →ₜ* ∀ b, G b :=
-      { (MulEquiv.piCongrLeft G e).toMonoidHom with
-        continuous_toFun := by simpa using (Homeomorph.piCongrLeft e).continuous_toFun }
-    exact .of_denseRange φ (MulEquiv.piCongrLeft G e).surjective.denseRange
+    exact (ContinuousMulEquiv.piCongrLeft G e).amenable_iff.mp (h fun a => G (e a))
   · -- The empty product is the trivial group.
     intro G _ _ _ _
     infer_instance

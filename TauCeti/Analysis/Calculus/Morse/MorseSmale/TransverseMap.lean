@@ -202,7 +202,9 @@ private theorem ae_range_fderiv_comp_inl_sup_span_tangentConeAt_eq_top_of_isInva
   set G : N × EuclideanSpace ℝ ι → E := fun z ↦ (Φ T (g z.1, z.2)).1
   set U : Set (N × EuclideanSpace ℝ ι) := {z | z.1 ∈ C ∧ ‖z.2‖ < δ ∧ G z ∈ O}
   have hΦ : ContDiff ℝ (m + 1 : ℕ) (Function.uncurry Φ) := by
-    exact_mod_cast contDiff_perturbedFlow_of_contDiff m hfs hf hh hc hhs
+    exact_mod_cast contDiff_perturbedFlow_of_contDiff (m + 1)
+      (by simpa [add_assoc, one_add_one_eq_two] using hfs) hf hh hc
+      fun i ↦ by simpa [add_assoc, one_add_one_eq_two] using hhs i
   have hΦT : ContDiff ℝ (m + 1 : ℕ) (Φ T) :=
     hΦ.comp (contDiff_const.prodMk contDiff_id)
   have hGcont : ∀ z ∈ U, G z ∈ S → ContDiffAt ℝ (m + 1 : ℕ) G z := fun z hz _ ↦

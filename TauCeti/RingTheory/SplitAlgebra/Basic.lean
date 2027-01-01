@@ -11,7 +11,9 @@ public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import Mathlib.RingTheory.TensorProduct.Quotient
+public import TauCeti.Algebra.Module.Generator
 public import TauCeti.LinearAlgebra.Dual.BaseChange
+public import TauCeti.RingTheory.RingHom.Pure
 
 import Mathlib.Tactic.NormNum
 
@@ -41,6 +43,8 @@ maps and their detection at maximal ideals are in
   dual `Module.Dual R S` is surjective.
 * `TauCeti.splitAlgebra_iff_range_eval_eq_top`: `S` is split exactly when the ideal of values
   `ρ 1` of functionals `ρ : S → R` is the unit ideal.
+* `TauCeti.isGenerator_iff_splitAlgebra`: `S` is split exactly when it is a generator of the
+  category of `R`-modules.
 * `TauCeti.SplitAlgebra.trans`: splittings compose along a tower `R → S → T`.
 * `TauCeti.SplitAlgebra.of_algHom`: if `T` is split over `R`, so is every `R`-algebra mapping to
   `T`.
@@ -53,6 +57,8 @@ maps and their detection at maximal ideals are in
   algebra `S`, i.e. `I S ∩ R = I`.
 * `TauCeti.SplitAlgebra.tmul_one_injective`: a split algebra is tensor-pure, i.e.
   `m ↦ m ⊗ 1 : M → M ⊗[R] S` is injective for every `R`-module `M`.
+* `TauCeti.SplitAlgebra.isPure_algebraMap`: the structure map of a split algebra is pure
+  (`RingHom.IsPure`).
 * `TauCeti.not_splitAlgebra_int_rat`: the injective flat map `ℤ → ℚ` is not split.
 
 ## References
@@ -109,6 +115,13 @@ functionals `ρ : S → R`, the range of evaluation at `1` on the dual, is the u
 theorem splitAlgebra_iff_range_eval_eq_top :
     SplitAlgebra R S ↔ LinearMap.range (Module.Dual.eval R S 1) = ⊤ := by
   rw [splitAlgebra_iff_eval_surjective, LinearMap.range_eq_top]
+
+/-- An `R`-algebra `S` is a generator of the category of `R`-modules exactly when it is split over
+`R`. Given linear forms `φᵢ` and elements `sᵢ` with `∑ᵢ φᵢ(sᵢ) = 1`, the linear form
+`s ↦ ∑ᵢ φᵢ(sᵢ s)` takes `1` to `1`. -/
+theorem isGenerator_iff_splitAlgebra : Module.IsGenerator R S ↔ SplitAlgebra R S :=
+  ⟨fun ⟨n, φ, s, h⟩ ↦ ⟨∑ i, φ i ∘ₗ LinearMap.mulLeft R (s i), by simpa using h⟩,
+    fun ⟨φ, h⟩ ↦ ⟨1, fun _ ↦ φ, fun _ ↦ 1, by simpa using h⟩⟩
 
 variable (R) in
 /-- Every commutative semiring is split over itself, by the identity. -/
@@ -215,6 +228,18 @@ theorem SplitAlgebra.tmul_one_injective (h : SplitAlgebra R S) (M : Type*) [AddC
   simp [hρ]
 
 end BaseChange
+
+section Pure
+
+variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+
+/-- The structure map `R → S` of a split algebra is pure (`RingHom.IsPure`). -/
+theorem SplitAlgebra.isPure_algebraMap (h : SplitAlgebra R S) : (algebraMap R S).IsPure := by
+  obtain ⟨ρ, hρ⟩ := h.exists_leftInverse
+  exact RingHom.isPure_algebraMap_iff.mpr <|
+    LinearMap.isPure_of_comp_eq_id (g := ρ) (LinearMap.ext hρ)
+
+end Pure
 
 section Quotient
 

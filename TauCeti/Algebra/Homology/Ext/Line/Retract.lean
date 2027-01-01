@@ -19,6 +19,9 @@ products with `ℙ¹`.
 
 ## Main results
 
+* `CategoryTheory.Abelian.TotalExt.bijective_lerayHirsch_iff_bijective_lineMap`: for a family `θ`
+  indexed by `Bool` with `θ true = 1`, the Leray–Hirsch map is bijective if and only if the
+  line-formula map `lineMap Φ (θ false)` is.
 * `CategoryTheory.Abelian.TotalExt.lerayHirsch_lineIntegrate`,
   `CategoryTheory.Abelian.TotalExt.lerayHirsch_lineBaseCoeff`: `lerayHirsch Φ θ N` applied after
   componentwise `lineIntegrate hL` (resp. `lineBaseCoeff hL`) equals `lineIntegrate hF` (resp.
@@ -51,6 +54,35 @@ open CategoryTheory Limits DirectSum
 universe w w' w₁ w₂ v u v' u' v₁ u₁ v₂ u₂ uI uJ
 
 namespace CategoryTheory.Abelian.TotalExt
+
+section Bool
+
+variable {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{w} C]
+  {D : Type u'} [Category.{v'} D] [Abelian D] [HasExt.{w'} D]
+  (Φ : C ⥤ D) [Φ.Additive] [PreservesFiniteLimits Φ] [PreservesFiniteColimits Φ] {M : C}
+
+/-- For the family of classes `1` (index `true`) and `η = θ false`, the Leray–Hirsch map at `S` is
+bijective if and only if the line-formula map `(a, b) ↦ Φ(a) + Φ(b) · η` is. -/
+theorem bijective_lerayHirsch_iff_bijective_lineMap
+    {θ : Bool → TotalExt.{w'} (Φ.obj M) (Φ.obj M)} (hθ : θ true = mk₀ (𝟙 _)) (S : C) :
+    Function.Bijective (lerayHirsch Φ θ S) ↔ Function.Bijective (lineMap Φ (θ false) S) := by
+  classical
+  -- the additive equivalence `w ↦ (w true, w false)`
+  let e : (⨁ _ : Bool, TotalExt.{w} S M) ≃+ TotalExt.{w} S M × TotalExt.{w} S M :=
+    { toFun x := (x true, x false)
+      invFun p := DirectSum.of _ true p.1 + DirectSum.of _ false p.2
+      left_inv x := DirectSum.ext fun i ↦ by cases i <;> simp [DirectSum.of_apply]
+      right_inv p := by simp [DirectSum.of_apply]
+      map_add' x y := by simp }
+  -- `e` evaluates by its definition
+  have he_apply (x : ⨁ _ : Bool, TotalExt.{w} S M) : e x = (x true, x false) := rfl
+  have he : lerayHirsch Φ θ S = (lineMap Φ (θ false) S).comp e.toAddMonoidHom := by
+    refine DirectSum.addHom_ext fun i x ↦ ?_
+    cases i <;> simp [he_apply, lerayHirsch_of, hθ, DirectSum.of_apply]
+  rw [he, AddMonoidHom.coe_comp]
+  exact Function.Bijective.of_comp_iff _ e.bijective
+
+end Bool
 
 section LineRetract
 

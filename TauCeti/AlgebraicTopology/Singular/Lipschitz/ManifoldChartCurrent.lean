@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.Lipschitz.FullSimplex
-public import TauCeti.Analysis.Distribution.Flat.LipschitzPushforward
+public import TauCeti.Analysis.Distribution.Flat.Lipschitz.Pushforward
 public import TauCeti.Analysis.Distribution.TestFunction.SimplexCurrent
 public import TauCeti.Geometry.Manifold.Current.ChartPullback
 import TauCeti.Analysis.Distribution.Flat.Simplex.Pushforward
@@ -92,10 +92,9 @@ theorem nonempty_simplexChartCutoff [T2Space M]
     {σ : (lipschitzSingularSubcomplex M).obj (.op ⦋n⦌)} {x : M}
     (hx : range (simplexOnFull σ) ⊆ (extChartAt I x).source) :
     Nonempty (SimplexChartCutoff I σ x) := by
-  have : CompactSpace (fullSimplex n) := isCompact_iff_compactSpace.1 (isCompact_fullSimplex n)
-  have hc : IsCompact (range (simplexOnFull σ)) := isCompact_range (simplexOnFull σ).continuous
   obtain ⟨ψ, hψ, h1, hcompact, hsource, -⟩ :=
-    hc.exists_contMDiff_one_nhds_tsupport_subset I (isOpen_extChartAt_source x) hx
+    (isCompact_range_simplexOnFull σ).exists_contMDiff_one_nhds_tsupport_subset I
+      (isOpen_extChartAt_source x) hx
   let L : Compacts E := ⟨extChartAt I x '' tsupport ψ,
     hcompact.isCompact.image_of_continuousOn ((continuousOn_extChartAt x).mono hsource)⟩
   exact ⟨⟨⟨ψ, hψ⟩, L, mapsTo_image_iff.mpr

@@ -36,6 +36,7 @@ These rings `𝒪[1/Δ]` are the coefficient rings of the Habiro ring of a numbe
 * `NumberField.etale_localizationLocalization_of_prime_dvd`,
   `NumberField.etale_localizationLocalization_of_discr_dvd`: under the same hypotheses it is étale
   over any localization `A` of `ℤ` away from `Δ`.
+* `NumberField.finite_localizationLocalization`: it is a finite module over `A`.
 * `NumberField.finrank_localizationLocalization`: for `Δ ≠ 0` its rank over `A` is `[K : ℚ]`.
 
 ## References
@@ -146,10 +147,22 @@ theorem etale_localizationLocalization_of_discr_dvd {Δ : ℤ} (hΔ : discr K �
   etale_localizationLocalization_of_prime_dvd K 𝒪 fun _ _ hp ↦ hp.trans hΔ
 
 variable (K 𝒪) in
+include K in
+/-- A localization of `𝒪` away from an integer `Δ` is a finite module over a localization of `ℤ`
+away from `Δ`. -/
+theorem finite_localizationLocalization (Δ : ℤ) [IsLocalization.Away Δ A]
+    [IsLocalization.Away (algebraMap ℤ 𝒪 Δ) R] : Module.Finite A R := by
+  -- There is only one `ℤ`-algebra structure on `A`; use the canonical one.
+  obtain rfl : ‹Algebra ℤ A› = Ring.toIntAlgebra A := Subsingleton.elim _ _
+  have := IsIntegralClosure.finite ℤ ℚ K 𝒪
+  exact .of_isLocalization ℤ 𝒪 (.powers Δ)
+
+variable (K 𝒪) in
 /-- For a nonzero integer `Δ`, a localization of `𝒪` away from `Δ` has rank `[K : ℚ]` over a
 localization of `ℤ` away from `Δ`. -/
 theorem finrank_localizationLocalization {Δ : ℤ} (hΔ : Δ ≠ 0) [IsLocalization.Away Δ A]
     [IsLocalization.Away (algebraMap ℤ 𝒪 Δ) R] : Module.finrank A R = Module.finrank ℚ K := by
+  -- There is only one `ℤ`-algebra structure on `A`; use the canonical one.
   obtain rfl : ‹Algebra ℤ A› = Ring.toIntAlgebra A := Subsingleton.elim _ _
   have := IsIntegralClosure.module_free ℤ ℚ K 𝒪
   have : Nontrivial A :=

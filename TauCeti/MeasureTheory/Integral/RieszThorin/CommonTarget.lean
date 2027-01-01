@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Lebesgue
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Map
-import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # Riesz–Thorin interpolation into a common normed space
@@ -17,10 +16,6 @@ Compatible bounded complex-linear maps `T₀ : L^{p₀}(μ; E) → F` and
 `‖T₀‖ ^ (1 - θ) * ‖T₁‖ ^ θ`, where `1 / p = (1 - θ) / p₀ + θ / p₁`.
 All three exponents may be infinite. Neither the source measure nor the target normed space
 needs a finiteness assumption; in particular, `F` need not be complete.
-
-Taking `F = Lp Y ∞ ν` gives the infinite-output endpoint of Riesz–Thorin on an arbitrary
-measure `ν`. The theorem `ContinuousLinearMap.ae_norm_add_le_rpow_mul_rpow_mul_norm`
-expresses this as an almost everywhere bound, without a σ-finiteness assumption on `ν`.
 
 The operator `ContinuousLinearMap.rieszThorinToNormed` agrees with `T₀ + T₁` on every
 decomposition `f = f₀ + f₁` and is uniquely characterized by that property. This also covers
@@ -152,29 +147,5 @@ theorem eq_rieszThorinToNormed (T : Lp E p μ →L[ℂ] F)
   have hf : ⇑f₀ + ⇑f₁ =ᵐ[μ] ⇑f :=
     lebesgue_sumSpaceEmbed_fstToSum_add_sndToSum_eq_ofLp_iff.1 (hsum ▸ hu)
   rw [hT f f₀ f₁ hf, rieszThorinToNormed_apply_of_ae_eq_add T₀ T₁ h hθ hp hf]
-
-variable {β Y : Type*} [MeasurableSpace β] {ν : Measure β}
-  [NormedAddCommGroup Y] [NormedSpace ℂ Y]
-
-/-- **The infinite-output Riesz–Thorin bound on arbitrary measures.** If the two endpoint
-maps take values in `L∞(ν; Y)` and agree on common inputs, their sum on any decomposition of
-an `Lᵖ` input is almost everywhere bounded by the interpolated endpoint bound. No σ-finiteness
-or semifiniteness of `ν` is required. -/
-theorem ae_norm_add_le_rpow_mul_rpow_mul_norm
-    (S₀ : Lp E p₀ μ →L[ℂ] Lp Y ∞ ν) (S₁ : Lp E p₁ μ →L[ℂ] Lp Y ∞ ν)
-    (hS : ∀ (f₀ : Lp E p₀ μ) (f₁ : Lp E p₁ μ),
-      ⇑f₀ =ᵐ[μ] ⇑f₁ → ⇑(S₀ f₀) =ᵐ[ν] ⇑(S₁ f₁))
-    (hθ : θ ∈ Ioo (0 : ℝ) 1)
-    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
-    {M₀ M₁ : ℝ} (hM₀ : 0 ≤ M₀) (hM₁ : 0 ≤ M₁)
-    (h₀ : ∀ f, ‖S₀ f‖ ≤ M₀ * ‖f‖) (h₁ : ∀ f, ‖S₁ f‖ ≤ M₁ * ‖f‖)
-    {f : Lp E p μ} {f₀ : Lp E p₀ μ} {f₁ : Lp E p₁ μ}
-    (hf : ⇑f₀ + ⇑f₁ =ᵐ[μ] ⇑f) :
-    ∀ᵐ y ∂ν, ‖S₀ f₀ y + S₁ f₁ y‖ ≤ M₀ ^ (1 - θ) * M₁ ^ θ * ‖f‖ := by
-  have hb := norm_add_le_rpow_mul_rpow_mul_norm S₀ S₁
-    (fun f₀ f₁ he ↦ Lp.ext (hS f₀ f₁ he)) hθ hp hM₀ hM₁ h₀ h₁ hf
-  filter_upwards [Lp.ae_norm_le_norm_top (S₀ f₀ + S₁ f₁),
-    Lp.coeFn_add (S₀ f₀) (S₁ f₁)] with y hy hadd
-  exact (hadd ▸ hy).trans hb
 
 end ContinuousLinearMap

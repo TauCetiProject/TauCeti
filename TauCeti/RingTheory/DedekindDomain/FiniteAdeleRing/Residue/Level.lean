@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
+public import TauCeti.RingTheory.DedekindDomain.Ideal.Squarefree
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Divisibility
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FiniteIndexIdeal
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
@@ -42,6 +43,9 @@ adapted from a step of `New.Exchange.exists_semilocalModReduction`, both as used
 `src/New/Determinant/Exchange/TheoremForPartners.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean).
+
+The deduction of `integralAdelesToQuotient_eq_of_forall_integralProj_eq` from the corresponding
+equality modulo the completed ideal is from Tau Ceti PR #65190.
 -/
 
 public section
@@ -189,6 +193,25 @@ theorem mem_completedIdeal_prod_asIdeal_iff {R K : Type*} [CommRing R] [IsDedeki
   rw [completedIdeal_prod_eq_iInf K (fun v _ w _ hvw ↦ v.isCoprime_of_ne w hvw)]
   simp only [Submodule.mem_iInf, HeightOneSpectrum.residue_integralProj_eq_zero_iff]
 
+/-- Two elements of `Ô ⧸ NÔ`, where `N = ∏ v ∈ S, v` is a squarefree product of prime ideals,
+agree if their residues at every place `v ∈ S` agree. -/
+theorem eq_of_forall_quotientCompletedIdealResidue_eq {R K : Type*} [CommRing R]
+    [IsDedekindDomain R] [Field K] [Algebra R K] [IsFractionRing R K]
+    {N : Ideal R} {S : Finset (HeightOneSpectrum R)} (hN : N = ∏ v ∈ S, v.asIdeal)
+    {x y : integralAdeles R K ⧸ completedIdeal K N}
+    (h : ∀ v (hv : v ∈ S),
+      v.quotientCompletedIdealResidue K
+        (hN.le.trans (HeightOneSpectrum.prod_asIdeal_le_asIdeal_iff.mpr hv)) x =
+      v.quotientCompletedIdealResidue K
+        (hN.le.trans (HeightOneSpectrum.prod_asIdeal_le_asIdeal_iff.mpr hv)) y) : x = y := by
+  obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
+  obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective y
+  rw [Ideal.Quotient.eq, hN, mem_completedIdeal_prod_asIdeal_iff]
+  intro v hv
+  have hv' := h v hv
+  simp only [HeightOneSpectrum.quotientCompletedIdealResidue_mk] at hv'
+  rw [map_sub, map_sub, hv', sub_self]
+
 /-- An integral adele whose components vanish at every place dividing the ideal `N` lies in the
 completion `NÔ` of `N`. -/
 theorem mem_completedIdeal_of_forall_integralProj_eq_zero {R K : Type*} [CommRing R]
@@ -227,5 +250,14 @@ theorem quotientMk_completedIdeal_eq_of_forall_integralProj_eq {R K : Type*} [Co
     Ideal.Quotient.mk (completedIdeal K N) x = Ideal.Quotient.mk _ y :=
   Ideal.Quotient.eq.2 <| mem_completedIdeal_of_forall_integralProj_eq_zero fun v hv ↦ by
     rw [map_sub, h v hv, sub_self]
+
+/-- Reduction modulo a nonzero ideal depends only on the components at its prime divisors. -/
+theorem integralAdelesToQuotient_eq_of_forall_integralProj_eq {R K : Type*} [CommRing R]
+    [IsDedekindDomain R] [Field K] [Algebra R K] [IsFractionRing R K] {N : Ideal R}
+    (hN : N ≠ ⊥) {x y : integralAdeles R K}
+    (h : ∀ v : HeightOneSpectrum R, N ≤ v.asIdeal → integralProj K v x = integralProj K v y) :
+    integralAdelesToQuotient K hN x = integralAdelesToQuotient K hN y := by
+  rw [integralAdelesToQuotient_apply, integralAdelesToQuotient_apply,
+    quotientMk_completedIdeal_eq_of_forall_integralProj_eq h]
 
 end IsDedekindDomain.FiniteAdeleRing

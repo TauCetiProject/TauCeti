@@ -563,8 +563,9 @@ variable {ι : Type*} {k : Type u} {G : Type v} [CommRing k] [Group G]
 normal, and Mathlib's `Subgroup.normal_iInf_normal` passes that to the infimum; what is added here
 is the registration as an instance, that lemma taking its hypothesis as an explicit argument, so
 that the normality of a common kernel is available to instance search. Nothing here is analytic or
-character-theoretic; over `ℂ` the common kernel is a locus of character equations by
-`FDRep.coe_iInf_ker` (`TauCeti/RepresentationTheory/CharacterTable/Kernel.lean`). -/
+character-theoretic; over `ℂ`, for a torsion (e.g. finite) group, the common kernel is a locus of
+character equations by `FDRep.coe_iInf_ker`
+(`TauCeti/RepresentationTheory/CharacterTable/Kernel.lean`). -/
 instance normal_iInf_ker (W : ι → FDRep k G) : (⨅ i, (W i).ρ.ker).Normal :=
   Subgroup.normal_iInf_normal fun _ => inferInstance
 

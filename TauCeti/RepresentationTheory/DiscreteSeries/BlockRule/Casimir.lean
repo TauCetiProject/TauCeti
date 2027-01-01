@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Lie.GeneralLinear.TwoRho
 public import TauCeti.RepresentationTheory.DiscreteSeries.BlockRule
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.CharZero.Defs
@@ -49,6 +50,10 @@ Unlike `TauCeti.sum_sq_sub_eq_of_equiv_sum`, which assumes an explicit equivalen
 
 * `TauCeti.DiscreteSeries.three_mul_sum_sq_doubledBlock`: `3 ∑_{x ∈ [d]} x² = d (d² - 1)` for the
   doubled block.
+* `TauCeti.DiscreteSeries.image_twoRhoOn_top`,
+  `TauCeti.DiscreteSeries.three_mul_sum_twoRhoOn_top_sq`: for an injective ordering of `N`
+  indices, the entries of `2ρ` are the doubled block `[N]`, so `3 ∑ (2ρ)_a² = N (N² - 1)`, that
+  is `|ρ|² = N (N² - 1) / 12`.
 * `TauCeti.DiscreteSeries.three_mul_sum_sq_sub_of_image_eq_union`: inserting the doubled block
   `[d]` into a finite family of integers adds `d (d² - 1) / 3` to its sum of squares.
 * `TauCeti.DiscreteSeries.IsBlockRule.three_mul_sum_sq_sub`,
@@ -72,7 +77,12 @@ Adapted from `grh-lean` (https://github.com/lsernau/grh-lean at commit
 `grh/src/Lib/DiscreteSeries/Theta/CasimirComparison.lean`, declarations
 `New.three_mul_sum_range_two_mul_sub_sq`, `New.IsMatch.three_mul_sum_sq_sub_of_le`,
 `New.IsMatch.three_mul_sum_sq_sub`, `New.FockDualPair.sum_centredParam_sq` and
-`New.IsMatch.centred_casimirValue_eq`.
+`New.IsMatch.centred_casimirValue_eq`. `TauCeti.DiscreteSeries.image_twoRhoOn_top` and
+`TauCeti.DiscreteSeries.three_mul_sum_twoRhoOn_top_sq` are adapted from
+`New.three_mul_sum_sq_of_injOn` and `New.three_mul_sum_twoRho_sq` in
+`src/Lib/DiscreteSeries/Theta/CasimirComparison.lean` of the community Riemann Hypothesis
+repository (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`,
+Apache 2.0).
 -/
 
 public section
@@ -95,6 +105,27 @@ theorem three_mul_sum_sq_doubledBlock (d : ℕ) :
   simp only [hterm, sum_add_distrib, sum_sub_distrib, ← mul_sum, sum_const, Finset.card_range,
     nsmul_eq_mul]
   linear_combination 2 * h6 - 6 * ((d : ℤ) - 1) * h2
+
+/-- For an injective ordering `l` of `N = card n` indices, the entries of
+`2ρ = twoRhoOn l (fun _ _ ↦ True)` are the doubled block `[N] = (N - 1, N - 3, …, 1 - N)`. -/
+theorem image_twoRhoOn_top {n α : Type*} [Fintype n] [LinearOrder α] {l : n → α}
+    (hl : l.Injective) :
+    univ.image (twoRhoOn l fun _ _ ↦ True) = doubledBlock (card n) := by
+  classical
+  refine eq_of_subset_of_card_le (fun z hz ↦ ?_) ?_
+  · obtain ⟨a, -, rfl⟩ := mem_image.1 hz
+    have h := abs_twoRhoOn_le_card_sub_one l (fun _ _ ↦ True) a
+    exact mem_doubledBlock.2 ⟨by omega, even_twoRhoOn_top_add_card_sub_one hl a⟩
+  · rw [card_doubledBlock, card_image_of_injective _ (twoRhoOn_top_injective hl), card_univ]
+
+/-- For an injective ordering `l` of `N = card n` indices, `3 ∑ (2ρ)_a² = N (N² - 1)`, that is
+`|ρ|² = N (N² - 1) / 12`. -/
+theorem three_mul_sum_twoRhoOn_top_sq {n α : Type*} [Fintype n] [LinearOrder α] {l : n → α}
+    (hl : l.Injective) :
+    3 * ∑ a, twoRhoOn l (fun _ _ ↦ True) a ^ 2 = (card n : ℤ) * ((card n : ℤ) ^ 2 - 1) := by
+  classical
+  rw [← three_mul_sum_sq_doubledBlock, ← image_twoRhoOn_top hl,
+    sum_image (twoRhoOn_top_injective hl).injOn]
 
 /-- If the values of an injective family `b` are those of a family `a` together with the doubled
 block `[d]`, and `card C + d ≤ card R`, then the squares of `b` and of `a` differ in sum by

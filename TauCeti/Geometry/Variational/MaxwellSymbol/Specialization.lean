@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Variational.MaxwellSymbol.Evaluation
 import Mathlib.LinearAlgebra.Dimension.Localization
+import TauCeti.LinearAlgebra.Dimension.RankNullity.FiniteRank
 import TauCeti.LinearAlgebra.Matrix.Rank.Domain
 
 /-!

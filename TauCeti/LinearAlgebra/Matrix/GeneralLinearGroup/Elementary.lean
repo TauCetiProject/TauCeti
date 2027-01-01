@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Diagonal
 import TauCeti.Data.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
@@ -82,6 +83,8 @@ Over a commutative ring the elementary matrices are Mathlib's determinant-one tr
   embedding of index types sends elementary matrices to elementary matrices.
 * `Function.Embedding.extendGL_permutationGL_swap`: extension by the identity along an embedding
   sends a transposition matrix to the transposition matrix of the image indices.
+* `Function.Embedding.coe_extendGL_mul_submatrix_one`: the extension of `u` along `e` intertwines
+  the matrix `(1 : Matrix m m A).submatrix id e` of `e` with `u`.
 * `Function.Embedding.extendGL_inl`, `Function.Embedding.extendGL_inr`: extension by the identity
   along the inclusions into `m ⊕ k` is the upper left and the lower right corner embedding.
 * `TauCeti.coe_extendGL_succEmb_mulVec`: the lower inclusion `g ↦ diag(1, g)` acts on column
@@ -117,6 +120,9 @@ Over a commutative ring the elementary matrices are Mathlib's determinant-one tr
 * `TauCeti.fromBlocksGL_inv_eq_upperBlockGL_mul`,
   `TauCeti.fromBlocksGL_inv_mem_elementarySubgroup`: Whitehead's factorization of `u ⊕ u⁻¹`
   into six block unipotent matrices, and Whitehead's lemma `u ⊕ u⁻¹ ∈ E`.
+* `TauCeti.fromBlocksGL_inv_eq_upperBlockGL_sub_one_mul`: the factorization of `u ⊕ u⁻¹` into
+  block unipotent matrices with off-diagonal blocks `u - 1`, `u⁻¹ - 1` and `1 - u`, the second of
+  them conjugated by an elementary matrix.
 * `TauCeti.map_commutator_le_elementarySubgroup`: the stabilized commutator subgroup is elementary.
 * `TauCeti.fromBlocksGL_conj_mem_elementarySubgroup`: the stabilization of a conjugate of an
   elementary matrix is elementary.
@@ -398,6 +404,19 @@ theorem coe_extendGL_apply_of_notMem_right (u : GL n A) (i : m) {j : m} (hj : j 
       Equiv.Set.sumCompl_symm_apply_of_mem hi, ne_of_mem_of_not_mem hi hj]
   · exact coe_extendGL_apply_of_notMem_left u hi j
 
+/-- The extension of `u` by the identity along `e` intertwines the matrix
+`M = (1 : Matrix m m A).submatrix id e` of `e` with `u`: `e.extendGL A u * M = M * u`. -/
+theorem coe_extendGL_mul_submatrix_one (u : GL n A) :
+    (e.extendGL A u : Matrix m m A) * (1 : Matrix m m A).submatrix id e =
+      (1 : Matrix m m A).submatrix id e * (u : Matrix n n A) := by
+  rw [Matrix.mul_submatrix_id_left, Matrix.mul_one]
+  ext x j
+  by_cases hx : x ∈ Set.range e
+  · obtain ⟨i, rfl⟩ := hx
+    simp [Matrix.mul_apply, Matrix.one_apply, e.injective.eq_iff]
+  · rw [Matrix.submatrix_one_mul_apply_eq_zero _ hx j, Matrix.submatrix_apply, id_eq,
+      coe_extendGL_apply_of_notMem_left _ hx, Matrix.one_apply_ne fun h ↦ hx ⟨j, h.symm⟩]
+
 /-- The lower inclusion `g ↦ diag(1, g)` acts on `Aⁿ⁺¹` through the last `n` coordinates and
 fixes the first one. -/
 theorem _root_.TauCeti.coe_extendGL_succEmb_mulVec {n : ℕ} (g : GL (Fin n) A)
@@ -516,6 +535,14 @@ theorem extendGL_trans (e' : m ↪ p) :
     (e.trans e').extendGL A = (e'.extendGL A).comp (e.extendGL A) := by
   ext u : 1
   simp
+
+/-- Conjugating the extension by the identity along `e` by the permutation matrix of `σ` gives the
+extension by the identity along `e` followed by `σ`. -/
+theorem permutationGL_mul_extendGL_mul_inv (σ : Equiv.Perm m) (u : GL n A) :
+    permutationGL σ * e.extendGL A u * (permutationGL σ)⁻¹ =
+      (e.trans σ.toEmbedding).extendGL A u := by
+  rw [permutationGL_mul_mul_inv, extendGL_trans, extendGL_toEmbedding, MonoidHom.comp_apply,
+    MulEquiv.coe_toMonoidHom]
 
 /-- Extension by the identity commutes with applying a ring homomorphism to the entries of an
 invertible matrix. -/
@@ -963,6 +990,16 @@ theorem fromBlocksGL_inv_eq_upperBlockGL_mul (u : GL m A) :
       upperBlockGL (u : Matrix m m A) * upperBlockGL (-1) * lowerBlockGL 1 * upperBlockGL (-1) :=
   Units.ext (by simp [fromBlocks_multiply])
 
+/-- For an invertible matrix `u`, the block diagonal matrix `u ⊕ u⁻¹` is
+`U(u - 1) · L(1) U(u⁻¹ - 1) L(1)⁻¹ · L(1 - u)`. The off-diagonal blocks `u - 1`, `u⁻¹ - 1` and
+`1 - u` vanish modulo every ideal modulo which `u` is the identity. -/
+theorem fromBlocksGL_inv_eq_upperBlockGL_sub_one_mul (u : GL m A) :
+    fromBlocksGL (u, u⁻¹) = upperBlockGL ((u : Matrix m m A) - 1) *
+      (lowerBlockGL 1 * upperBlockGL ((↑u⁻¹ : Matrix m m A) - 1) * (lowerBlockGL 1)⁻¹) *
+        lowerBlockGL (1 - (u : Matrix m m A)) :=
+  Units.ext (by simp [fromBlocks_multiply, sub_eq_add_neg, add_mul, mul_add, add_assoc, add_comm,
+    add_left_comm])
+
 /-- **Whitehead's lemma.** For an invertible matrix `u`, the block diagonal matrix `u ⊕ u⁻¹` is
 elementary, by the factorization `TauCeti.fromBlocksGL_inv_eq_upperBlockGL_mul` into block
 unipotent matrices. -/
@@ -1001,13 +1038,9 @@ stabilized conjugate `g e g⁻¹ ⊕ 1` is elementary, being `(g ⊕ g⁻¹) (e 
 theorem fromBlocksGL_conj_mem_elementarySubgroup (g : GL m A) {e : GL m A}
     (he : e ∈ elementarySubgroup m A) :
     fromBlocksGL (g * e * g⁻¹, 1) ∈ elementarySubgroup (m ⊕ m) A := by
-  have h : fromBlocksGL (g * e * g⁻¹, 1) =
-      fromBlocksGL (g, g⁻¹) * fromBlocksGL (e, 1) * (fromBlocksGL (g, g⁻¹))⁻¹ := by
-    rw [← map_inv, ← map_mul, ← map_mul]
-    simp
   have he' : fromBlocksGL (e, 1) ∈ elementarySubgroup (m ⊕ m) A :=
     map_elementarySubgroup_le_elementarySubgroup ⟨e, he, rfl⟩
-  rw [h]
+  rw [fromBlocksGL_conj_one g e g⁻¹]
   exact mul_mem (mul_mem (fromBlocksGL_inv_mem_elementarySubgroup g) he')
     (inv_mem (fromBlocksGL_inv_mem_elementarySubgroup g))
 

@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Linear.Basic
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.FrobeniusSchur.Basic
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Symmetric
+import TauCeti.CategoryTheory.Monoidal.Rigid.Sewing
 
 /-!
 # Frobenius–Schur rotation in symmetric rigid categories
@@ -56,12 +57,8 @@ variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [SymmetricCategory C
 postcomposes `f` with the braiding `(β_ X Y).hom`. -/
 theorem pivotalRotate_eq_braiding {X Y : C} (f : 𝟙_ C ⟶ X ⊗ Y) :
     pivotalRotate f = f ≫ (β_ X Y).hom := by
-  let g : Xᘁ ⊗ 𝟙_ C ⟶ Y := (tensorLeftHomEquiv (𝟙_ C) X Xᘁ Y).symm f
-  let h : Xᘁ ⟶ Y := (ρ_ Xᘁ).inv ≫ g
-  have hf : f = η_ X Xᘁ ≫ X ◁ h :=
-    calc f = tensorLeftHomEquiv (𝟙_ C) X Xᘁ Y g := (Equiv.apply_symm_apply _ _).symm
-      _ = η_ X Xᘁ ≫ X ◁ h := by simp only [h, tensorLeftHomEquiv, Equiv.coe_fn_mk]; monoidal
-  rw [hf, pivotalRotate_comp_whiskerLeft, pivotalRotate_coevaluation,
+  obtain ⟨h, rfl⟩ := ExactPairing.exists_eq_coevaluation_comp_whiskerLeft (X := Xᘁ) f
+  rw [pivotalRotate_comp_whiskerLeft, pivotalRotate_coevaluation,
     pivotalExactPairing_coevaluation_eq_braiding, Category.assoc, ← braiding_naturality_right,
     ← Category.assoc]
 

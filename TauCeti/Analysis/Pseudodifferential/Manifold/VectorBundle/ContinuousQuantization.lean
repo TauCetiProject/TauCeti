@@ -121,135 +121,43 @@ variable (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
 
 /-! ### The quantization of principal symbols between bundles -/
 
-variable (n V E W F m) in
-/-- The reading `χ(x) ψ(x) ℓ(t'ₓ (a(x, ξ) (t⁻¹ₓ v)))` of a smooth homogeneous `Hom(E, F)`-valued
-symbol `a`, as a linear map to the smooth homogeneous scalar symbols. -/
-private def sectionSymbolReading (t₀ : Trivialization V (π V E)) [MemTrivializationAtlas t₀]
-    (ψ₀ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hψ₀ : tsupport ψ₀ ⊆ t₀.baseSet) (v : V)
-    (t₀' : Trivialization W (π W F)) [MemTrivializationAtlas t₀']
-    (χ₀ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hχ₀ : tsupport χ₀ ⊆ t₀'.baseSet)
-    (ℓ : W →L[ℂ] ℂ) :
-    sectionHomogeneousCotangentSymbols n V E W F m →ₗ[ℂ] homogeneousCotangentSymbols n M m where
-  toFun a := ⟨_, mem_sectionHomogeneousCotangentSymbols_iff.1 a.property t₀ ψ₀ hψ₀ v t₀' χ₀ hχ₀ ℓ⟩
-  map_add' a a' := Subtype.ext <| funext₂ fun x ξ ↦ by simp [mul_add]
-  map_smul' z a := Subtype.ext <| funext₂ fun x ξ ↦ by simp [mul_left_comm]
-
-omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [NormedSpace ℂ V]
-  [FiniteDimensional ℂ V] [∀ x, Module ℝ (E x)] [VectorBundle ℝ V E] [VectorBundle ℂ V E]
-  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] [FiniteDimensional ℂ W]
-  [∀ x, Module ℝ (F x)] [VectorBundle ℝ W F]
-  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] in
-/-- The reading of `a` is the function `(x, ξ) ↦ χ(x) ψ(x) ℓ(t'ₓ (a(x, ξ) (t⁻¹ₓ v)))`. -/
-private theorem coe_sectionSymbolReading_apply (t₀ : Trivialization V (π V E))
-    [MemTrivializationAtlas t₀] (ψ₀ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯)
-    (hψ₀ : tsupport ψ₀ ⊆ t₀.baseSet) (v : V) (t₀' : Trivialization W (π W F))
-    [MemTrivializationAtlas t₀'] (χ₀ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯)
-    (hχ₀ : tsupport χ₀ ⊆ t₀'.baseSet) (ℓ : W →L[ℂ] ℂ)
-    (a : sectionHomogeneousCotangentSymbols n V E W F m) :
-    (sectionSymbolReading n V E W F m t₀ ψ₀ hψ₀ v t₀' χ₀ hχ₀ ℓ a :
-        (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → ℂ) =
-      fun x ξ ↦ ((χ₀ x * ψ₀ x : ℝ) : ℂ) *
-        ℓ (t₀'.continuousLinearMapAt ℂ x (a.val x ξ (t₀.symm x v))) :=
-  rfl
-
 section Quantization
 
 variable {Q₀ : homogeneousCotangentSymbols n M m →ₗ[ℂ]
-    (C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
-      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯)}
+    classicalPseudodifferentialOperators (n := n) (M := M) m}
   {γ : Type*} [Fintype γ] {T : γ → Trivialization V (π V E)} [∀ i, MemTrivializationAtlas (T i)]
   {T' : γ → Trivialization W (π W F)} [∀ i, MemTrivializationAtlas (T' i)]
   {ϱ θ : γ → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯}
   {hθE : ∀ i, tsupport (θ i) ⊆ (T i).baseSet} {hθF : ∀ i, tsupport (θ i) ⊆ (T' i).baseSet}
   {hϱF : ∀ i, tsupport (ϱ i) ⊆ (T' i).baseSet}
 
-variable (Q₀ T T' ϱ θ hθE hθF hϱF) in
-/-- The term `u ↦ Q₀(aᵢⱼₖ) (θᵢ bₖ*(Tᵢ u)) θᵢ T'ᵢ⁻¹ cⱼ` of the quantization of a smooth homogeneous
-`Hom(E, F)`-valued symbol `a`, built from the quantization `Q₀` of its scalar reading
-`aᵢⱼₖ(x, ξ) = ϱᵢ(x) θᵢ(x) cⱼ*(T'ᵢ (a(x, ξ) (Tᵢ⁻¹ bₖ)))`, for bases `(bₖ)` of `V` and `(cⱼ)` of
-`W`. -/
-private def sectionQuantizationTerm (i : γ) (j : Fin (finrank ℂ W)) (k : Fin (finrank ℂ V))
-    (a : sectionHomogeneousCotangentSymbols n V E W F m) :
-    Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ :=
-  (LinearMap.toSpanSingleton _ _
-      ((T' i).cutoffFrameSection (θ i) (hθF i) (finBasis ℂ W j))).restrictScalars ℂ ∘ₗ
-    Q₀ (sectionSymbolReading n V E W F m (T i) (θ i) (hθE i) (finBasis ℂ V k) (T' i) (ϱ i)
-      (hϱF i) ((finBasis ℂ W).coord j).toContinuousLinearMap a) ∘ₗ
-    (T i).cutoffFrameCoeff (θ i) (hθE i) ((finBasis ℂ V).coord k).toContinuousLinearMap
-
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [Fintype γ] in
-/-- Each term of the quantization is a classical pseudodifferential operator of order `m`. -/
-private theorem sectionQuantizationTerm_mem
-    (hQ₀ : ∀ a, Q₀ a ∈ classicalPseudodifferentialOperators m) (i : γ) (j : Fin (finrank ℂ W))
-    (k : Fin (finrank ℂ V)) (a : sectionHomogeneousCotangentSymbols n V E W F m) :
-    sectionQuantizationTerm Q₀ T T' ϱ θ hθE hθF hϱF i j k a ∈
-      sectionClassicalPseudodifferentialOperators m :=
-  toSpanSingleton_comp_comp_cutoffFrameCoeff_mem_sectionClassicalPseudodifferentialOperators
-    (hQ₀ _) _ _ _ _ _
-
-variable (Q₀ T T' ϱ θ hθE hθF hϱF) in
-/-- The quantization `Q(a) = ∑ᵢ ∑ⱼ ∑ₖ Qᵢⱼₖ(a)` of smooth homogeneous `Hom(E, F)`-valued symbols,
-the sum of the terms `TauCeti.sectionQuantizationTerm`. -/
-private def sectionQuantization :
-    sectionHomogeneousCotangentSymbols n V E W F m →ₗ[ℂ]
-      (Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) where
-  toFun a := ∑ i, ∑ j, ∑ k, sectionQuantizationTerm Q₀ T T' ϱ θ hθE hθF hϱF i j k a
-  map_add' a a' := by
-    simp only [sectionQuantizationTerm, map_add, LinearMap.add_comp, LinearMap.comp_add,
-      Finset.sum_add_distrib]
-  map_smul' z a := by
-    simp only [sectionQuantizationTerm, map_smul, LinearMap.smul_comp, LinearMap.comp_smul,
-      Finset.smul_sum, RingHom.id_apply]
-
-omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
-/-- The quantization is the sum of its terms. -/
-private theorem sectionQuantization_apply (a : sectionHomogeneousCotangentSymbols n V E W F m) :
-    sectionQuantization Q₀ T T' ϱ θ hθE hθF hϱF a =
-      ∑ i, ∑ j, ∑ k, sectionQuantizationTerm Q₀ T T' ϱ θ hθE hθF hϱF i j k a :=
-  rfl
-
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
-/-- The quantization of every symbol is a classical pseudodifferential operator of order `m`. -/
-private theorem sectionQuantization_mem (hQ₀ : ∀ a, Q₀ a ∈ classicalPseudodifferentialOperators m)
-    (a : sectionHomogeneousCotangentSymbols n V E W F m) :
-    sectionQuantization Q₀ T T' ϱ θ hθE hθF hϱF a ∈
-      sectionClassicalPseudodifferentialOperators m := by
-  rw [sectionQuantization_apply]
-  exact Submodule.sum_mem _ fun i _ ↦ Submodule.sum_mem _ fun j _ ↦ Submodule.sum_mem _ fun k _ ↦
-    sectionQuantizationTerm_mem hQ₀ i j k a
-
-/-- The quantization inverts the principal symbol map when `Q₀` does, the `ϱᵢ` add up to `1` and
+/-- The quantization `∑ᵢ Qᵢ(a)`, for the quantizations `TauCeti.frameSymbolQuantization` over the
+common base sets, inverts the principal symbol map when `Q₀` does, the `ϱᵢ` add up to `1` and
 `θᵢ = 1` on the support of `ϱᵢ`. -/
-private theorem sectionClassicalPrincipalSymbol_sectionQuantization
-    (hQ₀ : ∀ a, Q₀ a ∈ classicalPseudodifferentialOperators m)
-    (hQ₀a : ∀ a, classicalPrincipalSymbol m (Q₀ a) = a) (hϱ : ∀ x, ∑ i, ϱ i x = 1)
+private theorem sectionClassicalPrincipalSymbol_sum_frameSymbolQuantization
+    (hQ₀ : ∀ a, classicalPrincipalSymbolLinearMap n M m (Q₀ a) = a) (hϱ : ∀ x, ∑ i, ϱ i x = 1)
     (hθϱ : ∀ i, ∀ x ∈ tsupport (ϱ i), θ i x = 1)
     (a : sectionHomogeneousCotangentSymbols n V E W F m) :
-    sectionClassicalPrincipalSymbol m (sectionQuantization Q₀ T T' ϱ θ hθE hθF hϱF a) = a := by
+    sectionClassicalPrincipalSymbol m (∑ i, (frameSymbolQuantization Q₀ (T i) (T' i) (ϱ i) (θ i)
+      (hϱF i) (hθE i) (hθF i) a).val) = a := by
   ext x ξ u
-  rw [sectionQuantization_apply, sectionClassicalPrincipalSymbol_sum _ fun i _ ↦
-    Submodule.sum_mem _ fun j _ ↦ Submodule.sum_mem _ fun k _ ↦
-      sectionQuantizationTerm_mem hQ₀ i j k a, LinearMap.sum_apply]
+  rw [sectionClassicalPrincipalSymbol_sum _ fun i _ ↦ Subtype.property _, LinearMap.sum_apply]
   -- Over the `i`-th trivializations the terms have principal symbol `ϱᵢ a`.
-  simp only [sectionQuantizationTerm,
-    sectionClassicalPrincipalSymbol_sum_sum_toSpanSingleton_comp_comp_cutoffFrameCoeff (T _)
-      (T' _) (ϱ _) (θ _) (hθE _) (hθF _) (hθϱ _) (fun _ _ ↦ hQ₀ _)
-      (fun _ _ ↦ (hQ₀a _).trans (coe_sectionSymbolReading_apply _ _ _ _ _ _ _ _ a)),
+  simp only [sectionClassicalPrincipalSymbol_frameSymbolQuantization Q₀ _ _ _ _ _ _ _ a hQ₀ (hθϱ _),
     LinearMap.smul_apply]
   rw [← Finset.sum_smul, ← Complex.ofReal_sum, hϱ x, Complex.ofReal_one, one_smul]
 
 include hψ hρψ hφ₀ in
 /-- The quantization is continuous when `Q₀` is continuous for the chart partition `φ₀ᵢ` in the
 charts `cᵢ`. -/
-private theorem continuous_sectionChartSobolevExtension_sectionQuantization
-    (hQ₀ : ∀ a, Q₀ a ∈ classicalPseudodifferentialOperators m) (hq : q ≤ s - m) {X : Type*}
-    [TopologicalSpace X]
+private theorem continuous_sectionChartSobolevExtension_sum_frameSymbolQuantization
+    (hq : q ≤ s - m) {X : Type*} [TopologicalSpace X]
     (hQ₀c : ∀ {a : X → homogeneousCotangentSymbols n M m},
       (∀ (e₀ : OpenPartialHomeomorph M (CoordinateSpace n))
         (he₀ : e₀ ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
         (θ₀ : 𝓓(⟨e₀.target, e₀.open_target⟩, ℝ)),
         Continuous fun y ↦ e₀.chartHomogeneousSymbol he₀ θ₀ (a y).property) →
-      Continuous fun y ↦ chartSobolevExtension hc φ₀ hc φ₀ (Q₀ (a y)) s q)
+      Continuous fun y ↦ chartSobolevExtension hc φ₀ hc φ₀ (Q₀ (a y)).val s q)
     {a : X → sectionHomogeneousCotangentSymbols n V E W F m}
     (ha : ∀ (t₀ : Trivialization V (π V E)) [MemTrivializationAtlas t₀]
       (ψ₀ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hψ₀ : tsupport ψ₀ ⊆ t₀.baseSet) (v : V)
@@ -262,18 +170,21 @@ private theorem continuous_sectionChartSobolevExtension_sectionQuantization
         (mem_sectionHomogeneousCotangentSymbols_iff.1 (a y).property t₀ ψ₀ hψ₀ v t₀' χ₀ hχ₀
           ℓ)) :
     Continuous fun y ↦ sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b'
-      (sectionQuantization Q₀ T T' ϱ θ hθE hθF hϱF (a y)) s q := by
-  have hmem := sectionQuantizationTerm_mem (T := T) (T' := T') (ϱ := ϱ) (θ := θ) (hθE := hθE)
-    (hθF := hθF) (hϱF := hϱF) hQ₀
-  simp_rw [sectionQuantization_apply]
+      (∑ i, (frameSymbolQuantization Q₀ (T i) (T' i) (ϱ i) (θ i) (hϱF i) (hθE i) (hθF i)
+        (a y)).val) s q := by
+  simp_rw [coe_frameSymbolQuantization_apply]
   refine (sum_mem_and_continuous_sectionChartSobolevExtension _ hψ hρψ hq fun i _ ↦ ?_).2
   refine sum_mem_and_continuous_sectionChartSobolevExtension _ hψ hρψ hq fun j _ ↦ ?_
   refine sum_mem_and_continuous_sectionChartSobolevExtension _ hψ hρψ hq fun k _ ↦
-    ⟨fun y ↦ hmem i j k _, ?_⟩
+    ⟨fun y ↦
+      toSpanSingleton_comp_comp_cutoffFrameCoeff_mem_sectionClassicalPseudodifferentialOperators
+        (Q₀ _).property _ _ _ _ _, ?_⟩
   -- Each term is a scalar quantization tensored with cut-off frames.
   exact continuous_sectionChartSobolevExtension_toSpanSingleton_comp_comp_cutoffFrameCoeff hψ hρψ
-    hφ₀ hφ₀ (fun _ ↦ hQ₀ _) hq (hQ₀c fun e₀ he₀ θ₀ ↦ ha (T i) (θ i) (hθE i) (finBasis ℂ V k)
-      (T' i) (ϱ i) (hϱF i) ((finBasis ℂ W).coord j).toContinuousLinearMap e₀ he₀ θ₀) _ _ _ _ _
+    hφ₀ hφ₀ (fun _ ↦ (Q₀ _).property) hq (hQ₀c fun e₀ he₀ θ₀ ↦ by
+      simpa only [chartHomogeneousSymbol_sectionSymbolReading] using
+        ha (T i) (θ i) (hθE i) (finBasis ℂ V k) (T' i) (ϱ i) (hϱF i)
+          ((finBasis ℂ W).coord j).toContinuousLinearMap e₀ he₀ θ₀) _ _ _ _ _
 
 end Quantization
 
@@ -336,19 +247,25 @@ theorem exists_linearMap_sectionClassicalPrincipalSymbol_eq_and_continuous [Comp
   choose θ hθ hθ₁ _ hθt _ using fun i ↦ (hϱc i).exists_contMDiff_one_nhds_tsupport_subset
     𝓘(ℝ, CoordinateSpace n) ((trivializationAt V E (f.c i)).open_baseSet.inter
       (trivializationAt W F (f.c i)).open_baseSet) (hf.toSmoothPartitionOfUnity i)
-  refine ⟨sectionQuantization Q₀ (fun i ↦ trivializationAt V E (f.c i))
-    (fun i ↦ trivializationAt W F (f.c i)) (fun i ↦ ϱ i) (fun i ↦ ⟨θ i, hθ i⟩)
-    (fun i ↦ (hθt i).trans inter_subset_left) (fun i ↦ (hθt i).trans inter_subset_right)
-    (fun i ↦ (hf.toSmoothPartitionOfUnity i).trans inter_subset_right),
-    sectionQuantization_mem hQ₀, sectionClassicalPrincipalSymbol_sectionQuantization hQ₀ hQ₀a
-      (fun x ↦ by simpa [← finsum_eq_sum_of_fintype] using ϱ.sum_eq_one (mem_univ x))
-      (fun i x hx ↦ (hθ₁ i).self_of_nhdsSet x hx),
+  refine ⟨∑ i, (Submodule.subtype _).comp (frameSymbolQuantization
+      (Q₀.codRestrict (classicalPseudodifferentialOperators m) hQ₀) (trivializationAt V E (f.c i))
+      (trivializationAt W F (f.c i)) (ϱ i) ⟨θ i, hθ i⟩
+      ((hf.toSmoothPartitionOfUnity i).trans inter_subset_right)
+      ((hθt i).trans inter_subset_left) ((hθt i).trans inter_subset_right)), fun a ↦ ?_, fun a ↦ ?_,
     fun hψ hρψ hq _ _ _ ha ↦ ?_⟩
+  · rw [LinearMap.sum_apply]
+    exact Submodule.sum_mem _ fun i _ ↦ Subtype.property _
+  · simp only [LinearMap.sum_apply, LinearMap.comp_apply, Submodule.subtype_apply]
+    exact sectionClassicalPrincipalSymbol_sum_frameSymbolQuantization
+      (fun a ↦ Subtype.ext (by simpa using hQ₀a a))
+      (fun x ↦ by simpa [← finsum_eq_sum_of_fintype] using ϱ.sum_eq_one (mem_univ x))
+      (fun i x hx ↦ (hθ₁ i).self_of_nhdsSet x hx) a
   -- Continuity, through the continuity of `Q₀` for a chart partition of `M`.
   obtain ⟨N, x₀, φ₀, hφ₀⟩ := (isCompact_univ (X := M)).exists_sum_cutoffPullback_eq_one
     (E := CoordinateSpace n)
   have hφ₀' (x : M) := hφ₀ x (mem_univ x)
-  exact continuous_sectionChartSobolevExtension_sectionQuantization hψ hρψ hφ₀' hQ₀ hq
+  simp only [LinearMap.sum_apply, LinearMap.comp_apply, Submodule.subtype_apply]
+  exact continuous_sectionChartSobolevExtension_sum_frameSymbolQuantization hψ hρψ hφ₀' hq
     (fun ha₀ ↦ hQ₀c hφ₀' hq ha₀) ha
 
 omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [NormedSpace ℂ V]

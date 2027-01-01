@@ -11,6 +11,8 @@ public import TauCeti.Probability.BrownianMotion.Filtered
 public import TauCeti.Probability.BrownianMotion.Integral.Integrable
 public import TauCeti.Probability.Process.SimpleProcess.Grid
 public import TauCeti.Probability.Process.TimeMeasure
+import TauCeti.MeasureTheory.Constructions.BorelSpace.RightContinuous
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
@@ -54,18 +56,21 @@ indistinguishability (`TauCeti.Probability.IsItoIntegral.congr`), so it determin
 integrals exactly up to indistinguishability (`TauCeti.Probability.isItoIntegral_iff_indist`).
 
 Against an adapted integrator the Itô integral is almost everywhere strongly measurable at each
-time (`TauCeti.Probability.IsItoIntegral.aestronglyMeasurable`).
+time (`TauCeti.Probability.IsItoIntegral.aestronglyMeasurable`), and its running maximum is almost
+everywhere measurable (`TauCeti.Probability.IsItoIntegral.aemeasurable_iSup_eNorm`). It also has a
+predictable version, which is an Itô integral of the same integrand
+(`TauCeti.Probability.IsItoIntegral.exists_isStronglyPredictable_indist`).
 
 The elementary integral of a simple holding on a nondecreasing grid with left-measurable heights
 is its Itô integral against every process with almost surely continuous paths
 (`TauCeti.Probability.isItoIntegral_simpleGains`), and so is the elementary integral `V ● W` of a
 real simple process `V` (`TauCeti.SimpleProcess.isItoIntegral`). This file also establishes
-linearity, bounded initial and post-`u` multipliers, `(dt × P)`-a.e. integrand congruence for an
+linearity, initial and bounded post-`u` multipliers, `(dt × P)`-a.e. integrand congruence for an
 `SFinite` measure `P` (`TauCeti.Probability.IsItoIntegral.congr_integrand`), and gains convergence
-in measure for arbitrary approximating sequences against a filtered pre-Brownian motion. Against a
-filtered pre-Brownian integrator with almost surely continuous paths, existence of the integral is
-proved in `TauCeti.Probability.BrownianMotion.Integral.Ito.Isometry` for square-integrable
-integrands and in `TauCeti.Probability.BrownianMotion.Integral.Ito.Local` for localized integrands.
+in measure for arbitrary approximating sequences against a filtered pre-Brownian motion. Existence
+of the integral against a filtered pre-Brownian motion, without a condition on its paths, is proved
+in `TauCeti.Probability.BrownianMotion.Integral.Ito.Isometry` for square-integrable integrands and
+in `TauCeti.Probability.BrownianMotion.Integral.Ito.Local` for localized integrands.
 
 The predicate transfers to an absolutely continuous finite measure with the same driver
 and approximants; this does not assert that the driver is still Brownian.
@@ -211,6 +216,13 @@ theorem IsItoIntegral.aestronglyMeasurable (hW : Adapted ℱ W) (hI : IsItoInteg
   exact hKI.aestronglyMeasurable fun k ↦ ((Finance.stronglyAdapted_simpleGains (hτ k) (ha k)
     hW.stronglyAdapted t).mono (ℱ.le t)).aestronglyMeasurable
 
+/-- Against an adapted integrator, the running maximum of the absolute value of an Itô integral is
+almost everywhere measurable. -/
+theorem IsItoIntegral.aemeasurable_iSup_eNorm (hI : IsItoIntegral ℱ P W H I) (hW : Adapted ℱ W)
+    (t : ℝ≥0) : AEMeasurable (fun ω ↦ ⨆ s ≤ t, ‖I s ω‖ₑ) P :=
+  aemeasurable_iSup_le_eNorm (fun s _ ↦ (hI.aestronglyMeasurable hW s).eNorm)
+    (hI.ae_continuous.mono fun _ hω _ _ ↦ hω.continuousWithinAt)
+
 /-- **Uniqueness of the Itô integral.** Against a pre-Brownian motion relative to the
 filtration, two Itô integrals of the same integrand are indistinguishable. Neither path
 continuity of the integrator nor usual conditions on the filtration are needed. -/
@@ -230,6 +242,25 @@ theorem IsItoIntegral.congr (hI : IsItoIntegral ℱ P W H I) (hIJ : I ≡ᵐ[P] 
   exists_approx t := by
     obtain ⟨n, τ, a, hτ, ha, hE, hG⟩ := hI.exists_approx t
     exact ⟨n, τ, a, hτ, ha, hE, hG.congr_right (hIJ.ae_eq_eval t)⟩
+
+/-- An Itô integral against an adapted process `W` has a predictable version, which is an Itô
+integral of the same integrand. Nothing else is assumed of `W`. -/
+theorem IsItoIntegral.exists_isStronglyPredictable_indist (hW : Adapted ℱ W)
+    (hI : IsItoIntegral ℱ P W H I) :
+    ∃ V, IsStronglyPredictable ℱ V ∧ IsItoIntegral ℱ P W H V ∧ V ≡ᵐ[P] I := by
+  -- At a fixed time the integral is almost surely a limit of adapted elementary gains.
+  have h (t : ℝ≥0) : AEStronglyMeasurable[ℱ t] (I t) P := by
+    obtain ⟨n, τ, a, hτ, ha, -, hgains⟩ := hI.exists_approx t
+    obtain ⟨ns, -, hns⟩ := hgains.exists_seq_tendsto_ae
+    exact TauCeti.MeasureTheory.aestronglyMeasurable_of_tendsto_ae' (fun k ↦
+      (Finance.stronglyAdapted_simpleGains (hτ (ns k)) (ha (ns k))
+        hW.stronglyAdapted t).aestronglyMeasurable) hns
+  obtain ⟨V, hV, hVI⟩ :=
+    StronglyAdapted.exists_isStronglyPredictable_indist_of_forall_ae_eq_of_covBy
+      (fun t ↦ (h t).stronglyMeasurable_mk) (fun t ↦ (h t).ae_eq_mk.symm)
+      (hI.ae_continuous.mono fun _ h ↦ h.isLeftContinuous)
+      (.of_forall fun _ _ _ h ↦ (not_covBy_of_denselyOrdered h).elim)
+  exact ⟨V, hV, hI.congr hVI.symm, hVI⟩
 
 /-- The elementary integral of a simple holding on a nondecreasing grid with heights known at the
 left endpoints of its intervals is its Itô integral against every process with almost surely
@@ -506,7 +537,13 @@ theorem const {ξ : Ω → ℝ} (hcont : ∀ᵐ ω ∂P, Continuous (fun t ↦ W
     IsItoIntegral ℱ P W (fun _ ω ↦ ξ ω) (fun t ω ↦ ξ ω * W t ω) :=
   (const_sub_initial hcont hξ).congr (hW₀.mono fun _ hω _ ↦ by simp [hω])
 
-/-! ### Linearity and bounded initial multipliers -/
+/-- When `W` is `P`-a.s. continuous with `W 0 =ᵐ[P] 0`, it is an Itô integral of the constant `1`
+against itself. -/
+theorem one (hcont : ∀ᵐ ω ∂P, Continuous (fun t ↦ W t ω)) (hW₀ : W 0 =ᵐ[P] 0) :
+    IsItoIntegral ℱ P W (fun _ _ ↦ 1) W := by
+  simpa using const (ξ := fun _ ↦ 1) hcont hW₀ stronglyMeasurable_const
+
+/-! ### Linearity and initial multipliers -/
 
 /-- Multiplying an integrand by a bounded `ℱ 0`-measurable random variable `ξ` multiplies its Itô
 integral by `ξ`, on any measure `P` and for any integrator `W`. -/
@@ -525,6 +562,26 @@ theorem bdd_mul (hI : IsItoIntegral ℱ P W H I) {ξ : Ω → ℝ}
     (hgains.bdd_smul hCξ).congr (fun k ↦ .of_forall fun ω ↦ by
       rw [Finance.simpleGains_mul_left, smul_eq_mul]) .rfl⟩
   rw [Finance.simpleHolding_mul_left, ← mul_sub, eNorm_mul]
+
+/-- Multiplying an integrand by an `ℱ 0`-measurable random variable `ξ` multiplies its Itô integral
+by `ξ`, for any integrator `W`. On a finite measure space `ξ` need not be bounded or integrable. -/
+theorem initial_mul [IsFiniteMeasure P] (hI : IsItoIntegral ℱ P W H I) {ξ : Ω → ℝ}
+    (hξ : StronglyMeasurable[ℱ 0] ξ) :
+    IsItoIntegral ℱ P W (fun t ω ↦ ξ ω * H t ω) (fun t ω ↦ ξ ω * I t ω) := by
+  have hm : AEStronglyMeasurable ξ P := (hξ.mono (ℱ.le 0)).aestronglyMeasurable
+  refine ⟨(((locallyBrownianIntegrable_const_iff (P := P)).2 hξ).isStronglyPredictable).mul
+    hI.isStronglyPredictable, hI.ae_continuous.mono fun _ hω ↦ continuous_const.mul hω,
+    fun t ↦ ?_⟩
+  obtain ⟨n, τ, a, hτ, ha, henergy, hgains⟩ := hI.exists_approx t
+  refine ⟨n, τ, fun k i ω ↦ ξ ω * a k i ω, hτ,
+    fun k i hi ↦ (hξ.mono (ℱ.mono bot_le)).mul (ha k i hi), fun ε hε ↦ ?_, fun ε hε ↦ ?_⟩
+  · -- The square errors are multiplied by the finite random factor `ξ²`.
+    refine (MeasureTheory.tendsto_measure_le_enorm_mul (hm.pow 2) henergy hε).congr fun k ↦ ?_
+    simp only [Finance.simpleHolding_mul_left, ← mul_sub, eNorm_mul, mul_pow, Pi.pow_apply,
+      eNorm_pow, lintegral_const_mul' _ _ (ENNReal.pow_ne_top eNorm_ne_top)]
+  · refine (MeasureTheory.tendsto_measure_le_enorm_mul hm hgains hε).congr fun k ↦ ?_
+    simp only [Finance.simpleGains_mul_left, edist_dist, dist_eq_norm, ← mul_sub, norm_mul,
+      ENNReal.ofReal_mul (norm_nonneg _), ofReal_norm]
 
 /-- Scaling an integrand by a constant scales its Itô integral. -/
 theorem smul (hI : IsItoIntegral ℱ P W H I) (c : ℝ) :

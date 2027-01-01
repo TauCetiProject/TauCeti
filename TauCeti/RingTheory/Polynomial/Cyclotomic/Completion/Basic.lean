@@ -8,8 +8,8 @@ module
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.IndexMonoid
 public import TauCeti.RingTheory.Polynomial.FamilyLimit.Basic
-import Mathlib.RingTheory.Polynomial.Quotient
 import TauCeti.RingTheory.AdjoinRoot.Basic
+import TauCeti.RingTheory.Polynomial.Cyclotomic.AdjoinRoot
 
 /-!
 # Cyclotomic completions of polynomial rings
@@ -62,6 +62,9 @@ factor uniquely, `F` divides `g`, and as `F` is monic it divides `g` over `R`.
 * `TauCeti.CycloCompletion.fromPoly_injective_iff`: the polynomial map is injective exactly when
   `S` contains a positive order or `R` is the zero ring. It is injective whenever the completion is
   nontrivial (`TauCeti.CycloCompletion.fromPoly_injective_of_nontrivial`).
+* `TauCeti.CycloCompletion.algebraMap_injective_of_nontrivial`,
+  `TauCeti.CycloCompletion.isDomain_of_isDomain_cycloCompletion`: if `R[q]^S` is nontrivial, then
+  `R` embeds in it, and if `R[q]^S` is a domain, so is `R`.
 * `TauCeti.CycloCompletion.subsingleton_iff`: the completion is the zero ring exactly when `R` is
   or `S` contains no positive order.
 * `TauCeti.CycloCompletion.isUnit_fromPoly_iff`,
@@ -283,6 +286,16 @@ theorem fromPoly_injective_of_nontrivial [Nontrivial (CycloCompletion R S)] :
   exact not_subsingleton (CycloCompletion R S)
     (subsingleton_of_subset_zero fun n hn ↦ Nat.le_zero.mp (hS n hn))
 
+/-- If `R[q]^S` is nontrivial, for instance a domain, then `R` embeds in it. -/
+theorem algebraMap_injective_of_nontrivial [Nontrivial (CycloCompletion R S)] :
+    Function.Injective (algebraMap R (CycloCompletion R S)) := fun a b hab ↦
+  C_injective <| fromPoly_injective_of_nontrivial (S := S) <| by rw [fromPoly_C, fromPoly_C, hab]
+
+/-- If `R[q]^S` is a domain, so is `R`, which embeds in it. -/
+theorem isDomain_of_isDomain_cycloCompletion (S : Set ℕ) [IsDomain (CycloCompletion R S)] :
+    IsDomain R :=
+  (algebraMap_injective_of_nontrivial (S := S)).isDomain _
+
 /-! ### The finite quotient theorem -/
 
 /-- For `f ∣ g` in the index monoid, a polynomial representing the coordinate at `g` also represents
@@ -497,12 +510,8 @@ noncomputable def quotientSpanXSubOneAlgEquiv (h1 : 1 ∈ S) :
   let f1 : cycloIndex R S := ⟨cyclotomic 1 R, cyclotomic_mem_cycloIndex h1⟩
   have hf1 : Ideal.span {fromPoly R S (X - 1)} = Ideal.span {fromPoly R S (f1 : R[X])} := by
     simp [f1, cyclotomic_one]
-  have hspan : Ideal.span {(f1 : R[X])} = Ideal.span ({X - C (1 : R)} : Set R[X]) := by
-    simp [f1, cyclotomic_one]
   (Ideal.quotientEquivAlgOfEq R hf1).trans <|
-    (quotientSpanAlgEquiv f1).trans <|
-      (Polynomial.quotientSpanAlgEquivAdjoinRoot (f1 : R[X])).symm.trans <|
-        (Ideal.quotientEquivAlgOfEq R hspan).trans (Polynomial.quotientSpanXSubCAlgEquiv 1)
+    (quotientSpanAlgEquiv f1).trans (adjoinRootCyclotomicOneEquiv R (n := 1) rfl)
 
 @[simp]
 theorem quotientSpanXSubOneAlgEquiv_mk_fromPoly (h1 : 1 ∈ S) (p : R[X]) :

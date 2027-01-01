@@ -14,6 +14,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.Opens
 public import TauCeti.Geometry.Symplectic.Manifold.Prod
 public import TauCeti.Geometry.Symplectic.Manifold.Rescale
 import Mathlib.Topology.Maps.Proper.CompactlyGenerated
+import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Topology.ContinuousOn.ClosedGraph
 
@@ -87,6 +88,8 @@ seed the rulings by holomorphic spheres.
 * `TauCeti.IsStandardEnd.isClosed_image`: the part of the end beyond any radius is closed.
 * `TauCeti.IsStandardEnd.mem_capGlueMap_source`, `TauCeti.IsStandardEnd.coe_capGlueMap_apply`:
   the overlap is the annulus, and the gluing map is `φ` in polydisc coordinates.
+* `TauCeti.IsStandardEnd.glueInl_capGlueMap_eq_glueInr_iff`: the points of the core and of the cap
+  which are identified, in polydisc coordinates.
 * `TauCeti.IsStandardEnd.isClosed_graphOn_capGlueMap`: the gluing map has closed graph, so the
   capped manifold is Hausdorff.
 * `TauCeti.IsStandardEnd.exists_isCompact_union_eq_univ`: the capped manifold is covered by two
@@ -174,6 +177,12 @@ theorem mem_areaPolydiscChart_target (ha : 0 < a) {z : ℂ × ℂ} :
     z ∈ (areaPolydiscChart a).target ↔ ‖z‖ < √(a / Real.pi) := by
   rw [areaPolydiscChart_target ha, mem_ball_zero_iff]
 
+/-- The complement of the source of the polydisc chart is the union of the two spheres
+`{∞} × S²` and `S² × {∞}` at infinity. -/
+theorem compl_areaPolydiscChart_source : (areaPolydiscChart a).sourceᶜ =
+    {OnePoint.infty} ×ˢ univ ∪ univ ×ˢ {OnePoint.infty} := by
+  rw [areaPolydiscChart_source, compl_prod_eq_union, compl_compl]
+
 /-- **The polydisc chart is symplectic.** For `a > 0`, at every point of its source the polydisc
 chart pulls the standard form `dx₁ ∧ dy₁ + dx₂ ∧ dy₂` of `ℂ × ℂ` back to the product form
 `a • ω_FS ⊕ a • ω_FS` of `S²(a) × S²(a)`. -/
@@ -243,6 +252,31 @@ theorem isCompact_setOf_imp_le_norm_areaPolydiscChart (ρ : ℝ) :
     ext y
     simp only [mem_ofPred_eq, mem_compl_iff, mem_inter_iff, mem_preimage, not_and, not_lt]
   exact (heq ▸ ho.isClosed_compl).isCompact
+
+/-- **Neighbourhoods of the spheres at infinity in polydisc coordinates.** For `a > 0`, a property
+holding near the two spheres `{∞} × S²` and `S² × {∞}` at infinity of `S²(a) × S²(a)` holds at the
+points with polydisc coordinate of norm greater than some `s < √(a / π)`. -/
+theorem exists_lt_forall_areaPolydiscChart_symm (ha : 0 < a)
+    {q : OnePoint ℂ × OnePoint ℂ → Prop}
+    (hq : ∀ᶠ y in 𝓝ˢ ({OnePoint.infty} ×ˢ univ ∪ univ ×ˢ {OnePoint.infty}), q y) :
+    ∃ s < √(a / Real.pi), ∀ z : ℂ × ℂ, s < ‖z‖ → ‖z‖ < √(a / Real.pi) →
+      q ((areaPolydiscChart a).symm z) := by
+  rw [← compl_areaPolydiscChart_source (a := a)] at hq
+  obtain ⟨O, hO, hOc, hOq⟩ := mem_nhdsSet_iff_exists.1 hq
+  have hOs : Oᶜ ⊆ (areaPolydiscChart a).source := compl_subset_comm.1 hOc
+  have hK : IsCompact (areaPolydiscChart a '' Oᶜ) :=
+    hO.isClosed_compl.isCompact.image_of_continuousOn
+      ((areaPolydiscChart a).contMDiffOn.continuousOn.mono hOs)
+  obtain ⟨s, hsA, hs⟩ := exists_lt_subset_ball hK.isClosed (x := (0 : ℂ × ℂ))
+    (r := √(a / Real.pi)) (by
+      rw [← areaPolydiscChart_target ha]
+      exact image_subset_iff.2 fun y hy ↦ (areaPolydiscChart a).map_source (hOs hy))
+  refine ⟨s, hsA, fun z hz hzA ↦ hOq (by_contra fun h ↦ ?_)⟩
+  have hzs := mem_ball_zero_iff.1 (hs (mem_image_of_mem _ h))
+  have hinv : areaPolydiscChart a ((areaPolydiscChart a).symm z) = z :=
+    (areaPolydiscChart a).right_inv ((mem_areaPolydiscChart_target ha).2 hzA)
+  rw [hinv] at hzs
+  exact hzs.not_gt hz
 
 /-- **The cap `S²(a) × S²(a)` minus the closed polydisc of radius `r`**: the points outside the
 source of the polydisc chart, which form the two spheres `{∞} × S²` and `S² × {∞}`, together with
@@ -432,7 +466,9 @@ variable {r R a : ℝ} (hr : ∀ z : ℂ × ℂ, r < ‖z‖ → z ∈ φ.source
   (hRa : R < √(a / Real.pi))
 
 include hR₀ in
-private theorem nonempty_core :
+/-- The core of `X` below radius `R > 0` is nonempty: it contains points `φ z` with
+`r < ‖z‖ < R`. -/
+theorem nonempty_core :
     Nonempty (hφ.core fun z hz ↦ hr z (hrR.trans_le hz)) := by
   -- The point `φ (s, 0)`, with `max r 0 < s < R`.
   obtain ⟨s, hrs, hsR⟩ := exists_between (max_lt hrR hR₀)
@@ -586,6 +622,25 @@ variable {X : Type} [TopologicalSpace X] [ChartedSpace (ModelProd ℂ ℂ) X] [T
 
 namespace IsStandardEnd
 
+/-- **The gluing relation in polydisc coordinates.** A point `x` of the core and a point `y` of the
+cap have the same image in the capped manifold exactly when `y` lies in the source of the polydisc
+chart and `x = φ z` for the polydisc coordinate `z` of `y`. -/
+theorem glueInl_capGlueMap_eq_glueInr_iff {x : hφ.core fun z hz ↦ hr z (hrR.trans_le hz)}
+    {y : polydiscCap (hrR.trans hRa)} :
+    (hφ.capGlueMap hr hR₀ hrR hRa).toOpenPartialHomeomorph.glueInl x =
+        (hφ.capGlueMap hr hR₀ hrR hRa).toOpenPartialHomeomorph.glueInr y ↔
+      (y : OnePoint ℂ × OnePoint ℂ) ∈ (areaPolydiscChart a).source ∧
+        φ (areaPolydiscChart a y) = x := by
+  rw [glueInl_eq_glueInr_iff, PartialDiffeomorph.toOpenPartialHomeomorph_source,
+    PartialDiffeomorph.toFun'_toOpenPartialHomeomorph]
+  refine ⟨fun ⟨hy, hyx⟩ ↦ ⟨((hφ.mem_capGlueMap_source hr hR₀ hrR hRa).1 hy).1, ?_⟩,
+    fun ⟨hys, hyx⟩ ↦ ?_⟩
+  · rw [← hφ.coe_capGlueMap_apply hr hR₀ hrR hRa hy, hyx]
+  · have hy : y ∈ (hφ.capGlueMap hr hR₀ hrR hRa).source :=
+      (hφ.mem_capGlueMap_source hr hR₀ hrR hRa).2
+        ⟨hys, (hφ.apply_mem_core_iff (hr _ (y.property hys))).1 (hyx ▸ x.property)⟩
+    exact ⟨hy, Subtype.ext ((hφ.coe_capGlueMap_apply hr hR₀ hrR hRa hy).trans hyx)⟩
+
 /-- A point `x = φ z` of the core with `‖z‖ > ρ`, for some `ρ > r`, is identified with the point of
 the cap with polydisc coordinate `z`, whose norm is at least `ρ`. -/
 private theorem exists_glueInr_eq_glueInl {ρ : ℝ} (hrρ : r < ρ)
@@ -604,16 +659,9 @@ private theorem exists_glueInr_eq_glueInl {ρ : ℝ} (hrρ : r < ρ)
     (areaPolydiscChart a).right_inv hzt
   let y : polydiscCap (hrR.trans hRa) :=
     ⟨(areaPolydiscChart a).symm (φ.symm x), fun _ ↦ by rw [hinv]; exact hrρ.trans hρz⟩
-  have hys : y ∈ (hφ.capGlueMap hr hR₀ hrR hRa).source :=
-    (hφ.mem_capGlueMap_source hr hR₀ hrR hRa).2
-      ⟨(areaPolydiscChart a).map_target hzt, by rw [hinv]; exact hzR⟩
-  refine ⟨y, fun _ ↦ by rw [hinv]; exact hρz.le, ?_⟩
-  rw [← glueInl_apply_eq_glueInr (by rwa [PartialDiffeomorph.toOpenPartialHomeomorph_source])]
-  congr 1
-  refine Subtype.ext ?_
-  rw [PartialDiffeomorph.toFun'_toOpenPartialHomeomorph,
-    hφ.coe_capGlueMap_apply hr hR₀ hrR hRa hys, hinv]
-  exact φ.right_inv hxt
+  exact ⟨y, fun _ ↦ by rw [hinv]; exact hρz.le,
+    ((hφ.glueInl_capGlueMap_eq_glueInr_iff hr hR₀ hrR hRa).2
+      ⟨(areaPolydiscChart a).map_target hzt, by rw [hinv]; exact φ.right_inv hxt⟩).symm⟩
 
 /-- A point of the cap with polydisc coordinate `z`, `‖z‖ < ρ` for some `ρ < R`, is identified with
 the point `φ z` of the core. -/

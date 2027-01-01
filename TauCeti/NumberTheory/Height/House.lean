@@ -15,6 +15,7 @@ import TauCeti.NumberTheory.NumberField.Global.Places.Height
 import TauCeti.NumberTheory.Height.SInteger
 import TauCeti.NumberTheory.NumberField.AdjoinPair
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Norm
+import TauCeti.RingTheory.Algebraic.Basic
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 
 /-!
@@ -57,6 +58,8 @@ of bounded degree and bounded house.
 * `TauCeti.one_le_house`, `TauCeti.house_eq_one_iff`: a nonzero algebraic integer has house at
   least `1`, and Kronecker's theorem, an algebraic integer has house `1` exactly when it is a root
   of unity.
+* `TauCeti.exists_ringHom_one_le_norm`: a nonzero algebraic integer of an algebraic extension `K`
+  of `ℚ` has an image under some embedding `K →+* ℂ` of modulus at least `1`.
 * `TauCeti.exists_algEquiv_one_le_norm`: a nonzero algebraic integer of a finite normal subfield
   `L` of `ℂ` has a Galois conjugate over `ℚ` of modulus at least `1`.
 * `TauCeti.house_le_mahlerMeasure`,
@@ -276,9 +279,8 @@ theorem house_sum_le {ι : Type*} (s : Finset ι) {f : ι → F}
   induction s using Finset.cons_induction with
   | empty => simp
   | cons a s ha ih =>
-    have halg_sum : IsAlgebraic ℚ (∑ i ∈ s, f i) := by
-      rw [← mem_algebraicClosure_iff]
-      exact sum_mem fun i hi ↦ mem_algebraicClosure_iff.mpr (hf i (Finset.mem_cons_of_mem hi))
+    have halg_sum : IsAlgebraic ℚ (∑ i ∈ s, f i) :=
+      IsAlgebraic.sum fun i hi ↦ hf i (Finset.mem_cons_of_mem hi)
     rw [Finset.sum_cons, Finset.sum_cons]
     linarith [house_add_le (hf a (Finset.mem_cons_self a s)) halg_sum,
       ih fun i hi ↦ hf i (Finset.mem_cons_of_mem hi)]
@@ -302,6 +304,16 @@ theorem one_le_house {x : F} (hx : IsIntegral ℤ x) (h0 : x ≠ 0) : 1 ≤ hous
   rw [house_coe]
   rw [← IntermediateField.algebraMap_apply, isIntegral_algebraMap_iff] at hx
   exact NumberField.one_le_house_of_isIntegral hx (by simpa using h0)
+
+/-- **A conjugate in `ℂ` of modulus at least `1`.** In an algebraic extension `K` of `ℚ`, a
+nonzero algebraic integer `x` has a conjugate `σ x`, for some embedding `σ : K →+* ℂ`, of modulus
+at least `1`. For a number field `K` this is `NumberField.exists_conjugate_one_le_norm`. -/
+theorem exists_ringHom_one_le_norm {K : Type*} [Field K] [CharZero K] [Algebra.IsAlgebraic ℚ K]
+    {x : K} (hx : IsIntegral ℤ x) (h0 : x ≠ 0) : ∃ σ : K →+* ℂ, 1 ≤ ‖σ x‖ := by
+  obtain ⟨z, hz, hzx⟩ := exists_mem_rootSet_norm_eq_house (Algebra.IsAlgebraic.isAlgebraic x)
+  rw [← Algebra.IsAlgebraic.range_eval_eq_rootSet_minpoly] at hz
+  obtain ⟨ψ, rfl⟩ := hz
+  exact ⟨ψ.toRingHom, (one_le_house hx h0).trans_eq hzx.symm⟩
 
 /-- **A Galois conjugate of modulus at least `1`.** A nonzero algebraic integer `x` of a finite
 normal subfield `L` of `ℂ` has a Galois conjugate `τ x`, for some `τ ∈ Gal(L/ℚ)`, of modulus at

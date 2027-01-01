@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Orthogonal
 public import Mathlib.MeasureTheory.Measure.Basic
 public import TauCeti.Analysis.Convex.Subdifferential.Basic
 import TauCeti.Analysis.InnerProductSpace.LinearIsometry
+import TauCeti.Topology.MetricSpace.Lipschitz.Basic
 
 /-!
 # Lipschitz graphs covering multivalued subgradients
@@ -127,17 +128,7 @@ theorem exists_lipschitzWith_graph_of_subdifferential_separation
       |x.2 - y.2| ≤ (2 * M * ‖x.1 - y.1‖) / (b - a) :=
         (le_div_iff₀ (sub_pos.mpr hab)).mpr (by nlinarith)
       _ = 2 * M / (b - a) * ‖x.1 - y.1‖ := by ring
-  let g : E → ℝ := fun u => (Function.invFunOn Prod.fst s u).2
-  have hg (x : E × ℝ) (hx : x ∈ s) : g x.1 = x.2 := by
-    have hex : ∃ y ∈ s, y.1 = x.1 := ⟨x, hx, rfl⟩
-    have h := hheight _ (Function.invFunOn_mem hex) x hx
-    rw [Function.invFunOn_eq hex, dist_self, mul_zero] at h
-    exact dist_le_zero.mp h
-  have hgL : LipschitzOnWith K g (Prod.fst '' s) := by
-    apply LipschitzOnWith.of_dist_le_mul
-    rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩
-    rw [hg x hx, hg y hy]
-    exact hheight x hx y hy
+  obtain ⟨g, hgL, hg⟩ := exists_lipschitzOnWith_image_of_dist_le hheight
   obtain ⟨G, hG, hGg⟩ := hgL.extend_real
   exact ⟨G, hG, fun x hx => (hg x hx).symm.trans (hGg ⟨x, hx, rfl⟩)⟩
 

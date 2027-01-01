@@ -9,9 +9,12 @@ public import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExactSequences
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughInjectives
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughProjectives
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Linear
+public import Mathlib.Algebra.Homology.DerivedCategory.TStructure
+public import Mathlib.CategoryTheory.Abelian.Projective.Dimension
 public import TauCeti.Algebra.Exact.LongSequence
 public import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import Mathlib.Algebra.FiveLemma
+import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
 
 /-!
@@ -67,8 +70,8 @@ This file collects general `Ext` API that Mathlib does not state in this form:
   (`CategoryTheory.ShortComplex.ShortExact.extClass_postcomp_bijective_of_injective`);
 * in degree one, the connecting map kills the class of `a : X ⟶ S.X₃` exactly when `a` lifts
   along `S.g` (`CategoryTheory.ShortComplex.ShortExact.mk₀_comp_extClass_eq_zero_iff`), and every
-  class of `Ext¹(X, S.X₁)` comes from such a morphism when `S.X₂` is injective
-  (`CategoryTheory.ShortComplex.ShortExact.exists_mk₀_comp_extClass_eq`);
+  class of `Ext¹(X, S.X₁)` comes from such a morphism when `Ext¹(X, S.X₂) = 0`, for instance when
+  `S.X₂` is injective (`CategoryTheory.ShortComplex.ShortExact.exists_mk₀_comp_extClass_eq`);
 * restriction along `S.f` is a bijection `Extⁿ⁺¹(S.X₂, Y) ⟶ Extⁿ⁺¹(S.X₁, Y)` when the cokernel
   `S.X₃` is projective
   (`CategoryTheory.ShortComplex.ShortExact.precomp_mk₀_f_bijective_of_projective`);
@@ -84,8 +87,17 @@ This file collects general `Ext` API that Mathlib does not state in this form:
   `Ext¹(S.X₃, Y) = 0` (`CategoryTheory.ShortComplex.ShortExact.exists_f_comp_eq_of_ext_eq_zero`),
   and conversely when `S.X₂` is projective
   (`CategoryTheory.ShortComplex.ShortExact.ext_eq_zero_of_exists_f_comp_eq`);
+* lifting against the quotient map of a short exact sequence `S`: a monomorphism whose cokernel
+  `Q` has `Ext¹(Q, S.X₁) = 0` has the left lifting property against `S.g`
+  (`CategoryTheory.ShortComplex.ShortExact.hasLiftingProperty_of_subsingleton_ext_one`), and a
+  morphism with this lifting property whose cokernel `Q` has `Ext¹(Q, S.X₂) = 0` satisfies
+  `Ext¹(Q, S.X₁) = 0`
+  (`CategoryTheory.ShortComplex.ShortExact.subsingleton_ext_one_of_hasLiftingProperty`);
 * the vanishing of morphisms from `X` placed in degree `n` to `Y` placed in degree zero in the
-  derived category when `Extⁿ(X, Y) = 0` (`DerivedCategory.singleFunctor_hom_eq_zero_of_ext`).
+  derived category when `Extⁿ(X, Y) = 0` (`DerivedCategory.singleFunctor_hom_eq_zero_of_ext`), and
+  of morphisms from `S` placed in degree `n` to an object of `D^{≤ p}` when `S` has projective
+  dimension `< d` and `p + d ≤ n`
+  (`DerivedCategory.singleFunctor_hom_eq_zero_of_hasProjectiveDimensionLT`).
 
 The exactness statements are `CategoryTheory.Abelian.Ext.covariant_sequence_exact₂` and
 `CategoryTheory.Abelian.Ext.contravariant_sequence_exact₂` with the vanishing of the composite
@@ -473,6 +485,11 @@ theorem smul_eq_zero_of_smul_id_eq_zero {R : Type*} [Ring R] [Linear R C] {N M :
     {n : ℕ} (hM : r • 𝟙 M = 0) (y : Ext.{w} N M n) : r • y = 0 := by
   rw [Ext.smul_eq_comp_mk₀, hM, Ext.mk₀_zero, Ext.comp_zero]
 
+/-- If `r • 𝟙 N = 0`, then `r` annihilates `Extⁿ(N, M)` for every `M` and `n`. -/
+theorem smul_eq_zero_of_smul_id_eq_zero_left {R : Type*} [Ring R] [Linear R C] {N M : C} {r : R}
+    {n : ℕ} (hN : r • 𝟙 N = 0) (y : Ext.{w} N M n) : r • y = 0 := by
+  rw [← mk₀_smul_id_comp, hN, Ext.mk₀_zero, Ext.zero_comp]
+
 /-- If `ℓ • 𝟙 M = 0`, then `ℓ` annihilates `Extⁿ(N, M)` for every `N` and `n`. -/
 theorem nsmul_eq_zero_of_nsmul_id_eq_zero {N M : C} {ℓ n : ℕ} (hM : ℓ • 𝟙 M = 0)
     (y : Ext.{w} N M n) : ℓ • y = 0 := by
@@ -517,7 +534,7 @@ end CategoryTheory.Abelian
 
 namespace CategoryTheory.ShortComplex.ShortExact
 
-open CategoryTheory.Abelian
+open CategoryTheory.Abelian CategoryTheory.Limits
 
 variable {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{w} C] {S : ShortComplex C}
   (hS : S.ShortExact)
@@ -543,12 +560,13 @@ theorem extClass_postcomp_bijective_of_injective [Injective S.X₂] (P : C) {n m
   exact hS.extClass_postcomp_bijective P rfl (Ext.subsingleton_of_injective P S.X₂ n)
     (Ext.subsingleton_of_injective P S.X₂ (n + 1))
 
-/-- **Degree-one classes into the kernel of an injective copresentation.** If
-`0 ⟶ S.X₁ ⟶ S.X₂ ⟶ S.X₃ ⟶ 0` is short exact and `S.X₂` is injective, every class of
-`Ext¹(X, S.X₁)` is the image of a morphism `X ⟶ S.X₃` under the connecting map. -/
-theorem exists_mk₀_comp_extClass_eq [Injective S.X₂] {X : C} (e : Ext.{w} X S.X₁ 1) :
-    ∃ a : X ⟶ S.X₃, (Ext.mk₀ a).comp hS.extClass (zero_add 1) = e := by
-  obtain ⟨a, ha⟩ := Ext.covariant_sequence_exact₁ X hS e (Ext.eq_zero_of_injective _) rfl
+/-- **Degree-one classes into the kernel of a short exact sequence.** If
+`0 ⟶ S.X₁ ⟶ S.X₂ ⟶ S.X₃ ⟶ 0` is short exact and `Ext¹(X, S.X₂) = 0`, for instance when `S.X₂` is
+injective, every class of `Ext¹(X, S.X₁)` is the image of a morphism `X ⟶ S.X₃` under the
+connecting map. -/
+theorem exists_mk₀_comp_extClass_eq {X : C} [Subsingleton (Ext.{w} X S.X₂ 1)]
+    (e : Ext.{w} X S.X₁ 1) : ∃ a : X ⟶ S.X₃, (Ext.mk₀ a).comp hS.extClass (zero_add 1) = e := by
+  obtain ⟨a, ha⟩ := Ext.covariant_sequence_exact₁ X hS e (Subsingleton.elim _ _) rfl
   exact ⟨Ext.addEquiv₀ a, by simpa using ha⟩
 
 /-- **Lifting along the quotient map.** If `S` is short exact, the connecting map kills the class
@@ -610,6 +628,42 @@ lemma ext_eq_zero_of_exists_f_comp_eq [Projective S.X₂] {Y : C}
     change (Ext.mk₀ S.f).comp (Ext.mk₀ ψ) (add_zero 0) = x₁
     rw [Ext.mk₀_comp_mk₀, hψ, Ext.mk₀_addEquiv₀_apply]
   exact Subsingleton.elim _ _
+
+/-- **Lifting against the quotient map.** Let `0 ⟶ K ⟶ M ⟶ L ⟶ 0` be short exact. A monomorphism
+whose cokernel `Q` satisfies `Ext¹(Q, K) = 0` has the left lifting property against `M ⟶ L`. -/
+theorem hasLiftingProperty_of_subsingleton_ext_one {A B : C} (i : A ⟶ B) [Mono i]
+    [Subsingleton (Ext.{w} (cokernel i) S.X₁ 1)] : HasLiftingProperty i S.g where
+  sq_hasLift {a b} sq := by
+    have hT : (ShortComplex.mk _ _ (cokernel.condition i)).ShortExact :=
+      TauCeti.cokernelSequence_shortExact i
+    have := hS.mono_f
+    -- The class of `b` in `Ext¹(B, K)` restricts to zero on `A`, so it vanishes and `b` lifts.
+    obtain ⟨b', hb'⟩ := (hS.mk₀_comp_extClass_eq_zero_iff b).1 <| by
+      obtain ⟨z, hz⟩ := Ext.contravariant_sequence_exact₂ hT S.X₁
+        ((Ext.mk₀ b).comp hS.extClass (zero_add 1)) <| by
+          rw [Ext.mk₀_comp_mk₀_assoc, ← sq.w]
+          exact (hS.mk₀_comp_extClass_eq_zero_iff _).2 ⟨a, rfl⟩
+      rw [← hz, Subsingleton.elim z 0, Ext.comp_zero]
+    -- The discrepancy `i ≫ b' - a` factors through `K` and extends along `i`.
+    have hd : (i ≫ b' - a) ≫ S.g = 0 := by
+      rw [Preadditive.sub_comp, Category.assoc, hb', sq.w, sub_self]
+    obtain ⟨e, he⟩ := hT.exists_f_comp_eq_of_ext_eq_zero
+      (fun _ ↦ Subsingleton.elim _ _) (hS.exact.lift _ hd)
+    refine ⟨⟨⟨b' - e ≫ S.f, ?_, ?_⟩⟩⟩
+    · rw [Preadditive.comp_sub, ← Category.assoc, he, ShortComplex.Exact.lift_f, sub_sub_cancel]
+    · rw [Preadditive.sub_comp, hb', Category.assoc, S.zero, comp_zero, sub_zero]
+
+/-- **Lifting properties kill `Ext¹`.** Let `0 ⟶ K ⟶ M ⟶ L ⟶ 0` be short exact. If a morphism
+`i` has the left lifting property against `M ⟶ L` and its cokernel `Q` satisfies
+`Ext¹(Q, M) = 0`, then `Ext¹(Q, K) = 0`. -/
+theorem subsingleton_ext_one_of_hasLiftingProperty {A B : C} (i : A ⟶ B)
+    [HasLiftingProperty i S.g] [Subsingleton (Ext.{w} (cokernel i) S.X₂ 1)] :
+    Subsingleton (Ext.{w} (cokernel i) S.X₁ 1) := by
+  refine subsingleton_of_forall_eq 0 fun e ↦ ?_
+  obtain ⟨g, rfl⟩ := hS.exists_mk₀_comp_extClass_eq e
+  have sq : CommSq 0 i S.g (cokernel.π i ≫ g) := ⟨by simp⟩
+  refine (hS.mk₀_comp_extClass_eq_zero_iff g).2 ⟨cokernel.desc i sq.lift (by rw [sq.fac_left]), ?_⟩
+  rw [← cancel_epi (cokernel.π i), cokernel.π_desc_assoc, sq.fac_right]
 
 /-- The contravariant long exact sequence in `Ext(-, F)` induced by a short exact sequence `hS` in
 an abelian category with `HasExt`. -/
@@ -703,5 +757,24 @@ lemma singleFunctor_hom_eq_zero_of_ext {X Y : C} {n : ℕ} (h : ∀ e : Ext.{w} 
   rw [h e, ← Ext.hom, Ext.zero_hom] at he
   rw [Functor.map_zero, ← cancel_epi (((singleFunctors C).shiftIso (n : ℤ) 0 n
     (add_zero _)).inv.app X), ← he, comp_zero]
+
+omit [HasExt.{w} C] in
+/-- If `S` has projective dimension `< d` and `X` lies in `D^{≤ p}` with `p + d ≤ n`, then every
+morphism from `S` placed in degree `n` to `X` is zero. The object `X` may be unbounded below. -/
+theorem singleFunctor_hom_eq_zero_of_hasProjectiveDimensionLT (S : C) (d : ℕ)
+    [HasProjectiveDimensionLT S d] {X : DerivedCategory C} {n p : ℤ} [X.IsLE p]
+    (hn : p + d ≤ n) (f : (singleFunctor C n).obj S ⟶ X) : f = 0 := by
+  let := HasExt.standard C
+  have : ((singleFunctor C n).obj S).IsGE p := TStructure.t.isGE_of_ge _ p n (by lia)
+  obtain ⟨Y, u, v, rfl⟩ := exists_comp_singleFunctor_eq p f
+  obtain ⟨i, rfl⟩ : ∃ i : ℕ, n = p + i := ⟨(n - p).toNat, by lia⟩
+  -- After the shift by `p`, the morphism `u` goes from `S` in degree `i` to `Y` in degree zero.
+  suffices hu : u = 0 by rw [hu, zero_comp]
+  let e₁ := ((singleFunctors C).shiftIso p i (p + i) rfl).app S
+  let e₂ := ((singleFunctors C).shiftIso p 0 p (add_zero p)).app Y
+  refine (shiftFunctor _ p).map_injective ?_
+  rw [Functor.map_zero, ← cancel_mono e₂.hom, ← cancel_epi e₁.inv, zero_comp, comp_zero]
+  exact singleFunctor_hom_eq_zero_of_ext
+    (fun x ↦ x.eq_zero_of_hasProjectiveDimensionLT d (by lia)) _
 
 end DerivedCategory

@@ -335,7 +335,7 @@ theorem grayPartialDiffeomorph_apply_eq_self {x : M} (hx : ∀ u, ξ u x = ξ 0 
     hξ.grayPartialDiffeomorph s t x = x := by
   rw [grayPartialDiffeomorph_apply]
   exact timeDependentFlowOf_eq_self_of_forall_eq_zero
-    (hξ.contMDiff_distributionGrayVectorField.of_le (by simp))
+    (fun _ ↦ (hξ.contMDiff_distributionGrayVectorField.of_le (by simp)).contMDiffAt)
     (hξ.distributionGrayVectorField_eq_zero_of_forall_eq hx) s t
 
 /-- **The differential of the Gray flow of a family of contact structures is that of a local
@@ -481,7 +481,7 @@ theorem grayDiffeomorph_apply_eq_self {x : M} (hx : ∀ u, ξ u x = ξ 0 x) (s t
     hξ.grayDiffeomorph s t x = x := by
   rw [grayDiffeomorph_apply]
   exact timeDependentFlowOf_eq_self_of_forall_eq_zero
-    (hξ.contMDiff_distributionGrayVectorField.of_le (by simp))
+    (fun _ ↦ (hξ.contMDiff_distributionGrayVectorField.of_le (by simp)).contMDiffAt)
     (hξ.distributionGrayVectorField_eq_zero_of_forall_eq hx) s t
 
 /-- **Gray's stability theorem for contact structures.** On a compact boundaryless manifold, a
@@ -547,6 +547,7 @@ private theorem eq_zero_of_eventuallyEq_distributionGrayVectorField {x : M}
   filter_upwards [self_mem_nhdsWithin] with v hv
   rw [hagree v hv, hagree u hu]
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] in
 /-- **Two fields which are the Gray vector field have the same trajectories.** Let `X` and `Y` be
 smooth time-dependent vector fields which are the Gray vector field of `ξ` near the times of
 `[0, 1]` and the points of `B`, respectively `B'`. If a trajectory of `X` from time `0` staying in

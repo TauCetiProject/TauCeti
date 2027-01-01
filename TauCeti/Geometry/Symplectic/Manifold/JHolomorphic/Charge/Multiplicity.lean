@@ -233,14 +233,6 @@ section ProductChart
 variable {P Y : Type*} [NormedAddCommGroup P] [TopologicalSpace Y]
   {e : OpenPartialHomeomorph (P × ℂ) Y} {p₀ : P} {δ ε : ℝ}
 
-/-- The point `(p₀, ε w)` of the vertical disc lies in a product chart source. -/
-private theorem mk_mul_mem_source (hδ : 0 < δ) (hε : 0 < ε)
-    (hsrc : e.source = ball p₀ δ ×ˢ ball 0 ε) (w : 𝔻) : (p₀, (ε * w : ℂ)) ∈ e.source := by
-  rw [hsrc]
-  refine ⟨mem_ball_self hδ, ?_⟩
-  rw [mem_ball_zero_iff, norm_mul, Complex.norm_real, Real.norm_of_nonneg hε.le]
-  exact mul_lt_of_lt_one_right hε w.norm_lt_one
-
 variable [NormedSpace ℝ P]
 
 /-- Moving the base coordinate of a point of a product chart source linearly to `p₀` stays in the
@@ -283,8 +275,10 @@ private theorem exists_homotopy_of_source_eq_prod (hδ : 0 < δ) (hε : 0 < ε)
     simp only [ν, ContinuousMap.coe_mk, norm_div, Complex.norm_real,
       Real.norm_of_nonneg hε.le]
     exact (div_lt_one hε).2 hx
-  let ℓ : C(𝔻, U) := ⟨fun w ↦ ⟨e (p₀, ε * w), e.map_source (mk_mul_mem_source hδ hε hsrc w)⟩,
-    (e.continuousOn.comp_continuous (by fun_prop) (mk_mul_mem_source hδ hε hsrc)).subtype_mk _⟩
+  have hvert (w : 𝔻) : (p₀, (ε * w : ℂ)) ∈ e.source :=
+    hsrc ▸ Complex.UnitDisc.mk_mul_coe_mem_ball_prod_ball p₀ hδ hε w
+  let ℓ : C(𝔻, U) := ⟨fun w ↦ ⟨e (p₀, ε * w), e.map_source (hvert w)⟩,
+    (e.continuousOn.comp_continuous (by fun_prop) hvert).subtype_mk _⟩
   -- Straightening the base coordinate to `p₀`.
   let r : C(U, U) := ⟨fun x ↦ ⟨e (p₀, (e.symm x).snd), e.map_source (hmem₀ x)⟩,
     (e.continuousOn.comp_continuous (by fun_prop) hmem₀).subtype_mk _⟩
@@ -303,7 +297,7 @@ private theorem exists_homotopy_of_source_eq_prod (hδ : 0 < δ) (hε : 0 < ε)
       e ((1 - (t : ℝ)) • (e.symm x).fst + (t : ℝ) • p₀, (e.symm x).snd) := (rfl)
   refine ⟨ν, hν, ℓ, r, R, fun _ ↦ rfl, fun _ ↦ rfl, fun w ↦ ?_, fun x ↦ Subtype.ext ?_,
     fun t x ↦ ?_⟩
-  · simp only [ν, ℓ, ContinuousMap.coe_mk, e.left_inv (mk_mul_mem_source hδ hε hsrc w)]
+  · simp only [ν, ℓ, ContinuousMap.coe_mk, e.left_inv (hvert w)]
     field_simp
   · simp only [r, ℓ, ν, ContinuousMap.coe_mk, Complex.UnitDisc.coe_mk]
     congr 2
@@ -364,17 +358,15 @@ variable {P F : Type*} [NormedAddCommGroup P] [NormedAddCommGroup F] [NormedSpac
 /-- The vertical disc `w ↦ e(p₀, ε w)` of a product chart, whose slice `w ↦ e(p₀, w)` is
 differentiable on `B(0, ε)` and solves the Cauchy–Riemann equation `∂ₜu = J ∂ₛu` there, is
 pseudoholomorphic on the unit disc. -/
-private theorem isPseudoholomorphicOn_vertical (hδ : 0 < δ) (hε : 0 < ε)
-    (hsrc : e.source = ball p₀ δ ×ˢ ball 0 ε)
+private theorem isPseudoholomorphicOn_vertical (hε : 0 < ε)
     (hslice : DifferentiableOn ℝ (fun w ↦ e (p₀, w)) (ball 0 ε))
     (hCR : ∀ w ∈ ball (0 : ℂ) ε, fderiv ℝ (fun w ↦ e (p₀, w)) w I =
       J.toEndomorphism (e (p₀, w)) (fderiv ℝ (fun w ↦ e (p₀, w)) w 1)) :
     IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J
       (fun w ↦ e (p₀, ε * w)) (ball 0 1) := by
   refine isPseudoholomorphicOn_iff.2 fun z hz ↦ ?_
-  have hzs := mk_mul_mem_source hδ hε hsrc (Complex.UnitDisc.mk z (mem_ball_zero_iff.1 hz))
-  rw [Complex.UnitDisc.coe_mk] at hzs
-  have hzε : (ε * z : ℂ) ∈ ball (0 : ℂ) ε := (Set.mem_prod.1 (hsrc ▸ hzs)).2
+  have hzε : (ε * z : ℂ) ∈ ball (0 : ℂ) ε :=
+    Complex.UnitDisc.ofReal_mul_coe_mem_ball hε (.mk z (mem_ball_zero_iff.1 hz))
   set D := fderiv ℝ (fun w ↦ e (p₀, w)) (ε * z)
   -- The vertical slice is differentiable at `ε z`, and so is `w ↦ e (p₀, ε w)` at `z`.
   have hD : HasFDerivAt (fun w ↦ e (p₀, w)) D (ε * z) :=
@@ -414,20 +406,20 @@ theorem charge_pos_of_source_eq_prod (hδ : 0 < δ) (hε : 0 < ε)
       J.toEndomorphism (e (p₀, w)) (fderiv ℝ (fun w ↦ e (p₀, w)) w 1))
     {ℓ : C(𝔻, F)} (hℓ : ∀ w : 𝔻, ℓ w = e (p₀, ε * w)) (hℓZ : IsCompact (ℓ ⁻¹' Z)) :
     0 < A.charge ℓ hℓZ := by
+  have hvert (w : 𝔻) : (p₀, (ε * w : ℂ)) ∈ e.source :=
+    hsrc ▸ Complex.UnitDisc.mk_mul_coe_mem_ball_prod_ball p₀ hδ hε w
   refine A.charge_pos ℓ hℓZ _ (fun z ↦ (hℓ z).symm)
-    (isPseudoholomorphicOn_vertical hδ hε hsrc hslice hCR) ?_ ⟨0, ?_⟩
+    (isPseudoholomorphicOn_vertical hε hslice hCR) ?_ ⟨0, ?_⟩
   · -- The vertical disc is injective, hence not constant.
     refine ⟨0, Complex.UnitDisc.mk (1 / 2) (by norm_num), fun h ↦ ?_⟩
     rw [hℓ, hℓ] at h
-    have := e.injOn (mk_mul_mem_source hδ hε hsrc 0)
-      (mk_mul_mem_source hδ hε hsrc (Complex.UnitDisc.mk (1 / 2) (by norm_num))) h
+    have := e.injOn (hvert 0) (hvert (Complex.UnitDisc.mk (1 / 2) (by norm_num))) h
     simp only [Complex.UnitDisc.coe_zero, mul_zero, Complex.UnitDisc.coe_mk, Prod.mk.injEq,
       true_and] at this
     have h0 : (ε : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hε.ne'
     exact absurd this.symm (mul_ne_zero h0 (by norm_num))
   · -- The vertical disc meets `Z` at its centre.
-    rw [hℓ, hZ _ (e.map_source (mk_mul_mem_source hδ hε hsrc 0)),
-      e.left_inv (mk_mul_mem_source hδ hε hsrc 0)]
+    rw [hℓ, hZ _ (e.map_source (hvert 0)), e.left_inv (hvert 0)]
     simp
 
 end VerticalDisc

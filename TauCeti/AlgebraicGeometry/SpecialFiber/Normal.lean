@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Geometrically.Reduced
+public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.FieldTheory.TranscendentalSeparable
+public import Mathlib.RingTheory.AdicCompletion.Algebra
 public import TauCeti.AlgebraicGeometry.Fibers
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Normal
@@ -17,9 +19,10 @@ import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Basic
 import TauCeti.AlgebraicGeometry.SpecialFiber.Basic
 import TauCeti.AlgebraicGeometry.SpecialFiber.EffectiveCartier
 import TauCeti.AlgebraicGeometry.SpecialFiber.Subscheme
+import TauCeti.RingTheory.Normal.SmoothGenericFiber
 
 /-!
-# Normality of flat schemes over a discrete valuation ring
+# Normality over a discrete valuation ring
 
 Let `R` be a discrete valuation ring with fraction field `K`, and `X` a locally Noetherian scheme
 flat over `R`. Its special fibre is an effective Cartier divisor whose complement is the generic
@@ -36,6 +39,10 @@ normality of `X` with properties of its two fibres.
   points, and it is reduced as soon as it is reduced at its generic points or on a dense open. This
   part needs neither flatness nor a discrete valuation ring, only a local base ring with principal
   maximal ideal.
+* **Completion of the base.** If `X` is normal and locally of finite type over a discrete
+  valuation ring, with smooth generic fibre, its base change to the completion of the base is
+  normal. The special fibre may have multiplicities. This comparison is used to study the
+  completed local rings of arithmetic surfaces over a possibly non-excellent base.
 
 For the first part flatness is needed: the disjoint union of `Spec K` and a non-normal reduced
 scheme over the residue field is not normal, though it has normal generic fibre and reduced special
@@ -60,11 +67,15 @@ All are in the namespace `AlgebraicGeometry.Scheme.Hom`.
 * `isReduced_specialFiber_iff_forall_mem_genericPoints` and `isReduced_specialFiber_of_dense`: the
   special fibre of a locally Noetherian normal scheme over a local ring with principal maximal ideal
   is reduced if it is so at its generic points, or on a dense open subscheme.
+* `isNormalScheme_pullback_adicCompletion_of_smooth_genericFiber`: completion of a discrete
+  valuation base preserves normality when the generic fibre is smooth.
 
 ## References
 
 * [Stacks Project, Lemma 10.157.4](https://stacks.math.columbia.edu/tag/031S), Serre's criterion
   for normality.
+* [Stacks Project, Lemma 55.8.2](https://stacks.math.columbia.edu/tag/0C2T), normality after
+  completing the discrete valuation base.
 -/
 
 public section
@@ -178,5 +189,58 @@ theorem isNormalScheme_genericFiber_of_isTranscendentalSeparable [LocallyOfFinit
   exact isNormalScheme_genericFiber_of_geometricallyReduced_specialFiber toBase S L
 
 end BaseChange
+
+open CategoryTheory.Limits in
+open scoped TensorProduct in
+/-- **Completing the discrete valuation base preserves normality with smooth generic fibre.**
+Let `X` be normal and locally of finite type over a discrete valuation ring `R`, with smooth
+generic fibre over its fraction field `K`. Then `X ×[Spec R] Spec R̂` is normal, where `R̂` is the
+maximal-ideal completion of `R`. Neither excellence of `R`, reducedness of the special fibre,
+flatness, properness nor a dimension bound on `X` is required. -/
+theorem isNormalScheme_pullback_adicCompletion_of_smooth_genericFiber
+    {R : Type u} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] {X : Scheme.{u}}
+    (toBase : X ⟶ Spec (.of R)) [LocallyOfFiniteType toBase] [IsNormalScheme X]
+    (K : Type u) [Field K] [Algebra R K] [IsFractionRing R K]
+    [Smooth (genericFiber R K toBase).hom] :
+    IsNormalScheme (pullback toBase
+      (Spec.map (CommRingCat.ofHom (algebraMap R (AdicCompletion (maximalIdeal R) R))))) := by
+  let S := AdicCompletion (maximalIdeal R) R
+  let 𝒰 := X.affineOpenCover.openCover
+  refine (isNormalScheme_iff_openCover (Scheme.Pullback.openCoverOfLeft 𝒰 toBase _)).mpr
+    fun i ↦ ?_
+  -- Fix the type and ring structure of the chart before installing its algebra structure.
+  let A : Type u := X.affineOpenCover.X i
+  let ringA : CommRing A := inferInstanceAs (CommRing (X.affineOpenCover.X i))
+  let j : Spec (.of A) ⟶ X := 𝒰.f i
+  have hU : IsOpenImmersion j := 𝒰.map_prop i
+  let φ : CommRingCat.of R ⟶ CommRingCat.of A := Spec.preimage (j ≫ toBase)
+  let algebraRA : Algebra R A := φ.hom.toAlgebra
+  have hφ : j ≫ toBase = Spec.map (CommRingCat.ofHom (algebraMap R A)) :=
+    (Spec.map_preimage _).symm
+  have hft : LocallyOfFiniteType (Spec.map φ) := by
+    rw [Spec.map_preimage]
+    infer_instance
+  have hftA : Algebra.FiniteType R A := RingHom.finiteType_algebraMap.mp
+    ((HasRingHomProperty.Spec_iff (P := @LocallyOfFiniteType)).mp hft)
+  -- The generic fibre of each affine chart is an open subscheme of the smooth generic fibre.
+  obtain ⟨ι, hι, hιK⟩ := exists_isOpenImmersion_tensorProduct_of_isPullback (A := A) hφ
+    (isPullback_genericFiber R K toBase)
+  have hsm : Smooth (ι ≫ (genericFiber R K toBase).hom) := inferInstance
+  rw [hιK] at hsm
+  have hsm' := (HasRingHomProperty.Spec_iff (P := @Smooth)).mp hsm
+  -- Tensor symmetry identifies the right inclusion of `K` with its left algebra map.
+  have hcomm := hsm'.comp (RingHom.Smooth.of_bijective
+    (Algebra.TensorProduct.comm R A K).bijective)
+  have hsmA : Algebra.Smooth K (K ⊗[R] A) := RingHom.smooth_algebraMap.mp hcomm
+  have hA := (isNormalScheme_Spec_iff_forall_localization (.of A)).mp
+    (IsNormalScheme.openCover 𝒰 i)
+  have hnormal := (isNormalScheme_Spec_iff_forall_localization (.of (A ⊗[R] S))).mpr
+    (forall_isDomain_and_isIntegrallyClosed_tensorProduct_adicCompletion K
+      (fun p _ _ ↦ hA p))
+  let e : pullback (j ≫ toBase)
+      (Spec.map (CommRingCat.ofHom (algebraMap R S))) ≅ Spec (.of (A ⊗[R] S)) :=
+    pullback.congrHom hφ rfl ≪≫ pullbackSpecIso R A S
+  have hnormalPullback := IsNormalScheme.of_isOpenImmersion e.hom
+  exact hnormalPullback
 
 end AlgebraicGeometry.Scheme.Hom

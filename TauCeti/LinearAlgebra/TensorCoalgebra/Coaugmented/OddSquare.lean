@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.TensorCoalgebra.Coaugmented.Taylor
+public import TauCeti.LinearAlgebra.TensorCoalgebra.Coaugmented.Insertion
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
@@ -29,6 +29,8 @@ curved `A∞` algebra, whose value on the empty word is the curvature.
   is a graded coderivation of twist parameter zero.
 * `TauCeti.TensorWords.IsGradedCoderivation.comp_self_eq_zero_iff`: an odd graded coderivation
   squares to zero exactly when the letter component of its square vanishes.
+* `TauCeti.TensorWords.gradedCoderiv_comp_self_eq_zero_iff`: the graded coderivation with a Taylor
+  map `F` of odd degree squares to zero exactly when `F` vanishes after it.
 
 ## References
 
@@ -77,6 +79,23 @@ theorem IsGradedCoderivation.comp_self_eq_zero_iff (hb : IsGradedCoderivation G 
     b ∘ₗ b = 0 ↔ ∀ w, ReducedTensorWords.letter R M (reducedProjection R M (b (b w))) = 0 := by
   refine ⟨fun h w ↦ ?_, fun h ↦ (hb.comp_self hodd).eq_zero_of_letter_reducedProjection_eq_zero h⟩
   rw [← LinearMap.comp_apply b b, h, LinearMap.zero_apply, map_zero, map_zero]
+
+/-- **The graded coderivation with a Taylor map `F` of odd degree squares to zero exactly when `F`
+vanishes after it**, the constant coefficient `F 1` included. -/
+theorem gradedCoderiv_comp_self_eq_zero_iff {F : TensorWords R M →ₗ[R] M}
+    (hF : LinearMap.IsHomogeneous F (gradedPiece G) G.piece q) (hq : Odd q) :
+    gradedCoderiv G F q ∘ₗ gradedCoderiv G F q = 0 ↔ F ∘ₗ gradedCoderiv G F q = 0 := by
+  -- A map of odd degree `q` anticommutes with the Koszul twist of parameter `q`.
+  have hodd : gradedCoderiv G F q ∘ₗ map (G.koszulTwist q) +
+      map (G.koszulTwist q) ∘ₗ gradedCoderiv G F q = 0 := by
+    have hD := isHomogeneous_gradedCoderiv G F q q hF
+    rw [← grading_piece] at hD
+    refine LinearMap.ext fun w ↦ ?_
+    have hw := hD.koszulTwist_apply q w
+    rw [koszulTwist_grading, Int.negOnePow_odd _ (hq.mul hq)] at hw
+    simp [hw]
+  rw [(isGradedCoderivation_gradedCoderiv G F q).comp_self_eq_zero_iff hodd, LinearMap.ext_iff]
+  simp
 
 end TensorWords
 

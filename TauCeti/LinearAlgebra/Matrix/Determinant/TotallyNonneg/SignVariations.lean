@@ -10,16 +10,23 @@ public import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyNonneg.TotallyPos
 
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import TauCeti.Data.List.SignVariations.Alternating
-import TauCeti.LinearAlgebra.ExteriorPower.Plucker
+import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyNonneg.Basic
+import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyNonneg.Density
+import TauCeti.Topology.Order.SignVariations
 
 /-!
-# Totally positive matrices diminish sign variations
+# Totally positive and totally nonnegative matrices diminish sign variations
 
 For a vector `x`, `S⁻(x)` is the number of sign changes of `x` after its zero entries are deleted,
 and `S⁺(x)` is the largest number of sign changes obtained by giving each zero entry the sign
 `±1` (`TauCeti.maxSignVariations`). The Gantmacher–Krein theorem says that a totally positive
 matrix `A` maps every nonzero `x` to a vector with `S⁺(A x) ≤ S⁻(x)`: even counted generously,
 `A x` changes sign no more often than `x`, counted sparingly. In particular `S⁻(A x) ≤ S⁻(x)`.
+
+Schoenberg's theorem extends the last inequality to totally nonnegative matrices over a linearly
+ordered field, by approximating them with totally positive ones. The bound on `S⁺(A x)` does not
+extend: the identity matrix is totally nonnegative and `x = (1, 0, 1)` has `S⁺(x) = 2` and
+`S⁻(x) = 0`.
 
 ## Main results
 
@@ -29,6 +36,8 @@ matrix `A` maps every nonzero `x` to a vector with `S⁺(A x) ≤ S⁻(x)`: even
   square matrix `A` and `x ≠ 0`.
 * `Matrix.IsTotallyPos.signVariations_mulVec_le`: `S⁻(A x) ≤ S⁻(x)` for a totally positive square
   matrix `A` and every `x`.
+* `Matrix.IsTotallyNonneg.signVariations_mulVec_le`: `S⁻(A x) ≤ S⁻(x)` for a totally nonnegative
+  square matrix `A` over a linearly ordered field and every `x`.
 
 ## Implementation notes
 
@@ -43,22 +52,28 @@ square matrix with columns `A x, W 0, …, W r` on these rows is singular, since
 a combination of the others, but its expansion along the first column is a sum of nonnegative
 terms, one of them positive.
 
+For a totally nonnegative `A`, Whitney's theorem (`Matrix.IsTotallyNonneg.mem_closure_isTotallyPos`)
+supplies totally positive matrices `B` arbitrarily close to `A`, in the order topology of the field.
+Since `S⁻` is lower semicontinuous, `S⁻(A x) ≤ S⁻(B x) ≤ S⁻(x)` for `B` close enough to `A`.
+
 ## References
 
+* I. J. Schoenberg, *Über variationsvermindernde lineare Transformationen*, Math. Z. **32** (1930),
+  321–328.
 * F. R. Gantmacher and M. G. Krein, *Oscillation Matrices and Kernels and Small Vibrations of
   Mechanical Systems*, 1950; revised English edition, AMS Chelsea, 2002.
 * A. Pinkus, *Totally Positive Matrices*, Cambridge Tracts in Mathematics 181, Cambridge
   University Press, 2010, Theorem 3.3.
 * P. N. Choudhury, *Characterizing total positivity: single vector tests via linear
   complementarity, sign non-reversal, and variation diminution*, Bull. London Math. Soc. 54
-  (2022), Theorem 4.2.
+  (2022), Theorems 4.2 and 4.3.
 -/
 
 public section
 
 namespace Matrix
 
-open TauCeti Set.powersetCard
+open TauCeti
 
 variable {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
 
@@ -99,16 +114,12 @@ private theorem det_submatrix_mul_of_ite_eq_pos {n k : ℕ} {A : Matrix (Fin n) 
     (hρ : StrictMono ρ) :
     0 < ((A * of fun c j ↦ if β c = j then z c else 0).submatrix ρ id).det := by
   have hc_mono : StrictMono c := fun j j' hjj' ↦ hβ.reflect_lt (by simpa [(hc j).2, (hc j').2])
-  rw [det_submatrix_mul_eq_sum]
-  refine Finset.sum_pos' (fun T _ ↦ mul_nonneg
-    (hA.det_submatrix_pos hρ (ofFinEmbEquiv.symm T).strictMono).le ?_)
-    ⟨ofFinEmbEquiv (OrderEmbedding.ofStrictMono c hc_mono), Finset.mem_univ _, ?_⟩
+  refine det_submatrix_mul_pos (fun T hT ↦ (hA.det_submatrix_pos hρ hT).le) (fun T hT ↦ ?_) hc_mono
+    (hA.det_submatrix_pos hρ hc_mono) ?_
   · rw [det_submatrix_of_ite_eq]
     exact mul_nonneg (Finset.prod_nonneg fun j _ ↦ hz _)
-      (det_of_ite_eq_nonneg (hβ.comp (ofFinEmbEquiv.symm T).strictMono.monotone))
-  · rw [Equiv.symm_apply_apply]
-    refine mul_pos (hA.det_submatrix_pos hρ hc_mono) ?_
-    rw [OrderEmbedding.coe_ofStrictMono, det_submatrix_of_ite_eq]
+      (det_of_ite_eq_nonneg (hβ.comp hT.monotone))
+  · rw [det_submatrix_of_ite_eq]
     have h1 : (of fun i j ↦ if β (c i) = j then (1 : R) else 0) = 1 := by
       ext i j
       simp [(hc i).2, Matrix.one_apply]
@@ -196,5 +207,20 @@ theorem IsTotallyPos.signVariations_mulVec_le {n : ℕ} {A : Matrix (Fin n) (Fin
   rcases eq_or_ne x 0 with rfl | hx
   · simp [List.signVariations_eq_zero_of_forall_eq_zero]
   · exact (signVariations_le_maxSignVariations _).trans (hA.maxSignVariations_mulVec_le hx)
+
+/-- **Schoenberg's variation diminishing theorem**: a totally nonnegative matrix does not increase
+the number of sign changes of a vector with its zero entries deleted, `S⁻(A x) ≤ S⁻(x)`. -/
+theorem IsTotallyNonneg.signVariations_mulVec_le {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {n : ℕ} {A : Matrix (Fin n) (Fin n) K} (hA : A.IsTotallyNonneg)
+    (x : Fin n → K) :
+    (List.ofFn (A *ᵥ x)).signVariations ≤ (List.ofFn x).signVariations := by
+  let _ : TopologicalSpace K := Preorder.topology K
+  have : OrderTopology K := ⟨rfl⟩
+  have hcont : Continuous fun B : Matrix (Fin n) (Fin n) K ↦ B *ᵥ x := by fun_prop
+  -- The matrices `B` with `S⁻(B x) ≤ S⁻(x)` form a closed set containing the totally positive ones.
+  refine closure_minimal ?_
+    ((List.lowerSemicontinuous_signVariations_ofFn.isClosed_preimage _).preimage hcont)
+    hA.mem_closure_isTotallyPos
+  exact fun B hB ↦ IsTotallyPos.signVariations_mulVec_le hB x
 
 end Matrix

@@ -5,10 +5,23 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.TensorProduct.Associator
 public import Mathlib.LinearAlgebra.TensorProduct.Map
+public import Mathlib.LinearAlgebra.TensorProduct.Tower
+public import Mathlib.RingTheory.TensorProduct.Maps
+import TauCeti.LinearAlgebra.TensorProduct.Tower
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
-# Evaluating `Hom(M, P) ⊗ Q` at a point
+# Linear and semilinear maps of tensor products, and evaluating `Hom(M, P) ⊗ Q` at a point
+
+The linear map `TensorProduct.lift f` induced by a bilinear map `f` commutes with scalar
+multiplication in `f` (`TensorProduct.lift_smul`).
+
+Tensor products of semilinear maps commute with the associator
+(`TensorProduct.assoc_map_map`, the semilinear version of Mathlib's `TensorProduct.map_map_assoc`).
+For a semilinear map `g : R → S`, the product `g ⊗ f` commutes with the left unitor up to the scalar
+`g 1` (`TensorProduct.lid_map`).
 
 The canonical map `TensorProduct.rTensorHomToHomRTensor : Hom(M, P) ⊗ Q → Hom(M, P ⊗ Q)` sends
 `f ⊗ q` to `m ↦ f m ⊗ q`, for semilinear maps `f`. Evaluating its value at `m` is the same as
@@ -30,10 +43,43 @@ open TensorProduct
 
 namespace TensorProduct
 
+/-- The linear map out of a tensor product induced by a scalar multiple `s • f` of a bilinear map
+`f` is the scalar multiple by `s` of the one induced by `f`. -/
+theorem lift_smul {R R₂ S M N P : Type*} [CommSemiring R] [CommSemiring R₂] {σ : R →+* R₂}
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] [AddCommMonoid P] [Module R₂ P]
+    [Monoid S] [DistribMulAction S P] [SMulCommClass R₂ S P] (s : S) (f : M →ₛₗ[σ] N →ₛₗ[σ] P) :
+    lift (s • f) = s • lift f :=
+  TensorProduct.ext' fun m n ↦ by simp
+
 variable {R R' S M M' P P' Q : Type*} [CommSemiring R] [CommSemiring R'] [CommSemiring S]
   {σ : R →+* S} {σ' : R' →+* S} [AddCommMonoid M] [Module R M] [AddCommMonoid M']
   [Module R' M'] [AddCommMonoid P] [Module S P] [AddCommMonoid P'] [Module S P']
   [AddCommMonoid Q] [Module S Q]
+
+/-- The associator commutes with tensor products of semilinear maps. For linear maps this is
+`TensorProduct.map_map_assoc`. -/
+theorem assoc_map_map {M₁ M₂ M₃ P₁ P₂ P₃ : Type*} [AddCommMonoid M₁] [Module R M₁]
+    [AddCommMonoid M₂] [Module R M₂] [AddCommMonoid M₃] [Module R M₃] [AddCommMonoid P₁]
+    [Module S P₁] [AddCommMonoid P₂] [Module S P₂] [AddCommMonoid P₃] [Module S P₃]
+    (f : M₁ →ₛₗ[σ] P₁) (g : M₂ →ₛₗ[σ] P₂) (h : M₃ →ₛₗ[σ] P₃) (x : M₁ ⊗[R] M₂ ⊗[R] M₃) :
+    TensorProduct.assoc S P₁ P₂ P₃ (map (map f g) h x) =
+      map f (map g h) (TensorProduct.assoc R M₁ M₂ M₃ x) := by
+  induction x using TensorProduct.inductionOn with
+  | tmul y z =>
+    induction y using TensorProduct.inductionOn with
+    | tmul x y => simp
+    | add y y' hy hy' => simp only [add_tmul, map_add, hy, hy']
+  | add x x' hx hx' => simp only [map_add, hx, hx']
+
+/-- The left unitor commutes with the tensor product of a semilinear map `g : R → S` and a
+semilinear map `f`, up to the scalar `g 1`. -/
+theorem lid_map (g : R →ₛₗ[σ] S) (f : M →ₛₗ[σ] P) (x : R ⊗[R] M) :
+    TensorProduct.lid S P (map g f x) = g 1 • f (TensorProduct.lid R M x) := by
+  induction x using TensorProduct.inductionOn with
+  | tmul r m =>
+    have hr : g r = σ r * g 1 := by rw [← smul_eq_mul, ← map_smulₛₗ, smul_eq_mul, mul_one]
+    rw [map_tmul, lid_tmul, lid_tmul, map_smulₛₗ, hr, mul_comm, mul_smul]
+  | add x x' hx hx' => simp only [map_add, smul_add, hx, hx']
 
 /-- Evaluating `rTensorHomToHomRTensor x` at `m` is tensoring the evaluation at `m` with `Q`. -/
 theorem rTensorHomToHomRTensor_apply_eq_rTensor (x : (M →ₛₗ[σ] P) ⊗[S] Q) (m : M) :
@@ -78,5 +124,33 @@ theorem rTensor_lift_id_rTensor_mk (y : M ⊗[R] Q) (f : M →ₗ[R] P) :
   rw [← LinearMap.rTensor_comp_apply, h]
 
 end Evaluation
+
+
+section BaseChange
+
+variable {A B Ω Ω' M N : Type*} [CommSemiring A] [CommSemiring B] [Algebra A B]
+  [AddCommMonoid Ω] [Module A Ω] [AddCommMonoid Ω'] [Module B Ω']
+  [AddCommMonoid M] [Module A M] [AddCommMonoid N] [Module A N]
+
+/-- Evaluation at `1 ⊗ m` commutes with base change of Hom-valued one-forms via
+`LinearMap.tensorProduct`. -/
+theorem rTensorHomToHomRTensor_rTensor_tensorProduct_one_tmul (φ : B ⊗[A] Ω →ₗ[B] Ω') (b : B)
+    (t : (M →ₗ[A] N) ⊗[A] Ω) (m : M) :
+    rTensorHomToHomRTensor (.id B) (B ⊗[A] M) (B ⊗[A] N) Ω'
+        ((LinearMap.tensorProduct A B M N).rTensor Ω'
+          (φ.lTensor _ (AlgebraTensorModule.distribBaseChange A B (M →ₗ[A] N) Ω (b ⊗ₜ t))))
+        (1 ⊗ₜ m) =
+      φ.lTensor _ (AlgebraTensorModule.distribBaseChange A B N Ω
+        (b ⊗ₜ rTensorHomToHomRTensor (.id A) M N Ω t m)) := by
+  rw [rTensorHomToHomRTensor_apply_eq_rTensor, ← LinearMap.rTensor_comp_apply]
+  have hcomp :
+      (LinearMap.id (R := B) (M := B ⊗[A] M →ₗ[B] B ⊗[A] N)).flip (1 ⊗ₜ[A] m) ∘ₗ
+        LinearMap.tensorProduct A B M N =
+      ((LinearMap.id (R := A) (M := M →ₗ[A] N)).flip m).baseChange B := by
+    ext f
+    simp
+  rw [hcomp, rTensor_baseChange_lTensor_distribBaseChange, rTensorHomToHomRTensor_apply_eq_rTensor]
+
+end BaseChange
 
 end TensorProduct

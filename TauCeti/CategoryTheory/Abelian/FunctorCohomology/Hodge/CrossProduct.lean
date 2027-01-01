@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.Grp.FunctorTensor.ModuleCoeff
 public import TauCeti.Algebra.Category.CommAlgCat.HodgePair.MulPairing
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.ExternalProduct
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Hodge.Basic
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.UliftCoeff.Tensor
 
 /-!
 # The cross product on Hodge cohomology
@@ -32,6 +33,8 @@ product is `k`-bilinear and compatible with pull-backs and with the scalings `s_
   `y ∈ H^b_Hdg(N')`, for `h : a + b = n`, along the wedge product
   `TauCeti.CommAlgCat.HodgePair.exteriorMulPairing`.
 * `CategoryTheory.Functor.hodgeCohomologyCrossBilin`: the cross product as a `k`-bilinear map.
+* `TauCeti.CommAlgCat.HodgePair.raisedExteriorMulPairing`: the wedge product with coefficients
+  raised by `Functor.uliftCoeff`, the pairing for external products of raised Hodge classes.
 
 ## Main results
 
@@ -58,9 +61,21 @@ product is `k`-bilinear and compatible with pull-backs and with the scalings `s_
 
 public section
 
-universe t u
+universe t s u
 
 open CategoryTheory Abelian TauCeti.Abelian TauCeti.CommAlgCat TensorProduct
+
+namespace TauCeti.CommAlgCat.HodgePair
+
+/-- The wedge product of the raised exterior forms on Hodge pairs. -/
+noncomputable abbrev raisedExteriorMulPairing {k : Type u} [CommRing k] :
+    ((objectwiseTensor _).obj ((Functor.uliftCoeff.{s, u} (HodgePair.{u} k)).obj
+      exteriorAddCommGrp)).obj ((Functor.uliftCoeff.{s, u} _).obj exteriorAddCommGrp) ⟶
+        (Functor.uliftCoeff.{s, u} _).obj exteriorAddCommGrp :=
+  (Functor.uliftCoeffTensorIso.{s} exteriorAddCommGrp exteriorAddCommGrp).inv ≫
+    (Functor.uliftCoeff.{s, u} _).map exteriorMulPairing
+
+end TauCeti.CommAlgCat.HodgePair
 
 namespace CategoryTheory.Functor
 

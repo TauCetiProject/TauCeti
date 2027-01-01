@@ -220,27 +220,26 @@ theorem closedBallHemisphereMap_apply_of_norm_eq_one {x : closedBall (0 : F) 1}
   rw [coe_closedBallHemisphereMap_apply, hx]
   norm_num [smul_smul]
 
-theorem continuous_closedBallHemisphereMap : Continuous (ι.closedBallHemisphereMap v hv) :=
-  (continuous_stereoInvFun _).comp <| Continuous.subtype_mk
-    (continuous_const.smul (ι.continuous.comp continuous_subtypeVal)) _
+/-- The hemisphere map is inverse stereographic projection from `v` after `x ↦ 2 ι x`, viewed as a
+map into `vᗮ`. -/
+private theorem closedBallHemisphereMap_eq_comp :
+    ι.closedBallHemisphereMap v hv = (stereographic (norm_eq_of_mem_sphere v)).symm ∘
+      Set.codRestrict
+        (fun x : closedBall (0 : F) 1 ↦ Homeomorph.smulOfNeZero (2 : ℝ) two_ne_zero (ι x))
+        ((ℝ ∙ (v : E))ᗮ : Set E) (fun x ↦ two_smul_mem_orthogonal ι hv x) :=
+  -- By definition the inverse of `stereographic` is `stereoInvFun`, and the homeomorphism
+  -- `smulOfNeZero 2` is scalar multiplication by `2`.
+  (rfl)
 
-theorem closedBallHemisphereMap_injective : Injective (ι.closedBallHemisphereMap v hv) := by
-  intro x y h
-  have h' := congrArg Subtype.val
-    (((stereo_right_inv (norm_eq_of_mem_sphere v) _).symm.trans
-      (congrArg (stereoToFun (v : E)) (congrArg Subtype.val h))).trans
-      (stereo_right_inv (norm_eq_of_mem_sphere v) _))
-  exact Subtype.ext (ι.injective (smul_right_injective E two_ne_zero h'))
-
-/-- The hemisphere map is a topological embedding: it is a continuous injection of the compact
-closed ball into the Hausdorff sphere. -/
-theorem isEmbedding_closedBallHemisphereMap [FiniteDimensional ℝ F] :
-    Topology.IsEmbedding (ι.closedBallHemisphereMap v hv) :=
-  have : CompactSpace (closedBall (0 : F) 1) :=
-    isCompact_iff_compactSpace.1 (isCompact_closedBall _ _)
-  ((ι.continuous_closedBallHemisphereMap hv).isClosedEmbedding
-    (ι.closedBallHemisphereMap_injective hv)).isEmbedding
-
+/-- The hemisphere map is a topological embedding: it is the embedding `x ↦ 2 ι x` of the closed
+ball followed by inverse stereographic projection, an open embedding. -/
+theorem isEmbedding_closedBallHemisphereMap :
+    Topology.IsEmbedding (ι.closedBallHemisphereMap v hv) := by
+  rw [ι.closedBallHemisphereMap_eq_comp hv]
+  exact (isOpenEmbedding_stereographic_symm (norm_eq_of_mem_sphere v)).isEmbedding.comp <|
+    ((Homeomorph.smulOfNeZero (2 : ℝ) two_ne_zero).isEmbedding.comp
+      (ι.isometry.isEmbedding.comp .subtypeVal)).codRestrict _
+        fun x ↦ two_smul_mem_orthogonal ι hv x
 
 /-! ### The hemisphere map is an immersion -/
 
@@ -341,9 +340,6 @@ theorem isImmersion_closedBallHemisphereMap {k : ℕ∞ω} :
 boundary, into the unit sphere of `E`, at every order of differentiability. -/
 theorem isSmoothEmbedding_closedBallHemisphereMap {k : ℕ∞ω} :
     IsSmoothEmbedding (𝓡∂ m) (𝓡 n) k (ι.closedBallHemisphereMap v hv) :=
-  have : FiniteDimensional ℝ F := Module.finite_of_finrank_pos <| by
-    rw [Fact.out (p := finrank ℝ F = m)]
-    exact Nat.pos_of_neZero m
   ⟨ι.isImmersion_closedBallHemisphereMap hv, ι.isEmbedding_closedBallHemisphereMap hv⟩
 
 end Immersion

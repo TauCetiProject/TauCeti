@@ -14,9 +14,11 @@ public import Mathlib.Topology.ContinuousMap.Compact
 public import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
 import TauCeti.Analysis.Calculus.ContDiff.DifferentialEquation
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.Topology.ContinuousMap.Ascoli
 import TauCeti.Topology.Order.ProjIcc
@@ -40,6 +42,10 @@ used to identify weak derivatives on an interval with ordinary primitives.
 * `TauCeti.intervalIntegral.continuousOn_primitive_interval_of_integrableOn_Ioo`: if `f` is
   integrable on the open interval `(a, b)`, its primitive based at a point of `[a, b]` is
   continuous on the closed interval `[a, b]`.
+* `TauCeti.intervalIntegral.tendsto_integral_right_nhds_zero`: for a measure without mass at `a`,
+  the integral of any function over `a..b` tends to `0` as `b → a`. No integrability is needed: if
+  `f` is not integrable over any interval on one side of `a`, then the integrals over these
+  intervals are `0` by convention.
 * `TauCeti.intervalIntegral.continuousOn_setIntegral_Ioo_add`: for a measure without atoms and
   `g` integrable on `(s, t)`, the window integral `a ↦ ∫ u in Ioo a (a + α), g u ∂μ` is
   continuous on `[s, t - α]`.
@@ -77,6 +83,12 @@ used to identify weak derivatives on an interval with ordinary primitives.
   `TauCeti.intervalIntegral.eLpNorm_primitive_le_mul_eLpNorm`: on a bounded interval `(a, b)`,
   the primitive based at a point of `[a, b]` is bounded by the `L¹(a, b)` norm of `f`, so its
   `Lᵖ(a, b)` norm is at most `(b - a) ^ (1 / p) ‖f‖₁`, and hence at most `(b - a) ‖f‖_p`.
+* `TauCeti.intervalIntegral.tendsto_primitive_of_ae_tendsto`: along a countably generated
+  filter, a.e. convergence gives pointwise convergence of primitives under eventual a.e.
+  strong measurability and a common a.e. bound.
+* `TauCeti.intervalIntegral.tendsto_eLpNorm_primitive_comp`: under the same hypotheses with
+  limit `0`, for `p < ∞` and `f ∈ Lᵖ`, the primitives based at zero composed with `f`,
+  `x ↦ ∫₀^{f x} gₙ`, tend to `0` in `Lᵖ`.
 * `TauCeti.intervalIntegral.continuous_of_forall_eq_add_integral`,
   `TauCeti.intervalIntegral.norm_le_of_forall_eq_add_integral` and
   `TauCeti.intervalIntegral.isCompact_closure_range_of_forall_eq_add_integral`: a family of
@@ -169,6 +181,35 @@ theorem continuousOn_primitive_interval_of_integrableOn_Ioo {μ : Measure ℝ}
   have hab : a ≤ b := ht₀.1.trans ht₀.2
   simpa [uIcc_of_le hab] using _root_.intervalIntegral.continuousOn_primitive_interval'
     ((intervalIntegrable_iff_integrableOn_Ioo_of_le hab).2 hf) (uIcc_of_le hab ▸ ht₀)
+
+/-- For every function `f`, integrable or not, the integral of `f` over `a..b` tends to `0` as `b`
+tends to `a`, provided the measure has no mass at `a`. -/
+theorem tendsto_integral_right_nhds_zero {μ : Measure ℝ} (f : ℝ → E) (ha : μ {a} = 0) :
+    Tendsto (fun b ↦ ∫ x in a..b, f x ∂μ) (𝓝 a) (𝓝 0) := by
+  have key {s : Set ℝ} {b₁ b₂ : ℝ} (hs : 𝓝[s] a ≤ 𝓝[Icc b₁ b₂] a)
+      (h : IntervalIntegrable f μ (min a b₁) (max a b₂)) :
+      Tendsto (fun b ↦ ∫ x in a..b, f x ∂μ) (𝓝[s] a) (𝓝 0) := by
+    simpa using (_root_.intervalIntegral.continuousWithinAt_primitive ha h).tendsto.mono_left hs
+  rw [← nhdsLE_sup_nhdsGE a, tendsto_sup]
+  constructor
+  · by_cases h : ∃ b < a, IntervalIntegrable f μ a b
+    · obtain ⟨b, hb, h⟩ := h
+      exact key (nhdsWithin_le_of_mem (Icc_mem_nhdsLE hb))
+        (by simpa [min_eq_right hb.le] using h.symm)
+    · push Not at h
+      refine tendsto_const_nhds.congr' (eventually_mem_nhdsWithin.mono fun b hb ↦ ?_)
+      rcases (mem_Iic.1 hb).eq_or_lt with rfl | hb
+      · simp
+      · exact (_root_.intervalIntegral.integral_undef (h b hb)).symm
+  · by_cases h : ∃ b > a, IntervalIntegrable f μ a b
+    · obtain ⟨b, hb, h⟩ := h
+      exact key (nhdsWithin_le_of_mem (Icc_mem_nhdsGE hb))
+        (by simpa [max_eq_right (le_of_lt hb)] using h)
+    · push Not at h
+      refine tendsto_const_nhds.congr' (eventually_mem_nhdsWithin.mono fun b hb ↦ ?_)
+      rcases (mem_Ici.1 hb).eq_or_lt with rfl | hb
+      · simp
+      · exact (_root_.intervalIntegral.integral_undef (h b hb)).symm
 
 /-- The integral of a function integrable on `(s, t)` over the window `(a, a + α)` is continuous
 in the starting point `a ∈ [s, t - α]`, for a measure without atoms. -/
@@ -381,6 +422,52 @@ theorem eLpNorm_primitive_le_mul_eLpNorm {p : ENNReal} (hp : 1 ≤ p) {t₀ : �
           simp
         rw [← hpow]
         ring
+
+/-! ### Convergence of primitives -/
+
+/-- **Pointwise convergence of primitives.** Let `l` be a countably generated filter.
+Suppose that eventually along `l`, `gₙ` is a.e. strongly measurable and bounded almost
+everywhere by a common constant `C`.
+If `gₙ → g₀` Lebesgue-almost everywhere along `l`, then
+`∫ₐᵗ gₙ → ∫ₐᵗ g₀` for all `a` and `t`. -/
+theorem tendsto_primitive_of_ae_tendsto {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated]
+    {g : ι → ℝ → E} {g₀ : ℝ → E}
+    (hg : ∀ᶠ n in l, AEStronglyMeasurable (g n)) {C : ℝ} (hC : ∀ᶠ n in l, ∀ᵐ x, ‖g n x‖ ≤ C)
+    (hlim : ∀ᵐ x, Tendsto (fun n ↦ g n x) l (𝓝 (g₀ x))) (a t : ℝ) :
+    Tendsto (fun n ↦ ∫ s in a..t, g n s) l (𝓝 (∫ s in a..t, g₀ s)) :=
+  _root_.intervalIntegral.tendsto_integral_filter_of_dominated_convergence (fun _ ↦ C)
+    (hg.mono fun _ hn ↦ hn.restrict) (hC.mono fun _ hn ↦ hn.mono fun _ hx _ ↦ hx)
+    intervalIntegrable_const (hlim.mono fun _ hx _ ↦ hx)
+
+/-- **Primitives composed with an `Lᵖ` function.** Let `l` be a countably generated filter.
+For `p < ∞` and `f ∈ Lᵖ`, suppose that eventually along `l`, `gₙ` is a.e. strongly measurable and
+bounded almost everywhere by a common constant `C`. If `gₙ → 0` Lebesgue-almost everywhere
+along `l`, then the compositions `x ↦ ∫₀^{f x} gₙ` tend to `0` in `Lᵖ`. -/
+theorem tendsto_eLpNorm_primitive_comp {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
+    {p : ENNReal} (hp : p ≠ ⊤) {f : Ω → ℝ} (hf : MemLp f p P)
+    {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated] {g : ι → ℝ → E}
+    (hg : ∀ᶠ n in l, AEStronglyMeasurable (g n)) {C : ℝ} (hC : ∀ᶠ n in l, ∀ᵐ x, ‖g n x‖ ≤ C)
+    (hlim : ∀ᵐ x, Tendsto (fun n ↦ g n x) l (𝓝 0)) :
+    Tendsto (fun n ↦ eLpNorm (fun x ↦ ∫ s in 0..f x, g n s) p P) l (𝓝 0) := by
+  have hψ : ∀ᶠ n in l, Continuous fun t ↦ ∫ s in 0..t, g n s :=
+    (hg.and hC).mono fun _ hn ↦
+      _root_.intervalIntegral.continuous_primitive
+        (fun _ _ ↦ intervalIntegrable_const.mono_fun' hn.1.restrict (ae_restrict_of_ae hn.2)) 0
+  have h := tendsto_eLpNorm_sub_of_ae_tendsto (g := 0) hp
+    (hψ.mono fun _ hn ↦ hn.comp_aestronglyMeasurable hf.aestronglyMeasurable) hf
+    (C := C.toNNReal)
+    (hC.mono fun n hn ↦ .of_forall fun x ↦ ?_)
+    (.of_forall fun x ↦ by
+      simpa using tendsto_primitive_of_ae_tendsto (g₀ := 0) hg hC hlim 0 (f x))
+  · simpa using h
+  · -- `‖∫₀^{f x} gₙ‖ ≤ C |f x|`
+    obtain ⟨y, hy⟩ := hn.exists
+    have hC0 : 0 ≤ C := (norm_nonneg _).trans hy
+    have h := _root_.intervalIntegral.norm_integral_le_of_norm_le_const_ae (a := 0) (b := f x)
+      (hn.mono fun _ hx _ ↦ hx)
+    rw [Pi.zero_apply, sub_zero, ← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_coe_nnreal,
+      Real.coe_toNNReal _ hC0, ← ENNReal.ofReal_mul hC0]
+    exact ENNReal.ofReal_le_ofReal (by simpa [mul_comm] using h)
 
 /-! ### Families of primitives -/
 

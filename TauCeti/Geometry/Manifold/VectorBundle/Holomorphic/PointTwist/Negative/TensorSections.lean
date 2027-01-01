@@ -73,7 +73,7 @@ private theorem negDivisorTwist_chart (x : X) (l : List X) :
       signedPointTwistCore_indexAt] at hzL ⊢
     refine ⟨⟨hzE, hzL.2⟩, fun v c ↦ ?_⟩
     rw [signedPointTwistCore_trivializationAt_smul hzE,
-      VectorBundleCore.negPointTwistCore_chart _ hzL.1,
+      VectorBundleCore.signedPointTwistCore_chart _ hzL.1,
       divisorCore_nil_trivializationAt_snd, smul_eq_mul]
   | cons y l ih =>
     simp only [List.cons_append, List.map_cons, divisorCore_cons, iteratedNegPointTwistCore_cons,
@@ -83,8 +83,8 @@ private theorem negDivisorTwist_chart (x : X) (l : List X) :
       signedPointTwistCore_indexAt] at hzL ⊢
     obtain ⟨hzT, h⟩ := ih hzE hzL.1
     refine ⟨⟨hzT, hzL.2⟩, fun v c ↦ ?_⟩
-    rw [VectorBundleCore.negPointTwistCore_chart _ hzT,
-      VectorBundleCore.negPointTwistCore_chart _ hzL.1, h]
+    rw [VectorBundleCore.signedPointTwistCore_chart _ hzT,
+      VectorBundleCore.signedPointTwistCore_chart _ hzL.1, h]
     exact smul_smul _ _ _
 
 variable (F E) in

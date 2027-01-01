@@ -39,13 +39,15 @@ the fractions `t/s` form a power-bounded set in `Aₛ`, since they lie in the bo
   power-bounded set extends to `Aₛ` in exactly one continuous way.
 * `existsUnique_continuous_ringHom_locTopology`: its form for a finite numerator set, with each
   fraction sent to a power-bounded element.
+* `isInducing_locTopology_of_preimage_subset`: a criterion, for a Tate ring `A`, for the topology on
+  `Aₛ` to be induced along a ring homomorphism `Aₛ → B`.
 
 ## Provenance
 
-The declarations here other than `locTopology_congr_pairOfDefinition` and the two
-`…_of_isBounded_submonoidClosure` forms for an arbitrary numerator set are relocated from the
-AINTLIB port recorded in `LocalizationTopology.Basic`; see that module's Provenance section for
-the source file and commit.
+The declarations here other than `locTopology_congr_pairOfDefinition`,
+`isInducing_locTopology_of_preimage_subset` and the two `…_of_isBounded_submonoidClosure` forms
+for an arbitrary numerator set are relocated from the AINTLIB port recorded in
+`LocalizationTopology.Basic`; see that module's Provenance section for the source file and commit.
 
 ## References
 
@@ -355,6 +357,36 @@ theorem existsUnique_continuous_ringHom_locTopology {B : Type*} [CommRing B] [To
     ∃! f : S →+* B, Continuous f ∧ f.comp (algebraMap A S) = φ :=
   existsUnique_continuous_ringHom_locTopology_of_isBounded_submonoidClosure P T s S hden hφ hs
     (isBounded_submonoidClosure (T.finite_toSet.image _) fun _ ⟨t, ht, h⟩ ↦ h ▸ hpow t ht)
+
+/-! ### Recognising the localisation topology -/
+
+/-- **The localisation topology is induced from `B`** along a ring homomorphism `f : Aₛ → B`, for a
+Tate ring `A`, if the restriction of `f` to `A` is continuous, each fraction `t/s` is sent to a
+power-bounded element, and some neighbourhood of `0` in `B` has its preimage inside the ring of
+definition `D = A₀[T/s]`. -/
+theorem isInducing_locTopology_of_preimage_subset {B : Type*} [Ring B] [TopologicalSpace B]
+    [NonarchimedeanRing B] [IsTopologicalRing A] [IsTateRing A] (P : PairOfDefinition A)
+    (T : Finset A) (s : A) (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away s S]
+    (hden : HasDenominatorPower P T s S) (f : S →+* B)
+    (hf : Continuous (f.comp (algebraMap A S))) (hpow : ∀ t ∈ T, IsPowerBounded (f (divBy t s)))
+    {U : Set B} (hU : U ∈ 𝓝 0) (hUD : f ⁻¹' U ⊆ locSubring P T s S) :
+    @IsInducing _ _ (locTopology P T s S hden) _ f := by
+  let _ := locTopology P T s S hden
+  have _ := isTopologicalRing_locTopology P T s S hden
+  have hfc := continuous_of_continuous_algebraMap_of_isPowerBounded P T s S hden f hf hpow
+  refine IsTopologicalAddGroup.isInducing_iff_nhds_zero.mpr
+    (le_antisymm (map_zero f ▸ hfc.tendsto 0).le_comap fun V hV ↦ ?_)
+  -- As `D` is bounded, `V` contains `ϖ ^ n D` for a pseudouniformizer `ϖ` of `A` and some `n`.
+  obtain ⟨ϖ, hϖ⟩ := IsTateRing.exists_isPseudoUniformizer (A := A)
+  obtain ⟨V', hV', hV'V⟩ := isBounded_iff.mp (isBounded_locSubring P T s S hden) V hV
+  obtain ⟨n, hn⟩ := (hϖ.isTopologicallyNilpotent.map
+    (continuous_algebraMap_locTopology P T s S hden)).exists_pow_mem_of_mem_nhds hV'
+  -- This contains the preimage of `ϖ ^ n U`, which is a neighbourhood of `0`.
+  obtain ⟨w, hw⟩ := ((hϖ.isUnit.map (algebraMap A S)).pow n).exists_right_inv
+  refine ⟨(f w * ·) ⁻¹' U, (continuous_const_mul (f w)).continuousAt.preimage_mem_nhds
+    (by simpa using hU), fun x hx ↦ hV'V ?_⟩
+  rw [← one_mul x, ← hw, mul_assoc]
+  exact Set.mul_mem_mul hn (hUD (by simpa using hx))
 
 end PairOfDefinition
 

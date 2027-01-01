@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Noetherian.Defs
 import Mathlib.AlgebraicGeometry.ProjectiveSpectrum.Basic
 import Mathlib.RingTheory.Polynomial.Basic
 import TauCeti.RingTheory.MvPolynomial.HomogeneousLocalization
+import TauCeti.RingTheory.MvPolynomial.Ideal.IrrelevantSaturated
 
 /-!
 # Projective equations in a single degree
@@ -62,21 +63,18 @@ theorem exists_forall_le_iff_homogeneous_mem (I : Ideal (MvPolynomial σ R))
   refine ⟨Finset.univ.sup fun f : s ↦ d f f.property, fun n hn x ↦ ⟨?_, ?_⟩⟩
   · exact fun h f hf _ ↦ h hf
   · intro h
-    rw [hS, hspan, Ideal.span_le]
-    intro f hf
-    have hdn : d f hf ≤ n :=
-      (Finset.le_sup (f := fun g : s ↦ d g g.property) (Finset.mem_univ ⟨f, hf⟩)).trans hn
     obtain ⟨i, hi⟩ := TopologicalSpace.Opens.mem_iSup.mp
       ((AlgebraicGeometry.Proj.iSup_basicOpen_eq_top (homogeneousSubmodule σ R) X
         (irrelevant_eq_span_X σ R).le).ge (TopologicalSpace.Opens.mem_top x))
-    have hfI : f ∈ I := by
-      rw [hS, hspan]
-      exact Ideal.subset_span hf
-    have hmul := h (X i ^ (n - d f hf) * f) (I.mul_mem_left _ hfI)
-      (by simpa only [one_mul, Nat.sub_add_cancel hdn] using
-        (isHomogeneous_X R i).pow (n - d f hf) |>.mul (hd f hf))
-    exact (x.isPrime.mem_or_mem hmul).resolve_left fun hp ↦
-      hi (x.isPrime.mem_of_pow_mem _ hp)
+    refine le_of_forall_isHomogeneous_mem ?_
+      (isIrrelevantSaturated_of_X_mul_mem i fun _ hp ↦
+        (x.isPrime.mem_or_mem hp).resolve_left hi) hn h
+    refine le_antisymm ?_ (span_le.mpr fun _ hp ↦ hp.1)
+    conv_lhs => rw [hS, hspan]
+    refine span_le.mpr fun f hf ↦ subset_span ⟨?_, d f hf, ?_, hd f hf⟩
+    · rw [hS, hspan]
+      exact subset_span hf
+    · exact Finset.le_sup (f := fun g : s ↦ d g g.property) (Finset.mem_univ ⟨f, hf⟩)
 
 /-- In all sufficiently large degrees, the forms of that degree in a finitely generated
 homogeneous ideal cut out exactly its projective zero locus. No radicality or saturation

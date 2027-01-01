@@ -83,7 +83,6 @@ theorem exists_ne_zero_int_vec_abs_le_of_prod_lt (u : ι → κ → K) {U : κ �
     ∃ ξ : ι → ℤ, ξ ≠ 0 ∧ (∀ i, |ξ i| ≤ (X : ℤ)) ∧
       ∀ j, |∑ i, u i j * ξ i| ≤ U j * X / ℓ j := by
   classical
-  have hU0 (j : κ) : 0 ≤ U j := (Finset.sum_nonneg fun i _ ↦ abs_nonneg _).trans (hU j)
   -- Shifting `∑ i, u i j * x i` by `∑ i, (u i j)⁻ * X` maps `[0, X]^ι` into `∏ j, [0, U j * X]`.
   let s : (ι → ℤ) → κ → K := fun x j ↦ ∑ i, (u i j * (x i : K) + (u i j)⁻ * (X : K))
   let T : Finset (ι → ℤ) := Finset.Icc 0 fun _ ↦ (X : ℤ)
@@ -121,9 +120,8 @@ theorem exists_ne_zero_int_vec_abs_le_of_prod_lt (u : ι → κ → K) {U : κ �
     have := hx.1 i; have := hx.2 i; have := hy.1 i; have := hy.2 i
     rw [Pi.sub_apply]
     exact abs_le.2 ⟨by omega, by omega⟩
-  · have hW : 0 ≤ U j * X := mul_nonneg (hU0 j) (Nat.cast_nonneg X)
-    have hcell_x := mem_Icc_min_sub_one_natFloor_div hW (hℓ j) (hs hx j)
-    have hcell_y := mem_Icc_min_sub_one_natFloor_div hW (hℓ j) (hs hy j)
+  · have hcell_x := mem_Icc_min_sub_one_natFloor_div (hℓ j) (hs hx j)
+    have hcell_y := mem_Icc_min_sub_one_natFloor_div (hℓ j) (hs hy j)
     have hfj : min (ℓ j - 1) ⌊s x j / (U j * X / ℓ j)⌋₊ =
         min (ℓ j - 1) ⌊s y j / (U j * X / ℓ j)⌋₊ := congrFun hxy j
     rw [hfj] at hcell_x

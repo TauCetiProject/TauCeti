@@ -62,6 +62,9 @@ The definitions `TauCeti.hardFeasible`, `TauCeti.IsHardMarginSolution`,
   becomes feasible once divided by `c`.
 * `TauCeti.IsHardMarginSolution.norm_fst_sub_fst_sq_le`: a feasible pair `q` and a solution `p`
   satisfy `‖q.1 - p.1‖ ^ 2 ≤ 2 * (‖q.1‖ ^ 2 - ‖p.1‖ ^ 2)`.
+* `TauCeti.mk_zero_mem_hardFeasible_iff_one_le_margin`: a pair `(w, 0)` is feasible exactly when
+  `w` has margin at least `1` on the family `i ↦ y i • x i`, which reduces the homogeneous
+  problem to `TauCeti.isMinOn_norm_setOf_one_le_margin_iff`.
 * `TauCeti.IsHardMarginSolution.fst_eq`: for arbitrary real labels, all solutions have the same
   weight vector.
 * `TauCeti.IsHardMarginSolution.unique`: for arbitrary real labels, a solution with a nonzero
@@ -80,6 +83,11 @@ The definitions `TauCeti.hardFeasible`, `TauCeti.IsHardMarginSolution`,
 * `TauCeti.IsHardMarginSolution.exists_mem_marginSet`: each class has a point on its margin.
 * `TauCeti.IsHardMarginSolution.affineMargin_eq_iff`: among the pairs with `‖w‖ ≤ 1`, the affine
   margin is `δ / 2` exactly at the solution divided by its weight norm.
+* `TauCeti.IsHardMarginSolution.comp`: for arbitrary real labels, a solution of a sample solves
+  every subsample containing its margin points.
+* `TauCeti.IsHardMarginSolution.mul_inner_add_pos_of_comp`: for arbitrary real labels, every
+  solution of a nonempty subsample containing the margin points of a solution classifies the whole
+  sample correctly.
 -/
 
 public section
@@ -114,6 +122,14 @@ theorem convex_hardFeasible (x : ι → E) (y : ι → ℝ) : Convex ℝ (hardFe
 theorem mem_hardFeasible_iff_one_le_affineMargin [Fintype ι] [Nonempty ι] :
     p ∈ hardFeasible x y ↔ 1 ≤ affineMargin x y p.1 p.2 := by
   rw [le_affineMargin_iff, mem_hardFeasible]
+
+/-- **The homogeneous hard-margin constraints.** A pair `(w, 0)` with zero offset is feasible
+exactly when the direction `w` has margin at least `1` on the family `i ↦ y i • x i`. So the
+homogeneous problem, minimizing `‖w‖` subject to `1 ≤ y i * ⟪w, x i⟫`, is the problem of
+`TauCeti.isMinOn_norm_setOf_one_le_margin_iff` for that family. -/
+theorem mk_zero_mem_hardFeasible_iff_one_le_margin [Fintype ι] [Nonempty ι] {w : E} :
+    (w, 0) ∈ hardFeasible x y ↔ 1 ≤ margin (fun i => y i • x i) w := by
+  simp [real_inner_smul_right]
 
 /-- A feasible pair has a nonzero weight vector as soon as some label is nonpositive and some
 label is nonnegative: with `w = 0` the constraints read `1 ≤ y i * b`. -/
@@ -444,6 +460,62 @@ theorem IsHardMarginSolution.affineMargin_eq_iff [Nonempty ι] (h : IsHardMargin
   · rintro ⟨rfl, rfl⟩
     rw [affineMargin_smul_of_nonneg x y _ _ (inv_nonneg.2 (norm_nonneg _)),
       h.affineMargin_eq_one hy hpos hneg, mul_one, hinv]
+
+/-! ### Subsamples -/
+
+variable {κ : Type*} {f : κ → ι}
+
+/-- **Removing points off the margin.** A hard-margin solution of a sample is a hard-margin
+solution of every subsample containing its margin points, for arbitrary real labels. The subsample
+is a family `f : κ → ι` of indices, possibly with repetitions. -/
+theorem IsHardMarginSolution.comp (h : IsHardMarginSolution x y p)
+    (hf : ∀ i ∈ marginSet x y p, i ∈ range f) : IsHardMarginSolution (x ∘ f) (y ∘ f) p := by
+  classical
+  -- The feasible set depends only on the set of indices, so one may assume that they are distinct.
+  have hrange : hardFeasible (x ∘ f) (y ∘ f) =
+      hardFeasible (fun i : range f => x i) fun i : range f => y i := by
+    ext q
+    simp
+  rw [isHardMarginSolution_iff, hrange, ← isHardMarginSolution_iff]
+  -- A multiplier vector vanishes off the margin, so its restriction is again one.
+  obtain ⟨α, hα⟩ := h.exists_isMarginMultiplier
+  obtain ⟨hα0, hαm, hαy, hw⟩ := isMarginMultiplier_iff.1 hα
+  have hoff : ∀ i ∉ range ((↑) : range f → ι), α i = 0 := fun i hi =>
+    by_contra fun h0 => hi (by simpa using hf i (hαm i h0))
+  refine IsMarginMultiplier.isHardMarginSolution (α := fun i => α i)
+    (isMarginMultiplier_iff.2 ⟨fun i => hα0 i, fun i hi => ?_, ?_, ?_⟩)
+    (TauCeti.mem_hardFeasible.2 fun i => TauCeti.mem_hardFeasible.1 h.mem_hardFeasible i)
+  · simpa using hαm i hi
+  · rw [← hαy]
+    exact Fintype.sum_of_injective _ Subtype.val_injective _ _
+      (fun i hi => by rw [hoff i hi, zero_mul]) fun _ => rfl
+  · rw [hw]
+    exact (Fintype.sum_of_injective _ Subtype.val_injective _ _
+      (fun i hi => by rw [hoff i hi, zero_mul, zero_smul]) fun _ => rfl).symm
+
+/-- **A subsample containing the margin classifies the whole sample correctly.** Let `p` be a
+hard-margin solution of a sample and `q` one of a nonempty subsample containing the margin points
+of `p`. Then `q` classifies every point of the sample correctly, for arbitrary real labels. When
+`p.1 ≠ 0` this is because `q = p`; when `p.1 = 0` all labels have the same sign, and it is that of
+the offset of `q`. -/
+theorem IsHardMarginSolution.mul_inner_add_pos_of_comp [Finite κ] [Nonempty κ]
+    (hp : IsHardMarginSolution x y p) (hf : ∀ i ∈ marginSet x y p, i ∈ range f)
+    (hq : IsHardMarginSolution (x ∘ f) (y ∘ f) q) (i : ι) : 0 < y i * (⟪q.1, x i⟫ + q.2) := by
+  have hpi := TauCeti.mem_hardFeasible.1 hp.mem_hardFeasible
+  have hsub := hp.comp hf
+  rcases eq_or_ne p.1 0 with hw | hw
+  · obtain ⟨k⟩ := ‹Nonempty κ›
+    have hqk := TauCeti.mem_hardFeasible.1 hq.mem_hardFeasible k
+    have hpk := hpi (f k)
+    have hi := hpi i
+    simp only [← hsub.fst_eq hq, hw, inner_zero_left, zero_add, Function.comp_apply]
+      at hqk hpk hi ⊢
+    have hprod : 0 < y i * q.2 * (y (f k) * p.2) ^ 2 := by
+      have : 0 < y i * p.2 * (y (f k) * q.2) * (y (f k) * p.2) := by positivity
+      linarith
+    exact pos_of_mul_pos_left hprod (sq_nonneg _)
+  · rw [← hsub.unique hq hw]
+    exact zero_lt_one.trans_le (hpi i)
 
 end Fintype
 

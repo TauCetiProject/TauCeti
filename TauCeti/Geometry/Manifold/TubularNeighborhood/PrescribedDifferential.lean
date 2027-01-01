@@ -221,8 +221,9 @@ private theorem transportedNormalExp_eq :
   rw [ContinuousLinearMap.comp_apply, transportedNormalExp]
 
 omit [FiniteDimensional ℝ E] [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
-  [IsManifold I ∞ Q] [IsManifold J ∞ M]
+  [IsManifold I ∞ Q] [IsManifold J ∞ M] [K.Boundaryless]
   [IsContMDiffRiemannianBundle J ∞ V (fun y : M ↦ TangentSpace J y)] in
+omit [T2Space N] in
 /-- The transported normal exponential sends the zero section to `g`. -/
 private theorem transportedNormalExp_zeroSection (q : Q) :
     transportedNormalExp i hn A (zeroSection P (fun q ↦ i.isImmersion.NormalSpace q hn) q) =
@@ -505,7 +506,7 @@ variable [RiemannianBundle (fun y : N ↦ TangentSpace K y)]
   [ContMDiffConstSMul K ∞ Γ N]
 
 omit [FiniteDimensional ℝ E] [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
-  [IsManifold I ∞ Q] [IsManifold J ∞ M] in
+  [IsManifold I ∞ Q] [IsManifold J ∞ M] [K.Boundaryless] in
 /-- If `Γ` acts by isometries of `M` and `N`, the maps `i` and `g` are equivariant, and `A`
 intertwines the differentials of the action, then the transported normal exponential intertwines
 the action on the normal bundle of `i`, by the maps of the squares `(a • ·) ∘ i = i ∘ (a • ·)`,

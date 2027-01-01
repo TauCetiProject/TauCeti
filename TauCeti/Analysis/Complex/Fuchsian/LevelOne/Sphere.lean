@@ -28,6 +28,11 @@ from the coarse quotient onto `ℂ` (`jQuotient_bijective`), so the modular inva
 surjective (`TauCeti.ModularForm.j_surjective`). As the restriction of a map of compact Hausdorff
 spaces to the preimage of `ℂ`, this bijection is moreover proper (`isProperMap_jQuotient`).
 
+Being injective, `jQuotient` is unramified (`localMultiplicity_jQuotient`). So the ramification
+index of `j : ℍ → ℂ` at a point is the order of its stabilizer (`localMultiplicity_j`); it is the
+same at all points of a fibre (`localMultiplicity_j_eq_of_j_eq`), and is `1` off the fibres over
+`0` and `1728` (`localMultiplicity_j_eq_one`).
+
 ## References
 
 * Fred Diamond and Jerry Shurman, *A First Course in Modular Forms*, §§2.4–2.5.
@@ -205,6 +210,41 @@ theorem jBiholomorph_I :
 theorem jQuotient_injective : Function.Injective jQuotient := fun p q h ↦ by
   have : jBiholomorph (ofQuotient p) = jBiholomorph (ofQuotient q) := by simp [h]
   exact ofQuotient.inj (jBiholomorph.injective this)
+
+/-- The modular invariant on the coarse level-one quotient is unramified. -/
+@[simp]
+theorem localMultiplicity_jQuotient (p : orbitRel.Quotient psl2zToPSL2R.range ℍ) :
+    localMultiplicity jQuotient p = 1 :=
+  (localMultiplicity_eq_one_iff (.of_forall fun q ↦ mdifferentiable_jQuotient q)).mpr
+    ⟨univ, univ_mem, jQuotient_injective.injOn⟩
+
+/-- **The ramification index of `j`** at `z` is the order of the stabilizer of `z` in the effective
+level-one group: `3` on the orbit of `ρ`, `2` on the orbit of `i`, and `1` elsewhere. -/
+theorem localMultiplicity_j (z : ℍ) :
+    localMultiplicity j z = Nat.card (stabilizer psl2zToPSL2R.range z) := by
+  rw [localMultiplicity_j_eq_card_stabilizer_mul_localMultiplicity_jQuotient,
+    localMultiplicity_jQuotient, mul_one]
+
+/-- The ramification index of `j` is nonzero: `j` is not constant near any point. -/
+theorem localMultiplicity_j_ne_zero (z : ℍ) : localMultiplicity j z ≠ 0 := by
+  rw [localMultiplicity_j]
+  exact Nat.card_pos.ne'
+
+/-- The modular invariant has the same ramification index at any two points of one fibre. -/
+theorem localMultiplicity_j_eq_of_j_eq {z w : ℍ} (h : j z = j w) :
+    localMultiplicity j z = localMultiplicity j w := by
+  rw [← jQuotient_mk, ← jQuotient_mk] at h
+  rw [localMultiplicity_j, localMultiplicity_j]
+  exact Nat.card_congr (stabilizerEquivStabilizerOfOrbitRel
+    (Quotient.exact (jQuotient_injective h))).toEquiv
+
+/-- The modular invariant is unramified away from its fibres over `0` and `1728`. -/
+theorem localMultiplicity_j_eq_one {z : ℍ} (h₀ : j z ≠ 0) (h₁ : j z ≠ 1728) :
+    localMultiplicity j z = 1 := by
+  rw [localMultiplicity_j, Subgroup.card_eq_one, stabilizer_psl2zToPSL2RRange_eq_bot_iff]
+  refine ⟨fun h ↦ h₁ ?_, fun h ↦ h₀ ?_⟩
+  · rw [← jQuotient_mk, h, jQuotient_mk, j_I]
+  · rw [← jQuotient_mk, h, jQuotient_mk, j_ρ]
 
 /-- The descended modular invariant is a bijection from the coarse level-one quotient onto `ℂ`:
 these are the points of the Riemann sphere other than the image `∞` of the cusp. -/

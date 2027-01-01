@@ -499,12 +499,6 @@ private theorem exists_isCyclicSubgroup_comap_baseChange_of_quasiSeparatedSpace
   obtain ⟨W, w, σ, _, _, _, _, hw, hσ⟩ :=
     exists_isGen_of_isCyclicSubgroup (T := c.pt) (c.π.app i) h
   -- The members over `Dᵢ` are quasi-compact and quasi-separated, and still have limit `S`.
-  have {j k : Over i} (t : j ⟶ k) : IsAffineHom ((Over.forget i ⋙ D).map t) :=
-    inferInstanceAs (IsAffineHom (D.map t.left))
-  have (j : Over i) : CompactSpace ((Over.forget i ⋙ D).obj j) :=
-    QuasiCompact.compactSpace_of_compactSpace (D.map j.hom)
-  have (j : Over i) : QuasiSeparatedSpace ((Over.forget i ⋙ D).obj j) :=
-    quasiSeparatedSpace_of_quasiSeparated (D.map j.hom)
   have hc' : IsLimit (c.whisker (Over.forget i)) :=
     (Functor.Initial.isLimitWhiskerEquiv (Over.forget i) c).symm hc
   -- The covering and the generator spread out to a member, where `V(K)` descends.
