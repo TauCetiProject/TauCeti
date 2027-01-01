@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.AlternatingFaceMapComplex
+public import Mathlib.AlgebraicTopology.SimplexCategory.ToMkOne
 public import Mathlib.Data.Matrix.Basis
 public import Mathlib.LinearAlgebra.TensorPower.Basic
 public import TauCeti.Algebra.Algebra.BimoduleCommutator
@@ -70,6 +71,8 @@ when their difference is the Hochschild boundary of a chain
 * `TauCeti.hochschildChainFace_comp_hochschildChainFace`,
   `TauCeti.hochschildChainDegeneracy_comp_hochschildChainDegeneracy` and the four lemmas
   following the first one, which relate faces to degeneracies: the simplicial identities.
+* `TauCeti.hochschildSimplicial_map_toMk₁_op_tmul_tprod`: the simplicial operators from chains of
+  degree one fill all entries but one with the unit.
 * `TauCeti.hochschildChainComplex_d`: the differential of the chain complex is `b`.
 * `TauCeti.hochschildBoundary_tmul_tprod`: the explicit formula for `b` on pure tensors.
 * `TauCeti.hochschildBoundary_self_tmul_tprod`: the formula for `b` with coefficients in the algebra
@@ -465,6 +468,24 @@ theorem hochschildSimplicial_σ {n : ℕ} (i : Fin (n + 1)) :
     (hochschildPresentation_map k A M (FreeSimplexQuiver.σ i))
 
 variable {k A M} in
+/-- Precomposing a simplicial operator with the degeneracy `σ j` inserts the unit at position `j`
+of the image of a pure tensor. -/
+private theorem hochschildSimplicial_map_σ_comp_op_tmul_tprod {n p : ℕ}
+    {g : SimplexCategory.mk n ⟶ SimplexCategory.mk p} (j : Fin (n + 1)) {m : M} {a : Fin p → A}
+    {b : Fin n → A} {c : Fin (n + 1) → A}
+    (hb : ((hochschildSimplicial k A M).map g.op).hom (m ⊗ₜ tprod k a) = m ⊗ₜ[k] tprod k b)
+    (hc : j.insertNth (α := fun _ ↦ A) 1 b = c) :
+    ((hochschildSimplicial k A M).map (SimplexCategory.σ j ≫ g).op).hom (m ⊗ₜ tprod k a) =
+      m ⊗ₜ[k] tprod k c := by
+  have hσ := hochschildChainDegeneracy_tmul_tprod (k := k) j m b
+  rw [hc] at hσ
+  rw [op_comp, CategoryTheory.Functor.map_comp, ModuleCat.hom_comp]
+  -- not rewrites, since the terms of the simplicial module are the modules of chains only by
+  -- definition
+  refine (LinearMap.comp_apply _ _ _).trans ((congrArg _ hb).trans ?_)
+  exact (congrArg (fun g ↦ g.hom (m ⊗ₜ[k] tprod k b)) (hochschildSimplicial_σ k A M j)).trans hσ
+
+variable {k A M} in
 /-- The iterated degeneracy `C₀(A, M) → C_q(A, M)` fills the new entries with the unit. The morphism
 `f : ⦋q⦌ ⟶ ⦋0⦌` is unique. -/
 theorem hochschildSimplicial_map_op_tmul_tprod_of_zero {q : ℕ}
@@ -475,19 +496,48 @@ theorem hochschildSimplicial_map_op_tmul_tprod_of_zero {q : ℕ}
   | zero =>
     rw [Subsingleton.elim f (𝟙 _), op_id, CategoryTheory.Functor.map_id,
       Subsingleton.elim (fun _ ↦ 1) a, ModuleCat.hom_id]
-    -- not a rewrite, for the reason given in the next case
+    -- not a rewrite, since the terms of the simplicial module are the modules of chains only by
+    -- definition
     exact LinearMap.id_apply _
   | succ q ih =>
-    have hf : f = SimplexCategory.σ 0 ≫ SimplexCategory.const _ _ 0 := Subsingleton.elim _ _
-    have hσ := hochschildChainDegeneracy_tmul_tprod (k := k) (0 : Fin (q + 1)) m fun _ ↦ (1 : A)
-    rw [hf, op_comp, CategoryTheory.Functor.map_comp, ModuleCat.hom_comp]
-    -- not rewrites, since the terms of the simplicial module are the modules of chains only by
-    -- definition
-    refine (LinearMap.comp_apply _ _ _).trans ((congrArg _ (ih _)).trans ?_)
-    refine (congrArg (fun g ↦ g.hom (m ⊗ₜ[k] tprod k fun _ : Fin q ↦ (1 : A)))
-      (hochschildSimplicial_σ k A M (0 : Fin (q + 1)))).trans (hσ.trans ?_)
-    exact congrArg (fun b : Fin (q + 1) → A ↦ m ⊗ₜ[k] tprod k b)
+    rw [Subsingleton.elim f (SimplexCategory.σ 0 ≫ SimplexCategory.const _ _ 0)]
+    exact hochschildSimplicial_map_σ_comp_op_tmul_tprod 0 (ih _)
       (Fin.insertNth_self_removeNth 0 fun _ ↦ 1)
+
+variable {k A M} in
+/-- The operator `C₁(A, M) → C_{q+1}(A, M)` given by the morphism `⦋q + 1⦌ ⟶ ⦋1⦌` whose value is
+`0` on `0, …, i` and `1` on `i + 1, …, q + 1` puts the entry in position `i` and fills the other
+entries with the unit. -/
+theorem hochschildSimplicial_map_toMk₁_op_tmul_tprod {q : ℕ} (i : Fin (q + 1)) (m : M)
+    (a : Fin 1 → A) :
+    ((hochschildSimplicial k A M).map (SimplexCategory.toMk₁ i.succ.castSucc).op).hom
+        (m ⊗ₜ tprod k a) =
+      m ⊗ₜ[k] tprod k (Pi.mulSingle i (a 0) : Fin (q + 1) → A) := by
+  induction q with
+  | zero =>
+    have h : SimplexCategory.toMk₁ i.succ.castSucc = 𝟙 (SimplexCategory.mk 1) := by
+      ext j; fin_cases i; fin_cases j <;> rfl
+    have ha : (Pi.mulSingle i (a 0) : Fin 1 → A) = a := by
+      ext j; fin_cases i; fin_cases j; exact Pi.mulSingle_eq_same _ _
+    rw [h, ha, op_id, CategoryTheory.Functor.map_id, ModuleCat.hom_id]
+    -- not a rewrite, since the terms of the simplicial module are the modules of chains only by
+    -- definition
+    exact LinearMap.id_apply _
+  | succ q ih =>
+    cases i using Fin.cases with
+    | zero =>
+      have h := hochschildSimplicial_map_σ_comp_op_tmul_tprod (Fin.last (q + 1)) (ih 0)
+        (c := Pi.mulSingle 0 (a 0)) <|
+        Fin.insertNth_eq_iff.2 ⟨by simp, by ext j; simp [Fin.removeNth_apply, Pi.mulSingle_apply]⟩
+      rw [SimplexCategory.σ_comp_toMk₁_of_le _ _ (by simp [Fin.le_def]), ← Fin.succ_castSucc,
+        Fin.castSucc_zero] at h
+      exact h
+    | succ i =>
+      have h := hochschildSimplicial_map_σ_comp_op_tmul_tprod 0 (ih i)
+        (c := Pi.mulSingle i.succ (a 0)) <|
+        Fin.insertNth_eq_iff.2 ⟨by simp, by ext j; simp [Fin.removeNth_apply, Pi.mulSingle_apply]⟩
+      rw [SimplexCategory.σ_comp_toMk₁_of_lt _ _ (by simp [Fin.lt_def]), Fin.succ_castSucc] at h
+      exact h
 
 end Simplicial
 
