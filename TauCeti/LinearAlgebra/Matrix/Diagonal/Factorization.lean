@@ -20,6 +20,9 @@ import TauCeti.LinearAlgebra.Matrix.Diagonal
 * `RingHom.semiconjBy_diagonal_of_mul_eq_mul_diagonal`: if `U * Y = W * diagonal d` after an
   injective ring homomorphism `ιB : B →+* FracB`, then `U * Y` semiconjugates any diagonal matrix
   `diagonal p` to `W * diagonal p * W⁻¹`.
+* `Matrix.eq_of_mul_eq_mul_diagonal_of_apply_ne_zero`: over a commutative semiring in
+  which nonzero elements can be cancelled, if `M * P = P * diagonal d` with `P` invertible, `M`
+  block diagonal and the `d i` pairwise distinct, then each column of `P` is supported in one block.
 
 ## Provenance
 
@@ -63,6 +66,35 @@ theorem exists_eq_one_add_mul_sub_of_eq_mul_diagonal_mul {K n : Type*} [Field K]
     rw [hassoc, hs_diag, Matrix.mul_zero, Matrix.zero_mul]
   rw [← hdiag_s, hε, h1, mul_sub, mul_one, h2, sub_zero]
 
+/-- Over a commutative semiring in which nonzero elements can be cancelled, for example a domain or
+`ℕ`, an eigenvector of a block-diagonal matrix, taken from a diagonalization with distinct
+eigenvalues, is supported in one block. -/
+theorem eq_of_mul_eq_mul_diagonal_of_apply_ne_zero {ι R κ : Type*} [Fintype ι]
+    [DecidableEq ι] [CommSemiring R] [IsLeftCancelMulZero R]
+    {M : Matrix ι ι R} {b : ι → κ} (hb : ∀ i j, b i ≠ b j → M i j = 0) {P : GL ι R} {d : ι → R}
+    (hd : Function.Injective d) (hP : M * P = P * diagonal d) {i k j : ι} (hi : P i j ≠ 0)
+    (hk : P k j ≠ 0) : b i = b k := by
+  classical
+  -- `E` is the projection onto the block of `i`; it commutes with `M`.
+  let E : Matrix ι ι R := diagonal fun l ↦ if b l = b i then 1 else 0
+  have hE : Commute E M := TauCeti.commute_diagonal_of_apply_eq_zero fun l m h ↦
+    hb l m fun h' ↦ h (by rw [h'])
+  let H : Matrix ι ι R := (↑P⁻¹ : Matrix ι ι R) * E * P
+  have hPH : E * P = P * H := by simp [H, ← mul_assoc]
+  have hH : H.IsDiag := TauCeti.isDiag_of_commute_diagonal hd <| by
+    have hD : diagonal d = (↑P⁻¹ : Matrix ι ι R) * M * P := by
+      rw [mul_assoc, hP, ← mul_assoc, Units.inv_mul, one_mul]
+    rw [hD, Commute, SemiconjBy]
+    simp only [H, mul_assoc, Units.mul_inv_cancel_left]
+    simp only [← mul_assoc M, ← mul_assoc E, hE.eq]
+  -- So the diagonal entries of `E` at the nonzero entries of column `j` of `P` are all `H j j`.
+  have hPE : P * diagonal H.diag = E * P := by rw [hH.diagonal_diag, hPH]
+  have hE' {l : ι} (hl : P l j ≠ 0) : (if b l = b i then 1 else 0) = H.diag j :=
+    of_not_not fun h ↦ hl (TauCeti.apply_eq_zero_of_mul_diagonal_eq_diagonal_mul hPE h)
+  have : Nontrivial R := ⟨_, _, hi⟩
+  have := (hE' hk).trans (hE' hi).symm
+  by_contra hik
+  simp [Ne.symm hik] at this
 
 end Matrix
 

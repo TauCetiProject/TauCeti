@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Trace.Defs
 public import TauCeti.Algebra.Algebra.Frobenius.Coalgebra.Basic
 import Mathlib.LinearAlgebra.Contraction
 
@@ -19,7 +20,9 @@ also finite and projective over `R`, `TauCeti.perfPairTraceEquivFrobeniusCoalgeb
 bijection between perfect traces and Frobenius coalgebras. On an associative Frobenius algebra,
 `Coalgebra.handleOp R A = mul' ∘ comul` acts by multiplication by the central element
 `Coalgebra.handleElem R A = mul' (comul 1)`, whose counit on a commutative Frobenius algebra with
-finite basis of size `n` is `n`.
+finite basis of size `n` is `n`. More generally the counit of `a * handleElem R A` is the algebra
+trace of `a`, for whichever Frobenius structure the algebra carries, and this property
+characterizes the handle element.
 
 ## Main definitions and results
 
@@ -29,7 +32,8 @@ finite basis of size `n` is `n`.
   `Coalgebra.IsFrobenius.comul_one_eq_sum_traceDualBasis`.
 * `Coalgebra.handleOp_apply_eq_mul_handleElem`, `Coalgebra.commute_handleElem`,
   `Coalgebra.iterate_handleOp_apply`, `Coalgebra.handleElem_eq_sum_mul_traceDualBasis`,
-  `Coalgebra.counit_handleElem`.
+  `Coalgebra.counit_handleElem`, `Coalgebra.counit_mul_handleElem`,
+  `Coalgebra.eq_handleElem_iff`.
 
 ## References
 
@@ -356,5 +360,32 @@ theorem counit_handleElem {R A : Type*} [CommSemiring R] [CommSemiring A] [Modul
   simp [mul_comm (b _), LinearMap.traceDualBasis_mul]
 
 end CommSemiring
+
+section CommRing
+
+variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A] [Module.Free R A]
+  [Coalgebra R A] [Coalgebra.IsFrobenius R A]
+
+/-- **The handle element represents the algebra trace**: in a commutative Frobenius algebra which is
+free over the base ring, `counit (a * handleElem R A)` is the trace of multiplication by `a`. The
+right-hand side does not involve the Frobenius structure. -/
+theorem counit_mul_handleElem (a : A) :
+    Coalgebra.counit (R := R) (a * handleElem R A) = Algebra.trace R A a := by
+  classical
+  let b := Module.Free.chooseBasis R A
+  rw [Algebra.trace_eq_matrix_trace b, handleElem_eq_sum_mul_traceDualBasis b, Finset.mul_sum,
+    map_sum, Matrix.trace]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [Matrix.diag_apply, Algebra.leftMulMatrix_eq_repr_mul, ← mul_assoc, mul_comm,
+    LinearMap.traceDualBasis_mul]
+
+/-- The handle element is the only element whose pairing against every `a` is the trace of `a`. -/
+theorem eq_handleElem_iff {h : A} :
+    h = handleElem R A ↔ ∀ a, Coalgebra.counit (R := R) (a * h) = Algebra.trace R A a := by
+  refine ⟨fun hh a ↦ hh ▸ counit_mul_handleElem a, fun hh ↦ sub_eq_zero.mp ?_⟩
+  refine (IsFrobenius.forall_counit_mul_right_eq_zero_iff (R := R)).mp fun a ↦ ?_
+  rw [mul_sub, map_sub, hh, counit_mul_handleElem, sub_self]
+
+end CommRing
 
 end Coalgebra

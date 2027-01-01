@@ -23,7 +23,10 @@ Riemannian volume measures of all continuous metrics. For maps into a second-cou
 pseudo-metrizable space with its Borel sets, this is almost everywhere strong measurability
 (`TauCeti.IsPositiveDensityMeasure.isChartAEMeasurableMap_iff_aestronglyMeasurable`). On a compact
 set, chart almost-everywhere measurability gives almost everywhere measurability without the
-Lindelöf assumption (`TauCeti.IsPositiveDensityMeasure.aemeasurable_restrict_of_isCompact`).
+Lindelöf assumption (`TauCeti.IsPositiveDensityMeasure.aemeasurable_restrict_of_isCompact`). The
+distance from such a map to a point is in `Lᵖ(μ)` when it is dominated by an affine function of a
+function in `Lᵖ(μ)` whose constant term is in `Lᵖ(μ)`
+(`TauCeti.IsChartAEMeasurableMap.memLp_dist_of_le`).
 
 * By `PartialHomeomorph.aemeasurable_restrict_source_iff`, almost everywhere measurability on the
   source of a preferred chart transports to the chart target. There the image of `μ` is `volume`
@@ -111,5 +114,18 @@ theorem IsPositiveDensityMeasure.isChartAEMeasurableMap_iff_aestronglyMeasurable
     (hμ : IsPositiveDensityMeasure I μ) :
     IsChartAEMeasurableMap I v ↔ AEStronglyMeasurable v μ :=
   hμ.isChartAEMeasurableMap_iff.trans aestronglyMeasurable_iff_aemeasurable.symm
+
+/-- A chart almost-everywhere measurable map whose distance to `z₀` is at most `A + B * d`, for a
+function `d` in `Lᵖ(μ)`, has distance to `z₀` in `Lᵖ(μ)`, if the constant `A` is in `Lᵖ(μ)`. -/
+theorem IsChartAEMeasurableMap.memLp_dist_of_le [LindelofSpace M] {P : Type*} [PseudoMetricSpace P]
+    [MeasurableSpace P] [OpensMeasurableSpace P] {w : M → P} {z₀ : P} {d : M → ℝ} {A B : ℝ}
+    {p : ℝ≥0∞} (hw : IsChartAEMeasurableMap I w) (hμ : IsPositiveDensityMeasure I μ)
+    (hd : MemLp d p μ) (hA : MemLp (fun _ : M ↦ A) p μ)
+    (h : ∀ᵐ x ∂μ, dist (w x) z₀ ≤ A + B * d x) : MemLp (fun x ↦ dist (w x) z₀) p μ := by
+  refine (hA.add (hd.const_smul B)).mono (hμ.isChartAEMeasurableMap_iff_aestronglyMeasurable.1
+    ((continuous_id.dist continuous_const).measurable.comp_isChartAEMeasurableMap hw))
+    (h.mono fun x hx ↦ ?_)
+  rw [Real.norm_of_nonneg dist_nonneg]
+  exact hx.trans (le_abs_self _)
 
 end TauCeti

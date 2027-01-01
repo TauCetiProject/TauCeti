@@ -102,8 +102,8 @@ theorem mem_orbit_quaternionCocycle_iff
 /-- The full Weil cocycle has the Hamilton quaternion units as stabilizer. -/
 theorem stabilizer_quaternionCocycle :
     MulAction.stabilizer (GL (Fin 2) ℂ) quaternionCocycle =
-      (Units.map (Quaternion.toComplexMatrix : ℍ[ℝ] →* Matrix (Fin 2) (Fin 2) ℂ)).range := by
-  rw [Quaternion.range_units_map_toComplexMatrix_eq_stabilizer]
+      Quaternion.unitsToGL.range := by
+  rw [Quaternion.range_unitsToGL_eq_stabilizer]
   ext P
   rw [MulAction.mem_stabilizer_iff, eq_comm,
     eq_smul_quaternionCocycle_iff Units.quaternionCocycle_includeComplex, quaternionCocycle_j,

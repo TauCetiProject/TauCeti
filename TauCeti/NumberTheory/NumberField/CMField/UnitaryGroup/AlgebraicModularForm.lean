@@ -383,6 +383,16 @@ theorem algebraicModularFormsOfLevel_one_of_isOpen {K : Subgroup (finiteAdelicUn
     rw [MonoidHom.ker_one, Subgroup.coe_top]
     exact isOpen_univ)
 
+/-- A coinduced function lies in the algebraic modular forms of trivial character at an open
+level `K` exactly when it is invariant under right translation by `K`. -/
+theorem mem_algebraicModularFormsOfLevel_one_iff_of_isOpen
+    {K : Subgroup (finiteAdelicUnitaryGroup E ι)}
+    (hK : IsOpen (K : Set (finiteAdelicUnitaryGroup E ι)))
+    {φ : coindV V.finiteRationalEmbedding (V.coefficientRep ρ)} :
+    φ ∈ V.algebraicModularFormsOfLevel ρ K 1 ↔ ∀ (u : K) g, φ.val (g * u) = φ.val g := by
+  rw [V.algebraicModularFormsOfLevel_one_of_isOpen ρ hK, mem_weightSpace_coind_comp_subtype_iff]
+  simp only [one_apply, one_smul]
+
 /-- Forms of level `(K, χ)` are forms of level `(K', χ|_{K'})` for every `K' ≤ K`. -/
 theorem algebraicModularFormsOfLevel_mono {K K' : Subgroup (finiteAdelicUnitaryGroup E ι)}
     (hK : K' ≤ K) (χ : K →* A) :
