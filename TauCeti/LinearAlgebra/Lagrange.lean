@@ -146,6 +146,8 @@ squares.
   for `j < #s`, and its coefficients `Lagrange.sum_coeff_basis_mul_pow`: the coefficients of the
   Lagrange basis invert the Vandermonde matrix of the nodes, on both sides
   (`Lagrange.sum_range_coeff_basis_mul_pow`).
+* `Lagrange.sum_prod_erase_prod_one_sub_div`: Good’s identity for a nonempty family of
+  nonzero nodes.
 * `Lagrange.sum_prod_mul_sub_div_sub_eq_geom_sum`: for distinct nodes, the coefficients
   `∏_{k ≠ i} (t xᵢ - x_k) / (xᵢ - x_k)` of Macdonald's first difference operator sum to
   `∑_{n < #s} tⁿ`.
@@ -163,6 +165,12 @@ squares.
   of `nodal univ y` are positive.
 
 ## References
+
+* I. J. Good, *Short proof of a conjecture by Dyson*, J. Math. Phys. 11 (1970), 1884, and
+  G. E. Andrews, R. Askey, R. Roy, *Special Functions*, Theorem 8.8.1.
+  `Lagrange.sum_prod_erase_prod_one_sub_div` restates Good's identity without inverses,
+  adapted from B. Braams, [lean-DLMF](https://github.com/bjbraams/lean-DLMF),
+  `DLMF/Gamma/Multidimensional/Dyson.lean`, `sum_recip_dysonRow_one`.
 
 * S. Bossoney and M. Troyanov, *A direct approach to Hermite interpolation*, arXiv:2607.17998,
   eqs. (4.3)–(4.4): the interpolation error of a Cauchy kernel.
@@ -876,6 +884,40 @@ end Aeval
 section MacdonaldCoefficients
 
 variable {ι κ K : Type*} [Field K] [DecidableEq ι] [DecidableEq κ]
+
+/-- **Good's identity** for a nonempty family of nonzero nodes `z i`.
+The products `R j = ∏_{k ≠ j} (1 - z j / z k)` satisfy
+`∑_j ∏_{i ≠ j} R i = ∏_i R i`. If the `z i` are distinct this is `∑_j (R j)⁻¹ = 1`, the Lagrange
+interpolation of the constant `1`, evaluated at `0`; if two of them are equal, both sides are
+`0`. -/
+theorem sum_prod_erase_prod_one_sub_div {s : Finset ι} (hs : s.Nonempty) {z : ι → K}
+    (hz : ∀ i ∈ s, z i ≠ 0) :
+    ∑ j ∈ s, ∏ i ∈ s.erase j, ∏ k ∈ s.erase i, (1 - z i / z k) =
+      ∏ i ∈ s, ∏ k ∈ s.erase i, (1 - z i / z k) := by
+  by_cases hinj : Set.InjOn z s
+  · have h := congrArg (Polynomial.eval 0) (sum_basis hinj hs)
+    rw [Polynomial.eval_finsetSum, Polynomial.eval_one] at h
+    refine .trans (sum_congr rfl fun j hj ↦ ?_) ((mul_sum _ _ _).symm.trans (by rw [h, mul_one]))
+    rw [← mul_prod_erase _ _ hj, mul_right_comm, eval_basis,
+      ← prod_mul_distrib]
+    convert (one_mul _).symm using 2
+    refine prod_eq_one fun k hk ↦ ?_
+    have hjk : z j - z k ≠ 0 :=
+      sub_ne_zero.2 (hinj.ne hj (mem_of_mem_erase hk) (ne_of_mem_erase hk).symm)
+    have hk0 := hz k (mem_of_mem_erase hk)
+    field_simp
+    ring
+  · unfold Set.InjOn at hinj
+    push Not at hinj
+    obtain ⟨j, hj, l, hl, hjl, hne⟩ := hinj
+    have hR {i k : ι} (hk : k ∈ s) (hik : z i = z k) (h : i ≠ k) :
+        ∏ k ∈ s.erase i, (1 - z i / z k) = 0 :=
+      prod_eq_zero (mem_erase.2 ⟨h.symm, hk⟩) (by rw [hik, div_self (hz k hk), sub_self])
+    rw [prod_eq_zero hj (hR hl hjl hne)]
+    refine sum_eq_zero fun i _ ↦ ?_
+    rcases eq_or_ne j i with rfl | hji
+    · exact prod_eq_zero (mem_erase.2 ⟨hne.symm, hl⟩) (hR hj hjl.symm hne.symm)
+    · exact prod_eq_zero (mem_erase.2 ⟨hji, hj⟩) (hR hl hjl hne)
 
 /-- For distinct nodes `x i`, `i ∈ s`, the coefficients `∏_{k ≠ i} (t xᵢ - x_k) / (xᵢ - x_k)` of
 Macdonald's first difference operator sum to `1 + t + ⋯ + t^{#s - 1}`. -/

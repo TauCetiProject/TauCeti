@@ -371,18 +371,18 @@ theorem UniformlyEllipticOn.exists_setIntegral_sq_mul_norm_gradient_sq_le_energy
         (2 * Lam / lam) ^ 2 * ∫ x in Omega, ‖∇ ψ x‖ ^ 2 * W1p.value u x ^ 2 ∂mu
           + 2 / lam * energyFormH1 a 0 0 u (v : W1p mu Omega 2) := by
   have hlam := h.pos
-  obtain ⟨M, hM, hψM, hgradM⟩ := (hψ.of_le (by simp)).exists_abs_le_and_norm_gradient_le hcpt
+  obtain ⟨M, -, hψM, hgradM⟩ := (hψ.of_le (by simp)).exists_abs_le_and_norm_gradient_le hcpt
   have hψM' : ∀ x ∈ Omega, |ψ x| ≤ M := fun x _ => hψM x
   have hgradM' : ∀ x ∈ Omega, ‖∇ ψ x‖ ≤ M := fun x _ => hgradM x
   -- The test function `ψ² u = ψ (ψ u)`, which lies in `H¹₀(Ω)`.
-  set w := W1p.contDiffSMul ψ hψ hM hψM' hgradM' u
-  set v := W1p.contDiffSMul ψ hψ hM hψM' hgradM' w
+  set w := W1p.contDiffSMul ψ hψ hψM' hgradM' u
+  set v := W1p.contDiffSMul ψ hψ hψM' hgradM' w
   have hv : v ∈ w1p0Submodule mu Omega 2 := by
     rcases hts with hts | hu0
-    · exact W1p.contDiffSMul_mem_w1p0Submodule_of_hasCompactSupport (by simp) hψ hM hψM' hgradM'
+    · exact W1p.contDiffSMul_mem_w1p0Submodule_of_hasCompactSupport (by simp) hψ hψM' hgradM'
         hcpt hts w
-    · exact W1p.contDiffSMul_mem_w1p0Submodule hψ hM hψM' hgradM'
-        (W1p.contDiffSMul_mem_w1p0Submodule hψ hM hψM' hgradM' hu0)
+    · exact W1p.contDiffSMul_mem_w1p0Submodule hψ hψM' hgradM'
+        (W1p.contDiffSMul_mem_w1p0Submodule hψ hψM' hgradM' hu0)
   have hE := h.integrable_energyIntegrand_jetField (b := 0) (c := 0) (beta := 0) (gamma := 0)
     ha aestronglyMeasurable_const aestronglyMeasurable_const (fun _ _ => by simp)
     (fun _ _ => by simp) u v
@@ -394,9 +394,9 @@ theorem UniformlyEllipticOn.exists_setIntegral_sq_mul_norm_gradient_sq_le_energy
           + lam / 2 * (ψ x ^ 2 * ‖W1p.gradient u x‖ ^ 2)
           + 2 * Lam ^ 2 / lam * (‖∇ ψ x‖ ^ 2 * W1p.value u x ^ 2) := by
     filter_upwards [ae_restrict_mem Omega.isOpen.measurableSet,
-      W1p.gradient_contDiffSMul_ae hψ hM hψM' hgradM' w,
-      W1p.gradient_contDiffSMul_ae hψ hM hψM' hgradM' u,
-      W1p.value_contDiffSMul_ae hψ hM hψM' hgradM' u] with x hx hgv hgw hvw
+      W1p.gradient_contDiffSMul_ae hψ hψM' hgradM' w,
+      W1p.gradient_contDiffSMul_ae hψ hψM' hgradM' u,
+      W1p.value_contDiffSMul_ae hψ hψM' hgradM' u] with x hx hgv hgw hvw
     have key := mul_sq_mul_norm_sq_le_matrixBilinearForm_add hlam (ψ x)
       (W1p.value u x) (W1p.gradient u x) (∇ ψ x)
       (h.lower_bound hx (W1p.gradient u x))
@@ -404,13 +404,13 @@ theorem UniformlyEllipticOn.exists_setIntegral_sq_mul_norm_gradient_sq_le_energy
     rw [energyIntegrand_apply, jetField_apply, jetField_apply, hgv, hgw, hvw]
     simpa [driftForm_apply, massForm_apply, smul_eq_mul] using key
   refine ⟨⟨v, hv⟩, ?_, ?_, ?_⟩
-  · filter_upwards [W1p.value_contDiffSMul_ae hψ hM hψM' hgradM' w,
-      W1p.value_contDiffSMul_ae hψ hM hψM' hgradM' u] with x hvv hvw
+  · filter_upwards [W1p.value_contDiffSMul_ae hψ hψM' hgradM' w,
+      W1p.value_contDiffSMul_ae hψ hψM' hgradM' u] with x hvv hvw
     rw [hvv, hvw, smul_eq_mul, smul_eq_mul]
     ring
-  · filter_upwards [W1p.gradient_contDiffSMul_ae hψ hM hψM' hgradM' w,
-      W1p.gradient_contDiffSMul_ae hψ hM hψM' hgradM' u,
-      W1p.value_contDiffSMul_ae hψ hM hψM' hgradM' u] with x hgv hgw hvw
+  · filter_upwards [W1p.gradient_contDiffSMul_ae hψ hψM' hgradM' w,
+      W1p.gradient_contDiffSMul_ae hψ hψM' hgradM' u,
+      W1p.value_contDiffSMul_ae hψ hψM' hgradM' u] with x hgv hgw hvw
     rw [hgv, hgw, hvw, smul_eq_mul]
   · rw [energyFormH1_def]
     exact W1p.setIntegral_sq_mul_norm_gradient_sq_le_of_pointwise hlam u hψ hgradM hE hpt
