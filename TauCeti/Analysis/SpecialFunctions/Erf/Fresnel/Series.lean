@@ -76,18 +76,25 @@ private theorem hasSum_fresnelC_add_I_mul_fresnelS (z : ℂ) :
   linear_combination -(z ^ (2 * m + 1) / (m ! * (2 * m + 1))) * h1 -
     (-1) ^ m / (m ! * (2 * m + 1)) * one_add_I_div_two_mul_two_div_sqrt_pi_mul_pow z m
 
+/-- Rotation by `i` interchanges the two Fresnel combinations up to a factor of `i`. -/
+private theorem neg_I_mul_fresnelC_add_I_mul_fresnelS (z : ℂ) :
+    -I * (fresnelC (I * z) + I * fresnelS (I * z)) = fresnelC z - I * fresnelS z := by
+  rw [fresnelC_I_mul, fresnelS_I_mul]
+  linear_combination (I * fresnelS z - fresnelC z) * I_sq
+
+/-- Rotation by `i` gives alternating signs in an odd power series after removing `i`. -/
+private theorem neg_I_mul_odd_term (a d z : ℂ) (m : ℕ) :
+    -I * (a * (I * z) ^ (2 * m + 1) / d) = (-1) ^ m * (a * z ^ (2 * m + 1) / d) := by
+  rw [mul_pow I z, pow_succ I, pow_mul I, I_sq]
+  linear_combination -(-1) ^ m * (a * z ^ (2 * m + 1) / d) * I_sq
+
 /-- The series of `C(z) - i S(z)`: the previous one at `iz`. -/
 private theorem hasSum_fresnelC_sub_I_mul_fresnelS (z : ℂ) :
     HasSum (fun m : ℕ => (-1) ^ m * ((π * I / 2) ^ m * z ^ (2 * m + 1) / (m ! * (2 * m + 1))))
       (fresnelC z - I * fresnelS z) := by
   have h := (hasSum_fresnelC_add_I_mul_fresnelS (I * z)).mul_left (-I)
-  have hs : -I * (fresnelC (I * z) + I * fresnelS (I * z)) = fresnelC z - I * fresnelS z := by
-    rw [fresnelC_I_mul, fresnelS_I_mul]
-    linear_combination (I * fresnelS z - fresnelC z) * I_sq
-  rw [hs] at h
-  refine h.congr_fun fun m => ?_
-  rw [mul_pow I z, pow_succ I, pow_mul I, I_sq]
-  linear_combination (-1) ^ m * ((π * I / 2) ^ m * z ^ (2 * m + 1) / (m ! * (2 * m + 1))) * I_sq
+  rw [neg_I_mul_fresnelC_add_I_mul_fresnelS] at h
+  exact h.congr_fun fun m => (neg_I_mul_odd_term _ _ z m).symm
 
 /-- The series of `e^{-πiz²/2} (C(z) + i S(z))`, that of `((1 + i)/2) e^{ζ²} erf ζ`. -/
 private theorem hasSum_exp_neg_mul_fresnelC_add_I_mul_fresnelS (z : ℂ) :
@@ -108,14 +115,8 @@ private theorem hasSum_exp_mul_fresnelC_sub_I_mul_fresnelS (z : ℂ) :
   have h := (hasSum_exp_neg_mul_fresnelC_add_I_mul_fresnelS (I * z)).mul_left (-I)
   have harg : -(π * (I * z) ^ 2 / 2 * I) = π * z ^ 2 / 2 * I := by
     linear_combination -(π * z ^ 2 / 2 * I) * I_sq
-  have hs : -I * (cexp (π * z ^ 2 / 2 * I) * (fresnelC (I * z) + I * fresnelS (I * z))) =
-      cexp (π * z ^ 2 / 2 * I) * (fresnelC z - I * fresnelS z) := by
-    rw [fresnelC_I_mul, fresnelS_I_mul]
-    linear_combination cexp (π * z ^ 2 / 2 * I) * (I * fresnelS z - fresnelC z) * I_sq
-  rw [harg, hs] at h
-  refine h.congr_fun fun m => ?_
-  rw [mul_pow I z, pow_succ I, pow_mul I, I_sq]
-  linear_combination (-1) ^ m * ((-(π * I)) ^ m * z ^ (2 * m + 1) / (2 * m + 1)‼) * I_sq
+  rw [harg, mul_left_comm (-I), neg_I_mul_fresnelC_add_I_mul_fresnelS] at h
+  exact h.congr_fun fun m => (neg_I_mul_odd_term _ _ z m).symm
 
 /-- The powers of `-πi` with even exponent: `(-πi)^{2n} = (-1)ⁿ π^{2n}`. -/
 private theorem neg_pi_mul_I_pow_two_mul (n : ℕ) :
@@ -127,8 +128,9 @@ private theorem neg_pi_mul_I_pow_two_mul (n : ℕ) :
 theorem hasSum_fresnelC (z : ℂ) :
     HasSum (fun n : ℕ => (-1) ^ n * (π / 2 : ℂ) ^ (2 * n) * z ^ (4 * n + 1) /
       ((2 * n)! * (4 * n + 1))) (fresnelC z) := by
-  have h := (hasSum_fresnelC_add_I_mul_fresnelS z).two_mul_apply_two_mul
-    (hasSum_fresnelC_sub_I_mul_fresnelS z)
+  have h := (hasSum_fresnelC_add_I_mul_fresnelS z).two_smul_apply_two_mul
+    (R := ℂ) (hasSum_fresnelC_sub_I_mul_fresnelS z)
+  simp only [smul_eq_mul] at h
   rw [add_add_sub_cancel, ← two_mul] at h
   refine ((hasSum_mul_left_iff two_ne_zero).1 h).congr_fun fun n => ?_
   have hI : (π * I / 2) ^ (2 * n) = (-1) ^ n * (π / 2 : ℂ) ^ (2 * n) := by
@@ -143,8 +145,9 @@ theorem hasSum_fresnelC (z : ℂ) :
 theorem hasSum_fresnelS (z : ℂ) :
     HasSum (fun n : ℕ => (-1) ^ n * (π / 2 : ℂ) ^ (2 * n + 1) * z ^ (4 * n + 3) /
       ((2 * n + 1)! * (4 * n + 3))) (fresnelS z) := by
-  have h := ((hasSum_fresnelC_add_I_mul_fresnelS z).two_mul_apply_two_mul_add_one
-    (hasSum_fresnelC_sub_I_mul_fresnelS z)).mul_left (-I)
+  have h := ((hasSum_fresnelC_add_I_mul_fresnelS z).two_smul_apply_two_mul_add_one
+    (R := ℂ) (hasSum_fresnelC_sub_I_mul_fresnelS z)).mul_left (-I)
+  simp only [smul_eq_mul] at h
   have hs : -I * (fresnelC z + I * fresnelS z - (fresnelC z - I * fresnelS z)) =
       2 * fresnelS z := by
     linear_combination -2 * fresnelS z * I_sq
@@ -165,8 +168,9 @@ the two series in DLMF 7.6.5 and 7.6.7. -/
 theorem hasSum_cos_mul_fresnelC_add_sin_mul_fresnelS (z : ℂ) :
     HasSum (fun n : ℕ => (-1) ^ n * (π : ℂ) ^ (2 * n) * z ^ (4 * n + 1) / (4 * n + 1)‼)
       (cos (π * z ^ 2 / 2) * fresnelC z + sin (π * z ^ 2 / 2) * fresnelS z) := by
-  have h := (hasSum_exp_neg_mul_fresnelC_add_I_mul_fresnelS z).two_mul_apply_two_mul
-    (hasSum_exp_mul_fresnelC_sub_I_mul_fresnelS z)
+  have h := (hasSum_exp_neg_mul_fresnelC_add_I_mul_fresnelS z).two_smul_apply_two_mul
+    (R := ℂ) (hasSum_exp_mul_fresnelC_sub_I_mul_fresnelS z)
+  simp only [smul_eq_mul] at h
   have hs : cexp (-(π * z ^ 2 / 2 * I)) * (fresnelC z + I * fresnelS z) +
       cexp (π * z ^ 2 / 2 * I) * (fresnelC z - I * fresnelS z) =
       2 * (cos (π * z ^ 2 / 2) * fresnelC z + sin (π * z ^ 2 / 2) * fresnelS z) := by
@@ -183,8 +187,9 @@ of the two series in DLMF 7.6.5 and 7.6.7. -/
 theorem hasSum_sin_mul_fresnelC_sub_cos_mul_fresnelS (z : ℂ) :
     HasSum (fun n : ℕ => (-1) ^ n * (π : ℂ) ^ (2 * n + 1) * z ^ (4 * n + 3) / (4 * n + 3)‼)
       (sin (π * z ^ 2 / 2) * fresnelC z - cos (π * z ^ 2 / 2) * fresnelS z) := by
-  have h := ((hasSum_exp_neg_mul_fresnelC_add_I_mul_fresnelS z).two_mul_apply_two_mul_add_one
-    (hasSum_exp_mul_fresnelC_sub_I_mul_fresnelS z)).mul_left I
+  have h := ((hasSum_exp_neg_mul_fresnelC_add_I_mul_fresnelS z).two_smul_apply_two_mul_add_one
+    (R := ℂ) (hasSum_exp_mul_fresnelC_sub_I_mul_fresnelS z)).mul_left I
+  simp only [smul_eq_mul] at h
   have hs : I * (cexp (-(π * z ^ 2 / 2 * I)) * (fresnelC z + I * fresnelS z) -
       cexp (π * z ^ 2 / 2 * I) * (fresnelC z - I * fresnelS z)) =
       2 * (sin (π * z ^ 2 / 2) * fresnelC z - cos (π * z ^ 2 / 2) * fresnelS z) := by
