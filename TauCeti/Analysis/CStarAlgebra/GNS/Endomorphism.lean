@@ -120,37 +120,24 @@ private theorem gnsEndomorphismIsometry_starProjection_mem_commutant :
   rintro b _ ⟨ξ, rfl⟩
   exact ⟨π₀ b ξ, τ.gnsEndomorphismIsometry_intertwines θ hθ b ξ⟩
 
+private theorem mapsTo_gnsEndomorphismIsometry_range (x : (N).toStarSubalgebra) :
+    Set.MapsTo ((N).toStarSubalgebra.subtype x) (Set.range V) (Set.range V) := by
+  rintro _ ⟨ξ, rfl⟩
+  exact Submodule.apply_mem_of_commute_starProjection
+    (mem_commutant_iff.1 (gnsEndomorphismIsometry_starProjection_mem_commutant τ θ hθ)
+      _ x.property).symm (show V ξ ∈ LinearMap.range (V).toLinearMap from ⟨ξ, rfl⟩)
+
 private def gnsEndomorphismCompression :
     (N).toStarSubalgebra →⋆ₐ[ℂ] (H →L[ℂ] H) :=
-  (V).equivRange.symm.conjStarAlgEquiv.toStarAlgHom.comp
-    ((N).inducedHom _ (gnsEndomorphismIsometry_starProjection_mem_commutant τ θ hθ))
-
-private theorem gnsEndomorphismIsometry_compression_apply (x : (N).toStarSubalgebra)
-    (ξ : H) :
-    V (τ.gnsEndomorphismCompression θ hθ x ξ) = (x : H →L[ℂ] H) (V ξ) := by
-  let e := (V).equivRange
-  let T := (N).inducedHom _ (gnsEndomorphismIsometry_starProjection_mem_commutant τ θ hθ) x
-  have hconj : τ.gnsEndomorphismCompression θ hθ x ξ = e.symm (T (e ξ)) :=
-    LinearIsometryEquiv.conjStarAlgEquiv_apply_apply e.symm T ξ
-  calc
-    _ = V (e.symm (T (e ξ))) := congrArg V hconj
-    _ = (T (e ξ) : H) := congrArg Subtype.val (e.apply_symm_apply _)
-    _ = _ := coe_inducedHom_apply_apply _ x (e ξ)
+  (N).toStarSubalgebra.subtype.compression V (mapsTo_gnsEndomorphismIsometry_range τ θ hθ)
 
 private theorem gnsEndomorphismCompression_gnsStarAlgHom (a : A) :
     τ.gnsEndomorphismCompression θ hθ ⟨π₀ (θ a),
       mem_endomorphismClosure τ θ a⟩ = π₀ a := by
   ext ξ
   apply (V).injective
-  exact (τ.gnsEndomorphismIsometry_compression_apply θ hθ _ ξ).trans
-    (τ.gnsEndomorphismIsometry_intertwines θ hθ a ξ).symm
-
-private theorem compression_apply (x : (N).toStarSubalgebra) (ξ : H) :
-    τ.gnsEndomorphismCompression θ hθ x ξ = (V).toContinuousLinearMap.adjoint
-      ((x : H →L[ℂ] H) (V ξ)) := by
-  have h := gnsEndomorphismIsometry_compression_apply τ θ hθ x ξ
-  have hid := DFunLike.congr_fun (V).adjoint_comp_self (τ.gnsEndomorphismCompression θ hθ x ξ)
-  exact hid.symm.trans (congrArg (V).toContinuousLinearMap.adjoint h)
+  rw [gnsEndomorphismCompression, StarAlgHom.apply_compression_apply,
+    StarSubalgebra.subtype_apply, gnsEndomorphismIsometry_intertwines]
 
 variable (htrace : ∀ a b, τ (a * b) = τ (b * a))
 
@@ -160,7 +147,9 @@ private theorem gnsEndomorphismCompression_injective :
   refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
   have hsep := τ.isSeparating_gnsNonUnitalVector htrace
   rw [PositiveContinuousLinearMap.gnsNonUnitalVector_eq_gnsVector] at hsep
-  have h := τ.gnsEndomorphismIsometry_compression_apply θ hθ x Ω
+  have h := StarAlgHom.apply_compression_apply (N).toStarSubalgebra.subtype V
+    (mapsTo_gnsEndomorphismIsometry_range τ θ hθ) x Ω
+  rw [← gnsEndomorphismCompression.eq_def τ θ hθ] at h
   rw [hx, _root_.zero_apply, map_zero, gnsEndomorphismIsometry_gnsVector] at h
   exact Subtype.ext (hsep.eq_zero (endomorphismClosure_le τ θ x.property) h.symm)
 
@@ -175,7 +164,9 @@ private theorem gnsEndomorphismCompression_mem (x : (N).toStarSubalgebra) :
       ofCLM (τ.gnsEndomorphismCompression θ hθ x) := by
     apply ContinuousLinearMapWOT.ext
     intro ξ
-    exact (compression_apply τ θ hθ x ξ).symm
+    simp only [C, L, ContinuousLinearMapWOT.comp_apply, ContinuousLinearMapWOT.ofCLM_apply,
+      gnsEndomorphismCompression, StarAlgHom.compression_apply, StarSubalgebra.subtype_apply,
+      ContinuousLinearMap.compression_apply, LinearIsometry.coe_toContinuousLinearMap]
   have hg : Set.MapsTo C (ofCLM '' Set.range ((π₀).comp θ)) (ofCLM '' (M : Set _)) := by
     rintro _ ⟨_, ⟨a, rfl⟩, rfl⟩
     rw [StarAlgHom.comp_apply, hcomp ⟨_, mem_endomorphismClosure τ θ a⟩,
@@ -197,15 +188,24 @@ private theorem gnsEndomorphismCompression_mem (x : (N).toStarSubalgebra) :
 private theorem gnsEndomorphismCompression_range :
     ((τ.gnsEndomorphismCompression θ hθ).range : Set (H →L[ℂ] H)) =
       (M : Set _) := by
-  let N₀ := mapLinearIsometryEquiv (V).equivRange.symm
-    ((N).induced _ (gnsEndomorphismIsometry_starProjection_mem_commutant τ θ hθ))
+  let e := (V).equivRange
+  let hU := gnsEndomorphismIsometry_starProjection_mem_commutant τ θ hθ
+  let T := (N).inducedHom _ hU
+  have hcompression : τ.gnsEndomorphismCompression θ hθ =
+      e.symm.conjStarAlgEquiv.toStarAlgHom.comp T := by
+    ext x ξ
+    apply (V).injective
+    rw [gnsEndomorphismCompression, StarAlgHom.apply_compression_apply,
+      StarSubalgebra.subtype_apply, StarAlgHom.comp_apply, StarAlgEquiv.toStarAlgHom_apply,
+      LinearIsometryEquiv.conjStarAlgEquiv_apply_apply, LinearIsometryEquiv.symm_symm]
+    rw [← (V).equivRange_apply_coe (e.symm (T x (e ξ)))]
+    rw [LinearIsometryEquiv.apply_symm_apply, coe_inducedHom_apply_apply,
+      LinearIsometry.equivRange_apply_coe]
+  let N₀ := mapLinearIsometryEquiv e.symm ((N).induced _ hU)
   have hrange : (N₀ : Set (H →L[ℂ] H)) = ((τ.gnsEndomorphismCompression θ hθ).range : Set _) := by
-    rw [coe_mapLinearIsometryEquiv]
-    rw [← coe_toStarSubalgebra, toStarSubalgebra_induced, StarAlgHom.coe_range,
-      ← Set.range_comp, StarAlgHom.coe_range, gnsEndomorphismCompression]
-    exact congrArg Set.range (StarAlgHom.coe_comp
-      (V).equivRange.symm.conjStarAlgEquiv.toStarAlgHom
-      ((N).inducedHom _ (gnsEndomorphismIsometry_starProjection_mem_commutant τ θ hθ))).symm
+    rw [coe_mapLinearIsometryEquiv, ← coe_toStarSubalgebra, toStarSubalgebra_induced,
+      StarAlgHom.coe_range, ← Set.range_comp, StarAlgHom.coe_range, hcompression]
+    exact congrArg Set.range (StarAlgHom.coe_comp e.symm.conjStarAlgEquiv.toStarAlgHom T).symm
   rw [← hrange]
   refine congrArg SetLike.coe (le_antisymm (fun y hy ↦ ?_) ?_)
   · rw [← SetLike.mem_coe, hrange, StarAlgHom.coe_range] at hy
@@ -243,15 +243,21 @@ private theorem coe_gnsEndomorphismClosureEquiv_symm (x : (N).toStarSubalgebra) 
 theorem gnsEndomorphismClosureEquiv_symm_apply_apply (x : (N).toStarSubalgebra) (ξ : H) :
     ((τ.gnsEndomorphismClosureEquiv θ hθ htrace).symm x : H →L[ℂ] H) ξ =
       (V).toContinuousLinearMap.adjoint ((x : H →L[ℂ] H) (V ξ)) := by
-  rw [coe_gnsEndomorphismClosureEquiv_symm, compression_apply]
+  rw [coe_gnsEndomorphismClosureEquiv_symm, gnsEndomorphismCompression,
+    StarAlgHom.compression_apply, StarSubalgebra.subtype_apply,
+    ContinuousLinearMap.compression_apply, LinearIsometry.coe_toContinuousLinearMap]
 
 /-- The extended endomorphism intertwines the actions on the range of the GNS isometry. -/
 theorem gnsEndomorphismClosureEquiv_apply_apply (x : (M).toStarSubalgebra) (ξ : H) :
     ((τ.gnsEndomorphismClosureEquiv θ hθ htrace x : (N).toStarSubalgebra) : H →L[ℂ] H) (V ξ) =
       V ((x : H →L[ℂ] H) ξ) := by
-  rw [← gnsEndomorphismIsometry_compression_apply,
-    ← coe_gnsEndomorphismClosureEquiv_symm τ θ hθ htrace,
-    StarAlgEquiv.symm_apply_apply]
+  have h := StarAlgHom.apply_compression_apply (N).toStarSubalgebra.subtype V
+    (mapsTo_gnsEndomorphismIsometry_range τ θ hθ)
+    (τ.gnsEndomorphismClosureEquiv θ hθ htrace x) ξ
+  rw [← gnsEndomorphismCompression.eq_def τ θ hθ] at h
+  rw [← coe_gnsEndomorphismClosureEquiv_symm τ θ hθ htrace, StarAlgEquiv.symm_apply_apply,
+    StarSubalgebra.subtype_apply] at h
+  exact h.symm
 
 /-- On represented elements in the image, the inverse equivalence recovers the original
 represented elements. -/
