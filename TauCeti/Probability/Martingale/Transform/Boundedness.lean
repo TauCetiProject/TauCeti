@@ -22,6 +22,11 @@ The statements concern finite tests, including their initial values, on arbitrar
 They supply the boundedness criteria before extending transforms to infinite paths. No generation
 assumption on the filtration or separate uniform bound on the coefficient norms is needed.
 
+The Hardy endpoint is the case `p = 1` of the strong maximal bound
+`113 p (1 + p / q) K` relative to the `Lᵖ` norm of the running maximum, which holds for all
+`1 ≤ p < ∞`
+(`TauCeti.MartingaleOnCover.eLpNorm_iSup_transform_le_eLpNorm_runningMax_of_weak_hardy`).
+
 A strong bound `‖T g‖_q ≤ K ‖g b‖_q` on finite tests `g`, at one exponent `1 ≤ q < ∞`, is in
 particular a weak Hardy bound, so
 `TauCeti.MartingaleOnCover.eLpNorm_martingaleTransform_le_of_finiteTest_bound` gives
@@ -195,31 +200,28 @@ theorem MartingaleOnCover.eLorentzNorm_iSup_transform_le_of_weak_hardy
   have hne : (2 : ℝ) ≠ 1 := by norm_num
   simpa only [hne, ite_false, ← martingaleTransform_apply, hL] using h
 
-/-- Packaging of the Hardy endpoint estimate with the running maximum as input norm. -/
-private theorem exists_maximal_hardy_bound {q : ℝ≥0∞} (hq : 1 ≤ q) (hqt : q ≠ ∞)
-    {K : ℝ≥0} (hz : ∀ x, StronglyMeasurable[⨅ j, ℱ j] fun ω ↦ z ω x)
+/-- A terminal weak Hardy bound at one finite exponent gives the strong maximal bound
+`113 p (1 + p / q) K` relative to the `Lᵖ` norm of the running maximum up to the terminal time, for
+every `1 ≤ p < ∞`. This includes the Hardy endpoint `p = 1`. -/
+theorem MartingaleOnCover.eLpNorm_iSup_transform_le_eLpNorm_runningMax_of_weak_hardy
+    {q p : ℝ≥0∞} (hq : 1 ≤ q) (hq_top : q ≠ ∞) (hp : 1 ≤ p) (hp_top : p ≠ ∞) {K : ℝ≥0}
+    (hz : ∀ x, StronglyMeasurable[⨅ j, ℱ j] fun ω ↦ z ω x)
     (hv : ∀ j x, StronglyMeasurable[ℱ (j - 1)] fun ω ↦ v j ω x)
-    (hK : ∀ ⦃a b : ℤ⦄, a ≤ b → ∀ ⦃f : ℤ → Ω → E⦄, MartingaleOnCover f ℱ μ →
-      (∀ j ≤ a, f j = f a) → (∀ j, b ≤ j → f j = f b) → MemLp (f b) q μ →
-      eLorentzNorm (martingaleTransform z v a f b) q ∞ μ ≤
-        K * eLpNorm (runningMax f b) q μ) :
-    ∃ L : ℝ≥0, ∀ ⦃a b : ℤ⦄, a ≤ b → ∀ ⦃f : ℤ → Ω → E⦄, MartingaleOnCover f ℱ μ →
-      (∀ j ≤ a, f j = f a) → (∀ j, b ≤ j → f j = f b) → MemLp (f b) 1 μ →
-      eLpNorm (fun ω ↦ ⨆ j ∈ Icc a b, ‖martingaleTransform z v a f j ω‖ₑ) 1 μ ≤
-        L * eLpNorm (runningMax f b) 1 μ := by
-  refine ⟨NNReal.mk (113 * (1 + 1 / q.toReal)) (by positivity) * K, ?_⟩
-  intro a b hab f hf ha hb hfp
-  have h := hf.eLpNorm_iSup_eNorm_martingaleTransform_le_of_weak_hardy hq hqt
-    le_rfl (by norm_num) hz hv hK hab (fun j hj ↦ .of_eq (ha j hj))
-    (fun j hj ↦ .of_eq (hb j hj)) hfp
-  refine h.trans ?_
-  rw [ENNReal.coe_mul, ENNReal.coe_nnreal_eq (NNReal.mk _ _)]
-  simp only [ENNReal.toReal_one, mul_one]
-  apply mul_le_mul_right
-  exact eLpNorm_mono_eNorm (measurable_iSup_enorm
-    (fun j _ ↦ hf.stronglyAdapted j)).aestronglyMeasurable fun ω ↦ by
-      rw [eNorm_eq_self]
-      exact iSup₂_le fun j hj ↦ eNorm_le_runningMax (mem_Icc.1 hj).2
+    (hK : ∀ ⦃a b : ℤ⦄, a ≤ b → ∀ ⦃g : ℤ → Ω → E⦄, MartingaleOnCover g ℱ μ →
+      (∀ j ≤ a, g j = g a) → (∀ j, b ≤ j → g j = g b) → MemLp (g b) q μ →
+      eLorentzNorm (martingaleTransform z v a g b) q ∞ μ ≤
+        K * eLpNorm (runningMax g b) q μ)
+    {f : ℤ → Ω → E} (hf : MartingaleOnCover f ℱ μ) {a b : ℤ} (hab : a ≤ b)
+    (ha : ∀ j ≤ a, f j =ᵐ[μ] f a) (hb : ∀ j, b ≤ j → f j =ᵐ[μ] f b) (hfp : MemLp (f b) p μ) :
+    eLpNorm (fun ω ↦ ⨆ j ∈ Icc a b, ‖martingaleTransform z v a f j ω‖ₑ) p μ ≤
+      ENNReal.ofReal (113 * p.toReal * (1 + p.toReal / q.toReal)) * K *
+        eLpNorm (runningMax f b) p μ := by
+  refine (hf.eLpNorm_iSup_eNorm_martingaleTransform_le_of_weak_hardy hq hq_top hp hp_top hz hv hK
+    hab ha hb hfp).trans (mul_le_mul_right ?_ _)
+  refine eLpNorm_mono_eNorm (measurable_iSup_enorm
+    (fun j _ ↦ hf.stronglyAdapted j)).aestronglyMeasurable fun ω ↦ ?_
+  rw [eNorm_eq_self]
+  exact iSup₂_le fun j hj ↦ eNorm_le_runningMax (mem_Icc.1 hj).2
 
 /-- On finite martingale tests, a terminal weak Hardy bound at one finite exponent is
 equivalent to each of: strong maximal `Lᵖ` bounds for every `1 < p < ∞`, the strong maximal
@@ -262,7 +264,12 @@ theorem transform_boundedness_finite_tests_iff
       (mul_le_mul_right (eLpNorm_le_eLpNorm_runningMax le_rfl
         ((hf.stronglyAdapted b).mono (ℱ.le b)).aestronglyMeasurable) _))
   · rintro ⟨q, hq, hqt, K, hK⟩
-    exact exists_maximal_hardy_bound hq hqt hz hv hK
+    refine ⟨(113 * (1 : ℝ≥0∞).toReal * (1 + (1 : ℝ≥0∞).toReal / q.toReal)).toNNReal * K, ?_⟩
+    intro a b hab f hf ha hb hfp
+    rw [ENNReal.coe_mul, ENNReal.ofNNReal_toNNReal]
+    exact hf.eLpNorm_iSup_transform_le_eLpNorm_runningMax_of_weak_hardy hq hqt le_rfl
+      ENNReal.one_ne_top hz hv hK hab (fun j hj ↦ .of_eq (ha j hj))
+      (fun j hj ↦ .of_eq (hb j hj)) hfp
   · rintro ⟨K, hK⟩
     refine ⟨1, le_rfl, by norm_num, K, ?_⟩
     intro a b hab f hf ha hb hfp

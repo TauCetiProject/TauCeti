@@ -42,8 +42,14 @@ bound on the terminal transform `t` or on the maximal path `⨆ j, ‖g j‖`.
   of the input in the window `[a, b]` and the orbits of the coefficients used there are almost
   everywhere strongly measurable, then the martingale transform started at `a` is a transformed
   path, with terminal transform its value at time `b`.
+* `TauCeti.IsTransformPath.add`, `TauCeti.IsTransformPath.smul`: the transformed path and the
+  terminal transform depend linearly on the input; `TauCeti.IsTransformPath.zero`,
+  `TauCeti.IsTransformPath.neg` and `TauCeti.IsTransformPath.sub` are the corresponding statements
+  for zero, negatives and differences.
 * `TauCeti.IsTransformPath.clm_comp`: continuous linear maps carry transformed paths to
   transformed paths.
+* `TauCeti.isTransformPath_restrictScalars`: restricting the scalars of the coefficients does not
+  change the transformed paths.
 * `TauCeti.IsTransformPath.ae_sub_eq_sum_Ioc`: the increments of a transformed path are the sums
   of the weighted differences of the input.
 * `TauCeti.IsTransformPath.ae_tendsto_atBot`: the backward limit is the initial coefficient
@@ -129,6 +135,48 @@ theorem congr (h : IsTransformPath μ z v f g t) (hf : ∀ j, f j =ᵐ[μ] f' j)
       with ω ⟨c, hc, hgc, htc⟩ hfω hgω htω
     simp only [← hfω, ← hgω, ← htω]
     exact ⟨c, hc, hgc, htc⟩
+
+/-- The zero input has the zero process as a transformed path, with terminal transform zero. -/
+theorem zero : IsTransformPath μ z v 0 0 0 where
+  aestronglyMeasurable_path _ := aestronglyMeasurable_zero
+  aestronglyMeasurable_terminal := aestronglyMeasurable_zero
+  ae_tendsto := .of_forall fun _ ↦ ⟨0, by simp, by simp, by simp⟩
+
+/-- The sum of transformed paths of two inputs is a transformed path of the sum of the inputs, and
+its terminal transform is the sum of the terminal transforms. -/
+theorem add (h : IsTransformPath μ z v f g t) (h' : IsTransformPath μ z v f' g' t') :
+    IsTransformPath μ z v (f + f') (g + g') (t + t') where
+  aestronglyMeasurable_path j :=
+    (h.aestronglyMeasurable_path j).add (h'.aestronglyMeasurable_path j)
+  aestronglyMeasurable_terminal :=
+    h.aestronglyMeasurable_terminal.add h'.aestronglyMeasurable_terminal
+  ae_tendsto := by
+    filter_upwards [h.ae_tendsto, h'.ae_tendsto] with ω ⟨c, hc, hg, ht⟩ ⟨c', hc', hg', ht'⟩
+    refine ⟨c + c', hc.add hc', fun j ↦ ((hg j).add (hg' j)).congr fun a ↦ ?_, ht.add ht'⟩
+    simp only [Pi.add_apply, add_sub_add_comm, map_add, sum_add_distrib]
+    exact add_add_add_comm ..
+
+/-- A scalar multiple of a transformed path is a transformed path of the same multiple of the
+input, and its terminal transform is that multiple of the terminal transform. -/
+theorem smul (c : 𝕜) (h : IsTransformPath μ z v f g t) :
+    IsTransformPath μ z v (c • f) (c • g) (c • t) where
+  aestronglyMeasurable_path j := (h.aestronglyMeasurable_path j).const_smul c
+  aestronglyMeasurable_terminal := h.aestronglyMeasurable_terminal.const_smul c
+  ae_tendsto := by
+    filter_upwards [h.ae_tendsto] with ω ⟨x, hx, hg, ht⟩
+    refine ⟨c • x, hx.const_smul c, fun j ↦ ((hg j).const_smul c).congr fun a ↦ ?_,
+      ht.const_smul c⟩
+    simp only [Pi.smul_apply, ← smul_sub, map_smul, smul_add, smul_sum]
+
+/-- The negative of a transformed path is a transformed path of the negative of the input. -/
+theorem neg (h : IsTransformPath μ z v f g t) : IsTransformPath μ z v (-f) (-g) (-t) := by
+  simpa only [neg_smul, one_smul] using h.smul (-1 : 𝕜)
+
+/-- The difference of transformed paths of two inputs is a transformed path of the difference of
+the inputs. -/
+theorem sub (h : IsTransformPath μ z v f g t) (h' : IsTransformPath μ z v f' g' t') :
+    IsTransformPath μ z v (f - f') (g - g') (t - t') := by
+  simpa only [sub_eq_add_neg] using h.add h'.neg
 
 /-- A continuous linear map applied to a transformed path gives the transformed path for the
 composed coefficients. -/
@@ -260,6 +308,18 @@ theorem eLorentzNorm_le_eLorentzNorm_iSup (h : IsTransformPath μ z v f g t) (p 
     simpa only [eNorm_eq_self] using h.ae_enorm_le_iSup
 
 end IsTransformPath
+
+/-- Restricting the scalars of the coefficients, for instance from `ℂ` to `ℝ`, does not change the
+transformed paths and terminal transforms of an input. -/
+@[simp]
+theorem isTransformPath_restrictScalars (𝕜' : Type*) [NormedField 𝕜'] [NormedSpace 𝕜' E]
+    [NormedSpace 𝕜' Y] [LinearMap.CompatibleSMul E Y 𝕜' 𝕜] :
+    IsTransformPath μ (fun ω ↦ (z ω).restrictScalars 𝕜') (fun j ω ↦ (v j ω).restrictScalars 𝕜')
+      f g t ↔ IsTransformPath μ z v f g t :=
+  ⟨fun h ↦ ⟨h.aestronglyMeasurable_path, h.aestronglyMeasurable_terminal, by
+      simpa only [ContinuousLinearMap.coe_restrictScalars'] using h.ae_tendsto⟩,
+    fun h ↦ ⟨h.aestronglyMeasurable_path, h.aestronglyMeasurable_terminal, by
+      simpa only [ContinuousLinearMap.coe_restrictScalars'] using h.ae_tendsto⟩⟩
 
 /-- At a point where the input is constant up to time `a` and from time `b` on, its limit at `-∞`
 is its value at `a`, the lower truncations are eventually the martingale transform started at `a`,
