@@ -49,6 +49,11 @@ of the strip `ℝ × Y` commuting with the translation by a period `ℓ`, it giv
 period exceeding any prescribed distance. This shows that such maps are onto along horizontal
 lines, and that the inverse of a positive twist lift twists negatively.
 
+A function on a linearly ordered set, bounded below and with values in an Archimedean partially
+ordered additive group, cannot decrease by at least a fixed positive amount at every step of an
+infinite descending chain. So a nonempty subset of the domain along which it increases by at least
+that amount between any two points has a least element.
+
 ## Main results
 
 * `Nat.exists_isLeast_dvd_and_lt_le_add`: the least multiple of `q` strictly above a nonnegative
@@ -84,6 +89,9 @@ lines, and that the inverse of a positive twist lift twists negatively.
   integers `p` and `q`, then `c * b = d * a`.
 * `TauCeti.exists_lt_zsmul`: in an Archimedean linearly ordered additive group, the integer
   multiples of a nonzero element are unbounded above.
+* `Set.Nonempty.exists_isLeast_of_add_le`: a nonempty subset of a linear order along which a
+  function bounded below, with values in an Archimedean partially ordered additive group, increases
+  by at least `ε > 0` between any two points has a least element.
 * `Antitone.iSup_pos_eq_iSup_one_div`: for an antitone family on an Archimedean field, the
   supremum over the positive parameters is the supremum over the parameters `1 / (m + 1)`.
 * `TauCeti.exists_nnrat_btwn`: in an Archimedean ordered field, between an element and a larger
@@ -405,3 +413,27 @@ theorem _root_.Antitone.iSup_pos_eq_iSup_one_div {α : Type*} [CompleteLattice �
   exact le_iSup_of_le m (hf hm.le)
 
 end TauCeti
+
+/-- Let `S` be a nonempty subset of a linear order, and let `f` be a function bounded below on `S`,
+with values in an Archimedean partially ordered additive group. If `f` increases by at least `ε > 0`
+between any two points of `S`, then `S` has a least element. -/
+theorem Set.Nonempty.exists_isLeast_of_add_le {ι G : Type*} [LinearOrder ι] [AddCommGroup G]
+    [PartialOrder G] [IsOrderedAddMonoid G] [Archimedean G] {S : Set ι} (hS : S.Nonempty)
+    {f : ι → G} (hf : BddBelow (f '' S)) {ε : G} (hε : 0 < ε)
+    (h : ∀ s ∈ S, ∀ t ∈ S, s < t → f s + ε ≤ f t) : ∃ a, IsLeast S a := by
+  obtain ⟨c, hc⟩ := hf
+  -- Descend from a point of `S`: each step lowers `f` by at least `ε`.
+  have key (n : ℕ) : ∀ t ∈ S, f t < c + n • ε → ∃ a, IsLeast S a := by
+    induction n with
+    | zero => exact fun t ht hlt ↦ absurd (hc (mem_image_of_mem f ht)) (by simpa using hlt.not_ge)
+    | succ n ih =>
+      intro t ht hlt
+      by_cases hmin : ∀ s ∈ S, t ≤ s
+      · exact ⟨t, ht, hmin⟩
+      push Not at hmin
+      obtain ⟨s, hs, hst⟩ := hmin
+      refine ih s hs (lt_of_add_lt_add_right ((h s hs t ht hst).trans_lt ?_))
+      rwa [add_assoc, ← succ_nsmul]
+  obtain ⟨t, ht⟩ := hS
+  obtain ⟨n, hn⟩ := exists_lt_nsmul hε (f t - c)
+  exact key n t ht (sub_lt_iff_lt_add'.1 hn)

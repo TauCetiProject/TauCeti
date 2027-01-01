@@ -27,7 +27,8 @@ variable {O : Type u}
 
 /-- A wide subquiver viewed as an explicit quiver structure on the original object type `O`,
 avoiding competing global `Quiver` instances on `O`. Exposed and instance-reducible so
-path and hom types compute as subtypes of the ambient generating arrows. -/
+hom types compute as subtypes of the ambient hom types. Paths in it are composed of these
+restricted arrows. -/
 @[instance_reducible, expose]
 def wideSubquiver (Q : Quiver.{h} O) (S : @WideSubquiver O Q) : Quiver.{h} O :=
   @WideSubquiver.quiver O Q S

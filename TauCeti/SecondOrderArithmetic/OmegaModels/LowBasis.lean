@@ -8,11 +8,11 @@ module
 public import TauCeti.Computability.Join
 public import TauCeti.Computability.Jump.Low
 public import TauCeti.SetTheory.Descriptive.WellFoundedTree
+import TauCeti.Computability.Hierarchy.FiniteSet
 import TauCeti.Computability.Hierarchy.Post
-import TauCeti.Computability.Primrec.List
 import TauCeti.Computability.SingleOracle.BitString
 import TauCeti.Computability.SingleOracle.Relative
-import TauCeti.Data.List.Sections
+import TauCeti.SecondOrderArithmetic.OmegaModels.Tree
 
 /-!
 # The Relativized Low Basis Theorem
@@ -129,11 +129,6 @@ private theorem isSigma_zero_notMem_filteredTree {X : Set ℕ} {T : Descriptive.
   have hmemT : IsSigma X 0 (fun w : List Bool => w ∈ (T : Set (List Bool))) :=
     ((isSigma_zero_mem_iff_turingReducible.2 hTc).preimage Primrec.encode.computableIn).of_eq
       fun _ => Encodable.encode_injective.mem_set_image
-  have htestBit : IsSigma X 0 fun r : (ℕ × List Bool) × ℕ =>
-      r.2 ∈ Finset.equivBitIndices r.1.1 :=
-    (isSigma_zero_empty_iff_computablePred.2
-      (Primrec.mem_equivBitIndices.comp
-        (Primrec.fst.comp Primrec.fst) Primrec.snd).computablePred).of_empty
   have hhalts₀ : IsSigma X 0 fun q : ℕ × List Bool => haltsAt X q.1 q.2 = false :=
     isSigma_zero_iff.2 ⟨fun q => !(haltsAt X q.1 q.2),
       ComputableIn.comp (f := Bool.not) (g := fun q : ℕ × List Bool => haltsAt X q.1 q.2)
@@ -143,46 +138,9 @@ private theorem isSigma_zero_notMem_filteredTree {X : Set ℕ} {T : Descriptive.
     hhalts₀.preimage (ComputableIn.snd.pair (ComputableIn.snd.comp ComputableIn.fst))
   have hF : IsSigma X 0 fun p : ℕ × List Bool =>
       ∀ e ∈ Finset.equivBitIndices p.1, haltsAt X e p.2 = false :=
-    ((IsSigma.imp (isPi_zero_iff.2 htestBit) hhalts).forall_lt ComputableIn.fst).of_eq fun p =>
-      ⟨fun h e he => h e (e.lt_two_pow_self.trans_le
-          (Nat.ge_two_pow_of_testBit (by simpa using he))) he,
-        fun h e _ he => h e he⟩
+    hhalts.forall_mem_equivBitIndices ComputableIn.fst
   exact (isSigma_not_iff.2 (isPi_zero_iff.2 ((hmemT.preimage ComputableIn.snd).and hF))).of_eq
     fun _ => not_congr mem_filteredTree.symm
-
-private theorem isSigma_one_finite_filteredTree {X : Set ℕ} {T : Descriptive.tree Bool}
-    (hTc : TuringReducible (Encodable.encode '' (T : Set (List Bool))).oracle X.oracle) :
-    IsSigma X 1 fun code : ℕ =>
-      (filteredTree X T (Finset.equivBitIndices code) : Set (List Bool)).Finite := by
-  let words : ℕ → List (List Bool) := fun m => (List.replicate m [false, true]).sections
-  have hwords : Primrec words :=
-    Primrec.list_sections.comp
-      (Primrec.list_replicate.comp Primrec.id (Primrec.const [false, true]))
-  have hmem_words : ∀ m (w : List Bool), w ∈ words m ↔ w.length = m := fun m w => by
-    simp [words, List.mem_sections_replicate]
-  have hf : Primrec fun p : (ℕ × ℕ) × ℕ => (p.1.1, (words p.1.2).getD p.2 []) :=
-    (Primrec.fst.comp Primrec.fst).pair
-      ((Primrec.list_getD []).comp (hwords.comp (Primrec.snd.comp Primrec.fst)) Primrec.snd)
-  have hnotAt := IsSigma.preimage (isSigma_zero_notMem_filteredTree hTc)
-    (hf.computableIn (O := {X.oracle}))
-  have hlen : ComputableIn {X.oracle} fun p : ℕ × ℕ => (words p.2).length :=
-    (Primrec.list_length.comp (hwords.comp Primrec.snd)).computableIn
-  have hbound := IsSigma.forall_lt hnotAt hlen
-  have hiff : ∀ p : ℕ × ℕ,
-      (∀ i < (words p.2).length,
-        (words p.2).getD i [] ∉ filteredTree X T (Finset.equivBitIndices p.1)) ↔
-      (∀ w : List Bool, w.length = p.2 →
-        w ∉ filteredTree X T (Finset.equivBitIndices p.1)) := by
-    rintro ⟨c, m⟩
-    refine ⟨fun h w hw => ?_, fun h i hi => ?_⟩
-    · obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem ((hmem_words m w).2 hw)
-      simpa [List.getD_eq_getElem?_getD, hi] using h i hi
-    · simpa [List.getD_eq_getElem?_getD, hi] using h _ ((hmem_words m _).1 (List.getElem_mem hi))
-  have hlevel : IsPi X 0 fun p : ℕ × ℕ => ∀ w : List Bool, w.length = p.2 →
-      w ∉ filteredTree X T (Finset.equivBitIndices p.1) :=
-    (isPi_zero_iff (Z := X) (α := ℕ × ℕ)).2 (hbound.of_eq hiff)
-  exact isSigma_succ_iff.2 ⟨_, hlevel, fun code =>
-    Descriptive.Tree.finite_iff_exists_forall_length_notMem _⟩
 
 /-- Binary finite-set code of the indices forced to diverge before stage `e`, given a decision
 procedure `finDec` for finiteness of filtered subtrees. -/
@@ -263,7 +221,9 @@ theorem low_basis_theorem (X : Set ℕ) (T : Descriptive.tree Bool)
       TuringReducible ({n | f n = true}.join X).jump.oracle X.jump.oracle := by
   obtain ⟨finDec, hfinDec, hfinDec_iff⟩ :=
     isSigma_zero_iff.1 (isDelta_two_iff_isSigma_zero_jump.1
-      (isSigma_one_finite_filteredTree hTc).delta_succ)
+      (isSigma_succ_finite_tree (n := 0)
+        (fun code => filteredTree X T (Finset.equivBitIndices code))
+        (isSigma_zero_notMem_filteredTree hTc).one_of_zero).delta_succ)
   let stageCode : ℕ → ℕ := forcingStageCode finDec
   let dec : ℕ → Bool := fun e => finDec (stageCode e ||| 2 ^ e)
   have hdec_comp : ComputableIn {X.jump.oracle} dec :=

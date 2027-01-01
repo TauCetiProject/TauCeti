@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.MarkovChain.LogSobolev.Gross
 import Mathlib.Analysis.Complex.ExponentialBounds
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm.Basic
 import TauCeti.Probability.MarkovChain.LogSobolev.Redraw
 import TauCeti.Probability.Moments.Variance
 

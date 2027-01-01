@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Points.Topology
 public import TauCeti.AlgebraicGeometry.Stack.Algebraic
 public import TauCeti.AlgebraicGeometry.Stack.Immersion
+public import TauCeti.AlgebraicGeometry.Stack.OfSheaf.SchemeMap
 public import TauCeti.AlgebraicGeometry.Stack.PointSet.OfHom
 import TauCeti.AlgebraicGeometry.Stack.PointSet.FiberProduct
 import TauCeti.Topology.Maps.OpenQuotient
@@ -225,6 +226,14 @@ theorem pointSetMap_ofSheafMap_surjective_iff {F G : Sheaf Scheme.fppfTopology.{
     ← (Spaces.pointSet.ofStackEquiv F).surjective.of_comp_iff]
   exact iff_of_eq (congrArg _ h)
 
+/-- A morphism of schemes is surjective exactly when the morphism of stacks is surjective on
+points. -/
+@[simp]
+theorem pointSetMap_ofSchemeMap_surjective_iff {V : Scheme.{u}} {g : U ⟶ V} :
+    Function.Surjective (pointSetMap (ofSchemeMap g)) ↔ Function.Surjective g :=
+  pointSetMap_ofSheafMap_surjective_iff.trans
+    (Spaces.SurjectiveOnPoints.yoneda_map_iff.trans (surjective_iff g))
+
 /-- **Surjectivity on points**. A morphism `f : X ⟶ Y` representable by
 algebraic spaces is surjective, meaning that its base changes to schemes are, exactly when it is
 surjective on points. -/
@@ -232,9 +241,8 @@ theorem pointSetMap_surjective_iff {f : X ⟶ Y} (hf : IsRepresentableBySpaces f
     Function.Surjective (pointSetMap f) ↔ RepresentableProperty Spaces.SurjectiveOnPoints f := by
   constructor
   · refine fun h ↦ (representableProperty_iff _ f).2 ⟨hf, fun T y F φ α _ hα ↦ ?_⟩
-    have hfst : Function.Surjective (pointSetMap (twoFiberProduct.fst.{u + 1, u} y f)) := by
-      rw [← Set.range_eq_univ, range_pointSetMap_fst, h.range_eq, Set.preimage_univ]
-    have h' := hfst.comp (pointSetMap_bijective_of_isEquivalence φ).surjective
+    have h' := (pointSetMap_fst_surjective y h).comp
+      (pointSetMap_bijective_of_isEquivalence φ).surjective
     rw [← pointSetMap_comp, hα] at h'
     exact pointSetMap_ofSheafMap_surjective_iff.1 h'
   · intro h q

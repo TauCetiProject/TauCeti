@@ -11,7 +11,7 @@ public import TauCeti.Analysis.SpecialFunctions.Airy.Real
 import TauCeti.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Analysis.Complex.Sector.RealPart
-import TauCeti.Analysis.SpecialFunctions.Airy.LargeArgument
+import TauCeti.Analysis.SpecialFunctions.Airy.LargeArgument.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Sector
 
 /-!

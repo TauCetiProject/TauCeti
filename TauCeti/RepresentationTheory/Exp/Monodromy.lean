@@ -44,6 +44,8 @@ with a Frobenius element are special cases.
   of groups that scales `τ` by `c`; the operator `N` goes to `c • N'`.
 * `Representation.HasExpMonodromy.comp_eq_comp`: naturality for one group.
 * `Representation.HasExpMonodromy.unique`: uniqueness of the monodromy.
+* `Representation.HasExpMonodromy.comp`: exponential monodromy pulls back along a continuous
+  homomorphism.
 * `Representation.HasExpMonodromy.mul_eq_smul_mul`: the conjugation relation with a Frobenius
   element.
 * `Representation.hasExpMonodromy_comp_iff`: exponential monodromy can be tested on an open
@@ -122,6 +124,12 @@ theorem congr {σ : W → E} (h : ρ.HasExpMonodromy τ N) {U : Subgroup W} (hU 
   obtain ⟨U', hU', hρ⟩ := h.exists_isOpen
   exact ⟨h.isNilpotent, U ⊓ U', hU.inter hU', fun w hw ↦ by rw [hρ w hw.2, hσ w hw.1]⟩
 
+/-- **Exponential monodromy pulls back** along a continuous homomorphism, with the same operator. -/
+theorem comp (h : ρ.HasExpMonodromy τ N) {φ : W' →* W} (hφ : Continuous φ) :
+    HasExpMonodromy (ρ.comp φ) (τ ∘ φ) N := by
+  obtain ⟨U, hU, hρ⟩ := h.exists_isOpen
+  exact ⟨h.isNilpotent, U.comap φ, hU.preimage hφ, fun w hw ↦ by simpa using hρ (φ w) hw⟩
+
 /-- The monodromy is zero exactly when the representation is trivial on an open subgroup, if `τ`
 takes a unit as value on each open subgroup. -/
 theorem eq_zero_iff_isOpen_ker [SeparatelyContinuousMul W] (h : ρ.HasExpMonodromy τ N)
@@ -185,9 +193,7 @@ subgroup. -/
 theorem hasExpMonodromy_comp_iff {ρ : Representation E W V} {τ : W → E} {N : Module.End E V}
     {φ : W' →* W} (hφ : Continuous φ) (hφo : IsOpenMap φ) :
     HasExpMonodromy (ρ.comp φ) (τ ∘ φ) N ↔ ρ.HasExpMonodromy τ N := by
-  refine ⟨fun ⟨hN, U, hU, hρ⟩ ↦ ⟨hN, U.map φ, by simpa using hφo _ hU, ?_⟩,
-    fun ⟨hN, U, hU, hρ⟩ ↦ ⟨hN, U.comap φ, hU.preimage hφ, fun w hw ↦ by
-      simpa using hρ (φ w) hw⟩⟩
+  refine ⟨fun ⟨hN, U, hU, hρ⟩ ↦ ⟨hN, U.map φ, by simpa using hφo _ hU, ?_⟩, fun h ↦ h.comp hφ⟩
   rintro _ ⟨w, hw, rfl⟩
   simpa using hρ w hw
 

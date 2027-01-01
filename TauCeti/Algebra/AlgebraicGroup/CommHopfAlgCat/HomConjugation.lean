@@ -78,6 +78,18 @@ theorem Hom.mapDomain_smul_apply (h : H ⟶ L)
       exact hmap ▸ HopfAlgebra.innerConjugationPointNatIso_hom_app_apply H g A
         (BialgHom.mapDomain h.hom s)
 
+/-- Evaluation of a conjugated algebraic homomorphism on ground-ring points: conjugating a
+homomorphism by `g` conjugates its values by `g`. -/
+-- `HopfAlgebra.points` at `CommAlgCat.of R R` is the group of `R`-points by definition. The action
+-- on homomorphisms is stated for that spelling.
+theorem Hom.mapDomain_smul_apply_self (h : H ⟶ L)
+    (g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R))
+    (s : WithConv (L →ₐ[R] R)) :
+    BialgHom.mapDomain (g • h).hom s =
+      (g : WithConv (H →ₐ[R] R)) * BialgHom.mapDomain h.hom s * (g : WithConv (H →ₐ[R] R))⁻¹ := by
+  have hg := h.mapDomain_smul_apply g (CommAlgCat.of R R) s
+  rwa [HopfAlgebra.extendPoint_self] at hg
+
 /-- A morphism of target groups intertwines conjugation along its map on ground-ring points. -/
 theorem Hom.comp_smul (f : K ⟶ H)
     (g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R)) (h : H ⟶ L) :
