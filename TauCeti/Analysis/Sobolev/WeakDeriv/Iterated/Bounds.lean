@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Iterated.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.Bilinear.Holder
-import TauCeti.MeasureTheory.Function.Holder
 
 /-!
 # Bounds for iterated weak derivatives with an exponent for each order

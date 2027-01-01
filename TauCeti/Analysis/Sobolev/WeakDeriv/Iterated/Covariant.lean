@@ -247,9 +247,7 @@ private theorem ae_eq_of_hasWeakLineDerivOn_sub {u₁ u₂ : E → F} {e : E}
     (h₁ : HasWeakLineDerivOn μ Ω u (fun x => u₁ x - Γ x e (u x)) e)
     (h₂ : HasWeakLineDerivOn μ Ω u (fun x => u₂ x - Γ x e (u x)) e) :
     u₁ =ᵐ[μ.restrict Ω] u₂ := by
-  have h₁' := (hasWeakIteratedLineDerivOn_one_iff fun _ => e).2 h₁
-  have h₂' := (hasWeakIteratedLineDerivOn_one_iff fun _ => e).2 h₂
-  filter_upwards [h₁'.ae_eq h₂'] with x hx
+  filter_upwards [h₁.ae_eq h₂] with x hx
   exact sub_left_injective hx
 
 /-- **An iterated weak covariant derivative is unique almost everywhere** on `Ω`. -/
@@ -279,8 +277,9 @@ private theorem HasWeakDerivBoundsOn.apply_connection {p q : ℕ → ℝ≥0∞}
     HasWeakDerivBoundsOn μ Ω n (fun j => q (j + 1)) (2 ^ n * (K * ‖e‖₊) * N)
       fun x => Γ x e (u x) := by
   have := hu.completeSpace
-  refine (HasWeakDerivBoundsOn.bilin (ContinuousLinearMap.id ℝ (F →L[ℝ] F)) hp hq hq1 hpq hΓ
-    hu).mono le_rfl le_rfl ?_
+  have hB := HasWeakDerivBoundsOn.bilin (ContinuousLinearMap.id ℝ (F →L[ℝ] F)) hp hq hq1 hpq hΓ hu
+  simp only [ContinuousLinearMap.id_apply] at hB
+  refine hB.mono le_rfl le_rfl ?_
   have h1 : ‖ContinuousLinearMap.id ℝ (F →L[ℝ] F)‖₊ ≤ 1 := ContinuousLinearMap.norm_id_le
   calc 2 ^ n * ‖ContinuousLinearMap.id ℝ (F →L[ℝ] F)‖₊ * (K * ‖e‖₊) * N
       ≤ 2 ^ n * 1 * (K * ‖e‖₊) * N := by gcongr

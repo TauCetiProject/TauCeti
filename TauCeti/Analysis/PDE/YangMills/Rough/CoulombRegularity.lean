@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Analysis.PDE.YangMills.Rough.Curvature
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Iterated.Covariant
+import TauCeti.Analysis.InnerProductSpace.Trace.Continuous
+import TauCeti.Analysis.PDE.Regularity.AprioriEstimate
 import TauCeti.Analysis.PDE.Regularity.DivCurl
-import TauCeti.Analysis.Sobolev.WeakDeriv.AprioriEstimate
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.Data.ENNReal.NatCastDiv
 
@@ -32,7 +33,7 @@ The proof is by induction on `m`. Bounds for `n` derivatives of `A` turn bounds 
 derivatives of `F` into bounds for ordinary ones
 (`TauCeti.HasWeakDerivBoundsOn.of_hasWeakIteratedCovariantDerivOn`), and bound `n` derivatives of
 `[A, A]` by Hölder's inequality. The div–curl estimate then gives one more derivative of `A` on a
-smaller set (`TauCeti.HasWeakDerivBoundsOn.succ_of_eLpNorm_fderiv_le`).
+smaller set (`TauCeti.HasWeakDerivBoundsOn.succ_of_eLpNorm_fderiv_le_of_measure_le`).
 
 ## Main statements
 
@@ -63,43 +64,45 @@ variable {S} [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
 section DivCurl
 
-variable {ι V : Type*} [Fintype ι] [NormedAddCommGroup V] [NormedSpace ℝ V]
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
 /-- The divergence and the exterior derivative of a one-form, as a linear map of its derivative. -/
-private def divCurlL (b : OrthonormalBasis ι ℝ E) :
-    (E →L[ℝ] E →L[ℝ] V) →L[ℝ] V × (E →L[ℝ] E →L[ℝ] V) :=
-  (∑ k, apply ℝ V (b k) ∘L apply ℝ (E →L[ℝ] V) (b k)).prod
+private def divCurlL : (E →L[ℝ] E →L[ℝ] V) →L[ℝ] V × (E →L[ℝ] E →L[ℝ] V) :=
+  traceL.prod
     (ContinuousLinearMap.id ℝ _ - (flipₗᵢ ℝ E E V).toContinuousLinearEquiv.toContinuousLinearMap)
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-private theorem divCurlL_apply (b : OrthonormalBasis ι ℝ E) (B : E →L[ℝ] E →L[ℝ] V) :
-    divCurlL b B = (∑ k, B (b k) (b k), B - B.flip) := by
+omit [MeasurableSpace E] [BorelSpace E] in
+private theorem divCurlL_apply (B : E →L[ℝ] E →L[ℝ] V) :
+    divCurlL B = (traceL B, B - B.flip) := by
   simp [divCurlL]
 
-/-- The div–curl estimate, written for the operator `divCurlL b`. -/
+/-- The div–curl estimate, written for the operator `divCurlL`. -/
 private theorem exists_eLpNorm_fderiv_le_divCurlL [FiniteDimensional ℝ V]
-    (b : OrthonormalBasis ι ℝ E) {p : ℝ≥0∞} (hp : 1 < p) (hp' : p ≠ ⊤) :
+    {p : ℝ≥0∞} (hp : 1 < p) (hp' : p ≠ ⊤) :
     ∃ C : ℝ≥0, ∀ w : E → E →L[ℝ] V, ContDiff ℝ ∞ w → HasCompactSupport w →
       eLpNorm (fderiv ℝ w) p volume ≤
-        C * eLpNorm (fun x => divCurlL b (fderiv ℝ w x)) p volume := by
+        C * eLpNorm (fun x => divCurlL (fderiv ℝ w x)) p volume := by
   obtain ⟨C, hC⟩ :=
-    exists_eLpNorm_fderiv_le_eLpNorm_sum_add_eLpNorm_sub_flip (ι := ι) (E := E) (V := V) hp hp'
-  refine ⟨C * 2, fun w hw hwc => (hC b (hw.of_le (by simp)) hwc).trans ?_⟩
-  have hm : Continuous fun x => divCurlL b (fderiv ℝ w x) :=
-    (divCurlL b).continuous.comp (hw.continuous_fderiv (by simp))
+    exists_eLpNorm_fderiv_le_eLpNorm_sum_add_eLpNorm_sub_flip (ι := Fin (finrank ℝ E)) (E := E)
+      (V := V) hp hp'
+  refine ⟨C * 2, fun w hw hwc =>
+    (hC (stdOrthonormalBasis ℝ E) (hw.of_le (by simp)) hwc).trans ?_⟩
+  simp only [← traceL_apply]
+  have hm : Continuous fun x => divCurlL (fderiv ℝ w x) :=
+    divCurlL.continuous.comp (hw.continuous_fderiv (by simp))
   have hm₁ := continuous_fst.comp hm
   have hm₂ := continuous_snd.comp hm
   simp only [Function.comp_def, divCurlL_apply] at hm₁ hm₂
-  have h₁ : eLpNorm (fun x => ∑ k, fderiv ℝ w x (b k) (b k)) p volume ≤
-      eLpNorm (fun x => divCurlL b (fderiv ℝ w x)) p volume := by
-    refine eLpNorm_mono (g := fun x => divCurlL b (fderiv ℝ w x)) hm₁.aestronglyMeasurable
+  have h₁ : eLpNorm (fun x => traceL (fderiv ℝ w x)) p volume ≤
+      eLpNorm (fun x => divCurlL (fderiv ℝ w x)) p volume := by
+    refine eLpNorm_mono (g := fun x => divCurlL (fderiv ℝ w x)) hm₁.aestronglyMeasurable
       fun x => ?_
     rw [divCurlL_apply]
     exact norm_fst_le (_, _)
   have h₂ : eLpNorm (fun x => fderiv ℝ w x - (fderiv ℝ w x).flip) p volume ≤
-      eLpNorm (fun x => divCurlL b (fderiv ℝ w x)) p volume := by
+      eLpNorm (fun x => divCurlL (fderiv ℝ w x)) p volume := by
     refine eLpNorm_mono (f := fun x => fderiv ℝ w x - (fderiv ℝ w x).flip)
-      (g := fun x => divCurlL b (fderiv ℝ w x)) hm₂.aestronglyMeasurable fun x => ?_
+      (g := fun x => divCurlL (fderiv ℝ w x)) hm₂.aestronglyMeasurable fun x => ?_
     rw [divCurlL_apply]
     exact norm_snd_le (_, _)
   push_cast
@@ -199,7 +202,7 @@ private theorem exists_hasWeakDerivBoundsOn_of_system [CompleteSpace Y]
       obtain ⟨G, hG, hGM⟩ := hcov j (by lia) v
       exact ⟨G, hG.mono hU, (eLpNorm_mono_measure _ hUv).trans hGM⟩
     have hg := (hcurl.clm_comp J).congr_ae (ae_mono hUv hE)
-    exact hAU.succ_of_eLpNorm_fderiv_le hp.le hptop
+    exact hAU.succ_of_eLpNorm_fderiv_le_of_measure_le hp.le hptop
       (ENNReal.div_le_div_left (by exact_mod_cast Nat.le_succ _) _) T hC₁
       ((measure_mono hU).trans hR) (half_pos hδ) subset_rfl hg fun _ =>
         (hD.mono hU).integral_fderiv_smulRight_eq_neg_integral_smul T
@@ -220,14 +223,14 @@ variable {ι : Type*} [Fintype ι]
 /-- Interior regularity for one-forms `A` with values in a finite-dimensional space `V`, with
 `div A = 0` and `dA = F - Q(A, A)`. The covariant derivative of `F` is `D_v = ∂_v + L (A v)`. -/
 private theorem exists_hasWeakDerivBoundsOn_of_divCurl {V : Type*} [NormedAddCommGroup V]
-    [NormedSpace ℝ V] [FiniteDimensional ℝ V] (b : OrthonormalBasis ι ℝ E)
+    [NormedSpace ℝ V] [FiniteDimensional ℝ V]
     (L : V →L[ℝ] (E →L[ℝ] E →L[ℝ] V) →L[ℝ] E →L[ℝ] E →L[ℝ] V)
     (Q : (E →L[ℝ] V) →L[ℝ] (E →L[ℝ] V) →L[ℝ] E →L[ℝ] E →L[ℝ] V) {k : ℕ}
     (hk : k + 1 < finrank ℝ E) {δ : ℝ} (hδ : 0 < δ) (R M : ℝ≥0) :
     ∃ C : ℝ≥0, ∀ (Ω Ω' : Opens E) (A : E → E →L[ℝ] V) (D F : E → E →L[ℝ] E →L[ℝ] V),
       volume (Ω : Set E) ≤ R → thickening δ (Ω' : Set E) ⊆ Ω → HasWeakFDerivOn volume Ω A D →
       (fun x => inr ℝ V (E →L[ℝ] E →L[ℝ] V) (F x - Q (A x) (A x))) =ᵐ[volume.restrict Ω]
-        (fun x => divCurlL b (D x)) →
+        (fun x => divCurlL (D x)) →
       eLpNorm A (finrank ℝ E) (volume.restrict Ω) ≤ M →
       (∀ j < k, ∀ v : Fin j → E, ∃ G : E → E →L[ℝ] E →L[ℝ] V,
         HasWeakIteratedCovariantDerivOn volume Ω (fun x v => L (A x v)) F G v ∧
@@ -236,24 +239,25 @@ private theorem exists_hasWeakDerivBoundsOn_of_divCurl {V : Type*} [NormedAddCom
       HasWeakDerivBoundsOn volume Ω' k (fun j => finrank ℝ E / (j + 1 : ℕ)) C A := by
   obtain ⟨K, hK⟩ := exists_forall_norm_apply_le (E := E) (W := E →L[ℝ] E →L[ℝ] V) L
   have := FiniteDimensional.completeSpace ℝ V
-  exact exists_hasWeakDerivBoundsOn_of_system (X := E →L[ℝ] V) (W := E →L[ℝ] E →L[ℝ] V)
-    (Y := V × (E →L[ℝ] E →L[ℝ] V)) (Λ := fun v => L ∘L apply ℝ V v)
-    (by simpa only [comp_apply, apply_apply] using hK) Q
-    (inr ℝ V (E →L[ℝ] E →L[ℝ] V)) (divCurlL b)
-    (fun p hp hp' => exists_eLpNorm_fderiv_le_divCurlL b hp hp') k (.inr hk) hδ R M
+  simpa only [comp_apply, apply_apply] using
+    exists_hasWeakDerivBoundsOn_of_system (X := E →L[ℝ] V) (W := E →L[ℝ] E →L[ℝ] V)
+      (Y := V × (E →L[ℝ] E →L[ℝ] V)) (Λ := fun v => L ∘L apply ℝ V v)
+      (by simpa only [comp_apply, apply_apply] using hK) Q
+      (inr ℝ V (E →L[ℝ] E →L[ℝ] V)) divCurlL
+      (fun p hp hp' => exists_eLpNorm_fderiv_le_divCurlL hp hp') k (.inr hk) hδ R M
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+omit [MeasurableSpace E] [BorelSpace E] in
 /-- The elliptic system for a Coulomb potential at a point: the divergence of `A` is `0` and its
 exterior derivative is `F - [A, A]`. -/
 private theorem inr_curvatureOfFDeriv_sub_bracketL (b : OrthonormalBasis ι ℝ E)
     (a : E →L[ℝ] S.NormedLieAlgebra) {B : E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra}
     (hB : ∑ i, B (b i) (b i) = 0) :
     inr ℝ S.NormedLieAlgebra (E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra)
-      (S.curvatureOfFDeriv a B - S.bracketL a a) = divCurlL b B := by
+      (S.curvatureOfFDeriv a B - S.bracketL a a) = divCurlL B := by
   have h : S.curvatureOfFDeriv a B - S.bracketL a a = B - B.flip := by
     ext v w
     simp
-  rw [divCurlL_apply, hB, inr_apply, h]
+  rw [divCurlL_apply, B.traceL_apply_eq_sum b, hB, inr_apply, h]
 
 /-- **Interior regularity of Coulomb potentials.** Let `d` be the dimension of `E`, let `d / (m +
 2) > 1` and let `δ > 0`. Let `A` be a potential on an open set `Ω` of volume at most `R`,
@@ -261,11 +265,11 @@ with weak derivative `D`, in the Coulomb gauge `∑ᵢ D (b i) (b i) = 0`, and w
 `‖A‖_{L^d(Ω)} ≤ M` and the covariant derivatives of `F` of order `j ≤ m` are bounded by `M` in
 `L^{d/(j+2)}(Ω)`, then on every open set `Ω'` whose `δ`-neighbourhood is in `Ω` the weak
 derivatives of `A` of order `j ≤ m + 1` are bounded in `L^{d/(j+1)}(Ω')`. The bound `C` depends
-only on `m`, `δ`, `R`, `M`, the basis and the structure group. -/
+only on `m`, `δ`, `R`, `M`, the space `E` and the structure group, and not on the orthonormal basis
+`b`. -/
 theorem exists_hasWeakDerivBoundsOn_of_coulomb (S : CompactMatrixStructureGroup n)
-    (b : OrthonormalBasis ι ℝ E) {m : ℕ} (hm : m + 2 < finrank ℝ E) {δ : ℝ} (hδ : 0 < δ)
-    (R M : ℝ≥0) :
-    ∃ C : ℝ≥0, ∀ (Ω Ω' : Opens E) (A : E → E →L[ℝ] S.NormedLieAlgebra)
+    {m : ℕ} (hm : m + 2 < finrank ℝ E) {δ : ℝ} (hδ : 0 < δ) (R M : ℝ≥0) :
+    ∃ C : ℝ≥0, ∀ (b : OrthonormalBasis ι ℝ E) (Ω Ω' : Opens E) (A : E → E →L[ℝ] S.NormedLieAlgebra)
       (D F : E → E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra), volume (Ω : Set E) ≤ R →
       thickening δ (Ω' : Set E) ⊆ Ω → HasWeakFDerivOn volume Ω A D →
       (∀ᵐ x ∂volume.restrict Ω, ∑ i, D x (b i) (b i) = 0) →
@@ -276,9 +280,9 @@ theorem exists_hasWeakDerivBoundsOn_of_coulomb (S : CompactMatrixStructureGroup 
           eLpNorm G (finrank ℝ E / (j + 2 : ℕ)) (volume.restrict Ω) ≤
             (M * ∏ i, ‖v i‖₊ : ℝ≥0)) →
       HasWeakDerivBoundsOn volume Ω' (m + 1) (fun j => finrank ℝ E / (j + 1 : ℕ)) C A := by
-  obtain ⟨C, hC⟩ := exists_hasWeakDerivBoundsOn_of_divCurl b (S.adBilinL (E := E))
+  obtain ⟨C, hC⟩ := exists_hasWeakDerivBoundsOn_of_divCurl (S.adBilinL (E := E))
     (S.bracketL (E := E)) hm hδ R M
-  refine ⟨C, fun Ω Ω' A D F hR hΩ' hD hdiv hF hA hcov =>
+  refine ⟨C, fun b Ω Ω' A D F hR hΩ' hD hdiv hF hA hcov =>
     hC Ω Ω' A D F hR hΩ' hD ?_ hA fun j hj => hcov j (by lia)⟩
   filter_upwards [hdiv, hF] with x hx hx'
   rw [hx', inr_curvatureOfFDeriv_sub_bracketL b (A x) hx]
@@ -287,11 +291,10 @@ theorem exists_hasWeakDerivBoundsOn_of_coulomb (S : CompactMatrixStructureGroup 
 weak derivatives of order `j ≤ m + 1` of a Coulomb potential on the unit ball about `c` are
 bounded in `L^{d/(j+1)}` of the concentric ball of radius `lam`, in terms of `m`, `lam`, a bound for
 `‖A‖_{L^d}` and bounds for the covariant derivatives of order `j ≤ m` of the curvature in
-`L^{d/(j+2)}`. The bound does not depend on the centre `c`. -/
+`L^{d/(j+2)}`. The bound depends neither on the centre `c` nor on the orthonormal basis `b`. -/
 theorem exists_hasWeakDerivBoundsOn_ball_of_coulomb (S : CompactMatrixStructureGroup n)
-    (b : OrthonormalBasis ι ℝ E) {m : ℕ} (hm : m + 2 < finrank ℝ E) {lam : ℝ} (hlam : lam < 1)
-    (M : ℝ≥0) :
-    ∃ C : ℝ≥0, ∀ (c : E) (A : E → E →L[ℝ] S.NormedLieAlgebra)
+    {m : ℕ} (hm : m + 2 < finrank ℝ E) {lam : ℝ} (hlam : lam < 1) (M : ℝ≥0) :
+    ∃ C : ℝ≥0, ∀ (b : OrthonormalBasis ι ℝ E) (c : E) (A : E → E →L[ℝ] S.NormedLieAlgebra)
       (D F : E → E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra),
       HasWeakFDerivOn volume ⟨ball c 1, isOpen_ball⟩ A D →
       (∀ᵐ x ∂volume.restrict (ball c 1), ∑ i, D x (b i) (b i) = 0) →
@@ -304,10 +307,10 @@ theorem exists_hasWeakDerivBoundsOn_ball_of_coulomb (S : CompactMatrixStructureG
             (M * ∏ i, ‖v i‖₊ : ℝ≥0)) →
       HasWeakDerivBoundsOn volume ⟨ball c lam, isOpen_ball⟩ (m + 1)
         (fun j => finrank ℝ E / (j + 1 : ℕ)) C A := by
-  obtain ⟨C, hC⟩ := S.exists_hasWeakDerivBoundsOn_of_coulomb b hm (sub_pos.2 hlam)
+  obtain ⟨C, hC⟩ := S.exists_hasWeakDerivBoundsOn_of_coulomb (E := E) (ι := ι) hm (sub_pos.2 hlam)
     (volume (ball (0 : E) 1)).toNNReal M
-  refine ⟨C, fun c A D F hD hdiv hF hA hcov => hC ⟨ball c 1, isOpen_ball⟩ ⟨ball c lam, isOpen_ball⟩
-    A D F ?_ ?_ hD hdiv hF hA hcov⟩
+  refine ⟨C, fun b c A D F hD hdiv hF hA hcov => hC b ⟨ball c 1, isOpen_ball⟩
+    ⟨ball c lam, isOpen_ball⟩ A D F ?_ ?_ hD hdiv hF hA hcov⟩
   · rw [ENNReal.coe_toNNReal measure_ball_lt_top.ne]
     exact (Measure.addHaar_ball_center volume c 1).le
   · exact (Metric.thickening_ball c (1 - lam) lam).trans (ball_subset_ball (by linarith))

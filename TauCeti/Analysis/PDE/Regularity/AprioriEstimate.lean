@@ -55,6 +55,8 @@ the a priori estimate gives one more derivative than is known at each step of a 
 * `TauCeti.HasWeakDerivBoundsOn.succ_of_eLpNorm_fderiv_le`: if `T (∇u) = g`, bounds for the
   derivatives of `u` and of `g` to order `n` give bounds for the derivatives of `u` to order
   `n + 1`.
+* `TauCeti.HasWeakDerivBoundsOn.succ_of_eLpNorm_fderiv_le_of_measure_le`: the case of a set `Ω` of
+  finite measure and exponents that decrease in the last step.
 
 ## References
 
@@ -389,7 +391,7 @@ theorem HasWeakFDerivOn.integral_fderiv_smulRight_eq_neg_integral_smul {D : E �
     (hD.hasWeakLineDerivOn _).integral_lineDeriv_smul_eq_neg_integral_smul, map_neg,
     Finset.sum_neg_distrib, ← ContinuousLinearMap.integral_comp_comm _ (hi _)] at key
   rw [← integral_finsetSum _ fun i _ => ContinuousLinearMap.integrable_comp _ (hi i)] at key
-  have hΦ : (Φ : E → ℝ) = φ := rfl
+  have hΦ : (Φ : E → ℝ) = φ := TestFunction.coe_mk
   simpa only [map_smul, ← Finset.smul_sum, sum_comp_smulRightL_apply, hΦ] using key
 
 /-- **The differentiated equation.** If `T (∇u) = g` on `Ω` in the sense of distributions and `u'`,
@@ -413,7 +415,8 @@ theorem HasWeakIteratedLineDerivOn.integral_fderiv_smulRight_eq_neg_integral_smu
   simp only [Ψ, ← TestFunction.iteratedLineDerivOp_lineDerivOp_comm,
     hu'.integral_iteratedLineDerivOp_smul_eq_neg_one_pow_smul, map_smul, ← Finset.smul_sum,
     ← smul_neg] at hΨ
-  rw [← integral_fderiv_smulRight_eq_sum T hu'.locallyIntegrableOn_deriv Φ] at hΨ
+  have hΦ : (Φ : E → ℝ) = φ := TestFunction.coe_mk
+  rw [← integral_fderiv_smulRight_eq_sum T hu'.locallyIntegrableOn_deriv Φ, hΦ] at hΨ
   exact smul_right_injective Y (pow_ne_zero n (neg_ne_zero.2 one_ne_zero)) hΨ
 
 /-- **Interior regularity for iterated weak derivatives of a solution.** Let `T` satisfy the
@@ -442,12 +445,63 @@ theorem HasWeakIteratedLineDerivOn.exists_hasWeakFDerivOn_of_integral_fderiv_smu
     fun _ => hu'.integral_fderiv_smulRight_eq_neg_integral_smul hg' T h
 
 /-- **The gain of one derivative, with bounds.** Let `T` satisfy the a priori estimate `‖∇w‖_{q
-(n+1)} ≤ C ‖T (∇w)‖_{q (n+1)}` for smooth compactly supported `w`, where `1 ≤ q (n + 1) < ∞` and
-`q (n + 1) ≤ q n`. Let `T (∇u) = g` in the sense of distributions on an open set `Ω` of measure at
-most `R`. If for `j ≤ n` the weak derivatives of order `j` of `u` are bounded by `M` in `L^{q j}(Ω)`
-and those of `g` by `N` in `L^{q (j+1)}(Ω)`, then on every open set `Ω'` whose `δ`-neighbourhood is
-in `Ω` the weak derivatives of `u` of order `j ≤ n + 1` are bounded in `L^{q j}(Ω')`. -/
+(n+1)} ≤ C ‖T (∇w)‖_{q (n+1)}` for smooth compactly supported `w`, where `1 ≤ q (n + 1) < ∞`. Let
+`T (∇u) = g` in the sense of distributions on an open set `Ω`. Suppose that for `j ≤ n` the weak
+derivatives of order `j` of `u` are bounded by `M` in `L^{q j}(Ω)` and those of `g` by `N` in
+`L^{q (j+1)}(Ω)`, and that those of `u` of order `n` are also bounded by `M'` in `L^{q (n+1)}(Ω)`.
+Then on every open set `Ω'` whose `δ`-neighbourhood is in `Ω` the weak derivatives of `u` of order
+`j ≤ n + 1` are bounded in `L^{q j}(Ω')`. If `q (n + 1) = q n`, the last hypothesis holds with
+`M' = M`, by `TauCeti.HasWeakDerivBoundsOn.eLpNorm_le_of_hasWeakIteratedLineDerivOn`. -/
 theorem HasWeakDerivBoundsOn.succ_of_eLpNorm_fderiv_le [μ.IsAddHaarMeasure]
+    {n : ℕ} {q : ℕ → ℝ≥0∞} {M M' N : ℝ≥0} (hu : HasWeakDerivBoundsOn μ Ω n q M u)
+    (hun : ∀ (v : Fin n → E) (w : E → X), HasWeakIteratedLineDerivOn μ Ω u w v →
+      eLpNorm w (q (n + 1)) (μ.restrict Ω) ≤ (M' * ∏ i, ‖v i‖₊ : ℝ≥0))
+    (hq1 : 1 ≤ q (n + 1)) (hq : q (n + 1) ≠ ⊤)
+    (T : (E →L[ℝ] X) →L[ℝ] Y) {C : ℝ≥0}
+    (hT : ∀ w : E → X, ContDiff ℝ ∞ w → HasCompactSupport w →
+      eLpNorm (fderiv ℝ w) (q (n + 1)) μ ≤ C * eLpNorm (fun x => T (fderiv ℝ w x)) (q (n + 1)) μ)
+    {δ : ℝ} (hδ : 0 < δ) (hΩ' : thickening δ (Ω' : Set E) ⊆ Ω)
+    (hg : HasWeakDerivBoundsOn μ Ω n (fun j => q (j + 1)) N g)
+    (h : ∀ φ : E → ℝ, ContDiff ℝ ∞ φ → HasCompactSupport φ → tsupport φ ⊆ Ω →
+      ∫ x, T ((fderiv ℝ φ x).smulRight (u x)) ∂μ = -∫ x, φ x • g x ∂μ) :
+    HasWeakDerivBoundsOn μ Ω' (n + 1) q
+      (M + C * (N + ‖T‖₊ * (4 / δ).toNNReal * M')) u := by
+  have hsub : Ω' ≤ Ω := (self_subset_thickening hδ _).trans hΩ'
+  have : Fact (1 ≤ q (n + 1)) := ⟨hq1⟩
+  have hq0 : 0 < q (n + 1) := zero_lt_one.trans_le hq1
+  refine hasWeakDerivBoundsOn_iff.2 fun j hj v => ?_
+  rcases Nat.lt_or_eq_of_le hj with hj | rfl
+  · exact hasWeakDerivBoundsOn_iff.1 (hu.mono hsub le_rfl le_self_add) j (by lia) v
+  obtain ⟨u', hu', -⟩ := hasWeakDerivBoundsOn_iff.1 hu n le_rfl (Fin.init v)
+  obtain ⟨g', hg', hg'N⟩ := hasWeakDerivBoundsOn_iff.1 hg n le_rfl (Fin.init v)
+  have hu'q := hun _ _ hu'
+  obtain ⟨U, hU, hUle⟩ := hu'.exists_hasWeakFDerivOn_of_integral_fderiv_smulRight_eq hg' hq T hT hδ
+    hΩ' ((memLp_iff_eLpNorm_of_pos hq0).2 (hu'q.trans_lt ENNReal.coe_lt_top))
+    ((memLp_iff_eLpNorm_of_pos hq0).2 (hg'N.trans_lt ENNReal.coe_lt_top)) h
+  refine ⟨fun x => U x (v (Fin.last n)), ?_, ?_⟩
+  · simpa using (hu'.mono hsub).snoc (hU.hasWeakLineDerivOn (v (Fin.last n)))
+  calc eLpNorm (fun x => U x (v (Fin.last n))) (q (n + 1)) (μ.restrict Ω')
+      ≤ ‖v (Fin.last n)‖₊ * (C * (((N * ∏ i, ‖Fin.init v i‖₊ : ℝ≥0) : ℝ≥0∞) +
+          ‖T‖ₑ * ENNReal.ofReal (4 / δ) *
+            ((M' * ∏ i, ‖Fin.init v i‖₊ : ℝ≥0) : ℝ≥0∞))) := by
+        refine (eLpNorm_clm_apply_const_le _).trans ?_
+        gcongr
+        refine hUle.trans ?_
+        gcongr
+    _ = ((C * (N + ‖T‖₊ * (4 / δ).toNNReal * M')) * ∏ i, ‖v i‖₊ : ℝ≥0) := by
+        rw [Fin.prod_univ_castSucc, ENNReal.ofReal, eNorm_eq_nnNorm T]
+        push_cast
+        simp only [Fin.init]
+        ring
+    _ ≤ _ := by
+        gcongr
+        exact le_add_self
+
+/-- **The gain of one derivative on a set of finite measure.** This is
+`TauCeti.HasWeakDerivBoundsOn.succ_of_eLpNorm_fderiv_le` for an open set `Ω` of measure at most `R`
+and for `q (n + 1) ≤ q n`, where the bound in `L^{q (n+1)}(Ω)` for the weak derivatives of `u` of
+order `n` follows from the one in `L^{q n}(Ω)` by Hölder's inequality. -/
+theorem HasWeakDerivBoundsOn.succ_of_eLpNorm_fderiv_le_of_measure_le [μ.IsAddHaarMeasure]
     {n : ℕ} {q : ℕ → ℝ≥0∞} {M N R : ℝ≥0} (hu : HasWeakDerivBoundsOn μ Ω n q M u)
     (hq1 : 1 ≤ q (n + 1)) (hq : q (n + 1) ≠ ⊤) (hqn : q (n + 1) ≤ q n)
     (T : (E →L[ℝ] X) →L[ℝ] Y) {C : ℝ≥0}
@@ -459,45 +513,16 @@ theorem HasWeakDerivBoundsOn.succ_of_eLpNorm_fderiv_le [μ.IsAddHaarMeasure]
       ∫ x, T ((fderiv ℝ φ x).smulRight (u x)) ∂μ = -∫ x, φ x • g x ∂μ) :
     HasWeakDerivBoundsOn μ Ω' (n + 1) q (M + C * (N + ‖T‖₊ * (4 / δ).toNNReal *
       (M * R ^ (1 / (q (n + 1)).toReal - 1 / (q n).toReal)))) u := by
-  have hsub : Ω' ≤ Ω := (self_subset_thickening hδ _).trans hΩ'
-  have : Fact (1 ≤ q (n + 1)) := ⟨hq1⟩
   have hq0 : 0 < q (n + 1) := zero_lt_one.trans_le hq1
   have hs : 0 ≤ 1 / (q (n + 1)).toReal - 1 / (q n).toReal := by
     rcases eq_or_ne (q n) ⊤ with h | h
     · simp [h]
     · exact sub_nonneg.2 (one_div_le_one_div_of_le (ENNReal.toReal_pos hq0.ne' hq)
         (ENNReal.toReal_mono h hqn))
-  set s := 1 / (q (n + 1)).toReal - 1 / (q n).toReal
-  refine hasWeakDerivBoundsOn_iff.2 fun j hj v => ?_
-  rcases Nat.lt_or_eq_of_le hj with hj | rfl
-  · exact hasWeakDerivBoundsOn_iff.1 (hu.mono hsub le_rfl le_self_add) j (by lia) v
-  obtain ⟨u', hu', hu'M⟩ := hasWeakDerivBoundsOn_iff.1 hu n le_rfl (Fin.init v)
-  obtain ⟨g', hg', hg'N⟩ := hasWeakDerivBoundsOn_iff.1 hg n le_rfl (Fin.init v)
-  have hu'q : eLpNorm u' (q (n + 1)) (μ.restrict Ω) ≤
-      (M * (∏ i, ‖Fin.init v i‖₊) * R ^ s : ℝ≥0) := by
-    refine (eLpNorm_le_eLpNorm_mul_rpow_measure_univ_of_pos hqn hq0).trans ?_
-    rw [Measure.restrict_apply_univ, ENNReal.coe_mul, ENNReal.coe_rpow_of_nonneg _ hs]
-    gcongr
-  obtain ⟨U, hU, hUle⟩ := hu'.exists_hasWeakFDerivOn_of_integral_fderiv_smulRight_eq hg' hq T hT hδ
-    hΩ' ((memLp_iff_eLpNorm_of_pos hq0).2 (hu'q.trans_lt ENNReal.coe_lt_top))
-    ((memLp_iff_eLpNorm_of_pos hq0).2 (hg'N.trans_lt ENNReal.coe_lt_top)) h
-  refine ⟨fun x => U x (v (Fin.last n)), ?_, ?_⟩
-  · simpa using (hu'.mono hsub).snoc (hU.hasWeakLineDerivOn (v (Fin.last n)))
-  calc eLpNorm (fun x => U x (v (Fin.last n))) (q (n + 1)) (μ.restrict Ω')
-      ≤ ‖v (Fin.last n)‖₊ * (C * (((N * ∏ i, ‖Fin.init v i‖₊ : ℝ≥0) : ℝ≥0∞) +
-          ‖T‖ₑ * ENNReal.ofReal (4 / δ) *
-            ((M * (∏ i, ‖Fin.init v i‖₊) * R ^ s : ℝ≥0) : ℝ≥0∞))) := by
-        refine (eLpNorm_clm_apply_const_le _).trans ?_
-        gcongr
-        refine hUle.trans ?_
-        gcongr
-    _ = ((C * (N + ‖T‖₊ * (4 / δ).toNNReal * (M * R ^ s))) * ∏ i, ‖v i‖₊ : ℝ≥0) := by
-        rw [Fin.prod_univ_castSucc, ENNReal.ofReal, eNorm_eq_nnNorm T]
-        push_cast
-        simp only [Fin.init]
-        ring
-    _ ≤ _ := by
-        gcongr
-        exact le_add_self
+  refine hu.succ_of_eLpNorm_fderiv_le (fun v w hw => ?_) hq1 hq T hT hδ hΩ' hg h
+  refine (eLpNorm_le_eLpNorm_mul_rpow_measure_univ_of_pos hqn hq0).trans ?_
+  rw [Measure.restrict_apply_univ, mul_right_comm, ENNReal.coe_mul, ENNReal.coe_rpow_of_nonneg _ hs]
+  gcongr
+  exact hu.eLpNorm_le_of_hasWeakIteratedLineDerivOn le_rfl hw
 
 end TauCeti
