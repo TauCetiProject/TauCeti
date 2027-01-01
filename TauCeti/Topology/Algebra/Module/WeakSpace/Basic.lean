@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Topology.Sequences
 import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.PiProd
 import TauCeti.Topology.Constructions.Pi
+import TauCeti.Topology.Separation.Hausdorff
 import TauCeti.Topology.Sequences.Basic
 
 /-!
@@ -22,7 +23,9 @@ scalars the real parts of these values suffice
 (`TauCeti.tendsto_toWeakSpace_iff_forall_re_eval_tendsto`). This lets
 weak convergence be used without unfolding the definition of `WeakSpace` as a `WeakBilin` space;
 for instance, continuous linear maps preserve weak convergence
-(`ContinuousLinearMap.tendsto_toWeakSpace_comp`).
+(`ContinuousLinearMap.tendsto_toWeakSpace_comp`). They also preserve relative weak compactness
+(`IsCompact.closure_toWeakSpace_image`), and continuous linear equivalences also reflect it
+(`ContinuousLinearEquiv.isCompact_closure_toWeakSpace_image_iff`).
 No injectivity of the duality pairing is needed, since the weak topology is induced by the
 evaluations. Sequential closedness of an image `toWeakSpace 𝕜 E '' s` likewise translates directly
 to closure of `s` under limits of weakly convergent sequences
@@ -79,6 +82,45 @@ theorem _root_.ContinuousLinearMap.tendsto_toWeakSpace_comp {F : Type*} [AddComm
     Tendsto (fun n ↦ toWeakSpace 𝕜 F (L (u n))) l (𝓝 (toWeakSpace 𝕜 F (L x))) :=
   tendsto_toWeakSpace_iff_forall_eval_tendsto.2 fun ℓ ↦
     tendsto_toWeakSpace_iff_forall_eval_tendsto.1 h (ℓ.comp L)
+
+/-- On the image of `x : E` in the weak space, the map of weak spaces induced by a continuous linear
+map `L` is given by `L`. -/
+@[simp]
+theorem _root_.WeakSpace.map_toWeakSpace {F : Type*} [AddCommMonoid F] [Module 𝕜 F]
+    [TopologicalSpace F] (L : E →L[𝕜] F) (x : E) :
+    WeakSpace.map L (toWeakSpace 𝕜 E x) = toWeakSpace 𝕜 F (L x) :=
+  (WeakSpace.map_apply L _).trans (by rw [LinearEquiv.symm_apply_apply])
+
+/-- A continuous linear map sends relatively weakly compact sets to relatively weakly compact
+sets. -/
+theorem _root_.IsCompact.closure_toWeakSpace_image {F : Type*} [AddCommMonoid F] [Module 𝕜 F]
+    [TopologicalSpace F] [R1Space (WeakSpace 𝕜 F)] {S : Set E}
+    (hS : IsCompact (closure (toWeakSpace 𝕜 E '' S))) (L : E →L[𝕜] F) :
+    IsCompact (closure (toWeakSpace 𝕜 F '' (L '' S))) := by
+  simpa only [Set.image_image, WeakSpace.map_toWeakSpace] using
+    hS.closure_image (WeakSpace.map L).continuous.continuousOn
+
+/-- The image of a set under a continuous linear equivalence is relatively weakly compact if and
+only if the set is. Unlike `IsCompact.closure_toWeakSpace_image`, this needs no separation of the
+weak topologies, because the equivalence is a homeomorphism between them. -/
+theorem _root_.ContinuousLinearEquiv.isCompact_closure_toWeakSpace_image_iff {F : Type*}
+    [AddCommMonoid F] [Module 𝕜 F] [TopologicalSpace F] (e : E ≃L[𝕜] F) {S : Set E} :
+    IsCompact (closure (toWeakSpace 𝕜 F '' (e '' S))) ↔
+      IsCompact (closure (toWeakSpace 𝕜 E '' S)) := by
+  let Φ : WeakSpace 𝕜 E ≃ₜ WeakSpace 𝕜 F :=
+    { toFun := WeakSpace.map (e : E →L[𝕜] F)
+      invFun := WeakSpace.map (e.symm : F →L[𝕜] E)
+      left_inv := (toWeakSpace 𝕜 E).surjective.forall.2 fun x ↦ by
+        simp only [WeakSpace.map_toWeakSpace, ContinuousLinearEquiv.coe_coe, e.symm_apply_apply]
+      right_inv := (toWeakSpace 𝕜 F).surjective.forall.2 fun y ↦ by
+        simp only [WeakSpace.map_toWeakSpace, ContinuousLinearEquiv.coe_coe, e.apply_symm_apply]
+      continuous_toFun := (WeakSpace.map (e : E →L[𝕜] F)).continuous
+      continuous_invFun := (WeakSpace.map (e.symm : F →L[𝕜] E)).continuous }
+  have hΦ (x : E) : Φ (toWeakSpace 𝕜 E x) = toWeakSpace 𝕜 F (e x) :=
+    WeakSpace.map_toWeakSpace (e : E →L[𝕜] F) x
+  have h : toWeakSpace 𝕜 F '' (e '' S) = Φ '' (toWeakSpace 𝕜 E '' S) := by
+    simp only [Set.image_image, hΦ]
+  rw [h, ← Φ.image_closure, Φ.isCompact_image]
 
 /-- Weak convergence in a product of topological modules implies coordinatewise weak convergence. -/
 theorem tendsto_toWeakSpace_pi_apply {ι α : Type*} {F : ι → Type*}
