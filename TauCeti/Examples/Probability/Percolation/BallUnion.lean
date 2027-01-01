@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Percolation.BallUnion.Cluster
 public import TauCeti.Probability.Percolation.BallUnion.BooleanLaw
-public import TauCeti.Probability.Percolation.BallUnion.VolumeFraction
+public import TauCeti.Probability.RandomClosedSet.BooleanModel.Ball
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls

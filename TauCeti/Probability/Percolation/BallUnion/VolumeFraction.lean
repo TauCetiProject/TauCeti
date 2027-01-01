@@ -12,19 +12,15 @@ import TauCeti.MeasureTheory.Measure.Haar.MeanParallelVolume
 import TauCeti.Probability.Percolation.BallUnion.Covering
 
 /-!
-# Boolean models whose grains are balls: radius moment and volume fraction
+# Volume fraction of Boolean models whose grains are balls
 
 A Boolean model in the sense of `TauCeti.IsBooleanModel` has compact grains of finite mean parallel
-volumes. Suppose that almost every grain `K` is the closed ball `closedBall 0 (R K)`. Then the
-radius `R` has a finite moment of order `d`, so a radius law `ν` with `∫ ρ ^ d ν(dρ) = ∞` is not the
-radius law of any such model, although the union of open balls with law `TauCeti.booleanLaw` is
-still defined, and almost surely covers `ℝ^d` at every positive intensity. Where both descriptions
-apply and `d ≥ 1`, they give a point the same probability of being covered.
+volumes. Suppose that almost every grain `K` is the closed ball `closedBall 0 (R K)`. In dimension
+`d ≥ 1` the closed union set of the model then contains a given point with the same probability as
+the union of open balls with law `TauCeti.booleanLaw`, for the same intensity and radius law.
 
 ## Main results
 
-* `TauCeti.IsBooleanModel.lintegral_ofReal_radius_pow_lt_top`: the radius of a Boolean model of
-  balls has a finite moment of order `d`.
 * `TauCeti.IsBooleanModel.measure_mem_booleanClosed_eq_booleanLaw`: in dimension `d ≥ 1`, the volume
   fraction of a Boolean model of balls is the probability that the union of open balls of the same
   intensity and radius law covers a given point.
@@ -39,7 +35,7 @@ public section
 
 open MeasureTheory Measure Metric Module Set TauCeti.Probability TopologicalSpace
 
-open scoped ENNReal NNReal Pointwise
+open scoped ENNReal NNReal
 
 attribute [local instance] TauCeti.compactsMeasurableSpace
 
@@ -50,19 +46,6 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasur
   {G : Ω → ℕ → NonemptyCompacts (EuclideanSpace ℝ (Fin d))} {γ : ℝ}
   {Q : Measure (NonemptyCompacts (EuclideanSpace ℝ (Fin d)))}
   {R : NonemptyCompacts (EuclideanSpace ℝ (Fin d)) → ℝ}
-
-/-- **A Boolean model of balls needs a moment of order `d`.** If almost every grain of a Boolean
-model in `ℝ^d` is a closed ball about the origin, then its radius has a finite moment of order
-`d`. -/
-theorem lintegral_ofReal_radius_pow_lt_top (h : IsBooleanModel P κ X G γ Q)
-    (hR : ∀ᵐ K : NonemptyCompacts (EuclideanSpace ℝ (Fin d)) ∂Q,
-      (K : Set (EuclideanSpace ℝ (Fin d))) = closedBall 0 (R K)) :
-    ∫⁻ K, ENNReal.ofReal (R K) ^ d ∂Q < ∞ := by
-  have := h.isProbabilityMeasure_grain
-  have hvol := h.meanVolume_lt_top {0} isCompact_singleton
-  rw [lintegral_congr_ae (hR.mono fun K hK ↦ by rw [hK])] at hvol
-  simpa using (lintegral_addHaar_closedBall_add_lt_top_iff volume Bornology.isBounded_singleton
-    (singleton_nonempty 0)).1 hvol
 
 /-- **The volume fraction of a Boolean model of balls.** If almost every grain `K` of a Boolean
 model in `ℝ^d`, `d ≥ 1`, is the closed ball `closedBall 0 (R K)`, then the closed union set contains
