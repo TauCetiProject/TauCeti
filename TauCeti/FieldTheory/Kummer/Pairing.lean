@@ -7,6 +7,9 @@ module
 
 public import TauCeti.FieldTheory.Kummer.Degree
 
+import TauCeti.FieldTheory.Kummer.Independent
+import TauCeti.GroupTheory.Finiteness
+import TauCeti.GroupTheory.QuotientGroup.Generators
 import TauCeti.LinearAlgebra.LinearIndependent.MonoidHom
 
 /-!
@@ -40,6 +43,8 @@ of Kummer theory in the form `Gal(K(Δ^{1/n})/K) ≅ Hom(Δ/(Kˣ)ⁿ, μₙ)`. O
 * `TauCeti.exists_algEquiv_kummerField_mulEquiv`: **the Galois group of a Kummer extension** is
   isomorphic to `Hom(Δ ⧸ (Δ ∩ (Kˣ)ⁿ), μₙ(K))`, through an isomorphism `e` with `τ β = e(τ)(a) β`
   whenever `βⁿ = a`.
+* `TauCeti.exists_algEquiv_forall_apply_eq_mul_of_forall_pow_eq_prod_zpow`: finitely many Kummer
+  radicals can be moved at once by any roots of unity which respect their relations.
 
 ## References
 
@@ -127,5 +132,32 @@ theorem exists_algEquiv_kummerField_mulEquiv
   ⟨kummerPairingEquiv hroots,
     fun τ a _ hβ ↦ by
       rw [kummerPairingEquiv_apply, apply_eq_algebraMap_kummerPairing_mul hroots τ a hβ]⟩
+
+/-- **Moving Kummer radicals simultaneously.** Let `K` contain the `n`-th roots of unity, let
+`α i ^ n = u i` in a normal extension `F` of `K`, and let `η i` be `n`-th roots of unity. Suppose
+that every relation `y ^ n = ∏ i, u i ^ e i` in `K` is respected by the `η i`. Then some
+automorphism of `F` over `K` sends every `α i` to `η i * α i`. -/
+theorem exists_algEquiv_forall_apply_eq_mul_of_forall_pow_eq_prod_zpow {F ι : Type*} [Field F]
+    [Algebra K F] [Normal K F] [Fintype ι] (u : ι → Kˣ) {α : ι → F}
+    (hα : ∀ i, α i ^ n = algebraMap K F (u i)) (η : ι → rootsOfUnity n K)
+    (hη : ∀ (e : ι → ℤ) (y : Kˣ), y ^ n = ∏ i, u i ^ e i → ∏ i, η i ^ e i = 1) :
+    ∃ σ : F ≃ₐ[K] F, ∀ i, σ (α i) = algebraMap K F ((η i : Kˣ) : K) * α i := by
+  set Δ : Subgroup Kˣ := Subgroup.closure (Set.range u)
+  have hu (i : ι) : u i ∈ Δ := Subgroup.subset_closure (Set.mem_range_self i)
+  have hroots (a : Kˣ) (ha : a ∈ Δ) : ∃ x : F, x ^ n = algebraMap K F a :=
+    (exists_mem_adjoin_range_pow_eq_of_mem_closure hα ha).imp fun _ ↦ And.right
+  have : (powMonoidHom n : Kˣ →* Kˣ).range.IsFiniteRelIndex Δ :=
+    Subgroup.isFiniteRelIndex_range_powMonoidHom_closure (Set.range u)
+  obtain ⟨χ, hχ⟩ := QuotientGroup.exists_monoidHom_subgroupOf_apply_mk_eq
+    (powMonoidHom n : Kˣ →* Kˣ).range u η fun e ⟨y, hy⟩ ↦ hη e y hy
+  obtain ⟨τ, hτ⟩ := (kummerPairingEquiv hroots).surjective χ
+  refine ⟨τ.liftNormal F, fun i ↦ ?_⟩
+  set β : kummerField F n Δ := ⟨α i, mem_kummerField_of_pow_eq (hu i) (hα i)⟩
+  have hτβ : τ β = algebraMap K _ ((η i : Kˣ) : K) * β := by
+    have hβ : β ^ n = algebraMap K _ ((u i : Kˣ) : K) := Subtype.ext <| by simpa [β] using hα i
+    rw [apply_eq_algebraMap_kummerPairing_mul hroots τ ⟨u i, hu i⟩ hβ,
+      ← kummerPairingEquiv_apply, hτ, hχ]
+  have := τ.liftNormal_commutes F β
+  rwa [hτβ, map_mul] at this
 
 end TauCeti
