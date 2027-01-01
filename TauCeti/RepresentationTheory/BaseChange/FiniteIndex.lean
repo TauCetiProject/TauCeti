@@ -183,13 +183,10 @@ theorem exists_monoidHom_conj_map_of_mul_mul_inv_eq_pow {k L G ι : Type*} [Fiel
   obtain ⟨v, hv⟩ := exists_isConj_map_of_mul_mul_inv_eq_pow (k := k) hm hq h
   obtain ⟨P, hP⟩ := isConj_iff.1 hv
   -- Inflate to the infinite cyclic group, where the matrix `v` gives a homomorphism.
-  let f : Multiplicative ℤ →* Subgroup.zpowers τ := zpowersHom _ ⟨τ, Subgroup.mem_zpowers τ⟩
-  have hf : Function.Surjective f := by
-    rintro ⟨_, a, rfl⟩
-    exact ⟨.ofAdd a, Subtype.ext (by simp [f])⟩
-  refine (isDefinedOver_comp_iff_of_surjective hf).1 ?_
-  rw [← ofGL_comp, ← ofGL_comp]
+  rw [← Subgroup.range_zpowersHom,
+    ← isDefinedOver_comp_iff_of_surjective (zpowersHom G τ).rangeRestrict_surjective,
+    MonoidHom.comp_assoc, MonoidHom.subtype_comp_rangeRestrict, ← ofGL_comp]
   refine isDefinedOver_ofGL_iff.2 ⟨zpowersHom _ v, P, fun x ↦ ?_⟩
-  simp [f, map_zpow, ← hP, conj_zpow]
+  simp [map_zpow, ← hP, conj_zpow]
 
 end Matrix.GeneralLinearGroup

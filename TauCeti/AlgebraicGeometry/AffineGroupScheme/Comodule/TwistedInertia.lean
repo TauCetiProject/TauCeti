@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.KrullDimension.Basic
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.NaturalAction
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.SchemePoints
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Action
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.FiniteType
 import TauCeti.AlgebraicGeometry.GroupAction.TwistedInertia
@@ -61,38 +62,21 @@ local notation "𝐗[" k ", " B "]" =>
 
 attribute [local instance] specModObj
 
-/-- The point of `Spec H` with values in `E` that an algebra homomorphism `H → E` gives. The
-underlying scheme of `𝐆[k, H]` is `𝐗[k, H]` by definition. -/
-private noncomputable def groupPoint {E : Type u} [CommRing E] [Algebra k E]
-    (g : WithConv (H →ₐ[k] E)) : 𝐗[k, E] ⟶ 𝐆[k, H] :=
-  (algSpec (.of k)).map (CommAlgCat.ofHom g.ofConv).op
-
-/-- Each morphism of schemes from `Spec E` to `Spec H` over `Spec k` is the spectrum of an algebra
-homomorphism. -/
-private theorem exists_algSpec_map_eq {A E : Type u} [CommRing A] [Algebra k A] [CommRing E]
-    [Algebra k E] (g : 𝐗[k, E] ⟶ 𝐗[k, A]) :
-    ∃ g' : A →ₐ[k] E, (algSpec (.of k)).map (CommAlgCat.ofHom g').op = g :=
-  ⟨algSpecHomEquivAlgHom (R := .of k) (.of k A) (.of k E) g, algSpec_map_algSpecHomEquivAlgHom ..⟩
-
-/-- The action on algebra-valued points, for points of the group scheme `𝐆[k, H]`. -/
-private theorem groupPoint_smul {E : Type u} [CommRing E] [Algebra k E]
-    (g : WithConv (H →ₐ[k] E)) (p : B →ₐ[k] E) :
-    groupPoint g • (algSpec (.of k)).map (CommAlgCat.ofHom p).op =
-      (algSpec (.of k)).map (CommAlgCat.ofHom (p.pointAct g⁻¹)).op :=
-  specModObj_smul_map_eq_pointAct k H B E g p
-
-/-- The pair of algebra-valued points `(g, p)` is a point of the twisted inertia of `Spec f` if and
-only if the translate of `p` by `g⁻¹` is `p ∘ f`. -/
-private theorem groupPoint_smul_eq_iff (f : B →ₐ[k] B) {E : Type u} [CommRing E] [Algebra k E]
-    (g : WithConv (H →ₐ[k] E)) (p : B →ₐ[k] E) :
-    groupPoint g • (algSpec (.of k)).map (CommAlgCat.ofHom p).op =
+/-- Let `u` be the algebra-valued point of `g`. The pair `(g, p)` is a point of the twisted inertia
+of `Spec f` if and only if the translate of `p` by `u⁻¹` is `p ∘ f`. -/
+private theorem smul_map_eq_iff (f : B →ₐ[k] B) {E : Type u} [CommRing E] [Algebra k E]
+    {g : 𝐗[k, E] ⟶ 𝐆[k, H]} {u : WithConv (H →ₐ[k] E)} (hg : g = Spec.mapMulEquiv u)
+    (p : B →ₐ[k] E) :
+    g • (algSpec (.of k)).map (CommAlgCat.ofHom p).op =
         (algSpec (.of k)).map (CommAlgCat.ofHom p).op ≫
           (algSpec (.of k)).map (CommAlgCat.ofHom f).op ↔
-      p.pointAct g⁻¹ = p.comp f := by
-  rw [groupPoint_smul, ← Functor.map_comp, ← op_comp, ← CommAlgCat.ofHom_comp]
-  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h]⟩
-  exact congrArg CommAlgCat.Hom.hom (Quiver.Hom.op_inj
-    ((algSpec.fullyFaithful (R := .of k)).map_injective h))
+      p.pointAct u⁻¹ = p.comp f := by
+  rw [hg.trans (CommHopfAlgCat.mapMulEquiv_eq_algSpec_map H E u), ← Functor.map_comp, ← op_comp,
+    ← CommAlgCat.ofHom_comp]
+  refine (specModObj_smul_map_eq_pointAct k H B E u p).congr_left.trans ?_
+  have h := (algSpecHomEquivAlgHom (R := .of k) (.of k B) (.of k E)).symm.apply_eq_iff_eq
+    (x := p.pointAct u⁻¹) (y := p.comp f)
+  rwa [algSpecHomEquivAlgHom_symm_apply, algSpecHomEquivAlgHom_symm_apply] at h
 
 /-- If each pair `(g, p)` of `E`-points with `p.pointAct g⁻¹ = p ∘ f` has its second component in
 the orbit of a rational point, then the same is true for the morphisms from `Spec E`. -/
@@ -102,12 +86,13 @@ private theorem exists_smul_toSection_eq (f : B →ₐ[k] B) {E : Type u} [CommR
     (g : 𝐗[k, E] ⟶ 𝐆[k, H]) (p : 𝐗[k, E] ⟶ 𝐗[k, B])
     (hgp : g • p = p ≫ (algSpec (.of k)).map (CommAlgCat.ofHom f).op) :
     ∃ (q : B →ₐ[k] k) (a : 𝐗[k, E] ⟶ 𝐆[k, H]), a • (toUnit _ ≫ q.toSection) = p := by
-  obtain ⟨g, rfl⟩ : ∃ g', groupPoint g' = g :=
-    (exists_algSpec_map_eq (k := k) (A := H) (E := E) g).imp' toConv fun _ h ↦ h
-  obtain ⟨p, rfl⟩ := exists_algSpec_map_eq p
-  obtain ⟨q, a, rfl⟩ := h g p ((groupPoint_smul_eq_iff f g p).1 hgp)
-  refine ⟨q, groupPoint a⁻¹, ?_⟩
-  rw [AlgHom.toUnit_algSpec_comp_toSection, groupPoint_smul, inv_inv]
+  obtain ⟨u, rfl⟩ := (Spec.mapMulEquiv (R := k) (S := H) (T := E)).surjective g
+  obtain ⟨p, rfl⟩ := (algSpecHomEquivAlgHom (R := .of k) (.of k B) (.of k E)).symm.surjective p
+  rw [algSpecHomEquivAlgHom_symm_apply] at hgp ⊢
+  obtain ⟨q, a, rfl⟩ := h u p ((smul_map_eq_iff f rfl p).1 hgp)
+  refine ⟨q, Spec.mapMulEquiv a⁻¹, ?_⟩
+  rw [AlgHom.toUnit_algSpec_comp_toSection, CommHopfAlgCat.mapMulEquiv_eq_algSpec_map]
+  exact (specModObj_smul_map_eq_pointAct k H B E a⁻¹ _).trans (by rw [inv_inv])
 
 /-- The morphism to the twisted inertia given by a pair of points is inducing if the images of the
 two points generate the algebra of values. -/
@@ -116,10 +101,11 @@ private theorem isInducing_lift (f : B →ₐ[k] B) {C : Type u} [CommRing C] [A
     (hs : Function.Surjective (Algebra.TensorProduct.productMap u.ofConv r))
     (c : 𝐗[k, C] ⟶ twistedInertia 𝐆[k, H] ((algSpec (.of k)).map (CommAlgCat.ofHom f).op))
     (hc : c ≫ twistedInertia.incl 𝐆[k, H] _ =
-      lift (groupPoint u) ((algSpec (.of k)).map (CommAlgCat.ofHom r).op)) :
+      lift (Spec.mapMulEquiv u : 𝐗[k, C] ⟶ 𝐆[k, H])
+        ((algSpec (.of k)).map (CommAlgCat.ofHom r).op)) :
     Topology.IsInducing c.left := by
   have hi : Topology.IsInducing (c ≫ twistedInertia.incl 𝐆[k, H] _).left := by
-    rw [hc]
+    rw [hc, CommHopfAlgCat.mapMulEquiv_eq_algSpec_map]
     exact (isClosedImmersion_lift_algSpec_map u.ofConv r hs).isClosedEmbedding.isInducing
   exact .of_comp c.left.continuous (twistedInertia.incl 𝐆[k, H] _).left.continuous hi
 
@@ -141,7 +127,7 @@ theorem ringKrullDim_le_of_forall_geometricPoint [Algebra.FiniteType k H] [Algeb
       ∃ (q : B →ₐ[k] k) (a : WithConv (H →ₐ[k] E)), ((Algebra.ofId k E).comp q).pointAct a = p) :
     ringKrullDim C ≤ ringKrullDim H := by
   have hc := isInducing_lift f u r hs (twistedInertia.lift _ _ _ _
-    ((groupPoint_smul_eq_iff f u r).2 hur)) (twistedInertia.lift_incl _ _ _ _ _)
+    ((smul_map_eq_iff (H := H) f rfl r).2 hur)) (twistedInertia.lift_incl _ _ _ _ _)
   have key := topologicalKrullDim_twistedInertia_le_of_geometricPoint 𝐆[k, H]
     ((algSpec (.of k)).map (CommAlgCat.ofHom f).op) (AlgHom.toSection (R := k) (A := B))
       fun E _ _ _ ↦ exists_smul_toSection_eq f (h E)
