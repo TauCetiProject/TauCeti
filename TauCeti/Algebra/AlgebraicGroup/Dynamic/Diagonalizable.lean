@@ -116,10 +116,9 @@ theorem conjugate_cocharacter_mul_of_isCentralPoint (A : Type*) [CommRing A] [Al
   have hz : HopfAlgebra.IsCentralPoint (Cocharacter.genericPoint A (π.cocharacter ψ')) := by
     rw [Cocharacter.genericPoint_eq_pointsHom, Cocharacter.pointsHom_apply, mapDomain_toConv]
     exact h.mapValue _
-  rw [Cocharacter.conjugate_apply, Cocharacter.conjugate_apply,
-    Cocharacter.genericPoint_eq_pointsHom, pointsHom_cocharacter_mul,
-    ← Cocharacter.genericPoint_eq_pointsHom, ← Cocharacter.genericPoint_eq_pointsHom,
-    mul_assoc (Cocharacter.genericPoint A _), (hz.commute _).eq]
+  rw [Cocharacter.conjugate_apply, Cocharacter.conjugate_apply, genericPoint_cocharacter_mul,
+    mul_assoc (Cocharacter.genericPoint A (π.cocharacter ψ)),
+    (hz.commute (Cocharacter.constPoint A g)).eq]
   group
 
 /-- The homomorphism `D(X) → G` factors through the dynamic Levi subgroup of each cocharacter

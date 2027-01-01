@@ -48,6 +48,8 @@ composite `𝔾ₘ → D(X) → G`. On points it sends a unit `u` to the image i
 * `BialgHom.ker_le_ker_cocharacter`: the cocharacter kills the functions vanishing on `D(X)`.
 * `BialgHom.pointsHom_cocharacter_mul`, `BialgHom.cocharacter_pow` and `BialgHom.cocharacter_inv`:
   products, powers and inverses of cocharacters of `D(X)`.
+* `BialgHom.genericPoint_cocharacter_mul`: the generic point of a product of two cocharacters of
+  `D(X)`.
 * `BialgHom.cocharacterWeightSpace_cocharacter`: the weight spaces of a representation for the
   cocharacter of `ψ` are the sums of its `D(X)`-weight spaces over the characters with a given
   pairing with `ψ`. In particular a vector of weight `χ` for `D(X)` has weight `⟨χ, ψ⟩` for the
@@ -235,6 +237,15 @@ theorem pointsHom_cocharacter_mul (ψ ψ' : X →* Multiplicative ℤ) (u : Aˣ)
   refine MonoidHom.ext fun χ ↦ ?_
   simp only [map_mul, _root_.mul_apply, DiagonalizableGroup.pointsMulEquiv_cocharPoints,
     toAdd_mul, zpow_add]
+
+variable (A) in
+/-- The generic point of a product of two cocharacters of `D(X)` is the product of their generic
+points. -/
+theorem genericPoint_cocharacter_mul (ψ ψ' : X →* Multiplicative ℤ) :
+    Cocharacter.genericPoint A (π.cocharacter (ψ * ψ')) =
+      Cocharacter.genericPoint A (π.cocharacter ψ) *
+        Cocharacter.genericPoint A (π.cocharacter ψ') := by
+  simp only [Cocharacter.genericPoint_eq_pointsHom, pointsHom_cocharacter_mul]
 
 /-- The trivial cocharacter of `D(X)` sends every unit to the identity point. -/
 @[simp]
