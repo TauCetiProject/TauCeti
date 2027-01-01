@@ -338,25 +338,30 @@ theorem linearIndependent_pow_mulVec_iff {k : ℕ} :
 
 /-- A diagonal matrix with distinct diagonal entries has full Krylov rank at a vector
 whose coordinates are all nonzero. -/
-theorem finrank_krylov_diagonal {n : ℕ} (lam v : Fin n → K)
+theorem finrank_krylov_diagonal (lam v : ι → K)
     (hlam : Function.Injective lam) (hv : ∀ i, v i ≠ 0) :
-    finrank K (krylov (diagonal lam) v n) = n := by
-  let V : Matrix (Fin n) (Fin n) K := diagonal v * vandermonde lam
+    finrank K (krylov (diagonal lam) v (Fintype.card ι)) = Fintype.card ι := by
+  let e := Fintype.equivFin ι
+  let V : Matrix ι ι K := diagonal v * reindex e.symm e.symm (vandermonde (lam ∘ e.symm))
   have hdet : V.det ≠ 0 := by
-    rw [Matrix.det_mul, Matrix.det_diagonal]
+    rw [Matrix.det_mul, Matrix.det_diagonal, Matrix.det_reindex_self]
     exact mul_ne_zero (Finset.prod_ne_zero_iff.mpr fun i _ => hv i)
-      (Matrix.det_vandermonde_ne_zero_iff.mpr hlam)
-  have hseq : (fun i : Fin n => (diagonal lam ^ i.val) *ᵥ v) = V.col := by
+      (Matrix.det_vandermonde_ne_zero_iff.mpr (hlam.comp e.symm.injective))
+  have hseq : (fun i : ι => (diagonal lam ^ (e i).val) *ᵥ v) = V.col := by
     funext i
     ext j
-    simp [V, Matrix.diagonal_mul, Matrix.vandermonde_apply, Matrix.diagonal_pow,
-      Matrix.mulVec_diagonal, mul_comm]
-  have hli : LinearIndependent K (fun i : Fin n => (diagonal lam ^ i.val) *ᵥ v) := by
+    simp [V, Matrix.diagonal_mul, Matrix.reindex_apply, Matrix.vandermonde_apply,
+      Matrix.diagonal_pow, Matrix.mulVec_diagonal, mul_comm]
+  have hli' : LinearIndependent K (fun i : ι => (diagonal lam ^ (e i).val) *ᵥ v) := by
     rw [hseq]
     exact Matrix.linearIndependent_cols_of_det_ne_zero hdet
+  have hli : LinearIndependent K
+      (fun i : Fin (Fintype.card ι) => (diagonal lam ^ i.val) *ᵥ v) := by
+    convert hli'.comp e.symm e.symm.injective using 1
+    funext i
+    simp only [Function.comp_apply, Equiv.apply_symm_apply]
   have h := (Matrix.linearIndependent_pow_mulVec_iff (diagonal lam) v).mp hli
-  rw [Fintype.card_fin] at h
-  exact le_antisymm (Matrix.finrank_krylov_le (diagonal lam) v n) h
+  exact le_antisymm (Matrix.finrank_krylov_le (diagonal lam) v (Fintype.card ι)) h
 
 variable {A r} in
 /-- If `k` is at most the grade of `r`, the only polynomial `p` of degree less than `k` with

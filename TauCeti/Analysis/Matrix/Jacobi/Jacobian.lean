@@ -583,14 +583,6 @@ private theorem jacobiSpectralChart_lintegrand_eq (n : ℕ)
     ← ENNReal.ofReal_div_of_pos (hGpos _ hys),
     jacobiSpectralChart_jacobian_ratio n p hp]
 
-/-- Transport a restricted integral through a measure-preserving equivalence. -/
-private theorem setLIntegral_image_symm {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
-    {μ : Measure α} {ν : Measure β} (e : α ≃ᵐ β) (he : MeasurePreserving e μ ν)
-    (s : Set α) (f : α → ℝ≥0∞) :
-    ∫⁻ y in e '' s, f (e.symm y) ∂ν = ∫⁻ x in s, f x ∂μ := by
-  rw [← he.setLIntegral_comp_emb e.measurableEmbedding (fun y => f (e.symm y)) s]
-  simp
-
 /-- Transport the spectral moment-map integral to spectral coordinates. -/
 private theorem lintegral_jacobiSpectralMomentMap_eq (n : ℕ)
     (h : (Fin (n + 1) → ℝ) × ({i : Fin (n + 1) // i ≠ Fin.last n} → ℝ) → ℝ≥0∞)
@@ -613,8 +605,11 @@ private theorem lintegral_jacobiSpectralMomentMap_eq (n : ℕ)
       rw [hgG y hy]
       exact ENNReal.mul_div_cancel (ENNReal.ofReal_pos.mpr (hGpos y hy)).ne'
         ENNReal.ofReal_ne_top
-    _ = _ := setLIntegral_image_symm (jacobiSpectralCoordEquiv n)
-      (measurePreserving_jacobiSpectralCoordEquiv n) (jacobiSpectralDomain n) h
+    _ = _ := by
+      simpa only [MeasurableEquiv.symm_apply_apply] using
+        ((measurePreserving_jacobiSpectralCoordEquiv n).setLIntegral_comp_emb
+          (jacobiSpectralCoordEquiv n).measurableEmbedding
+          (fun y => h ((jacobiSpectralCoordEquiv n).symm y)) (jacobiSpectralDomain n)).symm
 
 /-- Transport the Jacobi moment-map integral to Jacobi coordinates. -/
 private theorem lintegral_jacobiMomentMap_eq (n : ℕ)
@@ -643,11 +638,16 @@ private theorem lintegral_jacobiMomentMap_eq (n : ℕ)
       refine setLIntegral_congr_fun hUJ fun y hy => ?_
       rcases hy with ⟨p, hp, rfl⟩
       simpa using jacobiSpectralChart_lintegrand_eq n h g hgG hGpos p hp
-    _ = _ := setLIntegral_image_symm (jacobiCoordEquiv n)
-      (measurePreserving_jacobiCoordEquiv n) (jacobiDomain n) (fun p =>
-        ENNReal.ofReal (2 ^ n *
-          (∏ k : Fin (n + 1), jacobiSpectralWeight p.1 p.2 k) /
-            ∏ j : Fin n, p.2 j) * h (jacobiSpectralChart n p))
+    _ = _ := by
+      simpa only [MeasurableEquiv.symm_apply_apply] using
+        ((measurePreserving_jacobiCoordEquiv n).setLIntegral_comp_emb
+          (jacobiCoordEquiv n).measurableEmbedding (fun y =>
+            ENNReal.ofReal (2 ^ n *
+              (∏ k : Fin (n + 1), jacobiSpectralWeight ((jacobiCoordEquiv n).symm y).1
+                ((jacobiCoordEquiv n).symm y).2 k) /
+              ∏ j : Fin n, ((jacobiCoordEquiv n).symm y).2 j) *
+              h (jacobiSpectralChart n ((jacobiCoordEquiv n).symm y)))
+          (jacobiDomain n)).symm
 
 /-- **Lebesgue integral change of variables between Jacobi and spectral chart coordinates**:
 for any `ℝ≥0∞`-valued function `h` on spectral chart coordinates, its integral over

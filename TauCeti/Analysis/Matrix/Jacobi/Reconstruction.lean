@@ -97,8 +97,11 @@ theorem exists_jacobiEigenvalues_eq_and_jacobiSpectralWeight_eq
       jacobiSpectralWeight a b = q := by
   let A := Matrix.diagonal lam
   let v : Fin (n + 1) → ℝ := fun k => Real.sqrt (q k)
-  have hrank : Module.finrank ℝ (Matrix.krylov A v (n + 1)) = n + 1 :=
-    Matrix.finrank_krylov_diagonal lam v hlam.injective fun k => (Real.sqrt_pos.mpr (hq k)).ne'
+  have hrank : Module.finrank ℝ (Matrix.krylov A v (n + 1)) = n + 1 := by
+    have h := Matrix.finrank_krylov_diagonal lam v hlam.injective
+      (fun k => (Real.sqrt_pos.mpr (hq k)).ne')
+    rw [Fintype.card_fin] at h
+    exact h
   let H := Matrix.lanczosMatrix A v (n + 1)
   let Q := Matrix.arnoldiBasis A v (n + 1)
   let a : Fin (n + 1) → ℝ := fun i => H i i
@@ -114,11 +117,9 @@ theorem exists_jacobiEigenvalues_eq_and_jacobiSpectralWeight_eq
     simpa only [H, Q, Matrix.conjTranspose_eq_transpose_of_trivial] using
       Matrix.lanczosMatrix_eq A v (n + 1)
   have hHerm : H.IsHermitian := by
-    have hA : Aᴴ = A := (Matrix.isHermitian_diagonal lam).eq
     dsimp only [H]
     rw [Matrix.lanczosMatrix_eq]
-    simp only [Matrix.IsHermitian, Matrix.conjTranspose_mul, Matrix.conjTranspose_conjTranspose,
-      hA, Matrix.mul_assoc]
+    exact Matrix.isHermitian_conjTranspose_mul_mul _ (Matrix.isHermitian_diagonal lam)
   have hsymm : Hᵀ = H := by
     simpa only [Matrix.conjTranspose_eq_transpose_of_trivial] using hHerm.eq
   have htri := hHerm.isTridiagonal_of_isUpperHessenberg
