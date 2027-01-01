@@ -913,6 +913,25 @@ theorem integral_integral_sub_mul_mul {𝕜 : Type*} [RCLike 𝕜] {μ ν : Meas
   rw [intervalIntegral.integral_sub (hF.mul_const _) (hF₁.mul_const _),
     intervalIntegral.integral_mul_const, intervalIntegral.integral_mul_const]
 
+/-- Scale a continuous function nonzero somewhere on a compact interval to have prescribed
+positive squared integral, choosing the sign of the multiplier to agree with `S`. -/
+theorem exists_integral_mul_sq_eq {U : ℝ → ℝ} {a b r S x : ℝ} (hab : a < b) (hr : 0 < r)
+    (hU : ContinuousOn U (Set.Icc a b))
+    (hS : S ≠ 0) (hx : x ∈ Set.Icc a b) (hUx : U x ≠ 0) :
+    ∃ c : ℝ, ∫ x in a..b, (c * U x) ^ 2 = r ∧ 0 < c * S := by
+  set N := ∫ x in a..b, U x ^ 2 with hN
+  have hN₀ : 0 < N := intervalIntegral.integral_pos hab (hU.pow 2)
+    (fun x _ ↦ sq_nonneg _) ⟨x, hx, by positivity⟩
+  have hc : 0 < √(r / N) := Real.sqrt_pos.2 (by positivity)
+  have h (c : ℝ) (hc : c ^ 2 = r / N) :
+      ∫ x in a..b, (c * U x) ^ 2 = r := by
+    simp_rw [mul_pow, intervalIntegral.integral_const_mul, ← hN, hc]
+    field_simp
+  have hsq : √(r / N) ^ 2 = r / N := Real.sq_sqrt (by positivity)
+  rcases hS.lt_or_gt with hS | hS
+  · exact ⟨-√(r / N), h _ (by rw [neg_sq, hsq]), mul_pos_of_neg_of_neg (by linarith) hS⟩
+  · exact ⟨√(r / N), h _ hsq, mul_pos hc hS⟩
+
 end TauCeti
 
 /-- A function integrable on `(a, b)` for a measure without mass at points is interval integrable

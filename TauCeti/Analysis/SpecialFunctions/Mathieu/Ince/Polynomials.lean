@@ -5,10 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Mathieu.InceEquation
+public import TauCeti.Analysis.SpecialFunctions.Mathieu.Ince.Equation
 public import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
-import TauCeti.RingTheory.Polynomial.Roots
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Enumeration
+import TauCeti.LinearAlgebra.Matrix.OfReal
+import TauCeti.Topology.Algebra.InfiniteSum.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Jacobi
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 
@@ -21,7 +25,7 @@ For `p ∈ ℕ`, Ince's equation (DLMF 28.31.3)
 
 has solutions which are finite sums of `cos kz`, or of `sin kz`, with `k ≤ p` and `k ≡ p (mod 2)`:
 the three-term recurrences of DLMF 28.31.6–28.31.9 truncate. The coefficient vectors of the
-solutions of this form are the eigenvectors, with eigenvalue `η`, of a finite tridiagonal matrix:
+solutions of this form satisfy the eigenvalue equation at `η` for a finite tridiagonal matrix
 of size `⌊p/2⌋ + 1` for the cosines and `⌊(p+1)/2⌋` for the sines, `p + 1` together.
 
 For real `ξ` the products of the off-diagonal entries of these matrices are positive if `ξ ≠ 0`, and
@@ -61,13 +65,13 @@ normalization of DLMF 28.31.12, are the Ince polynomials `C_p^m(z, ξ)` and `S_p
   `TauCeti.exists_inceSinMatrix_mulVec_eq_inceB_smul`: the normalized real eigenvectors exist.
 * `TauCeti.isInceSolution_inceC`, `TauCeti.integral_inceC_sq`, `TauCeti.inceC_zero_re_pos` and
   `TauCeti.isInceSolution_inceS`, `TauCeti.integral_inceS_sq`, `TauCeti.deriv_inceS_zero_re_pos`:
-  the equation and the normalization of the Ince polynomials, which determine them
+  the equation, vanishing initial datum and normalization determine each polynomial
   (`TauCeti.eq_inceC`, `TauCeti.eq_inceS`).
 * `TauCeti.inceA_zero`, `TauCeti.inceB_zero`: `a_p^m(0) = b_p^m(0) = m²`.
 * `TauCeti.inceA_zero_zero`, `TauCeti.inceA_one_one`, `TauCeti.inceB_one_one`: `a_0^0(ξ) = 0`,
   `a_1^1(ξ) = 1 + ξ` and `b_1^1(ξ) = 1 - ξ`.
-* `TauCeti.inceCosMatrix_def`, `TauCeti.inceSinMatrix_def`, `TauCeti.map_inceCosMatrix`,
-  `TauCeti.map_inceSinMatrix`, `TauCeti.inceCosMatrix_zero`, `TauCeti.inceSinMatrix_zero`,
+* `TauCeti.inceCosMatrix_def`, `TauCeti.inceSinMatrix_def`, `RingHom.map_inceCosMatrix`,
+  `RingHom.map_inceSinMatrix`, `TauCeti.inceCosMatrix_zero`, `TauCeti.inceSinMatrix_zero`,
   `TauCeti.inceC_def`, `TauCeti.inceS_def`, `TauCeti.inceC_ofReal`, `TauCeti.inceS_ofReal`: basic
   properties of the definitions.
 
@@ -77,8 +81,8 @@ DLMF orders the characteristic values by the number `m` of zeros of the polynomi
 `m` is defined by the increasing order of the eigenvalues; the count of the zeros is not proved.
 
 That a nonzero coefficient vector gives a nonzero function needs no orthogonality of the cosines:
-the zero function solves Ince's equation for every `η`, so its coefficient vector is an eigenvector
-for two different eigenvalues.
+the zero function solves Ince's equation for every `η`, so its coefficient vector satisfies
+the eigenvalue equation for two different scalars.
 
 ## References
 
@@ -141,20 +145,19 @@ theorem inceSinMatrix_def (p : ℕ) (ξ : K) : inceSinMatrix p ξ =
       ((p + 1) / 2) := (rfl)
 
 /-- A field homomorphism maps `inceCosMatrix p ξ` to the matrix for the image of `ξ`. -/
-theorem map_inceCosMatrix {L : Type*} [Field L] (f : K →+* L) (p : ℕ) (ξ : K) :
+@[simp]
+theorem _root_.RingHom.map_inceCosMatrix {L : Type*} [Field L] (f : K →+* L) (p : ℕ) (ξ : K) :
     (inceCosMatrix p ξ).map f = inceCosMatrix p (f ξ) := by
-  ext i j
-  simp only [Matrix.map_apply, inceCosMatrix_def, jacobiMatrix_apply]
-  split_ifs <;> simp [map_ofNat f]
+  simp [inceCosMatrix_def, Function.comp_def, apply_ite, map_ofNat f]
 
 /-- A field homomorphism maps `inceSinMatrix p ξ` to the matrix for the image of `ξ`. -/
-theorem map_inceSinMatrix {L : Type*} [Field L] (f : K →+* L) (p : ℕ) (ξ : K) :
+@[simp]
+theorem _root_.RingHom.map_inceSinMatrix {L : Type*} [Field L] (f : K →+* L) (p : ℕ) (ξ : K) :
     (inceSinMatrix p ξ).map f = inceSinMatrix p (f ξ) := by
-  ext i j
-  simp only [Matrix.map_apply, inceSinMatrix_def, jacobiMatrix_apply]
-  split_ifs <;> simp [map_ofNat f]
+  simp [inceSinMatrix_def, Function.comp_def, apply_ite, map_ofNat f]
 
 /-- For `ξ = 0` the matrix of the cosine sums is diagonal, with the squares of the frequencies. -/
+@[simp]
 theorem inceCosMatrix_zero (p : ℕ) :
     inceCosMatrix p (0 : K) =
       diagonal fun i : Fin (p / 2 + 1) ↦ ((p % 2 + 2 * (i : ℕ) : ℕ) : K) ^ 2 := by
@@ -163,6 +166,7 @@ theorem inceCosMatrix_zero (p : ℕ) :
   simp [Fin.ext_iff, eq_comm]
 
 /-- For `ξ = 0` the matrix of the sine sums is diagonal, with the squares of the frequencies. -/
+@[simp]
 theorem inceSinMatrix_zero (p : ℕ) :
     inceSinMatrix p (0 : K) =
       diagonal fun i : Fin ((p + 1) / 2) ↦ ((2 * (i : ℕ) + 2 - p % 2 : ℕ) : K) ^ 2 := by
@@ -175,12 +179,16 @@ end Matrices
 
 /-! ## Trigonometric polynomials solving Ince's equation -/
 
-/-- A finite sum over `Fin n` as the series of its extension by zero. -/
-private theorem tsum_dite_mul {n : ℕ} (v : Fin n → ℂ) (g : ℕ → ℂ) :
-    ∑' k, (if h : k < n then v ⟨k, h⟩ else 0) * g k = ∑ i, v i * g i := by
-  rw [tsum_eq_sum (s := range n) fun k hk ↦ by simp [mem_range.not.1 hk],
-    ← Fin.sum_univ_eq_sum_range fun k ↦ (if h : k < n then v ⟨k, h⟩ else 0) * g k]
-  simp
+private theorem exists_extension {n : ℕ} (v : Fin n → ℂ) :
+    ∃ A : ℕ → ℂ, (∀ k, n ≤ k → A k = 0) ∧ v = (fun i : Fin n ↦ A i) ∧
+      (Summable fun k ↦ ‖A k‖) ∧ ∀ g : ℕ → ℂ, ∑' k, A k * g k = ∑ i, v i * g i := by
+  let A := Function.extend Fin.val v 0
+  have hz (k : ℕ) (hk : n ≤ k) : A k = 0 :=
+    Function.extend_apply' (f := Fin.val) v 0 k (by rintro ⟨i, rfl⟩; exact hk.not_gt i.isLt)
+  have he (i : Fin n) : A i = v i := Fin.val_injective.extend_apply _ _ i
+  refine ⟨A, hz, funext fun i ↦ (he i).symm, summable_norm_iff.2 ?_, fun g ↦ ?_⟩
+  · exact (summable_extend_zero Fin.val_injective).2 Summable.of_finite
+  · exact (Fin.val_injective.tsum_extend_zero_smul v g).trans (tsum_fintype _)
 
 /-- **Cosine sums solving Ince's equation** (DLMF 28.31.6, 28.31.7 and 28.31.10). For `p ∈ ℕ` and
 complex `ξ`, `η`, the sum `∑ v_i cos (p % 2 + 2i)z` over the frequencies up to `p` solves Ince's
@@ -188,17 +196,11 @@ equation if and only if `inceCosMatrix p ξ *ᵥ v = η • v`. -/
 theorem isInceSolution_sum_cos_iff {p : ℕ} {ξ η : ℂ} {v : Fin (p / 2 + 1) → ℂ} :
     IsInceSolution ξ η p (fun z ↦ ∑ i, v i * Complex.cos ((p % 2 + 2 * i : ℕ) * z)) ↔
       inceCosMatrix p ξ *ᵥ v = η • v := by
-  set A : ℕ → ℂ := fun k ↦ if h : k < p / 2 + 1 then v ⟨k, h⟩ else 0
-  have hAn (k : ℕ) (hk : p / 2 + 1 ≤ k) : A k = 0 := dite_eq_right hk.not_gt
-  have hAv : v = fun i : Fin (p / 2 + 1) ↦ A i :=
-    funext fun i ↦ Eq.symm <| dite_eq_left (c := (i : ℕ) < p / 2 + 1) i.isLt
-  have hs : Summable fun k ↦ ‖A k‖ :=
-    summable_of_ne_finset_zero (s := range (p / 2 + 1)) fun k hk ↦ by
-      simp [hAn k (by simpa using hk)]
+  obtain ⟨A, hAn, hAv, hs, hmul⟩ := exists_extension v
   have hp : (p : ℂ) = 2 * (p / 2 : ℕ) + (p % 2 : ℕ) := by exact_mod_cast (Nat.div_add_mod p 2).symm
   have hsum : (fun z ↦ ∑ i, v i * Complex.cos ((p % 2 + 2 * i : ℕ) * z)) =
       fun z ↦ ∑' k, A k * Complex.cos ((p % 2 + 2 * k : ℕ) * z) :=
-    funext fun z ↦ (tsum_dite_mul v fun k ↦ Complex.cos ((p % 2 + 2 * k : ℕ) * z)).symm
+    funext fun z ↦ (hmul fun k ↦ Complex.cos ((p % 2 + 2 * k : ℕ) * z)).symm
   rw [hsum]
   conv_rhs => rw [hAv]
   rw [inceCosMatrix_def, jacobiMatrix_mulVec_eq_smul_iff _ _ _ hAn (by rw [hp]; push_cast; ring)]
@@ -240,19 +242,13 @@ solves Ince's equation if and only if `inceSinMatrix p ξ *ᵥ v = η • v`. -/
 theorem isInceSolution_sum_sin_iff {p : ℕ} {ξ η : ℂ} {v : Fin ((p + 1) / 2) → ℂ} :
     IsInceSolution ξ η p (fun z ↦ ∑ i, v i * Complex.sin ((2 * i + 2 - p % 2 : ℕ) * z)) ↔
       inceSinMatrix p ξ *ᵥ v = η • v := by
-  set B : ℕ → ℂ := fun k ↦ if h : k < (p + 1) / 2 then v ⟨k, h⟩ else 0
-  have hBn (k : ℕ) (hk : (p + 1) / 2 ≤ k) : B k = 0 := dite_eq_right hk.not_gt
-  have hBv : v = fun i : Fin ((p + 1) / 2) ↦ B i :=
-    funext fun i ↦ Eq.symm <| dite_eq_left (c := (i : ℕ) < (p + 1) / 2) i.isLt
-  have hs : Summable fun k ↦ ‖B k‖ :=
-    summable_of_ne_finset_zero (s := range ((p + 1) / 2)) fun k hk ↦ by
-      simp [hBn k (by simpa using hk)]
+  obtain ⟨B, hBn, hBv, hs, hmul⟩ := exists_extension v
   have hp : (p : ℂ) = 2 * ((p + 1) / 2 : ℕ) - (p % 2 : ℕ) := by
     rw [eq_sub_iff_add_eq]
     exact_mod_cast (by omega : p + p % 2 = 2 * ((p + 1) / 2))
   have hsum : (fun z ↦ ∑ i, v i * Complex.sin ((2 * i + 2 - p % 2 : ℕ) * z)) =
       fun z ↦ ∑' k, B k * Complex.sin ((2 * k + 2 - p % 2 : ℕ) * z) :=
-    funext fun z ↦ (tsum_dite_mul v fun k ↦ Complex.sin ((2 * k + 2 - p % 2 : ℕ) * z)).symm
+    funext fun z ↦ (hmul fun k ↦ Complex.sin ((2 * k + 2 - p % 2 : ℕ) * z)).symm
   rw [hsum]
   conv_rhs => rw [hBv]
   rw [inceSinMatrix_def, jacobiMatrix_mulVec_eq_smul_iff _ _ _ hBn (by rw [hp]; ring)]
@@ -286,19 +282,6 @@ theorem isInceSolution_sum_sin_iff {p : ℕ} {ξ η : ℂ} {v : Fin ((p + 1) / 2
       rw [ite_eq_right (by omega)]
       ring
 
-/-- A finite sum of cosines has derivative zero at `0`. -/
-private theorem hasDerivAt_sum_mul_cos {n : ℕ} (v : Fin n → ℂ) (f : Fin n → ℂ) :
-    HasDerivAt (fun z ↦ ∑ i, v i * Complex.cos (f i * z)) 0 0 := by
-  have h (i : Fin n) : HasDerivAt (fun z ↦ v i * Complex.cos (f i * z)) 0 0 := by
-    simpa using (((hasDerivAt_id (0 : ℂ)).const_mul (f i)).ccos).const_mul (v i)
-  simpa using HasDerivAt.fun_sum fun i (_ : i ∈ univ) ↦ h i
-
-/-- The derivative at `0` of a finite sum of sines. -/
-private theorem hasDerivAt_sum_mul_sin {n : ℕ} (v : Fin n → ℂ) (f : Fin n → ℂ) :
-    HasDerivAt (fun z ↦ ∑ i, v i * Complex.sin (f i * z)) (∑ i, v i * f i) 0 := by
-  refine HasDerivAt.fun_sum fun i _ ↦ ?_
-  simpa using (((hasDerivAt_id (0 : ℂ)).const_mul (f i)).csin).const_mul (v i)
-
 /-- A solution `v` of `inceCosMatrix p ξ *ᵥ v = η • v`, for complex `ξ` and `η`, whose entries have
 sum zero is zero: the cosine sum with these coefficients solves Ince's equation and vanishes with
 its derivative at `0`. -/
@@ -306,7 +289,7 @@ theorem eq_zero_of_inceCosMatrix_mulVec_eq_smul {p : ℕ} {ξ η : ℂ} {v : Fin
     (h : inceCosMatrix p ξ *ᵥ v = η • v) (h₀ : ∑ i, v i = 0) : v = 0 := by
   have hw := (isInceSolution_sum_cos_iff.2 h).eq_zero (z₀ := 0) (by simpa using h₀)
     (hasDerivAt_sum_mul_cos v _).deriv
-  -- The zero function solves the equation for every `η`, so `v` is an eigenvector for `η + 1` too.
+  -- The zero function also solves the equation for `η + 1`.
   have h' : inceCosMatrix p ξ *ᵥ v = (η + 1) • v :=
     isInceSolution_sum_cos_iff.1 (hw ▸ isInceSolution_zero ξ (η + 1) p)
   simpa [add_smul] using h.symm.trans h'
@@ -319,7 +302,7 @@ theorem eq_zero_of_inceSinMatrix_mulVec_eq_smul {p : ℕ} {ξ η : ℂ} {v : Fin
     v = 0 := by
   have hw := (isInceSolution_sum_sin_iff.2 h).eq_zero (z₀ := 0) (by simp)
     ((hasDerivAt_sum_mul_sin v _).deriv.trans h₀)
-  -- The zero function solves the equation for every `η`, so `v` is an eigenvector for `η + 1` too.
+  -- The zero function also solves the equation for `η + 1`.
   have h' : inceSinMatrix p ξ *ᵥ v = (η + 1) • v :=
     isInceSolution_sum_sin_iff.1 (hw ▸ isInceSolution_zero ξ (η + 1) p)
   simpa [add_smul] using h.symm.trans h'
@@ -397,6 +380,17 @@ def inceA (p m : ℕ) (ξ : ℝ) : ℝ :=
     (exists_strictMono_charpoly_inceCosMatrix_eq_prod p ξ).choose ⟨m / 2, by omega⟩
   else 0
 
+/-- The choice defining `inceA`, including its zero branch. -/
+theorem inceA_def (p m : ℕ) (ξ : ℝ) : inceA p m ξ =
+  if h : m ≤ p ∧ m % 2 = p % 2 then
+    (exists_strictMono_charpoly_inceCosMatrix_eq_prod p ξ).choose ⟨m / 2, by omega⟩
+  else 0 := (rfl)
+
+/-- Outside the admissible indices, `inceA` vanishes. -/
+theorem inceA_eq_zero_of_not_valid {p m : ℕ} (h : ¬ (m ≤ p ∧ m % 2 = p % 2)) (ξ : ℝ) :
+    inceA p m ξ = 0 := by
+  rw [inceA_def, dite_eq_right h]
+
 /-- The characteristic value `b_p^m(ξ)` of the Ince polynomial `S_p^m(·, ξ)`, for `0 < m ≤ p` of
 the parity of `p`: the eigenvalue number `⌊(m-1)/2⌋`, counted from `0` in increasing order, of
 `inceSinMatrix p ξ`. For all other `m` the value is `0`. -/
@@ -404,6 +398,17 @@ def inceB (p m : ℕ) (ξ : ℝ) : ℝ :=
   if h : 0 < m ∧ m ≤ p ∧ m % 2 = p % 2 then
     (exists_strictMono_charpoly_inceSinMatrix_eq_prod p ξ).choose ⟨(m - 1) / 2, by omega⟩
   else 0
+
+/-- The choice defining `inceB`, including its zero branch. -/
+theorem inceB_def (p m : ℕ) (ξ : ℝ) : inceB p m ξ =
+  if h : 0 < m ∧ m ≤ p ∧ m % 2 = p % 2 then
+    (exists_strictMono_charpoly_inceSinMatrix_eq_prod p ξ).choose ⟨(m - 1) / 2, by omega⟩
+  else 0 := (rfl)
+
+/-- Outside the admissible indices, `inceB` vanishes. -/
+theorem inceB_eq_zero_of_not_valid {p m : ℕ} (h : ¬ (0 < m ∧ m ≤ p ∧ m % 2 = p % 2)) (ξ : ℝ) :
+    inceB p m ξ = 0 := by
+  rw [inceB_def, dite_eq_right h]
 
 /-- The characteristic values `a_p^m(ξ)` increase strictly with `m`, for `m ≤ p` of the parity of
 `p`. -/
@@ -451,7 +456,7 @@ theorem isRoot_charpoly_inceCosMatrix_iff {p : ℕ} {ξ : ℝ} {η : ℂ} :
     (inceCosMatrix p (ξ : ℂ)).charpoly.IsRoot η ↔
       ∃ m ≤ p, m % 2 = p % 2 ∧ η = inceA p m ξ := by
   have h : (inceCosMatrix p (ξ : ℂ)).charpoly = (inceCosMatrix p ξ).charpoly.map ofRealHom := by
-    rw [← Matrix.charpoly_map, map_inceCosMatrix, ofRealHom_eq_coe]
+    rw [← Matrix.charpoly_map, RingHom.map_inceCosMatrix, ofRealHom_eq_coe]
   rw [h, charpoly_inceCosMatrix, Polynomial.map_prod, isRoot_prod]
   simp only [mem_univ, true_and, Polynomial.map_sub, map_X, map_C, root_X_sub_C, ofRealHom_eq_coe]
   refine ⟨fun ⟨i, hi⟩ ↦ ⟨_, by omega, by omega, hi.symm⟩, fun ⟨m, hm, hmp, h⟩ ↦
@@ -464,7 +469,7 @@ theorem isRoot_charpoly_inceSinMatrix_iff {p : ℕ} {ξ : ℝ} {η : ℂ} :
     (inceSinMatrix p (ξ : ℂ)).charpoly.IsRoot η ↔
       ∃ m, 0 < m ∧ m ≤ p ∧ m % 2 = p % 2 ∧ η = inceB p m ξ := by
   have h : (inceSinMatrix p (ξ : ℂ)).charpoly = (inceSinMatrix p ξ).charpoly.map ofRealHom := by
-    rw [← Matrix.charpoly_map, map_inceSinMatrix, ofRealHom_eq_coe]
+    rw [← Matrix.charpoly_map, RingHom.map_inceSinMatrix, ofRealHom_eq_coe]
   rw [h, charpoly_inceSinMatrix, Polynomial.map_prod, isRoot_prod]
   simp only [mem_univ, true_and, Polynomial.map_sub, map_X, map_C, root_X_sub_C, ofRealHom_eq_coe]
   refine ⟨fun ⟨i, hi⟩ ↦ ⟨_, by omega, by omega, by omega, hi.symm⟩, fun ⟨m, h₀, hm, hmp, h⟩ ↦
@@ -491,11 +496,17 @@ theorem exists_isInceSolution_sum_sin_iff {p : ℕ} {ξ : ℝ} {η : ℂ} :
   simp only [isInceSolution_sum_sin_iff, ← isRoot_charpoly_inceSinMatrix_iff,
     isRoot_charpoly_iff_exists_mulVec_eq_smul]
 
+private theorem eq_of_strictMono_charpoly_diagonal {n : ℕ} {f g : Fin n → ℝ}
+    (hf : StrictMono f) (hg : StrictMono g)
+    (h : (diagonal g).charpoly = ∏ i, (X - C (f i))) : f = g := by
+  apply (hf.range_inj_of_wellFoundedLT hg).1
+  rw [(isEigenvalueEnumeration_iff_charpoly_eq_prod.2 h).range_eq_spectrum, spectrum_diagonal]
+
 /-- `a_p^m(0) = m²` for `m ≤ p` of the parity of `p`. -/
+@[simp]
 theorem inceA_zero {p m : ℕ} (hm : m ≤ p) (hmp : m % 2 = p % 2) : inceA p m 0 = m ^ 2 := by
   have h := charpoly_inceCosMatrix p 0
-  rw [inceCosMatrix_zero, charpoly_diagonal] at h
-  obtain ⟨σ, hσ⟩ := exists_perm_of_prod_X_sub_C_eq_prod_X_sub_C h
+  rw [inceCosMatrix_zero] at h
   have h₁ : StrictMono fun i : Fin (p / 2 + 1) ↦ ((p % 2 + 2 * (i : ℕ) : ℕ) : ℝ) ^ 2 :=
     fun i j hij ↦ by
       have : (i : ℕ) < j := hij
@@ -503,19 +514,17 @@ theorem inceA_zero {p m : ℕ} (hm : m ≤ p) (hmp : m % 2 = p % 2) : inceA p m 
       gcongr
   have h₂ : StrictMono fun i : Fin (p / 2 + 1) ↦ inceA p (p % 2 + 2 * i) 0 := fun i j hij ↦
     inceA_lt_inceA (by omega) (by omega) (by simpa using hij) (by omega) 0
-  have h₃ := congrFun ((h₂.range_inj_of_wellFoundedLT h₁).1 (by
-    rw [funext hσ]
-    exact σ.surjective.range_comp fun i ↦ ((p % 2 + 2 * (i : ℕ) : ℕ) : ℝ) ^ 2))
+  have h₃ := congrFun (eq_of_strictMono_charpoly_diagonal h₂ h₁ h)
     ⟨m / 2, by omega⟩
   simpa only [show p % 2 + 2 * (m / 2) = m by omega] using h₃
 
 /-- `b_p^m(0) = m²` for `m ≤ p` of the parity of `p`; for `m = 0` both sides are zero. -/
+@[simp]
 theorem inceB_zero {p m : ℕ} (hm : m ≤ p) (hmp : m % 2 = p % 2) : inceB p m 0 = m ^ 2 := by
   rcases m.eq_zero_or_pos with rfl | h₀
   · simp [inceB]
   have h := charpoly_inceSinMatrix p 0
-  rw [inceSinMatrix_zero, charpoly_diagonal] at h
-  obtain ⟨σ, hσ⟩ := exists_perm_of_prod_X_sub_C_eq_prod_X_sub_C h
+  rw [inceSinMatrix_zero] at h
   have h₁ : StrictMono fun i : Fin ((p + 1) / 2) ↦ ((2 * (i : ℕ) + 2 - p % 2 : ℕ) : ℝ) ^ 2 :=
     fun i j hij ↦ by
       have : (i : ℕ) < j := hij
@@ -525,31 +534,19 @@ theorem inceB_zero {p m : ℕ} (hm : m ≤ p) (hmp : m % 2 = p % 2) : inceB p m 
   have h₂ : StrictMono fun i : Fin ((p + 1) / 2) ↦ inceB p (2 * i + 2 - p % 2) 0 := fun i j hij ↦
     inceB_lt_inceB (by omega) (by omega) (by omega)
       (by have : (i : ℕ) < j := hij; omega) (by omega) 0
-  have h₃ := congrFun ((h₂.range_inj_of_wellFoundedLT h₁).1 (by
-    rw [funext hσ]
-    exact σ.surjective.range_comp fun i ↦ ((2 * (i : ℕ) + 2 - p % 2 : ℕ) : ℝ) ^ 2))
+  have h₃ := congrFun (eq_of_strictMono_charpoly_diagonal h₂ h₁ h)
     ⟨(m - 1) / 2, by omega⟩
   simpa only [show 2 * ((m - 1) / 2) + 2 - p % 2 = m by omega] using h₃
 
 /-! ## The Ince polynomials -/
 
-/-- A continuous `U : ℝ → ℝ` that does not vanish on all of `[0, 2π]` has a multiple `c U` with
-`∫₀^{2π} (c U)² = π`, and the sign of `c` can be chosen so that `c S > 0` for a given `S ≠ 0`. -/
-private theorem exists_integral_mul_sq_eq_pi {U : ℝ → ℝ} (hU : Continuous U) {S x : ℝ}
-    (hS : S ≠ 0) (hx : x ∈ Set.Icc 0 (2 * Real.pi)) (hUx : U x ≠ 0) :
-    ∃ c : ℝ, ∫ x in (0 : ℝ)..2 * Real.pi, (c * U x) ^ 2 = Real.pi ∧ 0 < c * S := by
-  set N := ∫ x in (0 : ℝ)..2 * Real.pi, U x ^ 2 with hN
-  have hN₀ : 0 < N := intervalIntegral.integral_pos (by positivity) (by fun_prop)
-    (fun x _ ↦ sq_nonneg _) ⟨x, hx, by positivity⟩
-  have hc : 0 < √(Real.pi / N) := Real.sqrt_pos.2 (by positivity)
-  have h (c : ℝ) (hc : c ^ 2 = Real.pi / N) :
-      ∫ x in (0 : ℝ)..2 * Real.pi, (c * U x) ^ 2 = Real.pi := by
-    simp_rw [mul_pow, intervalIntegral.integral_const_mul, ← hN, hc]
-    field_simp
-  have hsq : √(Real.pi / N) ^ 2 = Real.pi / N := Real.sq_sqrt (by positivity)
-  rcases hS.lt_or_gt with hS | hS
-  · exact ⟨-√(Real.pi / N), h _ (by rw [neg_sq, hsq]), mul_pos_of_neg_of_neg (by linarith) hS⟩
-  · exact ⟨√(Real.pi / N), h _ hsq, mul_pos hc hS⟩
+private theorem ofReal_mulVec_eq_smul {ι : Type*} [Fintype ι] {M : Matrix ι ι ℝ}
+    {v : ι → ℝ} {μ : ℝ} (h : M *ᵥ v = μ • v) :
+    M.map ofRealHom *ᵥ (fun i ↦ (v i : ℂ)) = (μ : ℂ) • fun i ↦ (v i : ℂ) := by
+  refine (map_ofReal_mulVec M v).trans ?_
+  rw [h]
+  funext i
+  simp
 
 /-- For real `ξ` and `m ≤ p` of the parity of `p` there is a real eigenvector `v` for `a_p^m(ξ)`
 whose cosine sum `U` has `∫₀^{2π} U² = π` and `U(0) = ∑ v_i > 0`. -/
@@ -563,15 +560,12 @@ theorem exists_inceCosMatrix_mulVec_eq_inceA_smul {p m : ℕ} (hm : m ≤ p) (hm
       rw [show p % 2 + 2 * (m / 2) = m by omega])⟩
   obtain ⟨v, hv, h⟩ := isRoot_charpoly_iff_exists_mulVec_eq_smul.1 hroot
   have hS : ∑ i, v i ≠ 0 := fun hS ↦ hv <| by
-    have hc : inceCosMatrix p (ξ : ℂ) *ᵥ (fun i ↦ (v i : ℂ)) =
-        (inceA p m ξ : ℂ) • fun i ↦ (v i : ℂ) := by
-      ext i
-      have := congrArg ofRealHom (congrFun h i)
-      rw [RingHom.map_mulVec, map_inceCosMatrix] at this
-      simpa [Function.comp_def] using this
+    have hc := ofReal_mulVec_eq_smul h
+    rw [RingHom.map_inceCosMatrix, ofRealHom_eq_coe] at hc
     have := eq_zero_of_inceCosMatrix_mulVec_eq_smul hc (by exact_mod_cast hS)
     exact funext fun i ↦ by simpa using congrFun this i
-  obtain ⟨c, hc, hcS⟩ := exists_integral_mul_sq_eq_pi (x := 0)
+  obtain ⟨c, hc, hcS⟩ := exists_integral_mul_sq_eq (x := 0)
+    (a := 0) (b := 2 * Real.pi) (by positivity) Real.pi_pos
     (U := fun x ↦ ∑ i, v i * Real.cos ((p % 2 + 2 * i : ℕ) * x)) (by fun_prop) hS
     (Set.left_mem_Icc.2 (by positivity)) (by simpa using hS)
   refine ⟨c • v, by rw [mulVec_smul, h, smul_comm], ?_, by simpa [mul_sum] using hcS⟩
@@ -590,12 +584,8 @@ theorem exists_inceSinMatrix_mulVec_eq_inceB_smul {p m : ℕ} (h₀ : 0 < m) (hm
       rw [show 2 * ((m - 1) / 2) + 2 - p % 2 = m by omega])⟩
   obtain ⟨v, hv, h⟩ := isRoot_charpoly_iff_exists_mulVec_eq_smul.1 hroot
   have hS : ∑ i, v i * (2 * i + 2 - p % 2 : ℕ) ≠ 0 := fun hS ↦ hv <| by
-    have hc : inceSinMatrix p (ξ : ℂ) *ᵥ (fun i ↦ (v i : ℂ)) =
-        (inceB p m ξ : ℂ) • fun i ↦ (v i : ℂ) := by
-      ext i
-      have := congrArg ofRealHom (congrFun h i)
-      rw [RingHom.map_mulVec, map_inceSinMatrix] at this
-      simpa [Function.comp_def] using this
+    have hc := ofReal_mulVec_eq_smul h
+    rw [RingHom.map_inceSinMatrix, ofRealHom_eq_coe] at hc
     have := eq_zero_of_inceSinMatrix_mulVec_eq_smul hc (by exact_mod_cast hS)
     exact funext fun i ↦ by simpa using congrFun this i
   -- The sine sum does not vanish on `[0, 2π]`, since its derivative at `0` is not zero.
@@ -610,7 +600,8 @@ theorem exists_inceSinMatrix_mulVec_eq_inceB_smul {p m : ℕ} (h₀ : 0 < m) (hm
     have h0 : (0 : ℝ) ∈ Set.Icc 0 (2 * Real.pi) := Set.left_mem_Icc.2 (by positivity)
     exact hS <| (uniqueDiffOn_Icc (by positivity) 0 h0).eq_deriv _ hd.hasDerivWithinAt
       ((hasDerivWithinAt_const 0 _ (0 : ℝ)).congr hU (hU 0 h0))
-  obtain ⟨c, hc, hcS⟩ := exists_integral_mul_sq_eq_pi
+  obtain ⟨c, hc, hcS⟩ := exists_integral_mul_sq_eq
+    (a := 0) (b := 2 * Real.pi) (by positivity) Real.pi_pos
     (U := fun x ↦ ∑ i, v i * Real.sin ((2 * i + 2 - p % 2 : ℕ) * x)) (by fun_prop) hS hx hUx
   refine ⟨c • v, by rw [mulVec_smul, h, smul_comm], ?_,
     by simpa [mul_sum, mul_assoc] using hcS⟩
@@ -623,12 +614,34 @@ def inceCCoeff (p m : ℕ) (ξ : ℝ) : Fin (p / 2 + 1) → ℝ :=
     (exists_inceCosMatrix_mulVec_eq_inceA_smul h.1 h.2 ξ).choose
   else 0
 
+/-- The choice defining `inceCCoeff`, including its zero branch. -/
+theorem inceCCoeff_def (p m : ℕ) (ξ : ℝ) : inceCCoeff p m ξ =
+  if h : m ≤ p ∧ m % 2 = p % 2 then
+    (exists_inceCosMatrix_mulVec_eq_inceA_smul h.1 h.2 ξ).choose
+  else 0 := (rfl)
+
+/-- Outside the admissible indices, `inceCCoeff` vanishes. -/
+theorem inceCCoeff_eq_zero_of_not_valid {p m : ℕ} (h : ¬ (m ≤ p ∧ m % 2 = p % 2)) (ξ : ℝ) :
+    inceCCoeff p m ξ = 0 := by
+  rw [inceCCoeff_def, dite_eq_right h]
+
 /-- The real coefficients of `S_p^m(·, ξ)`: the coefficient of `sin (2i + 2 - p % 2)z` has index
 `i`. They are zero unless `0 < m ≤ p` has the parity of `p`. -/
 def inceSCoeff (p m : ℕ) (ξ : ℝ) : Fin ((p + 1) / 2) → ℝ :=
   if h : 0 < m ∧ m ≤ p ∧ m % 2 = p % 2 then
     (exists_inceSinMatrix_mulVec_eq_inceB_smul h.1 h.2.1 h.2.2 ξ).choose
   else 0
+
+/-- The choice defining `inceSCoeff`, including its zero branch. -/
+theorem inceSCoeff_def (p m : ℕ) (ξ : ℝ) : inceSCoeff p m ξ =
+  if h : 0 < m ∧ m ≤ p ∧ m % 2 = p % 2 then
+    (exists_inceSinMatrix_mulVec_eq_inceB_smul h.1 h.2.1 h.2.2 ξ).choose
+  else 0 := (rfl)
+
+/-- Outside the admissible indices, `inceSCoeff` vanishes. -/
+theorem inceSCoeff_eq_zero_of_not_valid {p m : ℕ} (h : ¬ (0 < m ∧ m ≤ p ∧ m % 2 = p % 2)) (ξ : ℝ) :
+    inceSCoeff p m ξ = 0 := by
+  rw [inceSCoeff_def, dite_eq_right h]
 
 /-- **The Ince polynomial `C_p^m(z, ξ)`** (DLMF 28.31.10) for `m ≤ p` of the parity of `p`: the
 sum of cosines solving Ince's equation for `η = a_p^m(ξ)`, normalized by
@@ -661,8 +674,20 @@ theorem inceS_ofReal (p m : ℕ) (ξ x : ℝ) : inceS p m ξ x =
     ((∑ i, inceSCoeff p m ξ i * Real.sin ((2 * i + 2 - p % 2 : ℕ) * x) : ℝ) : ℂ) := by
   simp [inceS_def]
 
+/-- Outside the admissible indices the polynomial `inceS` vanishes. -/
+theorem inceS_eq_zero_of_not_valid {p m : ℕ} (h : ¬ (0 < m ∧ m ≤ p ∧ m % 2 = p % 2)) (ξ : ℝ) :
+    inceS p m ξ = 0 := by
+  funext z
+  simp [inceS_def, inceSCoeff_eq_zero_of_not_valid h]
+
+/-- Outside the admissible indices the polynomial `inceC` vanishes. -/
+theorem inceC_eq_zero_of_not_valid {p m : ℕ} (h : ¬ (m ≤ p ∧ m % 2 = p % 2)) (ξ : ℝ) :
+    inceC p m ξ = 0 := by
+  funext z
+  simp [inceC_def, inceCCoeff_eq_zero_of_not_valid h]
+
 /-- The defining properties of `inceCCoeff`. -/
-private theorem inceCCoeff_spec {p m : ℕ} (hm : m ≤ p) (hmp : m % 2 = p % 2) (ξ : ℝ) :
+theorem inceCCoeff_spec {p m : ℕ} (hm : m ≤ p) (hmp : m % 2 = p % 2) (ξ : ℝ) :
     inceCosMatrix p ξ *ᵥ inceCCoeff p m ξ =
       inceA p m ξ • inceCCoeff p m ξ ∧
     ∫ x in (0 : ℝ)..2 * Real.pi,
@@ -672,7 +697,7 @@ private theorem inceCCoeff_spec {p m : ℕ} (hm : m ≤ p) (hmp : m % 2 = p % 2)
   exact (exists_inceCosMatrix_mulVec_eq_inceA_smul hm hmp ξ).choose_spec
 
 /-- The defining properties of `inceSCoeff`. -/
-private theorem inceSCoeff_spec {p m : ℕ} (hm₀ : 0 < m) (hm : m ≤ p) (hmp : m % 2 = p % 2)
+theorem inceSCoeff_spec {p m : ℕ} (hm₀ : 0 < m) (hm : m ≤ p) (hmp : m % 2 = p % 2)
     (ξ : ℝ) : inceSinMatrix p ξ *ᵥ inceSCoeff p m ξ =
       inceB p m ξ • inceSCoeff p m ξ ∧
     ∫ x in (0 : ℝ)..2 * Real.pi,
@@ -681,31 +706,64 @@ private theorem inceSCoeff_spec {p m : ℕ} (hm₀ : 0 < m) (hm : m ≤ p) (hmp 
   rw [inceSCoeff, dite_eq_left ⟨hm₀, hm, hmp⟩]
   exact (exists_inceSinMatrix_mulVec_eq_inceB_smul hm₀ hm hmp ξ).choose_spec
 
+/-- The coefficients satisfy the eigenvalue equation even at invalid indices. -/
+theorem inceCosMatrix_mulVec_inceCCoeff (p m : ℕ) (ξ : ℝ) :
+    inceCosMatrix p ξ *ᵥ inceCCoeff p m ξ = inceA p m ξ • inceCCoeff p m ξ := by
+  by_cases h : m ≤ p ∧ m % 2 = p % 2
+  · exact (inceCCoeff_spec h.1 h.2 ξ).1
+  · simp [inceCCoeff, h]
+
 /-- `C_p^m(·, ξ)` solves Ince's equation with `η = a_p^m(ξ)`. This needs no condition on `m`, since
 `C_p^m` is zero unless `m ≤ p` has the parity of `p`. -/
 theorem isInceSolution_inceC (p m : ℕ) (ξ : ℝ) :
     IsInceSolution ξ (inceA p m ξ) p (inceC p m ξ) := by
-  have h : inceCosMatrix p ξ *ᵥ inceCCoeff p m ξ = inceA p m ξ • inceCCoeff p m ξ := by
-    by_cases h : m ≤ p ∧ m % 2 = p % 2
-    · exact (inceCCoeff_spec h.1 h.2 ξ).1
-    · simp [inceCCoeff, h]
-  refine isInceSolution_sum_cos_iff.2 (funext fun i ↦ ?_)
-  have := congrArg ofRealHom (congrFun h i)
-  rw [RingHom.map_mulVec, map_inceCosMatrix] at this
-  simpa [Function.comp_def] using this
+  apply isInceSolution_sum_cos_iff.2
+  simpa only [RingHom.map_inceCosMatrix, ofRealHom_eq_coe] using
+    ofReal_mulVec_eq_smul (inceCosMatrix_mulVec_inceCCoeff p m ξ)
+
+/-- The coefficients satisfy the eigenvalue equation even at invalid indices. -/
+theorem inceSinMatrix_mulVec_inceSCoeff (p m : ℕ) (ξ : ℝ) :
+    inceSinMatrix p ξ *ᵥ inceSCoeff p m ξ = inceB p m ξ • inceSCoeff p m ξ := by
+  by_cases h : 0 < m ∧ m ≤ p ∧ m % 2 = p % 2
+  · exact (inceSCoeff_spec h.1 h.2.1 h.2.2 ξ).1
+  · simp [inceSCoeff, h]
 
 /-- `S_p^m(·, ξ)` solves Ince's equation with `η = b_p^m(ξ)`. This needs no condition on `m`, since
 `S_p^m` is zero unless `0 < m ≤ p` has the parity of `p`. -/
 theorem isInceSolution_inceS (p m : ℕ) (ξ : ℝ) :
     IsInceSolution ξ (inceB p m ξ) p (inceS p m ξ) := by
-  have h : inceSinMatrix p ξ *ᵥ inceSCoeff p m ξ = inceB p m ξ • inceSCoeff p m ξ := by
-    by_cases h : 0 < m ∧ m ≤ p ∧ m % 2 = p % 2
-    · exact (inceSCoeff_spec h.1 h.2.1 h.2.2 ξ).1
-    · simp [inceSCoeff, h]
-  refine isInceSolution_sum_sin_iff.2 (funext fun i ↦ ?_)
-  have := congrArg ofRealHom (congrFun h i)
-  rw [RingHom.map_mulVec, map_inceSinMatrix] at this
-  simpa [Function.comp_def] using this
+  apply isInceSolution_sum_sin_iff.2
+  simpa only [RingHom.map_inceSinMatrix, ofRealHom_eq_coe] using
+    ofReal_mulVec_eq_smul (inceSinMatrix_mulVec_inceSCoeff p m ξ)
+
+/-- The cosine polynomial has zero derivative at the origin. -/
+@[simp]
+theorem deriv_inceC_zero (p m : ℕ) (ξ : ℝ) : deriv (inceC p m ξ) 0 = 0 :=
+  (hasDerivAt_sum_mul_cos (fun i ↦ (inceCCoeff p m ξ i : ℂ))
+    (fun i ↦ ((p % 2 + 2 * i : ℕ) : ℂ))).deriv
+
+/-- The sine polynomial vanishes at the origin. -/
+@[simp]
+theorem inceS_zero (p m : ℕ) (ξ : ℝ) : inceS p m ξ 0 = 0 := by
+  simp [inceS_def]
+
+/-- The derivative at the origin is the real sum of the coefficients weighted by frequency. -/
+theorem deriv_inceS_zero (p m : ℕ) (ξ : ℝ) : deriv (inceS p m ξ) 0 =
+    ((∑ i, inceSCoeff p m ξ i * (2 * i + 2 - p % 2 : ℕ) : ℝ) : ℂ) := by
+  have h : HasDerivAt (inceS p m ξ) _ 0 := hasDerivAt_sum_mul_sin _ _
+  simp [h.deriv]
+
+private theorem eq_of_normalized_smul {w u : ℂ → ℂ} {c x y : ℂ} (hwc : w = c • u)
+    (hn : (1 / Real.pi : ℂ) * ∫ t in (0 : ℝ)..2 * Real.pi, w t ^ 2 = 1)
+    (hu : (1 / Real.pi : ℂ) * ∫ t in (0 : ℝ)..2 * Real.pi, u t ^ 2 = 1)
+    (hx : 0 < x.re) (hy : 0 < y.re) (hxy : x = c * y) : w = u := by
+  have hc₂ : c ^ 2 = 1 := by
+    simp_rw [hwc, Pi.smul_apply, smul_eq_mul, mul_pow, intervalIntegral.integral_const_mul] at hn
+    linear_combination hn - c ^ 2 * hu
+  rcases sq_eq_sq_iff_eq_or_eq_neg.1 (hc₂.trans (one_pow 2).symm) with h | h
+  · rw [hwc, h, one_smul]
+  · rw [hxy, h, neg_one_mul, neg_re] at hx
+    linarith
 
 section Cosine
 
@@ -725,33 +783,25 @@ theorem inceC_zero_re_pos : 0 < (inceC p m ξ 0).re := by
   rw [← ofReal_zero, inceC_ofReal, ofReal_re]
   simpa using (inceCCoeff_spec hm hmp ξ).2.2
 
-/-- **Uniqueness of `C_p^m(·, ξ)`.** For `m ≤ p` of the parity of `p`, a sum `w` of cosines with
-complex coefficients and the frequencies of `C_p^m`, which solves Ince's equation for
-`η = a_p^m(ξ)` and satisfies `(1/π) ∫₀^{2π} w² = 1` and `Re w(0) > 0`, is `C_p^m(·, ξ)`. -/
-theorem eq_inceC {v : Fin (p / 2 + 1) → ℂ} {w : ℂ → ℂ}
-    (hv : ∀ z, w z = ∑ i, v i * Complex.cos ((p % 2 + 2 * i : ℕ) * z))
+/-- **Uniqueness of `C_p^m(·, ξ)`.** For `m ≤ p` of the parity of `p`, a solution
+`w` with `deriv w 0 = 0` for the parameter
+`η = a_p^m(ξ)` satisfying `(1/π) ∫₀^{2π} w² = 1` and `Re w(0) > 0` is `C_p^m(·, ξ)`. -/
+theorem eq_inceC {w : ℂ → ℂ} (hv : deriv w 0 = 0)
     (hw : IsInceSolution ξ (inceA p m ξ) p w)
     (hn : (1 / Real.pi : ℂ) * ∫ x in (0 : ℝ)..2 * Real.pi, w x ^ 2 = 1) (h₀ : 0 < (w 0).re) :
     w = inceC p m ξ := by
   have hC₀ := inceC_zero_re_pos hm hmp ξ
   have hC : inceC p m ξ 0 ≠ 0 := fun h ↦ by simp [h] at hC₀
   set c := w 0 / inceC p m ξ 0 with hc
-  -- The difference `w - c C_p^m` is a cosine sum solving the equation and vanishing at `0`.
+  have hsol := isInceSolution_inceC p m ξ
   have hwc : w = c • inceC p m ξ := by
-    refine sub_eq_zero.1 ((hw.sub ((isInceSolution_inceC p m ξ).smul c)).eq_zero (z₀ := 0) ?_ ?_)
+    refine sub_eq_zero.1 ((hw.sub (hsol.smul c)).eq_zero (z₀ := 0) ?_ ?_)
     · simp [hc, hC]
-    · have h₁ : HasDerivAt w 0 0 := (hasDerivAt_sum_mul_cos v _).congr_of_eventuallyEq
-        (.of_forall hv)
-      have h₂ : HasDerivAt (inceC p m ξ) 0 0 := hasDerivAt_sum_mul_cos _ _
-      simpa using (h₁.sub (h₂.const_smul c)).deriv
-  have hc₂ : c ^ 2 = 1 := by
-    simp_rw [hwc, Pi.smul_apply, smul_eq_mul, mul_pow, intervalIntegral.integral_const_mul] at hn
-    linear_combination hn - c ^ 2 * integral_inceC_sq hm hmp ξ
-  rcases sq_eq_sq_iff_eq_or_eq_neg.1 (hc₂.trans (one_pow 2).symm) with h | h
-  · rw [hwc, h, one_smul]
-  · rw [hwc, h] at h₀
-    simp at h₀
-    linarith
+    · rw [((hw.differentiable 0).hasDerivAt.sub
+        ((hsol.differentiable 0).hasDerivAt.const_smul c)).deriv, hv, deriv_inceC_zero,
+        smul_zero, sub_zero]
+  exact eq_of_normalized_smul hwc hn (integral_inceC_sq hm hmp ξ) h₀ hC₀
+    (div_mul_cancel₀ _ hC).symm
 
 end Cosine
 
@@ -771,15 +821,13 @@ theorem integral_inceS_sq :
 /-- The derivative of `S_p^m(·, ξ)` at `0` has positive real part, for `0 < m ≤ p` of the parity of
 `p`. -/
 theorem deriv_inceS_zero_re_pos : 0 < (deriv (inceS p m ξ) 0).re := by
-  have h : HasDerivAt (inceS p m ξ) _ 0 := hasDerivAt_sum_mul_sin _ _
-  rw [h.deriv]
-  simpa using (inceSCoeff_spec hm₀ hm hmp ξ).2.2
+  rw [deriv_inceS_zero, ofReal_re]
+  exact (inceSCoeff_spec hm₀ hm hmp ξ).2.2
 
-/-- **Uniqueness of `S_p^m(·, ξ)`.** For `0 < m ≤ p` of the parity of `p`, a sum `w` of sines with
-complex coefficients and the frequencies of `S_p^m`, which solves Ince's equation for
-`η = b_p^m(ξ)` and satisfies `(1/π) ∫₀^{2π} w² = 1` and `Re w'(0) > 0`, is `S_p^m(·, ξ)`. -/
-theorem eq_inceS {v : Fin ((p + 1) / 2) → ℂ} {w : ℂ → ℂ}
-    (hv : ∀ z, w z = ∑ i, v i * Complex.sin ((2 * i + 2 - p % 2 : ℕ) * z))
+/-- **Uniqueness of `S_p^m(·, ξ)`.** For `0 < m ≤ p` of the parity of `p`, a solution
+`w` with `w 0 = 0` for the parameter
+`η = b_p^m(ξ)` satisfying `(1/π) ∫₀^{2π} w² = 1` and `Re w'(0) > 0` is `S_p^m(·, ξ)`. -/
+theorem eq_inceS {w : ℂ → ℂ} (hv : w 0 = 0)
     (hw : IsInceSolution ξ (inceB p m ξ) p w)
     (hn : (1 / Real.pi : ℂ) * ∫ x in (0 : ℝ)..2 * Real.pi, w x ^ 2 = 1)
     (h₀ : 0 < (deriv w 0).re) : w = inceS p m ξ := by
@@ -790,25 +838,19 @@ theorem eq_inceS {v : Fin ((p + 1) / 2) → ℂ} {w : ℂ → ℂ}
   -- The difference `w - c S_p^m` solves the equation and vanishes to second order at `0`.
   have hwc : w = c • inceS p m ξ := by
     refine sub_eq_zero.1 ((hw.sub (hS.smul c)).eq_zero (z₀ := 0) ?_ ?_)
-    · simp [hv, inceS_def]
+    · simp [hv]
     · rw [((hw.differentiable 0).hasDerivAt.sub
         ((hS.differentiable 0).hasDerivAt.const_smul c)).deriv, smul_eq_mul, hc,
         div_mul_cancel₀ _ hS₁, sub_self]
-  have hc₂ : c ^ 2 = 1 := by
-    simp_rw [hwc, Pi.smul_apply, smul_eq_mul, mul_pow, intervalIntegral.integral_const_mul] at hn
-    linear_combination hn - c ^ 2 * integral_inceS_sq hm₀ hm hmp ξ
-  rcases sq_eq_sq_iff_eq_or_eq_neg.1 (hc₂.trans (one_pow 2).symm) with h | h
-  · rw [hwc, h, one_smul]
-  · have h₁ : deriv w 0 = -deriv (inceS p m ξ) 0 := by
-      rw [← div_mul_cancel₀ (deriv w 0) hS₁, ← hc, h, neg_one_mul]
-    rw [h₁, neg_re] at h₀
-    linarith
+  exact eq_of_normalized_smul hwc hn (integral_inceS_sq hm₀ hm hmp ξ) h₀ hS₀
+    (div_mul_cancel₀ _ hS₁).symm
 
 end Sine
 
 /-! ## The cases `p = 0` and `p = 1` -/
 
 /-- `a_0^0(ξ) = 0`: for `p = 0` the constants solve Ince's equation with `η = 0`. -/
+@[simp]
 theorem inceA_zero_zero (ξ : ℝ) : inceA 0 0 ξ = 0 := by
   obtain ⟨m, hm, -, h⟩ := exists_isInceSolution_sum_cos_iff (p := 0) (ξ := ξ) (η := 0) |>.1
     ⟨1, one_ne_zero, .mk (by simp) (by simp)⟩
@@ -816,6 +858,7 @@ theorem inceA_zero_zero (ξ : ℝ) : inceA 0 0 ξ = 0 := by
   exact_mod_cast h.symm
 
 /-- `a_1^1(ξ) = 1 + ξ`: for `p = 1` the function `cos z` solves Ince's equation with `η = 1 + ξ`. -/
+@[simp]
 theorem inceA_one_one (ξ : ℝ) : inceA 1 1 ξ = 1 + ξ := by
   have h := isRoot_charpoly_inceCosMatrix_iff (p := 1) (ξ := ξ) |>.2 ⟨1, le_rfl, rfl, rfl⟩
   rw [inceCosMatrix_def, charpoly_jacobiMatrix, show 1 / 2 + 1 = 1 by norm_num,
@@ -824,6 +867,7 @@ theorem inceA_one_one (ξ : ℝ) : inceA 1 1 ξ = 1 + ξ := by
   exact_mod_cast h.symm
 
 /-- `b_1^1(ξ) = 1 - ξ`: for `p = 1` the function `sin z` solves Ince's equation with `η = 1 - ξ`. -/
+@[simp]
 theorem inceB_one_one (ξ : ℝ) : inceB 1 1 ξ = 1 - ξ := by
   have h := isRoot_charpoly_inceSinMatrix_iff (p := 1) (ξ := ξ) |>.2
     ⟨1, one_pos, le_rfl, rfl, rfl⟩
