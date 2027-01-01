@@ -224,9 +224,8 @@ theorem derivedCompleteAtTensorIsoCurriedTensor_rightUnitor
 instance derivedCompleteAt.instMonoidalClosed :
     MonoidalClosed (derivedCompleteAt.{w} S).FullSubcategory where
   closed L :=
-    .ofIsoTensorRight
+    (completedDerivedTensorAtHomAdj S L.obj).closedOfIsoTensorRight
       (((flipFunctor _ _ _).mapIso (derivedCompleteAtTensorIsoCurriedTensor S)).app L)
-      (completedDerivedTensorAtHomAdj S L.obj)
 
 namespace derivedCompleteAt
 
@@ -252,8 +251,8 @@ theorem curry_eq {L M N : (derivedCompleteAt.{w} S).FullSubcategory} (f : L ⊗ 
     MonoidalClosed.curry f = (completedDerivedTensorAtHomAdj S L.obj).homEquiv M N
       (((derivedCompleteAtTensorIsoCurriedTensor S).hom.app M).app L ≫ (β_ M L).hom ≫ f) := by
   rw [SymmetricCategory.braiding_swap_eq_inv_braiding L M]
-  exact Closed.curry_ofIsoTensorRight
-    (((flipFunctor _ _ _).mapIso (derivedCompleteAtTensorIsoCurriedTensor S)).app L) _ f
+  exact (completedDerivedTensorAtHomAdj S L.obj).curry_closedOfIsoTensorRight
+    (((flipFunctor _ _ _).mapIso (derivedCompleteAtTensorIsoCurriedTensor S)).app L) f
 
 end derivedCompleteAt
 
