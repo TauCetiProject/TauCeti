@@ -11,10 +11,11 @@ public import TauCeti.Probability.Kernel.Composition.Power
 public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
 import TauCeti.MeasureTheory.Integral.Bochner.Domination
 import TauCeti.MeasureTheory.Integral.Bochner.SMulMeasure
-import TauCeti.Probability.Kernel.Integral
+import Mathlib.Probability.Kernel.Integral
 import TauCeti.Probability.Kernel.Composition.TotalVariation
 import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
+import TauCeti.MeasureTheory.Measure.TotalVariation.Integral
 
 /-!
 # Doeblin's theorem
@@ -61,23 +62,21 @@ theorem Kernel.abs_integral_sub_integral_le_of_forall_smul_le (P : Kernel E E) [
   have hbddA : BddAbove (range φ) := ⟨K, by rintro _ ⟨y, rfl⟩; exact (le_abs_self _).trans (hK y)⟩
   have hbddB : BddBelow (range φ) :=
     ⟨-K, by rintro _ ⟨y, rfl⟩; exact (abs_le.1 (hK y)).1⟩
-  set lo := sInf (range φ)
-  set hi := sSup (range φ)
-  have hlo : ∀ y, lo ≤ φ y := fun y ↦ csInf_le hbddB (mem_range_self y)
-  have hhi : ∀ y, φ y ≤ hi := fun y ↦ le_csSup hbddA (mem_range_self y)
-  set c := (hi + lo) / 2
-  set w := (hi - lo) / 2
-  have habs : ∀ y, |φ y - c| ≤ w := fun y ↦ by
-    rw [abs_le]; simp only [c, w]; constructor <;> linarith [hlo y, hhi y]
-  have hφi (z : E) : Integrable φ (P z) :=
-    Integrable.of_bound hφ.aestronglyMeasurable K (ae_of_all _ fun y ↦ by
-      rw [Real.norm_eq_abs]; exact hK y)
-  have h := abs_integral_sub_integral_le_of_center_of_smul_le (μ := P x) (τ := P x')
-    (w := fun _ ↦ w) hα (hmin x) (hmin x') hφ habs (hφi x) (hφi x')
-    (integrable_const w) (integrable_const w)
-  refine h.trans_eq ?_
-  simp only [integral_const, probReal_univ, smul_eq_mul, w]
-  ring
+  have hbound : ∀ y, φ y ∈ Icc (sInf (range φ)) (sSup (range φ)) :=
+    fun y ↦ ⟨csInf_le hbddB (mem_range_self y), le_csSup hbddA (mem_range_self y)⟩
+  have hrow : tvDist (P x) (P x') / 2 ≤ 1 - α := by
+    have h := tvDist_le_of_le_of_le (hmin x) (hmin x')
+    simp only [measureReal_ennreal_smul_apply, probReal_univ, ENNReal.toReal_ofReal hα.le,
+      mul_one] at h
+    linarith
+  calc |∫ y, φ y ∂(P x) - ∫ y, φ y ∂(P x')|
+      ≤ (sSup (range φ) - sInf (range φ)) * (tvDist (P x) (P x') / 2) :=
+        abs_integral_sub_integral_le_mul_tvDist_div_two (by simp)
+          hφ.aestronglyMeasurable hφ.aestronglyMeasurable
+          (ae_of_all _ hbound) (ae_of_all _ hbound)
+    _ ≤ (sSup (range φ) - sInf (range φ)) * (1 - α) :=
+        mul_le_mul_of_nonneg_left hrow (sub_nonneg.2 ((hbound x).1.trans (hbound x).2))
+    _ = (1 - α) * (sSup (range φ) - sInf (range φ)) := mul_comm _ _
 
 /-- Under Doeblin's minorization `α ν ≤ P x` for all `x`, where `0 < α` and `ν` is a probability
 measure, `|Pⁿ(x, A) - Pⁿ(x', A)| ≤ (1 - α)ⁿ` for every measurable set `A`. -/
@@ -97,34 +96,24 @@ theorem Kernel.abs_pow_apply_real_sub_le_of_forall_smul_le (P : Kernel E E) [IsM
   | succ n ih =>
     let φ : E → ℝ := fun y ↦ ((P ^ n) y).real A
     have hφ : Measurable φ := (Kernel.measurable_coe _ hA).ennreal_toReal
-    have hK : ∀ y, |φ y| ≤ 1 := fun y ↦ by
-      rw [abs_of_nonneg measureReal_nonneg]
-      exact measureReal_le_one
-    have hosc : sSup (range φ) - sInf (range φ) ≤ (1 - α) ^ n := by
-      have : Nonempty E := ⟨x⟩
-      have hne : (range φ).Nonempty := range_nonempty φ
-      refine sub_le_iff_le_add.2 ?_
-      refine csSup_le hne ?_
-      rintro _ ⟨y, rfl⟩
-      have : ∀ y', φ y - (1 - α) ^ n ≤ φ y' := fun y' ↦ by
-        have := abs_le.1 (ih y y')
-        linarith
-      have hle : φ y - (1 - α) ^ n ≤ sInf (range φ) :=
-        le_csInf hne (by rintro _ ⟨y', rfl⟩; exact this y')
+    have hrow : tvDist (P x) (P x') / 2 ≤ 1 - α := by
+      have h := tvDist_le_of_le_of_le (hmin x) (hmin x')
+      simp only [measureReal_ennreal_smul_apply, probReal_univ, ENNReal.toReal_ofReal hα.le,
+        mul_one] at h
       linarith
-    have hstep := abs_integral_sub_integral_le_of_forall_smul_le P hα hmin hφ hK x x'
-    simp only [φ] at hstep
     have hstepreal (z : E) :
         ((P ^ (n + 1)) z).real A = ∫ y, ((P ^ n) y).real A ∂(P z) := by
       rw [pow_succ, Kernel.mul_def, Kernel.comp_apply,
         Measure.bind_apply_real (P ^ n).aemeasurable hA
           (ae_of_all _ fun _ ↦ measure_ne_top _ _)]
+    have hpow : 0 ≤ (1 - α) ^ n := pow_nonneg (sub_nonneg.2 (le_one_of_ofReal_smul_le (hmin x))) n
     rw [hstepreal x, hstepreal x']
     calc |∫ y, ((P ^ n) y).real A ∂P x - ∫ y, ((P ^ n) y).real A ∂P x'|
-        ≤ (1 - α) * (sSup (range φ) - sInf (range φ)) := hstep
-      _ ≤ (1 - α) * (1 - α) ^ n :=
-          mul_le_mul_of_nonneg_left hosc
-            (sub_nonneg.2 (le_one_of_ofReal_smul_le (hmin x)))
+        ≤ (1 - α) ^ n * (tvDist (P x) (P x') / 2) :=
+          abs_integral_sub_integral_le_mul_tvDist_div_two_of_sub_le (by simp)
+            hφ.aestronglyMeasurable hφ.aestronglyMeasurable
+            (fun y y' ↦ (le_abs_self _).trans (ih y y'))
+      _ ≤ (1 - α) ^ n * (1 - α) := mul_le_mul_of_nonneg_left hrow hpow
       _ = (1 - α) ^ (n + 1) := by ring
 
 /-- The laws `Pⁿ x₀` are Cauchy uniformly over measurable sets, at rate `(1 - α)ⁿ`. -/
@@ -137,7 +126,7 @@ theorem Kernel.abs_pow_apply_real_sub_pow_add_le_of_forall_smul_le
   rw [Kernel.pow_add, Kernel.comp_apply,
     Measure.bind_apply_real (P ^ n).aemeasurable hA (ae_of_all _ fun _ ↦ measure_ne_top _ _)]
   have hb := abs_sub_integral_le_integral_of_forall (μ := (P ^ k) x₀)
-    (a := ((P ^ n) x₀).real A) (Kernel.integrable_measureReal (P ^ n) _ hA)
+    (a := ((P ^ n) x₀).real A) (Kernel.IsMarkovKernel.integrable _ (P ^ n) hA)
     (integrable_const ((1 - α) ^ n))
     (fun y ↦ abs_pow_apply_real_sub_le_of_forall_smul_le P hα hmin hA n x₀ y)
   simpa using hb
@@ -155,7 +144,7 @@ theorem Kernel.abs_pow_apply_real_sub_invariant_le_of_forall_smul_le
       (ae_of_all _ fun _ ↦ measure_ne_top _ _), hπ.pow_comp n]
   rw [hπpow]
   have hb := abs_sub_integral_le_integral_of_forall (μ := π) (a := ((P ^ n) x).real A)
-    (Kernel.integrable_measureReal (P ^ n) _ hA) (integrable_const ((1 - α) ^ n))
+    (Kernel.IsMarkovKernel.integrable _ (P ^ n) hA) (integrable_const ((1 - α) ^ n))
     (fun z ↦ abs_pow_apply_real_sub_le_of_forall_smul_le P hα hmin hA n x z)
   simpa using hb
 
@@ -195,7 +184,7 @@ theorem Kernel.abs_pow_comp_measureReal_sub_le_of_forall_smul_le (P : Kernel E E
   rw [Measure.bind_apply_real (P ^ n).aemeasurable hA
     (ae_of_all _ fun _ ↦ measure_ne_top _ _)]
   have hb := abs_sub_integral_le_integral_of_forall (μ := μ) (a := π.real A)
-    (Kernel.integrable_measureReal (P ^ n) _ hA) (integrable_const ((1 - α) ^ n))
+    (Kernel.IsMarkovKernel.integrable _ (P ^ n) hA) (integrable_const ((1 - α) ^ n))
     (fun x ↦ by
       rw [abs_sub_comm]
       exact abs_pow_apply_real_sub_invariant_le_of_forall_smul_le P hα hmin hπ hA n x)

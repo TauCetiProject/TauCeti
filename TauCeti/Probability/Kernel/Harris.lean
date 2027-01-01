@@ -15,7 +15,7 @@ import TauCeti.MeasureTheory.Integral.Bochner.Domination
 import TauCeti.MeasureTheory.Integral.Bochner.SMulMeasure
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
 import TauCeti.Probability.Kernel.Composition.TotalVariation
-import TauCeti.Probability.Kernel.Integral
+import Mathlib.Probability.Kernel.Integral
 
 /-!
 # Harris's theorem
@@ -104,7 +104,7 @@ theorem Kernel.exists_le_of_drift (P : Kernel E E) [IsMarkovKernel P] {V : E →
     have hVi := Kernel.integrable_of_drift P hV hV0 hdrift x
     have : ∫ _y, m ∂(P x) ≤ ∫ y, V y ∂(P x) :=
       integral_mono (integrable_const _) hVi fun y ↦ csInf_le hbdd (mem_range_self y)
-    simpa [integral_const, probReal_univ] using this
+    simpa [MeasureTheory.integral_const, probReal_univ] using this
   have hdr := Kernel.integral_le_of_drift P hV hV0 hρ0 hC hdrift x
   rcases hρ0.eq_or_lt with hρz | hρpos
   · rw [← hρz] at hdr
@@ -556,7 +556,7 @@ private theorem abs_pow_apply_real_sub_pow_add_le_harris (P : Kernel E E) [IsMar
   have hL : 0 ≤ L := mul_nonneg (pow_nonneg hr n) (by norm_num)
   calc |((P ^ n) x₀).real A - ∫ y, ((P ^ n) y).real A ∂((P ^ k) x₀)|
       ≤ ∫ y, L * harrisDist (harrisBeta ρ C α R) V x₀ y ∂((P ^ k) x₀) :=
-        abs_sub_integral_le_integral_of_forall (Kernel.integrable_measureReal (P ^ n) _ hA)
+        abs_sub_integral_le_integral_of_forall (Kernel.IsMarkovKernel.integrable _ (P ^ n) hA)
           (integrable_harrisDist hVint _ _ _)
           (fun y ↦ abs_pow_apply_real_sub_le_harris P (ν := ν) hV hV0 hρ0 hρ1 hC hα hR hdrift
               hmin hA n x₀ y)
@@ -604,7 +604,7 @@ theorem Kernel.integrable_and_integral_le_of_drift_of_invariant (P : Kernel E E)
     Integrable V π ∧ ∫ y, V y ∂π ≤ C / (1 - ρ) := by
   set B := C / (1 - ρ)
   have hB : 0 ≤ B := div_nonneg hC (by linarith)
-  refine integrable_and_integral_le_of_forall_integral_min_le hV hV0 hB fun N ↦ ?_
+  refine integrable_and_integral_le_of_forall_integral_min_le hV hV0 fun N ↦ ?_
   let W : E → ℝ := fun y ↦ min (V y) (N : ℝ)
   have hW : Measurable W := hV.min measurable_const
   have hW0 : ∀ y, 0 ≤ W y := fun y ↦ le_min (hV0 y) (Nat.cast_nonneg N)
@@ -644,7 +644,7 @@ theorem Kernel.integrable_and_integral_le_of_drift_of_invariant (P : Kernel E E)
               integral_mono (hWi _) (integrable_const _) fun y ↦ min_le_right _ _
           _ = N := by simp
   refine hle.trans ?_
-  simp only [integral_const, probReal_univ, one_smul]
+  simp only [MeasureTheory.integral_const, probReal_univ, one_smul]
   exact min_le_left _ _
 
 private theorem eq_of_invariant_harris (P : Kernel E E) [IsMarkovKernel P]

@@ -60,25 +60,3 @@ theorem _root_.Measurable.setLIntegral_kernel_prodMk_right {κ : Kernel α β} [
   simpa only [h] using (hf.indicator hD).lintegral_kernel_prod_left' (κ := κ)
 
 end ProbabilityTheory.Kernel
-
-section
-open MeasureTheory Set
-open scoped ENNReal
-
-public section
-
-namespace ProbabilityTheory.Kernel
-
-/-- The transition probability of a measurable set under a Markov kernel is integrable for every
-finite measure on the source space. -/
-theorem integrable_measureReal {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
-    (κ : Kernel α β) [IsMarkovKernel κ] (μ : Measure α) [IsFiniteMeasure μ] {A : Set β}
-    (hA : MeasurableSet A) : Integrable (fun a ↦ (κ a).real A) μ :=
-  Integrable.of_mem_Icc 0 1 (κ.measurable_coe hA).ennreal_toReal.aemeasurable
-    (ae_of_all _ fun _ ↦ ⟨measureReal_nonneg, measureReal_le_one⟩)
-
-end ProbabilityTheory.Kernel
-
-end
-
-end
