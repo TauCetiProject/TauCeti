@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.CharP.Algebra
+public import Mathlib.FieldTheory.Fixed
 public import Mathlib.FieldTheory.Perfect
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
@@ -14,6 +15,7 @@ import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.Algebra.Polynomial.Expand
 import TauCeti.Algebra.Group.PowMonoidHom
+import TauCeti.RingTheory.Perfect.Action
 import TauCeti.RingTheory.Perfect.Basic
 
 /-!
@@ -40,6 +42,8 @@ perfectness of residue fields is deduced from finiteness of power classes.
 
 * `IsFractionRing.perfectRing`: the fraction field of a perfect ring is perfect.
 * `Ideal.perfectRing_residueField`: the residue field of a perfect ring at a prime ideal is perfect.
+* `TauCeti.FixedPoints.perfectField_subfield`: the fixed subfield of an action on a perfect field is
+  perfect.
 * `Irreducible.nodup_aroots`: an irreducible polynomial over a perfect field has no repeated roots.
 * `Polynomial.derivative_eq_zero_iff_exists_pow_eq`: over a perfect ring of prime characteristic
   `p`, the polynomials with zero derivative are the `p`-th powers.
@@ -76,6 +80,20 @@ instance Ideal.perfectRing_residueField {R : Type*} [CommRing R] (𝔭 : Ideal R
     have : CharP (R ⧸ 𝔭) p := TauCeti.charP_of_ringHom_of_prime (Ideal.Quotient.mk 𝔭) p
     have : PerfectRing (R ⧸ 𝔭) p := (inferInstance : 𝔭.IsPrime).isRadical.perfectRing_quotient p
     exact IsFractionRing.perfectRing (R ⧸ 𝔭) p
+
+/-- **The fixed subfield of an action by ring endomorphisms on a perfect field is perfect.** -/
+instance TauCeti.FixedPoints.perfectField_subfield {G F : Type*} [Monoid G] [Field F]
+    [MulSemiringAction G F] [PerfectField F] : PerfectField (FixedPoints.subfield G F) := by
+  obtain ⟨p, _⟩ := ExpChar.exists (FixedPoints.subfield G F)
+  have : ExpChar F p :=
+    expChar_of_injective_algebraMap (algebraMap (FixedPoints.subfield G F) F).injective p
+  have : PerfectRing F p := PerfectField.toPerfectRing p
+  -- The `p`-th root in `F` of a fixed element is fixed.
+  have : PerfectRing (FixedPoints.subfield G F) p := PerfectRing.ofSurjective _ p fun x ↦
+    ⟨⟨(frobeniusEquiv F p).symm x, fun g ↦ by
+        rw [← MulSemiringAction.frobeniusEquiv_symm_smul, x.property g]⟩,
+      Subtype.ext (frobenius_apply_frobeniusEquiv_symm F p x)⟩
+  exact PerfectRing.toPerfectField _ p
 
 /-- An irreducible polynomial over a perfect field has no repeated roots in any domain over that
 field. -/
