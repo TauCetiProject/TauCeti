@@ -7,13 +7,14 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GroupAlgebra.Galois.Descent
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.AlgEquiv
+public import TauCeti.LinearAlgebra.RootSystem.EquivComp
 public import TauCeti.LinearAlgebra.RootSystem.WeightAction
-public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 
 /-!
-# Galois action on the points of a torus from a based root datum
+# Galois action on the points of a torus from a root datum
 
-Given an action on a based root datum over a field, act on torus points over its
+Given an action on a root datum over a field, act on torus points over its
 algebraic closure. For a character `x` and a point `t`, evaluate `σ • t` at `x`
 by applying `σ` to the value of `t` at `σ⁻¹ • x`. This does not require a
 realization of the root datum by a reductive group.
@@ -29,34 +30,55 @@ universe u
 namespace MonoidHom
 
 variable {k : Type u} [Field k] {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
-  {P : RootDatum ι X Y} {b : P.Base}
+  {P : RootDatum ι X Y}
 
 /-- Transport torus points by the Galois actions on scalars and on the character lattice. -/
-def torusPointAction (a : Field.absoluteGaloisGroup k →* b.basedAut) :
+def torusPointAction (a : Field.absoluteGaloisGroup k →* P.Aut) :
     Field.absoluteGaloisGroup k →* MulAut (Multiplicative X →* (AlgebraicClosure k)ˣ) :=
   let e := Field.absoluteGaloisGroup.toAlgEquiv (k := k)
-  let ρ := (P.weightRepresentation (b.basedAut.subtype.comp a)).comp e.symm.toMonoidHom
+  let ρ := (P.weightRepresentation a).comp e.symm.toMonoidHom
   (Representation.diagonalizablePointsAction ρ).comp e.toMonoidHom
 
 /-- The action is induced by the weight representation via the scalar action
 on points of a diagonalizable group. -/
-theorem torusPointAction_def (a : Field.absoluteGaloisGroup k →* b.basedAut) :
+theorem torusPointAction_def (a : Field.absoluteGaloisGroup k →* P.Aut) :
     a.torusPointAction =
       let e := Field.absoluteGaloisGroup.toAlgEquiv (k := k)
-      let ρ := (P.weightRepresentation (b.basedAut.subtype.comp a)).comp e.symm.toMonoidHom
+      let ρ := (P.weightRepresentation a).comp e.symm.toMonoidHom
       (Representation.diagonalizablePointsAction ρ).comp e.toMonoidHom :=
   (rfl)
 
 /-- Apply the inverse action to the character and the direct action to its value. -/
 @[simp]
-theorem torusPointAction_apply (a : Field.absoluteGaloisGroup k →* b.basedAut)
+theorem torusPointAction_apply (a : Field.absoluteGaloisGroup k →* P.Aut)
     (σ : Field.absoluteGaloisGroup k) (t : Multiplicative X →* (AlgebraicClosure k)ˣ) (x : X) :
     (a.torusPointAction σ t (.ofAdd x) : AlgebraicClosure k) =
-      Field.absoluteGaloisGroup.toAlgEquiv σ (t (.ofAdd ((a σ).val.weightEquiv.symm x))) := by
+      Field.absoluteGaloisGroup.toAlgEquiv σ (t (.ofAdd ((a σ).weightEquiv.symm x))) := by
   simp only [torusPointAction_def, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
     Representation.coe_diagonalizablePointsAction_apply, toAdd_ofAdd, map_inv,
-    MulEquiv.symm_apply_apply, RootPairing.weightRepresentation_apply, Subgroup.coe_subtype]
+    MulEquiv.symm_apply_apply, RootPairing.weightRepresentation_apply]
   rw [← RootPairing.Equiv.weightHom_apply_eq_smul, RootPairing.Equiv.weightHom_apply,
     RootPairing.Equiv.weightEquiv_inv, LinearEquiv.coe_inv]
+
+/-- Transport of torus points along an equivalence of root data commutes with the action
+of each Galois element whose actions correspond under the equivalence. -/
+theorem torusPointAction_comp_weightEquiv_symm
+    {ι' X' Y' : Type*} [AddCommGroup X'] [AddCommGroup Y'] {Q : RootDatum ι' X' Y'}
+    (a : Field.absoluteGaloisGroup k →* P.Aut) (b : Field.absoluteGaloisGroup k →* Q.Aut)
+    (e : P.Equiv Q) (σ : Field.absoluteGaloisGroup k) (h : e.autCongr (a σ) = b σ)
+    (t : Multiplicative X →* (AlgebraicClosure k)ˣ) :
+    b.torusPointAction σ (t.comp e.weightEquiv.symm.toAddEquiv.toMultiplicative.toMonoidHom) =
+      (a.torusPointAction σ t).comp e.weightEquiv.symm.toAddEquiv.toMultiplicative.toMonoidHom := by
+  apply MonoidHom.ext
+  intro y
+  obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective y
+  apply Units.ext
+  -- The multiplicative type tag changes the group law notation but not the underlying map.
+  have hf (w : X') :
+      e.weightEquiv.symm.toAddEquiv.toMultiplicative.toMonoidHom (.ofAdd w) =
+        .ofAdd (e.weightEquiv.symm w) := rfl
+  simp only [torusPointAction_apply, MonoidHom.comp_apply, hf, ← h,
+    RootPairing.Equiv.weightEquiv_autCongr, LinearEquiv.symm_trans_apply,
+    LinearEquiv.symm_symm, LinearEquiv.symm_apply_apply]
 
 end MonoidHom

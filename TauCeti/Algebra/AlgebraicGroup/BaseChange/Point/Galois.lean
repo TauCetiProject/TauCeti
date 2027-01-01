@@ -29,7 +29,8 @@ universe u v
 variable {k : Type u} [Field k] {G : _root_.CommHopfAlgCat.{v} k}
   {H : _root_.CommHopfAlgCat.{max u v} (AlgebraicClosure k)}
 
-/-- The Galois action before correcting the chosen Borel pair by inner conjugation. -/
+/-- The absolute Galois group of `k` acts on the `AlgebraicClosure k`-points of `H`.
+The identification `e` transports the action on values of functions defined over `k`. -/
 def geometricAction (e : H ≅ TauCeti.CommHopfAlgCat.baseChange (K := AlgebraicClosure k) G) :
     Field.absoluteGaloisGroup k →*
       MulAut (WithConv (H →ₐ[AlgebraicClosure k] AlgebraicClosure k)) :=
@@ -65,7 +66,7 @@ theorem geometricAction_apply_tmul
 
 /-- On functions defined over the base field the geometric action acts on values. -/
 @[simp↓]
-theorem geometricAction_apply
+theorem geometricAction_apply_one_tmul
     (e : H ≅ TauCeti.CommHopfAlgCat.baseChange (K := AlgebraicClosure k) G)
     (σ : Field.absoluteGaloisGroup k) (x : WithConv (H →ₐ[AlgebraicClosure k] AlgebraicClosure k))
     (a : G) :

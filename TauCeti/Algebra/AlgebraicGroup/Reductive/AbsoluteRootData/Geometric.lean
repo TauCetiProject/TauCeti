@@ -5,31 +5,24 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.Galois.Profinite
-public import TauCeti.LinearAlgebra.RootSystem.DualAction.Based
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Point.Galois
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.TorusEmbedding
+public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.InnerTwist
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.PointAction
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.GeometricModel
-import TauCeti.Algebra.Group.Subgroup.Finite
 
 /-!
-# The based Galois action of a reductive group
+# Realizing the absolute root datum on a geometric Borel pair
 
-An absolute based root datum is supplied with its geometric realization.
-The compatibility test uses a single conjugator for the torus and Borel
-for each σ. It allows inner forms and makes no descent assumption on
-the chosen pinning. The finite action uses restriction to a finite
-Galois extension in the chosen algebraic closure.
-A finite Galois level need only split the action on the based root datum.
-The scalar action on geometric points still uses the full absolute Galois group.
-In particular the chosen torus need not descend to the ground field.
+`AbsoluteRootData` computes the based Galois action using a maximal torus over the
+ground field. To compare with a local group by scalar extension one also wants a
+Borel pair over the algebraic closure on which to read off this action. The pair
+need not descend. For each Galois element a single inner conjugation must return
+the Borel subgroup and induce the prescribed action on every point of its torus.
 
-The construction complements `TauCeti.AbsoluteRootData` in
-`TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Basic`, which starts with
-a maximal torus over the ground field. Here the Borel and torus come from a geometric
-pinning. Inner conjugation must transport the pair simultaneously. No choice of a
-conjugating element belongs to the resulting data.
+The canonical comparison with another absolute root datum carries its action to the
+same action on the geometric torus. This works for an inner twist, in particular
+for two choices of rational maximal torus in one group.
 
 See Buzzard–Gee, _The conjectural connections between automorphic representations
 and Galois representations_, §2.1.
@@ -37,18 +30,18 @@ and Galois representations_, §2.1.
 
 public section
 
-noncomputable section
+open CategoryTheory
 
 universe u v w z
 
-namespace TauCeti.LanglandsDual
+namespace TauCeti
 
 variable {k : Type u} [Field k]
 
-/-- A geometric realization of the absolute based root datum of a connected
-reductive group. The finite Galois extension is required to split the based
-action. The same conjugator transports the Borel and all points of its torus. -/
-structure AbsoluteRootData (G : ReductiveCommHopfAlgCat.{u} k) where
+/-- An absolute root datum together with a geometric pinning realizing its base.
+The action is the one computed from the rational torus of `datum`. The geometric
+torus in the pinning need not be the scalar extension of that rational torus. -/
+structure GeometricAbsoluteRootData (G : ReductiveCommHopfAlgCat.{u} k) where
   /-- A model of the geometric fiber. -/
   fiber : G.GeometricModel
   /-- Indices for the absolute roots and their corresponding coroots. -/
@@ -59,20 +52,14 @@ structure AbsoluteRootData (G : ReductiveCommHopfAlgCat.{u} k) where
   cocharacter : Type z
   [charAdd : AddCommGroup character]
   [cocharAdd : AddCommGroup cocharacter]
-  /-- The absolute root datum, including its pairing and the roots and coroots. -/
-  pairing : RootDatum index character cocharacter
-  /-- The base of simple roots selected by the Borel subgroup. -/
-  base : pairing.Base
+  /-- The absolute based root datum with its rational maximal torus. -/
+  datum : AbsoluteRootData G.obj index character cocharacter
   /-- The dimension of the maximal torus, including the central directions. -/
   rank : ℕ
   /-- The geometric pinning specifying the torus and Borel subgroup. -/
   pinning : Pinning (AlgebraicClosure k) fiber.obj rank
   /-- The realization of the based root datum on the pinned torus. -/
-  model : pinning.torus.RootModel pinning.borel base
-  /-- A finite Galois extension through which the based action factors. -/
-  splittingField : FiniteGaloisIntermediateField k (AlgebraicClosure k)
-  /-- The action of the finite Galois group by automorphisms preserving the base. -/
-  splittingAction : Gal(splittingField/k) →* base.basedAut
+  model : pinning.torus.RootModel pinning.borel datum.base
   /-- For each Galois element a single inner automorphism recovers both the chosen Borel
   and the prescribed action on the chosen torus. -/
   compatible : ∀ σ : Field.absoluteGaloisGroup k,
@@ -80,112 +67,36 @@ structure AbsoluteRootData (G : ReductiveCommHopfAlgCat.{u} k) where
       (∀ x, x ∈ pinning.borelPoints ↔
         g * fiber.identify.geometricAction σ x * g⁻¹ ∈ pinning.borelPoints) ∧
       ∀ t, g * fiber.identify.geometricAction σ (model.torusPoints t) * g⁻¹ =
-        model.torusPoints
-          ((splittingAction.comp ((AlgEquiv.restrictNormalHom splittingField).comp
-            Field.absoluteGaloisGroup.toAlgEquiv.toMonoidHom)).torusPointAction σ t)
+        model.torusPoints (datum.galoisAction.torusPointAction σ t)
 
-namespace AbsoluteRootData
+namespace GeometricAbsoluteRootData
 
 attribute [instance] charAdd cocharAdd
 
-variable {G : ReductiveCommHopfAlgCat.{u} k} (A : AbsoluteRootData.{u, v, w, z} G)
+variable {G : ReductiveCommHopfAlgCat.{u} k} (A : GeometricAbsoluteRootData.{u, v, w, z} G)
 
-/-- The geometric action transported back to the based root datum. -/
-def galoisAction : Field.absoluteGaloisGroup k →* A.base.basedAut :=
-  A.splittingAction.comp ((AlgEquiv.restrictNormalHom A.splittingField).comp
-    Field.absoluteGaloisGroup.toAlgEquiv.toMonoidHom)
-
-theorem galoisAction_def :
-    A.galoisAction =
-      A.splittingAction.comp ((AlgEquiv.restrictNormalHom A.splittingField).comp
-        Field.absoluteGaloisGroup.toAlgEquiv.toMonoidHom) :=
-  (rfl)
-
-/-- Restricting an absolute Galois element to the splitting field gives its based action. -/
-@[simp]
-theorem splittingAction_restrictNormalHom (σ : Field.absoluteGaloisGroup k) :
-    A.splittingAction
-        (AlgEquiv.restrictNormalHom A.splittingField (Field.absoluteGaloisGroup.toAlgEquiv σ)) =
-      A.galoisAction σ :=
-  (DFunLike.congr_fun A.galoisAction_def σ).symm
-
-/-- A single conjugation returns the geometric Borel and induces the based Galois action
-on every point of the chosen torus. -/
-theorem exists_conj_geometricAction (σ : Field.absoluteGaloisGroup k) :
+/-- The canonical based equivalence transports the Galois action of an inner form to the
+one read on the geometric Borel pair. The same conjugator works for every torus point.
+Taking the identity twist allows an arbitrary change of rational maximal torus. -/
+theorem exists_conj_geometricAction_of_isInnerTwist
+    {H : FiniteTypeCommHopfAlgCat.{u, u} k} {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
+    (D : AbsoluteRootData H ι X Y)
+    {e : CommHopfAlgCat.baseChange (K := AlgebraicClosure k) G.obj.obj ≅
+      CommHopfAlgCat.baseChange (K := AlgebraicClosure k) H.obj}
+    (h : GaloisPoints.IsInnerTwist e) (σ : Field.absoluteGaloisGroup k) :
+    let f := (D.comparison A.datum e).weightEquiv.symm.toAddEquiv.toMultiplicative.toMonoidHom
     ∃ g : WithConv (A.fiber.obj →ₐ[AlgebraicClosure k] AlgebraicClosure k),
       (∀ x, x ∈ A.pinning.borelPoints ↔
         g * A.fiber.identify.geometricAction σ x * g⁻¹ ∈ A.pinning.borelPoints) ∧
-      ∀ t, g * A.fiber.identify.geometricAction σ (A.model.torusPoints t) * g⁻¹ =
-        A.model.torusPoints (A.galoisAction.torusPointAction σ t) := by
-  rw [A.galoisAction_def]
-  exact A.compatible σ
+      ∀ t : Multiplicative X →* (AlgebraicClosure k)ˣ,
+        g * A.fiber.identify.geometricAction σ (A.model.torusPoints (t.comp f)) * g⁻¹ =
+          A.model.torusPoints ((D.galoisAction.torusPointAction σ t).comp f) := by
+  obtain ⟨g, hg, ht⟩ := A.compatible σ
+  refine ⟨g, hg, fun t ↦ ?_⟩
+  rw [ht, MonoidHom.torusPointAction_comp_weightEquiv_symm D.galoisAction A.datum.galoisAction
+    (D.comparison A.datum e) σ (DFunLike.congr_fun
+      (D.autCongr_comparison_comp_galoisAction A.datum h) σ)]
 
-/-- The based action factors through a finite Galois group, so its image is finite. -/
-instance finite_range_galoisAction : Finite A.galoisAction.range := by
-  rw [A.galoisAction_def]
-  exact MonoidHom.finite_range_comp _ _
+end GeometricAbsoluteRootData
 
-/-- The based action has open kernel for the Krull topology. -/
-theorem isOpen_ker_galoisAction :
-    IsOpen (A.galoisAction.ker : Set (Field.absoluteGaloisGroup k)) := by
-  -- The absolute Galois group carries the Krull topology on the automorphisms of the
-  -- algebraic closure by definition, so the identification is the identity map.
-  have hid : Continuous (Field.absoluteGaloisGroup.toAlgEquiv (k := k)) := continuous_id
-  have hcont :=
-    (InfiniteGalois.restrictNormalHom_continuous A.splittingField.toIntermediateField).comp hid
-  rw [A.galoisAction_def, ← MonoidHom.comap_ker, Subgroup.coe_comap]
-  exact (isOpen_discrete (A.splittingAction.ker : Set _)).preimage hcont
-
-/-- The based action on the Langlands dual datum. -/
-def dualGaloisAction : Field.absoluteGaloisGroup k →* A.base.flip.basedAut :=
-  A.base.dualGaloisAction A.galoisAction
-
-theorem dualGaloisAction_def :
-    A.dualGaloisAction = A.base.dualGaloisAction A.galoisAction :=
-  (rfl)
-
-/-- Passing to the dual commutes with restriction to the chosen finite Galois level. -/
-theorem dualGaloisAction_factor :
-    A.dualGaloisAction =
-      (A.base.dualGaloisAction A.splittingAction).comp
-        ((AlgEquiv.restrictNormalHom A.splittingField).comp
-          Field.absoluteGaloisGroup.toAlgEquiv.toMonoidHom) := by
-  rw [A.dualGaloisAction_def, A.galoisAction_def, RootPairing.Base.dualGaloisAction_comp]
-
--- Simplify before the generic dual action expands to an application of basedAutFlip.
-/-- The dual action of a restricted Galois element agrees with the absolute dual action. -/
-@[simp↓]
-theorem dualGaloisAction_restrictNormalHom (σ : Field.absoluteGaloisGroup k) :
-    A.base.dualGaloisAction A.splittingAction
-        (AlgEquiv.restrictNormalHom A.splittingField (Field.absoluteGaloisGroup.toAlgEquiv σ)) =
-      A.dualGaloisAction σ :=
-  (DFunLike.congr_fun A.dualGaloisAction_factor σ).symm
-
-/-- Only finitely many based automorphisms occur in the dual action. -/
-instance finite_range_dualGaloisAction : Finite A.dualGaloisAction.range := by
-  rw [A.dualGaloisAction_factor]
-  exact MonoidHom.finite_range_comp _ _
-
-/-- The kernel of the based action on the dual datum is open for the Krull topology. -/
-theorem isOpen_ker_dualGaloisAction :
-    IsOpen (A.dualGaloisAction.ker : Set (Field.absoluteGaloisGroup k)) := by
-  rw [A.dualGaloisAction_def, RootPairing.Base.ker_dualGaloisAction]
-  exact A.isOpen_ker_galoisAction
-
-/-- Simultaneous Galois transport preserves evaluation of a character
-on a cocharacter. -/
-@[simp↓]
-theorem pairing_invariant (σ : Field.absoluteGaloisGroup k)
-    (x : A.character) (y : A.cocharacter) :
-    A.pairing.toLinearMap
-      (A.pairing.weightRepresentation (A.base.basedAut.subtype.comp A.galoisAction) σ x)
-      (A.pairing.flip.weightRepresentation
-        (A.base.flip.basedAut.subtype.comp A.dualGaloisAction) σ y) =
-      A.pairing.toLinearMap x y := by
-  rw [dualGaloisAction_def, RootPairing.Base.subtype_comp_dualGaloisAction,
-    RootPairing.weightRepresentation_dualGaloisAction]
-  exact A.pairing.toLinearMap_weightRepresentation_dualGaloisRepresentation _ σ x y
-
-end AbsoluteRootData
-
-end TauCeti.LanglandsDual
+end TauCeti
