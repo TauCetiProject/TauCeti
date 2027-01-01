@@ -370,13 +370,18 @@ private theorem commutator_congr {x x' y y' : E} (hx : π x = π x') (hy : π y 
   simpa only [apply_commutator, commutatorElement_def] using
     MonoidHom.commutatorElement_eq_of_ker_le_center hker hx hy
 
+include hι in
+/-- The commutator of the chosen lifts of `π x` and `π y` is that of `x` and `y`. -/
+private theorem apply_commutator_surjInv (x y : E) :
+    κ (h.commutator (surjInv h.surjective_left (π x)) (surjInv h.surjective_left (π y))) =
+      x * y * x⁻¹ * y⁻¹ := by
+  rw [h.commutator_congr hι (surjInv_eq _ _) (surjInv_eq _ _), apply_commutator]
+
 /-- **The commutator braiding of the crossed module `T → H` of a flippable butterfly** such that
 `T'` is central in `E` and `H'` is commutative: `{π x, π y}` is the element of `T` whose image in
 `E` is the commutator `x * y * x⁻¹ * y⁻¹`. -/
 noncomputable def braiding : h.crossedModule.Braiding :=
-  have key (x y : E) : κ (h.commutator (surjInv h.surjective_left (π x))
-      (surjInv h.surjective_left (π y))) = x * y * x⁻¹ * y⁻¹ := by
-    rw [← apply_commutator h, h.commutator_congr hι (surjInv_eq _ _) (surjInv_eq _ _)]
+  have key := h.apply_commutator_surjInv hι
   { toFun u v := h.commutator (surjInv h.surjective_left u) (surjInv h.surjective_left v)
     boundary_toFun u v := by
       obtain ⟨x, rfl⟩ := h.surjective_left u
@@ -407,10 +412,9 @@ noncomputable def braiding : h.crossedModule.Braiding :=
 
 /-- The image in `E` of the braiding of `π x` and `π y` is the commutator of `x` and `y`. -/
 @[simp]
-theorem apply_braiding (x y : E) : κ (h.braiding hι (π x) (π y)) = x * y * x⁻¹ * y⁻¹ := by
-  rw [← apply_commutator h, ← h.commutator_congr hι (surjInv_eq h.surjective_left (π x))
-    (surjInv_eq h.surjective_left (π y))]
-  rfl
+theorem apply_braiding (x y : E) : κ (h.braiding hι (π x) (π y)) = x * y * x⁻¹ * y⁻¹ :=
+  -- By definition, the braiding is the commutator of the chosen lifts.
+  h.apply_commutator_surjInv hι x y
 
 /-- The commutator braiding is symmetric. -/
 instance isSymmetric_braiding : (h.braiding hι).IsSymmetric where

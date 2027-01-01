@@ -45,6 +45,8 @@ the cohomology of `Gt_der → G`, as that of the complex `Z → Gt / Gt_der`. Th
   `H⁰(G, T → H) ≃* H⁰(G, T' → H')`.
 * `TauCeti.CrossedModule.IsFlippableButterfly.h1Equiv`: the bijection
   `H¹(G, T → H) ≃ H¹(G, T' → H')`.
+* `TauCeti.CrossedModule.IsFlippableButterfly.h1MulEquiv`: the same bijection as an isomorphism of
+  groups, if `T'` is central in `E` and `H'` is commutative.
 
 ## Main results
 
@@ -247,6 +249,29 @@ theorem h1Equiv_mul [ContinuousSMul G H] [ContinuousSMul G H'] [IsMulCommutative
   exact H1.map_mul (h.prodBraiding hι)
     (Braiding.trivial (h.symm_crossedModule_act_eq_one_of_range_le_center hι))
     _ _ _ _ _ (by simp) x y
+
+/-- **If `T'` is central in `E` and `H'` is commutative, then the two crossed modules of a flippable
+butterfly have isomorphic groups `H¹`**, for the group structures of `h1Equiv_mul`. -/
+noncomputable def h1MulEquiv [ContinuousSMul G H] [ContinuousSMul G H'] [IsMulCommutative H']
+    (hι : ι.range ≤ Subgroup.center E) :
+    letI := H1.commGroupOfBraiding (G := G) (h.braiding hι)
+    letI := H1.commGroupOfBraiding (G := G)
+      (Braiding.trivial (h.symm_crossedModule_act_eq_one_of_range_le_center hι))
+    H1 G h.crossedModule ≃* H1 G h.symm.crossedModule :=
+  letI := H1.commGroupOfBraiding (G := G) (h.braiding hι)
+  letI := H1.commGroupOfBraiding (G := G)
+    (Braiding.trivial (h.symm_crossedModule_act_eq_one_of_range_le_center hι))
+  { h.h1Equiv with map_mul' := h.h1Equiv_mul hι }
+
+/-- The isomorphism `h1MulEquiv` is the bijection `h1Equiv`. -/
+@[simp]
+theorem h1MulEquiv_apply [ContinuousSMul G H] [ContinuousSMul G H'] [IsMulCommutative H']
+    (hι : ι.range ≤ Subgroup.center E) (x : H1 G h.crossedModule) :
+    letI := H1.commGroupOfBraiding (G := G) (h.braiding hι)
+    letI := H1.commGroupOfBraiding (G := G)
+      (Braiding.trivial (h.symm_crossedModule_act_eq_one_of_range_le_center hι))
+    h.h1MulEquiv hι x = h.h1Equiv x :=
+  (rfl)
 
 end Degree1
 

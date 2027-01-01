@@ -61,8 +61,9 @@ class of `(p, 1)` is not the base point although the square of `p` is trivial.
 * `TauCeti.CrossedModule.H1.ofH1MulEquiv`: when `T` is trivial and `H` is commutative, this map is
   an isomorphism for the group structure on `H¹(G, 1 → H)` defined by any braiding.
 * `TauCeti.CrossedModule.H1.mulEquivOfIsGroupExtension`: for a short exact sequence
-  `1 → T → H → Q → 1` with `Q` commutative, the bijection `H¹(G, T → H) ≃ H¹(G, Q)` is an
-  isomorphism for the group structure on `H¹(G, T → H)` defined by any braiding.
+  `1 → T → H → Q → 1` with `Q` commutative such that `H → Q` has a continuous section, for instance
+  with `Q` discrete, the bijection `H¹(G, T → H) ≃ H¹(G, Q)` is an isomorphism for the group
+  structure on `H¹(G, T → H)` defined by any symmetric braiding compatible with the action of `G`.
 
 ## Main results
 
@@ -182,7 +183,7 @@ variable {G T H Q : Type*} [Group G] [TopologicalSpace G] [Group T] [Topological
 
 /-- For a homomorphism from `H` to a commutative group `Q` that kills the boundary, the map
 `H¹(G, T → H) → H¹(G, Q)` preserves products for the group structure on `H¹(G, T → H)` defined by
-any braiding. -/
+any symmetric braiding compatible with the action of `G`. -/
 theorem toNonabelianH1_mul (hp : ∀ (g : G) (h : H), p (g • h) = g • p h)
     (hpb : ∀ t, p (M.boundary t) = 1) (x y : H1 G M) :
     letI := commGroupOfBraiding (G := G) B
@@ -196,7 +197,8 @@ theorem toNonabelianH1_mul (hp : ∀ (g : G) (h : H), p (g • h) = g • p h)
 /-- When `1 → T → H → Q → 1` is a short exact sequence of `G`-groups with `Q` commutative and `p`
 has a continuous section, for instance when `Q` is discrete, the bijection
 `TauCeti.CrossedModule.H1.equivOfIsGroupExtension` between `H¹(G, T → H)` and `H¹(G, Q)` is an
-isomorphism for the group structure on `H¹(G, T → H)` defined by any braiding. -/
+isomorphism for the group structure on `H¹(G, T → H)` defined by any symmetric braiding compatible
+with the action of `G`. -/
 noncomputable def mulEquivOfIsGroupExtension (hE : IsGroupExtension G M.continuousBoundary p)
     (hσ : ∃ σ : Q → H, Continuous σ ∧ Function.RightInverse σ p) :
     letI := commGroupOfBraiding (G := G) B
