@@ -116,9 +116,10 @@ theorem equivalent_iff_of_diagonal (μ ν : Measure H) [IsGaussian μ] [IsGaussi
   have hev : ∀ᶠ i in cofinite, (a₂ i / a₁ i - 1) ^ 2 < 1 / 4 :=
     hs.tendsto_cofinite_zero.eventually (gt_mem_nhds (by norm_num))
   have hbdd : IsBoundedUnder (· ≤ ·) cofinite fun i ↦ a₂ i / a₁ i :=
-    ⟨2, hev.mono fun i h ↦ show a₂ i / a₁ i ≤ 2 by nlinarith⟩
+    isBoundedUnder_of_eventually_le (a := 2) (hev.mono fun i h ↦ by nlinarith)
   have hbdd' : IsBoundedUnder (· ≤ ·) cofinite fun i ↦ (a₂ i / a₁ i)⁻¹ :=
-    ⟨2, hev.mono fun i h ↦ inv_le_of_inv_le₀ two_pos (show 2⁻¹ ≤ a₂ i / a₁ i by nlinarith)⟩
+    isBoundedUnder_of_eventually_le (a := 2)
+      (hev.mono fun i h ↦ inv_le_of_inv_le₀ two_pos (by nlinarith))
   obtain ⟨K, hK⟩ := hbdd.bddAbove_range_of_cofinite
   obtain ⟨K', hK'⟩ := hbdd'.bddAbove_range_of_cofinite
   have hrange : C₁.sqrtRange = C₂.sqrtRange := by
