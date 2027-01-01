@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Preadditive.Mat
 public import Mathlib.CategoryTheory.Monoidal.Preadditive
+import TauCeti.CategoryTheory.Monoidal.Cofan
 
 /-!
 # The monoidal structure on the matrix category
@@ -471,17 +472,15 @@ theorem _root_.CategoryTheory.Functor.map_tensor_map_hom_ext (F : Mat_ C ⥤ D) 
       (F.map (biproduct.ι (fun i ↦ (embedding C).obj (M.X i)) i ≫
         M.isoBiproductEmbedding.inv) ⊗ₘ F.map (biproduct.ι (fun j ↦ (embedding C).obj (N.X j)) j ≫
           N.isoBiproductEmbedding.inv)) ≫ g) : f = g := by
-  apply (cancel_epi (M.objIsoBiproductEmbedding (F ⋙ tensorRight (F.obj N))).inv).1
-  refine biproduct.hom_ext' _ _ fun i ↦ ?_
-  simp only [ι_objIsoBiproductEmbedding_inv_assoc]
-  apply (cancel_epi (N.objIsoBiproductEmbedding
-    (F ⋙ tensorLeft (F.obj ((embedding C).obj (M.X i))))).inv).1
-  refine biproduct.hom_ext' _ _ fun j ↦ ?_
-  simp only [ι_objIsoBiproductEmbedding_inv_assoc]
-  have hij := h i j
-  simp only [tensorHom_def'_assoc] at hij
-  simpa only [Functor.comp_map, curriedTensor_obj_map, curriedTensor_map_app, Functor.flip_obj_map]
-    using hij
+  have (K : Mat_ C) (G : D ⥤ D) [G.Additive] : PreservesColimitsOfShape (Discrete K.ι) G :=
+    preservesCoproductsOfShape_of_preservesBiproductsOfShape G
+  apply (cancel_epi ((M.objIsoBiproductEmbedding F).inv ⊗ₘ (N.objIsoBiproductEmbedding F).inv)).1
+  refine Cofan.tensor_hom_ext
+    (biproduct.isColimit fun i ↦ F.obj ((embedding C).obj (M.X i)))
+    (biproduct.isColimit fun j ↦ F.obj ((embedding C).obj (N.X j))) fun i j ↦ ?_
+  -- The inclusions of the two biproduct cofans are the biproduct inclusions by definition.
+  change (biproduct.ι _ i ⊗ₘ biproduct.ι _ j) ≫ _ = (biproduct.ι _ i ⊗ₘ biproduct.ι _ j) ≫ _
+  simpa only [tensorHom_comp_tensorHom_assoc, ι_objIsoBiproductEmbedding_inv] using h i j
 
 end TensorExt
 

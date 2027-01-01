@@ -46,9 +46,11 @@ envelope `Karoubi (Mat_ C)` of a rigid monoidal preadditive category rigid.
   category is rigid, and likewise for right and left rigidity.
 * `CategoryTheory.Mat_.rightAdjointMate_apply` and `CategoryTheory.Mat_.leftAdjointMate_apply`:
   adjoint mates in `Mat_ C` are computed entrywise, with the indices transposed.
-* `CategoryTheory.Mat_.mapRightDualIso_embedding_hom_apply` and
-  `CategoryTheory.Mat_.mapDoubleRightDualIso_embedding_hom_apply`: the comparisons of duals and of
-  double duals for the embedding of `C` are identity matrices, and so are their inverses.
+* `CategoryTheory.Mat_.mapRightDualIso_embedding_hom_apply`,
+  `CategoryTheory.Mat_.mapLeftDualIso_embedding_hom_apply` and
+  `CategoryTheory.Mat_.mapDoubleRightDualIso_embedding_hom_apply`: the comparisons of right duals,
+  of left duals and of double right duals for the embedding of `C` are identity matrices, and so
+  are their inverses.
 
 ## References
 
@@ -373,7 +375,7 @@ section HasRightDual
 
 variable (X : C) [HasRightDual X]
 
-/-- The comparison of duals for the embedding of `C` in its matrix category is the identity
+/-- The comparison of right duals for the embedding of `C` in its matrix category is the identity
 matrix. -/
 @[simp]
 theorem mapRightDualIso_embedding_hom_apply (i : ((embedding C).obj Xᘁ).ι)
@@ -394,8 +396,8 @@ theorem mapRightDualIso_embedding_hom_apply (i : ((embedding C).obj Xᘁ).ι)
   rw [h]
   exact id_apply_self ((embedding C).obj Xᘁ) PUnit.unit
 
-/-- The inverse comparison of duals for the embedding of `C` in its matrix category is the identity
-matrix. -/
+/-- The inverse comparison of right duals for the embedding of `C` in its matrix category is the
+identity matrix. -/
 @[simp]
 theorem mapRightDualIso_embedding_inv_apply (j : (((embedding C).obj X)ᘁ).ι)
     (i : ((embedding C).obj Xᘁ).ι) : ((embedding C).mapRightDualIso X).inv j i = 𝟙 Xᘁ := by
@@ -405,6 +407,45 @@ theorem mapRightDualIso_embedding_inv_apply (j : (((embedding C).obj X)ᘁ).ι)
   exact (Category.id_comp _).symm.trans (h.trans (id_apply_self _ _))
 
 end HasRightDual
+
+section HasLeftDual
+
+variable (X : C) [HasLeftDual X]
+
+/-- The comparison of left duals for the embedding of `C` in its matrix category is the identity
+matrix. -/
+@[simp]
+theorem mapLeftDualIso_embedding_hom_apply (i : ((embedding C).obj (ᘁX : C)).ι)
+    (j : (ᘁ((embedding C).obj X) : Mat_ C).ι) :
+    ((embedding C).mapLeftDualIso X).hom i j = 𝟙 (ᘁX : C) := by
+  have h : ((embedding C).mapLeftDualIso X).hom = 𝟙 ((embedding C).obj (ᘁX : C)) := by
+    refine leftDualHom_ext (X := (ᘁ((embedding C).obj X) : Mat_ C)) (Y := (embedding C).obj X) ?_
+    refine ((embedding C).whiskerLeft_mapLeftDualIso_hom_evaluation X).trans ?_
+    refine Eq.trans ?_ (congrArg (· ≫ _) (MonoidalCategory.whiskerLeft_id _ _).symm)
+    refine Eq.trans ?_ (Category.id_comp _).symm
+    refine Eq.trans ?_ (evaluation_leftDual_embedding_obj X).symm
+    ext ⟨⟨⟩, ⟨⟩⟩ ⟨⟩
+    rw [embedding_μ, embedding_η, embeddingUnitIso_inv, comp_apply, Fintype.sum_unique,
+      embeddingTensorIso_hom_apply]
+    refine (Category.id_comp _).trans ?_
+    exact congrFun (congrFun (Category.comp_id ((embedding C).map (ε_ (ᘁX : C) X))) _) _
+  rcases i with ⟨⟩
+  rcases j with ⟨⟩
+  rw [h]
+  exact id_apply_self ((embedding C).obj (ᘁX : C)) PUnit.unit
+
+/-- The inverse comparison of left duals for the embedding of `C` in its matrix category is the
+identity matrix. -/
+@[simp]
+theorem mapLeftDualIso_embedding_inv_apply (j : (ᘁ((embedding C).obj X) : Mat_ C).ι)
+    (i : ((embedding C).obj (ᘁX : C)).ι) :
+    ((embedding C).mapLeftDualIso X).inv j i = 𝟙 (ᘁX : C) := by
+  have h := congrFun (congrFun ((embedding C).mapLeftDualIso X).hom_inv_id i) i
+  have : Subsingleton (ᘁ((embedding C).obj X) : Mat_ C).ι := inferInstanceAs (Subsingleton PUnit)
+  rw [comp_apply, Fintype.sum_subsingleton _ j, mapLeftDualIso_embedding_hom_apply] at h
+  exact (Category.id_comp _).symm.trans (h.trans (id_apply_self _ _))
+
+end HasLeftDual
 
 section RightRigid
 

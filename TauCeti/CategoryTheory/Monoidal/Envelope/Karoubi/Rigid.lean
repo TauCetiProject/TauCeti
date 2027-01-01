@@ -43,10 +43,11 @@ self-dual object that is its own mate cuts out a self-dual summand.
 * `CategoryTheory.Idempotents.Karoubi.rightAdjointMate_f` and
   `CategoryTheory.Idempotents.Karoubi.leftAdjointMate_f`: adjoint mates in `Karoubi C` are
   computed on underlying morphisms.
-* `CategoryTheory.Idempotents.Karoubi.mapRightDualIso_toKaroubi_hom_f` and
+* `CategoryTheory.Idempotents.Karoubi.mapRightDualIso_toKaroubi_hom_f`,
+  `CategoryTheory.Idempotents.Karoubi.mapLeftDualIso_toKaroubi_hom_f` and
   `CategoryTheory.Idempotents.Karoubi.mapDoubleRightDualIso_toKaroubi_hom_f`: the comparisons of
-  duals and of double duals for the embedding of `C` are identities on underlying objects, and so
-  are their inverses.
+  right duals, of left duals and of double right duals for the embedding of `C` are identities on
+  underlying objects, and so are their inverses.
 
 ## References
 
@@ -256,16 +257,16 @@ section HasRightDual
 
 variable (X : C) [HasRightDual X]
 
-/-- The comparison of duals for the embedding of `C` in its idempotent completion is the identity on
-underlying objects. -/
+/-- The comparison of right duals for the embedding of `C` in its idempotent completion is the
+identity on underlying objects. -/
 @[simp]
 theorem mapRightDualIso_toKaroubi_hom_f : ((toKaroubi C).mapRightDualIso X).hom.f = 𝟙 Xᘁ := by
   refine rightHom_ext (X := X) (Y := Xᘁ) ?_
   have h := congrArg Hom.f ((toKaroubi C).mapRightDualIso_hom_whiskerRight_evaluation X)
   simpa using h
 
-/-- The inverse comparison of duals for the embedding of `C` in its idempotent completion is the
-identity on underlying objects. -/
+/-- The inverse comparison of right duals for the embedding of `C` in its idempotent completion is
+the identity on underlying objects. -/
 @[simp]
 theorem mapRightDualIso_toKaroubi_inv_f : ((toKaroubi C).mapRightDualIso X).inv.f = 𝟙 Xᘁ := by
   have h := congrArg Hom.f ((toKaroubi C).mapRightDualIso X).hom_inv_id
@@ -273,6 +274,30 @@ theorem mapRightDualIso_toKaroubi_inv_f : ((toKaroubi C).mapRightDualIso X).inv.
   exact (Category.id_comp _).symm.trans h
 
 end HasRightDual
+
+section HasLeftDual
+
+variable (X : C) [HasLeftDual X]
+
+/-- The comparison of left duals for the embedding of `C` in its idempotent completion is the
+identity on underlying objects. -/
+@[simp]
+theorem mapLeftDualIso_toKaroubi_hom_f :
+    ((toKaroubi C).mapLeftDualIso X).hom.f = 𝟙 (ᘁX : C) := by
+  refine leftDualHom_ext (X := (ᘁX : C)) (Y := X) ?_
+  have h := congrArg Hom.f ((toKaroubi C).whiskerLeft_mapLeftDualIso_hom_evaluation X)
+  simpa using h
+
+/-- The inverse comparison of left duals for the embedding of `C` in its idempotent completion is
+the identity on underlying objects. -/
+@[simp]
+theorem mapLeftDualIso_toKaroubi_inv_f :
+    ((toKaroubi C).mapLeftDualIso X).inv.f = 𝟙 (ᘁX : C) := by
+  have h := congrArg Hom.f ((toKaroubi C).mapLeftDualIso X).hom_inv_id
+  rw [comp_f, mapLeftDualIso_toKaroubi_hom_f] at h
+  exact (Category.id_comp _).symm.trans h
+
+end HasLeftDual
 
 section RightRigid
 
