@@ -17,8 +17,7 @@ import Mathlib.Tactic.FinCases
   does not satisfy the Descartes equation and `(1, -2, -2, -3)` satisfies it with negative sum.
 * The swaps carry `(-1, 2, 2, 3)` to `(15, 2, 2, 3)`, and to `(-1, 2, 6, 11)` in two steps. So
   `(-1, 2, 2, 3)` is the root quadruple of the orbit of `(-1, 2, 6, 11)`.
-* The bends in this orbit have exactly eight residues modulo 24. We track the sum and entries
-  under swaps to exclude the other residues, then exhibit short swap sequences for all eight.
+* The bends in this orbit have exactly the residues 2, 3, 6, 11, 14, 15, 18 and 23 modulo 24.
 * The orbits are orbits for swaps in place: the permuted quadruple `(2, -1, 2, 3)` is not in the
   orbit of `(-1, 2, 2, 3)`.
 * The quadruple `(-2, 4, 4, 6)` is integral but not primitive, and nor is any quadruple in its
@@ -98,7 +97,7 @@ example {b : Fin 4 → ℝ} (hb : b ∈ apollonianOrbit (Int.cast ∘ ![(-1 : �
 
 /-! ## Bend residues modulo 24 -/
 
-private theorem swap_invariant {a : Fin 4 → ℤ}
+private theorem sum_emod_and_apply_emod_of_mem_apollonianOrbit {a : Fin 4 → ℤ}
     (ha : a ∈ apollonianOrbit ![(-1 : ℤ), 2, 2, 3]) :
     (∑ j, a j) % 2 = 0 ∧ (∑ j, a j) % 3 ≠ 2 ∧
       ∀ i, a i % 3 ≠ 1 ∧ 2 ≤ a i % 4 := by
@@ -119,16 +118,16 @@ private theorem swap_invariant {a : Fin 4 → ℤ}
     · rw [descartesSwap_apply_of_ne h]
       exact hb j
 
-/-- Exactly eight residues modulo 24 occur among the bends in the orbit of
-`(-1, 2, 2, 3)`. The witnesses require at most three swaps. -/
-theorem unitDisc_bend_residues :
+/-- For the unit disc packing with root quadruple `(-1, 2, 2, 3)`, the bends in its orbit
+have exactly the residues 2, 3, 6, 11, 14, 15, 18 and 23 modulo 24. -/
+theorem setOf_emod_twentyFour_apollonianOrbit_neg_one_two_two_three :
     {r : ℤ | ∃ a ∈ apollonianOrbit ![(-1 : ℤ), 2, 2, 3], ∃ i, a i % 24 = r} =
       {2, 3, 6, 11, 14, 15, 18, 23} := by
   ext r
   simp only [Set.mem_ofPred_eq, Set.mem_insert_iff, Set.mem_singleton_iff]
   constructor
   · rintro ⟨a, ha, i, rfl⟩
-    have hi := (swap_invariant ha).2.2 i
+    have hi := (sum_emod_and_apply_emod_of_mem_apollonianOrbit ha).2.2 i
     omega
   · let a := ![(-1 : ℤ), 2, 2, 3]
     rintro (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl)
