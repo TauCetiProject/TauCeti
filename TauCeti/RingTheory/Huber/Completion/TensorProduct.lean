@@ -80,6 +80,12 @@ private theorem completionEquivClosure_symm_toCompletionRingOfDefinition
   rw [P.coe_completionRingEquiv, P.toCompletionRingOfDefinition_apply]
   exact (Completion.mapRingHom_coe (f := P.ringOfDefinition.subtype) (by fun_prop) b).symm
 
+/-- A completed coefficient from the ring of definition moves across the tensor sign. -/
+private theorem tmul_coe_eq_smul_tmul_one (P : PairOfDefinition A) (a : A)
+    (b : P.ringOfDefinition) :
+    a ⊗ₜ[P.ringOfDefinition] (b : Completion P.ringOfDefinition) = (b • a) ⊗ₜ 1 := by
+  rw [TensorProduct.smul_tmul, ← Completion.coe_one, ← Completion.coe_smul, smul_eq_mul, mul_one]
+
 private theorem exists_tmul_completionIdeal_eq (P : PairOfDefinition A) (a : A) (n : ℕ)
     (hn : ∀ b ∈ P.idealOfDefinition ^ n, a * (b : A) ∈ P.ringOfDefinition)
     (y : P.completionRingOfDefinition) (hy : y ∈ P.completionIdeal ^ n) :
@@ -91,20 +97,8 @@ private theorem exists_tmul_completionIdeal_eq (P : PairOfDefinition A) (a : A) 
     let ab : P.ringOfDefinition := ⟨a * (b : A), hn b hb⟩
     refine ⟨(ab : Completion P.ringOfDefinition), ?_⟩
     rw [completionEquivClosure_symm_toCompletionRingOfDefinition]
-    calc
-      a ⊗ₜ[P.ringOfDefinition] (b : Completion P.ringOfDefinition) =
-          (b • a) ⊗ₜ[P.ringOfDefinition] (1 : Completion P.ringOfDefinition) := by
-        simpa [Algebra.smul_def, Completion.algebraMap_def,
-          Algebra.algebraMap_ofSubsemiring_apply] using
-          (TensorProduct.tmul_smul (R := P.ringOfDefinition) b a
-            (1 : Completion P.ringOfDefinition)).trans
-              (TensorProduct.smul_tmul' (R := P.ringOfDefinition) b a
-                (1 : Completion P.ringOfDefinition))
-      _ = 1 ⊗ₜ[P.ringOfDefinition] (ab : Completion P.ringOfDefinition) := by
-        simpa [ab, Algebra.smul_def, Completion.algebraMap_def,
-          Algebra.algebraMap_ofSubsemiring_apply, mul_comm] using
-          TensorProduct.smul_tmul (R := P.ringOfDefinition) ab (1 : A)
-            (1 : Completion P.ringOfDefinition)
+    rw [P.tmul_coe_eq_smul_tmul_one, P.tmul_coe_eq_smul_tmul_one]
+    simp [ab, Subring.smul_def, mul_comm]
   · exact ⟨0, by simp⟩
   · rintro x y _ _ ⟨d, hd⟩ ⟨e, he⟩
     exact ⟨d + e, by simp [hd, he, TensorProduct.tmul_add]⟩
@@ -130,13 +124,7 @@ private theorem exists_tmul_eq_normalForm (P : PairOfDefinition A) (a : A)
     apply P.completionRingEquiv.injective
     simp [e, y, completionEquivClosure_symm_toCompletionRingOfDefinition]
   rw [hce, TensorProduct.tmul_add, hd]
-  congr 1
-  simpa [Algebra.smul_def, Completion.algebraMap_def,
-    Algebra.algebraMap_ofSubsemiring_apply, mul_comm] using
-    (TensorProduct.tmul_smul (R := P.ringOfDefinition) b' a
-      (1 : Completion P.ringOfDefinition)).trans
-        (TensorProduct.smul_tmul' (R := P.ringOfDefinition) b' a
-          (1 : Completion P.ringOfDefinition))
+  rw [P.tmul_coe_eq_smul_tmul_one, Subring.smul_def, smul_eq_mul, mul_comm]
 
 /-- Every tensor has a normal form consisting of one original-ring term and one completed
 coefficient term. This is the algebraic comparison underlying completion by base change. -/
@@ -200,10 +188,7 @@ theorem completionTensorMap_injective (P : PairOfDefinition A) :
     simpa only [map_add, map_zero, hjcoe] using hzero
   have hbalance : a ⊗ₜ[P.ringOfDefinition] (1 : Completion P.ringOfDefinition) =
       1 ⊗ₜ[P.ringOfDefinition] (a' : Completion P.ringOfDefinition) := by
-    simpa [a', Algebra.smul_def, Completion.algebraMap_def,
-      Algebra.algebraMap_ofSubsemiring_apply] using
-        TensorProduct.smul_tmul (R := P.ringOfDefinition) a' (1 : A)
-          (1 : Completion P.ringOfDefinition)
+    simp [P.tmul_coe_eq_smul_tmul_one, a', Subring.smul_def]
   rw [hbalance, ← TensorProduct.tmul_add, hsum, TensorProduct.tmul_zero]
 
 /-- Completion of a Huber ring is extension of scalars from the completion of any ring of
