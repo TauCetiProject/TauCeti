@@ -186,10 +186,10 @@ example {O G : Type*} [CommSemiring O] [CommGroup G] (ψ : G →* Oˣ) (τ : G) 
   have : ζ⁻¹ = ζ ^ 2 := by rw [inv_eq_iff_mul_eq_one, ← pow_succ', hζ]
   simp [hτ, this]
 
-/-- For a single character `ψ` of a domain with `ψ(τ) = ζ` a primitive cube root of unity, the
+/-- For a single character `ψ` with `ψ(τ) = ζ` a primitive cube root of unity, the
 sharp involution does not preserve the kernel of `α_{ψ}`: it contains `τ - ζ`, but not
 `(τ - ζ)^# = τ⁻¹ - ζ`, whose value at `ψ` is `ζ² - ζ ≠ 0`. -/
-example {O G : Type*} [CommRing O] [IsDomain O] [CommGroup G] (ψ : G →* Oˣ) (τ : G) (ζ : Oˣ)
+example {O G : Type*} [CommRing O] [CommGroup G] (ψ : G →* Oˣ) (τ : G) (ζ : Oˣ)
     (hτ : ψ τ = ζ) (hζ : IsPrimitiveRoot ζ 3) :
     proj {ψ} (MonoidAlgebra.single τ 1 - MonoidAlgebra.single 1 (ζ : O)) = 0 ∧
       proj {ψ} (HopfAlgebra.antipode O
@@ -199,12 +199,10 @@ example {O G : Type*} [CommRing O] [IsDomain O] [CommGroup G] (ψ : G →* Oˣ) 
     simp [hτ]
   · have h₀ := proj_eq_zero_iff.mp h ψ rfl
     have hinv : ζ⁻¹ = ζ ^ 2 := by rw [inv_eq_iff_mul_eq_one, ← pow_succ', hζ.pow_eq_one]
-    have hne : ((ζ ^ 2 : Oˣ) : O) ≠ ζ := fun h' ↦ by
-      have := hζ.pow_ne_one_of_pos_of_lt (l := 1) one_ne_zero (by norm_num)
-      refine this (Units.ext ?_)
-      have h'' : ((ζ : O)) * (ζ - 1) = 0 := by
-        rw [mul_sub, mul_one, ← sq, ← Units.val_pow_eq_pow_val, h', sub_self]
-      simpa [sub_eq_zero] using (mul_eq_zero.mp h'').resolve_left ζ.ne_zero
+    -- `ζ² = ζ` would force the unit `ζ` to be `1`.
+    have hne : ((ζ ^ 2 : Oˣ) : O) ≠ ζ := fun h' ↦
+      hζ.pow_ne_one_of_pos_of_lt (l := 1) one_ne_zero (by norm_num)
+        (by simpa [sq] using Units.ext h')
     exact hne (by simpa [hτ, hinv, sub_eq_zero] using h₀)
 
 end Examples
