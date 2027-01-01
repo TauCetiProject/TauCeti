@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RepresentationTheory.Semisimple
+public import TauCeti.RepresentationTheory.LieHom
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Quotient
 import TauCeti.LinearAlgebra.Eigenspace.Trace
@@ -83,8 +84,7 @@ Lie algebra in characteristic zero, with a semisimple action of a group `Γ` by 
 `P` be a Lie subalgebra of finite codimension that `Γ` preserves, and let `d` be an element such
 that `L` is the sum of the eigenspaces of `ad d` for integers and `P` contains those for the
 nonnegative integers. If each vector of `P` fixed by `Γ` is central in `L`, then `P = L`. -/
-theorem eq_top_of_forall_mem_center [ρ.IsSemisimpleRepresentation]
-    (hρ : ∀ γ x y, ρ γ ⁅x, y⁆ = ⁅ρ γ x, ρ γ y⁆)
+theorem eq_top_of_forall_mem_center [ρ.IsSemisimpleRepresentation] [ρ.IsLieAction]
     (hP : ∀ γ, ∀ x ∈ P, ρ γ x ∈ P) {d : L}
     (hd : ⨆ n : ℤ, eigenspace (LieAlgebra.ad k L d) (n : k) = ⊤)
     (hdP : ∀ n : ℤ, 0 ≤ n → eigenspace (LieAlgebra.ad k L d) (n : k) ≤ P.toSubmodule)
@@ -96,7 +96,7 @@ theorem eq_top_of_forall_mem_center [ρ.IsSemisimpleRepresentation]
   have hχ (x : P) : χ x = LinearMap.trace k _ (LieModule.toEnd k P (L ⧸ P.toLieSubmodule) x) := by
     simp [χ]
   have hχρ (γ : Γ) (x : P) : χ ⟨ρ γ x, hP γ x x.property⟩ = χ x := by
-    rw [hχ, hχ, trace_toEnd_quotient_representation_apply hρ hP]
+    rw [hχ, hχ, trace_toEnd_quotient_representation_apply hP]
   have hχd : χ ⟨d, hdP'⟩ ≠ 0 := by
     obtain ⟨n, hn, h⟩ := exists_trace_toEnd_quotient_eq_intCast_neg (d := ⟨d, hdP'⟩) hd hdP hne
     rw [hχ, h]

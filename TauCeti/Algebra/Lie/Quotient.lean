@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Lie.Quotient
 public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.Algebra.Lie.Abelian
-public import Mathlib.RepresentationTheory.Basic
+public import TauCeti.RepresentationTheory.LieHom
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Subalgebra.Automorphism
 
@@ -634,14 +634,15 @@ end LieEquiv
 the trace of the action of `P` on `L / P` is invariant under the group. -/
 theorem LieSubalgebra.trace_toEnd_quotient_representation_apply {R L Γ : Type*} [CommRing R]
     [LieRing L] [LieAlgebra R L] [Group Γ] {ρ : Representation R Γ L}
-    (hρ : ∀ γ x y, ρ γ ⁅x, y⁆ = ⁅ρ γ x, ρ γ y⁆) {P : LieSubalgebra R L}
+    [ρ.IsLieAction] {P : LieSubalgebra R L}
     (hP : ∀ γ, ∀ x ∈ P, ρ γ x ∈ P) (γ : Γ) (x : P) :
     LinearMap.trace R _
         (LieModule.toEnd R P (L ⧸ P.toLieSubmodule) ⟨ρ γ x, hP γ x x.property⟩) =
       LinearMap.trace R _ (LieModule.toEnd R P (L ⧸ P.toLieSubmodule) x) := by
-  let e : L ≃ₗ⁅R⁆ L := LieEquiv.ofBijective { toLinearMap := ρ γ, map_lie' := hρ γ _ _ }
-    (ρ.apply_bijective γ)
-  have he (v : L) : e v = ρ γ v := LieEquiv.ofBijective_apply _ _ v
+  have hγ : Function.Bijective (ρ.toLieHom γ) := by
+    simpa only [funext (ρ.toLieHom_apply γ)] using ρ.apply_bijective γ
+  let e : L ≃ₗ⁅R⁆ L := LieEquiv.ofBijective (ρ.toLieHom γ) hγ
+  have he (v : L) : e v = ρ γ v := by rw [LieEquiv.ofBijective_apply, ρ.toLieHom_apply]
   have heP : P.map e = P := map_eq_of_mem e (fun x hx ↦ he x ▸ hP γ x hx) fun y hy ↦ by
     have : e.symm y = ρ γ⁻¹ y := by rw [e.symm_apply_eq, he, Representation.self_inv_apply]
     exact this ▸ hP γ⁻¹ y hy

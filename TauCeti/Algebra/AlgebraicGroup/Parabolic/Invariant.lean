@@ -9,6 +9,7 @@ public import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Representability
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Parabolic.Basic
+public import TauCeti.RepresentationTheory.LieHom
 import TauCeti.Algebra.AlgebraicGroup.Borel.Centralizer
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
@@ -54,7 +55,7 @@ parabolic subgroup `P`, and that each vector of `Lie P` fixed by `Γ` is central
 theorem eq_bot_of_forall_mem_center [CharZero k] (hI : IsParabolicOverAlgClosed k H I)
     (hH : geometricallyConnectedCommHopfAlgProperty k H.obj) {Γ : Type*} [Group Γ]
     {ρ : Representation k Γ (Derivation k H (Bialgebra.CounitAlgebra k H k))}
-    [ρ.IsSemisimpleRepresentation] (hρ : ∀ γ x y, ρ γ ⁅x, y⁆ = ⁅ρ γ x, ρ γ y⁆)
+    [ρ.IsSemisimpleRepresentation] [ρ.IsLieAction]
     (hρI : ∀ γ, ∀ x ∈ I.lieSubalgebra (B := k), ρ γ x ∈ I.lieSubalgebra (B := k))
     (hc : ∀ x ∈ ρ.invariants, x ∈ I.lieSubalgebra (B := k) → x ∈ LieAlgebra.center k _) :
     I = ⊥ := by
@@ -65,7 +66,7 @@ theorem eq_bot_of_forall_mem_center [CharZero k] (hI : IsParabolicOverAlgClosed 
   have : Module.Finite k (Derivation k H (Bialgebra.CounitAlgebra k H k)) :=
     .equiv (Derivation.cotangentLinearEquiv (R := k) (A := H) (B := k))
   refine eq_bot_of_lieSubalgebra_eq_top_of_charZero hH I <|
-    LieSubalgebra.eq_top_of_forall_mem_center hρ hρI l.iSup_eigenspace_ad_derivationComp_eq_top
+    LieSubalgebra.eq_top_of_forall_mem_center hρI l.iSup_eigenspace_ad_derivationComp_eq_top
       (fun n hn ↦ ?_) hc
   refine le_trans ?_ (lieSubalgebra_antitone hl)
   rw [l.lieSubalgebra_parabolicDefiningHopfIdeal_eq_iSup_eigenspace]

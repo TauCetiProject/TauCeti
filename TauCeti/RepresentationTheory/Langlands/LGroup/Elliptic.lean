@@ -21,6 +21,7 @@ import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.SemidirectProduct
 import TauCeti.Algebra.AlgebraicGroup.Parabolic.Invariant
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Fixed
+import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.RepresentationTheory.Irreducible.Elliptic
 import TauCeti.RingTheory.LocalRing.Card
 
@@ -152,7 +153,8 @@ theorem isEllipticIn_range_iff_isIrreducible_ofGL (φ : Θ →* LGroup σ k)
       φ.range.map f := by
     rw [MonoidHom.map_range]
     refine congrArg MonoidHom.range (MonoidHom.ext fun γ ↦ Units.ext ?_)
-    exact (DFunLike.congr_fun (Representation.coeHom_comp_toLin_eq_ofGL _) γ).symm
+    rw [Representation.asGroupHom_apply, ← Representation.coeHom_comp_toLin_eq_ofGL]
+    simp only [f, MonoidHom.comp_apply, Units.coeHom_apply]
   rw [← Representation.isEllipticIn_range_asGroupHom_iff_isIrreducible, hrange, ← htop]
   exact (isEllipticIn_map_iff_of_surjective (fun g ↦ (hinl g).imp' inl fun _ ↦ id)
     (hdisj.mono_right (commutator_le_left _ _))).symm
@@ -234,8 +236,11 @@ private theorem isSemisimpleRepresentation_normalFactor_iff (hI : (normalFactor 
   refine (Representation.Equiv.isSemisimpleRepresentation_iff (.mk
     ((ConstantGroup.semidirectLieEquiv ρ k).toLinearEquiv.trans (LinearEquiv.ofTop _ htop).symm)
     fun γ ↦ ?_)).symm
-  exact LinearMap.ext fun z ↦ Subtype.ext <| ((hI.coe_adjointRepresentation_apply _ _).trans
-    (adjointRepresentation_toFiniteForm_semidirectLieEquiv h (γ : LGroup σ k) z)).symm
+  refine LinearMap.ext fun z ↦ Subtype.ext ?_
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
+    LieEquiv.coe_toLinearEquiv, LinearEquiv.coe_ofTop_symm_apply, MonoidHom.comp_apply,
+    hI.coe_adjointRepresentation_apply, coe_subtype, MonoidHom.subgroupMap_apply_coe,
+    adjointRepresentation_toFiniteForm_semidirectLieEquiv h]
 
 /-- If `G` is linearly reductive, then so is the normal factor of `G ⋊ Q`. -/
 private theorem linearlyReductive_normalFactor
@@ -301,14 +306,10 @@ theorem IsParabolic.eq_top_of_invariants_le [CharZero k] (hP : IsParabolic H P)
       Representation.invariants (semidirectAdjoint σ k)) : P = ⊤ := by
   have := hP.isAlgClosed
   obtain ⟨I, hI, hIP, hmem, -⟩ := isParabolic_iff.mp hP
-  let e : Representation.Equiv ((semidirectAdjoint σ k).comp Γ.subtype)
-      ((semidirectAdjointDerivation k σ).comp Γ.subtype) :=
-    .mk (semidirectAdjointDerivationEquiv k σ).toLinearEquiv fun γ ↦
-      (semidirectAdjointDerivationEquiv k σ).isIntertwining' γ
-  have := e.isSemisimpleRepresentation_iff.mp hΓ
+  have := ((semidirectAdjointDerivationEquiv k σ).res
+    Γ.subtype).isSemisimpleRepresentation_iff.mp hΓ
   have hbot : I = ⊥ := hI.eq_bot_of_forall_mem_center
     (ρ := (semidirectAdjointDerivation k σ).comp Γ.subtype) hH
-    (fun γ ↦ semidirectAdjointDerivation_lie σ (γ : LGroup σ k))
     (fun γ x hx ↦ semidirectAdjointDerivation_mem_lieSubalgebra
       ((hmem _).mp (hΓP γ.property)) hx) fun x hx _ ↦ by
       obtain ⟨z, rfl⟩ := Derivation.tangentScalarExtensionEquiv.surjective x

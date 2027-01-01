@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Action
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.NilpotentCone.Points
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation.BaseChange
+public import TauCeti.RepresentationTheory.LieHom
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Equivariance
 import TauCeti.RepresentationTheory.Intertwining.Transport
 
@@ -46,8 +47,8 @@ representation of the L-group. Weil–Deligne parameters are defined with this r
 * `AlgHom.rTensor_semidirectAdjoint`: naturality in the coefficient algebra `A`.
 * `TauCeti.CommHopfAlgCat.semidirectAdjoint_congr`: the action of `(g, θ)` depends on `θ` only
   through its action on `G`.
-* `TauCeti.CommHopfAlgCat.semidirectAdjointDerivation_lie`: the action is by automorphisms of Lie
-  algebras.
+* `TauCeti.CommHopfAlgCat.isLieAction_semidirectAdjointDerivation`: the action is by automorphisms of
+  Lie algebras.
 * `TauCeti.CommHopfAlgCat.semidirectAdjoint_baseChangeAction_cotangentDualTowerEquiv`:
   compatibility with base change.
 * `TauCeti.CommHopfAlgCat.semidirectAdjoint_mem_nilpotentConePoints_iff`: the nilpotent cone is
@@ -270,13 +271,11 @@ theorem semidirectAdjointDerivation_inr (ρ : Θ →* Aut H) (θ : Θ)
   rw [semidirectAdjointDerivation_apply, left_inr, right_inr, map_one, one_apply_eq_self]
 
 /-- The semidirect product acts on the Lie algebra by automorphisms of Lie algebras. -/
-theorem semidirectAdjointDerivation_lie (ρ : Θ →* Aut H)
-    (x : WithConv (H →ₐ[R] A) ⋊[pointsAction ρ A] Θ)
-    (d d' : Derivation R H (Bialgebra.CounitAlgebra R H A)) :
-    semidirectAdjointDerivation A ρ x ⁅d, d'⁆ =
-      ⁅semidirectAdjointDerivation A ρ x d, semidirectAdjointDerivation A ρ x d'⁆ := by
-  simp only [semidirectAdjointDerivation_apply, adjointRepresentation_apply,
-    ← derivationCompLieHom_apply, LieHom.map_lie, adDerivation_lie]
+instance isLieAction_semidirectAdjointDerivation (ρ : Θ →* Aut H) :
+    (semidirectAdjointDerivation A ρ).IsLieAction where
+  map_lie x d d' := by
+    simp only [semidirectAdjointDerivation_apply, adjointRepresentation_apply,
+      ← derivationCompLieHom_apply, LieHom.map_lie, adDerivation_lie]
 
 end SemidirectAdjoint
 
