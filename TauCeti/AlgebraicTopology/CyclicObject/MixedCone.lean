@@ -554,6 +554,13 @@ noncomputable def mixedComplexHomologyIso : X.mixedComplex.complex.homology n �
   X.toPrecyclic.hochschildComplex.extendHomologyIso e (embeddingDownNatDownInt_f n) ≪≫
     (homologyFunctor _ _ n).mapIso X.hochschildComplexIso
 
+/-- The identification `mixedComplexHomologyIso` is the identification of the homology of the
+extension by zero, followed by the map induced by `hochschildComplexIso`. -/
+lemma mixedComplexHomologyIso_hom : (X.mixedComplexHomologyIso n).hom =
+    (X.toPrecyclic.hochschildComplex.extendHomologyIso e (embeddingDownNatDownInt_f n)).hom ≫
+      homologyMap X.hochschildComplexIso.hom n :=
+  (rfl)
+
 /-- The identification `mixedComplexHomologyIso` is that of the cycles of the two complexes. -/
 @[reassoc (attr := simp)]
 lemma homologyπ_mixedComplexHomologyIso_hom :
@@ -565,7 +572,10 @@ lemma homologyπ_mixedComplexHomologyIso_hom :
     ← homologyπ_naturality]
   exact homologyπ_extendHomologyIso_hom_assoc _ _ _ _
 
-private lemma extendCyclesIso_hom_cyclesMap_iCycles :
+/-- On the underlying chains, the identification of the cycles of degree `n` of the mixed complex of
+a cyclic object with those of the alternating face map complex is the identification of the terms of
+degree `n`. -/
+lemma extendCyclesIso_hom_cyclesMap_iCycles :
     ((X.toPrecyclic.hochschildComplex.extendCyclesIso e (embeddingDownNatDownInt_f n)).hom ≫
       cyclesMap X.hochschildComplexIso.hom n) ≫
         ((AlgebraicTopology.alternatingFaceMapComplex C).obj X.toSimplicial).iCycles n =

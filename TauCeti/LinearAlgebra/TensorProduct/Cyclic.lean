@@ -29,6 +29,8 @@ generates `N` after multiplication by an element of `R` that is invertible in `S
   `m ⊗ n₀` when `n₀` spans `N`.
 * `TensorProduct.exists_eq_tmul_of_span_singleton_eq_top_left`: every element of `M ⊗[R] N` is
   `m₀ ⊗ n` when `m₀` spans `M`.
+* `TensorProduct.bijective_tmul_of_bijective_toSpanSingleton`: if `m₀` is a basis of `M`, then
+  `n ↦ m₀ ⊗ n` is a bijection.
 * `TensorProduct.exists_linearEquiv_tmul_eq_one_of_smul_mem_span_singleton`: `S ⊗[R] M` is free on
   `1 ⊗ v` if `v` generates `M` up to a denominator invertible in `S` and the annihilator of `M`
   vanishes in `S`.
@@ -60,6 +62,16 @@ theorem exists_eq_tmul_of_span_singleton_eq_top_left {m₀ : M} (h : Submodule.s
     (x : M ⊗[R] N) : ∃ n : N, x = m₀ ⊗ₜ n :=
   (exists_eq_tmul_of_span_singleton_eq_top h (TensorProduct.comm R M N x)).imp fun _ hn ↦
     (TensorProduct.comm R M N).injective (by rw [hn, comm_tmul])
+
+/-- If `m₀` is a basis of `M`, then `n ↦ m₀ ⊗ n` is a bijection `N → M ⊗[R] N`. -/
+theorem bijective_tmul_of_bijective_toSpanSingleton {m₀ : M}
+    (h : Function.Bijective (LinearMap.toSpanSingleton R M m₀)) :
+    Function.Bijective fun n : N ↦ m₀ ⊗ₜ[R] n := by
+  -- `n ↦ m₀ ⊗ n` is the composite of the linear equivalences `n ↦ 1 ⊗ n` and `r ⊗ n ↦ r • m₀ ⊗ n`.
+  convert ((TensorProduct.lid R N).symm.trans
+    (TensorProduct.congr (LinearEquiv.ofBijective _ h) (LinearEquiv.refl R _))).bijective using 1
+  ext n
+  simp
 
 /-- **Freeness of a base change of a cyclic module.** Let `v : M` generate `M` after multiplication
 by an element `r : R` that is invertible in an `R`-algebra `S`. If the annihilator of `M` vanishes

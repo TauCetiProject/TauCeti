@@ -59,6 +59,8 @@ is `𝔽₂` in degree `0` only, whereas the cyclic homology is `𝔽₂` in eve
 
 * `TauCeti.PrecyclicObject.cyclicToCoinvariants_naturality`,
   `TauCeti.CyclicObject.cyclicToCoinvariants_naturality`: the chain maps are natural.
+* `TauCeti.CyclicObject.homologyMap_toCyclic_comp_cyclicHomologyIsoCoinvariants_hom`: on homology,
+  the quotient map from the Hochschild complex is the map `I` of Connes' `SBI` sequence.
 
 ## References
 
@@ -486,6 +488,19 @@ lemma cyclicHomologyIsoCoinvariants_inv (n : ℕ) :
       (X.toPrecyclic.cyclicCoinvariants.extendHomologyIso e (embeddingDownNatDownInt_f n)).inv ≫
         homologyMap (X.cyclicHomotopyEquivCoinvariants hX).inv n := by
   rw [cyclicHomologyIsoCoinvariants, Iso.trans_inv, HomotopyEquiv.toHomologyIso_inv]
+
+/-- Under the isomorphism of cyclic homology with the homology of the cyclic coinvariants, the map
+`I : HHₙ ⟶ HCₙ` of Connes' `SBI` sequence is induced by the quotient map from the Hochschild
+complex. -/
+@[reassoc]
+lemma homologyMap_toCyclic_comp_cyclicHomologyIsoCoinvariants_hom (n : ℕ) :
+    homologyMap X.mixedComplex.toCyclic n ≫ (X.cyclicHomologyIsoCoinvariants hX n).hom =
+      (X.mixedComplexHomologyIso n).hom ≫
+        homologyMap (X.hochschildComplexIso.inv ≫ X.toPrecyclic.cyclicCoinvariantsπ) n := by
+  rw [cyclicHomologyIsoCoinvariants_hom, ← homologyMap_comp_assoc, toCyclic_cyclicToCoinvariants,
+    mixedComplexHomologyIso_hom, Category.assoc, ← homologyMap_comp, Iso.hom_inv_id_assoc]
+  -- The complex underlying `mixedComplex` is by definition `hochschildComplex.extend e`.
+  exact extendHomologyIso_hom_naturality _ _ _
 
 variable {X} in
 /-- The isomorphism between cyclic homology and the homology of the cyclic coinvariants is

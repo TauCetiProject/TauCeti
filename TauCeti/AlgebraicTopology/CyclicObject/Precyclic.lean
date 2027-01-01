@@ -160,6 +160,12 @@ def cyclicOperator : End (X.obj n) := (-1 : ℤ) ^ n • X.t n
 lemma cyclicOperator_asHom : (X.cyclicOperator n).asHom = (-1 : ℤ) ^ n • (X.t n).asHom := by
   rcases Nat.even_or_odd n with h | h <;> simp [cyclicOperator, h.neg_one_pow]
 
+/-- The powers of the signed cyclic operator are those of the cyclic operator, up to sign. -/
+lemma cyclicOperator_pow_asHom (j : ℕ) :
+    (X.cyclicOperator n ^ j).asHom = (-1 : ℤ) ^ (n * j) • (X.t n ^ j).asHom := by
+  rw [cyclicOperator, smul_pow, ← pow_mul]
+  rcases Nat.even_or_odd (n * j) with h | h <;> simp [h.neg_one_pow]
+
 /-- In degree `n`, the signed cyclic operator has order dividing `n + 1`. -/
 @[simp]
 lemma cyclicOperator_pow_eq_one : X.cyclicOperator n ^ (n + 1) = 1 := by
