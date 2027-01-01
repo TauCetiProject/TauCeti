@@ -41,7 +41,8 @@ complex inner product space `F` with `J` standard at `p = 0`. There:
   they are jointly `C¹` in the centre, the jet parameter and the point
   (`ContDiffAt.exists_pos_exists_isNearLinearDiscFamily_and_contDiffOn`). The parameter `ξ` is the
   first jet in the moving frame: the derivative of `V_{x, ξ}` at `0` in the direction `1` is
-  `A(x) ξ`, which is `ξ` itself for `x = 0`.
+  `A(x) ξ`, which is `ξ` itself for `x = 0`. For every centre the discs depend on `ξ` like the
+  complex lines `z ↦ x + z ξ`, up to a factor `1/4`.
 * **The central disc.** The discs `V_{0, ξ}` are close to the complex lines `z ↦ z ξ`
   (`TauCeti.IsNearLinearDiscFamily`), so one of them with `ξ ≠ 0` meets `Z` in countably many
   points (`TauCeti.IsNearLinearDiscFamily.exists_ne_zero_forall_norm_le_of_mem`).
@@ -142,6 +143,30 @@ private theorem eventually_centredStructure_centredStructure_apply (hJ : Continu
   apply (ContinuousLinearMap.isUnit_iff_bijective.1 hq).injective
   rw [frame_centredStructure hq, frame_centredStructure hq, hJq, map_neg]
 
+omit [CompleteSpace F] in
+/-- An operator within `1/16` of the identity changes an approximation `a - b ≈ w` of relative
+error `1/8` to one of relative error `1/4`. -/
+private theorem norm_add_apply_sub_add_apply_sub_le {A : F →L[ℝ] F} (hA : ‖A - 1‖ ≤ 16⁻¹)
+    {x a b w : F} (h : ‖a - b - w‖ ≤ 8⁻¹ * ‖w‖) : ‖x + A a - (x + A b) - w‖ ≤ 4⁻¹ * ‖w‖ := by
+  have hsplit : x + A a - (x + A b) - w = (a - b - w) + (A - 1) (a - b - w) + (A - 1) w := by
+    simp only [_root_.sub_apply, one_apply_eq_self, map_sub]
+    abel
+  have h₁ := (A - 1).le_of_opNorm_le hA (a - b - w)
+  have h₂ := (A - 1).le_of_opNorm_le hA w
+  rw [hsplit]
+  refine norm_add₃_le.trans ?_
+  linarith [norm_nonneg w]
+
+/-- Near `0` the frames `A(x)` are invertible and close to the identity, and `J` is `C³`. -/
+private theorem eventually_isUnit_frame_and_contDiffAt_and_norm_sub_le
+    (hJ : ContDiffAt ℝ 3 J 0) (hJ0 : ∀ v, J 0 v = I • v) :
+    ∀ᶠ x in 𝓝 (0 : F), IsUnit (frame J x) ∧ ContDiffAt ℝ 3 J x ∧ ‖frame J x - 1‖ ≤ 16⁻¹ := by
+  have hnear : ∀ᶠ x in 𝓝 (0 : F), ‖frame J x - 1‖ < 16⁻¹ := by
+    have h : ContinuousAt (frame J) 0 := hJ.continuousAt.standardFrame
+    simpa [frame_zero hJ0, dist_eq_norm] using Metric.continuousAt_iff'.1 h 16⁻¹ (by norm_num)
+  exact (eventually_isUnit_frame hJ.continuousAt hJ0).and ((hJ.eventually (by simp)).and
+    (hnear.mono fun _ ↦ le_of_lt))
+
 end Frame
 
 section Family
@@ -154,7 +179,8 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimension
 are jointly `C¹` in `(x, ξ, z)`. The parameter `ξ` is the first jet read in a moving frame: the
 derivative of `V x ξ` at `0` in the direction `1` is `A(x) ξ` for the frame
 `A(x) = (1 - J(x) J(0)) / 2` (`TauCeti.standardFrame`), with `A(0) = 1`. The discs through `0` are
-close to the complex lines `z ↦ z ξ` within `κ` (`TauCeti.IsNearLinearDiscFamily`). -/
+close to the complex lines `z ↦ z ξ` within `κ` (`TauCeti.IsNearLinearDiscFamily`), and for all
+centres `V x ξ z - V x ξ' z` is within `‖ξ - ξ'‖ ‖z‖ / 4` of `z (ξ - ξ')`. -/
 theorem _root_.ContDiffAt.exists_pos_exists_isNearLinearDiscFamily_and_contDiffOn
     {J : F → F →L[ℝ] F} (hJ : ContDiffAt ℝ 3 J 0) (hJ0 : ∀ v, J 0 v = I • v)
     (hJJ : ∀ᶠ x in 𝓝 0, ∀ v, J x (J x v) = -v) {κ : ℝ} (hκ : 0 < κ) :
@@ -163,23 +189,20 @@ theorem _root_.ContDiffAt.exists_pos_exists_isNearLinearDiscFamily_and_contDiffO
       (∀ x ∈ ball (0 : F) δ, ∀ ξ : F, ‖ξ‖ ≤ 1 → ContDiffOn ℝ 1 (V x ξ) (ball 0 ε) ∧ V x ξ 0 = x ∧
         fderiv ℝ (V x ξ) 0 1 = standardFrame J 0 (.refl ℝ F) x ξ ∧
         ∀ z ∈ ball (0 : ℂ) ε, fderiv ℝ (V x ξ) z 1 + J (V x ξ z) (fderiv ℝ (V x ξ) z I) = 0) ∧
+      (∀ x ∈ ball (0 : F) δ, ∀ ξ ξ' : F, ‖ξ‖ ≤ 1 → ‖ξ'‖ ≤ 1 → ∀ z ∈ ball (0 : ℂ) ε,
+        ‖V x ξ z - V x ξ' z - z • (ξ - ξ')‖ ≤ 4⁻¹ * ‖ξ - ξ'‖ * ‖z‖) ∧
       ContDiffOn ℝ 1 (fun q : (F × F) × ℂ ↦ V q.1.1 q.1.2 q.2)
         ((ball 0 δ ×ˢ ball 0 1) ×ˢ ball 0 ε) := by
   have := FiniteDimensional.completeSpace ℂ F
   have hF : FiniteDimensional ℝ F := Module.Finite.trans ℂ F
   have hA0 : frame J 0 = 1 := frame_zero hJ0
-  have hunit := eventually_isUnit_frame hJ.continuousAt hJ0
   obtain ⟨δ₀, hδ₀, ε, hε, -, -, u, hu, -, -, hjet, hsmooth⟩ :=
     exists_pos_exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_sub_le_mul_add (n := 1)
       ((contDiffAt_centredStructure hJ hJ0).of_le (by norm_num))
       (eventually_centredStructure_zero_apply hJ.continuousAt hJ0 hJJ)
       (eventually_centredStructure_centredStructure_apply hJ.continuousAt hJJ) hκ
   obtain ⟨δ₁, hδ₁, hball⟩ := Metric.eventually_nhds_iff_ball.1
-    (hunit.and (hJ.eventually (by simp)))
-  have h0 : (0 : F) ∈ closedBall 0 δ₀ := mem_closedBall_self hδ₀.le
-  have hV0 (ξ : F) : (fun z ↦ (0 : F) + frame J 0 (u 0 ξ z)) = u 0 ξ := by
-    ext z
-    simp [hA0]
+    (eventually_isUnit_frame_and_contDiffAt_and_norm_sub_le hJ hJ0)
   have hsub₀ : ball (0 : F) (min δ₀ δ₁) ⊆ ball 0 δ₀ := ball_subset_ball (min_le_left _ _)
   have hsub₁ : ball (0 : F) (min δ₀ δ₁) ⊆ ball 0 δ₁ := ball_subset_ball (min_le_right _ _)
   -- The derivative of `x + A(x) u` is `A(x)` applied to that of `u`.
@@ -189,12 +212,13 @@ theorem _root_.ContDiffAt.exists_pos_exists_isNearLinearDiscFamily_and_contDiffO
       ((hu x (ball_subset_closedBall (hsub₀ hx)) ξ hξ).1.differentiableOn one_ne_zero z
         hz).differentiableAt (isOpen_ball.mem_nhds hz)
     exact (((frame J x).hasFDerivAt.comp z hd.hasFDerivAt).const_add x).fderiv
+  have hfam (x : F) (hx : x ∈ ball 0 (min δ₀ δ₁)) : IsNearLinearDiscFamily (u x) ε κ := by
+    have hx := ball_subset_closedBall (hsub₀ hx)
+    exact ⟨fun ξ hξ ↦ (hu x hx ξ hξ).1.differentiableOn one_ne_zero,
+      fun ξ hξ ↦ (hu x hx ξ hξ).2.1, fun ξ hξ ↦ (hu x hx ξ hξ).2.2.2.2, hjet x hx⟩
   refine ⟨min δ₀ δ₁, lt_min hδ₀ hδ₁, ε, hε, fun x ξ z ↦ x + frame J x (u x ξ z), ?_,
-    fun x hx ξ hξ ↦ ⟨?_, ?_, ?_, fun z hz ↦ ?_⟩, ?_⟩
-  · beta_reduce
-    rw [show (fun ξ z ↦ (0 : F) + frame J 0 (u 0 ξ z)) = u 0 from funext hV0]
-    exact ⟨fun ξ hξ ↦ (hu 0 h0 ξ hξ).1.differentiableOn one_ne_zero,
-      fun ξ hξ ↦ (hu 0 h0 ξ hξ).2.1, fun ξ hξ ↦ (hu 0 h0 ξ hξ).2.2.2.2, hjet 0 h0⟩
+    fun x hx ξ hξ ↦ ⟨?_, ?_, ?_, fun z hz ↦ ?_⟩, fun x hx ξ ξ' hξ hξ' z hz ↦ ?_, ?_⟩
+  · simpa [hA0] using hfam 0 (mem_ball_self (lt_min hδ₀ hδ₁))
   · exact contDiffOn_const.add ((frame J x).contDiff.comp_contDiffOn
       (hu x (ball_subset_closedBall (hsub₀ hx)) ξ hξ).1)
   · simp [(hu x (ball_subset_closedBall (hsub₀ hx)) ξ hξ).2.1]
@@ -204,10 +228,15 @@ theorem _root_.ContDiffAt.exists_pos_exists_isNearLinearDiscFamily_and_contDiffO
     rw [hfd hx hξ hz, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
       ← frame_centredStructure (hball x (hsub₁ hx)).1, ← map_add,
       (hu x (ball_subset_closedBall (hsub₀ hx)) ξ hξ).2.2.2.1 z hz, map_zero]
+  · -- The discs of the centred structures differ by `z (ξ - ξ')` up to `‖ξ - ξ'‖ ‖z‖ / 8`.
+    have hzξ : ‖z • (ξ - ξ')‖ = ‖ξ - ξ'‖ * ‖z‖ := by rw [norm_smul, mul_comm]
+    have h := (hfam x hx).norm_sub_sub_smul_sub_le hξ hξ' hz
+    rw [mul_assoc, ← hzξ] at h ⊢
+    exact norm_add_apply_sub_add_apply_sub_le (hball x (hsub₁ hx)).2.2 h
   · have hfst : ContDiffOn ℝ 1 (fun q : (F × F) × ℂ ↦ q.1.1)
         ((ball 0 (min δ₀ δ₁) ×ˢ ball 0 1) ×ˢ ball 0 ε) := by fun_prop
     have hA : ContDiffOn ℝ 1 (frame J) (ball 0 δ₁) := fun x hx ↦
-      ((hball x hx).2.standardFrame.of_le (by norm_num)).contDiffWithinAt
+      ((hball x hx).2.1.standardFrame.of_le (by norm_num)).contDiffWithinAt
     exact hfst.add ((hA.comp hfst fun q hq ↦ hsub₁ hq.1.1).clm_apply
       ((hsmooth one_ne_zero hF).2.mono
         (prod_mono (prod_mono hsub₀ subset_rfl) subset_rfl)))
@@ -236,7 +265,7 @@ private theorem exists_openPartialHomeomorph_slice_and_countable (hF : 2 ≤ fin
   have : FiniteDimensional ℝ N := Module.finite_of_finrank_pos (by
     rw [finrank_real_of_complex] at hN
     omega)
-  obtain ⟨δ, hδ, ε₀, hε₀, V, hfam, hV, hVC⟩ :=
+  obtain ⟨δ, hδ, ε₀, hε₀, V, hfam, hV, -, hVC⟩ :=
     hJ.exists_pos_exists_isNearLinearDiscFamily_and_contDiffOn hJ0 hJJ (κ := 16⁻¹) (by norm_num)
   obtain ⟨ε, hεε₀, -, ξ, hξ, hξ0, hcount, ρ₁, ρ₂, hρ₁, hρ₁₂, hρ₂, -⟩ :=
     hfam.exists_ne_zero_forall_norm_le_of_mem hF hε₀ hr hZ
