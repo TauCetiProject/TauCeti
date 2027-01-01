@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Lie.Killing
+public import Mathlib.Algebra.Lie.TraceForm
 public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
 public import TauCeti.LinearAlgebra.BilinearMap.BaseChange
+import TauCeti.Algebra.Lie.Killing.BaseChange
 import TauCeti.RingTheory.Spectrum.Prime.GenericFreeness
 
 /-!
@@ -69,11 +70,10 @@ theorem killingForm_cotangentDualBaseChangeEquiv_tmul (s t : S)
       Dual S (Bialgebra.CotangentSpace S (S ⊗[R] H)) :=
     { cotangentDualBaseChangeEquiv R S H with
       map_lie' := cotangentDualBaseChangeEquiv_bracket _ _ }
-  refine (LieAlgebra.killingForm_of_equiv_apply e (s ⊗ₜ x) (t ⊗ₜ y)).trans ?_
-  have h := LieModule.traceForm_baseChange R (Dual R (Bialgebra.CotangentSpace R H))
-    (Dual R (Bialgebra.CotangentSpace R H)) S
-  refine (congrArg (fun B ↦ B (s ⊗ₜ x) (t ⊗ₜ y)) h).trans ?_
-  rw [LinearMap.BilinForm.baseChange_tmul, Algebra.smul_def, mul_comm]
+  -- `e` is `cotangentDualBaseChangeEquiv` together with its compatibility with the brackets.
+  have he (z) : cotangentDualBaseChangeEquiv R S H z = e z := rfl
+  rw [he, he, LieAlgebra.killingForm_of_equiv_apply, killingForm_baseChange,
+    LinearMap.BilinForm.baseChange_tmul, Algebra.smul_def, mul_comm]
 
 section BaseChange
 

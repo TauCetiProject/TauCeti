@@ -73,47 +73,22 @@ theorem exists_mem_adjointWeightSpace_neg_lie_ne_zero
     (hx₀ : x ≠ 0) :
     ∃ y ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd (-α)),
       ⁅x, y⁆ ≠ 0 := by
-  have := hH.hasCentralRadical_dual_cotangentSpace
   let κ := killingForm k (Dual k (Bialgebra.CotangentSpace k H))
-  -- The vector `t i` of `Lie G` acts on the weight space of `χ` by the `i`-th exponent of `χ`.
-  choose t ht' using fun i : ULift.{u} (Fin r) ↦
-    Derivation.exists_forall_lie_eq_apply_smul (A := ULift.{u} (Fin r) →₀ ℤ) T.coordinateMap.hom
-      ((Int.castAddHom k).comp (FunLike.evalAddMonoidHom (ULift.{u} (Fin r) →₀ ℤ) i))
-  have ht (i) {χ : ULift.{u} (Fin r) →₀ ℤ} {z : Dual k (Bialgebra.CotangentSpace k H)}
-      (hz : z ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd χ)) :
-      ⁅t i, z⁆ = (χ i : k) • z := ht' i χ z hz
-  obtain ⟨i, hi⟩ := DFunLike.ne_iff.mp hα
-  have hi' : (α i : k) ≠ 0 := Int.cast_ne_zero.mpr hi
-  -- A root vector is not central, so it is not in the radical of the Killing form.
-  have hxκ : x ∉ LieIdeal.killingCompl k (Dual k (Bialgebra.CotangentSpace k H)) ⊤ := by
-    rw [killingCompl_top_eq_center]
-    exact fun h ↦ smul_ne_zero hi' hx₀
-      ((ht i hx).symm.trans ((LieModule.mem_maxTrivSubmodule _ _ _ x).mp h _))
-  obtain ⟨β, y, hy, hyx⟩ : ∃ β : ULift.{u} (Fin r) →₀ ℤ, ∃ y ∈
-      Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd β), κ y x ≠ 0 := by
+  obtain ⟨⟨y, hy⟩, hxy⟩ : ∃ y : Derivation.adjointWeightSpace T.coordinateMap.hom
+      (Multiplicative.ofAdd (-α)), κ x y ≠ 0 := by
     by_contra! h
-    refine hxκ ((LieIdeal.mem_killingCompl _ _ _).mpr fun z _ ↦ ?_)
-    have hz : z ∈ ⨆ β, Derivation.adjointWeightSpace T.coordinateMap.hom β := by
-      -- `isInternal_adjointWeightSpace` is stated with classical decidable equality of characters.
-      let _ := Classical.decEq (SplitTorus.characterGroup (ULift.{u} (Fin r)))
-      rw [(Derivation.isInternal_adjointWeightSpace T.coordinateMap.hom).submodule_iSup_eq_top]
-      exact Submodule.mem_top
-    exact (iSup_le fun β y hy ↦ h (Multiplicative.toAdd β) y hy :
-      (⨆ β, Derivation.adjointWeightSpace T.coordinateMap.hom β) ≤ LinearMap.ker (κ.flip x)) hz
-  -- By invariance under `T`, the two weights are opposite.
-  obtain rfl : β = -α := by
-    refine eq_neg_of_add_eq_zero_left (Finsupp.ext fun j ↦ ?_)
-    have h : κ ⁅y, t j⁆ x = κ y ⁅t j, x⁆ := LieModule.traceForm_apply_lie_apply _ _ _ y (t j) x
-    rw [← lie_skew, ht j hy, ht j hx] at h
-    simp only [map_neg, map_smul, LinearMap.neg_apply, LinearMap.smul_apply, smul_eq_mul] at h
-    have hmul : ((β j + α j : ℤ) : k) * κ y x = 0 := by
-      push_cast
-      linear_combination -h
-    have h' := (mul_eq_zero.mp hmul).resolve_right hyx
-    exact_mod_cast h'
-  refine ⟨y, hy, fun h ↦ smul_ne_zero hi' hyx ?_⟩
-  have h' : κ ⁅t i, x⁆ y = κ (t i) ⁅x, y⁆ := LieModule.traceForm_apply_lie_apply _ _ _ (t i) x y
-  rwa [ht i hx, h, map_zero, map_smul, LinearMap.smul_apply, LieModule.traceForm_comm] at h'
+    exact hx₀ (congrArg Subtype.val (hH.separatingLeft_killingForm (A := ULift.{u} (Fin r) →₀ ℤ)
+      T.coordinateMap.hom hα ⟨x, hx⟩ h))
+  -- Some vector `t` of `Lie G` acts on `x` by a nonzero exponent of `α`.
+  obtain ⟨i, hi⟩ := DFunLike.ne_iff.mp hα
+  let c : (ULift.{u} (Fin r) →₀ ℤ) →+ k :=
+    (Int.castAddHom k).comp (FunLike.evalAddMonoidHom (ULift.{u} (Fin r) →₀ ℤ) i)
+  have hc : c α ≠ 0 := by simpa [c] using hi
+  obtain ⟨t, ht⟩ := Derivation.exists_forall_lie_eq_apply_smul (A := ULift.{u} (Fin r) →₀ ℤ)
+    T.coordinateMap.hom c
+  refine ⟨y, hy, fun h ↦ smul_ne_zero hc hxy ?_⟩
+  have h' : κ ⁅t, x⁆ y = κ t ⁅x, y⁆ := LieModule.traceForm_apply_lie_apply _ _ _ t x y
+  rwa [ht α x hx, h, map_zero, map_smul, LinearMap.smul_apply] at h'
 
 /-- **The negative of a root of a reductive group is a root**, for a split maximal torus over a
 field of characteristic zero. -/

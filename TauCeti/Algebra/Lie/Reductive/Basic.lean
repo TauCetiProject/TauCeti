@@ -115,8 +115,6 @@ the derived ideal is isomorphic to `L ⧸ Z(L)`, hence Killing and semisimple.
 * `TauCeti.killingCompl_top_eq_center` and `TauCeti.killingCompl_derivedSeries_eq_center`: the
   radical of the Killing form and the orthogonal complement of the derived ideal are both the
   centre.
-* `TauCeti.eq_zero_of_mem_eigenspace_ad_of_forall_killingForm_eq_zero`: for a diagonalizable
-  `ad h`, the eigenspaces of `c ≠ 0` and `-c` are paired without kernel by the Killing form.
 * `TauCeti.sup_center_derivedSeries_eq_top`: **the centre and the derived ideal span**,
   `center K L ⊔ ⁅L, L⁆ = ⊤`, with `TauCeti.exists_mem_center_add_mem_derivedSeries` its
   elementwise form, and `TauCeti.isNilpotent_ad_iff_exists_mem_center_add`: the `ad`-nilpotent
@@ -248,35 +246,6 @@ theorem killingCompl_top_eq_center :
   · refine (LieIdeal.mem_killingCompl K L ⊤).2 fun y _ ↦ ?_
     rw [LieModule.traceForm_comm, killingForm_apply_apply, LieAlgebra.ad_eq_zero_iff.mpr hz]
     simp
-
-variable {K L} in
-/-- **Opposite eigenspaces pair without kernel.** Let `h` be an element of a reductive Lie algebra
-`L` whose adjoint action is diagonalizable, and let `x` be an eigenvector of `ad h` with nonzero
-eigenvalue `c`. If `x` is orthogonal to the eigenspace of `-c` for the Killing form, then `x = 0`.
-Indeed eigenspaces whose eigenvalues do not add up to zero are orthogonal, so `x` is in the radical
-of the Killing form, which is the centre. -/
-theorem eq_zero_of_mem_eigenspace_ad_of_forall_killingForm_eq_zero {h : L}
-    (hh : ⨆ c : K, (LieAlgebra.ad K L h).eigenspace c = ⊤) {c : K} (hc : c ≠ 0) {x : L}
-    (hx : x ∈ (LieAlgebra.ad K L h).eigenspace c)
-    (hxy : ∀ y ∈ (LieAlgebra.ad K L h).eigenspace (-c), killingForm K L x y = 0) : x = 0 := by
-  have hx' : ⁅h, x⁆ = c • x := Module.End.mem_eigenspace_iff.mp hx
-  have hxc : x ∈ LieAlgebra.center K L := by
-    rw [← killingCompl_top_eq_center, LieIdeal.mem_killingCompl]
-    intro z _
-    rw [LieModule.traceForm_comm]
-    have hz : z ∈ ⨆ c : K, (LieAlgebra.ad K L h).eigenspace c := hh ▸ Submodule.mem_top
-    refine (iSup_le fun b y hy ↦ ?_ : _ ≤ LinearMap.ker (killingForm K L x)) hz
-    rw [LinearMap.mem_ker]
-    have hy' : ⁅h, y⁆ = b • y := Module.End.mem_eigenspace_iff.mp hy
-    by_cases hb : b = -c
-    · exact hxy y (hb ▸ hy)
-    · have hinv := LieModule.traceForm_apply_lie_apply K L L x h y
-      rw [← lie_skew, hx', hy'] at hinv
-      simp only [map_neg, map_smul, LinearMap.neg_apply, LinearMap.smul_apply, smul_eq_mul] at hinv
-      have hm : (b + c) * killingForm K L x y = 0 := by linear_combination -hinv
-      exact (mul_eq_zero.mp hm).resolve_left fun h0 ↦ hb (eq_neg_of_add_eq_zero_left h0)
-  refine (smul_eq_zero.mp (hx'.symm.trans ?_)).resolve_left hc
-  exact (LieModule.mem_maxTrivSubmodule K L L x).mp hxc h
 
 /-- **The derived ideal of a reductive Lie algebra has the centre as its orthogonal complement.**
 Nothing beyond the radical of the Killing form is orthogonal to the derived ideal: an element

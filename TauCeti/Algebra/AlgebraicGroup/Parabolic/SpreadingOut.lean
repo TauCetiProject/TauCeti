@@ -124,8 +124,7 @@ private theorem exists_ne_zero_forall_isBorelOverAlgClosed_parabolicDefiningHopf
   obtain ⟨_, hfib⟩ := (reductiveCommHopfAlgPropertyOver_iff R H).mp hH
   obtain ⟨a, ha, hκ⟩ := exists_ne_zero_forall_separatingLeft_baseChangeCocharacter (H := H) l L
     fun n hn ↦ reductiveCommHopfAlgProperty.separatingLeft_killingForm
-      (H := (FiniteTypeCommHopfAlgCat.baseChange (K := L) H).obj) (hfib L)
-      (l.baseChangeCocharacter L) hn.ne
+      (H := (FiniteTypeCommHopfAlgCat.baseChange (K := L) H).obj) (hfib L) _ hn.ne
   refine ⟨a, ha, fun k _ _ _ hk ↦ ?_⟩
   have hred := hfib k
   have : Algebra.Smooth k (FiniteTypeCommHopfAlgCat.baseChange (K := k) H) := hred.smooth

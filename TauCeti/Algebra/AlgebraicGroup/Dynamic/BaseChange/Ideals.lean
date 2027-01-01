@@ -30,8 +30,8 @@ turns these ideal identities into the corresponding coordinate-algebra isomorphi
 The dynamic Levi subgroup `Z(l)` is commutative when its coordinate Hopf algebra is cocommutative.
 This property passes to every base change, and it descends along an injective map of rings when
 `Z(l)` is flat. For a cocharacter defined over an intermediate ring of a tower `R → S → T`, the
-parabolic subgroup and the descent of commutativity are also stated with `T ⊗[R] H` in place of
-`T ⊗[S] (S ⊗[R] H)`.
+compatibility of all three subgroups with base change and the descent of commutativity are also
+stated with `T ⊗[R] H` in place of `T ⊗[S] (S ⊗[R] H)`.
 
 ## References
 
@@ -106,12 +106,22 @@ theorem baseChangeHopfIdeal_unipotentDefiningHopfIdeal
   simpa only [g₀, MulEquiv.apply_symm_apply] using
     hp.symm.trans (baseChangePointsMulEquiv_mem_unipotent_iff (S := S) l g₀).symm
 
+section Tower
+
+variable {T : Type*} [CommRing T] [Algebra R T] [Algebra S T] [IsScalarTower R S T]
+
+private theorem kerOfSurjective_baseChangeTowerBialgEquiv_symm (h : Function.Surjective
+    (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R S H T).symm.toBialgHom) :
+    HopfIdeal.kerOfSurjective _ h = ⊥ := by
+  rw [HopfIdeal.kerOfSurjective_eq_bot_iff]
+  simpa only [BialgEquiv.coe_toBialgHom] using EquivLike.injective
+    (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R S H T).symm
+
 /-- **Dynamic parabolic subgroups and base change in stages.** Let `l` be a cocharacter of
 `Spec (S ⊗[R] H)` and let `T` be an `S`-algebra. Under the identification of `T ⊗[S] (S ⊗[R] H)`
 with `T ⊗[R] H`, the base change of `P(l)` to `T` is the dynamic parabolic subgroup of the
 cocharacter of `Spec (T ⊗[R] H)` given by `l`. -/
-theorem comapOfSurjective_baseChangeHopfIdeal_parabolicDefiningHopfIdeal {T : Type*} [CommRing T]
-    [Algebra R T] [Algebra S T] [IsScalarTower R S T]
+theorem comapOfSurjective_baseChangeHopfIdeal_parabolicDefiningHopfIdeal
     (l : S ⊗[R] H →ₐc[S] LaurentPolynomial S) :
     (CommHopfAlgCat.baseChangeHopfIdeal (H := _root_.CommHopfAlgCat.of S (S ⊗[R] H)) (K := T)
         (parabolicDefiningHopfIdeal l)).comapOfSurjective
@@ -121,12 +131,47 @@ theorem comapOfSurjective_baseChangeHopfIdeal_parabolicDefiningHopfIdeal {T : Ty
               (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R S H T).symm) =
       parabolicDefiningHopfIdeal ((l.baseChangeCocharacter T).comp
         (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R S H T).symm.toBialgHom) := by
-  let e := TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R S H T
-  have he : Function.Injective e.symm.toBialgHom := by
-    simpa only [BialgEquiv.coe_toBialgHom] using EquivLike.injective e.symm
   rw [baseChangeHopfIdeal_parabolicDefiningHopfIdeal,
     BialgHom.comapOfSurjective_parabolicDefiningHopfIdeal,
-    (HopfIdeal.kerOfSurjective_eq_bot_iff _ _).mpr he, sup_bot_eq]
+    kerOfSurjective_baseChangeTowerBialgEquiv_symm, sup_bot_eq]
+
+/-- **Dynamic Levi subgroups and base change in stages.** Let `l` be a cocharacter of
+`Spec (S ⊗[R] H)` and let `T` be an `S`-algebra. Under the identification of `T ⊗[S] (S ⊗[R] H)`
+with `T ⊗[R] H`, the base change of `Z(l)` to `T` is the dynamic Levi subgroup of the
+cocharacter of `Spec (T ⊗[R] H)` given by `l`. -/
+theorem comapOfSurjective_baseChangeHopfIdeal_leviDefiningHopfIdeal
+    (l : S ⊗[R] H →ₐc[S] LaurentPolynomial S) :
+    (CommHopfAlgCat.baseChangeHopfIdeal (H := _root_.CommHopfAlgCat.of S (S ⊗[R] H)) (K := T)
+        (leviDefiningHopfIdeal l)).comapOfSurjective
+          (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R S H T).symm.toBialgHom
+          (by
+            simpa only [BialgEquiv.coe_toBialgHom] using EquivLike.surjective
+              (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R S H T).symm) =
+      leviDefiningHopfIdeal ((l.baseChangeCocharacter T).comp
+        (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R S H T).symm.toBialgHom) := by
+  rw [baseChangeHopfIdeal_leviDefiningHopfIdeal,
+    BialgHom.comapOfSurjective_leviDefiningHopfIdeal,
+    kerOfSurjective_baseChangeTowerBialgEquiv_symm, sup_bot_eq]
+
+/-- **Dynamic unipotent subgroups and base change in stages.** Let `l` be a cocharacter of
+`Spec (S ⊗[R] H)` and let `T` be an `S`-algebra. Under the identification of `T ⊗[S] (S ⊗[R] H)`
+with `T ⊗[R] H`, the base change of `U(l)` to `T` is the dynamic unipotent subgroup of the
+cocharacter of `Spec (T ⊗[R] H)` given by `l`. -/
+theorem comapOfSurjective_baseChangeHopfIdeal_unipotentDefiningHopfIdeal
+    (l : S ⊗[R] H →ₐc[S] LaurentPolynomial S) :
+    (CommHopfAlgCat.baseChangeHopfIdeal (H := _root_.CommHopfAlgCat.of S (S ⊗[R] H)) (K := T)
+        l.unipotentDefiningHopfIdeal).comapOfSurjective
+          (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R S H T).symm.toBialgHom
+          (by
+            simpa only [BialgEquiv.coe_toBialgHom] using EquivLike.surjective
+              (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R S H T).symm) =
+      BialgHom.unipotentDefiningHopfIdeal ((l.baseChangeCocharacter T).comp
+        (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R S H T).symm.toBialgHom) := by
+  rw [baseChangeHopfIdeal_unipotentDefiningHopfIdeal,
+    BialgHom.comapOfSurjective_unipotentDefiningHopfIdeal,
+    kerOfSurjective_baseChangeTowerBialgEquiv_symm, sup_bot_eq]
+
+end Tower
 
 section Commutative
 

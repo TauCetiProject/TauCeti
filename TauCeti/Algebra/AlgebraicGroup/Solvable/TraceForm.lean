@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Lie.Killing
+public import Mathlib.Algebra.Lie.TraceForm
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Differential
 public import TauCeti.Algebra.AlgebraicGroup.Solvable.LieKolchin
@@ -73,23 +73,20 @@ theorem Comodule.trace_differential_mul_differential_eq_zero {k : Type u} [Field
       (derivationComp f y (coefficientMatrix (C := H) b i i)) = 0 := by
     have h1 : f (coefficientMatrix (C := H) b i i) = 1 :=
       hK.eq_one_of_isGroupLikeElem ((hχ i).map f)
-    rw [algEquivSelf_derivationComp_apply]
-    exact (congrArg (fun c ↦ Bialgebra.CounitAlgebra.algEquivSelf k K k (y c)) h1).trans
-      (by rw [y.map_one_eq_zero, map_zero])
+    rw [algEquivSelf_derivationComp_apply, BialgHom.coe_toAlgHom, h1, y.map_one_eq_zero, map_zero]
   have hentry (d : Derivation k H (Bialgebra.CounitAlgebra k H k)) (i j : Fin n) :
       LinearMap.toMatrix b b (differential (R := k) (H := H) (M := M) d) i j =
         Bialgebra.CounitAlgebra.algEquivSelf k H k (d (coefficientMatrix (C := H) b i j)) := by
     rw [LinearMap.toMatrix_apply, coefficientMatrix_apply, Derivation.apply_matrixCoefficient,
       Basis.coord_apply]
-  rw [LinearMap.trace_eq_matrix_trace k b, LinearMap.toMatrix_mul, Matrix.trace]
+  have htri (d : Derivation k H (Bialgebra.CounitAlgebra k H k)) :
+      (LinearMap.toMatrix b b (differential (R := k) (H := H) (M := M) d)).IsUpperTriangular :=
+    fun i j h ↦ by rw [hentry, hb h, map_zero, map_zero]
+  rw [LinearMap.trace_eq_matrix_trace k b, LinearMap.toMatrix_mul, Matrix.trace,
+    (htri x).diag_mul (htri _)]
   refine Finset.sum_eq_zero fun i _ ↦ ?_
-  rw [Matrix.diag_apply, Matrix.mul_apply]
-  refine Finset.sum_eq_zero fun j _ ↦ ?_
-  rw [hentry, hentry]
-  rcases lt_trichotomy i j with h | rfl | h
-  · rw [hb h, map_zero, map_zero, mul_zero]
-  · rw [hdiag, mul_zero]
-  · rw [hb h, map_zero, map_zero, zero_mul]
+  rw [Pi.mul_apply, Matrix.diag_apply, Matrix.diag_apply, hentry (derivationComp f y), hdiag,
+    mul_zero]
 
 /-- **Connected solvable subgroups and their unipotent subgroups are orthogonal for the Killing
 form.** Let `B` and `U` be closed subgroups of `G` with `U ⊆ B`, where `B` is reduced, connected and
@@ -130,7 +127,7 @@ theorem HopfIdeal.killingForm_eq_zero_of_mem_lieSubalgebra {k H : Type u} [Field
     refine LinearMap.ext fun w ↦ ?_
     rw [differential_corestrict_adjointComodule, hd, ← Derivation.cotangentDualLieEquiv_apply,
       LieEquiv.symm_apply_apply, LieAlgebra.ad_apply]
-  rw [killingForm_apply_apply, ← had hx', ← had hy'']
+  rw [killingForm_apply_apply, ← had hx', ← had hy'', ← Module.End.mul_eq_comp]
   exact Comodule.trace_differential_mul_differential_eq_zero hconn hsolv hI f x' y'
 
 end TauCeti

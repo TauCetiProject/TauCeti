@@ -116,6 +116,16 @@ theorem comapOfSurjective_parabolicDefiningHopfIdeal
       parabolicDefiningHopfIdeal (l.comp φ) ⊔ HopfIdeal.kerOfSurjective φ hφ := by
   rw [parabolicDefiningHopfIdeal_eq_map_of_surjective φ hφ l, HopfIdeal.comapOfSurjective_map]
 
+/-- Pulling back the defining ideal of the dynamic Levi subgroup of a closed subgroup `Z` along
+`H → O(Z)` gives the ideal of `Z ∩ Z_G(λ)`: the image of that subgroup under `Z ↪ G` is the
+intersection of `Z` with the ambient dynamic Levi subgroup. -/
+theorem comapOfSurjective_leviDefiningHopfIdeal
+    (φ : H →ₐc[R] K) (hφ : Function.Surjective φ)
+    (l : K →ₐc[R] LaurentPolynomial R) :
+    (leviDefiningHopfIdeal l).comapOfSurjective φ hφ =
+      leviDefiningHopfIdeal (l.comp φ) ⊔ HopfIdeal.kerOfSurjective φ hφ := by
+  rw [leviDefiningHopfIdeal_eq_map_of_surjective φ hφ l, HopfIdeal.comapOfSurjective_map]
+
 /-- Pulling back the defining ideal of the dynamic unipotent subgroup of a closed subgroup `Z`
 along `H → O(Z)` gives the ideal of `Z ∩ U_G(λ)`: the image of that subgroup under `Z ↪ G` is the
 intersection of `Z` with the ambient dynamic unipotent subgroup. -/
