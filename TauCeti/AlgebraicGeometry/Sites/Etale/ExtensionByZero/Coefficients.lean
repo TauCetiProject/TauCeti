@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.ForgetLimits
 public import TauCeti.AlgebraicGeometry.Sites.Etale.ExtensionByZero
+import TauCeti.AlgebraicGeometry.Sites.Etale.Covering
 import TauCeti.AlgebraicGeometry.Sites.Etale.GeometricPoint
 
 /-!
@@ -20,8 +21,9 @@ with `R`. By adjunction there is a natural map
   `j_! (R F) ⟶ R (j_! F)`.
 
 It is an isomorphism if `j` is an étale monomorphism, for instance an open immersion, and `R`
-preserves filtered colimits and zero morphisms. Indeed, it is an isomorphism after applying `j^*`,
-and the stalks of both sides vanish off the image of `j`. In particular, extension by zero of a
+preserves filtered colimits. Indeed, it is an isomorphism after applying `j^*`, and the stalks of
+both sides vanish off the image of `j`. Here `R 0 = 0`, because the value of a sheaf on the empty
+scheme is zero. In particular, extension by zero of a
 sheaf of `Λ`-modules agrees with extension by zero of the underlying sheaf of abelian groups.
 
 ## Main declarations
@@ -48,6 +50,19 @@ universe u
 open CategoryTheory Limits TauCeti.AlgebraicGeometry.Scheme
 
 namespace AlgebraicGeometry.Scheme.Hom
+
+/-- A functor `R` which sends étale sheaves on a scheme `S` to étale sheaves sends zero objects to
+zero objects: apply it to the zero sheaf, and evaluate on the empty scheme. -/
+private theorem isZero_obj_of_hasSheafCompose {A B : Type*} [Category* A] [Category* B]
+    [HasZeroMorphisms B] (R : A ⥤ B) (S : Scheme.{u}) [(smallEtaleTopology S).HasSheafCompose R]
+    {M : A} (hM : IsZero M) : IsZero (R.obj M) := by
+  let F : Sheaf (smallEtaleTopology S) A := ⟨(Functor.const _).obj M,
+    Presheaf.isSheaf_of_isTerminal _ hM.isTerminal⟩
+  let E : S.Etale := Etale.mk (Scheme.emptyTo S)
+  have hE : ⊥ ∈ smallEtaleTopology S E :=
+    (mem_smallEtaleTopology_iff _).2 fun x ↦ (x : (∅ : Scheme.{u})).elim
+  exact (IsZero.iff_id_eq_zero _).2
+    ((((sheafCompose _ R).obj F).isTerminalOfBotCover E hE).hom_ext _ _)
 
 variable {X Y : Scheme.{u}} (j : X ⟶ Y) [Etale j] {A B : Type*} [Category* A] [Category* B]
   (R : A ⥤ B) [(smallEtaleTopology X).HasSheafCompose R] [(smallEtaleTopology Y).HasSheafCompose R]
@@ -113,9 +128,8 @@ theorem isIso_smallEtalePullback_map_smallEtaleExtensionByZeroCoefficientMap_app
   exact IsIso.of_isIso_fac_left h
 
 /-- **Extension by zero commutes with change of coefficients.** Let `j` be an étale monomorphism,
-for instance an open immersion, and `R : A ⥤ B` a functor which preserves filtered colimits and zero
-morphisms and sends étale sheaves to étale sheaves. Then `j_! (R F) ⟶ R (j_! F)` is an
-isomorphism. -/
+for instance an open immersion, and `R : A ⥤ B` a functor which preserves filtered colimits and
+sends étale sheaves to étale sheaves. Then `j_! (R F) ⟶ R (j_! F)` is an isomorphism. -/
 theorem isIso_smallEtaleExtensionByZeroCoefficientMap [Mono j]
     {A B : Type*} [Category* A] [Category.{u} B] (R : A ⥤ B)
     [(smallEtaleTopology X).HasSheafCompose R] [(smallEtaleTopology Y).HasSheafCompose R]
@@ -123,7 +137,7 @@ theorem isIso_smallEtaleExtensionByZeroCoefficientMap [Mono j]
       (smallEtaleTopology Y)).IsRightAdjoint]
     [(j.smallEtaleMap.sheafPushforwardContinuous B (smallEtaleTopology X)
       (smallEtaleTopology Y)).IsRightAdjoint]
-    [HasZeroMorphisms A] [HasZeroMorphisms B] [R.PreservesZeroMorphisms]
+    [HasZeroMorphisms A] [HasZeroMorphisms B]
     [HasProducts.{u} A] [HasColimitsOfSize.{u, u} A] [PreservesFilteredColimitsOfSize.{u, u} R]
     [HasProducts.{u} B] [HasColimitsOfSize.{u, u} B]
     {FB : B → B → Type*} {CB : B → Type u}
@@ -154,7 +168,7 @@ theorem isIso_smallEtaleExtensionByZeroCoefficientMap [Mono j]
   · have hy' : (GeometricPoint.ofPoint y).hom default ∉ Set.range j := by
       rwa [GeometricPoint.ofPoint_hom_apply]
     exact (j.isZero_sheafFiber_smallEtaleExtensionByZero_obj_of_notMem_range B hy' _).isIso
-      ((R.map_isZero
+      ((isZero_obj_of_hasSheafCompose R Y
         (j.isZero_sheafFiber_smallEtaleExtensionByZero_obj_of_notMem_range A hy' F)).of_iso
           (((pointSmallEtale _).sheafFiberCompIso R).app _)) _
 
