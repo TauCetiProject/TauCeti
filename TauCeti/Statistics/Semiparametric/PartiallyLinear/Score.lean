@@ -7,19 +7,22 @@ module
 
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Statistics.Semiparametric.ScoreSpace
+import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.Lp.Product
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
-import TauCeti.Probability.Kernel.Randomization
+import TauCeti.Probability.Kernel.Disintegration.AEStronglyMeasurable
 
 /-!
 # The efficient score of partially linear regression
 
 In the Gaussian partially linear regression model the observation is `(D, X, Y)` with
-`Y = Dᵀβ + g(X) + ε`, where the error `ε ~ N(0, σ²)` is independent of the regressor `D` with
-values in `ℝ^ι` and of the covariate `X`, and the function `g` is unknown. The score for `β` is
+`Y = Dᵀβ + g(X) + ε`, where the error `ε ~ N(0, σ²)` is independent of the pair `(D, X)`.
+The regressor `D` takes values in `ℝ^ι`, and `g` is an unknown function of the covariate `X`.
+The score for `β` is
 `D ε / σ²`, and the nuisance scores are functions `a(D, X)` (from the law of `(D, X)`), the
 functions `k(X) ε / σ²` (from `g`) and `ε² - σ²` (from an unknown variance). The efficient score
 for `β` is `V ε / σ²` with `V = D - E[D | X]`: not knowing `g` replaces `D` by its residual given
@@ -90,7 +93,8 @@ private theorem memLp_of_ae_eq_mul_div [SFinite L] (hv : v ≠ 0)
 
 /-- The efficient score of `D(z) ε / v` in coordinates `(z, ε)`, where `z` and `ε ~ N(0, v)` are
 independent: relative to nuisance scores of the forms `a(z)`, `k(z) ε / v` with `k` measurable for
-the σ-algebra `𝓧`, and `ε² - v`, it is `(D - E[D | 𝓧]) ε / v`. -/
+the σ-algebra `𝓧`, and `ε² - v`, it is `(D - E[D | 𝓧]) ε / v` provided that the nuisance tangent
+space contains `E[D | 𝓧] ε / v`. -/
 private theorem efficientScore_ae_eq [IsFiniteMeasure L]
     (hπ : MeasurePreserving π P (L.prod (gaussianReal 0 v)))
     (h𝓧 : 𝓧 ≤ mZ) {D m : Z → ℝ} (hm : v ≠ 0 → m =ᵐ[L] L[D | 𝓧]) {ℓ : Lp ℝ 2 P}
@@ -187,26 +191,6 @@ private theorem sum_smul_ae_eq_mulVec_mul {Ω ι : Type*} [MeasurableSpace Ω] {
   · rw [h₃ hc, hc, mul_zero, mul_zero, div_zero, mul_zero]
   · field_simp
 
-/-- If a function of the second coordinate is almost everywhere strongly measurable for a finite
-measure `L` on `E × W`, with `E` standard Borel, then it is so for the second marginal of `L`. The
-measure with exchanged coordinates is the image of a product measure under a map
-`(x, u) ↦ (x, f x u)` with `f` jointly measurable, and for a product measure the claim is known. -/
-private theorem aestronglyMeasurable_of_comp_snd {E W : Type*} [MeasurableSpace E]
-    [StandardBorelSpace E] [MeasurableSpace W] {L : Measure (E × W)} [IsFiniteMeasure L]
-    {k : W → ℝ} (hk : AEStronglyMeasurable (fun z ↦ k z.2) L) :
-    AEStronglyMeasurable k L.snd := by
-  cases isEmpty_or_nonempty E
-  · simp [L.eq_zero_of_isEmpty]
-  obtain ⟨f, hf, hL⟩ := Probability.exists_measurable_map_prod_volume_eq (L.map Prod.swap)
-  have hf' : Measurable fun p : W × unitInterval ↦ f p.1 p.2 := hf
-  have hL' : ((L.map Prod.swap).fst.prod volume).map (fun p ↦ (f p.1 p.2, p.1)) = L := by
-    have h := congrArg (map Prod.swap) hL
-    rwa [map_map measurable_swap (measurable_fst.prodMk hf'),
-      map_map measurable_swap measurable_swap, Prod.swap_swap_eq, map_id] at h
-  rw [← hL'] at hk
-  rw [← fst_map_swap]
-  exact (hk.comp_measurable (hf'.prodMk measurable_fst)).of_comp_fst (NeZero.ne _)
-
 section Regression
 
 variable {W : Type*} [MeasurableSpace W] {ι : Type*}
@@ -264,14 +248,6 @@ private theorem exists_measurableEquiv {L : Measure (EuclideanSpace ℝ ι × W)
   rw [Function.comp_apply, residualEquiv_apply] at ho
   rw [residualEquiv_apply, ← ho, sub_sub]
 
-/-- The inverse of a multiple of an invertible matrix, also for the multiple `0`. -/
-private theorem inv_inv_smul_of_posDef [DecidableEq ι] (c : ℝ) {Q : Matrix ι ι ℝ} (hQ : Q.PosDef) :
-    (c⁻¹ • Q)⁻¹ = c • Q⁻¹ := by
-  rcases eq_or_ne c 0 with h0 | h0
-  · simp [h0]
-  · simpa [Units.smul_def] using Q.inv_smul' (Units.mk0 _ (inv_ne_zero h0))
-      ((Matrix.isUnit_iff_isUnit_det Q).1 hQ.isUnit)
-
 variable [DecidableEq ι] {L : Measure (EuclideanSpace ℝ ι × W)} [IsFiniteMeasure L]
   {β : EuclideanSpace ℝ ι} {g : W → ℝ} {σsq : ℝ≥0} {P : Measure (EuclideanSpace ℝ ι × W × ℝ)}
   {mD : W → EuclideanSpace ℝ ι} {ℓ : ι → Lp ℝ 2 P} {N : Set (Lp ℝ 2 P)}
@@ -284,8 +260,10 @@ square-integrable `k(X) ε / σ²`. With `V = D - E[D | X]` and `Q = E[V Vᵀ]`:
 
 * the efficient score is `V ε / σ²`;
 * the efficient information matrix is `σ⁻² Q`;
-* if `Q` is positive definite, the inverse of the efficient information matrix is `σ² Q⁻¹`, and the
-  efficient influence function is `Q⁻¹ V ε`.
+* multiplying the efficient score by the inverse information matrix `σ² Q⁻¹` gives `Q⁻¹ V ε`,
+  the efficient influence function when `Q` is positive definite and `σ² > 0`.
+
+For singular `Q` both matrix inverses are zero by convention.
 
 The functions `a` and `k` need not be measurable. In the degenerate case `σ² = 0` the scores and
 their information matrix are `0`, by the convention `x / 0 = 0`. -/
@@ -305,9 +283,9 @@ theorem efficientScore_partiallyLinear (hg : AEMeasurable (fun z ↦ g z.2) L)
     let Q : Matrix ι ι ℝ := Matrix.of fun i j ↦ ∫ o, V o i * V o j ∂P
     (∀ j, efficientScore P N (ℓ j) =ᵐ[P] fun o ↦ V o j * ε o / σsq) ∧
       efficientInformationMatrix P N ℓ = (σsq : ℝ)⁻¹ • Q ∧
-      (Q.PosDef → (efficientInformationMatrix P N ℓ)⁻¹ = (σsq : ℝ) • Q⁻¹ ∧
-        ∀ j, (∑ l, (efficientInformationMatrix P N ℓ)⁻¹ j l • efficientScore P N (ℓ l) : Lp ℝ 2 P)
-          =ᵐ[P] fun o ↦ Q⁻¹.mulVec (fun i ↦ V o i) j * ε o) := by
+      (efficientInformationMatrix P N ℓ)⁻¹ = (σsq : ℝ) • Q⁻¹ ∧
+      ∀ j, (∑ l, (efficientInformationMatrix P N ℓ)⁻¹ j l • efficientScore P N (ℓ l) : Lp ℝ 2 P)
+        =ᵐ[P] fun o ↦ Q⁻¹.mulVec (fun i ↦ V o i) j * ε o := by
   intro ε V Q
   obtain ⟨π, hπ, hπ₁, hπ₂⟩ := exists_measurableEquiv (β := β) hg σsq
   rw [← hP] at hπ hπ₂
@@ -326,8 +304,10 @@ theorem efficientScore_partiallyLinear (hg : AEMeasurable (fun z ↦ g z.2) L)
     · rcases hN u hu with ⟨a, ha⟩ | ⟨k, hk⟩ | hε
       · exact .inl ⟨a, by simpa only [hπ₁] using ha⟩
       · refine .inr (.inl ⟨fun z ↦ k z.2, fun hkm ↦ ?_, ?_⟩)
-        · exact (aestronglyMeasurable_of_comp_snd hkm).comp_ae_measurable'
-            measurable_snd.aemeasurable
+        · have hk' : AEStronglyMeasurable k L.snd := by
+            rw [← fst_map_swap, ← aestronglyMeasurable_comp_fst_iff]
+            exact MeasurableEquiv.prodComm.measurableEmbedding.aestronglyMeasurable_map_iff.2 hkm
+          exact hk'.comp_ae_measurable' measurable_snd.aemeasurable
         · filter_upwards [hk, hπ₂] with o h₁ h₂
           rw [h₁, h₂, hπ₁, mul_div_assoc]
       · refine .inr (.inr ?_)
@@ -345,9 +325,9 @@ theorem efficientScore_partiallyLinear (hg : AEMeasurable (fun z ↦ g z.2) L)
   have hε : ∀ᵐ o ∂P, (σsq : ℝ) = 0 → ε o = 0 := by
     filter_upwards [hπ₂, ae_snd_eq_zero hπ] with o h₁ h₂ h0
     rw [← h₂ h0, h₁]
-  refine ⟨hscore, hQ, fun hQpos ↦ ?_⟩
+  refine ⟨hscore, hQ, ?_⟩
   have hinv : (efficientInformationMatrix P N ℓ)⁻¹ = (σsq : ℝ) • Q⁻¹ := by
-    rw [hQ, inv_inv_smul_of_posDef _ hQpos]
+    rw [hQ, Matrix.nonsing_inv_smul, inv_inv]
   exact ⟨hinv, hinv ▸ sum_smul_ae_eq_mulVec_mul Q⁻¹ hscore hε⟩
 
 end Regression
