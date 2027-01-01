@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.MapDerivedTensor.CoverCup
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Cover.Derived
-public import TauCeti.AlgebraicGeometry.Sites.Etale.Derived.Exchange
+public import TauCeti.AlgebraicGeometry.Sites.Etale.Cover.Monoidal
+public import TauCeti.AlgebraicGeometry.Sites.Etale.Derived.Cohomology
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Derived.Tensor
 
 /-!
@@ -22,7 +23,8 @@ morphisms `Λ_X ⟶ M⟦n⟧`, where `Λ_X` is the constant sheaf in degree `0`.
 
 and proves that it is natural in `M` and `N`, graded commutative, associative and unital.
 
-For a morphism of schemes `f : X ⟶ Y`, the pullback `f^* : Hⁿ(Y, M) → Hⁿ(X, f⁻¹ M)` preserves cup
+For a morphism of schemes `f : X ⟶ Y`, the pullback `f^* : Hⁿ(Y, M) → Hⁿ(X, f⁻¹ M)` of
+`AlgebraicGeometry.Scheme.Hom.smallEtaleDerivedCohomologyPullback` preserves the unit class and cup
 products, `f^* (x ∪ y) = f^* x ∪ f^* y`, through the isomorphism
 `f⁻¹ M ⊗ᴸ f⁻¹ N ≅ f⁻¹ (M ⊗ᴸ N)` of `AlgebraicGeometry.Scheme.Hom.derivedPullbackTensorIso`.
 
@@ -38,11 +40,11 @@ products: `a^♮ (x ∪ y) = a^♮ x ∪ a^♮ y`. There is no finiteness or bou
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.Scheme.smallEtaleDerivedCup`: the cup product on `H^*(X, –)`.
-* `AlgebraicGeometry.Scheme.Hom.smallEtaleDerivedCohomologyPullback`: the pullback `f^*`.
-* `AlgebraicGeometry.Scheme.Hom.smallEtaleDerivedCohomologyPullback_cup`:
+* `AlgebraicGeometry.Scheme.Hom.smallEtaleDerivedCohomologyPullback_unit`: `f^* 1 = 1`.
+* `AlgebraicGeometry.Scheme.Hom.smallEtaleDerivedCohomologyPullback_smallEtaleDerivedCup`:
   `f^* (x ∪ y) = f^* x ∪ f^* y`.
 * `AlgebraicGeometry.Scheme.Hom.smallEtaleDerivedCoverCup`: the cup product on `H^*(Y, p⁻¹ –)`.
-* `AlgebraicGeometry.Scheme.Hom.smallEtaleDerivedCoverAction_coverCup`:
+* `AlgebraicGeometry.Scheme.Hom.smallEtaleDerivedCoverAction_smallEtaleDerivedCoverCup`:
   `a^♮ (x ∪ y) = a^♮ x ∪ a^♮ y`.
 
 ## References
@@ -129,19 +131,19 @@ theorem smallEtaleDerivedCup_assoc {P : D[X, Λ]} {k ij jk : ℤ}
 
 /-- **The unit class is a left unit**: `1 ∪ y = y`, through `𝟙 ⊗ᴸ N ≅ N`, where `1` is the class of
 degree `0` of the identification of the constant sheaf `Λ` with the unit. -/
-theorem smallEtaleDerivedCup_mk₀_left (y : ShiftedHom constΛ[Λ, X] N j) :
+theorem smallEtaleDerivedCup_unit_left (y : ShiftedHom constΛ[Λ, X] N j) :
     smallEtaleDerivedCup Λ _ N (zero_add j) (ShiftedHom.mk₀ (0 : ℤ) rfl ((singleFunctor _ 0).map
         (Sheaf.tensorUnitIsoConstantSheaf _ (ModuleCat.{u} Λ)).inv)) y ≫
       ((derivedTensorLeftUnitor _).hom.app N)⟦j⟧' = y :=
-  derivedCupOfUnitIso_mk₀_left Λ _ y
+  derivedCupOfUnitIso_unit_left Λ _ y
 
 /-- **The unit class is a right unit**: `x ∪ 1 = x`, through `M ⊗ᴸ 𝟙 ≅ M`, where `1` is the class of
 degree `0` of the identification of the constant sheaf `Λ` with the unit. -/
-theorem smallEtaleDerivedCup_mk₀_right (x : ShiftedHom constΛ[Λ, X] M i) :
+theorem smallEtaleDerivedCup_unit_right (x : ShiftedHom constΛ[Λ, X] M i) :
     smallEtaleDerivedCup Λ M _ (add_zero i) x (ShiftedHom.mk₀ (0 : ℤ) rfl ((singleFunctor _ 0).map
         (Sheaf.tensorUnitIsoConstantSheaf _ (ModuleCat.{u} Λ)).inv)) ≫
       ((derivedTensorRightUnitor _).hom.app M)⟦i⟧' = x :=
-  derivedCupOfUnitIso_mk₀_right Λ _ x
+  derivedCupOfUnitIso_unit_right Λ _ x
 
 end TauCeti.AlgebraicGeometry.Scheme
 
@@ -155,63 +157,41 @@ section Pullback
 
 variable (f : X ⟶ Y)
 
-/-- **The pullback on derived étale cohomology**, `f^* : Hⁿ(Y, M) → Hⁿ(X, f⁻¹ M)`, as a `Λ`-linear
-map: the pullback of shifted morphisms along the exact functor `f⁻¹`, with `Λ_X` identified with
-`f⁻¹ Λ_Y` by `smallEtalePullbackConstantSheafIso`. -/
-def smallEtaleDerivedCohomologyPullback (M : D[Y, Λ]) (n : ℤ) :
-    ShiftedHom constΛ[Λ, Y] M n →ₗ[Λ]
-      ShiftedHom constΛ[Λ, X] ((f.smallEtaleDerivedPullback Λ).obj M) n where
-  toAddHom := ((f.smallEtalePullback (ModuleCat.{u} Λ)).mapShiftedHomSingle
-    (f.smallEtalePullbackConstantSheafIso (ModuleCat.{u} Λ) (ModuleCat.of Λ Λ)).inv M n).toAddHom
-  map_smul' := Functor.mapShiftedHomSingle_smul _ _ M
-
-/-- The pullback on derived étale cohomology is the general pullback
-`CategoryTheory.Functor.mapShiftedHomSingle`. -/
-lemma smallEtaleDerivedCohomologyPullback_apply {M : D[Y, Λ]} {n : ℤ}
-    (x : ShiftedHom constΛ[Λ, Y] M n) :
-    f.smallEtaleDerivedCohomologyPullback Λ M n x =
-      (f.smallEtalePullback (ModuleCat.{u} Λ)).mapShiftedHomSingle
-        (f.smallEtalePullbackConstantSheafIso (ModuleCat.{u} Λ) (ModuleCat.of Λ Λ)).inv M n x :=
-  (rfl)
-
-/-- **Naturality in the coefficient complex.** The pullback commutes with composition by any shifted
-morphism `g : M ⟶ M'⟦m⟧` of `D(Y, Λ)` and its inverse image. -/
-theorem smallEtaleDerivedCohomologyPullback_naturality {M M' : D[Y, Λ]} {n m n' : ℤ}
-    (x : ShiftedHom constΛ[Λ, Y] M n) (g : ShiftedHom M M' m) (h : m + n = n') :
-    f.smallEtaleDerivedCohomologyPullback Λ M' n' (x.comp g h) =
-      (f.smallEtaleDerivedCohomologyPullback Λ M n x).comp
-        (g.map (f.smallEtaleDerivedPullback Λ)) h :=
-  Functor.mapShiftedHomSingle_naturality _ _ x g h
+/-- **Pullback preserves the unit class**: `f^* 1 = 1`. Here `1` on `Y` is the class of degree `0`
+of the identification of the constant sheaf `Λ` with the unit, and `1` on `X` is the corresponding
+class followed by the isomorphism `𝟙 ≅ f⁻¹ 𝟙`. -/
+theorem smallEtaleDerivedCohomologyPullback_unit :
+    f.smallEtaleDerivedCohomologyPullback Λ _ 0 (ShiftedHom.mk₀ (0 : ℤ) rfl
+        ((singleFunctor _ 0).map (Sheaf.tensorUnitIsoConstantSheaf _ (ModuleCat.{u} Λ)).inv)) =
+      ShiftedHom.mk₀ (0 : ℤ) rfl
+        ((singleFunctor _ 0).map (Sheaf.tensorUnitIsoConstantSheaf _ (ModuleCat.{u} Λ)).inv ≫
+          (f.smallEtalePullback (ModuleCat.{u} Λ)).mapDerivedUnitIso.hom) := by
+  rw [smallEtaleDerivedCohomologyPullback_apply]
+  -- The unit `𝟙_ (ModuleCat Λ)` is by definition `ModuleCat.of Λ Λ`.
+  exact Functor.mapShiftedHomSingle_unit _ _ _ _
+    (f.tensorUnitIsoConstantSheaf_hom_comp_smallEtalePullbackConstantSheafIso_inv Λ)
 
 /-- **Pullback preserves cup products**: `f^* (x ∪ y) = f^* x ∪ f^* y`, through the isomorphism
 `f⁻¹ M ⊗ᴸ f⁻¹ N ≅ f⁻¹ (M ⊗ᴸ N)`. -/
-theorem smallEtaleDerivedCohomologyPullback_cup {M N : D[Y, Λ]} {i j n : ℤ} (h : i + j = n)
+theorem smallEtaleDerivedCohomologyPullback_smallEtaleDerivedCup {M N : D[Y, Λ]} {i j n : ℤ}
+    (h : i + j = n)
     (x : ShiftedHom constΛ[Λ, Y] M i) (y : ShiftedHom constΛ[Λ, Y] N j) :
     f.smallEtaleDerivedCohomologyPullback Λ _ n (smallEtaleDerivedCup Λ M N h x y) =
       smallEtaleDerivedCup Λ _ _ h (f.smallEtaleDerivedCohomologyPullback Λ M i x)
           (f.smallEtaleDerivedCohomologyPullback Λ N j y) ≫
         (((f.derivedPullbackTensorIso Λ).hom.app M).app N)⟦n⟧' := by
-  rw [derivedPullbackTensorIso_hom]
-  exact (Functor.mapShiftedHomSingle_derivedCupOfUnitIso _ Λ _ _ _
-    (f.tensorUnitIsoConstantSheaf_hom_comp_pullbackConstantSheafIso_inv Λ) h x y).trans
-      (Functor.derivedCoverCup_apply _ Λ _ h _ _)
+  simp only [smallEtaleDerivedCohomologyPullback_apply, smallEtaleDerivedCup_eq_derivedCupOfUnitIso,
+    derivedPullbackTensorIso_hom]
+  rw [← Functor.derivedCoverCup_apply]
+  -- The unit `𝟙_ (ModuleCat Λ)` is by definition `ModuleCat.of Λ Λ`.
+  exact Functor.mapShiftedHomSingle_derivedCupOfUnitIso _ Λ _ _ _
+    (f.tensorUnitIsoConstantSheaf_hom_comp_smallEtalePullbackConstantSheafIso_inv Λ) h x y
 
 end Pullback
 
 section Cover
 
 variable (p : Y ⟶ X)
-
-/-- The identification `p⁻¹ ⋙ a⁻¹ ≅ p⁻¹` of inverse images of étale sheaves of `Λ`-modules, for an
-endomorphism `a` of `Y` over `X`, is monoidal. -/
-instance isMonoidal_smallEtalePullbackOverIso_hom (a : Y ⟶ Y) (ha : a ≫ p = p) :
-    NatTrans.IsMonoidal (p.smallEtalePullbackOverIso a ha (ModuleCat.{u} Λ)).hom := by
-  have : NatTrans.IsMonoidal (p.smallEtalePullbackOverIso a ha (ModuleCat.{u} Λ)).symm.hom := by
-    rw [smallEtalePullbackOverIso_eq_sheafPullbackComp']
-    exact .of_oplax _ (Functor.sheafPullbackComp'_inv_app_tensorUnit_comp_η _ _ _ _ _)
-      (Functor.sheafPullbackComp'_inv_app_tensor_comp_δ _ _ _ _ _)
-  exact inferInstanceAs (NatTrans.IsMonoidal
-    (p.smallEtalePullbackOverIso a ha (ModuleCat.{u} Λ)).symm.inv)
 
 variable (M N : D[X, Λ]) {i j n : ℤ}
 
@@ -228,6 +208,14 @@ def smallEtaleDerivedCoverCup (h : i + j = n) :
   (p.smallEtalePullback (ModuleCat.{u} Λ)).derivedCoverCup Λ
     (Sheaf.tensorUnitIsoConstantSheaf (smallEtaleTopology Y) (ModuleCat.{u} Λ)) M N h
 
+/-- The cup product on the derived étale cohomology of a cover is the general cup product
+`CategoryTheory.Functor.derivedCoverCup` for the exact functor `p⁻¹` and the constant sheaf `Λ`. -/
+lemma smallEtaleDerivedCoverCup_eq_derivedCoverCup (h : i + j = n) :
+    p.smallEtaleDerivedCoverCup Λ M N h =
+      (p.smallEtalePullback (ModuleCat.{u} Λ)).derivedCoverCup Λ
+        (Sheaf.tensorUnitIsoConstantSheaf (smallEtaleTopology Y) (ModuleCat.{u} Λ)) M N h :=
+  (rfl)
+
 variable {M N}
 
 /-- The cup product on the cohomology of a cover is the cup product of `Y` followed by the
@@ -238,8 +226,8 @@ lemma smallEtaleDerivedCoverCup_apply (h : i + j = n)
     p.smallEtaleDerivedCoverCup Λ M N h x y =
       smallEtaleDerivedCup Λ _ _ h x y ≫
         (((p.derivedPullbackTensorIso Λ).hom.app M).app N)⟦n⟧' := by
-  rw [derivedPullbackTensorIso_hom]
-  exact Functor.derivedCoverCup_apply _ Λ _ h x y
+  rw [smallEtaleDerivedCoverCup_eq_derivedCoverCup, Functor.derivedCoverCup_apply,
+    smallEtaleDerivedCup_eq_derivedCupOfUnitIso, derivedPullbackTensorIso_hom]
 
 /-- **Naturality in the coefficients**, for morphisms `f : M ⟶ M'` and `g : N ⟶ N'` of `D(X, Λ)`:
 `f_* x ∪ g_* y = (f ⊗ᴸ g)_* (x ∪ y)`. -/
@@ -250,40 +238,70 @@ theorem smallEtaleDerivedCoverCup_naturality {M' N' : D[X, Λ]} (h : i + j = n)
     p.smallEtaleDerivedCoverCup Λ M' N' h (x ≫ ((p.smallEtaleDerivedPullback Λ).map f)⟦i⟧')
         (y ≫ ((p.smallEtaleDerivedPullback Λ).map g)⟦j⟧') =
       p.smallEtaleDerivedCoverCup Λ M N h x y ≫ ((p.smallEtaleDerivedPullback Λ).map
-        (((derivedTensor _).map f).app N ≫ ((derivedTensor _).obj M').map g))⟦n⟧' :=
-  Functor.derivedCoverCup_naturality _ Λ _ h x y f g
+        (((derivedTensor _).map f).app N ≫ ((derivedTensor _).obj M').map g))⟦n⟧' := by
+  simp only [smallEtaleDerivedCoverCup_eq_derivedCoverCup]
+  exact Functor.derivedCoverCup_naturality _ Λ _ h x y f g
+
+/-- **The unit class is a left unit**: `1 ∪ y = y`, through `𝟙 ⊗ᴸ N ≅ N`, where `1` is the class of
+degree `0` given by the identifications `Λ_Y ≅ 𝟙 ≅ p⁻¹ 𝟙`. It is the pullback of the unit class of
+`X` (`smallEtaleDerivedCohomologyPullback_unit`). -/
+theorem smallEtaleDerivedCoverCup_unit_left
+    (y : ShiftedHom constΛ[Λ, Y] ((p.smallEtaleDerivedPullback Λ).obj N) j) :
+    p.smallEtaleDerivedCoverCup Λ _ N (zero_add j) (ShiftedHom.mk₀ (0 : ℤ) rfl
+        ((singleFunctor _ 0).map (Sheaf.tensorUnitIsoConstantSheaf _ (ModuleCat.{u} Λ)).inv ≫
+          (p.smallEtalePullback (ModuleCat.{u} Λ)).mapDerivedUnitIso.hom)) y ≫
+      ((p.smallEtaleDerivedPullback Λ).map ((derivedTensorLeftUnitor _).hom.app N))⟦j⟧' = y := by
+  rw [smallEtaleDerivedCoverCup_eq_derivedCoverCup]
+  exact Functor.derivedCoverCup_unit_left _ Λ _ y
+
+/-- **The unit class is a right unit**: `x ∪ 1 = x`, through `M ⊗ᴸ 𝟙 ≅ M`, where `1` is the class of
+degree `0` given by the identifications `Λ_Y ≅ 𝟙 ≅ p⁻¹ 𝟙`. -/
+theorem smallEtaleDerivedCoverCup_unit_right
+    (x : ShiftedHom constΛ[Λ, Y] ((p.smallEtaleDerivedPullback Λ).obj M) i) :
+    p.smallEtaleDerivedCoverCup Λ M _ (add_zero i) x (ShiftedHom.mk₀ (0 : ℤ) rfl
+        ((singleFunctor _ 0).map (Sheaf.tensorUnitIsoConstantSheaf _ (ModuleCat.{u} Λ)).inv ≫
+          (p.smallEtalePullback (ModuleCat.{u} Λ)).mapDerivedUnitIso.hom)) ≫
+      ((p.smallEtaleDerivedPullback Λ).map ((derivedTensorRightUnitor _).hom.app M))⟦i⟧' = x := by
+  rw [smallEtaleDerivedCoverCup_eq_derivedCoverCup]
+  exact Functor.derivedCoverCup_unit_right _ Λ _ x
 
 /-- **Pullback to a cover preserves cup products**: `p^* (x ∪ y) = p^* x ∪ p^* y`, for the cup
 product with values in `H^*(Y, p⁻¹ (M ⊗ᴸ N))`. -/
-theorem smallEtaleDerivedCohomologyPullback_cup_eq_coverCup (h : i + j = n)
+theorem smallEtaleDerivedCohomologyPullback_smallEtaleDerivedCup_eq_smallEtaleDerivedCoverCup
+    (h : i + j = n)
     (x : ShiftedHom constΛ[Λ, X] M i) (y : ShiftedHom constΛ[Λ, X] N j) :
     p.smallEtaleDerivedCohomologyPullback Λ _ n (smallEtaleDerivedCup Λ M N h x y) =
       p.smallEtaleDerivedCoverCup Λ M N h (p.smallEtaleDerivedCohomologyPullback Λ M i x)
         (p.smallEtaleDerivedCohomologyPullback Λ N j y) := by
-  rw [smallEtaleDerivedCoverCup_apply, smallEtaleDerivedCohomologyPullback_cup]
+  rw [smallEtaleDerivedCoverCup_apply, smallEtaleDerivedCohomologyPullback_smallEtaleDerivedCup]
 
 /-- **Endomorphisms of a cover preserve cup products.** For an endomorphism `a` of `Y` over `X`, the
 action `a^♮` on `H^*(Y, p⁻¹ –)` satisfies `a^♮ (x ∪ y) = a^♮ x ∪ a^♮ y`. -/
-theorem smallEtaleDerivedCoverAction_coverCup (a : Y ⟶ Y) (ha : a ≫ p = p) (h : i + j = n)
+theorem smallEtaleDerivedCoverAction_smallEtaleDerivedCoverCup (a : Y ⟶ Y) (ha : a ≫ p = p)
+    (h : i + j = n)
     (x : ShiftedHom constΛ[Λ, Y] ((p.smallEtaleDerivedPullback Λ).obj M) i)
     (y : ShiftedHom constΛ[Λ, Y] ((p.smallEtaleDerivedPullback Λ).obj N) j) :
     p.smallEtaleDerivedCoverAction Λ a ha _ n (p.smallEtaleDerivedCoverCup Λ M N h x y) =
       p.smallEtaleDerivedCoverCup Λ M N h (p.smallEtaleDerivedCoverAction Λ a ha M i x)
         (p.smallEtaleDerivedCoverAction Λ a ha N j y) := by
-  simp only [smallEtaleDerivedCoverAction_eq_derivedCoverAction]
+  simp only [smallEtaleDerivedCoverAction_eq_derivedCoverAction,
+    smallEtaleDerivedCoverCup_eq_derivedCoverCup]
+  -- The unit `𝟙_ (ModuleCat Λ)` is by definition `ModuleCat.of Λ Λ`.
   exact Functor.derivedCoverAction_derivedCoverCup _ Λ _
     (Sheaf.tensorUnitIsoConstantSheaf (smallEtaleTopology X) (ModuleCat.{u} Λ))
     (p.smallEtalePullbackConstantSheafIso (ModuleCat.{u} Λ) (ModuleCat.of Λ Λ)).symm
-    (p.tensorUnitIsoConstantSheaf_hom_comp_pullbackConstantSheafIso_inv Λ) _ _ h x y
+    (p.tensorUnitIsoConstantSheaf_hom_comp_smallEtalePullbackConstantSheafIso_inv Λ) _ _ h x y
 
 /-- The automorphisms of `Y` over `X` act on `H^*(Y, p⁻¹ –)` compatibly with cup products. -/
-theorem smallEtaleDerivedCoverActionHom_coverCup (g : (Aut (Over.mk p))ᵐᵒᵖ) (h : i + j = n)
+theorem smallEtaleDerivedCoverActionHom_smallEtaleDerivedCoverCup (g : (Aut (Over.mk p))ᵐᵒᵖ)
+    (h : i + j = n)
     (x : ShiftedHom constΛ[Λ, Y] ((p.smallEtaleDerivedPullback Λ).obj M) i)
     (y : ShiftedHom constΛ[Λ, Y] ((p.smallEtaleDerivedPullback Λ).obj N) j) :
     p.smallEtaleDerivedCoverActionHom Λ _ n g (p.smallEtaleDerivedCoverCup Λ M N h x y) =
       p.smallEtaleDerivedCoverCup Λ M N h (p.smallEtaleDerivedCoverActionHom Λ M i g x)
         (p.smallEtaleDerivedCoverActionHom Λ N j g y) := by
-  simp only [smallEtaleDerivedCoverActionHom_apply, smallEtaleDerivedCoverAction_coverCup]
+  simp only [smallEtaleDerivedCoverActionHom_apply,
+    smallEtaleDerivedCoverAction_smallEtaleDerivedCoverCup]
 
 end Cover
 

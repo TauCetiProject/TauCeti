@@ -48,9 +48,7 @@ theorem derivedPullbackTensorIso_comp {Z : Scheme.{u}}
         ((derivedTensor _).obj _).map ((f.smallEtaleDerivedPullbackComp g).inv.app N) ≫
           (((f ≫ g).derivedPullbackTensorIso Λ).hom.app M).app N := by
   simp only [derivedPullbackTensorIso_hom, smallEtaleDerivedPullbackComp_inv]
-  have : NatTrans.IsMonoidal (f.smallEtalePullbackComp g (ModuleCat.{u} Λ)).symm.hom :=
-    inferInstanceAs (NatTrans.IsMonoidal (f.smallEtalePullbackComp g (ModuleCat.{u} Λ)).inv)
   exact Functor.mapDerivedTensorComparison_comp _ _
-    (f.smallEtalePullbackComp g (ModuleCat.{u} Λ)).symm M N
+    (f.smallEtalePullbackComp g (ModuleCat.{u} Λ)).inv M N
 
 end AlgebraicGeometry.Scheme.Hom

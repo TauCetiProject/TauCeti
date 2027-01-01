@@ -19,8 +19,10 @@ For a field `k` and `Ω = k^sep`, the same holds for the action of the absolute 
 
 ## Main declarations
 
-* `TauCeti.smallEtaleDerivedGaloisAction_coverCup`: compatibility with cup products.
-* `TauCeti.smallEtaleDerivedAbsoluteGaloisAction_coverCup`: the case of the absolute Galois group.
+* `TauCeti.smallEtaleDerivedGaloisAction_smallEtaleDerivedCoverCup`: compatibility with cup
+  products.
+* `TauCeti.smallEtaleDerivedAbsoluteGaloisAction_smallEtaleDerivedCoverCup`: the case of the
+  absolute Galois group.
 -/
 
 public section
@@ -42,7 +44,7 @@ variable (R Ω : Type u) [CommRing R] [CommRing Ω] [Algebra R Ω]
 
 /-- **The Galois action preserves cup products**: `σ (x ∪ y) = σ x ∪ σ y` for an `R`-algebra
 automorphism `σ` of `Ω`. -/
-theorem smallEtaleDerivedGaloisAction_coverCup (σ : Ω ≃ₐ[R] Ω) (h : i + j = n)
+theorem smallEtaleDerivedGaloisAction_smallEtaleDerivedCoverCup (σ : Ω ≃ₐ[R] Ω) (h : i + j = n)
     (x : ShiftedHom ((singleFunctor _ 0).obj
       ((constantSheaf (genericFiber R Ω toBase).left.smallEtaleTopology (ModuleCat.{u} Λ)).obj
         (ModuleCat.of Λ Λ)))
@@ -56,7 +58,8 @@ theorem smallEtaleDerivedGaloisAction_coverCup (σ : Ω ≃ₐ[R] Ω) (h : i + j
       (genericFiberι R Ω toBase).smallEtaleDerivedCoverCup Λ M N h
         (smallEtaleDerivedGaloisAction R Ω toBase Λ M i σ x)
         (smallEtaleDerivedGaloisAction R Ω toBase Λ N j σ y) := by
-  simp only [smallEtaleDerivedGaloisAction_apply, Scheme.Hom.smallEtaleDerivedCoverAction_coverCup]
+  simp only [smallEtaleDerivedGaloisAction_apply,
+    Scheme.Hom.smallEtaleDerivedCoverAction_smallEtaleDerivedCoverCup]
 
 end General
 
@@ -70,8 +73,8 @@ variable (k : Type u) [Field k] {X : Scheme.{u}} (toBase : X ⟶ Spec (.of k)) (
 
 /-- **The action of the absolute Galois group preserves cup products**: `σ (x ∪ y) = σ x ∪ σ y` on
 `H^*(X_{k^sep}, pr⁻¹ –)`. -/
-theorem smallEtaleDerivedAbsoluteGaloisAction_coverCup (σ : Field.absoluteGaloisGroup k)
-    (h : i + j = n)
+theorem smallEtaleDerivedAbsoluteGaloisAction_smallEtaleDerivedCoverCup
+    (σ : Field.absoluteGaloisGroup k) (h : i + j = n)
     (x : ShiftedHom ((singleFunctor _ 0).obj
       ((constantSheaf (genericFiber k (SeparableClosure k) toBase).left.smallEtaleTopology
         (ModuleCat.{u} Λ)).obj (ModuleCat.of Λ Λ)))
@@ -85,7 +88,8 @@ theorem smallEtaleDerivedAbsoluteGaloisAction_coverCup (σ : Field.absoluteGaloi
       (genericFiberι k (SeparableClosure k) toBase).smallEtaleDerivedCoverCup Λ M N h
         (smallEtaleDerivedAbsoluteGaloisAction k toBase Λ M i σ x)
         (smallEtaleDerivedAbsoluteGaloisAction k toBase Λ N j σ y) := by
-  simp only [smallEtaleDerivedAbsoluteGaloisAction_apply, smallEtaleDerivedGaloisAction_coverCup]
+  simp only [smallEtaleDerivedAbsoluteGaloisAction_apply,
+    smallEtaleDerivedGaloisAction_smallEtaleDerivedCoverCup]
 
 end AbsoluteGaloisGroup
 

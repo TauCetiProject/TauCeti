@@ -42,8 +42,9 @@ The monoidal structures are compatible with the identifications of inverse image
   inverse image of a flat étale sheaf of `Λ`-modules is flat.
 * `AlgebraicGeometry.Scheme.Hom.isMonoidal_smallEtalePullbackComp_hom`: the composition isomorphism
   `(f ≫ g)^* ≅ g^* ⋙ f^*` is monoidal.
-* `AlgebraicGeometry.Scheme.Hom.tensorUnitIsoConstantSheaf_hom_comp_pullbackConstantSheafIso_inv`:
-  the unit comparison of `f^*` is the comparison of constant sheaves.
+* `tensorUnitIsoConstantSheaf_hom_comp_smallEtalePullbackConstantSheafIso_inv`, in the namespace
+  `AlgebraicGeometry.Scheme.Hom`: the unit comparison of `f^*` is the comparison of constant
+  sheaves.
 -/
 
 public section
@@ -99,7 +100,7 @@ instance isMonoidal_smallEtalePullbackComp_hom {Z : Scheme.{u}} (g : Y ⟶ Z) :
 identifications `𝟙_ ≅ Λ_X` and `𝟙_ ≅ Λ_Y` of the units with constant sheaves, the unit comparison
 `𝟙_ ⟶ f^* 𝟙_` is the identification `Λ_X ≅ f^* Λ_Y` of `smallEtalePullbackConstantSheafIso`. -/
 @[reassoc]
-lemma tensorUnitIsoConstantSheaf_hom_comp_pullbackConstantSheafIso_inv :
+lemma tensorUnitIsoConstantSheaf_hom_comp_smallEtalePullbackConstantSheafIso_inv :
     (Sheaf.tensorUnitIsoConstantSheaf (smallEtaleTopology X) (ModuleCat.{u} Λ)).hom ≫
         (f.smallEtalePullbackConstantSheafIso (ModuleCat.{u} Λ) (𝟙_ _)).inv =
       Functor.LaxMonoidal.ε (f.smallEtalePullback (ModuleCat.{u} Λ)) ≫

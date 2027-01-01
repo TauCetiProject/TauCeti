@@ -26,7 +26,7 @@ the hypercohomology `Hⁱ(M)` is the group `Hom(Λ, M⟦i⟧)`. This file transp
   product `CategoryTheory.ShiftedHom.derivedCup`.
 * `TauCeti.derivedCupOfUnitIso_naturality`, `TauCeti.derivedCupOfUnitIso_comm`,
   `TauCeti.derivedCupOfUnitIso_assoc`: naturality, graded commutativity and associativity.
-* `TauCeti.derivedCupOfUnitIso_mk₀_left`, `TauCeti.derivedCupOfUnitIso_mk₀_right`: the unit laws.
+* `TauCeti.derivedCupOfUnitIso_unit_left`, `TauCeti.derivedCupOfUnitIso_unit_right`: the unit laws.
 -/
 
 public section
@@ -41,6 +41,14 @@ attribute [local instance] GradedObject.hasTensor₄ObjExt_of_hasGoodTensorTenso
 universe w
 
 namespace TauCeti
+
+/-- Restricted along `u : 𝟙 ≅ V`, the unit class given by `u⁻¹` is the identity of `𝟙`. -/
+private lemma singleFunctor_map_hom_comp_mk₀_map_inv {C : Type*} [Category* C] [Abelian C]
+    [MonoidalCategory C] [HasDerivedCategory.{w} C] {V : C} (u : 𝟙_ C ≅ V) :
+    (singleFunctor C 0).map u.hom ≫ ShiftedHom.mk₀ (0 : ℤ) rfl ((singleFunctor C 0).map u.inv) =
+      ShiftedHom.mk₀ (0 : ℤ) rfl (𝟙 ((singleFunctor C 0).obj (𝟙_ C))) := by
+  rw [ShiftedHom.mk₀, ← Functor.map_comp_assoc]
+  simp [ShiftedHom.mk₀]
 
 variable {C : Type*} [Category* C] [Abelian C] [MonoidalCategory C] [MonoidalPreadditive C]
   [∀ X Y : GradedObject ℤ C, GradedObject.HasTensor X Y]
@@ -132,32 +140,22 @@ theorem derivedCupOfUnitIso_assoc {P : DerivedCategory C} {k ij jk : ℤ}
 
 /-- **The unit class is a left unit.** The class `1` of degree `0` given by `u⁻¹ : V ≅ 𝟙` satisfies
 `1 ∪ y = y`, through the isomorphism `𝟙 ⊗ᴸ N ≅ N`. -/
-theorem derivedCupOfUnitIso_mk₀_left (y : ShiftedHom ((singleFunctor C 0).obj V) N j) :
+theorem derivedCupOfUnitIso_unit_left (y : ShiftedHom ((singleFunctor C 0).obj V) N j) :
     derivedCupOfUnitIso R u _ N (zero_add j)
         (ShiftedHom.mk₀ (0 : ℤ) rfl ((singleFunctor C 0).map u.inv)) y ≫
       ((derivedTensorLeftUnitor C).hom.app N)⟦j⟧' = y := by
-  have h : (singleFunctor C 0).map u.hom ≫
-      ShiftedHom.mk₀ (0 : ℤ) rfl ((singleFunctor C 0).map u.inv) =
-        ShiftedHom.mk₀ (0 : ℤ) rfl (𝟙 ((singleFunctor C 0).obj (𝟙_ C))) := by
-    rw [ShiftedHom.mk₀, ← Functor.map_comp_assoc]
-    simp [ShiftedHom.mk₀]
-  rw [derivedCupOfUnitIso_apply, h, Category.assoc, ShiftedHom.mk₀_id_derivedCup,
-    ← Functor.map_comp_assoc]
+  rw [derivedCupOfUnitIso_apply, singleFunctor_map_hom_comp_mk₀_map_inv, Category.assoc,
+    ShiftedHom.mk₀_id_derivedCup, ← Functor.map_comp_assoc]
   simp
 
 /-- **The unit class is a right unit.** The class `1` of degree `0` given by `u⁻¹ : V ≅ 𝟙` satisfies
 `x ∪ 1 = x`, through the isomorphism `M ⊗ᴸ 𝟙 ≅ M`. -/
-theorem derivedCupOfUnitIso_mk₀_right (x : ShiftedHom ((singleFunctor C 0).obj V) M i) :
+theorem derivedCupOfUnitIso_unit_right (x : ShiftedHom ((singleFunctor C 0).obj V) M i) :
     derivedCupOfUnitIso R u M _ (add_zero i) x
         (ShiftedHom.mk₀ (0 : ℤ) rfl ((singleFunctor C 0).map u.inv)) ≫
       ((derivedTensorRightUnitor C).hom.app M)⟦i⟧' = x := by
-  have h : (singleFunctor C 0).map u.hom ≫
-      ShiftedHom.mk₀ (0 : ℤ) rfl ((singleFunctor C 0).map u.inv) =
-        ShiftedHom.mk₀ (0 : ℤ) rfl (𝟙 ((singleFunctor C 0).obj (𝟙_ C))) := by
-    rw [ShiftedHom.mk₀, ← Functor.map_comp_assoc]
-    simp [ShiftedHom.mk₀]
-  rw [derivedCupOfUnitIso_apply, h, Category.assoc, ShiftedHom.derivedCup_mk₀_id,
-    ← Functor.map_comp_assoc]
+  rw [derivedCupOfUnitIso_apply, singleFunctor_map_hom_comp_mk₀_map_inv, Category.assoc,
+    ShiftedHom.derivedCup_mk₀_id, ← Functor.map_comp_assoc]
   simp
 
 end TauCeti

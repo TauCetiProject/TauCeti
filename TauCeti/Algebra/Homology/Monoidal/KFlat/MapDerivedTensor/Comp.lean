@@ -12,12 +12,13 @@ public import TauCeti.Algebra.Homology.Monoidal.KFlat.MapDerivedTensor.Monoidal
 # Derived tensor comparisons of a composite functor
 
 Let `F : C ⥤ D` and `G : D ⥤ E` be exact monoidal functors between abelian monoidal categories with
-derived tensor products. Each has a comparison `F X ⊗ᴸ F Y ⟶ F (X ⊗ᴸ Y)` of derived tensor
-products. This file proves that the comparison of `F ⋙ G` is the comparison of `G` followed by the
-image under `G` of the comparison of `F`, and more generally that, for a monoidal isomorphism
-`e : F ⋙ G ≅ H`, the induced isomorphism of derived functors carries this composite to the
-comparison of `H`. For inverse images of sheaves of modules, `e` is the isomorphism
-`f⁻¹ g⁻¹ ≅ (g ∘ f)⁻¹`.
+derived tensor products, which also preserve the coproducts that form total tensor complexes (for
+example left adjoints, such as inverse images of sheaves). Each has a comparison
+`F X ⊗ᴸ F Y ⟶ F (X ⊗ᴸ Y)` of derived tensor products. This file proves that the comparison of
+`F ⋙ G` is the comparison of `G` followed by the image under `G` of the comparison of `F`. More
+generally, let `H` be a third such functor and `e : F ⋙ G ⟶ H` a monoidal natural transformation.
+Then the induced transformation of derived functors carries this composite to the comparison of `H`.
+For inverse images of sheaves of modules, `e` is the isomorphism `f⁻¹ g⁻¹ ≅ (g ∘ f)⁻¹`.
 
 The statement is proved for left derived functors `LF`, `LG` and `LH` of functors which need not be
 exact, with any natural maps of complexes `F K ⊗ F L ⟶ F (K ⊗ L)`, and for a natural transformation
@@ -29,7 +30,7 @@ complexes is needed.
 * `CategoryTheory.Functor.leftDerivedTensorComparison_comp`: the composition law for
   `CategoryTheory.Functor.leftDerivedTensorComparison`.
 * `CategoryTheory.Functor.mapDerivedTensorComparison_comp`: the composition law for exact monoidal
-  functors.
+  functors which preserve the coproducts that form total tensor complexes.
 -/
 
 public section
@@ -99,20 +100,21 @@ variable (LF : DerivedCategory C ⥤ DerivedCategory D) {F : C ⥤ D} [F.Additiv
 
 /-- **Derived tensor comparisons compose.** Let `LF`, `LG` and `LH` be left derived functors of `F`,
 `G` and `H`, computed on K-flat complexes, with maps `χF`, `χG` and `χH` of complexes as in
-`leftDerivedTensorComparison`. If `e : F ⋙ G ⟶ H` on complexes is compatible with these maps, then
-every `τ : LF ⋙ LG ⟶ LH` lying over `e` is compatible with the derived comparisons: the composite
+`leftDerivedTensorComparison`. If `e : F ⋙ G ⟶ H` on complexes is compatible with these maps on
+K-flat complexes, then every `τ : LF ⋙ LG ⟶ LH` lying over `e` on K-flat complexes is compatible
+with the derived comparisons: the composite
 `LG (LF X) ⊗ᴸ LG (LF Y) ⟶ LG (LF X ⊗ᴸ LF Y) ⟶ LG (LF (X ⊗ᴸ Y)) ⟶ LH (X ⊗ᴸ Y)` is `τ ⊗ᴸ τ` followed
 by the comparison of `LH`. -/
 theorem leftDerivedTensorComparison_comp
     (e : F.mapHomologicalComplex (.up ℤ) ⋙ G.mapHomologicalComplex (.up ℤ) ⟶
       H.mapHomologicalComplex (.up ℤ))
-    (he : ∀ K L : CochainComplex C ℤ,
+    (he : ∀ (K L : CochainComplex C ℤ) [K.IsKFlat] [L.IsKFlat],
       (χG.app ((F.mapHomologicalComplex (.up ℤ)).obj K)).app
           ((F.mapHomologicalComplex (.up ℤ)).obj L) ≫
         (G.mapHomologicalComplex (.up ℤ)).map ((χF.app K).app L) ≫ e.app (K ⊗ L) =
       (e.app K ⊗ₘ e.app L) ≫ (χH.app K).app L)
     (τ : LF ⋙ LG ⟶ LH)
-    (hτ : ∀ K : CochainComplex C ℤ, τ.app (DerivedCategory.Q.obj K) ≫ γ.app K =
+    (hτ : ∀ (K : CochainComplex C ℤ) [K.IsKFlat], τ.app (DerivedCategory.Q.obj K) ≫ γ.app K =
       LG.map (α.app K) ≫ β.app ((F.mapHomologicalComplex (.up ℤ)).obj K) ≫
         DerivedCategory.Q.map (e.app K))
     (X Y : DerivedCategory C) :
@@ -178,39 +180,42 @@ variable (F : C ⥤ D) (G : D ⥤ E) {H : C ⥤ E}
   [H.Additive] [H.Monoidal] [PreservesFiniteLimits H] [PreservesFiniteColimits H]
   [∀ n : ℤ, PreservesColimitsOfShape (Discrete {pq : ℤ × ℤ // pq.1 + pq.2 = n}) H]
 
-/-- **The derived tensor comparisons of exact monoidal functors compose.** For a monoidal
-isomorphism `e : F ⋙ G ≅ H`, the induced isomorphism `G (F X) ≅ H X` of derived functors identifies
-the composite `G (F X) ⊗ᴸ G (F Y) ⟶ G (F X ⊗ᴸ F Y) ⟶ G (F (X ⊗ᴸ Y))` of the comparisons of `G` and
-`F` with the comparison of `H`. -/
+/-- **The derived tensor comparisons of exact monoidal functors compose.** Let `F`, `G` and `H` be
+exact monoidal functors, each of which also preserves the coproducts that form total tensor
+complexes. For a monoidal natural transformation `e : F ⋙ G ⟶ H`, the induced transformation
+`G (F X) ⟶ H X` of derived functors carries the composite
+`G (F X) ⊗ᴸ G (F Y) ⟶ G (F X ⊗ᴸ F Y) ⟶ G (F (X ⊗ᴸ Y))` of the comparisons of `G` and `F` to the
+comparison of `H`. -/
 @[reassoc]
-theorem mapDerivedTensorComparison_comp (e : F ⋙ G ≅ H) [NatTrans.IsMonoidal e.hom]
+theorem mapDerivedTensorComparison_comp (e : F ⋙ G ⟶ H) [NatTrans.IsMonoidal e]
     (X Y : DerivedCategory C) :
     ((G.mapDerivedTensorComparison G.mapCochainTensorCurriedIso.hom).app
           (F.mapDerivedCategory.obj X)).app (F.mapDerivedCategory.obj Y) ≫
         G.mapDerivedCategory.map
           (((F.mapDerivedTensorComparison F.mapCochainTensorCurriedIso.hom).app X).app Y) ≫
-        ((mapDerivedCategoryCompIso F G).hom ≫ NatTrans.mapDerivedCategory e.hom).app _ =
+        ((mapDerivedCategoryCompIso F G).hom ≫ NatTrans.mapDerivedCategory e).app _ =
       ((TauCeti.derivedTensor E).map
-          (((mapDerivedCategoryCompIso F G).hom ≫ NatTrans.mapDerivedCategory e.hom).app X)).app _ ≫
+          (((mapDerivedCategoryCompIso F G).hom ≫ NatTrans.mapDerivedCategory e).app X)).app _ ≫
         ((TauCeti.derivedTensor E).obj _).map
-          (((mapDerivedCategoryCompIso F G).hom ≫ NatTrans.mapDerivedCategory e.hom).app Y) ≫
+          (((mapDerivedCategoryCompIso F G).hom ≫ NatTrans.mapDerivedCategory e).app Y) ≫
         ((H.mapDerivedTensorComparison H.mapCochainTensorCurriedIso.hom).app X).app Y := by
   simp only [mapDerivedTensorComparison_eq_leftDerivedTensorComparison]
+  let e' := (mapHomologicalComplexCompIso (Iso.refl (F ⋙ G)) (.up ℤ)).hom ≫
+    NatTrans.mapHomologicalComplex e (.up ℤ)
+  have : NatTrans.IsMonoidal (Iso.refl (F ⋙ G)).hom := inferInstanceAs (NatTrans.IsMonoidal (𝟙 _))
   refine leftDerivedTensorComparison_comp F.mapDerivedCategory F.mapDerivedCategoryFactors.hom
     F.mapCochainTensorCurriedIso.hom (fun _ _ ↦ inferInstance) G.mapDerivedCategory
     G.mapDerivedCategoryFactors.hom G.mapCochainTensorCurriedIso.hom (fun _ _ ↦ inferInstance)
     H.mapDerivedCategory H.mapDerivedCategoryFactors.hom H.mapCochainTensorCurriedIso.hom
-    (fun _ _ ↦ inferInstance) (mapHomologicalComplexCompIso e (.up ℤ)).hom (fun K L ↦ ?_) _
-    (fun K ↦ ?_) X Y
-  · have h := NatTrans.IsMonoidal.tensor
-      (τ := (mapHomologicalComplexCompIso e (.up ℤ)).hom) K L
+    (fun _ _ ↦ inferInstance) e' (fun K L _ _ ↦ ?_) _ (fun K _ ↦ ?_) X Y
+  · have h := NatTrans.IsMonoidal.tensor (τ := e') K L
     simpa using h
   · rw [NatTrans.comp_app, mapDerivedCategoryCompIso_hom_app_comp_mapDerivedCategory_app_Q_obj]
     simp only [Category.assoc, Iso.inv_hom_id_app]
     dsimp only [Functor.comp_obj]
-    rw [Category.comp_id]
     -- Both transformations of complexes have the components of `e` in each degree.
-    congr 3
+    have h : e'.app K = (NatTrans.mapHomologicalComplex e (.up ℤ)).app K := by ext; simp [e']
+    rw [Category.comp_id, h]
 
 end Exact
 

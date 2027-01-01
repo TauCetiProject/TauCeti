@@ -14,7 +14,8 @@ public import TauCeti.Algebra.Homology.Monoidal.KFlat.MapDerivedTensor.CupProduc
 # Cup products with inverse image coefficients, and automorphisms of a cover
 
 Let `P : C ⥤ D` be an exact monoidal functor between abelian monoidal categories with derived
-tensor products. The motivating case is the inverse image `p⁻¹` of sheaves of `Λ`-modules along a
+tensor products, which also preserves the coproducts that form total tensor complexes (for example a
+left adjoint). The motivating case is the inverse image `p⁻¹` of sheaves of `Λ`-modules along a
 morphism `p : Y → X`. Let `V ≅ 𝟙` be a model of the unit of `D`, such as the constant sheaf `Λ_Y`.
 For complexes `M` and `N` in the derived category of `C`, this file defines the cup product
 
@@ -32,8 +33,9 @@ endomorphism `a` of `Y` over `X` (`CategoryTheory.Functor.derivedCoverAction`) p
 * `CategoryTheory.Functor.derivedCoverCup`: the cup product with coefficients in the image of `P`,
   as a bilinear map.
 * `CategoryTheory.Functor.derivedCoverCup_naturality`: naturality in `M` and `N`.
-* `CategoryTheory.Functor.derivedCoverCup_mk₀_left`,
-  `CategoryTheory.Functor.derivedCoverCup_mk₀_right`: the unit laws.
+* `CategoryTheory.Functor.derivedCoverCup_comm`: graded commutativity, for a braided functor.
+* `CategoryTheory.Functor.derivedCoverCup_unit_left`,
+  `CategoryTheory.Functor.derivedCoverCup_unit_right`: the unit laws.
 * `CategoryTheory.Functor.mapShiftedHomSingle_derivedCupOfUnitIso`: pullback along `P` preserves
   cup products.
 * `CategoryTheory.Functor.derivedCoverAction_derivedCoverCup`: endomorphisms of a cover preserve
@@ -75,8 +77,9 @@ section Definition
 
 variable (M N : DerivedCategory C) {i j n : ℤ}
 
-/-- **The cup product with inverse image coefficients.** Let `P` be an exact monoidal functor with
-derived functor `P'`, and `v : 𝟙 ≅ V`. For classes `x : V ⟶ (P' M)⟦i⟧` and `y : V ⟶ (P' N)⟦j⟧`, the
+/-- **The cup product with inverse image coefficients.** Let `P` be an exact monoidal functor
+which also preserves the coproducts that form total tensor complexes, with derived functor `P'`, and
+let `v : 𝟙 ≅ V`. For classes `x : V ⟶ (P' M)⟦i⟧` and `y : V ⟶ (P' N)⟦j⟧`, the
 class `x ∪ y : V ⟶ (P' (M ⊗ᴸ N))⟦n⟧`, for `n = i + j`, as a bilinear map: the cup product of `x`
 and `y` followed by the comparison `P' M ⊗ᴸ P' N ⟶ P' (M ⊗ᴸ N)`. -/
 def derivedCoverCup (h : i + j = n) :
@@ -113,9 +116,26 @@ theorem derivedCoverCup_naturality {M' N' : DerivedCategory C} (h : i + j = n)
   simp only [Category.assoc, ← Functor.map_comp]
   rw [hg, reassoc_of% hf, P.mapDerivedCategory.map_comp]
 
+/-- **Graded commutativity.** Let `F` be an exact braided monoidal functor which also preserves the
+coproducts that form total tensor complexes. Then the image under `F` of the braiding
+`M ⊗ᴸ N ≅ N ⊗ᴸ M` sends `x ∪ y` to `(-1)^(i*j) • (y ∪ x)`. -/
+theorem derivedCoverCup_comm (F : C ⥤ D) [F.Additive] [F.Braided] [PreservesFiniteLimits F]
+    [PreservesFiniteColimits F]
+    [∀ n : ℤ, PreservesColimitsOfShape (Discrete {pq : ℤ × ℤ // pq.1 + pq.2 = n}) F]
+    (h : i + j = n)
+    (x : ShiftedHom ((singleFunctor D 0).obj V) (F.mapDerivedCategory.obj M) i)
+    (y : ShiftedHom ((singleFunctor D 0).obj V) (F.mapDerivedCategory.obj N) j) :
+    F.derivedCoverCup R v M N h x y ≫
+        (F.mapDerivedCategory.map (((derivedTensorBraiding C).hom.app M).app N))⟦n⟧' =
+      (i * j).negOnePow • F.derivedCoverCup R v N M ((add_comm j i).trans h) y x := by
+  rw [derivedCoverCup_apply, derivedCoverCup_apply, Category.assoc, ← Functor.map_comp,
+    mapDerivedTensorComparison_eq_leftDerivedTensorComparison,
+    leftDerivedTensorComparison_app_app_braiding, Functor.map_comp, ← Category.assoc,
+    derivedCupOfUnitIso_comm, Linear.units_smul_comp]
+
 /-- **The unit class is a left unit.** The class `1` of degree `0` given by `V ≅ 𝟙 ≅ P 𝟙` satisfies
 `1 ∪ y = y`, through the isomorphism `𝟙 ⊗ᴸ N ≅ N`. -/
-theorem derivedCoverCup_mk₀_left
+theorem derivedCoverCup_unit_left
     (y : ShiftedHom ((singleFunctor D 0).obj V) (P.mapDerivedCategory.obj N) j) :
     P.derivedCoverCup R v _ N (zero_add j)
         (ShiftedHom.mk₀ (0 : ℤ) rfl ((singleFunctor D 0).map v.inv ≫ P.mapDerivedUnitIso.hom)) y ≫
@@ -126,11 +146,11 @@ theorem derivedCoverCup_mk₀_left
     Category.comp_id, Functor.map_id, Category.comp_id] at h
   rw [derivedCoverCup_apply, h]
   simp only [Category.assoc, ← Functor.map_comp]
-  rw [mapDerivedTensorComparison_left_unitality, derivedCupOfUnitIso_mk₀_left]
+  rw [mapDerivedTensorComparison_left_unitality, derivedCupOfUnitIso_unit_left]
 
 /-- **The unit class is a right unit.** The class `1` of degree `0` given by `V ≅ 𝟙 ≅ P 𝟙` satisfies
 `x ∪ 1 = x`, through the isomorphism `M ⊗ᴸ 𝟙 ≅ M`. -/
-theorem derivedCoverCup_mk₀_right
+theorem derivedCoverCup_unit_right
     (x : ShiftedHom ((singleFunctor D 0).obj V) (P.mapDerivedCategory.obj M) i) :
     P.derivedCoverCup R v M _ (add_zero i) x
         (ShiftedHom.mk₀ (0 : ℤ) rfl ((singleFunctor D 0).map v.inv ≫ P.mapDerivedUnitIso.hom)) ≫
@@ -141,7 +161,7 @@ theorem derivedCoverCup_mk₀_right
     Functor.map_id, Category.comp_id, Functor.map_id, NatTrans.id_app, Category.id_comp] at h
   rw [derivedCoverCup_apply, h]
   simp only [Category.assoc, ← Functor.map_comp]
-  rw [mapDerivedTensorComparison_right_unitality, derivedCupOfUnitIso_mk₀_right]
+  rw [mapDerivedTensorComparison_right_unitality, derivedCupOfUnitIso_unit_right]
 
 end Definition
 
@@ -170,7 +190,8 @@ theorem mapShiftedHomSingle_derivedCupOfUnitIso [CategoryTheory.Linear R C] [Mon
 /-- **Endomorphisms of a cover preserve cup products**: `a^♮ (x ∪ y) = a^♮ x ∪ a^♮ y`. Here `a^♮` is
 the map `CategoryTheory.Functor.derivedCoverAction` induced by an exact monoidal functor `A` and a
 monoidal isomorphism `c : P ⋙ A ≅ P`, and the isomorphism `ε : V ≅ P U` corresponds to the unit
-comparison of `P`. -/
+comparison of `P`. Both `P` and `A` also preserve the coproducts that form total tensor
+complexes. -/
 theorem derivedCoverAction_derivedCoverCup (ε : V ≅ P.obj U)
     (hε : v.hom ≫ ε.hom = LaxMonoidal.ε P ≫ P.map u.hom)
     (A : D ⥤ D) [A.Additive] [A.Monoidal] [PreservesFiniteLimits A] [PreservesFiniteColimits A]
@@ -198,7 +219,7 @@ theorem derivedCoverAction_derivedCoverCup (ε : V ≅ P.obj U)
             (A.mapDerivedCategory.map (((γ).app M).app N))⟦n⟧' := by
     rw [← ShiftedHom.comp_mk₀ _ (0 : ℤ) rfl, mapShiftedHomSingle_naturality, ShiftedHom.map_mk₀,
       ShiftedHom.comp_mk₀]
-  have hcomp := mapDerivedTensorComparison_comp P A c M N
+  have hcomp := mapDerivedTensorComparison_comp P A c.hom M N
   rw [derivedCoverAction_apply, derivedCoverCup_apply, derivedCoverAction_apply,
     derivedCoverAction_apply, derivedCoverCup_apply, hmap,
     A.mapShiftedHomSingle_derivedCupOfUnitIso R v v _ hκ, derivedCoverCup_apply,
