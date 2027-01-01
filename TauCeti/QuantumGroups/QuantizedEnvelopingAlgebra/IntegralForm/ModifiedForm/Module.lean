@@ -43,6 +43,8 @@ constructions are inverse to each other. The homomorphisms are the same too: an 
   `H`-module to a weight grading and back gives the same `H`-module.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsWeightGrading.map_smul_iff_map_act`: the comparison of the
   homomorphisms.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsWeightGrading.map_act_semilinear`: compatibility of
+  semilinear maps with the actions of two modified forms.
 
 ## References
 
@@ -141,17 +143,31 @@ theorem moduleOfLeftAction_module (hG : IsWeightGrading D G) :
 variable {M' : Type*} [AddCommGroup M'] [Module R M'] [Module (IntegralFormBaseChange D R) M']
   [IsScalarTower R (IntegralFormBaseChange D R) M'] {G' : InternalGrading R M' X}
 
+/-- Let `f : M → N` be semilinear over a ring homomorphism `Ψ : U_R → U_S` and preserve the degrees
+of weight gradings, and let `Φ` be an additive map of the modified forms with
+`Φ (u 1_μ) = Ψ(u) 1_μ`. Then `f (x m) = Φ(x) f m` for `x` in the modified form over `R`. -/
+theorem map_act_semilinear {S N : Type*} [CommRing S] [Algebra ℤ[T;T⁻¹] S] [AddCommGroup N]
+    [Module S N] [Module (IntegralFormBaseChange D S) N]
+    [IsScalarTower S (IntegralFormBaseChange D S) N] {H : InternalGrading S N X}
+    (hG : IsWeightGrading D G) (hH : IsWeightGrading D H)
+    {Ψ : IntegralFormBaseChange D R →+* IntegralFormBaseChange D S} (f : M →ₛₗ[Ψ] N)
+    (hf : ∀ (μ : X), ∀ m ∈ G.piece μ, f m ∈ H.piece μ) {Φ : ModifiedForm D R →+ ModifiedForm D S}
+    (hΦ : ∀ u μ, Φ (u • ModifiedForm.idem D R μ) = Ψ u • ModifiedForm.idem D S μ) (m : M)
+    (x : ModifiedForm D R) : f (hG.act m x) = hH.act (f m) (Φ x) := by
+  induction x using ModifiedForm.induction_on with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | smul_idem μ u =>
+    rw [hΦ, (hG.act m).map_smul, (hH.act (f m)).map_smul, f.map_smulₛₗ, act_idem, act_idem]
+    exact congrArg (Ψ u • ·) (DirectSum.map_decompose_shift G.piece H.piece f.toAddMonoidHom id
+      Function.injective_id hf μ m)
+
 /-- A `U_R`-linear map between modules with weight gradings commutes with the action of the modified
 form. -/
 theorem map_act (hG : IsWeightGrading D G) (hG' : IsWeightGrading D G')
     (f : M →ₗ[IntegralFormBaseChange D R] M') (m : M) (x : ModifiedForm D R) :
-    f (hG.act m x) = hG'.act (f m) x := by
-  have h : f ∘ₗ hG.act m = hG'.act (f m) := by
-    ext μ
-    rw [LinearMap.comp_apply, act_idem, act_idem]
-    exact DirectSum.map_decompose_shift G.piece G'.piece f.toAddMonoidHom id
-      Function.injective_id (fun _ _ hm => hG.map_mem_piece hG' f hm) μ m
-  exact LinearMap.congr_fun h x
+    f (hG.act m x) = hG'.act (f m) x :=
+  hG.map_act_semilinear hG' f (fun _ _ hm => hG.map_mem_piece hG' f hm) (Φ := AddMonoidHom.id _)
+    (fun _ _ => by rw [AddMonoidHom.id_apply, RingHom.id_apply]) m x
 
 /-- **Homomorphisms of weight modules are homomorphisms over the modified form.** An additive map
 between modules with weight gradings is `U_R`-linear exactly when it commutes with the action of the
