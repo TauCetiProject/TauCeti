@@ -46,6 +46,8 @@ ordinary Kähler differentials as logarithmic differentials.
   derivation.
 * `TauCeti.LogKaehlerDifferential.ofKaehlerDifferential`: the map `Ω[S⁄R] → ω¹`.
 * `TauCeti.LogKaehlerDifferential.map`: the map induced by a map of prelog rings.
+* `TauCeti.LogKaehlerDifferential.liftSemilinear`: the semilinear map induced by a pair `(d, dlog)`
+  with values in a module over another, possibly noncommutative, semiring.
 
 ## Main results
 
@@ -54,7 +56,7 @@ ordinary Kähler differentials as logarithmic differentials.
   `dlog` are equal.
 * `TauCeti.LogKaehlerDifferential.linearMapEquivLogDerivation`: the universal property.
 * `TauCeti.LogKaehlerDifferential.span_range_D_union_range_dlog`: `ω¹` is spanned by the `d s`
-  and the `dlog n`.
+  and the `dlog n`; `TauCeti.LogKaehlerDifferential.inductionOn` is the induction principle.
 * `TauCeti.LogDerivation.liftLogKaehlerDifferential_comp_ofKaehlerDifferential`: on ordinary
   differentials, the map attached to `(d, dlog)` is the map attached to `d`.
 * `TauCeti.LogKaehlerDifferential.ofKaehlerDifferentialEquiv`: for a prelog structure with values
@@ -251,6 +253,21 @@ theorem span_range_D_union_range_dlog :
       (fun n ↦ by simpa using Submodule.subset_span (Or.inr ⟨.ofMul n, rfl⟩))
   rw [← Submodule.ker_mkQ W, h, LinearMap.ker_zero]
 
+/-- **Induction on logarithmic differentials**: a property of elements of `ω¹` closed under sums and
+multiples holds for all of them if it holds for the `d s` and the `dlog n`. -/
+@[elab_as_elim]
+theorem inductionOn {motive : LogKaehlerDifferential R β T → Prop}
+    (ω : LogKaehlerDifferential R β T) (D : ∀ s : S, motive (D R β T s))
+    (dlog : ∀ n : N, motive (dlog R β T (.ofMul n)))
+    (smul : ∀ (s : S) (ω : LogKaehlerDifferential R β T), motive ω → motive (s • ω))
+    (add : ∀ ω₁ ω₂ : LogKaehlerDifferential R β T, motive ω₁ → motive ω₂ → motive (ω₁ + ω₂)) :
+    motive ω := by
+  refine Submodule.span_induction ?_ (by simpa using D 0) (fun _ _ _ _ ↦ add _ _)
+    (fun s _ _ ↦ smul s _) (span_range_D_union_range_dlog (R := R) (β := β) (T := T) ▸
+      Submodule.mem_top : ω ∈ Submodule.span S _)
+  rintro _ (⟨s, rfl⟩ | ⟨n, rfl⟩)
+  exacts [D s, dlog n.toMul]
+
 end LogKaehlerDifferential
 
 namespace LogDerivation
@@ -420,6 +437,76 @@ theorem ofKaehlerDifferentialEquiv_symm_dlog (hβ : ∀ n, IsUnit (β n))
   rw [LinearEquiv.symm_apply_eq, ofKaehlerDifferentialEquiv_apply, map_smul,
     ofKaehlerDifferential_D]
   exact dlog_eq_smul_of_mul_eq_one R β T (Ring.inverse_mul_cancel _ (hβ n))
+
+section LiftSemilinear
+
+/-! ### Semilinear maps out of the logarithmic differentials -/
+
+variable (R β T) in
+/-- The logarithmic Kähler differentials are spanned by the family consisting of the `d s` and the
+`dlog n`. -/
+theorem span_range_sumElim_D_dlog :
+    Submodule.span S (Set.range (Sum.elim (D R β T) (dlog R β T))) = ⊤ := by
+  rw [Set.Sum.elim_range, span_range_D_union_range_dlog]
+
+variable {E Q : Type*} [Semiring E] [AddCommGroup Q] [Module E Q] {g : S →+* E}
+
+private theorem exists_liftSemilinear (d : S →+ Q) (δ : Additive N →+ Q)
+    (d_mul : ∀ s t, d (s * t) = g s • d t + g t • d s)
+    (d_algebraMap : ∀ r, d (algebraMap R S r) = 0)
+    (d_apply : ∀ n, d (β n) = g (β n) • δ (.ofMul n)) (δ_of_mem : ∀ t ∈ T, δ (.ofMul t) = 0) :
+    ∃ f : LogKaehlerDifferential R β T →ₛₗ[g] Q,
+      (∀ s, f (D R β T s) = d s) ∧ ∀ n, f (dlog R β T n) = δ n := by
+  -- Under `Module.compHom Q g`, `s • y = g s • y` definitionally, so `S`-linear is `g`-semilinear.
+  let : Module S Q := Module.compHom Q g
+  let : Module R Q := Module.compHom Q (algebraMap R S)
+  have : IsScalarTower R S Q := ⟨fun r s y ↦ by
+    rw [Algebra.smul_def, mul_smul]
+    rfl⟩
+  let L : LogDerivation R β T Q :=
+    { toDerivation := Derivation.mk'
+        { toFun := d
+          map_add' := map_add d
+          map_smul' := fun r s ↦ by
+            rw [Algebra.smul_def, d_mul, d_algebraMap, smul_zero, add_zero]
+            rfl }
+        d_mul
+      dlog := δ
+      apply_eq_smul_dlog := d_apply
+      dlog_of_mem := δ_of_mem _ }
+  exact ⟨⟨L.liftLogKaehlerDifferential.toAddHom, L.liftLogKaehlerDifferential.map_smul'⟩,
+    L.liftLogKaehlerDifferential_D, L.liftLogKaehlerDifferential_dlog⟩
+
+/-- **The universal property for semilinear maps.** Let `Q` be a module over a semiring `E`,
+not necessarily commutative, and `g : S →+* E` a ring homomorphism. A pair `(d, δ)` of additive maps
+`S → Q` and `Additive N → Q` which is a logarithmic derivation for the action of `S` on `Q` through
+`g` induces a `g`-semilinear map `ω¹ → Q` with `d s ↦ d s` and `dlog n ↦ δ n`. For `E = S` and the
+identity this is `TauCeti.LogDerivation.liftLogKaehlerDifferential`. -/
+def liftSemilinear (d : S →+ Q) (δ : Additive N →+ Q)
+    (d_mul : ∀ s t, d (s * t) = g s • d t + g t • d s)
+    (d_algebraMap : ∀ r, d (algebraMap R S r) = 0)
+    (d_apply : ∀ n, d (β n) = g (β n) • δ (.ofMul n)) (δ_of_mem : ∀ t ∈ T, δ (.ofMul t) = 0) :
+    LogKaehlerDifferential R β T →ₛₗ[g] Q :=
+  (exists_liftSemilinear d δ d_mul d_algebraMap d_apply δ_of_mem).choose
+
+@[simp]
+theorem liftSemilinear_D (d : S →+ Q) (δ : Additive N →+ Q)
+    (d_mul : ∀ s t, d (s * t) = g s • d t + g t • d s)
+    (d_algebraMap : ∀ r, d (algebraMap R S r) = 0)
+    (d_apply : ∀ n, d (β n) = g (β n) • δ (.ofMul n)) (δ_of_mem : ∀ t ∈ T, δ (.ofMul t) = 0)
+    (s : S) : liftSemilinear d δ d_mul d_algebraMap d_apply δ_of_mem (D R β T s) = d s :=
+  (exists_liftSemilinear d δ d_mul d_algebraMap d_apply δ_of_mem).choose_spec.1 s
+
+@[simp]
+theorem liftSemilinear_dlog (d : S →+ Q) (δ : Additive N →+ Q)
+    (d_mul : ∀ s t, d (s * t) = g s • d t + g t • d s)
+    (d_algebraMap : ∀ r, d (algebraMap R S r) = 0)
+    (d_apply : ∀ n, d (β n) = g (β n) • δ (.ofMul n)) (δ_of_mem : ∀ t ∈ T, δ (.ofMul t) = 0)
+    (n : Additive N) :
+    liftSemilinear d δ d_mul d_algebraMap d_apply δ_of_mem (dlog R β T n) = δ n :=
+  (exists_liftSemilinear d δ d_mul d_algebraMap d_apply δ_of_mem).choose_spec.2 n
+
+end LiftSemilinear
 
 section Map
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Derivation.Basic
-public import TauCeti.Algebra.Homology.DG.Algebra.Defs
+public import TauCeti.Algebra.Homology.DG.Algebra.Hom.Basic
 public import TauCeti.LinearAlgebra.ExteriorAlgebra.IntegerGrading
 public import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.Basic
 
@@ -48,6 +48,9 @@ connection.
 * `Derivation.IsExtDeriv.apply_semilinearMap`: the map of forms `ExteriorAlgebra.semilinearMap φ`
   induced by a semilinear map of one-forms `φ` commutes with exterior derivatives as soon as it
   does on functions and on one-forms.
+* `Derivation.IsExtDeriv.toDGAlgHom`: a homomorphism of algebras from `⋀Ω` to a differential graded
+  algebra is a morphism of differential graded algebras as soon as it preserves degrees and
+  commutes with the differentials on functions and on a spanning family of one-forms.
 -/
 
 public section
@@ -145,6 +148,56 @@ theorem leibniz_smul (hD : d.IsExtDeriv D) (a : A) (x : ExteriorAlgebra A Ω) :
     D (a • x) = ExteriorAlgebra.ι A (d a) * x + a • D x := by
   rw [Algebra.smul_def, hD.leibniz_involute, hD.map_algebraMap_eq_ι, AlgHom.commutes,
     ← Algebra.smul_def]
+
+section DGAlgHom
+
+variable {B ι : Type*} [Ring B] [Algebra R B] {ℬ : ℤ → Submodule R B} [GradedAlgebra ℬ]
+  {dB : B →ₗ[R] B}
+
+/-- A homomorphism of `R`-algebras `F` from `⋀Ω`, with an exterior derivative `D` extending `d`, to
+a differential graded `R`-algebra, as a morphism of differential graded algebras. It is enough that
+`F` preserves degrees and commutes with the differentials on functions and on a family of one-forms
+`v` spanning `Ω`. -/
+noncomputable def toDGAlgHom (hD : d.IsExtDeriv D) (hB : TauCeti.IsDGAlgebra ℬ dB)
+    (F : ExteriorAlgebra A Ω →ₐ[R] B) {v : ι → Ω} (hv : Submodule.span A (Set.range v) = ⊤)
+    (h₀ : ∀ a, F (algebraMap A _ a) ∈ ℬ 0) (h₁ : ∀ i, F (ExteriorAlgebra.ι A (v i)) ∈ ℬ 1)
+    (hd₀ : ∀ a, dB (F (algebraMap A _ a)) = F (ExteriorAlgebra.ι A (d a)))
+    (hd₁ : ∀ i, dB (F (ExteriorAlgebra.ι A (v i))) = F (D (ExteriorAlgebra.ι A (v i)))) :
+    TauCeti.DGAlgHom hD.toIsDGAlgebra hB where
+  toGradedAlgHom :=
+    { toAlgHom := F, map_mem := algHom_mem_of_mem_restrictScalarsIntegerGrading F hv h₀ h₁ }
+  map_d' x := by
+    have hmul (x y : ExteriorAlgebra A Ω) : dB (F x * F y) =
+        dB (F x) * F y + F (involute (Q := (0 : QuadraticForm A Ω)) x) * dB (F y) := by
+      induction x using DirectSum.Decomposition.inductionOn
+        (restrictScalarsIntegerGrading R A Ω) with
+      | zero => simp
+      | homogeneous x =>
+        rw [hB.leibniz (algHom_mem_of_mem_restrictScalarsIntegerGrading F hv h₀ h₁ x.property),
+          involute_of_mem_restrictScalarsIntegerGrading x.property, Units.smul_def,
+          Units.smul_def, map_zsmul, smul_mul_assoc]
+      | add x x' hx hx' =>
+        simp only [map_add, add_mul, hx, hx']
+        abel
+    -- The graded algebra homomorphism built here has underlying function `F`.
+    change dB (F x) = F (D x)
+    induction x using ExteriorAlgebra.induction_of_span_eq_top hv with
+    | algebraMap a => rw [hd₀, hD.map_algebraMap_eq_ι]
+    | ι i => exact hd₁ i
+    | mul x y hx hy => rw [map_mul, hmul, hx, hy, hD.leibniz_involute, map_add, map_mul, map_mul]
+    | add x y hx hy => simp only [map_add, hx, hy]
+
+/-- The morphism of differential graded algebras `hD.toDGAlgHom hB F` is `F` on elements. -/
+@[simp]
+theorem toDGAlgHom_apply (hD : d.IsExtDeriv D) (hB : TauCeti.IsDGAlgebra ℬ dB)
+    (F : ExteriorAlgebra A Ω →ₐ[R] B) {v : ι → Ω} (hv : Submodule.span A (Set.range v) = ⊤)
+    (h₀ : ∀ a, F (algebraMap A _ a) ∈ ℬ 0) (h₁ : ∀ i, F (ExteriorAlgebra.ι A (v i)) ∈ ℬ 1)
+    (hd₀ : ∀ a, dB (F (algebraMap A _ a)) = F (ExteriorAlgebra.ι A (d a)))
+    (hd₁ : ∀ i, dB (F (ExteriorAlgebra.ι A (v i))) = F (D (ExteriorAlgebra.ι A (v i))))
+    (x : ExteriorAlgebra A Ω) : hD.toDGAlgHom hB F hv h₀ h₁ hd₀ hd₁ x = F x :=
+  (rfl)
+
+end DGAlgHom
 
 section Semilinear
 

@@ -24,6 +24,11 @@ over `ℤ[v, v⁻¹]` if it maps the set into this span.
 For two maps `f` and `f'` which are semilinear along the same `σ`, the pair `(f x, f' x)` lies in
 the span of the pairs `(f y, f' y)` for `y ∈ s` if `x` lies in the span of `s`
 (`LinearMap.prodMk_mem_span_image_of_mem_span`).
+
+For a map `φ : M → B` into a ring which is semilinear along `f : S → B`, two properties of the
+values of `φ` can be checked on a family spanning `M`: that they commute with the values of `f`
+(`LinearMap.commute_of_span_range_eq_top`) and, in that case, that they square to zero
+(`LinearMap.mul_self_eq_zero_of_span_range_eq_top`).
 -/
 
 public section
@@ -59,3 +64,55 @@ theorem LinearMap.prodMk_mem_span_image_of_mem_span {R R₂ M N N' : Type*} [Sem
     { toFun y := (f y, f' y)
       map_add' y z := by simp
       map_smul' c y := by simp : M →ₛₗ[σ] N × N' } s ⟨x, hx, rfl⟩
+
+section Ring
+
+variable {S M B ι : Type*} [CommSemiring S] [AddCommMonoid M] [Module S M] {v : ι → M}
+
+/-- The values of a semilinear map `φ : M →ₛₗ[f] B` into a semiring commute with the values of `f`
+as soon as they do on a family spanning `M`. -/
+theorem LinearMap.commute_of_span_range_eq_top [Semiring B] {f : S →+* B} (φ : M →ₛₗ[f] B)
+    (hv : Submodule.span S (Set.range v) = ⊤) (h : ∀ s i, Commute (f s) (φ (v i))) (s : S) (m : M) :
+    Commute (f s) (φ m) := by
+  induction (hv ▸ Submodule.mem_top : m ∈ Submodule.span S (Set.range v)) using
+    Submodule.span_induction with
+  | mem m hm =>
+    obtain ⟨i, rfl⟩ := hm
+    exact h s i
+  | zero => simp
+  | add x y _ _ hx hy => rw [map_add]; exact hx.add_right hy
+  | smul t x _ hx =>
+    rw [map_smulₛₗ, smul_eq_mul]
+    exact ((Commute.all s t).map f).mul_right hx
+
+/-- The values of a semilinear map `φ : M →ₛₗ[f] B` into a semiring square to zero as soon as
+those on a family spanning `M` commute with the values of `f`, square to zero and anticommute. -/
+theorem LinearMap.mul_self_eq_zero_of_span_range_eq_top [Semiring B] {f : S →+* B}
+    (φ : M →ₛₗ[f] B) (hv : Submodule.span S (Set.range v) = ⊤)
+    (hcomm : ∀ s i, Commute (f s) (φ (v i))) (hsq : ∀ i, φ (v i) * φ (v i) = 0)
+    (hanti : ∀ i j, φ (v i) * φ (v j) + φ (v j) * φ (v i) = 0) (m : M) : φ m * φ m = 0 := by
+  have hmem (m : M) : m ∈ Submodule.span S (Set.range v) := hv ▸ Submodule.mem_top
+  have hmul (s : S) (x y : M) : φ x * φ (s • y) = f s * (φ x * φ y) := by
+    rw [map_smulₛₗ, smul_eq_mul, ← mul_assoc, ← (φ.commute_of_span_range_eq_top hv hcomm s x).eq,
+      mul_assoc]
+  have hmul' (s : S) (x y : M) : φ (s • x) * φ y = f s * (φ x * φ y) := by
+    rw [map_smulₛₗ, smul_eq_mul, mul_assoc]
+  have hanti' (m n : M) : φ m * φ n + φ n * φ m = 0 := by
+    induction hmem m, hmem n using Submodule.span_induction₂ with
+    | mem_mem x y hx hy =>
+      obtain ⟨i, rfl⟩ := hx
+      obtain ⟨j, rfl⟩ := hy
+      exact hanti i j
+    | zero_left | zero_right => simp
+    | add_left x y z _ _ _ hx hy | add_right z x y _ _ _ hx hy =>
+      rw [map_add, mul_add, add_mul, add_add_add_comm, hx, hy, add_zero]
+    | smul_left s x y _ _ h | smul_right s x y _ _ h => rw [hmul, hmul', ← mul_add, h, mul_zero]
+  induction hmem m using Submodule.span_induction with
+  | mem m hm =>
+    obtain ⟨i, rfl⟩ := hm
+    exact hsq i
+  | zero => simp
+  | add x y _ _ hx hy => rw [map_add, add_mul, mul_add, mul_add, hx, hy, zero_add, add_zero, hanti']
+  | smul s x _ hx => rw [hmul, hmul', hx, mul_zero, mul_zero]
+
+end Ring

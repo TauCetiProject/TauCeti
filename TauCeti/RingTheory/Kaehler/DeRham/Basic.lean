@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.DG.Algebra.Hom.Basic
 public import TauCeti.LinearAlgebra.ExteriorAlgebra.IntegerGrading
 public import TauCeti.RingTheory.Kaehler.Basic
 public import TauCeti.RingTheory.Kaehler.MapSemilinear
 public import TauCeti.RingTheory.Derivation.ExtDeriv
-import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
 import TauCeti.Algebra.Homology.DG.Algebra.Cohomology
 import TauCeti.Algebra.Homology.DG.Module.Right.Defs
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Derivation.Basic
@@ -396,28 +394,6 @@ theorem extDeriv_unique {d : ExteriorAlgebra S Ω[S⁄R] →ₗ[R] ExteriorAlgeb
   | mul x y ihx ihy => rw [h_mul, extDeriv_mul, ihx, ihy]
   | add x y ihx ihy => rw [map_add, map_add, ihx, ihy]
 
-/-- For any grading-preserving `R`-algebra homomorphism `F` from `ExteriorAlgebra S Ω[S⁄R]` into a
-differential graded `R`-algebra `(B, ℬ, dB)`, `dB` obeys the `involute`-twisted Leibniz rule on
-products `F z * b`. -/
-private theorem d_mul_eq_involute {B : Type*} [Ring B] [Algebra R B]
-    {ℬ : ℤ → Submodule R B} [GradedAlgebra ℬ] {dB : B →ₗ[R] B}
-    (hB : TauCeti.IsDGAlgebra ℬ dB) (F : ExteriorAlgebra S Ω[S⁄R] →ₐ[R] B)
-    (hF : ∀ {p : ℤ} {x : ExteriorAlgebra S Ω[S⁄R]},
-      x ∈ restrictScalarsIntegerGrading R S Ω[S⁄R] p → F x ∈ ℬ p)
-    (z : ExteriorAlgebra S Ω[S⁄R]) (b : B) :
-    dB (F z * b) =
-      dB (F z) * b + F (involute (Q := (0 : QuadraticForm S Ω[S⁄R])) z) * dB b := by
-  induction z using
-    DirectSum.Decomposition.inductionOn (restrictScalarsIntegerGrading R S Ω[S⁄R]) with
-  | zero => simp
-  | homogeneous z =>
-    rw [hB.leibniz (hF z.property),
-      ExteriorAlgebra.involute_of_mem_restrictScalarsIntegerGrading z.property, Units.smul_def,
-      Units.smul_def, map_zsmul, smul_mul_assoc]
-  | add z z' ihz ihz' =>
-    simp only [map_add, add_mul, ihz, ihz']
-    abel
-
 /-- A differential making `ExteriorAlgebra S Ω[S⁄R]`, with the restricted integer grading, a
 differential graded `R`-algebra and extending `ι ∘ D R S` on `S` is necessarily `extDeriv R S`. -/
 theorem extDeriv_unique_of_isDGAlgebra
@@ -426,8 +402,8 @@ theorem extDeriv_unique_of_isDGAlgebra
     (h_alg : ∀ s : S,
       d (algebraMap S _ s) = ExteriorAlgebra.ι S (KaehlerDifferential.D R S s)) :
     d = extDeriv R S :=
-  extDeriv_unique h_alg (fun _ ↦ hd.sq_zero _) fun x y ↦
-    d_mul_eq_involute hd (AlgHom.id R _) (fun hx ↦ hx) x y
+  have h : (KaehlerDifferential.D R S).IsExtDeriv d := ⟨hd, h_alg⟩
+  extDeriv_unique h_alg (fun _ ↦ hd.sq_zero _) h.leibniz_involute
 
 end Construction
 
@@ -454,154 +430,21 @@ theorem dgAlgHom_ext {hB : TauCeti.IsDGAlgebra ℬ dB}
   | mul x y ihx ihy => rw [map_mul, map_mul, ihx, ihy]
   | add x y ihx ihy => rw [map_add, map_add, ihx, ihy]
 
-section LiftCentralizer
-
-private theorem dB_mul_add_mul_dB (hB : TauCeti.IsDGAlgebra ℬ dB) (f : S →ₐ[R] B)
-    (hf₀ : ∀ s : S, f s ∈ ℬ 0) (hcomm : ∀ s t : S, f s * dB (f t) = dB (f t) * f s)
-    (s t : S) :
-    dB (f s) * dB (f t) + dB (f t) * dB (f s) = 0 := by
-  have h := congrArg dB (hcomm s t)
-  simp only [hB.toIsNonUnitalDGAlgebra.leibniz_of_mem_zero (hf₀ s),
-    hB.leibniz (hB.map_mem (hf₀ t)), hB.sq_zero, mul_zero, add_zero, zero_mul, zero_add,
-    Int.negOnePow_one, Units.smul_def, Units.val_neg, Units.val_one, neg_one_zsmul] at h
-  exact eq_neg_iff_add_eq_zero.mp h
-
-private theorem dB_mem_centralizer (f : S →ₐ[R] B)
-    (hcomm : ∀ s t : S, f s * dB (f t) = dB (f t) * f s) (t : S) :
-    dB (f t) ∈ Subalgebra.centralizer R (Set.range f) := by
-  rw [Subalgebra.mem_centralizer_iff]
-  rintro _ ⟨s, rfl⟩
-  exact hcomm s t
-
-private noncomputable def liftAlgHomAuxWithSpec (hB : TauCeti.IsDGAlgebra ℬ dB) (f : S →ₐ[R] B)
-    (hf₀ : ∀ s : S, f s ∈ ℬ 0) (hcomm : ∀ s t : S, f s * dB (f t) = dB (f t) * f s)
-    (hsq : ∀ s : S, dB (f s) * dB (f s) = 0) :
-    { F : ExteriorAlgebra S Ω[S⁄R] →ₐ[R] B //
-      (∀ s : S, F (algebraMap S (ExteriorAlgebra S Ω[S⁄R]) s) = f s) ∧
-      (∀ s : S, F (ExteriorAlgebra.ι S (KaehlerDifferential.D R S s)) = dB (f s)) } :=
-  let C := Subalgebra.centralizer R (Set.range f)
-  let fC : S →ₐ[R] C := f.codRestrict C (Subalgebra.apply_mem_centralizer_range R f)
-  letI : Algebra S C :=
-    fC.toRingHom.toAlgebra' fun s c ↦ Subtype.ext <|
-      (Subalgebra.mem_centralizer_iff R).mp c.property (f s) ⟨s, rfl⟩
-  letI : IsScalarTower R S C := IsScalarTower.of_algebraMap_eq' fC.comp_algebraMap.symm
-  let D₀ : Derivation R S C :=
-    { toFun := fun s ↦ ⟨dB (f s), dB_mem_centralizer f hcomm s⟩
-      map_add' := fun s t ↦ Subtype.ext <| by simp
-      map_smul' := fun r s ↦ Subtype.ext <| by simp
-      map_one_eq_zero' := Subtype.ext <| by simp [hB.map_one_eq_zero]
-      leibniz' := fun s t ↦ Subtype.ext <| by
-        simp [Algebra.smul_def, RingHom.algebraMap_toAlgebra', fC,
-          hB.toIsNonUnitalDGAlgebra.leibniz_of_mem_zero (hf₀ s), hcomm t s, add_comm] }
-  let φ : Ω[S⁄R] →ₗ[S] C := D₀.liftKaehlerDifferential
-  have hanti : ∀ ω₁ ω₂ : Ω[S⁄R], φ ω₁ * φ ω₂ + φ ω₂ * φ ω₁ = 0 := by
-    intro ω₁ ω₂
-    induction ω₁ using KaehlerDifferential.inductionOn with
-    | D s =>
-      induction ω₂ using KaehlerDifferential.inductionOn with
-      | D t =>
-        exact Subtype.ext <| by
-          simpa [φ, D₀] using dB_mul_add_mul_dB hB f hf₀ hcomm s t
-      | smul t ω₂ ih =>
-        rw [LinearMap.map_smul, mul_smul_comm, smul_mul_assoc, ← smul_add, ih, smul_zero]
-      | add _ _ ih₁ ih₂ =>
-        simp only [map_add, mul_add, add_mul]
-        rw [add_add_add_comm, ih₁, ih₂, add_zero]
-    | smul s ω₁ ih =>
-      rw [LinearMap.map_smul, smul_mul_assoc, mul_smul_comm, ← smul_add, ih, smul_zero]
-    | add _ _ ih₁ ih₂ =>
-      simp only [map_add, add_mul, mul_add]
-      rw [add_add_add_comm, ih₁, ih₂, add_zero]
-  have hφ_sq : ∀ ω : Ω[S⁄R], φ ω * φ ω = 0 := by
-    intro ω
-    induction ω using KaehlerDifferential.inductionOn with
-    | D s => exact Subtype.ext <| by simpa [φ, D₀] using hsq s
-    | smul s ω ih =>
-      simp only [LinearMap.map_smul, smul_mul_assoc, mul_smul_comm, ih, smul_zero]
-    | add ω₁ ω₂ ih₁ ih₂ =>
-      simp only [map_add, add_mul, mul_add, ih₁, ih₂, zero_add, add_zero]
-      exact hanti ω₂ ω₁
-  ⟨C.val.comp ((ExteriorAlgebra.lift S ⟨φ, hφ_sq⟩).restrictScalars R),
-    fun s ↦ congrArg Subtype.val (AlgHom.commutes (ExteriorAlgebra.lift S ⟨φ, hφ_sq⟩) s),
-    fun s ↦ by
-      rw [AlgHom.comp_apply, AlgHom.coe_restrictScalars', ExteriorAlgebra.lift_ι_apply]
-      exact congrArg Subtype.val (D₀.liftKaehlerDifferential_comp_D s)⟩
-
-private noncomputable def liftAlgHomAux (hB : TauCeti.IsDGAlgebra ℬ dB) (f : S →ₐ[R] B)
-    (hf₀ : ∀ s : S, f s ∈ ℬ 0) (hcomm : ∀ s t : S, f s * dB (f t) = dB (f t) * f s)
-    (hsq : ∀ s : S, dB (f s) * dB (f s) = 0) :
-    ExteriorAlgebra S Ω[S⁄R] →ₐ[R] B :=
-  (liftAlgHomAuxWithSpec hB f hf₀ hcomm hsq).val
-
-private theorem liftAlgHomAux_algebraMap (hB : TauCeti.IsDGAlgebra ℬ dB) (f : S →ₐ[R] B)
-    (hf₀ : ∀ s : S, f s ∈ ℬ 0) (hcomm : ∀ s t : S, f s * dB (f t) = dB (f t) * f s)
-    (hsq : ∀ s : S, dB (f s) * dB (f s) = 0) (s : S) :
-    liftAlgHomAux hB f hf₀ hcomm hsq (algebraMap S (ExteriorAlgebra S Ω[S⁄R]) s) = f s :=
-  (liftAlgHomAuxWithSpec hB f hf₀ hcomm hsq).property.1 s
-
-private theorem liftAlgHomAux_ι_D (hB : TauCeti.IsDGAlgebra ℬ dB) (f : S →ₐ[R] B)
-    (hf₀ : ∀ s : S, f s ∈ ℬ 0) (hcomm : ∀ s t : S, f s * dB (f t) = dB (f t) * f s)
-    (hsq : ∀ s : S, dB (f s) * dB (f s) = 0) (s : S) :
-    liftAlgHomAux hB f hf₀ hcomm hsq (ExteriorAlgebra.ι S (KaehlerDifferential.D R S s)) =
-      dB (f s) :=
-  (liftAlgHomAuxWithSpec hB f hf₀ hcomm hsq).property.2 s
-
-private theorem liftAlgHomAux_ι_mem_one (hB : TauCeti.IsDGAlgebra ℬ dB) (f : S →ₐ[R] B)
-    (hf₀ : ∀ s : S, f s ∈ ℬ 0) (hcomm : ∀ s t : S, f s * dB (f t) = dB (f t) * f s)
-    (hsq : ∀ s : S, dB (f s) * dB (f s) = 0) (ω : Ω[S⁄R]) :
-    liftAlgHomAux hB f hf₀ hcomm hsq (ExteriorAlgebra.ι S ω) ∈ ℬ 1 := by
-  induction ω using KaehlerDifferential.inductionOn with
-  | D s =>
-    rw [liftAlgHomAux_ι_D]
-    simpa using hB.map_mem (hf₀ s)
-  | smul s ω ih =>
-    rw [LinearMap.map_smul, Algebra.smul_def, map_mul, liftAlgHomAux_algebraMap]
-    simpa using SetLike.mul_mem_graded (hf₀ s) ih
-  | add _ _ ih₁ ih₂ =>
-    rw [map_add, map_add]
-    exact add_mem ih₁ ih₂
-
-private theorem liftAlgHomAux_mem (hB : TauCeti.IsDGAlgebra ℬ dB) (f : S →ₐ[R] B)
-    (hf₀ : ∀ s : S, f s ∈ ℬ 0) (hcomm : ∀ s t : S, f s * dB (f t) = dB (f t) * f s)
-    (hsq : ∀ s : S, dB (f s) * dB (f s) = 0)
-    {i : ℤ} {x : ExteriorAlgebra S Ω[S⁄R]} (hx : x ∈ restrictScalarsIntegerGrading R S Ω[S⁄R] i) :
-    liftAlgHomAux hB f hf₀ hcomm hsq x ∈ ℬ i := by
-  rcases lt_or_ge i 0 with hi | hi
-  · rw [ExteriorAlgebra.restrictScalarsIntegerGrading_of_neg hi, Submodule.mem_bot] at hx
-    rw [hx, map_zero]
-    exact zero_mem _
-  · obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le hi
-    clear hi
-    rw [ExteriorAlgebra.mem_restrictScalarsIntegerGrading_natCast] at hx
-    induction hx using Submodule.pow_induction_on_left' with
-    | algebraMap s =>
-      rw [Nat.cast_zero, liftAlgHomAux_algebraMap]
-      exact hf₀ s
-    | add x y k _ _ ihx ihy =>
-      rw [map_add]
-      exact add_mem ihx ihy
-    | mem_mul m hm k x _ ih =>
-      obtain ⟨ω, rfl⟩ := hm
-      have hk : ((k + 1 : ℕ) : ℤ) = 1 + (k : ℤ) := by rw [Nat.cast_add_one, add_comm]
-      rw [map_mul, hk]
-      exact SetLike.mul_mem_graded (liftAlgHomAux_ι_mem_one hB f hf₀ hcomm hsq ω) ih
-
-private theorem liftAlgHomAux_map_d (hB : TauCeti.IsDGAlgebra ℬ dB) (f : S →ₐ[R] B)
-    (hf₀ : ∀ s : S, f s ∈ ℬ 0) (hcomm : ∀ s t : S, f s * dB (f t) = dB (f t) * f s)
-    (hsq : ∀ s : S, dB (f s) * dB (f s) = 0) (x : ExteriorAlgebra S Ω[S⁄R]) :
-    dB (liftAlgHomAux hB f hf₀ hcomm hsq x) =
-      liftAlgHomAux hB f hf₀ hcomm hsq (extDeriv R S x) := by
-  induction x using inductionOn with
-  | algebraMap s => rw [liftAlgHomAux_algebraMap, extDeriv_algebraMap, liftAlgHomAux_ι_D]
-  | ι_D s => rw [liftAlgHomAux_ι_D, hB.sq_zero, extDeriv_ι_D, map_zero]
-  | mul x y ihx ihy =>
-    simp only [map_mul,
-      d_mul_eq_involute hB (liftAlgHomAux hB f hf₀ hcomm hsq)
-        (liftAlgHomAux_mem hB f hf₀ hcomm hsq),
-      ihx, ihy, extDeriv_mul, map_add]
-  | add x y ihx ihy => simp only [map_add, ihx, ihy]
-
-end LiftCentralizer
+/-- The `f`-semilinear map `Ω[S⁄R] → B`, `D s ↦ dB (f s)`, attached to an algebra homomorphism `f`
+into the degree-zero part of a differential graded algebra. -/
+private theorem exists_semilinearMap_D_eq (hB : TauCeti.IsDGAlgebra ℬ dB) (f : S →ₐ[R] B)
+    (hf₀ : ∀ s : S, f s ∈ ℬ 0) (hcomm : ∀ s t : S, f s * dB (f t) = dB (f t) * f s) :
+    ∃ φ : Ω[S⁄R] →ₛₗ[(f : S →+* B)] B, ∀ s, φ (KaehlerDifferential.D R S s) = dB (f s) := by
+  -- Under `Module.compHom B f`, `s • b = f s * b` definitionally, so `S`-linear is `f`-semilinear.
+  let : Module S B := Module.compHom B (f : S →+* B)
+  have : IsScalarTower R S B := ⟨fun r s b ↦ by
+    change f (r • s) * b = r • (f s * b)
+    rw [map_smul, smul_mul_assoc]⟩
+  let D₀ : Derivation R S B := Derivation.mk' (dB ∘ₗ f.toLinearMap) fun s t ↦ by
+    change dB (f (s * t)) = f s * dB (f t) + f t * dB (f s)
+    rw [map_mul, hB.toIsNonUnitalDGAlgebra.leibniz_of_mem_zero (hf₀ s), hcomm t s, add_comm]
+  exact ⟨⟨D₀.liftKaehlerDifferential.toAddHom, D₀.liftKaehlerDifferential.map_smul'⟩,
+    D₀.liftKaehlerDifferential_comp_D⟩
 
 /-- **Universal property of the algebraic de Rham DG algebra**: an `R`-algebra homomorphism
 `f : S →ₐ[R] B` into a differential graded `R`-algebra `(B, ℬ, dB)` whose image lies in degree
@@ -610,19 +453,27 @@ to a morphism of differential graded `R`-algebras `ExteriorAlgebra S Ω[S⁄R] �
 noncomputable def liftDGAlgHom (hB : TauCeti.IsDGAlgebra ℬ dB) (f : S →ₐ[R] B)
     (hf₀ : ∀ s : S, f s ∈ ℬ 0) (hcomm : ∀ s t : S, f s * dB (f t) = dB (f t) * f s)
     (hsq : ∀ s : S, dB (f s) * dB (f s) = 0) :
-    TauCeti.DGAlgHom (isDGAlgebra R S) hB where
-  toGradedAlgHom :=
-    { toAlgHom := liftAlgHomAux hB f hf₀ hcomm hsq
-      map_mem := liftAlgHomAux_mem hB f hf₀ hcomm hsq }
-  map_d' := liftAlgHomAux_map_d hB f hf₀ hcomm hsq
+    TauCeti.DGAlgHom (isDGAlgebra R S) hB :=
+  have hφ := (exists_semilinearMap_D_eq hB f hf₀ hcomm).choose_spec
+  have hv := KaehlerDifferential.span_range_derivation R S
+  (isExtDeriv_extDeriv R S).toDGAlgHom hB
+    (ExteriorAlgebra.liftSemilinear f (exists_semilinearMap_D_eq hB f hf₀ hcomm).choose hv
+      (fun s t ↦ by rw [hφ]; exact hcomm s t) (fun s ↦ by rw [hφ]; exact hsq s)
+      fun s t ↦ by
+        rw [hφ, hφ]
+        exact hB.map_mul_add_mul_map_of_commute (by simpa using hB.map_mem (hf₀ t))
+          (hB.sq_zero _) (hcomm s t))
+    hv (fun s ↦ by simpa using hf₀ s)
+    (fun s ↦ by simpa [hφ] using hB.map_mem (hf₀ s)) (fun s ↦ by simp [hφ])
+    fun s ↦ by simp [hφ, hB.sq_zero]
 
 /-- `liftDGAlgHom` extends `f` on degree-zero elements `algebraMap S _ s`. -/
 @[simp]
 theorem liftDGAlgHom_algebraMap (hB : TauCeti.IsDGAlgebra ℬ dB) (f : S →ₐ[R] B)
     (hf₀ : ∀ s : S, f s ∈ ℬ 0) (hcomm : ∀ s t : S, f s * dB (f t) = dB (f t) * f s)
     (hsq : ∀ s : S, dB (f s) * dB (f s) = 0) (s : S) :
-    liftDGAlgHom hB f hf₀ hcomm hsq (algebraMap S (ExteriorAlgebra S Ω[S⁄R]) s) = f s :=
-  liftAlgHomAux_algebraMap hB f hf₀ hcomm hsq s
+    liftDGAlgHom hB f hf₀ hcomm hsq (algebraMap S (ExteriorAlgebra S Ω[S⁄R]) s) = f s := by
+  simp [liftDGAlgHom]
 
 /-- `liftDGAlgHom` sends an exact `1`-form `ι (D R S s)` to `dB (f s)`. -/
 @[simp]
@@ -630,8 +481,8 @@ theorem liftDGAlgHom_ι_D (hB : TauCeti.IsDGAlgebra ℬ dB) (f : S →ₐ[R] B)
     (hf₀ : ∀ s : S, f s ∈ ℬ 0) (hcomm : ∀ s t : S, f s * dB (f t) = dB (f t) * f s)
     (hsq : ∀ s : S, dB (f s) * dB (f s) = 0) (s : S) :
     liftDGAlgHom hB f hf₀ hcomm hsq (ExteriorAlgebra.ι S (KaehlerDifferential.D R S s)) =
-      dB (f s) :=
-  liftAlgHomAux_ι_D hB f hf₀ hcomm hsq s
+      dB (f s) := by
+  rw [← extDeriv_algebraMap, ← DGAlgHom.map_d, liftDGAlgHom_algebraMap]
 
 /-- `liftDGAlgHom` turns `S`-scalar multiplication into left multiplication by `f s`. -/
 @[simp]
