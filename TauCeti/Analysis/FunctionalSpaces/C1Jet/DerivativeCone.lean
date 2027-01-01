@@ -19,19 +19,23 @@ For a compact set `K` in a real normed space and a real number `a`, the **deriva
 `0 ≤ f x` and `‖D f x‖ ≤ a f x` for every `x ∈ K`,
 
 that is, of nonnegative functions whose logarithmic derivative is bounded by `a`. These cones are
-the cones of Liverani's approach to the spectral gap of a positive transfer operator: an
-operator that maps `C_a` into a smaller cone `C_{κ a}`, `0 ≤ κ < 1`, contracts Hilbert's
-projective metric of `C_a` by Birkhoff's theorem (`PointedCone.hilbertProjectiveDist_map_le`),
-because `C_{κ a} ∖ {0}` has finite Hilbert diameter in `C_a`.
+the cones of Liverani's approach to the spectral gap of a positive transfer operator. When `K` is
+convex and `0 ≤ κ < 1`, the set `C_{κ a} ∖ {0}` has finite Hilbert diameter in `C_a`; so a linear
+operator that sends nonzero elements of `C_a` to nonzero elements of the smaller cone `C_{κ a}`
+contracts Hilbert's projective metric of `C_a` by Birkhoff's theorem
+(`PointedCone.hilbertProjectiveDist_map_le`).
 
 The derivative bound integrates along segments to the multiplicative Harnack inequality
 `f y ≤ exp (a ‖y - x‖) f x` (`TauCeti.C1Jet.value_le_exp_mul_value`). On a convex set it follows
 that a nonzero element of the cone is strictly positive everywhere
 (`TauCeti.C1Jet.value_pos_of_mem_derivativeCone`), and that its maximum is at most
 `exp (a diam K)` times its minimum (`TauCeti.C1Jet.value_le_exp_diam_mul_value`). Comparing with
-the constant jet `1` then gives the diameter bound: for `0 ≤ a` and `κ < 1`, any two nonzero
-elements of `C_{κ a}` are at Hilbert distance at most `2 log ((1 + κ) / (1 - κ)) + 2 κ a diam K`
-in `C_a` (`TauCeti.C1Jet.hilbertProjectiveDist_le_of_mem_derivativeCone`).
+the constant jet `1` then gives the diameter bound on a convex set: for `0 ≤ a` and
+`0 ≤ κ < 1`, any two nonzero elements of `C_{κ a}` are at Hilbert distance at most
+`2 log ((1 + κ) / (1 - κ)) + 2 κ a diam K` in `C_a`
+(`TauCeti.C1Jet.hilbertProjectiveDist_le_of_mem_derivativeCone`). The formal statement bounds the
+distance by `ENNReal.ofReal` of this number and allows any `κ < 1`: for `κ < 0` the jet lies in
+`C_0`, where the distance is `0`.
 
 ## Main definitions
 
@@ -51,8 +55,10 @@ in `C_a` (`TauCeti.C1Jet.hilbertProjectiveDist_le_of_mem_derivativeCone`).
 * `TauCeti.C1Jet.add_smul_one_mem_derivativeCone`: for `a > 0`, every real jet becomes an element
   of the cone after adding a large enough constant.
 * `TauCeti.C1Jet.hilbertProjectiveDist_one_le_of_mem_derivativeCone` and
-  `TauCeti.C1Jet.hilbertProjectiveDist_le_of_mem_derivativeCone`: the Hilbert diameter of
-  `C_{κ a} ∖ {0}` in `C_a` is at most `2 log ((1 + κ) / (1 - κ)) + 2 κ a diam K`.
+  `TauCeti.C1Jet.hilbertProjectiveDist_le_of_mem_derivativeCone`: on a convex set, for
+  `0 ≤ a` and `0 ≤ κ < 1`, the Hilbert diameter of `C_{κ a} ∖ {0}` in `C_a` is at most
+  `2 log ((1 + κ) / (1 - κ)) + 2 κ a diam K` (formally, at most `ENNReal.ofReal` of this number
+  for every `κ < 1`).
 
 ## References
 
@@ -218,7 +224,8 @@ theorem add_smul_one_mem_derivativeCone (ha : 0 < a) (f : C1Jet ℝ K ℝ) {c : 
 
 /-- **The Hilbert distance to the constants.** On a convex set, for `0 ≤ a` and `κ < 1`, every
 nonzero element `f` of `C_{κ a}` is at Hilbert distance at most
-`log ((1 + κ) / (1 - κ)) + κ a diam K` from the constant jet `1` in the cone `C_a`. -/
+`ENNReal.ofReal (log ((1 + κ) / (1 - κ)) + κ a diam K)` from the constant jet `1` in the cone
+`C_a`. For `0 ≤ κ` the number inside is nonnegative; for `κ < 0` the bound is `0`. -/
 theorem hilbertProjectiveDist_one_le_of_mem_derivativeCone (hK : Convex ℝ K) (ha : 0 ≤ a)
     {κ : ℝ} (hκ : κ < 1) (hf : f ∈ derivativeCone K (κ * a)) (hf₀ : f ≠ 0) :
     (derivativeCone K a).hilbertProjectiveDist 1 f ≤
@@ -272,7 +279,8 @@ theorem hilbertProjectiveDist_one_le_of_mem_derivativeCone (hK : Convex ℝ K) (
 
 /-- **The Hilbert diameter of a smaller derivative cone.** On a convex set, for `0 ≤ a` and
 `κ < 1`, any two nonzero elements of `C_{κ a}` are at Hilbert distance at most
-`2 log ((1 + κ) / (1 - κ)) + 2 κ a diam K` in the cone `C_a`. -/
+`ENNReal.ofReal (2 log ((1 + κ) / (1 - κ)) + 2 κ a diam K)` in the cone `C_a`. For `0 ≤ κ` the
+number inside is nonnegative; for `κ < 0` the bound is `0`. -/
 theorem hilbertProjectiveDist_le_of_mem_derivativeCone (hK : Convex ℝ K) (ha : 0 ≤ a)
     {κ : ℝ} (hκ : κ < 1) (hf : f ∈ derivativeCone K (κ * a))
     (hg : g ∈ derivativeCone K (κ * a)) (hf₀ : f ≠ 0) (hg₀ : g ≠ 0) :
