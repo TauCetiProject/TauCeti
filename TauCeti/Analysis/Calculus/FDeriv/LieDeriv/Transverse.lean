@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Calculus.FDeriv.LieDeriv.Within
 public import Mathlib.Analysis.Calculus.TangentCone.Defs
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
-import Mathlib.Analysis.Calculus.TangentCone.Real
 
 /-!
 # Transverse derivatives along a hypersurface
@@ -35,13 +34,16 @@ at the points of `C`. If `g` and `h` have the same transverse derivatives of ord
 ## Main declarations
 
 * `TauCeti.IsTransverseConormal`: the relation between `C`, `u` and `ζ`.
-* `TauCeti.IsTransverseConormal.fderivWithin_eq_smulRight`: derivatives of maps vanishing on `C`.
+* `TauCeti.IsTransverseConormal.fderivWithin_eq_smulRight`,
+  `TauCeti.IsTransverseConormal.fderivWithin_sub_eq_smulRight`: derivatives of maps vanishing on
+  `C`, and differences of derivatives of maps which agree on `C`.
 * `TauCeti.iteratedLieDerivWithin_clm_apply_of_vanish`,
   `TauCeti.iteratedLieDerivWithin_clm_apply_of_vanish_left`,
   `TauCeti.iteratedLieDerivWithin_succ_clm_apply_of_vanish`: the Leibniz rule.
 * `TauCeti.IsTransverseConormal.iteratedLieDerivWithin_fderivWithin_of_vanish`: the commutation rule
   with the derivative.
 * `TauCeti.iteratedLieDerivWithin_comp_sub_comp`,
+  `TauCeti.iteratedLieDerivWithin_comp_sub_comp_eq_zero`,
   `TauCeti.iteratedLieDerivWithin_comp_sub_comp_clm_apply`: the chain rule.
 -/
 
@@ -50,7 +52,7 @@ public section
 open Set
 open scoped ContDiff
 
-universe v
+universe v w
 
 namespace TauCeti
 
@@ -92,18 +94,24 @@ theorem fderivWithin_eq_smulRight (hζ : IsTransverseConormal C u ζ) (hC : C �
   rw [map_sub, map_smul, sub_eq_zero] at h
   rw [h, ContinuousLinearMap.smulRight_apply, lieDerivWithin_apply]
 
+/-- **The derivatives of two maps which agree on `C`** differ by `ζ x ⊗ (L_u g x - L_u h x)`. -/
+theorem fderivWithin_sub_eq_smulRight (hζ : IsTransverseConormal C u ζ) (hC : C ⊆ s)
+    (hs : UniqueDiffWithinAt ℝ s x) (hgh : EqOn g h C) (hx : x ∈ C)
+    (hg : DifferentiableWithinAt ℝ g s x) (hh : DifferentiableWithinAt ℝ h s x) :
+    fderivWithin ℝ g s x - fderivWithin ℝ h s x =
+      (ζ x).smulRight (lieDerivWithin ℝ g u s x - lieDerivWithin ℝ h u s x) := by
+  rw [← fderivWithin_fun_sub hs hg hh, ← lieDerivWithin_sub hs hg hh]
+  exact hζ.fderivWithin_eq_smulRight hC (fun y hy ↦ sub_eq_zero.2 (hgh hy)) hx (hg.sub hh)
+
 /-- Two maps which agree on `C` and have the same Lie derivative at a point of `C` have the same
 derivative there. -/
 theorem fderivWithin_congr (hζ : IsTransverseConormal C u ζ) (hC : C ⊆ s)
-    (hs : UniqueDiffOn ℝ s) (hgh : EqOn g h C) (hx : x ∈ C) (hg : DifferentiableWithinAt ℝ g s x)
-    (hh : DifferentiableWithinAt ℝ h s x)
+    (hs : UniqueDiffWithinAt ℝ s x) (hgh : EqOn g h C) (hx : x ∈ C)
+    (hg : DifferentiableWithinAt ℝ g s x) (hh : DifferentiableWithinAt ℝ h s x)
     (hL : lieDerivWithin ℝ g u s x = lieDerivWithin ℝ h u s x) :
     fderivWithin ℝ g s x = fderivWithin ℝ h s x := by
-  have hd := hζ.fderivWithin_eq_smulRight (g := fun y ↦ g y - h y) hC
-    (fun y hy ↦ sub_eq_zero.2 (hgh hy)) hx (hg.sub hh)
-  rw [lieDerivWithin_sub (hs x (hC hx)) hg hh, hL, sub_self, ContinuousLinearMap.smulRight_zero,
-    fderivWithin_fun_sub (hs x (hC hx)) hg hh] at hd
-  exact sub_eq_zero.1 hd
+  rw [← sub_eq_zero, hζ.fderivWithin_sub_eq_smulRight hC hs hgh hx hg hh, hL, sub_self,
+    ContinuousLinearMap.smulRight_zero]
 
 end IsTransverseConormal
 
@@ -113,7 +121,7 @@ end IsTransverseConormal
 `L_u^k (A g) = A (L_u^k g)` on `C`. -/
 theorem iteratedLieDerivWithin_clm_apply_of_vanish (hs : UniqueDiffOn ℝ s) (hC : C ⊆ s)
     {A : E → F →L[ℝ] G} (hA : ContDiffOn ℝ k A s) (hg : ContDiffOn ℝ k g s)
-    (hu : ContDiffOn ℝ k u s)
+    {n : ℕ} (hu : ContDiffOn ℝ n u s) (hn : k ≤ n + 1)
     (h₀ : ∀ j < k, ∀ y ∈ C, iteratedLieDerivWithin ℝ j g u s y = 0) (hx : x ∈ C) :
     iteratedLieDerivWithin ℝ k (fun y ↦ A y (g y)) u s x =
       A x (iteratedLieDerivWithin ℝ k g u s x) := by
@@ -123,7 +131,7 @@ theorem iteratedLieDerivWithin_clm_apply_of_vanish (hs : UniqueDiffOn ℝ s) (hC
     have hk : ((k : ℕ∞ω) + 1) ≤ ((k + 1 : ℕ) : ℕ∞ω) := by exact_mod_cast le_rfl
     have hk' : (k : ℕ∞ω) ≤ ((k + 1 : ℕ) : ℕ∞ω) := by exact_mod_cast k.le_succ
     have h1 : ((k + 1 : ℕ) : ℕ∞ω) ≠ 0 := by exact_mod_cast k.succ_ne_zero
-    have hu' := hu.of_le hk'
+    have hu' : ContDiffOn ℝ k u s := hu.of_le (by exact_mod_cast (by omega : k ≤ n))
     have hLA := contDiffOn_lieDerivWithin hA hu' hs hk
     have hLg := contDiffOn_lieDerivWithin hg hu' hs hk
     have hsum : EqOn (lieDerivWithin ℝ (fun y ↦ A y (g y)) u s)
@@ -133,23 +141,23 @@ theorem iteratedLieDerivWithin_clm_apply_of_vanish (hs : UniqueDiffOn ℝ s) (hC
     rw [iteratedLieDerivWithin_succ', iteratedLieDerivWithin_congr hsum k (hC hx),
       iteratedLieDerivWithin_add ((hA.of_le hk').clm_apply hLg) (hLA.clm_apply (hg.of_le hk')) hu'
         hs k.le_succ (hC hx),
-      ih (hA.of_le hk') hLg hu' fun j hj y hy ↦ by
+      ih (hA.of_le hk') hLg (by omega) fun j hj y hy ↦ by
         rw [← iteratedLieDerivWithin_succ']
         exact h₀ (j + 1) (by omega) y hy,
-      ih hLA (hg.of_le hk') hu' fun j hj ↦ h₀ j (by omega),
+      ih hLA (hg.of_le hk') (by omega) fun j hj ↦ h₀ j (by omega),
       h₀ k k.lt_succ_self x hx, map_zero, add_zero, iteratedLieDerivWithin_succ']
 
 /-- **The Leibniz rule at the order of vanishing of the operator.** If `A` vanishes to order `k` on
 `C`, then `L_u^k (A g) = (L_u^k A) g` on `C`. -/
 theorem iteratedLieDerivWithin_clm_apply_of_vanish_left (hs : UniqueDiffOn ℝ s) (hC : C ⊆ s)
     {A : E → F →L[ℝ] G} (hA : ContDiffOn ℝ k A s) (hg : ContDiffOn ℝ k g s)
-    (hu : ContDiffOn ℝ k u s)
+    {n : ℕ} (hu : ContDiffOn ℝ n u s) (hn : k ≤ n + 1)
     (h₀ : ∀ j < k, ∀ y ∈ C, iteratedLieDerivWithin ℝ j A u s y = 0) (hx : x ∈ C) :
     iteratedLieDerivWithin ℝ k (fun y ↦ A y (g y)) u s x =
       iteratedLieDerivWithin ℝ k A u s x (g x) := by
   have hev : ContDiffOn ℝ k (fun y ↦ ContinuousLinearMap.apply ℝ G (g y)) s :=
     contDiffOn_const.clm_apply hg
-  exact iteratedLieDerivWithin_clm_apply_of_vanish hs hC hev hA hu h₀ hx
+  exact iteratedLieDerivWithin_clm_apply_of_vanish hs hC hev hA hu hn h₀ hx
 
 /-- **The Leibniz rule one order above the order of vanishing.** If `g` vanishes to order `k` on
 `C`, then `L_u^(k+1) (A g) = A (L_u^(k+1) g) + (k+1) (L_u A) (L_u^k g)` on `C`. -/
@@ -183,7 +191,7 @@ theorem iteratedLieDerivWithin_succ_clm_apply_of_vanish (hs : UniqueDiffOn ℝ s
       ih (hA.of_le hk') hLg (hu.of_le (by exact_mod_cast k.le_succ)) fun j hj y hy ↦ by
         rw [← iteratedLieDerivWithin_succ']
         exact h₀ (j + 1) (by omega) y hy,
-      iteratedLieDerivWithin_clm_apply_of_vanish hs hC hLA (hg.of_le hk') hu h₀ hx,
+      iteratedLieDerivWithin_clm_apply_of_vanish hs hC hLA (hg.of_le hk') hu (by omega) h₀ hx,
       ← iteratedLieDerivWithin_succ', ← iteratedLieDerivWithin_succ', add_assoc]
     congr 1
     rw [Nat.cast_succ (k + 1), add_smul, one_smul]
@@ -249,7 +257,7 @@ theorem IsTransverseConormal.iteratedLieDerivWithin_fderivWithin_of_vanish
       ih k k.lt_succ_self hLg (hu.of_le hk₁) (fun j hj y hy ↦ by
         rw [← iteratedLieDerivWithin_succ']
         exact h₀ (j + 1) (by omega) y hy) hx,
-      iteratedLieDerivWithin_clm_apply_of_vanish hs hC hpre (hDg.of_le hk₁) (hu.of_le hk₁)
+      iteratedLieDerivWithin_clm_apply_of_vanish hs hC hpre (hDg.of_le hk₁) hu (by omega)
         (fun j hj y hy ↦ by
           rw [hlow j (by omega) y hy, h₀ (j + 1) (by omega) y hy,
             ContinuousLinearMap.smulRight_zero]) hx,
@@ -270,22 +278,21 @@ theorem IsTransverseConormal.iteratedLieDerivWithin_fderivWithin_eq_smulRight
   rw [hζ.iteratedLieDerivWithin_fderivWithin_of_vanish hs hsi hC hg hu
       (fun j hj ↦ h₀ j (by omega)) hx, h₀ k k.lt_succ_self x hx, ContinuousLinearMap.smulRight_zero,
     smul_zero, sub_zero, iteratedLieDerivWithin_succ]
-  rw [add_comm] at hg
+  have hk : ((1 + k : ℕ) : ℕ∞ω) ≤ ((k + 1 : ℕ) : ℕ∞ω) := by exact_mod_cast (add_comm 1 k).le
   exact hζ.fderivWithin_eq_smulRight hC (h₀ k k.lt_succ_self) hx
-    ((contDiffOn_iteratedLieDerivWithin (m := 1) hg hu hs (by omega)).differentiableOn (by simp) x
-      (hC hx))
+    ((contDiffOn_iteratedLieDerivWithin (m := 1) (hg.of_le hk) hu hs (by omega)).differentiableOn
+      (by simp) x (hC hx))
 
 /-! ### The chain rule -/
 
-/-- **Transverse derivatives of a composition.** If `g` and `h` have the same transverse derivatives
-of order less than `k` on `C`, with `k ≥ 1`, then
-`L_u^k (f ∘ g) - L_u^k (f ∘ h) = f' (L_u^k g - L_u^k h)` on `C`. The induction on `k` replaces `f`
-by its derivative, which is why the two spaces lie in the same universe. -/
-theorem iteratedLieDerivWithin_comp_sub_comp {F G : Type v} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G] {g h : E → F}
+/-- The chain rule `iteratedLieDerivWithin_comp_sub_comp` for a space `G` whose universe contains
+that of `F`. The induction on `k` replaces `f` by its derivative, and `G` by `F →L[ℝ] G`. -/
+private theorem iteratedLieDerivWithin_comp_sub_comp_aux {F : Type v} {G : Type (max v w)}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G] {g h : E → F}
     (hs : UniqueDiffOn ℝ s) (hC : C ⊆ s) {O : Set F} (hO : IsOpen O) {f : F → G}
     (hf : ContDiffOn ℝ k f O) (hg : ContDiffOn ℝ k g s) (hh : ContDiffOn ℝ k h s)
-    (hu : ContDiffOn ℝ k u s) (hgO : MapsTo g s O) (hhO : MapsTo h s O) (hk : k ≠ 0)
+    {n : ℕ} (hu : ContDiffOn ℝ n u s) (hn : k ≤ n + 1) (hgO : MapsTo g s O) (hhO : MapsTo h s O)
+    (hk : k ≠ 0)
     (h₀ : ∀ j < k, EqOn (iteratedLieDerivWithin ℝ j g u s) (iteratedLieDerivWithin ℝ j h u s) C)
     (hx : x ∈ C) :
     iteratedLieDerivWithin ℝ k (fun y ↦ f (g y) - f (h y)) u s x =
@@ -299,8 +306,9 @@ theorem iteratedLieDerivWithin_comp_sub_comp {F G : Type v} [NormedAddCommGroup 
   have h1 : ((k + 1 : ℕ) : ℕ∞ω) ≠ 0 := by exact_mod_cast k.succ_ne_zero
   have hgh : EqOn g h C := by simpa only [iteratedLieDerivWithin_zero] using h₀ 0 k.succ_pos
   have hf' : ContDiffOn ℝ k (fderiv ℝ f) O := hf.fderiv_of_isOpen hO hk₀
-  have hLg := contDiffOn_lieDerivWithin hg (hu.of_le hk₁) hs hk₀
-  have hLh := contDiffOn_lieDerivWithin hh (hu.of_le hk₁) hs hk₀
+  have hu' : ContDiffOn ℝ k u s := hu.of_le (by exact_mod_cast (by omega : k ≤ n))
+  have hLg := contDiffOn_lieDerivWithin hg hu' hs hk₀
+  have hLh := contDiffOn_lieDerivWithin hh hu' hs hk₀
   have hfg : ContDiffOn ℝ k (fun y ↦ fderiv ℝ f (g y)) s := hf'.comp (hg.of_le hk₁) hgO
   have hfh : ContDiffOn ℝ k (fun y ↦ fderiv ℝ f (h y)) s := hf'.comp (hh.of_le hk₁) hhO
   have hdiff (v : E → F) (hv : ContDiffOn ℝ (k + 1 : ℕ) v s) (hvO : MapsTo v s O) (y : E)
@@ -315,8 +323,7 @@ theorem iteratedLieDerivWithin_comp_sub_comp {F G : Type v} [NormedAddCommGroup 
     obtain ⟨hfhy, hhy⟩ := hdiff h hh hhO y hy
     rw [lieDerivWithin_sub (g := fun z ↦ f (g z)) (h := fun z ↦ f (h z)) (hs y hy)
       (hfgy.comp_differentiableWithinAt y hgy) (hfhy.comp_differentiableWithinAt y hhy),
-      lieDerivWithin_comp (hs y hy) hfgy hgy,
-      lieDerivWithin_comp (hs y hy) hfhy hhy]
+      lieDerivWithin_comp (hs y hy) hfgy hgy, lieDerivWithin_comp (hs y hy) hfhy hhy]
     simp only [sub_apply, map_sub]
     abel
   have hsub (j : ℕ) (hj : j ≤ k) (y : E) (hy : y ∈ C) :
@@ -331,43 +338,80 @@ theorem iteratedLieDerivWithin_comp_sub_comp {F G : Type v} [NormedAddCommGroup 
     · simp only [iteratedLieDerivWithin_zero, hgh hy, sub_self]
     · have hjk : (j : ℕ∞ω) ≤ k := by exact_mod_cast hj
       rw [ih j (Nat.lt_succ_of_le hj) (hf'.of_le hjk) (hg.of_le (hjk.trans hk₁))
-        (hh.of_le (hjk.trans hk₁)) (hu.of_le (hjk.trans hk₁)) hj₀
+        (hh.of_le (hjk.trans hk₁)) (by omega) hj₀
         (fun i hi ↦ h₀ i (by omega)) hy, h₀ j (Nat.lt_succ_of_le hj) hy, sub_self, map_zero]
   rw [iteratedLieDerivWithin_succ', iteratedLieDerivWithin_congr hfirst k (hC hx),
     iteratedLieDerivWithin_add (hfg.clm_apply (hLg.sub hLh)) ((hfg.sub hfh).clm_apply hLh)
-      (hu.of_le hk₁) hs k.le_succ (hC hx),
-    iteratedLieDerivWithin_clm_apply_of_vanish hs hC hfg (hLg.sub hLh) (hu.of_le hk₁)
+      hu' hs k.le_succ (hC hx),
+    iteratedLieDerivWithin_clm_apply_of_vanish hs hC hfg (hLg.sub hLh) hu' k.le_succ
       (fun j hj y hy ↦ by rw [hsub j hj.le y hy, h₀ (j + 1) (by omega) hy, sub_self]) hx,
-    iteratedLieDerivWithin_clm_apply_of_vanish_left hs hC (hfg.sub hfh) hLh (hu.of_le hk₁)
+    iteratedLieDerivWithin_clm_apply_of_vanish_left hs hC (hfg.sub hfh) hLh hu' k.le_succ
       (fun j hj ↦ hzero j hj.le) hx,
     hsub k le_rfl x hx, hzero k le_rfl x hx, zero_apply, add_zero, hgh hx]
+
+/-- **Transverse derivatives of a composition.** If `g` and `h` have the same transverse derivatives
+of order less than `k` on `C`, with `k ≥ 1`, then
+`L_u^k (f ∘ g) - L_u^k (f ∘ h) = f' (L_u^k g - L_u^k h)` on `C`. -/
+theorem iteratedLieDerivWithin_comp_sub_comp {F : Type v} {G : Type w} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G] {g h : E → F}
+    (hs : UniqueDiffOn ℝ s) (hC : C ⊆ s) {O : Set F} (hO : IsOpen O) {f : F → G}
+    (hf : ContDiffOn ℝ k f O) (hg : ContDiffOn ℝ k g s) (hh : ContDiffOn ℝ k h s)
+    {n : ℕ} (hu : ContDiffOn ℝ n u s) (hn : k ≤ n + 1) (hgO : MapsTo g s O) (hhO : MapsTo h s O)
+    (hk : k ≠ 0)
+    (h₀ : ∀ j < k, EqOn (iteratedLieDerivWithin ℝ j g u s) (iteratedLieDerivWithin ℝ j h u s) C)
+    (hx : x ∈ C) :
+    iteratedLieDerivWithin ℝ k (fun y ↦ f (g y) - f (h y)) u s x =
+      fderiv ℝ f (h x) (iteratedLieDerivWithin ℝ k g u s x -
+        iteratedLieDerivWithin ℝ k h u s x) := by
+  -- Lift `G` to the larger universe.
+  let e : G ≃L[ℝ] ULift.{v} G := ContinuousLinearEquiv.ulift.symm
+  have haux := iteratedLieDerivWithin_comp_sub_comp_aux.{v, w} hs hC hO (f := e ∘ f)
+    (e.contDiff.comp_contDiffOn hf) hg hh hu hn hgO hhO hk h₀ hx
+  have hsub : (fun y ↦ (e ∘ f) (g y) - (e ∘ f) (h y)) =
+      fun y ↦ (e : G →L[ℝ] ULift.{v} G) (f (g y) - f (h y)) := by
+    funext y
+    simp only [Function.comp_apply, ContinuousLinearEquiv.coe_coe, map_sub]
+  have hfg : ContDiffOn ℝ k (fun y ↦ f (g y)) s := hf.comp hg hgO
+  have hfh : ContDiffOn ℝ k (fun y ↦ f (h y)) s := hf.comp hh hhO
+  rw [hsub, iteratedLieDerivWithin_clm_comp _ (hfg.sub hfh) hu hs hn (hC hx),
+    e.comp_fderiv, ContinuousLinearMap.comp_apply] at haux
+  exact e.injective haux
+
+/-- If `g` and `h` have the same transverse derivatives of order at most `k` on `C`, then the `k`-th
+transverse derivative of `f ∘ g - f ∘ h` vanishes on `C`. -/
+theorem iteratedLieDerivWithin_comp_sub_comp_eq_zero (hs : UniqueDiffOn ℝ s) (hC : C ⊆ s)
+    {O : Set F} (hO : IsOpen O) {f : F → G} (hf : ContDiffOn ℝ k f O) (hg : ContDiffOn ℝ k g s)
+    (hh : ContDiffOn ℝ k h s) {n : ℕ} (hu : ContDiffOn ℝ n u s) (hn : k ≤ n + 1)
+    (hgO : MapsTo g s O) (hhO : MapsTo h s O)
+    (h₀ : ∀ j ≤ k, EqOn (iteratedLieDerivWithin ℝ j g u s) (iteratedLieDerivWithin ℝ j h u s) C)
+    (hx : x ∈ C) : iteratedLieDerivWithin ℝ k (fun y ↦ f (g y) - f (h y)) u s x = 0 := by
+  rcases eq_or_ne k 0 with rfl | hk
+  · have hgh := h₀ 0 le_rfl hx
+    simp only [iteratedLieDerivWithin_zero] at hgh ⊢
+    rw [hgh, sub_self]
+  · rw [iteratedLieDerivWithin_comp_sub_comp hs hC hO hf hg hh hu hn hgO hhO hk
+      (fun j hj ↦ h₀ j hj.le) hx, h₀ k le_rfl hx, sub_self, map_zero]
 
 /-- **Transverse derivatives of a difference of coefficients.** If `g` and `h` have the same
 transverse derivatives of order less than `k` on `C`, with `k ≥ 1`, then
 `L_u^k ((f ∘ g - f ∘ h) A) = (f' (L_u^k g - L_u^k h)) A` on `C` for every family `A` of vectors. -/
-theorem iteratedLieDerivWithin_comp_sub_comp_clm_apply {F G H : Type v} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G] [NormedAddCommGroup H]
-    [NormedSpace ℝ H] {g h : E → F} {A : E → H} (hs : UniqueDiffOn ℝ s) (hC : C ⊆ s) {O : Set F}
+theorem iteratedLieDerivWithin_comp_sub_comp_clm_apply {H : Type*} [NormedAddCommGroup H]
+    [NormedSpace ℝ H] {A : E → H} (hs : UniqueDiffOn ℝ s) (hC : C ⊆ s) {O : Set F}
     (hO : IsOpen O) {f : F → H →L[ℝ] G} (hf : ContDiffOn ℝ k f O) (hg : ContDiffOn ℝ k g s)
-    (hh : ContDiffOn ℝ k h s) (hA : ContDiffOn ℝ k A s) (hu : ContDiffOn ℝ k u s)
-    (hgO : MapsTo g s O) (hhO : MapsTo h s O) (hk : k ≠ 0)
+    (hh : ContDiffOn ℝ k h s) (hA : ContDiffOn ℝ k A s) {n : ℕ} (hu : ContDiffOn ℝ n u s)
+    (hn : k ≤ n + 1) (hgO : MapsTo g s O) (hhO : MapsTo h s O) (hk : k ≠ 0)
     (h₀ : ∀ j < k, EqOn (iteratedLieDerivWithin ℝ j g u s) (iteratedLieDerivWithin ℝ j h u s) C)
     (hx : x ∈ C) :
     iteratedLieDerivWithin ℝ k (fun y ↦ (f (g y) - f (h y)) (A y)) u s x =
       fderiv ℝ f (h x) (iteratedLieDerivWithin ℝ k g u s x -
         iteratedLieDerivWithin ℝ k h u s x) (A x) := by
-  have hjk (j : ℕ) (hj : j ≤ k) : (j : ℕ∞ω) ≤ k := by exact_mod_cast hj
-  have hchain (j : ℕ) (hj : j ≤ k) (hj₀ : j ≠ 0) (y : E) (hy : y ∈ C) :=
-    iteratedLieDerivWithin_comp_sub_comp hs hC hO (hf.of_le (hjk j hj)) (hg.of_le (hjk j hj))
-      (hh.of_le (hjk j hj)) (hu.of_le (hjk j hj)) hgO hhO hj₀ (fun i hi ↦ h₀ i (by omega)) hy
   have hfg : ContDiffOn ℝ k (fun y ↦ f (g y)) s := hf.comp hg hgO
   have hfh : ContDiffOn ℝ k (fun y ↦ f (h y)) s := hf.comp hh hhO
-  rw [iteratedLieDerivWithin_clm_apply_of_vanish_left hs hC (hfg.sub hfh) hA hu
-    (fun j hj y hy ↦ ?_) hx, hchain k le_rfl hk x hx]
-  rcases eq_or_ne j 0 with rfl | hj₀
-  · have hgh := h₀ 0 (Nat.pos_of_ne_zero hk) hy
-    simp only [iteratedLieDerivWithin_zero] at hgh ⊢
-    rw [hgh, sub_self]
-  · rw [hchain j hj.le hj₀ y hy, h₀ j hj hy, sub_self, map_zero]
+  rw [iteratedLieDerivWithin_clm_apply_of_vanish_left hs hC (hfg.sub hfh) hA hu hn
+      (fun j hj y hy ↦ ?_) hx,
+    iteratedLieDerivWithin_comp_sub_comp hs hC hO hf hg hh hu hn hgO hhO hk h₀ hx]
+  have hjk : (j : ℕ∞ω) ≤ k := by exact_mod_cast hj.le
+  exact iteratedLieDerivWithin_comp_sub_comp_eq_zero hs hC hO (hf.of_le hjk) (hg.of_le hjk)
+    (hh.of_le hjk) hu (by omega) hgO hhO (fun i hi ↦ h₀ i (by omega)) hy
 
 end TauCeti

@@ -247,12 +247,8 @@ theorem riccati_halfSquare {C D : Set (ℝ × EuclideanSpace ℝ (Fin 1))}
   have hpD := h.subset hp
   have hdet (q) (hq : q ∈ C) := hconst.fderivWithin_sub_smulRight_eq hsol (h.congr hUC.symm)
     continuousOn_const hUC hq
-  have hzero (q : ℝ × EuclideanSpace ℝ (Fin 1)) :
-      lieDerivWithin ℝ (fun _ ↦ ((1 : ℝ), (0 : EuclideanSpace ℝ (Fin 1)), (0 : ℝ)))
-        (fun _ ↦ (1, 0)) D q = 0 := by
-    rw [lieDerivWithin_apply, fderivWithin_const_apply, zero_apply]
-  simp only [fderivWithin_const_apply, hzero, Prod.fst_zero, zero_smul,
-    ContinuousLinearMap.smulRight_zero, sub_zero] at hdet
+  simp only [fderivWithin_const_apply, lieDerivWithin_const, Pi.zero_apply, Prod.fst_zero,
+    zero_smul, ContinuousLinearMap.smulRight_zero, sub_zero] at hdet
   have hL : ContDiffOn ℝ 1 (lieDerivWithin ℝ U (fun _ ↦ (1, 0)) D) D :=
     contDiffOn_lieDerivWithin hU contDiffOn_const h.uniqueDiffOn (by norm_num)
   have hr : DifferentiableWithinAt ℝ (fun q ↦ halfSquare.toEquationOfState.soundVector (U q)
@@ -265,7 +261,13 @@ theorem riccati_halfSquare {C D : Set (ℝ × EuclideanSpace ℝ (Fin 1))}
     (Y := fun _ ↦ halfSquare.toEquationOfState.soundVector (1, 0, 0) (waveNormal ζ₁))
     (differentiableWithinAt_const _) (fun q hq ↦ by rw [hUC hq]), hUC hp] at hric
   have hc : fderiv ℝ halfSquare.toEquationOfState.soundSpeed (1, 0) (0, 0) = 0 := map_zero _
-  simpa [riccatiCoefficient_halfSquare, waveNormal_ζ₁, soundSpeed_one, hc] using hric
+  have hζ₀ : ζ₁ (0, 0) = 0 := map_zero ζ₁
+  -- The null generator is `(1, e₁)`, and every derivative of a constant field vanishes.
+  simp only [BarotropicEquationOfState.soundSpeed_toEquationOfState, soundSpeed_one, waveNormal_ζ₁,
+    smul_neg, one_smul, zero_sub, neg_neg, riccatiCoefficient_halfSquare, fderivWithin_const_apply,
+    ContinuousLinearMap.zero_comp, zero_apply, map_zero, Prod.fst_zero, Prod.snd_zero, hc,
+    hζ₀] at hric
+  linear_combination hric
 
 /-- The plane with the point `(0, 5)` removed. -/
 noncomputable abbrev puncturedPlane : Set (ℝ × EuclideanSpace ℝ (Fin 1)) :=

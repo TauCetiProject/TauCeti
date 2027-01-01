@@ -46,13 +46,9 @@ public section
 open Set
 open scoped ContDiff
 
-universe v
-
 namespace TauCeti
 
--- The three spaces lie in one universe because `iteratedLieDerivWithin_comp_sub_comp` is applied
--- to the map `P` from `S` to a space of operators.
-variable {E S S' : Type v} [NormedAddCommGroup E] [NormedSpace ℝ E]
+variable {E S S' : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup S] [NormedSpace ℝ S] [NormedAddCommGroup S'] [NormedSpace ℝ S']
   {C s : Set E} {u : E → E} {ζ : E → E →L[ℝ] ℝ} {O : Set S} {P : S → (E →L[ℝ] S) →L[ℝ] S'}
   {U V : E → S} {k : ℕ} {x : E}
@@ -139,7 +135,6 @@ theorem iteratedLieDerivWithin_quasilinear_sub_eq_symbol (hζ : IsTransverseCono
   have hPU : ContDiffOn ℝ k (fun y ↦ P (U y)) s := hP.comp (hU.of_le hk₁) hUO
   have hPV : ContDiffOn ℝ k (fun y ↦ P (V y)) s := hP.comp (hV.of_le hk₁) hVO
   have hVU := hV.sub hU
-  have hUV : EqOn V U C := by simpa only [iteratedLieDerivWithin_zero] using h₀ 0 k.succ_pos
   have hz := iteratedLieDerivWithin_sub_eq_zero hs hC hU hV hu le_rfl h₀ (by omega)
   have hz' (j : ℕ) (hj : j < k) (y : E) (hy : y ∈ C) :
       iteratedLieDerivWithin ℝ j (fderivWithin ℝ (fun z ↦ V z - U z) s) u s y = 0 := by
@@ -150,16 +145,15 @@ theorem iteratedLieDerivWithin_quasilinear_sub_eq_symbol (hζ : IsTransverseCono
   -- The difference of the coefficients does not contribute.
   have hcoef (j : ℕ) (hj : j ≤ k) (y : E) (hy : y ∈ C) :
       iteratedLieDerivWithin ℝ j (fun z ↦ P (V z) - P (U z)) u s y = 0 := by
-    rcases eq_or_ne j 0 with rfl | hj₀
-    · simp only [iteratedLieDerivWithin_zero, hUV hy, sub_self]
-    · have hjk : (j : ℕ∞ω) ≤ k := by exact_mod_cast hj
-      rw [iteratedLieDerivWithin_comp_sub_comp hs hC hO (hP.of_le hjk)
-        (hV.of_le (hjk.trans hk₁)) (hU.of_le (hjk.trans hk₁)) (hu.of_le hjk) hVO hUO hj₀
-        (fun i hi ↦ h₀ i (by omega)) hy, h₀ j (by omega) hy, sub_self, map_zero]
+    have hjk : (j : ℕ∞ω) ≤ k := by exact_mod_cast hj
+    exact iteratedLieDerivWithin_comp_sub_comp_eq_zero hs hC hO (hP.of_le hjk)
+      (hV.of_le (hjk.trans hk₁)) (hU.of_le (hjk.trans hk₁)) hu (by omega) hVO hUO
+      (fun i hi ↦ h₀ i (by omega)) hy
   rw [iteratedLieDerivWithin_quasilinear_sub_eq_add hs hP hU hV hu hUO hVO (hC hx),
-    iteratedLieDerivWithin_clm_apply_of_vanish hs hC hPU (hVU.fderivWithin hs hk₀) hu hz' hx,
+    iteratedLieDerivWithin_clm_apply_of_vanish hs hC hPU (hVU.fderivWithin hs hk₀) hu k.le_succ hz'
+      hx,
     iteratedLieDerivWithin_clm_apply_of_vanish_left hs hC (hPV.sub hPU) (hV.fderivWithin hs hk₀)
-      hu (fun j hj ↦ hcoef j hj.le) hx,
+      hu k.le_succ (fun j hj ↦ hcoef j hj.le) hx,
     hcoef k le_rfl x hx, zero_apply, add_zero,
     hζ.iteratedLieDerivWithin_fderivWithin_eq_smulRight hs hsi hC hVU hu hz hx,
     iteratedLieDerivWithin_sub hV hU hu hs le_rfl (hC hx)]
@@ -223,7 +217,7 @@ theorem iteratedLieDerivWithin_quasilinear_sub (hζ : IsTransverseConormal C u �
     rw [hL]
   -- The second term: the chain rule for the coefficients.
   have hsecond := iteratedLieDerivWithin_comp_sub_comp_clm_apply (A := fderivWithin ℝ V s) hs hC hO
-    hP (hV.of_le hk₁) (hU.of_le hk₁) (hV.fderivWithin hs hk₀) hu hVO hUO hk h₀ hx
+    hP (hV.of_le hk₁) (hU.of_le hk₁) (hV.fderivWithin hs hk₀) hu k.le_succ hVO hUO hk h₀ hx
   rw [iteratedLieDerivWithin_quasilinear_sub_eq_add hs hP hU hV hu hUO hVO (hC hx), hfirst, hsecond,
     hζ.iteratedLieDerivWithin_fderivWithin_of_vanish hs hsi hC hVU hu hz hx, hsub (hC hx),
     _root_.fderivWithin_congr hsub (hsub (hC hx))]

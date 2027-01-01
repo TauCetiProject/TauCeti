@@ -8,9 +8,9 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.InnerProductSpace.Dual
 public import Mathlib.Analysis.Normed.Module.Normalize
-import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.InnerProductSpace.Dual
 import TauCeti.Analysis.InnerProductSpace.Dual.InnerSL
+import TauCeti.Analysis.InnerProductSpace.Normalize
 
 /-!
 # The wave normal of a covector
@@ -103,6 +103,6 @@ theorem contDiffAt_waveNormal {n : ℕ∞ω} (h : ζ.comp (ContinuousLinearMap.i
     (toDual ℝ E).symm.contDiff.comp (contDiff_id.clm_comp contDiff_const)
   have h₀ : (toDual ℝ E).symm (ζ.comp (ContinuousLinearMap.inr ℝ ℝ E)) ≠ 0 :=
     (map_ne_zero_iff _ (toDual ℝ E).symm.injective).2 h
-  exact ((hg.contDiffAt.norm ℝ h₀).inv (norm_ne_zero_iff.2 h₀)).smul hg.contDiffAt
+  exact (NormedSpace.contDiffAt_normalize h₀).comp ζ hg.contDiffAt
 
 end TauCeti.CompressibleEuler

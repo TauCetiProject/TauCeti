@@ -30,6 +30,7 @@ commutes with them up to the derivative of `u`:
 * `TauCeti.iteratedLieDerivWithin`: its iterates.
 * `TauCeti.lieDerivWithin_clm_apply`: the Leibniz rule.
 * `TauCeti.lieDerivWithin_fderivWithin`: the commutation rule with the derivative.
+* `TauCeti.iteratedLieDerivWithin_clm_comp`: the iterates commute with a continuous linear map.
 * `TauCeti.contDiffOn_iteratedLieDerivWithin`: regularity of the iterates.
 -/
 
@@ -112,12 +113,19 @@ theorem iteratedLieDerivWithin_congr (hgh : EqOn g h s) (k : ℕ) :
     exact fun y hy ↦ lieDerivWithin_congr ih hy
 
 variable (𝕜) in
+/-- The Lie derivatives of a constant map vanish. -/
+@[simp]
+theorem lieDerivWithin_const (c : F) (u : E → E) (s : Set E) :
+    lieDerivWithin 𝕜 (fun _ ↦ c) u s = 0 := by
+  ext y
+  rw [lieDerivWithin_apply, fderivWithin_const_apply, zero_apply, Pi.zero_apply]
+
+variable (𝕜) in
 /-- The Lie derivatives of the zero map vanish. -/
 @[simp]
 theorem lieDerivWithin_zero_left (u : E → E) (s : Set E) :
-    lieDerivWithin 𝕜 (0 : E → F) u s = 0 := by
-  ext y
-  simp [lieDerivWithin_apply]
+    lieDerivWithin 𝕜 (0 : E → F) u s = 0 :=
+  lieDerivWithin_const 𝕜 0 u s
 
 variable (𝕜) in
 /-- The iterated Lie derivatives of the zero map vanish. -/
@@ -127,6 +135,13 @@ theorem iteratedLieDerivWithin_zero_left (k : ℕ) (u : E → E) (s : Set E) :
   induction k with
   | zero => rfl
   | succ k ih => rw [iteratedLieDerivWithin_succ, ih, lieDerivWithin_zero_left]
+
+variable (𝕜) in
+/-- The iterated Lie derivatives of positive order of a constant map vanish. -/
+theorem iteratedLieDerivWithin_const {k : ℕ} (hk : k ≠ 0) (c : F) (u : E → E) (s : Set E) :
+    iteratedLieDerivWithin 𝕜 k (fun _ ↦ c) u s = 0 := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
+  rw [iteratedLieDerivWithin_succ', lieDerivWithin_const, iteratedLieDerivWithin_zero_left]
 
 /-- The iterated Lie derivatives within `s` of a map which vanishes on `s` vanish on `s`. -/
 theorem iteratedLieDerivWithin_eq_zero (hg : ∀ y ∈ s, g y = 0) (k : ℕ) (hy : y ∈ s) :
@@ -216,6 +231,23 @@ theorem iteratedLieDerivWithin_add {k n : ℕ} (hg : ContDiffOn 𝕜 k g s) (hh 
       (by omega)]
     exact iteratedLieDerivWithin_congr (fun z hz ↦ lieDerivWithin_add (hs z hz)
       (hg.differentiableOn h1 z hz) (hh.differentiableOn h1 z hz)) k hy
+
+/-- Iterated Lie derivatives commute with a fixed continuous linear map. -/
+theorem iteratedLieDerivWithin_clm_comp {k n : ℕ} (L : F →L[𝕜] G) (hg : ContDiffOn 𝕜 k g s)
+    (hu : ContDiffOn 𝕜 n u s) (hs : UniqueDiffOn 𝕜 s) (hn : k ≤ n + 1) (hy : y ∈ s) :
+    iteratedLieDerivWithin 𝕜 k (fun z ↦ L (g z)) u s y =
+      L (iteratedLieDerivWithin 𝕜 k g u s y) := by
+  induction k generalizing g with
+  | zero => simp only [iteratedLieDerivWithin_zero]
+  | succ k ih =>
+    have hk : ((k : ℕ∞ω) + 1) ≤ ((k + 1 : ℕ) : ℕ∞ω) := by exact_mod_cast le_rfl
+    have hu' : ContDiffOn 𝕜 k u s := hu.of_le (by exact_mod_cast (by omega : k ≤ n))
+    have h1 : ((k + 1 : ℕ) : ℕ∞ω) ≠ 0 := by exact_mod_cast k.succ_ne_zero
+    simp only [iteratedLieDerivWithin_succ']
+    rw [← ih (contDiffOn_lieDerivWithin hg hu' hs hk) (by omega)]
+    exact iteratedLieDerivWithin_congr (fun z hz ↦ by
+      rw [lieDerivWithin_comp (hs z hz) L.differentiableAt (hg.differentiableOn h1 z hz),
+        L.fderiv]) k hy
 
 /-- The iterated Lie derivatives of a difference. -/
 theorem iteratedLieDerivWithin_sub {k n : ℕ} (hg : ContDiffOn 𝕜 k g s) (hh : ContDiffOn 𝕜 k h s)

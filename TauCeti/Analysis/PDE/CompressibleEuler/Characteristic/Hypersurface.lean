@@ -168,7 +168,7 @@ theorem span_tangentConeAt_characteristicHypersurface (hW : IsOpen W)
     (hasFDerivWithinAt_const (0 : ℝ) p _).congr (fun q hq ↦ hq.2.2) hp.2.2
   refine le_antisymm (Submodule.span_le.2 fun v hv ↦ LinearMap.mem_ker.2 (hφ'.unique_on h0 hv))
     fun w hw ↦ ?_
-  replace hw : fderiv ℝ φ p w = 0 := hw
+  replace hw : fderiv ℝ φ p w = 0 := LinearMap.mem_ker.1 hw
   have hd' : fderiv ℝ φ p ≠ 0 := by
     intro h
     exact hd (by rw [h, ContinuousLinearMap.zero_comp])

@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.PDE.CompressibleEuler.Solution
 import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
 import Mathlib.Analysis.Calculus.ContDiff.Operations
-import TauCeti.Analysis.Calculus.ContDiff.ContinuousLinearMap
 import TauCeti.Analysis.InnerProductSpace.Euclidean.LinearMap
 
 /-!
@@ -203,8 +202,8 @@ theorem continuousOn_residualVariation {T : Type*} [TopologicalSpace T] {t : Set
     (hU : ContinuousOn U t) (hmU : ∀ q ∈ t, ((U q).1, (U q).2.2) ∈ e.domain)
     (hY : ContinuousOn Y t) (hA : ContinuousOn A t) :
     ContinuousOn (fun q ↦ e.residualVariation (U q) (Y q) (A q)) t :=
-  e.contDiffOn_residualL.continuousOn_fderiv_apply_apply e.isOpen_setOf_mem_domain (by simp) hU hmU
-    hY hA
+  (((e.contDiffOn_residualL.continuousOn_fderiv_of_isOpen e.isOpen_setOf_mem_domain
+    (by simp)).comp hU hmU).clm_apply hY).clm_apply hA
 
 /-! ### The symbol in material form -/
 

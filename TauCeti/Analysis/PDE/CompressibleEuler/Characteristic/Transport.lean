@@ -10,7 +10,9 @@ public import TauCeti.Analysis.PDE.FirstOrder.TransverseDerivative
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Pow
-import TauCeti.Analysis.ODE.Gronwall
+import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.ODE.Gronwall.IntegralCurve
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.SMulRight
 
 /-!
 # Transport equations for transverse derivatives on a sound-null hypersurface
@@ -87,6 +89,11 @@ namespace EquationOfState
 
 variable {n : ℕ} {e : EquationOfState}
 
+/-- The sound speed is differentiable at the points of the constitutive domain. -/
+private theorem differentiableAt_soundSpeed {z : ℝ × ℝ} (hz : z ∈ e.domain) :
+    DifferentiableAt ℝ e.soundSpeed z :=
+  (e.contDiffOn_soundSpeed.contDiffAt (e.isOpen_domain.mem_nhds hz)).differentiableAt (by simp)
+
 /-! ### The variation of the symbol -/
 
 section Pointwise
@@ -155,8 +162,7 @@ theorem soundCovector_residualVariation_smulRight_soundVector (hU : (U.1, U.2.2)
     have h : HasFDerivAt e.soundSpeed (fderiv ℝ e.soundSpeed (U.1, U.2.2))
         (U.1 + (0 : ℝ) * Y.1, U.2.2 + (0 : ℝ) * Y.2.2) := by
       simp only [zero_mul, add_zero]
-      exact ((e.contDiffOn_soundSpeed.contDiffAt (e.isOpen_domain.mem_nhds hU)).differentiableAt
-        (by simp)).hasFDerivAt
+      exact (differentiableAt_soundSpeed hU).hasFDerivAt
     exact h.comp_hasDerivAt (0 : ℝ) hz
   have hdens := haffine U.1 Y.1
   have hvel := haffine (ζ (1, U.2.1)) (ζ (0, Y.2.1))
@@ -190,15 +196,6 @@ theorem riccatiCoefficient_def (e : EquationOfState) (U : ℝ × EuclideanSpace 
       ‖ζ.comp (ContinuousLinearMap.inr ℝ ℝ (EuclideanSpace ℝ (Fin n)))‖ *
         (e.soundSpeed (U.1, U.2.2) / U.1 + deriv (fun ρ ↦ e.soundSpeed (ρ, U.2.2)) U.1) := (rfl)
 
-/-- At an admissible state, the derivative of the sound speed in the density is the value of its
-differential on `(1, 0)`. -/
-private theorem hasDerivAt_soundSpeed_density (hU : (U.1, U.2.2) ∈ e.domain) :
-    HasDerivAt (fun ρ ↦ e.soundSpeed (ρ, U.2.2)) (fderiv ℝ e.soundSpeed (U.1, U.2.2) (1, 0))
-      U.1 :=
-  ((e.contDiffOn_soundSpeed.contDiffAt (e.isOpen_domain.mem_nhds hU)).differentiableAt
-    (by simp)).hasFDerivAt.comp_hasDerivAt U.1
-      ((hasDerivAt_id U.1).prodMk (hasDerivAt_const U.1 U.2.2))
-
 /-- **The quadratic coefficient is `|ζ'| ρ⁻¹ ∂_ρ (ρ c)`.** It vanishes for the laws with `ρ c`
 constant in the density. -/
 theorem riccatiCoefficient_eq_deriv (hU : (U.1, U.2.2) ∈ e.domain)
@@ -207,7 +204,7 @@ theorem riccatiCoefficient_eq_deriv (hU : (U.1, U.2.2) ∈ e.domain)
       ‖ζ.comp (ContinuousLinearMap.inr ℝ ℝ (EuclideanSpace ℝ (Fin n)))‖ *
         ((U.1)⁻¹ * deriv (fun ρ ↦ ρ * e.soundSpeed (ρ, U.2.2)) U.1) := by
   have hρ : U.1 ≠ 0 := (e.domain_subset hU).1.ne'
-  have h := hasDerivAt_soundSpeed_density hU
+  have h := hasDerivAt_slice_left (differentiableAt_soundSpeed hU)
   have hmul : HasDerivAt (fun ρ ↦ ρ * e.soundSpeed (ρ, U.2.2))
       (1 * e.soundSpeed (U.1, U.2.2) + U.1 * fderiv ℝ e.soundSpeed (U.1, U.2.2) (1, 0)) U.1 :=
     (hasDerivAt_id U.1).mul h
@@ -224,7 +221,7 @@ theorem soundCovector_residualVariation_soundVector (hU : (U.1, U.2.2) ∈ e.dom
     inner_self_eq_one_of_norm_eq_one (norm_waveNormal hζ.comp_inr_ne_zero)
   rw [soundCovector_residualVariation_smulRight_soundVector hU hζ.comp_inr_ne_zero,
     riccatiCoefficient_def,
-    (hasDerivAt_soundSpeed_density hU).deriv, ← norm_mul_inner_waveNormal]
+    ← fderiv_apply_mk_one_zero (differentiableAt_soundSpeed hU), ← norm_mul_inner_waveNormal]
   simp only [soundVector_def, real_inner_smul_right, hN]
   ring
 
@@ -276,7 +273,8 @@ theorem IsSoundNullHypersurface.congr (h : e.IsSoundNullHypersurface U C D u ζ)
 
 /-- **The hypersurface `{φ = 0}` of characteristic data.** If `φ` is `C²` on an open set `W` and
 `dφ` is future null on the part `t₀ ≤ t` of `{φ = 0}`, then this part is a sound-null hypersurface
-in every region `D ⊆ W` which contains it, with conormal `dφ`. -/
+with conormal `dφ`, for every vector field `u` with `dφ(u) = 1` on it, in every region `D ⊆ W` which
+contains it, which has unique derivatives, and whose points are limits of its interior points. -/
 theorem isSoundNullHypersurface_characteristicHypersurface {t₀ : ℝ}
     {W : Set (ℝ × EuclideanSpace ℝ (Fin n))} {φ : ℝ × EuclideanSpace ℝ (Fin n) → ℝ}
     (hW : IsOpen W) (hφ : ContDiffOn ℝ 2 φ W) (hD : UniqueDiffOn ℝ D)
@@ -386,17 +384,11 @@ theorem transportCoefficient_congr (h : e.IsSoundNullHypersurface U C D u ζ)
     ((h.congr hUV).differentiableWithinAt_soundVector hV hmV hp)
     (h.differentiableWithinAt_soundVector hU hmU hp) fun q hq ↦ by rw [hUV hq]
   rw [transportCoefficient_def, transportCoefficient_def,
-    h.isTransverseConormal.fderivWithin_congr h.subset h.uniqueDiffOn hUV hp
+    h.isTransverseConormal.fderivWithin_congr h.subset (h.uniqueDiffOn p (h.subset hp)) hUV hp
       (hV.differentiableOn one_ne_zero p (h.subset hp))
       (hU.differentiableOn one_ne_zero p (h.subset hp)) hL, hL, hUV hp, hr]
 
 /-! ### The equations for differences -/
-
-/-- The kernel component can be taken out of a rank one derivative. -/
-private theorem smulRight_smul_eq (η : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) (a : ℝ)
-    (Y : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) : η.smulRight (a • Y) = a • η.smulRight Y := by
-  refine ContinuousLinearMap.ext fun w ↦ ?_
-  simp only [ContinuousLinearMap.smulRight_apply, smul_apply, smul_comm a]
 
 /-- **The differences of transverse derivatives are multiples of `r`.** Let `U` and `V` have the
 same transverse derivatives of order at most `k` on a sound-null hypersurface, and let the `k`-th
@@ -456,7 +448,7 @@ private theorem transport_aux (h : e.IsSoundNullHypersurface U C D u ζ)
   set W : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ := fun q ↦
     iteratedLieDerivWithin ℝ (k + 1) V u D q - iteratedLieDerivWithin ℝ (k + 1) U u D q
   set r : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ :=
-    fun q ↦ e.soundVector (U q) (waveNormal (ζ q))
+    fun q ↦ e.soundVector (U q) (waveNormal (ζ q)) with hrdef
   have hWr (q) (hq : q ∈ C) : W q = (W q).1 • r q :=
     sub_eq_smul_soundVector h (hU.of_le hk₁) (hV.of_le hk₁)
       (hu.of_le (by exact_mod_cast k.le_succ)) hmU hmV h₀ hq (hres q hq)
@@ -482,16 +474,18 @@ private theorem transport_aux (h : e.IsSoundNullHypersurface U C D u ζ)
       β • r p := by
     rw [hβ]
     exact hWr p hp
-  have hl := congrArg (e.soundCovector (U p) (waveNormal (ζ p))) hmain
-  rw [hWp, smulRight_smul_eq, smulRight_smul_eq, map_add, map_add, ← innerExpression_apply, map_sub,
-    hDW, map_smul, map_smul, map_smul, map_smul, map_smul, map_smul, smul_apply, map_smul,
-    innerExpression_smulRight_soundVector (hmU p hpD) hnull.comp_inr_ne_zero,
-    soundCovector_residualVariation_smulRight_soundVector (hmU p hpD) hnull.comp_inr_ne_zero,
-    ← add_sub_cancel (fderivWithin ℝ U D p) (fderivWithin ℝ V D p), map_add, map_add] at hl
+  have hDV : fderivWithin ℝ V D p =
+      fderivWithin ℝ U D p + (fderivWithin ℝ V D p - fderivWithin ℝ U D p) :=
+    (add_sub_cancel _ _).symm
   have hβ' : (W p).1 = β := hβ.symm
-  simp only [smul_eq_mul, hβ', ContinuousLinearMap.comp_apply] at hl
-  rw [transportCoefficient_def, hl]
-  ring
+  have hl := congrArg (e.soundCovector (U p) (waveNormal (ζ p))) hmain
+  rw [hWp, hDV, map_add, map_add, ← innerExpression_apply, map_sub, hDW] at hl
+  simp only [hrdef, ContinuousLinearMap.smulRight_smul, map_add, map_smul, smul_apply, smul_eq_mul,
+    hβ', innerExpression_smulRight_soundVector (hmU p hpD) hnull.comp_inr_ne_zero,
+    soundCovector_residualVariation_smulRight_soundVector (hmU p hpD) hnull.comp_inr_ne_zero,
+    ContinuousLinearMap.comp_apply] at hl
+  rw [transportCoefficient_def]
+  linear_combination -hl / 2
 
 /-- **The Riccati equation for the first transverse derivative.** Let `U` and `V` agree on a
 sound-null hypersurface, and let their residuals agree there. Then `L_u V - L_u U = β r` on the
@@ -531,16 +525,9 @@ theorem riccati_sub (h : e.IsSoundNullHypersurface U C D u ζ) (hU : ContDiffOn 
   have hmain := transport_aux h (k := 0) (by simpa using hU) (by simpa using hV) (by simpa using hu)
     hmU hmV h₀ hres₀ hp rfl
   simp only [zero_add, iteratedLieDerivWithin_one] at hsmul hmain
-  -- The derivatives of `U` and `V` differ by `ζ ⊗ (L_u V - L_u U)`.
-  have hd : fderivWithin ℝ V D p - fderivWithin ℝ U D p =
-      (ζ p).smulRight (lieDerivWithin ℝ V u D p - lieDerivWithin ℝ U u D p) := by
-    have hdV := hV₁.differentiableOn one_ne_zero p hpD
-    have hdU := hU₁.differentiableOn one_ne_zero p hpD
-    rw [← fderivWithin_fun_sub (h.uniqueDiffOn p hpD) hdV hdU,
-      ← lieDerivWithin_sub (h.uniqueDiffOn p hpD) hdV hdU]
-    exact h.isTransverseConormal.fderivWithin_eq_smulRight h.subset
-      (fun q hq ↦ sub_eq_zero.2 (hUV hq)) hp (hdV.sub hdU)
-  rw [hmain, hd, hsmul, smulRight_smul_eq, map_smul, map_smul, smul_eq_mul,
+  rw [hmain, h.isTransverseConormal.fderivWithin_sub_eq_smulRight h.subset (h.uniqueDiffOn p hpD)
+      hUV hp (hV₁.differentiableOn one_ne_zero p hpD) (hU₁.differentiableOn one_ne_zero p hpD),
+    hsmul, ContinuousLinearMap.smulRight_smul, map_smul, map_smul, smul_eq_mul,
     soundCovector_residualVariation_soundVector (hmU p hpD) (h.isFutureNullCovector_soundSpeed hp),
     ← hsmul]
   ring
@@ -573,7 +560,7 @@ theorem transport_sub (h : e.IsSoundNullHypersurface U C D u ζ) (hk : k ≠ 0)
     simpa only [iteratedLieDerivWithin_one] using h₀ 1 (by omega) hp
   have hUV : EqOn V U C := by simpa only [iteratedLieDerivWithin_zero] using h₀ 0 k.succ_pos
   rw [transport_aux h hU hV hu hmU hmV h₀ hres hp rfl,
-    h.isTransverseConormal.fderivWithin_congr h.subset h.uniqueDiffOn hUV hp
+    h.isTransverseConormal.fderivWithin_congr h.subset (h.uniqueDiffOn p (h.subset hp)) hUV hp
       (hV.differentiableOn h1 p (h.subset hp)) (hU.differentiableOn h1 p (h.subset hp)) hL,
     sub_self, map_zero, map_zero, zero_mul, zero_div, sub_zero]
 
@@ -646,7 +633,7 @@ theorem IsSolution.riccati (hsol : e.IsSolution D U) (h : e.IsSoundNullHypersurf
         (hα.smul hrd), fderivWithin_fun_smul hs hα hrd, map_add, map_add,
       map_smul, smul_eq_mul, innerExpression_smulRight_soundVector hm hnull.comp_inr_ne_zero]
   have hDU : fderivWithin ℝ U D p = A₀ + α p • (ζ p).smulRight (r p) := by
-    rw [hA₀, smulRight_smul_eq, sub_add_cancel]
+    rw [hA₀, ContinuousLinearMap.smulRight_smul, sub_add_cancel]
   have hcomp : (α p • (ζ p).smulRight (r p)).comp (fderivWithin ℝ u D p) =
       α p • ((ζ p).comp (fderivWithin ℝ u D p)).smulRight (r p) := by
     refine ContinuousLinearMap.ext fun w ↦ ?_
@@ -691,12 +678,9 @@ theorem IsSolution.fderivWithin_sub_smulRight_eq (hU : e.IsSolution D U) (hV : e
         (lieDerivWithin ℝ U u D p).1 • e.soundVector (U p) (waveNormal (ζ p)) := by
     rw [hUV hp, sub_eq_sub_iff_sub_eq_sub]
     exact hsmul
-  have hdV := hV.contDiffOn.differentiableOn one_ne_zero p hpD
-  have hdU := hU.contDiffOn.differentiableOn one_ne_zero p hpD
-  have hd := h.isTransverseConormal.fderivWithin_eq_smulRight (g := fun q ↦ V q - U q) h.subset
-    (fun q hq ↦ sub_eq_zero.2 (hUV hq)) hp (hdV.sub hdU)
-  rw [fderivWithin_fun_sub (h.uniqueDiffOn p hpD) hdV hdU,
-    lieDerivWithin_sub (h.uniqueDiffOn p hpD) hdV hdU] at hd
+  have hd := h.isTransverseConormal.fderivWithin_sub_eq_smulRight h.subset (h.uniqueDiffOn p hpD)
+    hUV hp (hV.contDiffOn.differentiableOn one_ne_zero p hpD)
+    (hU.contDiffOn.differentiableOn one_ne_zero p hpD)
   refine ⟨?_, hL⟩
   rw [sub_eq_sub_iff_sub_eq_sub, hd]
   refine ContinuousLinearMap.ext fun w ↦ ?_
@@ -708,63 +692,71 @@ theorem IsSolution.fderivWithin_sub_smulRight_eq (hU : e.IsSolution D U) (hV : e
 /-- Applying `ℓ` to a continuous field of states gives a continuous function. -/
 private theorem continuousOn_soundCovector
     {X : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
-    (hU : ContinuousOn U D) (hmU : ∀ q ∈ D, ((U q).1, (U q).2.2) ∈ e.domain)
-    (hζ : ContinuousOn ζ D)
-    (hne : ∀ q ∈ D, (ζ q).comp (ContinuousLinearMap.inr ℝ ℝ (EuclideanSpace ℝ (Fin n))) ≠ 0)
-    (hX : ContinuousOn X D) :
-    ContinuousOn (fun q ↦ e.soundCovector (U q) (waveNormal (ζ q)) (X q)) D := by
-  have hz : ContinuousOn (fun q ↦ ((U q).1, (U q).2.2)) D := hU.fst.prodMk hU.snd.snd
+    (hU : ContinuousOn U C) (hmU : ∀ q ∈ C, ((U q).1, (U q).2.2) ∈ e.domain)
+    (hζ : ContinuousOn ζ C)
+    (hne : ∀ q ∈ C, (ζ q).comp (ContinuousLinearMap.inr ℝ ℝ (EuclideanSpace ℝ (Fin n))) ≠ 0)
+    (hX : ContinuousOn X C) :
+    ContinuousOn (fun q ↦ e.soundCovector (U q) (waveNormal (ζ q)) (X q)) C := by
+  have hz : ContinuousOn (fun q ↦ ((U q).1, (U q).2.2)) C := hU.fst.prodMk hU.snd.snd
   have hc := e.contDiffOn_soundSpeed.continuousOn.comp hz hmU
-  have hc₀ (q) (hq : q ∈ D) : e.soundSpeed ((U q).1, (U q).2.2) ≠ 0 :=
+  have hc₀ (q) (hq : q ∈ C) : e.soundSpeed ((U q).1, (U q).2.2) ≠ 0 :=
     (e.soundSpeed_pos (hmU q hq)).ne'
   have hS := e.contDiffOn_entropyDerivative.continuousOn.comp hz hmU
-  have hN : ContinuousOn (fun q ↦ waveNormal (ζ q)) D := fun q hq ↦
+  have hN : ContinuousOn (fun q ↦ waveNormal (ζ q)) C := fun q hq ↦
     (contDiffAt_waveNormal (n := 0) (hne q hq)).continuousAt.comp_continuousWithinAt (hζ q hq)
   simp only [soundCovector_apply]
   exact (hX.fst.sub ((hU.fst.div hc hc₀).mul (hN.inner (𝕜 := ℝ) hX.snd.fst))).add
     ((hS.div (hc.pow 2) fun q hq ↦ pow_ne_zero 2 (hc₀ q hq)).mul hX.snd.snd)
 
-/-- The coefficients of the transport equations are continuous on the region. -/
-private theorem continuousOn_coefficients (hD : UniqueDiffOn ℝ D) (hU : ContDiffOn ℝ 2 U D)
-    (hmU : ∀ q ∈ D, ((U q).1, (U q).2.2) ∈ e.domain) (hu : ContDiffOn ℝ 1 u D)
-    (hζ : ContDiffOn ℝ 1 ζ D)
-    (hne : ∀ q ∈ D, (ζ q).comp (ContinuousLinearMap.inr ℝ ℝ (EuclideanSpace ℝ (Fin n))) ≠ 0) :
-    ContinuousOn (fun q ↦ e.riccatiCoefficient (U q) (ζ q)) D ∧
-      ContinuousOn (e.transportCoefficient U ζ u D k) D := by
-  have hU₀ := hU.continuousOn
-  have hz : ContinuousOn (fun q ↦ ((U q).1, (U q).2.2)) D := hU₀.fst.prodMk hU₀.snd.snd
-  have hc := e.contDiffOn_soundSpeed.continuousOn.comp hz hmU
-  have hdc : ContinuousOn (fun q ↦ fderiv ℝ e.soundSpeed ((U q).1, (U q).2.2)) D :=
-    (e.contDiffOn_soundSpeed.continuousOn_fderiv_of_isOpen e.isOpen_domain (by simp)).comp hz hmU
-  have hN : ContinuousOn (fun q ↦ waveNormal (ζ q)) D := fun q hq ↦
-    (contDiffAt_waveNormal (n := 0) (hne q hq)).continuousAt.comp_continuousWithinAt
-      (hζ.continuousOn q hq)
+/-- The coefficients of the transport equations are continuous on the hypersurface. -/
+private theorem continuousOn_coefficients (h : e.IsSoundNullHypersurface U C D u ζ)
+    (hU : ContDiffOn ℝ 2 U D) (hmU : ∀ q ∈ D, ((U q).1, (U q).2.2) ∈ e.domain)
+    (hu : ContDiffOn ℝ 1 u D) :
+    ContinuousOn (fun q ↦ e.riccatiCoefficient (U q) (ζ q)) C ∧
+      ContinuousOn (e.transportCoefficient U ζ u D k) C := by
+  have hD := h.uniqueDiffOn
+  have hmC (q) (hq : q ∈ C) := hmU q (h.subset hq)
+  have hne (q) (hq : q ∈ C) := (h.isFutureNullCovector q hq).comp_inr_ne_zero
+  have hU₀ := hU.continuousOn.mono h.subset
+  have hζ := h.contDiffOn_conormal.continuousOn.mono h.subset
+  have hz : ContinuousOn (fun q ↦ ((U q).1, (U q).2.2)) C := hU₀.fst.prodMk hU₀.snd.snd
+  have hc := e.contDiffOn_soundSpeed.continuousOn.comp hz hmC
+  have hdc : ContinuousOn (fun q ↦ fderiv ℝ e.soundSpeed ((U q).1, (U q).2.2)) C :=
+    (e.contDiffOn_soundSpeed.continuousOn_fderiv_of_isOpen e.isOpen_domain (by simp)).comp hz hmC
+  have hN : ContinuousOn (fun q ↦ waveNormal (ζ q)) C := fun q hq ↦
+    (contDiffAt_waveNormal (n := 0) (hne q hq)).continuousAt.comp_continuousWithinAt (hζ q hq)
   have hnorm : ContinuousOn (fun q ↦
-      ‖(ζ q).comp (ContinuousLinearMap.inr ℝ ℝ (EuclideanSpace ℝ (Fin n)))‖) D :=
-    (hζ.continuousOn.clm_comp continuousOn_const).norm
-  have hr : ContDiffOn ℝ 1 (fun q ↦ e.soundVector (U q) (waveNormal (ζ q))) D := fun q hq ↦
-    contDiffWithinAt_soundVector (hU.of_le one_le_two q hq) (hmU q hq) (hζ q hq) (hne q hq)
-  have hLU : ContinuousOn (lieDerivWithin ℝ U u D) D :=
-    (contDiffOn_lieDerivWithin hU hu hD (by norm_num)).continuousOn
-  have hDU := hU.continuousOn_fderivWithin hD one_le_two
-  have hDr := hr.continuousOn_fderivWithin hD le_rfl
-  have hDu := hu.continuousOn_fderivWithin hD le_rfl
-  have hres : ContinuousOn (fun q ↦ e.residualL (U q)) D :=
-    e.contDiffOn_residualL.continuousOn.comp hU₀ hmU
+      ‖(ζ q).comp (ContinuousLinearMap.inr ℝ ℝ (EuclideanSpace ℝ (Fin n)))‖) C :=
+    (hζ.clm_comp continuousOn_const).norm
+  have hr (q) (hq : q ∈ C) :
+      ContDiffWithinAt ℝ 1 (fun q ↦ e.soundVector (U q) (waveNormal (ζ q))) D q :=
+    contDiffWithinAt_soundVector (hU.of_le one_le_two q (h.subset hq)) (hmC q hq)
+      (h.contDiffOn_conormal q (h.subset hq)) (hne q hq)
+  have hr₀ : ContinuousOn (fun q ↦ e.soundVector (U q) (waveNormal (ζ q))) C := fun q hq ↦
+    (hr q hq).continuousWithinAt.mono h.subset
+  have hDr : ContinuousOn
+      (fderivWithin ℝ (fun q ↦ e.soundVector (U q) (waveNormal (ζ q))) D) C := fun q hq ↦
+    ((hr q hq).continuousWithinAt_fderivWithin hD one_ne_zero (h.subset hq)).mono h.subset
+  have hLU : ContinuousOn (lieDerivWithin ℝ U u D) C :=
+    (contDiffOn_lieDerivWithin hU hu hD (by norm_num)).continuousOn.mono h.subset
+  have hDU := (hU.continuousOn_fderivWithin hD one_le_two).mono h.subset
+  have hDu := (hu.continuousOn_fderivWithin hD le_rfl).mono h.subset
+  have hres : ContinuousOn (fun q ↦ e.residualL (U q)) C :=
+    e.contDiffOn_residualL.continuousOn.comp hU₀ hmC
   constructor
-  · refine (hnorm.mul ((hc.div hU₀.fst fun q hq ↦ (e.domain_subset (hmU q hq)).1.ne').add
+  · refine (hnorm.mul ((hc.div hU₀.fst fun q hq ↦ (e.domain_subset (hmC q hq)).1.ne').add
       (hdc.clm_apply (continuousOn_const (c := ((1 : ℝ), (0 : ℝ))))))).congr fun q hq ↦ ?_
-    rw [riccatiCoefficient_def, (hasDerivAt_soundSpeed_density (hmU q hq)).deriv]
-    rfl
+    simp only [riccatiCoefficient_def, Function.comp_apply, Pi.mul_apply, Pi.add_apply,
+      Pi.div_apply, fderiv_apply_mk_one_zero (differentiableAt_soundSpeed (hmC q hq))]
   · have hgen : ContinuousOn (fun q ↦ ((1 : ℝ), (U q).2.1 -
-        e.soundSpeed ((U q).1, (U q).2.2) • waveNormal (ζ q))) D :=
+        e.soundSpeed ((U q).1, (U q).2.2) • waveNormal (ζ q))) C :=
       continuousOn_const.prodMk (hU₀.snd.fst.sub (hc.smul hN))
-    have h₁ := hζ.continuousOn.clm_apply (hDu.clm_apply hgen)
-    have h₂ := hζ.continuousOn.clm_apply ((continuousOn_const (c := (0 : ℝ))).prodMk hLU.snd.fst)
+    have h₁ := hζ.clm_apply (hDu.clm_apply hgen)
+    have h₂ := hζ.clm_apply ((continuousOn_const (c := (0 : ℝ))).prodMk hLU.snd.fst)
     have h₃ := hnorm.mul (hdc.clm_apply (hLU.fst.prodMk hLU.snd.snd))
-    have h₄ := continuousOn_soundCovector hU₀ hmU hζ.continuousOn hne (hres.clm_apply hDr)
-    have h₅ := continuousOn_soundCovector hU₀ hmU hζ.continuousOn hne
-      (continuousOn_residualVariation hU₀ hmU hr.continuousOn hDU)
+    have h₄ := continuousOn_soundCovector hU₀ hmC hζ hne (hres.clm_apply hDr)
+    have h₅ := continuousOn_soundCovector hU₀ hmC hζ hne
+      (continuousOn_residualVariation hU₀ hmC hr₀ hDU)
     refine (((continuousOn_const (c := (k : ℝ))).mul (h₁.sub (h₂.sub h₃))).sub
       ((h₄.add h₅).div_const 2)).congr fun q _ ↦ ?_
     simp only [transportCoefficient_def, innerExpression_apply, residualL_apply, Pi.add_apply,
@@ -776,12 +768,11 @@ the difference of their derivatives of order `k + 1` solves an equation `L β = 
 continuous coefficient `M`. For `k = 0` the coefficient depends on `β`. -/
 private theorem exists_continuousOn_fderivWithin_eq_mul (hU : e.IsSolution D U)
     (hV : e.IsSolution D V) (h : e.IsSoundNullHypersurface U C D u ζ)
-    (hne : ∀ q ∈ D, (ζ q).comp (ContinuousLinearMap.inr ℝ ℝ (EuclideanSpace ℝ (Fin n))) ≠ 0)
     (hUk : ContDiffOn ℝ (k + 1 + 1 : ℕ) U D) (hVk : ContDiffOn ℝ (k + 1 + 1 : ℕ) V D)
     (hu : ContDiffOn ℝ (k + 1 : ℕ) u D)
     (hlow : ∀ i < k + 1,
       EqOn (iteratedLieDerivWithin ℝ i V u D) (iteratedLieDerivWithin ℝ i U u D) C) :
-    ∃ M : ℝ × EuclideanSpace ℝ (Fin n) → ℝ, ContinuousOn M D ∧ ∀ q ∈ C,
+    ∃ M : ℝ × EuclideanSpace ℝ (Fin n) → ℝ, ContinuousOn M C ∧ ∀ q ∈ C,
       fderivWithin ℝ (fun q ↦ (iteratedLieDerivWithin ℝ (k + 1) V u D q -
           iteratedLieDerivWithin ℝ (k + 1) U u D q).1) D q
         (1, (U q).2.1 - e.soundSpeed ((U q).1, (U q).2.2) • waveNormal (ζ q)) =
@@ -795,13 +786,13 @@ private theorem exists_continuousOn_fderivWithin_eq_mul (hU : e.IsSolution D U)
         e.residual (U q) (fderivWithin ℝ U D q)) u D q = 0 :=
     iteratedLieDerivWithin_eq_zero (fun y hy ↦ by
       rw [hV.residual_eq_zero hy, hU.residual_eq_zero hy, sub_self]) i (h.subset hq)
-  obtain ⟨hca, hcb⟩ := continuousOn_coefficients (k := k + 1) h.uniqueDiffOn hU₂ hU.mem_domain hu₁
-    h.contDiffOn_conormal hne
+  obtain ⟨hca, hcb⟩ := continuousOn_coefficients (k := k + 1) h hU₂ hU.mem_domain hu₁
   rcases eq_or_ne k 0 with rfl | hk
   · have hUV : EqOn V U C := by simpa only [iteratedLieDerivWithin_zero] using hlow 0 one_pos
-    have hβ : ContinuousOn (fun q ↦ (lieDerivWithin ℝ V u D q - lieDerivWithin ℝ U u D q).1) D :=
-      ((contDiffOn_lieDerivWithin hV₂ hu₁ h.uniqueDiffOn (by norm_num)).continuousOn.sub
-        (contDiffOn_lieDerivWithin hU₂ hu₁ h.uniqueDiffOn (by norm_num)).continuousOn).fst
+    have hβ : ContinuousOn (fun q ↦ (lieDerivWithin ℝ V u D q - lieDerivWithin ℝ U u D q).1) C :=
+      (((contDiffOn_lieDerivWithin hV₂ hu₁ h.uniqueDiffOn (by norm_num)).continuousOn.sub
+        (contDiffOn_lieDerivWithin hU₂ hu₁ h.uniqueDiffOn (by norm_num)).continuousOn).fst).mono
+          h.subset
     refine ⟨fun q ↦ e.riccatiCoefficient (U q) (ζ q) *
         (lieDerivWithin ℝ V u D q - lieDerivWithin ℝ U u D q).1 +
           e.transportCoefficient U ζ u D 1 q, (hca.mul hβ).add hcb, fun q hq ↦ ?_⟩
@@ -817,36 +808,13 @@ private theorem exists_continuousOn_fderivWithin_eq_mul (hU : e.IsSolution D U)
     have htr := transport_sub h hk hUk hVk hu hU.mem_domain hV.mem_domain hlow (hres k) hq
     rwa [hres (k + 1) q hq, map_zero, zero_div, add_zero] at htr
 
-/-- A function which solves a homogeneous linear equation with a continuous coefficient along a
-vector field vanishes on an integral curve if it vanishes at one of its points. -/
-private theorem eq_zero_of_fderivWithin_eq_mul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {C D : Set E} {β M : E → ℝ} {L : E → E} (hβ : DifferentiableOn ℝ β D) (hM : ContinuousOn M C)
-    (hβM : ∀ q ∈ C, fderivWithin ℝ β D q (L q) = M q * β q) (hCD : C ⊆ D) {a b : ℝ} {γ : ℝ → E}
-    (hγC : MapsTo γ (Icc a b) C)
-    (hγ : ∀ τ ∈ Icc a b, HasDerivWithinAt γ (L (γ τ)) (Icc a b) τ) {τ₀ τ₁ : ℝ}
-    (hτ₀ : τ₀ ∈ Icc a b) (hτ₁ : τ₁ ∈ Icc a b) (h₀ : β (γ τ₀) = 0) : β (γ τ₁) = 0 := by
-  have hγc : ContinuousOn γ (Icc a b) := fun τ hτ ↦ (hγ τ hτ).continuousWithinAt
-  obtain ⟨K, hK⟩ := isCompact_Icc.exists_bound_of_continuousOn (hM.comp hγc hγC)
-  exact eq_zero_of_norm_deriv_le_mul_norm_self_of_mem_Icc (f := β ∘ γ) (K := K) (c := τ₀)
-    (f' := fun τ ↦ M (γ τ) * β (γ τ))
-    (fun τ hτ ↦ by
-      rw [← hβM (γ τ) (hγC hτ)]
-      exact (hβ (γ τ) (hCD (hγC hτ))).hasFDerivWithinAt.comp_hasDerivWithinAt τ (hγ τ hτ)
-        (hγC.mono_right hCD))
-    (fun τ hτ ↦ by
-      rw [norm_mul]
-      exact mul_le_mul_of_nonneg_right (hK τ hτ) (norm_nonneg _)) hτ₀ h₀ τ₁ hτ₁
-
 /-- **The transverse derivatives of a solution are determined along the null generators.** Let `U`
 and `V` be classical solutions which agree on a sound-null hypersurface `C`, and let every point of
 `C` lie on a null generator, a curve in `C` with velocity `(1, v - c N)`, which meets a set `C₀`. If
 the transverse derivatives of `U` and `V` of order at most `m` agree on `C₀`, then they agree on
-`C`. For characteristic data `C₀` is the edge, from which the generators issue. The spatial part of
-the covectors `ζ` is assumed to be nonzero on the whole region; near `C` this follows from
-nullity. -/
+`C`. For characteristic data `C₀` is the edge, from which the generators issue. -/
 theorem IsSolution.eqOn_iteratedLieDerivWithin (hU : e.IsSolution D U) (hV : e.IsSolution D V)
     (h : e.IsSoundNullHypersurface U C D u ζ)
-    (hne : ∀ q ∈ D, (ζ q).comp (ContinuousLinearMap.inr ℝ ℝ (EuclideanSpace ℝ (Fin n))) ≠ 0)
     {m : ℕ} (hUm : ContDiffOn ℝ (m + 1 : ℕ) U D) (hVm : ContDiffOn ℝ (m + 1 : ℕ) V D)
     (hu : ContDiffOn ℝ m u D) (hUV : EqOn V U C) {C₀ : Set (ℝ × EuclideanSpace ℝ (Fin n))}
     (hgen : ∀ q ∈ C, ∃ (a b : ℝ) (γ : ℝ → ℝ × EuclideanSpace ℝ (Fin n)), MapsTo γ (Icc a b) C ∧
@@ -885,14 +853,17 @@ theorem IsSolution.eqOn_iteratedLieDerivWithin (hU : e.IsSolution D U) (hV : e.I
     ((contDiffOn_iteratedLieDerivWithin (m := 1) (hVm.of_le hk₃) hu h.uniqueDiffOn
       (by omega)).sub (contDiffOn_iteratedLieDerivWithin (m := 1) (hUm.of_le hk₃) hu h.uniqueDiffOn
         (by omega))).fst
-  obtain ⟨M, hM, hβM⟩ := exists_continuousOn_fderivWithin_eq_mul hU hV h hne (hUm.of_le hk₁)
+  obtain ⟨M, hM, hβM⟩ := exists_continuousOn_fderivWithin_eq_mul hU hV h (hUm.of_le hk₁)
     (hVm.of_le hk₁) (hu.of_le hk₄) hlow
   intro q hq
   obtain ⟨a, b, γ, hγC, hγ, ⟨τ₀, hτ₀, hτ₀C⟩, τ₁, hτ₁, rfl⟩ := hgen q hq
+  have hγ' : IsIntegralCurveOn γ (fun _ q ↦ ((1 : ℝ), (U q).2.1 -
+      e.soundSpeed ((U q).1, (U q).2.2) • waveNormal (ζ q))) (Icc a b) := hγ
   have hzero : β (γ τ₁) = 0 :=
-    eq_zero_of_fderivWithin_eq_mul (hβ.differentiableOn one_ne_zero) (hM.mono h.subset) hβM
-      h.subset hγC hγ hτ₀ hτ₁
-      (by simp only [hβdef, h₀ (k + 1) hjm hτ₀C, sub_self, Prod.fst_zero])
+    (hγ'.apply_eq_zero_iff_of_fderivWithin_eq isPreconnected_Icc hγC h.subset
+      (fun q hq ↦ hβ.differentiableOn one_ne_zero q (h.subset hq))
+      ((ContinuousLinearMap.mul ℝ ℝ).continuous.comp_continuousOn hM) hβM hτ₀ hτ₁).2
+        (by simp only [hβdef, h₀ (k + 1) hjm hτ₀C, sub_self, Prod.fst_zero])
   rw [← sub_eq_zero, hsmul (γ τ₁) hq]
   exact smul_eq_zero_of_left hzero _
 

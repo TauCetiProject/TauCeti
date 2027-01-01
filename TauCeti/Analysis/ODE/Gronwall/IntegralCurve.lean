@@ -21,7 +21,8 @@ solutions, whose velocities differ from the field by bounded residuals. The esti
 `TauCeti.norm_le_gronwallBound_of_norm_derivWithin_le` applied to the difference of the curves and
 do not require completeness of the state space. The same lemma bounds a single integral curve of a
 field of linear growth, and shows that an integral curve cannot enter or leave the kernel of a
-linear map `ℓ` if the field `W` satisfies `‖ℓ (W z)‖ ≤ K ‖ℓ z‖`.
+linear map `ℓ` if the field `W` satisfies `‖ℓ (W z)‖ ≤ K ‖ℓ z‖`. The same argument applies to a
+function `β` which solves a homogeneous linear equation `D β (W) = M β` along the curve.
 
 ## Main results
 
@@ -35,6 +36,8 @@ linear map `ℓ` if the field `W` satisfies `‖ℓ (W z)‖ ≤ K ‖ℓ z‖`.
   field with `‖w t z‖ ≤ K ‖z‖ + B₀`, from any reference time `s` in the interval.
 * `IsIntegralCurveOn.apply_eq_zero_iff`: a linear map `ℓ` with `‖ℓ (W z)‖ ≤ K ‖ℓ z‖` vanishes
   always or never along an integral curve of `W`.
+* `IsIntegralCurveOn.apply_eq_zero_iff_of_fderivWithin_eq`: a solution `β` of a homogeneous linear
+  equation `D β (W) = M β` vanishes always or never along an integral curve of `W`.
 * `IsIntegralCurveOn.apply_nonneg`: the sign of a linear form `ℓ` with `|ℓ (W z)| ≤ K |ℓ z|` does
   not change along an integral curve of `W`.
 -/
@@ -118,6 +121,28 @@ theorem IsIntegralCurveOn.apply_eq_zero_iff (hγ : IsIntegralCurveOn γ (fun _ �
     exact TauCeti.eq_zero_of_norm_deriv_le_mul_norm_self_of_mem_Icc
       (fun r hr ↦ ℓ.hasFDerivAt.comp_hasDerivWithinAt r ((hγ r (hsub hr)).mono hsub))
       (fun r _ ↦ hW (γ r)) left_mem_uIcc h b right_mem_uIcc
+  exact ⟨key ht ht₀, key ht₀ ht⟩
+
+/-- **Propagation of zeros along an integral curve.** Let `β` solve the homogeneous linear equation
+`D β (W) = M β` on a set `C`, where the derivative is taken within `D ⊇ C` and the coefficient `M`
+is continuous on `C`. Then along an integral curve of `W` which stays in `C`, on a preconnected set
+of times, `β` vanishes either always or never. -/
+theorem IsIntegralCurveOn.apply_eq_zero_iff_of_fderivWithin_eq {C D : Set E} {β : E → F}
+    {M : E → F →L[ℝ] F} (hγ : IsIntegralCurveOn γ (fun _ ↦ W) s) (hs : IsPreconnected s)
+    (hγC : MapsTo γ s C) (hCD : C ⊆ D) (hβ : ∀ q ∈ C, DifferentiableWithinAt ℝ β D q)
+    (hM : ContinuousOn M C) (hβM : ∀ q ∈ C, fderivWithin ℝ β D q (W q) = M q (β q)) (ht₀ : t₀ ∈ s)
+    (ht : t ∈ s) : β (γ t) = 0 ↔ β (γ t₀) = 0 := by
+  have key {a b : ℝ} (ha : a ∈ s) (hb : b ∈ s) (h : β (γ a) = 0) : β (γ b) = 0 := by
+    have hsub : uIcc a b ⊆ s := hs.ordConnected.uIcc_subset ha hb
+    have hC : MapsTo γ (uIcc a b) C := hγC.mono_left hsub
+    obtain ⟨K, hK⟩ := isCompact_uIcc.exists_bound_of_continuousOn
+      (hM.comp (hγ.continuousOn.mono hsub) hC)
+    refine TauCeti.eq_zero_of_norm_deriv_le_mul_norm_self_of_mem_Icc (f := β ∘ γ)
+      (f' := fun r ↦ M (γ r) (β (γ r))) (K := K) (fun r hr ↦ ?_)
+      (fun r hr ↦ (M (γ r)).le_of_opNorm_le (hK r hr) _) left_mem_uIcc h b right_mem_uIcc
+    rw [← hβM (γ r) (hC hr)]
+    exact (hβ (γ r) (hC hr)).hasFDerivWithinAt.comp_hasDerivWithinAt r
+      ((hγ r (hsub hr)).mono hsub) (hC.mono_right hCD)
   exact ⟨key ht ht₀, key ht₀ ht⟩
 
 /-- **Invariance of a half-space.** If `|ℓ (W z)| ≤ K |ℓ z|` for all `z`, for a linear form `ℓ`,
