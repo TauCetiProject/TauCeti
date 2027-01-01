@@ -11,6 +11,7 @@ import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 import Mathlib.Analysis.InnerProductSpace.StarOrder
 import TauCeti.Algebra.Order.Star.Subalgebra
 import TauCeti.Analysis.CStarAlgebra.GNS.RadonNikodym
+import TauCeti.Analysis.Normed.Module.Normalize
 
 /-!
 # Pure states and the commutant of the GNS representation
@@ -62,34 +63,27 @@ theorem centralizer_range_gnsNonUnitalStarAlgHom_eq_range_algebraMap_iff :
       (h ▸ PositiveLinearMap.gnsRadonNikodym_mem_centralizer hg')⟩
   · rintro _ ⟨a, rfl⟩
     exact ⟨star a, map_star _ a⟩
-  · -- The vector functional of `T` is dominated by `‖T‖ • τ`, so its multiple by `(‖T‖ + 1)⁻¹` is
-    -- dominated by `τ`.
-    have hTpos := nonneg_iff_isPositive.1 hT₀
-    let d : ℝ≥0 := (‖T‖₊ + 1)⁻¹
-    have hd : ((d : ℝ) : ℂ) ≠ 0 := by
-      exact_mod_cast (inv_ne_zero (by positivity) : d ≠ 0)
-    have hdT : (d : ℝ) * ‖T‖ ≤ 1 := by
-      simp only [d, NNReal.coe_inv, NNReal.coe_add, coe_nnNorm, NNReal.coe_one]
-      rw [inv_mul_le_iff₀ (by positivity)]
-      linarith
-    obtain ⟨c, hc⟩ := h (d • τ.gnsVectorPositiveFunctional hT hTpos) fun a ha => by
-      calc (d • τ.gnsVectorPositiveFunctional hT hTpos) a
-          = ((d : ℝ) : ℂ) * τ.gnsVectorFunctional T a := by
-            rw [smul_apply, gnsVectorPositiveFunctional_apply, NNReal.smul_def, Complex.real_smul]
-        _ ≤ ((d : ℝ) : ℂ) * ((‖T‖ : ℂ) * τ a) :=
-            mul_le_mul_of_nonneg_left
-              (τ.gnsVectorFunctional_le_opNorm_mul hT hTpos.isSelfAdjoint ha)
-              (by exact_mod_cast d.coe_nonneg)
-        _ = (((d : ℝ) * ‖T‖ : ℝ) : ℂ) * τ a := by rw [Complex.ofReal_mul, mul_assoc]
-        _ ≤ 1 * τ a := mul_le_mul_of_nonneg_right (by exact_mod_cast hdT) (τ.map_nonneg ha)
-        _ = τ a := one_mul _
-    refine ⟨((d : ℝ) : ℂ)⁻¹ * (c : ℝ), τ.injOn_gnsVectorFunctional
-      (Set.algebraMap_mem_centralizer _) hT (ContinuousLinearMap.ext fun a => ?_)⟩
-    have hca : ((d : ℝ) : ℂ) * τ.gnsVectorFunctional T a = ((c : ℝ) : ℂ) * τ a := by
-      simpa only [smul_apply, gnsVectorPositiveFunctional_apply, NNReal.smul_def,
-        Complex.real_smul] using DFunLike.congr_fun hc a
-    rw [Algebra.algebraMap_eq_smul_one, gnsVectorFunctional_smul, smul_apply,
-      gnsVectorFunctional_one, smul_eq_mul, mul_assoc, ← hca, inv_mul_cancel_left₀ hd]
+  · -- The normalization of `T` is at most one, so its vector functional is dominated by `τ`.
+    have hN : NormedSpace.normalize T ∈ Set.centralizer (Set.range τ.gnsNonUnitalStarAlgHom) := by
+      rw [NormedSpace.normalize, ← Complex.coe_smul]
+      exact Set.smul_mem_centralizer _ hT
+    have hN₀ : 0 ≤ NormedSpace.normalize T := by
+      rw [NormedSpace.normalize]
+      exact smul_nonneg (inv_nonneg.2 (norm_nonneg T)) hT₀
+    have hN₁ : NormedSpace.normalize T ≤ 1 :=
+      (CStarAlgebra.norm_le_one_iff_of_nonneg _ hN₀).1 (NormedSpace.norm_normalize_le_one T)
+    obtain ⟨c, hc⟩ := h (τ.gnsVectorPositiveFunctional hN (nonneg_iff_isPositive.1 hN₀))
+      fun a ha => by
+        simpa using τ.gnsVectorFunctional_le (C := 1) hN
+          (by simpa using nonneg_iff_isPositive.1 (sub_nonneg.2 hN₁)) ha
+    have hNc : algebraMap ℂ (τ.GNS →L[ℂ] τ.GNS) (c : ℝ) = NormedSpace.normalize T := by
+      refine τ.injOn_gnsVectorFunctional (Set.algebraMap_mem_centralizer _) hN
+        (ContinuousLinearMap.ext fun a => ?_)
+      rw [← gnsVectorPositiveFunctional_apply τ hN (nonneg_iff_isPositive.1 hN₀), hc,
+        Algebra.algebraMap_eq_smul_one, gnsVectorFunctional_smul, smul_apply,
+        gnsVectorFunctional_one, smul_apply, NNReal.smul_def, Complex.real_smul, smul_eq_mul]
+    exact ⟨‖T‖ * (c : ℝ), by rw [map_mul, hNc, ← Algebra.smul_def, Complex.coe_smul,
+      NormedSpace.norm_smul_normalize]⟩
 
 /-- **Pure states and the GNS commutant** (Blackadar II.6.4.8). A positive functional is a pure
 state exactly when it has norm one and the commutant of its GNS representation consists of the

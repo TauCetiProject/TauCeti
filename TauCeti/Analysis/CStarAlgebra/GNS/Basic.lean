@@ -136,11 +136,9 @@ theorem toGNS_eq_zero_iff (f : A →ₚ[ℂ] ℂ) (a : A) :
 theorem nontrivial_gns_iff (f : A →ₚ[ℂ] ℂ) : Nontrivial f.GNS ↔ f ≠ 0 := by
   rw [← not_subsingleton_iff_nontrivial, not_iff_not]
   refine ⟨fun h ↦ ?_, ?_⟩
-  · -- `f` vanishes on the elements `star b * b`, which span `A`.
-    have hf : f.toLinearMap = 0 := LinearMap.ext_on CStarAlgebra.span_nonneg fun x hx ↦ by
-      obtain ⟨b, rfl⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.1 hx
-      simpa using (f.toGNS_eq_zero_iff b).1 (Subsingleton.elim _ _)
-    exact DFunLike.ext _ _ fun a ↦ by simpa using LinearMap.congr_fun hf a
+  · exact DFunLike.ext _ _ fun a ↦ by
+      simpa using map_eq_zero_of_map_star_mul_self_eq_zero f
+        ((f.toGNS_eq_zero_iff a).1 (Subsingleton.elim _ _))
   · rintro rfl
     exact subsingleton_of_forall_eq 0 fun v ↦ (denseRange_toGNS 0).induction_on v
       (isClosed_eq continuous_id continuous_const) fun a ↦ (toGNS_eq_zero_iff 0 a).2 (by simp)
