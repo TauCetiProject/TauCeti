@@ -38,6 +38,10 @@ explicit odd involution that preserves the relation and fixes `0, 1, 2`, since e
 is an even permutation (`le_alternatingGroup`). All finite tables are private proof data checked in
 the Lean kernel.
 
+The upper bounds from an invariant relation kept as bit masks, and the rigidity from the numbers of
+related points in the sets that its rows cut out, follow the same method as
+`TauCeti.GroupTheory.SpecificGroups.CFSG.Sporadic.Janko.One.Orbits`.
+
 ## References
 
 * R. A. Wilson, R. A. Parker, J. N. Bray et al., *ATLAS of Finite Group Representations*,
