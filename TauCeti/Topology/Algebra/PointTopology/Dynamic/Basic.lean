@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.LeviDecomposition.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Representability
 public import TauCeti.Topology.Algebra.Group.SmoothCharacter
 public import TauCeti.Topology.Algebra.PointTopology.Group
+import TauCeti.Algebra.Coalgebra.Convolution.Points
 import TauCeti.Topology.Algebra.PointTopology.HopfIdeal
 
 /-!
@@ -18,8 +19,8 @@ Let `λ` be a cocharacter of an affine group `G = Spec H` over a commutative sem
 `A` be a commutative `R`-algebra with a topology. A point of `G(A)` lies in the dynamic parabolic
 subgroup `P(λ)` if its values at the coefficients of universal conjugation of negative degree are
 zero, and in the dynamic unipotent subgroup `U(λ)` if moreover those at the constant coefficients
-are given by the counit. Evaluation of points is continuous, so `P(λ)(A)` and `U(λ)(A)` are closed
-in `G(A)` if `A` is T1. Over rings, `U(λ)` is a closed subgroup
+are given by the counit. These values depend continuously on the point, so `P(λ)(A)` and `U(λ)(A)`
+are closed in `G(A)` if `A` is T1. Over rings, `U(λ)` is a closed subgroup
 scheme, and `U(λ)(A)` is locally compact if the space of `A`-points of this scheme is.
 
 The limit homomorphism `P(λ)(A) → Z(λ)(A)` evaluates points at the constant coefficients of
@@ -36,6 +37,8 @@ same value at a point of `P(λ)(A)` and at its limit, and it is trivial on `U(λ
 
 ## Main results
 
+* `TauCeti.Cocharacter.continuous_coeff_conjugate`: the coefficients of the universal conjugate
+  `λ(T) g λ(T)⁻¹` depend continuously on `g`.
 * `BialgHom.isClosed_parabolic`, `BialgHom.isClosed_unipotent`: `P(λ)(A)` and `U(λ)(A)` are closed
   in `G(A)` if `A` is T1.
 * `BialgHom.locallyCompactSpace_unipotent`: `U(λ)(A)` is locally compact if the points of the
@@ -50,41 +53,61 @@ same value at a point of `P(λ)(A)` and at its limit, and it is trivial on `U(λ
 
 public section
 
-open Filter Topology TauCeti TauCeti.Cocharacter TauCeti.PointTopology
+open Coalgebra Filter Topology TauCeti TauCeti.Cocharacter TauCeti.PointTopology
+
+/-- The coefficients of the universal conjugate `λ(T) g λ(T)⁻¹` depend continuously on the point
+`g`, for every topology on `A`: each of them is the value of `g` at an element of `H`. -/
+theorem TauCeti.Cocharacter.continuous_coeff_conjugate {R H A : Type*} [CommSemiring R] [Semiring H]
+    [HopfAlgebra R H] [CommSemiring A] [Algebra R A] [TopologicalSpace A]
+    (l : H →ₐc[R] LaurentPolynomial R) (h : H) (n : ℤ) :
+    Continuous fun g : WithConv (H →ₐ[R] A) ↦ ((conjugate A l g).ofConv h).coeff n := by
+  have key (p q : LaurentPolynomial R) (a : A) :
+      (AddMonoidAlgebra.mapAlgHom ℤ (Algebra.ofId R A) p * LaurentPolynomial.C a *
+        AddMonoidAlgebra.mapAlgHom ℤ (Algebra.ofId R A) q).coeff n = (p * q).coeff n • a := by
+    rw [mul_right_comm, ← map_mul, mul_comm, ← LaurentPolynomial.smul_eq_C_mul,
+      AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul, AddMonoidAlgebra.coeff_mapAlgHom,
+      Algebra.ofId_apply, Algebra.smul_def, mul_comm]
+  -- The value of `λ(T) g λ(T)⁻¹` at `h` is the sum of the `l(h₁) g(h₂) l(S h₃)`.
+  let s := ℛ R h
+  let t := fun i ↦ ℛ R (s.left i)
+  refine (continuous_eval_ofConv (∑ i ∈ s.index, ∑ j ∈ (t i).index,
+    (l ((t i).left j) * l (HopfAlgebra.antipode R (s.right i))).coeff n • (t i).right j)).congr
+      fun g ↦ ?_
+  simp [AlgHom.convMul_apply_eq_sum _ _ s, AlgHom.convMul_apply_eq_sum _ _ (t _), Finset.sum_mul,
+    genericPoint_ofConv, constPoint_ofConv_apply, key]
 
 namespace BialgHom
 
 /-- The points of the dynamic parabolic subgroup with values in a T1 algebra are closed in the
 points of the ambient group. -/
-theorem isClosed_parabolic {R H A : Type*} [CommSemiring R] [CommSemiring H] [HopfAlgebra R H]
+theorem isClosed_parabolic {R H A : Type*} [CommSemiring R] [Semiring H] [HopfAlgebra R H]
     [CommSemiring A] [Algebra R A] [TopologicalSpace A] [T1Space A]
     (l : H →ₐc[R] LaurentPolynomial R) :
     IsClosed (parabolic A l : Set (WithConv (H →ₐ[R] A))) := by
   have h_eq : (parabolic A l : Set (WithConv (H →ₐ[R] A))) =
-      ⋂ h : H, ⋂ n < 0, {g | g.ofConv ((conjugationAlgHom l h).coeff n) = 0} := by
+      ⋂ h : H, ⋂ n < 0, {g | ((conjugate A l g).ofConv h).coeff n = 0} := by
     ext g
-    simp only [SetLike.mem_coe, mem_parabolic_iff_forall_coeff_conjugate_eq_zero, coeff_conjugate,
+    simp only [SetLike.mem_coe, mem_parabolic_iff_forall_coeff_conjugate_eq_zero,
       Set.mem_iInter, Set.mem_ofPred_eq]
   rw [h_eq]
   exact isClosed_iInter fun _ ↦ isClosed_iInter fun _ ↦ isClosed_iInter fun _ ↦
-    isClosed_singleton.preimage (continuous_eval_ofConv _)
+    isClosed_singleton.preimage (continuous_coeff_conjugate l _ _)
 
 /-- The points of the dynamic unipotent subgroup with values in a T1 algebra are closed in the
 points of the ambient group. -/
-theorem isClosed_unipotent {R H A : Type*} [CommSemiring R] [CommSemiring H] [HopfAlgebra R H]
+theorem isClosed_unipotent {R H A : Type*} [CommSemiring R] [Semiring H] [HopfAlgebra R H]
     [CommSemiring A] [Algebra R A] [TopologicalSpace A] [T1Space A]
     (l : H →ₐc[R] LaurentPolynomial R) :
     IsClosed (unipotent A l : Set (WithConv (H →ₐ[R] A))) := by
   have h_eq : (unipotent A l : Set (WithConv (H →ₐ[R] A))) =
       (parabolic A l : Set (WithConv (H →ₐ[R] A))) ∩ ⋂ h : H,
-        {g | g.ofConv ((conjugationAlgHom l h).coeff 0) =
-          algebraMap R A (Coalgebra.counit h)} := by
+        {g | ((conjugate A l g).ofConv h).coeff 0 = algebraMap R A (counit h)} := by
     ext g
     simp only [SetLike.mem_coe, mem_unipotent_iff, limit_eq_one_iff_coeff_conjugate,
-      coeff_conjugate, exists_prop, Set.mem_inter_iff, Set.mem_iInter, Set.mem_ofPred_eq]
+      exists_prop, Set.mem_inter_iff, Set.mem_iInter, Set.mem_ofPred_eq]
   rw [h_eq]
   exact l.isClosed_parabolic.inter <| isClosed_iInter fun _ ↦
-    isClosed_singleton.preimage (continuous_eval_ofConv _)
+    isClosed_singleton.preimage (continuous_coeff_conjugate l _ _)
 
 /-- The points of a dynamic unipotent subgroup are a locally compact subgroup of the ambient points
 if the points of its coordinate ring are a locally compact space. This holds, for example, over a
@@ -103,7 +126,7 @@ namespace TauCeti
 
 section Limit
 
-variable {R H A : Type*} [CommSemiring R] [CommSemiring H] [HopfAlgebra R H] [CommSemiring A]
+variable {R H A : Type*} [CommSemiring R] [Semiring H] [HopfAlgebra R H] [CommSemiring A]
   [Algebra R A] [TopologicalSpace A] (l : H →ₐc[R] LaurentPolynomial R)
 
 namespace Cocharacter
@@ -111,8 +134,8 @@ namespace Cocharacter
 /-- The limit homomorphism `P(λ)(A) → G(A)` is continuous. -/
 theorem continuous_limit : Continuous (limit A l) := by
   refine continuous_withConv_iff.2 fun h ↦ ?_
-  simp only [limit_apply_eq_coeff_conjugate, coeff_conjugate]
-  exact (continuous_eval_ofConv _).comp continuous_subtypeVal
+  simp only [limit_apply_eq_coeff_conjugate]
+  exact (continuous_coeff_conjugate l h 0).comp continuous_subtypeVal
 
 variable (A) in
 /-- **The limit homomorphism** `P(λ)(A) → Z(λ)(A)`, `g ↦ lim_{t → 0} λ(t) g λ(t)⁻¹`, as a continuous

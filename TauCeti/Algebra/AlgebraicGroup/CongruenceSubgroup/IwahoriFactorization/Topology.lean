@@ -86,11 +86,11 @@ theorem exists_isCompact_isOpen_forall_exists_eq_mul_mul [IsNonarchimedeanLocalF
 variable [IsValuativeTopology E] [IsDiscreteValuationRing 𝒪[E]] [Algebra.FiniteType 𝒪[E] H]
   {l : H →ₐc[𝒪[E]] LaurentPolynomial 𝒪[E]} {ϖ : 𝒪[E]} {t : Eˣ}
 
-omit [Algebra.FiniteType 𝒪[E] H] in
 /-- **Powers of `λ(ϖ)` contract `U(λ)(E)` to the identity**, for an element `ϖ ≠ 0` of the maximal
 ideal of the valuation ring of a discretely valued field `E` and a cocharacter `λ` of an affine
 group over `𝒪[E]`. -/
-theorem tendsto_pow_conj_nhds_one (hϖ : ϖ ∈ 𝓂[E]) (ht : algebraMap 𝒪[E] E ϖ = t)
+theorem tendsto_pow_conj_nhds_one {H : Type*} [Semiring H] [HopfAlgebra 𝒪[E] H]
+    {l : H →ₐc[𝒪[E]] LaurentPolynomial 𝒪[E]} (hϖ : ϖ ∈ 𝓂[E]) (ht : algebraMap 𝒪[E] E ϖ = t)
     {n : WithConv (H →ₐ[𝒪[E]] E)} (hn : n ∈ unipotent E l) :
     Tendsto (fun k : ℕ ↦ pointsHom E l t ^ k * n * (pointsHom E l t ^ k)⁻¹) atTop (𝓝 1) := by
   -- The powers of `t` tend to `0`, and `λ(t ^ k) n λ(t ^ k)⁻¹` tends to the limit `1` of `n`.

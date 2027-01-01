@@ -28,9 +28,10 @@ the limit. First split inside `Q` using the first cocharacter, then split inside
 and `U` using the second. Stability of the defining ideals ensures that these restrictions
 work even on points over nonreduced rings.
 
-If `U(l) ≤ U(m)` on points, a point of `P(l)` lies in `P(m)` or in `U(m)` exactly when its limit for
-`l` does, and the limit for `m` can be taken in stages, first for `l` and then for `m`. This is the
-case of two nested parabolic subgroups `P(m) ≤ P(l)` of a reductive group.
+If `U(l) ≤ P(m)` on points, a point of `P(l)` lies in `P(m)` exactly when its limit for `l` does. If
+moreover `U(l) ≤ U(m)`, the same holds for `U(m)`, and the limit for `m` can be taken in stages,
+first for `l` and then for `m`. This is the case of two nested parabolic subgroups `P(m) ≤ P(l)` of
+a reductive group.
 -/
 
 public section
@@ -46,13 +47,12 @@ section Nested
 variable {R H A : Type*} [CommSemiring R] [Semiring H] [HopfAlgebra R H] [CommSemiring A]
   [Algebra R A] {l m : H →ₐc[R] LaurentPolynomial R}
 
-/-- If `U(l)(A) ≤ U(m)(A)`, a point of `P(l)(A)` lies in `P(m)(A)` exactly when its limit for `l`
+/-- If `U(l)(A) ≤ P(m)(A)`, a point of `P(l)(A)` lies in `P(m)(A)` exactly when its limit for `l`
 lies in the subgroup `P(m)(A) ∩ Z(l)(A)` of `Z(l)(A)`. -/
-theorem limitToLevi_mem_parabolic_subgroupOf_iff (h : unipotent A l ≤ unipotent A m)
+theorem limitToLevi_mem_parabolic_subgroupOf_iff (h : unipotent A l ≤ parabolic A m)
     (g : parabolic A l) :
     limitToLevi A l g ∈ (parabolic A m).subgroupOf (levi A l) ↔ g.val ∈ parabolic A m := by
-  rw [Subgroup.mem_subgroupOf, coe_limitToLevi_apply,
-    limit_mem_iff_of_unipotent_le (h.trans unipotent_le_parabolic)]
+  rw [Subgroup.mem_subgroupOf, coe_limitToLevi_apply, limit_mem_iff_of_unipotent_le h]
 
 /-- **Limits in stages.** If `U(l)(A) ≤ U(m)(A)`, the limit of a point for `m` is the limit for `m`
 of its limit for `l`. -/

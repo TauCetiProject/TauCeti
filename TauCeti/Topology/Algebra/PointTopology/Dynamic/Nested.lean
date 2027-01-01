@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.LeviDecomposition.Intersection
 public import TauCeti.Topology.Algebra.PointTopology.Dynamic.Basic
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Opposite
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.Group.Subgroup.LocallyCompact
-import TauCeti.Topology.Algebra.PointTopology.HopfIdeal
 
 /-!
 # Limit homomorphisms for nested dynamic parabolic subgroups
@@ -50,7 +50,7 @@ namespace TauCeti.Cocharacter
 
 section Limits
 
-variable {R H A : Type*} [CommSemiring R] [CommSemiring H] [HopfAlgebra R H] [CommSemiring A]
+variable {R H A : Type*} [CommSemiring R] [Semiring H] [HopfAlgebra R H] [CommSemiring A]
   [Algebra R A] [TopologicalSpace A] {l m : H →ₐc[R] LaurentPolynomial R}
 
 variable (A l m) in
@@ -78,9 +78,10 @@ theorem leviLimitToLevi_eq_one_iff {g : (parabolic A m).subgroupOf (levi A l)} :
   rw [Subtype.ext_iff, coe_leviLimitToLevi, ← coe_limitToLevi_apply, ← Subtype.ext_iff,
     limitToLevi_eq_one_iff]
 
-/-- The limit for `λ`, as a continuous homomorphism from `P(μ)(A)` to `(P(μ) ∩ Z(λ))(A)`. -/
+/-- The limit for `λ`, as a continuous homomorphism from `P(μ)(A)` to `(P(μ) ∩ Z(λ))(A)`, if
+`U(λ)(A) ≤ P(μ)(A) ≤ P(λ)(A)`. -/
 noncomputable def limitRestrict (hP : parabolic A m ≤ parabolic A l)
-    (hU : unipotent A l ≤ unipotent A m) :
+    (hU : unipotent A l ≤ parabolic A m) :
     parabolic A m →ₜ* (parabolic A m).subgroupOf (levi A l) where
   toMonoidHom := ((limitToLevi A l).comp (Subgroup.inclusion hP)).codRestrict _ fun g ↦
     (limitToLevi_mem_parabolic_subgroupOf_iff hU _).2 g.property
@@ -92,7 +93,7 @@ noncomputable def limitRestrict (hP : parabolic A m ≤ parabolic A l)
 /-- The underlying point of `limitRestrict hP hU g` is the limit of `g` for `λ`. -/
 @[simp]
 theorem coe_limitRestrict (hP : parabolic A m ≤ parabolic A l)
-    (hU : unipotent A l ≤ unipotent A m) (g : parabolic A m) :
+    (hU : unipotent A l ≤ parabolic A m) (g : parabolic A m) :
     (limitRestrict hP hU g : levi A l) = limitToLevi A l (Subgroup.inclusion hP g) :=
   (rfl)
 
@@ -101,11 +102,13 @@ followed by the limit for `μ` is the limit for `μ`. -/
 @[simp]
 theorem leviLimitToLevi_limitRestrict (hP : parabolic A m ≤ parabolic A l)
     (hU : unipotent A l ≤ unipotent A m) (g : parabolic A m) :
-    leviLimitToLevi A l m (limitRestrict hP hU g) = limitToLevi A m g := by
+    leviLimitToLevi A l m (limitRestrict hP (hU.trans unipotent_le_parabolic) g) =
+      limitToLevi A m g := by
   refine Subtype.ext ?_
   rw [coe_leviLimitToLevi, coe_limitToLevi_apply]
-  have h : ((limitRestrict hP hU g : levi A l) : WithConv (H →ₐ[R] A)) =
-      limit A l (Subgroup.inclusion hP g) := by rw [coe_limitRestrict, coe_limitToLevi_apply]
+  have h : ((limitRestrict hP (hU.trans unipotent_le_parabolic) g : levi A l) :
+      WithConv (H →ₐ[R] A)) = limit A l (Subgroup.inclusion hP g) := by
+    rw [coe_limitRestrict, coe_limitToLevi_apply]
   exact (congrArg (limit A m) (Subtype.ext h)).trans
     (limit_limit_of_unipotent_le hU (Subgroup.inclusion hP g) g.property)
 
@@ -114,8 +117,8 @@ theorem leviLimitToLevi_limitRestrict (hP : parabolic A m ≤ parabolic A l)
 theorem leviLimitToLevi_surjective (hP : parabolic A m ≤ parabolic A l)
     (hU : unipotent A l ≤ unipotent A m) : Function.Surjective (leviLimitToLevi A l m) := fun z ↦
   -- The limit of `z` for `λ` is a preimage.
-  ⟨limitRestrict hP hU (leviToParabolic A m z), by
-    rw [leviLimitToLevi_limitRestrict, limitToLevi_leviToParabolic]⟩
+  ⟨limitRestrict hP (hU.trans unipotent_le_parabolic) (leviToParabolic A m z), by
+    rw [leviLimitToLevi_limitRestrict hP hU, limitToLevi_leviToParabolic]⟩
 
 /-- **The limit homomorphism `(P(μ) ∩ Z(λ))(A) → Z(μ)(A)` is an open quotient map** over a
 topological semiring `A`, if `P(μ)(A) ≤ P(λ)(A)` and `U(λ)(A) ≤ U(μ)(A)`. The limit for `λ` on
@@ -125,19 +128,21 @@ theorem isOpenQuotientMap_leviLimitToLevi [IsTopologicalSemiring A]
     IsOpenQuotientMap (leviLimitToLevi A l m) :=
   MonoidHom.isOpenQuotientMap_of_isQuotientMap <|
     IsQuotientMap.of_inverse
-      ((map_continuous (limitRestrict hP hU)).comp (continuous_leviToParabolic m))
+      ((map_continuous (limitRestrict hP (hU.trans unipotent_le_parabolic))).comp
+        (continuous_leviToParabolic m))
       (leviLimitToLevi A l m).continuous fun z ↦ by
-        rw [Function.comp_apply, leviLimitToLevi_limitRestrict, limitToLevi_leviToParabolic]
+        rw [Function.comp_apply, leviLimitToLevi_limitRestrict hP hU, limitToLevi_leviToParabolic]
 
 end Limits
 
 /-- If `A` is T1 and `U(μ)(A)` is locally compact, then `(U(μ) ∩ Z(λ))(A)` is locally compact. -/
-instance locallyCompactSpace_unipotent_subgroupOf_levi {R H A : Type*} [CommRing R] [CommRing H]
-    [HopfAlgebra R H] [CommRing A] [Algebra R A] [TopologicalSpace A] [T1Space A]
+instance locallyCompactSpace_unipotent_subgroupOf_levi {R H A : Type*} [CommSemiring R]
+    [Semiring H] [HopfAlgebra R H] [CommSemiring A] [Algebra R A] [TopologicalSpace A] [T1Space A]
     {l m : H →ₐc[R] LaurentPolynomial R} [LocallyCompactSpace (unipotent A m)] :
     LocallyCompactSpace ((unipotent A m).subgroupOf (levi A l)) :=
   Subgroup.locallyCompactSpace_subgroupOf_of_isClosed <| by
-    rw [← quotientPointsSubgroup_leviDefiningHopfIdeal l (CommAlgCat.of R A)]
-    exact isClosed_quotientPointsSubgroup A (.of R H) _
+    -- `Z(λ)` is the intersection of the closed subgroups `P(λ)` and `P(-λ)`.
+    rw [← parabolic_inf_oppositeCocharacter, Subgroup.coe_inf]
+    exact l.isClosed_parabolic.inter l.oppositeCocharacter.isClosed_parabolic
 
 end TauCeti.Cocharacter

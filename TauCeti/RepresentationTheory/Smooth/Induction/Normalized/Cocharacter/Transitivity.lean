@@ -85,11 +85,13 @@ noncomputable def normalizedParabolicIndCocharacterCompIso :
     (fun _ ↦ by rw [coe_continuousLimitToLevi, limitToLevi_eq_one_iff])
     (fun p ↦ by rw [coe_continuousLimitToLevi, Subgroup.mem_subgroupOf, coe_limitToLevi_apply,
       limit_mem_iff_of_unipotent_le hU])
-    (limitRestrict hP hU) (fun p ↦ by rw [coe_limitRestrict, coe_continuousLimitToLevi])
+    (limitRestrict hP (hU.trans unipotent_le_parabolic))
+    (fun p ↦ by rw [coe_limitRestrict, coe_continuousLimitToLevi])
     (fun p hp ↦ by
-      rwa [coe_continuousLimitToLevi, limitToLevi_mem_parabolic_subgroupOf_iff hU] at hp)
+      rwa [coe_continuousLimitToLevi, limitToLevi_mem_parabolic_subgroupOf_iff
+        (hU.trans unipotent_le_parabolic)] at hp)
     (leviLimitToLevi K l m)
-    (fun p ↦ by rw [coe_continuousLimitToLevi, leviLimitToLevi_limitRestrict])
+    (fun p ↦ by rw [coe_continuousLimitToLevi, leviLimitToLevi_limitRestrict hP hU])
     _ _ _ _ _ _ _ r
 
 variable {A}
@@ -115,7 +117,8 @@ theorem normalizedParabolicIndCocharacterCompIso_inv_app_hom_hom_apply_val_val_v
       g).val.val (limitToLevi K l p) = (l.parabolicModulusChar r p)⁻¹ • f.val.val (p * g) := by
   rw [l.parabolicModulusChar_def, ← coe_continuousLimitToLevi]
   exact normalizedParabolicIndCompIso_inv_app_hom_hom_apply_val_val_val_val.{a, u, u, w} _ _ _
-    (continuousLimitToLevi K l) _ _ _ (limitRestrict hP hU) _ _ (leviLimitToLevi K l m) _ _ _
+    (continuousLimitToLevi K l) _ _ _ (limitRestrict hP (hU.trans unipotent_le_parabolic)) _ _
+    (leviLimitToLevi K l m) _ _ _
     (parabolic_subgroupOf_levi_le_normalizer l m) _ _ _
     (exists_conjModulus_unipotent_subgroupOf_levi_eq_zpow hP hU) r W f g p
 
