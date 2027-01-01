@@ -7,8 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Control.Observability
 public import TauCeti.LinearAlgebra.Matrix.Hankel.Block
-import TauCeti.LinearAlgebra.Matrix.Range
-import TauCeti.LinearAlgebra.Matrix.Rank
+import TauCeti.LinearAlgebra.Matrix.Rank.Factorization
 
 /-!
 # Block Hankel matrices of Markov sequences
@@ -82,14 +81,6 @@ theorem transpose_extendedCtrbMatrix_mul_mul_extendedCtrbMatrix (A : Matrix n n 
     (extendedCtrbMatrix Aᵀ Cᵀ s)ᵀ * A * extendedCtrbMatrix A B t =
       TauCeti.blockHankelMatrix (fun k => C * A ^ (k + 1) * B) s t := by
   simpa using transpose_extendedCtrbMatrix_mul_pow_mul_extendedCtrbMatrix A B C s t 1
-
--- Unlike `rank_mul_le_left`, this only needs the inner index type to be finite.
-omit [DecidableEq n] in
-private theorem rank_mul_le_left_of_fintype [StrongRankCondition R]
-    (X : Matrix p n R) (Y : Matrix n m R) : (X * Y).rank ≤ X.rank := by
-  rw [← finrank_span_range_col (X * Y), ← finrank_range_mulVecLin X, span_col_mul,
-    LinearMap.restrictScalars_self]
-  exact Submodule.finrank_mono LinearMap.map_le_range
 
 /-- Over a commutative semiring satisfying the strong rank condition, the block Hankel matrices
 of `k ↦ C * A ^ k * B` have rank at most the state dimension. The input and output index types

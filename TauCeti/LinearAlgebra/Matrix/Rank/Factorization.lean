@@ -24,6 +24,9 @@ rank at most `r` is fixed by left multiplication by a product `U * W` of matrice
 
 ## Main results
 
+* `Matrix.rank_mul_le_left_of_fintype`: when the inner index type is finite, the rank of
+  a product is at most the rank of its left factor, even if the right factor has infinitely
+  many columns.
 * `Matrix.exists_unit_eq_mul_of_rank_factorization`: two exact-rank factorizations
   differ by a unit on the intermediate space.
 * `Matrix.exists_unit_eq_mul_of_rank_eq_card`: so do two factorizations of a square matrix of
@@ -47,6 +50,15 @@ originally developed by Jon Crall and Claude Fable 5 (Apache-2.0).
 public section
 
 namespace Matrix
+
+/-- Right multiplication cannot increase rank when the inner index type is finite.
+Unlike `Matrix.rank_mul_le_left`, this allows the right factor to have infinitely many columns. -/
+theorem rank_mul_le_left_of_fintype {R p n m : Type*} [CommSemiring R] [StrongRankCondition R]
+    [Fintype n]
+    (X : Matrix p n R) (Y : Matrix n m R) : (X * Y).rank ≤ X.rank := by
+  rw [← finrank_span_range_col (X * Y), ← finrank_range_mulVecLin X, span_col_mul,
+    LinearMap.restrictScalars_self]
+  exact Submodule.finrank_mono LinearMap.map_le_range
 
 variable {𝕜 m n : Type*} [Field 𝕜] [Finite n]
 

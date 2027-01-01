@@ -69,6 +69,7 @@ theorem card_mem_realizationDims {n : Type*} [Fintype n] [DecidableEq n]
 
 open Matrix in
 /-- Transposing each Markov parameter preserves the set of realization dimensions. -/
+@[simp]
 theorem realizationDims_transpose {S : Type*} [CommSemiring S] (M : ℕ → Matrix p m S) :
     realizationDims (fun k => (M k)ᵀ) = realizationDims M := by
   ext d
