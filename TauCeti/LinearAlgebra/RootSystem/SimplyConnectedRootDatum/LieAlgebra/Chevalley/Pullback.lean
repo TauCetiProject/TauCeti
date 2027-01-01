@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.Chevalley.Basic
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.Torus.Basic
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.Representation
+import TauCeti.Algebra.Lie.Chevalley.Serre
+import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Coefficient
 
 /-!
 # Pulling representations of a Chevalley Lie algebra back to the pinned Lie algebra
@@ -20,8 +22,8 @@ lattices stable under the Kostant form, and the shift of weights by root vectors
 construction.
 
 Such a numbering `σ` comes from a morphism from `P` to the pinned simply connected root datum of
-type `t` (`RootPairing.Hom.isSerreSystem_tmul_root`). The root datum `P` may have a central torus,
-so its weights carry more information than those of the pinned Lie algebra.
+type `t` (`RootPairing.Hom.isSerreSystem_tmul_root_simpleIndex`). The root datum `P` may have a
+central torus, so its weights carry more information than those of the pinned Lie algebra.
 
 ## Main definitions
 
@@ -29,6 +31,8 @@ so its weights carry more information than those of the pinned Lie algebra.
 
 ## Main results
 
+* `RootPairing.Hom.isSerreSystem_tmul_root_simpleIndex`: the Serre relations for the roots of `P`
+  that correspond to the simple roots of type `t`.
 * `TauCeti.DynkinType.isCartanWeightVector_chevalleyPullback`: a vector of weight `x` has in the
   pulled back representation the weight given by the values of `x` on the coroots `σ i`.
 * `TauCeti.DynkinType.chevalleyPullback_kostantForm_mem`: a lattice stable under the Kostant form
@@ -47,6 +51,26 @@ public section
 
 open Module RootPairing TauCeti TauCeti.UniversalEnvelopingAlgebra
 open scoped TensorProduct Matrix
+
+/-- The root vectors of the roots of `P` that correspond to the simple roots of type `t` under a
+morphism to the pinned simply connected root datum satisfy the Serre relations of type `t`. This is
+`RootPairing.Hom.isSerreSystem_tmul_root` in the numbering of the simple roots. -/
+theorem RootPairing.Hom.isSerreSystem_tmul_root_simpleIndex {ι X Y : Type*} [Finite ι]
+    [AddCommGroup X] [AddCommGroup Y] {P : RootPairing ι ℤ X Y} {t : DynkinType} {ht : t.Valid}
+    (f : P.Hom (t.simplyConnectedRootDatum ht)) (c : P.ChevalleyConstants) (A : Type*)
+    [CommRing A] :
+    IsSerreSystem A t.cartanMatrixᵀ
+      (fun i ↦ (1 : A) ⊗ₜ[ℤ] ChevalleyLieAlgebra.cartan c
+        (P.coroot (f.indexEquiv.symm (t.simpleIndex ht i))))
+      (fun i ↦ (1 : A) ⊗ₜ[ℤ] ChevalleyLieAlgebra.root c (f.indexEquiv.symm (t.simpleIndex ht i)))
+      (fun i ↦ (1 : A) ⊗ₜ[ℤ] ChevalleyLieAlgebra.root c
+        (P.reflectionPerm (f.indexEquiv.symm (t.simpleIndex ht i))
+          (f.indexEquiv.symm (t.simpleIndex ht i)))) := by
+  let s := t.simpleSupportEquivSimplyConnectedBase ht
+  have hA : (t.simplyConnectedBase ht).cartanMatrixᵀ.submatrix s s = t.cartanMatrixᵀ :=
+    Matrix.ext fun i j ↦ t.cartanMatrix_simplyConnectedBase_apply ht j i
+  simpa [hA, Function.comp_def, s] using
+    (f.isSerreSystem_tmul_root (t.simplyConnectedBase ht) c A).submatrix s.injective
 
 namespace TauCeti.DynkinType
 

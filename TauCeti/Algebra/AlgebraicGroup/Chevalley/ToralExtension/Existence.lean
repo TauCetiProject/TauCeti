@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.ToralExtension.Basic
-public import TauCeti.Algebra.Lie.Chevalley.Serre
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Cover
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.Chevalley.Pullback
 import TauCeti.Algebra.Lie.Chevalley.Existence
@@ -96,8 +95,10 @@ variable {t : DynkinType} {ht : t.Valid} {ι X Y : Type*} [Finite ι] [AddCommGr
 include hB in
 private theorem isCartanWeightVector_weightMap (j : Fin n) :
     IsCartanWeightVector (t.lieBasis ht).h
-      (chevalleyPullback ht (f.isSerreSystem_tmul_root c ℚ) ρ) (f.weightMap (μ j)) (B j : V) := by
-  convert isCartanWeightVector_chevalleyPullback ht (f.isSerreSystem_tmul_root c ℚ) ρ (hB j) using 1
+      (chevalleyPullback ht (f.isSerreSystem_tmul_root_simpleIndex c ℚ) ρ)
+      (f.weightMap (μ j)) (B j : V) := by
+  convert isCartanWeightVector_chevalleyPullback ht
+    (f.isSerreSystem_tmul_root_simpleIndex c ℚ) ρ (hB j) using 1
   ext k
   exact f.weightMap_apply_eq_coroot' _ k
 
@@ -118,7 +119,7 @@ pinned Lie algebra, and the same lattice and basis form a Chevalley datum of typ
 @[expose] noncomputable def chevalleyDatum
     (hμ : P.rootSpan ℤ ≤ Submodule.span ℤ (range μ)) : ChevalleyDatum t ht where
   carrier := V
-  representation := chevalleyPullback ht (f.isSerreSystem_tmul_root c ℚ) ρ
+  representation := chevalleyPullback ht (f.isSerreSystem_tmul_root_simpleIndex c ℚ) ρ
   injective_representation_ι := by
     exact representation_ι_injective_of_rootSpan_le ht _ (f.isCartanWeightVector_weightMap hB)
       (fun j ↦ by simpa using B.ne_zero j) (f.rootSpan_le_span_weightMap hμ)
@@ -143,7 +144,7 @@ theorem chevalleyDatum_dim : (f.chevalleyDatum hM hspan hB hμ).dim = n :=
 /-- The representation of the datum is the pullback of the given one to the pinned Lie algebra. -/
 @[simp]
 theorem chevalleyDatum_representation : (f.chevalleyDatum hM hspan hB hμ).representation =
-    chevalleyPullback ht (f.isSerreSystem_tmul_root c ℚ) ρ :=
+    chevalleyPullback ht (f.isSerreSystem_tmul_root_simpleIndex c ℚ) ρ :=
   (rfl)
 
 /-- The lattice of the datum is the given one. -/
@@ -188,7 +189,7 @@ noncomputable def toralExtension :
   simpleRoot i := bX.equivFun (P.root (f.indexEquiv.symm (t.simpleIndex ht i)))
   weight_eq_add_of_repr_ne_zero i j k h := by
     rw [weight_eq_add_of_repr_kostantRootOperator_chevalleyPullback_ne_zero ht
-      (f.isSerreSystem_tmul_root c ℚ) ρ M _ B μ hB i j k h, map_add]
+      (f.isSerreSystem_tmul_root_simpleIndex c ℚ) ρ M _ B μ hB i j k h, map_add]
     cases i <;> simp
   restrict := LinearMap.codRestrictOfInjective (f.weightMap ∘ₗ bX.equivFun.symm.toLinearMap)
     (f.chevalleyDatum hM hspan hB (le_top.trans_eq hμ.symm)).weightLatticeEmbedding
