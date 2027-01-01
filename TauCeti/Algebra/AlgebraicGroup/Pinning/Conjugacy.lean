@@ -48,6 +48,8 @@ trivially on the characters.
 * `TauCeti.Pinning.comapOfIso_innerConjugationIso_eq_reindex_iff`: the inner automorphism of a point
   carries a pinning to a reindexing of itself exactly when the point is central and the reindexing
   is trivial.
+* `TauCeti.Pinning.comapOfIso_innerConjugationIso_mapValue_eq_reindex`: conjugacy of pinnings by a
+  point, up to reindexing, is compatible with change of the value algebra of the point.
 
 ## References
 
@@ -142,5 +144,57 @@ theorem comapOfIso_innerConjugationIso_eq_reindex_iff {R : Type u} [CommRing R] 
       baseChange_reindex]
   rw [reindex_refl, comapOfIso_eq_self_iff] at h
   exact ⟨h, rfl⟩
+
+section BaseChange
+
+variable {R : Type u} [CommRing R] [ConnectedSpace (PrimeSpectrum R)] {H : CommHopfAlgCat.{u} R}
+  [Algebra.FiniteType R H] [Algebra.Smooth R H] {r : ℕ}
+
+/-- **Transport by inner automorphisms is compatible with change of the value algebra.** Let the
+inner automorphism of a point `g` of `G` over `S` transport `P` to the reindexing of `Q` by `φ`,
+after base change to `S`. Then the image of `g` under a homomorphism `S → S'` does the same over
+`S'`. The pinnings `P` and `Q` are defined over the base ring `R`. For `S' = S` this applies to the
+automorphisms of `S` over `R`. -/
+theorem comapOfIso_innerConjugationIso_mapValue_eq_reindex {S S' : Type u} [CommRing S]
+    [CommRing S'] [Algebra R S] [Algebra R S'] [ConnectedSpace (PrimeSpectrum S)]
+    [ConnectedSpace (PrimeSpectrum S')] (ψ : S →ₐ[R] S') {P Q : Pinning R H r}
+    {g : WithConv (H →ₐ[R] S)} {φ : AddAut (ULift.{u} (Fin r) →₀ ℤ)}
+    (h : (P.baseChange S).comapOfIso ((CommHopfAlgCat.baseChange (K := S) H).innerConjugationIso
+      (AlgHom.baseChangePointsMulEquiv g)) = (Q.baseChange S).reindex φ) :
+    (P.baseChange S').comapOfIso ((CommHopfAlgCat.baseChange (K := S') H).innerConjugationIso
+      (AlgHom.baseChangePointsMulEquiv (AlgHom.mapValue ψ g))) = (Q.baseChange S').reindex φ := by
+  let _ : Algebra S S' := ψ.toRingHom.toAlgebra
+  have : IsScalarTower R S S' := .of_algebraMap_eq fun r ↦ (ψ.commutes r).symm
+  let t := CommHopfAlgCat.baseChangeTowerIso (E := S) R S' H
+  let g' := AlgHom.baseChangePointsMulEquiv (k := R) (K := S') (AlgHom.mapValue ψ g)
+  -- The tower comparison matches the two base changes of the inner automorphism.
+  have hg : t.hom.mapPointsFunctor.app (CommAlgCat.of S' S') g' =
+      AlgHom.pointsBaseChange S' (AlgHom.baseChangePointsMulEquiv g) := by
+    have h := CommHopfAlgCat.baseChangePointsMulEquiv_symm_mapDomain_baseChangeTowerIso (E := S)
+      (𝟙 H) g'
+    rw [CommHopfAlgCat.baseChangeMap_id, MulEquiv.symm_apply_eq,
+      CommHopfAlgCat.hom_id_eq_bialgHom_id, CommHopfAlgCat.hom_id_eq_bialgHom_id,
+      BialgHom.mapDomain_id, BialgHom.mapDomain_id, MonoidHom.id_apply, MonoidHom.id_apply,
+      MulEquiv.symm_apply_apply] at h
+    rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, ← BialgHom.mapDomain_apply]
+    refine h.trans ?_
+    rw [AlgHom.pointsBaseChange_def, MonoidHom.comp_apply, AlgHom.mapValue_baseChangePointsMulEquiv]
+    -- The structure map of `S'` over `S` is `ψ` by the choice of the algebra structure.
+    rfl
+  have ht : t.symm ≪≫ (CommHopfAlgCat.baseChange (K := S') (CommHopfAlgCat.baseChange (K := S)
+      H)).innerConjugationIso (AlgHom.pointsBaseChange S' (AlgHom.baseChangePointsMulEquiv g)) ≪≫
+        t = (CommHopfAlgCat.baseChange (K := S') H).innerConjugationIso g' := by
+    ext1
+    rw [Iso.trans_hom, Iso.trans_hom, Iso.symm_hom, Iso.inv_comp_eq, ← hg]
+    exact CommHopfAlgCat.Hom.innerConjugationIso_hom_comp t.hom g'
+  have h' := congrArg (fun T ↦ (T.baseChange S').comapOfIso t.symm) h
+  dsimp only at h'
+  rw [baseChange_comapOfIso, baseChange_reindex, baseChange_baseChange, baseChange_baseChange,
+    CommHopfAlgCat.baseChangeFunctor_mapIso_innerConjugationIso, comapOfIso_comapOfIso,
+    comapOfIso_comapOfIso, Iso.trans_assoc, ht, ← comapOfIso_reindex, comapOfIso_comapOfIso,
+    Iso.symm_self_id, comapOfIso_refl] at h'
+  exact h'
+
+end BaseChange
 
 end TauCeti.Pinning

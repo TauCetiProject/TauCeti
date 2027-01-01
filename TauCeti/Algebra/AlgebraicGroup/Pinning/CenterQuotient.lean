@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Center.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Reindex
 import Mathlib.FieldTheory.Galois.IsGaloisGroup
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.CentralPoint
-import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.HomConjugation
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Conjugacy
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Uniqueness
 
@@ -43,8 +42,6 @@ rational.
   transitive up to reindexing. The two halves are
   `TauCeti.Pinning.exists_comapOfIso_centerQuotientAut_eq_reindex` and
   `TauCeti.Pinning.comapOfIso_centerQuotientAut_eq_reindex_iff`.
-* `TauCeti.Pinning.comapOfIso_innerConjugationIso_mapValue`: transport of pinnings by inner
-  automorphisms is compatible with change of the value algebra.
 * `TauCeti.Pinning.baseChange_comapOfIso_centerQuotientAut`: over an extension where a point of the
   adjoint group lifts, its action on pinnings is transport by an inner automorphism.
 
@@ -60,60 +57,6 @@ open CategoryTheory WithConv
 namespace TauCeti.Pinning
 
 universe u
-
-section BaseChange
-
-variable {R : Type u} [CommRing R] [ConnectedSpace (PrimeSpectrum R)] {H : CommHopfAlgCat.{u} R}
-  [Algebra.FiniteType R H] [Algebra.Smooth R H] {r : ℕ}
-
-/-- **Transport by inner automorphisms is compatible with change of the value algebra.** Let the
-inner automorphism of a point `g` of `G` over `S` transport `P` to the reindexing of `Q` by `φ`,
-after base change to `S`. Then the image of `g` under a homomorphism `S → S'` does the same over
-`S'`. The pinnings `P` and `Q` are defined over the base ring `R`. For `S' = S` this applies to the
-automorphisms of `S` over `R`. -/
-theorem comapOfIso_innerConjugationIso_mapValue {S S' : Type u} [CommRing S] [CommRing S']
-    [Algebra R S] [Algebra R S'] [ConnectedSpace (PrimeSpectrum S)]
-    [ConnectedSpace (PrimeSpectrum S')] (ψ : S →ₐ[R] S') {P Q : Pinning R H r}
-    {g : WithConv (H →ₐ[R] S)} {φ : AddAut (ULift.{u} (Fin r) →₀ ℤ)}
-    (h : (P.baseChange S).comapOfIso ((CommHopfAlgCat.baseChange (K := S) H).innerConjugationIso
-      (AlgHom.baseChangePointsMulEquiv g)) = (Q.baseChange S).reindex φ) :
-    (P.baseChange S').comapOfIso ((CommHopfAlgCat.baseChange (K := S') H).innerConjugationIso
-      (AlgHom.baseChangePointsMulEquiv (AlgHom.mapValue ψ g))) = (Q.baseChange S').reindex φ := by
-  let _ : Algebra S S' := ψ.toRingHom.toAlgebra
-  have : IsScalarTower R S S' := .of_algebraMap_eq fun r ↦ (ψ.commutes r).symm
-  let t := CommHopfAlgCat.baseChangeTowerIso (E := S) R S' H
-  let g' := AlgHom.baseChangePointsMulEquiv (k := R) (K := S') (AlgHom.mapValue ψ g)
-  -- The tower comparison matches the two base changes of the inner automorphism.
-  have hg : t.hom.mapPointsFunctor.app (CommAlgCat.of S' S') g' =
-      AlgHom.pointsBaseChange S' (AlgHom.baseChangePointsMulEquiv g) := by
-    have h := CommHopfAlgCat.baseChangePointsMulEquiv_symm_mapDomain_baseChangeTowerIso (E := S)
-      (𝟙 H) g'
-    rw [CommHopfAlgCat.baseChangeMap_id, MulEquiv.symm_apply_eq,
-      CommHopfAlgCat.hom_id_eq_bialgHom_id, CommHopfAlgCat.hom_id_eq_bialgHom_id,
-      BialgHom.mapDomain_id, BialgHom.mapDomain_id, MonoidHom.id_apply, MonoidHom.id_apply,
-      MulEquiv.symm_apply_apply] at h
-    rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, ← BialgHom.mapDomain_apply]
-    refine h.trans ?_
-    rw [AlgHom.pointsBaseChange_def, MonoidHom.comp_apply, AlgHom.mapValue_baseChangePointsMulEquiv]
-    -- The structure map of `S'` over `S` is `ψ` by the choice of the algebra structure.
-    rfl
-  have ht : t.symm ≪≫ (CommHopfAlgCat.baseChange (K := S') (CommHopfAlgCat.baseChange (K := S)
-      H)).innerConjugationIso (AlgHom.pointsBaseChange S' (AlgHom.baseChangePointsMulEquiv g)) ≪≫
-        t = (CommHopfAlgCat.baseChange (K := S') H).innerConjugationIso g' := by
-    ext1
-    rw [Iso.trans_hom, Iso.trans_hom, Iso.symm_hom, Iso.inv_comp_eq, ← hg]
-    exact CommHopfAlgCat.Hom.innerConjugationIso_hom_comp t.hom g'
-  have h' := congrArg (fun T ↦ (T.baseChange S').comapOfIso t.symm) h
-  dsimp only at h'
-  rw [baseChange_comapOfIso, baseChange_reindex, baseChange_baseChange, baseChange_baseChange,
-    CommHopfAlgCat.baseChangeFunctor_mapIso_innerConjugationIso, comapOfIso_comapOfIso,
-    comapOfIso_comapOfIso, Iso.trans_assoc, ht, ← comapOfIso_reindex, comapOfIso_comapOfIso,
-    Iso.symm_self_id, comapOfIso_refl] at h'
-  exact h'
-
-end BaseChange
-
-section Field
 
 variable {k : Type u} [Field k] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
   [Algebra.Smooth k H] {r : ℕ}
@@ -139,20 +82,6 @@ theorem baseChange_comapOfIso_centerQuotientAut {S : Type u} [CommRing S] [Algeb
   rw [baseChange_comapOfIso]
   exact congrArg (P.baseChange S).comapOfIso h
 
-/-- Pinnings over `k` which agree over an extension field are equal. -/
-private theorem eq_of_baseChange_eq {K : Type u} [Field K] [Algebra k K] {P Q : Pinning k H r}
-    (h : P.baseChange K = Q.baseChange K) : P = Q := by
-  refine ext_rootVector (SplitMaximalTorus.ext (CommHopfAlgCat.hom_ext
-    (BialgHom.monoidAlgebraBaseChange_injective (algebraMap k K).injective ?_)))
-    (CommHopfAlgCat.baseChangeHopfIdeal_injective (K := K) ?_) fun α hP hQ ↦ ?_
-  · simpa only [baseChange_torus, SplitMaximalTorus.hom_baseChange_coordinateMap] using
-      congrArg (·.torus.coordinateMap.hom) h
-  · simpa only [baseChange_borel] using congrArg borel h
-  · have hα := rootVector_congr h α ((P.isSimpleRoot_baseChange_iff K α).mpr hP)
-      ((Q.isSimpleRoot_baseChange_iff K α).mpr hQ)
-    rw [baseChange_rootVector, baseChange_rootVector, EmbeddingLike.apply_eq_iff_eq] at hα
-    exact Module.FaithfullyFlat.tensorProduct_mk_injective (A := k) (B := K) _ hα
-
 variable [CharZero k]
 
 /-- **The adjoint group acts transitively on pinnings up to reindexing.** For pinnings `P` and `Q`
@@ -177,10 +106,10 @@ theorem exists_comapOfIso_centerQuotientAut_eq_reindex (P Q : Pinning k H r) :
     rw [← BialgHom.mapDomain_mapValue_apply]
     exact (FiniteTypeCommHopfAlgCat.innerConjugationIso_eq_iff_mapDomain_eq _).mp <|
       (P.baseChange K).comapOfIso_injective <|
-        (comapOfIso_innerConjugationIso_mapValue ((γ : K →ₐ[k] K).restrictScalars k) hg).trans
-          hg.symm
+        (comapOfIso_innerConjugationIso_mapValue_eq_reindex ((γ : K →ₐ[k] K).restrictScalars k)
+          hg).trans hg.symm
   rw [Subsingleton.elim (IsScalarTower.toAlgHom k k K) (Algebra.ofId k K)] at hx
-  refine ⟨x⁻¹, φ, eq_of_baseChange_eq (K := K) ?_⟩
+  refine ⟨x⁻¹, φ, baseChange_injective K ?_⟩
   rw [P.baseChange_comapOfIso_centerQuotientAut (a := g⁻¹) (by rw [map_inv, map_inv, hx]),
     baseChange_reindex, map_inv, inv_inv, hg]
 
@@ -221,7 +150,5 @@ theorem existsUnique_comapOfIso_centerQuotientAut_eq_reindex (P Q : Pinning k H 
     comapOfIso_centerQuotientAut_eq_reindex_iff, mul_inv_eq_one] at hxy
   refine Prod.ext hxy.1 (AddEquiv.ext fun z ↦ ?_)
   simpa using DFunLike.congr_fun hxy.2 (φ z)
-
-end Field
 
 end TauCeti.Pinning

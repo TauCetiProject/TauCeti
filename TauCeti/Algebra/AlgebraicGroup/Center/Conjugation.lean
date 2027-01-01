@@ -200,6 +200,7 @@ theorem ofConv_centralQuotientConj (x : WithConv (H →ₐ[R] B)) (g : WithConv 
   (rfl)
 
 /-- The image in `Q` of a point `a` of `G` acts by conjugation with `a`. -/
+@[simp]
 theorem centralQuotientConj_mapDomain (a : WithConv (K →ₐ[R] B)) :
     centralQuotientConj hf hker B (BialgHom.mapDomain f.hom a) = MulAut.conj a :=
   MulEquiv.ext (conj_mapDomain hf hker a)
@@ -221,6 +222,7 @@ theorem mapValue_centralQuotientConj_of_mapDomain_eq {C : Type w'} [CommRing C] 
   mapValue_conj_of_mapDomain_eq hf hker ha g
 
 /-- On `Q` the action of `x` induces conjugation with `x`. -/
+@[simp]
 theorem mapDomain_centralQuotientConj (x : WithConv (H →ₐ[R] B)) (g : WithConv (K →ₐ[R] B)) :
     BialgHom.mapDomain f.hom (centralQuotientConj hf hker B x g) =
       x * BialgHom.mapDomain f.hom g * x⁻¹ := by
@@ -345,6 +347,7 @@ theorem baseChangeAction_centralQuotientAut {S : Type u} [CommRing S] [Algebra R
     baseChangeAction_asIso_hom, hom_baseChangeMap]
 
 /-- The image in `Q(R)` of a point `a` of `G(R)` acts as the inner automorphism of `a`. -/
+@[simp]
 theorem centralQuotientAut_mapDomain (a : WithConv (K →ₐ[R] R)) :
     centralQuotientAut hf hker (BialgHom.mapDomain f.hom a) = K.innerAut a :=
   inv_injective <| aut_ext_of_mapDomain fun A _ _ g ↦ by
@@ -372,7 +375,7 @@ theorem centralQuotientAut_injective
 
 /-- If an automorphism `σ` of `G` induces the endomorphism `τ` of the quotient, then it carries the
 automorphism given by the point `x ∘ τ` to the one given by `x`. -/
-theorem centralQuotientAut_mapDomain_mul {σ : Aut K} {τ : H ⟶ H}
+theorem mul_centralQuotientAut_mapDomain {σ : Aut K} {τ : H ⟶ H}
     (h : f ≫ σ.asIso.hom = τ ≫ f) (x : WithConv (H →ₐ[R] R)) :
     σ * centralQuotientAut hf hker (BialgHom.mapDomain τ.hom x) =
       centralQuotientAut hf hker x * σ := by
@@ -465,7 +468,7 @@ instance normal_range_centerQuotientAut : (centerQuotientAut H).range.Normal whe
           centerDefiningIdeal H := by
       rw [kernelHopfIdeal_comp, FiniteTypeCommHopfAlgCat.kernelHopfIdeal_centerQuotientι_eq]
       exact map_centerDefiningIdeal_le _ (ConcreteCategory.bijective_of_isIso (σ⁻¹).asIso.hom).1
-    exact ⟨_, (inv_mul_eq_iff_eq_mul.mp (centralQuotientAut_mapDomain_mul _ _
+    exact ⟨_, (inv_mul_eq_iff_eq_mul.mp (mul_centralQuotientAut_mapDomain _ _
       (FiniteTypeCommHopfAlgCat.liftCenterQuotient_comp_centerQuotientι _ hle).symm x)).trans
         (mul_assoc ..).symm⟩
 
