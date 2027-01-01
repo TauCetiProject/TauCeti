@@ -33,7 +33,10 @@ assumed to be zero only to have some pinning with the given torus and Borel subg
 
 An isomorphism of `G_L` with a split group which matches this pinning with one defined over `k`
 exhibits `G` as a form of the split group whose cocycle takes values in the pinned automorphisms;
-see `TauCeti.Pinning.comapOfIso_symm_trans_scalarConjIso_eq_reindex`.
+see `TauCeti.Pinning.comapOfIso_symm_trans_scalarConjIso_eq_reindex`. If the split group has the
+same based root datum, there is such an isomorphism; see
+`TauCeti.HopfIdeal.IsBorel.exists_isPinnedTwist` in the file
+`TauCeti/Algebra/AlgebraicGroup/Pinning/Root/Model/QuasiSplit.lean`.
 
 ## Main declarations
 

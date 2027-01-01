@@ -9,9 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.BaseChange.ScalarConjugation
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.OuterAutomorphism
 import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Conjugation
-import TauCeti.Algebra.AlgebraicGroup.Pinning.Uniqueness
-import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.ScalarConjugation
-import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
+import TauCeti.Algebra.AlgebraicGroup.Pinning.ScalarConjugation
 
 /-!
 # Pinned automorphisms are invariant under scalar automorphisms
@@ -21,10 +19,10 @@ a domain of characteristic zero. This file proves that the automorphisms of `G_S
 pinning `P_S` are fixed by the automorphisms `σ` of `S` over `R`. In terms of root data: the action
 of `σ` on the automorphisms of `G_S` is trivial on the automorphisms of the based root datum.
 
-A pinned automorphism `a` permutes the characters of the torus, which are defined over `R`, and the
-simple root vectors, which are also defined over `R`. So `a` and its conjugate by `σ` have the same
-restriction to the torus and the same differential on the simple root vectors, and homomorphisms are
-determined by these (`TauCeti.Pinning.hom_ext`).
+The pinning `P_S` is defined over `R`, so it is its own conjugate by `σ`. So a pinned automorphism
+`a` and its conjugate by `σ` both preserve it and act in the same way on the characters of the
+torus, and isomorphisms which match pinnings are determined by this action
+(`TauCeti.Pinning.scalarConjIso_asIso_eq_self_of_mem_pinnedAut`).
 
 If `S` is an algebraically closed field of characteristic zero, every automorphism of `G_S` has a
 pinned part (`TauCeti.Pinning.toPinnedAut`). The scalar automorphisms preserve the inner
@@ -71,31 +69,9 @@ preserves the pinning `P_S` is equal to its conjugate by each automorphism of `S
 theorem scalarConj_hom_eq_self_of_mem_pinnedAut (P : Pinning R H r) (τ : S ≃ₐ[R] S)
     {a : Aut (CommHopfAlgCat.baseChange (K := S) H)} (ha : a ∈ (P.baseChange S).pinnedAut) :
     a.asIso.hom.hom.scalarConj τ = a.asIso.hom.hom := by
-  lift a to (P.baseChange S).pinnedAut using ha
-  refine congrArg CommHopfAlgCat.Hom.hom
-    (a₁ := CommHopfAlgCat.ofHom (a.val.asIso.hom.hom.scalarConj τ)) (a₂ := a.val.asIso.hom) ?_
-  refine (P.baseChange S).hom_ext ?_ fun α ↦ ?_
-  · have h := (P.baseChange S).hom_comp_torus_coordinateMap a
-    -- The action of `a` on the characters commutes with the action of `τ` on the coefficients.
-    have hφ (y : MonoidAlgebra S (SplitTorus.characterGroup (ULift.{u} (Fin r)))) :
-        (SplitTorus.characterCoordinateRingIso S ((P.baseChange S).characterAction a).toAdd).hom.hom
-            (MonoidAlgebra.mapAlgHom _ (τ : S →ₐ[R] S) y) =
-          MonoidAlgebra.mapAlgHom _ (τ : S →ₐ[R] S) ((SplitTorus.characterCoordinateRingIso S
-            ((P.baseChange S).characterAction a).toAdd).hom.hom y) := by
-      rw [SplitTorus.hom_characterCoordinateRingIso_hom, ← BialgHom.coe_toAlgHom,
-        MonoidAlgebra.domCongrBialgEquiv_toAlgHom]
-      ext
-      simp
-    refine CommHopfAlgCat.hom_ext (BialgHom.ext fun x ↦ ?_)
-    have hx (y : S ⊗[R] H) := congr($(h).hom y)
-    simp only [CommHopfAlgCat.hom_comp, BialgHom.comp_apply, CommHopfAlgCat.hom_ofHom,
-      BialgHom.scalarConj_apply, baseChange_torus] at hx hφ ⊢
-    rw [SplitMaximalTorus.baseChange_coordinateMap_hom_smul, hx, ← hφ,
-      ← SplitMaximalTorus.baseChange_coordinateMap_hom_smul, ScalarAut.smul_inv_smul_tensor, hx]
-  · have h := (P.baseChange S).dualCotangentMap_rootVector a α
-    rw [baseChange_rootVector, baseChange_rootVector] at h
-    rw [baseChange_rootVector, CommHopfAlgCat.hom_ofHom, h]
-    exact τ.dualCotangentMap_scalarConj_eq_of_eq h
+  have h := scalarConjIso_asIso_eq_self_of_mem_pinnedAut (P.scalarConj_baseChange τ) ha
+  simpa only [CommHopfAlgCat.scalarConjIso_hom, CommHopfAlgCat.hom_ofHom] using
+    congrArg (·.hom.hom) h
 
 /-- The scalar automorphisms act trivially on the pinned automorphisms. -/
 theorem smul_eq_self_of_mem_pinnedAut {P : Pinning R H r}

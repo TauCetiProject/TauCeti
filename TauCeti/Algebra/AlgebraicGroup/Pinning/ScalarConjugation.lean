@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.Automorphism
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Reindex
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.ScalarConjugation
+import TauCeti.Algebra.AlgebraicGroup.Pinning.Uniqueness
 import TauCeti.Algebra.Algebra.Hom
 
 /-!
@@ -45,8 +47,15 @@ is a pinning whose simple root vectors are permuted by every `σ`; see
   reindexing and with transport along isomorphisms.
 * `TauCeti.Pinning.smul_rootVector_of_scalarConj_eq_reindex`: if a pinning is stable under `σ`, then
   `σ` permutes its simple root vectors.
+* `TauCeti.Pinning.comapOfIso_scalarConjIso_eq_reindex`: the conjugate of an isomorphism which
+  matches two stable pinnings matches them too, and `TauCeti.Pinning.scalarConjIso_eq_self_iff` says
+  when it is the same isomorphism.
+* `TauCeti.Pinning.scalarConjIso_asIso_eq_self_of_mem_pinnedAut`: the automorphisms which preserve a
+  fixed pinning are fixed by conjugation.
 * `TauCeti.Pinning.comapOfIso_symm_trans_scalarConjIso_eq_reindex`: if a pinning is stable under
   `σ`, then the automorphism of the split group which describes the action of `σ` is pinned.
+* `TauCeti.Pinning.pinnedAut_le_range_mapAut`: over a field of characteristic zero, the pinned
+  automorphisms of a pinning which is fixed by the Galois group are defined over the ground field.
 
 ## References
 
@@ -384,6 +393,50 @@ theorem smul_rootVector_of_scalarConj_eq_reindex (hP : P.scalarConj σ = P.reind
 
 end ScalarConjEqReindex
 
+/-- **The conjugate of an isomorphism which matches two stable pinnings matches them too.** Let `e`
+match the pinnings `P` and `Q`, acting on the characters by `ψ`. If the conjugates of `P` and `Q` by
+`σ` are their reindexings by `φ` and `φ'`, then the conjugate of `e` by `σ` matches `P` and `Q` and
+acts on the characters by `ψ` composed with the two actions of `σ`. -/
+theorem comapOfIso_scalarConjIso_eq_reindex {H' : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H']
+    [Algebra.Smooth k H'] {σ : L ≃ₐ[k] L}
+    {P : Pinning L (CommHopfAlgCat.baseChange (K := L) H) r}
+    {Q : Pinning L (CommHopfAlgCat.baseChange (K := L) H') r}
+    {e : CommHopfAlgCat.baseChange (K := L) H ≅ CommHopfAlgCat.baseChange (K := L) H'} {φ φ' ψ}
+    (he : Q.comapOfIso e = P.reindex ψ) (hP : P.scalarConj σ = P.reindex φ)
+    (hQ : Q.scalarConj σ = Q.reindex φ') :
+    Q.comapOfIso (CommHopfAlgCat.scalarConjIso σ e) =
+      P.reindex (φ.trans (ψ.trans φ'.symm)) := by
+  have h := congrArg (fun U ↦ U.reindex φ'.symm) (Q.scalarConj_comapOfIso σ e)
+  rw [he, scalarConj_reindex, hP, hQ, comapOfIso_reindex] at h
+  rw [reindex_reindex, reindex_reindex, reindex_reindex, AddEquiv.self_trans_symm,
+    reindex_refl] at h
+  exact h.symm
+
+/-- **When an isomorphism which matches two stable pinnings is fixed by conjugation.** Over a domain
+of characteristic zero, an isomorphism which matches the pinnings `P` and `Q` and acts on the
+characters by `ψ` is its own conjugate by `σ` exactly when `ψ` intertwines the actions of `σ`. -/
+theorem scalarConjIso_eq_self_iff [IsDomain L] [CharZero L] {H' : CommHopfAlgCat.{u} k}
+    [Algebra.FiniteType k H'] [Algebra.Smooth k H'] {σ : L ≃ₐ[k] L}
+    {P : Pinning L (CommHopfAlgCat.baseChange (K := L) H) r}
+    {Q : Pinning L (CommHopfAlgCat.baseChange (K := L) H') r}
+    {e : CommHopfAlgCat.baseChange (K := L) H ≅ CommHopfAlgCat.baseChange (K := L) H'} {φ φ' ψ}
+    (he : Q.comapOfIso e = P.reindex ψ) (hP : P.scalarConj σ = P.reindex φ)
+    (hQ : Q.scalarConj σ = Q.reindex φ') :
+    CommHopfAlgCat.scalarConjIso σ e = e ↔ φ.trans ψ = ψ.trans φ' := by
+  rw [← Q.comapOfIso_inj, comapOfIso_scalarConjIso_eq_reindex he hP hQ, he, reindex_inj]
+  simp only [AddEquiv.ext_iff, AddEquiv.trans_apply, AddEquiv.symm_apply_eq]
+
+/-- **Pinned automorphisms of a fixed pinning are fixed by conjugation.** Over a domain of
+characteristic zero, if a pinning is its own conjugate by `σ`, then so is every automorphism which
+preserves it. -/
+theorem scalarConjIso_asIso_eq_self_of_mem_pinnedAut [IsDomain L] [CharZero L] {σ : L ≃ₐ[k] L}
+    {Q : Pinning L (CommHopfAlgCat.baseChange (K := L) H) r} (hQ : Q.scalarConj σ = Q)
+    {a : Aut (CommHopfAlgCat.baseChange (K := L) H)} (ha : a ∈ Q.pinnedAut) :
+    CommHopfAlgCat.scalarConjIso σ a.asIso = a.asIso := by
+  obtain ⟨φ, hφ⟩ := Q.mem_pinnedAut_iff.mp ha
+  have h := hQ.trans Q.reindex_refl.symm
+  exact (scalarConjIso_eq_self_iff hφ h h).mpr (AddEquiv.ext fun _ ↦ rfl)
+
 /-- **The twisting automorphism of a stable pinning is pinned.** Let `e` be an isomorphism of
 coordinate algebras over `L` which matches a pinning `Q`, fixed by `σ`, with a pinning `P`, up to
 the lattice automorphism `ψ`. If the conjugate of `P` by `σ` is the reindexing of `P` by `φ`, then
@@ -401,9 +454,27 @@ theorem comapOfIso_symm_trans_scalarConjIso_eq_reindex {H' : CommHopfAlgCat.{u} 
     (hP : P.scalarConj σ = P.reindex φ) :
     Q.comapOfIso (e.symm ≪≫ CommHopfAlgCat.scalarConjIso σ e) =
       Q.reindex (ψ.symm.trans (φ.trans ψ)) := by
-  refine comapOfIso_trans_eq_reindex ?_ (comapOfIso_symm_eq_reindex he)
-  have h := Q.scalarConj_comapOfIso σ e
-  rwa [hQ, he, scalarConj_reindex, hP, reindex_reindex, eq_comm] at h
+  exact comapOfIso_trans_eq_reindex (comapOfIso_scalarConjIso_eq_reindex he hP
+    (hQ.trans Q.reindex_refl.symm)) (comapOfIso_symm_eq_reindex he)
+
+section GaloisDescent
+
+variable {k L : Type u} [Field k] [Field L] [CharZero L] [Algebra k L]
+  [Algebra.IsInvariant k L (L ≃ₐ[k] L)] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
+  [Algebra.Smooth k H]
+
+/-- **The pinned automorphisms of a pinning fixed by the Galois group are defined over the ground
+field.** Here `L` is a field of characteristic zero with fixed field `k`. The hypothesis holds for
+the base change of a pinning over `k`, by `TauCeti.Pinning.scalarConj_baseChange`. -/
+theorem pinnedAut_le_range_mapAut {Q : Pinning L (CommHopfAlgCat.baseChange (K := L) H) r}
+    (hQ : ∀ σ : L ≃ₐ[k] L, Q.scalarConj σ = Q) :
+    Q.pinnedAut ≤ ((CommHopfAlgCat.baseChangeFunctor (K := L)).mapAut H).range := by
+  intro a ha
+  obtain ⟨f, hf, -⟩ := CommHopfAlgCat.existsUnique_mapIso_eq_iff.mpr fun σ ↦
+    scalarConjIso_asIso_eq_self_of_mem_pinnedAut (hQ σ) ha
+  exact ⟨.of f, Aut.ext ((Functor.mapAut_apply_asIso ..).trans hf)⟩
+
+end GaloisDescent
 
 end Pinning
 

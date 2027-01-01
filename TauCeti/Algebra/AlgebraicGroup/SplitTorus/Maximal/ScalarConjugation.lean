@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.ScalarConjugation
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.WeylGroup
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Equiv
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Conjugation
 import TauCeti.Algebra.Algebra.Hom
 
 /-!
@@ -34,6 +37,11 @@ action of `σ` on the characters of the torus.
 * `TauCeti.SplitMaximalTorus.scalarConj_baseChange`: a parametrized torus defined over `k` is fixed.
 * `TauCeti.SplitMaximalTorus.scalarConj_reindex`, `TauCeti.SplitMaximalTorus.scalarConj_comapOfIso`:
   compatibility with reparametrization and with transport along isomorphisms.
+* `TauCeti.SplitMaximalTorus.comapOfIso_scalarConjIso_eq_reindex`: the conjugate of an isomorphism
+  which matches two stable tori matches them too.
+* `TauCeti.SplitMaximalTorus.nontrivialAdjointWeights_scalarConj`,
+  `TauCeti.SplitMaximalTorus.weylGroup_scalarConj`: the conjugate torus has the same roots and the
+  same Weyl group.
 * `TauCeti.SplitMaximalTorus.exists_scalarConj_eq_reindex_iff`: if `L` has connected prime
   spectrum, the conjugate is a reparametrization exactly when `σ` preserves the closed subgroup.
 * `TauCeti.SplitMaximalTorus.exists_scalarConj_eq_reindex`: in particular this holds if the closed
@@ -100,6 +108,36 @@ private theorem cotangentDualBaseChangeEquiv_map_mem_adjointWeightSpace
     ← Derivation.dualCotangentMap_baseChangeTowerBialgEquiv_symm_cotangentDualBaseChangeEquiv,
     ← CommHopfAlgCat.hom_baseChangeTowerIso_inv]
   exact h
+
+/-- The roots of the base change of a torus along an injective map `L → M`, read in `M ⊗[k] H`. -/
+private theorem nontrivialAdjointWeights_comapOfIso_baseChange
+    [Module.Projective k (Bialgebra.CotangentSpace k H)]
+    (T : SplitMaximalTorus L (CommHopfAlgCat.baseChange (K := L) H) r)
+    (h : Function.Injective (algebraMap L M)) :
+    Derivation.nontrivialAdjointWeights ((T.baseChange M).comapOfIso
+        (CommHopfAlgCat.baseChangeTowerIso k M H).symm).coordinateMap.hom =
+      Derivation.nontrivialAdjointWeights T.coordinateMap.hom := by
+  have : FaithfulSMul L M := (faithfulSMul_iff_algebraMap_injective L M).mpr h
+  rw [hom_comapOfIso_coordinateMap, Derivation.nontrivialAdjointWeights_comp_bialgEquiv,
+    nontrivialAdjointWeights_baseChange]
+
+/-- The Weyl group of a torus is contained in that of its base change to `M`, read in
+`M ⊗[k] H`. -/
+private theorem weylGroup_le_weylGroup_comapOfIso_baseChange [ConnectedSpace (PrimeSpectrum L)]
+    [ConnectedSpace (PrimeSpectrum M)]
+    (T : SplitMaximalTorus L (CommHopfAlgCat.baseChange (K := L) H) r) :
+    BialgHom.weylGroup T.coordinateMap.hom T.surjective ≤
+      BialgHom.weylGroup ((T.baseChange M).comapOfIso
+        (CommHopfAlgCat.baseChangeTowerIso k M H).symm).coordinateMap.hom
+          (SplitMaximalTorus.surjective _) := fun w hw ↦ by
+  have hw' := BialgHom.mem_weylGroup_of_baseChange T.surjective (T.baseChange M).surjective
+    (baseChange_coordinateMap_hom_one_tmul M T) hw
+  refine (BialgHom.symm_trans_trans_mem_weylGroup_iff_of_comp_eq (u := .refl _)
+    (f := CommHopfAlgCat.ofIso (CommHopfAlgCat.baseChangeTowerIso k M H).symm)
+    (SplitMaximalTorus.surjective _) (T.baseChange M).surjective ?_).mp hw'
+  rw [hom_comapOfIso_coordinateMap]
+  rw [MonoidAlgebra.domCongrBialgEquiv_toBialgHom, MulEquiv.toMonoidHom_eq_coe,
+    MulEquiv.toMonoidHom_refl, MonoidAlgebra.mapDomainBialgHom_id, BialgHom.id_comp]
 
 end Along
 
@@ -209,6 +247,24 @@ theorem scalarConj_comapOfIso {H' : CommHopfAlgCat.{u} k} [Algebra.FiniteType k 
     baseChange_comapOfIso, comapOfIso_comapOfIso, comapOfIso_comapOfIso,
     CommHopfAlgCat.baseChangeTowerIso_symm_trans_mapIso]
 
+variable {σ T} in
+/-- **The conjugate of an isomorphism which matches two stable tori matches them too.** Let `e`
+match the tori `T` and `T'`, acting on the characters by `ψ`. If the conjugates of `T` and `T'` by
+`σ` are their reparametrizations by `φ` and `φ'`, then the conjugate of `e` acts on the characters
+by `ψ` composed with the two actions of `σ`. -/
+theorem comapOfIso_scalarConjIso_eq_reindex {H' : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H']
+    {T' : SplitMaximalTorus L (CommHopfAlgCat.baseChange (K := L) H') r}
+    {e : CommHopfAlgCat.baseChange (K := L) H ≅ CommHopfAlgCat.baseChange (K := L) H'} {φ φ' ψ}
+    (he : T'.comapOfIso e = T.reindex ψ) (hT : T.scalarConj σ = T.reindex φ)
+    (hT' : T'.scalarConj σ = T'.reindex φ') :
+    T'.comapOfIso (CommHopfAlgCat.scalarConjIso σ e) =
+      T.reindex (φ.trans (ψ.trans φ'.symm)) := by
+  have h := congrArg (fun U ↦ U.reindex φ'.symm) (T'.scalarConj_comapOfIso σ e)
+  rw [he, scalarConj_reindex, hT, hT', comapOfIso_reindex] at h
+  rw [reindex_reindex, reindex_reindex, reindex_reindex, AddEquiv.self_trans_symm,
+    reindex_refl] at h
+  exact h.symm
+
 /-- **The root spaces of the conjugate torus** are the conjugates of the root spaces: the action of
 `σ` on the first factor of `L ⊗[k] Lie G` carries the vectors of weight `α` for `T` to those of
 weight `α` for the conjugate torus. -/
@@ -234,6 +290,32 @@ theorem cotangentDualBaseChangeEquiv_smul_mem_adjointWeightSpace_scalarConj_iff
   refine ⟨fun hz ↦ ?_, h σ T z⟩
   simpa only [ScalarAut.inv_smul_smul_tensor, ← scalarConj_mul, inv_mul_cancel, scalarConj_one]
     using h σ⁻¹ _ _ hz
+
+/-- **The roots of the conjugate torus** have the same coordinates as those of the torus. -/
+@[simp]
+theorem nontrivialAdjointWeights_scalarConj [Module.Projective k (Bialgebra.CotangentSpace k H)] :
+    Derivation.nontrivialAdjointWeights (T.scalarConj σ).coordinateMap.hom =
+      Derivation.nontrivialAdjointWeights T.coordinateMap.hom := by
+  let _ : Algebra L L := (σ : L →ₐ[k] L).toRingHom.toAlgebra
+  have := IsScalarTower.of_algHom (σ : L →ₐ[k] L)
+  rw [scalarConj_eq_comapOfIso_baseChange]
+  exact nontrivialAdjointWeights_comapOfIso_baseChange (M := L) T σ.injective
+
+/-- **The Weyl group of the conjugate torus** is the same group of automorphisms of the character
+lattice as that of the torus. -/
+@[simp]
+theorem weylGroup_scalarConj [ConnectedSpace (PrimeSpectrum L)] :
+    BialgHom.weylGroup (T.scalarConj σ).coordinateMap.hom (T.scalarConj σ).surjective =
+      BialgHom.weylGroup T.coordinateMap.hom T.surjective := by
+  have h (σ : L ≃ₐ[k] L) (T : SplitMaximalTorus L (CommHopfAlgCat.baseChange (K := L) H) r) :
+      BialgHom.weylGroup T.coordinateMap.hom T.surjective ≤
+        BialgHom.weylGroup (T.scalarConj σ).coordinateMap.hom (T.scalarConj σ).surjective := by
+    let _ : Algebra L L := (σ : L →ₐ[k] L).toRingHom.toAlgebra
+    have := IsScalarTower.of_algHom (σ : L →ₐ[k] L)
+    simp only [scalarConj_eq_comapOfIso_baseChange]
+    exact weylGroup_le_weylGroup_comapOfIso_baseChange (M := L) T
+  refine le_antisymm ?_ (h σ T)
+  simpa only [← scalarConj_mul, inv_mul_cancel, scalarConj_one] using h σ⁻¹ (T.scalarConj σ)
 
 variable {σ T} in
 /-- **The conjugate of a torus by `σ` is a reparametrization of it exactly when `σ` preserves its

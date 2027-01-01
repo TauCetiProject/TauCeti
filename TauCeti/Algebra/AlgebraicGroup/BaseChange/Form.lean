@@ -36,6 +36,8 @@ coordinate map `e` from `L ⊗[k] H₁` to `L ⊗[k] H`, the pullback along `ψ`
 
 ## Main results
 
+* `CategoryTheory.Iso.formCocycle_eq_mapAut_iff`: when a value of the cocycle of a form is defined
+  over `k`.
 * `TauCeti.NonabelianH1.Cocycle.exists_formCocycle_eq`: every cocycle is the cocycle of a form.
 * `CategoryTheory.Iso.exists_mapIso_eq_of_formCocycle_eq`: two forms with the same cocycle are
   isomorphic over `k`, compatibly with the isomorphisms over `L`.
@@ -157,6 +159,26 @@ theorem formCocycle_apply_eq_one_iff {e : baseChange (K := L) H₁ ≅ baseChang
     Aut.one_asIso, Iso.refl_hom, Iso.inv_comp_eq, Category.comp_id, CommHopfAlgCat.hom_ext_iff,
     hom_ofHom]
 
+/-- **When the cocycle of a form is defined over the ground field.** The value at `σ` of the cocycle
+of a form is the base change of an automorphism `a` over `k` exactly when `σ` acts as `a` on the
+functions defined over `k`, through the isomorphism of the form. This is the condition on
+`BialgEquiv.formPointsMulEquiv_mapValue_apply`. -/
+theorem formCocycle_eq_mapAut_iff {e : baseChange (K := L) H₁ ≅ baseChange (K := L) H}
+    {σ : Gal(L/k)} {a : Aut H} :
+    e.formCocycle σ = (baseChangeFunctor (K := L)).mapAut H a ↔
+      ∀ h : H, e.inv.hom (1 ⊗ₜ a.asIso.hom.hom h) = σ • e.inv.hom (1 ⊗ₜ h) := by
+  have h₁ (h : H) : (baseChangeMap (K := L) a.asIso.hom ≫ e.inv).hom (1 ⊗ₜ h) =
+      e.inv.hom (1 ⊗ₜ a.asIso.hom.hom h) := by
+    rw [CommHopfAlgCat.hom_comp, BialgHom.comp_apply, baseChangeMap_apply_tmul]
+  have h₂ (h : H) : (ofHom (e.inv.hom.scalarConj σ)).hom (1 ⊗ₜ h) = σ • e.inv.hom (1 ⊗ₜ h) := by
+    rw [hom_ofHom, BialgHom.scalarConj_one_tmul]
+  rw [Aut.ext_iff, Iso.ext_iff, formCocycle_asIso_hom, Functor.mapAut_apply_asIso,
+    Functor.mapIso_hom, baseChangeFunctor_map, ← Iso.eq_comp_inv, eq_comm]
+  refine ⟨fun h x ↦ by rw [← h₁, h, h₂], fun h ↦ CommHopfAlgCat.hom_ext ?_⟩
+  apply BialgHom.coe_toAlgHom_injective
+  exact Algebra.TensorProduct.ext_ring
+    (AlgHom.ext fun x ↦ (h₁ x).trans ((h x).trans (h₂ x).symm))
+
 /-- The identity gives the trivial cocycle. -/
 @[simp]
 theorem formCocycle_refl : (Iso.refl (baseChange (K := L) H)).formCocycle = 1 :=
@@ -191,7 +213,7 @@ theorem exists_mapIso_eq_of_formCocycle_eq
     ∃ i : H₁ ≅ H₂, (baseChangeFunctor (K := L)).mapIso i = e ≪≫ f.symm := by
   have h' (σ : Gal(L/k)) : (e ≪≫ f.symm).hom.hom.scalarConj σ = (e ≪≫ f.symm).hom.hom := by
     rw [← formCocycle_apply_eq_one_iff, formCocycle_trans_symm, h, mul_inv_cancel, map_one]
-  exact ⟨galoisDescendIso _ h', Iso.ext (baseChangeMap_galoisDescendIso_hom _ h')⟩
+  exact ⟨galoisDescendIso _ h', mapIso_galoisDescendIso _ h'⟩
 
 /-- **Two forms of an affine group are isomorphic if and only if their cocycles are
 cohomologous.** -/
