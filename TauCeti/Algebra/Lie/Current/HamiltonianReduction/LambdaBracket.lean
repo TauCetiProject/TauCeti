@@ -234,7 +234,7 @@ end Restrict
 section RestrictMode
 
 variable {ι ν K V : Type*} [CommRing K] [AddCommGroup V] [Module K V] [Fintype ν]
-  (c : Basis ι K V) (κ : LinearMap.BilinForm K V) (f : V) (p : ν → V)
+  (c : ι → V) (κ : LinearMap.BilinForm K V) (f : V) (p : ν → V)
 
 /-- **Restriction to the slice is compatible with modes**: the restriction of the function
 `Res tᵐ P dt` is the mode of the restriction of `P`. -/
@@ -253,7 +253,7 @@ theorem restrictSlice_coeff_universalOperator_smul_single (P : (deriv K ι).Oper
         (universalOperator K ι P • ofLaurentSeries ι K (HahnSeries.single m 1))) =
       CompletedLaurentSeries.coeff n (universalOperator K ν (restrictSliceOperator c κ f p P) •
         ofLaurentSeries ν K (HahnSeries.single m 1)) :=
-  map_coeff_universalOperator_smul_single _ (restrictSlice_mode c κ f p) P m n
+  map_coeff_universalOperator_smul_single _ (fun m _ ↦ restrictSlice_mode c κ f p m _) m n
 
 end RestrictMode
 
@@ -470,7 +470,7 @@ theorem lambdaBracket_drinfeldSokolovMatrix_restrictSlicePolynomial
       restrictSliceOperator c κ f (fun j ↦ (p j : 𝔤)) (lambdaBracket (affineMatrix c κ) P Q) :=
   ((isModeBracket_affinePoisson c hκ hκ.isSymm_of_isKilling).map_lambdaBracket
     (isModeBracket_drinfeldSokolovOperPoisson c hκ hκb t p) _
-    (restrictSlice_mode c κ f fun j ↦ (p j : 𝔤)) fun m hm ↦ by
+    (fun m _ ↦ restrictSlice_mode c κ f (fun j ↦ (p j : 𝔤)) m _) fun m hm ↦ by
       rw [← drinfeldSokolovOperPoisson_restrictSlice c hκ _ hκb t p (hP m hm) hQ,
         restrictSlice_mode, restrictSlice_mode]).symm
 

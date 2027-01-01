@@ -195,8 +195,7 @@ theorem _root_.Lie.Derivation.ofDerivation_sliceConnection (D : Derivation K B B
 
 end Lie
 
-variable {K V ν B : Type*} [CommRing K] [AddCommGroup V] [Module K V] [Fintype ν]
-  [Ring B] [Algebra K B]
+variable {B : Type*} [Ring B] [Algebra K B]
 
 /-- For a family `p` in a submodule `P`, the difference of `f + ∑ j, q j ⊗ p j` and `f` lies in the
 scalar extension of `P`. -/

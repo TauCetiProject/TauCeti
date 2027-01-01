@@ -262,6 +262,13 @@ theorem toFinsupp_map (P : D.OperatorRing) :
     (map φ hφ P).toFinsupp = P.toFinsupp.mapRange φ (map_zero φ) :=
   Finsupp.ext fun n ↦ by simpa [coeff_def] using coeff_map φ hφ P n
 
+/-- The image of the differential operator `P = ∑ bᵢ Xⁱ` under the homomorphism induced by `φ` acts
+by `x ↦ ∑ φ bᵢ D'^[i] x`. The case `φ = id` is `TauCeti.Derivation.OperatorRing.smul_eq_sum`. -/
+theorem map_smul_eq_sum (P : D.OperatorRing) (x : A') :
+    map φ hφ P • x = P.toFinsupp.sum fun i b ↦ φ b * D'^[i] x := by
+  conv_lhs => rw [← sum_monomial_eq P, map_sum, Finset.sum_smul]
+  simp only [map_monomial, monomial_smul, Finsupp.sum, coeff_def]
+
 /-- An operator comes from `D.OperatorRing` along `φ` exactly when its coefficients are in the range
 of `φ`. -/
 theorem mem_range_map {P : D'.OperatorRing} :

@@ -304,13 +304,13 @@ theorem coeff_lambdaBracket_jacobi_of_lie {a b : DifferentialPolynomial k ι}
     Polynomial.finsetSum_coeff, Finset.mul_sum, h₁, h₂, h₃] at h
   -- These conditions leave the sums over the pairs `(i, j)` which satisfy them.
   have ha := (lambdaBracket H b c).toFinsupp.sum_sum_comp_ite_mem
-    (G := fun g ↦ (lambdaBracket H a g).toFinsupp) (by simp) {(n, m)}
+    (G := fun g ↦ (lambdaBracket H a g).toFinsupp) {(n, m)} (by simp)
     (h := fun _ _ q ↦ q.coeff d) (by simp)
   have hb := (lambdaBracket H a c).toFinsupp.sum_sum_comp_ite_mem
-    (G := fun g ↦ (lambdaBracket H b g).toFinsupp) (by simp) {(m, n)}
+    (G := fun g ↦ (lambdaBracket H b g).toFinsupp) {(m, n)} (by simp)
     (h := fun _ _ q ↦ q.coeff d) (by simp)
   have hc := (lambdaBracket H a b).toFinsupp.sum_sum_comp_ite_mem
-    (G := fun g ↦ (lambdaBracket H g c).toFinsupp) (by simp) (Finset.antidiagonal (m + n))
+    (G := fun g ↦ (lambdaBracket H g c).toFinsupp) (Finset.antidiagonal (m + n)) (by simp)
     (h := fun _ j q ↦ j.choose n * q.coeff d) (by simp)
   simp only [Finsupp.sum] at ha hb hc
   rw [ha, hb, hc] at h

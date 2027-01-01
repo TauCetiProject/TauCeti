@@ -363,28 +363,35 @@ theorem universalOperator_smul_eq_sum (P : (deriv k ι).OperatorRing)
     (x : CompletedLaurentSeries ι k) :
     universalOperator k ι P • x =
       P.toFinsupp.sum fun r a ↦ universalValue k ι a * (derivative ι k)^[r] x := by
-  conv_lhs => rw [← OreExtension.sum_monomial_eq P, map_sum, Finset.sum_smul]
-  simp only [universalOperator_monomial, monomial_smul, Derivation.coe_restrictScalars, Finsupp.sum,
-    OreExtension.coeff_def]
+  let φ : DifferentialPolynomial k ι →+* CompletedLaurentSeries ι k := universalValue k ι
+  have hφ (Q) : φ (deriv k ι Q) = (derivative ι k).restrictScalars k (φ Q) := universalValue_deriv Q
+  have h : universalOperator k ι P = Derivation.OperatorRing.map φ hφ P :=
+    OreExtension.ext fun r ↦ (coeff_universalOperator P r).trans
+      (Derivation.OperatorRing.coeff_map φ hφ P r).symm
+  rw [h]
+  exact Derivation.OperatorRing.map_smul_eq_sum φ hφ P x
 
 /-- **The values of a differential operator at the monomials are natural.** If a homomorphism `Φ`
-sends the modes of every `P` to those of `φ P`, then it sends the coefficients of the values of an
-operator to those of its image under `φ`. The rings of constants may differ, and `Φ` only has to be
-additive. -/
+sends the modes of the coefficients `pᵣ` of an operator `P` to those of `φ pᵣ`, then it sends the
+coefficients of the values of `P` to those of the image of `P` under `φ`. The rings of constants may
+differ, and `Φ` only has to be additive. -/
 theorem map_coeff_universalOperator_smul_single {K κ F : Type*} [CommRing K]
     {φ : DifferentialPolynomial k ι →+* DifferentialPolynomial K κ}
     (hφ : ∀ P, φ (deriv k ι P) = deriv K κ (φ P))
     [FunLike F (LaurentCoordinateAlgebra ι k) (LaurentCoordinateAlgebra κ K)]
     [AddMonoidHomClass F (LaurentCoordinateAlgebra ι k) (LaurentCoordinateAlgebra κ K)] {Φ : F}
-    (hΦ : ∀ m P, Φ (mode m P) = mode m (φ P)) (P : (deriv k ι).OperatorRing) (m n : ℤ) :
+    {P : (deriv k ι).OperatorRing} (hΦ : ∀ m r, Φ (mode m (OreExtension.coeff P r)) =
+      mode m (φ (OreExtension.coeff P r))) (m n : ℤ) :
     Φ (coeff n (universalOperator k ι P • ofLaurentSeries ι k (HahnSeries.single m 1))) =
       coeff n (universalOperator K κ (Derivation.OperatorRing.map φ hφ P) •
         ofLaurentSeries κ K (HahnSeries.single m 1)) := by
   obtain ⟨n, rfl⟩ : ∃ n', n = -1 - n' := ⟨-1 - n, (sub_sub_cancel _ _).symm⟩
   simp only [coeff_universalOperator_smul_single, Derivation.OperatorRing.toFinsupp_map, map_sum,
-    map_zsmul, one_smul, hΦ, OreExtension.coeff_def]
-  exact (Finsupp.sum_mapRange_index (f := φ) (hf := map_zero φ) (g := P.toFinsupp)
+    map_zsmul, one_smul, OreExtension.coeff_def]
+  refine .trans (Finset.sum_congr rfl fun r _ ↦ ?_) (Finsupp.sum_mapRange_index (f := φ)
+    (hf := map_zero φ) (g := P.toFinsupp)
     (h := fun r a ↦ (descPochhammer ℤ r).eval m • mode (m + n - r) a) (by simp)).symm
+  rw [← OreExtension.coeff_def, hΦ]
 
 /-! ### Bidifferential operators at the universal tuple -/
 

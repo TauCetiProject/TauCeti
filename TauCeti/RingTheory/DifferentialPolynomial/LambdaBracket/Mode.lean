@@ -251,9 +251,10 @@ theorem matrix_unique [HasUniqueDiv k] {H' : Matrix ι ι (deriv k ι).OperatorR
     (h.coord_coord i j m 0).symm.trans (h'.coord_coord i j m 0)
 
 /-- **From brackets of modes to λ-brackets.** Let `φ` be a homomorphism of differential algebras
-between differential polynomials and `Φ` the corresponding homomorphism between the algebras of
-functions. The rings of constants `k` and `K` may differ; the abelian group `K` has to be
-torsion-free, and `Φ` only has to be additive. If `Φ` maps the brackets of the modes of `a` and `b`
+between differential polynomials and `Φ` a homomorphism between the algebras of functions which
+corresponds to `φ` on the modes of the coefficients of the λ-bracket of `a` and `b`. The rings of
+constants `k` and `K` may differ; the abelian group `K` has to be torsion-free, and `Φ` only has to
+be additive. If `Φ` maps the brackets of the modes of `a` and `b`
 to those of the modes of `a'` and `b'`, then `φ` maps the λ-bracket of `a` and `b` to that of `a'`
 and `b'`. It suffices to consider the mode of `b` of degree `-1`, and the modes of `a` whose degrees
 are the powers of `λ` which occur in the difference of the two λ-brackets. Neither `Φ` nor `φ` has
@@ -265,8 +266,9 @@ theorem map_lambdaBracket {K κ F : Type*} [CommRing K] [HasUniqueDiv K]
     (hφ : ∀ P, φ (deriv k ι P) = deriv K κ (φ P))
     [FunLike F (LaurentCoordinateAlgebra ι k) (LaurentCoordinateAlgebra κ K)]
     [AddMonoidHomClass F (LaurentCoordinateAlgebra ι k) (LaurentCoordinateAlgebra κ K)] {Φ : F}
-    (hΦ : ∀ m P, Φ (mode m P) = mode m (φ P)) {a b : DifferentialPolynomial k ι}
-    {a' b' : DifferentialPolynomial K κ}
+    {a b : DifferentialPolynomial k ι} {a' b' : DifferentialPolynomial K κ}
+    (hΦ : ∀ m r, Φ (mode m (OreExtension.coeff (lambdaBracket H a b) r)) =
+      mode m (φ (OreExtension.coeff (lambdaBracket H a b) r)))
     (hab : ∀ m ∈ (map φ hφ (lambdaBracket H a b) - lambdaBracket G a' b').toFinsupp.support,
       Φ (ρ (mode m a) (mode (-1) b)) = σ (mode m a') (mode (-1) b')) :
     map φ hφ (lambdaBracket H a b) = lambdaBracket G a' b' :=
@@ -386,11 +388,11 @@ theorem coeff_lambdaBracket_jacobi [HasUniqueDiv k] (m n : ℕ)
     simp [Finsupp.single_apply, eq_comm]
   have h₃ (i j : ℕ) : i + j = m + n ↔ (i, j) ∈ antidiagonal (m + n) := by rw [mem_antidiagonal]
   have ha := (lambdaBracket H b c).toFinsupp.sum_sum_comp_ite_mem
-    (G := fun g ↦ (lambdaBracket H a g).toFinsupp) (by simp) {(n, m)} (h := fun _ _ q ↦ q) (by simp)
+    (G := fun g ↦ (lambdaBracket H a g).toFinsupp) {(n, m)} (by simp) (h := fun _ _ q ↦ q) (by simp)
   have hb := (lambdaBracket H a c).toFinsupp.sum_sum_comp_ite_mem
-    (G := fun g ↦ (lambdaBracket H b g).toFinsupp) (by simp) {(m, n)} (h := fun _ _ q ↦ q) (by simp)
+    (G := fun g ↦ (lambdaBracket H b g).toFinsupp) {(m, n)} (by simp) (h := fun _ _ q ↦ q) (by simp)
   have hc := (lambdaBracket H a b).toFinsupp.sum_sum_comp_ite_mem
-    (G := fun g ↦ (lambdaBracket H g c).toFinsupp) (by simp) (antidiagonal (m + n))
+    (G := fun g ↦ (lambdaBracket H g c).toFinsupp) (antidiagonal (m + n)) (by simp)
     (h := fun _ j q ↦ j.choose n • q) (by simp)
   simp only [← h₁, ← h₂, ← h₃, Finset.sum_singleton, ← OreExtension.coeff_def] at ha hb hc
   simpa only [sub_apply, Finsupp.sum_apply, sum_apply,

@@ -67,7 +67,7 @@ finite set `s` is the product over `s`. -/
 functions which vanish where `f` does. The sum over `f` and `g a` of the terms with index `(a, b)`
 in a finite set `s` is the sum over `s`. -/]
 theorem prod_prod_ite_mem {β P Q : Type*} [Zero P] [Zero Q] [DecidableEq α] [DecidableEq β]
-    {f : α →₀ P} {g : α → β →₀ Q} (hg : ∀ a, f a = 0 → g a = 0) (s : Finset (α × β))
+    {f : α →₀ P} {g : α → β →₀ Q} (s : Finset (α × β)) (hg : ∀ p ∈ s, f p.1 = 0 → g p.1 p.2 = 0)
     {h : α → β → Q → N} (hh : ∀ p ∈ s, h p.1 p.2 0 = 1) :
     (f.prod fun a _ ↦ (g a).prod fun b y ↦ if (a, b) ∈ s then h a b y else 1) =
       ∏ p ∈ s, h p.1 p.2 (g p.1 p.2) := by
@@ -78,7 +78,7 @@ theorem prod_prod_ite_mem {β P Q : Type*} [Zero P] [Zero Q] [DecidableEq α] [D
     simpa using h
   · rintro ⟨a, b⟩ hp hne
     have h2 : g a b ≠ 0 := fun h0 ↦ hne (by rw [h0, hh _ hp])
-    have h1 : f a ≠ 0 := fun h0 ↦ h2 (by simp [hg a h0])
+    have h1 : f a ≠ 0 := fun h0 ↦ h2 (hg _ hp h0)
     exact ⟨⟨a, b⟩, by simp_all, hne, rfl⟩
 
 /-- The case of `Finsupp.prod_prod_ite_mem` in which the finitely supported function `g a` is a
@@ -86,11 +86,11 @@ function `G` of the value `f a`, where `G` maps zero to zero. -/
 @[to_additive /-- The case of `Finsupp.sum_sum_ite_mem` in which the finitely supported function
 `g a` is a function `G` of the value `f a`, where `G` maps zero to zero. -/]
 theorem prod_prod_comp_ite_mem {β P Q : Type*} [Zero P] [Zero Q] [DecidableEq α] [DecidableEq β]
-    {f : α →₀ P} {G : P → β →₀ Q} (hG : G 0 = 0) (s : Finset (α × β)) {h : α → β → Q → N}
-    (hh : ∀ p ∈ s, h p.1 p.2 0 = 1) :
+    {f : α →₀ P} {G : P → β →₀ Q} (s : Finset (α × β)) (hG : ∀ p ∈ s, G 0 p.2 = 0)
+    {h : α → β → Q → N} (hh : ∀ p ∈ s, h p.1 p.2 0 = 1) :
     (f.prod fun a x ↦ (G x).prod fun b y ↦ if (a, b) ∈ s then h a b y else 1) =
       ∏ p ∈ s, h p.1 p.2 (G (f p.1) p.2) :=
-  prod_prod_ite_mem (g := fun a ↦ G (f a)) (fun _ ha ↦ by rw [ha, hG]) s hh
+  prod_prod_ite_mem (g := fun a ↦ G (f a)) s (fun p hp ha ↦ by rw [ha, hG p hp]) hh
 
 open Finset.HasAntidiagonal (antidiagonal mem_antidiagonal) in
 /-- **The coefficient of `λᵐ μⁿ` in `p λⁱ (λ + μ)ʲ`** is `j.choose n • p` if `i + j = m + n`, and

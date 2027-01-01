@@ -108,11 +108,12 @@ attribute [local instance 1100] HahnSeries.instAlgebra
 section Restrict
 
 variable {ι ν K V S : Type*} [CommRing K] [AddCommGroup V] [Module K V] [Fintype ν] [CommRing S]
-  [Algebra K S] (c : Basis ι K V) (κ : LinearMap.BilinForm K V) (f : V) (p : ν → V)
+  [Algebra K S] (c : ι → V) (κ : LinearMap.BilinForm K V) (f : V) (p : ν → V)
 
 /-- **Restriction of functions on connections to the slice** `d + (f + ∑ j, q j ⊗ p j) dt`, as
-functions of the tuple `q` of Laurent series. Here `f` and the `p j` are vectors of any module `V`
-with a basis `c`; no Lie bracket is used. -/
+functions of the tuple `q` of Laurent series. A function of the coordinates `κ(A, c i)` of the
+connections `d + A dt` is restricted, where the `c i`, the `p j` and `f` are vectors of any
+module `V`. The family `c` need not be a basis, and no Lie bracket is used. -/
 def restrictSlice : LaurentCoordinateAlgebra ι K →ₐ[K] LaurentCoordinateAlgebra ν K :=
   pullback (fun N ↦ connectionCoordinates c κ (sliceConnection f p (genericTuple ν K N)))
     (fun _ ↦ exists_isPoleBound_connectionCoordinates c κ _) fun N i ↦ by
