@@ -18,16 +18,19 @@ give the composition `(n)` (`Composition.ofDescentSet_empty`). For every `n`, al
 
 ## Descent compositions of words
 
-The descent composition `ofDescentSet n (descentSet w)` of a word `w : Fin n → L` is `c` exactly
-when `w` strictly descends from a position to the next exactly when they lie in different blocks of
-`c` (`Composition.ofDescentSet_descentSet_eq_iff`), that is, exactly when the second position is a
-boundary of `c`
-(`Composition.ofDescentSet_descentSet_eq_iff_mem_boundaries`). A composition `β` refines it
-exactly when `w` weakly increases between adjacent positions in the same block of `β`
-(`Composition.boundaries_ofDescentSet_descentSet_subset_iff`), that is, when the descents of `w`,
-counted from `1`, are among the boundaries of `β` other than `0` and `n`
-(`Composition.descentSubset_subset_erase_boundaries_iff`), and exactly when `w` weakly increases
+Let `w : Fin n → L` be a word in letters with a decidable relation `<`. Its descent composition
+`ofDescentSet n (descentSet w)` is `c` exactly when `w` strictly descends from a position to the
+next exactly when they lie in different blocks of `c`
+(`Composition.ofDescentSet_descentSet_eq_iff`), that is, exactly when the second position is a
+boundary of `c` (`Composition.ofDescentSet_descentSet_eq_iff_mem_boundaries`). A composition `β`
+refines it exactly when the descents of `w`, counted from `1`, are among the boundaries of `β` other
+than `0` and `n` (`Composition.descentSubset_subset_erase_boundaries_iff`).
+
+If the letters are linearly ordered, `β` refines the descent composition of `w` exactly when `w`
+weakly increases between adjacent positions in the same block of `β`
+(`Composition.boundaries_ofDescentSet_descentSet_subset_iff`), and exactly when `w` weakly increases
 within each block of `β` (`Composition.ofDescentSet_boundaries_subset_iff_forall_index_eq_imp_le`).
+
 Every composition of `n` is the descent composition of a permutation of `Fin n`
 (`Composition.exists_perm_ofDescentSet_descentSet_eq`).
 Every subset of `{1, …, n - 1}` is the set of boundaries other than `0` and `n` of a composition
