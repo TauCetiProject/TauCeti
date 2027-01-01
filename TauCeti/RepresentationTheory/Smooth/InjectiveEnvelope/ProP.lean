@@ -96,7 +96,7 @@ theorem isEssentialMono_resIndAdjunction_unit_app {k : Type u} [CommRing k] [Cha
         (LinearMap.congr_fun (resFunctor_obj_obj_ρ_apply φ X ⟨h, hh⟩) (f.val.val 1))
     have h2 : X.obj.ρ y = 1 := hX hy
     refine (hval _ _).trans ?_
-    rw [← mul_one h, h1, mul_one, map_mul, h2, mul_one]
+    simpa only [mul_one, map_mul, h2] using h1.symm
 
 /-- **An explicit injective envelope.** Let `P` be a compact pro-`p` subgroup of `G`, and `H` a
 subgroup of `G` of order invertible in `k` with `G = H * P`, where `k` has characteristic `p`. For a

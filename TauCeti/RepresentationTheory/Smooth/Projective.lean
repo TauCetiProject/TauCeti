@@ -300,8 +300,8 @@ private noncomputable def indBotIsoLocallyConstantRep {A : Type u} [Ring A] {K :
     simp [e, t]
   mkIso (V := (indFunctor.{u, v, w} A (⊥ : Subgroup K)).obj (of σ)) e fun g ↦
     LinearMap.ext fun f ↦ LocallyConstant.ext fun x ↦ by
-      rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, he,
-        locallyConstantRep_apply, he, smul_eq_mul, mul_inv_rev, inv_inv]
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, he, locallyConstantRep_apply,
+        smul_eq_mul, mul_inv_rev, inv_inv]
       exact indFunctor_obj_ρ_apply_val_val.{u, v, w} (of σ) g f x⁻¹
 
 /-- **Locally constant functions on a compact group are injective.** The locally constant functions
