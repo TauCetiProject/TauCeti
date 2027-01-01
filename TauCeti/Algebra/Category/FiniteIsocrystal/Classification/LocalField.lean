@@ -29,8 +29,8 @@ This holds in both characteristics.
 * `TauCeti.MaxUnramifiedCompletion.simple_standardBlock_iff`: over `Breve E`, the block `D(s, r)`
   with `r > 0` is simple exactly when `s` and `r` are coprime.
 * `TauCeti.MaxUnramifiedCompletion.isSplitEpi_of_epi` and
-  `TauCeti.MaxUnramifiedCompletion.splittingOfShortExact`: epimorphisms and short exact sequences of
-  finite isocrystals over `Breve E` split.
+  `CategoryTheory.ShortComplex.splittingOfShortExactBreve`: epimorphisms and short exact
+  sequences of finite isocrystals over `Breve E` split.
 
 ## References
 
@@ -86,13 +86,22 @@ splits. -/
 theorem isSplitEpi_of_epi {D D' : FiniteIsocrystal.{v} (frobenius E)} (g : D ⟶ D') [Epi g] :
     IsSplitEpi g :=
   FiniteIsocrystal.isSplitEpi_of_surjective_sum_mul_iterate
-    (surjective_sum_mul_iterate_frobenius (E := E)) g
+    (Finset.surjective_sum_mul_iterate_frobenius_breve (E := E)) g
+
+end TauCeti.MaxUnramifiedCompletion
+
+namespace CategoryTheory.ShortComplex
+
+open TauCeti TauCeti.MaxUnramifiedCompletion
+
+variable {E : Type u} [Field E] [ValuativeRel E] [TopologicalSpace E] [IsNonarchimedeanLocalField E]
 
 /-- Every short exact sequence of finite isocrystals over `Breve E`, with the arithmetic Frobenius,
 splits. -/
-noncomputable def splittingOfShortExact (S : ShortComplex (FiniteIsocrystal.{v} (frobenius E)))
+noncomputable def splittingOfShortExactBreve
+    (S : ShortComplex (FiniteIsocrystal.{v} (MaxUnramifiedCompletion.frobenius E)))
     (hS : S.ShortExact) : S.Splitting :=
   FiniteIsocrystal.splittingOfShortExactOfSurjectiveSumMulIterate
-    (surjective_sum_mul_iterate_frobenius (E := E)) S hS
+    (Finset.surjective_sum_mul_iterate_frobenius_breve (E := E)) S hS
 
-end TauCeti.MaxUnramifiedCompletion
+end CategoryTheory.ShortComplex

@@ -18,7 +18,7 @@ in both characteristics.
 
 ## Main results
 
-* `TauCeti.MaxUnramifiedCompletion.surjective_sum_mul_iterate_frobenius`: surjectivity of
+* `Finset.surjective_sum_mul_iterate_frobenius_breve`: surjectivity of
   `x ↦ ∑ᵢ aᵢ σⁱ(x)` when a coefficient is nonzero.
 
 ## References
@@ -31,19 +31,21 @@ public section
 
 open Function ValuativeRel
 
-namespace TauCeti.MaxUnramifiedCompletion
+namespace Finset
+
+open TauCeti TauCeti.MaxUnramifiedCompletion
 
 variable {E : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E]
   [IsNonarchimedeanLocalField E]
 
 /-- **Difference polynomials are surjective on `Breve E`.** Let `σ` be the arithmetic Frobenius of
 `Breve E`. If some `aᵢ` with `i ∈ s` is nonzero, then `x ↦ ∑ i ∈ s, aᵢ σⁱ(x)` is surjective. -/
-theorem surjective_sum_mul_iterate_frobenius (s : Finset ℕ) (a : ℕ → Breve E)
+theorem surjective_sum_mul_iterate_frobenius_breve (s : Finset ℕ) (a : ℕ → Breve E)
     (ha : ∃ i ∈ s, a i ≠ 0) :
-    Surjective fun x : Breve E ↦ ∑ i ∈ s, a i * (frobenius E)^[i] x :=
+    Surjective fun x : Breve E ↦ ∑ i ∈ s, a i * (MaxUnramifiedCompletion.frobenius E)^[i] x :=
   of_integer_breve (E := E) fun hσ hf hφ h ↦ by
     obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[E]
     obtain ⟨ϖ, hϖ, hφϖ, -⟩ := h hπ
     exact IsDiscreteValuationRing.surjective_sum_mul_iterate hσ hf hφ hϖ hφϖ s a ha
 
-end TauCeti.MaxUnramifiedCompletion
+end Finset

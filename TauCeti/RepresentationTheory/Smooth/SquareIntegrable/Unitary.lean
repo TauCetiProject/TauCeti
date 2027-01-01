@@ -13,7 +13,7 @@ import Mathlib.MeasureTheory.Group.Integral
 import TauCeti.Analysis.RCLike.Basic
 import TauCeti.MeasureTheory.Group.QuotientGroup
 import TauCeti.RepresentationTheory.Automorphic.CentralCharacter.Quotient
-import TauCeti.RepresentationTheory.Smooth.Dual.Biduality
+import TauCeti.RepresentationTheory.Smooth.Dual.Invariants
 
 /-!
 # Irreducible square-integrable representations are unitary
@@ -220,7 +220,8 @@ theorem exists_isInvariantSesqForm_isPosSemidef_apply_self_ne_zero [Z.Normal] [M
   have := h.toIsSmooth
   have : Nontrivial V := IsIrreducible.nontrivial ‹_›
   obtain ⟨v, hv⟩ := exists_ne (0 : V)
-  obtain ⟨l, hl, hlv⟩ := ρ.exists_mem_smoothVectors_dual_apply_ne_zero hG hv
+  obtain ⟨U₀, hU₀, hA, -⟩ := hG.exists_le ⊤
+  obtain ⟨⟨l, hl⟩, hlv⟩ := ρ.exists_smoothDual_apply_ne_zero hU₀ hA hv
   exact ⟨h.coeffForm hl, h.isInvariantSesqForm_coeffForm _, h.isPosSemidef_coeffForm _,
     fun w hw ↦ h.coeffForm_apply_self_ne_zero hl (fun h0 ↦ hlv (by simp [h0])) hw⟩
 
