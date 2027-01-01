@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.AlgebraMap
+public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.Algebra.Ring.Subsemiring.Defs
 
 /-!
@@ -21,6 +22,7 @@ a subalgebra.
 * `Polynomial.eval₂_mem`: if `x` and the images under `f` of the coefficients of `p` lie in `s`,
   then so does `p.eval₂ f x`.
 * `Polynomial.eval_mem`: if `x` and the coefficients of `p` lie in `s`, then so does `p.eval x`.
+* `Polynomial.eval_derivative_mem`: under the same hypotheses, so does `p.derivative.eval x`.
 * `Submodule.aeval_mem_of_pow_mem`: a submodule containing the powers of an algebra element
   indexed by the support of a polynomial contains its evaluation.
 -/
@@ -42,6 +44,16 @@ theorem eval₂_mem {R : Type*} [Semiring R] {f : R →+* S} {p : R[X]} {s : sub
 theorem eval_mem {p : S[X]} {s : subS} (hs : ∀ i ∈ p.support, p.coeff i ∈ s) {x : S}
     (hx : x ∈ s) : p.eval x ∈ s :=
   eval₂_mem hs hx
+
+/-- If `x` and the coefficients of `p` lie in a subsemiring `s`, then the value of the derivative of
+`p` at `x` lies in `s`. -/
+theorem eval_derivative_mem {p : S[X]} {s : subS} (hs : ∀ i ∈ p.support, p.coeff i ∈ s) {x : S}
+    (hx : x ∈ s) : p.derivative.eval x ∈ s := by
+  refine eval_mem (fun i hi ↦ ?_) hx
+  rw [mem_support_iff, coeff_derivative] at hi
+  rw [coeff_derivative]
+  exact mul_mem (hs _ (mem_support_iff.mpr (left_ne_zero_of_mul hi)))
+    (add_mem (natCast_mem s i) (one_mem s))
 
 end Polynomial
 

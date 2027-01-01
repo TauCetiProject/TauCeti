@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Field.Subfield.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 public import Mathlib.RingTheory.Localization.Away.Basic
+import TauCeti.Algebra.Field.Subfield.Basic
 
 /-!
 # Refining localizations away from an element using residue fields
@@ -94,17 +95,8 @@ theorem exists_localizationAway_forall_mem_range (ψ : A →+* k)
       ψ'.comp (algebraMap A (Localization.Away a)) = ψ ∧ ∀ i, c i ∈ ψ'.range := by
   have := Fintype.ofFinite ι
   -- Write each `c i` as a fraction `ψ (x i) / ψ (y i)` with nonzero denominator.
-  have hfrac (z : k) : ∃ x y : A, ψ y ≠ 0 ∧ z = ψ x / ψ y := by
-    have hz : z ∈ Subfield.closure (ψ.range : Set k) := by
-      rw [RingHom.coe_range, hψ]
-      exact Subfield.mem_top z
-    obtain ⟨_, hx, _, hy, hxy⟩ := Subfield.mem_closure_iff.mp hz
-    rw [Subring.closure_eq] at hx hy
-    obtain ⟨x, rfl⟩ := hx
-    obtain ⟨y, rfl⟩ := hy
-    by_cases hy : ψ y = 0
-    · exact ⟨0, 1, by simp, by simp [← hxy, hy]⟩
-    · exact ⟨x, y, hy, hxy.symm⟩
+  have hfrac (z : k) : ∃ x y : A, ψ y ≠ 0 ∧ ψ x / ψ y = z :=
+    (Subfield.mem_closure_range_iff ψ).mp (hψ ▸ Subfield.mem_top z)
   choose x y hy hc using fun i ↦ hfrac (c i)
   let a := ∏ i, y i
   have ha : IsUnit (ψ a) := by
@@ -122,6 +114,6 @@ theorem exists_localizationAway_forall_mem_range (ψ : A →+* k)
   have h2 : ψ' ↑hu.unit⁻¹ * ψ (y i) = 1 := by
     rw [← h1, ← map_mul, IsUnit.val_inv_mul, map_one]
   have h0 : ψ' (algebraMap A _ (x i)) = ψ (x i) := congr($hψ' (x i))
-  rw [map_mul, h0, hc i, div_eq_mul_inv, ← eq_inv_of_mul_eq_one_left h2]
+  rw [map_mul, h0, ← hc i, div_eq_mul_inv, ← eq_inv_of_mul_eq_one_left h2]
 
 end RingHom
