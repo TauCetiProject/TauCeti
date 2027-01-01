@@ -52,9 +52,9 @@ integral sign.
 * `TauCeti.eventually_forall_fderiv_comp_innerVariation`: for a Lipschitz `C¹` field `ξ` on a Banach
   space, the chain rule `D(u ∘ Ψ_t) x = Du(Ψ_t x) ∘ (1 + t Dξ(x))` holds for small `|t|`, at every
   `x` and for every `u`.
-* `TauCeti.hasDerivAt_integral_pullback_innerVariation`: the variational formula for a measurable
-  field `M` of linear maps, bounded on the support of `ξ`, in place of `Du`, and with a real
-  weight transported by `Ψ_t`.
+* `TauCeti.hasDerivAt_integral_pullback_innerVariation`: the variational formula for a field
+  `M` of linear maps, measurable and bounded on the support of `ξ`, in place of `Du`, and with a
+  real weight transported by `Ψ_t`.
 * `MeasureTheory.IntegrableOn.hasDerivAt_setIntegral_comp_add_smul`: the derivative of
   `∫_D h(Ψ_t x) dx` at `t = 0` is `-∫_D h div ξ`, for every `h` integrable on `D`.
 * `TauCeti.hasDerivAt_integral_comp_innerVariation_of_integrableOn`: the first inner variation for
@@ -309,9 +309,9 @@ private theorem integrable_indicator_const_mul_norm (hw : IntegrableOn w (D ∩ 
 
 omit [FiniteDimensional ℝ G] [μ.IsAddHaarMeasure] in
 /-- The transformed integrand is measurable on `D`: off the support of `ξ` it is the original one,
-so the weight `w` has to be measurable only on the support. -/
+so the field `M` and the weight `w` have to be measurable only on the support. -/
 private theorem aestronglyMeasurable_mul_density (hF : Continuous F)
-    (hM : AEStronglyMeasurable M (μ.restrict D))
+    (hM : AEStronglyMeasurable M (μ.restrict (D ∩ tsupport ξ)))
     (hw : AEStronglyMeasurable w (μ.restrict (D ∩ tsupport ξ)))
     (hwF : AEStronglyMeasurable (fun x ↦ w x * F (M x)) (μ.restrict D))
     (hξ : Continuous (fderiv ℝ ξ)) {σ : E → E} (hσ : Continuous σ)
@@ -320,15 +320,14 @@ private theorem aestronglyMeasurable_mul_density (hF : Continuous F)
       (μ.restrict D) := by
   refine .of_restrict_of_ae_compl_eq (s := tsupport ξ) ?_ hwF (Eventually.of_forall fun y hy ↦ ?_)
   · rw [Measure.restrict_restrict (isClosed_tsupport ξ).measurableSet, inter_comm]
-    exact hw.mul (aestronglyMeasurable_density hF (hM.mono_set inter_subset_left)
-      ((hξ.comp hσ).const_smul t))
+    exact hw.mul (aestronglyMeasurable_density hF hM ((hξ.comp hσ).const_smul t))
   · rw [density_smul_fderiv_of_notMem_tsupport hy (hσξ y)]
 
 /-- **Inner variations preserve finiteness of the energy.** Under the hypotheses of
 `TauCeti.hasDerivAt_integral_pullback_innerVariation`, the energy density of the pullback by
 `Ψ_t x = x + t • ξ x` is integrable on `D` for all small `t`. -/
 theorem eventually_integrableOn_pullback_innerVariation (hF : ContDiff ℝ 1 F)
-    (hM : AEStronglyMeasurable M (μ.restrict D))
+    (hM : AEStronglyMeasurable M (μ.restrict (D ∩ tsupport ξ)))
     (hw : IntegrableOn w (D ∩ tsupport ξ) μ)
     (hξ : ContDiff ℝ 1 ξ) (hξc : HasCompactSupport ξ) (hξD : support ξ ⊆ D) {K : ℝ}
     (hMK : ∀ᵐ y ∂μ.restrict D, y ∈ tsupport ξ → ‖M y‖ ≤ K)
@@ -350,14 +349,15 @@ theorem eventually_integrableOn_pullback_innerVariation (hF : ContDiff ℝ 1 F)
 
 /-- **The first inner variation of the energy of a field of linear maps.** Let `F` be a `C¹`
 function on the linear maps `E → G`, `ξ` a compactly supported `C¹` vector field with support in a
-set `D`, `M` a measurable field of linear maps `E → G`, bounded almost everywhere on
-the topological support of `ξ`, and `w` a real weight, integrable there, for which `w F(M)` is
-integrable on `D`. With `Ψ_t x = x + t • ξ x`, the energy
+set `D`, `M` a field of linear maps `E → G`, measurable and almost everywhere bounded on the part of
+`D` in the topological support of `ξ`, and `w` a real weight, integrable there, for which `w F(M)`
+is integrable on `D`. With `Ψ_t x = x + t • ξ x`, the energy
 `∫_D w(Ψ_t x) F(M(Ψ_t x) ∘ DΨ_t(x)) dx` of the pullback of `M` and `w` by `Ψ_t` is differentiable
 at `t = 0`, with derivative `∫_D w (∂F(M)[M ∘ Dξ] - F(M) div ξ)`. No regularity of `w` is needed:
 it may be the indicator function of a set, whose volume is then varied. -/
 theorem hasDerivAt_integral_pullback_innerVariation (hF : ContDiff ℝ 1 F)
-    (hM : AEStronglyMeasurable M (μ.restrict D)) (hw : IntegrableOn w (D ∩ tsupport ξ) μ)
+    (hM : AEStronglyMeasurable M (μ.restrict (D ∩ tsupport ξ)))
+    (hw : IntegrableOn w (D ∩ tsupport ξ) μ)
     (hξ : ContDiff ℝ 1 ξ) (hξc : HasCompactSupport ξ) (hξD : support ξ ⊆ D) {K : ℝ}
     (hMK : ∀ᵐ y ∂μ.restrict D, y ∈ tsupport ξ → ‖M y‖ ≤ K)
     (hint : IntegrableOn (fun x ↦ w x * F (M x)) D μ) :
@@ -392,8 +392,7 @@ theorem hasDerivAt_integral_pullback_innerVariation (hF : ContDiff ℝ 1 F)
       (Eventually.of_forall fun y hy ↦ by simp [g', fderiv_of_notMem_tsupport ℝ hy])
     rw [Measure.restrict_restrict (isClosed_tsupport ξ).measurableSet, inter_comm]
     simpa only [g', traceCLM_apply, Pi.mul_def] using hw.aestronglyMeasurable.mul
-      (h.comp_aestronglyMeasurable
-        ((hM.mono_set inter_subset_left).prodMk hξ'.aestronglyMeasurable))
+      (h.comp_aestronglyMeasurable (hM.prodMk hξ'.aestronglyMeasurable))
   obtain ⟨hint', hderiv⟩ := hasFDerivAt_integral_of_dominated_loc_of_lip' (F := g)
     (Metric.ball_mem_nhds (0 : ℝ) hε)
     (fun t _ ↦ aestronglyMeasurable_mul_density hF.continuous hM hw.aestronglyMeasurable

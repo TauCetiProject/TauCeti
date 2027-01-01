@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.Dual.InnerProduct
+import TauCeti.Analysis.Normed.Module.Normalize.Measurable
 
 /-!
 # First inner variations and stationary points of an energy
@@ -189,22 +190,17 @@ theorem hasFirstInnerVariation_lintegral_norm_fderiv_sq {H : Type*} [NormedAddCo
       (∫ x in D, (2 * ⟪∇ u x, fderiv ℝ ξ x (∇ u x)⟫ -
         ‖∇ u x‖ ^ 2 * LinearMap.trace ℝ H (fderiv ℝ ξ x).toLinearMap) ∂μ) := by
   -- Write `Du = ‖Du‖ • M` with `‖M‖ ≤ 1`, and move the factor `‖Du‖ ^ 2` into the weight.
-  let M (x : H) : StrongDual ℝ H := ‖fderiv ℝ u x‖⁻¹ • fderiv ℝ u x
-  have hM (x : H) : ‖fderiv ℝ u x‖ • M x = fderiv ℝ u x := by
-    rcases eq_or_ne (fderiv ℝ u x) 0 with h | h
-    · simp [h]
-    · exact smul_inv_smul₀ (norm_ne_zero_iff.2 h) _
+  let M (x : H) : StrongDual ℝ H := NormedSpace.normalize (fderiv ℝ u x)
+  have hM (x : H) : ‖fderiv ℝ u x‖ • M x = fderiv ℝ u x := NormedSpace.norm_smul_normalize _
   have hMA (x : H) (A : H →L[ℝ] H) :
       ‖fderiv ℝ u x‖ ^ 2 * ‖(M x).comp A‖ ^ 2 = ‖(fderiv ℝ u x).comp A‖ ^ 2 := by
     conv_rhs => rw [← hM x, ContinuousLinearMap.smul_comp, norm_smul, norm_norm, mul_pow]
   have hM₁ (x : H) : ‖fderiv ℝ u x‖ ^ 2 * ‖M x‖ ^ 2 = ‖fderiv ℝ u x‖ ^ 2 := by
     conv_rhs => rw [← hM x, norm_smul, norm_norm, mul_pow]
-  have hMm : AEStronglyMeasurable M (μ.restrict D) :=
-    ((measurable_fderiv ℝ u).norm.inv.smul (measurable_fderiv ℝ u)).aestronglyMeasurable
+  have hMm : AEStronglyMeasurable M (μ.restrict (D ∩ tsupport ξ)) :=
+    (measurable_normalize.comp (measurable_fderiv ℝ u)).aestronglyMeasurable
   have hMK : ∀ᵐ y ∂μ.restrict D, y ∈ tsupport ξ → ‖M y‖ ≤ 1 :=
-    Eventually.of_forall fun y _ ↦ by
-      rw [norm_smul, norm_inv, norm_norm]
-      exact inv_mul_le_one
+    Eventually.of_forall fun _ _ ↦ NormedSpace.norm_normalize_le_one _
   have hint' : IntegrableOn (fun x ↦ ‖fderiv ℝ u x‖ ^ 2 * ‖M x‖ ^ 2) D μ := by
     simpa only [hM₁] using hint
   have hF : ContDiff ℝ 1 fun l : StrongDual ℝ H ↦ ‖l‖ ^ 2 := contDiff_norm_sq ℝ
