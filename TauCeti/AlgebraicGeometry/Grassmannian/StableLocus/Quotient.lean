@@ -513,7 +513,7 @@ def stableClassifiedSubquotient : FiniteLocallyFreeSheaf Y :=
   ⟨((stableClassifiedKernelData d t f' hf').submoduleOf
       (stableClassifiedKernelData d t f hf)).quotient,
     (Scheme.Modules.AffineSubmoduleData.shortExact_quotient_submoduleOf _ _
-      h).choose_spec.isFiniteLocallyFree_X₁ (stableClassifiedQuotient d t f' hf').property
+      h).isFiniteLocallyFree_X₁ (stableClassifiedQuotient d t f' hf').property
         (stableClassifiedQuotient d t f hf).property⟩
 
 /-- The sheaf underlying the subquotient is the quotient of the sheaf of `K` by `K'`. -/
@@ -582,10 +582,8 @@ theorem stableClassifiedSubquotientπ_stableClassifiedSubquotientι :
 @[reassoc (attr := simp)]
 theorem stableClassifiedSubquotientι_stableClassifiedQuotientMap :
     stableClassifiedSubquotientι d t f hf f' hf' h ≫ stableClassifiedQuotientMap d t f hf f' hf' h =
-      0 := by
-  rw [← cancel_epi (stableClassifiedSubquotientπ d t f hf f' hf' h),
-    stableClassifiedSubquotientπ_stableClassifiedSubquotientι_assoc,
-    stableClassifiedQuotientπ_stableClassifiedQuotientMap, ι_stableClassifiedQuotientπ, comp_zero]
+      0 :=
+  Scheme.Modules.AffineSubmoduleData.quotientMap_submoduleOf_desc_π _ _ h
 
 /-- **The sequence of nested classified quotients.** For nested classified kernels `K' ≤ K` the
 sequence `0 ⟶ K / K' ⟶ π^* M~ / K' ⟶ π^* M~ / K ⟶ 0` is exact. -/
@@ -595,7 +593,7 @@ theorem shortExact_stableClassifiedSubquotient :
   -- By definition the two maps are `AffineSubmoduleData.quotientMap` and the morphism induced by
   -- `AffineSubmoduleData.desc` from the projection `stableClassifiedQuotientπ`, which is
   -- `AffineSubmoduleData.π`, and the sheaves are the quotients by the classified kernels.
-  (Scheme.Modules.AffineSubmoduleData.shortExact_quotient_submoduleOf _ _ h).choose_spec
+  Scheme.Modules.AffineSubmoduleData.shortExact_quotient_submoduleOf _ _ h
 
 /-- **The determinant of nested classified quotients.** The determinant of the larger classified
 quotient is the tensor product of those of the subquotient and of the smaller classified

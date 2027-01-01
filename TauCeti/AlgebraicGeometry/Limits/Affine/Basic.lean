@@ -14,7 +14,9 @@ import TauCeti.Order.Interval.Set.Directed
 
 Over an affine base, any limit of affine schemes in the slice is affine
 (`CategoryTheory.Limits.Cone.isAffine_left_of_isLimit`), and so is any product that exists
-(`AlgebraicGeometry.isAffine_pi_left`). Hence finite intersections of inverse images of affine opens
+(`AlgebraicGeometry.isAffine_pi_left`). Over any base, opens of the factors of a finite product
+have as their product the intersection of their inverse images
+(`AlgebraicGeometry.isLimitFanOpens`). Hence finite intersections of inverse images of affine opens
 along morphisms with affine joint morphism are affine
 (`AlgebraicGeometry.IsAffineOpen.iInf_preimage`).
 
@@ -55,8 +57,8 @@ instance AlgebraicGeometry.isAffine_pi_left {X : Scheme.{u}} [IsAffine X] {ι : 
 /-- **Products of opens.** Let `Y i` be finitely many schemes over `S` and let `U i` be an open of
 `Y i` for every `i`. The open `⨅ i, (π i)⁻¹ (U i)` of the product `∏ᶜ Y` over `S`, with the
 restrictions of the projections `π i`, is the product of the `U i` over `S`. -/
-private noncomputable def isLimitFanOpens {S : Scheme.{u}} {ι : Type*} [Finite ι] {Y : ι → Over S}
-    (U : ∀ i, (Y i).left.Opens) :
+noncomputable def AlgebraicGeometry.isLimitFanOpens {S : Scheme.{u}} {ι : Type*} [Finite ι]
+    {Y : ι → Over S} (U : ∀ i, (Y i).left.Opens) :
     IsLimit (Fan.mk (f := fun i ↦ Over.mk ((U i).ι ≫ (Y i).hom))
       (Over.mk ((⨅ i, (Pi.π Y i).left ⁻¹ᵁ U i).ι ≫ (∏ᶜ Y).hom)) fun i ↦
         Over.homMk ((Pi.π Y i).left.resLE (U i) _ (iInf_le _ i)) (by simp [Over.w])) := by
