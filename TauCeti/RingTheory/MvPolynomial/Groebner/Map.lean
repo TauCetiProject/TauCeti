@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Groebner.NormalForm
-public import TauCeti.RingTheory.MvPolynomial.Groebner.Reduced
+public import TauCeti.RingTheory.MvPolynomial.Groebner.Reduced.Basic
 
 /-!
 # Gröbner bases under a change of coefficients

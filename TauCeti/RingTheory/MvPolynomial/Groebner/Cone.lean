@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.MvPolynomial.Groebner.Buchberger
+public import TauCeti.RingTheory.MvPolynomial.Groebner.ChangeOrder
 public import TauCeti.Data.Finsupp.MonomialOrder.Weight
 
 /-!
@@ -13,10 +13,9 @@ public import TauCeti.Data.Finsupp.MonomialOrder.Weight
 
 A zero remainder has a finite standard representation. Keeping the leading exponents of its
 polynomials and the degree bounds in that representation requires only finitely many strict
-monomial comparisons. For a finite Gröbner basis whose nonzero members have unit leading
-coefficients, collect these comparisons for all its S-polynomials. Any monomial order satisfying
-the collected comparisons has the same Gröbner basis and the same entire ideal of leading terms,
-not just the same leading terms of the chosen generators.
+monomial comparisons. For a finite Gröbner basis, it suffices to compare each nonleading
+exponent with the leading exponent of its polynomial. Any order satisfying these comparisons
+preserves the Gröbner basis and the entire ideal of leading terms.
 
 The comparisons also admit a strictly positive integral weight vector. They give finite strict
 linear inequalities whose solutions certify stability: every monomial order respecting those
@@ -28,11 +27,9 @@ original order on all monomials, and no weight-initial form is identified with a
 * `MonomialOrder.IsRemainder.exists_finset_comparisons`: finite comparisons preserving a zero
   remainder and the leading exponents of its finite divisor set.
 * `MonomialOrder.IsGroebnerBasis.exists_finset_comparisons`: finite comparisons preserving a
-  finite Gröbner basis whose nonzero members have unit leading coefficients, and its leading-term
-  ideal.
+  finite Gröbner basis and its leading-term ideal.
 * `MonomialOrder.IsGroebnerBasis.exists_pos_weight_preserving`: a strictly positive integral
-  weight whose strict comparisons preserve a finite Gröbner basis whose nonzero members have unit
-  leading coefficients, and its leading-term ideal.
+  weight whose strict comparisons preserve a finite Gröbner basis and its leading-term ideal.
 
 ## References
 
@@ -112,11 +109,11 @@ section CommRing
 
 variable [CommRing R] {G : Set (MvPolynomial σ R)} {I : Ideal (MvPolynomial σ R)}
 
-/-- A finite Gröbner basis with unit leading coefficients has a finite strict comparison
+/-- A finite Gröbner basis has a finite strict comparison
 certificate. Every monomial order satisfying the certificate preserves both the Gröbner basis
 and the entire ideal of leading terms. This includes the empty basis and the zero ideal. -/
 theorem IsGroebnerBasis.exists_finset_comparisons (h : m.IsGroebnerBasis G I)
-    (hG : G.Finite) (hu : ∀ g ∈ G, g ≠ 0 → IsUnit (m.leadingCoeff g)) :
+    (hG : G.Finite) :
     ∃ C : Finset ((σ →₀ ℕ) × (σ →₀ ℕ)),
       (∀ p ∈ C, p.1 ≺[m] p.2) ∧
       ∀ n : MonomialOrder σ, (∀ p ∈ C, p.1 ≺[n] p.2) →
@@ -125,46 +122,37 @@ theorem IsGroebnerBasis.exists_finset_comparisons (h : m.IsGroebnerBasis G I)
           Ideal.span (m.leadingTerm '' (I : Set (MvPolynomial σ R))) := by
   classical
   let := hG.fintype
-  have hc (p : G × G) :=
-    (h.isRemainder_sPolynomial_zero p.1.property p.2.property).exists_finset_comparisons hG
-  choose C hCm hCn using hc
-  let D := Finset.univ.biUnion C
-  refine ⟨D, fun p hp ↦ ?_, fun n hn ↦ ?_⟩
-  · obtain ⟨j, -, hp⟩ := Finset.mem_biUnion.1 hp
-    exact hCm j p hp
-  have hC (j : G × G) := hCn j n fun p hp ↦
-    hn p (Finset.mem_biUnion.2 ⟨j, Finset.mem_univ _, hp⟩)
+  let C := Finset.univ.biUnion fun g : G ↦
+    ((g : MvPolynomial σ R).support.erase (m.degree (g : MvPolynomial σ R))).image
+      fun a ↦ (a, m.degree (g : MvPolynomial σ R))
+  refine ⟨C, fun p hp ↦ ?_, fun n hn ↦ ?_⟩
+  · obtain ⟨g, -, hp⟩ := Finset.mem_biUnion.1 hp
+    obtain ⟨a, ha, rfl⟩ := Finset.mem_image.1 hp
+    obtain ⟨hne, ha⟩ := Finset.mem_erase.1 ha
+    exact lt_of_le_of_ne (m.le_degree ha) (m.toSyn.injective.ne hne)
   have hd (g : MvPolynomial σ R) (hg : g ∈ G) : n.degree g = m.degree g :=
-    (hC (⟨g, hg⟩, ⟨g, hg⟩)).2 g hg
-  have hlt (g : MvPolynomial σ R) (hg : g ∈ G) : n.leadingTerm g = m.leadingTerm g :=
-    m.leadingTerm_eq_of_degree_eq n (hd g hg)
-  have hnG : n.IsGroebnerBasis G I := by
-    rw [h.ideal_eq_span]
-    apply isGroebnerBasis_span_of_isRemainder_sPolynomial_zero
-    · intro g hg hg0
-      rw [m.leadingCoeff_eq_of_degree_eq n (hd g hg)]
-      exact hu g hg hg0
-    · intro g₁ hg₁ g₂ hg₂
-      rw [m.sPolynomial_eq_of_degree_eq n (hd g₁ hg₁) (hd g₂ hg₂)]
-      exact (hC (⟨g₁, hg₁⟩, ⟨g₂, hg₂⟩)).1
+    m.degree_eq_of_forall_lt n g fun a ha hne ↦ hn (a, m.degree g)
+      (Finset.mem_biUnion.2 ⟨⟨g, hg⟩, Finset.mem_univ _,
+        Finset.mem_image.2 ⟨a, Finset.mem_erase.2 ⟨hne, ha⟩, rfl⟩⟩)
+  have hnG := h.of_forall_degree_eq hd
   refine ⟨hnG, ?_⟩
   rw [hnG.span_leadingTerm_image, h.span_leadingTerm_image]
   congr 1
-  exact Set.image_congr hlt
+  exact Set.image_congr fun g hg ↦ m.leadingTerm_eq_of_degree_eq n (hd g hg)
 
-/-- A finite Gröbner basis with unit leading coefficients admits a positive integral weight
+/-- A finite Gröbner basis admits a positive integral weight
 whose strict comparisons certify stability. Every monomial order respecting all strict weight
 comparisons has this Gröbner basis and its original leading-term ideal. See also
 `IsGroebnerBasis.exists_finset_comparisons` for the finite comparison certificate. -/
 theorem IsGroebnerBasis.exists_pos_weight_preserving (h : m.IsGroebnerBasis G I)
-    (hG : G.Finite) (hu : ∀ g ∈ G, g ≠ 0 → IsUnit (m.leadingCoeff g)) :
+    (hG : G.Finite) :
     ∃ w : σ → ℕ, (∀ i, 0 < w i) ∧
       ∀ n : MonomialOrder σ,
         (∀ a b, Finsupp.weight w a < Finsupp.weight w b → a ≺[n] b) →
         n.IsGroebnerBasis G I ∧
         Ideal.span (n.leadingTerm '' (I : Set (MvPolynomial σ R))) =
           Ideal.span (m.leadingTerm '' (I : Set (MvPolynomial σ R))) := by
-  obtain ⟨C, hCm, hCn⟩ := h.exists_finset_comparisons hG hu
+  obtain ⟨C, hCm, hCn⟩ := h.exists_finset_comparisons hG
   obtain ⟨w, hw, hcomp⟩ := m.exists_pos_weight_lt
     (a := fun p : C ↦ p.val.1) (b := fun p : C ↦ p.val.2) fun p ↦ hCm p p.property
   exact ⟨w, hw, fun n hn ↦ hCn n fun p hp ↦ hn _ _ (hcomp ⟨p, hp⟩)⟩

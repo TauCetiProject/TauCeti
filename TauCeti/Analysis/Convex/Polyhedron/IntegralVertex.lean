@@ -5,14 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Convex.Extreme
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.TotallyUnimodular
 public import Mathlib.LinearAlgebra.Matrix.ToLin
-public import Mathlib.Order.Filter.Extr
 public import TauCeti.Analysis.Convex.Polyhedron.Extreme
 import Mathlib.Analysis.Normed.Module.FiniteDimension
-import Mathlib.Data.Matrix.ColumnRowPartitioned
 import Mathlib.LinearAlgebra.Matrix.Dual
 import TauCeti.Analysis.Convex.KreinMilman
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
@@ -51,6 +48,8 @@ point `(1/2, 1/2)` is a vertex. Integrality of `b` is needed too: `x ≤ 1/2` ha
 ## Main results
 
 * `Matrix.mem_extremePoints_iff_forall_tight`: the vertex criterion.
+* `Matrix.exists_det_submatrix_ne_zero_of_mem_extremePoints`: at a vertex, `|n|` of the tight rows
+  form a nonsingular square submatrix.
 * `Matrix.IsTotallyUnimodular.integral_of_mem_extremePoints`: integrality of vertices.
 * `Matrix.IsTotallyUnimodular.exists_integral_isMaxOn`: integral optima.
 
@@ -93,6 +92,24 @@ theorem mem_extremePoints_iff_forall_tight {A : Matrix m n 𝕜} {b : m → 𝕜
   rw [setOf_mulVec_le_eq_polyhedron, TauCeti.mem_extremePoints_polyhedron_iff]
   simp [← setOf_mulVec_le_eq_polyhedron, hz]
 
+/-- **A nonsingular tight system at a vertex.** At a vertex `z` of `{x | A x ≤ b}`, some `|n|` of
+the rows tight at `z` form a nonsingular square submatrix of `A`. -/
+theorem exists_det_submatrix_ne_zero_of_mem_extremePoints [DecidableEq n] {A : Matrix m n 𝕜}
+    {b : m → 𝕜} {z : n → 𝕜} (hz : z ∈ extremePoints 𝕜 {x | A *ᵥ x ≤ b}) :
+    ∃ e : n → m, (∀ k, (A *ᵥ z) (e k) = b (e k)) ∧ (A.submatrix e id).det ≠ 0 := by
+  have hker := (mem_extremePoints_iff_forall_tight hz.1).1 hz
+  let T := {i // (A *ᵥ z) i = b i}
+  -- The tight rows have no common nonzero kernel vector, so their columns are independent.
+  have hli : LinearIndependent 𝕜 (A.submatrix ((↑) : T → m) id)ᵀ.row := by
+    rw [row_transpose, ← mulVec_injective_iff]
+    intro u v huv
+    refine sub_eq_zero.1 (hker _ fun i hi => ?_)
+    rw [mulVec_sub, Pi.sub_apply, sub_eq_zero]
+    exact congrFun huv ⟨i, hi⟩
+  obtain ⟨e, he⟩ := linearIndependent_row_iff_exists_det_submatrix_ne_zero.1 hli
+  refine ⟨fun k => e k, fun k => (e k).property, ?_⟩
+  rwa [transpose_submatrix, submatrix_submatrix, ← det_transpose, transpose_submatrix] at he
+
 /-- **Integrality of vertices.** If `A` is a totally unimodular integer matrix and `b` an integer
 vector, every vertex of the polyhedron `{x | A x ≤ b}` over a linearly ordered field has integer
 coordinates. -/
@@ -101,31 +118,16 @@ theorem IsTotallyUnimodular.integral_of_mem_extremePoints {A : Matrix m n ℤ}
     (hz : z ∈ extremePoints 𝕜 {x | A.map ((↑) : ℤ → 𝕜) *ᵥ x ≤ fun i => (b i : 𝕜)}) :
     ∀ j, ∃ k : ℤ, z j = k := by
   classical
-  set A' := A.map ((↑) : ℤ → 𝕜)
-  have hker := (mem_extremePoints_iff_forall_tight hz.1).1 hz
-  -- The rows tight at `z`.
-  let T := {i // (A' *ᵥ z) i = b i}
-  -- The tight rows have no common nonzero kernel vector, so their columns are independent and
-  -- some `|n|` of the tight rows form a nonsingular square submatrix.
-  have hli : LinearIndependent 𝕜 (A'.submatrix ((↑) : T → m) id)ᵀ.row := by
-    rw [row_transpose, ← mulVec_injective_iff]
-    intro u v huv
-    refine sub_eq_zero.1 (hker _ fun i hi => ?_)
-    rw [mulVec_sub, Pi.sub_apply, sub_eq_zero]
-    exact congrFun huv ⟨i, hi⟩
-  obtain ⟨e, he⟩ := linearIndependent_row_iff_exists_det_submatrix_ne_zero.1 hli
-  -- The integer square submatrix `B` on these rows has determinant `±1`.
-  set B := A.submatrix (fun k => (e k : m)) id
-  have hunit : IsUnit B.det := by
-    have hT : (A'.submatrix ((↑) : T → m) id)ᵀ.submatrix id e =
-        (A'.submatrix (fun k => (e k : m)) id)ᵀ := by
-      ext; simp
-    rw [hT, det_transpose] at he
-    exact hA.isUnit_det_submatrix (det_submatrix_ne_zero_of_map (Int.castRingHom 𝕜) he)
+  -- Some `|n|` of the rows tight at `z` form a nonsingular square submatrix `B`, whose determinant
+  -- is `±1`.
+  obtain ⟨e, he, hdet⟩ := exists_det_submatrix_ne_zero_of_mem_extremePoints hz
+  set B := A.submatrix e id
+  have hunit : IsUnit B.det :=
+    hA.isUnit_det_submatrix (det_submatrix_ne_zero_of_map (Int.castRingHom 𝕜) hdet)
   -- On these rows `z` solves `B z = b`, so by Cramer's rule it is the integer vector `B⁻¹ b`.
   set v : n → ℤ := fun k => b (e k)
   have hBz : B.map ((↑) : ℤ → 𝕜) *ᵥ z = fun k => (v k : 𝕜) := funext fun k => by
-    simpa [A', B, v, mulVec, dotProduct] using (e k).property
+    simpa [B, v, mulVec, dotProduct] using he k
   have hzB := (map_intCast_mulVec_eq_intCast_iff hunit).1 hBz
   exact fun j => ⟨(B⁻¹ *ᵥ v) j, congrFun hzB j⟩
 

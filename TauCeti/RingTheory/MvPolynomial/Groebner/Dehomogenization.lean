@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Data.Finsupp.MonomialOrder.InsertNth
-public import TauCeti.RingTheory.MvPolynomial.Groebner.Reduced
+public import TauCeti.RingTheory.MvPolynomial.Groebner.Reduced.Basic
 public import TauCeti.RingTheory.MvPolynomial.Homogenization
 import TauCeti.RingTheory.MvPolynomial.Groebner.Homogeneous
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.CoefficientMap
