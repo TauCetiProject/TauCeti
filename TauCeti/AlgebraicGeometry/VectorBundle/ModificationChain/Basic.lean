@@ -343,6 +343,7 @@ theorem exists_hom_app_eq_of_eq_top {C D : ModificationChain n U} (i : Fin (k + 
     (g : (C.bundle i).obj ⟶ (D.bundle i).obj) : ∃ u : C ⟶ D, u.app i = g :=
   have := isEquivalence_bundleFunctor_of_eq_top (n := n) hU i
   have ⟨u, hu⟩ := (bundleFunctor n U i).map_surjective (ObjectProperty.homMk g)
+  -- The morphism underlying `(bundleFunctor n U i).map u` is `u.app i`, by definition.
   ⟨u, congr(($hu).hom)⟩
 
 /-- If the modifications are defined on all of `X`, every isomorphism of the `i`-th bundles extends
@@ -351,6 +352,7 @@ theorem exists_iso_hom_app_eq_of_eq_top {C D : ModificationChain n U} (i : Fin (
     (g : (C.bundle i).obj ≅ (D.bundle i).obj) : ∃ u : C ≅ D, u.hom.app i = g.hom := by
   have := isEquivalence_bundleFunctor_of_eq_top (n := n) hU i
   let g' : (bundleFunctor n U i).obj C ≅ (bundleFunctor n U i).obj D := ObjectProperty.isoMk _ g
+  -- The morphism underlying `(bundleFunctor n U i).map u` is `u.app i`, by definition.
   exact ⟨(bundleFunctor n U i).preimageIso g',
     congr(($((bundleFunctor n U i).map_preimage g'.hom)).hom)⟩
 

@@ -91,8 +91,8 @@ Frobenius twist as a pullback along `i × id_X` and `r × id_X`. -/
 @[reassoc (attr := simp)]
 theorem frobeniusTwistIsoOfComp_hom_app_comp_lastBundleIso_hom (E : GlobalShtuka ha c n x) :
     (frobeniusTwistIsoOfComp f hr).hom.app (E.chain.bundle 0).obj ≫ (lastBundleIso hr E).hom =
-      E.frobeniusIso.hom :=
-  ((frobeniusTwistIsoOfComp f hr).app _).hom_inv_id_assoc _
+      E.frobeniusIso.hom := by
+  rw [lastBundleIso, Iso.trans_hom, Iso.symm_hom, Iso.app_inv, Iso.hom_inv_id_app_assoc]
 
 /-- A morphism of the chains of two shtukas commutes with the Frobenius isomorphisms exactly when it
 commutes with the isomorphisms `lastBundleIso`. -/
@@ -406,6 +406,9 @@ def toGlobalShtuka : GlobalShtuka ha c n x :=
       (frobeniusTwistIsoOfComp f hr).hom.app (D.snd.bundle 0).obj ≫
         (FiniteLocallyFreeSheaf.pullback (baseChangeMap f r)).map (D.chainIso.inv.app 0) ≫
           D.lastIso.hom :=
+  -- The morphism of `mapIso` of the inverse of `D.chainIso`, for the functor sending a chain to its
+  -- first bundle, is `D.chainIso.inv.app 0`, by definition. Rewriting is not possible, since the
+  -- first bundle of the restriction of a chain is the pullback of its first bundle by definition.
   congrArg Iso.hom (mk_frobeniusIso _ _)
 
 /-- The last bundle of the shtuka given by `D` is identified with the prescribed bundle by the
@@ -415,6 +418,7 @@ theorem lastBundleIso_toGlobalShtuka_hom :
     (lastBundleIso hr (D.toGlobalShtuka hr)).hom =
       (FiniteLocallyFreeSheaf.pullback (baseChangeMap f r)).map (D.chainIso.inv.app 0) ≫
         D.lastIso.hom :=
+  -- The chain of `D.toGlobalShtuka hr` is the chain of `D`, by definition.
   (cancel_epi ((frobeniusTwistIsoOfComp f hr).hom.app (D.snd.bundle 0).obj)).mp
     ((frobeniusTwistIsoOfComp_hom_app_comp_lastBundleIso_hom hr _).trans
       (D.toGlobalShtuka_frobeniusIso_hom hr))
@@ -424,8 +428,8 @@ one of the shtuka given by `D`, up to the isomorphism of the chains over `S₀`.
 theorem map_chainIso_hom_app_zero_comp_lastBundleIso_hom :
     (FiniteLocallyFreeSheaf.pullback (baseChangeMap f r)).map (D.chainIso.hom.app 0) ≫
       (lastBundleIso hr (D.toGlobalShtuka hr)).hom = D.lastIso.hom := by
-  have h₁ : D.chainIso.hom.app 0 ≫ D.chainIso.inv.app 0 = 𝟙 _ :=
-    congr(($(D.chainIso.hom_inv_id)).app 0)
+  have h₁ : D.chainIso.hom.app 0 ≫ D.chainIso.inv.app 0 = 𝟙 _ := by
+    rw [← ModificationChain.comp_app, Iso.hom_inv_id, ModificationChain.id_app]
   rw [lastBundleIso_toGlobalShtuka_hom]
   -- The restriction of the first bundle of the chain of `D` is the first bundle of the restriction,
   -- by definition.
@@ -492,14 +496,18 @@ equivalent to global shtukas over `S₀` with an extension of the chain of modif
 last bundle is the pullback of the first bundle along `r × id_X`. -/
 theorem isEquivalence_toDeformationDatum :
     (toDeformationDatum (n := n) hr h hi).IsEquivalence where
-  faithful := ⟨fun e ↦ (forget ha c n x).map_injective congr(($e).snd)⟩
+  faithful := ⟨fun e ↦ (forget ha c n x).map_injective (by
+    rw [forget_map, forget_map, ← toDeformationDatum_map_snd hr h hi, e,
+      toDeformationDatum_map_snd])⟩
   full := ⟨fun {E F} φ ↦ by
     obtain ⟨ψ, hψ, e⟩ := exists_hom_of_baseChange hr h φ.fst φ.snd
-      -- The isomorphisms of chains in the deformation data of `E` and `F` are identities.
+      -- The isomorphisms of chains in the deformation data of `E` and `F` are identities, and those
+      -- of last bundles are `lastBundleIso hr E` and `lastBundleIso hr F`, by definition.
       ((Category.comp_id _).symm.trans
         ((DeformationDatum.hom_comp_chainIso_hom φ).trans (Category.id_comp _)))
       (DeformationDatum.map_hom_app_zero_comp_lastIso_hom φ)
-    exact ⟨ψ, CategoricalPullback.hom_ext e hψ⟩⟩
+    exact ⟨ψ, CategoricalPullback.hom_ext ((toDeformationDatum_map_fst hr h hi ψ).trans e)
+      ((toDeformationDatum_map_snd hr h hi ψ).trans hψ)⟩⟩
   essSurj := ⟨fun D ↦ ⟨D.toGlobalShtuka hr, ⟨D.toDeformationDatumObjIso hr⟩⟩⟩
 
 include hr in
@@ -520,6 +528,7 @@ theorem exists_baseChange_iso_iff (E₀ : GlobalShtuka ha c₀ n x₀) :
     (FiniteLocallyFreeSheaf.pullback (baseChangeMap f r)).mapIso ((forget ha c₀ n x₀ ⋙
       ModificationChain.bundleFunctor n _ 0 ⋙ FixedRank.toFiniteLocallyFree _ n).mapIso e.symm) ≪≫
         lastBundleIso hr E, ?_⟩, fun ⟨C, u, v, w⟩ ↦
+    -- The shtuka over `S₀` of the deformation datum is `E₀`, by definition.
     ⟨_, ⟨((DeformationDatum.mk E₀ C u v w).toGlobalShtukaIso hr).symm⟩⟩⟩
   -- The components of the two functors `mapIso` is applied to are `e.inv.hom.hom` and its value on
   -- the first bundle, and the bundles of a base change are the pullbacks of the bundles, by
