@@ -11,6 +11,12 @@ public import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 public import Mathlib.LinearAlgebra.BilinearForm.IsometryEquiv
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.Algebra.BigOperators.Field
+public import Mathlib.Algebra.Module.ZLattice.Basic
+public import Mathlib.Algebra.Module.Submodule.Pointwise
+
+import TauCeti.Algebra.Module.ZLattice.Scaling
+import TauCeti.LinearAlgebra.Basis.IntSpan
+import TauCeti.LinearAlgebra.IntegralLattice.ConstructionA.Discriminant
 
 /-!
 # The real normalization of Construction A
@@ -25,9 +31,16 @@ The comparison applies to every additive code, without self-orthogonality. When 
 self-orthogonal it also identifies the carrier and form of the bundled integral lattice.
 The embedding `realEmbedding` and the carrier `realLattice` are defined for every modulus
 `m : ℕ`; at `m = 0` the embedding is zero (`(√0)⁻¹ = 0`), so `realLattice 0 C` is the zero
-submodule. Injectivity, the full-lattice instance, the scalar-extension isometry, and the
-comparison with the integral lattice assume `[NeZero m]`. The coordinate type is arbitrary,
-and finite for the full-lattice instance, scalar extension, and bilinear forms.
+submodule. Injectivity, the full-lattice and `ℤ`-lattice instances, the inclusion criterion and
+relative index for `realLattice`, the expression of the unscaled carrier as `√m` times
+`realLattice`, the scalar-extension isometry, and the comparison with the integral lattice assume
+`[NeZero m]`. The coordinate type is arbitrary except where it is assumed finite: for
+discreteness, the full-lattice and `ℤ`-lattice instances, the carriers of the zero and full codes,
+scalar extension, and bilinear forms.
+
+The unscaled real carrier `unscaledRealLattice m C` consists of the integer vectors of `ι → ℝ`
+reducing to codewords, and `realLattice m C` is its multiple by `(√m)⁻¹`. When the coordinate
+type is finite, both carriers are discrete, and if moreover `m ≠ 0` both are `ℤ`-lattices.
 
 The normalization follows Harada–Munemasa–Venkov, *Classification of ternary extremal
 self-dual codes of length 28*, §2, and Munemasa–Tamura, *The codes and the lattices of
@@ -39,7 +52,7 @@ public section
 
 noncomputable section
 
-open scoped TensorProduct
+open scoped TensorProduct Pointwise
 
 namespace TauCeti.ConstructionA
 
@@ -130,7 +143,153 @@ instance isFullLattice_realLattice [NeZero m] [Finite ι] (C : AddSubgroup (ι �
       Submodule.IsFullLattice.finrank_eq ℚ, Module.finrank_fintype_fun_eq_card]
   ⟨hspan⟩
 
+/-- Inclusion of normalized real Construction A carriers is equivalent to inclusion of codes. -/
+@[simp]
+theorem realLattice_le_realLattice_iff [NeZero m] {C D : AddSubgroup (ι → ZMod m)} :
+    realLattice m C ≤ realLattice m D ↔ C ≤ D := by
+  unfold realLattice
+  rw [Submodule.map_le_map_iff_of_injective
+    (f := (realEmbedding m).restrictScalars ℤ) (realEmbedding_injective m),
+    lattice_le_lattice_iff]
+
+/-- The relative index of the normalized carrier of `C` in that of `D` is the relative index of
+`C` in `D`. -/
+@[simp]
+theorem relIndex_realLattice [NeZero m] (C D : AddSubgroup (ι → ZMod m)) :
+    (realLattice m C).toAddSubgroup.relIndex (realLattice m D).toAddSubgroup = C.relIndex D := by
+  have hinj : Function.Injective ((realEmbedding m (ι := ι)).restrictScalars ℤ) :=
+    realEmbedding_injective m
+  simp only [realLattice, Submodule.map_toAddSubgroup]
+  rw [AddSubgroup.relIndex_map_map_of_injective _ _ hinj, relIndex_lattice]
+
+/-- The unscaled real Construction A carrier: the integer vectors in `ι → ℝ` reducing to the
+additive code `C` modulo `m`. -/
+def unscaledRealLattice (C : AddSubgroup (ι → ZMod m)) : Submodule ℤ (ι → ℝ) :=
+  (lattice m C).map (((Algebra.linearMap ℚ ℝ).compLeft ι).restrictScalars ℤ)
+
+/-- The unscaled real carrier is the image of the rational carrier under the coordinatewise
+embedding of `ℚ` into `ℝ`. -/
+theorem unscaledRealLattice_eq_map (C : AddSubgroup (ι → ZMod m)) :
+    unscaledRealLattice m C =
+      (lattice m C).map (((Algebra.linearMap ℚ ℝ).compLeft ι).restrictScalars ℤ) :=
+  (rfl)
+
+/-- A real vector belongs to the unscaled Construction A carrier exactly when it is an integer
+lift of a codeword. -/
+theorem mem_unscaledRealLattice {C : AddSubgroup (ι → ZMod m)} {x : ι → ℝ} :
+    x ∈ unscaledRealLattice m C ↔
+      ∃ z : ι → ℤ, (fun i ↦ (z i : ZMod m)) ∈ C ∧ (fun i ↦ (z i : ℝ)) = x := by
+  simp only [unscaledRealLattice, Submodule.mem_map, mem_lattice]
+  constructor
+  · rintro ⟨_, ⟨z, hz, rfl⟩, rfl⟩
+    exact ⟨z, hz, by ext i; simp⟩
+  · rintro ⟨z, hz, rfl⟩
+    exact ⟨fun i ↦ (z i : ℚ), ⟨z, hz, rfl⟩, by ext i; simp⟩
+
+/-- An integer vector belongs to the unscaled Construction A carrier exactly when its reduction
+is a codeword. -/
+@[simp]
+theorem intCast_mem_unscaledRealLattice {C : AddSubgroup (ι → ZMod m)} (z : ι → ℤ) :
+    (fun i ↦ (z i : ℝ)) ∈ unscaledRealLattice m C ↔ (fun i ↦ (z i : ZMod m)) ∈ C := by
+  rw [mem_unscaledRealLattice]
+  constructor
+  · rintro ⟨w, hw, h⟩
+    have : w = z := funext fun i ↦ Int.cast_injective (congrFun h i)
+    simpa [this] using hw
+  · exact fun h ↦ ⟨z, h, rfl⟩
+
+/-- Inclusion of unscaled real Construction A carriers is equivalent to inclusion of codes. -/
+@[simp]
+theorem unscaledRealLattice_le_unscaledRealLattice_iff {C D : AddSubgroup (ι → ZMod m)} :
+    unscaledRealLattice m C ≤ unscaledRealLattice m D ↔ C ≤ D := by
+  unfold unscaledRealLattice
+  rw [Submodule.map_le_map_iff_of_injective
+    (f := ((Algebra.linearMap ℚ ℝ).compLeft ι).restrictScalars ℤ)
+    (Function.Injective.piMap fun _ ↦ Rat.cast_injective), lattice_le_lattice_iff]
+
+/-- The relative index of the unscaled carrier of `C` in that of `D` is the relative index of
+`C` in `D`. -/
+@[simp]
+theorem relIndex_unscaledRealLattice (C D : AddSubgroup (ι → ZMod m)) :
+    (unscaledRealLattice m C).toAddSubgroup.relIndex (unscaledRealLattice m D).toAddSubgroup =
+      C.relIndex D := by
+  have hinj : Function.Injective (((Algebra.linearMap ℚ ℝ).compLeft ι).restrictScalars ℤ) :=
+    Function.Injective.piMap fun _ ↦ Rat.cast_injective
+  simp only [unscaledRealLattice, Submodule.map_toAddSubgroup]
+  rw [AddSubgroup.relIndex_map_map_of_injective _ _ hinj, relIndex_lattice]
+
+/-- The unscaled carrier of the zero code is the lattice `m ℤ^ι`. -/
+theorem unscaledRealLattice_bot [Finite ι] :
+    unscaledRealLattice m (⊥ : AddSubgroup (ι → ZMod m)) =
+      (m : ℝ) • Submodule.span ℤ (Set.range (Pi.basisFun ℝ ι)) := by
+  ext x
+  simp only [mem_unscaledRealLattice, Submodule.mem_smul_pointwise_iff_exists,
+    ← SetLike.mem_coe (p := Submodule.span ℤ _), Pi.coe_span_int_basisFun]
+  constructor
+  · rintro ⟨z, hz, rfl⟩
+    have h (i : ι) : (m : ℤ) ∣ z i :=
+      (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp (congrFun (AddSubgroup.mem_bot.mp hz) i)
+    choose w hw using h
+    exact ⟨_, ⟨w, rfl⟩, funext fun i ↦ by simp [hw i]⟩
+  · rintro ⟨_, ⟨w, rfl⟩, rfl⟩
+    exact ⟨fun i ↦ m * w i, AddSubgroup.mem_bot.mpr (funext fun i ↦ by simp),
+      funext fun i ↦ by simp⟩
+
+/-- The unscaled carrier of the full code is the standard lattice `ℤ^ι`. -/
+theorem unscaledRealLattice_top [Finite ι] :
+    unscaledRealLattice m (⊤ : AddSubgroup (ι → ZMod m)) =
+      Submodule.span ℤ (Set.range (Pi.basisFun ℝ ι)) := by
+  refine SetLike.coe_injective ?_
+  rw [Pi.coe_span_int_basisFun]
+  ext x
+  rw [SetLike.mem_coe, mem_unscaledRealLattice]
+  simp [funext_iff]
+
+/-- The normalized carrier is the unscaled one multiplied by `(√m)⁻¹`. At `m = 0` both sides
+are zero. -/
+theorem realLattice_eq_inv_sqrt_smul (C : AddSubgroup (ι → ZMod m)) :
+    realLattice m C = (Real.sqrt (m : ℝ))⁻¹ • unscaledRealLattice m C := by
+  rw [Submodule.pointwise_smul_def, unscaledRealLattice, ← Submodule.map_comp, realLattice]
+  refine congrArg (Submodule.map · (lattice m C)) (LinearMap.ext fun x ↦ funext fun i ↦ ?_)
+  simp [div_eq_inv_mul]
+
+/-- The unscaled carrier is the normalized one multiplied by `√m`. -/
+theorem unscaledRealLattice_eq_sqrt_smul [NeZero m] (C : AddSubgroup (ι → ZMod m)) :
+    unscaledRealLattice m C = Real.sqrt (m : ℝ) • realLattice m C := by
+  rw [realLattice_eq_inv_sqrt_smul, smul_smul, mul_inv_cancel₀
+    (Real.sqrt_ne_zero'.mpr (by exact_mod_cast NeZero.pos m)), one_smul]
+
+/-- For finite coordinates, the unscaled Construction A carrier is discrete. -/
+instance discreteTopology_unscaledRealLattice [Finite ι] (C : AddSubgroup (ι → ZMod m)) :
+    DiscreteTopology (unscaledRealLattice m C) := by
+  cases nonempty_fintype ι
+  have : DiscreteTopology (Submodule.span ℤ (Set.range (Pi.basisFun ℝ ι))) := inferInstance
+  refine DiscreteTopology.of_subset (s := Submodule.span ℤ (Set.range (Pi.basisFun ℝ ι)))
+    this ?_
+  rw [← unscaledRealLattice_top m]
+  exact (unscaledRealLattice_le_unscaledRealLattice_iff m).mpr le_top
+
+/-- For finite coordinates, the normalized Construction A carrier is discrete. -/
+instance discreteTopology_realLattice [Finite ι] (C : AddSubgroup (ι → ZMod m)) :
+    DiscreteTopology (realLattice m C) := by
+  cases nonempty_fintype ι
+  rw [realLattice_eq_inv_sqrt_smul]
+  infer_instance
+
 variable [Fintype ι]
+
+/-- For a nonzero modulus and finite coordinates, the normalized Construction A carrier is a
+`ℤ`-lattice. -/
+instance isZLattice_realLattice [NeZero m] (C : AddSubgroup (ι → ZMod m)) :
+    IsZLattice ℝ (realLattice m C) :=
+  ⟨(isFullLattice_realLattice m C).span_eq_top⟩
+
+/-- For a nonzero modulus and finite coordinates, the unscaled Construction A carrier is a
+`ℤ`-lattice. -/
+instance isZLattice_unscaledRealLattice [NeZero m] (C : AddSubgroup (ι → ZMod m)) :
+    IsZLattice ℝ (unscaledRealLattice m C) := by
+  simp only [unscaledRealLattice_eq_sqrt_smul]
+  infer_instance
 
 /-- The real embedding carries the rational normalized form to the ordinary real dot product. -/
 theorem dotProduct_realEmbedding (x y : ι → ℚ) :

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Pointwise.Set.Basic
+public import Mathlib.GroupTheory.Index
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.Algebra.Group.Pointwise.Set.Card
 import Mathlib.FieldTheory.Finiteness
@@ -20,8 +21,9 @@ rank-nullity its kernel has dimension `finrank K V - finrank K (range f)`, so it
 `#K ^ (finrank K V - finrank K (range f))` elements (`LinearMap.natCard_ker`), and so does each
 of its translates `v₀ + ker f` (`LinearMap.ncard_vadd_ker`). When `f` is surjective, every fibre
 of `f` is such a translate, so every fibre has `#K ^ (finrank K V - finrank K U)` elements
-(`LinearMap.natCard_fiber_of_surjective`). No finiteness of `K` is assumed: for infinite `K`
-both sides use the convention `Nat.card K = 0`.
+(`LinearMap.natCard_fiber_of_surjective`). Likewise, a subspace `W` of `V` has additive index
+`#K ^ (finrank K V - finrank K W)` (`Submodule.toAddSubgroup_index_eq_pow_finrank_sub`). No
+finiteness of `K` is assumed: for infinite `K` both sides use the convention `Nat.card K = 0`.
 
 This is the counting step for solution sets of affine linear conditions over a finite field:
 `d` independent conditions on a vector of an `n`-dimensional space over `𝔽_q` have `q ^ (n - d)`
@@ -63,3 +65,17 @@ theorem natCard_fiber_of_surjective (f : V →ₗ[K] U) (hf : Function.Surjectiv
     finrank_top]
 
 end LinearMap
+
+namespace Submodule
+
+variable {K V : Type*} [DivisionRing K] [AddCommGroup V] [Module K V] [Module.Finite K V]
+
+/-- **The index of a subspace** `W` of a finite-dimensional space `V` over a division ring `K`, as
+an additive subgroup, is `#K ^ (finrank K V - finrank K W)`. -/
+theorem toAddSubgroup_index_eq_pow_finrank_sub (W : Submodule K V) :
+    W.toAddSubgroup.index = Nat.card K ^ (finrank K V - finrank K W) := by
+  rw [← Submodule.finrank_quotient, ← Module.natCard_eq_pow_finrank, AddSubgroup.index_eq_card]
+  -- The module quotient `V ⧸ W` is by definition the group quotient `V ⧸ W.toAddSubgroup`.
+  exact Nat.card_congr (Equiv.refl _)
+
+end Submodule
