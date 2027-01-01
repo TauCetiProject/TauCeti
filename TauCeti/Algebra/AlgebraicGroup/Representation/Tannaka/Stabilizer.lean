@@ -94,7 +94,7 @@ theorem tensorAutStabilizer_baseChange_le_comap {B : Type u} [CommSemiring B] [A
   simp only [Subgroup.mem_comap, mem_tensorAutStabilizer, ← map_inv,
     scalarExtensionComponent_tensorAutMapValueHom]
   exact fun M i ↦ (mem_tensorAutStabilizer.mp hη M i).imp
-    (Module.End.mapsTo_mapValue_baseChange f) (Module.End.mapsTo_mapValue_baseChange f)
+    (LinearMap.mapsTo_mapValue_baseChange f) (LinearMap.mapsTo_mapValue_baseChange f)
 
 end Stabilizer
 

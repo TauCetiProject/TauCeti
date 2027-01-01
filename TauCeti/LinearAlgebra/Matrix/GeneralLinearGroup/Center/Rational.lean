@@ -11,10 +11,11 @@ public import Mathlib.RingTheory.Spectrum.Maximal.Defs
 public import TauCeti.GroupTheory.Index.Basic
 import TauCeti.GroupTheory.Subgroup.NormalizedJoin
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Center.Basic
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Commutator
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary.TorsionFree
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stability.SpecialLinear
 
 /-!
 # Matrices that are rational up to a scalar
@@ -166,8 +167,9 @@ theorem centerMulRange_hom_eq_one_of_forall_mem_center [Finite (MaximalSpectrum 
     φ = 1 := by
   let j : GL n R →* centerMulRange n R A :=
     (map (algebraMap R A)).codRestrict _ map_mem_centerMulRange
-  have hj : φ.comp j = 1 := eq_one_of_forall_scalar fun u ↦
-    hφ _ (map_center_le (algebraMap R A) (TauCeti.scalar_mem_center u))
+  have hj : φ.comp j = 1 := TauCeti.monoidHom_generalLinearGroup_eq_one_of_scalar
+    (TauCeti.elementarySubgroup_eq_ker_det_of_finite_maximalSpectrum n) fun u ↦
+      hφ _ (map_center_le (algebraMap R A) (TauCeti.scalar_mem_center u))
   exact centerMulRange_hom_ext (fun u ↦ hφ _ (TauCeti.scalar_mem_center u)) (DFunLike.congr_fun hj)
 
 section Character

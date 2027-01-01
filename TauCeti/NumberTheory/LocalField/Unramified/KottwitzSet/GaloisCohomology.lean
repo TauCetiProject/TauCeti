@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.TwistedConjClasses
 
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.TwistedConj
-import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
+import TauCeti.NumberTheory.LocalField.Unramified.Points
 import TauCeti.NumberTheory.LocalField.Unramified.ZHat
 import TauCeti.RingTheory.Isocrystal.DecentBasis.LocalField
 
@@ -116,10 +116,9 @@ variable (E H) in
 /-- The inclusion of points intertwines the Frobenius endomorphisms. -/
 private theorem pointsInclusion_smul (x : GaloisPoints E H (Unramified E)) :
     pointsInclusion E H (unramifiedFrobenius E • x) =
-      mapValue (frobenius E) (pointsInclusion E H x) :=
-  (congrArg (GaloisPoints.equiv E H (Breve E)).symm
-    (GaloisPoints.mapValue_smul (fun y ↦ (frobenius_coe y).symm) x)).trans
-      (GaloisPoints.equiv_symm_smul _ _)
+      mapValue (frobenius E) (pointsInclusion E H x) := by
+  rw [pointsInclusion_apply, pointsInclusion_apply, GaloisPoints.equiv_symm_smul]
+  exact (mapValue_frobenius_mapValue_unramified _).symm
 
 /-- The inclusion of points is natural in `G`. -/
 private theorem mapDomain_pointsInclusion {H' : Type*} [Semiring H'] [HopfAlgebra E H']
