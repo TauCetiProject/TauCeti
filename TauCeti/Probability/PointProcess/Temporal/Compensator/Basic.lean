@@ -10,7 +10,6 @@ public import TauCeti.Probability.PointProcess.Temporal.Basic
 public import TauCeti.Probability.Process.Predictable.Integrand
 import Mathlib.MeasureTheory.Function.FactorsThrough
 import TauCeti.MeasureTheory.Measure.Measurability
-import TauCeti.Probability.Process.Predictable.Basic
 
 /-!
 # Compensators and stochastic intensities of temporal point processes

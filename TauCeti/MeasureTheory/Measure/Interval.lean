@@ -575,8 +575,8 @@ theorem exists_isProbabilityMeasure_forall_subset_Ioi {α : Type*} [LinearOrder 
 
 end Measure
 
-/-- The distribution function and its left limit for the restriction of a measure to the part of a
-lower set above `a`. -/
+/-- Masses of the closed and open lower rays at `s` for a measure restricted to the part of a
+lower set above `a`, when `s` belongs to the lower set. -/
 theorem _root_.IsLowerSet.measure_restrict_inter_Ioi_Iic_Iio {ι : Type*} [LinearOrder ι]
     [MeasurableSpace ι] [TopologicalSpace ι] [OrderClosedTopology ι] [OpensMeasurableSpace ι]
     {B : Set ι} (hB : IsLowerSet B) (μ : Measure ι) (a : ι) {s : ι} (hs : s ∈ B) :

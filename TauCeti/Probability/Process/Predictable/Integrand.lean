@@ -5,14 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.Process.Predictable
-import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
+public import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Order.CompleteLattice.Basic
 import TauCeti.Topology.Order.WithTop
 import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Integral.Lebesgue.Cumulative
 import TauCeti.MeasureTheory.Measure.Measurability
-import TauCeti.Probability.Process.Predictable.Basic
 
 /-!
 # Marked predictable integrands
@@ -22,9 +20,9 @@ A marked predictable integrand is measurable in time and sample for the predicta
 restriction to times strictly before the current time is predictable. Hence any measurable
 function of time, this strict past and the mark gives a predictable integrand.
 
-For a random measure on the time axis whose masses of the intervals `(⊥, t]` are adapted, the masses
-of the open intervals `(⊥, t)` are predictable
-(`MeasureTheory.Adapted.measurable_measure_Ioo_bot_predictable`). If the time and mark measures are
+For a random measure on the time axis whose masses of the intervals `(a, t]` are adapted, the masses
+of the open intervals `(a, t)` are predictable
+(`MeasureTheory.Adapted.measurable_measure_Ioo_predictable`). If the time and mark measures are
 σ-finite and the sample measure is σ-finite on the initial σ-algebra, their product is σ-finite
 on the marked predictable σ-algebra (`MeasureTheory.Filtration.sigmaFinite_trim_predictable_prod`).
 Under these hypotheses, predictable densities with the same expected integrals against all
@@ -119,19 +117,19 @@ theorem _root_.MeasureTheory.Adapted.isPredictableIntegrand_comp_restrict_Iio
   hK.comp (((𝓕.measurable_fst_predictable.prodMk
     hN.measurable_restrict_Iio_predictable).comp measurable_fst).prodMk measurable_snd)
 
-/-- For an adapted random measure `N` on `ι`, the mass `N (⊥, t)` strictly between the initial and
-the current time is predictable. Only the masses of the intervals `(⊥, t]` need to be adapted. -/
-theorem _root_.MeasureTheory.Adapted.measurable_measure_Ioo_bot_predictable {ι : Type*}
+/-- For a fixed `a`, the masses `N (a, t)` are predictable if the masses `N (a, t]` are adapted. -/
+theorem _root_.MeasureTheory.Adapted.measurable_measure_Ioo_predictable {ι : Type*}
     [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
     [SecondCountableTopology ι] [MeasurableSpace ι] {𝓕 : Filtration ι mΩ} {N : Ω → Measure ι}
-    (hN : Adapted 𝓕 fun t ω ↦ N ω (Ioc ⊥ t)) :
-    Measurable[𝓕.predictable] fun p : ι × Ω ↦ N p.2 (Ioo ⊥ p.1) := by
+    {a : ι}
+    (hN : Adapted 𝓕 fun t ω ↦ N ω (Ioc a t)) :
+    Measurable[𝓕.predictable] fun p : ι × Ω ↦ N p.2 (Ioo a p.1) := by
   obtain ⟨D, hDc, hD⟩ := WithTop.exists_countable_forall_lt_exists_mem ι
-  have heq (p : ι × Ω) : N p.2 (Ioo ⊥ p.1) =
-      ⨆ s ∈ D, (Ioi s).indicator (fun _ ↦ N p.2 (Ioc ⊥ s)) p.1 := by
-    have hm : Monotone fun s ↦ N p.2 (Ioc ⊥ s) :=
+  have heq (p : ι × Ω) : N p.2 (Ioo a p.1) =
+      ⨆ s ∈ D, (Ioi s).indicator (fun _ ↦ N p.2 (Ioc a s)) p.1 := by
+    have hm : Monotone fun s ↦ N p.2 (Ioc a s) :=
       fun _ _ h ↦ measure_mono (Ioc_subset_Ioc_right h)
-    have h := (N p.2).setLIntegral_setOf_lt_coe_lt_eq_iSup (fun _ ↦ 1) ⊥ p.1
+    have h := (N p.2).setLIntegral_setOf_lt_coe_lt_eq_iSup (fun _ ↦ 1) a p.1
     rw [WithTop.biSup_lt_eq_biSup_biSup_le (fun s ↦ hD s p.1)] at h
     simp only [setLIntegral_one, WithTop.coe_lt_coe, biSup_le_eq_of_monotone hm] at h
     rw [← Ioo_def, h]
@@ -149,10 +147,9 @@ theorem _root_.MeasureTheory.Filtration.sigmaFinite_trim_predictable_prod {ι : 
     [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
     [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι] (𝓕 : Filtration ι mΩ)
     (ν : Measure ι) [SigmaFinite ν] (P : Measure Ω) [SigmaFiniteFiltration P 𝓕]
-    (ρ : Measure E) [SigmaFinite ρ]
-    (hle : 𝓕.predictable.prod (inferInstance : MeasurableSpace E) ≤
-      (inferInstance : MeasurableSpace ((ι × Ω) × E))) :
-    SigmaFinite (((ν.prod P).prod ρ).trim hle) := by
+    (ρ : Measure E) [SigmaFinite ρ] :
+    SigmaFinite (((ν.prod P).prod ρ).trim (MeasurableSpace.prod_mono 𝓕.predictable_le_prod
+      (le_refl (inferInstance : MeasurableSpace E)))) := by
   have hP : SigmaFinite P := .of_trim (𝓕.le ⊥)
   set S : ℕ → Set Ω := spanningSets (P.trim (𝓕.le ⊥))
   have hT (n : ℕ) : MeasurableSet[𝓕.predictable] (spanningSets ν n ×ˢ S n) :=
@@ -160,7 +157,7 @@ theorem _root_.MeasureTheory.Filtration.sigmaFinite_trim_predictable_prod {ι : 
       (𝓕.measurable_snd_predictable (measurableSet_spanningSets _ n))
   refine ⟨⟨⟨fun n ↦ (spanningSets ν n ×ˢ S n) ×ˢ spanningSets ρ n, fun _ ↦ trivial,
     fun n ↦ ?_, iUnion_eq_univ_iff.2 fun q ↦ ?_⟩⟩⟩
-  · rw [trim_measurableSet_eq hle ((hT n).prod (measurableSet_spanningSets ρ n)),
+  · rw [trim_measurableSet_eq _ ((hT n).prod (measurableSet_spanningSets ρ n)),
       Measure.prod_prod, Measure.prod_prod]
     exact ENNReal.mul_lt_top (ENNReal.mul_lt_top (measure_spanningSets_lt_top ν n)
       ((le_trim _).trans_lt (measure_spanningSets_lt_top _ n))) (measure_spanningSets_lt_top ρ n)
@@ -192,7 +189,7 @@ theorem IsPredictableIntegrand.ae_eq_of_forall_lintegral_mul_eq [SigmaFinite ν]
   have hP : SigmaFinite P := .of_trim (𝓕.le ⊥)
   have hle := MeasurableSpace.prod_mono 𝓕.predictable_le_prod
     (le_refl (inferInstance : MeasurableSpace E))
-  have hσ := 𝓕.sigmaFinite_trim_predictable_prod ν P ρ hle
+  have hσ := 𝓕.sigmaFinite_trim_predictable_prod ν P ρ
   -- Integrals over predictable sets for the trimmed product measure, as iterated integrals.
   have hset {f : ι × Ω × E → ℝ≥0∞} (hf : IsPredictableIntegrand 𝓕 f) {s : Set ((ι × Ω) × E)}
       (hs : MeasurableSet[𝓕.predictable.prod inferInstance] s) :

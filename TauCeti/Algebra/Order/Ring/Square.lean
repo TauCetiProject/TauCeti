@@ -6,7 +6,6 @@ Authors: Kim Morrison
 module
 
 public import Mathlib.Algebra.Order.Ring.Abs
-public import Mathlib.Algebra.Order.Sub.Basic
 public import Mathlib.Data.Finset.Defs
 import Mathlib.Tactic.Ring
 

@@ -6,15 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.PointProcess.Temporal.Compensator.Basic
-import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Probability.RandomMeasure.PredictableUniqueness
 
 /-!
 # Uniqueness of compensators and stochastic intensities
 
-For a countably generated mark space, a temporal point process `N` in a filtration `𝓕` determines
-its compensator almost surely. For any mark space, it determines a stochastic intensity relative
-to `Q` up to a set of `dt P(dω) Q(dz)`-measure zero.
+For a temporal point process `N` in a filtration `𝓕`, any two compensators agree almost surely
+when the mark space is countably generated. On any mark space, stochastic intensities relative
+to `Q`, when they exist, are unique up to a set of `dt P(dω) Q(dz)`-measure zero.
 The measure `P` need only be σ-finite on the initial σ-algebra of `𝓕`, and no moments of `N`
 are assumed.
 
@@ -49,7 +48,7 @@ generated, and `P` is σ-finite on the initial σ-algebra. -/
 theorem IsCompensator.ae_eq [MeasurableSpace.CountablyGenerated E] [SigmaFiniteFiltration P 𝓕]
     (h : IsCompensator P 𝓕 N A) (h' : IsCompensator P 𝓕 N A') : ∀ᵐ ω ∂P, A ω = A' ω := by
   have hIoi : MeasurableSet (Ioi (⊥ : ℝ≥0) ×ˢ (univ : Set E)) := measurableSet_Ioi.prod .univ
-  have key := Kernel.ae_restrict_Ioi_bot_prod_eq_of_lintegral_predictable_eq (P := P) (𝓕 := 𝓕)
+  have key := ae_restrict_Ioi_bot_prod_eq_of_lintegral_predictable_eq (P := P) (𝓕 := 𝓕)
     (κ := ⟨fun ω ↦ (A ω : Measure (ℝ≥0 × E)),
       MarkedLocallyFiniteMeasure.measurable_iff.1 h.measurable⟩)
     (η := ⟨fun ω ↦ (A' ω : Measure (ℝ≥0 × E)),
