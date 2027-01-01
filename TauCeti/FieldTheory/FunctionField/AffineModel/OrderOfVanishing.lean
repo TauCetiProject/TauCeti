@@ -14,6 +14,7 @@ import TauCeti.FieldTheory.FunctionField.AffineModel.Dimension
 import TauCeti.RingTheory.Ideal.MinimalPrime.Between
 import TauCeti.RingTheory.DedekindDomain.IntegralClosure
 import TauCeti.RingTheory.Ideal.MinimalPrime.Regular
+import TauCeti.RingTheory.Ideal.Quotient.FiniteType
 import TauCeti.RingTheory.KrullDimension.Localization
 import TauCeti.RingTheory.Length.Algebra
 import TauCeti.RingTheory.Length.Endomorphism
@@ -343,7 +344,7 @@ theorem _root_.Ideal.finrank_quotient_mul_toNat_length_quotient_eq_finsum (I p :
   obtain ⟨hqI, hqp⟩ := hs.mem_toFinset.mp hq
   have : Ring.KrullDimLE 1 (R ⧸ q.asIdeal) := Ring.krullDimLE_iff.mpr (hI _ hqI hqp)
   have : Algebra.FiniteType k (R ⧸ q.asIdeal) :=
-    .of_surjective (Ideal.Quotient.factorₐ k hqI.1.2) (Ideal.Quotient.factor_surjective hqI.1.2)
+    Ideal.finiteType_quotient_of_le hqI.1.2
   have hgq : g ∉ q.asIdeal := Ideal.notMem_of_mem_minimalPrimes_of_mk_mem_nonZeroDivisors hqI
     (Set.disjoint_left.mpr fun _ hx hxq ↦ hx (hqp hxq) : Disjoint (p.primeCompl : Set R) _) ha
   rw [← q.asIdeal.finrank_quotient_mul_toNat_ord_quotient_map_eq_finsum p hqp hgq, ENat.toNat_mul]
@@ -381,8 +382,6 @@ theorem _root_.Ideal.length_quotient_eq_finsum_mul_ord [IsAlgClosed k] (I p : Id
     (ringKrullDim_quotient_map_algebraMap_le p.primeCompl q).trans (hI q hq hqp)) <| by
     rwa [← Ideal.Quotient.algebraMap_eq, ← isSMulRegular_iff_mem_nonZeroDivisors,
       isSMulRegular_algebraMap_iff], ?_⟩
-  have hft {J : Ideal R} (hJ : I ≤ J) : Algebra.FiniteType k (R ⧸ J) :=
-    .of_surjective (Ideal.Quotient.factorₐ k hJ) (Ideal.Quotient.factor_surjective hJ)
   by_cases hIp : I ≤ p
   swap
   · -- `p` does not lie on `V(I)`, and both sides vanish
@@ -395,7 +394,7 @@ theorem _root_.Ideal.length_quotient_eq_finsum_mul_ord [IsAlgClosed k] (I p : Id
     simp only [Module.length_eq_zero, ENat.toNat_zero, Nat.cast_zero, hnone, finsum_false,
       finsum_zero]
   have h := I.finrank_quotient_mul_toNat_length_quotient_eq_finsum (k := k) p hI hg
-  have := hft hIp
+  have : Algebra.FiniteType k (R ⧸ p) := Ideal.finiteType_quotient_of_le hIp
   let : Field (R ⧸ p) := Ideal.Quotient.field p
   have : Module.Finite k (R ⧸ p) := finite_of_finite_type_of_isJacobsonRing k (R ⧸ p)
   have h1 : Module.finrank k (R ⧸ p) = 1 :=
@@ -404,7 +403,7 @@ theorem _root_.Ideal.length_quotient_eq_finsum_mul_ord [IsAlgClosed k] (I p : Id
   refine h.trans <| finsum_congr fun q ↦ finsum_congr fun hq ↦ congrArg _ <|
     finsum_congr fun P ↦ finsum_congr fun _ ↦ ?_
   have : Ring.KrullDimLE 1 (R ⧸ q.asIdeal) := Ring.krullDimLE_iff.mpr (hI _ hq.1 hq.2)
-  have := hft hq.1.1.2
+  have : Algebra.FiniteType k (R ⧸ q.asIdeal) := Ideal.finiteType_quotient_of_le hq.1.1.2
   rw [P.degree_eq_one_of_isAlgClosed_of_krullDimLE_one (R ⧸ q.asIdeal), Nat.cast_one, one_mul]
 
 end AffineCurve

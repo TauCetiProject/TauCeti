@@ -70,6 +70,8 @@ the finite sum of the multiplicities over the common zeros.
   member of the system does not vanish at the point.
 * `TauCeti.LaurentRing.torusMultiplicity_eq_top_of_isEmpty`: for the empty system in at least one
   variable, every multiplicity is infinite.
+* `TauCeti.LaurentRing.finite_of_torusMultiplicity_ne_top`: a system of at most as many members as
+  variables can only have a point of finite multiplicity if there are finitely many variables.
 * `TauCeti.LaurentRing.torusMultiplicity_map_algEquiv`: multiplicities are invariant under
   isomorphisms of Laurent rings, in particular under automorphisms.
 * `TauCeti.LaurentRing.torusMultiplicity_update_mul`: for at most as many members as variables,
@@ -201,6 +203,16 @@ theorem torusMultiplicity_eq_top_of_isEmpty [IsEmpty ι] [Nonempty K] (f : ι �
   have hi0 := hmin.2 ⟨Ideal.isPrime_bot, le_rfl⟩ bot_le hi
   rw [Ideal.mem_bot, sub_eq_zero, X_def, coe_algebraMap, Function.comp_apply] at hi0
   simp [AddMonoidAlgebra.single_inj] at hi0
+
+/-- For a system of at most as many equations as variables, a point of finite multiplicity can only
+exist in finitely many variables: otherwise there are no equations, and every point of the torus has
+infinite multiplicity. -/
+theorem finite_of_torusMultiplicity_ne_top [Finite ι] (hι : Nat.card ι ≤ Nat.card K)
+    {f : ι → LaurentRing k K} {x : K → kˣ} (hx : torusMultiplicity f x ≠ ⊤) : Finite K := by
+  by_contra hK
+  rw [not_finite_iff_infinite] at hK
+  have : IsEmpty ι := Finite.card_eq_zero_iff.mp (by simpa using hι)
+  exact hx (torusMultiplicity_eq_top_of_isEmpty f x)
 
 /-- Multiplicities are invariant under isomorphisms of Laurent rings, in particular under
 automorphisms: if `e` followed by evaluation at `x` is evaluation at `y`, then the transformed

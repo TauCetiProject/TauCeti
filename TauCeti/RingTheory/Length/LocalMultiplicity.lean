@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.LocalizedModule.AtPrime
 public import Mathlib.RingTheory.Length
 public import Mathlib.RingTheory.Spectrum.Prime.RingHom
+import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.RingTheory.Artinian.Quotient
 import TauCeti.RingTheory.Length.Localization
 import TauCeti.RingTheory.Length.Support
@@ -95,19 +96,18 @@ theorem localMultiplicity_map_of_surjective {B : Type*} [CommRing B] {f : A →+
     (hf : Function.Surjective f) (I : Ideal A) (q : PrimeSpectrum B) :
     (I.map f).localMultiplicity q = (I ⊔ RingHom.ker f).localMultiplicity (q.comap f) := by
   let _ := f.toAlgebra
-  -- `B ⧸ I B` is `A ⧸ (I + ker f)` as an `A`-module
-  let g : A →ₗ[A] B ⧸ I.map f := Algebra.linearMap A (B ⧸ I.map f)
-  have hg_apply (a : A) : g a = Ideal.Quotient.mk (I.map f) (f a) := by
-    rw [Algebra.linearMap_apply, ← Ideal.Quotient.mk_algebraMap, RingHom.algebraMap_toAlgebra]
-  have hg : Function.Surjective g := fun b ↦ by
-    obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective b
-    obtain ⟨a, rfl⟩ := hf b
-    exact ⟨a, hg_apply a⟩
-  have hker : I ⊔ RingHom.ker f = LinearMap.ker g := by
+  -- `I + ker f` is the preimage of `I B`, so `A ⧸ (I + ker f)` is `B ⧸ I B` as an `A`-module
+  have hcomap : I ⊔ RingHom.ker f =
+      ((I.map f).restrictScalars A).comap (Algebra.linearMap A B) := by
     ext a
-    rw [← comap_map_of_surjective' f hf, mem_comap, ← Ideal.Quotient.eq_zero_iff_mem,
-      LinearMap.mem_ker, hg_apply]
-  let e := (Submodule.quotEquivOfEq _ _ hker).trans (g.quotKerEquivOfSurjective hg)
+    rw [← comap_map_of_surjective' f hf, mem_comap, Submodule.mem_comap,
+      Submodule.restrictScalars_mem, Algebra.linearMap_apply, RingHom.algebraMap_toAlgebra]
+  have hrange : LinearMap.range (Algebra.linearMap A B) = ⊤ :=
+    LinearMap.range_eq_top_of_surjective _ hf
+  let e : (A ⧸ I ⊔ RingHom.ker f) ≃ₗ[A] B ⧸ I.map f :=
+    (Submodule.quotEquivOfEq _ _ hcomap).trans <|
+      ((Algebra.linearMap A B).quotientComapEquivOfSupEqTop _ (by rw [hrange, top_sup_eq])).trans
+        (Submodule.Quotient.restrictScalarsEquiv A (I.map f))
   rw [localMultiplicity_eq_length_localizedModule, localMultiplicity_eq_length_localizedModule,
     ← Module.length_localizedModule_under_of_surjective (B ⧸ I.map f) hf q.asIdeal]
   exact IsLocalizedModule.length_eq_length_localizedModule (q.asIdeal.under A).primeCompl

@@ -73,11 +73,12 @@ rational function `r` on `W`, the identity says that the coefficient at `x` of t
 * `Ideal.finsum_minimalPrimes_quotient_length_mul_ord`: the sum for the ring `R ⧸ J`, written
   over the minimal primes of the ideal `J` of `R`.
 * `Ideal.length_quotient_sup_span_singleton_eq_finsum`: the length of `R ⧸ (J, a)` for an ideal
-  `J` of a Noetherian local ring and a non-zero-divisor `a` modulo `J`.
-* `Ideal.length_localization_quotient_map_sup_span_singleton_eq_finsum`: the same at a prime `p`
-  of a Noetherian ring `R`, in terms of the primes of `R`.
+  `J` of a local ring `R` and a non-zero-divisor `a` modulo `J`. Only `R ⧸ J` has to be Noetherian.
+* `Ideal.length_localization_quotient_map_sup_span_singleton_eq_finsum`: the length of
+  `R_p ⧸ (I, a) R_p` at a prime `p` of any ring `R`, in terms of the primes of `R`. Only `R ⧸ I` has
+  to be Noetherian.
 * `TauCeti.length_localization_quotient_map_sup_span_singleton_ne_top`: that length is finite when
-  the components of `R ⧸ I` through `p` have dimension at most one.
+  the components of `R ⧸ I` through `p` have dimension at most one, again for `R ⧸ I` Noetherian.
 * `TauCeti.ord_mul_length_quotient_map_maximalIdeal_eq_finsum`: the formula along a flat local
   homomorphism.
 

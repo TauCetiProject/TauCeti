@@ -56,11 +56,13 @@ number of `TauCeti/FieldTheory/FunctionField/AffineModel/Family.lean` applies.
 * `AlgHom.exists_familyPoint_eq_ker`: over any field, the rational points of the fibre over `ε`,
   given as algebra maps to `k`, are the points `familyPoint ε x`.
 * `TauCeti.LaurentRing.exists_familyPoint_eq_of_isMaximal`: over an algebraically closed
-  field, the closed points of the fibre over `ε` are the points `familyPoint ε x`.
-* `TauCeti.LaurentRing.torusMultiplicity_specialize` and
-  `TauCeti.LaurentRing.isolatedTorusRootCount_specialize_eq_isolatedFiberLength`: the multiplicity
-  of `h_ε` at `x` and its isolated root count are the local multiplicity and the isolated length of
-  the fibre over `ε` of the scheme of zeros of `h`.
+  field and in finitely many variables, all closed points of the fibre over `ε` are rational, so
+  they are the points `familyPoint ε x`.
+* `TauCeti.LaurentRing.torusMultiplicity_specialize`: the multiplicity of `h_ε` at `x` is the local
+  multiplicity at `familyPoint ε x` of the fibre over `ε` of the scheme of zeros of `h`.
+* `TauCeti.LaurentRing.isolatedTorusRootCount_specialize_eq_isolatedFiberLength`: over an
+  algebraically closed field and in finitely many variables, the isolated root count of `h_ε` is the
+  isolated length of this fibre.
 * `TauCeti.LaurentRing.isRegularAtIsolatedPoints_span_range`: for at most as many equations as
   variables, `X - ε` is regular at the isolated points of the fibre over `ε`.
 * `TauCeti.LaurentRing.exists_isCenteredAt_familyPoint`: a rational place over `ε` at which the
@@ -98,10 +100,15 @@ noncomputable def familyPoint (ε : k) (x : K → kˣ) : PrimeSpectrum (LaurentR
   PrimeSpectrum.comap (specialize (K := K) ε).toRingHom
     ⟨torusIdeal x, inferInstance⟩
 
+theorem familyPoint_def (ε : k) (x : K → kˣ) :
+    familyPoint ε x = PrimeSpectrum.comap (specialize (K := K) ε).toRingHom
+      ⟨torusIdeal x, inferInstance⟩ :=
+  (rfl)
+
 /-- The point `x` over `ε` is the preimage of the maximal ideal of `x` under specialization. -/
 theorem familyPoint_asIdeal (ε : k) (x : K → kˣ) :
     (familyPoint ε x).asIdeal = (torusIdeal x).comap (specialize (K := K) ε).toRingHom := by
-  rw [familyPoint, PrimeSpectrum.comap_asIdeal]
+  rw [familyPoint_def, PrimeSpectrum.comap_asIdeal]
 
 /-- The point `x` over `ε` consists of the families whose specialization at `ε` vanishes at `x`. -/
 @[simp]
@@ -141,8 +148,8 @@ theorem finrank_quotient_familyPoint (ε : k) (x : K → kˣ) :
   have hker : (familyPoint ε x).asIdeal =
       RingHom.ker (((aeval x).comp (specialize ε) : LaurentRing k[X] K →ₐ[k] k) :
         LaurentRing k[X] K →+* k) := by
-    ext f
-    rw [mem_familyPoint, RingHom.mem_ker, RingHom.coe_coe, AlgHom.comp_apply]
+    rw [familyPoint_asIdeal, torusIdeal_def]
+    exact AlgHom.comap_ker _ _
   rw [hker, AlgHom.finrank_quotient_ker]
 
 /-- The multiplicity of `h_ε` at `x` is that of the fibre over `ε` of the scheme of zeros of `h`. -/
@@ -155,7 +162,8 @@ theorem torusMultiplicity_specialize (h : ι → LaurentRing k[X] K) (ε : k) (x
   have h' := Ideal.localMultiplicity_map_of_surjective (f := (specialize (K := K) ε).toRingHom)
     (specialize_surjective ε)
     (Ideal.span (Set.range h)) ⟨torusIdeal x, inferInstance⟩
-  rw [familyPoint, ← h', torusMultiplicity_eq_localMultiplicity, Ideal.map_span, ← Set.range_comp]
+  rw [familyPoint_def, ← h', torusMultiplicity_eq_localMultiplicity, Ideal.map_span,
+    ← Set.range_comp]
   simp [Function.comp_def]
 
 /-- A place at which the parameter is finite and the coordinates have order zero is finite on the
@@ -192,19 +200,16 @@ the parameter to `ε` is a point of the torus in the fibre over `ε`, namely the
 theorem _root_.AlgHom.exists_familyPoint_eq_ker (χ : LaurentRing k[X] K →ₐ[k] k) {ε : k}
     (hε : χ (single 0 Polynomial.X - algebraMap k _ ε) = 0) :
     ∃ x, (familyPoint ε x).asIdeal = RingHom.ker (χ : LaurentRing k[X] K →+* k) := by
-  let x : K → kˣ := fun i ↦ Units.map (χ : LaurentRing k[X] K →* k) (unitX i)
-  let c : LaurentRing k K →ₐ[k] LaurentRing k[X] K :=
-    mapAlgHom (K →₀ ℤ) (Algebra.ofId k k[X])
-  have hχc : χ.comp c = aeval x := aeval_unique _ _ fun i ↦ by simp [c, x, X_def]
-  refine ⟨x, Ideal.ext fun f ↦ ?_⟩
-  -- `f` differs from the constant family `c (f_ε)` by a multiple of `X - ε`, which `χ` kills
+  -- `χ` kills `X - ε`, so it descends along the specialization at `ε`
   have hle : RingHom.ker (specialize (K := K) ε).toRingHom ≤
       RingHom.ker (χ : LaurentRing k[X] K →+* k) := by
     rw [ker_specialize, Ideal.span_singleton_le_iff_mem, RingHom.mem_ker, RingHom.coe_coe, hε]
-  have hf : χ (f - c (specialize ε f)) = 0 :=
-    RingHom.mem_ker.mp (hle (by simp [RingHom.mem_ker, c]))
-  rw [map_sub, sub_eq_zero] at hf
-  rw [mem_familyPoint, RingHom.mem_ker, RingHom.coe_coe, hf, ← hχc, AlgHom.comp_apply]
+  let g : LaurentRing k K →ₐ[k] k :=
+    AlgHom.liftOfSurjective (specialize ε) (specialize_surjective ε) χ hle
+  have hg : g.comp (specialize ε) = χ := AlgHom.liftOfSurjective_comp _ _ _ _
+  refine ⟨aevalEquiv.symm g, ?_⟩
+  rw [familyPoint_asIdeal, torusIdeal_def, aeval_aevalEquiv_symm, ← hg]
+  exact AlgHom.comap_ker _ _
 
 /-- A rational place over `ε`, that is, one at which `X - ε` vanishes, possibly identically, and at
 which the coordinates have order zero, is centred at a point of the torus in the fibre over `ε`. -/
@@ -284,7 +289,8 @@ theorem isRegularAtIsolatedPoints_span_range [Finite ι] (hι : Nat.card ι ≤ 
 section FiniteVariables
 variable [Finite K]
 
-/-- The closed points of the fibre over `ε` are the points of the torus. -/
+/-- Over an algebraically closed field and in finitely many variables, the closed points of the
+fibre over `ε` are the points of the torus. -/
 theorem exists_familyPoint_eq_of_isMaximal [IsAlgClosed k] {ε : k}
     {p : PrimeSpectrum (LaurentRing k[X] K)} (hp : p.asIdeal.IsMaximal)
     (hε : single 0 Polynomial.X - algebraMap k _ ε ∈ p.asIdeal) : ∃ x, familyPoint ε x = p := by
@@ -298,7 +304,8 @@ theorem exists_familyPoint_eq_of_isMaximal [IsAlgClosed k] {ε : k}
   rw [familyPoint_asIdeal, ← hx, Ideal.comap_map_of_surjective _ (specialize_surjective ε),
     ← RingHom.ker_eq_comap_bot, sup_eq_left.mpr hker]
 
-/-- The isolated root count of `h_ε` is the isolated length of the fibre over `ε`. -/
+/-- Over an algebraically closed field and in finitely many variables, the isolated root count of
+`h_ε` is the isolated length of the fibre over `ε`. -/
 theorem isolatedTorusRootCount_specialize_eq_isolatedFiberLength [IsAlgClosed k]
     (h : ι → LaurentRing k[X] K) (ε : k) :
     isolatedTorusRootCount (fun j ↦ specialize ε (h j)) =
@@ -335,7 +342,9 @@ end FiniteVariables
 
 variable {h : ι → LaurentRing k[X] K}
 
-/-- A common zero of `h_ε` of finite multiplicity is an isolated point of the fibre over `ε`. -/
+/-- At a common zero of `h_ε` of finite multiplicity, the maximal ideal of the point is a minimal
+prime of the ideal of the fibre over `ε`. In finitely many variables the fibre is Noetherian, and
+this says that the point is isolated in it. -/
 theorem familyPoint_mem_minimalPrimes_of_torusMultiplicity_ne_top {ε : k} {x : K → kˣ}
     (hx : ∀ j, aeval x (specialize ε (h j)) = 0)
     (htop : torusMultiplicity (fun j ↦ specialize ε (h j)) x ≠ ⊤) :
@@ -347,7 +356,8 @@ theorem familyPoint_mem_minimalPrimes_of_torusMultiplicity_ne_top {ε : k} {x : 
     simp
   · rwa [← torusMultiplicity_specialize]
 
-/-- If `h_ε` has finitely many zeros, each of them is an isolated point of the fibre over `ε`. -/
+/-- Over an algebraically closed field and in finitely many variables, if `h_ε` has finitely many
+zeros, each of them is an isolated point of the fibre over `ε`. -/
 theorem familyPoint_mem_minimalPrimes_of_finite [IsAlgClosed k] [Finite K] {ε : k}
     (hfin : {x : K → kˣ | ∀ j, aeval x (specialize ε (h j)) = 0}.Finite) {x : K → kˣ}
     (hx : ∀ j, aeval x (specialize ε (h j)) = 0) :
@@ -355,16 +365,6 @@ theorem familyPoint_mem_minimalPrimes_of_finite [IsAlgClosed k] [Finite K] {ε :
       Ideal.span {single 0 Polynomial.X - algebraMap k _ ε}).minimalPrimes :=
   familyPoint_mem_minimalPrimes_of_torusMultiplicity_ne_top hx
     (torusMultiplicity_ne_top_of_finite hfin x)
-
-/-- For a system of at most as many equations as variables, a point of finite multiplicity can only
-exist in finitely many variables: otherwise there are no equations, and every point of the torus has
-infinite multiplicity. -/
-private theorem finite_of_torusMultiplicity_ne_top [Finite ι] (hι : Nat.card ι ≤ Nat.card K)
-    {f : ι → LaurentRing k K} {x : K → kˣ} (hx : torusMultiplicity f x ≠ ⊤) : Finite K := by
-  by_contra hK
-  rw [not_finite_iff_infinite] at hK
-  have : IsEmpty ι := Finite.card_eq_zero_iff.mp (by simpa using hι)
-  exact hx (torusMultiplicity_eq_top_of_isEmpty f x)
 
 variable [IsAlgClosed k] [Finite ι]
 
