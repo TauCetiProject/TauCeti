@@ -149,13 +149,7 @@ private theorem rTensor_map_eq_zero_of_forall {Q W : Type*} [AddCommGroup Q] [Mo
     have hg : (Ad.symmetricAlgebra g).rTensor W =
         (τ g⁻¹).lTensor S ∘ₗ Ad.symmetricAlgebra.tprod τ g :=
       TensorProduct.ext' fun p w ↦ by simp
-    have hcomm (w : S ⊗[k] W) :
-        (SymmetricAlgebra.map k r).toLinearMap.rTensor W ((τ g⁻¹).lTensor S w) =
-          (τ g⁻¹).lTensor _ ((SymmetricAlgebra.map k r).toLinearMap.rTensor W w) := by
-      induction w with
-      | tmul p w => simp
-      | add w w' h h' => simp only [map_add, h, h']
-    rw [hg, LinearMap.comp_apply, hcomm, hz, map_zero]
+    rw [hg, LinearMap.comp_apply, ← LinearMap.lTensor_rTensor_comm, hz, map_zero]
   rw [← AlgHom.toLinearMap_apply, ← LinearMap.tensorComponent_rTensor,
     ← LinearMap.tensorComponent_rTensor, h, map_zero]
 

@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Basic
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Complexification
 public import TauCeti.Geometry.Lie.RealReductive.Basic
-public import TauCeti.RepresentationTheory.GKModule.PolarRestriction
+public import TauCeti.RepresentationTheory.GKModule.PolarRestriction.Basic
 import TauCeti.Geometry.Lie.RealReductive.InvariantForm
 import TauCeti.Geometry.Lie.RealReductive.MaximalAbelian
 import TauCeti.Geometry.Lie.RealReductive.TraceForm

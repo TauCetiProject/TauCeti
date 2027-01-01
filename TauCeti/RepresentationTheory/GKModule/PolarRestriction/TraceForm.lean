@@ -7,13 +7,14 @@ module
 
 public import Mathlib.Algebra.Lie.OfAssociative
 public import Mathlib.LinearAlgebra.Matrix.Trace
-public import TauCeti.RepresentationTheory.GKModule.PolarRestriction
+public import TauCeti.RepresentationTheory.GKModule.PolarRestriction.Basic
 import TauCeti.Algebra.Lie.Dual
 import TauCeti.Algebra.Lie.GeneralLinear.TraceForm
 import TauCeti.Algebra.Lie.TracePowerPolynomial
 import TauCeti.LinearAlgebra.BilinearForm.Restrict
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.IsIntegral
+import TauCeti.LinearAlgebra.Matrix.Congruence
 import TauCeti.LinearAlgebra.Matrix.Trace.IsIntegral
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Evaluation
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Functoriality
@@ -114,8 +115,8 @@ private theorem charpoly_coeff_mem_symmetricAlgebraInvariants [Infinite k] (hB :
     have hy (x) : B.toDual hB (Ad g y) (Ad g x) = B y x := by
       rw [LinearMap.BilinForm.toDual_def, hBinv]
     rw [genericMatrix_map_map_lift hB hBs hy, Matrix.map_mul, Matrix.map_mul, hU, hU',
-      SymmetricAlgebra.matrix_map_algebraMap_map_lift,
-      SymmetricAlgebra.matrix_map_algebraMap_map_lift,
+      Matrix.map_algebraMap_map_algHom,
+      Matrix.map_algebraMap_map_algHom,
       genericMatrix_map_lift hB hBs (y := Ad g y) fun x ↦ B.toDual_def hB, hu]
     simp [mul_assoc]
   rw [symmetricAlgebra_apply, Matrix.map_charpoly_coeff, h, Matrix.coe_units_inv,
@@ -171,7 +172,7 @@ private theorem isIntegral_ι_of_charpoly_coeff_mem [Infinite k] (hB : B.Nondege
     have h := congr_arg φ (h𝔞 y hy x x.property)
     rw [LieHom.map_lie, LieRing.of_associative_ring_bracket, map_zero, sub_eq_zero] at h
     rw [Matrix.map_mul, Matrix.map_mul, hA hy hfy,
-      SymmetricAlgebra.matrix_map_algebraMap_map_lift, h]
+      Matrix.map_algebraMap_map_algHom, h]
   have hprod : IsIntegral J (A * C) :=
     IsIntegral.of_mem_of_fg _ (Set.Finite.fg_adjoin_of_pairwise_commute (s := {A, C})
       (by simp) (by simp [Set.pairwise_insert, hcomm, hcomm.symm]) (by simp [hAint, hCint])) _
@@ -180,7 +181,7 @@ private theorem isIntegral_ι_of_charpoly_coeff_mem [Infinite k] (hB : B.Nondege
   refine eq_of_forall_lift_apply_eq fun f ↦ ?_
   obtain ⟨y, hy, hfy⟩ := hdual f
   rw [SymmetricAlgebra.lift_ι_apply, hfy, hφB, AddMonoidHom.map_trace, Matrix.map_mul,
-    hA hy hfy, SymmetricAlgebra.matrix_map_algebraMap_map_lift]
+    hA hy hfy, Matrix.map_algebraMap_map_algHom]
 
 omit [FiniteDimensional k 𝔤] in
 /-- **Polar restrictions from a trace form.** Let `φ` be a matrix representation of `𝔤` over an

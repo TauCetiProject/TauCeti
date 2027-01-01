@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.BaseChange
-public import TauCeti.RepresentationTheory.GKModule.PolarRestriction
+public import TauCeti.RepresentationTheory.GKModule.PolarRestriction.Basic
 public import TauCeti.RepresentationTheory.SymmetricAlgebra.BaseChange
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Lie.BaseChange
 
