@@ -49,7 +49,8 @@ which the representation of a Kasparov cycle is graded and its operator is odd.
   `mem_odd_operatorGrading_iff` (anticommuting with `S`), the action of homogeneous operators on
   homogeneous vectors, `operatorGrading_neg` (`E` and its opposite grade `L(E)` alike),
   `operatorGrading_rankOne` (`S θ_{x,y} S = θ_{S x, S y}`) with the parity of rank-one operators
-  of homogeneous vectors, and `operatorGrading_mem_compactOperator` and
+  of homogeneous vectors, `hasSum_rankOne_apply` (`S` carries Parseval frames to Parseval
+  frames), and `operatorGrading_mem_compactOperator` and
   `operatorGrading_mem_compactOperator_iff` (the grading preserves the module-compact operators).
 * `TauCeti.CStarModuleGrading.map`: the grading `U S U⁻¹` transported along a module unitary
   `U : E → F`, with `map_neg`, `map_trivial`, `even_map` and `odd_map`, and `operatorGrading_map`
@@ -466,6 +467,16 @@ variable (S)
   AdjointableMap.ext fun z ↦ by
     rw [operatorGrading_apply, AdjointableMap.rankOne_apply, AdjointableMap.rankOne_apply,
       S.map_smul_coeff, ← S.inner_map_map, apply_apply]
+
+/-- The grading carries a Parseval frame to a Parseval frame: if `∑ i, θ_{ξ i, ξ i}` converges
+strongly to the identity, so does `∑ i, θ_{S (ξ i), S (ξ i)}`. -/
+theorem hasSum_rankOne_apply {ι : Type*} {ξ : ι → E}
+    (hsum : ∀ x, HasSum (fun i ↦ AdjointableMap.rankOne A (ξ i) (ξ i) x) x) (x : E) :
+    HasSum (fun i ↦ AdjointableMap.rankOne A (S (ξ i)) (S (ξ i)) x) x := by
+  have h := (hsum (S x)).map S.toLinearIsometryEquiv S.toLinearIsometryEquiv.continuous
+  simp only [coe_toLinearIsometryEquiv, S.apply_apply] at h
+  refine h.congr_fun fun i ↦ ?_
+  rw [Function.comp_apply, ← operatorGrading_rankOne, operatorGrading_apply]
 
 /-- The rank-one operator `θ_{x,y}` of two even vectors is even. -/
 theorem rankOne_mem_even_of_mem_even {x y : E} (hx : x ∈ S.even) (hy : y ∈ S.even) :
