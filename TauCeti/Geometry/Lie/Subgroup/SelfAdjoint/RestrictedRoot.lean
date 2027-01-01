@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Basic
 public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.MaximalAbelian
 import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Matrix
 import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Regular
+import TauCeti.LinearAlgebra.Matrix.Symmetric
 
 /-!
 # Restricted roots of a subgroup of `GL m ℝ`
@@ -41,6 +42,8 @@ For `G = GL₂(ℝ)` and diagonal `𝔞`, the restricted roots are `±(H₁₁ -
 * `Subgroup.apply_eq_zero_iff_commute_of_mem_restrictedRootSpace`,
   `Subgroup.eq_zero_of_forall_commute_of_mem_restrictedRootSpace`: for a nonzero `Z ∈ 𝔤_μ`,
   `μ H = 0` if and only if `H` commutes with `Z`; and `μ = 0` if `Z` commutes with `𝔞`.
+* `Subgroup.IsMaximalAbelianSymmetric.mul_transpose_sub_mem`: `X * Xᵀ - Xᵀ * X ∈ 𝔞` for a root
+  vector `X`.
 * `Subgroup.commutator_sub_transpose_eq_smul_add_transpose`,
   `Subgroup.add_transpose_ne_zero_of_mem_restrictedRootSpace`: for `X ∈ 𝔤_μ` and symmetric
   `H ∈ 𝔞`, `[H, X - Xᵀ] = μ H • (X + Xᵀ)`; and `X + Xᵀ ≠ 0` if `X ≠ 0` and `μ ≠ 0`.
@@ -161,6 +164,25 @@ theorem transpose_mem_restrictedRootSpace_neg_iff
     rw [transpose_sub, transpose_mul, transpose_mul, h𝔞 H H.property, transpose_smul] at h
     rw [LinearMap.neg_apply, neg_smul, ← h, neg_sub]
   exact ⟨fun h ↦ by simpa only [neg_neg, transpose_transpose] using key h, key⟩
+
+/-- For a root vector `X` of the Lie algebra of `G` whose transpose lies in this Lie algebra too,
+the matrix `X * Xᵀ - Xᵀ * X` lies in `𝔞`. -/
+theorem IsMaximalAbelianSymmetric.mul_transpose_sub_mem (h𝔞 : G.IsMaximalAbelianSymmetric 𝔞)
+    {X : Matrix m m ℝ} (hX : X ∈ G.linearLieAlgebra) (hXT : Xᵀ ∈ G.linearLieAlgebra)
+    (hXμ : ∀ H : 𝔞, (H : Matrix m m ℝ) * X - X * H = μ H • X) : X * Xᵀ - Xᵀ * X ∈ 𝔞 := by
+  -- `X` and `Xᵀ` are root vectors for `μ` and `-μ`, so their bracket commutes with `𝔞`.
+  have h1 : X ∈ 𝔞.restrictedRootSpace μ := Submodule.mem_restrictedRootSpace.2 fun H ↦ by
+    rw [LieRing.of_associative_ring_bracket, hXμ]
+  have h2 : Xᵀ ∈ 𝔞.restrictedRootSpace (-μ) := Submodule.mem_restrictedRootSpace.2 fun H ↦ by
+    rw [LieRing.of_associative_ring_bracket, LinearMap.neg_apply, neg_smul,
+      (h𝔞.isSymm H H.property).mul_transpose_sub_transpose_mul_eq_neg_smul (hXμ H)]
+  have h3 := Submodule.lie_mem_restrictedRootSpace h1 h2
+  rw [add_neg_cancel, Submodule.mem_restrictedRootSpace_zero] at h3
+  refine h𝔞.mem_of_forall_commute _ (commutator_mem_linearLieAlgebra hX hXT)
+    ((isSymm_mul_transpose_self X).sub (isSymm_transpose_mul_self X)) fun H hH ↦ ?_
+  have h := h3 ⟨H, hH⟩
+  rw [← commute_iff_lie_eq, LieRing.of_associative_ring_bracket] at h
+  exact h.symm
 
 /-- For `X ∈ 𝔤_μ` and a space `𝔞` of symmetric matrices, the commutator of `H ∈ 𝔞` with the skew
 matrix `X - Xᵀ` is the multiple `μ H` of the symmetric matrix `X + Xᵀ`. -/

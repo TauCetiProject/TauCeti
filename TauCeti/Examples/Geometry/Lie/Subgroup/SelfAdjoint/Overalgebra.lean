@@ -8,9 +8,9 @@ module
 public import Mathlib.Algebra.Lie.OfAssociative
 public import Mathlib.Basic.Real.Basic
 public import TauCeti.Algebra.Lie.GeneralLinear.Borel
+import TauCeti.Algebra.Lie.GeneralLinear.NonnegEigenspaces
 import TauCeti.Examples.Geometry.Lie.Subgroup.SelfAdjoint.GeneralLinear
 import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Overalgebra
-import TauCeti.LinearAlgebra.Matrix.NonnegEigenspaces
 
 /-!
 # Subalgebras of `𝔤𝔩(n, ℝ)` containing the upper triangular matrices
@@ -55,7 +55,7 @@ theorem exists_antitone_forall_mem_iff {m : Type*} [Fintype m] [LinearOrder m]
       mem_nonnegEigenspaces_ad_diagonal_iff.1 hZ.2 i j (hd hij)
   obtain ⟨e, rfl⟩ : ∃ e, diagonal e = Y := ⟨_, (mem_diagonalCartan_iff_isDiag.1 hY).diagonal_diag⟩
   have hmem (Z : Matrix m m ℝ) : Z ∈ 𝔮 ↔ ∀ i j, e i < e j → Z i j = 0 := by
-    rw [← LieSubalgebra.mem_toSubmodule, h, htop, ← mem_nonnegEigenspaces_ad_diagonal_iff]
+    rw [← LieSubalgebra.mem_toSubmodule, h, htop]
     simp
   refine ⟨e, fun i j hij ↦ not_lt.1 fun hlt ↦ ?_, hmem⟩
   -- The matrix unit `E i j` is upper triangular, so it lies in `𝔮`.

@@ -9,10 +9,9 @@ public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.RestrictedRoot
 public import TauCeti.LinearAlgebra.Eigenspace.Nonneg
 import TauCeti.Algebra.Lie.CartanInvolution.Matrix
 import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Matrix
+import TauCeti.Algebra.Lie.GeneralLinear.NonnegEigenspaces
 import TauCeti.Algebra.Lie.Weights.Eigenvector
-import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.RestrictedReflection
 import TauCeti.LinearAlgebra.BilinearForm.Coroot
-import TauCeti.LinearAlgebra.Matrix.NonnegEigenspaces
 import TauCeti.LinearAlgebra.Matrix.Symmetric
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 import TauCeti.LinearAlgebra.Matrix.Trace.Positive

@@ -42,6 +42,7 @@ namespace Matrix
 
 /-- **The non-negative eigenspaces of `ad (diag(d))`**: their sum consists of the matrices `Z` with
 `Z i j = 0` whenever `d i < d j`. -/
+@[simp]
 theorem mem_nonnegEigenspaces_ad_diagonal_iff {R n : Type*} [CommRing R] [LinearOrder R]
     [IsStrictOrderedRing R] [Fintype n] [DecidableEq n] {d : n → R} {Z : Matrix n n R} :
     Z ∈ (LieAlgebra.ad R (Matrix n n R) (diagonal d)).nonnegEigenspaces ↔
