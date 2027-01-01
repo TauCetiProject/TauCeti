@@ -13,7 +13,6 @@ import Mathlib.RingTheory.Polynomial.HilbertPoly
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.EulerCharacteristic
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.KrullDimension
-import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Pullback
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.TensorProduct
 
 /-!
@@ -50,7 +49,7 @@ The polynomial projective space `Proj k[Xⱼ | j ∈ J]` with `n + 1` variables 
 
 public section
 
-open CategoryTheory AlgebraicGeometry Polynomial TauCeti.AlgebraicGeometry
+open AlgebraicGeometry Polynomial TauCeti.AlgebraicGeometry
 
 universe u
 
@@ -103,20 +102,6 @@ variable {k J : Type u} [Field k]
 
 local notation "ℬ" => MvPolynomial.homogeneousSubmodule J k
 
-/-- The isomorphism `Proj (Sym (k^J)) ≅ Proj k[Xⱼ]` of the standard basis pulls the class of
-`𝒪(1)` back to the class of `𝒪(1)`. -/
-private theorem pullback_projSymmetricAlgebraIsoPolynomial_twistingSheaf_one [Finite J] :
-    LineBundleClass.pullback (Pi.basisFun k J).projSymmetricAlgebraIsoPolynomial.hom
-        (LineBundleClass.mk ⟨twistingSheaf ℬ 1, inferInstance⟩) =
-      LineBundleClass.mk
-        ⟨twistingSheaf (TauCeti.SymmetricAlgebra.homogeneousSubmodule k (J → k)) 1,
-          inferInstance⟩ := by
-  rw [LineBundleClass.pullback_mk, LineBundleClass.mk_eq_mk_iff]
-  refine ⟨eqToIso (InvertibleSheaf.pullback_obj_obj _ _) ≪≫ ?_⟩
-  rw [Module.Basis.projSymmetricAlgebraIsoPolynomial_hom]
-  exact pullbackTwistingSheafIso _ _ MvPolynomial.X MvPolynomial.X_mem_homogeneousSubmodule
-    (iSup_basicOpen_X_eq_top k J) 1
-
 /-- **The degree of projective space.** On the polynomial projective space
 `ℙ^J_k = Proj k[Xⱼ | j ∈ J]` of dimension `n` over a field `k`, for `J` with `n + 1` elements, the
 numerical intersection number of `n` copies of the hyperplane class `h = [𝒪(1)]` is `(hⁿ) = 1`. -/
@@ -126,7 +111,7 @@ theorem eulerIntersectionNumber_twistingSheaf_one [Fintype J] {ι : Type*} [Fint
       (fun _ : ι ↦ LineBundleClass.mk ⟨twistingSheaf ℬ 1, inferInstance⟩) = 1 := by
   rw [← LineBundleClass.eulerIntersectionNumber_pullback_of_isIso k
       (Pi.basisFun k J).projSymmetricAlgebraIsoPolynomial.hom,
-    pullback_projSymmetricAlgebraIsoPolynomial_twistingSheaf_one]
+    Module.Basis.pullback_projSymmetricAlgebraIsoPolynomial_hom_twistingSheaf]
   exact TauCeti.SymmetricAlgebra.eulerIntersectionNumber_twistingSheaf_one
     (by rw [Module.finrank_fintype_fun_eq_card, hJ])
 
