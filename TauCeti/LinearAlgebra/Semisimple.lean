@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Semisimple
 public import TauCeti.LinearAlgebra.End.AdicLocallyFinite
+import TauCeti.Algebra.Polynomial.Module.AEval
 
 /-!
 # Semisimple endomorphisms: local criteria, transport along intertwiners, kernel and range
@@ -65,10 +66,8 @@ theorem IsSemisimple.of_injective {f : End R M} {g : End R N} (hg : g.IsSemisimp
   -- `i` is `R[X]`-linear for the two `AEval'` structures precisely because it intertwines the
   -- endomorphisms, so it embeds `AEval' f` into the semisimple module `AEval' g`.
   IsSemisimpleModule.of_injective
-    (LinearMap.ofAEval _ ((AEval'.of g).toLinearMap ∘ₗ i) fun x ↦ by
-      simpa [AEval'.X_smul_of] using congr(AEval'.of g ($hcomm x)))
-    -- By definition of `LinearMap.ofAEval`, this embedding is `i` conjugated by `AEval'.of`.
-    ((AEval'.of g).injective.comp hi |>.comp (AEval'.of f).symm.injective)
+    (AEval'.map i (N := f) (N' := g) (LinearMap.congr_fun hcomm))
+    (AEval'.map_injective _ hi)
 
 /-- **Semisimplicity passes along a surjective intertwiner.** If `i` is surjective and carries
 `f` to `g`, and `f` is semisimple, then so is `g`. -/
@@ -79,10 +78,8 @@ theorem IsSemisimple.of_surjective {f : End R M} {g : End R N} (hf : f.IsSemisim
   -- `i` is `R[X]`-linear for the two `AEval'` structures precisely because it intertwines the
   -- endomorphisms, so it maps the semisimple module `AEval' f` onto `AEval' g`.
   IsSemisimpleModule.of_surjective
-    (LinearMap.ofAEval _ ((AEval'.of g).toLinearMap ∘ₗ i) fun x ↦ by
-      simpa [AEval'.X_smul_of] using congr(AEval'.of g ($hcomm x)))
-    -- By definition of `LinearMap.ofAEval`, this map is `i` conjugated by `AEval'.of`.
-    ((AEval'.of g).surjective.comp hi |>.comp (AEval'.of f).symm.surjective)
+    (AEval'.map i (N := f) (N' := g) (LinearMap.congr_fun hcomm))
+    (AEval'.map_surjective _ hi)
 
 /-- An endomorphism is semisimple if it is semisimple on each of a family of invariant submodules
 that span the module. -/
