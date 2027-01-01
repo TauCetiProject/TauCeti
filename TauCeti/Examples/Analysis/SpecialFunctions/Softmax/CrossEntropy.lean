@@ -58,7 +58,7 @@ theorem crossEntropy_neg_one_zero (t : ℝ) :
 
 /-- For the label `y = (-1, 0)` the cross-entropy at `(2, 0)` lies strictly above the mean of
 its values at `(0, 0)` and `(4, 0)`. -/
-theorem crossEntropy_neg_one_zero_midpoint :
+theorem crossEntropy_neg_one_zero_add_div_two_lt :
     (crossEntropy ![-1, 0] ![0, 0] + crossEntropy ![-1, 0] ![4, 0]) / 2 <
       crossEntropy ![-1, 0] ![2, 0] := by
   -- this is the strict midpoint convexity of `t ↦ log (1 + e^t)` at `0` and `4`

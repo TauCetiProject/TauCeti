@@ -18,7 +18,7 @@ theorems about them.
 
 * At `z = 0` on four coordinates the softmax is uniform and its Jacobian has diagonal entries
   `3/16` and off-diagonal entries `-1/16`. On one coordinate the softmax is the constant `1`,
-  its Jacobian vanishes, and it is `0`-Lipschitz.
+  its derivative vanishes, and it is `0`-Lipschitz.
 * The softmax of `(log 1, log 2, log 3)` is `(1/6, 1/3, 1/2)`; its Jacobian is written out in
   exact arithmetic, has constant vectors in its kernel, and has rank `2`. On one coordinate the
   kernel is the whole line, the range is `0`, and the rank is `0`.
@@ -69,8 +69,7 @@ example (i j : Fin 4) :
 example (z : Fin 1 → ℝ) : softmax z = 1 :=
   softmax_eq_one_of_subsingleton z
 
-/-- On one coordinate the softmax Jacobian `diagonal p - vecMulVec p p` vanishes, and so does the
-derivative of the softmax. -/
+/-- On one coordinate the derivative of the softmax vanishes. -/
 example (z : Fin 1 → ℝ) : fderiv ℝ (softmax : (Fin 1 → ℝ) → Fin 1 → ℝ) z = 0 := by
   ext v i
   rw [fderiv_softmax_apply, softmaxJacobian_mulVec, softmax_eq_one_of_subsingleton,
@@ -191,11 +190,11 @@ example {ι : Type*} [Fintype ι] (hι : 2 ≤ Fintype.card ι) :
 
 /-- On two coordinates the second softmax coordinate is the logistic function of `z₁ - z₀`. -/
 example (z : Fin 2 → ℝ) : softmax z 1 = Real.sigmoid (z 1 - z 0) :=
-  softmax_apply_one_eq_sigmoid z
+  softmax_eq_sigmoid_sub (Fintype.card_fin 2) (by decide) z
 
 /-- The constant `1/2` is the least Lipschitz constant of `(z₀, z₁) ↦ sigmoid (z₁ - z₀)` for the
 sup norm. -/
 example : IsLeast {K : ℝ≥0 | LipschitzWith K fun z : Fin 2 → ℝ ↦ Real.sigmoid (z 1 - z 0)} 2⁻¹ :=
-  isLeast_lipschitzWith_sigmoid_sub
+  isLeast_lipschitzWith_sigmoid_sub (Fintype.card_fin 2) (by decide)
 
 end TauCeti.Examples.Softmax
