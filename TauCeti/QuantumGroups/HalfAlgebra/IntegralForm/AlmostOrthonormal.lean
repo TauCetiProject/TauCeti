@@ -13,7 +13,6 @@ import TauCeti.LinearAlgebra.BilinearForm.BarInvariant
 import TauCeti.QuantumGroups.HalfAlgebra.PowerNorm
 import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.LaurentPolynomial
-import TauCeti.RingTheory.Valuation.OneUnitProd
 
 /-!
 # Almost orthonormal bases of the string ideals
