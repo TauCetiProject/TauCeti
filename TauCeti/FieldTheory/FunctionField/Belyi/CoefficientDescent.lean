@@ -29,7 +29,7 @@ specialization of `pointedFieldOfModuli_eq_fieldOfModuli_of_isGalois_of_forall_r
 `TauCeti.AlgebraicBelyiPair`), and produce a primitive element `z` whose minimal polynomial descends
 to `K(t)` and whose adjoined extension `K(t, z)` has the same degree over `K(t)` as the function
 field over `k(t)` (`exists_generator_finrank_adjoin_eq`). Promoting this descended equation to a
-model over `K` and deducing Köck's Theorem 2.2 is carried out in
+model over `K` and deducing Köck's Theorem 2.2 for Belyi pairs is carried out in
 `TauCeti.FieldTheory.FunctionField.Belyi.Model.ModuliDescent`.
 
 ## Main definitions
