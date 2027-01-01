@@ -6,9 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.KacMoody.CategoryO
-public import Mathlib.LinearAlgebra.Matrix.Cartan.Basic
-import TauCeti.Algebra.Lie.DerivedCenter
-import TauCeti.Algebra.Lie.Weights.Central
 import TauCeti.LinearAlgebra.LinearIndependent.Extend
 
 /-!
@@ -36,47 +33,7 @@ open LieAlgebra LieModule Matrix
 namespace TauCeti.KacMoody
 
 variable {I K H : Type*} [Field K] [AddCommGroup H] [Module K H] {A : Matrix I I ℤ}
-  {R : CartanRealization (A.map (Int.cast : ℤ → K)) H}
-  {M : Type*} [AddCommGroup M] [Module K M] [LieRingModule (PresentedLieAlgebra R) M]
-  [LieModule K (PresentedLieAlgebra R) M]
-
-/-- A central Cartan element acts on a cyclic weight module by its value on the
-weight of the generator. -/
-theorem lie_cartanElement_of_mem_cartanCenter {μ : Module.Dual K H} {v : M}
-    (hv : v ∈ weightSpace R M μ) (hgen : LieSubmodule.lieSpan K (PresentedLieAlgebra R) {v} = ⊤)
-    {z : H} (hz : z ∈ R.cartanCenter) (m : M) : ⁅cartanElement R z, m⁆ = μ z • m := by
-  have he := LieModuleHom.ext_of_lieSpan_eq_top hgen
-    (f := centralEnd K _ M ⟨cartanElement R z, cartanElement_mem_center R hz⟩)
-    (g := μ z • LieModuleHom.id)
-    (Set.eqOn_singleton.mpr (by simpa using mem_weightSpace_iff.mp hv z))
-  simpa using LieModuleHom.congr_fun he m
-
-variable [CharZero K]
-
-/-- In finite dimension every weight vanishes on the central part of the coroot span. -/
-theorem weightSpace_eq_bot_of_ne_zero_on_cartanCenter [FiniteDimensional K M]
-    {z : H} (hz : z ∈ R.cartanCenter) (hd : z ∈ R.corootSpan)
-    {μ : Module.Dual K H} (hμ : μ z ≠ 0) : weightSpace R M μ = ⊥ := by
-  have hmem : cartanElement R z ∈ derivedSeries K (PresentedLieAlgebra R) 1 := by
-    have h := Submodule.mem_map_of_mem (f := cartanElement R) hd
-    rw [← derivedSeries_one_inf_cartanSubalgebra] at h
-    exact h.1
-  exact eq_bot_iff.mpr ((weightSpace_le_eigenspace μ z).trans_eq
-    (eigenspace_toEnd_eq_bot_of_mem_center_of_mem_derivedSeries M
-      (cartanElement_mem_center R hz) hmem hμ))
-
-variable (R)
-
-/-- A simple highest-weight module of nonzero level is infinite-dimensional.
-The highest weight need not be dominant or integral. -/
-theorem not_finiteDimensional_irreducibleModule_of_ne_zero_on_cartanCenter
-    (hA : A.IsGeneralizedCartan) {z : H} (hz : z ∈ R.cartanCenter) (hd : z ∈ R.corootSpan)
-    {μ : Module.Dual K H} (hμ : μ z ≠ 0) : ¬ FiniteDimensional K (IrreducibleModule R μ) := by
-  intro h
-  have hv := irreducibleGenerator_mem_weightSpace R μ
-  rw [weightSpace_eq_bot_of_ne_zero_on_cartanCenter hz hd hμ, Submodule.mem_bot] at hv
-  exact irreducibleGenerator_ne_zero μ hA.diag hA.offDiag_nonpos
-    (fun i j ↦ (hA.zero_comm i j).mp) hv
+  [CharZero K] (R : CartanRealization (A.map (Int.cast : ℤ → K)) H)
 
 /-- For a left null vector `c` and a node `i` with `c i ≠ 0`, there is a fundamental
 weight at `i` whose simple module is integrable, infinite-dimensional and has central

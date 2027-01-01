@@ -274,6 +274,17 @@ theorem isIrreducible_irreducibleModule :
 
 end GeneralizedCartanMatrix
 
+/-- A simple highest-weight module of nonzero level is infinite-dimensional.
+The highest weight need not be dominant or integral. -/
+theorem not_finiteDimensional_irreducibleModule_of_ne_zero_on_cartanCenter [CharZero K]
+    (hA : A.IsGeneralizedCartan) {z : H} (hz : z ∈ R.cartanCenter) (hd : z ∈ R.corootSpan)
+    {μ : Module.Dual K H} (hμ : μ z ≠ 0) : ¬ FiniteDimensional K (IrreducibleModule R μ) := by
+  intro h
+  have hv := irreducibleGenerator_mem_weightSpace R μ
+  rw [weightSpace_eq_bot_of_ne_zero_on_cartanCenter hz hd hμ, Submodule.mem_bot] at hv
+  exact irreducibleGenerator_ne_zero μ hA.diag hA.offDiag_nonpos
+    (fun i j ↦ (hA.zero_comm i j).mp) hv
+
 /-! ## Uniqueness and classification -/
 
 section Uniqueness

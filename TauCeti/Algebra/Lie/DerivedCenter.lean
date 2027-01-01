@@ -12,8 +12,8 @@ public import Mathlib.Algebra.Lie.TraceForm
 
 A central element acts on each of its eigenspaces by a scalar, and each eigenspace
 is itself a representation. If the element belongs to the derived algebra, its trace
-on that representation vanishes. In characteristic zero this
-forces each eigenspace for a nonzero scalar to be either zero or infinite-dimensional.
+on that representation vanishes. Over a characteristic-zero domain,
+this forces every finite free eigenspace for a nonzero scalar to vanish.
 
 This gives the obstruction to finite-dimensional representations of affine Lie
 algebras at nonzero level.
@@ -26,12 +26,14 @@ namespace LieModule
 open LieAlgebra Module
 
 /-- For a central element of the derived algebra and a nonzero scalar, a
-finite-dimensional eigenspace in characteristic zero must vanish. -/
+finite free eigenspace over a characteristic-zero domain must vanish. -/
 theorem eigenspace_toEnd_eq_bot_of_mem_center_of_mem_derivedSeries
-    {K L : Type*} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L]
+    {K L : Type*} [CommRing K] [IsDomain K] [CharZero K] [LieRing L] [LieAlgebra K L]
     (M : Type*) [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M]
     {z : L} (hz : z ∈ center K L) (hd : z ∈ derivedSeries K L 1)
-    {a : K} (ha : a ≠ 0) [FiniteDimensional K ((toEnd K L M z).eigenspace a)] :
+    {a : K} (ha : a ≠ 0)
+    [Module.Free K ((toEnd K L M z).eigenspace a)]
+    [Module.Finite K ((toEnd K L M z).eigenspace a)] :
     (toEnd K L M z).eigenspace a = ⊥ := by
   let E : LieSubmodule K L M :=
     { (toEnd K L M z).eigenspace a with
