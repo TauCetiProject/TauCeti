@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Central
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Center
-public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.HarishChandra
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.HarishChandra.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.PositiveReal
 import Mathlib.Analysis.Convex.PathConnected
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.HarishChandra
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.HarishChandra.Basic
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Level.Arithmetic
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Level.Quotient
 import Mathlib.Topology.Baire.LocallyCompactRegular
