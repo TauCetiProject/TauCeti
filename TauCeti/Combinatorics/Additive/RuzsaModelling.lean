@@ -12,15 +12,14 @@ public import Mathlib.Data.ZMod.Defs
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Algebra.Field.ZMod
-import Mathlib.Combinatorics.Additive.PluenneckeRuzsa
 import Mathlib.Combinatorics.Pigeonhole
 import Mathlib.Data.Nat.Factorization.Basic
-import Mathlib.Data.Rat.Cast.Lemmas
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.FreeModule.PID
 import TauCeti.Algebra.Group.Pointwise.Finset.Basic
 import TauCeti.Algebra.Group.Pointwise.Set.Pow
 import TauCeti.Combinatorics.Additive.FreimanHom
+import TauCeti.Combinatorics.Additive.PluenneckeRuzsa
 import TauCeti.LinearAlgebra.LinearMap.Avoidance
 import TauCeti.LinearAlgebra.Quotient.AvoidFinset
 
@@ -41,9 +40,10 @@ groups.
   `Finset.exists_isAddFreimanIso_mkQ_of_nonempty` is the form for nonempty `A` with the simpler
   bound `#K * #(k • A - k • A)`, which is `p * #(k • A - k • A)` for `K = ZMod p`.
 
-By the Plünnecke–Ruzsa inequality, `k • A - k • A` is small when `A` has small doubling,
-`#(A + A) ≤ K * #A`. This gives models whose density in the finite group is bounded below in terms
-of `k` and `K` only, or of `k`, `K` and the field:
+By the Plünnecke–Ruzsa inequality, in the form
+`Finset.card_nsmul_sub_nsmul_le_of_card_add_le`, `k • A - k • A` is small when `A` has small
+doubling, `#(A + A) ≤ K * #A`. This gives models whose density in the finite group is bounded below
+in terms of `k` and `K` only, or of `k`, `K` and the field:
 
 * `Finset.exists_isAddFreimanIso_zmod_of_card_add_le`: if `G` is torsion-free, then some `A' ⊆ A`
   with `#A ≤ k * #A'` is Freiman isomorphic of order `k` to a subset of `ZMod q`, for some `q ≠ 0`
@@ -302,20 +302,6 @@ theorem exists_isAddFreimanIso_mkQ_of_nonempty (K : Type*) {V : Type*} [Division
 
 /-! ### Sets of small doubling -/
 
-/-- The Plünnecke–Ruzsa inequality for `k • A - k • A`, with a real bound `K` for the doubling
-constant of `A`. -/
-private theorem card_nsmul_sub_nsmul_le {G : Type*} [AddCommGroup G] [DecidableEq G] {A : Finset G}
-    (hA : A.Nonempty) {K : ℝ} (hK : #(A + A) ≤ K * #A) (k : ℕ) :
-    (#(k • A - k • A) : ℝ) ≤ K ^ (2 * k) * #A := by
-  have hA0 : (0 : ℝ) < #A := mod_cast hA.card_pos
-  have h : (#(k • A - k • A) : ℝ) ≤ (#(A + A) / #A) ^ (k + k) * #A := by
-    simpa using (NNRat.cast_le (K := ℝ)).2
-      (pluennecke_ruzsa_inequality_nsmul_sub_nsmul_add hA A k k)
-  rw [two_mul]
-  refine h.trans ?_
-  gcongr
-  rwa [div_le_iff₀ hA0]
-
 /-- **Dense Freiman models in torsion-free groups.** If `A` is a nonempty finite set with
 `#(A + A) ≤ K * #A` in a torsion-free group and `k ≠ 0`, then a subset `A'` of `A` with
 `#A ≤ k * #A'` is Freiman isomorphic of order `k` to a subset of some finite cyclic group `ZMod q`,
@@ -327,7 +313,8 @@ theorem exists_isAddFreimanIso_zmod_of_card_add_le {G : Type*} [AddCommGroup G]
       IsAddFreimanIso k (A' : Set G) (φ '' A') φ := by
   obtain ⟨A', hA', φ, hcard, hφ⟩ := A.exists_isAddFreimanIso_zmod hk le_rfl
   refine ⟨_, (hA.nsmul.sub hA.nsmul).card_pos.ne', A', hA', φ, hcard, ?_, hφ⟩
-  calc (#(k • A - k • A) : ℝ) ≤ K ^ (2 * k) * #A := card_nsmul_sub_nsmul_le hA hK k
+  calc (#(k • A - k • A) : ℝ) ≤ K ^ (2 * k) * #A :=
+        two_mul k ▸ card_nsmul_sub_nsmul_le_of_card_add_le hA hK k k
     _ ≤ K ^ (2 * k) * (k * #A') := by
         gcongr
         · exact (even_two_mul k).pow_nonneg K
@@ -346,7 +333,9 @@ theorem exists_isAddFreimanIso_mkQ_of_card_add_le (F : Type*) {V : Type*} [Divis
   obtain ⟨W, hfin, hcard, hW⟩ := exists_isAddFreimanIso_mkQ_of_nonempty F A hA hk
   refine ⟨W, hfin, ?_, hW⟩
   calc (Nat.card (V ⧸ W) : ℝ) ≤ Nat.card F * #(k • A - k • A) := mod_cast hcard
-    _ ≤ Nat.card F * (K ^ (2 * k) * #A) := by gcongr; exact card_nsmul_sub_nsmul_le hA hK k
+    _ ≤ Nat.card F * (K ^ (2 * k) * #A) := by
+        gcongr
+        exact two_mul k ▸ card_nsmul_sub_nsmul_le_of_card_add_le hA hK k k
     _ = Nat.card F * K ^ (2 * k) * #A := by ring
 
 end Finset
