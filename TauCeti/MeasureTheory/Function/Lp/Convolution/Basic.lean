@@ -8,9 +8,9 @@ module
 public import Mathlib.Analysis.Convolution
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.MeasureTheory.Function.L2Space
-public import TauCeti.Analysis.Calculus.BumpFunction.Average
 public import TauCeti.MeasureTheory.Function.Lp.Translation
 public import TauCeti.MeasureTheory.Integral.Dilation
+public import TauCeti.MeasureTheory.Integral.KernelAverage
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import Mathlib.MeasureTheory.Function.LpSpace.CompleteOfCompleteLp
 import Mathlib.MeasureTheory.Group.Integral

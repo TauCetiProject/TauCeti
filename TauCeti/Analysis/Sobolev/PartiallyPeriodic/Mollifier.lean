@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Calculus.BumpFunction.Average
 public import TauCeti.Analysis.Sobolev.PartiallyPeriodic.Translation
+public import TauCeti.MeasureTheory.Integral.KernelAverage
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Invariant
 import TauCeti.MeasureTheory.Integral.Bochner.Lp
