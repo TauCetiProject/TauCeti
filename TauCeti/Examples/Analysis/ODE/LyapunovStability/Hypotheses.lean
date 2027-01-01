@@ -24,8 +24,8 @@ fails.
 * Lyapunov's stability theorem `TauCeti.isLyapunovStable_of_lyapunov` asks that `V` vanish at the
   equilibrium and be positive at the other points of a ball. For the field `x′ = x`, whose origin
   is not stable, `V x = 1 - x ^ 2` violates only the first condition and `V x = -x ^ 2` only the
-  second (`TauCeti.LyapunovStabilityExample.exists_lyapunov_pos_not_isLyapunovStable`,
-  `TauCeti.LyapunovStabilityExample.exists_lyapunov_zero_not_isLyapunovStable`).
+  second (`TauCeti.LyapunovStabilityExample.exists_pos_fderiv_neg_not_isLyapunovStable`,
+  `TauCeti.LyapunovStabilityExample.exists_eq_zero_fderiv_neg_not_isLyapunovStable`).
 * LaSalle's invariance principle `TauCeti.eventually_mem_thickening_completeOrbitSet` is about
   solutions with bounded image. The solution `t ↦ t` of `x′ = 1`, with `V x = -x`, is unbounded, and
   there are no complete orbits along which the derivative of `V` vanishes for it to approach
@@ -33,7 +33,7 @@ fails.
 * Chetaev's instability theorem `TauCeti.not_isLyapunovStable_of_chetaev` asks that `V` be positive
   at points arbitrarily close to the equilibrium. For `x′ = -x + x ^ 2` the function `V x = x - 1`
   increases along the field wherever it is positive, but it is negative near the stable equilibrium
-  `0` (`TauCeti.LyapunovStabilityExample.exists_chetaev_isLyapunovStable`).
+  `0` (`TauCeti.LyapunovStabilityExample.exists_fderiv_pos_isLyapunovStable`).
 * Lyapunov's indirect method `TauCeti.isExponentiallyStable_of_re_neg` asks that the field vanish at
   the point and that its derivative there be Hurwitz. Every square real matrix of positive size is
   the derivative at `0` of a field that does not vanish at `0`, so that `0` is not stable
@@ -66,7 +66,7 @@ private theorem fderiv_const_sub_sq_neg (c : ℝ) {x : ℝ} (hx : x ≠ 0) :
 field `f` and a `C¹` function `V` on `ℝ`, positive on the unit ball about `0` and with negative
 derivative along `f` away from `0`, for which `0` is not Lyapunov stable: `f x = x` and
 `V x = 1 - x ^ 2`. -/
-theorem exists_lyapunov_pos_not_isLyapunovStable :
+theorem exists_pos_fderiv_neg_not_isLyapunovStable :
     ∃ f V : ℝ → ℝ, ContDiff ℝ 1 f ∧ ContDiff ℝ 1 V ∧ (∀ x ∈ ball 0 1, 0 < V x) ∧
       (∀ x ≠ 0, fderiv ℝ V x (f x) < 0) ∧ ¬IsLyapunovStable f 0 :=
   ⟨fun x ↦ x, fun x ↦ 1 - x ^ 2, by fun_prop, by fun_prop,
@@ -76,7 +76,7 @@ theorem exists_lyapunov_pos_not_isLyapunovStable :
 /-- **Positivity is needed in Lyapunov's stability theorem.** There are a `C¹` field `f` and a
 `C¹` function `V` on `ℝ` that vanishes at `0` and has negative derivative along `f` away from `0`,
 for which `0` is not Lyapunov stable: `f x = x` and `V x = -x ^ 2`. -/
-theorem exists_lyapunov_zero_not_isLyapunovStable :
+theorem exists_eq_zero_fderiv_neg_not_isLyapunovStable :
     ∃ f V : ℝ → ℝ, ContDiff ℝ 1 f ∧ ContDiff ℝ 1 V ∧ V 0 = 0 ∧
       (∀ x ≠ 0, fderiv ℝ V x (f x) < 0) ∧ ¬IsLyapunovStable f 0 :=
   ⟨fun x ↦ x, fun x ↦ 0 - x ^ 2, by fun_prop, by fun_prop, by simp,
@@ -105,7 +105,7 @@ theorem exists_not_eventually_mem_thickening_completeOrbitSet :
 `C¹` field `f` and a `C¹` function `V` on `ℝ`, positive somewhere in the ball of radius `2`
 about `0` and with positive derivative along `f` wherever it is positive, for which `0` is
 Lyapunov stable: `f x = -x + x ^ 2` and `V x = x - 1`. -/
-theorem exists_chetaev_isLyapunovStable :
+theorem exists_fderiv_pos_isLyapunovStable :
     ∃ f V : ℝ → ℝ, ContDiff ℝ 1 f ∧ ContDiff ℝ 1 V ∧ (∃ x ∈ ball 0 2, 0 < V x) ∧
       (∀ x, 0 < V x → 0 < fderiv ℝ V x (f x)) ∧ IsLyapunovStable f 0 := by
   refine ⟨fun x ↦ -x + x ^ 2, fun x ↦ x - 1, by fun_prop, by fun_prop,

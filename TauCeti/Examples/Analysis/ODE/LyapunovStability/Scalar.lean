@@ -236,9 +236,10 @@ is `t ↦ a / (a + (1 - a) exp t)`, and from `a > 1` there is none. -/
 theorem tendsto_of_mem_forwardSolutions_neg_add_sq {a : ℝ} {γ : ℝ → ℝ} (ha : a ≠ 1)
     (hγ : γ ∈ forwardSolutions (fun x : ℝ ↦ -x + x ^ 2) a) : Tendsto γ atTop (𝓝 0) := by
   rcases ha.lt_or_gt with h | h
-  · exact (tendsto_logisticSolution_atTop_zero_of_neg neg_one_lt_zero ha.symm).congr'
-      ((eventually_ge_atTop 0).mono fun _ ht ↦ eqOn_of_mem_forwardSolutions_of_contDiffAt
-        (logisticSolution_mem_forwardSolutions_neg_add_sq h.le) hγ (fun _ _ ↦ by fun_prop) ht)
+  · obtain ⟨h₀, hγ⟩ := mem_forwardSolutions_iff.1 hγ
+    rw [← logisticField_neg_one_one] at hγ
+    exact tendsto_atTop_zero_of_isIntegralCurveOn_logisticField neg_one_lt_zero hγ
+      (by rwa [h₀, div_one])
   · rw [forwardSolutions_neg_add_sq_eq_empty h] at hγ
     exact hγ.elim
 

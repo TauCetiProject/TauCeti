@@ -48,8 +48,8 @@ and nonincreasing when it starts above `K`, and the solution starting at `0` is 
   `x 0 > 0` tends to the carrying capacity `K`.
 * `TauCeti.tendsto_logisticSolution_atTop_zero_of_neg`: for `r < 0` and `x₀ ≠ K` the logistic
   solution tends to `0`.
-* `TauCeti.tendsto_atTop_zero_of_isIntegralCurveOn_logisticField`: for `r, K < 0`, a solution
-  with `x 0 > K` tends to `0`.
+* `TauCeti.tendsto_atTop_zero_of_isIntegralCurveOn_logisticField`: for `r < 0`, a solution with
+  `x 0 / K < 1` tends to `0`.
 * `TauCeti.monotoneOn_of_isIntegralCurveOn_logisticField`,
   `TauCeti.antitoneOn_of_isIntegralCurveOn_logisticField`: for `r ≥ 0` a solution is
   nondecreasing on `[0, ∞)` when `0 ≤ x 0 ≤ K`, and for `K > 0` nonincreasing when `K ≤ x 0`.
@@ -292,15 +292,33 @@ theorem tendsto_atTop_of_isIntegralCurveOn_logisticField {r K : ℝ} (hr : 0 < r
   exact (tendsto_logisticSolution_atTop hr K h0.ne').congr'
     (eventually_ge_atTop 0 |>.mono fun _ ht ↦ (h ht).symm)
 
-/-- **Extinction for a negative rate.** For `r < 0` and `K < 0`, a solution of the logistic
-equation on `[0, ∞)` that starts above `K` tends to `0`. -/
+/-- **Extinction for a negative rate.** For `r < 0`, a solution `x` of the logistic equation on
+`[0, ∞)` with `x 0 / K < 1` tends to `0`. The condition says that `x 0 < K` when `K > 0` and that
+`K < x 0` when `K < 0`; it always holds for `K = 0`, where the field is `x ↦ r x`. -/
 theorem tendsto_atTop_zero_of_isIntegralCurveOn_logisticField {r K : ℝ} (hr : r < 0)
-    (hK : K < 0) {x : ℝ → ℝ} (hx : IsIntegralCurveOn x (fun _ ↦ logisticField r K) (Ici 0))
-    (h0 : K < x 0) : Tendsto x atTop (𝓝 0) := by
-  have h := (isIntegralCurveOn_logisticField_iff_of_denom_ne_zero fun _ ht ↦
-    (logisticSolution_denom_neg hr.le hK h0.le ht).ne).1 hx
-  exact (tendsto_logisticSolution_atTop_zero_of_neg hr h0.ne).congr'
-    (eventually_ge_atTop 0 |>.mono fun _ ht ↦ (h ht).symm)
+    {x : ℝ → ℝ} (hx : IsIntegralCurveOn x (fun _ ↦ logisticField r K) (Ici 0))
+    (h0 : x 0 / K < 1) : Tendsto x atTop (𝓝 0) := by
+  rcases eq_or_ne K 0 with rfl | hK
+  · -- The field is linear and the solution is `t ↦ x 0 * exp (r t)`.
+    have hexp : IsIntegralCurveOn (fun t ↦ x 0 * Real.exp (r * t))
+        (fun _ ↦ logisticField r 0) (Ici 0) := fun t _ ↦
+      ((hasDerivAt_const_mul r).exp.const_mul (x 0)).hasDerivWithinAt.congr_deriv (by
+        simp only [logisticField_def, div_zero]
+        ring)
+    have h := hx.eqOn_of_contDiffAt hexp isPreconnected_Ici
+      (fun _ _ ↦ (contDiff_logisticField r 0).contDiffAt) (mem_Ici.2 le_rfl) (by simp)
+    have hlim := (Real.tendsto_exp_atBot.comp
+      (tendsto_id.const_mul_atTop_of_neg hr)).const_mul (x 0)
+    rw [mul_zero] at hlim
+    exact hlim.congr' (eventually_ge_atTop 0 |>.mono fun _ ht ↦ (h ht).symm)
+  · have hD (t : ℝ) (ht : 0 ≤ t) : x 0 + (K - x 0) * Real.exp (-(r * t)) ≠ 0 := by
+      rcases hK.lt_or_gt with hK | hK
+      · exact (logisticSolution_denom_neg hr.le hK ((div_lt_one_of_neg hK).1 h0).le ht).ne
+      · exact (logisticSolution_denom_pos_of_nonpos hr.le hK ((div_lt_one hK).1 h0).le ht).ne'
+    have h := (isIntegralCurveOn_logisticField_iff_of_denom_ne_zero hD).1 hx
+    have hne : K ≠ x 0 := fun h ↦ h0.ne (by rw [← h, div_self hK])
+    exact (tendsto_logisticSolution_atTop_zero_of_neg hr hne).congr'
+      (eventually_ge_atTop 0 |>.mono fun _ ht ↦ (h ht).symm)
 
 /-- **The extinct population stays extinct.** For all real parameters, a solution of the
 logistic equation on `[0, ∞)` starting at `0` vanishes on `[0, ∞)`, because `0` is an equilibrium
