@@ -86,6 +86,15 @@ theorem indicator_inChartAt_wedgeWith_apply (μ : F₁ →L[ℝ] F₂ →L[ℝ] 
   · rw [indicator_of_mem hz, indicator_of_mem hz, inChartAt_wedgeWith]
   · rw [indicator_of_notMem hz, indicator_of_notMem hz, pairedWedge_zero_right, zero_apply]
 
+/-- The coefficients of a real wedge product, extended by zero outside the chart target, are
+obtained by extending the coordinate expression of the second factor by zero. -/
+theorem indicator_inChartAt_wedge_apply (φ : RoughForm I M ℝ k) (ψ : RoughForm I M ℝ l) (x₀ : M)
+    (v : Fin (k + l) → E) :
+    ((extChartAt I x₀).target.indicator fun z ↦ (φ.wedge ψ).inChartAt x₀ z v) = fun z ↦
+      (φ.inChartAt x₀ z).wedge ((extChartAt I x₀).target.indicator (ψ.inChartAt x₀) z) v := by
+  simpa only [RoughForm.wedge_def, ContinuousAlternatingMap.wedge_def] using
+    indicator_inChartAt_wedgeWith_apply (ContinuousLinearMap.mul ℝ ℝ) φ ψ x₀ v
+
 /-- The coordinate expression of a paired wedge is differentiable within a subset `s` at `z`
 whenever the coordinate expressions of both factors are. -/
 theorem differentiableWithinAt_inChartAt_wedgeWith (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃)

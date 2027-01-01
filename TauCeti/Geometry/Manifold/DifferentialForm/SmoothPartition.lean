@@ -144,6 +144,7 @@ theorem exists_finset_sum_eq_of_forall_mem_nhds {θ : SmoothForm I M F k}
     -- and on the fibres of the form bundle, which are definitionally the same space
     rfl
   · rw [coe_funSMulₗ]
+    -- a form on `M` is read as a function to the forms on the model space
     exact _root_.tsupport_smul_subset_right (ρ i) (show M → E [⋀^Fin k]→L[ℝ] F from θ.val)
 
 /-- **Linear maps on smooth forms are local.** Let `Λ` be a linear map on the smooth `k`-forms of

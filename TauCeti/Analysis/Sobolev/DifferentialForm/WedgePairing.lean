@@ -12,7 +12,6 @@ import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.Analysis.Normed.Module.Alternating.Wedge.ContinuousLinearMap
 import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Nondegenerate
 import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Uncurry
-import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
@@ -56,30 +55,6 @@ variable {E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCo
   [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G] {k l : ℕ} [MeasurableSpace E]
   [OpensMeasurableSpace E] {μ : Measure E} {Ω : Opens E} {α : E → E [⋀^Fin k]→L[ℝ] F}
   {β : E → E [⋀^Fin (k + 1)]→L[ℝ] F}
-
-/-- On an open set, the wedge product of a locally integrable form with a continuous real form with
-compact support in that set has integrable coefficients. The wedge product is taken for a pairing
-`B` of the coefficients. -/
-theorem _root_.MeasureTheory.LocallyIntegrableOn.integrable_pairedWedge_apply
-    [FiniteDimensional ℝ E] (hα : LocallyIntegrableOn α Ω μ) (B : F →L[ℝ] ℝ →L[ℝ] G)
-    {ψ : E → E [⋀^Fin l]→L[ℝ] ℝ} (hψ : Continuous ψ) (hψc : HasCompactSupport ψ)
-    (hψs : tsupport ψ ⊆ Ω) (v : Fin (k + l) → E) :
-    Integrable (fun x ↦ pairedWedge B B.continuous₂ (α x) (ψ x) v) μ := by
-  -- Expand `ψ` in a basis `c` of the constant forms.
-  let c := Module.finBasis ℝ (E [⋀^Fin l]→L[ℝ] ℝ)
-  let L i : (E [⋀^Fin l]→L[ℝ] ℝ) →L[ℝ] ℝ := LinearMap.toContinuousLinearMap (c.coord i)
-  have hL i (η : E [⋀^Fin l]→L[ℝ] ℝ) : L i η = c.repr η i := by simp [L]
-  let T i : (E [⋀^Fin k]→L[ℝ] F) →L[ℝ] G := pairedWedgeApplyCLM B v (c i)
-  have hsum (x : E) :
-      pairedWedge B B.continuous₂ (α x) (ψ x) v = ∑ i, T i (L i (ψ x) • α x) := by
-    rw [← pairedWedgeApplyCLM_apply]
-    conv_lhs => rw [← c.sum_repr (ψ x)]
-    simp only [_root_.map_sum, _root_.map_smul, sum_apply, smul_apply, T, hL]
-  simp only [hsum]
-  refine integrable_finsetSum _ fun i _ ↦ (T i).integrable_comp ?_
-  exact hα.integrable_smul_left_of_hasCompactSupport ((L i).continuous.comp hψ).continuousOn
-    (hψc.comp_left (_root_.map_zero (L i)))
-    ((tsupport_comp_subset (_root_.map_zero (L i)) ψ).trans hψs)
 
 /-- For the test form `χ θ`, both integrands of the wedge identity are integrable, and the defect
 of the identity is the wedge product with `θ` of the defect of the scalar identity for `χ`. -/

@@ -17,10 +17,9 @@ import TauCeti.Geometry.Manifold.Orientation.Pullback
 
 Every manifold is covered by orientable open sets: the source of a preferred chart, as an open
 subset, carries the orientation pulled back from an orientation of the model vector space along the
-extended chart (`TauCeti.Manifold.Orientation.chartSource`). It is the orientation from which the
-extended chart preserves orientation
-(`TauCeti.Manifold.Orientation.isOrientationPreservingAt_extChartAt_chartSource`). So notions that
-are defined on oriented manifolds can be tested locally on any manifold.
+extended chart (`TauCeti.Manifold.Orientation.chartSource`). It is the only orientation from which
+the extended chart preserves orientation (`TauCeti.Manifold.Orientation.eq_chartSource_iff`). So
+notions that are defined on oriented manifolds can be tested locally on any manifold.
 -/
 
 public section
@@ -58,8 +57,28 @@ theorem isOrientationPreservingAt_extChartAt_chartSource (o : _root_.Orientation
       (extChartAt I c ∘ Subtype.val) x :=
   isOrientationPreservingAt_pullback _ _ _ _ x
 
+/-- The model orientation of the chart source is the only orientation from which the extended chart
+preserves orientation at every point. -/
+theorem eq_chartSource_iff {o : _root_.Orientation ℝ E ι} {hι : Fintype.card ι = Module.finrank ℝ E}
+    {c : M} {o' : Orientation I (chartSourceOpens H c) ι} :
+    o' = chartSource I o hι c ↔ ∀ x, IsOrientationPreservingAt o' (model (I := 𝓘(ℝ, E)) o hι)
+      (extChartAt I c ∘ Subtype.val) x :=
+  eq_pullback_iff _ _ _ _
+
+/-- The opposite orientation of the model vector space gives the opposite model orientation of the
+chart source. -/
+@[simp]
+theorem chartSource_neg (o : _root_.Orientation ℝ E ι) (hι : Fintype.card ι = Module.finrank ℝ E)
+    (c : M) : chartSource I (-o) hι c = -chartSource I o hι c := by
+  have hmodel : model (I := 𝓘(ℝ, E)) (-o) hι = -model o hι := by
+    ext x
+    rw [orientationAt_neg, orientationAt_model, orientationAt_model]
+    -- The tangent space of `E` at `x` is `E`.
+    rfl
+  rw [chartSource, hmodel, pullback_neg, chartSource]
+
 /-- The source of a preferred chart, as an open subset, is orientable. -/
-theorem nonempty_chartSourceOpens (hι : Fintype.card ι = Module.finrank ℝ E) (c : M) :
+theorem nonempty_orientation_chartSourceOpens (hι : Fintype.card ι = Module.finrank ℝ E) (c : M) :
     Nonempty (Orientation I (chartSourceOpens H c) ι) := by
   classical
   exact ⟨chartSource I (((Module.finBasisOfFinrankEq ℝ E hι.symm).reindex

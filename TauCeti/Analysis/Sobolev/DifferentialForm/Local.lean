@@ -53,10 +53,8 @@ theorem hasWeakExtDerivOn_iff_locally :
 /-- Weak exterior differentiation is local on arbitrary unions of open sets. -/
 theorem hasWeakExtDerivOn_iSup_iff {ι : Sort*} (U : ι → Opens V) :
     HasWeakExtDerivOn μ (⨆ i, U i) u w ↔ ∀ i, HasWeakExtDerivOn μ (U i) u w := by
-  refine ⟨fun h i ↦ h.mono (le_iSup U i), fun h ↦ ?_⟩
-  refine hasWeakExtDerivOn_iff_locally.2 fun x hx ↦ ?_
-  obtain ⟨i, hi⟩ := Opens.mem_iSup.1 hx
-  exact ⟨U i, hi, h i⟩
+  simp only [hasWeakExtDerivOn_iff_hasWeakExtDerivFormOn]
+  exact hasWeakExtDerivFormOn_iSup_iff U
 
 end Locality
 

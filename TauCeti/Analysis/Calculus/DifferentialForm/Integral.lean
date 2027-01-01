@@ -13,6 +13,8 @@ public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Specializations
 import TauCeti.Analysis.Calculus.DifferentialForm.Basic
 import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
 import TauCeti.Analysis.Calculus.DifferentialForm.Wedge
+import TauCeti.Analysis.Normed.Module.Alternating.Wedge.ContinuousLinearMap
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.DivergenceTheorem.CompactSupport
 
 /-!
@@ -36,7 +38,9 @@ depending only on the evaluation vectors times `sup ‖η‖ ∫_K ‖ω‖`
 So when the mass `∫_K ‖ω_i‖` of a family of forms on a compact set `K` tends to `0`, their pairings
 with a fixed form vanishing off `K` tend to `0` (`TauCeti.tendsto_integral_wedge_apply_nhds_zero`).
 Such pairings of continuous forms, one of them compactly supported, are integrable
-(`TauCeti.integrable_wedge_apply`).
+(`TauCeti.integrable_wedge_apply`), and so are those of a locally integrable form with a continuous
+compactly supported form, for any pairing of the coefficients
+(`MeasureTheory.LocallyIntegrableOn.integrable_pairedWedge_apply`).
 -/
 
 public section
@@ -191,6 +195,23 @@ theorem integrable_wedge_apply {E : Type*} [NormedAddCommGroup E] [NormedSpace �
     Integrable (fun x ↦ wedge (ω x) (η x) v) μ :=
   ((contDiff_zero.2 hω).wedge (contDiff_zero.2 hη)).continuous.eval_const _
     |>.integrable_of_hasCompactSupport (hηc.mono fun x hx h ↦ hx (by simp [h]))
+
+open ContinuousAlternatingMap in
+/-- The wedge product of a form that is locally integrable on `s` with a continuous form with
+compact support in `s` has integrable coefficients. The wedge product is taken for a pairing `B` of
+the coefficients. -/
+theorem _root_.MeasureTheory.LocallyIntegrableOn.integrable_pairedWedge_apply
+    {E F₁ F₂ F₃ : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F₁]
+    [NormedSpace ℝ F₁] [NormedAddCommGroup F₂] [NormedSpace ℝ F₂] [NormedAddCommGroup F₃]
+    [NormedSpace ℝ F₃] [MeasurableSpace E] [OpensMeasurableSpace E] {k l : ℕ} {μ : Measure E}
+    {s : Set E} {ω : E → E [⋀^Fin k]→L[ℝ] F₁} (hω : LocallyIntegrableOn ω s μ)
+    (B : F₁ →L[ℝ] F₂ →L[ℝ] F₃) {η : E → E [⋀^Fin l]→L[ℝ] F₂} (hη : Continuous η)
+    (hηc : HasCompactSupport η) (hηs : tsupport η ⊆ s) (v : Fin (k + l) → E) :
+    Integrable (fun x ↦ pairedWedge B B.continuous₂ (ω x) (η x) v) μ := by
+  simpa only [pairedWedgeApplyCLM_apply] using hω.integrable_clm_apply_of_hasCompactSupport
+    (A := fun x ↦ pairedWedgeApplyCLM B v (η x))
+    ((pairedWedgeApplyCLM B v).continuous.comp hη).continuousOn
+    (hηc.comp_left (_root_.map_zero _)) ((tsupport_comp_subset (_root_.map_zero _) η).trans hηs)
 
 open ContinuousAlternatingMap Filter Topology in
 /-- If the mass `∫_S ‖ω_i‖` of forms `ω_i` on a compact set `S` tends to `0`, then their pairings

@@ -78,6 +78,14 @@ noncomputable def signForm :
     ContinuousAlternatingMap.ofSubsingleton ℝ (EuclideanSpace ℝ (Fin 2)) ℝ (0 : Fin 1)
       (EuclideanSpace.proj 0)
 
+/-- The value of `sign(x₀) dx₀` at `x` on a tangent vector `v` is `sign(x₀) v₀`. -/
+@[simp]
+theorem signForm_apply (x : EuclideanSpace ℝ (Fin 2)) (v : Fin 1 → EuclideanSpace ℝ (Fin 2)) :
+    signForm x v = (SignType.sign (x 0) : ℝ) * v 0 0 := by
+  rw [signForm]
+  -- The tangent space at `x` is the plane, and `ofSubsingleton` evaluates the projection at `v 0`.
+  rfl
+
 /-- The form `sign(x₀) dx₀` on the plane has weak exterior derivative zero. -/
 theorem hasWeakMExtDeriv_signForm :
     HasWeakMExtDeriv 𝓘(ℝ, EuclideanSpace ℝ (Fin 2)) signForm 0 := by
