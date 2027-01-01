@@ -36,6 +36,11 @@ whole group is `⊥`.
 ## Main declarations
 
 * `TauCeti.AdelicPoints.constantTerm`: the constant term along `P`.
+* `TauCeti.AdelicPoints.constantTerm_zero`, `TauCeti.AdelicPoints.constantTerm_smul` and
+  `TauCeti.AdelicPoints.constantTerm_add`: it is linear on continuous functions left invariant under
+  the rational points of `N`.
+* `TauCeti.AdelicPoints.constantTerm_comp_mul_right`: it commutes with right translation.
+* `TauCeti.AdelicPoints.constantTerm_bot`: `f_G = f` if the unipotent radical of `G` is trivial.
 * `TauCeti.AdelicPoints.constantTerm_conjugate`: `f_{γPγ⁻¹}(γ g) = f_P(g)` for `γ ∈ G(K)`.
 * `TauCeti.AdelicPoints.constantTerm_diagonal_mul`: `f_P` is left invariant under `P(K)`.
 * `TauCeti.AdelicPoints.constantTerm_mul_left_of_mem_unipotentRadicalPoints`: `f_P` is left
@@ -46,7 +51,9 @@ whole group is `⊥`.
   `R_u(Q) ⊆ P ⊆ Q` (`TauCeti.AdelicPoints.constantTerm_constantTerm_of_le`,
   `TauCeti.AdelicPoints.constantTerm_eq_zero_of_le`).
 * `TauCeti.AdelicPoints.constantTerm_unipotentRadicalPointsOfInfinitePlacesFinite`: the constant
-  term computed in the coordinates `∏_w G(K_w) × G(𝔸_{K,f})`.
+  term computed in the coordinates `∏_w G(K_w) × G(𝔸_{K,f})`. It vanishes there exactly when it
+  vanishes on `G(𝔸_K)`
+  (`TauCeti.AdelicPoints.constantTerm_unipotentRadicalPointsOfInfinitePlacesFinite_eq_zero_iff`).
 * `TauCeti.AdelicPoints.forall_isParabolic_constantTerm_eq_zero_iff`: the constant terms along all
   proper parabolic subgroups vanish exactly when those along the maximal ones do.
 
@@ -86,7 +93,35 @@ theorem constantTerm_def (P : HopfIdeal K G) (f : AdelicPoints (𝓞 K) K G → 
     constantTerm P f = (diagonal (𝓞 K) K G).range.constantTerm (unipotentRadicalPoints P) f :=
   (rfl)
 
+/-- The constant term of the zero function is zero. -/
+@[simp]
+theorem constantTerm_zero (P : HopfIdeal K G) :
+    constantTerm P (0 : AdelicPoints (𝓞 K) K G → V) = 0 :=
+  Subgroup.constantTerm_zero _ _
+
+/-- The constant term commutes with multiplication by scalars. -/
+@[simp]
+theorem constantTerm_smul {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 V] [SMulCommClass ℝ 𝕜 V]
+    (P : HopfIdeal K G) (c : 𝕜) (f : AdelicPoints (𝓞 K) K G → V) :
+    constantTerm P (c • f) = c • constantTerm P f :=
+  Subgroup.constantTerm_smul _ _ c f
+
+/-- The constant term commutes with right translation. -/
+theorem constantTerm_comp_mul_right (P : HopfIdeal K G) (f : AdelicPoints (𝓞 K) K G → V)
+    (y : AdelicPoints (𝓞 K) K G) :
+    constantTerm P (fun x ↦ f (x * y)) = fun x ↦ constantTerm P f (x * y) := by
+  simp only [constantTerm_def, Subgroup.constantTerm_comp_mul_right]
+
 variable {f : AdelicPoints (𝓞 K) K G → V}
+
+/-- **The constant term along the whole group**: `f_G = f` if the unipotent radical of `G` is
+trivial, for instance if `G` is reductive. The whole group is cut out by the zero ideal. -/
+theorem constantTerm_bot [CompleteSpace V]
+    (hG : FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal G = HopfIdeal.augmentation K G)
+    (f : AdelicPoints (𝓞 K) K G → V) : constantTerm ⊥ f = f := by
+  refine Subgroup.constantTerm_eq_self fun n hn x ↦ ?_
+  rw [unipotentRadicalPoints_bot hG, Subgroup.mem_bot] at hn
+  rw [hn, one_mul]
 
 omit [NormedAddCommGroup V] [NormedSpace ℝ V] in
 /-- A function left invariant under the rational points of the unipotent radical of `P` is left
@@ -97,6 +132,19 @@ private theorem apply_mul_of_mem_range_diagonal_inf {P : HopfIdeal K G}
     ∀ γ ∈ (diagonal (𝓞 K) K G).range ⊓ unipotentRadicalPoints P, ∀ x, f (γ * x) = f x := by
   rintro _ ⟨⟨γ, rfl⟩, hγ⟩ x
   exact hinv γ ((diagonal_mem_unipotentRadicalPoints_iff P γ).mp hγ) x
+
+/-- The constant term along `P` is additive on continuous functions which are left invariant under
+the rational points of the unipotent radical of `P`. -/
+theorem constantTerm_add (P : HopfIdeal K G) {f' : AdelicPoints (𝓞 K) K G → V}
+    (hf : Continuous f)
+    (hinv : ∀ γ ∈ quotientPointsSubgroup G.obj P.unipotentRadical (CommAlgCat.of K K),
+      ∀ x, f (diagonal (𝓞 K) K G γ * x) = f x)
+    (hf' : Continuous f')
+    (hinv' : ∀ γ ∈ quotientPointsSubgroup G.obj P.unipotentRadical (CommAlgCat.of K K),
+      ∀ x, f' (diagonal (𝓞 K) K G γ * x) = f' x) :
+    constantTerm P (f + f') = constantTerm P f + constantTerm P f' :=
+  Subgroup.constantTerm_add _ _ hf (apply_mul_of_mem_range_diagonal_inf hinv) hf'
+    (apply_mul_of_mem_range_diagonal_inf hinv')
 
 /-- Constant terms along conjugate subgroups: `f_{γPγ⁻¹}(γ g) = f_P(g)` for `γ ∈ G(K)`. Of the
 invariance of `f` under `G(K)` this uses `γ` and the rational points of the unipotent radical of
@@ -202,6 +250,20 @@ theorem constantTerm_unipotentRadicalPointsOfInfinitePlacesFinite (P : HopfIdeal
     (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K G)
     (rationalSubgroupOfInfinitePlacesFinite_def _ _ _).symm
     (unipotentRadicalPointsOfInfinitePlacesFinite_def P).symm hf hinv x
+
+/-- The constant term along `P` vanishes in the coordinates `∏_w G(K_w) × G(𝔸_{K,f})` exactly when
+it vanishes on `G(𝔸_K)`. -/
+theorem constantTerm_unipotentRadicalPointsOfInfinitePlacesFinite_eq_zero_iff (P : HopfIdeal K G)
+    {f : (∀ w, InfiniteLocalPoints K G w) × FiniteAdelicPoints (𝓞 K) K G → V}
+    (hf : Measurable[borel _, borel V] f)
+    (hinv : ∀ γ ∈ rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K G ⊓
+      unipotentRadicalPointsOfInfinitePlacesFinite P, ∀ x, f (γ * x) = f x) :
+    (rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K G).constantTerm
+        (unipotentRadicalPointsOfInfinitePlacesFinite P) f = 0 ↔
+      constantTerm P (fun x ↦ f (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K G x)) = 0 := by
+  rw [funext_iff,
+    (EquivLike.surjective (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K G)).forall, funext_iff]
+  simp only [constantTerm_unipotentRadicalPointsOfInfinitePlacesFinite P hf hinv, Pi.zero_apply]
 
 /-- **Cuspidality can be tested on maximal parabolic subgroups.** Let `G` be reductive and `f` a
 Borel measurable left `G(K)`-invariant function. The constant terms of `f` along all proper
