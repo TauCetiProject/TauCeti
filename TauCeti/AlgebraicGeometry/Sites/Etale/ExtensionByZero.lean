@@ -53,7 +53,7 @@ pullback of `j_! F` along a morphism whose image avoids the image of `j` is zero
 ## References
 
 * M. Artin, A. Grothendieck, J.-L. Verdier, *SGA 4*, Exposé IV, §11.3.
-* The Stacks Project, Section 59.70, Extension by zero (tag 03S3).
+* The Stacks Project, Section 59.70, Extension by zero (tag 03S2).
 -/
 
 public section

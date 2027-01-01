@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.SpanSingleton
+public import Mathlib.Algebra.Category.Grp.Limits
 public import Mathlib.CategoryTheory.Preadditive.Yoneda.Basic
 public import Mathlib.Algebra.Module.Shrink
 public import Mathlib.CategoryTheory.Limits.Yoneda
@@ -27,6 +28,12 @@ sheaf condition on a large site such as the small étale site of a scheme, so a 
 Mathlib's `ModuleCat.forget_preservesLimitsOfSize` only covers limits whose index category is
 no larger than the universe of the modules.
 
+The forgetful functor from abelian groups to sets reflects limits, so the forgetful functor from
+`R`-modules to abelian groups also preserves limits of any size
+(`ModuleCat.preservesLimitsOfSize_forget₂_addCommGrpCat`), and a sheaf of `R`-modules on a large
+site has an underlying sheaf of abelian groups. Mathlib's
+`ModuleCat.forget₂AddCommGroup_preservesLimitsOfSize` has the same bound on the index category.
+
 Evaluation at the shrunk unit is also an additive natural isomorphism
 (`TauCeti.moduleCatPreadditiveCoyonedaShrinkRingIso`). When the universes agree, it gives
 evaluation at one as an isomorphism to the underlying abelian-group functor
@@ -36,9 +43,9 @@ evaluation at one as an isomorphism to the underlying abelian-group functor
 
 public section
 
-universe v u
+universe w w' v u
 
-open CategoryTheory Opposite
+open CategoryTheory Limits Opposite
 
 namespace ModuleCat
 
@@ -80,6 +87,15 @@ lemma coyonedaObjIsoForget_inv_app (M : ModuleCat.{v} R) (m : M) :
 
 instance forget_isCorepresentable : (forget (ModuleCat.{v} R)).IsCorepresentable :=
   Functor.IsCorepresentable.mk' (coyonedaObjIsoForget R)
+
+/-- The forgetful functor from modules over a small ring to abelian groups preserves limits of any
+size. -/
+instance preservesLimitsOfSize_forget₂_addCommGrpCat :
+    PreservesLimitsOfSize.{w', w} (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}) :=
+  have : PreservesLimitsOfSize.{w', w}
+      (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v} ⋙ forget AddCommGrpCat.{v}) :=
+    inferInstanceAs (PreservesLimitsOfSize.{w', w} (forget (ModuleCat.{v} R)))
+  preservesLimits_of_reflects_of_preserves _ (forget AddCommGrpCat.{v})
 
 end ModuleCat
 
