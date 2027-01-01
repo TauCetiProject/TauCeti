@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Vanishing
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.Closure
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Closure
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.Group.Subgroup.Map
 

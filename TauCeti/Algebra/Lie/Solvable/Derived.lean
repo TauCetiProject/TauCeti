@@ -21,21 +21,20 @@ In characteristic zero, the derived algebra of a solvable Lie algebra acts nilpo
 any finite-dimensional module. In particular the derived algebra of a finite-dimensional
 solvable Lie algebra is nilpotent and lies in its nilradical. This is the structural input
 for controlling images of derivations by adjoining a derivation as a new Lie algebra element.
+The first statement is the case of the top ideal in
+`LieIdeal.isNilpotent_toEnd_of_mem_lie_solvable`.
 
 By Engel's theorem, every nonzero finite-dimensional module therefore has a nonzero vector that the
 derived algebra kills. This is the part of Lie's theorem that holds over a field that is not
 algebraically closed.
 
 In the other direction, over any base ring, a Lie algebra acting faithfully on `V` which stabilizes
-every submodule stable under some nilpotently acting Lie algebra is solvable.
+every submodule stable under a subalgebra `U`, for which `V` is a nilpotent `U`-module, is solvable.
 
 Let `x` be an element of a solvable Lie algebra over a field of characteristic zero which acts
 nilpotently on a finite-dimensional representation. Together with the derived algebra it spans an
 ideal acting nilpotently. Hence `x` is orthogonal to the whole Lie algebra for the trace form. On an
 infinite-dimensional representation the trace form vanishes, because traces are zero by convention.
-
-The first statement is the case of the top ideal in
-`LieIdeal.isNilpotent_toEnd_of_mem_lie_solvable`.
 
 ## Main results
 
@@ -45,8 +44,9 @@ The first statement is the case of the top ideal in
   vector that all brackets kill.
 * `TauCeti.derivedSeries_le_nilradical_of_isSolvable`: the derived algebra of a finite-dimensional
   solvable Lie algebra is contained in the nilradical.
-* `TauCeti.isSolvable_of_forall_lie_mem_of_isNilpotent`: a Lie algebra acting faithfully and
-  stabilizing every submodule stable under a nilpotently acting subalgebra is solvable.
+* `TauCeti.isSolvable_of_forall_lie_mem_of_isNilpotent`: a Lie algebra acting faithfully on `V` and
+  stabilizing every submodule stable under a subalgebra `U`, for which `V` is a nilpotent
+  `U`-module, is solvable.
 * `IsNilpotent.traceForm_eq_zero_of_isSolvable`: in characteristic zero, an element acting
   nilpotently is orthogonal to a solvable Lie algebra for the trace form.
 
@@ -113,7 +113,8 @@ theorem isSolvable_of_forall_lie_mem_of_isNilpotent {R L V : Type*} [CommRing R]
   have hW : Antitone W := fun _ _ hij ↦ antitone_lowerCentralSeries R U V hij
   have hU (i : ℕ) {u : L} (hu : u ∈ U) {w : V} (hw : w ∈ W i) : ⁅u, w⁆ ∈ W (i + 1) := by
     have := LieSubmodule.lie_mem_lie (LieSubmodule.mem_top (R := R) (L := U) (⟨u, hu⟩ : U)) hw
-    rwa [← lowerCentralSeries_succ] at this
+    rwa [← lowerCentralSeries_succ, LieSubalgebra.coe_bracket_of_module,
+      ← LieSubmodule.mem_toSubmodule] at this
   have hWM (i : ℕ) (m : M) {w : V} (hw : w ∈ W i) : ⁅m, w⁆ ∈ W i :=
     h (W i) (fun u hu w hw ↦ hW i.le_succ (hU i hu hw)) m m.property w hw
   have hsc (i : ℕ) (m : M) {w : V} (hw : w ∈ W i) :

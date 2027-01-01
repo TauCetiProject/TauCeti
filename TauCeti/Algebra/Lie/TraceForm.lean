@@ -216,7 +216,9 @@ theorem traceForm_eq_zero_of_mem_lieIdeal_of_isNilpotent {I : LieIdeal R L}
   rw [traceForm_apply_apply]
   refine (LinearMap.isNilpotent_trace_of_isNilpotent ⟨n, LinearMap.ext fun m ↦ ?_⟩).eq_zero
   have := key n m
-  rwa [← LieSubmodule.mem_toSubmodule, LieIdeal.coe_lcs_eq, hn] at this
+  rw [← LieSubmodule.mem_toSubmodule, LieIdeal.coe_lcs_eq, hn, LieSubmodule.mem_toSubmodule,
+    LieSubmodule.mem_bot] at this
+  rw [this, LinearMap.zero_apply]
 
 /-- An ideal whose elements act nilpotently on a Noetherian representation over a reduced
 commutative ring is orthogonal to the whole Lie algebra for the trace form. -/

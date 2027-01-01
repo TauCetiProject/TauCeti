@@ -18,7 +18,6 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.Closure
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.CompleteReducibility.LinearlyReductive
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.LeviDecomposition.Tangent
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Closure
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent.Zero
 import TauCeti.Algebra.AlgebraicGroup.LinearlyReductive.IdentityComponent
 import TauCeti.Algebra.AlgebraicGroup.Reductive.IdentityComponent

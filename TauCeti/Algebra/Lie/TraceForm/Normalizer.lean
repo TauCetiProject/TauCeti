@@ -13,7 +13,6 @@ import Mathlib.Algebra.Lie.Engel
 import TauCeti.Algebra.Lie.Faithful
 import TauCeti.Algebra.Lie.Subalgebra.Normalizer
 import TauCeti.Algebra.Lie.TraceForm
-import TauCeti.LinearAlgebra.Trace.Basic
 
 /-!
 # Nilpotently acting subalgebras and the orthogonal of their normalizer
@@ -125,10 +124,12 @@ theorem isNilpotent_toEnd_of_mem_normalizer_of_forall_traceForm_eq_zero
   have hzy (w : L) : ρ ⁅z, w⁆ = ⁅y, ρ w⁆ := by
     obtain ⟨v, -, hv⟩ := hstab ⊤ (fun _ _ ↦ Submodule.mem_top) w Submodule.mem_top
     rw [LieHom.coe_toLinearMap] at hv
-    rw [← hv, sub_eq_zero.mp (hB.1 (⁅z, w⁆ - v) fun u ↦ ?_)]
-    rw [map_sub, LinearMap.sub_apply, sub_eq_zero, traceForm_apply_lie_apply, hz, LieHom.map_lie,
-      ← LinearMap.trace_lie_mul_eq, ← hv]
-    rw [traceForm_apply_apply, End.mul_eq_comp]
+    have hB_eq (u : L) : traceForm k L V ⁅z, w⁆ u = traceForm k L V v u := by
+      rw [traceForm_apply_lie_apply, hz, LieHom.map_lie, ← LinearMap.trace_lie_mul_eq, ← hv,
+        traceForm_apply_apply, End.mul_eq_comp]
+    have hzv : ⁅z, w⁆ = v := sub_eq_zero.mp (hB.1 _ fun u ↦ by
+      rw [map_sub, LinearMap.sub_apply, hB_eq, sub_self])
+    rw [← hv, hzv]
   have hzU : z ∈ U.normalizer := by
     refine (LieSubalgebra.mem_normalizer_iff _ _).mpr fun u hu ↦ ?_
     obtain ⟨v, hv, hvu⟩ := hstab U.toSubmodule
@@ -158,12 +159,16 @@ private theorem mem_of_forall_traceForm_eq_zero (U : LieSubalgebra k L)
     exact key m x (LieSubmodule.ucs_mono m bot_le (by rw [hm]; trivial)) hx
   intro i
   induction i with
-  | zero => exact fun z hz _ ↦ hz
+  | zero =>
+    intro z hz _
+    rwa [LieSubmodule.ucs_zero, LieSubalgebra.mem_toLieSubmodule] at hz
   | succ i ih =>
     intro z hz hzN
     refine h z ((LieSubalgebra.mem_normalizer_iff' _ _).mpr fun u hu ↦ ?_) hzN
     rw [LieSubmodule.ucs_succ, LieSubmodule.mem_normalizer] at hz
-    refine ih _ (hz ⟨u, hu⟩) fun y hy ↦ ?_
+    have hzu := hz ⟨u, hu⟩
+    rw [LieSubalgebra.coe_bracket_of_module] at hzu
+    refine ih _ hzu fun y hy ↦ ?_
     rw [← lie_skew, map_neg, LinearMap.neg_apply, traceForm_apply_lie_apply,
       hzN _ (U.normalizer.lie_mem (U.le_normalizer hu) hy), neg_zero]
 

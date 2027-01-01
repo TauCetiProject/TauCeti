@@ -112,8 +112,9 @@ theorem _root_.TauCeti.FiniteTypeCommHopfAlgCat.identityComponentLieEquiv_apply
     (d : Derivation k (FiniteTypeCommHopfAlgCat.identityComponent H) (Bialgebra.CounitAlgebra k
       (FiniteTypeCommHopfAlgCat.identityComponent H) B)) :
     H.identityComponentLieEquiv B d = derivationComp (B := B) (Bialgebra.Quotient.mkBialgHom
-      (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H)).toIdeal) d :=
-  derivationCompLieHom_apply _ _
+      (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H)).toIdeal) d := by
+  rw [← CommHopfAlgCat.hom_mkQuotient]
+  exact derivationCompLieHom_apply _ _
 
 /-- The inclusion of the identity component sends the tangent vector attached to `d` back to
 `d`. -/

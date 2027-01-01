@@ -185,7 +185,7 @@ private theorem differential_identityComponentLieEquiv (x) :
     Comodule.differential (R := k) (H := H) (M := V) (H.identityComponentLieEquiv k x) =
       Comodule.differential (R := k) (H := FiniteTypeCommHopfAlgCat.identityComponent H)
         (M := V) x := by
-  rw [H.identityComponentLieEquiv_apply]
+  rw [H.identityComponentLieEquiv_apply, ← CommHopfAlgCat.hom_mkQuotient]
   exact (LinearMap.ext fun v ↦ Comodule.differential_corestrict V (CommHopfAlgCat.mkQuotient H.obj
     HopfAlgebra.identityComponentHopfIdeal).hom x v).symm
 
@@ -233,7 +233,8 @@ theorem exists_unipotentDefiningHopfIdeal_le_forall_mem_parabolic
     (CommHopfAlgCat.mkQuotient H.obj HopfAlgebra.identityComponentHopfIdeal).hom
   have hq : Function.Surjective q := CommHopfAlgCat.mkQuotient_surjective _ _
   let e := H.identityComponentLieEquiv k
-  have he (x) : e x = derivationComp (B := k) q x := H.identityComponentLieEquiv_apply x
+  have he (x) : e x = derivationComp (B := k) q x := by
+    rw [H.identityComponentLieEquiv_apply, ← CommHopfAlgCat.hom_mkQuotient]
   let U := (I.lieSubalgebra (B := k)).comap e.toLieHom
   have hU (x) : x ∈ U ↔ e x ∈ I.lieSubalgebra (B := k) := by
     rw [LieSubalgebra.mem_comap, LieEquiv.coe_toLieHom]

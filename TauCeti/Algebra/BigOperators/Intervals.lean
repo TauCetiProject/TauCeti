@@ -921,11 +921,12 @@ theorem prod_Icc_neg_natCast_eq_mul_prod_range {M : Type*} [CommMonoid M] (f : �
   | succ N ih => rw [Nat.cast_succ, prod_Icc_neg_natCast_succ, ih, prod_range_succ, mul_assoc]
 
 /-- Let `D` be a function on the integers with `D (-n) ≤ D n` for `0 < n ≤ N`, and with strict
-inequality for some such `n = j`. Then the sum of `D n * n` over `Icc (-N) N` is positive. -/
+inequality for some natural number `n = j ≤ N`. Then the sum of `D n * n` over `Icc (-N) N` is
+positive. -/
 theorem sum_Icc_neg_natCast_mul_intCast_pos {R : Type*} [Ring R] [PartialOrder R]
     [IsStrictOrderedRing R] {D : ℤ → R} {N j : ℕ}
-    (hD : ∀ n : ℕ, 0 < n → n ≤ N → D (-n) ≤ D n) (hj : 0 < j) (hjN : j ≤ N)
-    (hlt : D (-j) < D j) : 0 < ∑ n ∈ Icc (-(N : ℤ)) N, D n * n := by
+    (hD : ∀ n : ℕ, 0 < n → n ≤ N → D (-n) ≤ D n) (hjN : j ≤ N) (hlt : D (-j) < D j) :
+    0 < ∑ n ∈ Icc (-(N : ℤ)) N, D n * n := by
   -- The terms of the sum at `n` and `-n` add up to `(D n - D (-n)) * n`.
   have hterm (k : ℕ) : D (-((k : ℤ) + 1)) * (-((k : ℤ) + 1) : ℤ) + D ((k : ℤ) + 1) *
       ((k : ℤ) + 1 : ℤ) = (D (k + 1 : ℕ) - D (-(k + 1 : ℕ))) * (k + 1 : ℕ) := by
@@ -933,9 +934,13 @@ theorem sum_Icc_neg_natCast_mul_intCast_pos {R : Type*} [Ring R] [PartialOrder R
     rw [mul_neg, sub_mul, neg_add_eq_sub]
   rw [sum_Icc_neg_natCast_eq_add_sum_range, Int.cast_zero, mul_zero, zero_add]
   simp only [hterm]
-  obtain ⟨i, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hj.ne'
+  have hj : j ≠ 0 := by
+    rintro rfl
+    simp at hlt
+  obtain ⟨i, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hj
   exact sum_pos' (fun k hk ↦ mul_nonneg (sub_nonneg.mpr (hD _ k.succ_pos (mem_range.mp hk)))
-    (Nat.cast_nonneg _)) ⟨i, mem_range.mpr hjN, mul_pos (sub_pos.mpr hlt) (Nat.cast_pos.mpr hj)⟩
+    (Nat.cast_nonneg _)) ⟨i, mem_range.mpr hjN, mul_pos (sub_pos.mpr hlt)
+      (Nat.cast_pos.mpr i.succ_pos)⟩
 
 /-- The product over the interval `Icc (1 - N) N` is the product of the pairs `f (-k) * f (k + 1)`
 over `k < N`. -/

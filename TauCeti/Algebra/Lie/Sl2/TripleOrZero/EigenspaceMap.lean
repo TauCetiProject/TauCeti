@@ -642,7 +642,7 @@ theorem exists_natCast_eq_trace_toEnd_h_restrict (t : IsSl2TripleOrZero h e f) {
     (Nat.zero_le _).not_gt (by rwa [← hD j, h, finrank_bot] at hlt))).2
   have hpos : 0 < ∑ n ∈ Finset.Icc (-N : ℤ) N, (D n : ℤ) * n := by
     simpa only [Int.cast_id] using Finset.sum_Icc_neg_natCast_mul_intCast_pos
-      (D := fun n ↦ (D n : ℤ)) (fun n _ _ ↦ Int.ofNat_le.mpr (hle n)) (Nat.pos_of_ne_zero hj)
+      (D := fun n ↦ (D n : ℤ)) (fun n _ _ ↦ Int.ofNat_le.mpr (hle n))
       (Int.ofNat_le.mp hjN) (Int.ofNat_lt.mpr hlt)
   lift ∑ n ∈ Finset.Icc (-N : ℤ) N, (D n : ℤ) * n to ℕ using hpos.le with m hm
   refine ⟨m, Nat.cast_ne_zero.mpr (by omega), ?_⟩

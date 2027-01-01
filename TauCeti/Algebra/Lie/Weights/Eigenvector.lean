@@ -70,7 +70,7 @@ action. This is how a weight is read off a coordinate of a vector in an explicit
 * `TauCeti.lie_mem_iSup_iInf_eigenspace_toEnd`: the same for all integral eigenvalues.
 * `TauCeti.lie_mem_iSup_eigenspace_toEnd_add`: the bracket adds the degrees of the filtrations of
   `L` and of a module by the integer eigenvalues of `h`.
-* `TauCeti.mem_iSup_eigenspace_of_lie_add_eq_smul`: over a field, if `h` is diagonalizable with
+* `TauCeti.mem_iSup_eigenspace_of_add_lie_eq_smul`: over a field, if `h` is diagonalizable with
   integer eigenvalues and `u` is a sum of `ad h`-eigenvectors with positive integer eigenvalues,
   then an eigenvector of `h + u` with eigenvalue `n` lies in the sum of the eigenspaces of `h` at
   the integers `m ≥ n`.
@@ -219,7 +219,7 @@ theorem lie_mem_iSup_eigenspace_toEnd_add {h x : L} {m : M} {a n : ℤ}
 the integers span `V`, and that `u` is a sum of eigenvectors of `ad h` with positive integer
 eigenvalues. Then an eigenvector of `h + u` with eigenvalue `n` lies in the sum of the eigenspaces
 of `h` at the integers `m ≥ n`. -/
-theorem mem_iSup_eigenspace_of_lie_add_eq_smul {k L V : Type*} [Field k] [LieRing L]
+theorem mem_iSup_eigenspace_of_add_lie_eq_smul {k L V : Type*} [Field k] [LieRing L]
     [LieAlgebra k L] [AddCommGroup V] [Module k V] [LieRingModule L V] [LieModule k L V] {h u : L}
     (hh : ⨆ n : ℤ, (toEnd k L V h).eigenspace (n : k) = ⊤)
     (hu : u ∈ ⨆ (j : ℤ) (_ : 0 < j), (ad k L h).eigenspace (j : k)) {n : ℤ} {w : V}

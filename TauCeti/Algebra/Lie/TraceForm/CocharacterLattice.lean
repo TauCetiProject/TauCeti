@@ -16,6 +16,7 @@ import TauCeti.Algebra.Lie.TraceForm
 import TauCeti.Algebra.Lie.Weights.Eigenvector
 import TauCeti.LinearAlgebra.Eigenspace.IntCast
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
+import TauCeti.LinearAlgebra.Eigenspace.Transport
 import TauCeti.LinearAlgebra.FiniteDimensional.Stabilizer
 import TauCeti.LinearAlgebra.FreeModule.Int
 import TauCeti.LinearAlgebra.Span.Basic
@@ -121,14 +122,15 @@ theorem map (hd : IsCocharacterLattice k d) {L' : Type*} [LieRing L'] [LieAlgebr
   injective := e.injective.comp hd.injective
   lie_eq_zero y y' := by simp [← LieEquiv.map_lie, hd.lie_eq_zero]
   iSup_eigenspace_ad_eq_top y := by
-    refine top_le_iff.mp fun x _ ↦ ?_
-    refine (iSup_le fun n z hz ↦ ?_ : (⨆ n : ℤ, (ad k L (d y)).eigenspace (n : k)) ≤
-      (⨆ n : ℤ, (ad k L' (e (d y))).eigenspace (n : k)).comap (e : L →ₗ[k] L'))
-        (hd.iSup_eigenspace_ad_eq_top y ▸ Submodule.mem_top : e.symm x ∈ _) |>
-          fun h ↦ by simpa using h
-    refine Submodule.mem_iSup_of_mem n (End.mem_eigenspace_iff.mpr ?_)
-    rw [End.mem_eigenspace_iff, ad_apply] at hz
-    simp [← LieEquiv.map_lie, hz]
+    have h (n : ℤ) : (ad k L' (e (d y))).eigenspace (n : k) =
+        ((ad k L (d y)).eigenspace (n : k)).map e.toLinearEquiv.toLinearMap := by
+      rw [TauCeti.eigenspace_eq_comap_of_intertwine (e := e.toLinearEquiv) (g := ad k L' (e (d y)))
+        (fun x ↦ e.map_lie (d y) x), Submodule.map_comap_eq_of_surjective
+          e.toLinearEquiv.surjective]
+    -- The value of the composite at `y` is `e (d y)` by definition.
+    change ⨆ n : ℤ, (ad k L' (e (d y))).eigenspace (n : k) = ⊤
+    rw [iSup_congr h, ← Submodule.map_iSup, hd.iSup_eigenspace_ad_eq_top, Submodule.map_top,
+      LinearEquiv.range]
   mem_span_range {x} hx := by
     have h := hd.mem_span_range (x := e.symm x) fun y ↦ e.injective (by simpa using hx y)
     have h' := Submodule.mem_map_of_mem (f := (e : L →ₗ[k] L')) h
@@ -224,11 +226,11 @@ theorem _root_.Function.Injective.free_and_finite_of_iSup_eigenspace_toEnd_eq_to
   have hf : Function.Injective f := (injective_iff_map_eq_zero f).mpr fun z hz ↦ by
     refine hd ((eq_zero_of_traceForm_self_eq_zero hV ?_).trans (map_zero d).symm)
     have hle : Submodule.span k b ≤ LinearMap.ker (traceForm k L V (d z)) := by
-      refine Submodule.span_le.mpr fun x hx ↦ ?_
+      refine Submodule.span_le.mpr fun x hx ↦ LinearMap.mem_ker.mpr ?_
       have h := hF z (y ⟨x, hx⟩)
       rw [← hfF, hz, Pi.zero_apply, Int.cast_zero, hy, eq_comm] at h
       exact (mul_eq_zero.mp h).resolve_left two_ne_zero
-    exact hle (hbs ▸ Submodule.subset_span ⟨z, rfl⟩)
+    exact LinearMap.mem_ker.mp (hle (hbs ▸ Submodule.subset_span ⟨z, rfl⟩))
   exact ⟨.of_equiv (LinearEquiv.ofInjective f hf).symm, .of_injective f hf⟩
 
 /-- **Integral characters are represented by the lattice up to a multiple.** Let `V` be a
@@ -372,7 +374,7 @@ private theorem exists_forall_mem_normalizer_traceForm_eq [CharZero k]
   suffices h : U.normalizer.toSubmodule ≤ (LinearMap.ker F).map U.normalizer.toSubmodule.subtype by
     obtain ⟨x', hx', h'⟩ := h x.property
     obtain rfl : x' = x := Subtype.ext h'
-    exact sub_eq_zero.mp ((hF x').symm.trans hx')
+    exact sub_eq_zero.mp ((hF x').symm.trans (LinearMap.mem_ker.mp hx'))
   refine (hd.le_span_setOf_forall_lie_eq_smul fun y w hw ↦
     U.normalizer.lie_mem (hUN y) hw).trans (Submodule.span_le.mpr ?_)
   rintro w ⟨hw, c, hc⟩
@@ -387,8 +389,8 @@ private theorem exists_forall_mem_normalizer_traceForm_eq [CharZero k]
     have h₁ : c y • (⟨w, hw⟩ : U.normalizer) = ⁅(⟨d y, hUN y⟩ : U.normalizer), ⟨w, hw⟩⁆ :=
       Subtype.ext (hc y).symm
     rw [← map_smul, h₁, hF, lieCharacter_apply_lie, LieSubalgebra.coe_bracket,
-      ← traceForm_apply_lie_apply, hd.lie_eq_zero, map_zero, LinearMap.zero_apply, mul_zero,
-      sub_zero]
+      ← traceForm_apply_lie_apply, hd.lie_eq_zero]
+    simp
 
 /-- Let `U` be a subalgebra which is normalized by the lattice and orthogonal to it, and suppose
 that `d y₀` represents a positive multiple of the character `x ↦ tr (ad x | U)` of the normalizer of
@@ -504,7 +506,7 @@ theorem exists_le_iSup_eigenspace_forall_mem (hd : IsCocharacterLattice k d)
     rw [add_sub_cancel, hg, ← map_smul, ← End.mem_eigenspace_iff.mp hw, toEnd_apply_apply]
   exact (iSup₂_le fun j hj ↦ le_iSup₂_of_le
     (f := fun (m : ℤ) (_ : n ≤ m) ↦ (toEnd k L V (d y₀)).eigenspace (m : k)) j (hm.trans hj) le_rfl)
-      (mem_iSup_eigenspace_of_lie_add_eq_smul (hV y₀) (hpos hmem) hgw)
+      (mem_iSup_eigenspace_of_add_lie_eq_smul (hV y₀) (hpos hmem) hgw)
 
 end IsCocharacterLattice
 

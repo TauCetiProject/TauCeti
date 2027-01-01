@@ -113,6 +113,7 @@ noncomputable def normalizerTraceCharacter (T : LieSubalgebra R L) :
         LieHom.coe_toLinearMap, LieHom.map_lie, LinearMap.trace_lie,
         LieRing.of_associative_ring_bracket, mul_comm, sub_self] }
 
+@[simp]
 theorem normalizerTraceCharacter_apply (T : LieSubalgebra R L) (x : T.normalizer) :
     T.normalizerTraceCharacter x = LinearMap.trace R T.toSubmodule
       ((LieModule.toEnd R L L x).restrict fun _ hu ↦ ideal_in_normalizer x.property hu) := by
