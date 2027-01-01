@@ -9,10 +9,10 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import TauCeti.Analysis.ODE.Wronskian
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Prod
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem.Zeros
 import TauCeti.Analysis.ODE.Gronwall
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
@@ -320,17 +320,10 @@ theorem exists_mem_Ioo_eq_zero_of_hasDerivAt_comp_add {k : ℝ}
 
 The equation is in the normal form `u'' + q u = 0`, and `u'` is given as a function. -/
 
-/-- The first derivative of the comparison function `sin (ω (x - c))`. -/
-private theorem hasDerivAt_sin_mul_sub (ω c x : ℝ) :
-    HasDerivAt (fun x ↦ Real.sin (ω * (x - c))) (ω * Real.cos (ω * (x - c))) x :=
-  (((hasDerivAt_id x).sub_const c).const_mul ω).sin.congr_deriv (by simp [mul_comm])
-
 /-- The second derivative of the comparison function `sin (ω (x - c))`. -/
 private theorem hasDerivAt_mul_cos_mul_sub (ω c x : ℝ) :
     HasDerivAt (fun x ↦ ω * Real.cos (ω * (x - c))) (-(ω ^ 2 * Real.sin (ω * (x - c)))) x :=
-  ((((hasDerivAt_id x).sub_const c).const_mul ω).cos.const_mul ω).congr_deriv (by
-    simp only [id]
-    ring)
+  ((hasDerivAt_cos_mul_sub ω c x).const_mul ω).congr_deriv (by ring)
 
 private theorem sin_mul_sub_pos {ω c x : ℝ} (hω : 0 < ω) (hx : c < x) (hx' : x - c < Real.pi / ω) :
     0 < Real.sin (ω * (x - c)) :=

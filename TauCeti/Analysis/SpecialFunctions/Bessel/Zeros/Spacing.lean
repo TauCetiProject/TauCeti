@@ -231,10 +231,9 @@ theorem hasDerivAt_deriv_cylinder (ν α β : ℝ) (hx : 0 < x) :
   have hx₀ : (x : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hx.ne'
   have hode : deriv (deriv (Complex.besselY ν)) x = ((ν ^ 2 / x ^ 2 - 1 : ℝ) : ℂ) *
       Complex.besselY ν x - deriv (Complex.besselY ν) x / x := by
-    have h := Complex.besselY_ode ν (hz hx)
+    have h := Complex.bessel_ode_div_sq hx₀ (Complex.besselY_ode ν (hz hx))
     simp only [Function.iterate_succ, Function.iterate_zero, Function.comp_apply, id] at h
     push_cast
-    field_simp
     linear_combination h
   have hY' := (Complex.analyticOnNhd_besselY ν x
     (hz hx)).deriv.differentiableAt.hasDerivAt.real_of_complex
