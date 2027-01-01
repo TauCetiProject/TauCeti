@@ -239,18 +239,10 @@ theorem hasSum_petersson_rallisOperator
         ((D.rallisOperator ξ W V μ e j hι y : (V.formsOfType μ e).toSubmodule) :
           V.BoundedAutomorphicFunction)) := by
   let F : V.BoundedAutomorphicFunction := (y : (V.formsOfType μ e).toSubmodule)
-  -- Integrate along a map into `G(s)` with its Borel σ-algebra, where translations are measurable.
-  have h {Z : Type _} [MeasurableSpace Z] {ρ : Measure Z} {k : Z → ℂ} (hk : Integrable k ρ)
-      {i : Z → adelicUnitaryGroup E s} (hi : Measurable[_, borel _] i) :=
-    letI : MeasurableSpace (adelicUnitaryGroup E s) := borel _
-    haveI : BorelSpace (adelicUnitaryGroup E s) := ⟨rfl⟩
-    finiteAdelicUnitaryGroup.hasSum_integral_mul_rallisSeries
-      (D.summable_norm_vacuumCoeff_charVAut ξ W j hι) F.val.norm_coe_le_norm
-      F.continuous.measurable hk hi.aemeasurable
   rw [D.coe_rallisOperator_apply]
-  simp only [adelicUnitaryGroup.petersson_def]
-  exact h (by simpa using Complex.conjCLE.toContinuousLinearMap.integrable_comp hf)
-    (measurable_id.mono le_rfl OpensMeasurableSpace.borel_le)
+  simpa only [mul_one] using
+    finiteAdelicUnitaryGroup.hasSum_petersson_rallisSeries_of_continuous
+      (D.summable_norm_vacuumCoeff_charVAut ξ W j hι) F.val.norm_coe_le_norm F.continuous hf 1
 
 /-- `D.rallisOperator` commutes with the action of `G₀ = ∏_w GL(𝔽_w)` on forms of principal level:
 right translation by integral lifts commutes with the Rallis series. -/
