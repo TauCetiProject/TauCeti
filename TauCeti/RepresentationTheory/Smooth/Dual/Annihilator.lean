@@ -16,11 +16,11 @@ subrepresentation `S` of `V` has an annihilator in `V^∨`, the smooth linear fo
 and a subrepresentation `T` of `V^∨` has a coannihilator in `V`, the vectors on which all forms in
 `T` vanish. These form an antitone Galois connection.
 
-Let the coefficients be a field `k`, and suppose that the compact open subgroups of `G` of
-pro-order invertible in `k` form a neighbourhood basis of `1`, as for `k = ℂ` and `G` locally
-profinite. If `V` is smooth, then `S` is the coannihilator of its annihilator, because the smooth
-dual of `V ⧸ S` separates points. If `V` is admissible, then `T` is also the annihilator of its
-coannihilator, because every smooth linear form on `V^∨` is evaluation at a vector of `V`. So
+Let the coefficients be a field `k`. If `V` is smooth and `G` has a compact open subgroup of
+pro-order invertible in `k`, then `S` is the coannihilator of its annihilator, because the smooth
+dual of `V ⧸ S` separates points. Suppose now that such subgroups form a neighbourhood basis of `1`,
+as for `k = ℂ` and `G` locally profinite. If `V` is admissible, then `T` is also the annihilator of
+its coannihilator, because every smooth linear form on `V^∨` is evaluation at a vector of `V`. So
 the subrepresentations of `V` and of `V^∨` correspond, with inclusions reversed, and `V^∨` is
 irreducible exactly when `V` is.
 
@@ -164,13 +164,14 @@ theorem smoothDualCoannihilator_bot :
 end Basic
 
 /-- The smooth dual separates points: only `0` is annihilated by all smooth linear forms, for a
-smooth representation on a projective module and if the compact open subgroups of invertible
-pro-order form a neighbourhood basis of `1`. -/
+smooth representation on a projective module and if some compact open subgroup has invertible
+pro-order. -/
 theorem smoothDualCoannihilator_top {A G V : Type*} [CommRing A] [Group G] [TopologicalSpace G]
     [SeparatelyContinuousMul G] [AddCommGroup V] [Module A V] [Module.Projective A V]
-    {ρ : Representation A G V} [IsSmooth ρ] (hG : TauCeti.HasCofinalUnitProOrder A G) :
+    {ρ : Representation A G V} [IsSmooth ρ] {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ : Set G))
+    (hA : TauCeti.HasUnitProOrder A U₀) :
     (⊤ : Subrepresentation ρ.smoothDual).smoothDualCoannihilator = ⊥ := by
-  refine eq_bot_iff.2 fun v hv ↦ mem_bot.2 <| ρ.smoothDualEval_injective hG ?_
+  refine eq_bot_iff.2 fun v hv ↦ mem_bot.2 <| ρ.smoothDualEval_injective hU₀ hA ?_
   exact Subtype.ext <| LinearMap.ext fun l ↦ by
     simpa using mem_smoothDualCoannihilator.1 hv l mem_top
 
@@ -180,15 +181,15 @@ variable {k G V : Type*} [Field k] [Group G] [TopologicalSpace G] [SeparatelyCon
   [AddCommGroup V] [Module k V] {ρ : Representation k G V}
 
 /-- **A subrepresentation of a smooth representation is the coannihilator of its annihilator in the
-smooth dual**, over a field and if the compact open subgroups of invertible pro-order form a
-neighbourhood basis of `1`: the smooth dual of the quotient separates points. -/
-theorem smoothDualAnnihilator_smoothDualCoannihilator_eq [IsSmooth ρ]
-    (hG : TauCeti.HasCofinalUnitProOrder k G) (S : Subrepresentation ρ) :
+smooth dual**, over a field and if some compact open subgroup has invertible pro-order: the smooth
+dual of the quotient separates points. -/
+theorem smoothDualAnnihilator_smoothDualCoannihilator_eq [IsSmooth ρ] {U₀ : OpenSubgroup G}
+    (hU₀ : IsCompact (U₀ : Set G)) (hA : TauCeti.HasUnitProOrder k U₀) (S : Subrepresentation ρ) :
     S.smoothDualAnnihilator.smoothDualCoannihilator = S := by
   refine le_antisymm (fun v hv ↦ ?_)
     (le_smoothDualCoannihilator_iff_le_smoothDualAnnihilator.2 le_rfl)
   rw [← mem_toSubmodule, ← Submodule.Quotient.mk_eq_zero]
-  refine S.quotient.smoothDualEval_injective hG (Subtype.ext (LinearMap.ext fun l ↦ ?_))
+  refine S.quotient.smoothDualEval_injective hU₀ hA (Subtype.ext (LinearMap.ext fun l ↦ ?_))
   have h := mem_smoothDualCoannihilator.1 hv (S.mkQ.smoothDualMap l)
     (mem_smoothDualAnnihilator.2 fun w hw ↦ by
       simp [(Submodule.Quotient.mk_eq_zero S.toSubmodule).2 hw])
@@ -202,10 +203,11 @@ theorem smoothDualCoannihilator_smoothDualAnnihilator_eq [IsAdmissible ρ]
     T.smoothDualCoannihilator.smoothDualAnnihilator = T := by
   refine le_antisymm (fun l hl ↦ ?_)
     (le_smoothDualCoannihilator_iff_le_smoothDualAnnihilator.1 le_rfl)
+  obtain ⟨U₀, hU₀, hA, -⟩ := hG.exists_le ⊤
   -- By the previous result for `V^∨`, it is enough that every smooth linear form on `V^∨` that
   -- vanishes on `T` vanishes at `l`. By biduality it is evaluation at a vector of `V`.
   rw [← smoothDualAnnihilator_smoothDualCoannihilator_eq
-    (V := ρ.dual.smoothVectors.toSubmodule) hG T, mem_smoothDualCoannihilator]
+    (V := ρ.dual.smoothVectors.toSubmodule) hU₀ hA T, mem_smoothDualCoannihilator]
   intro b hb
   obtain ⟨v, rfl⟩ := ((ρ.smoothDualEval_bijective_iff_isAdmissible hG).2 inferInstance).2 b
   simp only [mem_smoothDualAnnihilator, smoothDualEval_apply_coe] at hb ⊢
@@ -230,7 +232,9 @@ def IsAdmissible.smoothDualAnnihilatorOrderIso [IsAdmissible ρ]
   Equiv.toOrderIso
     { toFun S := OrderDual.toDual S.smoothDualAnnihilator
       invFun T := (OrderDual.ofDual T).smoothDualCoannihilator
-      left_inv S := S.smoothDualAnnihilator_smoothDualCoannihilator_eq hG
+      left_inv S :=
+        have ⟨_, hU₀, hA, _⟩ := hG.exists_le ⊤
+        S.smoothDualAnnihilator_smoothDualCoannihilator_eq hU₀ hA
       right_inv T := congrArg OrderDual.toDual
         ((OrderDual.ofDual T).smoothDualCoannihilator_smoothDualAnnihilator_eq hG) }
     (fun _ _ ↦ Subrepresentation.smoothDualAnnihilator_anti)

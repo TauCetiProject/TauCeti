@@ -21,13 +21,14 @@ invertible pro-order. Applying that comparison twice turns smooth bidual evaluat
 `U`-fixed vectors into ordinary bidual evaluation on `Vᵁ`.
 
 If one such subgroup exists, the smooth dual separates points of a representation on a projective
-module (`Representation.exists_smoothDual_apply_ne_zero`). When such subgroups form a neighbourhood
-basis, this says that evaluation into the smooth bidual is injective. Over a field, evaluation into
-the smooth bidual is bijective exactly for admissible representations
-(`Representation.smoothDualEval_bijective_iff_isAdmissible`). In the category of smooth
-representations, this says that the unit of the smooth duality adjunction is an isomorphism exactly
-at the admissible representations (`TauCeti.SmoothRep.isIso_smoothDualAdjunction_unit_app_iff`).
-The equivalence of representations is `Representation.smoothBidualEquiv`.
+module (`Representation.exists_smoothDual_apply_ne_zero`), so evaluation into the smooth bidual is
+injective (`Representation.smoothDualEval_injective`). Over a field in which such subgroups form a
+neighbourhood basis of `1`, evaluation into the smooth bidual is bijective exactly for admissible
+representations (`Representation.smoothDualEval_bijective_iff_isAdmissible`). In the category of
+smooth representations, this says that the unit of the smooth duality adjunction is an isomorphism
+exactly at the admissible representations
+(`TauCeti.SmoothRep.isIso_smoothDualAdjunction_unit_app_iff`). The equivalence of representations is
+`Representation.smoothBidualEquiv`.
 
 Over a noetherian ring, and again when such subgroups form a neighbourhood basis of `1`, the smooth
 dual of an admissible representation is admissible (`Representation.IsAdmissible.smoothDual`), and a
@@ -130,36 +131,11 @@ theorem smoothDualEval_invariantsMap_bijective_iff :
 
 end Invariants
 
-/-- **The smooth dual separates a nonzero vector from zero**: if `V` is projective and some compact
-open subgroup has invertible pro-order, then for every `v ≠ 0` there is a smooth linear form `l`
-with `l v ≠ 0`. -/
-theorem exists_smoothDual_apply_ne_zero [Module.Projective A V] {U₀ : OpenSubgroup G}
-    (hU₀ : IsCompact (U₀ : Set G)) (hA : TauCeti.HasUnitProOrder A U₀) {v : V} (hv : v ≠ 0) :
-    ∃ l : ρ.dual.smoothVectors.toSubmodule, (l : Dual A V) v ≠ 0 := by
-  obtain ⟨U, hUc, hU, hUv⟩ :=
-    exists_openSubgroup_forall_apply_eq_self_of_mem_smoothVectors ρ hU₀ hA (v := v)
-      (by simp [smoothVectors_eq_top])
-  let _ : CompactSpace U := isCompact_iff_compactSpace.mp hUc
-  have : IsSmooth (ρ.comp U.toSubgroup.subtype) := IsSmooth.comp (ρ := ρ) continuous_subtypeVal
-  -- Average a linear form that does not vanish at `v` over a subgroup `U` fixing `v`.
-  obtain ⟨l, hl⟩ := Module.Projective.exists_dual_ne_zero A hv
-  refine ⟨⟨_, ρ.comp_smoothAverage_mem_smoothVectors_dual U hU l⟩, ?_⟩
-  rwa [LinearMap.comp_apply, smoothAverage_apply_of_mem_invariants _ hU fun u ↦ hUv u u.property]
-
-/-- The smooth dual of a nonzero smooth representation on a projective module is nonzero if some
+/-- The smooth dual of a smooth representation on a projective module separates points if some
 compact open subgroup has invertible pro-order. -/
-theorem nontrivial_smoothDual [Module.Projective A V] [Nontrivial V] {U₀ : OpenSubgroup G}
+theorem smoothDualEval_injective [Module.Projective A V] {U₀ : OpenSubgroup G}
     (hU₀ : IsCompact (U₀ : Set G)) (hA : TauCeti.HasUnitProOrder A U₀) :
-    Nontrivial ρ.dual.smoothVectors.toSubmodule := by
-  obtain ⟨v, hv⟩ := exists_ne (0 : V)
-  obtain ⟨l, hl⟩ := ρ.exists_smoothDual_apply_ne_zero hU₀ hA hv
-  exact ⟨l, 0, by rintro rfl; simp at hl⟩
-
-/-- The smooth dual of a smooth representation on a projective module separates points if
-compact open subgroups of invertible pro-order form a neighbourhood basis of the identity. -/
-theorem smoothDualEval_injective [Module.Projective A V] (hG : TauCeti.HasCofinalUnitProOrder A G) :
     Function.Injective ρ.smoothDualEval := by
-  obtain ⟨U₀, hU₀, hA, -⟩ := hG.exists_le ⊤
   refine (injective_iff_map_eq_zero _).2 fun v hv ↦ by_contra fun h ↦ ?_
   obtain ⟨l, hl⟩ := ρ.exists_smoothDual_apply_ne_zero hU₀ hA h
   exact hl (by simpa using LinearMap.congr_fun (congrArg Subtype.val hv) l)
@@ -273,8 +249,9 @@ theorem isAdmissible_smoothDual_iff [Module.Projective A V]
     IsAdmissible (V := ρ.dual.smoothVectors.toSubmodule) ρ.smoothDual ↔ IsAdmissible ρ := by
   refine ⟨fun _ ↦ ?_, fun _ ↦ .smoothDual hG⟩
   have := IsAdmissible.smoothDual (V := ρ.dual.smoothVectors.toSubmodule) (ρ := ρ.smoothDual) hG
+  obtain ⟨U₀, hU₀, hA, -⟩ := hG.exists_le ⊤
   exact .of_injective (W := ρ.smoothDual.dual.smoothVectors.toSubmodule)
-    (σ := ρ.smoothDual.smoothDual) ρ.smoothDualEval (ρ.smoothDualEval_injective hG)
+    (σ := ρ.smoothDual.smoothDual) ρ.smoothDualEval (ρ.smoothDualEval_injective hU₀ hA)
 
 end Admissible
 

@@ -27,8 +27,9 @@ normalized indicator of `K`.
 
 ## Main results
 
-* `TauCeti.HaarMeasureWithValues.exists_mul_normalizedIndicator_eq_integratedActionHom_eq`: an
-  endomorphism that factors through the averaging projector of `K` is the action of a test function.
+* `TauCeti.HaarMeasureWithValues.exists_mul_normalizedIndicator_eq_self_and_integratedActionHom_eq`:
+  an endomorphism that factors through the averaging projector of `K` is the action of a test
+  function.
 * `TauCeti.HaarMeasureWithValues.exists_biInvariant_forall_integratedAction_eq`: the
   `K`-bi-invariant test functions act on `V^K` by all of `End(V^K)`.
 
@@ -54,7 +55,7 @@ variable {k G V : Type*} [Field k] [Group G] [TopologicalSpace G] [IsTopological
 `ρ` be smooth and irreducible with scalar endomorphisms only, and let `K` be a compact open subgroup
 of nonzero volume with `V^K` finite-dimensional. An endomorphism `T` with `T ∘ ρ(u) = T` for all
 `u ∈ K` is the action of a test function invariant under right translation by `K`. -/
-theorem exists_mul_normalizedIndicator_eq_integratedActionHom_eq
+theorem exists_mul_normalizedIndicator_eq_self_and_integratedActionHom_eq
     (hEnd : Function.Surjective (algebraMap k (IntertwiningMap ρ ρ)))
     {K : OpenSubgroup G} {hK : IsCompact (K : Set G)} (h : IsUnit (μ (K.toCompactOpens hK)))
     [Module.Finite k (invariants (ρ.comp (K : Subgroup G).subtype))]
@@ -117,7 +118,7 @@ theorem exists_biInvariant_forall_integratedAction_eq
   have hee : e * e = e := HeckeAlgebra.isIdempotentElem_normalizedIndicator h
   have hp := isProj_smoothAverage (ρ.comp (K : Subgroup G).subtype) hKu
   -- Extend `T` to `V` by composing with the averaging projector.
-  obtain ⟨f, hfe, hf⟩ := exists_mul_normalizedIndicator_eq_integratedActionHom_eq hEnd h
+  obtain ⟨f, hfe, hf⟩ := exists_mul_normalizedIndicator_eq_self_and_integratedActionHom_eq hEnd h
     (T := Submodule.subtype _ ∘ₗ T ∘ₗ hp.codRestrict) fun g hg ↦ LinearMap.ext fun v ↦
       congrArg (fun w ↦ (T w : V)) <| Subtype.ext <| by
         rw [hp.codRestrict_apply, hp.codRestrict_apply]

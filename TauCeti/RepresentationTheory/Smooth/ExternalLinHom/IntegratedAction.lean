@@ -28,8 +28,8 @@ under `(b, a) • T = ρ(a) ∘ T ∘ ρ(b⁻¹)` (`Representation.externalLinHo
 
 Surjectivity reduces to a fixed level: a smooth endomorphism `T` satisfies `T ∘ ρ(u) = T` for `u` in
 a compact open subgroup `K` with `μ(K) ≠ 0`, and such endomorphisms come from test functions by
-`TauCeti.HaarMeasureWithValues.exists_mul_normalizedIndicator_eq_integratedActionHom_eq`. Right
-invariance of `μ` is not needed for this.
+`TauCeti.HaarMeasureWithValues.exists_mul_normalizedIndicator_eq_self_and_integratedActionHom_eq`.
+Right invariance of `μ` is not needed for this.
 
 ## Main definitions
 
@@ -125,7 +125,7 @@ theorem range_integratedAction (hEnd : Function.Surjective (algebraMap k (Intert
   · obtain ⟨⟨K₀, hK₀⟩, -⟩ := mem_smoothVectors_externalLinHom_iff.1 hT
     obtain ⟨K, hKc, hK, hμK⟩ := exists_openSubgroup_apply_ne_zero hμ K₀
     have := IsAdmissible.finite_invariants (ρ := ρ) K hKc
-    obtain ⟨f, -, hf⟩ := exists_mul_normalizedIndicator_eq_integratedActionHom_eq hEnd
+    obtain ⟨f, -, hf⟩ := exists_mul_normalizedIndicator_eq_self_and_integratedActionHom_eq hEnd
       hμK.isUnit (T := T) fun g hg ↦ hK₀ g (hK hg)
     exact ⟨f.toCompactlySupported, LinearMap.ext fun v ↦ by rw [← integratedActionHom_apply, hf]⟩
 

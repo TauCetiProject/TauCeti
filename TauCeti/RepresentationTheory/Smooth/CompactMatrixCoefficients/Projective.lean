@@ -25,11 +25,11 @@ fixed by `K`, the subgroup `K` is compact, and the matrix coefficients of `l` gi
 map from `ρ` to the permutation representation on `G ⧸ K`
 (`Representation.cosetMatrixCoefficient`).
 
-Suppose moreover that the compact open subgroups of `G` form a neighbourhood basis of `1`. Then
-such `K` and `l` exist if `ρ` is irreducible, and the map has a left inverse `[g K] ↦ ρ(g) v` for a
-suitable vector `v` fixed by `K`. So `ρ` is a direct summand of the permutation representation on
-`G ⧸ K`, which is projective. The smooth dual of `ρ` is again irreducible and compact, and therefore
-`ρ` is injective as well.
+Suppose moreover that `G` has a compact open subgroup. Then such `K` and `l` exist, and the map has
+a left inverse `[g K] ↦ ρ(g) v` for a suitable vector `v` fixed by `K`. So `ρ` is a direct summand
+of the permutation representation on `G ⧸ K`, which is projective. If the compact open subgroups of
+`G` form a neighbourhood basis of `1`, the smooth dual of `ρ` is again irreducible and compact, and
+therefore `ρ` is injective as well.
 
 ## Main results
 
@@ -37,8 +37,8 @@ suitable vector `v` fixed by `K`. So `ρ` is a direct summand of the permutation
   representation over a star-ordered field, this map has a left inverse.
 * `TauCeti.SmoothRep.projective_of_hasCompactMatrixCoefficients` and
   `TauCeti.SmoothRep.injective_of_hasCompactMatrixCoefficients`: an irreducible compact
-  representation over a star-ordered field is projective and injective among the smooth
-  representations, if the compact open subgroups form a neighbourhood basis of `1`.
+  representation over a star-ordered field is projective among the smooth representations if `G` has
+  a compact open subgroup, and injective if these subgroups form a neighbourhood basis of `1`.
 
 ## References
 
@@ -117,23 +117,26 @@ variable {𝕜 : Type u} [Field 𝕜] [StarRing 𝕜] [PartialOrder 𝕜] [StarO
   {G : Type v} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
 
 /-- **An irreducible compact representation over a star-ordered field**, for instance over `ℚ`, `ℝ`
-or `ℂ`, **is projective** in the category of smooth representations, if the
-compact open subgroups of `G` form a neighbourhood basis of `1`. -/
-theorem projective_of_hasCompactMatrixCoefficients (hG : HasCofinalUnitProOrder 𝕜 G)
-    (W : SmoothRep.{max u v} 𝕜 G) [HasCompactMatrixCoefficients W.obj.ρ]
-    [W.obj.ρ.IsIrreducible] : CategoryTheory.Projective W := by
-  obtain ⟨U₀, hU₀, hA, -⟩ := hG.exists_le ⊤
-  have := HasCompactMatrixCoefficients.isAdmissible (ρ := W.obj.ρ) hU₀ hA
-  -- The smooth dual is irreducible, so it contains a nonzero linear form.
-  have := (IsIrreducible.smoothDual (ρ := W.obj.ρ) ‹_› hG).nontrivial
+or `ℂ`, **is projective** in the category of smooth representations, if `G` has a compact open
+subgroup. -/
+theorem projective_of_hasCompactMatrixCoefficients {U₀ : OpenSubgroup G}
+    (hU₀ : IsCompact (U₀ : Set G)) (W : SmoothRep.{max u v} 𝕜 G)
+    [HasCompactMatrixCoefficients W.obj.ρ] [W.obj.ρ.IsIrreducible] :
+    CategoryTheory.Projective W := by
+  have : CharZero 𝕜 := AddMonoidWithOne.toCharZero
+  have hA (K : OpenSubgroup G) [CompactSpace K] : HasUnitProOrder 𝕜 K :=
+    have : SeparatelyContinuousMul K := (K : Subgroup G).toSubmonoid.separatelyContinuousMul
+    hasUnitProOrder_of_algebra 𝕜
+  have : CompactSpace U₀ := isCompact_iff_compactSpace.1 hU₀
+  have := IsIrreducible.nontrivial (ρ := W.obj.ρ) ‹_›
+  have := W.obj.ρ.nontrivial_smoothDual hU₀ (hA U₀)
   obtain ⟨⟨l, hls⟩, hl0⟩ := exists_ne (0 : W.obj.ρ.dual.smoothVectors.toSubmodule)
-  obtain ⟨U, hU⟩ := mem_smoothVectors_iff_exists_openSubgroup.1 hls
-  obtain ⟨K, hK, hKu, hKU⟩ := hG.exists_le U
-  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
-  have hKl : (K : Subgroup G) ≤ W.obj.ρ.dual.stabilizer l := fun _ hx ↦ hU (hKU hx)
-  obtain ⟨v, hv, h⟩ := exists_cosetLift_comp_cosetMatrixCoefficient_eq_id K
-    hKl fun h ↦ hl0 (Subtype.ext h)
-  have := projective_ofMulAction_quotient (A := 𝕜) K hKu
+  obtain ⟨K, hKl⟩ := mem_smoothVectors_iff_exists_openSubgroup.1 hls
+  have hl0' : l ≠ 0 := fun h ↦ hl0 (Subtype.ext h)
+  have : CompactSpace K := isCompact_iff_compactSpace.1
+    (HasCompactMatrixCoefficients.isCompact_of_le_stabilizer_dual hKl hl0')
+  obtain ⟨v, hv, h⟩ := exists_cosetLift_comp_cosetMatrixCoefficient_eq_id K hKl hl0'
+  have := projective_ofMulAction_quotient (A := 𝕜) K (hA K)
   let r : Retract W (SmoothRep.of (ofMulAction 𝕜 G (G ⧸ (K : Subgroup G)))) :=
     { i := ObjectProperty.homMk (Rep.ofHom (W.obj.ρ.cosetMatrixCoefficient K l hKl))
       r := ObjectProperty.homMk (Rep.ofHom (W.obj.ρ.cosetLift K v hv))
@@ -150,7 +153,7 @@ private theorem projective_smoothDualObj (hG : HasCofinalUnitProOrder 𝕜 G)
     HasCompactMatrixCoefficients.smoothDual (ρ := W.obj.ρ) hG
   have : (smoothDualObj.{v} W).obj.ρ.IsIrreducible :=
     IsIrreducible.smoothDual (ρ := W.obj.ρ) ‹_› hG
-  exact projective_of_hasCompactMatrixCoefficients hG (smoothDualObj.{v} W)
+  exact projective_of_hasCompactMatrixCoefficients hU₀ (smoothDualObj.{v} W)
 
 /-- **An irreducible compact representation over a star-ordered field**, for instance over `ℚ`, `ℝ`
 or `ℂ`, **is injective** in the category of smooth representations, if the
