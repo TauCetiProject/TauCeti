@@ -44,7 +44,7 @@ same reduction differ by a principal unit whose `n`-th power is `1`.
 
 ## Main results
 
-* `ZMod.card_ker_unitsMap_prime_pow`: for `p ≠ 0`, the kernel of `(ZMod (p ^ (k + 1)))ˣ → (ZMod p)ˣ`
+* `ZMod.card_ker_unitsMap_pow_succ`: for `p ≠ 0`, the kernel of `(ZMod (p ^ (k + 1)))ˣ → (ZMod p)ˣ`
   has `p ^ k` elements.
 * `ZMod.pow_eq_one_of_unitsMap_eq_one`: for every natural number `l`, a unit of
   `ZMod (l ^ (a + 1))` congruent to one modulo `l` has `l ^ a`-th power `1`.
@@ -76,7 +76,7 @@ namespace ZMod
 
 /-- For `p ≠ 0`, the units of `ZMod (p ^ (k + 1))` congruent to one modulo `p` form a subgroup
 with `p ^ k` elements. -/
-theorem card_ker_unitsMap_prime_pow {p : ℕ} (hp : p ≠ 0) (k : ℕ) (h : p ∣ p ^ (k + 1)) :
+theorem card_ker_unitsMap_pow_succ {p : ℕ} (hp : p ≠ 0) (k : ℕ) (h : p ∣ p ^ (k + 1)) :
     Nat.card (unitsMap h).ker = p ^ k := by
   have : NeZero (p ^ (k + 1)) := ⟨pow_ne_zero _ hp⟩
   have hdiv : p ^ (k + 1) / p = p ^ k := by
@@ -105,7 +105,7 @@ theorem existsUnique_pow_eq_of_unitsMap_eq_one {p k n : ℕ} (hp : p ≠ 0) (hn 
     {h : p ∣ p ^ (k + 1)} {u : (ZMod (p ^ (k + 1)))ˣ} (hu : unitsMap h u = 1) :
     ∃! v : (ZMod (p ^ (k + 1)))ˣ, unitsMap h v = 1 ∧ v ^ n = u := by
   have hcop : (Nat.card (unitsMap h).ker).Coprime n := by
-    rw [card_ker_unitsMap_prime_pow hp k h]
+    rw [card_ker_unitsMap_pow_succ hp k h]
     exact (hn.pow_right k).symm
   -- The `n`-th power map is a bijection of the kernel, whose order `p ^ k` is coprime to `n`.
   obtain ⟨⟨v, hv⟩, hvu, huniq⟩ := (Nat.Coprime.pow_left_bijective hcop).existsUnique ⟨u, hu⟩
@@ -120,12 +120,12 @@ theorem isSquare_of_unitsMap_eq_one {p k : ℕ} (hp : Odd p)
     existsUnique_pow_eq_of_unitsMap_eq_one hp.pos.ne' (Nat.coprime_two_left.2 hp) hu
   exact ⟨v, by rw [← hv, sq]⟩
 
-/-- **Units that are `1` modulo `N / p` are squares, for odd `p` with `p ^ 2 ∣ N`.**
-Such a unit `u` has `u ^ p = 1`: `N / p` divides `u - 1`, and `p`, which divides `N / p`, divides
-`1 + u + ⋯ + u ^ (p - 1)`. An element of odd order is a square
-(`TauCeti.isSquare_of_odd_orderOf`). -/
+/-- **Units that are `1` modulo `N / p` are squares.** For odd `p` with `p ^ 2 ∣ N`, every unit
+modulo `N` whose reduction modulo `N / p` is `1` is a square of a unit. -/
 theorem isSquare_of_unitsMap_div_eq_one {N p : ℕ} (hp : Odd p) (hN : p ^ 2 ∣ N) {h : N / p ∣ N}
     {u : (ZMod N)ˣ} (hu : unitsMap h u = 1) : IsSquare u := by
+  -- `u ^ p = 1`, because `N / p` divides `u - 1` and `p`, which divides `N / p`, divides
+  -- `1 + u + ⋯ + u ^ (p - 1)`. So `u` has odd order, hence is a square.
   have hpN : p ∣ N := (dvd_pow_self p two_ne_zero).trans hN
   have hpNp : p ∣ N / p := (Nat.dvd_div_iff_mul_dvd hpN).mpr (by rwa [← sq])
   have hmul : p * (N / p) = N := Nat.mul_div_cancel' hpN
