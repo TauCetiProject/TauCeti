@@ -1,0 +1,89 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.InformationTheory.KullbackLeibler.Basic
+public import Mathlib.Probability.Distributions.Gaussian.Real
+public import Mathlib.Probability.ProductMeasure
+public import TauCeti.InformationTheory.RenyiDivergence.Basic
+import TauCeti.InformationTheory.KullbackLeibler.Gaussian
+import TauCeti.InformationTheory.KullbackLeibler.InfinitePi
+import TauCeti.InformationTheory.RenyiDivergence.Gaussian
+import TauCeti.InformationTheory.RenyiDivergence.InfinitePi
+import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
+
+/-!
+# Worked example: divergences of infinite products of unit Gaussian laws
+
+These examples check `TauCeti.renyiDiv_infinitePi` and `TauCeti.klDiv_infinitePi` on the infinite
+products `⊗ᵢ N(0, 1)` and `⊗ᵢ N(cᵢ, 1)`, for an arbitrary index type.
+
+* Their Rényi divergence of order `α > 0`, `α ≠ 1`, is `∑ᵢ (α / 2) cᵢ²`, and their relative entropy
+  is the value `∑ᵢ cᵢ² / 2` of this formula at `α = 1`.
+* The Rényi divergence of each order `α > 0`, `α ≠ 1`, is finite exactly when `∑ᵢ cᵢ² < ∞`, and so
+  is the relative entropy.
+* The products are mutually singular exactly when `∑ᵢ cᵢ² = ∞`, as in Kakutani's dichotomy. This is
+  read off from the order `1 / 2`, since at orders `0 < α < 1` the divergence is infinite exactly
+  for mutually singular measures.
+-/
+
+public section
+
+open InformationTheory MeasureTheory ProbabilityTheory TauCeti
+open scoped ENNReal
+
+namespace TauCeti.GaussianInfiniteProductExamples
+
+variable {ι : Type*} (c : ι → ℝ)
+
+/-- The Rényi divergence from `⊗ᵢ N(0, 1)` to `⊗ᵢ N(cᵢ, 1)` is `∑ᵢ (α / 2) cᵢ²`. -/
+theorem renyiDiv_infinitePi_gaussianReal_one {α : ℝ} (hα : 0 < α) (hα1 : α ≠ 1) :
+    renyiDiv α (Measure.infinitePi fun _ : ι ↦ gaussianReal 0 1)
+        (Measure.infinitePi fun i ↦ gaussianReal (c i) 1) =
+      ∑' i, ENNReal.ofReal (α / 2 * c i ^ 2) := by
+  rw [renyiDiv_infinitePi _ _ hα]
+  refine tsum_congr fun i ↦ ?_
+  rw [renyiDiv_gaussianReal hα1 _ _ one_ne_zero]
+  congr 1
+  simp
+  ring
+
+/-- The relative entropy of `⊗ᵢ N(0, 1)` with respect to `⊗ᵢ N(cᵢ, 1)` is `∑ᵢ cᵢ² / 2`. -/
+theorem klDiv_infinitePi_gaussianReal_one :
+    klDiv (Measure.infinitePi fun _ : ι ↦ gaussianReal 0 1)
+        (Measure.infinitePi fun i ↦ gaussianReal (c i) 1) =
+      ∑' i, ENNReal.ofReal (1 / 2 * c i ^ 2) := by
+  rw [klDiv_infinitePi]
+  refine tsum_congr fun i ↦ ?_
+  rw [Real.klDiv_gaussianReal _ _ one_ne_zero]
+  congr 1
+  simp
+  ring
+
+/-- The Rényi divergence of order `α` of the two products is finite exactly when `∑ᵢ cᵢ²`
+converges. -/
+theorem renyiDiv_infinitePi_gaussianReal_one_ne_top_iff {α : ℝ} (hα : 0 < α) (hα1 : α ≠ 1) :
+    renyiDiv α (Measure.infinitePi fun _ : ι ↦ gaussianReal 0 1)
+        (Measure.infinitePi fun i ↦ gaussianReal (c i) 1) ≠ ∞ ↔ Summable fun i ↦ c i ^ 2 := by
+  rw [renyiDiv_infinitePi_gaussianReal_one c hα hα1,
+    ENNReal.tsum_ofReal_ne_top_iff fun i ↦ by positivity, summable_mul_left_iff (half_pos hα).ne']
+
+/-- The relative entropy of the two products is finite exactly when `∑ᵢ cᵢ²` converges. -/
+theorem klDiv_infinitePi_gaussianReal_one_ne_top_iff :
+    klDiv (Measure.infinitePi fun _ : ι ↦ gaussianReal 0 1)
+        (Measure.infinitePi fun i ↦ gaussianReal (c i) 1) ≠ ∞ ↔ Summable fun i ↦ c i ^ 2 := by
+  rw [klDiv_infinitePi_gaussianReal_one, ENNReal.tsum_ofReal_ne_top_iff fun i ↦ by positivity,
+    summable_mul_left_iff one_half_pos.ne']
+
+/-- The two products are mutually singular exactly when `∑ᵢ cᵢ²` diverges, in agreement with
+Kakutani's dichotomy. -/
+theorem mutuallySingular_infinitePi_gaussianReal_one_iff :
+    (Measure.infinitePi fun _ : ι ↦ gaussianReal 0 1) ⟂ₘ
+      (Measure.infinitePi fun i ↦ gaussianReal (c i) 1) ↔ ¬ Summable fun i ↦ c i ^ 2 := by
+  rw [← renyiDiv_eq_top_iff_mutuallySingular one_half_pos one_half_lt_one,
+    ← renyiDiv_infinitePi_gaussianReal_one_ne_top_iff c one_half_pos one_half_lt_one.ne, not_not]
+
+end TauCeti.GaussianInfiniteProductExamples

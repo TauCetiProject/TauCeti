@@ -40,6 +40,9 @@ functions along a conditioning event is pasted from their conditional expectatio
 (`MeasureTheory.condExp_piecewise`), and restricting an integrable function to a conditioning event
 restricts the integral of the norm of its conditional expectation to this event
 (`TauCeti.integral_norm_condExp_indicator`).
+The conditional expectations of the restrictions of a function to two conditioning events, on each
+of which it is integrable, agree on their intersection
+(`MeasureTheory.indicator_condExp_indicator_ae_eq`).
 
 ## Provenance
 
@@ -132,6 +135,20 @@ theorem _root_.MeasureTheory.condExp_piecewise
   simp only [← Set.indicator_add_compl_eq_piecewise]
   exact (condExp_add (hf.indicator (hm _ hS)) (hg.indicator (hm _ hS.compl)) m).trans
     ((condExp_indicator hf hS).add (condExp_indicator hg hS.compl))
+
+omit [IsFiniteMeasure μ] in
+/-- The conditional expectations of the restrictions of `f` to two `m`-measurable sets, on each of
+which `f` is integrable, agree almost everywhere on the intersection of the sets. -/
+theorem _root_.MeasureTheory.indicator_condExp_indicator_ae_eq
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {f : Ω → E} {s t : Set Ω} (hs : MeasurableSet[m] s) (ht : MeasurableSet[m] t)
+    (hfs : IntegrableOn f s μ) (hft : IntegrableOn f t μ) :
+    s.indicator (μ[t.indicator f | m]) =ᵐ[μ] t.indicator (μ[s.indicator f | m]) := by
+  by_cases hm : m ≤ mΩ
+  swap; · simp [condExp_of_not_le hm]
+  refine (condExp_indicator (hft.integrable_indicator (hm _ ht)) hs).symm.trans ?_
+  rw [indicator_indicator, inter_comm, ← indicator_indicator]
+  exact condExp_indicator (hfs.integrable_indicator (hm _ hs)) ht
 
 omit [IsFiniteMeasure μ] in
 /-- The `L¹` norm of the conditional expectation of the restriction of `f` to an `m`-measurable

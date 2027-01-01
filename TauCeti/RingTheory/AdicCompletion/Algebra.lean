@@ -15,6 +15,7 @@ public import TauCeti.RingTheory.Ideal.Extended
 public import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.AdicCompletion.RingHom
 import TauCeti.RingTheory.Coprime.Lemmas
+import TauCeti.RingTheory.Ideal.Quotient.Coprime
 import TauCeti.RingTheory.Ideal.Quotient.QuotientMap
 import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 import Mathlib.RingTheory.AdicCompletion.LocalRing
@@ -39,6 +40,8 @@ exponential characteristic of `R`.
 ## Main results
 
 * `AdicCompletion.ker_evalₐ_eq_map_pow`: the kernel of `R̂ → R ⧸ I ^ n` is `I ^ n R̂`.
+* `AdicCompletion.evalₐ_eq_mk_iff`: an element of `R̂` reduces to the class of `a` modulo `I ^ n` if
+  and only if it is congruent to `a` modulo `I ^ n R̂`.
 * `AdicCompletion.ker_toQuotient`: the kernel of `toQuotient` for any ideal containing a
   power of the finitely generated completion ideal.
 * `AdicCompletion.quotientMapPowAlgEquiv`: the isomorphism of `R`-algebras
@@ -46,7 +49,9 @@ exponential characteristic of `R`.
 * `AdicCompletion.quotientPowSMulTopEquiv`: for an `R`-algebra `S`, the completion `Ŝ` of `S` for
   `I S` satisfies `Ŝ ⧸ I ^ n Ŝ ≃ S ⧸ I ^ n S` as `R`-modules.
 * `AdicCompletion.algebraMap_mem_map_iff`: for an ideal `K` containing a power of `I`, the image of
-  `x ∈ R` lies in `K R̂` if and only if `x ∈ K`.
+  `x ∈ R` lies in `K R̂` if and only if `x ∈ K`. So `K` is contracted from `R̂`
+  (`AdicCompletion.comap_map_algebraMap`), and inclusions into `K` can be checked in `R̂`
+  (`AdicCompletion.map_algebraMap_le_map_algebraMap_iff`).
 * `AdicCompletion.algebraMap_mem_map_pow_iff`: the image of `x ∈ R` lies in `I ^ n R̂` if and
   only if `x ∈ I ^ n`.
 * `AdicCompletion.exists_sub_algebraMap_mem_map_pow`: every element of `R̂` is congruent
@@ -56,7 +61,9 @@ exponential characteristic of `R`.
   `AdicCompletion.isAdicComplete_span_natCast` is the case of a natural number.
 * `AdicCompletion.algebraMap_pow_dvd_algebraMap_iff`: in this completion, the image of `x ∈ R` is
   divisible by the `k`-th power of the image of `t` if and only if `t ^ k` divides `x`.
-  `AdicCompletion.natCast_pow_dvd_algebraMap_iff` is the case of a natural number.
+  `AdicCompletion.natCast_pow_dvd_algebraMap_iff` is the case of a natural number, and
+  `AlgEquiv.algebraMap_pow_dvd_symm_algebraMap_iff` the version for a ring whose completion is
+  identified with that of `R`.
 * `AdicCompletion.natCast_dvd_iff_forall_prime_dvd_algebraMap`: divisibility by a nonzero natural
   number can be tested in the `p`-adic completions of `R`, for all primes `p`.
 * `AdicCompletion.of_smul`: the canonical map `N → N̂` from an `R̂`-module to its `I`-adic
@@ -84,6 +91,9 @@ exponential characteristic of `R`.
   extended ideals `I · AdicCompletion I S` and `I' · AdicCompletion I' S'`.
 * `AdicCompletion.expChar`: the `I`-adic completion of an `I`-adically Hausdorff ring has the
   exponential characteristic of the ring.
+* `AdicCompletion.isLocalHom_evalOneₐ`, `AdicCompletion.isUnit_algebraMap_iff`: for any ideal `I`,
+  units of `R̂` are detected modulo `I`. For a principal ideal `(a)`, the image of `x ∈ R` is a unit
+  exactly when `(a, x) = R` (`AdicCompletion.isUnit_algebraMap_span_singleton_iff`).
 * `AdicCompletion.isLocalHom_algebraMap_of_le_jacobson`: the canonical map `R → R̂` is a local
   homomorphism whenever `I ≤ Ring.jacobson R`.
 * `AdicCompletion.algebraMap_surjective_iff`, `AdicCompletion.algebraMap_surjective`: the
@@ -112,6 +122,14 @@ theorem ker_evalₐ_eq_map_pow (fg : I.FG) (n : ℕ) :
     -- The factor map is the quotient equivalence from which `evalₐ` is built.
     exact map_eq_zero_iff _ (Ideal.quotientEquivAlgOfEq R eq).injective
   · simp [← pow_smul_top_eq_ker_eval fg, Ideal.smul_top_eq_map]
+
+/-- For a finitely generated ideal `I`, an element of the `I`-adic completion reduces to the class
+of `a` modulo `I ^ n` precisely when their difference lies in the extension of `I ^ n`. -/
+theorem evalₐ_eq_mk_iff (fg : I.FG) {n : ℕ} {x : AdicCompletion I R} {a : R} :
+    evalₐ I n x = Ideal.Quotient.mk _ a ↔
+      x - algebraMap R _ a ∈ (I ^ n).map (algebraMap R (AdicCompletion I R)) := by
+  rw [← ker_evalₐ_eq_map_pow fg, RingHom.sub_mem_ker_iff, RingHom.coe_coe, AlgHom.commutes,
+    Ideal.Quotient.algebraMap_eq]
 
 /-- For finitely generated `I` and any ideal `K` containing a power of `I`, the kernel of
 the projection `AdicCompletion I R →+* R ⧸ K` is the extension of `K` to the completion. -/
@@ -166,6 +184,19 @@ theorem algebraMap_mem_map_iff {K : Ideal R} (hK : ∃ n : ℕ, I ^ n ≤ K) {x 
     Ideal.map_le_iff_le_comap.mpr fun y hy ↦ by
       rwa [Ideal.mem_comap, RingHom.mem_ker, toQuotient_algebraMap, Ideal.Quotient.eq_zero_iff_mem]
   simpa only [RingHom.mem_ker, toQuotient_algebraMap, Ideal.Quotient.eq_zero_iff_mem] using hker h
+
+/-- An ideal containing a power of `I` is contracted from its extension to the `I`-adic
+completion. -/
+theorem comap_map_algebraMap {K : Ideal R} (hK : ∃ n : ℕ, I ^ n ≤ K) :
+    (K.map (algebraMap R (AdicCompletion I R))).comap (algebraMap R (AdicCompletion I R)) = K :=
+  Ideal.ext fun _ ↦ algebraMap_mem_map_iff hK
+
+/-- Inclusions into an ideal containing a power of `I` can be checked in the `I`-adic
+completion. -/
+theorem map_algebraMap_le_map_algebraMap_iff {K L : Ideal R} (hL : ∃ n : ℕ, I ^ n ≤ L) :
+    K.map (algebraMap R (AdicCompletion I R)) ≤ L.map (algebraMap R (AdicCompletion I R)) ↔
+      K ≤ L := by
+  rw [Ideal.map_le_iff_le_comap, comap_map_algebraMap hL]
 
 /-- For a finitely generated ideal `I`, the adic completion modulo the extension of `I ^ n` is
 `R ⧸ I ^ n`: the isomorphism is induced by the projection `R̂ → R ⧸ I ^ n`. -/
@@ -294,6 +325,19 @@ theorem natCast_dvd_iff_forall_prime_dvd_algebraMap {n : ℕ} (hn : n ≠ 0) {x 
   intro p hp
   rw [← natCast_pow_dvd_algebraMap_iff]
   exact (TauCeti.natCast_pow_multiplicity_dvd p n).trans (h p (Nat.prime_of_mem_primeFactors hp))
+
+/-- Let `e` identify the completions of two `A`-algebras `L` and `B`, where that of `B` is taken for
+the ideal generated by `a ∈ A`. An element of `B` is divisible by `a ^ n` if and only if the
+corresponding element of the completion of `L` is. -/
+theorem _root_.AlgEquiv.algebraMap_pow_dvd_symm_algebraMap_iff {A L B : Type*}
+    [CommRing A] [CommRing L] [CommRing B] [Algebra A L] [Algebra A B] {J : Ideal L} {K : Ideal B}
+    (e : AdicCompletion J L ≃ₐ[A] AdicCompletion K B) {a : A}
+    (hK : K = Ideal.span {algebraMap A B a}) {n : ℕ} {y : B} :
+    algebraMap A (AdicCompletion J L) a ^ n ∣ e.symm (algebraMap B _ y) ↔
+      algebraMap A B a ^ n ∣ y := by
+  subst hK
+  rw [← map_dvd_iff e, map_pow, e.commutes, e.apply_symm_apply,
+    IsScalarTower.algebraMap_apply A B (AdicCompletion _ B), algebraMap_pow_dvd_algebraMap_iff]
 
 /-- For a finitely generated ideal `I` and a module `N` over the completion `R̂` (with compatible
 `R`-module structure), the canonical map `N → N̂` into the `I`-adic completion of `N` is
@@ -627,6 +671,36 @@ ring, since the ring embeds into it. -/
 instance expChar [IsHausdorff I R] (p : ℕ) [ExpChar R p] :
     ExpChar (AdicCompletion I R) p :=
   expChar_of_injective_algebraMap (of_injective I R) p
+
+/-- The projection `R̂ → R ⧸ I` from the completion of a commutative ring along any ideal `I` is a
+local homomorphism. -/
+instance isLocalHom_evalOneₐ (I : Ideal R) : IsLocalHom (evalOneₐ I) where
+  map_nonunit x hx := by
+    -- `x` is invertible modulo every `I ^ n`, and the inverses are compatible.
+    have hu (n : ℕ) : IsUnit (x.val n) := by
+      obtain ⟨r, hr⟩ := Ideal.Quotient.mk_surjective (evalₐ I (n + 1) x)
+      rw [evalOneₐ_eq_mk_of_evalₐ_one (evalₐ_eq_mk_of_le (Nat.le_add_left 1 n) hr.symm),
+        Ideal.Quotient.isUnit_mk_iff] at hx
+      rw [← eval_apply, ← factor_evalₐ_eq_eval I x (by simp),
+        evalₐ_eq_mk_of_le n.le_succ hr.symm]
+      exact (Ideal.Quotient.isUnit_mk_iff.mpr (Ideal.sup_pow_eq_top hx)).map _
+    refine IsUnit.of_mul_eq_one ⟨fun n ↦ Ring.inverse (x.val n), fun {m n} h ↦ ?_⟩
+      (ext fun n ↦ Ring.mul_inverse_cancel _ (hu n))
+    -- `transitionMapₐ` is `transitionMap` with its algebra structure, so they agree by definition.
+    have hₐ (y : R ⧸ (I ^ n • ⊤ : Ideal R)) : transitionMapₐ I h y = transitionMap I R h y := rfl
+    rw [← hₐ, (hu n).map_ringInverse (transitionMapₐ I h), hₐ, transitionMap_comp_eval_apply]
+
+/-- **Units of a completion are detected modulo the ideal**: an element of `R` becomes a unit in the
+`I`-adic completion exactly when it is a unit modulo `I`. -/
+theorem isUnit_algebraMap_iff {x : R} :
+    IsUnit (algebraMap R (AdicCompletion I R) x) ↔ IsUnit (Ideal.Quotient.mk I x) := by
+  rw [← isUnit_map_iff (evalOneₐ I), AlgHom.commutes, Ideal.Quotient.algebraMap_eq]
+
+/-- An element `x` of `R` becomes a unit in the completion along a principal ideal `(a)` exactly
+when `a` and `x` generate the unit ideal of `R`. -/
+theorem isUnit_algebraMap_span_singleton_iff {a x : R} :
+    IsUnit (algebraMap R (AdicCompletion (Ideal.span {a}) R) x) ↔ Ideal.span {a, x} = ⊤ := by
+  rw [isUnit_algebraMap_iff, Ideal.Quotient.isUnit_mk_iff, Ideal.span_insert, sup_comm]
 
 /-- If `I ≤ Ring.jacobson R`, then the canonical map `R →+* AdicCompletion I R` is a local
 homomorphism. -/

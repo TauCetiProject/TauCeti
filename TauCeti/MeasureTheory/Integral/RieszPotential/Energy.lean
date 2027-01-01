@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import TauCeti.MeasureTheory.Integral.RieszPotential.Basic
 public import TauCeti.MeasureTheory.Measure.RieszCapacity
 
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
@@ -25,9 +25,15 @@ Taking `μ = ν` recovers the existing Riesz `s`-energy `TauCeti.energy s μ` wi
 ## Main declarations
 
 * `TauCeti.rieszMutualEnergy`: the mutual energy of two measures.
+* `TauCeti.rieszMutualEnergy_eq_lintegral_rieszPotential`: the mutual energy as the integral of a
+  potential.
 * `TauCeti.rieszMutualEnergy_comm`: mutual energy is symmetric for s-finite measures on a
   second-countable space with a Borel-compatible σ-algebra (`OpensMeasurableSpace`).
 * `TauCeti.rieszMutualEnergy_self`: the self-interaction is the corresponding Riesz energy.
+* `TauCeti.rieszEnergyDiff`: the energy of the difference `μ₁ - μ₂` of two measures, as a real
+  number.
+* `TauCeti.rieszEnergyDiff_add_right_cancel`: that energy is unchanged when a common measure is
+  added to both arguments.
 
 ## References
 
@@ -57,6 +63,11 @@ noncomputable def rieszMutualEnergy (α : ℝ) (μ ν : Measure E) : ℝ≥0∞ 
 theorem rieszMutualEnergy_def (α : ℝ) (μ ν : Measure E) :
     rieszMutualEnergy α μ ν =
       ∫⁻ x, ∫⁻ y, ‖x - y‖ₑ ^ (α - (finrank ℝ E : ℝ)) ∂ν ∂μ := (rfl)
+
+/-- The mutual energy of `μ` and `ν` is the integral against `μ` of the Riesz potential of `ν`. -/
+theorem rieszMutualEnergy_eq_lintegral_rieszPotential (α : ℝ) (μ ν : Measure E) :
+    rieszMutualEnergy α μ ν = ∫⁻ x, rieszPotential ν α (fun _ : E ↦ (1 : ℝ)) x ∂μ := by
+  simp [rieszMutualEnergy_def, rieszPotential_def]
 
 /-- The zero measure has zero mutual energy with every measure. -/
 @[simp]
@@ -129,5 +140,71 @@ theorem rieszMutualEnergy_self (α : ℝ) (μ : Measure E) :
     rieszMutualEnergy α μ μ = energy ((finrank ℝ E : ℝ) - α) μ := by
   rw [rieszMutualEnergy_def, energy_def]
   simp only [eDist_eq_eNorm_sub, neg_sub]
+
+/-! ### The energy of a difference of two measures -/
+
+/-- The **Riesz energy of the signed measure `μ₁ - μ₂`**, expanded by bilinearity:
+`I_α(μ₁ - μ₂) = I_α(μ₁) - 2 I_α(μ₁, μ₂) + I_α(μ₂)`. It is a real number, and it is meant for
+measures whose mutual energies are finite: an infinite mutual energy contributes `0`. -/
+noncomputable def rieszEnergyDiff (α : ℝ) (μ₁ μ₂ : Measure E) : ℝ :=
+  (rieszMutualEnergy α μ₁ μ₁).toReal - 2 * (rieszMutualEnergy α μ₁ μ₂).toReal +
+    (rieszMutualEnergy α μ₂ μ₂).toReal
+
+/-- Unfold `rieszEnergyDiff` into mutual energies. -/
+theorem rieszEnergyDiff_def (α : ℝ) (μ₁ μ₂ : Measure E) :
+    rieszEnergyDiff α μ₁ μ₂ =
+      (rieszMutualEnergy α μ₁ μ₁).toReal - 2 * (rieszMutualEnergy α μ₁ μ₂).toReal +
+        (rieszMutualEnergy α μ₂ μ₂).toReal := (rfl)
+
+/-- The energy of `μ - μ` is zero. -/
+@[simp]
+theorem rieszEnergyDiff_self (α : ℝ) (μ : Measure E) : rieszEnergyDiff α μ μ = 0 := by
+  rw [rieszEnergyDiff_def]
+  ring
+
+/-- The energy of `μ - 0` is the energy of `μ`. -/
+@[simp]
+theorem rieszEnergyDiff_zero_right (α : ℝ) (μ : Measure E) :
+    rieszEnergyDiff α μ 0 = (energy ((finrank ℝ E : ℝ) - α) μ).toReal := by
+  simp [rieszEnergyDiff_def, rieszMutualEnergy_self]
+
+/-- The energy of `0 - μ` is the energy of `μ`. -/
+@[simp]
+theorem rieszEnergyDiff_zero_left (α : ℝ) (μ : Measure E) :
+    rieszEnergyDiff α 0 μ = (energy ((finrank ℝ E : ℝ) - α) μ).toReal := by
+  simp [rieszEnergyDiff_def, rieszMutualEnergy_self]
+
+/-- The energies of `μ₁ - μ₂` and `μ₂ - μ₁` agree, for s-finite measures on a second-countable
+space with a Borel-compatible σ-algebra (`OpensMeasurableSpace`). -/
+theorem rieszEnergyDiff_comm [OpensMeasurableSpace E] [SecondCountableTopology E]
+    (α : ℝ) (μ₁ μ₂ : Measure E) [SFinite μ₁] [SFinite μ₂] :
+    rieszEnergyDiff α μ₁ μ₂ = rieszEnergyDiff α μ₂ μ₁ := by
+  rw [rieszEnergyDiff_def, rieszEnergyDiff_def, rieszMutualEnergy_comm α μ₁ μ₂]
+  ring
+
+/-- Scaling both measures by `c` scales the energy of their difference by `c ^ 2`. For `c = ∞`
+both sides are `0`. -/
+@[simp]
+theorem rieszEnergyDiff_smul (α : ℝ) (μ₁ μ₂ : Measure E) (c : ℝ≥0∞) :
+    rieszEnergyDiff α (c • μ₁) (c • μ₂) = c.toReal ^ 2 * rieszEnergyDiff α μ₁ μ₂ := by
+  by_cases hc : c = ∞
+  · simp [rieszEnergyDiff_def, hc]
+  · simp only [rieszEnergyDiff_def, rieszMutualEnergy_smul_left,
+      rieszMutualEnergy_smul_right _ _ _ hc, ENNReal.toReal_mul]
+    ring
+
+/-- Adding a common measure `ν` to both arguments does not change the energy of their difference,
+when all the mutual energies of `μ₁`, `μ₂` and `ν` are finite: `rieszEnergyDiff α μ₁ μ₂` depends
+only on the signed measure `μ₁ - μ₂`. -/
+theorem rieszEnergyDiff_add_right_cancel [OpensMeasurableSpace E] [SecondCountableTopology E]
+    {α : ℝ} {μ₁ μ₂ ν : Measure E} [SFinite μ₁] [SFinite μ₂] [SFinite ν]
+    (h₁ : rieszMutualEnergy α μ₁ μ₁ ≠ ∞) (h₂ : rieszMutualEnergy α μ₂ μ₂ ≠ ∞)
+    (hν : rieszMutualEnergy α ν ν ≠ ∞) (h₁₂ : rieszMutualEnergy α μ₁ μ₂ ≠ ∞)
+    (h₁ν : rieszMutualEnergy α μ₁ ν ≠ ∞) (h₂ν : rieszMutualEnergy α μ₂ ν ≠ ∞) :
+    rieszEnergyDiff α (μ₁ + ν) (μ₂ + ν) = rieszEnergyDiff α μ₁ μ₂ := by
+  simp only [rieszEnergyDiff_def, rieszMutualEnergy_add_left, rieszMutualEnergy_add_right,
+    rieszMutualEnergy_comm α ν μ₁, rieszMutualEnergy_comm α ν μ₂]
+  repeat rw [ENNReal.toReal_add (by finiteness) (by finiteness)]
+  ring
 
 end TauCeti

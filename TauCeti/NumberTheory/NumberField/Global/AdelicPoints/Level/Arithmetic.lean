@@ -61,6 +61,13 @@ facts about compact open subgroups of `G(𝔸_{K,f})`.
   the diagonal. The stabilizer of the coset `x U` is `Γ_{x,U}`
   (`TauCeti.AdelicPoints.stabilizer_mk`), and the orbits are the double cosets
   `G(K)\G(𝔸_{K,f})/U` (`TauCeti.AdelicPoints.doubleCosetEquivOrbitRelQuotient`).
+  For a subgroup `Γ` of `G(K)` the orbits are the double cosets `Γ\G(𝔸_{K,f})/U`
+  (`TauCeti.AdelicPoints.doubleCosetSubgroupEquivOrbitRelQuotient`).
+* The rational points also act on `G(K_∞)` and on `G(K_∞) ⧸ K_∞`, for a subgroup `K_∞` of
+  `G(K_∞)`, by left multiplication through the diagonal
+  (`TauCeti.AdelicPoints.rational_smul_infinitePoints_def`,
+  `TauCeti.AdelicPoints.rational_smul_infinitePoints_mk`). This action commutes with right
+  multiplication by `G(K_∞)`.
 
 ## References
 
@@ -255,5 +262,77 @@ theorem doubleCosetEquivOrbitRelQuotient_symm_mk (x : FiniteAdelicPoints R K H) 
         (Quotient.mk'' (x : FiniteAdelicPoints R K H ⧸ U)) =
       DoubleCoset.mk (finiteDiagonal R K H).range U x :=
   doubleCosetRangeEquivOrbitRelQuotient_symm_mk _ (rational_smul_mk U) x
+
+/-- For a subgroup `Γ` of `G(K)`, the orbits of `Γ` on the level quotient `G(𝔸_{K,f}) ⧸ U` are the
+double cosets `Γ\G(𝔸_{K,f})/U`. -/
+noncomputable def doubleCosetSubgroupEquivOrbitRelQuotient (Γ : Subgroup (WithConv (H →ₐ[K] K))) :
+    DoubleCoset.Quotient
+        (((finiteDiagonal R K H).domRestrict Γ).range : Set (FiniteAdelicPoints R K H)) U ≃
+      MulAction.orbitRel.Quotient Γ (FiniteAdelicPoints R K H ⧸ U) :=
+  doubleCosetRangeEquivOrbitRelQuotient ((finiteDiagonal R K H).domRestrict Γ) fun γ x ↦ by
+    rw [Subgroup.smul_def, rational_smul_mk, MonoidHom.domRestrict_apply]
+
+/-- The double coset `Γ x U` corresponds to the `Γ`-orbit of the coset `x U`. (Not a simp lemma:
+`MonoidHom.coe_range` rewrites the range in the type of the double cosets on the left side.) -/
+theorem doubleCosetSubgroupEquivOrbitRelQuotient_mk (Γ : Subgroup (WithConv (H →ₐ[K] K)))
+    (x : FiniteAdelicPoints R K H) :
+    doubleCosetSubgroupEquivOrbitRelQuotient U Γ
+        (DoubleCoset.mk ((finiteDiagonal R K H).domRestrict Γ).range U x) =
+      Quotient.mk'' (x : FiniteAdelicPoints R K H ⧸ U) :=
+  doubleCosetRangeEquivOrbitRelQuotient_mk _ _ x
+
+/-- The `Γ`-orbit of the coset `x U` corresponds to the double coset `Γ x U`. (Not a simp lemma, for
+the same reason as `TauCeti.AdelicPoints.doubleCosetSubgroupEquivOrbitRelQuotient_mk`.) -/
+theorem doubleCosetSubgroupEquivOrbitRelQuotient_symm_mk (Γ : Subgroup (WithConv (H →ₐ[K] K)))
+    (x : FiniteAdelicPoints R K H) :
+    (doubleCosetSubgroupEquivOrbitRelQuotient U Γ).symm
+        (Quotient.mk'' (x : FiniteAdelicPoints R K H ⧸ U)) =
+      DoubleCoset.mk ((finiteDiagonal R K H).domRestrict Γ).range U x :=
+  doubleCosetRangeEquivOrbitRelQuotient_symm_mk _ _ x
+
+/-! ### The rational action on the infinite points -/
+
+section InfinitePoints
+
+variable {K H : Type*} [Field K] [Semiring H] [HopfAlgebra K H]
+
+/-- The rational points `G(K)` act on the infinite points `G(K_∞)` by left multiplication through
+the rational diagonal. -/
+noncomputable instance : MulAction (WithConv (H →ₐ[K] K)) (InfinitePoints K H) :=
+  MulAction.compHom _ (infiniteDiagonal K H)
+
+/-- A rational point acts on `G(K_∞)` by multiplication with its diagonal image. -/
+theorem rational_smul_infinitePoints_def (γ : WithConv (H →ₐ[K] K)) (g : InfinitePoints K H) :
+    γ • g = infiniteDiagonal K H γ * g :=
+  (rfl)
+
+/-- The action of the rational points descends to the coset space `G(K_∞) ⧸ K_∞`. -/
+instance (Kinf : Subgroup (InfinitePoints K H)) :
+    MulAction.QuotientAction (WithConv (H →ₐ[K] K)) Kinf :=
+  ⟨fun γ a a' h ↦ by simpa [rational_smul_infinitePoints_def, mul_assoc] using h⟩
+
+/-- On the coset space `G(K_∞) ⧸ K_∞` a rational point sends the coset `g K_∞` to `γ g K_∞`. -/
+theorem rational_smul_infinitePoints_mk (Kinf : Subgroup (InfinitePoints K H))
+    (γ : WithConv (H →ₐ[K] K)) (g : InfinitePoints K H) :
+    γ • (g : InfinitePoints K H ⧸ Kinf) =
+      ((infiniteDiagonal K H γ * g : InfinitePoints K H) : InfinitePoints K H ⧸ Kinf) := by
+  rw [MulAction.Quotient.smul_mk, rational_smul_infinitePoints_def]
+
+instance : ContinuousConstSMul (WithConv (H →ₐ[K] K)) (InfinitePoints K H) :=
+  ⟨fun γ ↦ by
+    simpa only [rational_smul_infinitePoints_def] using
+      continuous_const_mul (infiniteDiagonal K H γ)⟩
+
+instance (Kinf : Subgroup (InfinitePoints K H)) :
+    ContinuousConstSMul (WithConv (H →ₐ[K] K)) (InfinitePoints K H ⧸ Kinf) :=
+  ⟨fun γ ↦ (continuous_const_smul (infiniteDiagonal K H γ)).congr fun q ↦ by
+    induction q using QuotientGroup.induction_on with | H g =>
+    rw [rational_smul_infinitePoints_mk, MulAction.Quotient.smul_mk, smul_eq_mul]⟩
+
+/-- The left action of the rational points on `G(K_∞)` commutes with right multiplication. -/
+instance : SMulCommClass (InfinitePoints K H)ᵐᵒᵖ (WithConv (H →ₐ[K] K)) (InfinitePoints K H) :=
+  ⟨fun h γ g ↦ by simp [rational_smul_infinitePoints_def, mul_assoc]⟩
+
+end InfinitePoints
 
 end TauCeti.AdelicPoints

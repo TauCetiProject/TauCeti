@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Fredholm
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ZeroOneForm.Exponent
 public import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.MapChart.Exponential
 public import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.SobolevFiber
 import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Exponent
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.SmoothCokernel
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density
 import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.MapChart.Linearization
@@ -47,6 +49,10 @@ two sections agree.
   Fredholm.
 * `TauCeti.SobolevSection.surjective_fderiv_zeroOneCauchyRiemannExpChart_zero_iff`: it is onto
   exactly when `D_u` is onto on smooth sections.
+* `TauCeti.SobolevSection.zeroOneCauchyRiemannExpChart_ofExponentLEL`,
+  `TauCeti.SobolevSection.exists_ofExponentLEL_eq_of_fderiv_zeroOneCauchyRiemannExpChart_zero_eq`:
+  on the source of the exponential chart the section commutes with lowering the exponent `p`, and
+  its derivative at `0` is regular in the exponent.
 
 ## References
 
@@ -135,6 +141,21 @@ theorem contDiffOn_zeroOneCauchyRiemannExpChart :
         hr).source := (pullbackFiberOneFormEquivL u J A B p).contDiff.comp_contDiffOn h
   exact ContDiff.comp_contDiffOn (g := zeroOnePartSobolevL B volume p 0)
     (ContinuousLinearMap.contDiff (F := zeroOneSobolevSections B volume p 0) _) h'
+
+/-- **The `(0,1)`-part of the Cauchy–Riemann section does not depend on the exponent.** For
+`2 < p ≤ q`, its value on `W^{1,p}(u^* TN)` at the image of `ξ ∈ W^{1,q}(u^* TN)`, for `ξ` in the
+source of the exponential chart, is the image in `L^p` of its value on `W^{1,q}(u^* TN)` at `ξ`. -/
+theorem zeroOneCauchyRiemannExpChart_ofExponentLEL {q : ℝ≥0∞} [Fact (1 ≤ q)] (hpq : p ≤ q)
+    {ξ : SobolevSection A volume q 1}
+    (hξ : ξ ∈ (expChart (A := A) (u := ⟨u, u.contMDiff.continuous⟩) u.contMDiff
+      (.of_finrank_lt (hp.trans_le hpq)) hU hr).source) :
+    zeroOneCauchyRiemannExpChart u J A B cov hp hU hr
+        (A.sectionChartData.ofExponentLEL volume 1 hpq ξ) =
+      zeroOneOfExponentLEL B volume 0 hpq
+        (zeroOneCauchyRiemannExpChart u J A B cov (hp.trans_le hpq) hU hr ξ) := by
+  rw [zeroOneCauchyRiemannExpChart_def, zeroOneCauchyRiemannExpChart_def,
+    cauchyRiemannExpChart_ofExponentLEL (u := ⟨u, u.contMDiff.continuous⟩) u.contMDiff _ J cov hp
+      hU hr hpq hξ, pullbackFiberOneFormEquivL_ofExponentLEL, zeroOnePartSobolevL_ofExponentLEL]
 
 omit [Fact (1 ≤ p)] in
 include hp in
@@ -243,6 +264,25 @@ theorem surjective_fderiv_zeroOneCauchyRiemannExpChart_zero_iff (huU : ∀ x, u 
     IsRealCauchyRiemannOperator.smoothL_surjective_iff_sobolevL_surjective B _ _
       (one_lt_of_finrank_lt hp) hp_top]
   exact (pullbackFiberEquivL u J A B p).surjective.of_comp_iff _
+
+include hJ in
+/-- **Regularity of the linearization in the exponent.** For a pseudoholomorphic curve `u` on a
+closed Riemann surface and `2 < p ≤ q < ∞`, let `D` be the derivative at the zero section of the
+`(0,1)`-part of the Cauchy–Riemann section on `W^{1,p}(u^* TN)`. If `D ξ` is in `L^q`, then `ξ` is
+in `W^{1,q}(u^* TN)`. -/
+theorem exists_ofExponentLEL_eq_of_fderiv_zeroOneCauchyRiemannExpChart_zero_eq
+    (huU : ∀ x, u x ∈ U) {q : ℝ≥0∞} [Fact (1 ≤ q)] (hpq : p ≤ q) (hq_top : q ≠ ⊤)
+    {ξ : SobolevSection A volume p 1} {y : zeroOneSobolevSections B volume q 0}
+    (hξ : fderiv ℝ (zeroOneCauchyRiemannExpChart u J A B cov hp hU hr) 0 ξ =
+      zeroOneOfExponentLEL B volume 0 hpq y) :
+    ∃ ξ' : SobolevSection A volume q 1, A.sectionChartData.ofExponentLEL volume 1 hpq ξ' = ξ := by
+  rw [fderiv_zeroOneCauchyRiemannExpChart_zero cov hp hU hr hJ huU
+    (ne_top_of_le_ne_top hq_top hpq)] at hξ
+  obtain ⟨η, hη⟩ := IsRealCauchyRiemannOperator.exists_ofExponentLEL_eq_of_sobolevL_eq B _ _
+    (one_lt_of_finrank_lt hp) hq_top hpq hξ
+  refine ⟨(pullbackFiberEquivL u J A B q).symm η, (pullbackFiberEquivL u J A B p).injective ?_⟩
+  rw [pullbackFiberEquivL_ofExponentLEL, ContinuousLinearEquiv.apply_symm_apply]
+  exact hη
 
 end SobolevSection
 

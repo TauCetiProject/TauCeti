@@ -20,6 +20,10 @@ A natural number `b < M`, cast into a linearly ordered field, satisfies
 `b / M ≤ 1 - 1 / M`. A natural number `j ≤ K`, cast into a linearly ordered semifield, satisfies
 `j / K ∈ [0, 1]` (`Nat.cast_div_mem_Icc`), and for `j < K` also `(j + 1) / K ∈ [0, 1]`
 (`Nat.cast_add_one_div_mem_Icc`).
+
+The field quotient `m / n` of natural numbers, in a linearly ordered semifield, exceeds the cast of
+the natural quotient `m / n` by less than one (`Nat.cast_div_cast_lt_cast_div_add_one`), the
+strict companion of Mathlib's `Nat.cast_div_le`.
 -/
 
 public section
@@ -61,5 +65,14 @@ semifield. -/
 lemma cast_add_one_div_mem_Icc {α : Type*} [Semifield α] [LinearOrder α] [IsStrictOrderedRing α]
     {j K : ℕ} (h : j < K) : ((j : α) + 1) / K ∈ Set.Icc 0 1 := by
   exact_mod_cast cast_div_mem_Icc (α := α) (succ_le_of_lt h)
+
+/-- The field quotient `m / n` of natural numbers is less than the cast of their natural quotient
+plus one, in a linearly ordered semifield. This is the strict companion of `Nat.cast_div_le`. -/
+lemma cast_div_cast_lt_cast_div_add_one {α : Type*} [Semifield α] [LinearOrder α]
+    [IsStrictOrderedRing α] (m n : ℕ) : (m : α) / n < ((m / n : ℕ) : α) + 1 := by
+  rcases n.eq_zero_or_pos with rfl | hn
+  · simp
+  rw [div_lt_iff₀ (by exact_mod_cast hn)]
+  exact_mod_cast (add_one_mul (m / n) n).symm ▸ lt_div_mul_add hn
 
 end Nat

@@ -8,10 +8,10 @@ module
 public import TauCeti.Dynamics.Ergodic.KSystem
 public import TauCeti.Dynamics.Ergodic.MixingOfOrder
 import Mathlib.MeasureTheory.Measure.Trim
+import TauCeti.Dynamics.Ergodic.MixingOfOrder.TrivialTail
 import TauCeti.MeasureTheory.Measure.CorrelationApproximation
 import TauCeti.MeasureTheory.MeasurableSpace.Iterate
 import TauCeti.MeasureTheory.SetAlgebra
-import TauCeti.Probability.Martingale.Convergence
 
 /-!
 # K-systems are mixing of all orders
@@ -20,12 +20,11 @@ Let `e` be an invertible map with measurable inverse preserving a probability me
 `μ = 0`), and let `K` be a K σ-algebra for `e` (`TauCeti.IsKSigmaAlgebra`). Then `e` is mixing of
 every order (`TauCeti.IsKSigmaAlgebra.isMixingOfOrder`, `TauCeti.IsKSystem.isMixingOfOrder`).
 
-The pullbacks `K.comap (e^[n])` decrease to a `μ`-trivial tail, so by Lévy's downward theorem
-every measurable set `A` is asymptotically independent of them
-(`TauCeti.exists_forall_abs_measureReal_inter_sub_mul_le_of_forall_zero_or_one_iInf`). For sets
-`A₁, …, A_k` measurable for `K.comap (e.symm^[m])`, the event
-`⋂ i ≥ 1, e^[n_i - n_1] ⁻¹' A_i` pulled back along `e^[n_1]` is measurable for
-`K.comap (e^[n_1 - m])`, which gives the induction step on the order. The sets measurable for some
+Pulling back along `e` maps each `K.comap (e.symm^[m])` into itself, and its tail lies in the
+`μ`-trivial tail of `K`, so correlations of sets measurable for one `K.comap (e.symm^[m])` converge
+to the product of their measures
+(`MeasureTheory.MeasurePreserving.tendsto_measureReal_iInter_of_zero_or_one_iInf`, an induction on
+the order based on Lévy's downward theorem). The sets measurable for some
 `K.comap (e.symm^[m])` form a ring generating the σ-algebra modulo null sets, and the general case
 follows by approximation (`TauCeti.tendsto_measureReal_iInter_preimage_of_isSetRing`, applied to
 the restriction of `μ` to the σ-algebra this ring generates).
@@ -59,61 +58,16 @@ namespace IsKSigmaAlgebra
 their measures as the gaps tend to infinity. -/
 theorem tendsto_measureReal_iInter_of_measurableSet_comap [IsZeroOrProbabilityMeasure μ]
     (hK : IsKSigmaAlgebra e μ K) (he : MeasurePreserving e μ μ) (he' : Measurable e.symm)
-    (m : ℕ) : ∀ (k : ℕ) ⦃A : Fin (k + 1) → Set X⦄,
-      (∀ i, MeasurableSet[K.comap (e.symm^[m])] (A i)) →
-      Tendsto (fun g : Fin k → ℕ ↦ μ.real (⋂ i, e^[Fin.partialSum g i] ⁻¹' A i))
-        (Filter.pi fun _ ↦ atTop) (𝓝 (∏ i, μ.real (A i)))
-  | 0, A, hA =>
-    (isMixingOfOrder_zero_iff.2 he).tendsto_measureReal_iInter fun i ↦
-      he'.comap_iterate_le hK.le m _ (hA i)
-  | k + 1, A, hA => by
-    have hAm (i) : MeasurableSet (A i) := he'.comap_iterate_le hK.le m _ (hA i)
-    -- The later sets, read along the tail of the gap vector.
-    set D : (Fin k → ℕ) → Set X := fun g ↦ ⋂ j : Fin (k + 1), e^[Fin.partialSum g j] ⁻¹' A j.succ
-      with hD
-    have hsplit (g : Fin (k + 1) → ℕ) :
-        ⋂ i, e^[Fin.partialSum g i] ⁻¹' A i = A 0 ∩ e^[g 0] ⁻¹' D (Fin.tail g) := by
-      ext x
-      simp only [mem_iInter, mem_preimage, mem_inter_iff, hD, Fin.forall_fin_succ,
-        Fin.partialSum_zero, Function.iterate_zero_apply, Fin.partialSum_succ']
-      simp only [add_comm (g 0), Function.iterate_add_apply, Function.iterate_zero_apply]
-    have hDm (g : Fin k → ℕ) : MeasurableSet[K.comap (e.symm^[m])] (D g) :=
-      MeasurableSet.iInter fun j ↦
-        MeasurableSpace.comap_iterate_comap_symm_iterate_le hK.comap_le m _ _
-          ⟨A j.succ, hA j.succ, rfl⟩
-    have hIH : Tendsto (fun g : Fin (k + 1) → ℕ ↦ μ.real (D (Fin.tail g)))
-        (Filter.pi fun _ ↦ atTop) (𝓝 (∏ j : Fin (k + 1), μ.real (A j.succ))) :=
-      (tendsto_measureReal_iInter_of_measurableSet_comap hK he he' m k
-        fun j ↦ hA j.succ).comp (tendsto_pi.2 fun j ↦ tendsto_eval_pi _ j.succ)
-    -- The first set decorrelates from everything read far enough in the future.
-    have hdec : Tendsto (fun g : Fin (k + 1) → ℕ ↦
-        μ.real (A 0 ∩ e^[g 0] ⁻¹' D (Fin.tail g)) - μ.real (A 0) * μ.real (D (Fin.tail g)))
-        (Filter.pi fun _ ↦ atTop) (𝓝 0) := by
-      rw [Metric.tendsto_nhds]
-      intro ε hε
-      obtain ⟨N, hN⟩ := exists_forall_abs_measureReal_inter_sub_mul_le_of_forall_zero_or_one_iInf
-        (MeasurableSpace.antitone_comap_iterate hK.comap_le)
-        (by simpa [MeasurableSpace.comap_id] using hK.le)
-        hK.measure_zero_or_one_of_measurableSet_iInf_comap (hAm 0) (half_pos hε)
-      filter_upwards [(tendsto_eval_pi (fun _ ↦ (atTop : Filter ℕ)) 0).eventually
-        (eventually_ge_atTop (m + N))] with g hg
-      obtain ⟨j, hj⟩ := Nat.exists_eq_add_of_le hg
-      have hB : MeasurableSet[K.comap (e^[N])] (e^[g 0] ⁻¹' D (Fin.tail g)) := by
-        have h := MeasurableSpace.le_def.1
-          ((MeasurableSpace.comap_iterate_add_comap_symm_iterate e K m (N + j)).le.trans
-            (MeasurableSpace.antitone_comap_iterate hK.comap_le (Nat.le_add_right N j))) _
-          ⟨D (Fin.tail g), hDm _, rfl⟩
-        rwa [← add_assoc, ← hj] at h
-      have hmass : μ.real (e^[g 0] ⁻¹' D (Fin.tail g)) = μ.real (D (Fin.tail g)) :=
-        (he.iterate (g 0)).measureReal_preimage
-          (he'.comap_iterate_le hK.le m _ (hDm _)).nullMeasurableSet
-      rw [Real.dist_eq, sub_zero, ← hmass]
-      exact (hN _ hB).trans_lt (half_lt_self hε)
-    have hlim := hdec.add (hIH.const_mul (μ.real (A 0)))
-    rw [zero_add, ← Fin.prod_univ_succ (fun i ↦ μ.real (A i))] at hlim
-    refine hlim.congr fun g ↦ ?_
-    rw [hsplit]
-    ring
+    (m k : ℕ) ⦃A : Fin (k + 1) → Set X⦄ (hA : ∀ i, MeasurableSet[K.comap (e.symm^[m])] (A i)) :
+    Tendsto (fun g : Fin k → ℕ ↦ μ.real (⋂ i, e^[Fin.partialSum g i] ⁻¹' A i))
+      (Filter.pi fun _ ↦ atTop) (𝓝 (∏ i, μ.real (A i))) := by
+  -- The tail of `K.comap (e.symm^[m])` lies in the tail of `K`.
+  have htail : ⨅ n : ℕ, (K.comap (e.symm^[m])).comap (e^[n]) ≤ ⨅ j : ℕ, K.comap (e^[j]) :=
+    le_iInf fun j ↦ (iInf_le _ (m + j)).trans
+      (MeasurableSpace.comap_iterate_add_comap_symm_iterate e K m j).le
+  exact he.tendsto_measureReal_iInter_of_zero_or_one_iInf (he'.comap_iterate_le hK.le m)
+    (MeasurableSpace.comap_comap_symm_iterate_le hK.comap_le m)
+    (fun s hs ↦ hK.measure_zero_or_one_of_measurableSet_iInf_comap s (htail s hs)) k hA
 
 /-- Correlations of sets measurable for the σ-algebra generated by all `K.comap (e.symm^[m])`
 converge to the product of their measures as the gaps tend to infinity. -/

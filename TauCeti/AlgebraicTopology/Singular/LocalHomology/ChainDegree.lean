@@ -50,6 +50,8 @@ have coefficients in `ℤ` itself.
   terms of absolute chains.
 * `TauCeti.HomologicalOrientation.chainDegree_eq_of_isPreconnected`: the degree is constant on
   preconnected sets disjoint from a closed set supporting the boundary.
+* `TauCeti.HomologicalOrientation.exists_forall_chainDegree_eq`: chains with prescribed degrees
+  along a compact set.
 * `TauCeti.HomologicalOrientation.chainDegree_map`: the degree under oriented open embeddings.
 
 ## References
@@ -330,6 +332,29 @@ theorem chainDegree_eq_of_isPreconnected {A S : Set X} (hA : IsClosed A) (hS : I
   rw [hf fun h ↦ hBA hw h, eq_comm, chainDegree_eq_iff,
     ← localHomologyRestriction_chainLocalClass (singleton_subset_iff.2 hw) ⟨b, hbB⟩, hclass,
     map_zsmul, o.localHomologyRestriction_fundamentalClassOn hd hBc hw]
+
+/-- **Chains of prescribed degree.** For an integer-valued function `f` continuous on a compact set
+`A`, some chain with boundary off `A` has degree `f x` at every point `x` of `A`. -/
+theorem exists_forall_chainDegree_eq {A : Set X} (hA : IsCompact A) {f : X → ℤ}
+    (hf : ContinuousOn f A) :
+    ∃ (b : ((singularChains ℤ).obj (TopCat.of X)).X (n + 1))
+      (hb : b ∈ singularRelativeCycles ℤ Aᶜ (n + 1)), ∀ x (hx : x ∈ A),
+        o.chainDegree hd x ⟨b, singularRelativeCycles_mono
+          (compl_subset_compl.2 (singleton_subset_iff.2 hx)) (n + 1) hb⟩ = f x := by
+  -- Where `f` has the constant value `f x`, take `f x` times the fundamental class.
+  obtain ⟨β, hβ⟩ := exists_localHomologyRestriction_eq_of_isCompact (E := E)
+    (ModuleCat.of ℤ (ULift.{0} ℤ)) hd hA (fun x ↦ f x • (o x).val) fun x hx ↦ by
+      have hU : IsCompact (A ∩ f ⁻¹' {f x}) :=
+        hA.of_isClosed_subset (hf.preimage_isClosed_of_isClosed hA.isClosed isClosed_singleton)
+          inter_subset_left
+      refine ⟨A ∩ f ⁻¹' {f x}, Filter.inter_mem self_mem_nhdsWithin
+        ((hf x hx).preimage_mem_nhdsWithin ((isOpen_discrete _).mem_nhds rfl)),
+        f x • o.fundamentalClassOn hd hU, fun y hy _ ↦ ?_⟩
+      have hfy : f y = f x := hy.2
+      rw [map_zsmul, o.localHomologyRestriction_fundamentalClassOn hd hU hy, hfy]
+  obtain ⟨b, rfl⟩ := chainLocalClass_surjective A n β
+  refine ⟨b, b.property, fun x hx ↦ (o.chainDegree_eq_iff hd _ _).2 ?_⟩
+  rw [← hβ x hx, localHomologyRestriction_chainLocalClass]
 
 /-- **The degree of a chain under an oriented open embedding.** If the open embedding `j` carries
 the local orientation of `o'` at `y` to the local orientation of `o` at `j y`, then the degree of

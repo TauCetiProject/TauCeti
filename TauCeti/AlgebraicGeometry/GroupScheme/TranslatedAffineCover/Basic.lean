@@ -13,6 +13,7 @@ public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
 
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.RationalPoint.Image
+import TauCeti.AlgebraicGeometry.RationalPoint.Over
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.SplitEpi
 import TauCeti.Topology.JacobsonSpace
 

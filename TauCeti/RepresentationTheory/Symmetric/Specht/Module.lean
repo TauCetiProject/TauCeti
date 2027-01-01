@@ -311,6 +311,26 @@ theorem polytabloid_coeff_eq_zero_of_forall_ne (t : YoungTableau μ)
   have hne := h (q : Equiv.Perm (Fin μ.card)) q.property
   simp [MonoidAlgebra.coeff_single, hne]
 
+/-- **The coefficient in `e_t` of the tabloid of a tableau with the columns of `t`** is the sign
+of the relabeling between the two tableaux. No other tabloid occurs in `e_t`, by
+`TauCeti.YoungTableau.polytabloid_coeff_tabloid_eq_zero_of_forall_rowIndex_ne`. -/
+theorem polytabloid_coeff_tabloid_of_colIndex_eq {t u : YoungTableau μ}
+    (h : colIndex u = colIndex t) :
+    (polytabloid (R := R) t).coeff (tabloid u) =
+      ((Equiv.Perm.sign (relabelPerm t u) : ℤ) : R) := by
+  conv_lhs => rw [← relabel_relabelPerm t u, tabloid_relabel]
+  exact polytabloid_coeff_smul_tabloid t ⟨_, relabelPerm_mem_colSubgroup_iff.mpr h⟩
+
+/-- The tabloid `{s}` does not occur in `e_t` when no tableau has both the columns of `t` and the
+rows of `s`. -/
+theorem polytabloid_coeff_tabloid_eq_zero_of_forall_rowIndex_ne {t s : YoungTableau μ}
+    (h : ∀ u, colIndex u = colIndex t → rowIndex u ≠ rowIndex s) :
+    (polytabloid (R := R) t).coeff (tabloid s) = 0 :=
+  polytabloid_coeff_eq_zero_of_forall_ne t fun q hq hqs => by
+    rw [← tabloid_relabel, tabloid_eq_iff_rowIndex_eq] at hqs
+    refine h _ (funext fun k => ?_) hqs
+    rw [colIndex_relabel, mem_colSubgroup.mp (inv_mem hq)]
+
 /-- Polytabloids are nonzero. -/
 @[simp]
 theorem polytabloid_ne_zero [Nontrivial R] (t : YoungTableau μ) : polytabloid (R := R) t ≠ 0 := by
@@ -319,27 +339,32 @@ theorem polytabloid_ne_zero [Nontrivial R] (t : YoungTableau μ) : polytabloid (
   rw [h] at this
   simp at this
 
+/-- **The tabloid form pairs `e_s` with a vector `v` of `M^μ` to a signed sum over the column group
+of `s`**: the sum, over `q ∈ C_s`, of `sgn q` times the coefficient in `v` of the tabloid
+`q {s}`. -/
+theorem tabloidForm_polytabloid_eq_sum (s : YoungTableau μ)
+    (v : (permutationModule (R := R) (shapePartition μ)).V) :
+    tabloidForm (R := R) (shapePartition μ) (polytabloid (R := R) s) v =
+      ∑ q : colSubgroup s, ((Equiv.Perm.sign (q : Equiv.Perm (Fin μ.card)) : ℤ) : R) *
+        v.coeff ((q : Equiv.Perm (Fin μ.card)) • tabloid s) := by
+  rw [polytabloid_eq_sum s, map_sum, LinearMap.sum_apply]
+  refine Finset.sum_congr rfl fun q _ ↦ ?_
+  rw [map_smul, LinearMap.smul_apply, tabloidForm, permutationForm_single_left, one_mul,
+    smul_eq_mul]
+
 /-- **The tabloid form evaluates a polytabloid against itself to the order of the column group.**
 Over `ℚ` this value is nonzero and feeds the irreducibility argument. In positive characteristic
 the displayed group order may vanish; the equality itself holds over every commutative ring. -/
 theorem tabloidForm_polytabloid_self (t : YoungTableau μ) :
     tabloidForm (R := R) (shapePartition μ) (polytabloid (R := R) t) (polytabloid (R := R) t) =
       (Nat.card (colSubgroup t) : R) := by
-  classical
-  nth_rewrite 1 [polytabloid_eq_sum]
-  rw [map_sum, LinearMap.sum_apply]
-  have hterm : ∀ q : colSubgroup t,
-      tabloidForm (R := R) (shapePartition μ)
-          (((Equiv.Perm.sign (q : Equiv.Perm (Fin μ.card)) : ℤ) : R) •
-            MonoidAlgebra.single ((q : Equiv.Perm (Fin μ.card)) • tabloid t) (1 : R))
-          (polytabloid (R := R) t) = 1 := by
-    intro q
-    rw [map_smul, LinearMap.smul_apply, tabloidForm, permutationForm_single_left,
-      polytabloid_coeff_smul_tabloid]
-    rw [smul_eq_mul, one_mul, ← Int.cast_mul, ← Units.val_mul, Int.units_mul_self]
+  have hterm (q : colSubgroup t) :
+      ((Equiv.Perm.sign (q : Equiv.Perm (Fin μ.card)) : ℤ) : R) *
+        (polytabloid (R := R) t).coeff ((q : Equiv.Perm (Fin μ.card)) • tabloid t) = 1 := by
+    rw [polytabloid_coeff_smul_tabloid, ← Int.cast_mul, ← Units.val_mul, Int.units_mul_self]
     simp
-  rw [Finset.sum_congr rfl fun q _ => hterm q, Finset.sum_const, Finset.card_univ,
-    Nat.card_eq_fintype_card, nsmul_eq_mul, mul_one]
+  rw [tabloidForm_polytabloid_eq_sum, Finset.sum_congr rfl fun q _ => hterm q, Finset.sum_const,
+    Finset.card_univ, Nat.card_eq_fintype_card, nsmul_eq_mul, mul_one]
 
 end YoungTableau
 

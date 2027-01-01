@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.Algebra.CharP.Algebra
 public import Mathlib.Algebra.CharP.Frobenius
 public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.LinearAlgebra.FreeModule.Basic
@@ -16,7 +17,9 @@ public import Mathlib.RingTheory.AdjoinRoot
 For any prime `p`, let `B = 𝔽_p[x]/(x^p)`. The Frobenius endomorphism `F : B →+* B` sends `x` to
 `x^p = 0`, so `F` has nonzero kernel containing `x`. Viewing `B` as a `B`-module via `F`
 (the affine pushforward `F_* B`), `F_* B` is nontrivial yet annihilated by the nonzero element `x`,
-and therefore is not a free `B`-module.
+and therefore is not a free `B`-module. This contrasts with the injectivity of Frobenius on
+smooth `𝔽_p`-algebras. This file does not prove that `B` is non-smooth or compute the kernel of
+its Kähler differential.
 
 ## Main results
 
@@ -45,21 +48,17 @@ private theorem of_injective :
 
 instance : Nontrivial (B p) := (of_injective p).nontrivial
 
-instance : CharP (B p) p := ⟨fun n ↦ by
-  rw [← map_natCast (AdjoinRoot.of (Polynomial.X ^ p : Polynomial (ZMod p))),
-    map_eq_zero_iff _ (of_injective p), ZMod.natCast_eq_zero_iff]⟩
+instance : CharP (B p) p := charP_of_injective_ringHom (of_injective p) p
 
 /-- The generator `x` of `𝔽_p[x]/(x^p)` is nonzero. -/
 theorem x_ne_zero : x p ≠ 0 := by
-  intro h
-  have hdvd : (Polynomial.X ^ p : Polynomial (ZMod p)) ∣ Polynomial.X := by
-    rw [← AdjoinRoot.mk_eq_zero]
-    exact h
-  have hle := Polynomial.natDegree_le_of_dvd hdvd Polynomial.X_ne_zero
-  rw [Polynomial.natDegree_X_pow, Polynomial.natDegree_X] at hle
-  exact absurd hle (not_le.mpr (Fact.out : p.Prime).one_lt)
+  simpa only [x, AdjoinRoot.root] using
+    (AdjoinRoot.mk_ne_zero_of_natDegree_lt (Polynomial.monic_X_pow p)
+      (Polynomial.X_ne_zero : (Polynomial.X : Polynomial (ZMod p)) ≠ 0)
+      (by simpa using (Fact.out : p.Prime).one_lt))
 
 /-- The Frobenius endomorphism sends `x` to `x^p = 0`. -/
+@[simp]
 theorem frobenius_x : frobenius (B p) p (x p) = 0 := by
   rw [frobenius_def, x]
   simpa using AdjoinRoot.eval₂_root (Polynomial.X ^ p : Polynomial (ZMod p))
@@ -75,6 +74,7 @@ instance : Nontrivial (FrobMod p) := inferInstanceAs (Nontrivial (B p))
 instance : Module (B p) (FrobMod p) := Module.compHom (B p) (frobenius (B p) p)
 
 /-- The nonzero element `x` annihilates `F_* B`. -/
+@[simp]
 theorem x_smul_frobMod (m : FrobMod p) : x p • m = 0 := by
   let m' : B p := m
   change frobenius (B p) p (x p) * m' = 0
@@ -83,15 +83,8 @@ theorem x_smul_frobMod (m : FrobMod p) : x p • m = 0 := by
 /-- The Frobenius pushforward `F_* B` is not a free `B`-module. -/
 theorem not_free_frobMod : ¬Module.Free (B p) (FrobMod p) := by
   intro hfree
-  let b := Module.Free.chooseBasis (B p) (FrobMod p)
-  rcases isEmpty_or_nonempty (Module.Free.ChooseBasisIndex (B p) (FrobMod p)) with he | hne
-  · have : Subsingleton (FrobMod p) := b.repr.subsingleton
-    exact not_subsingleton (FrobMod p) inferInstance
-  · obtain ⟨i⟩ := hne
-    have h0 : x p • b i = 0 := x_smul_frobMod p (b i)
-    have hcoeff := congrArg (fun v ↦ b.repr v i) h0
-    simp only [map_smul, map_zero, smul_apply, Module.Basis.repr_self,
-      Finsupp.single_eq_same, smul_eq_mul, mul_one, zero_apply] at hcoeff
-    exact x_ne_zero p hcoeff
+  let : Module.Free (B p) (FrobMod p) := hfree
+  exact x_ne_zero p (FaithfulSMul.eq_of_smul_eq_smul (α := FrobMod p) fun m ↦ by
+    rw [x_smul_frobMod, zero_smul])
 end
 end TauCeti.Examples.TruncatedPolyFrobenius

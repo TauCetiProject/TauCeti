@@ -139,11 +139,9 @@ private theorem mem_closure_regularData (hw : 0 < w) (hf : ConcaveOn ℝ (Ioo (-
       (stripLevel_mem_Ioo w f 0)).continuousAt.tendsto.comp
     simpa only [stripLevel_def] using (ht hmass).const_add (cdf (gaussianReal 0 1) 0)
   have hb : Tendsto (fun v ↦ boundaryIntegral v f 0) (𝓝[<] w) (𝓝 (boundaryIntegral w f 0)) := by
-    have hanti : AntitoneOn f (Ioo 0 w) :=
-      (hf.quasiconcaveOn.antitoneOn_of_even (fun t ht ↦ ⟨neg_lt_neg ht.2, neg_lt.1 ht.1⟩)
-        he).mono fun t ht ↦ ⟨⟨(neg_lt_zero.mpr hw).trans ht.1, ht.2⟩, ht.1.le⟩
+    have hanti := hf.quasiconcaveOn.antitoneOn_Ico_of_even he
     have hi := intervalIntegrable_boundaryIntegral_integrand_of_antitoneOn
-      (uIoo_of_le hw.le ▸ hanti)
+      (hanti.mono (uIoo_of_le hw.le ▸ Ioo_subset_Ico_self))
     simpa only [boundaryIntegral_def] using ht hi
   have hv : Tendsto (fun v ↦ v) (𝓝[<] w) (𝓝 w) := nhdsWithin_le_nhds
   apply isClosed_closure.mem_of_tendsto (hv.prodMk_nhds (hr.prodMk_nhds (hb.prodMk_nhds hc)))

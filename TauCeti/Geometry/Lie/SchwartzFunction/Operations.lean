@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Lie.InvariantVectorField.Smooth
 public import TauCeti.Geometry.Lie.SchwartzFunction.Basic
+import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 
 /-!
 # Operations on Schwartz functions on a Lie group
@@ -38,6 +39,11 @@ The conventions are those of test functions on `G` (`TauCeti.LieTestFunction`).
 
 ## Main results
 
+* `TauCeti.LieSchwartzFunction.exists_coe_eq_invariantDeriv`: the iterated derivatives `L_w R_v f`
+  of a Schwartz function are Schwartz functions.
+* `TauCeti.LieSchwartzFunction.exists_forall_pow_mul_invariantDeriv_mul_le`: the weighted
+  derivatives of `f χ` are bounded in terms of bounds for the derivatives of the smooth function
+  `χ`.
 * `TauCeti.LieSchwartzFunction.leftDeriv_leftTranslate`,
   `TauCeti.LieSchwartzFunction.rightDeriv_rightTranslate`: translations transform the derivatives
   through the adjoint representation.
@@ -51,6 +57,9 @@ The conventions are those of test functions on `G` (`TauCeti.LieTestFunction`).
 * `TauCeti.subset_schwartzSubmodule`: a set of smooth functions stable under left and right
   differentiation consists of Schwartz functions if each of them decreases faster than every power
   of the height.
+* `TauCeti.LieSchwartzFunction.const_mem_schwartzSubmodule`: if the height is bounded, constants are
+  Schwartz functions. For an unbounded height only zero is
+  (`TauCeti.LieSchwartzFunction.const_mem_schwartzSubmodule_iff`).
 
 ## References
 
@@ -185,20 +194,30 @@ theorem _root_.TauCeti.subset_schwartzSubmodule {S : Set C^∞⟮I, G; 𝓘(ℝ,
     (hL : ∀ X, ∀ f ∈ S, smoothLeftDeriv X f ∈ S) (hR : ∀ X, ∀ f ∈ S, smoothRightDeriv X f ∈ S)
     (hb : ∀ f ∈ S, ∀ r : ℕ, ∃ C : ℝ, ∀ g, H g ^ r * ‖f g‖ ≤ C) :
     S ⊆ schwartzSubmodule I H := fun f hf ↦ by
-  have hwv (w v : List (GroupLieAlgebra I G)) : ∃ f' ∈ S, ⇑f' = invariantDeriv w v f := by
-    induction w with
-    | nil =>
-      induction v with
-      | nil => exact ⟨f, hf, by simp⟩
-      | cons X v ih =>
-        obtain ⟨f', hf', h⟩ := ih
-        exact ⟨_, hR X f' hf', by simp [h, invariantDeriv_def]⟩
-    | cons X w ih =>
-      obtain ⟨f', hf', h⟩ := ih
-      exact ⟨_, hL X f' hf', by rw [coe_smoothLeftDeriv, h, invariantDeriv_cons_left]⟩
   refine mem_schwartzSubmodule.2 fun r w v ↦ ?_
-  obtain ⟨f', hf', h⟩ := hwv w v
+  obtain ⟨f', hf', h⟩ := exists_mem_coe_eq_invariantDeriv hL hR hf w v
   simpa only [← h] using hb f' hf' r
+
+/-- **Constants are Schwartz functions** relative to a bounded height. For an unbounded height see
+`TauCeti.LieSchwartzFunction.const_mem_schwartzSubmodule_iff`. -/
+theorem const_mem_schwartzSubmodule (hH : BddAbove (range H)) (c : ℂ) :
+    ContMDiffMap.const c ∈ schwartzSubmodule I H := by
+  refine subset_schwartzSubmodule
+    (S := range ContMDiffMap.const) ?_ ?_ ?_ ⟨c, rfl⟩
+  · rintro X _ ⟨c, rfl⟩
+    refine ⟨0, ContMDiffMap.coe_injective ?_⟩
+    rw [coe_smoothLeftDeriv, funext (ContMDiffMap.const_apply c), frameDeriv_const]
+    exact funext (ContMDiffMap.const_apply 0)
+  · rintro X _ ⟨c, rfl⟩
+    refine ⟨0, ContMDiffMap.coe_injective ?_⟩
+    rw [coe_smoothRightDeriv, funext (ContMDiffMap.const_apply c), frameDeriv_const]
+    exact funext (ContMDiffMap.const_apply 0)
+  · rintro _ ⟨c, rfl⟩ r
+    obtain ⟨B, hB⟩ := hH
+    refine ⟨B ^ r * ‖c‖, fun g ↦ ?_⟩
+    rw [ContMDiffMap.const_apply]
+    exact mul_le_mul_of_nonneg_right
+      (pow_le_pow_left₀ (H.nonneg g) (hB (mem_range_self g)) r) (norm_nonneg _)
 
 section LeftDeriv
 
@@ -262,6 +281,73 @@ theorem leftDeriv_changeHeight (h : HasModerateGrowth ⇑H ⇑H') (X : GroupLieA
     leftDeriv X (changeHeight h f) = changeHeight h (leftDeriv X f) := by
   rw [← DFunLike.coe_fn_eq, coe_leftDeriv, funext (changeHeight_apply h f),
     funext (changeHeight_apply h _), coe_leftDeriv]
+
+/-- **The invariant derivatives `L_w R_v f` of a Schwartz function are Schwartz functions.** -/
+theorem exists_coe_eq_invariantDeriv (w v : List (GroupLieAlgebra I G))
+    (f : LieSchwartzFunction I H) : ∃ f' : LieSchwartzFunction I H, ⇑f' = invariantDeriv w v f := by
+  obtain ⟨_, ⟨f', rfl⟩, h⟩ := exists_mem_coe_eq_invariantDeriv
+    (S := Set.range (toContMDiffMap I H))
+    (by rintro X _ ⟨f, rfl⟩; exact ⟨leftDeriv X f, toContMDiffMap_leftDeriv X f⟩)
+    (by rintro X _ ⟨f, rfl⟩; exact ⟨rightDeriv X f, toContMDiffMap_rightDeriv X f⟩)
+    (mem_range_self f) w v
+  exact ⟨f', by simpa only [coe_toContMDiffMap] using h⟩
+
+/-! ### Multiplication -/
+
+omit [CompleteSpace E] in
+/-- Weighted bounds for an invariant derivative of two smooth functions add up to a bound for their
+sum. This is the estimate in both induction steps of `exists_forall_pow_mul_invariantDeriv_mul_le`,
+where the two functions are the terms of the product rule. -/
+private theorem pow_mul_norm_invariantDeriv_add_le {r : ℕ} {w v : List (GroupLieAlgebra I G)}
+    {a b : G → ℂ} (ha : ContMDiff I 𝓘(ℝ, ℂ) ∞ a) (hb : ContMDiff I 𝓘(ℝ, ℂ) ∞ b) {g : G} {B₁ B₂ : ℝ}
+    (h₁ : H g ^ r * ‖invariantDeriv w v a g‖ ≤ B₁) (h₂ : H g ^ r * ‖invariantDeriv w v b g‖ ≤ B₂) :
+    H g ^ r * ‖invariantDeriv w v (a + b) g‖ ≤ B₁ + B₂ := by
+  rw [invariantDeriv_add ha _ _ hb]
+  refine (mul_le_mul_of_nonneg_left (norm_add_le _ _) (pow_nonneg (H.nonneg g) r)).trans ?_
+  rw [mul_add]
+  exact add_le_add h₁ h₂
+
+/-- **Multiplication of a Schwartz function by a function with bounded derivatives.** For a Schwartz
+function `f`, the function `H ^ r |L_w R_v (f χ)|` has a bound that only depends on bounds `C` for
+the invariant derivatives of the smooth function `χ`. -/
+theorem exists_forall_pow_mul_invariantDeriv_mul_le (r : ℕ) (w v : List (GroupLieAlgebra I G))
+    (C : List (GroupLieAlgebra I G) → List (GroupLieAlgebra I G) → ℝ)
+    (f : LieSchwartzFunction I H) :
+    ∃ B : ℝ, ∀ χ : G → ℂ, ContMDiff I 𝓘(ℝ, ℂ) ∞ χ → (∀ w v g, ‖invariantDeriv w v χ g‖ ≤ C w v) →
+      ∀ g, H g ^ r * ‖invariantDeriv w v (⇑f * χ) g‖ ≤ B := by
+  -- Apply the product rule to the innermost derivative, first for all `R`, then for all `L`.
+  induction v using List.reverseRecOn generalizing C f with
+  | append_singleton v X ih =>
+    obtain ⟨B₁, h₁⟩ := ih (fun w v ↦ C w (v ++ [X])) f
+    obtain ⟨B₂, h₂⟩ := ih C (rightDeriv X f)
+    refine ⟨B₁ + B₂, fun χ hχ hC g ↦ ?_⟩
+    have hχ' := hχ.frameDeriv contMDiff_mulInvariantVectorField_infty X
+    rw [← invariantDeriv_frameDeriv_mulInvariantVectorField, frameDeriv_mul _ _
+      (f.contMDiff.mdifferentiable (by simp)) (hχ.mdifferentiable (by simp)), ← coe_rightDeriv]
+    exact pow_mul_norm_invariantDeriv_add_le (f.contMDiff.mul hχ')
+      ((rightDeriv X f).contMDiff.mul hχ) (h₁ _ hχ' (fun w v g ↦ by
+        rw [invariantDeriv_frameDeriv_mulInvariantVectorField]; exact hC _ _ g) g) (h₂ χ hχ hC g)
+  | nil =>
+    induction w using List.reverseRecOn generalizing C f with
+    | append_singleton w X ih =>
+      obtain ⟨B₁, h₁⟩ := ih (fun w v ↦ C (w ++ [X]) v) f
+      obtain ⟨B₂, h₂⟩ := ih C (leftDeriv X f)
+      refine ⟨B₁ + B₂, fun χ hχ hC g ↦ ?_⟩
+      have hχ' := hχ.frameDeriv contMDiff_mulRightInvariantVectorField_infty X
+      rw [← invariantDeriv_frameDeriv_mulRightInvariantVectorField (f.contMDiff.mul hχ),
+        frameDeriv_mul _ _ (f.contMDiff.mdifferentiable (by simp)) (hχ.mdifferentiable (by simp)),
+        ← coe_leftDeriv]
+      exact pow_mul_norm_invariantDeriv_add_le (f.contMDiff.mul hχ')
+        ((leftDeriv X f).contMDiff.mul hχ) (h₁ _ hχ' (fun w v g ↦ by
+          rw [invariantDeriv_frameDeriv_mulRightInvariantVectorField hχ]; exact hC _ _ g) g)
+        (h₂ χ hχ hC g)
+    | nil =>
+      refine ⟨seminorm r [] [] f * C [] [], fun χ _ hC g ↦ ?_⟩
+      have hf := le_seminorm r [] [] f g
+      have hχ := hC [] [] g
+      rw [invariantDeriv_nil_nil] at hf hχ ⊢
+      rw [Pi.mul_apply, norm_mul, ← mul_assoc]
+      exact mul_le_mul hf hχ (norm_nonneg _) (apply_nonneg _ _)
 
 end LeftDeriv
 

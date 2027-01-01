@@ -18,7 +18,9 @@ on exponents. In particular, taking `K` to be an algebraic closure recovers the
 absolute-Galois module of geometric characters, not just the characters over `L`.
 
 No finite generation or torsion-freeness assumption on the exponent group is needed.
-The comparison uses `groupAlgebraInvariantsCharacterEquiv` over `L` and the
+The geometric character comparison
+`groupAlgebraInvariantsGeometricCharacterEquiv` uses
+`groupAlgebraInvariantsCharacterEquiv` over `L` and the
 scalar-tower equivalence for characters.
 
 ## References
@@ -37,20 +39,11 @@ variable {k L K M : Type*} [Field k] [Field L] [Algebra k L] [AddCommGroup M]
   [CommRing K] [ConnectedSpace (PrimeSpectrum K)] [Algebra k K] [Algebra L K] [IsScalarTower k L K]
   (ρ : Representation ℤ (L ≃ₐ[k] L) M)
 
-private theorem splitting_groupLike_span_eq_top :
-    Submodule.span L (Set.range (_root_.GroupLike.val
-      (R := L) (A := L ⊗[k] groupAlgebraInvariants ρ))) = ⊤ := by
-  rw [← Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top]
-  exact CoalgHom.groupLikeSetSpan_eq_top_of_surjective
-    (groupAlgebraInvariantsBaseChangeBialgEquiv ρ).symm.toCoalgHom
-    (groupAlgebraInvariantsBaseChangeBialgEquiv ρ).symm.surjective
-    (TauCeti.MonoidAlgebra.groupLikeSetSpan_eq_top L _)
-
 /-- Characters of a descended group algebra over any algebra over the splitting field
 with connected prime spectrum are its original exponent group. -/
 noncomputable def groupAlgebraInvariantsGeometricCharacterEquiv :
     GroupLike K (K ⊗[k] groupAlgebraInvariants ρ) ≃* Multiplicative M :=
-  (groupLikeScalarTowerEquiv (K := K) (splitting_groupLike_span_eq_top ρ)).symm.trans
+  (groupLikeScalarTowerEquiv (K := K) (ρ.groupAlgebraInvariants_splitsOver)).symm.trans
     (groupAlgebraInvariantsCharacterEquiv ρ)
 
 /-- The inverse character comparison is the coefficient extension of the character
@@ -90,7 +83,7 @@ theorem groupAlgebraInvariantsGeometricCharacterEquiv_smul
       Multiplicative.ofAdd
         (ρ τ (groupAlgebraInvariantsGeometricCharacterEquiv (K := K) ρ x).toAdd) := by
   obtain ⟨y, rfl⟩ :=
-    (groupLikeScalarTowerEquiv (K := K) (splitting_groupLike_span_eq_top ρ)).surjective x
+    (groupLikeScalarTowerEquiv (K := K) (ρ.groupAlgebraInvariants_splitsOver)).surjective x
   rw [← groupLikeScalarTowerEquiv_smul _ σ τ hστ]
   simp only [groupAlgebraInvariantsGeometricCharacterEquiv, MulEquiv.trans_apply,
     MulEquiv.symm_apply_apply, groupAlgebraInvariantsCharacterEquiv_smul]

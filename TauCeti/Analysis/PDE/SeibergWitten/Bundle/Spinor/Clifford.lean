@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Normed.Operator.Prod
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SpinCConnection
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Prod
+public import TauCeti.Topology.Algebra.Module.ComplexSmulI
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexLinear
 import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.HalfSpinor
 
 /-!
@@ -71,6 +73,8 @@ the Hermitian metric of its half-spinor bundle (`TauCeti.AssociatedBundle.mvfder
   connection on `W` is smooth.
 * `TauCeti.SpinCStructure.isCliffordCompatible_spinorCovariantDerivative`: the `Spinᶜ`
   connection on `W` is Clifford compatible.
+* `TauCeti.SpinCStructure.hom_spinorCovariantDerivative_smulIEquiv_eq_zero`: multiplication by `i`
+  is parallel for the `Spinᶜ` connection on `W`.
 
 ## References
 
@@ -292,6 +296,20 @@ theorem isCliffordCompatible_spinorCovariantDerivative (hcov : cov.IsMetricCompa
   · intro Y ψ x hY hψ X
     simp only [cliffordMulL_apply_apply]
     exact covariantDerivative_cliffordMul_connectionForm s hs A' cov hcov _ hY hψ X
+
+/-- **Multiplication by `i` is parallel** for the `Spinᶜ` connection on `W⁺ ⊕ W⁻`. -/
+theorem hom_spinorCovariantDerivative_smulIEquiv_eq_zero (hcov : cov.IsMetricCompatible) (x : B) :
+    (s.spinorCovariantDerivative o hQ b ρ hρ hs A' cov hcov).hom
+      (s.spinorCovariantDerivative o hQ b ρ hρ hs A' cov hcov)
+      (fun y ↦ (Complex.smulIEquiv (s.halfSpinorBundle o hQ b ρ hρ 1 y ×
+        s.halfSpinorBundle o hQ b ρ hρ (-(1 : ℂ)) y)).toContinuousLinearMap) x = 0 := by
+  refine CovariantDerivative.hom_smulIEquiv_eq_zero _ fun σ hσ ↦ ?_
+  have hσ' := mdifferentiableAt_section_prod_iff.1 hσ
+  refine ContinuousLinearMap.ext fun v ↦ ?_
+  rw [smul_apply, spinorCovariantDerivative_apply, spinorCovariantDerivative_apply]
+  simp only [Pi.smul_apply, Prod.smul_fst, Prod.smul_snd, Prod.smul_mk]
+  rw [AssociatedBundle.covariantDerivative_const_smul (𝕜 := ℂ) _ hσ'.1 Complex.I v,
+    AssociatedBundle.covariantDerivative_const_smul (𝕜 := ℂ) _ hσ'.2 Complex.I v]
 
 end Connection
 

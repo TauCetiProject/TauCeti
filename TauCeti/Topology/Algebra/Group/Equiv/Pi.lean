@@ -10,12 +10,21 @@ public import Mathlib.Topology.Homeomorph.Lemmas
 public import TauCeti.Algebra.Group.Equiv.Pi
 
 /-!
-# Reindexing products of topological groups
+# Isomorphisms between products of topological groups
 
 An equivalence of index types relabels the factors of a dependent product,
 preserving pointwise multiplication or addition and the product topology.
 This upgrades `MulEquiv.piCongrLeft` and `AddEquiv.piCongrLeft` using
 `Homeomorph.piCongrLeft`.
+
+A family of isomorphisms `M i ≃ₜ* N i` between the factors induces an isomorphism between the
+products. This upgrades `MulEquiv.piCongrRight` and `AddEquiv.piCongrRight` using
+`Homeomorph.piCongrRight`.
+
+## Main definitions
+
+* `ContinuousMulEquiv.piCongrLeft`: relabel the factors along an equivalence of index types.
+* `ContinuousMulEquiv.piCongrRight`: apply an isomorphism of topological groups to each factor.
 
 Adapted from the Tau Ceti contributors' formalization of local units in
 [Tau Ceti #65190](https://github.com/TauCetiProject/TauCeti/pull/65190).
@@ -60,5 +69,29 @@ theorem piCongrLeft_refl_symm_apply (f : ∀ i, M i) : (piCongrLeft M (.refl ι)
 theorem piCongrLeft_refl :
     Eq (α := (∀ i, M i) ≃ₜ* ∀ i, M i) (piCongrLeft M (.refl ι)) (.refl (∀ i, M i)) :=
   ContinuousMulEquiv.ext (piCongrLeft_refl_apply M)
+
+section PiCongrRight
+
+variable {M} {N : ι → Type*} [∀ i, Mul (N i)] [∀ i, TopologicalSpace (N i)]
+
+/-- A family of isomorphisms `M i ≃ₜ* N i` induces an isomorphism between the products, acting on
+each coordinate separately. -/
+@[to_additive /-- A family of isomorphisms `M i ≃ₜ+ N i` induces an isomorphism between the
+products with pointwise addition, acting on each coordinate separately. -/]
+def piCongrRight (e : ∀ i, M i ≃ₜ* N i) : (∀ i, M i) ≃ₜ* ∀ i, N i :=
+  { MulEquiv.piCongrRight fun i ↦ (e i).toMulEquiv,
+    Homeomorph.piCongrRight fun i ↦ (e i).toHomeomorph with }
+
+@[to_additive (attr := simp)]
+theorem piCongrRight_apply (e : ∀ i, M i ≃ₜ* N i) (f : ∀ i, M i) (i : ι) :
+    piCongrRight e f i = e i (f i) := by
+  rfl
+
+@[to_additive (attr := simp)]
+theorem piCongrRight_symm (e : ∀ i, M i ≃ₜ* N i) :
+    (piCongrRight e).symm = piCongrRight fun i ↦ (e i).symm := by
+  rfl
+
+end PiCongrRight
 
 end ContinuousMulEquiv

@@ -69,6 +69,8 @@ The construction combines `fixingSubgroupQuotientEquivAlgHom` with Mathlib's
   `K` of a normal extension `M / F`, `Module.finrank F K` equals `Subgroup.index K.fixingSubgroup`
   (both return `0` when `K / F` is infinite), weakening the Galois ambient hypothesis of Mathlib's
   `IntermediateField.finrank_eq_fixingSubgroup_index`.
+* `IntermediateField.index_fixingSubgroup_le_finrank`: for a finite intermediate field `K` of any
+  extension `M / F`, the index of `K.fixingSubgroup` is at most `[K : F]`.
 * `TauCeti.FieldTheory.finrank_eq_card_orbit_mul_relIndex`: for separable `K / F` in a normal
   ambient extension the field degree is the orbit cardinality times that relative index.
 * `AlgHom.card_of_normal`: for `L / F` finite separable and `M / F` normal admitting an embedding
@@ -213,6 +215,17 @@ theorem finrank_eq_fixingSubgroup_index_of_normal [Normal F M] (K : Intermediate
     finrank_eq_fixingSubgroup_index, ← K'.map_fixingSubgroup_index M]
   congr 2
   exact lift_restrict hle
+
+/-- The fixing subgroup of a finite intermediate field `K` of `M / F` has index at most `[K : F]`:
+its cosets are determined by the restrictions to `K`, which are distinct `F`-embeddings of `K`
+into `M`. For normal `M / F` the index is the separable degree of `K / F`, so the inequality is
+strict for a nontrivial purely inseparable `K`. -/
+theorem index_fixingSubgroup_le_finrank (K : IntermediateField F M) [FiniteDimensional F K] :
+    K.fixingSubgroup.index ≤ Module.finrank F K := by
+  have hstab := TauCeti.FieldTheory.stabilizer_algHom_eq_fixingSubgroup K.val
+  rw [K.fieldRange_val] at hstab
+  rw [← hstab, MulAction.index_stabilizer]
+  exact (Set.ncard_le_card _).trans (card_algHom_le_finrank F K M)
 
 end IntermediateField
 

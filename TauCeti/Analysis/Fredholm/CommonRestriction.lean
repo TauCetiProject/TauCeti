@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.RCLike.Basic
 public import TauCeti.Analysis.Fredholm.Basic
 import TauCeti.Analysis.Fredholm.ClosedRange
+import TauCeti.Analysis.Fredholm.Parametric
 import TauCeti.Analysis.Fredholm.Regularity
 
 /-!
@@ -31,17 +32,21 @@ closed, is finite-dimensional and dense, hence everything.
 When `T₀` is itself an operator between Banach spaces, with `E₀` a space of higher regularity, this
 is `ContinuousLinearMap.IsFredholm.of_regularity`.
 
-## Main results
+## Main definitions and results
 
 * `ContinuousLinearMap.range_sup_range_eq_top_of_isClosed_range`: if an operator with closed range
   restricts to a map with finite-dimensional cokernel whose codomain is included densely, its range
   and that dense subspace span the target.
+* `ContinuousLinearMap.IsFredholm.cokerEquivOfRegularity`: the linear equivalence between the
+  cokernels of `T₁` and `T₂` induced by the inclusions of `F₀`.
 * `ContinuousLinearMap.IsFredholm.isFredholm_and_finrank_eq_of_regularity`: `T₂` is Fredholm, with
   kernel and cokernel of the dimensions of those of `T₁`.
 * `ContinuousLinearMap.IsFredholm.isFredholm_and_index_eq_of_regularity`: `T₂` is Fredholm and has
   the same index as `T₁`.
 * `ContinuousLinearMap.IsFredholm.surjective_iff_of_regularity`: `T₂` is onto if and only if `T₁`
   is.
+* `ContinuousLinearMap.IsFredholm.surjective_coprod_iff_of_regularity`: the same for the operators
+  `(x, μ) ↦ Tₖ x + Sₖ μ`, for maps `Sₖ` which are the inclusions of one map into `F₀`.
 
 ## References
 
@@ -93,10 +98,12 @@ theorem range_sup_range_eq_top_of_isClosed_range [CompleteSpace 𝕜]
   rw [LinearMap.range_comp, Submodule.map_mkQ_eq_top] at htop
   exact htop
 
-/-- In the situation of `ContinuousLinearMap.IsFredholm.isFredholm_and_finrank_eq_of_regularity`,
-the inclusions of `F₀` identify the cokernels of `T₁` and `T₂`, both with the cokernel of `T₀`. The
-inclusions of `E₀` need not be injective, nor `E₂` and `F₂` complete. -/
-private noncomputable def IsFredholm.cokerEquivOfRegularity
+/-- **The cokernels of operators with a common restriction.** In the situation of
+`ContinuousLinearMap.IsFredholm.isFredholm_and_finrank_eq_of_regularity`, the inclusions of `F₀`
+identify the cokernels of `T₁` and `T₂`, both with the cokernel of `T₀`: the classes of `j₁ y` and
+`j₂ y` correspond (`ContinuousLinearMap.IsFredholm.cokerEquivOfRegularity_mk`). The inclusions of
+`E₀` need not be injective, nor `E₂` and `F₂` complete. -/
+noncomputable def IsFredholm.cokerEquivOfRegularity
     (hT₁ : IsFredholm T₁) (hcl : IsClosed (LinearMap.range (T₂ : E₂ →ₗ[𝕜] F₂) : Set F₂))
     (hcomm₁ : ∀ x, T₁ (i₁ x) = j₁ (T₀ x))
     (hj₁ : Function.Injective j₁) (hjd₁ : DenseRange j₁)
@@ -106,10 +113,29 @@ private noncomputable def IsFredholm.cokerEquivOfRegularity
     (hreg₂ : ∀ x y, T₂ x = j₂ y → ∃ x₀, i₂ x₀ = x) :
     (F₁ ⧸ T₁.range) ≃ₗ[𝕜] F₂ ⧸ T₂.range :=
   have : CompleteSpace 𝕜 := by let := IsRCLikeNormedField.rclike 𝕜; infer_instance
-  have := hT₁.finiteDimensional_coker_of_regularity hcomm₁ hj₁ hjd₁ hreg₁
+  have := hT₁.finiteDimensional_coker_of_regularity hcomm₁ hj₁ hreg₁
   (LinearMap.cokerEquivOfRegularity hcomm₁ hj₁ hreg₁ (hT₁.range_sup_range_eq_top hjd₁)).symm.trans
     (LinearMap.cokerEquivOfRegularity hcomm₂ hj₂ hreg₂
       (range_sup_range_eq_top_of_isClosed_range hcomm₂ hjd₂ hcl))
+
+/-- The equivalence `ContinuousLinearMap.IsFredholm.cokerEquivOfRegularity` sends the class of
+`j₁ y` to the class of `j₂ y`. -/
+@[simp]
+theorem IsFredholm.cokerEquivOfRegularity_mk
+    (hT₁ : IsFredholm T₁) (hcl : IsClosed (LinearMap.range (T₂ : E₂ →ₗ[𝕜] F₂) : Set F₂))
+    (hcomm₁ : ∀ x, T₁ (i₁ x) = j₁ (T₀ x))
+    (hj₁ : Function.Injective j₁) (hjd₁ : DenseRange j₁)
+    (hreg₁ : ∀ x y, T₁ x = j₁ y → ∃ x₀, i₁ x₀ = x)
+    (hcomm₂ : ∀ x, T₂ (i₂ x) = j₂ (T₀ x))
+    (hj₂ : Function.Injective j₂) (hjd₂ : DenseRange j₂)
+    (hreg₂ : ∀ x y, T₂ x = j₂ y → ∃ x₀, i₂ x₀ = x) (y : F₀) :
+    hT₁.cokerEquivOfRegularity hcl hcomm₁ hj₁ hjd₁ hreg₁ hcomm₂ hj₂ hjd₂ hreg₂
+      (Submodule.Quotient.mk (j₁ y)) = Submodule.Quotient.mk (j₂ y) := by
+  have : CompleteSpace 𝕜 := by let := IsRCLikeNormedField.rclike 𝕜; infer_instance
+  have := hT₁.finiteDimensional_coker_of_regularity hcomm₁ hj₁ hreg₁
+  rw [cokerEquivOfRegularity, LinearEquiv.trans_apply,
+    ← LinearMap.cokerEquivOfRegularity_mk hcomm₁ hj₁ hreg₁ (hT₁.range_sup_range_eq_top hjd₁),
+    LinearEquiv.symm_apply_apply, LinearMap.cokerEquivOfRegularity_mk]
 
 /-- **Fredholm operators with a common restriction.** Let `T₁` be Fredholm and `T₂` an operator
 between Banach spaces with closed range. If both restrict to one linear map `T₀ : E₀ → F₀` along
@@ -166,5 +192,33 @@ theorem IsFredholm.surjective_iff_of_regularity
   have e := hT₁.cokerEquivOfRegularity hcl hcomm₁ hj₁ hjd₁ hreg₁ hcomm₂ hj₂ hjd₂ hreg₂
   have := e.finiteDimensional
   exact LinearMap.surjective_iff_of_finrank_coker_eq e.finrank_eq.symm
+
+/-- **Surjectivity of extended operators with a common restriction.** In the situation of
+`ContinuousLinearMap.IsFredholm.isFredholm_and_finrank_eq_of_regularity`, let `S₁ : P → F₁` and
+`S₂ : P → F₂` be continuous linear maps such that `S₁ μ` and `S₂ μ` are, for every `μ`, the
+inclusions of one element of `F₀`. Then `(x, μ) ↦ T₂ x + S₂ μ` is onto if and only if
+`(x, μ) ↦ T₁ x + S₁ μ` is. As in `ContinuousLinearMap.IsFredholm.surjective_iff_of_regularity` only
+the cokernels enter. -/
+theorem IsFredholm.surjective_coprod_iff_of_regularity {P : Type*} [TopologicalSpace P]
+    [AddCommGroup P] [Module 𝕜 P] {S₁ : P →L[𝕜] F₁} {S₂ : P →L[𝕜] F₂}
+    (hT₁ : IsFredholm T₁) (hcl : IsClosed (LinearMap.range (T₂ : E₂ →ₗ[𝕜] F₂) : Set F₂))
+    (hcomm₁ : ∀ x, T₁ (i₁ x) = j₁ (T₀ x))
+    (hj₁ : Function.Injective j₁) (hjd₁ : DenseRange j₁)
+    (hreg₁ : ∀ x y, T₁ x = j₁ y → ∃ x₀, i₁ x₀ = x)
+    (hcomm₂ : ∀ x, T₂ (i₂ x) = j₂ (T₀ x))
+    (hj₂ : Function.Injective j₂) (hjd₂ : DenseRange j₂)
+    (hreg₂ : ∀ x y, T₂ x = j₂ y → ∃ x₀, i₂ x₀ = x)
+    (hS : ∀ μ, ∃ y, j₁ y = S₁ μ ∧ j₂ y = S₂ μ) :
+    Function.Surjective (T₂.coprod S₂) ↔ Function.Surjective (T₁.coprod S₁) := by
+  let e := hT₁.cokerEquivOfRegularity hcl hcomm₁ hj₁ hjd₁ hreg₁ hcomm₂ hj₂ hjd₂ hreg₂
+  have he : parameterToCoker T₂ S₂ = e.toLinearMap ∘ₗ parameterToCoker T₁ S₁ := by
+    ext μ
+    obtain ⟨y, hy₁, hy₂⟩ := hS μ
+    simp only [LinearMap.comp_apply, parameterToCoker_apply, Submodule.mkQ_apply,
+      LinearEquiv.coe_toLinearMap, ← hy₁, ← hy₂]
+    exact (hT₁.cokerEquivOfRegularity_mk hcl hcomm₁ hj₁ hjd₁ hreg₁ hcomm₂ hj₂ hjd₂ hreg₂ y).symm
+  rw [← parameterToCoker_surjective_iff_coprod_surjective,
+    ← parameterToCoker_surjective_iff_coprod_surjective, he]
+  exact EquivLike.comp_surjective (parameterToCoker T₁ S₁) e
 
 end ContinuousLinearMap

@@ -71,6 +71,10 @@ are at most a constant times those of `(τ, z) ↦ w τ z`
   `t ↦ (t, φ(τ₀, t) (h_t w))` are integral curves of the steered field.
 * `IsIntegralCurveOn.apply_add_sub_eq_timeDependentFlow_of_displacementIsotopyGenerator`: the
   transit map of the steered field across the slab is `φ(τ₀, τ₁) ∘ h`.
+* `TauCeti.timeDependentFlow_timeDependentFlowBoxPushforward_displacementIsotopyGenerator`: when the
+  steered field has a Lipschitz suspension, its flow from the time `τ₀` is `φ(τ₀, t) ∘ h_t`.
+* `TauCeti.tsupport_timeDependentFlowBoxPushforward_displacementIsotopyGenerator_sub_subset`: the
+  steering is supported in the tube of orbits of the points moved by `h`.
 * `TauCeti.exists_forall_norm_timeDependentFlowBoxPushforward_displacementIsotopyGenerator_sub_le`:
   the steered field is a
   `C¹`-small change of `v` when the displacement `h - id` is small, with Lipschitz constant small,
@@ -141,6 +145,47 @@ theorem IsIntegralCurveOn.apply_add_sub_eq_timeDependentFlow_of_displacementIsot
   simpa using hend
 
 namespace TauCeti
+
+/-- **The flow of the steered field** from the base time `τ₀` is `φ(τ₀, t) ∘ h_t`, for a jointly
+`C¹` field `v` and a differentiable cutoff `ρ` with `ρ τ₀ = 0`. At a time where `ρ` is one, it is
+`φ(τ₀, t) ∘ h`. -/
+theorem timeDependentFlow_timeDependentFlowBoxPushforward_displacementIsotopyGenerator
+    (hvs : ContDiff ℝ 1 fun p : ℝ × E ↦ v p.1 p.2) (hu : LipschitzWith c fun z ↦ h z - z)
+    (hc : c < 1) (hρ : ∀ τ, |ρ τ| ≤ 1) (hρd : Differentiable ℝ ρ) (hρ₀ : ρ τ₀ = 0) {K' : ℝ≥0}
+    (hv' : LipschitzWith K' (timeDependentSuspension
+      (timeDependentFlowBoxPushforward hv τ₀ (displacementIsotopyGenerator hu hc hρ))))
+    (t : ℝ) (z : E) :
+    timeDependentFlow _ hv' τ₀ t z = timeDependentFlow v hv τ₀ t (displacementIsotopy h ρ t z) := by
+  have hγ := isIntegralCurve_timeDependentFlowBoxPushforward_displacementIsotopyGenerator (hv := hv)
+    (τ₀ := τ₀) hvs hu hc hρ hρd z
+  have hflow := eq_timeDependentFlow _ hv'
+    (y := fun t ↦ timeDependentFlow v hv τ₀ t (displacementIsotopy h ρ t z))
+    (fun t ↦ by
+      simpa [Function.comp_def] using (hasFDerivAt_snd (𝕜 := ℝ)).comp_hasDerivAt t (hγ t)) τ₀ t
+  rw [hflow]
+  simp [displacementIsotopy_of_eq_zero hρ₀]
+
+/-- **The support of the steering.** If `ρ` is constant up to `τ₀` and from `τ₁` on, the steered
+field differs from `v` only in the tube swept out by the orbits, between the times `τ₀` and `τ₁`, of
+the points of the closed support of the displacement `h - id`. -/
+theorem tsupport_timeDependentFlowBoxPushforward_displacementIsotopyGenerator_sub_subset
+    (hu : LipschitzWith c fun z ↦ h z - z) (hc : c < 1) (hρ : ∀ τ, |ρ τ| ≤ 1) {τ₁ : ℝ}
+    (hρ₀ : ∀ τ ≤ τ₀, ρ τ = ρ τ₀) (hρ₁ : ∀ τ, τ₁ ≤ τ → ρ τ = ρ τ₁) :
+    (tsupport fun p : ℝ × E ↦ timeDependentFlowBoxPushforward hv τ₀
+        (displacementIsotopyGenerator hu hc hρ) p.1 p.2 - v p.1 p.2) ⊆
+      timeDependentFlowBox hv τ₀ '' (Icc τ₀ τ₁ ×ˢ tsupport fun z ↦ h z - z) := by
+  refine closure_minimal ?_
+    ((timeDependentFlowBox hv τ₀).isClosedMap _ (isClosed_Icc.prod (isClosed_tsupport _)))
+  rintro ⟨t, y⟩ hy
+  rw [mem_support, sub_ne_zero] at hy
+  refine ⟨(t, timeDependentFlow v hv t τ₀ y), ⟨?_, ?_⟩, by simp⟩
+  · by_contra ht
+    exact hy (congrFun (timeDependentFlowBoxPushforward_displacementIsotopyGenerator_of_notMem_Ioo
+      hu hc hρ hρ₀ hρ₁ fun h ↦ ht (Ioo_subset_Icc_self h)) y)
+  · by_contra hy'
+    exact hy (timeDependentFlowBoxPushforward_apply_of_eq_zero hv τ₀
+      (displacementIsotopyGenerator_apply_of_apply_eq hu hc hρ t
+        (sub_eq_zero.1 (image_eq_zero_of_notMem_tsupport (f := fun z ↦ h z - z) hy'))))
 
 /-- **The steered field is a `C¹`-small change of the field.** Let `v` be jointly `C²`, let `T` be
 a compact set of times, `B` a compact subset of `E` and `ρ` a `C¹` function with `|ρ| ≤ 1`. There

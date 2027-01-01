@@ -241,9 +241,7 @@ variable (B N) in
 /-- The moduli problem `[Γ₀(N)]` is affine over `Ell/B` where `N` is invertible, being finite. -/
 theorem hasProperty_isAffineHom_gammaZeroRelRepData :
     (gammaZeroRelRepData B N hN).HasProperty @IsAffineHom :=
-  (RelRepData.hasProperty_iff _).mpr fun X ↦
-    have := (RelRepData.hasProperty_iff _).mp (hasProperty_isFinite_gammaZeroRelRepData B N hN) X
-    inferInstance
+  (hasProperty_isFinite_gammaZeroRelRepData B N hN).mono fun _ _ f (_ : IsFinite f) ↦ inferInstance
 
 variable (B N) in
 /-- **The moduli problem `[Γ₀(N)]` is étale over `Ell/B` where `N` is invertible.** -/

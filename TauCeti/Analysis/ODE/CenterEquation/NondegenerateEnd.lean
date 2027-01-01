@@ -11,6 +11,7 @@ public import TauCeti.Analysis.ODE.CenterEquation.TailWeight
 -- Private: the `Lᵖ` bound on the derivative of the projection onto a moving line and the
 -- Green-integral estimate of the dichotomy are used only inside the proofs below.
 import Mathlib.Analysis.Calculus.Deriv.Support
+import TauCeti.Analysis.Calculus.Deriv.Basic
 import TauCeti.Analysis.ODE.CenterEquation.Longitudinal.Projection
 import TauCeti.Analysis.ODE.GreenIntegral.Weighted
 
@@ -102,13 +103,10 @@ private theorem eLpNorm_tailWeight_terms_eq {B : ℝ → E →L[ℝ] E} {ξ : �
   have hoff {f : ℝ → E} (hf : tsupport f ⊆ tsupport ξ) (t : ℝ) (ht : a < t) : f t = 0 :=
     image_eq_zero_of_notMem_tsupport fun h ↦ (not_lt.2 (hba.trans ht.le)) (hξb (hf h))
   have hξ0 (t : ℝ) (ht : t ∉ tsupport ξ) : ξ t = 0 := image_eq_zero_of_notMem_tsupport ht
-  have hdξ0 (t : ℝ) (ht : t ∉ tsupport ξ) : deriv ξ t = 0 :=
-    image_eq_zero_of_notMem_tsupport fun h ↦ ht (tsupport_deriv_subset h)
   have hproj : tsupport (deriv fun s ↦ (ℝ ∙ v s).starProjection (ξ s)) ⊆ tsupport ξ :=
     tsupport_deriv_subset.trans
       (hsub (f := fun s ↦ (ℝ ∙ v s).starProjection (ξ s)) fun t ht ↦ by simp [hξ0 t ht])
-  have hη : tsupport (fun s ↦ deriv ξ s + B s (ξ s)) ⊆ tsupport ξ :=
-    hsub (f := fun s ↦ deriv ξ s + B s (ξ s)) fun t ht ↦ by simp [hξ0 t ht, hdξ0 t ht]
+  have hη : tsupport (fun s ↦ deriv ξ s + B s (ξ s)) ⊆ tsupport ξ := tsupport_deriv_add_subset
   have e₁ : (fun s ↦ √(tailWeight v c a s) • ξ s) = fun s ↦ √c • ξ s :=
     tailWeight_smul_eq_const_smul Real.sqrt (hoff subset_rfl)
   have e₂ : (fun s ↦ tailWeight v c a s • deriv (fun s ↦ (ℝ ∙ v s).starProjection (ξ s)) s) =

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.CombinatorialMap.DeleteEdge
+public import TauCeti.Combinatorics.CombinatorialMap.DeleteEdge.Genus
 public import TauCeti.Examples.Combinatorics.CombinatorialMap.SmallMaps
 import TauCeti.Combinatorics.PermutationTriple.Decidable
 
@@ -18,8 +18,7 @@ import TauCeti.Combinatorics.PermutationTriple.Decidable
   the face of degree `2` with a face of degree `1` into a face of degree `1`.
 * The loop has two faces of degree `1`, and no dart remains when its edge is deleted. Another edge
   is needed for the result to be connected.
-* When a loop lies beside a disjoint edge, deleting the loop removes its vertex. A remaining dart at
-  the vertex of the deleted edge is needed for the number of vertices not to change.
+* When a loop lies beside a disjoint edge, deleting the loop removes one vertex and two faces.
 * Deleting the middle edge of the path with three edges leaves two planar components with two edges
   in total. The degrees of their faces add up to `6 - 2`.
 * Deleting an end edge of the path with two edges leaves a single edge.
@@ -94,27 +93,19 @@ example : loop.faceOf 0 ≠ loop.faceOf (loop.α 0) ∧ IsEmpty ({0, loop.α 0}�
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
     decide
 
--- A loop with darts `0` and `1` beside a disjoint edge: the darts `0` and `1` lie in different
--- faces, and deleting the loop removes its vertex.
-example : (ofFinFour (swap 0 1)).faceOf 0 ≠
-      (ofFinFour (swap 0 1)).faceOf ((ofFinFour (swap 0 1)).α 0) ∧
-    ((ofFinFour (swap 0 1)).deleteEdge 0).vertexCount < (ofFinFour (swap 0 1)).vertexCount := by
-  constructor
-  · rw [Ne, faceOf_eq_faceOf_iff, facePerm_def]
-    decide +kernel
-  · have h₁ : ((ofFinFour (swap 0 1)).deleteEdge 0).vertexCount ≤ 2 := by
-      have hE := (ofFinFour (swap 0 1)).edgeCount_deleteEdge_add_one 0
-      have hE' := (ofFinFour (swap 0 1)).two_mul_edgeCount
-      have hD := ((ofFinFour (swap 0 1)).deleteEdge 0).two_mul_edgeCount
-      have hV := ((ofFinFour (swap 0 1)).deleteEdge 0).σ.orbitCount_le_card
-      rw [Nat.card_fin] at hE'
-      rw [← vertexCount_def] at hV
-      omega
-    have h₂ : (ofFinFour (swap 0 1)).vertexCount = 3 := by
-      have h := cycleCounts_toPermutationTriple (ofFinFour (swap 0 1)) (Equiv.refl _)
-      rw [toPermutationTriple_refl, ← PermutationTriple.computedCycleCounts_eq] at h
-      exact (congrArg Prod.fst h).symm.trans (by decide +kernel)
-    omega
+-- Deleting the isolated loop beside a disjoint edge removes its vertex and both faces.
+example :
+    let M := ofFinFour (swap 0 1)
+    M.faceOf 0 ≠ M.faceOf (M.α 0) ∧
+      (M.deleteEdge 0).vertexCount + 1 = M.vertexCount ∧
+      (M.deleteEdge 0).faceCount + 2 = M.faceCount := by
+  intro M
+  have ha : M.σ 0 = M.α 0 := by decide +kernel
+  have hb : M.σ (M.α 0) = 0 := by decide +kernel
+  refine ⟨?_, vertexCount_deleteEdge_add_one_of_σ_eq_α_of_σ_α_eq ha hb,
+    faceCount_deleteEdge_add_two_of_σ_eq_α_of_σ_α_eq ha hb⟩
+  rw [Ne, faceOf_eq_faceOf_iff, facePerm_def]
+  decide +kernel
 
 /-! ### The path with three edges -/
 

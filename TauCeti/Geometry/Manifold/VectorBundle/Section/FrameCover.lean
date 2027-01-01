@@ -22,11 +22,14 @@ higher derivatives, so the compact chart-frame `C^k` seminorms of every smooth t
 are continuous (`ContMDiffSection.continuous_chartCkSeminorm_of_cover`). Open-cover locality is
 taken in the existing weak Whitney topology.
 Pullback along a smooth map (for the pulled-back frames), restriction to an open subset and
-multiplication by a smooth scalar function are continuous
+multiplication by a smooth function, with scalar values or with values in a normed field extension
+acting on the fibres, are continuous
 (`ContMDiffSection.continuous_pullback_frameTopology`,
 `ContMDiffSection.continuous_restrict_frameTopology`,
-`ContMDiffSection.continuous_smul_function_frameTopology`). The trivialization atlas of a
-bundle is always a covering frame system (`ContMDiffSection.exists_covering_frames`).
+`ContMDiffSection.continuous_smul_function_frameTopology`,
+`ContMDiffSection.continuous_smul_function_frameTopology_of_normedAlgebra`). The
+trivialization atlas of a bundle is always a covering frame system
+(`ContMDiffSection.exists_covering_frames`).
 -/
 
 public noncomputable section
@@ -235,8 +238,25 @@ theorem continuous_restrict_frameTopology (W : Opens M) :
     let _ := frameTopology (I := I) (n := n) eW UW hUW
     Continuous (fun s : Cₛ^n⟮I; F, V⟯ ↦ s.restrict W) := by
   simp only [restrict_eq_pullback]
-  exact continuous_pullback_frameTopology e U hU (⟨Subtype.val, contMDiff_subtypeVal⟩ :
-    C^n⟮I, W; I, M⟯)
+  exact continuous_pullback_frameTopology e U hU (ContMDiffMap.subtypeVal W)
+
+omit [LocallyCompactSpace E] in
+/-- Multiplication of the sections of a `𝕜'`-vector bundle by a fixed smooth `𝕜'`-valued function,
+for a normed field extension `𝕜'` of `𝕜`, is continuous for the frame topology. In each frame it
+multiplies the coefficients by the restricted function. -/
+theorem continuous_smul_function_frameTopology_of_normedAlgebra {𝕜' : Type*}
+    [NontriviallyNormedField 𝕜'] [NormedAlgebra 𝕜 𝕜'] [NormedSpace 𝕜' F] [IsScalarTower 𝕜 𝕜' F]
+    [∀ x, Module 𝕜' (V x)] [VectorBundle 𝕜' F V] (f : C^n⟮I, M; 𝓘(𝕜, 𝕜'), 𝕜'⟯) :
+    let _ := frameTopology (I := I) (n := n) e U hU
+    Continuous (fun s : Cₛ^n⟮I; F, V⟯ ↦ f • s) := by
+  let A (i : ι) : C^n⟮I, U i; 𝓘(𝕜, F →L[𝕜] F), F →L[𝕜] F⟯ :=
+    ⟨fun x ↦ ContinuousLinearMap.lsmul 𝕜 𝕜' (f x),
+      (ContinuousLinearMap.lsmul 𝕜 𝕜' : 𝕜' →L[𝕜] F →L[𝕜] F).contMDiff.comp
+        (f.contMDiff.comp contMDiff_subtypeVal)⟩
+  refine continuous_frameTopology_of_frameCoordinates_eq_clmApplyLinearMap e U hU e hU A
+    fun i s ↦ ContMDiffMap.ext fun x ↦ ?_
+  rw [ContMDiffMap.clmApplyLinearMap_apply]
+  simp [A, ← (e i).continuousLinearMapAt_apply_of_mem 𝕜' (hU i x.property)]
 
 omit [LocallyCompactSpace E] in
 /-- Multiplication of sections by a fixed smooth scalar function is continuous for the frame
@@ -244,12 +264,8 @@ topology. In each frame it multiplies the coefficients by the restricted functio
 theorem continuous_smul_function_frameTopology (f : C^n⟮I, M; 𝕜⟯) :
     let _ := frameTopology (I := I) (n := n) e U hU
     Continuous (fun s : Cₛ^n⟮I; F, V⟯ ↦ f • s) := by
-  let A (i : ι) : C^n⟮I, U i; 𝓘(𝕜, F →L[𝕜] F), F →L[𝕜] F⟯ :=
-    ⟨fun x ↦ f x • ContinuousLinearMap.id 𝕜 F,
-      (f.contMDiff.comp contMDiff_subtypeVal).smul contMDiff_const⟩
-  refine continuous_frameTopology_of_frameCoordinates_eq_clmApplyLinearMap e U hU e hU A
-    fun i s ↦ ContMDiffMap.ext fun x ↦ ?_
-  rw [ContMDiffMap.clmApplyLinearMap_apply]
-  simp [A, ← (e i).continuousLinearMapAt_apply_of_mem 𝕜 (hU i x.property)]
+  let _ := frameTopology (I := I) (n := n) e U hU
+  exact (continuous_smul_function_frameTopology_of_normedAlgebra e U hU f).congr fun s ↦
+    ext fun x ↦ by rw [smul_apply_of_normedAlgebra, smul_apply]
 
 end ContMDiffSection
