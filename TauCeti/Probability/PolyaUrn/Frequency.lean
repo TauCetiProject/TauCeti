@@ -11,8 +11,6 @@ public import TauCeti.Analysis.SpecialFunctions.IncompleteBeta.Basic
 public import TauCeti.Probability.PolyaUrn.Basic
 public import TauCeti.Probability.Process.Tail.ShiftInvariant
 import TauCeti.Probability.Distributions.Beta.Cdf
-import TauCeti.Probability.Exchangeability.Contractability
-import TauCeti.Probability.Exchangeability.PathSpace.HewittSavage
 import TauCeti.Probability.PolyaUrn.TwoColours
 
 /-!
@@ -29,7 +27,8 @@ does not change when finitely many draws are permuted. Since it has a continuous
 least two colours has shift-invariant, hence exchangeable, events of every probability in `[0, 1]`.
 The Hewitt–Savage zero-one law, by which the exchangeable events of an i.i.d. sequence have
 probability `0` or `1`, therefore fails for the draws of the urn, although these are exchangeable
-and hence identically distributed. In particular the draws are not independent.
+and hence identically distributed. The draws are not independent, by
+`TauCeti.Probability.IsPolyaUrn.not_indepFun`.
 
 ## Main results
 
@@ -39,8 +38,6 @@ and hence identically distributed. In particular the draws are not independent.
   distribution function of the limit, as the probability of a shift-invariant set of paths.
 * `TauCeti.Probability.IsPolyaUrn.exists_measurableSet_invariants_shift_measureReal_eq`: for an urn
   with at least two colours, every `p ∈ [0, 1]` is the probability of a shift-invariant event.
-* `TauCeti.Probability.IsPolyaUrn.not_iIndepFun`: the draws of an urn with at least two colours are
-  not independent.
 
 ## References
 
@@ -142,24 +139,5 @@ theorem IsPolyaUrn.exists_measurableSet_invariants_shift_measureReal_eq [Nontriv
   refine ⟨_, ?_, (h.measureReal_pathLaw_limsup_card_filter_mem_div_le hsc t).trans ht⟩
   simpa only [mem_coe] using
     ({c} : Finset ι).measurableSet.measurableSet_invariants_shift_setOf_limsup_card_filter_div_le t
-
-/-- **The draws of a Pólya urn with at least two colours are not independent**, although they are
-identically distributed: by the Hewitt–Savage zero-one law, independence would force every
-exchangeable event to have probability `0` or `1`. -/
-theorem IsPolyaUrn.not_iIndepFun [Nontrivial ι] (h : IsPolyaUrn μ X a) : ¬ iIndepFun X μ := by
-  intro hind
-  have := h.isProbabilityMeasure
-  have hX (i : ℕ) : AEMeasurable (X i) μ := (h.measurable i).aemeasurable
-  obtain ⟨E, hE, hp⟩ := h.exists_measurableSet_invariants_shift_measureReal_eq
-    (p := 1 / 2) (by norm_num)
-  have hzeroOne := hewittSavage_trivial_of_iIndep hind
-    (fun i => (h.exchangeable.contractable hX).identDistrib_coord (hX i) (hX 0))
-    (invariants_shift_le_exchangeableSigma E hE)
-  rw [measureReal_def] at hp
-  rcases hzeroOne with h0 | h1
-  · rw [h0] at hp
-    norm_num at hp
-  · rw [h1] at hp
-    norm_num at hp
 
 end TauCeti.Probability

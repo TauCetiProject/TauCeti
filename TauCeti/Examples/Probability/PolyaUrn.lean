@@ -99,15 +99,7 @@ example {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X : ℕ → Ω → 
     rw [polyaWordProb_eq] at this
     norm_num [ascPochhammer_succ_eval] at this
     simpa [Fin.forall_fin_two] using this
-  refine ⟨h0, h1, h01, fun hind => ?_⟩
-  have hmul : μ.real {ω | X 0 ω = true ∧ X 1 ω = true} =
-      μ.real {ω | X 0 ω = true} * μ.real {ω | X 1 ω = true} := by
-    simpa only [measureReal_def, ENNReal.toReal_mul, Set.preimage, Set.mem_singleton_iff,
-      ← Set.ofPred_and] using congrArg ENNReal.toReal
-      (hind.measure_inter_preimage_eq_mul {true} {true} (measurableSet_singleton _)
-        (measurableSet_singleton _))
-  rw [h0, h1, h01] at hmul
-  norm_num at hmul
+  exact ⟨h0, h1, h01, h.not_indepFun 0 1⟩
 
 /-- The Hewitt–Savage zero-one law needs independence: for the urn started with one ball of each of
 two colours, the event that the upper limiting frequency of `true` is at most `1 / 2` is

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Polynomial.Pochhammer
 public import Mathlib.Probability.ConditionalProbability
+public import Mathlib.Probability.Independence.Basic
 public import TauCeti.Probability.Exchangeability.Basic
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.BigOperators.Fin
@@ -15,6 +16,7 @@ import TauCeti.Data.Fintype.Fin
 import Mathlib.MeasureTheory.Measure.Dirac.Basic
 import Mathlib.MeasureTheory.Measure.Real
 import TauCeti.Probability.ConditionalProbability
+import TauCeti.Probability.Exchangeability.Contractability
 import TauCeti.Probability.Process.Cylinder
 
 /-!
@@ -49,6 +51,7 @@ definition.
   probability space, and the prefix of length `n` lies in a set `T` of words with probability
   `∑ w ∈ T, polyaWordProb a w`.
 * `IsPolyaUrn.exchangeable`: the draws of a Pólya urn are exchangeable.
+* `IsPolyaUrn.not_indepFun`: no two draws of an urn with at least two colours are independent.
 * `IsPolyaUrn.cond_prefix`: given the first `n` draws, the later draws form a Pólya urn started
   from the weights reached after those draws.
 * `IsPolyaUrn.comp_surjective`: merging colours along a surjection gives a Pólya urn.
@@ -263,6 +266,53 @@ theorem IsPolyaUrn.exchangeable [MeasurableSingletonClass ι] (h : IsPolyaUrn μ
   rw [prefixLaw_singleton_eq_measure (fun i => hX i),
     blockLaw_apply_of_measurable μ X _ (fun i => hX _) (measurableSet_singleton w), hset,
     ← ofReal_measureReal, h.word, ← ofReal_measureReal, h.word, polyaWordProb_comp_equiv]
+
+/-- **No two draws of a Pólya urn with at least two colours are independent.** With total initial
+weight `A`, two distinct draws both have colour `c` with probability
+`a c * (a c + 1) / (A * (A + 1))`, which exceeds the product `(a c / A) ^ 2` of the two single
+probabilities because `a c < A`. In particular the draws are not mutually independent. The case
+`i = j` says that a single draw is not constant. With a single colour the draws are constant, and
+hence independent. -/
+theorem IsPolyaUrn.not_indepFun [MeasurableSingletonClass ι] [Nontrivial ι]
+    (h : IsPolyaUrn μ X a) (i j : ℕ) : ¬ IndepFun (X i) (X j) μ := by
+  wlog hle : i ≤ j generalizing i j
+  · exact fun hind => this j i (le_of_not_ge hle) hind.symm
+  intro hind
+  obtain ⟨c, d, hcd⟩ := exists_pair_ne ι
+  have hX (k : ℕ) : AEMeasurable (X k) μ := (h.measurable k).aemeasurable
+  have hcontr := h.exchangeable.contractable hX
+  have hA : a c < ∑ b, a b :=
+    single_lt_sum hcd.symm (mem_univ c) (mem_univ d) (h.pos d) fun b _ _ => (h.pos b).le
+  -- Each draw has colour `c` with probability `a c / A`.
+  have hone (k : ℕ) : μ.real (X k ⁻¹' {c}) = a c / ∑ b, a b := by
+    rw [measureReal_def, (hcontr.identDistrib_coord (hX k) (hX 0)).measure_mem_eq
+      (measurableSet_singleton c), ← measureReal_def]
+    simpa [polyaWordProb_def, Set.preimage] using h.word 1 fun _ => c
+  have hmul : μ.real (X i ⁻¹' {c} ∩ X j ⁻¹' {c}) = μ.real (X i ⁻¹' {c}) * μ.real (X j ⁻¹' {c}) := by
+    simpa only [measureReal_def, ENNReal.toReal_mul] using congrArg ENNReal.toReal
+      (hind.measure_inter_preimage_eq_mul _ _ (measurableSet_singleton c)
+        (measurableSet_singleton c))
+  have hc := h.pos c
+  have hA0 := hc.trans hA
+  have hp := (div_pos hc hA0).ne'
+  rcases hle.eq_or_lt with rfl | hlt
+  · rw [Set.inter_self, hone, eq_comm, mul_eq_left₀ hp, div_eq_one_iff_eq hA0.ne'] at hmul
+    exact hA.ne hmul
+  -- Two distinct draws both have colour `c` with probability `a c * (a c + 1) / (A * (A + 1))`.
+  have htwo : μ.real (X i ⁻¹' {c} ∩ X j ⁻¹' {c}) =
+      a c / (∑ b, a b) * ((a c + 1) / (∑ b, a b + 1)) := by
+    have hpair := (hcontr.identDistrib_pair (hX i) (hX j) (hX 0) (hX 1) hlt one_pos).measure_mem_eq
+      ((measurableSet_singleton c).prod (measurableSet_singleton c))
+    rw [Set.mk_preimage_prod, Set.mk_preimage_prod] at hpair
+    have hset : X 0 ⁻¹' {c} ∩ X 1 ⁻¹' {c} = {ω | ∀ k : Fin 2, X k ω = c} := by
+      ext ω
+      simp [Fin.forall_fin_two]
+    rw [measureReal_def, hpair, ← measureReal_def, hset, h.word 2 fun _ => c, polyaWordProb_def]
+    simp [Fin.prod_univ_two, filter_eq', mul_div_mul_comm]
+  rw [htwo, hone, hone] at hmul
+  have := mul_left_cancel₀ hp hmul
+  rw [div_eq_div_iff (by positivity) hA0.ne'] at this
+  linarith
 
 /-- **Restarting an urn.** Given that the first `n` draws of a Pólya urn with initial weights `a`
 spell the word `w`, the later draws are those of a Pólya urn whose initial weights are the weights
