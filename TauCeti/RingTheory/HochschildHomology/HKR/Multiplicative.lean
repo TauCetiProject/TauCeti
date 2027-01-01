@@ -103,7 +103,7 @@ private theorem hochschildChainsMap_hochschildShuffle_antisymmetrizedHochschildC
               rfl).hom (c ⊗ₜ[k] (s₀ ⊗ₜ[k] tprod k ![x])))) :=
     rfl
   have hF (c : Fin n → A) : F (r₀ ⊗ₜ[k] tprod k c) =
-      (-1 : ℤ) ^ n • hochschildSignedInsertion k n x ((r₀ * s₀) ⊗ₜ[k] tprod k c) := by
+      (-1 : ℤ) ^ n • hochschildSignedInsertion k A A n x ((r₀ * s₀) ⊗ₜ[k] tprod k c) := by
     have hμ (r : Fin (n + 1)) : (Algebra.TensorProduct.lmul' k : A ⊗[k] A →ₐ[k] A) ∘
         r.insertNth (α := fun _ ↦ A ⊗[k] A) (1 ⊗ₜ[k] ![x] 0) (fun i ↦ c i ⊗ₜ[k] 1) =
           r.insertNth (α := fun _ ↦ A) x c :=
