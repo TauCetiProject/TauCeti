@@ -58,6 +58,8 @@ cohomological operations along `L/K` are indexed by.
 * `TauCeti.absoluteGaloisGroupMap_separableClosureAlgEquiv`: along the embedding
   `separableClosureAlgEquiv K L σ`, the map `G_L → G_K` of `TauCeti.absoluteGaloisGroupMap` is the
   isomorphism onto `σ.fieldRange.fixingSubgroup` followed by the inclusion.
+* `TauCeti.range_absoluteGaloisGroupMap_eq_fixingSubgroup`: along every embedding `τ : Kˢ → Lˢ`
+  with `τ ∘ σ` the inclusion of `L`, the image of `G_L → G_K` is `σ.fieldRange.fixingSubgroup`.
 * `TauCeti.exists_mem_fixingSubgroup_absoluteGaloisGroupEquivFixingSubgroup_eq_conj`: if a ring
   isomorphism `e : Lᵃˡᵍ ≃+* Kᵃˡᵍ` extends `σ`, conjugation by `e` agrees with the fixing-subgroup
   model up to conjugation by an element of `G_K` fixing `σ(L)`.
@@ -420,6 +422,31 @@ theorem absoluteGaloisGroupMap_separableClosureAlgEquiv :
       (ContinuousMonoidHom.subgroupSubtype σ.fieldRange.fixingSubgroup).comp
         (absoluteGaloisGroupEquivFixingSubgroup K L σ).toContinuousMonoidHom :=
   ContinuousMonoidHom.ext fun g ↦ (absoluteGaloisGroupMap_eq_iff _).2 fun y ↦ by simp
+
+variable {K L} in
+/-- **The image of `G_L` in `G_K` is the fixing subgroup of `L`**: if the embedding `σ : L → Kˢ`
+corresponds to the inclusion `L ⊆ Lˢ` under `τ : Kˢ → Lˢ`, then the image of the map `G_L → G_K`
+along `τ` is the subgroup fixing `σ(L)`. -/
+theorem range_absoluteGaloisGroupMap_eq_fixingSubgroup
+    (τ : SeparableClosure K →ₐ[K] SeparableClosure L) {σ : L →ₐ[K] SeparableClosure K}
+    (hσ : ∀ x, τ (σ x) = algebraMap L _ x) :
+    (absoluteGaloisGroupMap τ : AbsoluteGaloisGroup L →* AbsoluteGaloisGroup K).range =
+      σ.fieldRange.fixingSubgroup := by
+  have : Algebra.IsSeparable K L := .of_algHom K _ σ
+  have : Algebra.IsSeparable K (SeparableClosure L) := .trans K L _
+  let e := (AlgEquiv.ofBijective τ τ.bijective_of_isSepClosed_of_isSeparable).symm
+  have he (x) : e (τ x) = x := e.apply_symm_apply x
+  obtain rfl : (e : SeparableClosure L →ₐ[K] SeparableClosure K).comp
+      (IsScalarTower.toAlgHom K L _) = σ :=
+    AlgHom.ext fun x ↦ (congrArg e (hσ x)).symm.trans (he _)
+  refine le_antisymm ?_ fun h hh ↦ ⟨(e.restrictScalarsAutCongr L).symm ⟨h, hh⟩, ?_⟩
+  · rintro _ ⟨g, rfl⟩
+    rw [IntermediateField.mem_fixingSubgroup_iff]
+    rintro _ ⟨x, rfl⟩
+    exact τ.injective <| (absoluteGaloisGroupMap_commutes τ g _).trans <|
+      (congrArg g (hσ x)).trans <| (g.commutes x).trans (hσ x).symm
+  · exact (absoluteGaloisGroupMap_eq_iff τ).2 fun x ↦
+      (e.restrictScalarsAutCongr_symm_apply_apply L _ _).trans (congrArg (τ <| h ·) (he x))
 
 variable {K}
 

@@ -9,11 +9,15 @@ public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Map
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.IntermediateField
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Norm
-public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Quasicharacter
+public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Subgroup
+public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.TopologicalAbelianization
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.Group.Hom.Lift
+import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Extension
 import TauCeti.FieldTheory.Galois.FiniteLevel
 import TauCeti.FieldTheory.Normal.Closure
+import TauCeti.FieldTheory.Normal.Embeddings
+import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.IdentityComponent
 
 /-!
 # The global Weil group of a finite extension
@@ -50,18 +54,23 @@ character `χ` of `K` is the quasicharacter of the base change of `χ` to `E`.
 * `AlgHom.isOpenEmbedding_globalWeilInclusion`, `AlgHom.range_globalWeilInclusion`,
   `AlgHom.index_range_globalWeilInclusion`: it is an open embedding onto the inverse image of
   `Gal(Eˢ/E)`, which has index `[E:K]`.
+* `TauCeti.ClassFieldTheory.range_globalWeilInclusion_eq_globalWeilSubgroup`: its image is the
+  subgroup `IntermediateField.globalWeilSubgroup` of the image of `E` in `Kˢ`.
 * `AlgHom.existsUnique_globalWeilInclusion_comp_eq`: a continuous homomorphism to `W_K` with values
   over `Gal(Eˢ/E)` factors uniquely through it.
-* `AlgHom.relativeGlobalWeilToIdeleClass_globalWeilInclusion`,
-  `AlgHom.relativeGlobalWeilHomEquiv_globalWeilInclusion`,
-  `AlgHom.relativeGlobalWeilHomEquiv_globalWeilInclusion_eq_baseChange`: compatibility with the norm
-  of idele classes, and with the base change of Hecke characters.
+* `AlgHom.globalWeilToIdeleClass_globalWeilInclusion`: on idele classes it is the norm
+  `C_E → C_K`.
+* `AlgHom.globalWeilHomEquiv_comp_globalWeilInclusion`,
+  `AlgHom.globalWeilHomEquiv_globalWeilInclusion_eq_baseChange`: on homomorphisms to commutative
+  monoids it is composition with the norm, and on quasicharacters base change of Hecke characters.
+* `AlgHom.globalWeilAbsNorm_globalWeilInclusion`, `AlgHom.globalWeilNormPow_globalWeilInclusion`:
+  it preserves the norm and the norm quasicharacters.
 * `TauCeti.ClassFieldTheory.exists_globalWeilInclusion_id_eq_conj`,
   `AlgHom.exists_globalWeilInclusion_comp_eq_conj`: for `τ = id`, so that `E = K`, it is the
   conjugation by an element with trivial image in the absolute Galois group, and it is compatible in
   towers up to such a conjugation.
-* `TauCeti.ClassFieldTheory.exists_globalWeilInclusion_eq_conj`: a change of `τ` by an element of
-  `W_K` is a conjugation.
+* `AlgHom.exists_globalWeilInclusion_eq_conj`: a change of `τ` is a conjugation by an element of
+  `W_K`.
 
 ## References
 
@@ -213,19 +222,6 @@ theorem isKerConj_globalWeilToRelative_globalWeilInclusion (hκ : ∀ x, τ (ι 
       fun w ↦ relativeGlobalWeilInclusion K E L (κ.globalWeilToRelative w) :=
   (exists_globalWeilInclusion τ).choose_spec L ι κ hκ
 
-variable (τ ι κ) in
-/-- On homomorphisms from `W_{L/K}` to a commutative monoid, the homomorphism `W_E → W_K` induces
-the restriction along `W_{L/E} → W_{L/K}`. Here the embeddings of `L` in `Kˢ` and `Eˢ` are
-arbitrary. -/
-theorem _root_.AlgHom.map_globalWeilToRelative_globalWeilInclusion {A : Type*} [CommMonoid A]
-    (f : RelativeGlobalWeilGroup K L →* A) (w : GlobalWeilGroup E) :
-    f (ι.globalWeilToRelative (τ.globalWeilInclusion w)) =
-      f (relativeGlobalWeilInclusion K E L (κ.globalWeilToRelative w)) := by
-  -- The embedding that corresponds to `κ` under `τ`.
-  obtain ⟨ι₀, hι₀⟩ := τ.exists_comp_eq_of_isSepClosed_of_isSeparable (κ.restrictScalars K)
-  exact (ι.map_globalWeilToRelative_eq ι₀ f _).trans <|
-    (isKerConj_globalWeilToRelative_globalWeilInclusion fun x ↦ DFunLike.congr_fun hι₀ x).map_eq f w
-
 variable (τ) in
 /-- **Uniqueness of the homomorphism `W_E → W_K`.** A map `φ : W_E → W_K` that induces the
 inclusions `W_{N/E} → W_{N/K}` up to conjugation by the `C_N`, for the finite Galois extensions `N`
@@ -322,42 +318,17 @@ theorem _root_.AlgHom.globalWeilInclusion_injective : Function.Injective τ.glob
   exact ((κ.isKerConj_relativeGlobalWeilTransition_globalWeilToRelative
     (IntermediateField.inclusion hFN)).eq_one_iff w).1 (by rw [hN, map_one])
 
-/-- The image of `x ∈ W_K` in `W_{L/K}` lies in `W_{L/E}` exactly when the image of `x` in the
-absolute Galois group fixes `τ⁻¹(E)`. -/
-private theorem globalWeilToRelative_mem_range_iff
-    (hι : ∀ x : E, τ (ι (algebraMap E L x)) = algebraMap E _ x) {x : GlobalWeilGroup K} :
-    ι.globalWeilToRelative x ∈ (relativeGlobalWeilInclusion K E L :
-        RelativeGlobalWeilGroup E L →* RelativeGlobalWeilGroup K L).range ↔
-      ∀ (y : E) (z : SeparableClosure K), τ z = algebraMap E _ y →
-        globalWeilToAbsolute K x z = z := by
-  rw [range_relativeGlobalWeilInclusion, Subgroup.mem_comap,
-    range_restrictScalarsHom_eq_embeddingSubgroup, mem_embeddingSubgroup_iff]
-  refine forall_congr' fun y ↦ ?_
-  have h : ι ((relativeGlobalWeilExtension K L).rightHom (ι.globalWeilToRelative x)
-      (algebraMap E L y)) = globalWeilToAbsolute K x (ι (algebraMap E L y)) := by
-    rw [AlgHom.rightHom_globalWeilToRelative, ι.restrictNormalHom_commutes]
-  refine ⟨fun hy z hz ↦ ?_, fun hy ↦ ι.injective (h.trans (hy _ (hι y)))⟩
-  obtain rfl : z = ι (algebraMap E L y) := τ.injective (hz.trans (hι y).symm)
-  exact h.symm.trans (congrArg ι hy)
-
-/-- **The image of `W_E` in `W_K` is determined at a finite level.** For a finite Galois extension
-`L ⊇ E` of `K`, with an embedding `ι : L → Kˢ` such that `τ ∘ ι` is the identity on `E`, an element
-of `W_K` lies in the image of `W_E` exactly when its image in `W_{L/K}` lies in the image of
-`W_{L/E}`. -/
-theorem range_globalWeilInclusion_eq_comap
-    (hι : ∀ x : E, τ (ι (algebraMap E L x)) = algebraMap E _ x) :
+/-- **The image of `W_E` in `W_K` is the subgroup attached to `E`**, as an intermediate field of
+`Kˢ/K` along the embedding `σ : E → Kˢ` that corresponds under `τ` to the inclusion `E ⊆ Eˢ`. -/
+theorem range_globalWeilInclusion_eq_globalWeilSubgroup {σ : E →ₐ[K] SeparableClosure K}
+    (hσ : ∀ x, τ (σ x) = algebraMap E _ x) :
     (τ.globalWeilInclusion : GlobalWeilGroup E →* GlobalWeilGroup K).range =
-      (relativeGlobalWeilInclusion K E L :
-        RelativeGlobalWeilGroup E L →* RelativeGlobalWeilGroup K L).range.comap
-          (ι.globalWeilToRelative : GlobalWeilGroup K →* RelativeGlobalWeilGroup K L) := by
-  let κ : L →ₐ[E] SeparableClosure E :=
-    { toRingHom := (τ : SeparableClosure K →+* SeparableClosure E).comp ι
-      commutes' := hι }
-  have hκ (x : L) : τ (ι x) = κ x := rfl
+      σ.fieldRange.globalWeilSubgroup := by
   refine le_antisymm ?_ fun x hx ↦ ?_
   · rintro _ ⟨w, rfl⟩
-    rw [Subgroup.mem_comap, range_relativeGlobalWeilInclusion, Subgroup.mem_comap]
-    exact ⟨_, (rightHom_globalWeilToRelative_globalWeilInclusion hκ w).symm⟩
+    rw [IntermediateField.mem_globalWeilSubgroup_iff, MonoidHom.coe_ofClass,
+      τ.globalWeilToAbsolute_globalWeilInclusion]
+    exact (range_absoluteGaloisGroupMap_eq_fixingSubgroup τ hσ).le ⟨_, rfl⟩
   -- The image is closed, so it is enough to approximate `x` by elements of the image.
   have hcl : IsClosed (Set.range τ.globalWeilInclusion) :=
     τ.isProperMap_globalWeilInclusion.isClosedMap.isClosed_range
@@ -372,16 +343,17 @@ theorem range_globalWeilInclusion_eq_comap
   have hC : C ∈ (relativeGlobalWeilInclusion K E N :
       RelativeGlobalWeilGroup E N →* RelativeGlobalWeilGroup K N).range :=
     ⟨_, relativeGlobalWeilInclusion_inl K E N c⟩
-  -- The image of `x` in `W_{N/K}` lies in `W_{N/E}`, because its image in `W_{L/K}` lies in
-  -- `W_{L/E}`.
-  have hx' := (globalWeilToRelative_mem_range_iff fun y ↦ hν (algebraMap E N y)).2
-    ((globalWeilToRelative_mem_range_iff hι).1 hx)
+  -- The image of `x` in `W_{N/K}` lies in `W_{N/E}`, because `σ` is the restriction of `ν` to `E`.
+  obtain rfl : ν.comp (IsScalarTower.toAlgHom K E N) = σ := AlgHom.ext fun y ↦
+    τ.injective <| (hν (algebraMap E N y)).trans (hσ y).symm
+  have hx' := (ν.comap_globalWeilToRelative_range_relativeGlobalWeilInclusion (E := E)).ge hx
   obtain ⟨y, hy⟩ := mul_mem (mul_mem (inv_mem hC) hx') hC
   obtain ⟨w, rfl⟩ := μ.isOpenQuotientMap_globalWeilToRelative.surjective y
   have hw : ν.globalWeilToRelative (τ.globalWeilInclusion w / x) = 1 := by
     rw [map_div, hc, div_eq_one]
-    -- `hy` reads the inclusion as a homomorphism of groups.
-    rw [show relativeGlobalWeilInclusion K E N (μ.globalWeilToRelative w) = _ from hy]
+    -- `hy` reads the homomorphisms as homomorphisms of groups.
+    rw [show relativeGlobalWeilInclusion K E N (μ.globalWeilToRelative w) =
+      C⁻¹ * ν.globalWeilToRelative x * C from hy]
     simp only [C]
     group
   refine ⟨_, ⟨w, rfl⟩, hF ?_⟩
@@ -395,43 +367,41 @@ theorem _root_.AlgHom.range_globalWeilInclusion :
     (τ.globalWeilInclusion : GlobalWeilGroup E →* GlobalWeilGroup K).range =
       (absoluteGaloisGroupMap τ : AbsoluteGaloisGroup E →* AbsoluteGaloisGroup K).range.comap
         (globalWeilToAbsolute K : GlobalWeilGroup K →* AbsoluteGaloisGroup K) := by
-  refine le_antisymm ?_ fun x hx ↦ ?_
-  · rintro _ ⟨w, rfl⟩
-    exact ⟨globalWeilToAbsolute E w, (τ.globalWeilToAbsolute_globalWeilInclusion w).symm⟩
-  · obtain ⟨g, hg⟩ := hx
-    obtain ⟨N, ι, -, _, hι, -⟩ := τ.exists_finiteGaloisIntermediateField_comp_eq_val ⊥
-    let κ := N.toIntermediateField.val
-    rw [range_globalWeilInclusion_eq_comap fun x ↦ (hι _).trans (κ.commutes x), Subgroup.mem_comap,
-      range_relativeGlobalWeilInclusion, Subgroup.mem_comap]
-    exact ⟨κ.restrictNormalHom g,
-      (ι.restrictNormalHom_absoluteGaloisGroupMap (κ := κ) hι g).symm.trans <|
-        (congrArg _ hg).trans (AlgHom.rightHom_globalWeilToRelative _ x).symm⟩
+  -- The embedding of `E` in `Kˢ` that corresponds under `τ` to the inclusion `E ⊆ Eˢ`.
+  obtain ⟨σ, h⟩ := τ.exists_comp_eq_of_isSepClosed_of_isSeparable
+    (IsScalarTower.toAlgHom K E (SeparableClosure E))
+  have hσ (x : E) : τ (σ x) = algebraMap E _ x := DFunLike.congr_fun h x
+  rw [range_globalWeilInclusion_eq_globalWeilSubgroup hσ,
+    range_absoluteGaloisGroupMap_eq_fixingSubgroup τ hσ]
+  exact Subgroup.ext fun _ ↦ IntermediateField.mem_globalWeilSubgroup_iff
 
 variable (τ) in
 /-- The index of `W_E` in `W_K` is `[E:K]`. -/
 theorem _root_.AlgHom.index_range_globalWeilInclusion :
     (τ.globalWeilInclusion : GlobalWeilGroup E →* GlobalWeilGroup K).range.index =
       Module.finrank K E := by
-  obtain ⟨N, ι, -, _, hι, -⟩ := τ.exists_finiteGaloisIntermediateField_comp_eq_val ⊥
-  rw [range_globalWeilInclusion_eq_comap fun x ↦
-      (hι _).trans (N.toIntermediateField.val.commutes x)]
-  exact (Subgroup.index_comap_of_surjective _
-    ι.isOpenQuotientMap_globalWeilToRelative.surjective).trans
-      (index_range_relativeGlobalWeilInclusion K E N)
+  -- The embedding of `E` in `Kˢ` that corresponds under `τ` to the inclusion `E ⊆ Eˢ`.
+  obtain ⟨σ, h⟩ := τ.exists_comp_eq_of_isSepClosed_of_isSeparable
+    (IsScalarTower.toAlgHom K E (SeparableClosure E))
+  have hσ (x : E) : τ (σ x) = algebraMap E _ x := DFunLike.congr_fun h x
+  rw [range_globalWeilInclusion_eq_globalWeilSubgroup hσ,
+    IntermediateField.index_globalWeilSubgroup, σ.equivFieldRange.toLinearEquiv.finrank_eq]
 
 variable (τ) in
 /-- **`W_E` is an open subgroup of `W_K`**, with its own topology. -/
 theorem _root_.AlgHom.isOpenEmbedding_globalWeilInclusion :
     IsOpenEmbedding τ.globalWeilInclusion := by
-  have h : IsClosedEmbedding τ.globalWeilInclusion := .of_continuous_injective_isClosedMap
+  have hc : IsClosedEmbedding τ.globalWeilInclusion := .of_continuous_injective_isClosedMap
     τ.globalWeilInclusion.continuous τ.globalWeilInclusion_injective
     τ.isProperMap_globalWeilInclusion.isClosedMap
-  have : (τ.globalWeilInclusion : GlobalWeilGroup E →* GlobalWeilGroup K).range.FiniteIndex :=
-    ⟨by
-      rw [τ.index_range_globalWeilInclusion]
-      exact Module.finrank_pos.ne'⟩
-  exact ⟨h.isEmbedding, Subgroup.isOpen_of_isClosed_of_finiteIndex
-    (τ.globalWeilInclusion : GlobalWeilGroup E →* GlobalWeilGroup K).range h.isClosed_range⟩
+  -- The embedding of `E` in `Kˢ` that corresponds under `τ` to the inclusion `E ⊆ Eˢ`.
+  obtain ⟨σ, h⟩ := τ.exists_comp_eq_of_isSepClosed_of_isSeparable
+    (IsScalarTower.toAlgHom K E (SeparableClosure E))
+  have hσ (x : E) : τ (σ x) = algebraMap E _ x := DFunLike.congr_fun h x
+  have : FiniteDimensional K σ.fieldRange := σ.equivFieldRange.toLinearEquiv.finiteDimensional
+  have ho := σ.fieldRange.isOpen_globalWeilSubgroup
+  rw [← range_globalWeilInclusion_eq_globalWeilSubgroup hσ] at ho
+  exact ⟨hc.isEmbedding, ho⟩
 
 variable (τ) in
 /-- **The universal property of `W_E → W_K`**: a continuous homomorphism to `W_K` whose values lie
@@ -451,52 +421,60 @@ theorem _root_.AlgHom.existsUnique_globalWeilInclusion_comp_eq {X : Type*} [Mono
   exact τ.isOpenEmbedding_globalWeilInclusion.isInducing.continuous_iff.2
     ((map_continuous f).congr fun x ↦ (hg x).symm)
 
-/-! ### Idele classes and the norm
-
-The embeddings `ι` and `κ` of `L` in `Kˢ` and `Eˢ` are arbitrary here. -/
+/-! ### Idele classes and the norm -/
 
 section IdeleClass
 
-variable (τ ι κ)
+variable (τ)
 
 /-- **Restriction to a finite extension is the norm on idele classes.** The homomorphisms
-`W_E → W_{L/E} → C_E` and `W_K → W_{L/K} → C_K` are related by the norm `C_E → C_K`. -/
-theorem _root_.AlgHom.relativeGlobalWeilToIdeleClass_globalWeilInclusion (w : GlobalWeilGroup E) :
-    relativeGlobalWeilToIdeleClass K L (ι.globalWeilToRelative (τ.globalWeilInclusion w)) =
-      ideleClassNormMap K E (relativeGlobalWeilToIdeleClass E L (κ.globalWeilToRelative w)) := by
-  rw [← relativeGlobalWeilToIdeleClass_relativeGlobalWeilInclusion]
-  exact τ.map_globalWeilToRelative_globalWeilInclusion (A := IdeleClassGroup (𝓞 K) K) ι κ
-    (relativeGlobalWeilToIdeleClass K L : RelativeGlobalWeilGroup K L →* _) w
+`W_E → C_E` and `W_K → C_K` are related by the norm `C_E → C_K`. -/
+@[simp]
+theorem _root_.AlgHom.globalWeilToIdeleClass_globalWeilInclusion (w : GlobalWeilGroup E) :
+    globalWeilToIdeleClass K (τ.globalWeilInclusion w) =
+      ideleClassNormMap K E (globalWeilToIdeleClass E w) := by
+  obtain ⟨N, ι, -, _, hι, -⟩ := τ.exists_finiteGaloisIntermediateField_comp_eq_val ⊥
+  rw [← ι.relativeGlobalWeilToIdeleClass_globalWeilToRelative,
+    ← N.toIntermediateField.val.relativeGlobalWeilToIdeleClass_globalWeilToRelative,
+    ← relativeGlobalWeilToIdeleClass_relativeGlobalWeilInclusion]
+  exact (isKerConj_globalWeilToRelative_globalWeilInclusion
+    (κ := N.toIntermediateField.val) hι).map_eq (M := IdeleClassGroup (𝓞 K) K)
+      (relativeGlobalWeilToIdeleClass K N : RelativeGlobalWeilGroup K N →* _) w
 
 /-- **Restriction to a finite extension is composition with the norm.** The homomorphism of `W_K`
 attached to `χ : C_K → A` restricts on `W_E` to the one attached to `χ ∘ N_{E/K} : C_E → A`. -/
-theorem _root_.AlgHom.relativeGlobalWeilHomEquiv_globalWeilInclusion {A : Type*} [CommMonoid A]
-    [TopologicalSpace A] [ContinuousMul A] (χ : IdeleClassGroup (𝓞 K) K →ₜ* A)
-    (w : GlobalWeilGroup E) :
-    relativeGlobalWeilHomEquiv K L A χ (ι.globalWeilToRelative (τ.globalWeilInclusion w)) =
-      relativeGlobalWeilHomEquiv E L A (χ.comp (ideleClassNormMap K E))
-        (κ.globalWeilToRelative w) :=
-  (τ.map_globalWeilToRelative_globalWeilInclusion ι κ
-    (relativeGlobalWeilHomEquiv K L A χ : RelativeGlobalWeilGroup K L →* A) w).trans <|
-      DFunLike.congr_fun (relativeGlobalWeilHomEquiv_comp_relativeGlobalWeilInclusion E χ) _
+@[simp]
+theorem _root_.AlgHom.globalWeilHomEquiv_comp_globalWeilInclusion {A : Type*} [CommMonoid A]
+    [TopologicalSpace A] [ContinuousMul A] [T1Space A] (χ : IdeleClassGroup (𝓞 K) K →ₜ* A) :
+    (globalWeilHomEquiv K A χ).comp τ.globalWeilInclusion =
+      globalWeilHomEquiv E A (χ.comp (ideleClassNormMap K E)) :=
+  ContinuousMonoidHom.ext fun w ↦ by simp
 
 /-- **Restriction to a finite extension is base change of Hecke characters**: the quasicharacter of
 `W_K` attached to a Hecke character `χ` of `K` restricts on `W_E` to the quasicharacter attached to
 the base change of `χ` to `E`. -/
-theorem _root_.AlgHom.relativeGlobalWeilHomEquiv_globalWeilInclusion_eq_baseChange
-    (χ : HeckeCharacter K) (w : GlobalWeilGroup E) :
-    relativeGlobalWeilHomEquiv K L ℂˣ χ (ι.globalWeilToRelative (τ.globalWeilInclusion w)) =
-      relativeGlobalWeilHomEquiv E L ℂˣ (HeckeCharacter.baseChange E χ)
-        (κ.globalWeilToRelative w) := by
-  rw [τ.relativeGlobalWeilHomEquiv_globalWeilInclusion ι κ]
+theorem _root_.AlgHom.globalWeilHomEquiv_globalWeilInclusion_eq_baseChange (χ : HeckeCharacter K)
+    (w : GlobalWeilGroup E) :
+    globalWeilHomEquiv K ℂˣ χ (τ.globalWeilInclusion w) =
+      globalWeilHomEquiv E ℂˣ (HeckeCharacter.baseChange E χ) w := by
   simp
 
-/-- The homomorphism `W_E → W_K` preserves the norm. -/
-theorem _root_.AlgHom.relativeGlobalWeilAbsNorm_globalWeilInclusion (w : GlobalWeilGroup E) :
-    relativeGlobalWeilAbsNorm K L (ι.globalWeilToRelative (τ.globalWeilInclusion w)) =
-      relativeGlobalWeilAbsNorm E L (κ.globalWeilToRelative w) :=
-  (τ.map_globalWeilToRelative_globalWeilInclusion ι κ _ w).trans
-    (relativeGlobalWeilAbsNorm_relativeGlobalWeilInclusion _)
+/-- **The homomorphism `W_E → W_K` preserves the norm.** -/
+@[simp]
+theorem _root_.AlgHom.globalWeilAbsNorm_globalWeilInclusion (w : GlobalWeilGroup E) :
+    globalWeilAbsNorm K (τ.globalWeilInclusion w) = globalWeilAbsNorm E w := by
+  obtain ⟨N, ι, -, _, hι, -⟩ := τ.exists_finiteGaloisIntermediateField_comp_eq_val ⊥
+  rw [← ι.relativeGlobalWeilAbsNorm_globalWeilToRelative,
+    ← N.toIntermediateField.val.relativeGlobalWeilAbsNorm_globalWeilToRelative,
+    ← relativeGlobalWeilAbsNorm_relativeGlobalWeilInclusion (K := K) (E := E)]
+  exact (isKerConj_globalWeilToRelative_globalWeilInclusion
+    (κ := N.toIntermediateField.val) hι).map_eq (relativeGlobalWeilAbsNorm K N) w
+
+/-- **The homomorphism `W_E → W_K` preserves the norm quasicharacters.** -/
+@[simp]
+theorem _root_.AlgHom.globalWeilNormPow_globalWeilInclusion (s : ℂ) (w : GlobalWeilGroup E) :
+    globalWeilNormPow K s (τ.globalWeilInclusion w) = globalWeilNormPow E s w :=
+  Units.ext <| by simp
 
 end IdeleClass
 
@@ -540,14 +518,17 @@ theorem _root_.AlgHom.exists_globalWeilInclusion_comp_eq_conj {F : Type} [Field 
       hι').relativeGlobalWeilInclusion.trans <|
       (isKerConj_relativeGlobalWeilInclusion_comp K E N F).comp μ.globalWeilToRelative
 
-/-- **A change of the embedding by an element of `W_K` is a conjugation.** Let `τ` and `τ'` be
-embeddings of `Kˢ` in `Eˢ` with `τ = τ' ∘ σ`, for `σ` the image in the absolute Galois group of an
-element `z` of `W_K`. Then `τ'.globalWeilInclusion` is the conjugate of
-`τ.globalWeilInclusion` by an element of `W_K` that has the same image `σ` as `z`. -/
-theorem exists_globalWeilInclusion_eq_conj {τ' : SeparableClosure K →ₐ[K] SeparableClosure E}
-    (z : GlobalWeilGroup K) (hz : ∀ x, τ' (globalWeilToAbsolute K z x) = τ x) :
-    ∃ z' : GlobalWeilGroup K, globalWeilToAbsolute K z' = globalWeilToAbsolute K z ∧
-      ∀ w, τ'.globalWeilInclusion w = z' * τ.globalWeilInclusion w * z'⁻¹ := by
+variable (τ) in
+/-- **A change of the embedding is a conjugation.** For two embeddings `τ` and `τ'` of `Kˢ` in `Eˢ`
+over `K`, the homomorphism `τ'.globalWeilInclusion` is the conjugate of `τ.globalWeilInclusion` by
+an element `z` of `W_K` whose image `σ` in the absolute Galois group satisfies `τ' ∘ σ = τ`. -/
+theorem _root_.AlgHom.exists_globalWeilInclusion_eq_conj
+    (τ' : SeparableClosure K →ₐ[K] SeparableClosure E) :
+    ∃ z : GlobalWeilGroup K, (∀ x, τ' (globalWeilToAbsolute K z x) = τ x) ∧
+      ∀ w, τ'.globalWeilInclusion w = z * τ.globalWeilInclusion w * z⁻¹ := by
+  obtain ⟨σ, hσ⟩ := τ'.exists_comp_eq_of_normal τ
+  obtain ⟨z, rfl⟩ := globalWeilToAbsolute_surjective K σ
+  have hz (x) : τ' (globalWeilToAbsolute K z x) = τ x := DFunLike.congr_fun hσ x
   obtain ⟨y, hy, h⟩ := τ'.exists_eq_conj_globalWeilInclusion_of_forall_isKerConj
     (φ := fun w ↦ z * τ.globalWeilInclusion w * z⁻¹) fun N _ ι hι ↦ by
       let κ := N.toIntermediateField.val
@@ -562,7 +543,7 @@ theorem exists_globalWeilInclusion_eq_conj {τ' : SeparableClosure K →ₐ[K] S
           τ.globalWeilInclusion
       simp only [inv_inv, ← map_mul, ← map_inv] at h
       exact h.symm.trans (isKerConj_globalWeilToRelative_globalWeilInclusion hs)
-  refine ⟨y⁻¹ * z, by simp [hy], fun w ↦ ?_⟩
+  refine ⟨y⁻¹ * z, by simpa [hy] using hz, fun w ↦ ?_⟩
   have hw : z * τ.globalWeilInclusion w * z⁻¹ = y * τ'.globalWeilInclusion w * y⁻¹ := h w
   calc τ'.globalWeilInclusion w = y⁻¹ * (y * τ'.globalWeilInclusion w * y⁻¹) * y := by group
     _ = y⁻¹ * z * τ.globalWeilInclusion w * (y⁻¹ * z)⁻¹ := by rw [← hw]; group
