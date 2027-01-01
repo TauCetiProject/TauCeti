@@ -19,7 +19,7 @@ import TauCeti.SetTheory.Cardinal.Finite
 Let `F` be a CM field with complex conjugation `conj`, and let `Ω` be a field of characteristic
 zero. A *CM type with values in `Ω`* is a set `Φ` of embeddings `F → Ω` which contains exactly one
 of `φ` and its conjugate `φ ∘ conj` (`AlgHom.conjEmbedding`) for every `φ`. For `Ω = ℂ` these are
-the CM types `TauCeti.CMType F` (`TauCeti.isValuedCMType_complex_iff`). For `Ω = ℚ_[q]` they index
+the CM types `TauCeti.CMType F` (`TauCeti.isCMType_complex_iff`). For `Ω = ℚ_[q]` they index
 the factors of a unitary group over `ℚ_[q]` at a prime `q` which splits completely in `F`.
 
 A CM type of a CM subfield `E` of `F` induces one of `F`, the set of the embeddings of `F` whose
@@ -30,17 +30,17 @@ of `F` above it.
 
 ## Main definitions
 
-* `TauCeti.IsValuedCMType`: the predicate that a set of embeddings is a CM type with values in `Ω`.
+* `TauCeti.IsCMType`: the predicate that a set of embeddings is a CM type with values in `Ω`.
 
 ## Main results
 
-* `TauCeti.isValuedCMType_complex_iff`: for `Ω = ℂ`, this is the notion of `TauCeti.CMType`.
-* `TauCeti.IsValuedCMType.induced`: the CM type induced from a CM subfield.
-* `TauCeti.isValuedCMType_singleton`: an embedding of an imaginary quadratic field is a CM type.
-* `TauCeti.isValuedCMType_setOf_comp_eq`: the embeddings extending a given embedding of an imaginary
+* `TauCeti.isCMType_complex_iff`: for `Ω = ℂ`, this is the notion of `TauCeti.CMType`.
+* `TauCeti.IsCMType.induced`: the CM type induced from a CM subfield.
+* `TauCeti.isCMType_singleton`: an embedding of an imaginary quadratic field is a CM type.
+* `TauCeti.isCMType_setOf_comp_eq`: the embeddings extending a given embedding of an imaginary
   quadratic subfield.
-* `TauCeti.IsValuedCMType.two_mul_natCard`: a CM type contains half of the embeddings.
-* `TauCeti.IsValuedCMType.natCard_eq_finrank_maximalRealSubfield`: if `Ω` splits `F`, a CM type has
+* `TauCeti.IsCMType.natCard_algHom_eq_two_mul`: a CM type contains half of the embeddings.
+* `TauCeti.IsCMType.natCard_eq_finrank_maximalRealSubfield`: if `Ω` splits `F`, a CM type has
   `[F⁺ : ℚ]` elements, for `F⁺` the maximal totally real subfield of `F`.
 
 ## References
@@ -59,16 +59,16 @@ variable {F : Type*} [Field F] [NumberField F] [IsCMField F] {Ω : Type*} [Field
 
 /-- A set of embeddings of a CM field `F` into a field `Ω` is a **CM type with values in `Ω`** if
 it contains exactly one of `φ` and `φ ∘ conj` for every embedding `φ`. -/
-def IsValuedCMType (Φ : Set (F →ₐ[ℚ] Ω)) : Prop :=
+def IsCMType (Φ : Set (F →ₐ[ℚ] Ω)) : Prop :=
   ∀ φ : F →ₐ[ℚ] Ω, φ.conjEmbedding ∈ Φ ↔ φ ∉ Φ
 
-theorem isValuedCMType_def {Φ : Set (F →ₐ[ℚ] Ω)} :
-    IsValuedCMType Φ ↔ ∀ φ : F →ₐ[ℚ] Ω, φ.conjEmbedding ∈ Φ ↔ φ ∉ Φ :=
+theorem isCMType_def {Φ : Set (F →ₐ[ℚ] Ω)} :
+    IsCMType Φ ↔ ∀ φ : F →ₐ[ℚ] Ω, φ.conjEmbedding ∈ Φ ↔ φ ∉ Φ :=
   Iff.rfl
 
 /-- **CM types with values in `ℂ`** are the CM types in the sense of `TauCeti.CMType`. -/
-theorem isValuedCMType_complex_iff {Φ : Set (F →ₐ[ℚ] ℂ)} :
-    IsValuedCMType Φ ↔ ∃ Ψ : CMType F, Φ = {φ : F →ₐ[ℚ] ℂ | (φ : F →+* ℂ) ∈ Ψ} := by
+theorem isCMType_complex_iff {Φ : Set (F →ₐ[ℚ] ℂ)} :
+    IsCMType Φ ↔ ∃ Ψ : CMType F, Φ = {φ : F →ₐ[ℚ] ℂ | (φ : F →+* ℂ) ∈ Ψ} := by
   have hstar (φ : F →ₐ[ℚ] ℂ) : (φ.conjEmbedding : F →+* ℂ) = star (φ : F →+* ℂ) :=
     RingHom.ext fun x ↦ (φ.conjEmbedding_apply x).trans <|
       complexEmbedding_complexConj F (φ : F →+* ℂ) x
@@ -86,9 +86,9 @@ theorem isValuedCMType_complex_iff {Φ : Set (F →ₐ[ℚ] ℂ)} :
     rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, hstar]
     exact Ψ.star_mem_iff _
 
-namespace IsValuedCMType
+namespace IsCMType
 
-variable {Φ : Set (F →ₐ[ℚ] Ω)} (hΦ : IsValuedCMType Φ)
+variable {Φ : Set (F →ₐ[ℚ] Ω)} (hΦ : IsCMType Φ)
 
 include hΦ
 
@@ -98,36 +98,36 @@ theorem conjEmbedding_mem_iff {φ : F →ₐ[ℚ] Ω} : φ.conjEmbedding ∈ Φ 
   hΦ φ
 
 /-- The complement of a CM type is a CM type, the conjugate one. -/
-theorem compl : IsValuedCMType Φᶜ := fun φ ↦ not_congr (hΦ φ)
+theorem compl : IsCMType Φᶜ := fun φ ↦ not_congr (hΦ φ)
 
 /-- **A CM type contains half of the embeddings.** -/
-theorem two_mul_natCard : 2 * Nat.card Φ = Nat.card (F →ₐ[ℚ] Ω) :=
-  (AlgHom.conjEmbedding_involutive.natCard_eq_two_mul_natCard hΦ).symm
+theorem natCard_algHom_eq_two_mul : Nat.card (F →ₐ[ℚ] Ω) = 2 * Nat.card Φ :=
+  AlgHom.conjEmbedding_involutive.natCard_eq_two_mul_natCard hΦ
 
 /-- **A CM type has `[F⁺ : ℚ]` elements**, for `F⁺` the maximal totally real subfield of the CM
 field `F`, if its field of values `Ω` splits `F`. -/
 theorem natCard_eq_finrank_maximalRealSubfield [Algebra.IsFiniteSplit Ω (Ω ⊗[ℚ] F)] :
     Nat.card Φ = finrank ℚ (maximalRealSubfield F) := by
-  have h := hΦ.two_mul_natCard
+  have h := hΦ.natCard_algHom_eq_two_mul
   rw [Algebra.IsFiniteSplit.natCard_algHom_eq_finrank,
     finrank_eq_two_mul_finrank_maximalRealSubfield] at h
   omega
 
-end IsValuedCMType
+end IsCMType
 
 /-- **Induced CM types.** Let `E` and `F` be CM fields and let `i : E → F` be an embedding. If `Φ`
 is a CM type of `E` with values in `Ω`, the embeddings of `F` whose restriction to `E` lies in `Φ`
 form a CM type of `F` with values in `Ω`. -/
-theorem IsValuedCMType.induced {E : Type*} [Field E] [NumberField E] [IsCMField E]
-    {Φ : Set (E →ₐ[ℚ] Ω)} (hΦ : IsValuedCMType Φ) (i : E →ₐ[ℚ] F) :
-    IsValuedCMType {φ : F →ₐ[ℚ] Ω | φ.comp i ∈ Φ} := fun φ ↦ by
+theorem IsCMType.induced {E : Type*} [Field E] [NumberField E] [IsCMField E]
+    {Φ : Set (E →ₐ[ℚ] Ω)} (hΦ : IsCMType Φ) (i : E →ₐ[ℚ] F) :
+    IsCMType {φ : F →ₐ[ℚ] Ω | φ.comp i ∈ Φ} := fun φ ↦ by
   rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, AlgHom.conjEmbedding_comp]
   exact hΦ (φ.comp i)
 
 /-- **The CM types of an imaginary quadratic field**: a CM field of degree two has at most two
 embeddings into `Ω`, which are conjugate, so each of them is a CM type with values in `Ω`. -/
-theorem isValuedCMType_singleton (hF : finrank ℚ F = 2) (τ : F →ₐ[ℚ] Ω) :
-    IsValuedCMType {τ} := fun φ ↦ by
+theorem isCMType_singleton (hF : finrank ℚ F = 2) (τ : F →ₐ[ℚ] Ω) :
+    IsCMType {τ} := fun φ ↦ by
   rw [Set.mem_singleton_iff, Set.mem_singleton_iff]
   refine ⟨fun h h' ↦ φ.conjEmbedding_ne (h.trans h'.symm), fun h ↦ ?_⟩
   exact ((Finite.eq_or_eq_of_card_le_two ((card_algHom_le_finrank ℚ F Ω).trans_eq hF)
@@ -136,9 +136,9 @@ theorem isValuedCMType_singleton (hF : finrank ℚ F = 2) (τ : F →ₐ[ℚ] Ω
 /-- **The CM type of an embedding of an imaginary quadratic subfield.** Let the CM field `F` contain
 a CM field `E` of degree two, and let `τ : E → Ω` be an embedding. The embeddings of `F` which
 extend `τ` form a CM type with values in `Ω`, the one induced by `{τ}`. -/
-theorem isValuedCMType_setOf_comp_eq {E : Type*} [Field E] [NumberField E] [IsCMField E]
+theorem isCMType_setOf_comp_eq {E : Type*} [Field E] [NumberField E] [IsCMField E]
     [Algebra E F] (hE : finrank ℚ E = 2) (τ : E →ₐ[ℚ] Ω) :
-    IsValuedCMType {φ : F →ₐ[ℚ] Ω | φ.comp (IsScalarTower.toAlgHom ℚ E F) = τ} :=
-  (isValuedCMType_singleton hE τ).induced _
+    IsCMType {φ : F →ₐ[ℚ] Ω | φ.comp (IsScalarTower.toAlgHom ℚ E F) = τ} :=
+  (isCMType_singleton hE τ).induced _
 
 end TauCeti

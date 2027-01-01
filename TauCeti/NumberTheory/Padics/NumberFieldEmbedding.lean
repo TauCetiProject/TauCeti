@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.DedekindDomain.Different
+public import Mathlib.RingTheory.Ideal.Over
 public import Mathlib.RingTheory.RamificationInertia.Inertia
 public import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.Embedding
 import Mathlib.NumberTheory.NumberField.Discriminant.Different
@@ -16,6 +17,9 @@ import TauCeti.Analysis.Normed.Module.Finite.Dual
 import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.Norm
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.NumberTheory.NumberField.PrimeIdeal
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum
+import TauCeti.NumberTheory.Padics.Module
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.LocalDegree
 
@@ -35,12 +39,19 @@ degree, is therefore one, so the finite place of the prime is `x ↦ ‖φ x‖`
 at the prime is the `p`-adic valuation of `φ x`, and the extension of `φ` to the completion of `K`
 at the prime is an isometric isomorphism onto `ℚ_[p]`. Conversely, a prime above `p` of
 ramification index and residue degree one is the prime of an embedding, because its completion has
-degree one over `ℚ_[p]`. Residue degree one alone does not suffice: `2` is totally ramified in
-`ℚ(∛2)`, so the prime above it has residue degree one, but `ℚ(∛2)` does not embed in `ℚ_[2]`.
+degree one over `ℚ_[p]`. So the embeddings correspond to these primes
+(`NumberField.ringHomPadicEquivPrimesOver`). Residue degree one alone does not suffice: `2` is
+totally ramified in `ℚ(∛2)`, so the prime above it has residue degree one, but `ℚ(∛2)` does not
+embed in `ℚ_[2]`.
 
 The ring of integers is dense in the product of the unit balls: the `ℤ_[p]`-span of the vectors
 `(φ a)_φ` with `a ∈ 𝓞 K` consists of all vectors with entries in `ℤ_[p]`. This is the Chinese
 remainder theorem, as different embeddings have different primes.
+
+## Main definitions
+
+* `NumberField.ringHomPadicEquivPrimesOver`: the bijection between the embeddings `K → ℚ_[p]` and
+  the primes of `𝓞 K` above `p` with ramification index and residue degree one.
 
 ## Main results
 
@@ -276,20 +287,58 @@ namespace NumberField
 
 variable {K : Type*} [Field K] [NumberField K] {p : ℕ} [Fact p.Prime]
 
-/-- The standard basis vectors are in the span of the vectors `(φ a)_φ` for `a ∈ 𝓞 K`, by Nakayama's
-lemma and the Chinese remainder theorem. -/
-private theorem single_mem_span_range_algHom_padic [DecidableEq (K →ₐ[ℚ] ℚ_[p])]
-    (φ : K →ₐ[ℚ] ℚ_[p]) : Pi.single φ 1 ∈ Submodule.span ℤ_[p]
+/-- The prime of an embedding into `ℚ_[p]` determines the embedding, and the primes obtained are
+those above `p` with ramification index and residue degree one. -/
+private theorem padicPrime_bijective : Function.Bijective
+    (fun φ ↦ ⟨(φ.padicPrime p).asIdeal, ⟨(φ.padicPrime p).isPrime, φ.liesOver_span_padicPrime p⟩,
+      (Ideal.ramificationIdx_ringOfIntegers_rat_eq_int _).symm.trans φ.ramificationIdx_padicPrime,
+      (Ideal.inertiaDeg_ringOfIntegers_rat_eq_int _).symm.trans φ.inertiaDeg_padicPrime⟩ :
+      (K →+* ℚ_[p]) → {P : Ideal (𝓞 K) // P ∈ (Ideal.span {(p : ℤ)}).primesOver (𝓞 K) ∧
+        P.ramificationIdx ℤ = 1 ∧ P.inertiaDeg ℤ = 1}) := by
+  refine ⟨fun φ ψ hφψ ↦ ?_, fun P ↦ ?_⟩
+  · exact RingHom.padicPrime_injective (HeightOneSpectrum.ext (congrArg Subtype.val hφψ))
+  · obtain ⟨P, ⟨hP, hPp⟩, he, hf⟩ := P
+    have hp0 : Ideal.span {(p : ℤ)} ≠ ⊥ := by
+      simpa using (Fact.out : p.Prime).ne_zero
+    let v : HeightOneSpectrum (𝓞 K) := ⟨P, hP, Ideal.ne_bot_of_liesOver_of_ne_bot hp0 P⟩
+    have hv : v.asIdeal.LiesOver
+        ((Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm ⟨p, Fact.out⟩).asIdeal := by
+      have hgen := Rat.HeightOneSpectrum.natGenerator_primesEquiv_symm (R := 𝓞 ℚ) ⟨p, Fact.out⟩
+      rw [Rat.HeightOneSpectrum.liesOver_asIdeal_iff Ideal.IsPrime.ne_top', hgen]
+      exact (TauCeti.NumberField.liesOver_span_natCast_iff Ideal.IsPrime.ne_top').mp hPp
+    obtain ⟨φ, hφ⟩ := (HeightOneSpectrum.exists_padicPrime_eq_iff (p := p) v).mpr
+      ⟨(Ideal.ramificationIdx_ringOfIntegers_rat_eq_int P).trans he,
+        (Ideal.inertiaDeg_ringOfIntegers_rat_eq_int P).trans hf⟩
+    exact ⟨φ, Subtype.ext (congrArg HeightOneSpectrum.asIdeal hφ)⟩
+
+variable (K p) in
+/-- **The embeddings of a number field into `ℚ_[p]` are its primes of degree one**: sending an
+embedding to its prime `RingHom.padicPrime` is a bijection from the embeddings `K → ℚ_[p]` to the
+primes of `𝓞 K` above `p` with ramification index and residue degree one. -/
+noncomputable def ringHomPadicEquivPrimesOver :
+    (K →+* ℚ_[p]) ≃ {P : Ideal (𝓞 K) // P ∈ (Ideal.span {(p : ℤ)}).primesOver (𝓞 K) ∧
+      P.ramificationIdx ℤ = 1 ∧ P.inertiaDeg ℤ = 1} :=
+  .ofBijective _ padicPrime_bijective
+
+/-- The prime corresponding to an embedding into `ℚ_[p]` is `RingHom.padicPrime`. -/
+@[simp]
+theorem coe_ringHomPadicEquivPrimesOver_apply (φ : K →+* ℚ_[p]) :
+    (ringHomPadicEquivPrimesOver K p φ : Ideal (𝓞 K)) = (φ.padicPrime p).asIdeal :=
+  (rfl)
+
+/-- The standard lattice is contained in the span of the vectors `(φ a)_φ` for `a ∈ 𝓞 K`, by
+Nakayama's lemma and the Chinese remainder theorem. -/
+private theorem span_range_basisFun_le_span_range_algHom_padic :
+    Submodule.span ℤ_[p] (Set.range (Pi.basisFun ℚ_[p] (K →ₐ[ℚ] ℚ_[p]))) ≤ Submodule.span ℤ_[p]
       (Set.range fun (a : 𝓞 K) (φ : K →ₐ[ℚ] ℚ_[p]) ↦ φ (a : K)) := by
+  classical
   have := Fintype.ofFinite (K →ₐ[ℚ] ℚ_[p])
   -- it suffices to generate the standard lattice modulo `p`
-  suffices h : Submodule.span ℤ_[p]
-      (Set.range fun φ : K →ₐ[ℚ] ℚ_[p] ↦ (Pi.single φ 1 : (K →ₐ[ℚ] ℚ_[p]) → ℚ_[p])) ≤ _ from
-    h (Submodule.subset_span ⟨φ, rfl⟩)
   refine Submodule.le_of_le_smul_of_le_jacobson (I := IsLocalRing.maximalIdeal ℤ_[p])
     (Submodule.fg_span (Set.finite_range _))
     (IsLocalRing.ringJacobson_eq_maximalIdeal (R := ℤ_[p])).ge (Submodule.span_le.mpr ?_)
   rintro _ ⟨φ, rfl⟩
+  rw [Pi.basisFun_apply]
   have hcop : Pairwise (Function.onFun IsCoprime fun ψ : K →ₐ[ℚ] ℚ_[p] ↦
       ((ψ : K →+* ℚ_[p]).padicPrime p).asIdeal) := fun ψ ψ' hne ↦ by
     have := ((ψ : K →+* ℚ_[p]).padicPrime p).isMaximal
@@ -307,10 +356,19 @@ private theorem single_mem_span_range_algHom_padic [DecidableEq (K →ₐ[ℚ] �
     · simpa [Pi.single_eq_of_ne hne] using h
   refine Submodule.mem_sup.mpr ⟨_, Submodule.subset_span ⟨a, rfl⟩, e - v, ?_,
     add_sub_cancel _ _⟩
-  rw [← PadicInt.sum_lift_smul_single fun ψ ↦ (hlt ψ).le]
-  exact Submodule.sum_mem _ fun ψ _ ↦ Submodule.smul_mem_smul
-    ((IsLocalRing.mem_maximalIdeal _).mpr (PadicInt.mem_nonunits.mpr (hlt ψ)))
-    (Submodule.subset_span ⟨ψ, rfl⟩)
+  -- the entries of `e - v` are divisible by `p`, and the quotient is in the standard lattice
+  have hp0 : (p : ℚ_[p]) ≠ 0 := NeZero.ne _
+  have hw : (p : ℚ_[p])⁻¹ • (e - v) ∈
+      Submodule.span ℤ_[p] (Set.range (Pi.basisFun ℚ_[p] (K →ₐ[ℚ] ℚ_[p]))) := by
+    refine ((Pi.basisFun ℚ_[p] _).mem_span_padicInt_iff_norm_repr_le_one _).mpr fun ψ ↦ ?_
+    have h : ‖(e - v) ψ‖ ≤ ‖(p : ℚ_[p])‖ := by
+      have := (Padic.norm_lt_pow_iff_norm_le_pow_sub_one ((e - v) ψ) 0).mp (by simpa using hlt ψ)
+      simpa using this
+    rw [Pi.basisFun_repr, Pi.smul_apply, smul_eq_mul, norm_mul, norm_inv]
+    exact inv_mul_le_one_of_le₀ h (norm_nonneg _)
+  have hmem := Submodule.smul_mem_smul
+    ((IsLocalRing.mem_maximalIdeal _).mpr (PadicInt.p_nonunit (p := p))) hw
+  rwa [← algebraMap_smul ℚ_[p] (p : ℤ_[p]), map_natCast, smul_inv_smul₀ hp0] at hmem
 
 /-- **The ring of integers spans the product of the unit balls.** For a number field `K` and any
 prime `p`, the `ℤ_[p]`-span of the vectors `(φ a)_φ` for `a ∈ 𝓞 K`, indexed by the embeddings
@@ -318,8 +376,6 @@ prime `p`, the `ℤ_[p]`-span of the vectors `(φ a)_φ` for `a ∈ 𝓞 K`, ind
 theorem mem_span_range_algHom_padic_iff {x : (K →ₐ[ℚ] ℚ_[p]) → ℚ_[p]} :
     x ∈ Submodule.span ℤ_[p]
         (Set.range fun (a : 𝓞 K) (φ : K →ₐ[ℚ] ℚ_[p]) ↦ φ (a : K)) ↔ ∀ φ, ‖x φ‖ ≤ 1 := by
-  classical
-  have := Fintype.ofFinite (K →ₐ[ℚ] ℚ_[p])
   constructor
   · intro hx φ
     refine (LinearMap.proj φ : ((K →ₐ[ℚ] ℚ_[p]) → ℚ_[p]) →ₗ[ℤ_[p]] ℚ_[p]).norm_apply_le_of_mem_span
@@ -327,8 +383,7 @@ theorem mem_span_range_algHom_padic_iff {x : (K →ₐ[ℚ] ℚ_[p]) → ℚ_[p]
     rintro _ ⟨a, rfl⟩
     exact (φ : K →+* ℚ_[p]).norm_apply_ringOfIntegers_le_one a
   · intro hx
-    rw [← PadicInt.sum_lift_smul_single hx]
-    exact Submodule.sum_mem _ fun φ _ ↦
-      Submodule.smul_mem _ _ (single_mem_span_range_algHom_padic φ)
+    exact span_range_basisFun_le_span_range_algHom_padic <|
+      ((Pi.basisFun ℚ_[p] _).mem_span_padicInt_iff_norm_repr_le_one x).mpr (by simpa using hx)
 
 end NumberField

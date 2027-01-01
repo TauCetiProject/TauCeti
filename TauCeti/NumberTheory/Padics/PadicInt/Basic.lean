@@ -154,8 +154,6 @@ The ring `ℤ_[p]` is also profinite in the sequence-ultralimit sense
 * `PadicInt.isInteger_iff_norm_le_one`, `PadicInt.isInteger_ratCast_iff`: a `p`-adic number lies in
   `ℤ_[p]` exactly when its norm is at most `1`, and a rational number does exactly when its
   `p`-adic valuation is nonnegative.
-* `PadicInt.sum_lift_smul_single`: a vector over `ℚ_[p]` with entries of norm at most `1` is the
-  `ℤ_[p]`-combination of the standard basis vectors with its entries as coefficients.
 * `PadicInt.aeval_coe_map`: evaluating an integer polynomial, with coefficients cast to `ℚ`, at
   `x : ℤ_[p]` in `ℚ_[p]` is the evaluation in `ℤ_[p]`.
 * `PadicInt.aeval_coe_minpoly_eq_zero_iff`: for `x` integral over `ℤ`, an element of `ℤ_[p]` is a
@@ -814,14 +812,6 @@ theorem exists_natCast_eq_mod_add_mul (n m : ℕ) :
 theorem isInteger_iff_norm_le_one {x : ℚ_[p]} : IsLocalization.IsInteger ℤ_[p] x ↔ ‖x‖ ≤ 1 :=
   ⟨fun ⟨z, hz⟩ ↦ by rw [← hz, PadicInt.algebraMap_apply, ← PadicInt.norm_def]; exact z.norm_le_one,
     fun h ↦ ⟨Padic.lift x h, by rw [PadicInt.algebraMap_apply, PadicInt.coe_lift]⟩⟩
-
-/-- A vector over `ℚ_[p]` with entries of norm at most `1` is the `ℤ_[p]`-combination of the
-standard basis vectors with its entries as coefficients. -/
-theorem sum_lift_smul_single {ι : Type*} [Fintype ι] [DecidableEq ι] {x : ι → ℚ_[p]}
-    (hx : ∀ i, ‖x i‖ ≤ 1) :
-    ∑ i, Padic.lift (x i) (hx i) • (Pi.single i 1 : ι → ℚ_[p]) = x := by
-  ext j
-  simp [Finset.sum_apply, Algebra.smul_def, PadicInt.algebraMap_apply, Pi.single_apply]
 
 /-- A rational number is a `p`-adic integer exactly when its `p`-adic valuation is nonnegative. -/
 theorem isInteger_ratCast_iff {q : ℚ} :

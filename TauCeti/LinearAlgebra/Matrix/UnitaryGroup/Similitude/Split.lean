@@ -26,7 +26,7 @@ totally real field which splits in the CM field.
 
 ## Main definitions
 
-* `Matrix.similitudeGroupOf.equivOfBijective`: the isomorphism `(g, c) ↦ (π(g), c)` from the
+* `Matrix.similitudeGroupOf.equivGLProdUnits`: the isomorphism `(g, c) ↦ (π(g), c)` from the
   similitude group of `Q` to `GL_n(B) × Kˣ`.
 
 ## Main results
@@ -163,18 +163,18 @@ private theorem splitHom_bijective (hσ : Function.Involutive σ)
 commutative `K`-algebra `A`, and let `π : A → B` be a homomorphism of `K`-algebras for which
 `a ↦ (π a, π (σ a))` is bijective. For an invertible matrix `Q` over `A` with `σ(Q)ᵀ = ε Q`, the map
 `(g, c) ↦ (π(g), c)` is an isomorphism from the similitude group of `Q` to `GL_n(B) × Kˣ`. -/
-def equivOfBijective (π : A →ₐ[K] B) (hσ : Function.Involutive σ)
+def equivGLProdUnits (π : A →ₐ[K] B) (hσ : Function.Involutive σ)
     (hπ : Function.Bijective fun a ↦ (π a, π (σ a))) (hQ : IsUnit Q) {ε : A}
     (hε : (Q.map σ)ᵀ = ε • Q) : similitudeGroupOf K (σ : A →+* A) Q ≃* GL n B × Kˣ :=
   .ofBijective (splitHom π) (splitHom_bijective hσ hπ hQ hε)
 
 /-- The isomorphism sends `(g, c)` to `(π(g), c)`. -/
 @[simp]
-theorem equivOfBijective_apply (hσ : Function.Involutive σ)
+theorem equivGLProdUnits_apply (hσ : Function.Involutive σ)
     (hπ : Function.Bijective fun a ↦ (π a, π (σ a))) (hQ : IsUnit Q) {ε : A}
     (hε : (Q.map σ)ᵀ = ε • Q) (p : similitudeGroupOf K (σ : A →+* A) Q) :
-    equivOfBijective π hσ hπ hQ hε p =
+    equivGLProdUnits π hσ hπ hQ hε p =
       (GeneralLinearGroup.map (π : A →+* B) p.val.1, p.val.2) := by
-  rw [equivOfBijective, MulEquiv.ofBijective_apply, splitHom_apply]
+  rw [equivGLProdUnits, MulEquiv.ofBijective_apply, splitHom_apply]
 
 end Matrix.similitudeGroupOf

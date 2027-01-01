@@ -347,11 +347,6 @@ theorem isometryMap_comp (ψ : S →+* T) (φ : R →+* S) :
       coe_isometryPointsEquivKer_isometryMap, coe_isometryPointsEquivKer_isometryMap,
       similitudeMap_comp, MonoidHom.comp_apply]
 
-/-- For an injective `R → S`, the map `R ⊗ L → S ⊗ L` is injective. -/
-theorem rTensor_lattice_injective {φ : R →+* S} (hφ : Function.Injective φ) :
-    Function.Injective (φ.toIntAlgHom.toLinearMap.rTensor L.lattice) :=
-  Module.Flat.rTensor_preserves_injective_linearMap _ hφ
-
 /-- **Similitudes defined over a subring.** For an injective ring homomorphism `R → S`, a similitude
 `(g, r)` of `S ⊗ L` is extended from `R` exactly when `r` comes from a unit of `R` and `g` maps the
 image of `R ⊗ L` onto itself. -/
@@ -362,7 +357,8 @@ theorem mem_range_similitudeMap_iff {φ : R →+* S} (hφ : Function.Injective �
         ∀ x, (p : (S ⊗[ℤ] L.lattice ≃ₗ[S] S ⊗[ℤ] L.lattice) × Sˣ).1 x ∈
             LinearMap.range (φ.toIntAlgHom.toLinearMap.rTensor L.lattice) ↔
           x ∈ LinearMap.range (φ.toIntAlgHom.toLinearMap.rTensor L.lattice) := by
-  have hi := L.rTensor_lattice_injective hφ
+  have hi : Function.Injective (φ.toIntAlgHom.toLinearMap.rTensor L.lattice) :=
+    Module.Flat.rTensor_preserves_injective_linearMap _ hφ
   rw [← Module.End.mem_range_mapValueAut_iff hi, similitudeMultiplier_apply]
   constructor
   · rintro ⟨q, rfl⟩

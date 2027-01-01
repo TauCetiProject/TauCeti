@@ -25,7 +25,7 @@ similitude group scheme over `ℤ`, with similitude character `c` and unitary gr
 set of embeddings `φ : F → ℚ_[q]` containing one of `φ` and `φ ∘ conj` for every `φ`. Such a set
 corresponds to a set of places of `F` above `q`, one from each pair of conjugate places. If `q`
 splits in an imaginary quadratic subfield `F₀` of `F` as `𝔮 𝔮'`, the places above `𝔮` are such a set
-(`TauCeti.isValuedCMType_setOf_comp_eq`).
+(`TauCeti.isCMType_setOf_comp_eq`).
 
 Over `ℚ_[q]` there are isomorphisms
 
@@ -533,7 +533,7 @@ which splits completely in `F`, let `Φ` be a CM type with values in `ℚ_[q]`, 
 `((h φ)⁻¹ g_φ (h φ))_φ` and `c`. If the columns of `h φ` are a basis of the local lattice at `φ`,
 for every `φ ∈ Φ`, then it identifies `G(ℤ_[q])` with the product of the groups of integral points
 (`TauCeti.UnitarySimilitudeDatum.similitudePointsEquivSplit_mem_similitudeInt_iff`). -/
-def similitudePointsEquivSplit (hΦ : IsValuedCMType Φ) (h : Φ → GL (Fin (n + n)) ℚ_[q]) :
+def similitudePointsEquivSplit (hΦ : IsCMType Φ) (h : Φ → GL (Fin (n + n)) ℚ_[q]) :
     D.similitudePoints ℚ_[q] ≃* Similitude Φ (n + n) q :=
   (D.similitudePointsEquivUnitarySimilitudeMatrices ℚ_[q]).trans <|
     (quasiSplitUnitarySimilitudeMatricesEquivPi n hΦ).trans <|
@@ -542,7 +542,7 @@ def similitudePointsEquivSplit (hΦ : IsValuedCMType Φ) (h : Φ → GL (Fin (n 
 /-- The coordinate at `φ` of a similitude is the component of its matrix at `φ` in the basis
 `h φ`. -/
 @[simp]
-theorem similitudePointsEquivSplit_fst (hΦ : IsValuedCMType Φ) (h : Φ → GL (Fin (n + n)) ℚ_[q])
+theorem similitudePointsEquivSplit_fst (hΦ : IsCMType Φ) (h : Φ → GL (Fin (n + n)) ℚ_[q])
     (p : D.similitudePoints ℚ_[q]) (φ : Φ) :
     (D.similitudePointsEquivSplit hΦ h p).1 φ = (h φ)⁻¹ * φ.val.embeddingComponent
       (D.similitudePointsEquivUnitarySimilitudeMatrices ℚ_[q] p).val.1 * h φ := by
@@ -550,14 +550,14 @@ theorem similitudePointsEquivSplit_fst (hΦ : IsValuedCMType Φ) (h : Φ → GL 
 
 /-- **The last split coordinate is the similitude character.** -/
 @[simp]
-theorem similitudePointsEquivSplit_snd (hΦ : IsValuedCMType Φ) (h : Φ → GL (Fin (n + n)) ℚ_[q])
+theorem similitudePointsEquivSplit_snd (hΦ : IsCMType Φ) (h : Φ → GL (Fin (n + n)) ℚ_[q])
     (p : D.similitudePoints ℚ_[q]) : (D.similitudePointsEquivSplit hΦ h p).2 = p.val.2 := by
   simp [similitudePointsEquivSplit]
 
 /-- **Scalar similitudes in split coordinates**: the similitude `x ↦ r x` has all its matrices equal
 to the scalar matrix `r`, and multiplier `r²`. -/
 @[simp]
-theorem similitudePointsEquivSplit_scalarSimilitude (hΦ : IsValuedCMType Φ)
+theorem similitudePointsEquivSplit_scalarSimilitude (hΦ : IsCMType Φ)
     (h : Φ → GL (Fin (n + n)) ℚ_[q]) (r : ℚ_[q]ˣ) :
     D.similitudePointsEquivSplit hΦ h (D.scalarSimilitude r) =
       (fun _ ↦ GeneralLinearGroup.scalar _ r, r ^ 2) := by
@@ -582,7 +582,7 @@ theorem exists_smul_standard_eq_embeddingLattice (Φ : Set (F →ₐ[ℚ] ℚ_[q
 type with values in `ℚ_[q]`. If `h φ` carries `ℤ_[q]^(2n)` to the local lattice at `φ` for every
 `φ ∈ Φ`, then a similitude lies in `G(ℤ_[q])` exactly when its split coordinates lie in
 `∏_(φ ∈ Φ) GL_(2n)(ℤ_[q]) × ℤ_[q]ˣ`. -/
-theorem similitudePointsEquivSplit_mem_similitudeInt_iff (hΦ : IsValuedCMType Φ)
+theorem similitudePointsEquivSplit_mem_similitudeInt_iff (hΦ : IsCMType Φ)
     {h : Φ → GL (Fin (n + n)) ℚ_[q]}
     (hh : ∀ φ, h φ • ProjectiveLattice.standard ℤ_[q] ℚ_[q] (Fin (n + n)) =
       D.embeddingLattice φ.val) {p : D.similitudePoints ℚ_[q]} :
@@ -609,7 +609,7 @@ theorem similitudePointsEquivSplit_mem_similitudeInt_iff (hΦ : IsValuedCMType �
 /-- **The pair `(G(ℚ_[q]), G(ℤ_[q]))` at a completely split prime**: in the coordinates given by
 bases of the local lattices, the image of `G(ℤ_[q])` is the subgroup
 `∏_(φ ∈ Φ) GL_(2n)(ℤ_[q]) × ℤ_[q]ˣ`. -/
-theorem map_range_similitudeMap (hΦ : IsValuedCMType Φ) {h : Φ → GL (Fin (n + n)) ℚ_[q]}
+theorem map_range_similitudeMap (hΦ : IsCMType Φ) {h : Φ → GL (Fin (n + n)) ℚ_[q]}
     (hh : ∀ φ, h φ • ProjectiveLattice.standard ℤ_[q] ℚ_[q] (Fin (n + n)) =
       D.embeddingLattice φ.val) :
     (D.similitudeMap (algebraMap ℤ_[q] ℚ_[q])).range.map
@@ -623,7 +623,7 @@ theorem map_range_similitudeMap (hΦ : IsValuedCMType Φ) {h : Φ → GL (Fin (n
 /-- **The `ℚ_[q]`-points of the unitary group in split coordinates**: the isomorphism from
 `G⁰(ℚ_[q])` to `∏_(φ ∈ Φ) GL_(2n)(ℚ_[q])` sending an isometry with matrix `g` to
 `((h φ)⁻¹ g_φ (h φ))_φ`. -/
-def isometryPointsEquivSplit (hΦ : IsValuedCMType Φ) (h : Φ → GL (Fin (n + n)) ℚ_[q]) :
+def isometryPointsEquivSplit (hΦ : IsCMType Φ) (h : Φ → GL (Fin (n + n)) ℚ_[q]) :
     D.isometryPoints ℚ_[q] ≃* Unitary Φ (n + n) q :=
   (D.isometryPointsEquivUnitaryMatrices ℚ_[q]).trans <|
     (quasiSplitUnitaryMatricesEquivPi n hΦ).trans <| MulAut.conj (h⁻¹ : Unitary Φ (n + n) q)
@@ -631,7 +631,7 @@ def isometryPointsEquivSplit (hΦ : IsValuedCMType Φ) (h : Φ → GL (Fin (n + 
 /-- The coordinate at `φ` of an isometry is the component of its matrix at `φ` in the basis
 `h φ`. -/
 @[simp]
-theorem isometryPointsEquivSplit_apply (hΦ : IsValuedCMType Φ) (h : Φ → GL (Fin (n + n)) ℚ_[q])
+theorem isometryPointsEquivSplit_apply (hΦ : IsCMType Φ) (h : Φ → GL (Fin (n + n)) ℚ_[q])
     (g : D.isometryPoints ℚ_[q]) (φ : Φ) :
     D.isometryPointsEquivSplit hΦ h g φ = (h φ)⁻¹ * φ.val.embeddingComponent
       (D.isometryPointsEquivUnitaryMatrices ℚ_[q] g).val * h φ := by
@@ -639,7 +639,7 @@ theorem isometryPointsEquivSplit_apply (hΦ : IsValuedCMType Φ) (h : Φ → GL 
 
 /-- The inclusion of the isometries in the similitudes is `g ↦ (g, 1)` in split coordinates. -/
 @[simp]
-theorem similitudePointsEquivSplit_isometryPointsEquivKer (hΦ : IsValuedCMType Φ)
+theorem similitudePointsEquivSplit_isometryPointsEquivKer (hΦ : IsCMType Φ)
     (h : Φ → GL (Fin (n + n)) ℚ_[q]) (g : D.isometryPoints ℚ_[q]) :
     D.similitudePointsEquivSplit hΦ h (D.isometryPointsEquivKer ℚ_[q] g) =
       (D.isometryPointsEquivSplit hΦ h g, 1) := by
@@ -651,7 +651,7 @@ theorem similitudePointsEquivSplit_isometryPointsEquivKer (hΦ : IsValuedCMType 
 /-- **The `ℤ_[q]`-points of the unitary group in split coordinates.** Under the hypotheses of
 `TauCeti.UnitarySimilitudeDatum.similitudePointsEquivSplit_mem_similitudeInt_iff`, an isometry lies
 in `G⁰(ℤ_[q])` exactly when its split coordinates lie in `∏_(φ ∈ Φ) GL_(2n)(ℤ_[q])`. -/
-theorem isometryPointsEquivSplit_mem_unitaryInt_iff (hΦ : IsValuedCMType Φ)
+theorem isometryPointsEquivSplit_mem_unitaryInt_iff (hΦ : IsCMType Φ)
     {h : Φ → GL (Fin (n + n)) ℚ_[q]}
     (hh : ∀ φ, h φ • ProjectiveLattice.standard ℤ_[q] ℚ_[q] (Fin (n + n)) =
       D.embeddingLattice φ.val) {g : D.isometryPoints ℚ_[q]} :
@@ -667,7 +667,7 @@ theorem isometryPointsEquivSplit_mem_unitaryInt_iff (hΦ : IsValuedCMType Φ)
 /-- **The pair `(G⁰(ℚ_[q]), G⁰(ℤ_[q]))` at a completely split prime**: in the coordinates given by
 bases of the local lattices, the image of `G⁰(ℤ_[q])` is the subgroup
 `∏_(φ ∈ Φ) GL_(2n)(ℤ_[q])`. -/
-theorem map_range_isometryMap (hΦ : IsValuedCMType Φ) {h : Φ → GL (Fin (n + n)) ℚ_[q]}
+theorem map_range_isometryMap (hΦ : IsCMType Φ) {h : Φ → GL (Fin (n + n)) ℚ_[q]}
     (hh : ∀ φ, h φ • ProjectiveLattice.standard ℤ_[q] ℚ_[q] (Fin (n + n)) =
       D.embeddingLattice φ.val) :
     (D.isometryMap (algebraMap ℤ_[q] ℚ_[q])).range.map
@@ -684,14 +684,14 @@ variable {m : ℕ} (b : Basis (Fin m) ℤ D.lattice)
 
 /-- **`G(ℚ_[q]) = ∏_(φ ∈ Φ) GL_(2n)(ℚ_[q]) × ℚ_[q]ˣ`** for the unitary similitude group scheme `G`
 over `ℤ` of a unitary similitude datum, at a prime `q` which splits completely in `F`. -/
-def coordinatePointsEquivSplit (hΦ : IsValuedCMType Φ) (h : Φ → GL (Fin (n + n)) ℚ_[q]) :
+def coordinatePointsEquivSplit (hΦ : IsCMType Φ) (h : Φ → GL (Fin (n + n)) ℚ_[q]) :
     HopfAlgebra.points (R := ℤ) (H := D.coordinate b) (CommAlgCat.of ℤ ℚ_[q]) ≃*
       Similitude Φ (n + n) q :=
   (D.coordinatePoints b ℚ_[q]).trans (D.similitudePointsEquivSplit hΦ h)
 
 /-- The split coordinates of a point of the group scheme are those of its similitude. -/
 @[simp]
-theorem coordinatePointsEquivSplit_apply (hΦ : IsValuedCMType Φ)
+theorem coordinatePointsEquivSplit_apply (hΦ : IsCMType Φ)
     (h : Φ → GL (Fin (n + n)) ℚ_[q])
     (f : HopfAlgebra.points (R := ℤ) (H := D.coordinate b) (CommAlgCat.of ℤ ℚ_[q])) :
     D.coordinatePointsEquivSplit b hΦ h f =
@@ -701,7 +701,7 @@ theorem coordinatePointsEquivSplit_apply (hΦ : IsValuedCMType Φ)
 /-- **`G(ℤ_[q]) = ∏_(φ ∈ Φ) GL_(2n)(ℤ_[q]) × ℤ_[q]ˣ`** for the unitary similitude group scheme `G`
 over `ℤ`: in bases of the local lattices, the `ℚ_[q]`-points of `G` which come from `ℤ_[q]`-points
 are those with integral split coordinates. -/
-theorem coordinatePointsEquivSplit_mem_similitudeInt_iff (hΦ : IsValuedCMType Φ)
+theorem coordinatePointsEquivSplit_mem_similitudeInt_iff (hΦ : IsCMType Φ)
     {h : Φ → GL (Fin (n + n)) ℚ_[q]}
     (hh : ∀ φ, h φ • ProjectiveLattice.standard ℤ_[q] ℚ_[q] (Fin (n + n)) =
       D.embeddingLattice φ.val)
@@ -715,7 +715,7 @@ theorem coordinatePointsEquivSplit_mem_similitudeInt_iff (hΦ : IsValuedCMType �
   rw [← D.coordinatePoints_mapValue, EmbeddingLike.apply_eq_iff_eq]
 
 /-- **`G⁰(ℚ_[q]) = ∏_(φ ∈ Φ) GL_(2n)(ℚ_[q])`** for the kernel `G⁰` of the similitude character. -/
-def isometryCoordinatePointsEquivSplit (hΦ : IsValuedCMType Φ)
+def isometryCoordinatePointsEquivSplit (hΦ : IsCMType Φ)
     (h : Φ → GL (Fin (n + n)) ℚ_[q]) :
     HopfAlgebra.points (R := ℤ) (H := D.isometryCoordinate b) (CommAlgCat.of ℤ ℚ_[q]) ≃*
       Unitary Φ (n + n) q :=
@@ -724,7 +724,7 @@ def isometryCoordinatePointsEquivSplit (hΦ : IsValuedCMType Φ)
 /-- The split coordinates of a point of the kernel of the similitude character are those of its
 isometry. -/
 @[simp]
-theorem isometryCoordinatePointsEquivSplit_apply (hΦ : IsValuedCMType Φ)
+theorem isometryCoordinatePointsEquivSplit_apply (hΦ : IsCMType Φ)
     (h : Φ → GL (Fin (n + n)) ℚ_[q])
     (f : HopfAlgebra.points (R := ℤ) (H := D.isometryCoordinate b) (CommAlgCat.of ℤ ℚ_[q])) :
     D.isometryCoordinatePointsEquivSplit b hΦ h f =
@@ -734,7 +734,7 @@ theorem isometryCoordinatePointsEquivSplit_apply (hΦ : IsValuedCMType Φ)
 /-- **`G⁰(ℤ_[q]) = ∏_(φ ∈ Φ) GL_(2n)(ℤ_[q])`** for the kernel `G⁰` of the similitude character: in
 bases of the local lattices, the `ℚ_[q]`-points of `G⁰` which come from `ℤ_[q]`-points are those
 with integral split coordinates. -/
-theorem isometryCoordinatePointsEquivSplit_mem_unitaryInt_iff (hΦ : IsValuedCMType Φ)
+theorem isometryCoordinatePointsEquivSplit_mem_unitaryInt_iff (hΦ : IsCMType Φ)
     {h : Φ → GL (Fin (n + n)) ℚ_[q]}
     (hh : ∀ φ, h φ • ProjectiveLattice.standard ℤ_[q] ℚ_[q] (Fin (n + n)) =
       D.embeddingLattice φ.val)

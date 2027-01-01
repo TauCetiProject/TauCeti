@@ -39,7 +39,7 @@ example {E : Type*} [Field E] [NumberField E] [IsCMField E] [Algebra E F] (hE : 
     haveI := isFiniteSplit_padic_tensorProduct hq
     ((UnitarySimilitudeDatum.standard F n).similitudeMap (algebraMap ℤ_[q] ℚ_[q])).range.map
         ((UnitarySimilitudeDatum.standard F n).similitudePointsEquivSplit
-          (isValuedCMType_setOf_comp_eq hE τ) 1).toMonoidHom =
+          (isCMType_setOf_comp_eq hE τ) 1).toMonoidHom =
       similitudeInt {φ : F →ₐ[ℚ] ℚ_[q] | φ.comp (IsScalarTower.toAlgHom ℚ E F) = τ} (n + n) q := by
   have := isFiniteSplit_padic_tensorProduct hq
   refine UnitarySimilitudeDatum.map_range_similitudeMap _ _ fun φ ↦ ?_
@@ -48,14 +48,14 @@ example {E : Type*} [Field E] [NumberField E] [IsCMField E] [Algebra E F] (hE : 
 /-- For an imaginary quadratic field there is one factor. -/
 example (hF : finrank ℚ F = 2)
     (hq : ((Ideal.span {(q : ℤ)}).primesOver (𝓞 F)).ncard = finrank ℚ F)
-    {Φ : Set (F →ₐ[ℚ] ℚ_[q])} (hΦ : IsValuedCMType Φ) : Nat.card Φ = 1 := by
+    {Φ : Set (F →ₐ[ℚ] ℚ_[q])} (hΦ : IsCMType Φ) : Nat.card Φ = 1 := by
   have := isFiniteSplit_padic_tensorProduct hq
   rw [hΦ.natCard_eq_finrank_maximalRealSubfield,
     IsCMField.finrank_maximalRealSubfield_eq_one_of_finrank_eq_two hF]
 
 /-- The scalar similitude `q` is not an integral point. -/
 example [Algebra.IsFiniteSplit ℚ_[q] (ℚ_[q] ⊗[ℚ] F)] {Φ : Set (F →ₐ[ℚ] ℚ_[q])}
-    (hΦ : IsValuedCMType Φ) (D : UnitarySimilitudeDatum F n) :
+    (hΦ : IsCMType Φ) (D : UnitarySimilitudeDatum F n) :
     D.scalarSimilitude (Units.mk0 (q : ℚ_[q]) (NeZero.ne _)) ∉
       (D.similitudeMap (algebraMap ℤ_[q] ℚ_[q])).range := by
   obtain ⟨h, hh⟩ := D.exists_smul_standard_eq_embeddingLattice Φ
