@@ -196,8 +196,7 @@ theorem adjointBundleForm_proj_apply_mfderiv
       AssociatedBundle.mk G ((homeomorph G P).symm x).snd
         (AdjointModule.of (I := IG) (G := G) (η.val x v)) := by
   obtain ⟨⟨b, p⟩, rfl⟩ := (homeomorph G P).surjective x
-  simp only [ManifoldTotalSpace.proj]
-  rw [Homeomorph.symm_apply_apply]
+  rw [ManifoldTotalSpace.proj_homeomorph, Homeomorph.symm_apply_apply]
   exact adjointBundleForm_apply_mfderiv hη p v
 
 /-- **`adjointBundleForm` in a preferred chart.** Over the base set of the preferred trivialization

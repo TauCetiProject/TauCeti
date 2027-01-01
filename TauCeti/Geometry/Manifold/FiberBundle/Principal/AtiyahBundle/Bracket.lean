@@ -176,11 +176,9 @@ theorem invariantLieSubalgebraEquiv_apply (Z : invariantLieSubalgebra IB IG G P)
     invariantLieSubalgebraEquiv IB IG G P Z = invariantVectorFieldsEquiv IB IG G P
       ⟨(LieAlgebroid.tangent (IB.prod IG) (ManifoldTotalSpace G P)).sectionsEquiv Z.val,
         mem_invariantLieSubalgebra_iff.1 Z.property⟩ := by
-  -- `invariantLieSubalgebraEquiv` is `ofSubmodule'` followed by `invariantVectorFieldsEquiv`,
-  -- and `ofSubmodule'` applies `sectionsEquiv` to the value (`LinearEquiv.ofSubmodule'_apply`,
-  -- proved by `rfl`).
   rw [invariantLieSubalgebraEquiv]
-  rfl
+  exact (LinearEquiv.trans_apply _).trans
+    (congrArg _ (Subtype.ext (LinearEquiv.ofSubmodule'_apply _ _ _)))
 
 /-- The vector field of the element of the Lie subalgebra of invariant vector fields corresponding
 to a section `s` of the Atiyah bundle is the invariant field of `s`. -/
@@ -190,11 +188,9 @@ theorem sectionsEquiv_invariantLieSubalgebraEquiv_symm_apply
     (LieAlgebroid.tangent (IB.prod IG) (ManifoldTotalSpace G P)).sectionsEquiv
         ((invariantLieSubalgebraEquiv IB IG G P).symm s).val =
       ((invariantVectorFieldsEquiv IB IG G P).symm s).val := by
-  -- The inverse applies the inverse of `invariantVectorFieldsEquiv`, then the inverse of
-  -- `sectionsEquiv` to the value (`LinearEquiv.ofSubmodule'_symm_apply`, proved by `rfl`).
-  rw [invariantLieSubalgebraEquiv]
-  exact ((LieAlgebroid.tangent (IB.prod IG) (ManifoldTotalSpace G P)).sectionsEquiv.restrictScalars
-    ℝ).apply_symm_apply _
+  have h := invariantLieSubalgebraEquiv_apply ((invariantLieSubalgebraEquiv IB IG G P).symm s)
+  rw [LinearEquiv.apply_symm_apply] at h
+  conv_rhs => rw [h, LinearEquiv.symm_apply_apply]
 
 /-- The **Lie ring of smooth sections of the Atiyah bundle**, transported from the Lie subalgebra of
 invariant vector fields: the invariant field of `⁅s, t⁆` is the Lie bracket of the invariant fields
