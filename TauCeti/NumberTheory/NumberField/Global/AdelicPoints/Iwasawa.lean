@@ -144,18 +144,14 @@ theorem exists_finset_forall_mul_mem_localPoints_iff (l : H →ₐc[K] LaurentPo
     z ∈ levi _ l → (u * z ∈ U ↔ u ∈ U ∧ z ∈ U)) S₀ fun T hT _ _ ↦ ?_
   obtain ⟨m, hm⟩ := hS₀ T hT
   refine ⟨∅, fun v _ hv u z hu hz ↦ ?_⟩
-  let e := (M.enlarge T).genericFiberEquiv
-  let O := v.adicCompletionIntegersSubalgebra K hv
-  have hmem (g : LocalPoints R K H v) : g ∈ (M.enlarge T).localPoints v hv ↔
-      e.restrictPointsMulEquiv (v.adicCompletion K) g ∈
-        (AlgHom.mapValue (H := (M.enlarge T).coord) O.val).range := by
-    rw [mem_localPoints_iff, MonoidHom.mem_range, ← MonoidHom.mem_mrange,
-      AlgHom.mem_mrange_mapValue_iff Subtype.val_injective]
-    simp [e, O]
+  have hmem (g : LocalPoints R K H v) :=
+    (M.enlarge T).mem_localPoints_iff_restrictPointsMulEquiv_mem_range v hv (g := g)
+      (φ := (v.adicCompletionIntegersSubalgebra K hv).val) Subtype.val_injective
+      (Subalgebra.range_val _)
   rw [hmem, hmem, hmem, map_mul]
   exact mul_mem_range_mapValue_iff Subtype.val_injective
-    ((e.restrictPointsMulEquiv_mem_unipotent_iff hm).mpr hu)
-    ((e.restrictPointsMulEquiv_mem_levi_iff hm).mpr hz)
+    ((BialgEquiv.restrictPointsMulEquiv_mem_unipotent_iff _ hm).mpr hu)
+    ((BialgEquiv.restrictPointsMulEquiv_mem_levi_iff _ hm).mpr hz)
 
 /-- **Integral points are in good position with respect to `P(l)` at almost all places**, for the
 restricting subgroups of an integral model. -/
@@ -197,29 +193,20 @@ private theorem exists_finset_forall_localPoints_mul_parabolic_eq_univ_aux
     (PrimeSpectrum.homeomorphOfRingEquiv
       (e : K ⊗[S.integer K] M.coord ≃ₐ[K] H).toRingEquiv).connectedSpace_iff.mpr inferInstance
   obtain ⟨a, ha, h⟩ := exists_ne_zero_forall_exists_mapValue_mul_eq K hl'
-  obtain ⟨S₀, hS₀⟩ := Finset.exists_finset_forall_subset_integer (R := R) {(a : K)⁻¹}
+  obtain ⟨S₀, hS₀⟩ := exists_finset_forall_isUnit_algebraMap_adicCompletionIntegers (R := R)
+    (K := K) (a := a) (by simpa using ha)
   refine ⟨S₀, fun v hv₀ hv ↦ Set.eq_univ_of_forall fun g ↦ ?_⟩
   let O := v.adicCompletionIntegers K
   let _ : Algebra (S.integer K) O := ((algebraMap (S.integer K) (v.adicCompletion K)).codRestrict O
     fun x ↦ (v.mem_adicCompletionIntegersSubalgebra K hv).mp
       (Subalgebra.algebraMap_mem _ x)).toAlgebra
   have : IsScalarTower (S.integer K) O (v.adicCompletion K) := .of_algebraMap_eq fun _ ↦ rfl
-  have hu : IsUnit (algebraMap (S.integer K) O a) := by
-    have hcoe : (algebraMap (S.integer K) O a : v.adicCompletion K) =
-        algebraMap K (v.adicCompletion K) a :=
-      (IsScalarTower.algebraMap_apply (S.integer K) O (v.adicCompletion K) a).symm
-    rw [Submonoid.isUnit_iff_of_ne_zero (by simpa [hcoe] using ha), hcoe, ← map_inv₀]
-    exact (v.algebraMap_mem_adicCompletionIntegers_iff _).mpr
-      (hS₀ {v}ᶜ (by simpa using hv₀) (by simp) v (by simp))
-  obtain ⟨w, q, hq, hwq⟩ := h O (v.adicCompletion K) hu (e.restrictPointsMulEquiv _ g)
+  obtain ⟨w, q, hq, hwq⟩ := h O (v.adicCompletion K) (hS₀ v hv₀) (e.restrictPointsMulEquiv _ g)
   refine ⟨(e.restrictPointsMulEquiv _).symm (AlgHom.mapValue (IsScalarTower.toAlgHom _ O _) w), ?_,
     (e.restrictPointsMulEquiv _).symm q, ?_, ?_⟩
-  · refine (M.mem_localPoints_iff v hv).mpr fun a ↦ ?_
-    have := e.restrictPointsMulEquiv_apply ((e.restrictPointsMulEquiv _).symm
-      (AlgHom.mapValue (IsScalarTower.toAlgHom _ O (v.adicCompletion K)) w)) a
-    rw [MulEquiv.apply_symm_apply] at this
-    rw [← this, AlgHom.mapValue_apply]
-    exact (w.ofConv a).property
+  · exact (M.mem_localPoints_iff_restrictPointsMulEquiv_mem_range v hv
+      (φ := IsScalarTower.toAlgHom _ O _) (FaithfulSMul.algebraMap_injective O _)
+      (by ext; simp [O])).mpr ⟨w, (MulEquiv.apply_symm_apply _ _).symm⟩
   · refine (e.restrictPointsMulEquiv_mem_parabolic_iff hm).mp ?_
     simpa using hq
   · exact (e.restrictPointsMulEquiv _).injective (by simpa using hwq)
