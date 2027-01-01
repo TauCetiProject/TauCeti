@@ -64,6 +64,9 @@ operators over an `RCLike` field, with the structure an instance provides in a c
   representations exists if and only if the modules they define are isomorphic.
 * `IsScalarTower.linearMap_eq_restrictScalars_comp`: in a tower `R → S → A`, the structure map
   `R → A` is the composite of `R → S` and `S → A` as `R`-linear maps.
+* `IsScalarTower.forall_algebraMap` and `IsScalarTower.algebraMap_eq_zero`: in a tower `R → S → A`,
+  a property of the image of `S` in `A` holds on the image of `R`, and an element of `R` which
+  vanishes in `S` vanishes in `A`.
 * `Submodule.annihilator_restrictScalars_span`: extending an `A`-submodule `N` by an `A`-algebra
   `R` preserves its `A`-annihilator.
 * `Module.IsTorsionBySet.span`: if `s ⊆ A` annihilates `N`, it also annihilates the `R`-span of
@@ -271,6 +274,19 @@ theorem IsScalarTower.linearMap_eq_restrictScalars_comp :
     Algebra.linearMap R A = (Algebra.linearMap S A).restrictScalars R ∘ₗ Algebra.linearMap R S := by
   ext
   simp
+
+/-- In a tower `R → S → A`, a property which holds on the image of `S` in `A` holds on the image of
+`R`. -/
+theorem IsScalarTower.forall_algebraMap {P : A → Prop} (h : ∀ s : S, P (algebraMap S A s)) (r : R) :
+    P (algebraMap R A r) := by
+  rw [IsScalarTower.algebraMap_apply R S A]
+  exact h _
+
+variable (S A) in
+/-- In a tower `R → S → A`, an element of `R` which vanishes in `S` vanishes in `A`. -/
+theorem IsScalarTower.algebraMap_eq_zero {r : R} (h : algebraMap R S r = 0) :
+    algebraMap R A r = 0 := by
+  rw [IsScalarTower.algebraMap_apply R S A, h, map_zero]
 
 /-- Extending an `A`-submodule `N` to its `R`-span along an `A`-algebra `R` preserves its
 `A`-annihilator. -/

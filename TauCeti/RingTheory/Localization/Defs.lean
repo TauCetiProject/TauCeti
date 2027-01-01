@@ -49,7 +49,11 @@ and `C` acts on `S` and `E` so that `C, Rₘ, S`, `C, Rₘ, E` and `C, S, E` are
 `IsScalarTower Rₘ S E` (`IsLocalization.isScalarTower_of_isScalarTower`, the case of
 `Submonoid.LocalizationMap.isScalarTower` for localizations of commutative semirings), and
 a localization at `S` is also a localization at `S.map (powMonoidHom n)` for `n ≠ 0`
-(`Submonoid.isLocalization_map_powMonoidHom`).
+(`Submonoid.isLocalization_map_powMonoidHom`). The map of localizations induced by the `n`-th power
+map `x ↦ x ^ n` is again the `n`-th power map (`IsLocalization.toLocalizationMap_map_powMonoidHom`),
+so injectivity and surjectivity of this map pass from `R` to its localizations
+(`IsLocalization.injective_pow`, `IsLocalization.surjective_pow`), also for `n = 0`, where they
+say that `R` is trivial. No saturation of the submonoid is needed.
 
 ## References
 
@@ -250,3 +254,49 @@ theorem isLocalization_map_powMonoidHom {A : Type*} [CommSemiring A] (S : Submon
     fun s hs ↦ ⟨s ^ n, ⟨s, hs, rfl⟩, dvd_pow_self s hn⟩).mpr inferInstance
 
 end Submonoid
+
+namespace IsLocalization
+
+variable {R : Type*} [CommSemiring R] (M : Submonoid R) (S : Type*) [CommSemiring S] [Algebra R S]
+  [IsLocalization M S] {n : ℕ}
+
+/-- The map of localizations induced by the `n`-th power map is the `n`-th power map. -/
+@[simp]
+theorem toLocalizationMap_map_powMonoidHom [IsLocalization (M.map (powMonoidHom n)) S] :
+    (toLocalizationMap M S).map (Submonoid.apply_coe_mem_map (powMonoidHom n) M)
+      (toLocalizationMap (M.map (powMonoidHom n)) S) = powMonoidHom n :=
+  (toLocalizationMap M S).epic_of_localizationMap <| MonoidHom.ext fun x ↦
+    ((toLocalizationMap M S).map_eq (Submonoid.apply_coe_mem_map _ M) x).trans (by simp)
+
+include M
+
+/-- If the `n`-th power map of `R` is injective, so is that of a localization of `R`. -/
+theorem injective_pow (h : Function.Injective fun a : R ↦ a ^ n) :
+    Function.Injective fun a : S ↦ a ^ n := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · -- a semiring with injective `0`-th power map is trivial
+    have : Subsingleton R := ⟨fun a b ↦ h (by simp)⟩
+    have := (algebraMap R S).codomain_trivial
+    exact Function.injective_of_subsingleton _
+  have := M.isLocalization_map_powMonoidHom S hn
+  -- `powMonoidHom n` is by definition the map `a ↦ a ^ n`
+  have := (toLocalizationMap M S).map_injective_of_injective (g := powMonoidHom n) h
+    (toLocalizationMap (M.map (powMonoidHom n)) S)
+  rwa [toLocalizationMap_map_powMonoidHom] at this
+
+/-- If every element of `R` is an `n`-th power, so is every element of a localization of `R`. -/
+theorem surjective_pow (h : Function.Surjective fun a : R ↦ a ^ n) :
+    Function.Surjective fun a : S ↦ a ^ n := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · -- a semiring with surjective `0`-th power map is trivial
+    have : Subsingleton R := subsingleton_of_forall_eq 1 fun a ↦ by
+      simpa using (h a).choose_spec.symm
+    have := (algebraMap R S).codomain_trivial
+    exact Function.surjective_to_subsingleton _
+  have := M.isLocalization_map_powMonoidHom S hn
+  -- `powMonoidHom n` is by definition the map `a ↦ a ^ n`
+  have := (toLocalizationMap M S).map_surjective_of_surjective (g := powMonoidHom n) h
+    (toLocalizationMap (M.map (powMonoidHom n)) S)
+  rwa [toLocalizationMap_map_powMonoidHom] at this
+
+end IsLocalization

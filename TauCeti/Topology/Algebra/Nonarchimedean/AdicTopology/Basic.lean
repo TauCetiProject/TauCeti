@@ -37,6 +37,10 @@ constant coefficient into `I ^ n`, in `TauCeti.RingTheory.MvPowerSeries.Evaluati
 * `IsAdic.comap` : an adic topology transports along an inducing ring equivalence, without
   separate assumptions that either ring has continuous operations.
 * `IsAdic.isOpen_pow` : in a ring whose topology is `I`-adic, every power of `I` is open.
+* `IsAdic.isOpen_of_le_radical` : in a ring whose topology is `I`-adic, for a finitely generated
+  ideal `I`, an ideal is open if its radical contains `I`.
+* `IsAdic.isOpen_of_pow_mem_of_pow_mem` : in a ring whose topology is `(x, y)`-adic, an ideal which
+  contains a power of `x` and a power of `y` is open.
 * `IsAdic.isOpen_iff_le_of_isRadical` : in a ring whose topology is `I`-adic, a radical ideal is
   open if and only if it contains `I`.
 * `IsAdic.isClosed_pow` : in a ring whose topology is `I`-adic, every power of `I` is closed —
@@ -109,6 +113,25 @@ variable {R : Type*} [CommRing R] [TopologicalSpace R] {I : Ideal R}
 theorem isOpen_pow (hI : IsAdic I) (n : ℕ) : IsOpen ((I ^ n : Ideal R) : Set R) :=
   letI := I.adicTopology
   hI ▸ (I.openAddSubgroup n).isOpen
+
+/-- In a ring whose topology is the `I`-adic one, the ideal `I` is open. -/
+protected theorem isOpen (hI : IsAdic I) : IsOpen (I : Set R) := by
+  simpa using hI.isOpen_pow 1
+
+/-- In a ring whose topology is the `I`-adic one, for a finitely generated ideal `I`, an ideal whose
+radical contains `I` is open: it contains a power of `I`. -/
+theorem isOpen_of_le_radical (hI : IsAdic I) (hfg : I.FG) {J : Ideal R} (hJ : I ≤ J.radical) :
+    IsOpen (J : Set R) := by
+  have : IsTopologicalRing R := hI ▸ I.nonarchimedean.toIsTopologicalRing
+  obtain ⟨n, hn⟩ := Ideal.exists_pow_le_of_le_radical_of_fg hJ hfg
+  exact Ideal.isOpen_of_isOpen_subideal hn (hI.isOpen_pow n)
+
+/-- In a ring whose topology is `(x, y)`-adic, an ideal which contains a power of `x` and a power of
+`y` is open. -/
+theorem isOpen_of_pow_mem_of_pow_mem {x y : R} (h : IsAdic (Ideal.span {x, y})) {J : Ideal R}
+    {m n : ℕ} (hx : x ^ m ∈ J) (hy : y ^ n ∈ J) : IsOpen (J : Set R) :=
+  h.isOpen_of_le_radical (Submodule.fg_span (Set.toFinite _))
+    (Ideal.span_le.2 (Set.pair_subset ⟨m, hx⟩ ⟨n, hy⟩))
 
 /-- The quotient by an ideal of definition has the discrete quotient topology. -/
 theorem discreteTopology_quotient (hI : IsAdic I) : DiscreteTopology (R ⧸ I) := by

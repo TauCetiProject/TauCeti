@@ -65,6 +65,8 @@ constructions on Tate affinoids, such as completed tensor products, apply to non
   along an open embedding `f` are the preimage under `f` of those of `X`.
 * `TauCeti.ValuationSpectrum.analyticPoints_presentationLimitPreAdicSpace`: the analytic points of
   `Spa(A, A⁺)` are the points of its analytic locus `Spa(A, A⁺)ᵃ`.
+  `TauCeti.ValuationSpectrum.analyticPoints_presentationLimitPreAdicSpace_restrict_eq_univ`: every
+  point of an open subspace contained in it is analytic.
 * `TauCeti.PreAdicSpace.preimage_analyticPoints_subset`: a point over an analytic point is
   analytic.
 * `TauCeti.PreAdicSpace.preimage_analyticPoints_of_isOpenImmersion`: open immersions identify
@@ -360,6 +362,18 @@ theorem analyticPoints_presentationLimitPreAdicSpace :
       (eqToHom (presentationLimitPresheaf_obj P Aplus (op (spaBasicOpen Aplus T g))).symm).hom
     exact ⟨spaBasicOpen Aplus T g, mem_spaBasicOpen.mpr hxg, _,
       (isPseudoUniformizer_toCompletionLoc P _ _ _ p.hasDenominatorPower hnil).map ψ.property⟩
+
+/-- **An open subspace of `Spa(A, A⁺)` contained in the analytic locus has only analytic points.**
+-/
+theorem analyticPoints_presentationLimitPreAdicSpace_restrict_eq_univ {U : TopCat.{u}}
+    {f : U ⟶ TopCat.of (spa Aplus)} (hf : IsOpenEmbedding f)
+    (hfa : ∀ x, (f x).val ∈ spaAnalytic Aplus) :
+    ((presentationLimitPreAdicSpace P Aplus hAplus hP).restrict hf).analyticPoints = Set.univ := by
+  refine (PreAdicSpace.analyticPoints_restrict
+    (X := presentationLimitPreAdicSpace P Aplus hAplus hP) hf).trans
+      (Set.eq_univ_of_forall fun x ↦ ?_)
+  rw [analyticPoints_presentationLimitPreAdicSpace]
+  exact hfa x
 
 /-- **Every point of the adic spectrum of a Tate ring is analytic**: over a Tate ring the
 analytic locus is the whole adic spectrum (Wedhorn, Remark 7.40(3)). -/
