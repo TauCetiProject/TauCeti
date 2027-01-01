@@ -26,7 +26,12 @@ again a Floer datum on `S` (`TauCeti.Floer.endConcatPerturbation`, `TauCeti.Floe
 the end Hamiltonians `H_r`, where `H_r = G_r` for `r ≠ q`. The pairs of pants for it, for a fixed
 `R`, are those counted by a pair-of-pants product for the `H_r`.
 
-This file describes the limits of such pairs of pants `u_n` with fixed ends `x_r` when `R_n → ∞`.
+Let the data be smooth, one-periodic in the angular coordinate, and let all almost complex
+structures be tamed by `ω` on a compact set `B`. Let the suspended Hamiltonian vector fields of the
+end Hamiltonians be globally Lipschitz, so that their evolutions are defined, which excludes for
+example Hamiltonians of superquadratic growth, and let their one-periodic orbits in `B` be
+nondegenerate. This file describes the limits of such pairs of pants `u_n` in `B` with fixed ends
+`x_r` when `R_n → ∞`.
 A subsequence converges on `S` to a pair of pants for `(K, J)`, and on the cylinder centred at the
 height `2R_n` of the end `q` to a solution of the continuation equation of `(D, J')`. The ends of
 the two limits are joined to each other, and to the `x_r`, by finite chains of connecting
@@ -320,56 +325,6 @@ variable
     (∀ t, y t ∈ B) → IsNondegenerateFixedPt 𝓘(ℝ, V)
       (ω.timeDependentHamiltonianFlow (positiveEndHamiltonian G r) (hLG r) 0 1) (y 0))
 
-include hKG hG hJe hKs hKt hJ hB hJt hndG in
-/-- A smooth finite-energy solution in `B` on the pair of pants converges at every end to a
-one-periodic orbit, if these orbits are nondegenerate. -/
-private theorem exists_mem_floerPairsOfPantsWithEnds {v : ℝ × ℝ → V}
-    (hv : ContDiffOn ℝ (⊤ : ℕ∞) v thricePuncturedSphereReal)
-    (hvB : MapsTo v thricePuncturedSphereReal B)
-    (hvF : ∀ z ∈ thricePuncturedSphereReal, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-      (J z (v z)) (ω.perturbedFDeriv (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) v z : ℝ × ℝ →ₗ[ℝ] V))
-    (hvE : ∫⁻ z in thricePuncturedSphereReal, ENNReal.ofReal (ω.floerEnergyDensity
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) v z) ≠ ⊤) :
-    ∃ y : ∀ r, ω.periodicOrbitsIn (G r) B,
-      v ∈ ω.floerPairsOfPantsWithEnds K J positiveEndChart y := by
-  have h (r : Puncture) : ∃ y : ω.periodicOrbitsIn (positiveEndHamiltonian G r) B,
-      TendstoUniformly (fun s t ↦ (v ∘ positiveEndChart r) (s, t)) y.val atTop ∧
-      Tendsto (fun s ↦ ω.hamiltonianAction (positiveEndHamiltonian G r)
-        (fun t ↦ (v ∘ positiveEndChart r) (s, t))) atTop
-        (𝓝 (ω.hamiltonianAction (positiveEndHamiltonian G r) y.val)) := by
-    obtain ⟨⟨y, hyp, hy, hyB, hvy, hAvy⟩, -⟩ :=
-      exists_tendstoUniformly_comp_positiveEndChart_and_norm_fderiv_le (W := univ) (hKG r) (hG r)
-        ((contDiff_uncurry_of_forall_eq_smul_endAngularForm (hKG r) (hG r) hKs hKt).of_le (by simp))
-        isOpen_univ ((contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq hJ
-          (hJe r)).of_le (by simp)).contDiffOn hB (subset_univ _)
-        (forall_apply_of_forall_positiveEndChart_eq _ hJt (hJe r)) (hJe r) (hLG r) (hndG r)
-        (hv.of_le (by simp)) hvB hvF hvE
-    exact ⟨⟨y, mem_periodicOrbitsIn.2 ⟨hyp, hy, hyB⟩⟩, hvy, hAvy⟩
-  choose y hvy hAvy using h
-  refine ⟨fun r ↦ (positiveEndOrbitEquiv r).symm (y r), mem_floerPairsOfPantsWithEnds.2
-    ⟨hv.of_le (by simp), hvB, hvF, hvE, fun r ↦ ⟨?_, ?_⟩⟩⟩
-  · simpa only [coe_positiveEndOrbitEquiv_symm_apply, endSign_mul_endSign_mul] using hAvy r
-  · simpa only [coe_positiveEndOrbitEquiv_symm_apply, endSign_mul_endSign_mul] using hvy r
-
-/-- A pair of pants with prescribed ends converges, with its actions, to the orbits of the positive
-end Hamiltonians which correspond to its ends. -/
-private theorem tendstoUniformly_positiveEndOrbitEquiv_of_mem_floerPairsOfPantsWithEnds
-    {K : ℂ → V → ℂ →L[ℝ] ℝ} {J : ℝ × ℝ → V → AlmostComplexStructure V}
-    {y : ∀ r, ω.periodicOrbitsIn (G r) B} {v : ℝ × ℝ → V}
-    (hv : v ∈ ω.floerPairsOfPantsWithEnds K J positiveEndChart y) (r : Puncture) :
-    TendstoUniformly (fun s t ↦ (v ∘ positiveEndChart r) (s, t))
-        (positiveEndOrbitEquiv r (y r)).val atTop ∧
-      Tendsto (fun s ↦ ω.hamiltonianAction (positiveEndHamiltonian G r)
-        (fun t ↦ (v ∘ positiveEndChart r) (s, t))) atTop
-        (𝓝 (ω.hamiltonianAction (positiveEndHamiltonian G r)
-          (positiveEndOrbitEquiv r (y r)).val)) := by
-  have h : (positiveEndOrbitEquiv r (y r)).val = fun t ↦ (y r).val (r.endSign * t) :=
-    coe_positiveEndOrbitEquiv_apply ..
-  obtain ⟨-, -, -, -, hv⟩ := mem_floerPairsOfPantsWithEnds.1 hv
-  exact h ▸ (hv r).symm
-
 variable (hGH : ∀ r ≠ q, H r = G r) (hD : ContDiff ℝ (⊤ : ℕ∞) (uncurry D))
   (hJc : ContDiff ℝ (⊤ : ℕ∞)
     fun p : (ℝ × ℝ) × V ↦ (Jc p.1 p.2).toLinearMap.toContinuousLinearMap)
@@ -385,22 +340,6 @@ variable (hGH : ∀ r ≠ q, H r = G r) (hD : ContDiff ℝ (⊤ : ℕ∞) (uncur
 
 include hKG hG hJe hKs hKt hJ hB hJt hndG hGH hD hJc hDper hJcper hcyl hJct hndH
 
-omit hKG hG hJe hKs hKt hJ hJt hGH in
-/-- A Floer cylinder for the homotopy in `B` has one-periodic orbits as its ends, if these orbits
-are nondegenerate. -/
-private theorem exists_mem_connectingCylinderSet {E : ℝ} {w : ℝ × ℝ → V}
-    (hw : w ∈ ω.floerCylinderSet Jc (fun _ _ ↦ 0) D B E) :
-    ∃ (z : ω.periodicOrbitsIn (positiveEndHamiltonian G q) B)
-      (z' : ω.periodicOrbitsIn (positiveEndHamiltonian H q) B),
-      w ∈ ω.connectingCylinderSet Jc (fun _ _ ↦ 0) D B z z' := by
-  obtain ⟨z, hzp, hz, hzB, hwz⟩ := exists_periodic_tendstoUniformly_atBot_of_mem_floerCylinderSet
-    hcyl contDiff_const hD hJc (fun _ _ ↦ rfl) hDper hJcper hB hJct (hLG q) (hndG q) hw
-  obtain ⟨z', hzp', hz', hzB', hwz'⟩ :=
-    exists_periodic_tendstoUniformly_atTop_of_mem_floerCylinderSet
-      hcyl contDiff_const hD hJc (fun _ _ ↦ rfl) hDper hJcper hB hJct hLH hndH hw
-  exact ⟨⟨z, mem_periodicOrbitsIn.2 ⟨hzp, hz, hzB⟩⟩, ⟨z', mem_periodicOrbitsIn.2 ⟨hzp', hz', hzB'⟩⟩,
-    mem_connectingCylinderSet.2 ⟨⟨E, hw⟩, hwz, hwz'⟩⟩
-
 omit hLG hndG hLH hndH in
 /-- The pairs of pants whose necks are longer than the data require have bounded energy. -/
 private theorem exists_forall_mem_floerPairsOfPants_endConcat
@@ -414,7 +353,8 @@ private theorem exists_forall_mem_floerPairsOfPants_endConcat
           (positiveEndHamiltonian H r) fun t ↦ (x r).val (r.endSign * t) := by
   obtain ⟨E, hE⟩ := exists_forall_floerPairsOfPants_endConcat_subset (ω := ω) hKG hG hGH (hJe q)
     (hKs.of_le (by simp)) (hKt.of_le (by simp)) (hJ.of_le (by simp)) (hD.of_le (by simp))
-    (hJc.of_le (by simp)) hDper hJcper hcyl hB hJt hJct fun r ↦
+    (hJc.of_le (by simp)) hDper hJcper hcyl.hamiltonianT_eq_of_le_neg hcyl.hamiltonianT_eq_of_le
+    hcyl.almostComplex_eq_of_le_neg hB hJt hJct fun r ↦
       ω.hamiltonianAction (positiveEndHamiltonian H r) fun t ↦ (x r).val (r.endSign * t)
   obtain ⟨N, hN⟩ := eventually_atTop.1 (hR.eventually_gt_atTop (max (max T₀ 0) |S|))
   refine ⟨E, N, fun n ↦ ?_⟩
@@ -427,8 +367,10 @@ smooth Floer data on `S = ℂ ∖ {0, 1}` which beyond the height `T₀` of each
 `(G_r(t) dt, J_r)`, for a one-periodic `G_r`. Let `(D, Jc)` be a smooth homotopy on the cylinder,
 one-periodic in `t` and stationary for `|s| ≥ S`, from the datum of the end `q` to `(H_q, J⁺)`,
 read in the positive end chart. For `r ≠ q` let `H_r = G_r`. Let the almost complex structures be
-tamed by `ω` on the compact set `B`, and let the one-periodic orbits in `B` of the `G_r` and of
-`H_q` be nondegenerate.
+tamed by `ω` on the compact set `B`. Let the suspended Hamiltonian vector fields of the end
+Hamiltonians `G'_r` and `H'_q` read in the positive end charts
+(`TauCeti.Floer.positiveEndHamiltonian`) be globally Lipschitz, so that their evolutions are
+defined, and let their one-periodic orbits in `B` be nondegenerate.
 
 Let `R_n → ∞`, and let `u_n` be Floer pairs of pants in `B` for the concatenation of these data at
 `q` with the homotopy centred at the height `2R_n`, all with the ends `x_r`. Then there are
@@ -468,20 +410,22 @@ theorem exists_subseq_tendsto_of_mem_floerPairsOfPantsWithEnds_endConcat
         Relation.ReflTransGen (ω.IsActionIncreasingConnection (positiveEndHamiltonian H q) Jp B)
           z'.val (positiveEndOrbitEquiv q (x q)).val := by
   have hDm := hcyl.hamiltonianT_eq_of_le_neg
+  have hJcm := hcyl.almostComplex_eq_of_le_neg
   obtain ⟨E, N, hE⟩ := exists_forall_mem_floerPairsOfPants_endConcat hKG hG hJe hKs hKt hJ hB hJt
     hGH hD hJc hDper hJcper hcyl hJct hR hu
   choose hRT hRS huE using hE
   have hR' : Tendsto (fun n ↦ R (n + N)) atTop atTop := hR.comp (tendsto_add_atTop_nat N)
   have hS (n : ℕ) : S < R (n + N) := (abs_lt.1 (hRS n)).2
   have hus (n : ℕ) := contDiffOn_of_mem_floerPairsOfPants_endConcat (hKG q) (hJe q) hKs hKt hJ hD
-    hJc hDper hJcper hcyl (hRT n) (hS n) (huE n)
+    hJc hDper hJcper hDm hJcm (hRT n) (hS n) (huE n)
   -- The limits on the pair of pants and on the cylinder.
   obtain ⟨φ, v, hφ, hv, hvB, hvF, hvE, huv, hduv⟩ :=
-    exists_subseq_tendstoLocallyUniformlyOn_endConcat (hKG q) (hJe q) hKs hKt hJ hcyl hB hJt hR'
-      hRT huE
+    exists_subseq_tendstoLocallyUniformlyOn_of_mem_floerPairsOfPants_endConcat (hKG q) (hJe q) hKs
+      hKt hJ hDm hJcm hB hJt hR' hRT huE
   obtain ⟨ψ, hψ, w, hw, huw, hduw⟩ :=
-    exists_subseq_tendstoLocallyUniformly_comp_positiveEndChart_add_endConcat (hKG q) (hJe q) hKs
-      hKt hD hJc hDper hJcper hcyl hB hJct (hR'.comp hφ.tendsto_atTop) (fun n ↦ hRT _)
+    exists_subseq_tendstoLocallyUniformly_comp_add_of_mem_floerPairsOfPants_endConcat (hKG q)
+      (hJe q) hKs hKt hD hJc hDper hJcper hDm hJcm hB hJct (hR'.comp hφ.tendsto_atTop)
+      (fun n ↦ hRT _)
       (fun n ↦ hS _) fun n ↦ huE (φ n)
   replace huv := huv.comp_tendsto hψ.tendsto_atTop
   replace hduv := hduv.comp_tendsto hψ.tendsto_atTop
@@ -492,10 +436,11 @@ theorem exists_subseq_tendsto_of_mem_floerPairsOfPantsWithEnds_endConcat
   have hux (n : ℕ) (r : Puncture) :=
     (tendstoUniformly_positiveEndOrbitEquiv_of_mem_floerPairsOfPantsWithEnds (hu (n + N)) r).1
   have hR'' := hR'.comp (hφ.comp hψ).tendsto_atTop
-  have hneck (n : ℕ) {T : Set ℝ} := isFloerNeck_comp_positiveEndChart_add_of_endConcat (T := T)
-    (hKG q) (hJe q) hKs hKt hJ hD hJc hDper hJcper hcyl (hRT n) (hS n) (huE n)
-  obtain ⟨z, z', hzz'⟩ := exists_mem_connectingCylinderSet hB hLG hndG hD hJc hDper hJcper hcyl hJct
-    hLH hndH hw
+  have hneck (n : ℕ) {T : Set ℝ} :=
+    isFloerNeck_comp_positiveEndChart_add_of_mem_floerPairsOfPants_endConcat (T := T) (hKG q)
+      (hJe q) hKs hKt hJ hD hJc hDper hJcper hDm hJcm (hRT n) (hS n) (huE n)
+  obtain ⟨z, z', hzz'⟩ := exists_mem_connectingCylinderSet hcyl contDiff_const hD hJc
+    (fun _ _ ↦ rfl) hDper hJcper hB hJct (hLG q) (hndG q) hLH hndH hw
   obtain ⟨-, hwz, hwz'⟩ := mem_connectingCylinderSet.1 hzz'
   refine ⟨fun n ↦ φ (ψ n) + N, fun m n hmn ↦ Nat.add_lt_add_right (hφ (hψ hmn)) N, y, z, z', v,
     hvy, w, hzz', ⟨huv, hduv, huw, hduw⟩, fun r hr ↦ ?_, ?_, ?_⟩
@@ -505,8 +450,8 @@ theorem exists_subseq_tendsto_of_mem_floerPairsOfPantsWithEnds_endConcat
         ((le_max_left _ _).trans_lt (hRT _)) (hS _))
       (fun n ↦ contDiffOn_uncurry_endConcatPerturbation hKt hD hDper (hKG q) hDm
         ((le_max_left _ _).trans_lt (hRT _)) (hS _))
-      (fun n ↦ contDiffOn_toContinuousLinearMap_endConcat hJ hJc hJcper (hJe q)
-        hcyl.almostComplex_eq_of_le_neg (hRT _) (hS _))
+      (fun n ↦ contDiffOn_toContinuousLinearMap_endConcat hJ hJc hJcper (hJe q) hJcm (hRT _)
+        (hS _))
       (fun n ↦ huE (φ (ψ n))) (fun n ↦ hux _ r)
       (mem_floerPairsOfPantsWithEnds_positiveEndChart.1 hvy).1.choose_spec huv hduv (hy r).1
   · exact reflTransGen_neck hD hJc hDper hJcper hcyl hB hJct hR'' (fun n ↦ hRT _)

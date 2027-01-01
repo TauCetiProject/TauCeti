@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Cylinder.Neck.Basic
+import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Exhaustion
 import TauCeti.Geometry.Symplectic.Floer.Compactness.NoBubbling.Exhaustion
 import TauCeti.MeasureTheory.Integral.Lebesgue.ReProdIm
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
@@ -51,50 +52,6 @@ namespace TauCeti.SymplecticForm
 
 namespace IsFloerNeck
 
-section NormedSpace
-
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-  {ω : SymplecticForm V} {H : ℝ → V → ℝ} {J : ℝ → V → AlmostComplexStructure V} {K : Set V}
-  {E : ℝ} {S : Set ℝ} {u : ℝ × ℝ → V}
-
-/-- The energy of a neck over a bounded number of periods is bounded: over `S × [-k, k)` it is at
-most `2 k E`. -/
-private theorem setLIntegral_le_mul (h : ω.IsFloerNeck H J K E S u) (hS : IsOpen S)
-    (hHper : Periodic H 1) (k : ℕ) :
-    ∫⁻ z in S ×ˢ Ico (-(k : ℝ)) k,
-        ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) ≤
-      ENNReal.ofReal ((2 * k : ℕ) * E) := by
-  classical
-  have ho : IsOpen (S ×ˢ (univ : Set ℝ)) := hS.prod isOpen_univ
-  -- Extended by a constant, the neck is periodic on the plane.
-  set v : ℝ × ℝ → V := (S ×ˢ (univ : Set ℝ)).piecewise u 0
-  have hv (z : ℝ × ℝ) (hz : z ∈ S ×ˢ (univ : Set ℝ)) : v =ᶠ[𝓝 z] u :=
-    eventuallyEq_of_mem (ho.mem_nhds hz) fun w hw ↦ piecewise_eq_of_mem _ _ _ hw
-  have hvper : Periodic v ((0 : ℝ), (1 : ℝ)) := by
-    rintro ⟨s, t⟩
-    by_cases hs : s ∈ S
-    · simpa [v, piecewise, hs] using h.periodic s hs t
-    · simp [v, hs]
-  have hg : Periodic (fun z ↦ ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
-      (fun w ↦ H w.2) v z)) ((0 : ℝ), (1 : ℝ)) := fun z ↦ congrArg ENNReal.ofReal
-    (ω.periodic_floerEnergyDensity (fun _ ↦ rfl) (fun ⟨s, t⟩ ↦ by simpa using hHper t) hvper z)
-  have heq (T : Set ℝ) (hT : MeasurableSet T) : ∫⁻ z in S ×ˢ T,
-      ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) =
-        ∫⁻ z in S ×ˢ T,
-          ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) v z) :=
-    setLIntegral_congr_fun (hS.measurableSet.prod hT) fun z hz ↦ by
-      rw [ω.floerEnergyDensity_congr_of_eventuallyEq _ _ (hv z ⟨hz.1, mem_univ _⟩)]
-  rw [heq _ measurableSet_Ico, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_natCast]
-  refine (hg.setLIntegral_prod_le_natCast_mul_of_subset_Ico hS.measurableSet (n := -k)
-    (k := 2 * k) fun t ht ↦ ⟨by simpa using ht.1, ?_⟩).trans ?_
-  · push_cast
-    linarith [ht.2]
-  · rw [← heq _ measurableSet_Icc]
-    gcongr
-    exact h.setLIntegral_floerEnergyDensity_le
-
-end NormedSpace
-
 section Data
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
@@ -123,48 +80,23 @@ theorem exists_subseq_tendstoLocallyUniformly_comp_add {u : ℕ → ℝ × ℝ �
       TendstoLocallyUniformly (fun n z ↦ u (φ n) (z + (σ (φ n), 0))) g atTop ∧
       TendstoLocallyUniformly (fun n z ↦ fderiv ℝ (u (φ n)) (z + (σ (φ n), 0))) (fderiv ℝ g)
         atTop := by
-  set U : ℕ → Set (ℝ × ℝ) := fun j ↦ Ioo (-(j : ℝ)) j ×ˢ Ioo (-(j : ℝ)) j
-  have hcov (z : ℝ × ℝ) : ∃ j, z ∈ U j := by
-    obtain ⟨j, hj⟩ := exists_nat_gt ‖z‖
-    exact ⟨j, abs_lt.1 ((norm_fst_le z).trans_lt hj), abs_lt.1 ((norm_snd_le z).trans_lt hj)⟩
-  have hU : ⋃ j, U j = univ := iUnion_eq_univ_iff.2 hcov
-  have hmono : Monotone U := fun i j hij ↦ by
-    have h : (i : ℝ) ≤ j := mod_cast hij
-    exact prod_mono (Ioo_subset_Ioo (by linarith) h) (Ioo_subset_Ioo (by linarith) h)
   -- The translates are eventually necks over `(-j, j)`.
   have hw (j : ℕ) : ∀ᶠ n in atTop,
       ω.IsFloerNeck H J K E (Ioo (-(j : ℝ)) j) fun z ↦ u n (z + (σ n, 0)) := by
     filter_upwards [hσ (-j), hσ j] with n h₁ h₂
     exact ((hu n).comp_add_right (σ n)).mono subset_rfl le_rfl fun s hs ↦
       (hSc n).out h₁ h₂ ⟨by linarith [hs.1], by linarith [hs.2]⟩
-  have hHz : ContDiff ℝ (⊤ : ℕ∞) (uncurry fun z : ℝ × ℝ ↦ H z.2) := contDiff_uncurry_cylindrical hH
-  have hJz : ContDiff ℝ (⊤ : ℕ∞) fun p : (ℝ × ℝ) × V ↦
-      (J p.1.2 p.2).toLinearMap.toContinuousLinearMap :=
-    hJ.comp ((contDiff_snd.comp contDiff_fst).prodMk contDiff_snd)
-  obtain ⟨φ, g, hφ, hg, hgK, hgfl, hgE, hconv, hdconv⟩ :=
-    ω.exists_subseq_tendstoLocallyUniformlyOn_fderiv_iUnion (U := U)
-      (Ks := fun _ _ ↦ 0) (Kt := fun z ↦ H z.2) (J := fun z ↦ J z.2)
-      (fun j ↦ isOpen_Ioo.prod isOpen_Ioo) hmono hK contDiffOn_const hHz.contDiffOn hJz.contDiffOn
-      (fun z _ x hx ↦ hJt z.2 x hx) (u := fun n z ↦ u n (z + (σ n, 0)))
-      (fun j ↦ (hw j).mono fun n h ↦ (h.contDiffOn_nat 1).mono (prod_mono subset_rfl
-        (subset_univ _)))
-      (fun j ↦ (hw j).mono fun n h z hz ↦ h.mem z.1 hz.1 z.2)
-      (fun j ↦ (hw j).mono fun n h z hz ↦ h.isComplexLinearMap z ⟨hz.1, mem_univ _⟩)
-      (E := fun j ↦ (2 * j : ℕ) * E) fun j ↦ (hw j).mono fun n h ↦
-        (lintegral_mono_set (prod_mono subset_rfl Ioo_subset_Ico_self)).trans
-          (h.setLIntegral_le_mul isOpen_Ioo hHper j)
-  rw [hU] at hg hgK hgfl hgE hconv hdconv
-  rw [tendstoLocallyUniformlyOn_univ] at hconv hdconv
-  have hev (s : ℝ) : ∀ᶠ n in atTop, s + σ (φ n) ∈ S (φ n) :=
-    (hφ.tendsto_atTop.eventually (hσ s)).mono fun n hn ↦ by rwa [add_comm]
-  refine ⟨φ, hφ, g, contDiffOn_univ.1 hg, fun s t ↦ ?_, fun z ↦ hgK (mem_univ z),
-    fun z ↦ hgfl z (mem_univ z), ?_, hconv, hdconv.congr fun n z ↦ fderiv_comp_add_right _⟩
-  · refine tendsto_nhds_unique (hconv.tendsto_at (s, t + 1))
-      ((hconv.tendsto_at (s, t)).congr' ((hev s).mono fun n hn ↦ ?_))
-    exact (((hu (φ n)).comp_add_right _).periodic s hn t).symm
-  · refine hgE _ (subset_univ _) (MeasurableSet.univ.prod measurableSet_Icc) _ fun j ↦
-      (hw j).mono fun n h ↦ (lintegral_mono_set ?_).trans h.setLIntegral_floerEnergyDensity_le
-    exact fun z hz ↦ ⟨hz.2.1, hz.1.2⟩
+  obtain ⟨φ, hφ, g, hg, hconv, hdconv⟩ :=
+    exists_subseq_tendstoLocallyUniformly_mem_floerCylinderSet (Ks := fun _ _ ↦ 0)
+      (Kt := fun z ↦ H z.2) (J := fun z ↦ J z.2) contDiff_const (contDiff_uncurry_cylindrical hH)
+      (hJ.comp ((contDiff_snd.comp contDiff_fst).prodMk contDiff_snd)) hK
+      (fun z x hx ↦ hJt z.2 x hx) (fun _ _ ↦ rfl) (fun _ t ↦ hHper t) fun j ↦
+        (hw j).mono fun n h ↦ ⟨h.contDiffOn_nat 1, fun s hs t ↦ h.periodic s hs t,
+          fun z hz ↦ h.mem z.1 hz.1 z.2, fun z hz ↦ h.isComplexLinearMap z hz,
+          h.setLIntegral_floerEnergyDensity_le⟩
+  obtain ⟨hgs, hgper, hgK, hgfl, hgE⟩ := mem_floerCylinderSet.1 hg
+  exact ⟨φ, hφ, g, hgs, hgper, hgK, hgfl, hgE, hconv,
+    hdconv.congr fun n z ↦ fderiv_comp_add_right _⟩
 
 /-- **Translates of necks that converge pointwise converge in `C¹`.** Let `H` be smooth and
 one-periodic, and let `J` be smooth and tamed by `ω` on the compact set `K`. Let `u_k` be, for large

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Energy
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Continuation
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
 
 /-!
@@ -20,6 +21,11 @@ above it, are smooth. Between the heights `T₀` and `2R - S` they are `(G' dt, 
 length tends to infinity with `R`. The product on Floer homology defined with these data is compared
 with the composition of the product for `(K, J)` and the continuation map of `(H, J')`.
 
+The long-neck datum `TauCeti.Floer.pairOfPantsContinuationPerturbation` of the pair-of-pants product
+with a continuation neck at one end is the special case in which `K` is the pair-of-pants
+perturbation and the homotopy is `TauCeti.Floer.continuationHomotopy`
+(`TauCeti.Floer.pairOfPantsContinuationPerturbation_update_eq_endConcatPerturbation`).
+
 ## Main definitions
 
 * `TauCeti.Floer.endConcat`: the family on `S` that is `D₁` below the height `R` on the end `q` and
@@ -33,6 +39,12 @@ with the composition of the product for `(K, J)` and the continuation map of `(H
   `TauCeti.Floer.endConcatPerturbation_of_le_sub`,
   `TauCeti.Floer.endConcatPerturbation_eq_smul_endAngularForm`: if the data fit together, each of
   the two descriptions holds on the whole neck.
+* `TauCeti.Floer.endConcat_positiveEndChart_of_le`,
+  `TauCeti.Floer.endConcatPerturbation_eq_smul_endAngularForm_of_le`: the concatenated data are
+  cylindrical on every end, with the end data of the homotopy at `q`.
+* `TauCeti.Floer.pairOfPantsContinuationPerturbation_update_eq_endConcatPerturbation`: the
+  pair-of-pants perturbation with a continuation neck at the height `2R` of one end is a
+  concatenation.
 * `TauCeti.Floer.contDiffOn_uncurry_endConcat`,
   `TauCeti.Floer.contDiffOn_toContinuousLinearMap_endConcat`,
   `TauCeti.Floer.contDiffOn_uncurry_endConcatPerturbation`: the concatenation of smooth data is
@@ -135,6 +147,16 @@ theorem endConcat_eq_comp_positiveEndCoord
       ← h₁ _ hT.le, positiveEndChart_positiveEndCoord_of_pos_fst_positiveEndCoord h0]
   · exact endConcat_of_le h
 
+/-- A family of period one in `t` on the cylinder, translated by `2R` and read in the positive end
+coordinates, is the family itself in the positive end chart translated by `2R`. -/
+private theorem apply_positiveEndCoord_positiveEndChart_add_sub
+    (hper : ∀ s t, D₂ (s, t + 1) = D₂ (s, t)) (ζ : ℝ × ℝ) :
+    D₂ (positiveEndCoord q (positiveEndChart q (ζ + (2 * R, 0))) - (2 * R, 0)) = D₂ ζ := by
+  have h := congrFun (comp_positiveEndCoord_positiveEndChart
+    (ξ := fun ζ ↦ D₂ (ζ - (2 * R, 0))) (fun s t ↦ by simpa using hper (s - 2 * R) t) q)
+    (ζ + (2 * R, 0))
+  simpa using h
+
 /-- **The concatenation in the translated end chart.** In the positive end chart of `q`, translated
 by `2R`, the concatenation is the family `D₂` on the cylinder. -/
 theorem endConcat_positiveEndChart_add
@@ -142,17 +164,31 @@ theorem endConcat_positiveEndChart_add
     (h₂ : ∀ ζ : ℝ × ℝ, ζ.1 ≤ -S → D₂ ζ = D ζ.2) (hper : ∀ s t, D₂ (s, t + 1) = D₂ (s, t))
     (hS : S ≤ R) {ζ : ℝ × ℝ} (hζ : max T₀ 0 < ζ.1 + 2 * R) :
     endConcat q D₁ D₂ R (positiveEndChart q (ζ + (2 * R, 0))) = D₂ ζ := by
-  rw [endConcat_eq_comp_positiveEndCoord h₁ h₂ hS (by simpa using hζ)]
-  have h := congrFun (comp_positiveEndCoord_positiveEndChart
-    (ξ := fun ζ ↦ D₂ (ζ - (2 * R, 0))) (fun s t ↦ by simpa using hper (s - 2 * R) t) q)
-    (ζ + (2 * R, 0))
-  simpa using h
+  rw [endConcat_eq_comp_positiveEndCoord h₁ h₂ hS (by simpa using hζ),
+    apply_positiveEndCoord_positiveEndChart_add_sub hper]
 
 /-- The concatenation at the end `q` does not change a family on the other ends. -/
 theorem endConcat_positiveEndChart_of_ne {r : Puncture} (hr : r ≠ q) (hR : 0 < R) {ζ : ℝ × ℝ}
     (hζ : 0 < ζ.1) :
     endConcat q D₁ D₂ R (positiveEndChart r ζ) = D₁ (positiveEndChart r ζ) :=
   endConcat_of_lt ((positiveEndChart_mem_and_fst_positiveEndCoord_nonpos hr hζ).2.trans_lt hR)
+
+/-- **The ends of the concatenation.** Let `D₁` be `D_r(t)` beyond the height `T₀` on every end
+`r`, and let `D₂`, of period one in `t`, be `D'_q(t)` for `s ≥ S`. If `D'_r = D_r` on the other
+ends, the concatenation is `D'_r(t)` beyond the height `max T₀ (2R + S)` on every end `r`. -/
+theorem endConcat_positiveEndChart_of_le {D D' : Puncture → ℝ → X}
+    (h₁ : ∀ r, ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → D₁ (positiveEndChart r ζ) = D r ζ.2)
+    (h₂ : ∀ ζ : ℝ × ℝ, S ≤ ζ.1 → D₂ ζ = D' q ζ.2) (hper : ∀ s t, D₂ (s, t + 1) = D₂ (s, t))
+    (hD : ∀ r ≠ q, D' r = D r) (hR : 0 < R) (hS : -R ≤ S) (r : Puncture) {ζ : ℝ × ℝ}
+    (hζ : max T₀ (2 * R + S) ≤ ζ.1) :
+    endConcat q D₁ D₂ R (positiveEndChart r ζ) = D' r ζ.2 := by
+  obtain ⟨hT, hζ⟩ := max_le_iff.1 hζ
+  obtain rfl | hr := eq_or_ne r q
+  · have hζR : ζ = (ζ - (2 * R, 0)) + (2 * R, 0) := by simp
+    rw [endConcat_of_le (by rw [fst_positiveEndCoord_positiveEndChart]; linarith), hζR,
+      apply_positiveEndCoord_positiveEndChart_add_sub hper, ← hζR,
+      h₂ _ (by simp only [Prod.fst_sub]; linarith), Prod.snd_sub, sub_zero]
+  · rw [endConcat_positiveEndChart_of_ne hr hR (by linarith), h₁ r ζ hT, hD r hr]
 
 variable {K : ℂ → X → ℂ →L[ℝ] ℝ} {E : ℝ × ℝ → X → ℝ} {G H : Puncture → ℝ → X → ℝ} {w : ℂ}
 
@@ -218,14 +254,6 @@ theorem endConcatPerturbation_positiveEndHamiltonian
   funext fun w ↦ endConcatPerturbation_of_le_sub (S := 2 * R - q.endSign * (q.endCoord w).re) hK
     (fun _ _ ↦ rfl) hR (by linarith)
 
-/-- If a family of period one in `t` on the cylinder ends at the end datum of `H_q`, then the
-Hamiltonian `H_q` has period one. -/
-theorem periodic_of_forall_eq_positiveEndHamiltonian (hper : ∀ s t, E (s, t + 1) = E (s, t))
-    (hE : ∀ ζ : ℝ × ℝ, S ≤ ζ.1 → E ζ = positiveEndHamiltonian H q ζ.2) : Periodic (H q) 1 :=
-  positiveEndHamiltonian_positiveEndHamiltonian H q ▸
-    periodic_positiveEndHamiltonian (H := positiveEndHamiltonian H) fun t ↦ by
-      rw [← hE (S, t + 1) le_rfl, hper, hE _ le_rfl]
-
 /-- **The ends of the concatenation.** Let `K` be `G_r(t) dt` beyond the height `T₀` on every end
 `r`, and let the one-form on the cylinder be the end datum of `H_q` for `s ≥ S`. If `H_r = G_r` on
 the other ends, the concatenation is `H_r(t) dt` beyond the height `max T₀ (2R + S)` on every end
@@ -246,25 +274,32 @@ theorem endConcatPerturbation_eq_smul_endAngularForm_of_le
   · have h := endSign_mul_re_endCoord_nonpos hr (w := w) (by linarith)
     rw [endConcatPerturbation_of_lt (h.trans_lt hR), hK r w x hT, hGH r hr]
 
-/-- **The pullback of an angular one-form along an end chart.** If the one-form `K` on the pair of
-pants is `c(x) dt` at the point `φ'_q(ζ)` of the end `q`, where `φ'_q` is the positive end chart,
-then its pullback along `φ'_q` at `ζ` sends `v` to `±c(x) v₂`, for the sign of the end. -/
-theorem perturbationPullback_positiveEndChart_of_eq_smul {c : X → ℝ} {ζ : ℝ × ℝ}
-    (hK : ∀ x, K (Complex.equivRealProdCLM.symm (positiveEndChart q ζ)) x =
-      c x • q.endAngularForm (Complex.equivRealProdCLM.symm (positiveEndChart q ζ)))
-    (v : ℝ × ℝ) (x : X) :
-    perturbationPullback (positiveEndChart q)
-        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) v ζ x =
-      q.endSign * c x * v.2 := by
-  -- The angular form itself is the perturbation of the constant Hamiltonian `1`.
-  have h := perturbationPullback_positiveEndChart_of_le (T₀ := ζ.1) (q := q)
-    (K := fun w (_ : X) ↦ q.endAngularForm w) (H := fun _ _ _ ↦ 1) (fun _ _ _ ↦ (one_smul _ _).symm)
-    (fun _ ↦ rfl) le_rfl v x
-  rw [perturbationPullback_apply, positiveEndHamiltonian_apply] at h
-  rw [perturbationPullback_apply]
-  simp only [hK, smul_apply, smul_eq_mul]
-  linear_combination c x * h
+/-- **The pair-of-pants perturbation with a continuation neck is a concatenation.** If `G` and `H`
+agree on the ends other than `q` and `2 ≤ R`, the pair-of-pants perturbation with a continuation
+neck at the height `2R` of the end `q` is the concatenation at `q` of the pair-of-pants
+perturbation of `G` with the continuation homotopy from `G'_q` to `H'_q`, the end Hamiltonians read
+in the positive end chart. -/
+theorem pairOfPantsContinuationPerturbation_update_eq_endConcatPerturbation
+    (hGH : ∀ p ≠ q, G p = H p) (L : Puncture → ℝ) (hR : 2 ≤ R) :
+    pairOfPantsContinuationPerturbation G H (update L q (2 * R)) =
+      endConcatPerturbation q (pairOfPantsPerturbation G)
+        (continuationHomotopy (positiveEndHamiltonian G q) (positiveEndHamiltonian H q)) R := by
+  funext w x
+  rcases lt_or_ge (q.endSign * (q.endCoord w).re) R with h | h
+  · rw [endConcatPerturbation_of_lt h,
+      pairOfPantsContinuationPerturbation_eq_pairOfPantsPerturbation_of_forall_ne_eq_of_le hGH
+        (by rw [update_self]; linarith)]
+  · have hs := endSign_mul_endSign_mul (q := q) (1 : ℝ)
+    rw [endConcatPerturbation_of_le h,
+      pairOfPantsContinuationPerturbation_eq_smul_endAngularForm_of_two_le (by linarith),
+      update_self, continuationHomotopy_def, continuationHomotopy_def]
+    simp only [Prod.fst_sub, Prod.snd_sub, fst_positiveEndCoord, snd_positiveEndCoord,
+      ContinuousLinearEquiv.symm_apply_apply, sub_zero, positiveEndHamiltonian_apply,
+      endSign_mul_endSign_mul]
+    congr 1
+    linear_combination (-(G q (q.endCoord w).im x) - Real.smoothTransition
+      (q.endSign * (q.endCoord w).re - 2 * R) * (H q (q.endCoord w).im x -
+        G q (q.endCoord w).im x)) * hs
 
 section Pullback
 
@@ -281,14 +316,10 @@ theorem perturbationPullback_endConcatPerturbation (v : ℝ × ℝ) (x : X) :
         (fun z x ↦ endConcatPerturbation q K E R (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ endConcatPerturbation q K E R (Complex.equivRealProdCLM.symm z) x Complex.I)
         v ζ x = E ζ x * v.2 := by
-  have h := congrFun (comp_positiveEndCoord_positiveEndChart
-    (ξ := fun ζ ↦ E (ζ - (2 * R, 0))) (fun s t ↦ by simpa using hper (s - 2 * R) t) q)
-    (ζ + (2 * R, 0))
-  simp only [comp_apply, add_sub_cancel_right] at h
   rw [perturbationPullback_comp_add_right, perturbationPullback_positiveEndChart_of_eq_smul
     (c := fun x ↦ q.endSign * E ζ x) fun x ↦ ?_, endSign_mul_endSign_mul]
   rw [endConcatPerturbation_eq_smul_endAngularForm hK hE hS (by simpa using hζ),
-    ContinuousLinearEquiv.apply_symm_apply, h]
+    ContinuousLinearEquiv.apply_symm_apply, apply_positiveEndCoord_positiveEndChart_add_sub hper]
 
 /-- The `ds` component of the concatenated perturbation vanishes in the translated end chart. -/
 theorem perturbationPullback_endConcatPerturbation_stdComplexLineReal :
@@ -332,6 +363,29 @@ private theorem contDiffAt_uncurry_comp_positiveEndCoord_sub {D : ℝ × ℝ →
       ext <;> simp)
     (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) q) x
 
+/-- **Smoothness by gluing over the neck.** A function which is `g₁` where the height on the end
+`q` is below `b`, and `g₂` where it is above `a < b`, is `Cⁿ` on the pair of pants if `g₁` is, and
+if `g₂` is `Cⁿ` at every point of the pair of pants. -/
+private theorem contDiffOn_of_eq_of_eq {f g₁ g₂ : (ℝ × ℝ) × E → F} {a b : ℝ} (hab : a < b)
+    (h₁ : ∀ p : (ℝ × ℝ) × E, (positiveEndCoord q p.1).1 < b → f p = g₁ p)
+    (h₂ : ∀ p : (ℝ × ℝ) × E, a < (positiveEndCoord q p.1).1 → f p = g₂ p)
+    (hg₁ : ContDiffOn ℝ n g₁ (thricePuncturedSphereReal ×ˢ univ))
+    (hg₂ : ∀ z ∈ thricePuncturedSphereReal, ∀ x, ContDiffAt ℝ n g₂ (z, x)) :
+    ContDiffOn ℝ n f (thricePuncturedSphereReal ×ˢ univ) := by
+  rintro ⟨z, x⟩ ⟨hz, -⟩
+  have hcont : ContinuousAt (fun p : (ℝ × ℝ) × E ↦ (positiveEndCoord q p.1).1) (z, x) :=
+    (contDiffAt_fst_positiveEndCoord_of_mem q hz (n := 0)).continuousAt.comp (x := (z, x))
+      continuousAt_fst
+  -- The open sets of heights below `b` and above `a` cover the pair of pants.
+  rcases lt_or_ge (positiveEndCoord q z).1 b with h | h
+  · refine ((hg₁.contDiffAt ((isOpen_thricePuncturedSphereReal.prod isOpen_univ).mem_nhds
+      ⟨hz, mem_univ x⟩)).congr_of_eventuallyEq ?_).contDiffWithinAt
+    filter_upwards [hcont.eventually_lt_const h] with p hp
+    exact h₁ p hp
+  · refine ((hg₂ z hz x).congr_of_eventuallyEq ?_).contDiffWithinAt
+    filter_upwards [hcont.eventually_const_lt (hab.trans_le h)] with p hp
+    exact h₂ p hp
+
 /-- **The concatenation at an end is smooth.** Let `D₁` be `Cⁿ` on the pair of pants and `D₂`
 `Cⁿ` on the cylinder, of period one in `t`, jointly with the point of `E`. If `D₁` is the end datum
 `D` beyond the height `T₀` of the end `q`, and `D₂` is `D` for `s ≤ -S`, then their concatenation is
@@ -341,21 +395,12 @@ theorem contDiffOn_uncurry_endConcat {D₁ D₂ : ℝ × ℝ → E → F} {D : �
     (hD₂ : ContDiff ℝ n (uncurry D₂)) (hper : ∀ s t, D₂ (s, t + 1) = D₂ (s, t))
     (h₁ : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → D₁ (positiveEndChart q ζ) = D ζ.2)
     (h₂ : ∀ ζ : ℝ × ℝ, ζ.1 ≤ -S → D₂ ζ = D ζ.2) (hR : max T₀ 0 < R) (hS : S < R) :
-    ContDiffOn ℝ n (uncurry (endConcat q D₁ D₂ R)) (thricePuncturedSphereReal ×ˢ univ) := by
-  rintro ⟨z, x⟩ ⟨hz, -⟩
-  have hcont : ContinuousAt (fun p : (ℝ × ℝ) × E ↦ (positiveEndCoord q p.1).1) (z, x) :=
-    (contDiffAt_fst_positiveEndCoord_of_mem q hz (n := 0)).continuousAt.comp (x := (z, x))
-      continuousAt_fst
+    ContDiffOn ℝ n (uncurry (endConcat q D₁ D₂ R)) (thricePuncturedSphereReal ×ˢ univ) :=
   -- The open sets `s < 2R - S` and `s > max T₀ 0` cover the pair of pants.
-  rcases lt_or_ge (positiveEndCoord q z).1 (2 * R - S) with h | h
-  · refine ((hD₁.contDiffAt ((isOpen_thricePuncturedSphereReal.prod isOpen_univ).mem_nhds
-      ⟨hz, mem_univ x⟩)).congr_of_eventuallyEq ?_).contDiffWithinAt
-    filter_upwards [hcont.eventually_lt_const h] with p hp
-    exact congrFun (endConcat_of_le_sub h₁ h₂ hR hp.le) p.2
-  · refine ((contDiffAt_uncurry_comp_positiveEndCoord_sub (q := q) hD₂ hper R hz
-      x).congr_of_eventuallyEq ?_).contDiffWithinAt
-    filter_upwards [hcont.eventually_const_lt (show max T₀ 0 < _ by linarith)] with p hp
-    exact congrFun (endConcat_eq_comp_positiveEndCoord h₁ h₂ hS.le hp) p.2
+  contDiffOn_of_eq_of_eq (q := q) (a := max T₀ 0) (b := 2 * R - S) (by linarith)
+    (fun p hp ↦ congrFun (endConcat_of_le_sub h₁ h₂ hR hp.le) p.2)
+    (fun p hp ↦ congrFun (endConcat_eq_comp_positiveEndCoord h₁ h₂ hS.le hp) p.2) hD₁
+    fun z hz x ↦ contDiffAt_uncurry_comp_positiveEndCoord_sub hD₂ hper R hz x
 
 /-- **The concatenation of smooth almost complex structures is smooth**, under the hypotheses of
 `TauCeti.Floer.contDiffOn_uncurry_endConcat`. -/
@@ -397,28 +442,19 @@ theorem contDiffOn_uncurry_endConcatPerturbation {K : ℂ → E → ℂ →L[ℝ
     ContDiffOn ℝ n
       (uncurry fun z x ↦ endConcatPerturbation q K D R (Complex.equivRealProdCLM.symm z) x v)
       (thricePuncturedSphereReal ×ˢ univ) := by
-  rintro ⟨z, x⟩ ⟨hz, -⟩
-  have hcont : ContinuousAt (fun p : (ℝ × ℝ) × E ↦ (positiveEndCoord q p.1).1) (z, x) :=
-    (contDiffAt_fst_positiveEndCoord_of_mem q hz (n := 0)).continuousAt.comp (x := (z, x))
-      continuousAt_fst
-  rcases lt_or_ge (positiveEndCoord q z).1 (2 * R - S) with h | h
-  · refine ((hKs.contDiffAt ((isOpen_thricePuncturedSphereReal.prod isOpen_univ).mem_nhds
-      ⟨hz, mem_univ x⟩)).congr_of_eventuallyEq ?_).contDiffWithinAt
-    filter_upwards [hcont.eventually_lt_const h] with p hp
-    exact congrArg (· v) (congrFun (endConcatPerturbation_of_le_sub hK hD hR.le
-      (by rw [← fst_positiveEndCoord]; exact hp.le)) p.2)
-  · have hform : ContDiffAt ℝ n (fun p : (ℝ × ℝ) × E ↦
-        q.endAngularForm (Complex.equivRealProdCLM.symm p.1) v) (z, x) :=
-      ((q.contDiffAt_endAngularForm (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) q)).comp
-        (z, x) (Complex.equivRealProdCLM.symm.contDiff.contDiffAt.comp (z, x)
-          contDiffAt_fst)).clm_apply contDiffAt_const
-    refine (((contDiffAt_const (c := q.endSign)).mul
+  refine contDiffOn_of_eq_of_eq (q := q) (a := T₀) (b := 2 * R - S) (by linarith)
+    (g₂ := fun p ↦ q.endSign * D (positiveEndCoord q p.1 - (2 * R, 0)) p.2 *
+      q.endAngularForm (Complex.equivRealProdCLM.symm p.1) v)
+    (fun p hp ↦ congrArg (· v) (congrFun (endConcatPerturbation_of_le_sub hK hD hR.le
+      (by rw [← fst_positiveEndCoord]; exact hp.le)) p.2))
+    (fun p hp ↦ ?_) hKs fun z hz x ↦ ((contDiffAt_const (c := q.endSign)).mul
       (contDiffAt_uncurry_comp_positiveEndCoord_sub (q := q) hDs hper R hz x)).mul
-        hform).congr_of_eventuallyEq ?_ |>.contDiffWithinAt
-    filter_upwards [hcont.eventually_const_lt (show T₀ < _ by linarith)] with p hp
-    rw [uncurry_apply_pair, endConcatPerturbation_eq_smul_endAngularForm hK hD hS.le
-      (by rw [← fst_positiveEndCoord]; exact hp.le), ContinuousLinearEquiv.apply_symm_apply]
-    rfl
+      (((q.contDiffAt_endAngularForm (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz)
+        q)).comp (z, x) (Complex.equivRealProdCLM.symm.contDiff.contDiffAt.comp (z, x)
+          contDiffAt_fst)).clm_apply contDiffAt_const)
+  simp only [uncurry, endConcatPerturbation_eq_smul_endAngularForm hK hD hS.le
+    (by rw [← fst_positiveEndCoord]; exact hp.le), ContinuousLinearEquiv.apply_symm_apply,
+    smul_apply, smul_eq_mul]
 
 end Smooth
 

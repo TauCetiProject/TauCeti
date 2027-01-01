@@ -106,6 +106,8 @@ apply to all three ends.
   `TauCeti.Floer.perturbationPullback_positiveEndChart_of_le`: where a
   perturbation is `H_q(t) dt` on the end `q`, its pullback along the positive end chart is
   `H'_q(t) dt`.
+  `TauCeti.Floer.perturbationPullback_positiveEndChart_of_eq_smul`: the pullback of a one-form
+  which is `c(x) dt` at a single point of the end.
 * `TauCeti.Floer.perturbation_positiveEndChart_eq_mul_of_le`,
   `TauCeti.Floer.differentiableAt_perturbation_positiveEndChart`: there, at a point of the end,
   each component of the perturbation is a constant multiple of `H_q(t₀)`, so it is differentiable
@@ -871,6 +873,15 @@ theorem periodic_positiveEndHamiltonian {X : Type*} {H : Puncture → ℝ → X 
     simp only [positiveEndHamiltonian_apply, h, mul_add, mul_one, one_mul, neg_one_mul,
       ← sub_eq_add_neg, hH.sub_eq, hH _]
 
+/-- If a family `E` on the cylinder of period one in `t` is the end datum of `H_q` at one height
+`s₀`, then the Hamiltonian `H_q` has period one. -/
+theorem periodic_of_forall_eq_positiveEndHamiltonian {X : Type*} {H : Puncture → ℝ → X → ℝ}
+    {q : Puncture} {E : ℝ × ℝ → X → ℝ} (hper : ∀ s t, E (s, t + 1) = E (s, t)) {s₀ : ℝ}
+    (hE : ∀ t, E (s₀, t) = positiveEndHamiltonian H q t) : Periodic (H q) 1 :=
+  positiveEndHamiltonian_positiveEndHamiltonian H q ▸
+    periodic_positiveEndHamiltonian (H := positiveEndHamiltonian H) fun t ↦ by
+      rw [← hE (t + 1), hper, hE]
+
 theorem contDiff_uncurry_positiveEndHamiltonian {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] {H : Puncture → ℝ → E → ℝ} {q : Puncture} {n : WithTop ℕ∞}
     (hH : ContDiff ℝ n (uncurry (H q))) : ContDiff ℝ n (uncurry (positiveEndHamiltonian H q)) :=
@@ -1004,6 +1015,27 @@ theorem perturbationPullback_positiveEndChart_of_le {X : Type*}
   rw [perturbationPullback_apply, hw, map_add, map_smul, map_smul, ← ht]
   simp only [Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
   linear_combination w.1 * hs
+
+/-- **The pullback of an angular one-form along an end chart.** If the one-form `K` on the pair of
+pants is `c(x) dt` at the point `φ'_q(ζ)` of the end `q`, where `φ'_q` is the positive end chart,
+then its pullback along `φ'_q` at `ζ` sends `v` to `±c(x) v₂`, for the sign of the end. -/
+theorem perturbationPullback_positiveEndChart_of_eq_smul {X : Type*} {K : ℂ → X → ℂ →L[ℝ] ℝ}
+    {q : Puncture} {c : X → ℝ} {ζ : ℝ × ℝ}
+    (hK : ∀ x, K (Complex.equivRealProdCLM.symm (positiveEndChart q ζ)) x =
+      c x • q.endAngularForm (Complex.equivRealProdCLM.symm (positiveEndChart q ζ)))
+    (v : ℝ × ℝ) (x : X) :
+    perturbationPullback (positiveEndChart q)
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) v ζ x =
+      q.endSign * c x * v.2 := by
+  -- The angular form itself is the perturbation of the constant Hamiltonian `1`.
+  have h := perturbationPullback_positiveEndChart_of_le (T₀ := ζ.1) (q := q)
+    (K := fun w (_ : X) ↦ q.endAngularForm w) (H := fun _ _ _ ↦ 1) (fun _ _ _ ↦ (one_smul _ _).symm)
+    (fun _ ↦ rfl) le_rfl v x
+  rw [perturbationPullback_apply, positiveEndHamiltonian_apply] at h
+  rw [perturbationPullback_apply]
+  simp only [hK, smul_apply, smul_eq_mul]
+  linear_combination c x * h
 
 /-- Where `K = H_q(t) dt` on the end `q`, each component of `K` at the point `φ'_q(ζ)` of the end is
 a constant multiple of the end Hamiltonian `H_q(t₀)`, for the end coordinate `t₀` of the point. -/

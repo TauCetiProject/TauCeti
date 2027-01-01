@@ -84,7 +84,7 @@ theorem setIntegral_hamiltonianCurvature_endConcatPerturbation (ω : SymplecticF
     (hPd : ∀ z ∈ thricePuncturedSphereReal, ∀ x v, DifferentiableAt ℝ
       (fun z ↦ endConcatPerturbation q K D R (Complex.equivRealProdCLM.symm z) x v) z)
     (hKG : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
-      K w x = G q (q.endCoord w).im x • q.endAngularForm w) (hG : Periodic (G q) 1)
+      K w x = G q (q.endCoord w).im x • q.endAngularForm w)
     (hDper : ∀ s t, D (s, t + 1) = D (s, t))
     (hDm : ∀ ζ : ℝ × ℝ, ζ.1 ≤ -S → D ζ = positiveEndHamiltonian G q ζ.2) (hT : max T₀ 0 < R)
     (hS : S < R) {u : ℝ × ℝ → V}
@@ -106,6 +106,9 @@ theorem setIntegral_hamiltonianCurvature_endConcatPerturbation (ω : SymplecticF
       ∫ ζ in Ioi (-R) ×ˢ Ico 0 1, fderiv ℝ
         (fun ξ ↦ D ξ (u (positiveEndChart q (ζ + (2 * R, 0))))) ζ stdComplexLineReal := by
   have hTR := (max_lt_iff.1 hT).1
+  -- At the height `-S` the family `D` is the end datum of `G_q`, so `G_q` has period one.
+  have hG : Periodic (G q) 1 :=
+    periodic_of_forall_eq_positiveEndHamiltonian hDper fun t ↦ hDm (-S, t) le_rfl
   set ψ : ℝ × ℝ → ℝ × ℝ := fun ζ ↦ positiveEndChart q (ζ + (2 * R, 0))
   have hs : MeasurableSet (Ioi (-R) ×ˢ Ico (0 : ℝ) 1) := measurableSet_Ioi.prod measurableSet_Ico
   have hψd (ζ : ℝ × ℝ) : HasFDerivAt ψ (fderiv ℝ (positiveEndChart q) (ζ + (2 * R, 0))) ζ :=
@@ -171,7 +174,21 @@ private theorem neg_setIntegral_fderiv_le {b : ℝ × ℝ → ℝ} (hb : Integra
   · rw [integral_undef hi]
     exact setIntegral_nonneg hs fun ζ _ ↦ hb0 ζ
 
-/-- **The curvature of the concatenated perturbations is bounded below uniformly in `R`.** -/
+omit [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V] in
+/-- The end Hamiltonians `H_r` of the concatenation have period one: `H_q` because the family `D`
+of period one in `t` is its end datum for `s ≥ S`, and `H_r = G_r` for `r ≠ q`. -/
+private theorem periodic_of_forall_ne_eq {H : Puncture → ℝ → V → ℝ} (hG : ∀ r, Periodic (G r) 1)
+    (hGH : ∀ r ≠ q, H r = G r) (hDper : ∀ s t, D (s, t + 1) = D (s, t))
+    (hDp : ∀ ζ : ℝ × ℝ, S ≤ ζ.1 → D ζ = positiveEndHamiltonian H q ζ.2) (r : Puncture) :
+    Periodic (H r) 1 := by
+  obtain rfl | hr := eq_or_ne r q
+  · exact periodic_of_forall_eq_positiveEndHamiltonian hDper fun t ↦ hDp (S, t) le_rfl
+  · exact hGH r hr ▸ hG r
+
+/-- **The integrated curvature of the concatenated perturbations is bounded below uniformly in
+`R`.** For a compact set `B` there is a `C` such that, for all `R` larger than `T₀`, `0` and `|S|`,
+the integral over `S` of the curvature of the concatenated perturbation along any continuous map to
+`B` is at least `-C`. -/
 theorem exists_neg_setIntegral_hamiltonianCurvature_endConcatPerturbation_le
     (ω : SymplecticForm V)
     (hKG : ∀ r w x, T₀ ≤ r.endSign * (r.endCoord w).re →
@@ -190,10 +207,7 @@ theorem exists_neg_setIntegral_hamiltonianCurvature_endConcatPerturbation_le
         (fun z x ↦ endConcatPerturbation q K D R (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ endConcatPerturbation q K D R (Complex.equivRealProdCLM.symm z) x Complex.I)
         z (u z) ≤ C := by
-  have hHper (r : Puncture) : Periodic (H r) 1 := by
-    obtain rfl | hr := eq_or_ne r q
-    · exact periodic_of_forall_eq_positiveEndHamiltonian hDper hDp
-    · exact hGH r hr ▸ hG r
+  have hHper := periodic_of_forall_ne_eq hG hGH hDper hDp
   have hGs (r : Puncture) : ContDiff ℝ 1 (uncurry (G r)) :=
     contDiff_uncurry_of_forall_eq_smul_endAngularForm (hKG r) (hG r) hKs hKt
   have hKd := contDiffAt_uncurry_perturbation hKs hKt
@@ -216,7 +230,7 @@ theorem exists_neg_setIntegral_hamiltonianCurvature_endConcatPerturbation_le
   have hPH (r : Puncture) (w : ℂ) (x : V) := endConcatPerturbation_eq_smul_endAngularForm_of_le
     hKG hDp hGH h0 hRS.le r (w := w) x
   rw [ω.setIntegral_hamiltonianCurvature_endConcatPerturbation (hslice hKd) (hslice hPd) (hKG q)
-    (hG q) hDper hDm hT hSR
+    hDper hDm hT hSR
     (ω.integrableOn_hamiltonianCurvature_of_eq_smul_endAngularForm hKd hKG hG hGs hu)
     (ω.integrableOn_hamiltonianCurvature_of_eq_smul_endAngularForm hPd hPH hHper
       (fun r ↦ contDiff_uncurry_of_forall_eq_smul_endAngularForm (hPH r) (hHper r) hPs hPt) hu),
@@ -225,14 +239,15 @@ theorem exists_neg_setIntegral_hamiltonianCurvature_endConcatPerturbation_le
 
 /-- **The energy of pairs of pants with a long cylinder at an end is bounded uniformly in `R`.** Let
 `(K, J)` be Floer data on `S = ℂ ∖ {0, 1}` with Hamiltonians `G_r` beyond the height `T₀` of the
-ends, and let `(D, Jc)` be a homotopy on the cylinder, stationary for `|s| ≥ S`, from the datum of
-the end `q` to one with Hamiltonian `H_q`. For `r ≠ q` put `H_r = G_r`. Let all almost complex
+ends, and let `(D, Jc)` be a homotopy on the cylinder which is the datum of the end `q` for
+`s ≤ -S`, and whose Hamiltonian `D` is the end datum of `H_q` for `s ≥ S`. For `r ≠ q` put
+`H_r = G_r`. Let all almost complex
 structures be tamed by `ω` on the compact set `B`, and let `a` be a family of three numbers. Then
 there is an `E` such that, for all `R` larger than `T₀`, `0` and `|S|`, every finite-energy Floer
 pair of pants in `B` for the concatenated data, with ends of action `a_r`, has energy at most
 `E`. -/
 theorem exists_forall_floerPairsOfPants_endConcat_subset
-    {Je Jp : ℝ → V → AlmostComplexStructure V}
+    {Je : ℝ → V → AlmostComplexStructure V}
     (hKG : ∀ r w x, T₀ ≤ r.endSign * (r.endCoord w).re →
       K w x = G r (r.endCoord w).im x • r.endAngularForm w)
     (hG : ∀ r, Periodic (G r) 1) (hGH : ∀ r ≠ q, H r = G r)
@@ -246,19 +261,15 @@ theorem exists_forall_floerPairsOfPants_endConcat_subset
     (hD : ContDiff ℝ 3 (uncurry D))
     (hJc : ContDiff ℝ 2 fun p : (ℝ × ℝ) × V ↦ (Jc p.1 p.2).toLinearMap.toContinuousLinearMap)
     (hDper : ∀ s t, D (s, t + 1) = D (s, t)) (hJcper : ∀ s t, Jc (s, t + 1) = Jc (s, t))
-    {w : ℝ × ℝ → V} (hcyl : IsCylindricalNearEnds Jc (fun _ _ ↦ 0) D Je Jp
-      (positiveEndHamiltonian G q) (positiveEndHamiltonian H q) S w) (hB : IsCompact B)
+    (hDm : ∀ ζ : ℝ × ℝ, ζ.1 ≤ -S → D ζ = positiveEndHamiltonian G q ζ.2)
+    (hDp : ∀ ζ : ℝ × ℝ, S ≤ ζ.1 → D ζ = positiveEndHamiltonian H q ζ.2)
+    (hJcm : ∀ ζ : ℝ × ℝ, ζ.1 ≤ -S → Jc ζ = Je ζ.2) (hB : IsCompact B)
     (hJt : ∀ z ∈ thricePuncturedSphereReal, ∀ x ∈ B, ω.Tames (J z x))
     (hJct : ∀ z, ∀ x ∈ B, ω.Tames (Jc z x)) (a : Puncture → ℝ) :
     ∃ E, ∀ R, max T₀ 0 < R → |S| < R → ∀ E',
       ω.floerPairsOfPants (endConcatPerturbation q K D R) (endConcat q J Jc R) H B E' a ⊆
         ω.floerPairsOfPants (endConcatPerturbation q K D R) (endConcat q J Jc R) H B E a := by
-  have hDm := hcyl.hamiltonianT_eq_of_le_neg
-  have hDp := hcyl.hamiltonianT_eq_of_le
-  have hHper (r : Puncture) : Periodic (H r) 1 := by
-    obtain rfl | hr := eq_or_ne r q
-    · exact periodic_of_forall_eq_positiveEndHamiltonian hDper hDp
-    · exact hGH r hr ▸ hG r
+  have hHper := periodic_of_forall_ne_eq hG hGH hDper hDp
   obtain ⟨C, hC⟩ := ω.exists_neg_setIntegral_hamiltonianCurvature_endConcatPerturbation_le
     hKG hG hGH (hKs.of_le (by norm_num)) (hKt.of_le (by norm_num)) (hD.of_le (by norm_num)) hDper
     hDm hDp hB
@@ -272,8 +283,7 @@ theorem exists_forall_floerPairsOfPants_endConcat_subset
     (fun r w x ↦ endConcatPerturbation_eq_smul_endAngularForm_of_le hKG hDp hGH h0 hRS.le r x)
     hHper hPt (contDiffOn_uncurry_endConcatPerturbation hKs hD hDper (hKG q) hDm hTR hSR)
     (contDiffOn_uncurry_endConcatPerturbation hKt hD hDper (hKG q) hDm hTR hSR)
-    (contDiffOn_toContinuousLinearMap_endConcat hJ hJc hJcper hJe
-      hcyl.almostComplex_eq_of_le_neg hT hSR) hu
+    (contDiffOn_toContinuousLinearMap_endConcat hJ hJc hJcper hJe hJcm hT hSR) hu
   refine mem_floerPairsOfPants.2 ⟨contDiffOn_one_of_mem_floerPairsOfPants hu,
     mapsTo_of_mem_floerPairsOfPants hu, fun _ ↦ isComplexLinearMap_of_mem_floerPairsOfPants hu, ?_,
     tendsto_hamiltonianAction_of_mem_floerPairsOfPants hu⟩
