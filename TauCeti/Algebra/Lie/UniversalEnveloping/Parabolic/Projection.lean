@@ -115,14 +115,14 @@ variable [Module.Free R A] [Module.Free R B]
 subalgebras, and let `q : B → M` be a Lie algebra homomorphism. The projection `U(L) → U(M)` writes
 an element through the decomposition `U(A) ⊗ U(B) ≃ U(L)`, applies the augmentation to the factor in
 `U(A)` and `U(q)` to the factor in `U(B)`, so that `a b ↦ ε(a) U(q)(b)`
-(`TauCeti.UniversalEnvelopingAlgebra.parabolicProjection_mul`). -/
+(`TauCeti.UniversalEnvelopingAlgebra.parabolicProjection_map_incl_mul_map_incl`). -/
 noncomputable def parabolicProjection : U L →ₗ[R] U M :=
   (map R q).toLinearMap ∘ₗ (TensorProduct.lid R (U B)).toLinearMap ∘ₗ
     (Coalgebra.counit (R := R)).rTensor (U B) ∘ₗ (mulEquiv A B hAB).symm.toLinearMap
 
 /-- The projection of an ordered product `a b` is `ε(a) U(q)(b)`. -/
 @[simp]
-theorem parabolicProjection_mul (a : U A) (b : U B) :
+theorem parabolicProjection_map_incl_mul_map_incl (a : U A) (b : U B) :
     parabolicProjection hAB q (map R A.incl a * map R B.incl b) =
       Coalgebra.counit (R := R) a • map R q b := by
   simp [parabolicProjection]
@@ -131,7 +131,7 @@ theorem parabolicProjection_mul (a : U A) (b : U B) :
 @[simp]
 theorem parabolicProjection_map_incl (b : U B) :
     parabolicProjection hAB q (map R B.incl b) = map R q b := by
-  simpa using parabolicProjection_mul hAB q 1 b
+  simpa using parabolicProjection_map_incl_mul_map_incl hAB q 1 b
 
 /-- The projection fixes the scalars. -/
 @[simp]
@@ -151,7 +151,7 @@ theorem parabolicProjection_ι_mul_of_mem {x : L} (hx : x ∈ A) (u : U L) :
     refine linearMap_ext_mul A B hAB fun a b ↦ ?_
     have hι : ιᵤ x = map R A.incl (ιᵤ (⟨x, hx⟩ : A)) := by rw [map_ι, coe_incl]
     rw [LinearMap.comp_apply, LinearMap.mulLeft_apply, ← mul_assoc, hι, ← map_mul,
-      parabolicProjection_mul]
+      parabolicProjection_map_incl_mul_map_incl]
     simp
   simpa using LinearMap.congr_fun key u
 
@@ -162,7 +162,7 @@ theorem parabolicProjection_mul_map_incl (u : U L) (b : U B) :
       LinearMap.mulRight R (map R q b) ∘ₗ parabolicProjection hAB q := by
     refine linearMap_ext_mul A B hAB fun a b' ↦ ?_
     rw [LinearMap.comp_apply, LinearMap.mulRight_apply, mul_assoc, ← map_mul,
-      parabolicProjection_mul]
+      parabolicProjection_map_incl_mul_map_incl]
     simp
   simpa using LinearMap.congr_fun key u
 
@@ -191,6 +191,7 @@ theorem map_parabolicProjection_id (u : U L) :
   exact LinearMap.congr_fun this u
 
 /-- On a generator the projection is the symbol map. -/
+-- `simp`-normal form is `parabolicProjection_ι'`, since `simp` unfolds `ι` through `ι_apply`.
 theorem parabolicProjection_ι (x : L) :
     parabolicProjection hAB q (ιᵤ x) = ιᵤ (parabolicSymbolMap hAB q x) := by
   obtain ⟨a, b, ha, hb, rfl⟩ := Submodule.codisjoint_iff_exists_add_eq.mp hAB.codisjoint x
@@ -199,6 +200,16 @@ theorem parabolicProjection_ι (x : L) :
   rw [mul_one] at h
   rw [map_ι, map_ι, coe_incl, ← parabolicSymbolMap_coe hAB q] at h'
   rw [map_add, map_add, map_add, h, h', parabolicSymbolMap_of_mem hAB q ha, zero_add, zero_add]
+
+/-- The `simp`-normal form of `parabolicProjection_ι`, stated for the canonical generators as `simp`
+writes them: `ι R x` unfolds to `mkAlgHom R L (TensorAlgebra.ι R x)`. -/
+@[simp]
+theorem parabolicProjection_ι' (x : L) :
+    parabolicProjection hAB q (_root_.UniversalEnvelopingAlgebra.mkAlgHom R L
+      (TensorAlgebra.ι R x)) =
+      _root_.UniversalEnvelopingAlgebra.mkAlgHom R M
+        (TensorAlgebra.ι R (parabolicSymbolMap hAB q x)) := by
+  simpa only [_root_.UniversalEnvelopingAlgebra.ι_apply] using parabolicProjection_ι hAB q x
 
 /-- A generator `b` of `B` which normalizes `A` passes through the projection on the left. -/
 theorem parabolicProjection_ι_coe_mul {b : B} (hb : ∀ x ∈ A, ⁅(b : L), x⁆ ∈ A) (u : U L) :

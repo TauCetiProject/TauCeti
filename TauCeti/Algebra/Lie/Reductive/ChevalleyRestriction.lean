@@ -203,7 +203,7 @@ variable {H} {S : LieSubalgebra K L} [HasCentralRadical K S]
 subalgebra `z(L) ⊕ H` of `L`, and `H'` a Cartan subalgebra of `[S, S]` such that `z(S) ⊕ H'`
 contains `z(L) ⊕ H`. Then `p` followed by the restriction to `z(S) ⊕ H'` vanishes on the elements
 of `[L, L]` on which the projection to `H` does. -/
-theorem reductiveCartanRestriction_ι_eq_zero_of_killingCartanProjection_eq_zero
+private theorem reductiveCartanRestriction_ι_eq_zero_of_killingCartanProjection_eq_zero
     (hS : H.comap (derivedSeriesProj K L) ≤ S)
     (hH' : (H.comap (derivedSeriesProj K L)).comap S.incl ≤ H'.comap (derivedSeriesProj K S))
     {p : L →ₗ[K] S} (hpl : ∀ (s : S) (x : L), p ⁅(s : L), x⁆ = ⁅s, p x⁆)

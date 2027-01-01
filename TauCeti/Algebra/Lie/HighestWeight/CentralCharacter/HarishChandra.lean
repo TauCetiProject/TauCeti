@@ -159,7 +159,8 @@ theorem cartanProjection_mul_mul (f : U (negativeNilradical H b)) (h : U H)
   rw [← UniversalEnvelopingAlgebra.map_incl_comp_map_inclusion K (le_borelSubalgebra H b),
     ← UniversalEnvelopingAlgebra.map_incl_comp_map_inclusion K
       (positiveNilradical_le_borelSubalgebra H b), AlgHom.comp_apply, AlgHom.comp_apply, mul_assoc,
-    ← map_mul, cartanProjection_def, UniversalEnvelopingAlgebra.parabolicProjection_mul]
+    ← map_mul, cartanProjection_def,
+    UniversalEnvelopingAlgebra.parabolicProjection_map_incl_mul_map_incl]
   simp [map_borelCartanProjection_map_cartan,
     map_borelCartanProjection_map_positiveNilradical, mul_smul]
 

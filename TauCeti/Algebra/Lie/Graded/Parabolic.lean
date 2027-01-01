@@ -226,7 +226,7 @@ end Decomposition
 
 section GradingElement
 
-variable {ℒ : ℤ → Submodule R L} [GradedLieAlgebra ℒ] {h : L}
+variable {ℒ : ℤ → Submodule R L} {h : L}
   (hh : ∀ n : ℤ, ∀ x ∈ ℒ n, ⁅h, x⁆ = (n : R) • x)
 
 include hh
@@ -237,7 +237,7 @@ variable [HasUniqueDiv L]
 
 /-- If `L` has no additive torsion, the pieces of the grading are the eigenspaces of the grading
 element. -/
-theorem lie_eq_smul_iff_mem {n : ℤ} {x : L} : ⁅h, x⁆ = (n : R) • x ↔ x ∈ ℒ n := by
+theorem lie_eq_smul_iff_mem [DirectSum.Decomposition ℒ] {n : ℤ} {x : L} : ⁅h, x⁆ = (n : R) • x ↔ x ∈ ℒ n := by
   have hind : iSupIndep fun n : ℤ ↦ (ad R L h).eigenspace (n : R) :=
     (ad R L h).iSupIndep_eigenspace_intCast
   have heq := (hind.le_iff_eq_of_iSup_eq_top
@@ -246,7 +246,8 @@ theorem lie_eq_smul_iff_mem {n : ℤ} {x : L} : ⁅h, x⁆ = (n : R) • x ↔ x
   rw [congrFun heq n, Module.End.mem_eigenspace_iff, ad_apply]
 
 /-- If `L` has no additive torsion, the Levi factor is the centralizer of the grading element. -/
-theorem mem_gradedLevi_iff_lie_eq_zero {x : L} : x ∈ gradedLevi ℒ ↔ ⁅h, x⁆ = 0 := by
+theorem mem_gradedLevi_iff_lie_eq_zero [GradedLieAlgebra ℒ] {x : L} :
+    x ∈ gradedLevi ℒ ↔ ⁅h, x⁆ = 0 := by
   rw [mem_gradedLevi, ← lie_eq_smul_iff_mem hh, Int.cast_zero, zero_smul]
 
 end TorsionFree
@@ -256,12 +257,13 @@ end GradingElement
 section Reductive
 
 variable {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L] {ℒ : ℤ → Submodule K L}
-  [GradedLieAlgebra ℒ] {h : L} (hh : ∀ n : ℤ, ∀ x ∈ ℒ n, ⁅h, x⁆ = (n : K) • x)
+  {h : L} (hh : ∀ n : ℤ, ∀ x ∈ ℒ n, ⁅h, x⁆ = (n : K) • x)
 
 include hh
 
 /-- A grading element acts semisimply. -/
-theorem isSemisimple_ad_of_forall_lie_eq_smul : (ad K L h).IsSemisimple := by
+theorem isSemisimple_ad_of_forall_lie_eq_smul [DirectSum.Decomposition ℒ] :
+    (ad K L h).IsSemisimple := by
   refine isSemisimple_of_iSup_eigenspace_eq_top (eq_top_iff.2 ?_)
   rw [← (DirectSum.Decomposition.isInternal ℒ).submodule_iSup_eq_top]
   exact iSup_le fun n ↦ le_iSup_of_le (n : K) fun x hx ↦
@@ -270,7 +272,8 @@ theorem isSemisimple_ad_of_forall_lie_eq_smul : (ad K L h).IsSemisimple := by
 /-- Over a field of characteristic zero, if a finite-dimensional graded Lie algebra with a grading
 element is reductive, then so is the Levi factor of its parabolic subalgebra of nonnegative
 degrees. -/
-theorem hasCentralRadical_gradedLevi [CharZero K] [FiniteDimensional K L] [HasCentralRadical K L] :
+theorem hasCentralRadical_gradedLevi [GradedLieAlgebra ℒ] [CharZero K] [FiniteDimensional K L]
+    [HasCentralRadical K L] :
     HasCentralRadical K (gradedLevi ℒ) :=
   have : HasUniqueDiv L := .of_isTorsionFree K L
   hasCentralRadical_of_forall_mem_iff_lie_eq_zero (isSemisimple_ad_of_forall_lie_eq_smul hh) _

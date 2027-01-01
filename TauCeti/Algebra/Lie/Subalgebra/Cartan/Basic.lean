@@ -76,16 +76,16 @@ theorem isCartanSubalgebra_comap_incl [H.IsCartanSubalgebra] {S : LieSubalgebra 
     rw [mem_comap, ← IsCartanSubalgebra.self_normalizing (H := H), mem_normalizer_iff]
     exact fun y hy ↦ (mem_normalizer_iff _ x).1 hx ⟨y, hS hy⟩ hy
 
-/-- A Cartan subalgebra contains the centre, so it is the preimage of its image under every
-homomorphism with central kernel. -/
-theorem comap_map_eq_self_of_ker_le_center [H.IsCartanSubalgebra] {f : L →ₗ⁅R⁆ L'}
+/-- A self-normalizing subalgebra, such as a Cartan subalgebra, contains the centre, so it is the
+preimage of its image under every homomorphism with central kernel. -/
+theorem comap_map_eq_self_of_ker_le_center (hH : H.normalizer = H) {f : L →ₗ⁅R⁆ L'}
     (hf : f.ker ≤ LieAlgebra.center R L) : (H.map f).comap f = H := by
   refine le_antisymm (fun x hx ↦ ?_) fun x hx ↦ ⟨x, hx, rfl⟩
   obtain ⟨c, hc, hcx⟩ := hx
   have hz : x - c ∈ LieAlgebra.center R L :=
     hf (by rw [LieHom.mem_ker, map_sub, sub_eq_zero]; exact hcx.symm)
   have hzH : x - c ∈ H := by
-    rw [← IsCartanSubalgebra.self_normalizing (H := H), mem_normalizer_iff]
+    rw [← hH, mem_normalizer_iff]
     intro y _
     rw [← lie_skew, (LieModule.mem_maxTrivSubmodule R L L _).1 hz y, neg_zero]
     exact zero_mem H
@@ -104,12 +104,13 @@ theorem isCartanSubalgebra_map_of_ker_le_center [H.IsCartanSubalgebra] {f : L �
     rw [h]
     exact LieHom.isNilpotent_range _
   self_normalizing := by
+    have hH := IsCartanSubalgebra.self_normalizing (H := H)
     refine le_antisymm (fun d hd ↦ ?_) (le_normalizer _)
     obtain ⟨x, rfl⟩ := hsurj d
-    rw [← mem_comap, comap_map_eq_self_of_ker_le_center H hf,
-      ← IsCartanSubalgebra.self_normalizing (H := H), mem_normalizer_iff]
+    rw [← mem_comap, comap_map_eq_self_of_ker_le_center H hH hf,
+      ← hH, mem_normalizer_iff]
     intro y hy
-    rw [← comap_map_eq_self_of_ker_le_center H hf, mem_comap, LieHom.map_lie]
+    rw [← comap_map_eq_self_of_ker_le_center H hH hf, mem_comap, LieHom.map_lie]
     exact (mem_normalizer_iff _ _).1 hd _ ⟨y, hy, rfl⟩
 
 end LieSubalgebra

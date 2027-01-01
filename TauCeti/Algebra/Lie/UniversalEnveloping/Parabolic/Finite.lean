@@ -264,7 +264,8 @@ theorem finite_gradedCenterHom [IsAlgClosed K] : (gradedCenterHom ℒ).Finite :=
   have := LieSubalgebra.isCartanSubalgebra_comap_incl hS
   obtain ⟨θ, hθ, hcomp⟩ := exists_algHom_comp_reductiveCartanRestriction_eq H
     (((H.comap (derivedSeriesProj K L)).comap (gradedLevi ℒ).incl).map (derivedSeriesProj K _))
-    hS (LieSubalgebra.comap_map_eq_self_of_ker_le_center _ (ker_derivedSeriesProj K _).le).ge p
+    hS (LieSubalgebra.comap_map_eq_self_of_ker_le_center _
+      LieSubalgebra.IsCartanSubalgebra.self_normalizing (ker_derivedSeriesProj K _).le).ge p
       (fun m ↦ ⟨(m : L), parabolicSymbolMap_gradedLeviProj_coe ℒ m⟩)
       (parabolicSymbolMap_gradedLeviProj_lie ℒ)
   let H' := ((H.comap (derivedSeriesProj K L)).comap (gradedLevi ℒ).incl).map
