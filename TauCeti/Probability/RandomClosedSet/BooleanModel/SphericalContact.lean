@@ -28,10 +28,6 @@ Here `κ_k = TauCeti.unitBallVolume k` is the volume of the unit ball of `ℝ^k`
 
 ## Main results
 
-* `TauCeti.IsBooleanModel.integrable_volume_real_add`,
-  `TauCeti.IsBooleanModel.toReal_lintegral_volume_add`: the parallel volume `λ_d(K + C)` of the
-  grain by a compact set `C` is integrable, and its lower integral, read as a real number, is its
-  Bochner integral.
 * `TauCeti.IsBooleanModel.integrable_intrinsicVolume`: every intrinsic volume of the grain is
   integrable.
 * `TauCeti.IsBooleanModel.integral_volume_real_add_closedBall`: the mean Steiner formula for
@@ -60,26 +56,6 @@ variable {Ω : Type*} [MeasurableSpace Ω] {d : ℕ} {P : Measure Ω} [IsProbabi
   {κ : Ω → ℕ∞} {X : Ω → ℕ → EuclideanSpace ℝ (Fin d)}
   {G : Ω → ℕ → NonemptyCompacts (EuclideanSpace ℝ (Fin d))} {γ : ℝ}
   {Q : Measure (NonemptyCompacts (EuclideanSpace ℝ (Fin d)))}
-
-/-- For a Boolean model and a compact set `C`, the parallel volume `λ_d(K + C)` of the grain is
-integrable. -/
-theorem integrable_volume_real_add (h : IsBooleanModel P κ X G γ Q)
-    {C : Set (EuclideanSpace ℝ (Fin d))} (hC : IsCompact C) :
-    Integrable (fun K : NonemptyCompacts (EuclideanSpace ℝ (Fin d)) ↦
-      volume.real ((K : Set (EuclideanSpace ℝ (Fin d))) + C)) Q := by
-  simp_rw [measureReal_def]
-  exact integrable_toReal_of_lintegral_ne_top
-    (volume.measurable_measure_coe_add hC.isClosed).aemeasurable (h.meanVolume_lt_top C hC).ne
-
-/-- For a Boolean model and a compact set `C`, the mean parallel volume `∫⁻ λ_d(K + C) dQ`, read
-as a real number, is the Bochner integral of the real parallel volume. -/
-theorem toReal_lintegral_volume_add (h : IsBooleanModel P κ X G γ Q)
-    {C : Set (EuclideanSpace ℝ (Fin d))} (hC : IsCompact C) :
-    (∫⁻ K, volume ((K : Set (EuclideanSpace ℝ (Fin d))) + C) ∂Q).toReal =
-      ∫ K, volume.real ((K : Set (EuclideanSpace ℝ (Fin d))) + C) ∂Q := by
-  have hm := volume.measurable_measure_coe_add (E := EuclideanSpace ℝ (Fin d)) hC.isClosed
-  simp_rw [measureReal_def]
-  exact (integral_toReal hm.aemeasurable (ae_lt_top hm (h.meanVolume_lt_top C hC).ne)).symm
 
 /-- For a Boolean model, every intrinsic volume `V_j(K)` of the grain is integrable, whatever the
 shape of the grains. -/

@@ -74,14 +74,14 @@ counted by a random measure evaluated at that set.
 * `MeasureTheory.Measure.map_center_map_prod`: for a centre function `c`, the map
   `K ↦ (c K, K - c K)` carries the image of `μ ⊗ Q` under the shift
   map to the product of the left-invariant measure `μ` and the law of `K - c K` under `Q`.
-* `MeasureTheory.Measure.measurable_measure_coe_sub`: for a negation-invariant measure, the
-  integrand `K ↦ μ (K - F)` is measurable.
-* `MeasureTheory.Measure.measurable_measure_coe_add`: on a topological group, for a closed set
-  `F`, the parallel measure `K ↦ μ (K + F)` is measurable.
+* `MeasureTheory.Measure.measurable_measure_coe_add` and
+  `MeasureTheory.Measure.measurable_measure_coe_sub`: when the relevant hitting set is measurable,
+  for instance for a closed set `F`, the integrands `K ↦ μ (K + F)` and `K ↦ μ (K - F)` are
+  measurable.
 * `MeasureTheory.Measure.measurable_measure_preimage_add_inter`: for a measurable set `U`, the
   function `(x, K) ↦ μ ((· + x)⁻¹' U ∩ K)` is measurable.
-* `MeasureTheory.Measure.toReal_lintegral_measure_sub_pair`: for a translation- and
-  negation-invariant measure `μ` and a grain law `Q` of finite mean measure, the mean measure of
+* `MeasureTheory.Measure.toReal_lintegral_measure_sub_pair`: for a translation-invariant
+  measure `μ` and a grain law `Q` of finite mean measure, the mean measure of
   `K − {x, y}` is twice the mean measure of `K` minus the mean overlap `μ(K ∩ (K + (x − y)))`.
 
 The measure formula follows R. Schneider and W. Weil, *Stochastic and Integral Geometry*,
@@ -396,35 +396,17 @@ theorem MeasureTheory.Measure.map_center_map_prod {E : Type*} [AddGroup E] [Topo
   refine lintegral_congr fun K ↦ ?_
   exact measure_preimage_add μ (c K) ((·, NonemptyCompacts.center c K) ⁻¹' S)
 
-/-- For a negation-invariant s-finite measure `μ` on an additive group and a set `F` whose
-hitting set of pairs `(x, K)` with `x +ᵥ K` hitting `F` is measurable, the measure `μ(K - F)`
-depends measurably on the nonempty compact set `K`: it is the measure of the section `F - K` of
+/-- For an s-finite measure `μ` on an additive group with a measurable negation and a set `F`
+whose hitting set of pairs `(x, K)` with `x +ᵥ K` hitting `-F` is measurable, the measure
+`μ(K + F)` depends measurably on the nonempty compact set `K`: `K + F` is the section at `K` of
 the hitting set, up to negation. -/
-theorem MeasureTheory.Measure.measurable_measure_coe_sub {E : Type*} [TopologicalSpace E]
-    [MeasurableSpace E] [AddGroup E] [MeasurableNeg E] (μ : Measure E) [SFinite μ]
-    [μ.IsNegInvariant] {F : Set E}
-    (hF : MeasurableSet {p : E × NonemptyCompacts E |
-      ((p.1 +ᵥ (p.2 : Set E)) ∩ F).Nonempty}) :
-    Measurable fun K : NonemptyCompacts E ↦ μ ((K : Set E) - F) := by
-  convert measurable_measure_prodMk_right (μ := μ) hF using 2 with K
-  rw [← neg_sub F, Measure.measure_neg]
-  congr 1
-  ext x
-  simp only [mem_preimage, mem_ofPred_eq, Set.vadd_inter_nonempty_iff', Set.mem_sub]
-  aesop
-
-/-- For an s-finite measure `μ` on a topological additive group with measurable open sets and a
-measurable negation, where the group or the Vietoris space of its nonempty compact sets is second
-countable, and a closed set `F`, the measure `μ(K + F)` depends measurably on the nonempty compact
-set `K`. -/
 theorem MeasureTheory.Measure.measurable_measure_coe_add {E : Type*} [TopologicalSpace E]
-    [AddGroup E] [IsTopologicalAddGroup E] [MeasurableSpace E] [OpensMeasurableSpace E]
-    [MeasurableNeg E] [SecondCountableTopologyEither E (NonemptyCompacts E)] (μ : Measure E)
-    [SFinite μ] {F : Set E} (hF : IsClosed F) :
+    [MeasurableSpace E] [AddGroup E] [MeasurableNeg E] (μ : Measure E) [SFinite μ] {F : Set E}
+    (hF : MeasurableSet {p : E × NonemptyCompacts E |
+      ((p.1 +ᵥ (p.2 : Set E)) ∩ -F).Nonempty}) :
     Measurable fun K : NonemptyCompacts E ↦ μ ((K : Set E) + F) := by
   -- `x ∈ K + F` exactly when `-x +ᵥ K` hits `-F`.
-  have hS := (TauCeti.measurableSet_setOf_vadd_inter_nonempty (M := E) (α := E) hF.neg).preimage
-    (measurable_neg.prodMap measurable_id)
+  have hS := hF.preimage (measurable_neg.prodMap measurable_id)
   convert measurable_measure_prodMk_right (μ := μ) hS using 2 with K
   congr 1
   ext x
@@ -434,6 +416,18 @@ theorem MeasureTheory.Measure.measurable_measure_coe_add {E : Type*} [Topologica
     exact ⟨-f, ⟨k, hk, by simp⟩, by simpa using hf⟩
   · rintro ⟨y, ⟨k, hk, rfl⟩, hf⟩
     exact ⟨k, hk, -(-x +ᵥ k), by simpa using hf, by simp⟩
+
+/-- For an s-finite measure `μ` on an additive group with a measurable negation and a set `F`
+whose hitting set of pairs `(x, K)` with `x +ᵥ K` hitting `F` is measurable, the measure
+`μ(K - F)` depends measurably on the nonempty compact set `K`: this is
+`MeasureTheory.Measure.measurable_measure_coe_add` for `-F`. -/
+theorem MeasureTheory.Measure.measurable_measure_coe_sub {E : Type*} [TopologicalSpace E]
+    [MeasurableSpace E] [AddGroup E] [MeasurableNeg E] (μ : Measure E) [SFinite μ] {F : Set E}
+    (hF : MeasurableSet {p : E × NonemptyCompacts E |
+      ((p.1 +ᵥ (p.2 : Set E)) ∩ F).Nonempty}) :
+    Measurable fun K : NonemptyCompacts E ↦ μ ((K : Set E) - F) := by
+  simp_rw [sub_eq_add_neg]
+  exact μ.measurable_measure_coe_add (by simpa only [neg_neg] using hF)
 
 /-- For a measurable set `U` in a second-countable Hausdorff space with a continuous addition, the
 measure `μ ((· + x)⁻¹' U ∩ K)` of the part of `K` translated into `U` by `x` depends measurably on
@@ -450,14 +444,14 @@ theorem MeasureTheory.Measure.measurable_measure_preimage_add_inter {E : Type*} 
   exact measurable_measure_prodMk_left
     (((measurable_snd.add (measurable_fst.comp measurable_fst)) hU).inter hmem)
 
-/-- For a translation- and negation-invariant s-finite measure `μ` on an additive group and a
+/-- For a translation-invariant s-finite measure `μ` on an additive group and a
 measure `Q` on the nonempty compact sets with finite mean measure `∫⁻ K, μ K ∂Q`, the mean
 measure of `K − {x, y}` equals twice the mean measure of `K` minus the mean overlap measure
 `μ(K ∩ (K + (x − y)))`: integrated inclusion–exclusion for the two translates of `K`. -/
 theorem MeasureTheory.Measure.toReal_lintegral_measure_sub_pair {E : Type*}
     [TopologicalSpace E] [T2Space E] [MeasurableSpace E] [OpensMeasurableSpace E]
     [AddCommGroup E] [MeasurableAdd E] [MeasurableNeg E] (μ : Measure E) [SFinite μ]
-    [μ.IsAddLeftInvariant] [μ.IsNegInvariant] (Q : Measure (NonemptyCompacts E))
+    [μ.IsAddLeftInvariant] (Q : Measure (NonemptyCompacts E))
     (hQ : ∫⁻ K, μ (K : Set E) ∂Q ≠ ∞) (x y : E)
     (hF : MeasurableSet {p : E × NonemptyCompacts E |
       ((p.1 +ᵥ (p.2 : Set E)) ∩ {x, y}).Nonempty}) :
