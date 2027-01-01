@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.ExtendedAffine
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.KottwitzInvariant
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
 import TauCeti.LinearAlgebra.Matrix.Block
 
 /-!
@@ -49,16 +48,18 @@ open Matrix TauCeti.GeneralLinear WithZero
 
 namespace TauCeti
 
-variable {m α R : Type*} [Fintype m] [DecidableEq m] [LinearOrder α] [CommRing R]
+variable {m α R : Type*} [Fintype m] [DecidableEq m] [DecidableEq α] [CommRing R]
   (v : Valuation R ℤᵐ⁰) (ν : m → α)
 
 /-- **The Kottwitz homomorphism of a Levi subgroup of `GL_m`**: it sends a block diagonal matrix to
-the family of the orders of the determinants of its blocks. The order of the labels only serves to
-view the matrix as a block upper triangular one. -/
+the family of the orders of the determinants of its blocks. -/
 def leviKottwitzHom : leviSubgroup ν R →* (α → Multiplicative ℤ) :=
-  MonoidHom.pi fun a ↦ (GeneralLinearGroup.kottwitzHom v).comp <|
-    (BlockTriangularGroup.diagBlock ν a).comp
-      (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup)
+  MonoidHom.pi fun a ↦ (GeneralLinearGroup.kottwitzHom v).comp <| MonoidHom.toHomUnits
+    { toFun g := g.val.val.toSquareBlock ν a
+      map_one' := toBlock_one_self _
+      map_mul' g h := by
+        simpa using toSquareBlock_mul_mul_of_blockDiagonal a g.val.val 1 h.val.val
+          ((mem_leviSubgroup ν).1 g.property) ((mem_leviSubgroup ν).1 h.property) }
 
 /-- The component of the Kottwitz homomorphism at the label `a` is the order of the determinant of
 the block `a`. -/
@@ -72,12 +73,16 @@ sum of the orders of the determinants of the blocks. -/
 theorem sum_toAdd_leviKottwitzHom (g : leviSubgroup ν R) :
     ∑ a ∈ Finset.univ.image ν, (leviKottwitzHom v ν g a).toAdd =
       (GeneralLinearGroup.kottwitzHom v g.val).toAdd := by
-  have htri : g.val.val.BlockTriangular ν :=
-    mem_blockTriangularGroup_iff.1 (leviSubgroup_le_blockTriangularGroup g.property)
-  have hne (a : α) : v (g.val.val.toSquareBlock ν a).det ≠ 0 := by
-    rw [← BlockTriangularGroup.coe_leviDiagBlock g.property, ← GeneralLinearGroup.val_det_apply]
-    exact ((BlockTriangularGroup.leviDiagBlock g.property a).det.isUnit.map v).ne_zero
-  rw [GeneralLinearGroup.toAdd_kottwitzHom_apply, htri.det, v.ord_prod _ fun a _ ↦ hne a]
+  have hdet : g.val.val.det = ∏ a ∈ Finset.univ.image ν, (g.val.val.toSquareBlock ν a).det := by
+    -- a linear order of the labels makes the matrix block upper triangular
+    let : LinearOrder α := IsWellOrder.linearOrder WellOrderingRel
+    convert (mem_blockTriangularGroup_iff.1
+      (leviSubgroup_le_blockTriangularGroup g.property)).det
+  have hunit : IsUnit (∏ a ∈ Finset.univ.image ν, (g.val.val.toSquareBlock ν a).det) := by
+    rw [← hdet, ← GeneralLinearGroup.val_det_apply]
+    exact (GeneralLinearGroup.det g.val).isUnit
+  rw [GeneralLinearGroup.toAdd_kottwitzHom_apply, hdet,
+    v.ord_prod _ fun a ha ↦ ((IsUnit.prod_iff.1 hunit a ha).map v).ne_zero]
   simp
 
 variable {v}

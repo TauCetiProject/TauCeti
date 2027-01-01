@@ -30,8 +30,8 @@ the `σ`-centralizers `J_c ⊆ L` of `c` and `J_b ⊆ H` of `b`.
 Let `J = x L x⁻¹ ∩ I`, and consider the comparison map `I ×^J (J w σ(J)) → I w σ(I)`.
 
 * If it is surjective, then `X_w(b)` is the union of the `J_b`-translates of the images for the
-  different `σ`-conjugacy classes of `L` which map to the class of `b`. All these classes are
-  needed, because a class of `H` can contain several classes of `L` with nonempty loci.
+  different `σ`-conjugacy classes of `L` which map to the class of `b`. A class of `H` can
+  contain several classes of `L`, and the result takes all of them into account.
 * If any two elements of `J w σ(J)` which are `σ`-conjugate under `I` are `σ`-conjugate under `J`,
   then the translates of the images for two different classes of `L` are disjoint, and two points of
   `X^L_{w₀}(c)` whose images lie in the same `J_b`-orbit lie in the same `J_c`-orbit.
@@ -70,7 +70,7 @@ Under the first two conditions the `J_b`-orbits on `X_w(b)` correspond bijective
   Ann. Sci. Éc. Norm. Supér. 48 (2015), 647–665, Theorem 3.3.1.
 * U. Görtz, X. He and S. Nie, *Erratum: P-alcoves and nonemptiness of affine Deligne–Lusztig
   varieties*, [author's version](https://www.esaga.uni-due.de/f/ulrich.goertz/pdf/Erratum-GHN.pdf),
-  for the need to consider several classes of `L`.
+  for classes of `H` that contain several classes of `L`.
 -/
 
 public section
@@ -131,22 +131,22 @@ end LeviMap
 
 variable {σ : H →* H} {I L : Subgroup H} {σL : L →* L} {w x b g g' : H} {w₀ c c' : L}
 
-/-- Let `σ(I) = I` and `σ x = x`, and suppose that `L` contains every element `a` with `σ a ∈ L`.
-Then the restriction `σL` of `σ` to `L` maps `L ∩ x⁻¹ I x` onto itself. -/
+/-- Let `σ(I) = I`, and suppose that `L` contains every element `a` with `σ a ∈ L`. Then the
+restriction `σL` of `σ` to `L` maps `L ∩ x⁻¹ I x` onto `L ∩ (σ x)⁻¹ I (σ x)`. -/
 theorem map_leviLevel (hI : I.map σ = I)
-    (hσL : L.subtype.comp σL = σ.comp L.subtype) (hL : ∀ a, σ a ∈ L → a ∈ L) (hx : σ x = x) :
-    (leviLevel I L x).map σL = leviLevel I L x := by
+    (hσL : L.subtype.comp σL = σ.comp L.subtype) (hL : ∀ a, σ a ∈ L → a ∈ L) :
+    (leviLevel I L x).map σL = leviLevel I L (σ x) := by
   have hσc (a : L) : (σL a : H) = σ a := DFunLike.congr_fun hσL a
   ext a
   rw [mem_map]
   constructor
   · rintro ⟨a, ha, rfl⟩
     rw [mem_leviLevel_iff] at ha ⊢
-    simpa [hσc, hx] using hI.le (mem_map_of_mem σ ha)
+    simpa [hσc] using hI.le (mem_map_of_mem σ ha)
   · intro ha
     rw [mem_leviLevel_iff, ← hI] at ha
     obtain ⟨i, hi, hia⟩ := ha
-    have hai : σ (x⁻¹ * i * x) = a := by simp [hia, hx, mul_assoc]
+    have hai : σ (x⁻¹ * i * x) = a := by simp [hia, mul_assoc]
     refine ⟨⟨x⁻¹ * i * x, hL _ (hai ▸ a.property)⟩, ?_, Subtype.ext ((hσc _).trans hai)⟩
     simpa [mem_leviLevel_iff, mul_assoc] using hi
 

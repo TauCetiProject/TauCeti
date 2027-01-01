@@ -34,8 +34,9 @@ file shows that the `J_b`-orbits on `X_w(b)` are the disjoint union of the `J_c`
 affine Deligne–Lusztig sets `X^M_w(c)` of `M`, where `c` runs through representatives of the
 `σ`-conjugacy classes of `M` which map to the class of `b` and have the same Kottwitz invariant as
 `w`. Here `J_b` and `J_c` are the `σ`-centralizers, and the Kottwitz invariant of `M` is the family
-of the orders of the determinants of the blocks. Several classes of `M` can contribute. The labels
-need not increase with the indices, so `P` need not be a standard parabolic subgroup.
+of the orders of the determinants of the blocks. The class of `b` can contain several such classes
+of `M`, so the results are stated for a family of representatives. The labels need not increase with
+the indices, so `P` need not be a standard parabolic subgroup.
 
 ## The proof
 
@@ -88,10 +89,9 @@ theorem map_leviLevel_leviSubgroup {m α : Type*} [Fintype m] [DecidableEq m] {�
     (hI : I.map (GeneralLinearGroup.map σ) = I) :
     (leviLevel I (leviSubgroup ν L) 1).map (leviSubgroupMap ν σ) =
       leviLevel I (leviSubgroup ν L) 1 :=
-  map_leviLevel hI (subtype_comp_leviSubgroupMap ν σ)
-    (fun _ ha ↦ by
-      rwa [← Subgroup.mem_comap, comap_generalLinearGroupMap_leviSubgroup _ hσ] at ha)
-    (map_one _)
+  (map_leviLevel hI (subtype_comp_leviSubgroupMap ν σ) fun _ ha ↦ by
+    rwa [← Subgroup.mem_comap, comap_generalLinearGroupMap_leviSubgroup _ hσ] at ha).trans
+      (by rw [map_one])
 
 /-- Let `J` be an ideal of `O` in the Jacobson radical, let `I` be the image in `GL_m(L)` of the
 invertible matrices over `O` which are upper triangular modulo `J`, and let `w₀` lie in a block
@@ -122,7 +122,7 @@ preserves and which is at most one on `O`, let `I` be a subgroup of the image of
 for `c` and `w₀` at the level `M ∩ I` is nonempty, then the determinants of the corresponding blocks
 of `c` and `w₀` have the same order. -/
 theorem leviKottwitzHom_eq_of_nonempty {m α O L : Type*} [Fintype m] [DecidableEq m]
-    [LinearOrder α] [CommRing O] [CommRing L] [Algebra O L] {σ : L →+* L} {ν : m → α}
+    [DecidableEq α] [CommRing O] [CommRing L] [Algebra O L] {σ : L →+* L} {ν : m → α}
     {v : Valuation L ℤᵐ⁰} (hv : ∀ x, v (σ x) = v x) (hvO : ∀ x, v (algebraMap O L x) ≤ 1)
     {I : Subgroup (GL m L)} (hI : I ≤ (GeneralLinearGroup.map (algebraMap O L)).range)
     {c w₀ : leviSubgroup ν L}
