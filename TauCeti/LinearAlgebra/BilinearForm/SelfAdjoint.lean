@@ -113,6 +113,23 @@ theorem IsSymm.isSelfAdjoint_smulRight_add_smulRight (hB : B.IsSymm) (u w : M) :
 
 end CommSemiring
 
+section CommRing
+
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+  {B : LinearMap.BilinForm R M} {A : End R M}
+
+/-- Composing a symmetric form on the left with a skew-adjoint endomorphism gives an alternating
+form when two is left regular. -/
+theorem IsSymm.isAlt_compLeft_of_skewAdjoint (hB : B.IsSymm) (h2 : IsLeftRegular (2 : R))
+    (hA : B.IsSkewAdjoint A) : LinearMap.IsAlt (B.compLeft A) := by
+  intro x
+  rw [compLeft_apply]
+  have hx : B (A x) x = -B (A x) x := by
+    simpa only [Pi.neg_apply, map_neg, hB.eq x (A x)] using hA x x
+  exact h2.mul_left_eq_zero_iff.mp (by rw [two_mul, add_eq_zero_iff_eq_neg.mpr hx])
+
+end CommRing
+
 section Field
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]

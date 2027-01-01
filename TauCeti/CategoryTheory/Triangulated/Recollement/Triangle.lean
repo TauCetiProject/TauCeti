@@ -141,8 +141,7 @@ private theorem exists_leftTriangle (X : D) :
   let _ := (r.isZero_j_obj_i_obj (r.iL.obj X)).hasZeroMorphisms
   -- The counit becomes invertible under `j`, so its cone is in the image of `i`.
   have hC : i.essImage C := (r.isZero_j_obj_iff C).1 <|
-    r.adjJ.adj₁.isZero_obj_obj₃_of_isIso_map hT
-      (inferInstanceAs (IsIso (j.map (r.adjJ.adj₁.counit.app X))))
+    r.adjJ.adj₁.isZero_obj_of_distTriang_counit hT
   -- The map to the cone and the unit of the reflection factor through each other.
   obtain ⟨p, hp⟩ := Triangle.yoneda_exact₂ _ hT (r.adjI.adj₁.unit.app X)
     (r.jL_obj_hom_eq_zero _)

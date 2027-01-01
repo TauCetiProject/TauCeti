@@ -157,5 +157,16 @@ theorem image_image {Γ'' Λ'' V'' L'' : Type*} [AddCommGroup Γ''] [DecidableEq
     (W'.image e.symm E.symm (by simp [hE])).image e E hE = W' := by
   simpa using W'.image_symm_image e.symm E.symm (by simp [hE])
 
+variable {W} in
+/-- Affine transport preserves full hyperplanes. -/
+theorem IsFullHyperplane.image (hW : W.IsFullHyperplane) : (W.image e E hE).IsFullHyperplane :=
+  let ⟨_, hb⟩ := W.isFullHyperplane_iff.mp hW
+  (isFullHyperplane_iff _).mpr ⟨_, W.image_support_eq_hyperplane e E hE hb⟩
+/-- Affine transport preserves and reflects full hyperplanes. -/
+@[simp] theorem isFullHyperplane_image_iff :
+    (W.image e E hE).IsFullHyperplane ↔ W.IsFullHyperplane :=
+  ⟨fun hW => by simpa only [image_symm_image] using hW.image e.symm E.symm (by simp [hE]),
+    fun hW => hW.image e E hE⟩
+
 end DirectedWall
 end TauCeti

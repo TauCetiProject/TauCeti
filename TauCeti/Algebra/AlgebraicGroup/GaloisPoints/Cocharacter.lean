@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.ScalarConjugation
 public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
-import TauCeti.Algebra.Bialgebra.TensorProduct
+import TauCeti.Algebra.Bialgebra.Tensor.Product
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
 
 /-!
@@ -70,6 +70,27 @@ theorem ofCocharacter_apply (ν : L ⊗[k] H →ₐc[L] LaurentPolynomial L) (z 
 theorem ofCocharacter_trivialCocharacter (z : Lˣ) :
     ofCocharacter (trivialCocharacter L (L ⊗[k] H)) z = 1 := by
   rw [ofCocharacter_apply, pointsHom_trivialCocharacter, one_apply, map_one]
+
+/-- The values of the opposite cocharacter are the inverses of those of the cocharacter. -/
+@[simp]
+theorem ofCocharacter_oppositeCocharacter (ν : L ⊗[k] H →ₐc[L] LaurentPolynomial L) (z : Lˣ) :
+    ofCocharacter ν.oppositeCocharacter z = (ofCocharacter ν z)⁻¹ := by
+  rw [ofCocharacter_apply, pointsHom_oppositeCocharacter, ← ofCocharacter_apply, map_inv]
+
+/-- The values of a power of a cocharacter are the powers of those of the cocharacter. -/
+@[simp]
+theorem ofCocharacter_powCocharacter (ν : L ⊗[k] H →ₐc[L] LaurentPolynomial L) (n : ℤ) (z : Lˣ) :
+    ofCocharacter (ν.powCocharacter n) z = ofCocharacter ν z ^ n := by
+  rw [ofCocharacter_apply, BialgHom.pointsHom_powCocharacter, map_zpow, map_zpow,
+    ← ofCocharacter_apply]
+
+/-- If `G` is commutative, the values of a product of cocharacters are the products of their
+values. -/
+@[simp]
+theorem ofCocharacter_convMul [Coalgebra.IsCocomm k H]
+    (ν ν' : WithConv (L ⊗[k] H →ₐc[L] LaurentPolynomial L)) (z : Lˣ) :
+    ofCocharacter (ν * ν').ofConv z = ofCocharacter ν.ofConv z * ofCocharacter ν'.ofConv z := by
+  simp only [ofCocharacter_apply, pointsHom_convMul, map_mul]
 
 /-- **The Galois action on the values of a cocharacter**: `σ(ν(z)) = (σν)(σ z)`. -/
 theorem smul_ofCocharacter (σ : L ≃ₐ[k] L) (ν : L ⊗[k] H →ₐc[L] LaurentPolynomial L) (z : Lˣ) :
@@ -135,6 +156,13 @@ theorem ofCocharacter_smul_self (ν : L ⊗[k] H →ₐc[L] LaurentPolynomial L)
   rw [smul_cocharacter_def, BialgHom.conjCocharacter_eq_self_iff, ofCocharacter_apply,
     MulEquiv.apply_symm_apply]
   exact pointsHom_mem_levi ..
+
+/-- If `G` is commutative, conjugation fixes every cocharacter. -/
+@[simp]
+theorem smul_cocharacter_eq_self_of_isCocomm [Coalgebra.IsCocomm k H] (g : GaloisPoints k H L)
+    (ν : L ⊗[k] H →ₐc[L] LaurentPolynomial L) : g • ν = ν := by
+  rw [smul_cocharacter_def, BialgHom.conjCocharacter_eq_self_iff, levi_eq_top]
+  exact Subgroup.mem_top _
 
 /-- **The Galois action on conjugate cocharacters**: `σ(g • ν) = σ(g) • σν`. -/
 theorem scalarConjCocharacter_smul (σ : L ≃ₐ[k] L) (g : GaloisPoints k H L)
@@ -244,8 +272,8 @@ section Central
 variable [CommRing L] [Algebra k L] [CommSemiring H] [HopfAlgebra k H] (g : GaloisPoints k H L)
   {ν : L ⊗[k] H →ₐc[L] LaurentPolynomial L}
 
-/-- Conjugation fixes the central cocharacters. In particular it is trivial if `G` is
-commutative. -/
+/-- Conjugation fixes the central cocharacters. If `G` is commutative, it fixes all of them; see
+`TauCeti.GaloisPoints.smul_cocharacter_eq_self_of_isCocomm`. -/
 theorem smul_cocharacter_eq_self_of_isCentralPoint
     (hν : HopfAlgebra.IsCentralPoint (R := L) (H := L ⊗[k] H) (toConv ν.toAlgHom)) :
     g • ν = ν := by

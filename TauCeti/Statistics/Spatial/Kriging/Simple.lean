@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Function.L2Space.RealQuadratic
 public import TauCeti.MeasureTheory.Integral.Bochner.Finset
 public import TauCeti.Probability.Moments.Covariance.Observations
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
@@ -35,6 +36,10 @@ vector of means.
 * `TauCeti.affineMSE_smul_measure`, `TauCeti.isBestAffinePredictor_smul_measure_iff`: scaling
   the measure scales the mean squared error and, for a positive finite factor, preserves the
   best affine predictors.
+* `TauCeti.affineMSE_comp`: the mean squared error of an affine predictor from `Y ∘ e` is that of
+  the affine predictor from `Y` with summed weights.
+* `TauCeti.IsBestAffinePredictor.affineMSE_le_comp`: a best affine predictor from `Y` has mean
+  squared error at most that of every affine predictor from `Y ∘ e`.
 * `TauCeti.affineMSE_eq`: `E(Z(x₀) − c − wᵀ𝐙)² = (m(x₀) − c − wᵀ𝐦)² + k₀ − 2wᵀ𝐤 + wᵀ𝐊w`.
 * `TauCeti.exists_obsCov_mulVec_eq_crossCov`: `𝐤` lies in the column space of `𝐊`, whatever
   the rank of `𝐊`.
@@ -57,8 +62,8 @@ vector of means.
   is `m(x₀) + 𝐤ᵀ𝐊⁻¹(𝐙 − 𝐦)`, with mean squared error the simple kriging variance
   `k₀ − 𝐤ᵀ𝐊⁻¹𝐤 ≤ k₀`.
 
-Every theorem about mean squared errors assumes square integrability: for a non-integrable
-square the Bochner integral is the junk value `0`, and every predictor would be "best".
+The covariance formulas assume square integrability. For a non-integrable squared error the
+Bochner integral is the junk value `0`, so the corresponding predictor is automatically best.
 
 ## References
 
@@ -140,6 +145,33 @@ theorem isBestAffinePredictor_smul_measure_iff {P : Measure Ω} {r : ENNReal} (h
     IsBestAffinePredictor (r • P) Y ψ c w ↔ IsBestAffinePredictor P Y ψ c w := by
   simp only [isBestAffinePredictor_iff_forall_le, affineMSE_smul_measure]
   exact forall₂_congr fun c' w' ↦ mul_le_mul_iff_right₀ (ENNReal.toReal_pos hr hr')
+
+section Comp
+
+variable {P : Measure Ω} {ι' : Type*} [Fintype ι']
+
+/-- **Affine predictors from a reindexed family**: the affine predictor `c + ∑ⱼ w'ⱼ Y (e j)` from
+`Y ∘ e` is the affine predictor from `Y` whose weight at `i` is the sum of the weights `w'ⱼ` over
+`e j = i`, so the two have the same mean squared error. -/
+theorem affineMSE_comp [DecidableEq ι] (Y : ι → Ω → ℝ) (ψ : Ω → ℝ) (e : ι' → ι) (c : ℝ)
+    (w' : ι' → ℝ) :
+    affineMSE P (Y ∘ e) ψ c w' = affineMSE P Y ψ c fun i ↦ ∑ j with e j = i, w' j := by
+  simp only [affineMSE_def, Function.comp_apply]
+  congr! 4 with ω
+  exact (sum_sum_filter_mul_eq_sum_mul_comp (s := Finset.univ)
+    (fun j _ ↦ Finset.mem_univ (e j)) w' (fun i ↦ Y i ω)).symm
+
+/-- **More observations predict better**: a best affine predictor from `Y` has mean squared error
+at most that of every affine predictor from `Y ∘ e`, for any map `e` of finite index types; for
+injective `e` this compares with every subfamily of the observations. -/
+theorem IsBestAffinePredictor.affineMSE_le_comp {Y : ι → Ω → ℝ} {ψ : Ω → ℝ} {c : ℝ}
+    {w : ι → ℝ} (h : IsBestAffinePredictor P Y ψ c w) (e : ι' → ι) (c' : ℝ) (w' : ι' → ℝ) :
+    affineMSE P Y ψ c w ≤ affineMSE P (Y ∘ e) ψ c' w' := by
+  classical
+  rw [affineMSE_comp]
+  exact isBestAffinePredictor_iff_forall_le.1 h _ _
+
+end Comp
 
 /-- A chosen best affine predictor of `ψ` from `Y`, as intercept and weights. It is best for
 square-integrable `Y` and `ψ` by `isBestAffinePredictor_bestAffineWeights`; the choice is

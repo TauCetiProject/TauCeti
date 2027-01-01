@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.TaylorSeries
 public import TauCeti.Analysis.Analytic.OfScalars
 public import TauCeti.Analysis.Analytic.TaylorSeries
 import Mathlib.Analysis.Analytic.Uniqueness
+import Mathlib.Analysis.Normed.Module.Completion
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import TauCeti.Analysis.Analytic.Basic
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
@@ -29,6 +30,9 @@ that sums to `f` near `0` sums to `f` on every disc about `0` on which `f` is ho
 (`DifferentiableOn.hasSum_mul_pow_add_of_hasSum`). The termwise `j`-th derivative of the Taylor
 series on an open disc sums to the `j`-th derivative of the function
 (`Complex.hasSum_iteratedDeriv_taylorSeries_on_ball`).
+If `(F n)′ = F (n + 1)` on an open disc about `c`, then `Complex.hasSum_of_derivative_tower`
+gives `F 0 z = ∑ₙ ((z − c)ⁿ / n!) • F n c` throughout the disc, without assuming completeness
+of the target space.
 We also record
 uniqueness of entire functions from their formal Taylor series at a point
 (`Differentiable.eq_of_taylorSeries_eq`, adapted from
@@ -48,6 +52,31 @@ public section
 
 open Filter Metric Topology
 open scoped ENNReal NNReal Nat
+
+namespace Complex
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+
+/-- **Taylor expansion of a tower of derivatives.** If `F (n + 1)` is the derivative of `F n` on
+the open disc `ball c r` for every `n`, then `F 0 z = ∑ₙ (z − c)ⁿ / n! • F n c` on that disc. -/
+theorem hasSum_of_derivative_tower {F : ℕ → ℂ → E} {c z : ℂ} {r : ℝ}
+    (hF : ∀ n, ∀ w ∈ ball c r, HasDerivAt (F n) (F (n + 1) w) w) (hz : z ∈ ball c r) :
+    HasSum (fun n : ℕ => (n ! : ℂ)⁻¹ • (z - c) ^ n • F n c) (F 0 z) := by
+  -- pass to the completion of `E`, where Mathlib's Taylor theorem applies
+  let ι : E →L[ℂ] UniformSpace.Completion E := UniformSpace.Completion.toComplL
+  have hι : Topology.IsInducing ι := (UniformSpace.Completion.isUniformInducing_coe E).isInducing
+  have hG (n : ℕ) (w : ℂ) (hw : w ∈ ball c r) : HasDerivAt (ι ∘ F n) (ι (F (n + 1) w)) w :=
+    ι.hasFDerivAt.comp_hasDerivAt w (hF n w hw)
+  have hd : DifferentiableOn ℂ (ι ∘ F 0) (ball c r) := fun w hw =>
+    (hG 0 w hw).differentiableAt.differentiableWithinAt
+  have hc : c ∈ ball c r := mem_ball_self (pos_of_mem_ball hz)
+  rw [← hι.hasSum_iff]
+  refine (hasSum_taylorSeries_on_ball hd hz).congr_fun fun n => ?_
+  rw [TauCeti.iteratedDeriv_eqOn_of_derivative_tower (F := fun n => ι ∘ F n) isOpen_ball
+    (fun k _ => hG k) hc]
+  simp only [Function.comp_apply, map_smul]
+
+end Complex
 
 /-- A Banach-space-valued function that is complex differentiable on an open extended disc
 `Metric.eball z₀ r` (`0 < r ≤ ∞`) admits its iterated-derivative Taylor series as a
