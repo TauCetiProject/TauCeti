@@ -13,6 +13,7 @@ public import TauCeti.FieldTheory.Galois.Restriction
 import Mathlib.Topology.Maps.Strict.Group
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.FieldTheory.IntermediateField.Isomorphic
 import TauCeti.FieldTheory.IntermediateField.Lift
@@ -47,7 +48,9 @@ is Galois (`isGalois_sup_right`) and abelian when `H / F` is abelian
 (`isAbelianGalois_sup_right`), and restriction to `H` is injective when `H / F` is normal
 (`restrictRestrictAlgEquivMapHom_sup_injective`), with image the subgroup fixing `H ⊓ K` when
 `H / F` is Galois (`range_restrictRestrictAlgEquivMapHom_sup`). Nothing is assumed about
-`K / F`.
+`K / F`. For an extension `M` of `F` inside `Ω` which is given as a field with an embedding in `Ω`,
+the compositum is the subfield `M(H)`, and it is Galois over `M` when `H / F` is Galois
+(`isGalois_adjoin_intermediateField`).
 
 If `L / K` and `H / F` are normal, possibly infinite or inseparable, then the image of the
 restriction `Gal(L/K) → Gal(H/F)` is the subgroup fixing the elements that come from `K`
@@ -291,6 +294,24 @@ theorem isGalois_sup_right [IsGalois F H] :
   letI := (inclusion (le_sup_right : K ≤ H ⊔ K)).toAlgebra
   .tower_top_of_fieldRange_sup_fieldRange_eq_top
     (fieldRange_toAlgHom_sup_fieldRange_toAlgHom_eq_top H K)
+
+/-- **The compositum of a Galois extension `H / F`, possibly infinite, with an extension `M / F` is
+Galois over `M`.** Here `H` and `M` lie in a common extension `Ω` of `F`. In contrast to
+`isGalois_sup_right`, the field `M` need not be an intermediate field of `Ω / F`. -/
+instance isGalois_adjoin_intermediateField {M : Type*} [Field M] [Algebra F M] [Algebra M Ω]
+    [IsScalarTower F M Ω] [IsGalois F H] : IsGalois M (adjoin M (H : Set Ω)) := by
+  let i : H →ₐ[F] adjoin M (H : Set Ω) :=
+    H.val.codRestrict ((adjoin M (H : Set Ω)).restrictScalars F).toSubalgebra fun x ↦
+      subset_adjoin M _ x.property
+  let _ : Algebra H (adjoin M (H : Set Ω)) := i.toRingHom.toAlgebra
+  have : IsScalarTower F H (adjoin M (H : Set Ω)) := .of_algHom i
+  have hH : Set.range (algebraMap H (adjoin M (H : Set Ω))) = Subtype.val ⁻¹' (H : Set Ω) := by
+    ext y
+    -- The structure map of the algebra structure just defined is `i`, the inclusion of `H`.
+    exact ⟨fun ⟨x, hx⟩ ↦ hx ▸ x.property, fun hy ↦ ⟨⟨y, hy⟩, Subtype.ext rfl⟩⟩
+  refine .tower_top_of_fieldRange_sup_fieldRange_eq_top (F := F) (H := H) ?_
+  rw [← AlgHom.adjoin_range_eq_top_iff_fieldRange_sup_fieldRange_eq_top,
+    IsScalarTower.coe_toAlgHom', hH, adjoin_preimage_val_eq_top]
 
 /-- If `H / F` is normal, then an automorphism of `H ⊔ K` over `K` is determined by its
 restriction to `H`. -/
