@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
 public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.DyadicPartition
+public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Distribution.TemperateGrowth
 
@@ -17,7 +18,8 @@ Let `ψ₀, ψ₁, ψ₂, …` be a smooth inhomogeneous dyadic partition (`TauC
 every Schwartz function `f` the series `∑ⱼ ψⱼ f` converges to `f` unconditionally in the Schwartz
 topology (`SchwartzMap.hasSum_smulLeftCLM_of_sum_eq_one`). Indeed, `∑_{j ∈ t} ψⱼ - 1` has
 derivatives bounded uniformly in the finite set `t` of indices, and it vanishes on a ball whose
-radius tends to infinity with `t`.
+radius tends to infinity with `t`. The rescaled pieces `ψⱼ (2^j ·)` of a smooth dyadic family are
+bounded in Schwartz space, uniformly in `j`.
 
 ## Main declarations
 
@@ -29,6 +31,8 @@ radius tends to infinity with `t`.
 * `TauCeti.IsDyadicPartition.hasSum_smulLeftCLM`: `∑ⱼ ψⱼ f = f` in `𝓢(E, F)`.
 * `TauCeti.IsDyadicTelescope.toSchwartzMap`: the cutoff function of a dyadic partition, as a complex
   Schwartz function supported in the ball of radius `R`.
+* `TauCeti.IsDyadicFamily.exists_sup_seminorm_dilate_le`: the rescaled pieces `ψⱼ (2^j ·)` of a
+  dyadic family are bounded in Schwartz space, uniformly in `j`.
 
 ## References
 
@@ -111,5 +115,41 @@ theorem support_toSchwartzMap_subset (h : IsDyadicTelescope χ ρ R ψ) :
   h.support_subset fun h0 ↦ hξ (by rw [toSchwartzMap_apply, h0, Complex.ofReal_zero])
 
 end IsDyadicTelescope
+
+/-- **The rescaled pieces of a dyadic family are bounded in Schwartz space:** for every finite set
+`s` of Schwartz seminorms, the supremum over `s` of the seminorms of the rescaled pieces
+`ψⱼ (2^j ·)`, as complex-valued Schwartz functions, is bounded uniformly in `j`. -/
+theorem IsDyadicFamily.exists_sup_seminorm_dilate_le (hψ : IsDyadicFamily ψ)
+    (s : Finset (ℕ × ℕ)) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (j : ℕ) (σ : 𝓢(E, ℂ)), (⇑σ = fun ξ ↦ (ψ j ξ : ℂ)) →
+      s.sup (schwartzSeminormFamily ℝ E ℂ)
+        (σ.dilate (pow_ne_zero j (two_ne_zero (α := ℝ)))) ≤ C := by
+  obtain ⟨b', hb', hts⟩ := hψ.exists_nonneg_and_tsupport_subset_closedBall
+  choose B hB0 hB using hψ.exists_nonneg_and_norm_iteratedFDeriv_le
+  have hnn (i : ℕ × ℕ) : 0 ≤ b' ^ i.1 * B i.2 := mul_nonneg (by positivity) (hB0 _)
+  have hsum : 0 ≤ ∑ i ∈ s, b' ^ i.1 * B i.2 := Finset.sum_nonneg fun i _ ↦ hnn i
+  refine ⟨∑ i ∈ s, b' ^ i.1 * B i.2, hsum, fun j σ hσ ↦
+    Seminorm.finset_sup_apply_le hsum fun i hi ↦ ?_⟩
+  refine le_trans ?_ (Finset.single_le_sum (f := fun i : ℕ × ℕ ↦ b' ^ i.1 * B i.2)
+    (fun i _ ↦ hnn i) hi)
+  refine SchwartzMap.seminorm_le_bound ℝ _ _ _ (hnn i) fun x ↦ ?_
+  have h2 : (0 : ℝ) < 2 ^ j := by positivity
+  have hnorm (ξ : E) : ‖iteratedFDeriv ℝ i.2 σ ξ‖ = ‖iteratedFDeriv ℝ i.2 (ψ j) ξ‖ := by
+    rw [hσ]
+    exact Complex.ofRealLI.norm_iteratedFDeriv_comp_left
+      ((hψ.contDiff j).contDiffAt) (mod_cast le_top)
+  rw [SchwartzMap.iteratedFDeriv_dilate, norm_smul, hnorm, norm_pow, Real.norm_of_nonneg h2.le]
+  rcases eq_or_ne (iteratedFDeriv ℝ i.2 (ψ j) ((2 : ℝ) ^ j • x)) 0 with h0 | h0
+  · rw [h0, norm_zero, mul_zero, mul_zero]
+    exact hnn i
+  have hx : ‖x‖ ≤ b' := by
+    have := mem_closedBall_zero_iff.1 (hts j j le_rfl (support_iteratedFDeriv_subset _ h0))
+    rw [norm_smul, Real.norm_of_nonneg h2.le] at this
+    exact le_of_mul_le_mul_left this h2
+  calc ‖x‖ ^ i.1 * ((2 ^ j) ^ i.2 * ‖iteratedFDeriv ℝ i.2 (ψ j) ((2 : ℝ) ^ j • x)‖)
+      ≤ b' ^ i.1 * ((2 ^ j) ^ i.2 * (B i.2 / (2 ^ j) ^ i.2)) := by
+        gcongr
+        exact hB _ _ _
+    _ = b' ^ i.1 * B i.2 := by rw [mul_div_cancel₀ _ (by positivity)]
 
 end TauCeti
