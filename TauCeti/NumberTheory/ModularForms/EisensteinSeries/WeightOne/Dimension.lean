@@ -36,7 +36,7 @@ The series are known to span a space of half the number of indices
 (`TauCeti.EisensteinSeries.two_mul_finrank_span_range_weightOneForm`), and a subspace of `M₁`
 meeting the cusp forms only in `0` has at most that dimension
 by the regular cusp bound
-(`TauCeti.ModularForm.two_mul_finrank_le_card_isRegular_cuspOrbit_of_disjoint`) for `N > 2`
+(`Subgroup.two_mul_finrank_le_card_isRegular_cuspOrbit_of_disjoint`) for `N > 2`
 and by parity otherwise. So it suffices to prove that a cuspidal combination of the series
 is zero. This amounts to the
 linear independence of the constant-term vectors of the series
@@ -594,7 +594,7 @@ private theorem two_mul_finrank_le_card_of_disjoint
     2 * Module.finrank ℂ V ≤ Nat.card (CharIndex N 1) := by
   by_cases hN : 2 < N
   · rw [CharIndex.card_eq_card_isRegular_cuspOrbit_Gamma1 hN odd_one]
-    exact TauCeti.ModularForm.two_mul_finrank_le_card_isRegular_cuspOrbit_of_disjoint hV
+    exact (Gamma1 N).two_mul_finrank_le_card_isRegular_cuspOrbit_of_disjoint hV
   have hN2 : N ∣ 2 := by
     have := NeZero.ne N
     rcases (by omega : N = 1 ∨ N = 2) with rfl | rfl <;> simp
