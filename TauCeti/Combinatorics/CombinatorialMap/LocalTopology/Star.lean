@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.CombinatorialMap.LocalTopology.Ball
-import TauCeti.Combinatorics.CombinatorialMap.Connectivity
 import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
@@ -32,35 +31,22 @@ def star (n : ℕ) : CombinatorialMap (Fin (n + 1) ⊕ Fin (n + 1)) where
   α_free := by rintro (i | i) <;> simp
 
 /-- The rotation of the star cycles the center darts and fixes the leaf darts. -/
+@[simp]
 theorem star_σ {n : ℕ} : (star n).σ = (finRotate (n + 1)).sumCongr 1 := (rfl)
 
 /-- Each edge of a star joins a left dart and the corresponding right dart. -/
+@[simp]
 theorem star_α {n : ℕ} : (star n).α = Equiv.sumComm _ _ := (rfl)
 
 /-- Every left dart of a star is at the center. -/
 theorem vertexOf_star_inl {n : ℕ} {i : Fin (n + 1)} :
-    (star n).vertexOf (.inl 0) = (star n).vertexOf (.inl i) := by
-  rw [vertexOf_eq_vertexOf_iff, star_σ, Perm.SameCycle]
-  refine ⟨(i.val : ℤ), ?_⟩
-  rw [zpow_natCast]
-  let sumHom := Perm.sumCongrHom (Fin (n + 1)) (Fin (n + 1))
-  have hpow : ((finRotate (n + 1)).sumCongr (1 : Perm (Fin (n + 1)))) ^ i.val =
-      ((finRotate (n + 1)) ^ i.val).sumCongr 1 := by
-    simpa only [sumHom, Perm.sumCongrHom_apply, Prod.pow_fst, Prod.pow_snd, one_pow] using
-      (map_pow sumHom (finRotate (n + 1), 1) i.val).symm
-  have hrotate : (finRotate (n + 1) ^ i.val) 0 = i := Fin.finRotate_pow_apply_zero i
-  rw [hpow, Equiv.sumCongr_apply, Sum.map_inl, hrotate]
-
-/-- Every vertex of the star is reachable from its center. -/
-theorem isConnected_star {n : ℕ} : (star n).IsConnected := by
-  rw [isConnected_iff_graph_connected, SimpleGraph.connected_iff_exists_forall_reachable]
-  refine ⟨(star n).vertexOf (.inl 0), (star n).vertexOf_surjective.forall.2 ?_⟩
-  rintro (i | i)
-  · rw [← vertexOf_star_inl (i := i)]
-  · rw [vertexOf_star_inl (i := i)]
-    simpa [star_α] using (star n).reachable_vertexOf_α (.inl i)
+    (star n).vertexOf (.inl 0) = (star n).vertexOf (.inl i) :=
+  Fin.apply_eq_apply_of_forall_apply_finRotate_eq (x := fun j ↦ (star n).vertexOf (.inl j))
+    (fun j ↦ by simpa only [star_σ, Equiv.sumCongr_apply, Sum.map_inl] using
+      (star n).vertexOf_σ (.inl j)) 0 i
 
 /-- The radius-one ball of the star at its center retains every dart. -/
+@[simp]
 theorem ballDarts_star {n : ℕ} :
     (star n).ballDarts (.inl 0) 1 = univ := by
   have hleft (i : Fin (n + 1)) : Sum.inl i ∈ (star n).ballDarts (.inl 0) 1 := by
@@ -70,7 +56,13 @@ theorem ballDarts_star {n : ℕ} :
   rintro (i | i)
   · exact hleft i
   · have h := (α_mem_ballDarts_iff (M := star n)).2 (hleft i)
-    simpa [star_α] using h
+    simpa using h
+
+/-- The star is connected, since every dart lies in the radius-one ball about its center. -/
+theorem isConnected_star {n : ℕ} : (star n).IsConnected := by
+  have h := (star n).isSubmapOn_univ
+  rw [← ballDarts_star (n := n)] at h
+  exact h.isConnected_of_ballDarts (by decide)
 
 end TauCeti.CombinatorialMap
 

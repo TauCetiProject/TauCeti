@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import TauCeti.Combinatorics.CombinatorialMap.LocalTopology.Invariants
 public import TauCeti.Topology.MetricSpace.Polish.Pi
 import TauCeti.Combinatorics.CombinatorialMap.LocalTopology.Star
+import TauCeti.Topology.InverseSystem
 
 /-!
 # The local space of rooted maps
@@ -79,6 +80,16 @@ theorem ball_ball (T : LocalMap) {r R : ℕ} (h : r ≤ R) :
         (RootedMap.ball_ball hR _).symm
       _ = T.ball r := (congrArg (RootedMap.ball r) (T.ball_ball_succ R)).trans ih
 
+/-- Taking the radius-`r` ball of the radius-`R` ball gives the ball at the smaller radius. -/
+@[simp]
+theorem ball_ball_eq_ball_min (T : LocalMap) (r R : ℕ) :
+    RootedMap.ball r (T.ball R) = T.ball (min r R) := by
+  rcases le_total r R with hrR | hRr
+  · rw [min_eq_left hrR]
+    exact T.ball_ball hrR
+  · rw [min_eq_right hRr]
+    exact RootedMap.ball_eq_self_of_le (T.ball_ball le_rfl) hRr
+
 /-- The ball of radius zero is the vertex map. -/
 @[simp]
 theorem ball_zero (T : LocalMap) : T.ball 0 = .vertexMap := by
@@ -103,6 +114,21 @@ def vertexMap : LocalMap := ⟨fun _ ↦ .vertexMap, RootedMap.ball_vertexMap⟩
 theorem ball_vertexMap {r : ℕ} : vertexMap.ball r = .vertexMap := by
   unfold vertexMap
   exact ball_mk
+
+/-- A local map has the finite vertex map as its ball exactly at radius zero or when it is the
+local vertex map. -/
+@[simp]
+theorem ball_eq_vertexMap_iff (T : LocalMap) (r : ℕ) :
+    T.ball r = .vertexMap ↔ r = 0 ∨ T = vertexMap := by
+  constructor
+  · intro h
+    by_cases hr : r = 0
+    · exact Or.inl hr
+    refine Or.inr (ext fun R ↦ ?_)
+    have hmax : T.ball (max r R) = .vertexMap :=
+      (RootedMap.ball_eq_vertexMap_iff.1 ((T.ball_ball (le_max_left r R)).trans h)).resolve_left hr
+    rw [← T.ball_ball (le_max_right r R), hmax, RootedMap.ball_vertexMap, ball_vertexMap]
+  · rintro (rfl | rfl) <;> simp
 
 /-- The finite vertex map gives the local vertex map. -/
 @[simp]
@@ -178,24 +204,15 @@ theorem ballCylinder_subset_ballCylinder (T : LocalMap) {r R : ℕ} (h : r ≤ R
   have heq := congrArg (RootedMap.ball r) (mem_ballCylinder.1 hS)
   simpa only [mem_ballCylinder, ball_ball _ h] using heq
 
-/-- At each local map, the cylinders of its own balls form a neighborhood basis. Agreement
-at the maximum of a finite set of radii enforces the center's balls at all those radii.
-The empty set of radii uses radius zero. -/
+/-- At each local map, the cylinders of its own balls form a neighborhood basis, including the
+radius-zero cylinder, which is the whole space. -/
 theorem hasBasis_nhds_ballCylinder (T : LocalMap) :
     (𝓝 T).HasBasis (fun _ : ℕ ↦ True) (fun r ↦ ballCylinder r (T.ball r)) := by
-  refine ⟨fun U ↦ ⟨?_, ?_⟩⟩
-  · intro hU
-    obtain ⟨V, hV, hVU⟩ := (mem_nhds_induced Subtype.val T U).1 hU
-    rw [nhds_pi, Filter.mem_pi'] at hV
-    obtain ⟨I, A, hA, hAV⟩ := hV
-    refine ⟨I.sup id, trivial, fun S hS ↦ hVU (hAV fun r hr ↦ ?_)⟩
-    have heq : S.ball r = T.ball r :=
-      mem_ballCylinder.1 (ballCylinder_subset_ballCylinder T (Finset.le_sup hr) hS)
-    rw [← ball_def, heq, ball_def]
-    exact mem_of_mem_nhds (hA r)
-  · rintro ⟨r, -, hr⟩
-    exact mem_of_superset ((isClopen_ballCylinder (r := r) _).isOpen.mem_nhds
-      (mem_ballCylinder.2 rfl)) hr
+  have hp := Topology.IsInducing.subtypeVal
+    (t := {b : ℕ → RootedMap | ∀ r, RootedMap.ball r (b (r + 1)) = b r})
+  simpa only [ballCylinder, Set.preimage, mem_singleton_iff] using
+    hp.hasBasis_nhds_of_forall_map_eq (p := fun r (S : LocalMap) ↦ S.ball r)
+      (f := fun r _ _ ↦ RootedMap.ball r) (fun _ _ h S ↦ S.ball_ball h) T
 
 /-- The ball cylinders, indexed by a radius and a finite rooted map, form a countable
 topological basis. -/
