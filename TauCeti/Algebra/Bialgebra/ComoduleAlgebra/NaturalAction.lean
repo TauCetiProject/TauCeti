@@ -41,6 +41,7 @@ the action of `G` by change of gauge.
   points.
 * `AlgHom.pointAct_mem_of_coact_mem`: the monoid acts on the points of the closed subscheme of a
   stable ideal.
+* `AlgHom.pointAct_comp`: an equivariant algebra map induces an equivariant map on points.
 * `BialgHom.pointAct_corestrict`: the action on points through a homomorphism of monoids.
 * `TauCeti.ComoduleAlgebra.mem_coinvariants_iff_forall_pointAct`: the coinvariants are the
   functions which are invariant on points with values in every commutative `R`-algebra in
@@ -111,6 +112,19 @@ theorem _root_.AlgHom.comp_pointAct (φ : S →ₐ[R] T) (p : A →ₐ[R] S) (g 
     ofConv_toConv]
   congr 1
   exact Algebra.TensorProduct.comp_productMap p g.ofConv φ
+
+/-- The action on points is natural in the comodule algebra: an equivariant algebra map `φ : B → A`
+induces an equivariant map from the points of `A` to those of `B`. -/
+theorem _root_.AlgHom.pointAct_comp {B : Type*} [Semiring B] [Algebra R B] [ComoduleAlgebra R H B]
+    (p : A →ₐ[R] S) (g : WithConv (H →ₐ[R] S)) {φ : B →ₐ[R] A}
+    (hφ : ∀ b : B, coact (R := R) (C := H) (φ b) =
+      Algebra.TensorProduct.map φ (AlgHom.id R H) (coact (R := R) (C := H) b)) :
+    (p.comp φ).pointAct g = (p.pointAct g).comp φ := by
+  ext b
+  have h := AlgHom.productMap_comp_map p g.ofConv φ (AlgHom.id R H)
+  rw [AlgHom.comp_id] at h
+  rw [AlgHom.pointAct_apply, AlgHom.comp_apply, AlgHom.pointAct_apply, hφ]
+  exact (DFunLike.congr_fun h (coact (R := R) (C := H) b)).symm
 
 /-- The convolution unit fixes every point. -/
 @[simp]

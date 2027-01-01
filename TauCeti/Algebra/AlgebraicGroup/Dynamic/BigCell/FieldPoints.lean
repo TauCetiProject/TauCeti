@@ -39,12 +39,10 @@ public section
 open scoped TensorProduct
 open WithConv TauCeti TauCeti.Cocharacter TauCeti.HopfAlgebra
 
-universe u v
-
 namespace BialgHom
 
-variable {R H : Type u} [CommRing R] [CommRing H] [HopfAlgebra R H] [Algebra.Smooth R H]
-  {F : Type v} [Field F] [Algebra R F]
+variable {R H : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [Algebra.Smooth R H]
+  {F : Type*} [Field F] [Algebra R F]
 
 /-- **Generic points lie in the big cell.** A point with values in a field that is injective on
 functions is a product of a point of `U(λ)` and a point of `P(-λ)`. -/
@@ -60,7 +58,7 @@ theorem exists_unipotent_mul_parabolic_eq_of_injective (l : H →ₐc[R] Laurent
 /-- **Translates of generic points lie in the big cell.** Let `x` be a point of `G` with values in
 an `S`-algebra `F` which is a field, and suppose that `x` is injective on the functions on `G_S`.
 For every `g ∈ G(S)` the point `x g` is a product of a point of `U(λ)` and a point of `P(-λ)`. -/
-theorem exists_unipotent_mul_parabolic_eq_mul_mapValue {S : Type u} [CommRing S]
+theorem exists_unipotent_mul_parabolic_eq_mul_mapValue {S : Type*} [CommRing S]
     [Algebra R S] [Algebra S F] [IsScalarTower R S F]
     (l : H →ₐc[R] LaurentPolynomial R) {x : WithConv (H →ₐ[R] F)}
     (hx : Function.Injective (AlgHom.baseChangePointsMulEquiv (K := S) x).ofConv)
