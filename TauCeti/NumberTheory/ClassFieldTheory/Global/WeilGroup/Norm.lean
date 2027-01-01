@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Basic
+public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.IntermediateField
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Shift
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Relative
 import TauCeti.Analysis.SpecialFunctions.Complex.CpowCharacter
@@ -59,6 +60,9 @@ All in the namespace `TauCeti.ClassFieldTheory`:
 * `relativeGlobalWeilAbsNorm_relativeGlobalWeilTransition`,
   `relativeGlobalWeilNormPow_relativeGlobalWeilTransition`: in particular the transition maps
   between the relative Weil groups of `K` preserve the norm and the norm quasicharacters.
+* `relativeGlobalWeilAbsNorm_relativeGlobalWeilInclusion`,
+  `relativeGlobalWeilNormPow_relativeGlobalWeilInclusion`: so do the inclusions
+  `W_{L/E} → W_{L/K}` for intermediate fields `E`.
 * `finite_range_relativeGlobalWeilNormPow_iff`, `finite_range_globalWeilNormPow_iff`: `‖·‖ ^ s` has
   finite image only for `s = 0`.
 * `AlgHom.relativeGlobalWeilAbsNorm_globalWeilToRelative`: the norm of `w ∈ W_K` is the norm of its
@@ -233,6 +237,18 @@ theorem relativeGlobalWeilAbsNorm_relativeGlobalWeilTransition {M : Type} [Field
     (φ := (relativeGlobalWeilTransition K L M : RelativeGlobalWeilGroup K M →* _))
     (relativeGlobalWeilTransition_inl K L M)) w
 
+/-- **The inclusion** `W_{L/E} → W_{L/K}` of the relative Weil group of an intermediate field `E`
+**preserves the norm.** -/
+@[simp]
+theorem relativeGlobalWeilAbsNorm_relativeGlobalWeilInclusion {E : Type} [Field E] [NumberField E]
+    [Algebra K E] [Algebra E L] [IsScalarTower K E L] [IsGalois E L]
+    (w : RelativeGlobalWeilGroup E L) :
+    relativeGlobalWeilAbsNorm K L (relativeGlobalWeilInclusion K E L w) =
+      relativeGlobalWeilAbsNorm E L w :=
+  DFunLike.congr_fun ((eq_relativeGlobalWeilAbsNorm_iff
+    (ν := (relativeGlobalWeilAbsNorm K L).comp
+      (relativeGlobalWeilInclusion K E L : _ →* RelativeGlobalWeilGroup K L))).2 fun c ↦ by simp) w
+
 /-- **The transition maps along embeddings** `L → M` **preserve the norm.** -/
 @[simp]
 theorem _root_.AlgHom.relativeGlobalWeilAbsNorm_relativeGlobalWeilTransition {M : Type} [Field M]
@@ -312,6 +328,15 @@ theorem relativeGlobalWeilNormPow_relativeGlobalWeilTransition {M : Type} [Field
       relativeGlobalWeilNormPow K M s w :=
   Units.ext <| by simp
 
+/-- **The inclusion** `W_{L/E} → W_{L/K}` **preserves the norm quasicharacters.** -/
+@[simp]
+theorem relativeGlobalWeilNormPow_relativeGlobalWeilInclusion {E : Type} [Field E] [NumberField E]
+    [Algebra K E] [Algebra E L] [IsScalarTower K E L] [IsGalois E L] (s : ℂ)
+    (w : RelativeGlobalWeilGroup E L) :
+    relativeGlobalWeilNormPow K L s (relativeGlobalWeilInclusion K E L w) =
+      relativeGlobalWeilNormPow E L s w :=
+  Units.ext <| by simp
+
 /-- **The transition maps along embeddings** `L → M` **preserve the norm quasicharacters.** -/
 @[simp]
 theorem _root_.AlgHom.relativeGlobalWeilNormPow_relativeGlobalWeilTransition {M : Type} [Field M]
@@ -364,13 +389,11 @@ def globalWeilAbsNorm : GlobalWeilGroup K →* ℝ≥0ˣ :=
 theorem _root_.AlgHom.relativeGlobalWeilAbsNorm_globalWeilToRelative
     (ι : L →ₐ[K] SeparableClosure K) (w : GlobalWeilGroup K) :
     relativeGlobalWeilAbsNorm K L (ι.globalWeilToRelative w) = globalWeilAbsNorm K w := by
-  have h := ι.exists_relativeGlobalWeilTransition_globalWeilToRelative_eq_conj (Algebra.ofId K L)
-  obtain ⟨c, hc⟩ := h
+  have h := (ι.isKerConj_relativeGlobalWeilTransition_globalWeilToRelative
+    (Algebra.ofId K L)).map_eq (relativeGlobalWeilAbsNorm K K) w
   have hι : ι.comp (Algebra.ofId K L) = Algebra.ofId K (SeparableClosure K) := Subsingleton.elim _ _
-  -- The norm has commutative values, so it does not see the conjugation.
-  rw [← AlgHom.relativeGlobalWeilAbsNorm_relativeGlobalWeilTransition (Algebra.ofId K L), hc,
-    map_mul, map_mul, map_inv, mul_inv_cancel_comm, hι, globalWeilAbsNorm, MonoidHom.comp_apply,
-    MonoidHom.coe_ofClass]
+  rw [← AlgHom.relativeGlobalWeilAbsNorm_relativeGlobalWeilTransition (Algebra.ofId K L), h, hι,
+    globalWeilAbsNorm, MonoidHom.comp_apply, MonoidHom.coe_ofClass]
 
 variable (K) in
 /-- **The norm `W_K → ℝ>0` is a proper map.** In particular its kernel is compact. -/

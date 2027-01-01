@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.GroupExtension.Transfer.Hom
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Relative
 import TauCeti.Algebra.Algebra.Tower
+import TauCeti.GroupTheory.GroupExtension.Cohomology.Hom
 import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.Inflation
 import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Abelianization
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Compatibility
@@ -44,9 +45,10 @@ In the namespace `TauCeti.ClassFieldTheory`:
 * `rightHom_relativeGlobalWeilTransition`: it lies over the restriction `Gal(M/K) → Gal(L/K)`.
 * `relativeGlobalWeilTransition_inl`: on `C_M` it is the norm.
 * `isTransferHom_relativeGlobalWeilTransition`: over `Gal(M/L)` it is the transfer.
-* `exists_eq_conj_relativeGlobalWeilTransition`: it is unique up to conjugation by `C_L`.
-* `exists_relativeGlobalWeilTransition_self_eq_conj`,
-  `exists_relativeGlobalWeilTransition_comp_eq_conj`: for `L = M` it is a conjugation by `C_L`, and
+* `isKerConj_relativeGlobalWeilTransition_of_isTransferHom`: it is unique up to conjugation
+  by `C_L`.
+* `isKerConj_relativeGlobalWeilTransition_self`,
+  `isKerConj_relativeGlobalWeilTransition_comp`: for `L = M` it is a conjugation by `C_L`, and
   in a tower the transition maps are compatible up to such a conjugation.
 * `ker_relativeGlobalWeilTransition`: its kernel is the commutator subgroup of the inverse image of
   `Gal(M/L)`.
@@ -58,8 +60,13 @@ For the transition map along an embedding `j : L → M`:
 
 * `AlgHom.rightHom_relativeGlobalWeilTransition`, `AlgHom.relativeGlobalWeilTransition_inl`: it lies
   over the restriction along `j`, and on `C_M` it is the norm.
-* `AlgHom.exists_relativeGlobalWeilTransition_comp_eq_conj`: compatibility for composite embeddings,
+* `AlgHom.isKerConj_relativeGlobalWeilTransition_comp`: compatibility for composite embeddings,
   up to conjugation by `C_L`.
+* `AlgEquiv.relativeGlobalWeilTransition_inl_ideleClassEquiv`: for an isomorphism `e : L ≃ M` it is
+  the inverse of `C_L ≃ C_M` on idele classes.
+* `TauCeti.ClassFieldTheory.isKerConj_relativeGlobalWeilTransition_conj`: the transition map along
+  an automorphism of `L` is inverse to the conjugation by a lift of the automorphism, up to
+  conjugation by `C_L`.
 
 ## References
 
@@ -178,15 +185,13 @@ variable {K L M} in
 /-- **Uniqueness of the transition map**: a homomorphism `W_{M/K} → W_{L/K}` over the restriction
 `Gal(M/K) → Gal(L/K)` that is the transfer over `Gal(M/L)` is the transition map followed by the
 conjugation by an element of `C_L`. -/
-theorem exists_eq_conj_relativeGlobalWeilTransition
+theorem isKerConj_relativeGlobalWeilTransition_of_isTransferHom
     {φ : RelativeGlobalWeilGroup K M →* RelativeGlobalWeilGroup K L}
     (hφ : IsTransferHom (M := IdeleClassGroup (𝓞 M) M) (A := IdeleClassGroup (𝓞 L) L)
       (relativeGlobalWeilExtension K M) (relativeGlobalWeilExtension K L)
       (AlgEquiv.restrictNormalHom L) (ideleClassExtension L M) φ) :
-    ∃ c : IdeleClassGroup (𝓞 L) L, ∀ w, φ w =
-      (relativeGlobalWeilExtension K L).inl c * relativeGlobalWeilTransition K L M w *
-        ((relativeGlobalWeilExtension K L).inl c)⁻¹ := by
-  refine (isTransferHom_relativeGlobalWeilTransition K L M).exists_eq_conj hφ
+    (relativeGlobalWeilExtension K L).IsKerConj φ (relativeGlobalWeilTransition K L M) := by
+  refine (isTransferHom_relativeGlobalWeilTransition K L M).isKerConj hφ
     (ideleClassExtension_injective L M) (AlgEquiv.restrictNormalHom_surjective M)
     (inducesAction_relativeGlobalWeilExtension K L) fun u hu ↦ ?_
   have : Subsingleton (groupCohomology.H1 (ideleClassRep K L)) :=
@@ -194,33 +199,24 @@ theorem exists_eq_conj_relativeGlobalWeilTransition
   exact groupCohomology.isMulCoboundary₁_of_subsingleton_H1 hu
 
 /-- The transition map of `K ⊆ L ⊆ L` is the conjugation by an element of `C_L`. -/
-theorem exists_relativeGlobalWeilTransition_self_eq_conj :
-    ∃ c : IdeleClassGroup (𝓞 L) L, ∀ w, relativeGlobalWeilTransition K L L w =
-      (relativeGlobalWeilExtension K L).inl c * w *
-        ((relativeGlobalWeilExtension K L).inl c)⁻¹ := by
+theorem isKerConj_relativeGlobalWeilTransition_self :
+    (relativeGlobalWeilExtension K L).IsKerConj (relativeGlobalWeilTransition K L L) id := by
   have h := IsTransferHom.id (M := IdeleClassGroup (𝓞 L) L) (relativeGlobalWeilExtension K L)
   simp only [← AlgEquiv.restrictNormalHom_id K L, ← ideleClassExtension_self] at h
-  obtain ⟨c, hc⟩ := exists_eq_conj_relativeGlobalWeilTransition h
-  refine ⟨c⁻¹, fun w ↦ ?_⟩
-  have hw := hc w
-  rw [MonoidHom.id_apply] at hw
-  rw [map_inv, inv_inv]
-  conv_rhs => rw [hw]
-  group
+  exact (isKerConj_relativeGlobalWeilTransition_of_isTransferHom h).symm
 
 /-- **The transition maps are compatible in a tower** `K ⊆ L ⊆ M ⊆ N`, up to conjugation by an
 element of `C_L`. -/
-theorem exists_relativeGlobalWeilTransition_comp_eq_conj (N : Type) [Field N] [NumberField N]
+theorem isKerConj_relativeGlobalWeilTransition_comp (N : Type) [Field N] [NumberField N]
     [Algebra K N] [Algebra L N] [Algebra M N] [IsScalarTower K L N] [IsScalarTower K M N]
     [IsScalarTower L M N] [IsGalois K N] :
-    ∃ c : IdeleClassGroup (𝓞 L) L, ∀ w,
-      relativeGlobalWeilTransition K L M (relativeGlobalWeilTransition K M N w) =
-        (relativeGlobalWeilExtension K L).inl c * relativeGlobalWeilTransition K L N w *
-          ((relativeGlobalWeilExtension K L).inl c)⁻¹ := by
+    (relativeGlobalWeilExtension K L).IsKerConj
+      (fun w ↦ relativeGlobalWeilTransition K L M (relativeGlobalWeilTransition K M N w))
+      (relativeGlobalWeilTransition K L N) := by
   have h := (isTransferHom_relativeGlobalWeilTransition K L M).comp
     (isTransferHom_relativeGlobalWeilTransition K M N) (AlgEquiv.restrictNormalHom_surjective N)
   simp only [← IsScalarTower.AlgEquiv.restrictNormalHom_comp, ideleClassExtension_comp] at h
-  exact exists_eq_conj_relativeGlobalWeilTransition h
+  exact isKerConj_relativeGlobalWeilTransition_of_isTransferHom h
 
 /-! ### Surjectivity and properness -/
 
@@ -330,6 +326,21 @@ theorem _root_.AlgHom.relativeGlobalWeilTransition_inl (c : IdeleClassGroup (�
   by rw [← hj, AlgHom.relativeGlobalWeilTransition_toAlgHom,
     ClassFieldTheory.relativeGlobalWeilTransition_inl]
 
+/-- On idele classes the transition map along an isomorphism `e : L ≃ M` is the inverse of the
+isomorphism `C_L ≃ C_M` induced by `e`. -/
+theorem _root_.AlgEquiv.relativeGlobalWeilTransition_inl_ideleClassEquiv (e : L ≃ₐ[K] M)
+    (c : IdeleClassGroup (𝓞 L) L) :
+    (e : L →ₐ[K] M).relativeGlobalWeilTransition
+        ((relativeGlobalWeilExtension K M).inl (ideleClassEquiv e.toRingEquiv c)) =
+      (relativeGlobalWeilExtension K L).inl c := by
+  let := (e : L →ₐ[K] M).toRingHom.toAlgebra
+  have h : Module.finrank L M = 1 :=
+    ((AlgEquiv.ofBijective (Algebra.ofId L M) e.bijective).toLinearEquiv.finrank_eq).symm.trans
+      (Module.finrank_self L)
+  rw [ideleClassEquiv_eq_ideleClassExtension fun _ ↦ rfl]
+  exact ((e : L →ₐ[K] M).relativeGlobalWeilTransition_inl _).trans
+    (by rw [ideleClassNormMap_ideleClassExtension, h, pow_one])
+
 /-- The transition map along `j` sends `C_M` to `C_L`, and preserves the norm of idele classes. -/
 theorem _root_.AlgHom.exists_relativeGlobalWeilTransition_inl_eq (c : IdeleClassGroup (𝓞 M) M) :
     ∃ d : IdeleClassGroup (𝓞 L) L, ideleClassNorm d = ideleClassNorm c ∧
@@ -338,6 +349,16 @@ theorem _root_.AlgHom.exists_relativeGlobalWeilTransition_inl_eq (c : IdeleClass
   letI := j.toRingHom.toAlgebra
   ⟨ideleClassNormMap L M c, ideleClassNorm_ideleClassNormMap c,
     j.relativeGlobalWeilTransition_inl c⟩
+
+/-- The transition map along `j` preserves conjugacy by idele classes. -/
+theorem _root_.GroupExtension.IsKerConj.relativeGlobalWeilTransition {X : Type*}
+    {f g : X → RelativeGlobalWeilGroup K M} (h : (relativeGlobalWeilExtension K M).IsKerConj f g)
+    (j : L →ₐ[K] M) :
+    (relativeGlobalWeilExtension K L).IsKerConj (fun x ↦ j.relativeGlobalWeilTransition (f x))
+      fun x ↦ j.relativeGlobalWeilTransition (g x) :=
+  h.map (j.relativeGlobalWeilTransition : _ →* RelativeGlobalWeilGroup K L) fun c ↦
+    let ⟨d, _, hd⟩ := j.exists_relativeGlobalWeilTransition_inl_eq c
+    ⟨d, hd.symm⟩
 
 /-- The kernel of the transition map along `j` is the commutator subgroup of the inverse image in
 `W_{M/K}` of the automorphisms of `M` that fix `j(L)`. -/
@@ -369,21 +390,19 @@ theorem _root_.AlgHom.isProperMap_relativeGlobalWeilTransition :
 
 variable (K L) in
 /-- The transition map along the identity is the conjugation by an element of `C_L`. -/
-theorem _root_.AlgHom.exists_relativeGlobalWeilTransition_id_eq_conj :
-    ∃ c : IdeleClassGroup (𝓞 L) L, ∀ w, (AlgHom.id K L).relativeGlobalWeilTransition w =
-      (relativeGlobalWeilExtension K L).inl c * w *
-        ((relativeGlobalWeilExtension K L).inl c)⁻¹ := by
+theorem _root_.AlgHom.isKerConj_relativeGlobalWeilTransition_id :
+    (relativeGlobalWeilExtension K L).IsKerConj
+      (AlgHom.id K L).relativeGlobalWeilTransition id := by
   rw [← IsScalarTower.toAlgHom_self, AlgHom.relativeGlobalWeilTransition_toAlgHom]
-  exact exists_relativeGlobalWeilTransition_self_eq_conj K L
+  exact isKerConj_relativeGlobalWeilTransition_self K L
 
 /-- **The transition maps along embeddings `L → M → N` are compatible**, up to conjugation by an
 element of `C_L`. -/
-theorem _root_.AlgHom.exists_relativeGlobalWeilTransition_comp_eq_conj {N : Type} [Field N]
+theorem _root_.AlgHom.isKerConj_relativeGlobalWeilTransition_comp {N : Type} [Field N]
     [NumberField N] [Algebra K N] [IsGalois K N] (k : M →ₐ[K] N) :
-    ∃ c : IdeleClassGroup (𝓞 L) L, ∀ w,
-      j.relativeGlobalWeilTransition (k.relativeGlobalWeilTransition w) =
-        (relativeGlobalWeilExtension K L).inl c * (k.comp j).relativeGlobalWeilTransition w *
-          ((relativeGlobalWeilExtension K L).inl c)⁻¹ :=
+    (relativeGlobalWeilExtension K L).IsKerConj
+      (fun w ↦ j.relativeGlobalWeilTransition (k.relativeGlobalWeilTransition w))
+      (k.comp j).relativeGlobalWeilTransition :=
   letI := j.toRingHom.toAlgebra
   letI := k.toRingHom.toAlgebra
   letI := (k.comp j).toRingHom.toAlgebra
@@ -391,7 +410,38 @@ theorem _root_.AlgHom.exists_relativeGlobalWeilTransition_comp_eq_conj {N : Type
   haveI : IsScalarTower K M N := .of_algHom k
   haveI : IsScalarTower K L N := .of_algHom (k.comp j)
   haveI : IsScalarTower L M N := .of_algebraMap_eq fun _ ↦ rfl
-  ClassFieldTheory.exists_relativeGlobalWeilTransition_comp_eq_conj K L M N
+  ClassFieldTheory.isKerConj_relativeGlobalWeilTransition_comp K L M N
+
+/-- **The transition map along an automorphism is an inner automorphism.** Let `e` be an element of
+`W_{L/K}` with image `s` in `Gal(L/K)`. The transition map `W_{L/K} → W_{L/K}` along `s : L → L`
+sends `e * w * e⁻¹` to `w`, up to conjugation by an element of `C_L` that does not depend on
+`w`. -/
+theorem isKerConj_relativeGlobalWeilTransition_conj {e : RelativeGlobalWeilGroup K L} {s : Gal(L/K)}
+    (he : (relativeGlobalWeilExtension K L).rightHom e = s) :
+    (relativeGlobalWeilExtension K L).IsKerConj
+      (fun w ↦ (s : L →ₐ[K] L).relativeGlobalWeilTransition (e * w * e⁻¹)) id := by
+  let φ : RelativeGlobalWeilGroup K L →* RelativeGlobalWeilGroup K L :=
+    ((s : L →ₐ[K] L).relativeGlobalWeilTransition : _ →* RelativeGlobalWeilGroup K L).comp
+      (MulAut.conj e).toMonoidHom
+  -- `φ` is the conjugation by `e` followed by the transition map.
+  have hφ (w) : φ w = (s : L →ₐ[K] L).relativeGlobalWeilTransition (e * w * e⁻¹) := rfl
+  have hinl (c) : φ ((relativeGlobalWeilExtension K L).inl c) =
+      (relativeGlobalWeilExtension K L).inl c := by
+    rw [hφ, ← (inducesAction_relativeGlobalWeilExtension K L).inl_smul, he,
+      ideleClass_smul_eq_ideleClassEquiv]
+    exact s.relativeGlobalWeilTransition_inl_ideleClassEquiv c
+  have hright : (relativeGlobalWeilExtension K L).rightHom.comp φ =
+      (MonoidHom.id _).comp (relativeGlobalWeilExtension K L).rightHom := by
+    ext1 w
+    rw [MonoidHom.comp_apply, hφ, AlgHom.rightHom_relativeGlobalWeilTransition,
+      AlgHom.restrictNormalHom_eq_iff]
+    simp [he]
+  have : Subsingleton (groupCohomology.H1 (ideleClassRep K L)) :=
+    subsingleton_groupCohomology_one_ideleClassRep K L
+  exact GroupExtension.InducesAction.isKerConj_of_comp_inl_eq (N := IdeleClassGroup (𝓞 L) L)
+    (inducesAction_relativeGlobalWeilExtension K L) (.id _) (fun _ _ ↦ rfl)
+    (fun _ hu ↦ groupCohomology.isMulCoboundary₁_of_subsingleton_H1 hu) (.id _) φ
+    (MonoidHom.ext fun c ↦ (hinl c).symm) rfl hright
 
 end AlgHom
 
