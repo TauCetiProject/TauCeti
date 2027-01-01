@@ -61,11 +61,14 @@ forms `TauCeti.SmoothTwoForm.IsNondegenerate.hamiltonianVectorField_poissonBrack
 `TauCeti.SmoothTwoForm.IsNondegenerate.poissonBracket_jacobi` and
 `TauCeti.SmoothTwoForm.IsNondegenerate.mlieBracket_hamiltonianVectorField_eq_zero`.
 
-If `σ` is not assumed closed, the Jacobi identity fails by the exterior derivative of `σ`:
-`dσ(X_f, X_g, X_k) = {f, {g, k}} + {g, {k, f}} + {k, {f, g}}`
-(`TauCeti.SmoothTwoForm.IsNondegenerate.mextDeriv_apply_hamiltonianVectorField`, and
-`TauCeti.SmoothTwoForm.IsHamiltonianVectorField.mextDeriv_apply` for Hamiltonian vector fields of
-any two-form). So a nondegenerate form on a finite-dimensional Hausdorff manifold is closed exactly
+If `σ` is not assumed closed, the Jacobi identity fails by the exterior derivative of `σ`. For
+Hamiltonian vector fields `X`, `Y`, `Z` of any two-form,
+`dσ(X, Y, Z) = -(X(σ(Y, Z)) + Y(σ(Z, X)) + Z(σ(X, Y)))`
+(`TauCeti.SmoothTwoForm.IsHamiltonianVectorField.mextDeriv_apply`). If every flat map of `σ` is
+invertible, then `dσ(X_f, X_g, X_k) = {f, {g, k}} + {g, {k, f}} + {k, {f, g}}`
+(`TauCeti.SmoothTwoForm.mextDeriv_apply_hamiltonianVectorField_of_isInvertible`, with the
+finite-dimensional form
+`TauCeti.SmoothTwoForm.IsNondegenerate.mextDeriv_apply_hamiltonianVectorField`). So a nondegenerate form on a finite-dimensional Hausdorff manifold is closed exactly
 when its Poisson bracket satisfies the Jacobi identity
 (`TauCeti.SmoothTwoForm.IsNondegenerate.isClosed_iff_jacobi`).
 
