@@ -20,9 +20,9 @@ import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 /-!
 # Polar restrictions from a trace form
 
-Let `φ` be a representation of a Lie algebra `𝔤` by matrices whose trace form
-`B(x, y) = tr (φ x * φ y)` is nondegenerate, and let `K` act on `𝔤` compatibly with conjugation of
-matrices. Let `r` be the orthogonal projection of `𝔤` onto an abelian subspace `𝔞`, and `π` an
+Let `φ` be a representation of a Lie algebra `𝔤` over an infinite field `k` by matrices whose trace
+form `B(x, y) = tr (φ x * φ y)` is nondegenerate, and let `K` act on `𝔤` compatibly with conjugation
+of matrices. Let `r` be the orthogonal projection of `𝔤` onto an abelian subspace `𝔞`, and `π` an
 endomorphism of `𝔤` such that every element orthogonal to the kernel of `π` has a `K`-translate in
 `𝔞`. This file proves that `r`, `π` is a polar restriction
 (`TauCeti.GKModule.IsPolarRestriction`).
@@ -56,6 +56,12 @@ variable {k 𝔤 K n : Type*} [Field k] [LieRing 𝔤] [LieAlgebra k 𝔤] [Mono
   {Ad : Representation k K 𝔤} {B : LinearMap.BilinForm k 𝔤}
 
 variable [Fintype n] [DecidableEq n] {φ : 𝔤 →ₗ⁅k⁆ Matrix n n k} [FiniteDimensional k 𝔤]
+
+/-- Algebra maps commute with taking the coefficients of the characteristic polynomial. -/
+private theorem map_charpoly_coeff {R S T : Type*} [CommSemiring R] [CommRing S] [CommRing T]
+    [Algebra R S] [Algebra R T] (f : S →ₐ[R] T) (M : Matrix n n S) (i : ℕ) :
+    f (M.charpoly.coeff i) = (M.map f).charpoly.coeff i := by
+  simpa using (congrArg (·.coeff i) (M.charpoly_map f.toRingHom)).symm
 
 /-- The matrix over `S(𝔤)` whose value at the linear form `B y` is the matrix `φ y`: the generic
 action matrix of `𝔤` on `n → k`, moved from `S(𝔤*)` to `S(𝔤)` by the nondegenerate form `B`. -/
@@ -110,11 +116,11 @@ private theorem charpoly_coeff_mem_symmetricAlgebraInvariants [Infinite k] (hB :
     have hy (x) : B.toDual hB (Ad g y) (Ad g x) = B y x := by
       rw [LinearMap.BilinForm.toDual_def, hBinv]
     rw [genericMatrix_map_map_lift hB hBs hy, Matrix.map_mul, Matrix.map_mul, hU, hU',
-      SymmetricAlgebra.map_algebraMap_map_lift, SymmetricAlgebra.map_algebraMap_map_lift,
+      SymmetricAlgebra.matrix_map_algebraMap_map_lift,
+      SymmetricAlgebra.matrix_map_algebraMap_map_lift,
       genericMatrix_map_lift hB hBs (y := Ad g y) fun x ↦ B.toDual_def hB, hu]
     simp [mul_assoc]
-  rw [symmetricAlgebra_apply, ← AlgHom.coe_toRingHom, ← Polynomial.coeff_map,
-    ← Matrix.charpoly_map, AlgHom.coe_toRingHom, h, Matrix.coe_units_inv,
+  rw [symmetricAlgebra_apply, map_charpoly_coeff, h, Matrix.coe_units_inv,
     Matrix.charpoly_units_conj']
 
 /-- The coefficients of the characteristic polynomial of the generic matrix are invariant under
@@ -130,7 +136,7 @@ private theorem charpoly_coeff_mem_lieInvariants (hB : B.Nondegenerate)
       (B.toDual_def hB).trans (B.apply_lieModuleEquivDual_symm_apply hB hBL f x)
   have h := (B.lieModuleEquivDual hB hBL).symm.map_mem_lieInvariants_iff.2
     (charpoly_coeff_genericActionMatrix_mem_lieInvariants k 𝔤 (Pi.basisFun k n) i)
-  rwa [he, ← AlgHom.coe_toRingHom, ← Polynomial.coeff_map, ← Matrix.charpoly_map] at h
+  rwa [he, map_charpoly_coeff] at h
 
 /-- Let `𝔞` be an abelian subspace of `𝔤`, with orthogonal projection `r` for the trace form `B`. If
 the image `J` of a subalgebra of `S(𝔤)` contains the coefficients of the characteristic polynomial
@@ -155,11 +161,7 @@ private theorem isIntegral_ι_of_charpoly_coeff_mem [Infinite k] (hB : B.Nondege
     genericMatrix_map_map_lift hB (fun x y ↦ by rw [hφB, hφB, trace_mul_comm])
       fun z ↦ by rw [hf, hr y hy]
   have hAint : IsIntegral J A := isIntegral_of_isIntegral_charpoly_coeff _ fun i ↦ by
-    have h : SymmetricAlgebra.map k r ((genericMatrix φ hB).charpoly.coeff i) =
-        A.charpoly.coeff i := by
-      rw [← AlgHom.coe_toRingHom, ← Polynomial.coeff_map, ← Matrix.charpoly_map,
-        AlgHom.coe_toRingHom]
-    rw [← h]
+    rw [← map_charpoly_coeff]
     exact isIntegral_algebraMap (x := (⟨_, _, hS i, rfl⟩ : J))
   have hCint : IsIntegral J C :=
     ((Algebra.IsIntegral.isIntegral (R := k) (φ x)).map
@@ -169,7 +171,8 @@ private theorem isIntegral_ι_of_charpoly_coeff_mem [Infinite k] (hB : B.Nondege
     obtain ⟨y, hy, hfy⟩ := hdual f
     have h := congr_arg φ (h𝔞 y hy x x.property)
     rw [LieHom.map_lie, LieRing.of_associative_ring_bracket, map_zero, sub_eq_zero] at h
-    rw [Matrix.map_mul, Matrix.map_mul, hA hy hfy, SymmetricAlgebra.map_algebraMap_map_lift, h]
+    rw [Matrix.map_mul, Matrix.map_mul, hA hy hfy,
+      SymmetricAlgebra.matrix_map_algebraMap_map_lift, h]
   have hprod : IsIntegral J (A * C) :=
     IsIntegral.of_mem_of_fg _ (Set.Finite.fg_adjoin_of_pairwise_commute (s := {A, C})
       (by simp) (by simp [Set.pairwise_insert, hcomm, hcomm.symm]) (by simp [hAint, hCint])) _
@@ -178,14 +181,14 @@ private theorem isIntegral_ι_of_charpoly_coeff_mem [Infinite k] (hB : B.Nondege
   refine eq_of_forall_lift_apply_eq fun f ↦ ?_
   obtain ⟨y, hy, hfy⟩ := hdual f
   rw [SymmetricAlgebra.lift_ι_apply, hfy, hφB, AddMonoidHom.map_trace, Matrix.map_mul,
-    hA hy hfy, SymmetricAlgebra.map_algebraMap_map_lift]
+    hA hy hfy, SymmetricAlgebra.matrix_map_algebraMap_map_lift]
 
 omit [FiniteDimensional k 𝔤] in
-/-- **Polar restrictions from a trace form.** Let `φ` be a matrix representation of `𝔤` with
-nondegenerate trace form `B`, such that each `g ∈ K` acts on `𝔤` through conjugation by an
-invertible matrix. Let `r` be the orthogonal projection onto an abelian subspace `𝔞`, and `π` an
-endomorphism of `𝔤` such that every element orthogonal to the kernel of `π` has a `K`-translate in
-`𝔞`. Then `r`, `π` is a polar restriction. -/
+/-- **Polar restrictions from a trace form.** Let `φ` be a matrix representation of `𝔤` over an
+infinite field with nondegenerate trace form `B`, such that each `g ∈ K` acts on `𝔤` through
+conjugation by an invertible matrix. Let `r` be the orthogonal projection onto an abelian subspace
+`𝔞`, and `π` an endomorphism of `𝔤` such that every element orthogonal to the kernel of `π` has a
+`K`-translate in `𝔞`. Then `r`, `π` is a polar restriction. -/
 theorem isPolarRestriction_of_trace [Infinite k]
     (hB : B.Nondegenerate) (hφB : ∀ x y, B x y = (φ x * φ y).trace)
     (hAd : ∀ g, ∃ u : (Matrix n n k)ˣ, ∀ x, φ (Ad g x) = u * φ x * (↑u⁻¹ : Matrix n n k))

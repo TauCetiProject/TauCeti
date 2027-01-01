@@ -22,13 +22,14 @@ import TauCeti.RepresentationTheory.GKModule.PolarRestriction.TraceForm
 
 Let `G` be a real reductive group with Cartan involution `θ`, with `𝔤₀ = 𝔨 ⊕ 𝔭` the Cartan
 decomposition of its Lie algebra and `𝔞` a maximal abelian subspace of `𝔭`. This file shows that
-the projection `π` of `𝔤₀` onto `𝔭` and the orthogonal projection `r` of `𝔤₀` onto `𝔞` form a polar
-restriction (`TauCeti.GKModule.IsPolarRestriction`) for the adjoint action of the fixed subgroup `K`
-of `θ`, and deduces the same for the complexified pair `(ℂ ⊗ 𝔤₀, K)`. Neither `G` nor `K` need be
-connected.
+the adjoint action of the fixed subgroup `K` of `θ` has a polar restriction
+(`TauCeti.GKModule.IsPolarRestriction`) `r : 𝔤₀ → 𝔞`, `π : 𝔤₀ → 𝔤₀` with `X - π X` in `𝔨` for every
+`X`, and deduces the corresponding statement for the complexified pair `(ℂ ⊗ 𝔤₀, K)`. Neither `G`
+nor `K` need be connected.
 
-The proof applies `TauCeti.GKModule.isPolarRestriction_of_trace` to the trace form
-`B(X, Y) = tr (dπ X * dπ Y)` of the matrix model of `G`. The form is nondegenerate, `𝔭` is the
+In the proof `r` is the orthogonal projection onto `𝔞` and `π` the projection onto `𝔭` along `𝔨`.
+The criterion `TauCeti.GKModule.isPolarRestriction_of_trace` applies to the trace form
+`B(X, Y) = tr (dρ X * dρ Y)` of the matrix model `ρ` of `G`. The form is nondegenerate, `𝔭` is the
 orthogonal complement of `𝔨`, and `Ad(K) 𝔞 = 𝔭` by `TauCeti.Lie.CartanInvolution.exists_Ad_mem`.
 
 ## Main statements

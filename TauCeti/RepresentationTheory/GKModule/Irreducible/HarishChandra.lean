@@ -20,7 +20,8 @@ import TauCeti.RepresentationTheory.GKModule.Schur
 Let `M` be an irreducible `(𝔤, K)`-module. **Harish-Chandra's admissibility theorem** says that `M`
 is admissible: each irreducible representation of `K` occurs in `M` with finite multiplicity. The
 theorems of this file are conditional: they assume that the pair `(𝔤, K)` has a polar restriction
-(`TauCeti.GKModule.IsPolarRestriction`). This is proved for real reductive groups in
+`r : 𝔤 → Q`, `π` (`TauCeti.GKModule.IsPolarRestriction`) with `Q` finite-dimensional. This is proved
+for real reductive groups in
 `TauCeti/RepresentationTheory/GKModule/PolarRestriction/RealReductive.lean`, and the resulting
 theorem without this hypothesis is
 `TauCeti.GKModule.IsIrreducible.hasFiniteMultiplicities_of_cartanInvolution`.
@@ -42,9 +43,9 @@ algebraically closed.
 
 * `TauCeti.GKModule.IsIrreducible.hasFiniteMultiplicities_of_isPolarRestriction`: admissibility
   of algebraic `(𝔤, K)`-modules over a field of characteristic zero, given a polar restriction.
-* `TauCeti.GKModule.IsIrreducible.hasFiniteMultiplicities_of_isCompatible`,
-  `TauCeti.GKModule.IsIrreducible.isHarishChandraModule_of_isCompatible`: the version for
-  compatible modules over a compact Lie group.
+* `TauCeti.GKModule.IsIrreducible.hasFiniteMultiplicities_of_isCompatible_of_isPolarRestriction`,
+  `TauCeti.GKModule.IsIrreducible.isHarishChandraModule_of_isCompatible_of_isPolarRestriction`: the
+  version for compatible modules over a compact Lie group.
 
 ## References
 
@@ -67,9 +68,9 @@ variable {k 𝔤 K : Type*} [Field k] [CharZero k] [LieRing 𝔤] [LieAlgebra k 
 
 /-- **Harish-Chandra's admissibility theorem for a pair with a polar restriction, algebraic form.**
 Let `M` be an irreducible `(𝔤, K)`-module over a field of characteristic zero. If there is a polar
-restriction `r`, `π` such that `x - π x` preserves the finite-dimensional `K`-stable subspaces `E`
-of `M`, with `S(𝔤) ⊗ E` semisimple, then `M` is admissible. The field need not be algebraically
-closed. -/
+restriction `r : 𝔤 → Q`, `π` with `Q` finite-dimensional such that `x - π x` preserves the
+finite-dimensional `K`-stable subspaces `E` of `M`, with `S(𝔤) ⊗ E` semisimple, then `M` is
+admissible. The field need not be algebraically closed. -/
 theorem IsIrreducible.hasFiniteMultiplicities_of_isPolarRestriction (hM : M.IsIrreducible)
     {Q : Type*} [AddCommGroup Q] [Module k Q] [FiniteDimensional k Q]
     {r : 𝔤 →ₗ[k] Q} {π : 𝔤 →ₗ[k] 𝔤} (hr : IsPolarRestriction Ad r π)
@@ -124,23 +125,26 @@ variable {k 𝔤 : Type*} [RCLike k] [LieRing 𝔤] [LieAlgebra k 𝔤] [Module 
   {r : 𝔤 →ₗ[k] Q} {π : 𝔤 →ₗ[k] 𝔤}
 
 /-- **Harish-Chandra's admissibility theorem for a pair with a polar restriction.** Let `K` be a
-compact Lie group acting continuously on `𝔤`, and let `r`, `π` be a polar restriction such that
-every `x - π x` lies in the span of the image of `Lie K`. Then every irreducible compatible
-`(𝔤, K)`-module is admissible. -/
-theorem IsIrreducible.hasFiniteMultiplicities_of_isCompatible (hM : M.IsIrreducible)
-    (hι : M.IsCompatible ι) (hAd : Ad.IsContinuousGFinite) (hr : IsPolarRestriction Ad r π)
-    (hπ : ∀ x, x - π x ∈ Submodule.span k (Set.range ι)) : M.ρ.HasFiniteMultiplicities :=
+compact Lie group acting continuously on `𝔤`, and let `r : 𝔤 → Q`, `π` be a polar restriction with
+`Q` finite-dimensional such that every `x - π x` lies in the span of the image of `Lie K`. Then
+every irreducible compatible `(𝔤, K)`-module is admissible. -/
+theorem IsIrreducible.hasFiniteMultiplicities_of_isCompatible_of_isPolarRestriction
+    (hM : M.IsIrreducible) (hι : M.IsCompatible ι) (hAd : Ad.IsContinuousGFinite)
+    (hr : IsPolarRestriction Ad r π) (hπ : ∀ x, x - π x ∈ Submodule.span k (Set.range ι)) :
+    M.ρ.HasFiniteMultiplicities :=
   hM.hasFiniteMultiplicities_of_isPolarRestriction hr (fun E _ x _ he ↦ hι.lie_mem E (hπ x) he)
     fun E _ ↦ (hAd.symmetricAlgebra.tprod
       (hι.isContinuousGFinite.subrepresentation E)).isSemisimpleRepresentation
 
 /-- Under the hypotheses of
-`TauCeti.GKModule.IsIrreducible.hasFiniteMultiplicities_of_isCompatible`, an irreducible compatible
-`(𝔤, K)`-module is a Harish-Chandra module. -/
-theorem IsIrreducible.isHarishChandraModule_of_isCompatible (hM : M.IsIrreducible)
-    (hι : M.IsCompatible ι) (hAd : Ad.IsContinuousGFinite) (hr : IsPolarRestriction Ad r π)
-    (hπ : ∀ x, x - π x ∈ Submodule.span k (Set.range ι)) : M.IsHarishChandraModule :=
-  hM.isHarishChandraModule_iff.2 (hM.hasFiniteMultiplicities_of_isCompatible hι hAd hr hπ)
+`TauCeti.GKModule.IsIrreducible.hasFiniteMultiplicities_of_isCompatible_of_isPolarRestriction`, an
+irreducible compatible `(𝔤, K)`-module is a Harish-Chandra module. -/
+theorem IsIrreducible.isHarishChandraModule_of_isCompatible_of_isPolarRestriction
+    (hM : M.IsIrreducible) (hι : M.IsCompatible ι) (hAd : Ad.IsContinuousGFinite)
+    (hr : IsPolarRestriction Ad r π) (hπ : ∀ x, x - π x ∈ Submodule.span k (Set.range ι)) :
+    M.IsHarishChandraModule :=
+  hM.isHarishChandraModule_iff.2 <|
+    hM.hasFiniteMultiplicities_of_isCompatible_of_isPolarRestriction hι hAd hr hπ
 
 end Compatible
 

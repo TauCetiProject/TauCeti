@@ -8,8 +8,10 @@ module
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Complexification
 public import TauCeti.Geometry.Lie.RealReductive.Basic
 public import TauCeti.RepresentationTheory.GKModule.Compatible
+public import TauCeti.RepresentationTheory.GKModule.InfinitesimalCharacter
 public import TauCeti.RepresentationTheory.GKModule.Irreducible.Basic
 import TauCeti.RepresentationTheory.GKModule.Irreducible.HarishChandra
+import TauCeti.RepresentationTheory.GKModule.PolarRestriction.Compatible
 import TauCeti.RepresentationTheory.GKModule.PolarRestriction.RealReductive
 
 /-!
@@ -19,11 +21,13 @@ Let `G` be a real reductive group, `K` the fixed subgroup of a Cartan involution
 `𝔤 = ℂ ⊗ Lie G`. This file proves that every irreducible `(𝔤, K)`-module on which `K` acts smoothly,
 with differential the action of `Lie K ⊆ 𝔤`, is admissible: each irreducible representation of `K`
 occurs in it with finite multiplicity. Neither `G` nor `K` need be connected, and no infinitesimal
-character is assumed.
+character is assumed. The same holds for finitely generated modules, irreducible or not, whose
+annihilator in the centre of `U(𝔤)` has finite codimension.
 
-The proof is the conditional theorem of
-`TauCeti/RepresentationTheory/GKModule/Irreducible/HarishChandra.lean` with the polar restriction of
-`G` (`TauCeti.Lie.CartanInvolution.exists_isPolarRestriction_complexAd`).
+The proofs combine the polar restriction of `G`
+(`TauCeti.Lie.CartanInvolution.exists_isPolarRestriction_complexAd`) with the conditional theorems
+of `TauCeti/RepresentationTheory/GKModule/Irreducible/HarishChandra.lean` and
+`TauCeti/RepresentationTheory/GKModule/PolarRestriction/Compatible.lean`.
 
 ## Main statements
 
@@ -31,6 +35,8 @@ The proof is the conditional theorem of
   admissibility theorem**.
 * `TauCeti.GKModule.IsIrreducible.isHarishChandraModule_of_cartanInvolution`: an irreducible
   compatible `(𝔤, K)`-module is a Harish-Chandra module.
+* `TauCeti.GKModule.IsCompatible.isHarishChandraModule_of_cartanInvolution`: so is a finitely
+  generated compatible `(𝔤, K)`-module whose annihilator in the centre has finite codimension.
 
 ## References
 
@@ -41,7 +47,7 @@ The proof is the conditional theorem of
 
 public section
 
-open TauCeti.Lie
+open TauCeti.Lie TauCeti.UniversalEnvelopingAlgebra
 open scoped ContDiff Manifold TensorProduct
 
 attribute [local instance] ContMDiffMul.boundarylessManifold
@@ -74,7 +80,7 @@ theorem IsIrreducible.hasFiniteMultiplicities_of_cartanInvolution (hM : M.IsIrre
   have : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   obtain ⟨𝔞, r, π, hr, hπ⟩ := D.exists_isPolarRestriction_complexAd (J := J)
-  exact hM.hasFiniteMultiplicities_of_isCompatible hι
+  exact hM.hasFiniteMultiplicities_of_isCompatible_of_isPolarRestriction hι
     (isContinuousGFinite_complexAd_comp continuous_subtypeVal) hr hπ
 
 /-- **Irreducible compatible modules of a real reductive group are Harish-Chandra modules**, for the
@@ -84,6 +90,24 @@ theorem IsIrreducible.isHarishChandraModule_of_cartanInvolution (hM : M.IsIrredu
       (D.fixedSubgroup.subtype.groupLieAlgebraMap J I).toLinearMap)) :
     M.IsHarishChandraModule :=
   hM.isHarishChandraModule_iff.2 (hM.hasFiniteMultiplicities_of_cartanInvolution hι)
+
+/-- **Finitely generated compatible modules finite over the centre are Harish-Chandra modules**, for
+a real reductive group `G` and the fixed subgroup `K` of a Cartan involution of `G`. -/
+theorem IsCompatible.isHarishChandraModule_of_cartanInvolution
+    (hι : M.IsCompatible ((LieAlgebra.includeRight ℝ (GroupLieAlgebra I G) ℂ).toLinearMap ∘ₗ
+      (D.fixedSubgroup.subtype.groupLieAlgebraMap J I).toLinearMap))
+    {s : Finset V} (hs : LieSubmodule.lieSpan ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) (s : Set V) = ⊤)
+    [FiniteDimensional ℂ
+      (Subalgebra.center ℂ (UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) ⧸
+        RingHom.ker (centralAction ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) V :
+          Subalgebra.center ℂ (UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) →+*
+            Module.End ℂ V))] :
+    M.IsHarishChandraModule := by
+  have : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
+  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
+  obtain ⟨𝔞, r, π, hr, hπ⟩ := D.exists_isPolarRestriction_complexAd (J := J)
+  exact hι.isHarishChandraModule_of_isPolarRestriction
+    (isContinuousGFinite_complexAd_comp continuous_subtypeVal) hr hπ hs
 
 end GKModule
 

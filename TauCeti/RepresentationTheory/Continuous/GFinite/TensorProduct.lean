@@ -60,6 +60,32 @@ theorem isContinuousGFinite_iff_exists_sum : ρ.IsContinuousGFinite ↔
     simp only [h, map_sum, map_smul, smul_eq_mul]
     fun_prop
 
+/-- The function `F : G → V` is a finite sum of fixed vectors with continuous coefficients. -/
+private abbrev IsFiniteSum (𝕜 : Type*) [Field 𝕜] [TopologicalSpace 𝕜] {G V : Type*}
+    [TopologicalSpace G] [AddCommGroup V] [Module 𝕜 V] (F : G → V) : Prop :=
+  ∃ (ι : Type) (_ : Fintype ι) (c : ι → G → 𝕜) (u : ι → V),
+    (∀ i, Continuous (c i)) ∧ ∀ g, F g = ∑ i, c i g • u i
+
+omit [ContinuousAdd 𝕜] [ContinuousMul 𝕜] [Monoid G] in
+private theorem IsFiniteSum.add {F F' : G → V} (hF : IsFiniteSum 𝕜 F) (hF' : IsFiniteSum 𝕜 F') :
+    IsFiniteSum 𝕜 fun g ↦ F g + F' g := by
+  obtain ⟨ι, _, c, u, hc, h⟩ := hF
+  obtain ⟨κ, _, d, w, hd, h'⟩ := hF'
+  exact ⟨ι ⊕ κ, inferInstance, Sum.elim c d, Sum.elim u w, by simp [hc, hd],
+    fun g ↦ by simp [h, h']⟩
+
+omit [ContinuousAdd 𝕜] [Monoid G] in
+private theorem IsFiniteSum.map₂ {X : Type*} [AddCommGroup X] [Module 𝕜 X] {F : G → V} {F' : G → W}
+    (hF : IsFiniteSum 𝕜 F) (hF' : IsFiniteSum 𝕜 F') (b : V →ₗ[𝕜] W →ₗ[𝕜] X) :
+    IsFiniteSum 𝕜 fun g ↦ b (F g) (F' g) := by
+  obtain ⟨ι, _, c, u, hc, h⟩ := hF
+  obtain ⟨κ, _, d, w, hd, h'⟩ := hF'
+  refine ⟨ι × κ, inferInstance, fun i g ↦ c i.1 g * d i.2 g, fun i ↦ b (u i.1) (w i.2),
+    fun i ↦ (hc _).mul (hd _), fun g ↦ ?_⟩
+  beta_reduce
+  rw [h, h', LinearMap.map_sum₂, Fintype.sum_prod_type]
+  simp only [map_sum, map_smul, LinearMap.smul_apply, smul_smul, mul_comm]
+
 namespace IsContinuousGFinite
 
 /-- The tensor product of continuous locally finite representations is continuous and locally
@@ -68,18 +94,11 @@ theorem tprod (hρ : ρ.IsContinuousGFinite) (hσ : σ.IsContinuousGFinite) :
     (ρ.tprod σ).IsContinuousGFinite := by
   refine isContinuousGFinite_iff_exists_sum.2 fun z ↦ ?_
   induction z with
-  | add x y hx hy =>
-    obtain ⟨ι, _, c, u, hc, h⟩ := hx
-    obtain ⟨κ, _, d, w, hd, h'⟩ := hy
-    exact ⟨ι ⊕ κ, inferInstance, Sum.elim c d, Sum.elim u w, by simp [hc, hd], fun g ↦ by
-      rw [map_add, h, h']; simp⟩
+  | add x y hx hy => simpa only [map_add] using IsFiniteSum.add hx hy
   | tmul v w =>
-    obtain ⟨ι, _, c, u, hc, h⟩ := isContinuousGFinite_iff_exists_sum.1 hρ v
-    obtain ⟨κ, _, d, w, hd, h'⟩ := isContinuousGFinite_iff_exists_sum.1 hσ w
-    refine ⟨ι × κ, inferInstance, fun i g ↦ c i.1 g * d i.2 g, fun i ↦ u i.1 ⊗ₜ w i.2,
-      fun i ↦ (hc _).mul (hd _), fun g ↦ ?_⟩
-    rw [tprod_apply, TensorProduct.map_tmul, h, h', TensorProduct.sum_tmul, Fintype.sum_prod_type]
-    simp only [TensorProduct.tmul_sum, TensorProduct.smul_tmul_smul]
+    simpa only [tprod_apply, TensorProduct.map_tmul, TensorProduct.mk_apply] using
+      IsFiniteSum.map₂ (isContinuousGFinite_iff_exists_sum.1 hρ v)
+        (isContinuousGFinite_iff_exists_sum.1 hσ w) (TensorProduct.mk 𝕜 V W)
 
 /-- The representation on the symmetric algebra induced by a continuous locally finite
 representation is continuous and locally finite. -/
@@ -93,18 +112,9 @@ theorem symmetricAlgebra (hρ : ρ.IsContinuousGFinite) :
     obtain ⟨ι, _, c, u, hc, h⟩ := isContinuousGFinite_iff_exists_sum.1 hρ v
     exact ⟨ι, inferInstance, c, fun i ↦ SymmetricAlgebra.ι 𝕜 V (u i), hc, fun g ↦ by simp [h]⟩
   | mul x y hx hy =>
-    obtain ⟨ι, _, c, u, hc, h⟩ := hx
-    obtain ⟨κ, _, d, w, hd, h'⟩ := hy
-    refine ⟨ι × κ, inferInstance, fun i g ↦ c i.1 g * d i.2 g, fun i ↦ u i.1 * w i.2,
-      fun i ↦ (hc _).mul (hd _), fun g ↦ ?_⟩
-    rw [symmetricAlgebra_apply, map_mul, ← symmetricAlgebra_apply, ← symmetricAlgebra_apply, h, h',
-      Finset.sum_mul_sum, Fintype.sum_prod_type]
-    simp only [smul_mul_smul_comm]
-  | add x y hx hy =>
-    obtain ⟨ι, _, c, u, hc, h⟩ := hx
-    obtain ⟨κ, _, d, w, hd, h'⟩ := hy
-    exact ⟨ι ⊕ κ, inferInstance, Sum.elim c d, Sum.elim u w, by simp [hc, hd], fun g ↦ by
-      rw [map_add, h, h']; simp⟩
+    simpa only [symmetricAlgebra_apply, map_mul, LinearMap.mul_apply'] using
+      IsFiniteSum.map₂ hx hy (LinearMap.mul 𝕜 (SymmetricAlgebra 𝕜 V))
+  | add x y hx hy => simpa only [map_add] using IsFiniteSum.add hx hy
 
 end IsContinuousGFinite
 

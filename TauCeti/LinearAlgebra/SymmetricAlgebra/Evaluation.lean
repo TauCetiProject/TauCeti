@@ -79,8 +79,8 @@ time.
 * `TauCeti.SymmetricAlgebra.eq_of_forall_lift_apply_eq`: two elements of `S(M)` on which every
   evaluation `SymmetricAlgebra.lift f` agrees are equal, and
   `TauCeti.SymmetricAlgebra.matrix_eq_of_forall_map_lift_eq` is the same for matrices over `S(M)`.
-* `SymmetricAlgebra.map_algebraMap_map_lift`: evaluating a constant matrix over `S(M)` gives the
-  matrix back.
+* `SymmetricAlgebra.matrix_map_algebraMap_map_lift`: evaluating a constant matrix over `S(M)` gives
+  the matrix back.
 * `TauCeti.SymmetricAlgebra.eq_of_forall_lift_eval_eq`: over an infinite field, a polynomial
   function on `M`, that is an element of `S(M*)`, is determined by its values at the points of `M`.
 * `TauCeti.SymmetricAlgebra.exists_eq_lift_eval`: for a finite-dimensional vector space `M`, every
@@ -155,8 +155,7 @@ variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
 
 /-- Evaluating a constant matrix over the symmetric algebra at a linear form, entry by entry, gives
 the matrix back. -/
-@[simp]
-theorem map_algebraMap_map_lift {m n : Type*} (f : Module.Dual R M) (P : Matrix m n R) :
+theorem matrix_map_algebraMap_map_lift {m n : Type*} (f : Module.Dual R M) (P : Matrix m n R) :
     (P.map (algebraMap R (SymmetricAlgebra R M))).map (SymmetricAlgebra.lift f) = P :=
   Matrix.ext fun _ _ ↦ by simp
 

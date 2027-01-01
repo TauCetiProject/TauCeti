@@ -45,7 +45,7 @@ theorem scalarTensorBialgEquiv_one_tmul_mem_adjointInvariants {p : SymmetricAlge
       (1 ⊗ₜ ⟨p, (mem_adjointInvariants.1 hp).1⟩)
   · induction x with
     | tmul a y =>
-      rw [lieModuleDerivation_scalarTensorBialgEquiv_one_tmul,
+      rw [lieModuleDerivation_scalarTensorBialgEquiv_tmul,
         mem_lieInvariants.1 (mem_adjointInvariants.1 hp).2, TensorProduct.tmul_zero, map_zero]
     | add x y hx hy => rw [map_add, add_apply, hx, hy, add_zero]
 
@@ -56,13 +56,6 @@ action of `K` on `A ⊗ 𝔤`. -/
 theorem IsPolarRestriction.baseChange [Module.Free k A] (h : IsPolarRestriction Ad r π) :
     IsPolarRestriction (Ad.baseChange A) (r.baseChange A) (π.baseChange A) := by
   let c := Module.Free.chooseBasis k A
-  -- Every element of `S(A ⊗ 𝔤)` is a combination of a basis of `A` with coefficients in `S(𝔤)`.
-  have hc (p : SymmetricAlgebra A (A ⊗[k] 𝔤)) : ∃ q : _ →₀ SymmetricAlgebra k 𝔤,
-      p = SymmetricAlgebra.scalarTensorBialgEquiv (k := k) (K := A)
-        (q.sum fun i x ↦ c i ⊗ₜ[k] x) := by
-    obtain ⟨z, rfl⟩ := (SymmetricAlgebra.scalarTensorBialgEquiv (k := k) (K := A)).surjective p
-    obtain ⟨q, rfl⟩ := TensorProduct.eq_repr_basis_left c z
-    exact ⟨q, rfl⟩
   refine ⟨⟨fun x ↦ ?_⟩, fun p hp ↦ ?_⟩
   · induction x using SymmetricAlgebra.induction with
     | algebraMap a => exact (isIntegral_algebraMap (R := A)).tower_top
@@ -78,7 +71,8 @@ theorem IsPolarRestriction.baseChange [Module.Free k A] (h : IsPolarRestriction 
             (M := Q)).toAlgEquiv.toAlgHom.toRingHom.comp
             (Algebra.TensorProduct.includeRight : _ →ₐ[k] A ⊗[k] SymmetricAlgebra k Q).toRingHom
         have hψ (x) :
-          ψ x = SymmetricAlgebra.scalarTensorBialgEquiv (k := k) (K := A) (1 ⊗ₜ x) := rfl
+            ψ x = SymmetricAlgebra.scalarTensorBialgEquiv (k := k) (K := A) (1 ⊗ₜ x) := by
+          simp [ψ]
         have hJ (x : (adjointInvariants Ad).map (SymmetricAlgebra.map k r)) :
             ψ x ∈ (adjointInvariants (Ad.baseChange A)).map
               (SymmetricAlgebra.map A (r.baseChange A)) := by
@@ -86,12 +80,16 @@ theorem IsPolarRestriction.baseChange [Module.Free k A] (h : IsPolarRestriction 
           exact ⟨_, scalarTensorBialgEquiv_one_tmul_mem_adjointInvariants A hp,
             LinearMap.map_baseChange_scalarTensorBialgEquiv_tmul r 1 p⟩
         have h1 := (h.isIntegral.isIntegral (SymmetricAlgebra.ι k Q q)).map_of_comp_eq
-          ((ψ.comp (algebraMap _ _)).codRestrict _ hJ) ψ rfl
+          ((ψ.comp (algebraMap _ _)).codRestrict _ hJ) ψ
+          (RingHom.ext fun _ ↦ rfl) -- Both sides are `ψ` on the image of the invariants.
         have ha : a ⊗ₜ[k] q = a • (1 : A) ⊗ₜ[k] q := by simp [TensorProduct.smul_tmul']
         rw [hψ, SymmetricAlgebra.scalarTensorBialgEquiv_tmul_ι] at h1
         rw [ha, map_smul]
         exact h1.smul a
-  · obtain ⟨q, rfl⟩ := hc p
+  · -- Every element of `S(A ⊗ 𝔤)` is a combination of a basis of `A` with coefficients in `S(𝔤)`.
+    obtain ⟨z, rfl⟩ :=
+      EquivLike.surjective (SymmetricAlgebra.scalarTensorBialgEquiv (k := k) (K := A)) p
+    obtain ⟨q, rfl⟩ := TensorProduct.eq_repr_basis_left c z
     have hq (i) : SymmetricAlgebra.map k π (q i) = 0 := by
       refine h.map_eq_zero _ fun g ↦ ?_
       have hg := hp g

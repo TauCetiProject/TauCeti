@@ -60,22 +60,24 @@ theorem IntertwiningMap.exists_sub_apply_mem {X : Type*} [AddCommGroup X] [Modul
     {τ : Representation k G X} [ρ.IsSemisimpleRepresentation] (f : ρ.IntertwiningMap σ)
     (N : Subrepresentation σ) (g : τ.IntertwiningMap σ) (h : ∀ x, g x ∈ f.range ⊔ N) :
     ∃ F : τ.IntertwiningMap ρ, ∀ x, g x - f (F x) ∈ N := by
+  have hN (v w : W) : N.mkQ v = N.mkQ w ↔ v - w ∈ N := by
+    rw [Subrepresentation.coe_mkQ, Submodule.mkQ_apply, Submodule.mkQ_apply, Submodule.Quotient.eq,
+      Subrepresentation.mem_toSubmodule]
+  -- The composite `f'` of `f` with the quotient map has a section `s` over its range.
   let f' := N.mkQ.comp f
-  let g' := (N.mkQ.comp g).codRestrict f'.range fun x ↦ by
-    obtain ⟨_, ⟨v, rfl⟩, n, hn, hx⟩ := Submodule.mem_sup.1 (h x)
-    refine ⟨v, ?_⟩
-    rw [toLinearMap_apply, comp_apply, comp_apply, Subrepresentation.coe_mkQ, Submodule.mkQ_apply,
-      Submodule.mkQ_apply, Submodule.Quotient.eq, ← hx]
-    simpa using hn
   obtain ⟨s, hs⟩ := (f'.codRestrict f'.range fun v ↦ ⟨v, rfl⟩).exists_comp_eq_id_of_surjective
     fun ⟨_, v, hv⟩ ↦ ⟨v, Subtype.ext ((f'.codRestrict_apply_coe _ _ v).trans hv)⟩
-  refine ⟨s.comp g', fun x ↦ ?_⟩
-  have key : N.mkQ (g x) = N.mkQ (f (s.comp g' x)) :=
-    ((N.mkQ.comp g).codRestrict_apply_coe _ _ x).symm.trans <|
-      (congrArg Subtype.val (DFunLike.congr_fun hs (g' x))).symm.trans <|
-        f'.codRestrict_apply_coe _ _ _
-  rwa [Subrepresentation.coe_mkQ, Submodule.mkQ_apply, Submodule.mkQ_apply,
-    Submodule.Quotient.eq] at key
+  have hf' (v) : f' v = N.mkQ (f v) := comp_apply ..
+  have hs' (y) : f' (s y) = y := by
+    have h := congrArg Subtype.val (DFunLike.congr_fun hs y)
+    rw [comp_apply, id_apply] at h
+    exact (f'.codRestrict_apply_coe _ _ _).symm.trans h
+  let g' := (N.mkQ.comp g).codRestrict f'.range fun x ↦ by
+    obtain ⟨_, ⟨v, rfl⟩, n, hn, hx⟩ := Submodule.mem_sup.1 (h x)
+    exact ⟨v, ((hN _ _).2 (by simpa [← hx] using hn)).symm⟩
+  have hg' (x) : (g' x : W ⧸ N.toSubmodule) = N.mkQ (g x) := 
+    ((N.mkQ.comp g).codRestrict_apply_coe _ _ x).trans (comp_apply ..)
+  exact ⟨s.comp g', fun x ↦ (hN _ _).1 <| by rw [← hg', comp_apply, ← hf', hs']⟩
 
 namespace HasFiniteMultiplicities
 

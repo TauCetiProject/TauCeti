@@ -73,6 +73,8 @@ theorem finiteDimensional_intertwiningMap_of_forall_bijective {s : Set (Module.E
   have hA (a : A) (g : G) (v : V) : ρ g (a.val v) = a.val (ρ g v) :=
     LinearMap.congr_fun (Algebra.commute_of_mem_adjoin_of_forall_mem_commute a.property
       fun a ha ↦ hρ a ha g).eq v
+  have hsmul (a : A) (f : W →ₗ[k] V) (w : W) : (a • f) w = a.val (f w) := by
+    rw [LinearMap.smul_apply, Subalgebra.smul_def, Module.End.smul_def]
   let N : Submodule A (W →ₗ[k] V) :=
     Submodule.span A (IntertwiningMap.toLinearMap '' (T : Set (σ.IntertwiningMap ρ)))
   -- The span consists of the intertwining maps.
@@ -81,16 +83,20 @@ theorem finiteDimensional_intertwiningMap_of_forall_bijective {s : Set (Module.E
     | mem f hf => obtain ⟨φ, -, rfl⟩ := hf; exact φ.isIntertwining _ _ g w
     | zero => simp
     | add f f' _ _ hf hf' => simp [hf, hf']
-    | smul a f _ hf => exact (congrArg a.val hf).trans (hA a g _).symm
+    | smul a f _ hf => rw [hsmul, hsmul, hf, hA]
   have : Module.Finite A N := .span_of_finite A (T.finite_toSet.image _)
   have : FiniteDimensional k (N.restrictScalars k) :=
     Module.Finite.of_forall_smul_surjective k A N fun a ha f ↦ by
-      let e := LinearEquiv.ofBijective a.val (hbij a.val a.property (Subtype.coe_ne_coe.2 ha))
-      have he (v : V) : a.val (e.symm v) = v := e.apply_symm_apply v
-      refine ⟨⟨e.symm.toLinearMap ∘ₗ f.val, hT ⟨e.symm.toLinearMap ∘ₗ f.val, fun g ↦
-        LinearMap.ext fun w ↦ e.injective ?_⟩⟩, Subtype.ext <| LinearMap.ext fun w ↦ he (f.val w)⟩
-      exact (he _).trans <| (hN f.val f.property g w).trans <| .symm <|
-        (hA a g _).symm.trans (congrArg (ρ g) (he _))
+      have hbij := hbij a.val a.property (Subtype.coe_ne_coe.2 ha)
+      -- The preimage `f'` of `f` under `a` is `a⁻¹ ∘ f`, which is again an intertwining map.
+      obtain ⟨f', hf'⟩ : ∃ f' : W →ₗ[k] V, ∀ w, a.val (f' w) = f.val w :=
+        ⟨(LinearEquiv.ofBijective a.val hbij).symm.toLinearMap ∘ₗ f.val, fun w ↦
+          (LinearEquiv.ofBijective_apply a.val (hf := hbij) _).symm.trans
+            (LinearEquiv.apply_symm_apply ..)⟩
+      have hfσ (g : G) : f' ∘ₗ σ g = ρ g ∘ₗ f' := LinearMap.ext fun w ↦ hbij.injective <| by
+        rw [LinearMap.comp_apply, LinearMap.comp_apply, hf', ← hA, hf', hN f.val f.property]
+      exact ⟨⟨f', hT ⟨f', hfσ⟩⟩, Subtype.ext <| LinearMap.ext fun w ↦ by
+        rw [Submodule.coe_smul, hsmul, hf']⟩
   exact .of_injective ((IntertwiningMap.toLinearMapl σ ρ).codRestrict (N.restrictScalars k) hT) <|
     (LinearMap.injective_codRestrict_iff ..).2 <| IntertwiningMap.toLinearMap_injective σ ρ
 
