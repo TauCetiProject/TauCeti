@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.ModularCurve.Regular
-public import TauCeti.AlgebraicGeometry.ModularCurve.YFull
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
-import TauCeti.AlgebraicGeometry.Morphisms.Etale.Normal
+import TauCeti.AlgebraicGeometry.ModularCurve.Rigidifier.Existence
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.IntegrallyClosed
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Normal
 
 /-!
@@ -22,21 +22,24 @@ scheme. If `δ` is represented by the object `U = (E_U/M)` of `Ell/B`, then `�
 representing scheme `𝒫_U` over `M` (`ModuliProblem.RelRepData.tensorRepresentableBy`), and this is
 how the condition is stated.
 
-Unlike regularity of a given dimension, normality imposes nothing on an empty scheme, so the
-rigidifiers need not be surjective over `Ell/B`. This matters over a base `B` on which no integer
-`N ≥ 3` is invertible: the naive problem `[Γ(N)]` is then étale but not surjective over `Ell/B`,
-and it is still a test object.
-
 Normality can be tested on any single rigidifier which is étale and surjective over `Ell/B`
-(`ModuliProblem.RelRepData.isNormal_iff_of_representableBy`). Indeed, for two rigidifiers `δ₁` and
-`δ₂`, represented by `U₁` and `U₂`, the scheme `𝕄(𝒫, δ₁, δ₂)` maps to `𝕄(𝒫, δ₁)` and to
-`𝕄(𝒫, δ₂)` by base changes of the forgetful projections `𝕄(δ₁, δ₂) ⟶ 𝕄(δᵢ)`. The first of these
-is étale when `δ₂` is, and normality ascends along it; the second is étale and surjective when `δ₁`
-is, and normality descends along it. In particular a problem which is regular of some dimension in
-the sense of KM 4.12 (`ModuliProblem.RelRepData.IsRegularOfDim`) is normal, as soon as `Ell/B` has
-an étale surjective rigidifier. Where some `N ≥ 3` is invertible on `B`, the naive problem `[Γ(N)]`,
-represented by `Y_full(N)`, is such a rigidifier. As `Y_full(N)` is smooth over `B`, a problem
-which is smooth over `Ell/B`, for instance étale, is normal when `B` is.
+(`ModuliProblem.RelRepData.isNormal_iff_of_representableBy`), and such a rigidifier exists over
+every base
+(`TauCeti.AlgebraicGeometry.ModuliProblem.exists_representableBy_etale_surjective_quasiCompact`).
+Requiring the rigidifiers in the definition to be surjective would therefore give the same notion.
+They are not required to be, as a convenience: a rigidifier étale over `Ell/B` can be used as a test
+object directly, for instance the naive problem `[Γ(N)]` with `N ≥ 3`, which is surjective over
+`Ell/B` only where `N` is invertible on `B`. Unlike regularity of a given dimension, normality
+imposes nothing on an empty scheme, so this does not change the notion either.
+
+For two rigidifiers `δ₁` and `δ₂`, represented by `U₁` and `U₂`, the scheme `𝕄(𝒫, δ₁, δ₂)` maps to
+`𝕄(𝒫, δ₁)` and to `𝕄(𝒫, δ₂)` by base changes of the forgetful projections `𝕄(δ₁, δ₂) ⟶ 𝕄(δᵢ)`
+(`ModuliProblem.exists_span_of_representableBy`). The first of these is smooth when `δ₂` is, and
+normality ascends along it; the second is flat and surjective when `δ₁` is, and normality descends
+along it. Since an étale surjective rigidifier always exists, a problem which is regular of some
+dimension in the sense of KM 4.12 (`ModuliProblem.RelRepData.IsRegularOfDim`) is normal. The
+rigidifier can moreover be chosen to be represented over a smooth `B`-scheme, so a problem which is
+smooth over `Ell/B`, for instance étale, is normal when `B` is.
 
 ## Main definitions
 
@@ -52,11 +55,14 @@ which is smooth over `Ell/B`, for instance étale, is normal when `B` is.
   representing schemes descends.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.isNormal_iff_of_representableBy`:
   normality is detected by any single étale surjective rigidifier.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.isNormal_congr` and
+  `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.isNormal_iff_of_iso`: normality does not
+  depend on the choice of representing schemes, and is invariant under isomorphism of problems.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.isNormal_of_isRegularOfDim`: a problem which
-  is regular of dimension `d` is normal, if there is an étale surjective rigidifier.
-* `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.isNormal_of_smooth`: over a normal base on
-  which some `N ≥ 3` is invertible, a problem which is smooth over `Ell/B` is normal. This applies,
-  for instance, to the naive problems `[Γ(N)]` and `[Γ₁(N)]`, which are étale over `Ell/B` there.
+  is regular of dimension `d` is normal.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.isNormal_of_smooth`: over a normal base, a
+  problem which is smooth over `Ell/B` is normal. This applies, for instance, to the naive problems
+  `[Γ(N)]` and `[Γ₁(N)]` where they are étale over `Ell/B`.
 
 ## References
 
@@ -95,28 +101,24 @@ theorem isNormalScheme_rep_of_hom_of_surjective {U V : EllObj B} (a : V ⟶ U) [
   .of_flat_of_surjective (D.repBaseChange a)
 
 /-- **Independence of the rigidifier.** Let `δ₁` and `δ₂` be moduli problems which are represented
-by objects `U₁` and `U₂` of `Ell/B` and are relatively representable and étale over `Ell/B`, and
-suppose that `δ₁` is also surjective over `Ell/B`. If the representing scheme `𝒫_{U₁} = 𝕄(𝒫, δ₁)`
-is normal, then so is `𝒫_{U₂} = 𝕄(𝒫, δ₂)`. -/
+by objects `U₁` and `U₂` of `Ell/B` and are relatively representable over `Ell/B`. Suppose that
+`δ₁` is flat and surjective over `Ell/B`, and that `δ₂` is smooth over `Ell/B`, for instance étale.
+If the representing scheme `𝒫_{U₁} = 𝕄(𝒫, δ₁)` is normal, then so is `𝒫_{U₂} = 𝕄(𝒫, δ₂)`. -/
 theorem isNormalScheme_rep_of_representableBy {Q₁ Q₂ : ModuliProblem B} {U₁ U₂ : EllObj B}
     (R₁ : Q₁.RepresentableBy U₁) (R₂ : Q₂.RepresentableBy U₂) (D₁ : Q₁.RelRepData)
-    (D₂ : Q₂.RelRepData) (he₁ : D₁.HasProperty @Etale) (hs₁ : D₁.HasProperty @Surjective)
-    (he₂ : D₂.HasProperty @Etale) [IsNormalScheme (D.rep U₁).left] :
+    (D₂ : Q₂.RelRepData) (hf₁ : D₁.HasProperty @Flat) (hs₁ : D₁.HasProperty @Surjective)
+    (hs₂ : D₂.HasProperty @Smooth) [IsNormalScheme (D.rep U₁).left] :
     IsNormalScheme (D.rep U₂).left := by
-  -- `V = U₁` base changed to `δ₂_{U₁}` represents `(δ₂, δ₁)`, and projects to `U₁` and to `U₂`
-  let S := D₂.tensorRepresentableBy R₁
-  let a₁ := U₁.baseChangeFunctorHom (D₂.rep U₁)
-  let a₂ := R₂.homEquiv.symm (S.homEquiv (𝟙 _)).1
-  have : Etale a₁.base := by
-    rw [EllObj.baseChangeFunctorHom_base]
-    exact D₂.hasProperty_iff.mp he₂ U₁
-  have ha₂ : R₂.homEquiv a₂ = (S.homEquiv (𝟙 _)).1 := R₂.homEquiv.apply_symm_apply _
-  -- Fixing the universe lets instance search find isomorphism invariance.
-  have : MorphismProperty.RespectsIso @Etale.{u} :=
+  -- the object representing `(δ₂, δ₁)` projects to `U₁` and to `U₂`
+  obtain ⟨V, a₁, a₂, h⟩ := exists_span_of_representableBy R₁ R₂ D₁ D₂
+  -- Instance search does not find isomorphism invariance of smooth and flat morphisms by itself.
+  have : MorphismProperty.RespectsIso @Smooth.{u} :=
     MorphismProperty.IsStableUnderBaseChange.respectsIso
-  have : Etale a₂.base := D₁.mem_base_of_forget_snd R₂ S a₂ ha₂ (D₁.hasProperty_iff.mp he₁ U₂)
-  have : Surjective a₂.base :=
-    D₁.mem_base_of_forget_snd R₂ S a₂ ha₂ (D₁.hasProperty_iff.mp hs₁ U₂)
+  have : MorphismProperty.RespectsIso @Flat.{u} :=
+    MorphismProperty.IsStableUnderBaseChange.respectsIso
+  have : Smooth a₁.base := (h @Smooth).1 hs₂
+  have : Flat a₂.base := (h @Flat).2 hf₁
+  have : Surjective a₂.base := (h @Surjective).2 hs₁
   have := D.isNormalScheme_rep_of_hom a₁
   exact D.isNormalScheme_rep_of_hom_of_surjective a₂
 
@@ -124,7 +126,7 @@ theorem isNormalScheme_rep_of_representableBy {Q₁ Q₂ : ModuliProblem B} {U�
 7.1.3 and 8.1.2) when, for every moduli problem `δ` represented by an object `U` of `Ell/B` and
 relatively representable and étale over `Ell/B`, the scheme `𝕄(𝒫, δ) = 𝒫_U` is a normal scheme.
 By `isNormal_iff_of_representableBy` it suffices to test a single such `δ` which is also surjective
-over `Ell/B`. -/
+over `Ell/B`, and such a `δ` exists over every base. -/
 def IsNormal : Prop :=
   ∀ ⦃Q : ModuliProblem B⦄ ⦃U : EllObj B⦄ (_ : Q.RepresentableBy U) (DQ : Q.RelRepData),
     DQ.HasProperty @Etale → IsNormalScheme (D.rep U).left
@@ -146,29 +148,41 @@ theorem isNormal_iff_of_representableBy {Q : ModuliProblem B} {U : EllObj B}
     (hs : DQ.HasProperty @Surjective) :
     D.IsNormal ↔ IsNormalScheme (D.rep U).left :=
   ⟨fun h ↦ h R DQ he, fun _ _ _ R' DQ' he' ↦
-    D.isNormalScheme_rep_of_representableBy R R' DQ DQ' he hs he'⟩
+    D.isNormalScheme_rep_of_representableBy R R' DQ DQ'
+      (he.mono fun _ _ f (_ : Etale f) ↦ (inferInstance : Flat f)) hs
+      (he'.mono fun _ _ f (_ : Etale f) ↦ (inferInstance : Smooth f))⟩
 
-/-- **A regular problem is normal.** If `𝒫` is regular of dimension `d` (KM 4.12) and `Ell/B` has
-a rigidifier `δ`, represented by `U` and relatively representable, étale and surjective over
-`Ell/B`, then `𝒫` is normal. -/
-theorem isNormal_of_isRegularOfDim {d : ℕ} (h : D.IsRegularOfDim d) {Q : ModuliProblem B}
-    {U : EllObj B} (R : Q.RepresentableBy U) (DQ : Q.RelRepData) (he : DQ.HasProperty @Etale)
-    (hs : DQ.HasProperty @Surjective) : D.IsNormal :=
+/-- `IsNormal` does not depend on the choice of representing schemes. -/
+theorem isNormal_congr (D' : P.RelRepData) : D.IsNormal ↔ D'.IsNormal := by
+  suffices ∀ D D' : P.RelRepData, D.IsNormal → D'.IsNormal from ⟨this D D', this D' D⟩
+  intro D D' h Q U R DQ he
+  have := h R DQ he
+  exact .of_isOpenImmersion (Y := (D.rep U).left)
+    ((Over.forget _).mapIso ((D'.representableBy U).uniqueUpToIso (D.representableBy U))).hom
+
+/-- Isomorphic moduli problems are simultaneously normal or not. -/
+theorem isNormal_iff_of_iso {Q : ModuliProblem B} (D' : Q.RelRepData) (e : P ≅ Q) :
+    D.IsNormal ↔ D'.IsNormal := by
+  rw [← (D.ofIso e).isNormal_congr D']
+  simp only [isNormal_def, ofIso_rep]
+
+/-- **A regular problem is normal.** If `𝒫` is regular of dimension `d` (KM 4.12), then `𝒫` is
+normal: both are tested on an étale surjective rigidifier, which exists over every base. -/
+theorem isNormal_of_isRegularOfDim {d : ℕ} (h : D.IsRegularOfDim d) : D.IsNormal := by
+  obtain ⟨Q, U, DQ, ⟨R⟩, he, hs, -⟩ := exists_representableBy_etale_surjective_quasiCompact B
   have := ((D.isRegularOfDim_iff_of_representableBy R DQ he hs).mp h).isNormalScheme
-  (D.isNormal_iff_of_representableBy R DQ he hs).mpr this
+  exact (D.isNormal_iff_of_representableBy R DQ he hs).mpr this
 
-/-- **Smooth problems over a normal base are normal.** Let `B` be a normal scheme on which some
-`N ≥ 3` is invertible. If the representing morphisms of `𝒫` are smooth, for instance étale, then
-`𝒫` is normal: `𝕄(𝒫, [Γ(N)])` is smooth over `Y_full(N)`, which is smooth over `B`. -/
-theorem isNormal_of_smooth [IsNormalScheme B] {N : ℕ} (h3 : 3 ≤ N)
-    (hN : ∀ b : B, (N : B.residueField b) ≠ 0) (hs : D.HasProperty @Smooth) : D.IsNormal := by
-  have : NeZero N := ⟨by omega⟩
-  refine (D.isNormal_iff_of_representableBy (gammaNaiveRepresentableBy B h3)
-    (gammaNaiveRelRepData (N := N)) hasProperty_etale_gammaNaiveRelRepData
-    (hasProperty_surjective_gammaNaiveRelRepData hN)).mpr ?_
-  have : Smooth (EllObj.yFull B N h3).structureMap := SmoothOfRelativeDimension.smooth 1 _
-  have : IsNormalScheme (EllObj.yFull B N h3).base := .of_smooth (EllObj.yFull B N h3).structureMap
-  have : Smooth (D.rep (EllObj.yFull B N h3)).hom := D.hasProperty_iff.mp hs _
-  exact .of_smooth (D.rep (EllObj.yFull B N h3)).hom
+/-- **Smooth problems over a normal base are normal.** Let `B` be a normal scheme. If the
+representing morphisms of `𝒫` are smooth, for instance étale, then `𝒫` is normal: for an étale
+surjective rigidifier `δ` represented over a smooth `B`-scheme, `𝕄(𝒫, δ)` is smooth over that
+scheme, which is normal. -/
+theorem isNormal_of_smooth [IsNormalScheme B] (hs : D.HasProperty @Smooth) : D.IsNormal := by
+  obtain ⟨Q, U, DQ, ⟨R⟩, he, hsurj, -, hU⟩ :=
+    exists_representableBy_etale_surjective_quasiCompact B
+  refine (D.isNormal_iff_of_representableBy R DQ he hsurj).mpr ?_
+  have : IsNormalScheme U.base := .of_smooth U.structureMap
+  have : Smooth (D.rep U).hom := D.hasProperty_iff.mp hs U
+  exact .of_smooth (D.rep U).hom
 
 end TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData

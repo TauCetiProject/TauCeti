@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.ModularCurve.CoarseModuli.Glue
 public import TauCeti.AlgebraicGeometry.ModularCurve.Normal
 public import TauCeti.AlgebraicGeometry.ModularCurve.YFull
+import TauCeti.Algebra.Group.MulOpposite
 import TauCeti.AlgebraicGeometry.Pullback.Carrier
 import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.Glued.Normal
 
@@ -35,12 +36,13 @@ over `Ell/B` (`TauCeti.AlgebraicGeometry.ModuliProblem.gammaNaiveRepresentableBy
 This problem is étale over `Ell/B`, though not surjective unless `N` is invertible on `B`, so the
 normality of `𝒫` over `Ell/B` applies to it directly, without restricting `𝒫` to `B[1/N]`.
 
+The two intermediate steps, over one rigidifier with a transitive action and over a base on which
+some `N ≥ 3` is invertible, are private: their conclusions follow from KM 8.1.2 together with
+`TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.isNormal_iff_of_representableBy`, without
+their extra hypotheses.
+
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.CoarseModuliData.isNormalScheme_M_of_actsTransitivelyOnGeometricPoints`
-  : the coarse moduli scheme is normal if `𝕄(𝒫, δ)` is, for a rigidifier `δ` as above.
-* `TauCeti.AlgebraicGeometry.CoarseModuliData.isNormalScheme_M_of_natCast_ne_zero`: where some
-  `N ≥ 3` is invertible on `B`, the coarse moduli scheme is normal if `𝕄(𝒫, [Γ(N)])` is.
 * `TauCeti.AlgebraicGeometry.CoarseModuliData.isNormalScheme_M`: **KM 8.1.2**, the coarse moduli
   scheme of a normal problem is normal.
 
@@ -69,13 +71,14 @@ include hD
 represented by an elliptic curve `U` over an affine `B`-scheme, étale and surjective over `Ell/B`,
 with an action of a finite group `G` transitive on geometric points. If the representing scheme
 `𝕄(𝒫, δ) = 𝒫_U` is normal, then every coarse moduli scheme of `𝒫` is normal. -/
-theorem isNormalScheme_M_of_actsTransitivelyOnGeometricPoints {Q : ModuliProblem B} {G : Type v}
-    [Group G] [Finite G] {ρ : G →* Aut Q} (DQ : Q.RelRepData) (he : DQ.HasProperty @Etale)
-    (hs : DQ.HasProperty @Surjective) (hρ : ActsTransitivelyOnGeometricPoints ρ) {U : EllObj B}
+private theorem isNormalScheme_M_of_actsTransitivelyOnGeometricPoints {Q : ModuliProblem B}
+    {G : Type v} [Group G] [Finite G] {ρ : G →* Aut Q} (DQ : Q.RelRepData)
+    (he : DQ.HasProperty @Etale) (hs : DQ.HasProperty @Surjective)
+    (hρ : ActsTransitivelyOnGeometricPoints ρ) {U : EllObj B}
     (RQ : Q.RepresentableBy U) [IsAffineHom U.structureMap] [IsNormalScheme (D.rep U).left] :
     IsNormalScheme C.M := by
   let R := D.tensorRepresentableBy RQ
-  have := isAffineHom_baseChangeFunctor_obj_rep_structureMap D hD U
+  have := D.isAffineHom_baseChangeFunctor_obj_rep_structureMap hD U
   let C₀ := (isCoarseAtlas_projection R DQ he hs hρ (hasInvariantAffineCover_of_isAffineHom _
     (simultaneousBaseAction_asIso_hom_comp_structureMap R ρ))).coarseModuliData
   -- the base of `U.baseChangeFunctor.obj T` is `T.left`, by definition of `baseChangeFunctor`
@@ -89,14 +92,10 @@ theorem isNormalScheme_M_of_actsTransitivelyOnGeometricPoints {Q : ModuliProblem
 /-- **Normality of the coarse moduli scheme where some `N ≥ 3` is invertible.** If `N ≥ 3` is
 invertible on `B` and the representing scheme `𝕄(𝒫, [Γ(N)])` of `𝒫` over `Y_full(N)` is normal,
 then every coarse moduli scheme of `𝒫` is normal. -/
-theorem isNormalScheme_M_of_natCast_ne_zero {N : ℕ} (h3 : 3 ≤ N)
+private theorem isNormalScheme_M_of_natCast_ne_zero {N : ℕ} (h3 : 3 ≤ N)
     (hN : ∀ b : B, (N : B.residueField b) ≠ 0)
     [IsNormalScheme (D.rep (EllObj.yFull B N h3)).left] : IsNormalScheme C.M :=
   have : NeZero N := ⟨by omega⟩
-  have : Finite (GL (Fin 2) (ZMod N))ᵐᵒᵖ :=
-    have : Finite (GL (Fin 2) (ZMod N)) :=
-      inferInstanceAs (Finite (Matrix (Fin 2) (Fin 2) (ZMod N))ˣ)
-    .of_equiv _ MulOpposite.opEquiv
   C.isNormalScheme_M_of_actsTransitivelyOnGeometricPoints D hD (gammaNaiveRelRepData (N := N))
     hasProperty_etale_gammaNaiveRelRepData (hasProperty_surjective_gammaNaiveRelRepData hN)
     actsTransitivelyOnGeometricPoints_gammaNaiveAction (gammaNaiveRepresentableBy B h3)

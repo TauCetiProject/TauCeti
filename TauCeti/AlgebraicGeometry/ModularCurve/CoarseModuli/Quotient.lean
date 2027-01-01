@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.ModularCurve.CoarseModuli.Atlas
 public import TauCeti.AlgebraicGeometry.ModularCurve.Rigidifier.TransitiveAction
 public import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.Glued.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.CoefficientInvertibility
+import TauCeti.Algebra.Group.MulOpposite
 import TauCeti.AlgebraicGeometry.ModularCurve.YFull
 import TauCeti.AlgebraicGeometry.Morphisms.Integral.FieldPoints
 import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.Glued.BaseChange
@@ -34,9 +35,6 @@ has the coarse moduli scheme `𝕄(𝒫, [Γ(N)]^naive)/GL₂(ℤ/N)`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.isUniversalOver_projection`: this projection is universal
   over every flat scheme over the quotient, and over every one on which the order of `G` is
   invertible.
-* `TauCeti.AlgebraicGeometry.ModuliProblem.isAffineHom_baseChangeFunctor_obj_rep_structureMap`: if
-  `𝒫` is affine over `Ell/B` and `𝒬` is represented over an affine `B`-scheme, then `𝕄(𝒫, 𝒬)` is
-  affine over `B`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.exists_isCoarseAtlas_of_natCast_ne_zero`: a coarse atlas
   with these properties exists if some `N ≥ 3` is invertible on `B`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.exists_coarseModuliData_of_natCast_ne_zero`: the coarse
@@ -121,18 +119,6 @@ theorem isCoarseAtlas_projection (D : Q.RelRepData) (he : D.HasProperty @Etale)
     · rw [EllObj.id_base, Category.comp_id]
     · rw [← simultaneousBaseAction_asIso_hom, hg]
 
-/-- Let `𝒫` be affine over `Ell/B`, and let `U` be an elliptic curve over an affine `B`-scheme.
-Then the representing scheme `𝒫_U`, regarded as the base of an elliptic curve, is affine over `B`.
-If `U` represents `𝒬`, this is the simultaneous moduli scheme `𝕄(𝒫, 𝒬)`. -/
-theorem isAffineHom_baseChangeFunctor_obj_rep_structureMap (D : P.RelRepData)
-    (hD : D.HasProperty @IsAffineHom) (U : EllObj B) [IsAffineHom U.structureMap] :
-    IsAffineHom (U.baseChangeFunctor.obj (D.rep U)).structureMap := by
-  rw [EllObj.baseChangeFunctor_obj_structureMap]
-  let f : (D.rep U).left ⟶ U.base := (D.rep U).hom
-  have : IsAffineHom f := D.hasProperty_iff.mp hD U
-  -- the base of `U.baseChangeFunctor.obj T` is `T.left`, by definition of `baseChangeFunctor`
-  exact inferInstanceAs (IsAffineHom (f ≫ U.structureMap))
-
 /-- A relatively representable moduli problem `𝒫` which is affine over `Ell/B` has a coarse atlas
 `q : V.base ⟶ M`, with `M` affine over `B`, if there is a rigidifier `𝒬`: a problem represented by
 an elliptic curve over an affine `B`-scheme, étale and surjective over `Ell/B`, with an action of a
@@ -147,7 +133,7 @@ theorem exists_isCoarseAtlas_of_actsTransitivelyOnGeometricPoints (D : P.RelRepD
         Flat i ∨ Scheme.IsInvertibleOn (Nat.card G) O → IsUniversalOver s q i := by
   let R := D.tensorRepresentableBy RQ
   have hB := simultaneousBaseAction_asIso_hom_comp_structureMap R ρ
-  have := isAffineHom_baseChangeFunctor_obj_rep_structureMap D hD U
+  have := D.isAffineHom_baseChangeFunctor_obj_rep_structureMap hD U
   have hσ := hasInvariantAffineCover_of_isAffineHom _ hB
   exact ⟨_, _, _, _, _, isCoarseAtlas_projection R DQ he hs hρ hσ, isAffineHom_desc _ hB,
     isUniversalOver_projection R hσ⟩
@@ -164,10 +150,6 @@ theorem exists_isCoarseAtlas_of_natCast_ne_zero {N : ℕ} (h3 : 3 ≤ N)
         Flat i ∨ Scheme.IsInvertibleOn (Nat.card (GL (Fin 2) (ZMod N))) O →
           IsUniversalOver s q i := by
   have : NeZero N := ⟨by omega⟩
-  have : Finite (GL (Fin 2) (ZMod N))ᵐᵒᵖ :=
-    have : Finite (GL (Fin 2) (ZMod N)) :=
-      inferInstanceAs (Finite (Matrix (Fin 2) (Fin 2) (ZMod N))ˣ)
-    .of_equiv _ MulOpposite.opEquiv
   rw [Nat.card_congr (MulOpposite.opEquiv (α := GL (Fin 2) (ZMod N)))]
   exact exists_isCoarseAtlas_of_actsTransitivelyOnGeometricPoints D hD
     (gammaNaiveRelRepData (B := B) (N := N)) hasProperty_etale_gammaNaiveRelRepData

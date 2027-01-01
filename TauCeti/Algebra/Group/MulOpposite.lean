@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Equiv.Opposite
+public import Mathlib.Basic.Finite.Defs
 
 /-!
-# Unopposing a commutative multiplication, and maps reversing products
+# Unopposing a commutative multiplication, finiteness of opposites, and maps reversing products
 
 Mathlib's `MulOpposite.opMulEquiv` identifies a commutative monoid with its opposite when
 the commutativity is available as a `CommMonoid` instance. This file provides the
@@ -17,11 +18,19 @@ rather than an instance, the unopposite map is a multiplicative isomorphism. Thi
 opposite disappear in comparisons such as `TauCeti.Deck.IsRegular.fundamentalGroupDeckEquiv`,
 where the deck group is commutative by a proof, not by an instance.
 
+The opposite `αᵐᵒᵖ` of a finite type is finite (`MulOpposite.finite`), so that finite groups
+acting on the right, as `Gᵐᵒᵖ`, are recognised as finite by instance search.
+
 A map `σ` between groups that reverses products, `σ (x * y) = σ y * σ x`, is a homomorphism to the
 opposite group, so it commutes with inversion (`TauCeti.map_inv_of_map_mul_rev`).
 -/
 
 public section
+
+/-- The opposite of a finite type is finite. -/
+@[to_additive /-- The additive opposite of a finite type is finite. -/]
+instance MulOpposite.finite {α : Type*} [Finite α] : Finite αᵐᵒᵖ :=
+  .of_equiv _ MulOpposite.opEquiv
 
 namespace TauCeti
 
