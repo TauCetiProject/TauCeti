@@ -149,11 +149,9 @@ noncomputable def toCrossingAlgebra : U𝔥 →ₐ[R] CrossingAlgebra R J :=
 
 private theorem toCrossingAlgebra_ι_of (i : J) (A : heisenberg R) :
     toCrossingAlgebra R J (ι (DirectSum.of (fun _ : J ↦ heisenberg R) i A)) = summandHom i A := by
-  rw [toCrossingAlgebra, _root_.UniversalEnvelopingAlgebra.lift_ι_apply]
-  -- Mathlib has no lemma evaluating `DirectSum.toLieAlgebra` at `DirectSum.of`. By definition its
-  -- underlying function is `DirectSum.toModule`, and `DirectSum.of` is the function of
-  -- `DirectSum.lof`, so this is `DirectSum.toModule_lof`.
-  exact DirectSum.toModule_lof (M := fun _ : J ↦ heisenberg R) R i A
+  rw [toCrossingAlgebra, _root_.UniversalEnvelopingAlgebra.lift_ι_apply,
+    DirectSum.toLieAlgebra_apply, ← DirectSum.lof_eq_of R, DirectSum.toModule_lof,
+    LieHom.coe_toLinearMap]
 
 -- The `simp`-normal forms of the next three lemmas are the primed versions below, since `simp`
 -- unfolds `ι` through Mathlib's `UniversalEnvelopingAlgebra.ι_apply`.
