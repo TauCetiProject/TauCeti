@@ -94,6 +94,22 @@ theorem coe_add_smul_complexPlaneGenerator (a b t : ℝ) :
     (a : ℍ[ℝ]) + b • complexPlaneGenerator t = ⟨a, b, b * t, 0⟩ := by
   ext <;> simp
 
+@[simp] theorem re_complexPlaneEmbedding (t : ℝ) (z : ℂ) :
+    (complexPlaneEmbedding t z).re = z.re := by
+  simp only [complexPlaneEmbedding_apply, coe_add_smul_complexPlaneGenerator]
+
+@[simp] theorem imI_complexPlaneEmbedding (t : ℝ) (z : ℂ) :
+    (complexPlaneEmbedding t z).imI = z.im / Real.sqrt (1 + t ^ 2) := by
+  simp only [complexPlaneEmbedding_apply, coe_add_smul_complexPlaneGenerator]
+
+@[simp] theorem imJ_complexPlaneEmbedding (t : ℝ) (z : ℂ) :
+    (complexPlaneEmbedding t z).imJ = z.im / Real.sqrt (1 + t ^ 2) * t := by
+  simp only [complexPlaneEmbedding_apply, coe_add_smul_complexPlaneGenerator]
+
+@[simp] theorem imK_complexPlaneEmbedding (t : ℝ) (z : ℂ) :
+    (complexPlaneEmbedding t z).imK = 0 := by
+  simp only [complexPlaneEmbedding_apply, coe_add_smul_complexPlaneGenerator]
+
 /-- A quaternion belongs to the plane of slope `t` exactly when its imaginary coordinates are
 proportional to `(1, t, 0)`. -/
 @[simp high]

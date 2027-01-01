@@ -127,7 +127,7 @@ variable {U V : Submodule R D}
 
 /-- A homomorphism acts by right multiplication by its value at the second basis vector,
 read in the second coordinate. -/
-theorem triangularColumn_map_apply
+theorem _root_.LinearMap.triangularColumn_map_apply
     (f : U.triangularColumn →ₗ[lowerTriangularScalarCornerSubalgebra R D] V.triangularColumn)
     (v : U.triangularColumn) (i : Fin 2) :
     (f v).val i = v.val i * (f U.triangularColumnUnit).val 1 := by
@@ -157,7 +157,7 @@ def triangularColumnHomEquiv (U V : Submodule R D) :
   toFun f := ⟨(f U.triangularColumnUnit).val 1, by
     refine mem_rightMultipliers_iff.mpr fun x hx ↦ ?_
     obtain ⟨v, rfl⟩ := (Set.ext_iff.mp U.range_triangularColumn_fst x).mpr hx
-    rw [← triangularColumn_map_apply]
+    rw [← f.triangularColumn_map_apply]
     exact mem_triangularColumn_iff.mp (f v).property⟩
   invFun := triangularColumnMulRight
   left_inv f := by
@@ -166,7 +166,7 @@ def triangularColumnHomEquiv (U V : Submodule R D) :
     apply Subtype.ext
     funext i
     rw [triangularColumnMulRight_apply]
-    exact (triangularColumn_map_apply f v i).symm
+    exact (f.triangularColumn_map_apply v i).symm
   right_inv q := by
     apply Subtype.ext
     simp [triangularColumnMulRight_apply]
@@ -174,7 +174,7 @@ def triangularColumnHomEquiv (U V : Submodule R D) :
   map_smul' _ _ := rfl
 
 @[simp]
-theorem triangularColumnHomEquiv_apply
+theorem _root_.LinearMap.triangularColumnHomEquiv_apply
     (f : U.triangularColumn →ₗ[lowerTriangularScalarCornerSubalgebra R D] V.triangularColumn) :
     (U.triangularColumnHomEquiv V f).val = (f U.triangularColumnUnit).val 1 := (rfl)
 
@@ -224,7 +224,7 @@ def triangularColumnEndEquiv :
     apply unop_injective
     apply Subtype.ext
     simpa [unop_mul, Subalgebra.coe_toSubmoduleEquiv_apply, mul_apply_eq_comp] using
-      triangularColumn_map_apply f (g U.triangularColumnUnit) 1
+      f.triangularColumn_map_apply (g U.triangularColumnUnit) 1
 
 @[simp]
 theorem triangularColumnEndEquiv_apply
@@ -236,7 +236,7 @@ theorem triangularColumnEndEquiv_apply
 theorem triangularColumnEndEquiv_symm_apply (q : U.rightOrderᵐᵒᵖ)
     (v : U.triangularColumn) (i : Fin 2) :
     (U.triangularColumnEndEquiv.symm q v).val i = v.val i * q.unop.val := by
-  rw [triangularColumn_map_apply, ← triangularColumnEndEquiv_apply,
+  rw [LinearMap.triangularColumn_map_apply, ← triangularColumnEndEquiv_apply,
     RingEquiv.apply_symm_apply]
 
 end Submodule
