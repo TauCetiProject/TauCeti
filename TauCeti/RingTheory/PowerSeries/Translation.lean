@@ -322,11 +322,6 @@ end Adic
 
 section Diagonal
 
-/-- The variable is in the radical of the ideal it generates. -/
-theorem X_mem_radical_span_X {R : Type*} [CommSemiring R] :
-    (X : R⟦X⟧) ∈ (Ideal.span {(X : R⟦X⟧)}).radical :=
-  Ideal.le_radical (Ideal.mem_span_singleton_self X)
-
 variable {R : Type*} [CommRing R]
 
 -- `PowerSeries.adicTaylorEquiv` is linear for the algebra structure of the constants in `z`, not
@@ -342,18 +337,21 @@ It is stated as a ring automorphism because `R⟦X⟧⟦X⟧` has two structures
 the constants in `z`, over which the translation is linear (`PowerSeries.diagonalTaylor_C`), and the
 action on coefficients induced from `R → R⟦X⟧`, over which it is not. -/
 noncomputable def diagonalTaylor : R⟦X⟧⟦X⟧ ≃+* R⟦X⟧⟦X⟧ :=
-  (adicTaylorEquiv (Ideal.span {(X : R⟦X⟧)}) X_mem_radical_span_X).toRingEquiv
+  (adicTaylorEquiv (Ideal.span {(X : R⟦X⟧)})
+    (Ideal.le_radical (Ideal.mem_span_singleton_self X))).toRingEquiv
 
 /-- The diagonal Taylor expansion is the adic translation by the variable of the coefficient
 ring. -/
 theorem diagonalTaylor_apply (F : R⟦X⟧⟦X⟧) : diagonalTaylor F =
-    adicTaylorAlgHom (Ideal.span {(X : R⟦X⟧)}) X_mem_radical_span_X F :=
+    adicTaylorAlgHom (Ideal.span {(X : R⟦X⟧)})
+      (Ideal.le_radical (Ideal.mem_span_singleton_self X)) F :=
   adicTaylorEquiv_apply _ _ F
 
 /-- The inverse of the diagonal Taylor expansion is the adic translation by the negative of the
 variable of the coefficient ring. -/
 theorem diagonalTaylor_symm_apply (F : R⟦X⟧⟦X⟧) : diagonalTaylor.symm F =
-    adicTaylorAlgHom (Ideal.span {(X : R⟦X⟧)}) (neg_mem X_mem_radical_span_X) F :=
+    adicTaylorAlgHom (Ideal.span {(X : R⟦X⟧)})
+      (neg_mem (Ideal.le_radical (Ideal.mem_span_singleton_self X))) F :=
   adicTaylorEquiv_symm_apply _ _ F
 
 /-- The diagonal Taylor expansion fixes the functions of `w`. -/
