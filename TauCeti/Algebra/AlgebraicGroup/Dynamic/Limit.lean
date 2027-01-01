@@ -37,6 +37,9 @@ statement for the kernels of linear maps is
 For any function on `P(λ)`, that coefficient is its restriction to `Z(λ)` pulled back along the
 limit (`BialgHom.parabolicLimitToLeviCoordinateMap_quotientMapOfLe_apply`).
 
+A homomorphism `f` into `P(λ)` has a limit `BialgHom.limitBialgHom`, which is a homomorphism into
+`Z(λ)`. For a cocharacter `f` this is again a cocharacter.
+
 ## References
 
 * B. Conrad, O. Gabber, G. Prasad, *Pseudo-reductive Groups*, §2.1.
@@ -401,6 +404,56 @@ theorem coeff_zero_conjugationAlgHom_mem_parabolicDefiningHopfIdeal
   rw [hz, map_zero] at h₀
   exact (CommHopfAlgCat.mkQuotient_eq_zero_iff
     (_root_.CommHopfAlgCat.of R H) (parabolicDefiningHopfIdeal l) _).mp h₀.symm
+
+/-! ### The limit of a homomorphism -/
+
+section LimitBialgHom
+
+variable {K : Type w} [CommRing K] [Bialgebra R K]
+
+/-- **The limit of a homomorphism into a dynamic parabolic subgroup.** Let `f` present a
+homomorphism `K → G` of affine monoids over `R` whose image lies in `P(l)`. The limit
+`lim_{t → 0} l(t) f(y) l(t)⁻¹` of its values is again a homomorphism `K → G`, the composite of
+`K → P(l)`, the limit morphism `P(l) → Z(l)` and the inclusion of `Z(l)`. This is its coordinate
+map. -/
+noncomputable def limitBialgHom (l : H →ₐc[R] LaurentPolynomial R) (f : H →ₐc[R] K)
+    (hf : (parabolicDefiningHopfIdeal l).toIdeal ≤ RingHom.ker f.toAlgHom.toRingHom) :
+    H →ₐc[R] K :=
+  ((Bialgebra.Quotient.liftBialgHom _ f hf).comp
+    (parabolicLimitToLeviCoordinateMap l).hom).comp
+      (Bialgebra.Quotient.mkBialgHom (leviDefiningHopfIdeal l).toIdeal)
+
+/-- The coordinate map of the limit of a homomorphism takes a function to the value of `f` at the
+constant Laurent coefficient of its conjugation family. -/
+@[simp]
+theorem limitBialgHom_apply (l : H →ₐc[R] LaurentPolynomial R) (f : H →ₐc[R] K)
+    (hf : (parabolicDefiningHopfIdeal l).toIdeal ≤ RingHom.ker f.toAlgHom.toRingHom) (h : H) :
+    limitBialgHom l f hf h = f ((conjugationAlgHom l h).coeff 0) := by
+  have := l.parabolicLimitToLeviCoordinateMap_mk h
+  rw [CommHopfAlgCat.hom_mkQuotient, CommHopfAlgCat.hom_mkQuotient] at this
+  rw [limitBialgHom, BialgHom.comp_apply, BialgHom.comp_apply, this]
+  exact Bialgebra.Quotient.liftBialgHom_mk _ f hf _
+
+/-- The limit of a homomorphism into `P(l)` takes values in `Z(l)`. -/
+theorem leviDefiningHopfIdeal_le_ker_limitBialgHom (l : H →ₐc[R] LaurentPolynomial R)
+    (f : H →ₐc[R] K)
+    (hf : (parabolicDefiningHopfIdeal l).toIdeal ≤ RingHom.ker f.toAlgHom.toRingHom) :
+    (leviDefiningHopfIdeal l).toIdeal ≤ RingHom.ker (limitBialgHom l f hf).toAlgHom.toRingHom := by
+  intro x hx
+  rw [BialgHom.mem_ker_toAlgHom_toRingHom, limitBialgHom, BialgHom.comp_apply,
+    Bialgebra.Quotient.mkBialgHom_apply, Ideal.Quotient.eq_zero_iff_mem.mpr hx, map_zero]
+
+/-- A homomorphism into `Z(l)` is its own limit. -/
+theorem limitBialgHom_eq_self {l : H →ₐc[R] LaurentPolynomial R} {f : H →ₐc[R] K}
+    (hf : (leviDefiningHopfIdeal l).toIdeal ≤ RingHom.ker f.toAlgHom.toRingHom) :
+    limitBialgHom l f ((HopfIdeal.toIdeal_le_toIdeal.mpr
+      (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal l)).trans hf) = f := by
+  ext h
+  have h0 := hf (Ideal.Quotient.eq.mp (l.mk_leviDefiningHopfIdeal_coeff_zero_conjugationAlgHom h))
+  rw [BialgHom.mem_ker_toAlgHom_toRingHom, map_sub, sub_eq_zero] at h0
+  rw [limitBialgHom_apply, h0]
+
+end LimitBialgHom
 
 end BialgHom
 

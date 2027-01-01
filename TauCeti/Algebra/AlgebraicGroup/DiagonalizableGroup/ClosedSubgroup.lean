@@ -45,6 +45,8 @@ diagonalizable affine group is diagonalizable.
   functions on a closed subgroup `D(X)` are spanned by its characters.
 * `BialgHom.baseChangeHopfIdeal_kerOfSurjective_monoidAlgebraBaseChange`: over any commutative
   ring, the closed subgroup `D(X)` commutes with base change.
+* `BialgHom.exists_mapDomainBialgHom_comp_eq_of_ker_le`: a homomorphism `D(Y) → G` with image in the
+  closed subgroup `D(X)` comes from a homomorphism `X → Y` of characters.
 * `TauCeti.DiagonalizableGroup.moduleFinite_quotient_iff_finite`: a closed subgroup cut out by the
   kernel of a surjective coordinate map onto `k[X]` is finite exactly when `X` is.
 
@@ -192,5 +194,23 @@ theorem baseChangeHopfIdeal_kerOfSurjective_monoidAlgebraBaseChange {R H X : Typ
   rw [HopfIdeal.mem_kerOfSurjective, monoidAlgebraBaseChange_def, comp_apply,
     BialgEquiv.coe_toBialgHom,
     EmbeddingLike.map_eq_zero_iff (f := MonoidAlgebra.scalarTensorBialgEquiv R S (G := X))]
+
+/-- **Homomorphisms of diagonalizable groups from containment of images.** Let `π : H → R[X]` be a
+surjective coordinate map, presenting a closed diagonalizable subgroup `D(X)` of `G`, and let
+`f : H → R[Y]` present a homomorphism `D(Y) → G`. If every function vanishing on `D(X)` pulls back
+to zero along `D(Y) → G`, then `D(Y) → G` factors through `D(X)`, by the homomorphism `D(Y) → D(X)`
+of some homomorphism `X → Y` of characters. -/
+theorem exists_mapDomainBialgHom_comp_eq_of_ker_le {R H X Y : Type*} [CommRing R] [IsDomain R]
+    [Ring H] [HopfAlgebra R H] [Group X] [Group Y] {π : H →ₐc[R] MonoidAlgebra R X}
+    (hπ : Function.Surjective π) {f : H →ₐc[R] MonoidAlgebra R Y}
+    (h : ∀ x, π x = 0 → f x = 0) :
+    ∃ q : X →* Y, (MonoidAlgebra.mapDomainBialgHom R q).comp π = f := by
+  let g := (Bialgebra.Quotient.liftBialgHom (HopfIdeal.kerOfSurjective π hπ).toIdeal f fun x hx ↦
+    BialgHom.mem_ker_toAlgHom_toRingHom.mpr (h x ((HopfIdeal.mem_kerOfSurjective π hπ).mp hx))).comp
+      (HopfIdeal.kerLiftBialgEquiv π hπ).symm.toBialgHom
+  refine ⟨MonoidAlgebra.mapDomainOfBialgHom g, ?_⟩
+  ext x
+  rw [MonoidAlgebra.mapDomainBialgHom_mapDomainOfBialgHom]
+  simp [g]
 
 end BialgHom

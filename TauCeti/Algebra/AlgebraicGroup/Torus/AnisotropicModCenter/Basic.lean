@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Representability
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Weight
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Ideals
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Centralizer
 
 /-!
 # Homomorphisms which are anisotropic modulo the center
@@ -35,6 +38,8 @@ morphisms.
 * `BialgHom.IsAnisotropicModCenter.isCentralPoint_comp` and
   `BialgHom.isAnisotropicModCenter_iff_forall_slopeProtorus`: the description by homomorphisms from
   the slope protorus.
+* `BialgHom.isAnisotropicModCenter_id_quotient_iff`: for the identity of a closed subgroup `M` of
+  `G`, the condition says that `M` centralizes every cocharacter of `G` with values in `M`.
 
 ## References
 
@@ -90,6 +95,35 @@ theorem IsAnisotropicModCenter.comp_of_injective [CommRing H''] [Bialgebra R H''
       (hφ l).mapDomain_of_injective hf
 
 end Basic
+
+section ClosedSubgroup
+
+open Cocharacter
+
+variable {G : Type*} [CommRing G] [HopfAlgebra R G]
+
+/-- A closed subgroup `M = Spec (G ⧸ I)` of an affine group is anisotropic modulo its center, that
+is, every cocharacter of `M` is central in `M`, exactly when `M` lies in the centralizer in the
+ambient group of every cocharacter with values in `M`. -/
+theorem isAnisotropicModCenter_id_quotient_iff (I : HopfIdeal R G) :
+    (BialgHom.id R (G ⧸ I.toIdeal)).IsAnisotropicModCenter ↔
+      ∀ m : G →ₐc[R] LaurentPolynomial R, I.toIdeal ≤ RingHom.ker m.toAlgHom.toRingHom →
+        leviDefiningHopfIdeal m ≤ I := by
+  have hsurj := Bialgebra.Quotient.mkBialgHom_surjective (R := R) I.toIdeal
+  have key (l : G ⧸ I.toIdeal →ₐc[R] LaurentPolynomial R) :
+      HopfAlgebra.IsCentralPoint (toConv (l.comp (BialgHom.id R _)).toAlgHom) ↔
+        leviDefiningHopfIdeal (l.comp (Bialgebra.Quotient.mkBialgHom I.toIdeal)) ≤ I := by
+    rw [BialgHom.comp_id, ← l.leviDefiningHopfIdeal_eq_bot_iff_isCentralPoint,
+      BialgHom.leviDefiningHopfIdeal_eq_map_of_surjective _ hsurj,
+      HopfIdeal.map_eq_bot_iff_le_ker _ _ hsurj, HopfIdeal.kerOfSurjective_mkBialgHom]
+  rw [isAnisotropicModCenter_iff]
+  refine ⟨fun h m hm ↦ ?_, fun h l ↦ (key l).mpr (h _ fun x hx ↦ ?_)⟩
+  · simpa only [Bialgebra.Quotient.liftBialgHom_comp_mkBialgHom] using
+      (key (Bialgebra.Quotient.liftBialgHom I.toIdeal m hm)).mp (h _)
+  · rw [BialgHom.mem_ker_toAlgHom_toRingHom, BialgHom.comp_apply,
+      Bialgebra.Quotient.mkBialgHom_apply, Ideal.Quotient.eq_zero_iff_mem.mpr hx, map_zero]
+
+end ClosedSubgroup
 
 section SlopeProtorus
 
