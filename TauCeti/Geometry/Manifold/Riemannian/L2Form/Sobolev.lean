@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.L2Form.Regularity
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BesselPotential
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPotential.Smooth
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPotential.Smooth.Basic
 
 import TauCeti.Analysis.Sobolev.BesselPotential.Duality
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.L2.SmoothSection

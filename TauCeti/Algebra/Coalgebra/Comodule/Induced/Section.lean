@@ -22,6 +22,8 @@ coaction of `D` and with the counits.
 
 * `TauCeti.Comodule.inducedSection`: the section `M → Ind_f M` of evaluation that `j` defines.
 * `TauCeti.Comodule.inducedMap_inducedSection`: the section is natural in `M`.
+* `TauCeti.Comodule.lTensor_coact_mem_induced`: a `j` that is only left colinear still gives a
+  linear map `M → Ind_f M`.
 
 ## References
 
@@ -50,7 +52,9 @@ variable (hl : (f : C →ₗ[R] D).rTensor C ∘ₗ Coalgebra.comul ∘ₗ j =
   (hc : Coalgebra.counit ∘ₗ j = Coalgebra.counit (R := R) (A := D))
 
 include hl in
-private theorem lTensor_coact_mem_induced [Module.Flat R C] (m : M) :
+/-- If a linear map `j : D → C` commutes with the left coactions of `D`, then `∑ m₀ ⊗ j m₁` lies in
+the induced comodule. This needs neither the right coaction nor the counit. -/
+theorem lTensor_coact_mem_induced [Module.Flat R C] (m : M) :
     j.lTensor M (coact (R := R) (C := D) m) ∈ induced f M := by
   rw [mem_induced_iff]
   -- Coassociativity of `M`, with `j` applied to the last factor.
