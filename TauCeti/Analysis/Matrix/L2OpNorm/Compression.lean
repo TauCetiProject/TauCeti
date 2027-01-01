@@ -7,9 +7,6 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 
-import TauCeti.Analysis.Matrix.DotProduct
-import TauCeti.LinearAlgebra.Matrix.RowCol
-
 /-!
 # Operator norms of compressions
 
@@ -22,8 +19,6 @@ control the norms of their factors, `‖V‖ ^ 2 = ‖Vᴴ V‖`.
 * `Matrix.l2_opNorm_mul_le_of_le`: `‖X Y‖ ≤ c d` from bounds for the factors.
 * `Matrix.l2_opNorm_conjTranspose_mul_mul_le`: `‖Vᴴ X W‖ ≤ d c d'` from bounds for the factors.
 * `Matrix.l2_opNorm_conjTranspose_mul_of_isStarNormal`: `‖Nᴴ U‖ = ‖N U‖` for a normal matrix `N`.
-* `Matrix.conjTranspose_replicateCol_mul_replicateCol_self`: the Gram matrix of a single column `u`
-  is the scalar `∑ i, ‖u i‖ ^ 2`.
 * `Filter.Tendsto.exists_eventually_l2_opNorm_le_of_conjTranspose_mul_self`: matrices with
   convergent Gram matrices are eventually bounded in norm.
 * `Filter.Eventually.tendsto_conjTranspose_mul_zero`: products `Vᴴ Y` of bounded matrices `V` and
@@ -69,13 +64,6 @@ theorem l2_opNorm_conjTranspose_mul_of_isStarNormal {N : Matrix n n 𝕜} (hN : 
       _ = (N * U)ᴴ * (N * U) := by simp only [h, conjTranspose_mul, Matrix.mul_assoc]
   refine (mul_self_inj (norm_nonneg _) (norm_nonneg _)).1 ?_
   rw [← l2_opNorm_conjTranspose_mul_self, ← l2_opNorm_conjTranspose_mul_self, hgram]
-
-omit [DecidableEq m] in
-/-- The Gram matrix of the single column `u` is the scalar `∑ i, ‖u i‖ ^ 2`. In particular it is `1`
-for a unit vector `u`. -/
-theorem conjTranspose_replicateCol_mul_replicateCol_self {ι : Type*} [Unique ι] [DecidableEq ι]
-    (u : n → 𝕜) : (replicateCol ι u)ᴴ * replicateCol ι u = ((∑ i, ‖u i‖ ^ 2 : ℝ) : 𝕜) • 1 := by
-  rw [conjTranspose_replicateCol_mul_replicateCol, ofReal_sum_norm_sq_eq_dotProduct_star_self]
 
 /-- If the Gram matrices `(V k)ᴴ * V k` of matrices with a fixed column type converge, then the
 matrices `V k` are eventually bounded in norm. -/

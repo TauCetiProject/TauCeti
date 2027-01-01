@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.SpectralMeasure.Basic
-public import Mathlib.Data.Set.Card
 public import Mathlib.MeasureTheory.Measure.Support
 
-import Mathlib.Topology.Separation.Hausdorff
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 import TauCeti.MeasureTheory.Measure.Portmanteau
 
@@ -89,22 +87,20 @@ theorem eventually_lt_card_eigenvalues₀_mem_of_tendsto_spectralMeasure
     (hr : (r : ℕ∞) < (V ∩ (μ : Measure ℝ).support).encard) :
     ∀ᶠ i in l, r < Finset.card {k | (hA i).eigenvalues₀ k ∈ V} := by
   -- Choose `r + 1` points of the support in `V`, with disjoint open neighbourhoods `W`.
-  obtain ⟨T, hTV, hT⟩ := Set.exists_subset_encard_eq (Order.add_one_le_of_lt hr)
-  lift T to Finset ℝ using Set.finite_of_encard_eq_coe (k := r + 1) (by exact_mod_cast hT)
-  rw [Set.encard_coe_eq_coe_finsetCard] at hT
-  replace hT : T.card = r + 1 := by exact_mod_cast hT
-  obtain ⟨W, hW, hWT⟩ := T.finite_toSet.t2_separation
-  have hev : ∀ᶠ i in l, ∀ y ∈ T, ∃ k, (hA i).eigenvalues₀ k ∈ W y ∩ V :=
-    (Finset.eventually_all T).2 fun y hy ↦
-      eventually_exists_eigenvalues₀_mem_of_tendsto_spectralMeasure h (hTV hy).2
-        (((hW y).2.inter hV).mem_nhds ⟨(hW y).1, (hTV hy).1⟩)
+  obtain ⟨f, hf, hfi⟩ := (Set.le_encard_iff_exists_fin_injective _ (r + 1)).1
+    (by exact_mod_cast Order.add_one_le_of_lt hr)
+  obtain ⟨W, hW, hWf⟩ := (Set.finite_range f).t2_separation
+  have hev : ∀ᶠ i in l, ∀ a, ∃ k, (hA i).eigenvalues₀ k ∈ W (f a) ∩ V :=
+    eventually_all.2 fun a ↦ eventually_exists_eigenvalues₀_mem_of_tendsto_spectralMeasure h
+      (hf a).2 (((hW _).2.inter hV).mem_nhds ⟨(hW _).1, (hf a).1⟩)
   filter_upwards [hev] with i hi
-  choose! k hk using hi
-  rw [← Nat.add_one_le_iff, ← hT]
-  refine Finset.card_le_card_of_injOn k (fun y hy ↦ (Finset.mem_filter_univ _).2 (hk y hy).2)
-    fun y hy y' hy' hyy' ↦ ?_
-  by_contra hne
-  exact Set.disjoint_left.1 (hWT hy hy' hne) (hk y hy).1 (hyy' ▸ (hk y' hy').1)
+  choose k hk using hi
+  have hinj : Function.Injective
+      fun a ↦ (⟨k a, (hk a).2⟩ : {k // (hA i).eigenvalues₀ k ∈ V}) := fun a a' haa' ↦ by
+    have hkk : k a = k a' := congrArg Subtype.val haa'
+    by_contra hne
+    exact Set.disjoint_left.1 (hWf ⟨a, rfl⟩ ⟨a', rfl⟩ (hfi.ne hne)) (hk a).1 (hkk ▸ (hk a').1)
+  simpa [Fintype.card_subtype, Nat.add_one_le_iff] using Fintype.card_le_of_injective _ hinj
 
 /-- **Lower bound for the largest eigenvalue from a weak spectral limit.** If the empirical
 spectral measures converge weakly to `μ` and `x` lies in the support of `μ`, then for every

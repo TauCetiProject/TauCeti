@@ -41,6 +41,13 @@ theorem isHermitian_diagonal_ofReal {n 𝕜 : Type*} [DecidableEq n] [RCLike �
     (d : n → ℝ) : (diagonal fun i ↦ (d i : 𝕜)).IsHermitian := by
   simp [isHermitian_diagonal_iff, isSelfAdjoint_iff]
 
+/-- The perturbation `H + U Θ Uᴴ` of a Hermitian matrix `H` by a real diagonal matrix
+`Θ = diagonal θ` is Hermitian. -/
+theorem IsHermitian.add_mul_diagonal_ofReal_mul_conjTranspose {n m 𝕜 : Type*} [Fintype m]
+    [DecidableEq m] [RCLike 𝕜] {H : Matrix n n 𝕜} (hH : H.IsHermitian) (U : Matrix n m 𝕜)
+    (θ : m → ℝ) : (H + U * diagonal (fun i ↦ (θ i : 𝕜)) * Uᴴ).IsHermitian :=
+  hH.add (isHermitian_mul_mul_conjTranspose U (isHermitian_diagonal_ofReal θ))
+
 /-- Over a commutative semiring with trivial star, every scalar multiple of a column
 Gram matrix is Hermitian. -/
 theorem isHermitian_smul_transpose_mul_self {m n R S : Type*} [Fintype m]

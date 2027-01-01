@@ -12,6 +12,8 @@ public import Mathlib.Analysis.Matrix.Spectrum
 import TauCeti.Algebra.Ring.Invertible
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Matrix.L2OpNorm
+import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.LinearAlgebra.Matrix.SecularEquation
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 import TauCeti.Topology.Instances.Matrix
@@ -43,6 +45,8 @@ entries back into diagonal entries. The resolvent identities specialize Mathlib'
 * `Matrix.inv_sub_inv_of_sub_eq_smul_one` and
   `Matrix.trace_inv_mul_sub_trace_inv_mul_of_sub_eq_smul_one` — the first resolvent identity for a
   scalar shift, and its trace form;
+* `Matrix.inv_sub_smul_one_sub_inv_add_sub_smul_one` — the first resolvent identity for a
+  perturbation `A + B` at a fixed parameter;
 * `Matrix.inv_neg_sub_smul_one` — the resolvent of `-A` at `z` is the negative of the resolvent of
   `A` at `-z`;
 * `Matrix.IsHermitian.inv_sub_smul_one_eq_conjStarAlgAut_diagonal` — the resolvent of a Hermitian
@@ -64,16 +68,12 @@ entries back into diagonal entries. The resolvent identities specialize Mathlib'
   eigenvalue lies outside the real spectrum of a Hermitian matrix, and
   `Matrix.IsHermitian.ofReal_notMem_spectrum_of_forall_eigenvalues_lt` — outside its spectrum over
   the base field;
-* `Matrix.IsHermitian.le_norm_eigenvalues_sub_ofReal` — a real number that exceeds every eigenvalue
-  by at least `δ` has distance at least `δ` from the eigenvalues;
 * `Matrix.IsHermitian.sub_le_norm_eigenvalues_sub` — a parameter within `η` of one at distance at
   least `δ` from the eigenvalues has distance at least `δ - η` from them;
-* `Matrix.exists_eventually_le_norm_eigenvalues_sub_ofReal` — if the eigenvalues of Hermitian
-  matrices eventually lie in every open interval that contains `[c, b]`, then they eventually have a
-  positive distance from every real number outside `[c, b]`;
-* `Matrix.IsHermitian.isHermitian_inv_sub_ofReal_smul_one`,
-  `Matrix.IsHermitian.isStarNormal_inv_sub_smul_one` — the resolvent of a Hermitian matrix is
-  Hermitian at a real parameter and normal at every parameter;
+* `Matrix.isStarNormal_inv_sub_smul_one` — the resolvent of a normal matrix is normal at every
+  parameter;
+* `Matrix.IsHermitian.isHermitian_inv_sub_ofReal_smul_one` — the resolvent of a Hermitian matrix is
+  Hermitian at a real parameter;
 * `Matrix.IsHermitian.sub_smul_one_mul_inv_of_forall_le_norm_sub` — at a positive distance from the
   eigenvalues, the resolvent is a right inverse of `A - z • 1`;
 * `Matrix.IsHermitian.l2_opNorm_inv_sub_smul_one_le_inv` — the resolvent bound
@@ -90,6 +90,10 @@ entries back into diagonal entries. The resolvent identities specialize Mathlib'
   `Matrix.IsHermitian.sum_norm_inv_sub_smul_one_apply_sq` — the Ward identity;
 * `Matrix.IsHermitian.im_star_dotProduct_inv_sub_smul_one_mulVec` — the Ward identity
   `Im (uᴴ R_A(z) u) = Im z * ‖R_A(z) u‖ ^ 2` in the state `u`;
+* `Matrix.IsHermitian.conjTranspose_mul_inv_sub_smul_one_mul_self_mul` — at a real `ρ` the
+  compressed square `Uᴴ R_A(ρ)² U` is the Gram matrix of `R_A(ρ) U`;
+* `Matrix.IsHermitian.abs_im_mul_l2_opNorm_inv_sub_smul_one_mul_sq_le` — the bound
+  `|Im z| ‖R_A(z) U‖ ^ 2 ≤ ‖Uᴴ R_A(z) U‖` from the Ward identity;
 * `Matrix.IsHermitian.im_mul_dotProduct_inv_sub_smul_one_mulVec` — the quadratic-form identity
   `Im (z uᴴ R_A(z) u) = Im z · Re (wᴴ A w)` for `w = R_A(z) u`;
 * `Matrix.IsHermitian.im_inv_sub_smul_one_apply_self_pos` — `0 < Im (R_A(z) i i)` when
@@ -135,8 +139,15 @@ theorem inv_sub_smul_one_sub_inv_sub_smul_one_eq
   simpa [Matrix.mul_smul, Matrix.smul_mul] using
     (inv_sub_smul_one_sub_inv_sub_smul_one (A := A) (B := A) (z := z) (w := w) h)
 
+/-- The first resolvent identity for a perturbation `A + B` of `A` at a fixed parameter. -/
+theorem inv_sub_smul_one_sub_inv_add_sub_smul_one
+    (h : IsUnit (A - z • 1) ↔ IsUnit (A + B - z • 1)) :
+    (A - z • 1)⁻¹ - (A + B - z • 1)⁻¹ = (A - z • 1)⁻¹ * B * (A + B - z • 1)⁻¹ := by
+  simpa using inv_sub_smul_one_sub_inv_sub_smul_one h
+
 /-- The resolvent of `-A` at `z` is the negative of the resolvent of `A` at `-z`. Both sides vanish
 when `-z` lies in the spectrum of `A`. -/
+@[simp]
 theorem inv_neg_sub_smul_one (A : Matrix n n α) (z : α) :
     (-A - z • 1)⁻¹ = -(A - (-z) • 1)⁻¹ := by
   have h : -A - z • 1 = -(A - (-z) • 1) := by
@@ -196,9 +207,7 @@ theorem inv_add_sub_smul_one_sub_quadratic {K : Type*} [CommRing K] (A B : Matri
     S - (R - R * B * R + R * B * R * B * R) = R * B * R * B * (S - R) := by
   intro R S
   have hd : S - R = -(R * B * S) := by
-    have hfirst := inv_sub_smul_one_sub_inv_sub_smul_one (z := z) (w := z) h
-    rw [sub_self, zero_smul, add_zero, add_sub_cancel_left] at hfirst
-    simpa only [neg_sub] using congrArg Neg.neg hfirst
+    rw [← inv_sub_smul_one_sub_inv_add_sub_smul_one h, neg_sub]
   have hlinear : S - R + R * B * R = -(R * B * (S - R)) := by
     calc
       _ = -(R * B * S) + R * B * R := congrArg (· + R * B * R) hd
@@ -211,6 +220,17 @@ theorem inv_add_sub_smul_one_sub_quadratic {K : Type*} [CommRing K] (A B : Matri
       rw [hd]
       noncomm_ring
     _ = R * B * R * B * (S - R) := (mul_sub _ _ _).symm
+
+/-- The resolvent `(A - z • 1)⁻¹` of a normal matrix is normal. -/
+theorem isStarNormal_inv_sub_smul_one [StarRing α] (hA : IsStarNormal A) (z : α) :
+    IsStarNormal (A - z • 1)⁻¹ := by
+  have h : Commute (star (A - z • 1)) (A - z • 1) := by
+    rw [star_sub, star_smul, star_one]
+    exact (hA.star_comm_self.sub_right ((Commute.one_right _).smul_right z)).sub_left
+      ((Commute.one_left _).smul_left _)
+  refine ⟨?_⟩
+  rw [nonsing_inv_eq_ringInverse, ← Ring.inverse_star]
+  exact h.ringInverse_ringInverse
 
 end Matrix
 
@@ -292,13 +312,6 @@ theorem notMem_spectrum_of_forall_le_norm_sub {z : 𝕜} {δ : ℝ} (hδ : 0 < �
   hA.notMem_spectrum_iff_forall_eigenvalues_ne.2 fun j ↦
     sub_ne_zero.1 (norm_pos_iff.1 (hδ.trans_le (hz j)))
 
-/-- A real number that exceeds every eigenvalue of a Hermitian matrix by at least `δ` has distance
-at least `δ` from the eigenvalues. -/
-theorem le_norm_eigenvalues_sub_ofReal {μ δ : ℝ} (h : ∀ j, hA.eigenvalues j + δ ≤ μ) (j : n) :
-    δ ≤ ‖(hA.eigenvalues j : 𝕜) - μ‖ := by
-  rw [norm_sub_rev, ← RCLike.ofReal_sub, RCLike.norm_ofReal]
-  exact (le_sub_iff_add_le'.2 (h j)).trans (le_abs_self _)
-
 /-- If a parameter `x` is at distance at least `δ` from the eigenvalues of a Hermitian matrix, a
 parameter within `η` of `x` is at distance at least `δ - η`. -/
 theorem sub_le_norm_eigenvalues_sub {x y : 𝕜} {δ η : ℝ}
@@ -327,15 +340,6 @@ theorem isUnit_sub_smul_one_of_im_ne_zero {z : 𝕜} (hz : RCLike.im z ≠ 0) :
 /-- At a real parameter `x`, the resolvent `(A - x • 1)⁻¹` of a Hermitian matrix is Hermitian. -/
 theorem isHermitian_inv_sub_ofReal_smul_one (x : ℝ) : (A - (x : 𝕜) • 1)⁻¹.IsHermitian := by
   rw [IsHermitian, hA.conjTranspose_inv_sub_smul_one, RCLike.conj_ofReal]
-
-/-- The resolvent `(A - z • 1)⁻¹` of a Hermitian matrix is normal. -/
-theorem isStarNormal_inv_sub_smul_one (z : 𝕜) : IsStarNormal (A - z • 1)⁻¹ := by
-  have hcomm : Commute (A - conj z • 1) (A - z • 1) :=
-    ((Commute.refl A).sub_right ((Commute.one_right A).smul_right z)).sub_left
-      ((Commute.one_left _).smul_left _)
-  refine ⟨?_⟩
-  rw [star_eq_conjTranspose, hA.conjTranspose_inv_sub_smul_one, commute_iff_eq, ← mul_inv_rev,
-    ← mul_inv_rev, hcomm.eq]
 
 /-- If `z` has distance at least `δ > 0` from every eigenvalue of a Hermitian matrix, then the
 resolvent `(A - z • 1)⁻¹` is a right inverse of `A - z • 1`. The scalar `z` may be real. -/
@@ -482,13 +486,12 @@ private theorem star_dotProduct_inv_sub_smul_one_mulVec_eq (u : n → 𝕜) (z :
   swap
   · simp [nonsing_inv_apply_not_isUnit _ hdet]
   set w := (A - z • 1)⁻¹ *ᵥ u
-  have hu : u = (A - z • 1) *ᵥ w := by
-    rw [mulVec_mulVec, mul_nonsing_inv _ hdet, one_mulVec]
   have hA' : (A - z • 1)ᴴ = A - conj z • 1 := by
     simp only [conjTranspose_sub, hA.eq, conjTranspose_smul, conjTranspose_one, RCLike.star_def]
-  conv_lhs => rw [hu]
-  rw [star_mulVec, ← dotProduct_mulVec, hA']
-  simp only [sub_mulVec, smul_mulVec, one_mulVec, dotProduct_sub, dotProduct_smul, smul_eq_mul]
+  calc star u ⬝ᵥ w = star ((A - z • 1) *ᵥ w) ⬝ᵥ w := by rw [mulVec_nonsing_inv_mulVec hdet]
+    _ = _ := by
+      rw [star_mulVec_dotProduct, hA']
+      simp only [sub_mulVec, smul_mulVec, one_mulVec, dotProduct_sub, dotProduct_smul, smul_eq_mul]
 
 /-- **The Ward identity in the state `u`.** The imaginary part of the quadratic form
 `uᴴ (A - z • 1)⁻¹ u` of the resolvent of a Hermitian matrix is `Im z * ‖(A - z • 1)⁻¹ u‖ ^ 2`. -/
@@ -513,6 +516,42 @@ theorem im_mul_dotProduct_inv_sub_smul_one_mulVec (u : n → 𝕜) (z : 𝕜) :
   have ha := hA.im_star_dotProduct_mulVec_self w
   have hw := (RCLike.nonneg_iff.mp (dotProduct_star_self_nonneg w)).2
   simp [RCLike.mul_im, ha, hw]
+
+/-- At a real parameter `ρ`, the compressed square `Uᴴ (A - ρ)⁻² U` of the resolvent of a Hermitian
+matrix `A` is the Gram matrix of `(A - ρ)⁻¹ U`. -/
+theorem conjTranspose_mul_inv_sub_smul_one_mul_self_mul {m : Type*} (U : Matrix n m 𝕜) (ρ : ℝ) :
+    Uᴴ * ((A - (ρ : 𝕜) • 1)⁻¹ * (A - (ρ : 𝕜) • 1)⁻¹) * U =
+      ((A - (ρ : 𝕜) • 1)⁻¹ * U)ᴴ * ((A - (ρ : 𝕜) • 1)⁻¹ * U) := by
+  rw [conjTranspose_mul, (hA.isHermitian_inv_sub_ofReal_smul_one ρ).eq]
+  simp only [Matrix.mul_assoc]
+
+open scoped Matrix.Norms.L2Operator in
+/-- **A bound from the Ward identity.** For a Hermitian matrix `A`, the squared norm of
+`(A - z)⁻¹ U` times `|Im z|` is at most the norm of the compressed resolvent `Uᴴ (A - z)⁻¹ U`. -/
+theorem abs_im_mul_l2_opNorm_inv_sub_smul_one_mul_sq_le {m : Type*} [Fintype m] [DecidableEq m]
+    (U : Matrix n m 𝕜) (z : 𝕜) :
+    |RCLike.im z| * ‖(A - z • 1)⁻¹ * U‖ ^ 2 ≤ ‖Uᴴ * (A - z • 1)⁻¹ * U‖ := by
+  by_cases hz : RCLike.im z = 0
+  · rw [hz, abs_zero, zero_mul]
+    exact norm_nonneg _
+  have hz' : RCLike.im (conj z) ≠ 0 := by simpa using hz
+  have hres := hA.inv_sub_smul_one_sub_inv_sub_smul_one_eq hz' hz
+  rw [← hA.conjTranspose_inv_sub_smul_one] at hres
+  have h : (Uᴴ * (A - z • 1)⁻¹ * U)ᴴ - Uᴴ * (A - z • 1)⁻¹ * U =
+      (conj z - z) • (((A - z • 1)⁻¹ * U)ᴴ * ((A - z • 1)⁻¹ * U)) :=
+    calc
+      _ = Uᴴ * ((A - z • 1)⁻¹ᴴ - (A - z • 1)⁻¹) * U := by
+        simp only [conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_sub, Matrix.sub_mul,
+          Matrix.mul_assoc]
+      _ = _ := by
+        simp only [hres, conjTranspose_mul, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_assoc]
+  have him : 2 * |RCLike.im z| ≤ ‖conj z - z‖ := by
+    have hz₂ : |RCLike.im (conj z - z)| = 2 * |RCLike.im z| := by
+      simp [← neg_add', ← two_mul, abs_mul]
+    exact hz₂ ▸ RCLike.abs_im_le_norm _
+  have hnorm := norm_sub_le (Uᴴ * (A - z • 1)⁻¹ * U)ᴴ (Uᴴ * (A - z • 1)⁻¹ * U)
+  simp only [h, norm_smul, l2_opNorm_conjTranspose_mul_self, l2_opNorm_conjTranspose, ← sq] at hnorm
+  linarith [mul_le_mul_of_nonneg_right him (sq_nonneg ‖(A - z • 1)⁻¹ * U‖)]
 
 /-- **Ward identity.** For a Hermitian matrix and a non-real `z`, the squared moduli of the entries
 in a row of the resolvent `R = (A - z • 1)⁻¹` sum to `Im (R i i) / Im z`. -/
@@ -561,22 +600,3 @@ theorem Continuous.matrix_inv_sub_smul_one {X n 𝕜 : Type*} [TopologicalSpace 
   (hc.sub continuous_const).matrix_inv fun x ↦
     isUnit_iff_ne_zero.mp ((Matrix.isUnit_iff_isUnit_det _).mp
       ((hA x).isUnit_sub_smul_one_of_im_ne_zero hz))
-
-open Filter in
-/-- **Separation of a point off an interval from the eigenvalues.** Let the eigenvalues of the
-Hermitian matrices `A k` eventually lie below every `y > b` and above every `y < c`. Then for every
-real `x` outside `[c, b]` they eventually have a positive distance from `x`. -/
-theorem Matrix.exists_eventually_le_norm_eigenvalues_sub_ofReal {κ 𝕜 : Type*} [RCLike 𝕜]
-    {l : Filter κ} {ι : κ → Type*} [∀ k, Fintype (ι k)] [∀ k, DecidableEq (ι k)]
-    {A : ∀ k, Matrix (ι k) (ι k) 𝕜} (hA : ∀ k, (A k).IsHermitian) {b c x : ℝ}
-    (hb : ∀ y, b < y → ∀ᶠ k in l, ∀ j, (hA k).eigenvalues j < y)
-    (hc : ∀ y, y < c → ∀ᶠ k in l, ∀ j, y < (hA k).eigenvalues j) (hx : x ∉ Set.Icc c b) :
-    ∃ δ, 0 < δ ∧ ∀ᶠ k in l, ∀ j, δ ≤ ‖((hA k).eigenvalues j : 𝕜) - (x : 𝕜)‖ := by
-  rcases lt_or_ge x c with h | h
-  · obtain ⟨y, hxy, hy⟩ := exists_between h
-    refine ⟨y - x, sub_pos.2 hxy, (hc y hy).mono fun k hk j ↦ ?_⟩
-    rw [← RCLike.ofReal_sub, RCLike.norm_ofReal]
-    exact (sub_le_sub_right (hk j).le x).trans (le_abs_self _)
-  · obtain ⟨y, hy, hyx⟩ := exists_between (not_le.1 fun h' ↦ hx ⟨h, h'⟩)
-    exact ⟨x - y, sub_pos.2 hyx, (hb y hy).mono fun k hk ↦
-      (hA k).le_norm_eigenvalues_sub_ofReal fun j ↦ by linarith [hk j]⟩

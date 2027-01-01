@@ -7,10 +7,8 @@ module
 
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.LargestEigenvalue.UpperBound
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.OperatorNorm
-import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 import TauCeti.Probability.Distributions.BetaGas.OneParticle
-import TauCeti.Probability.Distributions.Gaussian.Symmetry
 import TauCeti.Probability.HasLaw
 import TauCeti.Probability.Moments.SubGaussian.Gaussian.Real
 import TauCeti.Probability.RandomMatrices.GaussianEnsemble.EdgeLimit
@@ -55,10 +53,9 @@ tight at speed `N` by the sub-Gaussian bound on the operator norm
 (`TauCeti.Probability.isExponentiallyTight_map_iSup_eigenvalues_gaussianEnsemble`), applied on the
 product spaces of the Gaussian coordinates. This gives the principle for the largest particle of
 the gas at `β = 1, 2`, and so the largest-eigenvalue large deviation principle of the GOE and GUE.
-It is not derived from the empirical-measure principle at speed `N²` by contraction. As the rate
-vanishes only at `2`, the probability that the largest eigenvalue leaves a neighbourhood of `2` is
-eventually at most `exp (-c N)`, which is summable, so by the Borel–Cantelli lemma it tends to `2`
-almost surely, whatever the coupling of the arrays across `N`.
+It is not derived from the empirical-measure principle at speed `N²` by contraction. The almost sure
+limits of the extreme eigenvalues, which follow from this principle, are in
+`TauCeti.Probability.RandomMatrices.GaussianEnsemble.ExtremeEigenvalues`.
 
 ## Main results
 
@@ -72,10 +69,6 @@ almost surely, whatever the coupling of the arrays across `N`.
   for the largest particle of the Gaussian beta gas at `β = 1, 2`, with no hypotheses.
 * `TauCeti.Probability.hasLDP_map_iSup_eigenvalues_gaussianEnsemble`: the principle for the
   largest eigenvalue of the GOE and GUE.
-* `TauCeti.Probability.ae_tendsto_iSup_eigenvalues_gaussianEnsemble`: the largest eigenvalue of
-  the GOE and GUE tends to `2` almost surely, for any coupling of the arrays across `N`.
-* `TauCeti.Probability.ae_tendsto_iInf_eigenvalues_gaussianEnsemble`: likewise the smallest
-  eigenvalue tends to `-2`.
 
 ## References
 
@@ -287,51 +280,5 @@ theorem hasLDP_map_iSup_eigenvalues_gaussianEnsemble {β : ℕ} (hβ : β = 1 �
   have hlaw (n : ℕ) := (hasLaw_iSup_eigenvalues_gaussianEnsemble hβ (hG n)).map_eq
   simp only [hlaw]
   exact hasLDP_map_iSup_betaGasMeasure_sq_div_two_of_eq_one_or_two hβ
-
-/-- **The largest eigenvalue of the GOE and GUE tends to `2` almost surely.** Let each array `G n`
-have independent standard Gaussian coordinates. Then almost surely the largest eigenvalue of
-`gaussianEnsemble β N (G n)`, `N = n + 1`, tends to `2`. No relation between the arrays for
-different `n` is assumed. -/
-theorem ae_tendsto_iSup_eigenvalues_gaussianEnsemble {β : ℕ} {Ω : Type*} [MeasurableSpace Ω]
-    {P : Measure Ω} {G : ∀ n : ℕ, Ω → Fin (n + 1) × Fin (n + 1) → ℝ}
-    (hG : ∀ n, HasLaw (G n) (Measure.pi fun _ ↦ gaussianReal 0 1) P) :
-    ∀ᵐ ω ∂P, Tendsto (fun n ↦
-      ⨆ i, (isHermitian_gaussianEnsemble β (n + 1) (G n ω)).eigenvalues i) atTop (𝓝 2) := by
-  -- For `β ≠ 1` the matrix `gaussianEnsemble β` is the GUE matrix `gaussianEnsemble 2`.
-  wlog hβ : β = 1 ∨ β = 2 generalizing β
-  · simpa only [gaussianEnsemble_eq_gaussianEnsemble_two_of_ne_one (not_or.1 hβ).1]
-      using this (.inr rfl)
-  have hβ' : (0 : ℝ) < β := by rcases hβ with rfl | rfl <;> norm_num
-  -- By the large deviation principle at speed `N`, whose rate vanishes only at `2`, the probability
-  -- of leaving a neighbourhood of `2` is eventually at most `exp (-c N)`, which is summable.
-  refine (hasLDP_map_iSup_eigenvalues_gaussianEnsemble (Ω := fun _ ↦ Ω) (P := fun _ ↦ P) hβ
-    hG).ae_tendsto_of_hasLaw (isGoodRateFunction_gaussianLargestEigenvalueRate hβ')
-    (fun x hx ↦ (gaussianLargestEigenvalueRate_eq_zero_iff hβ').1 hx) (fun c hc ↦ ?_)
-    fun n ↦ ⟨measurable_iSup_eigenvalues_gaussianEnsemble.comp_aemeasurable (hG n).aemeasurable,
-      rfl⟩
-  push_cast
-  simp only [div_inv_eq_mul]
-  exact Real.summable_exp_nat_mul_of_ge (f := fun n ↦ (n : ℝ) + 1) (neg_neg_of_pos hc)
-    fun n ↦ by linarith
-
-/-- **The smallest eigenvalue of the GOE and GUE tends to `-2` almost surely.** It is the negative
-of the largest eigenvalue for the array `-G n`, which has the same law as `G n`, so its limit is the
-negative of the limit `2` of the largest eigenvalue. No relation between the arrays for different
-`n` is assumed. -/
-theorem ae_tendsto_iInf_eigenvalues_gaussianEnsemble {β : ℕ} {Ω : Type*} [MeasurableSpace Ω]
-    {P : Measure Ω} {G : ∀ n : ℕ, Ω → Fin (n + 1) × Fin (n + 1) → ℝ}
-    (hG : ∀ n, HasLaw (G n) (Measure.pi fun _ ↦ gaussianReal 0 1) P) :
-    ∀ᵐ ω ∂P, Tendsto (fun n ↦
-      ⨅ i, (isHermitian_gaussianEnsemble β (n + 1) (G n ω)).eigenvalues i) atTop (𝓝 (-2)) := by
-  have hlaw (n : ℕ) : HasLaw (-G n) (Measure.pi fun _ ↦ gaussianReal 0 1) P :=
-    (HasLaw.mk (by fun_prop) (Measure.map_neg_eq_self _)).comp (hG n)
-  filter_upwards [ae_tendsto_iSup_eigenvalues_gaussianEnsemble (β := β) hlaw] with ω hω
-  refine hω.neg.congr fun n ↦ ?_
-  have hH := isHermitian_gaussianEnsemble β (n + 1) (G n ω)
-  rw [(isHermitian_gaussianEnsemble β (n + 1) _).iSup_eigenvalues_eq_eigenvalues₀,
-    hH.iInf_eigenvalues_eq_eigenvalues₀,
-    Matrix.IsHermitian.eigenvalues₀_congr (gaussianEnsemble_neg (G n ω)) _ hH.neg,
-    hH.eigenvalues₀_neg, neg_neg]
-  congr 1
 
 end TauCeti.Probability

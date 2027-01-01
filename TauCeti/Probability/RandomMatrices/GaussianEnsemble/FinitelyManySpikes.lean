@@ -6,12 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Matrix.HermitianFunctionalCalculus
+public import Mathlib.Data.Fin.Tuple.Sort
+public import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Basic
-import TauCeti.Analysis.Matrix.SpectralMeasure.ExtremeEigenvalues
-import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
+import TauCeti.Analysis.Matrix.Eigenvalues.Gap
+import TauCeti.Analysis.Matrix.Resolvent.Semicircle
 import TauCeti.Probability.Distributions.Semicircle.Spike
+import TauCeti.Probability.RandomMatrices.GaussianEnsemble.ExtremeEigenvalues
 import TauCeti.Probability.RandomMatrices.GaussianEnsemble.IsotropicResolvent
-import TauCeti.Probability.RandomMatrices.GaussianEnsemble.LargestEigenvalue.Principle
+import TauCeti.Probability.RandomMatrices.GaussianEnsemble.LargeDeviation
 import TauCeti.Topology.Order.Lattice
 
 /-!
@@ -37,8 +40,8 @@ indices, spectral windows and eigenvectors at once:
 * the compression `Uᴴ P U` of the spectral projector `P` of `H_N + U Θ Uᴴ` on a neighbourhood of the
   outlier of `t`, `|t| > 1`, whose closure is disjoint from `[-2, 2]` and contains no outlier of a
   spike `θ i ≠ t`, tends to the diagonal matrix with entries `1 - 1 / t ^ 2` at the indices `i` with
-  `θ i = t`, and `0` at the others. Spikes may coincide: the projector gives the
-  limit for the whole eigenspace of a repeated spike;
+  `θ i = t`, and `0` at the others. Spikes may coincide: `P` is the projector on the spectral
+  subspace spanned by all eigenvectors whose eigenvalues lie in the neighbourhood;
 * for unit eigenvectors at the outlier of `t`, the sum of the squared overlaps with the columns `uᵢ`
   such that `θ i = t` tends to `1 - 1 / t ^ 2`; the overlaps with all other columns vanish, and so
   do all overlaps of unit eigenvectors whose eigenvalues tend to a point that is no outlier, in the
@@ -48,8 +51,9 @@ The deterministic part is in `TauCeti.Probability.Distributions.Semicircle.Spike
 almost sure properties of `H_N`: the extreme eigenvalues tend to `±2`
 (`TauCeti.Probability.ae_tendsto_iSup_eigenvalues_gaussianEnsemble` and
 `TauCeti.Probability.ae_tendsto_iInf_eigenvalues_gaussianEnsemble`), the number of eigenvalues in
-every open interval that meets `(-2, 2)` tends to infinity, and the compressed resolvents satisfy
-the isotropic semicircle law
+every open set that meets `(-2, 2)` tends to infinity
+(`TauCeti.Probability.ae_forall_eventually_lt_card_eigenvalues₀_gaussianEnsemble`), and the
+compressed resolvents satisfy the isotropic semicircle law
 (`TauCeti.Probability.ae_forall_tendsto_conjTranspose_mul_inv_gaussianEnsemble_sub_smul_one_mul`).
 
 The rank-one case is in `TauCeti.Probability.RandomMatrices.GaussianEnsemble.Spike`.
@@ -71,6 +75,10 @@ The rank-one case is in `TauCeti.Probability.RandomMatrices.GaussianEnsemble.Spi
 
 * F. Benaych-Georges, R. R. Nadakuditi, *The eigenvalues and eigenvectors of finite, low rank
   perturbations of large random matrices*, Adv. Math. 227 (2011), 494–521, Theorems 2.1–2.3, §3.1.
+* S. T. Belinschi, H. Bercovici, M. Capitaine, M. Février, *Outliers in the spectrum of large
+  deformed unitarily invariant models*, Ann. Probab. 45 (2017), 3571–3625, Theorem 2.1.
+* N. Noiry, *Spectral measures of spiked random matrices*, J. Theoret. Probab. 34 (2021), 923–952,
+  Proposition 2.
 -/
 
 public section
@@ -82,34 +90,8 @@ open scoped NNReal
 
 namespace TauCeti.Probability
 
-variable {β : ℕ}
-
-/-- The spiked GOE or GUE matrix `gaussianEnsemble β n g + U Θ Uᴴ`, `Θ = diagonal θ` with real
-entries, is Hermitian. -/
-theorem isHermitian_gaussianEnsemble_add_mul_diagonal_mul_conjTranspose {m : Type*} [Fintype m]
-    [DecidableEq m] (β n : ℕ) (g : Fin n × Fin n → ℝ) (U : Matrix (Fin n) m ℂ) (θ : m → ℝ) :
-    (gaussianEnsemble β n g + U * diagonal (fun i ↦ (θ i : ℂ)) * Uᴴ).IsHermitian :=
-  (isHermitian_gaussianEnsemble β n g).add
-    (isHermitian_mul_mul_conjTranspose U (isHermitian_diagonal_ofReal θ))
-
-variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+variable {β : ℕ} {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
   {G : ∀ n : ℕ, Ω → Fin (n + 1) × Fin (n + 1) → ℝ}
-
-/-- Almost surely, every open set that meets `(-2, 2)` eventually contains more than `r` eigenvalues
-of `gaussianEnsemble β N (G n)`, `N = n + 1`, for every `r`. -/
-private theorem ae_forall_eventually_lt_card_eigenvalues₀_gaussianEnsemble
-    (hG : ∀ n, HasLaw (G n) (Measure.pi fun _ ↦ gaussianReal 0 1) P) :
-    ∀ᵐ ω ∂P, ∀ (V : Set ℝ) [DecidablePred (· ∈ V)], IsOpen V → (V ∩ Ioo (-2) 2).Nonempty →
-      ∀ r : ℕ, ∀ᶠ n in atTop, r < Finset.card
-        {j | (isHermitian_gaussianEnsemble β (n + 1) (G n ω)).eigenvalues₀ j ∈ V} := by
-  filter_upwards [ae_tendsto_spectralMeasure_gaussianEnsemble_of_hasLaw (β := β) hG]
-    with ω hω V _ hV ⟨x, hx⟩ r
-  refine eventually_lt_card_eigenvalues₀_mem_of_tendsto_spectralMeasure hω hV ?_
-  -- The support `[-2, 2]` of the semicircle law contains infinitely many points of `V`.
-  rw [((infinite_of_mem_nhds x ((hV.inter isOpen_Ioo).mem_nhds hx)).mono
-    (inter_subset_inter_right V fun y hy ↦ ?_)).encard_eq]
-  · exact ENat.natCast_lt_top r
-  · simpa using Ioo_subset_Icc_self hy
 
 /-- The support `[a - 2√v, a + 2√v]` of the standard semicircle law is `[-2, 2]`. -/
 private theorem edges_eq :
@@ -145,36 +127,37 @@ private theorem ae_eigenvalues_and_resolvent_gaussianEnsemble {m : Type*} [Count
       ∀ᶠ n in atTop, ∀ j, y < (hH n).eigenvalues j :=
     (hmin.eventually_const_lt (edges_eq.1 ▸ hy)).mono fun n hn j ↦
       hn.trans_le (ciInf_le (Finite.bddBelow_range _) j)
-  exact ⟨hb, hb', fun x hx ↦ tendsto_conjTranspose_mul_inv_sub_ofReal_smul_one_mul_semicircleReal hH
-    (fun z hz ↦ hiso z hz.ne') hb hb' hx, fun z hz ↦ hiso z hz.ne'⟩
+  refine ⟨hb, hb', fun x hx ↦ ?_, fun z hz ↦ hiso z hz.ne'⟩
+  obtain ⟨δ, hδ, hgap⟩ := exists_eventually_le_norm_eigenvalues_sub_ofReal hH hb hb' hx
+  exact tendsto_conjTranspose_mul_inv_sub_ofReal_smul_one_mul_semicircleReal hH hδ hgap hx
+    (eventually_nhdsWithin_of_forall fun z hz ↦ hiso z (ne_of_gt hz))
 
 /-! ### Eigenvalues -/
 
 /-- **The largest eigenvalues of a GOE or GUE with finitely many spikes**
 (Benaych-Georges–Nadakuditi, Theorem 2.1 and §3.1). Let each array `G n` have independent standard
-Gaussian coordinates, with any coupling across `n`, let `U n` be deterministic matrices with `r`
-columns such that `(U n)ᴴ * U n` tends to `1`, and let `t i = max (θ i) 1` be nonincreasing in `i`;
-the order of the spikes `θ i ≤ 1` does not matter. Then almost surely, for every `j`, the eigenvalue
-with index `j` of `H_N + U Θ Uᴴ`, `H_N = gaussianEnsemble β N (G n)`, `N = n + 1`, in decreasing
-order and counted from `0`, tends to `t j + (t j)⁻¹` if `j < r`, and to `2` if `j ≥ r`. The first
-limit is `θ j + (θ j)⁻¹` if `θ j > 1`, and `2` otherwise. -/
+Gaussian coordinates, with any coupling across `n`, and let `U n` be deterministic matrices with `r`
+columns such that `(U n)ᴴ * U n` tends to `1`. The spikes `θ i` may come in any order. Then almost
+surely, for every `j`, the eigenvalue with index `j` of `H_N + U Θ Uᴴ`,
+`H_N = gaussianEnsemble β N (G n)`, `N = n + 1`, in decreasing order and counted from `0`, has the
+following limit. If `j < r`, let `θ'` be the value with index `j` in the nonincreasing rearrangement
+of the spikes; the limit is `t + t⁻¹` for `t = max θ' 1`, which is `θ' + θ'⁻¹` if `θ' > 1`, and `2`
+otherwise. If `j ≥ r`, the limit is `2`. -/
 theorem ae_forall_tendsto_eigenvalues₀_gaussianEnsemble_add
     (hG : ∀ n, HasLaw (G n) (Measure.pi fun _ ↦ gaussianReal 0 1) P) {r : ℕ}
     {U : ∀ n : ℕ, Matrix (Fin (n + 1)) (Fin r) ℂ}
-    (hU : Tendsto (fun n ↦ (U n)ᴴ * U n) atTop (𝓝 1)) {θ : Fin r → ℝ}
-    (hθ : Antitone fun i ↦ max (θ i) 1) :
+    (hU : Tendsto (fun n ↦ (U n)ᴴ * U n) atTop (𝓝 1)) (θ : Fin r → ℝ) :
     ∀ᵐ ω ∂P, ∀ j : ℕ, Tendsto (fun n ↦ if h : j < Fintype.card (Fin (n + 1)) then
-        (isHermitian_gaussianEnsemble_add_mul_diagonal_mul_conjTranspose β (n + 1) (G n ω) (U n)
-          θ).eigenvalues₀ ⟨j, h⟩ else 0) atTop
-      (𝓝 (if h : j < r then max (θ ⟨j, h⟩) 1 + (max (θ ⟨j, h⟩) 1)⁻¹ else 2)) := by
+        ((isHermitian_gaussianEnsemble β (n + 1) (G n ω)).add_mul_diagonal_ofReal_mul_conjTranspose
+          (U n) θ).eigenvalues₀ ⟨j, h⟩ else 0) atTop
+      (𝓝 (if h : j < r then max (θ (Tuple.sort θ (Fin.rev ⟨j, h⟩))) 1 +
+        (max (θ (Tuple.sort θ (Fin.rev ⟨j, h⟩))) 1)⁻¹ else 2)) := by
   filter_upwards [ae_forall_eventually_lt_card_eigenvalues₀_gaussianEnsemble (β := β) hG,
     ae_eigenvalues_and_resolvent_gaussianEnsemble (β := β) hG hU] with ω hbulk ⟨hb, _, hiso, _⟩ j
   refine (congrArg (Tendsto _ atTop <| 𝓝 ·) ?_).mp
     (tendsto_eigenvalues₀_of_tendsto_resolvent_semicircleReal (a := 0) (v := 1)
-      (fun n ↦ isHermitian_gaussianEnsemble β (n + 1) (G n ω))
-      (fun n ↦ isHermitian_gaussianEnsemble_add_mul_diagonal_mul_conjTranspose β (n + 1) (G n ω)
-        (U n) θ) hb (fun _ y hy ↦ ?_) (fun x hx ↦ hiso x fun h ↦ h.2.not_gt hx)
-      (by simpa using hθ) (j := j)
+      (j := j) (θ := θ) (fun n ↦ isHermitian_gaussianEnsemble β (n + 1) (G n ω)) hb
+      (fun _ y hy ↦ ?_) (fun x hx ↦ hiso x fun h ↦ h.2.not_gt hx)
       ((eventually_ge_atTop j).mono fun n hn ↦ ?_))
   · simp
   · rw [edges_eq.2] at hy
@@ -187,28 +170,26 @@ theorem ae_forall_tendsto_eigenvalues₀_gaussianEnsemble_add
 
 /-- **The smallest eigenvalues of a GOE or GUE with finitely many spikes**
 (Benaych-Georges–Nadakuditi, Theorem 2.1 and §3.1). In the setting of
-`TauCeti.Probability.ae_forall_tendsto_eigenvalues₀_gaussianEnsemble_add`, let instead
-`t i = min (θ i) (-1)` be nondecreasing in `i`; the order of the spikes `θ i ≥ -1` does not matter.
-Then almost surely, for every `j`, the eigenvalue with index `j` of `H_N + U Θ Uᴴ`, in increasing
-order and counted from `0`, tends to `t j + (t j)⁻¹` if `j < r`, and to `-2` if `j ≥ r`. The first
-limit is `θ j + (θ j)⁻¹` if `θ j < -1`, and `-2` otherwise. -/
+`TauCeti.Probability.ae_forall_tendsto_eigenvalues₀_gaussianEnsemble_add`, almost surely, for every
+`j`, the eigenvalue with index `j` of `H_N + U Θ Uᴴ`, in increasing order and counted from `0`, has
+the following limit. If `j < r`, let `θ'` be the value with index `j` in the nondecreasing
+rearrangement of the spikes; the limit is `t + t⁻¹` for `t = min θ' (-1)`, which is `θ' + θ'⁻¹` if
+`θ' < -1`, and `-2` otherwise. If `j ≥ r`, the limit is `-2`. -/
 theorem ae_forall_tendsto_eigenvalues₀_rev_gaussianEnsemble_add
     (hG : ∀ n, HasLaw (G n) (Measure.pi fun _ ↦ gaussianReal 0 1) P) {r : ℕ}
     {U : ∀ n : ℕ, Matrix (Fin (n + 1)) (Fin r) ℂ}
-    (hU : Tendsto (fun n ↦ (U n)ᴴ * U n) atTop (𝓝 1)) {θ : Fin r → ℝ}
-    (hθ : Monotone fun i ↦ min (θ i) (-1)) :
+    (hU : Tendsto (fun n ↦ (U n)ᴴ * U n) atTop (𝓝 1)) (θ : Fin r → ℝ) :
     ∀ᵐ ω ∂P, ∀ j : ℕ, Tendsto (fun n ↦ if h : j < Fintype.card (Fin (n + 1)) then
-        (isHermitian_gaussianEnsemble_add_mul_diagonal_mul_conjTranspose β (n + 1) (G n ω) (U n)
-          θ).eigenvalues₀ (Fin.rev ⟨j, h⟩) else 0) atTop
-      (𝓝 (if h : j < r then min (θ ⟨j, h⟩) (-1) + (min (θ ⟨j, h⟩) (-1))⁻¹ else -2)) := by
+        ((isHermitian_gaussianEnsemble β (n + 1) (G n ω)).add_mul_diagonal_ofReal_mul_conjTranspose
+          (U n) θ).eigenvalues₀ (Fin.rev ⟨j, h⟩) else 0) atTop
+      (𝓝 (if h : j < r then min (θ (Tuple.sort θ ⟨j, h⟩)) (-1) +
+        (min (θ (Tuple.sort θ ⟨j, h⟩)) (-1))⁻¹ else -2)) := by
   filter_upwards [ae_forall_eventually_lt_card_eigenvalues₀_gaussianEnsemble (β := β) hG,
     ae_eigenvalues_and_resolvent_gaussianEnsemble (β := β) hG hU] with ω hbulk ⟨_, hb, hiso, _⟩ j
   refine (congrArg (Tendsto _ atTop <| 𝓝 ·) ?_).mp
     (tendsto_eigenvalues₀_rev_of_tendsto_resolvent_semicircleReal (a := 0) (v := 1)
-      (fun n ↦ isHermitian_gaussianEnsemble β (n + 1) (G n ω))
-      (fun n ↦ isHermitian_gaussianEnsemble_add_mul_diagonal_mul_conjTranspose β (n + 1) (G n ω)
-        (U n) θ) hb (fun _ y hy ↦ ?_) (fun x hx ↦ hiso x fun h ↦ h.1.not_gt hx)
-      (by simpa using hθ) (j := j)
+      (j := j) (θ := θ) (fun n ↦ isHermitian_gaussianEnsemble β (n + 1) (G n ω)) hb
+      (fun _ y hy ↦ ?_) (fun x hx ↦ hiso x fun h ↦ h.1.not_gt hx)
       ((eventually_ge_atTop j).mono fun n hn ↦ ?_))
   · simp
   · rw [edges_eq.1] at hy
@@ -232,18 +213,20 @@ theorem ae_forall_eventually_eigenvalues_gaussianEnsemble_add_notMem
     (hU : Tendsto (fun n ↦ (U n)ᴴ * U n) atTop (𝓝 1)) (θ : m → ℝ) :
     ∀ᵐ ω ∂P, ∀ K : Set ℝ, IsClosed K → Disjoint K (Icc (-2) 2) →
       (∀ i, 1 < |θ i| → θ i + (θ i)⁻¹ ∉ K) → ∀ᶠ n in atTop, ∀ j,
-        (isHermitian_gaussianEnsemble_add_mul_diagonal_mul_conjTranspose β (n + 1) (G n ω) (U n)
-          θ).eigenvalues j ∉ K := by
+        ((isHermitian_gaussianEnsemble β (n + 1) (G n ω)).add_mul_diagonal_ofReal_mul_conjTranspose
+          (U n) θ).eigenvalues j ∉ K := by
   filter_upwards [ae_eigenvalues_and_resolvent_gaussianEnsemble (β := β) hG hU]
     with ω ⟨hb, hb', hiso, _⟩ K hK hKI hKθ
   exact eventually_forall_eigenvalues_notMem_of_tendsto_resolvent_semicircleReal
-    (fun n ↦ isHermitian_gaussianEnsemble β (n + 1) (G n ω)) _ hb hb' hiso hK
+    (fun n ↦ isHermitian_gaussianEnsemble β (n + 1) (G n ω)) hb hb' hiso hK
     (by simpa only [edges_eq] using hKI) (by simpa using hKθ)
 
 /-! ### Spectral projectors and eigenvectors -/
 
-/-- **The spectral projectors at the outliers of a GOE or GUE with finitely many spikes**
-(Benaych-Georges–Nadakuditi, Theorem 2.2 and §3.1). In the setting of
+/-- **The spectral projectors at the outliers of a GOE or GUE with finitely many spikes.** This
+extends the limits of the overlaps of individual eigenvectors (Benaych-Georges–Nadakuditi,
+Theorem 2.2 and §3.1) to the compression of the whole spectral projector, as in
+Belinschi–Bercovici–Capitaine–Février, Theorem 2.1 (3). In the setting of
 `TauCeti.Probability.ae_forall_eventually_eigenvalues_gaussianEnsemble_add_notMem`, almost surely
 the following holds for every `t` with `|t| > 1` and every neighbourhood `V` of the outlier
 `t + t⁻¹` whose closure is disjoint from `[-2, 2]` and contains no outlier of a spike `θ i ≠ t`. If
@@ -284,18 +267,25 @@ theorem ae_forall_tendsto_sum_norm_star_col_dotProduct_sq_gaussianEnsemble_add
         (𝓝 (1 - 1 / t ^ 2)) := by
   filter_upwards [ae_eigenvalues_and_resolvent_gaussianEnsemble (β := β) hG hU]
     with ω ⟨hb, hb', hiso, _⟩ t ht μ e hμ he he₁
+  have hH (n : ℕ) := isHermitian_gaussianEnsemble β (n + 1) (G n ω)
+  have ht' : √((1 : ℝ≥0) : ℝ) < |t| := by simpa using ht
+  have hρ := add_add_div_notMem_Icc (a := 0) ht'
+  obtain ⟨δ, hδ, hgap⟩ := exists_eventually_le_norm_eigenvalues_sub_ofReal hH hb hb' hρ
   simpa only [NNReal.coe_one] using
-    tendsto_sum_norm_star_col_dotProduct_sq_of_tendsto_resolvent_semicircleReal
-      (fun n ↦ isHermitian_gaussianEnsemble β (n + 1) (G n ω)) hb hb' hiso (t := t)
-      (by simpa using ht) (by simpa using hμ) he he₁
+    tendsto_sum_norm_star_col_dotProduct_sq_of_tendsto_resolvent_semicircleReal hH ht' hδ hgap
+      ((isClosed_Icc.isOpen_compl.eventually_mem hρ).mono hiso) (by simpa using hμ) he he₁
 
-/-- **Vanishing overlaps of a GOE or GUE with finitely many spikes** (Benaych-Georges–Nadakuditi,
-Theorems 2.2 and 2.3 and §3.1). In the setting of
+/-- **Vanishing overlaps of a GOE or GUE with finitely many spikes.** In the setting of
 `TauCeti.Probability.ae_forall_eventually_eigenvalues_gaussianEnsemble_add_notMem`, almost surely
 the following holds for every index `i`, every `x` and all unit eigenvectors `e n` of
 `H_N + U Θ Uᴴ` whose eigenvalues `μ n` tend to `x`: unless `|θ i| > 1` and `x` is the outlier
 `θ i + (θ i)⁻¹`, the squared overlap of `e n` with the column `i` of `U n` tends to `0`. The point
-`x` may lie in `(-2, 2)` or at the edges `±2`. -/
+`x` may lie in `(-2, 2)` or at the edges `±2`.
+
+Benaych-Georges and Nadakuditi prove this at the outliers of other spikes (Theorem 2.2) and, for
+rank-one perturbations, at the edge (Theorem 2.3). For one spike, the limiting spectral measure of
+`H_N + θ u uᴴ` in the direction `u`, which Noiry computes (Proposition 2), has no atom at the other
+points `x`. -/
 theorem ae_forall_tendsto_norm_star_col_dotProduct_sq_zero_gaussianEnsemble_add
     (hG : ∀ n, HasLaw (G n) (Measure.pi fun _ ↦ gaussianReal 0 1) P)
     (hU : Tendsto (fun n ↦ (U n)ᴴ * U n) atTop (𝓝 1)) (θ : m → ℝ) :
@@ -308,7 +298,7 @@ theorem ae_forall_tendsto_norm_star_col_dotProduct_sq_zero_gaussianEnsemble_add
   filter_upwards [ae_eigenvalues_and_resolvent_gaussianEnsemble (β := β) hG hU]
     with ω ⟨_, _, _, hiso⟩ i x hx μ e hμ he he₁
   exact tendsto_norm_star_col_dotProduct_sq_zero_of_tendsto_resolvent_semicircleReal (a := 0)
-    (fun n ↦ isHermitian_gaussianEnsemble β (n + 1) (G n ω)) hiso one_ne_zero (by simpa using hx)
-    hμ he he₁
+    (.of_forall fun n ↦ isHermitian_gaussianEnsemble β (n + 1) (G n ω)) hiso one_ne_zero
+    (by simpa using hx) hμ he he₁
 
 end TauCeti.Probability

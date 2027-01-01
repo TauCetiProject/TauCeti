@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Matrix.Spectrum
 public import TauCeti.Analysis.Matrix.DotProduct
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
-import TauCeti.Analysis.Matrix.L2OpNorm.Compression
+import TauCeti.Analysis.Matrix.RowCol
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.LinearAlgebra.Matrix.RowCol
 import TauCeti.Probability.RandomMatrices.GaussianEnsemble.FinitelyManySpikes
@@ -73,9 +73,7 @@ include hu in
 /-- The Gram matrices of the single columns `u n` tend to `1`. -/
 private theorem tendsto_conjTranspose_replicateCol_mul_replicateCol :
     Tendsto (fun n ↦ (replicateCol (Fin 1) (u n))ᴴ * replicateCol (Fin 1) (u n)) atTop (𝓝 1) := by
-  simp only [conjTranspose_replicateCol_mul_replicateCol_self]
-  simpa using ((RCLike.continuous_ofReal (K := ℂ)).tendsto 1 |>.comp hu).smul_const
-    (1 : Matrix (Fin 1) (Fin 1) ℂ)
+  simpa using tendsto_conjTranspose_replicateCol_mul_replicateCol_self (𝕜 := ℂ) (ι := Fin 1) hu
 
 include hG hu
 
@@ -89,8 +87,7 @@ theorem ae_tendsto_iSup_eigenvalues_gaussianEnsemble_add_smul_vecMulVec (θ : �
         (isHermitian_ofReal_smul_vecMulVec_self_star θ (u n))).eigenvalues i) atTop
       (𝓝 (if 1 < θ then θ + θ⁻¹ else 2)) := by
   filter_upwards [ae_forall_tendsto_eigenvalues₀_gaussianEnsemble_add (β := β) hG (r := 1)
-    (tendsto_conjTranspose_replicateCol_mul_replicateCol u hu) (θ := fun _ ↦ θ)
-    fun _ _ _ ↦ le_rfl] with ω hω
+    (tendsto_conjTranspose_replicateCol_mul_replicateCol u hu) fun _ ↦ θ] with ω hω
   refine ((hω 0).congr fun n ↦ ?_).trans_eq (congrArg 𝓝 ?_)
   · rw [IsHermitian.iSup_eigenvalues_eq_eigenvalues₀, dite_eq_left Fintype.card_pos]
     exact congrFun (IsHermitian.eigenvalues₀_congr (congrArg _
@@ -108,8 +105,7 @@ theorem ae_tendsto_iInf_eigenvalues_gaussianEnsemble_add_smul_vecMulVec (θ : �
         (isHermitian_ofReal_smul_vecMulVec_self_star θ (u n))).eigenvalues i) atTop
       (𝓝 (if θ < -1 then θ + θ⁻¹ else -2)) := by
   filter_upwards [ae_forall_tendsto_eigenvalues₀_rev_gaussianEnsemble_add (β := β) hG (r := 1)
-    (tendsto_conjTranspose_replicateCol_mul_replicateCol u hu) (θ := fun _ ↦ θ)
-    fun _ _ _ ↦ le_rfl] with ω hω
+    (tendsto_conjTranspose_replicateCol_mul_replicateCol u hu) fun _ ↦ θ] with ω hω
   refine ((hω 0).congr fun n ↦ ?_).trans_eq (congrArg 𝓝 ?_)
   · rw [IsHermitian.iInf_eigenvalues_eq_eigenvalues₀, dite_eq_left Fintype.card_pos]
     exact congrFun (IsHermitian.eigenvalues₀_congr (congrArg _
@@ -161,7 +157,7 @@ theorem ae_tendsto_norm_star_dotProduct_sq_gaussianEnsemble_of_one_lt {θ : ℝ}
   rw [ite_eq_left hθ] at hlim
   exact (h _ _ e hlim he he₁).trans_eq (by rw [ite_eq_left ⟨hθ.trans_le (le_abs_self θ), rfl⟩])
 
-/-- **The overlap of the top eigenvector of a subcritical spiked GOE or GUE**
+/-- **The overlap of the top eigenvector of a GOE or GUE without a positive supercritical spike**
 (Benaych-Georges–Nadakuditi, Theorem 2.3 and §3.1). In the setting of
 `TauCeti.Probability.ae_tendsto_iSup_eigenvalues_gaussianEnsemble_add_smul_vecMulVec` with
 `θ ≤ 1`, almost surely, for every choice of unit eigenvectors `e n` of `H_N + θ u uᴴ` for its

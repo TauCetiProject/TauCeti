@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Distributions.BetaGas.LargeDeviation.Principle
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Eigenvalues
 import Mathlib.Analysis.SpecialFunctions.Stirling
+import TauCeti.Analysis.Matrix.SpectralMeasure.ExtremeEigenvalues
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 import TauCeti.Data.Nat.Factorial.SuperFactorial
 import TauCeti.Probability.Distributions.BetaGas.OneParticle
@@ -63,6 +64,8 @@ Lemma 2.6.7, at `β = 2`).
 * `TauCeti.Probability.ae_tendsto_spectralMeasure_gaussianEnsemble_of_hasLaw`: the almost sure
   semicircle law for such matrices on one probability space, for any coupling of the arrays and
   every `β` (for `β ≠ 1`, `gaussianEnsemble β` is the GUE).
+* `TauCeti.Probability.ae_forall_eventually_lt_card_eigenvalues₀_gaussianEnsemble`: almost surely
+  the number of eigenvalues in every open set that meets `(-2, 2)` tends to infinity.
 * `TauCeti.Probability.exists_eventually_map_iSup_eigenvalues_gaussianEnsemble_Iic_le`: for
   `x < 2`, the largest eigenvalue is at most `x` with probability at most `exp (-c N²)`.
 * `TauCeti.Probability.le_liminf_map_iSup_eigenvalues_gaussianEnsemble_Iic`: conversely, this
@@ -147,6 +150,25 @@ theorem ae_tendsto_spectralMeasure_gaussianEnsemble_of_hasLaw
     tendsto_logarithmicConfinement_sq_div_two
     (fun _ h ↦ isMinOn_logarithmicEnergy_sq_div_two_iff.1 h) fun n ↦
       hasLaw_spectralMeasure_gaussianEnsemble hβ (hG n)
+
+/-- **The bulk of the GOE and GUE fills up.** If each array `G n` on one probability space has
+independent standard Gaussian coordinates, then almost surely every open set that meets `(-2, 2)`
+eventually contains more than `r` eigenvalues of `gaussianEnsemble β N (G n)`, `N = n + 1`, for
+every `r`. The eigenvalues are counted with multiplicity. -/
+theorem ae_forall_eventually_lt_card_eigenvalues₀_gaussianEnsemble
+    {G : ∀ n : ℕ, Ω → Fin (n + 1) × Fin (n + 1) → ℝ}
+    (hG : ∀ n, HasLaw (G n) (Measure.pi fun _ ↦ gaussianReal 0 1) P) :
+    ∀ᵐ ω ∂P, ∀ (V : Set ℝ) [DecidablePred (· ∈ V)], IsOpen V → (V ∩ Set.Ioo (-2) 2).Nonempty →
+      ∀ r : ℕ, ∀ᶠ n in atTop, r < Finset.card
+        {j | (isHermitian_gaussianEnsemble β (n + 1) (G n ω)).eigenvalues₀ j ∈ V} := by
+  filter_upwards [ae_tendsto_spectralMeasure_gaussianEnsemble_of_hasLaw (β := β) hG]
+    with ω hω V _ hV ⟨x, hx⟩ r
+  refine eventually_lt_card_eigenvalues₀_mem_of_tendsto_spectralMeasure hω hV ?_
+  -- The support `[-2, 2]` of the semicircle law contains infinitely many points of `V`.
+  rw [((infinite_of_mem_nhds x ((hV.inter isOpen_Ioo).mem_nhds hx)).mono
+    (Set.inter_subset_inter_right V fun y hy ↦ ?_)).encard_eq]
+  · exact ENat.natCast_lt_top r
+  · simpa using Set.Ioo_subset_Icc_self hy
 
 /-- **The left tail of the GOE and GUE largest eigenvalue at speed `N²`.** Let each array `G n`
 have independent standard Gaussian coordinates. For `x < 2` there is `c > 0` such that the largest

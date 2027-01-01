@@ -8,8 +8,9 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import TauCeti.Analysis.Matrix.Resolvent.Secular
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.Eigenvalues.Gap
 import TauCeti.Analysis.Matrix.Resolvent.FiniteRank.Eigenvalues
-import TauCeti.Analysis.Matrix.Resolvent.FiniteRank.SpectralProjector
+import TauCeti.Analysis.Matrix.Resolvent.FiniteRank.Eigenvectors
 import TauCeti.Analysis.Matrix.Resolvent.Stability
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.LinearAlgebra.Matrix.DotProduct
@@ -119,11 +120,10 @@ private theorem tendsto_secSum₂ (hb : ∀ y, b < y → ∀ᶠ k in l, ∀ j, (
       (𝓝 (s x : 𝕜)))
     (hx : b < x) (hs : DifferentiableAt ℝ s x) :
     Tendsto (fun k ↦ secSum₂ (hH k) (u k) x) l (𝓝 (deriv s x)) := by
-  obtain ⟨y, hby, hyx⟩ := exists_between hx
+  obtain ⟨δ, hδ, hgap⟩ := exists_eventually_le_norm_eigenvalues_sub_ofReal_of_lt hH hb hx
   -- The secular sum is the case of a single column of the compressed squares of the resolvents.
   have h := tendsto_conjTranspose_mul_inv_sub_smul_one_mul_self_mul_of_smul_one hH
-    (U := fun k ↦ replicateCol Unit (u k)) (sub_pos.2 hyx)
-    ((hb y hby).mono fun k hk ↦ (hH k).le_norm_eigenvalues_sub_ofReal fun j ↦ by linarith [hk j])
+    (U := fun k ↦ replicateCol Unit (u k)) hδ hgap
     ((eventually_gt_nhds hx).mono fun y hy ↦ by
       simpa only [conjTranspose_replicateCol_mul_mul_replicateCol] using (hiso y hy).smul_const _)
     hs.hasDerivAt
@@ -200,11 +200,10 @@ theorem tendsto_norm_star_dotProduct_sq_of_tendsto_resolvent
       (H k + (θ : 𝕜) • vecMulVec (u k) (star (u k))) *ᵥ e k = (μ k : 𝕜) • e k)
     (he₁ : ∀ᶠ k in l, star (e k) ⬝ᵥ e k = 1) :
     Tendsto (fun k ↦ ‖star (u k) ⬝ᵥ e k‖ ^ 2) l (𝓝 (θ ^ 2 * s')⁻¹) := by
-  obtain ⟨y, hby, hyρ⟩ := exists_between hρ
+  obtain ⟨δ, hδ, hgap⟩ := exists_eventually_le_norm_eigenvalues_sub_ofReal_of_lt hH hb hρ
   -- The perturbation has the single column `u k`.
   have h := tendsto_sum_sq_mul_norm_star_col_dotProduct_sq_of_tendsto_resolvent hH
-    (U := fun k ↦ replicateCol Unit (u k)) (θ := fun _ ↦ θ) (sub_pos.2 hyρ)
-    ((hb y hby).mono fun k hk ↦ (hH k).le_norm_eigenvalues_sub_ofReal fun j ↦ by linarith [hk j])
+    (U := fun k ↦ replicateCol Unit (u k)) (θ := fun _ ↦ θ) hδ hgap
     (hiso.mono fun x hx ↦ by
       simpa only [conjTranspose_replicateCol_mul_mul_replicateCol] using
         hx.smul_const (1 : Matrix Unit Unit 𝕜))

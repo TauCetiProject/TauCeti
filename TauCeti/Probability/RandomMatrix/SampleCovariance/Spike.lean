@@ -11,6 +11,7 @@ public import Mathlib.Probability.Moments.SubGaussian
 public import TauCeti.Analysis.Matrix.SampleCovariance.Spike
 public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.Eigenvalues.Gap
 import TauCeti.Analysis.Matrix.Resolvent.Companion
 import TauCeti.Analysis.Matrix.Resolvent.Stability
 import TauCeti.Analysis.Matrix.SampleCovariance.OperatorNorm
@@ -403,12 +404,11 @@ private lemma ae_tendsto_quadraticForm_bulkCompanion [∀ n, NeZero (q n)]
       exact notMem_support_marchenkoPastur_of_lt (hst ▸ ht) hs
     · exact Complex.ofReal_ne_zero.2 (pos_of_one_add_sqrt_sq_lt ht).ne'
   rw [← marchenkoPasturCompanion_ofReal]
-  obtain ⟨c, hc, hct⟩ := exists_between ht
+  obtain ⟨δ, hδ, hgap⟩ := exists_eventually_le_norm_eigenvalues_sub_ofReal_of_lt
+    (fun n ↦ isHermitian_bulkCompanion (fun ij ↦ x ij ω) (q n) n)
+    (fun _ hc ↦ eventually_forall_lt_of_tendsto_ciSup hedge hc) ht
   refine tendsto_star_dotProduct_inv_sub_smul_one_mulVec_of_le_nhds
-    (fun n ↦ isHermitian_bulkCompanion (fun ij ↦ x ij ω) (q n) n) (sub_pos.2 hct)
-    ((eventually_forall_lt_of_tendsto_ciSup hedge hc).mono fun n hn ↦
-      (isHermitian_bulkCompanion (fun ij ↦ x ij ω) (q n) n).le_norm_eigenvalues_sub_ofReal
-        fun j ↦ by linarith [hn j])
+    (fun n ↦ isHermitian_bulkCompanion (fun ij ↦ x ij ω) (q n) n) hδ hgap
     (l' := 𝓝[U ∩ D] (t : ℂ)) nhdsWithin_le_nhds (eventually_nhdsWithin_of_forall fun z hz ↦ ?_)
     (hcont.tendsto.mono_left nhdsWithin_le_nhds)
   simpa using (hωD z hz.2 (ne_of_gt hz.1)).add (htrace z (ne_of_gt hz.1))

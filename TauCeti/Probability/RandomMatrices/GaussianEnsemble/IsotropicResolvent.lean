@@ -25,11 +25,12 @@ Let `H_N = gaussianEnsemble β N G` be built from an array `G` of independent st
 coordinates: the GOE for `β = 1` and the GUE otherwise. For a non-real `z` and a deterministic unit
 vector `u`, the quadratic form `uᴴ (H_N - z)⁻¹ u` of the resolvent converges almost surely to the
 resolvent transform `m(z) = ∫ (x - z)⁻¹ dσ(x)` of the semicircle law `σ`, whatever the unit vectors
-`u = u_N` and whatever the coupling of the arrays across `N`. More generally, if the deterministic
-matrices `U = U_N` have a fixed number of columns and `Uᴴ U` tends to `M`, then the compressed
-resolvents `Uᴴ (H_N - z)⁻¹ U` converge almost surely to `m(z) • M`. The normalized trace of the
-resolvent, the average of the quadratic forms over an orthonormal basis, tends to `m(z)` by the
-semicircle law; the point here is that a single direction already sees the limit.
+`u = u_N` and whatever the coupling of the arrays across `N`. More generally, if the columns of the
+deterministic matrices `U = U_N` are indexed by a fixed countable type and the entries of `Uᴴ U`
+tend to those of `M`, then almost surely the entries of the compressed resolvents `Uᴴ (H_N - z)⁻¹ U`
+tend to those of `m(z) • M`. The normalized trace of the resolvent, the average of the quadratic
+forms over an orthonormal basis, tends to `m(z)` by the semicircle law; the point here is that a
+single direction already sees the limit.
 
 The mean and the fluctuations are treated separately.
 
@@ -67,11 +68,11 @@ carried out in `TauCeti.Probability.RandomMatrices.GaussianEnsemble.FinitelyMany
   for a Hermitian matrix `D`, the form `uᴴ (D + s H - z)⁻¹ v` is
   `‖u‖ ‖v‖ |Im z|⁻² |s| √2 / √N`-Lipschitz in the array.
 * `TauCeti.Probability.ae_tendsto_star_dotProduct_inv_gaussianEnsemble_sub_smul_one_mulVec`: for
-  deterministic bounded vectors with `uᴴ w → b`, almost surely `uᴴ (H_N - z)⁻¹ w → b m(z)` at a
-  fixed non-real `z`.
+  deterministic vectors with `uᴴ w → b` and bounded products `‖u‖ ‖w‖`, almost surely
+  `uᴴ (H_N - z)⁻¹ w → b m(z)` at a fixed non-real `z`.
 * `TauCeti.Probability.ae_forall_tendsto_conjTranspose_mul_inv_gaussianEnsemble_sub_smul_one_mul`:
-  for deterministic matrices `U_N` with a fixed number of columns such that `Uᴴ U → M`, almost
-  surely `Uᴴ (H_N - z)⁻¹ U → m(z) • M` at every non-real `z`.
+  for deterministic matrices `U_N` whose columns are indexed by a fixed countable type and such that
+  `Uᴴ U → M` entrywise, almost surely `Uᴴ (H_N - z)⁻¹ U → m(z) • M` entrywise at every non-real `z`.
 
 ## References
 
@@ -193,8 +194,9 @@ theorem integral_inv_gaussianEnsemble_sub_smul_one
       (integrable_inv_gaussianEnsemble_sub_smul_one_stdGaussian β n hz), ← hcR]
   simp [← smul_one_eq_diagonal, normalizedTraceCLM_one]
 
-/-- The mean of the sesquilinear form `uᴴ (H - z)⁻¹ w` of the resolvent of the GOE or GUE matrix
-`H = gaussianEnsemble β n G` is `uᴴ w` times its mean normalized resolvent trace. -/
+/-- At a non-real `z`, the mean of the sesquilinear form `uᴴ (H - z)⁻¹ w` of the resolvent of the
+GOE or GUE matrix `H = gaussianEnsemble β n G` is `uᴴ w` times its mean normalized resolvent trace.
+-/
 theorem integral_star_dotProduct_inv_gaussianEnsemble_sub_smul_one_mulVec
     {G : Ω → Fin n × Fin n → ℝ} (hG : HasLaw G (Measure.pi fun _ ↦ gaussianReal 0 1) P)
     {z : ℂ} (hz : z.im ≠ 0) (u w : Fin n → ℂ) :
@@ -267,8 +269,9 @@ theorem lipschitzWith_star_dotProduct_inv_add_smul_gaussianEnsemble_sub_smul_one
         ring
 
 /-- **The isotropic semicircle law for two vectors.** Let each array `G n` have independent standard
-Gaussian coordinates, with any coupling across `n`, and let `u n` and `w n` be deterministic bounded
-vectors whose inner products `uᴴ w` converge; their norms need not converge. At every non-real `z`,
+Gaussian coordinates, with any coupling across `n`, and let `u n` and `w n` be deterministic vectors
+whose products of norms `‖u‖ ‖w‖` are bounded and whose inner products `uᴴ w` converge; the norms
+need not converge, or be bounded separately. At every non-real `z`,
 almost surely the sesquilinear forms `uᴴ (H_N - z)⁻¹ w` of the resolvents of
 `H_N = gaussianEnsemble β N (G n)`, `N = n + 1`, tend to the limit of `uᴴ w` times the resolvent
 transform of the semicircle law at `z`. If the Gram matrices of the vectors converge,
@@ -277,15 +280,15 @@ gives the limits almost surely for all non-real `z` at once. -/
 theorem ae_tendsto_star_dotProduct_inv_gaussianEnsemble_sub_smul_one_mulVec
     {G : ∀ n : ℕ, Ω → Fin (n + 1) × Fin (n + 1) → ℝ}
     (hG : ∀ n, HasLaw (G n) (Measure.pi fun _ ↦ gaussianReal 0 1) P)
-    {u w : ∀ n : ℕ, Fin (n + 1) → ℂ} {c d : ℝ≥0} (hu : ∀ n, ‖WithLp.toLp 2 (u n)‖₊ ≤ c)
-    (hw : ∀ n, ‖WithLp.toLp 2 (w n)‖₊ ≤ d) {b : ℂ}
+    {u w : ∀ n : ℕ, Fin (n + 1) → ℂ} {c : ℝ≥0}
+    (hc : ∀ n, ‖WithLp.toLp 2 (u n)‖₊ * ‖WithLp.toLp 2 (w n)‖₊ ≤ c) {b : ℂ}
     (huw : Tendsto (fun n ↦ star (u n) ⬝ᵥ w n) atTop (𝓝 b)) {z : ℂ} (hz : z.im ≠ 0) :
     ∀ᵐ ω ∂P, Tendsto (fun n ↦
         star (u n) ⬝ᵥ (gaussianEnsemble β (n + 1) (G n ω) - z • 1)⁻¹ *ᵥ w n) atTop
       (𝓝 (b * resolventTransform (semicircleReal 0 1 : Measure ℝ) z)) := by
   -- The fluctuations of the form about its mean vanish almost surely.
   have hfluct := ae_tendsto_sub_integral_of_lipschitzWith_complex hG
-    (c := c * d * ‖z.im‖₊⁻¹ ^ 2 * NNReal.sqrt 2)
+    (c := c * ‖z.im‖₊⁻¹ ^ 2 * NNReal.sqrt 2)
     (F := fun n x ↦ star (u n) ⬝ᵥ (gaussianEnsemble β (n + 1) x.ofLp - z • 1)⁻¹ *ᵥ w n)
     fun n ↦ by
       have h := lipschitzWith_star_dotProduct_inv_add_smul_gaussianEnsemble_sub_smul_one_mulVec β
@@ -294,7 +297,7 @@ theorem ae_tendsto_star_dotProduct_inv_gaussianEnsemble_sub_smul_one_mulVec
       refine h.weaken ?_
       rw [nnNorm_one, mul_one, Nat.cast_add_one, mul_div_assoc]
       gcongr
-      exacts [hu n, hw n]
+      exact hc n
   -- Its mean is `uᴴ w` times the mean normalized resolvent trace.
   have hmean := huw.mul
     (tendsto_integral_normalizedResolventTrace_gaussianEnsemble (β := β) hG hz)
@@ -337,16 +340,13 @@ theorem ae_forall_tendsto_conjTranspose_mul_inv_gaussianEnsemble_sub_smul_one_mu
     by_cases hd : d.im = 0
     · exact Eventually.of_forall fun _ h ↦ absurd hd h
     filter_upwards [ae_all_iff.2 fun i ↦ ae_all_iff.2 fun j ↦
-      ae_tendsto_star_dotProduct_inv_gaussianEnsemble_sub_smul_one_mulVec (β := β) hG (hc i) (hc j)
-        (hentry i j) hd] with ω hω _
+      ae_tendsto_star_dotProduct_inv_gaussianEnsemble_sub_smul_one_mulVec (β := β) hG
+        (fun n ↦ mul_le_mul' (hc i n) (hc j n)) (hentry i j) hd] with ω hω _
     refine tendsto_iff_tendsto_apply.2 fun i j ↦ ?_
     simpa only [conjTranspose_mul_mul_apply, Matrix.smul_apply, smul_eq_mul, mul_comm (M i j)]
       using hω i j
   filter_upwards [hD] with ω hω z hz
-  have hcont : ContinuousAt (resolventTransform (semicircleReal 0 1 : Measure ℝ) : ℂ → ℂ) z := by
-    refine (hasDerivAt_resolventTransform z ?_).continuousAt
-    rintro ⟨t, -, rfl⟩
-    exact hz (by simp)
+  have hcont := continuousAt_resolventTransform_of_im_ne_zero (μ := semicircleReal 0 1) hz
   have hne : (𝓝[{w : ℂ | w.im ≠ 0} ∩ D] z).NeBot := mem_closure_iff_nhdsWithin_neBot.1
     (hDd.open_subset_closure_inter (isOpen_ne_fun Complex.continuous_im continuous_const) hz)
   -- The eigenvalues are real, so they have distance at least `|Im z|` from `z`.

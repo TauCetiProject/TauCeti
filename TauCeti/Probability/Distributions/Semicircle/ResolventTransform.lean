@@ -56,8 +56,10 @@ and strictly increasing. These are the facts behind the outliers of spiked Wigne
   equation off the support.
 * `TauCeti.Probability.eq_resolventTransform_semicircleReal_iff`: in the upper half-plane, `m(z)`
   is the only root of the quadratic with positive imaginary part.
+* `TauCeti.Probability.resolventTransform_semicircleReal_mul_normSq_add_conj_eq_zero`: the quadratic
+  equation multiplied by the conjugate of `m(z)`.
 * `TauCeti.Probability.mul_normSq_resolventTransform_semicircleReal_lt_one`: the bound
-  `v |m(z)|² < 1` in the upper half-plane.
+  `v |m(z)|² < 1` off the real axis.
 * `TauCeti.Probability.deriv_resolventTransform_semicircleReal`: the derivative
   `m'(z) = -m(z) / (2 v m(z) + (z - a))` off the support, whose denominator does not vanish
   (`TauCeti.Probability.two_mul_mul_resolventTransform_semicircleReal_add_ne_zero`).
@@ -272,20 +274,35 @@ theorem eq_resolventTransform_semicircleReal_iff (hz : 0 < z.im) {w : ℂ} :
       (normSq_nonneg _)
   linarith
 
-/-- In the upper half-plane, the resolvent transform `m` of `semicircleReal a v` satisfies
+/-- The resolvent transform `m` of `semicircleReal a v` satisfies
+`v |m|² m + (z - a) |m|² + conj m = 0` off the support. This is its quadratic equation multiplied by
+`conj m`. -/
+theorem resolventTransform_semicircleReal_mul_normSq_add_conj_eq_zero
+    (hz : z ∉ ((↑) : ℝ → ℂ) '' Icc (a - 2 * √(v : ℝ)) (a + 2 * √(v : ℝ))) :
+    (v : ℂ) * normSq (resolventTransform (semicircleReal a v) z) *
+        resolventTransform (semicircleReal a v) z +
+      (z - a) * normSq (resolventTransform (semicircleReal a v) z) +
+      starRingEnd ℂ (resolventTransform (semicircleReal a v) z) = 0 := by
+  have h := resolventTransform_semicircleReal_quadratic_eq_zero hz
+  rw [normSq_eq_conj_mul_self]
+  linear_combination starRingEnd ℂ (resolventTransform (semicircleReal a v) z) * h
+
+/-- Off the real axis, the resolvent transform `m` of `semicircleReal a v` satisfies
 `v * |m| ^ 2 < 1`. -/
-theorem mul_normSq_resolventTransform_semicircleReal_lt_one (hz : 0 < z.im) :
+theorem mul_normSq_resolventTransform_semicircleReal_lt_one (hz : z.im ≠ 0) :
     v * normSq (resolventTransform (semicircleReal a v) z) < 1 := by
+  wlog hz' : 0 < z.im generalizing z
+  · simpa [normSq_conj] using this (z := starRingEnd ℂ z) (by simpa using hz)
+      (by simpa using lt_of_le_of_ne (not_lt.1 hz') hz)
   have hmim := im_resolventTransform_pos (μ := semicircleReal a v)
-    (IsProbabilityMeasure.ne_zero _) hz
-  have hm := ((eq_resolventTransform_semicircleReal_iff hz (a := a) (v := v)).1 rfl).2
+    (IsProbabilityMeasure.ne_zero _) hz'
+  have hm := congrArg Complex.im (resolventTransform_semicircleReal_mul_normSq_add_conj_eq_zero
+    (a := a) (v := v) (z := z) (by rintro ⟨x, -, rfl⟩; simp at hz))
   set m := resolventTransform (semicircleReal a v) z
-  -- The imaginary part of the quadratic equation times the conjugate of `m`.
   have h : m.im * (1 - v * normSq m) = z.im * normSq m := by
-    have h := congrArg Complex.im (congrArg (starRingEnd ℂ m * ·) hm)
-    simp [normSq_apply] at h ⊢
-    linear_combination -h
-  have hpos : 0 < z.im * normSq m := mul_pos hz (normSq_pos.2 fun h ↦ by simp [h] at hmim)
+    simp at hm
+    linear_combination -hm
+  have hpos : 0 < z.im * normSq m := mul_pos hz' (normSq_pos.2 fun h ↦ by simp [h] at hmim)
   linarith [pos_of_mul_pos_right (h ▸ hpos) hmim.le]
 
 /-- On the closed upper half-plane of candidate values, the error from the semicircle
@@ -458,38 +475,23 @@ private theorem standard_boundary_identities (x ε : ℝ) (hε : 0 < ε) :
         -x * standardSemicircleResolventNormSq x ε ∧
       (standardSemicircleResolventAt x ε).im * (1 - standardSemicircleResolventNormSq x ε) =
         ε * standardSemicircleResolventNormSq x ε := by
-  let m := standardSemicircleResolventAt x ε
-  let q := standardSemicircleResolventNormSq x ε
-  have hz : 0 < ((x : ℂ) + (ε : ℂ) * Complex.I).im := by simpa using hε
-  have hmc : m * star m = (q : ℂ) := by
-    rw [Complex.star_def, Complex.mul_conj]
-    simp [m, q, standardSemicircleResolventNormSq, Complex.normSq_apply]
-  have hquad : m * m + ((x : ℂ) + (ε : ℂ) * Complex.I) * m + 1 = 0 := by
-    simpa [m, standardSemicircleResolventAt] using
-      ((eq_resolventTransform_semicircleReal_iff (a := 0) (v := 1) hz).1 rfl).2
-  have hmul := congrArg (fun w => w * star m) hquad
-  have hrelmul : (q : ℂ) * m + ((x : ℂ) + (ε : ℂ) * Complex.I) * (q : ℂ) + star m =
-      (m * m + ((x : ℂ) + (ε : ℂ) * Complex.I) * m + 1) * star m := by
-    rw [← hmc]
-    ring
-  have hrel : (q : ℂ) * m + ((x : ℂ) + (ε : ℂ) * Complex.I) * (q : ℂ) + star m = 0 := by
-    rw [hrelmul]
-    simpa using hmul
-  have hreal : q * m.re + x * q + m.re = 0 := by
-    have h := congrArg Complex.re hrel
-    simpa [Complex.star_def] using h
-  have himag : q * m.im + ε * q - m.im = 0 := by
-    have h := congrArg Complex.im hrel
-    simpa [Complex.star_def, sub_eq_add_neg] using h
-  have hresult : m.re * (q + 1) = -x * q ∧ m.im * (1 - q) = ε * q := by
-    constructor <;> nlinarith [hreal, himag]
-  simpa only [m, q] using hresult
+  have h := resolventTransform_semicircleReal_mul_normSq_add_conj_eq_zero (a := 0) (v := 1)
+    (z := x + ε * Complex.I) (by
+      rintro ⟨y, -, hy⟩
+      simpa [hε.ne] using congrArg Complex.im hy)
+  have hre := congrArg Complex.re h
+  have him := congrArg Complex.im h
+  simp at hre him
+  rw [standardSemicircleResolventNormSq, standardSemicircleResolventAt]
+  constructor
+  · linear_combination hre
+  · linear_combination -him
 
 private theorem standard_boundary_normSq_lt_one {x ε : ℝ} (hε : 0 < ε) :
     standardSemicircleResolventNormSq x ε < 1 := by
   simpa [standardSemicircleResolventNormSq, standardSemicircleResolventAt] using
     mul_normSq_resolventTransform_semicircleReal_lt_one (a := 0) (v := 1)
-      (z := x + ε * Complex.I) (by simpa using hε)
+      (z := x + ε * Complex.I) (by simpa using hε.ne')
 
 /-- If `0 < q < 1`, `q * (1 - q) ^ 2 ≤ b ^ 2 * (q + 1) ^ 2` and `b * (1 - q) = ε * q` with
 `0 < ε`, then `(1 - q) ^ 2 ≤ 2 * ε`. -/

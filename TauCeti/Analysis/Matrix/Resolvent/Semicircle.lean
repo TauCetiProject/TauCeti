@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Matrix.Resolvent.SelfConsistency
 public import TauCeti.Probability.Distributions.Semicircle.ResolventTransform
+import TauCeti.Analysis.Matrix.Resolvent.Stability
+import TauCeti.MeasureTheory.Measure.ResolventTransform.Real
 
 /-!
 # Deterministic semicircle comparison for Hermitian resolvents
@@ -15,14 +17,19 @@ The spectral resolvent transform's deviation from the semicircle transform is bo
 the mean absolute errors of the principal-minor quadratic forms, the normalized minor-trace
 correction, and the mean absolute diagonal entry, with a factor depending on the imaginary
 part of the spectral parameter. The diagonal term vanishes for matrices with zero diagonal.
+
+If the compressed resolvents `Uᴴ (H k - z)⁻¹ U` of Hermitian matrices `H k` tend to `m(z) • 1` at
+non-real `z`, where `m` is the semicircle transform, then the same limit holds at every real point
+off the support of the semicircle law from which the eigenvalues of `H k` stay away
+(`Matrix.tendsto_conjTranspose_mul_inv_sub_ofReal_smul_one_mul_semicircleReal`).
 -/
 
 public section
 
 noncomputable section
 
-open MeasureTheory Matrix
-open scoped BigOperators NNReal
+open Filter MeasureTheory Matrix Set
+open scoped BigOperators NNReal Topology
 
 namespace Matrix.IsHermitian
 
@@ -80,3 +87,32 @@ theorem norm_resolventTransform_spectralMeasure_sub_semicircleReal_le_of_diag_eq
     hA.norm_resolventTransform_spectralMeasure_sub_semicircleReal_le hz v
 
 end Matrix.IsHermitian
+
+/-- **The isotropic semicircle law extends to the real axis off the support.** Let `x` be a real
+number off the support `[a - 2√v, a + 2√v]` of `semicircleReal a v`, and let the eigenvalues of the
+Hermitian matrices `H k` eventually have distance at least `δ > 0` from `x`. If `Uᴴ (H k - z)⁻¹ U`
+tends to `m(z) • 1` at every `z` near `x` in the upper half-plane, where `m` is the resolvent
+transform of `semicircleReal a v`, then it does at `x`. The matrices `U k` need not be bounded. -/
+theorem Matrix.tendsto_conjTranspose_mul_inv_sub_ofReal_smul_one_mul_semicircleReal {κ m : Type*}
+    [DecidableEq m] {l : Filter κ} {ι : κ → Type*} [∀ k, Fintype (ι k)] [∀ k, DecidableEq (ι k)]
+    {H : ∀ k, Matrix (ι k) (ι k) ℂ} (hH : ∀ k, (H k).IsHermitian) {U : ∀ k, Matrix (ι k) m ℂ}
+    {a x δ : ℝ} {v : ℝ≥0} (hδ : 0 < δ)
+    (hgap : ∀ᶠ k in l, ∀ j, δ ≤ ‖((hH k).eigenvalues j : ℂ) - (x : ℂ)‖)
+    (hx : x ∉ Icc (a - 2 * √(v : ℝ)) (a + 2 * √(v : ℝ)))
+    (hiso : ∀ᶠ z in 𝓝[{z : ℂ | 0 < z.im}] (x : ℂ), Tendsto (fun k ↦
+      (U k)ᴴ * (H k - z • 1)⁻¹ * U k) l
+        (𝓝 (resolventTransform (TauCeti.Probability.semicircleReal a v) z • 1))) :
+    Tendsto (fun k ↦ (U k)ᴴ * (H k - (x : ℂ) • 1)⁻¹ * U k) l
+      (𝓝 (((resolventTransform (TauCeti.Probability.semicircleReal a v) x : ℝ) : ℂ) • 1)) := by
+  have hcont : ContinuousAt
+      (resolventTransform (TauCeti.Probability.semicircleReal a v) : ℂ → ℂ) (x : ℂ) := by
+    refine (hasDerivAt_resolventTransform (x : ℂ) ?_).continuousAt
+    rintro ⟨t, ht, htx⟩
+    rw [Complex.coe_algebraMap, Complex.ofReal_inj] at htx
+    exact hx (TauCeti.Probability.support_semicircleReal a v ▸ htx ▸ ht)
+  have hne : (𝓝[{z : ℂ | 0 < z.im}] (x : ℂ)).NeBot := by
+    rw [← mem_closure_iff_nhdsWithin_neBot, Complex.closure_setOfPred_lt_im]
+    simp
+  rw [← Measure.resolventTransform_ofReal]
+  exact tendsto_conjTranspose_mul_inv_sub_smul_one_mul_of_le_nhds hH hδ hgap
+    nhdsWithin_le_nhds hiso ((hcont.tendsto.mono_left nhdsWithin_le_nhds).smul_const 1)

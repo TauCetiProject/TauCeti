@@ -9,7 +9,6 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Data.Nat.Choose.Basic
-public import Mathlib.Order.Monotone.Defs
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.Tactic.FieldSimp
@@ -17,6 +16,7 @@ import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Order.Field.RatioMonotone
 
 /-!
 # Real inequalities
@@ -39,6 +39,8 @@ import Mathlib.Tactic.Ring
   `D + r² / (2α) ≤ δ² / (2α) + α c² / 2` gives `D ≤ c δ`, the parameter choice that balances the
   two terms of a quadratic error estimate.
 * `Real.monotoneOn_add_div_Ici_sqrt`: for `v ≥ 0`, `t + v / t` is monotone in `t ≥ √v`.
+* `Real.max_sqrt_add_div_max_sqrt`: its value at `max t √v`, which is `2√v` for `t ≤ √v`.
+* `Real.two_mul_sqrt_lt_abs_add_div`: for `v ≥ 0` and `|t| > √v`, `|t + v / t| > 2√v`.
 -/
 
 public section
@@ -161,19 +163,28 @@ theorem mul_one_sub_mul_sq_le_of_triangle {a b D t : ℝ}
   rw [heq, ha, ← one_sub_mul, abs_mul, abs_of_nonneg hD, abs_of_pos ht]
   exact ⟨rfl, rfl⟩
 
-/-- For `v ≥ 0` the function `t ↦ t + v / t` is monotone on `[√v, ∞)`. For `v = 1` see also
-`TauCeti.strictMonoOn_add_inv`. -/
+/-- For `v ≥ 0` the function `t ↦ t + v / t` is monotone on `[√v, ∞)`. -/
 theorem monotoneOn_add_div_Ici_sqrt {v : ℝ} (hv : 0 ≤ v) :
     MonotoneOn (fun t ↦ t + v / t) (Set.Ici √v) := by
-  intro s (hs : √v ≤ s) t _ hst
-  rcases ((sqrt_nonneg _).trans hs).eq_or_lt with rfl | hs₀
-  · simpa using add_nonneg hst (div_nonneg hv hst)
-  have ht₀ := hs₀.trans_le hst
-  have h := (sqrt_le_iff.1 hs).2
-  have hsub : t + v / t - (s + v / s) = (t - s) * (s * t - v) / (s * t) := by
-    field_simp
-    ring
-  exact sub_nonneg.1 (hsub ▸ div_nonneg (mul_nonneg (sub_nonneg.2 hst) (by nlinarith))
-    (by positivity))
+  simpa only [sq_sqrt hv] using (TauCeti.strictMonoOn_add_sq_div (sqrt_nonneg v)).monotoneOn
+
+/-- The value of `t ↦ t + v / t` at `max t √v` is `t + v / t` if `√v < t`, and its minimum `2√v` on
+the positive half-line otherwise. -/
+theorem max_sqrt_add_div_max_sqrt (t v : ℝ) :
+    max t √v + v / max t √v = if √v < t then t + v / t else 2 * √v := by
+  split_ifs with h
+  · rw [max_eq_left h.le]
+  · rw [max_eq_right (not_lt.1 h), div_sqrt, two_mul]
+
+/-- For `v ≥ 0` and `|t| > √v`, the number `t + v / t` lies outside `[-2√v, 2√v]`. -/
+theorem two_mul_sqrt_lt_abs_add_div {t v : ℝ} (hv : 0 ≤ v) (ht : √v < |t|) :
+    2 * √v < |t + v / t| := by
+  have h := TauCeti.strictMonoOn_add_sq_div (sqrt_nonneg v) Set.self_mem_Ici ht.le ht
+  simp only [sq_sqrt hv, div_sqrt] at h
+  rw [two_mul]
+  rcases abs_cases t with ⟨h', -⟩ | ⟨h', -⟩ <;> rw [h'] at h
+  · exact h.trans_le (le_abs_self _)
+  · rw [div_neg, ← neg_add] at h
+    exact h.trans_le (neg_le_abs _)
 
 end Real
