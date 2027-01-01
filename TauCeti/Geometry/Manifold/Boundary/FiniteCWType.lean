@@ -39,7 +39,7 @@ boundary, leaves a space of finite CW type. -/
 theorem Set.Finite.finiteCWType_compl_of_subset_interior {S : Set X} (hS : S.Finite)
     (hI : S ⊆ (𝓡∂ 2).interior X) : TauCeti.FiniteCWType ↥Sᶜ := by
   obtain ⟨Y, _, _, _, i, hY, hi, hfin⟩ :=
-    TauCeti.exists_compactLocallyPlanar_interiorEmbedding (X := X)
+    TauCeti.exists_isLocallyPlanar_isOpenEmbedding_interior (X := X)
   let U : TopologicalSpace.Opens X := ⟨Sᶜ, hS.isClosed.isOpen_compl⟩
   let A : Set Y := (range i)ᶜ ∪ range (i ∘ inclusion hI)
   have : Finite S := hS.to_subtype
@@ -48,12 +48,19 @@ theorem Set.Finite.finiteCWType_compl_of_subset_interior {S : Set X} (hS : S.Fin
   have : TauCeti.FiniteCWType ↥Aᶜ := hA.finiteCWType_compl_of_isTriangulable htri
   let j := i ∘ (𝓡∂ 2).interiorOpensInclusion U
   have hj : IsOpenEmbedding j := hi.comp ((𝓡∂ 2).isOpenEmbedding_interiorOpensInclusion U)
+  have hU : (U : Set X) = Sᶜ := by simp only [U, TopologicalSpace.Opens.coe_mk]
+  have hmark : i '' (Subtype.val ⁻¹' S) = range (i ∘ inclusion hI) := by
+    simp only [range_comp, range_inclusion]
+    refine congrArg (Set.image i) (Set.ext fun x ↦ ?_)
+    exact (mem_preimage (a := x)).trans
+      (mem_ofPred (p := fun y ↦ (y : X) ∈ S) (a := x)).symm
   have hrange : range j = Aᶜ := by
-    change range (i ∘ _) = ((range i)ᶜ ∪ range (i ∘ inclusion hI))ᶜ
-    rw [range_comp, (𝓡∂ 2).range_interiorOpensInclusion, show (U : Set X) = Sᶜ from rfl,
-      preimage_compl, image_compl_eq_range_sdiff_image hi.injective, range_comp, range_inclusion,
-      compl_union, compl_compl]
-    rfl
+    calc
+      range j = i '' (Subtype.val ⁻¹' S)ᶜ := by
+        simp only [j, range_comp, (𝓡∂ 2).range_interiorOpensInclusion, hU, preimage_compl]
+      _ = range i \ range (i ∘ inclusion hI) := by
+        rw [image_compl_eq_range_sdiff_image hi.injective, hmark]
+      _ = Aᶜ := by simp only [A, sdiff_eq, compl_union, compl_compl]
   have : TauCeti.FiniteCWType ((𝓡∂ 2).interior U) :=
     (hj.isEmbedding.toHomeomorph.trans (Homeomorph.setCongr hrange)).finiteCWType
   have hK : IsCompact ((𝓡∂ 2).boundary U) := by
@@ -64,8 +71,8 @@ theorem Set.Finite.finiteCWType_compl_of_subset_interior {S : Set X} (hS : S.Fin
     intro x hx hxS
     rw [← (𝓡∂ 2).compl_interior] at hx
     exact hx (hI hxS)
-  change TauCeti.FiniteCWType U
-  exact (TauCeti.interiorHomotopyEquiv hK).symm.finiteCWType
+  exact ((Homeomorph.setCongr hU.symm).toHomotopyEquiv.trans
+    (TauCeti.interiorHomotopyEquiv hK).symm).finiteCWType
 
 /-- Every compact Hausdorff surface, possibly with boundary, has finite CW type. -/
 theorem TauCeti.FiniteCWType.of_compactSurface (X : Type*) [TopologicalSpace X]

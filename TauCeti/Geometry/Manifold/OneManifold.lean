@@ -49,12 +49,15 @@ private theorem exists_chartArc [ChartedSpace (EuclideanSpace ℝ (Fin 1)) X] (x
     (hκ.comp (L.toHomeomorph.isOpenEmbedding.comp
       (Homeomorph.addRight (-(1 / 2) : ℝ)).isOpenEmbedding))
   let γ : Path (f 0) (f 1) := Path.ofLine hf.continuous.continuousOn rfl rfl
+  have hγ : (γ : unitInterval → X) = f ∘ Subtype.val := by
+    funext t
+    simp only [γ, Path.ofLine_apply, Function.comp_apply]
   have himage : γ '' Ioo 0 1 = f '' Ioo 0 1 := by
-    change (fun t : unitInterval ↦ f t) '' Ioo 0 1 = _
-    rw [← image_image f Subtype.val, image_subtypeVal_Ioo (0 : unitInterval) 1,
+    rw [hγ, image_comp, image_subtypeVal_Ioo (0 : unitInterval) 1,
       Icc.coe_zero, Icc.coe_one]
   have hmid : f (1 / 2) = x := by simpa [f] using hκ0
-  exact ⟨_, _, γ, hf.injective.comp Subtype.val_injective, himage.symm ▸ hf.isOpenMap _ isOpen_Ioo,
+  exact ⟨_, _, γ, hγ.symm ▸ hf.injective.comp Subtype.val_injective,
+    himage.symm ▸ hf.isOpenMap _ isOpen_Ioo,
     himage.symm ▸ ⟨1 / 2, by norm_num, hmid⟩⟩
 
 variable [T2Space X]
@@ -140,14 +143,12 @@ theorem isJordanCurve_connectedComponent_of_chartedSpace [CompactSpace X]
   have : ConnectedSpace C := isConnected_iff_connectedSpace.1 isConnected_connectedComponent
   obtain ⟨J, hJ⟩ := exists_isJordanCurve (X := C)
   obtain ⟨e⟩ := isJordanCurve_iff.mp hJ
-  have he : IsOpenEmbedding (jordanParam e) :=
-    (continuous_jordanParam e).isOpenEmbedding_of_injective (jordanParam_injective e)
-      (by rfl : Module.finrank ℝ (EuclideanSpace ℝ (Fin 1)) =
-        Module.finrank ℝ (EuclideanSpace ℝ (Fin 1)))
-  have hJO : IsOpen J := range_jordanParam e ▸ he.isOpen_range
-  have hJU : J = univ := (show IsClopen J from ⟨hJ.isClosed, hJO⟩).eq_univ hJ.nonempty
-  rw [hJU] at hJ
-  change IsJordanCurve (C : Set X)
-  simpa using hJ.image continuous_subtypeVal.continuousOn Subtype.val_injective.injOn
+  have hsurj : Surjective (jordanParam e) :=
+    (continuous_jordanParam e).surjective_of_injective
+      (E := EuclideanSpace ℝ (Fin 1)) (F := EuclideanSpace ℝ (Fin 1)) (jordanParam_injective e) rfl
+  rw [← range_jordanParam e, hsurj.range_eq] at hJ
+  have himage : (Subtype.val : C → X) '' univ = connectedComponent x :=
+    (Subtype.coe_image_univ (C : Set X)).trans TopologicalSpace.Opens.coe_mk
+  exact himage ▸ hJ.image continuous_subtypeVal.continuousOn Subtype.val_injective.injOn
 
 end TauCeti

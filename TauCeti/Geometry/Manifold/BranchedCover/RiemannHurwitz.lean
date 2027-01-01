@@ -19,9 +19,9 @@ Deleting the marked values and their preimages from a branched cover of surfaces
 weighted fibre count `d` gives an ordinary `d`-sheeted cover. When both surfaces and the punctured
 base have finite CW type, each deleted interior point lowers the Euler characteristic by one.
 The weighted fibre count then expresses the correction as the sum of the local degree defects
-over the marked fibres. For a compact base, `TauCeti.FiniteCWType.of_compactSurface` supplies its
-finite CW type, and `Set.Finite.finiteCWType_compl_of_subset_interior` supplies that of the
-punctured base.
+over the marked fibres. For a compact source, surjectivity makes the base compact.
+`TauCeti.FiniteCWType.of_compactSurface` supplies the finite CW type of each surface, and
+`Set.Finite.finiteCWType_compl_of_subset_interior` supplies that of the punctured base.
 
 This follows Tau Ceti's Euler characteristic argument for finite holomorphic maps (Apache 2.0).
 [Native proof](https://github.com/TauCetiProject/TauCeti/blob/66a97bea044698a243b69e14ccddb6eb0f52fe4e/TauCeti/Analysis/Complex/RiemannSurface/Branch/EulerCharacteristic.lean#L129-L162)
@@ -34,8 +34,8 @@ stabilizer order (Apache 2.0).
 
 * `TauCeti.IsBranchedCover.riemannHurwitz_of_finiteCWType_compl` gives the formula when both
   surfaces and the punctured base have finite CW type.
-* `TauCeti.IsBranchedCover.riemannHurwitz` gives the formula for a source of finite CW type, a
-  compact base and a specified common weighted fibre count.
+* `TauCeti.IsBranchedCover.riemannHurwitz` gives the formula for a compact source and a specified
+  common weighted fibre count.
 * `TauCeti.IsBranchedCover.exists_degree_and_riemannHurwitz` obtains a positive common degree
   and the formula when the source is compact and the base is connected.
 -/
@@ -78,15 +78,18 @@ theorem riemannHurwitz_of_finiteCWType_compl [T2Space X] [T2Space Y]
   have hcount := hp.ncard_preimage_add_finsum_localDegree_sub_one B.finite_toSet fun y _ ↦ hd y
   linear_combination hcover + hcount - hX + (d : ℤ) * hY
 
-/-- **Topological Riemann–Hurwitz for a compact base.** Given the common weighted fibre count `d`,
+/-- **Topological Riemann–Hurwitz for a compact source.** Given the common weighted fibre count `d`,
 the Euler characteristic of the source is `d` times that of the base minus the sum of the local
-degree defects over the marked fibres. The source has finite CW type, and both Hausdorff surfaces
-may have boundary. -/
-theorem riemannHurwitz [T2Space X] [T2Space Y] [CompactSpace Y] [FiniteCWType X]
+degree defects over the marked fibres. Both Hausdorff surfaces may have boundary. -/
+theorem riemannHurwitz [T2Space X] [T2Space Y] [CompactSpace X]
     (hp : IsBranchedCover p B e) {d : ℕ}
     (hd : ∀ y, ∑ x ∈ (hp.finite_fibers y).toFinset, e x = d) :
+    let _ := hp.surjective.compactSpace hp.continuous
+    let _ := FiniteCWType.of_compactSurface X
     let _ := FiniteCWType.of_compactSurface Y
     eulerChar X = (d : ℤ) * eulerChar Y - ∑ᶠ x ∈ p ⁻¹' (B : Set Y), ((e x : ℤ) - 1) := by
+  have := hp.surjective.compactSpace hp.continuous
+  have := FiniteCWType.of_compactSurface X
   have := FiniteCWType.of_compactSurface Y
   have := B.finite_toSet.finiteCWType_compl_of_subset_interior hp.branch_values_interior
   exact hp.riemannHurwitz_of_finiteCWType_compl hd
@@ -101,8 +104,6 @@ theorem exists_degree_and_riemannHurwitz [T2Space X] [T2Space Y] [CompactSpace X
     let _ := FiniteCWType.of_compactSurface Y
     ∃ d : ℕ, 0 < d ∧ (∀ y, ∑ x ∈ (hp.finite_fibers y).toFinset, e x = d) ∧
       eulerChar X = (d : ℤ) * eulerChar Y - ∑ᶠ x ∈ p ⁻¹' (B : Set Y), ((e x : ℤ) - 1) := by
-  have := hp.surjective.compactSpace hp.continuous
-  have := FiniteCWType.of_compactSurface X
   obtain ⟨d, hdpos, hd⟩ := hp.exists_degree
   exact ⟨d, hdpos, hd, hp.riemannHurwitz hd⟩
 
