@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Generator.Basic
 public import TauCeti.AlgebraicTopology.Homotopy.PointedHomotopyCat.HomotopyGroup
+public import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 
 /-!
 # The pointed homotopy category of connected pointed CW complexes
@@ -70,6 +71,12 @@ instance (X : ConnectedPointedCWHomotopyCat.{u}) :
 abbrev ofPointedCW (X : PointedCWHomotopyCat.{u}) (h : PathConnectedSpace X.obj.as.carrier) :
     ConnectedPointedCWHomotopyCat.{u} :=
   ⟨X.obj, PointedHomotopyCat.isConnectedPointedCW_iff.2 ⟨X.property, h⟩⟩
+
+/-- Forgetting that a pointed CW complex is connected gives the complex back. -/
+@[simp]
+theorem toPointedCW_obj_ofPointedCW (X : PointedCWHomotopyCat.{u})
+    (h : PathConnectedSpace X.obj.as.carrier) : toPointedCW.obj (ofPointedCW X h) = X :=
+  (rfl)
 
 /-- A pointed homotopy class of maps of connected pointed CW complexes, as a morphism of
 `TauCeti.ConnectedPointedCWHomotopyCat`. -/

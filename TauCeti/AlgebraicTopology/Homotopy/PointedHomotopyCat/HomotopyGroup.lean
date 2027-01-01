@@ -83,6 +83,12 @@ theorem genLoopSphereEquiv_symm_apply (f : sphere n ⟶ X) (z : Fin n → unitIn
       f.toContinuousMap ((sphereHomeomorph n).symm (cubeToSphere n z)) :=
   GenLoop.sphereEquiv_symm_apply_apply _ z
 
+/-- The constant loop corresponds to the constant based map. -/
+@[simp]
+theorem genLoopSphereEquiv_const :
+    genLoopSphereEquiv n X GenLoop.const = ⟨ContinuousMap.const _ X.basepoint, rfl⟩ :=
+  (genLoopSphereEquiv n X).symm.injective <| GenLoop.ext _ _ fun z ↦ by simp
+
 /-- The bijection between generalized loops and based maps out of the sphere is natural. -/
 theorem genLoopSphereEquiv_map (f : X ⟶ Y) (p : Ω^ (Fin n) X.carrier X.basepoint) :
     genLoopSphereEquiv n Y (GenLoop.map f.toContinuousMap f.map_basepoint p) =
@@ -127,6 +133,12 @@ def homotopyGroupEquiv :
 theorem homotopyGroupEquiv_mk (p : Ω^ (Fin n) X.carrier X.basepoint) :
     homotopyGroupEquiv n X ⟦p⟧ = quotient.map (genLoopSphereEquiv n X p) :=
   (rfl)
+
+/-- The neutral element of `πₙ(X, x)` goes to the class of the constant based map. -/
+@[simp]
+theorem homotopyGroupEquiv_one :
+    homotopyGroupEquiv n X 1 = quotient.map ⟨ContinuousMap.const _ X.basepoint, rfl⟩ := by
+  rw [_root_.HomotopyGroup.one_def, homotopyGroupEquiv_mk, genLoopSphereEquiv_const]
 
 /-- The class of a based map out of the sphere comes from the class of its generalized loop. -/
 @[simp]
