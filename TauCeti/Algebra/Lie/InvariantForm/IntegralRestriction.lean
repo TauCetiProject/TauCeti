@@ -12,7 +12,7 @@ public import Mathlib.Algebra.Lie.InvariantForm
 public import Mathlib.RingTheory.IntegralClosure.Algebra.Defs
 import TauCeti.Algebra.Lie.Dual
 import TauCeti.Algebra.Lie.TracePowerPolynomial
-import TauCeti.LinearAlgebra.SymmetricAlgebra.FiniteType
+import TauCeti.LinearAlgebra.SymmetricAlgebra.Basic
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff

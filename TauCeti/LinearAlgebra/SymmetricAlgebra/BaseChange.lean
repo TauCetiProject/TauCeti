@@ -11,7 +11,7 @@ public import TauCeti.LinearAlgebra.SymmetricAlgebra.Grading
 public import Mathlib.RingTheory.GradedAlgebra.TensorProduct
 public import Mathlib.RingTheory.IntegralClosure.Algebra.Defs
 import TauCeti.LinearAlgebra.Dual.BaseChange
-import TauCeti.LinearAlgebra.SymmetricAlgebra.FiniteType
+import TauCeti.LinearAlgebra.SymmetricAlgebra.Basic
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Semilinear
 import TauCeti.LinearAlgebra.TensorProduct.Kernel
 import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic

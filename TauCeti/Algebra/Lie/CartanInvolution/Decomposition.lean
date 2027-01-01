@@ -13,6 +13,7 @@ import Mathlib.Algebra.Lie.AdjointAction.Derivation
 import TauCeti.Algebra.Lie.InvariantForm.Basic
 import TauCeti.Algebra.Regular.SMul
 import TauCeti.LinearAlgebra.BilinearForm.Basic
+import TauCeti.LinearAlgebra.Eigenspace.Involution
 import TauCeti.LinearAlgebra.Eigenspace.Separation
 import TauCeti.LinearAlgebra.Eigenspace.Transport
 import TauCeti.LinearAlgebra.FixedSubmodule
@@ -69,6 +70,8 @@ operator `ad x` is skew-adjoint for `B_θ`, and for `x ∈ 𝔭` it is self-adjo
 * `LieEquiv.killingForm_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP`: `B(𝔨, 𝔭) = 0`.
 * `LieEquiv.bilinForm_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP`: `B(𝔨, 𝔭) = 0` for every
   `θ`-invariant bilinear form `B`.
+* `LieEquiv.two_smul_cartanPProjection`, `LieEquiv.cartanPProjection_eq_projection`: the projection
+  onto `𝔭` along `𝔨` is `x ↦ (x - θ x) / 2`, and it is the projection of Mathlib for `L = 𝔭 ⊕ 𝔨`.
 * `LieEquiv.bilinForm_cartanPProjection`: `B(π x, y) = B(x, y)` for `y ∈ 𝔭`, where `π` is the
   projection onto `𝔭` along `𝔨`.
 * `LieEquiv.isSymm_twistedForm`, `LieEquiv.isAdjointPair_twistedForm_ad`,
@@ -203,64 +206,78 @@ theorem isCompl_fixedSubalgebra_cartanP (h2 : IsUnit (2 : R)) (hθ : Function.In
 
 variable (θ) in
 /-- The projection of `L = 𝔨 ⊕ 𝔭` onto `𝔭` along `𝔨`, as an endomorphism of `L`, for an involution
-`θ` of a Lie algebra over a ring in which `2` is a unit. -/
+`θ` of a Lie algebra over a ring in which `2` is a unit. It is the projection
+`Module.End.eigenProjOfInvolutive` onto the `-1`-eigenspace of `θ`. -/
 noncomputable def cartanPProjection (h2 : IsUnit (2 : R)) (hθ : Function.Involutive θ) :
     L →ₗ[R] L :=
-  θ.cartanP.projection θ.toLieHom.fixedSubalgebra.toSubmodule
-    (θ.isCompl_fixedSubalgebra_cartanP h2 hθ).symm
+  letI := h2.invertible
+  (Module.End.eigenspace (θ.toLinearEquiv : Module.End R L) (-1)).subtype ∘ₗ
+    Module.End.eigenProjOfInvolutive (g := (θ.toLinearEquiv : Module.End R L))
+      (by simpa using hθ) (by simp)
 
 section Projection
 
 variable (h2 : IsUnit (2 : R)) (hθ : Function.Involutive θ)
 
+/-- The projection onto `𝔭` along `𝔨` is `x ↦ (x - θ x) / 2`. -/
+theorem two_smul_cartanPProjection (x : L) :
+    (2 : R) • θ.cartanPProjection h2 hθ x = x - θ x := by
+  let := h2.invertible
+  rw [cartanPProjection, LinearMap.comp_apply, Submodule.subtype_apply,
+    Module.End.coe_eigenProjOfInvolutive_apply, smul_invOf_smul, neg_one_smul, ← sub_eq_add_neg]
+  simp
+
 /-- `LieEquiv.cartanPProjection` is `Submodule.projection` for the decomposition `L = 𝔭 ⊕ 𝔨`. -/
-theorem cartanPProjection_def :
+theorem cartanPProjection_eq_projection :
     θ.cartanPProjection h2 hθ =
       θ.cartanP.projection θ.toLieHom.fixedSubalgebra.toSubmodule
-        (θ.isCompl_fixedSubalgebra_cartanP h2 hθ).symm :=
-  (rfl)
+        (θ.isCompl_fixedSubalgebra_cartanP h2 hθ).symm := by
+  have hc := (θ.isCompl_fixedSubalgebra_cartanP h2 hθ).symm
+  refine LinearMap.ext fun x ↦ h2.smul_left_cancel.1 ?_
+  have hp := mem_cartanP.1 (Submodule.projection_apply_mem hc x)
+  have hk := LieHom.mem_fixedSubalgebra.1 (Submodule.sub_projection_mem hc x)
+  simp only [coe_toLieHom, map_sub, hp] at hk
+  rw [two_smul_cartanPProjection]
+  linear_combination (norm := module) -hk
 
 /-- The projection onto `𝔭` takes values in `𝔭`. -/
 @[simp]
-theorem cartanPProjection_mem_cartanP (x : L) : θ.cartanPProjection h2 hθ x ∈ θ.cartanP :=
-  Submodule.projection_apply_mem _ x
+theorem cartanPProjection_mem_cartanP (x : L) : θ.cartanPProjection h2 hθ x ∈ θ.cartanP := by
+  rw [cartanPProjection_eq_projection]
+  exact Submodule.projection_apply_mem _ x
 
 /-- The projection onto `𝔭` along `𝔨` changes a vector by an element of `𝔨`. -/
 theorem sub_cartanPProjection_mem_fixedSubalgebra (x : L) :
-    x - θ.cartanPProjection h2 hθ x ∈ θ.toLieHom.fixedSubalgebra :=
-  Submodule.sub_projection_mem _ x
+    x - θ.cartanPProjection h2 hθ x ∈ θ.toLieHom.fixedSubalgebra := by
+  rw [cartanPProjection_eq_projection]
+  exact Submodule.sub_projection_mem _ x
 
 /-- The projection onto `𝔭` along `𝔨` is the identity on `𝔭`. -/
 @[simp]
 theorem cartanPProjection_apply_of_mem_cartanP {x : L} (hx : x ∈ θ.cartanP) :
-    θ.cartanPProjection h2 hθ x = x :=
-  Submodule.projection_apply_of_mem_left _ hx
+    θ.cartanPProjection h2 hθ x = x := by
+  rw [cartanPProjection_eq_projection]
+  exact Submodule.projection_apply_of_mem_left _ hx
 
 /-- The projection onto `𝔭` along `𝔨` fixes exactly the elements of `𝔭`. -/
 @[simp]
 theorem cartanPProjection_apply_eq_self_iff {x : L} :
-    θ.cartanPProjection h2 hθ x = x ↔ x ∈ θ.cartanP :=
-  Submodule.projection_eq_self_iff _ x
+    θ.cartanPProjection h2 hθ x = x ↔ x ∈ θ.cartanP := by
+  rw [cartanPProjection_eq_projection]
+  exact Submodule.projection_eq_self_iff _ x
 
 /-- The projection onto `𝔭` along `𝔨` vanishes exactly on `𝔨`. -/
 @[simp]
 theorem cartanPProjection_apply_eq_zero_iff {x : L} :
-    θ.cartanPProjection h2 hθ x = 0 ↔ x ∈ θ.toLieHom.fixedSubalgebra :=
-  Submodule.projection_apply_eq_zero_iff _
+    θ.cartanPProjection h2 hθ x = 0 ↔ x ∈ θ.toLieHom.fixedSubalgebra := by
+  rw [cartanPProjection_eq_projection]
+  exact Submodule.projection_apply_eq_zero_iff _
 
 /-- The projection onto `𝔭` along `𝔨` vanishes on `𝔨`. -/
 @[simp]
 theorem cartanPProjection_apply_of_mem_fixedSubalgebra {x : L}
     (hx : x ∈ θ.toLieHom.fixedSubalgebra) : θ.cartanPProjection h2 hθ x = 0 :=
   (cartanPProjection_apply_eq_zero_iff h2 hθ).2 hx
-
-/-- The projection onto `𝔭` along `𝔨` is `x ↦ (x - θ x) / 2`. -/
-theorem two_smul_cartanPProjection (x : L) :
-    (2 : R) • θ.cartanPProjection h2 hθ x = x - θ x := by
-  have hk := LieHom.mem_fixedSubalgebra.1 (sub_cartanPProjection_mem_fixedSubalgebra h2 hθ x)
-  have hp := mem_cartanP.1 (cartanPProjection_mem_cartanP h2 hθ x)
-  simp only [coe_toLieHom, map_sub, hp] at hk
-  linear_combination (norm := module) hk
 
 end Projection
 
@@ -306,7 +323,7 @@ theorem bilinForm_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP (h2 : IsSMulRegu
 theorem bilinForm_cartanPProjection (h2 : IsUnit (2 : R)) (hθ : Function.Involutive θ)
     {B : LinearMap.BilinForm R L} (hBθ : ∀ x y, B (θ x) (θ y) = B x y) (x : L) {y : L}
     (hy : y ∈ θ.cartanP) : B (θ.cartanPProjection h2 hθ x) y = B x y := by
-  rw [cartanPProjection_def]
+  rw [cartanPProjection_eq_projection]
   exact B.flip.apply_projection_of_le_orthogonalBilin _ (fun _ hk _ hp ↦
     bilinForm_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP (h2.isSMulRegular R) hBθ hk hp) hy x
 

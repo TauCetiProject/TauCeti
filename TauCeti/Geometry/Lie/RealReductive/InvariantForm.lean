@@ -178,9 +178,7 @@ theorem form_cartanPProjection (X : LeftInvariantDerivation I G) {Y : LeftInvari
 
 section OrthogonalProjection
 
-variable {𝔞 : Submodule ℝ (LeftInvariantDerivation I G)}
-
-variable (h𝔞 : 𝔞 ≤ D.differential.cartanP)
+variable {𝔞 : Submodule ℝ (LeftInvariantDerivation I G)} (h𝔞 : 𝔞 ≤ D.differential.cartanP)
 
 include h𝔞 in
 /-- A subspace `𝔞` of `𝔭` is complementary to its orthogonal for `B`, since `B` is positive definite
@@ -206,8 +204,8 @@ theorem orthogonalProjectionOnto_def :
 
 /-- The orthogonal projection onto `𝔞` is the identity on `𝔞`. -/
 @[simp]
-theorem orthogonalProjectionOnto_apply_coe (X : 𝔞) : D.orthogonalProjectionOnto h𝔞 X = X :=
-  Submodule.projectionOnto_apply_left _ X
+theorem orthogonalProjectionOnto_apply_coe (X : 𝔞) : D.orthogonalProjectionOnto h𝔞 X = X := by
+  rw [orthogonalProjectionOnto_def, Submodule.projectionOnto_apply_left]
 
 /-- The orthogonal projection onto `𝔞` changes a vector by an element orthogonal to `𝔞`. -/
 theorem sub_orthogonalProjectionOnto_mem_orthogonal (X : LeftInvariantDerivation I G) :
@@ -218,8 +216,8 @@ theorem sub_orthogonalProjectionOnto_mem_orthogonal (X : LeftInvariantDerivation
 /-- The orthogonal projection onto `𝔞` vanishes exactly on the vectors orthogonal to `𝔞`. -/
 @[simp]
 theorem orthogonalProjectionOnto_apply_eq_zero_iff {X : LeftInvariantDerivation I G} :
-    D.orthogonalProjectionOnto h𝔞 X = 0 ↔ X ∈ D.form.orthogonal 𝔞 :=
-  Submodule.projectionOnto_apply_eq_zero_iff _
+    D.orthogonalProjectionOnto h𝔞 X = 0 ↔ X ∈ D.form.orthogonal 𝔞 := by
+  rw [orthogonalProjectionOnto_def, Submodule.projectionOnto_apply_eq_zero_iff]
 
 /-- The orthogonal projection `r X` of `X` onto `𝔞` satisfies `B (r X, Y) = B (X, Y)` for `Y` in
 `𝔞`. -/
