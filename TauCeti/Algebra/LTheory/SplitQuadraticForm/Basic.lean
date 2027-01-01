@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.LTheory.SimpleIsometry
+public import TauCeti.Algebra.LTheory.Simple.Isometry
 
 /-!
 # Nonsingular simple split quadratic forms

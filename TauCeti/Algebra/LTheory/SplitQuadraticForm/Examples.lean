@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.LTheory.SplitQuadraticForm
+public import TauCeti.Algebra.LTheory.SplitQuadraticForm.Basic
 public import TauCeti.LinearAlgebra.Matrix.Signature
 public import TauCeti.RepresentationTheory.Quiver.E8.EulerForm
 

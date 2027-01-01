@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.LTheory.QuadraticRel
-public import TauCeti.Algebra.LTheory.SimpleGL
+public import TauCeti.Algebra.LTheory.Simple.GL
 public import TauCeti.Data.Matrix.Block
 public import TauCeti.Data.Matrix.ColumnRowPartitioned
 

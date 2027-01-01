@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.LTheory.SplitQuadraticForm
+public import TauCeti.Algebra.LTheory.SplitQuadraticForm.Basic
 
 /-!
 # Stable isometry of split quadratic forms
