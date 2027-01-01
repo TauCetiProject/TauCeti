@@ -33,6 +33,8 @@ signed quantum Vandermonde identity
 * `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOne.tensor`: `M ⊗ N` is type-1.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsHighestWeightVector.tmul`: the tensor product of two
   highest-weight vectors is one, and the weights add.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsHighestWeightVector.dividedE_smul_tmul`: for a
+  highest-weight vector `m`, `Eᵢ^(r) (m ⊗ y)` is a nonzero multiple of `m ⊗ Eᵢ^(r) y`.
 
 The property `FiniteHopfModuleCat.isTypeOne` of finite-dimensional `U_k`-modules is closed under the
 tensor product of `FiniteHopfModuleCat`, as an instance of `ObjectProperty.TensorLE`.
@@ -64,8 +66,23 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι]
 
 local notation "𝒰" => IntegralFormBaseChange D k
 
-variable [IsIntegralFormTensorSeparated D k] [DecidableEq X] {G : InternalGrading k M X}
-  {H : InternalGrading k N X}
+variable [IsIntegralFormTensorSeparated D k]
+
+/-- `Eᵢ^(r) (m ⊗ y) = c^r m ⊗ Eᵢ^(r) y` for a highest-weight vector `m`, where `Kᵢ m = c m`. The
+vector `y` is arbitrary. -/
+theorem IsHighestWeightVector.dividedE_smul_tmul {w : X → Submodule k M} {lam : X} {m : M}
+    (hm : IsHighestWeightVector D w lam m) (h : SatisfiesWeightLaws D M w) (i : ι) (r : ℕ) (y : N) :
+    specializedDividedE D k i r • BialgebraModule.tmul k 𝒰 m y =
+      (laurentParameter k ^ D.pairing lam (D.simpleTorus i)) ^ r •
+        BialgebraModule.tmul k 𝒰 m (specializedDividedE D k i r • y) := by
+  rw [specializedDividedE_smul_tmul, sum_range_succ', sum_eq_zero, zero_add]
+  · simp only [zero_mul, Nat.sub_zero, Nat.cast_zero, mul_zero, T_zero, map_one, one_smul,
+      specializedDividedE_zero, h.k_pow_smul hm.mem, ← smul_tmul']
+  · intro a _
+    rw [h.k_pow_smul hm.mem, smul_algebra_smul_comm, hm.dividedE_succ_smul, smul_zero,
+      zero_tmul, smul_zero]
+
+variable [DecidableEq X] {G : InternalGrading k M X} {H : InternalGrading k N X}
 
 /-- **The total grading `(M ⊗ N)_μ = ∑_λ M_λ ⊗ N_(μ - λ)` satisfies the weight laws** if the
 gradings of `M` and `N` do. -/
