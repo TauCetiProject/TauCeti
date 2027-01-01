@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.FormalScheme.StrictComplex.GrothendieckGroup
+public import TauCeti.AlgebraicGeometry.FormalScheme.StrictComplex.Pullback
 public import TauCeti.AlgebraicGeometry.FormalScheme.StrictComplex.Tensor
+import TauCeti.Algebra.Homology.Monoidal.Tensor.Map
 import TauCeti.CategoryTheory.GrothendieckGroup.Monoidal.QuasiIso
 
 /-!
@@ -34,6 +35,8 @@ unit laws need no identifications such as `(Y ∩ Z) ∩ W = Y ∩ (Z ∩ W)`, a
 * `strictK0Cup h`: the cup product `K₀^Y(X) →+ K₀^Z(X) →+ K₀^W(X)` for `Y ∩ Z ⊆ W`.
 * The commutative ring structure on `K₀(X) = StrictK0 ⊥`, with unit `[𝒪_X]`, and the structure of a
   module over it on `StrictK0 𝒥`.
+* `strictK0PullbackRingHom f`: the ring homomorphism `f^* : K₀(X) →+* K₀(X')` of a morphism
+  `f : X' ⟶ X` of formal schemes.
 
 ## Main results
 
@@ -45,6 +48,8 @@ unit laws need no identifications such as `(Y ∩ Z) ∩ W = Y ∩ (Z ∩ W)`, a
   bilinear, and the enlargement of supports linear, over `K₀(X)`.
 * `strictK0Cup_of_double_self_eq_zero`: the class of a two-term complex `φ : E ⟶ E` with support in
   `Y` annihilates `K₀^Z(X)` in `K₀^W(X)` if `Z ⊆ W`. The condition `Y ∩ Z ⊆ W` is not enough.
+* `strictK0Pullback_strictK0Cup`, `strictK0Pullback_smul`: inverse image along any morphism of
+  formal schemes preserves the cup product, and is semilinear over `f^* : K₀(X) →+* K₀(X')`.
 
 ## References
 
@@ -286,5 +291,95 @@ theorem strictK0Cup_of_double_self_eq_zero {E : X.Modules} {i j : ℤ} (φ : E �
     (y : StrictK0 𝒦) : strictK0Cup (h.trans le_sup_right) (.of ⟨_, hφ⟩ : StrictK0 𝒥) y = 0 := by
   rw [← strictK0Enlarge_strictK0Cup le_sup_right h, ← strictK0Enlarge_bot_smul,
     strictK0Enlarge_of_double_self_eq_zero, zero_smul, map_zero]
+
+/-! ### Inverse images -/
+
+section Pullback
+
+variable {X' X'' : FormalScheme.{u}} {𝒥' 𝒦' ℒ' : X'.IdealSheafData}
+  [EssentiallySmall.{w₄} 𝒥'.strictComplexes.FullSubcategory]
+  [EssentiallySmall.{w₅} 𝒦'.strictComplexes.FullSubcategory]
+  [EssentiallySmall.{w} ℒ'.strictComplexes.FullSubcategory]
+
+/-- **Inverse image preserves the cup product**: `f^* (x ∪ y) = f^* x ∪ f^* y`, for every morphism
+`f : X' ⟶ X` of formal schemes and any choice of the supports in which the inverse images and the
+products are taken. No flatness of `f` is needed. -/
+theorem strictK0Pullback_strictK0Cup (f : X' ⟶ X) (h : ℒ ≤ 𝒥 ⊔ 𝒦) (h' : ℒ' ≤ 𝒥' ⊔ 𝒦')
+    (h𝒥 : 𝒥' ≤ 𝒥.extension f) (h𝒦 : 𝒦' ≤ 𝒦.extension f) (hℒ : ℒ' ≤ ℒ.extension f)
+    (x : StrictK0 𝒥) (y : StrictK0 𝒦) :
+    strictK0Pullback f hℒ (strictK0Cup h x y) =
+      strictK0Cup h' (strictK0Pullback f h𝒥 x) (strictK0Pullback f h𝒦 y) := by
+  obtain ⟨E, rfl⟩ := QuasiIsoK0.of_surjective x
+  obtain ⟨F, rfl⟩ := QuasiIsoK0.of_surjective y
+  simp only [strictK0Cup_of_of, strictK0Pullback_of]
+  -- the tensor product `⊗` of cochain complexes is by definition `tensorObj`
+  exact QuasiIsoK0.of_congr ((Modules.pullback f).mapCochainTensorIso E.obj F.obj).symm _ _
+
+section Ring
+
+variable [EssentiallySmall.{w} (⊥ : X.IdealSheafData).strictComplexes.FullSubcategory]
+  [EssentiallySmall.{w₂} (⊥ : X'.IdealSheafData).strictComplexes.FullSubcategory]
+  [EssentiallySmall.{w₃} (⊥ : X''.IdealSheafData).strictComplexes.FullSubcategory]
+
+/-- The inverse image of the class of the structure sheaf is the class of the structure sheaf. -/
+@[simp]
+theorem strictK0Pullback_one (f : X' ⟶ X)
+    (h : (⊥ : X'.IdealSheafData) ≤ (⊥ : X.IdealSheafData).extension f) :
+    strictK0Pullback f h 1 = 1 := by
+  rw [strictK0_one_def, strictK0_one_def, strictK0Pullback_of]
+  -- the unit `𝟙_` of cochain complexes is by definition `tensorUnit`
+  exact QuasiIsoK0.of_congr (Modules.pullback f).mapCochainUnitIso.symm _ _
+
+/-- Inverse image along `f : X' ⟶ X` is multiplicative on `K₀(X)`. -/
+@[simp]
+theorem strictK0Pullback_mul (f : X' ⟶ X)
+    (h : (⊥ : X'.IdealSheafData) ≤ (⊥ : X.IdealSheafData).extension f)
+    (x y : StrictK0 (⊥ : X.IdealSheafData)) :
+    strictK0Pullback f h (x * y) = strictK0Pullback f h x * strictK0Pullback f h y := by
+  rw [strictK0_mul_def, strictK0_mul_def]
+  exact strictK0Pullback_strictK0Cup f bot_le bot_le h h h x y
+
+/-- Inverse image along `f : X' ⟶ X` is semilinear: `f^* (r • x) = f^* r • f^* x` for `r` in `K₀(X)`
+and `x` in `K₀^Y(X)`, where `Y = V(𝒥)`. -/
+@[simp]
+theorem strictK0Pullback_smul (f : X' ⟶ X) (h : 𝒥' ≤ 𝒥.extension f)
+    (r : StrictK0 (⊥ : X.IdealSheafData)) (x : StrictK0 𝒥) :
+    strictK0Pullback f h (r • x) =
+      (strictK0Pullback f bot_le r : StrictK0 (⊥ : X'.IdealSheafData)) •
+        strictK0Pullback f h x := by
+  rw [strictK0_smul_def, strictK0_smul_def]
+  exact strictK0Pullback_strictK0Cup f le_sup_right le_sup_right bot_le h h r x
+
+/-- **The ring homomorphism `f^* : K₀(X) →+* K₀(X')`** of a morphism `f : X' ⟶ X` of formal
+schemes. -/
+noncomputable def strictK0PullbackRingHom (f : X' ⟶ X) :
+    StrictK0 (⊥ : X.IdealSheafData) →+* StrictK0 (⊥ : X'.IdealSheafData) where
+  __ := strictK0Pullback f bot_le
+  map_one' := strictK0Pullback_one f _
+  map_mul' := strictK0Pullback_mul f _
+
+@[simp]
+theorem strictK0PullbackRingHom_apply (f : X' ⟶ X) (x : StrictK0 (⊥ : X.IdealSheafData)) :
+    strictK0PullbackRingHom f x =
+      (strictK0Pullback f bot_le x : StrictK0 (⊥ : X'.IdealSheafData)) :=
+  (rfl)
+
+@[simp]
+theorem strictK0PullbackRingHom_id :
+    strictK0PullbackRingHom (𝟙 X) = RingHom.id (StrictK0 (⊥ : X.IdealSheafData)) :=
+  RingHom.ext fun x ↦ by simp
+
+/-- The ring homomorphisms `f^*` compose: `g^* ∘ f^* = (f ∘ g)^*`. -/
+@[simp]
+theorem strictK0PullbackRingHom_comp (g : X'' ⟶ X') (f : X' ⟶ X) :
+    (strictK0PullbackRingHom g).comp (strictK0PullbackRingHom f :
+      StrictK0 (⊥ : X.IdealSheafData) →+* StrictK0 (⊥ : X'.IdealSheafData)) =
+      (strictK0PullbackRingHom (g ≫ f) :
+        StrictK0 (⊥ : X.IdealSheafData) →+* StrictK0 (⊥ : X''.IdealSheafData)) :=
+  RingHom.ext fun x ↦ by simp
+
+end Ring
+
+end Pullback
 
 end TauCeti.FormalScheme.IdealSheafData
