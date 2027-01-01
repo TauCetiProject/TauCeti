@@ -33,8 +33,8 @@ canonical representation: a number is its integral significand times its quantum
 quantum of a nonzero `x` with `|x| < minNormal` is the subnormal spacing. On a binade
 `[β ^ e, β ^ (e + 1))` with `emin ≤ e`, the quantum is `β ^ (e - p + 1)`. Negating a number
 negates its integral significand, and the least positive number has integral significand `1`.
-If `emin ≤ e`, a significand `M` with `β ^ (p - 1) ≤ |M| < β ^ p` is the integral significand of
-`M * β ^ (e - p + 1)` (`integralSignificand_value`).
+For `emin ≤ e` and `|M| < β ^ p`, `integralSignificand_value` recovers `M` from its value
+when the representation is normalized or `e = emin`.
 The IEEE 754 formats `binary32` and `binary64` are instances.
 
 ## References
@@ -724,17 +724,25 @@ theorem quantum_eq_of_mem_Ico {e : ℤ} (he : F.emin ≤ e) {x : ℝ}
   rw [quantum_def, hexp]
 
 variable {F} in
-/-- At an exponent `e ≥ emin`, a normalized significand `M`, that is, one with
-`β ^ (p - 1) ≤ |M| < β ^ p`, is the integral significand of its value. -/
+/-- The integral significand recovers the significand of a normalized representation,
+or any in-range significand at `emin`, including subnormals and zero. -/
 theorem integralSignificand_value {M e : ℤ} (he : F.emin ≤ e)
-    (hM : (F.radix : ℤ) ^ (F.precision - 1) ≤ |M|) (hM' : |M| < (F.radix : ℤ) ^ F.precision) :
+    (hM : e = F.emin ∨ (F.radix : ℤ) ^ (F.precision - 1) ≤ |M|)
+    (hM' : |M| < (F.radix : ℤ) ^ F.precision) :
     F.integralSignificand (F.value M e) = M := by
-  have hlo : (F.radix : ℝ) ^ e = F.value ((F.radix : ℤ) ^ (F.precision - 1)) e := by
-    rw [← sub_add_cancel e 1, ← value_radix_pow_precision, ← radix_pow_precision_sub_one_mul,
-      value_mul_radix]
-  rw [integralSignificand_def, quantum_eq_of_mem_Ico he (by
+  by_cases h0 : M = 0
+  · simp [h0]
+  have hq : F.quantum (F.value M e) = (F.radix : ℝ) ^ (e - (F.precision : ℤ) + 1) := by
+    rcases hM with rfl | hM
+    · rw [quantum_def, le_antisymm (F.exponent_value_le hM' he (mt F.value_eq_zero.mp h0))
+        (F.emin_le_exponent _)]
+    have hlo : (F.radix : ℝ) ^ e = F.value ((F.radix : ℤ) ^ (F.precision - 1)) e := by
+      rw [← sub_add_cancel e 1, ← value_radix_pow_precision, ← radix_pow_precision_sub_one_mul,
+        value_mul_radix]
+    apply quantum_eq_of_mem_Ico he
     rw [abs_value, hlo, ← value_radix_pow_precision]
-    exact ⟨F.value_le_value.2 hM, F.value_lt_value.2 hM'⟩), value_def,
+    exact ⟨F.value_le_value.2 hM, F.value_lt_value.2 hM'⟩
+  rw [integralSignificand_def, hq, value_def,
     mul_div_cancel_right₀ _ (zpow_pos F.radix_pos _).ne', Int.floor_intCast]
 
 /-- If `emin < p` and `0 ≤ emax`, the number `1` belongs to the format, with the exponent

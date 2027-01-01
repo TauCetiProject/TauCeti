@@ -23,8 +23,10 @@ within one unit of a multiple of the radix. Thus rounding changes the sum by at 
 one quantum of the second summand, and the reconstructed summand still fits, possibly as a radix
 power.
 
-With ties to even, the radix restriction is necessary even for equal summands
-(`forall_fastTwoSum_add_iff_radix_le_three`).
+With ties to even, Fast2Sum recovers all sums with `|b| ≤ |a|` exactly when `β ≤ 3`
+(`forall_fastTwoSum_add_iff_radix_le_three`). Equal summands already give counterexamples
+for `β ≥ 4` with ties to even (`fastTwoSum_value_self_of_isTiesToEven`) and for `β ≥ 5`
+with every rounding to nearest (`fastTwoSum_value_self`).
 
 ## References
 
@@ -202,6 +204,18 @@ private theorem value_self_add (F : FloatingPointFormat) (e : ℤ) :
   congr 1
   ring
 
+-- Express the half-unit test at the next exponent in integer units at `e`.
+private theorem round_value_eq (h : F.IsRoundToNearest rnd) (he : F.emin ≤ e + 1)
+    (he' : e < F.emax) {m k : ℤ} (hm : (F.radix : ℤ) ^ F.precision ≤ |m|)
+    (hk : |k| < (F.radix : ℤ) ^ F.precision) (hkm : 2 * |k * F.radix - m| < F.radix) :
+    rnd (F.value m e) = F.value (k * F.radix) e := by
+  rw [value_mul_radix]
+  apply h.round_eq_value he he' _ hk
+  · rw [← value_mul_radix, ← value_mul_radix, ← value_sub, abs_value, two_mul,
+      ← value_add, value_lt_value, one_mul, ← two_mul]
+    exact hkm
+  · rwa [← value_radix_pow_precision, abs_value, value_le_value]
+
 -- Fast2Sum of `a = (β ^ p - 1) q` with itself when the sum is rounded up.
 private theorem fastTwoSum_value_self_of_round_eq (h : F.IsRoundToNearest rnd)
     (he : F.emin ≤ e)
@@ -239,7 +253,7 @@ private theorem fastTwoSum_value_self_of_round_eq (h : F.IsRoundToNearest rnd)
   -- The first subtraction has the exact result `(β ^ p + 1) q`, which is rounded to `β ^ p q`.
   have hd : rnd (F.value ((F.radix : ℤ) ^ F.precision + 1) e) =
       F.value ((F.radix : ℤ) ^ F.precision) e := by
-    rw [h.round_value_eq (by omega) he' (k := (F.radix : ℤ) ^ (F.precision - 1))
+    rw [round_value_eq h (by omega) he' (k := (F.radix : ℤ) ^ (F.precision - 1))
       (le_abs.mpr (.inl (by omega))) ?_ ?_,
       radix_pow_precision_sub_one_mul]
     · rw [abs_of_pos hP', ← radix_pow_precision_sub_one_mul]
@@ -272,7 +286,7 @@ theorem fastTwoSum_value_self (h : F.IsRoundToNearest rnd) (hβ : 5 ≤ F.radix)
         (F.value (2 * (F.radix : ℤ) ^ F.precision) e, -F.value 1 e) := by
   have hP := F.one_lt_significand_bound
   refine fastTwoSum_value_self_of_round_eq h he ?_
-  rw [value_self_add, h.round_value_eq (by omega) he' (k := 2 * (F.radix : ℤ) ^ (F.precision - 1))
+  rw [value_self_add, round_value_eq h (by omega) he' (k := 2 * (F.radix : ℤ) ^ (F.precision - 1))
     (le_abs.mpr (.inl (by omega))) (abs_two_mul_radix_pow_lt (by omega)) ?_, mul_assoc,
     radix_pow_precision_sub_one_mul]
   rw [mul_assoc, radix_pow_precision_sub_one_mul, sub_sub_cancel, abs_two]
@@ -294,27 +308,31 @@ theorem fastTwoSum_value_self_of_isTiesToEven (h : F.IsTiesToEven rnd) (hβ : 4 
   refine fastTwoSum_value_self_of_round_eq h.isRoundToNearest he ?_
   rw [value_self_add]
   set P' := (F.radix : ℤ) ^ (F.precision - 1)
-  obtain ⟨j, hj, hnear⟩ := h.isRoundToNearest.exists_round_value_eq (by omega) he'
-    (m := 2 * (F.radix : ℤ) ^ F.precision - 2) (le_abs.mpr (.inl (by omega)))
-  have hj2 := hnear _ hk
+  have hmem : F.value (2 * P') (e + 1) ∈ F.numbers := F.value_mem_numbers
+    (F.valid_iff.2 ⟨hk, by omega, he'⟩)
+  have hx : (F.radix : ℝ) ^ (e + 1) ≤ |F.value (2 * (F.radix : ℤ) ^ F.precision - 2) e| := by
+    rw [← value_radix_pow_precision, abs_value, value_le_value]
+    exact le_abs.mpr (.inl (by omega))
+  obtain ⟨j, hj⟩ := mem_zmultiples_value_one_iff.1
+    (h.isRoundToNearest.round_mem_zmultiples_value_one_of_le_abs he' hx)
+  have hj2 := h.isRoundToNearest.abs_sub_le (F.value (2 * (F.radix : ℤ) ^ F.precision - 2) e) hmem
+  simp only [← hj, ← value_mul_radix, ← value_sub, abs_value, value_le_value] at hj2
   -- The sum lies halfway between `2 β ^ p` and `2 β ^ p - 4`.
   have hj' : j = 2 * P' ∨ j = 2 * P' - 1 := by
     rw [hPP', h4, show 2 * P' * 4 - (2 * (P' * 4) - 2) = 2 by ring, abs_two,
       abs_le] at hj2
     omega
   obtain rfl | rfl := hj'
-  · rw [hj, hPP', h4, mul_assoc]
+  · rw [← hj, ← value_mul_radix, hPP', h4, mul_assoc]
   -- The lower candidate has the odd significand `2 β ^ (p - 1) - 1`.
-  have hmem : F.value (2 * P') (e + 1) ∈ F.numbers := F.value_mem_numbers
-    (F.valid_iff.2 ⟨hk, by omega, he'⟩)
   have heven := h.even_integralSignificand (F.value (2 * (F.radix : ℤ) ^ F.precision - 2) e)
     ⟨_, hmem, ?_, ?_⟩
-  · rw [hj, value_mul_radix, integralSignificand_value (by omega)
-      (by rw [abs_of_pos] <;> omega) (by rw [abs_of_pos] <;> omega)] at heven
+  · rw [← hj, integralSignificand_value (by omega)
+      (.inr (by rw [abs_of_pos] <;> omega)) (by rw [abs_of_pos] <;> omega)] at heven
     exact absurd heven (by simp)
-  · rw [hj, value_mul_radix, Ne, value_inj]
+  · rw [← hj, Ne, value_inj]
     omega
-  · simp only [hj, ← value_mul_radix, ← value_sub, abs_value, value_inj, abs_eq_abs]
+  · simp only [← hj, ← value_mul_radix, ← value_sub, abs_value, value_inj, abs_eq_abs]
     right
     rw [hPP', h4]
     ring

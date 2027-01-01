@@ -86,9 +86,16 @@ include h hβ hp hemax in
 private theorem round_intCast_of_le (hmin : F.emin ≤ 4) {m : ℤ} (k : ℤ)
     (hm : 10 ^ 4 ≤ |m|) (hk : |k| < 10 ^ 4)
     (hkm : 2 * |k * 10 - m| < 10) : rnd m = (k * 10 : ℤ) := by
-  rw [← value_three hp m, ← value_three hp (k * 10)]
-  simpa [hβ] using h.round_value_eq (by omega) (by omega) (m := m) (k := k)
-    (by simpa [hβ, hp] using hm) (by simpa [hβ, hp] using hk) (by simpa [hβ] using hkm)
+  have hv (j : ℤ) : F.value j 4 = ((j * 10 : ℤ) : ℝ) := by
+    simp [value_def, hp, hβ]
+  rw [← hv]
+  apply h.round_eq_value hmin hemax _ (by simpa [hβ, hp] using hk)
+  · rw [hv, hv]
+    exact_mod_cast hkm
+  · rw [hβ]
+    norm_num
+    exact_mod_cast hm
+
 
 include h hβ hp hemin hemax
 
