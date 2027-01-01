@@ -11,10 +11,10 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import TauCeti.RepresentationTheory.Smooth.Admissible
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.LocalField
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.CongruenceSubgroup
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.LeviProjection
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Levi
 import TauCeti.NumberTheory.LocalField.ParabolicQuotient
+import TauCeti.Order.Preorder.Finite
 import TauCeti.RepresentationTheory.Coinvariants
 import TauCeti.RepresentationTheory.Coinvariants.Restriction
 import TauCeti.RepresentationTheory.Coinvariants.Unitriangular
@@ -96,7 +96,7 @@ variable {I F k V : Type*} [Fintype I] [LinearOrder I] [DecidableEq I] [Field F]
 
 section Parabolic
 
-variable {c : I → ℤ} {σ : Representation k (blockTriangularGroup F c) V}
+variable {α : Type*} [LinearOrder α] {c : I → α} {σ : Representation k (blockTriangularGroup F c) V}
 
 omit [LinearOrder I] in
 /-- The block-central torus acts by scalars on an irreducible smooth representation of `P_c`
@@ -104,7 +104,7 @@ trivial on `N_c`. -/
 private theorem exists_apply_blockCocharacter_eq_smul [IsAlgClosed k] [Uncountable k]
     [σ.IsIrreducible] [IsSmooth σ]
     (hN : ∀ u : blockTriangularGroup F c, (u : GL I F) ∈ unitriangularSubgroup c F → σ u = 1)
-    (ϖ : Fˣ) (s : ℤ → ℤ) {t : blockTriangularGroup F c}
+    (ϖ : Fˣ) (s : α → ℤ) {t : blockTriangularGroup F c}
     (ht : (t : GL I F) = blockCocharacter c ϖ s) : ∃ x : k, ∀ v, σ t v = x • v := by
   refine IsIrreducible.exists_forall_apply_eq_smul_of_isSmooth (ρ := σ)
     (fun _ ↦ QuotientGroup.countable_of_isOpen) (σ t) fun g v ↦ ?_
@@ -154,14 +154,20 @@ private theorem isLocallyFinite_invariantsUOperator_of_lt [IsSmooth σ] (hc : Mo
   have he : Monotone e := fun i j h ↦ by
     have := ha h
     simp only [e]; split_ifs <;> omega
-  have hcc' (i j : I) (h : c i < c j) : 2 * c i + e i < 2 * c j + e j := by
+  have hcr {i j : I} (h : c i = c j) : strictRank c i = strictRank c j := by
+    simp only [strictRank_def, h]
+  have hcc' (i j : I) (h : c i < c j) :
+      2 * (strictRank c i : ℤ) + e i < 2 * (strictRank c j : ℤ) + e j := by
+    have := strictRank_lt_strictRank_of_lt h
     have : e i ≤ 1 := by simp only [e]; split_ifs <;> omega
     omega
-  have htop := hσ (fun i ↦ 2 * c i + e i)
-    (fun i j h ↦ by have := hc h; have := he h; dsimp; omega) hcc'
-    ⟨i₀, j₀, hij, by simp [e, hij, hlt]⟩
+  have htop := hσ (fun i ↦ 2 * (strictRank c i : ℤ) + e i)
+    (fun i j h ↦ by
+      have := strictRank_le_strictRank_of_le (hc h); have := he h; dsimp; omega) hcc'
+    ⟨i₀, j₀, hij, by simp [e, hcr hij, hlt]⟩
   have hker := htop.ge.trans <|
-    coinvariantsKer_unitriangularSubgroup_subgroupOf_le (e := e) hN fun i j hij h ↦ by omega
+    coinvariantsKer_unitriangularSubgroup_subgroupOf_le (e := e) hN fun i j hij h ↦ by
+      have := hcr hij; omega
   -- So every vector is killed by a power of `U_t`.
   refine Module.End.isLocallyFinite_of_forall_exists_pow_apply_eq_zero fun v ↦ ?_
   -- Large powers of `t` conjugate every element of `N_e` into `C`.
@@ -202,7 +208,7 @@ private theorem isLocallyFinite_invariantsUOperator [IsAlgClosed k] [Uncountable
     (σ.invariantsUOperator C hA t).IsLocallyFinite ⊥ := by
   by_cases h : ∀ i j, c i = c j → a i = a j
   · -- `t` is central in `M_c`, so `U_t` is a scalar.
-    obtain ⟨s, hs⟩ : ∃ s : ℤ → ℤ, s ∘ c = a := ⟨Function.extend c a 0, funext fun i ↦
+    obtain ⟨s, hs⟩ : ∃ s : α → ℤ, s ∘ c = a := ⟨Function.extend c a 0, funext fun i ↦
       Function.FactorsThrough.extend_apply (fun i j ↦ h i j) 0 i⟩
     obtain ⟨x, hx⟩ := exists_apply_blockCocharacter_eq_smul hN ϖ s (t := t) <| by
       rw [ht, blockCocharacter_def, blockCocharacter_def, ← hs]; simp
@@ -237,12 +243,14 @@ private theorem exists_apply_eq_smul_apply_mul_mul [IsAlgClosed k] [Uncountable 
     leviSubgroup_le_blockTriangularGroup hh
   -- Add to `a` a function of `c` that decreases fast enough to make the sum decreasing.
   obtain ⟨B, hB⟩ := Finite.exists_le fun p : I × I ↦ a p.2 - a p.1
-  let s : ℤ → ℤ := fun m ↦ -(B * m)
+  let s : α → ℤ := fun x ↦ -(B * (Finset.univ.filter fun i ↦ c i < x).card)
   have hs : Antitone (s ∘ c + a) := fun i j hij ↦ by
-    simp only [s, Pi.add_apply, Function.comp_apply]
+    simp only [s, Pi.add_apply, Function.comp_apply, ← strictRank_def]
     rcases (hc hij).eq_or_lt with h | h
-    · rw [h]; gcongr; exact ha i j h hij
-    · nlinarith [hB (i, j), hB (i, i)]
+    · simp only [strictRank_def, h]; gcongr; exact ha i j h hij
+    · have hr : (strictRank c i : ℤ) + 1 ≤ strictRank c j := by
+        exact_mod_cast strictRank_lt_strictRank_of_lt h
+      nlinarith [hB (i, j), hB (i, i)]
   have hdiag : blockCocharacter id ϖ (s ∘ c + a) =
       blockCocharacter c ϖ s * GeneralLinearGroup.diagonal fun i ↦ ϖ ^ a i := by
     rw [blockCocharacter_add, blockCocharacter_def, blockCocharacter_def, blockCocharacter_def]
@@ -298,10 +306,16 @@ private theorem finite_invariants_of_forall_coinvariantsKer_eq_top [IsAlgClosed 
         (𝓂[F] ^ r))).ker.map (GeneralLinearGroup.map (algebraMap 𝒪[F] F)) : Set (GL I F)) :=
     le_trans (by rw [Subgroup.normalizer_eq_top, MonoidHom.range_eq_map])
       (Subgroup.le_normalizer_map _)
+  -- The principal congruence subgroup has finite index in `GL_n(𝒪[F])`, as `𝒪[F] ⧸ 𝓂[F] ^ r` is
+  -- finite.
+  have hindex : ((GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk (𝓂[F] ^ r))).ker.map
+      (GeneralLinearGroup.map (algebraMap 𝒪[F] F))).relIndex
+        (GeneralLinearGroup.map (n := I) (algebraMap 𝒪[F] F)).range ≠ 0 := by
+    rw [MonoidHom.range_eq_map, Subgroup.relIndex_map_map, top_sup_eq, Subgroup.relIndex_top_right]
+    exact (Subgroup.finiteIndex_of_le le_sup_left).index_ne_zero
   refine σ.finite_invariants_of_forall_isLocallyFinite C hA
     (hC ▸ (Subgroup.comap_mono hK).trans (Subgroup.le_normalizer_comap _))
-    (hC ▸ Subgroup.relIndex_comap_ne_zero _
-      GeneralLinearGroup.relIndex_map_ker_map_quotientMk_ne_zero)
+    (hC ▸ Subgroup.relIndex_comap_ne_zero _ hindex)
     (T := (positiveCocharacterSubmonoid (id : I → I) ϖ).comap (blockTriangularGroup F c).subtype)
     (fg_comap_subtype_positiveCocharacterSubmonoid id ϖ c)
     (fun t ht t' ht' ↦ Subtype.ext (commute_of_mem_positiveCocharacterSubmonoid ht ht').eq)
@@ -318,11 +332,11 @@ private theorem finite_invariants_of_forall_coinvariantsKer_eq_top [IsAlgClosed 
   · simpa using IsIrreducible.span_range_apply_eq_top (ρ := σ) hv₀
 
 /-- **Irreducible cuspidal representations of standard Levi subgroups are admissible.** Let `c` be a
-monotone ranking of the indices, with standard parabolic subgroup `P_c = M_c N_c` of `GL_n(F)`. Let
-`σ` be an irreducible smooth representation of `P_c` that is trivial on `N_c`, that is, inflated
-from `M_c`, over an uncountable algebraically closed field in which the order of the residue field
-of `F` is nonzero. If the coinvariants of `σ` under `N_{c'}` are zero for every standard parabolic
-subgroup `P_{c'}` strictly contained in `P_c`, then `σ` is admissible. -/
+monotone ranking of the indices by a linear order, with standard parabolic subgroup `P_c = M_c N_c`
+of `GL_n(F)`. Let `σ` be an irreducible smooth representation of `P_c` that is trivial on `N_c`,
+that is, inflated from `M_c`, over an uncountable algebraically closed field in which the order of
+the residue field of `F` is nonzero. If the coinvariants of `σ` under `N_{c'}` are zero for every
+standard parabolic subgroup `P_{c'}` strictly contained in `P_c`, then `σ` is admissible. -/
 theorem IsIrreducible.isAdmissible_of_forall_coinvariantsKer_unitriangularSubgroup_eq_top
     [IsAlgClosed k] [Uncountable k] [σ.IsIrreducible] [IsSmooth σ]
     (hq : IsUnit (Nat.card 𝓀[F] : k)) (hc : Monotone c)

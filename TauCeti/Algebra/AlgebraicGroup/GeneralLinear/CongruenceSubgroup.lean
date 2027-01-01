@@ -27,9 +27,6 @@ subgroup `{g ∈ GL_n(A) : g ≡ 1 mod I}`, the kernel of reduction of matrix en
 * `Matrix.GeneralLinearGroup.pow_pow_mem_ker_map_quotientMk_pow_succ`: for `p ∈ I` and any finite
   index type `m`, if `g ∈ GL_m(A)` is congruent to `1` modulo `I`, then `g ^ p ^ n` is congruent to
   `1` modulo `I ^ (n + 1)`.
-* `Matrix.GeneralLinearGroup.relIndex_map_ker_map_quotientMk_ne_zero`: if `A ⧸ I` is finite, the
-  image of the principal congruence subgroup of level `I` under any ring homomorphism has finite
-  index in the image of `GL_m(A)`.
 -/
 
 public section
@@ -84,17 +81,6 @@ theorem _root_.Matrix.GeneralLinearGroup.pow_pow_mem_ker_map_quotientMk_pow_succ
       MonoidHom.mem_ker]
   rw [← hΦ, map_pow]
   exact HopfAlgebra.pow_pow_mem_congruenceSubgroup_pow_succ hp ((hΦ I g).mpr hg) n
-
-/-- If `A ⧸ I` is finite, then for every ring homomorphism `f : A → B` the image in `GL_m(B)` of the
-principal congruence subgroup of level `I` of `GL_m(A)` has finite index in the image of
-`GL_m(A)`. -/
-theorem _root_.Matrix.GeneralLinearGroup.relIndex_map_ker_map_quotientMk_ne_zero {m B : Type*}
-    [Fintype m] [DecidableEq m] [CommRing B] {f : A →+* B} {I : Ideal A} [Finite (A ⧸ I)] :
-    ((Matrix.GeneralLinearGroup.map (n := m) (Ideal.Quotient.mk I)).ker.map
-      (Matrix.GeneralLinearGroup.map f)).relIndex
-        (Matrix.GeneralLinearGroup.map (n := m) f).range ≠ 0 := by
-  rw [MonoidHom.range_eq_map, Subgroup.relIndex_map_map, top_sup_eq, Subgroup.relIndex_top_right]
-  exact (Subgroup.finiteIndex_of_le le_sup_left).index_ne_zero
 
 end GeneralLinear
 
