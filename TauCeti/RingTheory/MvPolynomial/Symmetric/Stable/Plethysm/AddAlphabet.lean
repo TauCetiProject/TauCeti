@@ -121,8 +121,7 @@ private theorem liftPsum_smul_X_pow_of (a : ℕ → R) {n : ℕ} (f : stableSymm
       liftPsum R (fun r => a (r + 1)) (of _ n f) • X ^ n := by
   have h := liftPsum_pow_mul_of (X : (SymmetricFunction R)[X])
     (fun r => algebraMap R _ (a (r + 1))) f
-  simp only [← Algebra.smul_def, ← Algebra.commutes, liftPsum_algebraMap] at h
-  simpa only [← Algebra.smul_def, Algebra.commutes] using h
+  simpa only [Algebra.smul_def, liftPsum_algebraMap, mul_comm (algebraMap R _ _) (X ^ _)] using h
 
 /-- **The substitution on the complete homogeneous symmetric functions**:
 `hₙ[X + A u] = ∑_(i + j = n) hᵢ hⱼ[A] uʲ`. -/

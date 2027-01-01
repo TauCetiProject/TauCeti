@@ -33,8 +33,9 @@ recipe `[zᵐ] F[X - 1/z] Exp[zX]` is Bernstein's operator `TauCeti.SymmetricFun
 
 For a composition `α = (α₁, …, α_l)`, the operator `C_α = C_(α₁) ∘ ⋯ ∘ C_(α_l)` applies
 `C_(α_l)` first. The compositional shuffle theorem identifies the image of `C_α(1)` under the
-diagonal operator `∇` with the parking sum `D_α`. We check the conventions on the compositions of
-size at most three: with `u = q⁻¹`,
+diagonal operator `∇` with the parking sum `D_α`. We check the conventions on `(1)`, on the sum
+over the compositions of `2`, and on the two-part compositions `(1, 2)` and `(2, 1)` of `3`: with
+`u = q⁻¹`,
 
 `C₁(1) = -h₁`, `C₁C₁(1) + C₂(1) = e₂`,
 `C₁C₂(1) = u² h₂h₁ + (u³ - u²) h₃ = u² s₂₁ + u³ s₃`,
@@ -58,9 +59,12 @@ The last two distinguish the order of composition.
   `TauCeti.MacdonaldParkingFunctions.creationCComposition_of_mem_summand`: the degree shifts.
 * `TauCeti.MacdonaldParkingFunctions.creationB_one_left`,
   `TauCeti.MacdonaldParkingFunctions.creationC_one_left`: the operators at `q = 1`.
-* `TauCeti.MacdonaldParkingFunctions.creationCComposition_one_two`,
-  `TauCeti.MacdonaldParkingFunctions.creationCComposition_two_one`: the two compositions of `3`
-  with two parts.
+* `TauCeti.MacdonaldParkingFunctions.creationCComposition_single`,
+  `TauCeti.MacdonaldParkingFunctions.creationCComposition_zero`: `C_(r) = C_r`, and `C_α` is
+  the identity for the composition of `0`.
+* `TauCeti.MacdonaldParkingFunctions.creationCComposition_apply_one_of_blocks_eq_one_two`,
+  `TauCeti.MacdonaldParkingFunctions.creationCComposition_apply_one_of_blocks_eq_two_one`: the two
+  compositions of `3` with two parts.
 
 ## References
 
@@ -246,6 +250,18 @@ theorem creationCComposition_apply (q : Rˣ) {n : ℕ} (α : Composition n) (x :
     creationCComposition q α x = (α.blocks.map (creationC q)).prod x :=
   (rfl)
 
+/-- **`C_α` for a single part**: `C_(r) = C_r`. -/
+@[simp]
+theorem creationCComposition_single (q : Rˣ) (r : ℕ) (h : 0 < r) :
+    creationCComposition q (Composition.single r h) = creationC q r := by
+  simp [creationCComposition]
+
+/-- **`C_α` for the composition of `0`** is the identity. -/
+@[simp]
+theorem creationCComposition_zero (q : Rˣ) (α : Composition 0) :
+    creationCComposition q α = 1 := by
+  simp [creationCComposition, α.blocks_eq_nil.mpr rfl]
+
 /-- The product `C_(α₁) ⋯ C_(α_l)` raises the degree by `α₁ + ⋯ + α_l`. -/
 private theorem prod_map_creationC_mem_summand (q : Rˣ) (l : List ℕ) {m : ℕ} {x : Λ}
     (hx : x ∈ summand R (fun k => stableSymmetricSubmodule R k) m) :
@@ -290,9 +306,10 @@ private theorem liftPsum_alphabetC_of_stableHsymm_two (q : Rˣ) :
   ring
 
 /-- **The composition `(1)`**: `C₁(1) = -h₁`. -/
-theorem creationCComposition_one (q : Rˣ) :
+theorem creationCComposition_single_one_apply_one (q : Rˣ) :
     creationCComposition q (Composition.single 1 one_pos) 1 = -of _ 1 (stableHsymm R 1) := by
-  simp [creationCComposition]
+  rw [creationCComposition_single, creationC_apply_one]
+  simp
 
 /-- `C₁ h₁ = -(h₁² + (q⁻¹ - 1) h₂)`. -/
 private theorem creationC_one_of_stableHsymm_one (q : Rˣ) :
@@ -336,11 +353,12 @@ private theorem creationC_two_of_stableHsymm_one (q : Rˣ) :
 
 /-- **The composition `(1, 2)`**: `C₁C₂(1) = q⁻² h₂h₁ + (q⁻³ - q⁻²) h₃`, that is
 `q⁻² s₂₁ + q⁻³ s₃` since `s₃ = h₃` and `s₂₁ = h₂h₁ - h₃`. -/
-theorem creationCComposition_one_two (q : Rˣ) :
-    creationCComposition q (⟨[1, 2], by simp, rfl⟩ : Composition 3) 1 =
+theorem creationCComposition_apply_one_of_blocks_eq_one_two (q : Rˣ) {α : Composition 3}
+    (hα : α.blocks = [1, 2]) :
+    creationCComposition q α 1 =
       (↑q⁻¹ : R) ^ 2 • (of _ 2 (stableHsymm R 2) * of _ 1 (stableHsymm R 1)) +
         ((↑q⁻¹ : R) ^ 3 - (↑q⁻¹ : R) ^ 2) • of _ 3 (stableHsymm R 3) := by
-  simp only [creationCComposition_apply, List.map_cons, List.map_nil, List.prod_cons,
+  simp only [creationCComposition_apply, hα, List.map_cons, List.map_nil, List.prod_cons,
     List.prod_nil, mul_one, mul_apply_eq_comp, creationC_apply_one, map_smul,
     creationC_one_of_stableHsymm_two]
   simp [Algebra.smul_def]
@@ -348,13 +366,14 @@ theorem creationCComposition_one_two (q : Rˣ) :
 
 /-- **The composition `(2, 1)`**: `C₂C₁(1) = q⁻¹ h₂h₁ + (q⁻² - q⁻¹) h₃`, that is
 `q⁻¹ s₂₁ + q⁻² s₃`. Comparing with
-`TauCeti.MacdonaldParkingFunctions.creationCComposition_one_two` shows that the operators are
-composed in the stated order. -/
-theorem creationCComposition_two_one (q : Rˣ) :
-    creationCComposition q (⟨[2, 1], by simp, rfl⟩ : Composition 3) 1 =
+`TauCeti.MacdonaldParkingFunctions.creationCComposition_apply_one_of_blocks_eq_one_two` shows
+that the operators are composed in the stated order. -/
+theorem creationCComposition_apply_one_of_blocks_eq_two_one (q : Rˣ) {α : Composition 3}
+    (hα : α.blocks = [2, 1]) :
+    creationCComposition q α 1 =
       (↑q⁻¹ : R) • (of _ 2 (stableHsymm R 2) * of _ 1 (stableHsymm R 1)) +
         ((↑q⁻¹ : R) ^ 2 - ↑q⁻¹) • of _ 3 (stableHsymm R 3) := by
-  simp only [creationCComposition_apply, List.map_cons, List.map_nil, List.prod_cons,
+  simp only [creationCComposition_apply, hα, List.map_cons, List.map_nil, List.prod_cons,
     List.prod_nil, mul_one, mul_apply_eq_comp, creationC_apply_one, map_smul,
     creationC_two_of_stableHsymm_one]
   simp [Algebra.smul_def]
