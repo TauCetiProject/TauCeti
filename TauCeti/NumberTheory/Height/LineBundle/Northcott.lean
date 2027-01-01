@@ -172,8 +172,8 @@ theorem IsAmple.finite_setOf_le_of_mk_eq_weilHeight [Algebra.IsAlgebraic K Ω]
   -- `n h` differs from the height for these sections by a bounded function.
   have hclass : HeightClass.mk ((n : ℝ) • h) =
       HeightClass.mk fun x : Points (R := Ω) (X ↘ Spec (.of K)) ↦ M.sectionsHeight K t x.val := by
-    rw [← weilHeight_mk K Ω M ht, hM, ofMul_pow, map_nsmul, ← hh, ← Nat.cast_smul_eq_nsmul ℝ,
-      ← Submodule.Quotient.mk_smul]
+    rw [← weilHeight_mk K Ω M ht, hM]
+    simp [← hh, ← Nat.cast_smul_eq_nsmul ℝ]
   obtain ⟨C, hC⟩ := HeightClass.mk_eq_mk_iff.1 hclass
   refine (hsep.finite_setOf_sectionsHeight_le D (n * B + C)).subset fun x ⟨hx, hxB⟩ ↦ ⟨hx, ?_⟩
   have h₁ := (abs_le.mp (hC x)).1

@@ -89,6 +89,7 @@ theorem mapsTo_mapAlgHom_degreeLE {Ω' : Type u} [Field Ω'] [Algebra K Ω'] (ψ
 
 /-- When `Ω` is finite over `K`, every point with values in `Ω` has degree at most `[Ω : K]`:
 it is defined over the top intermediate field. -/
+@[simp]
 theorem mem_degreeLE_finrank [FiniteDimensional K Ω] (x : Points (R := Ω) f) :
     x ∈ degreeLE f (finrank K Ω) := by
   refine ⟨⊤, inferInstance, IntermediateField.finrank_top'.le,
