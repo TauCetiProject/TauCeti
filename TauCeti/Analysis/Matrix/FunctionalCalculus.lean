@@ -212,10 +212,9 @@ theorem cfc_map_starAlgHom {𝕜' : Type*} [RCLike 𝕜'] (φ : 𝕜 →⋆ₐ[�
   swap
   · -- The homomorphism is injective, so that neither matrix is Hermitian and both sides vanish.
     have hφ : Function.Injective φ := (φ : 𝕜 →+* 𝕜').injective
-    have hA' : ¬ IsSelfAdjoint (A.map φ) := fun h ↦ hA (Matrix.ext fun i j ↦ hφ (by
-      simpa only [star_eq_conjTranspose, conjTranspose_apply, map_apply, map_star] using
-        congrFun₂ h.star_eq i j))
-    rw [cfc_apply_of_not_predicate _ hA', cfc_apply_of_not_predicate (p := IsSelfAdjoint) A hA]
+    rw [cfc_apply_of_not_predicate (p := IsSelfAdjoint) _ fun h ↦
+        hA ((isHermitian_map_iff (map_star φ) hφ).1 h.isHermitian),
+      cfc_apply_of_not_predicate (p := IsSelfAdjoint) _ fun h ↦ hA h.isHermitian]
     exact (Matrix.map_zero φ (map_zero φ)).symm
   let Φ : Matrix n n 𝕜 →⋆ₐ[ℝ] Matrix n n 𝕜' := { φ.toAlgHom.mapMatrix with map_star' := star_map φ }
   have hΦ : Continuous Φ := LinearMap.continuous_of_finiteDimensional Φ.toAlgHom.toLinearMap

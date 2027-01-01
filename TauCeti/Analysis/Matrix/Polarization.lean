@@ -14,7 +14,7 @@ import TauCeti.Topology.Instances.Matrix
 # Convergence of complex matrices from their quadratic forms
 
 By polarization, a complex matrix `M` is determined by the values of its form `aᴴ M a` at the
-vectors `eᵢ + c eⱼ` with `c ∈ {0, 1, I}`. Hence convergence of the forms at these finitely many
+vectors `eᵢ + c eⱼ` with `c ∈ {1, I}`. Hence convergence of the forms at these finitely many
 vectors gives convergence of the matrices. This passes from a limit theorem for the quadratic form
 in one direction, such as an isotropic law for a random matrix, to a limit theorem for the
 compression to a subspace of fixed dimension.
@@ -22,7 +22,7 @@ compression to a subspace of fixed dimension.
 ## Main results
 
 * `Matrix.tendsto_of_forall_tendsto_star_dotProduct_mulVec`: convergence of complex matrices from
-  the convergence of their forms at the vectors `eᵢ + c eⱼ`, `c ∈ {0, 1, I}`.
+  the convergence of their forms at the vectors `eᵢ + c eⱼ`, `c ∈ {1, I}`.
 -/
 
 public section
@@ -32,10 +32,10 @@ open Filter Topology
 namespace Matrix
 
 /-- **Convergence of matrices by polarization.** If the forms `aᴴ M a` of complex matrices tend to
-`aᴴ L a` at the vectors `a = eᵢ + c eⱼ` with `c ∈ {0, 1, I}`, then the matrices tend to `L`. -/
+`aᴴ L a` at the vectors `a = eᵢ + c eⱼ` with `c ∈ {1, I}`, then the matrices tend to `L`. -/
 theorem tendsto_of_forall_tendsto_star_dotProduct_mulVec {m α : Type*} [Fintype m] [DecidableEq m]
     {l : Filter α} {M : α → Matrix m m ℂ} {L : Matrix m m ℂ}
-    (h : ∀ i j, ∀ c ∈ ({0, 1, Complex.I} : Set ℂ),
+    (h : ∀ i j, ∀ c ∈ ({1, Complex.I} : Set ℂ),
       Tendsto (fun k ↦ star (Pi.single i 1 + c • Pi.single j 1 : m → ℂ) ⬝ᵥ
         M k *ᵥ (Pi.single i 1 + c • Pi.single j 1)) l
         (𝓝 (star (Pi.single i 1 + c • Pi.single j 1 : m → ℂ) ⬝ᵥ
@@ -46,7 +46,15 @@ theorem tendsto_of_forall_tendsto_star_dotProduct_mulVec {m α : Type*} [Fintype
     simpa [mul_assoc] using star_smul_add_smul_dotProduct_mulVec_smul_add_smul A 1 c 1 c
       (Pi.single i 1) (Pi.single j 1) (Pi.single i 1) (Pi.single j 1)
   simp only [hform] at h
-  have h0 (i : m) : Tendsto (fun k ↦ M k i i) l (𝓝 (L i i)) := by simpa using h i i 0 (by simp)
+  -- For `i = j` and `c = 1` the form is four times the diagonal entry.
+  have h0 (i : m) : Tendsto (fun k ↦ M k i i) l (𝓝 (L i i)) := by
+    have hdiag (A : Matrix m m ℂ) :
+        1 / 4 * (A i i + 1 * A i i + star 1 * A i i + star 1 * 1 * A i i) = A i i := by
+      rw [star_one]
+      ring
+    have hii := (h i i 1 (by simp)).const_mul (1 / 4)
+    rw [hdiag] at hii
+    exact hii.congr fun k ↦ hdiag (M k)
   refine tendsto_iff_tendsto_apply.2 fun i j ↦ ?_
   -- The off-diagonal entries are combinations of the forms at `c = 1` and `c = I`.
   have hentry (A : Matrix m m ℂ) : 1 / 2 * ((A i i + 1 * A i j + star 1 * A j i +

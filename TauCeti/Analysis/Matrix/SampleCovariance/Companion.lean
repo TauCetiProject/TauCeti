@@ -23,10 +23,13 @@ the companion of the other rows, whose size does not depend on the number of row
 ## Main definitions and results
 
 * `Matrix.sampleCovarianceCompanion`: the companion `C = Xᴴ X / N` of the sample covariance `S`.
+* `Matrix.sampleCovarianceCompanion_map`, `Matrix.sampleCovarianceCompanion_smul`,
+  `Matrix.sampleCovarianceCompanion_real_smul`: the companion under real star-algebra homomorphisms
+  and under scaling of the data.
 * `Matrix.posSemidef_sampleCovarianceCompanion`: the companion is positive semidefinite.
 * `Matrix.sampleCovariance_mul_self_eq_mul_sampleCovarianceCompanion`: the identity `S X = X C`.
 * `Matrix.exists_companion_eigenvector_of_sampleCovariance_mulVec_eq_smul`: a unit eigenvector `e`
-  of `S` for an eigenvalue `μ > 0` gives a unit eigenvector `f` of `C` with `X f = √(N μ) e`.
+  of `S` for an eigenvalue `μ ≠ 0` gives a unit eigenvector `f` of `C` with `X f = √(N μ) e`.
 * `Matrix.cfc_mul_id_sampleCovariance`, `Matrix.cfc_indicator_sampleCovariance`: the functions
   `x ↦ g x * x` of `S` and its spectral projectors on sets of nonzero reals, in terms of `C`.
 -/
@@ -53,6 +56,33 @@ theorem sampleCovarianceCompanion_apply (X : Matrix m n 𝕜) (j k : n) :
   simp only [sampleCovarianceCompanion_def, Matrix.smul_apply, Matrix.mul_apply,
     conjTranspose_apply]
 
+/-- A real star-algebra homomorphism commutes with the companion of a sample covariance. -/
+@[simp]
+theorem sampleCovarianceCompanion_map {𝕜' : Type*} [RCLike 𝕜'] (X : Matrix m n 𝕜)
+    (f : 𝕜 →⋆ₐ[ℝ] 𝕜') :
+    sampleCovarianceCompanion (X.map f) = (sampleCovarianceCompanion X).map f := by
+  ext j k
+  simp only [sampleCovarianceCompanion_apply, map_apply, RCLike.real_smul_eq_coe_mul, map_mul,
+    map_sum, map_star]
+  congr 1
+  simpa only [RCLike.algebraMap_eq_ofReal, StarAlgHom.coe_toAlgHom] using
+    (f.toAlgHom.commutes (1 / (Fintype.card n : ℝ))).symm
+
+/-- Scaling the data scales the companion by the scalar times its conjugate. -/
+@[simp]
+theorem sampleCovarianceCompanion_smul (X : Matrix m n 𝕜) (c : 𝕜) :
+    sampleCovarianceCompanion (c • X) = (c * star c) • sampleCovarianceCompanion X := by
+  simp only [sampleCovarianceCompanion_def, conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul]
+  rw [smul_smul, smul_comm (1 / (Fintype.card n : ℝ)) (c * star c)]
+
+/-- Multiplying all data by a real scalar multiplies the companion by its square. This includes zero
+scalars and empty samples. -/
+@[simp]
+theorem sampleCovarianceCompanion_real_smul (X : Matrix m n 𝕜) (c : ℝ) :
+    sampleCovarianceCompanion (c • X) = c ^ 2 • sampleCovarianceCompanion X := by
+  rw [RCLike.real_smul_eq_coe_smul (K := 𝕜), sampleCovarianceCompanion_smul]
+  simp [sq, RCLike.real_smul_eq_coe_smul (K := 𝕜)]
+
 open scoped ComplexOrder in
 /-- The companion of a sample covariance is positive semidefinite. -/
 theorem posSemidef_sampleCovarianceCompanion (X : Matrix m n 𝕜) :
@@ -72,14 +102,20 @@ theorem sampleCovariance_mul_self_eq_mul_sampleCovarianceCompanion (X : Matrix m
   rw [sampleCovariance_def, sampleCovarianceCompanion_def, Matrix.smul_mul, Matrix.mul_smul,
     Matrix.mul_assoc]
 
+open scoped ComplexOrder in
 /-- **Companion eigenvectors.** If `e` is a unit eigenvector of the sample covariance of `X` for an
-eigenvalue `μ > 0`, then its companion has a unit eigenvector `f` for `μ` with `X f = √(N μ) e`,
-where `N` is the number of columns, namely `f = Xᴴ e / √(N μ)`. -/
+eigenvalue `μ ≠ 0`, then its companion has a unit eigenvector `f` for `μ` with `X f = √(N μ) e`,
+where `N` is the number of columns, namely `f = Xᴴ e / √(N μ)`. Here `μ > 0`, since the sample
+covariance is positive semidefinite. -/
 theorem exists_companion_eigenvector_of_sampleCovariance_mulVec_eq_smul (X : Matrix m n 𝕜)
-    {e : m → 𝕜} {μ : ℝ} (hμ : 0 < μ) (he : sampleCovariance X *ᵥ e = (μ : 𝕜) • e)
+    {e : m → 𝕜} {μ : ℝ} (hμ₀ : μ ≠ 0) (he : sampleCovariance X *ᵥ e = (μ : 𝕜) • e)
     (he₁ : star e ⬝ᵥ e = 1) :
     ∃ f : n → 𝕜, sampleCovarianceCompanion X *ᵥ f = (μ : 𝕜) • f ∧
       star f ⬝ᵥ f = 1 ∧ X *ᵥ f = ((√(Fintype.card n * μ) : ℝ) : 𝕜) • e := by
+  have hμ : 0 < μ := by
+    have h := (posSemidef_sampleCovariance X).dotProduct_mulVec_nonneg e
+    rw [he, dotProduct_smul, he₁, smul_eq_mul, mul_one, RCLike.ofReal_nonneg] at h
+    exact h.lt_of_ne' hμ₀
   -- The sample is nonempty, since otherwise the covariance vanishes.
   have hn : (Fintype.card n : ℝ) ≠ 0 := fun hn ↦ by
     have he₀ : (μ : 𝕜) • e = 0 := by simp [← he, sampleCovariance_def, hn]

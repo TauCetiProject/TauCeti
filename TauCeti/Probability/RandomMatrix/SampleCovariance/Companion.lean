@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Matrix.Resolvent.NormalizedTrace
 public import TauCeti.Analysis.Matrix.SampleCovariance.Companion
 public import TauCeti.Probability.Distributions.MarchenkoPastur.Companion
 public import TauCeti.Probability.Moments.SubGaussian.Vector
-import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.Polarization
 import TauCeti.Analysis.Matrix.Resolvent.Companion
 import TauCeti.Analysis.Matrix.Resolvent.Outlier
@@ -35,11 +34,11 @@ covariance `Xₙ Xₙᴴ / n` has the same largest eigenvalue, which for `y > 0`
 `(1 + √y)²` of the Marchenko–Pastur law `MP_y`. For `y = 0` it is almost surely at most `1 + ε` for
 large `n`, for every `ε > 0`, by comparison with a corner that has more rows. Let `uₙ` be a vector
 of `n` independent sub-Gaussian variables with a common variance proxy and a common second absolute
-moment `σ`, divided by `√n`, and let `uₙ` be independent of `Xₙᴴ Xₙ / n`. Then almost surely the
-quadratic forms `uₙᴴ (Xₙᴴ Xₙ / n - t)⁻¹ uₙ` tend to `σ m(t)` at every real `t > (1 + √y)²`, where
-`m` is the companion transform of `MP_y`. In spiked models the directions are the conjugates of
-finitely many further rows of the data array, divided by `√n`, and these rows are excluded from the
-corner `Xₙ`. The limit of the corresponding matrix of sesquilinear forms is `m(t) • 1`.
+moment `σₙ → σ`, divided by `√n`, and let `uₙ` be independent of `Xₙᴴ Xₙ / n`. Then almost surely
+the quadratic forms `uₙᴴ (Xₙᴴ Xₙ / n - t)⁻¹ uₙ` tend to `σ m(t)` at every real `t > (1 + √y)²`,
+where `m` is the companion transform of `MP_y`. In spiked models the directions are the conjugates
+of finitely many further rows of the data array, divided by `√n`, and these rows are excluded from
+the corner `Xₙ`. The limit of the corresponding matrix of sesquilinear forms is `m(t) • 1`.
 
 ## Main results
 
@@ -92,7 +91,7 @@ theorem ae_tendsto_iSup_eigenvalues_sampleCovarianceCompanion (hx : ∀ ij, HasL
       (Matrix.of fun (i : Fin (q n)) (j : Fin n) ↦ x (i, j) ω)).eigenvalues j) atTop
         (𝓝 ((1 + √y) ^ 2)) := by
   obtain ⟨q', _, hev, hq'⟩ :=
-    hq.exists_neZero_and_eventually_eq_of_natCast_div (NNReal.coe_pos.2 hy)
+    hq.exists_neZero_and_eventually_eq_of_natCast_div (NNReal.coe_ne_zero.2 hy.ne')
   filter_upwards [ae_tendsto_eigenvalues₀_zero_sampleCovariance hx hindep hmean hvar h4 hy hq']
     with ω hω
   refine hω.congr' (hev.mono fun n hn ↦ ?_)
@@ -129,10 +128,15 @@ theorem ae_forall_eventually_eigenvalues_sampleCovarianceCompanion_lt
   obtain ⟨k, hk⟩ := (hy'.eventually_lt_const ht).exists
   filter_upwards [(hω k).eventually_lt_const hk] with n hn j
   refine ((Finite.le_ciSup _ j).trans ?_).trans_lt hn
-  rw [iSup_eigenvalues_sampleCovarianceCompanion, iSup_eigenvalues_sampleCovarianceCompanion]
-  exact div_le_div_of_nonneg_right (pow_le_pow_left₀ (norm_nonneg _) (l2_opNorm_submatrix_le
-    (Matrix.of fun (i : Fin (q' k n)) (j : Fin n) ↦ x (i, j) ω)
-      (Fin.castLE_injective (le_max_left _ _)) Function.injective_id) 2) (Nat.cast_nonneg _)
+  -- The corner with `q n` rows is a submatrix of the corner with `q' k n` rows.
+  have hsub : (Matrix.of fun (i : Fin (q n)) (j : Fin n) ↦ x (i, j) ω) =
+      (Matrix.of fun (i : Fin (q' k n)) (j : Fin n) ↦ x (i, j) ω).submatrix
+        (Fin.castLE (le_max_left _ _)) id := by
+    ext i j
+    rw [submatrix_apply, of_apply, of_apply, Fin.val_castLE, id_eq]
+  rw [iSup_eigenvalues_sampleCovarianceCompanion, iSup_eigenvalues_sampleCovarianceCompanion, hsub]
+  exact div_le_div_of_nonneg_right (pow_le_pow_left₀ (norm_nonneg _) (l2_opNorm_submatrix_le _
+    (Fin.castLE_injective (le_max_left _ _)) Function.injective_id) 2) (Nat.cast_nonneg _)
 
 /-- **The resolvent trace of the companion.** Let the entries of an array indexed by `ℕ × ℕ` be
 independent complex variables with a common centred law `ν` of unit second absolute moment. Let
@@ -159,7 +163,7 @@ theorem ae_tendsto_normalizedResolventTrace_sampleCovarianceCompanion (hx : ∀ 
     simpa only [Fintype.card_fin] using norm_companionTransform_add_inv_le
       (Matrix.of fun (i : Fin (q n)) (j : Fin n) ↦ x (i, j) ω) hz
   obtain ⟨q', _, hev, hq'⟩ :=
-    hq.exists_neZero_and_eventually_eq_of_natCast_div (NNReal.coe_pos.2 hy)
+    hq.exists_neZero_and_eventually_eq_of_natCast_div (NNReal.coe_ne_zero.2 hy.ne')
   filter_upwards [marchenkoPastur_ae hx hindep hmean hvar hy hq'] with ω hω z hz
   refine Tendsto.congr' (hev.mono fun n hn ↦ congrArg (fun r ↦ (sampleCovarianceCompanion
     (Matrix.of fun (i : Fin r) (j : Fin n) ↦ x (i, j) ω)).normalizedResolventTrace z) hn) ?_
@@ -175,41 +179,43 @@ theorem ae_tendsto_normalizedResolventTrace_sampleCovarianceCompanion (hx : ∀ 
 indexed by `ℕ × ℕ` be independent complex variables with a common centred law `ν` of unit second
 absolute moment and finite fourth moment. Let `q(n) / n → y`, where `y = 0` is allowed, and let `Xₙ`
 be the top-left `q(n) × n` corner. For every `n` let `v n 0, …, v n (n - 1)` be independent complex
-variables with second absolute moment `σ`, sub-Gaussian in every direction with a variance proxy
-`K`, where `σ` and `K` do not depend on `n`. The laws of these variables may differ. Let the vector
-`v n` be independent of the companion `Xₙᴴ Xₙ / n`, with any coupling across `n`, and let `uₙ` be
-`v n` divided by `√n`. Then almost surely `uₙᴴ (Xₙᴴ Xₙ / n - t)⁻¹ uₙ` tends to `σ m(t)` at every
-real `t > (1 + √y)²`, where `m` is the companion transform of `MP_y`. -/
+variables with second absolute moment `σ n`, where `σ n → σ₀`, sub-Gaussian in every direction with
+a variance proxy `K` that does not depend on `n`. The laws of these variables may differ. Let the
+vector `v n` be independent of the companion `Xₙᴴ Xₙ / n`, with any coupling across `n`, and let
+`uₙ` be `v n` divided by `√n`. Then almost surely `uₙᴴ (Xₙᴴ Xₙ / n - t)⁻¹ uₙ` tends to `σ₀ m(t)` at
+every real `t > (1 + √y)²`, where `m` is the companion transform of `MP_y`. -/
 theorem ae_forall_tendsto_star_dotProduct_inv_sampleCovarianceCompanion_sub_smul_one_mulVec
     (hx : ∀ ij, HasLaw (x ij) ν P) (hindep : iIndepFun x P) (hmean : ∫ z, z ∂ν = 0)
     (hvar : ∫ z, ‖z‖ ^ 2 ∂ν = 1) (h4 : MemLp id 4 ν)
-    (hq : Tendsto (fun n ↦ (q n : ℝ) / n) atTop (𝓝 y)) {v : ∀ n, Fin n → Ω → ℂ} {σ : ℝ}
+    (hq : Tendsto (fun n ↦ (q n : ℝ) / n) atTop (𝓝 y)) {v : ∀ n, Fin n → Ω → ℂ} {σ : ℕ → ℝ}
+    {σ₀ : ℝ} (hσ : Tendsto σ atTop (𝓝 σ₀))
     (hvind : ∀ n, iIndepFun (v n) P) (hvsub : ∀ n j, IsSubgaussianVector (v n j) K P)
-    (hvσ : ∀ n j, ∫ ω, ‖v n j ω‖ ^ 2 ∂P = σ) (hxv : ∀ n, IndepFun (fun ω ↦ sampleCovarianceCompanion
+    (hvσ : ∀ n j, ∫ ω, ‖v n j ω‖ ^ 2 ∂P = σ n)
+    (hxv : ∀ n, IndepFun (fun ω ↦ sampleCovarianceCompanion
       (Matrix.of fun (i : Fin (q n)) (j : Fin n) ↦ x (i, j) ω)) (fun ω j ↦ v n j ω) P) :
     ∀ᵐ ω ∂P, ∀ t : ℝ, (1 + √(y : ℝ)) ^ 2 < t → Tendsto (fun n : ℕ ↦
       star (fun j ↦ (((√n)⁻¹ : ℝ) : ℂ) * v n j ω) ⬝ᵥ
         (sampleCovarianceCompanion (Matrix.of fun (i : Fin (q n)) (j : Fin n) ↦ x (i, j) ω) -
           (t : ℂ) • 1)⁻¹ *ᵥ fun j ↦ (((√n)⁻¹ : ℝ) : ℂ) * v n j ω) atTop
-        (𝓝 ((σ * marchenkoPasturCompanion y t : ℝ) : ℂ)) := by
+        (𝓝 ((σ₀ * marchenkoPasturCompanion y t : ℝ) : ℂ)) := by
   -- The law holds simultaneously at the non-real points of a countable dense set `D`.
   obtain ⟨D, hDc, hDd⟩ := TopologicalSpace.exists_countable_dense ℂ
   have hD : ∀ᵐ ω ∂P, ∀ z ∈ D, z.im ≠ 0 → Tendsto (fun n : ℕ ↦
       star (fun j ↦ (((√n)⁻¹ : ℝ) : ℂ) * v n j ω) ⬝ᵥ (sampleCovarianceCompanion
         (Matrix.of fun (i : Fin (q n)) (j : Fin n) ↦ x (i, j) ω) - z • 1)⁻¹ *ᵥ
-          (fun j ↦ (((√n)⁻¹ : ℝ) : ℂ) * v n j ω) - (σ : ℂ) * (sampleCovarianceCompanion
+          (fun j ↦ (((√n)⁻¹ : ℝ) : ℂ) * v n j ω) - (σ n : ℂ) * (sampleCovarianceCompanion
             (Matrix.of fun (i : Fin (q n)) (j : Fin n) ↦ x (i, j) ω)).normalizedResolventTrace z)
           atTop (𝓝 0) := by
     refine (ae_ball_iff hDc).2 fun z _ ↦ eventually_imp_distrib_left.2 fun hz ↦ ?_
     exact ae_tendsto_star_dotProduct_inv_sub_smul_one_mulVec_sub_mul_normalizedResolventTrace
-      (v := fun _ ↦ σ) hvind hvsub hvσ
+      hvind hvsub hvσ
       (fun n ↦ (measurable_sampleCovarianceCompanion_corner (q n) n).comp_aemeasurable
         (aemeasurable_pi_iff.2 fun ij ↦ (hx ij).aemeasurable))
       (fun n ↦ .of_forall fun ω ↦ isHermitian_sampleCovarianceCompanion _) hxv hz
   filter_upwards [hD,
     ae_forall_eventually_eigenvalues_sampleCovarianceCompanion_lt hx hindep hmean hvar h4 hq,
     ae_tendsto_normalizedResolventTrace_sampleCovarianceCompanion hx hindep hmean hvar hq,
-    ae_tendsto_sum_norm_inv_sqrt_mul_sq_sub (v := fun _ ↦ σ) hvind hvsub hvσ]
+    ae_tendsto_sum_norm_inv_sqrt_mul_sq_sub hvind hvsub hvσ]
     with ω hωD hedge htrace hnorm t ht
   -- Pass from the upper half-plane to the real axis above the edge.
   let U : Set ℂ := {z | 0 < z.im}
@@ -225,12 +231,14 @@ theorem ae_forall_tendsto_star_dotProduct_inv_sampleCovarianceCompanion_sub_smul
     (fun n ↦ isHermitian_sampleCovarianceCompanion
       (Matrix.of fun (i : Fin (q n)) (j : Fin n) ↦ x (i, j) ω))
     (l' := 𝓝[U ∩ D] (t : ℂ))
-    ((hnorm.eventually (ge_mem_nhds one_pos)).mono fun _ ↦ sub_le_iff_le_add.1)
+    (((hnorm.add hσ).eventually (ge_mem_nhds (zero_add σ₀ ▸ lt_add_one σ₀))).mono fun _ h ↦ by
+      rwa [sub_add_cancel] at h)
     hedge ht nhdsWithin_le_nhds
     (eventually_nhdsWithin_of_forall fun z hz ↦ ?_)
     ((hcont.tendsto.const_mul _).mono_left nhdsWithin_le_nhds)
-  have h := (hωD z hz.2 (ne_of_gt hz.1)).add ((htrace z (ne_of_gt hz.1)).const_mul (σ : ℂ))
-  simpa only [sub_add_cancel, zero_add] using h
+  have h := (hωD z hz.2 (ne_of_gt hz.1)).add
+    (((Complex.continuous_ofReal.tendsto σ₀).comp hσ).mul (htrace z (ne_of_gt hz.1)))
+  simpa only [Function.comp_apply, sub_add_cancel, zero_add] using h
 
 /-! ### The isotropic law in the directions of finitely many conjugated rows -/
 
@@ -255,16 +263,16 @@ private lemma indepFun_sampleCovarianceCompanion_sum_star_mul (hx : ∀ ij, HasL
         (by fun_prop)
 
 /-- **The isotropic law for the companion in the directions of finitely many conjugated rows.** Let
-the entries of an array indexed by `ℕ × ℕ` be independent sub-Gaussian complex variables with a
-common law of unit second absolute moment. Let `q(n) / n → y ≥ 0`, let `Xₙ` be the `q(n) × n` matrix
-of the first `n` entries of the rows `r, …, r + q(n) - 1`, and let `Uₙ` be the `n × r` matrix whose
-columns are the conjugates of the first `n` entries of the rows `0, …, r - 1`, divided by `√n`.
+the entries of an array indexed by `ℕ × ℕ` be independent complex variables with a common law `ν` of
+unit second absolute moment that is sub-Gaussian in every direction. Let `q(n) / n → y ≥ 0`, let
+`Xₙ` be the `q(n) × n` matrix of the first `n` entries of the rows `r, …, r + q(n) - 1`, and let
+`Uₙ` be the `n × r` matrix whose columns are the conjugates of the first `n` entries of the rows
+`0, …, r - 1`, divided by `√n`.
 Then almost surely `Uₙᴴ (Xₙᴴ Xₙ / n - t)⁻¹ Uₙ` tends to `m(t) • 1` at every real `t > (1 + √y)²`,
 where `m` is the companion transform of `MP_y`. -/
 theorem ae_forall_tendsto_conjTranspose_mul_inv_sampleCovarianceCompanion_sub_smul_one_mul
     (hx : ∀ ij, HasLaw (x ij) ν P) (hindep : iIndepFun x P) (hvar : ∫ z, ‖z‖ ^ 2 ∂ν = 1)
-    (hsub : ∀ ij, IsSubgaussianVector (x ij) K P)
-    (hq : Tendsto (fun n ↦ (q n : ℝ) / n) atTop (𝓝 y)) :
+    (hν : IsSubgaussianVector id K ν) (hq : Tendsto (fun n ↦ (q n : ℝ) / n) atTop (𝓝 y)) :
     ∀ᵐ ω ∂P, ∀ t : ℝ, (1 + √(y : ℝ)) ^ 2 < t → Tendsto (fun n ↦
       (Matrix.of fun (j : Fin n) (i : Fin r) ↦ (((√n)⁻¹ : ℝ) : ℂ) * star (x (i, j) ω))ᴴ *
         (sampleCovarianceCompanion (Matrix.of fun (i : Fin (q n)) (j : Fin n) ↦ x (i + r, j) ω) -
@@ -273,7 +281,8 @@ theorem ae_forall_tendsto_conjTranspose_mul_inv_sampleCovarianceCompanion_sub_sm
         (𝓝 (((marchenkoPasturCompanion y t : ℝ) : ℂ) • 1)) := by
   have : IsProbabilityMeasure P := hindep.isProbabilityMeasure
   have : IsProbabilityMeasure ν := (hx (0, 0)).isProbabilityMeasure_iff.1 ‹_›
-  have hν : IsSubgaussianVector id K ν := (hx (0, 0)).isSubgaussianVector_id_iff.2 (hsub (0, 0))
+  have hsub (ij : ℕ × ℕ) : IsSubgaussianVector (x ij) K P :=
+    (hx ij).isSubgaussianVector_id_iff.1 hν
   have hinj : Function.Injective fun ij : ℕ × ℕ ↦ (ij.1 + r, ij.2) :=
     (add_left_injective r).prodMap Function.injective_id
   have hcol (k : ℕ) : Function.Injective fun i : Fin r ↦ ((i : ℕ), k) :=
@@ -296,10 +305,10 @@ theorem ae_forall_tendsto_conjTranspose_mul_inv_sampleCovarianceCompanion_sub_sm
       (X := fun ij : Fin r × ℕ ↦ x (ij.1, ij.2)) continuous_star.measurable
   let a (i j : Fin r) (c : ℂ) : Fin r → ℂ := Pi.single i 1 + c • Pi.single j 1
   have hdir := ae_all_iff.2 fun i ↦ ae_all_iff.2 fun j ↦
-    (ae_ball_iff (Set.toFinite ({0, 1, Complex.I} : Set ℂ)).countable).2 fun c _ ↦
+    (ae_ball_iff (Set.toFinite ({1, Complex.I} : Set ℂ)).countable).2 fun c _ ↦
       ae_forall_tendsto_star_dotProduct_inv_sampleCovarianceCompanion_sub_smul_one_mulVec
         (fun ij ↦ hx _) (hindep.precomp hinj) hν.integral_eq_zero hvar (hν.memLp 4) hq
-        (fun n ↦ (hcomb (a i j c)).precomp (Fin.val_injective (n := n)))
+        tendsto_const_nhds (fun n ↦ (hcomb (a i j c)).precomp (Fin.val_injective (n := n)))
         (fun _ k ↦ ((hindep.precomp (hcol k)).restrict _).isSubgaussianVector_sum_star_mul
           (fun i _ ↦ hsub (i, k)) _) (fun _ k ↦ hsq (a i j c) k) fun n ↦
             indepFun_sampleCovarianceCompanion_sum_star_mul hx hindep (a i j c) (q n) n

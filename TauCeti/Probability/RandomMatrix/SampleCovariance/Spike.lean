@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Moments.SubGaussian
 public import TauCeti.Analysis.Matrix.SampleCovariance.Spike

@@ -110,13 +110,16 @@ theorem eigenvalues₀_sampleCovarianceCompanion_eq_dite (X : Matrix m n 𝕜)
     (j : Fin (Fintype.card n)) : (isHermitian_sampleCovarianceCompanion X).eigenvalues₀ j =
       if hj : (j : ℕ) < Fintype.card m then
         (isHermitian_sampleCovariance X).eigenvalues₀ ⟨j, hj⟩ else 0 := by
-  split_ifs with hj
-  · rw [eigenvalues₀_sampleCovariance_eq_dite, dite_eq_left j.isLt]
-  · rw [congrFun (IsHermitian.eigenvalues₀_congr
-      (sampleCovarianceCompanion_eq_conjTranspose_mul_self_inv_sqrt_smul X)
-      (isHermitian_sampleCovarianceCompanion X) (isHermitian_conjTranspose_mul_self _)) j,
-      eigenvalues₀_conjTranspose_mul_self_eq_sq_singularValues, sq_eq_zero_iff]
-    exact LinearMap.singularValues_of_finrank_le_right _ (by simpa using hj)
+  -- This is the Gram identity for the adjoint of the normalized data.
+  have hC := sampleCovarianceCompanion_eq_conjTranspose_mul_self_inv_sqrt_smul X
+  have hS := sampleCovariance_eq_mul_conjTranspose_self_inv_sqrt_smul X
+  set A := (√(Fintype.card n : ℝ))⁻¹ • X
+  rw [← conjTranspose_conjTranspose A, conjTranspose_conjTranspose Aᴴ] at hC
+  nth_rw 1 [← conjTranspose_conjTranspose A] at hS
+  rw [congrFun (IsHermitian.eigenvalues₀_congr hC (isHermitian_sampleCovarianceCompanion X)
+    (isHermitian_mul_conjTranspose_self Aᴴ)) j, eigenvalues₀_mul_conjTranspose_self_eq_dite,
+    IsHermitian.eigenvalues₀_congr hS (isHermitian_sampleCovariance X)
+      (isHermitian_conjTranspose_mul_self Aᴴ)]
 
 /-- Above every level `t ≥ 0` the sample covariance and its companion have equally many eigenvalues,
 counted with multiplicity. -/

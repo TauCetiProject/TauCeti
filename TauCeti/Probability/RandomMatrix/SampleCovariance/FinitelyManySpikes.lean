@@ -85,20 +85,6 @@ private lemma marchenkoPasturSpikeLimit_eq_one_add_sqrt_sq (hτ : ∀ i, r ≤ i
     (hi : r ≤ i) : y.marchenkoPasturSpikeLimit (τ i) = (1 + √(y : ℝ)) ^ 2 :=
   NNReal.marchenkoPasturSpikeLimit_of_le ((hτ i hi).trans_le (by simp))
 
-/-- Below the limit for the spike `ℓ`, the limiting secular function of `max ℓ 0` is negative. -/
-private lemma one_add_max_zero_mul_marchenkoPasturCompanion_neg {ℓ t : ℝ}
-    (ht : (1 + √(y : ℝ)) ^ 2 < t) (h : t < y.marchenkoPasturSpikeLimit ℓ) :
-    1 + max ℓ 0 * marchenkoPasturCompanion y t < 0 := by
-  rwa [one_add_mul_marchenkoPasturCompanion_neg_iff_lt_marchenkoPasturSpikeLimit ht,
-    y.marchenkoPasturSpikeLimit_max_zero]
-
-/-- Above the limit for the spike `ℓ`, the limiting secular function of `max ℓ 0` is positive. -/
-private lemma one_add_max_zero_mul_marchenkoPasturCompanion_pos {ℓ t : ℝ}
-    (ht : (1 + √(y : ℝ)) ^ 2 < t) (h : y.marchenkoPasturSpikeLimit ℓ < t) :
-    0 < 1 + max ℓ 0 * marchenkoPasturCompanion y t := by
-  rwa [one_add_mul_marchenkoPasturCompanion_pos_iff_marchenkoPasturSpikeLimit_lt ht,
-    y.marchenkoPasturSpikeLimit_max_zero]
-
 /-- A compact interval around the outlier of a simple spike `τ j`, above the edge, that contains the
 limit of no other sample eigenvalue. -/
 private lemma exists_Icc_mem_nhds_marchenkoPasturSpikeLimit (hτ : ∀ i, r ≤ i → τ i = 1) {j : ℕ}
@@ -228,8 +214,8 @@ private lemma IsGoodArray.tendsto_eigenvalues₀_spikedCompanion (ha : IsGoodArr
     Tendsto μ atTop (𝓝 (y.marchenkoPasturSpikeLimit (τ j))) :=
   tendsto_eigenvalues₀_of_tendsto_resolvent_of_antitone (θ := fun i : Fin r ↦ max (τ i) 0) _ _
     (ha.edge r) (ha.iso r)
-    (fun _ _ ↦ one_add_max_zero_mul_marchenkoPasturCompanion_neg)
-    (fun _ _ ↦ one_add_max_zero_mul_marchenkoPasturCompanion_pos)
+    (fun _ _ ht ↦ (one_add_max_zero_mul_marchenkoPasturCompanion_neg_iff ht).2)
+    (fun _ _ ht ↦ (one_add_max_zero_mul_marchenkoPasturCompanion_pos_iff ht).2)
     hanti (y.one_add_sqrt_sq_le_marchenkoPasturSpikeLimit (τ j))
     (fun _ t ht ↦ (ha.bulk r t ht).eventually_gt_atTop _) hμ
 
@@ -257,17 +243,6 @@ private lemma IsGoodArray.tendsto_eigenvalues₀ (ha : IsGoodArray y p a)
       (companion_spikedCorner (fun i hi ↦ hτ i ((le_max_left _ _).trans hi)) a hpn n) _
       (isHermitian_spikedCompanion τ a R _ _)]
 
-/-- The limiting squared overlap in terms of the derivative of the companion transform. -/
-private lemma sqrt_mul_self_mul_inv_div_eq {ℓ : ℝ} (hℓ : 1 + √(y : ℝ) < ℓ) :
-    √ℓ * √ℓ * ((ℓ * (1 + y / (ℓ - 1)))⁻¹ / (max ℓ 0 ^ 2 *
-      deriv (marchenkoPasturCompanion y) (ℓ * (1 + y / (ℓ - 1))))) =
-        (1 - y / (ℓ - 1) ^ 2) / (1 + y / (ℓ - 1)) := by
-  have hℓ0 : 0 < ℓ := by linarith [Real.sqrt_nonneg (y : ℝ)]
-  rw [← inv_mul_mul_deriv_marchenkoPasturCompanion_mul_one_add_div_sub_one hℓ,
-    Real.mul_self_sqrt hℓ0.le, max_eq_left hℓ0.le]
-  simp only [div_eq_mul_inv, mul_inv, sq]
-  field_simp
-
 /-- The entries of the spectral projectors of the spiked sample covariances converge. -/
 private lemma IsGoodArray.tendsto_cfc_indicator_apply (ha : IsGoodArray y p a)
     (hτ : ∀ i, r ≤ i → τ i = 1) {ℓ : ℝ} (hℓ : 1 + √(y : ℝ) < ℓ) {O : Set ℝ}
@@ -278,6 +253,7 @@ private lemma IsGoodArray.tendsto_cfc_indicator_apply (ha : IsGoodArray y p a)
       (𝓝 (if i = j ∧ τ i = ℓ then
         (((1 - y / (ℓ - 1) ^ 2) / (1 + y / (ℓ - 1)) : ℝ) : ℂ) else 0)) := by
   have hO0 : (0 : ℝ) ∉ O := fun h ↦ ((sq_nonneg _).trans_lt (hOb 0 (subset_closure h))).false
+  have hℓ0 : 0 < ℓ := by linarith [Real.sqrt_nonneg (y : ℝ)]
   have hψ := one_add_sqrt_sq_lt_mul_one_add_div_sub_one hℓ
   -- Treat the coordinates `i` and `j` as spikes, possibly equal to `1`.
   set R := max r (max i j + 1)
@@ -293,8 +269,8 @@ private lemma IsGoodArray.tendsto_cfc_indicator_apply (ha : IsGoodArray y p a)
   have h := tendsto_conjTranspose_mul_cfc_indicator_mul_of_tendsto_resolvent
     (θ := fun i : Fin R ↦ max (τ i) 0) (fun n ↦ isHermitian_sampleCovarianceCompanion _)
     (ha.edge R) (ha.iso R)
-    (fun _ _ ↦ one_add_max_zero_mul_marchenkoPasturCompanion_neg)
-    (fun _ _ ↦ one_add_max_zero_mul_marchenkoPasturCompanion_pos)
+    (fun _ _ ht ↦ (one_add_max_zero_mul_marchenkoPasturCompanion_neg_iff ht).2)
+    (fun _ _ ht ↦ (one_add_max_zero_mul_marchenkoPasturCompanion_pos_iff ht).2)
     (hasDerivAt_marchenkoPasturCompanion_of_lt hψ).differentiableAt.hasDerivAt hO hOb hOρ
     (continuousAt_inv₀ (pos_of_one_add_sqrt_sq_lt hψ).ne')
   have hent := (tendsto_iff_tendsto_apply.1 h ⟨i, hiR⟩ ⟨j, hjR⟩).const_mul
@@ -304,7 +280,8 @@ private lemma IsGoodArray.tendsto_cfc_indicator_apply (ha : IsGoodArray y p a)
     rcases eq_or_ne i j with rfl | hij
     · by_cases hτi : τ i = ℓ
       · simp only [hτi, (hlim ℓ).2 rfl, and_self, ↓reduceIte, RCLike.ofReal_eq_complex_ofReal,
-          ← Complex.ofReal_mul, sqrt_mul_self_mul_inv_div_eq hℓ]
+          ← Complex.ofReal_mul, Real.mul_self_sqrt hℓ0.le, max_eq_left hℓ0.le,
+          mul_inv_div_sq_mul_deriv_marchenkoPasturCompanion_mul_one_add_div_sub_one hℓ]
       · simp only [hτi, hlim, and_false, ↓reduceIte, mul_zero]
     · simp only [hij, false_and, Fin.mk.injEq, ↓reduceIte, mul_zero]
   · filter_upwards [ha.size R] with n hpn
@@ -336,7 +313,7 @@ private lemma ae_isGoodArray_toComplexStarAlgHom (hx : ∀ ij, HasLaw (x ij) ν 
     ∀ᵐ ω ∂P, IsGoodArray y p fun ij ↦ toComplexStarAlgHom 𝕜 (x ij ω) := by
   have hf := (isometry_toComplexStarAlgHom 𝕜).continuous.measurable
   let z ij ω := toComplexStarAlgHom 𝕜 (x ij ω)
-  replace hsub ij : IsSubgaussianVector (z ij) K P := ((hx ij).isSubgaussianVector_id_iff.1
+  have hz : IsSubgaussianVector (z (0, 0)) K P := ((hx (0, 0)).isSubgaussianVector_id_iff.1
     (isSubgaussianVector_iff_hasSubgaussianMGF_re_star_mul.2 hsub)).toComplexStarAlgHom_comp
   replace hx ij : HasLaw (z ij) (ν.map (toComplexStarAlgHom 𝕜)) P :=
     (hasLaw_map hf.aemeasurable).fun_comp (hx ij)
@@ -344,7 +321,7 @@ private lemma ae_isGoodArray_toComplexStarAlgHom (hx : ∀ ij, HasLaw (x ij) ν 
   replace hvar := (integral_comp_norm_map_toComplexStarAlgHom ν (· ^ 2)).trans hvar
   have : IsProbabilityMeasure P := hindep.isProbabilityMeasure
   have := (hx (0, 0)).isProbabilityMeasure_iff.1 ‹_›
-  have hν := (hx (0, 0)).isSubgaussianVector_id_iff.2 (hsub (0, 0))
+  have hν := (hx (0, 0)).isSubgaussianVector_id_iff.2 hz
   have hy' : (0 : ℝ) < y := NNReal.coe_pos.2 hy
   have hinj (r : ℕ) : Function.Injective fun ij : ℕ × ℕ ↦ (ij.1 + r, ij.2) :=
     (add_left_injective r).prodMap Function.injective_id
@@ -357,7 +334,7 @@ private lemma ae_isGoodArray_toComplexStarAlgHom (hx : ∀ ij, HasLaw (x ij) ν 
       (hindep.precomp (hinj r)) hν.integral_eq_zero hvar hy (hq r),
     ae_all_iff.2 fun r ↦
       ae_forall_tendsto_conjTranspose_mul_inv_sampleCovarianceCompanion_sub_smul_one_mul (r := r)
-        hx hindep hvar hsub (hq r)] with ω hedge hbulk hiso
+        hx hindep hvar hν (hq r)] with ω hedge hbulk hiso
   have hptop (r : ℕ) : Tendsto (fun n ↦ Fintype.card (Fin (max (p n - r) 1))) atTop atTop := by
     simpa only [Fintype.card_fin] using (hq r).atTop_of_natCast_div hy' tendsto_id
   refine ⟨(hp.atTop_of_natCast_div hy' tendsto_id).eventually_max_sub_one_add_eq,

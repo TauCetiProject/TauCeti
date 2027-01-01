@@ -49,7 +49,10 @@ limits of the largest eigenvalue of `H + ℓ u uᴴ` and of the overlap of its t
 * `NNReal.marchenkoPasturSpikeLimit`: the limit of the sample eigenvalue of a spike,
   with its monotonicity `NNReal.monotone_marchenkoPasturSpikeLimit` and the signs
   `TauCeti.Probability.one_add_mul_marchenkoPasturCompanion_pos_iff_marchenkoPasturSpikeLimit_lt`,
-  `TauCeti.Probability.one_add_mul_marchenkoPasturCompanion_neg_iff_lt_marchenkoPasturSpikeLimit`.
+  `TauCeti.Probability.one_add_mul_marchenkoPasturCompanion_neg_iff_lt_marchenkoPasturSpikeLimit`,
+  also at the population variance `max ℓ 0` of a spike `ℓ` of either sign:
+  `TauCeti.Probability.one_add_max_zero_mul_marchenkoPasturCompanion_pos_iff`,
+  `TauCeti.Probability.one_add_max_zero_mul_marchenkoPasturCompanion_neg_iff`.
 * `TauCeti.Probability.marchenkoPasturCompanion_mul_one_add_div_sub_one`: the value `-ℓ⁻¹` of the
   companion transform at the outlier location.
 * `TauCeti.Probability.deriv_marchenkoPasturCompanion_mul_one_add_div_sub_one`,
@@ -317,10 +320,28 @@ theorem one_add_mul_marchenkoPasturCompanion_neg_iff_lt_marchenkoPasturSpikeLimi
   · simp only [NNReal.marchenkoPasturSpikeLimit_of_lt h, h, true_and]
   · simp only [NNReal.marchenkoPasturSpikeLimit_of_le h, h.not_gt, hx.not_gt, false_and]
 
-/-- **A comparison criterion for a vanishing overlap.** Let `ℓ ≤ 1 + √y`, let the numbers `μ k` tend
-to the upper edge of `MP_y` and let `t k ≥ 0`. Suppose that for spikes `ℓ'` arbitrarily close to
-`1 + √y` from above there are numbers `Λ k` that tend to the outlier location of `ℓ'` and satisfy
-`ℓ' μ ≤ Λ (ℓ' - (ℓ' - ℓ) t)`. Then `t k` tends to `0`. By
+/-- The sign of the limiting secular function at the population variance `max ℓ 0` of a spike `ℓ`:
+above the upper edge of `MP_y` it is positive exactly when `x` lies above the limit of the sample
+eigenvalue of `ℓ`. -/
+theorem one_add_max_zero_mul_marchenkoPasturCompanion_pos_iff {ℓ : ℝ}
+    (hx : (1 + √(y : ℝ)) ^ 2 < x) :
+    0 < 1 + max ℓ 0 * marchenkoPasturCompanion y x ↔ y.marchenkoPasturSpikeLimit ℓ < x := by
+  rw [one_add_mul_marchenkoPasturCompanion_pos_iff_marchenkoPasturSpikeLimit_lt hx,
+    y.marchenkoPasturSpikeLimit_max_zero]
+
+/-- The sign of the limiting secular function at the population variance `max ℓ 0` of a spike `ℓ`:
+above the upper edge of `MP_y` it is negative exactly when `x` lies below the limit of the sample
+eigenvalue of `ℓ`. -/
+theorem one_add_max_zero_mul_marchenkoPasturCompanion_neg_iff {ℓ : ℝ}
+    (hx : (1 + √(y : ℝ)) ^ 2 < x) :
+    1 + max ℓ 0 * marchenkoPasturCompanion y x < 0 ↔ x < y.marchenkoPasturSpikeLimit ℓ := by
+  rw [one_add_mul_marchenkoPasturCompanion_neg_iff_lt_marchenkoPasturSpikeLimit hx,
+    y.marchenkoPasturSpikeLimit_max_zero]
+
+/-- **A comparison criterion for a vanishing overlap.** Let `y > 0` and `ℓ ≤ 1 + √y`, let the
+numbers `μ k` tend to the upper edge of `MP_y` and let `t k ≥ 0`. Suppose that for spikes `ℓ'`
+arbitrarily close to `1 + √y` from above there are numbers `Λ k` that tend to the outlier location
+of `ℓ'` and satisfy `ℓ' μ ≤ Λ (ℓ' - (ℓ' - ℓ) t)`. Then `t k` tends to `0`. By
 `Matrix.mul_re_star_dotProduct_sampleCovariance_spikedData_mulVec_le`, the inequality holds if `μ`
 and `Λ` are the largest eigenvalues of the sample covariances with the spikes `ℓ` and `ℓ'`, and `t`
 is the squared overlap of a top unit eigenvector for `ℓ` with the spike. -/
@@ -408,6 +429,19 @@ theorem inv_sq_mul_deriv_marchenkoPasturCompanion_mul_one_add_div_sub_one {ℓ :
   have hD := sub_one_sq_sub_pos hℓ
   rw [deriv_marchenkoPasturCompanion_mul_one_add_div_sub_one hℓ]
   field_simp
+
+/-- For `ℓ > 1 + √y` and the outlier location `ψ = ℓ (1 + y / (ℓ - 1))`, the limiting squared
+overlap of the leading sample eigenvector with the spike is `ℓ` times `ψ⁻¹ / (ℓ² s'(ψ))`. The
+second factor is the value at `ψ` of the function `x ↦ x⁻¹` over the derivative of the secular
+function, as it appears in the limits of spectral projectors. -/
+theorem mul_inv_div_sq_mul_deriv_marchenkoPasturCompanion_mul_one_add_div_sub_one {ℓ : ℝ}
+    (hℓ : 1 + √(y : ℝ) < ℓ) :
+    ℓ * ((ℓ * (1 + y / (ℓ - 1)))⁻¹ /
+        (ℓ ^ 2 * deriv (marchenkoPasturCompanion y) (ℓ * (1 + y / (ℓ - 1))))) =
+      (1 - y / (ℓ - 1) ^ 2) / (1 + y / (ℓ - 1)) := by
+  have hℓ0 : ℓ ≠ 0 := by linarith [Real.sqrt_nonneg (y : ℝ)]
+  rw [div_eq_mul_inv, inv_sq_mul_deriv_marchenkoPasturCompanion_mul_one_add_div_sub_one hℓ, mul_inv,
+    mul_assoc, mul_inv_cancel_left₀ hℓ0, mul_comm, ← div_eq_mul_inv]
 
 /-! ### Rank-one perturbations with a Marchenko–Pastur isotropic resolvent
 

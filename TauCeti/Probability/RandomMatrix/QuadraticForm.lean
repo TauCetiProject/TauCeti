@@ -185,7 +185,7 @@ theorem ae_tendsto_star_dotProduct_inv_sub_smul_one_mulVec_sub_mul_normalizedRes
   refine ENNReal.ofReal_le_ofReal ((measureReal_mono fun ω hω ↦ ?_).trans h)
   exact (half_lt_self hε).trans_le (by simpa only [Set.mem_ofPred_eq, dist_zero_right] using hω)
 
-/-- **Almost-sure convergence of the norm of a normalized vector.** For every `n` let
+/-- **Almost-sure concentration of the squared norm around `v n`.** For every `n` let
 `Z n 0, …, Z n (n - 1)` be independent complex variables with common second absolute moment `v n`,
 sub-Gaussian in every direction with a variance proxy `K` not depending on `n`. For any coupling
 across `n`, almost surely `‖(Z n 0, …, Z n (n - 1)) / √n‖² - v n` tends to `0`. -/

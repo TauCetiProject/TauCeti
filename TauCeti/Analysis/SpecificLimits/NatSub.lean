@@ -23,7 +23,7 @@ Subtracting from `m i` does not destroy an upper bound on a product: if `m i * x
 If `k n / n → a`, then subtracting a constant `r` from `k n` does not change the limit of the
 proportion, and neither does replacing `k n - r` by the positive number `max (k n - r) 1`. For
 `a > 0` we have `k n → ∞`, so that `max (k n - r) 1` is equal to `k n - r` for large `n`. More
-generally, a sequence with a positive limiting proportion is eventually equal to a positive one.
+generally, a sequence with a nonzero limiting proportion is eventually equal to a positive one.
 
 ## Main results
 
@@ -34,7 +34,7 @@ generally, a sequence with a positive limiting proportion is eventually equal to
 * `Filter.Tendsto.eventually_natCast_sub_mul_le`: if `m i * x i → c < d` and `x i ≥ 0` eventually,
   then eventually `(m i - k i) * x i ≤ d`.
 * `Filter.Tendsto.atTop_of_natCast_div`: if `k i / m i → a > 0` and `m i → ∞`, then `k i → ∞`.
-* `Filter.Tendsto.exists_neZero_and_eventually_eq_of_natCast_div`: if `k i / m i → a` with `a > 0`,
+* `Filter.Tendsto.exists_neZero_and_eventually_eq_of_natCast_div`: if `k i / m i → a` with `a ≠ 0`,
   then `k` is eventually equal to a family of positive integers with the same limiting proportion.
 * `Filter.Tendsto.eventually_max_sub_one_add_eq`: `max (k i - r) 1 + r = k i` for large `k i`.
 * `Filter.Tendsto.natCast_max_sub_one_div`: `max (k i - r) 1 / m i → lim (k i / m i)` if `m i → ∞`.
@@ -83,22 +83,40 @@ theorem natCast_sub_div (hk : Tendsto (fun n : ℕ ↦ (k n : ℝ) / n) atTop (�
   · rw [Nat.sub_eq_zero_of_le hkn, Nat.cast_zero, max_eq_right (sub_nonpos.2 (Nat.cast_le.2 hkn))]
 
 /-- For natural numbers `k i` and `m i`, if `k i / m i → a > 0` and `m i → ∞`, then `k i → ∞`. -/
-theorem atTop_of_natCast_div {ι 𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
-    [Archimedean 𝕜] [TopologicalSpace 𝕜] [OrderTopology 𝕜] {l : Filter ι} {k m : ι → ℕ} {a : 𝕜}
+theorem atTop_of_natCast_div {ι 𝕜 : Type*} [Semifield 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+    [TopologicalSpace 𝕜] [OrderTopology 𝕜] {l : Filter ι} {k m : ι → ℕ} {a : 𝕜}
     (hk : Tendsto (fun i ↦ (k i : 𝕜) / m i) l (𝓝 a)) (ha : 0 < a) (hm : Tendsto m l atTop) :
-    Tendsto k l atTop := tendsto_natCast_atTop_iff.1 ((tendsto_natCast_atTop_iff.2 hm).num ha hk)
+    Tendsto k l atTop := by
+  rcases l.eq_or_neBot with rfl | _
+  · exact tendsto_bot
+  -- Some ratio is positive and less than `2 * a`, so that `1 / (2 * M) < a` for some `M ≥ 1`.
+  obtain ⟨M, hM, hMa⟩ : ∃ M : ℕ, 0 < M ∧ ((2 * M : ℕ) : 𝕜)⁻¹ < a := by
+    obtain ⟨i, hi, hi'⟩ := ((hk.eventually_const_lt ha).and
+      (hk.eventually_lt_const (lt_two_mul_self ha))).exists
+    have hm0 : 0 < m i := Nat.pos_of_ne_zero fun h ↦ hi.ne' (by rw [h, Nat.cast_zero, div_zero])
+    have hk0 : 1 ≤ k i := Nat.one_le_iff_ne_zero.2 fun h ↦ hi.ne' (by
+      rw [h, Nat.cast_zero, zero_div])
+    refine ⟨m i, hm0, (inv_lt_iff_one_lt_mul₀ (by positivity)).2 ?_⟩
+    calc (1 : 𝕜) ≤ k i := by exact_mod_cast hk0
+      _ < 2 * a * m i := (div_lt_iff₀ (Nat.cast_pos.2 hm0)).1 hi'
+      _ = a * (2 * m i : ℕ) := by push_cast; ring
+  refine tendsto_atTop.2 fun b ↦ ?_
+  filter_upwards [hk.eventually_const_lt hMa, hm.eventually_ge_atTop (2 * M * b),
+    hm.eventually_ne_atTop 0] with i hi hb hi0
+  rw [lt_div_iff₀ (Nat.cast_pos.2 (Nat.pos_of_ne_zero hi0)), inv_mul_lt_iff₀ (by positivity)] at hi
+  exact Nat.le_of_mul_le_mul_left (hb.trans (by exact_mod_cast hi.le)) (by positivity)
 
-/-- If `k i / m i → a` with `a > 0`, for natural numbers `k i` and `m i`, then `k` is eventually
+/-- If `k i / m i → a` with `a ≠ 0`, for natural numbers `k i` and `m i`, then `k` is eventually
 equal to a family `k'` of positive integers with `k' i / m i → a`. This reduces limit theorems for
 objects of size `k i` to nonempty ones. -/
-theorem exists_neZero_and_eventually_eq_of_natCast_div {ι 𝕜 : Type*} [Semifield 𝕜] [LinearOrder 𝕜]
-    [TopologicalSpace 𝕜] [ClosedIicTopology 𝕜] {l : Filter ι} {k m : ι → ℕ} {a : 𝕜}
-    (hk : Tendsto (fun i ↦ (k i : 𝕜) / m i) l (𝓝 a)) (ha : 0 < a) :
+theorem exists_neZero_and_eventually_eq_of_natCast_div {ι 𝕜 : Type*} [Semifield 𝕜]
+    [TopologicalSpace 𝕜] [T1Space 𝕜] {l : Filter ι} {k m : ι → ℕ} {a : 𝕜}
+    (hk : Tendsto (fun i ↦ (k i : 𝕜) / m i) l (𝓝 a)) (ha : a ≠ 0) :
     ∃ k' : ι → ℕ, (∀ i, NeZero (k' i)) ∧ (∀ᶠ i in l, k' i = k i) ∧
       Tendsto (fun i ↦ (k' i : 𝕜) / m i) l (𝓝 a) := by
   have h : ∀ᶠ i in l, max (k i) 1 = k i := by
-    filter_upwards [hk.eventually_const_lt ha] with i hi
-    refine max_eq_left (Nat.one_le_iff_ne_zero.2 fun h ↦ hi.ne' ?_)
+    filter_upwards [hk.eventually_ne ha] with i hi
+    refine max_eq_left (Nat.one_le_iff_ne_zero.2 fun h ↦ hi ?_)
     rw [h, Nat.cast_zero, zero_div]
   exact ⟨fun i ↦ max (k i) 1, fun _ ↦ .of_pos (lt_max_of_lt_right one_pos), h,
     hk.congr' (h.mono fun i hi ↦ by simp only [hi])⟩
