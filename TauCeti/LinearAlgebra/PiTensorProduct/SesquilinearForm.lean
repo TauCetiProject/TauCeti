@@ -20,9 +20,9 @@ in the first one, along any homomorphism of scalars, so bilinear forms are inclu
 
 If `M = N` and the `B i` are Hermitian, then so is their product. Over `ℝ` or `ℂ` the product of
 positive definite forms is positive definite: a tensor lies in the tensor product of
-finite-dimensional subspaces, and its norm is the sum of the squared absolute values of its
-coordinates in the tensor product of orthonormal bases. Nothing is assumed about the dimensions of
-the `M i`.
+finite-dimensional subspaces, and its pairing with itself is the sum of the squared absolute values
+of its coordinates in the tensor product of orthonormal bases. Nothing is assumed about the
+dimensions of the `M i`.
 
 ## Main definitions
 
