@@ -49,12 +49,6 @@ variable {K H H' : Type*} [NontriviallyNormedField K] [CompleteSpace K]
   [CommRing H] [HopfAlgebra K H] [Algebra.Smooth K H]
   [CommRing H'] [HopfAlgebra K H'] [Algebra.Smooth K H']
 
-omit [CompleteSpace K] [Algebra.Smooth K H] in
-/-- The identity of `G(K)` is the counit. -/
-private theorem toConv_counitAlgHom :
-    WithConv.toConv (_root_.Bialgebra.counitAlgHom K H) = (1 : WithConv (H →ₐ[K] K)) :=
-  WithConv.ext (AlgHom.ext fun h ↦ by simp)
-
 variable (K H) in
 /-- **The Lie algebra of the analytic group of points of a smooth affine group** `Spec H` is the
 dual of the cotangent space of `H` at the counit. The functional of a tangent vector `v` sends the
@@ -66,7 +60,7 @@ noncomputable def groupLieAlgebraEquiv :
   -- the Lie algebra is the model space by definition, read in the preferred chart at `1`
   (mem_atlas_withConv_iff.1 (chart_mem_atlas (ModelSpace K H K)
     (1 : WithConv (H →ₐ[K] K)))).tangentEquiv (x := _root_.Bialgebra.counitAlgHom K H) (by
-      simp [toConv_counitAlgHom])
+      simp [TauCeti.Bialgebra.toConv_counitAlgHom])
 
 /-- The functional of a tangent vector `v` at the identity sends the cotangent class of `h` to the
 derivative of the function `x ↦ x h` in the direction `v`. -/
@@ -82,7 +76,7 @@ theorem groupLieAlgebraEquiv_cotangentMap
   refine congrArg (fun D : ModelSpace K H K →L[K] K ↦ D v) (congrArg₂ (fderiv K) ?_ ?_)
   · funext w
     simp [writtenInExtChartAt]
-  · simp [toConv_counitAlgHom]
+  · simp [TauCeti.Bialgebra.toConv_counitAlgHom]
 
 /-- **The differential of a homomorphism of points.** The differential at the identity of the
 homomorphism of points given by a homomorphism `φ` of smooth Hopf algebras is the dual of the
