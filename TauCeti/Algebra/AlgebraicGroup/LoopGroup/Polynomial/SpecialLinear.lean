@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Polynomial.GeneralLinear
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Basic
-import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Factorization
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 /-!
 # Polynomial representatives of special linear Grassmannian cosets
