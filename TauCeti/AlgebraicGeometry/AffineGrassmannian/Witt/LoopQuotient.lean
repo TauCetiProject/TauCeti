@@ -50,6 +50,7 @@ coordinate `i`.
   vectors have the same class, for an arbitrary lattice and for `g W(k)^ι`.
 * `TauCeti.AffineGrassmannian.preservesFieldIntersections_wittLoopQuotientFunctor`: a vector
   modulo `Λ` which is defined over two perfect fields is defined over their intersection.
+* `TauCeti.AffineGrassmannian.wittLoopQuotientMap_app_surjective`: the projections are surjective.
 * `TauCeti.AffineGrassmannian.wittLoopQuotientMap_refl`,
   `TauCeti.AffineGrassmannian.wittLoopQuotientMap_comp`: functoriality of the projections.
 * `TauCeti.AffineGrassmannian.algebraMap_comp_sub_mem_diagonal_iff`: for natural exponents `a`, two
@@ -170,6 +171,12 @@ noncomputable def wittLoopQuotientMap (h : Λ' ≤ Λ) :
 theorem wittLoopQuotientMap_app_mk (h : Λ' ≤ Λ) (x : ι → 𝕃 S.obj) :
     (wittLoopQuotientMap h).app S (Submodule.Quotient.mk x) = Submodule.Quotient.mk x :=
   (rfl)
+
+/-- The projection is surjective on points. -/
+theorem wittLoopQuotientMap_app_surjective (h : Λ' ≤ Λ) (S : PerfectFpAlgCat.{w} p k) :
+    Function.Surjective ((wittLoopQuotientMap h).app S) := fun x ↦ by
+  obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+  exact ⟨Submodule.Quotient.mk x, wittLoopQuotientMap_app_mk h x⟩
 
 /-- The projection for `Λ ≤ Λ` is the identity. -/
 @[simp]
@@ -360,7 +367,8 @@ private noncomputable def fiberMap [Fintype ι] [DecidableEq ι]
   naturality T T' φ := by
     refine ConcreteCategory.hom_ext _ _ fun t ↦ ?_
     -- The functor on the right is a composite, whose maps `rw` does not unfold; and affine space
-    -- sends `φ` to the composition with `φ`.
+    -- sends `φ` to the composition with `φ`. The ring map underlying a composite of maps of algebras
+    -- is, by definition, the composite of the underlying ring maps.
     refine Eq.trans ?_ (wittLoopQuotientFunctor_map_mk
       ((perfectRestrictScalars (algebraMap k S.obj)).map φ) _).symm
     refine congrArg Submodule.Quotient.mk (Eq.trans ?_ (compLeft_fiberPoint _ _ _ _ _).symm)
@@ -403,9 +411,10 @@ private theorem bijOn_fiberMap [Fintype ι] [DecidableEq ι] {g : GL ι (𝕃 k)
     rw [awayNatCastBaseChange_GL_smul_standard]
     -- `T'` is `T` with the scalars restricted to `k`, and `f` is its structure map over `S`
     rfl
-  refine ⟨fun (t : (Σ i, Fin (μ i)) → T'.obj) _ ↦ (hfib (fiberPoint g f x t)).2
-    (fiberPoint_sub_mem g f x t), fun (t : (Σ i, Fin (μ i)) → T'.obj) _
+  refine ⟨fun (t : (Σ i, Fin (μ i)) → T'.obj) _ ↦ ?_, fun (t : (Σ i, Fin (μ i)) → T'.obj) _
       (t' : (Σ i, Fin (μ i)) → T'.obj) _ htt' ↦ ?_, fun y hy ↦ ?_⟩
+  · rw [fiberMap_app_apply]
+    exact (hfib _).2 (fiberPoint_sub_mem g f x t)
   · rw [fiberMap_app_apply, fiberMap_app_apply] at htt'
     refine (existsUnique_sub_fiberPoint_mem g μ f x hp' (fiberPoint_sub_mem g f x t')).unique
       ?_ (by rw [sub_self]; exact zero_mem _)

@@ -66,8 +66,10 @@ dimension for this pair of lattices. Other lattices are compared with these.
 
 ## Main results
 
-* `TauCeti.ADLV.surjective_wittFrobeniusMulVec_sub`: the map `x ↦ b σ(x) - x` is surjective on
+* `TauCeti.ADLV.surjective_wittFrobeniusMulVec_sub_id`: the map `x ↦ b σ(x) - x` is surjective on
   `(𝕃 K)^ι` for an algebraically closed field `K`.
+* `TauCeti.ADLV.wittLangMap_app_surjective`: so `TauCeti.ADLV.wittLangMap` is surjective on points
+  over algebraically closed fields.
 * `TauCeti.ADLV.dimension_preimage_wittLangMap_add`: if the inclusion of a subfunctor `Y` is a
   fieldwise embedding, then its preimage under the twisted Lang map has dimension
   `dim Y + length (Λ ⧸ Λ') - d`, where `d = ∑ i, max (-ν i) 0` for the Newton slopes `ν i`.
@@ -107,7 +109,7 @@ variable {ι : Type v} [Fintype ι] [DecidableEq ι] {k : Type u} [CommRing k]
 
 /-- **The twisted Lang map is surjective.** Over an algebraically closed field `K` of characteristic
 `p`, every vector over `W(K)[1/p]` is of the form `b σ(x) - x`, for `σ = φ ^ r` with `r ≠ 0`. -/
-theorem surjective_wittFrobeniusMulVec_sub {r : ℕ} (hr : r ≠ 0) (b : GL ι (𝕃 k))
+theorem surjective_wittFrobeniusMulVec_sub_id {r : ℕ} (hr : r ≠ 0) (b : GL ι (𝕃 k))
     (K : Type*) [Field K] [IsAlgClosed K] [CharP K p] [Algebra k K] :
     Function.Surjective fun x ↦ wittFrobeniusMulVec r b K x - x := by
   let := IsFractionRing.toField (𝕎 K) (K := 𝕃 K)
@@ -165,6 +167,19 @@ theorem wittLangMap_app_mk (h : Λ' ≤ Λ) (hb : wittFrobeniusTwist r b Λ' ≤
     (wittLangMap h hb).app S (Submodule.Quotient.mk x) =
       Submodule.Quotient.mk (wittFrobeniusMulVec r b S.obj x - x) :=
   wittLangMapAux_mk h hb S.obj x
+
+/-- **The twisted Lang map is surjective** on points over algebraically closed fields, for
+`σ = φ ^ r` with `r ≠ 0`. -/
+theorem wittLangMap_app_surjective (hr : r ≠ 0) (h : Λ' ≤ Λ) (hb : wittFrobeniusTwist r b Λ' ≤ Λ)
+    (K : Type w) [Field K] [IsAlgClosed K] [Algebra k K]
+    (hK : CommAlgCat.isPerfectFpAlgebra p (of k K)) :
+    Function.Surjective ((wittLangMap h hb).app ⟨of k K, hK⟩) := by
+  have : CharP K p := hK.charP_of_nontrivial
+  intro y
+  obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ y
+  obtain ⟨x, rfl⟩ := surjective_wittFrobeniusMulVec_sub_id hr b K y
+  refine ⟨Submodule.Quotient.mk x, ?_⟩
+  rw [wittLangMap_app_mk]
 
 /-- The twisted Lang maps for different pairs of lattices are compatible with the projections. -/
 @[reassoc]
@@ -230,7 +245,7 @@ private theorem mem_range_map_of_wittLangMap_mem_range [CharP k p] (hr : r ≠ 0
   obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
   obtain ⟨y, hy⟩ := hx
   obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ y
-  obtain ⟨x₀, rfl⟩ := surjective_wittFrobeniusMulVec_sub hr b K y
+  obtain ⟨x₀, rfl⟩ := surjective_wittFrobeniusMulVec_sub_id hr b K y
   -- Pass to the algebraic closure `M` of `L`.
   let M := AlgebraicClosure L
   have : CharP M p := charP_of_injective_algebraMap (algebraMap L M).injective p
@@ -279,14 +294,9 @@ private theorem dimension_preimage_wittLangMap_of_surjOn [CharP k p] (hr : r ≠
         (Λ.awayNatCastBaseChange (WittVector.map (algebraMap k K))))
     {Y : Subfunctor (wittLoopQuotientFunctor.{w} Λ)} (hY : IsFieldwiseEmbedding Y.ι) :
     dimension (Y.preimage (wittLangMap h hb)).toFunctor = dimension Y.toFunctor := by
-  refine dimension_preimage_eq hY (fun K _ _ _ hK y ↦ ?_) ?_
-  · have : CharP K p := charP_of_injective_algebraMap (algebraMap k K).injective p
-    obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ y
-    obtain ⟨x, rfl⟩ := surjective_wittFrobeniusMulVec_sub hr b K y
-    refine ⟨Submodule.Quotient.mk x, ?_⟩
-    rw [wittLangMap_app_mk]
-  · intro K _ _ _ hK L hL φ x hx
-    exact mem_range_map_of_wittLangMap_mem_range.{w, v, u} hr h hb hsurj hK hL φ x hx
+  refine dimension_preimage_eq hY (wittLangMap_app_surjective hr h hb) ?_
+  intro K _ _ _ hK L hL φ x hx
+  exact mem_range_map_of_wittLangMap_mem_range.{w, v, u} hr h hb hsurj hK hL φ x hx
 
 /-- Let `x ↦ b σ(x)` have the Newton slopes `ν`. For two lattices there is an invertible matrix `g`
 whose columns `e i` lie in both and satisfy `b σ(p ^ m' i • e i) = p ^ m i • e (τ i)` for a
@@ -351,7 +361,7 @@ private theorem exists_adapted_columns [IsAlgClosed k] [CharP k p] (hr : r ≠ 0
 /-- For a matrix `g` as in `exists_adapted_columns`, the map `x ↦ b σ(x) - x` sends the lattice
 spanned by the `p ^ m' i • e i` onto the one spanned by the `e i`, over every algebraically closed
 field. -/
-private theorem surjOn_wittFrobeniusMulVec_sub_of_columns (hr : r ≠ 0) {g : GL ι (𝕃 k)}
+private theorem surjOn_wittFrobeniusMulVec_sub_id_of_columns (hr : r ≠ 0) {g : GL ι (𝕃 k)}
     {τ : Equiv.Perm ι} {m m' : ι → ℕ} {s : Set ι} (hs : ∀ i, τ i ∈ s ↔ i ∈ s)
     (hm' : ∀ i ∈ s, m' i = 0) (hm : ∀ i ∉ s, m i = 0)
     (hg : ∀ i, wittFrobeniusMulVec r b k ((p : 𝕎 k) ^ m' i • g.val.col i) =
@@ -435,7 +445,7 @@ private theorem exists_adapted_lattices [IsAlgClosed k] [CharP k p] (hr : r ≠ 
       exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, rfl⟩)
     have := hle hx
     rwa [Submodule.mem_comap, LinearMap.restrictScalarsₛₗ_apply] at this
-  · exact surjOn_wittFrobeniusMulVec_sub_of_columns hr hs hm' hm hg hu K
+  · exact surjOn_wittFrobeniusMulVec_sub_id_of_columns hr hs hm' hm hg hu K
 
 /-! ### The dimension formula -/
 

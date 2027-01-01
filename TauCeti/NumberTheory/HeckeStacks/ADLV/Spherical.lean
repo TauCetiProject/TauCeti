@@ -378,7 +378,6 @@ theorem wittFrobeniusMulVec_def (r : ℕ) (b : GL ι (Localization.Away (p : �
   (rfl)
 
 /-- Over `k` itself, the map `x ↦ b σ(x)` is the semilinear map of the matrix `b`. -/
-@[simp]
 theorem wittFrobeniusMulVec_self (r : ℕ) (b : GL ι (Localization.Away (p : 𝕎 k))) :
     wittFrobeniusMulVec r b k = b.val.mulVecSemilinear
       (Localization.awayNatCastMap p ((WittVector.frobenius : 𝕎 k →+* 𝕎 k) ^ r)) := by
