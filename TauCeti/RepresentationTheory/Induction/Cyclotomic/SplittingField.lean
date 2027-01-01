@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.Cyclotomic.PrimitiveRoots
 public import TauCeti.RepresentationTheory.Induction.Cyclotomic.Basic
 public import TauCeti.RepresentationTheory.CharacterTable.Realization
 public import TauCeti.RepresentationTheory.Induction.Ideal
@@ -41,7 +42,7 @@ space (`TauCeti.finrank_end_eq_one_of_isPrimitiveRoot`).
 
 The character statement uses Brauer induction, the monomiality of irreducible representations
 of finite elementary groups, and transitivity of induction. The induced linear characters
-descend by `TauCeti.exists_virtualCharacter_indFDRep_of_isPrimitiveRoot`. Passing from that
+descend by `IsPrimitiveRoot.exists_virtualCharacter_indFDRep`. Passing from that
 integral character identity to an actual representation uses
 `FDRep.exists_simple_nonempty_iso_baseChange_of_character_eq`; having values in `K` alone would
 not suffice.
@@ -107,7 +108,11 @@ private theorem virtualCharacters_le_map_of_isPrimitiveRoot_aux {G : Type w} [Gr
     convert Subgroup.indClassFun_indClassFun_subgroupOf H hHE
       (ClassFunction.mem_iff.mp (MonoidHom.comp_mem_classFunction ψ Units.val)) using 1
     simp [ψ]
-  obtain ⟨f, hf, hdescent⟩ := exists_virtualCharacter_indFDRep_of_isPrimitiveRoot hζ hG ψ
+  have hH : Monoid.exponent H ∣ n :=
+    (Monoid.exponent_dvd_of_monoidHom H.subtype H.subtype_injective).trans hG
+  have hψ (h : H) : ψ h ^ n = 1 := by
+    rw [← map_pow, Monoid.exponent_dvd_iff_forall_pow_eq_one.mp hH h, map_one]
+  obtain ⟨f, hf, hdescent⟩ := hζ.exists_virtualCharacter_indFDRep ψ hψ
   rw [hind, hdescent]
   exact AddSubgroup.mem_map.mpr ⟨f, hf, rfl⟩
 

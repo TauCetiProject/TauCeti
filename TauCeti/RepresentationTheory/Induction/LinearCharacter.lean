@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Induction.Character
+public import TauCeti.RepresentationTheory.Induction.FiniteDimensional.BaseChange
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
+import TauCeti.RepresentationTheory.LinearCharacter.BaseChange
 
 /-!
 # Inducing a linear character
 
-Two facts about `Ind_N^G` applied to a linear character, both independent of any irreducibility
+Three facts about `Ind_N^G` applied to a linear character, all independent of any irreducibility
 question and so of the Mackey theory that the worked examples go on to use.
 
 The first is a dimension count. Induction from a subgroup of finite index multiplies the dimension
@@ -27,12 +29,17 @@ character-level form of the projection formula, `Subgroup.indClassFun_comp_subty
 class function of `χ` against the constant function `1`; like that formula it holds over any field
 and for any subgroup of finite index, with no hypothesis on the characteristic.
 
+Finally, extending scalars commutes with inducing a linear character. This follows by comparing
+the representations themselves, without any need for their characters to determine them.
+
 ## Main statements
 
 * `TauCeti.finrank_indFDRep_ofLinearCharacter`: what a linear character induces to has the
   dimension of the index of the subgroup.
 * `TauCeti.character_indFDRep_ofLinearCharacter_comp_subtype`: inducing the restriction of a
   linear character of the ambient group multiplies the permutation character by that character.
+* `MonoidHom.nonempty_iso_baseChange_indFDRep_ofLinearCharacter`: scalar extension of the
+  induced line is induction of the line with the extended coefficients.
 -/
 
 public section
@@ -67,5 +74,21 @@ theorem character_indFDRep_ofLinearCharacter_comp_subtype (χ : G →* kˣ) (g :
     funext fun s => by simp
   rw [← Subgroup.indClassFun_ofFDRep_character, ← Subgroup.indClassFun_ofFDRep_character, hchar]
   exact hproj
+
+open CategoryTheory in
+/-- Extending scalars after inducing a linear character from a finite-index subgroup gives
+the representation induced from the extended linear character, in every characteristic. -/
+theorem _root_.MonoidHom.nonempty_iso_baseChange_indFDRep_ofLinearCharacter
+    {L : Type u} [Field L] [Algebra k L] (ψ : N →* kˣ) :
+    Nonempty (FDRep.of (Representation.baseChange L
+      (indFDRep (FDRep.ofLinearCharacter ψ)).ρ) ≅
+      indFDRep (FDRep.ofLinearCharacter ((Units.map (algebraMap k L : k →* L)).comp ψ))) := by
+  rw [FDRep.ofLinearCharacter_def, FDRep.ofLinearCharacter_def]
+  obtain ⟨i⟩ :=
+    (FDRep.of (Representation.ofLinearCharacter ψ)).nonempty_iso_baseChange_indFDRep (L := L)
+  rw [FDRep.of_ρ'] at i
+  obtain ⟨e⟩ := Representation.nonempty_equiv_baseChange_ofLinearCharacter (A := L) ψ
+  obtain ⟨j⟩ := nonempty_iso_indFDRep (S := N) e.toFDRepIso
+  exact ⟨i ≪≫ j⟩
 
 end TauCeti
