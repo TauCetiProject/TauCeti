@@ -14,9 +14,12 @@ public import TauCeti.Algebra.Lie.Graded.PositiveDegreeHom
 
 A pairing sends a homogeneous field of degree `n` and character `m` to the field of
 the image degree with the image character. The evaluation condition preserves tangency
-and both terms of the logarithmic bracket. The resulting graded Lie map records the cutoff
-modulus of the pairing. Over a rational algebra, the induced map of completed BCH groups is
-`TauCeti.GradedLieHom.completedMap` of this graded Lie map.
+and both terms of the logarithmic bracket. More generally, `liftAddHom` sends fields along the
+degree map with characters transported by any degreewise additive maps, and preserves brackets
+when these maps preserve brackets of characters. The graded Lie map of the pairing is its case for
+the pairing's own character map, and records the cutoff modulus of the pairing. Over a rational
+algebra, the induced map of completed BCH groups is `TauCeti.GradedLieHom.completedMap` of this
+graded Lie map.
 
 When the character image lies in a submodule `V`, `codRestrictGradedLieHom` takes values
 in the corresponding character subalgebra. The underlying Lie map is independent of the
@@ -91,62 +94,82 @@ theorem characterMap_bracketCharacter {n j : Γ} (hn : n ∈ d.monoid) (hj : j �
   rw [← map_smul P.characterMap, ← map_smul P.characterMap, ← map_sub]
   exact congrArg P.characterMap (Subtype.ext (by simp))
 
-private def mapLinear [DecidableEq Γ] :
-    characterSubalgebra d ρ U →ₗ[R] tropicalVertexLieAlgebra R e ρ' :=
-  let f (n : Γ) := (single e ρ' (P.degreeMap n)).comp
-      ((P.mapCharacter n).comp
-        ((characterComponent d ρ U n).comp (restrictedGrading d ρ U n).subtype))
-  (DirectSum.toModule R Γ _ f).comp
-    (DirectSum.decomposeLinearEquiv (restrictedGrading d ρ U)).toLinearMap
+section Lift
 
-private theorem mapLinear_restrictedSingle [DecidableEq Γ] (n : Γ)
-    (m : restrictedCharacters d ρ U n) :
-    P.mapLinear (restrictedSingle d ρ U n m) =
-      single e ρ' (P.degreeMap n) (P.mapCharacter n m) := by
+variable {R' : Type*} [CommRing R'] [DecidableEq Γ]
+  (c : ∀ n, restrictedCharacters d ρ U n →+ characters e ρ' R' (P.degreeMap n))
+
+/-- The additive map of logarithmic fields sending the field of degree `n` and character `m` to
+the field of the image degree with character `c n m`. -/
+def liftAddHom : characterSubalgebra d ρ U →+ tropicalVertexLieAlgebra R' e ρ' :=
+  let component (n : Γ) : restrictedGrading d ρ U n →+ restrictedCharacters d ρ U n :=
+    ((characterComponent d ρ U n).comp (restrictedGrading d ρ U n).subtype).toAddMonoidHom
+  (DirectSum.toAddMonoid fun n ↦ (single e ρ' (P.degreeMap n)).toAddMonoidHom.comp
+      ((c n).comp (component n))).comp
+    (DirectSum.decomposeAddEquiv (restrictedGrading d ρ U)).toAddMonoidHom
+
+/-- A single field maps to the field of the image degree and the image character. -/
+@[simp]
+theorem liftAddHom_restrictedSingle (n : Γ) (m : restrictedCharacters d ρ U n) :
+    P.liftAddHom c (restrictedSingle d ρ U n m) = single e ρ' (P.degreeMap n) (c n m) := by
   have hm : restrictedSingle d ρ U n m ∈ restrictedGrading d ρ U n :=
     (mem_restrictedGrading_iff d ρ U).mpr ⟨m, rfl⟩
-  simp only [mapLinear, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    DirectSum.decomposeLinearEquiv_apply,
-    DirectSum.decompose_of_mem _ hm, ← DirectSum.lof_eq_of R, DirectSum.toModule_lof,
-    Submodule.subtype_apply, characterComponent_restrictedSingle]
+  simp only [liftAddHom, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
+    DirectSum.decomposeAddEquiv_apply, DirectSum.decompose_of_mem _ hm, DirectSum.toAddMonoid_of,
+    LinearMap.toAddMonoidHom_coe, LinearMap.comp_apply, Submodule.subtype_apply,
+    characterComponent_restrictedSingle]
 
-private theorem mapLinear_lie_restrictedSingle [DecidableEq Γ] (n j : Γ)
-    (m : restrictedCharacters d ρ U n) (a : restrictedCharacters d ρ U j) :
-    P.mapLinear ⁅restrictedSingle d ρ U n m, restrictedSingle d ρ U j a⁆ =
-      ⁅P.mapLinear (restrictedSingle d ρ U n m), P.mapLinear (restrictedSingle d ρ U j a)⁆ := by
-  by_cases hn : n ∈ d.monoid
-  swap
-  · simp [restrictedCharacter_eq_zero_of_notMem_or_degree_eq_zero d ρ U (Or.inl hn) m]
-  by_cases hj : j ∈ d.monoid
-  swap
-  · simp [restrictedCharacter_eq_zero_of_notMem_or_degree_eq_zero d ρ U (Or.inl hj) a]
-  rw [lie_restrictedSingle_restrictedSingle, mapLinear_restrictedSingle,
-    mapLinear_restrictedSingle, mapLinear_restrictedSingle, lie_single_single]
-  refine single_congr e ρ' (P.degreeMap.map_add n j) ?_
-  simp only [coe_mapCharacter]
-  exact P.characterMap_bracketCharacter hn hj _ _
+/-- If the character maps carry brackets of characters of positive degrees to brackets, the
+lifted map of fields preserves the Lie bracket. -/
+theorem liftAddHom_lie
+    (hc : ∀ {n j : Γ}, n ∈ d.monoid → j ∈ d.monoid →
+      ∀ (m : restrictedCharacters d ρ U n) (a : restrictedCharacters d ρ U j),
+        (c (n + j) ⟨⟨bracketCharacter ρ n j m.val.val a.val.val,
+            bracketCharacter_mem d ρ m.val.property a.val.property⟩,
+            bracketCharacter_mem_restrictedCharacters d ρ U m.property a.property⟩).val =
+          bracketCharacter ρ' (P.degreeMap n) (P.degreeMap j) (c n m).val (c j a).val)
+    (x y : characterSubalgebra d ρ U) :
+    P.liftAddHom c ⁅x, y⁆ = ⁅P.liftAddHom c x, P.liftAddHom c y⁆ := by
+  induction x using characterSubalgebra_induction_on with
+  | zero => simp
+  | add x x' hx hx' => simp [add_lie, hx, hx']
+  | single n m =>
+    induction y using characterSubalgebra_induction_on with
+    | zero => simp
+    | add y y' hy hy' => simp [lie_add, hy, hy']
+    | single j a =>
+      by_cases hn : n ∈ d.monoid
+      swap
+      · simp [restrictedCharacter_eq_zero_of_notMem_or_degree_eq_zero d ρ U (Or.inl hn) m]
+      by_cases hj : j ∈ d.monoid
+      swap
+      · simp [restrictedCharacter_eq_zero_of_notMem_or_degree_eq_zero d ρ U (Or.inl hj) a]
+      rw [lie_restrictedSingle_restrictedSingle, liftAddHom_restrictedSingle,
+        liftAddHom_restrictedSingle, liftAddHom_restrictedSingle, lie_single_single]
+      exact single_congr e ρ' (P.degreeMap.map_add n j) (hc hn hj m a)
+
+end Lift
 
 /-- The graded Lie homomorphism of a tropical pairing. Distinct homogeneous degrees can map to
 the same degree, in which case their images are added. -/
 def gradedLieHom [DecidableEq Γ] :
     GradedLieHom P.degreeMap (restrictedGrading d ρ U) (grading e ρ') where
-  toLieHom :=
-    { P.mapLinear with
-      map_lie' := by
-        intro x y
-        simp only [LinearMap.toFun_eq_coe]
-        induction x using characterSubalgebra_induction_on with
-        | zero => simp
-        | add x x' hx hx' => simp [add_lie, hx, hx']
-        | single n m =>
-          induction y using characterSubalgebra_induction_on with
-          | zero => simp
-          | add y y' hy hy' => simp [lie_add, hy, hy']
-          | single j a => exact P.mapLinear_lie_restrictedSingle n j m a }
+  toFun := P.liftAddHom fun n ↦ (P.mapCharacter n).toAddMonoidHom
+  map_add' := map_add _
+  map_smul' r x := by
+    induction x using characterSubalgebra_induction_on with
+    | zero => simp
+    | add x y hx hy => simp only [smul_add, map_add, hx, hy]
+    | single n m =>
+      rw [← map_smul, P.liftAddHom_restrictedSingle, P.liftAddHom_restrictedSingle]
+      simp only [LinearMap.toAddMonoidHom_coe, map_smul, RingHom.id_apply]
+  map_lie' {x y} := P.liftAddHom_lie _ (fun hn hj _ _ ↦ by
+    simp only [LinearMap.toAddMonoidHom_coe, coe_mapCharacter]
+    exact P.characterMap_bracketCharacter hn hj _ _) x y
   map_mem {n x} hx := by
     obtain ⟨m, rfl⟩ := (mem_restrictedGrading_iff d ρ U).mp hx
-    rw [LieHom.coe_mk, AddHom.toFun_eq_coe, LinearMap.coe_toAddHom,
-      P.mapLinear_restrictedSingle]
+    change P.liftAddHom _ (restrictedSingle d ρ U n m) ∈ _
+    rw [P.liftAddHom_restrictedSingle]
     exact single_mem_grading _ _
 
 /-- A single logarithmic field maps to the field of the image degree and image character. -/
@@ -155,7 +178,7 @@ theorem gradedLieHom_restrictedSingle [DecidableEq Γ] (n : Γ)
     (m : restrictedCharacters d ρ U n) :
     P.gradedLieHom (restrictedSingle d ρ U n m) =
       single e ρ' (P.degreeMap n) (P.mapCharacter n m) :=
-  P.mapLinear_restrictedSingle n m
+  P.liftAddHom_restrictedSingle _ n m
 
 variable {V : Submodule R (Λ' →+ R)} (p : TropicalPairing d e ρ ρ' U)
 
