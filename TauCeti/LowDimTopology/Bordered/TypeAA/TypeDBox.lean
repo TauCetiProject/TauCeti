@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Algebra.Opposite
 public import TauCeti.Algebra.Homology.AInfinity.Bimodule.Opposite
 public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Restriction.Ungraded
 public import TauCeti.LowDimTopology.Bordered.TypeAA.BoxTypeD
