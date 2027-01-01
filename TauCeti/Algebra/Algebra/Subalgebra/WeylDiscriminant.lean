@@ -273,19 +273,24 @@ conjugate to an element of `T` with nonzero Weyl discriminant. -/
 def regularConjugates (E : Subalgebra K A) : Set Aˣ :=
   Group.conjugatesOfSet ((↑) '' {t : E.toSubmonoid.units | E.weylDiscriminant t ≠ 0})
 
+theorem regularConjugates_def (E : Subalgebra K A) :
+    E.regularConjugates =
+      Group.conjugatesOfSet ((↑) '' {t : E.toSubmonoid.units | E.weylDiscriminant t ≠ 0}) :=
+  (rfl)
+
 /-- An element is regular for `T` if it is `x⁻¹ t x` for some `x` and some `t ∈ T` with nonzero
 discriminant. -/
 theorem mem_regularConjugates {y : Aˣ} :
     y ∈ E.regularConjugates ↔
       ∃ t : E.toSubmonoid.units, E.weylDiscriminant t ≠ 0 ∧ ∃ x : Aˣ, x⁻¹ * t * x = y := by
-  rw [regularConjugates, Group.mem_conjugatesOfSet_iff, Set.exists_mem_image]
+  rw [regularConjugates_def, Group.mem_conjugatesOfSet_iff, Set.exists_mem_image]
   refine exists_congr fun t ↦ and_congr_right fun _ ↦ isConj_iff.trans ?_
   exact ⟨fun ⟨x, hx⟩ ↦ ⟨x⁻¹, by rw [inv_inv, hx]⟩, fun ⟨x, hx⟩ ↦ ⟨x⁻¹, by rw [inv_inv, hx]⟩⟩
 
 /-- The regular set is invariant under conjugation. -/
 theorem mem_regularConjugates_iff_of_isConj {y y' : Aˣ} (h : IsConj y y') :
     y ∈ E.regularConjugates ↔ y' ∈ E.regularConjugates := by
-  simp only [regularConjugates, Group.mem_conjugatesOfSet_iff]
+  simp only [regularConjugates_def, Group.mem_conjugatesOfSet_iff]
   exact exists_congr fun a ↦ and_congr_right fun _ ↦ ⟨fun ha ↦ ha.trans h, fun ha ↦ ha.trans h.symm⟩
 
 /-- If `E` is commutative, an element of `T` is regular exactly when its Weyl discriminant is not

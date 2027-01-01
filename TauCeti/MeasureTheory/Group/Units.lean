@@ -22,7 +22,8 @@ charge `0`. Pulling `μ` back along the measurable embedding `Units.val : Kˣ �
 pushforward of the pullback is `μ` again, so integrals and integrability of functions of `x : K`
 over `Kˣ` are those over `K`. If `μ` is invariant under multiplication by every unit, its pullback
 is a left-invariant measure on the group `Kˣ`. More generally, pulling back to the units of a monoid
-loses nothing when almost every element is a unit.
+loses nothing when almost every element is a unit, and the statement on invariance holds for every
+homomorphism from a group to a monoid that is a measurable embedding.
 
 On a nontrivially normed field, the pullback of an additive Haar measure with a density
 that is continuous and positive away from `0` is finite on compact sets and positive on nonempty
@@ -35,6 +36,9 @@ open sets of `Kˣ`, the topological conditions of a Haar measure.
 * `Units.map_val_comap_val`: `(μ.comap Units.val).map Units.val = μ`.
 * `Units.integral_comap_val`, `Units.integrable_comap_val_iff`: integrals and integrability over
   `Kˣ` against `μ.comap Units.val` are those over `K` against `μ`.
+* `MeasurableEmbedding.isMulLeftInvariant_comap_of_map_mul_left_eq_self`: the pullback to a group
+  of a measure on a monoid that is invariant under multiplication by the elements of the group is
+  left-invariant.
 * `Units.isMulLeftInvariant_comap_val`: the pullback of a measure invariant under multiplication
   by units is left-invariant.
 * `Units.isFiniteMeasureOnCompacts_comap_val_withDensity`,
@@ -45,6 +49,30 @@ open sets of `Kˣ`, the topological conditions of a Haar measure.
 public section
 
 open MeasureTheory Measure Set Topology
+
+/-- Let `f` be a homomorphism from a group `H` to a monoid `M` that is a measurable embedding. If a
+measure on `M` is invariant under multiplication from the left by every `f g`, its pullback to `H`
+is left-invariant. -/
+@[to_additive /-- Let `f` be a homomorphism from an additive group `H` to an additive monoid `M`
+that is a measurable embedding. If a measure on `M` is invariant under addition from the left of
+every `f g`, its pullback to `H` is left-invariant. -/]
+theorem MeasurableEmbedding.isMulLeftInvariant_comap_of_map_mul_left_eq_self {H M F : Type*}
+    [Group H] [MeasurableSpace H] [Monoid M] [MeasurableSpace M] [MeasurableMul M] [FunLike F H M]
+    [MonoidHomClass F H M] {f : F} (hf : MeasurableEmbedding f) {μ : Measure M}
+    (h : ∀ g, μ.map (f g * ·) = μ) : (μ.comap f).IsMulLeftInvariant where
+  map_mul_left_eq_self g := by
+    have hg : Measurable (g * · : H → H) := hf.measurable_comp_iff.1 <| by
+      simpa [Function.comp_def] using (measurable_const_mul (f g)).comp hf.measurable
+    ext s hs
+    have himage : f '' ((g * ·) ⁻¹' s) = (f g * ·) ⁻¹' (f '' s) := by
+      ext y
+      constructor
+      · rintro ⟨x, hx, rfl⟩
+        exact ⟨g * x, hx, map_mul f g x⟩
+      · rintro ⟨x, hx, hxy⟩
+        exact ⟨g⁻¹ * x, by simpa using hx, by rw [map_mul, hxy, ← mul_assoc, ← map_mul]; simp⟩
+    rw [Measure.map_apply hg hs, hf.comap_apply, hf.comap_apply, himage,
+      ← Measure.map_apply (measurable_const_mul _) (hf.measurableSet_image.2 hs), h g]
 
 namespace Units
 
@@ -90,22 +118,11 @@ theorem integrable_comap_val_iff [NullSingletonClass μ] {g : K → E} :
 
 /-- The pullback to `Kˣ` of a measure invariant under multiplication by units is left invariant. -/
 theorem isMulLeftInvariant_comap_val [MeasurableMul K] (h : ∀ b : Kˣ, μ.map ((b : K) * ·) = μ) :
-    (μ.comap Units.val).IsMulLeftInvariant where
-  map_mul_left_eq_self b := by
-    have he := measurableEmbedding_val₀ (G₀ := K)
-    have hb : Measurable (b * · : Kˣ → Kˣ) := he.measurable_comp_iff.1 <| by
-      simpa [Function.comp_def] using (measurable_const_mul (b : K)).comp he.measurable
-    ext S hS
-    rw [map_apply hb hS, he.comap_apply, he.comap_apply]
-    have himage : Units.val '' ((b * ·) ⁻¹' S) = ((b : K) * ·) ⁻¹' (Units.val '' S) := by
-      ext y
-      constructor
-      · rintro ⟨u, hu, rfl⟩
-        exact ⟨b * u, hu, rfl⟩
-      · rintro ⟨v, hv, hvy⟩
-        refine ⟨b⁻¹ * v, by simpa using hv, ?_⟩
-        rw [val_mul, hvy, ← mul_assoc, ← val_mul, inv_mul_cancel, val_one, one_mul]
-    rw [himage, ← map_apply (measurable_const_mul _) (he.measurableSet_image.2 hS), h b]
+    (μ.comap Units.val).IsMulLeftInvariant := by
+  have hval : (val : Kˣ → K) = coeHom K := funext fun b ↦ (coeHom_apply b).symm
+  have he := measurableEmbedding_val₀ (G₀ := K)
+  rw [hval] at he ⊢
+  exact he.isMulLeftInvariant_comap_of_map_mul_left_eq_self h
 
 end GroupWithZero
 

@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Norm.Defs
 public import Mathlib.Topology.IsLocalHomeomorph
 public import TauCeti.NumberTheory.LocalField.Haar.Module
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem.DomRestrict
+import TauCeti.MeasureTheory.Group.Units
 import TauCeti.MeasureTheory.Integral.ComapSubtype
 import TauCeti.MeasureTheory.Integral.LocalHomeomorph
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar
@@ -149,22 +150,10 @@ theorem isHaarMeasure_comap_withDensity_inv_normalizedAbsoluteValue_algebraNorm 
     hdensity ▸ (withDensity_absolutelyContinuous' hv.measurable.coe_nnreal_ennreal.aemeasurable
       (ae_of_all _ fun h ↦ ENNReal.coe_ne_zero.2 (inv_ne_zero (hN h)))).isOpenPosMeasure
   -- Left translation by `g` is multiplication by the unit `ι g` in the coordinates of `B`.
-  have : ((lam.withDensity w).comap ι).IsMulLeftInvariant := ⟨fun g ↦ by
-    have hg : (lam.withDensity w).map (ι g * ·) = lam.withDensity w := by
+  have : ((lam.withDensity w).comap ι).IsMulLeftInvariant :=
+    hm.isMulLeftInvariant_comap_of_map_mul_left_eq_self fun g ↦ by
       simpa only [Units.smul_def, smul_eq_mul, MonoidHom.coe_toHomUnits] using
         map_smul_withDensity_inv_normalizedAbsoluteValue_algebraNorm lam (ι.toHomUnits g)
-    have hgm : Measurable (ι g * ·) := measurable_const_mul _
-    have hrange : (ι g * ·) ⁻¹' range ι = range ι := Set.ext fun b ↦
-      ⟨fun ⟨v, hv⟩ ↦ ⟨g⁻¹ * v, by
-        rw [map_mul, hv, ← mul_assoc, ← map_mul, inv_mul_cancel, map_one, one_mul]⟩,
-        fun ⟨v, hv⟩ ↦ ⟨g * v, by rw [map_mul, hv]⟩⟩
-    have hrestrict : ((lam.withDensity w).restrict (range ι)).map (ι g * ·) =
-        (lam.withDensity w).restrict (range ι) := by
-      conv_rhs => rw [← hg, restrict_map hgm hm.measurableSet_range, hrange]
-    rw [← hm.comap_map (((lam.withDensity w).comap ι).map (g * ·)),
-      map_map hm.measurable (measurable_const_mul g),
-      show ι ∘ (g * ·) = (ι g * ·) ∘ ι from funext fun h ↦ map_mul ι g h,
-      ← map_map hgm hm.measurable, hm.map_comap, hrestrict, ← hm.map_comap, hm.comap_map]⟩
   exact { }
 
 /-- **Every Haar measure on an open group of units is `|N(b)|⁻¹ db`.** Let `H` be a group with
