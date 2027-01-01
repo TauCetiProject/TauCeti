@@ -154,15 +154,16 @@ section AddCommMonoid
 
 variable [AddCommMonoid M] [AddCommMonoid N] [FunLike G M N] [AddMonoidHomClass G M N]
 
-/-- The sum of `K s p` over the decompositions `w = s ++ p` of a word into two words. This is the sum
-over the factorizations of `w` in the free monoid. -/
+/-- The sum of `K s p` over the decompositions `w = s ++ p` of a word into two words. This is the
+sum over the factorizations of `w` in the free monoid. -/
 noncomputable def splitSum (K : List α → List α → M) (w : List α) : M :=
   ∑ x ∈ Finset.mulAntidiagonal (FreeMonoid.ofList w), K x.1.toList x.2.toList
 
 /-- The sum over the decompositions of `w`, indexed by the length of the first word. -/
 theorem splitSum_eq_sum (K : List α → List α → M) (w : List α) :
-    splitSum K w = ∑ i ∈ Finset.range (w.length + 1), K (w.take i) (w.drop i) :=
-  FreeMonoid.sum_mulAntidiagonal _ _
+    splitSum K w = ∑ i ∈ Finset.range (w.length + 1), K (w.take i) (w.drop i) := by
+  simpa [splitSum] using
+    FreeMonoid.sum_mulAntidiagonal (FreeMonoid.ofList w) fun x ↦ K x.1.toList x.2.toList
 
 /-- The empty word has one decomposition. -/
 @[simp]
@@ -283,9 +284,8 @@ theorem barSum_eq_sum (w : List α) (F : List α → M) : barSum w F =
     cases w with
     | nil => simp
     | cons b w =>
-      rw [barSum_cons_cons, ih, length_cons, length_cons, Nat.add_sub_cancel, Nat.add_sub_cancel,
-        length_cons, Finset.sum_range_succ', add_comm, sub_eq_add_neg, ← Finset.sum_neg_distrib]
-      simp [pow_succ]
+      rw [barSum_cons_cons, ih]
+      simp [Finset.sum_range_succ', pow_succ, sub_eq_neg_add]
 
 /-- The bar boundary is additive in the function. -/
 theorem barSum_add (w : List α) (F G : List α → M) :

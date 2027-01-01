@@ -235,8 +235,8 @@ private theorem eq_add_zsmul_of_word {M : Type*} [AddCommGroup M] [Module k M] {
           n • χ (word k A p (a :: u)) (word k A' q (b :: v)))
     (x : normalizedHochschildChains k A p) (y : normalizedHochschildChains k A' q) :
     φ x y = ψ x y + n • χ x y := by
-  have H : φ = ψ + n • χ := hom_ext₂ fun a b ↦ by
-    rw [tensor_eq_word, tensor_eq_word]; exact h _ _ _ _ (by simp) (by simp)
+  have H : φ = ψ + n • χ := hom_ext₂_word fun a u b v hu hv ↦ by
+    rw [LinearMap.add_apply, LinearMap.add_apply, zsmul_apply_apply, h a u b v hu hv]
   rw [H, LinearMap.add_apply, LinearMap.add_apply, zsmul_apply_apply]
 
 /-- A bilinear map on normalized chains vanishes if it vanishes on pairs of words of the appropriate
@@ -247,26 +247,6 @@ private theorem eq_zero_of_word {M : Type*} [AddCommGroup M] [Module k M] {p q :
       φ (word k A p (a :: u)) (word k A' q (b :: v)) = 0)
     (x : normalizedHochschildChains k A p) (y : normalizedHochschildChains k A' q) : φ x y = 0 := by
   simpa using eq_add_zsmul_of_word φ 0 0 0 (fun a u b v hu hv ↦ by simpa using h a u b v hu hv) x y
-
-/-- A linear map applied to the Hochschild boundary of a word, in terms of its values at words. -/
-private theorem map_bPred_word {M : Type*} [AddCommGroup M] [Module k M] {p : ℕ}
-    (φ : normalizedHochschildChains k A (p - 1) →ₗ[k] M) {L : C → List C → M}
-    (h : ∀ d t, t.length = p - 1 → φ (word k A (p - 1) (d :: t)) = L (f d) (t.map f)) (a : A)
-    {u : List A} (hu : u.length = p) :
-    φ (bPred k A p (word k A p (a :: u))) = hochschildSum (f a) (u.map f) L := by
-  rw [bPred_word k A a hu, map_hochschildSum, hochschildSum_map f f (map_mul f) (map_mul f)
-    (map_mul f)]
-  exact hochschildSum_congr fun d t ht ↦ h d t (by omega)
-
-/-- A linear map applied to Connes' boundary of a word, in terms of its values at words. -/
-private theorem map_B_word {M : Type*} [AddCommGroup M] [Module k M] {p : ℕ}
-    (φ : normalizedHochschildChains k A (p + 1) →ₗ[k] M) {L : List C → M}
-    (h : ∀ t, t.length = p + 1 → φ (word k A (p + 1) (1 :: t)) = L (t.map f)) (a : A)
-    {u : List A} (hu : u.length = p) :
-    φ (B k A p (word k A p (a :: u))) = cyclicSum (f a) (u.map f) L := by
-  rw [B_word, map_cyclicSum, cyclicSum_map]
-  refine cyclicSum_congr fun s r hs ↦ h _ ?_
-  rw [← hu, ← hs]; simp; omega
 
 private theorem commute_of_mem (hfg : ∀ a b, Commute (f a) (g b)) (u : List A) (v : List A') :
     ∀ x ∈ u.map f, ∀ y ∈ v.map g, Commute x y := by
@@ -291,10 +271,10 @@ theorem b_shuffle (hfg : ∀ a b, Commute (f a) (g b)) {p q : ℕ} (n : ℕ)
     ((shuffle f g (p - 1) q n).comp (bPred k A p)) ((shuffle f g p (q - 1) n).compl₂ (bPred k A' q))
     ((-1) ^ p) (fun a u b v hu hv ↦ ?_) x y
   · simpa only [LinearMap.compr₂_apply, LinearMap.comp_apply, LinearMap.compl₂_apply] using h
-  have h₁ := map_bPred_word f ((shuffle f g (p - 1) q n).flip (word k A' q (b :: v)))
+  have h₁ := apply_bPred_word f ((shuffle f g (p - 1) q n).flip (word k A' q (b :: v)))
     (L := fun d t ↦ shuffleSum t (v.map g) fun w ↦ word k C n (d * g b :: w))
     (fun d t ht ↦ by rw [LinearMap.flip_apply]; exact shuffle_word f g n ht hv d b) a hu
-  have h₂ := map_bPred_word g (shuffle f g p (q - 1) n (word k A p (a :: u)))
+  have h₂ := apply_bPred_word g (shuffle f g p (q - 1) n (word k A p (a :: u)))
     (L := fun d t ↦ shuffleSum (u.map f) t fun w ↦ word k C n (f a * d :: w))
     (fun d t ht ↦ shuffle_word f g n hu ht a d) b hv
   rw [LinearMap.flip_apply] at h₁
@@ -391,7 +371,7 @@ theorem cyclicShuffle_B_left {p q : ℕ} (n : ℕ) (x : normalizedHochschildChai
   rw [← LinearMap.comp_apply (cyclicShuffle f g (p + 1) q n)]
   refine eq_zero_of_word _ (fun a u b v hu hv ↦ ?_) x y
   rw [LinearMap.comp_apply, ← LinearMap.flip_apply (cyclicShuffle f g (p + 1) q n)]
-  refine (map_B_word f ((cyclicShuffle f g (p + 1) q n).flip (word k A' q (b :: v)))
+  refine (apply_B_word f ((cyclicShuffle f g (p + 1) q n).flip (word k A' q (b :: v)))
     (L := fun _ ↦ 0) (fun t ht ↦ ?_) a hu).trans (cyclicSum_zero _ _)
   rw [LinearMap.flip_apply, cyclicShuffle_word f g n ht hv,
     cyclicShuffleSum_word_eq_zero _ (by simp), zsmul_zero]
@@ -404,7 +384,7 @@ theorem cyclicShuffle_B_right {p q : ℕ} (n : ℕ) (x : normalizedHochschildCha
   rw [← LinearMap.compl₂_apply (cyclicShuffle f g p (q + 1) n)]
   refine eq_zero_of_word _ (fun a u b v hu hv ↦ ?_) x y
   rw [LinearMap.compl₂_apply]
-  refine (map_B_word g (cyclicShuffle f g p (q + 1) n (word k A p (a :: u)))
+  refine (apply_B_word g (cyclicShuffle f g p (q + 1) n (word k A p (a :: u)))
     (L := fun _ ↦ 0) (fun t ht ↦ ?_) b hv).trans (cyclicSum_zero _ _)
   rw [cyclicShuffle_word f g n hu ht, cyclicShuffleSum_word_eq_zero _ (by simp), zsmul_zero]
 
@@ -475,7 +455,7 @@ theorem b_cyclicShuffle (hfg : ∀ a b, Commute (f a) (g b)) {p q : ℕ} (n : �
     | succ p =>
       rw [← hochschildSum_zsmul, pow_succ, mul_neg_one, neg_neg,
         ← LinearMap.flip_apply (cyclicShuffle f g (p + 1 - 1) q n)]
-      exact map_bPred_word f ((cyclicShuffle f g p q n).flip (word k A' q (b' :: v)))
+      exact apply_bPred_word f ((cyclicShuffle f g p q n).flip (word k A' q (b' :: v)))
         (L := fun c t ↦ (-1 : ℤ) ^ p • cyclicShuffleSum c t (g b') (v.map g) fun w ↦
           word k C (n + 1) (1 :: w))
         (fun d t ht ↦ by rw [LinearMap.flip_apply]; exact cyclicShuffle_word f g n ht hv d b') a hu
@@ -483,17 +463,17 @@ theorem b_cyclicShuffle (hfg : ∀ a b, Commute (f a) (g b)) {p q : ℕ} (n : �
       (bPred k A' q (word k A' q (b' :: v))) = (-1 : ℤ) ^ p • hochschildSum (g b') (v.map g)
         (fun c t ↦ cyclicShuffleSum (f a) (u.map f) c t fun w ↦ word k C (n + 1) (1 :: w)) := by
     rw [← hochschildSum_zsmul]
-    exact map_bPred_word g _ (fun d t ht ↦ cyclicShuffle_word f g n hu ht a d) b' hv
+    exact apply_bPred_word g _ (fun d t ht ↦ cyclicShuffle_word f g n hu ht a d) b' hv
   have h₃ : shuffle f g (p + 1) q (n + 1) (B k A p (word k A p (a :: u)))
       (word k A' q (b' :: v)) = cyclicSum (f a) (u.map f) (fun t ↦ shuffleSum t (v.map g) fun w ↦
         word k C (n + 1) (g b' :: w)) := by
     rw [← LinearMap.flip_apply (shuffle f g (p + 1) q (n + 1))]
-    exact map_B_word f ((shuffle f g (p + 1) q (n + 1)).flip (word k A' q (b' :: v)))
+    exact apply_B_word f ((shuffle f g (p + 1) q (n + 1)).flip (word k A' q (b' :: v)))
       (fun t ht ↦ by rw [LinearMap.flip_apply, shuffle_word f g _ ht hv, map_one, one_mul]) a hu
   have h₄ : shuffle f g p (q + 1) (n + 1) (word k A p (a :: u))
       (B k A' q (word k A' q (b' :: v))) = cyclicSum (g b') (v.map g) (fun t ↦
         shuffleSum (u.map f) t fun w ↦ word k C (n + 1) (f a :: w)) :=
-    map_B_word g _ (fun t ht ↦ by rw [shuffle_word f g _ hu ht, map_one, mul_one]) b' hv
+    apply_B_word g _ (fun t ht ↦ by rw [shuffle_word f g _ hu ht, map_one, mul_one]) b' hv
   simp only [LinearMap.add_apply, LinearMap.sub_apply, LinearMap.comp_apply,
     LinearMap.compl₂_apply, LinearMap.compr₂_apply]
   rw [b_cyclicShuffle_word f g hfg n hu hv, h₁, h₂, h₃, h₄, shuffle_word f g _ hu hv,
@@ -519,23 +499,12 @@ section Functoriality
 variable {D A₀ A₀' : Type*} [Ring D] [Algebra k D] [Ring A₀] [Algebra k A₀] [Ring A₀']
   [Algebra k A₀']
 
-/-- Two bilinear maps on normalized chains agree if they agree on pairs of words of the appropriate
-lengths. -/
-private theorem eq_of_word {M : Type*} [AddCommGroup M] [Module k M] {p q : ℕ}
-    (φ ψ : normalizedHochschildChains k A p →ₗ[k] normalizedHochschildChains k A' q →ₗ[k] M)
-    (h : ∀ (a : A) (u : List A) (b : A') (v : List A'), u.length = p → v.length = q →
-      φ (word k A p (a :: u)) (word k A' q (b :: v)) =
-        ψ (word k A p (a :: u)) (word k A' q (b :: v)))
-    (x : normalizedHochschildChains k A p) (y : normalizedHochschildChains k A' q) :
-    φ x y = ψ x y := by
-  simpa using eq_add_zsmul_of_word φ ψ 0 0 (fun a u b v hu hv ↦ by simpa using h a u b v hu hv) x y
-
 /-- The shuffle product is natural in the algebra of its values. -/
 theorem map_shuffle (h : C →ₐ[k] D) (p q n : ℕ) (x : normalizedHochschildChains k A p)
     (y : normalizedHochschildChains k A' q) :
     map h n (shuffle f g p q n x y) = shuffle (h.comp f) (h.comp g) p q n x y := by
   rw [← LinearMap.compr₂_apply (shuffle f g p q n)]
-  refine eq_of_word _ _ (fun a u b v hu hv ↦ ?_) x y
+  refine LinearMap.congr_fun₂ (hom_ext₂_word fun a u b v hu hv ↦ ?_) x y
   rw [LinearMap.compr₂_apply, shuffle_word f g n hu hv, shuffle_word _ _ n hu hv, map_shuffleSum,
     AlgHom.coe_comp, AlgHom.coe_comp, ← List.map_map, ← List.map_map, shuffleSum_map]
   simp
@@ -546,7 +515,7 @@ theorem shuffle_map_map (f' : A₀ →ₐ[k] A) (g' : A₀' →ₐ[k] A') (p q n
     shuffle f g p q n (map f' p x) (map g' q y) =
       shuffle (f.comp f') (g.comp g') p q n x y := by
   rw [← LinearMap.compl₁₂_apply (shuffle f g p q n)]
-  refine eq_of_word _ _ (fun a u b v hu hv ↦ ?_) x y
+  refine LinearMap.congr_fun₂ (hom_ext₂_word fun a u b v hu hv ↦ ?_) x y
   rw [LinearMap.compl₁₂_apply, map_word, map_word, map_cons, map_cons,
     shuffle_word f g n (by rwa [length_map]) (by rwa [length_map]), shuffle_word _ _ n hu hv]
   simp
@@ -556,7 +525,7 @@ theorem map_cyclicShuffle (h : C →ₐ[k] D) (p q n : ℕ) (x : normalizedHochs
     (y : normalizedHochschildChains k A' q) : map h (n + 1) (cyclicShuffle f g p q n x y) =
       cyclicShuffle (h.comp f) (h.comp g) p q n x y := by
   rw [← LinearMap.compr₂_apply (cyclicShuffle f g p q n)]
-  refine eq_of_word _ _ (fun a u b v hu hv ↦ ?_) x y
+  refine LinearMap.congr_fun₂ (hom_ext₂_word fun a u b v hu hv ↦ ?_) x y
   rw [LinearMap.compr₂_apply, cyclicShuffle_word f g n hu hv, cyclicShuffle_word _ _ n hu hv,
     map_zsmul, map_cyclicShuffleSum, AlgHom.coe_comp, AlgHom.coe_comp, ← List.map_map,
     ← List.map_map, Function.comp_apply, Function.comp_apply, cyclicShuffleSum_map]
@@ -568,7 +537,7 @@ theorem cyclicShuffle_map_map (f' : A₀ →ₐ[k] A) (g' : A₀' →ₐ[k] A') 
     cyclicShuffle f g p q n (map f' p x) (map g' q y) =
       cyclicShuffle (f.comp f') (g.comp g') p q n x y := by
   rw [← LinearMap.compl₁₂_apply (cyclicShuffle f g p q n)]
-  refine eq_of_word _ _ (fun a u b v hu hv ↦ ?_) x y
+  refine LinearMap.congr_fun₂ (hom_ext₂_word fun a u b v hu hv ↦ ?_) x y
   rw [LinearMap.compl₁₂_apply, map_word, map_word, map_cons, map_cons,
     cyclicShuffle_word f g n (by rwa [length_map]) (by rwa [length_map]),
     cyclicShuffle_word _ _ n hu hv]

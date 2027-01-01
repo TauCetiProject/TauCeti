@@ -30,6 +30,8 @@ over the rotations, with an initial unit.
 * `TauCeti.normalizedHochschildChains.b_word`: the Hochschild boundary of a word.
 * `TauCeti.normalizedHochschildChains.B_word`: Connes' boundary of a word.
 * `TauCeti.normalizedHochschildChains.map_word`: functoriality in the algebra.
+* `TauCeti.normalizedHochschildChains.hom_ext₂_word`: bilinear maps on normalized chains are
+  determined by their values on words.
 
 ## References
 
@@ -69,6 +71,18 @@ theorem word_cons_ofFn {n : ℕ} (c : A) (a : Fin n → A) :
 theorem tensor_eq_word {n : ℕ} (a : Fin (n + 1) → A) :
     tensor R A n a = word R A n (a 0 :: ofFn (Fin.tail a)) := by
   rw [word_cons_ofFn, Fin.cons_self_tail]
+
+/-- Bilinear maps on normalized chains are determined by their values on pairs of words of the
+appropriate lengths. -/
+theorem hom_ext₂_word {R A A' M : Type*} [CommRing R] [AddCommGroup A] [Module R A] [One A]
+    [AddCommGroup A'] [Module R A'] [One A'] [AddCommGroup M] [Module R M] {p q : ℕ}
+    {φ ψ : normalizedHochschildChains R A p →ₗ[R] normalizedHochschildChains R A' q →ₗ[R] M}
+    (h : ∀ (a : A) (u : List A) (b : A') (v : List A'), u.length = p → v.length = q →
+      φ (word R A p (a :: u)) (word R A' q (b :: v)) =
+        ψ (word R A p (a :: u)) (word R A' q (b :: v))) : φ = ψ :=
+  hom_ext₂ fun a b ↦ by
+    rw [tensor_eq_word, tensor_eq_word]
+    exact h _ _ _ _ length_ofFn length_ofFn
 
 /-- Words which do not have `n + 1` letters give the zero chain of degree `n`. -/
 theorem word_eq_zero_of_length_ne {n : ℕ} {w : List A} (h : w.length ≠ n + 1) :
@@ -149,15 +163,43 @@ theorem bPred_word {n : ℕ} (c : A) {w : List A} (hw : w.length = n) :
 
 end Boundary
 
+section Functoriality
+
+variable {R A C : Type*} [CommRing R] [Ring A] [Algebra R A] [Ring C] [Algebra R C]
+
 /-- The map on normalized chains induced by an algebra homomorphism applies it to the letters. -/
 @[simp]
-theorem map_word {R A A' : Type*} [CommRing R] [Ring A] [Algebra R A] [Ring A'] [Algebra R A']
-    (f : A →ₐ[R] A') (n : ℕ) (w : List A) : map f n (word R A n w) = word R A' n (w.map f) := by
+theorem map_word (f : A →ₐ[R] C) (n : ℕ) (w : List A) :
+    map f n (word R A n w) = word R C n (w.map f) := by
   by_cases hn : w.length = n + 1
   · obtain ⟨a, rfl⟩ := exists_ofFn_eq hn
     rw [word_ofFn, map_tensor, map_ofFn, word_ofFn]
   · rw [word_eq_zero_of_length_ne R A hn, map_zero,
-      word_eq_zero_of_length_ne R A' (by rwa [length_map])]
+      word_eq_zero_of_length_ne R C (by rwa [length_map])]
+
+/-- A linear map applied to the Hochschild boundary of a word, in terms of its values at words.
+These are given by a function `L` of the images of the letters under an algebra map `f`. -/
+theorem apply_bPred_word (f : A →ₐ[R] C) {M : Type*} [AddCommGroup M] [Module R M] {p : ℕ}
+    (φ : normalizedHochschildChains R A (p - 1) →ₗ[R] M) {L : C → List C → M}
+    (h : ∀ d t, t.length = p - 1 → φ (word R A (p - 1) (d :: t)) = L (f d) (t.map f)) (a : A)
+    {u : List A} (hu : u.length = p) :
+    φ (bPred R A p (word R A p (a :: u))) = hochschildSum (f a) (u.map f) L := by
+  rw [bPred_word R A a hu, map_hochschildSum, hochschildSum_map f f (map_mul f) (map_mul f)
+    (map_mul f)]
+  exact hochschildSum_congr fun d t ht ↦ h d t (by omega)
+
+/-- A linear map applied to Connes' boundary of a word, in terms of its values at words.
+These are given by a function `L` of the images of the letters under an algebra map `f`. -/
+theorem apply_B_word (f : A →ₐ[R] C) {M : Type*} [AddCommGroup M] [Module R M] {p : ℕ}
+    (φ : normalizedHochschildChains R A (p + 1) →ₗ[R] M) {L : List C → M}
+    (h : ∀ t, t.length = p + 1 → φ (word R A (p + 1) (1 :: t)) = L (t.map f)) (a : A)
+    {u : List A} (hu : u.length = p) :
+    φ (B R A p (word R A p (a :: u))) = cyclicSum (f a) (u.map f) L := by
+  rw [B_word, map_cyclicSum, cyclicSum_map]
+  refine cyclicSum_congr fun s r hs ↦ h _ ?_
+  rw [← hu, ← hs]; simp; omega
+
+end Functoriality
 
 end normalizedHochschildChains
 

@@ -330,9 +330,7 @@ theorem map_cyclicShuffleSum (f : G) (a : α) (u : List α) (b : α) (v : List �
   have h : (fun w ↦ f (filterMark LeftFirst F w)) =
       filterMark LeftFirst fun w ↦ f (F w) := by
     ext w
-    by_cases hw : LeftFirst (w.map Prod.snd).prod
-    · rw [filterMark_of_pos _ hw, filterMark_of_pos _ hw]
-    · rw [filterMark_of_neg _ hw, filterMark_of_neg _ hw, map_zero]
+    simp only [filterMark, map_indicator, Function.comp_def]
   simp only [cyclicShuffleSum, map_cyclicSum, map_shuffleSum, h]
 
 /-- The signed sum over cyclic shuffles is natural in the alphabet. -/
@@ -359,10 +357,7 @@ theorem cyclicShuffleSum_add (a : α) (u : List α) (b : α) (v : List α) (F G 
       cyclicShuffleSum a u b v F + cyclicShuffleSum a u b v G := by
   have h : filterMark LeftFirst (fun w ↦ F w + G w) =
       fun w ↦ filterMark LeftFirst F w + filterMark LeftFirst G w := by
-    ext w
-    by_cases hw : LeftFirst (w.map Prod.snd).prod
-    · rw [filterMark_of_pos _ hw, filterMark_of_pos _ hw, filterMark_of_pos _ hw]
-    · rw [filterMark_of_neg _ hw, filterMark_of_neg _ hw, filterMark_of_neg _ hw, add_zero]
+    simp only [filterMark, Set.indicator_add]
   simp only [cyclicShuffleSum, h, shuffleSum_add, cyclicSum_add]
 
 /-- The signed sum over cyclic shuffles, as an additive map of the function. -/
@@ -672,14 +667,14 @@ theorem cyclicShuffleSum_barSum [Mul α] {a b : α} {u v : List α}
   have h₁ : cyclicSum (a, markL) (u.map unmarked) (fun X ↦ cyclicSum (b, markR) (v.map unmarked)
       (fun Y ↦ barSum X fun X' ↦ shuffleSum X' Y (filterMark LeftFirst F))) =
         hochschildSum a u (fun a' u' ↦ cyclicShuffleSum a' u' b v F) := by
-    simp_rw [← barSum_cyclicSum_comm]
+    simp_rw [cyclicShuffleSum, ← barSum_cyclicSum_comm]
     rw [cyclicSum_barSum]
     exact hochschildSum_map unmarked (·, markL) (by simp) (by simp) (by simp) a u _
   have h₂ : cyclicSum (a, markL) (u.map unmarked) (fun X ↦ cyclicSum (b, markR) (v.map unmarked)
       (fun Y ↦ barSum Y fun Y' ↦ shuffleSum X Y' (filterMark LeftFirst F))) =
         hochschildSum b v (fun b' v' ↦ cyclicShuffleSum a u b' v' F) := by
     rw [cyclicSum_comm]
-    simp_rw [← barSum_cyclicSum_comm]
+    simp_rw [cyclicShuffleSum, ← barSum_cyclicSum_comm]
     rw [cyclicSum_barSum]
     refine (hochschildSum_map unmarked (·, markR) (by simp) (by simp) (by simp) b v _).trans ?_
     exact congrArg _ (funext fun b' ↦ funext fun v' ↦ cyclicSum_comm _ _ _ _ _)
