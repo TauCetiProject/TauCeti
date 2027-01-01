@@ -54,8 +54,8 @@ The action of `d_∇` on Sobolev spaces of distributional sections is
   smooth curvature and smooth `∇* a` is smooth.
 * `CovariantDerivative.continuous_ofContMDiffSection_of_coulombGauge`,
   `CovariantDerivative.continuous_ofContMDiffSection_of_sobolevCurvature_eq`: on the smooth
-  solutions of these equations, with fixed right-hand sides, the `H^s` topology is the topology of
-  every `H^q`.
+  solutions of these equations, with fixed right-hand sides, continuity in `H^s` implies continuity
+  in every `H^q`.
 
 ## References
 
@@ -302,9 +302,10 @@ theorem exists_ofContMDiffSection_eq_of_sobolevCurvature_eq
   rw [sobolevCurvature_def, add_assoc, ← eq_sub_iff_add_eq', ← map_sub] at hf
   exact cov.exists_ofContMDiffSection_eq_of_coulombGauge A B C covT _ hs ht hf hg
 
-/-- **The `H^s` topology on solutions in Coulomb gauge is the topology of every `H^q`.** Let `∇` be
-a smooth connection on a vector bundle `V` over a compact Riemannian manifold `M` of dimension `n`
-and `Q` a smooth fibrewise bilinear map from pairs of `V`-valued one-forms to `V`-valued two-forms.
+/-- **On solutions in Coulomb gauge, continuity in `H^s` implies continuity in every `H^q`.** Let
+`∇` be a smooth connection on a vector bundle `V` over a compact Riemannian manifold `M` of
+dimension `n` and `Q` a smooth fibrewise bilinear map from pairs of `V`-valued one-forms to
+`V`-valued two-forms.
 If a family `α x` of smooth solutions of `d_∇ α + Q (α, α) = f`, `∇* α = g`, with fixed smooth `f`
 and `g`, is continuous in `H^s`, `n < 2 s`, then it is continuous in `H^q` for every `q`. -/
 theorem continuous_ofContMDiffSection_of_coulombGauge

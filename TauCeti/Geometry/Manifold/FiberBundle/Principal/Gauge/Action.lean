@@ -53,8 +53,7 @@ and of connections with curvature `ζ`, are constructed in
   is its stabilizer under pullback.
 * `TauCeti.PrincipalBundle.gaugeCurvature_smul`: `F_{u • A} = u • F_A`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.gaugeCurvature_smul_apply`: `F_{u • A} = Ad(u) F_A`.
-* `TauCeti.PrincipalBundle.IsConnectionForm.gaugeCurvature_smul_eq_zero_iff`: flatness is gauge
-  invariant.
+* `TauCeti.PrincipalBundle.gaugeCurvature_smul_eq_zero_iff`: flatness is gauge invariant.
 * `TauCeti.PrincipalBundle.mpullback_mem_flatConnectionForms`: the pullback of a flat connection
   form along a smooth equivariant map of principal bundles is a flat connection form.
 
@@ -146,6 +145,12 @@ theorem gaugeCurvature_smul (β : EG →L[ℝ] EG →L[ℝ] EG) (u : gaugeGroup 
     gaugeCurvature β (u • A) = u • gaugeCurvature β A := by
   rw [gaugeGroup_smul_def, gaugeGroup_smul_def, mpullback_gaugeCurvature]
 
+/-- **Flatness is gauge invariant**: `F_{u • A} = 0` exactly when `F_A = 0`. -/
+theorem gaugeCurvature_smul_eq_zero_iff (β : EG →L[ℝ] EG →L[ℝ] EG) (u : gaugeGroup G P IB IG)
+    (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) :
+    gaugeCurvature β (u • A) = 0 ↔ gaugeCurvature β A = 0 := by
+  rw [gaugeCurvature_smul, smul_eq_zero_iff_eq]
+
 /-! ### Connection forms -/
 
 variable (G P IB IG) in
@@ -165,9 +170,11 @@ theorem mem_connectionForms_iff {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace
 
 variable (G P IB IG) in
 /-- The **connection forms with curvature `ζ`** on the total space, the connection forms `A` with
-`dA + ½ [A ∧ A] = ζ`, for a two-form `ζ` fixed by the gauge group, as a sub-action of the gauge
-action on `𝔤`-valued `1`-forms. For a connected group the tensorial two-forms fixed by the gauge
-group are those with values in the centre of `𝔤`
+`gaugeCurvature β A = dA + ½ [A ∧ A] = ζ`, where `[A ∧ A]` is formed with the bilinear map `β`, for
+a two-form `ζ` fixed by the gauge group, as a sub-action of the gauge action on `𝔤`-valued
+`1`-forms. When `β` is the Lie bracket of `𝔤`, `gaugeCurvature β A` is the curvature of `A`. Then,
+for a connected group, the tensorial two-forms fixed by the gauge group are those with values in the
+centre of `𝔤`
 (`TauCeti.PrincipalBundle.forall_gaugePullback_eq_self_iff_forall_apply_mem_center`), so these are
 the connections with a prescribed central curvature. -/
 def curvatureLevel (β : EG →L[ℝ] EG →L[ℝ] EG)
@@ -211,14 +218,6 @@ theorem gaugeCurvature_smul_eq_zero (hβ : ∀ a b : GroupLieAlgebra IG G, β a 
   rw [SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_apply,
     hA.gaugeCurvature_smul_apply hβ u, hF]
   exact map_zero _
-
-/-- **Flatness is gauge invariant**: `F_{u • A} = 0` exactly when `F_A = 0`. -/
-theorem gaugeCurvature_smul_eq_zero_iff (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
-    (hA : IsConnectionForm A) (u : gaugeGroup G P IB IG) :
-    gaugeCurvature β (u • A) = 0 ↔ gaugeCurvature β A = 0 := by
-  refine ⟨fun h ↦ ?_, fun h ↦ hA.gaugeCurvature_smul_eq_zero hβ h u⟩
-  have hu : IsConnectionForm (u • A) := (connectionForms G P IB IG).smul_mem u hA
-  simpa using hu.gaugeCurvature_smul_eq_zero hβ h u⁻¹
 
 end IsConnectionForm
 

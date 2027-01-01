@@ -92,96 +92,6 @@ attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianB
 
 local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
 
-
-omit [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
-    (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
-  [IsIsometricSMul G (AdjointModule IG G)] in
-/-- The smooth connections `Θ + η` and `Θ + η'` are related by a Sobolev gauge transformation if and
-only if they are related by a smooth gauge transformation. -/
-private theorem ofContMDiffSection_mem_orbit_iff (hs : finrank ℝ (CoordinateSpace n) < 2 * s)
-    {η η' : adTensorialForms G P I₀ IG 1} :
-    B.ofContMDiffSection s (adTensorialOneFormsEquivSection η) ∈
-        MulAction.orbit (sobolevGaugeTransformationGroup hΘ A B hs)
-          (B.ofContMDiffSection s (adTensorialOneFormsEquivSection η')) ↔
-      Θ + η.val ∈ MulAction.orbit (gaugeGroup G P I₀ IG) (Θ + η'.val) := by
-  constructor
-  · rintro ⟨g, hg⟩
-    exact mem_orbit_gaugeGroup_of_mem_sobolevGaugeTransformationGroup hΘ A B g.property hg
-  · rintro ⟨u, hu⟩
-    have h := (sobolevGaugeAction_apply_ofContMDiffSection_eq_iff hΘ A B (hs := hs)
-      (u := ⟨u.val, gaugeGroup_le_sobolevGaugeGroup A _ u.property⟩)).2 ⟨u.property,
-        Subtype.ext ((coe_gaugeTransform hΘ _ _).trans (sub_eq_of_eq_add' hu))⟩
-    exact ⟨_, h⟩
-
-/-- A smooth connection form `α` with curvature `ζ` as a connection of class `H^s` with curvature
-`ζ`: the class in `H^s` of the one-form `α - Θ` with values in `ad P`. -/
-private def sobolevCurvatureLevelOfSmooth
-    (C : SquareChartPartition ν I₀ ((CoordinateSpace n [⋀^Fin 2]→L[ℝ] AdjointModule IG G) →L[ℝ] ℝ)
-      (fun x : M ↦ (TangentSpace I₀ x [⋀^Fin 2]→L[ℝ] AdjointBundle IG G P x) →L[ℝ]
-        DensityBundle I₀ M x))
-    (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (ht : t + 1 ≤ s)
-    {ζ : adTensorialForms G P I₀ IG 2} (hζ : ∀ u : gaugeGroup G P I₀ IG, u • ζ.val = ζ.val)
-    (α : curvatureLevel G P I₀ IG β hζ) : sobolevCurvatureLevel hβ hΘ A B C hs ht
-      (forall_smul_eq_self_iff_forall_gaugePullback_eq_self.1 hζ) :=
-  ⟨B.ofContMDiffSection s (adTensorialOneFormsEquivSection ⟨α.val - Θ, mem_adTensorialForms.2
-      (((mem_curvatureLevel_iff hζ).1 α.property).1.isAdTensorialForm_sub hΘ)⟩),
-    (mem_sobolevCurvatureLevel_iff hβ hΘ A B C hs ht _).2 <|
-      (sobolevCurvature_ofContMDiffSection_eq_iff hβ hΘ B C hs ht _ _).2 <| by
-        rw [add_sub_cancel, ((mem_curvatureLevel_iff hζ).1 α.property).2]⟩
-
-omit [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
-    (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)] in
-/-- The connection of class `H^s` defined by `α = Θ + η` is the class of `η`. -/
-private theorem coe_sobolevCurvatureLevelOfSmooth
-    (C : SquareChartPartition ν I₀ ((CoordinateSpace n [⋀^Fin 2]→L[ℝ] AdjointModule IG G) →L[ℝ] ℝ)
-      (fun x : M ↦ (TangentSpace I₀ x [⋀^Fin 2]→L[ℝ] AdjointBundle IG G P x) →L[ℝ]
-        DensityBundle I₀ M x))
-    (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (ht : t + 1 ≤ s)
-    {ζ : adTensorialForms G P I₀ IG 2} (hζ : ∀ u : gaugeGroup G P I₀ IG, u • ζ.val = ζ.val)
-    {α : curvatureLevel G P I₀ IG β hζ} {η : adTensorialForms G P I₀ IG 1}
-    (h : α.val = Θ + η.val) :
-    (sobolevCurvatureLevelOfSmooth hβ hΘ A B C hs ht hζ α).val =
-      B.ofContMDiffSection s (adTensorialOneFormsEquivSection η) :=
-  congrArg (fun η ↦ B.ofContMDiffSection s (adTensorialOneFormsEquivSection η))
-    (Subtype.ext (sub_eq_of_eq_add' h))
-
-omit [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
-    (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)] in
-/-- The map from smooth connections to connections of class `H^s` is continuous. -/
-private theorem continuous_sobolevCurvatureLevelOfSmooth
-    (C : SquareChartPartition ν I₀ ((CoordinateSpace n [⋀^Fin 2]→L[ℝ] AdjointModule IG G) →L[ℝ] ℝ)
-      (fun x : M ↦ (TangentSpace I₀ x [⋀^Fin 2]→L[ℝ] AdjointBundle IG G P x) →L[ℝ]
-        DensityBundle I₀ M x))
-    (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (ht : t + 1 ≤ s)
-    {ζ : adTensorialForms G P I₀ IG 2} (hζ : ∀ u : gaugeGroup G P I₀ IG, u • ζ.val = ζ.val) :
-    Continuous (sobolevCurvatureLevelOfSmooth hβ hΘ A B C hs ht hζ) :=
-  ((continuous_ofContMDiffSection_adTensorialOneFormsEquivSection B s).comp
-    ((SmoothForm.continuous_sub_weakWhitney.comp
-      (continuous_subtypeVal.prodMk continuous_const)).subtype_mk _)).subtype_mk _
-
-omit [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
-    (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)] in
-/-- Smooth connections are related by a Sobolev gauge transformation if and only if they are related
-by a smooth gauge transformation. -/
-private theorem sobolevCurvatureLevelOfSmooth_mem_orbit_iff
-    (C : SquareChartPartition ν I₀ ((CoordinateSpace n [⋀^Fin 2]→L[ℝ] AdjointModule IG G) →L[ℝ] ℝ)
-      (fun x : M ↦ (TangentSpace I₀ x [⋀^Fin 2]→L[ℝ] AdjointBundle IG G P x) →L[ℝ]
-        DensityBundle I₀ M x))
-    (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (ht : t + 1 ≤ s)
-    {ζ : adTensorialForms G P I₀ IG 2} (hζ : ∀ u : gaugeGroup G P I₀ IG, u • ζ.val = ζ.val)
-    (α α' : curvatureLevel G P I₀ IG β hζ) :
-    sobolevCurvatureLevelOfSmooth hβ hΘ A B C hs ht hζ α ∈
-        MulAction.orbit (sobolevGaugeTransformationGroup hΘ A B hs)
-          (sobolevCurvatureLevelOfSmooth hβ hΘ A B C hs ht hζ α') ↔
-      α ∈ MulAction.orbit (gaugeGroup G P I₀ IG) α' := by
-  rw [SubMulAction.mem_orbit_subMul_iff, SubMulAction.mem_orbit_subMul_iff]
-  exact (ofContMDiffSection_mem_orbit_iff hΘ A B hs).trans (by
-    rw [add_sub_cancel, add_sub_cancel])
-
 /-- A slice, for the stabilizer of `Θ`, in the connections of class `H^s` with the curvature `ζ` of
 `Θ` is a local model of the moduli space of smooth connections with curvature `ζ`, if it consists
 of smooth connections in Coulomb gauge relative to `Θ`. -/
@@ -218,10 +128,10 @@ private theorem exists_isOpenEmbedding_curvatureModuli_of_isSliceIn [SecondCount
       (sub_neg_eq_add _ _).trans (add_comm _ _)).subtype_mk _
   refine (hslice.exists_isOpenEmbedding_of_continuous_lift
     (continuous_sobolevCurvatureLevelOfSmooth hβ hΘ A B C hs ht hζ)
-    (sobolevCurvatureLevelOfSmooth_mem_orbit_iff hβ hΘ A B C hs ht hζ) hσ fun a ↦
-      (coe_sobolevCurvatureLevelOfSmooth hβ hΘ A B C hs ht hζ rfl).trans (hηa a)).imp fun φ h ↦
-    ⟨h.1, fun a α η hα ha ↦ h.2 a α ?_⟩
-  exact (coe_sobolevCurvatureLevelOfSmooth hβ hΘ A B C hs ht hζ hα).trans ha
+    (fun _ _ ↦ sobolevCurvatureLevelOfSmooth_mem_orbit_iff hβ hΘ A B C hs ht hζ) hσ fun a ↦
+      (coe_sobolevCurvatureLevelOfSmooth_of_eq_add hβ hΘ A B C hs ht hζ rfl).trans
+        (hηa a)).imp fun φ h ↦ ⟨h.1, fun a α η hα ha ↦ h.2 a α ?_⟩
+  exact (coe_sobolevCurvatureLevelOfSmooth_of_eq_add hβ hΘ A B C hs ht hζ hα).trans ha
 
 include hβ in
 /-- **The Coulomb slice is a local model of the moduli space of connections with fixed curvature.**

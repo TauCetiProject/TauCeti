@@ -156,12 +156,13 @@ variable (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (ht : t + 1 ≤ s)
 topology to the `H^s` topology. -/
 theorem continuous_weaklyFlatConnectionsOfSmooth :
     Continuous (weaklyFlatConnectionsOfSmooth hβ hΘ A B C hs ht) := by
-  have hsub : Continuous fun α : flatConnectionForms G P I₀ IG hβ ↦ α.val - Θ :=
-    SmoothForm.continuous_sub_weakWhitney.comp (continuous_subtypeVal.prodMk continuous_const)
-  exact Topology.IsInducing.subtypeVal.continuous_iff.2 <|
-    ((continuous_ofContMDiffSection_adTensorialOneFormsEquivSection B s).comp
-      (hsub.subtype_mk _)).congr fun α ↦
-        (coe_weaklyFlatConnectionsOfSmooth hβ hΘ A B C hs ht α).symm
+  -- The flat connection forms are the connection forms with curvature `0`.
+  have h := (continuous_sobolevCurvatureLevelOfSmooth hβ hΘ A B C hs ht (ζ := 0)
+    fun _ ↦ smul_zero _).comp (continuous_subtypeVal.subtype_mk
+      fun α : flatConnectionForms G P I₀ IG hβ ↦ (mem_curvatureLevel_iff _).2 <| by
+        simpa using (mem_flatConnectionForms_iff hβ).1 α.property)
+  exact Topology.IsInducing.subtypeVal.continuous_iff.2 <| (continuous_subtypeVal.comp h).congr
+    fun α ↦ by simp
 
 /-- **Continuity on smooth flat connections, tested on holonomy representations.** Let `F` be a
 function of weakly flat connections of class `H^s` whose value at smooth flat connections is a

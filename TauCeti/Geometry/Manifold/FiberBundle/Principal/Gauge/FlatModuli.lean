@@ -12,14 +12,16 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.E
 /-!
 # The moduli spaces of flat connections, based and unbased
 
-For the moduli spaces we assume both models are boundaryless and the group model is
-finite-dimensional. For freeness of the based gauge action on all connections, completeness of
-the group model suffices over a preconnected base.
+For the moduli spaces of flat connections we assume both models are boundaryless and the group
+model is finite-dimensional. For freeness of the based gauge action on all connections,
+completeness of the group model suffices over a preconnected base.
 
 Let `P → B` be a smooth principal `G`-bundle with gauge group `𝒢`
 (`TauCeti.PrincipalBundle.gaugeGroup`), acting on the flat connection forms on `P` by
 `u • A = (Φ_{u⁻¹})^* A` (`TauCeti.PrincipalBundle.flatConnectionForms`). This file defines the two
-moduli spaces of smooth flat connections on the fixed bundle `P`.
+moduli spaces of smooth flat connections on the fixed bundle `P`. It also defines the moduli space
+of connections with a prescribed gauge-invariant curvature, which needs neither of the assumptions
+above.
 
 * The **moduli space of flat connections** (`TauCeti.PrincipalBundle.flatModuli`) is the orbit
   space of the flat connection forms under `𝒢`. More generally, for a two-form `ζ` on the total
@@ -130,8 +132,10 @@ end IsConnectionForm
 
 variable (G P IB IG) in
 /-- The **moduli space of connections with curvature `ζ`** on `P`, for a two-form `ζ` fixed by the
-gauge group: the connection forms with curvature `ζ` modulo the gauge group. Over a surface `ζ` can
-be the harmonic representative of the central curvature class of `P`. -/
+gauge group: the connection forms `A` with `gaugeCurvature β A = ζ` modulo the gauge group, where
+the quadratic term of `gaugeCurvature β A` is formed with the bilinear map `β`. When `β` is the Lie
+bracket of `𝔤`, this is the curvature of `A`, and over a surface `ζ` can be the harmonic
+representative of the central curvature class of `P`. -/
 abbrev curvatureModuli (β : EG →L[ℝ] EG →L[ℝ] EG)
     {ζ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 2}
     (hζ : ∀ u : gaugeGroup G P IB IG, u • ζ = ζ) :=
