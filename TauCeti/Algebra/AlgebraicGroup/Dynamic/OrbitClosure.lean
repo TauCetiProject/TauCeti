@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Algebra.Tower
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Parabolic
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.Conjugation.Tuple
 public import TauCeti.RingTheory.PiTensorProduct.Map
 
 /-!
@@ -33,6 +34,8 @@ as above is closed, then the limit is conjugate to `x` by an element of this sub
   conjugates by `λ(u)`.
 * `TauCeti.Cocharacter.productMap_limit_eq`: a function which is constant on these conjugates does
   not separate `x` from the limit.
+* `TauCeti.Cocharacter.tupleEval_limit`: for a commutative `H`, a function that is invariant under
+  simultaneous conjugation has the same value at `x` and at the limit.
 * `TauCeti.Cocharacter.exists_limit_eq_conj`: if the orbit under a subgroup that contains each
   `λ(u)` is closed, then the limit lies in it.
 
@@ -69,6 +72,31 @@ private theorem eval_productMap_extend (f : ⨂[k] _ : ι, H) (u : kˣ) :
     simpa only [AlgHom.restrictScalars_self] using toConv_aeval_unit_comp_extend ⟨x i, hx i⟩ u
   rw [← Polynomial.coe_aeval_eq_eval, ← AlgHom.comp_apply, PiTensorProduct.comp_productMap]
   simp only [← h, ofConv_toConv]
+
+/-- A function on `G ^ ι` that is invariant under simultaneous conjugation has the same value at `x`
+and at the limit of `x` along `λ`. The base `k` is an arbitrary commutative ring, because the
+invariance holds at the generic point of `λ`. -/
+theorem tupleEval_limit {H : Type*} [CommRing H] [HopfAlgebra k H] [DecidableEq ι]
+    {l : H →ₐc[k] LaurentPolynomial k} {x : ι → WithConv (H →ₐ[k] k)}
+    (hx : ∀ i, x i ∈ parabolic k l) {f : ⨂[k] _ : ι, H}
+    (hf : f ∈ HopfAlgebra.tupleInvariants k H ι) :
+    HopfAlgebra.tupleEval (fun i ↦ limit k l ⟨x i, hx i⟩) f = HopfAlgebra.tupleEval x f := by
+  -- The value along the extension of the conjugates to the affine line is constant.
+  have h : HopfAlgebra.tupleEval (fun i ↦ extend k l ⟨x i, hx i⟩) f =
+      algebraMap k (Polynomial k) (HopfAlgebra.tupleEval x f) := by
+    have hinj : Function.Injective
+        (Polynomial.toLaurentAlg.restrictScalars k : Polynomial k →ₐ[k] LaurentPolynomial k) :=
+      Polynomial.toLaurent_injective
+    have he (i : ι) : AlgHom.mapValue (Polynomial.toLaurentAlg.restrictScalars k)
+        (extend k l ⟨x i, hx i⟩) =
+          genericPoint k l * constPoint k (x i) * (genericPoint k l)⁻¹ := by
+      rw [AlgHom.mapValue_apply, ← ofPolyPoint_apply, ofPolyPoint_extend, conjugate_apply]
+    apply hinj
+    simp only [HopfAlgebra.map_tupleEval, he, HopfAlgebra.tupleEval_conj hf, AlgHom.commutes]
+    simp only [constPoint_apply, ← AlgHom.mapValue_apply, ← HopfAlgebra.map_tupleEval,
+      IsScalarTower.toAlgHom_apply]
+  simp only [limit_apply, evalZeroPoint_def, ← HopfAlgebra.map_tupleEval, h, AlgHom.commutes,
+    Algebra.algebraMap_self, RingHom.id_apply]
 
 variable [IsDomain k] [Infinite kˣ]
 

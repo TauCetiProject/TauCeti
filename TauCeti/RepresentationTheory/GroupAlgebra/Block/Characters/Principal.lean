@@ -73,10 +73,9 @@ theorem IsBlockIdempotent.one_mem_blockCharacters_iff_centerMapRingHom_eq {K : T
       centerMapRingHom G (residue O) b = principalBlockIdempotent (ResidueField O) G := by
   have hinj := FaithfulSMul.algebraMap_injective O K
   have := hinj.isDomain
-  have hbk : IsBlockIdempotent (centerMapRingHom G (residue O) b) :=
-    (bijOn_centerMapRingHom_isBlockIdempotent _ residue_surjective ker_residue).mapsTo hb
-  rw [one_mem_blockCharacters_iff, map_eq_one_iff _ hinj, hbk.eq_principalBlockIdempotent_iff,
-    centerAugmentation_apply, coe_centerMapRingHom, augmentation_mapRingHom]
+  rw [one_mem_blockCharacters_iff, map_eq_one_iff _ hinj,
+    hb.centerMapRingHom_residue.eq_principalBlockIdempotent_iff, centerAugmentation_apply,
+    coe_centerMapRingHom, augmentation_mapRingHom]
   refine ⟨fun h ↦ by simp [h], fun h ↦ ?_⟩
   have h01 := centerAugmentation_eq_zero_or_one hb.isIdempotentElem
   rw [centerAugmentation_apply] at h01

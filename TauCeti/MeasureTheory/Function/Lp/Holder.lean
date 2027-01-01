@@ -9,6 +9,9 @@ public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 public import Mathlib.MeasureTheory.Function.Holder
 public import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 public import TauCeti.MeasureTheory.Function.Lp.Restriction
+import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
+import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 
 /-!
 # Convergence of Hölder bilinear products
@@ -18,7 +21,11 @@ products. On finite-measure subsets, this gives convergence in the `L¹` distanc
 almost-everywhere representatives. For functions, if `fᵢ → f` in `Lᵖ` and `gᵢ → g` in `L^q`, then
 `B (fᵢ x) (gᵢ x) → B (f x) (g x)` in `L^r` for `1/r = 1/p + 1/q`
 (`ContinuousLinearMap.tendsto_eLpNorm_bilin_sub`), for every exponent and with no measurability
-assumption on `fᵢ` and `gᵢ`.
+assumption on `fᵢ` and `gᵢ`. In particular, if `uᵢ → w` in `L^q` and `fᵢ → B(a, w)` in `L^r`, for a
+fixed `a ∈ Lᵖ`, then `fᵢ - B(a, uᵢ) → 0` in `L^r` (`ContinuousLinearMap.tendsto_eLpNorm_sub_bilin`).
+If instead the `hᵢ` are bounded in `L^∞` and tend to `0` only in `L¹`, then `B (hᵢ x) (g x) → 0` in
+`L^q` for every fixed `g ∈ L^q` with `q < ∞`
+(`ContinuousLinearMap.tendsto_eLpNorm_bilin_of_eLpNorm_top_le`).
 
 Hölder multiplication also preserves compactness. If `V : X → L^q` is a compact operator and
 `ι : X → L^s` is a bounded operator with the same values, then for `a ∈ L^p` with `p < ∞` and
@@ -103,6 +110,64 @@ theorem tendsto_eLpNorm_bilin_sub {α ι 𝕜 E F G : Type*} [MeasurableSpace α
     ((eLpNorm_add_le' r).trans (mul_le_mul_right (add_le_add
       (eLpNorm_le_eNorm_mul_eLpNorm_mul_eLpNorm B hfi hg₀.aestronglyMeasurable)
       (eLpNorm_le_eNorm_mul_eLpNorm_mul_eLpNorm B hf₀.aestronglyMeasurable hgi)) _))) _)
+
+/-- Let `B` be a continuous bilinear map, `1/r = 1/p + 1/q` and `a ∈ Lᵖ`. If `uᵢ → w` in `L^q` and
+`fᵢ → B (a x) (w x)` in `L^r`, then `fᵢ x - B (a x) (uᵢ x) → 0` in `L^r`. The limit `w` need not be
+in `L^q`. -/
+theorem tendsto_eLpNorm_sub_bilin {α ι 𝕜 E F G : Type*} [MeasurableSpace α] {μ : Measure α}
+    [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G] {p q r : ℝ≥0∞}
+    [ENNReal.HolderTriple p q r] (B : E →L[𝕜] F →L[𝕜] G) {l : Filter ι} {a : α → E}
+    (ha : MemLp a p μ) {u : ι → α → F} {w : α → F} {f : ι → α → G}
+    (hu : Tendsto (fun i ↦ eLpNorm (u i - w) q μ) l (𝓝 0))
+    (hf : Tendsto (fun i ↦ eLpNorm (f i - fun x ↦ B (a x) (w x)) r μ) l (𝓝 0)) :
+    Tendsto (fun i ↦ eLpNorm (fun x ↦ f i x - B (a x) (u i x)) r μ) l (𝓝 0) := by
+  have h := (-B).tendsto_eLpNorm_bilin_sub (p := p) (r := r) (f := fun _ : ι ↦ a)
+    (g := fun i ↦ u i - w) (g₀ := 0) ha .zero (by simp [tendsto_const_nhds])
+    (by simpa only [sub_zero] using hu)
+  refine (TauCeti.tendsto_eLpNorm_add_of_tendsto hf h).congr fun i ↦ ?_
+  congr 1
+  funext x
+  simp
+
+/-- **Multiplication by a bounded family that tends to `0` in `L¹`.** Let `B` be a continuous
+bilinear map and `g ∈ L^q` with `q < ∞`. If the functions `h i` are eventually bounded in `L^∞` and
+tend to `0` in `L¹`, then `x ↦ B (h i x) (g x)` tends to `0` in `L^q`. The filter is arbitrary. -/
+theorem tendsto_eLpNorm_bilin_of_eLpNorm_top_le {α ι 𝕜 E F G : Type*}
+    [MeasurableSpace α] {μ : Measure α} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
+    [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup G]
+    [NormedSpace 𝕜 G] (B : E →L[𝕜] F →L[𝕜] G) {q : ℝ≥0∞} (hq : q ≠ ∞) {l : Filter ι}
+    {h : ι → α → E} {C : ℝ≥0∞} (hC : C ≠ ∞) (hhC : ∀ᶠ i in l, eLpNorm (h i) ∞ μ ≤ C)
+    (hh : Tendsto (fun i ↦ eLpNorm (h i) 1 μ) l (𝓝 0)) {g : α → F} (hg : MemLp g q μ) :
+    Tendsto (fun i ↦ eLpNorm (fun x ↦ B (h i x) (g x)) q μ) l (𝓝 0) := by
+  -- The statement is about functions `h : α → E` tending to `0` along a countably generated filter,
+  -- so that it can be tested on sequences.
+  suffices H : Tendsto (fun h : α → E ↦ eLpNorm (fun x ↦ B (h x) (g x)) q μ)
+      (comap (fun h : α → E ↦ eLpNorm h 1 μ) (𝓝 0) ⊓ 𝓟 {h | eLpNorm h ∞ μ ≤ C}) (𝓝 0) from
+    H.comp (tendsto_inf.2 ⟨tendsto_comap_iff.2 hh, tendsto_principal.2 hhC⟩)
+  refine tendsto_of_subseq_tendsto fun u hu ↦ ?_
+  obtain ⟨hu1, huC⟩ := tendsto_inf.1 hu
+  replace hu1 : Tendsto (fun n ↦ eLpNorm (u n - 0) 1 μ) atTop (𝓝 0) := by
+    simpa only [sub_zero, Function.comp_def] using tendsto_comap_iff.1 hu1
+  obtain ⟨ns, hns, hae⟩ :=
+    (tendstoInMeasure_of_tendsto_eLpNorm one_ne_zero hu1).exists_seq_tendsto_ae
+  refine ⟨ns, ?_⟩
+  have hbd := hns.tendsto_atTop.eventually (tendsto_principal.1 huC)
+  have hlim := TauCeti.tendsto_eLpNorm_sub_of_ae_tendsto (g := 0) hq
+    (f := fun n x ↦ B (u (ns n) x) (g x)) (C := ‖B‖₊ * C.toNNReal)
+    (hbd.mono fun n hn ↦ B.aestronglyMeasurable_comp₂
+      (aestronglyMeasurable_of_eLpNorm_ne_top (ne_top_of_le_ne_top hC hn)) hg.aestronglyMeasurable)
+    hg (hbd.mono fun n hn ↦ ?_) (hae.mono fun x hx ↦ ?_)
+  · simpa only [sub_zero] using hlim
+  · have hm := aestronglyMeasurable_of_eLpNorm_ne_top (ne_top_of_le_ne_top hC hn)
+    rw [Set.mem_ofPred_eq, eLpNorm_exponent_top hm] at hn
+    filter_upwards [ae_le_eLpNormEssSup (f := u (ns n)) (μ := μ)] with x hx
+    rw [Pi.zero_apply, sub_zero, ENNReal.coe_mul, ENNReal.coe_toNNReal hC]
+    calc ‖B (u (ns n) x) (g x)‖ₑ ≤ ‖B (u (ns n) x)‖ₑ * ‖g x‖ₑ := (B _).le_opENorm _
+      _ ≤ ‖B‖ₑ * C * ‖g x‖ₑ := by
+        gcongr
+        exact (B.le_opENorm _).trans (by gcongr; exact hx.trans hn)
+  · simpa [Function.comp_def] using ((B.flip (g x)).continuous.tendsto _).comp hx
 
 /-- **Hölder multiplication preserves compactness.** Let `V : X → L^q` be a compact operator and
 `ι : X → L^s` a bounded operator with the same values. For `a ∈ L^p` with `p < ∞` and

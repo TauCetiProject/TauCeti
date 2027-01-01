@@ -95,9 +95,8 @@ example (h2 : MemLp id 2 ρ) (hm : ∫ x, x ∂ρ ≠ 0) :
     exact fun hωK ↦ (hR _ hωK).not_gt (by simpa [Y] using hω)
   -- By Donsker's theorem, so is `Y n - √n m`, for large `n`.
   have hconv := ((h2.tendstoInDistribution_stepPath_infinitePi
-    isBrownianReal_eval_wienerMeasure).cadlag_eval (J := {1}) fun t _ ↦ .of_forall fun ω ↦
-      (mem_range_ofContinuous.1 (mem_range_self _)).continuousAt).continuous_comp
-        (continuous_apply ⟨1, Finset.mem_singleton_self 1⟩)
+    isBrownianReal_eval_wienerMeasure).cadlag_eval_apply (t := 1) (.of_forall fun ω ↦
+      (mem_range_ofContinuous.1 (mem_range_self _)).continuousAt))
   obtain ⟨R', hR'⟩ := hconv.exists_measure_nnnorm_ge_le (ε := 3⁻¹) (by simp)
   have hgrow : Tendsto (fun n : ℕ ↦ √n * |m|) atTop atTop :=
     (Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop).atTop_mul_const (abs_pos.2 hm)

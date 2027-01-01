@@ -5,23 +5,31 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Analysis.Fourier.AddCircle
+import TauCeti.Analysis.Fourier.AddCircle.VectorValued
+import TauCeti.MeasureTheory.Integral.Circle.Haar
 
 /-!
 # Approximation by positive trigonometric polynomials
 
 A trigonometric polynomial on `AddCircle T` is written `x ↦ ∑ n ∈ s, a n * fourier n x` with
 complex coefficients `a`; its real part is a real trigonometric polynomial. This file records
-two approximation statements for such real parts.
+four approximation statements for such real parts.
 
 * `ContinuousMap.exists_abs_re_sum_fourier_sub_lt`: every real continuous function is a uniform
-  limit of real parts of trigonometric polynomials. This is the real form of the Stone–Weierstrass
-  density `AddCircle.span_fourier_closure_eq_top`.
+  limit of real parts of trigonometric polynomials. This is the real form of
+  `ContinuousMap.exists_finsupp_forall_norm_sub_sum_fourier_smul_lt`.
+* `ContinuousMap.exists_abs_re_polynomial_eval_sub_lt`: the same with real parts of polynomials
+  `Q z` in the circle variable `z = toCircle x`. Such a real part is the boundary value of a
+  harmonic function on the disc, and of the logarithm of the modulus of `exp Q`.
+* `ContinuousOn.exists_le_exp_re_polynomial_eval_le`: nonnegative continuous data on the unit
+  circle can be approximated uniformly from above by squared moduli of exponentials of polynomials.
 * `MeasureTheory.MemLp.exists_pos_re_sum_fourier_eLpNorm_sub_lt`: for `p < ∞`, every almost
   everywhere nonnegative function in `Lᵖ` of a finite measure is an `Lᵖ` limit of everywhere
   strictly positive real trigonometric polynomials.
 
-The second statement supplies the approximation needed to extend inequalities from strictly
+The last statement supplies the approximation needed to extend inequalities from strictly
 positive smooth data to nonnegative `Lᵖ` data, when the inequalities are stable under the relevant
 limits. One application is hypercontractivity obtained from a logarithmic Sobolev inequality.
 
@@ -34,7 +42,7 @@ limits. One application is hypercontractivity obtained from a logarithmic Sobole
 public section
 
 open MeasureTheory
-open scoped ENNReal
+open scoped ComplexConjugate ENNReal Polynomial
 
 variable {T : ℝ} [Fact (0 < T)]
 
@@ -45,21 +53,74 @@ trigonometric polynomials. -/
 theorem exists_abs_re_sum_fourier_sub_lt (g : C(AddCircle T, ℝ)) {ε : ℝ} (hε : 0 < ε) :
     ∃ (s : Finset ℤ) (a : ℤ → ℂ),
       ∀ x, |(∑ n ∈ s, a n * AddCircle.fourier n x).re - g x| < ε := by
-  let gℂ : C(AddCircle T, ℂ) := ⟨fun x ↦ (g x : ℂ), by fun_prop⟩
-  have hg : gℂ ∈ closure (Submodule.span ℂ (Set.range (AddCircle.fourier (T := T))) :
-      Set C(AddCircle T, ℂ)) := by
-    rw [← Submodule.topologicalClosure_coe, AddCircle.span_fourier_closure_eq_top]
-    exact Submodule.mem_top
-  obtain ⟨v, hv, hdist⟩ := Metric.mem_closure_iff.mp hg ε hε
-  obtain ⟨c, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp hv
-  refine ⟨c.support, c, fun x ↦ ?_⟩
-  have hx := (ContinuousMap.dist_apply_le_dist x).trans_lt hdist
-  rw [dist_comm, Complex.dist_eq] at hx
-  refine lt_of_le_of_lt ?_ hx
-  simpa [gℂ, Finsupp.sum, FunLike.coe_sum] using
-    Complex.abs_re_le_norm ((c.sum fun i a ↦ a • AddCircle.fourier i) x - (g x : ℂ))
+  obtain ⟨p, hp⟩ := exists_finsupp_forall_norm_sub_sum_fourier_smul_lt
+    (⟨fun x ↦ (g x : ℂ), by fun_prop⟩ : C(AddCircle T, ℂ)) hε
+  refine ⟨p.support, p, fun x ↦ ?_⟩
+  have h := (Complex.abs_re_le_norm _).trans_lt (hp x)
+  rw [abs_sub_comm]
+  simpa only [Finsupp.sum, ContinuousMap.coe_mk, Complex.sub_re, Complex.ofReal_re, smul_eq_mul,
+    mul_comm] using h
+
+/-- Every real continuous function on `AddCircle T` is uniformly approximated by real parts of
+polynomials in the variable `z = toCircle x` of the unit circle. -/
+theorem exists_abs_re_polynomial_eval_sub_lt (g : C(AddCircle T, ℝ)) {ε : ℝ} (hε : 0 < ε) :
+    ∃ Q : ℂ[X], ∀ x, |(Q.eval (AddCircle.toCircle x : ℂ)).re - g x| < ε := by
+  obtain ⟨s, a, h⟩ := g.exists_abs_re_sum_fourier_sub_lt hε
+  -- On the circle, `a z⁻ⁿ` and `conj a zⁿ` have the same real part.
+  refine ⟨∑ n ∈ s, .C (if 0 ≤ n then a n else conj (a n)) * .X ^ n.natAbs, fun x ↦ ?_⟩
+  convert h x using 3
+  simp only [Polynomial.eval_finsetSum, Complex.re_sum]
+  refine Finset.sum_congr rfl fun n _ ↦ ?_
+  rcases le_or_gt 0 n with hn | hn
+  · lift n to ℕ using hn
+    simp [AddCircle.fourier_apply, AddCircle.toCircle_nsmul]
+  · obtain ⟨m, rfl⟩ : ∃ m : ℕ, n = -m := ⟨n.natAbs, by omega⟩
+    rw [ite_eq_right (by omega), AddCircle.fourier_neg, ← Complex.conj_re (a _ * _)]
+    simp [AddCircle.fourier_apply, AddCircle.toCircle_nsmul]
 
 end ContinuousMap
+
+open Metric Real in
+/-- A nonnegative continuous function on the unit circle is dominated, up to an arbitrarily small
+error, by the squared modulus `|exp Q| ^ 2` of the exponential of a polynomial. -/
+theorem ContinuousOn.exists_le_exp_re_polynomial_eval_le {F : ℂ → ℝ}
+    (hF : ContinuousOn F (sphere 0 1))
+    (hF0 : ∀ z ∈ sphere (0 : ℂ) 1, 0 ≤ F z) {ε : ℝ} (hε : 0 < ε) :
+    ∃ Q : ℂ[X], ∀ z ∈ sphere (0 : ℂ) 1,
+      F z ≤ exp ((2 : ℕ) * (Q.eval z).re) ∧ exp ((2 : ℕ) * (Q.eval z).re) ≤ F z + ε := by
+  have : Fact (0 < 2 * π) := ⟨two_pi_pos⟩
+  have hmem (x : AddCircle (2 * π)) : (AddCircle.toCircle x : ℂ) ∈ sphere (0 : ℂ) 1 := by simp
+  obtain ⟨M, hM⟩ := (isCompact_sphere (0 : ℂ) 1).exists_bound_of_continuousOn hF
+  have hM0 : 0 < max M 1 := by positivity
+  -- The room for the approximation: `F e^η ≤ F + ε`.
+  set η := Real.log (1 + ε / max M 1)
+  have hη : 0 < η := log_pos (lt_add_of_pos_right 1 (by positivity))
+  have hexpη : Real.exp η = 1 + ε / max M 1 := exp_log (by positivity)
+  let g : C(AddCircle (2 * π), ℝ) :=
+    ⟨fun x ↦ (Real.log (F (AddCircle.toCircle x) + ε) - η / 2) / 2, by
+      have hc : Continuous fun x : AddCircle (2 * π) ↦ F (AddCircle.toCircle x) :=
+        hF.comp_continuous (by fun_prop) hmem
+      exact (((hc.add_const ε).log fun x ↦ by linarith [hF0 _ (hmem x)]).sub
+        continuous_const).div_const _⟩
+  obtain ⟨Q, hQ⟩ := g.exists_abs_re_polynomial_eval_sub_lt (ε := η / 4) (by positivity)
+  refine ⟨Q, fun z hz ↦ ?_⟩
+  have hzx := AddCircle.toCircle_arg_of_mem_sphere hz
+  have hpos : 0 < F z + ε := by linarith [hF0 z hz]
+  have hQz := abs_lt.1 (hQ (Complex.arg z : AddCircle (2 * π)))
+  simp only [hzx, g, ContinuousMap.coe_mk] at hQz
+  push_cast
+  constructor
+  · rw [← mul_le_mul_iff_of_pos_right (exp_pos η), ← exp_add]
+    calc F z * Real.exp η ≤ F z + ε := by
+          have : F z ≤ max M 1 :=
+            (Real.le_norm_self _).trans ((hM z hz).trans (le_max_left _ _))
+          rw [hexpη, mul_add, mul_one, mul_div_left_comm]
+          gcongr
+          exact mul_le_of_le_one_right hε.le ((div_le_one hM0).2 this)
+      _ = Real.exp (Real.log (F z + ε)) := (exp_log hpos).symm
+      _ ≤ _ := by gcongr; linarith
+  · rw [← le_log_iff_exp_le hpos]
+    linarith
 
 namespace MeasureTheory.MemLp
 

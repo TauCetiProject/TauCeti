@@ -16,7 +16,8 @@ For a homomorphism `f : G ⟶ H` from a group object to a monoid object, with ke
 `i : K ⟶ G`, the square with upper map `(k, g) ↦ i(k) * g` and left map `(k, g) ↦ g`
 is cartesian. Thus the kernel pair of `f` is `K × G`, even when `f` is not an epimorphism.
 This is the geometric identity used to transfer properties of a kernel to a faithfully flat
-homomorphism of group schemes.
+homomorphism of group schemes. More generally, the fibre of `f` over the image of a point `T ⟶ G` is
+`K × T` (`TauCeti.isPullback_mul_comp_of_isPullback_one`).
 
 The kernel is specified by its pullback square over the identity, so the result also applies
 to an unbundled group object and a chosen model of its kernel. Neither commutativity nor a
@@ -31,7 +32,15 @@ translation action to a left action. When they do, `i` is a monomorphism
 unit (`TauCeti.isPullback_one_of_isKernelPair_rightTranslationAlong`), and `q` identifies two points
 exactly when they differ by a point of `K`
 (`TauCeti.comp_eq_iff_exists_mul_comp_of_isKernelPair_rightTranslationAlong`). These facts need
-only a monoid object `G`.
+only a monoid object `G`. Conversely, the kernel pair of a monoid homomorphism from a group object
+is right translation along the fibre over the unit
+(`TauCeti.isKernelPair_rightTranslationAlong_of_isPullback_one`).
+
+A monoidal functor between cartesian monoidal categories that preserves the kernel pair of `q`
+carries such a kernel pair to the corresponding one for `F.map q` and `F.map i`
+(`CategoryTheory.Functor.map_isKernelPair_rightTranslationAlong`). Applied to the pullback functor
+of over categories, this says that having right translation along `i` as kernel pair is stable
+under base change; that the base change of a quotient map is again one must be checked separately.
 -/
 
 public section
@@ -45,20 +54,42 @@ universe u v
 variable {C : Type u} [Category.{v} C] [CartesianMonoidalCategory C]
   {K G H : C} [GrpObj G] [MonObj H]
 
+/-- The fibre of a monoid homomorphism `f : G ⟶ H` from a group object over the image `x ≫ f` of a
+point `x : T ⟶ G` is trivial: it is the product of the kernel with `T`, through
+`(k, t) ↦ k * x(t)`. -/
+theorem isPullback_mul_comp_of_isPullback_one (f : G ⟶ H) [IsMonHom f] (i : K ⟶ G)
+    (h : IsPullback i (toUnit K) f η[H]) {T : C} (x : T ⟶ G) :
+    IsPullback ((fst K T ≫ i) * (snd K T ≫ x)) (snd K T) f (x ≫ f) := by
+  refine IsPullback.of_isLimit' ⟨by simp [MonObj.mul_comp, h.w, ← Hom.one_def]⟩ ?_
+  let k (s : PullbackCone f (x ≫ f)) : s.pt ⟶ K :=
+    h.lift (s.fst * (s.snd ≫ x)⁻¹) (toUnit s.pt) (by
+      rw [MonObj.mul_comp, s.condition, ← Category.assoc, ← MonObj.mul_comp]
+      simp [Hom.one_def])
+  have hk (s : PullbackCone f (x ≫ f)) : k s ≫ i = s.fst * (s.snd ≫ x)⁻¹ := h.lift_fst ..
+  refine PullbackCone.IsLimit.mk _ (fun s ↦ lift (k s) s.snd) (by simp [MonObj.comp_mul, hk])
+    (by simp) fun s m hm₁ hm₂ ↦ hom_ext _ _ (h.hom_ext ?_ (by simp)) (by simpa using hm₂)
+  simpa [hk, eq_mul_inv_iff_mul_eq, ← hm₂, MonObj.comp_mul] using hm₁
+
 /-- The kernel pair of a monoid homomorphism from a group object is the product of its kernel
 with its source, with the two projections given by multiplication and the second projection. -/
 theorem isPullback_mul_of_isPullback_one (f : G ⟶ H) [IsMonHom f] (i : K ⟶ G)
     (h : IsPullback i (toUnit K) f η[H]) :
     IsPullback ((fst K G ≫ i) * snd K G) (snd K G) f f := by
-  refine IsPullback.of_isLimit' ⟨by simp [MonObj.mul_comp, h.w, ← Hom.one_def]⟩ ?_
-  let k (s : PullbackCone f f) : s.pt ⟶ K :=
-    h.lift (s.fst * s.snd⁻¹) (toUnit s.pt) (by
-      rw [MonObj.mul_comp, s.condition, ← MonObj.mul_comp]
-      simp [Hom.one_def])
-  have hk (s : PullbackCone f f) : k s ≫ i = s.fst * s.snd⁻¹ := h.lift_fst ..
-  refine PullbackCone.IsLimit.mk _ (fun s ↦ lift (k s) s.snd) (by simp [MonObj.comp_mul, hk])
-    (by simp) fun s m hm₁ hm₂ ↦ hom_ext _ _ (h.hom_ext ?_ (by simp)) (by simpa using hm₂)
-  simpa [hk, eq_mul_inv_iff_mul_eq, ← hm₂, MonObj.comp_mul] using hm₁
+  simpa using isPullback_mul_comp_of_isPullback_one f i h (𝟙 G)
+
+/-- **The kernel pair of a homomorphism is translation along its kernel.** If `i : K ⟶ G` is the
+fibre over the unit of a monoid homomorphism `f : G ⟶ H` from a group object, then the first
+projection and right translation along `i`, `(g, k) ↦ g * i(k)`, form the kernel pair of `f`. -/
+theorem isKernelPair_rightTranslationAlong_of_isPullback_one (f : G ⟶ H) [IsMonHom f] (i : K ⟶ G)
+    (h : IsPullback i (toUnit K) f η[H]) : IsKernelPair f (fst G K) (rightTranslationAlong i) := by
+  have hi : i ≫ f = 1 := by rw [h.w, Hom.one_def]
+  refine IsPullback.mk' ?_ (fun T a b h₁ h₂ ↦ ?_) fun T a b hab ↦ ?_
+  · simp [rightTranslationAlong_def, MonObj.mul_comp, hi]
+  · refine hom_ext _ _ h₁ (h.hom_ext ?_ (toUnit_unique _ _))
+    simpa [rightTranslationAlong_def, MonObj.comp_mul, h₁] using h₂
+  · have hk : (a⁻¹ * b) ≫ f = toUnit T ≫ η[H] := by
+      rw [MonObj.mul_comp, ← hab, ← MonObj.mul_comp, inv_mul_cancel, MonObj.one_comp, Hom.one_def]
+    exact ⟨lift a (h.lift _ _ hk), by simp, by simp [rightTranslationAlong_def, MonObj.comp_mul]⟩
 
 /-- A morphism `i : K ⟶ M` into a monoid object is a monomorphism if the first projection and
 translation along `i` form the kernel pair of some morphism `q : M ⟶ X`. -/
@@ -114,3 +145,22 @@ theorem isPullback_mul_inv_iff_isKernelPair_rightTranslationAlong {X : C} (i : K
       (by simp) (by simp)
 
 end TauCeti
+
+namespace CategoryTheory.Functor
+
+open TauCeti
+
+open scoped Obj in
+/-- A monoidal functor between cartesian monoidal categories that preserves the kernel pair of
+`q : M ⟶ X` carries a kernel pair given by the first projection and right translation along
+`i : K ⟶ M` to the kernel pair of `F.map q` given by the first projection and right translation
+along `F.map i`, where `F.obj M` carries the image monoid structure. -/
+theorem map_isKernelPair_rightTranslationAlong {C D : Type*} [Category C]
+    [CartesianMonoidalCategory C] [Category D] [CartesianMonoidalCategory D] (F : C ⥤ D)
+    [F.Monoidal] {K M X : C} [MonObj M] {i : K ⟶ M} {q : M ⟶ X} [PreservesLimit (cospan q q) F]
+    (h : IsKernelPair q (fst M K) (rightTranslationAlong i)) :
+    IsKernelPair (F.map q) (fst (F.obj M) (F.obj K)) (rightTranslationAlong (F.map i)) :=
+  (F.map_isPullback h).of_iso (asIso (prodComparison F M K)) (.refl _) (.refl _) (.refl _)
+    (by simp) (by simp [map_rightTranslationAlong]) (by simp) (by simp)
+
+end CategoryTheory.Functor

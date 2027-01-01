@@ -8,14 +8,15 @@ module
 public import TauCeti.Algebra.Lie.HighestWeight.CentralCharacter.Basic
 public import TauCeti.Algebra.Module.Filtration.Factors
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Extension
-import Mathlib.LinearAlgebra.Basis.Exact
 import TauCeti.Algebra.Algebra.Hom.Ker
 import TauCeti.Algebra.Lie.HighestWeight.Verma.Induced
 import TauCeti.Algebra.Lie.UniversalEnveloping.InfinitesimalCharacter.Decomposition
 import TauCeti.Algebra.Module.Filtration.PrimaryComponent
 import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.RightFree
+import TauCeti.LinearAlgebra.Basis.QuotientSpan
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 import TauCeti.LinearAlgebra.RootSystem.Dominance
+import TauCeti.LinearAlgebra.Submodule.Quotient
 import TauCeti.LinearAlgebra.TensorProduct.Balanced.Exact
 
 /-!
@@ -54,6 +55,8 @@ of `M` with `chi_lam = χ`: the intersection of the flag of `M` with `M_χ`
   `U(𝔟)`-module with a finite basis of weight vectors.
 * `TauCeti.exists_hasVermaFlag_balancedExtension`: for a finite-dimensional `U(𝔟)`-module which is
   the sum of its weight spaces, the Verma module `M(χ)` occurs `dim E_χ` times.
+* `TauCeti.HasVermaFlag.iSup_generalizedCharacter_eq_top`: a module with a Verma flag is the sum of
+  the generalized eigenspaces of the centre.
 * `TauCeti.HasVermaFlag.hasFiltrationFactors_generalizedCharacter`: the generalized eigenspace `M_χ`
   has a filtration whose factors are the factors `M(lam)` of the flag of `M` with `chi_lam = χ`, and
   `TauCeti.HasVermaFlag.hasFiltrationFactors_generalizedCharacter_subtype`, the same for a flag
@@ -187,15 +190,19 @@ theorem _root_.Module.Basis.hasVermaFlag_balancedExtension [Fintype ι] (e : Bas
       funext fun a ↦ LieCharacter.toSpanSingleton_apply _ _ a
     have hφ' : Function.Injective φ := hφ ▸ smul_left_injective K (e.ne_zero i)
     have hexact := LinearMap.exact_map_mkQ_range φ
+    have hspan : Submodule.span K (e '' {i}) = (LinearMap.range φ).restrictScalars K := by
+      ext x
+      rw [Set.image_singleton, Submodule.mem_span_singleton, Submodule.restrictScalars_mem,
+        LinearMap.mem_range, hφ]
+      simp only [LinearMap.toSpanSingleton_apply]
     -- The other basis vectors give a basis of weight vectors of the quotient.
     let e' : Basis {j // j ≠ i} K (E ⧸ LinearMap.range φ) :=
-      .ofSplitExact (f := LinearMap.toSpanSingleton K E (e i))
-        (g := (LinearMap.range φ).mkQ.restrictScalars K) (s := e.coord i) (a := Subtype.val)
-        (b := fun _ : Unit ↦ i) (LinearMap.ext_ring (by simp)) (hφ ▸ hexact)
-        (LinearMap.range φ).mkQ_surjective e Subtype.val_injective (fun j ↦ by simp [j.property])
-        (.of_subsingleton () (by simp)) (codisjoint_iff.mpr (by ext j; simpa using eq_or_ne j i))
-    have he' (j : {j // j ≠ i}) : e' j = (LinearMap.range φ).mkQ (e j) :=
-      Basis.ofSplitExact_apply ..
+      ((e.quotientSpanImage {i}).map (Submodule.quotEquivOfEqRestrictScalars _ _ hspan)).reindex
+        (Equiv.subtypeEquivRight fun _ ↦ Set.mem_compl_singleton_iff)
+    have he' (j : {j // j ≠ i}) : e' j = (LinearMap.range φ).mkQ (e j) := by
+      rw [Basis.reindex_apply, Basis.map_apply, Basis.quotientSpanImage_apply,
+        Submodule.quotEquivOfEqRestrictScalars_mk, Equiv.subtypeEquivRight_symm_apply_coe,
+        Submodule.mkQ_apply]
     have hflag := ih e' (μ := fun j ↦ μ j) (fun j x hx ↦ by
       rw [he', ← map_smul, he j x hx]
       exact map_smul ((LinearMap.range φ).mkQ.restrictScalars K) _ _)
@@ -251,6 +258,23 @@ open TauCeti.UniversalEnvelopingAlgebra
 variable {b} {M : Type*} [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M]
   [Module (_root_.UniversalEnvelopingAlgebra K L) M]
   [IsScalarTower K (_root_.UniversalEnvelopingAlgebra K L) M]
+
+/-- **A module with a Verma flag is the sum of the generalized eigenspaces of the centre.** It is
+killed by the product of the kernels of the central characters `chi_lam` of the factors `M(lam)` of
+its flag. -/
+theorem HasVermaFlag.iSup_generalizedCharacter_eq_top {s : Multiset (Dual K H)}
+    (h : HasVermaFlag b M s)
+    (hcompat : ∀ (x : L) (m : M), _root_.UniversalEnvelopingAlgebra.ι K x • m = ⁅x, m⁆) :
+    ⨆ χ, generalizedCharacter K L M χ = ⊤ := by
+  refine iSup_generalizedCharacter_eq_top_of_forall_mem_prod (s.map (vermaCentralCharacter b))
+    fun z hz ↦ LinearMap.ext fun m ↦ ?_
+  rw [Multiset.map_map] at hz
+  rw [centralAction_apply, representation_apply_eq_smul hcompat, LinearMap.zero_apply,
+    ← Subalgebra.smul_def]
+  -- The centre acts on `M(lam)` through `chi_lam`.
+  exact h.smul_eq_zero_of_mem_prod (fun lam _ ↦
+    (VermaModule.hasInfinitesimalCharacter b lam).ker_le_annihilator (cyclicModule_ι_smul _)) hz
+    Submodule.mem_top
 
 /-- **The generalized eigenspaces of the centre inherit Verma flags.** Let `M` be a `U(L)`-module
 whose action extends the Lie action of `L` on `M`, with a Verma flag with factors `M(lam)`,

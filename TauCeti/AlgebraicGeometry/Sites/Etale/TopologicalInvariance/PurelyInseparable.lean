@@ -8,6 +8,8 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import Mathlib.FieldTheory.PurelyInseparable.Basic
 public import Mathlib.FieldTheory.SeparableClosure
+public import Mathlib.RingTheory.RingHom.PurelyInseparable
+public import TauCeti.AlgebraicGeometry.Fibers
 public import TauCeti.AlgebraicGeometry.Fibers.FieldTower
 public import TauCeti.AlgebraicGeometry.Sites.Etale.BaseChange
 import TauCeti.AlgebraicGeometry.Frobenius.Basic
@@ -27,7 +29,9 @@ closure `k^alg`. The small étale sites of `X_{k^sep}` and `X_{k^alg}` are equiv
 (`isEquivalence_smallEtaleBaseChange_fiberTowerMap_separableClosure_algebraicClosure`, in the
 namespace `TauCeti.AlgebraicGeometry`), as a case of the same statement for the projection
 `X_K ⟶ X_L` of a tower `k → L → K` with `K / L` purely inseparable
-(`TauCeti.AlgebraicGeometry.isEquivalence_smallEtaleBaseChange_fiberTowerMap`). By
+(`TauCeti.AlgebraicGeometry.isEquivalence_smallEtaleBaseChange_fiberTowerMap`). For the comparison
+map `X_{Ω'} ⟶ X_Ω` of a purely inseparable extension `Ω → Ω'` of fields over a commutative ring, it
+is `TauCeti.isEquivalence_smallEtaleBaseChange_genericFiberMap`. By
 `AlgebraicGeometry.Scheme.Hom.isDenseSubsite_smallEtaleBaseChange`, these equivalences respect the
 étale topologies.
 
@@ -104,3 +108,20 @@ theorem isEquivalence_smallEtaleBaseChange_fiberTowerMap_separableClosure_algebr
   inferInstance
 
 end TauCeti.AlgebraicGeometry
+
+namespace TauCeti
+
+open _root_.AlgebraicGeometry
+
+/-- For a scheme `X` over a commutative ring `R` and a purely inseparable extension `φ : Ω → Ω'` of
+fields over `R`, base change along the comparison map `X_{Ω'} ⟶ X_Ω` is an equivalence from étale
+`X_Ω`-schemes to étale `X_{Ω'}`-schemes. -/
+theorem isEquivalence_smallEtaleBaseChange_genericFiberMap (R : Type u) [CommRing R]
+    {Ω Ω' : Type u} [Field Ω] [Field Ω'] [Algebra R Ω] [Algebra R Ω'] {φ : Ω →ₐ[R] Ω'}
+    {X : Scheme.{u}} (toBase : X ⟶ Spec (.of R)) (hφ : φ.toRingHom.IsPurelyInseparable) :
+    (genericFiberMap R φ toBase).smallEtaleBaseChange.IsEquivalence := by
+  algebraize [φ.toRingHom]
+  exact Scheme.Hom.isEquivalence_smallEtaleBaseChange_of_isPurelyInseparable _ Ω Ω'
+    (isPullback_genericFiberMap R φ toBase)
+
+end TauCeti

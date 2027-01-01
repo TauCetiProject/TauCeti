@@ -294,7 +294,7 @@ theorem memWeightedLp_norm_rpow_compl_closedBall_iff [Nontrivial E] {p : ℝ≥0
     MemWeightedLp (fun x : E => ‖x‖ ^ (-t)) p δ (μ.restrict (closedBall 0 R)ᶜ) ↔ -t < δ := by
   have hp' : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
   rw [memWeightedLp_iff_memLp, memLp_congr_ae (weight_smul_norm_rpow_ae_eq μ hR.le p t δ),
-    memLp_norm_rpow_compl_closedBall_iff hR hp0 hp, weight_exponent_mul hp'.ne', sub_lt_iff_lt_add,
+    memLp_norm_rpow_compl_closedBall_iff hR hp, weight_exponent_mul hp'.ne', sub_lt_iff_lt_add,
     neg_add_cancel, neg_lt_zero, mul_pos_iff_of_pos_right hp']
   constructor <;> intro h <;> linarith
 

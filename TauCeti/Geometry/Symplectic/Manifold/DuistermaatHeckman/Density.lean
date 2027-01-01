@@ -55,7 +55,7 @@ in angle coordinates of period `2π`, and the reduced volume is the contribution
 the slice image is all of the reduced space, up to a null set, the density is `(2π)ⁿ` times the
 full reduced volume. Gluing the formula for invariant parts of saturations over countably many
 sections gives the global statement over free regular values, in
-`TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Chamber`.
+`TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Chamber.Basic`.
 
 ## Main results
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.Colimit
+import Mathlib.Algebra.Algebra.Shrink
 import TauCeti.GroupTheory.FreeGroup.Basic
 
 /-!
@@ -52,6 +53,8 @@ evaluation at `ρ` depends only on the conjugacy class of `ρ`.
 
 * `TauCeti.InvariantWordAlgebra.cocycleComparison_ι_apply`: the value on a generator class.
 * `TauCeti.InvariantWordAlgebra.cocycleComparison_map`: naturality in the group `Γ`.
+* `TauCeti.InvariantWordAlgebra.toCocycleInvariants_val_comapOfEq_lift`: the evaluation of a
+  generator class is the value of an invariant function on the crossed cocycles of a free group.
 * `TauCeti.InvariantWordAlgebra.evalCocycle_smul`: gauge invariance of the evaluation.
 * `TauCeti.InvariantWordAlgebra.evalCocycle_map`: naturality in the coefficient algebra.
 * `TauCeti.InvariantWordAlgebra.evalCocycle_comp_map`: naturality in the group `Γ`.
@@ -60,6 +63,8 @@ evaluation at `ρ` depends only on the conjugacy class of `ρ`.
 * `TauCeti.InvariantWordAlgebra.evalCocycle_eq_comp_of_smul_map_eq` and
   `TauCeti.InvariantWordAlgebra.evalOfMonoidHom_eq_comp_of_conj_eq`: the evaluation is constant
   along a curve.
+* `TauCeti.InvariantWordAlgebra.algebraMap_bijective_of_subsingleton`: for trivial `N`, and `k`
+  small in the universe of the coefficient algebras, the invariant word algebra is the base ring.
 
 ## References
 
@@ -251,6 +256,20 @@ theorem evalCocycle_ιCocycle (c : CrossedCocycle ((φ R).comp q)) (μ : FreeGro
   -- actions agree by `MonoidHom.comp_assoc`, which is `rfl`.
   exact cocycleInvariantsMap_apply_eq N φ hφ μ rfl F c _ (CrossedCocycle.comap_apply c μ)
 
+/-- Let `γ` be a tuple in `Γ`, and let `θ` be the homomorphism from the free group to `Q` with the
+values `q (γ i)`. The value of the restriction of `f` at the pullback of `c` to the free group is
+the evaluation of the class of `f` at `γ`. Here `θ` is a variable, so that the pullbacks along
+several tuples with the same image in `Q` are crossed cocycles for the same action. -/
+theorem toCocycleInvariants_val_comapOfEq_lift (c : CrossedCocycle ((φ R).comp q))
+    {γ : Fin n → Γ} {θ : FreeGroup (Fin n) →* Q} (hθ : q.comp (FreeGroup.lift γ) = θ)
+    (f : invariants N φ hφ n) :
+    (toCocycleInvariants N φ hφ θ f).val R
+        (c.comapOfEq (FreeGroup.lift γ) (by rw [MonoidHom.comp_assoc, hθ])) =
+      evalCocycle c (ι N φ hφ q γ f) := by
+  subst hθ
+  rw [CrossedCocycle.comapOfEq_rfl, ← evalCocycle_ιCocycle, ιCocycle_toCocycleInvariants,
+    FreeGroup.lift_comp_of]
+
 /-- Gauge equivalent crossed cocycles give the same evaluation. -/
 @[simp]
 theorem evalCocycle_smul (g : N.obj R) (c : CrossedCocycle ((φ R).comp q)) :
@@ -270,13 +289,12 @@ theorem evalCocycle_map (f : R ⟶ S) (c : CrossedCocycle ((φ R).comp q)) :
 
 /-- The evaluation is natural in the group: for a homomorphism `g : Γ →* Γ'` over `Q`, the
 evaluation at `c` after the map of invariant word algebras is the evaluation at the restriction of
-`c` along `g`. The change of coefficients along the identity only replaces the action through
-`q'.comp g` by the equal action through `q`. -/
+`c` along `g`, as a crossed cocycle for the action through `q`. -/
 @[simp]
 theorem evalCocycle_comp_map {Γ' : Type*} [Group Γ'] {q' : Γ' →* Q} (g : Γ →* Γ')
     (hg : q'.comp g = q) (c : CrossedCocycle ((φ R).comp q')) :
     (evalCocycle c).comp (map N φ hφ g hg) =
-      evalCocycle ((c.comap g).map (MonoidHom.id _) fun γ n ↦ by simp [← hg]) :=
+      evalCocycle (c.comapOfEq g (by rw [MonoidHom.comp_assoc, hg])) :=
   AlgHom.ext fun x ↦ by
     rw [AlgHom.comp_apply, evalCocycle_apply, evalCocycle_apply, cocycleComparison_map,
       cocycleInvariantsMap_apply]
@@ -286,7 +304,7 @@ theorem evalCocycle_comp_map {Γ' : Type*} [Group Γ'] {q' : Γ' →* Q} (g : Γ
 theorem evalCocycle_comp_map_apply {Γ' : Type*} [Group Γ'] {q' : Γ' →* Q} (g : Γ →* Γ')
     (hg : q'.comp g = q) (c : CrossedCocycle ((φ R).comp q')) (x : InvariantWordAlgebra N φ hφ q) :
     evalCocycle c (map N φ hφ g hg x) =
-      evalCocycle ((c.comap g).map (MonoidHom.id _) fun γ n ↦ by simp [← hg]) x :=
+      evalCocycle (c.comapOfEq g (by rw [MonoidHom.comp_assoc, hg])) x :=
   AlgHom.congr_fun (evalCocycle_comp_map g hg c) x
 
 /-- **The evaluation is constant along a curve.** Let `f : R ⟶ S` be a homomorphism of algebras and
@@ -303,6 +321,19 @@ theorem evalCocycle_eq_comp_of_smul_map_eq {T : CommAlgCat.{a} k} {f : R ⟶ S} 
   have h' := congrArg (fun d ↦ evalCocycle (hφ := hφ) d x) h
   simp only [evalCocycle_smul, evalCocycle_map, CommAlgCat.hom_comp, AlgHom.comp_apply] at h'
   exact h'.symm
+
+/-- If `N` is trivial and `k` is small in the universe of the coefficient algebras, the invariant
+word algebra is the base ring. -/
+theorem algebraMap_bijective_of_subsingleton [∀ R, Subsingleton (N.obj R)] [Small.{a} k] :
+    Function.Bijective (algebraMap k (InvariantWordAlgebra N φ hφ q)) := by
+  let K : CommAlgCat.{a} k := .of k (Shrink.{a} k)
+  let ψ := (Shrink.algEquiv k k).toAlgHom.comp
+    (evalCocycle (hφ := hφ) (q := q) (R := K) (1 : CrossedCocycle ((φ K).comp q)))
+  refine ⟨Function.LeftInverse.injective (g := ψ) ψ.commutes, fun x ↦ ?_⟩
+  induction x using induction_on with
+  | ι γ f =>
+    obtain ⟨g, rfl⟩ := componentFunctions_surjective_of_subsingleton f
+    exact ⟨_, (ι_componentFunctions N φ hφ γ g).symm⟩
 
 end Eval
 
@@ -358,9 +389,9 @@ theorem evalOfMonoidHom_comp_map {Γ' : Type*} [Group Γ'] {q' : Γ' →* Q} (g 
     (evalOfMonoidHom ρ).comp (map N (fun _ ↦ 1) hφ g hg) = evalOfMonoidHom (ρ.comp g) := by
   rw [evalOfMonoidHom, evalOfMonoidHom, evalCocycle_comp_map]
   refine congrArg _ (CrossedCocycle.ext fun γ ↦ ?_)
-  rw [CrossedCocycle.map_apply, MonoidHom.id_apply]
-  exact ((CrossedCocycle.comap_apply _ g γ).trans (CrossedCocycle.ofMonoidHom_apply ρ _ _)).trans
-    (CrossedCocycle.ofMonoidHom_apply (ρ.comp g) _ γ).symm
+  exact (CrossedCocycle.comapOfEq_apply _ g _ γ).trans <|
+    (CrossedCocycle.ofMonoidHom_apply ρ _ _).trans
+      (CrossedCocycle.ofMonoidHom_apply (ρ.comp g) _ γ).symm
 
 /-- The naturality of the evaluation at a homomorphism in the group, on elements. -/
 @[simp]

@@ -53,6 +53,10 @@ with integral coefficients, follows from metric completeness.
   pseudo-uniformiser.
 * `TauCeti.NormedRing.PseudoUniformizer.toUnitClosedBall`: `ϖ` as an element of the closed unit
   ball `R°`.
+* `TauCeti.NormedRing.PseudoUniformizer.ofNormMul`: a unit scaling the norm by a constant in
+  `(0, 1)`, as a multiplicative pseudo-uniformiser.
+* `TauCeti.NormedRing.PseudoUniformizer.reductionAlgHom`: the algebra homomorphism `S → R° / ϖ R°`
+  induced by a multiplicative map `S → R°` which is additive and linear modulo `ϖ R°`.
 
 ## Main results
 
@@ -74,8 +78,14 @@ with integral coefficients, follows from metric completeness.
   `TauCeti.NormedRing.IsTate.isTateRing`: comparison with the topological notions.
 * `TauCeti.NormedRing.PseudoUniformizer.ofAlgebraMap`: small nonzero scalars of a normed field
   are multiplicative pseudo-uniformisers of norm-one algebras.
+* `TauCeti.NormedRing.PseudoUniformizer.unitClosedBallQuotientMap`: a contractive algebra
+  homomorphism induces a map of the closed unit balls modulo a small scalar.
+* `TauCeti.NormedRing.PseudoUniformizer.mem_span_toUnitClosedBall_iff`: `ϖ R°` is the closed ball
+  of radius `‖ϖ‖`.
 * `TauCeti.NormedRing.PseudoUniformizer.mem_span_toUnitClosedBall_pow_iff`: `(ϖ R°) ^ n` is the
   closed ball of radius `‖ϖ‖ ^ n` in `R°`.
+* `TauCeti.NormedRing.PseudoUniformizer.quotientMk_eq_quotientMk_iff`: two elements of `R°`
+  agree modulo `ϖ R°` exactly when their distance is at most `‖ϖ‖`.
 * `TauCeti.NormedRing.PseudoUniformizer.isAdic_span_toUnitClosedBall` and
   `TauCeti.NormedRing.PseudoUniformizer.isAdicComplete_span_toUnitClosedBall`: `R°` is `ϖ`-adic,
   and `ϖ`-adically complete when `R` is complete.
@@ -316,6 +326,28 @@ theorem pow_unit (n : ℕ) (hn : n ≠ 0) : (ϖ.pow n hn).unit = ϖ.unit ^ n := 
 theorem isPseudoUniformizer : Huber.IsPseudoUniformizer (ϖ.unit : R) :=
   Huber.IsPseudoUniformizer.of_norm_lt_one ϖ.unit.isUnit ϖ.norm_lt_one
 
+/-- A unit by which left multiplication scales the norm by a constant `c` with `0 < c < 1` is a
+multiplicative pseudo-uniformiser of a seminormed ring with `‖1‖ = 1`. -/
+def ofNormMul {R : Type*} [SeminormedRing R] [NormOneClass R] {u : Rˣ} {c : ℝ} (hc : c ∈ Ioo 0 1)
+    (hu : ∀ x : R, ‖(u : R) * x‖ = c * ‖x‖) : PseudoUniformizer R :=
+  have h : ‖(u : R)‖ = c := by simpa using hu 1
+  { unit := u
+    norm_mul x := by rw [hu, h]
+    norm_pos := h ▸ hc.1
+    norm_lt_one := h ▸ hc.2 }
+
+/-- The unit of `ofNormMul hc hu` is `u`. -/
+@[simp]
+theorem unit_ofNormMul {R : Type*} [SeminormedRing R] [NormOneClass R] {u : Rˣ} {c : ℝ}
+    (hc : c ∈ Ioo 0 1) (hu : ∀ x : R, ‖(u : R) * x‖ = c * ‖x‖) : (ofNormMul hc hu).unit = u :=
+  (rfl)
+
+/-- The norm of `ofNormMul hc hu` is the scaling constant `c`. -/
+theorem norm_unit_ofNormMul {R : Type*} [SeminormedRing R] [NormOneClass R] {u : Rˣ} {c : ℝ}
+    (hc : c ∈ Ioo 0 1) (hu : ∀ x : R, ‖(u : R) * x‖ = c * ‖x‖) :
+    ‖((ofNormMul hc hu).unit : R)‖ = c := by
+  simpa using hu 1
+
 /-- **Small nonzero scalars are multiplicative pseudo-uniformisers** of a seminormed algebra with
 `‖1‖ = 1` over a normed field: the image of `c` with `c ≠ 0` and `‖c‖ < 1`. -/
 noncomputable def ofAlgebraMap {K A : Type*} [NormedField K] [SeminormedRing A]
@@ -384,11 +416,70 @@ theorem mem_span_toUnitClosedBall_pow_iff (n : ℕ) {x : Subring.unitClosedBall 
       exact inv_mul_le_one_of_le₀ hx (by positivity)
     · rw [smul_eq_mul, ← Units.val_pow_eq_pow_val, Units.mul_inv_cancel_left]
 
+/-- An element of the closed unit ball `R°` lies in `ϖ R°` exactly when its norm is at most
+`‖ϖ‖`. -/
+theorem mem_span_toUnitClosedBall_iff {x : Subring.unitClosedBall R} :
+    x ∈ Ideal.span {ϖ.toUnitClosedBall} ↔ ‖(x : R)‖ ≤ ‖(ϖ.unit : R)‖ := by
+  simpa using ϖ.mem_span_toUnitClosedBall_pow_iff 1 (x := x)
+
 /-- **The closed unit ball is `ϖ`-adic**: its norm topology is the `ϖ R°`-adic topology. -/
 theorem isAdic_span_toUnitClosedBall : IsAdic (Ideal.span {ϖ.toUnitClosedBall}) :=
   (Subring.unitClosedBall R).isAdic_span_singleton_of_isOpen_of_isBounded
     (Subring.isOpen_unitClosedBall R)
     (Subring.coe_unitClosedBall R ▸ Huber.isBounded_closedBall_zero 1) ϖ.isPseudoUniformizer _
+
+/-- An element of the closed unit ball `R°` vanishes modulo `ϖ R°` exactly when its norm is at most
+`‖ϖ‖`. -/
+theorem quotientMk_eq_zero_iff {x : Subring.unitClosedBall R} :
+    Ideal.Quotient.mk (Ideal.span {ϖ.toUnitClosedBall}) x = 0 ↔ ‖(x : R)‖ ≤ ‖(ϖ.unit : R)‖ := by
+  rw [Ideal.Quotient.eq_zero_iff_mem, ϖ.mem_span_toUnitClosedBall_iff]
+
+/-- Two elements of the closed unit ball `R°` agree modulo `ϖ R°` exactly when their distance is at
+most `‖ϖ‖`. -/
+theorem quotientMk_eq_quotientMk_iff {x y : Subring.unitClosedBall R} :
+    Ideal.Quotient.mk (Ideal.span {ϖ.toUnitClosedBall}) x =
+      Ideal.Quotient.mk (Ideal.span {ϖ.toUnitClosedBall}) y ↔
+        ‖(x : R) - y‖ ≤ ‖(ϖ.unit : R)‖ := by
+  rw [← sub_eq_zero, ← map_sub, ϖ.quotientMk_eq_zero_iff, AddSubgroupClass.coe_sub]
+
+section ReductionAlgHom
+
+variable {O S : Type*} [CommSemiring O] [Algebra O R] [Algebra O (Subring.unitClosedBall R)]
+  [IsScalarTower O (Subring.unitClosedBall R) R] [Semiring S] [Algebra O S] {τ : S →* R}
+  (hτ : ∀ a, ‖τ a‖ ≤ 1) (hadd : ∀ a b, ‖τ (a + b) - (τ a + τ b)‖ ≤ ‖(ϖ.unit : R)‖)
+  (halg : ∀ a, ‖τ (algebraMap O S a) - algebraMap O R a‖ ≤ ‖(ϖ.unit : R)‖)
+
+/-- **Reduction of a multiplicative lift.** Let `τ` be a multiplicative map from an `O`-algebra `S`
+to the closed unit ball `R°` which is compatible with addition and with the scalars up to errors of
+norm at most `‖ϖ‖`, for example a Teichmüller lift. Then `τ` modulo `ϖ R°` is a homomorphism of
+`O`-algebras. -/
+def reductionAlgHom : S →ₐ[O] Subring.unitClosedBall R ⧸ Ideal.span {ϖ.toUnitClosedBall} where
+  __ := RingHom.mk' ((Ideal.Quotient.mk _).toMonoidHom.comp
+      (τ.codRestrict (Subring.unitClosedBall R) fun a ↦ Subring.mem_unitClosedBall.2 (hτ a)))
+    fun a b ↦ by
+      simp only [MonoidHom.comp_apply, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+        ← map_add, ϖ.quotientMk_eq_quotientMk_iff]
+      simpa only [Subring.coe_add, MonoidHom.codRestrict_apply] using hadd a b
+  commutes' a := by
+    -- `RingHom.mk'` has no coercion lemma, so its value is unfolded by definition.
+    change Ideal.Quotient.mk (Ideal.span {ϖ.toUnitClosedBall})
+      ⟨τ (algebraMap O S a), Subring.mem_unitClosedBall.2 (hτ _)⟩ = _
+    rw [← Ideal.Quotient.mk_algebraMap, ϖ.quotientMk_eq_quotientMk_iff]
+    simpa only [IsScalarTower.algebraMap_apply O (Subring.unitClosedBall R) R,
+      Algebra.algebraMap_ofSubsemiring_apply] using halg a
+
+/-- The homomorphism `reductionAlgHom` sends `a` to the class of `τ a`. -/
+@[simp]
+theorem reductionAlgHom_apply (a : S) :
+    ϖ.reductionAlgHom hτ hadd halg a =
+      Ideal.Quotient.mk _ ⟨τ a, Subring.mem_unitClosedBall.2 (hτ a)⟩ := by
+  -- `RingHom.mk'` has no coercion lemma, so its value is unfolded by definition.
+  have h : ϖ.reductionAlgHom hτ hadd halg a = (Ideal.Quotient.mk _).toMonoidHom.comp
+    (τ.codRestrict (Subring.unitClosedBall R) fun a ↦ Subring.mem_unitClosedBall.2 (hτ a)) a := rfl
+  rw [h, MonoidHom.comp_apply, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
+  congr 1
+
+end ReductionAlgHom
 
 /-- **The closed unit ball of a complete ring is `ϖ`-adically complete.** -/
 theorem isAdicComplete_span_toUnitClosedBall {R : Type*} [NormedCommRing R] [IsUltrametricDist R]
@@ -400,6 +491,31 @@ theorem isAdicComplete_span_toUnitClosedBall {R : Type*} [NormedCommRing R] [IsU
   exact ϖ.isAdic_span_toUnitClosedBall.isAdicComplete_iff.2 ⟨inferInstance, inferInstance⟩
 
 end UnitClosedBall
+
+section UnitClosedBallQuotientMap
+
+variable {K R S : Type*} [NormedField K] [SeminormedCommRing R] [NormedAlgebra K R]
+  [IsUltrametricDist R] [NormOneClass R] [SeminormedCommRing S] [NormedAlgebra K S]
+  [IsUltrametricDist S] [NormOneClass S] {c : K} (hc : c ≠ 0) (hc1 : ‖c‖ < 1)
+
+/-- The map of the closed unit balls modulo `c` induced by a contractive algebra homomorphism. -/
+noncomputable def unitClosedBallQuotientMap (f : R →ₐ[K] S) (hf : ∀ a, ‖f a‖ ≤ ‖a‖) :
+    Subring.unitClosedBall R ⧸ Ideal.span {(ofAlgebraMap (A := R) hc hc1).toUnitClosedBall} →+*
+      Subring.unitClosedBall S ⧸ Ideal.span {(ofAlgebraMap (A := S) hc hc1).toUnitClosedBall} :=
+  Ideal.quotientMap _ ((f : R →+* S).unitClosedBallMap hf) fun a ha ↦ by
+    rw [mem_span_toUnitClosedBall_iff, coe_unit_ofAlgebraMap, norm_algebraMap'] at ha
+    rw [Ideal.mem_comap, mem_span_toUnitClosedBall_iff, coe_unit_ofAlgebraMap, norm_algebraMap']
+    exact (congrArg norm (RingHom.coe_unitClosedBallMap _ _ a)).le.trans ((hf a).trans ha)
+
+/-- The induced map sends the class of `a` to the class of its image. -/
+@[simp]
+theorem unitClosedBallQuotientMap_mk (f : R →ₐ[K] S) (hf : ∀ a, ‖f a‖ ≤ ‖a‖)
+    (a : Subring.unitClosedBall R) :
+    unitClosedBallQuotientMap hc hc1 f hf (Ideal.Quotient.mk _ a) =
+      Ideal.Quotient.mk _ ((f : R →+* S).unitClosedBallMap hf a) := by
+  simp only [unitClosedBallQuotientMap, Ideal.quotientMap_mk]
+
+end UnitClosedBallQuotientMap
 
 end PseudoUniformizer
 

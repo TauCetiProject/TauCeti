@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Algebra.BigOperators.Field
+import TauCeti.Analysis.Complex.Sqrt
 
 /-!
 # Values and powers of the complex exponential at rational multiples of `π i`
@@ -28,6 +29,15 @@ Weber's equation and its oscillatory form.
   `exp (±π i / 4) ^ 2 = ±i`;
 * `Complex.exp_pi_mul_I_div_four_pow_four`, `Complex.exp_neg_pi_mul_I_div_four_pow_four`:
   `exp (±π i / 4) ^ 4 = -1`;
+* `Complex.exp_neg_pi_mul_I_div_four_mul_exp_pi_mul_I_div_four`:
+  `exp (-π i / 4) exp (π i / 4) = 1`;
+* `Complex.exp_pi_mul_I_div_four_eq_I_mul_exp_neg_pi_mul_I_div_four`:
+  `exp (π i / 4) = i exp (-π i / 4)`;
+* `Complex.conj_exp_neg_pi_mul_I_div_four`: `conj (exp (-π i / 4)) = exp (π i / 4)`;
+* `TauCeti.sign_mul_I_sq`, `TauCeti.abs_sign_mul_pi_div_two`: for a sign `s = ±1`,
+  `(s i) ^ 2 = -1` and `|s π / 2| = π / 2`;
+* `TauCeti.exp_sign_mul_pi_div_two_mul_I`, `TauCeti.exp_sign_mul_pi_div_four_mul_I`: for a sign
+  `s = ±1`, `exp (s (π / 2) i) = s i` and `exp (s (π / 4) i) = (1 + s i) / √2`;
 * `Complex.exp_two_pi_mul_I_div_three`, `Complex.exp_neg_two_pi_mul_I_div_three`:
   `exp (±2 π i / 3) = -1/2 ± (√3/2) i`;
 * `Complex.exp_pi_mul_I_div_three`, `Complex.exp_neg_pi_mul_I_div_three`:
@@ -119,6 +129,21 @@ theorem exp_pi_mul_I_div_four_pow_four : cexp (π * I / 4) ^ 4 = -1 := by
 /-- `(e^{−πi/4})⁴ = −1`. -/
 theorem exp_neg_pi_mul_I_div_four_pow_four : cexp (-(π * I / 4)) ^ 4 = -1 := by
   rw [exp_neg, inv_pow, exp_pi_mul_I_div_four_pow_four, inv_neg_one]
+
+/-- `e^{−πi/4} e^{πi/4} = 1`. -/
+theorem exp_neg_pi_mul_I_div_four_mul_exp_pi_mul_I_div_four :
+    cexp (-(π * I / 4)) * cexp (π * I / 4) = 1 := by
+  rw [← exp_add, neg_add_cancel, exp_zero]
+
+/-- `e^{πi/4} = i e^{−πi/4}`. -/
+theorem exp_pi_mul_I_div_four_eq_I_mul_exp_neg_pi_mul_I_div_four :
+    cexp (π * I / 4) = I * cexp (-(π * I / 4)) := by
+  linear_combination cexp (-(π * I / 4)) * exp_pi_mul_I_div_four_sq -
+    cexp (π * I / 4) * exp_neg_pi_mul_I_div_four_mul_exp_pi_mul_I_div_four
+
+/-- `e^{−πi/4}` and `e^{πi/4}` are complex conjugates. -/
+theorem conj_exp_neg_pi_mul_I_div_four : conj (cexp (-(π * I / 4))) = cexp (π * I / 4) := by
+  simp [← exp_conj, neg_div, map_ofNat]
 
 /-- `ω = e^{2πi/3} = −1/2 + (√3/2) i`. -/
 theorem exp_two_pi_mul_I_div_three : cexp (2 * π * I / 3) = -1 / 2 + √3 / 2 * I := by
@@ -281,3 +306,39 @@ theorem prod_exp_two_pi_mul_I_mul_natCast_div (d : ℕ) :
   linear_combination h2
 
 end Complex
+
+namespace TauCeti
+
+open Complex
+
+/-- For a sign `s = ±1`, `(s i)² = −1`. -/
+theorem sign_mul_I_sq {s : ℂ} (hs : s = 1 ∨ s = -1) : (s * I) ^ 2 = -1 := by
+  rcases hs with rfl | rfl <;> simp
+
+/-- For a sign `s = ±1`, `|s π/2| = π/2`. -/
+theorem abs_sign_mul_pi_div_two {s : ℝ} (hs : s = 1 ∨ s = -1) : |s * π / 2| = π / 2 := by
+  rcases hs with rfl | rfl <;> norm_num [abs_div, abs_of_pos Real.pi_pos]
+
+/-- For a sign `s = ±1`, `e^{s(π/2)i} = s i`. -/
+theorem exp_sign_mul_pi_div_two_mul_I {s : ℝ} (hs : s = 1 ∨ s = -1) :
+    cexp (s * (π / 2) * I) = s * I := by
+  rcases hs with rfl | rfl
+  · simp [exp_pi_div_two_mul_I]
+  · simp [exp_neg, exp_pi_div_two_mul_I]
+
+/-- For a sign `s = ±1`, `e^{s(π/4)i} = (1 + s i)/√2`. -/
+theorem exp_sign_mul_pi_div_four_mul_I {s : ℝ} (hs : s = 1 ∨ s = -1) :
+    cexp (s * (π / 4) * I) = (1 + s * I) / √2 := by
+  have h2 : (√2 : ℂ) ≠ 0 := ofReal_sqrt_ne_zero two_pos
+  rw [eq_div_iff h2]
+  rcases hs with rfl | rfl
+  · have h := exp_pi_mul_I_div_four
+    rw [mul_div_right_comm] at h
+    simp only [ofReal_one, one_mul, h]
+    linear_combination (1 + I) / 2 * sq_ofReal_sqrt_two
+  · have h := exp_neg_pi_mul_I_div_four
+    rw [mul_div_right_comm] at h
+    simp only [ofReal_neg, ofReal_one, neg_mul, one_mul, h]
+    linear_combination (1 - I) / 2 * sq_ofReal_sqrt_two
+
+end TauCeti

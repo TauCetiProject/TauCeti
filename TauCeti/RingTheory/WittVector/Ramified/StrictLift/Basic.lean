@@ -9,16 +9,20 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.RingTheory.WittVector.Ramified.AdicLift
 
 import Mathlib.FieldTheory.Finite.Basic
+import TauCeti.LinearAlgebra.Submodule.Quotient
 import TauCeti.RingTheory.AdicCompletion.AlgHom
 import TauCeti.RingTheory.AdicCompletion.Basic
-import TauCeti.RingTheory.AdicCompletion.Pi
+import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.AdicCompletion.Pow
 import TauCeti.RingTheory.AdicCompletion.RingHom
 import TauCeti.RingTheory.Etale.Lifting
-import TauCeti.RingTheory.Ideal.Quotient.KerEquiv
+import TauCeti.RingTheory.Ideal.Extended
+import TauCeti.RingTheory.Ideal.Quotient.Ker.Equiv
 import TauCeti.RingTheory.Ideal.Quotient.Nilpotent
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Finite
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.Perfect.Basic
+import TauCeti.RingTheory.WittVector.Ramified.Complete
 
 /-!
 # Strict lifts of perfect algebras
@@ -32,9 +36,9 @@ which `π` is a nonzerodivisor, together with a surjective `O`-algebra map `ρ :
 The ring `W_π(A)` of ramified Witt vectors is a strict lift of `A` through the zeroth Witt
 coordinate (`TauCeti.RamifiedWittVector.isStrictLift_ghostComponent_zero`). Indeed
 `π (x_0, x_1, …) = (0, x_0 ^ q, x_1 ^ q, …)`, so a Witt vector is divisible by `π ^ n` exactly when
-its first `n` coordinates vanish (`TauCeti.RamifiedWittVector.algebraMap_pow_dvd_iff`). The proof
-that `W_π(A)` is `π`-adically complete adapts the `p`-typical one of J. Jiang,
-`WittVector.isAdicCompleteIdealSpanP` in `Mathlib.RingTheory.WittVector.Complete`.
+its first `n` coordinates vanish (`TauCeti.RamifiedWittVector.algebraMap_pow_dvd_iff`). The ring
+`W_π(A)` is `π`-adically complete by
+`TauCeti.RamifiedWittVector.isAdicComplete_span_algebraMap_self`.
 
 Strict lifts are unique: if `ρ : S → A` is one, there is exactly one `O`-algebra isomorphism
 `W_π(A) ≃ S` from the ramified Witt vectors which carries the zeroth Witt coordinate to `ρ`
@@ -60,6 +64,10 @@ any surjection `R → B` for whose kernel `R` is complete
 ## Main results
 
 * `TauCeti.RamifiedWittVector.isStrictLift_ghostComponent_zero`: `W_π(A)` is a strict lift of `A`.
+* `TauCeti.RamifiedWittVector.isStrictLift_ghostComponent_zero_of_isIntegral`: in particular, this
+  holds for every field `A` that is integral over `O`.
+* `TauCeti.IsStrictLift.moduleFinite`: over a precomplete `O`, a strict lift of a finite `O`-algebra
+  is finite.
 * `TauCeti.IsStrictLift.isUnit_apply_iff`: units are detected by the reduction.
 * `TauCeti.IsStrictLift.eq_wittEquiv`: uniqueness of the isomorphism with the Witt vectors.
 * `TauCeti.IsStrictLift.pow_dvd_wittEquiv_sub_sum`: the isomorphism in Teichmüller expansions.
@@ -78,15 +86,13 @@ any surjection `R → B` for whose kernel `R` is complete
   Astérisque 406 (2018), §1.2.1.
 * J.-P. Serre, *Local Fields*, Graduate Texts in Mathematics 67, Springer (1979), Chapter II, §5,
   for strict `p`-rings.
-* J. Jiang, `Mathlib.RingTheory.WittVector.Complete`, for the `p`-adic completeness of
-  `p`-typical Witt vectors.
 -/
 
 public section
 
 namespace TauCeti
 
-open IsLocalRing RamifiedWittVector
+open _root_.IsLocalRing RamifiedWittVector
 
 /-- An `O`-algebra map `ρ : S → A` exhibits `S` as a *strict lift* of the perfect algebra `A` along
 `π`: the ring `S` is `π`-adically complete, `π` is a nonzerodivisor of `S`, the map `ρ` is
@@ -118,17 +124,7 @@ local notation "W" => RamifiedWittVector π
 `𝔽_q`-algebra `A`. By `IsStrictLift.wittEquiv` it is the only one. -/
 theorem isStrictLift_ghostComponent_zero [PerfectRing A (Nat.card (ResidueField O))]
     (hπ : algebraMap O A π = 0) : IsStrictLift π (ghostComponent 0 : W A →ₐ[O] A) where
-  isAdicComplete := {
-    haus' x hx := by
-      ext n
-      exact (sModEq_span_singleton_pow_iff .. |>.trans (algebraMap_pow_dvd_sub_iff hπ)).1
-        (hx (n + 1)) n n.lt_succ_self
-    prec' f hf := by
-      have h {x y : W A} {n : ℕ} : x ≡ y [SMOD (Ideal.span {algebraMap O (W A) π} ^ n • ⊤ :
-          Submodule (W A) (W A))] ↔ ∀ i < n, x.coeff i = y.coeff i :=
-        (sModEq_span_singleton_pow_iff ..).trans (algebraMap_pow_dvd_sub_iff hπ)
-      refine ⟨mk fun i ↦ (f (i + 1)).coeff i, fun n ↦ h.2 fun i hi ↦ ?_⟩
-      exact (h.1 (hf hi) i i.lt_succ_self).symm }
+  isAdicComplete := isAdicComplete_span_algebraMap_self hπ
   mem_nonZeroDivisors := by
     have : IsReduced A := isReduced_of_perfectRing_of_ne_one (n := q) Finite.one_lt_card.ne'
     exact mem_nonZeroDivisors_iff_left.2 fun x ↦ algebraMap_mul_eq_zero_iff.1
@@ -137,6 +133,25 @@ theorem isStrictLift_ghostComponent_zero [PerfectRing A (Nat.card (ResidueField 
     ext x
     simpa [Ideal.mem_span_singleton] using (algebraMap_pow_dvd_iff hπ (x := x) (n := 1)).symm
   perfectRing := ‹_›
+
+variable (K : Type*) [Field K] [Algebra O K] [Algebra.IsIntegral O K]
+
+/-- The ramified Witt vectors `W_π(K)` of a field `K` that is integral over `O`, for instance a
+finite field or an algebraic closure of the residue field of `O`, are a strict lift of `K`: the
+element `π` vanishes in `K` and `K` is perfect automatically. -/
+theorem isStrictLift_ghostComponent_zero_of_isIntegral :
+    IsStrictLift π (ghostComponent 0 : W K →ₐ[O] K) := by
+  let := (ResidueField.lift (algebraMap O K)).toAlgebra
+  have : IsScalarTower O (ResidueField O) K :=
+    .of_algebraMap_eq fun x ↦ (ResidueField.lift_residue_apply (algebraMap O K) x).symm
+  have : Algebra.IsIntegral (ResidueField O) K := .tower_top O
+  have : PerfectRing K (Nat.card (ResidueField O)) := by
+    have := Fintype.ofFinite (ResidueField O)
+    rw [Nat.card_eq_fintype_card]
+    exact ⟨(FiniteField.frobeniusAlgEquivOfAlgebraic (ResidueField O) K).bijective⟩
+  refine isStrictLift_ghostComponent_zero ?_
+  rw [← ResidueField.lift_residue_apply, (residue_eq_zero_iff π).2
+    ((Fact.out : maximalIdeal O = _).ge (Ideal.mem_span_singleton_self π)), map_zero]
 
 end RamifiedWittVector
 
@@ -209,6 +224,17 @@ theorem residueEquiv_mk (hρ : IsStrictLift π ρ) (s : S) :
 theorem residueEquiv_symm_apply (hρ : IsStrictLift π ρ) (s : S) :
     hρ.residueEquiv.symm (ρ s) = Ideal.Quotient.mk _ s :=
   TauCeti.Ideal.quotientAlgEquivOfKerEq_symm_apply ..
+
+/-- Over a precomplete `O`, a strict lift of a finite `O`-algebra is finite. -/
+theorem moduleFinite [IsPrecomplete (Ideal.span {π}) O] [Module.Finite O A]
+    (hρ : IsStrictLift π ρ) : Module.Finite O S := by
+  have : IsHausdorff (Ideal.span {π}) S :=
+    ((IsAdicComplete.span_algebraMap_iff π).1 hρ.isAdicComplete).toIsHausdorff
+  have : Module.Finite O (S ⧸ (Ideal.span {π} • ⊤ : Submodule O S)) :=
+    .equiv ((Submodule.quotEquivOfEqRestrictScalars _ (Ideal.span {algebraMap O S π}) (by
+      rw [Ideal.smul_top_eq_restrictScalars_map, Ideal.map_span, Set.image_singleton])).trans
+        hρ.residueEquiv.toLinearEquiv).symm
+  exact .of_finite_quotient_smul_top (Ideal.span {π}) S
 
 section Lift
 

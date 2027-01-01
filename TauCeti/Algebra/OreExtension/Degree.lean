@@ -254,6 +254,25 @@ theorem eq_sum_fin_monomial {B : OreExtension σ δ} {n : ℕ} (hB : ∀ i, n �
   · rfl
   · exact hB j (by simpa using hj)
 
+/-- The variable of an Ore extension by an injective endomorphism can be cancelled on either side if
+addition of coefficients is cancellative, for instance over a ring. -/
+theorem isRegular_X [IsCancelAdd R] (hσ : Function.Injective σ) :
+    IsRegular (X : OreExtension σ δ) := by
+  refine ⟨fun p q h ↦ OreExtension.ext fun n ↦ ?_, isRightRegular_X⟩
+  -- Descend through the coefficients, starting above both degrees.
+  suffices H : ∀ m n, max p.natDegree q.natDegree < n + m → coeff p n = coeff q n from
+    H (max p.natDegree q.natDegree + 1) n (by lia)
+  intro m
+  induction m with
+  | zero =>
+    intro n hn
+    rw [coeff_eq_zero_of_natDegree_lt (by lia), coeff_eq_zero_of_natDegree_lt (by lia)]
+  | succ m ih =>
+    intro n hn
+    have h1 : coeff (X * p) (n + 1) = coeff (X * q) (n + 1) := congr(coeff $h (n + 1))
+    rw [coeff_X_mul_succ, coeff_X_mul_succ, ih (n + 1) (by lia)] at h1
+    exact hσ (add_right_cancel h1)
+
 section NoZeroDivisors
 
 variable [NoZeroDivisors R]

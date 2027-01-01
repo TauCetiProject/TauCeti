@@ -15,7 +15,13 @@ import Mathlib.RingTheory.Etale.Kaehler
 # Cotangent maps along formally étale morphisms
 
 Pullback along a formally étale morphism over an affine base preserves the sheaf of relative
-differentials.
+differentials. This is stated for the cotangent map
+(`TauCeti.AlgebraicGeometry.isIso_cotangentMap_of_formallyEtale`) and for the morphism
+`relativeDifferentialsPullbackHom` of the commutative square over the identity of the base
+(`TauCeti.AlgebraicGeometry.isIso_relativeDifferentialsPullbackHom_of_formallyEtale`).
+For a formally étale morphism over an affine base, the resulting comparison of the pulled-back
+relative differentials is
+`TauCeti.AlgebraicGeometry.relativeDifferentialsPullbackIsoOfFormallyEtale`.
 -/
 
 public section
@@ -50,5 +56,49 @@ instance isIso_cotangentMap_of_formallyEtale (R : Type u) [CommRing R] {X Y : Sc
   apply (Function.Bijective.of_comp_iff _ e.bijective).mp
   rw [hcomp]
   exact (relativeDifferentialsSectionsEquiv R X U).bijective.comp hbij
+
+/-- Differentials pull back to differentials along a formally étale morphism over `Spec R`. -/
+instance isIso_relativeDifferentialsPullbackHom_of_formallyEtale (R : Type u) [CommRing R]
+    {X Y : Scheme.{u}} [X.Over (Spec (.of R))] [Y.Over (Spec (.of R))] (f : X ⟶ Y)
+    [f.IsOver (Spec (.of R))] [FormallyEtale f] :
+    IsIso (relativeDifferentialsPullbackHom (f.commSq_specMap_algebraMap_self R)) := by
+  rw [← cotangentMap_eq_relativeDifferentialsPullbackHom]
+  infer_instance
+
+/-- The relative-differentials map of the square of a formally étale morphism over its base is an
+isomorphism. -/
+instance isIso_commSq_relativeDifferentialsPullbackHom_of_formallyEtale
+    (R : Type u) [CommRing R] {X Y : Scheme.{u}}
+    [X.Over (Spec (.of R))] [Y.Over (Spec (.of R))]
+    (f : X ⟶ Y) [f.IsOver (Spec (.of R))]
+    [TauCeti.AlgebraicGeometry.FormallyEtale f] :
+    IsIso (f.commSq_specMap_algebraMap_self R).relativeDifferentialsPullbackHom := by
+  rw [(Iso.eq_comp_inv _).mpr
+    (CommSq.relativeDifferentialsPullbackHom_comp_relativeDifferentialsOverSpecIso_hom
+      (f.commSq_specMap_algebraMap_self R))]
+  infer_instance
+
+/-- For a formally étale morphism `f : X ⟶ Y` over `Spec R`, pulling back the relative
+differentials of `Y` over `Spec R` gives the relative differentials of `X` over `Spec R`. -/
+noncomputable def relativeDifferentialsPullbackIsoOfFormallyEtale
+    (R : Type u) [CommRing R] {X Y : Scheme.{u}}
+    [X.Over (Spec (.of R))] [Y.Over (Spec (.of R))]
+    (f : X ⟶ Y) [f.IsOver (Spec (.of R))]
+    [TauCeti.AlgebraicGeometry.FormallyEtale f] :
+    (Scheme.Modules.pullback f).obj (Y ↘ Spec (.of R)).relativeDifferentials ≅
+      (X ↘ Spec (.of R)).relativeDifferentials :=
+  asIso ((f.commSq_specMap_algebraMap_self R).relativeDifferentialsPullbackHom)
+
+/-- On underlying modules, `relativeDifferentialsPullbackIsoOfFormallyEtale` is the canonical
+morphism of the square over the identity of `Spec R`. -/
+@[simp]
+theorem relativeDifferentialsPullbackIsoOfFormallyEtale_hom
+    (R : Type u) [CommRing R] {X Y : Scheme.{u}}
+    [X.Over (Spec (.of R))] [Y.Over (Spec (.of R))]
+    (f : X ⟶ Y) [f.IsOver (Spec (.of R))]
+    [TauCeti.AlgebraicGeometry.FormallyEtale f] :
+    (relativeDifferentialsPullbackIsoOfFormallyEtale R f).hom =
+      (f.commSq_specMap_algebraMap_self R).relativeDifferentialsPullbackHom :=
+  (rfl)
 
 end TauCeti.AlgebraicGeometry

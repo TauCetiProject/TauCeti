@@ -57,6 +57,8 @@ Perutz's global symplectic forms on `Sym^g(Σ)` are required to agree near the t
 * `TauCeti.SmoothTwoForm.mpullback_ofFnNodup_symPowerForm`,
   `TauCeti.SmoothTwoForm.eq_symPowerForm_iff`: `σ.symPowerForm n` is the unique form pulling back
   to the product form.
+* `TauCeti.SmoothTwoForm.eval₂_symPowerForm_mfderiv_ofFnNodup`: its values, as sums over the points
+  of the tuple.
 * `TauCeti.SmoothTwoForm.IsSymplectic.symPowerForm`: it is symplectic when `σ` is.
 * `TauCeti.SmoothTwoForm.IsSymplectic.isLagrangianMap_symPowerForm_ofFnNodup_map`: the torus of a
   family of disjoint immersed circles is Lagrangian for it.
@@ -143,6 +145,21 @@ theorem mpullback_ofFnNodup_symPowerForm (σ : SmoothTwoForm 𝓘(ℝ, ℂ) α) 
     SmoothForm.mpullback ofFnNodup contMDiff_ofFnNodup (σ.symPowerForm n) =
       SmoothForm.mpullback Subtype.val contMDiff_subtypeVal (pi fun _ : Fin n ↦ σ) :=
   (exists_mpullback_ofFnNodup_eq σ n).choose_spec
+
+/-- `σ.symPowerForm n` pairs the images under the quotient map of two tangent vectors `v`, `w` of
+`αⁿ`, at a tuple of distinct points, to the sum `∑ₖ σ(vₖ, wₖ)` of the pairings of their
+components. -/
+theorem eval₂_symPowerForm_mfderiv_ofFnNodup (σ : SmoothTwoForm 𝓘(ℝ, ℂ) α)
+    (p : injectiveTupleOpens α n) (v w : Fin n → ℂ) :
+    (σ.symPowerForm n).eval₂ (ofFnNodup p)
+      (mfderiv (ModelWithCorners.pi fun _ : Fin n => 𝓘(ℝ, ℂ)) 𝓘(ℝ, Fin n → ℂ) ofFnNodup p v)
+      (mfderiv (ModelWithCorners.pi fun _ : Fin n => 𝓘(ℝ, ℂ)) 𝓘(ℝ, Fin n → ℂ) ofFnNodup p w) =
+        ∑ k, σ.eval₂ ((p : Fin n → α) k) (v k) (w k) := by
+  have e := SmoothForm.eval₂_mpullback ofFnNodup contMDiff_ofFnNodup (σ.symPowerForm n) p v w
+  rw [mpullback_ofFnNodup_symPowerForm] at e
+  -- On the open set of injective tuples, the restricted product form is the product form.
+  exact e.symm.trans <| (eval₂_mpullback_subtype_val p v w).trans
+    (eval₂_pi (fun _ : Fin n ↦ σ) (p : Fin n → α) v w)
 
 /-- **Uniqueness of the induced form.** A two-form on the reduced symmetric power is
 `σ.symPowerForm n` exactly when it pulls back along the quotient map to the restriction of the

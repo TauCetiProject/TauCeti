@@ -50,12 +50,13 @@ a model of `Theory.doag` exactly when it is nontrivial and `IsRootableBy Γ ℕ`
 For instance `Multiplicative ℚ` is a model of `Theory.doag` and not of `Theory.zGroup`, and
 `Multiplicative ℤ` is a model of `Theory.zGroup` and not of `Theory.doag`.
 
-Classically, `Theory.doag` is complete and eliminates quantifiers (Marker, *Model Theory: An
-Introduction*, §3.1), and the models of `Theory.zGroup` are exactly the ordered abelian groups
-elementarily equivalent to `ℤ` (Robinson and Zakon, *Elementary properties of ordered abelian
-groups*, Trans. Amer. Math. Soc. 96 (1960), Definition 3.3 and Theorem 4.7); neither result is
-proved in this file. The axiomatization follows Mathlib's `FirstOrder.Language.Theory.field` and
-Tau Ceti's `FirstOrder.Language.Theory.group`.
+`Theory.doag` is complete and eliminates quantifiers (Marker, *Model Theory: An Introduction*,
+§3.1); this is proved in `TauCeti.ModelTheory.Algebra.OrderedGroup.Divisible`. Classically, the
+models of `Theory.zGroup` are exactly the ordered abelian groups elementarily equivalent to `ℤ`
+(Robinson and Zakon, *Elementary properties of ordered abelian groups*, Trans. Amer. Math. Soc. 96
+(1960), Definition 3.3 and Theorem 4.7), which is not proved in this file. The axiomatization
+follows Mathlib's `FirstOrder.Language.Theory.field` and Tau Ceti's
+`FirstOrder.Language.Theory.group`.
 -/
 
 public section
@@ -456,6 +457,16 @@ theorem isOrderedMonoid_of_orderedAbelianGroup :
       Theory.mulRightMonoSentence_mem_orderedAbelianGroup
   rw [← orderedGroupStructure_of_orderedAbelianGroup Γ, realize_mulRightMonoSentence] at h
   exact { mul_le_mul_left := fun x y hxy z => h x y z hxy }
+
+universe v in
+/-- The trivial group embeds into every model of the theory of ordered abelian groups. -/
+theorem nonempty_punit_embedding :
+    letI := orderedGroupStructure PUnit.{v + 1}
+    Nonempty (PUnit.{v + 1} ↪[orderedGroup] Γ) := by
+  let := commGroupOfModel Γ
+  let := linearOrderOfModel Γ
+  have h := Nonempty.intro (orderedGroupPUnitEmbedding.{v} Γ)
+  rwa [orderedGroupStructure_of_orderedAbelianGroup Γ] at h
 
 end OfModel
 

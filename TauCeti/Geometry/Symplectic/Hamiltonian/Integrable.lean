@@ -138,13 +138,8 @@ theorem isFirstIntegral_const (f : M → ℝ) (c : ℝ) : σ.IsFirstIntegral f f
 
 /-- The sum of a first integral and a differentiable first integral is a first integral. -/
 theorem IsFirstIntegral.add (hg : σ.IsFirstIntegral f g) (hk : σ.IsFirstIntegral f k)
-    (hk' : MDifferentiable I 𝓘(ℝ) k) : σ.IsFirstIntegral f (g + k) := fun x ↦ by
-  by_cases hgx : MDifferentiableAt I 𝓘(ℝ) g x
-  · rw [poissonBracket_add_left hgx (hk' x), hg x, hk x, add_zero]
-  · -- `g + k` is not differentiable at `x`, so its Hamiltonian vector field vanishes there.
-    have h : ¬MDifferentiableAt I 𝓘(ℝ) (g + k) x := fun h ↦ hgx (by simpa using h.sub (hk' x))
-    rw [poissonBracket_def, hamiltonianVectorField_eq_zero_of_not_mdifferentiableAt h,
-      SmoothBundleForm.eval₂_zero_left]
+    (hk' : MDifferentiable I 𝓘(ℝ) k) : σ.IsFirstIntegral f (g + k) :=
+  fun x ↦ poissonBracket_add_left_eq_zero (hg x) (hk x) (hk' x)
 
 /-- The negative of a first integral is a first integral. -/
 theorem IsFirstIntegral.neg (hg : σ.IsFirstIntegral f g) : σ.IsFirstIntegral f (-g) := fun x ↦ by

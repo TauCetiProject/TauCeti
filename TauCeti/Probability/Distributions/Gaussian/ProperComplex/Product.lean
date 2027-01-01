@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.PDF
 public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Affine
+import TauCeti.LinearAlgebra.Matrix.Pauli.Conjugation
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.Probability.Distributions.Gaussian.Affine
@@ -141,6 +142,27 @@ theorem map_mulVec_pi_properComplexGaussianScalar_of_mul_conjTranspose_eq_one
   classical
   rw [map_mulVec_pi_properComplexGaussianScalar, hL,
     properComplexGaussianMeasure_zero_one_eq_pi]
+
+/-- The normalized sum and difference of independent standard circular Gaussians are
+again independent standard circular Gaussians. -/
+theorem hasLaw_add_sub_div_sqrt_two_properComplexGaussianScalar :
+    HasLaw (fun z : Fin 2 → ℂ ↦ ![(z 0 + z 1) / ↑(√2), (z 0 - z 1) / ↑(√2)])
+      (Measure.pi fun _ : Fin 2 ↦ properComplexGaussianScalar)
+      (Measure.pi fun _ : Fin 2 ↦ properComplexGaussianScalar) := by
+  have hH : pauliHadamard.IsHermitian := by
+    rw [pauliHadamard_def]
+    exact (isHermitian_pauli _).smul (star_trivial _)
+  have hU : HasLaw (fun z ↦ pauliHadamard *ᵥ z)
+      (Measure.pi fun _ ↦ properComplexGaussianScalar)
+      (Measure.pi fun _ ↦ properComplexGaussianScalar) :=
+    ⟨(continuous_const.matrix_mulVec continuous_id).aemeasurable,
+      map_mulVec_pi_properComplexGaussianScalar_of_mul_conjTranspose_eq_one pauliHadamard
+        (by rw [hH.eq, pauliHadamard_mul_self])⟩
+  refine hU.congr (.of_forall fun z ↦ ?_)
+  funext i
+  fin_cases i <;>
+    simp [pauliHadamard_def, pauli_apply, Matrix.mulVec, dotProduct, Fin.sum_univ_two,
+      Complex.real_smul, div_eq_mul_inv] <;> ring
 
 omit [DecidableEq ι] in
 /-- A complex linear combination of independent standard proper complex Gaussian coordinates is a

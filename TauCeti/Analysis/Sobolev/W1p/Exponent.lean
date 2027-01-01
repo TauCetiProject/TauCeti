@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.W1p.Multiplication
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Analysis.InnerProductSpace.Dual
 
 /-!
 # Changing the exponent of a Sobolev function
@@ -56,9 +57,8 @@ theorem W1p.exists_value_gradient_ae_eq_of_hasWeakFDerivOn_innerSL {u : E → �
   obtain ⟨v, hv1, hv2⟩ := W1p.exists_value_gradient_ae_eq_of_hasWeakFDerivOn hu
     ((innerSL ℝ : E →L[ℝ] E →L[ℝ] ℝ).comp_memLp' hg) h
   refine ⟨v, hv1, hv2.mono fun x hx => ?_⟩
-  rw [hx, LinearIsometryEquiv.symm_apply_eq]
-  ext y
-  simp [InnerProductSpace.toDual_apply_apply]
+  rw [hx, LinearIsometryEquiv.symm_apply_eq, InnerProductSpace.toDual_eq_innerSL,
+    Function.comp_apply]
 
 /-- **Changing the exponent of a Sobolev function.** An element `u` of `W^{1,q}(Ω)` whose value
 and weak gradient lie in `Lᵖ(Ω)` is represented by an element of `W^{1,p}(Ω)` with the same value
@@ -79,14 +79,15 @@ theorem W1p.exists_value_gradient_ae_eq_smul_of_hasCompactSupport (hqp : q ≤ p
       W1p.value w =ᵐ[mu.restrict Omega] (fun x => psi x • W1p.value u x) ∧
       W1p.gradient w =ᵐ[mu.restrict Omega]
         fun x => psi x • W1p.gradient u x + W1p.value u x • ∇ psi x := by
-  obtain ⟨N, hN, hpsiN, hgpsiN⟩ := (hpsi.of_le (by simp)).exists_abs_le_and_norm_gradient_le hc
+  obtain ⟨N, -, hpsiN, hgpsiN⟩ := (hpsi.of_le (by simp)).exists_abs_le_and_norm_gradient_le hc
   have hfin : mu.restrict Omega (tsupport psi) ≠ (∞ : ℝ≥0∞) :=
     ((Measure.restrict_apply_le _ _).trans_lt hc.measure_lt_top).ne
   refine W1p.exists_value_gradient_ae_eq_of_hasWeakFDerivOn_innerSL
-    ((W1p.memLp_smul_value hpsi hN (fun x _ => hpsiN x) u).mono_exponent_of_measure_support_ne_top
-      (fun x hx => by simp [image_eq_zero_of_notMem_tsupport hx]) hfin hqp)
-    ((W1p.memLp_smul_gradient hpsi hN (fun x _ => hpsiN x) (fun x _ => hgpsiN x)
+    ((W1p.memLp_smul_value hpsi.continuous.aestronglyMeasurable (ae_of_all _ hpsiN)
       u).mono_exponent_of_measure_support_ne_top
+      (fun x hx => by simp [image_eq_zero_of_notMem_tsupport hx]) hfin hqp)
+    ((W1p.memLp_smul_gradient hpsi.continuous.aestronglyMeasurable (ae_of_all _ hpsiN)
+      (ae_of_all _ hgpsiN) u).mono_exponent_of_measure_support_ne_top
       (fun x hx => by simp [image_eq_zero_of_notMem_tsupport hx, gradient_of_notMem_tsupport hx])
       hfin hqp)
     ((W1p.hasWeakFDerivOn u).contDiff_smul_gradient hpsi)

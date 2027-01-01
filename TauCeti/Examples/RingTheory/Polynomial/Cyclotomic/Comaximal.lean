@@ -8,6 +8,8 @@ module
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Comaximal
 
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Eval
+import TauCeti.RingTheory.AdicCompletion.Idempotent
+import TauCeti.RingTheory.AdicCompletion.Noetherian
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
 
 /-!
@@ -23,6 +25,12 @@ and `2` are units, so `Φ₁` and `Φ₂` are coprime there.
 The comaximal component relation connects every order to itself, and over `ℤ` the orders `1` and
 `2`. Inside `{1, 6}` it does not connect `1` and `6`, as `Φ₁` and `Φ₆` are coprime over `ℤ`: the
 classes there are `{1}` and `{6}`. Inside `{0, 1}`, over any ring, the class of `0` is `{0}`.
+
+Over a Noetherian domain two positive orders are adjacent exactly when their cyclotomic polynomials
+are not coprime, and the comaximal classes are connected. The Noetherian ring `ℤ × ℚ` is not a
+domain, and there both fail: `2` is not a unit, but `ℤ × ℚ` is not `2`-adically separated, as every
+power of `2` divides `(0, 1)`. So `Φ₁` and `Φ₂` are not coprime over `ℤ × ℚ`, but the orders `1` and
+`2` are not adjacent, and the class `{1, 2}` is not connected.
 -/
 
 public section
@@ -140,5 +148,42 @@ example : IsCoprime (cyclotomic 1 (Localization.Away (2 : ℤ)))
     (cyclotomic 2 (Localization.Away (2 : ℤ))) :=
   isCoprime_cyclotomic_of_ne_of_isUnit_of_isUnit (by norm_num) (by simp)
     (by simpa using IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (2 : ℤ)) (2 : ℤ))
+
+/-! ### Comaximal components and adjacency -/
+
+/-- Over the Noetherian domain `ℤ`, adjacent positive orders are those with non-coprime cyclotomic
+polynomials: `1` and `2`, but not `1` and `6`. -/
+example : CycloAdjacent ℤ 1 2 ∧ ¬CycloAdjacent ℤ 1 6 := by
+  exact ⟨(cycloAdjacent_iff_not_isCoprime_cyclotomic
+      (fun _ hp _ _ ↦ hp.isHausdorff_int_span_singleton) (by simp)).2
+      not_isCoprime_cyclotomic_one_two,
+    fun h ↦ h.not_isCoprime_cyclotomic (by simp) isCoprime_cyclotomic_one_six⟩
+
+/-- Over `ℤ × ℚ`, `Φ₁` and `Φ₂` are not coprime, as they are not over `ℤ`. -/
+theorem not_isCoprime_cyclotomic_one_two_int_prod_rat :
+    ¬IsCoprime (cyclotomic 1 (ℤ × ℚ)) (cyclotomic 2 (ℤ × ℚ)) := fun h ↦
+  not_isCoprime_cyclotomic_one_two <| by simpa using h.map (mapRingHom (RingHom.fst ℤ ℚ))
+
+/-- The orders `1` and `2` are not adjacent over `ℤ × ℚ`: this ring is not `2`-adically separated,
+as `(0, 1)` is an idempotent divisible by `2`. -/
+theorem not_cycloAdjacent_one_two_int_prod_rat : ¬CycloAdjacent (ℤ × ℚ) 1 2 := fun h ↦ by
+  have h2 := (cycloAdjacent_self_mul_prime_pow_iff (R := ℤ × ℚ) (n := 1) one_ne_zero Nat.prime_two
+    one_ne_zero).1 (by simpa using h)
+  have hmem : ((0, 1) : ℤ × ℚ) ∈ Ideal.span {((2 : ℕ) : ℤ × ℚ)} :=
+    Ideal.mem_span_singleton.2 ⟨(0, 1 / 2), by ext <;> simp⟩
+  have h01 : ((0, 1) : ℤ × ℚ) = 0 := IsHausdorff.eq_zero_of_isIdempotentElem_of_mem
+    (Ideal.span {((2 : ℕ) : ℤ × ℚ)}) (by ext <;> simp) (by simpa using hmem)
+  simpa using congrArg Prod.snd h01
+
+/-- So over `ℤ × ℚ` the comaximal class of `1` in `{1, 2}` is all of `{1, 2}`, but it is not
+connected. -/
+example : cycloComaximalClass (ℤ × ℚ) {1, 2} (Quotient.mk _ ⟨1, by simp⟩) = {1, 2} ∧
+    ¬IsCycloAdjConnected (ℤ × ℚ) {1, 2} := by
+  refine ⟨(cycloComaximalClass_subset _).antisymm ?_, fun h ↦
+    not_cycloAdjacent_one_two_int_prod_rat (Relation.isChainConnectedOn_pair_iff.1 h)⟩
+  rintro n (rfl | rfl)
+  · exact mem_cycloComaximalClass_mk _
+  · exact mem_cycloComaximalClass.2 ⟨by simp, Quotient.sound <| (cycloComaximalSetoid _ _).symm <|
+      cycloComaximalSetoid_apply.2 (.rel _ _ not_isCoprime_cyclotomic_one_two_int_prod_rat)⟩
 
 end TauCeti.Examples

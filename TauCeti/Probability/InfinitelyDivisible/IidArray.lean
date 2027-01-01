@@ -42,6 +42,9 @@ The draws are the coordinates of the product space `Fin (k n) → E` under `Meas
 
 * `Filter.Eventually.tendstoInDistribution_iid`: the sums converge in distribution to `ν` when they
   have law `ν` for all large `n`.
+* `TauCeti.tendstoInDistribution_sum_range_infinitePi_iff`: the sums of `k n` draws converge in
+  distribution if and only if the sums of the first `k n` coordinates do, under the infinite product
+  of copies of `ρ n`.
 * `TauCeti.tendstoInDistribution_iid_iff_tendsto_charFun_pow`: in finite dimension, the sums of
   `k n` draws converge in distribution to `ν` exactly when `charFun (ρ n) ^ k n → charFun ν`
   pointwise.
@@ -77,6 +80,26 @@ theorem Filter.Eventually.tendstoInDistribution_iid {ι E : Type*} {l : Filter �
   (tendstoInDistribution_const (Z := id) (μ' := ν) aemeasurable_id).congr_map
     (fun _ ↦ by fun_prop) aemeasurable_id
     (h.mono fun i hi ↦ by simpa only [Measure.map_id, iidSumLaw_def] using hi.symm) rfl
+
+/-- The sums of the first `k i` coordinates, under the infinite product of copies of `ρ i`, converge
+in distribution to `Z` if and only if the sums of all coordinates, under the product of `k i` copies
+of `ρ i`, do. The two sums have the same law; the first is the value at time `k i` of the random
+walk with steps of law `ρ i`. -/
+theorem TauCeti.tendstoInDistribution_sum_range_infinitePi_iff {ι E Ω : Type*} {l : Filter ι}
+    [TopologicalSpace E] [AddCommMonoid E] [MeasurableSpace E] [OpensMeasurableSpace E]
+    [MeasurableAdd₂ E] {ρ : ι → Measure E} [∀ i, IsProbabilityMeasure (ρ i)] {k : ι → ℕ}
+    {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P] {Z : Ω → E} :
+    TendstoInDistribution (fun i (x : ℕ → E) ↦ ∑ j ∈ Finset.range (k i), x j) l Z
+        (fun i ↦ Measure.infinitePi fun _ ↦ ρ i) P ↔
+      TendstoInDistribution (fun i (x : Fin (k i) → E) ↦ ∑ j, x j) l Z
+        (fun i ↦ Measure.pi fun _ ↦ ρ i) P := by
+  have hlaw (i : ι) : (Measure.infinitePi fun _ ↦ ρ i).map
+      (fun x : ℕ → E ↦ ∑ j ∈ Finset.range (k i), x j) =
+        (Measure.pi fun _ ↦ ρ i).map fun x : Fin (k i) → E ↦ ∑ j, x j := by
+    rw [(hasLaw_sum_range_infinitePi (ρ i) (k i)).map_eq, iidSumLaw_def]
+  exact ⟨fun h ↦ h.congr_map (fun _ ↦ by fun_prop) h.aemeasurable_limit (.of_forall hlaw) rfl,
+    fun h ↦ h.congr_map (fun _ ↦ by fun_prop) h.aemeasurable_limit
+      (.of_forall fun i ↦ (hlaw i).symm) rfl⟩
 
 /-- If `k n → ∞` and the powers `charFun (ρ n) ^ k n` converge pointwise to the characteristic
 function of a measure `ν` on `ℝ`, then the latter has no zeros. -/

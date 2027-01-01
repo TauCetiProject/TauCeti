@@ -21,6 +21,8 @@ On the unit interval, the right Radau projection of order `m + 1` matches the va
 at the right endpoint and the first `m` integral moments. These conditions determine
 a polynomial of degree at most `m` uniquely. Its uniform error is bounded, up to a
 constant depending only on `m`, by the uniform error of any polynomial of that degree.
+For a function of class `C^(m+1)` its error is therefore bounded, pointwise and in `L²`,
+by a constant depending only on `m` times the `L²` norm of the `(m+1)`st derivative.
 
 ## References
 
@@ -280,6 +282,37 @@ theorem integral_deriv_sub_rightRadauProjection_mul_eval_add_eq_zero (m : ℕ) {
     add_zero, zero_sub] at hprod
   linarith
 
+/-- The squared right Radau projection defect of a function of class `C^(m+1)` is bounded at
+every point of the unit interval by a constant depending only on `m` times the squared integral
+norm of its `(m+1)`st derivative. -/
+theorem exists_sq_sub_eval_rightRadauProjection_le (m : ℕ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ u : ℝ → ℝ, ContDiff ℝ (m + 1 : ℕ) u → ∀ t ∈ Icc (0 : ℝ) 1,
+      (u t - (rightRadauProjection m u : ℝ[X]).eval t) ^ 2 ≤
+        C * ∫ s in (0 : ℝ)..1, (iteratedDeriv (m + 1) u s) ^ 2 := by
+  obtain ⟨B, -, hbound⟩ := exists_norm_sub_eval_rightRadauProjection_le m
+  refine ⟨(B / m.factorial) ^ 2, sq_nonneg _, fun u hu t ht ↦ ?_⟩
+  obtain ⟨p, hp⟩ := exists_polynomial_norm_sub_eval_le_integral_iteratedDeriv hu zero_le_one
+  have hc := hu.continuous_iteratedDeriv' (m + 1)
+  have hCS := integral_le_sqrt_mul_sqrt_integral_sq (g := fun s ↦ ‖iteratedDeriv (m + 1) u s‖)
+    zero_le_one ((hc.norm.pow 2).intervalIntegrable 0 1)
+  simp only [sub_zero, Real.sqrt_one, one_mul, Real.norm_eq_abs, sq_abs] at hCS
+  have hI : 0 ≤ ∫ s in (0 : ℝ)..1, (iteratedDeriv (m + 1) u s) ^ 2 :=
+    intervalIntegral.integral_nonneg zero_le_one fun _ _ ↦ sq_nonneg _
+  have hpt := hbound u (hu.continuous.intervalIntegrable 0 1) p
+    (√(∫ s in (0 : ℝ)..1, (iteratedDeriv (m + 1) u s) ^ 2) / m.factorial)
+    (fun x hx ↦ (hp x hx).trans (by
+      simpa only [sub_zero, one_pow, Real.norm_eq_abs, div_eq_inv_mul, mul_one] using
+        mul_le_mul_of_nonneg_left hCS (inv_nonneg.2 (Nat.cast_nonneg m.factorial)))) t ht
+  have hval : |u t - (rightRadauProjection m u : ℝ[X]).eval t| ≤
+      B / m.factorial * √(∫ s in (0 : ℝ)..1, (iteratedDeriv (m + 1) u s) ^ 2) := by
+    rw [← Real.norm_eq_abs]
+    exact hpt.trans_eq (by ring)
+  calc
+    _ = |u t - (rightRadauProjection m u : ℝ[X]).eval t| ^ 2 := (sq_abs _).symm
+    _ ≤ (B / m.factorial * √(∫ s in (0 : ℝ)..1, (iteratedDeriv (m + 1) u s) ^ 2)) ^ 2 :=
+      pow_le_pow_left₀ (abs_nonneg _) hval 2
+    _ = _ := by rw [mul_pow, Real.sq_sqrt hI]
+
 /-- The squared integral norm of the right Radau projection defect of a function of
 class `C^(m+1)` is bounded on the unit interval by a constant depending only on `m`
 times the squared integral norm of its `(m+1)`st derivative. -/
@@ -287,17 +320,13 @@ theorem exists_integral_sq_sub_rightRadauProjection_le (m : ℕ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ u : ℝ → ℝ, ContDiff ℝ (m + 1 : ℕ) u →
       (∫ t in (0 : ℝ)..1, (u t - (rightRadauProjection m u : ℝ[X]).eval t) ^ 2) ≤
         C * ∫ t in (0 : ℝ)..1, (iteratedDeriv (m + 1) u t) ^ 2 := by
-  obtain ⟨B, _, hbound⟩ := exists_norm_sub_eval_rightRadauProjection_le m
-  refine ⟨(B / m.factorial) ^ 2, sq_nonneg _, fun u hu ↦ ?_⟩
-  obtain ⟨p, hp⟩ := exists_polynomial_norm_sub_eval_le_integral_iteratedDeriv hu zero_le_one
-  have hc := hu.continuous_iteratedDeriv' (m + 1)
-  have h := integral_norm_sq_le_of_forall_norm_le_mul (d := (1 : ℝ)) (B := B / m.factorial)
-    zero_le_one ((hc.norm.pow 2).intervalIntegrable _ _)
-    (fun t ht ↦ by
-      have hbound' := hbound u (hu.continuous.intervalIntegrable 0 1) p
-        ((1 / (m.factorial : ℝ)) * ∫ s in (0 : ℝ)..1, ‖iteratedDeriv (m + 1) u s‖)
-        (by simpa using hp) t ht
-      simpa [div_eq_mul_inv, mul_assoc] using hbound')
-  simpa [Real.norm_eq_abs, sq_abs] using h
+  obtain ⟨C, hC, hpt⟩ := exists_sq_sub_eval_rightRadauProjection_le m
+  refine ⟨C, hC, fun u hu ↦ ?_⟩
+  calc
+    _ ≤ ∫ _ in (0 : ℝ)..1, C * ∫ s in (0 : ℝ)..1, (iteratedDeriv (m + 1) u s) ^ 2 :=
+      intervalIntegral.integral_mono_on zero_le_one
+        (((hu.continuous.sub (rightRadauProjection m u : ℝ[X]).continuous).pow 2).intervalIntegrable
+          0 1) intervalIntegrable_const fun t ht ↦ hpt u hu t ht
+    _ = _ := by simp
 
 end TauCeti

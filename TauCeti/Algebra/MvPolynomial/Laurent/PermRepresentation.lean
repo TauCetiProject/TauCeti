@@ -142,11 +142,8 @@ theorem linearIndependent_latticePermRep : LinearIndependent R (latticePermRep R
   have hb : LinearIndependent R fun m : σ →₀ ℤ ↦ (single m 1 : LaurentRing R σ) := by
     convert (AddMonoidAlgebra.basis (σ →₀ ℤ) R).linearIndependent using 1
     exact funext fun m ↦ (AddMonoidAlgebra.basis_apply R m).symm
-  have hc : LinearIndependent (LaurentRing R σ)
-      fun w : Equiv.Perm σ ↦ (rename (R := R) w).toLinearMap :=
-    .of_comp (LinearMap.ltoFun R (LaurentRing R σ) (LaurentRing R σ) (LaurentRing R σ))
-      ((linearIndependent_rename R σ σ).comp (fun w : Equiv.Perm σ ↦ (w : σ → σ))
-        Equiv.coe_fn_injective)
+  have hc := (linearIndependent_rename_toLinearMap R σ σ).comp
+    (fun w : Equiv.Perm σ ↦ (w : σ → σ)) Equiv.coe_fn_injective
   have hρ : ⇑(latticePermRep R σ) =
       (fun p : (σ →₀ ℤ) × Equiv.Perm σ ↦ (single p.1 1 : LaurentRing R σ) •
         (rename (R := R) p.2).toLinearMap) ∘ fun g ↦ (g.left.toAdd, g.right) := by

@@ -30,6 +30,6 @@ theorem continuous_monotoneEquiv_symm (α : Type*) [LinearOrder α] [Topological
     refine continuous_pi fun i => ?_
     refine (TauCeti.continuous_orderStatistic (α := α) i).congr fun z => ?_
     simp only [monotoneEquiv_symm_ofFn, Function.comp_apply, TauCeti.orderStatistic_def]
-  exact hc.subtype_mk fun z => ((monotoneEquiv α n).symm (ofFn z)).property
+  exact hc.subtype_mk fun z => monotone_monotoneEquiv_symm (ofFn z)
 
 end Sym

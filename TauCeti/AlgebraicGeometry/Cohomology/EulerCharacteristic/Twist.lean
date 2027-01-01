@@ -15,6 +15,8 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
 public import TauCeti.RingTheory.MvPolynomial.Evaluation.IntegerLattice
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Tensor
+import TauCeti.Algebra.MvPolynomial.Equiv
+import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.QuasiSeparated
 import TauCeti.AlgebraicGeometry.LineBundle.Dual
@@ -61,8 +63,12 @@ replaces the rational sections of `L`, and the reduction to integral schemes, by
   `χ(X, M ⊗ c)` of the twist of a module by the class `c` of a line bundle.
 * `AlgebraicGeometry.Scheme.Modules.twistedEulerChar_eq_add`: additivity on short exact sequences
   of coherent modules.
+* `AlgebraicGeometry.Scheme.Modules.twistedEulerChar_pullback_of_isPullback`: extension of the
+  ground field preserves the Euler characteristics of the twists of a quasi-coherent module.
 * `AlgebraicGeometry.Scheme.Modules.exists_mvPolynomial_eval_eq_twistedEulerChar`: Snapper's
   theorem.
+* `AlgebraicGeometry.Scheme.Modules.exists_polynomial_eval_eq_twistedEulerChar`: Snapper's theorem
+  for the twists by the powers of a single class.
 * `AlgebraicGeometry.Scheme.Hom.twistedEulerChar_pushforward`: the twists of the direct image
   along a closed immersion `i` are the twists by the classes pulled back along `i`;
   `AlgebraicGeometry.Scheme.Hom.twistedEulerChar_pushforward_of_isAffineHom` is the same for the
@@ -166,6 +172,46 @@ theorem twistedEulerChar_of_isZero {M : X.Modules} (hM : IsZero M) (c : LineBund
     subsingleton_cohomology_of_isZero ((tensorRight L.obj).map_isZero hM) i
   rw [twistedEulerChar_mk, lengthEulerChar_eq_sum_range k _ (n := 0) fun i _ ↦ this i,
     Finset.sum_range_zero]
+
+section BaseChange
+
+variable {k} {K : Type u} [Field K] [Algebra k K] {Y : Scheme.{u}} [Y.Over (Spec (.of K))]
+  {g : Y ⟶ X} (H : IsPullback g (Y ↘ Spec (.of K)) (X ↘ Spec (.of k))
+    (Spec.map (CommRingCat.ofHom (algebraMap k K)))) [CompactSpace X] [QuasiSeparatedSpace X]
+
+include H in
+/-- **Extension of the ground field** preserves the Euler characteristic of the twist of a
+quasi-coherent module by a line-bundle class, on a quasi-compact quasi-separated scheme, for
+instance a proper one. -/
+theorem twistedEulerChar_pullback_of_isPullback (M : X.Modules) [M.IsQuasicoherent]
+    (c : LineBundleClass X) :
+    twistedEulerChar K ((pullback g).obj M) (LineBundleClass.pullback g c) =
+      twistedEulerChar k M c := by
+  obtain ⟨L, rfl⟩ := LineBundleClass.mk_surjective c
+  -- `Y` is affine over `X`, so one bound on the degrees of nonzero cohomology serves both.
+  have : IsAffineHom g := MorphismProperty.of_isPullback H.flip inferInstance
+  obtain ⟨b, hb⟩ := exists_subsingleton_cohomology_of_isAffineHom X
+  -- Pullback commutes with the twist, and flat base change compares the cohomology.
+  let e : (pullback g).obj M ⊗ ((InvertibleSheaf.pullback g).obj L).obj ≅
+      (pullback g).obj (M ⊗ L.obj) :=
+    whiskerLeftIso _ (eqToIso (InvertibleSheaf.pullback_obj_obj g L)) ≪≫
+      (asIso (Functor.OplaxMonoidal.δ (pullback g) M L.obj)).symm
+  rw [LineBundleClass.pullback_mk, twistedEulerChar_mk, twistedEulerChar_mk,
+    lengthEulerChar_congr K e,
+    lengthEulerChar_eq_eulerCharBelow K _ (n := b) fun i hi ↦ hb g _ i hi,
+    lengthEulerChar_eq_eulerCharBelow k _ (n := b) fun i hi ↦ hb (𝟙 X) _ i hi,
+    eulerCharBelow_pullback_eq_of_isPullback H]
+
+include H in
+/-- **Extension of the ground field** preserves the Euler characteristic of a line-bundle class on a
+quasi-compact quasi-separated scheme, for instance a proper one. -/
+theorem twistedEulerChar_trivial_pullback_of_isPullback (c : LineBundleClass X) :
+    twistedEulerChar K (InvertibleSheaf.trivial Y).obj (LineBundleClass.pullback g c) =
+      twistedEulerChar k (InvertibleSheaf.trivial X).obj c := by
+  rw [← twistedEulerChar_congr (InvertibleSheaf.pullbackTrivialObjIso g),
+    twistedEulerChar_pullback_of_isPullback H]
+
+end BaseChange
 
 variable [IsProper (X ↘ Spec (.of k))]
 
@@ -335,6 +381,26 @@ theorem exists_mvPolynomial_eval_eq_twistedEulerChar {ι : Type*} [Fintype ι] (
     ⟨_, M.isClosed_setOf_nontrivial_stalk fun U ↦ M.finite_sections_of_isAffineOpen U U.property⟩ M
       le_rfl (n + 1) (hn.trans_lt (by exact_mod_cast n.lt_succ_self))
   exact ⟨p, hp, fun v ↦ (latticeEval_apply p v).symm.trans (congrFun hpv v)⟩
+
+/-- **Snapper's theorem in one variable.** Let `X` be a proper scheme over a field `k`, `M` a
+coherent `𝒪_X`-module whose support has dimension at most `n`, and `a` the class of a line bundle on
+`X`. Then `χ(X, M ⊗ aᵛ)` is the value at `v` of a polynomial with rational coefficients of degree at
+most `n`, for every `v ∈ ℤ`. -/
+@[stacks 0BEM]
+theorem exists_polynomial_eval_eq_twistedEulerChar (M : X.Modules) [M.IsFinitePresentation]
+    (a : LineBundleClass X) {n : ℕ}
+    (hn : topologicalKrullDim {x : X | Nontrivial (M.presheaf.stalk x)} ≤ n) :
+    ∃ p : Polynomial ℚ, p.natDegree ≤ n ∧
+      ∀ v : ℤ, p.eval (v : ℚ) = twistedEulerChar k M (a ^ v) := by
+  obtain ⟨p, hp, hpv⟩ := exists_mvPolynomial_eval_eq_twistedEulerChar k M (fun _ : Unit ↦ a) hn
+  refine ⟨MvPolynomial.uniqueAlgEquiv ℚ Unit p, ?_, fun v ↦ ?_⟩
+  · simpa only [mul_one, MvPolynomial.aeval_def, Polynomial.algebraMap_eq,
+      MvPolynomial.uniqueAlgEquiv_apply] using MvPolynomial.aeval_natDegree_le p hp
+        (fun _ ↦ Polynomial.X) fun _ ↦ Polynomial.natDegree_X_le
+  · have h := hpv fun _ ↦ v
+    rw [Fintype.prod_unique] at h
+    rw [← h]
+    exact MvPolynomial.eval_uniqueAlgEquiv (fun _ : Unit ↦ (v : ℚ)) p
 
 end
 

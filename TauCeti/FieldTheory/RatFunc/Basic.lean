@@ -6,14 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.RatFunc.AsPolynomial
+import Mathlib.RingTheory.Localization.Algebra
+import TauCeti.RingTheory.Localization.FractionRing
 
 /-!
-# Elementary nonvanishing in the rational function field
+# Elementary facts about the rational function field
 
 This file records, for an integral domain `K`, that `X - a` and the radicands
 `c X ^ a (X - 1) ^ b` with `c ≠ 0` are nonzero elements of `K(X)`, independently of the place
 theory of `K(X)`, and that a linear polynomial `c X + d` in `K(X)` vanishes exactly when both
-coefficients do. It also packages a nonzero polynomial over `K` as a unit of `K(X)`.
+coefficients do, and that `c X + d X⁻¹` is constant only when it is `0`. It also packages a
+nonzero polynomial over `K` as a unit of `K(X)`, and shows that `K(X)` is the fraction field of
+`R[X]` when `K` is the fraction field of `R`.
 
 ## Main results
 
@@ -31,11 +35,17 @@ coefficients do. It also packages a nonzero polynomial over `K` as a unit of `K(
 * `TauCeti.RatFunc.polyUnit`: a nonzero polynomial as a unit of `K(X)`.
 * `TauCeti.RatFunc.C_mul_X_add_C_ne_zero` and `TauCeti.RatFunc.C_mul_X_add_C_eq_zero_iff`:
   `c X + d` is nonzero in `K(X)` when `c` or `d` is, and it vanishes exactly when `c = d = 0`.
+* `TauCeti.RatFunc.C_mul_X_add_C_mul_X_inv_eq_C_iff`: `c X + d X⁻¹` is a constant `e` only when
+  `c = d = e = 0`.
+* `TauCeti.RatFunc.natCast_mul_X_sub_intCast_ne_zero`: `a X - b` is nonzero in `K(X)` for a natural
+  number `a ≠ 0` and an integer `b`, in characteristic zero.
 * `TauCeti.RatFunc.X_sub_C_eq_C_neg_mul_one_sub_X_div_C` and
   `TauCeti.RatFunc.one_sub_X_div_C_ne_zero`: `X - u = -u (1 - X/u)` for a unit `u` of `K`, and
   `1 - X/u` is nonzero for every `u : K`.
 * `TauCeti.RatFunc.isUnit_X_zpow_sub_X_zpow_neg`: `X ^ j - X ^ (-j)` is a unit of `K(X)` for
   `j > 0`.
+* `TauCeti.isFractionRing_polynomial_ratFunc`: if `K` is a fraction field of `R`, then `K(X)` is a
+  fraction field of `R[X]`.
 -/
 
 public section
@@ -113,6 +123,30 @@ theorem C_mul_X_add_C_eq_zero_iff {c d : K} : C c * X + C d = 0 ↔ c = 0 ∧ d 
 theorem C_mul_X_add_C_ne_zero {c d : K} (hcd : c ≠ 0 ∨ d ≠ 0) : C c * X + C d ≠ 0 := by
   rwa [Ne, C_mul_X_add_C_eq_zero_iff, not_and_or]
 
+/-- A rational function `c X + d X⁻¹` is a constant `e` in `K(X)` exactly when
+`c = d = e = 0`. -/
+theorem C_mul_X_add_C_mul_X_inv_eq_C_iff {c d e : K} :
+    C c * X + C d * X⁻¹ = C e ↔ c = 0 ∧ d = 0 ∧ e = 0 := by
+  refine ⟨fun h ↦ ?_, fun ⟨hc, hd, he⟩ ↦ by simp [hc, hd, he]⟩
+  have hX : (X : RatFunc K) ≠ 0 := by simpa using X_sub_C_ne_zero (0 : K)
+  -- Multiplied by `X`, the identity is one between polynomials.
+  have hp : algebraMap (Polynomial K) (RatFunc K) (.C c * .X ^ 2 + .C d) =
+      algebraMap (Polynomial K) (RatFunc K) (.C e * .X) := by
+    simp only [map_add, map_mul, map_pow, algebraMap_C, algebraMap_X, ← h]
+    field_simp
+  rw [(algebraMap_injective K).eq_iff] at hp
+  refine ⟨?_, ?_, ?_⟩
+  · simpa using congrArg (fun p : Polynomial K ↦ p.coeff 2) hp
+  · simpa using congrArg (fun p : Polynomial K ↦ p.coeff 0) hp
+  · simpa using (congrArg (fun p : Polynomial K ↦ p.coeff 1) hp).symm
+
+/-- In characteristic zero, the linear polynomial `a X - b` with a natural number `a ≠ 0` and an
+integer `b`, read in `K(X)`, is nonzero. -/
+theorem natCast_mul_X_sub_intCast_ne_zero [CharZero K] {a : ℕ} (ha : a ≠ 0) (b : ℤ) :
+    (a : RatFunc K) * X - (b : RatFunc K) ≠ 0 := by
+  simpa [sub_eq_add_neg] using
+    C_mul_X_add_C_ne_zero (K := K) (c := a) (d := -b) (.inl (Nat.cast_ne_zero.2 ha))
+
 /-- A nonzero polynomial `p`, as a unit of `K(X)`. -/
 noncomputable def polyUnit (p : Polynomial K) (hp : p ≠ 0) : (RatFunc K)ˣ :=
   Units.mk0 (algebraMap (Polynomial K) (RatFunc K) p) (algebraMap_ne_zero hp)
@@ -154,3 +188,20 @@ theorem isUnit_X_zpow_sub_X_zpow_neg {j : ℕ} (hj : 0 < j) :
   omega
 
 end TauCeti.RatFunc
+
+namespace TauCeti
+
+open scoped Polynomial
+
+attribute [local instance] Polynomial.algebra in
+/-- If `K` is a fraction field of `R`, then `K(X)` is a fraction field of `R[X]`. -/
+theorem isFractionRing_polynomial_ratFunc (R K : Type*) [CommRing R] [Field K] [Algebra R K]
+    [IsFractionRing R K] : IsFractionRing R[X] (RatFunc K) := by
+  have := (IsFractionRing.injective R K).isDomain (algebraMap R K)
+  -- `K[X]` is the localization of `R[X]` at the nonzero constants.
+  have := Polynomial.isLocalization (nonZeroDivisors R) K
+  exact TauCeti.IsFractionRing.of_isLocalization_of_isFractionRing
+    ((nonZeroDivisors R).map Polynomial.C) K[X] _
+    (map_le_nonZeroDivisors_of_injective Polynomial.C Polynomial.C_injective le_rfl)
+
+end TauCeti

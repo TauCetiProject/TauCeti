@@ -34,6 +34,11 @@ the energy identity is
 actions are asserted to converge: the half-cylinder results give uniform convergence of the loops
 to these orbits along some sequences `s_n → ±∞`, and no convergence of the loops `u(s, ·)` as
 `s → ±∞` is claimed here.
+Conversely, if the derivative of `u` is bounded and its loops do converge uniformly to orbits `x₀`
+and `x₁` as `s → ±∞`, then the energy of `u` is `A_H(x₁) - A_H(x₀)`
+(`TauCeti.SymplecticForm.lintegral_floerEnergyDensity_eq_of_tendstoUniformly`), and `u` is
+stationary unless `A_H(x₀) < A_H(x₁)`
+(`TauCeti.SymplecticForm.hamiltonianAction_lt_of_tendstoUniformly`).
 
 Consequently the energy of a trajectory in `K` only takes values in the set of action differences
 of the orbits in `K`. A trajectory of zero energy is stationary,
@@ -141,6 +146,58 @@ theorem exists_periodic_hasDerivAt_lintegral_floerEnergyDensity_eq
       simpa using (ω.isComplexLinearMap_perturbedFDeriv_iff _ _ _ u z).1 (hfloer z hz))
     hbot htop
 
+/-- **The energy of a trajectory with bounded derivative between two orbits.** Let `u` be a `C²`
+solution of the Floer equation `∂_s u + J (∂_t u - X_{H_t}(u)) = 0` for a `C¹` Hamiltonian `H` and
+tame almost complex structures `J z`, with closed loops `u(s, 1) = u(s, 0)` and bounded derivative.
+If the loops `u(s, ·)` converge uniformly to orbits `x₀` of the Hamiltonian vector field as
+`s → -∞` and `x₁` as `s → ∞`, then the energy of `u` is `A_H(x₁) - A_H(x₀)`. -/
+theorem lintegral_floerEnergyDensity_eq_of_tendstoUniformly (hH : ContDiff ℝ 1 (uncurry H))
+    (hu : ContDiff ℝ 2 u) (hper : ∀ s, u (s, 1) = u (s, 0)) {B : ℝ}
+    (hB : ∀ z, ‖fderiv ℝ u z‖ ≤ B) (hJ : ∀ z, ω.Tames (J z))
+    (hfloer : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
+      (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z : ℝ × ℝ →ₗ[ℝ] V))
+    {x₀ x₁ : ℝ → V} (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t)
+    (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t)
+    (hu₀ : TendstoUniformly (fun s t ↦ u (s, t)) x₀ atBot)
+    (hu₁ : TendstoUniformly (fun s t ↦ u (s, t)) x₁ atTop) :
+    ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,
+        ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) =
+      ENNReal.ofReal (ω.hamiltonianAction H x₁ - ω.hamiltonianAction H x₀) := by
+  -- The actions of the loops converge to those of the orbits, which are closed as limits of
+  -- closed loops.
+  have hend {l : Filter ℝ} [l.NeBot] [l.IsCountablyGenerated] {x : ℝ → V}
+      (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
+      (hl : TendstoUniformly (fun s t ↦ u (s, t)) x l) :=
+    ω.tendsto_hamiltonianAction_slice_of_tendstoUniformly hH.continuous (hu.of_le one_le_two) hper
+      hB (ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField hH hx)
+      (tendsto_nhds_unique (hl.tendsto_at 1) ((hl.tendsto_at 0).congr fun s ↦ (hper s).symm)) hl
+  exact ω.lintegral_floerEnergyDensity_eq_of_tendsto_hamiltonianAction (fun z _ ↦ hJ z) hH
+    isOpen_univ hu.contDiffOn (subset_univ _) hper
+    (fun z _ ↦ by simpa using (ω.isComplexLinearMap_perturbedFDeriv_iff _ _ _ _ z).1 (hfloer z))
+    (hend hx₀ hu₀) (hend hx₁ hu₁)
+
+/-- **The action increases along a nonstationary trajectory.** Under the hypotheses of
+`TauCeti.SymplecticForm.lintegral_floerEnergyDensity_eq_of_tendstoUniformly`, if the loops `u(s, ·)`
+have period one and `u` is not stationary, that is, `u(s, t) ≠ u(0, t)` for some `s` and `t`, then
+the action of the orbit `x₀` at `-∞` is less than that of the orbit `x₁` at `∞`. -/
+theorem hamiltonianAction_lt_of_tendstoUniformly (hH : ContDiff ℝ 1 (uncurry H))
+    (hu : ContDiff ℝ 2 u) (hper : ∀ s, Periodic (fun t ↦ u (s, t)) 1) {B : ℝ}
+    (hB : ∀ z, ‖fderiv ℝ u z‖ ≤ B) (hJ : ∀ z, ω.Tames (J z))
+    (hfloer : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
+      (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z : ℝ × ℝ →ₗ[ℝ] V))
+    {x₀ x₁ : ℝ → V} (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t)
+    (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t)
+    (hu₀ : TendstoUniformly (fun s t ↦ u (s, t)) x₀ atBot)
+    (hu₁ : TendstoUniformly (fun s t ↦ u (s, t)) x₁ atTop) (hns : ∃ s t, u (s, t) ≠ u (0, t)) :
+    ω.hamiltonianAction H x₀ < ω.hamiltonianAction H x₁ := by
+  by_contra! hle
+  -- Otherwise the energy vanishes, which a nonstationary trajectory does not allow.
+  exact ω.lintegral_floerEnergyDensity_ne_zero hH isOpen_univ (hu.of_le one_le_two).contDiffOn
+    (subset_univ _) (fun z _ ↦ hJ z) (fun z _ ↦ hfloer z) hper hns
+    ((lintegral_floerEnergyDensity_eq_of_tendstoUniformly hH hu
+      (fun s ↦ by simpa using hper s 0) hB hJ hfloer hx₀ hx₁ hu₀ hu₁).trans
+        (ENNReal.ofReal_eq_zero.2 (sub_nonpos.2 hle)))
+
 /-- **The energy gap of Floer trajectories.** Let `H` be a `C¹` Hamiltonian, `1`-periodic in time,
 and `K` a compact set such that the `1`-periodic orbits of its Hamiltonian vector field with values
 in `K` have only finitely many actions, for instance because there are only finitely many of them,
@@ -150,8 +207,7 @@ structures which is not stationary, that is, `u(s, t) ≠ u(0, t)` for some `s` 
 at least `δ`. -/
 theorem exists_pos_forall_ofReal_le_lintegral_floerEnergyDensity
     (hH : ContDiff ℝ 1 (uncurry H)) (hHper : Periodic H 1) (hK : IsCompact K)
-    (hfin : (ω.hamiltonianAction H '' {x : ℝ → V | Periodic x 1 ∧
-      (∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) ∧ ∀ t, x t ∈ K}).Finite) :
+    (hfin : (ω.hamiltonianAction H '' ω.periodicOrbitsIn H K).Finite) :
     ∃ δ > 0, ∀ {u : ℝ × ℝ → V} {J : ℝ × ℝ → AlmostComplexStructure V} {c M : ℝ},
       ContDiff ℝ 2 u → (∀ s, Periodic (fun t ↦ u (s, t)) 1) → (∀ s t, u (s, t) ∈ K) → 0 < c →
       (∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, ∀ v, c * ‖v‖ ^ 2 ≤ ω v (J z v)) →
@@ -162,8 +218,7 @@ theorem exists_pos_forall_ofReal_le_lintegral_floerEnergyDensity
       (∃ s t, u (s, t) ≠ u (0, t)) →
       ENNReal.ofReal δ ≤ ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,
         ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) := by
-  set O := {x : ℝ → V | Periodic x 1 ∧
-    (∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) ∧ ∀ t, x t ∈ K}
+  set O := ω.periodicOrbitsIn H K
   set A : (ℝ → V) → ℝ := ω.hamiltonianAction H
   -- The positive differences of the finitely many actions of orbits in `K`, and `1`, form a
   -- finite nonempty set of positive numbers; `δ` is its least element.
@@ -196,8 +251,8 @@ theorem exists_pos_forall_ofReal_le_lintegral_floerEnergyDensity
     rw [zero_add] at ht
     exact hstat s t (Ico_subset_Icc_self ht)
   rw [hEeq]
-  exact ENNReal.ofReal_le_ofReal
-    (hδ _ (Or.inl ⟨(A x₀, A x₁), ⟨⟨mem_image_of_mem A hx₀, mem_image_of_mem A hx₁⟩, hlt⟩, rfl⟩))
+  exact ENNReal.ofReal_le_ofReal (hδ _ (Or.inl ⟨(A x₀, A x₁), ⟨⟨mem_image_of_mem A
+    (mem_periodicOrbitsIn.2 hx₀), mem_image_of_mem A (mem_periodicOrbitsIn.2 hx₁)⟩, hlt⟩, rfl⟩))
 
 /-- **The ends of a nonstationary Lipschitz Floer trajectory.** Let `H` be a `C¹` Hamiltonian,
 `1`-periodic in time, and `K` a compact set such that the `1`-periodic orbits of its Hamiltonian
@@ -209,8 +264,7 @@ as `s → -∞` and `s → ∞`. No energy bound is needed: the actions of the l
 trajectory, so its energy is finite. -/
 theorem exists_lt_tendsto_hamiltonianAction_of_floer (hH : ContDiff ℝ 1 (uncurry H))
     (hHper : Periodic H 1) (hK : IsCompact K)
-    (hfin : (ω.hamiltonianAction H '' {x : ℝ → V | Periodic x 1 ∧
-      (∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) ∧ ∀ t, x t ∈ K}).Finite)
+    (hfin : (ω.hamiltonianAction H '' ω.periodicOrbitsIn H K).Finite)
     {L : ℝ≥0} (hu : ContDiff ℝ 2 u)
     (hper : ∀ s, Periodic (fun t ↦ u (s, t)) 1) (huK : ∀ z, u z ∈ K) (hc : 0 < c)
     (hJc : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, ∀ v, c * ‖v‖ ^ 2 ≤ ω v (J z v))
@@ -219,10 +273,8 @@ theorem exists_lt_tendsto_hamiltonianAction_of_floer (hH : ContDiff ℝ 1 (uncur
       IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
         (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z : ℝ × ℝ →ₗ[ℝ] V))
     (hL : LipschitzWith L u) (hns : ∃ s t, u (s, t) ≠ u (0, t)) :
-    ∃ a₀ ∈ ω.hamiltonianAction H '' {x : ℝ → V | Periodic x 1 ∧
-        (∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) ∧ ∀ t, x t ∈ K},
-      ∃ a₁ ∈ ω.hamiltonianAction H '' {x : ℝ → V | Periodic x 1 ∧
-        (∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) ∧ ∀ t, x t ∈ K},
+    ∃ a₀ ∈ ω.hamiltonianAction H '' ω.periodicOrbitsIn H K,
+      ∃ a₁ ∈ ω.hamiltonianAction H '' ω.periodicOrbitsIn H K,
       a₀ < a₁ ∧ Tendsto (fun s ↦ ω.hamiltonianAction H (fun t ↦ u (s, t))) atBot (𝓝 a₀) ∧
         Tendsto (fun s ↦ ω.hamiltonianAction H (fun t ↦ u (s, t))) atTop (𝓝 a₁) := by
   set A : ℝ → ℝ := fun s ↦ ω.hamiltonianAction H (fun t ↦ u (s, t))
@@ -248,7 +300,8 @@ theorem exists_lt_tendsto_hamiltonianAction_of_floer (hH : ContDiff ℝ 1 (uncur
   obtain ⟨δ, hδ, hgap⟩ := exists_pos_forall_ofReal_le_lintegral_floerEnergyDensity hH hHper hK hfin
   have hle := (hgap hu hper (fun s t ↦ huK (s, t)) hc hJc hJM hfloer hns).trans_eq hEeq
   rw [ENNReal.ofReal_le_ofReal_iff'] at hle
-  refine ⟨_, mem_image_of_mem _ hx₀, _, mem_image_of_mem _ hx₁, ?_, hbot, htop⟩
+  refine ⟨_, mem_image_of_mem _ (mem_periodicOrbitsIn.2 hx₀), _,
+    mem_image_of_mem _ (mem_periodicOrbitsIn.2 hx₁), ?_, hbot, htop⟩
   rcases hle with hle | hle <;> linarith
 
 /-- **Every action between the two ends is attained.** For a continuous Hamiltonian `H` and a `C¹`

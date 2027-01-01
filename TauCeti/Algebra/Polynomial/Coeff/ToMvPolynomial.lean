@@ -33,6 +33,11 @@ theorem aeval_X_eq_toMvPolynomial (p : Polynomial R) (i : σ) :
     aeval (MvPolynomial.X i) p = p.toMvPolynomial i :=
   rfl
 
+/-- Evaluation with the coefficient inclusion at `Xᵢ` places a polynomial in coordinate `i`. -/
+theorem eval₂_C_X_eq_toMvPolynomial (p : Polynomial R) (i : σ) :
+    p.eval₂ MvPolynomial.C (MvPolynomial.X i) = p.toMvPolynomial i := by
+  rw [← MvPolynomial.algebraMap_eq, ← aeval_def, aeval_X_eq_toMvPolynomial]
+
 /-- An algebra homomorphism out of a multivariate polynomial ring sends a polynomial placed in the
 coordinate `Xᵢ` to its value at the image of `Xᵢ`. -/
 theorem algHom_toMvPolynomial {A F : Type*} [Semiring A] [Algebra R A]

@@ -9,6 +9,7 @@ public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.PrescribedAction
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Section
+import TauCeti.Data.Set.Infinite
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.SobolevConvergence
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Exhaustion
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Isolation
@@ -92,83 +93,6 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
   {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : Puncture → ℝ → V → AlmostComplexStructure V}
   {B : Set V}
 
-/-- Floer pairs of pants `w_k` with the same actions as a Floer pair of pants `v`, converging to it
-in `C¹` locally uniformly on `S`, converge to it in `W^{1,p}`; and `v` has bounded derivative in the
-cylindrical metric. -/
-private theorem exists_forall_norm_le_and_tendsto_eLpNorm_orthonormalJet_sub
-    (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
-      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
-    (hH : ∀ q, Periodic (H q) 1) (hB : IsCompact B)
-    (hJet : ∀ r t, ∀ x ∈ B, ω.Tames (Je r t x))
-    (hJeq : ∀ r, ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart r ζ) = Je r ζ.2)
-    {L : Puncture → ℝ≥0}
-    (hL : ∀ r, LipschitzWith (L r)
-      (ω.timeDependentHamiltonianSuspension (positiveEndHamiltonian H r)))
-    (hnd : ∀ r, ∀ y : ℝ → V, Periodic y 1 →
-      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (positiveEndHamiltonian H r t) (y t)) t) →
-      (∀ t, y t ∈ B) → IsNondegenerateFixedPt 𝓘(ℝ, V)
-        (ω.timeDependentHamiltonianFlow (positiveEndHamiltonian H r) (hL r) 0 1) (y 0))
-    (hKs : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-      (thricePuncturedSphereReal ×ˢ univ))
-    (hKt : ContDiffOn ℝ (⊤ : ℕ∞)
-      (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
-      (thricePuncturedSphereReal ×ˢ univ))
-    (hJ : ContDiffOn ℝ (⊤ : ℕ∞)
-      (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
-      (thricePuncturedSphereReal ×ˢ univ))
-    {E : ℝ} {a : Puncture → ℝ} {v : ℝ × ℝ → V} (hv : v ∈ ω.floerPairsOfPants K J H B E a)
-    {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated] {w : ι → ℝ × ℝ → V}
-    (hw : ∀ k, w k ∈ ω.floerPairsOfPants K J H B E a)
-    (hwv : TendstoLocallyUniformlyOn w v l thricePuncturedSphereReal)
-    (hdwv : TendstoLocallyUniformlyOn (fun k ↦ fderiv ℝ (w k)) (fderiv ℝ v) l
-      thricePuncturedSphereReal) (p : ℝ≥0∞) [Fact (1 ≤ p)] (hpt : p ≠ ∞) :
-    (∃ C, ∀ z ∈ thricePuncturedSphereReal, ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ v z‖ ≤ C) ∧
-      (∀ᶠ k in l, MemLp (orthonormalJet cylindricalWeight (w k - v)) p
-        (areaMeasure thricePuncturedSphereReal cylindricalWeight)) ∧
-      Tendsto (fun k ↦ eLpNorm (orthonormalJet cylindricalWeight (w k - v)) p
-        (areaMeasure thricePuncturedSphereReal cylindricalWeight)) l (𝓝 0) := by
-  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
-  have hS := isOpen_thricePuncturedSphereReal
-  have hws (k : ι) := contDiffOn_of_mem_floerPairsOfPants (hKs.of_le (by simp))
-    (hKt.of_le (by simp)) hJ (hw k)
-  -- The end Hamiltonians are smooth, as `K` is.
-  have hHs (q : Puncture) := contDiff_uncurry_of_forall_eq_smul_endAngularForm (hKH q) (hH q)
-    (hKs.of_le (hle (n := 3))) (hKt.of_le (hle (n := 3)))
-  -- Along every end `v` converges to an orbit, of action `a_r`, and its derivative is bounded.
-  have hends (r : Puncture) :=
-    exists_tendstoUniformly_and_hamiltonianAction_eq_of_mem_floerPairsOfPants (hKH r) (hH r) hB
-      (hJet r) (hJeq r) (hL r) (hnd r) hKs hKt hJ hv
-  choose y hyper hy hyB hyv hA using fun r ↦ (hends r).1
-  -- The end structures are smooth and periodic, as `J` is.
-  have hJe (r : Puncture) :=
-    (contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq (n := 2) (hJ.of_le (hle (n := 2)))
-      (hJeq r)).contDiffOn (s := univ)
-  have hJeper (r : Puncture) := periodic_of_forall_positiveEndChart_eq r (hJeq r)
-  -- No energy is lost at the ends, so `w_k → v` in `W^{1,p}`.
-  have hmem (r : Puncture) (ζ : ℝ × ℝ) (hζ : max T₀ 1 ≤ ζ.1) :
-      positiveEndChart r ζ ∈ thricePuncturedSphereReal :=
-    positiveEndChart_mem_thricePuncturedSphereReal
-      (zero_lt_one.trans_le ((le_max_right _ _).trans hζ))
-  have hHd (q : Puncture) (t : ℝ) : Differentiable ℝ (H q t) :=
-    ((hHs q).differentiable (by norm_num)).comp (differentiable_const t |>.prodMk differentiable_id)
-  have hv₁ := contDiffOn_one_of_mem_floerPairsOfPants hv
-  refine ⟨exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_le hv₁ fun r ↦ (hends r).2,
-    eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_of_tendsto
-      (fun r ↦ contDiff_uncurry_positiveEndHamiltonian (hHs r))
-      (fun r ↦ periodic_positiveEndHamiltonian (hH r)) isOpen_univ hJe hJeper hB (subset_univ _)
-      hJet hL hnd hy hyper hyB hv₁ (fun r ↦ (hyv r).tendsto_at 0)
-      (fun r ↦ (hA r).symm ▸ tendsto_hamiltonianAction_of_mem_floerPairsOfPants hv r)
-      (fun k ↦ (hws k).of_le (hle (n := 3))) (R₁ := max T₀ 1)
-      (fun r k ζ hζ ↦ mapsTo_of_mem_floerPairsOfPants (hw k) (hmem r ζ hζ)) (fun r k ζ hζ ↦ ?_)
-      (fun r ↦ .of_forall fun k ↦
-        (hA r).symm ▸ tendsto_hamiltonianAction_of_mem_floerPairsOfPants (hw k) r) hwv hdwv p hpt⟩
-  have hζT : T₀ ≤ ζ.1 := (le_max_left _ _).trans hζ
-  rw [← hJeq r ζ hζT]
-  exact isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart (hKH r) (hH r) (hHd r) hζT
-    (((contDiffOn_one_of_mem_floerPairsOfPants (hw k)).contDiffAt
-      (hS.mem_nhds (hmem r ζ hζ))).differentiableAt one_ne_zero)
-    (isComplexLinearMap_of_mem_floerPairsOfPants (hw k) (hmem r ζ hζ))
-
 /-- **A regular rigid Floer pair of pants is isolated.** Let `K` be equal to `H_q(t) dt` beyond `T₀`
 on each end `q`, for `1`-periodic Hamiltonians `H_q`, and let the perturbation and `J(z, x)` be
 smooth on `S × V`, for `S = ℂ ∖ {0, 1}`. Suppose that beyond `T₀` the structures `J(z, x)` read in
@@ -241,34 +165,28 @@ theorem eventually_eqOn_of_mem_floerPairsOfPants_of_injective
   have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
   have hS := isOpen_thricePuncturedSphereReal
   -- No energy is lost at the ends, so `w_k → v` in `W^{1,p}`, and `v` has bounded derivative.
-  obtain ⟨⟨C, hC⟩, hjet, hlim⟩ := exists_forall_norm_le_and_tendsto_eLpNorm_orthonormalJet_sub hKH
-    hH hB hJet hJeq hL hnd hKs hKt hJ hv hw hwv hdwv p hpt
+  obtain ⟨⟨C, hC⟩, hjet, hlim⟩ :=
+    exists_forall_norm_le_and_tendsto_eLpNorm_orthonormalJet_sub_of_mem_floerPairsOfPants
+      (K := fun _ : Unit ↦ K) (J := fun _ ↦ J)
+      (fun _ ↦ hKH) hH hB hJet (fun _ ↦ hJeq) hL hnd (fun _ ↦ hKs) (fun _ ↦ hKt) (fun _ ↦ hJ)
+      (c₀ := ()) hv (c := fun _ ↦ ()) hw hwv hdwv p hpt
   have hvs := contDiffOn_of_mem_floerPairsOfPants (hKs.of_le (by simp)) (hKt.of_le (by simp)) hJ hv
   have hws (k : ι) := contDiffOn_of_mem_floerPairsOfPants (hKs.of_le (by simp))
     (hKt.of_le (by simp)) hJ (hw k)
-  -- The derivatives `J'` and `G'` are continuous on `S × V`, as `J` and `K` are smooth there.
-  obtain ⟨hJ'c, hG'c⟩ := ω.continuousOn_fderiv_structure_and_floerConformalZerothOrder
+  -- The zeroth-order term and the derivatives `J'` and `G'` are continuous on `S × V`, as `J` and
+  -- `K` are smooth there.
+  obtain ⟨hGc, hJ'c, hG'c⟩ := ω.continuousOn_fderiv_structure_and_floerConformalZerothOrder
     (J := fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) hS
     isWeight_cylindricalWeight.continuousOn isWeight_cylindricalWeight.pos
     (hJ.of_le (hle (n := 1))) (hKs.of_le (hle (n := 2))) (hKt.of_le (hle (n := 2)))
     hJ' hG'
-  -- The Hamiltonian vector fields are differentiable over `S`, as `K` is smooth there.
-  have hX {k : ℝ × ℝ → V → ℝ}
-      (hk : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry k) (thricePuncturedSphereReal ×ˢ univ)) (z : ℝ × ℝ)
-      (hz : z ∈ thricePuncturedSphereReal) (y : V) :
-      DifferentiableAt ℝ (ω.hamiltonianVectorField (k z)) y :=
-    ((ω.contDiffAt_hamiltonianVectorField_uncurry (n := 1) ((hk.of_le (hle (n := 2))).contDiffAt
-      ((hS.prod isOpen_univ).mem_nhds ⟨hz, mem_univ y⟩))).differentiableAt one_ne_zero).comp y
-        ((differentiableAt_const z).prodMk differentiableAt_id)
   -- Then `w_k = v` for large `k`, since `v` is isolated in that topology.
   exact eventually_eqOn_of_injective_floerConformalW1pOperator hasBoundedGeometry_cylindricalWeight
     finite_compl_thricePuncturedSphereReal hp hpt
-    (fun _ ↦ toLp_orthonormalJet_mem_W1p_thricePuncturedSphereReal hpt) hJ.continuousOn
-    (ω.continuousOn_floerConformalZerothOrder isWeight_cylindricalWeight.continuousOn
-      isWeight_cylindricalWeight.pos (ω.contDiffOn_uncurry_floerZerothOrder hS
-        (hJ.of_le (hle (n := 1))) (hKs.of_le (hle (n := 2)))
-          (hKt.of_le (hle (n := 2)))).continuousOn)
-    hJ'c hG'c hJC hJ' hJ'K hJ'u hG' hG'K hG'u (hX hKs) (hX hKt) (hvs.of_le (hle (n := 2)))
+    (fun _ ↦ toLp_orthonormalJet_mem_W1p_thricePuncturedSphereReal hpt) hJ.continuousOn hGc
+    hJ'c hG'c hJC hJ' hJ'K hJ'u hG' hG'K hG'u
+    (fun _ hz ↦ ω.differentiable_hamiltonianVectorField_of_contDiffOn (hKt.of_le hle) hz)
+    (hvs.of_le (hle (n := 2)))
     (B := C * ‖((0, 1) : ℝ × ℝ)‖) (fun z hz ↦
       ((((√(cylindricalWeight z))⁻¹ • fderiv ℝ v z).le_opNorm (0, 1)).trans
         (by gcongr; exact hC z hz)))
@@ -338,24 +256,17 @@ theorem finite_image_domRestrict_floerPairsOfPants_of_injective
     (hbreak : ∀ b : Puncture → ℝ, (∀ r, b r ∈ Icc (a r - E) (a r)) →
       (ω.floerPairsOfPants K J H B E b).Nonempty → b = a) :
     (thricePuncturedSphereReal.domRestrict '' ω.floerPairsOfPants K J H B E a).Finite := by
-  by_contra hinf
-  -- Infinitely many of them would contain a convergent sequence of distinct ones.
-  set g := Set.Infinite.natEmbedding _ hinf
-  choose w hw hwg using fun n ↦ (g n).property
+  -- A sequence of them has a subsequence converging to one of them, which is isolated.
+  refine finite_image_of_forall_exists_strictMono_eventually_eq fun w hw ↦ ?_
   obtain ⟨φ, b, hφ, hb, v, hv, -, hconv, hdconv⟩ :=
     exists_subseq_tendstoLocallyUniformlyOn_fderiv_floerPairsOfPants hKH hH hB hJeq hL hnd
       hKs hKt hJ hJt hE₀ hw
   -- No energy is lost at the ends, so the limit is a pair of pants of the same kind.
   obtain rfl := hbreak b hb ⟨v, hv⟩
-  -- The limit is isolated, so the sequence is eventually constant.
-  obtain ⟨N, hN⟩ := eventually_atTop.1 (eventually_eqOn_of_mem_floerPairsOfPants_of_injective hKH
-    hH hB (fun r ↦ tames_of_forall_positiveEndChart_eq hJt (hJeq r)) hJeq hL hnd hKs hKt hJ hp
-    hpt hJC hJ' hJ'K hJ'u hG' hG'K hG'u hv
-    (hinj v hv) (hclosed v hv) (fun n ↦ hw (φ n)) hconv hdconv)
-  have h : g (φ N) = g (φ (N + 1)) := Subtype.ext <| by
-    rw [← hwg, ← hwg]
-    exact domRestrict_eq_domRestrict_iff.2 ((hN N le_rfl).trans (hN (N + 1) N.le_succ).symm)
-  exact N.succ_ne_self (hφ.injective (g.injective h)).symm
+  refine ⟨φ, hφ, _, (eventually_eqOn_of_mem_floerPairsOfPants_of_injective hKH hH hB
+    (fun r ↦ forall_apply_of_forall_positiveEndChart_eq ω.Tames hJt (hJeq r)) hJeq hL hnd hKs hKt
+    hJ hp hpt hJC hJ' hJ'K hJ'u hG' hG'K hG'u hv (hinj v hv) (hclosed v hv) (fun n ↦ hw (φ n))
+    hconv hdconv).mono fun _ h ↦ domRestrict_eq_domRestrict_iff.2 h⟩
 
 /-- **Finiteness of rigid Floer pairs of pants below the action gap.** Under the hypotheses of
 `TauCeti.SymplecticForm.finite_image_domRestrict_floerPairsOfPants_of_injective`, with every
@@ -421,7 +332,8 @@ theorem finite_image_domRestrict_floerPairsOfPants_of_forall_hamiltonianAction_n
   -- The limit action at the end `r` is the action of an orbit, so it is not in the gap.
   obtain ⟨⟨y, hyper, hy, hyB, -, hA⟩, -⟩ :=
     exists_tendstoUniformly_and_hamiltonianAction_eq_of_mem_floerPairsOfPants (hKH r) (hH r) hB
-      (tames_of_forall_positiveEndChart_eq hJt (hJeq r)) (hJeq r) (hL r) (hnd r) hKs hKt hJ hv
+      (forall_apply_of_forall_positiveEndChart_eq ω.Tames hJt (hJeq r)) (hJeq r) (hL r) (hnd r) hKs
+      hKt hJ hv
   by_contra hne
   exact hgap r y hyper hy hyB (hA ▸ ⟨(hb r).1, (hb r).2.lt_of_ne hne⟩)
 

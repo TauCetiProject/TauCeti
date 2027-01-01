@@ -70,6 +70,7 @@ of all pairs `(x, h) ∈ H × H` for which some `u : V` satisfies `j u = x` and
   of its adjoint form are formally adjoint.
 * `ContinuousLinearMap.isFormalAdjoint_closedFormOperator`,
   `ContinuousLinearMap.eq_closedFormOperator_of_isSelfAdjoint`,
+  `ContinuousLinearMap.neg_mul_norm_sq_le_re_of_coercive`,
   `ContinuousLinearMap.neg_mul_norm_sq_le_re_inner_closedFormOperator`,
   `ContinuousLinearMap.re_inner_closedFormOperator_nonneg`,
   `ContinuousLinearMap.ker_closedFormOperator_eq_bot`, and
@@ -93,6 +94,11 @@ of all pairs `(x, h) ∈ H × H` for which some `u : V` satisfies `j u = x` and
   `ContinuousLinearMap.scalarShiftedForm` (`ContinuousLinearMap.scalarShiftedForm_ofReal`).
 * `ContinuousLinearMap.closedFormOperator_smul_id_smul_innerSL`: along `j = a • id`, the scalar
   form `b ⟪·, ·⟫_𝕜` represents the everywhere defined operator `(conj b / ‖a‖ ^ 2) • id`.
+* `ContinuousLinearMap.cauchySeq_iff_tendsto_re_sub_add_of_coercive`: under a shifted coercivity
+  bound, Cauchy sequences of `V` through the form.
+* `ContinuousLinearMap.mem_range_iff_exists_tendsto_of_coercive`,
+  `ContinuousLinearMap.tendsto_apply_of_coercive`: for complete `V`, the range of `j` and the values
+  of the form through sequences of a form core that are Cauchy for the form.
 * `ContinuousLinearMap.isUnit_continuousLinearMapOfBilin_shiftedForm`: shifted coercivity gives
   invertibility of the Fréchet--Riesz operator of `shiftedForm j q α` for all `α ≥ ω`.
 * `ContinuousLinearMap.isUnit_continuousLinearMapOfBilin_scalarShiftedForm_of_neg_lt_re`: if
@@ -125,14 +131,16 @@ of all pairs `(x, h) ∈ H × H` for which some `u : V` satisfies `j u = x` and
   `ContinuousLinearMap.dense_domain_closedFormOperator`: for complete `V` and an invertible scalar
   shift, the operator domain is a form core and is dense in `H`.
 * `ContinuousLinearMap.adjoint_closedFormOperator`: for complete `V` and `H` and an invertible
-  scalar shift, the adjoint of `closedFormOperator` is the operator of the adjoint form.
+  scalar shift, the adjoint of `closedFormOperator` is the operator of the adjoint form;
+  `ContinuousLinearMap.adjoint_closedFormOperator_of_garding` is the case of a form with a shifted
+  coercivity bound.
 * `ContinuousLinearMap.isSelfAdjoint_closedFormOperator` and
   `ContinuousLinearMap.existsUnique_selfAdjoint_of_closed_form`: self-adjointness and unique
   operator representation for Hermitian closed forms.
 
 ## References
 
-* G. Teschl, *Mathematical Methods in Quantum Mechanics*, 2nd ed., AMS (2014), §2.3, Theorem 2.13.
+* G. Teschl, *Mathematical Methods in Quantum Mechanics*, 2nd ed., AMS (2014), §2.3, Theorem 2.14.
 * T. Kato, *Perturbation Theory for Linear Operators*, Springer (1995), Chapter VI, §2.1,
   Theorems 2.1 and 2.5.
 * J. K. Hunter, *Notes on Partial Differential Equations*, Chapter 4, §4.8 and §4.10
@@ -143,6 +151,7 @@ public section
 
 noncomputable section
 
+open Filter Topology
 open scoped InnerProductSpace
 
 namespace ContinuousLinearMap
@@ -337,16 +346,22 @@ theorem mul_norm_sq_le_re_inner_closedFormOperator (j : V →L[𝕜] H) (hj : Fu
   rw [← hx, congrArg RCLike.re h]
   exact hγ u
 
+/-- A shifted coercivity bound `c * ‖u‖ ^ 2 ≤ re (p u u) + ω * ‖j u‖ ^ 2` (`0 ≤ c`) gives the
+lower bound `-ω * ‖j u‖ ^ 2 ≤ re (p u u)` of the form `p` along `j`. -/
+theorem neg_mul_norm_sq_le_re_of_coercive (j : V →L[𝕜] H) (p : V →L⋆[𝕜] V →L[𝕜] 𝕜) {c ω : ℝ}
+    (hc : 0 ≤ c) (hcoercive : ∀ u, c * ‖u‖ ^ 2 ≤ RCLike.re (p u u) + ω * ‖j u‖ ^ 2) (u : V) :
+    -ω * ‖j u‖ ^ 2 ≤ RCLike.re (p u u) := by
+  linarith [hcoercive u, mul_nonneg hc (sq_nonneg ‖u‖)]
+
 /-- A shifted coercivity bound `c * ‖u‖ ^ 2 ≤ re (q u u) + ω * ‖j u‖ ^ 2` (`0 ≤ c`) gives the
 lower bound `-ω * ‖x‖ ^ 2 ≤ re ⟪A x, x⟫_𝕜` on the domain of `closedFormOperator`. -/
 theorem neg_mul_norm_sq_le_re_inner_closedFormOperator (j : V →L[𝕜] H) (hj : Function.Injective j)
     (hdense : DenseRange j) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜) {ω c : ℝ} (hc : 0 ≤ c)
     (hcoercive : ∀ u : V, c * ‖u‖ ^ 2 ≤ RCLike.re (q u u) + ω * ‖j u‖ ^ 2)
     (x : (closedFormOperator j hj hdense q).domain) :
-    -ω * ‖(x : H)‖ ^ 2 ≤ RCLike.re ⟪closedFormOperator j hj hdense q x, (x : H)⟫_𝕜 := by
-  refine mul_norm_sq_le_re_inner_closedFormOperator j hj hdense q (fun u => ?_) x
-  have h0 : 0 ≤ c * ‖u‖ ^ 2 := mul_nonneg hc (sq_nonneg _)
-  linarith [hcoercive u]
+    -ω * ‖(x : H)‖ ^ 2 ≤ RCLike.re ⟪closedFormOperator j hj hdense q x, (x : H)⟫_𝕜 :=
+  mul_norm_sq_le_re_inner_closedFormOperator j hj hdense q
+    (neg_mul_norm_sq_le_re_of_coercive j q hc hcoercive) x
 
 /-- If `re (q u u)` is nonnegative on `V`, then so is the quadratic form of `closedFormOperator`
 on its domain. -/
@@ -368,6 +383,99 @@ theorem ker_closedFormOperator_eq_bot (j : V →L[𝕜] H) (hj : Function.Inject
   obtain ⟨u, hu, -⟩ := (mem_domain_closedFormOperator_iff j hj hdense q).1 y.property
   rw [← hu, hdef u (by rw [← inner_closedFormOperator j hj hdense q hu u, hy, inner_zero_left]),
     _root_.map_zero]
+
+/-- **Cauchy sequences through the form.** Let `c * ‖u‖ ^ 2 ≤ re (q u u) + ω * ‖j u‖ ^ 2` with
+`c > 0`, and let `β` be real. A sequence `fₙ` of `V` whose image under `j` is Cauchy is Cauchy in
+`V` exactly when `re (q (fₙ - fₘ) (fₙ - fₘ)) + β * ‖j (fₙ - fₘ)‖ ^ 2 → 0` as `n, m → ∞`. -/
+theorem cauchySeq_iff_tendsto_re_sub_add_of_coercive (j : V →L[𝕜] H) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜)
+    {c ω : ℝ} (hc : 0 < c) (hcoercive : ∀ u, c * ‖u‖ ^ 2 ≤ RCLike.re (q u u) + ω * ‖j u‖ ^ 2)
+    {f : ℕ → V} (hf : CauchySeq fun n ↦ j (f n)) (β : ℝ) :
+    CauchySeq f ↔ Tendsto (fun k : ℕ × ℕ ↦ RCLike.re (q (f k.1 - f k.2) (f k.1 - f k.2)) +
+      β * ‖j (f k.1 - f k.2)‖ ^ 2) atTop (𝓝 0) := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · have hsub : Tendsto (fun k : ℕ × ℕ ↦ f k.1 - f k.2) atTop (𝓝 0) := by
+      rw [tendsto_zero_iff_norm_tendsto_zero]
+      simpa only [dist_eq_norm] using cauchySeq_iff_tendsto_dist_atTop_0.1 h
+    have hcont : Continuous fun u ↦ RCLike.re (q u u) + β * ‖j u‖ ^ 2 :=
+      (RCLike.continuous_re.comp (q.continuous.clm_apply continuous_id)).add (by fun_prop)
+    simpa [Function.comp_def] using (hcont.tendsto 0).comp hsub
+  · have hH : Tendsto (fun k : ℕ × ℕ ↦ ‖j (f k.1 - f k.2)‖ ^ 2) atTop (𝓝 0) := by
+      simpa [dist_eq_norm] using (cauchySeq_iff_tendsto_dist_atTop_0.1 hf).pow 2
+    have hbound := ((h.add (hH.const_mul (ω - β))).const_mul c⁻¹).sqrt
+    rw [mul_zero, add_zero, mul_zero, Real.sqrt_zero] at hbound
+    refine cauchySeq_iff_tendsto_dist_atTop_0.2 (squeeze_zero (fun _ ↦ dist_nonneg) (fun k ↦ ?_)
+      hbound)
+    rw [dist_eq_norm]
+    refine Real.le_sqrt_of_sq_le ((le_inv_mul_iff₀ hc).2 ((hcoercive _).trans_eq ?_))
+    ring
+
+section Sequence
+
+variable [CompleteSpace V] (j : V →L[𝕜] H) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜) {c ω : ℝ} (hc : 0 < c)
+  (hcoercive : ∀ u, c * ‖u‖ ^ 2 ≤ RCLike.re (q u u) + ω * ‖j u‖ ^ 2)
+
+include hc hcoercive in
+/-- Let `V` be complete, `c * ‖u‖ ^ 2 ≤ re (q u u) + ω * ‖j u‖ ^ 2` with `c > 0`, and `β` real. If
+`re (q (fₙ - fₘ) (fₙ - fₘ)) + β * ‖j (fₙ - fₘ)‖ ^ 2 → 0` and `j fₙ` converges to `x`, then `fₙ`
+converges in `V` to a vector `u` with `j u = x`. -/
+theorem exists_tendsto_of_tendsto_re_sub_add_of_coercive (β : ℝ) {f : ℕ → V} {x : H}
+    (hfx : Tendsto (fun n ↦ j (f n)) atTop (𝓝 x))
+    (hf : Tendsto (fun k : ℕ × ℕ ↦ RCLike.re (q (f k.1 - f k.2) (f k.1 - f k.2)) +
+      β * ‖j (f k.1 - f k.2)‖ ^ 2) atTop (𝓝 0)) :
+    ∃ u, j u = x ∧ Tendsto f atTop (𝓝 u) := by
+  obtain ⟨u, hu⟩ := cauchySeq_tendsto_of_complete
+    ((cauchySeq_iff_tendsto_re_sub_add_of_coercive j q hc hcoercive hfx.cauchySeq β).2 hf)
+  exact ⟨u, tendsto_nhds_unique ((j.continuous.tendsto u).comp hu) hfx, hu⟩
+
+include hc hcoercive in
+/-- **A closed form through sequences of a form core: the domain.** Let `V` be complete,
+`c * ‖u‖ ^ 2 ≤ re (q u u) + ω * ‖j u‖ ^ 2` with `c > 0`, let `e : D → V` be linear with dense range,
+and let `β` be real. A vector `x` lies in the range of `j` exactly when it is the limit in `H` of
+`j (e sₙ)` for a sequence `sₙ` of `D` with
+`re (q (e (sₙ - sₘ)) (e (sₙ - sₘ))) + β * ‖j (e (sₙ - sₘ))‖ ^ 2 → 0` as `n, m → ∞`. The form need
+not be Hermitian. -/
+theorem mem_range_iff_exists_tendsto_of_coercive (β : ℝ) {D : Type*} [AddCommGroup D] [Module 𝕜 D]
+    {e : D →ₗ[𝕜] V} (he : DenseRange e) {x : H} :
+    x ∈ Set.range j ↔ ∃ s : ℕ → D, Tendsto (fun n ↦ j (e (s n))) atTop (𝓝 x) ∧
+      Tendsto (fun k : ℕ × ℕ ↦ RCLike.re (q (e (s k.1 - s k.2)) (e (s k.1 - s k.2))) +
+        β * ‖j (e (s k.1 - s k.2))‖ ^ 2) atTop (𝓝 0) := by
+  simp only [_root_.map_sub e]
+  refine ⟨?_, fun ⟨s, hsx, hs⟩ ↦ ?_⟩
+  · rintro ⟨u, rfl⟩
+    obtain ⟨y, hy, hyu⟩ := mem_closure_iff_seq_limit.1 (he u)
+    choose s hs using hy
+    have hsu : Tendsto (fun n ↦ e (s n)) atTop (𝓝 u) := hyu.congr fun n ↦ (hs n).symm
+    have hjs := (j.continuous.tendsto u).comp hsu
+    exact ⟨s, hjs, (cauchySeq_iff_tendsto_re_sub_add_of_coercive j q hc hcoercive
+      hjs.cauchySeq β).1 hsu.cauchySeq⟩
+  · obtain ⟨u, hu, -⟩ :=
+      exists_tendsto_of_tendsto_re_sub_add_of_coercive j q hc hcoercive β hsx hs
+    exact ⟨u, hu⟩
+
+include hc hcoercive in
+/-- **A closed form through sequences: the values.** Let `V` be complete, `j` injective,
+`c * ‖u‖ ^ 2 ≤ re (q u u) + ω * ‖j u‖ ^ 2` with `c > 0`, and `β` real. If `j fₙ` and `j gₙ` converge
+in `H` to `j u` and `j v` and both sequences are Cauchy for the form, then `q fₙ gₙ` tends to
+`q u v`. -/
+theorem tendsto_apply_of_coercive (hj : Function.Injective j) (β : ℝ) {f g : ℕ → V} {u v : V}
+    (hfu : Tendsto (fun n ↦ j (f n)) atTop (𝓝 (j u)))
+    (hf : Tendsto (fun k : ℕ × ℕ ↦ RCLike.re (q (f k.1 - f k.2) (f k.1 - f k.2)) +
+      β * ‖j (f k.1 - f k.2)‖ ^ 2) atTop (𝓝 0))
+    (hgv : Tendsto (fun n ↦ j (g n)) atTop (𝓝 (j v)))
+    (hg : Tendsto (fun k : ℕ × ℕ ↦ RCLike.re (q (g k.1 - g k.2) (g k.1 - g k.2)) +
+      β * ‖j (g k.1 - g k.2)‖ ^ 2) atTop (𝓝 0)) :
+    Tendsto (fun n ↦ q (f n) (g n)) atTop (𝓝 (q u v)) := by
+  obtain ⟨u', hu, hfu'⟩ :=
+    exists_tendsto_of_tendsto_re_sub_add_of_coercive j q hc hcoercive β hfu hf
+  obtain ⟨v', hv, hgv'⟩ :=
+    exists_tendsto_of_tendsto_re_sub_add_of_coercive j q hc hcoercive β hgv hg
+  obtain rfl := hj hu
+  obtain rfl := hj hv
+  have hq : Continuous fun y : V × V ↦ q y.1 y.2 :=
+    (q.continuous.comp continuous_fst).clm_apply continuous_snd
+  exact (hq.tendsto (u', v')).comp (hfu'.prodMk_nhds hgv')
+
+end Sequence
 
 end Definition
 
@@ -939,6 +1047,19 @@ theorem adjoint_closedFormOperator (j : V →L[𝕜] H) (hj : Function.Injective
   simpa only [map_neg] using
     (isResolventAt_closedFormOperator_neg j hj hdense q' hunit').smul_sub_surjective h
 
+/-- Let `V` and `H` be Hilbert spaces, `j` injective with dense range, and let `q` satisfy Gårding's
+inequality `c * ‖u‖ ^ 2 ≤ re (q u u) + ω * ‖j u‖ ^ 2` with `0 < c`. If `q' u v = star (q v u)` for
+all `u v`, then the adjoint of the operator represented by `q` is the operator represented by
+`q'`. -/
+theorem adjoint_closedFormOperator_of_garding (j : V →L[𝕜] H) (hj : Function.Injective j)
+    (hdense : DenseRange j) (q q' : V →L⋆[𝕜] V →L[𝕜] 𝕜) {ω c : ℝ} (hc : 0 < c)
+    (hcoercive : ∀ u, c * ‖u‖ ^ 2 ≤ RCLike.re (q u u) + ω * ‖j u‖ ^ 2)
+    (hq : ∀ u v, q' u v = star (q v u)) :
+    (closedFormOperator j hj hdense q).adjoint = closedFormOperator j hj hdense q' :=
+  adjoint_closedFormOperator j hj hdense q q' hq (z := ω) <| by
+    rw [scalarShiftedForm_ofReal]
+    exact isUnit_continuousLinearMapOfBilin_shiftedForm j hc le_rfl hcoercive
+
 /-- **First representation theorem: self-adjointness.** For Hilbert spaces `V` and `H` and a
 Hermitian bounded sesquilinear form `q` with an invertible real shift `shiftedForm j q α`,
 `closedFormOperator` is self-adjoint. -/
@@ -954,7 +1075,7 @@ end CompleteTarget
 
 end Representation
 
-/-- **First representation theorem for closed Hermitian forms** (Teschl, Theorem 2.13; Kato,
+/-- **First representation theorem for closed Hermitian forms** (Teschl, Theorem 2.14; Kato,
 Chapter VI, Theorem 2.1). A bounded Hermitian sesquilinear form `q` on a complete inner-product
 space `V`, with a continuous injective dense inclusion `j : V →L[𝕜] H` into a Hilbert space `H`
 and a positive shifted coercivity bound `c * ‖u‖ ^ 2 ≤ re (q u u) + α * ‖j u‖ ^ 2` (`0 < c`),

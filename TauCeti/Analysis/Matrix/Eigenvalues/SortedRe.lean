@@ -33,14 +33,6 @@ noncomputable section
 private def orderedRe {r : ℕ} (s : Sym ℂ r) : Fin r → ℝ :=
   ((Sym.monotoneEquiv ℝ r).symm (Sym.map Complex.re s)).val
 
-private theorem monotone_orderedRe {r : ℕ} (s : Sym ℂ r) : Monotone (orderedRe s) :=
-  ((Sym.monotoneEquiv ℝ r).symm (Sym.map Complex.re s)).property
-
-private theorem ofFn_orderedRe {r : ℕ} (s : Sym ℂ r) :
-    Sym.ofFn (orderedRe s) = Sym.map Complex.re s := by
-  simpa only [orderedRe, Sym.monotoneEquiv_apply] using
-    (Sym.monotoneEquiv ℝ r).apply_symm_apply (Sym.map Complex.re s)
-
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
 /-- The real parts of the characteristic roots in increasing order with repetitions. -/
@@ -65,14 +57,15 @@ theorem continuous_sortedEigenvalueRe :
 
 /-- The real parts are ordered nondecreasingly. -/
 theorem monotone_sortedEigenvalueRe (A : Matrix n n ℂ) : Monotone (sortedEigenvalueRe A) := by
-  exact monotone_orderedRe _
+  rw [sortedEigenvalueRe_def]
+  exact Sym.monotone_monotoneEquiv_symm _
 
 /-- The sorted tuple lists all the real parts with their algebraic multiplicities. -/
 theorem map_sortedEigenvalueRe (A : Matrix n n ℂ) :
     univ.val.map (sortedEigenvalueRe A) = A.charpoly.roots.map Complex.re := by
   have h (s : Sym ℂ (Fintype.card n)) :
       univ.val.map (orderedRe s) = (s : Multiset ℂ).map Complex.re := by
-    rw [Fin.univ_val_map, ← Sym.coe_ofFn, ofFn_orderedRe, Sym.coe_map]
+    rw [Fin.univ_val_map, ← Sym.coe_ofFn, orderedRe, Sym.ofFn_monotoneEquiv_symm, Sym.coe_map]
   rw [sortedEigenvalueRe, h, Sym.coeffHomeomorph_symm_apply,
     Sym.coeffEquiv_symm_coeff_of_monic A.charpoly_monic (charpoly_natDegree_eq_dim A)]
 

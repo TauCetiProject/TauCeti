@@ -51,15 +51,18 @@ stabilizer of a cusp, moved to `∞`, consists of translations.
 
 * `OnePoint.smul_some_eq_infty_iff`: `g • (k : OnePoint K) = ∞` exactly when the denominator
   `g 1 0 * k + g 1 1` vanishes.
+* `OnePoint.smul_zero_eq_self_iff`: a matrix fixes `0` exactly when its upper right entry
+  vanishes.
 * `Matrix.GeneralLinearGroup.dense_setOf_add_ne_zero`: over a nontrivially normed field, the
   points where that denominator does not vanish are dense.
 * `TauCeti.scalar_smul_onePoint_eq_self` and `TauCeti.mem_center_of_smul_zero_one_infty_eq_self`:
   a scalar matrix fixes every point of the projective line, and a matrix fixing `0`, `1` and `∞`
   is scalar, whence `TauCeti.ker_toPermHom_onePoint_eq_center`, the kernel of the permutation
   representation of `GL₂(F)` on the projective line.
-* `OnePoint.instMulActionPGL`: the action of `PGL(2, K)` on `OnePoint K`, with `pglMk_smul` and its
-  faithfulness, and `OnePoint.pglMk_smul_zero_eq_infty_iff` and `OnePoint.pglMk_smul_zero`: where
-  the class of `!![a, b; c, d]` sends `0`, in terms of its entries.
+* `OnePoint.instMulActionPGL`: the action of `PGL(2, K)` on `OnePoint K`, with `pglMk_smul`,
+  `fixedBy_pglMk` and its faithfulness, and `OnePoint.pglMk_smul_zero_eq_infty_iff` and
+  `OnePoint.pglMk_smul_zero`: where the class of `!![a, b; c, d]` sends `0`, in terms of its
+  entries.
 * `OnePoint.inversion`: the Möbius transformation `z ↦ 1 / z` in `PGL(2, K)`, an involution
   exchanging `0` and `∞`, with its action lemmas `OnePoint.inversion_smul_infty`,
   `OnePoint.inversion_smul_zero` and `OnePoint.inversion_smul_coe`.
@@ -79,8 +82,10 @@ stabilizer of a cusp, moved to `∞`, consists of translations.
   class of `!![a, b; c, d]` sends the points `0` and `∞`, in terms of its entries, and
   `TauCeti.sl2zToPSL2R_smul_infty_eq_infty_iff`: the image of `g ∈ SL(2, ℤ)` in `PSL(2, ℝ)` fixes
   `∞` exactly when `g 1 0 = 0`.
-* `Matrix.ProjectiveSpecialLinearGroup.exists_smul_eq_self`: over an algebraically closed field
-  every element of `PSL(2, K)` has a fixed point.
+* `Matrix.ProjectiveSpecialLinearGroup.exists_smul_eq_self`,
+  `Matrix.ProjGenLinGroup.exists_smul_eq_self`: over an algebraically closed field every element
+  of `PSL(2, K)`, and of `PGL(2, K)`, has a fixed point; `PGL(2, K)` acts transitively, like
+  `PSL(2, K)`.
 * `Matrix.ProjectiveSpecialLinearGroup.IsParabolic.smul_eq_self_iff`: a parabolic element fixes
   a point exactly when it is `parabolicFixedPoint g` (in characteristic other than two), and
   `IsParabolic.parabolicFixedPoint_zpow`: its nonzero powers have the same fixed point.
@@ -126,6 +131,15 @@ lemma smul_some_eq_infty_iff {g : GL (Fin 2) K} {k : K} :
   · simp [hz]
   · simp [hz]
 
+/-- A matrix fixes the point `0` of the projective line exactly when its upper right entry
+vanishes. The companion for the point `∞` is Mathlib's `OnePoint.smul_infty_eq_self_iff`. -/
+theorem smul_zero_eq_self_iff {g : GL (Fin 2) K} :
+    g • ((0 : K) : OnePoint K) = ((0 : K) : OnePoint K) ↔ g 0 1 = 0 := by
+  have hdet := g.det_ne_zero
+  rw [det_fin_two] at hdet
+  rw [smul_some_eq_ite]
+  split_ifs with h <;> simp_all
+
 end OnePoint
 
 namespace Matrix.GeneralLinearGroup
@@ -163,7 +177,7 @@ theorem scalar_smul_onePoint_eq_self (u : Fˣ) (x : OnePoint F) :
   | coe k => rw [OnePoint.smul_some_eq_ite]; simp [Matrix.scalar_apply]
 
 /-- **A matrix fixing `0`, `1` and `∞` is central.** Fixing `∞` kills the lower left entry,
-fixing `0` then kills the upper right one, and fixing `1` makes the two diagonal entries agree; so
+fixing `0` kills the upper right one, and fixing `1` makes the two diagonal entries agree; so
 the matrix is scalar, and the scalar matrices are the centre. In particular such a matrix fixes
 every point of the projective line (`TauCeti.scalar_smul_onePoint_eq_self`). -/
 theorem mem_center_of_smul_zero_one_infty_eq_self {g : GL (Fin 2) F}
@@ -174,9 +188,7 @@ theorem mem_center_of_smul_zero_one_infty_eq_self {g : GL (Fin 2) F}
     have hdet := g.det_ne_zero
     rw [Matrix.det_fin_two] at hdet
     exact (mul_ne_zero_iff.mp (by simpa [h10] using hdet)).2
-  have h01 : g 0 1 = 0 := by
-    rw [OnePoint.smul_some_eq_ite] at h0
-    simpa [h10, h11, div_eq_zero_iff] using h0
+  have h01 : g 0 1 = 0 := OnePoint.smul_zero_eq_self_iff.mp h0
   have h00 : g 0 0 = g 1 1 := by
     rw [OnePoint.smul_some_eq_ite] at h1
     simpa [h10, h01, h11, div_eq_one_iff_eq h11] using h1
@@ -217,6 +229,13 @@ instance instMulActionPGL : MulAction PGL(2, K) (OnePoint K) :=
 lemma pglMk_smul (g : GL (Fin 2) K) (c : OnePoint K) :
     Matrix.ProjGenLinGroup.mk g • c = g • c :=
   Matrix.ProjGenLinGroup.mk_smul TauCeti.scalar_smul_onePoint_eq_self g c
+
+/-- The class in `PGL(2, K)` of an invertible matrix fixes the same points as the matrix. -/
+@[simp]
+theorem fixedBy_pglMk (g : GL (Fin 2) K) :
+    MulAction.fixedBy (OnePoint K) (Matrix.ProjGenLinGroup.mk g) =
+      MulAction.fixedBy (OnePoint K) g :=
+  Set.ext fun c ↦ by rw [MulAction.mem_fixedBy, MulAction.mem_fixedBy, pglMk_smul]
 
 /-- The class in `PGL(2, K)` of `!![a, b; c, d]` sends `0` to `∞` exactly when `d = 0`. -/
 theorem pglMk_smul_zero_eq_infty_iff (g : GL (Fin 2) K) :
@@ -631,6 +650,31 @@ theorem isParabolic_iff_exists_conj_upperRightHom [NeZero (2 : K)] {g : PSL(2, K
   exact ⟨σ, x, hx, by rw [← hgx]; group⟩
 
 end Matrix.ProjectiveSpecialLinearGroup
+
+namespace Matrix.ProjGenLinGroup
+
+open OnePoint
+
+variable {K : Type*} [Field K] [DecidableEq K]
+
+/-- The action of `PGL(2, K)` on `OnePoint K` is transitive, since already that of `PSL(2, K)`
+is. -/
+instance : MulAction.IsPretransitive PGL(2, K) (OnePoint K) where
+  exists_smul_eq x y :=
+    let ⟨g, hg⟩ := MulAction.exists_smul_eq PSL(2, K) x y
+    ⟨ProjectiveSpecialLinearGroup.toPGL g, by rw [ProjectiveSpecialLinearGroup.toPGL_smul, hg]⟩
+
+/-- **Möbius transformations over an algebraically closed field have fixed points.** Every element
+of `PGL(2, K)` fixes a point of the projective line, since it acts as an element of `PSL(2, K)`
+(`Matrix.GeneralLinearGroup.exists_psl_forall_smul_eq_smul`). -/
+theorem exists_smul_eq_self [IsAlgClosed K] (g : PGL(2, K)) : ∃ p : OnePoint K, g • p = p := by
+  induction g using induction_on with
+  | mk A =>
+  obtain ⟨σ, hσ⟩ := GeneralLinearGroup.exists_psl_forall_smul_eq_smul A
+  obtain ⟨p, hp⟩ := ProjectiveSpecialLinearGroup.exists_smul_eq_self σ
+  exact ⟨p, by rw [pglMk_smul, ← hσ, hp]⟩
+
+end Matrix.ProjGenLinGroup
 
 namespace TauCeti
 

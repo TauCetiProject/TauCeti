@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Module.Lattice
 public import TauCeti.Algebra.Module.Submodule.Commensurable
 public import TauCeti.RingTheory.Length.Determinant
 import TauCeti.RingTheory.Length.Free
+import TauCeti.RingTheory.Length.Finiteness
 import Mathlib.RingTheory.KrullDimension.PID
 import Mathlib.RingTheory.Localization.Finiteness
 import TauCeti.Algebra.Module.Submodule.Map
@@ -55,14 +56,19 @@ cardinality. Length also works over a discrete valuation ring with infinite resi
   `Submodule.Commensurable.lengthIndex_add_lengthIndex`: the same two statements for commensurable
   submodules over any ring. Two full lattices are commensurable
   (`Submodule.IsFullLattice.commensurable`).
+* `Submodule.Commensurable.lengthIndex_prod`: indices add under products of commensurable pairs.
 * `Submodule.lengthIndex_eq_finrank_sub`: over a division ring the index is the relative dimension.
 * `Submodule.lengthIndex_restrictScalars`: restricting scalars along a local homomorphism
   multiplies the index by the residue degree.
 * `Submodule.lengthIndex_pos_of_lt`: the index of a proper full sublattice is positive.
+* `Submodule.eq_of_le_of_lengthIndex_eq`: nested full lattices with the same index relative to a
+  third full lattice are equal.
 * `Submodule.lengthIndex_mono_left`, `Submodule.lengthIndex_anti_right`: the index increases in its
   first argument and decreases in its second.
-* `Submodule.lengthIndex_map`: an injective linear map preserves the index.
+* `Submodule.lengthIndex_map`: semilinear injections over ring surjections preserve the index.
 * `Submodule.lengthIndex_map_right_self_eq_log_ordFrac_det`: `idx(A, gA) = v(det g)`.
+* `Submodule.lengthIndex_map_right_eq_log_ordFrac_det_toMatrix`: for an isomorphism `e : V ≃ W`,
+  the index `idx(M, eL)` is the order of the determinant in bases of the full lattices `L` and `M`.
 * `Submodule.lengthIndex_smul_right_self`: `idx(A, aA) = v(a) · dim V` for `a ∈ Kˣ`.
 * `Submodule.length_quotient_le_of_smul_mem`: for full lattices `X ≤ A`, a submodule `Y` and a
   nonzero `a ∈ O` with `a X ⊆ Y`, `length (A / (A ⊓ Y)) ≤ length (A / X) + v(a) · dim V`.
@@ -95,7 +101,7 @@ namespace Submodule
 
 section Ring
 
-variable {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+variable {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M] [AddCommGroup N]
 
 /-- The **index** `idx(A, B)` of two submodules: the length of `A ⧸ (A ⊓ B)` minus the length of
 `B ⧸ (A ⊓ B)`, each length read in `ℕ` through `ENat.toNat` (so an infinite length counts as
@@ -186,11 +192,24 @@ theorem lengthIndex_le (A B : Submodule R M) :
   rw [lengthIndex_def]
   exact sub_le_self _ (Nat.cast_nonneg _)
 
-/-- An injective linear map preserves the index: `idx(f(A), f(B)) = idx(A, B)`. -/
-theorem lengthIndex_map {f : M →ₗ[R] N} (hf : Function.Injective f) (A B : Submodule R M) :
+/-- An injective semilinear map over a surjective ring homomorphism preserves the index. -/
+theorem lengthIndex_map {S : Type*} [Ring S] [Module S N] {σ : R →+* S}
+    [RingHomSurjective σ] {f : M →ₛₗ[σ] N}
+    (hf : Function.Injective f) (A B : Submodule R M) :
     lengthIndex (A.map f) (B.map f) = lengthIndex A B := by
   rw [lengthIndex_def, lengthIndex_def, length_quotient_comap_subtype_map hf,
     length_quotient_comap_subtype_map hf]
+
+/-- The length index of a product of commensurable pairs is the sum of the two indices. -/
+theorem Commensurable.lengthIndex_prod {P : Type*} [AddCommGroup P] [Module R P]
+    {A B : Submodule R M} {C D : Submodule R P}
+    (h : A.Commensurable B) (k : C.Commensurable D) :
+    (A.prod C).lengthIndex (B.prod D) = A.lengthIndex B + C.lengthIndex D := by
+  obtain ⟨h₁, h₂⟩ := commensurable_iff_length_ne_top.mp h
+  obtain ⟨k₁, k₂⟩ := commensurable_iff_length_ne_top.mp k
+  simp only [lengthIndex_def, length_quotient_comap_subtype_prod, ENat.toNat_add h₁ k₁,
+    ENat.toNat_add h₂ k₂, Nat.cast_add]
+  exact (sub_add_sub_comm ..).symm
 
 /-- Over a division ring the index is the relative dimension
 `dim (A ⧸ (A ⊓ B)) - dim (B ⧸ (A ⊓ B))`. -/
@@ -325,6 +344,15 @@ theorem lengthIndex_pos_of_lt {A B : Submodule O V} (hA : A.FG) [B.IsFullLattice
     exact h.not_ge
   exact_mod_cast ENat.toNat_pos h0 (length_quotient_comap_subtype_ne_top K hA B)
 
+/-- A full sublattice `B ≤ A` with the same index as `A` relative to a full lattice `C` is `A`. -/
+theorem eq_of_le_of_lengthIndex_eq {A B C : Submodule O V} [A.IsFullLattice K]
+    [B.IsFullLattice K] [C.IsFullLattice K] (hBA : B ≤ A)
+    (h : lengthIndex C A = lengthIndex C B) : B = A :=
+  hBA.eq_of_not_lt fun hlt ↦ by
+    have hpos := lengthIndex_pos_of_lt K (IsLattice.fg K A) hlt
+    have hadd := lengthIndex_add_lengthIndex K C A B
+    omega
+
 /-- Enlarging the first lattice from `A` to `A' ≥ A` adds `length (A' ⧸ A)` to the index. -/
 theorem lengthIndex_eq_lengthIndex_add {A A' : Submodule O V} (B : Submodule O V)
     [A.IsFullLattice K] [A'.IsFullLattice K] [B.IsFullLattice K] (h : A ≤ A') :
@@ -425,6 +453,33 @@ theorem lengthIndex_map_right_self_eq_log_ordFrac_det [Nontrivial O] (L : Submod
   rw [LinearMap.restrictScalars_comp, map_comp, ← lengthIndex_add_lengthIndex K L M, h₂,
     LinearMap.det_comp, map_mul, WithZero.log_mul (by simpa using hψ) (by simpa using hg)] at h₁
   linarith
+
+/-- For an isomorphism between two spaces with full lattices, the index of the image
+in the target is the order of the determinant in any pair of lattice bases. -/
+theorem lengthIndex_map_right_eq_log_ordFrac_det_toMatrix [Nontrivial O] {W : Type*}
+    [AddCommGroup W] [Module K W] [Module O W] [IsScalarTower O K W]
+    {L : Submodule O V} {M : Submodule O W} [L.IsFullLattice K] [M.IsFullLattice K]
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (b : Basis ι O L) (c : Basis ι O M)
+    (e : V ≃ₗ[K] W) :
+    M.lengthIndex (L.map (e.toLinearMap.restrictScalars O)) =
+      WithZero.log (Ring.ordFrac O (LinearMap.toMatrix
+        (b.extendOfIsFullLattice K) (c.extendOfIsFullLattice K) e.toLinearMap).det) := by
+  let B := b.extendOfIsFullLattice K
+  let C := c.extendOfIsFullLattice K
+  -- Identify the target frame with the source frame so the composite acts on one lattice.
+  have := Module.Free.of_basis c
+  let f := (c.equiv b (Equiv.refl ι)).extendOfIsFullLattice (K := K)
+  have hf : M.map (f.toLinearMap.restrictScalars O) = L :=
+    LinearEquiv.extendOfIsFullLattice_map _
+  have h := lengthIndex_map_right_self_eq_log_ordFrac_det K M
+    (f.trans e).isUnit_det'.ne_zero
+  have he : LinearMap.toMatrix C C (f.trans e).toLinearMap =
+      LinearMap.toMatrix B C e.toLinearMap := by
+    ext i j
+    simp [LinearMap.toMatrix_apply, f, B, C]
+  rw [← LinearMap.det_toMatrix C, he, LinearEquiv.coe_trans, LinearMap.restrictScalars_comp,
+    map_comp, hf] at h
+  exact h
 
 /-- **The index of a homothety.** For a full lattice `L` and `a ∈ Kˣ`,
 `idx(L, aL) = v(a) · dim V`, with `v = log ∘ Ring.ordFrac O`. -/

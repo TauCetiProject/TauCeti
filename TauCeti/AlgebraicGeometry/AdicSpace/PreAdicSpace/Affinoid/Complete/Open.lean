@@ -37,7 +37,7 @@ For `{1} / 1` completions (`ofCompletion`, `ofCompletionMap`) see
 * R. Huber, *A generalization of formal schemes and rigid analytic varieties*, Math. Z. 217
   (1994), §2–§3.
 * [T. Wedhorn, *Adic Spaces*][wedhorn_adic] (arXiv:1910.05934v1), Remarks 8.4 and 8.8,
-  Theorem 8.12, and Definition 8.48.
+  Proposition 8.19, and Definition 8.48.
 -/
 
 public section
@@ -149,6 +149,17 @@ theorem existsUnique_pairHom_of_range_subset {X Y : PreAdicSpace.{u}} (CY : Comp
     rw [pairComap, presentationLimitPreAdicSpacePairComap_presentationLimitHomPairHom]
     exact IsOpenImmersion.lift_fac CY.hom (CX.hom ≫ g) hrange
   exact ⟨_, hfac, fun _ h ↦ CY.pairComap_comp_hom_injective CX (h.trans hfac.symm)⟩
+
+/-- The composite of a complete affinoid open `Spa(A, A⁺) ⟶ X` with an open immersion `X ⟶ Y`.
+This is reducible so that `(C.comp f).Ring` and `(C.comp f).pair` unfold to those of `C`. -/
+noncomputable abbrev comp {X Y : PreAdicSpace.{u}} (C : CompleteAffinoidOpen X) (f : X ⟶ Y)
+    [IsOpenImmersion f] : CompleteAffinoidOpen Y :=
+  { C with hom := C.hom ≫ f, isOpenImmersion := IsOpenImmersion.comp _ _ }
+
+/-- The open immersion of `C.comp f` is `C.hom ≫ f`. -/
+@[simp]
+theorem comp_hom {X Y : PreAdicSpace.{u}} (C : CompleteAffinoidOpen X) (f : X ⟶ Y)
+    [IsOpenImmersion f] : (C.comp f).hom = C.hom ≫ f := rfl
 
 section OfRestrictIso
 
@@ -269,17 +280,12 @@ noncomputable abbrev ofDiscrete :
 end OfDiscrete
 
 /-- An isomorphism `e : C₁.space ≅ C₂.space` between complete Hausdorff affinoid pre-adic spaces
-induces a ring isomorphism `C₂.Ring ≃+* C₁.Ring` on global sections. -/
+induces a ring isomorphism `C₂.Ring ≃+* C₁.Ring` on global sections: the specialisation of
+`TauCeti.ValuationSpectrum.presentationLimitRingEquivOfIso` to the underlying spectra. -/
 noncomputable def ringEquivOfIso {X Y : PreAdicSpace.{u}} (C₁ : CompleteAffinoidOpen X)
     (C₂ : CompleteAffinoidOpen Y) (e : C₁.space ≅ C₂.space) : C₂.Ring ≃+* C₁.Ring :=
-  RingEquiv.ofRingHom (presentationLimitHomPairHom C₂.pairOfDefinition C₁.pairOfDefinition
-      C₂.pair C₁.pair C₂.le_plus C₁.le_plus e.hom).toRingHom
-    (presentationLimitHomPairHom C₁.pairOfDefinition C₂.pairOfDefinition
-      C₁.pair C₂.pair C₁.le_plus C₂.le_plus e.inv).toRingHom
-    (by rw [← Pair.Hom.toRingHom_comp, ← presentationLimitHomPairHom_comp, e.hom_inv_id,
-      presentationLimitHomPairHom_id, Pair.Hom.toRingHom_id])
-    (by rw [← Pair.Hom.toRingHom_comp, ← presentationLimitHomPairHom_comp, e.inv_hom_id,
-      presentationLimitHomPairHom_id, Pair.Hom.toRingHom_id])
+  presentationLimitRingEquivOfIso C₂.pairOfDefinition C₂.pair.plus _ C₂.le_plus
+    C₁.pairOfDefinition C₁.pair.plus _ C₁.le_plus e
 
 /-- The underlying ring homomorphism of `ringEquivOfIso C₁ C₂ e` is the global-sections
 homomorphism induced by `e.hom`. -/
@@ -287,7 +293,8 @@ homomorphism induced by `e.hom`. -/
     (C₂ : CompleteAffinoidOpen Y) (e : C₁.space ≅ C₂.space) :
     (ringEquivOfIso C₁ C₂ e : C₂.Ring →+* C₁.Ring) =
       (presentationLimitHomPairHom C₂.pairOfDefinition C₁.pairOfDefinition
-        C₂.pair C₁.pair C₂.le_plus C₁.le_plus e.hom).toRingHom := by ext; rfl
+        C₂.pair C₁.pair C₂.le_plus C₁.le_plus e.hom).toRingHom := by
+  rw [ringEquivOfIso, coe_presentationLimitRingEquivOfIso, presentationLimitHomPairHom_toRingHom]
 
 section OfRationalLocalization
 

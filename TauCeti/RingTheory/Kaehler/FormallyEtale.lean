@@ -14,9 +14,9 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 import Mathlib.RingTheory.Etale.Locus
 import Mathlib.RingTheory.LocalRing.Module
 import Mathlib.RingTheory.Smooth.Basic
-import Mathlib.RingTheory.TensorProduct.Quotient
 import TauCeti.RingTheory.Kaehler.BaseChange
 import TauCeti.RingTheory.MvPolynomial.Ideal
+import TauCeti.RingTheory.RingHom.Quotient
 
 /-!
 # Kähler differentials along a formally étale extension
@@ -42,7 +42,7 @@ ring over `R`: if the differentials `d aᵢ` of elements `aᵢ` of a formally sm
 form a basis of `Ω[T⁄R]`, then `T` is formally étale over `R[Xᵢ]` via `Xᵢ ↦ aᵢ`, and étale when `T`
 is smooth over `R` (`TauCeti.etale_aeval_of_basis`). Base changing along `R[Xᵢ] → R`, `Xᵢ ↦ 0`,
 the common zero locus `T ⧸ (aᵢ)` of such elements is then étale over `R`
-(`Module.Basis.etale_quotient_span_range`).
+(`RingHom.Etale.etale_quotient_span_range`).
 
 ## Main declarations
 
@@ -52,6 +52,9 @@ the common zero locus `T ⧸ (aᵢ)` of such elements is then étale over `R`
 * `TauCeti.formallyEtale_of_bijective_mapBaseChange` and
   `TauCeti.formallyEtale_iff_bijective_mapBaseChange`: formal étaleness of `T` over `S` when
   `H¹(L_{T/R}) = 0`;
+* `KaehlerDifferential.isBaseChange_map_of_formallyEtale`: for `A' → B'` mapping to `A → B` with `A`
+  and `B` formally étale over `A'` and `B'`, if `Ω[B'⁄k]` is the base change of `Ω[A'⁄k]`, then
+  `Ω[B⁄k]` is the base change of `Ω[A⁄k]`;
 * `TauCeti.bijective_mapBaseChange_of_basis`: `T ⊗[S] Ω[S⁄R] → Ω[T⁄R]` is bijective when it
   carries a basis to a basis;
 * `Module.Basis.finitePresentation_mvPolynomial`: a finitely presented `R`-algebra over
@@ -63,8 +66,8 @@ the common zero locus `T ⧸ (aᵢ)` of such elements is then étale over `R`
 * `Module.Basis.etale_aeval_localization_away_det`: after inverting the determinant of the
   differentials of finitely many elements in a basis of the differentials of a smooth algebra, it is
   étale over the polynomial ring on those elements;
-* `RingHom.Etale.etale_quotient_span_range`, `Module.Basis.etale_quotient_span_range`: the common
-  zero locus of étale coordinates, for instance of such elements, is étale over the base.
+* `RingHom.Etale.etale_quotient_span_range`: the common zero locus of étale coordinates is étale
+  over the base.
 * `Ideal.exists_etale_comp_aeval_of_linearIndependent_residueField`: the Jacobian criterion at a
   prime `q` of a finitely presented algebra `A`, formally smooth at `q`: if the differentials of
   `a₁, …, aₙ ∈ A` reduce to a basis of the fibre of the differentials at `q`, then
@@ -207,6 +210,34 @@ theorem formallyEtale_polynomial_aeval_of_basis [Subsingleton (Algebra.H1Cotange
 
 end TauCeti
 
+namespace KaehlerDifferential
+
+open TensorProduct
+
+/-- Let `A' → B'` map to `A → B` over `k`, with `A` and `B` formally étale over `A'` and `B'`. If
+`Ω[B'⁄k]` is the base change of `Ω[A'⁄k]` along `A' → B'`, then `Ω[B⁄k]` is the base change of
+`Ω[A⁄k]` along `A → B`. For `A' = B' = A` this is Mathlib's
+`KaehlerDifferential.isBaseChange_of_formallyEtale`. -/
+theorem isBaseChange_map_of_formallyEtale {k A' B' A B : Type*} [CommRing k] [CommRing A']
+    [CommRing B'] [CommRing A] [CommRing B] [Algebra k A'] [Algebra k B'] [Algebra k A]
+    [Algebra k B] [Algebra A' B'] [Algebra A B] [Algebra A' A] [Algebra B' B] [Algebra A' B]
+    [IsScalarTower k A' B'] [IsScalarTower k A B] [IsScalarTower k A' A] [IsScalarTower A' A B]
+    [IsScalarTower A' B' B] [Algebra.FormallyEtale A' A] [Algebra.FormallyEtale B' B]
+    (h : IsBaseChange B' (map k k A' B')) :
+    IsBaseChange B (map k k A B) := by
+  have := IsScalarTower.to₁₂₄ k A' A B
+  have := IsScalarTower.to₁₃₄ k A' B' B
+  have e : (map k k A B).restrictScalars A' ∘ₗ map k k A' A =
+      (map k k B' B).restrictScalars A' ∘ₗ map k k A' B' :=
+    Derivation.liftKaehlerDifferential_unique _ _ <| by
+      ext
+      simp [← IsScalarTower.algebraMap_apply]
+  refine (isBaseChange_of_formallyEtale k A' A).of_comp ?_
+  rw [e]
+  exact h.comp (isBaseChange_of_formallyEtale k B' B)
+
+end KaehlerDifferential
+
 namespace Module.Basis
 
 open KaehlerDifferential MvPolynomial
@@ -251,12 +282,6 @@ theorem _root_.RingHom.Etale.etale_quotient_span_range {A W : Type*} [CommRing A
   have hc : J = RingHom.ker (c : R →+* A) := (ker_constantCoeff A ι).symm
   have : Algebra.Etale A (R ⧸ J) := .of_equiv ((Ideal.quotientEquivAlgOfEq A hc).trans
     (Ideal.quotientKerAlgEquivOfRightInverse (f := c) (g := C) (constantCoeff_C ι))).symm
-  -- `W ⧸ (X) W` is the base change of `W` along `R → R ⧸ (X)`. This is stated over an arbitrary
-  -- base ring, so that the instances on `R ⧸ J` are those of a quotient of a commutative ring.
-  have hbase (R : Type _) [CommRing R] [Algebra R W] [Algebra.Etale R W] (J : Ideal R) :
-      Algebra.Etale (R ⧸ J) (W ⧸ J.map (algebraMap R W)) :=
-    .of_equiv (Algebra.TensorProduct.quotIdealMapEquivQuotTensor W J).symm
-  have := hbase R J
   have : IsScalarTower A (R ⧸ J) (W ⧸ J.map (algebraMap R W)) :=
     .of_algebraMap_eq (R := A) (S := R ⧸ J) fun a ↦ by
       rw [← Ideal.Quotient.mk_algebraMap, ← Ideal.Quotient.mk_algebraMap,
@@ -266,14 +291,6 @@ theorem _root_.RingHom.Etale.etale_quotient_span_range {A W : Type*} [CommRing A
   refine .of_equiv (Ideal.quotientEquivAlgOfEq A (I := J.map (algebraMap R W)) ?_)
   rw [RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe, map_aeval_idealOfVars]
 
-/-- If `W` is smooth over `A` and the differentials of `x : ι → W` form a basis of `Ω[W⁄A]`, then
-`W ⧸ (x)` is étale over `A`: `W` is étale over `A[Xᵢ]` via `Xᵢ ↦ xᵢ`
-(`TauCeti.etale_aeval_of_basis`), so this is `RingHom.Etale.etale_quotient_span_range`. -/
-theorem etale_quotient_span_range {A W : Type*} [CommRing A] [CommRing W] [Algebra A W]
-    [Algebra.Smooth A W] {ι : Type*} {x : ι → W}
-    (b : Basis ι W Ω[W⁄A]) (hb : ∀ i, b i = D A W (x i)) :
-    Algebra.Etale A (W ⧸ Ideal.span (Set.range x)) :=
-  (TauCeti.etale_aeval_of_basis x b hb).etale_quotient_span_range
 
 end Module.Basis
 

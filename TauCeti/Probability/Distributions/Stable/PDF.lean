@@ -53,7 +53,8 @@ is a Dirac mass, which has no density; its characteristic function is not integr
 * `TauCeti.Probability.integrable_charFun_stableMeasure`: positive-scale stable characteristic
   functions are integrable.
 * `TauCeti.Probability.integral_norm_pow_mul_norm_charFun_stableMeasure`: for valid shapes,
-  `∫ |t|ⁿ |φ(t)| dt = 2 Γ((n + 1)/α) / (α s ^ (n + 1))`.
+  `∫ |t|ⁿ |φ(t)| dt = 2 Γ((n + 1)/α) / (α s ^ (n + 1))`;
+  `TauCeti.Probability.integral_norm_charFun_stableMeasure` is the case `n = 0`.
 * `TauCeti.Probability.stableMeasure_eq_withDensity`: for positive scale the law is
   `volume.withDensity (stablePDF α β s m)`.
 * `TauCeti.Probability.stablePDFReal_two` and `TauCeti.Probability.stablePDFReal_one_zero`: the
@@ -62,6 +63,9 @@ is a Dirac mass, which has no density; its characteristic function is not integr
   parameter value.
 * `TauCeti.Probability.stablePDFReal_nonneg`, `TauCeti.Probability.continuous_stablePDFReal` and
   `TauCeti.Probability.stablePDFReal_le`: nonnegativity, continuity and the uniform bound.
+* `TauCeti.Probability.stablePDFReal_zero_skew_self` and
+  `TauCeti.Probability.iSup_stablePDFReal_zero_skew`: for skewness `0` the uniform bound is attained
+  at the location, so it is the largest value of the density.
 * `TauCeti.Probability.stablePDFReal_affine`: the density of an affine image of a stable law.
 * `TauCeti.Probability.norm_stablePDFReal_le_integral`: the bound `(2π)⁻¹ ∫ ‖φ‖` (Bochner
   integral) for every parameter value.
@@ -69,6 +73,7 @@ is a Dirac mass, which has no density; its characteristic function is not integr
   singular with respect to Lebesgue measure.
 * `TauCeti.Probability.not_isDegenerate_stableMeasure`: a stable law of positive scale is not a
   point mass.
+* `TauCeti.Probability.tendsto_stablePDFReal_cocompact`: the density tends to zero at infinity.
 * `TauCeti.Probability.hasPDF_of_hasLaw_stableMeasure`,
   `TauCeti.Probability.pdf_eq_stablePDF_of_hasLaw_stableMeasure` and
   `TauCeti.Probability.rnDeriv_stableMeasure`: the density interfaces.
@@ -125,6 +130,12 @@ theorem integral_norm_pow_mul_norm_charFun_stableMeasure (hα : α ∈ Ioc 0 2) 
     rw [integral_abs_rpow_mul_exp_neg_mul_abs_rpow hα.1 (by linarith [n.cast_nonneg (α := ℝ)])
       (by positivity), hpow]
     ring
+
+/-- The integral of the modulus of the characteristic function `φ` of a stable law is
+`∫ |φ(t)| dt = 2 Γ(1/α) / (α s)`. At scale zero both sides are `0` by convention. -/
+theorem integral_norm_charFun_stableMeasure (hα : α ∈ Ioc 0 2) (hβ : |β| ≤ 1) (s : ℝ≥0) (m : ℝ) :
+    ∫ t : ℝ, ‖charFun (stableMeasure α β s m) t‖ = 2 / α * Real.Gamma α⁻¹ / s := by
+  simpa using integral_norm_pow_mul_norm_charFun_stableMeasure hα hβ s m 0
 
 /-- A stable law of positive scale has an integrable characteristic function. For invalid
 shapes the law and its characteristic function are zero. -/
@@ -185,10 +196,8 @@ theorem stablePDFReal_of_not_valid (h : ¬(α ∈ Ioc 0 2 ∧ |β| ≤ 1)) (s : 
 /-- Changing the location translates the stable density. -/
 theorem stablePDFReal_add_location (α β : ℝ) (s : ℝ≥0) (m a x : ℝ) :
     stablePDFReal α β s (m + a) x = stablePDFReal α β s m (x - a) := by
-  have hmap : stableMeasure α β s (m + a) = (stableMeasure α β s m).map (· + a) := by
-    simpa [add_comm] using (stableMeasure_map_affine (α := α) (β := β) (s := s) (m := m) (a := a)
-      (b := 1) (.inl one_ne_zero)).symm
-  rw [stablePDFReal_def, hmap, Measure.charFunDensity_map_add_const, stablePDFReal_def]
+  rw [stablePDFReal_def, ← stableMeasure_map_add_const, Measure.charFunDensity_map_add_const,
+    stablePDFReal_def]
 
 /-- At scale zero the stable density vanishes. For a valid shape the law is a Dirac mass, whose
 characteristic function has modulus one and is not integrable; for an invalid shape the law is
@@ -259,6 +268,11 @@ theorem continuous_stablePDFReal (α β : ℝ) (s : ℝ≥0) (m : ℝ) :
     Continuous (stablePDFReal α β s m) :=
   Measure.continuous_charFunDensity
 
+/-- The stable density tends to `0` at infinity for all parameters. -/
+theorem tendsto_stablePDFReal_cocompact (α β : ℝ) (s : ℝ≥0) (m : ℝ) :
+    Filter.Tendsto (stablePDFReal α β s m) (Filter.cocompact ℝ) (nhds 0) :=
+  Measure.tendsto_charFunDensity_cocompact
+
 @[fun_prop]
 theorem measurable_stablePDFReal (α β : ℝ) (s : ℝ≥0) (m : ℝ) :
     Measurable (stablePDFReal α β s m) :=
@@ -285,10 +299,8 @@ convention. -/
 theorem stablePDFReal_le (hα : 0 ≤ α) (β : ℝ) (s : ℝ≥0) (m x : ℝ) :
     stablePDFReal α β s m x ≤ Real.Gamma α⁻¹ / (π * α * s) := by
   by_cases hv : α ∈ Ioc 0 2 ∧ |β| ≤ 1
-  · have h := integral_norm_pow_mul_norm_charFun_stableMeasure hv.1 hv.2 s m 0
-    simp only [pow_zero, one_mul, Nat.cast_zero, zero_add, one_div, pow_one] at h
-    refine (Measure.charFunDensity_le _ x).trans_eq ?_
-    rw [h]
+  · refine (Measure.charFunDensity_le _ x).trans_eq ?_
+    rw [integral_norm_charFun_stableMeasure hv.1 hv.2]
     field_simp
   · rw [stablePDFReal_of_not_valid hv]
     exact div_nonneg (Real.Gamma_nonneg_of_nonneg (inv_nonneg.2 hα)) (by positivity)
@@ -298,6 +310,34 @@ theorem norm_stablePDFReal_le (hα : 0 ≤ α) (β : ℝ) (s : ℝ≥0) (m x : �
     ‖stablePDFReal α β s m x‖ ≤ Real.Gamma α⁻¹ / (π * α * s) := by
   rw [Real.norm_eq_abs, abs_of_nonneg (stablePDFReal_nonneg α β s m x)]
   exact stablePDFReal_le hα β s m x
+
+/-- The density of a symmetric stable law takes the value `Γ(1/α) / (π α s)` at the location. By
+`stablePDFReal_le` this is its largest value. At `α = 0` and at scale zero both sides are `0`. -/
+theorem stablePDFReal_zero_skew_self (hα : α ∈ Icc 0 2) (s : ℝ≥0) (m : ℝ) :
+    stablePDFReal α 0 s m m = Real.Gamma α⁻¹ / (π * α * s) := by
+  rcases hα.1.eq_or_lt with rfl | hα0
+  · simp [stablePDFReal_of_invalid]
+  have hα' : α ∈ Ioc 0 2 := ⟨hα0, hα.2⟩
+  have hm : stablePDFReal α 0 s m m = stablePDFReal α 0 s 0 0 := by
+    simpa using stablePDFReal_add_location α 0 s 0 m m
+  -- At location `0` the characteristic function `φ` is equal to its modulus.
+  have hφ (t : ℝ) : charFun (stableMeasure α 0 s 0) t = ‖charFun (stableMeasure α 0 s 0) t‖ := by
+    rw [norm_charFun_stableMeasure hα' (by simp),
+      charFun_stableMeasure_zero_skew_zero_location hα']
+  have hint : (∫ t, charFun (stableMeasure α 0 s 0) t).re = 2 / α * Real.Gamma α⁻¹ / s := by
+    rw [integral_congr_ae (ae_of_all _ hφ), integral_complex_ofReal, ofReal_re,
+      integral_norm_charFun_stableMeasure hα' (by simp)]
+  rw [hm, stablePDFReal_def, Measure.charFunDensity_def]
+  simp only [ofReal_zero, mul_zero, zero_mul, neg_zero, Complex.exp_zero, one_mul, hint]
+  field_simp
+
+/-- The largest value of the density of a symmetric stable law is `Γ(1/α) / (π α s)`. At `α = 0` and
+at scale zero the density vanishes and the right-hand side is `0`. -/
+theorem iSup_stablePDFReal_zero_skew (hα : α ∈ Icc 0 2) (s : ℝ≥0) (m : ℝ) :
+    ⨆ x, stablePDFReal α 0 s m x = Real.Gamma α⁻¹ / (π * α * s) := by
+  have h : IsGreatest (range (stablePDFReal α 0 s m)) (Real.Gamma α⁻¹ / (π * α * s)) :=
+    ⟨⟨m, stablePDFReal_zero_skew_self hα s m⟩, forall_mem_range.2 (stablePDFReal_le hα.1 0 s m)⟩
+  exact h.isLUB.iSup_eq
 
 /-! ### The law as a measure with density -/
 

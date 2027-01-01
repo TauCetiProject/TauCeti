@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.CuspFormSubmodule
 public import TauCeti.NumberTheory.ModularForms.Integral.Cusps
-public import TauCeti.NumberTheory.ModularForms.Integral.Trace
+public import TauCeti.NumberTheory.ModularForms.Integral.Trace.Basic
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.GaloisConjugate
 import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 import TauCeti.NumberTheory.ModularForms.SturmBound

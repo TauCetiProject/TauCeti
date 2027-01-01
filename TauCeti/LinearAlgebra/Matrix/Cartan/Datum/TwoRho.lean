@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Basic
+public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Hom
 
 /-!
 # Coweights representing `2ρ`
@@ -67,6 +67,18 @@ theorem IsTwoRho.mem_span_simpleTorus {y : Y} (hy : D.IsTwoRho y) :
 theorem IsTwoRho.pairing_root {y : Y} (hy : D.IsTwoRho y) (i : ι) :
     D.pairing (D.root i) y = 2 * D.symmetrizer i :=
   hy.2 i
+
+/-- A morphism of Cartan data carries representatives of `2ρ` to representatives of `2ρ`. -/
+theorem IsTwoRho.map {X' Y' : Type*} [AddCommGroup X'] [AddCommGroup Y']
+    {D' : CartanDatum ι X' Y'} (f : D.Hom D') {y : Y} (hy : D.IsTwoRho y) :
+    D'.IsTwoRho (f.toLinearMap y) := by
+  rw [isTwoRho_iff]
+  refine ⟨?_, fun i => by rw [f.pairing_root_map, hy.pairing_root, f.symmetrizer_eq]⟩
+  refine (Submodule.image_span_subset f.toLinearMap (Set.range D.simpleTorus) _).mpr ?_
+    ⟨_, hy.mem_span_simpleTorus, rfl⟩
+  rintro _ ⟨i, rfl⟩
+  rw [f.map_simpleTorus]
+  exact Submodule.subset_span (Set.mem_range_self i)
 
 /-- `Σ cⱼdⱼhⱼ` represents `2ρ` if and only if the root lattice vector `Σ cⱼαⱼ` pairs to `2` with
 every simple coroot. -/

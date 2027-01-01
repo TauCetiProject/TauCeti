@@ -23,8 +23,9 @@ negative gradient flows `V = -grad (g ∘ f)` on `M` and `W = -grad g` on `N`. F
 `g` on the base of a fibre bundle, `g ∘ f` is the Morse–Bott function whose critical submanifolds
 are the fibres over the critical points of `g`, used to compare Morse–Bott and Morse homology of
 fibre bundles. The results here describe its trajectories: each is determined by its projection,
-a trajectory of `W`, and its value at time `0` in a fibre. A trajectory of `V` over a trajectory
-of `W` running from a nondegenerate critical point `x` of `g` to another one `y` converges
+a trajectory of `W`, and its value at time `0` in a fibre. For convergence assume that
+both manifolds are boundaryless. A trajectory of `V` over a trajectory of `W` running from a
+nondegenerate critical point `x` of `g` to another one `y` converges
 exponentially fast to a point of the fibre over `y` as `t → ∞` when it stays in a compact set,
 and to a point of the fibre over `x` as `t → -∞` when `M` is compact.
 
@@ -34,8 +35,8 @@ and to a point of the fibre over `x` as `t → -∞` when `M` is compact.
   isometry on horizontal vectors, a trajectory of `V` and its projection have the same speed, so
   the same Riemannian length on every time interval
   (`TauCeti.IsRiemannianSubmersion.pathELength_maximalIntegralCurve`).
-* **Lifting.** When `V` is complete, as on a compact `M`, the global trajectories of `V`
-  correspond bijectively to the pairs of a global trajectory `c` of `W` and a point of the fibre
+* **Lifting.** When `V` is complete, as on a compact boundaryless `M`, the global trajectories of
+  `V` correspond bijectively to the pairs of a global trajectory `c` of `W` and a point of the fibre
   over `c 0` (`TauCeti.IsRiemannianSubmersion.liftIntegralCurveEquiv`): a trajectory `γ` of `V`
   goes to `(f ∘ γ, γ 0)`, and `(c, z)` to the trajectory of `V` through `z`, which lies over `c`.
 * **Convergence into the critical fibres.** If the trajectory of `W` through `f z` converges to a
@@ -198,13 +199,13 @@ end
 
 variable [IsManifold I 2 M]
   [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
-  [T2Space M] [BoundarylessManifold I M]
+  [T2Space M]
 
 /-- **A lifted trajectory has the length of its projection.** On every time interval within its
 interval of existence, the maximal trajectory of `-grad (g ∘ f)` through `z` has the same
 Riemannian length as the maximal trajectory of `-grad g` through `f z`: their speeds are the
 lengths of the gradients, which agree since `df` is isometric on horizontal vectors. -/
-theorem pathELength_maximalIntegralCurve [BoundarylessManifold J N]
+theorem pathELength_maximalIntegralCurve
     (hg : ContMDiff J 𝓘(ℝ) 2 g) {z : M} {a b : ℝ}
     (hab : Icc a b ⊆ maximalIntegralCurveInterval (-mgradient I (g ∘ f)) z) :
     Manifold.pathELength I (maximalIntegralCurve (-mgradient I (g ∘ f)) z) a b =
@@ -226,7 +227,7 @@ theorem pathELength_maximalIntegralCurve [BoundarylessManifold J N]
 /-! ### Lifting trajectories -/
 
 /-- **Horizontal lifting of trajectories.** If `-grad (g ∘ f)` is complete, as on a compact
-manifold, its global trajectories correspond to the pairs of a global trajectory `c` of
+boundaryless manifold, its global trajectories correspond to the pairs of a global trajectory `c` of
 `-grad g` and a point of the fibre of `f` over `c 0`: a trajectory `γ` corresponds to
 `(f ∘ γ, γ 0)`, and `(c, z)` to the maximal trajectory through `z`, which lies over `c`. -/
 def liftIntegralCurveEquiv (hg : ContMDiff J 𝓘(ℝ) 2 g)
@@ -246,7 +247,7 @@ def liftIntegralCurveEquiv (hg : ContMDiff J 𝓘(ℝ) 2 g)
   left_inv γ := by
     have : IsManifold I 1 M := IsManifold.of_le one_le_two
     exact Subtype.ext (funext (γ.property.maximalIntegralCurve_eq
-      (contMDiff_neg_mgradient_one (h.contMDiff_comp hg))))
+      (fun _ ↦ contMDiff_neg_mgradient_one (h.contMDiff_comp hg) _)))
   right_inv p := Sigma.subtype_ext
     (Subtype.ext
       (h.comp_maximalIntegralCurve_of_isMIntegralCurve hg hV p.1.property p.2.property))
@@ -291,6 +292,7 @@ variable [IsManifold I 2 M] [IsManifold J 2 N]
   (h : IsRiemannianSubmersion I J f)
 include h
 
+omit [BoundarylessManifold I M] in
 /-- **The tail length of a lifted trajectory is controlled by the energy on the base.** If the
 maximal trajectory `c` of `-grad g` through `f z` converges to a nondegenerate critical point `x`
 of `g`, and the maximal trajectory `γ` of `-grad (g ∘ f)` through `z` exists for all positive
@@ -394,31 +396,20 @@ theorem exists_tendsto_atBot_and_riemannianEDist_le_mul_exp_maximalIntegralCurve
   have : IsManifold J 1 N := IsManifold.of_le one_le_two
   set γ := maximalIntegralCurve (-mgradient I (g ∘ f)) z
   set c := maximalIntegralCurve (-mgradient J g) (f z)
-  have hV1 := contMDiff_neg_mgradient_one (h.contMDiff_comp hg)
-  have hγ : IsMIntegralCurve γ (-mgradient I (g ∘ f)) := isMIntegralCurve_maximalIntegralCurve hV1
-  have hc : IsMIntegralCurve c (-mgradient J g) := by
-    have hfc : f ∘ γ = c :=
-      h.comp_maximalIntegralCurve hg (isCompleteVectorField_of_compactSpace hV1) z
-    rw [← hfc]
-    exact h.isMIntegralCurve_comp (hg.mdifferentiable (by norm_num)) hγ
   -- Reversing time turns trajectories of `-grad φ` into trajectories of `-grad (-φ)`.
   have hg' : ContMDiff J 𝓘(ℝ) 2 (-g) := hg.neg
-  have hγrev : maximalIntegralCurve (-mgradient I ((-g) ∘ f)) z = γ ∘ (· * -1) :=
-    maximalIntegralCurve_neg_mgradient_neg (h.contMDiff_comp hg) hγ
-  have hcrev : maximalIntegralCurve (-mgradient J (-g)) (f z) = c ∘ (· * -1) :=
-    maximalIntegralCurve_neg_mgradient_neg hg hc
-  have htop : Tendsto (fun t : ℝ ↦ t * -1) atTop atBot := by
-    simpa only [mul_neg_one] using tendsto_neg_atTop_atBot
-  have hbot : Tendsto (fun t : ℝ ↦ t * -1) atBot atTop := by
-    simpa only [mul_neg_one] using tendsto_neg_atBot_atTop
+  have hγrev : maximalIntegralCurve (-mgradient I ((-g) ∘ f)) z = γ ∘ (- ·) :=
+    funext (maximalIntegralCurve_neg_mgradient_neg (h.contMDiff_comp hg) z)
+  have hcrev : maximalIntegralCurve (-mgradient J (-g)) (f z) = c ∘ (- ·) :=
+    funext (maximalIntegralCurve_neg_mgradient_neg hg (f z))
   obtain ⟨z', -, hz', hlim, μ, hμ, C, hC, hrate⟩ :=
     h.exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_comp
-      hg' hx.neg (z := z) (by rw [hcrev]; exact hconv.comp htop) isCompact_univ
+      hg' hx.neg (z := z) (by rw [hcrev]; exact hconv.comp tendsto_neg_atTop_atBot) isCompact_univ
       (mapsTo_univ _ _)
   rw [hγrev] at hlim hrate
   refine ⟨z', hz', ?_, μ, hμ, C, hC, ?_⟩
-  · simpa [Function.comp_def] using hlim.comp hbot
-  · filter_upwards [hbot.eventually hrate] with t ht
+  · simpa [Function.comp_def] using hlim.comp tendsto_neg_atBot_atTop
+  · filter_upwards [tendsto_neg_atBot_atTop.eventually hrate] with t ht
     simpa [Function.comp_def, mul_comm μ t] using ht
 
 /-- **The stable set of a nondegenerate critical fibre.** On a compact manifold, the points whose

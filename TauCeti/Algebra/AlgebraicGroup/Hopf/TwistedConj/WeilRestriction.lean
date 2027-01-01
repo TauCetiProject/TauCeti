@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.TwistedCentralizer
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.TwistedConj
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Cyclic.Shapiro
 public import TauCeti.Algebra.HopfAlgebra.WeilRestriction
@@ -39,7 +40,7 @@ twisted conjugacy (`TauCeti.Algebra.Group.Hom.TwistedNorm.Cyclic.Shapiro`) appli
 
 * `TauCeti.Algebra.WeilRestriction.twistedConjClassesEquiv`: the bijection on twisted conjugacy
   classes.
-* `TauCeti.Algebra.WeilRestriction.fixedSubgroupConjCompEquiv`: the isomorphism of twisted
+* `TauCeti.Algebra.WeilRestriction.twistedCentralizerEquiv`: the isomorphism of twisted
   centralizers.
 
 ## Main results
@@ -140,45 +141,49 @@ theorem twistedConjClassesEquiv_symm_mk {a : WithConv (H →ₐ[S] A')}
 variable {H}
 
 /-- **Twisted centralizers in a Weil restriction.** For a cyclic torsor `S / R` of degree `d` and a
-point `b` of `Res G₀` over `A`, the evaluation restricts to an isomorphism from the fixed points of
-`x ↦ b * σ x * b⁻¹` in `(Res G₀)(A)` to the fixed points of `y ↦ c * φ y * c⁻¹` in `G₀(A')`, where
-`c` is the evaluation of the norm `b * σ b * ⋯ * σ ^ (d - 1) b`. -/
-noncomputable def fixedSubgroupConjCompEquiv (b : WithConv (WeilRestriction R S H →ₐ[R] A)) :
-    ↥(fixedSubgroup ((MulAut.conj b : WithConv (WeilRestriction R S H →ₐ[R] A) →* _).comp
-      (mapValue (σ : A →ₐ[R] A)))) ≃*
-      ↥(fixedSubgroup ((MulAut.conj (evalPoints H (ψ : A →ₐ[R] A')
-        ((mapValue (σ : A →ₐ[R] A)).twistedNorm d b)) :
-          WithConv (H →ₐ[S] A') →* _).comp (mapValue φ))) :=
-  MonoidHom.fixedSubgroupConjCompEquiv (G := WithConv (WeilRestriction R S H →ₐ[R] A))
-    (Q := WithConv (H →ₐ[S] A')) (F := mapValue (σ : A →ₐ[R] A)) (τ := mapValue φ)
-    (e := evalPoints H (ψ : A →ₐ[R] A')) (hd ▸ (orderOf_pos γ).ne')
-    (evalPoints_iterate_mapValue hφ) (bijective_evalPoints_iterate_mapValue hγ hd ψ hσ) b
+point `b` of `Res G₀` over `A`, the evaluation restricts to an isomorphism from the twisted
+centralizer `{x | x * b = b * σ x}` of `b` in `(Res G₀)(A)` to the twisted centralizer
+`{y | y * c = c * φ y}` of `c` in `G₀(A')`, where `c` is the evaluation of the norm
+`b * σ b * ⋯ * σ ^ (d - 1) b`. -/
+noncomputable def twistedCentralizerEquiv (b : WithConv (WeilRestriction R S H →ₐ[R] A)) :
+    ↥(AlgHom.twistedCentralizer (σ : A →ₐ[R] A) b) ≃*
+      ↥(AlgHom.twistedCentralizer φ (evalPoints H (ψ : A →ₐ[R] A')
+        ((mapValue (σ : A →ₐ[R] A)).twistedNorm d b))) :=
+  (MulEquiv.subgroupCongr (AlgHom.twistedCentralizer_eq_fixedSubgroup ..)).trans <|
+    (MonoidHom.fixedSubgroupConjCompEquiv (G := WithConv (WeilRestriction R S H →ₐ[R] A))
+      (Q := WithConv (H →ₐ[S] A')) (F := mapValue (σ : A →ₐ[R] A)) (τ := mapValue φ)
+      (e := evalPoints H (ψ : A →ₐ[R] A')) (hd ▸ (orderOf_pos γ).ne')
+      (evalPoints_iterate_mapValue hφ)
+      (bijective_evalPoints_iterate_mapValue hγ hd ψ hσ) b).trans <|
+      MulEquiv.subgroupCongr (AlgHom.twistedCentralizer_eq_fixedSubgroup ..).symm
 
 /-- The isomorphism of twisted centralizers is the restriction of the evaluation. -/
 @[simp]
-theorem coe_fixedSubgroupConjCompEquiv_apply (b : WithConv (WeilRestriction R S H →ₐ[R] A))
-    (g : fixedSubgroup ((MulAut.conj b : WithConv (WeilRestriction R S H →ₐ[R] A) →* _).comp
-      (mapValue (σ : A →ₐ[R] A)))) :
-    (fixedSubgroupConjCompEquiv hγ hd ψ hσ hφ b g : WithConv (H →ₐ[S] A')) =
+theorem coe_twistedCentralizerEquiv_apply (b : WithConv (WeilRestriction R S H →ₐ[R] A))
+    (g : AlgHom.twistedCentralizer (σ : A →ₐ[R] A) b) :
+    (twistedCentralizerEquiv hγ hd ψ hσ hφ b g : WithConv (H →ₐ[S] A')) =
       evalPoints H (ψ : A →ₐ[R] A') g := by
-  rw [fixedSubgroupConjCompEquiv, MonoidHom.coe_fixedSubgroupConjCompEquiv_apply]
+  rw [twistedCentralizerEquiv, MulEquiv.trans_apply, MulEquiv.trans_apply,
+    MulEquiv.subgroupCongr_apply, MonoidHom.coe_fixedSubgroupConjCompEquiv_apply,
+    MulEquiv.subgroupCongr_apply]
 
 /-- The evaluations of the iterates under `σ` of the point that corresponds to `h`: the `i`-th one
 is the conjugate of `h` by the inverse of the evaluation of `b * σ b * ⋯ * σ ^ (i - 1) b`. By
 `bijective_evalPoints_iterate_mapValue`, these evaluations for `i < d` determine the point. -/
-theorem evalPoints_iterate_fixedSubgroupConjCompEquiv_symm_apply
+theorem evalPoints_iterate_twistedCentralizerEquiv_symm_apply
     (b : WithConv (WeilRestriction R S H →ₐ[R] A))
-    (h : fixedSubgroup ((MulAut.conj (evalPoints H (ψ : A →ₐ[R] A')
-      ((mapValue (σ : A →ₐ[R] A)).twistedNorm d b)) :
-        WithConv (H →ₐ[S] A') →* _).comp (mapValue φ))) (i : ℕ) :
+    (h : AlgHom.twistedCentralizer φ (evalPoints H (ψ : A →ₐ[R] A')
+      ((mapValue (σ : A →ₐ[R] A)).twistedNorm d b))) (i : ℕ) :
     evalPoints H (ψ : A →ₐ[R] A') ((⇑(mapValue (σ : A →ₐ[R] A)))^[i]
-        ((fixedSubgroupConjCompEquiv hγ hd ψ hσ hφ b).symm h :
+        ((twistedCentralizerEquiv hγ hd ψ hσ hφ b).symm h :
           WithConv (WeilRestriction R S H →ₐ[R] A))) =
       (evalPoints H (ψ : A →ₐ[R] A') ((mapValue (σ : A →ₐ[R] A)).twistedNorm i b))⁻¹ *
         (h : WithConv (H →ₐ[S] A')) *
         evalPoints H (ψ : A →ₐ[R] A') ((mapValue (σ : A →ₐ[R] A)).twistedNorm i b) := by
-  rw [fixedSubgroupConjCompEquiv,
-    MonoidHom.apply_iterate_fixedSubgroupConjCompEquiv_symm_apply]
+  rw [twistedCentralizerEquiv, MulEquiv.symm_trans_apply, MulEquiv.symm_trans_apply,
+    MulEquiv.subgroupCongr_symm_apply,
+    MonoidHom.apply_iterate_fixedSubgroupConjCompEquiv_symm_apply,
+    MulEquiv.subgroupCongr_symm_apply]
 
 /-- **Naturality in the group.** For a morphism `κ : H →ₐc[S] H'` of coordinate rings, that is, a
 homomorphism of affine groups over `S`, the bijections commute with the maps on classes induced

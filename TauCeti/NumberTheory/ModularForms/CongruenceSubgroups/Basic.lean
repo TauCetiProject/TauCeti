@@ -17,7 +17,7 @@ import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.Data.Int.ChineseRemainder
 import TauCeti.Data.ZMod.ChineseRemainder
 import TauCeti.LinearAlgebra.Matrix.RationalVector
-import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjAct
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Conj.Act
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection.FinTwo
 import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
@@ -55,6 +55,9 @@ lemmas `LeanModularForms/HeckeRIngs/GL2/LevelEmbed.lean`, and for the gcd decomp
 infrastructure independent of the diamond operators.
 
 ## Main results
+
+* `CongruenceSubgroup.adjoinNegOne_Gamma1_eq_Gamma0`: adjoining `-I` to `Γ₁(N)` gives
+  `Γ₀(N)` when every unit of `ℤ/N` is `±1`; this includes `N = 0`.
 
 * `CongruenceSubgroup.Gamma1_le_Gamma1_of_dvd`, `CongruenceSubgroup.Gamma0_le_Gamma0_of_dvd`,
   `CongruenceSubgroup.Gamma_le_Gamma_of_dvd`: all three families are antitone in the level,
@@ -735,6 +738,21 @@ theorem Gamma0Map_toHomUnits_negOne :
     (Gamma0Map N).toHomUnits (Gamma0.negOne N) = -1 :=
   Units.ext (by simp)
 
+/-- **`±Γ₁(N) = Γ₀(N)` when every unit of `ℤ/N` is `±1`.** Then the lower-right entry of
+`γ ∈ Γ₀(N)` is `±1` modulo `N`, so `γ` or `-γ` lies in `Γ₁(N)`. This includes `N = 0` and
+positive levels with `N ∣ 4` or `N ∣ 6`. -/
+theorem adjoinNegOne_Gamma1_eq_Gamma0 {N : ℕ} (h : ∀ u : (ZMod N)ˣ, u = 1 ∨ u = -1) :
+    (Gamma1 N).adjoinNegOne = Gamma0 N := by
+  refine le_antisymm ?_ fun γ hγ ↦ ?_
+  · exact (Subgroup.adjoinNegOne_mono (Gamma1_le_Gamma0 N)).trans
+      (Subgroup.adjoinNegOne_eq_self_iff.mpr neg_one_mem_Gamma0).le
+  · rw [Subgroup.mem_adjoinNegOne_iff]
+    rcases h ((Gamma0Map N).toHomUnits ⟨γ, hγ⟩) with hu | hu
+    · exact Or.inl ((mem_Gamma1_iff_toHomUnits_eq_one ⟨γ, hγ⟩).mpr hu)
+    · have h1 := (mem_Gamma1_iff_toHomUnits_eq_one (Gamma0.negOne N * ⟨γ, hγ⟩)).mpr
+        (by rw [map_mul, Gamma0Map_toHomUnits_negOne, hu, neg_one_mul, neg_neg])
+      exact Or.inr (by simpa using h1)
+
 /-- `-I` lies in `Γ₁(N)` exactly when `N ∣ 2`, i.e. for `N ∈ {1, 2}`. This is the degenerate
 range in which `Γ₁(N)` contains `-I`, so that all odd-weight forms for it vanish. -/
 theorem neg_one_mem_Gamma1_iff : (-1 : SL(2, ℤ)) ∈ Gamma1 N ↔ N ∣ 2 := by
@@ -821,6 +839,13 @@ theorem conj_T_inv_mul_S_notMem_Gamma (hN : N ≠ 1) (γ : SL(2, ℤ)) :
 condition on `n` or `N`. (In particular the width of the cusp `∞` for `Γ₁(N)` is `1`.) -/
 theorem T_zpow_mem_Gamma1 (N : ℕ) (n : ℤ) : ModularGroup.T ^ n ∈ Gamma1 N := by
   simp [Gamma1_mem, ModularGroup.coe_T_zpow]
+
+/-- For `γ ∈ Γ₁(N)` with upper-right entry `b`, the matrix `T⁻ᵇ γ` lies in `Γ(N)`. -/
+theorem T_zpow_neg_mul_mem_Gamma_of_mem_Gamma1 {N : ℕ} {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma1 N) :
+    ModularGroup.T ^ (-γ 0 1) * γ ∈ Gamma N := by
+  obtain ⟨h00, h11, h10⟩ := (Gamma1_mem _ _).mp hγ
+  rw [Gamma_mem]
+  simp [Matrix.mul_apply, Fin.sum_univ_two, ModularGroup.coe_T_zpow, h00, h11, h10]
 
 /-- **The translation matrix `T` lies in `Γ₀(N)`, at every level**: its lower-left entry
 vanishes. -/
@@ -1098,10 +1123,7 @@ theorem exists_mul_eq_of_mem_Gamma1_gcd {a b : ℕ} {γ : SL(2, ℤ)}
     (hγ : γ ∈ Gamma1 (Nat.gcd a b)) : ∃ α ∈ Gamma1 a, ∃ β ∈ Gamma1 b, α * β = γ := by
   -- dividing `γ` on the left by `Tⁿ`, `n` its upper-right entry, lands in
   -- `Γ(gcd a b) = Γ(a) ⊔ Γ(b)`, where `Γ(a)` is normal; and `Tⁿ` lies in every `Γ₁`
-  have hδ : ModularGroup.T ^ (-(γ 0 1)) * γ ∈ Gamma (Nat.gcd a b) := by
-    obtain ⟨h00, h11, h10⟩ := (Gamma1_mem _ _).mp hγ
-    rw [Gamma_mem]
-    simp [Matrix.mul_apply, Fin.sum_univ_two, ModularGroup.coe_T_zpow, h00, h11, h10]
+  have hδ := T_zpow_neg_mul_mem_Gamma_of_mem_Gamma1 hγ
   rw [Gamma_gcd_eq_sup, Subgroup.mem_sup_of_normal_left] at hδ
   obtain ⟨y, hy, z, hz, hyz⟩ := hδ
   refine ⟨ModularGroup.T ^ (γ 0 1) * y,

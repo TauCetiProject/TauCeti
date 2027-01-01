@@ -10,6 +10,8 @@ public import Mathlib.RingTheory.PowerSeries.Trunc
 public import TauCeti.RingTheory.AdjoinRoot.Basic
 import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.Algebra.Algebra.Hom.Pi
+import TauCeti.LinearAlgebra.End.Aeval
+import TauCeti.RingTheory.Ideal.Span.Basic
 import TauCeti.RingTheory.Polynomial.Truncated.Basic
 public import TauCeti.RingTheory.PowerSeries.CoeffProd
 public import Mathlib.RingTheory.PowerSeries.Substitution
@@ -34,7 +36,8 @@ the presentation of the positive loop group `G(R⟦X⟧)` as the limit of the je
 * `PowerSeries.jet N`: the `R`-algebra map `R⟦X⟧ → R[X]/(X ^ N)`, `f ↦ trunc N f`.
 * `PowerSeries.aevalOfPowEqZero`: evaluation of a power series at an element `x` of a possibly
   noncommutative algebra with `x ^ n = 0`, through the `n`-jet;
-  `PowerSeries.aevalOfPowEqZero_subst` evaluates a substitution `f.subst a`.
+  `PowerSeries.aevalOfPowEqZero_subst` evaluates a substitution `f.subst a`, and
+  `PowerSeries.aevalOfPowEqZero_comp_of_comp_eq` is naturality for intertwined endomorphisms.
 * `PowerSeries.tprodOneSubCMulXPow` is the infinite Euler denominator product
   `∏_{d ≥ 1} (1 - a_d X ^ d)`, which agrees with the finite one up to `N` through degree `N`
   (`PowerSeries.jet_tprodOneSubCMulXPow`).
@@ -370,9 +373,8 @@ theorem ker_jetConstantCoeff (n : ℕ) :
 /-- Evaluation at zero is a nilpotent thickening on truncated polynomial rings. -/
 theorem isNilpotent_ker_jetConstantCoeff (n : ℕ) :
     IsNilpotent (RingHom.ker (jetConstantCoeff R n)) := by
-  refine ⟨n + 1, ?_⟩
-  rw [ker_jetConstantCoeff, Ideal.span_singleton_pow, Ideal.zero_eq_bot,
-    Ideal.span_singleton_eq_bot, ← mk_X, ← map_pow, mk_self]
+  rw [ker_jetConstantCoeff, Ideal.isNilpotent_span_singleton]
+  exact ⟨n + 1, by rw [← mk_X, ← map_pow, mk_self]⟩
 
 /-- A truncated polynomial is a unit exactly when its constant term is a unit.
 Use `isUnit_map_iff` with this instance. -/
@@ -580,6 +582,16 @@ theorem map_aevalOfPowEqZero {B : Type*} [Semiring B] [Algebra R B] (φ : A →�
     φ (aevalOfPowEqZero x hx f) =
       aevalOfPowEqZero (n := n) (φ x) (by rw [← map_pow, hx, map_zero]) f := by
   rw [aevalOfPowEqZero_apply, aevalOfPowEqZero_apply, Polynomial.aeval_algHom_apply]
+
+/-- A linear map intertwining two nilpotent endomorphisms intertwines every power series in them.
+The two exponents may differ. -/
+theorem aevalOfPowEqZero_comp_of_comp_eq {M M₂ : Type*} [AddCommMonoid M] [Module R M]
+    [AddCommMonoid M₂] [Module R M₂] {l : M →ₗ[R] M₂} {g : Module.End R M} {g₂ : Module.End R M₂}
+    (h : g₂ ∘ₗ l = l ∘ₗ g) {m n : ℕ} (hg : g ^ m = 0) (hg₂ : g₂ ^ n = 0) (f : R⟦X⟧) :
+    aevalOfPowEqZero g₂ hg₂ f ∘ₗ l = l ∘ₗ aevalOfPowEqZero g hg f := by
+  rw [aevalOfPowEqZero_congr hg (pow_eq_zero_of_le (le_max_left m n) hg),
+    aevalOfPowEqZero_congr hg₂ (pow_eq_zero_of_le (le_max_right m n) hg₂),
+    aevalOfPowEqZero_apply, aevalOfPowEqZero_apply, Module.End.aeval_comp_of_comp_eq h]
 
 /-- Evaluation at an element with a vanishing power turns substitution of a series `a` without
 constant term into polynomial evaluation of the truncation at the value of `a`. -/

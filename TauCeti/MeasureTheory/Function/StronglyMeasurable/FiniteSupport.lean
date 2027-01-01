@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Dynamics.Ergodic.MeasurePreserving
+public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
+import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
 import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 
 /-!
@@ -54,6 +56,11 @@ strongly measurable function, such as a function in `Lᵖ` with `0 < p < ∞`, l
 many sets of any family that covers every set of finite measure, up to a null set, by countably
 many of its members
 (`MeasureTheory.AEFinStronglyMeasurable.exists_countable_ae_mem_biUnion_of_ne_zero`).
+
+If `‖g‖ w` is integrable for a weight `w` that is nonzero almost everywhere, then `g` vanishes
+almost everywhere off a set on which the measure is σ-finite
+(`TauCeti.exists_sigmaFinite_restrict_of_integrable_norm_mul`); this reduces integrals against an
+arbitrary measure to integrals against a σ-finite one.
 -/
 
 public section
@@ -188,6 +195,22 @@ namespace MeasureTheory.AEFinStronglyMeasurable
 
 variable {X : Type*} [MeasurableSpace X] {μ : Measure X}
 
+/-- The support of an a.e. finitely strongly measurable function is contained in a measurable
+σ-finite set. Including the exceptional null set gives pointwise containment. -/
+theorem exists_sigmaFinite_superset_support {E : Type*} [TopologicalSpace E] [T2Space E]
+    [Zero E] {f : X → E} (hf : AEFinStronglyMeasurable f μ) :
+    ∃ s, MeasurableSet s ∧ SigmaFinite (μ.restrict s) ∧ Function.support f ⊆ s := by
+  obtain ⟨g, hg, heq⟩ := hf
+  obtain ⟨s, hs, h0, hσ⟩ := hg.exists_set_sigmaFinite
+  obtain ⟨t, ht, htm, ht0⟩ := exists_measurable_superset_of_null (ae_iff.mp heq)
+  refine ⟨s ∪ t, hs.union htm, ?_, Function.support_subset_iff'.2 fun x hx ↦ ?_⟩
+  · rw [Measure.restrict_congr_set (union_ae_eq_left_of_ae_eq_empty (ae_eq_empty.mpr ht0))]
+    exact hσ
+  · have h : f x = g x := by
+      by_contra hne
+      exact hx (.inr (ht hne))
+    exact h.trans (h0 x fun h ↦ hx (.inl h))
+
 /-- An almost everywhere finitely strongly measurable function vanishes almost everywhere on a
 measurable set all of whose measurable subsets have measure zero or infinity. -/
 theorem ae_eq_zero_restrict_of_forall_measure_eq_zero_or_top
@@ -275,5 +298,22 @@ theorem finStronglyMeasurable_comp_of_forall_measure_fiber_eq_top [Countable ι]
         ((trim_measurableSet_eq hm (hA i)).trans_lt (lt_top_iff_ne_top.2 hi))
   exact hFm.finStronglyMeasurable_of_set_sigmaFinite ⟨_, trivial, rfl⟩
     (fun x hx ↦ hF _ (by simpa [T] using hx)) hσ
+
+end TauCeti
+
+namespace TauCeti
+
+/-- If `‖g‖ w` is integrable for a weight `w` that is nonzero almost everywhere, then `g` vanishes
+almost everywhere off a set on which `μ` is σ-finite. -/
+theorem exists_sigmaFinite_restrict_of_integrable_norm_mul {α E : Type*} [MeasurableSpace α]
+    {μ : Measure α} [NormedAddCommGroup E] {g : α → E} {w : α → ℝ} (hw : ∀ᵐ v ∂μ, w v ≠ 0)
+    (hint : Integrable (fun v ↦ ‖g v‖ * w v) μ) :
+    ∃ t, SigmaFinite (μ.restrict t) ∧ ∀ᵐ v ∂μ, v ∉ t → g v = 0 := by
+  have hf := hint.aefinStronglyMeasurable
+  refine ⟨hf.sigmaFiniteSet, hf.sigmaFinite_restrict, ?_⟩
+  have h0 := hf.ae_eq_zero_compl
+  rw [Filter.EventuallyEq, ae_restrict_iff' hf.measurableSet.compl] at h0
+  filter_upwards [h0, hw] with v hv hv0 hvt
+  simpa [hv0] using hv hvt
 
 end TauCeti

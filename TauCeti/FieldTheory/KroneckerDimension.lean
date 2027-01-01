@@ -8,11 +8,11 @@ module
 public import Mathlib.Algebra.Algebra.Rat
 public import Mathlib.Algebra.Field.Subfield.Basic
 public import Mathlib.Algebra.Field.ZMod
+public import Mathlib.FieldTheory.FinTrdeg
 public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.RingTheory.AlgebraicIndependent.Basic
 public import TauCeti.FieldTheory.AlgebraicClosure
 import Mathlib.Algebra.CharP.Algebra
-import Mathlib.FieldTheory.FinTrdeg
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
 import Mathlib.Order.Minimal
 import TauCeti.Algebra.Field.Subfield.Basic
@@ -36,8 +36,9 @@ field extension; `TauCeti.lift_kroneckerDimension_eq_of_isAlgebraic` and
 extensions, including finite extensions.
 Invariance under field isomorphisms, in `RingEquiv.lift_kroneckerDimension_eq` and
 `RingEquiv.kroneckerDimension_eq`, follows by treating an isomorphism as an algebraic extension.
-`TauCeti.kroneckerDimension_lt_aleph0_of_fg` shows that a field with `Field.FG` has
-Kronecker dimension strictly below `Cardinal.aleph0`.
+`TauCeti.kroneckerDimension_lt_aleph0_iff` shows that a field has Kronecker dimension strictly
+below `Cardinal.aleph0` exactly when it has finite transcendence degree over its prime field, and
+`TauCeti.kroneckerDimension_lt_aleph0_of_fg` specializes this to fields with `Field.FG`.
 `TauCeti.kroneckerDimension_rat` and `TauCeti.kroneckerDimension_eq_zero_of_finite` compute the
 Kronecker dimension of `ℚ` and of finite fields; measuring from these prime fields gives the
 formulas `TauCeti.kroneckerDimension_eq_trdeg_rat_add_one` in characteristic zero and
@@ -93,18 +94,26 @@ theorem kroneckerDimension_of_isAlgebraic_bot (K : Type*) [Field K]
     kroneckerDimension K = if ringChar K = 0 then 1 else 0 := by
   rw [kroneckerDimension_def, trdeg_eq_zero, zero_add]
 
+/-- A field has Kronecker dimension strictly less than `Cardinal.aleph0` exactly when it has
+finite transcendence degree over its prime subfield. -/
+theorem kroneckerDimension_lt_aleph0_iff (K : Type*) [Field K] :
+    kroneckerDimension K < Cardinal.aleph0 ↔ FinTrdeg ↥(⊥ : Subfield K) K := by
+  rw [finTrdeg_iff_trdeg, kroneckerDimension_def]
+  refine ⟨(le_self_add).trans_lt, fun h ↦ Cardinal.add_lt_aleph0 h ?_⟩
+  split_ifs <;> simp [Cardinal.one_lt_aleph0, Cardinal.aleph0_pos]
+
+/-- A field of finite transcendence degree over its prime subfield has Kronecker dimension
+strictly less than `Cardinal.aleph0`, so it is a natural-number cardinal. -/
+theorem kroneckerDimension_lt_aleph0 (K : Type*) [Field K] [FinTrdeg ↥(⊥ : Subfield K) K] :
+    kroneckerDimension K < Cardinal.aleph0 :=
+  (kroneckerDimension_lt_aleph0_iff K).mpr ‹_›
+
 /-- The Kronecker dimension of a finitely generated field `K` is strictly less than
 `Cardinal.aleph0`, so it is a natural-number cardinal. -/
 theorem kroneckerDimension_lt_aleph0_of_fg (K : Type*) [Field K] [Field.FG K] :
-    kroneckerDimension K < Cardinal.aleph0 := by
-  have : Algebra.EssFiniteType (⊥ : Subfield K) K :=
-    Field.fg_iff_essFiniteType.mp inferInstance
-  have htrdeg : Algebra.trdeg ↥(⊥ : Subfield K) K < Cardinal.aleph0 :=
-    trdeg_lt_aleph0 _ _
-  by_cases h : ringChar K = 0
-  · rw [kroneckerDimension_of_ringChar_eq_zero h]
-    exact Cardinal.add_lt_aleph0 htrdeg Cardinal.one_lt_aleph0
-  · rwa [kroneckerDimension_of_ringChar_ne_zero h]
+    kroneckerDimension K < Cardinal.aleph0 :=
+  have : Algebra.EssFiniteType (⊥ : Subfield K) K := Field.fg_iff_essFiniteType.mp inferInstance
+  kroneckerDimension_lt_aleph0 K
 
 /-- Along a field extension `L / K`, the Kronecker dimension grows by the transcendence degree
 of `L / K`, after lifting to a common cardinal universe. -/

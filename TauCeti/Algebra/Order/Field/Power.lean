@@ -10,16 +10,26 @@ import Mathlib.Algebra.Ring.Int.Parity
 import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Order.Ring.Basic
 
 /-!
 # Power bounds in ordered fields
 
 Bernoulli's inequality bounds powers of a base near one uniformly up to a given exponent.
 
+For `0 ≤ a` it gives `a ^ d (1 + d (1 - a)) ≤ 1`, the arithmetic-geometric mean inequality for
+`d` copies of `a` and one copy of `1 + d (1 - a)`. With `a = 1 - p` this bounds the binomial
+probability `n p (1 - p) ^ (n - 1)` of exactly one success in `n` independent trials by `1`, for
+every `n`.
+
 It also bounds how many natural powers of a base `0 ≤ a < 1` exceed a level `c > 0`: if
 `c < a ^ d`, then `d ≤ (1 - a)⁻¹ c⁻¹`, because `a ^ d (1 + (1 - a) d) ≤ (a (2 - a)) ^ d ≤ 1`. With
 `c = ε²` this bounds the dimensions `d` in which a product of `d` factors at most `a` can exceed
 `ε²`.
+
+For a base bounded below by `δ > 0`, a nonnegative constant is at most a multiple of any power of
+the base, with one factor for all exponents up to a given one.
 
 Two integer powers of `-1` that differ by a positive factor have the same parity,
 and the factor is `1`.
@@ -28,8 +38,14 @@ and the factor is `1`.
 
 * `TauCeti.one_sub_le_pow_of_le`: if `-1 ≤ c` and `1 - p / (N + 1) ≤ c` with `0 ≤ p`, then
   `1 - p ≤ c ^ d` for every `d ≤ N + 1`.
+* `TauCeti.pow_mul_one_add_mul_one_sub_le_one`: for `0 ≤ a`, `a ^ d (1 + d (1 - a)) ≤ 1`.
+* `TauCeti.sub_le_mul_of_le_one_add_pow_mul`: for `-1 ≤ ε` and `0 ≤ a ≤ (1 + ε) ^ n b` with
+  `0 ≤ b`, `a - b ≤ n ε a`.
+* `TauCeti.natCast_mul_mul_one_sub_pow_le_one`: for `p ≤ 1`, `n p (1 - p) ^ (n - 1) ≤ 1`.
 * `TauCeti.natCast_le_inv_one_sub_mul_inv_of_lt_pow`: for `0 ≤ a < 1` and `c > 0`, `c < a ^ d`
   gives `d ≤ (1 - a)⁻¹ c⁻¹`.
+* `TauCeti.le_mul_pow_mul_pow_of_le`: for `0 < δ ≤ h`, `0 ≤ K` and `n ≤ m`,
+  `K ≤ K (1 + δ⁻¹) ^ m h ^ n`.
 * `TauCeti.eq_one_and_eq_add_two_mul_of_neg_one_zpow_eq_mul`: a positive factor between
   integer powers of `-1` is `1`, and the exponents differ by an even integer.
 -/
@@ -51,23 +67,79 @@ theorem one_sub_le_pow_of_le {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsS
   have hmul := mul_le_mul_of_nonneg_left (sub_le_sub_right hbase 1) (Nat.cast_nonneg d)
   exact (by linarith : 1 - p ≤ 1 + d * (c - 1)).trans (one_add_mul_sub_le_pow hc d)
 
+/-- For every `a ≥ 0`, `a ^ d (1 + d (1 - a)) ≤ 1`; equality holds at `a = 1`. -/
+theorem pow_mul_one_add_mul_one_sub_le_one {R : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] {a : R} (ha : 0 ≤ a) (d : ℕ) :
+    a ^ d * (1 + d * (1 - a)) ≤ 1 := by
+  rcases le_or_gt a 2 with h2 | h2
+  · -- By Bernoulli's inequality, `a ^ d (1 + d (1 - a)) ≤ (a (2 - a)) ^ d ≤ 1`.
+    have hbern : 1 + d * (1 - a) ≤ (2 - a) ^ d := by
+      simpa only [show 2 - a - 1 = 1 - a by linarith] using
+        one_add_mul_sub_le_pow (by linarith : (-1 : R) ≤ 2 - a) d
+    calc a ^ d * (1 + d * (1 - a)) ≤ a ^ d * (2 - a) ^ d := by gcongr
+      _ = (a * (2 - a)) ^ d := (mul_pow _ _ _).symm
+      _ ≤ 1 := pow_le_one₀ (by nlinarith) (mul_two_sub_le_one a)
+  · rcases d.eq_zero_or_pos with rfl | hd
+    · simp
+    -- For `a > 2` and `d ≥ 1` the second factor is negative.
+    have hd' : (1 : R) ≤ d := by exact_mod_cast hd
+    have hneg : 1 + d * (1 - a) ≤ 0 := by nlinarith
+    exact (mul_nonpos_of_nonneg_of_nonpos (pow_nonneg ha d) hneg).trans zero_le_one
+
+/-- A rearrangement of Bernoulli's inequality: if `0 ≤ a ≤ (1 + ε) ^ n * b` with `0 ≤ b` and
+`-1 ≤ ε`, then `a - b ≤ n * ε * a`. -/
+theorem sub_le_mul_of_le_one_add_pow_mul {R : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] {a b ε : R} (n : ℕ) (hε : -1 ≤ ε) (ha : 0 ≤ a) (hb : 0 ≤ b)
+    (h : a ≤ (1 + ε) ^ n * b) : a - b ≤ n * ε * a := by
+  have hbern : (1 + ε) ^ n * (1 - n * ε) ≤ 1 := by
+    convert pow_mul_one_add_mul_one_sub_le_one (by linarith : (0 : R) ≤ 1 + ε) n using 3
+    ring
+  suffices h' : a * (1 - n * ε) ≤ b by linarith
+  rcases le_total 0 (1 - (n : R) * ε) with h1 | h1
+  · calc a * (1 - n * ε) ≤ (1 + ε) ^ n * b * (1 - n * ε) := mul_le_mul_of_nonneg_right h h1
+      _ = (1 + ε) ^ n * (1 - n * ε) * b := by ring
+      _ ≤ b := mul_le_of_le_one_left hb hbern
+  · exact (mul_nonpos_of_nonneg_of_nonpos ha h1).trans hb
+
+/-- For `p ≤ 1`, the term `n p (1 - p) ^ (n - 1)` is at most `1`. For `0 ≤ p ≤ 1` this is the
+probability of exactly one success in `n` independent trials. -/
+theorem natCast_mul_mul_one_sub_pow_le_one {R : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] {p : R} (hp : p ≤ 1) (n : ℕ) : n * p * (1 - p) ^ (n - 1) ≤ 1 := by
+  rcases n with _ | m
+  · simp
+  have hr : 0 ≤ 1 - p := sub_nonneg.2 hp
+  calc ((m + 1 : ℕ) : R) * p * (1 - p) ^ m
+      = (1 - p) ^ m * (p + m * (1 - (1 - p))) := by push_cast; ring
+    _ ≤ (1 - p) ^ m * (1 + m * (1 - (1 - p))) := by gcongr
+    _ ≤ 1 := pow_mul_one_add_mul_one_sub_le_one hr m
+
 /-- For `0 ≤ a < 1` and `c > 0`, a natural power `a ^ d` exceeds `c` only when
 `d ≤ (1 - a)⁻¹ c⁻¹`. -/
 theorem natCast_le_inv_one_sub_mul_inv_of_lt_pow {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜]
     [IsStrictOrderedRing 𝕜] {a c : 𝕜} (ha₀ : 0 ≤ a) (ha₁ : a < 1) (hc : 0 < c) {d : ℕ}
     (h : c < a ^ d) : (d : 𝕜) ≤ (1 - a)⁻¹ * c⁻¹ := by
   have hb : 0 < 1 - a := sub_pos.2 ha₁
-  -- By Bernoulli's inequality, `a ^ d (1 + (1 - a) d) ≤ (a (2 - a)) ^ d ≤ 1`.
-  have hbern : 1 + d * (1 - a) ≤ (1 + (1 - a)) ^ d := one_add_mul_le_pow (by linarith) d
-  have hprod : a ^ d * (1 + (1 - a)) ^ d ≤ 1 := by
-    rw [← mul_pow]
-    exact pow_le_one₀ (by nlinarith) (by nlinarith)
   have hkey : c * (1 + d * (1 - a)) ≤ 1 :=
-    calc c * (1 + d * (1 - a)) ≤ a ^ d * (1 + (1 - a)) ^ d := by
+    calc c * (1 + d * (1 - a)) ≤ a ^ d * (1 + d * (1 - a)) := by
           gcongr
-      _ ≤ 1 := hprod
+      _ ≤ 1 := pow_mul_one_add_mul_one_sub_le_one ha₀ d
   rw [← mul_inv, ← one_div, le_div_iff₀ (mul_pos hb hc)]
   nlinarith
+
+/-- For a base `h` bounded below by `δ > 0`, a nonnegative constant is at most a multiple of
+`h ^ n`, with one factor for all `n ≤ m`. -/
+theorem le_mul_pow_mul_pow_of_le {𝕜 : Type*} [Semifield 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] {K δ h : 𝕜} (hK : 0 ≤ K) (hδ : 0 < δ) (hh : δ ≤ h) {n m : ℕ}
+    (hn : n ≤ m) : K ≤ K * (1 + δ⁻¹) ^ m * h ^ n := by
+  have h₀ : 0 ≤ h := hδ.le.trans hh
+  have h₁ : 1 ≤ (1 + δ⁻¹) * h := by
+    rw [add_mul, one_mul]
+    exact le_add_of_nonneg_of_le h₀ ((one_le_inv_mul₀ hδ).2 hh)
+  calc K ≤ K * ((1 + δ⁻¹) * h) ^ n := le_mul_of_one_le_right hK (one_le_pow₀ h₁)
+    _ = K * (1 + δ⁻¹) ^ n * h ^ n := by rw [mul_pow, mul_assoc]
+    _ ≤ K * (1 + δ⁻¹) ^ m * h ^ n := by
+        gcongr
+        exact le_add_of_nonneg_right (by positivity)
 
 /-- If two integer powers of `-1` differ by a positive factor, the factor is `1` and the
 exponents differ by an even integer. -/
