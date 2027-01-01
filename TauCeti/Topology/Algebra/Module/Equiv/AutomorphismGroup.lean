@@ -57,7 +57,7 @@ instance : IsOneApplyEqSelf (M ≃L[R] M) where
 instance : IsMulApplyEqComp (M ≃L[R] M) where
 
 /-- The linear equivalence associated to a unit acts by the underlying continuous linear map. -/
-@[simp]
+@[simp high] -- Apply before `coe_toLinearEquiv` removes the projection.
 theorem coe_toLinearEquiv_unitsEquiv (g : (M →L[R] M)ˣ) :
     ⇑(unitsEquiv R M g).toLinearEquiv = (g : M →L[R] M) :=
   (coe_toLinearEquiv _).trans (funext (unitsEquiv_apply R M g))
