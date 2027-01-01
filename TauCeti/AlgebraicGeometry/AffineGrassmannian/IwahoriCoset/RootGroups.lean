@@ -98,7 +98,9 @@ theorem rootPoints_mem_polynomialIwahoriLoopSubgroup_iff (a : R[T;T⁻¹]) :
       (∀ n < 0, a.coeff n = 0) ∧
         D.rootPoints i (.ofAdd (a.coeff 0)) ∈ CommHopfAlgCat.quotientPointsSubgroup H B R := by
   -- Compare with the formal Iwahori subgroup, whose preimage is the polynomial one.
-  refine (SetLike.ext_iff.mp (comap_iwahoriLoopSubgroup_polynomialLoopToLoop H B R) _).symm.trans ?_
+  rw [← comap_iwahoriLoopSubgroup_polynomialLoopToLoop]
+  -- The values of the loop functors at `R` are by definition the groups `WithConv (H →ₐ[k] R[T;T⁻¹])`
+  -- and `WithConv (H →ₐ[k] R⸨X⸩)`, where the root groups live. Rewriting does not unfold this.
   refine Subgroup.mem_comap.trans ?_
   rw [polynomialLoopToLoop_app_hom]
   refine (congrArg (· ∈ iwahoriLoopSubgroup H B R) (D.mapValue_rootPoints
@@ -168,8 +170,11 @@ theorem rootPoints_single_mem_iwahoriLoopSubgroup_iff_isPositiveRoot (n : ℤ) (
     dsimp% D.rootPoints i (.ofAdd (HahnSeries.single n u : R⸨X⸩)) ∈ iwahoriLoopSubgroup H B R ↔
       u = 0 ∨ 0 < n ∨ n = 0 ∧ T.IsPositiveRoot B (P.root i) := by
   refine (D.rootPoints_single_mem_iwahoriLoopSubgroup_iff B i R n u).trans ?_
-  have h := D.rootPoints_mem_quotientPointsSubgroup_iff B i u
-  exact (or_congr_right (or_congr_right (and_congr_right' h))).trans (by tauto)
+  -- The algebra `R` is definitionally equal to `CommAlgCat.of k R`, but not syntactically.
+  have h : D.rootPoints i (.ofAdd u) ∈ CommHopfAlgCat.quotientPointsSubgroup H B R ↔ _ :=
+    D.rootPoints_mem_quotientPointsSubgroup_iff B i u
+  rw [h]
+  tauto
 
 /-- **Real root bounds for the polynomial Iwahori subgroup.** Let `B` be a closed subgroup, for
 example a Borel subgroup containing `T`, over a field of characteristic zero. For `u ≠ 0`, the
@@ -180,8 +185,11 @@ theorem rootPoints_C_mul_T_mem_polynomialIwahoriLoopSubgroup_iff_isPositiveRoot 
         polynomialIwahoriLoopSubgroup H B R ↔
       u = 0 ∨ 0 < n ∨ n = 0 ∧ T.IsPositiveRoot B (P.root i) := by
   refine (D.rootPoints_C_mul_T_mem_polynomialIwahoriLoopSubgroup_iff B i R n u).trans ?_
-  have h := D.rootPoints_mem_quotientPointsSubgroup_iff B i u
-  exact (or_congr_right (or_congr_right (and_congr_right' h))).trans (by tauto)
+  -- The algebra `R` is definitionally equal to `CommAlgCat.of k R`, but not syntactically.
+  have h : D.rootPoints i (.ofAdd u) ∈ CommHopfAlgCat.quotientPointsSubgroup H B R ↔ _ :=
+    D.rootPoints_mem_quotientPointsSubgroup_iff B i u
+  rw [h]
+  tauto
 
 end CharZero
 

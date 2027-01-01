@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Polynomial.Basic
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Preimage
+import TauCeti.Algebra.Group.Subgroup.SplitKernel
 
 /-!
 # Closed subgroups pulled back to positive polynomial loops
@@ -79,25 +80,11 @@ theorem positivePolynomialLoopPreimage_sup_map_constantPositivePolynomialLoop
         S.map ((constantPositivePolynomialLoop k H).app R).hom =
       (CommHopfAlgCat.quotientPointsSubgroup H J R ⊔ S).comap
         ((positivePolynomialLoopEvalZero k H).app R).hom := by
-  have h (g : (pointsFunctor (R := k) (H := H)).obj R) :
-      ((positivePolynomialLoopEvalZero k H).app R).hom
-        (((constantPositivePolynomialLoop k H).app R).hom g) = g :=
-    DFunLike.congr_fun (congrArg (fun f ↦ (f.app R).hom)
-      (constantPositivePolynomialLoop_comp_positivePolynomialLoopEvalZero k H)) g
-  refine Eq.trans ?_ (Subgroup.comap_sup_eq _ _ S fun g ↦ ⟨_, h g⟩)
-  refine le_antisymm (sup_le_sup_left ?_ _) (sup_le le_sup_left fun g hg ↦ ?_)
-  · rintro _ ⟨s, hs, rfl⟩
-    exact Subgroup.mem_comap.mpr ((congrArg (· ∈ S) (h s)).to_iff.mpr hs)
-  · -- A loop `g` is the product of `g g(0)⁻¹`, whose value at `0` is `1`, and the constant loop
-    -- `g(0)`.
-    rw [← inv_mul_cancel_right g (((constantPositivePolynomialLoop k H).app R).hom
-      (((positivePolynomialLoopEvalZero k H).app R).hom g))]
-    refine Subgroup.mul_mem_sup ((mem_positivePolynomialLoopPreimage_iff H J R _).mpr ?_)
-      ⟨_, hg, rfl⟩
-    have h1 : ((positivePolynomialLoopEvalZero k H).app R).hom
-        (g * (((constantPositivePolynomialLoop k H).app R).hom
-          (((positivePolynomialLoopEvalZero k H).app R).hom g))⁻¹) = 1 := by
-      rw [map_mul, map_inv, h, mul_inv_cancel]
-    exact h1.symm ▸ one_mem _
+  have h := congrArg (fun f ↦ (f.app R).hom)
+    (constantPositivePolynomialLoop_comp_positivePolynomialLoopEvalZero k H)
+  rw [positivePolynomialLoopPreimage]
+  exact Subgroup.comap_sup_map_of_rightInverse _ S fun g ↦ by
+    simpa only [NatTrans.comp_app, NatTrans.id_app, GrpCat.hom_comp, GrpCat.hom_id,
+      MonoidHom.comp_apply, MonoidHom.id_apply] using DFunLike.congr_fun h g
 
 end TauCeti.HopfAlgebra

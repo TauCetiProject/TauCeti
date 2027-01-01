@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.RootSystem.Base
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Closure
-import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
+import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Groups
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RootVector
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.SimpleRoots
 
@@ -52,17 +52,6 @@ namespace TauCeti
 
 namespace SplitMaximalTorus
 
-/-- A closed subgroup contains the points of a split maximal torus `T` if its ideal is contained in
-the defining ideal of `T`. -/
-theorem range_mapDomain_coordinateMap_le_quotientPointsSubgroup {R : Type u} [CommRing R]
-    {H : CommHopfAlgCat.{u} R} [Algebra.FiniteType R H] {r : ℕ} (T : SplitMaximalTorus R H r)
-    {B : HopfIdeal R H} (hB : B ≤ T.definingIdeal) {A : Type*} [CommRing A] [Algebra R A] :
-    (T.coordinateMap.hom.mapDomain (A := A)).range ≤
-      CommHopfAlgCat.quotientPointsSubgroup H B (CommAlgCat.of R A) := by
-  rw [← HopfIdeal.quotientPointsSubgroup_kerOfSurjective_eq_range _ T.surjective (.of R A),
-    ← T.definingIdeal_eq_kerOfSurjective]
-  exact CommHopfAlgCat.quotientPointsSubgroup_antitone H _ hB
-
 namespace RootGroups
 
 variable {k : Type u} [Field k] [CharZero k] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
@@ -79,11 +68,8 @@ variable (B : HopfIdeal k H) (i : ι) {A : Type*} [CommRing A] [Algebra k A]
 theorem rootPoints_mem_quotientPointsSubgroup_iff (a : A) :
     D.rootPoints i (.ofAdd a) ∈ CommHopfAlgCat.quotientPointsSubgroup H B (CommAlgCat.of k A) ↔
       T.IsPositiveRoot B (P.root i) ∨ a = 0 := by
-  have hi : Multiplicative.ofAdd (P.root i) ∈
-      Derivation.nontrivialAdjointWeights T.coordinateMap.hom :=
-    D.nontrivialAdjointWeights_eq_range_root ▸ ⟨i, rfl⟩
-  rw [T.isPositiveRoot_iff, and_iff_right hi, D.forall_mem_lieSubalgebra_iff, rootVector_def,
-    rootPoints_ofAdd, AdditiveGroup.mapDomain_gaPointsMulEquiv_symm_mem_quotientPointsSubgroup_iff]
+  rw [D.isPositiveRoot_root_iff, rootVector_def, rootPoints_ofAdd,
+    AdditiveGroup.mapDomain_gaPointsMulEquiv_symm_mem_quotientPointsSubgroup_iff]
 
 /-- In characteristic zero a root is positive for a closed subgroup `B` exactly when `B` contains
 its root group. -/

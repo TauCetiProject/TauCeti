@@ -25,9 +25,9 @@ points `x_i(a)` for a Laurent series, a Laurent polynomial, a power series or a 
 
 ## Main results
 
-* `TauCeti.SplitMaximalTorus.RootGroups.loopPoint_mul_rootPoints_mul_inv_single`: the formula
+* `TauCeti.SplitMaximalTorus.RootGroups.loopPoint_mul_rootPoints_single_mul_inv`: the formula
   `t^y x_i(u tⁿ) t^(-y) = x_i(u t^(n + ⟨α_i, y⟩))` for formal loops.
-* `TauCeti.SplitMaximalTorus.RootGroups.genericPoint_mul_rootPoints_mul_inv_C_mul_T`: the same
+* `TauCeti.SplitMaximalTorus.RootGroups.genericPoint_mul_rootPoints_C_mul_T_mul_inv`: the same
   formula for polynomial loops.
 * `TauCeti.SplitMaximalTorus.RootGroups.rootPoints_mem_positiveLoopPreimage_iff` and
   `TauCeti.SplitMaximalTorus.RootGroups.rootPoints_mem_positivePolynomialLoopPreimage_iff`: the
@@ -70,7 +70,7 @@ theorem loopPoint_mul_rootPoints (a : A⸨X⸩) :
 
 /-- **Conjugation of a real root element by a coweight loop**, for formal loops:
 `t^y x_i(u tⁿ) t^(-y) = x_i(u t^(n + ⟨α_i, y⟩))`. -/
-theorem loopPoint_mul_rootPoints_mul_inv_single (n : ℤ) (u : A) :
+theorem loopPoint_mul_rootPoints_single_mul_inv (n : ℤ) (u : A) :
     loopPoint A (T.cocharacter P y) * D.rootPoints i (.ofAdd (HahnSeries.single n u)) *
         (loopPoint A (T.cocharacter P y))⁻¹ =
       D.rootPoints i (.ofAdd (HahnSeries.single (n + P.toLinearMap (P.root i) y) u)) := by
@@ -88,7 +88,7 @@ theorem genericPoint_mul_rootPoints (a : A[T;T⁻¹]) :
 
 /-- **Conjugation of a real root element by a coweight loop**, for polynomial loops:
 `t^y x_i(u tⁿ) t^(-y) = x_i(u t^(n + ⟨α_i, y⟩))`. -/
-theorem genericPoint_mul_rootPoints_mul_inv_C_mul_T (n : ℤ) (u : A) :
+theorem genericPoint_mul_rootPoints_C_mul_T_mul_inv (n : ℤ) (u : A) :
     genericPoint A (T.cocharacter P y) *
         D.rootPoints i (.ofAdd (LaurentPolynomial.C u * LaurentPolynomial.T n)) *
         (genericPoint A (T.cocharacter P y))⁻¹ =
@@ -154,6 +154,8 @@ theorem rootPoints_mem_positivePolynomialLoopPreimage_iff (R : CommAlgCat.{w'} k
     dsimp% D.rootPoints i (.ofAdd f) ∈ positivePolynomialLoopPreimage H B R ↔
       D.rootPoints i (.ofAdd (f.coeff 0)) ∈ CommHopfAlgCat.quotientPointsSubgroup H B R := by
   rw [← evalZeroPoint_rootPoints, ← positivePolynomialLoopEvalZero_app_hom]
+  -- The positive polynomial loops over `R` are by definition the group `WithConv (H →ₐ[k] R[X])`,
+  -- where `x_i(f)` lives. Rewriting does not unfold this.
   exact mem_positivePolynomialLoopPreimage_iff H B R _
 
 end Evaluation

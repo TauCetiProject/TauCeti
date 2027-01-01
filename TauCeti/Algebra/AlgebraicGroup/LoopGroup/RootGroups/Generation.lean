@@ -68,6 +68,8 @@ theorem positivePolynomialLoopPreimage_sup_iSup_range_eq_top (D : T.RootGroups P
     positivePolynomialLoopPreimage H B (CommAlgCat.of k k) ⊔
       (⨆ i ∈ b.support, (D.rootPoints (A := k) (P.reflectionPerm i i)).range).map
         ((constantPositivePolynomialLoop k H).app (CommAlgCat.of k k)).hom = ⊤ := by
+  -- The value of `pointsFunctor` at `k` is by definition the group `WithConv (H →ₐ[k] k)`, where the
+  -- root groups live. Rewriting does not unfold this.
   refine (positivePolynomialLoopPreimage_sup_map_constantPositivePolynomialLoop H B _ _).trans ?_
   exact (congrArg (Subgroup.comap _)
     (D.sup_iSup_range_rootPoints_reflectionPerm_eq_top b hT hB)).trans (Subgroup.comap_top _)

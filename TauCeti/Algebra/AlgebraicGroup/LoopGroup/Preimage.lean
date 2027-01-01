@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Naturality
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Jet
+import TauCeti.Algebra.Group.Subgroup.SplitKernel
 
 /-!
 # The preimage in the positive loop group of a closed subgroup
@@ -157,16 +158,8 @@ theorem positiveLoopPreimage_sup_map_constantPositiveLoop (S : Subgroup (WithCon
     positiveLoopPreimage H I R ⊔ S.map (constantPositiveLoop k H R) =
       (CommHopfAlgCat.quotientPointsSubgroup H I (CommAlgCat.of k R) ⊔ S).comap
         (positiveLoopEvalZero k H R) := by
-  rw [← Subgroup.comap_sup_eq _ _ S fun g ↦ ⟨_, positiveLoopEvalZero_constantPositiveLoop g⟩,
-    ← positiveLoopPreimage]
-  refine le_antisymm (sup_le_sup_left ?_ _) (sup_le le_sup_left fun g hg ↦ ?_)
-  · rintro _ ⟨s, hs, rfl⟩
-    rwa [Subgroup.mem_comap, positiveLoopEvalZero_constantPositiveLoop]
-  · -- A loop `g` is the product of `g g(0)⁻¹`, which reduces to `1`, and the constant loop `g(0)`.
-    rw [← inv_mul_cancel_right g (constantPositiveLoop k H R (positiveLoopEvalZero k H R g))]
-    refine Subgroup.mul_mem_sup (mem_positiveLoopPreimage.mpr ?_) ⟨_, hg, rfl⟩
-    simp only [map_mul, map_inv, positiveLoopEvalZero_constantPositiveLoop, mul_inv_cancel,
-      one_mem]
+  rw [positiveLoopPreimage, Subgroup.comap_sup_map_of_rightInverse _ S
+    positiveLoopEvalZero_constantPositiveLoop]
 
 /-- **Reduction modulo `t` on the preimage of `B(R)`**, the homomorphism onto `B(R)`
 restricting `positiveLoopEvalZero`. It is surjective

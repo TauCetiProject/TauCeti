@@ -90,12 +90,12 @@ theorem vanishingIdeal_zpowers_mapDomain
     obtain ⟨n, hn⟩ := Subgroup.mem_zpowers_iff.mp p.property
     rw [← hn, ← map_zpow, BialgHom.mapDomain_apply_apply, hx, map_zero]
 
-/-- If a regular function on `𝔾ₐ` vanishes at all integral multiples of a nonzero element `a` of a
+/-- If a regular function on `𝔾ₐ` vanishes at all natural multiples of a nonzero element `a` of a
 commutative algebra over a field of characteristic zero, then its linear coefficient is zero. The
 other coefficients need not vanish, because `a` may be nilpotent. -/
-theorem coeff_one_eq_zero_of_forall_zsmul {A : Type*} [CommRing A] [Algebra k A] {a : A}
+theorem coeff_one_eq_zero_of_forall_nsmul {A : Type*} [CommRing A] [Algebra k A] {a : A}
     (ha : a ≠ 0) {f : SymmetricAlgebra k k}
-    (hf : ∀ n : ℤ, ((gaPointsMulEquiv (R := k)).symm (.ofAdd (n • a))).ofConv f = 0) :
+    (hf : ∀ n : ℕ, ((gaPointsMulEquiv (R := k)).symm (.ofAdd (n • a))).ofConv f = 0) :
     coeff k 1 f = 0 := by
   by_contra hc
   refine ha ((Module.forall_dual_apply_eq_zero_iff k a).mp fun φ ↦ ?_)
@@ -105,14 +105,14 @@ theorem coeff_one_eq_zero_of_forall_zsmul {A : Type*} [CommRing A] [Algebra k A]
     ∑ j ∈ Finset.range (p.natDegree + 1), Polynomial.monomial j (φ (p.coeff j • a ^ j))
   have hq : q = 0 := by
     refine Polynomial.eq_zero_of_infinite_isRoot q
-      ((Set.infinite_range_of_injective (Int.cast_injective (α := k))).mono ?_)
+      ((Set.infinite_range_of_injective (Nat.cast_injective (R := k))).mono ?_)
     rintro _ ⟨n, rfl⟩
     have h := congrArg φ (hf n)
     rw [← SymmetricAlgebra.aeval_equivPolynomial, gaPointsMulEquiv_symm_apply_ι, toAdd_ofAdd,
       Polynomial.aeval_eq_sum_range, map_sum, map_zero] at h
     rw [Set.mem_ofPred_eq, Polynomial.IsRoot.def, Polynomial.eval_finsetSum]
     refine (Finset.sum_congr rfl fun j _ ↦ ?_).trans h
-    rw [Polynomial.eval_monomial, ← Int.cast_smul_eq_zsmul k, smul_pow, smul_comm,
+    rw [Polynomial.eval_monomial, ← Nat.cast_smul_eq_nsmul k, smul_pow, smul_comm,
       map_smul φ (_ ^ j), smul_eq_mul, mul_comm]
   have h1 : q.coeff 1 = φ (coeff k 1 f • a) := by
     rw [← coeff_equivPolynomial, Polynomial.finsetSum_coeff,
@@ -137,12 +137,12 @@ theorem mapDomain_gaPointsMulEquiv_symm_mem_quotientPointsSubgroup_iff {k : Type
   constructor
   · refine fun h ↦ or_iff_not_imp_right.mpr fun ha ↦
       (HopfIdeal.mem_lieSubalgebra_iff _ _).mpr fun y hy ↦ ?_
-    have hc : coeff k 1 (x.hom y) = 0 := coeff_one_eq_zero_of_forall_zsmul ha fun n ↦ by
-      have hn := (CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).mp (zpow_mem h n) y hy
-      rwa [← map_zpow, ← map_zpow, ← ofAdd_zsmul, BialgHom.mapDomain_apply_apply] at hn
+    have hc : coeff k 1 (x.hom y) = 0 := coeff_one_eq_zero_of_forall_nsmul ha fun n ↦ by
+      have hn := (CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).mp (pow_mem h n) y hy
+      rwa [← map_pow, ← map_pow, ← ofAdd_nsmul, BialgHom.mapDomain_apply_apply] at hn
     apply (Bialgebra.CounitAlgebra.algEquivSelf k H k).injective
     rw [algEquivSelf_derivationComp_apply, algEquivSelf_gaTangentLinearEquiv_symm_apply, map_zero]
-    exact (congrArg (· • (1 : k)) hc).trans (zero_smul k 1)
+    rw [BialgHom.coe_toAlgHom, hc, zero_smul]
   · rintro (h | rfl)
     · -- The preimage of `V(I)` in `𝔾ₐ` has the full Lie algebra, so it is `𝔾ₐ`.
       have hbot : I.map x.hom = ⊥ := by
