@@ -133,7 +133,8 @@ theorem indLift_injective_iff (W : Subrepresentation (ρ.comp H.subtype)) :
     (ρ.apply_bijective q.out⁻¹).injective.comp W.toSubmodule.subtype_injective
   let e := finsuppLEquivDirectSum k W.toSubmodule Q
   have hcoset : Function.Bijective (IndV.ofCosetFinsupp H.subtype W.toRepresentation) :=
-    ⟨IndV.ofCosetFinsupp_injective H.subtype_injective _, IndV.ofCosetFinsupp_surjective ..⟩
+    ⟨IndV.ofCosetFinsupp_injective H.subtype_injective W.toRepresentation,
+      IndV.ofCosetFinsupp_surjective H.subtype W.toRepresentation⟩
   -- On the summand for `q`, the lift acts by the inverse of its chosen representative.
   have hlift : (indLift W).toLinearMap ∘ₗ IndV.ofCosetFinsupp H.subtype W.toRepresentation =
       DirectSum.toModule k Q V f ∘ₗ e.toLinearMap :=
@@ -147,12 +148,15 @@ theorem indLift_injective_iff (W : Subrepresentation (ρ.comp H.subtype)) :
         Function.Injective (DirectSum.toModule k Q V f ∘ₗ e.toLinearMap) := by
       rw [← hlift]
       exact (Function.Injective.of_comp_iff' (indLift W) hcoset).symm
-    _ ↔ Function.Injective (DirectSum.toModule k Q V f) :=
-      Function.Injective.of_comp_iff' _ e.bijective
+    _ ↔ Function.Injective (DirectSum.toModule k Q V f) := by
+      rw [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap]
+      exact Function.Injective.of_comp_iff' (DirectSum.toModule k Q V f) e.bijective
     _ ↔ iSupIndep (fun q ↦ LinearMap.range (f q)) :=
       ⟨DirectSum.iSupIndep_range_of_toModule_injective, fun h ↦ h.directSum_toModule_injective hf⟩
     _ ↔ iSupIndep (fun q : Quotient (QuotientGroup.rightRel H.subtype.range) ↦
-          W.toSubmodule.map (ρ q.out⁻¹)) := by simp only [f, LinearMap.range_domRestrict]
+          W.toSubmodule.map (ρ q.out⁻¹)) :=
+      Iff.of_eq <| congrArg iSupIndep <| funext fun q : Q ↦
+        LinearMap.range_domRestrict W.toSubmodule (ρ q.out⁻¹)
     _ ↔ _ := by
       -- Inversion identifies the right coset `H g` with the left coset `g⁻¹ H`.
       rw [H.range_subtype]
