@@ -11,6 +11,7 @@ import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Normed.Lp.DyadicWeight
 import TauCeti.Analysis.Normed.Lp.Reindex
+import TauCeti.Analysis.Normed.Lp.Shift
 import TauCeti.Analysis.Normed.Operator.Dense.Basic
 import TauCeti.Analysis.Sobolev.BesselPotential.Besov
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -310,11 +311,8 @@ theorem exists_lp_lowPass_add_le_of_neg (hs : s < 0) (L : ℕ) :
   obtain ⟨a₀, ha₀, han⟩ := exists_lp_lowPass_sub_le_of_neg hs 0 u
   simp only [Nat.sub_zero] at ha₀
   -- The bound for `S_{j + L} u` is the bound for `S_j u` read `L` places later.
-  let a : lp (fun _ : ℕ ↦ ℝ) q := ⟨fun j ↦ a₀ (j + L), (memℓp_nat_add_iff L).2 (lp.memℓp a₀)⟩
-  -- The entries of `a`, a shifted sequence built with the anonymous constructor of `lp`.
-  have ha_apply (j : ℕ) : a j = a₀ (j + L) := rfl
-  refine ⟨(2 : ℝ) ^ (-s * L) • a, fun j ↦ ?_, ?_⟩
-  · rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, ha_apply]
+  refine ⟨(2 : ℝ) ^ (-s * L) • (lp.leftShift ℝ ℝ q ^ L) a₀, fun j ↦ ?_, ?_⟩
+  · rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, lp.leftShift_pow_apply]
     calc 2 ^ (s * j) * ‖u.lowPass (j + L)‖
         = 2 ^ (-s * L) * (2 ^ (s * (j + L : ℕ)) * ‖u.lowPass (j + L)‖) := by
           rw [← mul_assoc, ← Real.rpow_add two_pos]
@@ -325,6 +323,6 @@ theorem exists_lp_lowPass_add_le_of_neg (hs : s < 0) (L : ℕ) :
           exact ha₀ _
   · rw [norm_smul, Real.norm_of_nonneg (by positivity), mul_assoc]
     gcongr
-    exact (lp.norm_le_of_forall_eq_nat_add L ha_apply).trans han
+    exact (lp.norm_le_of_forall_eq_nat_add L (lp.leftShift_pow_apply ℝ ℝ q L a₀)).trans han
 
 end TauCeti.BesovSpace
