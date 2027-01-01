@@ -9,11 +9,14 @@ public import TauCeti.GroupTheory.Subgroup.Centralizer
 public import TauCeti.RepresentationTheory.BrauerCharacter.Basis
 public import TauCeti.RepresentationTheory.CharacterTable.VirtualCharacter
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.DecompositionMatrix.Basic
+import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.RepresentationTheory.BrauerCharacter.Virtual
 import TauCeti.RepresentationTheory.CentralCharacter
+import TauCeti.RepresentationTheory.CharacterTable.CoefficientAction
 import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.PGroup
 import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.RepresentationTheory.Subrepresentation
+import TauCeti.RingTheory.RootsOfUnity.Transfer
 
 /-!
 # Generalized decomposition numbers
@@ -49,6 +52,7 @@ integral combinations of irreducible Brauer characters on the `p`-regular elemen
 
 * `TauCeti.apply_mul_eq_sum_generalizedDecompositionNumber_mul` and
   `TauCeti.generalizedDecompositionNumber_eq_iff`: the defining expansion and its uniqueness.
+* `TauCeti.generalizedDecompositionNumber_map`: compatibility with a change of the field `L`.
 * `TauCeti.generalizedDecompositionNumber_mem_of_forall_pow_eq_one_mem` and
   `TauCeti.generalizedDecompositionNumber_mem_adjoin`: **integrality**. The generalized
   decomposition numbers of a virtual character lie in `ℤ[ζ]`, for `ζ` a primitive root of unity of
@@ -131,12 +135,30 @@ theorem generalizedDecompositionNumber_eq_zero {χ : ClassFunction L G}
     simpa using hχ
   rw [generalizedDecompositionNumber_def, this, map_zero]
 
+/-- **Change of the field of values.** Let `f : L →+* L'` be a homomorphism of fields and `τ'` an
+isomorphism into the `m`-th roots of unity of `L'` that is `τ` followed by `f`. The generalized
+decomposition numbers for `τ'` of the class function `f ∘ χ` are the images under `f` of those of
+`χ` for `τ`. -/
+theorem generalizedDecompositionNumber_map {L' : Type*} [Field L'] [CharZero L'] (f : L →+* L')
+    (τ' : rootsOfUnity m k ≃* rootsOfUnity m L')
+    (hτ : ∀ ζ : rootsOfUnity m k, ((τ' ζ : L'ˣ) : L') = f ((τ ζ : Lˣ) : L))
+    (χ : ClassFunction L G) (i : ι) :
+    generalizedDecompositionNumber p τ' hdvd σ h hcomp (ClassFunction.map f χ) i =
+      f (generalizedDecompositionNumber p τ hdvd σ h hcomp χ i) := by
+  have := Module.Finite.finite_basis (brauerCharacterBasis p τ hdvd σ h hcomp)
+  let := Fintype.ofFinite ι
+  refine congrFun ((generalizedDecompositionNumber_eq_iff p τ' hdvd σ h hcomp
+    (d := fun i ↦ f (generalizedDecompositionNumber p τ hdvd σ h hcomp χ i))).2 fun v hv ↦ ?_) i
+  rw [ClassFunction.map_apply,
+    apply_mul_eq_sum_generalizedDecompositionNumber_mul p τ hdvd σ h hcomp χ hv, map_sum]
+  exact Finset.sum_congr rfl fun i _ ↦ by
+    rw [map_mul, (σ i).brauerCharacter_eq_map p τ f τ' hτ]
+
 /-! ### Integrality -/
 
-/-- **Integrality of the generalized decomposition numbers.** Let `L` be algebraically closed. The
-generalized decomposition numbers at `u` of a virtual character of `G` over `L` lie in every subring
-of `L` that contains the roots of unity of order dividing the order of `u`. -/
-theorem generalizedDecompositionNumber_mem_of_forall_pow_eq_one_mem [IsAlgClosed L]
+/-- The case of `TauCeti.generalizedDecompositionNumber_mem_of_forall_pow_eq_one_mem` where `L` is
+algebraically closed. -/
+private theorem generalizedDecompositionNumber_mem_of_isAlgClosed [IsAlgClosed L]
     {χ : ClassFunction L G} (hχ : (χ : G → L) ∈ virtualCharacters L G) {A : Subring L}
     (hA : ∀ x : L, x ^ orderOf u = 1 → x ∈ A) (i : ι) :
     generalizedDecompositionNumber p τ hdvd σ h hcomp χ i ∈ A := by
@@ -167,14 +189,45 @@ theorem generalizedDecompositionNumber_mem_of_forall_pow_eq_one_mem [IsAlgClosed
   rw [ha]
   exact mul_mem (mul_mem (intCast_mem A _) (hA _ (hzu ▸ hc j))) (intCast_mem A a)
 
+/-- **Integrality of the generalized decomposition numbers.** Let `L` contain a primitive root of
+unity of order the order of `u`. The generalized decomposition numbers at `u` of a virtual character
+of `G` over `L` lie in every subring of `L` that contains the roots of unity of order dividing the
+order of `u`. -/
+theorem generalizedDecompositionNumber_mem_of_forall_pow_eq_one_mem
+    [HasEnoughRootsOfUnity L (orderOf u)] {χ : ClassFunction L G}
+    (hχ : (χ : G → L) ∈ virtualCharacters L G) {A : Subring L}
+    (hA : ∀ x : L, x ^ orderOf u = 1 → x ∈ A) (i : ι) :
+    generalizedDecompositionNumber p τ hdvd σ h hcomp χ i ∈ A := by
+  -- Extend `τ` to an algebraic closure of `L`.
+  let f := algebraMap L (AlgebraicClosure L)
+  obtain ⟨τ', hτ'⟩ := exists_rootsOfUnity_mulEquiv_eq_map τ f.injective
+  have hχ' : (ClassFunction.map f χ : G → AlgebraicClosure L) ∈
+      virtualCharacters (AlgebraicClosure L) G := by
+    convert f.comp_mem_virtualCharacters hχ using 1
+    ext g
+    rw [ClassFunction.map_apply, Function.comp_apply]
+  -- The roots of unity of order dividing that of `u` in the closure already lie in `L`.
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot L (orderOf u)
+  have : NeZero (orderOf u) := ⟨(orderOf_pos u).ne'⟩
+  have hmem := generalizedDecompositionNumber_mem_of_isAlgClosed p τ' hdvd σ h hcomp hχ'
+    (A := A.map f) (fun x hx ↦ by
+      obtain ⟨j, -, rfl⟩ := (hζ.map_of_injective f.injective).eq_pow_of_pow_eq_one hx
+      rw [← map_pow]
+      exact Subring.mem_map.2
+        ⟨_, hA _ (by rw [pow_right_comm, hζ.pow_eq_one, one_pow]), rfl⟩) i
+  rw [generalizedDecompositionNumber_map p τ hdvd σ h hcomp f τ' hτ', Subring.mem_map] at hmem
+  obtain ⟨a, ha, hfa⟩ := hmem
+  exact f.injective hfa ▸ ha
+
 /-- **The generalized decomposition numbers lie in `ℤ[ζ]`**, for `ζ` a primitive root of unity whose
 order is the order of `u`, for instance `exp (2πi / |u|)` in `ℂ`. -/
-theorem generalizedDecompositionNumber_mem_adjoin [IsAlgClosed L] {χ : ClassFunction L G}
+theorem generalizedDecompositionNumber_mem_adjoin {χ : ClassFunction L G}
     (hχ : (χ : G → L) ∈ virtualCharacters L G) {ζ : L} (hζ : IsPrimitiveRoot ζ (orderOf u))
     (i : ι) : generalizedDecompositionNumber p τ hdvd σ h hcomp χ i ∈ Algebra.adjoin ℤ {ζ} := by
+  have : NeZero (orderOf u) := ⟨(orderOf_pos u).ne'⟩
+  have : HasEnoughRootsOfUnity L (orderOf u) := ⟨⟨ζ, hζ⟩, rootsOfUnity.isCyclic L _⟩
   refine generalizedDecompositionNumber_mem_of_forall_pow_eq_one_mem p τ hdvd σ h hcomp hχ
     (A := (Algebra.adjoin ℤ {ζ}).toSubring) (fun x hx ↦ ?_) i
-  have : NeZero (orderOf u) := ⟨(orderOf_pos u).ne'⟩
   obtain ⟨j, -, rfl⟩ := hζ.eq_pow_of_pow_eq_one hx
   exact pow_mem (Algebra.self_mem_adjoin_singleton ℤ ζ) j
 

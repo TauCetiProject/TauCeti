@@ -105,7 +105,8 @@ theorem indClassFun_brauerCharacter_of_not_coprime [S.FiniteIndex] (p : ℕ)
     (τ : rootsOfUnity m k ≃* rootsOfUnity m L) (σ : Representation k S W) {g : G}
     (hg : ¬p.Coprime (orderOf g)) : S.indClassFun (σ.brauerCharacter p τ) g = 0 :=
   S.indClassFun_apply_eq_zero_of_forall_conj_notMem (A := {g | p.Coprime (orderOf g)})
-    (fun s hs ↦ σ.brauerCharacter_of_not_coprime p τ (by rwa [← Subgroup.orderOf_coe]))
+    (fun s hs ↦ σ.brauerCharacter_of_not_coprime p τ
+      (by rwa [Set.notMem_ofPred_iff, Subgroup.orderOf_coe] at hs))
     fun x ↦ by rwa [Set.mem_ofPred_eq, (isConj_iff.2 ⟨x⁻¹, by rw [inv_inv]⟩ :
       IsConj g (x⁻¹ * g * x)).orderOf_eq.symm]
 
