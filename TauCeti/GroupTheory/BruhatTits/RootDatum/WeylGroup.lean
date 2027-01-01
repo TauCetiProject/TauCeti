@@ -47,7 +47,9 @@ positive system of the root datum to all of them, and so to the roots separated 
 * `TauCeti.BruhatTits.RootDatum.weylGroupHom_eq_iff`: `ν(n) = w` if and only if
   `n U a n⁻¹ = U (w a)` for every root `a`.
 * `TauCeti.BruhatTits.RootDatum.conj_smul_U_weylGroupHom`: `n U a n⁻¹ = U (ν(n) a)`.
-* `TauCeti.BruhatTits.RootDatum.weylGroupEquiv_conj`: the same formula for the isomorphism
+* `TauCeti.BruhatTits.RootDatum.conj_smul_doubleRootSubgroup_weylGroupHom`:
+  `n U (2 a) n⁻¹ = U (2 ν(n) a)`.
+* `TauCeti.BruhatTits.RootDatum.weylGroupEquiv_conj`: the formula for `U a` for the isomorphism
   `N / T ≃* W(Φ)`.
 * `TauCeti.BruhatTits.RootDatum.conj_smul_reflectionCoset_weylGroupHom`: `n M a n⁻¹ = M (ν(n) a)`.
 * `TauCeti.BruhatTits.RootDatum.weylGroupHom_eq_ofIdx_of_mem_reflectionCoset`: `ν` sends `M a`
@@ -169,6 +171,30 @@ theorem weylGroupHom_eq_iff {n : D.weylNormalizer} {w : P.weylGroup} :
     D.weylGroupHom n = w ↔ ∀ i, ConjAct.toConjAct (n : G) • D.U i = D.U (P.weylGroupToPerm w i) :=
   ⟨fun h ↦ h ▸ D.conj_smul_U_weylGroupHom n,
     D.weylGroup_eq_of_conj_smul_U_eq (D.conj_smul_U_weylGroupHom n)⟩
+
+/-- The Weyl group element `ν(n)` preserves the relation that one root is a given multiple of
+another. -/
+theorem root_weylGroupHom_eq_smul_iff (n : D.weylNormalizer) {i j : ι} {c : R} :
+    P.root (P.weylGroupToPerm (D.weylGroupHom n) j) =
+      c • P.root (P.weylGroupToPerm (D.weylGroupHom n) i) ↔ P.root j = c • P.root i := by
+  rw [← P.weylGroup_apply_root, ← P.weylGroup_apply_root, ← smul_comm (D.weylGroupHom n),
+    smul_left_cancel_iff]
+
+/-- Conjugation by `n ∈ N` carries `U (2 a)` onto `U (2 ν(n) a)`. Both are trivial if `2 a` is not a
+root. -/
+@[simp]
+theorem conj_smul_doubleRootSubgroup_weylGroupHom (n : D.weylNormalizer) (i : ι) :
+    ConjAct.toConjAct (n : G) • D.doubleRootSubgroup i =
+      D.doubleRootSubgroup (P.weylGroupToPerm (D.weylGroupHom n) i) := by
+  by_cases h : ∃ j, P.root j = (2 : R) • P.root i
+  · obtain ⟨j, hj⟩ := h
+    rw [D.doubleRootSubgroup_eq hj,
+      D.doubleRootSubgroup_eq ((D.root_weylGroupHom_eq_smul_iff n).mpr hj),
+      D.conj_smul_U_weylGroupHom]
+  · push Not at h
+    rw [(D.doubleRootSubgroup_eq_bot_iff i).mpr h, Subgroup.smul_bot, eq_comm,
+      D.doubleRootSubgroup_eq_bot_iff, (P.weylGroupToPerm (D.weylGroupHom n)).surjective.forall]
+    exact fun j ↦ (D.root_weylGroupHom_eq_smul_iff n).not.mpr (h j)
 
 /-- Conjugation by `n ∈ N` maps `U a` into `U (ν(n) a)`. -/
 theorem mul_mul_inv_mem_U_weylGroupHom (n : D.weylNormalizer) {i : ι} {u : G}
