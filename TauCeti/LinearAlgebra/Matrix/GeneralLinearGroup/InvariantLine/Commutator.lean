@@ -11,6 +11,7 @@ import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.LinearAlgebra.Matrix.Commute
+import TauCeti.LinearAlgebra.Matrix.Eigenline
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
 import TauCeti.LinearAlgebra.Span.Basic
@@ -72,8 +73,7 @@ theorem det_mul_sub_mul_eq_zero_of_mulVec_eq_smul {n R : Type*} [Fintype n] [Dec
     [CommRing R] [IsDomain R] {A B : Matrix n n R} {v : n → R} (hv : v ≠ 0) {a b : R}
     (hA : A *ᵥ v = a • v) (hB : B *ᵥ v = b • v) : (A * B - B * A).det = 0 :=
   exists_mulVec_eq_zero_iff.1 ⟨v, hv, by
-    rw [sub_mulVec, ← mulVec_mulVec, ← mulVec_mulVec, hA, hB, mulVec_smul, mulVec_smul, hA, hB,
-      smul_comm, sub_self]⟩
+    simp [sub_mulVec, ← mulVec_mulVec, hA, hB, mulVec_smul, smul_comm a b]⟩
 
 variable {K : Type*} [Field K]
 
@@ -102,8 +102,7 @@ private theorem exists_common_eigenvector_of_mulVec_eq_zero_fin_two
   -- `C w = C ^ 2 v = 0`, and `C w = (N - tr N) (B w)`.
   have hCw : C *ᵥ w = 0 := by rw [← hCv, mulVec_mulVec, ← sq, hC2, zero_mulVec]
   have hMBw : (N - N.trace • 1) *ᵥ (B *ᵥ w) = 0 := by
-    rw [← hCw, hCdef, sub_mulVec, sub_mulVec, ← mulVec_mulVec, ← mulVec_mulVec, hNw, mulVec_smul,
-      smul_mulVec, one_mulVec]
+    simpa [hCdef, sub_mulVec, ← mulVec_mulVec, hNw, mulVec_smul, smul_mulVec] using hCw
   have hM : N - N.trace • 1 ≠ 0 := by
     intro h
     have hNe : N = N.trace • 1 := sub_eq_zero.1 h
@@ -137,8 +136,7 @@ theorem exists_common_eigenvector_iff_det_mul_sub_mul_eq_zero_fin_two [IsAlgClos
     exact ⟨v, hv.2, ⟨a, hAv⟩, b, hb.symm⟩
   have hNv : N *ᵥ v = 0 := by rw [hNdef, sub_mulVec, hAv, smul_mulVec, one_mulVec, sub_self]
   have hC : (N * B - B * N).det = 0 := by
-    rwa [hAN, add_mul, mul_add, smul_mul_assoc, mul_smul_comm, one_mul, mul_one,
-      add_sub_add_right_eq_sub] at h
+    simpa [hAN, add_mul, mul_add] using h
   obtain ⟨w, hw, ⟨e, hNw⟩, hBw⟩ :=
     exists_common_eigenvector_of_mulVec_eq_zero_fin_two hN hv.2 hNv hBv hC
   obtain ⟨b, hb⟩ := mem_span_singleton.1 hBw
@@ -175,58 +173,6 @@ theorem HasInvariantLine.det_mul_sub_mul_eq_zero [Monoid G] {n : Type*} [Fintype
   obtain ⟨b, hb⟩ := hρ g'
   exact det_mul_sub_mul_eq_zero_of_mulVec_eq_smul hv ha hb
 
-/-- A nonzero multiple `y` of an eigenvector `x` of `M` is an eigenvector of `M`. -/
-private theorem mulVec_mem_span_of_mem_span {M : Matrix (Fin 2) (Fin 2) K} {x y : Fin 2 → K}
-    (hMx : M *ᵥ x ∈ K ∙ x) (hyx : y ∈ K ∙ x) (hy : y ≠ 0) : M *ᵥ y ∈ K ∙ y := by
-  rw [span_singleton_eq_of_mem_of_ne_zero hyx hy]
-  obtain ⟨t, rfl⟩ := mem_span_singleton.1 hyx
-  rw [mulVec_smul]
-  exact smul_mem _ t hMx
-
-/-- A `2 × 2` matrix `M` that moves the line of some vector `d` has at most two eigenlines: if
-`u` and `v` are eigenvectors of `M` on different lines, every eigenvector `w` of `M` lies on the
-line of `u` or on that of `v`. Indeed eigenvectors for one eigenvalue are proportional, since
-`M` is not scalar, and the eigenvalues are roots of a quadratic, so there are at most two. -/
-private theorem mem_span_or_mem_span_of_mulVec_mem_span_fin_two {M : Matrix (Fin 2) (Fin 2) K}
-    {d : Fin 2 → K} (hd : M *ᵥ d ∉ K ∙ d) {u v w : Fin 2 → K} (hu : u ≠ 0) (hvu : v ∉ K ∙ u)
-    (hMu : M *ᵥ u ∈ K ∙ u) (hMv : M *ᵥ v ∈ K ∙ v) (hw : w ≠ 0) (hMw : M *ᵥ w ∈ K ∙ w) :
-    w ∈ K ∙ u ∨ w ∈ K ∙ v := by
-  have hv : v ≠ 0 := by rintro rfl; exact hvu (zero_mem _)
-  -- Two eigenvectors of `M` for the same eigenvalue are proportional.
-  have same {x y : Fin 2 → K} {c : K} (hx : x ≠ 0) (hMx : M *ᵥ x = c • x)
-      (hMy : M *ᵥ y = c • y) : y ∈ K ∙ x := by
-    refine mem_span_singleton_of_mulVec_eq_zero_fin_two (N := M - c • 1) (fun h ↦ hd ?_) hx
-      (by rw [sub_mulVec, hMx, smul_mulVec, one_mulVec, sub_self])
-      (by rw [sub_mulVec, hMy, smul_mulVec, one_mulVec, sub_self])
-    rw [sub_eq_zero.1 h, smul_mulVec, one_mulVec]
-    exact smul_mem _ c (mem_span_singleton_self d)
-  obtain ⟨α, hα⟩ := mem_span_singleton.1 hMu
-  obtain ⟨β, hβ⟩ := mem_span_singleton.1 hMv
-  obtain ⟨γ, hγ⟩ := mem_span_singleton.1 hMw
-  by_cases hαγ : γ = α
-  · exact Or.inl (same hu hα.symm (hαγ ▸ hγ.symm))
-  by_cases hβγ : γ = β
-  · exact Or.inr (same hv hβ.symm (hβγ ▸ hγ.symm))
-  -- Three distinct eigenvalues are impossible: `α + γ` and `β + γ` both equal the trace.
-  have hroot {c : K} {x : Fin 2 → K} (hx : x ≠ 0) (hc : c • x = M *ᵥ x) :
-      c ^ 2 - M.trace * c + M.det = 0 :=
-    exists_mulVec_eq_smul_iff_fin_two.1 ⟨x, hx, hc.symm⟩
-  have hsum {c : K} (hc : c ^ 2 - M.trace * c + M.det = 0) (hcγ : γ ≠ c) : c + γ = M.trace :=
-    mul_left_cancel₀ (sub_ne_zero.2 hcγ.symm) (by linear_combination hc - hroot hw hγ)
-  have hαβ : α = β := by
-    linear_combination hsum (hroot hu hα) hαγ - hsum (hroot hv hβ) hβγ
-  exact absurd (same hu hα.symm (hαβ ▸ hβ.symm)) hvu
-
-/-- If `g x` lies on the line of `g w` for an invertible matrix `g`, then `x` lies on the line
-of `w`. -/
-private theorem mem_span_of_mulVec_mem_span (g : GL (Fin 2) K) {x w : Fin 2 → K}
-    (h : (g : Matrix (Fin 2) (Fin 2) K) *ᵥ x ∈ K ∙ ((g : Matrix (Fin 2) (Fin 2) K) *ᵥ w)) :
-    x ∈ K ∙ w := by
-  obtain ⟨t, ht⟩ := mem_span_singleton.1 h
-  refine mem_span_singleton.2 ⟨t, ?_⟩
-  rw [← GeneralLinearGroup.inv_mulVec_mulVec g x, ← ht, mulVec_smul,
-    GeneralLinearGroup.inv_mulVec_mulVec]
-
 /-- The final step of `hasInvariantLine_iff_forall_det_mul_sub_mul_eq_zero`. Let `A = ρ g₀` have
 eigenvectors `v` and `w` on different lines. Let `B₁ = ρ h₁` have eigenvectors `w`, `x` and
 move the line of `v`, and let `B₂ = ρ h₂` have eigenvectors `v`, `x` and move the line of `w`,
@@ -258,32 +204,29 @@ private theorem false_of_mulVec_mem_span_fin_two {G : Type*} [Group G] {ρ : G �
     refine mem_span_singleton.2 ⟨s, ?_⟩
     rw [hy, ← GeneralLinearGroup.inv_mulVec_mulVec_of_eq_mul_mul_inv A
       (A := (ρ (g₀ * h₂ * g₀⁻¹) : Matrix (Fin 2) (Fin 2) K)) (by simp [A]), ← hs, mulVec_smul]
-  -- `A` maps the line of a vector to the line of its image.
-  have hmap {p q : Fin 2 → K} (h : p ∈ K ∙ q) : (A : Matrix (Fin 2) (Fin 2) K) *ᵥ p ∈
-      K ∙ ((A : Matrix (Fin 2) (Fin 2) K) *ᵥ q) := by
-    obtain ⟨t, rfl⟩ := mem_span_singleton.1 h
-    rw [mulVec_smul]
-    exact smul_mem _ t (mem_span_singleton_self _)
+  -- `A` maps the line of `y` to the line of `z = A y`.
+  have hzA {p : Fin 2 → K} (h : y ∈ K ∙ p) : z ∈ K ∙ ((A : Matrix (Fin 2) (Fin 2) K) *ᵥ p) :=
+    hAy ▸ mulVec_mem_span_singleton_mulVec _ h
   have symm {p q : Fin 2 → K} (h : p ∈ K ∙ q) (hp : p ≠ 0) : q ∈ K ∙ p :=
     mem_of_mem_span_singleton_of_ne_zero _ (mem_span_singleton_self p) hp h
-  rcases mem_span_or_mem_span_of_mulVec_mem_span_fin_two hB₁v hw hxw hB₁w hB₁x hz hB₁z with
-    hzw | hzx <;>
-  rcases mem_span_or_mem_span_of_mulVec_mem_span_fin_two hB₂w hv hxv hB₂v hB₂x hy0 hB₂y with
-    hyv | hyx
+  rcases mem_span_singleton_or_mem_span_singleton_of_mulVec_mem_fin_two hB₁v hw hxw hB₁w hB₁x hz
+      hB₁z with hzw | hzx <;>
+  rcases mem_span_singleton_or_mem_span_singleton_of_mulVec_mem_fin_two hB₂w hv hxv hB₂v hB₂x hy0
+      hB₂y with hyv | hyx
   · -- `z = A y` lies on the line of `A v`, which is that of `v`; so `w` does too.
-    have hzv : z ∈ K ∙ v := mem_span_singleton_trans (hAy ▸ hmap hyv) hAv
-    exact hwv (mem_span_singleton_trans (symm hzw hz) hzv)
+    exact hwv (mem_span_singleton_trans (symm hzw hz) (mem_span_singleton_trans (hzA hyv) hAv))
   · -- `A x` lies on the line of `z`, hence of `w`, hence of `A w`; so `x` lies on that of `w`.
     have hAw0 : (A : Matrix (Fin 2) (Fin 2) K) *ᵥ w ≠ 0 := fun h ↦
       hw (by rw [← GeneralLinearGroup.inv_mulVec_mulVec A w, h, mulVec_zero])
-    refine hxw (mem_span_of_mulVec_mem_span A (mem_span_singleton_trans
-      (mem_span_singleton_trans (symm (hAy ▸ hmap hyx) hz) hzw) (symm hAw hAw0)))
-  · have hzv : z ∈ K ∙ v := mem_span_singleton_trans (hAy ▸ hmap hyv) hAv
-    exact hxv (mem_span_singleton_trans (symm hzx hz) hzv)
+    refine hxw ((GeneralLinearGroup.mulVec_mem_span_singleton_mulVec_iff A).1
+      (mem_span_singleton_trans (mem_span_singleton_trans (symm (hzA hyx) hz) hzw)
+        (symm hAw hAw0)))
+  · exact hxv (mem_span_singleton_trans (symm hzx hz) (mem_span_singleton_trans (hzA hyv) hAv))
   · -- `A x` lies on the line of `z`, hence of `x`: `x` is a third eigenline of `A`.
     have hAx : (A : Matrix (Fin 2) (Fin 2) K) *ᵥ x ∈ K ∙ x :=
-      mem_span_singleton_trans (symm (hAy ▸ hmap hyx) hz) hzx
-    rcases mem_span_or_mem_span_of_mulVec_mem_span_fin_two hd hv hwv hAv hAw hx hAx with h | h
+      mem_span_singleton_trans (symm (hzA hyx) hz) hzx
+    rcases mem_span_singleton_or_mem_span_singleton_of_mulVec_mem_fin_two hd hv hwv hAv hAw hx
+      hAx with h | h
     exacts [hxv h, hxw h]
 
 variable [Group G] [IsAlgClosed K] {ρ : G →* GL (Fin 2) K}
@@ -301,8 +244,6 @@ theorem hasInvariantLine_iff_forall_det_mul_sub_mul_eq_zero :
     obtain ⟨v, hv, ⟨a, ha⟩, b, hb⟩ :=
       exists_common_eigenvector_iff_det_mul_sub_mul_eq_zero_fin_two.2 (hρ g g')
     exact ⟨v, hv, mem_span_singleton.2 ⟨a, ha.symm⟩, mem_span_singleton.2 ⟨b, hb.symm⟩⟩
-  have symm {p q : Fin 2 → K} (h : p ∈ K ∙ q) (hp : p ≠ 0) : q ∈ K ∙ p :=
-    mem_of_mem_span_singleton_of_ne_zero _ (mem_span_singleton_self p) hp h
   rw [hasInvariantLine_iff_exists_mulVec_mem_span]
   by_contra! hno
   -- Some value `A = ρ g₀` is not scalar; take an eigenvector `v` of `A`.
@@ -314,19 +255,24 @@ theorem hasInvariantLine_iff_forall_det_mul_sub_mul_eq_zero :
   -- Some `B₁ = ρ h₁` moves the line of `v`; a common eigenvector `w` of `A`, `B₁` is off it.
   obtain ⟨h₁, hh₁⟩ := hno v hv.2
   obtain ⟨w, hw, hAw, hB₁w⟩ := hpair g₀ h₁
-  have hwv : w ∉ K ∙ v := fun h ↦ hh₁ (mulVec_mem_span_of_mem_span hB₁w (symm h hw) hv.2)
+  have hwv : w ∉ K ∙ v := fun h ↦ hh₁ (mulVec_mem_span_singleton_of_span_singleton_eq hB₁w
+    (span_singleton_eq_of_mem_of_ne_zero h hw))
   -- Some `B₂ = ρ h₂` moves the line of `w`; its common eigenline with `A` is that of `v`.
   obtain ⟨h₂, hh₂⟩ := hno w hw
   obtain ⟨u, hu, hAu, hB₂u⟩ := hpair g₀ h₂
   have hB₂v : (ρ h₂ : Matrix (Fin 2) (Fin 2) K) *ᵥ v ∈ K ∙ v := by
-    rcases mem_span_or_mem_span_of_mulVec_mem_span_fin_two hg₀ hv.2 hwv hAv hAw hu hAu with
-      h | h
-    · exact mulVec_mem_span_of_mem_span hB₂u (symm h hu) hv.2
-    · exact absurd (mulVec_mem_span_of_mem_span hB₂u (symm h hu) hw) hh₂
+    rcases mem_span_singleton_or_mem_span_singleton_of_mulVec_mem_fin_two hg₀ hv.2 hwv hAv hAw hu
+      hAu with h | h
+    · exact mulVec_mem_span_singleton_of_span_singleton_eq hB₂u
+        (span_singleton_eq_of_mem_of_ne_zero h hu)
+    · exact absurd (mulVec_mem_span_singleton_of_span_singleton_eq hB₂u
+        (span_singleton_eq_of_mem_of_ne_zero h hu)) hh₂
   -- A common eigenvector `x` of `B₁`, `B₂` is on neither line.
   obtain ⟨x, hx, hB₁x, hB₂x⟩ := hpair h₁ h₂
-  have hxv : x ∉ K ∙ v := fun h ↦ hh₁ (mulVec_mem_span_of_mem_span hB₁x (symm h hx) hv.2)
-  have hxw : x ∉ K ∙ w := fun h ↦ hh₂ (mulVec_mem_span_of_mem_span hB₂x (symm h hx) hw)
+  have hxv : x ∉ K ∙ v := fun h ↦ hh₁ (mulVec_mem_span_singleton_of_span_singleton_eq hB₁x
+    (span_singleton_eq_of_mem_of_ne_zero h hx))
+  have hxw : x ∉ K ∙ w := fun h ↦ hh₂ (mulVec_mem_span_singleton_of_span_singleton_eq hB₂x
+    (span_singleton_eq_of_mem_of_ne_zero h hx))
   -- Then `B₁` and `A B₂ A⁻¹` have no common eigenvector.
   obtain ⟨z, hz, hB₁z, hCz⟩ := hpair h₁ (g₀ * h₂ * g₀⁻¹)
   exact false_of_mulVec_mem_span_fin_two hg₀ hv.2 hAv hAw hwv hh₁ hB₁w hB₁x hB₂v hh₂ hB₂x hxv

@@ -7,11 +7,9 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InvariantLine.Commutator
 public import TauCeti.RepresentationTheory.Irreducible.Absolute.OfGL
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import TauCeti.Algebra.Field.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SpecialLinear
-import TauCeti.RepresentationTheory.BrauerNesbitt
+import TauCeti.RepresentationTheory.BrauerNesbitt.SpecialLinear
 import TauCeti.RepresentationTheory.LinearCharacter.Eigenspace
 
 /-!
@@ -29,8 +27,9 @@ both cases through traces, as needed for the points of the `SL₂` character var
   on an invariant line through a character `χ : G →* Kˣ`, and on the quotient by `det ρ / χ`, so
   `tr ρ g = χ g + det (ρ g) / χ g`. For `ρ : G →* SL(2, K)` the character of a reducible
   representation is thus that of the diagonal representation `g ↦ diag (χ g, (χ g)⁻¹)`.
-* Over an algebraically closed field, two semisimple (for instance, two irreducible)
-  representations into `SL(2, K)` with the same traces are conjugate by an element of `SL(2, K)`.
+* Over an algebraically closed field, two irreducible representations into `SL(2, K)` with the
+  same traces are conjugate by an element of `SL(2, K)`. This is the irreducible case of the
+  statement for semisimple representations, `MonoidHom.exists_conj_of_trace_eq`.
 
 ## Main results
 
@@ -43,14 +42,14 @@ both cases through traces, as needed for the points of the `SL₂` character var
   invariant line is `χ + det / χ` for a linear character `χ`.
 * `MonoidHom.HasInvariantLine.exists_trace_eq_add_inv`: the trace of a representation into
   `SL(2, K)` with an invariant line is `χ + χ⁻¹` for a linear character `χ`.
-* `MonoidHom.exists_conj_of_trace_eq`: semisimple representations into `SL(2, K)` with the same
-  traces are conjugate by an element of `SL(2, K)`.
-* `MonoidHom.exists_conj_of_trace_eq_of_isIrreducible`: the same for irreducible representations.
+* `MonoidHom.exists_conj_of_trace_eq_of_isIrreducible`: irreducible representations into
+  `SL(2, K)` with the same traces are conjugate by an element of `SL(2, K)`; this is
+  `MonoidHom.exists_conj_of_trace_eq` for irreducible representations.
 
 ## References
 
 * M. Culler, P. B. Shalen, *Varieties of group representations and splittings of
-  3-manifolds*, Ann. of Math. (2) 117 (1983), 109–146, Lemma 1.2.1 and §1.4.
+  3-manifolds*, Ann. of Math. (2) 117 (1983), 109–146, Lemma 1.2.1, §1.4 and Proposition 1.5.2.
 * M. L. Macasieb, K. L. Petersen, R. M. van Luijk, *On character varieties of two-bridge knot
   groups*, Proc. Lond. Math. Soc. (3) 103 (2011), 473–507, §2.1.1.
 -/
@@ -62,6 +61,17 @@ open Matrix
 open scoped commutatorElement MatrixGroups
 
 namespace MonoidHom
+
+/-- **Characters determine irreducible representations into `SL(2, K)`.** Over an algebraically
+closed field, two irreducible representations `ρ, σ : G →* SL(2, K)` with the same trace at every
+element are conjugate by an element of `SL(2, K)` (Culler–Shalen, Proposition 1.5.2). -/
+theorem exists_conj_of_trace_eq_of_isIrreducible {G : Type*} [Monoid G] {K : Type*} [Field K]
+    [IsAlgClosed K] {ρ σ : G →* SL(2, K)}
+    [(Representation.ofGL (SpecialLinearGroup.toGL.comp ρ)).IsIrreducible]
+    [(Representation.ofGL (SpecialLinearGroup.toGL.comp σ)).IsIrreducible]
+    (h : ∀ g, (ρ g : Matrix (Fin 2) (Fin 2) K).trace = (σ g : Matrix (Fin 2) (Fin 2) K).trace) :
+    ∃ P : SL(2, K), ∀ g, σ g = P * ρ g * P⁻¹ :=
+  exists_conj_of_trace_eq inferInstance inferInstance h
 
 variable {G : Type*} [Group G] {K : Type*} [Field K]
 
@@ -92,39 +102,6 @@ theorem isIrreducible_ofGL_toGL_comp_iff_exists_trace_commutatorElement_ne_two
   rw [← hasInvariantLine_iff_not_isIrreducible_ofGL (Fintype.card_fin 2),
     hasInvariantLine_toGL_comp_iff_forall_trace_commutatorElement_eq_two]
   simp only [not_exists, not_not]
-
-/-- **Characters determine semisimple representations into `SL(2, K)`.** Over an algebraically
-closed field, two semisimple representations `ρ, σ : G →* SL(2, K)` with the same trace at every
-element are conjugate by an element of `SL(2, K)`. Their characteristic polynomials
-`X ^ 2 - tr X + 1` agree, so they are equivalent by the Brauer–Nesbitt theorem; a conjugating
-matrix of `GL(2, K)` is a matrix of `SL(2, K)` times a scalar matrix. -/
-theorem exists_conj_of_trace_eq {ρ σ : G →* SL(2, K)}
-    (hρ : (Representation.ofGL (SpecialLinearGroup.toGL.comp ρ)).IsSemisimpleRepresentation)
-    (hσ : (Representation.ofGL (SpecialLinearGroup.toGL.comp σ)).IsSemisimpleRepresentation)
-    (h : ∀ g, (ρ g : Matrix (Fin 2) (Fin 2) K).trace = (σ g : Matrix (Fin 2) (Fin 2) K).trace) :
-    ∃ P : SL(2, K), ∀ g, σ g = P * ρ g * P⁻¹ := by
-  obtain ⟨e⟩ := Representation.nonempty_equiv_of_charpoly_eq_of_isSemisimpleRepresentation
-    (.ofGL (SpecialLinearGroup.toGL.comp σ)) (.ofGL (SpecialLinearGroup.toGL.comp ρ)) fun g ↦ by
-      simp [Matrix.charpoly_fin_two, h g]
-  obtain ⟨Q, hQ⟩ := e.exists_conj_ofGL
-  -- `Q` is a determinant-one matrix `P` times a scalar matrix, which commutes with everything.
-  obtain ⟨P, z, hPz⟩ := GeneralLinearGroup.exists_toGL_mul_scalar_eq Q
-  refine ⟨P, fun g ↦ SpecialLinearGroup.toGL_injective ?_⟩
-  have hg := hQ g
-  rw [comp_apply, comp_apply, ← hPz, mul_assoc (SpecialLinearGroup.toGL P),
-    GeneralLinearGroup.scalar_commute] at hg
-  rw [hg, map_mul, map_mul, map_inv]
-  group
-
-/-- **Characters determine irreducible representations into `SL(2, K)`.** Over an algebraically
-closed field, two irreducible representations `ρ, σ : G →* SL(2, K)` with the same trace at every
-element are conjugate by an element of `SL(2, K)`. -/
-theorem exists_conj_of_trace_eq_of_isIrreducible {ρ σ : G →* SL(2, K)}
-    [(Representation.ofGL (SpecialLinearGroup.toGL.comp ρ)).IsIrreducible]
-    [(Representation.ofGL (SpecialLinearGroup.toGL.comp σ)).IsIrreducible]
-    (h : ∀ g, (ρ g : Matrix (Fin 2) (Fin 2) K).trace = (σ g : Matrix (Fin 2) (Fin 2) K).trace) :
-    ∃ P : SL(2, K), ∀ g, σ g = P * ρ g * P⁻¹ :=
-  exists_conj_of_trace_eq inferInstance inferInstance h
 
 end IsAlgClosed
 
