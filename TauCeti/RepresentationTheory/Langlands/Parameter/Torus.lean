@@ -7,10 +7,10 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Semisimple
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Topology
+public import TauCeti.RepresentationTheory.Langlands.ContinuousParameter.Basic
 public import TauCeti.RepresentationTheory.Langlands.Parameter.LanglandsGroup
 public import TauCeti.Topology.Algebra.ContinuousMulEquiv
 public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Lift
-import TauCeti.GroupTheory.CrossedCocycle.Continuous
 import TauCeti.GroupTheory.OrderOfElement.Cauchy
 
 /-!
@@ -37,6 +37,8 @@ and fixes all `K`-points.
 
 ## Main definitions
 
+* `TauCeti.Langlands.Parameter.continuousParameterEquiv`: parameters as continuous parameters of
+  `W`, that is, as continuous homomorphisms `W → G(K) ⋊ W` over `W`.
 * `TauCeti.Langlands.Parameter.weilCocycleEquiv`: parameters as crossed cocycles of `W`.
 * `TauCeti.Langlands.Parameter.continuousMonoidHomEquiv`: parameters as homomorphisms
   `W → G(K)`, if `W` acts trivially on `G(K)`.
@@ -76,13 +78,41 @@ namespace Parameter
 
 section Cocycle
 
-/-- A continuous homomorphism `W → G(K) ⋊ W` over `W` is a splitting of the L-group. -/
-private abbrev splittingOfRight (r : W →ₜ* LGroup σ K)
-    (hr : ∀ w, (r w).right = w) :
-    (toGroupExtension (pointsAction σ K)).Splitting :=
-  ⟨r.toMonoidHom, hr⟩
-
 variable [Subsingleton (H ⟶ S)] [NeZero (Nat.card σ.range : K)]
+
+/-- **Parameters with values in a torus are continuous parameters of `W`.** Let `G` be an affine
+group all of whose `K`-points are semisimple, for example a torus, and let every homomorphism
+`S → G` be trivial. Let the order of the group of automorphisms by which `W` acts on `G` be nonzero
+in `K`, which holds in characteristic zero. Restriction to `W` identifies Langlands parameters with
+the continuous homomorphisms `W → G(K) ⋊ W` over `W`, because their values are semisimple. -/
+def continuousParameterEquiv (hs : ∀ g : WithConv (H →ₐ[K] K), IsSemisimplePoint g) :
+    Parameter σ S ≃ ContinuousParameter σ K :=
+  weilEquiv.trans
+    { toFun r := ⟨r.val, MonoidHom.ext r.property.1⟩
+      invFun φ := ⟨φ.toContinuousMonoidHom, φ.right_apply, fun _ ↦
+        LGroup.isSemisimple_of_forall_isSemisimplePoint hs <|
+          σ.range.natCast_orderOf_ne_zero ⟨_, rfl⟩ (NeZero.ne _)⟩
+      left_inv _ := rfl
+      right_inv _ := rfl }
+
+@[simp]
+theorem continuousParameterEquiv_apply (hs : ∀ g : WithConv (H →ₐ[K] K), IsSemisimplePoint g)
+    (φ : Parameter σ S) (w : W) : continuousParameterEquiv hs φ w = φ (w, 1) := by
+  simp [continuousParameterEquiv]
+
+@[simp]
+theorem continuousParameterEquiv_symm_apply
+    (hs : ∀ g : WithConv (H →ₐ[K] K), IsSemisimplePoint g) (φ : ContinuousParameter σ K)
+    (x : W × WithConv (S →ₐ[K] K)) : (continuousParameterEquiv hs).symm φ x = φ x.1 := by
+  simp [continuousParameterEquiv]
+
+/-- Restriction to `W` is compatible with conjugation of parameters. -/
+@[simp]
+theorem continuousParameterEquiv_smul [SeparatelyContinuousMul (LGroup σ K)]
+    (hs : ∀ g : WithConv (H →ₐ[K] K), IsSemisimplePoint g) (h : WithConv (H →ₐ[K] K))
+    (φ : Parameter σ S) :
+    continuousParameterEquiv hs (h • φ) = h • continuousParameterEquiv hs φ :=
+  DFunLike.ext _ _ fun w ↦ by simp
 
 /-- **Parameters with values in a torus are crossed cocycles of `W`.** Let `G` be an affine group
 all of whose `K`-points are semisimple, for example a torus, and let every homomorphism `S → G` be
@@ -91,33 +121,18 @@ which holds in characteristic zero. The `G(K)`-coordinate on `W` identifies Lang
 with the continuous crossed cocycles `W → G(K)`. -/
 def weilCocycleEquiv (hs : ∀ g : WithConv (H →ₐ[K] K), IsSemisimplePoint g) : Parameter σ S ≃
     {c : CrossedCocycle (pointsAction σ K) // Continuous c} :=
-  weilEquiv.trans
-    { toFun r := ⟨(splittingOfRight r.val r.property.1).toCrossedCocycle,
-        (continuous_left.comp r.val.continuous).congr fun w ↦
-          ((splittingOfRight r.val r.property.1).toCrossedCocycle_apply w).symm⟩
-      invFun c := ⟨⟨c.val.toSplitting.toMonoidHom,
-          (c.property.semidirectProduct_mk continuous_id).congr fun w ↦
-            (c.val.toSplitting_apply w).symm⟩,
-        c.val.toSplitting.rightHom_splitting,
-        fun _ ↦ LGroup.isSemisimple_of_forall_isSemisimplePoint hs <|
-          σ.range.natCast_orderOf_ne_zero ⟨_, rfl⟩ (NeZero.ne _)⟩
-      left_inv r := Subtype.ext <| ContinuousMonoidHom.ext fun w ↦
-        DFunLike.congr_fun (CrossedCocycle.toSplitting_toCrossedCocycle
-          (splittingOfRight r.val r.property.1)) w
-      right_inv c := Subtype.ext c.val.toCrossedCocycle_toSplitting }
+  (continuousParameterEquiv hs).trans ContinuousParameter.equivCrossedCocycle
 
 @[simp]
 theorem coe_weilCocycleEquiv_apply (hs : ∀ g : WithConv (H →ₐ[K] K), IsSemisimplePoint g)
     (φ : Parameter σ S) (w : W) : (weilCocycleEquiv hs φ).val w = (φ (w, 1)).left := by
-  rw [weilCocycleEquiv, Equiv.trans_apply, ← coe_weilEquiv_apply]
-  exact GroupExtension.Splitting.toCrossedCocycle_apply _ w
+  simp [weilCocycleEquiv]
 
 @[simp]
 theorem weilCocycleEquiv_symm_apply (hs : ∀ g : WithConv (H →ₐ[K] K), IsSemisimplePoint g) (c)
     (x : W × WithConv (S →ₐ[K] K)) :
     (weilCocycleEquiv (σ := σ) hs).symm c x = ⟨c.val x.1, x.1⟩ := by
-  rw [weilCocycleEquiv, Equiv.symm_trans_apply, weilEquiv_symm_apply]
-  exact c.val.toSplitting_apply x.1
+  simp [weilCocycleEquiv]
 
 /-- Conjugation of parameters, which is defined if the multiplication of the L-group is separately
 continuous, is gauge of crossed cocycles of `W`. -/
@@ -142,11 +157,7 @@ The `G(K)`-coordinate on `W` identifies Langlands parameters with the continuous
 `W → G(K)`. -/
 def continuousMonoidHomEquiv (hs : ∀ g : WithConv (H →ₐ[K] K), IsSemisimplePoint g) :
     Parameter σ S ≃ (W →ₜ* WithConv (H →ₐ[K] K)) :=
-  ((weilCocycleEquiv hs).trans <|
-    (CrossedCocycle.mapEquiv (.refl _) fun w x ↦ by simp [hσ]).subtypeEquiv fun _ ↦
-      (CrossedCocycle.continuous_mapEquiv_iff _ (by exact continuous_id)
-        (by exact continuous_id)).symm).trans
-    CrossedCocycle.equivContinuousMonoidHom
+  (continuousParameterEquiv hs).trans (ContinuousParameter.equivContinuousMonoidHom hσ)
 
 @[simp]
 theorem continuousMonoidHomEquiv_apply (hs : ∀ g : WithConv (H →ₐ[K] K), IsSemisimplePoint g)
