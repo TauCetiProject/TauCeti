@@ -37,6 +37,14 @@ archimedean factor: it can be computed in any model of the symmetric space.
   and right translations.
 * `TauCeti.AdelicPoints.LocallySymmetricSpace.continuous_map`,
   `TauCeti.AdelicPoints.LocallySymmetricSpace.isOpenQuotientMap_map`: topological properties.
+
+## References
+
+* P. B. Allen, F. Calegari, A. Caraiani, T. Gee, D. Helm, B. V. Le Hung, J. Newton, P. Scholze,
+  R. Taylor, J. A. Thorne, *Potential automorphy over CM fields*, Ann. of Math. 197 (2023),
+  §2.1.1, pp. 909–910.
+* J. Newton, J. A. Thorne, *Torsion Galois representations over CM fields and Hecke algebras in the
+  derived category*, Forum Math. Sigma 4 (2016), e21, §3.1, pp. 40–41.
 -/
 
 public section
@@ -59,7 +67,8 @@ variable {R K H H' H'' : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Alg
 homomorphism `G → G'`, let `f : E → E'` be equivariant along `G(K) → G'(K)`, and suppose that
 `G(𝔸_{K,f}) → G'(𝔸_{K,f})` maps `U` into `U'`. This is the induced map
 `G(K)\(E × G(𝔸_{K,f})/U) → G'(K)\(E' × G'(𝔸_{K,f})/U')`, `[x, a]_U ↦ [f x, φ a]_{U'}`. -/
-def map (φ : H' →ₐc[K] H) (f : E → E') (hf : ∀ γ x, f (γ • x) = BialgHom.mapDomain φ γ • f x)
+def map (φ : H' →ₐc[K] H) (f : E → E')
+    (hf : ∀ (γ : WithConv (H →ₐ[K] K)) x, f (γ • x) = BialgHom.mapDomain φ γ • f x)
     (hU : ∀ u ∈ U, BialgHom.mapDomain φ u ∈ U') :
     LocallySymmetricSpace E U → LocallySymmetricSpace E' U' :=
   lift (fun x a ↦ mk U' (f x) (BialgHom.mapDomain φ a)) fun γ x a u hu ↦ by
@@ -69,7 +78,7 @@ def map (φ : H' →ₐc[K] H) (f : E → E') (hf : ∀ γ x, f (γ • x) = Bia
 /-- The induced map sends `[x, a]_U` to `[f x, φ a]_{U'}`. -/
 @[simp]
 theorem map_mk (φ : H' →ₐc[K] H) (f : E → E')
-    (hf : ∀ γ x, f (γ • x) = BialgHom.mapDomain φ γ • f x)
+    (hf : ∀ (γ : WithConv (H →ₐ[K] K)) x, f (γ • x) = BialgHom.mapDomain φ γ • f x)
     (hU : ∀ u ∈ U, BialgHom.mapDomain φ u ∈ U') (x : E) (a : FiniteAdelicPoints R K H) :
     map φ f hf hU (mk U x a) = mk U' (f x) (BialgHom.mapDomain φ a) :=
   lift_mk _ _ x a
@@ -89,8 +98,8 @@ theorem map_id (hf : ∀ (γ : WithConv (H →ₐ[K] K)) (x : E),
 composites. -/
 @[simp]
 theorem map_map (φ : H' →ₐc[K] H) (ψ : H'' →ₐc[K] H') (f : E → E') (g : E' → E'')
-    (hf : ∀ γ x, f (γ • x) = BialgHom.mapDomain φ γ • f x)
-    (hg : ∀ γ x, g (γ • x) = BialgHom.mapDomain ψ γ • g x)
+    (hf : ∀ (γ : WithConv (H →ₐ[K] K)) x, f (γ • x) = BialgHom.mapDomain φ γ • f x)
+    (hg : ∀ (γ : WithConv (H' →ₐ[K] K)) x, g (γ • x) = BialgHom.mapDomain ψ γ • g x)
     (hU : ∀ u ∈ U, BialgHom.mapDomain φ u ∈ U') (hU' : ∀ u ∈ U', BialgHom.mapDomain ψ u ∈ U'')
     (s : LocallySymmetricSpace E U) :
     map ψ g hg hU' (map φ f hf hU s) =
@@ -107,7 +116,7 @@ theorem map_map (φ : H' →ₐc[K] H) (ψ : H'' →ₐc[K] H') (f : E → E') (
 /-- An induced map followed by a level map is the induced map to the larger level. -/
 @[simp]
 theorem levelMap_map (φ : H' →ₐc[K] H) (f : E → E')
-    (hf : ∀ γ x, f (γ • x) = BialgHom.mapDomain φ γ • f x)
+    (hf : ∀ (γ : WithConv (H →ₐ[K] K)) x, f (γ • x) = BialgHom.mapDomain φ γ • f x)
     (hU : ∀ u ∈ U, BialgHom.mapDomain φ u ∈ U') (h : U' ≤ V') (s : LocallySymmetricSpace E U) :
     levelMap h (map φ f hf hU s) = map φ f hf (fun u hu ↦ h (hU u hu)) s := by
   cases s
@@ -116,7 +125,7 @@ theorem levelMap_map (φ : H' →ₐc[K] H) (f : E → E')
 /-- A level map followed by an induced map is the induced map from the smaller level. -/
 @[simp]
 theorem map_levelMap (φ : H' →ₐc[K] H) (f : E → E')
-    (hf : ∀ γ x, f (γ • x) = BialgHom.mapDomain φ γ • f x) (h : V ≤ U)
+    (hf : ∀ (γ : WithConv (H →ₐ[K] K)) x, f (γ • x) = BialgHom.mapDomain φ γ • f x) (h : V ≤ U)
     (hU : ∀ u ∈ U, BialgHom.mapDomain φ u ∈ U') (s : LocallySymmetricSpace E V) :
     map φ f hf hU (levelMap h s) = map φ f hf (fun u hu ↦ hU u (h hu)) s := by
   cases s
@@ -125,8 +134,9 @@ theorem map_levelMap (φ : H' →ₐc[K] H) (f : E → E')
 /-- Right translation by `g` followed by the map induced by `φ` and `f` is the induced map followed
 by right translation by `φ g`. -/
 theorem map_rightTranslation (φ : H' →ₐc[K] H) (f : E → E')
-    (hf : ∀ γ x, f (γ • x) = BialgHom.mapDomain φ γ • f x) {g : FiniteAdelicPoints R K H}
-    (hg : ∀ u ∈ U, g⁻¹ * u * g ∈ V) (hU : ∀ u ∈ U, BialgHom.mapDomain φ u ∈ U')
+    (hf : ∀ (γ : WithConv (H →ₐ[K] K)) x, f (γ • x) = BialgHom.mapDomain φ γ • f x)
+    {g : FiniteAdelicPoints R K H} (hg : ∀ u ∈ U, g⁻¹ * u * g ∈ V)
+    (hU : ∀ u ∈ U, BialgHom.mapDomain φ u ∈ U')
     (hV : ∀ u ∈ V, BialgHom.mapDomain φ u ∈ V')
     (hg' : ∀ u ∈ U', (BialgHom.mapDomain φ g)⁻¹ * u * BialgHom.mapDomain φ g ∈ V')
     (s : LocallySymmetricSpace E U) :
@@ -139,27 +149,31 @@ theorem map_rightTranslation (φ : H' →ₐc[K] H) (f : E → E')
 
 section Topology
 
-variable [TopologicalSpace E] [TopologicalSpace E'] [ContinuousConstSMul (WithConv (H →ₐ[K] K)) E]
+variable [TopologicalSpace E] [TopologicalSpace E']
 
 /-- The map induced by a continuous equivariant map is continuous. -/
 @[fun_prop]
 theorem continuous_map (φ : H' →ₐc[K] H) {f : E → E'}
-    (hf : ∀ γ x, f (γ • x) = BialgHom.mapDomain φ γ • f x)
+    (hf : ∀ (γ : WithConv (H →ₐ[K] K)) x, f (γ • x) = BialgHom.mapDomain φ γ • f x)
     (hU : ∀ u ∈ U, BialgHom.mapDomain φ u ∈ U') (hfc : Continuous f) :
     Continuous (map φ f hf hU) :=
   continuous_iff.2 <| by
-    simpa only [map_mk] using continuous_mk (hfc.comp continuous_fst)
+    simpa only [map_mk, Function.comp_def] using continuous_mk (hfc.comp continuous_fst)
       (φ.continuous_mapDomain.comp continuous_snd)
 
 /-- The induced map is an open quotient map when `E → E'` and `G(𝔸_{K,f}) → G'(𝔸_{K,f})` are. -/
-theorem isOpenQuotientMap_map [ContinuousConstSMul (WithConv (H' →ₐ[K] K)) E'] (φ : H' →ₐc[K] H)
-    {f : E → E'} (hf : ∀ γ x, f (γ • x) = BialgHom.mapDomain φ γ • f x)
+theorem isOpenQuotientMap_map [ContinuousConstSMul (WithConv (H' →ₐ[K] K)) E']
+    (φ : H' →ₐc[K] H) {f : E → E'}
+    (hf : ∀ (γ : WithConv (H →ₐ[K] K)) x, f (γ • x) = BialgHom.mapDomain φ γ • f x)
     (hU : ∀ u ∈ U, BialgHom.mapDomain φ u ∈ U') (hfo : IsOpenQuotientMap f)
     (hφ : IsOpenQuotientMap (BialgHom.mapDomain (A := FiniteAdeleRing R K) φ)) :
-    IsOpenQuotientMap (map φ f hf hU) :=
-  (isOpenQuotientMap_mk E U).of_comp_iff.1 <| by
+    IsOpenQuotientMap (map φ f hf hU) := by
+  have h : IsOpenQuotientMap (map φ f hf hU ∘ fun p : E × FiniteAdelicPoints R K H ↦
+      mk U p.1 p.2) := by
     simpa only [Function.comp_def, map_mk, Prod.map] using
       (isOpenQuotientMap_mk E' U').comp (hfo.prodMap hφ)
+  exact ⟨.of_comp h.surjective, continuous_map φ hf hU hfo.continuous,
+    .of_comp (isQuotientMap_mk E U).continuous (isQuotientMap_mk E U).surjective h.isOpenMap⟩
 
 end Topology
 
@@ -174,25 +188,36 @@ variable (U) in
 /-- **Change of archimedean factor.** A `G(K)`-equivariant homeomorphism `E ≃ F` induces a
 homeomorphism `G(K)\(E × G(𝔸_{K,f})/U) ≃ G(K)\(F × G(𝔸_{K,f})/U)`, `[x, a]_U ↦ [e x, a]_U`. -/
 def congr (e : E ≃ₜ F) (he : ∀ (γ : WithConv (H →ₐ[K] K)) x, e (γ • x) = γ • e x) :
-    LocallySymmetricSpace E U ≃ₜ LocallySymmetricSpace F U :=
-  Homeomorph.Quotient.congr (e.prodCongr (Homeomorph.refl _)) fun x y ↦
-    ⟨fun ⟨γ, h⟩ ↦ ⟨γ, by rw [← h]; exact Prod.ext (he γ _).symm rfl⟩,
-      fun ⟨γ, h⟩ ↦ ⟨γ, Prod.ext (e.injective ((he γ y.1).trans (congrArg Prod.fst h :)))
-        (congrArg Prod.snd h :)⟩⟩
-
-/-- The homeomorphism induced by `e` sends `[x, a]_U` to `[e x, a]_U`. -/
-@[simp]
-theorem congr_mk (e : E ≃ₜ F) (he : ∀ (γ : WithConv (H →ₐ[K] K)) x, e (γ • x) = γ • e x) (x : E)
-    (a : FiniteAdelicPoints R K H) : congr U e he (mk U x a) = mk U (e x) a :=
-  (rfl)
+    LocallySymmetricSpace E U ≃ₜ LocallySymmetricSpace F U where
+  toFun := map (.id K H) e (fun γ x ↦ by rw [BialgHom.mapDomain_id, MonoidHom.id_apply, he])
+    fun u hu ↦ by rwa [BialgHom.mapDomain_id, MonoidHom.id_apply]
+  invFun := map (.id K H) e.symm
+    (fun γ y ↦ by rw [BialgHom.mapDomain_id, MonoidHom.id_apply, e.symm_apply_eq, he,
+      e.apply_symm_apply])
+    fun u hu ↦ by rwa [BialgHom.mapDomain_id, MonoidHom.id_apply]
+  left_inv s := by
+    cases s
+    rw [map_mk, map_mk, BialgHom.mapDomain_id, MonoidHom.id_apply, MonoidHom.id_apply,
+      e.symm_apply_apply]
+  right_inv s := by
+    cases s
+    rw [map_mk, map_mk, BialgHom.mapDomain_id, MonoidHom.id_apply, MonoidHom.id_apply,
+      e.apply_symm_apply]
+  continuous_toFun := continuous_map _ _ _ e.continuous
+  continuous_invFun := continuous_map _ _ _ e.symm.continuous
 
 /-- The homeomorphism induced by `e` is the map induced by the identity of `G` and `e`. -/
 theorem coe_congr (e : E ≃ₜ F) (he : ∀ (γ : WithConv (H →ₐ[K] K)) x, e (γ • x) = γ • e x) :
     ⇑(congr U e he) = map (.id K H) e
       (fun γ x ↦ by rw [BialgHom.mapDomain_id, MonoidHom.id_apply, he])
-      (fun u hu ↦ by rwa [BialgHom.mapDomain_id, MonoidHom.id_apply]) := by
-  ext x a
-  rw [congr_mk, map_mk, BialgHom.mapDomain_id, MonoidHom.id_apply]
+      (fun u hu ↦ by rwa [BialgHom.mapDomain_id, MonoidHom.id_apply]) :=
+  (rfl)
+
+/-- The homeomorphism induced by `e` sends `[x, a]_U` to `[e x, a]_U`. -/
+@[simp]
+theorem congr_mk (e : E ≃ₜ F) (he : ∀ (γ : WithConv (H →ₐ[K] K)) x, e (γ • x) = γ • e x) (x : E)
+    (a : FiniteAdelicPoints R K H) : congr U e he (mk U x a) = mk U (e x) a := by
+  rw [coe_congr, map_mk, BialgHom.mapDomain_id, MonoidHom.id_apply]
 
 /-- The inverse of the homeomorphism induced by `e` is the one induced by the inverse of `e`. -/
 @[simp]
@@ -203,8 +228,9 @@ theorem congr_symm (e : E ≃ₜ F) (he : ∀ (γ : WithConv (H →ₐ[K] K)) x,
 
 /-- The identity induces the identity. -/
 @[simp]
-theorem congr_refl :
-    congr U (Homeomorph.refl E) (fun (_ : WithConv (H →ₐ[K] K)) _ ↦ rfl) = Homeomorph.refl _ :=
+theorem congr_refl
+    (he : ∀ (γ : WithConv (H →ₐ[K] K)) x, Homeomorph.refl E (γ • x) = γ • Homeomorph.refl E x) :
+    congr U (Homeomorph.refl E) he = Homeomorph.refl _ :=
   Homeomorph.ext fun s ↦ by cases s; simp
 
 /-- The homeomorphism induced by a composite is the composite of the induced homeomorphisms. -/

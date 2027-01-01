@@ -43,8 +43,16 @@ If `U` normalizes `U' ≤ U`, then the fibres of `X_{U'} → X_U` are the orbits
   `TauCeti.AdelicPoints.LocallySymmetricSpace.rightTranslation_levelMap`,
   `TauCeti.AdelicPoints.LocallySymmetricSpace.translate_levelMap`: translations commute with level
   maps.
-* `TauCeti.AdelicPoints.LocallySymmetricSpace.levelMap_eq_levelMap_iff`: the fibres of `X_{U'} → X_U`
-  when `U` normalizes `U'`.
+* `TauCeti.AdelicPoints.LocallySymmetricSpace.levelMap_eq_levelMap_iff`: the fibres of
+  `X_{U'} → X_U` when `U` normalizes `U'`.
+
+## References
+
+* P. B. Allen, F. Calegari, A. Caraiani, T. Gee, D. Helm, B. V. Le Hung, J. Newton, P. Scholze,
+  R. Taylor, J. A. Thorne, *Potential automorphy over CM fields*, Ann. of Math. 197 (2023),
+  §2.1.1, pp. 909–910.
+* J. Newton, J. A. Thorne, *Torsion Galois representations over CM fields and Hecke algebras in the
+  derived category*, Forum Math. Sigma 4 (2016), e21, §3.1, pp. 40–41.
 -/
 
 public section
@@ -128,15 +136,15 @@ theorem levelMap_eq_levelMap_iff (hU : U' ≤ U) (hn : ∀ u ∈ U, ∀ u' ∈ U
 
 /-! ### Translations as homeomorphisms -/
 
-variable [TopologicalSpace E] [ContinuousConstSMul (WithConv (H →ₐ[K] K)) E]
+variable [TopologicalSpace E]
 
-/-- Right translations are open quotient maps; in particular they are continuous and surjective. -/
-theorem isOpenQuotientMap_rightTranslation (hg : ∀ u ∈ U', g⁻¹ * u * g ∈ U) :
-    IsOpenQuotientMap (rightTranslation (E := E) g hg) :=
-  (isOpenQuotientMap_mk E U').of_comp_iff.1 <| by
-    simpa only [Function.comp_def, rightTranslation_mk, Homeomorph.coe_mulRight, Prod.map, id] using
-      (isOpenQuotientMap_mk E U).comp
-        (IsOpenQuotientMap.id.prodMap (Homeomorph.mulRight g).isOpenQuotientMap)
+/-- Right translations are continuous. -/
+@[fun_prop]
+theorem continuous_rightTranslation (hg : ∀ u ∈ U', g⁻¹ * u * g ∈ U) :
+    Continuous (rightTranslation (E := E) g hg) :=
+  continuous_iff.2 <| by
+    simpa only [rightTranslation_mk] using
+      continuous_mk continuous_fst (continuous_snd.mul_const g)
 
 /-- **The Hecke translation** `r_g : X_{U'} ≃ X_U`, `[x, a]_{U'} ↦ [x, a g]_U`, for
 `U' = g U g⁻¹` (given on elements, so that no particular form of the conjugate level is fixed). It
@@ -147,8 +155,8 @@ def translate (g : FiniteAdelicPoints R K H) (hg : ∀ u, u ∈ U' ↔ g⁻¹ * 
   invFun := rightTranslation g⁻¹ fun u hu ↦ (hg _).2 <| by simpa [mul_assoc] using hu
   left_inv s := by cases s; simp
   right_inv s := by cases s; simp
-  continuous_toFun := (isOpenQuotientMap_rightTranslation _).continuous
-  continuous_invFun := (isOpenQuotientMap_rightTranslation _).continuous
+  continuous_toFun := continuous_rightTranslation _
+  continuous_invFun := continuous_rightTranslation _
 
 /-- The Hecke translation by `g` is right translation by `g`. -/
 @[simp]
@@ -184,6 +192,22 @@ theorem translate_levelMap (hV : V' ≤ V) (hU : U' ≤ U) (hg : ∀ u, u ∈ V 
     (hg' : ∀ u, u ∈ V' ↔ g⁻¹ * u * g ∈ U') (s : LocallySymmetricSpace E V') :
     translate g hg (levelMap hV s) = levelMap hU (translate g hg' s) := by
   simp
+
+/-- Right translations are open quotient maps; in particular they are surjective. -/
+theorem isOpenQuotientMap_rightTranslation (hg : ∀ u ∈ U', g⁻¹ * u * g ∈ U) :
+    IsOpenQuotientMap (rightTranslation (E := E) g hg) := by
+  -- Translate to the level `g⁻¹ U' g`, then apply a level map.
+  let W := U'.map (MulAut.conj g⁻¹ : FiniteAdelicPoints R K H →* FiniteAdelicPoints R K H)
+  have hW (u : FiniteAdelicPoints R K H) : u ∈ U' ↔ g⁻¹ * u * g ∈ W := by
+    simp [W, Subgroup.map_equiv_eq_comap_symm, mul_assoc]
+  have hWU : W ≤ U := by
+    rintro _ ⟨u, hu, rfl⟩
+    simpa using hg u hu
+  have h : rightTranslation (E := E) g hg = levelMap hWU ∘ translate g hW := by
+    ext x a
+    simp
+  rw [h]
+  exact (isOpenQuotientMap_levelMap hWU).comp (translate g hW).isOpenQuotientMap
 
 end
 

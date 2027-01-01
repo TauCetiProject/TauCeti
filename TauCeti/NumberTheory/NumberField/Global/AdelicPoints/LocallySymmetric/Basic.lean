@@ -52,6 +52,14 @@ of `G(K_∞)` on `E` gives one of `G(K)` by `MulAction.compHom`.
 * `TauCeti.AdelicPoints.LocallySymmetricSpace.levelMap_eq_mk_iff`: the fibres of the level maps.
 * `TauCeti.AdelicPoints.LocallySymmetricSpace.isOpenQuotientMap_levelMap`: the level maps are open
   quotient maps.
+
+## References
+
+* P. B. Allen, F. Calegari, A. Caraiani, T. Gee, D. Helm, B. V. Le Hung, J. Newton, P. Scholze,
+  R. Taylor, J. A. Thorne, *Potential automorphy over CM fields*, Ann. of Math. 197 (2023),
+  §2.1.1, pp. 909–910.
+* J. Newton, J. A. Thorne, *Torsion Galois representations over CM fields and Hecke algebras in the
+  derived category*, Forum Math. Sigma 4 (2016), e21, §3.1, pp. 40–41.
 -/
 
 public section
@@ -107,7 +115,8 @@ theorem mk_eq_mk_right_iff {x y : E} {a : FiniteAdelicPoints R K H} :
   refine exists_congr fun γ ↦ ⟨?_, fun ⟨hγ, hy⟩ ↦ ?_⟩
   · rintro ⟨u, hu, hy, ha⟩
     rw [rational_smul_def, ← inv_mul_eq_iff_eq_mul] at ha
-    exact ⟨by simpa [mem_levelArithmetic_iff, mul_assoc] using inv_mem (ha ▸ hu), hy⟩
+    refine ⟨?_, hy⟩
+    rwa [mem_levelArithmetic_iff, mul_assoc, ← inv_mem_iff, mul_inv_rev, inv_inv, ha]
   · exact ⟨_, inv_mem (mem_levelArithmetic_iff.1 hγ), hy, by simp [rational_smul_def, mul_assoc]⟩
 
 /-- The class is unchanged under right translation of the finite adelic point by the level. -/
@@ -173,6 +182,20 @@ theorem continuous_mk {Y : Type*} [TopologicalSpace Y] {x : Y → E}
     Continuous fun y ↦ mk U (x y) (a y) :=
   continuous_quotient_mk'.comp (hx.prodMk (QuotientGroup.continuous_mk.comp ha))
 
+variable (E U) in
+/-- The projection `E × G(𝔸_{K,f}) → X_U`, `(x, a) ↦ [x, a]_U`, is a quotient map. It is open when
+`G(K)` acts on `E` by homeomorphisms
+(`TauCeti.AdelicPoints.LocallySymmetricSpace.isOpenQuotientMap_mk`). -/
+theorem isQuotientMap_mk :
+    Topology.IsQuotientMap fun p : E × FiniteAdelicPoints R K H ↦ mk U p.1 p.2 :=
+  isQuotientMap_quotient_mk'.comp
+    (IsOpenQuotientMap.id.prodMap QuotientGroup.isOpenQuotientMap_mk).isQuotientMap
+
+/-- A map from `X_U` is continuous exactly when it is so as a function of `x` and `a`. -/
+theorem continuous_iff [TopologicalSpace Z] {f : LocallySymmetricSpace E U → Z} :
+    Continuous f ↔ Continuous fun p : E × FiniteAdelicPoints R K H ↦ f (mk U p.1 p.2) :=
+  (isQuotientMap_mk E U).continuous_iff
+
 /-- For an open level `U`, a map from `X_U` is continuous exactly when `x ↦ f [x, a]_U` is
 continuous for each `a`. -/
 theorem continuous_iff_forall_continuous_mk [TopologicalSpace Z]
@@ -190,11 +213,6 @@ theorem isOpenQuotientMap_mk :
     IsOpenQuotientMap fun p : E × FiniteAdelicPoints R K H ↦ mk U p.1 p.2 :=
   MulAction.isOpenQuotientMap_quotientMk.comp
     (IsOpenQuotientMap.id.prodMap QuotientGroup.isOpenQuotientMap_mk)
-
-/-- A map from `X_U` is continuous exactly when it is so as a function of `x` and `a`. -/
-theorem continuous_iff [TopologicalSpace Z] {f : LocallySymmetricSpace E U → Z} :
-    Continuous f ↔ Continuous fun p : E × FiniteAdelicPoints R K H ↦ f (mk U p.1 p.2) :=
-  (isOpenQuotientMap_mk E U).isQuotientMap.continuous_iff
 
 /-- For an open level `U` and a fixed finite adelic point `a`, the map `E → X_U`, `x ↦ [x, a]_U`, is
 open. By `TauCeti.AdelicPoints.LocallySymmetricSpace.mk_eq_mk_right_iff` its fibres are the orbits
@@ -252,12 +270,31 @@ theorem levelMap_eq_mk_iff (h : U' ≤ U) {s : LocallySymmetricSpace E U'} {x : 
   · rintro ⟨u, hu, rfl⟩
     rw [levelMap_mk, mk_mul_of_mem x a hu]
 
-/-- The level maps are open quotient maps; in particular they are continuous and surjective. -/
-theorem isOpenQuotientMap_levelMap [TopologicalSpace E]
-    [ContinuousConstSMul (WithConv (H →ₐ[K] K)) E] (h : U' ≤ U) :
-    IsOpenQuotientMap (levelMap (E := E) h) :=
-  (isOpenQuotientMap_mk E U').of_comp_iff.1 <| by
-    simpa only [Function.comp_def, levelMap_mk] using isOpenQuotientMap_mk E U
+/-- The level maps are continuous. -/
+@[fun_prop]
+theorem continuous_levelMap [TopologicalSpace E] (h : U' ≤ U) :
+    Continuous (levelMap (E := E) h) :=
+  continuous_iff.2 <| by
+    simpa only [levelMap_mk] using continuous_mk continuous_fst continuous_snd
+
+/-- The level maps are open quotient maps; in particular they are surjective. -/
+theorem isOpenQuotientMap_levelMap [TopologicalSpace E] (h : U' ≤ U) :
+    IsOpenQuotientMap (levelMap (E := E) h) where
+  surjective s := by
+    cases s with | _ x a
+    exact ⟨mk U' x a, levelMap_mk h x a⟩
+  continuous := continuous_levelMap h
+  isOpenMap V hV := by
+    -- The inverse image of the image of `V` in `E × G(𝔸_{K,f})` is the union over `u ∈ U` of the
+    -- sets of the `(x, a)` with `[x, a u]_{U'} ∈ V`.
+    have key : (fun p : E × FiniteAdelicPoints R K H ↦ mk U p.1 p.2) ⁻¹' (levelMap h '' V) =
+        ⋃ u ∈ U, (fun p : E × FiniteAdelicPoints R K H ↦ mk U' p.1 (p.2 * u)) ⁻¹' V := by
+      ext p
+      simp only [Set.mem_preimage, Set.mem_image, levelMap_eq_mk_iff, Set.mem_iUnion, exists_prop]
+      exact ⟨fun ⟨_, hs, u, hu, h⟩ ↦ ⟨u, hu, h ▸ hs⟩, fun ⟨u, hu, hs⟩ ↦ ⟨_, hs, u, hu, rfl⟩⟩
+    rw [← (isQuotientMap_mk E U).isOpen_preimage, key]
+    exact isOpen_biUnion fun u _ ↦
+      hV.preimage (continuous_mk continuous_fst (continuous_snd.mul_const u))
 
 end LocallySymmetricSpace
 
