@@ -122,10 +122,10 @@ theorem isProgressive_biSup_lt_of_measurable_biSup_le {ι Ω β : Type*} [Linear
   have he : (fun p : Iic T × Ω ↦ ⨆ s < (p.1 : ι), f s p.2) ⁻¹' Ioi a =
       ⋃ q ∈ S ∩ Iic T, (Subtype.val ⁻¹' Ioi q) ×ˢ {ω | a < ⨆ s ≤ q, f s ω} := by
     ext p
-    have h := WithTop.lt_biSup_lt_iff_exists_mem (hS · (p.1 : ι)) (g := (f · p.2)) (a := a)
+    have h := WithTop.biSup_lt_eq_biSup_biSup_le (hS · (p.1 : ι)) (f · p.2)
     simp only [WithTop.coe_lt_coe] at h
-    simp only [mem_preimage, mem_Ioi, h, mem_iUnion, mem_inter_iff, mem_Iic, mem_prod,
-      mem_ofPred_eq, exists_prop]
+    simp only [mem_preimage, mem_Ioi, h, lt_iSup_iff, mem_iUnion, mem_inter_iff, mem_Iic,
+      mem_prod, mem_ofPred_eq, exists_prop]
     exact exists_congr fun q ↦ ⟨fun ⟨hq, hqp, ha⟩ ↦ ⟨⟨hq, hqp.le.trans p.1.property⟩, hqp, ha⟩,
       fun ⟨⟨hq, _⟩, hqp, ha⟩ ↦ ⟨hq, hqp, ha⟩⟩
   rw [he]
@@ -175,8 +175,8 @@ theorem measurable_biSup_lt_stoppingTime (hf : IsProgressive 𝓕 f) (P : Measur
   have he : (fun ω ↦ ⨆ (s : ι) (_ : (s : WithTop ι) < τ ω), f s ω) ⁻¹' Ioi a =
       ⋃ q ∈ S, {ω | a < ⨆ s ≤ q, f s ω} ∩ {ω | (q : WithTop ι) < τ ω} := by
     ext ω
-    simp only [mem_preimage, mem_Ioi, WithTop.lt_biSup_lt_iff_exists_mem (hS · (τ ω)), mem_iUnion,
-      mem_inter_iff, mem_ofPred_eq, exists_prop, and_comm]
+    simp only [mem_preimage, mem_Ioi, WithTop.biSup_lt_eq_biSup_biSup_le (hS · (τ ω)),
+      lt_iSup_iff, mem_iUnion, mem_inter_iff, mem_ofPred_eq, exists_prop, and_comm]
   rw [he]
   refine MeasurableSet.biUnion hSc fun q _ ↦ ?_
   have hA : MeasurableSet[𝓕 q] {ω | a < ⨆ s ≤ q, f s ω} :=
@@ -206,8 +206,10 @@ theorem measurable_predictable_biSup_lt [OrderBot ι] (hf : IsProgressive 𝓕 f
   have he : (fun p : ι × Ω ↦ ⨆ s < p.1, f s p.2) ⁻¹' Ioi a =
       ⋃ q ∈ S, Ioi q ×ˢ {ω | a < ⨆ s ≤ q, f s ω} := by
     ext p
-    simpa [and_left_comm] using
-      WithTop.lt_biSup_lt_iff_exists_mem (hS · p.1) (g := (f · p.2)) (a := a)
+    have h := WithTop.biSup_lt_eq_biSup_biSup_le (hS · p.1) (f · p.2)
+    simp only [WithTop.coe_lt_coe] at h
+    simp only [mem_preimage, mem_Ioi, h, lt_iSup_iff, mem_iUnion, mem_prod, mem_ofPred_eq,
+      exists_prop, and_left_comm]
   rw [he]
   exact MeasurableSet.biUnion hSc fun q _ ↦
     measurableSet_predictable_Ioi_prod (hf.measurable_biSup_le P q measurableSet_Ioi)

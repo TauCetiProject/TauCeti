@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Finsupp.Weight
 public import TauCeti.Algebra.MonoidAlgebra.Grading
 public import TauCeti.Algebra.MvPolynomial.Laurent.Basic
+public import TauCeti.Data.Finsupp.Weight.Min
 
 /-!
 # Initial forms of Laurent polynomials
@@ -34,7 +35,8 @@ without zero divisors the initial form of a product is the product of the initia
 ## Main results
 
 * `TauCeti.LaurentRing.mem_support_initialForm_iff`: the exponents of the initial form are the
-  exponents of `f` of least weight.
+  exponents of `f` of least weight, that is, of weight `TauCeti.minWeight ν f.coeff.support`
+  (`TauCeti.LaurentRing.mem_support_initialForm_iff_weight_eq_minWeight`).
 * `TauCeti.LaurentRing.coeff_initialForm`: the coefficients of the initial form.
 * `TauCeti.LaurentRing.initialForm_eq_zero_iff`: the initial form vanishes only for `f = 0`.
 * `TauCeti.LaurentRing.initialForm_eq_single_of_forall_lt`: if a single exponent of `f` has least
@@ -119,6 +121,16 @@ theorem mem_support_initialForm_iff :
     obtain ⟨β, hβ, hlt⟩ := h
     rw [Finsupp.mem_support_iff, not_not]
     exact coeff_initialForm_eq_zero_of_lt hβ hlt
+
+/-- The exponents of the initial form are the exponents whose weight is the least weight
+`TauCeti.minWeight` of the support. -/
+theorem mem_support_initialForm_iff_weight_eq_minWeight :
+    α ∈ (initialForm ν f).coeff.support ↔
+      α ∈ f.coeff.support ∧ Finsupp.weight ν α = minWeight ν f.coeff.support := by
+  rw [mem_support_initialForm_iff]
+  refine and_congr_right fun hα ↦ ?_
+  rw [← Finset.Nonempty.le_minWeight_iff ⟨α, hα⟩]
+  exact (minWeight_le hα).ge_iff_eq'
 
 theorem support_initialForm_subset : (initialForm ν f).coeff.support ⊆ f.coeff.support :=
   fun _ h ↦ (mem_support_initialForm_iff.1 h).1

@@ -50,6 +50,9 @@ model.
 * `OpenPartialHomeomorph.halfSpaceChart`, with its source, target, apply and inverse laws, and
   `OpenPartialHomeomorph.contDiffOn_halfSpaceChart_symm_trans`.
 * `OpenPartialHomeomorph.hyperplaneChart`, with its source, target, apply and inverse laws.
+* `TauCeti.forall_mem_atlas_rangeChart_of_halfSpaceChart`: an atlas of half-space restrictions is
+  an atlas of range restrictions, to which the results of
+  `TauCeti/Geometry/Manifold/Corners/RangeChart.lean` apply.
 * `TauCeti.isManifold_of_forall_mem_atlas_halfSpaceChart`: an atlas of half-space
   restrictions of smoothly moved charts from the maximal atlas makes `s` a manifold with boundary.
 * `TauCeti.contMDiff_subtypeVal_of_forall_mem_atlas_halfSpaceChart` and
@@ -233,7 +236,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 /-- An atlas of half-space restrictions of charts satisfying
 `OpenPartialHomeomorph.IsExtendTransChart` is an atlas of range restrictions of charts that are
 `C^m` with `C^m` inverses. -/
-private theorem forall_mem_atlas_rangeChart_of_halfSpaceChart {m : ℕ∞ω} {n : ℕ} {s : Set M}
+theorem forall_mem_atlas_rangeChart_of_halfSpaceChart {m : ℕ∞ω} {n : ℕ} {s : Set M}
     [ChartedSpace (EuclideanHalfSpace (n + 1)) s]
     (h : ∀ e ∈ atlas (EuclideanHalfSpace (n + 1)) s,
       ∃ (e' : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin (n + 1))))

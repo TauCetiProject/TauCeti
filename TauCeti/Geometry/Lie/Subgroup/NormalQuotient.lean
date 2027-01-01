@@ -66,7 +66,9 @@ of `G ⧸ N` is smooth, and describes its Lie algebra and its actions.
   models of `G'` and of `N` have dimensions adding up to `dim G`
   (`Subgroup.finrank_add_finrank_of_ker_eq`). Consequently `N` acts
   trivially on `𝔤 ⧸ 𝔫`: `Ad_n ξ - ξ ∈ 𝔫` for `n ∈ N`
-  (`Subgroup.adjointContinuousLinearMap_sub_self_mem_range_groupLieAlgebraMap_subtype`).
+  (`Subgroup.adjointContinuousLinearMap_sub_self_mem_range_groupLieAlgebraMap_subtype`). For a
+  smooth action of `G`, the orbit directions of `N` at `x` are the values `ξ_M(x)` with `dφ ξ = 0`
+  (`Subgroup.orbitTangent_fundamental_eq_map_ker_groupLieAlgebraMap`).
 * **The residual action.** Let `G` act smoothly on a boundaryless manifold `M`, with `N` acting
   freely and properly. By the quotient manifold theorem the orbit space `M ⧸ N` is a smooth
   manifold (`Subgroup.orbitRelQuotientChartedSpaceOfIsClosed`,
@@ -579,6 +581,42 @@ theorem adjointContinuousLinearMap_sub_self_mem_range_groupLieAlgebraMap_subtype
   rw [← ker_groupLieAlgebraMap_mk' hN d, LinearMap.mem_ker, ContinuousLinearMap.coe_coe, map_sub,
     MonoidHom.groupLieAlgebraMap_adjointContinuousLinearMap]
   simp [(QuotientGroup.eq_one_iff n).2 hn]
+
+/-- **The orbit directions of the kernel of a submersive homomorphism.** Let `N` be the kernel of a
+surjective smooth homomorphism `φ : G → G'` of finite-dimensional Lie groups with surjective Lie
+map, with any embedded-Lie-subgroup structure `d`, and let `G` act smoothly on `M`. At every point
+`x`, the orbit directions of `N` are the values `ξ_M(x)` of the fundamental vector fields of the
+`ξ ∈ ker dφ`, because `ker dφ` is the image of `dι : Lie(N) → 𝔤`
+(`Subgroup.ker_groupLieAlgebraMap_eq_range_groupLieAlgebraMap_subtype`). -/
+theorem orbitTangent_fundamental_eq_map_ker_groupLieAlgebraMap
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+    {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ F H'}
+    {G' : Type*} [TopologicalSpace G'] [ChartedSpace H' G'] [Group G'] [LieGroup I' ∞ G']
+    {EM HM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] [CompleteSpace EM]
+    [TopologicalSpace HM] {IM : ModelWithCorners ℝ EM HM} {M : Type*} [TopologicalSpace M]
+    [ChartedSpace HM M] [IsManifold IM ∞ M] [MulAction G M] [ContMDiffSMul I IM ∞ G M]
+    (φ : ContMDiffMonoidMorphism I I' ∞ G G') (hφ : φ.toMonoidHom.ker = N)
+    (hsurj : Surjective φ) (hlie : Surjective (lieMap φ)) (d : Lie.EmbeddedLieSubgroupData I N E')
+    (x : M) :
+    letI := d.chartedSpace
+    haveI := d.finiteDimensional
+    haveI := d.lieGroup
+    haveI := d.contMDiffSMul (I'' := IM) (M := M)
+    (InfinitesimalAction.fundamental 𝓘(ℝ, E') N IM M).orbitTangent x =
+      (LinearMap.ker (φ.toMonoidHom.groupLieAlgebraMap I I').toLinearMap).map
+        ((InfinitesimalAction.fundamental I G IM M).eval x) := by
+  let _ := d.chartedSpace
+  have := d.finiteDimensional
+  have := d.lieGroup
+  have := d.contMDiffSMul (I'' := IM) (M := M)
+  have hsmul := N.subtype.fundamentalVectorField_groupLieAlgebraMap (I := I) (I' := IM)
+    (M := M) (J := 𝓘(ℝ, E')) (d.contMDiff_subtypeVal.mdifferentiableAt (by simp)) fun _ _ ↦ rfl
+  subst hφ
+  rw [ker_groupLieAlgebraMap_eq_range_groupLieAlgebraMap_subtype φ rfl hsurj hlie d]
+  ext v
+  simp only [Submodule.mem_map, LinearMap.mem_range, exists_exists_eq_and,
+    InfinitesimalAction.mem_orbitTangent_iff, InfinitesimalAction.eval_apply,
+    InfinitesimalAction.fundamental_apply, ContinuousLinearMap.coe_coe, hsmul]
 
 end TangentLieAlgebra
 

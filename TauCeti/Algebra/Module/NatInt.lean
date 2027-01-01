@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.NatInt
 public import Mathlib.Algebra.Group.Action.Units
 public import Mathlib.Algebra.GroupWithZero.Units.Basic
+public import Mathlib.Algebra.Regular.SMul
 import Mathlib.Algebra.Group.Action.Basic
 import Mathlib.Algebra.Ring.Int.Units
 
@@ -26,6 +27,10 @@ When a natural number `n` is a unit of the scalar ring, `Ring.inverse_natCast_sm
 `n • v` by `n`.
 Cross-multiplication of natural scalar-multiple relations is given by
 `TauCeti.nsmul_eq_nsmul_of_nsmul_eq`.
+
+An abelian group has only one `ℤ`-module structure, but an instance of it need not agree with
+integer multiples by definition. `TauCeti.isSMulRegular_int_iff_zsmul` moves regularity of an
+integer between the two.
 -/
 
 public section
@@ -61,6 +66,13 @@ theorem nsmul_eq_nsmul_of_nsmul_eq {M : Type*} [AddMonoid M]
     (h₁ : d₁ • x = m₁ • y₁) (h₂ : d₂ • x = m₂ • y₂) :
     (d₂ * m₁) • y₁ = (d₁ * m₂) • y₂ := by
   rw [mul_smul, ← h₁, ← mul_smul, mul_comm d₂ d₁, mul_smul, h₂, ← mul_smul]
+
+/-- Whether an integer acts injectively on an abelian group does not depend on the `ℤ`-module
+structure: it does so for a module structure `i` exactly when it does so by integer multiples. -/
+theorem isSMulRegular_int_iff_zsmul {A : Type*} [AddCommGroup A] (i : Module ℤ A) (c : ℤ) :
+    @IsSMulRegular ℤ A i.toSMul c ↔ @IsSMulRegular ℤ A SubNegMonoid.toZSMul.toSMul c :=
+  @Equiv.isSMulRegular_congr ℤ ℤ A A i.toSMul SubNegMonoid.toZSMul.toSMul (Equiv.refl A) c c
+    (int_smul_eq_zsmul i c)
 
 end TauCeti
 

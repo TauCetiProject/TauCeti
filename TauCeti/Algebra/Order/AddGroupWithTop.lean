@@ -15,13 +15,15 @@ by a finite `c : G` translates its finite lower bounds by the same amount. These
 `WithTop` versions of `sub_le_iff_le_add` and `sub_le_sub_iff_right`, which do not apply
 directly since `WithTop G` is not a group. It also records that `0 ≠ ⊤` in any nontrivial
 linearly ordered additive commutative monoid with top, generalising the group version
-`LinearOrderedAddCommGroupWithTop.zero_ne_top`.
+`LinearOrderedAddCommGroupWithTop.zero_ne_top`. Equations for `x + c` are translated in the
+same way.
 
 ## Main results
 
 * `WithTop.coe_le_add_coe_iff`: `k ≤ x + c ↔ k - c ≤ x`.
 * `WithTop.coe_lt_add_coe_iff`: `k < x + c ↔ k - c < x`.
 * `WithTop.coe_sub_le_sub_coe_iff`: `k - c ≤ x - c ↔ k ≤ x`.
+* `WithTop.add_coe_eq_coe_iff`: `x + c = k ↔ x = k - c`.
 * `LinearOrderedAddCommMonoidWithTop.zero_ne_top`, `LinearOrderedAddCommMonoidWithTop.top_ne_zero`:
   `0 ≠ ⊤` in a nontrivial linearly ordered additive commutative monoid with top.
 -/
@@ -29,6 +31,13 @@ linearly ordered additive commutative monoid with top, generalising the group ve
 public section
 
 namespace WithTop
+
+/-- The equation `x + c = k` with finite `c` and `k` determines `x`. -/
+theorem add_coe_eq_coe_iff {G : Type*} [AddGroup G] {x : WithTop G} {k c : G} :
+    x + c = k ↔ x = ((k - c : G) : WithTop G) := by
+  cases x with
+  | top => simp only [top_add, top_ne_coe]
+  | coe x => rw [← coe_add, coe_inj, coe_inj, eq_sub_iff_add_eq]
 
 variable {G : Type*} [AddCommGroup G] [LinearOrder G] [IsOrderedAddMonoid G] {x : WithTop G}
   {k c : G}

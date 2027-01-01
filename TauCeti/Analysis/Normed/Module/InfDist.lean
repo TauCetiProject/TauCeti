@@ -36,6 +36,7 @@ In a nontrivial real normed space, the distance from `x` to the complement of `b
 * `Bornology.IsBounded.infDist_le_iSup_infDist`: the distance of a point of a bounded set `K` to a
   submodule is at most the supremum of these distances over `K`.
 * `TauCeti.infEDist_compl_ball`: the distance to the complement of a ball.
+* `Real.infEDist_compl_Ioo`: the distance to the complement of an open interval of `ℝ`.
 * `TauCeti.exists_mem_sphere_dist_eq`, `TauCeti.infEDist_sphere`: a nearest point on a sphere, and
   the distance to the sphere.
 -/
@@ -105,6 +106,14 @@ theorem infEDist_compl_ball {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ 
   · rw [edist_dist]
     have hy' : r ≤ dist y c := by simpa using hy
     exact ENNReal.ofReal_le_ofReal (by linarith [dist_triangle_left y c x])
+
+/-- The distance from `x` to the complement of the interval `(a, b)` is `min (x - a) (b - x)`, or
+`0` if this is negative. -/
+@[simp]
+theorem _root_.Real.infEDist_compl_Ioo (x a b : ℝ) :
+    infEDist x (Ioo a b)ᶜ = ENNReal.ofReal (min (x - a) (b - x)) := by
+  rw [Real.Ioo_eq_ball, infEDist_compl_ball, Real.dist_eq]
+  grind
 
 /-- In a nontrivial real normed space, every point `x` has a nearest point on the sphere of radius
 `r ≥ 0` around `c`, at distance `|dist x c - r|`. -/

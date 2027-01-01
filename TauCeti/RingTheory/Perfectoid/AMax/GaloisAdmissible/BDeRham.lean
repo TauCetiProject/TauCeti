@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.Perfectoid.AMax.GaloisAdmissible.Basic
 public import TauCeti.RingTheory.Perfectoid.BDeRham.AlgebraicClosure
 import TauCeti.RepresentationTheory.PeriodRing.Filter.InvariantColumns
-import TauCeti.RingTheory.Perfectoid.AMax.BDeRham.Galois
+import TauCeti.RingTheory.Perfectoid.PeriodRing.LocalizedGalois
 
 /-!
 # de Rham period matrices of potentially `B_max`-admissible representations
@@ -63,11 +63,8 @@ theorem IsPotentiallyMaxAdmissible.exists_gl_eventually_toMatrix_mul_map_smul_eq
       (((ρ g).toMatrix e e).map ((PadicAlgCl.toBDeRhamPlus ℓ).comp δ.toRingHom)).map
           (algebraMap (BDeRhamPlus 𝓞_ℂ_[ℓ] ℓ) (BDeRham 𝓞_ℂ_[ℓ] ℓ)) *
         (U : Matrix ι ι (BDeRham 𝓞_ℂ_[ℓ] ℓ)).map (j g • ·) = U := by
-  have hε := isPrimitiveRootSystem_periodRootSystem ℓ
   let toBdR : BMax ℓ →+* BDeRham 𝓞_ℂ_[ℓ] ℓ :=
-    BMaxAwayPeriod.toBDeRham (NeZero.ne (ℓ : 𝓞_ℂ_[ℓ]))
-      (PadicComplexInt.ker_fontaineTheta_eq_span_xi hε)
-      (maximalIdeal_bDeRhamPlus_of_isAlgClosed ℓ ℂ_[ℓ] 𝓞_ℂ_[ℓ])
+    Perfectoid.BMax.toBDeRham ℓ (PadicComplexInt.exists_ker_fontaineTheta_eq_span ℓ)
   let sR : R →+* BDeRhamPlus 𝓞_ℂ_[ℓ] ℓ := (PadicAlgCl.toBDeRhamPlus ℓ).comp δ.toRingHom
   let : Field (BDeRham 𝓞_ℂ_[ℓ] ℓ) := (bDeRham_isField ℓ ℂ_[ℓ] 𝓞_ℂ_[ℓ]).toField
   let : Algebra (BMax ℓ) (BDeRham 𝓞_ℂ_[ℓ] ℓ) := toBdR.toAlgebra
@@ -79,7 +76,7 @@ theorem IsPotentiallyMaxAdmissible.exists_gl_eventually_toMatrix_mul_map_smul_eq
   have : IsScalarTower ℤ_[ℓ] R (BDeRham 𝓞_ℂ_[ℓ] ℓ) := .of_algebraMap_eq fun c ↦ by
     simp only [RingHom.algebraMap_toAlgebra, RingHom.comp_apply, sR, AlgHom.toRingHom_eq_coe,
       RingHom.coe_coe, δ.commutes]
-    exact PadicComplexInt.toBDeRham_algebraMap_padicInt _ _ _ c
+    exact PadicComplexInt.bMax_toBDeRham_algebraMap_padicInt c
   let := bMaxAction j
   have := smulCommClass_bMaxAction j
   let : MulSemiringAction Γ (BDeRham 𝓞_ℂ_[ℓ] ℓ) :=
@@ -88,9 +85,8 @@ theorem IsPotentiallyMaxAdmissible.exists_gl_eventually_toMatrix_mul_map_smul_eq
       algebraMap (BMax ℓ) (BDeRham 𝓞_ℂ_[ℓ] ℓ) (g • b) =
         g • algebraMap (BMax ℓ) (BDeRham 𝓞_ℂ_[ℓ] ℓ) b := .of_forall fun g ↦ by
     simp only [RingHom.algebraMap_toAlgebra]
-    rw [bMaxAction_smul_def, bMaxGaloisAction_apply, MulAction.compHom_smul_def]
-    exact BMaxAwayPeriod.toBDeRham_mapMonoidHom _ _ _
-      (PadicComplexInt.isUnit_algebraMap_mapMonoidHom_period hε) (j g) b
+    rw [bMaxAction_smul_def, MulAction.compHom_smul_def]
+    exact Perfectoid.BMax.toBDeRham_smul ℓ _ (j g) b
   have hR (r : R) : ∀ᶠ g in (𝓝 1).comap j,
       g • algebraMap R (BDeRham 𝓞_ℂ_[ℓ] ℓ) r = algebraMap R (BDeRham 𝓞_ℂ_[ℓ] ℓ) r := by
     filter_upwards [Filter.preimage_mem_comap

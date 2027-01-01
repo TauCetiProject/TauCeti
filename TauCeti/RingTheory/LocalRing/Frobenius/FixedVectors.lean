@@ -12,7 +12,7 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 import TauCeti.GroupTheory.FixedSubgroup.Lang
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.AdicCompletion.Noetherian
-import TauCeti.RingTheory.AdicCompletion.SemilinearFixedPoints
+import TauCeti.RingTheory.AdicCompletion.Semilinear.FixedPoints
 import TauCeti.RingTheory.LocalRing.Frobenius.Lift
 
 /-!
