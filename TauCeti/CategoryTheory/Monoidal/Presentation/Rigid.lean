@@ -27,7 +27,8 @@ descends to a strong monoidal functor out of `S.PresentedRigid R` if and only if
 `FreeRigid.lift fo fc` identifies all pairs related by `R` (`PresentedRigid.lift` and
 `PresentedRigid.exists_monoidal_quotientFunctor_comp_iso_lift_iff`). The descended functor sends
 the chosen duals, evaluations and coevaluations of `S.PresentedRigid R` to those of `D` on the
-nose (`PresentedRigid.lift_mapRightDualIso`, `PresentedRigid.lift_mapLeftDualIso`). Two strong
+nose (`PresentedRigid.lift_mapRightDualIso`, `PresentedRigid.lift_mapLeftDualIso`,
+`PresentedRigid.lift_mapDoubleRightDualIso`). Two strong
 monoidal functors out of `S.PresentedRigid R` agreeing up to isomorphism on the generating
 objects, compatibly with the coupons, are isomorphic by a monoidal natural isomorphism extending
 those objectwise isomorphisms, and such a monoidal natural transformation is unique
@@ -281,6 +282,17 @@ theorem lift_mapLeftDualIso (X : S.PresentedRigid R) :
   refine ExactPairing.leftDualHom_ext (Y := (lift fo fc h).obj X) ?_
   rw [Functor.whiskerLeft_mapLeftDualIso_hom_evaluation]
   simp
+
+/-- The bidual comparison of `lift fo fc h` is the identity: `lift fo fc h` preserves chosen
+double right duals on the nose. -/
+@[simp]
+theorem lift_mapDoubleRightDualIso (X : S.PresentedRigid R) :
+    (lift fo fc h).mapDoubleRightDualIso X = Iso.refl _ := by
+  ext
+  rw [Functor.mapDoubleRightDualIso_hom, lift_mapRightDualIso, lift_mapRightDualIso]
+  -- The identities are typed at the images of the chosen duals, which are the chosen duals of
+  -- the images only after unfolding `lift`, so `rw` cannot use `rightAdjointMate_id`.
+  exact (Category.id_comp _).trans rightAdjointMate_id
 
 end Lift
 

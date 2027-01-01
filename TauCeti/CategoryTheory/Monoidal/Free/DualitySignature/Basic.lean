@@ -40,9 +40,10 @@ structure is installed.
   rigid monoidal category determined by images `fo` of the generating objects and `fc` of the
   coupons. It interprets objects by `RigidObject.eval`, so it sends the chosen duals of
   `S.FreeRigid` to the chosen duals of the target (`FreeRigid.lift_mapRightDualIso`,
-  `FreeRigid.lift_mapLeftDualIso`), and the formal evaluations and coevaluations to those of the
-  target (`FreeRigid.lift_map_evaluation_rightDual`, `FreeRigid.lift_map_coevaluation_rightDual`,
-  `FreeRigid.lift_map_evaluation_leftDual`, `FreeRigid.lift_map_coevaluation_leftDual`).
+  `FreeRigid.lift_mapLeftDualIso`, `FreeRigid.lift_mapDoubleRightDualIso`), and the formal
+  evaluations and coevaluations to those of the target (`FreeRigid.lift_map_evaluation_rightDual`,
+  `FreeRigid.lift_map_coevaluation_rightDual`, `FreeRigid.lift_map_evaluation_leftDual`,
+  `FreeRigid.lift_map_coevaluation_leftDual`).
 * `FreeRigid.monoidalNatIso`: two strong monoidal functors into an arbitrary monoidal category that
   agree up to isomorphism on the generating objects, compatibly with the coupons, are isomorphic
   by a monoidal natural isomorphism extending the given isomorphisms. At a dual, its component is
@@ -817,6 +818,17 @@ theorem lift_mapLeftDualIso (X : S.FreeRigid) :
   refine ExactPairing.leftDualHom_ext (Y := (lift fo fc).obj X) ?_
   rw [Functor.whiskerLeft_mapLeftDualIso_hom_evaluation]
   simp
+
+/-- The bidual comparison of `lift fo fc` is the identity: `lift fo fc` preserves chosen double
+right duals on the nose. -/
+@[simp]
+theorem lift_mapDoubleRightDualIso (X : S.FreeRigid) :
+    (lift fo fc).mapDoubleRightDualIso X = Iso.refl _ := by
+  ext
+  rw [Functor.mapDoubleRightDualIso_hom, lift_mapRightDualIso, lift_mapRightDualIso]
+  -- The identities are typed at the images of the chosen duals, which are the chosen duals of
+  -- the images only after unfolding `lift`, so `rw` cannot use `rightAdjointMate_id`.
+  exact (Category.id_comp _).trans rightAdjointMate_id
 
 end Lift
 
