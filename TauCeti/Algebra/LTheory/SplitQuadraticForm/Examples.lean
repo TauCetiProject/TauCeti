@@ -5,17 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.LTheory.EvenLGroup
+public import TauCeti.Algebra.LTheory.SplitQuadraticForm
 public import TauCeti.LinearAlgebra.Matrix.Signature
-public import Mathlib.LinearAlgebra.Matrix.Cartan.Basic
+public import TauCeti.RepresentationTheory.Quiver.E8.EulerForm
 
 /-!
 # Split quadratic forms over the integers
 
 Examples of nonsingular split forms over `ℤ` with `ε = +1`, showing what nonsingularity of a split
 form asks: the form `ψ = (1)` is not nonsingular, since its symmetrization is `(2)`, while the
-upper triangular half of the `E₈` Cartan matrix is a nonsingular form with symmetrization `E₈`.
-The hyperbolic form of rank two has signature zero.
+Euler matrix `I - A` of the `E₈` quiver, the upper triangular half of the `E₈` Cartan matrix, is a
+nonsingular form with symmetrization `E₈`. The hyperbolic form of rank two has signature zero.
 
 ## Main definitions
 
@@ -24,6 +24,7 @@ The hyperbolic form of rank two has signature zero.
 ## Main results
 
 * `TauCeti.SplitQuadraticForm.ψ_ne_of_one`: `(1)` is not the matrix of a nonsingular form.
+* `TauCeti.SplitQuadraticForm.e8_ψ_apply`: the entries of the `E₈` form.
 * `TauCeti.SplitQuadraticForm.signature_hyperbolic_one`: the hyperbolic form of rank two has
   signature zero.
 
@@ -48,39 +49,45 @@ theorem ψ_ne_of_one {X : Decoration ℤ} (F : SplitQuadraticForm ℤ 1 X 1) : F
   rw [F.coe_symmetrization, h, det_fin_one] at hdet
   simp [Int.isUnit_iff] at hdet
 
-/-- The **`E₈` form**: the upper triangular matrix with diagonal entries `1` whose symmetrization is
-the Cartan matrix of type `E₈`. -/
+/-- The **`E₈` form**: the Euler matrix `I - A` of the `E₈` quiver, with arrows from smaller to
+larger nodes. It is upper triangular with diagonal entries `1`, and its symmetrization is the Cartan
+matrix of type `E₈`. -/
 def e8 : SplitQuadraticForm ℤ 1 (Decoration.h ℤ) 8 where
-  ψ := Matrix.of fun i j => if i < j then CartanMatrix.E 8 i j else if i = j then 1 else 0
+  ψ := ((eulerForm Quiver.E8).toMatrix (Pi.basisFun ℤ Quiver.E8)).submatrix
+    Quiver.E8.vertexEquiv Quiver.E8.vertexEquiv
   symmetrization :=
     ((Matrix.isUnit_iff_isUnit_det (CartanMatrix.E 8)).2 <| by
       rw [CartanMatrix.E₈_det]
       exact isUnit_one).unit
   coe_symmetrization := by
-    refine Matrix.ext fun i j => ?_
-    have hsymm : CartanMatrix.E 8 j i = CartanMatrix.E 8 i j :=
-      (CartanMatrix.E_isSymm 8).apply i j
-    rw [Matrix.add_apply, Matrix.smul_apply, conjTranspose_apply, star_trivial, Units.val_one,
-      one_smul, IsUnit.unit_spec, Matrix.of_apply, Matrix.of_apply]
-    rcases lt_trichotomy i j with h | rfl | h
-    · rw [ite_eq_left h, ite_eq_right h.not_gt, ite_eq_right h.ne', add_zero]
-    · rw [ite_eq_right (lt_irrefl i), ite_eq_left rfl]
-      exact CartanMatrix.E_diag 8 i
-    · rw [ite_eq_right h.not_gt, ite_eq_right h.ne', ite_eq_left h, zero_add, hsymm]
+    rw [IsUnit.unit_spec, Units.val_one, one_smul, conjTranspose_eq_transpose_of_trivial,
+      Quiver.E8.submatrix_toMatrix_eulerForm_add_transpose]
   symmetrization_mem := by
     rw [Decoration.mem_simpleGL_iff, Decoration.carrier_h]
     exact Subgroup.mem_top _
 
+/-- The matrix of the `E₈` form is the Euler matrix of the `E₈` quiver. -/
+theorem e8_ψ : e8.ψ = ((eulerForm Quiver.E8).toMatrix (Pi.basisFun ℤ Quiver.E8)).submatrix
+    Quiver.E8.vertexEquiv Quiver.E8.vertexEquiv :=
+  (rfl)
+
+/-- The entries of the matrix of the `E₈` form: it is the upper triangular half of the `E₈` Cartan
+matrix, with diagonal entries `1`. -/
+theorem e8_ψ_apply (i j : Fin 8) :
+    e8.ψ i j = if i < j then CartanMatrix.E 8 i j else if i = j then 1 else 0 := by
+  rw [e8_ψ, Quiver.E8.submatrix_toMatrix_eulerForm, CartanMatrix.E_eight_eq]
+  fin_cases i <;> fin_cases j <;> decide
+
 /-- The matrix of the `E₈` form is upper triangular. -/
 theorem blockTriangular_e8_ψ : e8.ψ.BlockTriangular id := by
   intro i j (h : j < i)
-  simp [e8, h.not_gt, h.ne']
+  simp [e8_ψ_apply, h.not_gt, h.ne']
 
 /-- The symmetrization of the `E₈` form is the Cartan matrix of type `E₈`. -/
 @[simp]
 theorem coe_symmetrization_e8 :
     (e8.symmetrization : Matrix (Fin 8) (Fin 8) ℤ) = CartanMatrix.E 8 :=
-  (rfl)
+  IsUnit.unit_spec _
 
 /-- The hyperbolic form of rank two has signature zero. -/
 theorem signature_hyperbolic_one (X : Decoration ℤ) :

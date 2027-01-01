@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.LTheory.SplitQuadraticForm
+public import TauCeti.Algebra.LTheory.SplitQuadraticForm.StableIsometry
 public import Mathlib.GroupTheory.FreeAbelianGroup
+import TauCeti.GroupTheory.Congruence.Quotient
+import TauCeti.GroupTheory.Congruence.Submonoid
 
 /-!
 # The even L-groups
@@ -18,19 +20,31 @@ hyperbolic forms. By Wall's Lemma 5.4 the class of `-ψ` is inverse to that of `
 is the class of a single form, and two forms have the same class exactly when they become
 `X`-isometric after adding hyperbolic forms.
 
+To identify equality of classes with stable isometry, the presentation is mapped to the quotient of
+the commutative monoid of simple isometry classes of forms, under block sum, by the submonoid of
+classes of hyperbolic forms. This quotient is a group by Wall's Lemma 5.4, and two classes are equal
+in it exactly when they become equal after adding hyperbolic classes, by
+`AddSubmonoid.quotientAddCon_rel_iff`.
+
 ## Main definitions
 
+* `TauCeti.evenRelations`: the relations of the presentation.
 * `TauCeti.EvenLGroup`: the even L-group, presented by `TauCeti.evenRelations`.
 * `TauCeti.EvenLGroup.mk`: the class of a form.
 * `TauCeti.EvenLGroup.lift`: the universal property.
-* `TauCeti.SplitQuadraticForm.IsStablyIsometric`: isometry after adding hyperbolic forms.
 
 ## Main results
 
 * `TauCeti.EvenLGroup.exists_mk`: every element is the class of a single form.
+* `TauCeti.EvenLGroup.hom_ext`: homomorphisms out of the even L-group are determined by their
+  values on classes of forms.
 * `TauCeti.EvenLGroup.mk_eq_mk_iff`: two forms have the same class exactly when they are stably
   isometric.
 * `TauCeti.EvenLGroup.mk_eq_zero_iff`: a form has class zero exactly when it is stably hyperbolic.
+* `TauCeti.SplitQuadraticForm.IsStablyIsometric.trans`,
+  `TauCeti.SplitQuadraticForm.IsStablyIsometric.sum`,
+  `TauCeti.SplitQuadraticForm.IsStablyIsometric.neg`: stable isometry is transitive and compatible
+  with block sums and negation.
 
 ## References
 
@@ -59,6 +73,17 @@ def evenRelations : Set (FreeAddCommGroup (Σ r : ℕ, SplitQuadraticForm R ε X
             FreeAddCommGroup.of ⟨s, G⟩) ∨
       (∃ r : ℕ, x = FreeAddCommGroup.of ⟨r + r, SplitQuadraticForm.hyperbolic R ε X r⟩)}
 
+/-- Membership in the relations defining the even L-group. -/
+theorem mem_evenRelations_iff {x : FreeAddCommGroup (Σ r : ℕ, SplitQuadraticForm R ε X r)} :
+    x ∈ evenRelations R ε X ↔
+      (∃ (r : ℕ) (F G : SplitQuadraticForm R ε X r), F.IsIsometric G ∧
+          x = FreeAddCommGroup.of ⟨r, F⟩ - FreeAddCommGroup.of ⟨r, G⟩) ∨
+        (∃ (r s : ℕ) (F : SplitQuadraticForm R ε X r) (G : SplitQuadraticForm R ε X s),
+          x = FreeAddCommGroup.of ⟨r + s, F.sum G⟩ - FreeAddCommGroup.of ⟨r, F⟩ -
+            FreeAddCommGroup.of ⟨s, G⟩) ∨
+        (∃ r : ℕ, x = FreeAddCommGroup.of ⟨r + r, SplitQuadraticForm.hyperbolic R ε X r⟩) :=
+  Iff.rfl
+
 variable (R ε X) in
 /-- The **even L-group** `L^X_{2k}(R)`, for `ε = (-1)^k`. -/
 abbrev EvenLGroup :=
@@ -67,220 +92,71 @@ abbrev EvenLGroup :=
 
 namespace SplitQuadraticForm
 
-/-- The block matrix `(0 1; 0 0)` of the hyperbolic form of rank `2m`. -/
-local notation "J" m =>
-  (Matrix.fromBlocks 0 1 0 0 : Matrix (Fin m ⊕ Fin m) (Fin m ⊕ Fin m) R)
-
-/-- Two forms, of possibly different ranks, are **stably isometric** when they become simply
-isometric after adding hyperbolic forms. -/
-def IsStablyIsometric (F : SplitQuadraticForm R ε X r) (G : SplitQuadraticForm R ε X s) : Prop :=
-  ∃ m n : ℕ, IsSimpleIsometric X ε (F.sum (hyperbolic R ε X m)).ψ (G.sum (hyperbolic R ε X n)).ψ
-
-/-- The matrix of `F ⊕ H_m` is simply isometric to the block matrix of `F` and `(0 1; 0 0)`. -/
-private theorem isSimpleIsometric_sum_hyperbolic (F : SplitQuadraticForm R ε X r) (m : ℕ) :
-    IsSimpleIsometric X ε (F.sum (hyperbolic R ε X m)).ψ (fromBlocks F.ψ 0 0 (J m)) :=
-  (isSimpleIsometric_sum F _).trans
-    ((IsSimpleIsometric.refl F.ψ).fromBlocks (isSimpleIsometric_hyperbolic_ψ m))
-
-/-- Stable isometry can be tested on the block matrices of the forms and `(0 1; 0 0)`. -/
-private theorem isStablyIsometric_iff_fromBlocks {F : SplitQuadraticForm R ε X r}
-    {G : SplitQuadraticForm R ε X s} :
-    F.IsStablyIsometric G ↔
-      ∃ m n : ℕ, IsSimpleIsometric X ε (fromBlocks F.ψ 0 0 (J m)) (fromBlocks G.ψ 0 0 (J n)) := by
-  refine exists₂_congr fun m n => ⟨fun h => ?_, fun h => ?_⟩
-  · exact (isSimpleIsometric_sum_hyperbolic F m).symm.trans
-      (h.trans (isSimpleIsometric_sum_hyperbolic G n))
-  · exact (isSimpleIsometric_sum_hyperbolic F m).trans
-      (h.trans (isSimpleIsometric_sum_hyperbolic G n).symm)
-
-private theorem isSimpleIsometric_hyperbolic_add (m n : ℕ) :
-    IsSimpleIsometric X ε (fromBlocks (J m) 0 0 (J n)) (J (m + n)) := by
-  set e : (Fin m ⊕ Fin m) ⊕ (Fin n ⊕ Fin n) ≃ Fin (m + n) ⊕ Fin (m + n) :=
-    (Equiv.sumSumSumComm _ _ _ _).trans (finSumFinEquiv.sumCongr finSumFinEquiv) with he
-  have h : (J (m + n)).submatrix e e = fromBlocks (J m) 0 0 (J n) := by
-    refine Matrix.ext fun i j => ?_
-    rcases i with (a | a) | (a | a) <;> rcases j with (b | b) | (b | b) <;>
-      simp [he, Matrix.one_apply, Fin.ext_iff] <;> omega
-  exact h ▸ IsSimpleIsometric.submatrix_left _ _
-
-private theorem isSimpleIsometric_fromBlocks_right_comm {ι κ μ : Type*} [Fintype ι]
-    [DecidableEq ι] [Fintype κ] [DecidableEq κ] [Fintype μ] [DecidableEq μ] (A : Matrix ι ι R)
-    (B : Matrix κ κ R) (C : Matrix μ μ R) :
-    IsSimpleIsometric X ε (fromBlocks (fromBlocks A 0 0 B) 0 0 C)
-      (fromBlocks (fromBlocks A 0 0 C) 0 0 B) :=
-  (isSimpleIsometric_fromBlocks_assoc A B C).trans <|
-    ((IsSimpleIsometric.refl A).fromBlocks (isSimpleIsometric_fromBlocks_comm B C)).trans
-      (isSimpleIsometric_fromBlocks_assoc A C B).symm
-
-/-- Forms with simply isometric matrices are stably isometric. -/
-theorem IsStablyIsometric.of_isSimpleIsometric {F : SplitQuadraticForm R ε X r}
-    {G : SplitQuadraticForm R ε X s} (h : IsSimpleIsometric X ε F.ψ G.ψ) :
-    F.IsStablyIsometric G :=
-  isStablyIsometric_iff_fromBlocks.2 ⟨0, 0,
-    (isSimpleIsometric_fromBlocks_of_isEmpty _ _).trans
-      (h.trans (isSimpleIsometric_fromBlocks_of_isEmpty _ _).symm)⟩
-
-/-- Stable isometry is reflexive. -/
-@[refl]
-theorem IsStablyIsometric.refl (F : SplitQuadraticForm R ε X r) : F.IsStablyIsometric F :=
-  .of_isSimpleIsometric (.refl _)
-
-/-- Stable isometry is symmetric. -/
-@[symm]
-theorem IsStablyIsometric.symm {F : SplitQuadraticForm R ε X r}
-    {G : SplitQuadraticForm R ε X s} (h : F.IsStablyIsometric G) : G.IsStablyIsometric F := by
-  obtain ⟨m, n, h⟩ := h
-  exact ⟨n, m, h.symm⟩
-
-/-- Stable isometry is transitive. -/
-@[trans]
-theorem IsStablyIsometric.trans {F : SplitQuadraticForm R ε X r}
-    {G : SplitQuadraticForm R ε X s} {H : SplitQuadraticForm R ε X t}
-    (h : F.IsStablyIsometric G) (h' : G.IsStablyIsometric H) : F.IsStablyIsometric H := by
-  obtain ⟨m, n, h⟩ := isStablyIsometric_iff_fromBlocks.1 h
-  obtain ⟨p, q, h'⟩ := isStablyIsometric_iff_fromBlocks.1 h'
-  have expand {a : ℕ} (K : SplitQuadraticForm R ε X a) (m n : ℕ) :
-      IsSimpleIsometric X ε (fromBlocks K.ψ 0 0 (J (m + n)))
-        (fromBlocks (fromBlocks K.ψ 0 0 (J m)) 0 0 (J n)) :=
-    ((IsSimpleIsometric.refl K.ψ).fromBlocks (isSimpleIsometric_hyperbolic_add m n).symm).trans
-      (isSimpleIsometric_fromBlocks_assoc _ _ _).symm
-  refine isStablyIsometric_iff_fromBlocks.2 ⟨m + p, q + n, ?_⟩
-  exact (expand F m p).trans <| (h.fromBlocks (.refl _)).trans <|
-    (isSimpleIsometric_fromBlocks_right_comm _ _ _).trans <|
-      (h'.fromBlocks (.refl _)).trans (expand H q n).symm
-
-/-- Stable isometry is preserved by adding a form on the right. -/
-theorem IsStablyIsometric.sum_right {F : SplitQuadraticForm R ε X r}
-    {G : SplitQuadraticForm R ε X s} (h : F.IsStablyIsometric G)
-    (K : SplitQuadraticForm R ε X t) : (F.sum K).IsStablyIsometric (G.sum K) := by
-  obtain ⟨m, n, h⟩ := isStablyIsometric_iff_fromBlocks.1 h
-  have move {a : ℕ} (L : SplitQuadraticForm R ε X a) (m : ℕ) :
-      IsSimpleIsometric X ε (fromBlocks (L.sum K).ψ 0 0 (J m))
-        (fromBlocks (fromBlocks L.ψ 0 0 (J m)) 0 0 K.ψ) :=
-    ((isSimpleIsometric_sum L K).fromBlocks (.refl _)).trans
-      (isSimpleIsometric_fromBlocks_right_comm _ _ _)
-  exact isStablyIsometric_iff_fromBlocks.2
-    ⟨m, n, (move F m).trans <| (h.fromBlocks (.refl _)).trans (move G n).symm⟩
-
-/-- The block sum is commutative up to simple isometry. -/
-private theorem isSimpleIsometric_sum_comm (F : SplitQuadraticForm R ε X r)
-    (G : SplitQuadraticForm R ε X s) :
-    IsSimpleIsometric X ε (F.sum G).ψ (G.sum F).ψ :=
-  (isSimpleIsometric_sum F G).trans <|
-    (isSimpleIsometric_fromBlocks_comm _ _).trans (isSimpleIsometric_sum G F).symm
-
-/-- Stable isometry is compatible with block sums. -/
-theorem IsStablyIsometric.sum {r' s' : ℕ} {F : SplitQuadraticForm R ε X r}
-    {F' : SplitQuadraticForm R ε X r'} {G : SplitQuadraticForm R ε X s}
-    {G' : SplitQuadraticForm R ε X s'} (h : F.IsStablyIsometric F')
-    (h' : G.IsStablyIsometric G') : (F.sum G).IsStablyIsometric (F'.sum G') :=
-  (h.sum_right G).trans <|
-    (IsStablyIsometric.of_isSimpleIsometric (isSimpleIsometric_sum_comm _ _)).trans <|
-      (h'.sum_right F').trans
-        (IsStablyIsometric.of_isSimpleIsometric (isSimpleIsometric_sum_comm _ _))
-
-private theorem isSimpleIsometric_neg_hyperbolic (m : ℕ) :
-    IsSimpleIsometric X ε (-(J m)) (J m) := by
-  have hA : fromBlocksGL ((1 : GL (Fin m) R), (-1 : GL (Fin m) R)) ∈
-      X.simpleGL (Fin m ⊕ Fin m) :=
-    X.fromBlocksGL_mem_simpleGL (one_mem _) X.neg_one_mem_simpleGL
-  have h : (fromBlocksGL ((1 : GL (Fin m) R), (-1 : GL (Fin m) R)) :
-        Matrix (Fin m ⊕ Fin m) (Fin m ⊕ Fin m) R) * (J m) *
-      (fromBlocksGL ((1 : GL (Fin m) R), (-1 : GL (Fin m) R)) :
-        Matrix (Fin m ⊕ Fin m) (Fin m ⊕ Fin m) R)ᴴ = -(J m) := by
-    rw [coe_fromBlocksGL, fromBlocks_conjTranspose, fromBlocks_multiply, fromBlocks_multiply,
-      fromBlocks_neg]
-    simp
-  exact h ▸ IsSimpleIsometric.mul_mul_conjTranspose _ hA
-
-/-- Negation preserves simple isometry. -/
-private theorem isSimpleIsometric_neg {ι κ : Type*} [Fintype ι] [DecidableEq ι]
-    {ψ : Matrix ι ι R} {φ : Matrix κ κ R} (h : IsSimpleIsometric X ε ψ φ) :
-    IsSimpleIsometric X ε (-ψ) (-φ) := by
-  obtain ⟨e, A, hA, h⟩ := isSimpleIsometric_def.1 h
-  refine isSimpleIsometric_def.2 ⟨e, A, hA, ?_⟩
-  have hsub : (-φ).submatrix e e = -(φ.submatrix e e) := rfl
-  rw [hsub, Matrix.mul_neg, Matrix.neg_mul]
-  exact h.neg
-
-/-- Negation preserves stable isometry. -/
-theorem IsStablyIsometric.neg {F : SplitQuadraticForm R ε X r}
-    {G : SplitQuadraticForm R ε X s} (h : F.IsStablyIsometric G) :
-    (-F).IsStablyIsometric (-G) := by
-  obtain ⟨m, n, h⟩ := isStablyIsometric_iff_fromBlocks.1 h
-  have flip {a : ℕ} (K : SplitQuadraticForm R ε X a) (m : ℕ) :
-      IsSimpleIsometric X ε (fromBlocks (-K).ψ 0 0 (J m)) (-(fromBlocks K.ψ 0 0 (J m))) := by
-    rw [fromBlocks_neg, neg_zero, neg_zero, neg_ψ]
-    exact (IsSimpleIsometric.refl _).fromBlocks (isSimpleIsometric_neg_hyperbolic m).symm
-  exact isStablyIsometric_iff_fromBlocks.2
-    ⟨m, n, (flip F m).trans <| (isSimpleIsometric_neg h).trans (flip G n).symm⟩
-
-/-- The setoid of stable isometry on forms of all ranks. -/
-private def stableSetoid (R : Type*) [Ring R] [StarRing R] (ε : ℤˣ) (X : Decoration R) :
-    Setoid (Σ r : ℕ, SplitQuadraticForm R ε X r) where
-  r F G := F.2.IsStablyIsometric G.2
-  iseqv := ⟨fun F => .refl F.2, fun h => h.symm, fun h h' => h.trans h'⟩
+variable (R ε X) in
+/-- The setoid of simple isometry on forms of all ranks. -/
+private def isometrySetoid : Setoid (Σ r : ℕ, SplitQuadraticForm R ε X r) where
+  r F G := IsSimpleIsometric X ε F.2.ψ G.2.ψ
+  iseqv := ⟨fun _ => .refl _, fun h => h.symm, fun h h' => h.trans h'⟩
 
 variable (R ε X) in
-/-- The group of stable isometry classes, used to compute the even L-group. -/
-private def StableClass := Quotient (stableSetoid R ε X)
+/-- The simple isometry classes of forms of all ranks. -/
+private abbrev IsometryClass := Quotient (isometrySetoid R ε X)
 
-private def StableClass.mk (F : SplitQuadraticForm R ε X r) : StableClass R ε X :=
-  Quotient.mk (stableSetoid R ε X) ⟨r, F⟩
-
-private theorem StableClass.sound {F : SplitQuadraticForm R ε X r}
-    {G : SplitQuadraticForm R ε X s} (h : F.IsStablyIsometric G) :
-    StableClass.mk F = StableClass.mk G :=
-  Quotient.sound (s := stableSetoid R ε X) h
-
-private instance : Zero (StableClass R ε X) :=
-  ⟨StableClass.mk (default : SplitQuadraticForm R ε X 0)⟩
-
-private instance : Add (StableClass R ε X) :=
-  ⟨Quotient.map₂ (sa := stableSetoid R ε X) (sb := stableSetoid R ε X) (sc := stableSetoid R ε X)
-    (fun F G => ⟨F.1 + G.1, F.2.sum G.2⟩) fun _ _ h _ _ h' => IsStablyIsometric.sum h h'⟩
-
-private instance : Neg (StableClass R ε X) :=
-  ⟨Quotient.map (sa := stableSetoid R ε X) (sb := stableSetoid R ε X)
-    (fun F => ⟨F.1, -F.2⟩) fun _ _ h => IsStablyIsometric.neg h⟩
-
-private instance : AddCommGroup (StableClass R ε X) where
-  add_assoc x y z := by
-    induction x using Quotient.ind with | _ F =>
-    induction y using Quotient.ind with | _ G =>
-    induction z using Quotient.ind with | _ H =>
-    refine StableClass.sound (.of_isSimpleIsometric ?_)
-    exact (isSimpleIsometric_sum _ _).trans <|
+/-- The simple isometry classes of forms form a commutative monoid under block sum. -/
+private instance : AddCommMonoid (IsometryClass R ε X) :=
+  Quotient.addCommMonoidOfRel ⟨0, default⟩ (fun F G => ⟨F.1 + G.1, F.2.sum G.2⟩)
+    (fun h h' => (isSimpleIsometric_sum _ _).trans <|
+      (IsSimpleIsometric.fromBlocks h h').trans (isSimpleIsometric_sum _ _).symm)
+    (fun F G => isSimpleIsometric_sum_comm F.2 G.2)
+    (fun F G H => (isSimpleIsometric_sum _ _).trans <|
       ((isSimpleIsometric_sum F.2 G.2).fromBlocks (.refl _)).trans <|
         (isSimpleIsometric_fromBlocks_assoc _ _ _).trans <|
           ((IsSimpleIsometric.refl _).fromBlocks (isSimpleIsometric_sum G.2 H.2).symm).trans
-            (isSimpleIsometric_sum _ _).symm
-  zero_add x := by
-    induction x using Quotient.ind with | _ F =>
-    refine StableClass.sound (.of_isSimpleIsometric ?_)
-    exact (isSimpleIsometric_sum_comm _ _).trans <|
-      (isSimpleIsometric_sum _ _).trans (isSimpleIsometric_fromBlocks_of_isEmpty _ _)
-  add_zero x := by
-    induction x using Quotient.ind with | _ F =>
-    refine StableClass.sound (.of_isSimpleIsometric ?_)
-    exact (isSimpleIsometric_sum _ _).trans (isSimpleIsometric_fromBlocks_of_isEmpty _ _)
-  neg_add_cancel x := by
-    induction x using Quotient.ind with | _ F =>
-    refine StableClass.sound (isStablyIsometric_iff_fromBlocks.2 ⟨0, F.1, ?_⟩)
-    have h : IsSimpleIsometric X ε ((-F.2).sum F.2).ψ (J F.1) :=
-      (isSimpleIsometric_sum_comm _ _).trans <|
-        (isIsometric_iff_isSimpleIsometric.1 (isIsometric_sum_neg F.2)).trans
-          (isSimpleIsometric_hyperbolic_ψ F.1)
-    exact (isSimpleIsometric_fromBlocks_of_isEmpty _ _).trans <| h.trans <|
-      (isSimpleIsometric_fromBlocks_of_isEmpty (J F.1)
-        (default : SplitQuadraticForm R ε X 0).ψ).symm.trans
-          (isSimpleIsometric_fromBlocks_comm _ _)
-  add_comm x y := by
-    induction x using Quotient.ind with | _ F =>
-    induction y using Quotient.ind with | _ G =>
-    exact StableClass.sound (.of_isSimpleIsometric (isSimpleIsometric_sum_comm _ _))
-  nsmul := nsmulRec
-  zsmul := zsmulRec
+            (isSimpleIsometric_sum _ _).symm)
+    (fun _ => (isSimpleIsometric_sum_comm _ _).trans <|
+      (isSimpleIsometric_sum _ _).trans (isSimpleIsometric_fromBlocks_of_isEmpty _ _))
+
+variable (R ε X) in
+/-- The submonoid of simple isometry classes of hyperbolic forms. -/
+private def hyperbolicClasses : AddSubmonoid (IsometryClass R ε X) where
+  carrier := {x | ∃ m : ℕ, Quotient.mk _ ⟨m + m, hyperbolic R ε X m⟩ = x}
+  zero_mem' := by
+    have : IsEmpty (Fin (0 + 0)) := Fin.isEmpty'
+    exact ⟨0, Quotient.sound (isSimpleIsometric_of_isEmpty _ _)⟩
+  add_mem' := by
+    rintro _ _ ⟨m, rfl⟩ ⟨n, rfl⟩
+    exact ⟨m + n, Quotient.sound (isSimpleIsometric_hyperbolic_sum_hyperbolic m n).symm⟩
+
+variable (R ε X) in
+/-- The stable isometry classes of forms: simple isometry classes up to adding hyperbolic
+classes. -/
+private abbrev StableClass := (hyperbolicClasses R ε X).quotientAddCon.Quotient
+
+/-- The stable isometry classes form a group: by Wall's Lemma 5.4, `F ⊕ -F` is hyperbolic. -/
+private instance : AddCommGroup (StableClass R ε X) :=
+  AddSubmonoid.quotientAddConAddCommGroup <| Quotient.ind fun F =>
+    ⟨Quotient.mk _ ⟨F.1, -F.2⟩, F.1, Quotient.sound
+      (isIsometric_iff_isSimpleIsometric.1 (isIsometric_sum_neg F.2)).symm⟩
+
+/-- The stable isometry class of a form. -/
+private def stableClass (F : SplitQuadraticForm R ε X r) : StableClass R ε X :=
+  ((Quotient.mk _ ⟨r, F⟩ : IsometryClass R ε X) : StableClass R ε X)
+
+/-- Forms with simply isometric matrices have the same stable isometry class. -/
+private theorem stableClass_eq_of_isSimpleIsometric {F : SplitQuadraticForm R ε X r}
+    {G : SplitQuadraticForm R ε X s} (h : IsSimpleIsometric X ε F.ψ G.ψ) :
+    stableClass F = stableClass G :=
+  congrArg ((↑) : IsometryClass R ε X → StableClass R ε X)
+    (Quotient.sound (s := isometrySetoid R ε X) (a := ⟨r, F⟩) (b := ⟨s, G⟩) h)
+
+/-- The stable isometry class of a block sum is the sum of the classes. -/
+private theorem stableClass_sum (F : SplitQuadraticForm R ε X r)
+    (G : SplitQuadraticForm R ε X s) : stableClass (F.sum G) = stableClass F + stableClass G :=
+  AddCon.coe_add (Quotient.mk _ ⟨r, F⟩ : IsometryClass R ε X) (Quotient.mk _ ⟨s, G⟩)
+
+/-- Hyperbolic forms have stable isometry class zero. -/
+private theorem stableClass_hyperbolic (m : ℕ) : stableClass (hyperbolic R ε X m) = 0 :=
+  (AddCon.eq _).2 (AddSubmonoid.quotientAddCon_zero_of_mem ⟨m, rfl⟩)
 
 end SplitQuadraticForm
 
@@ -359,6 +235,15 @@ theorem exists_mk (x : EvenLGroup R ε X) :
     obtain ⟨s, G, hG⟩ := hz
     exact ⟨r + s, F.sum G, by rw [mk_sum, hF, hG, QuotientAddGroup.mk_add]⟩
 
+/-- Two homomorphisms out of the even L-group are equal when they agree on the class of every
+form. -/
+@[ext]
+theorem hom_ext {M : Type*} [AddZeroClass M] {f g : EvenLGroup R ε X →+ M}
+    (h : ∀ (r : ℕ) (F : SplitQuadraticForm R ε X r), f (mk F) = g (mk F)) : f = g :=
+  AddMonoidHom.ext fun x => by
+    obtain ⟨r, F, rfl⟩ := exists_mk x
+    exact h r F
+
 section Lift
 
 variable {M : Type*} [AddCommGroup M] (f : ∀ r, SplitQuadraticForm R ε X r → M)
@@ -391,21 +276,16 @@ theorem mk_eq_mk_iff {F : SplitQuadraticForm R ε X r} {G : SplitQuadraticForm R
   constructor
   · intro h
     let g : EvenLGroup R ε X →+ StableClass R ε X :=
-      lift (fun _ F => StableClass.mk F)
-        (fun _ _ _ h => StableClass.sound
-          (.of_isSimpleIsometric (isIsometric_iff_isSimpleIsometric.1 h)))
-        (fun _ _ _ _ => rfl)
-        (fun m => StableClass.sound <| isStablyIsometric_iff_fromBlocks.2
-          ⟨0, m, (isSimpleIsometric_fromBlocks_of_isEmpty _ _).trans <|
-            (isSimpleIsometric_hyperbolic_ψ m).trans <|
-              (isSimpleIsometric_fromBlocks_of_isEmpty _
-                (default : SplitQuadraticForm R ε X 0).ψ).symm.trans
-                  (isSimpleIsometric_fromBlocks_comm _ _)⟩)
-    have hg {a : ℕ} (K : SplitQuadraticForm R ε X a) : g (mk K) = StableClass.mk K :=
+      lift (fun _ F => stableClass F)
+        (fun _ _ _ h => stableClass_eq_of_isSimpleIsometric (isIsometric_iff_isSimpleIsometric.1 h))
+        (fun _ _ => stableClass_sum) stableClass_hyperbolic
+    have hg {a : ℕ} (K : SplitQuadraticForm R ε X a) : g (mk K) = stableClass K :=
       lift_mk _ _ _ _ K
-    exact Quotient.exact (s := stableSetoid R ε X)
-      ((hg F).symm.trans ((congrArg g h).trans (hg G)))
-  · rintro ⟨m, n, h⟩
+    have h' := (AddCon.eq _).1 ((hg F).symm.trans ((congrArg g h).trans (hg G)))
+    obtain ⟨_, ⟨m, rfl⟩, _, ⟨n, rfl⟩, h'⟩ := AddSubmonoid.quotientAddCon_rel_iff.1 h'
+    exact isStablyIsometric_def.2 ⟨m, n, Quotient.exact h'⟩
+  · intro h
+    obtain ⟨m, n, h⟩ := isStablyIsometric_def.1 h
     simpa using mk_eq_mk_of_isSimpleIsometric h
 
 /-- **A form has class zero exactly when it is stably hyperbolic**: adding a hyperbolic form to it
@@ -416,17 +296,10 @@ theorem mk_eq_zero_iff {F : SplitQuadraticForm R ε X r} :
   constructor
   · intro h0
     rw [← mk_hyperbolic (R := R) (ε := ε) (X := X) 0, mk_eq_mk_iff] at h0
-    obtain ⟨m, k, h⟩ := h0
+    obtain ⟨m, k, h⟩ := isStablyIsometric_def.1 h0
     have h' : IsSimpleIsometric X ε (F.sum (hyperbolic R ε X m)).ψ
-        (hyperbolic R ε X (0 + k)).ψ := by
-      have h1 : IsSimpleIsometric X ε
-          ((hyperbolic R ε X 0).sum (hyperbolic R ε X k)).ψ (hyperbolic R ε X (0 + k)).ψ :=
-        (isSimpleIsometric_sum _ _).trans <|
-          ((isSimpleIsometric_hyperbolic_ψ 0).fromBlocks
-            (isSimpleIsometric_hyperbolic_ψ k)).trans <|
-              (isSimpleIsometric_hyperbolic_add 0 k).trans
-                (isSimpleIsometric_hyperbolic_ψ (0 + k)).symm
-      exact h.trans h1
+        (hyperbolic R ε X (0 + k)).ψ :=
+      h.trans (isSimpleIsometric_hyperbolic_sum_hyperbolic 0 k)
     obtain ⟨e, -⟩ := isSimpleIsometric_def.1 h'
     have hcard : r + (m + m) = 0 + k + (0 + k) := by simpa using Fintype.card_congr e
     refine ⟨m, 0 + k, hcard, isIsometric_iff_isSimpleIsometric.2 ?_⟩
@@ -437,5 +310,30 @@ theorem mk_eq_zero_iff {F : SplitQuadraticForm R ε X r} :
     simpa using h'
 
 end EvenLGroup
+
+namespace SplitQuadraticForm.IsStablyIsometric
+
+open EvenLGroup
+
+/-- Stable isometry is transitive. -/
+@[trans]
+theorem trans {F : SplitQuadraticForm R ε X r} {G : SplitQuadraticForm R ε X s}
+    {H : SplitQuadraticForm R ε X t} (h : F.IsStablyIsometric G) (h' : G.IsStablyIsometric H) :
+    F.IsStablyIsometric H :=
+  mk_eq_mk_iff.1 ((mk_eq_mk_iff.2 h).trans (mk_eq_mk_iff.2 h'))
+
+/-- Stable isometry is compatible with block sums. -/
+theorem sum {r' s' : ℕ} {F : SplitQuadraticForm R ε X r} {F' : SplitQuadraticForm R ε X r'}
+    {G : SplitQuadraticForm R ε X s} {G' : SplitQuadraticForm R ε X s'}
+    (h : F.IsStablyIsometric F') (h' : G.IsStablyIsometric G') :
+    (F.sum G).IsStablyIsometric (F'.sum G') :=
+  mk_eq_mk_iff.1 (by rw [mk_sum, mk_sum, mk_eq_mk_iff.2 h, mk_eq_mk_iff.2 h'])
+
+/-- Negation preserves stable isometry. -/
+theorem neg {F : SplitQuadraticForm R ε X r} {G : SplitQuadraticForm R ε X s}
+    (h : F.IsStablyIsometric G) : (-F).IsStablyIsometric (-G) :=
+  mk_eq_mk_iff.1 (by rw [mk_neg, mk_neg, mk_eq_mk_iff.2 h])
+
+end SplitQuadraticForm.IsStablyIsometric
 
 end TauCeti

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.LTheory.Decoration
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.AlgebraicK1
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary.Permutation
 
 /-!
 # Simple changes of basis
@@ -15,12 +15,18 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalize
 For a decoration `X ⊆ K₁(R)` of a ring with involution, an invertible matrix is `X`-simple when its
 class in `K₁(R)` lies in `X`. These are the changes of basis allowed between the based modules of
 the `X`-decorated L-groups. Besides being a subgroup, the `X`-simple matrices are stable under
-conjugate transposition and contain block diagonal sums, block unipotent matrices and permutation
-matrices.
+conjugate transposition and contain block diagonal sums, block unipotent matrices, permutation
+matrices and the scalar matrices of units whose class lies in `X`.
 
 ## Main definitions
 
 * `TauCeti.Decoration.simpleGL`: the subgroup of `X`-simple invertible matrices.
+
+## Main results
+
+* `TauCeti.Decoration.scalar_mem_simpleGL`: a scalar matrix `a I` is `X`-simple when the class of
+  `a` lies in `X`.
+* `TauCeti.Decoration.permutationGL_mem_simpleGL`: permutation matrices are `X`-simple.
 
 ## References
 
@@ -90,32 +96,37 @@ theorem upperBlockGL_mem_simpleGL (M : Matrix ι κ R) : upperBlockGL M ∈ X.si
 theorem lowerBlockGL_mem_simpleGL (M : Matrix κ ι R) : lowerBlockGL M ∈ X.simpleGL (ι ⊕ κ) :=
   X.elementarySubgroup_le_simpleGL (lowerBlockGL_mem_elementarySubgroup M)
 
+/-- A scalar matrix `a I` is simple when the class of the unit `a` lies in the decoration. -/
+theorem scalar_mem_simpleGL {a : Rˣ} (ha : AlgebraicK1.ofUnits R a ∈ X.carrier) :
+    GeneralLinearGroup.scalar ι a ∈ X.simpleGL ι := by
+  rw [mem_simpleGL_iff, AlgebraicK1.mkOfFintype_scalar]
+  exact pow_mem ha _
+
 /-- The matrix `-1` is simple, since the class of `-1` belongs to every decoration. -/
 theorem neg_one_mem_simpleGL : (-1 : GL ι R) ∈ X.simpleGL ι := by
-  have h : GeneralLinearGroup.scalar ι (-1 : Rˣ) = -1 := by
-    refine Units.ext ?_
-    change Matrix.scalar ι (-1 : R) = -1
-    rw [map_neg, map_one]
-  rw [mem_simpleGL_iff, ← h, AlgebraicK1.mkOfFintype_scalar]
-  exact pow_mem X.ofUnits_neg_one_mem _
+  have h : GeneralLinearGroup.scalar ι (-1 : Rˣ) = -1 :=
+    Units.ext (by rw [GeneralLinearGroup.coe_scalar, Units.val_neg, Units.val_neg, Units.val_one,
+      Units.val_one, map_neg, map_one])
+  exact h ▸ X.scalar_mem_simpleGL X.ofUnits_neg_one_mem
 
 /-- The negative of a simple matrix is simple. -/
 theorem neg_mem_simpleGL {u : GL ι R} (hu : u ∈ X.simpleGL ι) : -u ∈ X.simpleGL ι := by
   rw [← neg_one_mul]
   exact mul_mem X.neg_one_mem_simpleGL hu
 
-/-- A sign times a simple matrix is simple. -/
-theorem units_smul_mem_simpleGL (ε : ℤˣ) :
+/-- The scalar matrix `ε I` of a sign `ε` is simple. -/
+theorem scalar_intUnit_mem_simpleGL (ε : ℤˣ) :
     GeneralLinearGroup.scalar ι (Units.map (Int.castRingHom R : ℤ →* R) ε) ∈ X.simpleGL ι := by
+  refine X.scalar_mem_simpleGL ?_
   rcases Int.units_eq_one_or ε with rfl | rfl
   · rw [map_one, map_one]
     exact one_mem _
   · have h : Units.map (Int.castRingHom R : ℤ →* R) (-1) = -1 := Units.ext (by simp)
-    rw [h, mem_simpleGL_iff, AlgebraicK1.mkOfFintype_scalar]
-    exact pow_mem X.ofUnits_neg_one_mem _
+    rw [h]
+    exact X.ofUnits_neg_one_mem
 
-/-- Permutation matrices are simple: a transposition is a product of elementary matrices and a
-diagonal matrix with entries `±1`. -/
+/-- Permutation matrices are simple: the signed Weyl word of a transposition is elementary, and it
+is the permutation matrix of the transposition times a diagonal matrix with entries `±1`. -/
 theorem permutationGL_mem_simpleGL (σ : Equiv.Perm ι) :
     permutationGL (k := R) σ ∈ X.simpleGL ι := by
   induction σ using Equiv.Perm.swap_induction_on with
@@ -125,28 +136,16 @@ theorem permutationGL_mem_simpleGL (σ : Equiv.Perm ι) :
   | swap_mul σ a b hab ih =>
     rw [map_mul]
     refine mul_mem ?_ ih
-    have h : permutationGL (k := R) (Equiv.swap a b) =
-        transvectionUnit hab (1 : R) * transvectionUnit hab.symm (-1) * transvectionUnit hab 1 *
-          GeneralLinearGroup.diagonal (Pi.mulSingle a (-1)) := by
-      refine Units.ext (Matrix.ext_of_mulVec_single fun k => ?_)
-      simp only [permutationGL_coe, Equiv.swap_inv, Units.val_mul, ← mulVec_mulVec,
-        transvectionUnit_mulVec, GeneralLinearGroup.coe_diagonal_apply]
-      ext l
-      by_cases hla : l = a <;> by_cases hlb : l = b <;> by_cases hka : k = a <;>
-        by_cases hkb : k = b <;>
-        simp_all [Function.update_apply, mulVec_diagonal, Pi.mulSingle_apply, Pi.single_apply,
-          Equiv.swap_apply_def, eq_comm]
-    have hdiag : GeneralLinearGroup.diagonal (Pi.mulSingle a (-1 : Rˣ)) ∈ X.simpleGL ι := by
+    have hdiag : GeneralLinearGroup.diagonal (Pi.mulSingle b (-1 : Rˣ)) ∈ X.simpleGL ι := by
       rw [mem_simpleGL_iff, AlgebraicK1.mkOfFintype_diagGL]
       refine prod_mem fun i _ => ?_
-      rcases eq_or_ne i a with rfl | hi
+      rcases eq_or_ne i b with rfl | hi
       · rw [Pi.mulSingle_eq_same]
         exact X.ofUnits_neg_one_mem
       · rw [Pi.mulSingle_eq_of_ne hi, map_one]
         exact one_mem _
-    have helem (i j : ι) (hij : i ≠ j) (c : R) : transvectionUnit hij c ∈ X.simpleGL ι :=
-      X.elementarySubgroup_le_simpleGL (transvectionUnit_mem_elementarySubgroup hij c)
-    rw [h]
-    exact mul_mem (mul_mem (mul_mem (helem _ _ _ _) (helem _ _ _ _)) (helem _ _ _ _)) hdiag
+    refine (Subgroup.mul_mem_cancel_left _ hdiag).1 ?_
+    rw [← transvectionWeylElement_eq_diagGL_mul_permutationGL hab]
+    exact X.elementarySubgroup_le_simpleGL (transvectionWeylElement_mem_elementarySubgroup hab)
 
 end TauCeti.Decoration
