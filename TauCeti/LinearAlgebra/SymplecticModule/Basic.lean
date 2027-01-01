@@ -183,8 +183,7 @@ abbrev standard : SymplecticModule.{max u w} R where
   carrier := l ⊕ l → R
   form := Matrix.toBilin' (J l R)
   isAlt := isAlt_toBilin'_J l R
-  isPerfPair := LinearMap.BilinForm.isPerfPair_of_toMatrix_eq_J (b := Pi.basisFun R (l ⊕ l)) <| by
-    rw [LinearMap.BilinForm.toMatrix_basisFun, LinearMap.BilinForm.toMatrix'_toBilin']
+  isPerfPair := LinearMap.BilinForm.isPerfPair_toBilin'_J R l
 
 /-- The standard basis is a symplectic basis of the standard symplectic module. -/
 @[simp]

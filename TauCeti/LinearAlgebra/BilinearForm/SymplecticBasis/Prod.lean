@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.BilinearForm.Isometry.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.Prod
 public import TauCeti.LinearAlgebra.SymplecticGroup.Sum
 import TauCeti.LinearAlgebra.BilinearForm.Isometry
+import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis.Unimodular
 
 /-!
 # Products of symplectic bases
@@ -30,6 +31,8 @@ in the regrouped basis. In particular the orthogonal sum of the standard symplec
   symplectic direct sum `Matrix.symplecticSum` of the matrices of the two forms.
 * `LinearMap.BilinForm.toMatrix_prod_reindex_sumSumSumComm_eq_J`: the regrouped product of two
   symplectic bases is a symplectic basis of the orthogonal sum.
+* `LinearMap.BilinForm.IsAlt.exists_isometryEquiv_prod_of_isPerfPair`: a hyperbolic family splits
+  off from a unimodular alternating form over a principal ideal domain.
 -/
 
 public section
@@ -103,5 +106,23 @@ theorem toBilin'JProdIsometryEquiv_symm_apply (y : (l ⊕ m) ⊕ (l ⊕ m) → R
   simp
 
 end Standard
+
+/-- **Splitting off a hyperbolic family.** Let `B` be a unimodular alternating form on a finitely
+generated module over a principal ideal domain, and let `v` be a family whose Gram matrix is the
+standard symplectic matrix `Matrix.J`. Then `B` is isometric to the orthogonal sum of two standard
+symplectic forms, by an isometry which carries `v` to the standard basis of the first summand. -/
+theorem IsAlt.exists_isometryEquiv_prod_of_isPerfPair {R M κ : Type*} [CommRing R] [IsDomain R]
+    [IsPrincipalIdealRing R] [AddCommGroup M] [Module R M] [Module.Finite R M] [Fintype κ]
+    [DecidableEq κ] {B : LinearMap.BilinForm R M} (hB : B.IsAlt) [B.IsPerfPair] {v : κ ⊕ κ → M}
+    (hv : ∀ x y, B (v x) (v y) = J κ R x y) :
+    ∃ (m : ℕ) (e : B.IsometryEquiv ((toBilin' (J κ R)).prod (toBilin' (J (Fin m) R)))),
+      ∀ x, e (v x) = (Pi.single x 1, 0) := by
+  obtain ⟨m, c, hc, hcv⟩ := hB.exists_basis_toMatrix_eq_J_sumMap_inl_eq_of_isPerfPair hv
+  refine ⟨m, (c.isometryEquivOfToMatrixEq (Pi.basisFun R _) (by
+    rw [hc, toMatrix_basisFun, toMatrix'_toBilin'])).trans
+      (toBilin'JProdIsometryEquiv R κ (Fin m)).symm, fun x ↦ ?_⟩
+  rw [← hcv]
+  ext i <;> rcases x with x | x <;> rcases i with i | i <;>
+    simp [Pi.single_apply, Finsupp.single_apply, eq_comm]
 
 end LinearMap.BilinForm
