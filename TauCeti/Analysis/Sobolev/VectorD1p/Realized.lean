@@ -493,8 +493,8 @@ private theorem toRealSubmodule_surjective (hq : q ≠ ∞)
 
 variable (V φ) in
 /-- **`\dot H^1(E; V) = \dot W^{1,2}(E; V)`.** The energy space `{u ∈ L^q : ∇u ∈ L²}` is the space
-of real elements of `\dot W^{1,2}(E; V_ℂ)`, with equivalent norms; the identification is the identity
-on distributions. For the Hilbert–Schmidt norm `‖∇u‖₂` it is isometric
+of real elements of `\dot W^{1,2}(E; V_ℂ)`, with equivalent norms. The identification is the
+identity on distributions. For the Hilbert–Schmidt norm `‖∇u‖₂` it is isometric
 (`TauCeti.VectorD1p.norm_toRealSubmodule_sq`). -/
 def realSobolevEquiv (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) :
     VectorD1p (volume : Measure E) ⊤ V q 2 ≃L[ℝ] HomogeneousSobolevSpace.realSubmodule V φ 1 2 :=
