@@ -220,7 +220,7 @@ theorem isCompact_setOf_centralForceHamiltonian_kepler_eq [FiniteDimensional ℝ
     (hκ : 0 < κ) {E ℓ : ℝ} (hE : E < 0) (hℓ : ℓ ≠ 0) :
     IsCompact {x : V × V | x.1 ≠ 0 ∧ centralForceHamiltonian m (fun r ↦ -κ / r) x = E ∧
       angularMomentum (b 0) (b 1) x = ℓ} := by
-  simpa [centralForceEnergyMomentumMap_def, energyMomentumMap_eq_iff] using
+  simpa [centralForceEnergyMomentumMap_def, energyMomentumCoord_comp_eq_iff] using
     isCompact_setOf_centralForceEnergyMomentumMap_kepler_mem b hm hκ
       (isCompact_singleton (x := ![E, ℓ])) (fun c hc ↦ (mem_singleton_iff.1 hc) ▸ ⟨hE, hℓ⟩)
 

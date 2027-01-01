@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative.Parallel
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm.Pointwise
-import TauCeti.Geometry.Lie.Adjoint.Smooth
-import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Extension
+import TauCeti.Geometry.Lie.Adjoint.Representation.Stabilizer
+import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.AdjointSection
+import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Parallel
 
 /-!
 # Parallel sections of the adjoint bundle are the holonomy invariants
@@ -38,13 +39,12 @@ holonomies is the value at `x₀` of a parallel section. So evaluation at `x₀`
 
 This is the Lie algebra counterpart of the identification of the stabilizer of `A` in the gauge
 group with the centralizer of its holonomy
-(`TauCeti.PrincipalBundle.IsConnectionForm.gaugeStabilizerEquivCentralizer`). The parallel section
-with value `v` at `x₀` is the horizontal extension
-(`TauCeti.PrincipalBundle.horizontalExtension`) of the map `k ↦ Ad(k⁻¹) v`, which takes the value
-`Ad(k⁻¹) v` at `z · k` for every parallel transport `z` of `x₀`. This map is invariant under left
-multiplication by the holonomies at `x₀` because they fix `v`, so its horizontal extension is a
-smooth equivariant map `P → 𝔤`, a section of `ad P`, with derivative zero on horizontal vectors,
-hence parallel (`TauCeti.PrincipalBundle.IsConnectionForm.gaugeCovariantDeriv_eq_zero_iff`).
+(`TauCeti.PrincipalBundle.IsConnectionForm.gaugeStabilizerEquivCentralizer`). The converse is the
+case of the adjoint representation of the corresponding statement for the associated bundle of any
+finite-dimensional representation
+(`TauCeti.AssociatedBundle.exists_evalParallelSections_eq_iff`), read through the identification of
+the tensorial zero-forms with the sections of `ad P`
+(`TauCeti.AssociatedBundle.adTensorialZeroFormsEquivSection`).
 
 For a flat connection the holonomies based at `x₀` are the values of its holonomy representation
 `ρ` of the fundamental group `π₁(B, b₀)`, and `𝔤^Hol` is the degree-zero group cohomology
@@ -66,6 +66,9 @@ quotient `𝔤 / ev(H⁰_A)` in the exact sequence `0 → 𝔤 / ev(H⁰_A) → 
 
 ## Main results
 
+* `TauCeti.PrincipalBundle.mem_holonomyInvariants_iff_forall_mulInvariantExp_smul_mem_centralizer`:
+  the holonomy invariants are the elements `v` whose one-parameter group `exp(t v)` centralizes the
+  holonomy.
 * `TauCeti.PrincipalBundle.IsConnectionForm.range_evalKerAdCovariantDeriv`: the values at `x₀` of
   the parallel sections of the adjoint bundle are exactly the holonomy invariants.
 * `TauCeti.PrincipalBundle.IsConnectionForm.finrank_ker_adCovariantDeriv_eq`:
@@ -91,9 +94,13 @@ noncomputable section
 
 open Bundle Function Manifold MulOpposite
 open scoped ContDiff Manifold
+open TauCeti.Lie (AdjointModule)
 open TauCeti.ManifoldTotalSpace (proj)
 
 namespace TauCeti.PrincipalBundle
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+  ContMDiffMul.boundarylessManifold
 
 variable {B G : Type*}
   {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
@@ -131,6 +138,19 @@ theorem mem_holonomyInvariants {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace 
       ∀ h ∈ holonomySet A x₀, Lie.adjointContinuousLinearMap (I := IG) h v = v :=
   Iff.rfl
 
+omit [PrincipalBundle G P] in
+/-- **The holonomy invariants are the Lie algebra of the centralizer of the holonomy**: an element
+`v` of the Lie algebra is fixed by the adjoint action of the holonomies of `A` at `x₀` exactly when
+the one-parameter group `exp(t v)` commutes with them. -/
+theorem mem_holonomyInvariants_iff_forall_mulInvariantExp_smul_mem_centralizer
+    [FiniteDimensional ℝ EG]
+    {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} {x₀ : ManifoldTotalSpace G P}
+    {v : GroupLieAlgebra IG G} :
+    haveI : T2Space G := IG.t2Space_of_lieGroup ∞
+    v ∈ holonomyInvariants A x₀ ↔
+      ∀ t : ℝ, mulInvariantExp (I := IG) (t • v) ∈ Subgroup.centralizer (holonomySet A x₀) :=
+  mem_holonomyInvariants.trans Lie.forall_mem_adjointContinuousLinearMap_apply_eq_self_iff
+
 /-! ### Parallel sections with prescribed holonomy-invariant value -/
 
 namespace IsConnectionForm
@@ -160,45 +180,37 @@ theorem evalKerAdCovariantDeriv_mem_holonomyInvariants (hA : IsConnectionForm A)
 variable [PreconnectedSpace B] [IB.Boundaryless] [FiniteDimensional ℝ EB]
 
 /-- **Every holonomy invariant at `x₀` is the value at `x₀` of a parallel section of the adjoint
-bundle**: the horizontal extension of the map `k ↦ Ad(k⁻¹) v`. -/
+bundle**: the case of the adjoint representation of
+`TauCeti.AssociatedBundle.exists_evalParallelSections_eq_iff`. -/
 private theorem exists_evalKerAdCovariantDeriv_eq (hA : IsConnectionForm A)
     {x₀ : ManifoldTotalSpace G P} {v : GroupLieAlgebra IG G} (hv : v ∈ holonomyInvariants A x₀) :
     ∃ ξ : LinearMap.ker (adCovariantDeriv hβ hA), evalKerAdCovariantDeriv hβ hA x₀ ξ = v := by
-  set c : G → EG := fun k ↦ Lie.adjointContinuousLinearMap (I := IG) k⁻¹ v with hcdef
-  -- `c` is invariant under left multiplication by the holonomies, which fix `v`.
-  have hc : ∀ h ∈ holonomySet A x₀, ∀ k, c (h * k) = c k := fun h hh k ↦ by
-    have hv' : Lie.adjointContinuousLinearMap (I := IG) h⁻¹ v = v := by
-      conv_lhs => rw [← mem_holonomyInvariants.1 hv h hh]
-      exact Lie.adjointContinuousLinearMap_inv_adjointContinuousLinearMap h v
-    simp only [hcdef]
-    rw [mul_inv_rev, Lie.adjointContinuousLinearMap_mul, ContinuousLinearMap.comp_apply, hv']
-  have hcs : ContMDiff IG 𝓘(ℝ, EG) ∞ c :=
-    (Lie.contMDiff_adjointContinuousLinearMap.comp contMDiff_id.inv).clm_apply contMDiff_const
-  -- Its horizontal extension is a smooth section of the adjoint bundle.
-  set F : C^∞⟮IB.prod IG, ManifoldTotalSpace G P; 𝓘(ℝ, EG), EG⟯ :=
-    ⟨horizontalExtension A x₀ c, hA.contMDiff_horizontalExtension hc le_rfl hcs⟩ with hF
-  have hξ (y : ManifoldTotalSpace G P) (w : Fin 0 → TangentSpace (IB.prod IG) y) :
-      (SmoothForm.ofFunction F : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val y w =
-        horizontalExtension A x₀ c y := by
-    rw [SmoothForm.coe_ofFunction, RoughForm.ofFunction_apply, hF, ContMDiffMap.coeFn_mk]
-  have hten : IsAdTensorialForm
-      (SmoothForm.ofFunction F : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0) :=
-    ⟨fun _ _ i _ ↦ i.elim0, fun g y w ↦ by
-      rw [hξ, hξ]
-      exact horizontalExtension_op_smul (c := c)
-        (fun h u ↦ Lie.adjointContinuousLinearMap (I := IG) h⁻¹ u)
-        (fun k h ↦ by
-          simp only [hcdef]
-          rw [mul_inv_rev, Lie.adjointContinuousLinearMap_mul, ContinuousLinearMap.comp_apply])
-        y g⟩
-  -- It is constant along horizontal vectors, hence parallel.
-  have hd : gaugeCovariantDeriv β A (SmoothForm.ofFunction F) = 0 :=
-    (hA.gaugeCovariantDeriv_eq_zero_iff hβ hten).2 fun y w hw ↦ by
-      rw [SmoothForm.ofFunction_apply_zero, hF, ContMDiffMap.coeFn_mk]
-      exact hA.mfderiv_horizontalExtension_apply_eq_zero hc BoundarylessManifold.isInteriorPoint hw
-  refine ⟨⟨⟨_, mem_adTensorialForms.2 hten⟩, (mem_ker_adCovariantDeriv_iff hβ hA).2 hd⟩, ?_⟩
-  rw [evalKerAdCovariantDeriv_apply, hξ, horizontalExtension_self hc]
-  simp only [hcdef, inv_one, Lie.adjointContinuousLinearMap_one, ContinuousLinearMap.id_apply]
+  have := FiniteDimensional.completeSpace ℝ EB
+  -- The holonomy group stabilizes `v` in the adjoint module, so `v` is the value of a parallel
+  -- section `σ` of the associated bundle of the adjoint module.
+  obtain ⟨σ, hσ⟩ := (AssociatedBundle.exists_evalParallelSections_eq_iff (𝕜 := ℝ) hA x₀
+    (AdjointModule.of (I := IG) (G := G) v)).2 fun h hh ↦
+      MulAction.mem_stabilizer_iff.2 ((AdjointModule.smul_of h v).trans
+        (congrArg AdjointModule.of (mem_holonomyInvariants.1 hv h (hA.mem_holonomyGroup.1 hh))))
+  -- Read `σ` as a tensorial zero-form `ξ`.
+  obtain ⟨ξ, hξ⟩ := AssociatedBundle.adTensorialZeroFormsEquivSection.surjective
+    (σ : Cₛ^∞⟮IB; AdjointModule IG G, AdjointBundle IG G P⟯)
+  have hd : adCovariantDeriv hβ hA ξ = 0 := by
+    have := AssociatedBundle.contMDiffCovariantDerivative_covariantDerivative
+      (F := AdjointModule IG G) hA ⊤
+    refine AssociatedBundle.adTensorialOneFormsEquivSection.injective
+      (Eq.trans ?_ (LinearEquiv.map_zero _).symm)
+    rw [← AssociatedBundle.smoothCovariantDerivative_adTensorialZeroFormsEquivSection hβ hA ξ, hξ]
+    exact (AssociatedBundle.mem_parallelSections_iff_smoothCovariantDerivative_eq_zero hA).1
+      σ.property
+  refine ⟨⟨ξ, LinearMap.mem_ker.2 hd⟩, ?_⟩
+  -- Compare the values of `ξ` and `σ` at `x₀`, a point `p` of the fibre over `b`.
+  obtain ⟨⟨b, p⟩, rfl⟩ := (ManifoldTotalSpace.homeomorph G P).surjective x₀
+  rw [AssociatedBundle.evalParallelSections_apply, Homeomorph.symm_apply_apply,
+    AssociatedBundle.sectionFunction_eq_iff, ← hξ,
+    AssociatedBundle.adTensorialZeroFormsEquivSection_apply_eq_mk ξ p] at hσ
+  exact (evalKerAdCovariantDeriv_apply hβ hA _ _).trans
+    (AdjointModule.of.injective ((AssociatedBundle.mk_bijective p).injective hσ)).symm
 
 /-- **The parallel sections of the adjoint bundle are the holonomy invariants.** Over a connected
 finite-dimensional base without boundary, the values at a point `x₀` of the total space of the

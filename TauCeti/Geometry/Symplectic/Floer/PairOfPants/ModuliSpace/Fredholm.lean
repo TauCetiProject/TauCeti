@@ -163,8 +163,8 @@ theorem IsFloerPairOfPants.isFredholm_jetOperator_floerFrameConformalJetCoeff
       (H1 F thricePuncturedSphereReal cylindricalWeight).subtypeL).IsFredholm :=
   hχ.isFredholm_jetOperator_floerFrameConformalJetCoeff hσ hΘ hχe cov htor hH hHs hKH hJe
     (contMDiff_mk_endStructure hJ hJe)
-    (fun _ hz ↦ (contMDiffAt_mk_of_contDiffOn_almostComplexInChartAt
-      isOpen_thricePuncturedSphereReal hJ hz _).of_le (by simp))
+    (fun _ hz ↦ (contMDiffAt_mk_of_contDiffOn_almostComplexInChartAt (hJ _)
+      (isOpen_thricePuncturedSphereReal.mem_nhds hz)).of_le (by simp))
     (fun v z hz ↦ (hK z hz (u z) v).of_le (by simp)) hu.isComplexLinearMap
     (fun q t _ ↦ (hu.tendsto_curveVelocity_fst hσ hK hKH hH hHs hJ hJt hJe q t).mono_left
       (prod_mono le_rfl nhdsWithin_le_nhds)) hχJ hx
@@ -217,8 +217,8 @@ theorem IsFloerPairOfPants.isFredholm_jetOperator_W1p_floerFrameConformalJetCoef
     (AlmostComplexStructure.ofComplexModule F).toContinuousLinearMap_mul_self
     (hχJ.memLp_top_floerFrameConformalJetCoeff hσ hΘ hχe cov htor hH hHs hKH hJe
       (contMDiff_mk_endStructure hJ hJe)
-      (fun _ hz ↦ (contMDiffAt_mk_of_contDiffOn_almostComplexInChartAt
-        isOpen_thricePuncturedSphereReal hJ hz _).of_le (by simp))
+      (fun _ hz ↦ (contMDiffAt_mk_of_contDiffOn_almostComplexInChartAt (hJ _)
+        (isOpen_thricePuncturedSphereReal.mem_nhds hz)).of_le (by simp))
       (fun v z hz ↦ (hK z hz (u z) v).of_le (by simp)) hu.isComplexLinearMap
       fun q t _ ↦ (hu.tendsto_curveVelocity_fst hσ hK hKH hH hHs hJ hJt hJe q t).mono_left
         (prod_mono le_rfl nhdsWithin_le_nhds))
@@ -310,8 +310,8 @@ theorem IsFloerPairOfPants.isFredholm_jetOperator_floerFrameConformalJetCoeff_an
   rw [hu.productClass_def]
   exact hχ.isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq hσ hc cov htor hH hHs hKH
     hJe (contMDiff_mk_endStructure hJ hJe)
-    (fun _ hz ↦ (contMDiffAt_mk_of_contDiffOn_almostComplexInChartAt
-      isOpen_thricePuncturedSphereReal hJ hz _).of_le (by simp))
+    (fun _ hz ↦ (contMDiffAt_mk_of_contDiffOn_almostComplexInChartAt (hJ _)
+      (isOpen_thricePuncturedSphereReal.mem_nhds hz)).of_le (by simp))
     (fun v z hz ↦ (hK z hz (u z) v).of_le (by simp)) hu.isComplexLinearMap hx
     (fun q t _ ↦ (hu.tendsto_curveVelocity_fst hσ.isNondegenerate hK hKH hH hHs hJ hJt hJe q
       t).mono_left (prod_mono le_rfl nhdsWithin_le_nhds)) hχJ hΘ hχe κ

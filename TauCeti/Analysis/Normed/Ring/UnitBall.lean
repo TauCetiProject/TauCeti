@@ -7,9 +7,13 @@ module
 
 public import TauCeti.Analysis.Normed.Ring.MulUnit
 public import TauCeti.Analysis.Normed.Ring.Ultra
+public import TauCeti.Analysis.Normed.Unbundled.RingSeminorm.Topology
 public import Mathlib.RingTheory.Henselian
-public import Mathlib.Topology.Algebra.TopologicallyNilpotent
+import TauCeti.Algebra.Order.Ring.IsPowMul
+import TauCeti.Analysis.Normed.Group.Ultra
+import TauCeti.Analysis.Normed.MulAction
 import TauCeti.RingTheory.Jacobson.Basic
+import TauCeti.Topology.Algebra.LinearTopology
 
 /-!
 # The open-ball ideal and Neumann estimates in ultrametric normed rings
@@ -46,12 +50,20 @@ the valuation ring of a nonarchimedean field.
 
 * `TauCeti.exists_norm_lt_one_forall_norm_le_of_fg`: if the open-ball ideal is finitely
   generated, some element has the largest norm less than one.
+* `Subring.isLinearTopology_unitClosedBall`: the norm topology of the closed unit ball is linear.
+* `TauCeti.norm_algebraMap_le_one_of_norm_sub_le`: scalars approximated by elements of the closed
+  unit ball lie in it.
 * `TauCeti.isTopologicallyNilpotent_iff_norm_lt_one_of_isPowMul`: for a power-multiplicative
   norm, topological nilpotence is equivalent to norm less than one.
-* `TauCeti.norm_map_lt_one_of_continuousAt_zero`: a zero-preserving monoid homomorphism continuous
+* `IsPowMul.norm_map_lt_one_of_isTopologicallyNilpotent`: a multiplicative map with values of norm
+  less than one near zero has such values at topologically nilpotent elements, when the target
+  seminorm is power-multiplicative.
+* `TauCeti.norm_map_lt_one_of_continuousAt_zero`: a zero-preserving multiplicative map continuous
   at zero preserves norm less than one when the target seminorm is power-multiplicative.
-* `TauCeti.isLinearTopology_of_norm_le_one`: if every element of the ring has norm at most one,
-  the norm topology of an ultrametric module over it is linear.
+* `TauCeti.isLinearTopology_of_norm_smul_le`: if a ring acts on an ultrametric group without
+  increasing the norm, the norm topology is linear. In particular
+  (`TauCeti.isLinearTopology_of_norm_le_one`) this holds for ultrametric modules over a normed ring
+  in which every element has norm at most one.
 * `TauCeti.norm_inverse_one_sub` and `TauCeti.norm_inverse_one_sub_sub_one`: the ultrametric
   Neumann estimates `‖(1 - x)⁻¹‖ = 1` and `‖(1 - x)⁻¹ - 1‖ = ‖x‖` for `‖x‖ < 1`.
 * `TauCeti.isUnit_unitClosedBall_of_norm_sub_one_lt`: perturbations of one are units of the
@@ -182,45 +194,67 @@ theorem exists_norm_lt_one_forall_norm_le_of_fg (h : (unitBallIdeal R).FG) :
 
 end UnitBallIdeal
 
+/-- Let `τ` be a map from an `O`-algebra to the closed unit ball of an ultrametric `O`-algebra which
+is compatible with the scalars up to errors of norm at most one, for example a Teichmüller lift.
+Then the scalars lie in the closed unit ball. -/
+theorem norm_algebraMap_le_one_of_norm_sub_le {O S R : Type*} [CommSemiring O] [Semiring S]
+    [Algebra O S] [SeminormedRing R] [IsUltrametricDist R] [Algebra O R] {τ : S → R}
+    (hτ : ∀ a, ‖τ a‖ ≤ 1) (halg : ∀ a, ‖τ (algebraMap O S a) - algebraMap O R a‖ ≤ 1) (a : O) :
+    ‖algebraMap O R a‖ ≤ 1 :=
+  IsUltrametricDist.norm_le_of_norm_sub_le (hτ (algebraMap O S a))
+    ((norm_sub_rev _ _).trans_le (halg a))
+
 /-- **Topological nilpotence for power-multiplicative norms.** If `‖x ^ n‖ = ‖x‖ ^ n` for all
 `n ≥ 1`, then `x` is topologically nilpotent exactly when `‖x‖ < 1`. The implication from right
 to left holds for every seminormed ring (`tendsto_pow_atTop_nhds_zero_of_norm_lt_one`). -/
 theorem isTopologicallyNilpotent_iff_norm_lt_one_of_isPowMul {R : Type*} [SeminormedRing R]
-    (hR : IsPowMul (‖·‖ : R → ℝ)) {x : R} : IsTopologicallyNilpotent x ↔ ‖x‖ < 1 := by
-  refine ⟨fun hx ↦ ?_, tendsto_pow_atTop_nhds_zero_of_norm_lt_one⟩
-  have hpow : Tendsto (fun n : ℕ ↦ ‖x‖ ^ n) atTop (𝓝 0) := by
-    refine (tendsto_norm_zero.comp hx).congr' ?_
-    filter_upwards [eventually_ge_atTop 1] with n hn using hR x hn
-  rwa [← abs_of_nonneg (norm_nonneg x), ← tendsto_pow_atTop_nhds_zero_iff]
+    (hR : IsPowMul (‖·‖ : R → ℝ)) {x : R} : IsTopologicallyNilpotent x ↔ ‖x‖ < 1 :=
+  IsPowMul.isTopologicallyNilpotent_iff_apply_lt_one (f := normRingSeminorm R)
+    -- by definition, `normRingSeminorm R` is the norm
+    hR NormedAddGroup.nhds_zero_basis_norm_lt
 
-/-- A zero-preserving monoid homomorphism continuous at zero maps elements of norm less than one
-to elements of norm less than one when the target seminorm is power-multiplicative. -/
+/-- Let `f` be a multiplicative map to a seminormed ring with power-multiplicative seminorm. If the
+values of `f` near zero have norm less than one, then so does its value at every topologically
+nilpotent element. -/
+theorem _root_.IsPowMul.norm_map_lt_one_of_isTopologicallyNilpotent {R S F : Type*}
+    [MonoidWithZero R] [TopologicalSpace R] [SeminormedRing S] [FunLike F R S]
+    [MulHomClass F R S] {f : F} (hS : IsPowMul (‖·‖ : S → ℝ)) (hf : ∀ᶠ x in 𝓝 0, ‖f x‖ < 1) {x : R}
+    (hx : IsTopologicallyNilpotent x) : ‖f x‖ < 1 :=
+  (hS.comp (MulHomClass.isPowMul f)).apply_lt_one_of_isTopologicallyNilpotent hf hx
+
+/-- A zero-preserving multiplicative map continuous at zero maps elements of norm less than one to
+elements of norm less than one when the target seminorm is power-multiplicative. -/
 theorem norm_map_lt_one_of_continuousAt_zero {R S F : Type*} [SeminormedRing R] [SeminormedRing S]
-    [FunLike F R S] [MonoidWithZeroHomClass F R S] {f : F} (hS : IsPowMul (‖·‖ : S → ℝ))
-    (hf : ContinuousAt f 0) {x : R} (hx : ‖x‖ < 1) : ‖f x‖ < 1 := by
-  apply (isTopologicallyNilpotent_iff_norm_lt_one_of_isPowMul hS).mp
-  simpa only [IsTopologicallyNilpotent, Function.comp_def, map_pow, map_zero] using
-    hf.tendsto.comp (tendsto_pow_atTop_nhds_zero_of_norm_lt_one hx)
+    [FunLike F R S] [MulHomClass F R S] [ZeroHomClass F R S] {f : F}
+    (hS : IsPowMul (‖·‖ : S → ℝ)) (hf : ContinuousAt f 0) {x : R} (hx : ‖x‖ < 1) : ‖f x‖ < 1 := by
+  refine hS.norm_map_lt_one_of_isTopologicallyNilpotent ?_
+    (tendsto_pow_atTop_nhds_zero_of_norm_lt_one hx)
+  exact hf.norm.eventually_lt_const (by simp)
 
-/-- **Linearity of the norm topology.** In an ultrametric seminormed module over a seminormed ring
-in which every element has norm at most one, the open balls about zero are submodules, so the norm
-topology is linear. For the ring acting on itself, the balls are left ideals. -/
+/-- **Linearity of the norm topology.** If a ring acts on an ultrametric seminormed group without
+increasing the norm, the open balls about zero are submodules, so the norm topology is linear. The
+ring need not carry a norm. -/
+theorem isLinearTopology_of_norm_smul_le {R M : Type*} [Ring R] [SeminormedAddCommGroup M]
+    [Module R M] [IsUltrametricDist M] (h : ∀ (x : R) (m : M), ‖x • m‖ ≤ ‖m‖) :
+    IsLinearTopology R M :=
+  IsNonarchimedean.isLinearTopology (f := (‖·‖ : M → ℝ)) IsUltrametricDist.norm_add_le_max
+    NormedAddGroup.nhds_zero_basis_norm_lt h
+
+/-- In an ultrametric seminormed module over a seminormed ring in which every element has norm at
+most one, the norm topology is linear. For the ring acting on itself, the open balls about zero are
+left ideals. -/
 theorem isLinearTopology_of_norm_le_one {R M : Type*} [SeminormedRing R]
     [SeminormedAddCommGroup M] [Module R M] [IsBoundedSMul R M] [IsUltrametricDist M]
-    (h : ∀ x : R, ‖x‖ ≤ 1) : IsLinearTopology R M := by
-  let I : {ε : ℝ // 0 < ε} → Submodule R M := fun ε ↦
-    { carrier := Metric.ball 0 ε
-      add_mem' := fun {x y} hx hy ↦ by
-        simp only [Metric.mem_ball, dist_zero_right] at hx hy ⊢
-        exact (IsUltrametricDist.norm_add_le_max _ _).trans_lt (max_lt hx hy)
-      zero_mem' := Metric.mem_ball_self ε.property
-      smul_mem' := fun c x hx ↦ by
-        simp only [Metric.mem_ball, dist_zero_right] at hx ⊢
-        exact (norm_smul_le c x).trans_lt
-          ((mul_le_of_le_one_left (norm_nonneg _) (h c)).trans_lt hx) }
-  exact IsLinearTopology.mk_of_hasBasis _ (s := I) (p := fun _ ↦ True)
-    (Metric.nhds_basis_ball.to_hasBasis (fun ε hε ↦ ⟨⟨ε, hε⟩, trivial, le_rfl⟩)
-      fun ε _ ↦ ⟨ε, ε.property, le_rfl⟩)
+    (h : ∀ x : R, ‖x‖ ≤ 1) : IsLinearTopology R M :=
+  isLinearTopology_of_norm_smul_le fun r ↦ norm_smul_le_of_norm_le_one (h r)
+
+/-- The norm topology of the closed unit ball is linear. -/
+instance _root_.Subring.isLinearTopology_unitClosedBall {R : Type*} [SeminormedRing R]
+    [IsUltrametricDist R] [NormOneClass R] :
+    IsLinearTopology (Subring.unitClosedBall R) (Subring.unitClosedBall R) :=
+  isLinearTopology_of_norm_le_one fun x ↦ by
+    rw [AddSubgroupClass.coe_norm]
+    exact Subring.mem_unitClosedBall.1 x.property
 
 section Neumann
 

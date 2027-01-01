@@ -11,6 +11,7 @@ import TauCeti.Analysis.ODE.Extension
 import TauCeti.Analysis.ODE.ExistUnique
 import TauCeti.Analysis.ODE.Gluing
 import TauCeti.Analysis.ODE.UniformTime
+import TauCeti.Topology.Algebra.Order.Group
 import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.ContinuousOn.NhdsWithin
 import TauCeti.Topology.Order.Interval.Basic
@@ -238,27 +239,17 @@ theorem neg_odeMaximalInterval :
 endpoint. -/
 theorem exists_Ioo_subset_odeMaximalInterval_of_isLUB
     (hb : IsLUB (odeMaximalInterval V U t₀ x₀) b) :
-    ∃ a < t₀, t₀ < b ∧ Ioo a b ⊆ odeMaximalInterval V U t₀ x₀ := by
-  have h₀ := self_mem_odeMaximalInterval_of_nonempty hb.nonempty
-  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp isOpen_odeMaximalInterval t₀ h₀
-  rw [Real.ball_eq_Ioo] at hball
-  have hhalf : t₀ + ε / 2 ∈ odeMaximalInterval V U t₀ x₀ := hball ⟨by linarith, by linarith⟩
-  refine ⟨t₀ - ε / 2, by linarith, lt_of_lt_of_le (by linarith) (hb.1 hhalf), fun t ht ↦ ?_⟩
-  rcases le_or_gt t₀ t with h | h
-  · obtain ⟨s, hs, hts, -⟩ := hb.exists_between ht.2
-    exact ordConnected_odeMaximalInterval.out h₀ hs ⟨h, hts.le⟩
-  · exact hball ⟨by linarith [ht.1], by linarith⟩
+    ∃ a < t₀, t₀ < b ∧ Ioo a b ⊆ odeMaximalInterval V U t₀ x₀ :=
+  isOpen_odeMaximalInterval.exists_Ioo_subset_of_isLUB ordConnected_odeMaximalInterval
+    (self_mem_odeMaximalInterval_of_nonempty hb.nonempty) hb
 
 /-- The maximal interval of existence contains an open interval around `t₀` with the same left
 endpoint. -/
 theorem exists_Ioo_subset_odeMaximalInterval_of_isGLB
     (ha : IsGLB (odeMaximalInterval V U t₀ x₀) a) :
-    ∃ b > t₀, a < t₀ ∧ Ioo a b ⊆ odeMaximalInterval V U t₀ x₀ := by
-  rw [← isLUB_neg', neg_odeMaximalInterval] at ha
-  obtain ⟨b, hb, ht₀, hsub⟩ := exists_Ioo_subset_odeMaximalInterval_of_isLUB ha
-  refine ⟨-b, by linarith, by linarith, fun t ht ↦ ?_⟩
-  rw [← Set.neg_mem_neg, neg_odeMaximalInterval]
-  exact hsub ⟨by linarith [ht.2], by linarith [ht.1]⟩
+    ∃ b > t₀, a < t₀ ∧ Ioo a b ⊆ odeMaximalInterval V U t₀ x₀ :=
+  isOpen_odeMaximalInterval.exists_Ioo_subset_of_isGLB ordConnected_odeMaximalInterval
+    (self_mem_odeMaximalInterval_of_nonempty ha.nonempty) ha
 
 /-- **The maximal solution** of `z' t = V (t, z t)` in `U` through `x₀` at time `t₀`: at a time of
 `TauCeti.odeMaximalInterval V U t₀ x₀` it is the value there of one solution defined at that time,
@@ -594,9 +585,7 @@ theorem not_mapClusterPt_nhdsGT_odeMaximalSolution
     (U := {p | (-p.1, p.2) ∈ U}) (fun _ hp ↦ ode_lipschitzOnWith_neg (hVL _ hp))
     (ode_isOpen_neg hU) (ode_continuousOn_neg hVc) ha (y := y)
     (by simpa using hy) ?_
-  refine MapClusterPt.of_comp (φ := Neg.neg) (p := 𝓝[>] a)
-    (by simpa using tendsto_neg_nhdsGT_neg (a := -a)) ?_
-  simpa [Function.comp_def, ← odeMaximalSolution_neg hVL] using hcl
+  simpa only [odeMaximalSolution_neg hVL] using hcl.comp_neg_nhdsGT
 
 /-- **The escape lemma at a finite left endpoint.** If the maximal interval of existence has
 greatest lower bound `a`, the graph `t ↦ (t, z t)` of the maximal solution eventually leaves every

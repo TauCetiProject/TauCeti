@@ -339,6 +339,24 @@ theorem coe_centralizerMulEquiv {u : ℍ[F,c₁,c₂,c₃]ˣ} {g : GL (Fin 2) F}
   exact (congrArg Units.val (coe_centralizerEquivStabilizer_symm_apply g _)).trans <|
     congrArg (fun c ↦ (h.centralizerAlgEquiv hg c : Matrix (Fin 2) (Fin 2) F)) (Subtype.ext hv)
 
+/-- The inverse isomorphism of the centralizers in the unit groups is the one of the centralizers in
+the algebras. -/
+theorem coe_centralizerMulEquiv_symm {u : ℍ[F,c₁,c₂,c₃]ˣ} {g : GL (Fin 2) F}
+    (h : IsMatching (u : ℍ[F,c₁,c₂,c₃]) (g : Matrix (Fin 2) (Fin 2) F))
+    (hg : Irreducible (g : Matrix (Fin 2) (Fin 2) F).charpoly) (w : Subgroup.centralizer {g})
+    (hw : ((w : GL (Fin 2) F) : Matrix (Fin 2) (Fin 2) F) ∈
+      Subalgebra.centralizer F {(g : Matrix (Fin 2) (Fin 2) F)}) :
+    (((h.centralizerMulEquiv hg).symm w : ℍ[F,c₁,c₂,c₃]ˣ) : ℍ[F,c₁,c₂,c₃]) =
+      (h.centralizerAlgEquiv hg).symm ⟨(w : GL (Fin 2) F), hw⟩ := by
+  obtain ⟨v, rfl⟩ := (h.centralizerMulEquiv hg).surjective w
+  have hv : ((v : ℍ[F,c₁,c₂,c₃]ˣ) : ℍ[F,c₁,c₂,c₃]) ∈
+      Subalgebra.centralizer F {(u : ℍ[F,c₁,c₂,c₃])} :=
+    Subalgebra.mem_centralizer_singleton_iff.2
+      (mem_centralizer_singleton_iff_commute_val.1 v.property)
+  have key : ⟨_, hw⟩ = h.centralizerAlgEquiv hg ⟨_, hv⟩ :=
+    Subtype.ext (h.coe_centralizerMulEquiv hg v hv)
+  rw [MulEquiv.symm_apply_apply, key, AlgEquiv.symm_apply_apply]
+
 /-- The isomorphism of the centralizers in the unit groups takes `u` to `g`. -/
 @[simp]
 theorem coe_centralizerMulEquiv_self {u : ℍ[F,c₁,c₂,c₃]ˣ} {g : GL (Fin 2) F}

@@ -89,7 +89,7 @@ namespace TauCeti
 
 section Summand
 
-variable (k : Type) [Field k] [CharZero k] (m n d : ℕ)
+variable (k : Type*) [Field k] [CharZero k] (m n d : ℕ)
 
 /-- **The Cauchy summand of a shape** `μ`: the image of `𝕊^μ(kᵐ) ⊗ 𝕊^μ(kⁿ)` in the degree-`d`
 forms on `m × n` matrices under the Cauchy decomposition. -/
@@ -371,7 +371,7 @@ theorem mem_span_cauchyHighestMinor_iff {k : Type*} [Field k] [Infinite k] {m n 
     SetLike.val_smul]
 
 variable {m n d : ℕ}
-variable {k : Type} [Field k] [CharZero k]
+variable {k : Type*} [Field k] [CharZero k]
 
 /-- **The highest minor vector of `μ` lies in the Cauchy summand of `μ`.** Together with
 `TauCeti.mem_span_cauchyHighestMinor_iff`, this says that `k Δ_μ` is the joint highest weight line

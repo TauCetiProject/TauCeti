@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Limits.Shapes.BinaryBiproducts
 public import Mathlib.CategoryTheory.Limits.Shapes.Biproducts
 
 /-!
@@ -15,12 +16,15 @@ with a biproduct has a biproduct. The index type is arbitrary, and no other bipr
 Mathlib's `CategoryTheory.Limits.hasBinaryBiproduct_of_iso` is the binary case, and
 `CategoryTheory.Limits.biproduct.mapIso` compares the two biproducts once both exist. For two
 biproducts given by bilimit bicones, `CategoryTheory.Limits.Bicone.IsBilimit.mapIso` does the same.
+In the binary case, the direct sum `biprod.map f g` of two isomorphisms is an isomorphism, as an
+instance.
 
 ## Main results
 
 * `TauCeti.hasBiproduct_of_iso`
 * `CategoryTheory.Limits.Bicone.IsBilimit.mapIso`, with its composites with the projections and
   inclusions
+* `CategoryTheory.Limits.isIso_biprod_map`
 -/
 
 public section
@@ -54,6 +58,18 @@ theorem hasBiproduct_of_iso {J : Type w} {f g : J → C} [HasBiproduct f] (e : �
         (Cocone.ext (Iso.refl _) (fun _ ↦ by simp [b, d]))⟩⟩
 
 end TauCeti
+
+namespace CategoryTheory.Limits
+
+/-- The direct sum `f ⊞ g` of two isomorphisms is an isomorphism. This is the converse of
+`CategoryTheory.isIso_left_of_isIso_biprod_map` and
+`CategoryTheory.isIso_right_of_isIso_biprod_map`. -/
+instance isIso_biprod_map {C : Type*} [Category* C] [HasZeroMorphisms C]
+    {X₁ X₂ Y₁ Y₂ : C} [HasBinaryBiproduct X₁ X₂] [HasBinaryBiproduct Y₁ Y₂] (f : X₁ ⟶ Y₁)
+    (g : X₂ ⟶ Y₂) [IsIso f] [IsIso g] : IsIso (biprod.map f g) :=
+  (biprod.mapIso (asIso f) (asIso g)).isIso_hom
+
+end CategoryTheory.Limits
 
 namespace CategoryTheory.Limits.Bicone.IsBilimit
 

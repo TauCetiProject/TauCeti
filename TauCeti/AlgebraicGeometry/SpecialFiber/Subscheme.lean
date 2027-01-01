@@ -12,6 +12,9 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 public import TauCeti.AlgebraicGeometry.SpecialFiber.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 
+import Mathlib.RingTheory.DiscreteValuationRing.Basic
+import Mathlib.RingTheory.TensorProduct.Quotient
+
 /-!
 # The special fibre as the zero scheme of the maximal ideal
 
@@ -84,10 +87,44 @@ public section
 noncomputable section
 
 open CategoryTheory Limits AlgebraicGeometry IsLocalRing
+open scoped TensorProduct
 
 namespace TauCeti
 
 universe u
+
+/-- The special fibre of an affine scheme over a local ring is reduced if and only if the
+quotient by the image of the maximal ideal is reduced. -/
+theorem _root_.CommRingCat.Hom.isReduced_specialFiber_iff
+    {R : Type u} [CommRing R] [IsLocalRing R] {A : CommRingCat.{u}}
+    (φ : CommRingCat.of R ⟶ A) :
+    IsReduced (specialFiber R (Spec.map φ)).left ↔
+      _root_.IsReduced (A ⧸ (maximalIdeal R).map φ.hom) := by
+  algebraize [φ.hom]
+  -- The abbreviation `specialFiber` unfolds to the pullback of `Spec A` and `Spec k`,
+  -- where `k = R ⧸ maximalIdeal R` and `φ = ofHom (algebraMap R A)`.
+  have h := ObjectProperty.prop_iff_of_iso (IsReduced ·)
+    (pullbackSpecIso R A (ResidueField R))
+  rw [affine_isReduced_iff] at h
+  -- The residue field is the quotient by the maximal ideal.
+  refine h.trans ?_
+  let e := (Algebra.TensorProduct.quotIdealMapEquivTensorQuot A (maximalIdeal R)).toRingEquiv
+  constructor
+  · intro h
+    have : _root_.IsReduced (A ⊗[R] (R ⧸ maximalIdeal R)) := h
+    exact isReduced_of_injective e e.injective
+  · intro h
+    have : _root_.IsReduced (A ⧸ (maximalIdeal R).map (algebraMap R A)) := h
+    exact isReduced_of_injective e.symm e.symm.injective
+
+/-- The special fibre of an affine scheme over a discrete valuation ring is reduced if and
+only if the quotient by the image of a uniformizer is reduced. -/
+theorem _root_.CommRingCat.Hom.isReduced_specialFiber_iff_quotient_span
+    {R : Type u} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] {A : CommRingCat.{u}}
+    (φ : CommRingCat.of R ⟶ A) {ϖ : R} (hϖ : Irreducible ϖ) :
+    IsReduced (specialFiber R (Spec.map φ)).left ↔
+      _root_.IsReduced (A ⧸ Ideal.span {φ ϖ}) := by
+  rw [φ.isReduced_specialFiber_iff, hϖ.maximalIdeal_eq, Ideal.map_span, Set.image_singleton]
 
 variable (R : Type u) [CommRing R] [IsLocalRing R] {X : Scheme.{u}} (toBase : X ⟶ Spec (.of R))
 

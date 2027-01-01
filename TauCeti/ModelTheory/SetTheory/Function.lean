@@ -23,13 +23,15 @@ The cardinality comparison is the usual one: an injection from `x` to `y` exists
 `ZFSet.card x ≤ ZFSet.card y` (`ZFSet.exists_isInjFunc_iff_card_le`), and a surjection bounds the
 cardinality of its target by that of its source (`ZFSet.IsSurjFunc.card_le`).
 
-The formulas are written with every quantifier bounded by `x`, by `y` or by the graph `f`, so that
-they are absolute for transitive sets: in a transitive set `M` with the inherited membership, the
-formula holds of three elements of `M` exactly when the third is the graph of a function (an
-injection, a surjection) from the first to the second. A transitive set computes cardinalities
-through these formulas: it regards `x` as no larger than `y` when it contains the graph of an
-injection from `x` to `y`, and such a graph is an injection in the universe of sets, while an
-injection in the universe of sets need not belong to `M`.
+The formulas are written with every quantifier bounded by membership (with outer bounds `x`, `y`,
+and `f`, and inner bounds introduced by the embedded ordered-pair formulas), so that
+they are `Δ₀` and hence absolute for transitive sets and transitive classes: in a transitive set
+`M` or transitive class `C` with the inherited membership, the formula holds of three elements
+exactly when the third is the graph of a function (an injection, a surjection) from the first to
+the second. A transitive set computes cardinalities through these formulas: it regards `x` as no
+larger than `y` when it contains the graph of an injection from `x` to `y`, and such a graph is an
+injection in the universe of sets, while an injection in the universe of sets need not belong to
+`M`.
 
 A transitive model `M` of ZF contains the domain of each function whose graph belongs to it, the
 graph of the inclusion of one of its elements into a larger one, and the graph of the composite of
@@ -40,7 +42,7 @@ wherever the relation relates an element to something.
 ## Main declarations
 
 * `ZFSet.isFunc_iff_forall_mem`: functions with bounded quantifiers.
-* `ZFSet.IsInjFunc`, `ZFSet.IsSurjFunc`: injective and surjective functions between sets.
+* `ZFSet.IsInjFunc`, `ZFSet.IsSurjFunc`: injective functions and surjective functions between sets.
 * `ZFSet.IsFunc.exists_fun`: a function between sets has an underlying function of types.
 * `ZFSet.IsFunc.exists_pair_toZFSet_mem`: the values of a function to a von Neumann ordinal are
   smaller ordinals.
@@ -51,9 +53,16 @@ wherever the relation relates an element to something.
 * `ZFSet.finite_coe_iff_exists_isInjFunc`: hence a set is finite exactly when it injects into a
   natural number.
 * `FirstOrder.Language.set.isFuncFormula`, `FirstOrder.Language.set.isInjFuncFormula`,
-  `FirstOrder.Language.set.isSurjFuncFormula`: the formulas.
+  `FirstOrder.Language.set.isSurjFuncFormula`: the `Δ₀` formulas.
+* `FirstOrder.Language.set.isDeltaZero_isFuncFormula`,
+  `FirstOrder.Language.set.isDeltaZero_isInjFuncFormula`,
+  `FirstOrder.Language.set.isDeltaZero_isSurjFuncFormula`: they are `Δ₀`.
+* `ZFSet.realize_isFuncFormula`, `ZFSet.realize_isInjFuncFormula`,
+  `ZFSet.realize_isSurjFuncFormula`: their satisfaction in the universe of sets.
 * `ZFSet.IsTransitive.realize_isFuncFormula`, `ZFSet.IsTransitive.realize_isInjFuncFormula`,
   `ZFSet.IsTransitive.realize_isSurjFuncFormula`: their absoluteness for transitive sets.
+* `ZFClass.IsTransitive.realize_isFuncFormula`, `ZFClass.IsTransitive.realize_isInjFuncFormula`,
+  `ZFClass.IsTransitive.realize_isSurjFuncFormula`: their absoluteness for transitive classes.
 * `ZFSet.IsTransitive.definable_isInjFunc`: hence injections are definable over a transitive set.
 * `ZFSet.IsTransitive.mem_of_isFunc_left`: a transitive model of ZF contains the domain of each of
   its functions.
@@ -95,11 +104,6 @@ theorem isFunc_iff_forall_mem : IsFunc x y f ↔ f ⊆ prod x y ∧ (∀ a ∈ x
 theorem IsFunc.exists_mem (hf : IsFunc x y f) {a : ZFSet.{u}} (ha : a ∈ x) :
     ∃ b ∈ y, pair a b ∈ f :=
   (isFunc_iff_forall_mem.1 hf).2.1 a ha
-
-/-- The graph of a function relates each element of its domain to at most one element. -/
-theorem IsFunc.eq_of_pair_mem (hf : IsFunc x y f) {a b b' : ZFSet.{u}} (hb : pair a b ∈ f)
-    (hb' : pair a b' ∈ f) : b = b' :=
-  (hf.2 a (pair_mem_prod.1 (hf.1 hb)).1).unique hb hb'
 
 /-- A function from `x` to `y`, coded by its graph, has an underlying function of types from the
 elements of `x` to the elements of `y`. -/
@@ -379,41 +383,53 @@ open Structure BoundedFormula
 
 namespace set
 
-/-- The formula saying that `f` (variable `2`) is the graph of a function from `x` (variable `0`)
-to `y` (variable `1`): every element of `f` is an ordered pair `⟨a, b⟩` with `a ∈ x` and `b ∈ y`,
-every `a ∈ x` is related by `f` to some `b ∈ y`, and to at most one. -/
+/-- The `Δ₀` formula saying that `f` (variable `2`) is the graph of a function from `x`
+(variable `0`) to `y` (variable `1`): every element of `f` is an ordered pair `⟨a, b⟩` with
+`a ∈ x` and `b ∈ y`, every `a ∈ x` is related by `f` to some `b ∈ y`, and to at most one. -/
 def isFuncFormula : Language.set.Formula (Fin 3) :=
-  ∀' (mem.boundedFormula₂ &0 (var (Sum.inl 2)) ⟹
-      ∃' (mem.boundedFormula₂ &1 (var (Sum.inl 0)) ⊓ ∃' (mem.boundedFormula₂ &2 (var (Sum.inl 1)) ⊓
-        BoundedFormula.relabel (k := 0) ![Sum.inr 1, Sum.inr 2, Sum.inr 0] pairFormula))) ⊓
-    ∀' (mem.boundedFormula₂ &0 (var (Sum.inl 0)) ⟹
-      ∃' (mem.boundedFormula₂ &1 (var (Sum.inl 1)) ⊓
-        BoundedFormula.relabel (k := 0) ![Sum.inr 0, Sum.inr 1, Sum.inl 2] pairMemFormula)) ⊓
-    ∀' (mem.boundedFormula₂ &0 (var (Sum.inl 0)) ⟹
-      ∀' (mem.boundedFormula₂ &1 (var (Sum.inl 1)) ⟹ ∀' (mem.boundedFormula₂ &2 (var (Sum.inl 1)) ⟹
-        BoundedFormula.relabel (k := 0) ![Sum.inr 0, Sum.inr 1, Sum.inl 2] pairMemFormula ⟹
+  (((BoundedFormula.relabel (k := 0) ![Sum.inr 1, Sum.inr 2, Sum.inr 0] pairFormula).exMem
+      (var (Sum.inl 1))).exMem (var (Sum.inl 0))).allMem (var (Sum.inl 2)) ⊓
+    ((BoundedFormula.relabel (k := 0) ![Sum.inr 0, Sum.inr 1, Sum.inl 2] pairMemFormula).exMem
+      (var (Sum.inl 1))).allMem (var (Sum.inl 0)) ⊓
+    (((BoundedFormula.relabel (k := 0) ![Sum.inr 0, Sum.inr 1, Sum.inl 2] pairMemFormula ⟹
         BoundedFormula.relabel (k := 0) ![Sum.inr 0, Sum.inr 2, Sum.inl 2] pairMemFormula ⟹
-        &1 =' &2)))
+        &1 =' &2).allMem (var (Sum.inl 1))).allMem (var (Sum.inl 1))).allMem (var (Sum.inl 0))
 
-/-- The formula saying that `f` (variable `2`) is the graph of an injective function from `x`
+/-- The `Δ₀` formula saying that `f` (variable `2`) is the graph of an injective function from `x`
 (variable `0`) to `y` (variable `1`): it is the graph of a function, and two elements of `x`
 related by `f` to the same element of `y` are equal. -/
 def isInjFuncFormula : Language.set.Formula (Fin 3) :=
   isFuncFormula ⊓
-    ∀' (mem.boundedFormula₂ &0 (var (Sum.inl 0)) ⟹
-      ∀' (mem.boundedFormula₂ &1 (var (Sum.inl 0)) ⟹ ∀' (mem.boundedFormula₂ &2 (var (Sum.inl 1)) ⟹
-        BoundedFormula.relabel (k := 0) ![Sum.inr 0, Sum.inr 2, Sum.inl 2] pairMemFormula ⟹
+    (((BoundedFormula.relabel (k := 0) ![Sum.inr 0, Sum.inr 2, Sum.inl 2] pairMemFormula ⟹
         BoundedFormula.relabel (k := 0) ![Sum.inr 1, Sum.inr 2, Sum.inl 2] pairMemFormula ⟹
-        &0 =' &1)))
+        &0 =' &1).allMem (var (Sum.inl 1))).allMem (var (Sum.inl 0))).allMem (var (Sum.inl 0))
 
-/-- The formula saying that `f` (variable `2`) is the graph of a surjective function from `x`
+/-- The `Δ₀` formula saying that `f` (variable `2`) is the graph of a surjective function from `x`
 (variable `0`) onto `y` (variable `1`): it is the graph of a function, and every element of `y` is
 related by `f` to some element of `x`. -/
 def isSurjFuncFormula : Language.set.Formula (Fin 3) :=
   isFuncFormula ⊓
-    ∀' (mem.boundedFormula₂ &0 (var (Sum.inl 1)) ⟹
-      ∃' (mem.boundedFormula₂ &1 (var (Sum.inl 0)) ⊓
-        BoundedFormula.relabel (k := 0) ![Sum.inr 1, Sum.inr 0, Sum.inl 2] pairMemFormula))
+    ((BoundedFormula.relabel (k := 0) ![Sum.inr 1, Sum.inr 0, Sum.inl 2] pairMemFormula).exMem
+      (var (Sum.inl 0))).allMem (var (Sum.inl 1))
+
+@[simp]
+theorem isDeltaZero_isFuncFormula : isFuncFormula.IsDeltaZero :=
+  ((((isDeltaZero_pairFormula.relabel _).exMem _).exMem _).allMem _).inf
+    (((isDeltaZero_pairMemFormula.relabel _).exMem _).allMem _) |>.inf
+    ((((isDeltaZero_pairMemFormula.relabel _).imp
+      ((isDeltaZero_pairMemFormula.relabel _).imp (isDeltaZero_equal _ _))).allMem _).allMem
+      _ |>.allMem _)
+
+@[simp]
+theorem isDeltaZero_isInjFuncFormula : isInjFuncFormula.IsDeltaZero :=
+  isDeltaZero_isFuncFormula.inf
+    ((((isDeltaZero_pairMemFormula.relabel _).imp
+      ((isDeltaZero_pairMemFormula.relabel _).imp (isDeltaZero_equal _ _))).allMem _).allMem
+      _ |>.allMem _)
+
+@[simp]
+theorem isDeltaZero_isSurjFuncFormula : isSurjFuncFormula.IsDeltaZero :=
+  isDeltaZero_isFuncFormula.inf (((isDeltaZero_pairMemFormula.relabel _).exMem _).allMem _)
 
 end set
 
@@ -427,39 +443,55 @@ open FirstOrder Language Structure BoundedFormula
 
 variable {M : ZFSet.{u}}
 
+/-- In the universe of sets, `f` satisfies `isFuncFormula` from `x` to `y` exactly when `f` is the
+graph of a function from `x` to `y`. -/
+@[simp]
+theorem realize_isFuncFormula (v : Fin 3 → ZFSet.{u}) :
+    set.isFuncFormula.Realize v ↔ IsFunc (v 0) (v 1) (v 2) := by
+  rw [set.isFuncFormula, Formula.Realize, isFunc_iff_forall_mem]
+  simp [Formula.boundedFormula_realize_relabel, subset_def, and_assoc, relMap_mem, Fin.snoc]
+
+/-- In the universe of sets, `f` satisfies `isInjFuncFormula` from `x` to `y` exactly when `f` is
+the graph of an injective function from `x` to `y`. -/
+@[simp]
+theorem realize_isInjFuncFormula (v : Fin 3 → ZFSet.{u}) :
+    set.isInjFuncFormula.Realize v ↔ IsInjFunc (v 0) (v 1) (v 2) := by
+  rw [set.isInjFuncFormula, Formula.realize_inf, realize_isFuncFormula, isInjFunc_iff_forall_mem,
+    Formula.Realize]
+  simp [Formula.boundedFormula_realize_relabel, relMap_mem, Fin.snoc]
+
+/-- In the universe of sets, `f` satisfies `isSurjFuncFormula` from `x` to `y` exactly when `f`
+is the graph of a surjective function from `x` onto `y`. -/
+@[simp]
+theorem realize_isSurjFuncFormula (v : Fin 3 → ZFSet.{u}) :
+    set.isSurjFuncFormula.Realize v ↔ IsSurjFunc (v 0) (v 1) (v 2) := by
+  rw [set.isSurjFuncFormula, Formula.realize_inf, realize_isFuncFormula, isSurjFunc_iff_forall_mem,
+    Formula.Realize]
+  simp [Formula.boundedFormula_realize_relabel, relMap_mem, Fin.snoc]
+
 /-- **Absoluteness of functions**: in a transitive set, `f` is the graph of a function from `x` to
 `y` in the sense of the set exactly when it is. -/
 theorem IsTransitive.realize_isFuncFormula (hM : M.IsTransitive) (v : Fin 3 → M) :
     set.isFuncFormula.Realize v ↔
       IsFunc (v 0 : ZFSet.{u}) (v 1 : ZFSet.{u}) (v 2 : ZFSet.{u}) := by
-  rw [set.isFuncFormula, Formula.Realize, isFunc_iff_forall_mem]
-  simp [Formula.boundedFormula_realize_relabel, hM.realize_pairFormula, hM.realize_pairMemFormula,
-    Matrix.empty_eq (default : Fin 0 → M), hM.forall_mem_imp_iff_forall_mem (v 0).prop,
-    hM.forall_mem_imp_iff_forall_mem (v 1).prop, hM.forall_mem_imp_iff_forall_mem (v 2).prop,
-    hM.exists_mem_mem_and_iff_exists_mem (v 0).prop,
-    hM.exists_mem_mem_and_iff_exists_mem (v 1).prop, subset_def, and_assoc]
+  rw [← set.isDeltaZero_isFuncFormula.formula_realize_val_comp hM,
+    ZFSet.realize_isFuncFormula, Function.comp_apply, Function.comp_apply, Function.comp_apply]
 
 /-- **Absoluteness of injections**: in a transitive set, `f` is the graph of an injective function
 from `x` to `y` in the sense of the set exactly when it is. -/
 theorem IsTransitive.realize_isInjFuncFormula (hM : M.IsTransitive) (v : Fin 3 → M) :
     set.isInjFuncFormula.Realize v ↔
       IsInjFunc (v 0 : ZFSet.{u}) (v 1 : ZFSet.{u}) (v 2 : ZFSet.{u}) := by
-  rw [set.isInjFuncFormula, Formula.realize_inf, hM.realize_isFuncFormula,
-    isInjFunc_iff_forall_mem, Formula.Realize]
-  simp [Formula.boundedFormula_realize_relabel, hM.realize_pairMemFormula,
-    Matrix.empty_eq (default : Fin 0 → M), hM.forall_mem_imp_iff_forall_mem (v 0).prop,
-    hM.forall_mem_imp_iff_forall_mem (v 1).prop]
+  rw [← set.isDeltaZero_isInjFuncFormula.formula_realize_val_comp hM,
+    ZFSet.realize_isInjFuncFormula, Function.comp_apply, Function.comp_apply, Function.comp_apply]
 
 /-- **Absoluteness of surjections**: in a transitive set, `f` is the graph of a surjective function
 from `x` onto `y` in the sense of the set exactly when it is. -/
 theorem IsTransitive.realize_isSurjFuncFormula (hM : M.IsTransitive) (v : Fin 3 → M) :
     set.isSurjFuncFormula.Realize v ↔
       IsSurjFunc (v 0 : ZFSet.{u}) (v 1 : ZFSet.{u}) (v 2 : ZFSet.{u}) := by
-  rw [set.isSurjFuncFormula, Formula.realize_inf, hM.realize_isFuncFormula,
-    isSurjFunc_iff_forall_mem, Formula.Realize]
-  simp [Formula.boundedFormula_realize_relabel, hM.realize_pairMemFormula,
-    Matrix.empty_eq (default : Fin 0 → M), hM.forall_mem_imp_iff_forall_mem (v 1).prop,
-    hM.exists_mem_mem_and_iff_exists_mem (v 0).prop]
+  rw [← set.isDeltaZero_isSurjFuncFormula.formula_realize_val_comp hM,
+    ZFSet.realize_isSurjFuncFormula, Function.comp_apply, Function.comp_apply, Function.comp_apply]
 
 /-- The relation that a graph is a function between two sets is definable over a transitive
 set, with the domain, codomain and graph at arbitrary coordinates. -/
@@ -483,3 +515,35 @@ theorem IsTransitive.definable_isInjFunc (hM : M.IsTransitive) {α : Type*} (A :
   simp [Formula.realize_relabel, hM.realize_isInjFuncFormula]
 
 end ZFSet
+
+namespace ZFClass
+
+open FirstOrder Language
+
+variable {C : ZFClass.{u}}
+
+/-- **Absoluteness of functions**: in a transitive class, `f` is the graph of a function from `x`
+to `y` in the sense of the class exactly when it is. -/
+theorem IsTransitive.realize_isFuncFormula (hC : C.IsTransitive) (v : Fin 3 → C) :
+    set.isFuncFormula.Realize v ↔
+      ZFSet.IsFunc (v 0 : ZFSet.{u}) (v 1) (v 2) := by
+  rw [← hC.formula_realize_val_comp set.isDeltaZero_isFuncFormula,
+    ZFSet.realize_isFuncFormula, Function.comp_apply, Function.comp_apply, Function.comp_apply]
+
+/-- **Absoluteness of injections**: in a transitive class, `f` is the graph of an injective
+function from `x` to `y` in the sense of the class exactly when it is. -/
+theorem IsTransitive.realize_isInjFuncFormula (hC : C.IsTransitive) (v : Fin 3 → C) :
+    set.isInjFuncFormula.Realize v ↔
+      ZFSet.IsInjFunc (v 0 : ZFSet.{u}) (v 1) (v 2) := by
+  rw [← hC.formula_realize_val_comp set.isDeltaZero_isInjFuncFormula,
+    ZFSet.realize_isInjFuncFormula, Function.comp_apply, Function.comp_apply, Function.comp_apply]
+
+/-- **Absoluteness of surjections**: in a transitive class, `f` is the graph of a surjective
+function from `x` onto `y` in the sense of the class exactly when it is. -/
+theorem IsTransitive.realize_isSurjFuncFormula (hC : C.IsTransitive) (v : Fin 3 → C) :
+    set.isSurjFuncFormula.Realize v ↔
+      ZFSet.IsSurjFunc (v 0 : ZFSet.{u}) (v 1) (v 2) := by
+  rw [← hC.formula_realize_val_comp set.isDeltaZero_isSurjFuncFormula,
+    ZFSet.realize_isSurjFuncFormula, Function.comp_apply, Function.comp_apply, Function.comp_apply]
+
+end ZFClass

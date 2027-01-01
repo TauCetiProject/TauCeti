@@ -102,6 +102,8 @@ nonzero `s`, so the index `Submodule.cardQuot` is multiplicative along this chai
 * `Ideal.natCast_absNorm_ne_zero`, `IsDedekindDomain.HeightOneSpectrum.natCast_absNorm_ne_zero`:
   in a Dedekind domain with finite quotients, the absolute norm of a nonzero ideal, in particular
   of a height-one prime, stays nonzero when cast into characteristic zero.
+* `Ideal.notMem_of_absNorm_span_singleton_lt`: a nonzero element does not lie in an ideal of norm
+  greater than that of the ideal it generates.
 * `Ideal.natCast_notMem_of_coprime_absNorm`: a natural number prime to the absolute norm of a
   proper ideal does not lie in it.
 * `IsDedekindDomain.HeightOneSpectrum.coprime_absNorm_sub_one_of_natCast_mem`: a rational prime in
@@ -444,6 +446,13 @@ nonzero when cast into any `AddMonoidWithOne` of characteristic zero, such as `�
 theorem natCast_absNorm_ne_zero [Ring.HasFiniteQuotients R] {α : Type*} [AddMonoidWithOne α]
     [CharZero α] {I : Ideal R} (hI : I ≠ ⊥) : (absNorm I : α) ≠ 0 :=
   Nat.cast_ne_zero.mpr (absNorm_eq_zero_iff.not.mpr hI)
+
+/-- In a Dedekind domain with finite quotients, a nonzero element does not lie in an ideal of
+absolute norm greater than that of the ideal it generates. -/
+theorem notMem_of_absNorm_span_singleton_lt [Ring.HasFiniteQuotients R] {d : R} (hd : d ≠ 0)
+    {I : Ideal R} (h : absNorm (span {d}) < absNorm I) : d ∉ I := fun hdI ↦
+  h.not_ge <| Nat.le_of_dvd (absNorm_pos_iff_mem_nonZeroDivisors.2 (by simpa))
+    (absNorm_dvd_absNorm_of_le ((span_singleton_le_iff_mem _).2 hdI))
 
 /-- A natural number prime to the absolute norm of a proper ideal `I` does not lie in `I`, since
 `I` contains its norm (`Ideal.absNorm_mem`). -/

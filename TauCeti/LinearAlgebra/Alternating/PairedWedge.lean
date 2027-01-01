@@ -32,9 +32,9 @@ It holds over every commutative semiring, with no torsion hypothesis. The proof 
 alternatizations, where the paired wedge is the alternatization of the paired product
 (`AlternatingMap.pairedWedge_alternatization`, from Mathlib's
 `MultilinearMap.domCoprod_alternatization`) and the interior product of an alternatization is the
-alternatization of the signed insertions (`MultilinearMap.curryLeft_alternatization`). On a free
-module with a finite basis every alternating map is an alternatization
-(`Module.Basis.exists_alternatization_eq`); the general case follows by pulling back along the
+alternatization of the signed insertions (`MultilinearMap.curryLeft_alternatization`). On a
+projective (in particular, free) module every alternating map is an alternatization
+(`MultilinearMap.alternatization_surjective`); the general case follows by pulling back along the
 linear map from the free module on the arguments (`AlternatingMap.pairedWedge_compLinearMap`).
 
 Paired wedges with a `0`-form multiply by its value
@@ -272,8 +272,8 @@ theorem curryLeft_pairedWedge (μ : F₁ →ₗ[R] F₂ →ₗ[R] F₃) {k l : �
   let e := Pi.basisFun R (Fin (k + 1 + l + 1))
   have he (i) : h (e i) = u i := by
     simp [h, e, Fintype.linearCombination_apply_single]
-  obtain ⟨f, hf⟩ := e.exists_alternatization_eq (φ.compLinearMap h)
-  obtain ⟨g, hg⟩ := e.exists_alternatization_eq (ψ.compLinearMap h)
+  obtain ⟨f, hf⟩ := alternatization_surjective (φ.compLinearMap h)
+  obtain ⟨g, hg⟩ := alternatization_surjective (ψ.compLinearMap h)
   have key := congr(($(curryLeft_pairedWedge_alternatization μ f g (e 0))) (Fin.tail e))
   rw [hf, hg, ← pairedWedge_compLinearMap, curryLeft_compLinearMap, curryLeft_compLinearMap,
     curryLeft_compLinearMap, ← pairedWedge_compLinearMap, ← pairedWedge_compLinearMap] at key

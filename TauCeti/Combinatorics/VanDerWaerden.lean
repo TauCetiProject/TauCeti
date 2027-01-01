@@ -33,6 +33,8 @@ are exactly the lengths at least `vdWNumber k κ`.
 * `Combinatorics.isVdWBound_of_isHJBound`: `IsHJBound (k + 1) κ n → IsVdWBound (k + 1) κ (k n + 1)`.
 * `Combinatorics.isVdWBound_iff_vdWNumber_le`: for finitely many colours, `IsVdWBound k κ n` holds
   exactly when `vdWNumber k κ ≤ n`.
+* `Combinatorics.not_isVdWBound_of_infinite`: for infinitely many colours there is no bound for
+  progressions of length at least `2`.
 * `Combinatorics.vdWNumber_succ_le`: `vdWNumber (k + 1) κ ≤ k · hjNumber (k + 1) κ + 1`.
 * `Combinatorics.vdWNumber_mono_left`, `Combinatorics.vdWNumber_le_of_injective`: monotonicity in
   the length of the progression, for finitely many colours, and under injections into a finite type
@@ -197,6 +199,13 @@ theorem vdWNumber_one [Nonempty κ] : vdWNumber 1 κ = 1 := by
   have := mem_Icc.1 (hmem 0 one_pos)
   omega
 
+/-- For infinitely many colours there is no van der Waerden bound for progressions of length
+`k ≥ 2`: an injective colouring has no monochromatic two-term progression. -/
+theorem not_isVdWBound_of_infinite [Infinite κ] (hk : 2 ≤ k) : ¬IsVdWBound k κ n := fun h ↦ by
+  obtain ⟨a, d, hd, -, hχ⟩ := isVdWBound_iff.1 h (Infinite.natEmbedding κ)
+  have := (Infinite.natEmbedding κ).injective (hχ 0 (by omega) 1 (by omega))
+  omega
+
 /-- The van der Waerden number for progressions of length `k + 1` is at most
 `k · hjNumber (k + 1) κ + 1`. -/
 theorem vdWNumber_succ_le : vdWNumber (k + 1) κ ≤ k * hjNumber (k + 1) κ + 1 := by
@@ -204,13 +213,9 @@ theorem vdWNumber_succ_le : vdWNumber (k + 1) κ ≤ k * hjNumber (k + 1) κ + 1
   · exact (isVdWBound_of_isHJBound (isHJBound_hjNumber (k + 1) κ)).vdWNumber_le
   rcases Nat.eq_zero_or_pos k with rfl | hk
   · simp
-  · -- For infinitely many colours and `k ≥ 1`, an injective colouring has no monochromatic
-    -- two-term progression, so there is no bound and the number is `sInf ∅ = 0`.
-    have hnone : {m | IsVdWBound (k + 1) κ m} = ∅ := by
-      refine Set.eq_empty_of_forall_notMem fun m hm ↦ ?_
-      obtain ⟨a, d, hd, -, hχ⟩ := isVdWBound_iff.1 hm (Infinite.natEmbedding κ)
-      have := (Infinite.natEmbedding κ).injective (hχ 0 (by omega) 1 (by omega))
-      omega
+  · -- For infinitely many colours and `k ≥ 1` there is no bound, so the number is `sInf ∅ = 0`.
+    have hnone : {m | IsVdWBound (k + 1) κ m} = ∅ :=
+      Set.eq_empty_of_forall_notMem fun _ ↦ not_isVdWBound_of_infinite (by omega)
     rw [vdWNumber_eq_sInf, hnone, Nat.sInf_empty]
     exact Nat.zero_le _
 

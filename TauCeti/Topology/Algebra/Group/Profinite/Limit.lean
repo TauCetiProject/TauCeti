@@ -12,6 +12,7 @@ import Mathlib.Topology.Algebra.ProperAction.Basic
 import Mathlib.Topology.Separation.Connected
 import TauCeti.Topology.Algebra.Group.DirectedIntersection
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Limit
+import TauCeti.Topology.Algebra.Group.Quotient.Limit
 
 /-!
 # Profinite groups: the finite-quotient limit description
@@ -26,8 +27,9 @@ The unbundled workhorse of profinite group theory, phrased for the type-class st
   element of `G` (`existsUnique_forall_mk_eq`; Ribes and Zalesskii, *Profinite Groups*,
   Proposition 1.1.4). This is the unbundled counterpart of `ProfiniteGrp.toLimit_surjective`
   and `ProfiniteGrp.toLimit_injective`, which describe the same identification for the
-  `ProfiniteGrp` category. The compactness input is `exists_forall_quotientGroupMk_eq`, for a
-  family of open subgroups of a group which need not be compact.
+  `ProfiniteGrp` category. The compactness input is `TauCeti.exists_forall_quotientGroupMk_eq` from
+  `TauCeti.Topology.Algebra.Group.Quotient.Limit`, for a family of closed subgroups with a compact
+  member.
 * Three companion forms of the same identification: a point of `G` is determined by its images
   in the finite quotients (`eq_of_forall_mk_eq`), a map into `G` is continuous as soon as all of
   its finite-quotient shadows are (`continuous_iff_forall_continuous_mk`), and a map into `G` has
@@ -83,10 +85,11 @@ theorem existsUnique_forall_mk_eq (x : ∀ U : OpenNormalSubgroup G, G ⧸ (U : 
       QuotientGroup.mk' (U : Subgroup G) g = x U → QuotientGroup.mk' (V : Subgroup G) g = x V) :
     ∃! g : G, ∀ U : OpenNormalSubgroup G, QuotientGroup.mk' (U : Subgroup G) g = x U := by
   simp only [QuotientGroup.mk'_apply] at hcompat ⊢
-  have hopen (U : OpenNormalSubgroup G) : IsOpen ((U : Subgroup G) : Set G) := U.isOpen'
+  have hclosed (U : OpenNormalSubgroup G) : IsClosed ((U : Subgroup G) : Set G) :=
+    U.toOpenSubgroup.isClosed
   obtain ⟨g, hg⟩ := exists_forall_quotientGroupMk_eq
-    (H := fun U : OpenNormalSubgroup G ↦ (U : Subgroup G)) hopen
-    ((Subgroup.isClosed_of_isOpen _ (hopen (Classical.arbitrary _))).isCompact) x hcompat
+    (H := fun U : OpenNormalSubgroup G ↦ (U : Subgroup G)) hclosed
+    (hclosed (Classical.arbitrary _)).isCompact x hcompat
   exact ⟨g, hg, fun g' hg' ↦ eq_of_forall_mk_eq fun U ↦ (hg' U).trans (hg U).symm⟩
 
 /-- A map into a profinite group is continuous exactly when all of its composites with the
@@ -323,11 +326,9 @@ theorem hasAntitoneBasis_nhds_one_of_iInf_eq_bot [CompactSpace G] (hanti : Antit
     (𝓝 (1 : G)).HasAntitoneBasis fun k ↦ (N k : Set G) := by
   have hanti' : Antitone fun k ↦ (N k : Set G) := fun _ _ h ↦ SetLike.coe_subset_coe.mpr (hanti h)
   refine ⟨hasBasis_iff.mpr fun t ↦ ⟨fun ht ↦ ?_, ?_⟩, hanti'⟩
-  · -- The `N k` are closed and decreasing with intersection `{1}`, so by compactness one of them
-    -- lies inside any neighbourhood of `1`.
-    obtain ⟨k, hk⟩ := exists_subset_nhds_of_compactSpace hanti'.directed_ge
-      (fun k ↦ (N k).isClosed_of_isOpen (hopen k))
-      (by rwa [← Subgroup.coe_iInf, hN, Subgroup.coe_bot, nhdsSet_singleton])
+  · have hclosed (k : ℕ) := (N k).isClosed_of_isOpen (hopen k)
+    obtain ⟨k, hk⟩ := Subgroup.exists_subset_of_mem_nhds_one_of_directed
+      hanti.directed_ge hclosed (hclosed 0).isCompact hN ht
     exact ⟨k, trivial, hk⟩
   · rintro ⟨k, -, hk⟩
     exact mem_of_superset ((hopen k).mem_nhds (N k).one_mem) hk

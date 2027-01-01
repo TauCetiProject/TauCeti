@@ -20,6 +20,9 @@ socle dominates its socle label. Thus an arbitrary simple subquotient and the so
 have a common upper bound occurring in the module. For incomparable labels both
 inequalities are strict.
 
+The same maximal-label argument detects nonzero modules supported on a set of
+labels: some standard indexed by that set maps nontrivially to the module.
+
 ## References
 
 * T. Conde,
@@ -71,6 +74,27 @@ theorem IsAdapted.supportedOn_of_maximal (h : IsAdapted D) (f : D.P i ⟶ M)
   have hk' : ∃ u : D.P k ⟶ image f, u ≠ 0 :=
     ⟨g', fun e ↦ hb' (hg'.symm.trans (by rw [e, zero_comp]))⟩
   exact hk.elim (himax k hk') (hl.not_gt hk')
+
+/-- A nonzero module supported on a set receives a nonzero map from a standard
+at a label in that set. -/
+theorem IsAdapted.exists_standardQuotient_hom_ne_zero (h : IsAdapted D)
+    {s : Set I} {X : ModuleCat.{v} R}
+    (hX : D.supportedOn s X) (hne : ¬ IsZero X) :
+    ∃ i ∈ s, ∃ f : standardQuotient D.P i ⟶ X, f ≠ 0 := by
+  have : Finite I := D.finite
+  let t := {i | ∃ f : D.P i ⟶ X, f ≠ 0}
+  have ht : t.Nonempty := by
+    by_contra ht
+    apply hne
+    rw [← D.supportedOn_empty]
+    exact (D.supportedOn_iff _ _).mpr fun i _ f ↦ by
+      by_contra hf
+      exact ht ⟨i, f, hf⟩
+  obtain ⟨i, hi⟩ := t.toFinite.exists_maximal ht
+  obtain ⟨g, hg⟩ := hi.prop
+  obtain ⟨f, hf, -⟩ := (existsUnique_standardQuotientπ_comp_eq_iff_supportedOn_range D i g).mpr
+    (h.supportedOn_of_maximal g fun _ ↦ hi.not_gt)
+  exact ⟨i, D.mem_of_supportedOn_of_ne_zero hX g hg, f, fun e ↦ hg (by rw [← hf, e, comp_zero])⟩
 
 /-- Adaptedness is equivalent to the lower support test on images of covering projectives
 at maximal labels. -/

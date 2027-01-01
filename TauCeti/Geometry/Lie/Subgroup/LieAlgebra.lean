@@ -95,6 +95,8 @@ closed-subgroup theorem, promoting `K` to an embedded Lie subgroup with `Lie(K) 
 * `TauCeti.Lie.hasDerivAt_Ad_lieExp_smul_apply_zero`: the adjoint orbit `s ↦ Ad (lieExp (s • X)) Y`
   has derivative `⁅X, Y⁆` at the origin. This is the derivation-level infinitesimal adjoint, the
   analytic input to bracket closure.
+* `TauCeti.Lie.lie_mem_of_forall_Ad_lieExp_smul_sub_mem`: a subspace containing the differences
+  `Ad (lieExp (s • X)) Y - Y` contains `⁅X, Y⁆`.
 * `TauCeti.Lie.lie_mem_of_forall_Ad_lieExp_smul_mem`: a subspace containing the adjoint
   orbit `s ↦ Ad (lieExp (s • X)) Y` contains `⁅X, Y⁆`.
 * `TauCeti.Lie.lie_mem_of_forall_Ad_mem`: a subspace of `𝔤` invariant under every `Ad g` is
@@ -262,19 +264,29 @@ theorem hasDerivAt_Ad_lieExp_smul_apply_zero (X Y : LeftInvariantDerivation I G)
       0 key
   simpa [Function.comp_def] using hcomp
 
-/-- **A subspace containing the adjoint orbit of `Y` contains `⁅X, Y⁆`.** The curve
-`s ↦ Ad (lieExp (s • X)) Y` starts at `Y` and has derivative `⁅X, Y⁆` at `0`, so its difference
-quotients lie in `S`, and the bracket is their limit; `S` is closed, being finite-dimensional. -/
-theorem lie_mem_of_forall_Ad_lieExp_smul_mem {S : Submodule ℝ (LeftInvariantDerivation I G)}
+/-- **A subspace containing the differences `Ad (lieExp (s • X)) Y - Y` contains `⁅X, Y⁆`.** The
+curve `s ↦ Ad (lieExp (s • X)) Y` starts at `Y` and has derivative `⁅X, Y⁆` at `0`, so its
+difference quotients lie in `S`, and the bracket is their limit; `S` is closed, being
+finite-dimensional. -/
+theorem lie_mem_of_forall_Ad_lieExp_smul_sub_mem {S : Submodule ℝ (LeftInvariantDerivation I G)}
     {X Y : LeftInvariantDerivation I G}
-    (h : ∀ s : ℝ, Ad (I := I) (lieExp (I := I) (s • X)) Y ∈ S) : ⁅X, Y⁆ ∈ S := by
+    (h : ∀ s : ℝ, Ad (I := I) (lieExp (I := I) (s • X)) Y - Y ∈ S) : ⁅X, Y⁆ ∈ S := by
   have _ : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
     finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
   refine S.isClosed_of_finiteDimensional.mem_of_tendsto
     (hasDerivAt_iff_tendsto_slope.mp (hasDerivAt_Ad_lieExp_smul_apply_zero X Y))
     (Eventually.of_forall fun s => ?_)
-  rw [slope_def_module]
+  rw [slope_def_module, ← sub_sub_sub_cancel_right _ _ Y]
   exact S.smul_mem _ (S.sub_mem (h s) (h 0))
+
+/-- **A subspace containing the adjoint orbit of `Y` contains `⁅X, Y⁆`.** The orbit
+`s ↦ Ad (lieExp (s • X)) Y` starts at `Y`, so the subspace also contains the differences
+`Ad (lieExp (s • X)) Y - Y`. -/
+theorem lie_mem_of_forall_Ad_lieExp_smul_mem {S : Submodule ℝ (LeftInvariantDerivation I G)}
+    {X Y : LeftInvariantDerivation I G}
+    (h : ∀ s : ℝ, Ad (I := I) (lieExp (I := I) (s • X)) Y ∈ S) : ⁅X, Y⁆ ∈ S := by
+  have hY : Y ∈ S := by simpa using h 0
+  exact lie_mem_of_forall_Ad_lieExp_smul_sub_mem fun s ↦ S.sub_mem (h s) hY
 
 omit [T2Space G] in
 /-- **An `Ad`-invariant subspace is `ad`-invariant.** If every `Ad g` preserves a subspace `S` of

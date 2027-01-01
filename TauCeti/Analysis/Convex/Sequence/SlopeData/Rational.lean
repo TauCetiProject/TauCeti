@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Convex.Sequence.SlopeData.Basic
 public import TauCeti.Analysis.Convex.Sequence.Rationality
 public import TauCeti.Data.Rat.Cast.Order
-import Mathlib.Data.Set.Finite.Lattice
 
 /-!
 # Rational presentations of finite convex envelopes
@@ -104,18 +103,8 @@ theorem existsUnique_rat_heights_lowerConvexEnvelope {a : ℕ → WithTop ℝ}
     (hrat : ∀ n, a n ≠ ⊤ → ∃ q : ℚ, a n = ((q : ℝ) : WithTop ℝ)) :
     ∃! d : FiniteSlopeData ℚ,
       (fun n => WithTop.map ((↑) : ℚ → ℝ) (d.heights n)) = lowerConvexEnvelope a := by
-  obtain ⟨N, hN⟩ := hfin.bddAbove
-  have htail : ∀ n, N < n → a n = ⊤ := by
-    intro n hn
-    by_contra h
-    exact (not_le_of_gt hn) (hN h)
-  have ha := isAdmissible_of_forall_gt htail
-  have hh := isLowerConvexEnvelope_lowerConvexEnvelope ha
-  have hfinite : {n | lowerConvexEnvelope a n ≠ ⊤}.Finite := by
-    apply (Set.finite_Iic N).subset
-    intro n hn
-    obtain ⟨i, -, j, hnj, -, hj⟩ := (lowerConvexEnvelope_ne_top_iff ha).mp hn
-    exact hnj.trans (hN hj)
+  have hh := isLowerConvexEnvelope_lowerConvexEnvelope hfin.isAdmissible_of_finite_setOf_ne_top
+  have hfinite := hfin.finite_setOf_lowerConvexEnvelope_ne_top
   apply FiniteSlopeData.existsUnique_rat_heights_eq_iff.mpr
   refine ⟨hh.isConvexSeq, ?_, hfinite, fun n hn => hh.exists_rat_height_of_finiteDomain
     hrat hfinite hn⟩

@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Lie.UniversalEnveloping
 public import TauCeti.Algebra.Lie.KacMoody.Basic
 public import TauCeti.Algebra.Module.Rat
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Realization
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.ClassicalRelations
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Classical.Relations
 public import TauCeti.RingTheory.DividedPowers.Associative
 
 import TauCeti.LinearAlgebra.Basis.Basic
@@ -161,7 +161,7 @@ theorem classicalEnvelopingHom_dividedPower_positiveGenerator (i : ι) (n : ℕ)
         (UniversalEnvelopingAlgebra.ι ℚ (KacMoody.positiveGenerator (D.realization b) i))) =
       dividedE D ℚ i n := by
   rw [map_dividedPower, classicalEnvelopingHom_positiveGenerator, dividedPower_def,
-    ← factorial_smul_dividedE (R := ℚ) (by simp),
+    ← factorial_smul_dividedE (R := ℚ) i (by simp),
     TauCeti.inv_natCast_smul_nsmul n.factorial_ne_zero]
 
 /-- The classical divided powers of a simple lowering generator map to the specialized ones. -/
@@ -172,7 +172,7 @@ theorem classicalEnvelopingHom_dividedPower_negativeGenerator (i : ι) (n : ℕ)
         (UniversalEnvelopingAlgebra.ι ℚ (KacMoody.negativeGenerator (D.realization b) i))) =
       dividedF D ℚ i n := by
   rw [map_dividedPower, classicalEnvelopingHom_negativeGenerator, dividedPower_def,
-    ← factorial_smul_dividedF (R := ℚ) (by simp),
+    ← factorial_smul_dividedF (R := ℚ) i (by simp),
     TauCeti.inv_natCast_smul_nsmul n.factorial_ne_zero]
 
 /-- The classical map sends the binomial in the Cartan element attached to `y`, with integer

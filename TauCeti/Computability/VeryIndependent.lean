@@ -34,6 +34,8 @@ The `j`-th member occupies the column `j.pairColumn = {⟨x, j⟩ | x : ℕ}` of
 ## Main results
 
 * `TauCeti.oracle_turingReducible_joinExcept`: each other member is computable from the join.
+* `Set.Finite.joinOn_turingReducible`: a join over a finite set of indices reduces to any
+  oracle that computes each indexed member.
 * `TauCeti.IsVeryIndependent.not_turingReducible`: distinct members of a very independent sequence
   are Turing incomparable.
 * `TauCeti.IsVeryIndependent.joinOn_turingReducible_joinOn_iff`: for computable sets of indices, the
@@ -108,6 +110,31 @@ theorem joinOn_turingReducible_joinOn (hS : ComputablePred (· ∈ S)) (hST : S 
   rw [← Set.inter_eq_right.2 hST, ← joinOn_inter_preimage]
   exact .inter_oracle (.refl _) <| (S.oracle_preimage_turingReducible
     (Primrec.snd.comp Primrec.unpair).to_comp).trans (hS.oracle_turingReducible _)
+
+/-- For a finite set `S` of indices, if every member `A j` (`j ∈ S`) reduces to `O`, then the
+join `joinOn A S` reduces to `O`. -/
+theorem _root_.Set.Finite.joinOn_turingReducible {O : ℕ →. ℕ} (hS : S.Finite)
+    (hA : ∀ j ∈ S, TuringReducible (A j).oracle O) :
+    TuringReducible (joinOn A S).oracle O := by
+  induction S, hS using Set.Finite.induction_on with
+  | empty =>
+    have h0 : joinOn A ∅ = ∅ := by ext n; simp [mem_joinOn]
+    rw [h0]
+    exact Set.empty_turingReducible O
+  | @insert j s _ _ ih =>
+    have hu : joinOn A (insert j s) =
+        ((fun n => n.unpair.1) ⁻¹' A j ∩ j.pairColumn) ∪ joinOn A s := by
+      ext n
+      simp only [mem_joinOn, Set.mem_insert_iff, Set.mem_union, Set.mem_inter_iff,
+        Set.mem_preimage, Nat.mem_pairColumn]
+      grind
+    have hcol : TuringReducible ((fun n => n.unpair.1) ⁻¹' A j ∩ j.pairColumn).oracle
+        (A j).oracle := by
+      simpa [Set.preimage_preimage] using
+        (Set.oracle_inter_pairColumn_turingEquivalent ((fun n => n.unpair.1) ⁻¹' A j) j).1
+    rw [hu]
+    exact Set.union_turingReducible (hcol.trans (hA j (Set.mem_insert j s)))
+      (ih fun k hk => hA k (Set.mem_insert_of_mem j hk))
 
 /-- The join `{⟨x, j⟩ | j ≠ i, x ∈ A j}` of all members of the sequence `A` but the `i`-th. -/
 def joinExcept (A : ℕ → Set ℕ) (i : ℕ) : Set ℕ :=
