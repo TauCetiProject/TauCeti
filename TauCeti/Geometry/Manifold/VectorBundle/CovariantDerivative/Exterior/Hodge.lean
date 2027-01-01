@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.CoordinateDeriv
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Exterior.FormalAdjoint
-import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.RealCokernel
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Real.Cokernel
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 import TauCeti.Geometry.Manifold.VectorBundle.Section.FormInner

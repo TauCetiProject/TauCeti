@@ -65,6 +65,7 @@ Only the norms of `α` and `β` enter, so for sections of a bundle one takes the
   the curvature.
 * `TauCeti.SeibergWitten.IsCoarselyBounded.add`: the coarse estimates are stable under a bounded
   change of the curvature form.
+* `TauCeti.SeibergWitten.IsCoarselyBounded.norm_le`: the curvature is bounded by the vacuum defect.
 * `TauCeti.SeibergWitten.IsCoarselyBounded.isCurvatureDensity`: the defect density is a curvature
   density.
 * `TauCeti.SeibergWitten.IsCoarselyBounded.abs_apply_le_mul`: the curvature is `O(r)`.
@@ -222,19 +223,14 @@ theorem IsCoarselyBounded.add {F' : SmoothForm I M ℝ 2} {B : ℝ}
       exact hB₀ y
     linarith [h.sqrt_alternatingFormInner_antiSelfDualPart_le y, hB y]
 
-/-- **The norm of the curvature is bounded by the defect density**: `|F| ≤ |F⁺| + |F⁻|`, and
-`r w₊ / 4 ≤ δ + K / 4`. -/
-private theorem IsCoarselyBounded.abs_apply_le (h : IsCoarselyBounded hJo F α β r K) (hr : 1 ≤ r)
-    (hK : 0 ≤ K) (y : M) (u v : TangentSpace I y) :
-    |F.val y ![u, v]| ≤ ((2 + K) * (r / 4 * |1 - ‖α y‖ ^ 2 - ‖β y‖ ^ 2|) + K * (K + 4)) *
-      ‖u‖ * ‖v‖ := by
-  have hr0 : 0 < r := by linarith
-  have hdefect := div_mul_max_le_div_mul_abs_add (s := ‖α y‖ ^ 2) hr0.le (sq_nonneg ‖β y‖)
-  set δ := r / 4 * |1 - ‖α y‖ ^ 2 - ‖β y‖ ^ 2|
-  have : 0 ≤ δ := by positivity
+/-- **The norm of the curvature is bounded by the vacuum defect**: under Taubes's coarse estimates
+with constant `K` at parameter `r ≥ 1`, `|F| ≤ |F⁺| + |F⁻| ≤ (2 + K) (r / 4) w₊ + 2 K` for
+`w₊ = max (1 - |α|²) 0`, where `|F|` is the comass. -/
+theorem IsCoarselyBounded.norm_le (h : IsCoarselyBounded hJo F α β r K) (hr : 1 ≤ r)
+    (hK : 0 ≤ K) (y : M) :
+    ‖F.val y‖ ≤ (2 + K) * (r / 4 * max (1 - ‖α y‖ ^ 2) 0) + 2 * K := by
   set w := max (1 - ‖α y‖ ^ 2) 0
   have : 0 ≤ w := le_max_right _ _
-  have hrw : r / 4 * w ≤ δ + K / 4 := by linarith [h.mul_norm_sq_le y]
   have hn : ‖F.val y‖ ≤ ‖(SmoothForm.selfDualPart o F).val y‖ +
       ‖(SmoothForm.antiSelfDualPart o F).val y‖ := by
     conv_lhs => rw [← SmoothForm.selfDualPart_add_antiSelfDualPart o F, SmoothForm.add_toRoughForm,
@@ -249,9 +245,22 @@ private theorem IsCoarselyBounded.abs_apply_le (h : IsCoarselyBounded hJo F α �
   have hcoef : r / (4 * √2) * w ≤ r / 4 * w := by
     gcongr
     linarith [Real.one_lt_sqrt_two]
+  calc ‖F.val y‖ ≤ (2 + K / √r) * (r / (4 * √2) * w) + 2 * K := by linarith
+    _ ≤ (2 + K) * (r / 4 * w) + 2 * K := by gcongr
+
+/-- **The norm of the curvature is bounded by the defect density**: `|F| ≤ |F⁺| + |F⁻|`, and
+`r w₊ / 4 ≤ δ + K / 4`. -/
+private theorem IsCoarselyBounded.abs_apply_le (h : IsCoarselyBounded hJo F α β r K) (hr : 1 ≤ r)
+    (hK : 0 ≤ K) (y : M) (u v : TangentSpace I y) :
+    |F.val y ![u, v]| ≤ ((2 + K) * (r / 4 * |1 - ‖α y‖ ^ 2 - ‖β y‖ ^ 2|) + K * (K + 4)) *
+      ‖u‖ * ‖v‖ := by
+  have hr0 : 0 < r := by linarith
+  have hdefect := div_mul_max_le_div_mul_abs_add (s := ‖α y‖ ^ 2) hr0.le (sq_nonneg ‖β y‖)
+  set δ := r / 4 * |1 - ‖α y‖ ^ 2 - ‖β y‖ ^ 2|
+  have : 0 ≤ δ := by positivity
+  have hrw : r / 4 * max (1 - ‖α y‖ ^ 2) 0 ≤ δ + K / 4 := by linarith [h.mul_norm_sq_le y]
   have hsum : ‖F.val y‖ ≤ (2 + K) * δ + K * (K + 4) := by
-    calc ‖F.val y‖ ≤ (2 + K / √r) * (r / (4 * √2) * w) + 2 * K := by linarith
-      _ ≤ (2 + K) * (r / 4 * w) + 2 * K := by gcongr
+    calc ‖F.val y‖ ≤ (2 + K) * (r / 4 * max (1 - ‖α y‖ ^ 2) 0) + 2 * K := h.norm_le hr hK y
       _ ≤ (2 + K) * (δ + K / 4) + 2 * K := by gcongr
       _ ≤ _ := by nlinarith
   have hle := (F.val y).le_opNorm ![u, v]

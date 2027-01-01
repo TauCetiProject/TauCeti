@@ -160,9 +160,8 @@ lemma uliftFreeYonedaSheafSectionsEquiv_symm_comp_eq_map_comp {U V : C} (i : U �
 /-- The free abelian sheaf on an object `U` corepresents the sections over `U`. -/
 def uliftFreeYonedaSheafCorepresentableBy (U : C) :
     ((sheafSections J AddCommGrpCat.{max w v}).obj (op U) ⋙ forget AddCommGrpCat).CorepresentableBy
-      ((uliftFreeYonedaSheafFunctor.{w} J).obj U) where
-  homEquiv := (uliftFreeYonedaSheafSectionsEquiv J U _).toEquiv
-  homEquiv_comp g f := uliftFreeYonedaSheafSectionsEquiv_naturality_right J f g
+      ((uliftFreeYonedaSheafFunctor.{w} J).obj U) :=
+  (uliftFreeYonedaSheafSections.{w} J).sheafSectionsCorepresentableBy U
 
 /-- The bijection of `uliftFreeYonedaSheafCorepresentableBy` is
 `uliftFreeYonedaSheafSectionsEquiv`. -/
@@ -170,8 +169,10 @@ lemma uliftFreeYonedaSheafCorepresentableBy_homEquiv (U : C)
     {F : _root_.CategoryTheory.Sheaf J AddCommGrpCat.{max w v}}
     (f : (uliftFreeYonedaSheafFunctor.{w} J).obj U ⟶ F) :
     (uliftFreeYonedaSheafCorepresentableBy J U).homEquiv f =
-      uliftFreeYonedaSheafSectionsEquiv J U F f :=
-  (rfl)
+      uliftFreeYonedaSheafSectionsEquiv J U F f := by
+  rw [uliftFreeYonedaSheafCorepresentableBy,
+    FreeSheafSections.sheafSectionsCorepresentableBy_homEquiv_apply,
+    uliftFreeYonedaSheafSections_equiv]
 
 /-- The free abelian sheaf on an object `U` covered by the empty sieve is zero: morphisms out of it
 are the sections over `U` of a sheaf, and these are trivial. -/

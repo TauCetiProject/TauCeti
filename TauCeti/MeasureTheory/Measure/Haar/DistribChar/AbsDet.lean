@@ -16,7 +16,8 @@ public import TauCeti.MeasureTheory.Measure.Haar.DistribChar
 For a locally compact commutative ring `R`, for instance a local field,
 `Matrix.GeneralLinearGroup.absDet` is the homomorphism `g ↦ |det g|` from `GLₙ(R)` to the
 nonnegative reals, where `|·|` is the Haar character of `R`. It is trivial on upper-unitriangular
-matrices and compatible with the embeddings `g ↦ diag(g, I)`.
+matrices, the product of the `|tᵢ|` on diagonal matrices, and compatible with the embeddings
+`g ↦ diag(g, I)`.
 -/
 
 public section
@@ -55,6 +56,11 @@ theorem absDet_stabilizeGL {m n : ℕ} (h : m ≤ n) (g : GL (Fin m) R) :
 theorem absDet_coe_upperUnitriangularGroup {ι : Type*} [Fintype ι] [LinearOrder ι]
     (u : upperUnitriangularGroup ι R) : absDet (u : GL ι R) = 1 := by
   rw [absDet_apply, UpperUnitriangularGroup.det_coe, map_one]
+
+@[simp]
+theorem absDet_diagGL (t : ι → Rˣ) :
+    absDet (GeneralLinearGroup.diagonal t) = ∏ i, distribHaarChar R (t i) := by
+  rw [absDet_apply, det_diagGL, map_prod]
 
 theorem absDet_mul_cpow (g k : GL ι R) (s : ℂ) :
     ((absDet (g * k) : ℝ) : ℂ) ^ s = ((absDet g : ℝ) : ℂ) ^ s * ((absDet k : ℝ) : ℂ) ^ s := by

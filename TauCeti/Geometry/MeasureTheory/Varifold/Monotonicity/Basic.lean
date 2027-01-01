@@ -10,7 +10,7 @@ public import TauCeti.Geometry.MeasureTheory.Varifold.FirstVariation.Basic
 import Mathlib.Analysis.Calculus.Deriv.ZPow
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import TauCeti.Analysis.Calculus.Deriv.Const
-import TauCeti.Analysis.Calculus.Deriv.RescaledProfile
+import TauCeti.Analysis.Calculus.Deriv.InvPow
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.InnerProductSpace.Symmetric.Projection
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
@@ -309,7 +309,7 @@ private theorem integrable_and_hasDerivAt_integral_comp_norm_sub_div_mul
       (B := |2 / ρ * M * B|) (fun p hp ↦ by rw [indicator_of_mem (by exact hp)])
       fun p hp ↦ by rw [indicator_of_notMem (by exact not_le.2 hp)])
     (Eventually.of_forall fun p s hs' ↦ by
-      convert ((hφd _).hasDerivAt_comp_const_div
+      convert ((hφd _).hasDerivAt.comp_const_div
         ((half_pos hρ).trans (hs hs').1).ne').mul_const (c p) using 1
       rw [smul_eq_mul]
       ring)

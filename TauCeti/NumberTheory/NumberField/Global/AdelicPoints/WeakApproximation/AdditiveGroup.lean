@@ -7,17 +7,17 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Basic
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.WeakApproximation.Basic
-import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Topology
-import TauCeti.NumberTheory.NumberField.Global.Approximation.Weak
-import TauCeti.Topology.DenseRange
+import Mathlib.LinearAlgebra.SymmetricAlgebra.Basis
 
 /-!
 # Weak approximation for `𝔾ₐ`
 
-The additive group over a number field `K` has weak approximation with respect to every finite set
-of places. Its points over the product `K_S` of the completions at the places of `S` are the
-elements of `K_S`, and this is the Artin–Whaples density of `K` in `K_S`
-(`TauCeti.GlobalNumberFields.weakApproximation_denseRange`).
+Let `K` be the fraction field of a Dedekind domain `R`, for instance a number field with its ring of
+integers, let `S` be a finite set of places of `K`, given by infinite places and height one primes
+of `R`, and let `K_S` be the product of the completions at the places of `S`. The points of the
+additive group over `K_S` are the elements of `K_S`, so weak approximation for `𝔾ₐ` is the density
+of `K` in `K_S`, which is the Artin–Whaples approximation theorem
+(`TauCeti.AdelicPoints.denseRange_algebraMap_completionsProd`).
 
 ## Main results
 
@@ -35,37 +35,15 @@ open IsDedekindDomain NumberField WithConv
 
 namespace TauCeti.AdelicPoints
 
-/-- **Weak approximation for `𝔾ₐ`** over a number field, with respect to every finite set of
-places. -/
-theorem hasWeakApproximation_additiveGroup (K : Type*) [Field K] [NumberField K]
-    (Sinf : Finset (InfinitePlace K)) (Sf : Finset (HeightOneSpectrum (𝓞 K))) :
-    HasWeakApproximation (𝓞 K) K (SymmetricAlgebra K K) Sinf Sf := by
-  let e := AdditiveGroup.gaPointsContinuousMulEquiv K (CompletionsProd (𝓞 K) K Sinf Sf)
-  -- The diagonal `K → K_S` is the diagonal of `weakApproximation_denseRange`, with the infinite
-  -- factors first.
-  have hd : ⇑(algebraMap K (CompletionsProd (𝓞 K) K Sinf Sf)) = Homeomorph.prodComm _ _ ∘
-      fun x : K ↦ ((fun v : Sf ↦ algebraMap K (v.val.adicCompletion K) x),
-        fun w : Sinf ↦ algebraMap K w.val.Completion x) := by
-    funext x
-    simp only [Prod.algebraMap_apply, Pi.algebraMap_def, Function.comp_apply,
-      Homeomorph.coe_prodComm, Prod.swap_prod_mk]
-  have hK : DenseRange (algebraMap K (CompletionsProd (𝓞 K) K Sinf Sf)) := by
-    rw [hd, HomeomorphClass.comp_denseRange_iff]
-    exact GlobalNumberFields.weakApproximation_denseRange Sf Sinf
-  -- Under `𝔾ₐ(K_S) ≃ K_S`, the rational point corresponding to `a ∈ K` goes to the diagonal image
-  -- of `a`.
-  have he : (⇑e ∘ completionsProdDiagonal (𝓞 K) K (SymmetricAlgebra K K) Sinf Sf) ∘
-      (AdditiveGroup.gaPointsMulEquiv.symm ∘ Multiplicative.ofAdd) =
-        Homeomorph.ofAdd ∘ algebraMap K (CompletionsProd (𝓞 K) K Sinf Sf) := by
-    funext a
-    -- `AlgHom.mapValue_apply` would unfold the naturality statement before it applies.
-    simp [e, completionsProdDiagonal_def, AdditiveGroup.mapValue_gaPointsMulEquiv_symm_apply,
-      -AlgHom.mapValue_apply]
-  -- Transfer along `e`, drop the bijection `K ≃ 𝔾ₐ(K)`, and rewrite by `he`.
-  rw [hasWeakApproximation_def, ← HomeomorphClass.comp_denseRange_iff e,
-    ← (AdditiveGroup.gaPointsMulEquiv.symm.surjective.comp
-      Multiplicative.ofAdd.surjective).denseRange_comp_iff, he,
-    HomeomorphClass.comp_denseRange_iff]
-  exact hK
+variable (R K : Type*) [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
+  [IsFractionRing R K] (Sinf : Finset (InfinitePlace K)) (Sf : Finset (HeightOneSpectrum R))
+
+/-- **Weak approximation for `𝔾ₐ`**, with respect to every finite set of places. -/
+theorem hasWeakApproximation_additiveGroup :
+    HasWeakApproximation R K (SymmetricAlgebra K K) Sinf Sf := by
+  rw [hasWeakApproximation_def, completionsProdDiagonal_def]
+  exact AlgHom.denseRange_mapValue_of_algEquiv_mvPolynomial
+    (SymmetricAlgebra.equivMvPolynomial (Module.Basis.singleton Unit K))
+    (denseRange_algebraMap_completionsProd R K Sinf Sf)
 
 end TauCeti.AdelicPoints

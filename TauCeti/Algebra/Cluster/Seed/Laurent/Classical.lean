@@ -14,7 +14,8 @@ public import TauCeti.Algebra.Cluster.Seed.UniversalCoefficients.WordSpecializat
 For a classical polynomial seed over a commutative ring, every reachable coordinate has a
 unique Laurent expansion in the initial chart with nonnegative exponents in the frozen variables.
 For any choice of frozen variables to invert, the cluster algebra lies in every reachable chart
-algebra and hence in the upper cluster algebra.
+algebra and hence in the upper cluster algebra. The two algebras agree if the upper cluster algebra
+lies in the image of an algebra whose generators map into the cluster algebra.
 
 ## References
 
@@ -86,6 +87,20 @@ theorem clusterAlgebra_le_upperClusterAlgebra_of_commRing (s : Seed cC row 1 B)
   rintro t ht _ hmem
   obtain ⟨s', hs', k, rfl⟩ := mem_clusterVariables_iff.mp hmem
   exact (ht.symm.trans hs').coordinate_mem_chartAlgebra_of_commRing S (row k)
+
+/-- If the upper cluster algebra of a classical polynomial seed over a commutative ring lies in the
+image of `A` and an algebra generating family of `A` lies in the cluster algebra, then the cluster
+algebra equals the upper cluster algebra. -/
+theorem clusterAlgebra_eq_upperClusterAlgebra_of_adjoin_eq_top {A : Type*} [CommSemiring A]
+    [Algebra C A] [Algebra A B] [IsScalarTower C A B] (s : Seed cC row 1 B)
+    (S : Set {i : I // i ∉ Set.range row})
+    (hle : s.upperClusterAlgebra S ≤ (IsScalarTower.toAlgHom C A B).range)
+    {T : Set A} (hT : Algebra.adjoin C T = ⊤)
+    (hmem : ∀ r ∈ T, algebraMap A B r ∈ s.clusterAlgebra S) :
+    s.clusterAlgebra S = s.upperClusterAlgebra S := by
+  have hAU := s.clusterAlgebra_le_upperClusterAlgebra_of_commRing S
+  rw [Subalgebra.eq_range_of_le_of_adjoin_eq_top _ (hAU.trans hle) hT hmem,
+    Subalgebra.eq_range_of_le_of_adjoin_eq_top _ hle hT fun r hr ↦ hAU (hmem r hr)]
 
 /-- A classical polynomial cluster algebra over a commutative ring is contained in its initial
 chart algebra. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
+public import Mathlib.RingTheory.IsTensorProduct
 import Mathlib.LinearAlgebra.TensorProduct.Associator
 
 /-!
@@ -35,6 +36,13 @@ If `C` is commutative, isomorphisms between extensions of scalars extend to `C` 
   isomorphism `C ⊗[A] (A ⊗[R] M) ≃ C ⊗[A] (A ⊗[R] N)`.
 * `LinearEquiv.baseChangeBaseChangeComm_comp_mem_span`: if composition with an isomorphism over `B`
   maps a space of linear maps into the span of another one, the same holds for this extension.
+
+If the `B`-module `N` is the extension of scalars of `M`, by a map `f : M → N`, its extension of
+scalars to a commutative `C` is that of `M` through `A`.
+
+* `IsBaseChange.baseChangeBaseChangeEquiv`: the isomorphism `C ⊗[A] (A ⊗[R] M) ≃ C ⊗[B] N`, which
+  sends `c ⊗ (a ⊗ m)` to `(a • c) ⊗ f m` (`IsBaseChange.baseChangeBaseChangeEquiv_tmul`).
+* `IsBaseChange.baseChangeBaseChangeEquiv_baseChange`: it is natural in `f`.
 
 The associator can be linear over an algebra acting on the first factor.
 
@@ -201,3 +209,50 @@ theorem baseChangeBaseChangeComm_comp_mem_span {P : Type*} [AddCommMonoid P] [Mo
     exact Submodule.smul_mem _ _ hx
 
 end LinearEquiv
+
+namespace IsBaseChange
+
+open TensorProduct
+
+variable {R B M N : Type*} (A C : Type*) [CommSemiring R] [CommSemiring A] [Algebra R A]
+  [CommSemiring B] [Algebra R B] [CommSemiring C] [Algebra R C] [Algebra A C] [IsScalarTower R A C]
+  [Algebra B C] [IsScalarTower R B C] [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+  [Module B N] [IsScalarTower R B N] {f : M →ₗ[R] N}
+
+/-- **Extending scalars through another ring.** If `f : M → N` exhibits the `B`-module `N` as the
+extension of scalars of the `R`-module `M`, and `C` is an algebra over `A` and `B`, the extension of
+scalars of `A ⊗ M` to `C` is that of `N`. No map between `A` and `B` is needed. -/
+noncomputable def baseChangeBaseChangeEquiv (hf : IsBaseChange B f) :
+    C ⊗[A] (A ⊗[R] M) ≃ₗ[C] C ⊗[B] N :=
+  AlgebraTensorModule.baseChangeBaseChangeComm R A B C M ≪≫ₗ hf.equiv.baseChange B C _ _
+
+variable {A C}
+
+/-- `baseChangeBaseChangeEquiv` sends `c ⊗ (a ⊗ m)` to `(a • c) ⊗ f m`. -/
+@[simp]
+theorem baseChangeBaseChangeEquiv_tmul (hf : IsBaseChange B f) (c : C) (a : A) (m : M) :
+    hf.baseChangeBaseChangeEquiv A C (c ⊗ₜ (a ⊗ₜ m)) = (a • c) ⊗ₜ f m := by
+  simp [baseChangeBaseChangeEquiv, equiv_tmul]
+
+/-- The inverse of `baseChangeBaseChangeEquiv` sends `c ⊗ f m` to `c ⊗ (1 ⊗ m)`. -/
+@[simp]
+theorem baseChangeBaseChangeEquiv_symm_tmul (hf : IsBaseChange B f) (c : C) (m : M) :
+    (hf.baseChangeBaseChangeEquiv A C).symm (c ⊗ₜ f m) = c ⊗ₜ (1 ⊗ₜ m) := by
+  rw [LinearEquiv.symm_apply_eq, baseChangeBaseChangeEquiv_tmul, one_smul]
+
+/-- **Naturality.** If the `R`-linear map `φ` and the `B`-linear map `g` are compatible with the
+base change maps `f` and `f'`, the isomorphisms `baseChangeBaseChangeEquiv` carry the extension of
+`φ` to that of `g`. -/
+theorem baseChangeBaseChangeEquiv_baseChange {M' N' : Type*} [AddCommMonoid M'] [Module R M']
+    [AddCommMonoid N'] [Module R N'] [Module B N'] [IsScalarTower R B N'] {f' : M' →ₗ[R] N'}
+    (hf : IsBaseChange B f) (hf' : IsBaseChange B f') (φ : M →ₗ[R] M') (g : N →ₗ[B] N')
+    (h : ∀ m, f' (φ m) = g (f m)) (x : C ⊗[A] (A ⊗[R] M)) :
+    hf'.baseChangeBaseChangeEquiv A C ((φ.baseChange A).baseChange C x) =
+      g.baseChange C (hf.baseChangeBaseChangeEquiv A C x) := by
+  suffices (hf'.baseChangeBaseChangeEquiv A C).toLinearMap ∘ₗ (φ.baseChange A).baseChange C =
+      g.baseChange C ∘ₗ (hf.baseChangeBaseChangeEquiv A C).toLinearMap from
+    LinearMap.congr_fun this x
+  ext m
+  simp [h]
+
+end IsBaseChange

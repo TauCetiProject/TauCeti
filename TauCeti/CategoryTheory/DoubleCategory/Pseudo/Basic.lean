@@ -871,6 +871,30 @@ theorem LooseHom.comp_def {a b : D} {m n p : LooseHom a b} (α : m ⟶ n) (β : 
     α ≫ β = vcomp α β (Category.id_comp _) (Category.id_comp _) :=
   Globular.comp_def α β
 
+namespace Globular
+
+/-- Equality cells compose by transitivity of the loose-arrow equalities. -/
+@[simp]
+theorem eqToHom_trans {a b : D} {m n p : LooseHom a b} (h : m = n) (k : n = p) :
+    Globular.comp (eqToHom h) (eqToHom k) = eqToHom (h.trans k) :=
+  CategoryTheory.eqToHom_trans h k
+
+/-- Left whiskering of an equality cell is the equality cell of the loose composites. -/
+@[simp]
+theorem whiskerLeft_eqToHom {a b c : D} (m : Loose a b) {n p : LooseHom b c} (h : n = p) :
+    Globular.whiskerLeft m (eqToHom h) = eqToHom (C := LooseHom a c) (congrArg (m ⊙ ·) h) := by
+  cases h
+  exact whiskerLeft_id m n
+
+/-- Right whiskering of an equality cell is the equality cell of the loose composites. -/
+@[simp]
+theorem eqToHom_whiskerRight {a b c : D} {m n : LooseHom a b} (h : m = n) (p : Loose b c) :
+    Globular.whiskerRight (eqToHom h) p = eqToHom (C := LooseHom a c) (congrArg (· ⊙ p) h) := by
+  cases h
+  exact id_whiskerRight m p
+
+end Globular
+
 /-- Transport the globular hom-category along equalities of its two endpoints. -/
 -- Exposed so `(LooseHom.castFunctor ha hb).obj m` reduces definitionally to `m.cast ha hb` in
 -- morphism types (such as `castFunctor_map`, `globularOfEqToHom_naturality`,
