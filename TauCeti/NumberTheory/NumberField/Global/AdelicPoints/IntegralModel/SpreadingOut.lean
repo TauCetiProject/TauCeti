@@ -240,28 +240,26 @@ theorem exists_finset_exists_baseChangeCocharacter_enlarge (M : SIntegerModel R 
   -- The finitely many coefficients of `l` on generators of the model are integral at almost all
   -- places.
   obtain ⟨S₀, hS₀⟩ := Finset.exists_finset_forall_subset_integer (R := R)
-    (t.biUnion fun a ↦ (P a).coeff.support.image (P a).coeff)
+    (t.biUnion fun a ↦ (P a).coeff.finite_range.toFinset)
   refine ⟨S₀, fun T hT _ _ ↦ ?_⟩
   let φ : LaurentPolynomial (T.integer K) →ₐ[S.integer K] LaurentPolynomial K :=
     (AddMonoidAlgebra.mapAlgHom ℤ (Algebra.ofId (T.integer K) K)).restrictScalars _
+  have hfun : ⇑φ = AddMonoidAlgebra.map (algebraMap (T.integer K) K : T.integer K →+ K) := by
+    ext p n
+    simp [φ, Algebra.ofId_apply]
   have hφ : Function.Injective φ :=
-    AddMonoidAlgebra.map_injective _ (FaithfulSMul.algebraMap_injective (T.integer K) K)
-  have hP (a : M.coord) : P a ∈ φ.range := by
-    have : (⊤ : Subalgebra (S.integer K) M.coord) ≤ φ.range.comap P := by
-      rw [← ht, Algebra.adjoin_le_iff]
-      intro a ha
-      rw [Subalgebra.coe_comap, Set.mem_preimage, ← AddMonoidAlgebra.sum_coeff_single (P a)]
-      refine Subalgebra.sum_mem _ fun n hn ↦ ?_
-      exact ⟨.single n ⟨(P a).coeff n, hS₀ T hT (Finset.mem_biUnion.mpr
-        ⟨a, ha, Finset.mem_image_of_mem _ hn⟩)⟩, by simp [φ]⟩
-    exact this trivial
-  let f : M.coord →ₐ[S.integer K] LaurentPolynomial (T.integer K) :=
-    (AlgEquiv.ofInjective φ hφ).symm.toAlgHom.comp (P.codRestrict _ hP)
-  have hf (a : M.coord) : φ (f a) = P a :=
-    congrArg Subtype.val ((AlgEquiv.ofInjective φ hφ).apply_symm_apply ⟨P a, hP a⟩)
+    hfun ▸ AddMonoidAlgebra.map_injective _ (FaithfulSMul.algebraMap_injective (T.integer K) K)
+  have hP : ⊤ ≤ φ.range.comap P := by
+    rw [← ht, Algebra.adjoin_le_iff]
+    intro a ha
+    rw [Subalgebra.coe_comap, Set.mem_preimage, AlgHom.coe_range, hfun, AddMonoidAlgebra.range_map]
+    exact fun n ↦ ⟨⟨_, hS₀ T hT (Finset.mem_biUnion.mpr
+      ⟨a, ha, (P a).coeff.finite_range.mem_toFinset.mpr (Set.mem_range_self n)⟩)⟩, rfl⟩
+  obtain ⟨f, hf⟩ := (AlgHom.mem_mrange_mapValue_iff hφ (f := .toConv P)).mpr fun _ ↦ hP trivial
+  have hf (a : M.coord) : φ (f.ofConv a) = P a := by simpa using congr(($hf).ofConv a)
   obtain ⟨m, hm⟩ := BialgHom.exists_baseChangeCocharacter_comp_eq (K := T.integer K)
     (FaithfulSMul.algebraMap_injective (T.integer K) K)
-    (l.comp M.genericFiberEquiv.toBialgHom) f hf
+    (l.comp M.genericFiberEquiv.toBialgHom) f.ofConv hf
   refine ⟨m, ?_⟩
   let E := Bialgebra.TensorProduct.baseChangeTowerBialgEquiv (S.integer K) (T.integer K) M.coord K
   have key (x : K ⊗[T.integer K] (T.integer K ⊗[S.integer K] M.coord)) :

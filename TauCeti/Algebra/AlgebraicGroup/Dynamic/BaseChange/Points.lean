@@ -228,18 +228,6 @@ namespace BialgEquiv
 
 open TauCeti.Cocharacter
 
-/-- The restriction of a point `g` along a generic fibre `e`, extended by scalar linearity, is `g`
-composed with `e`. -/
-theorem baseChangePointsMulEquiv_restrictPointsMulEquiv {R S H H' A : Type*} [CommSemiring R]
-    [CommSemiring S] [Algebra R S] [Semiring H] [Bialgebra R H] [Semiring H'] [Bialgebra S H']
-    [CommSemiring A] [Algebra S A] [Algebra R A] [IsScalarTower R S A] (e : S ⊗[R] H ≃ₐc[S] H')
-    (g : WithConv (H' →ₐ[S] A)) :
-    TauCeti.AlgHom.baseChangePointsMulEquiv (k := R) (K := S) (e.restrictPointsMulEquiv A g) =
-      BialgHom.mapDomain e.toBialgHom g := by
-  apply WithConv.ofConv_injective
-  ext h
-  simp
-
 variable {R S H H' A : Type*} [CommRing R] [CommRing S] [Algebra R S] [CommRing H]
   [HopfAlgebra R H] [CommRing H'] [HopfAlgebra S H'] [CommRing A] [Algebra S A] [Algebra R A]
   [IsScalarTower R S A] (e : S ⊗[R] H ≃ₐc[S] H') {l : H' →ₐc[S] LaurentPolynomial S}
