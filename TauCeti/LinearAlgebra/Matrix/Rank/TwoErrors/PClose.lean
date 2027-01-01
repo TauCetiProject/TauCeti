@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
 public import TauCeti.NumberTheory.Zsqrtd.PClose
 import TauCeti.Analysis.Matrix.DeterminantBound.L2OpNorm
 import TauCeti.Analysis.Matrix.EntrywiseOpNorm
+import TauCeti.Analysis.Matrix.Kronecker.Pi
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.Rank.Kronecker
 import TauCeti.NumberTheory.Zsqrtd.GaussianInt
@@ -215,19 +216,10 @@ private theorem sub_logb_le_two_rpow_mul [Nonempty ι] (hρ : ∀ a, ((z a).rank
   rcases eq_or_ne k 0 with rfl | hk
   · simpa using hD
   have hkpos : (0 : ℝ) < k := by exact_mod_cast Nat.pos_of_ne_zero hk
-  -- The entries of `Z` are at most `(|Λ| M) ^ k`.
-  have hZ (i j : Fin k → ι) : ‖Z i j‖ ≤ (Fintype.card Λ * M) ^ k := by
-    calc ‖Z i j‖ ≤ ∑ f ∈ F, ‖(kroneckerPi fun l => z (f l)) i j‖ := by
-          simpa [Z] using norm_sum_le F fun f => (kroneckerPi fun l => z (f l)) i j
-      _ ≤ ∑ f : Fin k → Λ, ‖(kroneckerPi fun l => z (f l)) i j‖ :=
-          Finset.sum_le_sum_of_subset_of_nonneg F.subset_univ fun _ _ _ => norm_nonneg _
-      _ = ∏ l, ∑ a, ‖z a (i l) (j l)‖ := by
-          rw [Finset.prod_univ_sum, Fintype.piFinset_univ]
-          simp only [kroneckerPi_apply, norm_prod]
-      _ ≤ ∏ _l : Fin k, (Fintype.card Λ * M) :=
-          Finset.prod_le_prod₀ (fun _ _ => Finset.sum_nonneg fun _ _ => norm_nonneg _)
-            fun l _ => (Finset.sum_le_sum fun a _ => hM a (i l) (j l)).trans_eq (by simp)
-      _ = (Fintype.card Λ * M) ^ k := by simp
+  have hZ (i j : Fin k → ι) : ‖Z i j‖ ≤ (Fintype.card Λ * M) ^ k :=
+    (norm_sum_kroneckerPi_apply_le (fun _ => z) F i j).trans <|
+      (Finset.prod_le_prod₀ (fun _ _ => by positivity) fun l _ =>
+        Finset.sum_le_sum fun a _ => hM a (i l) (j l)).trans_eq (by simp)
   -- The bound for one matrix, with `N = N₁ ^ k`, divided by `k`.
   have h := card_sub_rank_mul_le_rank_mul_of_isPClose_one hZ hclose
   have hcardk : (Fintype.card (Fin k → ι) : ℝ) = (N₁ : ℝ) ^ k := by simp [N₁]
