@@ -32,8 +32,9 @@ The proof is our own and uses neither measures nor covers. Choosing, after each 
 smallest admissible digits turns a base-`k` digit sequence `i` into an admissible base-`R` digit
 sequence `ω(i)`. The value of the first `n` digits of `ω(i)` determines that of the first `n`
 digits of `i`, and differences of the former bound differences of the latter. Hence the map
-`0.ω(i) ↦ 0.i` is well defined on the digit set and Hölder of exponent `log k / log R`, and its
-image contains `[0, 1)`; `HolderOnWith.dimH_image_le` gives the bound.
+`0.ω(i) ↦ 0.i` is well defined and Hölder of exponent `log k / log R` on the subset of the digit
+set formed by the numbers `0.ω(i)`, and its image contains `[0, 1)`;
+`HolderOnWith.dimH_mul_le_of_subset_image` and monotonicity of `dimH` give the bound.
 
 ## References
 
