@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Jacobson.Radical
-public import TauCeti.RingTheory.WittVector.Truncated.Ghost
+public import TauCeti.RingTheory.WittVector.Truncated.Basic
 
 import TauCeti.RingTheory.Jacobson.Basic
-import TauCeti.RingTheory.WittVector.Truncated.Basic
 import TauCeti.RingTheory.WittVector.Truncated.Teichmuller
 import TauCeti.RingTheory.WittVector.Truncated.Verschiebung
 import TauCeti.RingTheory.WittVector.Units
@@ -77,6 +76,15 @@ theorem isUnit_iff_forall_isUnit_ghostComponent {n : ℕ} (x : TruncatedWittVect
     rw [mul_add, mul_comm x (verschiebung n _), ← verschiebung_mul_frobenius, mul_assoc,
       mul_comm v, hv, mul_one, hw]
     ring
+
+/-- Changing coefficients along a local ring homomorphism reflects units of truncated Witt
+vectors. -/
+instance isLocalHom_map {S : Type*} [CommRing S] (f : R →+* S) [IsLocalHom f] (n : ℕ) :
+    IsLocalHom (map (p := p) n f) where
+  map_nonunit x hx := (isUnit_iff_forall_isUnit_ghostComponent x).mpr fun i ↦
+    IsUnit.of_map f _ (by
+      rw [← ghostComponent_map]
+      exact hx.map (ghostComponent i))
 
 /-- A natural number invertible in `R` is invertible in the finite Witt ring `W_n(R)`. -/
 theorem isUnit_natCast {m : ℕ} (hm : IsUnit (m : R)) (n : ℕ) :

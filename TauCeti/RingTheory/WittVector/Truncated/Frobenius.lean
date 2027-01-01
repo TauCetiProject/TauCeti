@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
 public import TauCeti.Algebra.CharP.Frobenius.PowRingHom
 public import TauCeti.RingTheory.WittVector.Truncated.Basic
 
+import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
 import TauCeti.RingTheory.WittVector.Units
 
@@ -111,5 +113,14 @@ theorem coeff_frobenius_charP [CharP R p] (n : ℕ) (x : TruncatedWittVector p (
   obtain ⟨x, rfl⟩ := WittVector.truncate_surjective p (n + 1) R x
   simp only [frobenius_wittVector_truncate, WittVector.coeff_truncate,
     WittVector.coeff_frobenius_charP, Fin.val_castSucc]
+
+/-- Each coordinate of a Witt vector fixed by a positive iterate of coefficient
+Frobenius is integral over any base ring of the coefficient algebra. -/
+theorem isIntegral_coeff_of_map_iterateFrobenius_eq {n a : ℕ} [Algebra R S] [CharP S p]
+    (x : TruncatedWittVector p n S) (ha : a ≠ 0)
+    (hx : map n (iterateFrobenius S p a) x = x) (i : Fin n) : IsIntegral R (x.coeff i) := by
+  have hq : 1 < p ^ a := Nat.one_lt_pow ha (Fact.out : p.Prime).one_lt
+  apply TauCeti.isIntegral_of_pow_eq_self hq.ne'
+  simpa only [map_coeff, iterateFrobenius_def] using congrArg (·.coeff i) hx
 
 end TruncatedWittVector
