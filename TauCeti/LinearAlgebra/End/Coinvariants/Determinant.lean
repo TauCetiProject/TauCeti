@@ -7,17 +7,22 @@ module
 
 public import Mathlib.LinearAlgebra.Determinant
 public import TauCeti.LinearAlgebra.End.Coinvariants
-import Mathlib.LinearAlgebra.Matrix.Adjugate
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.Tactic.NoncommRing
+import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.ToLin
+import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
 
 /-!
 # Determinant-one endomorphisms with free rank-one coinvariants
 
-Free rank-one coinvariants force the difference from the identity to have determinant zero.
-In rank two, a determinant-one endomorphism with these coinvariants has square-zero
-difference from the identity and retains its coinvariants on squaring when two is a unit.
+Over a commutative ring, an endomorphism of a finite free module with free rank-one
+coinvariants has determinant zero after subtracting the identity. In free rank two,
+determinant one then forces this difference to be square-zero.
+
+## Main results
+
+* `Module.End.HasRankOneCoinvariants.det_sub_one_eq_zero`
+* `Module.End.HasRankOneCoinvariants.sub_one_sq_eq_zero`
 -/
 
 public section
@@ -28,33 +33,19 @@ namespace Module.End
 
 variable {O T : Type*} [CommRing O] [AddCommGroup T] [Module O T]
 
-/-- An endomorphism with free rank-one coinvariants has determinant zero after subtracting one. -/
+/-- Subtracting the identity from an endomorphism of a finite free module over a commutative
+ring with free rank-one coinvariants gives determinant zero. -/
 theorem HasRankOneCoinvariants.det_sub_one_eq_zero [Module.Free O T]
     [Module.Finite O T] {u : End O T} (h : HasRankOneCoinvariants u) :
     LinearMap.det (u - 1) = 0 := by
-  nontriviality O
-  classical
-  let b := Module.Free.chooseBasis O T
-  let := Fintype.ofFinite (Module.Free.ChooseBasisIndex O T)
-  let m := LinearMap.toMatrixAlgEquiv b
-  let a := m.symm (m (u - 1)).adjugate
-  have ha : (u - 1) * a = LinearMap.det (u - 1) • 1 := by
-    apply m.injective
-    rw [map_mul, map_smul, map_one]
-    simp only [a, AlgEquiv.apply_symm_apply, Matrix.mul_adjugate, m,
-      LinearMap.toMatrixAlgEquiv_eq_toMatrix, LinearMap.det_toMatrix]
   obtain ⟨e⟩ := hasRankOneCoinvariants_iff.mp h
   obtain ⟨x, hx⟩ := (LinearMap.range (u - 1)).mkQ_surjective (e.symm 1)
-  have hz : (LinearMap.range (u - 1)).mkQ (((u - 1) * a) x) = 0 := by
-    rw [mul_apply_eq_comp, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-    exact LinearMap.mem_range_self _ _
-  have he := congrArg e hz
-  rw [ha] at he
-  simpa only [LinearMap.smul_apply, one_apply_eq_self, map_smul, hx, e.apply_symm_apply,
-    smul_eq_mul, mul_one, map_zero] using he
+  have hz := (Submodule.Quotient.mk_eq_zero _).2 (LinearMap.det_smul_mem_range (u - 1) x)
+  simpa only [Submodule.Quotient.mk_smul, ← Submodule.mkQ_apply, hx, map_smul,
+    e.apply_symm_apply, smul_eq_mul, mul_one, map_zero] using congrArg e hz
 
-/-- On a free rank-two module, determinant-one endomorphisms with free rank-one
-coinvariants have square-zero difference from the identity. -/
+/-- On a free rank-two module over a commutative ring, a determinant-one endomorphism
+with free rank-one coinvariants has square-zero difference from the identity. -/
 theorem HasRankOneCoinvariants.sub_one_sq_eq_zero [Module.Free O T]
     {u : End O T} (h : HasRankOneCoinvariants u) (hrank : finrank O T = 2)
     (hdet : LinearMap.det u = 1) : (u - 1) ^ 2 = 0 := by
@@ -70,44 +61,18 @@ theorem HasRankOneCoinvariants.sub_one_sq_eq_zero [Module.Free O T]
     rw [← map_one (LinearMap.toMatrixAlgEquiv b), ← map_sub]
     simpa only [LinearMap.toMatrixAlgEquiv_eq_toMatrix, LinearMap.det_toMatrix] using
       h.det_sub_one_eq_zero
+  have hD' : (1 - A).det = 0 := by
+    rw [← neg_sub A 1, Matrix.det_neg, hD, mul_zero]
   have htr : A.trace = 2 := by
-    simp only [Matrix.trace, Fin.sum_univ_two, Matrix.diag_apply]
-    rw [Matrix.det_fin_two] at hA hD
-    simp only [Matrix.sub_apply, Matrix.one_apply_eq,
-      Matrix.one_apply_ne (by decide : (0 : Fin 2) ≠ 1),
-      Matrix.one_apply_ne (by decide : (1 : Fin 2) ≠ 0), sub_zero] at hD
-    linear_combination hA - hD
-  have hc := Matrix.aeval_self_charpoly A
-  rw [Matrix.charpoly_fin_two, htr, hA] at hc
-  have hc' : A ^ 2 - (2 : O) • A + 1 = 0 := by
-    simpa [Algebra.algebraMap_eq_smul_one, smul_mul_assoc] using hc
+    have htrace := Matrix.det_one_sub_eq_two_sub_trace_of_det_eq_one hA
+    rw [hD'] at htrace
+    exact (sub_eq_zero.mp htrace.symm).symm
+  have hc := Matrix.sq_eq_trace_smul_sub_det_smul_one_fin_two A
+  rw [htr, hA, one_smul] at hc
   apply (LinearMap.toMatrixAlgEquiv b).injective
   simp only [map_pow, map_sub, map_one, map_zero]
   calc
     (A - 1) ^ 2 = A ^ 2 - (2 : O) • A + 1 := by rw [two_smul]; noncomm_ring
-    _ = 0 := hc'
-
-/-- Squaring preserves free rank-one coinvariants of a determinant-one endomorphism
-of a free rank-two module when two is invertible. -/
-theorem HasRankOneCoinvariants.pow_two [Module.Free O T]
-    {u : End O T} (h : HasRankOneCoinvariants u) (hrank : finrank O T = 2)
-    (hdet : LinearMap.det u = 1) (h2 : IsUnit (2 : O)) :
-    HasRankOneCoinvariants (u ^ 2) := by
-  have hs : u ^ 2 - 1 = (2 : O) • (u - 1) := by
-    calc
-      u ^ 2 - 1 = (u - 1) ^ 2 + (2 : O) • (u - 1) := by rw [two_smul]; noncomm_ring
-      _ = _ := by rw [h.sub_one_sq_eq_zero hrank hdet, zero_add]
-  have hr : LinearMap.range ((2 : O) • (u - 1)) = LinearMap.range (u - 1) := by
-    ext x
-    simp only [LinearMap.mem_range, LinearMap.smul_apply]
-    constructor
-    · rintro ⟨y, rfl⟩
-      exact ⟨(2 : O) • y, map_smul _ _ _⟩
-    · rintro ⟨y, rfl⟩
-      obtain ⟨a, ha⟩ := h2
-      refine ⟨(↑a⁻¹ : O) • y, ?_⟩
-      rw [map_smul, smul_smul, ← ha, Units.mul_inv, one_smul]
-  rw [hasRankOneCoinvariants_iff, hs, hr]
-  exact hasRankOneCoinvariants_iff.mp h
+    _ = 0 := by rw [hc]; abel
 
 end Module.End

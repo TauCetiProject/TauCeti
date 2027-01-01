@@ -26,6 +26,8 @@ import TauCeti.RingTheory.LocalRing.Module
 `HasRankOneCoinvariants` means that the quotient by the image of the endomorphism minus
 the identity is linearly equivalent to the coefficient ring. `hasRankOneCoinvariants_congr_iff`
 shows that this property is invariant under an intertwining linear equivalence.
+`hasRankOneCoinvariants_pow_two_iff` gives invariance under squaring when `u - 1` is square-zero
+and two is a unit.
 On a free rank-two module,
 `hasRankOneCoinvariants_of_sq_eq_zero_of_isUnimodular` gives rank-one coinvariants when
 `u - 1` is square-zero and its image contains a unimodular vector. Over a local ring,
@@ -141,6 +143,27 @@ theorem HasRankOneCoinvariants.finrank_eq_one [StrongRankCondition O]
     (h : HasRankOneCoinvariants u) : finrank O (T ⧸ LinearMap.range (u - 1)) = 1 :=
   let ⟨e⟩ := h
   e.finrank_eq.trans (finrank_self O)
+
+/-- An endomorphism has free rank-one coinvariants after squaring if and only if it did before,
+provided its difference from the identity is square-zero and two is a unit in the scalar ring. -/
+theorem hasRankOneCoinvariants_pow_two_iff {u : End O T} (hsq : (u - 1) ^ 2 = 0)
+    (h2 : IsUnit (2 : O)) : HasRankOneCoinvariants (u ^ 2) ↔ HasRankOneCoinvariants u := by
+  have hs : u ^ 2 - 1 = (u - 1).comp ((2 : ℕ) • (1 : End O T)) := by
+    calc
+      u ^ 2 - 1 = (u - 1) ^ 2 + (u - 1) + (u - 1) := by
+        simp only [sq, sub_mul, mul_sub, mul_one, one_mul]
+        abel
+      _ = (u - 1) * ((2 : ℕ) • (1 : End O T)) := by
+        rw [hsq, zero_add, two_nsmul, mul_add, mul_one]
+      _ = _ := rfl
+  have hsurj : Function.Surjective ((2 : ℕ) • (1 : End O T)) := by
+    obtain ⟨a, ha⟩ := h2
+    intro x
+    refine ⟨(↑a⁻¹ : O) • x, ?_⟩
+    simp only [two_nsmul, LinearMap.add_apply, one_apply_eq_self]
+    rw [← two_smul O, ← ha, smul_smul, Units.mul_inv, one_smul]
+  rw [hasRankOneCoinvariants_iff, hasRankOneCoinvariants_iff, hs, LinearMap.range_comp,
+    LinearMap.range_eq_top.mpr hsurj, Submodule.map_top]
 
 end Ring
 
