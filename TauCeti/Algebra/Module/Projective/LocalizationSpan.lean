@@ -173,9 +173,8 @@ theorem projective_of_isLocalized_span [Module.Finite B P] (s : Set A) (hs : Ide
       LinearMap.ext fun p ↦ ?_⟩
     have := LinearMap.congr_fun (hE a) (Function.surjInv hπ p)
     simp only [LinearMap.comp_apply, LinearMap.smul_apply, hr p] at this
-    change π (a.val ^ m a • E a (Function.surjInv hπ p)) = _
-    rw [LinearMap.map_smul_of_tower, this, smul_smul, ← pow_add, LinearMap.smul_apply,
-      LinearMap.id_apply]
+    simp only [LinearMap.comp_apply, LinearMap.coe_mk, AddHom.coe_mk, F, LinearMap.smul_apply]
+    rw [LinearMap.map_smul_of_tower, this, smul_smul, ← pow_add, LinearMap.id_apply]
   have hid : LinearMap.id ∈ LinearMap.range (LinearMap.compRight A π : (P →ₗ[B] _) →ₗ[A] _) :=
     Submodule.mem_of_span_eq_top_of_smul_pow_mem _ s hs _ fun a ↦
       let ⟨h, hh⟩ := key a
