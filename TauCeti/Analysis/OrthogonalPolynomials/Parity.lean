@@ -115,6 +115,13 @@ end Reflection
 
 variable {μ : Measure ℝ}
 
+/-- For an even measure, the pairing of polynomials of opposite parity vanishes. -/
+theorem pairing_eq_zero_of_comp_neg (heven : μ.map (fun x ↦ -x) = μ) {p q : ℝ[X]}
+    (hp : p.comp (-X) = p) (hq : q.comp (-X) = -q) : pairing μ p q = 0 := by
+  have h := pairing_map_neg μ p q
+  rw [heven, hp, hq, pairing_neg_right] at h
+  linarith
+
 /-- **Parity (DLMF 18.2.21)**: for an even measure, `pₙ(-x) = (-1)ⁿ pₙ(x)` for the monic orthogonal
 polynomials, as an identity of polynomials. -/
 @[simp] theorem monic_comp_neg (heven : μ.map (fun x ↦ -x) = μ) (n : ℕ) :
