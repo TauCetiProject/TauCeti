@@ -8,9 +8,7 @@ module
 public import Mathlib.CategoryTheory.ObjectProperty.ContainsZero
 public import Mathlib.CategoryTheory.ObjectProperty.Extensions
 public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Basic
-public import TauCeti.AlgebraicGeometry.Modules.KoszulComplex.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.KoszulComplex
-public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 import Mathlib.CategoryTheory.Abelian.SerreClass.Basic
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.KoszulComplex.Exact
 import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.LongExactSequence

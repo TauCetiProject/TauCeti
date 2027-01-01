@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.HeckeStacks.ADLV.Basic
 public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
 public import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.Newton.Slopes
 public import TauCeti.RingTheory.WittVector.FractionRing
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.MinimalDisplacement
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.TwistedReduction
 import TauCeti.NumberTheory.HeckeStacks.ADLV.Lang
 import TauCeti.NumberTheory.HeckeStacks.ADLV.Levi.Fundamental
@@ -267,25 +268,6 @@ private theorem hasNewtonSlopes_mul_iwahoriWeylLift {a : GL (Fin n) L}
     rcases eq_or_ne j i with rfl | hj <;> simp [*]
   simpa [hi] using key (x := Pi.single i 1) trivial
 
-omit hσ hf hφ hπ hφπ hu hν in
-/-- An element with a displacement `ν` is a `P`-alcove element for the parabolic subgroup of `ν`. -/
-private theorem ite_le_of_lt {i j : Fin n} (hij : ν i < ν j) :
-    (if w.right j < w.right i then 1 else 0) ≤
-      (if j < i then 1 else 0) + (w.left (w.right j)).toAdd - (w.left (w.right i)).toAdd := by
-  have h₁ : y j - y i ≤ if j < i then 1 else 0 := by
-    split_ifs with h
-    · exact hy' j i
-    · exact sub_nonpos.2 (hy (not_lt.1 h))
-  have h₂ : (if w.right j < w.right i then 1 else 0) - 1 ≤ y (w.right j) - y (w.right i) := by
-    split_ifs with h
-    · simpa using hy h.le
-    · linarith [hy' (w.right i) (w.right j)]
-  have h₃ : (((if w.right j < w.right i then 1 else 0) - 1 : ℤ) : ℚ) <
-      ((if j < i then 1 else 0) + (w.left (w.right j)).toAdd - (w.left (w.right i)).toAdd : ℤ) := by
-    push_cast
-    linarith [hw i, hw j]
-  exact Int.sub_one_lt_iff.1 (mod_cast h₃)
-
 /-- **The Newton slopes of an Iwahori double coset.** Let `y` be a point of the closed fundamental
 alcove which `w` moves by a vector `ν` fixed by the linear part of `w`. Then every element of
 `I m I` has the Newton slopes `-ν i`. -/
@@ -294,7 +276,7 @@ theorem hasNewtonSlopes_mk_of_minimalDisplacement {x : GL (Fin n) L}
     (TwistedConjClasses.mk (GeneralLinearGroup.map σ) x).HasNewtonSlopes
       (algebraMap O L π) fun i ↦ -ν i := by
   obtain ⟨g, -, a, ha, h⟩ := exists_twistedConjugate_eq_mul_iwahoriWeylLift_of_forall_ite_le hσ hf
-    hφ hπ hφπ hu (fun i j ↦ by rw [hν, hν]) (fun _ _ ↦ ite_le_of_lt hy hy' hw) hx
+    hφ hπ hφπ hu (fun i j ↦ by rw [hν, hν]) (fun _ _ ↦ ite_lt_le_ite_add_sub_of_lt hy hy' hw) hx
   rw [← TwistedConjClasses.mk_inv_mul_mul g x, ← twistedConjugate_apply, h]
   exact hasNewtonSlopes_mul_iwahoriWeylLift hσ hf hφ hπ hφπ hu hy hy' hw hν ha
 
@@ -375,14 +357,7 @@ theorem exists_twistedReduces_forall_affineDeligneLusztigPoints_nonempty_iff
   rw [affineDeligneLusztigPoints_nonempty_iff_of_minimalDisplacement hσ hf hφ hπ hφπ hu hy hy' hg
     hν]
   -- `g` is conjugate to `w`, and `σ` fixes the lifts, so the lifts are `σ`-conjugate.
-  obtain ⟨x, -, hx⟩ := hwg.exists_mem_closure
-  obtain ⟨x, rfl⟩ := (diagonalExtendedAffineWeylGroupMulEquiv _).surjective x
-  rw [MonoidHom.id_apply, ← map_inv, ← map_mul, ← map_mul, EmbeddingLike.apply_eq_iff_eq] at hx
-  have hσu : Units.map (σ : L →* L) u = u := Units.ext (by simp [hu, hσ, hφπ])
-  have hgw : TwistedConjClasses.mk (GeneralLinearGroup.map σ) (iwahoriWeylLift u g) =
-      .mk _ (iwahoriWeylLift u w) := TwistedConjClasses.mk_eq_mk_iff.2
-    ⟨iwahoriWeylLift u x, by rw [map_iwahoriWeylLift, hσu, ← map_inv, ← map_mul, ← map_mul, hx]⟩
-  rw [hgw]
+  rw [mk_iwahoriWeylLift_eq_of_mk_eq (by rw [hu, hσ, hφπ]) hwg.mk_eq_mk]
 
 end DiscreteValuationRing
 

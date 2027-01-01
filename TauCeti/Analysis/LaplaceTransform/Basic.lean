@@ -677,6 +677,25 @@ theorem hasLaplace_neg_pow_smul_iteratedDeriv {E : Type*} [NormedAddCommGroup E]
     rw [iteratedDeriv_succ, hder.deriv]
     simpa only [pow_succ', mul_smul] using hz'
 
+/-- A Laplace transform on `Re z > a` is a Laplace transform near every point of that half-plane. -/
+theorem eventually_hasLaplace_of_re_gt {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [SMul ℂ E] {Φ : ℝ → E} {F : ℂ → E} {μ : Measure ℝ} {a : ℝ}
+    (hF : ∀ z : ℂ, a < z.re → HasLaplace Φ z (F z) μ) {s : ℂ} (hs : a < s.re) :
+    ∀ᶠ z in 𝓝 s, HasLaplace Φ z (F z) μ :=
+  ((isOpen_lt continuous_const Complex.continuous_re).eventually_mem hs).mono hF
+
+/-- If `F` is a Laplace transform near a real point `x`, then along the real axis its `k`-th
+complex derivative has derivative equal to the `k + 1`-st complex derivative at `x`. -/
+theorem _root_.Filter.Eventually.hasDerivAt_iteratedDeriv_ofReal {E : Type*}
+    [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {Φ : ℝ → E} {F : ℂ → E}
+    {x : ℝ} (hF : ∀ᶠ z in 𝓝 (x : ℂ), HasLaplace Φ z (F z)) (k : ℕ) :
+    HasDerivAt (fun u : ℝ ↦ iteratedDeriv k F u) (iteratedDeriv (k + 1) F x) x := by
+  obtain ⟨_, -, h⟩ := exists_hasLaplace_neg_smul_and_hasDerivAt
+    (hF.eventually_nhds.mono fun z hz ↦ hasLaplace_neg_pow_smul_iteratedDeriv hz k)
+  rw [iteratedDeriv_succ, h.deriv]
+  simpa [Function.comp_def] using h.scomp x Complex.ofRealCLM.hasDerivAt
+
 /-- **The derivative of a Laplace transform.** If `F` is the one-sided Laplace transform of `f`
 near `s`, then `F'(s)` is the Laplace transform of `t ↦ -(t : ℂ) • f t` at `s`. -/
 theorem hasLaplace_neg_smul_deriv {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
@@ -691,8 +710,7 @@ theorem hasLaplace_neg_smul_deriv_of_re_gt {E : Type*} [NormedAddCommGroup E] [N
     {f : ℝ → E} {F : ℂ → E} {a : ℝ} (hF : ∀ s : ℂ, a < s.re → HasLaplace f s (F s)) {s : ℂ}
     (hs : a < s.re) :
     HasLaplace (fun t : ℝ ↦ -(t : ℂ) • f t) s (deriv F s) :=
-  hasLaplace_neg_smul_deriv
-    (((isOpen_lt continuous_const Complex.continuous_re).eventually_mem hs).mono hF)
+  hasLaplace_neg_smul_deriv (eventually_hasLaplace_of_re_gt hF hs)
 
 open scoped Nat in
 /-- **Taylor coefficients of a Laplace transform.** If `F` is the one-sided Laplace transform of
