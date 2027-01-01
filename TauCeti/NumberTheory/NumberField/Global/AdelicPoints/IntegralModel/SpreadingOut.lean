@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.BaseChange
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.GlobalPoints
 import TauCeti.Algebra.AlgebraicGroup.IntegralModel.GenericFiber
 import TauCeti.RingTheory.DedekindDomain.SInteger.FiniteSupport
@@ -48,6 +49,8 @@ generic fibres then holds for their extensions too.
 * `TauCeti.IntegralModel.SIntegerModel.exists_finset_existsUnique_bialgEquiv_enlarge_of_bialgEquiv`,
   `TauCeti.IntegralModel.SIntegerModel.exists_finset_existsUnique_bialgEquiv_enlarge`: isomorphisms
   extend, and two models of the same group become isomorphic.
+* `TauCeti.IntegralModel.SIntegerModel.exists_finset_exists_baseChangeCocharacter_enlarge`:
+  cocharacters extend to an enlargement of a model.
 * `TauCeti.IntegralModel.SIntegerModel.exists_finset_forall_localPoints_eq`,
   `TauCeti.IntegralModel.SIntegerModel.exists_finset_forall_globalPoints_eq`: two models of the same
   group have the same integral points outside a finite set of places.
@@ -221,6 +224,56 @@ theorem exists_finset_existsUnique_bialgEquiv_enlarge (M : SIntegerModel R K H S
           (M.enlarge T).genericFiberEquiv (1 ⊗ₜ e a) =
             (N.enlarge T).genericFiberEquiv (1 ⊗ₜ a) := by
   simpa using M.exists_finset_existsUnique_bialgEquiv_enlarge_of_bialgEquiv N (.refl K H)
+
+/-- **Cocharacters extend to integral models.** For all `T` containing a suitable finite set of
+places, a cocharacter `l` of `G` is induced by a cocharacter over the `T`-integers of the
+enlargement of a given model to `T`. -/
+theorem exists_finset_exists_baseChangeCocharacter_enlarge (M : SIntegerModel R K H S)
+    (l : H →ₐc[K] LaurentPolynomial K) :
+    ∃ S₀ : Finset (HeightOneSpectrum R), ∀ T : Set (HeightOneSpectrum R), (S₀ : Set _) ⊆ T →
+      ∀ [Algebra (S.integer K) (T.integer K)] [IsScalarTower (S.integer K) (T.integer K) K],
+        ∃ m : (M.enlarge T).coord →ₐc[T.integer K] LaurentPolynomial (T.integer K),
+          m.baseChangeCocharacter K = l.comp (M.enlarge T).genericFiberEquiv.toBialgHom := by
+  classical
+  obtain ⟨t, ht⟩ := (Algebra.FiniteType.out : (⊤ : Subalgebra (S.integer K) M.coord).FG)
+  let P : M.coord →ₐ[S.integer K] LaurentPolynomial K :=
+    (((l : H →ₐ[K] LaurentPolynomial K).comp
+      (M.genericFiberEquiv : K ⊗[S.integer K] M.coord →ₐ[K] H)).restrictScalars _).comp
+      Algebra.TensorProduct.includeRight
+  -- The finitely many coefficients of `l` on generators of the model are integral at almost all
+  -- places.
+  obtain ⟨S₀, hS₀⟩ := Finset.exists_finset_forall_subset_integer (R := R)
+    (t.biUnion fun a ↦ (P a).coeff.support.image (P a).coeff)
+  refine ⟨S₀, fun T hT _ _ ↦ ?_⟩
+  let φ : LaurentPolynomial (T.integer K) →ₐ[S.integer K] LaurentPolynomial K :=
+    (AddMonoidAlgebra.mapAlgHom ℤ (Algebra.ofId (T.integer K) K)).restrictScalars _
+  have hφ : Function.Injective φ :=
+    AddMonoidAlgebra.map_injective _ (FaithfulSMul.algebraMap_injective (T.integer K) K)
+  have hP (a : M.coord) : P a ∈ φ.range := by
+    have : (⊤ : Subalgebra (S.integer K) M.coord) ≤ φ.range.comap P := by
+      rw [← ht, Algebra.adjoin_le_iff]
+      intro a ha
+      rw [Subalgebra.coe_comap, Set.mem_preimage, ← AddMonoidAlgebra.sum_coeff_single (P a)]
+      refine Subalgebra.sum_mem _ fun n hn ↦ ?_
+      exact ⟨.single n ⟨(P a).coeff n, hS₀ T hT (Finset.mem_biUnion.mpr
+        ⟨a, ha, Finset.mem_image_of_mem _ hn⟩)⟩, by simp [φ]⟩
+    exact this trivial
+  let f : M.coord →ₐ[S.integer K] LaurentPolynomial (T.integer K) :=
+    (AlgEquiv.ofInjective φ hφ).symm.toAlgHom.comp (P.codRestrict _ hP)
+  have hf (a : M.coord) : φ (f a) = P a :=
+    congrArg Subtype.val ((AlgEquiv.ofInjective φ hφ).apply_symm_apply ⟨P a, hP a⟩)
+  obtain ⟨m, hm⟩ := BialgHom.exists_baseChangeCocharacter_comp_eq (K := T.integer K)
+    (FaithfulSMul.algebraMap_injective (T.integer K) K)
+    (l.comp M.genericFiberEquiv.toBialgHom) f hf
+  refine ⟨m, ?_⟩
+  let E := Bialgebra.TensorProduct.baseChangeTowerBialgEquiv (S.integer K) (T.integer K) M.coord K
+  have key (x : K ⊗[T.integer K] (T.integer K ⊗[S.integer K] M.coord)) :
+      m.baseChangeCocharacter K x = l (M.genericFiberEquiv (E x)) := by
+    have h := DFunLike.congr_fun hm (E x)
+    rwa [BialgHom.comp_apply, BialgHom.comp_apply, BialgEquiv.coe_toBialgHom,
+      BialgEquiv.coe_toBialgHom, BialgEquiv.symm_apply_apply] at h
+  rw [enlarge_genericFiberEquiv]
+  exact DFunLike.ext _ _ key
 
 end Enlarge
 

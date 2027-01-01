@@ -7,8 +7,11 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Parabolic
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
+public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Point.Action
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.BaseChange
 import TauCeti.Algebra.Algebra.Tower
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Basic
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Parabolic
 
 /-!
 # Base change of dynamic subgroups on points
@@ -25,6 +28,10 @@ The constructions use `TauCeti.AlgHom.baseChangePointsMulEquiv` and the scalar e
 `BialgHom.baseChangeCocharacter` of a cocharacter. For a cocharacter `l` of the group over `K` and a
 `K`-algebra `S`, the image of the point `l(u)` under `K → S` is the value of the scalar extension of
 `l` to `S` (`BialgHom.mapValue_baseChangePointsMulEquiv_symm_pointsHom_tower`).
+
+If the base change of a group over `R` is identified with a group over `S`, and a cocharacter over
+`R` induces the cocharacter `l` over `S`, the dynamic subgroups of `l` are likewise those of the
+cocharacter over `R` (`BialgEquiv.restrictPointsMulEquiv_mem_parabolic_iff` and its analogues).
 
 ## References
 
@@ -216,3 +223,53 @@ theorem baseChangePointsMulEquiv_mem_unipotent_iff (l : H →ₐc[R] LaurentPoly
     rw [← baseChangePointsMulEquiv_limit l ⟨g, hg⟩, hlim, map_one]
 
 end TauCeti.Cocharacter
+
+namespace BialgEquiv
+
+open TauCeti.Cocharacter
+
+variable {R S H H' A : Type*} [CommRing R] [CommRing S] [Algebra R S] [CommRing H]
+  [HopfAlgebra R H] [CommRing H'] [HopfAlgebra S H'] [CommRing A] [Algebra S A] [Algebra R A]
+  [IsScalarTower R S A] (e : S ⊗[R] H ≃ₐc[S] H') {l : H' →ₐc[S] LaurentPolynomial S}
+  {m : H →ₐc[R] LaurentPolynomial R}
+
+/-- The restriction of a point `g` along a generic fibre `e`, extended by scalar linearity, is `g`
+composed with `e`. -/
+theorem baseChangePointsMulEquiv_restrictPointsMulEquiv (g : WithConv (H' →ₐ[S] A)) :
+    TauCeti.AlgHom.baseChangePointsMulEquiv (k := R) (K := S) (e.restrictPointsMulEquiv A g) =
+      BialgHom.mapDomain e.toBialgHom g := by
+  apply WithConv.ofConv_injective
+  ext h
+  simp
+
+/-- If `m` is a cocharacter of a model whose base change corresponds to `l` under the identification
+`e` of the generic fibre, then a point lies in the dynamic parabolic subgroup of `l` exactly when
+its restriction to the model lies in that of `m`. -/
+theorem restrictPointsMulEquiv_mem_parabolic_iff
+    (hm : m.baseChangeCocharacter S = l.comp e.toBialgHom) {g : WithConv (H' →ₐ[S] A)} :
+    e.restrictPointsMulEquiv A g ∈ parabolic A m ↔ g ∈ parabolic A l := by
+  rw [← baseChangePointsMulEquiv_mem_parabolic_iff (S := S),
+    baseChangePointsMulEquiv_restrictPointsMulEquiv, hm,
+    ← e.toBialgHom.mem_parabolic_iff_of_surjective e.surjective]
+
+/-- If `m` is a cocharacter of a model whose base change corresponds to `l` under the identification
+`e` of the generic fibre, then a point lies in the dynamic unipotent subgroup of `l` exactly when
+its restriction to the model lies in that of `m`. -/
+theorem restrictPointsMulEquiv_mem_unipotent_iff
+    (hm : m.baseChangeCocharacter S = l.comp e.toBialgHom) {g : WithConv (H' →ₐ[S] A)} :
+    e.restrictPointsMulEquiv A g ∈ unipotent A m ↔ g ∈ unipotent A l := by
+  rw [← baseChangePointsMulEquiv_mem_unipotent_iff (S := S),
+    baseChangePointsMulEquiv_restrictPointsMulEquiv, hm,
+    ← e.toBialgHom.mem_unipotent_iff_of_surjective e.surjective]
+
+/-- If `m` is a cocharacter of a model whose base change corresponds to `l` under the identification
+`e` of the generic fibre, then a point lies in the dynamic Levi subgroup of `l` exactly when
+its restriction to the model lies in that of `m`. -/
+theorem restrictPointsMulEquiv_mem_levi_iff
+    (hm : m.baseChangeCocharacter S = l.comp e.toBialgHom) {g : WithConv (H' →ₐ[S] A)} :
+    e.restrictPointsMulEquiv A g ∈ levi A m ↔ g ∈ levi A l := by
+  rw [← baseChangePointsMulEquiv_mem_levi_iff (S := S),
+    baseChangePointsMulEquiv_restrictPointsMulEquiv, hm,
+    ← mem_levi_iff_of_surjective e.toBialgHom e.surjective]
+
+end BialgEquiv

@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Functor
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.LeviDecomposition.Basic
 public import TauCeti.Algebra.Category.Grp.SemidirectProduct
 public import TauCeti.GroupTheory.GroupExtension.Splitting
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Representability
 
 /-!
 # Naturality of the dynamic Levi decomposition
@@ -45,6 +46,8 @@ parabolic, Levi, and unipotent subgroups of `GLₙ`.
   `TauCeti.Cocharacter.leviGroupExtension_rightHom_comp_mapParabolic` and
   `TauCeti.Cocharacter.leviGroupExtensionSplitting_comp_mapLevi`: extension of the value algebra
   commutes with the inclusion, projection and splitting of the dynamic Levi group extension.
+* `TauCeti.Cocharacter.mul_mem_range_mapValue_iff`: a product `u z` of points of `U(l)` and `Z(l)`
+  is defined over a subring exactly when both factors are.
 
 ## References
 
@@ -236,5 +239,29 @@ theorem leviDecompositionNatIso_inv_app_apply (A : CommAlgCat.{w} R)
   by unfold leviDecompositionNatIso; rfl
 
 end
+
+/-- **The Levi decomposition of a point descends to the ring over which the point is defined.** Let
+`φ : A → B` be injective, for instance the inclusion of the integers of a local field. A product
+`u z` with `u ∈ U(l)(B)` and `z ∈ Z(l)(B)` comes from a point over `A` exactly when both `u` and `z`
+do. -/
+theorem mul_mem_range_mapValue_iff {R H A B : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
+    [CommRing A] [Algebra R A] [CommRing B] [Algebra R B] {l : H →ₐc[R] LaurentPolynomial R}
+    {φ : A →ₐ[R] B} (hφ : Function.Injective φ) {u z : WithConv (H →ₐ[R] B)}
+    (hu : u ∈ unipotent B l) (hz : z ∈ levi B l) :
+    u * z ∈ (AlgHom.mapValue (H := H) φ).range ↔
+      u ∈ (AlgHom.mapValue (H := H) φ).range ∧ z ∈ (AlgHom.mapValue (H := H) φ).range := by
+  refine ⟨?_, fun h ↦ mul_mem h.1 h.2⟩
+  rintro ⟨g, hg⟩
+  have hgP : g ∈ parabolic A l := (mapValue_mem_parabolic_iff hφ).mp
+    (hg ▸ mul_mem (unipotent_le_parabolic hu) (levi_le_parabolic hz))
+  have hz' : z ∈ (AlgHom.mapValue (H := H) φ).range := by
+    obtain ⟨huP, hu1⟩ := mem_unipotent_iff.mp hu
+    refine ⟨limit A l ⟨g, hgP⟩, ?_⟩
+    calc AlgHom.mapValue φ (limit A l ⟨g, hgP⟩)
+      _ = limit B l (⟨u, huP⟩ * ⟨z, levi_le_parabolic hz⟩) := by
+        rw [mapValue_limit]
+        exact congrArg _ (Subtype.ext hg)
+      _ = z := by rw [map_mul, hu1, one_mul, limit_of_mem_levi hz]
+  exact ⟨(mul_mem_cancel_right hz').mp ⟨g, hg⟩, hz'⟩
 
 end TauCeti.Cocharacter
