@@ -9,6 +9,7 @@ public import Mathlib.Probability.Moments.Variance
 public import TauCeti.Probability.GaltonWatson.Kernel
 public import TauCeti.Probability.GeneratingFunction.Endpoint
 import Mathlib.MeasureTheory.Integral.Lebesgue.Add
+import TauCeti.MeasureTheory.Integral.Lebesgue.Countable
 
 /-!
 # The critical Galton–Watson generating function
@@ -21,8 +22,8 @@ tends to one in the closed unit disc of `ℝ` or `ℂ`
 A mean-one law with a second moment, other than the point mass at one, has positive variance
 (`TauCeti.Probability.variance_pos_of_offspringMean_eq_one`).
 
-An expansion `f(s) = s + c (1 - s) ^ α + o((1 - s) ^ α)` as `s ↑ 1`, with `α > 1`, forces a finite
-measure to be a probability measure of mean one, with `c ≥ 0`
+An expansion `f(s) = s + c (1 - s) ^ α + o((1 - s) ^ α)` as `s ↑ 1`, with `α > 1`, forces a
+measure on `ℕ` to be a probability measure of mean one, with `c ≥ 0`
 (`TauCeti.Probability.isProbabilityMeasure_of_tendsto_pgf_sub_div_rpow`,
 `TauCeti.Probability.offspringMean_eq_one_of_tendsto_pgf_sub_div_rpow`,
 `TauCeti.Probability.nonneg_of_tendsto_pgf_sub_div_rpow`). For `α < 2` and `c ≠ 0` the variance is
@@ -235,21 +236,20 @@ section PowerExpansion
 
 variable {ν : Measure ℕ} {α c : ℝ}
 
-/-- If the generating function of `ν` is exactly `s + (1 - s) ^ α / d` on `[-1, 1]`, then it has the
-expansion `s + c (1 - s) ^ α + o((1 - s) ^ α)` as `s ↑ 1`, with `c = 1 / d`. -/
+/-- If the generating function of `ν` is exactly `s + (1 - s) ^ α / d` for `s < 1` close to `1`,
+then it has the expansion `s + c (1 - s) ^ α + o((1 - s) ^ α)` as `s ↑ 1`, with `c = 1 / d`. -/
 theorem tendsto_pgf_sub_div_rpow_of_pgf_eq {d : ℝ}
-    (hν : ∀ s : ℝ, |s| ≤ 1 → pgf id ν s = s + (1 - s) ^ α / d) :
+    (hν : ∀ᶠ s in 𝓝[<] (1 : ℝ), pgf id ν s = s + (1 - s) ^ α / d) :
     Tendsto (fun s ↦ (pgf id ν s - s) / (1 - s) ^ α) (𝓝[<] 1) (𝓝 (1 / d)) := by
   refine tendsto_const_nhds.congr' ?_
-  filter_upwards [Ioo_mem_nhdsLT (show (-1 : ℝ) < 1 by norm_num)] with s hs
-  have := (Real.rpow_pos_of_pos (sub_pos.2 hs.2) α).ne'
-  rw [hν s (abs_le.2 ⟨hs.1.le, hs.2.le⟩), add_sub_cancel_left]
+  filter_upwards [hν, self_mem_nhdsWithin] with s h hs
+  have := (Real.rpow_pos_of_pos (sub_pos.2 hs) α).ne'
+  rw [h, add_sub_cancel_left]
   field_simp
 
-variable [IsFiniteMeasure ν]
-
-/-- A finite measure on `ℕ` whose generating function is `s + c (1 - s) ^ α + o((1 - s) ^ α)` as
-`s ↑ 1`, with `α > 0`, is a probability measure. -/
+/-- A measure on `ℕ` whose generating function is `s + c (1 - s) ^ α + o((1 - s) ^ α)` as `s ↑ 1`,
+with `α > 0`, is a probability measure. Finiteness need not be assumed: the generating function
+tends to `1`, so its integrals converge near `1`, and their limit is the total mass. -/
 theorem isProbabilityMeasure_of_tendsto_pgf_sub_div_rpow (hα : 0 < α)
     (hν : Tendsto (fun s ↦ (pgf id ν s - s) / (1 - s) ^ α) (𝓝[<] 1) (𝓝 c)) :
     IsProbabilityMeasure ν := by
@@ -260,15 +260,28 @@ theorem isProbabilityMeasure_of_tendsto_pgf_sub_div_rpow (hα : 0 < α)
     refine (by simpa using hν.mul hpow : Tendsto _ _ (𝓝 (0 : ℝ))).congr' ?_
     filter_upwards [self_mem_nhdsWithin] with s hs
     exact div_mul_cancel₀ _ (Real.rpow_pos_of_pos (sub_pos.2 hs) α).ne'
-  have hone : Tendsto (fun s ↦ pgf id ν s - s) (𝓝[<] 1) (𝓝 (pgf id ν 1 - 1)) :=
-    (((continuousOn_pgf ν) 1 (by simp)).mono_of_mem_nhdsWithin
-      (mem_of_superset (Ioo_mem_nhdsLT (by norm_num)) Ioo_subset_Icc_self)).tendsto.sub
-      (tendsto_id.mono_left nhdsWithin_le_nhds)
-  rw [isProbabilityMeasure_iff_real, ← pgf_one id]
-  exact sub_eq_zero.1 (tendsto_nhds_unique hone hzero)
+  have hone : Tendsto (pgf id ν) (𝓝[<] 1) (𝓝 1) := by
+    simpa using hzero.add (tendsto_id.mono_left nhdsWithin_le_nhds)
+  -- The lower integrals of `s ^ k` tend to the total mass.
+  have hmass : Tendsto (fun s : ℝ ↦ ∫⁻ k : ℕ, ENNReal.ofReal (s ^ k) ∂ν) (𝓝[<] 1)
+      (𝓝 (∫⁻ _, 1 ∂ν)) := by
+    refine tendsto_lintegral_countable_of_eventually_le ?_ fun k ↦ ?_
+    · filter_upwards [Ico_mem_nhdsLT (zero_lt_one' ℝ)] with s hs k
+      exact ENNReal.ofReal_le_one.2 (pow_le_one₀ hs.1 hs.2.le)
+    · simpa using (ENNReal.tendsto_ofReal ((continuous_pow k).tendsto (1 : ℝ))).mono_left
+        nhdsWithin_le_nhds
+  rw [lintegral_one] at hmass
+  refine ⟨tendsto_nhds_unique hmass ?_⟩
+  rw [← ENNReal.ofReal_one]
+  refine (ENNReal.tendsto_ofReal hone).congr' ?_
+  -- Where the generating function is not zero, `s ^ k` is integrable.
+  filter_upwards [hone.eventually_ne one_ne_zero, Ico_mem_nhdsLT (zero_lt_one' ℝ)] with s hne hs
+  rw [pgf_def] at hne ⊢
+  exact ofReal_integral_eq_lintegral_ofReal (.of_integral_ne_zero hne)
+    (.of_forall fun k ↦ pow_nonneg hs.1 k)
 
-/-- A finite measure on `ℕ` whose generating function is `s + c (1 - s) ^ α + o((1 - s) ^ α)` as
-`s ↑ 1`, with `α > 1`, has mean one. -/
+/-- A measure on `ℕ` whose generating function is `s + c (1 - s) ^ α + o((1 - s) ^ α)` as `s ↑ 1`,
+with `α > 1`, has mean one. -/
 theorem offspringMean_eq_one_of_tendsto_pgf_sub_div_rpow (hα : 1 < α)
     (hν : Tendsto (fun s ↦ (pgf id ν s - s) / (1 - s) ^ α) (𝓝[<] 1) (𝓝 c)) :
     ν.offspringMean = 1 := by
@@ -291,7 +304,7 @@ theorem offspringMean_eq_one_of_tendsto_pgf_sub_div_rpow (hα : 1 < α)
   rw [Measure.offspringMean_def]
   exact tendsto_nhds_unique (tendsto_ofReal_pgf_secant_nhdsLT_one ν) hlim
 
-/-- If the generating function of a finite measure on `ℕ` is `s + c (1 - s) ^ α + o((1 - s) ^ α)` as
+/-- If the generating function of a measure on `ℕ` is `s + c (1 - s) ^ α + o((1 - s) ^ α)` as
 `s ↑ 1`, with `α > 1`, then `c ≥ 0`, since a generating function of mean one lies above the
 identity. -/
 theorem nonneg_of_tendsto_pgf_sub_div_rpow (hα : 1 < α)
@@ -303,8 +316,8 @@ theorem nonneg_of_tendsto_pgf_sub_div_rpow (hα : 1 < α)
     (offspringMean_eq_one_of_tendsto_pgf_sub_div_rpow hα hν) ⟨hs.1.le, hs.2.le⟩))
     (Real.rpow_nonneg (sub_nonneg.2 hs.2.le) _)
 
-/-- A finite measure on `ℕ` whose generating function is `s + c (1 - s) ^ α + o((1 - s) ^ α)` as
-`s ↑ 1`, with `1 < α < 2` and `c ≠ 0`, has infinite variance. -/
+/-- A measure on `ℕ` whose generating function is `s + c (1 - s) ^ α + o((1 - s) ^ α)` as `s ↑ 1`,
+with `1 < α < 2` and `c ≠ 0`, has infinite variance. -/
 theorem evariance_eq_top_of_tendsto_pgf_sub_div_rpow (hα : α ∈ Ioo 1 2) (hc : c ≠ 0)
     (hν : Tendsto (fun s ↦ (pgf id ν s - s) / (1 - s) ^ α) (𝓝[<] 1) (𝓝 c)) :
     eVar[(fun k : ℕ ↦ (k : ℝ)); ν] = ∞ := by

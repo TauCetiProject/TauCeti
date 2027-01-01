@@ -176,7 +176,8 @@ theorem pgf_threeHalvesOffspring {s : ℝ} (hs : |s| ≤ 1) :
 theorem tendsto_pgf_threeHalvesOffspring_sub_div_rpow :
     Tendsto (fun s ↦ (pgf id threeHalvesOffspring s - s) / (1 - s) ^ (3 / 2 : ℝ)) (𝓝[<] 1)
       (𝓝 (1 / 2)) :=
-  tendsto_pgf_sub_div_rpow_of_pgf_eq fun _ ↦ pgf_threeHalvesOffspring
+  tendsto_pgf_sub_div_rpow_of_pgf_eq <| eventually_of_mem (Icc_mem_nhdsLT (by norm_num))
+    fun _ hs ↦ pgf_threeHalvesOffspring (abs_le.2 hs)
 
 /-- The mean of `threeHalvesOffspring` is one. -/
 @[simp]

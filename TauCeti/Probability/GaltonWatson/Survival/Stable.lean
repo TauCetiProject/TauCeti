@@ -51,9 +51,9 @@ open scoped Topology
 
 namespace TauCeti.Probability
 
-variable {ν : Measure ℕ} [IsFiniteMeasure ν] {α c : ℝ}
+variable {ν : Measure ℕ} {α c : ℝ}
 
-/-- If the generating function `f` of a finite measure on `ℕ` is
+/-- If the generating function `f` of a measure on `ℕ` is
 `s + c (1 - s) ^ α + o((1 - s) ^ α)` as `s ↑ 1`, with `α > 1` and `c ≠ 0`, then
 `n ^ (1 / (α - 1)) (1 - f^[n] 0) → ((α - 1) c) ^ (-1 / (α - 1))`. -/
 theorem tendsto_rpow_mul_one_sub_iterate_pgf_zero (hα : 1 < α) (hc : c ≠ 0)
