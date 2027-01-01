@@ -32,8 +32,8 @@ Conversely, if `K → S` is injective and the Laurent polynomials `l (1 ⊗ h)` 
 `Spec (S ⊗[R] H)` have coefficients in `K`, then `l` is the base change of a cocharacter of
 `Spec (K ⊗[R] H)` (`BialgHom.exists_baseChangeCocharacter_comp_eq`), which is unique
 (`BialgHom.baseChangeCocharacter_tower_injective`). The base change from `K` to `S` is compatible
-with homomorphisms of groups over `R` (`BialgHom.baseChangeCocharacter_tower_comp`), and if `K → S`
-is an isomorphism, it is given by applying this isomorphism to the coefficients
+with homomorphisms of groups over `R` (`BialgHom.baseChangeCocharacter_tower_comp`), and it is
+determined by its values on `H`, which arise by applying `K → S` to the coefficients
 (`BialgHom.baseChangeCocharacter_tower_eq_of_apply_one_tmul`). It is also compatible with
 automorphisms of `K` that extend to `S`, for the action described next
 (`BialgHom.scalarConjCocharacter_baseChangeCocharacter_tower`). For an injective scalar extension
@@ -196,18 +196,16 @@ theorem baseChangeCocharacter_tower_comp {K : Type*} [CommSemiring K] [Algebra R
   simp
 
 variable {S} in
-/-- **Base change along an isomorphism of the scalars.** Let the structure map `K → S` be an
-isomorphism `e`. If the values of the cocharacter `l'` on `H` arise from those of the cocharacter
-`l` by applying `e` to the coefficients, then `l'` is the base change of `l` to `S`. -/
+/-- If the values of the cocharacter `l'` over `S` on `H` arise from those of the cocharacter `l`
+over `K` by applying `K → S` to the coefficients, then `l'` is the base change of `l` to `S`. -/
 theorem baseChangeCocharacter_tower_eq_of_apply_one_tmul {K : Type*} [CommSemiring K] [Algebra R K]
     [Algebra K S] [IsScalarTower R K S] (l : K ⊗[R] H →ₐc[K] LaurentPolynomial K)
-    (l' : S ⊗[R] H →ₐc[S] LaurentPolynomial S) {e : K ≃ₐ[R] S} (he : ∀ a, algebraMap K S a = e a)
-    (h : ∀ x, l' (1 ⊗ₜ x) = AddMonoidAlgebra.mapRingEquiv ℤ e.toRingEquiv (l (1 ⊗ₜ x))) :
+    (l' : S ⊗[R] H →ₐc[S] LaurentPolynomial S)
+    (h : ∀ x, l' (1 ⊗ₜ x) = AddMonoidAlgebra.mapAlgHom ℤ (Algebra.ofId K S) (l (1 ⊗ₜ x))) :
     (l.baseChangeCocharacter S).comp
       (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R K H S).symm.toBialgHom = l' := by
   refine coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun x ↦ ?_))
-  ext n
-  simp [h, Algebra.ofId_apply, he]
+  simp [h]
 
 /-! ### Automorphisms of the scalars -/
 

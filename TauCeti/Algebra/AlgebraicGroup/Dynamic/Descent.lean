@@ -186,11 +186,13 @@ theorem multiplicativeTypeCommHopfAlgProperty.exists_parabolicDefiningHopfIdeal_
         (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k K H Ω).symm.toBialgHom := by
     simp only [πK, πL, ← BialgHom.baseChangeCocharacter_tower_comp, hl, l']
   obtain ⟨l₀, h₀, hM₀⟩ := BialgHom.exists_parabolicDefiningHopfIdeal_comp_eq_aux hA π l₁ <| by
-    rwa [← BialgHom.baseChangeHopfIdeal_eq_parabolicDefiningHopfIdeal_iff (K := Ω), hπ,
-      BialgHom.baseChangeHopfIdeal_eq_parabolicDefiningHopfIdeal_iff]
+    rwa [← BialgHom.baseChangeHopfIdeal_eq_parabolicDefiningHopfIdeal_baseChangeCocharacter_iff
+      (K := Ω), hπ,
+      BialgHom.baseChangeHopfIdeal_eq_parabolicDefiningHopfIdeal_baseChangeCocharacter_iff]
   refine ⟨l₀, h₀, fun M hM ↦ hM₀ M ?_⟩
-  rwa [← BialgHom.baseChangeHopfIdeal_eq_leviDefiningHopfIdeal_iff (K := Ω), hπ,
-    BialgHom.baseChangeHopfIdeal_eq_leviDefiningHopfIdeal_iff]
+  rwa [← BialgHom.baseChangeHopfIdeal_eq_leviDefiningHopfIdeal_baseChangeCocharacter_iff
+    (K := Ω), hπ,
+    BialgHom.baseChangeHopfIdeal_eq_leviDefiningHopfIdeal_baseChangeCocharacter_iff]
 
 /-- **A closed subgroup which is dynamic over the algebraic closure is dynamic**, if it contains a
 maximal torus defined over the base field. Let `G = Spec H` be a smooth connected affine group of

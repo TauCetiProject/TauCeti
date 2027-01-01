@@ -70,7 +70,8 @@ theorem _root_.AlgEquiv.mapBaseChangeHopfIdeal_parabolicDefiningHopfIdeal_of_app
   have : IsScalarTower R K₁ K₂ := .of_algebraMap_eq fun c ↦ (e.commutes c).symm
   -- The structure map of `K₂` over `K₁` is `e` by definition.
   rw [CommHopfAlgCat.mapBaseChangeHopfIdeal_eq_comapOfSurjective_baseChangeTowerBialgEquiv e
-    fun _ ↦ rfl, ← l.baseChangeCocharacter_tower_eq_of_apply_one_tmul l' (fun _ ↦ rfl) h,
+    fun _ ↦ rfl, ← l.baseChangeCocharacter_tower_eq_of_apply_one_tmul l' fun x ↦ by
+      ext n; simp [h, Algebra.ofId_apply, RingHom.algebraMap_toAlgebra],
     baseChangeHopfIdeal_parabolicDefiningHopfIdeal,
     BialgHom.comapOfSurjective_parabolicDefiningHopfIdeal_of_injective _ _
       (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R K₁ H K₂).symm.injective]
@@ -87,7 +88,8 @@ theorem _root_.AlgEquiv.mapBaseChangeHopfIdeal_unipotentDefiningHopfIdeal_of_app
   have : IsScalarTower R K₁ K₂ := .of_algebraMap_eq fun c ↦ (e.commutes c).symm
   -- The structure map of `K₂` over `K₁` is `e` by definition.
   rw [CommHopfAlgCat.mapBaseChangeHopfIdeal_eq_comapOfSurjective_baseChangeTowerBialgEquiv e
-    fun _ ↦ rfl, ← l.baseChangeCocharacter_tower_eq_of_apply_one_tmul l' (fun _ ↦ rfl) h,
+    fun _ ↦ rfl, ← l.baseChangeCocharacter_tower_eq_of_apply_one_tmul l' fun x ↦ by
+      ext n; simp [h, Algebra.ofId_apply, RingHom.algebraMap_toAlgebra],
     baseChangeHopfIdeal_unipotentDefiningHopfIdeal,
     BialgHom.comapOfSurjective_unipotentDefiningHopfIdeal_of_injective _ _
       (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R K₁ H K₂).symm.injective]
@@ -104,7 +106,8 @@ theorem _root_.AlgEquiv.mapBaseChangeHopfIdeal_leviDefiningHopfIdeal_of_apply_on
   have : IsScalarTower R K₁ K₂ := .of_algebraMap_eq fun c ↦ (e.commutes c).symm
   -- The structure map of `K₂` over `K₁` is `e` by definition.
   rw [CommHopfAlgCat.mapBaseChangeHopfIdeal_eq_comapOfSurjective_baseChangeTowerBialgEquiv e
-    fun _ ↦ rfl, ← l.baseChangeCocharacter_tower_eq_of_apply_one_tmul l' (fun _ ↦ rfl) h,
+    fun _ ↦ rfl, ← l.baseChangeCocharacter_tower_eq_of_apply_one_tmul l' fun x ↦ by
+      ext n; simp [h, Algebra.ofId_apply, RingHom.algebraMap_toAlgebra],
     baseChangeHopfIdeal_leviDefiningHopfIdeal,
     BialgHom.comapOfSurjective_leviDefiningHopfIdeal_of_injective _ _
       (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R K₁ H K₂).symm.injective]

@@ -35,8 +35,8 @@ A cocharacter is fixed by `σ` if and only if it is defined over the subring of 
 (`BialgHom.scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacter`), and similarly for a set
 of automorphisms
 (`BialgHom.forall_mem_scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacter`). If the
-automorphisms of `S` over `R` have the ring of invariants `R`, for instance for a Galois extension of fields, a
-cocharacter fixed by all of them is defined over `R`
+automorphisms of `S` over `R` have the ring of invariants `R`, for instance for a Galois extension
+of fields, a cocharacter fixed by all of them is defined over `R`
 (`BialgHom.forall_scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacter`).
 
 The main result is a rigidity statement for an automorphism `σ` of an algebra `L` and a unit `u` of
@@ -177,9 +177,9 @@ section Descent
 variable [Semiring H] [Bialgebra R H]
 variable (K : Type*) [CommSemiring K] [Algebra R K] [Algebra K S] [IsScalarTower R K S]
 
-/-- **Descent of cocharacters to a ring of invariants.** Let `K` be the subring of `S` fixed by a set
-`Γ` of automorphisms. A cocharacter of `G_S` is fixed by all automorphisms in `Γ` if and only if it
-is the base change of a cocharacter of `G_K`. -/
+/-- **Descent of cocharacters to a ring of invariants.** Let `K` be the subring of `S` fixed by a
+set `Γ` of automorphisms. A cocharacter of `G_S` is fixed by all automorphisms in `Γ` if and only
+if it is the base change of a cocharacter of `G_K`. -/
 theorem forall_mem_scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacter
     {Γ : Set (S ≃ₐ[R] S)} (hK : Function.Injective (algebraMap K S))
     (hΓ : {s | ∀ σ ∈ Γ, σ s = s} = Set.range (algebraMap K S))
