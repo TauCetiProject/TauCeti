@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Group.Lattice.SpecialLinearTwo.Basic
+import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
 
 /-!
 # The covolume of `SL(2, ℤ)` in `SL(2, ℝ)`

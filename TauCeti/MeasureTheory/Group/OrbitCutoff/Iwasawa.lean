@@ -33,6 +33,8 @@ whose unfolding along `Δ` is the Haar measure of `M`.
 
 * `MeasureTheory.exists_lintegral_iwasawa_eq_mul`: the Iwasawa integration formula, up to a
   constant.
+* `MeasureTheory.measure_lt_top_of_iwasawa`: a criterion for a set to have finite Haar measure, such
+  as a Siegel set.
 * `MeasureTheory.exists_integral_cutoffMeasure_iwasawa`: integration over `Γ \ G` in Iwasawa
   coordinates.
 
@@ -186,6 +188,57 @@ theorem exists_lintegral_iwasawa_eq_mul (μ : Measure G) [μ.IsHaarMeasure]
     _ = ∫⁻ x, d x * f x ∂μ :=
       lintegral_mul_lintegral_translate μ (b := b) (by fun_prop) hg hf
     _ = d 1 * ∫⁻ x, f x ∂μ := by simp_rw [hd, lintegral_const_mul _ hf]
+
+/-- **Sets of finite measure in Iwasawa coordinates.** In the setting of
+`MeasureTheory.exists_lintegral_iwasawa_eq_mul`, let `S ⊂ G` be measurable and suppose that the
+coordinates of every `n i(m) k ∈ S` satisfy `n ∈ ω` and `m ∈ C`, where `ω` has finite measure and
+`w` has finite integral over `C`. Then `S` has finite Haar measure. The coordinates need not be
+unique, and `ω` and `C` need not be measurable. -/
+theorem measure_lt_top_of_iwasawa (μ : Measure G) [μ.IsHaarMeasure]
+    [μ.IsMulRightInvariant] [lam.IsMulRightInvariant] (hN : IsClosed (N : Set G))
+    (hw_pos : ∀ m, 0 < w m) (hi : Continuous i)
+    (h_dec : ∀ g : G, ∃ (n : N) (m : M) (k : K), g = n * i m * k)
+    (h_conj : ∀ m (f : G → ℝ≥0∞), Measurable f →
+      ∫⁻ n : N, f (i m * n * (i m)⁻¹) ∂lam = .ofReal (w m) * ∫⁻ n : N, f n ∂lam)
+    {S : Set G} (hS : MeasurableSet S) {ω : Set N} (hω : lam ω ≠ ∞) {C : Set M}
+    (hC : ∫⁻ m in C, .ofReal (w m) ∂ν ≠ ∞)
+    (hSωC : ∀ (n : N) (m : M) (k : K), n * i m * k ∈ S → n ∈ ω ∧ m ∈ C) : μ S < ∞ := by
+  let κ : Measure K := haar
+  obtain ⟨d, hd⟩ := exists_lintegral_iwasawa_eq_mul (ν := ν) (κ := κ) (lam := lam) μ hN hw_pos hi
+    h_dec h_conj
+  have hd₀ : d ≠ 0 := fun h ↦ by simpa [h, NeZero.ne] using hd 1 measurable_one
+  -- For fixed `m` and `k` the integral over `N` is at most `w(m) λ(ω)`, and it vanishes off `C`.
+  have h_le (k : K) (m : M) : ∫⁻ n : N, S.indicator 1 (i m * n * k) ∂lam ≤
+      C.indicator (fun m ↦ .ofReal (w m)) m * lam ω := by
+    have h (n : N) : S.indicator (1 : G → ℝ≥0∞) (n * i m * k) ≤
+        C.indicator 1 m * ω.indicator 1 n := by
+      by_cases hn : (n : G) * i m * k ∈ S
+      · simp [hn, hSωC n m k hn]
+      · simp [hn]
+    calc ∫⁻ n : N, S.indicator 1 (i m * n * k) ∂lam
+      _ = ∫⁻ n : N, S.indicator 1 (i m * n * (i m)⁻¹ * i m * k) ∂lam := by simp
+      _ = .ofReal (w m) * ∫⁻ n : N, S.indicator 1 (n * i m * k) ∂lam :=
+        h_conj m (fun x ↦ S.indicator 1 (x * i m * k))
+          ((measurable_one.indicator hS).comp (by fun_prop))
+      _ ≤ .ofReal (w m) * (C.indicator 1 m * lam ω) := by
+        gcongr
+        refine (lintegral_mono h).trans ?_
+        rw [lintegral_const_mul' _ _ (by by_cases hm : m ∈ C <;> simp [hm])]
+        gcongr
+        exact lintegral_indicator_one_le ω
+      _ = C.indicator (fun m ↦ .ofReal (w m)) m * lam ω := by
+        by_cases hm : m ∈ C <;> simp [hm]
+  have h_fin : d * μ S < ∞ := calc
+    d * μ S = ∫⁻ k : K, ∫⁻ m : M, ∫⁻ n : N, S.indicator 1 (i m * n * k) ∂lam ∂ν ∂κ := by
+      rw [hd _ (measurable_one.indicator hS), lintegral_indicator_one hS]
+    _ ≤ ∫⁻ _ : K, (∫⁻ m in C, .ofReal (w m) ∂ν) * lam ω ∂κ := by
+      refine lintegral_mono fun k ↦ (lintegral_mono (h_le k)).trans ?_
+      rw [lintegral_mul_const' _ _ hω]
+      exact mul_le_mul_left (lintegral_indicator_le _ _) _
+    _ < ∞ := by
+      rw [lintegral_const]
+      exact ENNReal.mul_lt_top (ENNReal.mul_lt_top hC.lt_top hω.lt_top) (measure_lt_top κ univ)
+  exact ENNReal.lt_top_of_mul_ne_top_right h_fin.ne hd₀
 
 omit [TopologicalSpace M] [IsTopologicalGroup M] [MeasurableSpace M] [BorelSpace M]
   [LocallyCompactSpace M] [SecondCountableTopology M] [ν.IsHaarMeasure] in
