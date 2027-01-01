@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Symmetric.Four.Cube.Basic
+public import Mathlib.RingTheory.SimpleModule.Isotypic
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.RepresentationTheory.AsModule
-import TauCeti.RingTheory.SimpleModule.Isotypic
+import TauCeti.RepresentationTheory.Isotypic
 
 /-!
 # The isotypic decomposition of the cube edge representation
@@ -54,10 +55,14 @@ also surjective: this gives the decomposition `k[Y] ≃ 1 ⊕ E ⊕ V₄ ⊕ V�
 (`TauCeti.cubeEdgeRepresentationEquiv`). In characteristic `3` the copies of `1` and `E` meet,
 since the constant vector of `k[Fin 3]` has sum zero there.
 
-In characteristic zero, where the space of intertwiners `V₄ → k[Y]` is two-dimensional, the two
-copies of `V₄` are a basis of it (`TauCeti.cubeEdgeStandardBasis`) and their images span the
-`V₄`-isotypic component, which is six-dimensional
-(`TauCeti.asSubmodule_range_cubeEdgeStandardEval`).
+The intertwiners `V₄ → k[Y]` form a free module over every commutative ring, of rank two if
+the ring is nontrivial. At the edge with midpoint `(0, 1, 1)` the half-turn exchanges diagonals
+`0` and `1`, so the coefficients on `e₂ - e₀` and `e₃ - e₀` determine an intertwiner. The
+indicators of integer orientation `8` and `-8` (`TauCeti.cubeEdgeOrientation_mk_zero_one`) give
+the two coordinate vectors, even in characteristic `2`, where the oriented map itself vanishes.
+When `2` is a unit the incidence and oriented maps form a basis and their images span the
+`V₄`-isotypic component. In particular this works in characteristic `3`, without a decomposition
+of the whole edge representation.
 
 ## Main definitions
 
@@ -65,8 +70,8 @@ copies of `V₄` are a basis of it (`TauCeti.cubeEdgeStandardBasis`) and their i
   `TauCeti.cubeEdgeOriented`, `TauCeti.cubeEdgeSignStandard`: the five intertwiners into `k[Y]`.
 * `TauCeti.cubeEdgeStandardEval`: the sum of the two copies of `V₄`, an intertwiner
   `V₄ ⊕ V₄ → k[Y]`.
-* `TauCeti.cubeEdgeStandardBasis`: in characteristic zero, the basis of the intertwiners
-  `V₄ → k[Y]` formed by the two copies.
+* `TauCeti.cubeEdgeStandardBasis`: when `2` is a unit, the basis of the intertwiners
+  `V₄ → k[Y]` formed by the incidence and oriented copies.
 * `TauCeti.cubeEdgeDecompositionEval`: the sum of the five copies, an intertwiner
   `1 ⊕ E ⊕ V₄ ⊕ V₄ ⊕ (sgn ⊗ V₄) → k[Y]`.
 * `TauCeti.cubeEdgeRepresentationEquiv`: the decomposition
@@ -78,8 +83,13 @@ copies of `V₄` are a basis of it (`TauCeti.cubeEdgeStandardBasis`) and their i
   `TauCeti.coeff_cubeEdgeSignStandard_neg`: the behaviour of the copies on antipodal edges.
 * `TauCeti.cubeEdgeStandardEval_injective`: the two copies of `V₄` are independent once `2` is not
   a zero divisor.
-* `TauCeti.asSubmodule_range_cubeEdgeStandardEval`: in characteristic zero, the image of
+* `TauCeti.finrank_intertwiningMap_standardRepresentation_cubeEdgeRepresentation`,
+  `TauCeti.finrank_linearMap_standardRepresentation_cubeEdgeRepresentation`: the multiplicity
+  space of `V₄` in `k[Y]` has rank two over every nontrivial commutative ring.
+* `TauCeti.asSubmodule_range_cubeEdgeStandardEval`: when `2` is a unit, the image of
   `V₄ ⊕ V₄` is the `V₄`-isotypic component of `k[Y]`.
+* `TauCeti.finrank_isotypicComponent_cubeEdgeRepresentation_standardRepresentation`: over a
+  nontrivial commutative ring this component has rank six when `2` is not a zero divisor.
 * `TauCeti.cubeEdgeDecompositionEval_injective`, `TauCeti.cubeEdgeDecompositionEval_surjective`:
   the five copies are independent once `2` and `3` are not zero divisors, and span `k[Y]` once
   they are units.
@@ -305,8 +315,7 @@ theorem cubeEdgeStandardEval_injective (h2 : IsLeftRegular (2 : k)) :
   -- The orientations of the three edges are `(0, 0, 8, -8)`, `(0, -8, 0, 8)` and `(-8, 0, 0, 8)`.
   replace hb₂₃ : 8 * (b : MonoidAlgebra k (Fin 4)).coeff 2 +
       -(8 * (b : MonoidAlgebra k (Fin 4)).coeff 3) = 0 := by
-    simp only [cubeEdgeOrientation_mk, Fin.sum_univ_four] at hb₂₃
-    simpa [cubeBodyDiagonal_def, det_fin_three, dotProduct, Fin.sum_univ_three] using hb₂₃
+    simpa [cubeEdgeOrientation_mk_zero_one, Fin.sum_univ_four] using hb₂₃
   replace hb₁₃ : -(8 * (b : MonoidAlgebra k (Fin 4)).coeff 1) +
       8 * (b : MonoidAlgebra k (Fin 4)).coeff 3 = 0 := by
     simp only [cubeEdgeOrientation_mk, Fin.sum_univ_four] at hb₁₃
@@ -352,75 +361,266 @@ theorem linearIndependent_cubeEdgeIncidence_cubeEdgeOriented (h2 : IsLeftRegular
 
 end Injective
 
-/-! ### A basis of the multiplicity space and the isotypic component -/
+/-! ### The multiplicity space at one edge -/
 
 section Isotypic
 
 open scoped MonoidAlgebra
 
-variable (k : Type*) [Field k] [CharZero k]
+private def baseEdge : cubeEdgeSet :=
+  ⟨_, mk_cubeBodyDiagonal_neg_mem_cubeEdgeSet zero_ne_one⟩
 
-/-- **A basis of the multiplicity space of `V₄` in `k[Y]`** in characteristic zero: the incidence
+private noncomputable def edgeDifference (k : Type*) [Ring k] (i : Fin 4) :
+    (augmentationSubrepresentation k (Perm (Fin 4)) (Fin 4)).toSubmodule :=
+  ⟨_, single_sub_single_mem_augmentationSubrepresentation i 0⟩
+
+variable (k : Type*) [CommRing k]
+
+/-- Read the coefficient at the base edge on `e₂ - e₀` and `e₃ - e₀`. -/
+private noncomputable def edgeCoordinates :
+    (standardRepresentation k (Fin 4)).IntertwiningMap (cubeEdgeRepresentation k) →ₗ[k] k × k where
+  toFun f := ((f (edgeDifference k 2)).coeff baseEdge, (f (edgeDifference k 3)).coeff baseEdge)
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+private theorem edgeCoordinates_injective : Function.Injective (edgeCoordinates k) := by
+  rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
+  intro f hf
+  have h₂ : (f (edgeDifference k 2)).coeff baseEdge = 0 := congrArg Prod.fst hf
+  have h₃ : (f (edgeDifference k 3)).coeff baseEdge = 0 := congrArg Prod.snd hf
+  -- The half-turn fixes the edge and sends `e₂ - e₀` to `e₂ - e₁`.
+  have h₁ : (f (edgeDifference k 1)).coeff baseEdge = 0 := by
+    have hfix : cubeEdgeHalfTurn • baseEdge = baseEdge := cubeEdgeHalfTurn_smul_mk_zero_one
+    have hswap : standardRepresentation k (Fin 4) (swap 0 1) (edgeDifference k 2) =
+        edgeDifference k 2 - edgeDifference k 1 := by
+      apply Subtype.ext
+      simp only [coe_standardRepresentation_apply, edgeDifference, Submodule.coe_sub, map_sub,
+        Representation.ofMulAction_single, Perm.smul_def, swap_apply_left,
+        show swap (0 : Fin 4) 1 2 = 2 by decide, sub_sub_sub_cancel_right]
+    have hs := Representation.IntertwiningMap.isIntertwining _ _ f (swap 0 1) (edgeDifference k 2)
+    have he := congr(($hs).coeff baseEdge)
+    rw [hswap, map_sub, cubeEdgeRepresentation_apply,
+      cubeRotationEquiv_symm_swap_zero_one, Representation.coeff_ofMulAction,
+      inv_smul_eq_iff.mpr hfix.symm] at he
+    simpa only [MonoidAlgebra.coeff_sub, sub_apply, sub_eq_self] using he
+  let c := (MonoidAlgebra.basis cubeEdgeSet k).coord baseEdge ∘ₗ f.toLinearMap
+  have hc (u : (augmentationSubrepresentation k (Perm (Fin 4)) (Fin 4)).toSubmodule) :
+      c u = (f u).coeff baseEdge := by
+    simp only [c, LinearMap.comp_apply, Module.Basis.coord_apply, MonoidAlgebra.basis_repr,
+      Representation.IntertwiningMap.toLinearMap_apply]
+  have h : c = 0 := by
+    let b := ((MonoidAlgebra.basis (Fin 4) k).sumCoordsKerBasis 0).map
+      (LinearEquiv.ofEq _ _
+        (toSubmodule_augmentationSubrepresentation k (Perm (Fin 4)) (Fin 4)).symm)
+    refine b.ext fun ⟨i, hi⟩ ↦ ?_
+    have hb : b ⟨i, hi⟩ = edgeDifference k i := Subtype.ext (by
+      simp only [b, Module.Basis.map_apply, LinearEquiv.coe_ofEq_apply,
+        Module.Basis.coe_sumCoordsKerBasis_apply, MonoidAlgebra.basis_apply, edgeDifference])
+    rw [hb, hc, LinearMap.zero_apply]
+    fin_cases i
+    · exact (hi rfl).elim
+    · exact h₁
+    · exact h₂
+    · exact h₃
+  -- Transport the vanishing coefficient to every edge.
+  ext u e
+  obtain ⟨A, hA⟩ := MulAction.exists_smul_eq cubeRotationGroup e baseEdge
+  have hu := LinearMap.congr_fun h (standardRepresentation k (Fin 4) (cubeRotationEquiv A) u)
+  rw [hc, LinearMap.zero_apply] at hu
+  rw [f.isIntertwining, cubeEdgeRepresentation_apply, MulEquiv.symm_apply_apply,
+    Representation.coeff_ofMulAction, inv_smul_eq_iff.mpr hA.symm] at hu
+  exact hu
+
+/-- Testing the two integer orientations before casting gives embeddings picking out `u₂` and
+`u₃` at the base edge. Their linear combinations realize every pair of coordinates. -/
+private theorem exists_injective_edgeCoordinates :
+    ∃ p q : (standardRepresentation k (Fin 4)).IntertwiningMap (cubeEdgeRepresentation k),
+      Function.Injective p ∧ Function.Injective q ∧
+        ∀ a b : k, edgeCoordinates k (a • p + b • q) = (a, b) := by
+  have select (i : Fin 4) (hi : i = 2 ∨ i = 3) :
+      ∃ f : (standardRepresentation k (Fin 4)).IntertwiningMap (cubeEdgeRepresentation k),
+        Function.Injective f ∧
+          ∀ u, (f u).coeff baseEdge = (u : MonoidAlgebra k (Fin 4)).coeff i := by
+    let f := standardKernelMap k (fun e j ↦
+      if cubeEdgeOrientation e j = cubeEdgeOrientation baseEdge i then 1 else 0)
+      (fun A e j ↦ by rw [cubeEdgeOrientation_smul])
+    have h (u : (augmentationSubrepresentation k (Perm (Fin 4)) (Fin 4)).toSubmodule) :
+        (f u).coeff baseEdge = (u : MonoidAlgebra k (Fin 4)).coeff i := by
+      rcases hi with rfl | rfl <;>
+        norm_num [f, coeff_standardKernelMap, baseEdge, cubeEdgeOrientation_mk_zero_one,
+          Fin.sum_univ_four]
+    refine ⟨f, ?_, h⟩
+    intro u v huv
+    ext j
+    have hσ (w : (augmentationSubrepresentation k (Perm (Fin 4)) (Fin 4)).toSubmodule) :
+        (f (standardRepresentation k (Fin 4) (swap j i) w)).coeff baseEdge =
+          (w : MonoidAlgebra k (Fin 4)).coeff j := by
+      rw [h, coe_standardRepresentation_apply, Representation.coeff_ofMulAction, swap_inv,
+        Perm.smul_def, swap_apply_right]
+    rw [← hσ u, ← hσ v, f.isIntertwining, f.isIntertwining, huv]
+  obtain ⟨p, hp, cp⟩ := select 2 (.inl rfl)
+  obtain ⟨q, hq, cq⟩ := select 3 (.inr rfl)
+  refine ⟨p, q, hp, hq, fun a b ↦ ?_⟩
+  simp [edgeCoordinates, cp, cq, edgeDifference, MonoidAlgebra.coeff_single]
+
+private noncomputable def edgeCoordinatesEquiv :
+    (standardRepresentation k (Fin 4)).IntertwiningMap (cubeEdgeRepresentation k) ≃ₗ[k] k × k := by
+  refine LinearEquiv.ofBijective (edgeCoordinates k) ⟨edgeCoordinates_injective k, ?_⟩
+  obtain ⟨p, q, -, -, h⟩ := exists_injective_edgeCoordinates k
+  exact fun ⟨a, b⟩ ↦ ⟨a • p + b • q, h a b⟩
+
+/-- The standard multiplicity space on the cube edges is free even when `2` is not a unit. -/
+instance : Module.Free k
+    ((standardRepresentation k (Fin 4)).IntertwiningMap (cubeEdgeRepresentation k)) :=
+  .of_equiv (edgeCoordinatesEquiv k).symm
+
+/-- **The intertwiners `V₄ → k[Y]` have rank two**, even in characteristic `2` where the
+oriented map vanishes. -/
+theorem finrank_intertwiningMap_standardRepresentation_cubeEdgeRepresentation [Nontrivial k] :
+    Module.finrank k
+      ((standardRepresentation k (Fin 4)).IntertwiningMap (cubeEdgeRepresentation k)) = 2 := by
+  rw [(edgeCoordinatesEquiv k).finrank_eq, Module.finrank_prod, Module.finrank_self]
+
+/-- **The multiplicity space of `V₄` in `k[Y]` has rank two** as a space of `k[S₄]`-linear
+maps over every nontrivial commutative ring. -/
+theorem finrank_linearMap_standardRepresentation_cubeEdgeRepresentation [Nontrivial k] :
+    Module.finrank k ((standardRepresentation k (Fin 4)).asModule →ₗ[k[Perm (Fin 4)]]
+      (cubeEdgeRepresentation k).asModule) = 2 := by
+  rw [← (Representation.IntertwiningMap.equivLinearMapAsModule _ _).finrank_eq]
+  exact finrank_intertwiningMap_standardRepresentation_cubeEdgeRepresentation k
+
+/-- Incidence and orientation have coordinates `(-1, -1)` and `(8, -8)`, so their span contains
+`16` times every intertwiner, without dividing in `k`. -/
+private theorem exists_smul_add_smul_eq_pow_smul
+    (f : (standardRepresentation k (Fin 4)).IntertwiningMap (cubeEdgeRepresentation k)) :
+    ∃ a b : k, a • cubeEdgeIncidence k + b • cubeEdgeOriented k = (2 : k) ^ 4 • f := by
+  have hi : edgeCoordinates k (cubeEdgeIncidence k) = (-1, -1) := by
+    simp [edgeCoordinates, baseEdge, edgeDifference, MonoidAlgebra.coeff_single]
+  have ho : edgeCoordinates k (cubeEdgeOriented k) = (8, -8) := by
+    norm_num [edgeCoordinates, edgeDifference, baseEdge, cubeEdgeOrientation_mk_zero_one,
+      Fin.sum_univ_four, MonoidAlgebra.coeff_single, Finsupp.single_apply]
+  refine ⟨-8 * ((edgeCoordinates k f).1 + (edgeCoordinates k f).2),
+    (edgeCoordinates k f).1 - (edgeCoordinates k f).2, edgeCoordinates_injective k ?_⟩
+  rw [map_add, map_smul, map_smul, map_smul, hi, ho]
+  apply Prod.ext <;>
+    simp only [Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul] <;> ring
+
+variable {k}
+
+/-- **A basis of the multiplicity space of `V₄` in `k[Y]`** when `2` is a unit: the incidence
 and oriented copies `TauCeti.cubeEdgeIncidence` and `TauCeti.cubeEdgeOriented`. -/
-noncomputable def cubeEdgeStandardBasis :
+noncomputable def cubeEdgeStandardBasis (h2 : IsUnit (2 : k)) :
     Module.Basis (Fin 2) k
-      ((standardRepresentation k (Fin 4)).IntertwiningMap (cubeEdgeRepresentation k)) :=
-  basisOfLinearIndependentOfCardEqFinrank
-    (linearIndependent_cubeEdgeIncidence_cubeEdgeOriented two_ne_zero.isUnit.isRegular.left)
-    (by rw [finrank_intertwiningMap_standardRepresentation_cubeEdgeRepresentation,
-      Fintype.card_fin])
+      ((standardRepresentation k (Fin 4)).IntertwiningMap (cubeEdgeRepresentation k)) := by
+  refine .mk (linearIndependent_cubeEdgeIncidence_cubeEdgeOriented h2.isRegular.left) ?_
+  rw [Matrix.range_cons_cons_empty]
+  intro f _
+  exact (Submodule.smul_mem_iff_of_isUnit _ (h2.pow 4)).mp
+    (Submodule.mem_span_pair.mpr (exists_smul_add_smul_eq_pow_smul k f))
 
 /-- The two members of `TauCeti.cubeEdgeStandardBasis` are the incidence and oriented copies. -/
 @[simp]
-theorem coe_cubeEdgeStandardBasis :
-    ⇑(cubeEdgeStandardBasis k) = ![cubeEdgeIncidence k, cubeEdgeOriented k] :=
-  coe_basisOfLinearIndependentOfCardEqFinrank _ _
+theorem coe_cubeEdgeStandardBasis (h2 : IsUnit (2 : k)) :
+    ⇑(cubeEdgeStandardBasis h2) = ![cubeEdgeIncidence k, cubeEdgeOriented k] :=
+  Module.Basis.coe_mk _ _
 
-/-- **The two copies of `V₄` span its isotypic component in `k[Y]`**: in characteristic zero the
-image of `(a, b) ↦ TauCeti.cubeEdgeIncidence a + TauCeti.cubeEdgeOriented b` is the
-`V₄`-isotypic component of the edge representation, and by
-`TauCeti.cubeEdgeStandardEval_injective` the map is an isomorphism onto it. -/
-theorem asSubmodule_range_cubeEdgeStandardEval :
-    (cubeEdgeStandardEval k).range.asSubmodule =
+/-! ### The isotypic component -/
+
+private theorem range_cubeEdgeStandardEval_le_isotypicComponent :
+    (cubeEdgeStandardEval k).range.asSubmodule ≤
       isotypicComponent k[Perm (Fin 4)] (cubeEdgeRepresentation k).asModule
         (standardRepresentation k (Fin 4)).asModule := by
-  have := isIrreducible_standardRepresentation (k := k) (α := Fin 4) (by decide)
-    (Or.inr (by norm_num))
-  -- An intertwiner `f : V₄ → k[Y]` has its values in the isotypic component.
+  -- An embedding has image in the component even without simplicity.
+  have hinj (f : (standardRepresentation k (Fin 4)).IntertwiningMap (cubeEdgeRepresentation k))
+      (hf : Function.Injective f)
+      (u : (augmentationSubrepresentation k (Perm (Fin 4)) (Fin 4)).toSubmodule) :
+      (cubeEdgeRepresentation k).asModuleEquiv.symm (f u) ∈
+        isotypicComponent k[Perm (Fin 4)] (cubeEdgeRepresentation k).asModule
+          (standardRepresentation k (Fin 4)).asModule := by
+    let e := f.equivOfRange hf (Representation.IntertwiningMap.range_toSubmodule _ _ f).symm
+    have hle : f.range.asSubmodule ≤ isotypicComponent k[Perm (Fin 4)]
+        (cubeEdgeRepresentation k).asModule (standardRepresentation k (Fin 4)).asModule :=
+      le_sSup ⟨f.range.asModuleEquivAsSubmodule.symm.trans
+        (Representation.asModuleLinearEquivOfEquiv e.symm)⟩
+    rw [Representation.asModuleEquiv_symm_apply]
+    exact hle ((Subrepresentation.mem_asSubmodule_iff (v := f u)).mpr
+      ((Representation.IntertwiningMap.mem_range' _ _ f _).mpr (Set.mem_range_self u)))
+  obtain ⟨p, q, hp, hq, hpq⟩ := exists_injective_edgeCoordinates k
   have hmem (f : (standardRepresentation k (Fin 4)).IntertwiningMap (cubeEdgeRepresentation k))
       (u : (augmentationSubrepresentation k (Perm (Fin 4)) (Fin 4)).toSubmodule) :
       (cubeEdgeRepresentation k).asModuleEquiv.symm (f u) ∈
         isotypicComponent k[Perm (Fin 4)] (cubeEdgeRepresentation k).asModule
           (standardRepresentation k (Fin 4)).asModule := by
-    have hf : Representation.IntertwiningMap.equivLinearMapAsModule _ _ f
-        ((standardRepresentation k (Fin 4)).asModuleEquiv.symm u) =
-          (cubeEdgeRepresentation k).asModuleEquiv.symm (f u) := by
-      refine (cubeEdgeRepresentation k).asModuleEquiv.injective ?_
-      rw [LinearEquiv.apply_symm_apply, Representation.asModuleEquiv_apply,
-        Representation.IntertwiningMap.equivLinearMapAsModule_apply,
-        Representation.asModuleEquiv_symm_apply]
-    rw [← hf]
-    exact LinearMap.apply_mem_isotypicComponent _ _
-  have hle : (cubeEdgeStandardEval k).range.asSubmodule ≤
+    obtain ⟨a, b, hab⟩ : ∃ a b : k, a • p + b • q = f :=
+      ⟨(edgeCoordinates k f).1, (edgeCoordinates k f).2, edgeCoordinates_injective k (hpq _ _)⟩
+    have hu : f u = p (a • u) + q (b • u) := by simp [← hab]
+    rw [hu, map_add]
+    exact add_mem (hinj p hp _) (hinj q hq _)
+  intro x hx
+  obtain ⟨⟨a, b⟩, hab⟩ := (Representation.IntertwiningMap.mem_range _ _ _ _).mp
+    ((Subrepresentation.mem_asSubmodule_iff (v := (cubeEdgeRepresentation k).asModuleEquiv x)).mp
+      hx)
+  rw [← (cubeEdgeRepresentation k).asModuleEquiv.symm_apply_apply x, ← hab,
+    cubeEdgeStandardEval_apply, map_add]
+  exact add_mem (hmem _ a) (hmem _ b)
+
+private theorem smul_mem_range_cubeEdgeStandardEval {x : (cubeEdgeRepresentation k).asModule}
+    (hx : x ∈ isotypicComponent k[Perm (Fin 4)] (cubeEdgeRepresentation k).asModule
+      (standardRepresentation k (Fin 4)).asModule) :
+    (2 : k) ^ 4 • x ∈ (cubeEdgeStandardEval k).range.asSubmodule := by
+  have hle : (cubeEdgeRepresentation k).isotypicComponent (standardRepresentation k (Fin 4)) ≤
+      (cubeEdgeStandardEval k).range.toSubmodule.comap ((2 : k) ^ 4 • LinearMap.id) := by
+    refine (Representation.isotypicComponent_le_iff _ _).mpr fun f ↦ ?_
+    rintro _ ⟨u, rfl⟩
+    obtain ⟨a, b, hab⟩ := exists_smul_add_smul_eq_pow_smul k f
+    rw [Submodule.mem_comap, LinearMap.smul_apply, LinearMap.id_apply,
+      Representation.IntertwiningMap.toLinearMap_apply, ← Representation.IntertwiningMap.smul_apply,
+      ← hab, Subrepresentation.mem_toSubmodule]
+    exact (Representation.IntertwiningMap.mem_range _ _ _ _).mpr ⟨(a • u, b • u), by simp⟩
+  refine (Subrepresentation.mem_asSubmodule_iff
+    (v := (cubeEdgeRepresentation k).asModuleEquiv ((2 : k) ^ 4 • x))).mpr ?_
+  rw [map_smul]
+  simpa only [Submodule.mem_comap, LinearMap.smul_apply, LinearMap.id_apply,
+    Subrepresentation.mem_toSubmodule] using
+    hle (Representation.asModuleEquiv_mem_isotypicComponent hx)
+
+/-- **The two copies of `V₄` span its isotypic component in `k[Y]`** when `2` is a unit. By
+`TauCeti.cubeEdgeStandardEval_injective`, evaluation `(a, b) ↦ TauCeti.cubeEdgeIncidence a +
+TauCeti.cubeEdgeOriented b` is an isomorphism onto this component. -/
+theorem asSubmodule_range_cubeEdgeStandardEval (h2 : IsUnit (2 : k)) :
+    (cubeEdgeStandardEval k).range.asSubmodule =
       isotypicComponent k[Perm (Fin 4)] (cubeEdgeRepresentation k).asModule
         (standardRepresentation k (Fin 4)).asModule := by
-    intro x hx
-    obtain ⟨⟨a, b⟩, hab⟩ := (Representation.IntertwiningMap.mem_range _ _ _ _).mp
-      ((Subrepresentation.mem_asSubmodule_iff (v := (cubeEdgeRepresentation k).asModuleEquiv x)).mp
-        hx)
-    rw [← (cubeEdgeRepresentation k).asModuleEquiv.symm_apply_apply x, ← hab,
-      cubeEdgeStandardEval_apply, map_add]
-    exact add_mem (hmem _ a) (hmem _ b)
-  refine Submodule.restrictScalars_injective k _ _ <|
-    Submodule.eq_of_le_of_finrank_le (Submodule.restrictScalars_mono k hle) ?_
+  refine le_antisymm range_cubeEdgeStandardEval_le_isotypicComponent ?_
+  intro x hx
+  exact (Submodule.smul_mem_iff_of_isUnit
+    ((cubeEdgeStandardEval k).range.asSubmodule.restrictScalars k) (h2.pow 4)).mp
+      (smul_mem_range_cubeEdgeStandardEval hx)
+
+/-- **The `V₄`-isotypic component of `k[Y]` has rank six** when `2` is not a zero divisor.
+In particular it is six-dimensional over any field of characteristic different from `2`. -/
+theorem finrank_isotypicComponent_cubeEdgeRepresentation_standardRepresentation [Nontrivial k]
+    (h2 : IsLeftRegular (2 : k)) :
+    Module.finrank k (isotypicComponent k[Perm (Fin 4)] (cubeEdgeRepresentation k).asModule
+      (standardRepresentation k (Fin 4)).asModule) = 6 := by
+  -- The range lies in the component and contains `16` times the component.
+  let S := isotypicComponent k[Perm (Fin 4)] (cubeEdgeRepresentation k).asModule
+    (standardRepresentation k (Fin 4)).asModule
+  let T := (cubeEdgeStandardEval k).range.asSubmodule
+  have hST := rank_le_of_isRightRegular (S.restrictScalars k) (T.restrictScalars k)
+    (isLeftRegular_iff_isRegular.mp (h2.pow 4)).right fun _ hx ↦
+      smul_mem_range_cubeEdgeStandardEval hx
+  have hTS := Submodule.restrictScalars_mono k
+    (range_cubeEdgeStandardEval_le_isotypicComponent (k := k))
+  have hdim : Module.finrank k (S.restrictScalars k) = Module.finrank k (T.restrictScalars k) :=
+    congrArg Cardinal.toNat (le_antisymm hST (Submodule.rank_mono hTS))
   rw [((Submodule.restrictScalarsEquiv k _ _ _).restrictScalars k).finrank_eq,
-    ((Submodule.restrictScalarsEquiv k _ _ _).restrictScalars k).finrank_eq,
-    finrank_isotypicComponent_cubeEdgeRepresentation_standardRepresentation,
-    ← ((cubeEdgeStandardEval k).range.asModuleEquivAsSubmodule.restrictScalars k).finrank_eq,
+    ((Submodule.restrictScalarsEquiv k _ _ _).restrictScalars k).finrank_eq] at hdim
+  refine hdim.trans ?_
+  rw [← ((cubeEdgeStandardEval k).range.asModuleEquivAsSubmodule.restrictScalars k).finrank_eq,
     (cubeEdgeStandardEval k).range.toRepresentation.asModuleEquiv.finrank_eq,
     Representation.IntertwiningMap.range_toSubmodule,
-    LinearMap.finrank_range_of_inj
-      (cubeEdgeStandardEval_injective two_ne_zero.isUnit.isRegular.left),
+    LinearMap.finrank_range_of_inj (cubeEdgeStandardEval_injective h2),
     Module.finrank_prod, finrank_augmentationSubrepresentation]
   simp
 
@@ -818,9 +1018,9 @@ theorem cubeEdgeDecompositionEval_surjective (h2 : IsUnit (2 : k)) (h3 : IsUnit 
 `k[Y] ≃ 1 ⊕ E ⊕ V₄ ⊕ V₄ ⊕ (sgn ⊗ V₄)`, whenever `2` and `3` are units. Its inverse adds the
 explicit copies `TauCeti.cubeEdgeTrivial`, `TauCeti.cubeEdgeTwoDimensional`,
 `TauCeti.cubeEdgeIncidence`, `TauCeti.cubeEdgeOriented` and `TauCeti.cubeEdgeSignStandard`
-(`TauCeti.cubeEdgeRepresentationEquiv_symm_apply`). In characteristic zero the summands are
-irreducible, and the two copies of `V₄` are the basis `TauCeti.cubeEdgeStandardBasis` of its
-multiplicity space. -/
+(`TauCeti.cubeEdgeRepresentationEquiv_symm_apply`). The two copies of `V₄` are the basis
+`TauCeti.cubeEdgeStandardBasis` of its multiplicity space. Over a field of characteristic zero
+the summands are irreducible. -/
 noncomputable def cubeEdgeRepresentationEquiv (h2 : IsUnit (2 : k)) (h3 : IsUnit (3 : k)) :
     (cubeEdgeRepresentation k).Equiv
       ((Representation.trivial k (Perm (Fin 4)) k).prod

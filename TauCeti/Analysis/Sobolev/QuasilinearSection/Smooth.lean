@@ -140,8 +140,8 @@ private theorem quasilinearLinearization_eq
     (hU : ∀ᵐ z ∂μ, z ∈ U) (hAc : ContinuousOn (Function.uncurry A) (U ×ˢ univ))
     (hA'c : ContinuousOn (Function.uncurry A') (U ×ˢ univ))
     (hG'c : ContinuousOn (Function.uncurry G') (U ×ˢ univ)) (hw : AEStronglyMeasurable w μ)
-    {b : ℝ × ℝ →ᵇ V} {C : ℝ} {K L : ℝ≥0} (hAC : ∀ z y, ‖A z y‖ ≤ C)
-    (hA'K : ∀ z y, ‖A' z y‖ ≤ K) (hG'K : ∀ z y, ‖G' z y‖ ≤ L)
+    {b : ℝ × ℝ → V} (hb : AEStronglyMeasurable b μ) {B C : ℝ} {K L : ℝ≥0} (hbB : ∀ z, ‖b z‖ ≤ B)
+    (hAC : ∀ z y, ‖A z y‖ ≤ C) (hA'K : ∀ z y, ‖A' z y‖ ≤ K) (hG'K : ∀ z y, ‖G' z y‖ ≤ L)
     {ΨA ΨB ΨG' : Lp (V →L[ℝ] V) ∞ μ} {T : X →L[ℝ] Lp V p μ} {x : X}
     (hΨA : ΨA =ᵐ[μ] fun z ↦ A z (w z + e x z))
     (hΨB : ΨB =ᵐ[μ] fun z ↦ (A' z (w z + e x z)).flip (b z))
@@ -152,8 +152,8 @@ private theorem quasilinearLinearization_eq
         Lp.operatorMultiplication p ΨG' ∘L jetV + T := by
   ext1 h
   refine Lp.ext ?_
-  filter_upwards [quasilinearLinearization_apply_ae (e := e) hU hAc hA'c hG'c hw
-      b.continuous.aestronglyMeasurable (fun z ↦ b.norm_coe_le_norm z) hAC hA'K hG'K x h,
+  filter_upwards [quasilinearLinearization_apply_ae (e := e) hU hAc hA'c hG'c hw hb hbB hAC
+      hA'K hG'K x h,
     Lp.coeFn_add (jetS h + Lp.operatorMultiplication p ΨA (jetT h) +
       Lp.operatorMultiplication p ΨB (jetV h) + Lp.operatorMultiplication p ΨG' (jetV h)) (T h),
     Lp.coeFn_add (jetS h + Lp.operatorMultiplication p ΨA (jetT h) +
@@ -170,17 +170,17 @@ private theorem quasilinearLinearization_eq
   simp
 
 /-- **The linearization of the quasilinear section is as smooth as its coefficients.** Let `A`,
-`A'`, `G'` be continuous in `(z, y)` on `U × V`, for `U` of full measure, and bounded. Let the
-coefficients `A(u)`, `(A'(u) ·) b` and `G'(u)` of the linearization at `x`, along `u = w + e x`, be
-given for `x` near `x₀` by `L∞` classes `ΨA x`, `ΨB x` and `ΨG' x`, and let the functions
-`A'(u) (e h)` be given by `ΨA' x h`, for a continuous linear map `ΨA' x`. If these four are `C^n`
-functions of `x` at `x₀`, then so is the linearization. -/
+`A'`, `G'` be continuous in `(z, y)` on `U × V`, for `U` of full measure, and bounded, and let `b`
+be measurable and bounded. Let the coefficients `A(u)`, `(A'(u) ·) b` and `G'(u)` of the
+linearization at `x`, along `u = w + e x`, be given for `x` near `x₀` by `L∞` classes `ΨA x`, `ΨB x`
+and `ΨG' x`, and let the functions `A'(u) (e h)` be given by `ΨA' x h`, for a continuous linear map
+`ΨA' x`. If these four are `C^n` functions of `x` at `x₀`, then so is the linearization. -/
 theorem contDiffAt_quasilinearLinearization
     (hU : ∀ᵐ z ∂μ, z ∈ U) (hAc : ContinuousOn (Function.uncurry A) (U ×ˢ univ))
     (hA'c : ContinuousOn (Function.uncurry A') (U ×ˢ univ))
     (hG'c : ContinuousOn (Function.uncurry G') (U ×ˢ univ)) (hw : AEStronglyMeasurable w μ)
-    {b : ℝ × ℝ →ᵇ V} {C : ℝ} {K L : ℝ≥0} (hAC : ∀ z y, ‖A z y‖ ≤ C)
-    (hA'K : ∀ z y, ‖A' z y‖ ≤ K) (hG'K : ∀ z y, ‖G' z y‖ ≤ L) {n : ℕ∞ω}
+    {b : ℝ × ℝ → V} (hb : AEStronglyMeasurable b μ) {B C : ℝ} {K L : ℝ≥0} (hbB : ∀ z, ‖b z‖ ≤ B)
+    (hAC : ∀ z y, ‖A z y‖ ≤ C) (hA'K : ∀ z y, ‖A' z y‖ ≤ K) (hG'K : ∀ z y, ‖G' z y‖ ≤ L) {n : ℕ∞ω}
     {ΨA ΨB ΨG' : X → Lp (V →L[ℝ] V) ∞ μ} {ΨA' : X → X →L[ℝ] Lp (V →L[ℝ] V) ∞ μ} {x₀ : X}
     (hΨA : ∀ᶠ x in 𝓝 x₀, ΨA x =ᵐ[μ] fun z ↦ A z (w z + e x z))
     (hΨB : ∀ᶠ x in 𝓝 x₀, ΨB x =ᵐ[μ] fun z ↦ (A' z (w z + e x z)).flip (b z))
@@ -198,7 +198,8 @@ theorem contDiffAt_quasilinearLinearization
     ((hm.comp x₀ hA).clm_comp (hc jetT))).add ((hm.comp x₀ hB).clm_comp (hc jetV))).add
       ((hm.comp x₀ hG').clm_comp (hc jetV)) |>.add (hT.clm_comp hA')) ?_
   filter_upwards [hΨA, hΨB, hΨG', hΨA'] with x h₁ h₂ h₃ h₄
-  refine quasilinearLinearization_eq hU hAc hA'c hG'c hw hAC hA'K hG'K h₁ h₂ h₃ fun h ↦ ?_
+  refine quasilinearLinearization_eq hU hAc hA'c hG'c hw hb hbB hAC hA'K hG'K h₁ h₂ h₃
+    fun h ↦ ?_
   simp only [M, ContinuousLinearMap.comp_apply, ContinuousLinearMap.flip_apply]
   filter_upwards [Lp.operatorMultiplication_ae (ΨA' x h) (jetT x), h₄ h, jetT_apply_ae x]
     with z h₅ h₆ h₇
@@ -260,7 +261,8 @@ theorem contDiff_quasilinearSection
   have hι : ContDiff ℝ n (toLpTop μ ℝ : (ℝ × ℝ →ᵇ (V →L[ℝ] V)) →L[ℝ] Lp (V →L[ℝ] V) ∞ μ) :=
     ContinuousLinearMap.contDiff _
   refine contDiff_iff_contDiffAt.2 fun x₀ ↦ contDiffAt_quasilinearLinearization (b := b)
-    (ΨA' := fun x ↦ toLpTop μ ℝ ∘L fderiv ℝ ΨA x) hU hAc hA'c hG'c hw hAC hA'K hG'K
+    (ΨA' := fun x ↦ toLpTop μ ℝ ∘L fderiv ℝ ΨA x) hU hAc hA'c hG'c hw
+    b.continuous.aestronglyMeasurable (fun z ↦ b.norm_coe_le_norm z) hAC hA'K hG'K
     (.of_forall fun x ↦ (coeFn_toLpTop (𝕜 := ℝ) μ (ΨA x)).trans
       (.of_forall fun z ↦ by simp [hΨA_def, hAF]))
     (.of_forall fun x ↦ (coeFn_toLpTop (𝕜 := ℝ) μ (diagCLM ℝ (comp A'bF hA'bFL (e x)))).trans

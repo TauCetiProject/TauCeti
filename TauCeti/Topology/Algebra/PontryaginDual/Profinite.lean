@@ -14,7 +14,6 @@ import TauCeti.Analysis.Complex.Circle.Torsion
 import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 import TauCeti.GroupTheory.QuotientGroup.PowMonoidHom
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
-import TauCeti.Topology.Algebra.Group.LocallyConstant
 import TauCeti.Topology.Algebra.Group.NoSmallSubgroups.Nonarchimedean
 
 /-!
@@ -116,9 +115,7 @@ theorem eval_injective_of_nonarchimedean {G : Type*} [CommGroup G] [TopologicalS
 /-- The Pontryagin dual of a compact nonarchimedean group is a torsion group. -/
 theorem isMulTorsion_of_compactSpace_of_nonarchimedean {K : Type*} [Group K] [TopologicalSpace K]
     [CompactSpace K] [NonarchimedeanGroup K] : IsMulTorsion (PontryaginDual K) :=
-  fun χ ↦ (ContinuousMonoidHom.isOfFinOrder_coe χ).mp
-    (χ.toMonoidHom.isOfFinOrder_of_isOpen_ker
-      (χ.isOpen_ker_of_nonarchimedean Circle.hasNoSmallSubgroups))
+  fun χ ↦ χ.isOfFinOrder_of_nonarchimedean Circle.hasNoSmallSubgroups
 
 section Compact
 

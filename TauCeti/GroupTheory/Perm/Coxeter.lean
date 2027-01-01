@@ -60,6 +60,8 @@ Iwahori–Hecke algebra is defined.
 * `TauCeti.isCycle_wordProd_permCoxeterSystem`, `TauCeti.cycleType_wordProd_permCoxeterSystem`
   and `TauCeti.orderOf_wordProd_permCoxeterSystem`: every Coxeter element is a cycle through all
   `n` letters, of order `n`.
+* `TauCeti.val_prod_map_transposition_take_finRange`: the action of an initial segment of the
+  adjacent transpositions.
 * `TauCeti.permCoxeterSystem_wordProd_finRange`: the Coxeter element in the natural order is
   `finRotate n`.
 * `TauCeti.prod_map_transposition_take_reverse_apply_zero` and
@@ -516,7 +518,7 @@ theorem orderOf_wordProd_permCoxeterSystem {ω : List (Fin (n - 1))}
 
 /-- The product `s 0 * ⋯ * s (k - 1)` of the first `k` adjacent transpositions is the cycle
 `(0 1 ⋯ k)`. -/
-private theorem val_prod_map_transposition_take_finRange {k : ℕ} (hk : k ≤ n - 1) (x : Fin n) :
+theorem val_prod_map_transposition_take_finRange {k : ℕ} (hk : k ≤ n - 1) (x : Fin n) :
     ((((List.finRange (n - 1)).take k).map transposition).prod x : ℕ) =
       if (x : ℕ) < k then (x : ℕ) + 1 else if (x : ℕ) = k then 0 else x := by
   induction k generalizing x with

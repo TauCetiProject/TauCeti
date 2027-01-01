@@ -97,16 +97,9 @@ theorem mem_range_quotientGaloisPointsHom_iff (g : GaloisPoints k H L) :
     rw [CommHopfAlgCat.coe_quotientPointsHom]
 
 /-- The inclusion of the points of the closed subgroup is injective. -/
-theorem quotientGaloisPointsHom_injective : Function.Injective (quotientGaloisPointsHom H I L) := by
-  intro x y h
-  rw [quotientGaloisPointsHom_apply, quotientGaloisPointsHom_apply] at h
-  rw [← (equiv k _ L).apply_symm_apply x.toAdd.toMul,
-    ← (equiv k _ L).apply_symm_apply y.toAdd.toMul, map_equiv, map_equiv,
-    ← CommHopfAlgCat.coe_quotientPointsHom H I
-      (CommAlgCat.of k L)] at h
-  have he := CommHopfAlgCat.quotientPointsHom_injective H I (CommAlgCat.of k L)
-    ((equiv k H L).injective h)
-  exact Multiplicative.toAdd.injective (Additive.toMul.injective ((equiv k _ L).symm.injective he))
+theorem quotientGaloisPointsHom_injective : Function.Injective (quotientGaloisPointsHom H I L) :=
+  (GaloisPoints.map_injective_of_surjective (CommHopfAlgCat.mkQuotient_surjective H I)).comp
+    (ContinuousMulEquiv.multiplicativeAdditive _).injective
 
 /-- A central closed subgroup has central image on points over any value algebra. -/
 theorem range_quotientGaloisPointsHom_le_center (hI : I.IsCentral) :
@@ -173,9 +166,8 @@ theorem isGroupExtension_quotientGaloisPointsHom_of_comap_surjective
     map_smul_left := quotientGaloisPointsHom_smul H I L
     map_smul_right σ g := GaloisPoints.map_smul _ σ g
     isEmbedding :=
-      (Topology.IsOpenEmbedding.of_continuous_injective_isOpenMap
-        (quotientGaloisPointsHom H I L).continuous
-        (quotientGaloisPointsHom_injective H I L) fun _ _ ↦ isOpen_discrete _).isEmbedding
+      (GaloisPoints.isEmbedding_map_of_surjective (CommHopfAlgCat.mkQuotient_surjective H I)).comp
+        (ContinuousMulEquiv.multiplicativeAdditive _).toHomeomorph.isEmbedding
     surjective := map_surjective_of_comap_surjective L f hfinite hs
     mulExact := hker
   }

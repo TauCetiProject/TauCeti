@@ -49,8 +49,10 @@ When `K` contains the `p`-th roots of unity, `M` is isomorphic to its Kummer dua
 
 ## Main results
 
+* `MonoidHom.IsProtectedAt.unipotentInertiaDualH1_eq_unramifiedH1`:
+  `L_v^⊥ = H¹_ur(K, Hom(M, μ_p))`, for `L_v^⊥` the group `TauCeti.unipotentInertiaDualH1`.
 * `MonoidHom.IsProtectedAt.mem_unramifiedH1_internalHom_iff_forall_dualityMap1_eq_zero`:
-  `L_v^⊥ = H¹_ur(K, Hom(M, μ_p))`.
+  the same, with `L_v` tested at a tame generator.
 * `MonoidHom.IsProtectedAt.explicitRes1_map_eq_zero_iff_forall_dualityMap1_eq_zero`: the dual
   condition `L_v^⊥` along `φ : G_K → G` is vanishing on `φ(I_K)`.
 * `MonoidHom.IsProtectedAt.firstOrderMatrix_sub_one_sq_eq_zero_iff_forall_dualityMap1_eq_zero`:
@@ -132,6 +134,18 @@ theorem mem_unramifiedH1_internalHom_iff_forall_dualityMap1_eq_zero (ℓ : ℕ) 
   obtain ⟨hρτ, hℓM⟩ := h.isConj_and_not_dvd_natCard hc hp (ψ := ψ) ℓ hτ
   exact mem_unramifiedH1_internalHom_iff_forall_dualityMap1_eq_zero_of_sub_one_sq_eq_zero ℓ hψ
     (h.wildInertiaSubgroup_le_ker hc hp) (Ne.isUnit h2) hτ hρτ hℓM (nsmul_eq_zero ψ) y
+
+/-- **`L_v^⊥` is the unramified subgroup at a protected place.** Let `K` be a finite extension of
+`ℚ_ℓ`, let `ρ` be locally constant and protected over a field of characteristic `p` prime to `ℓ`
+with `2 ≠ 0`, and let `M ≅ ad⁰ ρ` be finite. The annihilator of the unipotent-inertia tangent space,
+defined by the characteristic polynomials of all inertia elements, is `H¹_ur(K, Hom(M, μ_p))`. -/
+theorem unipotentInertiaDualH1_eq_unramifiedH1 (ℓ : ℕ) [Fact ℓ.Prime] [FinitePadicExtension K ℓ]
+    [Finite M] : unipotentInertiaDualH1 p ρ ψ =
+      unramifiedH1 K (InternalHom (AbsoluteGaloisGroup K) M (KummerCoeff K p)) := by
+  obtain ⟨τ, hτ⟩ := exists_topologicalClosure_zpowers_inertiaTameCharacter_eq_top K
+  obtain ⟨hρτ, hℓM⟩ := h.isConj_and_not_dvd_natCard hc hp (ψ := ψ) ℓ hτ
+  exact TauCeti.unipotentInertiaDualH1_eq_unramifiedH1 ℓ hψ (h.wildInertiaSubgroup_le_ker hc hp)
+    (Ne.isUnit h2) hτ hρτ (isProtectedAt_iff_charpoly.1 h).2 hℓM (nsmul_eq_zero ψ)
 
 /-- **The tangent line at a protected place is its own annihilator** when `μ_p ⊂ K`. Let `K` be a
 finite extension of `ℚ_ℓ`, let `ρ` be locally constant and protected over a field of

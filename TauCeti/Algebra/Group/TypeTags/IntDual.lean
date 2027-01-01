@@ -22,9 +22,11 @@ If `X` is the character group of a split torus `T` over a field `L` and `U = Lˣ
 from `X` to `U` are the points of `T`, the dual is the group of cocharacters, and the second map
 sends `λ` to the point `λ(u)`.
 
-An automorphism `s` of `X` acts on the dual by `λ ↦ λ ∘ s⁻¹`. Together with an endomorphism `φ` of
-`U` it gives the endomorphism `b ↦ φ ∘ b ∘ s⁻¹` of the group of homomorphisms from `X` to `U`. The
-two maps above are compatible with these actions.
+An automorphism `s` of `X` acts on the dual by `λ ↦ λ ∘ s⁻¹`. Together with a homomorphism
+`φ : U →* V` it gives the homomorphism `b ↦ φ ∘ b ∘ s⁻¹` from `X →* U` to `X →* V`. If
+`o' ∘ φ = o`, the maps to the dual given by `o` and `o'` intertwine it with `λ ↦ λ ∘ s⁻¹`. In the
+other direction, it carries the image of `λ` for the element `u` to the image of `λ ∘ s⁻¹` for the
+element `φ(u)`.
 
 ## Main definitions
 
@@ -33,17 +35,23 @@ two maps above are compatible with these actions.
 * `MonoidHom.ofIntDual u`: the homomorphism from `Hom(X, ℤ)` to `X →* U` sending `λ` to
   `x ↦ u ^ λ(x)`.
 * `MulEquiv.intDualAddEquiv s`: the automorphism `λ ↦ λ ∘ s⁻¹` of `Hom(X, ℤ)`.
-* `MonoidHom.conjComp s φ`: the endomorphism `b ↦ φ ∘ b ∘ s⁻¹` of `X →* U`.
+* `MonoidHom.conjComp s φ`: for `φ : U →* V`, the homomorphism `b ↦ φ ∘ b ∘ s⁻¹` from `X →* U` to
+  `X →* V`.
 
 ## Main results
 
+* `TauCeti.intDual_eq_of_eqOn_dense`: an element of `Hom(X, ℤ)` is determined by its values on
+  generators of `X`.
 * `MonoidHom.toIntDual_ofIntDual`: `toIntDual o` is a left inverse of `ofIntDual u` if `o u = 1`.
 * `MonoidHom.toIntDual_surjective`: `toIntDual o` is surjective if `o` is.
-* `MonoidHom.toAdd_toIntDual_comp`, `MonoidHom.ofIntDual_comp`: naturality in `X`.
+* `MonoidHom.toAdd_toIntDual_comp`, `MonoidHom.ofIntDual_comp`: naturality in `X`;
+  `MonoidHom.toIntDual_comp_apply`, `MonoidHom.comp_ofIntDual`: naturality in `U`.
 * `MulEquiv.dualMap_intDualAddEquiv`: the dual map of a homomorphism which intertwines two
   automorphisms intertwines their actions on the duals.
-* `MonoidHom.toAdd_toIntDual_conjComp`, `MonoidHom.conjComp_ofIntDual`: `toIntDual o`, for a
-  `φ`-invariant `o`, and `ofIntDual` carry `b ↦ φ ∘ b ∘ s⁻¹` and `λ ↦ λ ∘ s⁻¹` to each other.
+* `MonoidHom.toAdd_toIntDual_conjComp`: if `o' ∘ φ = o`, then `toIntDual o'` sends `φ ∘ b ∘ s⁻¹` to
+  `λ ∘ s⁻¹`, where `λ` is the image of `b` under `toIntDual o`.
+* `MonoidHom.conjComp_ofIntDual`: `b ↦ φ ∘ b ∘ s⁻¹` sends `ofIntDual u λ` to
+  `ofIntDual (φ u) (λ ∘ s⁻¹)`.
 -/
 
 public section
@@ -112,6 +120,18 @@ theorem toIntDual_surjective {o : U →* Multiplicative ℤ} (ho : Surjective o)
     let ⟨_, hu⟩ := ho (.ofAdd 1)
     ⟨_, toIntDual_ofIntDual hu l⟩
 
+/-- Naturality in the group of values: `o ∘ (f ∘ b) = (o ∘ f) ∘ b`. -/
+theorem toIntDual_comp_apply {V : Type*} [CommGroup V] (o : V →* Multiplicative ℤ) (f : U →* V)
+    (b : X →* U) : toIntDual o (f.comp b) = toIntDual (o.comp f) b :=
+  (rfl)
+
+/-- Naturality in the group of values: the composite of `x ↦ u ^ λ(x)` with `f` is
+`x ↦ f(u) ^ λ(x)`. -/
+theorem comp_ofIntDual {V : Type*} [CommGroup V] (f : U →* V) (u : U)
+    (l : Multiplicative (Module.Dual ℤ (Additive X))) :
+    f.comp (ofIntDual u l) = ofIntDual (f u) l :=
+  MonoidHom.ext fun x ↦ by simp
+
 variable {Y : Type*} [CommGroup Y]
 
 /-- **Naturality in the character group**: composition with `f : X →* Y` corresponds to the dual
@@ -131,6 +151,17 @@ theorem ofIntDual_comp (u : U) (l : Module.Dual ℤ (Additive Y)) (f : X →* Y)
   MonoidHom.ext fun x ↦ by simp
 
 end MonoidHom
+
+namespace TauCeti
+
+/-- An element of the dual `Hom(X, ℤ)` is determined by its values on generators of `X`. -/
+theorem intDual_eq_of_eqOn_dense {X : Type*} [CommGroup X] {S : Set X}
+    (hS : Subgroup.closure S = ⊤) {l l' : Multiplicative (Module.Dual ℤ (Additive X))}
+    (h : ∀ x ∈ S, l.toAdd (.ofMul x) = l'.toAdd (.ofMul x)) : l = l' :=
+  MonoidHom.intDualMulEquiv.symm.injective <| MonoidHom.eq_of_eqOn_dense hS fun x hx ↦ by
+    simp [h x hx]
+
+end TauCeti
 
 namespace MulEquiv
 
@@ -184,14 +215,13 @@ end MulEquiv
 
 namespace MonoidHom
 
-variable {X U : Type*} [CommGroup X] [CommGroup U]
-
 section ConjComp
 
-variable (s : X ≃* X) (φ : U →* U)
+variable {X U V : Type*} [MulOneClass X] [CommMonoid U] [CommMonoid V] (s : X ≃* X) (φ : U →* V)
 
-/-- The endomorphism `b ↦ φ ∘ b ∘ s⁻¹` of the group of homomorphisms from `X` to `U`. -/
-def conjComp : (X →* U) →* (X →* U) :=
+/-- The homomorphism `b ↦ φ ∘ b ∘ s⁻¹` from the monoid of homomorphisms from `X` to `U` to the
+monoid of those from `X` to `V`. For `V = U` it is an endomorphism. -/
+def conjComp : (X →* U) →* (X →* V) :=
   (compHom φ).comp (compHom' s.symm.toMonoidHom)
 
 @[simp]
@@ -200,7 +230,7 @@ theorem conjComp_apply_apply (b : X →* U) (x : X) : conjComp s φ b x = φ (b 
 
 /-- The iterates of `b ↦ φ ∘ b ∘ s⁻¹` are `b ↦ φⁿ ∘ b ∘ s⁻ⁿ`. -/
 @[simp]
-theorem iterate_conjComp_apply_apply (n : ℕ) (b : X →* U) (x : X) :
+theorem iterate_conjComp_apply_apply (φ : U →* U) (n : ℕ) (b : X →* U) (x : X) :
     (conjComp s φ)^[n] b x = φ^[n] (b (s.symm^[n] x)) := by
   induction n generalizing x with
   | zero => rfl
@@ -208,23 +238,29 @@ theorem iterate_conjComp_apply_apply (n : ℕ) (b : X →* U) (x : X) :
     rw [iterate_succ_apply', conjComp_apply_apply, ih, ← iterate_succ_apply' φ,
       ← iterate_succ_apply s.symm]
 
-variable {s φ} {o : U →* Multiplicative ℤ}
+end ConjComp
 
-/-- If `o` is `φ`-invariant, `b ↦ o ∘ b` intertwines `b ↦ φ ∘ b ∘ s⁻¹` with `λ ↦ λ ∘ s⁻¹`. -/
-theorem toAdd_toIntDual_conjComp (ho : o.comp φ = o) (b : X →* U) :
-    (toIntDual o (conjComp s φ b)).toAdd =
+section IntDual
+
+variable {X U V : Type*} [CommGroup X] [CommGroup U] [CommGroup V] {s : X ≃* X} {φ : U →* V}
+  {o : U →* Multiplicative ℤ} {o' : V →* Multiplicative ℤ}
+
+/-- If `o' ∘ φ = o`, for instance if `V = U` and `o' = o` is `φ`-invariant, then `b ↦ o ∘ b` and
+`b ↦ o' ∘ b` intertwine `b ↦ φ ∘ b ∘ s⁻¹` with `λ ↦ λ ∘ s⁻¹`. -/
+theorem toAdd_toIntDual_conjComp (ho : o'.comp φ = o) (b : X →* U) :
+    (toIntDual o' (conjComp s φ b)).toAdd =
       s.intDualAddEquiv (toIntDual o b).toAdd :=
   LinearMap.ext fun x ↦ by
     rw [← ofMul_toMul x, toAdd_toIntDual_apply_ofMul, conjComp_apply_apply,
       ← MonoidHom.comp_apply, ho, MulEquiv.intDualAddEquiv_apply_ofMul,
       toAdd_toIntDual_apply_ofMul]
 
-/-- The endomorphism `b ↦ φ ∘ b ∘ s⁻¹` sends `x ↦ u ^ λ(x)` to `x ↦ φ(u) ^ (λ ∘ s⁻¹)(x)`. -/
+/-- The homomorphism `b ↦ φ ∘ b ∘ s⁻¹` sends `x ↦ u ^ λ(x)` to `x ↦ φ(u) ^ (λ ∘ s⁻¹)(x)`. -/
 theorem conjComp_ofIntDual (u : U) (l : Module.Dual ℤ (Additive X)) :
     conjComp s φ (ofIntDual u (.ofAdd l)) =
       ofIntDual (φ u) (.ofAdd (s.intDualAddEquiv l)) :=
   MonoidHom.ext fun x ↦ by simp
 
-end ConjComp
+end IntDual
 
 end MonoidHom

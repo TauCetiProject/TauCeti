@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Relative.
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.RepresentingChainSystem
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Relative
 public import TauCeti.Topology.ContinuousMap.CodRestrict
+import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.Triple
 
 /-!
 # Representing cycles glued from faces
@@ -87,6 +88,9 @@ twisting chain system of the trajectory spaces is fixed and represents its own c
   representing the image of `ν` at every point of `Uᵢ`, represents `ν`.
 * `TauCeti.isRepresentingCycle_map_sum`: the same for a sum of chains whose push-forward to the
   ambient space is a cycle there.
+* `TauCeti.IsRepresentingChain.isCubicalRepresentative_of_cubicalChainDifferential_eq_sum`:
+  conversely, if the boundary of a chain representing a relative class `ν` is a sum of face chains,
+  each face chain represents the local image of `∂ ν` at the points off the other faces.
 * `TauCeti.TwistingChainSystem.exists_isRepresenting_of_faces`: a twisting chain system
   representing classes `μ` of spaces whose boundaries are compact manifolds glued from faces exists
   when, at each point of the interior of each face, the image of `∂ μ x y` is the signed cross
@@ -229,6 +233,54 @@ theorem isRepresentingCycle_map_sum [T2Space A] [CompactSpace A] [ChartedSpace E
   obtain ⟨z, hz⟩ := exists_iCycles_eq_of_cubicalChainDifferential_lof_eq_zero _ h
   rw [← hz]
   exact isRepresentingCycle_of_eq_sum hm z c hz hcF hFU hU hc
+
+open HomologicalComplex TopPair in
+/-- **The face chains of a relative cycle represent its boundary class.** Let `a` represent a class
+`ν` of `Hₙ(X, A; k)`, and let its boundary be the sum of chains `cᵢ` of `A`, each supported in a set
+`Fᵢ` (a face of `A`). At a point `p` of `A` lying in no face `Fⱼ`, `j ≠ i`, the chain `cᵢ`
+represents the image of `∂ ν` in the local homology `Hₘ(A, A ∖ {p}; k)`.
+
+Conversely, when `A` is a compact Hausdorff manifold of dimension `m`, a sum of face chains whose
+push-forward to `X` is a cycle, and which represent the local images of `∂ ν` on face interiors
+with dense union, each disjoint from the other faces, represents `∂ ν`
+(`TauCeti.isRepresentingCycle_map_sum`). -/
+theorem IsRepresentingChain.isCubicalRepresentative_of_cubicalChainDifferential_eq_sum
+    {n m : ℕ} (hmn : m + 1 = n)
+    {ν : ((TopPair.ofSubset A).cubicalChainComplex k).homology n}
+    {a : normalizedCubicalChainAlgebra X k} (ha : IsRepresentingChain a ν)
+    {ι : Type*} [Fintype ι] (c : ι → NormalizedCubicalChain (TopPair.ofSubset A).snd k m)
+    (hac : cubicalChainDifferential X k a = cubicalChainLof X k m
+      (NormalizedCubicalChain.map k (ContinuousMap.subtypeVal A) m (∑ i, c i)))
+    {F : ι → Set (TopPair.ofSubset A).snd}
+    (hcF : ∀ i, c i ∈ NormalizedCubicalChain.supportedIn k (F i) m)
+    {i : ι} {p : (TopPair.ofSubset A).snd} (hp : ∀ j ≠ i, p ∉ F j) :
+    (TopPair.ofSubset ({p}ᶜ : Set (TopPair.ofSubset A).snd)).IsCubicalRepresentative k (c i)
+      ((homologyMap (cokernel.π ((normalizedCubicalChainComplex k).map
+        (TopPair.ofSubset ({p}ᶜ : Set (TopPair.ofSubset A).snd)).map)) m).hom
+          (((TopPair.ofSubset A).cubicalHomologyδ k n m hmn).hom ν)) := by
+  classical
+  subst hmn
+  obtain ⟨s, rfl, hs⟩ := (isRepresentingChain_iff _ _).1 ha
+  -- The sum of the faces is a cycle of `A`, since its image in `X` is the boundary of `s`. So it
+  -- represents a class `β` of `Hₘ(A, A ∖ {p})`, which is the image of `∂ ν`.
+  have hb : NormalizedCubicalChain.map k (ContinuousMap.subtypeVal A) m (∑ j, c j) =
+      NormalizedCubicalChain.boundary X k m s := by
+    rw [cubicalChainDifferential_lof_succ] at hac
+    exact (DirectSum.of_injective m hac).symm
+  let T : TopTriple := TopTriple.of
+    (TopPair.ofSubset ({p}ᶜ : Set (TopPair.ofSubset A).snd)).map (TopPair.ofSubset A).map
+    (TopPair.ofSubset _).isEmbedding_map (TopPair.ofSubset A).isEmbedding_map
+  obtain ⟨β, hβ⟩ := exists_isCubicalRepresentative_of_d_mem
+    (P := TopPair.ofSubset ({p}ᶜ : Set (TopPair.ofSubset A).snd)) (∑ j, c j)
+    ((d_eq_zero_of_map_eq_boundary (P := TopPair.ofSubset A) hb).symm ▸ zero_mem _)
+  have hδ := T.homologyMap_cubicalHomologyδ_eq_of_isCubicalRepresentative hs hβ hb
+  -- Off `p`, the sum differs from `cᵢ` by the chains of the other faces.
+  refine IsCubicalRepresentative.of_sub_mem_range (c' := ∑ j, c j) (hδ.symm ▸ hβ) ?_
+  refine (NormalizedCubicalChain.supportedIn_def k _ m).le ?_
+  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i), sub_add_cancel_left]
+  refine Submodule.neg_mem _ (Submodule.sum_mem _ fun j hj ↦ ?_)
+  exact NormalizedCubicalChain.supportedIn_mono k
+    (Set.subset_compl_singleton_iff.2 (hp j (Finset.ne_of_mem_erase hj))) m (hcF j)
 
 end TauCeti
 
@@ -1091,7 +1143,7 @@ variable {U : P → TopCat.{u}} {κ : ∀ x y, C(M x y × U y, U x)} {S : Twisti
 /-- The cell sum of `x` of chains `σ` with representatives `a y` of `s x y` and `b y` of `σ y` is
 the push-forward from the boundary `B x` of the sum over the faces of the cross products
 `a y × b y`, carried to `B x` by the composition maps. -/
-private theorem cellChainSum_eq_sum_face {σ : ∀ x, normalizedCubicalChainAlgebra (U x) k}
+theorem cellChainSum_eq_sum_face {σ : ∀ x, normalizedCubicalChainAlgebra (U x) k}
     (hσ : ∀ x, σ x ∈ cubicalChainGrading (U x) k (-ind x)) {x : P}
     (hκB : ∀ y : {y // 0 ≤ ind y ∧ ind y < ind x}, ∀ p, κ x y.val p ∈ B x)
     (a : ∀ y : {y // 0 ≤ ind y ∧ ind y < ind x},

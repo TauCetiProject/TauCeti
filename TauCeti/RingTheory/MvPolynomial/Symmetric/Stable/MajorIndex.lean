@@ -65,12 +65,12 @@ public section
 namespace TauCeti.SymmetricFunction
 
 /-- **The stable principal specialization of a Schur function is a generating function of
-P-partitions**: for a labelling `γ` of the cells of `μ` that increases from left to right along each
-row and decreases from top to bottom down each column, `s_μ(1, q, q², …)` is the generating function
-`∑_f q^|f|` of the `(P, γ)`-partitions `f : P → ℕ` of the poset `P` of cells of `μ`. -/
+P-partitions**: for a labelling `γ` of the cells of `μ` that never decreases from left to right
+along a row and decreases from top to bottom down each column, `s_μ(1, q, q², …)` is the generating
+function `∑_f q^|f|` of the `(P, γ)`-partitions `f : P → ℕ` of the poset `P` of cells of `μ`. -/
 theorem stablePrincipalSpecialization_of_stableSchur_eq_pPartitionGenFun {R : Type*}
-    [CommSemiring R] {μ : YoungDiagram} {L : Type*} [Preorder L] {γ : ↥μ.cells → L}
-    (hrow : ∀ c d : ↥μ.cells, c.val.1 = d.val.1 → c.val.2 < d.val.2 → γ c < γ d)
+    [CommSemiring R] {μ : YoungDiagram} {L : Type*} [LT L] {γ : ↥μ.cells → L}
+    (hrow : ∀ c d : ↥μ.cells, c.val.1 = d.val.1 → c.val.2 < d.val.2 → ¬ γ d < γ c)
     (hcol : ∀ c d : ↥μ.cells, c.val.2 = d.val.2 → c.val.1 < d.val.1 → γ d < γ c) :
     stablePrincipalSpecialization R (DirectSum.of _ μ.card (stableSchur R (shapePartition μ))) =
       pPartitionGenFun R γ := by
@@ -124,7 +124,8 @@ private theorem sum_X_pow_comajorIndex_mul_prod_hookLength :
     linear_combination qInteger_mul_sub_one (X : ℤ⟦X⟧) k
   have hps := stablePrincipalSpecialization_of_stableSchur_mul_prod (R := ℤ) μ
   rw [stablePrincipalSpecialization_of_stableSchur_eq_pPartitionGenFun
-    (fun _ _ => bottomUpLabel_lt_of_row) fun _ _ _ => bottomUpLabel_lt_of_lt] at hps
+    (fun _ _ h h' => (bottomUpLabel_lt_of_row h h').not_gt)
+    fun _ _ _ => bottomUpLabel_lt_of_lt] at hps
   simp only [hq, prod_mul_distrib, prod_const] at hps
   have hX : (1 - X : ℤ⟦X⟧) ^ #μ.cells ≠ 0 := pow_ne_zero _ fun h => by
     simpa using congrArg constantCoeff h

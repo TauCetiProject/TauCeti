@@ -32,8 +32,9 @@ valuation pair inside `F` (`ValuationSubring.isValuationPair_toSubring`).
   totally ordered (no nontrivial idempotents needed).
 * `Subring.IsValuationPair.top_subring`: if `R ⊆ A` is a valuation pair, then `⊤ : Subring R` is a
   valuation pair.
-* `Subring.IsValuationPair.exists_unit_mul_mem_iff`: over a valuation pair, the conductor
-  `{c ∈ R | a * c ∈ R}` of any `a : A` is `η⁻¹ R` for a unit `η` of `A`.
+* `Subring.IsValuationPair.exists_unit_sub_mem_and_mul_mem_iff`: over a valuation pair, the
+  conductor `{c ∈ R | a * c ∈ R}` of any `a : A` is `η⁻¹ R` for a unit `η` of `A` with
+  `η - a ∈ R`.
 * `Subring.IsValuationPair.exists_unit_common_divisor`: over a valuation pair, a unit `ξ` and an
   element `β` of `A` have a unit common divisor `η` with `ξ * η⁻¹ ∈ R`, `η⁻¹ * β ∈ R` and
   `η ≡ ξ` modulo `β R`.
@@ -55,7 +56,7 @@ valuation pair inside `F` (`ValuationSubring.isValuationPair_toSubring`).
 * L. Alpöge and L. Sernau, Lean formalization of the generalized Riemann hypothesis for Dirichlet
   `L`-functions (`Lib/General/LinearAlgebra/IntegralLattices.lean`, `New.IsValuationPair`),
   <https://github.com/lsernau/grh-lean> (Apache 2.0). The conductor lemma
-  `Subring.IsValuationPair.exists_unit_mul_mem_iff` follows
+  `Subring.IsValuationPair.exists_unit_sub_mem_and_mul_mem_iff` follows
   `New.Floors.IntegralPlace.exists_unit_sub_mem` in
   `Lib/SiegelWeil/OneVector/SemilocalDensityBounds.lean` of the same repository, commit
   `72fead102f663d5c7a407964a13dc0cf9d977207`. The content of a vector,
@@ -106,25 +107,34 @@ theorem isValuationPair_top [PreValuationRing A] : (⊤ : Subring A).IsValuation
     · exact Or.inr (mem_span_singleton.2 ⟨⟨c, trivial⟩, by simp [Subring.smul_def, mul_comm, hc]⟩)
     · exact Or.inl (mem_span_singleton.2 ⟨⟨c, trivial⟩, by simp [Subring.smul_def, mul_comm, hc]⟩)
 
+/-- Over a valuation pair `R ⊆ A`, any `a` and `b` in `A` are `R`-multiples of an element `d` of `A`
+that is congruent to `a` modulo `b R`. -/
+private theorem IsValuationPair.exists_common_divisor {R : Subring A} (hR : R.IsValuationPair)
+    (a b : A) :
+    ∃ d : A, (∃ x ∈ R, x * d = a) ∧ (∃ y ∈ R, y * d = b) ∧ ∃ c ∈ R, d = a + c * b := by
+  obtain ⟨e, he, hle⟩ := hR a b
+  obtain ⟨x, hx⟩ := mem_span_singleton.1 (le_sup_left.trans hle (mem_span_singleton_self a))
+  obtain ⟨y, hy⟩ := mem_span_singleton.1 (le_sup_right.trans hle (mem_span_singleton_self b))
+  rw [Subring.smul_def, smul_eq_mul] at hx hy
+  have he' : (e : A) * e = e := congrArg Subtype.val he
+  refine ⟨_, ⟨x, x.property, hx⟩, ⟨y, y.property, hy⟩, e - x * e,
+    sub_mem e.property (mul_mem x.property e.property), ?_⟩
+  linear_combination (e : A) * hx - x * (b - a) * he'
+
 /-- **Conductors over a valuation pair are principal.** If `R ⊆ A` is a valuation pair, then for
-every `a : A` there is a unit `η` of `A` such that `η * c ∈ R` exactly when `c ∈ R` and
-`a * c ∈ R`. So the conductor `{c ∈ R | a * c ∈ R}` of `a` is the set `η⁻¹ R` of the multiples of
-`η⁻¹`, which lies in `R`. For an element `e` given by the valuation-pair condition at `1` and `a`,
-the unit is `1 - e * (1 - a)`. -/
-theorem IsValuationPair.exists_unit_mul_mem_iff {R : Subring A} (hR : R.IsValuationPair) (a : A) :
-    ∃ η : Aˣ, ∀ c : A, (η : A) * c ∈ R ↔ c ∈ R ∧ a * c ∈ R := by
-  obtain ⟨e, -, hle⟩ := hR 1 a
-  obtain ⟨r, hr⟩ := mem_span_singleton.1 (le_sup_left.trans hle (mem_span_singleton_self 1))
-  obtain ⟨s, hs⟩ := mem_span_singleton.1 (le_sup_right.trans hle (mem_span_singleton_self a))
-  rw [Subring.smul_def, smul_eq_mul] at hr hs
-  obtain ⟨η, hη⟩ := IsUnit.of_mul_eq_one_right _ hr
-  rw [← hη] at hr hs
-  refine ⟨η, fun c ↦ ⟨fun hc ↦ ⟨?_, ?_⟩, fun ⟨hc, hac⟩ ↦ ?_⟩⟩
-  · simpa [← mul_assoc, hr] using R.mul_mem r.property hc
-  · simpa [← mul_assoc, hs] using R.mul_mem s.property hc
-  · have h_eq : (η : A) * c = (1 - e) * c + e * (a * c) := by rw [hη]; ring
-    rw [h_eq]
-    exact R.add_mem (R.mul_mem (R.sub_mem R.one_mem e.property) hc) (R.mul_mem e.property hac)
+every `a : A` there is a unit `η` of `A` with `η - a ∈ R` such that `η * c ∈ R` exactly when
+`c ∈ R` and `a * c ∈ R`. So the conductor `{c ∈ R | a * c ∈ R}` of `a` is the set `η⁻¹ R` of the
+multiples of `η⁻¹`, which lies in `R`. -/
+theorem IsValuationPair.exists_unit_sub_mem_and_mul_mem_iff {R : Subring A}
+    (hR : R.IsValuationPair) (a : A) :
+    ∃ η : Aˣ, (η : A) - a ∈ R ∧ ∀ c : A, (η : A) * c ∈ R ↔ c ∈ R ∧ a * c ∈ R := by
+  obtain ⟨d, ⟨x, hxR, hx⟩, ⟨y, hyR, hy⟩, r, hrR, hr⟩ := hR.exists_common_divisor a 1
+  obtain ⟨η, rfl⟩ := IsUnit.of_mul_eq_one_right _ hy
+  refine ⟨η, by simpa [hr] using hrR, fun c ↦ ⟨fun hc ↦ ⟨?_, ?_⟩, fun ⟨hc, hac⟩ ↦ ?_⟩⟩
+  · simpa [← mul_assoc, hy] using R.mul_mem hyR hc
+  · simpa [← mul_assoc, hx] using R.mul_mem hxR hc
+  · rw [hr, mul_one, add_mul]
+    exact R.add_mem hac (R.mul_mem hrR hc)
 
 /-- **Common divisor of a unit and an element over a valuation pair.** If `R ⊆ A` is a valuation
 pair, any unit `ξ` and element `β` of `A` have a common divisor `η` over `R`: a unit `η` of `A`
@@ -134,31 +144,14 @@ theorem IsValuationPair.exists_unit_common_divisor {R : Subring A} (hR : R.IsVal
     (ξ : Aˣ) (β : A) :
     ∃ η : Aˣ, (ξ : A) * η⁻¹.val ∈ R ∧ η⁻¹.val * β ∈ R ∧
       ∃ c ∈ R, (η : A) = (ξ : A) + c * β := by
-  obtain ⟨e, he_idem, hle⟩ := hR (ξ : A) β
-  obtain ⟨x, hx⟩ :=
-    mem_span_singleton.1 (le_sup_left.trans hle (mem_span_singleton_self (ξ : A)))
-  obtain ⟨y, hy⟩ :=
-    mem_span_singleton.1 (le_sup_right.trans hle (mem_span_singleton_self β))
-  rw [Subring.smul_def, smul_eq_mul] at hx hy
-  have he' : (e : A) * (e : A) = (e : A) := by exact_mod_cast he_idem
-  have h_ed : (e : A) * ((ξ : A) - (e : A) * ((ξ : A) - β)) = (e : A) * β := by
-    linear_combination (β - (ξ : A)) * he'
-  have hd_eq : (ξ : A) + ((e : A) - (x : A) * (e : A)) * β
-      = (ξ : A) - (e : A) * ((ξ : A) - β) := by
-    linear_combination -(e : A) * hx + (x : A) * h_ed
-  obtain ⟨η, hη⟩ := isUnit_of_mul_isUnit_right (hx ▸ ξ.isUnit)
-  rw [← hη] at hx hy
-  refine ⟨η, ?_, ?_, (e : A) - (x : A) * (e : A),
-    sub_mem e.property (mul_mem x.property e.property), hη.trans hd_eq.symm⟩
-  · rw [← hx, Units.mul_inv_cancel_right]
-    exact x.property
-  · rw [← hy, mul_comm η⁻¹.val, Units.mul_inv_cancel_right]
-    exact y.property
+  obtain ⟨d, ⟨x, hxR, hx⟩, ⟨y, hyR, hy⟩, hc⟩ := hR.exists_common_divisor (ξ : A) β
+  obtain ⟨η, rfl⟩ := isUnit_of_mul_isUnit_right (hx ▸ ξ.isUnit)
+  refine ⟨η, ?_, ?_, hc⟩
+  · rwa [← hx, Units.mul_inv_cancel_right]
+  · rwa [← hy, mul_comm η⁻¹.val, Units.mul_inv_cancel_right]
 
 /-- **Finitely generated submodules over a valuation pair are principal.** If `R ⊆ A` is a
-valuation pair, every finitely generated `R`-submodule of `A` is generated by one element. The
-valuation-pair condition makes `R ∙ a ⊔ R ∙ b` the span of `a - e * (a - b)`, for an idempotent
-`e : R` depending on `a` and `b`. -/
+valuation pair, every finitely generated `R`-submodule of `A` is generated by one element. -/
 theorem IsValuationPair.isPrincipal_of_fg {R : Subring A} (hR : R.IsValuationPair)
     {M : Submodule R A} (hM : M.FG) : M.IsPrincipal := by
   induction M, hM using Submodule.fg_induction with
@@ -236,8 +229,7 @@ section Comap
 variable {B : Type*} [CommRing B]
 
 /-- A valuation pair `R ⊆ B` pulls back along an injective ring homomorphism `f : A →+* B` whose
-range contains `R`: then `R.comap f` is a valuation pair in `A`. The idempotent and the
-multipliers that witness the condition in `B` lie in `R`, hence come from `A`. -/
+range contains `R`: then `R.comap f` is a valuation pair in `A`. -/
 theorem IsValuationPair.comap {R : Subring B} (hR : R.IsValuationPair) {f : A →+* B}
     (hf : Function.Injective f) (hRf : R ≤ f.range) : (R.comap f).IsValuationPair := by
   have lift (x : R) : ∃ y : R.comap f, f y = x := by

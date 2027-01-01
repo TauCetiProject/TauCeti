@@ -38,6 +38,8 @@ controlled by `X`, with Gubinelli derivative `Y`.
 * `TauCeti.roughIncrement X XX Y Y'`: the compensated increments
   `Y u (X v - X u) + contract2 (Y' u) (XX u v)`.
 * `TauCeti.roughIntegral X XX Y Y'`: the rough integral, the sewing of `roughIncrement X XX Y Y'`.
+* `TauCeti.roughIntegral_self`, `TauCeti.roughIntegral_const_zero`: the rough integral over
+  `[s, s]`, and of a constant integrand.
 * `TauCeti.roughIncrement_defect_eq` and `TauCeti.norm_roughIncrement_defect_le`: the defect of the
   compensated increments, and its bound by `(Kx Kr + d ^ 2 Kxx Kd) (t - s) ^ (3α)`.
 * `TauCeti.roughIntegral_spec`: **Gubinelli's theorem**: additivity, the local bound
@@ -56,7 +58,7 @@ public section
 
 noncomputable section
 
-open Set
+open Filter Set
 
 namespace TauCeti
 
@@ -203,6 +205,27 @@ theorem roughIntegral_def (X : ℝ → Vec d) (XX : ℝ → ℝ → Ten2 d) (Y :
     (Y' : ℝ → Vec d →L[ℝ] Vec d →L[ℝ] W) (s t : ℝ) :
     roughIntegral X XX Y Y' s t = sewing (roughIncrement X XX Y Y') s t :=
   (rfl)
+
+/-- The rough integral over a trivial interval `[s, s]` is `0` if the second level vanishes at
+`(s, s)`, as it does for a rough path. For `h : IsHolderRoughPath α T X XX` and `hs : s ∈ Icc 0 T`,
+the diagonal hypothesis follows by `simpa using h.chen s hs s hs s hs`. -/
+@[simp]
+theorem roughIntegral_self {s : ℝ} (hXX : XX s s = 0) :
+    roughIntegral X XX Y Y' s s = 0 := by
+  rw [roughIntegral_def]
+  exact sewing_self (by simp [roughIncrement_def, hXX])
+
+/-- The rough integral of a constant integrand `f₀` with Gubinelli derivative `0` is
+`f₀ (X t - X s)`, whatever the second level. -/
+@[simp]
+theorem roughIntegral_const_zero (X : ℝ → Vec d) (XX : ℝ → ℝ → Ten2 d) (f₀ : Vec d →L[ℝ] W)
+    (s t : ℝ) : roughIntegral X XX (fun _ ↦ f₀) 0 s t = f₀ (X t - X s) := by
+  rw [roughIntegral_def, sewing_def]
+  refine (tendsto_const_nhds.congr fun n ↦ ?_).limUnder_eq
+  simp only [dyadicSum_eq_sum_dyadicNode, roughIncrement_def, Pi.zero_apply, contract2_zero_left,
+    add_zero, map_sub]
+  rw [Finset.sum_range_sub fun k ↦ f₀ (X (dyadicNode s t n k)), dyadicNode_zero,
+    dyadicNode_two_pow]
 
 /-- The Hölder constants of the rough integral's hypotheses are nonnegative as soon as `[0, T]`
 contains two distinct times. -/

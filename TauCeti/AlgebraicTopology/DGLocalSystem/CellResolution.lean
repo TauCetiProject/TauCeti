@@ -14,10 +14,10 @@ public import TauCeti.Algebra.Homology.DG.Twisted.TwoGenerators
 # The semi-free module of a cell attached along a cycle of the loops
 
 Brown's twisted tensor product resolves the ground ring `R` over the chains `C_*(Ω_b B; R)` on the
-Moore loops of a CW complex `B` by a semi-free module with one free generator for each cell,
-attached along a cycle representing the attaching map of the cell. For a complex with one `0`-cell
-`e₀` at the base point and one `(n + 1)`-cell `e₁` attached along an `n`-cycle `x` of the Moore
-loops, this module is
+Moore loops of a path-connected CW complex `B` by a semi-free module with one free generator for
+each cell, attached along a cycle representing the attaching map of the cell. For a complex with one
+`0`-cell `e₀` at the base point and one `(n + 1)`-cell `e₁` attached along an `n`-cycle `x` of the
+Moore loops, this module is
 
 `K = C_*(Ω_b B; R) e₀ ⊕ C_*(Ω_b B; R) e₁`,  `D e₀ = 0`,  `D e₁ = x e₀`.
 
@@ -33,17 +33,20 @@ The augmentation `ε : K → R` takes the augmentation of the coefficient of `e�
 (`TauCeti.loopCellAugmentation`). It is linear over the augmentation of the loop chain algebra
 (`TauCeti.loopCellAugmentation_smul`), vanishes on boundaries when `x` has augmentation zero
 (`TauCeti.loopCellAugmentation_cycleCellCocycle_differential`) and takes the value `1` on the
-cycle `e₀`. It is then a quasi-isomorphism as soon as right multiplication by `x` is injective on
-homology and every cycle of augmentation zero is, up to a boundary, a right multiple of `x` by a
-cycle (`TauCeti.exists_cycleCellCocycle_differential_eq_of_loopCellAugmentation_eq_zero`): the
-module is then a semi-free resolution of `R`. The circle (`CircleResolution.lean`, with `n = 0`
+cycle `e₀`. When `x` has augmentation zero, it is therefore a quasi-isomorphism as soon as right
+multiplication by `x` is injective on homology and every cycle of augmentation zero is, up to a
+boundary, a right multiple of `x` by a cycle
+(`TauCeti.exists_cycleCellCocycle_differential_eq_of_loopCellAugmentation_eq_zero`): the module is
+then a semi-free resolution of `R`. The circle (`CircleResolution.lean`, with `n = 0`
 and `x = [γ] - [1]`) and the spheres of dimension at least two (`SphereResolution.lean`) are
 instances.
 
 Any twisting cocycle `m` over the loop chains on two generators `p` and `q` with `ind q < ind p`,
 such as the Barraud–Cornea cocycle of a Morse function with two critical points, has as twisted
 complex the free module of `TauCeti.cycleCellCocycle R n (m p q)`, with `q` as `e₀` and `p` as
-`e₁`. So its cycles of augmentation zero are boundaries as soon as those of the cell module are
+`e₁`. This identifies the modules and their differentials; it preserves degrees when `ind q = 0`
+and `ind p = n + 1`. So its cycles of augmentation zero are boundaries as soon as those of the cell
+module are
 (`TauCeti.exists_twistedDifferential_eq_of_cycleCellCocycle`).
 
 ## Main definitions
@@ -56,9 +59,10 @@ complex the free module of `TauCeti.cycleCellCocycle R n (m p q)`, with `q` as `
 
 * `TauCeti.cycleCellCocycle_differential_apply`: the differential on `α e₀ + β e₁`.
 * `TauCeti.exists_cycleCellCocycle_differential_eq_of_loopCellAugmentation_eq_zero`: the module
-  of a cell attached along `x` resolves the ground ring when right multiplication by `x` behaves
-  as for a sphere.
-* `TauCeti.exists_twistedDifferential_eq_of_cycleCellCocycle`: the same then holds for the twisted
+  of a cell attached along `x` resolves the ground ring when `x` has augmentation zero and right
+  multiplication by `x` behaves as for a sphere.
+* `TauCeti.exists_twistedDifferential_eq_of_cycleCellCocycle`: if every cycle of augmentation zero
+  of the module of a cell attached along `x` is a boundary, then the same holds in the twisted
   complex of a twisting cocycle on two generators whose entry is `x`.
 
 ## References
@@ -311,10 +315,10 @@ private theorem exists_cycleCellCocycle_differential_eq_single_inl {α β w : lo
   simp [cycleCellCocycle_differential_single_inr, InternalGrading.koszulTwist_koszulTwist,
     cubicalChainDifferential_koszulTwist, hβ, ← hα, add_comm]
 
-/-- **The module of a cell attached along a cycle resolves the ground ring** when right
-multiplication by the attaching cycle `x` behaves as for a sphere: a cycle `β` with `β x` a
-boundary is a boundary, and every cycle of augmentation zero is the sum of a right multiple `β x`
-of a cycle `β` and a boundary. Then every cycle of the free module of
+/-- **The module of a cell attached along a cycle resolves the ground ring** when the attaching
+cycle `x` has augmentation zero and right multiplication by `x` behaves as for a sphere: a cycle `β`
+with `β x` a boundary is a boundary, and every cycle of augmentation zero is the sum of a right
+multiple `β x` of a cycle `β` and a boundary. Then every cycle of the free module of
 `TauCeti.cycleCellCocycle R n x` whose augmentation vanishes is a boundary. Since the augmentation
 vanishes on boundaries (`TauCeti.loopCellAugmentation_cycleCellCocycle_differential`) and takes
 the value `1` on the cycle `e₀`, it is a quasi-isomorphism onto `R`. -/
@@ -390,8 +394,10 @@ variable {B : Type*} [TopologicalSpace B] {b : B} {R : Type*} [CommRing R] {P : 
 /-- **A twisting cocycle on two generators is the cocycle of a cell.** Let `m` be a twisting
 cocycle over the loop chains `C_*(Ω_b B; R)` on two generators `p` and `q` with `ind q < ind p`,
 whose entry `x = m p q`, a cycle (`TauCeti.TwistingCocycle.d_m_eq_zero_of_forall_eq_or_eq`), is an
-`n`-chain. Relabelling `q` as `e₀` and `p` as `e₁`, its twisted complex
-`C_*(Ω_b B; R) ⊗ ⟨p, q⟩` is the free module of `TauCeti.cycleCellCocycle R n x`. So if every cycle
+`n`-chain. Relabelling `q` as `e₀` and `p` as `e₁` identifies its twisted complex
+`C_*(Ω_b B; R) ⊗ ⟨p, q⟩`, as a module with a differential, with the free module of
+`TauCeti.cycleCellCocycle R n x`; the degrees agree when `ind q = 0` and `ind p = n + 1`, which is
+not assumed. So if every cycle
 of augmentation zero of the latter is a boundary, then so is every cycle `u` of the twisted complex
 of `m` whose coefficient of `q` has augmentation zero. The Barraud–Cornea cocycle of a Morse
 function with two critical points, such as the height function of a sphere, is an example. -/

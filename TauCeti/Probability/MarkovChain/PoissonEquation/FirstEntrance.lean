@@ -28,7 +28,8 @@ poissonSolution κ π f x y = E_y ∑_{k < H_x} (f (X_k) - ∫ f ∂π),
 
 is a solution: the sum is integrable for the chain started at any state `y`, the function
 `poissonSolution κ π f x` is integrable for every transition law `κ y`, and the equation holds at
-every `y`. This solution vanishes at `x`.
+every `y`. This solution vanishes at `x`. Every `π`-integrable solution `h` gives it back, as
+`h y - h x`, so to compute it, it is enough to guess one integrable solution.
 
 The irreducibility hypothesis is Mathlib's `Kernel.IsIrreducible Measure.count κ`, that every state
 reaches every state; it makes the state space countable. Aperiodicity is not assumed. On a finite
@@ -54,6 +55,8 @@ to a boundary term, and express the variance of their central limit theorem.
 * `ProbabilityTheory.Kernel.Invariant.integral_cycleSum_eq_poissonSolution`: the solution is the
   expected cycle sum of the centred function from every state.
 * `ProbabilityTheory.Kernel.Invariant.poissonSolution_sub_integral`: the Poisson equation.
+* `ProbabilityTheory.Kernel.Invariant.poissonSolution_eq_sub`: if `h` is any `π`-integrable solution
+  of the Poisson equation for `f`, then `poissonSolution κ π f x y = h y - h x`.
 
 ## References
 
@@ -163,5 +166,17 @@ theorem Invariant.poissonSolution_sub_integral [CompleteSpace E] (hπ : κ.Invar
     (hπ.isPositiveRecurrent x).isRecurrent.integral_entranceSum_sub_integral
       (hπ.integrable_sub_integral_cycleOccupation hf x)
       (isIrreducible_count_iff_forall_reaches.mp inferInstance x y)
+
+/-- **The first-entrance solution from any other solution.** Let `κ` be irreducible with invariant
+probability `π`. If a `π`-integrable `h` solves the Poisson equation for `f`, that is
+`h z - ∫ h ∂(κ z) = f z - ∫ f ∂π` at every state `z`, then the first-entrance solution at the
+reference state `x` is `h y - h x` at `y`. -/
+theorem Invariant.poissonSolution_eq_sub [CompleteSpace E] (hπ : κ.Invariant π) {h : α → E}
+    (hh : Integrable h π) (heq : ∀ z, h z - ∫ u, h u ∂κ z = f z - ∫ u, f u ∂π) (x y : α) :
+    κ.poissonSolution π f x y = h y - h x := by
+  simp only [poissonSolution_def, ← heq]
+  exact (hπ.isPositiveRecurrent x).isRecurrent.integral_entranceSum_sub_integral_eq_sub
+    (hπ.integrable_cycleOccupation (hπ.apply_singleton_pos x).ne' hh)
+    (isIrreducible_count_iff_forall_reaches.mp inferInstance x y)
 
 end ProbabilityTheory.Kernel

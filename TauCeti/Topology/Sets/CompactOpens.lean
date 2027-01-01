@@ -74,6 +74,8 @@ space contained in `U` (`TopologicalSpace.CompactOpens.exists_subset_preimage_su
 * `TopologicalSpace.CompactOpens.exists_subset_preimage_subtypeVal_eq`: in a prespectral space,
   every compact open subset of a subspace contained in an open set `U` is cut out by a compact open
   subset of the whole space contained in `U`.
+* `TopologicalSpace.CompactOpens.le_iSup_toOpens`: in a prespectral space, every open set is
+  covered by the compact open sets it contains.
 * `TopologicalSpace.CompactOpens.exists_finset_le_sup_of_forall_mem`: a compact open set covered
   by compact open sets satisfying `P` is covered by finitely many of them.
 * `TopologicalSpace.CompactOpens.exists_le_subset_mem`,
@@ -228,6 +230,10 @@ theorem eq_finsetSup_sliceFiber_prod (K : CompactOpens (X × Y)) :
   simp only [coe_finsetSup, coe_prod, mem_iUnion, mem_prod, SetLike.mem_coe, exists_prop]
   exact K.mem_iff_exists_sliceFiber x y
 
+/-- In a Hausdorff space, the open set underlying a compact open set is closed. -/
+theorem isClosed_toOpens (U : CompactOpens X) : IsClosed (U.toOpens : Set X) :=
+  U.isCompact.isClosed
+
 end T2Space
 
 section Swap
@@ -303,6 +309,15 @@ theorem comap_comp [T2Space Z] (g : CocompactMap Y Z) (f : CocompactMap X Y) (K 
   SetLike.coe_injective (rfl)
 
 end Comap
+
+/-- A compact open set lies below an open set `U` exactly when its underlying set is contained in
+`U`. -/
+theorem toOpens_le_iff {W : CompactOpens X} {U : Opens X} : W.toOpens ≤ U ↔ (W : Set X) ⊆ U :=
+  Iff.rfl
+
+/-- Passing from a compact open set to its underlying open set is monotone. -/
+theorem toOpens_mono : Monotone (toOpens : CompactOpens X → Opens X) :=
+  fun _ _ h ↦ h
 
 /-- The sets underlying compact open subsets are exactly the sets that are compact and open. -/
 theorem range_coe : range ((↑) : CompactOpens X → Set X) = {U | IsOpen U ∧ IsCompact U} := by
@@ -420,6 +435,14 @@ theorem exists_le_and_subset_of_mem_iSup {ι : Type*} {U : ι → Opens X} {W : 
   obtain ⟨i, hi⟩ := Opens.mem_iSup.1 (hW hx)
   obtain ⟨V, hVW, hVU, hxV⟩ := exists_le_subset_mem (U i).isOpen hx hi
   exact ⟨V, ⟨hVW, i, hVU⟩, hxV⟩
+
+/-- In a prespectral space, every open set is covered by the compact open sets it contains. -/
+theorem le_iSup_toOpens (U : Opens X) :
+    U ≤ ⨆ W : {W : CompactOpens X // (W : Set X) ⊆ U}, W.val.toOpens := by
+  intro x hx
+  obtain ⟨V, ⟨hVo, hVc⟩, hxV, hVU⟩ := PrespectralSpace.isTopologicalBasis.exists_subset_of_mem_open
+    hx U.isOpen
+  exact Opens.mem_iSup.2 ⟨⟨⟨⟨V, hVc⟩, hVo⟩, hVU⟩, hxV⟩
 
 end Prespectral
 

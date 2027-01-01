@@ -7,10 +7,12 @@ module
 
 public import TauCeti.Probability.RandomSums.MomentBound.Rademacher
 public import TauCeti.Probability.RandomSums.Norm.Double
+import TauCeti.Analysis.Normed.MulAction
 import TauCeti.Data.ENNReal.Mul
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm.Interchange
 import TauCeti.MeasureTheory.Function.Lp.Iterated
+import TauCeti.Probability.RandomSums.Norm.Orthogonal
 
 /-!
 # Moment comparison for double random sums
@@ -126,6 +128,37 @@ theorem MomentBound.doubleNorm_le_of_ae_norm_eq_one [IsProbabilityMeasure ν]
   rw [hmom hq, hmom (ne_bot_of_le_ne_bot hq hqp)] at h₁
   exact h.doubleNorm_le_of_one_le
     (ENNReal.one_le_coe_iff.1 (ENNReal.one_le_of_le_mul_left hu eNorm_ne_top h₁)) x
+
+section InnerProductSpace
+
+variable {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
+  {η : Measure 𝕜} [IsProbabilityMeasure η]
+
+/-- For a centered unimodular law, a moment bound from two gives an upper bound on double
+sums with multipliers in the unit ball in terms of the Euclidean norm of the array. -/
+theorem MomentBound.eLpNorm_sum_mul_smul_le (hK : MomentBound η H q 2 K)
+    (hη : ∀ᵐ z ∂η, ‖z‖ = 1) (h0 : ∫ z, z ∂η = 0) {a : ι × κ → 𝕜}
+    (ha : ∀ ij, ‖a ij‖ ≤ 1) (c : ι × κ → H) :
+    eLpNorm (fun z : (ι → 𝕜) × (κ → 𝕜) ↦ ∑ ij, (z.1 ij.1 * z.2 ij.2 * a ij) • c ij) q
+        ((Measure.pi fun _ ↦ η).prod (Measure.pi fun _ ↦ η)) ≤
+      (K : ℝ≥0∞) ^ 2 * ENNReal.ofReal ‖WithLp.toLp 2 c‖ := by
+  rw [← doubleNorm_smul_eq_eLpNorm_sum]
+  refine (hK.doubleNorm_le_of_ae_norm_eq_one hη (a • c)).trans ?_
+  rw [doubleNorm_two_eq_ofReal_norm hη h0]
+  gcongr
+  exact PiLp.norm_mono fun ij ↦ norm_smul_le_of_norm_le_one (ha ij) (c ij)
+
+/-- For a centered unimodular law, a moment bound to two controls the Euclidean norm of
+an array by the corresponding moment of its double random sum. -/
+theorem MomentBound.ofReal_norm_toLp_le_eLpNorm_sum (hK : MomentBound η H 2 p K)
+    (hη : ∀ᵐ z ∂η, ‖z‖ = 1) (h0 : ∫ z, z ∂η = 0) (c : ι × κ → H) :
+    ENNReal.ofReal ‖WithLp.toLp 2 c‖ ≤ ((K ^ 2 : ℝ≥0) : ℝ≥0∞) *
+      eLpNorm (fun z : (ι → 𝕜) × (κ → 𝕜) ↦ ∑ ij, (z.1 ij.1 * z.2 ij.2) • c ij) p
+        ((Measure.pi fun _ ↦ η).prod (Measure.pi fun _ ↦ η)) := by
+  rw [← doubleNorm_eq_eLpNorm_sum, ENNReal.coe_pow, ← doubleNorm_two_eq_ofReal_norm hη h0]
+  exact hK.doubleNorm_le_of_ae_norm_eq_one hη c
+
+end InnerProductSpace
 
 end TauCeti
 
