@@ -81,6 +81,8 @@ deviation `√Var[X]`.
   variance.
 * `MeasureTheory.MeasurePreserving.evariance_fun_comp`: the variance is invariant under
   composition with a measure-preserving measurable embedding.
+* `ProbabilityTheory.evariance_map`: the extended variance under the law of `Y` is the extended
+  variance of the composition with `Y`, for almost everywhere measurable functions.
 * `ProbabilityTheory.variance_eq_norm_sub_const_sq`: for `f ∈ L²(μ)` on a finite measure space,
   `Var[f; μ] = ‖f - ∫ f dμ‖²`.
 * `MeasureTheory.Measure.norm_starProjection_meanZeroL2_sq_eq_variance`: on a probability space,
@@ -714,6 +716,18 @@ theorem evariance_fun_comp {Ω Ω' : Type*} [MeasurableSpace Ω] [MeasurableSpac
   exact he.lintegral_comp_emb hem fun y => ‖f y - ∫ y', f y' ∂ν‖ₑ ^ 2
 
 end MeasureTheory.MeasurePreserving
+
+namespace ProbabilityTheory
+
+/-- The extended variance of a real function under the law of `Y` is the extended variance of its
+composition with `Y`. -/
+theorem evariance_map {Ω Ω' : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω'] {μ : Measure Ω}
+    {Y : Ω → Ω'} {f : Ω' → ℝ} (hf : AEMeasurable f (μ.map Y)) (hY : AEMeasurable Y μ) :
+    evariance f (μ.map Y) = evariance (fun ω ↦ f (Y ω)) μ := by
+  simp only [evariance]
+  rw [lintegral_map' (by fun_prop) hY, integral_map hY hf.aestronglyMeasurable]
+
+end ProbabilityTheory
 
 namespace TauCeti.Probability
 
