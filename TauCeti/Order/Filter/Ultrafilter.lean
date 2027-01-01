@@ -39,7 +39,8 @@ descriptions of normal ultrafilters by regressive functions and by diagonal inte
 An ultrafilter that is not countably complete contains a decreasing sequence of sets with empty
 intersection (`Ultrafilter.exists_antitone_iInter_eq_empty`), and a nontrivial filter finer than
 the cofinite filter on a countable type is not countably complete
-(`Filter.not_countableInterFilter_of_le_cofinite`).
+(`Filter.not_countableInterFilter_of_le_cofinite`). Countable completeness passes to the image of an
+ultrafilter under a map, and principal ultrafilters are countably complete.
 -/
 
 public section
@@ -124,6 +125,18 @@ theorem exists_le_map_eq {f : α → β} {l : Filter α} (𝒰 : Ultrafilter β)
   refine ⟨𝒱, h𝒱.trans inf_le_right, coe_le_coe.1 ?_⟩
   rw [coe_map]
   exact map_le_iff_le_comap.2 (h𝒱.trans inf_le_left)
+
+/-- The image of a countably complete ultrafilter under a map is countably complete. -/
+instance countableInterFilter_map (U : Ultrafilter α) [CountableInterFilter (U : Filter α)]
+    (f : α → β) : CountableInterFilter (U.map f : Filter β) := by
+  rw [coe_map]
+  infer_instance
+
+/-- A principal ultrafilter is countably complete. -/
+instance countableInterFilter_pure (a : α) :
+    CountableInterFilter ((pure a : Ultrafilter α) : Filter α) := by
+  rw [coe_pure, ← principal_singleton]
+  infer_instance
 
 /-- An ultrafilter that is not countably complete contains a decreasing sequence of sets whose
 intersection is empty. -/
