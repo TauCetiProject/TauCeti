@@ -8,8 +8,8 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Ring.Defs
 public import Mathlib.Data.Fintype.Pi
-import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Group.Pi.Lemmas
+import TauCeti.Data.Fintype.BigOperators
 
 /-!
 # Sums over the parallel hyperplanes of a finite ring
@@ -81,25 +81,19 @@ theorem sum_filter_sum_mul_eq_pow_mul_prod {R : Type*} [CommSemiring R] {a : ι 
   rw [haj.sum_filter_sum_mul_eq_sum_filter_apply_eq_zero (g := fun u ↦ ∏ i ∈ T, f i (u i))
     (fun u c ↦ prod_congr rfl fun i hi ↦ by
       rw [Pi.add_apply, Pi.single_eq_of_ne (ne_of_mem_of_not_mem hi hj), add_zero]) b]
-  -- The hyperplane `uⱼ = 0` is a product of sets, so the sum is a product over the coordinates.
+  -- On `uⱼ = 0` the other coordinates vary freely, so the sum is a product over them.
   have hprod : ∑ u : ι → F with u j = 0, ∏ i ∈ T, f i (u i) =
-      ∏ i, ∑ y ∈ Function.update (fun _ ↦ univ) j {0} i, if i ∈ T then f i y else 1 := by
-    rw [prod_univ_sum, Fintype.piFinset_update_singleton_eq_filter_piFinset_eq (fun _ ↦ univ) j
-      (mem_univ 0), Fintype.piFinset_univ]
-    exact sum_congr rfl fun u _ ↦ by rw [prod_ite_mem, univ_inter]
+      ∏ i ∈ univ.erase j, ∑ y, if i ∈ T then f i y else 1 := by
+    simpa [prod_ite_mem, hj] using
+      Fintype.sum_filter_apply_eq_prod (fun i y ↦ if i ∈ T then f i y else 1) j (0 : F)
   have hjT : T ⊆ univ.erase j := fun i hi ↦ mem_erase.mpr ⟨ne_of_mem_of_not_mem hi hj, mem_univ i⟩
-  -- The `j`-th factor is `1`, a factor in `T` is `∑ y, f i y`, and every other factor is `q`.
-  have hfac_j : ∑ y ∈ Function.update (fun _ ↦ univ) j {0} j, (if j ∈ T then f j y else 1) = 1 := by
-    simp [hj]
-  have hfac_mem : ∀ i ∈ T, ∑ y ∈ Function.update (fun _ ↦ univ) j {0} i,
-      (if i ∈ T then f i y else 1) = ∑ y, f i y := fun i hi ↦ by
-    simp [ne_of_mem_of_not_mem hi hj, hi]
-  have hfac_not_mem : ∀ i ∈ univ.erase j \ T, ∑ y ∈ Function.update (fun _ ↦ univ) j {0} i,
-      (if i ∈ T then f i y else 1) = (Fintype.card F : R) := fun i hi ↦ by
-    obtain ⟨hij, hiT⟩ := mem_sdiff.mp hi
-    simp [ne_of_mem_erase hij, hiT, card_univ]
-  rw [hprod, ← mul_prod_erase univ _ (mem_univ j), hfac_j, one_mul, ← prod_sdiff hjT,
-    prod_congr rfl hfac_not_mem, prod_congr rfl hfac_mem, prod_const, card_sdiff_of_subset hjT,
-    card_erase_of_mem (mem_univ j), card_univ]
+  -- A factor in `T` is `∑ y, f i y`, and every other factor is `q`.
+  have hfac_mem : ∀ i ∈ T, ∑ y, (if i ∈ T then f i y else 1) = ∑ y, f i y := fun i hi ↦ by
+    simp [hi]
+  have hfac_not_mem : ∀ i ∈ univ.erase j \ T,
+      ∑ y, (if i ∈ T then f i y else 1) = (Fintype.card F : R) := fun i hi ↦ by
+    simp [(mem_sdiff.mp hi).2, card_univ]
+  rw [hprod, ← prod_sdiff hjT, prod_congr rfl hfac_not_mem, prod_congr rfl hfac_mem, prod_const,
+    card_sdiff_of_subset hjT, card_erase_of_mem (mem_univ j), card_univ]
 
 end TauCeti

@@ -12,6 +12,7 @@ import TauCeti.Analysis.Distribution.TemperedDistribution.LowFrequencySeries
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Annulus
 import TauCeti.Analysis.Normed.Lp.Reindex
+import TauCeti.Analysis.SpecificLimits.DyadicSum
 
 /-!
 # Homogeneous reconstruction from pieces with spectra in dyadic annuli

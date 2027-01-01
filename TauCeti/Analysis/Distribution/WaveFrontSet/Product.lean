@@ -695,7 +695,7 @@ private theorem exists_forall_apply_eq_cutoffProduct (h : ∀ x, NoOppositeCovec
       (monoCLM ℝ : 𝓓(U x, ℝ) →L[ℝ] 𝓓(Ω, ℝ))) hcov fun x y ψ ↦ by
     have hmono (z : Ω) (hz : U x ⊓ U y ≤ U z) :
         (monoCLM ℝ (monoCLM ℝ ψ : 𝓓(U z, ℝ)) : 𝓓(Ω, ℝ)) = monoCLM ℝ ψ :=
-      TestFunction.ext fun t ↦ by simp [hz, hUΩ z, hz.trans (hUΩ z)]
+      DFunLike.congr_fun (monoCLM_comp_monoCLM le_rfl le_rfl hz (hUΩ z)) ψ
     have hsupp : tsupport (monoCLM ℝ ψ : 𝓓(Ω, ℝ)) ⊆ (U x : Set E) ∩ U y := by
       simpa [(inf_le_left : U x ⊓ U y ≤ U x).trans (hUΩ x)] using ψ.tsupport_subset
     rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
