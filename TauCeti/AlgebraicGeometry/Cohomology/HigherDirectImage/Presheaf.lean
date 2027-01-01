@@ -33,11 +33,19 @@ resulting map from the presheaf to `Rⁿ f_* M` (`higherDirectImagePresheafToShe
 zero the presheaf is the underlying presheaf of the ordinary direct image. The
 comparison with cohomology is natural in coefficient modules
 (`higherDirectImagePresheafToPresheafIso_naturality`) and uses the flasque abelian
-resolution underlying an injective resolution of modules.
+resolution underlying an injective resolution of modules. Any such resolution computes
+the same comparison (`higherDirectImagePresheafToPresheafIso_eq_of_injectiveResolution`).
+
+On each open `V`, `cohomologyOnToHigherDirectImage` sends a class on `f⁻¹ V` to the
+corresponding section of the higher direct image over `V`. This map commutes with coefficient
+maps and with restriction to smaller opens. Two maps out of the higher direct image that agree
+on all these sections are equal (`cohomologyOnToHigherDirectImage_hom_ext`), and it is enough to
+test on a basis of opens (`cohomologyOnToHigherDirectImage_hom_ext_of_isBasis`).
 
 ## References
 
 * R. Hartshorne, *Algebraic Geometry*, III, Proposition 8.1.
+* [The Stacks Project, Tag 01E4](https://stacks.math.columbia.edu/tag/01E4).
 -/
 
 public section
@@ -201,17 +209,15 @@ lemma higherDirectImagePresheafToSheaf_hom_ext {n : ℕ} {M : X.Modules} {S : Y.
   exact (cancel_epi ((f.higherDirectImagePresheafSheafificationIso n).hom.app M)).mp
     ((adj.homEquiv _ _).injective ((key α).trans (h.trans (key β).symm)))
 
-/-- Forgetting the module structure of the module cohomology presheaf gives the
-usual cohomology presheaf `U ↦ Hⁿ(f⁻¹ U, M)`. This comparison respects restriction
-in `U`. -/
-def higherDirectImagePresheafToPresheafIso (M : X.Modules) (n : ℕ) :
+/-- The comparison on presheaves computed using an injective resolution of the coefficients. -/
+private def higherDirectImagePresheafToPresheafIsoOfResolution {M : X.Modules}
+    (P : InjectiveResolution M) (n : ℕ) :
     (PresheafOfModules.toPresheaf Y.ringCatSheaf.obj).obj
         ((f.higherDirectImagePresheaf n).obj M) ≅
       (Opens.map f.base).op ⋙
         ((SheafOfModules.toSheaf X.ringCatSheaf).obj M).cohomologyPresheaf n := by
   letI := Functor.additive_of_preserves_binary_products
     (Scheme.Modules.pushforward f ⋙ Scheme.Modules.toPresheafOfModules Y)
-  let P := injectiveResolution M
   let t := PresheafOfModules.toPresheaf Y.ringCatSheaf.obj
   let W := (whiskeringLeft Y.Opensᵒᵖ X.Opensᵒᵖ AddCommGrpCat.{u}).obj
     (Opens.map f.base).op
@@ -223,22 +229,20 @@ def higherDirectImagePresheafToPresheafIso (M : X.Modules) (n : ℕ) :
     (W.mapHomologicalComplexCompHomologyFunctorIso _ n).app _ ≪≫
     W.mapIso (P.cohomologyPresheafIso n)
 
-/-- The comparison of the higher direct image presheaf with cohomology on inverse
-images of opens is natural in the coefficient sheaf. -/
-@[reassoc]
-lemma higherDirectImagePresheafToPresheafIso_naturality {M N : X.Modules} (φ : M ⟶ N)
-    (n : ℕ) :
+/-- A map of coefficient modules gives a commutative square for the comparisons computed
+using any injective resolutions of the two modules. -/
+private lemma higherDirectImagePresheafToPresheafIsoOfResolution_naturality
+    {M N : X.Modules} (φ : M ⟶ N)
+    (P : InjectiveResolution M) (Q : InjectiveResolution N) (n : ℕ) :
     (PresheafOfModules.toPresheaf Y.ringCatSheaf.obj).map
         ((f.higherDirectImagePresheaf n).map φ) ≫
-      (f.higherDirectImagePresheafToPresheafIso N n).hom =
-    (f.higherDirectImagePresheafToPresheafIso M n).hom ≫
+      (higherDirectImagePresheafToPresheafIsoOfResolution f Q n).hom =
+    (higherDirectImagePresheafToPresheafIsoOfResolution f P n).hom ≫
       whiskerLeft (Opens.map f.base).op
         ((Sheaf.cohomologyPresheafFunctor _ n).map
         ((SheafOfModules.toSheaf X.ringCatSheaf).map φ)) := by
   let := Functor.additive_of_preserves_binary_products
     (Scheme.Modules.pushforward f ⋙ Scheme.Modules.toPresheafOfModules Y)
-  let P := injectiveResolution M
-  let Q := injectiveResolution N
   let ψ := InjectiveResolution.desc φ Q P
   let F := Scheme.Modules.pushforward f ⋙ Scheme.Modules.toPresheafOfModules Y
   let t := PresheafOfModules.toPresheaf Y.ringCatSheaf.obj
@@ -260,26 +264,65 @@ lemma higherDirectImagePresheafToPresheafIso_naturality {M N : X.Modules} (φ : 
   exact ((CommSq.mk h₁).vert_comp ((CommSq.mk h₂).vert_comp
     ((CommSq.mk h₃).vert_comp ((CommSq.mk h₄).vert_comp (CommSq.mk h₅))))).w
 
-/-- The comparison `higherDirectImagePresheafToPresheafIso` computed from the chosen injective
-resolution `P` of `M`: the homology of `f_* P` as a presheaf of modules, read as a presheaf of
-abelian groups, is the homology of the complex `Γ(f⁻¹ -, P)` of presheaves, which is the cohomology
+/-- Forgetting the module structure of the module cohomology presheaf gives the
+usual cohomology presheaf `U ↦ Hⁿ(f⁻¹ U, M)`. This comparison respects restriction
+in `U`. -/
+def higherDirectImagePresheafToPresheafIso (M : X.Modules) (n : ℕ) :
+    (PresheafOfModules.toPresheaf Y.ringCatSheaf.obj).obj
+        ((f.higherDirectImagePresheaf n).obj M) ≅
+      (Opens.map f.base).op ⋙
+        ((SheafOfModules.toSheaf X.ringCatSheaf).obj M).cohomologyPresheaf n :=
+  higherDirectImagePresheafToPresheafIsoOfResolution f (injectiveResolution M) n
+
+/-- The comparison of the higher direct image presheaf with cohomology on inverse
+images of opens is natural in the coefficient sheaf. -/
+@[reassoc]
+lemma higherDirectImagePresheafToPresheafIso_naturality {M N : X.Modules} (φ : M ⟶ N)
+    (n : ℕ) :
+    (PresheafOfModules.toPresheaf Y.ringCatSheaf.obj).map
+        ((f.higherDirectImagePresheaf n).map φ) ≫
+      (f.higherDirectImagePresheafToPresheafIso N n).hom =
+    (f.higherDirectImagePresheafToPresheafIso M n).hom ≫
+      whiskerLeft (Opens.map f.base).op
+        ((Sheaf.cohomologyPresheafFunctor _ n).map
+        ((SheafOfModules.toSheaf X.ringCatSheaf).map φ)) :=
+  -- By definition, both comparisons use the chosen injective resolutions.
+  higherDirectImagePresheafToPresheafIsoOfResolution_naturality f φ
+    (injectiveResolution M) (injectiveResolution N) n
+
+/-- The comparison `higherDirectImagePresheafToPresheafIso` computed from any injective
+resolution `I` of `M`. The homology of `f_* I` as a presheaf of modules, read as a presheaf of
+abelian groups, is the homology of the complex `Γ(f⁻¹ -, I)` of presheaves, which is the cohomology
 presheaf of `M` on preimages. -/
-lemma higherDirectImagePresheafToPresheafIso_def (M : X.Modules) (n : ℕ) :
+lemma higherDirectImagePresheafToPresheafIso_eq_of_injectiveResolution {M : X.Modules}
+    (I : InjectiveResolution M) (n : ℕ) :
     letI := Functor.additive_of_preserves_binary_products
       (Scheme.Modules.pushforward f ⋙ Scheme.Modules.toPresheafOfModules Y)
     f.higherDirectImagePresheafToPresheafIso M n =
       (PresheafOfModules.toPresheaf Y.ringCatSheaf.obj).mapIso
-          ((injectiveResolution M).isoRightDerivedObj
+          (I.isoRightDerivedObj
             (Scheme.Modules.pushforward f ⋙ Scheme.Modules.toPresheafOfModules Y) n) ≪≫
         (Functor.mapHomologicalComplexCompHomologyFunctorIso
           (PresheafOfModules.toPresheaf Y.ringCatSheaf.obj) _ n).symm.app _ ≪≫
         (HomologicalComplex.homologyFunctor _ _ n).mapIso
-          ((pushforwardSectionsComplexIso f).app (injectiveResolution M).cocomplex) ≪≫
+          ((pushforwardSectionsComplexIso f).app I.cocomplex) ≪≫
         (((whiskeringLeft Y.Opensᵒᵖ X.Opensᵒᵖ AddCommGrpCat.{u}).obj
           (Opens.map f.base).op).mapHomologicalComplexCompHomologyFunctorIso _ n).app _ ≪≫
         ((whiskeringLeft Y.Opensᵒᵖ X.Opensᵒᵖ AddCommGrpCat.{u}).obj (Opens.map f.base).op).mapIso
-          ((injectiveResolution M).cohomologyPresheafIso n) :=
-  (rfl)
+          (I.cohomologyPresheafIso n) := by
+  apply Iso.ext
+  let F := f.higherDirectImagePresheaf n ⋙ PresheafOfModules.toPresheaf Y.ringCatSheaf.obj
+  let G : X.Modules ⥤ _ :=
+    SheafOfModules.toSheaf X.ringCatSheaf ⋙ Sheaf.cohomologyPresheafFunctor _ n ⋙
+      (whiskeringLeft Y.Opensᵒᵖ X.Opensᵒᵖ AddCommGrpCat.{u}).obj (Opens.map f.base).op
+  -- The outer maps in the comparison square are the two presheaf functors on the identity.
+  have h : F.map (𝟙 M) ≫ (higherDirectImagePresheafToPresheafIsoOfResolution f I n).hom =
+      (f.higherDirectImagePresheafToPresheafIso M n).hom ≫ G.map (𝟙 M) :=
+    higherDirectImagePresheafToPresheafIsoOfResolution_naturality f (𝟙 M)
+      (injectiveResolution M) I n
+  rw [F.map_id, G.map_id, Category.id_comp] at h
+  -- The composite in the goal is the definition of the comparison computed from `I`.
+  exact (h.trans (Category.comp_id _)).symm
 
 /-- The identification of `V ↦ Hⁿ(f⁻¹ V, M)` with cohomology is natural in `M`, on elements. -/
 lemma higherDirectImagePresheafToPresheafIso_hom_app_map {M N : X.Modules} (φ : M ⟶ N)
@@ -316,5 +359,97 @@ lemma higherDirectImage_map_app_presheafToSheaf {M N : X.Modules}
         (((f.higherDirectImagePresheaf q).map a).app (.op U) x) :=
   (ConcreteCategory.congr_hom (congrArg (fun φ ↦ φ.app (.op U))
     ((f.higherDirectImagePresheafToSheaf q).naturality a)) x).symm
+
+/-- The canonical additive map from cohomology on `f⁻¹ V` to sections of the higher direct
+image over `V`, induced by sheafification. -/
+def cohomologyOnToHigherDirectImage (A : X.Modules) (n : ℕ) (V : Y.Opens) :
+    Scheme.Modules.cohomologyOn A n (f ⁻¹ᵁ V) →+ Γ((f.higherDirectImage n).obj A, V) :=
+  (((f.higherDirectImagePresheafToSheaf n).app A).app (.op V)).hom.toAddMonoidHom.comp
+    ((f.higherDirectImagePresheafToPresheafIso A n).inv.app (.op V)).hom
+
+/-- A class on the inverse image of `V` gives the section obtained by applying the
+presheaf comparison followed by the sheafification map. -/
+lemma cohomologyOnToHigherDirectImage_apply (A : X.Modules) (n : ℕ) (V : Y.Opens)
+    (c : Scheme.Modules.cohomologyOn A n (f ⁻¹ᵁ V)) :
+    f.cohomologyOnToHigherDirectImage A n V c =
+      ((f.higherDirectImagePresheafToSheaf n).app A).app (.op V)
+        ((f.higherDirectImagePresheafToPresheafIso A n).inv.app (.op V) c) :=
+  AddMonoidHom.comp_apply _ _ _
+
+/-- The class corresponding to a section of the presheaf `V ↦ Hⁿ(f⁻¹ V, A)` gives the image of
+that section under the sheafification map. -/
+-- Apply before simp normalizes the cohomology presheaf section type.
+@[simp↓]
+lemma cohomologyOnToHigherDirectImage_higherDirectImagePresheafToPresheafIso_hom_app
+    (A : X.Modules) (n : ℕ) (V : Y.Opens)
+    (x : ((f.higherDirectImagePresheaf n).obj A).obj (.op V)) :
+    f.cohomologyOnToHigherDirectImage A n V
+        ((f.higherDirectImagePresheafToPresheafIso A n).hom.app (.op V) x) =
+      ((f.higherDirectImagePresheafToSheaf n).app A).app (.op V) x := by
+  rw [cohomologyOnToHigherDirectImage_apply]
+  -- A section of the presheaf of modules is a section of its underlying abelian presheaf.
+  exact congrArg (((f.higherDirectImagePresheafToSheaf n).app A).app (.op V))
+    (Iso.hom_inv_id_app_apply (f.higherDirectImagePresheafToPresheafIso A n) (.op V) x :)
+
+/-- Two maps out of `Rⁿ f_* M` are equal if they agree on the sections that come from cohomology
+classes on the preimages of all opens. -/
+lemma cohomologyOnToHigherDirectImage_hom_ext {n : ℕ} {M : X.Modules} {S : Y.Modules}
+    {α β : (f.higherDirectImage n).obj M ⟶ S}
+    (h : ∀ (V : Y.Opens) (c : Scheme.Modules.cohomologyOn M n (f ⁻¹ᵁ V)),
+      α.app V (f.cohomologyOnToHigherDirectImage M n V c) =
+        β.app V (f.cohomologyOnToHigherDirectImage M n V c)) :
+    α = β := by
+  apply f.higherDirectImagePresheafToSheaf_hom_ext
+  ext V x
+  have hx := h V.unop ((f.higherDirectImagePresheafToPresheafIso M n).hom.app V x)
+  rw [cohomologyOnToHigherDirectImage_higherDirectImagePresheafToPresheafIso_hom_app] at hx
+  -- Restricting scalars along the identity leaves the maps on sections unchanged.
+  exact hx
+
+/-- Let the opens `B i` form a basis of the topology of `Y`. Two maps out of `Rⁿ f_* M` are equal
+if they agree on the sections that come from cohomology classes on the preimages of the `B i`. -/
+lemma cohomologyOnToHigherDirectImage_hom_ext_of_isBasis {ι : Type*} {B : ι → Y.Opens}
+    (hB : Opens.IsBasis (Set.range B)) {n : ℕ} {M : X.Modules} {S : Y.Modules}
+    {α β : (f.higherDirectImage n).obj M ⟶ S}
+    (h : ∀ (i : ι) (c : Scheme.Modules.cohomologyOn M n (f ⁻¹ᵁ B i)),
+      α.app (B i) (f.cohomologyOnToHigherDirectImage M n (B i) c) =
+        β.app (B i) (f.cohomologyOnToHigherDirectImage M n (B i) c)) :
+    α = β := by
+  let g := (f.higherDirectImagePresheafToPresheafIso M n).inv ≫
+    (PresheafOfModules.toPresheaf _).map ((f.higherDirectImagePresheafToSheaf n).app M)
+  -- By definition `g` sends a class `c` to `f.cohomologyOnToHigherDirectImage M n V c`.
+  have hg : g ≫ α.mapPresheaf = g ≫ β.mapPresheaf :=
+    TopCat.Sheaf.hom_ext _ ⟨S.presheaf, S.isSheaf⟩ hB fun i ↦
+      ConcreteCategory.hom_ext _ _ fun c ↦ h i c
+  exact f.cohomologyOnToHigherDirectImage_hom_ext fun V c ↦
+    ConcreteCategory.congr_hom (NatTrans.congr_app hg (.op V)) c
+
+/-- Changing coefficients commutes with sending a class over `f⁻¹ V` to a section of the
+higher direct image over `V`. -/
+@[simp]
+lemma cohomologyOnToHigherDirectImage_cohomologyOnMap {M N : X.Modules} (φ : M ⟶ N)
+    (n : ℕ) (V : Y.Opens) (c : Scheme.Modules.cohomologyOn M n (f ⁻¹ᵁ V)) :
+    f.cohomologyOnToHigherDirectImage N n V (Scheme.Modules.cohomologyOnMap φ n _ c) =
+      ((f.higherDirectImage n).map φ).app V (f.cohomologyOnToHigherDirectImage M n V c) := by
+  rw [cohomologyOnToHigherDirectImage_apply, cohomologyOnToHigherDirectImage_apply,
+    higherDirectImagePresheafToPresheafIso_inv_app_cohomologyOnMap]
+  -- A section of the presheaf of modules is a section of its underlying abelian presheaf.
+  exact (f.higherDirectImage_map_app_presheafToSheaf φ n V _).symm
+
+/-- Restricting a class from `f⁻¹ U` to `f⁻¹ V` restricts its section of the higher direct
+image from `U` to `V`. -/
+@[simp]
+lemma cohomologyOnToHigherDirectImage_cohomologyOnRes (M : X.Modules) (n : ℕ)
+    {U V : Y.Opens} (hVU : V ≤ U) (c : Scheme.Modules.cohomologyOn M n (f ⁻¹ᵁ U)) :
+    f.cohomologyOnToHigherDirectImage M n V
+        (Scheme.Modules.cohomologyOnRes M n (f.preimage_mono hVU) c) =
+      ((f.higherDirectImage n).obj M).presheaf.map (homOfLE hVU).op
+        (f.cohomologyOnToHigherDirectImage M n U c) := by
+  rw [cohomologyOnToHigherDirectImage_apply, cohomologyOnToHigherDirectImage_apply]
+  -- By definition `cohomologyOnRes` is the restriction map of the cohomology presheaf.
+  exact (congrArg _ (NatTrans.naturality_apply
+    (f.higherDirectImagePresheafToPresheafIso M n).inv (homOfLE hVU).op c)).trans
+      (PresheafOfModules.naturality_apply
+        ((f.higherDirectImagePresheafToSheaf n).app M) (homOfLE hVU).op _)
 
 end AlgebraicGeometry.Scheme.Hom
