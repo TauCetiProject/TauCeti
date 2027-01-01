@@ -50,6 +50,8 @@ projective.
   `BialgHom.lieSubalgebra_unipotentDefiningHopfIdeal_cocharacter_toSubmodule` and
   `BialgHom.lieSubalgebra_leviDefiningHopfIdeal_cocharacter_toSubmodule`: the Lie algebras of
   `P_G(λ)`, `U_G(λ)` and `Z_G(λ)` in `D(X)`-weight spaces.
+* `BialgHom.cotangentLinearEquiv_mem_lieSubalgebra_leviDefiningHopfIdeal_cocharacter_iff`: a
+  nonzero vector of weight `χ` lies in `Lie Z_G(λ)` exactly when `⟨χ, ψ⟩ = 0`.
 * `BialgHom.mapDomain_mem_levi_cocharacter`: the points of `D(X)` map into `Z_G(λ)`, whether or
   not `π` is surjective.
 * `BialgHom.HasConjugationWeight.mapDomain_mem_levi_cocharacter_iff`: a point `x(a)` of a subgroup
@@ -340,6 +342,28 @@ theorem lieSubalgebra_leviDefiningHopfIdeal_cocharacter_toSubmodule
   refine iSup_congr fun χ ↦ iSup_congr_Prop ?_ fun _ ↦ rfl
   rw [MonoidHom.mem_ker, DiagonalizableGroup.pairing_def]
   simp [q]
+
+/-- **A weight vector of the Lie algebra of `G` is tangent to the centralizer of a cocharacter**
+exactly when its weight pairs to zero with the cocharacter. -/
+theorem cotangentLinearEquiv_mem_lieSubalgebra_leviDefiningHopfIdeal_cocharacter_iff
+    {ψ : X →* Multiplicative ℤ} {χ : X} {x : Module.Dual R (Bialgebra.CotangentSpace R H)}
+    (hx : x ∈ Derivation.adjointWeightSpace π χ) (hx₀ : x ≠ 0) :
+    Derivation.cotangentLinearEquiv (R := R) (A := H) (B := R) x ∈
+        (Cocharacter.leviDefiningHopfIdeal (π.cocharacter ψ)).lieSubalgebra (B := R) ↔
+      DiagonalizableGroup.pairing χ ψ = 0 := by
+  classical
+  have hmem : Derivation.cotangentLinearEquiv (R := R) (A := H) (B := R) x ∈
+        (Cocharacter.leviDefiningHopfIdeal (π.cocharacter ψ)).lieSubalgebra (B := R) ↔
+      x ∈ ⨆ (χ) (_ : DiagonalizableGroup.pairing χ ψ = 0), Derivation.adjointWeightSpace π χ := by
+    rw [← LieSubalgebra.mem_toSubmodule,
+      lieSubalgebra_leviDefiningHopfIdeal_cocharacter_toSubmodule]
+    exact (Derivation.cotangentLinearEquiv (R := R) (A := H) (B := R)).injective.mem_set_image
+  rw [hmem]
+  refine ⟨fun h ↦ by_contra fun hχ ↦ hx₀ ?_,
+    fun h ↦ Submodule.mem_iSup_of_mem χ (Submodule.mem_iSup_of_mem h hx)⟩
+  exact Submodule.disjoint_def.mp
+    ((Derivation.isInternal_adjointWeightSpace π).submodule_iSupIndep.disjoint_biSup
+      (y := {χ | DiagonalizableGroup.pairing χ ψ = 0}) hχ) x hx h
 
 /-- **The Lie algebra of the centralizer of a regular cocharacter is the trivial weight space**: if
 `⟨χ, ψ⟩ ≠ 0` for every nontrivial adjoint weight `χ`, then only the trivial character contributes to

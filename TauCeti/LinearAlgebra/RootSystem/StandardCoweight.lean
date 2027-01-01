@@ -6,10 +6,14 @@ Authors: The Tau Ceti contributors, Richard Eager
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
-public import TauCeti.LinearAlgebra.RootSystem.Weyl.Levi.Basic
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.Levi.Pairing
 import TauCeti.LinearAlgebra.Dual.LinearIndependent
 import TauCeti.LinearAlgebra.RootSystem.CoweightLattice.Automorphism
 import TauCeti.LinearAlgebra.RootSystem.Flip
+import TauCeti.LinearAlgebra.RootSystem.FundamentalDomain
+import TauCeti.LinearAlgebra.RootSystem.Indivisible
+import TauCeti.LinearAlgebra.RootSystem.Reduced
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 
 /-!
 # Coweights of standard parabolic subgroups
@@ -45,6 +49,8 @@ integral values at a coweight.
 * `RootPairing.Base.isStandardCoweight_coweightEquiv_iff`: based automorphisms carry standard
   coweights to standard coweights.
 * `RootPairing.Base.exists_isStandardCoweight`: standard coweights exist.
+* `RootPairing.Base.IsStandardCoweight.exists_weylGroup_leviPairing_smul_eq_iff`: the stabilizer of
+  a standard coweight for `J` is the Weyl group of the standard Levi subgroup of `J`.
 
 ## References
 
@@ -235,5 +241,54 @@ theorem exists_isStandardCoweight [LinearOrder R] [IsStrictOrderedRing R] (b : P
   · rw [hval, ite_eq_left hi]
   · rw [hval, ite_eq_right hi, neg_lt_zero]
     exact mul_self_pos.mpr ha
+
+/-- **The stabilizer of a standard coweight is the Weyl group of the Levi subgroup.** Let `y` be
+standard for `J`. An element `w` of the Weyl group of `P` fixes `y`, in the sense that
+`⟨w x, y⟩ = ⟨x, y⟩` for all weights `x`, exactly when it acts on the weights as an element of the
+Weyl group of the standard Levi subgroup of `J`. -/
+theorem IsStandardCoweight.exists_weylGroup_leviPairing_smul_eq_iff [LinearOrder R]
+    [IsStrictOrderedRing R] [Finite ι] [P.IsCrystallographic] {b : P.Base} {J : Set b.support}
+    {y : N} (hy : b.IsStandardCoweight J y) (w : P.weylGroup) :
+    (∃ v : (b.leviPairing J).weylGroup, ∀ x : M, v • x = w • x) ↔
+      ∀ x, P.toLinearMap (w • x) y = P.toLinearMap x y := by
+  have := b.isReduced
+  have := P.flip_isReduced
+  constructor
+  · rintro ⟨v, hv⟩ x
+    rw [← hv]
+    have hroot (i : leviRoots P b J) : P.toLinearMap.flip y ((b.leviPairing J).root i) = 0 := by
+      rw [leviPairing_root]
+      exact hy.root'_eq_zero_iff.mpr i.property
+    exact apply_weylGroup_smul_of_forall_apply_root_eq_zero _ hroot v x
+  · intro h
+    have hfix : weylGroupFlipEquiv P w • (-y) = -y := by
+      rw [smul_neg, neg_inj]
+      refine P.flip.toPerfPair.injective (LinearMap.ext fun x ↦ ?_)
+      obtain ⟨x, rfl⟩ := MulAction.surjective w x
+      exact (P.toLinearMap_smul_weylGroupFlipEquiv_smul w x y).trans (h x).symm
+    have hmem : weylGroupFlipEquiv P w ∈ Subgroup.closure (wallReflections P.flip b.flip (-y)) :=
+      stabilizer_eq_closure_wallReflections P.flip b.flip hy.neg_mem_dominantChamber ▸ hfix
+    obtain ⟨u, rfl⟩ := (weylGroupFlipEquiv P).symm.surjective w
+    rw [MulEquiv.apply_symm_apply] at hmem
+    clear h hfix
+    -- The simple reflections which fix `y` are those of `J`, and they lie in the Levi subgroup.
+    induction hmem using Subgroup.closure_induction with
+    | mem u hu =>
+      obtain ⟨i, _, hzero, rfl⟩ := mem_wallReflections.mp hu
+      have hiJ : i ∈ leviRoots P b J := hy.root'_eq_zero_iff.mp (by simpa using hzero)
+      have hs : (weylGroupFlipEquiv P).symm (weylGroup.ofIdx P.flip i) = weylGroup.ofIdx P i := by
+        rw [MulEquiv.symm_apply_eq]
+        exact Subtype.ext (by simp)
+      refine ⟨weylGroup.ofIdx _ ⟨i, hiJ⟩, fun x ↦ ?_⟩
+      rw [hs, weylGroup.ofIdx_smul, weylGroup.ofIdx_smul, Equiv.reflection_smul,
+        Equiv.reflection_smul, leviPairing_reflection]
+    | one => exact ⟨1, fun x ↦ by simp⟩
+    | mul u u' _ _ hu hu' =>
+      obtain ⟨v, hv⟩ := hu
+      obtain ⟨v', hv'⟩ := hu'
+      exact ⟨v * v', fun x ↦ by rw [map_mul, mul_smul, mul_smul, hv', hv]⟩
+    | inv u _ hu =>
+      obtain ⟨v, hv⟩ := hu
+      exact ⟨v⁻¹, fun x ↦ by rw [map_inv, inv_smul_eq_iff, hv, smul_inv_smul]⟩
 
 end RootPairing.Base

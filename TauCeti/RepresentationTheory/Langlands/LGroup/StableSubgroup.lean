@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Stable
 public import TauCeti.GroupTheory.SemidirectProduct
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Basic
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
+import TauCeti.Topology.Algebra.PointTopology.Group
 import TauCeti.Topology.Algebra.PointTopology.HopfIdeal
 
 /-!
@@ -26,6 +27,8 @@ Galois-stable standard parabolic or Levi subgroup of `G`.
 ## Main definitions
 
 * `TauCeti.HopfIdeal.IsStable.semidirectSubgroup`: the subgroup `N(K) ⋊ W` of `G(K) ⋊ W`.
+* `TauCeti.HopfIdeal.IsStable.semidirectSubgroupEquiv`: the L-group of `N` is the subgroup
+  `N(K) ⋊ W` of the L-group of `G`.
 
 ## Main results
 
@@ -35,6 +38,10 @@ Galois-stable standard parabolic or Levi subgroup of `G`.
   the intersection of the subgroups.
 * `TauCeti.HopfIdeal.IsStable.isClosed_semidirectSubgroup`: the subgroup `N(K) ⋊ W` is closed in the
   L-group.
+* `TauCeti.HopfIdeal.IsStable.range_lGroupMap_mkQuotient`: the inclusion of `N` in `G` maps the
+  L-group of `N` onto `N(K) ⋊ W`.
+* `TauCeti.HopfIdeal.IsStable.isHomeomorph_semidirectSubgroupEquiv`: the identification of the
+  L-group of `N` with `N(K) ⋊ W` is a homeomorphism.
 
 ## References
 
@@ -45,7 +52,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory SemidirectProduct TauCeti.CommHopfAlgCat TauCeti.Langlands
+open CategoryTheory CommHopfAlgCat SemidirectProduct TauCeti.CommHopfAlgCat TauCeti.Langlands
 
 namespace TauCeti.HopfIdeal.IsStable
 
@@ -118,5 +125,48 @@ theorem isClosed_semidirectSubgroup [TopologicalSpace K] [T1Space K] [Topologica
       left ⁻¹' (quotientPointsSubgroup H I (CommAlgCat.of k K) : Set (WithConv (H →ₐ[k] K))) :=
     Set.ext fun _ ↦ hI.mem_semidirectSubgroup K
   exact h ▸ (PointTopology.isClosed_quotientPointsSubgroup K H I).preimage continuous_left
+
+section Map
+
+variable {τ : W →* Aut (H.quotient I)}
+  (h : ∀ w, (σ w).asIso.hom ≫ H.mkQuotient I = H.mkQuotient I ≫ (τ w).asIso.hom)
+
+/-- **The L-group of a stable closed subgroup.** The homomorphism of L-groups induced by the
+inclusion of `N` in `G` has the image `N(K) ⋊ W`. -/
+@[simp]
+theorem range_lGroupMap_mkQuotient :
+    (LGroup.map (H.mkQuotient I) (.id W) h K).range = hI.semidirectSubgroup K := by
+  ext x
+  rw [LGroup.mem_range_map_iff, mem_semidirectSubgroup, ← SetLike.mem_coe, MonoidHom.coe_range,
+    range_mapDomain_mkQuotient, SetLike.mem_coe]
+  simp
+
+/-- **The L-group of a stable closed subgroup `N` of `G`** is the subgroup `N(K) ⋊ W` of the L-group
+of `G`. Here `W` acts on `N` through an action `τ` for which the inclusion of `N` in `G` is
+equivariant. This is the restricted action `TauCeti.HopfIdeal.IsStable.quotientAction`. -/
+def semidirectSubgroupEquiv : LGroup τ K ≃* hI.semidirectSubgroup K :=
+  (MonoidHom.ofInjective (LGroup.map_injective _ _ h K
+    (BialgHom.mapDomain_injective_of_surjective _ (H.mkQuotient_surjective I))
+    Function.injective_id)).trans (MulEquiv.subgroupCongr (hI.range_lGroupMap_mkQuotient K h))
+
+/-- The identification of the L-group of `N` with `N(K) ⋊ W` is the homomorphism of L-groups
+induced by the inclusion of `N` in `G`. -/
+@[simp]
+theorem coe_semidirectSubgroupEquiv_apply (x : LGroup τ K) :
+    (hI.semidirectSubgroupEquiv K h x : LGroup σ K) =
+      LGroup.map (H.mkQuotient I) (.id W) h K x :=
+  (rfl)
+
+/-- The identification of the L-group of `N` with `N(K) ⋊ W` is a homeomorphism for the topology of
+`N(K) ⋊ W` as a subgroup of the L-group of `G`. -/
+theorem isHomeomorph_semidirectSubgroupEquiv [TopologicalSpace K] [TopologicalSpace W] :
+    IsHomeomorph (hI.semidirectSubgroupEquiv K h) := by
+  refine (isHomeomorph_iff_isEmbedding_surjective).mpr
+    ⟨(Topology.IsEmbedding.subtypeVal.of_comp_iff).mp ?_,
+      (hI.semidirectSubgroupEquiv K h).surjective⟩
+  exact LGroup.isEmbedding_map _ _ h K
+    (BialgHom.isEmbedding_mapDomain_of_surjective _ (H.mkQuotient_surjective I)) .id
+
+end Map
 
 end TauCeti.HopfIdeal.IsStable

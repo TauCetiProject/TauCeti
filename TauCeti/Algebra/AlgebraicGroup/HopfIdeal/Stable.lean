@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Action
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Basic
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Separation
 
@@ -25,6 +26,7 @@ points over one algebraically closed extension is.
 
 * `TauCeti.HopfIdeal.IsStable`: the closed subgroup cut out by a Hopf ideal is stable under the
   action.
+* `TauCeti.HopfIdeal.IsStable.quotientAction`: the restricted action on a stable closed subgroup.
 
 ## Main results
 
@@ -37,7 +39,7 @@ points over one algebraically closed extension is.
 
 public section
 
-open CategoryTheory TauCeti.CommHopfAlgCat
+open CategoryTheory CommHopfAlgCat TauCeti.CommHopfAlgCat
 
 namespace TauCeti.HopfIdeal
 
@@ -92,6 +94,51 @@ theorem pointsAction_mem (hI : I.IsStable σ) (K : Type w) [CommRing K] [Algebra
   intro h hh
   rw [pointsAction_apply_apply, ← map_inv]
   exact hx _ (hI _ _ hh)
+
+/-- The automorphisms by which `W` acts map the Hopf ideal of a stable closed subgroup into
+itself. -/
+theorem map_le (hI : I.IsStable σ) (w : W) : I.map (σ w).asIso.hom.hom ≤ I :=
+  map_le_iff.mpr (hI w)
+
+/-- **The action on a stable closed subgroup** `N`, by restriction of the action on `G`. -/
+noncomputable def quotientAction (hI : I.IsStable σ) : W →* Aut (H.quotient I) where
+  toFun w := .of
+    { hom := quotientMap I I (σ w).asIso.hom (hI.map_le w)
+      inv := quotientMap I I (σ w⁻¹).asIso.hom (hI.map_le w⁻¹)
+      hom_inv_id := mkQuotient_hom_ext (by simp)
+      inv_hom_id := mkQuotient_hom_ext (by simp) }
+  map_one' := Aut.ext (Iso.ext (mkQuotient_hom_ext (by simp)))
+  map_mul' v w := Aut.ext (Iso.ext (mkQuotient_hom_ext (by simp)))
+
+/-- The inclusion of a stable closed subgroup is equivariant. -/
+@[reassoc (attr := simp)]
+theorem mkQuotient_comp_quotientAction (hI : I.IsStable σ) (w : W) :
+    H.mkQuotient I ≫ (hI.quotientAction w).asIso.hom = (σ w).asIso.hom ≫ H.mkQuotient I :=
+  mkQuotient_comp_quotientMap I I _ (hI.map_le w)
+
+/-- The inclusion of a stable closed subgroup is equivariant for the inverse automorphisms. -/
+@[reassoc (attr := simp)]
+theorem mkQuotient_comp_quotientAction_inv (hI : I.IsStable σ) (w : W) :
+    H.mkQuotient I ≫ (hI.quotientAction w).asIso.inv = (σ w).asIso.inv ≫ H.mkQuotient I := by
+  rw [Iso.comp_inv_eq, Category.assoc, mkQuotient_comp_quotientAction, Iso.inv_hom_id_assoc]
+
+/-- The inclusion of a stable closed subgroup is equivariant on points. -/
+-- Not `@[simp]`: `simp` unfolds `BialgHom.mapDomain` of the quotient map on the left-hand side.
+theorem mapDomain_mkQuotient_pointsAction (hI : I.IsStable σ) {K : Type w} [CommRing K]
+    [Algebra k K] (w : W) (x : WithConv (H.quotient I →ₐ[k] K)) :
+    (H.mkQuotient I).hom.mapDomain (pointsAction hI.quotientAction K w x) =
+      pointsAction σ K w ((H.mkQuotient I).hom.mapDomain x) :=
+  mapDomain_pointsAction _ (hI.mkQuotient_comp_quotientAction w).symm x
+
+/-- The intersection of a stable closed subgroup with another stable closed subgroup `N` is stable
+under the restricted action on `N`. -/
+theorem map_mkQuotient {J : HopfIdeal k H} (hJ : J.IsStable σ) (hI : I.IsStable σ) :
+    (J.map (H.mkQuotient I).hom).IsStable hI.quotientAction := by
+  refine isStable_iff.mpr fun w x hx ↦ ?_
+  rw [← mem_toIdeal, map_toIdeal] at hx
+  obtain ⟨y, hy, rfl⟩ := (Ideal.mem_map_iff_of_surjective _ (H.mkQuotient_surjective I)).mp hx
+  exact congr($(hI.mkQuotient_comp_quotientAction w).hom y) ▸
+    mem_map_of_mem _ (hJ w _ (mem_toIdeal.mp hy))
 
 end IsStable
 
