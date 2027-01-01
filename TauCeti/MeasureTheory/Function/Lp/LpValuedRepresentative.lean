@@ -57,6 +57,14 @@ theorem ae_ae_eq_add {Φ Ψ : Lp (Lp F r μ) p ρ} {G H : α → Lp F s μ}
   rw [hb]
   exact (Lp.coeFn_add_ae_eq_of_ae_eq h₁ h₂).trans (Lp.coeFn_add (G b) (H b)).symm
 
+/-- If `G` and `H` represent `Φ, Ψ ∈ L^p(ρ; L^r(μ))`, then `G - H` represents `Φ - Ψ`. -/
+theorem ae_ae_eq_sub {Φ Ψ : Lp (Lp F r μ) p ρ} {G H : α → Lp F s μ}
+    (hG : ∀ᵐ b ∂ρ, (Φ b : X → F) =ᵐ[μ] G b) (hH : ∀ᵐ b ∂ρ, (Ψ b : X → F) =ᵐ[μ] H b) :
+    ∀ᵐ b ∂ρ, ((Φ - Ψ) b : X → F) =ᵐ[μ] (G - H) b := by
+  filter_upwards [Lp.coeFn_sub Φ Ψ, hG, hH] with b hb h₁ h₂
+  rw [hb]
+  exact (Lp.coeFn_sub_ae_eq_of_ae_eq h₁ h₂).trans (Lp.coeFn_sub (G b) (H b)).symm
+
 /-- If `G` represents `Φ ∈ L^p(ρ; L^r(μ))`, then `c • G` represents `c • Φ`. -/
 theorem ae_ae_eq_smul {Φ : Lp (Lp F r μ) p ρ} {G : α → Lp F s μ}
     (hG : ∀ᵐ b ∂ρ, (Φ b : X → F) =ᵐ[μ] G b) (c : 𝕜) :

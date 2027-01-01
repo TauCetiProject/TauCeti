@@ -124,8 +124,8 @@ private theorem eNorm_sub_le_of_eqOn_Icc (hα : 0 < α) (hE : 0 < finrank ℝ E)
     rw [Measure.restrict_apply_univ, Real.volume_Ioc]
     exact ENNReal.ofReal_le_one.2 hab
   rw [hnorm]
-  refine (eNorm_sub_le_of_ae_eq_powerNonlinearity hα hE hd (hcont u hu) (hcont v hv)
-    (hrep u hΦ hΦρ) (hrep v hΨ hΨρ)).trans ?_
+  refine (eNorm_sub_le_of_ae_eq_powerNonlinearity hα hE hd ENNReal.ofNat_ne_top (hcont u hu)
+    (hcont v hv) (hrep u hΦ hΦρ) (hrep v hΨ hΨρ)).trans ?_
   grw [htime, mul_one]
 
 /-- **One step of the uniqueness argument.** Let `C` be a constant of the retarded Strichartz

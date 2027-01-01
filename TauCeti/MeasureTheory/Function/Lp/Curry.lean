@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 import TauCeti.Analysis.Normed.Module.Normalize
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.Indicator
+import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm.Interchange
 import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
 
@@ -680,6 +681,69 @@ theorem AEStronglyMeasurable.exists_stronglyMeasurable_prod_ae_ae_eq
   have heq := Lp.coeFn_smul_ae_eq_of_ae_eq ‖G x‖ hux.symm
   rw [NormedSpace.norm_smul_normalize] at heq
   exact Filter.EventuallyEq.trans hx heq.symm
+
+/-- **A family of functions with finite mixed norm is an element of a Bochner space.** Let
+`1 ≤ p < ∞` and `1 ≤ r < ∞`, let `ν` be σ-finite, `E` complete and `q ≠ 0`. If
+`G : α → Lᵖ(ν; E)` is a.e. strongly measurable and its mixed norm
+`‖x ↦ ‖G x‖_{L^r(ν)}‖_{L^q(μ)}` is finite, then some `Φ ∈ L^q(μ; L^r(ν; E))` agrees with `G x` for
+almost every `x`. Its norm is that mixed norm, by
+`MeasureTheory.eLpNorm_eLpNorm_eq_eNorm_of_ae_eq`. -/
+theorem AEStronglyMeasurable.exists_ae_ae_eq_of_eLpNorm_eLpNorm_lt_top
+    {α β E : Type*} [MeasurableSpace α] [MeasurableSpace β] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {μ : Measure α} {ν : Measure β} [SFinite μ]
+    [SigmaFinite ν] {p q r : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ r)] (hp : p ≠ ∞) (hr : r ≠ ∞)
+    (hq : q ≠ 0) {G : α → Lp E p ν} (hG : AEStronglyMeasurable G μ)
+    (hGq : eLpNorm (fun x ↦ eLpNorm (G x) r ν) q μ < ∞) :
+    ∃ Φ : Lp (Lp E r ν) q μ, ∀ᵐ x ∂μ, (Φ x : β → E) =ᵐ[ν] G x := by
+  obtain ⟨f, hf, hfG⟩ := hG.exists_stronglyMeasurable_prod_ae_ae_eq hp
+  -- Divide each section by `max 1 ‖f (x, ·)‖_r`, so that the sections lie in the unit ball of
+  -- `L^r(ν)`, and pass to a finite measure with the same null sets.
+  set n : α → ℝ := fun x ↦ max 1 (eLpNorm (fun y ↦ f (x, y)) r ν).toReal
+  have hn : AEStronglyMeasurable n μ :=
+    (aemeasurable_const.max (AEMeasurable.ennreal_toReal
+      (hf.aestronglyMeasurable.eLpNorm_prod_right (p := r)).aemeasurable)).aestronglyMeasurable
+  have hnpos (x : α) : 0 < n x := lt_max_of_lt_left one_pos
+  have hfin : ∀ᵐ x ∂μ, eLpNorm (fun y ↦ f (x, y)) r ν < ∞ := by
+    filter_upwards [TauCeti.ae_lt_top_of_eLpNorm_ne_top hq hGq.ne, hfG] with x hx hxG
+    rwa [eLpNorm_congr_ae hxG]
+  set g : α × β → E := fun z ↦ (n z.1)⁻¹ • f z
+  have hg : AEStronglyMeasurable g (μ.toFinite.prod ν) :=
+    (hn.inv₀.mono_ac (toFinite_absolutelyContinuous μ)).comp_fst.smul hf.aestronglyMeasurable
+  have hgsec : ∀ᵐ x ∂μ, eLpNorm (fun y ↦ g (x, y)) r ν ≤ 1 := by
+    filter_upwards [hfin] with x hx
+    have hgx : (fun y ↦ g (x, y)) = (n x)⁻¹ • fun y ↦ f (x, y) := rfl
+    rw [hgx, eLpNorm_const_smul, ← ofReal_norm, norm_inv, Real.norm_of_nonneg (hnpos x).le,
+      ← ENNReal.ofReal_toReal hx.ne, ← ENNReal.ofReal_mul (inv_nonneg.2 (hnpos x).le),
+      ENNReal.ofReal_le_one]
+    exact inv_mul_le_one_of_le₀ (le_max_right _ _) (hnpos x).le
+  have hr0 : r ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ r)).ne'
+  have hgr : MemLp g r (μ.toFinite.prod ν) := by
+    rw [memLp_iff_eLpNorm_of_ne_zero hr0, TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm hg]
+    refine (eLpNorm_mono_eNorm_ae (g := fun _ ↦ (1 : ℝ)) hg.eLpNorm_prod_right ?_).trans_lt ?_
+    · rw [ae_toFinite]
+      filter_upwards [hgsec] with x hx
+      simpa using hx
+    · exact (memLp_const 1).eLpNorm_lt_top
+  -- Multiply the section classes back by `max 1 ‖f (x, ·)‖_r`.
+  set Ψ : α → Lp E r ν := fun x ↦ n x • curryLp r ν g x
+  have hΨG : ∀ᵐ x ∂μ, (Ψ x : β → E) =ᵐ[ν] G x := by
+    have hsec := hgr.ae_memLp_prod_right
+    rw [ae_toFinite] at hsec
+    filter_upwards [hsec, hfG] with x hx hxG
+    filter_upwards [Lp.coeFn_smul (n x) (curryLp r ν g x), coeFn_curryLp hx, hxG] with y h₁ h₂ h₃
+    rw [h₁, Pi.smul_apply, h₂, ← h₃, smul_inv_smul₀ (hnpos x).ne']
+  have hΨm : AEStronglyMeasurable Ψ μ :=
+    hn.smul ((hgr.aestronglyMeasurable_curryLp hr).mono_ac (absolutelyContinuous_toFinite μ))
+  have hΨ : MemLp Ψ q μ := by
+    rw [memLp_iff_eLpNorm_of_ne_zero hq]
+    refine (eLpNorm_congr_eNorm_ae hΨm (aestronglyMeasurable_of_eLpNorm_ne_top hGq.ne) ?_).trans_lt
+      hGq
+    filter_upwards [hΨG] with x hx
+    rw [Lp.eNorm_def, eLpNorm_congr_ae hx, eNorm_eq_self]
+  refine ⟨hΨ.toLp Ψ, ?_⟩
+  filter_upwards [hΨ.coeFn_toLp, hΨG] with x hx hxG
+  rw [hx]
+  exact hxG
 
 end MeasureTheory
 
