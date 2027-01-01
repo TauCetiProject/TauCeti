@@ -103,7 +103,9 @@ theorem ofRat_def : ofRat = GeneralLinearGroup.map (algebraMap ℚ (AdeleRing �
 /-- `GL₂(ℚ)` is discrete in `GL₂(𝔸)`. -/
 instance discreteTopology_range_ofRat : DiscreteTopology ofRat.range := by
   rw [ofRat_def]
-  exact (algebraMap ℚ (AdeleRing ℤ ℚ)).discreteTopology_range_generalLinearGroup_map inferInstance
+  exact (algebraMap ℚ (AdeleRing ℤ ℚ)).discreteTopology_range_generalLinearGroup_map <|
+    .of_subset (GlobalNumberFields.discreteTopology_principalSubgroup ℚ)
+      (Set.range_subset_iff.2 fun q ↦ ⟨q, rfl⟩)
 
 /-- The embedding `GL₂(ℝ) → GL₂(𝔸)` with trivial finite part. -/
 def ofReal : GL (Fin 2) ℝ →* GL (Fin 2) (AdeleRing ℤ ℚ) :=
