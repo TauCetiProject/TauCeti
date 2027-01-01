@@ -310,16 +310,16 @@ theorem range_harishChandraHom_slDiagonalMap
         OreExtension.coeff (D.scalarOperator Q) i).range := by
   set y : Fin m → A := fun i ↦ OreExtension.coeff (D.scalarOperator Q) i
   set S : Fin m → (vacuumFormalVertexAxioms Φ hΦ hΦs a).center := fun i ↦
-    ⟨_, traceSugawaraVacuum_slProjection_mem_center h (i + 2)⟩
+    slCriticalState hΦ hΦs h (i + 2)
   set F := harishChandraHom D Φ hΦ hΦs a (isLeviCharacter_slDiagonalMap Q.diag)
   have hF : F.range = (DifferentialPolynomial.lift D fun i ↦ F (S i)).range := by
     rw [← DifferentialPolynomial.map_range_lift S F
       (harishChandraHom_centerDerivation D (isLeviCharacter_slDiagonalMap Q.diag)),
-      (AlgHom.range_eq_top _).2 (lift_traceSugawaraVacuum_slProjection_bijective h).surjective,
+      (AlgHom.range_eq_top _).2 (lift_slCriticalState_bijective h).surjective,
       Algebra.map_top]
   have hFS (i : Fin m) : F (S i) = vacuumCartanProjection D a (isLeviCharacter_slDiagonalMap Q.diag)
-      (traceSugawaraVacuum Φ hΦ hΦs a (slProjection K (Fin (m + 1))) (i + 2)) :=
-    harishChandraHom_apply D _ _
+      (traceSugawaraVacuum Φ hΦ hΦs a (slProjection K (Fin (m + 1))) (i + 2)) := by
+    rw [harishChandraHom_apply, coe_slCriticalState]
   have key {B : Subalgebra K A} (hB : ∀ x ∈ B, D x ∈ B) :=
     forall_coeff_scalarOperator_mem_iff (Φ := Φ) (hΦ := hΦ) (hΦs := hΦs) (a := a) D
       (isLeviCharacter_slDiagonalMap Q.diag) hQ

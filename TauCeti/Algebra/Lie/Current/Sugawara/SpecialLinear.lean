@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.CartanCriterion
-public import TauCeti.Algebra.Lie.Current.JetSymbol.Vacuum
+public import TauCeti.Algebra.Lie.Current.JetSymbol.CentralMode
 public import TauCeti.Algebra.Lie.Current.Sugawara.Coordinate
 public import TauCeti.Algebra.Lie.Current.Sugawara.OuterDerivation
 public import TauCeti.Algebra.Lie.Current.Sugawara.Vacuum.SpecialLinear
@@ -41,9 +41,18 @@ kernels of `Û → U / I_N`: an element of `Z` vanishes in `U / I_N` exactly whe
 `K[q_(i,j) : j ≥ -(i + 2) N]` is zero. In particular `S_(i+2)[r]` vanishes there exactly when
 `r ≥ (i + 2) N`.
 
+**The modes of all central states.** The center `𝔷` of the affine vertex algebra is the free
+commutative differential algebra on `S₂, …, Sₙ`
+(`TauCeti.CurrentAlgebra.lift_slCriticalState_bijective`). The isomorphism sends
+the mode of index `r` of the central state `Q(S₂, …, Sₙ)`, for a differential polynomial `Q`, to the
+function `q ↦ Res tʳ Q(q) dt`. Hence `Z` is the completed mode algebra of `𝔷`
+(`TauCeti.CurrentAlgebra.slCriticalModeAlgebraEquiv`): all relations between the modes of central
+states follow from the rules for the modes of `1`, of a translate and of a product.
+
 **Central characters.** For a commutative `K`-algebra `R` with the discrete topology, the continuous
 characters `Z → R` are therefore the `m`-tuples `q` of Laurent series over `R`. The character `χ_q`
-has the values `χ_q(S_(i+2)[r]) = coeff_(-r-1) (q i)`.
+has the values `χ_q(S_(i+2)[r]) = coeff_(-r-1) (q i)`. They are also the homomorphisms of
+differential algebras `φ : 𝔷 → R((t))`, by `φ(v) = ∑ᵣ χ(v[r]) t^(-r-1)`.
 
 **Coordinate changes.** The coordinate change `t ↦ u t` multiplies `Sₖ[r]` by `u ^ (r + 1 - k)`, and
 so replaces `q i` by `u ^ (i + 2) (q i)(u t)`: the series `q i` transforms like a differential of
@@ -58,13 +67,15 @@ for `i ≥ 1`.
 
 The case of `sl₂`, with the Segal--Sugawara modes as generators, is
 `TauCeti.CurrentAlgebra.slTwoFeiginFrenkelEquiv`. The analogue for the center of the affine vertex
-algebra of `sl n` is `TauCeti.CurrentAlgebra.lift_traceSugawaraVacuum_slProjection_bijective`.
+algebra of `sl n` is `TauCeti.CurrentAlgebra.lift_slCriticalState_bijective`.
 
 ## Main definitions
 
 * `TauCeti.CurrentAlgebra.slCriticalTraceMode`: the mode `Sₖ[r]` as an element of the center.
 * `TauCeti.CurrentAlgebra.slCriticalCenterEquiv`: the isomorphism from the center to the coordinate
   algebra.
+* `TauCeti.CurrentAlgebra.slCriticalModeAlgebraEquiv`: the isomorphism from the completed mode
+  algebra of the center of the vertex algebra to the center of `Û`.
 * `TauCeti.CurrentAlgebra.slCentralCharacter`, `TauCeti.CurrentAlgebra.slCentralCharacterEquiv`: the
   central character of a tuple of Laurent series, and the bijection with the continuous characters.
 
@@ -84,6 +95,11 @@ algebra of `sl n` is `TauCeti.CurrentAlgebra.lift_traceSugawaraVacuum_slProjecti
   compatible with the filtrations.
 * `TauCeti.CurrentAlgebra.slCentralCharacter_comp_slCriticalCenterEquiv_symm`: in the coordinates
   `q_(i,j)` of the center, the character `χ_q` is evaluation at `q`.
+* `TauCeti.CurrentAlgebra.slCriticalCenterEquiv_mode_lift`,
+  `TauCeti.CurrentAlgebra.slCentralCharacter_mode_lift`: the isomorphism and the central characters
+  on the modes of all central states.
+* `TauCeti.CurrentAlgebra.laurentEquiv_map_bijective_sl`: the continuous characters as homomorphisms
+  of differential algebras from the center of the vertex algebra to Laurent series.
 * `TauCeti.CurrentAlgebra.slCentralCharacter_homothety`,
   `TauCeti.CurrentAlgebra.operCoordChange_of_slCentralCharacter_comp`: the central characters under
   coordinate changes.
@@ -93,7 +109,8 @@ algebra of `sl n` is `TauCeti.CurrentAlgebra.lift_traceSugawaraVacuum_slProjecti
 * B. Feigin, E. Frenkel, *Affine Kac--Moody algebras at the critical level and Gelfand--Dikii
   algebras*, Infinite Analysis, Adv. Ser. Math. Phys. 16 (1992), 197--215.
 * E. Frenkel, *Langlands Correspondence for Loop Groups*, Cambridge Stud. Adv. Math. 103 (2007),
-  §4.3, for the center of the completed enveloping algebra and its characters.
+  §3.2 for the algebra of modes of a vertex algebra, and §4.3 for the center of the completed
+  enveloping algebra and its characters.
 * A. Chervov, A. Molev, *On higher-order Sugawara operators*, Int. Math. Res. Not. IMRN 2009,
   1612--1635, for the states `Sₖ`.
 * A. Molev, *Sugawara Operators for Classical Lie Algebras*, Mathematical Surveys and Monographs
@@ -109,6 +126,10 @@ open scoped LaurentSeries
 open TauCeti.ProjectiveGeneralLinear
 
 attribute [local instance 100] LieRing.ofAssociativeRing
+
+-- The coefficientwise algebra structure on Laurent series, as in
+-- `Derivation.ModeFamily.laurentEquiv`.
+attribute [local instance 1100] HahnSeries.instAlgebra
 
 namespace TauCeti.CurrentAlgebra
 
@@ -130,15 +151,20 @@ state `Sₖ = tr ((T + E₋₁) ^ k) |0⟩`, as an element of the center of the 
 at the critical level `2 a Φ = κ`. The index `r` is that of `TauCeti.CurrentAlgebra.vacuumMode`. -/
 def slCriticalTraceMode (k : ℕ) (r : ℤ) :
     Subalgebra.center K (CompletedEnveloping Φ hΦ hΦs a) :=
-  ⟨vacuumMode r (traceSugawaraVacuum Φ hΦ hΦs a (slProjection K n) k),
-    mem_center_vacuumFormalVertexAxioms_iff_forall_vacuumMode_mem_center.1
-      (traceSugawaraVacuum_slProjection_mem_center h k) r⟩
+  (centerModeFamily Φ hΦ hΦs a).mode r (slCriticalState hΦ hΦs h k)
+
+/-- The modes `Sₖ[r]` are those of the central state `Sₖ` in the mode family of the center. -/
+@[simp]
+theorem centerModeFamily_mode_slCriticalState (k : ℕ) (r : ℤ) :
+    (centerModeFamily Φ hΦ hΦs a).mode r (slCriticalState hΦ hΦs h k) =
+      slCriticalTraceMode hΦ hΦs h k r :=
+  (rfl)
 
 @[simp]
 theorem coe_slCriticalTraceMode (k : ℕ) (r : ℤ) :
     (slCriticalTraceMode hΦ hΦs h k r : CompletedEnveloping Φ hΦ hΦs a) =
-      vacuumMode r (traceSugawaraVacuum Φ hΦ hΦs a (slProjection K n) k) :=
-  (rfl)
+      vacuumMode r (traceSugawaraVacuum Φ hΦ hΦs a (slProjection K n) k) := by
+  rw [slCriticalTraceMode, coe_centerModeFamily_mode, coe_slCriticalState]
 
 /-- The only nonzero mode of `S₀ = n |0⟩` is `S₀[-1] = n`. -/
 @[simp]
@@ -212,8 +238,13 @@ powers of exponent `d i` of the generic trace-zero matrix. -/
 theorem hasJetSymbols_slCriticalTraceMode {ι : Type*} (d : ι → ℕ) :
     HasJetSymbols (fun i ↦ (genericSlMatrix K n ^ d i).trace) d
       fun i j ↦ slCriticalTraceMode hΦ hΦs h (d i) (-j - 1) :=
-  hasJetSymbols_vacuumMode _ (fun i ↦ traceSugawaraVacuum_mem_vacuumDegreePiece _ (d i))
-    fun i ↦ hasVacuumSymbol_traceSugawaraVacuum_slProjection (d i)
+  hasJetSymbols_centerModeFamily
+    (fun i ↦ by
+      rw [coe_slCriticalState]
+      exact traceSugawaraVacuum_mem_vacuumDegreePiece _ (d i))
+    fun i ↦ by
+      rw [coe_slCriticalState]
+      exact hasVacuumSymbol_traceSugawaraVacuum_slProjection (d i)
 
 end Modes
 
@@ -314,6 +345,56 @@ private theorem slCriticalCenterEquiv_centerHom (x : LaurentCoordinateAlgebra (F
     slCriticalCenterEquiv (hΦ := hΦ) (hΦs := hΦs) h ((hasJetSymbols_sl h).centerHom x) = x :=
   HasJetSymbols.centerEquiv_symm_centerHom ..
 
+/-! ### The center as a completed mode algebra -/
+
+local notation "𝔷" => FormalVertexAxioms.center (vacuumFormalVertexAxioms Φ hΦ hΦs a)
+local notation "T" => FormalVertexAxioms.centerDerivation (vacuumFormalVertexAxioms Φ hΦ hΦs a)
+
+/-- **The modes of all central states under the isomorphism.** The mode of index `r` of the central
+state `Q(S₂, …, Sₙ)`, for a differential polynomial `Q`, goes to the function `q ↦ Res tʳ Q(q) dt`.
+By `TauCeti.CurrentAlgebra.lift_slCriticalState_bijective` every central state is
+of this form, for exactly one `Q`. -/
+@[simp]
+theorem slCriticalCenterEquiv_mode_lift (r : ℤ) (Q : DifferentialPolynomial K (Fin m)) :
+    slCriticalCenterEquiv h
+        ((centerModeFamily Φ hΦ hΦs a).mode r (DifferentialPolynomial.lift T
+          (fun i : Fin m ↦ slCriticalState hΦ hΦs h (i + 2)) Q)) =
+      DifferentialPolynomial.mode r Q :=
+  HasJetSymbols.centerEquiv_symm_mode_lift ..
+
+variable (hΦ hΦs) in
+/-- **The critical center of `sl n` is the completed mode algebra of the center of the vertex
+algebra**, for `n = m + 1`: the center `Z` of the completed enveloping algebra at the critical level
+is the universal complete linearly topologized algebra generated by the modes `z₍ᵣ₎` of the central
+states `z` of the affine vertex algebra, subject to the relations of `Derivation.ModeFamily`. -/
+def slCriticalModeAlgebraEquiv : (T).ModeAlgebra ≃A[K] Z :=
+  (hasJetSymbols_sl h).modeAlgebraEquiv (algebraicIndependent_trace K m) (centerHom_bijective h).2
+
+@[simp]
+theorem slCriticalModeAlgebraEquiv_mode (r : ℤ) (v : 𝔷) :
+    slCriticalModeAlgebraEquiv hΦ hΦs h ((Derivation.ModeAlgebra.modes T).mode r v) =
+      (centerModeFamily Φ hΦ hΦs a).mode r v :=
+  HasJetSymbols.modeAlgebraEquiv_mode ..
+
+/-- The inverse isomorphism sends the mode `v₍ᵣ₎` in `Û` to the universal mode. -/
+@[simp]
+theorem slCriticalModeAlgebraEquiv_symm_mode (r : ℤ) (v : 𝔷) :
+    (slCriticalModeAlgebraEquiv hΦ hΦs h).symm ((centerModeFamily Φ hΦ hΦs a).mode r v) =
+      (Derivation.ModeAlgebra.modes T).mode r v :=
+  HasJetSymbols.modeAlgebraEquiv_symm_mode ..
+
+/-- The inverse isomorphism sends the mode `Sₖ[r]` in `Û` to the universal mode of `Sₖ`. -/
+@[simp]
+theorem slCriticalModeAlgebraEquiv_symm_slCriticalTraceMode (k : ℕ) (r : ℤ) :
+    (slCriticalModeAlgebraEquiv hΦ hΦs h).symm (slCriticalTraceMode hΦ hΦs h k r) =
+      (Derivation.ModeAlgebra.modes T).mode r (slCriticalState hΦ hΦs h k) := by
+  rw [← centerModeFamily_mode_slCriticalState, slCriticalModeAlgebraEquiv_symm_mode]
+
+/-- The homomorphism underlying the isomorphism is `TauCeti.CurrentAlgebra.centerModeHom`. -/
+theorem coe_slCriticalModeAlgebraEquiv :
+    (slCriticalModeAlgebraEquiv hΦ hΦs h : (T).ModeAlgebra →A[K] Z) = centerModeHom Φ hΦ hΦs a :=
+  HasJetSymbols.coe_modeAlgebraEquiv ..
+
 /-- **The isomorphism is compatible with the filtrations**: a central element vanishes in `U / I_N`
 exactly when its image in the polynomial ring `K[q_(i,j) : j ≥ -(i + 2) N]` is zero. -/
 theorem multiProj_slCriticalCenterEquiv_eq_zero_iff {N : ℕ} {z : Z} :
@@ -380,6 +461,41 @@ theorem slCentralCharacter_slCriticalTraceMode (q : Fin m → R⸨X⸩) (i : Fin
     slCentralCharacter h q (slCriticalTraceMode hΦ hΦs h (i + 2) r) = (q i).coeff (-r - 1) := by
   rw [slCentralCharacter_apply, slCriticalCenterEquiv_slCriticalTraceMode,
     LaurentCoordinateAlgebra.eval_coord]
+
+/-- **The values of `χ_q` at the modes of all central states**: the mode of index `r` of the central
+state `Q(S₂, …, Sₙ)`, for a differential polynomial `Q`, has the value `Res tʳ Q(q) dt`. -/
+@[simp]
+theorem slCentralCharacter_mode_lift (q : Fin m → R⸨X⸩) (r : ℤ)
+    (Q : DifferentialPolynomial K (Fin m)) :
+    slCentralCharacter h q
+        ((centerModeFamily Φ hΦ hΦs a).mode r (DifferentialPolynomial.lift T
+          (fun i : Fin m ↦ slCriticalState hΦ hΦs h (i + 2)) Q)) =
+      (DifferentialPolynomial.lift (relativeLaurentSeriesDerivation K R) q Q).coeff (-1 - r) :=
+  HasJetSymbols.centralCharacter_mode_lift ..
+
+/-- **The central character of a homomorphism of differential algebras.** Let `φ` be a homomorphism
+of differential algebras from the center of the affine vertex algebra at the critical level to the
+Laurent series over `R`. The character attached to the tuple of the `φ(S_(i+2))` sends the mode of
+index `r` of every central state `v` to the coefficient of `φ(v)` in degree `-1 - r`. -/
+theorem slCentralCharacter_mode (φ : 𝔷 →ₐ[K] R⸨X⸩)
+    (hφ : ∀ v, φ (T v) = relativeLaurentSeriesDerivation K R (φ v)) (r : ℤ) (v : 𝔷) :
+    slCentralCharacter h (fun i ↦ φ (slCriticalState hΦ hΦs h (i + 2)))
+        ((centerModeFamily Φ hΦ hΦs a).mode r v) =
+      (φ v).coeff (-1 - r) :=
+  (hasJetSymbols_sl h).centralCharacter_mode (algebraicIndependent_trace K m)
+    (centerHom_bijective h).2 φ hφ r v
+
+variable (R) in
+include h in
+/-- **The continuous characters of the critical center are the points of the center of the vertex
+algebra over Laurent series.** For a commutative `K`-algebra `R` with the discrete topology, the
+continuous characters `χ` of `Z` with values in `R` correspond to the homomorphisms of differential
+algebras `φ : 𝔷 → R((t))`, by `φ(v) = ∑ᵣ χ(v₍ᵣ₎) t^(-r-1)`. -/
+theorem laurentEquiv_map_bijective_sl [TopologicalSpace R] [DiscreteTopology R] :
+    Function.Bijective fun χ : Z →A[K] R ↦
+      Derivation.ModeFamily.laurentEquiv ((centerModeFamily Φ hΦ hΦs a).map χ) :=
+  (hasJetSymbols_sl h).laurentEquiv_map_bijective (algebraicIndependent_trace K m)
+    (centerHom_bijective h).2 R
 
 /-- The central character `χ_q` is continuous, for every topology on `R`. -/
 theorem continuous_slCentralCharacter [TopologicalSpace R] (q : Fin m → R⸨X⸩) :

@@ -9,8 +9,10 @@ public import TauCeti.Algebra.OreExtension.Derivation
 public import TauCeti.RingTheory.DifferentialPolynomial.Basic
 public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.CompletedLaurentSeries.Basic
 public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.Regular
+import Mathlib.Data.Nat.Factorial.NatCast
 import Mathlib.Order.Filter.AtTopBot.Group
 import TauCeti.RingTheory.LaurentSeries.Basic
+import TauCeti.RingTheory.MvPolynomial.Rescale
 
 /-!
 # Modes of differential polynomials
@@ -35,6 +37,8 @@ coefficients of its values at the monomials `tᵐ` are combinations of modes of 
 * `TauCeti.DifferentialPolynomial.universalValue`: the value at the universal tuple, a homomorphism
   of differential algebras.
 * `TauCeti.DifferentialPolynomial.mode m`: the `m`-th mode, a `k`-linear map to `A`.
+* `TauCeti.DifferentialPolynomial.modeNegOneEquiv`: over a `ℚ`-algebra, the isomorphism
+  `P ↦ P[-1]` from the differential polynomials to the functions on tuples of power series.
 * `TauCeti.DifferentialPolynomial.universalOperator`: the evaluation of the coefficients of a
   differential operator at the universal tuple.
 * `TauCeti.DifferentialPolynomial.universalBidifferential x y`: the value at `x` and `y` of a
@@ -287,6 +291,84 @@ theorem mode_mem_regularIdeal {m : ℤ} (hm : 0 ≤ m) (P : DifferentialPolynomi
   choose q hq using isPoleBound_zero_iff.1 (isPoleBound_genericTuple ι k 0)
   rw [mem_regularIdeal_iff, ← eval_genericTuple, eval_mode, ← funext hq, lift_ofPowerSeries]
   exact TauCeti.LaurentSeries.mem_range_ofPowerSeries_iff.1 ⟨_, rfl⟩ _ (by omega)
+
+/-! ### The modes of index `-1` at tuples of power series -/
+
+variable (k ι) in
+/-- **The modes `P[-1]` at tuples of power series**, as elements of the stage `0` of the algebra of
+functions. Since `P[-1]` sends a tuple `q` of power series to the constant coefficient of `P(q)`,
+this is a homomorphism of algebras. -/
+def modeNegOneHom : DifferentialPolynomial k ι →ₐ[k] Stage ι k 0 :=
+  AlgHom.ofLinearMap ((proj (ι := ι) (k := k) 0).toLinearMap ∘ₗ mode (-1)) (by simp) fun P Q ↦ by
+    -- The generic tuple of the stage `0` consists of power series, so the value of `P` is one too.
+    choose q hq using isPoleBound_zero_iff.1 (isPoleBound_genericTuple ι k 0)
+    have h (P : DifferentialPolynomial k ι) : proj 0 (mode (-1) P) =
+        PowerSeries.constantCoeff (lift (PowerSeries.derivative.restrictScalars k) q P) := by
+      rw [← eval_genericTuple, eval_mode, ← funext hq, lift_ofPowerSeries, sub_self]
+      simpa using HahnSeries.ofPowerSeries_apply_coeff (Γ := ℤ)
+        (lift (PowerSeries.derivative.restrictScalars k) q P) 0
+    simp [h]
+
+@[simp]
+theorem modeNegOneHom_apply (P : DifferentialPolynomial k ι) :
+    modeNegOneHom k ι P = proj 0 (mode (-1) P) :=
+  (rfl)
+
+/-- The mode of index `-1` of `yᵢ⁽ⁿ⁾` is `n! q_(i,n)`. -/
+theorem modeNegOneHom_X (p : ι × ℕ) :
+    modeNegOneHom k ι (X p) = (p.2.factorial : k) • X ⟨(p.1, p.2), by simp⟩ := by
+  have hp : ((-1) ^ p.2 * (descPochhammer ℤ p.2).eval (-1) : ℤ) = p.2.factorial := by
+    rw [← ascPochhammer_eval_neg_eq_descPochhammer, neg_neg, ascPochhammer_eval_one]
+  rw [modeNegOneHom_apply, mode_X, hp, map_zsmul, sub_self, zero_add,
+    proj_coord_of_le _ (by simp), natCast_zsmul, Nat.cast_smul_eq_nsmul]
+
+section Rat
+
+variable [Algebra ℚ k]
+
+variable (k ι) in
+/-- **Functions on tuples of power series are differential polynomials at `t = 0`.** Over a
+`ℚ`-algebra, every polynomial in the coefficients `q_(i,j)`, `j ≥ 0`, of a tuple `q` of power series
+is the constant coefficient `P[-1](q)` of `P(q)`, for exactly one differential polynomial `P`. -/
+def modeNegOneEquiv : DifferentialPolynomial k ι ≃ₐ[k] Stage ι k 0 :=
+  (rescaleEquiv fun p ↦ (IsUnit.natCast_factorial_of_algebra ℚ p.2).unit).trans <|
+    renameEquiv k
+      { toFun p := ⟨(p.1, p.2), by simp⟩
+        invFun p := (p.val.1, p.val.2.toNat)
+        left_inv p := by simp
+        right_inv p := Subtype.ext <| Prod.ext rfl <|
+          Int.toNat_of_nonneg (by simpa using p.property) }
+
+/-- The homomorphism underlying the isomorphism is
+`TauCeti.DifferentialPolynomial.modeNegOneHom`. -/
+theorem coe_modeNegOneEquiv :
+    (modeNegOneEquiv k ι : DifferentialPolynomial k ι →ₐ[k] Stage ι k 0) = modeNegOneHom k ι :=
+  algHom_ext fun p ↦ by
+    rw [modeNegOneHom_X]
+    simp [modeNegOneEquiv, smul_eq_C_mul, -map_natCast]
+
+@[simp]
+theorem modeNegOneEquiv_apply (P : DifferentialPolynomial k ι) :
+    modeNegOneEquiv k ι P = proj 0 (mode (-1) P) :=
+  DFunLike.congr_fun coe_modeNegOneEquiv P
+
+@[simp]
+theorem modeNegOneEquiv_symm_proj_mode (P : DifferentialPolynomial k ι) :
+    (modeNegOneEquiv k ι).symm (proj 0 (mode (-1) P)) = P := by
+  rw [← modeNegOneEquiv_apply, AlgEquiv.symm_apply_apply]
+
+/-- The function `q ↦ q_(i,n)` is the value at `t = 0` of `yᵢ⁽ⁿ⁾ / n!`. -/
+@[simp]
+theorem modeNegOneEquiv_symm_X (p : StageIndex ι 0) :
+    (modeNegOneEquiv k ι).symm (X p) =
+      algebraMap ℚ k (p.val.2.toNat.factorial : ℚ)⁻¹ • X (p.val.1, p.val.2.toNat) := by
+  have hp : ((p.val.2.toNat : ℤ)) = p.val.2 := Int.toNat_of_nonneg (by simpa using p.property)
+  rw [AlgEquiv.symm_apply_eq, map_smul, modeNegOneEquiv_apply, ← modeNegOneHom_apply,
+    modeNegOneHom_X, smul_smul, ← map_natCast (algebraMap ℚ k), ← map_mul,
+    inv_mul_cancel₀ (mod_cast Nat.factorial_ne_zero _), map_one, one_smul]
+  exact congrArg X (Subtype.ext (Prod.ext rfl hp.symm))
+
+end Rat
 
 end Eval
 

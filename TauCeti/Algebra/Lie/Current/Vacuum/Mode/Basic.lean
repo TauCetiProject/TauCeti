@@ -487,6 +487,18 @@ end VectorField
 
 /-! ### Creation -/
 
+/-- The annihilator of the vacuum in `Û` is the kernel of the projection `Û → U / I₀`. -/
+@[simp]
+theorem limSmul_vacuum_eq_zero_iff {x : CompletedEnveloping Φ hΦ hΦs a} :
+    ModuleTower.limSmul (smoothModules_natCast_vacuumModule Φ hΦ hΦs a) x (vacuum Φ hΦ hΦs a) = 0 ↔
+      x ∈ completedOrderLeftIdeal Φ hΦ hΦs a 0 := by
+  obtain ⟨u, hu⟩ := ModuleTower.quotientsπ_surjective _ (orderLeftIdeal_natCast_antitone Φ hΦ hΦs a)
+    0 ((Q).limπ 0 x)
+  rw [ModuleTower.limSmul_eq_smul _ _
+      (fun _ hv ↦ smul_vacuum_eq_zero_of_mem_orderLeftIdeal (Nat.cast_nonneg 0) hv) hu,
+    smul_vacuum_eq_zero_iff, mem_completedOrderLeftIdeal, ← hu, ModuleTower.quotientsπ_eq_zero_iff,
+    Nat.cast_zero]
+
 /-- The creation property, for the nonnegative modes and the mode of index `-1` at the same time. -/
 private theorem limSmul_vacuumMode_vacuum_aux (v : VacuumModule Φ hΦ hΦs a) :
     (∀ n : ℤ, 0 ≤ n → ModuleTower.limSmul (smoothModules_natCast_vacuumModule Φ hΦ hΦs a)
