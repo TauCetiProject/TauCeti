@@ -86,16 +86,11 @@ contains the torus defined by `I`. -/
 theorem exists_minimal_torus_le {P : HopfIdeal k H → Prop} {I : HopfIdeal k H}
     (hI : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H I)) (hP : P I) :
     ∃ J : HopfIdeal k H, J ≤ I ∧ Minimal (fun J : HopfIdeal k H ↦
-      torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H J) ∧ P J) J := by
-  obtain ⟨J, ⟨hJ, hJP, hJI⟩, hJmin⟩ :=
-    exists_minimal_of_smooth_of_connected
-      (fun J : HopfIdeal k H ↦
-        torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H J) ∧ P J ∧ J ≤ I)
-      (fun ⟨hJ, _⟩ ↦ torusCommHopfAlgProperty.smooth k _ hJ)
-      (fun ⟨hJ, _⟩ ↦ geometricallyConnectedCommHopfAlgProperty.connectedSpace
-        (torusCommHopfAlgProperty.geometricallyConnected k _ hJ))
-      ⟨I, hI, hP, le_rfl⟩
-  exact ⟨J, hJI, ⟨hJ, hJP⟩, fun _ hK hKJ ↦ hJmin ⟨hK.1, hK.2, hKJ.trans hJI⟩ hKJ⟩
+      torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H J) ∧ P J) J :=
+  exists_minimal_le_of_smooth_of_connected _
+    (fun hJ ↦ torusCommHopfAlgProperty.smooth k _ hJ.1)
+    (fun hJ ↦ geometricallyConnectedCommHopfAlgProperty.connectedSpace
+      (torusCommHopfAlgProperty.geometricallyConnected k _ hJ.1)) ⟨hI, hP⟩
 
 /-- Every torus with rational points in `S` is contained in a torus maximal among those
 with rational points in `S`. -/

@@ -42,6 +42,8 @@ for the unipotent and solvable radicals, this gives maximality rather than a gre
   family of smooth connected closed subgroups is a maximal member.
 * `TauCeti.HopfIdeal.exists_minimal_of_smooth_of_connected`: every nonempty family of smooth
   connected closed subgroups has a maximal member.
+* `TauCeti.HopfIdeal.exists_minimal_le_of_smooth_of_connected`: every member of such a family lies
+  in a maximal member.
 
 ## References
 
@@ -176,6 +178,20 @@ theorem exists_minimal_of_smooth_of_connected (P : HopfIdeal k H → Prop)
   obtain ⟨I, hI, hmax⟩ := exists_maximal_finrank_quotientLie P hP
   exact ⟨I, minimal_of_finrank_quotientLie_maximal P smooth connected hI
     fun K hK _ ↦ hmax K hK⟩
+
+/-- **Every member of a family of smooth connected closed subgroups lies in a maximal member.** Hopf
+ideals reverse inclusions, so `J ≤ I` says that the subgroup defined by `J` contains the subgroup
+defined by `I`. -/
+theorem exists_minimal_le_of_smooth_of_connected (P : HopfIdeal k H → Prop)
+    (smooth : ∀ {K : HopfIdeal k H}, P K → smoothCommHopfAlgProperty k
+      (_root_.CommHopfAlgCat.of k (H ⧸ K.toIdeal)))
+    (connected : ∀ {K : HopfIdeal k H}, P K →
+      ConnectedSpace (PrimeSpectrum (H ⧸ K.toIdeal)))
+    {I : HopfIdeal k H} (hI : P I) :
+    ∃ J : HopfIdeal k H, J ≤ I ∧ Minimal P J := by
+  obtain ⟨J, ⟨hJ, hJI⟩, hJmin⟩ := exists_minimal_of_smooth_of_connected
+    (fun J ↦ P J ∧ J ≤ I) (fun h ↦ smooth h.1) (fun h ↦ connected h.1) ⟨I, hI, le_rfl⟩
+  exact ⟨J, hJI, hJ, fun _ hK hKJ ↦ hJmin ⟨hK, hKJ.trans hJI⟩ hKJ⟩
 
 end HopfIdeal
 

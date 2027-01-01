@@ -42,6 +42,8 @@ ambient group.
 * `TauCeti.HopfIdeal.conjugate`: the Hopf ideal of the conjugated closed subgroup.
 * `TauCeti.HopfIdeal.instMulAction`: rational points act on Hopf ideals by conjugation;
   `TauCeti.HopfIdeal.mem_stabilizer_iff_conjugate_eq_self` describes the stabilizers.
+* `TauCeti.HopfIdeal.minimal_conjugate_iff`: conjugation transports the closed subgroups that are
+  maximal among those satisfying a condition.
 * `TauCeti.HopfIdeal.IsNormal.le_conjugate`: rational points normalize a normal closed subgroup.
 * `TauCeti.HopfIdeal.quotientConjugationEquiv`: the coordinate isomorphism between
   conjugate closed subgroups, with formulas in both directions.
@@ -240,6 +242,17 @@ theorem conjugate_le_conjugate_iff (I J : HopfIdeal R H)
     have h' := conjugate_mono g⁻¹ h
     simpa using h'
   · exact conjugate_mono g
+
+/-- **Conjugation transports minimal Hopf ideals.** If `P` holds for the conjugate by `g`
+exactly when `Q` holds for the original, then conjugation by `g` maps the closed subgroups that are
+maximal among those satisfying `Q` to the ones that are maximal among those satisfying `P`. -/
+theorem minimal_conjugate_iff {P Q : HopfIdeal R H → Prop} {I : HopfIdeal R H}
+    (g : WithConv (H →ₐ[R] R)) (hPQ : ∀ J : HopfIdeal R H, P (J.conjugate g) ↔ Q J) :
+    Minimal P (I.conjugate g) ↔ Minimal Q I := by
+  have hsurj : Function.Surjective fun J : HopfIdeal R H ↦ J.conjugate g :=
+    fun J ↦ ⟨_, conjugate_conjugate_inv J g⟩
+  rw [Minimal, Minimal, hsurj.forall]
+  simp only [hPQ, conjugate_le_conjugate_iff]
 
 /-- Containment of a conjugated Hopf ideal in another ideal is equivalent to containment
 in the inverse conjugate of the latter. -/

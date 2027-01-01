@@ -103,14 +103,9 @@ theorem minimal_torus_conjugate_iff {P Q : HopfIdeal k H → Prop} (g : WithConv
       (I.conjugate g) ↔
       Minimal (fun J : HopfIdeal k H ↦
         torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H J) ∧ Q J) I := by
-  have htorus (J : HopfIdeal k H) :
-      torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H (J.conjugate g)) ↔
-        torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H J) :=
-    (torusCommHopfAlgProperty k).prop_iff_of_iso (J.quotientConjugationIso (J.conjugate g) g rfl)
-  have hsurj : Function.Surjective fun J : HopfIdeal k H ↦ J.conjugate g :=
-    fun J ↦ ⟨_, conjugate_conjugate_inv J g⟩
-  rw [Minimal, Minimal, hsurj.forall]
-  simp only [htorus, hPQ, conjugate_le_conjugate_iff]
+  refine minimal_conjugate_iff g fun J ↦ and_congr ?_ (hPQ J)
+  exact (torusCommHopfAlgProperty k).prop_iff_of_iso
+    (J.quotientConjugationIso (J.conjugate g) g rfl)
 
 /-- Conjugation by `g` identifies maximal tori under a point condition with maximal tori under
 the transported condition. -/
