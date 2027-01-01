@@ -160,6 +160,21 @@ theorem node_mem_leafSTrees_iff {a : Unit} {f : PlaneForest Unit} :
   · simp [← leaf_def, eq_comm]
   · simp [isSTree_node_iff, and_assoc]
 
+/-- If `1 ∉ S`, the only plane `S`-tree with one leaf is the one-vertex tree: a root with
+`k ≥ 2` children has at least `k` leaves. For `1 ∈ S` every path is a plane `S`-tree with one
+leaf. -/
+@[simp] theorem leafSTrees_one (h1 : 1 ∉ S) : leafSTrees S 1 = {leaf ()} := by
+  ext ⟨a, f⟩
+  rw [node_mem_leafSTrees_iff, Set.mem_singleton_iff, leaf_def]
+  refine ⟨?_, fun h ↦ .inl ⟨(node.inj h).2, rfl⟩⟩
+  rintro (⟨rfl, -⟩ | ⟨hS, hf⟩)
+  · rfl
+  · have : 1 < f.length := by
+      have : f.length ≠ 1 := fun h ↦ h1 (h ▸ hS.1)
+      have : f.length ≠ 0 := hS.2
+      omega
+    simp [leafSForests_eq_empty_of_lt S this] at hf
+
 /-! ### Finiteness -/
 
 /-- If `1 ∉ S`, there are finitely many plane `S`-trees with `m` leaves. -/

@@ -88,8 +88,7 @@ private theorem exists_binarySeqCode (σ : List Bool) :
   have hG : ∀ i j, L2.pair i j ∈ G ↔ j = (f i).toNat := fun i j =>
     (CodedSet.mem_mk _ _).trans pair_mem_binaryPathGraph_iff
   obtain ⟨s, ⟨hs, h⟩, -⟩ := L2.existsUnique_seqCode (models_basicAxioms_nat stdModel)
-    (models_sigma0kInd_nat stdModel 1) (models_sigma0kCA_zero_of_models_RCA0 stdModel_models_RCA0)
-    σ.length G (fun i _ => by simp only [hG, existsUnique_eq])
+    (models_sigma0kInd_nat stdModel 1) σ.length G (fun i _ => by simp only [hG, existsUnique_eq])
   refine ⟨s, hs, fun i hi j => ?_⟩
   rw [h i j ((L2.lt_iff _ _).mpr hi), hG]
   dsimp only [f]

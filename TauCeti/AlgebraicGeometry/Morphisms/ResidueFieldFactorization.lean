@@ -66,7 +66,8 @@ variable {X Y : Scheme.{u}} (f : Y ⟶ X) {x : X}
 
 private lemma appLE_eq_zero_of_notMem_basicOpen [IsReduced Y] (hf : ∀ y, f y = x) {U : X.Opens}
     (e : ⊤ ≤ f ⁻¹ᵁ U) {s : Γ(X, U)} (hs : x ∉ X.basicOpen s) : f.appLE U ⊤ e s = 0 :=
-  (basicOpen_eq_bot_iff _).mp (basicOpen_appLE_eq_bot f hf e hs)
+  (basicOpen_eq_bot_iff _).mp <| (Scheme.basicOpen_appLE f ⊤ U e s).trans <|
+    eq_bot_iff.mpr fun y ⟨_, hy⟩ ↦ hs (hf y ▸ hy)
 
 private noncomputable def stalkToΓ (hf : ∀ y, f y = x) : X.presheaf.stalk x ⟶ Γ(Y, ⊤) :=
   colimit.desc _

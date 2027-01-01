@@ -9,6 +9,7 @@ public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
 public import TauCeti.MeasureTheory.Group.Action
 public import TauCeti.MeasureTheory.Group.ModularCharacter
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.Basic
+import TauCeti.Algebra.GroupAction.OrbitRelQuotient.InvariantFunction
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Quotient
 import TauCeti.MeasureTheory.Group.OrbitCutoff.Scaling
 import TauCeti.MeasureTheory.Integral.Bind
@@ -92,7 +93,9 @@ namespace MeasureTheory
 
 variable {H X : Type*} [Group H] [MulAction H X] [MeasurableSpace H] [MeasurableSpace X]
 
-omit [MeasurableSpace H] in
+/-! ### Translation of an integral over the orbit space -/
+
+omit [MeasurableSpace H] [MeasurableSpace X] in
 /-- **Translation of an integral over `H \ X`**: if an action of `L` on `X` commutes with that of
 `H`, and `ρ` is an `L`-invariant measure on `H \ X`, then the integral over `H \ X` of a translate
 of an `H`-invariant function `f` on `X` is that of `f`. No measurability or integrability of `f` is
@@ -102,16 +105,12 @@ commutes with that of `H`, and `ρ` is an `L`-invariant measure on `H \ X`, then
 `H \ X` of a translate of an `H`-invariant function `f` on `X` is that of `f`. No measurability or
 integrability of `f` is needed. -/]
 theorem integral_smul_out_eq_self {L : Type*} [Group L] [MulAction L X] [SMulCommClass L H X]
-    [MeasurableConstSMul L X] (ρ : Measure (orbitRel.Quotient H X))
-    [SMulInvariantMeasure L (orbitRel.Quotient H X) ρ] {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {f : X → E} (hf : ∀ (h : H) (x : X), f (h • x) = f x) (l : L) :
+    [MeasurableSpace (orbitRel.Quotient H X)] [MeasurableConstSMul L (orbitRel.Quotient H X)]
+    (ρ : Measure (orbitRel.Quotient H X)) [SMulInvariantMeasure L (orbitRel.Quotient H X) ρ]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : X → E}
+    (hf : ∀ (h : H) (x : X), f (h • x) = f x) (l : L) :
     ∫ q, f (l • q.out) ∂ρ = ∫ q, f q.out ∂ρ := by
-  have hout (q : orbitRel.Quotient H X) : f (l • q.out) = f (l • q).out := by
-    have hq : Quotient.mk (orbitRel H X) (l • q.out) = l • q := by
-      rw [← orbitRel.Quotient.smul_mk, Quotient.out_eq]
-    obtain ⟨h, hh⟩ := TauCeti.MulAction.exists_smul_out_eq hq
-    rw [← hh, hf]
-  simp only [hout]
+  simp only [TauCeti.MulAction.apply_smul_out_of_smul_invariant hf]
   exact integral_smul_eq_self (fun q : orbitRel.Quotient H X ↦ f q.out)
 
 /-! ### Integrals along an orbit -/

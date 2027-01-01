@@ -65,7 +65,7 @@ order.
 ## References
 
 * M. Keel and T. Tao, *Endpoint Strichartz estimates*, Amer. J. Math. 120 (1998), 955–980,
-  Theorem 1.2 and Corollary 1.3.
+  Theorem 1.2 and Corollary 1.4.
 * T. Tao, *Nonlinear Dispersive Equations: Local and Global Analysis*, CBMS Regional Conference
   Series in Mathematics 106, AMS, 2006, Theorem 2.3.
 * M. Christ and A. Kiselev, *Maximal functions associated to filtrations*, J. Funct. Anal. 179
