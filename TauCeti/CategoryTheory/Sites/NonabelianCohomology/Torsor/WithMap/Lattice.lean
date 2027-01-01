@@ -11,18 +11,23 @@ public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.WithMap.B
 
 import Mathlib.CategoryTheory.Subfunctor.Image
 import Mathlib.Data.Set.Function
+import Mathlib.GroupTheory.GroupAction.SubMulAction
 import TauCeti.CategoryTheory.Sites.Limits
 import TauCeti.CategoryTheory.Sites.Over.Basic
 import TauCeti.CategoryTheory.Sites.Subsheaf
 
 /-!
-# Lattices from torsors with an equivariant map
+# Lattices and torsors with an equivariant map
 
 Let `i : K ⟶ G` be a morphism of sheaves of groups on a site. Let `G` act on a sheaf `X`.
 A torsor under `K` on the slice over `U`, with an equivariant map to `X` restricted along `i`
 that is monic on underlying presheaves, determines a lattice in `X` over `U`.
 The sections of the lattice are precisely the images of sections of the torsor, even when the
 torsor has no section over `U`.
+
+Conversely, if the restricted action of `K` on `X` is free on sections, the sections of a lattice
+form such a torsor. Hence lattices in `X` over `U` classify `K`-torsors over `U` with an
+equivariant map to `X`, without a choice of a section.
 
 ## Main declarations
 
@@ -39,6 +44,11 @@ torsor has no section over `U`.
   Under the hypotheses for lattice transport, with weak sheafification of sets and the
   locally bijective criterion, its automorphism bitorsor case gives the change of source
   for frames.
+* `Lattice.toTorsorWithMap` is the torsor of sections of a lattice with its inclusion, for a
+  restricted action free on sections. Under the same hypothesis,
+  `TorsorWithMap.imageLatticeEquivalence` is the equivalence with functor `imageLatticeFunctor`
+  and inverse `Lattice.toTorsorWithMap`, and `Lattice.toTorsorWithMapRestrictIso` gives
+  compatibility with restriction to a smaller slice.
 
 ## References
 
@@ -288,3 +298,145 @@ lemma mem_latticeSheafMap_twistMap_imageLattice_carrier_iff (B : Bitorsor G H) (
 end Frames
 
 end CategoryTheory.Sheaf.MulActionSheaf.TorsorWithMap
+
+namespace CategoryTheory.Sheaf.MulActionSheaf
+
+variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C} {U V : C}
+  {K G : Sheaf J GrpCat.{w}} {i : K ⟶ G} {X : MulActionSheaf G}
+
+namespace Lattice
+
+variable (L : Lattice i X U)
+
+/-- The sections of a lattice, as a subpresheaf of the restriction of `X` to the slice. -/
+private def carrierSubfunctor : Subfunctor (((compHomFunctor i).obj X).over U).sheaf.obj where
+  obj T := L.carrier T.unop.hom
+  map {T T'} a p hp := by
+    have h := L.map_mem T.unop.hom (W := T'.unop.left) a.unop.left hp
+    rw [Over.w a.unop] at h
+    exact h
+
+private lemma isSheaf_carrierSubfunctor :
+    Presieve.IsSheaf (J.over U) L.carrierSubfunctor.toFunctor :=
+  (L.carrierSubfunctor.isSheaf_iff ((isSheaf_iff_isSheaf_of_type _ _).1
+    (((compHomFunctor i).obj X).over U).sheaf.property)).2 fun T p h ↦
+      L.mem_of_locally T.unop.hom ((J.mem_over_iff _).1 h) fun _ f hf ↦
+        (Sieve.overEquiv_iff (L.carrierSubfunctor.sieveOfSection p) f).1 hf
+
+/-- The objects over which a lattice has a section cover each object of the slice. -/
+private lemma coversTop_carrierSubfunctor :
+    (J.over U).CoversTop fun T : {T : Over U //
+      Nonempty (L.carrierSubfunctor.toFunctor.obj (op T))} ↦ T.val := by
+  obtain ⟨S, hS, h⟩ := L.exists_mem_nonempty
+  intro T
+  refine (J.mem_over_iff _).2 (J.superset_covering ?_ (J.pullback_stable T.hom hS))
+  intro V f hf
+  obtain ⟨p, hp⟩ := h (f ≫ T.hom) hf
+  exact (Sieve.overEquiv_iff _ f).2 ⟨⟨Over.mk (f ≫ T.hom), ⟨⟨p, hp⟩⟩⟩, ⟨𝟙 _⟩⟩
+
+/-- The sections of a lattice over `T` are stable under the restricted action of `K`. -/
+private def carrierSubMulAction (T : (Over U)ᵒᵖ) :
+    SubMulAction ((K.over U).obj.obj T) ((((compHomFunctor i).obj X).over U).sheaf.obj.obj T) where
+  carrier := L.carrierSubfunctor.obj T
+  smul_mem' k p hp := by
+    rw [over_smul, compHomFunctor_obj_smul]
+    exact L.smul_mem T.unop.hom k hp
+
+variable [∀ T, IsCancelSMul (K.obj.obj T) (((compHomFunctor i).obj X).sheaf.obj.obj T)]
+
+/-- The sections of a lattice, as a torsor on the slice. -/
+private def carrierTorsor : Torsor (K.over U) where
+  sheaf := ⟨L.carrierSubfunctor.toFunctor,
+    (isSheaf_iff_isSheaf_of_type _ _).2 L.isSheaf_carrierSubfunctor⟩
+  mulAction T := inferInstanceAs (MulAction _ (L.carrierSubMulAction T))
+  map_smul _ _ a k p := Subtype.ext ((((compHomFunctor i).obj X).over U).map_smul a k p.val)
+  coversTop := L.coversTop_carrierSubfunctor
+  bijective T := by
+    constructor
+    · rintro ⟨k, p⟩ ⟨l, q⟩ e
+      obtain ⟨h, rfl⟩ := Prod.ext_iff.1 e
+      -- The action on a subtype projects to the restricted action on this section.
+      exact Prod.ext (IsCancelSMul.right_cancel (G := K.obj.obj (op T.unop.left))
+        (P := ((compHomFunctor i).obj X).sheaf.obj.obj (op T.unop.left)) k l p.val
+        (congrArg Subtype.val h)) rfl
+    · rintro ⟨q, p⟩
+      obtain ⟨k, hk⟩ := L.exists_smul_eq T.unop.hom p.property q.property
+      exact ⟨(k, p), Prod.ext (Subtype.ext hk) rfl⟩
+
+/-- For a restricted action free on sections, the sections of a lattice `L` over `U` form a
+`K`-torsor on the slice over `U`. Its map to `X` is the inclusion. -/
+def toTorsorWithMap : TorsorWithMap ((compHomFunctor i).obj X) U :=
+  CostructuredArrow.mk (Y := L.carrierTorsor)
+    { hom := ObjectProperty.homMk L.carrierSubfunctor.ι
+      map_smul _ _ _ := rfl }
+
+/-- For a restricted action free on sections, the lattice `L` is the image lattice of its
+torsor of sections. -/
+@[simp]
+lemma imageLattice_toTorsorWithMap : TorsorWithMap.imageLattice L.toTorsorWithMap = L := by
+  refine eq_of_forall_carrier_subset fun V f ↦ ?_
+  rw [TorsorWithMap.imageLattice_carrier]
+  -- By definition, the map of `L.toTorsorWithMap` to `X` is the inclusion of `L.carrierSubfunctor`,
+  -- whose sections over `f` are `L.carrier f`.
+  exact (congrArg (fun S ↦ Subfunctor.obj S (op (Over.mk f)))
+    (Subfunctor.range_ι L.carrierSubfunctor)).le
+
+end Lattice
+
+namespace TorsorWithMap
+
+variable [∀ T, IsCancelSMul (K.obj.obj T) (((compHomFunctor i).obj X).sheaf.obj.obj T)]
+
+/-- The map of a torsor to `X`, with values in the torsor of sections of its image lattice. -/
+private def toImage (A : TorsorWithMap ((compHomFunctor i).obj X) U) :
+    A ⟶ (imageLattice A).toTorsorWithMap :=
+  have h : Subfunctor.range A.hom.hom.hom ≤ (imageLattice A).carrierSubfunctor :=
+    -- Every object of the slice is the arrow to `U` given by its structure map.
+    fun T ↦ (imageLattice_carrier A T.unop.hom).symm.le
+  CostructuredArrow.homMk
+    ⟨ObjectProperty.homMk (Subfunctor.lift A.hom.hom.hom h),
+      fun T k p ↦ Subtype.ext (A.hom.map_smul T k p)⟩
+    (hom_ext (ObjectProperty.hom_ext _ (Subfunctor.lift_ι A.hom.hom.hom h)))
+
+variable (U i X) in
+/-- **Lattices classify torsors with an equivariant map.** For a restricted action of `K` on `X`
+free on sections, the image lattice gives an equivalence from the category of `K`-torsors over
+`U` with an equivariant map to `X` to the discrete category of `K`-lattices in `X` over `U`. The
+inverse sends a lattice to its torsor of sections. -/
+def imageLatticeEquivalence :
+    TorsorWithMap ((compHomFunctor i).obj X) U ≌ Discrete (Lattice i X U) where
+  functor := imageLatticeFunctor U i X
+  inverse := Discrete.functor fun L : Lattice i X U ↦ L.toTorsorWithMap
+  unitIso := NatIso.ofComponents
+    (fun A ↦ asIso (toImage A) ≪≫ eqToIso (by simp)) fun _ ↦ Subsingleton.elim _ _
+  counitIso := Discrete.natIso fun L ↦ eqToIso (by simp)
+  functor_unitIso_comp _ := Subsingleton.elim _ _
+
+/-- The functor of `imageLatticeEquivalence` is the image lattice functor. -/
+@[simp]
+lemma imageLatticeEquivalence_functor :
+    (imageLatticeEquivalence U i X).functor = imageLatticeFunctor U i X :=
+  (rfl)
+
+/-- The inverse of `imageLatticeEquivalence` sends a lattice to its torsor of sections. -/
+@[simp]
+lemma imageLatticeEquivalence_inverse_obj (L : Discrete (Lattice i X U)) :
+    (imageLatticeEquivalence U i X).inverse.obj L = L.as.toTorsorWithMap :=
+  (rfl)
+
+/-- The image lattice functor is an equivalence if the restricted action is free on sections. -/
+instance : (imageLatticeFunctor U i X).IsEquivalence :=
+  (imageLatticeEquivalence U i X).isEquivalence_functor
+
+end TorsorWithMap
+
+/-- For a restricted action free on sections, the pullback along `a : V ⟶ U` of the torsor of
+sections of `L` is the torsor of sections of the restriction of `L`. By freeness, this is the only
+isomorphism over `X`. -/
+def Lattice.toTorsorWithMapRestrictIso
+    [∀ T, IsCancelSMul (K.obj.obj T) (((compHomFunctor i).obj X).sheaf.obj.obj T)]
+    (L : Lattice i X U) (a : V ⟶ U) :
+    (TorsorWithMap.overMapPullback a).obj L.toTorsorWithMap ≅ (L.restrict a).toTorsorWithMap :=
+  (TorsorWithMap.imageLatticeFunctor V i X).preimageIso (eqToIso (by simp))
+
+end CategoryTheory.Sheaf.MulActionSheaf
