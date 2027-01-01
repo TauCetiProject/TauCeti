@@ -110,11 +110,10 @@ private theorem exists_sum_range_eq_add_and_norm_le (hψ : IsDyadicPartition ψ)
     refine IsVanishingOn.add ?_ (hh.mono (Set.compl_subset_compl.2
       (closedBall_subset_closedBall (le_max_right _ _))))
     rw [← hg₁]
-    refine isVanishingOn_fourier_sum_fourierMultiplierCLM (fun k hk ξ hξ ↦ ?_) _
-    refine Complex.ofReal_eq_zero.2 ?_
-    by_contra h0
+    refine isVanishingOn_fourier_sum_fourierMultiplierCLM_of_support_subset
+      (fun k hk ξ h0 ↦ ?_) _
     rw [Finset.mem_range] at hk
-    refine hξ (mem_closedBall_zero_iff.2 (le_max_of_le_left ?_))
+    refine mem_closedBall_zero_iff.2 (le_max_of_le_left ?_)
     calc ‖ξ‖ ≤ 2 ^ k * max b 0 := (hab k ξ h0).1.trans (by gcongr; exact le_max_left _ _)
       _ ≤ 2 ^ k * (2 ^ L * (a / 8)) := by
           gcongr
@@ -177,8 +176,8 @@ private theorem exists_norm_apply_le_and_isVanishingOn (hψ : IsDyadicPartition 
     exact (hB.norm_le _ _).trans (mul_le_mul_of_nonneg_right hSn (norm_nonneg g))
   have hSv : IsVanishingOn (𝓕 (S : 𝓢'(E, G)) : 𝓢'(E, G)) (closedBall 0 (2 ^ j * b))ᶜ := by
     rw [hS]
-    exact isVanishingOn_fourier_sum_fourierMultiplierCLM_of_tsupport_subset
-      (fun i hi ↦ hts i j (by rw [Finset.mem_range] at hi; omega)) _
+    exact isVanishingOn_fourier_sum_fourierMultiplierCLM_of_support_subset
+      (fun i hi ↦ (subset_tsupport _).trans (hts i j (by rw [Finset.mem_range] at hi; omega))) _
   refine (hB.isVanishingOn _ _ _ _ (isCompact_closedBall _ _) (hψ.hasCompactSupport j) hSv
     hg).mono (Set.compl_subset_compl.2 ?_)
   refine (Set.add_subset_add subset_rfl (hts j j le_rfl)).trans ?_

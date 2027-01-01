@@ -14,7 +14,9 @@ import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Annulus
 import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Analysis.Normed.Lp.Reindex
+import TauCeti.Analysis.Normed.Lp.Shift
 import TauCeti.Analysis.Normed.Operator.OfTendsto
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Topology.Algebra.Monoid.WindowSum
 
 /-!
@@ -490,32 +492,22 @@ private theorem exists_lp_two_rpow_mul_norm_dyadicBlock_le (hψ : IsDyadicFamily
   let g : lp (fun _ : ℕ ↦ ℝ) q' := ⟨fun i ↦ ρ ^ m * (K * ‖u‖) * ρ ^ i,
     Memℓp.of_norm_le_geometric hρ1 (fun _ ↦ (Real.norm_of_nonneg (by positivity)).le)
       (zero_lt_one.trans_le Fact.out).ne'⟩
-  have hinj : {j : ℕ | m ≤ j}.InjOn fun j ↦ j - m := fun a ha b hb h ↦ by
-    simp only [Set.mem_ofPred_eq] at ha hb h
-    omega
-  let c : lp (fun _ : ℕ ↦ ℝ) q' :=
-    ⟨{j | m ≤ j}.indicator (g ∘ fun j ↦ j - m), (lp.memℓp g).indicator_comp hinj⟩
-  -- The entries of `g` and `c`, sequences built with the anonymous constructor of `lp`.
   have hg_apply (i : ℕ) : g i = ρ ^ m * (K * ‖u‖) * ρ ^ i := rfl
-  have hc_apply (j : ℕ) : c j = {j | m ≤ j}.indicator (g ∘ fun j ↦ j - m) j := rfl
-  refine ⟨c, fun j ↦ ?_, ?_⟩
-  · rw [hc_apply]
-    split_ifs with hj
-    · rw [norm_zero, mul_zero, Set.indicator_of_notMem (by simpa using hj)]
-    have h1 : 2 ^ (s * j) * ‖dyadicBlock hψ j u‖ ≤ K * ‖u‖ := by
+  refine ⟨(lp.rightShift ℝ ℝ q' ^ m) g, fun j ↦ ?_, ?_⟩
+  · split_ifs with hj
+    · rw [norm_zero, mul_zero, lp.rightShift_pow_apply_of_lt ℝ ℝ q' hj]
+    obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le' (not_lt.1 hj)
+    have h1 : 2 ^ (s * (i + m : ℕ)) * ‖dyadicBlock hψ (i + m) u‖ ≤ K * ‖u‖ := by
       rw [← norm_weightedDyadicBlocks_apply]
-      exact (lp.norm_apply_le_norm (zero_lt_one.trans_le Fact.out).ne' _ j).trans (hKu u)
-    rw [Set.indicator_of_mem (show j ∈ {j | m ≤ j} from not_lt.1 hj), Function.comp_apply,
-      hg_apply]
-    calc 2 ^ (s' * j) * ‖dyadicBlock hψ j u‖ = ρ ^ j * (2 ^ (s * j) * ‖dyadicBlock hψ j u‖) := by
-          rw [← mul_assoc, ← Real.rpow_natCast ρ, ← Real.rpow_mul zero_le_two,
-            ← Real.rpow_add two_pos]
-          ring_nf
-      _ ≤ ρ ^ j * (K * ‖u‖) := by gcongr
-      _ = ρ ^ m * (K * ‖u‖) * ρ ^ (j - m) := by
-          rw [mul_right_comm, ← pow_add, Nat.add_sub_cancel' (not_lt.1 hj)]
-  · refine (lp.norm_le_of_forall_eq_indicator_comp hinj hc_apply).trans <|
-      (lp.norm_le_of_norm_le_geometric hρ1 fun i ↦ by
+      exact (lp.norm_apply_le_norm (zero_lt_one.trans_le Fact.out).ne' _ _).trans (hKu u)
+    rw [lp.rightShift_pow_apply_add, hg_apply]
+    calc 2 ^ (s' * (i + m : ℕ)) * ‖dyadicBlock hψ (i + m) u‖
+        = ρ ^ (i + m) * (2 ^ (s * (i + m : ℕ)) * ‖dyadicBlock hψ (i + m) u‖) := by
+          rw [← Real.rpow_sub_pow_mul_rpow_mul_natCast two_pos s' s (i + m), mul_assoc]
+      _ ≤ ρ ^ (i + m) * (K * ‖u‖) := by gcongr
+      _ = ρ ^ m * (K * ‖u‖) * ρ ^ i := by ring
+  · rw [lp.norm_rightShift_pow_apply]
+    exact (lp.norm_le_of_norm_le_geometric hρ1 fun i ↦ by
         rw [hg_apply]
         exact (Real.norm_of_nonneg (by positivity)).le).trans_eq (by ring)
 

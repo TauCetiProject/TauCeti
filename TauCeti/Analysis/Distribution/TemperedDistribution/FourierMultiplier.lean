@@ -70,8 +70,8 @@ over `ℂ`.
   multiplier vanishes wherever its symbol does, and so does that of a finite sum of multipliers
   wherever all of their symbols do
   (`TemperedDistribution.isVanishingOn_fourier_sum_fourierMultiplierCLM`), in particular outside
-  a set containing the closed supports of real symbols
-  (`TemperedDistribution.isVanishingOn_fourier_sum_fourierMultiplierCLM_of_tsupport_subset`).
+  a set containing the supports of real symbols
+  (`TemperedDistribution.isVanishingOn_fourier_sum_fourierMultiplierCLM_of_support_subset`).
 * `TemperedDistribution.isVanishingOn_fourier_lineDerivOp`,
   `TemperedDistribution.isVanishingOn_fourier_iteratedLineDerivOp`,
   `TemperedDistribution.isVanishingOn_fourier_laplacian`: derivatives and the Laplacian preserve
@@ -288,15 +288,15 @@ theorem isVanishingOn_fourier_sum_fourierMultiplierCLM {ι : Type*} {g : ι → 
   rw [FourierTransform.fourier_sum, _root_.sum_apply]
   exact Finset.sum_eq_zero fun i hi ↦ isVanishingOn_fourier_fourierMultiplierCLM (h i hi) u f hf
 
-/-- **The spectrum of a finite sum of Fourier multipliers with real symbols.** If the closed
-supports of the symbols `ψᵢ`, `i ∈ t`, lie in `K`, then the Fourier transform of
-`∑_{i ∈ t} ψᵢ(D) u` vanishes outside `K`. -/
-theorem isVanishingOn_fourier_sum_fourierMultiplierCLM_of_tsupport_subset {ι : Type*}
-    {ψ : ι → E → ℝ} {t : Finset ι} {K : Set E} (h : ∀ i ∈ t, tsupport (ψ i) ⊆ K)
+/-- **The spectrum of a finite sum of Fourier multipliers with real symbols.** If the supports of
+the symbols `ψᵢ`, `i ∈ t`, lie in `K`, then the Fourier transform of `∑_{i ∈ t} ψᵢ(D) u` vanishes
+outside `K`. -/
+theorem isVanishingOn_fourier_sum_fourierMultiplierCLM_of_support_subset {ι : Type*}
+    {ψ : ι → E → ℝ} {t : Finset ι} {K : Set E} (h : ∀ i ∈ t, Function.support (ψ i) ⊆ K)
     (u : 𝓢'(E, F)) :
     IsVanishingOn (𝓕 (∑ i ∈ t, fourierMultiplierCLM F (fun ξ ↦ (ψ i ξ : ℂ)) u) : 𝓢'(E, F)) Kᶜ :=
   isVanishingOn_fourier_sum_fourierMultiplierCLM (fun i hi ξ (hξ : ξ ∉ K) ↦
-    Complex.ofReal_eq_zero.2 (image_eq_zero_of_notMem_tsupport fun h' ↦ hξ (h i hi h'))) u
+    Complex.ofReal_eq_zero.2 (Function.notMem_support.1 fun h' ↦ hξ (h i hi h'))) u
 
 /-- **A multiplier equal to one near the spectrum is the identity.** If the Fourier transform of a
 tempered distribution `u` vanishes on `s`, and the symbol `g` of temperate growth equals one

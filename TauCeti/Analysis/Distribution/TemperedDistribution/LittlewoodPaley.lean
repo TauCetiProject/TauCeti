@@ -368,8 +368,8 @@ theorem isVanishingOn_fourier_sum_littlewoodPaleyBlock {s : Finset ℕ} {n : ℕ
     IsVanishingOn (𝓕 (∑ k ∈ s, littlewoodPaleyBlock F φ k u) : 𝓢'(E, F))
       (Metric.closedBall 0 (2 ^ n * φ.rOut))ᶜ := by
   simp only [littlewoodPaleyBlock_apply]
-  refine isVanishingOn_fourier_sum_fourierMultiplierCLM_of_tsupport_subset (fun k hk ↦
-    (φ.tsupport_inhomogeneousLittlewoodPaley_subset_closedBall k).trans
+  refine isVanishingOn_fourier_sum_fourierMultiplierCLM_of_support_subset (fun k hk ↦
+    (subset_tsupport _).trans <| (φ.tsupport_inhomogeneousLittlewoodPaley_subset_closedBall k).trans
       (Metric.closedBall_subset_closedBall ?_)) u
   exact mul_le_mul_of_nonneg_right (pow_le_pow_right₀ one_le_two (hs k hk)) φ.rOut_pos.le
 

@@ -212,8 +212,8 @@ private theorem exists_isVanishingOn_fourier_dyadicBlock_smul_sum (hψ : IsDyadi
   have hv : IsVanishingOn (𝓕 ((∑ k ∈ Finset.Icc (j - N) (j + N), dyadicBlock hψ k v :
       Lp F p₂ (volume : Measure E)) : 𝓢'(E, F)) : 𝓢'(E, F)) (closedBall 0 (2 ^ (j + N) * b'))ᶜ := by
     simp only [Lp.toTemperedDistribution_sum, coe_dyadicBlock]
-    exact isVanishingOn_fourier_sum_fourierMultiplierCLM_of_tsupport_subset
-      (fun k hk ↦ hts k _ (Finset.mem_Icc.1 hk).2) _
+    exact isVanishingOn_fourier_sum_fourierMultiplierCLM_of_support_subset
+      (fun k hk ↦ (subset_tsupport _).trans (hts k _ (Finset.mem_Icc.1 hk).2)) _
   have h := Lp.isVanishingOn_fourier_smul_closedBall (r := r) (by positivity) (by positivity) hu hv
   rwa [zero_add, pow_add, show (2 : ℝ) ^ j * b' + 2 ^ j * 2 ^ N * b' =
     2 ^ j * ((1 + 2 ^ N) * b') by ring] at h
