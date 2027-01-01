@@ -27,9 +27,9 @@ of the simple random walk on the plane `ℤ²`. For fixed `k`, the binomial coef
 (`TauCeti.tendsto_choose_div_centralBinom`).
 
 The normalized central binomial coefficients satisfy the ratio recurrence
-`TauCeti.two_mul_succ_mul_centralBinom_succ_div_four_pow_succ`, are antitone
+`Nat.two_mul_succ_mul_centralBinom_succ_div_four_pow_succ`, are antitone
 (`TauCeti.antitone_centralBinom_div_four_pow`) and convolve to `1`
-(`TauCeti.sum_range_centralBinom_div_four_pow_mul_centralBinom_div_four_pow`).
+(`Nat.sum_range_centralBinom_div_four_pow_mul_centralBinom_div_four_pow`).
 
 For real `q`, the series with terms `Nat.centralBinom n * q ^ n` is summable
 exactly when `|q| < 1 / 4`. At the boundary, the elementary lower bound on central
@@ -62,18 +62,19 @@ namespace TauCeti
 
 /-- The ratio recurrence of the normalized central binomial coefficients:
 `2 (n + 1) · C(2n + 2, n + 1) / 4 ^ (n + 1) = (2n + 1) · C(2n, n) / 4 ^ n`. -/
-theorem two_mul_succ_mul_centralBinom_succ_div_four_pow_succ (n : ℕ) :
-    2 * ((n : ℝ) + 1) * ((n + 1).centralBinom / 4 ^ (n + 1)) =
+theorem _root_.Nat.two_mul_succ_mul_centralBinom_succ_div_four_pow_succ
+    {K : Type*} [Field K] [CharZero K] (n : ℕ) :
+    2 * ((n : K) + 1) * ((n + 1).centralBinom / 4 ^ (n + 1)) =
       (2 * n + 1) * (n.centralBinom / 4 ^ n) := by
-  have h : ((n : ℝ) + 1) * ((n + 1).centralBinom : ℝ) =
-      2 * (2 * n + 1) * (n.centralBinom : ℝ) := by
+  have h : ((n : K) + 1) * ((n + 1).centralBinom : K) =
+      2 * (2 * n + 1) * (n.centralBinom : K) := by
     exact_mod_cast Nat.succ_mul_centralBinom_succ n
   rw [pow_succ]
   field_simp
   linear_combination 2 * h
 
 /-- An elementary squared upper bound for the normalized central binomial coefficient. -/
-theorem centralBinom_div_four_pow_sq_le (n : ℕ) :
+theorem _root_.Nat.centralBinom_div_four_pow_sq_le (n : ℕ) :
     ((n.centralBinom : ℝ) / 4 ^ n) ^ 2 ≤ 1 / (n + 1) := by
   have hb : ∀ n : ℕ, (n + 1 : ℝ) * ((n.centralBinom : ℝ) / 4 ^ n) ^ 2 ≤ 1 := by
     intro n
@@ -83,7 +84,7 @@ theorem centralBinom_div_four_pow_sq_le (n : ℕ) :
       have hr : ((n + 1).centralBinom : ℝ) / 4 ^ (n + 1) =
           (2 * n + 1) / (2 * (n + 1)) * ((n.centralBinom : ℝ) / 4 ^ n) := by
         rw [div_mul_eq_mul_div, eq_div_iff (by positivity), mul_comm]
-        exact two_mul_succ_mul_centralBinom_succ_div_four_pow_succ n
+        exact Nat.two_mul_succ_mul_centralBinom_succ_div_four_pow_succ (K := ℝ) n
       rw [hr]
       push_cast
       have hn : (0 : ℝ) < n + 1 := by positivity
@@ -103,7 +104,7 @@ theorem tendsto_centralBinom_div_four_pow :
       Filter.atTop (nhds 0) := by
   have hsq : Filter.Tendsto (fun n : ℕ => ((n.centralBinom : ℝ) / 4 ^ n) ^ 2)
       Filter.atTop (nhds 0) :=
-    squeeze_zero (fun _ => sq_nonneg _) centralBinom_div_four_pow_sq_le
+    squeeze_zero (fun _ => sq_nonneg _) Nat.centralBinom_div_four_pow_sq_le
       (by simpa using tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))
   simpa only [Real.sqrt_sq_eq_abs, abs_div, Nat.abs_cast, abs_pow, show |(4 : ℝ)| = 4 by norm_num,
     Real.sqrt_zero] using hsq.sqrt
@@ -112,19 +113,20 @@ theorem tendsto_centralBinom_div_four_pow :
 theorem antitone_centralBinom_div_four_pow :
     Antitone fun n : ℕ => (n.centralBinom : ℝ) / 4 ^ n := by
   refine antitone_nat_of_succ_le fun n => ?_
-  have h := two_mul_succ_mul_centralBinom_succ_div_four_pow_succ n
+  have h := Nat.two_mul_succ_mul_centralBinom_succ_div_four_pow_succ (K := ℝ) n
   have hb : (0 : ℝ) ≤ n.centralBinom / 4 ^ n := by positivity
   refine le_of_mul_le_mul_left ?_ (show (0 : ℝ) < 2 * ((n : ℝ) + 1) by positivity)
   rw [h]
   exact mul_le_mul_of_nonneg_right (by linarith) hb
 
 /-- The normalized central binomial coefficients `C(2n, n) / 4 ^ n` convolve to `1`. -/
-theorem sum_range_centralBinom_div_four_pow_mul_centralBinom_div_four_pow (n : ℕ) :
+theorem _root_.Nat.sum_range_centralBinom_div_four_pow_mul_centralBinom_div_four_pow
+    {K : Type*} [Field K] [CharZero K] (n : ℕ) :
     ∑ i ∈ Finset.range (n + 1),
-      (i.centralBinom : ℝ) / 4 ^ i * ((n - i).centralBinom / 4 ^ (n - i)) = 1 := by
-  have h := TauCeti.Ring.add_multichoose_eq (r := (2⁻¹ : ℝ)) (s := 2⁻¹) n
+      (i.centralBinom : K) / 4 ^ i * ((n - i).centralBinom / 4 ^ (n - i)) = 1 := by
+  have h := TauCeti.Ring.add_multichoose_eq (r := (2⁻¹ : K)) (s := 2⁻¹) n
     (Commute.all _ _)
-  rw [show (2⁻¹ : ℝ) + 2⁻¹ = 1 by norm_num, _root_.Ring.multichoose_one,
+  rw [show (2⁻¹ : K) + 2⁻¹ = 1 by norm_num, _root_.Ring.multichoose_one,
     Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at h
   simpa only [TauCeti.Ring.multichoose_inv_two] using h.symm
 

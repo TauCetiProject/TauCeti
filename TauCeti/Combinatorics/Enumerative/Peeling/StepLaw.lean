@@ -239,7 +239,8 @@ private lemma T_succ_sub (p : ℕ) :
   ring
 
 private lemma sum_range_b_mul_b (n : ℕ) : ∑ j ∈ range (n + 1), b j * b (n - j) = 1 := by
-  simpa only [b] using sum_range_centralBinom_div_four_pow_mul_centralBinom_div_four_pow n
+  simpa only [b] using
+    Nat.sum_range_centralBinom_div_four_pow_mul_centralBinom_div_four_pow (K := ℝ) n
 
 private lemma sum_second_difference_mul_b (m : ℕ) :
     ∑ j ∈ range (m + 1), (b j - 2 * b (j + 1) + b (j + 2)) * b (m - j) =
