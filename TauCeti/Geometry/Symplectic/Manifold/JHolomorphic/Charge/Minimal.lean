@@ -64,9 +64,8 @@ variable {E H Y : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 private def scaledDisc (f : ℂ → Y) {R : ℝ} (hR : 0 < R) (hf : ContinuousOn f (closedBall 0 R)) :
     C(𝔻, Y) where
   toFun z := f (R * z)
-  continuous_toFun := hf.comp_continuous (by fun_prop) fun z ↦ by
-    rw [mem_closedBall_zero_iff, norm_mul, Complex.norm_of_nonneg hR.le]
-    exact mul_le_of_le_one_right hR.le z.norm_lt_one.le
+  continuous_toFun := hf.comp_continuous (by fun_prop)
+    (mul_coe_mem_closedBall (Complex.norm_of_nonneg hR.le).le)
 
 omit [ChartedSpace H Y] in
 private theorem scaledDisc_apply (f : ℂ → Y) {R : ℝ} (hR : 0 < R)
@@ -74,11 +73,6 @@ private theorem scaledDisc_apply (f : ℂ → Y) {R : ℝ} (hR : 0 < R)
 
 private theorem norm_mul_coe {R : ℝ} (hR : 0 < R) (z : ℂ) : ‖(R : ℂ) * z‖ = R * ‖z‖ := by
   rw [norm_mul, Complex.norm_of_nonneg hR.le]
-
-private theorem mul_coe_mem_closedBall {R : ℝ} (hR : 0 < R) (z : 𝔻) :
-    (R : ℂ) * z ∈ closedBall (0 : ℂ) R := by
-  rw [mem_closedBall_zero_iff, norm_mul_coe hR]
-  exact mul_le_of_le_one_right hR.le z.norm_lt_one.le
 
 omit [ChartedSpace H Y] in
 private theorem isCompact_preimage_scaledDisc (hZ : IsClosed Z) {f : ℂ → Y} {R ρ : ℝ} (hR : 0 < R)
@@ -89,7 +83,7 @@ private theorem isCompact_preimage_scaledDisc (hZ : IsClosed Z) {f : ℂ → Y} 
     (hZ.preimage (scaledDisc f hR hf).continuous) fun z hz ↦ ?_
   rw [mem_preimage, scaledDisc_apply] at hz
   rw [mem_ofPred_eq, le_div_iff₀' hR, ← norm_mul_coe hR]
-  exact (h _ (mul_coe_mem_closedBall hR z) hz).le
+  exact (h _ (mul_coe_mem_closedBall (Complex.norm_of_nonneg hR.le).le z) hz).le
 
 /-- The disc `z ↦ f (R z)` has charge `k`. -/
 private def HasCharge (f : ℂ → Y) (R : ℝ) (k : ℤ) : Prop :=
@@ -118,8 +112,8 @@ private def discFamily (hD : ContinuousOn (uncurry D) (O ×ˢ ball 0 ε)) {R : �
     (hRε : R < ε) : C(O × 𝔻, Y) where
   toFun p := D p.1 (R * p.2)
   continuous_toFun := hD.comp_continuous (f := fun p : O × 𝔻 ↦ ((p.1 : P), (R : ℂ) * p.2))
-    (by fun_prop) fun p ↦
-      ⟨p.1.property, closedBall_subset_ball hRε (mul_coe_mem_closedBall hR p.2)⟩
+    (by fun_prop) fun p ↦ ⟨p.1.property, closedBall_subset_ball hRε
+      (mul_coe_mem_closedBall (Complex.norm_of_nonneg hR.le).le p.2)⟩
 
 omit [ChartedSpace H Y] in
 private theorem discFamily_apply (hD : ContinuousOn (uncurry D) (O ×ˢ ball 0 ε)) {R : ℝ}
@@ -137,7 +131,7 @@ private theorem eventually_discFamily_mem (hZ : IsClosed Z) (hO : IsOpen O)
     (eventually_forall_norm_lt hZ hO hD hq₁ hRε h)] with q hq z hz
   rw [discFamily_apply] at hz
   rw [le_div_iff₀' hR, ← norm_mul_coe hR]
-  exact (hq _ (mul_coe_mem_closedBall hR z) hz).le
+  exact (hq _ (mul_coe_mem_closedBall (Complex.norm_of_nonneg hR.le).le z) hz).le
 
 /-- **The charge is locally constant along a family of discs**, as long as the discs miss `Z` near
 the boundary. -/
