@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Basic.Real.Basic
-public import TauCeti.Combinatorics.Graph.Delete
+public import TauCeti.Combinatorics.Graph.Connectivity.Component
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.Flap
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Combinatorics.SimpleGraph.BalancedSeparator.Separation
@@ -30,6 +30,8 @@ underlying `G`.
 
 * `Graph.flapsWeighAtMost_iff`: the components of `G - X` have weight at most `a` if and only if the
   flaps of `X` in the simple graph underlying `G` do.
+* `Graph.flapsWeighAtMost_iff_forall_connected`: for nonnegative weights on a finite vertex set, the
+  components of `G - X` have weight at most `a` if and only if all connected sets avoiding `X` do.
 * `Graph.FlapsWeighAtMost.superset`: for nonnegative weights on a finite vertex set, the condition
   persists when the deleted set grows.
 * `Graph.flapsWeighAtMost_iff_exists_separation`: for nonnegative weights with total `W` and a set
@@ -62,6 +64,13 @@ theorem totalWeight_def (G : Graph V E) (w : V → ℝ) : G.totalWeight w = ∑�
 theorem totalWeight_eq_finsum_coe (G : Graph V E) (w : V → ℝ) :
     G.totalWeight w = ∑ᶠ v : V(G), w v :=
   (finsum_set_coe_eq_finsum_mem _).symm
+
+/-- The total weight for a constant weight. In particular, for the weight `1` it is the number of
+vertices. -/
+@[simp]
+theorem totalWeight_const (G : Graph V E) (c : ℝ) :
+    G.totalWeight (fun _ ↦ c) = V(G).ncard * c := by
+  simp [totalWeight_def]
 
 /-- The total weight is nonnegative when the weight of every vertex of `G` is. -/
 theorem totalWeight_nonneg (hw : ∀ v ∈ V(G), 0 ≤ w v) : 0 ≤ G.totalWeight w :=
@@ -106,6 +115,32 @@ theorem FlapsWeighAtMost.superset [Finite V(G)] (h : G.FlapsWeighAtMost w X a)
   obtain ⟨D, hD, hCD⟩ := hC.exists_superset (preimage_mono hXY)
   exact (TauCeti.finsum_mem_le_finsum_mem_of_subset hCD (toFinite _)
     fun v _ ↦ hw v v.property).trans (h D hD)
+
+/-- For nonnegative weights on a finite vertex set, the components of `G - X` have weight at most
+`a` if and only if all connected sets of vertices of `G` avoiding `X` do. -/
+theorem flapsWeighAtMost_iff_forall_connected [Finite V(G)] (hw : ∀ v ∈ V(G), 0 ≤ w v) :
+    G.FlapsWeighAtMost w X a ↔
+      ∀ C ⊆ V(G), Disjoint X C → (G.induce C).Connected → ∑ᶠ v ∈ C, w v ≤ a := by
+  have hinj : Function.Injective (Subtype.val : V(G) → V) := Subtype.val_injective
+  have hiff {C : Set V} (hC : C ⊆ V(G)) : (G.induce C).Connected ↔
+      (G.toSimpleGraph.induce (Subtype.val ⁻¹' C)).Connected :=
+    connected_iff_toSimpleGraph_connected.trans (G.toSimpleGraphInduceIso C hC).connected_iff
+  rw [flapsWeighAtMost_iff]
+  constructor
+  · intro h C hC hXC hconn
+    obtain ⟨D, hD, hCD⟩ := SimpleGraph.exists_isFlap_superset
+      ((hiff hC).mp hconn) (hXC.preimage Subtype.val)
+    refine le_trans ?_ (h D hD)
+    rw [← inter_eq_right.mpr hC, ← Subtype.image_preimage_coe, finsum_mem_image hinj.injOn]
+    exact TauCeti.finsum_mem_le_finsum_mem_of_subset hCD (toFinite _) fun v _ ↦ hw v v.property
+  · intro h C hC
+    have hCV : Subtype.val '' C ⊆ V(G) := Subtype.coe_image_subset _ _
+    rw [← finsum_mem_image (f := w) hinj.injOn]
+    refine h _ hCV ?_ ((hiff hCV).mpr ?_)
+    · rw [disjoint_right, forall_mem_image]
+      exact fun v hv hvX ↦ disjoint_left.mp hC.disjoint hvX hv
+    · rw [preimage_image_eq _ hinj]
+      exact hC.connected
 
 /-- Deleting all vertices leaves no component. -/
 @[simp]
