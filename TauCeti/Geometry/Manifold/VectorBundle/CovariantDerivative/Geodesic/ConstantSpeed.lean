@@ -16,8 +16,13 @@ squared speed `g(γ', γ')` of a geodesic `γ` of `∇` is constant
 (`CovariantDerivative.IsGeodesicOn.apply_curveVelocityWithin_self_eq`), so along the maximal
 geodesic `γ_v` with initial velocity `v ∈ T_p M` it is `g_p(v, v)`.
 
+For an indefinite metric this does not decide whether the velocity vanishes. That holds for any `C¹`
+connection by uniqueness of geodesics: a geodesic with velocity zero at one parameter is constant.
+
 ## Main results
 
+* `CovariantDerivative.IsGeodesicOn.curveVelocityWithin_ne_zero`: a geodesic whose velocity is
+  nonzero at one parameter has nonzero velocity throughout.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsMetricCompatible.apply_curveVelocity_maximalGeodesic_self`:
   `g(γ_v', γ_v') = g_p(v, v)`.
 
@@ -31,6 +36,29 @@ public section
 
 open CovariantDerivative
 open scoped ContDiff Manifold
+
+/-- **The velocity of a geodesic vanishes nowhere or everywhere.** A geodesic of a `C¹` connection
+on a preconnected parameter set whose velocity is nonzero at one parameter has nonzero velocity at
+every parameter. -/
+theorem CovariantDerivative.IsGeodesicOn.curveVelocityWithin_ne_zero
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+    {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
+    [BoundarylessManifold I.tangent (TangentBundle I M)]
+    {cov : CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
+    [ContMDiffCovariantDerivative cov 1] {γ : ℝ → M} {s : Set ℝ} (hγ : cov.IsGeodesicOn γ s)
+    (hs : IsPreconnected s) {t₀ t : ℝ} (ht₀ : t₀ ∈ s) (ht : t ∈ s)
+    (h : TauCeti.Manifold.curveVelocityWithin I γ s t₀ ≠ 0) :
+    TauCeti.Manifold.curveVelocityWithin I γ s t ≠ 0 := by
+  intro h0
+  -- Otherwise `γ` has the velocity lift of the constant geodesic at `γ t`.
+  have hlift := hγ.eqOn_curveVelocityLiftWithin
+    (cov.isGeodesicOn_const hγ.uniqueDiffOn (γ t)) hs ht
+    (by rw [TauCeti.Manifold.curveVelocityLiftWithin_const,
+      TauCeti.Manifold.curveVelocityLiftWithin_apply, h0]) ht₀
+  rw [TauCeti.Manifold.curveVelocityLiftWithin_const,
+    TauCeti.Manifold.curveVelocityLiftWithin_apply] at hlift
+  exact h (congrArg (fun z : TangentBundle I M ↦ (z.snd : E)) hlift)
 
 namespace TauCeti.Manifold.ContMDiffNondegenerateMetric
 

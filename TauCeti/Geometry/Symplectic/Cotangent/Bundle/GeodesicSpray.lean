@@ -342,9 +342,217 @@ theorem hamiltonianVectorField_lagrangianEnergy_mechanicalLagrangian_zero [I.Bou
     (by simp) (mem_extChartAt_source z.proj) (by simp [I.range_eq_univ]) z.snd z.snd
   exact congrArg (fun w : E ↦ ((z.snd, -w) : TangentSpace I.tangent z)) h
 
+/-! ### The geodesic spray and the kinetic Hamiltonian -/
+
+section Spray
+
+variable [BoundarylessManifold I.tangent (TangentBundle I M)]
+
+/-- **The geodesic spray is the Lagrangian vector field of the kinetic energy**, for a nondegenerate
+metric of any signature: for the Lagrangian `½ g(v, v)`, the Hamiltonian vector field of the energy
+for the Cartan two-form is the geodesic spray of a Levi-Civita connection of `g`. -/
+theorem IsLeviCivitaConnection.hamiltonianVectorField_lagrangianEnergy_eq_geodesicSpray
+    (hcov : g.IsLeviCivitaConnection cov) :
+    (cartanTwoForm (mechanicalLagrangian g 0)
+      g.contMDiff_mechanicalLagrangian_zero).hamiltonianVectorField
+        (lagrangianEnergy (mechanicalLagrangian g 0)) = cov.geodesicSpray := by
+  funext z
+  rw [hcov.hamiltonianVectorField_lagrangianEnergy_mechanicalLagrangian_zero
+      (Module.finBasis ℝ E) z, CovariantDerivative.geodesicSpray_apply]
+  -- The two sides differ only in the smoothness instances through which the Christoffel map is
+  -- elaborated.
+  rfl
+
+/-- **The Legendre map carries the geodesic spray to the kinetic Hamiltonian vector field**, for a
+nondegenerate metric of any signature. -/
+theorem IsLeviCivitaConnection.mfderiv_legendreMap_geodesicSpray
+    (hcov : g.IsLeviCivitaConnection cov) (z : TangentBundle I M) :
+    mfderiv I.tangent (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (legendreMap (mechanicalLagrangian g 0)) z
+        (cov.geodesicSpray z) =
+      (CotangentBundle.symplecticForm I M).hamiltonianVectorField g.kineticHamiltonian
+        (legendreMap (mechanicalLagrangian g 0) z) := by
+  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
+  have h := g.isHyperregularLagrangian_mechanicalLagrangian 0
+  rw [← h.hamiltonian_eq_kineticHamiltonian g,
+    ← hcov.hamiltonianVectorField_lagrangianEnergy_eq_geodesicSpray]
+  exact h.mfderiv_legendreMap_hamiltonianVectorField g.contMDiff_mechanicalLagrangian_zero z
+
+/-- On any parameter set, the Legendre map identifies integral curves of the geodesic spray with
+integral curves of the kinetic Hamiltonian vector field. -/
+theorem IsLeviCivitaConnection.isMIntegralCurveOn_legendreMap_comp_iff_geodesicSpray
+    (hcov : g.IsLeviCivitaConnection cov) {γ : ℝ → TangentBundle I M} {s : Set ℝ} :
+    IsMIntegralCurveOn (legendreMap (mechanicalLagrangian g 0) ∘ γ)
+        ((CotangentBundle.symplecticForm I M).hamiltonianVectorField g.kineticHamiltonian) s ↔
+      IsMIntegralCurveOn γ cov.geodesicSpray s := by
+  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
+  have h := g.isHyperregularLagrangian_mechanicalLagrangian 0
+  rw [← h.hamiltonian_eq_kineticHamiltonian g,
+    ← hcov.hamiltonianVectorField_lagrangianEnergy_eq_geodesicSpray]
+  exact h.isMIntegralCurveOn_legendreMap_comp_iff g.contMDiff_mechanicalLagrangian_zero
+
+/-- A `C²` curve `γ` is a geodesic of a Levi-Civita connection of `g` on a parameter set with unique
+derivatives exactly when `t ↦ g(γ'(t), ·)` is an integral curve of the kinetic Hamiltonian vector
+field there. -/
+theorem IsLeviCivitaConnection.isMIntegralCurveOn_legendreMap_comp_curveVelocityLiftWithin_iff
+    (hcov : g.IsLeviCivitaConnection cov) {γ : ℝ → M} {s : Set ℝ} (hs : UniqueDiffOn ℝ s)
+    (hγ : ContMDiffOn 𝓘(ℝ) I 2 γ s) :
+    IsMIntegralCurveOn (legendreMap (mechanicalLagrangian g 0) ∘ curveVelocityLiftWithin I γ s)
+        ((CotangentBundle.symplecticForm I M).hamiltonianVectorField g.kineticHamiltonian) s ↔
+      cov.IsGeodesicOn γ s := by
+  rw [hcov.isMIntegralCurveOn_legendreMap_comp_iff_geodesicSpray]
+  exact cov.isMIntegralCurveOn_curveVelocityLiftWithin_iff hs hγ
+
+/-- An integral curve of the kinetic Hamiltonian vector field is the Legendre transform of the
+velocity lift of its projection, at every parameter at which the parameter set has unique
+derivatives. -/
+theorem eq_legendreMap_curveVelocityLiftWithin_of_isMIntegralCurveOn
+    {δ : ℝ → CotangentBundle I M} {s : Set ℝ} {t : ℝ} (hs : UniqueDiffWithinAt ℝ s t)
+    (hδ : IsMIntegralCurveOn δ
+      ((CotangentBundle.symplecticForm I M).hamiltonianVectorField g.kineticHamiltonian) s)
+    (ht : t ∈ s) :
+    δ t = legendreMap (mechanicalLagrangian g 0)
+      (curveVelocityLiftWithin I (fun r ↦ (δ r).proj) s t) := by
+  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
+  have h := g.isHyperregularLagrangian_mechanicalLagrangian 0
+  rw [← h.hamiltonian_eq_kineticHamiltonian g] at hδ
+  exact h.eq_legendreMap_curveVelocityLiftWithin_of_isMIntegralCurveOn
+    g.contMDiff_mechanicalLagrangian_zero hs hδ ht
+
+/-- **The first Hamilton equation `ẋ = ξ^♯`** of the kinetic Hamiltonian `½ g⁻¹(ξ, ξ)`: the
+projection of an integral curve has velocity the sharp of its momentum. -/
+theorem curveVelocityWithin_proj_eq_sharp_of_isMIntegralCurveOn_kineticHamiltonian
+    {δ : ℝ → CotangentBundle I M} {s : Set ℝ} {t : ℝ} (hs : UniqueDiffWithinAt ℝ s t)
+    (hδ : IsMIntegralCurveOn δ
+      ((CotangentBundle.symplecticForm I M).hamiltonianVectorField g.kineticHamiltonian) s)
+    (ht : t ∈ s) :
+    curveVelocityWithin I (fun r ↦ (δ r).proj) s t = g.sharp (δ t).proj (δ t).snd := by
+  have h := eq_legendreMap_curveVelocityLiftWithin_of_isMIntegralCurveOn hs hδ ht
+  rw [← g.legendreMap_mechanicalLagrangian_sharp 0 (δ t), curveVelocityLiftWithin_apply] at h
+  exact eq_of_heq (TotalSpace.ext_iff.1
+    ((g.isHyperregularLagrangian_mechanicalLagrangian 0).bijective_legendreMap.1 h)).2.symm
+
+/-- Every integral curve of the kinetic Hamiltonian vector field on a parameter set with unique
+derivatives projects to a geodesic there; the integral-curve equation supplies the projection's
+`C²` regularity. -/
+theorem IsLeviCivitaConnection.isGeodesicOn_proj_of_isMIntegralCurveOn_kineticHamiltonian
+    (hcov : g.IsLeviCivitaConnection cov) {δ : ℝ → CotangentBundle I M} {s : Set ℝ}
+    (hs : UniqueDiffOn ℝ s) (hδ : IsMIntegralCurveOn δ
+      ((CotangentBundle.symplecticForm I M).hamiltonianVectorField g.kineticHamiltonian) s) :
+    cov.IsGeodesicOn (fun t ↦ (δ t).proj) s := by
+  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
+  have hL := g.contMDiff_mechanicalLagrangian_zero
+  have hreg := (g.isHyperregularLagrangian_mechanicalLagrangian 0).isRegularLagrangian
+  -- `δ` is the Legendre transform of the velocity lift of its projection, which therefore is an
+  -- integral curve of the geodesic spray.
+  have hγ : IsMIntegralCurveOn (curveVelocityLiftWithin I (fun r ↦ (δ r).proj) s)
+      cov.geodesicSpray s :=
+    hcov.isMIntegralCurveOn_legendreMap_comp_iff_geodesicSpray.1 <| hδ.congr fun t ht ↦
+      (eq_legendreMap_curveVelocityLiftWithin_of_isMIntegralCurveOn (hs t ht) hδ
+        ht).symm
+  -- The spray is smooth, being the Hamiltonian vector field of a smooth energy.
+  have hspray := (hreg.isSymplectic_cartanTwoForm hL).isNondegenerate.contMDiff_hamiltonianVectorField
+    (n := 0) (by simp) ((contMDiff_lagrangianEnergy (m := 1) hL (by norm_num)).of_le (by simp))
+  rw [hcov.hamiltonianVectorField_lagrangianEnergy_eq_geodesicSpray] at hspray
+  simpa only [curveVelocityLiftWithin_proj] using
+    cov.isGeodesicOn_proj_of_continuousAt_geodesicSpray hs hγ
+      fun _ _ ↦ hspray.continuous.continuousAt
+
+/-- **Bicharacteristics of a metric are geodesics.** On a parameter set with unique derivatives, a
+curve `t ↦ (x(t), ξ(t))` in `T*M` is an integral curve of the Hamiltonian vector field of
+`½ g⁻¹(ξ, ξ)` exactly when `x` is a geodesic of a Levi-Civita connection of `g` with velocity
+`ẋ = ξ^♯`. The metric `g` may have any signature. -/
+theorem IsLeviCivitaConnection.isMIntegralCurveOn_kineticHamiltonian_iff
+    (hcov : g.IsLeviCivitaConnection cov) {δ : ℝ → CotangentBundle I M} {s : Set ℝ}
+    (hs : UniqueDiffOn ℝ s) :
+    IsMIntegralCurveOn δ
+        ((CotangentBundle.symplecticForm I M).hamiltonianVectorField g.kineticHamiltonian) s ↔
+      cov.IsGeodesicOn (fun t ↦ (δ t).proj) s ∧
+        ∀ t ∈ s, curveVelocityWithin I (fun r ↦ (δ r).proj) s t =
+          g.sharp (δ t).proj (δ t).snd := by
+  refine ⟨fun h ↦ ⟨hcov.isGeodesicOn_proj_of_isMIntegralCurveOn_kineticHamiltonian hs h,
+    fun t ht ↦ curveVelocityWithin_proj_eq_sharp_of_isMIntegralCurveOn_kineticHamiltonian (hs t ht)
+      h ht⟩, fun ⟨hγ, hv⟩ ↦ ?_⟩
+  refine ((hcov.isMIntegralCurveOn_legendreMap_comp_curveVelocityLiftWithin_iff hs
+    hγ.contMDiffOn).2 hγ).congr fun t ht ↦ ?_
+  rw [Function.comp_apply, curveVelocityLiftWithin_apply, hv t ht]
+  exact (g.legendreMap_mechanicalLagrangian_sharp 0 (δ t)).symm
+
+/-- **Conservation of the kinetic Hamiltonian**: `½ g⁻¹(ξ, ξ)` is constant along each integral curve
+of its Hamiltonian vector field, on a preconnected parameter set. -/
+theorem kineticHamiltonian_eq_of_isMIntegralCurveOn {δ : ℝ → CotangentBundle I M} {s : Set ℝ}
+    (hs : IsPreconnected s) (hδ : IsMIntegralCurveOn δ
+      ((CotangentBundle.symplecticForm I M).hamiltonianVectorField g.kineticHamiltonian) s)
+    {t₀ t : ℝ} (ht₀ : t₀ ∈ s) (ht : t ∈ s) :
+    g.kineticHamiltonian (δ t) = g.kineticHamiltonian (δ t₀) := by
+  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
+  have hL := g.contMDiff_mechanicalLagrangian_zero
+  have : IsManifold I (∞ + 1) M := IsManifold.of_le (n := ∞) (by simp)
+  have := ((g.isHyperregularLagrangian_mechanicalLagrangian 0).legendreDiffeomorph
+    hL).boundarylessManifold (by simp)
+  exact (CotangentBundle.isSymplectic_symplecticForm.isNondegenerate
+    |>.isHamiltonianVectorField_hamiltonianVectorField g.kineticHamiltonian)
+    |>.apply_eq_of_isMIntegralCurveOn hs hδ
+      (fun _ _ ↦ g.contMDiff_kineticHamiltonian.mdifferentiable (by simp) _) ht₀ ht
+
+section Flow
+
+variable [T2Space M]
+
+/-- The Legendre map conjugates the maximal geodesic-spray flow and the kinetic Hamiltonian flow of
+a nondegenerate metric, including their initial-point junk values outside the common maximal
+domain. -/
+theorem IsLeviCivitaConnection.legendreMap_flowOf_geodesicSpray
+    (hcov : g.IsLeviCivitaConnection cov) (t : ℝ) (z : TangentBundle I M) :
+    legendreMap (mechanicalLagrangian g 0) (flowOf cov.geodesicSpray t z) =
+      flowOf ((CotangentBundle.symplecticForm I M).hamiltonianVectorField g.kineticHamiltonian) t
+        (legendreMap (mechanicalLagrangian g 0) z) := by
+  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
+  have h := g.isHyperregularLagrangian_mechanicalLagrangian 0
+  rw [← h.hamiltonian_eq_kineticHamiltonian g,
+    ← hcov.hamiltonianVectorField_lagrangianEnergy_eq_geodesicSpray]
+  exact h.legendreMap_flowOf_hamiltonianVectorField g.contMDiff_mechanicalLagrangian_zero t z
+
+/-- The kinetic Hamiltonian flow through a covector `p` projects to the maximal geodesic with
+initial velocity the sharp of `p`. -/
+theorem IsLeviCivitaConnection.proj_flowOf_kineticHamiltonian
+    (hcov : g.IsLeviCivitaConnection cov) (p : CotangentBundle I M) (t : ℝ) :
+    (flowOf ((CotangentBundle.symplecticForm I M).hamiltonianVectorField g.kineticHamiltonian) t
+      p).proj = cov.maximalGeodesic p.proj (g.sharp p.proj p.snd) t := by
+  conv_lhs => rw [← g.legendreMap_mechanicalLagrangian_sharp 0 p]
+  rw [← hcov.legendreMap_flowOf_geodesicSpray, proj_legendreMap, flowOf_apply,
+    CovariantDerivative.maximalGeodesic_def]
+
+end Flow
+
+/-- The kinetic Hamiltonian flow through the covector `g(v, ·)` at `p` is defined exactly on the
+maximal interval of the geodesic with initial data `(p, v)`. -/
+theorem IsLeviCivitaConnection.mem_flowDomain_kineticHamiltonian_legendreMap_iff
+    (hcov : g.IsLeviCivitaConnection cov) (p : M) (v : TangentSpace I p) (t : ℝ) :
+    (t, legendreMap (mechanicalLagrangian g 0) (TotalSpace.mk' E p v)) ∈ flowDomain
+        ((CotangentBundle.symplecticForm I M).hamiltonianVectorField g.kineticHamiltonian) ↔
+      t ∈ cov.geodesicInterval p v := by
+  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
+  have h := g.isHyperregularLagrangian_mechanicalLagrangian 0
+  rw [← h.hamiltonian_eq_kineticHamiltonian g,
+    h.mem_flowDomain_legendreMap_iff g.contMDiff_mechanicalLagrangian_zero,
+    hcov.hamiltonianVectorField_lagrangianEnergy_eq_geodesicSpray, mem_flowDomain,
+    CovariantDerivative.geodesicInterval_def]
+
+/-- The kinetic Hamiltonian flow through a covector `p` is defined exactly on the maximal interval
+of the geodesic with initial velocity the sharp of `p`. -/
+theorem IsLeviCivitaConnection.mem_flowDomain_kineticHamiltonian_iff
+    (hcov : g.IsLeviCivitaConnection cov) (p : CotangentBundle I M) (t : ℝ) :
+    (t, p) ∈ flowDomain
+        ((CotangentBundle.symplecticForm I M).hamiltonianVectorField g.kineticHamiltonian) ↔
+      t ∈ cov.geodesicInterval p.proj (g.sharp p.proj p.snd) := by
+  conv_lhs => rw [← g.legendreMap_mechanicalLagrangian_sharp 0 p]
+  exact hcov.mem_flowDomain_kineticHamiltonian_legendreMap_iff _ _ t
+
+end Spray
+
 end Manifold.ContMDiffNondegenerateMetric
 
-/-! ### The geodesic spray and the cogeodesic flow -/
+/-! ### The geodesic spray and the cogeodesic flow of a Riemannian metric -/
 
 section Riemannian
 
@@ -367,15 +575,9 @@ theorem hamiltonianVectorField_lagrangianEnergy_eq_geodesicSpray :
         (ContMDiffNondegenerateMetric.ofRiemannianBundle I M).contMDiff_mechanicalLagrangian_zero)
         (lagrangianEnergy
           (mechanicalLagrangian (ContMDiffNondegenerateMetric.ofRiemannianBundle I M) 0)) =
-      (leviCivitaConnection I M).geodesicSpray := by
-  funext z
-  rw [(ContMDiffNondegenerateMetric.isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection
-      I M).hamiltonianVectorField_lagrangianEnergy_mechanicalLagrangian_zero
-      (Module.finBasis ℝ E) z,
-    CovariantDerivative.geodesicSpray_apply]
-  -- The two sides differ only in the smoothness instances through which the Levi-Civita
-  -- connection of the Riemannian metric is elaborated.
-  rfl
+      (leviCivitaConnection I M).geodesicSpray :=
+  (ContMDiffNondegenerateMetric.isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection
+    I M).hamiltonianVectorField_lagrangianEnergy_eq_geodesicSpray
 
 /-- **Geodesics are the motions of a free particle.** The velocity lift of a `C²` curve is an
 integral curve of the Lagrangian vector field of `½ ‖v‖²` exactly when the curve is a geodesic. -/
@@ -404,13 +606,9 @@ theorem mfderiv_legendreMap_geodesicSpray
         (CotangentBundle.kineticEnergy I M)
         (legendreMap (mechanicalLagrangian (ContMDiffNondegenerateMetric.ofRiemannianBundle I M) 0)
           z) := by
-  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
-  have h := ContMDiffNondegenerateMetric.isHyperregularLagrangian_mechanicalLagrangian
-    (ContMDiffNondegenerateMetric.ofRiemannianBundle I M) 0
-  rw [← h.hamiltonian_eq_kineticEnergy,
-    ← hamiltonianVectorField_lagrangianEnergy_eq_geodesicSpray]
-  exact h.mfderiv_legendreMap_hamiltonianVectorField
-    (ContMDiffNondegenerateMetric.ofRiemannianBundle I M).contMDiff_mechanicalLagrangian_zero z
+  simpa only [kineticHamiltonian_ofRiemannianBundle] using
+    (ContMDiffNondegenerateMetric.isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection
+      I M).mfderiv_legendreMap_geodesicSpray z
 
 /-- On any parameter set, the Legendre map identifies integral curves of the geodesic spray
 with integral curves of the kinetic Hamiltonian vector field. -/
@@ -422,13 +620,9 @@ theorem isMIntegralCurveOn_legendreMap_comp_iff_geodesicSpray
         ((CotangentBundle.symplecticForm I M).hamiltonianVectorField
           (CotangentBundle.kineticEnergy I M)) s ↔
       IsMIntegralCurveOn γ (leviCivitaConnection I M).geodesicSpray s := by
-  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
-  have h := ContMDiffNondegenerateMetric.isHyperregularLagrangian_mechanicalLagrangian
-    (ContMDiffNondegenerateMetric.ofRiemannianBundle I M) 0
-  rw [← h.hamiltonian_eq_kineticEnergy,
-    ← hamiltonianVectorField_lagrangianEnergy_eq_geodesicSpray]
-  exact h.isMIntegralCurveOn_legendreMap_comp_iff
-    (ContMDiffNondegenerateMetric.ofRiemannianBundle I M).contMDiff_mechanicalLagrangian_zero
+  simpa only [kineticHamiltonian_ofRiemannianBundle] using
+    (ContMDiffNondegenerateMetric.isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection
+      I M).isMIntegralCurveOn_legendreMap_comp_iff_geodesicSpray (γ := γ) (s := s)
 
 /-- A `C²` curve is a geodesic on a parameter set with unique derivatives exactly when the
 Legendre transform of its within-velocity lift is an integral curve of the kinetic Hamiltonian
@@ -472,12 +666,8 @@ theorem eq_legendreMap_curveVelocityLiftWithin_of_isMIntegralCurveOn_kineticEner
     δ t = legendreMap
       (mechanicalLagrangian (ContMDiffNondegenerateMetric.ofRiemannianBundle I M) 0)
         (curveVelocityLiftWithin I (fun r ↦ (δ r).proj) s t) := by
-  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
-  have h := ContMDiffNondegenerateMetric.isHyperregularLagrangian_mechanicalLagrangian
-    (ContMDiffNondegenerateMetric.ofRiemannianBundle I M) 0
-  rw [← h.hamiltonian_eq_kineticEnergy] at hδ
-  exact h.eq_legendreMap_curveVelocityLiftWithin_of_isMIntegralCurveOn
-    (ContMDiffNondegenerateMetric.ofRiemannianBundle I M).contMDiff_mechanicalLagrangian_zero
+  rw [← kineticHamiltonian_ofRiemannianBundle] at hδ
+  exact ContMDiffNondegenerateMetric.eq_legendreMap_curveVelocityLiftWithin_of_isMIntegralCurveOn
     hs hδ ht
 
 variable [T2Space M]
@@ -492,13 +682,9 @@ theorem legendreMap_flowOf_geodesicSpray (t : ℝ) (z : TangentBundle I M) :
         (CotangentBundle.kineticEnergy I M)) t
         (legendreMap
           (mechanicalLagrangian (ContMDiffNondegenerateMetric.ofRiemannianBundle I M) 0) z) := by
-  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
-  have h := ContMDiffNondegenerateMetric.isHyperregularLagrangian_mechanicalLagrangian
-    (ContMDiffNondegenerateMetric.ofRiemannianBundle I M) 0
-  rw [← h.hamiltonian_eq_kineticEnergy,
-    ← hamiltonianVectorField_lagrangianEnergy_eq_geodesicSpray]
-  exact h.legendreMap_flowOf_hamiltonianVectorField
-    (ContMDiffNondegenerateMetric.ofRiemannianBundle I M).contMDiff_mechanicalLagrangian_zero t z
+  simpa only [kineticHamiltonian_ofRiemannianBundle] using
+    (ContMDiffNondegenerateMetric.isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection
+      I M).legendreMap_flowOf_geodesicSpray t z
 
 /-- The kinetic Hamiltonian flow is the Legendre transform of the geodesic-spray flow through the
 Riesz dual of the initial covector. -/
@@ -545,16 +731,10 @@ theorem isGeodesicCurveOn_proj_of_isMIntegralCurveOn_kineticEnergy
     (hδ : IsMIntegralCurveOn δ ((CotangentBundle.symplecticForm I M).hamiltonianVectorField
       (CotangentBundle.kineticEnergy I M)) s) :
     IsGeodesicCurveOn I (fun t ↦ (δ t).proj) s := by
-  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
-  have h := ContMDiffNondegenerateMetric.isHyperregularLagrangian_mechanicalLagrangian
-    (ContMDiffNondegenerateMetric.ofRiemannianBundle I M) 0
-  rw [← h.hamiltonian_eq_kineticEnergy] at hδ
-  -- Pull `δ` back along the Legendre diffeomorphism to an integral curve of the geodesic spray.
-  have hγ := h.isMIntegralCurveOn_legendreDiffeomorph_symm_comp
-    (ContMDiffNondegenerateMetric.ofRiemannianBundle I M).contMDiff_mechanicalLagrangian_zero hδ
-  rw [hamiltonianVectorField_lagrangianEnergy_eq_geodesicSpray] at hγ
-  simpa only [Function.comp_apply, IsHyperregularLagrangian.proj_legendreDiffeomorph_symm_apply]
-    using isGeodesicCurveOn_proj_of_isMIntegralCurveOn hs hγ
+  rw [← kineticHamiltonian_ofRiemannianBundle] at hδ
+  exact isGeodesicCurveOn_iff_isGeodesicOn.2
+    ((ContMDiffNondegenerateMetric.isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection
+      I M).isGeodesicOn_proj_of_isMIntegralCurveOn_kineticHamiltonian hs hδ)
 
 /-- The kinetic Hamiltonian flow through the Legendre transform of `(p, v)` has exactly the
 maximal geodesic interval of `(p, v)` as its time domain. -/
@@ -565,13 +745,9 @@ theorem mem_flowDomain_kineticEnergy_legendreMap_iff
         (TotalSpace.mk' E p v)) ∈
       flowDomain ((CotangentBundle.symplecticForm I M).hamiltonianVectorField
         (CotangentBundle.kineticEnergy I M)) ↔ t ∈ geodesicInterval I M p v := by
-  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
-  have h := ContMDiffNondegenerateMetric.isHyperregularLagrangian_mechanicalLagrangian
-    (ContMDiffNondegenerateMetric.ofRiemannianBundle I M) 0
-  rw [← h.hamiltonian_eq_kineticEnergy, h.mem_flowDomain_legendreMap_iff
-      (ContMDiffNondegenerateMetric.ofRiemannianBundle I M).contMDiff_mechanicalLagrangian_zero,
-    hamiltonianVectorField_lagrangianEnergy_eq_geodesicSpray, mem_flowDomain,
-    maximalIntegralCurveInterval_geodesicSpray]
+  rw [← kineticHamiltonian_ofRiemannianBundle, geodesicInterval_eq_geodesicInterval_leviCivitaConnection]
+  exact (ContMDiffNondegenerateMetric.isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection
+    I M).mem_flowDomain_kineticHamiltonian_legendreMap_iff p v t
 
 /-- The kinetic Hamiltonian flow through a covector `p` has exactly the maximal geodesic interval
 of the Riesz dual of `p` as its time domain. -/
