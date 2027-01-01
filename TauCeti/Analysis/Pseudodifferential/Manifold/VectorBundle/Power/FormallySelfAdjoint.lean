@@ -55,8 +55,6 @@ constructed for the Euclidean model fibre serve for the original one.
 
 * `TauCeti.IsSectionClassicalElliptic.exists_monoidHom_rpow_of_forall_integral_inner_eq`: the group
   of real powers of `P`.
-* `TauCeti.IsSectionClassicalElliptic.eq_of_forall_apply_eq_of_apply_eq_smul`: operators on smooth
-  sections are determined by the action of their formal adjoints on the eigensections of `P`.
 
 ## References
 
@@ -85,95 +83,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {P : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
 
 namespace IsSectionClassicalElliptic
-
-/-- **Operators with formal adjoints are determined by the eigensections of `P`.** Let
-`P : Γ(E) → Γ(E)` be a formally self-adjoint elliptic classical pseudodifferential operator of order
-`d > 0` on a bundle with a smooth Hermitian metric over a compact manifold. If `S` and `T` are
-linear operators on `Γ(E)` with formal adjoints `S'` and `T'`, and `S'` and `T'` agree on the
-eigensections of `P` with real eigenvalues, then `S = T`. In particular a formally self-adjoint
-operator is determined by its action on the eigensections of `P`. -/
-theorem eq_of_forall_apply_eq_of_apply_eq_smul (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
-    (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
-      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators d) (hPe : IsSectionClassicalElliptic d P)
-    (hd : 0 < d) (hPP : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P v x⟫_ℂ ∂μ)
-    {S S' T T' : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
-    (hS : ∀ u v, ∫ x, ⟪S u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, S' v x⟫_ℂ ∂μ)
-    (hT : ∀ u v, ∫ x, ⟪T u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, T' v x⟫_ℂ ∂μ)
-    (h : ∀ (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (lam : ℝ), P u = (lam : ℂ) • u →
-      S' u = T' u) : S = T := by
-  have : SecondCountableTopology M :=
-    ChartedSpace.secondCountable_of_sigmaCompact (CoordinateSpace n) M
-  have := ContinuousFiberNorm.of_isContMDiffRiemannianBundle_rclikeToReal hE
-  have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
-  -- `S u` and `T u` have the same coefficients in the eigenbasis of `P`.
-  obtain ⟨κ, B, w, lam, hB, -⟩ := hPe.exists_hilbertBasis_toLp_eq hμ hE hP hd hPP
-  refine LinearMap.ext fun u ↦ ContMDiffSection.toLp_injective 2 μ <| B.repr.injective <|
-    lp.ext <| funext fun k ↦ ?_
-  rw [B.repr_apply_apply, B.repr_apply_apply, (hB k).1, ← inner_conj_symm,
-    ← inner_conj_symm _ (ContMDiffSection.toLp 2 μ (T u)), ContMDiffSection.inner_toLp,
-    ContMDiffSection.inner_toLp, hS, hT, h _ _ (hB k).2]
-
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℂ V]
-  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] in
-/-- An eigenvalue of a nonnegative injective operator for a nonzero smooth section is positive. -/
-private theorem pos_of_apply_eq_smul [ContinuousFiberNorm V E] [SecondCountableTopology M]
-    [μ.IsOpenPosMeasure] (hPnn : ∀ u, 0 ≤ RCLike.re (∫ x, ⟪P u x, u x⟫_ℂ ∂μ))
-    (hker : Function.Injective P) {u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯} (hu0 : u ≠ 0)
-    {lam : ℝ} (hu : P u = (lam : ℂ) • u) : 0 < lam := by
-  have h0 : 0 < ‖ContMDiffSection.toLp 2 μ u‖ ^ 2 := by
-    have := (map_ne_zero_iff _ (ContMDiffSection.toLp_injective (F := V) (E := E)
-      (I := 𝓘(ℝ, CoordinateSpace n)) 2 μ)).2 hu0
-    positivity
-  have h := hPnn u
-  rw [← ContMDiffSection.inner_toLp, hu] at h
-  replace h : 0 ≤ lam * ‖ContMDiffSection.toLp 2 μ u‖ ^ 2 := by
-    simpa [-Complex.coe_smul, inner_smul_left, inner_self_eq_norm_sq_to_K, ← Complex.ofReal_pow]
-      using h
-  refine lt_of_le_of_ne (nonneg_of_mul_nonneg_left h h0) fun hlam ↦ hu0 (hker ?_)
-  rw [hu, ← hlam, Complex.ofReal_zero, map_zero]
-  exact zero_smul ℂ u
-
-omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M] [BorelSpace M]
-  [IsFiniteMeasure μ] [FiniteDimensional ℂ V] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
-  in
-/-- Formal self-adjointness and the action on the eigensections of `P` pass from the negative
-exponents to all exponents of a group of operators, since the eigenvalues of `P` are positive. -/
-private theorem forall_real_of_forall_neg
-    {Λ : Multiplicative ℝ →* (Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)ˣ}
-    (hpos : ∀ u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯, u ≠ 0 →
-      ∀ lam : ℝ, P u = (lam : ℂ) • u → 0 < lam)
-    (hsymm : ∀ (σ : ℝ≥0) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
-      ∫ x, ⟪(Λ (.ofAdd (-(σ : ℝ)))).val u x, v x⟫_ℂ ∂μ =
-        ∫ x, ⟪u x, (Λ (.ofAdd (-(σ : ℝ)))).val v x⟫_ℂ ∂μ)
-    (heig : ∀ (σ : ℝ≥0) (lam : ℝ) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯), P u = (lam : ℂ) • u →
-      (Λ (.ofAdd (-(σ : ℝ)))).val u = ((lam ^ (-(σ : ℝ)) : ℝ) : ℂ) • u) :
-    (∀ (z : ℝ) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
-      ∫ x, ⟪(Λ (.ofAdd z)).val u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, (Λ (.ofAdd z)).val v x⟫_ℂ ∂μ) ∧
-    ∀ (z lam : ℝ) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯), P u = (lam : ℂ) • u →
-      (Λ (.ofAdd z)).val u = ((lam ^ z : ℝ) : ℂ) • u := by
-  -- `Λ z` and `Λ (-z)` are inverse to each other.
-  have hinv (z : ℝ) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
-      (Λ (.ofAdd z)).val ((Λ (.ofAdd (-z))).val u) = u := by
-    rw [← mul_apply_eq_comp, ofAdd_neg, map_inv, Units.mul_inv, one_apply_eq_self]
-  have hz (z : ℝ) : ∃ σ : ℝ≥0, z = σ ∨ z = -σ := by
-    rcases le_total 0 z with hz | hz
-    · exact ⟨⟨z, hz⟩, .inl rfl⟩
-    · exact ⟨⟨-z, neg_nonneg.2 hz⟩, .inr (neg_neg z).symm⟩
-  refine ⟨fun z u v ↦ ?_, fun z lam u hu ↦ ?_⟩ <;> obtain ⟨σ, rfl | rfl⟩ := hz z
-  · have hinv' := hinv (-σ)
-    rw [neg_neg] at hinv'
-    simpa only [hinv'] using
-      (hsymm σ ((Λ (.ofAdd (σ : ℝ))).val u) ((Λ (.ofAdd (σ : ℝ))).val v)).symm
-  · exact hsymm σ u v
-  · obtain rfl | hu0 := eq_or_ne u 0
-    · rw [map_zero]
-      exact (smul_zero _).symm
-    have hlam := hpos u hu0 lam hu
-    have h := hinv σ u
-    rw [heig σ lam u hu, map_smul, Real.rpow_neg hlam.le, Complex.ofReal_inv] at h
-    exact (inv_smul_eq_iff₀ (Complex.ofReal_ne_zero.2 (Real.rpow_pos_of_pos hlam _).ne')).1 h
-  · exact heig σ lam u hu
 
 /-- The real powers of `P` for a bundle whose model fibre is a complex inner product space: the
 powers of the realization of `P` in `L²(E, μ)`. -/
@@ -218,16 +127,34 @@ private theorem exists_monoidHom_rpow_of_innerProductSpace [NeZero n]
   have hker' := hPe.ker_sectionChartSobolevRealization_eq_map hμ hc ψ _ ρ hρ (Module.finBasis ℂ V)
     hψ hρψ hc ψ _ ρ hρ (Module.finBasis ℂ V) hψ hρψ hP hd.le
   rw [LinearMap.ker_eq_bot.2 hker, Submodule.map_bot] at hker'
-  obtain ⟨Λ, h1, hΛ, hneg, -⟩ := hPe.exists_monoidHom_rpow hE hP hd hA h hpos hker'
-  refine ⟨Λ, h1, hΛ, forall_real_of_forall_neg (fun u hu0 lam ↦ pos_of_apply_eq_smul hPnn hker hu0)
-    (fun σ u v ↦ ?_) fun σ lam u hu ↦ ContMDiffSection.toLp_injective 2 μ ?_⟩
-  · rw [← ContMDiffSection.inner_toLp, ← ContMDiffSection.inner_toLp, ← hneg, ← hneg]
-    exact (LinearPMap.isSelfAdjoint_negPow σ).isSymmetric _ _
-  · rw [← hneg, map_smul]
-    exact LinearPMap.negPow_apply_of_apply_eq_smul hpos σ
-      ⟨_, toLp_mem_domain_sectionChartSobolevRealization hμ hc ψ _ ρ hρ _ hψ hρψ hc ψ _ ρ hρ _ hψ
-        hρψ P hd.le u⟩
-      (sectionChartSobolevRealization_toLp_of_eq_smul hμ hc ψ _ ρ hρ _ hψ hρψ hd.le hP hu)
+  obtain ⟨Λ, h1, hΛ, hneg, hposP⟩ := hPe.exists_monoidHom_rpow hE hP hd hA h hpos hker'
+  have hz (z : ℝ) : ∃ σ : ℝ≥0, z = σ ∨ z = -σ := (le_total 0 z).elim
+    (fun hz ↦ ⟨⟨z, hz⟩, .inl rfl⟩) fun hz ↦ ⟨⟨-z, neg_nonneg.2 hz⟩, .inr (neg_neg z).symm⟩
+  refine ⟨Λ, h1, hΛ, fun z u v ↦ ?_, fun z lam u hu ↦ ?_⟩
+  · rw [← ContMDiffSection.inner_toLp, ← ContMDiffSection.inner_toLp]
+    obtain ⟨σ, rfl | rfl⟩ := hz z
+    · -- The positive powers of the realization are self-adjoint.
+      obtain ⟨hu, hu'⟩ := hposP σ u
+      obtain ⟨hv, hv'⟩ := hposP σ v
+      rw [← hu', ← hv']
+      exact (LinearPMap.isSelfAdjoint_posPow (hA := hA) (h := h) hpos hker' σ).isFormalAdjoint
+        ⟨_, hu⟩ ⟨_, hv⟩
+    · rw [← hneg, ← hneg]
+      exact (LinearPMap.isSelfAdjoint_negPow σ).isSymmetric _ _
+  · -- An eigensection of `P` is an eigenvector of the realization, with the same eigenvalue.
+    let e i := trivializationAt V E (c i)
+    have hdom := toLp_mem_domain_sectionChartSobolevRealization hμ hc ψ e ρ hρ
+      (Module.finBasis ℂ V) hψ hρψ hc ψ e ρ hρ (Module.finBasis ℂ V) hψ hρψ P hd.le u
+    have hu' := sectionChartSobolevRealization_toLp_of_eq_smul hμ hc ψ e ρ hρ (Module.finBasis ℂ V)
+      hψ hρψ hd.le hP hu
+    refine ContMDiffSection.toLp_injective 2 μ ?_
+    obtain ⟨σ, rfl | rfl⟩ := hz z
+    · obtain ⟨_, hσ⟩ := hposP σ u
+      obtain ⟨_, hσ'⟩ := LinearPMap.posPow_apply_of_apply_eq_smul hpos hker' σ ⟨_, hdom⟩ hu'
+      rw [← hσ, map_smul]
+      exact hσ'
+    · rw [← hneg, map_smul]
+      exact LinearPMap.negPow_apply_of_apply_eq_smul hpos σ ⟨_, hdom⟩ hu'
 
 /-- **The group of real powers of a formally self-adjoint elliptic operator.** Let `E` be a smooth
 complex vector bundle of finite rank with a smooth Hermitian metric over a compact manifold of
@@ -281,8 +208,10 @@ theorem exists_monoidHom_rpow_of_forall_integral_inner_eq [NeZero n]
     (fun u ↦ by simpa only [hPS, hS] using hPnn (S u))
     (S.symm.injective.comp (hker.comp S.injective))
   have hΛS z u x : S.conj (Λ z).val u x = (Λ z).val (S.symm u) x := hS _ _
-  refine ⟨(LinearMap.GeneralLinearGroup.congrLinearEquiv S).toMonoidHom.comp Λ, ?_, fun z ↦ ?_,
-    fun z u v ↦ ?_, fun z lam u hu ↦ ?_⟩
+  -- The witness is `Λ` conjugated by `S`, at the level of units.
+  let Λ' := (LinearMap.GeneralLinearGroup.congrLinearEquiv S).toMonoidHom.comp Λ
+  have hval z : (Λ' z).val = S.conj (Λ z).val := rfl
+  refine ⟨Λ', ?_, fun z ↦ ?_, fun z u v ↦ ?_, fun z lam u hu ↦ ?_⟩ <;> simp only [hval]
   · refine LinearMap.ext fun u ↦ ContMDiffSection.ext fun x ↦ (hΛS _ u x).trans ?_
     rw [h1, hPS, LinearEquiv.apply_symm_apply]
   · obtain ⟨hz, hze, hzσ⟩ := hΛ z

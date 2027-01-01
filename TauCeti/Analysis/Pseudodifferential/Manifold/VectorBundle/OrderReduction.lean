@@ -69,22 +69,6 @@ open scoped ContDiff Manifold ENNReal InnerProductSpace CompactConvergenceCLM
 
 namespace TauCeti
 
-/-- For a nonnegative operator `N` on smooth sections, `1 + N` is bounded below by `1`. -/
-private theorem norm_sq_le_re_integral_inner_id_add {n : ℕ} {M : Type*} [TopologicalSpace M]
-    [ChartedSpace (CoordinateSpace n) M] [T2Space M] [CompactSpace M] [SecondCountableTopology M]
-    [MeasurableSpace M] [BorelSpace M] {μ : Measure M} [IsFiniteMeasure μ]
-    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
-    {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, NormedAddCommGroup (E x)]
-    [∀ x, InnerProductSpace ℂ (E x)] [FiberBundle V E] [VectorBundle ℝ V E] [VectorBundle ℂ V E]
-    [ContinuousFiberNorm V E] {N : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
-    (hN : ∀ u, 0 ≤ RCLike.re (∫ x, ⟪N u x, u x⟫_ℂ ∂μ))
-    (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
-    ‖ContMDiffSection.toLp 2 μ u‖ ^ 2 ≤
-      RCLike.re (∫ x, ⟪(LinearMap.id + N : Module.End ℂ _) u x, u x⟫_ℂ ∂μ) := by
-  have h := hN u
-  rw [← ContMDiffSection.inner_toLp] at h ⊢
-  simpa [inner_add_left, inner_self_eq_norm_sq_to_K, ← Complex.ofReal_pow] using h
-
 section Riemannian
 
 variable {n : ℕ} [NeZero n] {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
@@ -126,8 +110,8 @@ private theorem exists_monoidHom_of_hermitian
       (v : TangentSpace 𝓘(ℝ, CoordinateSpace n) x) :
       cov (Complex.I • ⇑σ) x v = Complex.I • cov σ x v :=
     hI (σ.contMDiff.mdifferentiable (by simp) x) v
-  have hN := norm_sq_le_re_integral_inner_id_add
-    (cov.re_integral_inner_complexSmoothRoughLaplacian_nonneg hJ hE hmet)
+  have hnn := cov.re_integral_inner_complexSmoothRoughLaplacian_nonneg hJ hE hmet
+  have hN := norm_sq_le_re_integral_inner_id_add hnn
   have := (hasSmoothPositiveDensity_riemannianVolume (E := CoordinateSpace n)
     (M := M)).isPositiveDensityMeasure.isOpenPosMeasure
   obtain ⟨Λ, -, hΛ, -⟩ :=
@@ -136,12 +120,7 @@ private theorem exists_monoidHom_of_hermitian
       (cov.id_add_complexSmoothRoughLaplacian_mem_sectionClassicalPseudodifferentialOperators _ hJ)
       (cov.isSectionClassicalElliptic_id_add_complexSmoothRoughLaplacian _ hJ) two_pos
       (cov.integral_inner_id_add_complexSmoothRoughLaplacian_left_eq_right hJ hE hmet)
-      (fun u ↦ (sq_nonneg _).trans (hN u)) <| (injective_iff_map_eq_zero _).2 fun u hu ↦ by
-        have h := hN u
-        rw [← ContMDiffSection.inner_toLp, hu, map_zero, inner_zero_left, map_zero] at h
-        refine ContMDiffSection.toLp_injective 2 (riemannianVolume 𝓘(ℝ, CoordinateSpace n) M) ?_
-        rw [map_zero]
-        exact norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm h (sq_nonneg _)))
+      (fun u ↦ (sq_nonneg _).trans (hN u)) (injective_id_add_of_forall_re_integral_inner_nonneg hnn)
   refine ⟨Λ.comp (AddMonoidHom.toMultiplicative (AddMonoidHom.mulLeft (2⁻¹ : ℝ))), fun z ↦ ?_⟩
   obtain ⟨h₁, h₂, h₃⟩ := hΛ (2⁻¹ * z)
   rw [mul_inv_cancel_left₀ two_ne_zero] at h₁ h₂ h₃

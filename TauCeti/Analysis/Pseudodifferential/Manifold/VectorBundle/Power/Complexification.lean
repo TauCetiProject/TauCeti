@@ -46,8 +46,6 @@ so they do not depend on the complexification used to construct them.
 
 * `TauCeti.IsSectionClassicalElliptic.exists_monoidHom_rpow_complexifyLinearMap`: the group of real
   powers of a real elliptic operator, consisting of real operators.
-* `TauCeti.IsSectionClassicalElliptic.eq_of_forall_apply_eq_of_apply_eq_smul_complexifyLinearMap`:
-  real operators are determined by the action of their formal adjoints on the real eigensections.
 
 ## References
 
@@ -83,42 +81,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
 local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
 
 namespace IsSectionClassicalElliptic
-
-/-- **Real operators with formal adjoints are determined by the real eigensections of `P`.** Let `V`
-be a real bundle with a smooth Riemannian metric `g` over a compact manifold, and `P : Γ(V) → Γ(V)`
-a real operator, formally self-adjoint for `g` and `μ`, whose complexification is an elliptic
-classical pseudodifferential operator of order `m > 0`. If `S` and `T` are linear operators on
-`Γ(V)` with formal adjoints `S'` and `T'`, and `S'` and `T'` agree on the eigensections of `P`, then
-`S = T`. -/
-theorem eq_of_forall_apply_eq_of_apply_eq_smul_complexifyLinearMap
-    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
-    (hP : complexifyLinearMap P ∈ sectionClassicalPseudodifferentialOperators m)
-    (hPe : IsSectionClassicalElliptic m (complexifyLinearMap P)) (hm : 0 < m)
-    (hPP : ∀ u v, ∫ x, g.inner x (P u x) (v x) ∂μ = ∫ x, g.inner x (u x) (P v x) ∂μ)
-    {S S' T T' : Module.End ℝ Cₛ^∞⟮I₀; F, V⟯}
-    (hS : ∀ u v, ∫ x, g.inner x (S u x) (v x) ∂μ = ∫ x, g.inner x (u x) (S' v x) ∂μ)
-    (hT : ∀ u v, ∫ x, g.inner x (T u x) (v x) ∂μ = ∫ x, g.inner x (u x) (T' v x) ∂μ)
-    (h : ∀ (u : Cₛ^∞⟮I₀; F, V⟯) (lam : ℝ), P u = lam • u → S' u = T' u) : S = T := by
-  let := fun x ↦ g.complexificationNormedAddCommGroup x
-  let := fun x ↦ g.complexificationInnerProductSpace x
-  -- The real structure of `ℂ ⊗ V` underlying the Hermitian fibres.
-  let : NormedSpace ℝ (Complexification F) := NormedSpace.complexToReal
-  let := fun x ↦ (NormedSpace.complexToReal : NormedSpace ℝ (ℂ ⊗[ℝ] V x)).toModule
-  have : VectorBundle ℝ (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) :=
-    instVectorBundleRealComplexification F V
-  have : ContMDiffVectorBundle ∞ (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) I₀ :=
-    instContMDiffVectorBundleComplexification
-  refine complexifyLinearMap_injective (eq_of_forall_apply_eq_of_apply_eq_smul hμ
-    g.isContMDiffRiemannianBundle_rclikeToReal_complexification hP hPe hm
-    (LinearMap.forall_integral_inner_complexifyLinearMap_eq_iff.2 hPP)
-    (LinearMap.forall_integral_inner_complexifyLinearMap_eq_iff.2 hS)
-    (LinearMap.forall_integral_inner_complexifyLinearMap_eq_iff.2 hT) fun u lam hu ↦ ?_)
-  -- The real and imaginary parts of an eigensection are eigensections of `P`.
-  have hre : P (realPartLinearMap I₀ F ∞ V u) = lam • realPartLinearMap I₀ F ∞ V u := by
-    rw [← realPartLinearMap_complexifyLinearMap, hu, Complex.coe_smul, map_smul]
-  have him : P (imaginaryPartLinearMap I₀ F ∞ V u) = lam • imaginaryPartLinearMap I₀ F ∞ V u := by
-    rw [← imaginaryPartLinearMap_complexifyLinearMap, hu, Complex.coe_smul, map_smul]
-  rw [complexifyLinearMap_apply, complexifyLinearMap_apply, h _ _ hre, h _ _ him]
 
 /-- **The real powers of a real elliptic operator are real.** Let `V` be a smooth real vector bundle
 of finite rank with a smooth Riemannian metric `g` over a compact manifold of positive dimension,
