@@ -109,6 +109,10 @@ low-frequency blocks sum in `L^∞`
 * `TauCeti.HomogeneousBesovSpace.norm_eq_zero_iff` and
   `TauCeti.HomogeneousBesovSpace.inseparable_iff`: the seminorm vanishes exactly on the
   distributions with spectrum at the origin.
+* `TauCeti.HomogeneousBesovSpace.inseparable_iff_forall_block_eq`: two elements are inseparable
+  exactly when they have the same blocks.
+* `TauCeti.HomogeneousBesovSpace.norm_le_of_forall_norm_block_le`: a bound `‖Pⱼ v‖_p ≤ C ‖Pⱼ u‖_p`
+  for every block bounds the seminorm of `v` by `C ‖u‖`.
 * `exists_toDistr_eq_and_norm_le_of_homogeneousLittlewoodPaleyBlock_eq`, in the
   `TauCeti.HomogeneousBesovSpace` namespace: a tempered distribution whose blocks are `Lᵖ`
   functions with weighted norms bounded by a sequence `b ∈ ℓ^q(ℤ)` is an element of
@@ -863,6 +867,28 @@ spectrum at the origin. -/
 theorem inseparable_iff (u v : HomogeneousBesovSpace F φ s p q) :
     Inseparable u v ↔ IsVanishingOn (𝓕 (u.toDistr - v.toDistr) : 𝓢'(E, F)) {0}ᶜ := by
   rw [Metric.inseparable_iff, dist_eq_norm, norm_eq_zero_iff, toDistr_sub]
+
+/-- Two elements are inseparable exactly when they have the same blocks. -/
+theorem inseparable_iff_forall_block_eq (u v : HomogeneousBesovSpace F φ s p q) :
+    Inseparable u v ↔ ∀ j, u.block j = v.block j := by
+  rw [Metric.inseparable_iff, dist_eq_norm, ← norm_weightedBlocks, norm_eq_zero]
+  simp only [lp.ext_iff, funext_iff, weightedBlocks_apply, block_sub, FunLike.coe_zero,
+    Pi.zero_apply, smul_eq_zero, sub_eq_zero, Complex.ofReal_eq_zero,
+    (Real.rpow_pos_of_pos two_pos _).ne', false_or]
+
+/-- A bound on all blocks bounds the seminorm: if `‖Pⱼ v‖_p ≤ C ‖Pⱼ u‖_p` for every `j`, then
+`‖v‖ ≤ C ‖u‖` in `\dot B^s_{p,q}`. -/
+theorem norm_le_of_forall_norm_block_le {u v : HomogeneousBesovSpace F φ s p q} {C : ℝ}
+    (hC : 0 ≤ C) (h : ∀ j, ‖v.block j‖ ≤ C * ‖u.block j‖) : ‖v‖ ≤ C * ‖u‖ := by
+  have hq : q ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
+  calc ‖v‖ = ‖v.weightedBlocks‖ := (norm_weightedBlocks v).symm
+    _ ≤ ‖(C : ℂ) • u.weightedBlocks‖ := lp.norm_mono hq fun j ↦ by
+        rw [FunLike.coe_smul, Pi.smul_apply, norm_smul, Complex.norm_of_nonneg hC,
+          norm_weightedBlocks_apply, norm_weightedBlocks_apply, mul_left_comm]
+        gcongr
+        exact h j
+    _ = C * ‖u‖ := by
+        rw [norm_smul, Complex.norm_of_nonneg hC, norm_weightedBlocks]
 
 /-- **Membership from a bound on the blocks.** If the homogeneous blocks `Pⱼ u` of a tempered
 distribution are `Lᵖ` functions `gⱼ` with `2^{js} ‖gⱼ‖_p ≤ bⱼ` for a sequence `b ∈ ℓ^q(ℤ)`, then

@@ -60,6 +60,8 @@ split at frequency `1` into two parts that converge in Banach spaces.
 
 * `TauCeti.HomogeneousBesovSpace.continuous_realization`: below the critical regularity, the
   realisation is continuous from `\dot B^s_{p,q}` to the tempered distributions.
+* `TauCeti.HomogeneousBesovSpace.realizationQuotientL`: the realisation as an injective continuous
+  linear map on the classes of `\dot B^s_{p,q}` modulo distributions with spectrum at the origin.
 * An instance of `CompleteSpace` on `TauCeti.HomogeneousBesovSpace F φ s p q`.
 
 ## References
@@ -166,6 +168,25 @@ private theorem realization_eq_add (hs : RealizationCondition E s p q)
 theorem continuous_realization (hs : RealizationCondition E s p q) :
     Continuous (realization hs : HomogeneousBesovSpace F φ s p q → 𝓢'(E, F)) :=
   Continuous.congr (by fun_prop) fun u ↦ (realization_eq_add hs u).symm
+
+/-- **The realisation of a class.** Below the critical regularity the realisation vanishes on the
+null space of the seminorm, so it descends to a continuous linear map on the normed space of classes
+of `\dot B^s_{p,q}` modulo distributions with spectrum at the origin. -/
+def realizationQuotientL (hs : RealizationCondition E s p q) :
+    SeparationQuotient (HomogeneousBesovSpace F φ s p q) →L[ℂ] 𝓢'(E, F) :=
+  SeparationQuotient.liftCLM ⟨realization hs, continuous_realization hs⟩
+    fun u v ↦ (realization_eq_realization_iff hs u v).2
+
+@[simp]
+theorem realizationQuotientL_mk (hs : RealizationCondition E s p q)
+    (u : HomogeneousBesovSpace F φ s p q) :
+    realizationQuotientL hs (.mk u) = realization hs u := (rfl)
+
+/-- A class is determined by its realisation. -/
+theorem realizationQuotientL_injective (hs : RealizationCondition E s p q) :
+    Function.Injective (realizationQuotientL (F := F) (φ := φ) hs) :=
+  SeparationQuotient.surjective_mk.forall₂.2 fun u v h ↦
+    SeparationQuotient.mk_eq_mk.2 <| (realization_eq_realization_iff hs u v).1 h
 
 /-- **Limits of weighted blocks are weighted blocks.** If the weighted blocks of elements `uₙ` of
 `\dot B^s_{p,q}` converge in `ℓ^q(ℤ, Lᵖ)` to `w`, then `w` is the sequence of weighted blocks of an

@@ -7,11 +7,13 @@ module
 
 public import Mathlib.Analysis.Distribution.TemperedDistribution
 import TauCeti.Analysis.Convex.Uniform.Basic
+import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
+import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 
 /-!
-# Distributional limits of bounded sequences in `L²`
+# Distributional limits of `Lᵖ` functions
 
 A sequence of functions bounded by `B` in `L²(E; H)`, with `H` a complex Hilbert space, that
 converges in the tempered distributions has as its limit an `L²` function of norm at most `B`
@@ -20,6 +22,10 @@ is uniform along an approximation passes to its distributional limit, without st
 
 A bounded sequence in a Hilbert space has a weakly convergent subsequence, weak convergence in `L²`
 implies convergence in the tempered distributions, and the norm is weakly lower semicontinuous.
+
+Functions `uᵢ ∈ Lᵖ` with `‖U - uᵢ‖_r → 0` for some `U ∈ Lʳ`, where `r` may differ from `p`, converge
+to `U` in the tempered distributions, by Hölder's inequality
+(`MeasureTheory.Lp.tendsto_toTemperedDistribution_of_tendsto_eLpNorm_sub`).
 -/
 
 public section
@@ -63,5 +69,26 @@ theorem exists_eq_toTemperedDistribution_and_norm_le_of_tendsto {u : ℕ → Lp 
     rcases (norm_nonneg v).eq_or_lt with h0 | hpos
     · exact h0 ▸ (norm_nonneg _).trans (hu 0)
     · exact le_of_mul_le_mul_left (h₂ ▸ h₁) hpos
+
+/-- **Limits in `Lʳ` of functions of `Lᵖ` are limits of distributions.** If `uᵢ ∈ Lᵖ` and `U ∈ Lʳ`
+with `‖U - uᵢ‖_r → 0`, then `uᵢ → U` in the tempered distributions. -/
+theorem tendsto_toTemperedDistribution_of_tendsto_eLpNorm_sub {F ι : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F] {l : Filter ι} {p r : ℝ≥0∞}
+    [Fact (1 ≤ p)] [Fact (1 ≤ r)] {u : ι → Lp F p μ} {U : Lp F r μ}
+    (h : Tendsto (fun i ↦ eLpNorm (⇑U - ⇑(u i)) r μ) l (𝓝 0)) :
+    Tendsto (fun i ↦ (u i : 𝓢'(E, F))) l (𝓝 (U : 𝓢'(E, F))) := by
+  refine PointwiseConvergenceCLM.tendsto_iff_forall_tendsto.2 fun ψ ↦ ?_
+  have := (ENNReal.HolderConjugate.conjExponent (Fact.out : (1 : ℝ≥0∞) ≤ r)).symm
+  have hψ := ψ.memLp (ENNReal.conjExponent r) (ENNReal.HolderConjugate.ne_zero _ r) μ
+  have hlim := ENNReal.Tendsto.const_mul h (.inr hψ.eLpNorm_ne_top)
+  rw [mul_zero] at hlim
+  rw [tendsto_iff_edist_tendsto_0]
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ ↦ zero_le)
+    fun i ↦ ?_
+  rw [edist_comm, eDist_eq_eNorm_sub, Lp.toTemperedDistribution_apply,
+    Lp.toTemperedDistribution_apply, ← integral_sub (Lp.integrable_schwartzMap_smul ψ U)
+      (Lp.integrable_schwartzMap_smul ψ (u i))]
+  simp_rw [← smul_sub]
+  exact TauCeti.enorm_integral_smul_le (p := ENNReal.conjExponent r) (q := r)
 
 end MeasureTheory.Lp
