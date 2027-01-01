@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Bounds
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
 public import Mathlib.Analysis.InnerProductSpace.Calculus
+import Mathlib.Analysis.Calculus.ContDiff.CPolynomial
+import Mathlib.Analysis.Calculus.FDeriv.Analytic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Bounds
@@ -45,6 +47,7 @@ point and are measured by seminorms, so that the operations below are continuous
 * `TauCeti.symbolSeminorm_bilinear_le`, `TauCeti.IsGlobalSymbol.bilinear`: for a continuous
   bilinear map `B`, `(a, b) ↦ B (a ·) (b ·)` maps `S^m × S^n` to `S^(m + n)`, with the Leibniz bound
   on the seminorms; in particular pointwise products add orders (`TauCeti.IsGlobalSymbol.mul`);
+* `TauCeti.IsGlobalSymbol.sum`: finite sums stay in `S^m`;
 * `TauCeti.forall_isGlobalSymbol_iff`: `⋂_m S^m` is Mathlib's Schwartz space, and
   `SchwartzMap.seminorm_le_toReal_symbolSeminorm`, `SchwartzMap.symbolSeminorm_le_seminorm` compare
   the two families of seminorms, so that the topologies agree;
@@ -52,7 +55,9 @@ point and are measured by seminorms, so that the operations below are continuous
   increase the seminorms of order `m ≥ 0`, because `|h| ⟨ξ⟩ ≤ ⟨h ξ⟩` and `⟨h ξ⟩ ≤ ⟨ξ⟩`;
 * examples: constants (`TauCeti.isGlobalSymbol_const`) have order `0` and, in positive dimension,
   no negative order (`TauCeti.not_isGlobalSymbol_const`); continuous linear maps have order `1`
-  (`ContinuousLinearMap.isGlobalSymbol`); `(1 + ‖ξ‖ ^ 2) ^ (s / 2)` has order `s`
+  (`ContinuousLinearMap.isGlobalSymbol`) and continuous homogeneous polynomials of degree `k`
+  have order `k` (`ContinuousMultilinearMap.isGlobalSymbol_apply_const`);
+  `(1 + ‖ξ‖ ^ 2) ^ (s / 2)` has order `s`
   (`TauCeti.isGlobalSymbol_one_add_norm_sq_rpow`).
 
 The semiclassical families `S^m_δ`, with constants uniform in a parameter `h`, are in
@@ -403,7 +408,51 @@ theorem mul {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] {a b : E → A}
     IsGlobalSymbol (m + n) fun ξ ↦ a ξ * b ξ :=
   ha.bilinear hb (ContinuousLinearMap.mul ℝ A)
 
+/-- A finite sum of symbols of order `m` is a symbol of order `m`. -/
+theorem sum {ι : Type*} (s : Finset ι) {a : ι → E → F} (ha : ∀ i ∈ s, IsGlobalSymbol m (a i)) :
+    IsGlobalSymbol m fun ξ ↦ ∑ i ∈ s, a i ξ := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    simp only [Finset.sum_empty]
+    exact zero
+  | insert i s hi ih =>
+    simp only [Finset.sum_insert hi]
+    exact (ha i (mem_insert_self i s)).add (ih fun j hj ↦ ha j (mem_insert_of_mem hj))
+
 end IsGlobalSymbol
+
+/-- A continuous homogeneous polynomial of degree `k`, `ξ ↦ μ (ξ, …, ξ)` for a continuous
+`k`-multilinear map `μ`, is a symbol of order `k`: its `r`-th derivative is bounded by
+`k! / (k - r)! ‖μ‖ ‖ξ‖ ^ (k - r)` and vanishes for `r > k`. -/
+theorem _root_.ContinuousMultilinearMap.isGlobalSymbol_apply_const {k : ℕ}
+    (μ : ContinuousMultilinearMap ℝ (fun _ : Fin k ↦ E) F) :
+    IsGlobalSymbol k fun ξ ↦ μ fun _ ↦ ξ := by
+  set D : E →L[ℝ] Fin k → E := ContinuousLinearMap.pi fun _ ↦ ContinuousLinearMap.id ℝ E
+  have hDξ (ξ : E) : ‖D ξ‖ ≤ ‖ξ‖ := by
+    rw [show D ξ = fun _ ↦ ξ from rfl]
+    exact pi_norm_const_le ξ
+  have hD : ‖D‖ ≤ 1 := D.opNorm_le_bound zero_le_one fun ξ ↦ by simpa using hDξ ξ
+  have hf : (fun ξ ↦ μ fun _ ↦ ξ) = μ ∘ D := rfl
+  refine isGlobalSymbol_iff.2 ⟨μ.contDiff.comp D.contDiff,
+    fun r ↦ ⟨k.descFactorial r * ‖μ‖, fun ξ ↦ ?_⟩⟩
+  rw [hf, D.iteratedFDeriv_comp_right (μ.contDiff (n := ⊤)) ξ le_top]
+  have h₁ := (iteratedFDeriv ℝ r μ (D ξ)).norm_compContinuousLinearMap_le fun _ ↦ D
+  have h₂ := μ.norm_iteratedFDeriv_le r (D ξ)
+  have hprod : ∏ _ : Fin r, ‖D‖ ≤ 1 := by
+    rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+    exact pow_le_one₀ (norm_nonneg _) hD
+  rw [Fintype.card_fin] at h₂
+  refine h₁.trans ((mul_le_of_le_one_right (norm_nonneg _) hprod).trans (h₂.trans ?_))
+  rcases le_or_gt r k with hr | hr
+  · -- `‖ξ‖ ^ (k - r) ≤ ⟨ξ⟩ ^ (k - r)`.
+    gcongr
+    calc ‖D ξ‖ ^ (k - r) ≤ ‖ξ‖ ^ (k - r) := by gcongr; exact hDξ ξ
+      _ = |‖ξ‖| ^ ((k - r : ℕ) : ℝ) := by rw [abs_norm, Real.rpow_natCast]
+      _ ≤ (1 + ‖ξ‖ ^ 2) ^ ((k - r : ℕ) / 2 : ℝ) :=
+        Real.abs_rpow_le_one_add_sq_rpow _ (Nat.cast_nonneg _)
+      _ = (1 + ‖ξ‖ ^ 2) ^ (((k : ℝ) - r) / 2) := by rw [Nat.cast_sub hr]
+  · simp [Nat.descFactorial_eq_zero_iff_lt.2 hr]
 
 /-! ### Rescaling -/
 
