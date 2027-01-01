@@ -67,6 +67,8 @@ Seiberg–Witten theory on a symplectic four-manifold are compared with classes 
   classes pair to zero.
 * `TauCeti.HomologicalOrientation.intersectionForm_secondPoincareDualEquiv_left`:
   `PD_M(e) · y = ⟨e, y⟩` on a four-manifold.
+* `TauCeti.HomologicalOrientation.intersectionForm_neg`: reversing the orientation negates
+  intersection numbers.
 * `TauCeti.HomologicalOrientation.intersectionForm_map_of_homeomorph`: a homeomorphism carrying the
   fundamental class to the fundamental class preserves intersection numbers.
 
@@ -164,6 +166,22 @@ theorem intersectionPairing_poincareDualEquiv_left_of_even (hp : Even p) (h : p 
       ((TopCat.of M).singularKronecker ℤ p α).hom y := by
   rw [intersectionPairing_poincareDualEquiv_left, (hp.mul_right p).neg_one_pow, one_mul]
 
+/-- **Reversing the orientation negates the intersection pairing.** -/
+@[simp]
+theorem intersectionPairing_neg (h : p + p = n)
+    (x y : ((singularHomologyFunctor (ModuleCat.{0} ℤ) p).obj (𝟙_ (ModuleCat.{0} ℤ))).obj
+      (TopCat.of M)) :
+    (-o).intersectionPairing hn h x y = -o.intersectionPairing hn h x y := by
+  have hc : (-o).intFundamentalClass hn = -o.intFundamentalClass hn := by
+    rw [intFundamentalClass_def, intFundamentalClass_def]
+    exact (congrArg _ (o.fundamentalClass_neg hn)).trans (map_neg _ _)
+  have hy : ((-o).poincareDualEquiv hn h).symm y = -(o.poincareDualEquiv hn h).symm y := by
+    rw [LinearEquiv.symm_apply_eq, map_neg, poincareDualEquiv_apply, hc,
+      TopCat.singularCapLinearMap_apply, map_neg, ← TopCat.singularCapLinearMap_apply,
+      ← poincareDualEquiv_apply, LinearEquiv.apply_symm_apply, neg_neg]
+  rw [intersectionPairing_eq_singularKronecker, intersectionPairing_eq_singularKronecker, hy]
+  simp
+
 /-- In a middle degree the intersection pairing is reflexive: `x · y = 0` exactly when
 `y · x = 0`. -/
 theorem isRefl_intersectionPairing (h : p + p = n) : (o.intersectionPairing hn h).IsRefl :=
@@ -249,6 +267,20 @@ theorem intersectionForm_apply (x y : secondHomology M) :
       o.intersectionPairing hn h ((uliftIntHomologyIso (TopCat.of M) 2).hom.hom x)
         ((uliftIntHomologyIso (TopCat.of M) 2).hom.hom y) :=
   (rfl)
+
+/-- **Reversing the orientation negates the intersection form.** -/
+@[simp]
+theorem intersectionForm_neg (x y : secondHomology M) :
+    (-o).intersectionForm hn h x y = -o.intersectionForm hn h x y :=
+  o.intersectionPairing_neg hn h _ _
+
+/-- On a connected four-manifold, the absolute values of the intersection numbers do not depend on
+the orientation. -/
+theorem abs_intersectionForm_eq [ConnectedSpace M] (o' : HomologicalOrientation M E n)
+    (x y : secondHomology M) : |o'.intersectionForm hn h x y| = |o.intersectionForm hn h x y| := by
+  rcases eq_or_eq_neg hn o o' with rfl | rfl
+  · rfl
+  · rw [intersectionForm_neg, abs_neg]
 
 /-- The intersection form of a four-manifold is symmetric. -/
 theorem isSymm_intersectionForm : (o.intersectionForm hn h).IsSymm :=

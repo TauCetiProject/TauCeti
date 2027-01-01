@@ -41,10 +41,10 @@ open embedding of the moduli space in `S² × S²`. If moreover `J` is tamed by 
 form, `m + n = 1` and the moduli space is not empty, then its image is also closed, since the moduli
 space is compact (`TauCeti.isCompact_bidegreeMarkedSphereModuli`), so the evaluation is a
 homeomorphism and the spheres of the class partition `S² × S²`. That the spheres of a ruling class
-are embedded, which follows from the adjunction inequality for singular curves, and that they exist
-are hypotheses here, neither of which is proved in this file. Both hold for the product structure,
-whose spheres are the horizontal or the vertical leaves
-(`TauCeti.bidegreeMarkedSphereModuliOneZeroHomeomorph`).
+are embedded and that they exist are hypotheses here. Both are theorems if `a` is positive
+(`TauCeti.isSmoothEmbedding_of_mk_mem_bidegreeMarkedSphereModuli`,
+`TauCeti.exists_mk_mem_bidegreeMarkedSphereModuli_apply_eq_of_tames`), and the results of this file
+are used in their proofs.
 
 ## Main results
 

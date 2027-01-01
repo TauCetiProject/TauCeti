@@ -48,8 +48,9 @@ evaluation map of the one-marked moduli space
 `TauCeti.bidegreeMarkedSphereModuli J 1 0` being a local diffeomorphism. That moduli space is not
 given a smooth structure here; the openness of its evaluation map at embedded spheres is proved in
 `TauCeti.Geometry.Symplectic.Manifold.Sphere.Ruling.Evaluation`. If `J` is tamed by an equal-area
-split form, both ruling classes contain a `J`-holomorphic sphere, and all such spheres are embedded,
-then the spheres are the leaves of two smooth transverse rulings
+split form of positive area, then both ruling classes contain `J`-holomorphic spheres, all such
+spheres are embedded (`TauCeti.Geometry.Symplectic.Manifold.Sphere.Ruling.Existence`), and they are
+the leaves of two smooth transverse rulings
 (`TauCeti.Geometry.Symplectic.Manifold.Sphere.Ruling.Smooth`).
 
 ## Main results

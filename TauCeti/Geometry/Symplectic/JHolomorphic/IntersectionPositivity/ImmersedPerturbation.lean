@@ -17,8 +17,6 @@ import TauCeti.Geometry.Symplectic.JHolomorphic.Coincidence
 import TauCeti.Geometry.Symplectic.JHolomorphic.CriticalPoint
 import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.Perturbation
 import TauCeti.Geometry.Symplectic.JHolomorphic.IntersectionPositivity.CriticalBranch
-import TauCeti.Topology.MetricSpace.HausdorffDimension
-import TauCeti.Topology.MetricSpace.ImageCoverage
 import TauCeti.Topology.Separation.Hausdorff
 import TauCeti.Topology.UniformSpace.HeineCantor
 
@@ -54,12 +52,13 @@ Take the family `u_v` of `J`-holomorphic discs with `u_v(a) = u(a)` and `∂ₛu
 * **Most perturbations are immersed.** For fixed `z` the vector `∂ₛu_v(z)` moves at a definite rate
   with `v`, and for fixed `v` it is Lipschitz in `z`. So the parameters `v` for which it vanishes
   for some `z` form a set of Hausdorff dimension at most `2`
-  (`TauCeti.dimH_setOf_exists_mem_eq_le`).
+  (`TauCeti.IsCauchyRiemannPerturbation.exists_mem_forall_fderiv_ne_zero`).
 * **Critical points produce double points.** If `du(a) = 0`, then `u(z) - u(a) = o(|z - a|)`, while
   the points `u_v(z)` for `‖v‖ < δ` fill a ball about `u(z)` of radius proportional to `δ |z - a|`.
-  Hence `u_{v₀}(z₀) = u(a) = u_{v₀}(a)` for some `z₀ ≠ a` and `v₀` as small as desired. This double
-  point is isolated (`TauCeti.eventually_apply_fst_ne_apply_snd_of_isCompact`), so its local index
-  is positive. An isolated zero of nonzero local index persists
+  Hence `u_{v₀}(z₀) = u(a) = u_{v₀}(a)` for some `z₀ ≠ a` and `v₀` as small as desired
+  (`TauCeti.IsCauchyRiemannPerturbation.exists_apply_eq_center`). This double point is isolated
+  (`TauCeti.eventually_apply_fst_ne_apply_snd_of_isCompact`), so its local index is positive. An
+  isolated zero of nonzero local index persists
   (`TauCeti.HomologicalOrientation.exists_pos_forall_exists_mem_apply_eq_of_localIndex_ne_zero`), so
   there is a double point for all `v` near `v₀`
   (`TauCeti.exists_pos_forall_exists_eq_zero_of_cauchyRiemann`), among which there are immersed
@@ -227,80 +226,6 @@ private theorem eventually_norm_sub_lt (h : IsInjectivePerturbation ℓ J u a r 
   rw [← hu, ← dist_eq_norm', ← dist_eq_norm']
   exact ⟨hv z hz, hv' z hz⟩
 
-/-- Arbitrarily close to every perturbation there is an immersed one: the critical points of the
-perturbed discs depend on two real parameters, so if `dim V > 2` they are absent for a dense set of
-perturbations. -/
-private theorem exists_mem_forall_fderiv_ne_zero [FiniteDimensional ℝ V]
-    (h : IsInjectivePerturbation ℓ J u a r c Φ Ω)
-    (hc : 0 < c) (hV : 2 < finrank ℝ V) {O : Set V} (hO : IsOpen O) (hOne : O.Nonempty)
-    (hOr : O ⊆ ball 0 r) : ∃ v ∈ O, ∀ z ∈ ball a r, fderiv ℝ (Φ v) z ≠ 0 := by
-  have hdim := dimH_setOf_exists_mem_eq_le (f := fun v z ↦ fderiv ℝ (Φ v) z 1) (O := O)
-    (K := ball a r) (y := 0) hc
-    (fun v hv v' hv' z hz ↦ by
-      simpa only [dist_eq_norm] using h.le_norm_fderiv_sub v (hOr hv) v' (hOr hv') z hz)
-    fun v hv z hz _ ↦ by
-      -- The first derivative of the perturbed disc is itself differentiable.
-      have hd : DifferentiableAt ℝ (fun z ↦ fderiv ℝ (Φ v) z 1) z :=
-        (((h.contDiffOn_apply (hOr hv)).contDiffAt (isOpen_ball.mem_nhds hz)).fderiv_right
-          (m := 1) (le_trans (by norm_num) h.four_le)).differentiableAt one_ne_zero |>.clm_apply
-            (differentiableAt_const _)
-      obtain ⟨L, hL⟩ := hd.hasFDerivAt.isBigO_sub.bound
-      exact ⟨L, mem_nhdsWithin_of_mem_nhds (hL.mono fun z' hz' ↦ by
-        simpa only [dist_eq_norm] using hz')⟩
-  have hlt : dimH (ball a r) < finrank ℝ V := by
-    refine (dimH_mono (subset_univ _)).trans_lt ?_
-    rw [Real.dimH_univ_eq_finrank, finrank_real_complex]
-    exact_mod_cast hV
-  obtain ⟨v, hvO, hv⟩ := (dense_compl_of_dimH_lt_finrank (hdim.trans_lt hlt)).inter_open_nonempty
-    O hO hOne
-  exact ⟨v, hvO, fun z hz h0 ↦ hv ⟨hvO, z, hz, by rw [h0, zero_apply]⟩⟩
-
-/-- If `u` is critical at `a`, some arbitrarily small perturbation passes a second time through
-`u a`, at a point arbitrarily close to `a`. -/
-private theorem exists_apply_eq_center [FiniteDimensional ℝ V]
-    (h : IsInjectivePerturbation ℓ J u a r c Φ Ω)
-    (hc : 0 < c) (hu : fderiv ℝ u a = 0) (hR : 0 < R) (hRr : R ≤ r) {δ : ℝ} (hδ : 0 < δ)
-    (hδr : δ < r) : ∃ z ∈ ball a R, z ≠ a ∧ ∃ v ∈ ball (0 : V) δ, Φ v z = u a := by
-  have hr : 0 < r := hR.trans_le hRr
-  have hua : DifferentiableAt ℝ u a := by
-    have := h.differentiableAt (mem_ball_self hr) (mem_ball_self hr)
-    rwa [funext h.zero_apply] at this
-  -- As `du(a) = 0`, the value `u z` approaches `u a` faster than linearly.
-  have hsmall := hua.hasFDerivAt.isLittleO.bound (show 0 < c * δ / 2 by positivity)
-  obtain ⟨z, ⟨hz, hzR⟩, hza⟩ := ((hsmall.and (ball_mem_nhds a hR)).filter_mono
-    (nhdsWithin_le_nhds (s := {a}ᶜ)) |>.and self_mem_nhdsWithin).exists
-  replace hza : z ≠ a := hza
-  simp only [hu, zero_apply, sub_zero] at hz
-  have hzr : z ∈ ball a r := ball_subset_ball hRr hzR
-  have hza0 : 0 < ‖z - a‖ := norm_pos_iff.2 (sub_ne_zero.2 hza)
-  have hsub : closedBall (0 : V) δ ⊆ ball 0 r := closedBall_subset_ball hδr
-  refine ⟨z, hzR, hza, ?_⟩
-  -- The perturbed values `Φ v z`, for `‖v‖ < δ`, fill the ball of radius `c δ |z - a|` about `u z`.
-  have hfill : ball (u z) (c * ‖z - a‖ * δ) ⊆ (fun v ↦ Φ v z) '' ball 0 δ := by
-    have hopen : IsOpen ((fun v ↦ Φ v z) '' ball 0 δ) := by
-      refine isOpen_iff_mem_nhds.2 ?_
-      rintro _ ⟨v, hv, rfl⟩
-      have hv' := hsub (ball_subset_closedBall hv)
-      have hd := (((h.contDiffAt hv' hzr).comp v (f := fun v ↦ (v, z))
-        (contDiffAt_id.prodMk contDiffAt_const))).hasStrictFDerivAt_fderiv one_ne_zero
-      have hmap := hd.map_nhds_eq_of_surj
-        (LinearMap.range_eq_top.2 (h.surjective_fderiv hc hv' hzr hza))
-      exact hmap ▸ image_mem_map (isOpen_ball.mem_nhds hv)
-    have hcont : ContinuousOn (fun v ↦ Φ v z) (closedBall 0 δ) := fun v hv ↦
-      ((h.contDiffAt (hsub hv) hzr).continuousAt.comp (f := fun v ↦ (v, z))
-        (by fun_prop)).continuousWithinAt
-    have := ball_subset_image_of_mul_dist_le hδ (mul_pos hc hza0) (isCompact_closedBall _ _) hcont
-      hopen (fun v hv ↦ by
-        simpa only [dist_eq_norm, mul_right_comm] using
-          h.le_norm_sub v (hsub hv) 0 (mem_ball_self hr) z hzr) (convex_ball _ _).isPreconnected
-    simpa only [h.zero_apply] using this
-  obtain ⟨v, hv, hvz⟩ := hfill (show u a ∈ _ by
-    rw [mem_ball, dist_comm, dist_eq_norm]
-    refine hz.trans_lt ?_
-    have : 0 < c * ‖z - a‖ * δ := by positivity
-    linarith)
-  exact ⟨v, hv, hvz⟩
-
 /-- If `dim V = 4`, an isolated double point of a perturbed disc persists for nearby parameters. -/
 private theorem eventually_exists_apply_eq (h : IsInjectivePerturbation ℓ J u a r c Φ Ω)
     (hV : finrank ℝ V = 4) (hRr : R ≤ r) {v₀ : V} (hv₀ : v₀ ∈ ball 0 r) {q₀ : ℂ × ℂ}
@@ -425,7 +350,8 @@ theorem exists_immersed_perturbation_of_cauchyRiemann (hV : 2 < finrank ℝ V) {
       exact ⟨O, hON, hO, hOne, fun _ _ ↦ hOD⟩
     · exact ⟨interior _, interior_subset, isOpen_interior, ⟨0, mem_interior_iff_mem_nhds.2 hN⟩,
         fun h₁ h₂ ↦ absurd ⟨h₁, h₂⟩ hcrit⟩
-  obtain ⟨v, hvO, himm⟩ := h.exists_mem_forall_fderiv_ne_zero hc hV hO hOne
+  obtain ⟨v, hvO, himm⟩ := h.exists_mem_forall_fderiv_ne_zero hc hV
+    (fun v hv ↦ (h.contDiffOn_apply hv).of_le (le_trans (by norm_num) h.four_le)) hO hOne
     fun v hv ↦ (hON hv).1
   obtain ⟨hvr, hvu, hvD⟩ := hON hvO
   have hRr : closedBall a R ⊆ ball a r := closedBall_subset_ball hR.2
