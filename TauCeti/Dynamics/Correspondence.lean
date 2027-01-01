@@ -250,9 +250,12 @@ theorem eventually_iterate_image_subset_of_eq_imp_intCast [Finite ι]
   rw [he] at h
   exact h.trans (hxu i hi)
 
-/-- A single word carries an entire box with lower bounds `a i` strictly above the
-walls `m i - 1` into the box with lower bounds `m i - η i`. Each correspondence may
-increase any coordinate, with equality in its own coordinate only at integers. -/
+/-- Suppose every step in a finite family of correspondences weakly increases every
+coordinate, with equality in its own coordinate only at integers. For each `i`, let
+`m i - 1 < a i` and `0 < η i`. Assume the space of `i`-steps starting with `d i` in
+`[a i, m i - η i]` is compact and the gain in `d i` is lower semicontinuous on it.
+Then a single word carries the entire box with lower bounds `a i` into the box with
+lower bounds `m i - η i`. -/
 theorem exists_foldl_image_subset_of_eq_imp_intCast [Finite ι]
     [AddCommGroupWithOne A] [LinearOrder A] [IsOrderedAddMonoid A] [Archimedean A]
     (p : ∀ i, E i → X × X) (d : ι → X → A) (m : ι → ℤ) (η : ι → A)

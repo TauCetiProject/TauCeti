@@ -74,8 +74,8 @@ theorem dependsOn_domRestrict_foldr (R : ι → SetRel X X) (w : List ι) (b : S
     intro y hy
     exact congrFun h ⟨y, x, x.property, hy⟩
 
-/-- On a stable set, a simultaneous fixed section is unchanged by any word in the
-operators. No commutation is required. -/
+/-- On a stable set, any word of local operators leaves a simultaneous fixed section
+unchanged. No commutation is required. -/
 theorem foldr_apply_eq_of_image_subset (R : ι → SetRel X X) (w : List ι)
     (hloc : ∀ i ∈ w, ∀ x ∈ s, DependsOn (fun u ↦ T i u x) {y | x ~[R i] y})
     (hs : ∀ i ∈ w, (R i).image s ⊆ s) (hf : ∀ i ∈ w, ∀ x ∈ s, T i f x = f x) :
@@ -89,9 +89,10 @@ theorem foldr_apply_eq_of_image_subset (R : ι → SetRel X X) (w : List ι)
     refine Eq.trans (hloc i (by simp) x hx ?_) (hf i (by simp) x hx)
     exact fun y hy ↦ hw y (hs i (by simp) ⟨x, hx, hy⟩)
 
-/-- The continuation formula is independent of the word. Two regions carried into the
-original stable set by possibly different words give the same values on their overlap.
-Even the representatives of the initial section can differ outside the stable set. -/
+/-- For commuting local operators, continuation of a simultaneous fixed section is
+independent of the word. If two words carry two regions into the original stable set,
+the resulting sections agree on the overlap, even when the initial representatives
+differ outside the stable set. -/
 theorem foldr_apply_eq_foldr_apply_of_image_subset (R : ι → SetRel X X)
     (hloc : ∀ i x, DependsOn (fun u ↦ T i u x) {y | x ~[R i] y})
     (hcomm : LeftCommutative T) (hs : ∀ i, (R i).image s ⊆ s)
@@ -115,9 +116,10 @@ theorem foldr_apply_eq_foldr_apply_of_image_subset (R : ι → SetRel X X)
       congrFun (dependsOn_domRestrict_foldr R v c (fun i _ ↦ hloc i)
         (fun y hy ↦ (hfix w y (hv hy)).trans (hfg y (hv hy)))) ⟨x, hc⟩
 
-/-- Extend a simultaneous fixed section from a stable set `s` to a region `t` covered by
-stable sets each carried into `s` by some word. The extension agrees with `f` on all of
-`s` and is unique on `t`. Its values outside `s ∪ t` are unrestricted. -/
+/-- A simultaneous fixed section `f` for commuting local operators extends from a stable
+set `s` to a region `t` covered by stable sets each carried into `s` by some word.
+The extension agrees with `f` on all of `s` and is unique on `t`. Its values outside
+`s ∪ t` are unrestricted. -/
 theorem exists_extension_of_foldl_image_subset (R : ι → SetRel X X)
     (hloc : ∀ i x, DependsOn (fun u ↦ T i u x) {y | x ~[R i] y})
     (hcomm : LeftCommutative T) (hs : ∀ i, (R i).image s ⊆ s)
@@ -162,10 +164,11 @@ section Eigenfunctions
 variable {K : Type*} [CommSemiring K] [∀ x, AddCommMonoid (V x)] [∀ x, Module K (V x)]
   {U : ι → Module.End K (∀ x, V x)} {f g : ∀ x, V x}
 
-/-- **Continuation formula.** Suppose `g` satisfies the eigenrelations on a stable set
-`t` and agrees with `f` at all endpoints of the word starting in `b ⊆ t`. Applying the
-word to `f` recovers `g` on all of `b`, multiplied by the product of the eigenvalues.
-This identity needs neither commutation nor invertibility. -/
+/-- **Continuation formula.** Consider a word of local linear operators on a stable set
+`t`. Suppose `g` satisfies their eigenrelations on `t` and agrees with `f` at all endpoints
+of the word starting in `b ⊆ t`. Applying the word to `f` recovers `g` on all of `b`,
+multiplied by the product of the eigenvalues. This identity needs neither commutation
+nor invertibility. -/
 theorem list_prod_apply_eq_smul_of_foldl_image_subset (R : ι → SetRel X X) (w : List ι)
     {α : ι → K} (hloc : ∀ i ∈ w, ∀ x ∈ t, DependsOn (fun u ↦ U i u x) {y | x ~[R i] y})
     (ht : ∀ i ∈ w, (R i).image t ⊆ t) (hg : ∀ i ∈ w, ∀ x ∈ t, U i g x = α i • g x)
@@ -311,12 +314,15 @@ include hη hmono hrigid
 
 variable {K : Type*} [CommSemiring K] [∀ x, AddCommMonoid (V x)] [∀ x, Module K (V x)]
 
-/-- **First extension up to the integral walls.** Let each correspondence weakly increase
-every degree, with equality in its own degree only at integers.
-Assume compactness and lower semicontinuity of the gain only over closed bands strictly
-above the walls. A simultaneous eigenfunction on any stable set containing the inner
-box extends uniquely on the region `d i > m i - 1` for all `i`. The eigenvalues need
-only be invertible. No slope inequality is used.
+/-- **First extension up to the integral walls.** Suppose each correspondence in a finite
+family weakly increases every degree, with equality in its own degree only at integers.
+For each `i`, let `0 < η i`. For every `a > m i - 1`, assume the space of `i`-steps
+starting with `d i` in `[a, m i - η i]` is compact and the gain in `d i` is lower
+semicontinuous on it.
+
+A simultaneous eigenfunction for commuting local operators with invertible eigenvalues
+on any stable set containing the box `d i ≥ m i - η i` for all `i` extends uniquely to
+the region `d i > m i - 1` for all `i`. No slope inequality is used.
 
 For each choice of lower bounds strictly above the walls, a single word carries
 the corresponding box into the initial domain and computes the extension on that
