@@ -50,8 +50,9 @@ the name "prime discriminant" refers to.
   prime `p` for a radicand not divisible by `p ^ 2`.
 * `TauCeti.Multiquadratic.mem_ramifiedPrimes_iff_of_not_sq_dvd`: the same criterion for a field that
   is generated over `ℚ` by a square root of the radicand.
-* `TauCeti.Multiquadratic.mem_ramifiedPrimes_of_dvd_of_not_sq_dvd`: a prime that divides an integer
-  `a` exactly once ramifies in every number field containing a square root of `a`.
+* `TauCeti.Multiquadratic.mem_ramifiedPrimes_of_dvd_fundamentalDiscriminant`: a prime `p` that
+  divides `fundamentalDiscriminant d`, with `p ^ 2 ∤ d`, ramifies in every number field containing a
+  square root of `d`.
 * `TauCeti.Multiquadratic.ramifiedPrimes_eq_singleton`: exactly one prime ramifies in the quadratic
   field of a prime discriminant.
 * `TauCeti.Multiquadratic.ramifiedPrimes_eq_singleton_of_sq_eq_neg`: for a prime `q ≡ 3 (mod 4)`,
@@ -193,13 +194,15 @@ theorem mem_ramifiedPrimes_iff_of_not_sq_dvd {K : Type*} [Field K] [CharZero K] 
   have : NumberField K := .of_ringEquiv _ _ e.toRingEquiv
   rw [← mem_ramifiedPrimes_adjoin_iff_of_not_sq_dvd hp hd hx, e.ramifiedPrimes_eq]
 
-/-- **The prime divisors of the radicand ramify.** Let `K` be a number field that contains a square
-root of an integer `d`, and let `p` be a prime with `p ∣ d` and `p ^ 2 ∤ d`. Then `p` ramifies in
-`K`. -/
-theorem mem_ramifiedPrimes_of_dvd_of_not_sq_dvd {p : ℕ} (hp : p.Prime) (hpd : (p : ℤ) ∣ d)
-    (hd : ¬(p : ℤ) ^ 2 ∣ d) {x : K} (hx : x ^ 2 = algebraMap ℤ K d) : p ∈ ramifiedPrimes K := by
-  have h := (mem_ramifiedPrimes_adjoin_iff_of_not_sq_dvd hp hd hx).mpr
-    (hpd.trans (dvd_fundamentalDiscriminant d))
+/-- **The prime divisors of the discriminant of `ℚ(√d)` ramify in every field containing `√d`.** Let
+`K` be a number field that contains a square root of an integer `d`, and let `p` be a prime that
+divides `fundamentalDiscriminant d`, with `p ^ 2 ∤ d`. Then `p` ramifies in `K`. By
+`TauCeti.Multiquadratic.dvd_fundamentalDiscriminant` this applies to every prime that divides `d`
+exactly once. -/
+theorem mem_ramifiedPrimes_of_dvd_fundamentalDiscriminant {p : ℕ} (hp : p.Prime)
+    (hpd : (p : ℤ) ∣ fundamentalDiscriminant d) (hd : ¬(p : ℤ) ^ 2 ∣ d) {x : K}
+    (hx : x ^ 2 = algebraMap ℤ K d) : p ∈ ramifiedPrimes K := by
+  have h := (mem_ramifiedPrimes_adjoin_iff_of_not_sq_dvd hp hd hx).mpr hpd
   rw [NumberField.mem_ramifiedPrimes_iff_dvd_discr hp] at h ⊢
   exact h.trans (NumberField.discr_dvd_discr _ K)
 

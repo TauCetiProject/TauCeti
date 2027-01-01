@@ -47,8 +47,8 @@ isomorphism. In characteristic not two with `a`, `b` not squares, it determines 
   the same point are isomorphic over `K`.
 * `TauCeti.IsConicFieldOf.isCyclic_algEquiv_of_isSquare_mul`: if `a b` is a square, then the
   automorphism group of `F / K` is cyclic (of order `4` if `2 ≠ 0` and `a`, `b` are not squares).
-* `TauCeti.IsConicFieldOf.sq_eq_one_iff_apply_eq_self`: in that cyclic case, an automorphism has
-  square `1` exactly when it fixes `√a`.
+* `TauCeti.IsConicFieldOf.sq_eq_one_iff_apply_eq_self`: if `2 ≠ 0` in `K`, `a`, `b` are not squares
+  and `a b` is a square, then an automorphism has square `1` exactly when it fixes `√a`.
 * `TauCeti.IsConicFieldOf.nonempty_dihedralGroup_mulEquiv`: if `2 ≠ 0` in `K` and none of `a`, `b`,
   `a b` is a square, then the Galois group of `F / K` is dihedral of order `8`.
 

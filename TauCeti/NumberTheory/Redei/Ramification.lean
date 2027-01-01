@@ -26,13 +26,13 @@ import TauCeti.NumberTheory.NumberField.Inertia
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Ramification
 import TauCeti.NumberTheory.Padics.PadicVal.Rat
+import TauCeti.NumberTheory.RamificationInertia.AlgEquiv
 import TauCeti.NumberTheory.RamificationInertia.Galois
 import TauCeti.NumberTheory.RamificationInertia.SquareRoot
 import TauCeti.NumberTheory.RamificationInertia.Tower
 import TauCeti.NumberTheory.Redei.ConicField.GaloisGroup
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Inertia
 import TauCeti.RingTheory.Ideal.LiesOver
-import TauCeti.RingTheory.RamificationInertia.Bijective
 
 /-!
 # Ramification of conic fields
@@ -305,22 +305,8 @@ theorem isUnramifiedOverQuadAt_congr [NumberField F] [IsGalois ℚ F] {F' : Type
     IsUnramifiedOverQuadAt d F p ↔ IsUnramifiedOverQuadAt d F' p := by
   have : NumberField F' := .of_ringEquiv F F' e
   obtain rfl : ‹Algebra ℚ F'› = DivisionRing.toRatAlgebra := Subsingleton.elim _ _
-  have : IsGalois ℚ F' := IsGalois.of_algEquiv e
-  let e' : 𝓞 F ≃ₐ[ℤ] 𝓞 F' := (RingOfIntegers.mapRingEquiv (e : F ≃+* F')).toIntAlgEquiv
-  rw [isUnramifiedOverQuadAt_iff, isUnramifiedOverQuadAt_iff]
-  by_cases hP : ∃ P : Ideal (𝓞 F), P.IsPrime ∧ P.LiesOver (Ideal.span {(p : ℤ)})
-  · obtain ⟨P, _, _⟩ := hP
-    have hQ : (P.map (e' : 𝓞 F →+* 𝓞 F')).IsPrime :=
-      Ideal.map_isPrime_of_equiv (e' : 𝓞 F ≃+* 𝓞 F')
-    have hQp : (P.map (e' : 𝓞 F →+* 𝓞 F')).LiesOver (Ideal.span {(p : ℤ)}) :=
-      Ideal.map_equiv_liesOver P _ e'
-    rw [Ideal.ramificationIdxIn_eq_ramificationIdx (Ideal.span {(p : ℤ)}) P (F ≃ₐ[ℚ] F),
-      Ideal.ramificationIdxIn_eq_ramificationIdx (Ideal.span {(p : ℤ)})
-        (P.map (e' : 𝓞 F →+* 𝓞 F')) (F' ≃ₐ[ℚ] F'), Ideal.ramificationIdx_map_algEquiv]
-  · have hP' : ¬∃ P : Ideal (𝓞 F'), P.IsPrime ∧ P.LiesOver (Ideal.span {(p : ℤ)}) :=
-      fun ⟨P, _, _⟩ ↦ hP ⟨P.map (e'.symm : 𝓞 F' →+* 𝓞 F),
-        Ideal.map_isPrime_of_equiv (e'.symm : 𝓞 F' ≃+* 𝓞 F), Ideal.map_equiv_liesOver P _ e'.symm⟩
-    rw [Ideal.ramificationIdxIn, Ideal.ramificationIdxIn, dite_eq_right hP, dite_eq_right hP']
+  rw [isUnramifiedOverQuadAt_iff, isUnramifiedOverQuadAt_iff, Ideal.ramificationIdxIn_congr
+    (F ≃ₐ[ℚ] F) (RingOfIntegers.mapRingEquiv (e : F ≃+* F')).toIntAlgEquiv]
 
 /-- **Unramifiedness over `ℚ(√d)`, read off at one prime.** Let `d` be a squarefree integer, `K` a
 number field generated over `ℚ` by a square root of `d`, and `F` an extension of `K` that is a

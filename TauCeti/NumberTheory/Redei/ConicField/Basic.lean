@@ -19,6 +19,7 @@ import TauCeti.FieldTheory.Galois.SquareRoot.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.FieldTheory.Separable.SimpleRoot
 import TauCeti.FieldTheory.SplittingField.Basic
+import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 
 /-!
 # Conic fields
@@ -510,6 +511,27 @@ private theorem finrank_le_two_of_adjoin_eq_top (L : IntermediateField K F) {s t
     rintro _ (rfl | rfl | rfl)
     exacts [hL hs, mem_adjoin_simple_self _ _, zero_mem _]
 
+/-- An element of `F` whose square is the square of an element of `K` lies in every intermediate
+field. -/
+private theorem mem_of_sq_eq_algebraMap_sq (L : IntermediateField K F) {w : F} {d : K}
+    (h : w ^ 2 = algebraMap K F d ^ 2) : w ∈ L := by
+  rcases sq_eq_sq_iff_eq_or_eq_neg.mp h with rfl | rfl
+  exacts [L.algebraMap_mem d, neg_mem (L.algebraMap_mem d)]
+
+/-- Let `X² = (s Y)² + (t Z)²` with `X`, `Y`, `Z` in `K`, and let `L` be an intermediate field that
+contains `s` and `s t`. Then `t` lies in `L`, unless `s`, `Z` and `X` are all zero. -/
+private theorem mem_or_eq_zero_of_sq_eq (L : IntermediateField K F) {s t : F} {X Y Z : K}
+    (hs : s ∈ L) (hst : s * t ∈ L)
+    (h : algebraMap K F X ^ 2 = (s * algebraMap K F Y) ^ 2 + (t * algebraMap K F Z) ^ 2) :
+    t ∈ L ∨ s = 0 ∧ Z = 0 ∧ X = 0 := by
+  rcases eq_or_ne s 0 with rfl | hs0
+  · rcases eq_or_ne Z 0 with rfl | hZ
+    · exact .inr ⟨rfl, rfl, by simpa using h⟩
+    · have hZ' : algebraMap K F Z ≠ 0 := (_root_.map_ne_zero _).mpr hZ
+      have := mem_of_sq_eq_algebraMap_sq L (by simpa using h.symm)
+      exact .inl (by simpa [hZ'] using div_mem this (L.algebraMap_mem Z))
+  · exact .inl (by simpa [hs0] using mul_mem (inv_mem hs) hst)
+
 /-- If one of `a`, `b` is a square, a conic field `F` of `(a, b)` has degree at most two over
 `K(sa sb)`, for any square roots `sa, sb` of `a, b` in `F`. -/
 private theorem finrank_adjoin_mul_le_two (h : IsConicFieldOf a b x y z F)
@@ -521,13 +543,6 @@ private theorem finrank_adjoin_mul_le_two (h : IsConicFieldOf a b x y z F)
     simp only [mul_pow, hsa₀, hsb₀, ← map_pow, ← map_mul, ← map_add]
     exact congrArg _ (by linear_combination hpt)
   have hK (c : K) : algebraMap K F c ∈ K⟮sa * sb⟯ := IntermediateField.algebraMap_mem _ c
-  have hdiv {w : F} {c d : K} (hc : c ≠ 0) (h : (w * algebraMap K F c) ^ 2 = algebraMap K F d ^ 2) :
-      w ∈ K⟮sa * sb⟯ := by
-    have hc' : algebraMap K F c ≠ 0 := (_root_.map_ne_zero _).mpr hc
-    rw [← mul_div_cancel_right₀ w hc']
-    refine div_mem ?_ (hK c)
-    rcases sq_eq_sq_iff_eq_or_eq_neg.mp h with h | h <;> rw [h]
-    exacts [hK d, neg_mem (hK d)]
   have hmem : sa₀ * sb₀ ∈ K⟮sa * sb⟯ := by
     have := mem_adjoin_simple_self K (sa * sb)
     rcases sq_eq_sq_iff_eq_or_eq_neg.mp (hsa₀.trans hsa.symm) with h | h <;>
@@ -536,23 +551,15 @@ private theorem finrank_adjoin_mul_le_two (h : IsConicFieldOf a b x y z F)
   have hr2 (h1 : sa₀ ∈ K⟮sa * sb⟯) : r ^ 2 ∈ K⟮sa * sb⟯ :=
     hr ▸ add_mem (hK x) (mul_mem (hK y) h1)
   rcases hab with ⟨d, hd⟩ | ⟨d, hd⟩
-  · have h1 : sa₀ ∈ K⟮sa * sb⟯ := hdiv (c := 1) (d := d) one_ne_zero (by simp [hsa₀, hd, sq])
+  · have h1 : sa₀ ∈ K⟮sa * sb⟯ := mem_of_sq_eq_algebraMap_sq _ (d := d) (by simp [hsa₀, hd, sq])
     refine finrank_le_two_of_adjoin_eq_top _ htop h1 (hsb₀ ▸ hK b) ?_
-    rcases eq_or_ne sa₀ 0 with h0 | h0
-    · rcases eq_or_ne z 0 with rfl | hz
-      · exact .inr (by simpa [h0, show algebraMap K F x = 0 by simpa [h0] using hpt'] using hr)
-      · exact .inl ⟨hdiv hz (by simpa [h0] using hpt'.symm), hr2 h1⟩
-    · exact .inl ⟨by simpa [h0] using mul_mem (inv_mem h1) hmem, hr2 h1⟩
-  · have h1 : sb₀ ∈ K⟮sa * sb⟯ := hdiv (c := 1) (d := d) one_ne_zero (by simp [hsb₀, hd, sq])
+    exact (mem_or_eq_zero_of_sq_eq _ h1 hmem hpt').imp (fun h2 ↦ ⟨h2, hr2 h1⟩)
+      fun ⟨h0, _, hx⟩ ↦ by simpa [h0, hx] using hr
+  · have h1 : sb₀ ∈ K⟮sa * sb⟯ := mem_of_sq_eq_algebraMap_sq _ (d := d) (by simp [hsb₀, hd, sq])
     refine finrank_le_two_of_adjoin_eq_top _ (Set.insert_comm sa₀ sb₀ {r} ▸ htop) h1
       (hsa₀ ▸ hK a) ?_
-    rcases eq_or_ne sb₀ 0 with h0 | h0
-    · rcases eq_or_ne y 0 with rfl | hy
-      · exact .inr (by simpa [show algebraMap K F x = 0 by simpa [h0] using hpt'] using hr)
-      · have h2 : sa₀ ∈ K⟮sa * sb⟯ := hdiv hy (by simpa [h0] using hpt'.symm)
-        exact .inl ⟨h2, hr2 h2⟩
-    · have h2 : sa₀ ∈ K⟮sa * sb⟯ := by simpa [h0] using mul_mem hmem (inv_mem h1)
-      exact .inl ⟨h2, hr2 h2⟩
+    exact (mem_or_eq_zero_of_sq_eq _ h1 (mul_comm sa₀ sb₀ ▸ hmem) (hpt'.trans (add_comm _ _))).imp
+      (fun h2 ↦ ⟨h2, hr2 h2⟩) fun ⟨_, hy, hx⟩ ↦ by simpa [hy, hx] using hr
 
 /-- In characteristic two a conic field is purely inseparable, and so has no nontrivial
 automorphisms. -/
@@ -635,12 +642,8 @@ theorem isCyclic_algEquiv_adjoin_mul (h : IsConicFieldOf a b x y z F)
   have := h.finiteDimensional
   have := h.isGalois
   by_cases hab : IsSquare a ∨ IsSquare b
-  · have hcard := (IsGalois.card_aut_eq_finrank K⟮sa * sb⟯ F).trans_le
-      (h.finrank_adjoin_mul_le_two hab hsa hsb)
-    interval_cases hn : Nat.card (F ≃ₐ[K⟮sa * sb⟯] F)
-    · exact absurd hn Nat.card_pos.ne'
-    · exact isCyclic_of_card_dvd_prime (p := 2) (hn ▸ one_dvd 2)
-    · exact isCyclic_of_prime_card (p := 2) hn
+  · exact TauCeti.isCyclic_of_natCard_le_two ((IsGalois.card_aut_eq_finrank K⟮sa * sb⟯ F).trans_le
+      (h.finrank_adjoin_mul_le_two hab hsa hsb))
   obtain ⟨ha, hb⟩ := not_or.mp hab
   exact h.isCyclic_algEquiv_adjoin_mul_of_not_isSquare ha hb hsa hsb
 

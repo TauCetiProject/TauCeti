@@ -308,12 +308,7 @@ open scoped IsMulCommutative Pointwise in
 subgroup, if `K` is unramified over that field.** Let `K` be a number field, Galois over `ℚ` with
 Galois group `G`, and let `H` be a commutative subgroup whose fixed field `F` has every prime
 unramified in `𝓞 K`. Then `g ^ H.index = 1` for every element `g` of the center of `G`, and
-`H.index` is `Module.finrank ℚ F` by `IsGaloisGroup.index_eq_finrank`.
-
-The proof is by the transfer `G →* H`. The inertia subgroups meet `H` trivially
-(`NumberField.disjoint_inertia_of_ramificationIdx_eq_one`), so the transfer is trivial on each of
-them, and they generate `G` (`NumberField.eq_top_of_forall_inertia_le`). At a central element the
-transfer is the power by `H.index`. -/
+`H.index` is `Module.finrank ℚ F` by `IsGaloisGroup.index_eq_finrank`. -/
 theorem pow_index_eq_one_of_mem_center (H : Subgroup G) [IsMulCommutative H]
     [IsGaloisGroup H F K]
     (hunr : ∀ q : Ideal (𝓞 F), q.IsPrime → Algebra.IsUnramifiedIn (𝓞 K) q) {g : G}

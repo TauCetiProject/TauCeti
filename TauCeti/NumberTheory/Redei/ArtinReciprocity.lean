@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Redei.SecondKind
 public import TauCeti.NumberTheory.Redei.Symbol
+import Mathlib.GroupTheory.IndexNormal
 import Mathlib.Tactic.NormNum.LegendreSymbol
 import Mathlib.Tactic.NormNum.Prime
 import TauCeti.Data.ZMod.Two
@@ -15,6 +16,7 @@ import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.FieldTheory.IntermediateField.Quadratic
 import TauCeti.GroupTheory.Abelianization.Basic
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.PrimeTorsion
+import TauCeti.GroupTheory.Subgroup.Center
 import TauCeti.NumberTheory.ClassFieldTheory.Global.LocalArtin.ProductFormula
 import TauCeti.NumberTheory.Multiquadratic.Quadratic.Ramification
 import TauCeti.NumberTheory.NumberField.ExistsRamified
@@ -146,7 +148,8 @@ private theorem exists_finprod_eq_prod_primeFactors (hK : Module.finrank ℚ K =
     ⟨hp, Int.natCast_dvd.mp hpd, Int.natAbs_ne_zero.mpr hd.ne_zero⟩
   have h2 : (g p).asIdeal ∈ (Ideal.span {(p : ℤ)}).primesOver (𝓞 K) := ⟨(g p).isPrime, hg p hmem⟩
   rw [NumberField.primesOver_eq_singleton_of_mem_ramifiedPrimes hK
-    (mem_ramifiedPrimes_of_dvd_of_not_sq_dvd hp hpd
+    (mem_ramifiedPrimes_of_dvd_fundamentalDiscriminant hp
+      (hpd.trans (dvd_fundamentalDiscriminant d))
       (Int.squarefree_iff_prime_sq_not_dvd.mp hd p hp) (by simpa using hδ)) v.asIdeal] at h2
   exact Finset.mem_coe.mpr (Finset.mem_image.mpr ⟨p, hmem, HeightOneSpectrum.ext h2⟩)
 
@@ -172,7 +175,7 @@ omit [IsGalois K F] in
 `F / ℚ` at a prime dividing `d` that fixes `K` has square one. It commutes with the inertia group,
 which is not contained in `Gal(F/K)`, so it is central in `Gal(F/ℚ)`. -/
 private theorem sq_eq_one_of_isArithFrobAt [IsGalois ℚ F] [IsMulCommutative Gal(F/K)]
-    (hK : Module.finrank ℚ K = 2) (hd : Squarefree d) (hd1 : d ≠ 1) (hδ : (δ : K) ^ 2 = d)
+    (hK : Module.finrank ℚ K = 2) (hd : Squarefree d) (hδ : (δ : K) ^ 2 = d)
     (hur : ∀ w : HeightOneSpectrum (𝓞 F), Algebra.IsUnramifiedAt (𝓞 K) w.asIdeal)
     {p : ℕ} [hp : Fact p.Prime] (hpd : (p : ℤ) ∣ d) (Q : HeightOneSpectrum (𝓞 F))
     [Q.asIdeal.LiesOver (Ideal.span {(p : ℤ)})] {σ : F ≃ₐ[K] F}
@@ -183,6 +186,9 @@ private theorem sq_eq_one_of_isArithFrobAt [IsGalois ℚ F] [IsMulCommutative Ga
   have hC : C.index = 2 := (IsGaloisGroup.index_eq_finrank C ℚ K F).trans hK
   have : NeZero Q.asIdeal := ⟨Q.ne_bot⟩
   have := hur Q
+  have hd1 : d ≠ 1 := by
+    rintro rfl
+    exact (Nat.prime_iff_prime_int.mp hp.out).not_dvd_one hpd
   have hunr : IsUnramifiedOverQuadAt d F p :=
     (isUnramifiedOverQuadAt_iff_ramificationIdx_eq_one hd (by simpa using hδ)
       (adjoin_eq_top hK hd hd1 hδ) Q.asIdeal).mpr (Ideal.ramificationIdx_eq_one_iff.mpr (hur Q))
@@ -190,7 +196,8 @@ private theorem sq_eq_one_of_isArithFrobAt [IsGalois ℚ F] [IsMulCommutative Ga
   have hram : ¬Q.asIdeal.inertia Gal(F/ℚ) ≤ C := by
     rw [← NumberField.ramificationIdx_under_eq_one_iff_inertia_le (F := K) C Q.asIdeal Q.isPrime,
       NumberField.ramificationIdx_eq_two_of_mem_ramifiedPrimes hK
-        (mem_ramifiedPrimes_of_dvd_of_not_sq_dvd hp.out hpd
+        (mem_ramifiedPrimes_of_dvd_fundamentalDiscriminant hp.out
+          (hpd.trans (dvd_fundamentalDiscriminant d))
           (Int.squarefree_iff_prime_sq_not_dvd.mp hd p hp.out) (by simpa using hδ))
         (Q.asIdeal.under (𝓞 K))]
     decide
@@ -200,12 +207,9 @@ private theorem sq_eq_one_of_isArithFrobAt [IsGalois ℚ F] [IsMulCommutative Ga
   have hσC : ∀ g ∈ C, Commute g (σ.restrictScalars ℚ) := by
     rintro _ ⟨g, rfl⟩
     exact (Commute.all g σ).map (AlgEquiv.restrictScalarsHom ℚ)
-  have hcenter : σ.restrictScalars ℚ ∈ Subgroup.center Gal(F/ℚ) := by
-    refine Subgroup.mem_center_iff.mpr fun g ↦ ?_
-    by_cases hg : g ∈ C
-    · exact hσC g hg
-    · have h := hσC (g * τ) ((Subgroup.mul_mem_iff_of_index_two hC).mpr (iff_of_false hg hτC))
-      simpa using (h.mul_left hcomm.inv_left).eq
+  have hcenter : σ.restrictScalars ℚ ∈ Subgroup.center Gal(F/ℚ) :=
+    Subgroup.mem_center_of_isCoatom (Subgroup.isCoatom_of_index_prime (hC ▸ Nat.prime_two)) hσC hτC
+      hcomm
   refine AlgEquiv.restrictScalarsHom_injective ℚ ?_
   rw [map_pow, map_one, ← hC]
   refine NumberField.pow_index_eq_one_of_mem_center (K := F) (F := K) C (fun q _ ↦ ?_) hcenter
@@ -219,7 +223,7 @@ element is a Frobenius element over `ℚ`, and it is trivial exactly when the sp
 `p` vanishes. -/
 private theorem localArtinAt_of_dvd [IsGalois ℚ F] [IsMulCommutative Gal(F/K)]
     (hK : Module.finrank ℚ K = 2)
-    (hd : Squarefree d) (hd1 : d ≠ 1) (hδ : (δ : K) ^ 2 = d)
+    (hd : Squarefree d) (hδ : (δ : K) ^ 2 = d)
     (hur : ∀ w : HeightOneSpectrum (𝓞 F), Algebra.IsUnramifiedAt (𝓞 K) w.asIdeal)
     {p : ℕ} [hp : Fact p.Prime] (hpd : (p : ℤ) ∣ d)
     (v : HeightOneSpectrum (𝓞 K)) [v.asIdeal.LiesOver (Ideal.span {(p : ℤ)})] :
@@ -230,7 +234,8 @@ private theorem localArtinAt_of_dvd [IsGalois ℚ F] [IsMulCommutative Gal(F/K)]
   have := hur w
   have : w.asIdeal.LiesOver (Ideal.span {(p : ℤ)}) :=
     Ideal.LiesOver.trans w.asIdeal (w.under (𝓞 K)).asIdeal _
-  have hram := mem_ramifiedPrimes_of_dvd_of_not_sq_dvd hp.out hpd
+  have hram := mem_ramifiedPrimes_of_dvd_fundamentalDiscriminant hp.out
+    (hpd.trans (dvd_fundamentalDiscriminant d))
     (Int.squarefree_iff_prime_sq_not_dvd.mp hd p hp.out) (by simpa using hδ)
   have hf := NumberField.inertiaDeg_eq_one_of_mem_ramifiedPrimes hK hram (w.under (𝓞 K)).asIdeal
   have hval : padicValInt p d = 1 := by
@@ -243,7 +248,7 @@ private theorem localArtinAt_of_dvd [IsGalois ℚ F] [IsMulCommutative Gal(F/K)]
   have h1 : (normalizedValuation ((w.under (𝓞 K)).adicCompletion K) (Units.map
       (algebraMap K ((w.under (𝓞 K)).adicCompletion K)).toMonoidHom δ)).toAdd = 1 :=
     mul_left_cancel₀ two_ne_zero (by simpa using h)
-  have hsq := sq_eq_one_of_isArithFrobAt hK hd hd1 hδ hur hpd w <|
+  have hsq := sq_eq_one_of_isArithFrobAt hK hd hδ hur hpd w <|
     Ideal.isArithFrobAt_ringOfIntegers_rat_iff _ _ |>.mp <|
       NumberField.isArithFrobAt_restrictScalars_of_inertiaDeg_eq_one hσ (by simpa using hf)
   rw [localArtinAt_eq_of_isArithFrobAt _ w hσ, h1, zpow_one, ← map_pow, hsq, map_one]
@@ -325,7 +330,7 @@ private theorem redeiValue_neg_eq_zero [IsGalois ℚ F] [IsCyclic Gal(F/K)]
     have : Fact p.Prime := ⟨Nat.prime_of_mem_primeFactors hp⟩
     have := hg p hp
     have hpd : (p : ℤ) ∣ d := Int.natCast_dvd.mpr (Nat.dvd_of_mem_primeFactors hp)
-    exact localArtinAt_of_dvd hK hd hd1 hδ hur hpd (g p)
+    exact localArtinAt_of_dvd hK hd hδ hur hpd (g p)
   have hfin2 (p : ℕ) (hp : p ∈ d.natAbs.primeFactors) : f (g p) ^ 2 = 1 := (hfin p hp).1
   obtain ⟨hinf, hinf'⟩ := prod_infiniteLocalArtinAt (F := F) hK hd hd1 hδ
   have h := finprod_localArtinAt_mul_prod_infiniteLocalArtinAt_eq_one K F δ

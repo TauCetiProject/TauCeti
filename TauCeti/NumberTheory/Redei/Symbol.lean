@@ -14,7 +14,7 @@ public import TauCeti.NumberTheory.NumberField.Frobenius
 import Mathlib.Tactic.NormNum.Prime
 import TauCeti.Data.ZMod.Two
 import TauCeti.NumberTheory.NumberField.Frobenius.DecompositionGroup
-import TauCeti.RingTheory.RamificationInertia.Bijective
+import TauCeti.NumberTheory.RamificationInertia.AlgEquiv
 
 /-!
 # The Rédei value
@@ -269,27 +269,15 @@ end RedeiValue
 
 section Congr
 
-variable {F F' : Type*} [Field F] [Field F'] [NumberField F] [NumberField F'] [IsGalois ℚ F]
+variable {F F' : Type*} [Field F] [Field F'] [NumberField F] [CharZero F'] [IsGalois ℚ F]
 
-/-- The split defect at a prime is an isomorphism invariant of Galois number fields. -/
-theorem splitDefect_congr (e : F ≃ₐ[ℚ] F') {p : ℕ} (hp : p.Prime) :
-    splitDefect F p = splitDefect F' p := by
-  have : IsGalois ℚ F' := IsGalois.of_algEquiv e
-  have := (Ideal.span_singleton_prime (Int.natCast_ne_zero.mpr hp.ne_zero)).mpr
-    (Nat.prime_iff_prime_int.mp hp)
-  obtain ⟨⟨P, hP, hPp⟩⟩ := (Ideal.span {(p : ℤ)}).nonempty_primesOver (S := 𝓞 F)
-  let e' : 𝓞 F ≃ₐ[ℤ] 𝓞 F' := (RingOfIntegers.mapRingEquiv (e : F ≃+* F')).toIntAlgEquiv
-  have hQ : (P.map (e' : 𝓞 F →+* 𝓞 F')).IsPrime :=
-    Ideal.map_isPrime_of_equiv (e' : 𝓞 F ≃+* 𝓞 F')
-  have hQp : (P.map (e' : 𝓞 F →+* 𝓞 F')).LiesOver (Ideal.span {(p : ℤ)}) :=
-    Ideal.map_equiv_liesOver P _ e'
-  have key : splitDefect F p = 0 ↔ splitDefect F' p = 0 := by
-    rw [splitDefect_eq_zero_iff_inertiaDeg_eq_one P,
-      splitDefect_eq_zero_iff_inertiaDeg_eq_one (P.map (e' : 𝓞 F →+* 𝓞 F')),
-      Ideal.inertiaDeg_map_algEquiv]
-  exact ZMod.eq_iff_eq_zero_iff.mpr key
+/-- The split defect is an isomorphism invariant of Galois number fields. -/
+theorem splitDefect_congr (e : F ≃ₐ[ℚ] F') (p : ℕ) : splitDefect F p = splitDefect F' p := by
+  refine ZMod.eq_iff_eq_zero_iff.mpr ?_
+  rw [splitDefect_eq_zero_iff, splitDefect_eq_zero_iff, Ideal.inertiaDegIn_congr
+    (F ≃ₐ[ℚ] F) (RingOfIntegers.mapRingEquiv (e : F ≃+* F')).toIntAlgEquiv]
 
-omit [NumberField F] [NumberField F'] [IsGalois ℚ F] in
+omit [NumberField F] [CharZero F'] [IsGalois ℚ F] in
 /-- The archimedean defect is an isomorphism invariant. -/
 theorem archDefect_congr (e : F ≃+* F') (c : ℤ) :
     archDefect F c = archDefect F' c := by
@@ -300,7 +288,7 @@ theorem archDefect_congr (e : F ≃+* F') (c : ℤ) :
 /-- **The Rédei value is an isomorphism invariant** of Galois number fields. -/
 theorem redeiValue_congr (e : F ≃ₐ[ℚ] F') (c : ℤ) : redeiValue F c = redeiValue F' c := by
   rw [redeiValue_def, redeiValue_def, archDefect_congr (e : F ≃+* F'),
-    Finset.sum_congr rfl fun p hp ↦ splitDefect_congr e (Nat.prime_of_mem_primeFactors hp)]
+    Finset.sum_congr rfl fun p _ ↦ splitDefect_congr e p]
 
 end Congr
 
