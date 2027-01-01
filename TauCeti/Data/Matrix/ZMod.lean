@@ -42,7 +42,9 @@ theorem smul_eq_zero_of_smul_mulVec_eq_zero {R : Type*} [CommRing R] {B : Matrix
     c • x = 0 := by
   -- Both `det B` and `q` kill `c • x`, and they are coprime.
   rw [← mulVec_smul] at h
-  have hd : B.det • c • x = 0 := funext (det_smul_eq_zero_of_sum_smul_eq_zero B (congrFun h))
+  have hsum (i : ι) : ∑ j, B i j • (c • x) j = 0 := by
+    simpa only [mulVec_apply_eq_sum, Pi.zero_apply, smul_eq_mul] using congrFun h i
+  have hd : B.det • c • x = 0 := funext (det_smul_eq_zero_of_sum_smul_eq_zero B hsum)
   have hq : q • c • x = 0 := by rw [smul_smul, mul_comm, hcq, zero_smul]
   exact (Submodule.mem_bot R).1 <|
     hdet.mem_of_smul_mem ((Submodule.mem_bot R).2 hd) ((Submodule.mem_bot R).2 hq)
