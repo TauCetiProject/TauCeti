@@ -106,7 +106,8 @@ theorem descentComposition_eq_single_iff (hp : 0 < p.length) :
   let _ := o
   let _ := o.toLT
   rw [descentComposition_eq_ofDescentSet]
-  exact Composition.ofDescentSet_descentSet_eq_single_iff hp fun _ _ hij ↦ h.rootLabel_ne hij
+  exact Composition.ofDescentSet_descentSet_eq_single_iff_strictMono_of_adjacent_ne hp
+    fun _ _ hij ↦ h.rootLabel_ne hij
 
 /-- Interior boundaries after transporting a path composition to an equal length. -/
 theorem castSucc_mem_boundaries_cast_descentComposition {n : ℕ} (e : p.length = n)
