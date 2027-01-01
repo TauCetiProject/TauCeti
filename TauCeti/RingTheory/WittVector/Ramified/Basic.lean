@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.WittVector.Ramified.StructurePolynomial
 
 public import Mathlib.Algebra.Algebra.Pi
 public import Mathlib.Data.Fin.VecNotation
+public import Mathlib.RingTheory.Localization.Away.Basic
 
 import Mathlib.Algebra.Ring.MinimalAxioms
 import TauCeti.Data.Fin.VecNotation
@@ -35,6 +36,10 @@ the variables, reindexed along some `m : ℕ → ℕ`, give an `O`-algebra map `
 `w_n^π' (f x) = w_{m n}^π (x)`, natural in `A` (`TauCeti.RamifiedWittVector.algHomOfGhost`). The
 ring laws are checked by ghost components on a universal `π'`-torsion-free algebra and then
 specialized. The change of uniformizer and the Frobenius are of this form.
+
+An isomorphism of coefficient algebras induces isomorphisms of ramified Witt vectors
+(`TauCeti.RamifiedWittVector.mapEquiv`) and of their localizations `W_π(A)[1/π]`
+(`TauCeti.RamifiedWittVector.awayMapEquiv`).
 
 Ramified Witt vectors with disjoint supports are added coordinatewise
 (`TauCeti.RamifiedWittVector.coeff_add_of_disjoint`).
@@ -421,6 +426,26 @@ theorem mapEquiv_apply (e : A ≃ₐ[O] B) (x : W A) : mapEquiv e x = map (e : A
 @[simp]
 theorem mapEquiv_symm (e : A ≃ₐ[O] B) : (mapEquiv (π := π) e).symm = mapEquiv e.symm :=
   (rfl)
+
+variable (π) in
+/-- The isomorphism `W_π(A)[1/π] ≃ W_π(B)[1/π]` induced by an isomorphism `A ≃ B`. -/
+noncomputable def awayMapEquiv (e : A ≃ₐ[O] B) :
+    Localization.Away (algebraMap O (W A) π) ≃ₐ[O] Localization.Away (algebraMap O (W B) π) :=
+  IsLocalization.algEquivOfAlgEquiv (M := .powers (algebraMap O (W A) π))
+    (T := .powers (algebraMap O (W B) π)) _ _ (mapEquiv e)
+    (by rw [Submonoid.map_powers, AlgEquiv.commutes])
+
+/-- `awayMapEquiv` extends the map `W_π(A) → W_π(B)`. -/
+@[simp]
+theorem awayMapEquiv_algebraMap (e : A ≃ₐ[O] B) (x : W A) :
+    awayMapEquiv π e (algebraMap _ _ x) = algebraMap _ _ (map (e : A →ₐ[O] B) x) := by
+  rw [awayMapEquiv, IsLocalization.algEquivOfAlgEquiv_eq, mapEquiv_apply]
+
+/-- The inverse of `awayMapEquiv` is induced by the inverse isomorphism. -/
+@[simp]
+theorem awayMapEquiv_symm (e : A ≃ₐ[O] B) : (awayMapEquiv π e).symm = awayMapEquiv π e.symm := by
+  rw [awayMapEquiv, IsLocalization.algEquivOfAlgEquiv_symm]
+  simp only [mapEquiv_symm, awayMapEquiv]
 
 /-- Taking a ghost component commutes with an algebra map on coefficients. -/
 @[simp]

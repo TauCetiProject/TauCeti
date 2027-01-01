@@ -679,7 +679,8 @@ theorem IsDistinguishedAt.quotientMap_pow_intervalRingRestrict_bijective
     (hq : Function.Surjective fun a : A ↦ a ^ q) (h : IsDistinguishedAt f c ρ ξ)
     (hρ : ρ ∈ Set.Icc r' s') (n : ℕ) {hn : span {ιB ξ} ^ n ≤ (span {ιB' ξ} ^ n).comap res} :
     Function.Bijective (Ideal.quotientMap (span {ιB' ξ} ^ n) (res : B →+* B') hn) := by
-  have hξ : (res : B →+* B') (ιB ξ) = ιB' ξ := intervalRingRestrict_toIntervalRing h₁ h₁₂ h₂ ξ
+  have hξ : (res : B →+* B') (ιB ξ) = ιB' ξ := by
+    rw [RingHom.coe_coe, intervalRingRestrict_toIntervalRing]
   refine Ideal.quotientMap_pow_bijective_of_isRegular _ rfl (by rw [hξ]) ?_
     (h.quotientMap_intervalRingRestrict_bijective hpow hπ hc hr hs hA' h₁ h₁₂ h₂ hq hρ) n
   rw [hξ, isRegular_iff_mem_nonZeroDivisors]

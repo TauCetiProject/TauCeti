@@ -52,6 +52,7 @@ uniform and its power-bounded elements form the unit ball.
 * `TauCeti.RamifiedWittVector.IntervalRing`: the interval ring `B_[r,s]`, its completion.
 * `TauCeti.RamifiedWittVector.toIntervalRing`: the map `W(A⁺) → B_[r,s]` for a subalgebra `A⁺` of
   `{f ≤ 1}`. It factors through `TauCeti.RamifiedWittVector.toIntervalLocalization`.
+* `TauCeti.RamifiedWittVector.awayToIntervalRing`: its extension `W(A⁺)[1 / π] → B_[r,s]`.
 * `TauCeti.RamifiedWittVector.intervalRingUniformizer`: the uniformizer `π` as a unit of `B_[r,s]`.
 
 ## Main results
@@ -468,6 +469,20 @@ theorem toIntervalRing_map_inclusion {A₁ : Subalgebra O A} (hle : A₁ ≤ A')
   congr 1
   ext n
   simp
+
+/-- **The map `W(A⁺)[1 / π] → B_[r,s]`** that extends `toIntervalRing`. -/
+noncomputable def awayToIntervalRing : Localization.Away (algebraMap O (W A') π) →ₐ[O] B :=
+  IsLocalization.Away.liftAlgHom (algebraMap O (W A') π)
+    (f := toIntervalRing hpow hπ hc hr hs hA') <| by
+      rw [AlgHom.commutes]
+      exact (isPseudoUniformizer_algebraMap_self_intervalRing hpow hπ hc hr hs).isUnit
+
+/-- The map `W(A⁺)[1 / π] → B_[r,s]` extends the map `W(A⁺) → B_[r,s]`. -/
+@[simp]
+theorem awayToIntervalRing_algebraMap (x : W A') :
+    awayToIntervalRing hpow hπ hc hr hs hA' (algebraMap (W A') _ x) =
+      toIntervalRing hpow hπ hc hr hs hA' x := by
+  simp [awayToIntervalRing]
 
 /-- The map from `W(A⁺)` to the bounded vectors with `π` inverted, whose completion is `B_[r,s]`. -/
 noncomputable def toIntervalLocalization : W A' →ₐ[O] L :=

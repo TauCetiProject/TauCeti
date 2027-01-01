@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.WittVector.Ramified.Distinguished
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Basic
 
+import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Normed.Ring.Lipschitz
 import TauCeti.Analysis.Normed.Ring.Quotient.Principal
 import TauCeti.Analysis.Normed.Ring.Units
@@ -48,6 +49,8 @@ The divisor of `ξ` lies on the circle with exponent `ρ`: if `ρ ∉ [r, s]`, t
 * `TauCeti.RamifiedWittVector.isDistinguishedAt_teichmuller_add_algebraMap_mul_iff`: the elements
   `[a] + π u` of exponent `ρ`.
 * `TauCeti.RamifiedWittVector.IsDistinguishedAt.exponent_unique`: the exponent is determined by `ξ`.
+* `TauCeti.RamifiedWittVector.IsDistinguishedAt.pow_surjective`: if `A⁺` contains `{f < 1}` and
+  every element of `A⁺` is an `n`-th power, then so is every element of `A`.
 * `TauCeti.RamifiedWittVector.IsDistinguishedAt.mul_left`: if `ξ₀` lies in the Jacobson radical of
   `A⁺`, the exponent does not change when `ξ` is multiplied by a unit.
 * `TauCeti.RamifiedWittVector.IsDistinguishedAt.frobenius`: the Frobenius divides the exponent
@@ -130,6 +133,41 @@ theorem coeff_zero_mem_nonZeroDivisors (h : IsDistinguishedAt f c ρ ξ) :
     ξ.coeff 0 ∈ nonZeroDivisors A' :=
   mem_nonZeroDivisors_of_injective (f := A'.val) Subtype.val_injective
     h.isUnit_coeff_zero.mem_nonZeroDivisors
+
+/-- If `c < 1`, the subalgebra `A'` contains `{f < 1}` and every element of `A'` is an `n`-th power,
+then so is every element of `A`. Indeed, `ξ₀` is the `n`-th power of a unit of `A`, and
+multiplication by a power of `ξ₀` or of `ξ₀⁻¹` makes every element small. -/
+theorem pow_surjective (h : IsDistinguishedAt f c ρ ξ) (hc : c < 1)
+    (hA'' : ∀ a, f a < 1 → a ∈ A') {n : ℕ} (hn : Function.Surjective fun a : A' ↦ a ^ n) :
+    Function.Surjective fun a : A ↦ a ^ n := by
+  intro a
+  have hroot (b : A) (hb : b ∈ A') : ∃ z : A, z ^ n = b := by
+    obtain ⟨z, hz⟩ := hn ⟨b, hb⟩
+    exact ⟨z, congrArg Subtype.val hz⟩
+  rcases eq_or_ne n 0 with rfl | hn0
+  · -- then `1 = 0` in `A`
+    obtain ⟨b, hb⟩ := hroot 0 A'.zero_mem
+    exact ⟨a, eq_of_zero_eq_one (by rw [← hb, pow_zero]) _ _⟩
+  obtain ⟨z, hz⟩ := hroot _ (ξ.coeff 0).property
+  obtain ⟨u, rfl⟩ := (isUnit_pow_iff hn0).1 (hz ▸ h.isUnit_coeff_zero)
+  suffices H : ∃ v : Aˣ, f ((v : A) ^ n * a) < 1 by
+    obtain ⟨v, hv⟩ := H
+    obtain ⟨b, hb⟩ := hroot _ (hA'' _ hv)
+    exact ⟨↑v⁻¹ * b, by simp only [mul_pow, hb, ← mul_assoc, ← Units.val_pow_eq_pow_val,
+      ← Units.val_mul, inv_pow, inv_mul_cancel, Units.val_one, one_mul]⟩
+  have hmul (k : ℕ) (b : A) : f (((u : A) ^ n) ^ k * b) = f (ξ.coeff 0 : A) ^ k * f b := by
+    rw [hz, pow_mul_apply_eq_pow_mul f h.map_coeff_zero_mul]
+  rcases lt_trichotomy (f (ξ.coeff 0 : A)) 1 with hlt | heq | hgt
+  · obtain ⟨k, hk⟩ := exists_mul_pow_lt (f a) hlt one_pos
+    exact ⟨u ^ k, by rwa [Units.val_pow_eq_pow_val, pow_right_comm, hmul, mul_comm]⟩
+  · exact absurd (h.map_coeff_zero_rpow.symm.trans (by rw [heq, Real.one_rpow])) hc.ne
+  · obtain ⟨k, hk⟩ := exists_mul_pow_lt (f a) (inv_lt_one_of_one_lt₀ hgt) one_pos
+    refine ⟨(u ^ k)⁻¹, ?_⟩
+    have hu : ((u : A) ^ n) ^ k * (((u ^ k)⁻¹ : Aˣ) ^ n * a) = a := by
+      rw [← mul_assoc, pow_right_comm, ← mul_pow, ← Units.val_pow_eq_pow_val, Units.mul_inv,
+        one_pow, one_mul]
+    rwa [← hu, hmul, inv_pow, mul_comm, inv_mul_cancel_left₀ (pow_pos (one_pos.trans hgt) k).ne']
+      at hk
 
 /-- The exponent of `ξ` does not change when the subalgebra is enlarged. -/
 theorem map_inclusion [IsLocalRing O] [Finite (ResidueField O)]
