@@ -75,6 +75,9 @@ theorem mem_compactSubgroup_generalLinear {w : InfinitePlace K}
       infiniteLocalPointsGLEquiv K n w g ∈ w.maxCompact (Fin n) :=
   (Iff.rfl)
 
+/-- A family of points of `GLₙ` at the infinite places lies in `K_∞` for the standard data exactly
+when the matrix at each place lies in the standard maximal compact subgroup: `O(n)` at a real and
+`U(n)` at a complex place. -/
 theorem mem_compactSubgroupAtInfinity_generalLinear
     {g : ∀ w, InfiniteLocalPoints K (GeneralLinear.coordinateHopfAlgebra K n) w} :
     g ∈ (generalLinear K n).compactSubgroupAtInfinity ↔
@@ -109,13 +112,13 @@ theorem height_generalLinear_eq_of_forall_apply_eq
     rw [← H, height_generalLinear, hx]
   refine Prod.ext (funext fun w ↦ (infiniteLocalPointsGLEquiv K n w).injective ?_)
     ((GeneralLinear.pointsMulEquiv n).injective ?_) <;> ext i j
-  · rw [← h₁, hxy, infinitePlacesFiniteContinuousMulEquiv_apply_fst,
-      infiniteLocalPointsGLEquiv_apply, GeneralLinear.pointsMulEquiv_apply,
+  · rw [← h₁, hxy]
+    simp only [infinitePlacesFiniteContinuousMulEquiv_apply_fst, infiniteLocalPointsGLEquiv_apply,
       GeneralLinear.pointsMulEquiv_apply, GeneralLinear.pointToGeneralLinear_apply,
-      GeneralLinear.pointToGeneralLinear_apply, infinitePlaceProjection_apply_apply]
-  · rw [← h₂, hxy, infinitePlacesFiniteContinuousMulEquiv_apply_snd,
-      GeneralLinear.pointsMulEquiv_apply, GeneralLinear.pointsMulEquiv_apply,
-      GeneralLinear.pointToGeneralLinear_apply, GeneralLinear.pointToGeneralLinear_apply,
+      infinitePlaceProjection_apply_apply]
+  · rw [← h₂, hxy]
+    simp only [infinitePlacesFiniteContinuousMulEquiv_apply_snd,
+      GeneralLinear.pointsMulEquiv_apply, GeneralLinear.pointToGeneralLinear_apply,
       finiteProjection_apply_apply]
 
 end AdelicPoints.AutomorphicData

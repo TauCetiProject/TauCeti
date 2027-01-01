@@ -65,6 +65,8 @@ group—coincide with orthogonal matrices.
   operation, the unitary elements of `GL n R` are the orthogonal matrices.
 * `Matrix.GeneralLinearGroup.det_eq_one_or_neg_one_of_mem_unitarySubgroup`: over a ring without
   zero divisors with trivial star, a unitary element of `GL n R` has determinant `1` or `-1`.
+* `Matrix.GeneralLinearGroup.finiteIndex_ker_det_comp_unitarySubgroup_subtype`: over such a ring,
+  the unitary elements of `GL n R` of determinant `1` have finite index in all unitary elements.
 -/
 
 public section
@@ -268,5 +270,15 @@ theorem det_eq_one_or_neg_one_of_mem_unitarySubgroup [NoZeroDivisors R] {g : GL 
     (g : Matrix n n R).det = 1 ∨ (g : Matrix n n R).det = -1 :=
   TauCeti.det_eq_one_or_neg_one_of_mem_orthogonalGroup
     (mem_unitarySubgroup_iff_mem_orthogonalGroup.1 hg)
+
+/-- Over a ring without zero divisors with trivial star, the elements of determinant `1` have finite
+index in the unitary subgroup of `GL n R`: over `ℝ`, `SO(n)` has finite index in `O(n)`. -/
+theorem finiteIndex_ker_det_comp_unitarySubgroup_subtype [NoZeroDivisors R] :
+    ((det (n := n) (R := R)).comp (unitarySubgroup (GL n R)).subtype).ker.FiniteIndex := by
+  have : Finite ((det (n := n) (R := R)).comp (unitarySubgroup (GL n R)).subtype).range := by
+    refine Set.Finite.subset (Set.toFinite {1, -1}) ?_
+    rintro _ ⟨g, rfl⟩
+    exact (det_eq_one_or_neg_one_of_mem_unitarySubgroup g.property).imp Units.ext Units.ext
+  infer_instance
 
 end Matrix.GeneralLinearGroup

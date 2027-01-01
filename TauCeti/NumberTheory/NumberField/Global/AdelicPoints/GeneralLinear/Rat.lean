@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Automorphic.GeneralLinear
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.Extension
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.Rat.Basic
-import Mathlib.Algebra.Order.Archimedean.Real.Hom
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.Rat.Extension
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
@@ -28,8 +26,6 @@ fraction field `ℚ` over which `𝓞 ℚ` is integral, for example `ℤ`.
 
 ## Main results
 
-* `NumberField.AdeleRing.ratRealComponent_adeleExtension`: the real component of a rational adele
-  does not depend on the ring of integers.
 * `TauCeti.AdelicPoints.mem_rationalSubgroupOfInfinitePlacesFinite_generalLinear_rat_iff`: the
   diagonal rational points are the rational matrices.
 * `TauCeti.AdelicPoints.mem_compactSubgroupAtInfinity_generalLinear_rat_iff`: the standard compact
@@ -46,36 +42,11 @@ open IsDedekindDomain Matrix NumberField
 open NumberField.InfinitePlace.Completion
 open scoped NumberField
 
-/-- **The real component of a rational adele does not depend on the ring of integers.** The
-comparison of the adele rings of `ℚ` for two rings of integers preserves the real component. -/
-@[simp]
-theorem NumberField.AdeleRing.ratRealComponent_adeleExtension {R B : Type*} [CommRing R]
-    [IsDedekindDomain R] [Algebra R ℚ] [IsFractionRing R ℚ] [CommRing B] [IsDedekindDomain B]
-    [Algebra B ℚ] [IsFractionRing B ℚ] [Algebra R B] [IsScalarTower R B ℚ]
-    [Algebra.IsIntegral R B] (a : AdeleRing R ℚ) :
-    ratRealComponent (adeleExtension R ℚ B ℚ a) = ratRealComponent a := by
-  -- Two ring homomorphisms from the completion of `ℚ` at an infinite place to `ℝ` agree.
-  have key (v : InfinitePlace ℚ) (hv : v.IsReal) (f : v.Completion →+* ℝ) :
-      f (a.1 v) = ratRealComponent a := by
-    obtain rfl : v = Rat.infinitePlace := Subsingleton.elim _ _
-    let e := ringEquivRealOfIsReal hv
-    have hf := DFunLike.congr_fun
-      (Subsingleton.elim (f.comp (e.symm : ℝ →+* _)) (RingHom.id ℝ)) (e (a.1 Rat.infinitePlace))
-    rw [RingHom.comp_apply, RingHom.coe_coe, e.symm_apply_apply, RingHom.id_apply] at hf
-    rw [hf, ratRealComponent_apply]
-    exact ringEquivRealOfIsReal_apply _ _
-  rw [ratRealComponent_apply, adeleExtension_fst, infiniteAdeleExtension_apply]
-  have hv : (Rat.infinitePlace.comap (algebraMap ℚ ℚ)).IsReal := by
-    rw [Subsingleton.elim (Rat.infinitePlace.comap (algebraMap ℚ ℚ)) Rat.infinitePlace]
-    exact Rat.isReal_infinitePlace
-  exact key _ hv ((extensionEmbeddingOfIsReal Rat.isReal_infinitePlace).comp
-    (AbsoluteValue.Completion.map _ Rat.infinitePlace.val))
-
 namespace TauCeti.AdelicPoints
 
 open GeneralLinear PointTopology
 
-attribute [local instance high] algebraSelf
+attribute [local instance high] InfinitePlace.completionAlgebra
 
 variable (n : ℕ)
 
@@ -103,12 +74,23 @@ variable {n}
 
 /-- The real matrix of a family of points at the infinite places is the matrix at the infinite
 place, read in `ℝ`. -/
+@[simp]
 theorem ratInfinitePlacesGLEquiv_apply
     (g : ∀ w, InfiniteLocalPoints ℚ (coordinateHopfAlgebra ℚ n) w) :
     ratInfinitePlacesGLEquiv n g =
       GeneralLinearGroup.map (extensionEmbeddingOfIsReal Rat.isReal_infinitePlace)
         (infiniteLocalPointsGLEquiv ℚ n Rat.infinitePlace (g Rat.infinitePlace)) :=
   Units.ext <| Matrix.ext fun _ _ ↦ ringEquivRealOfIsReal_apply _ _
+
+/-- The point at the infinite place with a given real matrix is the point whose matrix has the
+corresponding entries in the completion. -/
+@[simp]
+theorem ratInfinitePlacesGLEquiv_symm_apply (M : GL (Fin n) ℝ) :
+    (ratInfinitePlacesGLEquiv n).symm M Rat.infinitePlace =
+      (infiniteLocalPointsGLEquiv ℚ n Rat.infinitePlace).symm
+        (GeneralLinearGroup.map
+          (ringEquivRealOfIsReal Rat.isReal_infinitePlace).symm.toRingHom M) :=
+  (rfl)
 
 /-- **The standard maximal compact subgroup at infinity of `GLₙ` over `ℚ` is `O(n)`**, the unitary
 subgroup of `GLₙ(ℝ)`. -/
@@ -134,13 +116,15 @@ theorem mem_rationalSubgroupOfInfinitePlacesFinite_generalLinear_rat_iff
         GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing R ℚ)) γ =
           finiteAdelicPointsGLEquiv R ℚ (𝓞 ℚ) n g.2 := by
   rw [mem_rationalSubgroupOfInfinitePlacesFinite_generalLinear_iff (R := R)]
-  refine exists_congr fun γ ↦ and_congr_left' (Unique.forall_iff.trans ?_)
+  have hforall {p : InfinitePlace ℚ → Prop} : (∀ w, p w) ↔ p Rat.infinitePlace := Unique.forall_iff
+  refine exists_congr fun γ ↦ and_congr_left' (hforall.trans ?_)
   have hinj : Function.Injective (GeneralLinearGroup.map (n := Fin n)
       (extensionEmbeddingOfIsReal Rat.isReal_infinitePlace)) :=
     GeneralLinearGroup.map_injective (RingHom.injective _)
   rw [ratInfinitePlacesGLEquiv_apply, ← hinj.eq_iff, ← MonoidHom.comp_apply,
-    ← GeneralLinearGroup.map_comp, Subsingleton.elim (algebraMap ℚ ℝ)]
-  rfl
+    ← GeneralLinearGroup.map_comp, Subsingleton.elim (algebraMap ℚ ℝ)
+      ((extensionEmbeddingOfIsReal Rat.isReal_infinitePlace).comp
+        (algebraMap ℚ Rat.infinitePlace.Completion))]
 
 /-- **The standard height on `GLₙ` over `ℚ` is the height of the adelic matrix.** If the real matrix
 and the finite adelic matrix of `g` are the two components of an invertible matrix `x` over the

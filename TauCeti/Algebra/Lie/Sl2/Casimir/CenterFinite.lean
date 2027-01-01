@@ -74,21 +74,20 @@ variable {L : Type*} [LieRing L] [LieAlgebra K L]
 variable {M : Type*} [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M]
 variable {h e f : L} {m : M} {c l : K}
 
+omit [CharZero K] in
 /-- The powers of `e` take a vector of weight `c` with Casimir eigenvalue `l` to vectors of weight
 `c + 2n` with the same Casimir eigenvalue. -/
 private theorem weight_casimir_pow_e (t : IsSl2Triple h e f) (hh : ⁅h, m⁆ = c • m)
     (hC : sl2Casimir K h e f M m = l • m) (n : ℕ) :
     ⁅h, (toEnd K L M e ^ n) m⁆ = (c + 2 * n) • (toEnd K L M e ^ n) m ∧
       sl2Casimir K h e f M ((toEnd K L M e ^ n) m) = l • (toEnd K L M e ^ n) m := by
+  refine ⟨t.lie_h_pow_toEnd_e hh n, ?_⟩
   induction n with
-  | zero => simpa [-sl2Casimir_apply] using ⟨hh, hC⟩
+  | zero => simpa [-sl2Casimir_apply] using hC
   | succ n ih =>
-    rw [pow_succ', mul_apply_eq_comp, toEnd_apply_apply]
-    refine ⟨?_, by rw [← lie_e_sl2Casimir t, ih.2, lie_smul]⟩
-    rw [leibniz_lie, t.lie_h_e_smul K, ih.1, smul_lie, lie_smul]
-    push_cast
-    module
+    rw [pow_succ', mul_apply_eq_comp, toEnd_apply_apply, ← lie_e_sl2Casimir t, ih, lie_smul]
 
+omit [CharZero K] in
 /-- The powers of `f` take a vector of weight `c` with Casimir eigenvalue `l` to vectors of weight
 `c - 2n` with the same Casimir eigenvalue. -/
 private theorem weight_casimir_pow_f (t : IsSl2Triple h e f) (hh : ⁅h, m⁆ = c • m)

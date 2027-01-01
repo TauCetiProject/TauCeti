@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Automorphic.Comap
 public import TauCeti.RepresentationTheory.Automorphic.Form
 import TauCeti.Algebra.Lie.BaseChange.Hom
 import TauCeti.Geometry.Lie.Functor
+import TauCeti.Geometry.Lie.Tangent.ContinuousMulEquiv
 
 /-!
 # Automorphic forms and a change of groups
@@ -167,14 +168,10 @@ private theorem IsAutomorphicForm.comapEquiv (hf : IsAutomorphicForm Γ K height
     IsAutomorphicForm Γ' K' height' (comapEquiv I I' e ψ f) := by
   have hd : Function.Bijective (((ContinuousMonoidHom.ofClass e).toContMDiffMonoidMorphism
       I' I).toMonoidHom.groupLieAlgebraMap I' I) := by
-    let φ := (ContinuousMonoidHom.ofClass e).toContMDiffMonoidMorphism I' I
-    have hφ : ⇑φ = e.toDiffeomorph I' I := by
-      rw [ContinuousMulEquiv.coe_toDiffeomorph, ContinuousMonoidHom.coe_toContMDiffMonoidMorphism]
-      rfl
-    have hloc : IsLocalDiffeomorphAt I' I ∞ φ 1 :=
-      hφ ▸ (e.toDiffeomorph I' I).isLocalDiffeomorph 1
-    rw [← MonoidHom.coe_groupLieAlgebraEquivOfIsLocalDiffeomorphAt φ.toMonoidHom hloc (by simp)]
-    exact (φ.toMonoidHom.groupLieAlgebraEquivOfIsLocalDiffeomorphAt hloc (by simp)).bijective
+    have h : ((ContinuousMonoidHom.ofClass e).toContMDiffMonoidMorphism I' I).toMonoidHom =
+        (e : P →* G) := MonoidHom.ext fun _ ↦ by simp
+    rw [h, ← funext (e.groupLieAlgebraLieEquiv_apply (I := I') (I' := I))]
+    exact (e.groupLieAlgebraLieEquiv I' I).bijective
   have h₀' x : 0 ≤ height' x := hh x ▸ h₀ _
   exact hf.comap _ _ hd (by simpa using hΓ) (by simpa using hK) h₀'
     (by simpa [hh] using HasModerateGrowth.height h₀')

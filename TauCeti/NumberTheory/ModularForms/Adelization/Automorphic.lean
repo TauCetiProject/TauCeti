@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.ModularForms.Adelization.Smooth
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Automorphic.Form
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.GeneralLinear.Rat
 public import TauCeti.RepresentationTheory.Automorphic.Form.Comap
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
+import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.FinTwo.Circle
 import TauCeti.NumberTheory.ModularForms.Adelization.DifferentialEquations
 import TauCeti.NumberTheory.ModularForms.Adelization.Inverse
@@ -80,7 +80,7 @@ open scoped ContDiff Manifold MatrixGroups Matrix.Norms.L2Operator ModularForm N
 attribute [local instance] Matrix.l2OpNormedAlgebraReal TauCeti.normedAlgebraRatOfReal
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 attribute [local instance 100] LieRing.ofAssociativeRing
-attribute [local instance high] InfinitePlace.Completion.algebraSelf
+attribute [local instance high] InfinitePlace.completionAlgebra
 
 namespace TauCeti
 
@@ -106,6 +106,16 @@ theorem smoothFunctionsEquiv_apply (Φ : smoothFunctions)
     (smoothFunctionsEquiv Φ).val g =
       Φ.val (ratInfinitePlacesGLEquiv 2 g.1, finiteAdelicPointsGLEquiv ℤ ℚ (𝓞 ℚ) 2 g.2) :=
   adelicSmoothFunctions.comapEquiv_apply _ _ _ _
+
+/-- The inverse of `smoothFunctionsEquiv` reads a pair of matrices as points of `GL₂`. -/
+@[simp]
+theorem smoothFunctionsEquiv_symm_apply
+    (Ψ : AdelicPoints.smoothFunctions ℚ (coordinateHopfAlgebra ℚ 2))
+    (p : GL (Fin 2) ℝ × GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) :
+    (smoothFunctionsEquiv.symm Ψ).val p =
+      Ψ.val ((ratInfinitePlacesGLEquiv 2).symm p.1,
+        (finiteAdelicPointsGLEquiv ℤ ℚ (𝓞 ℚ) 2).symm p.2) :=
+  adelicSmoothFunctions.comapEquiv_symm_apply _ _ _ _
 
 /-- **Automorphic forms for `GL₂` over `ℚ` in terms of matrices.** A smooth function of finite level
 on `GL₂(ℝ) × GL₂(𝔸_f)` is an automorphic form on the algebraic group `GL₂`, for the standard data,
@@ -146,33 +156,6 @@ theorem IsAdelicLift.rightTranslate_rotation (h : IsAdelicLift J η k f fun x �
   rw [adelicSmoothFunctions.rightTranslate_apply, Subalgebra.coe_smul, Pi.smul_apply, smul_eq_mul]
   exact hx
 
-/-- An element of `O(2)` of determinant one is a rotation. -/
-private theorem exists_mapGL_rotation_eq {g : GL (Fin 2) ℝ}
-    (hg : g ∈ unitarySubgroup (GL (Fin 2) ℝ)) (hdet : GeneralLinearGroup.det g = 1) :
-    ∃ θ : ℝ, mapGL ℝ (rotation θ) = g := by
-  have hdet' : (g : Matrix (Fin 2) (Fin 2) ℝ).det = 1 := by
-    rw [← GeneralLinearGroup.val_det_apply, hdet, Units.val_one]
-  obtain ⟨z, -, hz⟩ := exists_circleRotation_eq
-    (g := ⟨g, mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 hg⟩) hdet'
-  refine ⟨Complex.arg z, Units.ext ?_⟩
-  have := congrArg Subtype.val hz
-  rw [circleRotation_apply, coe_orthogonalRotation] at this
-  simpa [mapGL_coe_matrix] using this
-
-/-- The rotations have finite index in `O(2)`. -/
-private theorem finiteIndex_ker_det_unitarySubgroup :
-    ((GeneralLinearGroup.det (n := Fin 2) (R := ℝ)).comp
-      (unitarySubgroup (GL (Fin 2) ℝ)).subtype).ker.FiniteIndex := by
-  have hfin : Finite ((GeneralLinearGroup.det (n := Fin 2) (R := ℝ)).comp
-      (unitarySubgroup (GL (Fin 2) ℝ)).subtype).range := by
-    refine Set.Finite.subset (Set.toFinite {1, -1}) ?_
-    rintro _ ⟨⟨g, hg⟩, rfl⟩
-    have h := (mem_unitaryGroup_iff.1 (mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 hg))
-    have h' := congrArg Matrix.det h
-    rw [det_mul, star_eq_conjTranspose, det_conjTranspose, star_trivial, det_one] at h'
-    exact (mul_self_eq_one_iff.1 h').imp (fun h ↦ Units.ext h) fun h ↦ Units.ext h
-  infer_instance
-
 /-- **An adelic lift is finite under the maximal compact subgroup `O(2)`**: it is an eigenvector of
 the rotations, which have finite index. -/
 theorem IsAdelicLift.isGFinite (h : IsAdelicLift J η k f fun x ↦ Φ.val (glEquiv x))
@@ -181,7 +164,7 @@ theorem IsAdelicLift.isGFinite (h : IsAdelicLift J η k f fun x ↦ Φ.val (glEq
     Representation.IsGFinite ((adelicSmoothFunctions.rightTranslate
       𝓘(ℝ, Matrix (Fin 2) (Fin 2) ℝ) (GL (Fin 2) ℝ) (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))).comp
         ((MonoidHom.inl _ _).comp (unitarySubgroup (GL (Fin 2) ℝ)).subtype)) Φ := by
-  have := finiteIndex_ker_det_unitarySubgroup
+  have := GeneralLinearGroup.finiteIndex_ker_det_comp_unitarySubgroup_subtype (n := Fin 2) (R := ℝ)
   rw [← Representation.isGFinite_comp_subtype_iff (H := ((GeneralLinearGroup.det (n := Fin 2)
     (R := ℝ)).comp (unitarySubgroup (GL (Fin 2) ℝ)).subtype).ker)]
   refine .of_forall_apply_mem (W := ℂ ∙ Φ) fun g ↦ Submodule.mem_span_singleton.2 ?_
