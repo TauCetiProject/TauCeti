@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Normed.Lp.Diagonal.Positive
 public import TauCeti.Analysis.Normed.Operator.Compact.Orthonormal
 import Mathlib.Analysis.Normed.Group.Tannery
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
+import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Eigenspace
 
 /-!
 # Diagonal operators in a Hilbert basis
@@ -173,13 +174,10 @@ multiplies `b i` by the conjugate of `t i`. No boundedness of `t` is assumed bey
 operator, so this applies before the operator is identified with a diagonal operator. -/
 theorem adjoint_apply_self_of_apply_self_eq_smul [CompleteSpace E] {T : E →L[𝕜] E} {t : ι → 𝕜}
     (hT : ∀ j, T (b j) = t j • b j) (i : ι) :
-    ContinuousLinearMap.adjoint T (b i) = starRingEnd 𝕜 (t i) • b i := by
-  refine sub_eq_zero.1 (b.eq_zero_of_forall_inner_eq_zero fun j ↦ ?_)
-  rw [inner_sub_left, ContinuousLinearMap.adjoint_inner_left, hT, inner_smul_right,
-    inner_smul_left, RCLike.conj_conj, ← sub_mul]
-  rcases eq_or_ne i j with rfl | hij
-  · rw [sub_self, zero_mul]
-  · rw [b.orthonormal.inner_eq_zero hij, mul_zero]
+    ContinuousLinearMap.adjoint T (b i) = starRingEnd 𝕜 (t i) • b i :=
+  ext_inner_right 𝕜 fun y ↦ by
+    rw [ContinuousLinearMap.adjoint_inner_left, b.inner_apply_of_apply_eq_smul hT,
+      inner_smul_left, RCLike.conj_conj]
 
 /-- An operator that multiplies every basis vector `b j` by a real scalar `t j` is self-adjoint. -/
 theorem isSelfAdjoint_of_apply_self_eq_smul [CompleteSpace E] {T : E →L[𝕜] E} {t : ι → ℝ}
@@ -192,14 +190,12 @@ scalar `t j` is `re ⟪T x, x⟫ = ∑ t i ‖⟪b i, x⟫‖²`. -/
 theorem hasSum_re_inner_apply_self_of_apply_self_eq_smul {T : E →L[𝕜] E}
     {t : ι → ℝ} (hT : ∀ j, T (b j) = (t j : 𝕜) • b j) (x : E) :
     HasSum (fun i ↦ t i * ‖⟪b i, x⟫_𝕜‖ ^ 2) (RCLike.re ⟪T x, x⟫_𝕜) := by
-  have := b.completeSpace
   have h := (b.hasSum_inner_mul_inner (T x) x).mapL (RCLike.reCLM : 𝕜 →L[ℝ] ℝ)
   rw [RCLike.reCLM_apply] at h
   convert h using 1
   funext i
-  rw [← ContinuousLinearMap.adjoint_inner_right,
-    (b.isSelfAdjoint_of_apply_self_eq_smul hT).adjoint_eq, hT, inner_smul_right, mul_assoc,
-    ← inner_conj_symm x (b i), RCLike.conj_mul]
+  rw [← inner_conj_symm (T x) (b i), b.inner_apply_of_apply_eq_smul hT,
+    map_mul (starRingEnd 𝕜), RCLike.conj_ofReal, mul_assoc, RCLike.conj_mul]
   norm_cast
 
 /-- An operator that multiplies every basis vector `b j` by a nonnegative real scalar `t j` is

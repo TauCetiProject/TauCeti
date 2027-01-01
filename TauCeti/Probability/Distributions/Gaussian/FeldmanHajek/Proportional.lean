@@ -11,6 +11,7 @@ import TauCeti.Analysis.InnerProductSpace.DouglasFactorization
 import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Isometry
 import TauCeti.Analysis.InnerProductSpace.Projection.LinearMap
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Sqrt.Basic
+import TauCeti.Probability.Distributions.Gaussian.Affine
 
 /-!
 # Gaussian measures with proportional covariances: shifts and dilations
@@ -158,10 +159,7 @@ theorem equivalent_map_smul_iff (μ : Measure H) [IsGaussian μ] (hμ : ∫ x, x
     (hdim : ¬ FiniteDimensional ℝ (centeredCovariance μ id).sqrtRange) (c : ℝ) :
     ((μ.map (c • ·) ≪ μ ∧ μ ≪ μ.map (c • ·)) ↔ c = 1 ∨ c = -1) ∧
       (c ≠ 1 → c ≠ -1 → μ.map (c • ·) ⟂ₘ μ) := by
-  have : IsGaussian (μ.map (c • ·)) := by
-    have hL : ⇑(c • ContinuousLinearMap.id ℝ H) = (c • · : H → H) := by ext; simp
-    rw [← hL]
-    infer_instance
+  have : IsGaussian (μ.map (c • ·)) := TauCeti.Probability.isGaussian_map_smul c
   have hmeas : Measurable (c • · : H → H) := measurable_const_smul c
   have hC : centeredCovariance (μ.map (c • ·)) id = c ^ 2 • centeredCovariance μ id := by
     rw [centeredCovariance_map μ aestronglyMeasurable_id hmeas.aemeasurable]

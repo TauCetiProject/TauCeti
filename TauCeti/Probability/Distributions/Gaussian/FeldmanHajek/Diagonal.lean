@@ -9,6 +9,7 @@ public import TauCeti.Probability.Distributions.Gaussian.FeldmanHajek.Basic
 import TauCeti.Analysis.InnerProductSpace.DouglasFactorization
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Diagonal
+import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Eigenspace
 
 /-!
 # Feldman–Hájek for covariances diagonal in a common basis
@@ -58,13 +59,11 @@ private theorem hilbertSchmidtEnergy_ne_top_iff_of_apply_self_eq_smul (b : Hilbe
     (hR₂ : ∀ i, R₂ (b i) = √(a₂ i) • b i) (hS : R₂ = R₁ ∘L S) :
     (S ∘L adjoint S - R₁.kerᗮ.starProjection).hilbertSchmidtEnergy b ≠ ∞ ↔
       Summable fun i ↦ (a₂ i / a₁ i - 1) ^ 2 := by
-  have hR₁sa : IsSelfAdjoint R₁ := b.isSelfAdjoint_of_apply_self_eq_smul hR₁
   -- `R₁` is injective, since its eigenvalues `√(a₁ i)` are positive.
   have hinj (x : H) (hx : R₁ x = 0) : x = 0 := by
     refine b.eq_zero_of_forall_inner_eq_zero fun i ↦ ?_
-    have h : √(a₁ i) * ⟪x, b i⟫ = 0 := by
-      rw [← real_inner_smul_right, ← hR₁, ← adjoint_inner_left, hR₁sa.adjoint_eq, hx,
-        inner_zero_left]
+    have h := b.inner_apply_of_apply_eq_smul hR₁ x i
+    rw [hx, inner_zero_right, eq_comm, real_inner_comm] at h
     exact (mul_eq_zero.1 h).resolve_left (Real.sqrt_ne_zero'.2 (ha₁ i))
   have hq (i : ι) : 0 ≤ a₂ i / a₁ i := (div_pos (ha₂ i) (ha₁ i)).le
   have hSb (i : ι) : S (b i) = √(a₂ i / a₁ i) • b i := by
