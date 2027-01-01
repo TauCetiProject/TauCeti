@@ -41,6 +41,7 @@ orthogonal and special orthogonal groups are such subgroups by
   `O(n, 𝕜)` containing its unitary elements consists of unitary elements.
 * `TauCeti.GLOrthogonal.maximal_isCompact_unitarySubgroup`: **`O(n)` is a maximal compact
   subgroup of `O(n, 𝕜)`**.
+* `TauCeti.GLSpecialOrthogonal.instCompactSpace`: the real group `SO(n)` is compact.
 * `TauCeti.GLSpecialOrthogonal.maximal_isCompact_unitarySubgroup`: **`SO(n)` is a maximal compact
   subgroup of `SO(n, 𝕜)`**.
 
@@ -106,6 +107,11 @@ theorem isCompact_inf_unitarySubgroup :
       Set (GL n 𝕜)) := by
   rw [Subgroup.coe_inf]
   exact isCompact_unitarySubgroup.inter_left isClosed
+
+/-- The real special orthogonal group is compact. -/
+instance instCompactSpace : CompactSpace (GLSpecialOrthogonal n ℝ) := by
+  rw [eq_GLSpecialUnitary]
+  infer_instance
 
 variable {n 𝕜}
 

@@ -89,6 +89,8 @@ functional has null kernel, yielding the half-space formula
 * `MeasureTheory.setIntegral_union_neg_eq_setIntegral_add_comp_neg` — `∫ x in s ∪ -s, g x ∂μ =
   ∫ x in s, (g x + g (-x)) ∂μ` for negation-invariant `μ`, measurable `s` disjoint from `-s`, and
   `g` integrable on `s ∪ -s`.
+* `MeasureTheory.setLIntegral_union_neg_eq_setLIntegral_add_comp_neg` — the same for the lower
+  integral of `g : G → ℝ≥0∞`, almost-everywhere measurable on `s`.
 * `MeasureTheory.integral_mul_eq_setIntegral_Ioi_of_odd` — `∫ x, f x * k x = ∫ x in Ioi 0,
   (f x - f (-x)) * k x` for almost-everywhere odd `k` with `f * k` integrable.
 * `MeasureTheory.setIntegral_setOf_nonneg_of_even` — `∫ y in {y | 0 ≤ g y}, φ y ∂μ =
@@ -260,6 +262,21 @@ theorem setIntegral_union_neg_eq_setIntegral_add_comp_neg {G E : Type*} [Measura
     (hmp.integrable_comp_emb measurableEmbedding_neg).2 hright
   rw [setIntegral_union hd hs.neg hleft hright, integral_add hleft hneg,
     ← hmp.integral_comp measurableEmbedding_neg]
+
+open scoped Pointwise ENNReal in
+/-- **Folding a lower integral over a symmetric set.** For a measurable set `s` disjoint from its
+reflection `-s` and a measure invariant under negation, the lower integral of a function that is
+almost-everywhere measurable on `s` folds onto `s`:
+`∫⁻ x in s ∪ -s, g x ∂μ = ∫⁻ x in s, (g x + g (-x)) ∂μ`. -/
+theorem setLIntegral_union_neg_eq_setLIntegral_add_comp_neg {G : Type*} [MeasurableSpace G]
+    [InvolutiveNeg G] [MeasurableNeg G] {μ : Measure G} [μ.IsNegInvariant] {s : Set G}
+    (hs : MeasurableSet s) (hd : Disjoint s (-s)) {g : G → ℝ≥0∞}
+    (hg : AEMeasurable g (μ.restrict s)) :
+    ∫⁻ x in s ∪ -s, g x ∂μ = ∫⁻ x in s, (g x + g (-x)) ∂μ := by
+  have hmp := (Measure.measurePreserving_neg μ).restrict_preimage_emb measurableEmbedding_neg (-s)
+  rw [Set.neg_preimage, neg_neg] at hmp
+  rw [lintegral_union hs.neg hd, lintegral_add_left' hg,
+    ← hmp.lintegral_comp_emb measurableEmbedding_neg]
 
 open scoped Pointwise in
 /-- An integral over the real line is the integral over `(0, ∞)` of the sum of the values at `x`
