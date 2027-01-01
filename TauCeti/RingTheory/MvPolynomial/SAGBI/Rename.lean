@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Data.Finsupp.MapDomain
 public import TauCeti.RingTheory.MvPolynomial.SAGBI.Basic
+import TauCeti.Data.Finsupp.MonomialOrder.Basic
 
 /-!
 # Initial algebras and SAGBI bases under renaming of the variables
