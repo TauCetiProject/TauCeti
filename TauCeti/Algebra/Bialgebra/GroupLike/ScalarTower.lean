@@ -15,10 +15,11 @@ import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 # Characters over an extension of a splitting ring
 
 For a tower `k → L → K`, the scalar-tower homomorphism extends characters without any
-splitting assumption, and if `L ⊗[k] A` is spanned by its group-like elements then so is
-`K ⊗[k] A` (`TauCeti.span_groupLike_eq_top_of_scalarTower`). A commutative `k`-bialgebra split
-over `L` has the same characters over `L` and `K`, provided `L` is a domain, `L ⊗[k] A` is
-torsion-free over `L`, and `Spec K` is connected.
+splitting assumption, transitively in towers
+(`GroupLike.groupLikeScalarTowerHom_groupLikeScalarTowerHom`), and if `L ⊗[k] A` is spanned by its
+group-like elements then so is `K ⊗[k] A` (`TauCeti.span_groupLike_eq_top_of_scalarTower`). A
+commutative `k`-bialgebra split over `L` has the same characters over `L` and `K`, provided `L` is a
+domain, `L ⊗[k] A` is torsion-free over `L`, and `Spec K` is connected.
 The comparison extends the coefficients of a character, intertwines compatible
 scalar automorphisms of `L` and `K`, and commutes with bialgebra morphisms. This identifies
 splitting-field characters with geometric characters while retaining the Galois action. In
@@ -65,6 +66,20 @@ theorem _root_.GroupLike.groupLikeScalarTowerHom_self (x : _root_.GroupLike L (L
   apply _root_.GroupLike.val_injective
   rw [val_groupLikeScalarTowerHom, TauCeti.IsScalarTower.toAlgHom_self,
     Algebra.TensorProduct.map_id, AlgHom.id_apply]
+
+/-- **Transitivity of the extension of coefficients** of a character in a tower `L → L' → K`. -/
+@[simp]
+theorem _root_.GroupLike.groupLikeScalarTowerHom_groupLikeScalarTowerHom {L' : Type*}
+    [CommSemiring L'] [Algebra k L'] [Algebra L L'] [IsScalarTower k L L'] [Algebra L' K]
+    [IsScalarTower k L' K] [IsScalarTower L L' K] (x : _root_.GroupLike L (L ⊗[k] A)) :
+    groupLikeScalarTowerHom (K := K) (groupLikeScalarTowerHom (K := L') x) =
+      groupLikeScalarTowerHom x := by
+  apply _root_.GroupLike.val_injective
+  simp only [val_groupLikeScalarTowerHom]
+  induction x.val using TensorProduct.inductionOn with
+  | add a b ha hb => simp only [map_add, ha, hb]
+  | tmul a b => simp only [Algebra.TensorProduct.map_tmul, IsScalarTower.toAlgHom_apply,
+      AlgHom.id_apply, ← IsScalarTower.algebraMap_apply]
 
 /-- Extending the coefficients of a character through a tower commutes with a bialgebra
 morphism. -/

@@ -11,7 +11,8 @@ public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
 public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
 import TauCeti.Algebra.AlgebraicGroup.Torus.CharacterLattice.Basic
-import TauCeti.Algebra.AlgebraicGroup.Torus.Splitting
+import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Splitting
+import TauCeti.FieldTheory.Normal.Closure
 import TauCeti.RingTheory.DiscreteValuationRing.AlgClosedResidue
 
 /-!
@@ -34,8 +35,9 @@ a finite Galois extension `L` of `Breve E` that contains `M` and to which `σ` e
 
 If `M` is Galois over `E`, a suitable field `L` exists
 (`TauCeti.MaxUnramifiedCompletion.exists_isGalois_algEquiv_frobenius`). The isomorphism does not
-change if `L` is replaced by a larger field, compatibly with the embeddings of `M`, and the class of
-`N(λ(u))` does not depend on `u`.
+depend on `L` or on the embedding of `M` into `L`, and the class of `N(λ(u))` does not depend on
+`u`. It does not depend on `M` either, if the coinvariants for two splitting fields are identified
+with those for a common normal extension.
 
 For a torus that splits over `Breve E`, the isomorphism
 `TauCeti.MaxUnramifiedCompletion.torusKottwitzMulEquiv` describes `B(T)` without an auxiliary field,
@@ -51,8 +53,10 @@ by the coinvariants of `σ` on the cocharacters over `Breve E`.
 * `TauCeti.MaxUnramifiedCompletion.torusNormKottwitzMulEquiv_mk_galoisNorm`,
   `TauCeti.MaxUnramifiedCompletion.torusNormKottwitzMulEquiv_symm_mk`: the values of the isomorphism
   and of its inverse.
-* `TauCeti.MaxUnramifiedCompletion.torusNormKottwitzMulEquiv_eq_of_tower`: the isomorphism does not
-  change if `L` is replaced by a larger field, compatibly with the embeddings of `M`.
+* `TauCeti.MaxUnramifiedCompletion.torusNormKottwitzMulEquiv_mk_galoisNorm_of_tower`: its value at
+  the norm of a point over a larger field, to which Frobenius need not extend.
+* `TauCeti.MaxUnramifiedCompletion.coinvariantsScalarTowerEquiv_torusNormKottwitzMulEquiv`: the
+  isomorphism does not depend on `M`, on `L` or on the embedding of `M` into `L`.
 * `TauCeti.MaxUnramifiedCompletion.torusNormKottwitzMulEquiv_mapDomain`: naturality in `T`.
 * `TauCeti.TorusCommHopfAlgCat.nonempty_kottwitzSet_mulEquiv_coinvariants`: for every torus `T`
   over `E` and every finite Galois extension `M` of `E` that splits `T`, the group `B(T)` is
@@ -113,6 +117,18 @@ theorem torusNormKottwitzMulEquiv_mk_galoisNorm (t : WithConv (H →ₐ[E] L)) :
           (Algebra.normUnits (Breve E))) t).toAdd) :=
   twistedConjClassesNormMulEquivCoinvariants_mk_galoisNorm hsplit _ _ _ _ _ _ t
 
+/-- The value of the isomorphism at the class of the norm of a point `t` with values in a finite
+Galois extension `L'` of `Breve E` that contains `L`. Frobenius need not extend to `L'`. -/
+theorem torusNormKottwitzMulEquiv_mk_galoisNorm_of_tower {L' : Type*} [Field L'] [Algebra E L']
+    [Algebra (Breve E) L'] [IsScalarTower E (Breve E) L'] [FiniteDimensional (Breve E) L']
+    [IsGalois (Breve E) L'] [Algebra M L'] [IsScalarTower E M L'] [Algebra L L']
+    [IsScalarTower (Breve E) L L'] [IsScalarTower M L L'] (t : WithConv (H →ₐ[E] L')) :
+    torusNormKottwitzMulEquiv hsplit hφ (.mk _ (galoisNorm (Breve E) t)) =
+      .ofAdd (Coinvariants.mk (cocharacterRepresentation E M H)
+        (cocharacterOfPoint hsplit ((valuation (Breve E)).normalizedValuation.comp
+          (Algebra.normUnits (Breve E))) t).toAdd) :=
+  twistedConjClassesNormMulEquivCoinvariants_mk_galoisNorm_of_tower hsplit _ _ _ _ _ _ t
+
 /-- **Kottwitz's representative.** The class in `B(T)` that corresponds to the class of a
 cocharacter `λ` is the class of the norm of the point `λ(u)`, for every `u` in `Lˣ` whose norm to
 `Breve E` is a uniformizer. -/
@@ -124,16 +140,30 @@ theorem torusNormKottwitzMulEquiv_symm_mk {u : Lˣ}
       .mk _ (galoisNorm (Breve E) (pointOfCocharacter hsplit u (.ofAdd l))) :=
   twistedConjClassesNormMulEquivCoinvariants_symm_mk hsplit _ _ _ _ _ _ hu l
 
-/-- **Compatibility with enlarging the auxiliary extension.** If the finite Galois extension `L` of
-`Breve E` is replaced by a larger one `L'`, such that the embedding of `M` into `L'` is the one into
-`L` followed by the inclusion, the isomorphism does not change. -/
-theorem torusNormKottwitzMulEquiv_eq_of_tower {L' : Type u} [Field L'] [Algebra E L']
+/-- **The Kottwitz map does not depend on the choices.** Let `T` split over the finite normal
+extensions `M` and `M'` of `E`, and let `L` and `L'` be finite Galois extensions of `Breve E` that
+contain `M` and `M'` and to which Frobenius extends. If `M` and `M'` lie in a normal extension `P`
+of `E`, for instance an algebraic closure, then the isomorphisms defined by `M`, `L` and by `M'`,
+`L'` agree after the identification of the coinvariants over `M` and over `M'` with those over
+`P`. -/
+theorem coinvariantsScalarTowerEquiv_torusNormKottwitzMulEquiv {M' L' : Type u} [Field M']
+    [Algebra E M'] [Normal E M'] [FiniteDimensional E M'] [Field L'] [Algebra E L']
     [Algebra (Breve E) L'] [IsScalarTower E (Breve E) L'] [FiniteDimensional (Breve E) L']
-    [IsGalois (Breve E) L'] [Algebra M L'] [IsScalarTower E M L'] [Algebra L L']
-    [IsScalarTower (Breve E) L L'] [IsScalarTower M L L'] (hφ' : ∃ φ : L' ≃ₐ[E] L',
-      ∀ x, φ (algebraMap (Breve E) L' x) = algebraMap (Breve E) L' (frobenius E x)) :
-    torusNormKottwitzMulEquiv hsplit hφ' = torusNormKottwitzMulEquiv hsplit hφ :=
-  twistedConjClassesNormMulEquivCoinvariants_eq_of_tower hsplit _ _ _ _ _ _ _ _ _
+    [IsGalois (Breve E) L'] [Algebra M' L'] [IsScalarTower E M' L'] (hsplit' : SplitsOver E M' H)
+    [Group.FG (CharacterGroup E M' H)] [IsMulTorsionFree (CharacterGroup E M' H)]
+    (hφ' : ∃ φ : L' ≃ₐ[E] L',
+      ∀ x, φ (algebraMap (Breve E) L' x) = algebraMap (Breve E) L' (frobenius E x))
+    (P : Type*) [Field P] [Algebra E P] [Normal E P] [Algebra M P] [IsScalarTower E M P]
+    [Algebra M' P] [IsScalarTower E M' P] (x : KottwitzSet E H) :
+    coinvariantsScalarTowerEquiv P hsplit (torusNormKottwitzMulEquiv hsplit hφ x).toAdd =
+      coinvariantsScalarTowerEquiv P hsplit' (torusNormKottwitzMulEquiv hsplit' hφ' x).toAdd := by
+  obtain ⟨N, _, _, _, _, _, _, _, ⟨f⟩⟩ := exists_isGalois_tower (Breve E) L L'
+  let _ : Algebra L' N := f.toRingHom.toAlgebra
+  have : IsScalarTower (Breve E) L' N := .of_algHom f
+  exact coinvariantsScalarTowerEquiv_twistedConjClassesNormMulEquivCoinvariants hsplit _ _ _ _ _ _
+    hsplit' _ _ _ ((Valuation.normalizedValuation_surjective _).comp
+      (norm_surjective_of_isAlgClosed_residueField_of_tower 𝒪[Breve E] (Breve E) (Breve E)
+        N).normUnits) P x
 
 /-- **Naturality in the torus.** For a morphism `ψ : H →ₐc[E] H'` of coordinate rings, that is, a
 homomorphism of tori from `Spec H'` to `Spec H`, the isomorphisms carry the induced map
@@ -178,8 +208,7 @@ theorem TorusCommHopfAlgCat.exists_nonempty_kottwitzSet_mulEquiv_coinvariants
     ∃ M : FiniteGaloisIntermediateField E (AlgebraicClosure E), SplitsOver E M T.obj ∧
       Nonempty (KottwitzSet E T.obj ≃*
         Multiplicative (cocharacterRepresentation E M T.obj).Coinvariants) :=
-  have ⟨M, hM⟩ := T.property.exists_finiteGalois_split
-  have hsplit := splitsOver_iff_groupLikeSpannedProperty_baseChange.2 (hM.groupLikeSpanned M _)
-  ⟨M, hsplit, T.nonempty_kottwitzSet_mulEquiv_coinvariants hsplit⟩
+  (T.property.multiplicativeType E T.obj).exists_finiteGalois_splitsOver.imp fun _ hsplit ↦
+    ⟨hsplit, T.nonempty_kottwitzSet_mulEquiv_coinvariants hsplit⟩
 
 end TauCeti

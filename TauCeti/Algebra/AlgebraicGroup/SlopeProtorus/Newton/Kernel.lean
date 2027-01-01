@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Center.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Basic
+public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.SplitPoints
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.Rational
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Galois.Descent
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.GroupLike
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Regular
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.BaseChange
@@ -66,6 +68,8 @@ are in the root namespace for dot notation, are in the namespace
 * `one_mem_newtonKernel`, `mul_mem_newtonKernel`, `inv_mem_newtonKernel_iff`,
   `pow_mem_newtonKernel_iff`, `IsOfFinOrder.mem_newtonKernel`: the identity, products, inverses,
   powers and classes of finite order, for commutative `G`.
+* `mem_newtonKernel_of_smul_eq_inv`: every class is in the Newton kernel if `G` splits over `M` and
+  an automorphism of `M` over `E` inverts the characters.
 
 ## References
 
@@ -293,6 +297,27 @@ theorem isBasic_iff_mem_newtonKernel_of_forall_cocharacter [Algebra.FiniteType E
   exact (SlopeProtorus.eq_trivialCocharacter_iff_of_character_comp_eq one_ne_zero
     (Nat.cast_ne_zero.2 hn.ne') hl).1
       (h l (SlopeProtorus.isCentralPoint_of_character_one_comp_eq hl hν))
+
+/-- **If an automorphism inverts the characters of `G`, then every class in `B(G)` is in the Newton
+kernel.** Here `G` splits over an `E`-algebra `M` with connected spectrum, for instance an extension
+field, and the automorphism `γ` of `M` over `E` acts on the characters of `G` over `M`. If `G` is
+the norm-one torus of a separable quadratic extension `M` of `E`, then the nontrivial automorphism
+of `M` has this property. -/
+theorem mem_newtonKernel_of_smul_eq_inv {M : Type*} [CommRing M] [ConnectedSpace (PrimeSpectrum M)]
+    [Algebra E M] (hsplit : MultiplicativeType.SplitsOver E M H) {γ : M ≃ₐ[E] M}
+    (hγ : ∀ χ : MultiplicativeType.CharacterGroup E M H, γ • χ = χ⁻¹) (x : KottwitzSet E H) :
+    x ∈ newtonKernel E H := by
+  have : Nontrivial M := PrimeSpectrum.nonempty_iff_nontrivial.1 inferInstance
+  have := hsplit.isCocomm
+  refine (isBasic_iff_mem_newtonKernel_of_forall_isCentralPoint fun ν _ ↦ ?_).1
+    (isBasic_of_isCocomm x)
+  -- The map of characters induced by `ν` is invariant under `γ`, so its values are their own
+  -- inverses in the torsion-free group `ℚ`.
+  refine BialgHom.splitCharacterMap_injective hsplit (MonoidHom.ext fun χ ↦ ?_)
+  have h := ν.splitCharacterMap_smul γ χ
+  rw [hγ, map_inv, inv_eq_self] at h
+  rw [h, ← ofConv_toConv (BialgHom.comp _ _), ← BialgHom.convOne_def,
+    BialgHom.splitCharacterMap_one, one_apply]
 
 /-- **If the center of `G` is finite, for instance if `G` is semisimple, then the basic classes are
 the classes in the Newton kernel**, because every homomorphism from the slope protorus to the finite
