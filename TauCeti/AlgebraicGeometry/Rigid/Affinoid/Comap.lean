@@ -235,7 +235,8 @@ theorem comapSections_finite (U : AffinoidSubdomain K A) {φ : A →ₐ[K] B} (h
       simp only [AlgHom.comp_apply] at h
       simp [e, h]
   rw [he]
-  exact (RingHom.Finite.of_surjective _ e.symm.surjective).comp (AlgHom.Pushout.finite_inl hφ)
+  exact (AlgHom.Finite.of_surjective e.symm.toAlgHom e.symm.surjective).comp
+    (AlgHom.Pushout.finite_inl hφ)
 
 /-- Pullback of functions commutes with restriction to a smaller subdomain. -/
 theorem comapSections_restrict {U V : AffinoidSubdomain K A} (h : U ≤ V)
