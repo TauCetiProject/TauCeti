@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.FreeModule.PID
 public import TauCeti.Algebra.Module.Torsion.Basic
 public import TauCeti.Algebra.Module.Torsion.Finite
 import Mathlib.LinearAlgebra.Dimension.Torsion.Basic
+import TauCeti.Algebra.Module.Torsion.Int
 import TauCeti.LinearAlgebra.Dual.Basis
 import TauCeti.LinearAlgebra.Dual.DoubleDual
 
@@ -52,6 +53,8 @@ a principal ideal domain.
   multiplication by some nonzero divisor factors through `M ⧸ torsion R M`.
 * `TauCeti.exists_comp_eq_of_torsion_le_ker`: for finitely generated `M` over a principal ideal
   domain, a linear map killing the torsion of `M` lifts along every surjection.
+* `MonoidHom.exists_comp_eq_of_forall_isOfFinOrder`: the case of `ℤ`, for commutative groups written
+  multiplicatively.
 * `TauCeti.dualTensorHom_bijective_of_isTorsionFree`: for finitely generated `M` over a principal
   ideal domain and torsion-free `N`, `dualTensorHom : Dual R M ⊗ N → (M →ₗ[R] N)` is bijective.
 * `TauCeti.Module.Dual.ker_eval_eq_torsion`: over a domain, the kernel of `M → Dual R (Dual R M)`
@@ -142,6 +145,22 @@ theorem exists_comp_eq_of_torsion_le_ker [IsDomain R] [IsPrincipalIdealRing R]
     ∃ ψ : M →ₗ[R] N, g ∘ₗ ψ = φ := by
   obtain ⟨ψ, hψ⟩ := Module.projective_lifting_property g ((torsion R M).liftQ φ hφ) hg
   exact ⟨ψ ∘ₗ (torsion R M).mkQ, by rw [← LinearMap.comp_assoc, hψ, liftQ_mkQ]⟩
+
+/-- A homomorphism of commutative groups `M → Q`, with `M` finitely generated, that kills the
+elements of finite order of `M` lifts along every surjection `P → Q`. This is
+`TauCeti.exists_comp_eq_of_torsion_le_ker` over `ℤ`, in multiplicative notation. -/
+theorem _root_.MonoidHom.exists_comp_eq_of_forall_isOfFinOrder {M P Q : Type*} [CommGroup M]
+    [Group.FG M] [CommGroup P] [CommGroup Q] {g : P →* Q} (hg : Function.Surjective g)
+    {φ : M →* Q} (hφ : ∀ x, IsOfFinOrder x → φ x = 1) : ∃ ψ : M →* P, g.comp ψ = φ := by
+  have : Module.Finite ℤ (Additive M) := Module.Finite.iff_addGroup_fg.2 inferInstance
+  obtain ⟨ψ, hψ⟩ := exists_comp_eq_of_torsion_le_ker
+    (g := (MonoidHom.toAdditive g).toIntLinearMap) hg
+    (φ := (MonoidHom.toAdditive φ).toIntLinearMap) fun x hx ↦ by
+      induction x with | ofMul x =>
+      rw [LinearMap.mem_ker, AddMonoidHom.coe_toIntLinearMap, MonoidHom.toAdditive_apply_apply,
+        toMul_ofMul, hφ x (isOfFinAddOrder_ofMul_iff.1 (mem_torsion_int_iff.1 hx)), ofMul_one]
+  refine ⟨MonoidHom.toAdditive.symm ψ.toAddMonoidHom, MonoidHom.ext fun x ↦ ?_⟩
+  simpa using congrArg Additive.toMul (LinearMap.congr_fun hψ (.ofMul x))
 
 variable (R M) in
 /-- **The double dual sees a module up to torsion.** Let `M` be a module over a domain `R` such that

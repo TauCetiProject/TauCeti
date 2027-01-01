@@ -11,7 +11,6 @@ public import Mathlib.GroupTheory.Index
 public import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.GroupTheory.FiniteAbelian.Basic
 import TauCeti.Algebra.Module.Torsion.Free.Quotient
-import TauCeti.Algebra.Module.Torsion.Int
 import TauCeti.GroupTheory.Finiteness
 
 /-!
@@ -71,31 +70,22 @@ theorem finiteIndex_range_compHom_sup (a : P →* I) (W : Subgroup I) [(a.range 
       QuotientGroup.eq_one_iff] at hx
   -- Modulo `W` the elements of `N` come from `P`, and the torsion of `N` lies in `W`, so the
   -- projection of `N` to `I ⧸ W` lifts to `P`.
-  let s : P →* I ⧸ W := (QuotientGroup.mk' W).comp a
-  have hs (x : N) : (QuotientGroup.mk' W).comp N.subtype x ∈ s.range := by
+  have hs (x : N) :
+      (QuotientGroup.mk' W).comp N.subtype x ∈ ((QuotientGroup.mk' W).comp a).range := by
     obtain ⟨_, ⟨y, rfl⟩, w, hw, h⟩ := Subgroup.mem_sup.1 (hNq x.property)
     refine ⟨y, QuotientGroup.eq.2 ?_⟩
     rwa [Subgroup.subtype_apply, ← h, inv_mul_cancel_left]
-  let t : N →* s.range := ((QuotientGroup.mk' W).comp N.subtype).codRestrict s.range hs
-  have ht (x : N) (hx : IsOfFinOrder x) : t x = 1 := Subtype.ext <| by
-    simpa [t] using hW _ (N.subtype.isOfFinOrder hx)
-  obtain ⟨p, hp⟩ : ∃ p : N →* P, s.rangeRestrict.comp p = t := by
-    have : Module.Finite ℤ (Additive N) :=
-      Module.Finite.iff_addGroup_fg.2 <| GroupFG.iff_add_fg.1 <| (Group.fg_iff_subgroup_fg N).2 hN
-    obtain ⟨p, hp⟩ := TauCeti.exists_comp_eq_of_torsion_le_ker
-      (g := (toAdditive s.rangeRestrict).toIntLinearMap) s.rangeRestrict_surjective
-      (φ := (toAdditive t).toIntLinearMap) fun x hx ↦ by
-        induction x with | ofMul x =>
-        rw [LinearMap.mem_ker, AddMonoidHom.coe_toIntLinearMap, toAdditive_apply_apply, toMul_ofMul,
-          ht x (isOfFinAddOrder_ofMul_iff.1 (TauCeti.mem_torsion_int_iff.1 hx)), ofMul_one]
-    refine ⟨toAdditive.symm p.toAddMonoidHom, MonoidHom.ext fun x ↦ ?_⟩
-    simpa using congrArg Additive.toMul (LinearMap.congr_fun hp (.ofMul x))
-  let p' : M →* P := p.comp (f.codRestrict N hfN)
-  have hw (x : M) : ((a.comp p')⁻¹ * f) x ∈ W := by
-    have h := congrArg Subtype.val (DFunLike.congr_fun hp (f.codRestrict N hfN x))
-    simpa [s, t, p', QuotientGroup.eq] using h
-  exact Subgroup.mem_sup.2 ⟨a.comp p', ⟨p', rfl⟩, (a.comp p')⁻¹ * f,
-    by simpa [Subgroup.mem_iInf] using hw, mul_inv_cancel_left _ _⟩
+  have := (Group.fg_iff_subgroup_fg N).2 hN
+  obtain ⟨p, hp⟩ := exists_comp_eq_of_forall_isOfFinOrder
+    ((QuotientGroup.mk' W).comp a).rangeRestrict_surjective
+    (φ := ((QuotientGroup.mk' W).comp N.subtype).codRestrict _ hs) fun x hx ↦ by
+      simpa [Subtype.ext_iff] using hW _ (N.subtype.isOfFinOrder hx)
+  have hpW (x : N) : (a (p x))⁻¹ * x ∈ W := by
+    simpa [Subtype.ext_iff, QuotientGroup.eq] using DFunLike.congr_fun hp x
+  let q : M →* P := p.comp (f.codRestrict N hfN)
+  refine Subgroup.mem_sup.2 ⟨a.comp q, ⟨q, rfl⟩, (a.comp q)⁻¹ * f,
+    Subgroup.mem_iInf.2 fun x ↦ Subgroup.mem_comap.2 ?_, mul_inv_cancel_left _ _⟩
+  simpa [q] using hpW ⟨f x, hfN x⟩
 
 /-- Let `M` be a finitely generated monoid, `a : P → I` a homomorphism of commutative
 groups and `W` a subgroup of `I` such that the intersection of `W` with the image of `a` is finitely
