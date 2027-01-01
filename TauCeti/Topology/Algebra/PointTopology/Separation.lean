@@ -9,6 +9,8 @@ public import Mathlib.RingTheory.FiniteStability
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.HomConjugation
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Topology.Algebra.PointTopology.Basic
+import Mathlib.Topology.Algebra.Group.OpenMapping
+import Mathlib.Topology.Baire.LocallyCompactRegular
 import TauCeti.Algebra.Coalgebra.Convolution.Points
 import TauCeti.Topology.Algebra.Group.Separation
 import TauCeti.Topology.Algebra.PointTopology.Group
@@ -42,6 +44,10 @@ and second countable when `H` is of finite type.
 The group of `k`-points of an affine group scheme over `k` is an R₀ space for every topology on `k`,
 since translations and inversion are continuous.
 
+If `R` is Hausdorff, locally compact and `σ`-compact, then a homomorphism of affine groups of finite
+type that is surjective on `R`-points is an open quotient map on them, by the open mapping theorem
+for `σ`-compact groups.
+
 ## Main declarations
 
 * `TauCeti.PointTopology.instT2Space`, `TauCeti.PointTopology.instT2SpaceWithConv`.
@@ -63,6 +69,7 @@ since translations and inversion are continuous.
 * `TauCeti.PointTopology.instR0SpaceWithConv`: the group of `k`-points is an R₀ space.
 * `TauCeti.PointTopology.isClosed_setOf_commute_mapValue`: the centralizer of a point in the group
   of `k`-points of an affine group scheme is closed.
+* `BialgHom.isOpenQuotientMap_mapDomain`: surjective homomorphisms on points are open quotient maps.
 * `CommHopfAlgCat.Hom.isClosed_stabilizer`: the centralizer of a homomorphism of affine group
   schemes in the group of `k`-points of its target is closed.
 
@@ -246,6 +253,19 @@ instance instR0SpaceWithConv {k H : Type*} [CommSemiring k] [Semiring H] [HopfAl
   SeparatelyContinuousMul.r0Space
 
 end TauCeti.PointTopology
+
+open scoped TauCeti.PointTopology in
+/-- **Surjective homomorphisms on points are open quotient maps**, for points in a `σ`-compact
+locally compact Hausdorff topological ring `R`, for instance a second countable one, of affine
+groups whose base changes to `R` are of finite type, in particular if the groups are. This is the
+open mapping theorem for `σ`-compact groups. -/
+theorem BialgHom.isOpenQuotientMap_mapDomain {k H K R : Type*} [CommRing k] [CommRing H]
+    [HopfAlgebra k H] [CommRing K] [HopfAlgebra k K] [CommRing R] [Algebra k R]
+    [TopologicalSpace R] [IsTopologicalRing R] [T2Space R] [LocallyCompactSpace R]
+    [SigmaCompactSpace R] [Algebra.FiniteType R (R ⊗[k] H)] [Algebra.FiniteType R (R ⊗[k] K)]
+    (φ : K →ₐc[k] H) (hφ : Function.Surjective (mapDomain (A := R) φ)) :
+    IsOpenQuotientMap (mapDomain (A := R) φ) :=
+  ⟨hφ, continuous_mapDomain φ, MonoidHom.isOpenMap_of_sigmaCompact _ hφ (continuous_mapDomain φ)⟩
 
 open CategoryTheory in
 open scoped TauCeti.PointTopology in

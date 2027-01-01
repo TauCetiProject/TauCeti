@@ -11,8 +11,6 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Naturality
 public import TauCeti.Topology.Algebra.PointTopology.Group
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.PointTopology.Separation
-import Mathlib.Topology.Algebra.Group.OpenMapping
-import Mathlib.Topology.Baire.LocallyCompactRegular
 
 /-!
 # Closed subgroups cut out by Hopf ideals in the point topology
@@ -222,8 +220,9 @@ open scoped TensorProduct in
 omit [T1Space A] in
 /-- **Surjective homomorphisms on points are quotient maps**, for points in a `σ`-compact locally
 compact Hausdorff topological ring `A`, for instance a second countable one, of affine groups `P`
-and `M` whose base changes to `A` are of finite type, in particular if `P` and `M` are. This is the
-open mapping theorem for `σ`-compact groups. -/
+and `M` whose base changes to `A` are of finite type, in particular if `P` and `M` are. Here `P(A)`
+is realised as a subgroup of `G(A)`; see `BialgHom.isOpenQuotientMap_mapDomain` for a homomorphism
+without an ambient group. -/
 theorem isQuotientMap_quotientPointsMap [IsTopologicalRing A] [T2Space A] [LocallyCompactSpace A]
     [SigmaCompactSpace A] {H K : _root_.CommHopfAlgCat.{u} R} {I : HopfIdeal R H}
     [Algebra.FiniteType A (A ⊗[R] CommHopfAlgCat.quotient H I)] [Algebra.FiniteType A (A ⊗[R] K)]
@@ -233,10 +232,8 @@ theorem isQuotientMap_quotientPointsMap [IsTopologicalRing A] [T2Space A] [Local
       (quotientPointsSubgroupContinuousMulEquiv A H I).symm := funext fun g ↦ by
     rw [coe_quotientPointsMap, quotientPointsMap_apply, Function.comp_apply,
       quotientPointsSubgroupContinuousMulEquiv_symm_apply]
-  have hc := map_continuous (quotientPointsMap A p)
-  rw [h] at hp hc ⊢
-  exact ((MonoidHom.isOpenMap_of_sigmaCompact _ hp.of_comp
-    (BialgHom.continuous_mapDomain p.hom)).comp
-      (quotientPointsSubgroupContinuousMulEquiv A H I).symm.isOpenMap).isQuotientMap hc hp
+  rw [h] at hp ⊢
+  exact (p.hom.isOpenQuotientMap_mapDomain hp.of_comp).isQuotientMap.comp
+    (quotientPointsSubgroupContinuousMulEquiv A H I).symm.toHomeomorph.isQuotientMap
 
 end TauCeti.PointTopology
