@@ -12,8 +12,8 @@ import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.MeasureTheory.Integral.Cosh
 import TauCeti.MeasureTheory.Integral.Prod.Nonneg
 import TauCeti.MeasureTheory.Integral.Tanh
+import TauCeti.Probability.Distributions.Gaussian.LogCosh
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
-import TauCeti.Probability.Distributions.Gaussian.ScaleDerivative
 
 /-!
 # The replica-symmetric functional of the Sherrington–Kirkpatrick model
@@ -120,20 +120,8 @@ section IsFiniteMeasure
 
 variable [IsFiniteMeasure κ]
 
-/-- The Gaussian average in `rsFunctional`, as a function of the standard deviation `w = β √q`. -/
-private theorem hasDerivAt_integral_log_cosh (hκ : Integrable id κ) (w : ℝ) :
-    HasDerivAt (fun w ↦ ∫ p, log (cosh (p.1 + w * p.2)) ∂κ.prod (gaussianReal 0 1))
-      (w * ∫ p, 1 / cosh (p.1 + w * p.2) ^ 2 ∂κ.prod (gaussianReal 0 1)) w :=
-  Probability.hasDerivAt_integral_comp_add_mul_gaussianReal (X := id) (C := 1)
-    hasDerivAt_log_cosh hasDerivAt_tanh
-    (fun y ↦ by
-      rw [← one_sub_tanh_sq, norm_of_nonneg (by linarith [tanh_sq_lt_one y])]
-      linarith [sq_nonneg (tanh y)])
-    aemeasurable_id hκ.log_cosh
-    (.of_bound (continuous_tanh.comp_aestronglyMeasurable hκ.aestronglyMeasurable) 1
-      (.of_forall fun h ↦ (abs_tanh_lt_one h).le)) w
-
-/-- `rsFunctional` in terms of the standard deviation `β √q`. -/
+/-- `rsFunctional` in terms of the signed Gaussian scale `β √q`, whose absolute value is the
+standard deviation. -/
 private theorem rsFunctional_eq_comp (β : ℝ) (κ : Measure ℝ) (q : ℝ) :
     rsFunctional β κ q =
       log 2 + ∫ p, log (cosh (p.1 + β * √q * p.2)) ∂κ.prod (gaussianReal 0 1) +
@@ -158,7 +146,7 @@ theorem continuous_rsFunctional (β : ℝ) (κ : Measure ℝ) [IsFiniteMeasure �
     Continuous (rsFunctional β κ) := by
   by_cases hκ : Integrable id κ
   · have hcont := continuous_iff_continuousAt.2 fun w ↦
-      (hasDerivAt_integral_log_cosh hκ w).continuousAt
+      (Probability.hasDerivAt_integral_log_cosh_add_mul_gaussianReal hκ w).continuousAt
     rw [funext (rsFunctional_eq_comp β κ)]
     exact (continuous_const.add (hcont.comp (continuous_const.mul continuous_sqrt))).add
       (by fun_prop)
@@ -186,9 +174,9 @@ theorem hasDerivAt_rsFunctional (β : ℝ) (hκ : Integrable id κ) (hq : 0 < q)
       rsMap_eq_integral_prod]
     simp [this]
   rw [funext (rsFunctional_eq_comp β κ)]
-  refine ((((hasDerivAt_integral_log_cosh hκ _).comp q hw).const_add (log 2)).add
-    hsq).congr_deriv ?_
-  rw [hI]
+  refine ((((Probability.hasDerivAt_integral_log_cosh_add_mul_gaussianReal hκ _).comp q
+    hw).const_add (log 2)).add hsq).congr_deriv ?_
+  simp only [id_eq, hI]
   field_simp
   ring
 

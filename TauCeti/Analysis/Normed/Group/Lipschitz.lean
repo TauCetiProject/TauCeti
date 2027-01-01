@@ -29,6 +29,9 @@ converges.
 * `LipschitzWith.norm_comp`: postcomposing a `K`-Lipschitz map with `‖·‖` is `K`-Lipschitz.
 * `LipschitzOnWith.exists_eventually_norm_comp_le`: a Lipschitz map preserves eventual norm
   bounds for functions eventually in its domain of Lipschitz continuity.
+* `LipschitzOnWith.norm_le_norm_add_mul_norm_sub`: for `x`, `y` in a set on which `f` is
+  `K`-Lipschitz, `‖f y‖ ≤ ‖f x‖ + K ‖y - x‖`; `LipschitzWith.norm_le_norm_add_mul_norm_sub` is the
+  version for all `x` and `y`.
 * `LipschitzOnWith.norm_le_norm_zero_add_mul`: a map `K`-Lipschitz on a set containing `0` is
   bounded there by `‖f 0‖ + K ‖z‖`; `LipschitzOnWith.norm_le_norm_zero_add_mul_of_mem_closedBall`
   is the bound `‖f 0‖ + K r` on the closed ball of radius `r`.
@@ -118,17 +121,27 @@ theorem _root_.LipschitzOnWith.exists_eventually_norm_comp_le {α E F : Type*}
   gcongr
   exact (dist_le_norm_add_norm _ _).trans (by gcongr)
 
+/-- A map that is `K`-Lipschitz on a set grows at most linearly there:
+`‖f y‖ ≤ ‖f x‖ + K ‖y - x‖` for `x` and `y` in the set. -/
+theorem _root_.LipschitzOnWith.norm_le_norm_add_mul_norm_sub {E F : Type*}
+    [SeminormedAddCommGroup E] [SeminormedAddCommGroup F] {K : ℝ≥0} {f : E → F} {s : Set E}
+    (hf : LipschitzOnWith K f s) {x y : E} (hx : x ∈ s) (hy : y ∈ s) :
+    ‖f y‖ ≤ ‖f x‖ + K * ‖y - x‖ :=
+  (norm_le_insert' _ _).trans (add_le_add_right (hf.norm_sub_le hy hx) _)
+
+/-- A `K`-Lipschitz map grows at most linearly: `‖f y‖ ≤ ‖f x‖ + K ‖y - x‖`. -/
+theorem _root_.LipschitzWith.norm_le_norm_add_mul_norm_sub {E F : Type*}
+    [SeminormedAddCommGroup E] [SeminormedAddCommGroup F] {K : ℝ≥0} {f : E → F}
+    (hf : LipschitzWith K f) (x y : E) : ‖f y‖ ≤ ‖f x‖ + K * ‖y - x‖ :=
+  hf.lipschitzOnWith.norm_le_norm_add_mul_norm_sub (Set.mem_univ x) (Set.mem_univ y)
+
 /-- A map that is `K`-Lipschitz on a set containing `0` is bounded at each point `z` of the set by
 its norm at `0` plus `K ‖z‖`. -/
 theorem _root_.LipschitzOnWith.norm_le_norm_zero_add_mul {E F : Type*}
     [SeminormedAddCommGroup E] [SeminormedAddCommGroup F] {K : ℝ≥0} {f : E → F} {s : Set E}
     (hf : LipschitzOnWith K f s) (h0 : 0 ∈ s) {z : E} (hz : z ∈ s) :
     ‖f z‖ ≤ ‖f 0‖ + K * ‖z‖ := by
-  have h := hf.norm_sub_le hz h0
-  rw [sub_zero] at h
-  calc ‖f z‖ ≤ ‖f z - f 0‖ + ‖f 0‖ := norm_le_norm_sub_add _ _
-    _ ≤ K * ‖z‖ + ‖f 0‖ := by gcongr
-    _ = ‖f 0‖ + K * ‖z‖ := add_comm _ _
+  simpa only [sub_zero] using hf.norm_le_norm_add_mul_norm_sub h0 hz
 
 /-- A map that is `K`-Lipschitz on the closed ball of radius `r` around `0` is bounded there by its
 norm at `0` plus `K r`. -/

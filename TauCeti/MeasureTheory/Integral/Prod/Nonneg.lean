@@ -13,8 +13,9 @@ import TauCeti.MeasureTheory.Integral.Prod.Basic
 
 `MeasureTheory.integral_prod` writes the Bochner integral of a function that is integrable for a
 product measure as an iterated integral. `MeasureTheory.integral_prod_of_nonneg` is the version for
-nonnegative functions: it assumes that almost every section is integrable, but not that the function
-itself is. If it is not integrable, then both sides have the value `0`.
+nonnegative functions. It assumes that the function is almost everywhere strongly measurable for the
+product measure, that the inner measure is s-finite, and that almost every section is integrable,
+but not that the function itself is integrable. If it is not, then both sides have the value `0`.
 
 The condition on the sections cannot be dropped. For Lebesgue measure on `(0, 1) × (0, ∞)` let
 `f (x, y) = exp (-y)` for `1/2 < x` and `f (x, y) = 1` otherwise. Then `f` is not integrable, so the
@@ -29,8 +30,9 @@ namespace MeasureTheory
 variable {α β : Type*} [MeasurableSpace α] [MeasurableSpace β] {μ : Measure α} {ν : Measure β}
   [SFinite ν]
 
-/-- The integral of a nonnegative function over a product measure is the iterated integral if almost
-every section is integrable. The function itself need not be integrable. -/
+/-- Let `ν` be s-finite, and let `f` be nonnegative and almost everywhere strongly measurable for
+`μ.prod ν`. If almost every section of `f` is integrable for `ν`, then the integral of `f` over
+`μ.prod ν` is the iterated integral. The function `f` itself need not be integrable. -/
 theorem integral_prod_of_nonneg {f : α × β → ℝ} (hf : AEStronglyMeasurable f (μ.prod ν))
     (hf₀ : 0 ≤ᵐ[μ.prod ν] f) (hsec : ∀ᵐ x ∂μ, Integrable (fun y ↦ f (x, y)) ν) :
     ∫ z, f z ∂μ.prod ν = ∫ x, ∫ y, f (x, y) ∂ν ∂μ := by
