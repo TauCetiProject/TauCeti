@@ -39,8 +39,8 @@ faces of the increasing enumeration of a set `J` enumerate the sets `J` with one
 * `SSet.stdSimplex.eq_const_of_yonedaEquiv_zero_eq_last` recognizes the constant map at the last
   vertex from the image of the first vertex alone.
 * `SSet.stdSimplex.map_const`: simplicial operators fix the constant simplices of `Δ[n]`.
-* `SSet.stdSimplex.map_const_zero`: the constant operator `⦋0⦌ ⟶ ⦋n⦌` at `x` induces the vertex
-  `x` of `Δ[n]`.
+* `SSet.stdSimplex.map_const_eq_const`: the constant operator `⦋m⦌ ⟶ ⦋n⦌` at `x` induces the
+  constant map at the vertex `x` of `Δ[n]`.
 * `SSet.stdSimplex.asOrderHom_monotone_functor_eq_const`: a simplex of `Δ[n]` all of whose
   vertices are `b` is, as a functor of finite linear orders, the constant functor at `b`.
 * `SSet.stdSimplex.δ_objMk_orderEmbOfFin`: the faces of the increasing enumeration of a set of
@@ -330,12 +330,11 @@ lemma yonedaEquiv_map_apply {d a : ℕ} (g : ⦋d⦌ ⟶ ⦋a⦌) (j : Fin (d + 
     yonedaEquiv.{u} (stdSimplex.map g) j = g.toOrderHom j := by
   rw [yonedaEquiv_map, objEquiv_symm_apply]
 
-/-- The constant operator `⦋0⦌ ⟶ ⦋n⦌` at `x` induces the vertex `x` of `Δ[n]`. -/
-lemma map_const_zero (n : ℕ) (x : Fin (n + 1)) :
-    stdSimplex.{u}.map (SimplexCategory.const ⦋0⦌ ⦋n⦌ x) = SSet.const (obj₀Equiv.symm x) := by
-  refine yonedaEquiv.injective (stdSimplex.ext _ _ fun j ↦ ?_)
-  rw [yonedaEquiv_map_apply, yonedaEquiv_const]
-  simp
+/-- The constant operator `⦋m⦌ ⟶ ⦋n⦌` at `x` induces the constant map `Δ[m] ⟶ Δ[n]` at the
+vertex `x`. -/
+lemma map_const_eq_const (m n : ℕ) (x : Fin (n + 1)) :
+    stdSimplex.{u}.map (SimplexCategory.const ⦋m⦌ ⦋n⦌ x) = SSet.const (obj₀Equiv.symm x) :=
+  eq_const_of_forall_yonedaEquiv_apply fun j ↦ by simp
 
 /-- The faces of a face: `δ j ≫ δ 0 = δ 0 ≫ δ j.succ`. -/
 @[reassoc]
@@ -493,10 +492,7 @@ noncomputable def contraction (n : ℕ) :
     Homotopy (SSet.const (obj₀Equiv.symm 0)) (𝟙 Δ[n]) :=
   let H := homotopyOfLE (SimplexCategory.const _ _ 0) (𝟙 ⦋n⦌) fun _ ↦ Fin.zero_le _
   { h := H.h
-    -- The constant operator factors through `⦋0⦌`, where it is the vertex `0`.
-    h₀ := H.h₀.trans (show stdSimplex.map _ = SSet.const _ by
-      rw [SimplexCategory.const_fac_thru_zero, CategoryTheory.Functor.map_comp, map_const_zero,
-        comp_const])
+    h₀ := H.h₀.trans (map_const_eq_const _ _ _)
     h₁ := H.h₁.trans (CategoryTheory.Functor.map_id _ _)
     rel := by ext _ ⟨⟨_, ⟨⟩⟩, _⟩ }
 
@@ -549,10 +545,7 @@ noncomputable def contractionLast (n : ℕ) :
     fun _ ↦ by simpa using Fin.le_last _
   { h := H.h
     h₀ := H.h₀.trans (CategoryTheory.Functor.map_id _ _)
-    -- The constant operator factors through `⦋0⦌`, where it is the vertex `Fin.last n`.
-    h₁ := H.h₁.trans (show stdSimplex.map _ = SSet.const _ by
-      rw [SimplexCategory.const_fac_thru_zero, CategoryTheory.Functor.map_comp, map_const_zero,
-        comp_const])
+    h₁ := H.h₁.trans (map_const_eq_const _ _ _)
     rel := by ext _ ⟨⟨_, ⟨⟩⟩, _⟩ }
 
 /-- Vertexwise evaluation of the standard simplex contraction. -/
