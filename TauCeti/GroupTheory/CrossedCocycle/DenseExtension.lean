@@ -18,6 +18,7 @@ import TauCeti.Topology.Algebra.Group.NoSmallSubgroups.Separation
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 import TauCeti.Topology.Connected.TotallyDisconnected
 import TauCeti.Topology.LocallyConstant.Basic
+import Mathlib.Topology.Algebra.IsUniformGroup.Defs
 import Mathlib.Topology.Separation.Connected
 
 /-!
@@ -112,8 +113,6 @@ theorem exists_continuous_comap_eq_of_tendsto [Group D] [Group G] [TopologicalSp
   have hlim (g : G) : ∃ h, Tendsto c (Filter.comap ι (𝓝 g)) (𝓝 h) := by
     set l := Filter.comap ι (𝓝 g)
     have : l.NeBot := hi.comap_nhds_neBot g
-    obtain ⟨h, -, hh⟩ := hK.exists_mapClusterPt (f := l) (u := c)
-      (tendsto_principal.2 (.of_forall hcK))
     have h₁ : Tendsto (fun p : D × D ↦ ι p.1) (l ×ˢ l) (𝓝 g) :=
       tendsto_comap.comp tendsto_fst
     have h₂ : Tendsto (fun p : D × D ↦ ι p.2) (l ×ˢ l) (𝓝 g) :=
@@ -126,19 +125,15 @@ theorem exists_continuous_comap_eq_of_tendsto [Group D] [Group G] [TopologicalSp
       refine h.congr fun p ↦ ?_
       rw [eq_inv_mul_iff_mul_eq]
       simpa using (c.apply_mul p.1 (p.1⁻¹ * p.2)).symm
-    refine ⟨h, fun A hA ↦ ?_⟩
-    obtain ⟨A₁, hA₁, W, hW, hAW⟩ := mem_nhds_prod_iff.1
-      (continuous_mul.continuousAt.preimage_mem_nhds (x := (h, (1 : H))) (by simpa using hA))
-    obtain ⟨T, hT, hTW⟩ := mem_prod_same_iff.1 (h₄ hW)
-    obtain ⟨d, hd, hdT⟩ := ((mapClusterPt_iff_frequently.1 hh A₁ hA₁).and_eventually hT).exists
-    refine mem_map.2 (mem_of_superset hT fun d' hd' ↦ ?_)
-    simpa using hAW (Set.mk_mem_prod hd (hTW (Set.mk_mem_prod hdT hd')))
+    -- So `c` is Cauchy along `l` for the left uniformity, and compact sets are complete.
+    let _ : UniformSpace H := IsTopologicalGroup.leftUniformSpace H
+    have hcl : Cauchy (Filter.map c l) := cauchy_map_iff'.2 <| by
+      rw [uniformity_eq_comap_nhds_one_left]
+      exact tendsto_comap_iff.2 h₄
+    obtain ⟨h, -, hh⟩ := hK.isComplete _ hcl (tendsto_principal.2 (.of_forall hcK))
+    exact ⟨h, hh⟩
   have hx : Continuous (hi.extend c) := hi.continuous_extend hlim
-  have he (d : D) : hi.extend c (ι d) = c d := by
-    obtain ⟨h, hh⟩ := hlim (ι d)
-    rw [← hi.nhds_eq_comap] at hh
-    obtain rfl := eq_of_tendsto_nhds hh
-    exact hi.extend_eq_at hh
+  have he (d : D) : hi.extend c (ι d) = c d := hi.extend_eq' hlim d
   refine ⟨⟨hi.extend c, fun x y ↦ ?_⟩, hx, ext fun d ↦ by simpa using he d⟩
   exact hι.induction_on₂
     (p := fun x y ↦ hi.extend c (x * y) = hi.extend c x * β x (hi.extend c y))
