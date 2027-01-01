@@ -143,12 +143,8 @@ theorem point_satakeRestrict {A : Type w} [CommRing A] [Algebra k A] (q : kˣ)
       evalFiber (mapDomain (CentralPushout.inl hε _) (mapDomain π (toConv (point χ))) *
           splittingPoint hε hψ A (Units.map (algebraMap k A) q))
         (by simp) (p : FiberRing hε q) := by
-  have h {Y : Type _} [Group Y] (f : Y →* Multiplicative N) (a : MonoidAlgebra k Y) :
-      point (χ.comp f) a = point χ (MonoidAlgebra.mapDomain f a) := by
-    have h : point (χ.comp f) = (point χ).comp (MonoidAlgebra.mapDomainAlgHom k k f) := by
-      ext; simp
-    rw [h, AlgHom.comp_apply, MonoidAlgebra.mapDomainAlgHom_apply]
-  rw [← point_torusRestrict hε hψ hτ q χ p, h, h, mapDomain_satakeRestrict, Subgroup.coe_subtype]
+  rw [← point_torusRestrict hε hψ hτ q χ p, ← point_mapDomain, ← point_mapDomain,
+    mapDomain_satakeRestrict, Subgroup.coe_subtype]
 
 /-- **Comparison with the classical normalization.** If `z² = q`, then `satakeRestrict p` is the
 restriction to the dual torus of the twisted class function `g ↦ p([(g, z)])` on `G`, twisted by the

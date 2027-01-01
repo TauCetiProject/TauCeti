@@ -194,11 +194,13 @@ theorem mapValue_splittingPoint {K' : Type*} [CommRing K'] [Algebra k K'] (φ : 
 
 variable {K} in
 /-- The values over `K` of the homomorphism given by `f` at the units of the base ring. -/
+-- This is the normal form for `Algebra.ofId`, so it has to apply before `mapValue_splittingPoint`.
+@[simp high + 1]
 theorem mapValue_ofId_splittingPoint (u : kˣ) :
     AlgHom.mapValue (Algebra.ofId k K) (splittingPoint hε hf k u) =
       splittingPoint hε hf K (Units.map (algebraMap k K) u) := by
   rw [mapValue_splittingPoint]
-  exact congrArg _ (Units.ext (by simp [Algebra.ofId_apply]))
+  exact congrArg _ (Units.ext (by simp))
 
 variable {K} in
 /-- The homomorphism `𝔾ₘ → (G × 𝔾ₘ) / μ₂` given by `f` is a section of `[(g, z)] ↦ z²` on points:

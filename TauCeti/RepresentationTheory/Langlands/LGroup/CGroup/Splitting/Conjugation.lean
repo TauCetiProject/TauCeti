@@ -113,8 +113,7 @@ theorem comp_conjugationBialgEquiv_splittingPoint (q : kˣ) :
   rw [mapValue_splittingPoint, ← (commute_mapDomain_inl_splittingPoint hε hψ t _).eq,
     mul_inv_cancel_right] at h
   have h' := mapDomain_injective_of_surjective _ (CentralPushout.inl_surjective hε _) h
-  rw [← MonoidHom.comp_apply, ← mapDomain_comp, mapDomain_apply, mapDomain_apply, ofConv_toConv,
-    AlgHom.id_comp, AlgHom.id_comp] at h'
-  exact BialgHom.coe_toAlgHom_injective (toConv_injective h')
+  rw [← MonoidHom.comp_apply, ← mapDomain_comp] at h'
+  exact BialgHom.eq_of_mapDomain_id_eq h'
 
 end TauCeti.Langlands.CGroup

@@ -97,13 +97,8 @@ theorem point_twistedClassFunctionsRestrictFixed {A : Type*} [CommSemiring A] [A
     (χ : X →* Aˣ) (p : twistedClassFunctions σ) :
     point (χ.comp (fixedSubgroup f).subtype) (twistedClassFunctionsRestrictFixed π hσ p) =
       (π.mapDomain (toConv (point χ))).ofConv p := by
-  have h : point (R := R) (χ.comp (fixedSubgroup f).subtype) =
-      (point χ).comp (MonoidAlgebra.mapDomainBialgHom R (fixedSubgroup f).subtype) := by
-    simpa [pointsMap_apply, pointsMulEquiv_symm_apply] using
-      congrArg ofConv (pointsMap_pointsMulEquiv_symm_apply (fixedSubgroup f).subtype χ).symm
-  rw [mapDomain_apply_apply, ← mapDomain_twistedClassFunctionsRestrictFixed π hσ p, h,
-    AlgHom.comp_apply, coe_toAlgHom, TauCeti.MonoidAlgebra.coe_mapDomainBialgHom,
-    Subgroup.coe_subtype, ofConv_toConv]
+  rw [mapDomain_apply_apply, ← mapDomain_twistedClassFunctionsRestrictFixed π hσ p,
+    ← point_mapDomain, Subgroup.coe_subtype, ofConv_toConv]
 
 /-- **A criterion for injectivity.** A twisted class function is determined by its restriction to
 `D(X)` if the coordinate map of `(t, g) ↦ g⁻¹ t σ(g)`, from `D(X) × G` to `G`, is injective. -/

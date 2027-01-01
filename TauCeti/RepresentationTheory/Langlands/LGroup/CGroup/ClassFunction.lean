@@ -275,10 +275,8 @@ theorem exists_mapDomain_inl_mul_eq {A : Type*} [CommRing A] [Algebra k A]
     ∃ g, mapDomain ιG g * AlgHom.mapValue (Algebra.ofId k A) y₀ = y := by
   obtain ⟨g, hg⟩ := (exists_mapDomain_inl_eq_iff hε).mpr <|
     show (y * (AlgHom.mapValue (Algebra.ofId k A) y₀)⁻¹).ofConv (dCoordinate hε) = 1 by
-      have h := mul_ofConv_dCoordinate hε (y * (AlgHom.mapValue (Algebra.ofId k A) y₀)⁻¹)
-        (AlgHom.mapValue (Algebra.ofId k A) y₀)
-      rw [inv_mul_cancel_right, hy, mapValue_ofConv_dCoordinate hy₀] at h
-      exact ((q.isUnit.map (algebraMap k A)).mul_right_cancel ((one_mul _).trans h)).symm
+      rw [mul_ofConv_dCoordinate, hy, ← mapValue_ofConv_dCoordinate hy₀, mul_comm,
+        inv_ofConv_dCoordinate_mul]
   exact ⟨g, by rw [hg, inv_mul_cancel_right]⟩
 
 /-- The point `g y₀` is the specialization at `g` of the translate by `y₀` of the universal point of
@@ -409,7 +407,7 @@ theorem ofConv_fiberClassFunctionsEquivOfSq (hz : z ^ 2 = q) (τ : H →ₐc[k] 
         CentralPushout.mk hε (toMultiplicativeZMod_surjective 2)
           (g, zpowersMulHom Aˣ (Units.map (algebraMap k A) z)) := by
     have hz' : Units.map (Algebra.ofId k A : k →* A) z = Units.map (algebraMap k A) z :=
-      Units.ext (by simp [Algebra.ofId_apply])
+      Units.ext (by simp)
     rw [CentralPushout.mapDomain_inl, CentralPushout.mapValue_mk, ← map_mul,
       MonoidHom.comp_zpowersMulHom, hz', map_one]
     exact congrArg _ (Prod.ext (mul_one _) (MonoidHom.ext fun _ ↦ one_mul _))

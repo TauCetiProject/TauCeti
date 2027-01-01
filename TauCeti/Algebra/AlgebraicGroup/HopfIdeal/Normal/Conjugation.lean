@@ -183,10 +183,7 @@ theorem IsNormal.eq_conjugationBialgEquiv {c : K →ₐc[R] K} {g : WithConv (H 
     c = (hN.conjugationBialgEquiv g).toBialgHom := by
   have h := hc K (toConv (AlgHom.id R K))
   rw [← hN.mapDomain_mapDomain_conjugationBialgEquiv] at h
-  replace h := BialgHom.mapDomain_injective_of_surjective _ hf h
-  rw [BialgHom.mapDomain_apply, BialgHom.mapDomain_apply, ofConv_toConv, AlgHom.id_comp,
-    AlgHom.id_comp] at h
-  exact BialgHom.coe_toAlgHom_injective (toConv_injective h)
+  exact BialgHom.eq_of_mapDomain_id_eq (BialgHom.mapDomain_injective_of_surjective _ hf h)
 
 /-- Conjugation by the unit is the identity. -/
 @[simp]

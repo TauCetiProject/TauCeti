@@ -264,6 +264,10 @@ def dCoordinate : 𝒪E :=
   CentralPushout.toDiagonalizable hε (toMultiplicativeZMod_surjective 2)
     (toMultiplicativeZMod_comp_powMonoidHom 2) (.single (.ofAdd 1) 1)
 
+/-- The function `[(g, z)] ↦ z²` is a character of `(G × 𝔾ₘ) / μ₂`. -/
+theorem isGroupLikeElem_dCoordinate : IsGroupLikeElem k (dCoordinate hε) :=
+  (MonoidAlgebra.isGroupLikeElem_single_one _).map _
+
 variable {A : Type*} [CommRing A] [Algebra k A]
 
 /-- The value of the function `[(g, z)] ↦ z²` at a point of `(G × 𝔾ₘ) / μ₂` is the value at `1` of
@@ -280,6 +284,18 @@ theorem mul_ofConv_dCoordinate (y y' : WithConv (𝒪E →ₐ[k] A)) :
     (y * y').ofConv (dCoordinate hε) =
       y.ofConv (dCoordinate hε) * y'.ofConv (dCoordinate hε) := by
   simp only [ofConv_dCoordinate, map_mul, _root_.mul_apply, Units.val_mul]
+
+/-- The value of the function `[(g, z)] ↦ z²` at the unit is `1`. -/
+@[simp]
+theorem one_ofConv_dCoordinate :
+    (1 : WithConv (𝒪E →ₐ[k] A)).ofConv (dCoordinate hε) = 1 := by
+  rw [ofConv_dCoordinate, map_one, map_one, _root_.one_apply, Units.val_one]
+
+/-- The values of the function `[(g, z)] ↦ z²` at `y⁻¹` and at `y` are inverse to each other. -/
+@[simp]
+theorem inv_ofConv_dCoordinate_mul (y : WithConv (𝒪E →ₐ[k] A)) :
+    y⁻¹.ofConv (dCoordinate hε) * y.ofConv (dCoordinate hε) = 1 := by
+  rw [← mul_ofConv_dCoordinate, inv_mul_cancel, one_ofConv_dCoordinate]
 
 /-- The value of the function `[(g, z)] ↦ z²` at the class of `(g, χ)`, where `χ` is the character
 `n ↦ z ^ n` of `ℤ`. -/
