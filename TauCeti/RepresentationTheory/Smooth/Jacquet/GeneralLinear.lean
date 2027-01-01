@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.LocalField.Topology
 public import TauCeti.RepresentationTheory.Jacquet
 public import TauCeti.RepresentationTheory.Smooth.Admissible
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
+import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.LocalField
 import TauCeti.RepresentationTheory.Smooth.Jacquet.StableRange
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.PrincipalCongruence
 
@@ -63,20 +64,17 @@ theorem IsAdmissible.of_surjective_of_coinvariantsKer_unitriangularSubgroup_le
   refine IsAdmissible.of_surjective_of_coinvariantsKer_le continuous_subtypeVal pr hsurj hN
     fun U _ ↦ ?_
   obtain ⟨s, hs, hsU⟩ := mem_nhds_induced _ _ _ |>.1 (U.isOpen.mem_nhds U.one_mem)
-  obtain ⟨K₀, hK₀c, hK₀, hK₀s⟩ := hA.exists_openSubgroup_subset hs
-  obtain ⟨r, hr, hrK⟩ := (hasBasis_nhds_one_map_ker_map_quotientMk I F).mem_iff.1
-    (K₀.isOpen.mem_nhds K₀.one_mem)
-  have hKo := isOpen_map_ker_map_quotientMk (I := I) (F := F) r
+  obtain ⟨r, hr, hrs, hrA⟩ :=
+    GeneralLinear.exists_map_ker_map_quotientMk_subset_hasUnitProOrder hA hs
   have hJ : 𝓂[F] ^ r ≤ Ring.jacobson 𝒪[F] :=
     (Ideal.pow_le_self hr).trans (IsLocalRing.ringJacobson_eq_maximalIdeal _).ge
-  exact ⟨_, _, a, isCompact_map_ker_map_quotientMk r, hKo,
-    HasUnitProOrder.mono_openSubgroup (H := ⟨_, hKo⟩) hK₀ hK₀c hrK,
+  exact ⟨_, _, a, isCompact_map_ker_map_quotientMk r, isOpen_map_ker_map_quotientMk r, hrA,
     fun c hc ↦
       let ⟨n, hn, h⟩ := (hasIwahoriFactorization_map_ker_map_quotientMk hJ).exists_eq_mul c hc
       ⟨n, hn.2, h⟩,
     fun m ↦ (Subgroup.mem_normalizer_iff''.1 (Subgroup.center_le_normalizer _ haM) m).1,
     fun l hl ↦ ((Subgroup.mem_positiveSubmonoid_iff.1 (ha r).mem_positiveSubmonoid).2 l hl).1,
-    (ha r).exists_inv_pow_mul_mul_mem, fun x hx ↦ hsU (hK₀s (hrK hx))⟩
+    (ha r).exists_inv_pow_mul_mul_mem, fun x hx ↦ hsU (hrs hx)⟩
 
 /-- **The Jacquet module `V_N` of an admissible representation `V` of `GL_m(F)` is admissible** as a
 representation of the block diagonal Levi subgroup `M`, for every standard parabolic subgroup

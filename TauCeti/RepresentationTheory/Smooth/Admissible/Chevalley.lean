@@ -71,7 +71,7 @@ theorem exists_forall_rank_invariants_le (hq : (Nat.card 𝓀[F] : k) ≠ 0)
   -- in `K`.
   obtain ⟨W, hW, hWK⟩ := mem_nhds_subtype _ _ _ |>.1 (hK.mem_nhds K.one_mem)
   obtain ⟨r, hr, hrW, hrk⟩ := GeneralLinear.exists_map_ker_map_quotientMk_subset_hasUnitProOrder
-    (isUnit_iff_ne_zero.2 hq) hW
+    (GeneralLinear.hasCofinalUnitProOrder F _ (isUnit_iff_ne_zero.2 hq)) hW
   have hJ : 𝓂[F] ^ r ≠ ⊥ := pow_ne_zero r (IsDiscreteValuationRing.not_a_field 𝒪[F])
   have hJ' : 𝓂[F] ^ r ≠ ⊤ :=
     ne_top_of_le_ne_top Ideal.IsPrime.ne_top' (Ideal.pow_le_self hr)

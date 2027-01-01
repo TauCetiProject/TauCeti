@@ -119,7 +119,8 @@ theorem exists_finite_span_mul_adjoin_mul_span_eq_top [IsDomain R] [IsDiscreteVa
       Submodule.span A u * Subalgebra.toSubmodule (Algebra.adjoin A c) * Submodule.span A v =
         ⊤ := by
   have : Finite (R ⧸ J) := Ring.HasFiniteQuotients.finiteQuotient hJ
-  have := (commensurable_map_ker_integralGL R K ι J).1
+  have := (commensurable_map_integralGL R K ι
+    (GeneralLinearGroup.map (Ideal.Quotient.mk J)).ker).1
   obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible R
   have hπ₀ : algebraMap R K π ≠ 0 :=
     (map_ne_zero_iff _ (IsFractionRing.injective R K)).2 hπ.ne_zero

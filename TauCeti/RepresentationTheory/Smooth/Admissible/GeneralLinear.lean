@@ -61,7 +61,7 @@ theorem exists_forall_rank_invariants_le_of_generalLinearGroup (hq : (Nat.card �
     ∃ C : ℕ, ∀ (V : Type w) [AddCommGroup V] [Module k V] (ρ : Representation k (GL n F) V)
       [IsAdmissible ρ] [ρ.IsIrreducible], Module.rank k (invariants (ρ.comp K.subtype)) ≤ C := by
   obtain ⟨r, hr, hrK, hrk⟩ := GeneralLinear.exists_map_ker_map_quotientMk_subset_hasUnitProOrder
-    (isUnit_iff_ne_zero.2 hq) (hK.mem_nhds K.one_mem)
+    (GeneralLinear.hasCofinalUnitProOrder F _ (isUnit_iff_ne_zero.2 hq)) (hK.mem_nhds K.one_mem)
   have hJ : 𝓂[F] ^ r ≠ ⊥ := pow_ne_zero r (IsDiscreteValuationRing.not_a_field 𝒪[F])
   have hJ' : 𝓂[F] ^ r ≠ ⊤ :=
     ne_top_of_le_ne_top Ideal.IsPrime.ne_top' (Ideal.pow_le_self hr)
