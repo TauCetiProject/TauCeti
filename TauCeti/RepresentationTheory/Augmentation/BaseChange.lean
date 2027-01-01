@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Augmentation.Projection
 public import TauCeti.Algebra.MonoidAlgebra.ScalarExtension
+public import TauCeti.RepresentationTheory.BaseChange
 import Mathlib.LinearAlgebra.Charpoly.BaseChange
 import Mathlib.RingTheory.TensorProduct.IsBaseChangeRightExact
 
@@ -19,6 +20,8 @@ augmentation representation over the new ring as the base change of the old one.
 For a finite set, the characteristic polynomial of each action therefore commutes with
 every change of coefficient ring (`TauCeti.charpoly_augmentationSubrepresentation_map`).
 
+The base change is an equivalence of representations (`TauCeti.baseChangeAugmentationEquiv`).
+
 In particular, the integral sum-zero permutation lattice spans its real counterpart.
 This supplies the standard lattice for comparing logarithmic unit representations by
 Tate's lattice lemma.
@@ -29,6 +32,8 @@ hypothesis.
 -/
 
 public noncomputable section
+
+open scoped TensorProduct
 
 namespace TauCeti
 
@@ -116,6 +121,23 @@ theorem isBaseChange_augmentationScalarMap :
         LinearMap.restrictScalars_apply, map_sub, LinearMap.map_smul_of_tower,
         monoidAlgebraScalarMap_single, map_one, sumCoords_monoidAlgebraScalarMap,
         algebraMap_smul]
+
+/-- **The scalar extension of the augmentation representation of `R[X]` is that of `S[X]`**, by
+extending the coefficients of a sum-zero vector. -/
+def baseChangeAugmentationEquiv :
+    (Representation.baseChange S (augmentationSubrepresentation R G X).toRepresentation).Equiv
+      (augmentationSubrepresentation S G X).toRepresentation :=
+  .mk (isBaseChange_augmentationScalarMap R S G X).equiv fun g ↦ by
+    ext v : 3
+    simp [Representation.baseChange_apply, IsBaseChange.equiv_tmul]
+
+/-- The equivalence `TauCeti.baseChangeAugmentationEquiv` extends coefficients and multiplies by
+the scalar. -/
+@[simp]
+theorem baseChangeAugmentationEquiv_tmul (a : S)
+    (v : (augmentationSubrepresentation R G X).toSubmodule) :
+    baseChangeAugmentationEquiv R S G X (a ⊗ₜ[R] v) = a • augmentationScalarMap R S G X v :=
+  (isBaseChange_augmentationScalarMap R S G X).equiv_tmul a v
 
 omit [Algebra R S] in
 variable {R S G X} in
