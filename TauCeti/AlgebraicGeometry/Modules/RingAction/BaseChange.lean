@@ -10,26 +10,20 @@ import TauCeti.AlgebraicGeometry.Modules.Sheaf
 import TauCeti.RingTheory.TensorProduct.BaseChange.OfId
 
 /-!
-# Sections over `𝒪_S ⊗ R` under isomorphism and base change
+# Sections over `𝒪_S ⊗ R` under restriction and base change
 
 Let `M` be a sheaf of modules on a scheme `S` with an action `act : R →+* End M` of a ring `R`. The
 sections of `M` over an open `U` form a module over `Γ(S, U) ⊗[ℤ] R`. This file compares these
-modules along an equivariant isomorphism, along the restriction to an open `V ≤ U`, and along a
-morphism `f : T ⟶ S`: for opens `V ≤ f⁻¹ U`, pulling back sections of `M` over `U` to sections of
-`f^* M` over `V` is semilinear along the ring map `Γ(S, U) ⊗ R → Γ(T, V) ⊗ R`, `s ⊗ r ↦ f^* s ⊗ r`.
-This ring map is a base change along `Γ(S, U) → Γ(T, V)`
-(`Algebra.TensorProduct.isBaseChange_map_ofId`).
+modules along the restriction to an open `V ≤ U` and along a morphism `f : T ⟶ S`: for opens
+`V ≤ f⁻¹ U`, pulling back sections of `M` over `U` to sections of `f^* M` over `V` is semilinear
+along the ring map `Γ(S, U) ⊗ R → Γ(T, V) ⊗ R`, `s ⊗ r ↦ f^* s ⊗ r`. This ring map is a base change
+along `Γ(S, U) → Γ(T, V)` (`Algebra.TensorProduct.isBaseChange_map_ofId`).
 
 If `M` is quasi-coherent and `U`, `V` are affine, then the sections of `f^* M` over `V` are also the
 base change of the sections of `M` over `U`
 (`AlgebraicGeometry.Scheme.Hom.isBaseChange_pullbackSectionsLE_appLE`). In that case, properties of
 modules over `𝒪_S ⊗ R` that are stable under base change, such as being free or projective, pass
 from `M` to `f^* M`.
-
-## Main definitions
-
-* `AlgebraicGeometry.Scheme.Modules.sectionsTensorLinearEquiv`: an equivariant isomorphism is linear
-  over `Γ(S, U) ⊗ R` on sections over `U`.
 
 ## Main results
 
@@ -51,36 +45,6 @@ noncomputable section
 namespace AlgebraicGeometry.Scheme.Modules
 
 variable {S : Scheme.{u}} {M : S.Modules} {R : Type*} [Ring R]
-
-/-- An `R`-equivariant isomorphism `e : M ≅ N` induces an isomorphism of the sections over `U` that
-is linear over `Γ(S, U) ⊗[ℤ] R`. -/
-def sectionsTensorLinearEquiv {N : S.Modules} {act : R →+* End M} {actN : R →+* End N}
-    (e : M ≅ N) (he : ∀ a, (act a).asHom ≫ e.hom = e.hom ≫ (actN a).asHom) (U : S.Opens) :
-    letI := sectionsTensorModule act U
-    letI := sectionsTensorModule actN U
-    Γ(M, U) ≃ₗ[Γ(S, U) ⊗[ℤ] R] Γ(N, U) :=
-  letI := sectionsTensorModule act U
-  letI := sectionsTensorModule actN U
-  (sectionsLinearEquiv e U).toAddEquiv.toLinearEquiv fun t m ↦ by
-    simpa [sectionsTensorModule_smul] using app_sectionsTensorAction_of_comm he U t m
-
-@[simp]
-theorem sectionsTensorLinearEquiv_apply {N : S.Modules} {act : R →+* End M} {actN : R →+* End N}
-    (e : M ≅ N) (he : ∀ a, (act a).asHom ≫ e.hom = e.hom ≫ (actN a).asHom) (U : S.Opens)
-    (m : Γ(M, U)) :
-    letI := sectionsTensorModule act U
-    letI := sectionsTensorModule actN U
-    sectionsTensorLinearEquiv e he U m = e.hom.app U m :=
-  sectionsLinearEquiv_apply e U m
-
-@[simp]
-theorem sectionsTensorLinearEquiv_symm_apply {N : S.Modules} {act : R →+* End M}
-    {actN : R →+* End N} (e : M ≅ N)
-    (he : ∀ a, (act a).asHom ≫ e.hom = e.hom ≫ (actN a).asHom) (U : S.Opens) (n : Γ(N, U)) :
-    letI := sectionsTensorModule act U
-    letI := sectionsTensorModule actN U
-    (sectionsTensorLinearEquiv e he U).symm n = e.inv.app U n :=
-  sectionsLinearEquiv_symm_apply e U n
 
 /-- **Pullback of sections over `𝒪_S ⊗ R`**: let `U` be an open of `S` and `V ≤ f⁻¹ U` an open
 of `T`. Pulling back sections of `M` over `U` to sections of `f^* M` over `V` is semilinear along
