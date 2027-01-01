@@ -48,6 +48,9 @@ neighbourhoods of `0` (the full composite flow may be periodic), is in
   are tangent to the anchor distribution in the times.
 * `TauCeti.LieAlgebroid.mfderiv_orderedFlowOf_anchorField_comp_apply_mem`: composite flows of
   anchors keep maps tangent to the anchor distribution.
+* `TauCeti.LieAlgebroid.range_mfderiv_orderedFlowOf_anchorField_eq`: where the composite flow of
+  `k` anchors is immersive, `k` being the rank of the anchor, the image of its derivative is the
+  anchor distribution.
 * `TauCeti.LieAlgebroid.eventually_range_mfderiv_orderedFlowOf_anchorField_eq`: for anchors
   forming a basis of `ρ(A_x)`, the derivative of the composite flow near `0` has image the anchor
   distribution.
@@ -141,6 +144,28 @@ theorem mfderiv_orderedFlowOf_anchorField_apply_mem
   A.mfderiv_orderedFlowOf_anchorField_comp_apply_mem hc (f := fun _ ↦ x) mdifferentiableAt_id
     (fun w ↦ by rw [mfderiv_const]; exact zero_mem _) τ
 
+/-- **Where a composite flow of anchors is immersive, its derivative is onto the anchor
+distribution.** Let `a i` be `k` smooth sections with complete anchors, `k` being the rank of the
+anchor at `x`. If the derivative at `t` of the composite flow
+`t ↦ φ^ρ(a 0)_(t 0) ∘ ⋯ ∘ φ^ρ(a (k-1))_(t (k-1)) x` is injective, its image is the anchor
+distribution at its value. -/
+theorem range_mfderiv_orderedFlowOf_anchorField_eq
+    (hc : ∀ i, IsCompleteVectorField (A.anchorField (a i))) {x : M}
+    (hk : finrank ℝ (A.anchorDistribution x) = k) {t : Fin k → ℝ}
+    (hinj : Function.Injective (mfderiv 𝓘(ℝ, Fin k → ℝ) I
+      (fun s ↦ orderedFlowOf (fun i ↦ A.anchorField (a i)) s x) t)) :
+    LinearMap.range (mfderiv 𝓘(ℝ, Fin k → ℝ) I
+        (fun s ↦ orderedFlowOf (fun i ↦ A.anchorField (a i)) s x) t :
+          TangentSpace 𝓘(ℝ, Fin k → ℝ) t →ₗ[ℝ] _) =
+      A.anchorDistribution (orderedFlowOf (fun i ↦ A.anchorField (a i)) t x) := by
+  refine Submodule.eq_of_le_of_finrank_eq ?_ ?_
+  · rintro _ ⟨τ, rfl⟩
+    exact A.mfderiv_orderedFlowOf_anchorField_apply_mem hc x t τ
+  -- The tangent space of `Fin k → ℝ` at `t` is `Fin k → ℝ` itself.
+  have hdim : finrank ℝ (TangentSpace 𝓘(ℝ, Fin k → ℝ) t) = k := Module.finrank_fin_fun ℝ
+  rw [LinearMap.finrank_range_of_inj hinj,
+    A.finrank_anchorDistribution_of_mem_orbit (A.orderedFlowOf_mem_orbit a t x), hk, hdim]
+
 /-- **Orbit charts.** Let `a i` be smooth sections with complete anchors whose values at `x` form a
 basis of the anchor distribution `ρ(A_x)`. Then, for all times `t` near `0`, the image of the
 derivative at `t` of the composite flow `t ↦ φ^ρ(a 0)_(t 0) ∘ ⋯ ∘ φ^ρ(a (k-1))_(t (k-1)) x` is the
@@ -159,13 +184,7 @@ theorem eventually_range_mfderiv_orderedFlowOf_anchorField_eq
     rw [← hspan, finrank_span_eq_card hli, Fintype.card_fin]
   filter_upwards [eventually_isImmersionAt_orderedFlowOf le_top
     (fun i ↦ (A.anchorField (a i)).contMDiff) hc hli] with t ht
-  refine Submodule.eq_of_le_of_finrank_eq ?_ ?_
-  · rintro _ ⟨τ, rfl⟩
-    exact A.mfderiv_orderedFlowOf_anchorField_apply_mem hc x t τ
-  -- The tangent space of `Fin k → ℝ` at `t` is `Fin k → ℝ` itself.
-  have hdim : finrank ℝ (TangentSpace 𝓘(ℝ, Fin k → ℝ) t) = k := Module.finrank_fin_fun ℝ
-  rw [LinearMap.finrank_range_of_inj (ht.mfderiv_injective (by simp)),
-    A.finrank_anchorDistribution_of_mem_orbit (A.orderedFlowOf_mem_orbit a t x), hk, hdim]
+  exact A.range_mfderiv_orderedFlowOf_anchorField_eq hc hk (ht.mfderiv_injective (by simp))
 
 end Chart
 

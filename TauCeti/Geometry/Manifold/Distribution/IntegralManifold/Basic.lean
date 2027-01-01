@@ -51,6 +51,8 @@ interior source points with the same ambient image, intertwining the two integra
 * `TauCeti.IsIntegralManifold.comp_isLocalDiffeomorph` and
   `TauCeti.IsIntegralManifold.comp_subtypeVal`: precomposition with a local diffeomorphism and
   restriction to a nonempty open subset preserve `IsIntegralManifold` for `n ≠ 0`.
+* `TauCeti.isIntegralManifold_of_forall_comp`: being an integral manifold can be checked on a jointly
+  surjective family of local diffeomorphisms to the source.
 * `TauCeti.IsIntegralManifold.eventually_sub_mem`: an integral immersion, of regularity at least
   one, of a constant distribution with closed direction subspace locally stays in one affine
   plaque, including at boundary source points.
@@ -165,6 +167,22 @@ theorem IsIntegralManifold.comp_subtypeVal [IsManifold J n N]
     (hf : IsIntegralManifold J n D f) (hn : n ≠ 0) :
     IsIntegralManifold J n D (f ∘ (Subtype.val : U → N)) :=
   hf.comp_isLocalDiffeomorph hn isLocalDiffeomorph_subtype_val
+
+/-- **Being an integral manifold is local on the source.** Let `φ i : U i → N` be a jointly
+surjective family of `C^n` local diffeomorphisms, `n ≠ 0`, onto a nonempty manifold `N`. A map
+`f : N → M` into a manifold with finite-dimensional model is an integral manifold as soon as all
+the composites `f ∘ φ i` are. -/
+theorem isIntegralManifold_of_forall_comp [FiniteDimensional ℝ E] [IsManifold J n N] [Nonempty N]
+    {ι : Type*} {U : ι → Type*} [∀ i, TopologicalSpace (U i)] [∀ i, ChartedSpace H' (U i)]
+    [∀ i, IsManifold J n (U i)] {φ : ∀ i, U i → N} (hn : n ≠ 0)
+    (hφ : ∀ i, IsLocalDiffeomorph J J n (φ i)) (hcover : ∀ x, ∃ i y, φ i y = x)
+    (hf : ∀ i, IsIntegralManifold J n D (f ∘ φ i)) : IsIntegralManifold J n D f := by
+  refine ⟨inferInstance, isImmersion_iff_forall_isImmersionAt.2 fun x ↦ ?_, fun x ↦ ?_⟩
+  · obtain ⟨i, y, rfl⟩ := hcover x
+    exact (isImmersionAt_comp_isLocalDiffeomorphAt_iff (hφ i y)).1
+      ((hf i).isImmersion.isImmersionAt y)
+  · obtain ⟨i, y, rfl⟩ := hcover x
+    exact ((hφ i y).range_mfderiv_comp hn).symm.trans ((hf i).range_mfderiv y)
 
 end Unbundled
 

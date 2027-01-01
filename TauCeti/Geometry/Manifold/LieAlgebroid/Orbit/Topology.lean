@@ -53,6 +53,9 @@ theorem, near `(s₀, t₀)` its image is that of the slice
 * `TauCeti.LieAlgebroid.orbitTopology_le`: the orbit topology is finer than the topology of `M`.
 * `TauCeti.LieAlgebroid.t2Space_orbitTopology`: it is Hausdorff.
 * `TauCeti.LieAlgebroid.isOpen_orbit_orbitTopology`: orbits are open in it.
+* `TauCeti.LieAlgebroid.preimage_ofTopology_orbit_eq_connectedComponent` and
+  `TauCeti.LieAlgebroid.isConnected_preimage_ofTopology_orbit`: orbits are the connected components
+  for the orbit topology.
 * `TauCeti.LieAlgebroid.mem_nhds_of_isOpen_orbitTopology`: where the anchor is onto, it agrees with
   the topology of `M`.
 * `TauCeti.LieAlgebroid.orbitTopology_eq_bot_of_anchor_eq_zero` and
@@ -151,6 +154,52 @@ theorem isOpen_orbit_orbitTopology (x : M) : IsOpen[A.orbitTopology] (A.orbit x)
       eq_empty_of_forall_notMem fun t ht ↦ h.notMem_of_mem_left ht (A.orderedFlowOf_mem_orbit a t y)
     rw [hU]
     exact isOpen_empty
+
+/-- **Orbits are the connected components for the orbit topology.** A flow of a compactly supported
+section is continuous in time for the orbit topology, so all points of an orbit lie in one
+component; an orbit is also open and closed in the orbit topology. -/
+theorem preimage_ofTopology_orbit_eq_connectedComponent [FiniteDimensional ℝ E] [T2Space M]
+    [BoundarylessManifold I M] (x : M) :
+    WithTopology.ofTopology ⁻¹' A.orbit x =
+      connectedComponent (WithTopology.toTopology A.orbitTopology x) := by
+  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
+  refine Subset.antisymm (fun y hy ↦ ?_) ?_
+  · -- Each step of the orbit relation stays in one component.
+    have h : A.orbitRel ≤
+        Setoid.ker fun z ↦ connectedComponent (WithTopology.toTopology A.orbitTopology z) :=
+      A.orbitRel_le_iff.2 fun a t z ht ↦ Setoid.ker_def.2 <| connectedComponent_eq <| by
+        obtain ⟨b, hb, hbt⟩ := A.exists_isCompact_tsupport_flowOf_anchorField_eq a ht
+        have hcont : Continuous fun s : ℝ ↦
+            WithTopology.toTopology A.orbitTopology (flowOf (A.anchorField b) s z) := by
+          -- The middle space is `M` with the orbit topology, not with its own topology.
+          have := @Continuous.comp _ _ _ _ A.orbitTopology _ _ _
+            (WithTopology.continuous_toTopology A.orbitTopology)
+            (A.continuous_orderedFlowOf_orbitTopology (k := 1) (a := fun _ ↦ b)
+              (fun _ ↦ A.isCompleteVectorField_anchorField hb) z)
+          refine (this.comp (continuous_pi fun _ ↦ continuous_id)).congr fun s ↦ ?_
+          simp [orderedFlowOf_succ]
+        rw [← hbt t right_mem_uIcc]
+        refine (isPreconnected_range hcont).subset_connectedComponent ⟨0, ?_⟩ (mem_range_self t)
+        simp
+    have hxy := Setoid.ker_def.1 (Setoid.le_def.1 h (A.mem_orbit_iff.1 hy))
+    rw [WithTopology.toTopology_ofTopology] at hxy
+    exact hxy ▸ mem_connectedComponent
+  · have hopen (z : M) : IsOpen (WithTopology.ofTopology (t := A.orbitTopology) ⁻¹' A.orbit z) :=
+      (WithTopology.isOpen_iff _).2 (A.isOpen_orbit_orbitTopology z)
+    -- The complement is open, as it contains the orbit of each of its points.
+    have hclosed : IsClosed (WithTopology.ofTopology (t := A.orbitTopology) ⁻¹' A.orbit x) :=
+      isOpen_compl_iff.1 <| isOpen_iff_forall_mem_open.2 fun y hy ↦
+        ⟨WithTopology.ofTopology ⁻¹' A.orbit (WithTopology.ofTopology y), fun z hz hzx ↦ hy <|
+          A.orbit_eq_iff.1 ((A.orbit_eq_iff.2 hz).symm.trans (A.orbit_eq_iff.2 hzx)),
+          hopen _, A.mem_orbit_self _⟩
+    exact IsClopen.connectedComponent_subset ⟨hclosed, hopen x⟩ (A.mem_orbit_self x)
+
+/-- **Orbits are connected in the orbit topology.** This is stronger than
+`TauCeti.LieAlgebroid.isConnected_orbit`, as the orbit topology is finer than that of `M`. -/
+theorem isConnected_preimage_ofTopology_orbit [FiniteDimensional ℝ E] [T2Space M]
+    [BoundarylessManifold I M] (x : M) :
+    IsConnected (WithTopology.ofTopology ⁻¹' A.orbit x : Set (WithTopology M A.orbitTopology)) :=
+  A.preimage_ofTopology_orbit_eq_connectedComponent x ▸ isConnected_connectedComponent
 
 /-- **For zero anchor the orbit topology is discrete**: every orbit is a point. -/
 theorem orbitTopology_eq_bot_of_anchor_eq_zero {A : LieAlgebroid I F V} (hA : A.anchor = 0) :
