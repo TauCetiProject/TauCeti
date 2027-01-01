@@ -52,6 +52,7 @@ the principal idele `2` of `ℚ` shows (`TauCeti.AdelicNormOne.norm_diagonal_two
 * `TauCeti.AdelicPoints.rationalSubgroupOfNormOneEquiv` identifies the rational points with
   their image `TauCeti.AdelicPoints.rationalSubgroupOfNormOne` in the norm-one subgroup.
 * `TauCeti.AdelicPoints.le_normOne_of_isCompact`: it contains every compact subgroup.
+* `TauCeti.AdelicPoints.mapDomain_mem_normOne`: homomorphisms of groups preserve it.
 * `TauCeti.AdelicPoints.ideleNorm_det_onPoints_eq_one`: under a closed immersion `G → GLₙ`, its
   elements have determinants of idele norm `1`.
 * `TauCeti.AdelicPoints.commutator_le_normOne`: it contains the commutator subgroup.
@@ -170,15 +171,24 @@ theorem le_normOne_of_isCompact {U : Subgroup (AdelicPoints (𝓞 K) K H)}
   exact ((Units.coeHom ℝ≥0).comp (ideleNorm.comp (χ.characterValue _))).eq_one_of_mem_of_isCompact
     (Units.continuous_val.comp (continuous_ideleNorm.comp χ.continuous_characterValue)) hU hx
 
+/-- **Functoriality of the norm-one subgroup.** A homomorphism `G → G'` with coordinate map
+`φ : H' → H` maps `G(𝔸_K)^1` into `G'(𝔸_K)^1`, since the rational characters of `G'` pull back to
+rational characters of `G`. -/
+theorem mapDomain_mem_normOne {H' : Type*} [Semiring H'] [HopfAlgebra K H'] (φ : H' →ₐc[K] H)
+    {y : AdelicPoints (𝓞 K) K H} (hy : y ∈ normOne K H) :
+    BialgHom.mapDomain φ y ∈ normOne K H' :=
+  mem_normOne_iff.2 fun χ ↦ by
+    rw [GroupLike.characterValue_mapDomain]
+    exact mem_normOne_iff.1 hy _
+
 /-- For a closed immersion `G → GLₙ`, the determinants of the elements of `G(𝔸_K)^1` have idele
 norm `1`, since the determinant is a rational character of `G`. -/
 theorem ideleNorm_det_onPoints_eq_one {H : Type*} [CommRing H] [HopfAlgebra K H]
     (e : GeneralLinear.ClosedImmersion K H) {y : AdelicPoints (𝓞 K) K H} (hy : y ∈ normOne K H) :
     ideleNorm (Matrix.GeneralLinearGroup.det (e.onPoints (AdeleRing (𝓞 K) K) y)) = 1 := by
-  have h := mem_normOne_iff.1 hy
-    (e.coord.mapGroupLike (GeneralLinear.determinantGroupLike K e.dim))
-  rwa [← GroupLike.characterValue_mapDomain, GeneralLinear.characterValue_determinantGroupLike,
-    ← e.onPoints_eq] at h
+  have h := mem_normOne_iff.1 (mapDomain_mem_normOne e.coord hy)
+    (GeneralLinear.determinantGroupLike K e.dim)
+  rwa [GeneralLinear.characterValue_determinantGroupLike, ← e.onPoints_eq] at h
 
 variable (K H)
 
