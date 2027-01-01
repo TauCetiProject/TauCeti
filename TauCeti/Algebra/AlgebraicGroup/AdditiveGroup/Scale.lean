@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.ConjugationWeight
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Tangent
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Map
 public import TauCeti.Algebra.Bialgebra.SymmetricAlgebra.Lift
 
 /-!
@@ -97,7 +96,7 @@ end Hom
 
 section Tangent
 
-variable {R : Type u} [CommRing R] {B : Type v} [CommRing B] [Algebra R B]
+variable {R : Type u} [CommSemiring R] {B : Type v} [CommSemiring B] [Algebra R B]
 
 /-- **The differential of multiplication by `c` on `𝔾ₐ`** is multiplication by `c`. -/
 @[simp]
@@ -109,7 +108,7 @@ theorem derivationComp_scaleBialgHom (c : R) (b : B) :
     ← gaTangentLinearEquiv_apply, LinearEquiv.apply_symm_apply]
 
 /-- Scaling the parameter of `x : 𝔾ₐ → G` by `c` multiplies its tangent vectors by `c`. -/
-theorem derivationComp_scaleBialgHom_comp {H : Type*} [CommRing H] [Bialgebra R H]
+theorem derivationComp_scaleBialgHom_comp {H : Type*} [CommSemiring H] [Bialgebra R H]
     (x : H →ₐc[R] SymmetricAlgebra R R) (c : R) (b : B) :
     derivationComp (B := B) ((scaleBialgHom c).comp x) (gaTangentLinearEquiv.symm b) =
       c • derivationComp (B := B) x (gaTangentLinearEquiv.symm b) := by

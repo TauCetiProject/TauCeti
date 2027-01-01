@@ -81,21 +81,22 @@ theorem eq_iff_forall_coeff_one_eq [HasUniqueDiv R] {x y : H →ₐc[R] Symmetri
   simp only [ofConv_smul, LinearMap.smul_apply] at h₃
   simpa [coeff_eq_coord] using nsmul_right_injective n.factorial_ne_zero h₃
 
+/-- **A homomorphism from `𝔾ₐ` is determined by its tangent vector**, the image of the unit tangent
+vector of `𝔾ₐ`, if the additive group of the base ring has no torsion. -/
+theorem eq_iff_derivationComp_gaTangentLinearEquiv_symm_one {H : Type*} [CommSemiring H]
+    [Bialgebra R H] [HasUniqueDiv R] {x y : H →ₐc[R] SymmetricAlgebra R R} :
+    x = y ↔ derivationComp (B := R) x (gaTangentLinearEquiv.symm 1) =
+      derivationComp (B := R) y (gaTangentLinearEquiv.symm 1) := by
+  refine ⟨fun h ↦ h ▸ rfl, fun h ↦ eq_iff_forall_coeff_one_eq.mpr fun a ↦ ?_⟩
+  simpa only [algEquivSelf_derivationComp_apply, algEquivSelf_gaTangentLinearEquiv_symm_apply,
+    smul_eq_mul, mul_one, BialgHom.coe_toAlgHom] using
+    congrArg (fun d ↦ Bialgebra.CounitAlgebra.algEquivSelf R H R (d a)) h
+
 end Semiring
 
 section Tangent
 
 variable {R H : Type*} [CommRing R] [HasUniqueDiv R] [CommRing H]
-
-/-- **A homomorphism from `𝔾ₐ` is determined by its tangent vector**, the image of the unit tangent
-vector of `𝔾ₐ`, if the additive group of the base ring has no torsion. -/
-theorem eq_iff_derivationComp_gaTangentLinearEquiv_symm_one [Bialgebra R H]
-    {x y : H →ₐc[R] SymmetricAlgebra R R} :
-    x = y ↔ derivationComp (B := R) x (gaTangentLinearEquiv.symm 1) =
-      derivationComp (B := R) y (gaTangentLinearEquiv.symm 1) := by
-  refine ⟨fun h ↦ h ▸ rfl, fun h ↦ eq_iff_forall_coeff_one_eq.mpr fun a ↦ ?_⟩
-  rw [← cotangentLinearEquiv_symm_derivationComp_apply_cotangentMap, h,
-    cotangentLinearEquiv_symm_derivationComp_apply_cotangentMap]
 
 /-- **The weight of a homomorphism from `𝔾ₐ` is the weight of its tangent vector**, if the additive
 group of the base ring has no torsion. Let `D(X) → G` be a homomorphism from a diagonalizable
@@ -150,25 +151,18 @@ theorem surjective_of_coeff_ne_zero [Semiring H] [Bialgebra k H]
     (Polynomial.le_natDegree_of_ne_zero ((coeff_equivPolynomial k n _).trans_ne ha)).not_gt
       (h ▸ hn.bot_lt)
   obtain ⟨d, hd⟩ := Nat.exists_eq_succ_of_ne_zero hn'
-  -- The `d`-th divided derivative `p` of the polynomial `a ∘ x` of degree `d + 1` is linear.
-  obtain ⟨b, hb⟩ := x.exists_coeff_eq_choose_smul a d
-  have hp (m : ℕ) : (equivPolynomial (x b)).coeff m =
-      (m + d).choose m • (equivPolynomial (x a)).coeff (m + d) := by
-    simp only [coeff_equivPolynomial, hb]
-  have h₁ : coeff k 1 (x b) ≠ 0 := by
-    rw [← coeff_equivPolynomial, hp, add_comm 1 d, Nat.choose_one_right, nsmul_eq_mul,
-      ← Nat.succ_eq_add_one, ← hd]
-    exact mul_ne_zero (Nat.cast_ne_zero.mpr hn')
-      (Polynomial.leadingCoeff_ne_zero.mpr fun h ↦ hn' (by simp [h]))
-  have hx : x b = coeff k 1 (x b) • ι k k 1 + algebraMap k _ (coeff k 0 (x b)) := by
-    refine equivPolynomial.injective ((Polynomial.eq_X_add_C_of_natDegree_le_one
-      (Polynomial.natDegree_le_iff_coeff_eq_zero.mpr fun m hm ↦ ?_)).trans ?_)
-    · rw [hp, Polynomial.coeff_eq_zero_of_natDegree_lt (by lia), smul_zero]
-    · simp [coeff_equivPolynomial, Polynomial.smul_eq_C_mul]
+  -- The divided derivative of order `d` of the polynomial `a ∘ x` of degree `d + 1` is linear.
+  obtain ⟨b, hb⟩ := x.exists_equivPolynomial_eq_hasseDeriv a d
+  have hdeg : (equivPolynomial (x b)).natDegree = 1 := by
+    rw [hb, Polynomial.natDegree_hasseDeriv, hd, Nat.succ_sub (le_refl d), Nat.sub_self]
+  obtain ⟨c, hc, e, he⟩ := Polynomial.natDegree_eq_one.mp hdeg
+  have hx : x b = c • ι k k 1 + algebraMap k _ e := by
+    refine equivPolynomial.injective (he.symm.trans ?_)
+    simp [Polynomial.smul_eq_C_mul]
   refine x.toAlgHom.surjective_of_ι_one_mem_range ?_
-  have h : coeff k 1 (x b) • ι k k 1 ∈ x.toAlgHom.range :=
+  have h : c • ι k k 1 ∈ x.toAlgHom.range :=
     eq_sub_of_add_eq hx.symm ▸ sub_mem ⟨b, rfl⟩ (algebraMap_mem _ _)
-  simpa [h₁] using Subalgebra.smul_mem _ h (coeff k 1 (x b))⁻¹
+  simpa [hc] using Subalgebra.smul_mem _ h c⁻¹
 
 /-- **A nontrivial homomorphism from `𝔾ₐ` is a closed immersion** over a field of characteristic
 zero. -/
@@ -182,7 +176,7 @@ theorem surjective_of_ne_unitBialgHom_comp_counitBialgHom [Semiring H] [Bialgebr
 
 /-- A homomorphism from `𝔾ₐ` with a nonzero tangent vector is a closed immersion over a field of
 characteristic zero. -/
-theorem surjective_of_derivationComp_ne_zero [CommRing H] [Bialgebra k H]
+theorem surjective_of_derivationComp_ne_zero [CommSemiring H] [Bialgebra k H]
     {x : H →ₐc[k] SymmetricAlgebra k k}
     (hx : derivationComp (B := k) x (gaTangentLinearEquiv.symm 1) ≠ 0) :
     Function.Surjective x := by
@@ -201,7 +195,7 @@ theorem existsUnique_hasConjugationWeight [CommRing H] [HopfAlgebra k H]
     (hX : Derivation.cotangentLinearEquiv.symm X ∈ Derivation.adjointWeightSpace π α) :
     ∃! x : H →ₐc[k] SymmetricAlgebra k k, x.HasConjugationWeight π α ∧
       derivationComp (B := k) x (gaTangentLinearEquiv.symm 1) = X := by
-  have hAd := Derivation.adDerivation_mapDomain_of_mem_adjointWeightSpace π
+  have hAd := Derivation.adDerivation_mapDomain_eq_smul_of_mem_adjointWeightSpace π
     (toConv (DiagonalizableGroup.point χ)) hX
   rw [ofConv_toConv, DiagonalizableGroup.point_single_one] at hAd
   let : Algebra ℚ H := ((algebraMap k H).comp (algebraMap ℚ k)).toAlgebra

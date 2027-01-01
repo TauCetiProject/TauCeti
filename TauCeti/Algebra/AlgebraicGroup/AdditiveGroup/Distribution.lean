@@ -58,7 +58,8 @@ vector act on the representations of `G`.
 * `TauCeti.AdditiveGroup.toConv_coeff_mul_toConv_coeff`,
   `TauCeti.AdditiveGroup.toConv_coeff_one_pow`: the divided-power relations
   `γᵢ * γⱼ = (i + j choose i) γᵢ₊ⱼ` and `γ₁ ^ n = n! γₙ` in the convolution dual of `R[x]`.
-* `BialgHom.factorial_smul_convPrecomp_coeff` and `BialgHom.exists_coeff_eq_choose_smul`: the
+* `BialgHom.factorial_smul_convPrecomp_coeff` and `BialgHom.exists_equivPolynomial_eq_hasseDeriv`:
+  the
   consequences for a homomorphism `x : 𝔾ₐ → G`. Its coefficients are divided powers of the linear
   one, and the functions `a ∘ x` are stable under divided derivatives.
 * `TauCeti.AdditiveGroup.toConv_coeff_mem_adjoin_iff`: `γₙ` is a polynomial in `γ₁` exactly when
@@ -159,13 +160,16 @@ variable {R} in
 /-- **The functions on `𝔾ₐ` that extend to `G` are stable under divided derivatives**: for a
 homomorphism `x : 𝔾ₐ → G` and a function `a` on `G`, the divided derivative of order `d` of the
 polynomial `a ∘ x` is again of the form `b ∘ x`. -/
-theorem _root_.BialgHom.exists_coeff_eq_choose_smul {H : Type*} [Semiring H] [Bialgebra R H]
-    (x : H →ₐc[R] SymmetricAlgebra R R) (a : H) (d : ℕ) :
-    ∃ b : H, ∀ m, coeff R m (x b) = (m + d).choose m • coeff R (m + d) (x a) := by
+theorem _root_.BialgHom.exists_equivPolynomial_eq_hasseDeriv {H : Type*} [Semiring H]
+    [Bialgebra R H] (x : H →ₐc[R] SymmetricAlgebra R R) (a : H) (d : ℕ) :
+    ∃ b : H, equivPolynomial (x b) = Polynomial.hasseDeriv d (equivPolynomial (x a)) := by
   refine ⟨LinearMap.tensorComponent (x.toCoalgHom.convPrecomp (toConv (coeff R d))).ofConv
-    (Coalgebra.comul (R := R) a), fun m ↦ ?_⟩
+    (Coalgebra.comul (R := R) a), ?_⟩
+  ext m
   have h := congrArg (fun z ↦ (x.toCoalgHom.convPrecomp z).ofConv a)
     (toConv_coeff_mul_toConv_coeff R m d)
+  rw [Polynomial.hasseDeriv_coeff, coeff_equivPolynomial, coeff_equivPolynomial,
+    ← Nat.choose_symm_add, ← nsmul_eq_mul]
   simpa only [map_mul, map_nsmul, LinearMap.convMul_eq_comp_tensorComponent, ofConv_smul,
     LinearMap.smul_apply, CoalgHom.convPrecomp_apply_ofConv, LinearMap.comp_apply,
     LinearMap.coe_ofClass, BialgHom.coe_toCoalgHom] using h
