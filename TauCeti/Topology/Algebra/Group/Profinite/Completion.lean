@@ -9,7 +9,6 @@ public import Mathlib.Topology.Algebra.Category.ProfiniteGrp.Completion
 public import TauCeti.Algebra.Group.Subgroup.Ker
 public import TauCeti.Topology.Algebra.Group.Profinite.FiniteQuotients
 import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
-import TauCeti.GroupTheory.Commutator.Basic
 
 /-!
 # The universal property of profinite completion
@@ -46,8 +45,7 @@ completion maps to it through its coordinates at the members of `𝒩`. The kern
 comparison is `familyKernel G 𝒩`, a closed normal subgroup which is the intersection of the
 closures of the members of `𝒩` (`familyKernel_eq_iInf_topologicalClosure`). For a nonempty
 downward directed family it is trivial exactly when every finite-index subgroup of `G` contains a
-member of `𝒩` (`familyKernel_eq_bot_iff_forall_finiteIndex`). It is central as soon as every
-finite-index normal subgroup of `G` contains `⁅G, N⁆` for some `N ∈ 𝒩` (`familyKernel_le_center`).
+member of `𝒩` (`familyKernel_eq_bot_iff_forall_finiteIndex`).
 
 ## References
 
@@ -492,29 +490,6 @@ theorem familyKernel_eq_bot_iff_forall_finiteIndex {𝒩 : Set (FiniteIndexNorma
   refine ⟨fun h H _ ↦ ?_, fun h M ↦ h M.toSubgroup inferInstance⟩
   obtain ⟨N, hN, hNH⟩ := h (.ofSubgroup H.normalCore)
   exact ⟨N, hN, le_trans hNH H.normalCore_le⟩
-
-/-- **A criterion for the family kernel to be central.** If every finite-index normal subgroup of
-`G` contains the commutator subgroup `⁅G, N⁆` of some member `N` of `𝒩`, then the kernel of the
-comparison from the profinite completion to the completion relative to `𝒩` is central. -/
-theorem familyKernel_le_center {𝒩 : Set (FiniteIndexNormalSubgroup G)}
-    (h : ∀ M : FiniteIndexNormalSubgroup G, ∃ N ∈ 𝒩, ⁅(⊤ : Subgroup G), N.toSubgroup⁆ ≤ M) :
-    familyKernel G 𝒩 ≤ Subgroup.center _ := by
-  refine fun x hx ↦ Subgroup.mem_center_iff.2 fun y ↦ ProfiniteGrp.limit_ext _ _ _ fun M ↦ ?_
-  obtain ⟨N, hN, hNM⟩ := h M
-  rw [← coordinateHom_apply G M (y * x), ← coordinateHom_apply G M (x * y), map_mul, map_mul]
-  -- the `M`-coordinate of `x` has a representative `a ∈ N`, since the `N`-coordinate is trivial
-  obtain ⟨a, ha⟩ := QuotientGroup.mk_surjective (coordinateHom G (M ⊓ N) x)
-  obtain ⟨b, hb⟩ := QuotientGroup.mk_surjective (coordinateHom G M y)
-  have hx' {H : FiniteIndexNormalSubgroup G} (hH : M ⊓ N ≤ H) :
-      coordinateHom G H x = QuotientGroup.mk a := by
-    rw [coordinateHom_eq_map hH, ← ha]
-    exact QuotientGroup.map_mk _ _ (MonoidHom.id G) hH a
-  have haN : a ∈ N.toSubgroup := by
-    rw [← QuotientGroup.eq_one_iff, ← hx' inf_le_right]
-    exact mem_familyKernel_iff.1 hx N hN
-  rw [hx' inf_le_left, ← hb]
-  exact Subgroup.mem_center_iff.1 (Subgroup.map_mk'_le_center_iff.2 hNM
-    (Subgroup.mem_map_of_mem (QuotientGroup.mk' M.toSubgroup) haN)) b
 
 end FamilyKernel
 

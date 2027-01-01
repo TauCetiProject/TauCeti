@@ -49,9 +49,6 @@ a field (`etaFn_mem_congruenceKernel_iff_eq_one`), by Krull's intersection theor
 * `TauCeti.SpecialLinearGroup.congruenceKernel_eq_bot_iff`: the congruence kernel is trivial
   exactly when every finite-index subgroup contains a principal congruence subgroup of nonzero
   level.
-* `TauCeti.SpecialLinearGroup.congruenceKernel_le_center_of_forall_exists_commutator_le`: the
-  congruence kernel is central if every finite-index normal subgroup `N` contains the commutator
-  subgroup of `SL(n, A)` with a principal congruence subgroup of nonzero level.
 * `RingEquiv.congruenceKernel_eq_bot_iff`: triviality of the congruence kernel is invariant under
   ring isomorphisms.
 * `TauCeti.SpecialLinearGroup.congruenceKernel_eq_bot_iff_of_finite`: the case of a finite ring.
@@ -165,18 +162,6 @@ theorem congruenceKernel_eq_bot_iff [IsDomain A] :
     rintro _ ⟨⟨I, hI⟩, rfl⟩ _ ⟨⟨J, hJ⟩, rfl⟩
     exact ⟨_, ⟨⟨I * J, mul_ne_zero hI hJ⟩, rfl⟩, ker_map_quotientMk_mono Ideal.mul_le_left,
       ker_map_quotientMk_mono Ideal.mul_le_right⟩
-
-/-- **A criterion for the congruence kernel to be central.** If for every finite-index normal
-subgroup `N` of `SL(n, A)` some principal congruence subgroup of nonzero level is central modulo
-`N`, then the congruence kernel lies in the center of the profinite completion. -/
-theorem congruenceKernel_le_center_of_forall_exists_commutator_le
-    (h : ∀ N : Subgroup (SpecialLinearGroup n A), N.Normal → N.FiniteIndex →
-      ∃ I : Ideal A, I ≠ ⊥ ∧
-        ⁅(⊤ : Subgroup (SpecialLinearGroup n A)), (map (Ideal.Quotient.mk I)).ker⁆ ≤ N) :
-    congruenceKernel n A ≤ Subgroup.center _ := by
-  refine ProfiniteCompletion.familyKernel_le_center fun M ↦ ?_
-  obtain ⟨I, hI, hIM⟩ := h M.toSubgroup inferInstance inferInstance
-  exact ⟨_, ⟨⟨I, hI⟩, rfl⟩, by rwa [toSubgroup_principalCongruenceSubgroup]⟩
 
 /-- Over a finite ring, the congruence kernel of `SL(n, A)` is trivial exactly when `1` is the only
 matrix that lies in every principal congruence subgroup of nonzero level. -/

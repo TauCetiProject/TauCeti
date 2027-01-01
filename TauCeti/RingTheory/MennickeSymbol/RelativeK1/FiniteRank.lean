@@ -20,9 +20,10 @@ group `C_I`, by the isomorphism that sends `[b/a]` to the class of `g ⊕ 1`, wh
 `SL₂(A, I)` with first row `(a, b)`. In particular it does not depend on `n`: the stabilization maps
 and the homomorphism to the stable group `SK₁(A, I)` are isomorphisms.
 
-A matrix of `GLₙ(A, I)` lies in `Eₙ(A, I)` exactly when its class in `K₁(A, I)` is trivial. So the
-quotient of all of `GLₙ(A, I)` is `K₁(A, I)`, which is the product of `SK₁(A, I)` and the group of
-units congruent to `1` modulo `I` (`TauCeti.idealAlgebraicK1.equivUnitsProdSpecial`).
+The subgroup `Eₙ(A, I)` is therefore the commutator subgroup `⁅SLₙ(A), SLₙ(A, I)⁆`, and a matrix of
+`GLₙ(A, I)` lies in it exactly when its class in `K₁(A, I)` is trivial. So the quotient of all of
+`GLₙ(A, I)` is `K₁(A, I)`, which is the product of `SK₁(A, I)` and the group of units congruent to
+`1` modulo `I` (`TauCeti.idealAlgebraicK1.equivUnitsProdSpecial`).
 
 ## Main definitions
 
@@ -42,6 +43,8 @@ units congruent to `1` modulo `I` (`TauCeti.idealAlgebraicK1.equivUnitsProdSpeci
   matrix has trivial class exactly when it lies in `Eₙ(A, I)`.
 * `TauCeti.stabilizeGL_mem_relativeElementarySubgroupGL_iff`: injective stability for the relative
   elementary subgroups.
+* `TauCeti.commutator_top_ker_map_quotientMk_eq_comap_toGL_relativeElementarySubgroupGL`:
+  `Eₙ(A, I)` is the commutator subgroup `⁅SLₙ(A), SLₙ(A, I)⁆`.
 * `TauCeti.unstableSpecialIdealAlgebraicK1.mk_extendSLKer_surjective`: `SLₙ(A, I)` is generated
   by `SL₂(A, I)` modulo `Eₙ(A, I)`.
 * `TauCeti.unstableSpecialIdealAlgebraicK1.map_mennickeGroupEquiv`,
@@ -81,6 +84,15 @@ theorem specialIdealAlgebraicK1.mkSL_eq_one_iff_mem_relativeElementarySubgroupGL
   rw [mkSL_eq_one_iff_mem_commutator hn,
     commutator_comap_toGL_elementarySubgroup_ker_map_quotientMk (by simpa using hn),
     Subgroup.mem_comap]
+
+/-- **The relative elementary subgroup is a commutator subgroup.** Over a Dedekind domain and for
+`n ≥ 3`, the matrices of `Eₙ(A, I)` form the subgroup `⁅SLₙ(A), SLₙ(A, I)⁆`. -/
+theorem commutator_top_ker_map_quotientMk_eq_comap_toGL_relativeElementarySubgroupGL (hn : 3 ≤ n) :
+    ⁅(⊤ : Subgroup (SpecialLinearGroup (Fin n) A)),
+      (SpecialLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker⁆ =
+        (relativeElementarySubgroupGL (Fin n) I.toTwoSided).comap SpecialLinearGroup.toGL := by
+  rw [specialIdealAlgebraicK1.commutator_top_ker_map_quotientMk I hn,
+    commutator_comap_toGL_elementarySubgroup_ker_map_quotientMk (by simpa using hn)]
 
 /-- Over a Dedekind domain and for `n ≥ 3`, a matrix of `GLₙ(A, I)` has trivial class in `K₁(A, I)`
 exactly when it lies in the relative elementary subgroup `Eₙ(A, I)`. -/
