@@ -13,7 +13,6 @@ public import Mathlib.Topology.Sets.VietorisTopology
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Topology.ContinuousMap.SecondCountableSpace
-import Mathlib.Topology.MetricSpace.Closeds
 
 /-!
 # Measurability of pullback integrals in the domain and the map
