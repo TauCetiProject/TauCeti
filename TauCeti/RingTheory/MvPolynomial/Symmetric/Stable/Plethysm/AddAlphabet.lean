@@ -113,6 +113,7 @@ theorem addAlphabet_congr {a b : ℕ → R} (h : ∀ k, 0 < k → a k = b k) :
 
 /-- **The substitution commutes with the change of coefficients**: along a ring homomorphism
 `f : R →+* S`, the alphabet `A` is carried to the alphabet with power sums `f (a k)`. -/
+@[simp]
 theorem map_addAlphabet {S : Type*} [CommRing S] [Algebra ℚ S] (f : R →+* S) (a : ℕ → R)
     (x : SymmetricFunction R) :
     (addAlphabet a x).map (map f) = addAlphabet (fun k => f (a k)) (map f x) := by

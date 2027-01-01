@@ -157,11 +157,12 @@ private theorem map_seriesB {S : Type*} [CommRing S] (f : R →+* S) (m : ℕ) :
 
 /-- **`B_r` commutes with the change of coefficients**: along a ring homomorphism `f : R →+* S`,
 the parameter `q` is carried to `f q`. -/
+@[simp]
 theorem map_creationB {S : Type*} [CommRing S] [Algebra ℚ S] (f : R →+* S) (q : R) (r : ℕ)
     (x : Λ) : map f (creationB q r x) = creationB (f q) r (map f x) := by
   rw [creationB, creationB, LinearMap.comp_apply, LinearMap.comp_apply,
     Polynomial.map_coeffMulSeries S]
-  simp [map_addAlphabet, map_seriesB]
+  simp [map_seriesB]
 
 /-! ### The operator `C_r` -/
 
@@ -229,11 +230,12 @@ private theorem map_seriesC {S : Type*} [CommRing S] (f : R →+* S) (m : ℕ) :
 
 /-- **`C_r` commutes with the change of coefficients**: along a ring homomorphism `f : R →+* S`,
 the unit `q` is carried to its image `Units.map f q`. -/
+@[simp]
 theorem map_creationC {S : Type*} [CommRing S] [Algebra ℚ S] (f : R →+* S) (q : Rˣ) (r : ℕ)
     (x : Λ) : map f (creationC q r x) = creationC (Units.map (f : R →* S) q) r (map f x) := by
   rw [creationC, creationC, LinearMap.smul_apply, LinearMap.smul_apply, LinearMap.comp_apply,
     LinearMap.comp_apply, SymmetricFunction.map_smul, Polynomial.map_coeffMulSeries S]
-  simp [map_addAlphabet, map_seriesC, ← map_inv, ← map_zpow]
+  simp [map_seriesC, ← map_inv, ← map_zpow]
 
 /-! ### Compositions of creation operators -/
 
