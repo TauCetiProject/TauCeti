@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet
-import TauCeti.Geometry.Symplectic.Floer.Compactness.NoBubbling.Exhaustion
+import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Exhaustion
 import TauCeti.Geometry.Symplectic.Floer.Compactness.NoBubbling.Family
-import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
 # Compactness of continuation cylinders for families of data
@@ -85,7 +84,7 @@ theorem exists_subseq_tendstoLocallyUniformly_floerCylinderSet_family (hO : IsOp
     obtain ⟨N, hN⟩ := exists_nat_ge r
     refine ⟨(2 * N : ℕ) * E, fun n ↦ (lintegral_mono_set fun z hz ↦ ?_).trans
       (setLIntegral_floerEnergyDensity_le_natCast_mul_of_mem_floerCylinderSet
-        (hKsper _ (hCO (hp n))) (hKtper _ (hCO (hp n))) (hu n) MeasurableSet.univ
+        (hKsper _ (hCO (hp n))) (hKtper _ (hCO (hp n))) (hu n) (S := univ)
         (T := Ico (-N : ℝ) N) (n := -N) (k := 2 * N) fun t ht ↦ ?_)⟩
     · have h := abs_lt.1 ((Real.norm_eq_abs z.2).symm.trans_lt
         (((norm_snd_le z).trans_lt (mem_ball_zero_iff.1 (hr hz))).trans_le hN))
@@ -132,50 +131,27 @@ theorem exists_subseq_tendstoLocallyUniformly_of_eventually_eq_of_mem_floerCylin
     ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ v ∈ ω.floerCylinderSet J Ks Kt B E,
       TendstoLocallyUniformly (fun n ↦ w (φ n)) v atTop ∧
       TendstoLocallyUniformly (fun n ↦ fderiv ℝ (w (φ n))) (fderiv ℝ v) atTop := by
-  set U : ℕ → Set (ℝ × ℝ) := fun j ↦ Ioo (-(j : ℝ)) j ×ˢ Ioo (-(j : ℝ)) j
-  have hU : ⋃ j, U j = univ := iUnion_eq_univ_iff.2 fun z ↦ by
-    obtain ⟨j, hj⟩ := exists_nat_gt ‖z‖
-    exact ⟨j, abs_lt.1 ((norm_fst_le z).trans_lt hj), abs_lt.1 ((norm_snd_le z).trans_lt hj)⟩
-  have hmono : Monotone U := fun i j hij ↦ by
-    have h : (i : ℝ) ≤ j := mod_cast hij
-    exact prod_mono (Ioo_subset_Ioo (by linarith) h) (Ioo_subset_Ioo (by linarith) h)
-  have hdata (j : ℕ) : ∀ᶠ n in atTop, ∀ z ∈ U j,
-      J' n z = J z ∧ Ks' n z = Ks z ∧ Kt' n z = Kt z :=
-    (heq j).mono fun n hn z hz ↦ hn z (abs_lt.2 hz.1)
-  -- For large `n` the energy density over `U_j` is that for the data at `n`.
-  have hE (j : ℕ) {T : Set (ℝ × ℝ)} (hT : MeasurableSet T) (hTU : T ⊆ U j) : ∀ᶠ n in atTop,
-      ∫⁻ z in T, ENNReal.ofReal (ω.floerEnergyDensity Ks Kt (w n) z) =
-        ∫⁻ z in T, ENNReal.ofReal (ω.floerEnergyDensity (Ks' n) (Kt' n) (w n) z) :=
-    (hdata j).mono fun n hn ↦ setLIntegral_congr_fun hT fun z hz ↦ by
-      rw [ω.floerEnergyDensity_congr_perturbation (w n) (hn z (hTU hz)).2.1 (hn z (hTU hz)).2.2]
-  have hUm (j : ℕ) : MeasurableSet (U j) := measurableSet_Ioo.prod measurableSet_Ioo
-  obtain ⟨φ, v, hφ, hv, hvB, hvF, hvE, hconv, hdconv⟩ :=
-    ω.exists_subseq_tendstoLocallyUniformlyOn_fderiv_iUnion (U := U) (Ks := Ks) (Kt := Kt) (J := J)
-      (fun j ↦ isOpen_Ioo.prod isOpen_Ioo) hmono hB hKs.contDiffOn hKt.contDiffOn
-      hJ.contDiffOn (fun z _ ↦ hJt z) (u := w)
-      (fun j ↦ .of_forall fun n ↦ (contDiff_of_mem_floerCylinderSet (n := 1) (hw n)).contDiffOn)
-      (fun j ↦ .of_forall fun n z _ ↦ mem_of_mem_floerCylinderSet (hw n) z)
-      (fun j ↦ (hdata j).mono fun n hn z hz ↦ by
-        rw [← (hn z hz).1, ω.perturbedFDeriv_congr (w n) (hn z hz).2.1.symm (hn z hz).2.2.symm]
-        exact isComplexLinearMap_of_mem_floerCylinderSet (hw n) z)
-      (E := fun j ↦ (2 * j : ℕ) * E) fun j ↦ (hE j (hUm j) subset_rfl).mono fun n hn ↦ by
-        rw [hn]
-        refine setLIntegral_floerEnergyDensity_le_natCast_mul_of_mem_floerCylinderSet
-          (hKs'per n) (hKt'per n) (hw n) measurableSet_Ioo (n := -j) fun t ht ↦ ?_
-        push_cast
-        exact ⟨ht.1.le, by linarith [ht.2]⟩
-  rw [hU] at hv hvB hvF hvE hconv hdconv
-  rw [tendstoLocallyUniformlyOn_univ] at hconv hdconv
-  refine ⟨φ, hφ, v, mem_floerCylinderSet.2 ⟨contDiffOn_univ.1 hv, fun s t ↦ ?_,
-    fun z ↦ hvB (mem_univ z), fun z ↦ hvF z (mem_univ z), ?_⟩, hconv, hdconv⟩
-  · exact tendsto_nhds_unique (hconv.tendsto_at (s, t + 1)) ((hconv.tendsto_at (s, t)).congr
-      fun n ↦ (periodic_of_mem_floerCylinderSet (hw _) s t).symm)
-  · have hS : MeasurableSet ((univ : Set ℝ) ×ˢ Icc (0 : ℝ) 1) :=
-      MeasurableSet.univ.prod measurableSet_Icc
-    refine hvE _ (subset_univ _) hS _ fun j ↦
-      (hE j (hS.inter (hUm j)) inter_subset_right).mono fun n hn ↦ ?_
-    rw [hn]
-    exact (lintegral_mono_set inter_subset_left).trans
-      (setLIntegral_floerEnergyDensity_le_of_mem_floerCylinderSet (hw n))
+  -- The fixed data have period one in `t`, since the data at `n` agree with them near any point.
+  have hper {K : ℝ × ℝ → V → ℝ} {K' : ℕ → ℝ × ℝ → V → ℝ}
+      (hK'per : ∀ n s t, K' n (s, t + 1) = K' n (s, t))
+      (hK : ∀ r : ℝ, ∀ᶠ n in atTop, ∀ z : ℝ × ℝ, |z.1| < r → K' n z = K z) (s t : ℝ) :
+      K (s, t + 1) = K (s, t) := by
+    obtain ⟨n, hn⟩ := (hK (|s| + 1)).exists
+    rw [← hn (s, t + 1) (lt_add_one _), hK'per, hn (s, t) (lt_add_one _)]
+  refine exists_subseq_tendstoLocallyUniformly_mem_floerCylinderSet hKs hKt hJ hB hJt
+    (hper hKs'per fun r ↦ (heq r).mono fun n hn z hz ↦ (hn z hz).2.1)
+    (hper hKt'per fun r ↦ (heq r).mono fun n hn z hz ↦ (hn z hz).2.2) fun j ↦
+      (heq j).mono fun n hn ↦ ⟨(contDiff_of_mem_floerCylinderSet (n := 1) (hw n)).contDiffOn,
+        fun s _ t ↦ periodic_of_mem_floerCylinderSet (hw n) s t,
+        fun z _ ↦ mem_of_mem_floerCylinderSet (hw n) z, fun z hz ↦ ?_, ?_⟩
+  · -- Over the window the data at `n` are the fixed data.
+    obtain ⟨hJz, hKsz, hKtz⟩ := hn z (abs_lt.2 hz.1)
+    rw [← hJz, ω.perturbedFDeriv_congr (w n) hKsz.symm hKtz.symm]
+    exact isComplexLinearMap_of_mem_floerCylinderSet (hw n) z
+  · refine (setLIntegral_congr_fun (measurableSet_Ioo.prod measurableSet_Icc)
+      fun z hz ↦ ?_).trans_le ((lintegral_mono_set (prod_mono (subset_univ _) subset_rfl)).trans
+        (setLIntegral_floerEnergyDensity_le_of_mem_floerCylinderSet (hw n)))
+    rw [ω.floerEnergyDensity_congr_perturbation (w n) (hn z (abs_lt.2 hz.1)).2.1
+      (hn z (abs_lt.2 hz.1)).2.2]
 
 end TauCeti.SymplecticForm

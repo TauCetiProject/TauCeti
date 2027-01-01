@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Action
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.AsymptoticMap.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
+public import TauCeti.Geometry.Symplectic.Hamiltonian.TimeDependent
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Ends
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Homotopy
@@ -38,7 +39,10 @@ for the data `(J, 0, H_{(s, t)})`
 (`TauCeti.SymplecticForm.comp_snd_mem_connectingCylinderSet`). For smooth data that are cylindrical
 near the ends, with `J` tamed by `ω` on the compact set `B`, the cylinders between orbits of the
 Hamiltonians of the ends are asymptotic maps in the sense of `TauCeti.SymplecticForm.AsymptoticMap`
-(`TauCeti.SymplecticForm.exists_asymptoticMap_of_mem_connectingCylinderSet`).
+(`TauCeti.SymplecticForm.exists_asymptoticMap_of_mem_connectingCylinderSet`). If moreover the
+one-periodic orbits in `B` of the Hamiltonians of the ends are nondegenerate, every finite-energy
+Floer cylinder in `B` is a cylinder between two of them
+(`TauCeti.SymplecticForm.exists_mem_connectingCylinderSet`).
 
 Let now `K_s = 0` and `K_t = H_{(s, t)}`, a homotopy that is `H₋` for `s ≤ -R` and `H₊` for `s ≥ R`,
 let `B` be compact with `J` tamed by `ω` on `B`, and let `x₋` and `x₊` be orbits of `H₋` and `H₊`.
@@ -78,7 +82,7 @@ the ends, tend to `A(x₋)` and `A(x₊)`
 public section
 
 open Bornology Filter Function MeasureTheory Set
-open scoped Topology
+open scoped Topology NNReal Manifold
 
 namespace TauCeti.SymplecticForm
 
@@ -237,6 +241,41 @@ theorem exists_asymptoticMap_of_mem_connectingCylinderSet
       hJt hE hxm hum,
     tendstoUniformlyOn_sliceDefect_atTop_of_mem_floerCylinderSet hcyl hKs hKt hJ hKsper hKtper hB
       hJt hE hxp hup⟩, rfl⟩
+
+/-- **Finite-energy continuation cylinders connect periodic orbits.** Let the Floer data be smooth,
+of period one in `t` and cylindrical near the ends, with `J` tamed by `ω` on the compact set `B`.
+Let the suspended vector fields of `H₋` and `H₊` be globally Lipschitz, and let the one-periodic
+orbits of `H₋` and `H₊` in `B` be nondegenerate. Then every Floer cylinder in `B` of finite energy
+is a Floer cylinder from a one-periodic orbit of `H₋` in `B` to one of `H₊`. -/
+theorem exists_mem_connectingCylinderSet
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ}
+    {Jm Jp : ℝ → V → AlmostComplexStructure V} {Hm Hp : ℝ → V → ℝ} {R : ℝ} {u₀ : ℝ × ℝ → V}
+    {B : Set V} (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u₀)
+    (hKs : ContDiff ℝ (⊤ : ℕ∞) (uncurry Ks)) (hKt : ContDiff ℝ (⊤ : ℕ∞) (uncurry Kt))
+    (hJ : ContDiff ℝ (⊤ : ℕ∞)
+      fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hKsper : ∀ s t, Ks (s, t + 1) = Ks (s, t)) (hKtper : ∀ s t, Kt (s, t + 1) = Kt (s, t))
+    (hJper : ∀ s t, J (s, t + 1) = J (s, t)) (hB : IsCompact B)
+    (hJt : ∀ z, ∀ x ∈ B, ω.Tames (J z x)) {Lm Lp : ℝ≥0}
+    (hLm : LipschitzWith Lm (ω.timeDependentHamiltonianSuspension Hm))
+    (hndm : ∀ y : ℝ → V, Periodic y 1 →
+      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (Hm t) (y t)) t) → (∀ t, y t ∈ B) →
+      IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow Hm hLm 0 1) (y 0))
+    (hLp : LipschitzWith Lp (ω.timeDependentHamiltonianSuspension Hp))
+    (hndp : ∀ y : ℝ → V, Periodic y 1 →
+      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (Hp t) (y t)) t) → (∀ t, y t ∈ B) →
+      IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow Hp hLp 0 1) (y 0))
+    {E : ℝ} {u : ℝ × ℝ → V} (hu : u ∈ ω.floerCylinderSet J Ks Kt B E) :
+    ∃ (xm : ω.periodicOrbitsIn Hm B) (xp : ω.periodicOrbitsIn Hp B),
+      u ∈ ω.connectingCylinderSet J Ks Kt B xm xp := by
+  obtain ⟨xm, hxmp, hxm, hxmB, hum⟩ :=
+    exists_periodic_tendstoUniformly_atBot_of_mem_floerCylinderSet hcyl hKs hKt hJ hKsper hKtper
+      hJper hB hJt hLm hndm hu
+  obtain ⟨xp, hxpp, hxp, hxpB, hup⟩ :=
+    exists_periodic_tendstoUniformly_atTop_of_mem_floerCylinderSet hcyl hKs hKt hJ hKsper hKtper
+      hJper hB hJt hLp hndp hu
+  exact ⟨⟨xm, mem_periodicOrbitsIn.2 ⟨hxmp, hxm, hxmB⟩⟩,
+    ⟨xp, mem_periodicOrbitsIn.2 ⟨hxpp, hxp, hxpB⟩⟩, mem_connectingCylinderSet.2 ⟨⟨E, hu⟩, hum, hup⟩⟩
 
 end Asymptotic
 

@@ -213,7 +213,7 @@ theorem exists_subseq_tendsto_floerPairsOfPants_family_and_orbitConleyZehnderInd
         (J := fun c ↦ J c) (fun c ↦ hKH c c.property r) (hH r) hB (hJet r)
         (fun c ↦ hJeq c c.property r) (hL r) (hnd r) (fun c ↦ hKs' c.property)
         (fun c ↦ hKt' c.property) (fun c ↦ hJ' c.property) (c := fun n ↦ ⟨p (φ n), hCO (hp _)⟩)
-        (fun n ↦ hw (φ n)) (c₀ := ⟨p₀, hO₀⟩) hv hconv hdconv (fun n ↦ hwx (φ n) r) (hvy r))
+        (fun n ↦ hw (φ n)) (c₀ := ⟨p₀, hO₀⟩) rfl hv hconv hdconv (fun n ↦ hwx (φ n) r) (hvy r))
   · -- The limit is regular, so the index of its extended operator is nonnegative.
     obtain ⟨-, hind⟩ := isFredholm_floerPairOfPantsExtendedOperator_and_index_eq hω (hKH p₀ hO₀) hH
       hHs hB (hJeq p₀ hO₀) hL hnd (hKs' hO₀) (hKt' hO₀) (hJ' hO₀) (hJc p₀ hO₀) hv hy hvy
@@ -289,7 +289,7 @@ private theorem exists_subseq_isConnectingTrajectory_of_orbitConleyZehnderIndex_
       (hle (n := 3))
   obtain ⟨ψ, σ, y₁, g, hψ, hσ, hy₁, hg, hA, hgconv, hgdconv, hchain⟩ :=
     exists_subseq_tendstoLocallyUniformly_comp_positiveEndChart_add_of_ne hKH hH hB
-      (fun t x _ ↦ (hJec t x).tames) hJeq hL hnd hKs hKt hJ hu hv huv hduv hux hvy hne
+      (fun t x _ ↦ (hJec t x).tames) hJeq hL hnd hKs hKt hJ hu rfl hv huv hduv hux hvy hne
   have hns := hg.exists_apply_ne_apply_zero fun h ↦ hA.ne (by rw [h])
   obtain ⟨rfl, hker⟩ := hg.eq_and_finrank_ker_floerSobolevOperator_eq_one_of_reflTransGen hns hω
     hHe (periodic_positiveEndHamiltonian hH)
