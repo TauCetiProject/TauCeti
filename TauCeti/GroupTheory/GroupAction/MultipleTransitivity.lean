@@ -66,6 +66,9 @@ coprime, the orbits are points, and the stabilizer of `a` in `N` fixes every poi
 * `MulAction.isMultiplyPretransitive_iff_forall_isPretransitive_ofFixingSubgroup`: for `k` at
   most the cardinality of `α`, an action is `k`-pretransitive if and only if, for each `j < k`,
   the fixator of any `j` distinct points is transitive on the remaining points.
+* `MulAction.isMultiplyPretransitive_succ_iff_of_stabilizer`: if `G` acts on `α` as the stabilizer
+  of a point in a transitive action acts on the other points, then the larger action is
+  `(k + 1)`-pretransitive if and only if the action of `G` is `k`-pretransitive.
 * `MulAction.alternatingGroup_le_range_toPermHom_iff`: on a finite type `α`, an action induces all
   even permutations if and only if it is `(Nat.card α - 2)`-pretransitive.
 * `TauCeti.is_two_pretransitive_of_card_eq_succ_of_smul_ne`: a transitive action on `p + 1`
@@ -215,6 +218,18 @@ theorem alternatingGroup_le_range_toPermHom_iff [Fintype α] [DecidableEq α] :
   have := alternatingGroup.isMultiplyPretransitive α
   exact IsPretransitive.of_embedding
     (f := (⟨id, fun _ _ ↦ rfl⟩ : α →ₑ[Subgroup.inclusion h] α)) Function.surjective_id
+
+/-- Let `H` act transitively on `β`, and let `f` be an equivariant bijection from an action of `G`
+to the action of the stabilizer of a point `x` on the points other than `x`, along a surjection
+from `G` to the stabilizer. Then `H` is `(k + 1)`-pretransitive on `β` if and only if `G` is
+`k`-pretransitive on `α`. -/
+theorem isMultiplyPretransitive_succ_iff_of_stabilizer {H β : Type*} [Group H] [MulAction H β]
+    [IsPretransitive H β] {x : β} {σ : G → stabilizer H x}
+    {f : α →ₑ[σ] SubMulAction.ofStabilizer H x} (hσ : Function.Surjective σ)
+    (hf : Function.Bijective f) {k : ℕ} :
+    IsMultiplyPretransitive H β (k + 1) ↔ IsMultiplyPretransitive G α k :=
+  SubMulAction.ofStabilizer.isMultiplyPretransitive.trans
+    (IsPretransitive.of_embedding_congr hσ hf).symm
 
 end MulAction
 
