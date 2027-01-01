@@ -29,16 +29,17 @@ subgroup of its adelic points. If the quotient `G(𝔸_K)^1 / G(K)` is compact, 
 unipotent element of `G(K)`, and every cocharacter of `G` over `K` is central, so that `G` has no
 proper parabolic subgroup `P(λ)` over `K`. So `G(𝔸_K)^1 / G(K)` is not compact if `G` has a proper
 parabolic subgroup `P(λ)` over `K`, for example for `SL_n` with `n ≥ 2`. The quotient here is the
-space of left cosets; inversion identifies it with `G(K) \ G(𝔸_K)^1`.
+space of left cosets. It is compact exactly when `G(K) \ G(𝔸_K)^1` is, by
+`Subgroup.compactSpace_orbitRelQuotient_iff`.
 
 The proof is the criterion of Selberg and Godement. In a topological group, an element `γ ≠ 1` of a
 discrete subgroup with compact quotient does not have conjugates arbitrarily close to `1`
-(`Subgroup.eq_one_of_one_mem_closure_conjugatesOf`). By the Jacobson–Morozov theorem a unipotent
-element `u` of `G(K)` is the image of the matrix `1 + E₀₁` under a homomorphism `SL₂ → G` over `K`.
-In `SL₂(𝔸_K)` the matrix `1 + E₀₁` is conjugate to `1 + a² E₀₁` for every idele `a`, and there are
-ideles arbitrarily close to `0` in the adele ring. So `u` has conjugates in `G(𝔸_K)^1` arbitrarily
-close to `1`. The conjugating elements lie in `G(𝔸_K)^1` because `SL₂` has no nontrivial rational
-character.
+(`TauCeti.eq_one_of_mem_of_one_mem_closure_conjugatesOf`). By the Jacobson–Morozov theorem a
+unipotent element `u` of `G(K)` is the image of the matrix `1 + E₀₁` under a homomorphism `SL₂ → G`
+over `K`. In `SL₂(𝔸_K)` the matrix `1 + E₀₁` is conjugate to `1 + a² E₀₁` for every idele `a`, and
+there are ideles arbitrarily close to `0` in the adele ring. So `u` has conjugates in `G(𝔸_K)^1`
+arbitrarily close to `1`. The conjugating elements lie in `G(𝔸_K)^1` because `SL₂` has no nontrivial
+rational character.
 
 ## Main results
 
@@ -123,7 +124,7 @@ theorem mapDomain_transvection_eq_one_of_compactSpace
       (Matrix.SpecialLinearGroup.transvection hij c)) = 1 := by
   set u := φ.mapDomain ((SpecialLinear.pointsMulEquiv (A := K) K n).symm
     (Matrix.SpecialLinearGroup.transvection hij c))
-  have h := Subgroup.one_mem_closure_conjugatesOf_of_compactSpace_quotient
+  have h := one_mem_closure_conjugatesOf_of_compactSpace_quotient
     (Γ := rationalSubgroupOfNormOne K H)
     (γ := ⟨⟨_, diagonal_mem_normOne u⟩, Subgroup.mem_subgroupOf.2 ⟨u, rfl⟩⟩)
     (one_mem_closure_conjugatesOf_mapDomain_transvection hij c φ)
