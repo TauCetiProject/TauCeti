@@ -35,10 +35,12 @@ only the background and the normalizing volume depend on `t`.
   unless this mass vanishes.
 * `TauCeti.IsAdmissiblePair.hessianEnergy_smul`: for `f` homogeneous of degree one,
   `E_{st}^{sχ}(s φ) = s E_t^χ(φ)` for `s > 0`.
-* `TauCeti.IsNormalizedSolution.pow_constant_div_degeneratingKahlerVolume_eq_of_prod`: for the
-  Monge–Ampère equation with `κ` and `χ` closed and a normalized density `F`, `c^n / V_t = 1 / V`
-  with `V = ∫ κ^n`, so that
-  `E_t(φ) = V⁻¹ ∫ (-φ) e^{nF} κ^n` (`TauCeti.IsNormalizedSolution.hessianEnergy_eq_of_prod`).
+* `TauCeti.IsNormalizedSolution.degeneratingKahlerVolume_eq_of_prod`: for the Monge–Ampère
+  equation with `κ` and `χ` closed, `V_t = c^n ∫ e^{nF} κ^n`, so that
+  `E_t(φ) = ∫ (-φ) e^{nF} κ^n / ∫ e^{nF} κ^n`
+  (`TauCeti.IsNormalizedSolution.hessianEnergy_eq_of_prod`). For a normalized density `F` this
+  is `c^n / V_t = 1 / V` with `V = ∫ κ^n`
+  (`TauCeti.IsNormalizedSolution.pow_constant_div_degeneratingKahlerVolume_eq_of_prod`).
 
 ## References
 
@@ -186,11 +188,28 @@ theorem hessianEnergy_add_const [CompactSpace X] (hf : ContinuousOn f Γ)
   rw [hessianEnergy_def, hessianEnergy_def, hint, hsub, formPowIntegral_const_mul, sub_div,
     mul_div_assoc a]
 
-/-- **The Monge–Ampère normalization on degenerating backgrounds.** On a compact complex manifold
+/-- **The Monge–Ampère constant on degenerating backgrounds.** On a compact complex manifold
 of dimension `n` with a closed Hermitian metric `κ` and a closed real (1,1)-form `χ`, let
 `(c, φ)` be a normalized solution of the Monge–Ampère equation `(∏ᵢ μᵢ)^{1/n} = c e^F` for the
-background `ω_t = χ + t κ`, with normalized density `F`. Then `c^n / V_t = 1 / V`, where
-`V_t = ∫ ω_t^n` and `V = ∫ κ^n`. -/
+background `ω_t = χ + t κ`. Then `V_t = c^n ∫ e^{nF} κ^n`, where `V_t = ∫ ω_t^n`. -/
+theorem IsNormalizedSolution.degeneratingKahlerVolume_eq_of_prod
+    [T2Space X] [CompactSpace X]
+    (hs : IsNormalizedSolution κ (degeneratingKahlerForm χ κ t).val {μ | ∀ i, 0 < μ i}
+      (fun μ ↦ (∏ i, μ i) ^ (finrank ℂ E : ℝ)⁻¹) F c φ)
+    (hκ : κ.Compatible (SmoothAlmostComplexStructure.ofComplexManifold E X)) (hdκ : κ.IsClosed)
+    (hχ : χ.Invariant (SmoothAlmostComplexStructure.ofComplexManifold E X)) (hdχ : χ.IsClosed) :
+    degeneratingKahlerVolume χ κ t =
+      c ^ finrank ℂ E * formPowIntegral κ (fun x ↦ Real.exp (finrank ℂ E * F x)) := by
+  have hdω : (degeneratingKahlerForm χ κ t).IsClosed := by
+    rw [degeneratingKahlerForm_def]
+    exact hdχ.add (hdκ.smul t)
+  rw [degeneratingKahlerVolume_def,
+    ← hs.pow_constant_mul_formPowIntegral_exp_eq_of_isClosed_of_prod hκ
+      (hχ.degeneratingKahlerForm_invariant hκ.invariant).apply_I_smul_I_smul hdω]
+
+/-- **The Monge–Ampère normalization on degenerating backgrounds.** In the setting of
+`TauCeti.IsNormalizedSolution.degeneratingKahlerVolume_eq_of_prod`, if the density `F` is
+normalized, then `c^n / V_t = 1 / V`, where `V_t = ∫ ω_t^n` and `V = ∫ κ^n`. -/
 theorem IsNormalizedSolution.pow_constant_div_degeneratingKahlerVolume_eq_of_prod
     [T2Space X] [CompactSpace X]
     (hs : IsNormalizedSolution κ (degeneratingKahlerForm χ κ t).val {μ | ∀ i, 0 < μ i}
@@ -199,27 +218,23 @@ theorem IsNormalizedSolution.pow_constant_div_degeneratingKahlerVolume_eq_of_pro
     (hχ : χ.Invariant (SmoothAlmostComplexStructure.ofComplexManifold E X)) (hdχ : χ.IsClosed)
     (hF : IsNormalizedHessianDensity κ F) :
     c ^ finrank ℂ E / degeneratingKahlerVolume χ κ t = (formPowIntegral κ 1)⁻¹ := by
-  have hdω : (degeneratingKahlerForm χ κ t).IsClosed := by
-    rw [degeneratingKahlerForm_def]
-    exact hdχ.add (hdκ.smul t)
-  rw [degeneratingKahlerVolume_def,
-    ← hs.pow_constant_mul_formPowIntegral_one_eq_of_isClosed_of_prod hκ
-      (hχ.degeneratingKahlerForm_invariant hκ.invariant).apply_I_smul_I_smul hdω hF,
+  rw [hs.degeneratingKahlerVolume_eq_of_prod hκ hdκ hχ hdχ,
+    (isNormalizedHessianDensity_iff κ F).1 hF,
     div_mul_cancel_left₀ (pow_ne_zero _ hs.constant_pos.ne')]
 
 /-- **The energy of a Monge–Ampère solution on a degenerating background.** In the setting of
-`TauCeti.IsNormalizedSolution.pow_constant_div_degeneratingKahlerVolume_eq_of_prod`, the energy
-of the solution is `E_t(φ) = V⁻¹ ∫ (-φ) e^{nF} κ^n` with `V = ∫ κ^n`, independently of `χ`
-and `t`. -/
+`TauCeti.IsNormalizedSolution.degeneratingKahlerVolume_eq_of_prod`, the energy of the solution
+is `E_t(φ) = ∫ (-φ) e^{nF} κ^n / ∫ e^{nF} κ^n`, independently of `χ` and `t`. -/
 theorem IsNormalizedSolution.hessianEnergy_eq_of_prod [T2Space X] [CompactSpace X]
     (hs : IsNormalizedSolution κ (degeneratingKahlerForm χ κ t).val {μ | ∀ i, 0 < μ i}
       (fun μ ↦ (∏ i, μ i) ^ (finrank ℂ E : ℝ)⁻¹) F c φ)
     (hκ : κ.Compatible (SmoothAlmostComplexStructure.ofComplexManifold E X)) (hdκ : κ.IsClosed)
-    (hχ : χ.Invariant (SmoothAlmostComplexStructure.ofComplexManifold E X)) (hdχ : χ.IsClosed)
-    (hF : IsNormalizedHessianDensity κ F) :
+    (hχ : χ.Invariant (SmoothAlmostComplexStructure.ofComplexManifold E X)) (hdχ : χ.IsClosed) :
     hessianEnergy χ κ (fun μ ↦ (∏ i, μ i) ^ (finrank ℂ E : ℝ)⁻¹) t φ =
-      formPowIntegral κ (fun x ↦ -φ x * Real.exp (finrank ℂ E * F x)) / formPowIntegral κ 1 := by
+      formPowIntegral κ (fun x ↦ -φ x * Real.exp (finrank ℂ E * F x)) /
+        formPowIntegral κ (fun x ↦ Real.exp (finrank ℂ E * F x)) := by
   rw [hs.hessianEnergy_eq,
-    hs.pow_constant_div_degeneratingKahlerVolume_eq_of_prod hκ hdκ hχ hdχ hF, inv_mul_eq_div]
+    hs.degeneratingKahlerVolume_eq_of_prod hκ hdκ hχ hdχ,
+    div_mul_cancel_left₀ (pow_ne_zero _ hs.constant_pos.ne'), inv_mul_eq_div]
 
 end TauCeti
