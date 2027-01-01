@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Dynamics.Ergodic.MeasurePreserving
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
 import TauCeti.Order.Interval.Set.Subdivision
@@ -35,7 +36,11 @@ of `f`, `s` or the `S i` is needed.
 Bounds on pieces also add up. If almost all of `s` is covered by countably many sets `A i ∩ C i`,
 with the `A i` null-measurable and pairwise almost everywhere disjoint, then bounds of
 `κ · μ (A i ∩ C i)` by the integrals of `g` over the `A i` add up to a bound of `κ · μ s` by the
-integral of `g` over the union of the `A i`.
+integral of `g` over the union of the `A i`. Similarly, if measure-preserving maps `T i` from `μ`
+to `ν` pull back a `ν`-null-measurable set `B` to pairwise `μ`-almost everywhere disjoint sets on
+which `f ≥ a i` almost everywhere, then `(∑ᵢ a i) * ν B ≤ ∫ f dμ`, with no countability or
+measurability assumption on the index type or `f`
+(`MeasureTheory.tsum_mul_measure_le_lintegral_of_measurePreserving`).
 
 ## Main statements
 
@@ -44,6 +49,9 @@ integral of `g` over the union of the `A i`.
   weighted countable cover.
 * `TauCeti.mul_measure_le_setLIntegral_iUnion`: the bound `κ * μ s ≤ ∫_{⋃ i, A i} g` from the bounds
   `κ * μ (A i ∩ C i) ≤ ∫_{A i} g` on the pieces of a countable cover.
+* `MeasureTheory.tsum_mul_measure_le_lintegral_of_measurePreserving`: the bound
+  `(∑ᵢ a i) * ν B ≤ ∫ f dμ` from measure-preserving maps `T i` with pairwise `μ`-a.e. disjoint
+  preimages `T i ⁻¹' B` of a `ν`-null-measurable set `B` on which `f ≥ a i` almost everywhere.
 * `TauCeti.tsum_setLIntegral_le_setLIntegral_iUnion₀`: `∑ᵢ ∫_{s i} f ≤ ∫_{⋃ i, s i} f` for a
   pairwise almost everywhere disjoint family of null-measurable sets, countable or not.
 * `TauCeti.sum_lintegral_Ioc_of_antitone`: `∑_{k < K} ∫_{(a (k + 1), a k]} g = ∫_{(a K, a 0]} g`
@@ -51,6 +59,13 @@ integral of `g` over the union of the `A i`.
 * `Monotone.sum_setLIntegral_Ico_le`:
   `∑_{j < n} ∫_{[t j, t (j + k + 1))} g ≤ (k + 1) ∫_{[t 0, t (n + k))} g` for a monotone
   sequence `t`.
+
+## Provenance
+
+The argument of `MeasureTheory.tsum_mul_measure_le_lintegral_of_measurePreserving` is adapted from
+`New.tsum_mul_measure_le_lintegral` in `src/Lib/Adelic/TraceFormula/KernelBound.lean` of
+[riemann-hypothesis](https://github.com/leanprover-community/riemann-hypothesis) at `bc0e48a9c6`
+(Apache 2.0, descended from [grh-lean](https://github.com/lsernau/grh-lean)).
 -/
 
 public section
@@ -174,3 +189,31 @@ theorem sum_lintegral_Ioc_add_le {ι : Type*} (s : Finset ι) (x : ι → ℝ)
     Set.Ioc_subset_Icc_self.trans (Set.Icc_subset_Icc (hx i hi).1 (add_le_add_left (hx i hi).2 δ)))
 
 end Finset
+
+namespace MeasureTheory
+
+open scoped ENNReal
+
+/-- **Sums over a.e. disjoint preimages against an integral.** Let the maps `T i : α → β` carry the
+measure `μ` to `ν`, and let the preimages `T i ⁻¹' B` of a `ν`-null-measurable set `B` be pairwise
+`μ`-almost everywhere disjoint. If for every `i` the function `f` is at least `a i` almost
+everywhere on `T i ⁻¹' B`, then `(∑ᵢ a i) * ν B ≤ ∫ f dμ`. The function `f` need not be measurable,
+and the index type need not be countable. -/
+theorem tsum_mul_measure_le_lintegral_of_measurePreserving {α β ι : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] {μ : Measure α} {ν : Measure β} {T : ι → α → β}
+    (hT : ∀ i, MeasurePreserving (T i) μ ν) {B : Set β} (hB : NullMeasurableSet B ν)
+    (h_disjoint : Pairwise (Function.onFun (AEDisjoint μ) fun i ↦ T i ⁻¹' B)) {a : ι → ℝ≥0∞}
+    {f : α → ℝ≥0∞} (h_le : ∀ i, ∀ᵐ x ∂μ, T i x ∈ B → a i ≤ f x) :
+    (∑' i, a i) * ν B ≤ ∫⁻ x, f x ∂μ := by
+  have hB' (i : ι) : NullMeasurableSet (T i ⁻¹' B) μ := hB.preimage (hT i).quasiMeasurePreserving
+  calc (∑' i, a i) * ν B
+      = ∑' i, a i * μ (T i ⁻¹' B) := by
+        rw [← ENNReal.tsum_mul_right]
+        simp_rw [(hT _).measure_preimage hB]
+    _ ≤ ∑' i, ∫⁻ x in T i ⁻¹' B, f x ∂μ :=
+        tsum_le_tsum fun i ↦ TauCeti.mul_measure_le_setLIntegral_ae₀ (hB' i) (h_le i)
+    _ ≤ ∫⁻ x in ⋃ i, T i ⁻¹' B, f x ∂μ :=
+        TauCeti.tsum_setLIntegral_le_setLIntegral_iUnion₀ hB' h_disjoint f
+    _ ≤ ∫⁻ x, f x ∂μ := setLIntegral_le_lintegral _ _
+
+end MeasureTheory
