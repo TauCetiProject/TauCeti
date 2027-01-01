@@ -80,41 +80,6 @@ namespace TauCeti.HomogeneousBesovSpace
 
 variable {φ : ContDiffBump (0 : E)} {s : ℝ} {q : ℝ≥0∞}
 
-/-- The blocks of an element of `\dot B^s_{2,q}` satisfy `Pₖ Pⱼ u = Pⱼ Pₖ u`, with the outer blocks
-acting as `L²` Fourier multipliers. -/
-private theorem fourierMultiplierCLM_block_comm {j k : ℤ} {ψj ψk : Lp ℂ ∞ (volume : Measure E)}
-    (hk : ψk =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley k ξ : ℂ))
-    (hj : ψj =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ))
-    (u : HomogeneousBesovSpace G φ s 2 q) :
-    Lp.fourierMultiplierCLM G ψk (u.block j) = Lp.fourierMultiplierCLM G ψj (u.block k) :=
-  Lp.toTemperedDistribution_injective <| by
-    dsimp only
-    rw [← homogeneousLittlewoodPaleyBlock_toTemperedDistribution φ hk,
-      ← homogeneousLittlewoodPaleyBlock_toTemperedDistribution φ hj, coe_block, coe_block,
-      homogeneousLittlewoodPaleyBlock_comm]
-
-/-- **The blocks of a block.** For symbols `ψⱼ ∈ L^∞` almost everywhere equal to the
-Littlewood–Paley cutoffs, `∑ⱼ Pⱼ Pₖ u = Pₖ u` in `L²`, a sum with finitely many nonzero terms. -/
-private theorem hasSum_fourierMultiplierCLM_block {ψ : ℤ → Lp ℂ ∞ (volume : Measure E)}
-    (hψ : ∀ j, ψ j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ))
-    (u : HomogeneousBesovSpace G φ s 2 q) (k : ℤ) :
-    HasSum (fun j ↦ Lp.fourierMultiplierCLM G (ψ j) (u.block k)) (u.block k) := by
-  obtain ⟨L, hL⟩ := exists_fourierMultiplierCLM_eq_zero_of_eq_homogeneousLittlewoodPaleyBlock
-    (G := G) φ
-  have hsum := hasSum_sum_of_ne_finset_zero (L := .unconditional ℤ)
-    (s := Finset.Ioo (k - L) (k + L))
-    fun j hj ↦ hL k j hj (hψ j) (u.block k) u.toDistr (coe_block u k)
-  convert hsum using 1
-  refine Lp.toTemperedDistribution_injective (HasSum.unique ?_
-    (hsum.mapL (Lp.toTemperedDistributionCLM G volume 2)))
-  have h := hasSum_homogeneousLittlewoodPaleyBlock_of_tendsto φ (l := (pure () : Filter Unit))
-    (u := fun _ ↦ u.toDistr) (g := fun j ↦ (u.block j : 𝓢'(E, G)))
-    (fun j ↦ by rw [coe_block]; exact tendsto_const_nhds) k
-  refine h.congr_fun fun j ↦ ?_
-  rw [Lp.toTemperedDistributionCLM_apply,
-    ← homogeneousLittlewoodPaleyBlock_toTemperedDistribution φ (hψ j), coe_block, coe_block,
-    homogeneousLittlewoodPaleyBlock_comm]
-
 /-- **The spectrum of a multiplied block.** There is `L`, depending only on `G` and `φ`, such that
 for every `m ∈ L^∞` and `u ∈ \dot B^s_{2,q}` the `L²` function `T_m Pⱼ u` has spectrum in the dyadic
 annulus of radii `2^j 2^{-L-1} φ.rIn` and `2^j 2^L φ.rOut`. -/

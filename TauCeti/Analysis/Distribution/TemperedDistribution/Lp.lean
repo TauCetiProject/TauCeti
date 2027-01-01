@@ -81,6 +81,10 @@ function by a function of temperate growth multiplies the function pointwise
 * `MeasureTheory.Lp.tendsto_toTemperedDistribution_of_tendsto_eLpNorm_sub`: functions `uᵢ ∈ Lᵖ`
   with `‖U - uᵢ‖_r → 0` for some `U ∈ Lʳ`, where `r` may differ from `p`, converge to `U` in the
   tempered distributions.
+* `exists_ae_eq_toTemperedDistribution_and_eLpNorm_le_comp_measurePreserving`, in the
+  `MeasureTheory.Lp` namespace: if the distributions `T b` are `Lᵖ` functions for almost every `b`,
+  with a mixed-norm bound, then so are the `T (g a)` for a measure-preserving `g`, for instance a
+  reflection or translation of time.
 * `MeasureTheory.Lp.toTemperedDistribution_eq_toTemperedDistribution_iff`,
   `MeasureTheory.Lp.toTemperedDistribution_add_toTemperedDistribution_eq_iff`: functions in `Lᵖ`
   spaces for different exponents have the same tempered distribution, or tempered distributions
@@ -442,6 +446,26 @@ theorem ae_eq_of_forall_ae_toTemperedDistribution_apply_eq {α : Type*} [Measura
     exists_seq_forall_eq_zero_of_forall_toTemperedDistribution_apply_eq_zero (F := F) (μ := μ) hp1
   filter_upwards [ae_all_iff.2 fun n ↦ h (φ n)] with a ha
   exact sub_eq_zero.1 (hφ _ fun n ↦ by rw [toTemperedDistribution_sub, sub_apply, ha n, sub_self])
+
+omit [FiniteDimensional ℝ E] in
+/-- **Mixed-norm bounds under a measure-preserving change of parameter.** Let `T b`, `b ∈ β`, be
+tempered distributions which for almost every `b` are functions `U b ∈ Lᵖ`, with
+`‖U‖_{L^q_b L^p_x} ≤ B`. If `g : α → β` preserves measure, the distributions `T (g a)` have the same
+property, with the same bound. For `g t = -t` on `ℝ` this turns a bound for an evolution forward in
+time into one for the backward evolution. -/
+theorem exists_ae_eq_toTemperedDistribution_and_eLpNorm_le_comp_measurePreserving
+    {μ : Measure E} [μ.HasTemperateGrowth] {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {ν : Measure α} {ν' : Measure β} {p q B : ENNReal} [Fact (1 ≤ p)] {T : β → 𝓢'(E, F)}
+    (h : ∃ U : β → Lp F p μ,
+      (∀ᵐ b ∂ν', T b = U b) ∧ eLpNorm (fun b ↦ ‖U b‖ₑ) q ν' ≤ B)
+    {g : α → β} (hg : MeasurePreserving g ν ν') :
+    ∃ U : α → Lp F p μ,
+      (∀ᵐ a ∂ν, T (g a) = U a) ∧ eLpNorm (fun a ↦ ‖U a‖ₑ) q ν ≤ B := by
+  obtain ⟨U, hU, hle⟩ := h
+  refine ⟨fun a ↦ U (g a), hg.quasiMeasurePreserving.ae hU, ?_⟩
+  by_cases hm : AEStronglyMeasurable (fun b ↦ ‖U b‖ₑ) ν'
+  · exact (eLpNorm_comp_measurePreserving hm hg).trans_le hle
+  · exact le_top.trans ((eLpNorm_of_not_aestronglyMeasurable hm).symm.trans_le hle)
 
 omit [FiniteDimensional ℝ E] in
 /-- Multiplying the tempered distribution of an `Lᵖ` function `u` by a function `g` of temperate

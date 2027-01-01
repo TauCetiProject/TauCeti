@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.PhaseGroup
 public import TauCeti.Analysis.PDE.Wave.HalfWave
+import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Fourier.Bernstein
 import TauCeti.Analysis.PDE.Strichartz.LittlewoodPaley
 import TauCeti.Analysis.PDE.Strichartz.Realization
@@ -126,21 +127,6 @@ open TauCeti TauCeti.HomogeneousBesovSpace
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] (φ : ContDiffBump (0 : E)) {r : ℝ≥0∞}
 
-/-- Reflecting time turns a bound for a realised evolution `x(t)` into one for `x(-t)`. -/
-private theorem exists_eq_and_eLpNorm_le_neg [Fact (1 ≤ r)] {q B : ℝ≥0∞}
-    (hB : B ≠ ∞) {T : ℝ → 𝓢'(E, ℂ)}
-    (h : ∃ U : ℝ → Lp ℂ r (volume : Measure E),
-      (∀ᵐ t, T t = U t) ∧ eLpNorm (fun t ↦ ‖U t‖ₑ) q volume ≤ B) :
-    ∃ U : ℝ → Lp ℂ r (volume : Measure E),
-      (∀ᵐ t, T (-t) = U t) ∧ eLpNorm (fun t ↦ ‖U t‖ₑ) q volume ≤ B := by
-  obtain ⟨U, hU, hle⟩ := h
-  have hneg := Measure.measurePreserving_neg (volume : Measure ℝ)
-  have hmeas : AEStronglyMeasurable (fun t ↦ ‖U t‖ₑ) (volume : Measure ℝ) := by
-    by_contra hm
-    exact (hle.trans_lt hB.lt_top).ne (eLpNorm_of_not_aestronglyMeasurable hm)
-  exact ⟨fun t ↦ U (-t), hneg.quasiMeasurePreserving.ae hU,
-    (eLpNorm_comp_measurePreserving hmeas hneg).trans_le hle⟩
-
 /-! ### Data in `\dot H^γ` -/
 
 /-- **The Strichartz estimate for the half-wave evolution of data in `\dot H^γ`.** Let `E` be
@@ -196,8 +182,9 @@ theorem exists_realizationQuotientL_halfWavePropagator_two_neg_eq_and_eLpNorm_le
         eLpNorm (fun t ↦ ‖U t‖ₑ) q volume ≤ C * ‖f‖ₑ := by
   obtain ⟨C, hC⟩ :=
     φ.exists_realizationQuotientL_halfWavePropagator_two_eq_and_eLpNorm_le hq hqr hr
-  exact ⟨C, fun f ↦ exists_eq_and_eLpNorm_le_neg
-    (ENNReal.mul_ne_top ENNReal.coe_ne_top eNorm_ne_top) (hC f)⟩
+  exact ⟨C, fun f ↦
+    Lp.exists_ae_eq_toTemperedDistribution_and_eLpNorm_le_comp_measurePreserving (hC f)
+      (Measure.measurePreserving_neg volume)⟩
 
 /-- **The half-wave evolution of data in `\dot H^γ` at the pairs `(∞, r)`.** Let `E` be nontrivial
 of dimension `n`, let `2 ≤ r < ∞` and let `γ = n / 2 - n / r`. There is `C` such that for every
@@ -283,8 +270,9 @@ theorem exists_realizationQuotientL_halfWavePropagator_neg_eq_and_eLpNorm_le [Fa
         eLpNorm (fun t ↦ ‖U t‖ₑ) q volume ≤ C * ‖f‖ₑ := by
   obtain ⟨C, hC⟩ :=
     φ.exists_realizationQuotientL_halfWavePropagator_eq_and_eLpNorm_le hq hqr hq2
-  exact ⟨C, fun f ↦ exists_eq_and_eLpNorm_le_neg
-    (ENNReal.mul_ne_top ENNReal.coe_ne_top eNorm_ne_top) (hC f)⟩
+  exact ⟨C, fun f ↦
+    Lp.exists_ae_eq_toTemperedDistribution_and_eLpNorm_le_comp_measurePreserving (hC f)
+      (Measure.measurePreserving_neg volume)⟩
 
 /-- **The half-wave evolution of data in `\dot B^γ_{2,1}` at the pairs `(∞, r)`.** Let `E` have
 dimension `n`, let `2 ≤ r ≤ ∞` and let `γ = n / 2 - n / r`. There is `C` such that for every

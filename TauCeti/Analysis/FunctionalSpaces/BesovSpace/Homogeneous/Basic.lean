@@ -106,6 +106,9 @@ low-frequency blocks sum in `L^∞`
 * `TauCeti.HomogeneousBesovSpace.exists_sum_fourierMultiplierCLM_block_eq`: the blocks of an element
   of `\dot B^s_{2,q}` are reproduced by their neighbouring blocks, acting as `L²` Fourier
   multipliers.
+* `TauCeti.HomogeneousBesovSpace.fourierMultiplierCLM_block_comm` and
+  `TauCeti.HomogeneousBesovSpace.hasSum_fourierMultiplierCLM_block`: for `u ∈ \dot B^s_{2,q}` the
+  blocks, acting as `L²` Fourier multipliers, satisfy `Pₖ Pⱼ u = Pⱼ Pₖ u` and `∑ⱼ Pⱼ Pₖ u = Pₖ u`.
 * `TauCeti.HomogeneousBesovSpace.norm_eq_zero_iff` and
   `TauCeti.HomogeneousBesovSpace.inseparable_iff`: the seminorm vanishes exactly on the
   distributions with spectrum at the origin.
@@ -1134,6 +1137,42 @@ theorem exists_sum_fourierMultiplierCLM_block_eq :
   rw [show Finset.Ico (j - L) (j + L) = (Finset.Ico (-(L : ℤ)) L).map (addRightEmbedding j) by
     rw [Finset.map_add_right_Ico, neg_add_eq_sub, add_comm (L : ℤ)], Finset.sum_map]
   simp only [addRightEmbedding_apply]
+
+/-- **The blocks commute.** The blocks of `u ∈ \dot B^s_{2,q}` satisfy `Pₖ Pⱼ u = Pⱼ Pₖ u`, where
+the outer blocks act on `L²` as the Fourier multipliers with any symbols almost everywhere equal to
+`ψₖ` and `ψⱼ`. -/
+theorem fourierMultiplierCLM_block_comm {j k : ℤ} {ψj ψk : Lp ℂ ∞ (volume : Measure E)}
+    (hk : ψk =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley k ξ : ℂ))
+    (hj : ψj =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ))
+    (u : HomogeneousBesovSpace G φ s 2 q) :
+    Lp.fourierMultiplierCLM G ψk (u.block j) = Lp.fourierMultiplierCLM G ψj (u.block k) :=
+  Lp.toTemperedDistribution_injective <| by
+    dsimp only
+    rw [← homogeneousLittlewoodPaleyBlock_toTemperedDistribution φ hk,
+      ← homogeneousLittlewoodPaleyBlock_toTemperedDistribution φ hj, coe_block, coe_block,
+      homogeneousLittlewoodPaleyBlock_comm]
+
+/-- **The blocks of a block.** For symbols `ψⱼ ∈ L^∞` almost everywhere equal to the
+Littlewood–Paley cutoffs, `∑ⱼ Pⱼ Pₖ u = Pₖ u` in `L²`, a sum with finitely many nonzero terms. -/
+theorem hasSum_fourierMultiplierCLM_block {ψ : ℤ → Lp ℂ ∞ (volume : Measure E)}
+    (hψ : ∀ j, ψ j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ))
+    (u : HomogeneousBesovSpace G φ s 2 q) (k : ℤ) :
+    HasSum (fun j ↦ Lp.fourierMultiplierCLM G (ψ j) (u.block k)) (u.block k) := by
+  obtain ⟨L, hL⟩ := exists_fourierMultiplierCLM_eq_zero_of_eq_homogeneousLittlewoodPaleyBlock
+    (G := G) φ
+  have hsum := hasSum_sum_of_ne_finset_zero (L := .unconditional ℤ)
+    (s := Finset.Ioo (k - L) (k + L))
+    fun j hj ↦ hL k j hj (hψ j) (u.block k) u.toDistr (coe_block u k)
+  convert hsum using 1
+  refine Lp.toTemperedDistribution_injective (HasSum.unique ?_
+    (hsum.mapL (Lp.toTemperedDistributionCLM G volume 2)))
+  have h := hasSum_homogeneousLittlewoodPaleyBlock_of_tendsto φ (l := (pure () : Filter Unit))
+    (u := fun _ ↦ u.toDistr) (g := fun j ↦ (u.block j : 𝓢'(E, G)))
+    (fun j ↦ by rw [coe_block]; exact tendsto_const_nhds) k
+  refine h.congr_fun fun j ↦ ?_
+  rw [Lp.toTemperedDistributionCLM_apply,
+    ← homogeneousLittlewoodPaleyBlock_toTemperedDistribution φ (hψ j), coe_block, coe_block,
+    homogeneousLittlewoodPaleyBlock_comm]
 
 end L2
 
