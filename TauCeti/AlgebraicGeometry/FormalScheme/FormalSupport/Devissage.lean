@@ -66,7 +66,7 @@ ideal sheaf `ker i` of `Y`. For `𝒥 = ker i` the hypothesis is `rfl`, and for 
 
 public section
 
-universe w w' w'' u
+universe w w' w'' w''' u
 
 open CategoryTheory Limits AlgebraicGeometry
 open TauCeti.ExactStructure
@@ -119,7 +119,7 @@ variable [X.sheaf.IsCoherentRing] [Y.IsLocallyNoetherian] [CompactSpace Y]
   [Y'.IsLocallyNoetherian] [CompactSpace Y'] [EssentiallySmall.{w} Y.Coh]
   [EssentiallySmall.{w''} Y'.Coh] {𝒥 𝒥' : X.IdealSheafData}
   [EssentiallySmall.{w'} 𝒥.cohSupported.FullSubcategory]
-  [EssentiallySmall.{w'} 𝒥'.cohSupported.FullSubcategory]
+  [EssentiallySmall.{w'''} 𝒥'.cohSupported.FullSubcategory]
 
 section
 
