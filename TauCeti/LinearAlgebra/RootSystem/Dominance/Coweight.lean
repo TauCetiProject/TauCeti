@@ -101,9 +101,16 @@ theorem Base.ratLE_iff_forall_toLinearMap_apply_le {ι M N : Type*} [AddCommGrou
         exact mul_nonneg hpos.le (by simpa using hd ⟨i, hi⟩)
     refine ⟨fun i ↦ if hi : i ∈ b.support then μ ⟨i, hi⟩ else 0, fun i hi ↦ ?_, fun c ↦ ?_⟩
     · simpa [hi] using hμ ⟨i, hi⟩
-    · have := LinearMap.congr_fun hsum (1 ⊗ₜ c)
-      rw [← Finset.sum_coe_sort b.support, ← sub_eq_iff_eq_add']
-      simpa [hF, LinearMap.sum_apply, mul_comm, neg_sub] using
-        congrArg Neg.neg this.symm
+    · -- Evaluate the identity of functionals at `1 ⊗ c`.
+      have h1 : ∑ i : b.support, μ i * -(P.root' i c : ℚ) =
+          P.toLinearMap x c - P.toLinearMap y c := by
+        simpa only [LinearMap.add_apply, LinearMap.sum_apply, LinearMap.smul_apply,
+          LinearMap.neg_apply, LinearMap.sub_apply, hF, smul_eq_mul, Finset.univ_eq_empty,
+          Finset.sum_empty, LinearMap.zero_apply, add_zero] using LinearMap.congr_fun hsum (1 ⊗ₜ c)
+      rw [← Finset.sum_coe_sort b.support, ← sub_eq_iff_eq_add', ← neg_sub, ← h1,
+        ← Finset.sum_neg_distrib]
+      refine Finset.sum_congr rfl fun i _ ↦ ?_
+      beta_reduce
+      rw [dite_eq_left i.property, zsmul_eq_mul, mul_neg, neg_neg, mul_comm]
 
 end RootPairing
