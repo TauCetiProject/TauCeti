@@ -28,10 +28,18 @@ The model space of `M` may be infinite-dimensional, and `F` need not be complete
 * `TauCeti.typeFormsSheaf`: the sheaf of smooth `F`-valued forms of type `(p,q)`.
 * `TauCeti.typeFormsSheaf.sectionsEquiv`: its sections over `U` are the forms of type `(p,q)`
   on `U`.
+* `TauCeti.typeFormsSheaf.globalSectionsEquiv`: its global sections are the forms of type `(p,q)`
+  on `M`.
 * `TauCeti.typeFormsSheaf.delBar`: the morphism of sheaves given by `∂bar`.
 * `TauCeti.dolbeaultSheafComplex`: the complex of sheaves of forms of type `(p,•)`.
 * `TauCeti.dolbeaultSheafComplex.sectionsIso`: its complex of sections over `U` is the Dolbeault
   complex of `U`, naturally in `U` (`TauCeti.dolbeaultSheafComplex.sectionsIso_hom_naturality`).
+* `TauCeti.dolbeaultSheafComplex.globalSectionsEquiv`: its global sections in degree `q` are the
+  forms of type `(p,q)` on `M`, with the operator `∂bar` as differential.
+* `TauCeti.dolbeaultSheafComplex.closedFormsEquiv`: its global sections in degree `q` killed by the
+  differential are the `∂bar`-closed forms of type `(p,q)`. Those in the image of the incoming
+  differential are the `∂bar`-exact forms
+  (`TauCeti.dolbeaultSheafComplex.globalSectionsEquiv_symm_mem_range_iff`).
 
 ## Implementation notes
 
@@ -231,6 +239,38 @@ theorem delBar_comp_delBar : delBar E M F p q ≫ delBar E M F p (q + 1) = 0 :=
       (congrArg _ (sectionsEquiv_delBar U.unop s)).trans <|
       (delBarType_delBarType_ofComplexManifold p q _).trans (map_zero (sectionsEquiv U.unop)).symm
 
+variable (E M F p q) in
+/-- The global sections of the sheaf of forms of type `(p,q)` are the forms of type `(p,q)` on
+`M`, by pullback along the diffeomorphism `Diffeomorph.ofTop` of `⊤` with `M`. -/
+def globalSectionsEquiv : (typeFormsSheaf E M F p q).obj.obj (op ⊤) ≃ₗ[ℂ]
+    (ofComplexManifold E M).typeForms (F := F) p q :=
+  sectionsEquiv ⊤ ≪≫ₗ (mpullbackTypeEquiv
+    (Diffeomorph.ofTop (I := 𝓘(ℝ, E)) (n := ∞) (⊤ : Opens M) rfl)
+    (by
+      rw [Diffeomorph.coe_ofTop]
+      exact isPseudoholomorphic_ofComplexManifold_subtype_val _) p q).symm
+
+/-- The section over `⊤` of a form on `M` is its pullback along the inclusion of `⊤`. -/
+@[simp]
+theorem sectionsEquiv_globalSectionsEquiv_symm
+    (φ : (ofComplexManifold E M).typeForms (F := F) p q) :
+    sectionsEquiv ⊤ ((globalSectionsEquiv E M F p q).symm φ) =
+      mpullbackType contMDiff_subtypeVal (isPseudoholomorphic_ofComplexManifold_subtype_val _)
+        p q φ := by
+  rw [globalSectionsEquiv, LinearEquiv.trans_symm, LinearEquiv.symm_symm,
+    LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply, mpullbackTypeEquiv_apply]
+  exact congr($(mpullbackType_congr Diffeomorph.coe_ofTop _ _ _ _ p q) φ)
+
+/-- On global sections, the morphism `TauCeti.typeFormsSheaf.delBar` is the operator `∂bar` on
+the forms on `M`. -/
+@[simp]
+theorem globalSectionsEquiv_delBar (s : (typeFormsSheaf E M F p q).obj.obj (op ⊤)) :
+    globalSectionsEquiv E M F p (q + 1) ((delBar E M F p q).hom.app (op ⊤) s) =
+      (ofComplexManifold E M).delBarType p q (globalSectionsEquiv E M F p q s) :=
+  ((LinearEquiv.symm_apply_eq _).1 <| (sectionsEquiv ⊤).injective <| by
+    rw [sectionsEquiv_globalSectionsEquiv_symm, ← delBarType_mpullbackType, sectionsEquiv_delBar,
+      ← sectionsEquiv_globalSectionsEquiv_symm, LinearEquiv.symm_apply_apply]).symm
+
 end typeFormsSheaf
 
 end Sheaf
@@ -325,6 +365,76 @@ theorem sectionsIso_hom_naturality (p : ℕ) {U V : Opens M} (h : V ⟶ U) :
   simp only [HomologicalComplex.comp_f, Category.assoc, dolbeaultComplex.map_f, sectionsIso_hom_f,
     sectionsIso_hom_f_assoc, NatTrans.mapHomologicalComplex_app_f, ← hmap,
     NatTrans.naturality_assoc]
+
+/-- The global sections of the term of degree `q` of the Dolbeault complex of sheaves are the forms
+of type `(p,q)` on `M`. -/
+def globalSectionsEquiv (p q : ℕ) : ((dolbeaultSheafComplex E M F p).X q).obj.obj (op ⊤) ≃ₗ[ℂ]
+    (ofComplexManifold E M).typeForms (F := F) p q :=
+  (((sheafSections (Opens.grothendieckTopology (TopCat.of M)) _).obj (op ⊤)).mapIso
+    (dolbeaultSheafComplexXIso p q)).toLinearEquiv ≪≫ₗ typeFormsSheaf.globalSectionsEquiv E M F p q
+
+/-- `TauCeti.dolbeaultSheafComplex.globalSectionsEquiv` is
+`TauCeti.typeFormsSheaf.globalSectionsEquiv` under the identification of the terms. -/
+theorem globalSectionsEquiv_apply (p q : ℕ)
+    (s : ((dolbeaultSheafComplex E M F p).X q).obj.obj (op ⊤)) :
+    globalSectionsEquiv p q s = typeFormsSheaf.globalSectionsEquiv E M F p q
+      ((dolbeaultSheafComplexXIso p q).hom.hom.app (op ⊤) s) :=
+  (rfl)
+
+/-- On global sections, the differential of the Dolbeault complex of sheaves is the operator `∂bar`
+on the forms on `M`. -/
+@[simp]
+theorem globalSectionsEquiv_d (p q : ℕ)
+    (s : ((dolbeaultSheafComplex E M F p).X q).obj.obj (op ⊤)) :
+    globalSectionsEquiv p (q + 1)
+        (((dolbeaultSheafComplex E M F p).d q (q + 1)).hom.app (op ⊤) s) =
+      (ofComplexManifold E M).delBarType p q (globalSectionsEquiv p q s) := by
+  rw [globalSectionsEquiv_apply, globalSectionsEquiv_apply,
+    ← typeFormsSheaf.globalSectionsEquiv_delBar]
+  -- on sections, a composite of morphisms of sheaves is the composite of the functions
+  exact congr(typeFormsSheaf.globalSectionsEquiv E M F p (q + 1)
+    (($(dolbeaultSheafComplex_d p q)).hom.app (op ⊤) s))
+
+/-- The global sections of degree `q` of the Dolbeault complex of sheaves killed by the differential
+are the `∂bar`-closed forms of type `(p,q)` on `M`. -/
+def closedFormsEquiv (p q : ℕ) :
+    LinearMap.ker (((dolbeaultSheafComplex E M F p).d q (q + 1)).hom.app (op ⊤)).hom ≃ₗ[ℂ]
+      Dolbeault.closedForms E M F p q :=
+  LinearMap.kerEquivOfComp (globalSectionsEquiv p q) (globalSectionsEquiv p (q + 1))
+    (LinearMap.ext (globalSectionsEquiv_d p q)) ≪≫ₗ
+      LinearEquiv.ofEq _ _ (Dolbeault.closedForms_eq_ker p q).symm
+
+/-- `TauCeti.dolbeaultSheafComplex.closedFormsEquiv` is the restriction of
+`TauCeti.dolbeaultSheafComplex.globalSectionsEquiv`. -/
+@[simp]
+theorem coe_closedFormsEquiv_apply (p q : ℕ)
+    (s : LinearMap.ker (((dolbeaultSheafComplex E M F p).d q (q + 1)).hom.app (op ⊤)).hom) :
+    (closedFormsEquiv p q s).val = globalSectionsEquiv p q s.val := by
+  rw [closedFormsEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
+    LinearMap.coe_kerEquivOfComp_apply]
+
+/-- The global section given by a `∂bar`-closed form. -/
+@[simp]
+theorem coe_closedFormsEquiv_symm_apply (p q : ℕ) (φ : Dolbeault.closedForms E M F p q) :
+    ((closedFormsEquiv p q).symm φ).val = (globalSectionsEquiv p q).symm φ.val := by
+  rw [LinearEquiv.eq_symm_apply, ← coe_closedFormsEquiv_apply, LinearEquiv.apply_symm_apply]
+
+/-- The global section given by a form of type `(p,q)` on `M` is in the image of the incoming
+differential exactly when the form is `∂bar`-exact. -/
+theorem globalSectionsEquiv_symm_mem_range_iff (p q : ℕ)
+    (φ : (ofComplexManifold E M).typeForms (F := F) p q) :
+    (globalSectionsEquiv p q).symm φ ∈ LinearMap.range (((dolbeaultSheafComplex E M F p).d
+      ((ComplexShape.up ℕ).prev q) q).hom.app (op ⊤)).hom ↔
+        φ ∈ Dolbeault.exactForms E M F p q :=
+  -- the terms and differentials of the complex of global sections are the global sections of the
+  -- terms and differentials, by definition
+  (HomologicalComplex.moduleCat_mem_iff_exists_d_eq_inv
+    ((((sheafSections (Opens.grothendieckTopology (TopCat.of M)) _).obj
+      (op ⊤)).mapHomologicalComplex (.up ℕ)).obj (dolbeaultSheafComplex E M F p))
+    (Dolbeault.exactForms E M F p) (e := fun q ↦ (globalSectionsEquiv p q).toModuleIso)
+    (fun q ↦ (ofComplexManifold E M).delBarType p q)
+    (fun q ↦ ModuleCat.hom_ext <| LinearMap.ext (globalSectionsEquiv_d p q))
+    (Dolbeault.exactForms_zero p) (Dolbeault.exactForms_succ_eq_range p) q φ).symm
 
 end dolbeaultSheafComplex
 
