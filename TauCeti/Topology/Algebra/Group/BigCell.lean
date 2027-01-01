@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Group.Quotient
+import TauCeti.GroupTheory.GroupAction.TwoTransitive.DoubleCoset
 import TauCeti.Topology.Algebra.Group.Quotient.RightRel
 import TauCeti.Topology.Algebra.GroupAction.SliceChart
 
@@ -29,9 +30,10 @@ group of order two.
 * `Subgroup.HasOpenBigCell.le`: the subgroup `N` is contained in `P`.
 * `Subgroup.HasOpenBigCell.isClosed`, `Subgroup.HasOpenBigCell.t2Space`: the subgroup `P` is closed,
   and `N` is Hausdorff.
-* `Subgroup.HasOpenBigCell.isOpenEmbedding_mk_inv`, `Subgroup.HasOpenBigCell.range_mk_inv`:
-  `n ↦ (w * n)⁻¹ P` is an open embedding of `N` in `G ⧸ P`, whose range is the complement of the
-  base point `P`.
+* `Subgroup.HasOpenBigCell.isOpenEmbedding_mk_inv`: `n ↦ (w * n)⁻¹ P` is an open embedding of `N` in
+  `G ⧸ P`.
+* `Subgroup.HasOpenBigCell.orbit_mk_inv_eq_compl`: the orbit of `w⁻¹ P` under `N` is the complement
+  of the base point `P`.
 -/
 
 public section
@@ -103,21 +105,14 @@ theorem t2Space [IsTopologicalGroup G] : T2Space N :=
   have : T1Space N := h.isOpenEmbedding_mk_inv.isEmbedding.t1Space
   inferInstance
 
-/-- The cosets `(w * n)⁻¹ P` for `n` in `N` are all the cosets other than `P` itself. -/
-theorem range_mk_inv :
-    Set.range (fun n : N ↦ (((w * n : G)⁻¹ : G) : G ⧸ P)) = {((1 : G) : G ⧸ P)}ᶜ := by
-  refine Set.Subset.antisymm ?_ fun x hx ↦ ?_
-  · rintro _ ⟨n, rfl⟩ hn
-    rw [Set.mem_singleton_iff, QuotientGroup.eq, inv_inv, mul_one] at hn
-    exact h.mul_mul_notMem 1 n (by rwa [OneMemClass.coe_one, one_mul])
-  · obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective x
-    rw [Set.mem_compl_singleton_iff, ne_eq, QuotientGroup.eq, mul_one] at hx
-    obtain ⟨p, n, hn⟩ := h.exists_eq_of_notMem hx
-    refine ⟨n, QuotientGroup.eq.2 ?_⟩
-    have hp : w * n * g = (p : G)⁻¹ :=
-      eq_inv_of_mul_eq_one_right (by rw [← mul_assoc, ← mul_assoc, hn, inv_mul_cancel])
-    rw [inv_inv, hp]
-    exact P.inv_mem p.property
+/-- The cosets other than `P` itself form the orbit of `w⁻¹ P` under `N`. -/
+theorem orbit_mk_inv_eq_compl :
+    MulAction.orbit N ((w⁻¹ : G) : G ⧸ P) = {((1 : G) : G ⧸ P)}ᶜ :=
+  orbit_mk_eq_compl_of_mem_or_mem_doubleCoset h.le
+    (fun hw ↦ h.mul_mul_notMem 1 1 (by simpa using hw))
+    (mem_or_mem_doubleCoset_inv_of_mem_or_mem_doubleCoset fun g ↦ or_iff_not_imp_left.2 fun hg ↦
+      let ⟨p, n, hpn⟩ := h.exists_eq_of_notMem hg
+      DoubleCoset.mem_doubleCoset.2 ⟨p, p.property, n, n.property, hpn.symm⟩)
 
 /-- For an open subgroup `U` of `N`, `(p, u) ↦ p w u` is an open embedding of `P × U`. -/
 theorem isOpenEmbedding_of_isOpen {U : Subgroup G} (hUN : U ≤ N)

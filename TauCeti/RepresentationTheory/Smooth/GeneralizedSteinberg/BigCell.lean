@@ -85,19 +85,18 @@ private def bigCell (T : TitsSystem G) (N : Subgroup G) (w : G) (n : N) :
     G ⧸ T.standardParabolic ∅ :=
   ((n * w⁻¹ : G) : G ⧸ _)
 
-variable (T N w) in
-private theorem bigCell_eq_comp_inv : bigCell T N w =
-    (fun n : N ↦ (((w * n)⁻¹ : G) : G ⧸ T.standardParabolic ∅)) ∘ Homeomorph.inv N :=
-  funext fun n ↦ by simp [bigCell]
-
 include h
 
-private theorem isOpenEmbedding_bigCell : Topology.IsOpenEmbedding (bigCell T N w) :=
-  bigCell_eq_comp_inv T N w ▸ h.isOpenEmbedding_mk_inv.comp (Homeomorph.inv N).isOpenEmbedding
+private theorem isOpenEmbedding_bigCell : Topology.IsOpenEmbedding (bigCell T N w) := by
+  convert h.isOpenEmbedding_mk_inv.comp (Homeomorph.inv N).isOpenEmbedding using 1
+  exact funext fun n ↦ by simp [bigCell]
 
+omit [IsTopologicalGroup G] in
 private theorem range_bigCell :
     Set.range (bigCell T N w) = {((1 : G) : G ⧸ T.standardParabolic ∅)}ᶜ := by
-  rw [bigCell_eq_comp_inv, (Homeomorph.inv N).surjective.range_comp, h.range_mk_inv]
+  -- The orbit of `w⁻¹ P` is by definition the range of `n ↦ n • w⁻¹ P`.
+  rw [← h.orbit_mk_inv_eq_compl, MulAction.orbit]
+  exact congrArg Set.range (funext fun n ↦ (MulAction.Quotient.smul_coe _ (n : G) w⁻¹).symm)
 
 end Cell
 
