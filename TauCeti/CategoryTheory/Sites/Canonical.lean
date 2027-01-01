@@ -32,11 +32,15 @@ equal (`CategoryTheory.GrothendieckTopology.hom_ext_of_mem`), and their restrict
 are sheaves for the induced topology
 (`CategoryTheory.GrothendieckTopology.isSheaf_over_forget_op_comp_yoneda_obj`).
 
-Conversely, let `Q` be a separated presheaf every section of which is locally a pull-back of one
-section `c ∈ Q(Y)`. Let `π : Y ⟶ Z` be a covering arrow for which `Q` satisfies the sheaf condition,
-and suppose that `π` identifies two points of `Y` exactly when they have the same pull-back of `c`.
-Then `Z` represents `Q`, and `π` corresponds to `c`
-(`CategoryTheory.GrothendieckTopology.exists_representableBy_of_isSheafFor_singleton`).
+Conversely, for any topology `J`, let `Q` be a separated presheaf every section of which is locally
+a pull-back of one section `c ∈ Q(Y)`. Let `π : Y ⟶ Z` be a covering arrow for which `Q` satisfies
+the sheaf condition. Suppose that `Z` represents a sheaf, as it does if `J` is subcanonical, and
+that `π` identifies two points of `Y` exactly when they have the same pull-back of `c`. Then `Z`
+represents `Q`, and `π` corresponds to `c`
+(`CategoryTheory.GrothendieckTopology.exists_representableBy_of_isSheafFor_singleton`). For the
+injectivity in this statement it is enough that `Z` represents a separated presheaf: a section over
+`Z` whose pull-backs distinguish the points that lift to `Y` distinguishes all points of `Z`
+(`CategoryTheory.GrothendieckTopology.injective_map_op_of_generate_singleton_mem`).
 -/
 
 public section
@@ -117,13 +121,37 @@ theorem isSheaf_over_forget_op_comp_yoneda_obj (U X : C) :
   (isSheaf_iff_isSheaf_of_type _ _).1
     ((Over.forget U).op_comp_isSheaf (J.over U) J (J.yoneda.obj X))
 
-/-- **Presheaves generated locally by one section are representable.** Let `J` be a subcanonical
-topology, `Q` a `J`-separated presheaf, `π : Y ⟶ Z` a `J`-covering arrow for which `Q` satisfies
-the sheaf condition, and `c ∈ Q(Y)`. Suppose that two points of `Y` have the same pull-back of `c`
-exactly when they have the same image in `Z`, and that every section of `Q` is `J`-locally a
-pull-back of `c`. Then `Z` represents `Q`, and `π` corresponds to `c`. -/
+omit [J.Subcanonical] in
+/-- **Injectivity of the pull-back of a section can be checked on a cover.** Let `π : Y ⟶ Z` be a
+`J`-covering arrow to an object which represents a `J`-separated presheaf, and `z` a section over
+`Z` of a presheaf `Q`. If the points of `Z` that lift to `Y` are distinguished by the pull-backs of
+`z`, then so are all points of `Z`. -/
+theorem injective_map_op_of_generate_singleton_mem {Q : Cᵒᵖ ⥤ Type w} {Y Z : C} {π : Y ⟶ Z}
+    (hZ : Presieve.IsSeparated J (CategoryTheory.yoneda.obj Z))
+    (hπ : Sieve.generate (Presieve.singleton π) ∈ J Z) (z : Q.obj (op Z))
+    (hz : ∀ ⦃U : C⦄ (y₁ y₂ : U ⟶ Y),
+      Q.map (y₁ ≫ π).op z = Q.map (y₂ ≫ π).op z → y₁ ≫ π = y₂ ≫ π) (T : C) :
+    Function.Injective fun f : T ⟶ Z ↦ Q.map f.op z := by
+  intro f₁ f₂ (h : Q.map f₁.op z = Q.map f₂.op z)
+  -- two morphisms to `Z` both lift to `Y` on a covering sieve
+  refine (hZ _ (J.intersection_covering (J.pullback_stable f₁ hπ)
+    (J.pullback_stable f₂ hπ))).ext ?_
+  rintro U g ⟨⟨_, y₁, _, ⟨⟩, h₁⟩, ⟨_, y₂, _, ⟨⟩, h₂⟩⟩
+  have hy : Q.map (y₁ ≫ π).op z = Q.map (y₂ ≫ π).op z := by
+    rw [h₁, h₂]
+    simp only [op_comp, Functor.map_comp_apply, h]
+  exact h₁.symm.trans ((hz y₁ y₂ hy).trans h₂)
+
+omit [J.Subcanonical] in
+/-- **Presheaves generated locally by one section are representable.** Let `Q` be a `J`-separated
+presheaf, `π : Y ⟶ Z` a `J`-covering arrow for which `Q` satisfies the sheaf condition, and
+`c ∈ Q(Y)`. Assume that the presheaf represented by `Z` is a `J`-sheaf, for instance that `J` is
+subcanonical. Suppose that two points of `Y` have the same pull-back of `c` exactly when they have
+the same image in `Z`, and that every section of `Q` is `J`-locally a pull-back of `c`. Then `Z`
+represents `Q`, and `π` corresponds to `c`. -/
 theorem exists_representableBy_of_isSheafFor_singleton {Q : Cᵒᵖ ⥤ Type w}
     (hQ : Presieve.IsSeparated J Q) {Y Z : C} {π : Y ⟶ Z}
+    (hZ : Presieve.IsSheaf J (CategoryTheory.yoneda.obj Z))
     (hπ : Sieve.generate (Presieve.singleton π) ∈ J Z)
     (hQπ : Presieve.IsSheafFor Q (Presieve.singleton π)) (c : Q.obj (op Y))
     (hc : ∀ ⦃T : C⦄ (y₁ y₂ : T ⟶ Y), Q.map y₁.op c = Q.map y₂.op c ↔ y₁ ≫ π = y₂ ≫ π)
@@ -135,30 +163,22 @@ theorem exists_representableBy_of_isSheafFor_singleton {Q : Cᵒᵖ ⥤ Type w}
   have hzπ {T : C} (y : T ⟶ Y) : Q.map (y ≫ π).op z = Q.map y.op c := by
     rw [op_comp, Functor.map_comp_apply, hz]
   have hbij (T : C) : Function.Bijective fun f : T ⟶ Z ↦ Q.map f.op z := by
-    refine ⟨fun f₁ f₂ (h : Q.map f₁.op z = Q.map f₂.op z) ↦ ?_, fun q ↦ ?_⟩
-    · -- two morphisms to `Z` both lift to `Y` on a covering sieve
-      refine J.hom_ext_of_mem (J.intersection_covering (J.pullback_stable f₁ hπ)
-        (J.pullback_stable f₂ hπ)) ?_
-      rintro U g ⟨⟨_, y₁, _, ⟨⟩, h₁⟩, ⟨_, y₂, _, ⟨⟩, h₂⟩⟩
-      have hy : Q.map y₁.op c = Q.map y₂.op c := by
-        rw [← hzπ y₁, ← hzπ y₂, h₁, h₂]
-        simp only [op_comp, Functor.map_comp_apply, h]
-      exact h₁.symm.trans (((hc y₁ y₂).1 hy).trans h₂)
-    · -- the local lifts of `q` to `Y` become compatible in `Z`
-      obtain ⟨R, hR, hRq⟩ := hloc q
-      choose y hy using hRq
-      obtain ⟨f, hf, -⟩ := Subcanonical.isSheaf_of_isRepresentable (J := J)
-        (CategoryTheory.yoneda.obj Z) R hR (fun U g hg ↦ y g hg ≫ π)
-        fun U₁ U₂ V g₁ g₂ f₁ f₂ h₁ h₂ e ↦ by
-          have hq {W : C} (g : V ⟶ W) (f : W ⟶ T) (hf : R f) :
-              Q.map (g ≫ y f hf).op c = Q.map (g ≫ f).op q := by
-            simp only [op_comp, Functor.map_comp_apply, hy]
-          have : (g₁ ≫ y f₁ h₁) ≫ π = (g₂ ≫ y f₂ h₂) ≫ π :=
-            (hc _ _).1 ((hq g₁ f₁ h₁).trans (e ▸ (hq g₂ f₂ h₂).symm))
-          simpa using this
-      refine ⟨f, (hQ R hR).ext fun U g hg ↦ ?_⟩
-      have hg' : g ≫ f = y g hg ≫ π := hf g hg
-      rw [← Functor.map_comp_apply, ← op_comp, hg', hzπ, hy]
+    refine ⟨J.injective_map_op_of_generate_singleton_mem hZ.isSeparated hπ z
+      (fun U y₁ y₂ h ↦ (hc y₁ y₂).1 (by rwa [← hzπ y₁, ← hzπ y₂])) T, fun q ↦ ?_⟩
+    -- the local lifts of `q` to `Y` become compatible in `Z`
+    obtain ⟨R, hR, hRq⟩ := hloc q
+    choose y hy using hRq
+    obtain ⟨f, hf, -⟩ := hZ R hR (fun U g hg ↦ y g hg ≫ π)
+      fun U₁ U₂ V g₁ g₂ f₁ f₂ h₁ h₂ e ↦ by
+        have hq {W : C} (g : V ⟶ W) (f : W ⟶ T) (hf : R f) :
+            Q.map (g ≫ y f hf).op c = Q.map (g ≫ f).op q := by
+          simp only [op_comp, Functor.map_comp_apply, hy]
+        have : (g₁ ≫ y f₁ h₁) ≫ π = (g₂ ≫ y f₂ h₂) ≫ π :=
+          (hc _ _).1 ((hq g₁ f₁ h₁).trans (e ▸ (hq g₂ f₂ h₂).symm))
+        simpa using this
+    refine ⟨f, (hQ R hR).ext fun U g hg ↦ ?_⟩
+    have hg' : g ≫ f = y g hg ≫ π := hf g hg
+    rw [← Functor.map_comp_apply, ← op_comp, hg', hzπ, hy]
   exact ⟨{ homEquiv := .ofBijective _ (hbij _)
            homEquiv_comp f g := by simp }, hz⟩
 

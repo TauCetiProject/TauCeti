@@ -34,6 +34,8 @@ Unlike the polynomials of degree at most `m` (`TauCeti.polyDegLE`), the rational
 * `TauCeti.rationalSet_mono`: `rationalSet a b m n` increases with `m` and `n`.
 * `TauCeti.rationalSet_zero_right`: the functions of type `(m, 0)` are the polynomials of degree at
   most `m`.
+* `TauCeti.rationalSet_eq_univ_of_le`: for `b ≤ a`, every continuous function on `[a, b]` is a
+  rational function of every type `(m, n)`.
 
 ## References
 
@@ -137,5 +139,17 @@ theorem zero_mem_rationalSet : (0 : C(Icc a b, ℝ)) ∈ rationalSet a b m n :=
 
 theorem rationalSet_nonempty : (rationalSet a b m n).Nonempty :=
   ⟨0, zero_mem_rationalSet⟩
+
+/-- For `b ≤ a`, every continuous function on `[a, b]` is constant, hence a rational function of
+type `(m, n)` without poles on `[a, b]`. -/
+theorem rationalSet_eq_univ_of_le (hba : b ≤ a) : rationalSet a b m n = univ := by
+  refine eq_univ_of_forall fun f ↦ ?_
+  obtain ⟨p, hp, hfp⟩ := exists_norm_sub_eq_bestApproxError (n := 0) f
+  rw [bestApproxError_eq_zero_of_le hba, norm_sub_eq_zero_iff] at hfp
+  exact hfp ▸ polyDegLE_subset_rationalSet (toContinuousMapOn_mem_polyDegLE (hp.trans m.zero_le))
+
+/-- For `b ≤ a`, every continuous function on `[a, b]` lies in `rationalSet a b m n`. -/
+theorem mem_rationalSet_of_le (hba : b ≤ a) (f : C(Icc a b, ℝ)) : f ∈ rationalSet a b m n :=
+  rationalSet_eq_univ_of_le hba ▸ mem_univ f
 
 end TauCeti

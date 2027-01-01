@@ -16,7 +16,7 @@ import TauCeti.RingTheory.Ideal.KrullIntersection
 
 For a nonempty chain of full lattices over a discrete valuation ring stable under nonzero
 scalars, the least lattice containing a nonzero vector determines its value. A strictly
-decreasing grading with values in a linear order then recovers each lattice as the set of vectors of
+decreasing grading with values in a preorder then recovers each lattice as the set of vectors of
 value at least its grade.
 
 ## Main results
@@ -95,11 +95,11 @@ theorem IsChain.exists_isLeast_mem_of_isFullLattice (hC : IsChain (· ≤ ·) C)
   rw [← lengthIndex_add_lengthIndex K _ (L : Submodule O V) _] at hi
   exact (lt_add_of_pos_right _ hpos).not_ge hi
 
-/-- For a strictly decreasing grading `c`, with values in a linear order, of a nonempty
+/-- For a strictly decreasing grading `c`, with values in a preorder, of a nonempty
 scalar-stable chain of full lattices over a discrete valuation ring, there is a function `α` taking
 zero to `⊤` and each nonzero vector to the grade of its least containing member. For every member
 `L`, membership is equivalent to having value at least `c L`. -/
-theorem IsChain.exists_forall_mem_iff_grade_le {Γ : Type*} [LinearOrder Γ]
+theorem IsChain.exists_forall_mem_iff_grade_le {Γ : Type*} [Preorder Γ]
     (hC : IsChain (· ≤ ·) C) (hne : C.Nonempty) (hs : ∀ a : Kˣ, ∀ L ∈ C, a • L ∈ C)
     (c : fullLattices O K V → Γ) (hc : StrictAntiOn c C) :
     ∃ α : V → WithTop Γ, α 0 = ⊤ ∧
