@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Topology
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ContMDiffSection
-import TauCeti.Geometry.Manifold.VectorBundle.Section.FiniteAtlas
+import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
+import TauCeti.Geometry.Manifold.VectorBundle.Section.CompletelyMetrizable
+import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
 /-!
 # The Sobolev class of a `Cᵏ` section depends continuously on the section
@@ -16,7 +18,7 @@ Let `V → M` be a `Cᵏ` real vector bundle with finite-dimensional model fibre
 without boundary modelled on a finite-dimensional real inner product space, and let `A` be a finite
 bundle atlas, so that `M` is compact. The `Cᵏ` sections of `V` carry the topology
 `ContMDiffSection.frameTopology` of uniform convergence of the derivatives through order `k`, which
-is that of a Banach space and does not depend on the covering family of frames used to define it.
+is complete and metrizable and does not depend on the covering family of frames used to define it.
 This file shows that the linear map `TauCeti.SobolevSection.ofContMDiffSection` into `W^{k,p}(V)`
 is continuous for this topology, for every `1 ≤ p ≤ ∞`.
 
@@ -86,14 +88,14 @@ theorem continuous_ofContMDiffSection {κ : Type*} (e : κ → Trivialization F 
     letI := frameTopology (I := 𝓘(ℝ, E)) (n := k) e U hU
     Continuous (ofContMDiffSection A μ p k) := by
   have := A.compactSpace
-  let _ := frameTopology (I := 𝓘(ℝ, E)) (n := k) e U hU
-  -- Identify the `Cᵏ` sections with a Banach space `G`, and apply the closed graph theorem on `G`.
-  obtain ⟨G, _, _, _, ⟨L⟩⟩ :=
-    exists_continuousLinearEquiv_completeSpace_of_compactSpace (I := 𝓘(ℝ, E)) k e U hU hcover
-  have hT : Continuous (ofContMDiffSection A μ p k ∘ₗ L.symm.toLinearMap) :=
-    LinearMap.continuous_of_seq_closed_graph _ fun u g w hu hw ↦
-      eq_ofContMDiffSection_of_tendsto (fun x ↦ (((continuous_eval_const e U hU hcover x).comp
-        L.symm.continuous).tendsto g).comp hu) hw
-  exact (hT.comp L.continuous).congr fun s ↦ congrArg _ (L.symm_apply_apply s)
+  -- The `Cᵏ` sections form an F-space, so the closed graph theorem applies.
+  let _ := frameUniformSpace (I := 𝓘(ℝ, E)) (n := k) e U hU
+  have := isUniformAddGroup_frameUniformSpace (I := 𝓘(ℝ, E)) (n := k) e U hU
+  have := completeSpace_frameTopology (I := 𝓘(ℝ, E)) (n := k) e U hU hcover
+  have := metrizableSpace_frameTopology (I := 𝓘(ℝ, E)) (n := k) e U hU hcover
+  have := continuousSMul_frameTopology (I := 𝓘(ℝ, E)) (n := k) e U hU
+  exact LinearMap.continuous_of_seq_closed_graph_of_hasZeroSequenceOfUnits _ fun u s w hu hw ↦
+    eq_ofContMDiffSection_of_tendsto
+      (fun x ↦ ((continuous_eval_const e U hU hcover x).tendsto s).comp hu) hw
 
 end TauCeti.SobolevSection

@@ -8,10 +8,12 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Topology
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ContMDiffSection
 import TauCeti.Analysis.Sobolev.Wkp.Nonseparable
-import TauCeti.Geometry.Manifold.VectorBundle.Section.FiniteAtlas
+import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
+import TauCeti.Geometry.Manifold.VectorBundle.Section.CompletelyMetrizable
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Smoothing
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ContMDiffSection.Continuity
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density
+import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
 /-!
 # The closure of the smooth sections in `W^{k,∞}(V)`
@@ -107,21 +109,20 @@ theorem isClosedEmbedding_ofContMDiffSection_top {κ : Type*} (e : κ → Trivia
     letI := frameTopology (I := 𝓘(ℝ, E)) (n := k) e U hU
     IsClosedEmbedding (ofContMDiffSection A μ ∞ k) := by
   have := A.compactSpace
-  let _ := frameTopology (I := 𝓘(ℝ, E)) (n := k) e U hU
-  -- Identify the `Cᵏ` sections with a Banach space `G`, and apply the open mapping theorem on `G`.
-  obtain ⟨G, _, _, _, ⟨L⟩⟩ :=
-    exists_continuousLinearEquiv_completeSpace_of_compactSpace (I := 𝓘(ℝ, E)) k e U hU hcover
-  let T : G →L[ℝ] SobolevSection A μ ∞ k :=
-    ⟨ofContMDiffSection A μ ∞ k ∘ₗ L.symm.toLinearMap,
-      (continuous_ofContMDiffSection A μ ∞ k e U hU hcover).comp L.symm.continuous⟩
-  have hrange : range T = range (ofContMDiffSection A μ ∞ k) :=
-    L.symm.surjective.range_comp (ofContMDiffSection A μ ∞ k)
-  obtain ⟨C, hC⟩ := T.antilipschitz_of_injective_of_isClosed_range
-    ((ofContMDiffSection_injective A μ ∞ k).comp L.symm.injective)
-    (hrange ▸ isClosed_range_ofContMDiffSection_top A μ k)
-  have hT : T ∘ L = ofContMDiffSection A μ ∞ k :=
-    funext fun s ↦ congrArg (ofContMDiffSection A μ ∞ k) (L.symm_apply_apply s)
-  exact hT ▸ (hC.isClosedEmbedding T.uniformContinuous).comp L.toHomeomorph.isClosedEmbedding
+  -- The `Cᵏ` sections form an F-space, so the open mapping theorem applies.
+  let _ := frameUniformSpace (I := 𝓘(ℝ, E)) (n := k) e U hU
+  have := isUniformAddGroup_frameUniformSpace (I := 𝓘(ℝ, E)) (n := k) e U hU
+  have := completeSpace_frameTopology (I := 𝓘(ℝ, E)) (n := k) e U hU hcover
+  have := metrizableSpace_frameTopology (I := 𝓘(ℝ, E)) (n := k) e U hU hcover
+  have := continuousSMul_frameTopology (I := 𝓘(ℝ, E)) (n := k) e U hU
+  let T : Cₛ^k⟮𝓘(ℝ, E); F, V⟯ →L[ℝ] SobolevSection A μ ∞ k :=
+    ⟨ofContMDiffSection A μ ∞ k, continuous_ofContMDiffSection A μ ∞ k e U hU hcover⟩
+  let L := T.equivRangeOfHasZeroSequenceOfUnits (ofContMDiffSection_injective A μ ∞ k)
+    (isClosed_range_ofContMDiffSection_top A μ k)
+  have hL : Subtype.val ∘ L = ofContMDiffSection A μ ∞ k :=
+    congrArg (Subtype.val ∘ ·) (T.coeFn_equivRangeOfHasZeroSequenceOfUnits _ _)
+  exact ⟨hL ▸ IsEmbedding.subtypeVal.comp L.toHomeomorph.isEmbedding,
+    isClosed_range_ofContMDiffSection_top A μ k⟩
 
 end FiniteOrder
 
