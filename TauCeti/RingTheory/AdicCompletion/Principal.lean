@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.KrullDimension.Basic
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 public import TauCeti.RingTheory.AdicCompletion.Pow
+
+import TauCeti.RingTheory.KrullDimension.Basic
 
 /-!
 # Completeness for a principal subideal
@@ -17,7 +20,9 @@ implies completeness for any multiple of `π`, even when their powers are not co
 enough that some power of `r` lies in `I`.
 This allows the passage from pseudouniformiser-adic to `p`-adic completeness in integral rings.
 Every ring is complete for the zero ideal `(0)`, in particular every field for its maximal ideal,
-and in a nonzero `I`-adically complete ring no element of `I` is a unit.
+and in a nonzero `I`-adically complete ring no element of `I` is a unit. In a local domain of
+dimension at most one, such as a valuation ring of rank one, completeness along one nonzero
+nonunit is completeness along any other, because their powers are cofinal.
 
 The key point is to sum every tail of a series `∑ rⁿ • cₙ` in the `I`-adic filtration.
 Factoring out `rᴺ` from the tail proves divisibility of the remainder; this does not assume
@@ -100,6 +105,23 @@ theorem IsAdicComplete.span_singleton_of_dvd {π r : R}
     [IsAdicComplete (Ideal.span {π}) M] (h : π ∣ r) :
     IsAdicComplete (Ideal.span {r}) M :=
   .span_singleton_of_mem (Ideal.mem_span_singleton.mpr h)
+
+/-- In a local domain of dimension at most one, completeness along a nonzero element `t` implies
+completeness along every nonunit `s`. -/
+theorem IsAdicComplete.span_singleton_of_krullDimLE_one [IsLocalRing R] [IsDomain R]
+    [Ring.KrullDimLE 1 R] {s t : R} [IsAdicComplete (Ideal.span {t}) M] (hs : ¬IsUnit s)
+    (ht : t ≠ 0) : IsAdicComplete (Ideal.span {s}) M :=
+  have ⟨_, hk⟩ := Ring.KrullDimLE.maximalIdeal_le_radical (I := Ideal.span {t})
+    (by rwa [ne_eq, Ideal.span_singleton_eq_bot]) ((IsLocalRing.mem_maximalIdeal s).mpr hs)
+  .span_singleton_of_pow_mem hk
+
+/-- In a local domain of dimension at most one, for instance a valuation ring of rank one, all
+nonzero nonunits define the same notion of adic completeness. -/
+theorem IsAdicComplete.span_singleton_iff_of_krullDimLE_one [IsLocalRing R] [IsDomain R]
+    [Ring.KrullDimLE 1 R] {s t : R} (hs : ¬IsUnit s) (hs0 : s ≠ 0) (ht : ¬IsUnit t)
+    (ht0 : t ≠ 0) : IsAdicComplete (Ideal.span {s}) M ↔ IsAdicComplete (Ideal.span {t}) M :=
+  ⟨fun _ ↦ .span_singleton_of_krullDimLE_one ht hs0,
+    fun _ ↦ .span_singleton_of_krullDimLE_one hs ht0⟩
 
 /-- Every module is complete for the principal ideal `(0)`. -/
 instance IsAdicComplete.span_singleton_zero : IsAdicComplete (Ideal.span {(0 : R)}) M := by
