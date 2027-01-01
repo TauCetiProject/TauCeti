@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.RepresentationTheory.Tensor.Pi.External
+import TauCeti.LinearAlgebra.PiTensorProduct.Dual
 import TauCeti.LinearAlgebra.PiTensorProduct.Map
 import TauCeti.LinearAlgebra.PiTensorProduct.Slot.Basic
 
@@ -26,6 +27,8 @@ tensor product of given subspaces (`TauCeti.PiTensorProduct.mem_range_map_subtyp
 
 * `Representation.invariants_piExternalTensor`: the invariants of an external tensor product.
 * `Representation.piTensorProductInvariantsEquiv`: the same as a linear equivalence.
+* `Representation.invariants_piExternalTensor_ne_bot_iff`: an external tensor product has nonzero
+  invariants exactly when each factor does.
 -/
 
 public section
@@ -77,5 +80,12 @@ theorem coe_piTensorProductInvariantsEquiv (x : ⨂[k] i, (ρ i).invariants) :
     (piTensorProductInvariantsEquiv ρ x : ⨂[k] i, V i) =
       PiTensorProduct.map (fun i ↦ (ρ i).invariants.subtype) x :=
   (rfl)
+
+/-- An external tensor product of a finite family of representations over a field has a nonzero
+invariant vector exactly when each factor has one. -/
+theorem invariants_piExternalTensor_ne_bot_iff :
+    (piExternalTensor ρ).invariants ≠ ⊥ ↔ ∀ i, (ρ i).invariants ≠ ⊥ := by
+  simp only [← Submodule.nontrivial_iff_ne_bot, ← PiTensorProduct.nontrivial_iff (R := k),
+    (piTensorProductInvariantsEquiv ρ).toEquiv.nontrivial_congr]
 
 end Representation

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import TauCeti.Analysis.InnerProductSpace.SesquilinearForm
+import Mathlib.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
 
 /-!
@@ -37,6 +38,8 @@ sesquilinear form on a space without a chosen norm.
 * `LinearMap.PairingSpace.inner_def`: the inner product is `P`.
 * `LinearMap.PairingSpace.inner_starProjection`: the pairing of the projections to the line of `Θ`
   is the line pairing.
+* `LinearMap.IsPosDef.exists_basis_apply_eq_ite`: a finite-dimensional subspace has a basis which is
+  orthonormal for the form.
 * `LinearMap.IsPosDef.isCompl_orthogonalBilin`: a finite-dimensional subspace is complemented by its
   orthogonal complement.
 * `LinearMap.IsPosDef.mem_sup_orthogonalBilin`: a criterion for a vector to be the sum of a vector
@@ -83,6 +86,12 @@ theorem _root_.ContinuousLinearMap.isPosDef_toLinearMap₁₂ {X : Type*} [AddCo
     (hB : ∀ x y, starRingEnd 𝕜 (B x y) = B y x) (hpos : ∀ x, x ≠ 0 → 0 < RCLike.re (B x x)) :
     B.toLinearMap₁₂.IsPosDef :=
   ⟨LinearMap.isSymm_def.2 hB, hpos⟩
+
+/-- The inner product of an inner product space is positive definite as a sesquilinear form. -/
+instance isPosDef_innerₛₗ {E : Type*} [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] :
+    (innerₛₗ 𝕜 (E := E)).IsPosDef :=
+  ⟨⟨fun x y ↦ inner_conj_symm y x⟩, fun v hv ↦ by
+    simpa using pow_pos (norm_pos_iff.2 hv) 2⟩
 
 variable (P : W →ₗ⋆[𝕜] W →ₗ[𝕜] 𝕜)
 
@@ -175,6 +184,17 @@ theorem isCompl_orthogonalBilin (X : Submodule 𝕜 V) [FiniteDimensional 𝕜 X
     exact (Submodule.mem_orthogonal _ _).1 hz _ (Submodule.mem_map_of_mem hn)
   · rw [← e.symm_apply_apply v, h, map_add]
     simp
+
+/-- A finite-dimensional subspace has a basis which is orthonormal for a positive definite form. -/
+theorem exists_basis_apply_eq_ite (X : Submodule 𝕜 V) [FiniteDimensional 𝕜 X] :
+    ∃ b : Module.Basis (Fin (Module.finrank 𝕜 X)) 𝕜 X,
+      ∀ i j, P (b i) (b j) = if i = j then 1 else 0 := by
+  let e := (PairingSpace.equiv P).submoduleMap X
+  let o := (stdOrthonormalBasis 𝕜 (X.map (PairingSpace.equiv P).toLinearMap)).reindex
+    (finCongr e.finrank_eq.symm)
+  have h (i) : PairingSpace.equiv P (o.toBasis.map e.symm i) = o i := by simp [e]
+  refine ⟨o.toBasis.map e.symm, fun i j ↦ ?_⟩
+  rw [← o.inner_eq_ite, Submodule.coe_inner, ← PairingSpace.inner_def, h, h]
 
 variable {P}
 
