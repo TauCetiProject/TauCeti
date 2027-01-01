@@ -79,8 +79,9 @@ variable {P : Place k F} {a : k}
   (ht : P.ord (algebraMap (RatFunc k) F (RatFunc.X - RatFunc.C a)) = 1)
 include ht
 
-/-- A place at which `t - a` is a prime element is unramified over `k(t)`, and `t - a` is a prime
-element at the place below. -/
+/-- A place at which `t - a` is a prime element has ramification index one over `k(t)`, and `t - a`
+is a prime element at the place below. The place is unramified over `k(t)` only if its residue
+extension is also separable, which is not assumed here. -/
 private theorem ramificationIdx_eq_one_and_ord_X_sub_C_eq_one :
     ramificationIdx (RatFunc k) P = 1 ∧
       (P.restrict k (RatFunc k)).ord (RatFunc.X - RatFunc.C a) = 1 := by
