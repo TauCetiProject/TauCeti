@@ -53,7 +53,7 @@ theorem Fi22.mem_zpowers_a_of_commute {g : Equiv.Perm (Fin 3510)} (hg : g ∈ Fi
   have : Fact (Nat.Prime 13) := ⟨by decide⟩
   -- Apply the lemma to `g` and `a` as elements of the group `Fi22`.
   have h := Commute.mem_zpowers_of_not_sq_dvd_natCard (g := (⟨g, hg⟩ : Fi22)) (c := ⟨a, a_mem⟩)
-    (Subtype.ext hc.eq) (Subtype.ext hn) ((Subgroup.orderOf_mk _ _).trans orderOf_a)
+    (Subtype.ext hc.eq) (Subtype.ext hn) ((Subgroup.orderOf_mk _ _).trans orderOf_a).symm.dvd
     not_thirteen_sq_dvd_natCard_Fi22
   simpa only [Subgroup.mem_zpowers_iff, Subtype.ext_iff, Subgroup.coe_zpow] using h
 
