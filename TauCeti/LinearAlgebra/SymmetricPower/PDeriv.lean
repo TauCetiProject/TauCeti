@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Derivation.PDeriv
-public import TauCeti.LinearAlgebra.SymmetricPower.Semilinear
+public import TauCeti.LinearAlgebra.SymmetricPower.Algebra
+import Mathlib.LinearAlgebra.TensorProduct.Basis
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Data.Fin.Tuple.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.RingTheory.Derivation.Basic
 
 /-!
@@ -34,6 +36,8 @@ coordinate derivatives `∂ᵢ`, a symmetric tensor `x` splits as `∑ᵢ bᵢ �
 
 * `SymmetricPower.comulLeft_tprod`: the formula on pure symmetric tensors.
 * `SymmetricPower.comulLeft_consMul`: the Leibniz rule.
+* `SymmetricPower.comulLeft_tprod_const`, `SymmetricPower.exists_comulLeft_consMul_tprod_const`: the
+  splittings of `xⁿ⁺¹` and of `y xⁿ`.
 * `SymmetricPower.comulLeft_mapₛₗ`, `SymmetricPower.comulLeft_map`: naturality.
 * `SymmetricPower.comulLeft_eq_sum`: the splitting in a finite basis.
 * `SymmetricPower.toSymmetricAlgebra_pderiv`: the derivative is `SymmetricAlgebra.pderiv`.
@@ -50,16 +54,6 @@ namespace SymmetricPower
 variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] {n : ℕ}
 
 /-! ### Splitting off one factor -/
-
-/-- Omitting the `i`-th factor of a reordered product omits the `σ i`-th factor of the product. -/
-private theorem tprod_removeNth_comp_perm (σ : Equiv.Perm (Fin (n + 1))) (v : Fin (n + 1) → M)
-    (i : Fin (n + 1)) :
-    (⨂ₛ[R] j, i.removeNth (fun k ↦ v (σ k)) j) = ⨂ₛ[R] j, (σ i).removeNth v j := by
-  apply toSymmetricAlgebra_injective n
-  simp only [toSymmetricAlgebra_tprod, Fin.removeNth_apply]
-  rw [Fin.prod_univ_succAbove_eq_erase (fun k ↦ SymmetricAlgebra.ι R M (v (σ k))) i,
-    Fin.prod_univ_succAbove_eq_erase (fun k ↦ SymmetricAlgebra.ι R M (v k)) (σ i)]
-  exact Finset.prod_equiv σ (by simp) fun _ _ ↦ rfl
 
 variable (R M) in
 /-- **Splitting off one factor**: the linear map `Symⁿ⁺¹ M → M ⊗ Symⁿ M`,
@@ -92,19 +86,35 @@ theorem comulLeft_consMul (m : M) (x : Sym[R]^(n + 1)M) :
   refine SymmetricPower.ext fun v ↦ ?_
   simp [Fin.sum_univ_succ (n := n + 1), Fin.removeNth_succ_cons]
 
-/-- Splitting a factor off an `(n + 1)`-st power. -/
+/-- Splitting a factor off an `(n + 1)`-st power. This closed form is preferred to the sum of
+`SymmetricPower.comulLeft_tprod`. -/
+@[simp high]
 theorem comulLeft_tprod_const (u : M) :
     comulLeft R M n (⨂ₛ[R] _, u) = (n + 1) • (u ⊗ₜ[R] (⨂ₛ[R] _, u)) := by
-  simp [Fin.removeNth]
+  simp [comulLeft_tprod, Fin.removeNth]
+
+/-- Splitting a factor off `y xⁿ` splits off `y`, or splits off `x`. -/
+theorem exists_comulLeft_consMul_tprod_const (x y : M) (n : ℕ) :
+    ∃ t : Sym[R]^n M, comulLeft R M n (consMul R M n y (⨂ₛ[R] _, x)) =
+      y ⊗ₜ[R] (⨂ₛ[R] _, x) + x ⊗ₜ[R] t := by
+  cases n with
+  | zero =>
+    refine ⟨0, ?_⟩
+    rw [consMul_tprod, comulLeft_tprod, Fin.sum_univ_one, Fin.cons_zero, TensorProduct.tmul_zero,
+      add_zero]
+    congr 2
+  | succ n =>
+    refine ⟨(n + 1) • consMul R M n y (⨂ₛ[R] _, x), ?_⟩
+    rw [comulLeft_consMul, comulLeft_tprod_const, map_nsmul, LinearMap.lTensor_tmul,
+      TensorProduct.tmul_smul]
 
 /-- **Naturality of splitting** for semilinear maps. -/
 @[simp]
 theorem comulLeft_mapₛₗ {R' M' : Type*} [CommSemiring R'] [AddCommMonoid M'] [Module R' M']
     {a : R →+* R'} (f : M →ₛₗ[a] M') (x : Sym[R]^(n + 1)M) :
-    comulLeft R' M' n (mapₛₗ (n + 1) f x) =
-      TensorProduct.map f (mapₛₗ n f) (comulLeft R M n x) := by
-  suffices h : comulLeft R' M' n ∘ₛₗ mapₛₗ (n + 1) f =
-      TensorProduct.map f (mapₛₗ n f) ∘ₛₗ comulLeft R M n from LinearMap.congr_fun h x
+    comulLeft R' M' n (mapₛₗ f x) = TensorProduct.map f (mapₛₗ f) (comulLeft R M n x) := by
+  suffices h : comulLeft R' M' n ∘ₛₗ mapₛₗ f =
+      TensorProduct.map f (mapₛₗ f) ∘ₛₗ comulLeft R M n from LinearMap.congr_fun h x
   exact LinearMap.ext_on_range (span_tprod_eq_top R _ M) fun v ↦ by
     simp [Fin.removeNth_apply]
 
@@ -139,13 +149,7 @@ theorem pderiv_tprod (φ : Module.Dual R M) (v : Fin (n + 1) → M) :
 theorem pderiv_consMul (φ : Module.Dual R M) (m : M) (x : Sym[R]^(n + 1)M) :
     pderiv (n + 1) φ (consMul R M (n + 1) m x) =
       φ m • x + consMul R M n m (pderiv n φ x) := by
-  suffices h : ∀ t : M ⊗[R] Sym[R]^n M, TensorProduct.lid R _ (φ.rTensor _
-      ((consMul R M n m).lTensor M t)) = consMul R M n m (TensorProduct.lid R _ (φ.rTensor _ t)) by
-    simp [pderiv_apply, h]
-  intro t
-  induction t with
-  | add t₁ t₂ h₁ h₂ => simp only [map_add, h₁, h₂]
-  | tmul u y => simp
+  simp [pderiv_apply, ← LinearMap.lTensor_rTensor_comm]
 
 /-- In the symmetric algebra, the derivative along `φ` is `SymmetricAlgebra.pderiv φ`. -/
 @[simp]
@@ -180,14 +184,9 @@ theorem pderiv_comm (φ ψ : Module.Dual R M) (x : Sym[R]^(n + 2)M) :
 theorem comulLeft_eq_sum {κ : Type*} [Fintype κ] (b : Module.Basis κ R M)
     (x : Sym[R]^(n + 1)M) :
     comulLeft R M n x = ∑ i, b i ⊗ₜ[R] pderiv n (b.coord i) x := by
-  suffices h : comulLeft R M n = ∑ i, TensorProduct.mk R M _ (b i) ∘ₗ pderiv n (b.coord i) by
-    simp [h]
-  refine SymmetricPower.ext fun v ↦ ?_
-  simp only [comulLeft_tprod, LinearMap.sum_apply, LinearMap.comp_apply, pderiv_tprod, map_sum,
-    TensorProduct.mk_apply, map_smul]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  simp_rw [TensorProduct.smul_tmul', ← TensorProduct.sum_tmul, Module.Basis.coord_apply,
-    b.sum_repr]
+  classical
+  rw [← (TensorProduct.equivFinsuppOfBasisLeft b).symm_apply_apply (comulLeft R M n x),
+    TensorProduct.equivFinsuppOfBasisLeft_symm_apply, Finsupp.sum_fintype _ _ (by simp)]
+  simp only [TensorProduct.equivFinsuppOfBasisLeft_apply, pderiv_apply]
 
 end SymmetricPower

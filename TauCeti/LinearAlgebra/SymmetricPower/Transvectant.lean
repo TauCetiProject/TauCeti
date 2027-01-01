@@ -25,25 +25,25 @@ twice and multiplying the remaining symmetric tensors gives the **second transve
 
 `Symⁿ⁺² M ⊗ Symᵐ⁺² M → Symⁿ⁺ᵐ M ⊗ (⋀² M ⊗ ⋀² M)`.
 
-Neither construction uses a basis or a condition on `R`. In a frame `x, y` of a module of rank two,
-the second transvectant of `f` and `g` is the classical
+Neither construction uses a basis or a condition on `R`. In a frame `x, y` of a free module of rank
+two, the second transvectant of `f` and `g` is the classical
 
 `(f_xx g_yy - 2 f_xy g_xy + f_yy g_xx) (x ∧ y)²`.
 
 Both maps are natural for semilinear maps, hence equivariant for linear maps and compatible with
-extension of scalars. In particular, on a module of rank two the second transvectant intertwines
-the action of an endomorphism `f` with its action on `Symⁿ⁺ᵐ M` twisted by `(det f)²`.
+extension of scalars. In particular, on a free module of rank two the second transvectant
+intertwines the action of an endomorphism `f` with its action on `Symⁿ⁺ᵐ M` twisted by `(det f)²`.
 
 For `m = 0`, the case of a quadratic form `g ∈ Sym² M`, set `d = n + 2`. The vector
 `xᵈ ⊗ y² - 2 xᵈ⁻¹ y ⊗ x y + xᵈ⁻² y² ⊗ x²` is the highest-weight vector of the copy of
 `Symᵈ⁻² M ⊗ (⋀² M)²` in `Symᵈ M ⊗ Sym² M`, and its second transvectant is
 `2 d (d + 1) xᵈ⁻² ⊗ (x ∧ y)²`. When `2 d (d + 1)` is a unit, dividing by it gives the **normalized
 transvectant** `Symᵈ M ⊗ Sym² M → Symᵈ⁻² M ⊗ (⋀² M)²`, which sends this vector to
-`xᵈ⁻² ⊗ (x ∧ y)²`. In characteristic `p` the condition holds for `p > d + 1`, and fails for
+`xᵈ⁻² ⊗ (x ∧ y)²`. In prime characteristic `p` the condition holds for `p > d + 1`, and fails for
 `p = d + 1`, where the factor is zero. The normalized transvectant can be nonzero on `f ⊗ g` when
-`g` has rank one: for `d = 2` it sends `x² ⊗ y²` to `(x ∧ y)² / 3`. A vector-valued theta operator
-on genus-two Siegel modular forms modulo `p` acts on Fourier coefficients through this map, applied
-to a coefficient and its index, a binary quadratic form.
+`g` has rank one: for `d = 2`, when `6` is a unit, it sends `x² ⊗ y²` to `(x ∧ y)² / 3`. A
+vector-valued theta operator on genus-two Siegel modular forms modulo `p` acts on Fourier
+coefficients through this map, applied to a coefficient and its index, a binary quadratic form.
 
 ## Main definitions
 
@@ -59,12 +59,13 @@ to a coefficient and its index, a binary quadratic form.
 * `SymmetricPower.secondTransvectant_tmul_eq_of_basis`,
   `SymmetricPower.normalizedTransvectant_tmul_eq_of_basis`: the formulas in a frame.
 * `SymmetricPower.secondTransvectant_mapₛₗ`, `SymmetricPower.normalizedTransvectant_mapₛₗ`:
-  naturality for semilinear maps, including extension of scalars.
+  naturality for semilinear maps, including extension of scalars. For the normalized transvectant
+  `2 d (d + 1)` must be a unit in the source ring.
 * `SymmetricPower.secondTransvectant_map_self`, `SymmetricPower.normalizedTransvectant_map_self`:
-  the twist by `(det f)²` in rank two.
+  the twist by `(det f)²` on a free module of rank two.
 * `SymmetricPower.secondTransvectant_highestWeight`,
   `SymmetricPower.normalizedTransvectant_highestWeight`: the values on the highest-weight vector.
-* `SymmetricPower.isUnit_two_mul_add_two_mul_add_three_of_lt`: the condition in characteristic `p`.
+* `Nat.isUnit_two_mul_add_two_mul_add_three_of_lt`: the condition in prime characteristic `p`.
 
 ## References
 
@@ -121,13 +122,13 @@ theorem cayleyOmega_tprod_tmul_tprod (v : Fin (n + 1) → M) (w : Fin (m + 1) �
 @[simp]
 theorem cayleyOmega_mapₛₗ {R' M' : Type*} [CommRing R'] [AddCommGroup M'] [Module R' M']
     {a : R →+* R'} (f : M →ₛₗ[a] M') (z : Sym[R]^(n + 1)M ⊗[R] Sym[R]^(m + 1)M) :
-    cayleyOmega R' M' n m (TensorProduct.map (mapₛₗ (n + 1) f) (mapₛₗ (m + 1) f) z) =
-      TensorProduct.map (semilinearMap 2 f) (TensorProduct.map (mapₛₗ n f) (mapₛₗ m f))
+    cayleyOmega R' M' n m (TensorProduct.map (mapₛₗ f) (mapₛₗ f) z) =
+      TensorProduct.map (semilinearMap 2 f) (TensorProduct.map (mapₛₗ f) (mapₛₗ f))
         (cayleyOmega R M n m z) := by
   have h (s : M ⊗[R] Sym[R]^n M) (t : M ⊗[R] Sym[R]^m M) :
       wedgeTwo.rTensor _ (TensorProduct.tensorTensorTensorComm R' M' _ M' _
-          (TensorProduct.map f (mapₛₗ n f) s ⊗ₜ TensorProduct.map f (mapₛₗ m f) t)) =
-        TensorProduct.map (semilinearMap 2 f) (TensorProduct.map (mapₛₗ n f) (mapₛₗ m f))
+          (TensorProduct.map f (mapₛₗ f) s ⊗ₜ TensorProduct.map f (mapₛₗ f) t)) =
+        TensorProduct.map (semilinearMap 2 f) (TensorProduct.map (mapₛₗ f) (mapₛₗ f))
           (wedgeTwo.rTensor _ (TensorProduct.tensorTensorTensorComm R M _ M _ (s ⊗ₜ t))) := by
     induction s with
     | add s₁ s₂ h₁ h₂ => simp only [map_add, TensorProduct.add_tmul, h₁, h₂]
@@ -151,40 +152,37 @@ theorem cayleyOmega_map {N : Type*} [AddCommGroup N] [Module R N] (f : M →ₗ[
         (cayleyOmega R M n m z) := by
   simpa using cayleyOmega_mapₛₗ f z
 
-/-- The Omega process on two powers. -/
+/-- The Omega process on two powers. This closed form is preferred to the double sum of
+`SymmetricPower.cayleyOmega_tprod_tmul_tprod`. -/
+@[simp high]
 theorem cayleyOmega_tprod_const_tmul_tprod_const (u w : M) :
     cayleyOmega R M n m ((⨂ₛ[R] _, u) ⊗ₜ (⨂ₛ[R] _, w)) =
       ((n + 1) * (m + 1)) • ιMulti R 2 ![u, w] ⊗ₜ ((⨂ₛ[R] _, u) ⊗ₜ (⨂ₛ[R] _, w)) := by
   simp [Fin.removeNth, mul_smul]
 
-/-- **The Omega process in a frame**: in a basis `x, y` of a module of rank two it is
+/-- The Omega process when both arguments split along `u` and `w`: only the mixed terms survive, and
+they give `u ∧ w`. -/
+private theorem cayleyOmega_tmul_of_comulLeft_eq {u w : M} {x : Sym[R]^(n + 1)M}
+    {y : Sym[R]^(m + 1)M} {A B : Sym[R]^n M} {C D : Sym[R]^m M}
+    (hx : comulLeft R M n x = u ⊗ₜ A + w ⊗ₜ B) (hy : comulLeft R M m y = u ⊗ₜ C + w ⊗ₜ D) :
+    cayleyOmega R M n m (x ⊗ₜ y) = ιMulti R 2 ![u, w] ⊗ₜ (A ⊗ₜ D - B ⊗ₜ C) := by
+  simp only [cayleyOmega_tmul, hx, hy, TensorProduct.add_tmul, TensorProduct.tmul_add, map_add,
+    TensorProduct.tensorTensorTensorComm_tmul, LinearMap.rTensor_tmul, exteriorPower.wedgeTwo_tmul,
+    exteriorPower.ιMulti_two_self, exteriorPower.ιMulti_two_swap u w, TensorProduct.neg_tmul,
+    TensorProduct.zero_tmul, TensorProduct.tmul_sub]
+  abel
+
+/-- **The Omega process in a frame**: in a basis `x, y` of a free module of rank two it is
 `∂ₓ ⊗ ∂_y - ∂_y ⊗ ∂ₓ`, with values in the line of `x ∧ y`. -/
 theorem cayleyOmega_tmul_eq_of_basis (b : Module.Basis (Fin 2) R M) (x : Sym[R]^(n + 1)M)
     (y : Sym[R]^(m + 1)M) :
     cayleyOmega R M n m (x ⊗ₜ y) =
       ιMulti R 2 ![b 0, b 1] ⊗ₜ (pderiv n (b.coord 0) x ⊗ₜ pderiv m (b.coord 1) y -
-        pderiv n (b.coord 1) x ⊗ₜ pderiv m (b.coord 0) y) := by
-  simp only [cayleyOmega_tmul, comulLeft_eq_sum b, Fin.sum_univ_two, TensorProduct.add_tmul,
-    TensorProduct.tmul_add, map_add, TensorProduct.tensorTensorTensorComm_tmul,
-    LinearMap.rTensor_tmul, exteriorPower.wedgeTwo_tmul, exteriorPower.ιMulti_two_self,
-    exteriorPower.ιMulti_two_swap (b 0) (b 1), TensorProduct.neg_tmul, TensorProduct.zero_tmul,
-    TensorProduct.tmul_sub]
-  abel
+        pderiv n (b.coord 1) x ⊗ₜ pderiv m (b.coord 0) y) :=
+  cayleyOmega_tmul_of_comulLeft_eq (by rw [comulLeft_eq_sum b, Fin.sum_univ_two])
+    (by rw [comulLeft_eq_sum b, Fin.sum_univ_two])
 
 /-! ### The second transvectant -/
-
-variable (R M) in
-/-- Collect the two wedges and multiply the two symmetric tensors:
-`w ⊗ (w' ⊗ (x ⊗ y)) ↦ x y ⊗ (w ⊗ w')`. -/
-private noncomputable def collect (n m : ℕ) :
-    ⋀[R]^2 M ⊗[R] (⋀[R]^2 M ⊗[R] (Sym[R]^n M ⊗[R] Sym[R]^m M)) →ₗ[R]
-      Sym[R]^(n + m) M ⊗[R] (⋀[R]^2 M ⊗[R] ⋀[R]^2 M) :=
-  (mul R M n m).rTensor _ ∘ₗ (TensorProduct.comm R _ _).toLinearMap ∘ₗ
-    (TensorProduct.assoc R _ _ _).symm.toLinearMap
-
-private theorem collect_tmul_tmul (w w' : ⋀[R]^2 M) (t : Sym[R]^n M ⊗[R] Sym[R]^m M) :
-    collect R M n m (w ⊗ₜ (w' ⊗ₜ t)) = mul R M n m t ⊗ₜ (w ⊗ₜ w') := by
-  simp [collect]
 
 variable (R M) in
 /-- **The second transvectant**: the linear map
@@ -193,7 +191,9 @@ multiplies the two symmetric tensors. In a frame `x, y` it is `f_xx g_yy - 2 f_x
 times `(x ∧ y)²` (`SymmetricPower.secondTransvectant_tmul_eq_of_basis`). -/
 noncomputable def secondTransvectant (n m : ℕ) :
     Sym[R]^(n + 2) M ⊗[R] Sym[R]^(m + 2) M →ₗ[R] Sym[R]^(n + m) M ⊗[R] (⋀[R]^2 M ⊗[R] ⋀[R]^2 M) :=
-  collect R M n m ∘ₗ (cayleyOmega R M n m).lTensor _ ∘ₗ cayleyOmega R M (n + 1) (m + 1)
+  (mul R M n m).rTensor _ ∘ₗ (TensorProduct.comm R _ _).toLinearMap ∘ₗ
+    (TensorProduct.assoc R _ _ _).symm.toLinearMap ∘ₗ
+      (cayleyOmega R M n m).lTensor _ ∘ₗ cayleyOmega R M (n + 1) (m + 1)
 
 /-- The second transvectant in terms of the Omega process. -/
 theorem secondTransvectant_apply (z : Sym[R]^(n + 2)M ⊗[R] Sym[R]^(m + 2)M) :
@@ -202,45 +202,42 @@ theorem secondTransvectant_apply (z : Sym[R]^(n + 2)M ⊗[R] Sym[R]^(m + 2)M) :
         ((cayleyOmega R M n m).lTensor _ (cayleyOmega R M (n + 1) (m + 1) z)))) :=
   (rfl)
 
-private theorem secondTransvectant_eq_collect (z : Sym[R]^(n + 2)M ⊗[R] Sym[R]^(m + 2)M) :
-    secondTransvectant R M n m z =
-      collect R M n m ((cayleyOmega R M n m).lTensor _ (cayleyOmega R M (n + 1) (m + 1) z)) :=
-  (rfl)
-
 /-- **Naturality of the second transvectant** for semilinear maps. -/
 @[simp]
 theorem secondTransvectant_mapₛₗ {R' M' : Type*} [CommRing R'] [AddCommGroup M'] [Module R' M']
     {a : R →+* R'} (f : M →ₛₗ[a] M') (z : Sym[R]^(n + 2)M ⊗[R] Sym[R]^(m + 2)M) :
-    secondTransvectant R' M' n m (TensorProduct.map (mapₛₗ (n + 2) f) (mapₛₗ (m + 2) f) z) =
-      TensorProduct.map (mapₛₗ (n + m) f)
+    secondTransvectant R' M' n m (TensorProduct.map (mapₛₗ f) (mapₛₗ f) z) =
+      TensorProduct.map (mapₛₗ f)
         (TensorProduct.map (semilinearMap 2 f) (semilinearMap 2 f))
         (secondTransvectant R M n m z) := by
   have hmul (t : Sym[R]^n M ⊗[R] Sym[R]^m M) :
-      mul R' M' n m (TensorProduct.map (mapₛₗ n f) (mapₛₗ m f) t) =
-        mapₛₗ (n + m) f (mul R M n m t) := by
+      mul R' M' n m (TensorProduct.map (mapₛₗ f) (mapₛₗ f) t) =
+        mapₛₗ f (mul R M n m t) := by
     induction t with
     | add t₁ t₂ h₁ h₂ => simp only [map_add, h₁, h₂]
     | tmul x y => rw [TensorProduct.map_tmul, mapₛₗ_mul]
   have h (s : ⋀[R]^2 M ⊗[R] (⋀[R]^2 M ⊗[R] (Sym[R]^n M ⊗[R] Sym[R]^m M))) :
-      collect R' M' n m (TensorProduct.map (semilinearMap 2 f) (TensorProduct.map
-          (semilinearMap 2 f) (TensorProduct.map (mapₛₗ n f) (mapₛₗ m f))) s) =
-        TensorProduct.map (mapₛₗ (n + m) f)
-          (TensorProduct.map (semilinearMap 2 f) (semilinearMap 2 f)) (collect R M n m s) := by
+      (mul R' M' n m).rTensor _ (TensorProduct.comm R' _ _ ((TensorProduct.assoc R' _ _ _).symm
+          (TensorProduct.map (semilinearMap 2 f) (TensorProduct.map (semilinearMap 2 f)
+            (TensorProduct.map (mapₛₗ f) (mapₛₗ f))) s))) =
+        TensorProduct.map (mapₛₗ f) (TensorProduct.map (semilinearMap 2 f) (semilinearMap 2 f))
+          ((mul R M n m).rTensor _ (TensorProduct.comm R _ _
+            ((TensorProduct.assoc R _ _ _).symm s))) := by
     induction s with
     | add s₁ s₂ h₁ h₂ => simp only [map_add, h₁, h₂]
     | tmul w s =>
       induction s with
       | add s₁ s₂ h₁ h₂ => simp only [map_add, TensorProduct.tmul_add, h₁, h₂]
-      | tmul w' t => simp only [TensorProduct.map_tmul, collect_tmul_tmul, hmul]
+      | tmul w' t => simp [hmul]
   have hΩ (s : ⋀[R]^2 M ⊗[R] (Sym[R]^(n + 1) M ⊗[R] Sym[R]^(m + 1) M)) :
       (cayleyOmega R' M' n m).lTensor _ (TensorProduct.map (semilinearMap 2 f)
-          (TensorProduct.map (mapₛₗ (n + 1) f) (mapₛₗ (m + 1) f)) s) =
+          (TensorProduct.map (mapₛₗ f) (mapₛₗ f)) s) =
         TensorProduct.map (semilinearMap 2 f) (TensorProduct.map (semilinearMap 2 f)
-          (TensorProduct.map (mapₛₗ n f) (mapₛₗ m f))) ((cayleyOmega R M n m).lTensor _ s) := by
+          (TensorProduct.map (mapₛₗ f) (mapₛₗ f))) ((cayleyOmega R M n m).lTensor _ s) := by
     induction s with
     | add s₁ s₂ h₁ h₂ => simp only [map_add, h₁, h₂]
     | tmul w t => simp [cayleyOmega_mapₛₗ]
-  rw [secondTransvectant_eq_collect, cayleyOmega_mapₛₗ, hΩ, h, secondTransvectant_eq_collect]
+  rw [secondTransvectant_apply, cayleyOmega_mapₛₗ, hΩ, h, secondTransvectant_apply]
 
 /-- **Naturality of the second transvectant** for linear maps. -/
 @[simp]
@@ -252,16 +249,16 @@ theorem secondTransvectant_map {N : Type*} [AddCommGroup N] [Module R N] (f : M 
         (secondTransvectant R M n m z) := by
   simpa using secondTransvectant_mapₛₗ f z
 
-/-- **The determinant square**: on a module of rank two, the second transvectant intertwines the
-action of an endomorphism `f` with its action on `Symⁿ⁺ᵐ M` twisted by `(det f)²`. -/
+/-- **The determinant square**: on a free module of rank two, the second transvectant intertwines
+the action of an endomorphism `f` with its action on `Symⁿ⁺ᵐ M` twisted by `(det f)²`. -/
 theorem secondTransvectant_map_self (hM : Nonempty (Module.Basis (Fin 2) R M)) (f : M →ₗ[R] M)
     (z : Sym[R]^(n + 2)M ⊗[R] Sym[R]^(m + 2)M) :
     secondTransvectant R M n m (TensorProduct.map (map f) (map f) z) =
       LinearMap.det f ^ 2 • (map f).rTensor _ (secondTransvectant R M n m z) := by
-  rw [secondTransvectant_map, hM.some.map_exteriorPower_top_eq_det_smul,
-    TensorProduct.map_smul_left, TensorProduct.map_smul_right, TensorProduct.map_smul_right,
-    TensorProduct.map_smul_right, TensorProduct.map_id, smul_smul, LinearMap.smul_apply,
-    ← pow_two, LinearMap.rTensor]
+  rw [secondTransvectant_map, hM.some.map_exteriorPower_top_eq_det_smul]
+  simp only [TensorProduct.map_smul_left, TensorProduct.map_smul_right, TensorProduct.map_id,
+    LinearMap.smul_apply, LinearMap.rTensor]
+  module
 
 /-- The second transvectant of two powers. -/
 @[simp]
@@ -270,11 +267,10 @@ theorem secondTransvectant_tprod_const_tmul_tprod_const (u w : M) :
       ((n + 1) * (n + 2) * ((m + 1) * (m + 2))) •
         mul R M n m ((⨂ₛ[R] _, u) ⊗ₜ (⨂ₛ[R] _, w)) ⊗ₜ
           (ιMulti R 2 ![u, w] ⊗ₜ ιMulti R 2 ![u, w]) := by
-  rw [secondTransvectant_eq_collect, cayleyOmega_tprod_const_tmul_tprod_const, map_nsmul,
-    LinearMap.lTensor_tmul, cayleyOmega_tprod_const_tmul_tprod_const, TensorProduct.tmul_smul,
-    map_nsmul, map_nsmul, collect_tmul_tmul, smul_smul]
-  congr 1
-  ring
+  simp only [secondTransvectant_apply, cayleyOmega_tprod_const_tmul_tprod_const, map_nsmul,
+    LinearMap.lTensor_tmul, TensorProduct.tmul_smul, TensorProduct.assoc_symm_tmul,
+    TensorProduct.comm_tmul, LinearMap.rTensor_tmul]
+  module
 
 /-- **The second transvectant in a frame** `x, y`: it is
 `f_xx g_yy - 2 f_xy g_xy + f_yy g_xx`, with values in the line of `(x ∧ y)²`. -/
@@ -288,50 +284,36 @@ theorem secondTransvectant_tmul_eq_of_basis (b : Module.Basis (Fin 2) R M) (f : 
           mul R M n m (pderiv n (b.coord 1) (pderiv (n + 1) (b.coord 1) f) ⊗ₜ
             pderiv m (b.coord 0) (pderiv (m + 1) (b.coord 0) g))) ⊗ₜ
         (ιMulti R 2 ![b 0, b 1] ⊗ₜ ιMulti R 2 ![b 0, b 1]) := by
-  rw [secondTransvectant_eq_collect, cayleyOmega_tmul_eq_of_basis b, LinearMap.lTensor_tmul,
-    map_sub, cayleyOmega_tmul_eq_of_basis b, cayleyOmega_tmul_eq_of_basis b,
-    ← TensorProduct.tmul_sub, collect_tmul_tmul]
+  simp only [secondTransvectant_apply, cayleyOmega_tmul_eq_of_basis b, LinearMap.lTensor_tmul,
+    map_sub, ← TensorProduct.tmul_sub, TensorProduct.assoc_symm_tmul, TensorProduct.comm_tmul,
+    LinearMap.rTensor_tmul]
   congr 1
-  simp only [map_sub, pderiv_comm (b.coord 1) (b.coord 0)]
+  simp only [pderiv_comm (b.coord 1) (b.coord 0)]
   abel
 
 /-! ### The highest-weight vector -/
-
-/-- Splitting a factor off `y xᵏ` splits off `y`, or splits off `x`. -/
-private theorem exists_comulLeft_consMul_tprod_const (x y : M) (k : ℕ) :
-    ∃ t : Sym[R]^k M, comulLeft R M k (consMul R M k y (⨂ₛ[R] _, x)) =
-      y ⊗ₜ[R] (⨂ₛ[R] _, x) + x ⊗ₜ[R] t := by
-  cases k with
-  | zero =>
-    refine ⟨0, ?_⟩
-    rw [consMul_tprod, comulLeft_tprod, Fin.sum_univ_one, Fin.cons_zero, TensorProduct.tmul_zero,
-      add_zero]
-    congr 2
-  | succ k =>
-    refine ⟨(k + 1) • consMul R M k y (⨂ₛ[R] _, x), ?_⟩
-    rw [comulLeft_consMul, comulLeft_tprod_const, map_nsmul, LinearMap.lTensor_tmul,
-      TensorProduct.tmul_smul]
 
 /-- The Omega process on `y xᵏ ⊗ xʲ⁺¹`. -/
 private theorem cayleyOmega_consMul_tmul_tprod_const (x y : M) (k j : ℕ) :
     cayleyOmega R M k j (consMul R M k y (⨂ₛ[R] _, x) ⊗ₜ (⨂ₛ[R] _, x)) =
       ιMulti R 2 ![x, y] ⊗ₜ (-(j + 1 : R) • (⨂ₛ[R] _, x) ⊗ₜ (⨂ₛ[R] _, x)) := by
   obtain ⟨t, ht⟩ := exists_comulLeft_consMul_tprod_const (R := R) x y k
-  simp only [cayleyOmega_tmul, ht, comulLeft_tprod_const, TensorProduct.add_tmul,
-    TensorProduct.tmul_smul, map_add, map_nsmul, TensorProduct.tensorTensorTensorComm_tmul,
-    LinearMap.rTensor_tmul, exteriorPower.wedgeTwo_tmul, exteriorPower.ιMulti_two_self,
-    exteriorPower.ιMulti_two_swap x y, TensorProduct.neg_tmul, TensorProduct.zero_tmul, add_zero]
+  rw [cayleyOmega_tmul_of_comulLeft_eq (A := t) (B := ⨂ₛ[R] _, x) (C := (j + 1) • ⨂ₛ[R] _, x)
+    (D := 0) (by rw [ht, add_comm]) (by simp)]
+  congr 1
+  simp only [TensorProduct.tmul_zero, TensorProduct.tmul_smul]
   module
 
 /-- The Omega process on `xᵏ⁺¹ ⊗ y xʲ`. -/
 private theorem cayleyOmega_tprod_const_tmul_consMul (x y : M) (k j : ℕ) :
     cayleyOmega R M k j ((⨂ₛ[R] _, x) ⊗ₜ consMul R M j y (⨂ₛ[R] _, x)) =
-      (k + 1) • ιMulti R 2 ![x, y] ⊗ₜ ((⨂ₛ[R] _, x) ⊗ₜ (⨂ₛ[R] _, x)) := by
+      ιMulti R 2 ![x, y] ⊗ₜ ((k + 1 : R) • (⨂ₛ[R] _, x) ⊗ₜ (⨂ₛ[R] _, x)) := by
   obtain ⟨t, ht⟩ := exists_comulLeft_consMul_tprod_const (R := R) x y j
-  simp only [cayleyOmega_tmul, ht, comulLeft_tprod_const, TensorProduct.tmul_add,
-    ← TensorProduct.smul_tmul', map_add, map_nsmul, TensorProduct.tensorTensorTensorComm_tmul,
-    LinearMap.rTensor_tmul, exteriorPower.wedgeTwo_tmul, exteriorPower.ιMulti_two_self,
-    TensorProduct.zero_tmul, smul_zero, add_zero]
+  rw [cayleyOmega_tmul_of_comulLeft_eq (A := (k + 1) • ⨂ₛ[R] _, x) (B := 0) (C := t)
+    (D := ⨂ₛ[R] _, x) (u := x) (w := y) (by simp) (by rw [ht, add_comm])]
+  congr 1
+  simp only [TensorProduct.zero_tmul, ← TensorProduct.smul_tmul']
+  module
 
 /-- The Omega process on `y² xᵏ ⊗ xʲ⁺¹`. -/
 private theorem cayleyOmega_consMul_consMul_tmul_tprod_const (x y : M) (k j : ℕ) :
@@ -340,12 +322,12 @@ private theorem cayleyOmega_consMul_consMul_tmul_tprod_const (x y : M) (k j : �
       ιMulti R 2 ![x, y] ⊗ₜ
         (-(2 * (j + 1) : R) • consMul R M k y (⨂ₛ[R] _, x) ⊗ₜ (⨂ₛ[R] _, x)) := by
   obtain ⟨t, ht⟩ := exists_comulLeft_consMul_tprod_const (R := R) x y k
-  simp only [cayleyOmega_tmul, comulLeft_consMul, ht, comulLeft_tprod_const, map_add,
-    LinearMap.lTensor_tmul, TensorProduct.add_tmul, TensorProduct.tmul_smul, map_nsmul,
-    TensorProduct.tensorTensorTensorComm_tmul, LinearMap.rTensor_tmul,
-    exteriorPower.wedgeTwo_tmul, exteriorPower.ιMulti_two_self,
-    exteriorPower.ιMulti_two_swap x y, TensorProduct.neg_tmul,
-    TensorProduct.zero_tmul, add_zero]
+  rw [cayleyOmega_tmul_of_comulLeft_eq (A := consMul R M k y t)
+    (B := 2 • consMul R M k y (⨂ₛ[R] _, x)) (C := (j + 1) • ⨂ₛ[R] _, x) (D := 0)
+    (by rw [comulLeft_consMul, ht, map_add, LinearMap.lTensor_tmul, LinearMap.lTensor_tmul,
+      TensorProduct.tmul_smul]; abel) (by simp)]
+  congr 1
+  simp only [TensorProduct.tmul_zero, TensorProduct.tmul_smul, ← TensorProduct.smul_tmul']
   module
 
 /-- The Omega process on `y xᵏ⁺¹ ⊗ y xʲ⁺¹`. -/
@@ -354,13 +336,13 @@ private theorem cayleyOmega_consMul_tmul_consMul (x y : M) (k j : ℕ) :
         (consMul R M (k + 1) y (⨂ₛ[R] _, x) ⊗ₜ consMul R M (j + 1) y (⨂ₛ[R] _, x)) =
       ιMulti R 2 ![x, y] ⊗ₜ ((k + 1 : R) • consMul R M k y (⨂ₛ[R] _, x) ⊗ₜ (⨂ₛ[R] _, x) +
         (-(j + 1) : R) • (⨂ₛ[R] _, x) ⊗ₜ consMul R M j y (⨂ₛ[R] _, x)) := by
-  simp only [cayleyOmega_tmul, comulLeft_consMul, comulLeft_tprod_const, map_add, map_nsmul,
-    LinearMap.lTensor_tmul, TensorProduct.add_tmul, TensorProduct.tmul_add,
-    TensorProduct.tmul_smul, ← TensorProduct.smul_tmul',
-    TensorProduct.tensorTensorTensorComm_tmul, LinearMap.rTensor_tmul,
-    exteriorPower.wedgeTwo_tmul, exteriorPower.ιMulti_two_self,
-    exteriorPower.ιMulti_two_swap x y, TensorProduct.neg_tmul,
-    TensorProduct.zero_tmul, zero_add, smul_zero, add_zero]
+  have h (i : ℕ) : comulLeft R M (i + 1) (consMul R M (i + 1) y (⨂ₛ[R] _, x)) =
+      x ⊗ₜ ((i + 1) • consMul R M i y (⨂ₛ[R] _, x)) + y ⊗ₜ (⨂ₛ[R] _, x) := by
+    rw [add_comm (x ⊗ₜ[R] _), comulLeft_consMul, comulLeft_tprod_const, map_nsmul,
+      LinearMap.lTensor_tmul, TensorProduct.tmul_smul]
+  rw [cayleyOmega_tmul_of_comulLeft_eq (h k) (h j)]
+  congr 1
+  simp only [TensorProduct.tmul_smul, ← TensorProduct.smul_tmul']
   module
 
 /-- **The second transvectant of the highest-weight vector**: for `d = n + 2` it sends
@@ -382,18 +364,19 @@ theorem secondTransvectant_highestWeight (x y : M) :
       (consMul R M (n + 1) y (⨂ₛ[R] _, x) ⊗ₜ consMul R M 1 y (⨂ₛ[R] _, x)) =
       (-(2 * (n + 1)) : R) • (⨂ₛ[R] (_ : Fin n), x) ⊗ₜ[R]
         (ιMulti R 2 ![x, y] ⊗ₜ[R] ιMulti R 2 ![x, y]) := by
-    simp only [secondTransvectant_eq_collect, cayleyOmega_consMul_tmul_consMul,
+    simp only [secondTransvectant_apply, cayleyOmega_consMul_tmul_consMul,
       LinearMap.lTensor_tmul, map_add, map_smul, cayleyOmega_consMul_tmul_tprod_const,
       cayleyOmega_tprod_const_tmul_consMul, TensorProduct.tmul_add, TensorProduct.tmul_smul,
-      map_nsmul, collect_tmul_tmul, mul_tmul_tprod_zero, Nat.cast_zero]
+      TensorProduct.assoc_symm_tmul, TensorProduct.comm_tmul, LinearMap.rTensor_tmul,
+      mul_tmul_tprod_zero, Nat.cast_zero]
     module
   have h₃ : secondTransvectant R M n 0
       (consMul R M (n + 1) y (consMul R M n y (⨂ₛ[R] _, x)) ⊗ₜ (⨂ₛ[R] _, x)) =
       4 • (⨂ₛ[R] (_ : Fin n), x) ⊗ₜ[R] (ιMulti R 2 ![x, y] ⊗ₜ[R] ιMulti R 2 ![x, y]) := by
-    simp only [secondTransvectant_eq_collect, cayleyOmega_consMul_consMul_tmul_tprod_const,
+    simp only [secondTransvectant_apply, cayleyOmega_consMul_consMul_tmul_tprod_const,
       LinearMap.lTensor_tmul, map_smul, cayleyOmega_consMul_tmul_tprod_const,
-      TensorProduct.tmul_smul, collect_tmul_tmul, mul_tmul_tprod_zero, Nat.cast_zero,
-      Nat.cast_add, Nat.cast_one]
+      TensorProduct.tmul_smul, TensorProduct.assoc_symm_tmul, TensorProduct.comm_tmul,
+      LinearMap.rTensor_tmul, mul_tmul_tprod_zero, Nat.cast_zero, Nat.cast_add, Nat.cast_one]
     module
   rw [map_add, map_sub, map_nsmul, h₁, h₂, h₃]
   module
@@ -429,10 +412,10 @@ theorem smul_normalizedTransvectant (hn : IsUnit (2 * (n + 2) * (n + 3) : R))
       secondTransvectant R M n 0 z := by
   rw [normalizedTransvectant_apply, smul_smul, Ring.mul_inverse_cancel _ hn, one_smul]
 
-/-- In characteristic `p` the normalizing factor `2 d (d + 1)`, for `d = n + 2`, is a unit as soon
-as `p > d + 1`. -/
-theorem isUnit_two_mul_add_two_mul_add_three_of_lt (p : ℕ) [hp : Fact p.Prime] [CharP R p]
-    (h : n + 3 < p) : IsUnit (2 * (n + 2) * (n + 3) : R) := by
+/-- In a ring of prime characteristic `p` the normalizing factor `2 d (d + 1)`, for `d = n + 2`, is
+a unit as soon as `p > d + 1`. -/
+theorem _root_.Nat.isUnit_two_mul_add_two_mul_add_three_of_lt {R : Type*} [Ring R] (p : ℕ)
+    [hp : Fact p.Prime] [CharP R p] (h : n + 3 < p) : IsUnit (2 * (n + 2) * (n + 3) : R) := by
   have hu (k : ℕ) (hk : 0 < k) (hkp : k < p) : IsUnit (k : R) :=
     (CharP.isUnit_natCast_iff hp.out).mpr (Nat.not_dvd_of_pos_of_lt hk hkp)
   have h₂ := hu 2 (by omega) (by omega)
@@ -463,8 +446,8 @@ homomorphism `a : R → R'`, when `2 d (d + 1)` is a unit in `R`. For `f : M →
 theorem normalizedTransvectant_mapₛₗ {R' M' : Type*} [CommRing R'] [AddCommGroup M']
     [Module R' M'] {a : R →+* R'} (hn : IsUnit (2 * (n + 2) * (n + 3) : R)) (f : M →ₛₗ[a] M')
     (z : Sym[R]^(n + 2)M ⊗[R] Sym[R]^2M) :
-    normalizedTransvectant R' M' n (TensorProduct.map (mapₛₗ (n + 2) f) (mapₛₗ 2 f) z) =
-      TensorProduct.map (mapₛₗ n f) (TensorProduct.map (semilinearMap 2 f) (semilinearMap 2 f))
+    normalizedTransvectant R' M' n (TensorProduct.map (mapₛₗ f) (mapₛₗ f) z) =
+      TensorProduct.map (mapₛₗ f) (TensorProduct.map (semilinearMap 2 f) (semilinearMap 2 f))
         (normalizedTransvectant R M n z) := by
   have ha : a (2 * (n + 2) * (n + 3)) = 2 * (n + 2) * (n + 3) := by
     exact_mod_cast map_natCast a (2 * (n + 2) * (n + 3))
@@ -485,9 +468,9 @@ theorem normalizedTransvectant_map {N : Type*} [AddCommGroup N] [Module R N] (f 
   rw [normalizedTransvectant_apply, normalizedTransvectant_apply, map_smul]
   exact congrArg _ (secondTransvectant_map f z)
 
-/-- **The determinant square**: on a module of rank two, the normalized transvectant intertwines
-the action of an endomorphism `f` on `Symᵈ M ⊗ Sym² M` with its action on `Symᵈ⁻² M` twisted by
-`(det f)²`. In particular it is equivariant for `GL₂`. -/
+/-- **The determinant square**: on a free module of rank two, the normalized transvectant
+intertwines the action of an endomorphism `f` on `Symᵈ M ⊗ Sym² M` with its action on `Symᵈ⁻² M`
+twisted by `(det f)²`. In particular it is equivariant for `GL₂`. -/
 theorem normalizedTransvectant_map_self (hM : Nonempty (Module.Basis (Fin 2) R M)) (f : M →ₗ[R] M)
     (z : Sym[R]^(n + 2)M ⊗[R] Sym[R]^2M) :
     normalizedTransvectant R M n (TensorProduct.map (map f) (map f) z) =

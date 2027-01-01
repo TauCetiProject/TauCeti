@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.TensorPower.Basic
-public import TauCeti.LinearAlgebra.SymmetricPower.Semilinear
+public import TauCeti.LinearAlgebra.SymmetricPower.Algebra
 public import TauCeti.LinearAlgebra.SymmetricPower.TensorProduct
 import Mathlib.LinearAlgebra.TensorProduct.Basis
 import TauCeti.Data.Fin.Tuple.Basic
@@ -81,19 +81,18 @@ theorem mul_mk_tmul_mk (x : ⨂[R]^a M) (y : ⨂[R]^b M) :
   simpa only [LinearMap.comp_apply, TensorProduct.map_tmul, LinearEquiv.coe_toLinearMap] using
     LinearMap.congr_fun h (x ⊗ₜ y)
 
-/-- A linear map acts multiplicatively on the symmetric powers. -/
-@[simp]
-theorem map_mul (f : M →ₗ[R] N) (x : Sym[R]^a M) (y : Sym[R]^b M) :
-    map f (mul R M a b (x ⊗ₜ y)) = mul R N a b (map f x ⊗ₜ map f y) := by
-  apply toSymmetricAlgebra_injective
-  simp only [toSymmetricAlgebra_map, toSymmetricAlgebra_mul, _root_.map_mul]
-
 /-- A semilinear map acts multiplicatively on the symmetric powers. -/
 @[simp]
 theorem mapₛₗ_mul {R' M' : Type*} [CommSemiring R'] [AddCommMonoid M'] [Module R' M']
     {φ : R →+* R'} (f : M →ₛₗ[φ] M') (x : Sym[R]^a M) (y : Sym[R]^b M) :
-    mapₛₗ (a + b) f (mul R M a b (x ⊗ₜ y)) = mul R' M' a b (mapₛₗ a f x ⊗ₜ mapₛₗ b f y) :=
+    mapₛₗ f (mul R M a b (x ⊗ₜ y)) = mul R' M' a b (mapₛₗ f x ⊗ₜ mapₛₗ f y) :=
   toSymmetricAlgebra_injective _ <| by simp
+
+/-- A linear map acts multiplicatively on the symmetric powers. -/
+@[simp]
+theorem map_mul (f : M →ₗ[R] N) (x : Sym[R]^a M) (y : Sym[R]^b M) :
+    map f (mul R M a b (x ⊗ₜ y)) = mul R N a b (map f x ⊗ₜ map f y) := by
+  simpa only [mapₛₗ_linearMap] using mapₛₗ_mul f x y
 
 /-- Pairing two concatenations slotwise gives the product of the two block pairings. -/
 theorem tmulTensorPower_mulEquiv_tmul_mulEquiv
