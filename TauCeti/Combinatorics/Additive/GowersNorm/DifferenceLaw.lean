@@ -25,10 +25,11 @@ of the difference laws `ν i ∗ (ν i).neg`:
 `dirBoxInner μ ν f =`
 `  ∫ x, ∫ t, ∏ ω, conjPow ω (f ω (x + ω · t)) ∂(Measure.pi fun i ↦ ν i ∗ (ν i).neg) ∂μ`.
 
-When every `ν i` is a Haar direction, that is equal to its difference law, the directional box
-norm is therefore an average over single cubes `x + ω · h` with `h` drawn from `Measure.pi ν`. For
-`ν i = μ` this is the Gowers `U^k` norm, and for the uniform measures on finite subgroups it is the
-box norm along these subgroups.
+When every `ν i` is a Haar direction, that is equal to its difference law, the `2 ^ k`-th power of
+the directional box norm is therefore, for `k ≥ 1`, an average over single cubes `x + ω · h` with
+`h` drawn from `Measure.pi ν`. For `ν i = μ` this average is the `2 ^ k`-th power of the Gowers
+`U^k` norm, and for the uniform measures on finite subgroups it is the `2 ^ k`-th power of the box
+norm along these subgroups.
 
 ## Main results
 
