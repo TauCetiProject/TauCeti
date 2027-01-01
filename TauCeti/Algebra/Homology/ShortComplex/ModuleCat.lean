@@ -21,7 +21,10 @@ For a short complex `X₁ ⟶ X₂ ⟶ X₃` of modules, its homology is the ker
 modulo the range of the first.  The projection of Mathlib's explicit left homology data
 `S.moduleCatLeftHomologyData` from the kernel onto the homology is surjective, and identifies two
 elements exactly when their difference is in the range of the first map
-(`CategoryTheory.ShortComplex.moduleCatLeftHomologyData_π_hom_eq_iff`).  A cycle `c` gives the
+(`CategoryTheory.ShortComplex.moduleCatLeftHomologyData_π_hom_eq_iff`).
+The linear map `ShortComplex.moduleCatHomologyClass` sends cycles to their homology
+classes, and a linear map on cycles that vanishes on boundaries descends to homology
+(`CategoryTheory.ShortComplex.moduleCatHomologyDesc`). A cycle `c` gives the
 linear map `r ↦ [r • c]` into the homology (`CategoryTheory.ShortComplex.moduleCatCycleMap`), whose
 kernel consists of the `r` with `r • c` a boundary, and which is onto when every cycle differs
 from a multiple of `c` by a boundary.  When the third term is
@@ -165,6 +168,65 @@ cycle. -/
 lemma moduleCatLeftHomologyData_π_hom_surjective :
     Function.Surjective S.moduleCatLeftHomologyData.π.hom :=
   (ModuleCat.epi_iff_surjective _).1 inferInstance
+
+/-- The linear map sending a cycle of a short complex of modules to its homology class. -/
+noncomputable def moduleCatHomologyClass : LinearMap.ker S.g.hom →ₗ[R] S.homology :=
+  S.moduleCatHomologyIso.inv.hom ∘ₗ S.moduleCatLeftHomologyData.π.hom
+
+/-- The homology class of a cycle is the image of its class in the explicit left homology. -/
+lemma moduleCatHomologyClass_apply (z : LinearMap.ker S.g.hom) :
+    S.moduleCatHomologyClass z =
+      S.moduleCatHomologyIso.inv.hom (S.moduleCatLeftHomologyData.π.hom z) :=
+  (rfl)
+
+/-- The homology class of a cycle is the projection of the corresponding categorical cycle. -/
+lemma moduleCatHomologyClass_eq_homologyπ (z : LinearMap.ker S.g.hom) :
+    S.moduleCatHomologyClass z = S.homologyπ.hom (S.moduleCatCyclesIso.inv.hom z) :=
+  (S.moduleCatCyclesIso_inv_π_apply z).symm
+
+/-- A categorical cycle whose underlying element is the cycle `z` projects to the homology class
+of `z`. -/
+lemma homologyπ_eq_moduleCatHomologyClass (c : S.cycles) (z : LinearMap.ker S.g.hom)
+    (h : S.iCycles.hom c = z) : S.homologyπ.hom c = S.moduleCatHomologyClass z := by
+  have hinj : Function.Injective S.iCycles.hom :=
+    (ModuleCat.mono_iff_injective _).1 inferInstance
+  have e : c = S.moduleCatCyclesIso.inv.hom z :=
+    hinj (h.trans (S.moduleCatCyclesIso_inv_iCycles_apply z).symm)
+  rw [e, moduleCatHomologyClass_eq_homologyπ]
+
+/-- The isomorphism with the explicit left homology sends the class of a cycle to its quotient
+class. -/
+lemma moduleCatHomologyIso_hom_moduleCatHomologyClass (z : LinearMap.ker S.g.hom) :
+    S.moduleCatHomologyIso.hom.hom (S.moduleCatHomologyClass z) =
+      S.moduleCatLeftHomologyData.π.hom z := by
+  rw [moduleCatHomologyClass_apply]
+  exact S.moduleCatHomologyIso.inv_hom_id_apply _
+
+/-- A linear map on the cycles of a short complex of modules that vanishes on boundaries induces
+a linear map on its homology. -/
+noncomputable def moduleCatHomologyDesc {N : Type*} [AddCommGroup N] [Module R N]
+    (f : LinearMap.ker S.g.hom →ₗ[R] N)
+    (hf : LinearMap.range S.moduleCatToCycles ≤ LinearMap.ker f) :
+    S.homology →ₗ[R] N :=
+  ((LinearMap.range S.moduleCatToCycles).liftQ f hf) ∘ₗ S.moduleCatHomologyIso.hom.hom
+
+/-- The descended map is the quotient lift evaluated on the explicit left homology. -/
+lemma moduleCatHomologyDesc_apply {N : Type*} [AddCommGroup N] [Module R N]
+    (f : LinearMap.ker S.g.hom →ₗ[R] N)
+    (hf : LinearMap.range S.moduleCatToCycles ≤ LinearMap.ker f) (y : S.homology) :
+    S.moduleCatHomologyDesc f hf y =
+      (LinearMap.range S.moduleCatToCycles).liftQ f hf (S.moduleCatHomologyIso.hom.hom y) :=
+  (rfl)
+
+/-- The descended map sends the homology class of a cycle to the value of the original map. -/
+@[simp]
+lemma moduleCatHomologyDesc_moduleCatHomologyClass {N : Type*} [AddCommGroup N] [Module R N]
+    (f : LinearMap.ker S.g.hom →ₗ[R] N)
+    (hf : LinearMap.range S.moduleCatToCycles ≤ LinearMap.ker f)
+    (z : LinearMap.ker S.g.hom) :
+    S.moduleCatHomologyDesc f hf (S.moduleCatHomologyClass z) = f z := by
+  rw [moduleCatHomologyDesc_apply, moduleCatHomologyIso_hom_moduleCatHomologyClass]
+  exact Submodule.liftQ_apply _ _ z
 
 /-- The linear map sending `r : R` to the homology class of `r • c`, for a cycle `c` of a short
 complex of modules. -/

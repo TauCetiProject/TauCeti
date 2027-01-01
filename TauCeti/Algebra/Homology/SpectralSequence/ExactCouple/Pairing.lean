@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.Algebra.Ring.NegOnePow
-public import TauCeti.Algebra.Homology.SpectralSequence.ExactCouple.Hom
+public import TauCeti.Algebra.Homology.SpectralSequence.ExactCouple.ModuleCat
 public import TauCeti.Algebra.Homology.SpectralSequence.ExactCouple.Power
-import TauCeti.Algebra.Homology.ShortComplex.ModuleCat
+import Mathlib.LinearAlgebra.Quotient.Bilinear
 
 /-!
 # Massey's pairings of exact couples
@@ -23,16 +23,16 @@ associated spectral sequences, each page's pairing being induced on homology by 
 and each differential `d_r` is a graded derivation for it. These pairings are natural.
 
 The grading is an arbitrary additive commutative group `κ`, and the sign is determined by an
-additive map `ℓ : κ → ℤ`. For the usual cohomological bigrading,
+function `ℓ : κ → ℤ`. For the usual cohomological bigrading,
 `κ = ℤ × ℤ` and `ℓ (s, t) = s + t`.
 
 ## Main declarations
 
 * `TauCeti.ExactCouple.Pairing`: a bilinear pairing of exact couples of modules.
-* `TauCeti.ExactCouple.Pairing.Massey`: Massey's condition `μ_n`.
-* `TauCeti.ExactCouple.Pairing.massey_zero_iff`: `μ_0` is the Leibniz rule.
+* `TauCeti.ExactCouple.Pairing.IsMassey`: Massey's condition `μ_n`.
+* `TauCeti.ExactCouple.Pairing.isMassey_zero_iff`: `μ_0` is the Leibniz rule.
 * `TauCeti.ExactCouple.Pairing.derived`: the pairing induced on derived couples.
-* `TauCeti.ExactCouple.Pairing.massey_succ_iff_derived`: Massey's equivalence.
+* `TauCeti.ExactCouple.Pairing.isMassey_succ_iff_derived`: Massey's equivalence.
 * `TauCeti.ExactCouple.Pairing.iterate`: the pairings on all iterated derived couples.
 
 ## References
@@ -53,122 +53,6 @@ variable {R : Type u} [CommRing R] {κ : Type*} [AddCommGroup κ] {a b c : κ}
 
 namespace ExactCouple
 
-section Elements
-
-variable (X : ExactCouple (ModuleCat.{v} R) a b c)
-
-private lemma derivedDι_injective (y : κ) : Function.Injective (X.derivedDι y).hom :=
-  (ModuleCat.mono_iff_injective _).1 inferInstance
-
-private lemma toDerivedD_surjective {x y : κ} (h : x + a = y) :
-    Function.Surjective (X.toDerivedD h).hom :=
-  (ModuleCat.epi_iff_surjective _).1 inferInstance
-
-/-! ### Classes of cycles in the derived couple -/
-
-/-- The class in the derived couple of a cycle of the differential `d = j ∘ k`. -/
-def derivedClass (p : κ) :
-    LinearMap.ker (X.shortComplex p).g.hom →ₗ[R] X.derivedE p :=
-  (X.shortComplex p).moduleCatHomologyIso.inv.hom ∘ₗ
-    (X.shortComplex p).moduleCatLeftHomologyData.π.hom
-
-/-- The class of a cycle is the projection to homology of the corresponding categorical cycle. -/
-lemma derivedClass_eq_homologyπ (p : κ) (z : LinearMap.ker (X.shortComplex p).g.hom) :
-    X.derivedClass p z =
-      (X.shortComplex p).homologyπ.hom ((X.shortComplex p).moduleCatCyclesIso.inv.hom z) := by
-  exact ((X.shortComplex p).moduleCatCyclesIso_inv_π_apply z).symm
-
-/-- Two cycles have the same class exactly when their difference is a boundary. -/
-lemma derivedClass_eq_iff (p : κ) (z z' : LinearMap.ker (X.shortComplex p).g.hom) :
-    X.derivedClass p z = X.derivedClass p z' ↔
-      ∃ w : X.E (p - (c + b)),
-        (X.d (show p - (c + b) + c + b = p by abel)).hom w = (z : X.E p) - z' := by
-  have hinj : Function.Injective (X.shortComplex p).moduleCatHomologyIso.inv.hom :=
-    (ModuleCat.mono_iff_injective _).1 inferInstance
-  exact hinj.eq_iff.trans
-    ((X.shortComplex p).moduleCatLeftHomologyData_π_hom_eq_iff z z')
-
-/-- Every element of the `E` term of the derived couple is the class of a cycle. -/
-lemma derivedClass_surjective (p : κ) : Function.Surjective (X.derivedClass p) := by
-  intro y
-  obtain ⟨z, hz⟩ := (X.shortComplex p).moduleCatLeftHomologyData_π_hom_surjective
-    ((X.shortComplex p).moduleCatHomologyIso.hom.hom y)
-  refine ⟨z, ?_⟩
-  -- Unfold the definition in this file; rewriting cannot see through it.
-  change (X.shortComplex p).moduleCatHomologyIso.inv.hom
-    ((X.shortComplex p).moduleCatLeftHomologyData.π.hom z) = y
-  rw [hz]
-  exact (X.shortComplex p).moduleCatHomologyIso.hom_inv_id_apply y
-
-/-- The map `k` of the derived couple sends the class of a cycle `z` to `k z`. -/
-lemma derivedDι_derived_k_derivedClass (b' : κ) (hb : b' + a = b) {p q : κ} (h : p + c = q)
-    (z : LinearMap.ker (X.shortComplex p).g.hom) :
-    (X.derivedDι q).hom (((X.derived b' hb).k h).hom (X.derivedClass p z)) = (X.k h).hom z := by
-  have e₁ : (X.derivedDι q).hom ((X.derivedK h).hom ((X.shortComplex p).homologyπ.hom
-      ((X.shortComplex p).moduleCatCyclesIso.inv.hom z))) =
-      (X.k h).hom ((X.shortComplex p).iCycles.hom
-        ((X.shortComplex p).moduleCatCyclesIso.inv.hom z)) :=
-    ConcreteCategory.congr_hom (X.homologyπ_derivedK_ι h) _
-  have e₂ : (X.k h).hom ((X.shortComplex p).iCycles.hom
-      ((X.shortComplex p).moduleCatCyclesIso.inv.hom z)) = (X.k h).hom z :=
-    congrArg (X.k h).hom ((X.shortComplex p).moduleCatCyclesIso_inv_iCycles_apply z)
-  rw [derivedClass_eq_homologyπ, ← e₂, ← e₁, ExactCouple.derived_k]
-  rfl
-
-/-- The image of `j` consists of cycles of the differential `d = j ∘ k`. -/
-lemma j_apply_mem_ker {w y : κ} (h : w + b = y) (v : X.D w) :
-    (X.j h).hom v ∈ LinearMap.ker (X.shortComplex y).g.hom :=
-  ConcreteCategory.congr_hom (X.j_comp_shortComplex_g h) v
-
-/-- The map `j` of the derived couple sends `i u` to the class of `j u`. -/
-lemma derived_j_toDerivedD {b' : κ} (hb : b' + a = b) {w x y : κ}
-    (hwx : w + a = x) (h : x + b' = y) (hwy : w + b = y) (v : X.D w) :
-    ((X.derived b' hb).j h).hom ((X.toDerivedD hwx).hom v) =
-      X.derivedClass y ⟨(X.j hwy).hom v, X.j_apply_mem_ker hwy v⟩ := by
-  have e₁ : (X.derivedJ hb h).hom ((X.toDerivedD hwx).hom v) =
-      (X.shortComplex y).homologyπ.hom
-        (((X.shortComplex y).liftCycles (X.j hwy) (X.j_comp_shortComplex_g hwy)).hom v) :=
-    ConcreteCategory.congr_hom (X.toDerivedD_comp_derivedJ hb hwx h hwy) v
-  have hinj : Function.Injective (X.shortComplex y).iCycles.hom :=
-    (ModuleCat.mono_iff_injective _).1 inferInstance
-  have e₂ : ((X.shortComplex y).liftCycles (X.j hwy) (X.j_comp_shortComplex_g hwy)).hom v =
-      (X.shortComplex y).moduleCatCyclesIso.inv.hom
-        ⟨(X.j hwy).hom v, X.j_apply_mem_ker hwy v⟩ := by
-    apply hinj
-    exact (ConcreteCategory.congr_hom ((X.shortComplex y).liftCycles_i _ _) v).trans
-      ((X.shortComplex y).moduleCatCyclesIso_inv_iCycles_apply
-        ⟨(X.j hwy).hom v, X.j_apply_mem_ker hwy v⟩).symm
-  rw [derivedClass_eq_homologyπ, ← e₂, ← e₁, ExactCouple.derived_j]
-  rfl
-
-private def descend (p : κ) {N : Type*} [AddCommGroup N] [Module R N]
-    (f : LinearMap.ker (X.shortComplex p).g.hom →ₗ[R] N)
-    (hf : LinearMap.range (X.shortComplex p).moduleCatToCycles ≤ LinearMap.ker f) :
-    X.derivedE p →ₗ[R] N :=
-  ((LinearMap.range (X.shortComplex p).moduleCatToCycles).liftQ f hf) ∘ₗ
-    (X.shortComplex p).moduleCatHomologyIso.hom.hom
-
-private lemma descend_derivedClass (p : κ) {N : Type*} [AddCommGroup N] [Module R N]
-    (f : LinearMap.ker (X.shortComplex p).g.hom →ₗ[R] N)
-    (hf : LinearMap.range (X.shortComplex p).moduleCatToCycles ≤ LinearMap.ker f)
-    (z : LinearMap.ker (X.shortComplex p).g.hom) :
-    X.descend p f hf (X.derivedClass p z) = f z := by
-  have e : (X.shortComplex p).moduleCatHomologyIso.hom.hom
-      ((X.shortComplex p).moduleCatHomologyIso.inv.hom
-        ((X.shortComplex p).moduleCatLeftHomologyData.π.hom z)) =
-      (X.shortComplex p).moduleCatLeftHomologyData.π.hom z := by
-    exact (X.shortComplex p).moduleCatHomologyIso.inv_hom_id_apply _
-  -- Unfold the definition in this file; rewriting cannot see through it.
-  change ((LinearMap.range (X.shortComplex p).moduleCatToCycles).liftQ f hf)
-    (((X.shortComplex p).moduleCatHomologyIso.hom).hom
-      (((X.shortComplex p).moduleCatHomologyIso.inv).hom
-        ((X.shortComplex p).moduleCatLeftHomologyData.π.hom z))) = f z
-  rw [e]
-  -- The lifted map on a quotient representative is the original map, by definition of `liftQ`.
-  exact Submodule.liftQ_apply _ _ z
-
-end Elements
-
 /-! ### Pairings and Massey's conditions -/
 
 /-- A pairing of exact couples of modules is a family of bilinear maps
@@ -185,7 +69,7 @@ variable {X₁ X₂ X : ExactCouple (ModuleCat.{v} R) a b c}
 /-- Massey's condition `μ_n`: whenever `k x = i ^ n u` and `k y = i ^ n v`, there is `w` with
 `k (x y) = i ^ n w` and `j w = (j u) y + (-1) ^ ℓ p x (j v)`. The indices are arbitrary subject to
 the degree equations of the maps. -/
-def Massey (ℓ : κ →+ ℤ) (φ : Pairing X₁ X₂ X) (n : ℕ) : Prop :=
+def IsMassey (ℓ : κ → ℤ) (φ : Pairing X₁ X₂ X) (n : ℕ) : Prop :=
   ∀ ⦃p q t p₁ q₁ t₁ p₂ q₂ t₂ : κ⦄ (hpq : p + q = t)
     (hp₁ : p₁ + n • a = p + c) (hq₁ : q₁ + n • a = q + c)
     (ht₁ : t₁ + n • a = t + c)
@@ -199,13 +83,26 @@ def Massey (ℓ : κ →+ ℤ) (φ : Pairing X₁ X₂ X) (n : ℕ) : Prop :=
       (X.j ht₂).hom w = φ.mul h₁ ((X₁.j hp₂).hom u) y +
         (Int.negOnePow (ℓ p) : ℤ) • φ.mul h₂ x ((X₂.j hq₂).hom v)
 
-private lemma d_apply_eq (Y : ExactCouple (ModuleCat.{v} R) a b c) {x y : κ}
-    (h : x + c + b = y) (w : Y.E x) :
-    (Y.d h).hom w = (Y.j h).hom ((Y.k (rfl : x + c = x + c)).hom w) :=
-  ConcreteCategory.congr_hom (Y.d_eq h (rfl : x + c = x + c) h) w
+/-- Massey's condition `μ_n` unfolded into the existence condition on elements. -/
+lemma isMassey_iff (ℓ : κ → ℤ) (φ : Pairing X₁ X₂ X) (n : ℕ) :
+    φ.IsMassey ℓ n ↔
+      ∀ ⦃p q t p₁ q₁ t₁ p₂ q₂ t₂ : κ⦄ (hpq : p + q = t)
+        (hp₁ : p₁ + n • a = p + c) (hq₁ : q₁ + n • a = q + c)
+        (ht₁ : t₁ + n • a = t + c)
+        (hp₂ : p₁ + b = p₂) (hq₂ : q₁ + b = q₂) (ht₂ : t₁ + b = t₂)
+        (h₁ : p₂ + q = t₂) (h₂ : p + q₂ = t₂)
+        (x : X₁.E p) (y : X₂.E q) (u : X₁.D p₁) (v : X₂.D q₁),
+        (X₁.k (rfl : p + c = p + c)).hom x = (X₁.iPow n hp₁).hom u →
+        (X₂.k (rfl : q + c = q + c)).hom y = (X₂.iPow n hq₁).hom v →
+        ∃ w : X.D t₁,
+          (X.k (rfl : t + c = t + c)).hom (φ.mul hpq x y) = (X.iPow n ht₁).hom w ∧
+          (X.j ht₂).hom w = φ.mul h₁ ((X₁.j hp₂).hom u) y +
+            (Int.negOnePow (ℓ p) : ℤ) • φ.mul h₂ x ((X₂.j hq₂).hom v) :=
+  -- Parentheses keep this equivalence from being exported as a definitional equality.
+  (Iff.rfl)
 
 /-- The graded Leibniz rule for the differential `d = j ∘ k` with respect to a pairing. -/
-def IsLeibniz (ℓ : κ →+ ℤ) (φ : Pairing X₁ X₂ X) : Prop :=
+def IsLeibniz (ℓ : κ → ℤ) (φ : Pairing X₁ X₂ X) : Prop :=
   ∀ ⦃p q t p' q' t' : κ⦄ (hpq : p + q = t)
     (hp : p + c + b = p') (hq : q + c + b = q') (ht : t + c + b = t')
     (h₁ : p' + q = t') (h₂ : p + q' = t')
@@ -214,10 +111,23 @@ def IsLeibniz (ℓ : κ →+ ℤ) (φ : Pairing X₁ X₂ X) : Prop :=
       φ.mul h₁ ((X₁.d hp).hom x) y +
       (Int.negOnePow (ℓ p) : ℤ) • φ.mul h₂ x ((X₂.d hq).hom y)
 
+/-- The graded Leibniz rule unfolded: `d (x y) = d(x) y ± x d(y)`. -/
+lemma isLeibniz_iff (ℓ : κ → ℤ) (φ : Pairing X₁ X₂ X) :
+    φ.IsLeibniz ℓ ↔
+      ∀ ⦃p q t p' q' t' : κ⦄ (hpq : p + q = t)
+        (hp : p + c + b = p') (hq : q + c + b = q') (ht : t + c + b = t')
+        (h₁ : p' + q = t') (h₂ : p + q' = t')
+        (x : X₁.E p) (y : X₂.E q),
+        (X.d ht).hom (φ.mul hpq x y) =
+          φ.mul h₁ ((X₁.d hp).hom x) y +
+          (Int.negOnePow (ℓ p) : ℤ) • φ.mul h₂ x ((X₂.d hq).hom y) :=
+  -- Parentheses keep this equivalence from being exported as a definitional equality.
+  (Iff.rfl)
+
 /-- Massey's condition `μ_0` holds if and only if the differential `d = j ∘ k` satisfies the
 graded Leibniz rule. -/
-theorem massey_zero_iff (ℓ : κ →+ ℤ) (φ : Pairing X₁ X₂ X) :
-    φ.Massey ℓ 0 ↔ φ.IsLeibniz ℓ := by
+theorem isMassey_zero_iff (ℓ : κ → ℤ) (φ : Pairing X₁ X₂ X) :
+    φ.IsMassey ℓ 0 ↔ φ.IsLeibniz ℓ := by
   constructor
   · intro hφ p q t p' q' t' hpq hp hq ht h₁ h₂ x y
     obtain ⟨w, hw, hj⟩ := hφ (p₁ := p + c) (q₁ := q + c) (t₁ := t + c)
@@ -243,14 +153,7 @@ theorem massey_zero_iff (ℓ : κ →+ ℤ) (φ : Pairing X₁ X₂ X) :
 
 /-! ### The pairing of derived couples -/
 
-private abbrev Cyc (Y : ExactCouple (ModuleCat.{v} R) a b c) (p : κ) :=
-  LinearMap.ker (Y.shortComplex p).g.hom
-
-private lemma cyc_iff (Y : ExactCouple (ModuleCat.{v} R) a b c) {p : κ} (x : Y.E p) :
-    x ∈ LinearMap.ker (Y.shortComplex p).g.hom ↔
-      (Y.d (add_assoc p c b)).hom x = 0 := LinearMap.mem_ker
-
-variable {ℓ : κ →+ ℤ} {φ : Pairing X₁ X₂ X}
+variable {ℓ : κ → ℤ} {φ : Pairing X₁ X₂ X}
 
 /-- The product of two cycles is a cycle when the pairing satisfies the Leibniz rule. -/
 lemma mul_mem_ker_d (hφ : φ.IsLeibniz ℓ) {p q t : κ} (hpq : p + q = t)
@@ -258,28 +161,21 @@ lemma mul_mem_ker_d (hφ : φ.IsLeibniz ℓ) {p q t : κ} (hpq : p + q = t)
     (hx : x ∈ LinearMap.ker (X₁.shortComplex p).g.hom)
     (hy : y ∈ LinearMap.ker (X₂.shortComplex q).g.hom) :
     φ.mul hpq x y ∈ LinearMap.ker (X.shortComplex t).g.hom := by
-  rw [cyc_iff, hφ hpq (add_assoc p c b) (add_assoc q c b) (add_assoc t c b)
+  rw [LinearMap.mem_ker, hφ hpq (add_assoc p c b) (add_assoc q c b) (add_assoc t c b)
     (by rw [← hpq]; abel) (by rw [← hpq]; abel)]
   have hx' : (X₁.d (add_assoc p c b)).hom x = 0 := hx
   have hy' : (X₂.d (add_assoc q c b)).hom y = 0 := hy
   simp [hx', hy']
 
 private def cyclePair (hφ : φ.IsLeibniz ℓ) {p q t : κ} (hpq : p + q = t) :
-    Cyc X₁ p →ₗ[R] Cyc X₂ q →ₗ[R] X.derivedE t :=
+    LinearMap.ker (X₁.shortComplex p).g.hom →ₗ[R]
+      LinearMap.ker (X₂.shortComplex q).g.hom →ₗ[R] X.derivedE t :=
   LinearMap.mk₂ R
     (fun x y ↦ X.derivedClass t ⟨φ.mul hpq x y, mul_mem_ker_d hφ hpq x.property y.property⟩)
     (by intros; rw [← map_add]; congr 1; ext; simp)
     (by intros; rw [← map_smul]; congr 1; ext; simp)
     (by intros; rw [← map_add]; congr 1; ext; simp)
     (by intros; rw [← map_smul]; congr 1; ext; simp)
-
-private lemma derivedClass_eq_zero_of_d (Y : ExactCouple (ModuleCat.{v} R) a b c)
-    {p₀ p : κ} (hp : p₀ + c + b = p) (w : Y.E p₀) (z : Cyc Y p)
-    (hz : (z : Y.E p) = (Y.d hp).hom w) : Y.derivedClass p z = 0 := by
-  obtain rfl : p₀ = p - (c + b) := by rw [← hp]; abel
-  rw [← map_zero (Y.derivedClass p), Y.derivedClass_eq_iff]
-  refine ⟨w, ?_⟩
-  simpa using hz.symm
 
 private lemma pair_d_right (hφ : φ.IsLeibniz ℓ) {p q₀ q t₀ t : κ}
     (hq : q₀ + c + b = q) (ht₀ : p + q₀ = t₀) (hpq : p + q = t) (ht : t₀ + c + b = t)
@@ -297,46 +193,24 @@ private lemma pair_d_left (hφ : φ.IsLeibniz ℓ) {p₀ p q t₀ t : κ}
   rw [hφ ht₀ hp (add_assoc q c b) ht hpq (by rw [← ht, ← ht₀]; abel)]
   simp only [hy, map_zero, smul_zero, add_zero]
 
-private lemma cyclePair_boundary_right (hφ : φ.IsLeibniz ℓ) {p q t : κ} (hpq : p + q = t)
-    (x : Cyc X₁ p) :
+private lemma cyclePair_boundary_right (hφ : φ.IsLeibniz ℓ) {p q t : κ} (hpq : p + q = t) :
     LinearMap.range (X₂.shortComplex q).moduleCatToCycles ≤
-      LinearMap.ker (cyclePair hφ hpq x) := by
+      LinearMap.ker (cyclePair hφ hpq).flip := by
   rintro y ⟨w, rfl⟩
   rw [LinearMap.mem_ker]
+  apply LinearMap.ext
+  intro x
   exact derivedClass_eq_zero_of_d X (p₀ := p + (q - (c + b))) (by rw [← hpq]; abel)
     ((Int.negOnePow (ℓ p) : ℤ) • φ.mul (rfl : p + (q - (c + b)) = _) (x : X₁.E p) w) _
     (pair_d_right hφ (by abel) rfl hpq (by rw [← hpq]; abel) _ x.property w)
 
-private def derivedPairRight (hφ : φ.IsLeibniz ℓ) {p q t : κ} (hpq : p + q = t) :
-    Cyc X₁ p →ₗ[R] X₂.derivedE q →ₗ[R] X.derivedE t where
-  toFun x := X₂.descend q (cyclePair hφ hpq x) (cyclePair_boundary_right hφ hpq x)
-  map_add' x x' := by
-    apply LinearMap.ext
-    intro y
-    obtain ⟨y, rfl⟩ := X₂.derivedClass_surjective q y
-    dsimp only
-    rw [LinearMap.add_apply, descend_derivedClass, descend_derivedClass, descend_derivedClass]
-    exact congrArg (fun m ↦ m y) ((cyclePair hφ hpq).map_add x x')
-  map_smul' r x := by
-    apply LinearMap.ext
-    intro y
-    obtain ⟨y, rfl⟩ := X₂.derivedClass_surjective q y
-    dsimp only
-    rw [LinearMap.smul_apply, descend_derivedClass, descend_derivedClass]
-    exact congrArg (fun m ↦ m y) ((cyclePair hφ hpq).map_smul r x)
-
-private lemma derivedPairRight_boundary (hφ : φ.IsLeibniz ℓ) {p q t : κ} (hpq : p + q = t) :
+private lemma cyclePair_boundary_left (hφ : φ.IsLeibniz ℓ) {p q t : κ} (hpq : p + q = t) :
     LinearMap.range (X₁.shortComplex p).moduleCatToCycles ≤
-      LinearMap.ker (derivedPairRight hφ hpq) := by
+      LinearMap.ker (cyclePair hφ hpq) := by
   rintro x ⟨w, rfl⟩
   rw [LinearMap.mem_ker]
   apply LinearMap.ext
   intro y
-  obtain ⟨y, rfl⟩ := X₂.derivedClass_surjective q y
-  rw [LinearMap.zero_apply]
-  -- Unfold the definition in this file; rewriting cannot see through it.
-  change X₂.descend q _ _ (X₂.derivedClass q y) = 0
-  rw [descend_derivedClass]
   exact derivedClass_eq_zero_of_d X (p₀ := (p - (c + b)) + q) (by rw [← hpq]; abel)
     (φ.mul (rfl : (p - (c + b)) + q = _) w (y : X₂.E q)) _
     (pair_d_left hφ (by abel) rfl hpq (by rw [← hpq]; abel) w _ y.property)
@@ -345,8 +219,32 @@ private lemma derivedPairRight_boundary (hφ : φ.IsLeibniz ℓ) {p q t : κ} (h
 it sends the classes of two cycles to the class of their product. -/
 def derived (hφ : φ.IsLeibniz ℓ) (b' : κ) (hb : b' + a = b) :
     Pairing (X₁.derived b' hb) (X₂.derived b' hb) (X.derived b' hb) where
-  mul := fun {p _ _} hpq ↦
-    X₁.descend p (derivedPairRight hφ hpq) (derivedPairRight_boundary hφ hpq)
+  mul := fun {p q _} hpq ↦
+    ((cyclePair hφ hpq).liftQ₂
+      (LinearMap.range (X₁.shortComplex p).moduleCatToCycles)
+      (LinearMap.range (X₂.shortComplex q).moduleCatToCycles)
+      (cyclePair_boundary_left hφ hpq) (cyclePair_boundary_right hφ hpq)).compl₁₂
+        (X₁.shortComplex p).moduleCatHomologyIso.hom.hom
+        (X₂.shortComplex q).moduleCatHomologyIso.hom.hom
+
+private lemma derived_mul_apply (hφ : φ.IsLeibniz ℓ) (b' : κ) (hb : b' + a = b)
+    {p q t : κ} (hpq : p + q = t) (x : (X₁.shortComplex p).homology)
+    (y : (X₂.shortComplex q).homology) :
+    (derived hφ b' hb).mul hpq x y =
+      ((cyclePair hφ hpq).liftQ₂
+        (LinearMap.range (X₁.shortComplex p).moduleCatToCycles)
+        (LinearMap.range (X₂.shortComplex q).moduleCatToCycles)
+        (cyclePair_boundary_left hφ hpq) (cyclePair_boundary_right hφ hpq))
+        ((X₁.shortComplex p).moduleCatHomologyIso.hom.hom x)
+        ((X₂.shortComplex q).moduleCatHomologyIso.hom.hom y) :=
+  (rfl)
+
+private lemma cyclePair_apply (hφ : φ.IsLeibniz ℓ) {p q t : κ} (hpq : p + q = t)
+    (x : LinearMap.ker (X₁.shortComplex p).g.hom)
+    (y : LinearMap.ker (X₂.shortComplex q).g.hom) :
+    cyclePair hφ hpq x y =
+      X.derivedClass t ⟨φ.mul hpq x y, mul_mem_ker_d hφ hpq x.property y.property⟩ :=
+  (rfl)
 
 /-- The derived pairing on classes of cycles is the class of the product. -/
 lemma derived_mul_derivedClass (hφ : φ.IsLeibniz ℓ) (b' : κ) (hb : b' + a = b)
@@ -355,12 +253,12 @@ lemma derived_mul_derivedClass (hφ : φ.IsLeibniz ℓ) (b' : κ) (hb : b' + a =
     (y : LinearMap.ker (X₂.shortComplex q).g.hom) :
     (derived hφ b' hb).mul hpq (X₁.derivedClass p x) (X₂.derivedClass q y) =
       X.derivedClass t ⟨φ.mul hpq x y, mul_mem_ker_d hφ hpq x.property y.property⟩ := by
-  have e₁ := X₁.descend_derivedClass p (derivedPairRight hφ hpq)
-    (derivedPairRight_boundary hφ hpq) x
-  have e₂ := X₂.descend_derivedClass q (cyclePair hφ hpq x)
-    (cyclePair_boundary_right hφ hpq x) y
-  exact (congrArg
-    (fun m : X₂.derivedE q →ₗ[R] X.derivedE t ↦ m (X₂.derivedClass q y)) e₁).trans e₂
+  rw [derivedClass_apply, derivedClass_apply, derived_mul_apply,
+    ShortComplex.moduleCatHomologyIso_hom_moduleCatHomologyClass,
+    ShortComplex.moduleCatHomologyIso_hom_moduleCatHomologyClass,
+    ShortComplex.moduleCatLeftHomologyData_π_hom, ShortComplex.moduleCatLeftHomologyData_π_hom,
+    Submodule.mkQ_apply, Submodule.mkQ_apply,
+    LinearMap.liftQ₂_mk, cyclePair_apply]
 
 /-- Two pairings of derived couples are equal if they agree on all pairs of classes of cycles. -/
 lemma ext_derivedClass {b' : κ} {hb : b' + a = b}
@@ -377,39 +275,8 @@ lemma ext_derivedClass {b' : κ} {hb : b' + a = b}
 
 /-! ### Massey's equivalence -/
 
-private lemma derived_pow_toDerivedD (Y : ExactCouple (ModuleCat.{v} R) a b c)
-    (b' : κ) (hb : b' + a = b) (m : ℕ) {w x y : κ}
-    (hwx : w + a = x) (hxy : x + m • a = y) (hwy : w + (m + 1) • a = y) (v : Y.D w) :
-    (Y.derivedDι y).hom
-      (((Y.derived b' hb).iPow m hxy).hom ((Y.toDerivedD hwx).hom v)) =
-        (Y.iPow (m + 1) hwy).hom v := by
-  have e₁ : (Y.derivedDι y).hom
-      (((Y.derived b' hb).iPow m hxy).hom ((Y.toDerivedD hwx).hom v)) =
-      (Y.iPow m hxy).hom ((Y.derivedDι x).hom ((Y.toDerivedD hwx).hom v)) := by
-    exact Y.derived_iPow_comp_derivedDι_apply b' hb m hxy _
-  have e₂ : (Y.derivedDι x).hom ((Y.toDerivedD hwx).hom v) = (Y.i hwx).hom v :=
-    ConcreteCategory.congr_hom (Y.toDerivedD_ι hwx) v
-  have e₃ : (Y.iPow (m + 1) hwy).hom v = (Y.iPow m hxy).hom ((Y.i hwx).hom v) := by
-    exact Y.iPow_succ'_apply m hwy hwx hxy v
-  rw [e₁, e₂, e₃]
-
-private lemma mem_ker_of_k_eq (Y : ExactCouple (ModuleCat.{v} R) a b c)
-    (m : ℕ) {p p₁ : κ} (hp₁ : p₁ + (m + 1) • a = p + c)
-    (x : Y.E p) (u : Y.D p₁)
-    (hx : (Y.k (rfl : p + c = p + c)).hom x = (Y.iPow (m + 1) hp₁).hom u) :
-    x ∈ LinearMap.ker (Y.shortComplex p).g.hom := by
-  rw [cyc_iff, d_apply_eq, hx]
-  exact Y.iPow_succ_comp_j_apply m hp₁ _ u
-
-private lemma derivedClass_add_zsmul (Y : ExactCouple (ModuleCat.{v} R) a b c) (p : κ)
-    (s : ℤ) (z z₁ z₂ : LinearMap.ker (Y.shortComplex p).g.hom)
-    (h : (z : Y.E p) = (z₁ : Y.E p) + s • (z₂ : Y.E p)) :
-    Y.derivedClass p z = Y.derivedClass p z₁ + s • Y.derivedClass p z₂ := by
-  have e : z = z₁ + s • z₂ := Subtype.ext h
-  rw [e, map_add, map_zsmul]
-
-private lemma massey_derived (hφ : φ.IsLeibniz ℓ) (b' : κ) (hb : b' + a = b) (m : ℕ)
-    (H : φ.Massey ℓ (m + 1)) : (derived hφ b' hb).Massey ℓ m := by
+private lemma isMassey_derived (hφ : φ.IsLeibniz ℓ) (b' : κ) (hb : b' + a = b) (m : ℕ)
+    (H : φ.IsMassey ℓ (m + 1)) : (derived hφ b' hb).IsMassey ℓ m := by
   intro p q t p₁ q₁ t₁ p₂ q₂ t₂ hpq hp₁ hq₁ ht₁ hp₂ hq₂ ht₂ h₁ h₂ x y u v hx hy
   obtain ⟨x, rfl⟩ := X₁.derivedClass_surjective p x
   obtain ⟨y, rfl⟩ := X₂.derivedClass_surjective q y
@@ -425,58 +292,27 @@ private lemma massey_derived (hφ : φ.IsLeibniz ℓ) (b' : κ) (hb : b' + a = b
   have f₂ : q₁ - a + b = q₂ := by rw [← hb, ← hq₂]; abel
   have f₃ : t₁ - a + b = t₂ := by rw [← hb, ← ht₂]; abel
   have hx' : (X₁.k (rfl : p + c = p + c)).hom x = (X₁.iPow (m + 1) e₁).hom u := by
-    rw [← X₁.derivedDι_derived_k_derivedClass b' hb, ← derived_pow_toDerivedD X₁ b' hb m ap hp₁ e₁]
+    rw [← X₁.derivedDι_derivedK_derivedClass, ← derived_pow_toDerivedD X₁ b' hb m ap hp₁ e₁]
     exact congrArg _ hx
   have hy' : (X₂.k (rfl : q + c = q + c)).hom y = (X₂.iPow (m + 1) e₂).hom v := by
-    rw [← X₂.derivedDι_derived_k_derivedClass b' hb, ← derived_pow_toDerivedD X₂ b' hb m aq hq₁ e₂]
+    rw [← X₂.derivedDι_derivedK_derivedClass, ← derived_pow_toDerivedD X₂ b' hb m aq hq₁ e₂]
     exact congrArg _ hy
   obtain ⟨w, hw, hj⟩ := H hpq e₁ e₂ e₃ f₁ f₂ f₃ h₁ h₂ x y u v hx' hy'
   refine ⟨(X.toDerivedD at').hom w, ?_, ?_⟩
   · apply X.derivedDι_injective (t + c)
-    rw [derived_mul_derivedClass, X.derivedDι_derived_k_derivedClass,
+    -- Rewrite up to `(X.derived b' hb).D = X.derivedD` and
+    -- `(X.derived b' hb).E = X.derivedE`.
+    erw [derived_mul_derivedClass, derived_k, X.derivedDι_derivedK_derivedClass,
       derived_pow_toDerivedD X b' hb m at' ht₁ e₃]
     exact hw
-  · rw [X.derived_j_toDerivedD hb at' ht₂ f₃, X₁.derived_j_toDerivedD hb ap hp₂ f₁,
-      X₂.derived_j_toDerivedD hb aq hq₂ f₂, derived_mul_derivedClass,
+  · -- Rewrite up to `(X.derived b' hb).E = X.derivedE`.
+    erw [ExactCouple.derived_j, ExactCouple.derived_j, ExactCouple.derived_j,
+      X.derivedJ_toDerivedD hb at' ht₂ f₃, X₁.derivedJ_toDerivedD hb ap hp₂ f₁,
+      X₂.derivedJ_toDerivedD hb aq hq₂ f₂, derived_mul_derivedClass,
       derived_mul_derivedClass]
     exact derivedClass_add_zsmul X t₂ _ _ _ _ hj
-
-private lemma derived_k_eq_of_k_eq (Y : ExactCouple (ModuleCat.{v} R) a b c)
-    (b' : κ) (hb : b' + a = b) (m : ℕ) {p p₁ : κ}
-    (hp₁ : p₁ + (m + 1) • a = p + c) (e : p₁ + a + m • a = p + c)
-    (x : LinearMap.ker (Y.shortComplex p).g.hom) (u : Y.D p₁)
-    (hx : (Y.k (rfl : p + c = p + c)).hom x = (Y.iPow (m + 1) hp₁).hom u) :
-    ((Y.derived b' hb).k (rfl : p + c = p + c)).hom (Y.derivedClass p x) =
-      ((Y.derived b' hb).iPow m e).hom ((Y.toDerivedD (rfl : p₁ + a = p₁ + a)).hom u) := by
-  apply Y.derivedDι_injective (p + c)
-  rw [Y.derivedDι_derived_k_derivedClass,
-    derived_pow_toDerivedD Y b' hb m rfl e hp₁]
-  exact hx
-
-/-- If `j w` differs from a cycle by a boundary, correcting `w` by the image under `k` gives the
-desired value of `j` without changing a positive power of `i` applied to `w`. -/
-private lemma exists_sub_k_of_derivedClass_eq (Y : ExactCouple (ModuleCat.{v} R) a b c)
-    (m : ℕ) {t t₁ t₂ : κ} (ht₁ : t₁ + (m + 1) • a = t + c) (ht₂ : t₁ + b = t₂)
-    (w : Y.D t₁) (z₀ : LinearMap.ker (Y.shortComplex t₂).g.hom)
-    (h : Y.derivedClass t₂ ⟨(Y.j ht₂).hom w, Y.j_apply_mem_ker ht₂ w⟩ = Y.derivedClass t₂ z₀) :
-    ∃ w' : Y.D t₁, (Y.iPow (m + 1) ht₁).hom w' = (Y.iPow (m + 1) ht₁).hom w ∧
-      (Y.j ht₂).hom w' = (z₀ : Y.E t₂) := by
-  obtain ⟨z, hz⟩ := (Y.derivedClass_eq_iff t₂ _ _).1 h
-  have kz : t₂ - (c + b) + c = t₁ := by rw [← ht₂]; abel
-  refine ⟨w - (Y.k kz).hom z, ?_, ?_⟩
-  · have hk : (Y.iPow (m + 1) ht₁).hom ((Y.k kz).hom z) = 0 := by
-      exact Y.k_comp_iPow_succ_apply m kz ht₁ z
-    rw [map_sub, hk, sub_zero]
-  · rw [map_sub]
-    have hdk :
-        (Y.d (show t₂ - (c + b) + c + b = t₂ by abel)).hom z =
-          (Y.j ht₂).hom ((Y.k kz).hom z) :=
-      ConcreteCategory.congr_hom (Y.d_eq (by abel) kz ht₂) z
-    rw [hdk.symm.trans hz]
-    exact sub_sub_cancel _ _
-
-private lemma massey_succ_of_derived (hφ : φ.IsLeibniz ℓ) (b' : κ) (hb : b' + a = b) (m : ℕ)
-    (H : (derived hφ b' hb).Massey ℓ m) : φ.Massey ℓ (m + 1) := by
+private lemma isMassey_succ_of_derived (hφ : φ.IsLeibniz ℓ) (b' : κ) (hb : b' + a = b) (m : ℕ)
+    (H : (derived hφ b' hb).IsMassey ℓ m) : φ.IsMassey ℓ (m + 1) := by
   intro p q t p₁ q₁ t₁ p₂ q₂ t₂ hpq hp₁ hq₁ ht₁ hp₂ hq₂ ht₂ h₁ h₂ x y u v hx hy
   let x' : LinearMap.ker (X₁.shortComplex p).g.hom :=
     ⟨x, mem_ker_of_k_eq X₁ m hp₁ x u hx⟩
@@ -498,11 +334,16 @@ private lemma massey_succ_of_derived (hφ : φ.IsLeibniz ℓ) (b' : κ) (hb : b'
   have hw : (X.k (rfl : t + c = t + c)).hom (φ.mul hpq x y) =
       (X.iPow (m + 1) ht₁).hom w := by
     have e := congrArg (X.derivedDι (t + c)).hom hw'
-    rw [derived_mul_derivedClass, X.derivedDι_derived_k_derivedClass,
+    -- Rewrite up to `(X.derived b' hb).D = X.derivedD` and
+    -- `(X.derived b' hb).E = X.derivedE`.
+    erw [derived_mul_derivedClass, derived_k, X.derivedDι_derivedK_derivedClass,
       derived_pow_toDerivedD X b' hb m rfl e₃ ht₁] at e
     exact e
-  rw [X.derived_j_toDerivedD hb rfl f₃ ht₂, X₁.derived_j_toDerivedD hb rfl f₁ hp₂,
-    X₂.derived_j_toDerivedD hb rfl f₂ hq₂, derived_mul_derivedClass,
+  -- Rewrite up to `(X.derived b' hb).D = X.derivedD` and
+  -- `(X.derived b' hb).E = X.derivedE`.
+  erw [ExactCouple.derived_j, ExactCouple.derived_j, ExactCouple.derived_j,
+    X.derivedJ_toDerivedD hb rfl f₃ ht₂, X₁.derivedJ_toDerivedD hb rfl f₁ hp₂,
+    X₂.derivedJ_toDerivedD hb rfl f₂ hq₂, derived_mul_derivedClass,
     derived_mul_derivedClass] at hj'
   let z₀ : LinearMap.ker (X.shortComplex t₂).g.hom :=
     ⟨_, mul_mem_ker_d hφ h₁ (X₁.j_apply_mem_ker hp₂ u) (mem_ker_of_k_eq X₂ m hq₁ y v hy)⟩ +
@@ -517,9 +358,9 @@ private lemma massey_succ_of_derived (hφ : φ.IsLeibniz ℓ) (b' : κ) (hb : b'
 /-- **Massey's theorem**: if a pairing satisfies the graded Leibniz rule, then it satisfies
 Massey's condition `μ_{m+1}` if and only if the induced pairing of derived couples satisfies
 `μ_m`. -/
-theorem massey_succ_iff_derived (hφ : φ.IsLeibniz ℓ) (b' : κ) (hb : b' + a = b) (m : ℕ) :
-    φ.Massey ℓ (m + 1) ↔ (derived hφ b' hb).Massey ℓ m := by
-  exact ⟨massey_derived hφ b' hb m, massey_succ_of_derived hφ b' hb m⟩
+theorem isMassey_succ_iff_derived (hφ : φ.IsLeibniz ℓ) (b' : κ) (hb : b' + a = b) (m : ℕ) :
+    φ.IsMassey ℓ (m + 1) ↔ (derived hφ b' hb).IsMassey ℓ m := by
+  exact ⟨isMassey_derived hφ b' hb m, isMassey_succ_of_derived hφ b' hb m⟩
 
 /-! ### Transport along equal degrees -/
 
@@ -535,129 +376,61 @@ lemma ofDegreeEq_mul (φ : Pairing X₁ X₂ X) {b' : κ} (hb : b = b') {p q t :
     (φ.ofDegreeEq hb).mul hpq x y = φ.mul hpq x y := by rfl
 
 /-- Changing the degree of `j` along an equality preserves Massey's conditions. -/
-lemma massey_ofDegreeEq_iff (φ : Pairing X₁ X₂ X) {b' : κ} (hb : b = b') (ℓ : κ →+ ℤ)
+@[simp]
+lemma isMassey_ofDegreeEq_iff (φ : Pairing X₁ X₂ X) {b' : κ} (hb : b = b') (ℓ : κ → ℤ)
     (n : ℕ) :
-    (φ.ofDegreeEq hb).Massey ℓ n ↔ φ.Massey ℓ n := by
+    (φ.ofDegreeEq hb).IsMassey ℓ n ↔ φ.IsMassey ℓ n := by
   subst hb
-  constructor
-  · intro H p q t p₁ q₁ t₁ p₂ q₂ t₂ hpq hp₁ hq₁ ht₁ hp₂ hq₂ ht₂ h₁ h₂ x y u v hx hy
-    obtain ⟨w, hw, he⟩ := H hpq hp₁ hq₁ ht₁ hp₂ hq₂ ht₂ h₁ h₂ x y u v
-      (by erw [ExactCouple.ofDegreeEq_iPow]; exact hx)
-      (by erw [ExactCouple.ofDegreeEq_iPow]; exact hy)
-    refine ⟨w, ?_, ?_⟩
-    · erw [ExactCouple.ofDegreeEq_iPow, ofDegreeEq_mul, ExactCouple.ofDegreeEq_k] at hw
-      exact hw
-    · erw [ExactCouple.ofDegreeEq_j, ExactCouple.ofDegreeEq_j, ExactCouple.ofDegreeEq_j,
-        ofDegreeEq_mul, ofDegreeEq_mul] at he
-      exact he
-  · intro H p q t p₁ q₁ t₁ p₂ q₂ t₂ hpq hp₁ hq₁ ht₁ hp₂ hq₂ ht₂ h₁ h₂ x y u v hx hy
-    erw [ExactCouple.ofDegreeEq_iPow, ExactCouple.ofDegreeEq_k] at hx hy
-    obtain ⟨w, hw, he⟩ := H hpq hp₁ hq₁ ht₁ hp₂ hq₂ ht₂ h₁ h₂ x y u v hx hy
-    refine ⟨w, ?_, ?_⟩
-    · erw [ExactCouple.ofDegreeEq_iPow, ofDegreeEq_mul, ExactCouple.ofDegreeEq_k]
-      exact hw
-    · erw [ExactCouple.ofDegreeEq_j, ExactCouple.ofDegreeEq_j, ExactCouple.ofDegreeEq_j,
-        ofDegreeEq_mul, ofDegreeEq_mul]
-      exact he
+  -- Along reflexivity, `ofDegreeEq` leaves the exact couples unchanged and
+  -- `(φ.ofDegreeEq rfl).mul` is `φ.mul`.
+  exact Iff.rfl
 
 /-! ### Pairings on all iterated derived couples -/
 
-private lemma iterate_succ_degree (r : ℕ) :
-    (b - (r + 1) • a) + a = b - r • a := by
-  rw [succ_nsmul]
-  abel
-
-private def iterateAux (ℓ : κ →+ ℤ) (φ : Pairing X₁ X₂ X)
-    (hφ : ∀ n, φ.Massey ℓ n) :
+private def iterateAux (ℓ : κ → ℤ) (φ : Pairing X₁ X₂ X)
+    (hφ : ∀ n, φ.IsMassey ℓ n) :
     (r : ℕ) →
-      {ψ : Pairing (X₁.iterate r) (X₂.iterate r) (X.iterate r) // ∀ n, ψ.Massey ℓ n}
-  | 0 => ⟨φ.ofDegreeEq (by simp), fun n ↦ (massey_ofDegreeEq_iff φ _ ℓ n).2 (hφ n)⟩
+      {ψ : Pairing (X₁.iterate r) (X₂.iterate r) (X.iterate r) // ∀ n, ψ.IsMassey ℓ n}
+  | 0 => ⟨φ.ofDegreeEq (by simp), fun n ↦ (isMassey_ofDegreeEq_iff φ _ ℓ n).2 (hφ n)⟩
   | r + 1 =>
     let prev := iterateAux ℓ φ hφ r
-    let hL := (massey_zero_iff ℓ prev.val).1 (prev.property 0)
-    ⟨Pairing.derived hL _ (iterate_succ_degree r),
+    let hL := (isMassey_zero_iff ℓ prev.val).1 (prev.property 0)
+    ⟨Pairing.derived hL _ (by rw [succ_nsmul]; abel),
       fun n ↦
-        (massey_succ_iff_derived hL _ (iterate_succ_degree r) n).1 (prev.property (n + 1))⟩
+        (isMassey_succ_iff_derived hL _ (by rw [succ_nsmul]; abel) n).1 (prev.property (n + 1))⟩
 
 /-- The pairing induced on the `r`-th iterated derived couples by a pairing satisfying all of
 Massey's conditions. This is the pairing on page `r + 1` of the associated spectral sequences. -/
-def iterate (ℓ : κ →+ ℤ) (φ : Pairing X₁ X₂ X) (hφ : ∀ n, φ.Massey ℓ n)
+def iterate (ℓ : κ → ℤ) (φ : Pairing X₁ X₂ X) (hφ : ∀ n, φ.IsMassey ℓ n)
     (r : ℕ) :
     Pairing (X₁.iterate r) (X₂.iterate r) (X.iterate r) :=
   (iterateAux ℓ φ hφ r).val
 
 /-- Every iterated pairing satisfies all of Massey's conditions. -/
-theorem massey_iterate (ℓ : κ →+ ℤ) (φ : Pairing X₁ X₂ X) (hφ : ∀ n, φ.Massey ℓ n)
+theorem isMassey_iterate (ℓ : κ → ℤ) (φ : Pairing X₁ X₂ X) (hφ : ∀ n, φ.IsMassey ℓ n)
     (r n : ℕ) :
-    (φ.iterate ℓ hφ r).Massey ℓ n :=
+    (φ.iterate ℓ hφ r).IsMassey ℓ n :=
   (iterateAux ℓ φ hφ r).property n
 
 /-- Every iterated pairing satisfies the graded Leibniz rule. -/
-theorem isLeibniz_iterate (ℓ : κ →+ ℤ) (φ : Pairing X₁ X₂ X) (hφ : ∀ n, φ.Massey ℓ n)
+theorem isLeibniz_iterate (ℓ : κ → ℤ) (φ : Pairing X₁ X₂ X) (hφ : ∀ n, φ.IsMassey ℓ n)
     (r : ℕ) :
     (φ.iterate ℓ hφ r).IsLeibniz ℓ :=
-  (massey_zero_iff ℓ _).1 (massey_iterate ℓ φ hφ r 0)
+  (isMassey_zero_iff ℓ _).1 (isMassey_iterate ℓ φ hφ r 0)
 
-lemma iterate_zero_mul (ℓ : κ →+ ℤ) (φ : Pairing X₁ X₂ X) (hφ : ∀ n, φ.Massey ℓ n)
+/-- The zeroth iterated pairing is the original pairing. -/
+lemma iterate_zero_mul (ℓ : κ → ℤ) (φ : Pairing X₁ X₂ X) (hφ : ∀ n, φ.IsMassey ℓ n)
     {p q t : κ} (hpq : p + q = t) (x : X₁.E p) (y : X₂.E q) :
     (φ.iterate ℓ hφ 0).mul hpq x y = φ.mul hpq x y := by rfl
 
 /-- The pairing on the next iterated derived couple is induced on homology by the previous one. -/
 @[simp]
-lemma iterate_succ (ℓ : κ →+ ℤ) (φ : Pairing X₁ X₂ X) (hφ : ∀ n, φ.Massey ℓ n)
+lemma iterate_succ (ℓ : κ → ℤ) (φ : Pairing X₁ X₂ X) (hφ : ∀ n, φ.IsMassey ℓ n)
     (r : ℕ) :
     φ.iterate ℓ hφ (r + 1) =
       Pairing.derived (isLeibniz_iterate ℓ φ hφ r) _ (by rw [succ_nsmul]; abel) := (rfl)
 
 end Pairing
-
-/-! ### Naturality -/
-
-section MapClass
-
-variable {X Y : ExactCouple (ModuleCat.{v} R) a b c}
-
-/-- A morphism of exact couples maps cycles to cycles. -/
-lemma homE_mem_ker_d (f : X ⟶ Y) {p : κ} {x : X.E p}
-    (hx : x ∈ LinearMap.ker (X.shortComplex p).g.hom) :
-    (Hom.homE f p).hom x ∈ LinearMap.ker (Y.shortComplex p).g.hom := by
-  have hx' : (X.d (add_assoc p c b)).hom x = 0 := hx
-  have e : (Y.d (add_assoc p c b)).hom ((Hom.homE f p).hom x) =
-      (Hom.homE f _).hom ((X.d (add_assoc p c b)).hom x) :=
-    ConcreteCategory.congr_hom (f.comm_d (add_assoc p c b)) x
-  rw [hx', map_zero] at e
-  exact e
-
-/-- A morphism of exact couples sends the class of a cycle to the class of its image. -/
-lemma derivedEMap_derivedClass (f : X ⟶ Y) (p : κ)
-    (x : LinearMap.ker (X.shortComplex p).g.hom) :
-    (derivedEMap f p).hom (X.derivedClass p x) =
-      Y.derivedClass p ⟨(Hom.homE f p).hom x, homE_mem_ker_d f x.property⟩ := by
-  have e₁ : (derivedEMap f p).hom ((X.shortComplex p).homologyπ.hom
-      ((X.shortComplex p).moduleCatCyclesIso.inv.hom x)) =
-      (Y.shortComplex p).homologyπ.hom ((ShortComplex.cyclesMap (shortComplexMap f p)).hom
-        ((X.shortComplex p).moduleCatCyclesIso.inv.hom x)) :=
-    ConcreteCategory.congr_hom (homologyπ_derivedEMap f p) _
-  have hinj : Function.Injective (Y.shortComplex p).iCycles.hom :=
-    (ModuleCat.mono_iff_injective _).1 inferInstance
-  have e₂ : (ShortComplex.cyclesMap (shortComplexMap f p)).hom
-      ((X.shortComplex p).moduleCatCyclesIso.inv.hom x) =
-      (Y.shortComplex p).moduleCatCyclesIso.inv.hom
-        ⟨(Hom.homE f p).hom x, homE_mem_ker_d f x.property⟩ := by
-    apply hinj
-    have e₃ : (Y.shortComplex p).iCycles.hom ((ShortComplex.cyclesMap (shortComplexMap f p)).hom
-        ((X.shortComplex p).moduleCatCyclesIso.inv.hom x)) =
-        (shortComplexMap f p).τ₂.hom ((X.shortComplex p).iCycles.hom
-          ((X.shortComplex p).moduleCatCyclesIso.inv.hom x)) :=
-      ConcreteCategory.congr_hom (ShortComplex.cyclesMap_i (shortComplexMap f p)) _
-    rw [e₃, shortComplexMap_τ₂]
-    exact (congrArg (Hom.homE f p).hom
-      ((X.shortComplex p).moduleCatCyclesIso_inv_iCycles_apply x)).trans
-      ((Y.shortComplex p).moduleCatCyclesIso_inv_iCycles_apply
-        ⟨(Hom.homE f p).hom x, homE_mem_ker_d f x.property⟩).symm
-  rw [derivedClass_eq_homologyπ, derivedClass_eq_homologyπ, e₁, e₂]
-
-end MapClass
 
 namespace Pairing
 
@@ -665,7 +438,7 @@ variable {X₁ X₂ X Y₁ Y₂ Y : ExactCouple (ModuleCat.{v} R) a b c}
 
 /-- Morphisms of exact couples compatible with pairings induce, on derived couples, morphisms
 compatible with the derived pairings. -/
-theorem derived_naturality {ℓ : κ →+ ℤ} {φ : Pairing X₁ X₂ X} (hφ : φ.IsLeibniz ℓ)
+theorem derived_naturality {ℓ : κ → ℤ} {φ : Pairing X₁ X₂ X} (hφ : φ.IsLeibniz ℓ)
     {ψ : Pairing Y₁ Y₂ Y} (hψ : ψ.IsLeibniz ℓ)
     (f₁ : X₁ ⟶ Y₁) (f₂ : X₂ ⟶ Y₂) (f : X ⟶ Y)
     (hf : ∀ ⦃p q t : κ⦄ (hpq : p + q = t) (x : X₁.E p) (y : X₂.E q),
@@ -690,9 +463,9 @@ theorem derived_naturality {ℓ : κ →+ ℤ} {φ : Pairing X₁ X₂ X} (hφ :
 
 /-- The pairings induced on all iterated derived couples are natural in morphisms of exact
 couples compatible with the pairings. -/
-theorem iterate_naturality (ℓ : κ →+ ℤ) (φ : Pairing X₁ X₂ X)
-    (hφ : ∀ n, φ.Massey ℓ n)
-    (ψ : Pairing Y₁ Y₂ Y) (hψ : ∀ n, ψ.Massey ℓ n)
+theorem iterate_naturality (ℓ : κ → ℤ) (φ : Pairing X₁ X₂ X)
+    (hφ : ∀ n, φ.IsMassey ℓ n)
+    (ψ : Pairing Y₁ Y₂ Y) (hψ : ∀ n, ψ.IsMassey ℓ n)
     (f₁ : X₁ ⟶ Y₁) (f₂ : X₂ ⟶ Y₂) (f : X ⟶ Y)
     (hf : ∀ ⦃p q t : κ⦄ (hpq : p + q = t) (x : X₁.E p) (y : X₂.E q),
       (ExactCouple.Hom.homE f t).hom (φ.mul hpq x y) =
@@ -707,7 +480,8 @@ theorem iterate_naturality (ℓ : κ →+ ℤ) (φ : Pairing X₁ X₂ X)
   | zero =>
     rw [ExactCouple.iterateMap_zero_homE, ExactCouple.iterateMap_zero_homE,
       ExactCouple.iterateMap_zero_homE]
-    convert hf hpq x y using 1 <;> rfl
+    exact (congrArg (Hom.homE f t).hom (iterate_zero_mul ℓ φ hφ hpq x y)).trans
+      ((hf hpq x y).trans (iterate_zero_mul ℓ ψ hψ hpq _ _).symm)
   | succ r ih =>
     rw [iterate_succ, iterate_succ, ExactCouple.iterateMap_succ, ExactCouple.iterateMap_succ,
       ExactCouple.iterateMap_succ]
@@ -716,4 +490,3 @@ theorem iterate_naturality (ℓ : κ →+ ℤ) (φ : Pairing X₁ X₂ X)
 end Pairing
 end ExactCouple
 end TauCeti
-

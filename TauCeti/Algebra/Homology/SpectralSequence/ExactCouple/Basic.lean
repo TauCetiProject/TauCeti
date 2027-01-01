@@ -133,6 +133,11 @@ def ofDegreeEq {b' : κ} (hb : b = b') : ExactCouple C a b' c where
   exact_jk _ _ _ _ _ := X.exact_jk _ _
   exact_ki _ _ _ _ _ := X.exact_ki _ _
 
+/-- Changing the degree of `j` along reflexivity does not change the exact couple. -/
+@[simp]
+lemma ofDegreeEq_rfl : X.ofDegreeEq (rfl : b = b) = X :=
+  (rfl)
+
 @[simp]
 lemma ofDegreeEq_j {b' : κ} (hb : b = b') ⦃x y : κ⦄ (h : x + b' = y) :
     (X.ofDegreeEq hb).j h = X.j (hb ▸ h) :=
