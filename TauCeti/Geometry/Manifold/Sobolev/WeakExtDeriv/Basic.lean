@@ -48,8 +48,10 @@ The identity is then no condition, and `β` is zero, as a form of degree above t
 
 The results are for a Hausdorff, σ-compact smooth manifold `M` without boundary, with two
 exceptions. The zero form, multiplication by constants, linear maps of the coefficients,
-scalarization and the case of degrees at least the dimension need none of these hypotheses.
-Uniqueness and the passage from `M` to charts do not need σ-compactness.
+scalarization, `TauCeti.HasWeakMExtDeriv.hasWeakMExtDeriv_deriv_zero` and the case of degrees at
+least the dimension hold on manifolds that need not be Hausdorff or σ-compact and may have a
+boundary. Uniqueness, `TauCeti.HasWeakMExtDeriv.ae_eq_zero` and the passage from `M` to charts do
+not need σ-compactness.
 
 * `TauCeti.hasWeakMExtDeriv_iff_forall_chart`: for `F` complete, `β` is a weak exterior derivative
   of `α` exactly when, in every preferred chart, the coordinate expression of `β` is a weak exterior
@@ -148,26 +150,44 @@ theorem mapCoeff (h : HasWeakMExtDeriv I α β) (T : F →L[ℝ] G) :
   ⟨h.memLpLocForm.mapCoeff T, h.memLpLocForm_deriv.mapCoeff T, fun L U _ o ↦ by
     simpa only [RoughForm.mapCoeff_mapCoeff] using h.isWeakExtDerivAgainst (L.comp T) U o⟩
 
-/-- Multiplying a form and its weak exterior derivative by a real constant. -/
-theorem const_smul (h : HasWeakMExtDeriv I α β) (r : ℝ) : HasWeakMExtDeriv I (r • α) (r • β) :=
-  ⟨h.memLpLocForm.const_smul r, h.memLpLocForm_deriv.const_smul r, fun L U _ o ↦ by
-    simpa only [RoughForm.mapCoeff_smul, mpullback_smul] using
-      (h.isWeakExtDerivAgainst L U o).const_smul r⟩
+/-- Multiplying a form and its weak exterior derivative by a constant scalar `c`, which need not be
+real. -/
+theorem const_smul {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 F] [SMulCommClass ℝ 𝕜 F]
+    (h : HasWeakMExtDeriv I α β) (c : 𝕜) : HasWeakMExtDeriv I (c • α) (c • β) := by
+  have hc {m : ℕ} (θ : RoughForm I M F m) :
+      c • θ = RoughForm.mapCoeff (c • ContinuousLinearMap.id ℝ F) θ := by
+    ext x v
+    simp
+  rw [hc, hc]
+  exact h.mapCoeff _
 
 /-- The negative of a weak exterior derivative of `α` is one of `-α`. -/
 theorem neg (h : HasWeakMExtDeriv I α β) : HasWeakMExtDeriv I (-α) (-β) := by
-  simpa only [neg_one_smul] using h.const_smul (-1)
+  simpa only [neg_one_smul] using h.const_smul (-1 : ℝ)
 
 end HasWeakMExtDeriv
+
+omit [FiniteDimensional ℝ E] [MeasureSpace E] in
+/-- The zero form restricts to zero on an open subset. -/
+private theorem mpullback_subtype_val_zero (U : Opens M) {m : ℕ} :
+    mpullback I I (Subtype.val : U → M) (0 : RoughForm I M ℝ m) = 0 :=
+  funext fun _ ↦ mpullback_apply_eq_zero rfl
 
 /-- The zero form has weak exterior derivative zero. -/
 @[simp]
 theorem hasWeakMExtDeriv_zero [IsManifold I 1 M] :
     HasWeakMExtDeriv I (0 : RoughForm I M F k) 0 :=
   ⟨memLpLocForm_zero, memLpLocForm_zero, fun L U _ o ↦ by
-    have h0 {m : ℕ} : mpullback I I (Subtype.val : U → M) (0 : RoughForm I M ℝ m) = 0 :=
-      funext fun _ ↦ mpullback_apply_eq_zero rfl
-    simpa only [RoughForm.mapCoeff_zero, h0] using isWeakExtDerivAgainst_zero o⟩
+    simpa only [RoughForm.mapCoeff_zero, mpullback_subtype_val_zero] using
+      isWeakExtDerivAgainst_zero o⟩
+
+/-- **A weak exterior derivative is weakly closed**: if `β` is a weak exterior derivative of `α`,
+then `0` is a weak exterior derivative of `β`. -/
+theorem HasWeakMExtDeriv.hasWeakMExtDeriv_deriv_zero [IsManifold I ∞ M]
+    (h : HasWeakMExtDeriv I α β) : HasWeakMExtDeriv I β 0 :=
+  ⟨h.memLpLocForm_deriv, memLpLocForm_zero, fun L U _ _ ↦ by
+    simpa only [RoughForm.mapCoeff_zero, mpullback_subtype_val_zero] using
+      (h.isWeakExtDerivAgainst L U _).deriv_zero⟩
 
 /-- In degrees at least the dimension, every locally integrable form has a weak exterior derivative,
 and it is the zero form, the only form of its degree. -/
@@ -367,7 +387,7 @@ theorem hasWeakMExtDeriv_iff_forall_chartSource {l : ℕ}
     (o : _root_.Orientation ℝ E (Fin (k + (l + 1))))
     (ho : Fintype.card (Fin (k + (l + 1))) = Module.finrank ℝ E) :
     HasWeakMExtDeriv I α β ↔ MemLpLocForm I 1 α ∧ MemLpLocForm I 1 β ∧ ∀ (c : M) (L : F →L[ℝ] ℝ),
-      IsWeakExtDerivAgainst (Manifold.Orientation.chartSource I o ho c)
+      IsWeakExtDerivAgainst (Manifold.Orientation.modelChartSource I o ho c)
         (mpullback I I (Subtype.val : chartSourceOpens H c → M) (RoughForm.mapCoeff L α))
         (mpullback I I (Subtype.val : chartSourceOpens H c → M) (RoughForm.mapCoeff L β)) :=
   hasWeakMExtDeriv_iff_of_oriented_cover (eq_top_iff.2 fun c _ ↦
@@ -456,20 +476,15 @@ omit [SigmaCompactSpace M] in
 private theorem HasWeakMExtDeriv.ae_eq_of_completeSpace [CompleteSpace F]
     (h : HasWeakMExtDeriv I α β) (h' : HasWeakMExtDeriv I α β') :
     ∀ᶠ x in Manifold.ae I M, β x = β' x := by
-  refine Manifold.ae_iff.2 <| isNullSet_iff_forall_exists_nhds.2 fun c _ ↦
-    ⟨(chartAt H c).source, (chartAt H c).open_source.mem_nhds (mem_chart_source H c), ?_⟩
-  refine isNullSet_of_measure_extend_image_eq_zero inter_subset_right
-    (IsManifold.chart_mem_maximalAtlas c) volume ?_
+  refine (Manifold.ae_iff_of_isAddHaarMeasure volume).2 fun c ↦ ?_
   have hae := (h.hasWeakExtDerivFormOn_inChartAt c).ae_eq (h'.hasWeakExtDerivFormOn_inChartAt c)
   rw [coe_extChartTargetOpens, Filter.EventuallyEq,
     ae_restrict_iff' (measurableSet_extChartAt_target c)] at hae
-  refine measure_mono_null ?_ (ae_iff.1 hae)
-  rintro _ ⟨x, ⟨hx, hxs⟩, rfl⟩ hz
-  have hxs' : x ∈ (extChartAt I c).source := by rwa [extChartAt_source]
-  refine hx ?_
+  filter_upwards [hae] with z hz hzt
+  have hs := (extChartAt I c).map_target hzt
   ext v
-  rw [RoughForm.apply_eq_inChartAt_mvfderiv β hxs', RoughForm.apply_eq_inChartAt_mvfderiv β' hxs']
-  exact DFunLike.congr_fun (hz ((extChartAt I c).map_source hxs')) _
+  rw [RoughForm.apply_eq_inChartAt_mvfderiv β hs, RoughForm.apply_eq_inChartAt_mvfderiv β' hs,
+    (extChartAt I c).right_inv hzt, hz hzt]
 
 omit [SigmaCompactSpace M] in
 /-- **Uniqueness.** Two weak exterior derivatives of the same form agree almost everywhere on
@@ -486,15 +501,7 @@ theorem HasWeakMExtDeriv.ae_eq (h : HasWeakMExtDeriv I α β) (h' : HasWeakMExtD
 
 /-! ### The weak exterior derivative squares to zero -/
 
-/-- **A weak exterior derivative is weakly closed**: if `β` is a weak exterior derivative of `α`,
-then `0` is a weak exterior derivative of `β`. -/
-theorem HasWeakMExtDeriv.hasWeakMExtDeriv_deriv_zero (h : HasWeakMExtDeriv I α β) :
-    HasWeakMExtDeriv I β 0 := by
-  refine hasWeakMExtDeriv_iff_forall_dual_chart.2
-    ⟨h.memLpLocForm_deriv, memLpLocForm_zero, fun L c ↦ ?_⟩
-  rw [RoughForm.mapCoeff_zero, RoughForm.inChartAt_zero]
-  exact ((h.mapCoeff L).hasWeakExtDerivFormOn_inChartAt c).hasWeakExtDerivFormOn_deriv_zero
-
+omit [SigmaCompactSpace M] in
 /-- **The weak exterior derivative squares to zero**: a weak exterior derivative of a weak exterior
 derivative vanishes almost everywhere on `M`. -/
 theorem HasWeakMExtDeriv.ae_eq_zero {γ : RoughForm I M F (k + 1 + 1)}

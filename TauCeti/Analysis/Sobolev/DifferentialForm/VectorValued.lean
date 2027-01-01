@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.DifferentialForm.Basic
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
-import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
+import Mathlib.Analysis.Distribution.Distribution
 import TauCeti.Analysis.Distribution.Support
 import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
@@ -142,18 +142,6 @@ theorem congr_ae_deriv (h : HasWeakExtDerivFormOn μ Ω α β) (hβ : β =ᵐ[μ
 
 end HasWeakExtDerivFormOn
 
-/-- The product `(a, φ) ↦ a ∧ φ` of a linear functional and a form, as the alternation of
-`v ↦ a(v) • φ`, bundled as a continuous bilinear map. -/
-private def covectorWedgeCLM :
-    (E →L[ℝ] ℝ) →L[ℝ] (E [⋀^Fin k]→L[ℝ] F) →L[ℝ] E [⋀^Fin (k + 1)]→L[ℝ] F :=
-  ContinuousLinearMap.compL ℝ _ _ _ (alternatizeUncurryFinCLM ℝ E F) ∘L
-    ContinuousLinearMap.smulRightL ℝ ℝ ℝ E (E [⋀^Fin k]→L[ℝ] F)
-
-omit [MeasurableSpace E] in
-private theorem covectorWedgeCLM_apply (a : E →L[ℝ] ℝ) (φ : E [⋀^Fin k]→L[ℝ] F) :
-    covectorWedgeCLM a φ = alternatizeUncurryFin (a.smulRight φ) := by
-  simp [covectorWedgeCLM]
-
 /-- The zero form has weak exterior derivative zero. -/
 @[simp]
 theorem hasWeakExtDerivFormOn_zero [CompleteSpace F] :
@@ -163,20 +151,26 @@ theorem hasWeakExtDerivFormOn_zero [CompleteSpace F] :
   simp only [← covectorWedgeCLM_apply, Pi.zero_apply, smul_zero, _root_.map_zero, integral_zero,
     neg_zero]
 
-/-- Multiplying a form and its weak exterior derivative by a real constant. -/
-theorem HasWeakExtDerivFormOn.const_smul (h : HasWeakExtDerivFormOn μ Ω α β) (c : ℝ) :
+/-- Multiplying a form and its weak exterior derivative by a constant scalar `c`, which need not be
+real. -/
+theorem HasWeakExtDerivFormOn.const_smul {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 F]
+    [SMulCommClass ℝ 𝕜 F] (h : HasWeakExtDerivFormOn μ Ω α β) (c : 𝕜) :
     HasWeakExtDerivFormOn μ Ω (c • α) (c • β) := by
   refine ⟨h.completeSpace, h.locallyIntegrableOn.smul c, h.locallyIntegrableOn_deriv.smul c,
     fun χ ↦ ?_⟩
-  have key := h.integral_smul χ
-  simp only [← covectorWedgeCLM_apply] at key ⊢
-  simp only [Pi.smul_apply, _root_.map_smul, smul_comm _ c, MeasureTheory.integral_smul, key,
+  have h0 (x : E) : alternatizeUncurryFin ((fderiv ℝ (χ : E → ℝ) x).smulRight (c • α x)) =
+      c • alternatizeUncurryFin ((fderiv ℝ (χ : E → ℝ) x).smulRight (α x)) := by
+    rw [← alternatizeUncurryFin_smul]
+    congr 1
+    ext v : 1
+    simp [smul_comm _ c]
+  simp only [h0, Pi.smul_apply, smul_comm _ c, MeasureTheory.integral_smul, h.integral_smul χ,
     smul_neg]
 
 /-- The negative of a weak exterior derivative of `α` is one of `-α`. -/
 theorem HasWeakExtDerivFormOn.neg (h : HasWeakExtDerivFormOn μ Ω α β) :
     HasWeakExtDerivFormOn μ Ω (-α) (-β) := by
-  simpa using h.const_smul (-1)
+  simpa using h.const_smul (-1 : ℝ)
 
 section Measurable
 
@@ -366,22 +360,17 @@ theorem hasWeakExtDerivFormOn_iSup_iff [CompleteSpace F] {ι : Sort*} (U : ι �
   obtain ⟨i, hi⟩ := Opens.mem_iSup.1 hx
   exact ⟨U i, hi, h i⟩
 
+omit [OpensMeasurableSpace E] in
 /-- **Uniqueness.** Two weak exterior derivatives of the same form agree almost everywhere. -/
 theorem HasWeakExtDerivFormOn.ae_eq [BorelSpace E] [FiniteDimensional ℝ E]
     (h : HasWeakExtDerivFormOn μ Ω α β) (h' : HasWeakExtDerivFormOn μ Ω α β') :
     β =ᵐ[μ.restrict Ω] β' := by
   have := h.completeSpace
-  have key := Ω.isOpen.ae_eq_zero_of_integral_contDiff_smul_eq_zero
-    (h.locallyIntegrableOn_deriv.sub h'.locallyIntegrableOn_deriv) fun g hg hgc hgs ↦ by
-      let χ : 𝓓(Ω, ℝ) := ⟨g, hg, hgc, hgs⟩
-      have hs : ∫ x, (g x • β x - g x • β' x) ∂μ = ∫ x, χ x • β x ∂μ - ∫ x, χ x • β' x ∂μ :=
-        integral_sub (χ.integrable_smul h.locallyIntegrableOn_deriv)
-          (χ.integrable_smul h'.locallyIntegrableOn_deriv)
-      rw [h.integral_smul χ, h'.integral_smul χ, sub_self] at hs
-      simpa only [Pi.sub_apply, smul_sub] using hs
-  refine (ae_restrict_iff' Ω.isOpen.measurableSet).2 ?_
-  filter_upwards [key] with x hx hxΩ
-  exact sub_eq_zero.1 (hx hxΩ)
+  apply Distribution.ofFun_injective (n := ⊤) h.locallyIntegrableOn_deriv
+    h'.locallyIntegrableOn_deriv
+  ext χ
+  rw [Distribution.ofFun_apply h.locallyIntegrableOn_deriv,
+    Distribution.ofFun_apply h'.locallyIntegrableOn_deriv, h.integral_smul χ, h'.integral_smul χ]
 
 /-! ### The weak exterior derivative squares to zero -/
 
@@ -422,6 +411,7 @@ theorem HasWeakExtDerivFormOn.hasWeakExtDerivFormOn_deriv_zero
   rw [← integral_finsetSum _ (fun j _ ↦ integrable_finsetSum _ (fun i _ ↦ hi j i))]
   simp_rw [← Finset.smul_sum, hpt, integral_zero]
 
+omit [OpensMeasurableSpace E] in
 /-- **The weak exterior derivative squares to zero**: a weak exterior derivative of a weak exterior
 derivative vanishes almost everywhere on the open set. -/
 theorem HasWeakExtDerivFormOn.ae_eq_zero [BorelSpace E] [FiniteDimensional ℝ E]
@@ -452,6 +442,7 @@ theorem HasWeakFDerivOn.hasWeakExtDerivFormOn [FiniteDimensional ℝ E] [Complet
     (χ x • A x (v i) (i.removeNth v))) _ fun i _ ↦ (hI i).smul ((-1 : ℝ) ^ (i : ℕ))]
   simp_rw [MeasureTheory.integral_smul, hi, smul_neg, Finset.sum_neg_distrib, neg_neg]
 
+omit [OpensMeasurableSpace E] in
 /-- **Agreement with the classical exterior derivative.** The exterior derivative of a form that is
 `C¹` on `Ω` is a weak exterior derivative, for an additive Haar measure. -/
 theorem _root_.ContDiffOn.hasWeakExtDerivFormOn_extDeriv [BorelSpace E] [FiniteDimensional ℝ E]
@@ -459,6 +450,7 @@ theorem _root_.ContDiffOn.hasWeakExtDerivFormOn_extDeriv [BorelSpace E] [FiniteD
     HasWeakExtDerivFormOn μ Ω α (extDeriv α) :=
   (hα.hasWeakFDerivOn_fderiv (μ := μ)).hasWeakExtDerivFormOn
 
+omit [OpensMeasurableSpace E] in
 /-- A weak exterior derivative of a form that is `C¹` on `Ω` agrees almost everywhere on `Ω` with
 the classical exterior derivative. -/
 theorem HasWeakExtDerivFormOn.ae_eq_extDeriv [BorelSpace E] [FiniteDimensional ℝ E]

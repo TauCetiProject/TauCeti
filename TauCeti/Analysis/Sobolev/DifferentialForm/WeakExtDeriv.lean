@@ -8,8 +8,6 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Covector
 public import TauCeti.Analysis.Sobolev.DifferentialForm.VectorValued
 public import Mathlib.Analysis.Calculus.DifferentialForm.Basic
-import TauCeti.Analysis.Distribution.TestFunction.Integral
-import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Sobolev.DifferentialForm.LocallyIntegrable
 
 /-!
@@ -51,7 +49,7 @@ public section
 
 noncomputable section
 
-open LineDeriv MeasureTheory TopologicalSpace
+open MeasureTheory TopologicalSpace
 open scoped Distributions
 
 namespace TauCeti

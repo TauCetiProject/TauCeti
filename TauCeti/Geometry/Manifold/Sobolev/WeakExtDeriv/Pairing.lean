@@ -16,6 +16,7 @@ import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Chart.Support
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Chart
 import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
 import TauCeti.Geometry.Manifold.DifferentialForm.SmoothPartition
+import TauCeti.Geometry.Manifold.DifferentialForm.Squared
 import TauCeti.Geometry.Manifold.DifferentialForm.Support
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
 import TauCeti.MeasureTheory.Integral.Bochner.Alternating
@@ -38,6 +39,9 @@ for all smooth compactly supported `l`-forms `φ`. This file translates it to th
   point `y` of `N` has a neighbourhood in which the coordinate expressions in the chart at `y` have
   this property. Here `N` is Hausdorff and σ-compact, but no integrability of `α` and `β` on all of
   `N` has to be assumed.
+
+Testing the identity for `α` and `β` against `dφ` gives the identity for `β` and `0`
+(`TauCeti.IsWeakExtDerivAgainst.deriv_zero`).
 
 The orientation enters only through its sign in a chart, which is locally constant: near each point
 the integral of a top-degree form is a nonzero constant times the integral of its coefficient
@@ -95,6 +99,28 @@ theorem IsWeakExtDerivAgainst.const_smul [IsManifold I 1 N]
     IsWeakExtDerivAgainst o (r • α) (r • β) := fun φ hφ hc ↦ by
   rw [RoughForm.wedge_smul_left, RoughForm.wedge_smul_left, integralTopForm_smul,
     integralTopForm_smul, h φ hφ hc, mul_left_comm]
+
+/-- **The testing identity and `d² = 0`.** If `α` and `β` satisfy the testing identity for the
+orientation `o`, read in the degrees `k + (l + 1 + 1)`, then `β` and `0` satisfy it for `o`. -/
+theorem IsWeakExtDerivAgainst.deriv_zero [IsManifold I ∞ N]
+    {o : Manifold.Orientation I N (Fin (k + 1 + (l + 1)))} {α : RoughForm I N ℝ k}
+    {β : RoughForm I N ℝ (k + 1)}
+    (h : IsWeakExtDerivAgainst
+      (o.reindex (finCongr (show k + 1 + (l + 1) = k + (l + 1 + 1) by omega))) α β) :
+    IsWeakExtDerivAgainst o β 0 := fun φ hφ hc ↦ by
+  have : IsManifold I 2 N := IsManifold.of_le (n := ∞) (by simp)
+  have hdd : mextDeriv (mextDeriv φ) = 0 := mextDeriv_mextDeriv φ
+    ((isSmoothBundleForm_def _ _).2 (hφ.of_le (m := 2) (by simp)).contMDiff)
+  -- Test the identity for `α` against `dφ`.
+  have key := h (mextDeriv φ) (isSmoothForm_mextDeriv hφ (by simp))
+    (hc.of_isClosed_subset (isClosed_tsupport _) (RoughForm.tsupport_mextDeriv_subset φ))
+  have hdeg : k + 1 + (l + 1) = k + (l + 1 + 1) := by omega
+  have hrefl : (finCongr hdeg).trans (finCongr hdeg.symm) = Equiv.refl _ := by
+    ext
+    simp
+  rw [hdd, RoughForm.wedge_zero_right, integralTopForm_zero, mul_zero,
+    Manifold.Orientation.reindex_reindex, hrefl, Manifold.Orientation.reindex_refl] at key
+  rw [key, RoughForm.wedge_zero_left, integralTopForm_zero, mul_zero]
 
 /-! ### The testing identity in a chart -/
 
@@ -310,15 +336,12 @@ theorem isWeakExtDerivAgainst_of_forall_exists [SigmaCompactSpace N]
     obtain ⟨h₁, h₂⟩ := hU i (η i).val (η i).isSmoothForm (hηc i)
       ((hη i).1.trans inter_subset_left) α β
     rw [h₁, h₂, (key i).2.2, mul_left_comm]
-  have hwedge {m j : ℕ} (θ : RoughForm I N ℝ m) (ψ : _ → RoughForm I N ℝ j) :
-      θ.wedge (∑ i ∈ t, ψ i) = ∑ i ∈ t, θ.wedge (ψ i) :=
-    map_sum (AddMonoidHom.mk' (fun ζ ↦ θ.wedge ζ) (RoughForm.wedge_add_right θ)) ψ t
   have hβsum : β.wedge φ = ∑ i ∈ t, β.wedge (η i).val :=
-    (congrArg β.wedge hφη).trans (hwedge _ _)
+    (congrArg β.wedge hφη).trans (RoughForm.wedge_sum_right _ _ _)
   have hdsum : α.wedge (mextDeriv φ) = ∑ i ∈ t, α.wedge (mextDeriv (η i).val) :=
     (congrArg (fun ζ ↦ α.wedge (mextDeriv ζ)) hφη).trans <| (congrArg α.wedge
       (mextDeriv_sum (fun i ↦ (η i).val) t fun i _ ↦ (η i).isSmoothForm.of_le (by simp))).trans
-        (hwedge _ _)
+        (RoughForm.wedge_sum_right _ _ _)
   rw [hβsum, hdsum, integralTopForm_sum _ _ _ fun i _ ↦ (key i).1,
     integralTopForm_sum _ _ _ fun i _ ↦ (key i).2.1, Finset.mul_sum]
   exact Finset.sum_congr rfl fun i _ ↦ hint i

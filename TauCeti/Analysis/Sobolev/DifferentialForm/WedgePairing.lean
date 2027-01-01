@@ -79,6 +79,8 @@ private theorem integral_pairedWedge_testFunction_smul [CompleteSpace F] [Comple
       (v ∘ Fin.cast (show k + 1 + l = k + (l + 1) by omega)) = T (χ x • β x) := by
     rw [← pairedWedgeApplyCLM_apply, _root_.map_smul, _root_.map_smul, smul_apply]
   have hsign : ((-1 : ℝ) ^ k) * (-1) ^ k = 1 := by rw [← mul_pow]; simp
+  have hsign' : (-1 : ℝ) ^ (k + 1) * (-1) ^ k = -1 := by
+    rw [pow_succ, mul_right_comm, hsign, one_mul]
   have h₂ (x : E) : pairedWedge B B.continuous₂ (α x) (extDeriv (fun y ↦ χ y • θ) x) v =
       (-1 : ℝ) ^ k • T (alternatizeUncurryFin ((fderiv ℝ (χ : E → ℝ) x).smulRight (α x))) := by
     rw [extDeriv_smul_const (χ.contDiff.differentiable (by simp) x), pairedWedgeApplyCLM_apply,
@@ -87,9 +89,8 @@ private theorem integral_pairedWedge_testFunction_smul [CompleteSpace F] [Comple
   have hI' := χ.integrable_alternatizeUncurryFin_fderiv_smulRight le_top hα
   simp only [h₁, h₂]
   refine ⟨T.integrable_comp hI, (T.integrable_comp hI').smul _, ?_⟩
-  rw [integral_smul, T.integral_comp_comm hI, T.integral_comp_comm hI', smul_smul, pow_succ,
-    mul_right_comm, hsign, one_mul, neg_one_smul, sub_neg_eq_add, ← _root_.map_add,
-    pairedWedgeApplyCLM_apply]
+  rw [integral_smul, T.integral_comp_comm hI, T.integral_comp_comm hI', smul_smul, hsign',
+    neg_one_smul, sub_neg_eq_add, ← _root_.map_add, pairedWedgeApplyCLM_apply]
 
 /-- **Testing against forms.** If `β` is a weak exterior derivative of the `k`-form `α` on `Ω`, then
 `∫ β ∧ ψ = (-1) ^ (k + 1) ∫ α ∧ dψ` for every smooth real `l`-form `ψ` compactly supported in `Ω`.
@@ -126,12 +127,7 @@ theorem HasWeakExtDerivFormOn.integral_pairedWedge [FiniteDimensional ℝ E] [Co
     have h0 := (key i).2.2
     rw [h.integral_smul (χ i), neg_add_cancel, ← pairedWedgeApplyCLM_apply, _root_.map_zero] at h0
     exact sub_eq_zero.1 h0.symm
-  have hsum {m : ℕ} (η : E [⋀^Fin m]→L[ℝ] F) {j : ℕ} (ζ : _ → E [⋀^Fin j]→L[ℝ] ℝ)
-      (w : Fin (m + j) → E) : pairedWedge B B.continuous₂ η (∑ i, ζ i) w =
-        ∑ i : Fin (Module.finrank ℝ (E [⋀^Fin l]→L[ℝ] ℝ)),
-          pairedWedge B B.continuous₂ η (ζ i) w := by
-    simp only [← pairedWedgeApplyCLM_apply, _root_.map_sum, sum_apply]
-  simp only [hd, hψx, hsum]
+  simp only [hd, hψx, pairedWedge_sum_right, _root_.sum_apply]
   rw [integral_finsetSum _ fun i _ ↦ (key i).1, integral_finsetSum _ fun i _ ↦ (key i).2.1,
     Finset.smul_sum]
   exact Finset.sum_congr rfl fun i _ ↦ hterm i
