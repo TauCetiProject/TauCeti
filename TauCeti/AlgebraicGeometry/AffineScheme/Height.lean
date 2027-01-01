@@ -43,6 +43,7 @@ dimension of `X`. -/
 theorem ringKrullDim_le_topologicalKrullDim {X : Scheme.{u}} {U : X.Opens} (hU : IsAffineOpen U) :
     ringKrullDim Γ(X, U) ≤ topologicalKrullDim X := by
   rw [← PrimeSpectrum.topologicalKrullDim_eq_ringKrullDim]
+  -- The underlying space of `Spec R` is `PrimeSpectrum R` by definition.
   exact hU.fromSpec.isOpenEmbedding.isInducing.topologicalKrullDim_le
 
 end AlgebraicGeometry.IsAffineOpen

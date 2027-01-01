@@ -81,6 +81,8 @@ With trivial coefficients in a fixed `k`-module `V`, Mathlib's change-of-group m
 * `Rep.map_inclusion_comp_map_subtype`: so do the induced maps on homology.
 * `Rep.map_inclusion_refl`, `Rep.map_inclusion_trans`: the maps on homology induced by inclusions
   between subgroups of `G` are functorial.
+* `Rep.subgroupHomologyFunctor`, `Rep.subgroupHomologyCocone`: the functor `H ↦ Hₙ(H, A)` on the
+  subgroups `H` of `G`, and its cocone with apex `Hₙ(G, A)`.
 -/
 
 public noncomputable section
@@ -587,6 +589,7 @@ theorem map_inclusion_comp_map_subtype (A : Rep R G) {S T : Subgroup G} (h : S �
   exact resInclusionHom_hom_apply A h a
 
 /-- The inclusion of a subgroup into itself induces the identity on homology. -/
+@[simp]
 theorem map_inclusion_refl (A : Rep R G) (S : Subgroup G) (n : ℕ) :
     map (Subgroup.inclusion le_rfl) (resInclusionHom A (le_refl S)) n = 𝟙 _ :=
   (map_congr (MonoidHom.ext fun x ↦ Subtype.ext (Subgroup.coe_inclusion le_rfl x))
@@ -603,6 +606,25 @@ theorem map_inclusion_trans (A : Rep R G) {S T U : Subgroup G} (h : S ≤ T) (h'
   ext x
   exact (resInclusionHom_hom_apply A _ x).trans ((resInclusionHom_hom_apply A h' _).trans
     (resInclusionHom_hom_apply A h x)).symm
+
+/-- The homology of the subgroups of `G` with coefficients in a representation `A` of `G`, as a
+functor: a subgroup `H` goes to `Hₙ(H, A)`, and an inclusion `H ≤ K` to the map it induces. -/
+@[expose, simps]
+def subgroupHomologyFunctor (A : Rep R G) (n : ℕ) : Subgroup G ⥤ ModuleCat.{u} R where
+  obj H := groupHomology (res H.subtype A) n
+  map f := map (Subgroup.inclusion (leOfHom f)) (resInclusionHom A (leOfHom f)) n
+  map_id H := map_inclusion_refl A H n
+  map_comp f g := map_inclusion_trans A (leOfHom f) (leOfHom g) n
+
+/-- The maps `Hₙ(H, A) ⟶ Hₙ(G, A)` induced by the inclusions of the subgroups `H` of `G`, as a
+cocone on `Rep.subgroupHomologyFunctor A n`. -/
+@[expose, simps]
+def subgroupHomologyCocone (A : Rep R G) (n : ℕ) :
+    Limits.Cocone (subgroupHomologyFunctor A n) where
+  pt := groupHomology A n
+  ι.app H := map H.subtype (𝟙 (res H.subtype A)) n
+  ι.naturality _ _ f :=
+    (map_inclusion_comp_map_subtype A (leOfHom f) n).trans (Category.comp_id _).symm
 
 end Rep
 

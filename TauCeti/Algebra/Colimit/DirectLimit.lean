@@ -37,6 +37,11 @@ many elements at a time pass to direct limits.
   they agree on every component.
 * `TauCeti.DirectLimit.Monoid.exists_subset_range_of`: every finite subset of the direct limit lies
   in the image of a single component.
+* `TauCeti.DirectLimit.Monoid.of_injective`: the canonical maps into a direct limit of monoids are
+  injective when the transition maps are.
+* `TauCeti.DirectLimit.Monoid.monotone_range_of`,
+  `TauCeti.DirectLimit.Monoid.iSup_range_of_eq_top`: a direct limit of groups is the increasing
+  union of the images of its components.
 * `TauCeti.DirectLimit.Algebra.of_comp_f`: the canonical maps into a direct limit of algebras are
   compatible with the transition maps. This is the algebra version of
   `TauCeti.Ring.DirectLimit.of_comp_f` in `TauCeti/Algebra/Colimit/Ring/Basic.lean`.
@@ -122,6 +127,34 @@ theorem exists_subset_range_of (s : Finset (DirectLimit G f)) :
     exact ⟨f i j hij x, of_f hij x⟩
   · obtain ⟨i, x, rfl⟩ := exists_eq_mk f z
     exact Set.mem_iUnion.2 ⟨i, x, rfl⟩
+
+/-- If the transition maps of a directed system of monoids are injective, then so are the canonical
+maps into its direct limit. -/
+theorem of_injective (hf : ∀ i j h, Function.Injective (f i j h)) (i : ι) :
+    Function.Injective (of G f i) := by
+  intro x y hxy
+  rw [of_apply, of_apply] at hxy
+  exact mk_injective (f · · ·) hf i hxy
+
+section Group
+
+variable {ι : Type*} [Preorder ι] {G : ι → Type*} {T : ∀ ⦃i j : ι⦄, i ≤ j → Type*}
+  {f : ∀ _ _ h, T h} [∀ i j (h : i ≤ j), FunLike (T h) (G i) (G j)] [DirectedSystem G (f · · ·)]
+  [IsDirectedOrder ι] [Nonempty ι] [∀ i, Group (G i)]
+  [∀ i j h, MonoidHomClass (T h) (G i) (G j)]
+
+/-- The images of the components in a direct limit of groups increase with the index. -/
+theorem monotone_range_of : Monotone fun i ↦ (of G f i).range := by
+  rintro i j hij _ ⟨x, rfl⟩
+  exact ⟨f i j hij x, of_f hij x⟩
+
+/-- A direct limit of groups is the union of the images of its components. -/
+theorem iSup_range_of_eq_top : ⨆ i, (of G f i).range = ⊤ := by
+  refine eq_top_iff.2 fun x _ ↦ ?_
+  obtain ⟨i, x, rfl⟩ := exists_eq_mk f x
+  exact Subgroup.mem_iSup_of_mem i ⟨x, of_apply i x⟩
+
+end Group
 
 end DirectLimit.Monoid
 
