@@ -16,6 +16,7 @@ public import TauCeti.RingTheory.HahnSeries.CoeffIdeal
 public import TauCeti.RingTheory.LaurentSeries.Convergence
 public import TauCeti.Topology.Algebra.ZeroSequenceOfUnits
 import Mathlib.Data.Fintype.Order
+import TauCeti.RingTheory.HahnSeries.Addition
 import TauCeti.RingTheory.LaurentSeries.Basic
 import TauCeti.RingTheory.LaurentSeries.Multiplication
 import TauCeti.Topology.Algebra.Group.LocallyConstant
@@ -81,6 +82,9 @@ topology.
   into `U_{a - i}(V)`, and `TauCeti.LaurentSeries.derivative_mem_lattice` is the case `i = 1`.
 * `TauCeti.LaurentSeries.sub_sum_single_mem_lattice`: a series in `U_a(V)` agrees with its
   truncation at the exponents `[a, b)` modulo `U_b(V)`.
+* `TauCeti.LaurentSeries.linearMap_ext_single_of_lattice`,
+  `TauCeti.LaurentSeries.linearMap_ext_single_one_of_lattice`: a linear map on series is determined
+  by its values on a lattice and on the monomials.
 * `TauCeti.LaurentSeries.truncLT_eq_zero_of_mem_lattice`,
   `TauCeti.LaurentSeries.sub_truncLT_mem_lattice`: the part of a series with exponents below `a`.
 * `TauCeti.LaurentSeries.mem_lattice_iff_exists`: `U_a(R) = Xᵃ R⟦X⟧`,
@@ -255,6 +259,27 @@ theorem sub_sum_single_mem_lattice {R V : Type*} [Semiring R] [AddCommGroup V] [
   rw [coeff_single_same, mem_lattice_iff.1 hf m]
   rw [Finset.mem_Ico, not_and_or, not_le] at hmem
   exact hmem.resolve_right (by omega)
+
+/-- Two linear maps on Laurent series which agree on some lattice and on all monomials are equal. No
+topology is needed on the target: by subtracting finitely many monomials, every series is moved into
+the lattice. -/
+theorem linearMap_ext_single_of_lattice {R V W : Type*} [Semiring R] [AddCommGroup V] [Module R V]
+    [AddCommMonoid W] [Module R W] {f g : HahnSeries ℤ V →ₗ[R] W} {a : ℤ}
+    (ha : ∀ x ∈ lattice R V a, f x = g x)
+    (h : ∀ (n : ℤ) (v : V), f (single n v) = g (single n v)) : f = g := by
+  ext x
+  obtain ⟨b, hb⟩ := exists_forall_mem_lattice R fun _ : Unit ↦ x
+  rw [← sub_add_cancel x (∑ n ∈ Finset.Ico b a, single n (x.coeff n)), map_add, map_add,
+    ha _ (sub_sum_single_mem_lattice (hb ()) a), map_sum, map_sum]
+  simp only [h]
+
+/-- Two linear maps on the Laurent series over `R` which agree on some lattice and on the monomials
+`Xⁿ` are equal. -/
+theorem linearMap_ext_single_one_of_lattice {R W : Type*} [Ring R] [AddCommMonoid W] [Module R W]
+    {f g : R⸨X⸩ →ₗ[R] W} {a : ℤ} (ha : ∀ x ∈ lattice R R a, f x = g x)
+    (h : ∀ n : ℤ, f (single n 1) = g (single n 1)) : f = g :=
+  linearMap_ext_single_of_lattice ha fun n r ↦ by
+    rw [← mul_one r, ← smul_eq_mul, hahnSeries_single_smul, map_smul, map_smul, h]
 
 /-- The part of a series with exponents below `a` vanishes if the series has order at least `a`. -/
 theorem truncLT_eq_zero_of_mem_lattice {a : ℤ} {f : HahnSeries ℤ V} (hf : f ∈ lattice R V a) :
