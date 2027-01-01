@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Lie.Abelian
 public import Mathlib.Algebra.Lie.BaseChange
 public import Mathlib.RingTheory.Flat.Basic
+import Mathlib.LinearAlgebra.TensorProduct.Pi
 import TauCeti.Algebra.DirectSum.BaseChange
 import TauCeti.LinearAlgebra.End.DiagonalAction
 import TauCeti.LinearAlgebra.TensorProduct.Kernel
@@ -37,6 +38,8 @@ submodules that need not be Lie submodules also pass to the base change.
   `A`, then `A ⊗[R] L` is abelian.
 * `LieModule.IsTrivial.baseChange`: extension of scalars preserves trivial Lie modules, and in
   particular abelian Lie algebras.
+* `LieModule.IsFaithful.baseChange`: a flat extension of scalars preserves faithfulness of finitely
+  generated Lie modules.
 * `Submodule.lie_mem_baseChange`: a bound `⁅p, q⁆ ⊆ r` on brackets of plain submodules survives
   base change, the submodule counterpart of `LieSubmodule.lie_baseChange`.
 * `Submodule.exists_mem_baseChange_add_lie_mem`: transversality of a submodule to the vectors
@@ -161,6 +164,30 @@ instance LieModule.IsTrivial.baseChange {R A L M : Type*} [CommRing R] [CommRing
         rw [LieAlgebra.ExtendScalars.bracket_tmul, trivial_lie_zero, TensorProduct.tmul_zero]
       | add m n hm hn => rw [lie_add, hm, hn, add_zero]
     | add x y hx hy => rw [add_lie (M := A ⊗[R] M), hx, hy, add_zero]
+
+open scoped TensorProduct in
+/-- **Extension of scalars preserves faithfulness**, for a flat coefficient algebra and a module
+that is finitely generated over the base ring. -/
+instance LieModule.IsFaithful.baseChange {R A L M : Type*} [CommRing R] [CommRing A] [Algebra R A]
+    [Module.Flat R A] [LieRing L] [LieAlgebra R L] [AddCommGroup M] [Module R M] [Module.Finite R M]
+    [LieRingModule L M] [LieModule R L M] [IsFaithful R L M] :
+    IsFaithful A (A ⊗[R] L) (A ⊗[R] M) := by
+  obtain ⟨n, g, hg⟩ := Module.Finite.exists_fin (R := R) (M := M)
+  -- An element of `L` is determined by its values on the generators `g i`.
+  let j : L →ₗ[R] Fin n → M :=
+    LinearMap.pi fun i ↦ (toEnd R L M : L →ₗ[R] Module.End R M).flip (g i)
+  have hj : Function.Injective j := (injective_iff_map_eq_zero j).mpr fun x hx ↦ by
+    rw [← toEnd_eq_zero_iff R L M]
+    exact LinearMap.ext_on_range hg fun i ↦ congrFun hx i
+  have key (x : A ⊗[R] L) (i : Fin n) :
+      TensorProduct.piRight R A A (fun _ : Fin n ↦ M) (j.baseChange A x) i = ⁅x, 1 ⊗ₜ g i⁆ := by
+    induction x using TensorProduct.inductionOn with
+    | add x y hx hy => rw [map_add, map_add, Pi.add_apply, hx, hy, add_lie (M := A ⊗[R] M)]
+    | tmul a x => simp [j]
+  refine (isFaithful_iff' ..).mpr fun x hx ↦ ?_
+  refine (map_eq_zero_iff _ (Module.Flat.lTensor_preserves_injective_linearMap (M := A) j hj)).mp ?_
+  refine (map_eq_zero_iff _ (TensorProduct.piRight R A A fun _ : Fin n ↦ M).injective).mp ?_
+  exact funext fun i ↦ (key x i).trans (hx _)
 
 namespace Submodule
 

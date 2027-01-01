@@ -7,13 +7,18 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Torus.AlgebraicallyClosed
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Differential
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Torus.BaseChange
+import TauCeti.LinearAlgebra.Eigenspace.Semisimple
 
 /-!
 # Differentiated torus actions
 
 A tangent vector coming from a split torus over a commutative ring has eigenspaces
 spanning every rational representation. Over an algebraically closed field this applies
-to every torus.
+to every torus. Over an arbitrary field, a tangent vector coming from a torus acts semisimply on
+every rational representation, because it does so over an algebraic closure.
 The representation can have arbitrary dimension, and the homomorphism from the torus
 need not be a closed immersion.
 
@@ -71,5 +76,35 @@ theorem torusCommHopfAlgProperty.iSup_eigenspace_differential_eq_top [IsAlgClose
     ⨆ μ : k, Module.End.eigenspace
       (Comodule.differential (R := k) (H := H) (M := V) (derivationComp f d)) μ = ⊤ :=
   (hT.split k T).iSup_eigenspace_differential_eq_top V f d
+
+open scoped TensorProduct in
+/-- **Tangent vectors of a torus act semisimply.** Over any field, a tangent vector coming from a
+torus, which need not be split, acts semisimply on every rational representation. -/
+theorem torusCommHopfAlgProperty.isSemisimple_differential
+    (hT : torusCommHopfAlgProperty k T) (f : H →ₐc[k] T)
+    (d : Derivation k T (Bialgebra.CounitAlgebra k T k)) :
+    (Comodule.differential (R := k) (H := H) (M := V) (derivationComp f d)).IsSemisimple := by
+  -- The action becomes diagonalizable over an algebraic closure.
+  let K := AlgebraicClosure k
+  let _ := Comodule.baseChange (R := k) (H := H) (M := V) K
+  refine .of_baseChange K ?_
+  rw [← Comodule.differential_tangentBaseChangeLieEquiv_mapValue,
+    Derivation.mapValue_derivationComp,
+    BialgHom.tangentBaseChangeLieEquiv_derivationComp]
+  exact isSemisimple_of_iSup_eigenspace_eq_top
+    ((hT.baseChange K).iSup_eigenspace_differential_eq_top (K ⊗[k] V) _ _)
+
+/-- **The Lie algebra of a torus subgroup acts semisimply** on every rational representation of the
+ambient affine group, over any field. -/
+theorem HopfIdeal.isSemisimple_differential_of_mem_lieSubalgebra
+    {G : FiniteTypeCommHopfAlgCat.{u, u} k} {W : Type w} [AddCommGroup W] [Module k W]
+    [Comodule k G W] {I : HopfIdeal k G}
+    (hI : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient G I))
+    {d : Derivation k G (Bialgebra.CounitAlgebra k G k)} (hd : d ∈ I.lieSubalgebra (B := k)) :
+    (Comodule.differential (R := k) (H := G) (M := W) d).IsSemisimple := by
+  rw [lieSubalgebra_eq_range, LieHom.mem_range] at hd
+  obtain ⟨e, rfl⟩ := hd
+  rw [quotientLieHom_apply]
+  exact hI.isSemisimple_differential W _ e
 
 end TauCeti
