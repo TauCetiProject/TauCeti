@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Quaternion.ModuleEquivalence
+public import TauCeti.Algebra.Quaternion.ModuleEquivalence.Basic
 import TauCeti.LinearAlgebra.Complex.Finrank
 
 /-!
