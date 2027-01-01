@@ -125,11 +125,8 @@ theorem harishChandra_mapDomain {H' : Type*} [Semiring H'] [HopfAlgebra K H']
 every rational character of `G'` pulls back to the trivial character. -/
 theorem harishChandra_mapDomain_eq_one {H' : Type*} [Semiring H'] [HopfAlgebra K H']
     {φ : H' →ₐc[K] H} (hφ : ∀ χ, φ.mapGroupLike χ = 1) (x : AdelicPoints (𝓞 K) K H) :
-    harishChandra K H' (φ.mapDomain x) = 1 := by
-  rw [harishChandra_mapDomain, ofAdd_eq_one]
-  ext χ
-  rw [RealCharacterSpace.map_apply, hφ, RealCharacterSpace.apply_one,
-    RealCharacterSpace.zero_apply]
+    harishChandra K H' (φ.mapDomain x) = 1 :=
+  RealCharacterSpace.logHom_mapDomain_eq_one _ hφ x
 
 variable (K H) in
 /-- **Continuity of the Harish-Chandra map.** When the rational characters of `G` are finitely

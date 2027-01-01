@@ -274,12 +274,9 @@ theorem mem_range_mapDomain_coordinateMap_iff
     {g : WithConv (GeneralLinear.coordinateHopfAlgebra R n →ₐ[R] A)} :
     g ∈ ((coordinateMap R n).hom.mapDomain (A := A)).range ↔
       GeneralLinear.pointsMulEquiv n g ∈ upperTriangularGroup (Fin n) A := by
-  refine ⟨?_, fun h ↦ ⟨(pointsMulEquiv R n (A := A)).symm ⟨_, h⟩, ?_⟩⟩
-  · rintro ⟨y, rfl⟩
-    obtain ⟨b, rfl⟩ := (pointsMulEquiv R n (A := A)).symm.surjective y
-    rw [mapDomain_coordinateMap_pointsMulEquiv_symm, MulEquiv.apply_symm_apply]
-    exact b.property
-  · rw [mapDomain_coordinateMap_pointsMulEquiv_symm, MulEquiv.symm_apply_apply]
+  rw [coordinateMap_def]
+  exact (Set.ext_iff.1 (_root_.CommHopfAlgCat.range_mapDomain_mkQuotient _ _) g).trans
+    (mem_definingPointsSubgroup_iff R n g)
 
 variable {B : Type w'} [CommRing B] [Algebra R B]
 

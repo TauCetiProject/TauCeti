@@ -64,8 +64,8 @@ namespace TauCeti.AdelicPoints
 
 open GlobalNumberFields
 
-variable {K H HP : Type*} [Field K] [NumberField K] [CommRing H] [HopfAlgebra K H]
-  [CommRing HP] [HopfAlgebra K HP]
+variable {K H HP : Type*} [Field K] [NumberField K] [Ring H] [HopfAlgebra K H]
+  [Ring HP] [HopfAlgebra K HP]
 
 /-- The **Harish-Chandra map along a subgroup** `H_P : G(𝔸_K) → a_P`, for a closed subgroup `P` of
 `G` with coordinate map `φ` and a compact subgroup `C` of `G(𝔸_K)`. It sends `p c`, with
@@ -271,8 +271,8 @@ subgroup `C'`. Given `G(𝔸_K) = P(𝔸_K) C`, the induced map `a_P → a_{P'}`
 
 For `G = G'` and `C = C'` this is transitivity: for `P ⊆ P'`, the restriction of `H_P(x)` to the
 characters of `P'` is `H_{P'}(x)`. -/
-theorem map_parabolicHarishChandra {H' HP' : Type*} [CommRing H'] [HopfAlgebra K H']
-    [CommRing HP'] [HopfAlgebra K HP'] {φ' : H' →ₐc[K] HP'}
+theorem map_parabolicHarishChandra {H' HP' : Type*} [Ring H'] [HopfAlgebra K H']
+    [Ring HP'] [HopfAlgebra K HP'] {φ' : H' →ₐc[K] HP'}
     {C' : Subgroup (AdelicPoints (𝓞 K) K H')} {f : H' →ₐc[K] H} {g : HP' →ₐc[K] HP}
     (hfg : φ.comp f = g.comp φ') (hCC' : C ≤ C'.comap f.mapDomain)
     (hφ' : Function.Surjective φ') (hC' : IsCompact (C' : Set (AdelicPoints (𝓞 K) K H')))

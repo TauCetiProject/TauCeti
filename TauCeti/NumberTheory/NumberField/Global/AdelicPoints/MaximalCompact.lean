@@ -591,30 +591,29 @@ theorem range_mapDomain_upperTriangular_mul_generalLinearMaxCompact_eq_univ :
   choose b hb k hk hbk using fun w : InfinitePlace K ↦
     InfinitePlace.exists_mem_upperTriangularGroup_mul_eq
       (GeneralLinear.pointsMulEquiv n (infinitePlaceProjection R K _ w x))
-  -- For the weights `-i`, raising the degree by at least `0` means being upper triangular.
-  obtain ⟨u, hu, -⟩ := FiniteAdeleRing.exists_raisesDegree_mul_integralGL K
-    (fun i : Fin n ↦ -(i : ℤ)) (GeneralLinear.pointsMulEquiv n (finiteProjection R K _ x)).val
+  obtain ⟨u, hu, p, hp, hup⟩ :=
+    FiniteAdeleRing.exists_mem_range_integralGL_mul_mem_blockTriangularGroup (id : Fin n → Fin n)
+      (GeneralLinear.pointsMulEquiv n (finiteProjection R K _ x))⁻¹
+  rw [blockTriangularGroup_eq_upperTriangularGroup_of_strictMono strictMono_id] at hp
   let c : AdelicPoints R K (GeneralLinear.coordinateHopfAlgebra K n) :=
     (infinitePlacesFiniteContinuousMulEquiv R K _).symm
       (fun w ↦ (GeneralLinear.pointsMulEquiv n).symm (k w),
-        (GeneralLinear.pointsMulEquiv n).symm (FiniteAdeleRing.integralGL K (Fin n) u)⁻¹)
+        (GeneralLinear.pointsMulEquiv n).symm u⁻¹)
   have hcinf (w : InfinitePlace K) :
       GeneralLinear.pointsMulEquiv n (infinitePlaceProjection R K _ w c) = k w := by
     rw [infinitePlaceProjection_infinitePlacesFiniteContinuousMulEquiv_symm,
       MulEquiv.apply_symm_apply]
-  have hcfin : GeneralLinear.pointsMulEquiv n (finiteProjection R K _ c) =
-      (FiniteAdeleRing.integralGL K (Fin n) u)⁻¹ := by
+  have hcfin : GeneralLinear.pointsMulEquiv n (finiteProjection R K _ c) = u⁻¹ := by
     rw [finiteProjection_infinitePlacesFiniteContinuousMulEquiv_symm, MulEquiv.apply_symm_apply]
   refine ⟨x * c⁻¹, mem_range_mapDomain_upperTriangular_iff.2 ⟨fun w ↦ ?_, ?_⟩, c,
     mem_generalLinearMaxCompact_iff.2 ⟨fun w ↦ ?_, fun v ↦ ?_⟩, inv_mul_cancel_right x c⟩
   · simpa only [map_mul, map_inv, hcinf, ← hbk w, mul_inv_cancel_right] using hb w
-  · rw [UpperTriangularGroup.mem_iff, map_mul, map_mul, map_inv, map_inv, hcfin, inv_inv,
-      Units.val_mul]
-    exact fun i j hij ↦ Matrix.raisesDegree_zero_iff_blockTriangular.1 hu
-      (OrderDual.toDual_lt_toDual.2 (neg_lt_neg (Int.ofNat_lt.2 hij)))
+  · rw [map_mul, map_mul, map_inv, map_inv, hcfin, inv_inv, inv_eq_iff_eq_inv.1 hup, mul_inv_rev,
+      inv_mul_cancel_right]
+    exact inv_mem hp
   · exact (hcinf w).symm ▸ hk w
   · rw [localProjection_apply, pointsMulEquiv_finiteLocalProjection, hcfin]
-    exact FiniteAdeleRing.mem_range_integralGL_iff_forall_place.1 (inv_mem ⟨u, rfl⟩) v
+    exact FiniteAdeleRing.mem_range_integralGL_iff_forall_place.1 (inv_mem hu) v
 
 end GeneralLinear
 

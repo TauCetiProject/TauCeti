@@ -30,7 +30,8 @@ characters; its simple-root coordinate is their difference.
 * `TauCeti.ParabolicHarishChandra.borelHeight_diag_zero`,
   `TauCeti.ParabolicHarishChandra.borelHeight_diag_one`: its value at `diag(a, d)`.
 * `TauCeti.ParabolicHarishChandra.borelHeight_weyl`: `H₀(w) = 0`.
-* `TauCeti.ParabolicHarishChandra.simpleRoot_borelHeight_weyl_mul_diag`: the value `-log 2`.
+* `TauCeti.ParabolicHarishChandra.simpleRoot_borelHeight_weyl_mul_diag_realIdele`: the value
+  `-log y` at `w diag(y, 1)`, with `simpleRoot_borelHeight_weyl_mul_diag_realIdele_two` for `y = 2`.
 * `TauCeti.ParabolicHarishChandra.not_forall_borelHeight_mul`: `H₀` is not additive.
 
 ## References
@@ -109,33 +110,27 @@ theorem simpleRoot_borelHeight_diag (a d : IdeleGroup (𝓞 ℚ) ℚ) :
 /-- The idele with the real number `y > 0` at the real place and `1` at the finite places. -/
 abbrev realIdele (y : ℝ≥0ˣ) : IdeleGroup (𝓞 ℚ) ℚ := ideleNormSection ℚ Rat.infinitePlace y
 
-private theorem ideleNorm_realIdele (y : ℝ≥0ˣ) : ideleNorm (realIdele y) = y := by
-  rw [realIdele, ideleNorm_ideleNormSection]
-
 /-- The simple-root coordinate of `H₀(diag(y, 1))` is `log y`. -/
 theorem simpleRoot_borelHeight_diag_realIdele (y : ℝ≥0ˣ) :
     borelHeight (diag (realIdele y) 1) simpleRoot = Real.log (y : ℝ≥0) := by
-  rw [simpleRoot_borelHeight_diag, ideleNorm_realIdele, map_one, Units.val_one, NNReal.coe_one,
-    Real.log_one, sub_zero]
+  rw [simpleRoot_borelHeight_diag, ideleNorm_ideleNormSection, map_one, Units.val_one,
+    NNReal.coe_one, Real.log_one, sub_zero]
 
 /-- The two coordinates of `H₀(diag(y, 1))` are `log y` and `0`. -/
 theorem borelHeight_diag_realIdele (y : ℝ≥0ˣ) :
     borelHeight (diag (realIdele y) 1) (UpperTriangular.diagonalGroupLike ℚ 2 0) =
         Real.log (y : ℝ≥0) ∧
       borelHeight (diag (realIdele y) 1) (UpperTriangular.diagonalGroupLike ℚ 2 1) = 0 := by
-  rw [borelHeight_diag_zero, borelHeight_diag_one, ideleNorm_realIdele, map_one, Units.val_one,
-    NNReal.coe_one, Real.log_one]
+  rw [borelHeight_diag_zero, borelHeight_diag_one, ideleNorm_ideleNormSection, map_one,
+    Units.val_one, NNReal.coe_one, Real.log_one]
   exact ⟨rfl, rfl⟩
-
-private theorem weyl_mem : weyl ∈ generalLinearMaxCompact (𝓞 ℚ) ℚ 2 := by
-  rw [weyl]
-  exact pointsMulEquiv_symm_permutationGL_mem_generalLinearMaxCompact _
 
 /-- The permutation matrix `w` has height `0`. -/
 theorem borelHeight_weyl : borelHeight weyl = 0 := by
   rw [borelHeight]
   exact parabolicHarishChandra_eq_zero_of_mem (weightParabolicCoordinateMap_surjective ℚ _)
-    (isCompact_generalLinearMaxCompact (𝓞 ℚ) ℚ 2) weyl_mem
+    (isCompact_generalLinearMaxCompact (𝓞 ℚ) ℚ 2)
+    (pointsMulEquiv_symm_permutationGL_mem_generalLinearMaxCompact _)
 
 private theorem weyl_mul_diag (a d : IdeleGroup (𝓞 ℚ) ℚ) : weyl * diag a d = diag d a * weyl := by
   rw [weyl, diag, diag, ← map_mul, ← map_mul, permutationGL_mul_diagGL]
@@ -143,24 +138,26 @@ private theorem weyl_mul_diag (a d : IdeleGroup (𝓞 ℚ) ℚ) : weyl * diag a 
   funext i
   fin_cases i <;> simp
 
-private theorem simpleRoot_borelHeight_weyl_mul (y : ℝ≥0ˣ) :
+/-- The simple-root coordinate of `H₀(w diag(y, 1))` is `-log y`. -/
+theorem simpleRoot_borelHeight_weyl_mul_diag_realIdele (y : ℝ≥0ˣ) :
     borelHeight (weyl * diag (realIdele y) 1) simpleRoot = -Real.log (y : ℝ≥0) := by
   have h : borelHeight (diag 1 (realIdele y) * weyl) = borelHeight (diag 1 (realIdele y)) := by
-    rw [borelHeight, parabolicHarishChandra_mul_of_mem _ weyl_mem]
+    rw [borelHeight, parabolicHarishChandra_mul_of_mem _
+      (pointsMulEquiv_symm_permutationGL_mem_generalLinearMaxCompact _)]
   rw [weyl_mul_diag, h, simpleRoot_borelHeight_diag]
   simp
 
 /-- The simple-root coordinate of `H₀(w diag(2, 1))`, with `2` at the real place, is `-log 2`. -/
-theorem simpleRoot_borelHeight_weyl_mul_diag :
+theorem simpleRoot_borelHeight_weyl_mul_diag_realIdele_two :
     borelHeight (weyl * diag (realIdele (Units.mk0 2 two_ne_zero)) 1) simpleRoot =
       -Real.log 2 := by
-  simpa using simpleRoot_borelHeight_weyl_mul (Units.mk0 2 two_ne_zero)
+  simpa using simpleRoot_borelHeight_weyl_mul_diag_realIdele (Units.mk0 2 two_ne_zero)
 
 /-- `H₀` is not additive on `GL₂(𝔸_ℚ)`. -/
 theorem not_forall_borelHeight_mul :
     ¬ ∀ x y : AdelicGL2, borelHeight (x * y) = borelHeight x + borelHeight y := by
   intro h
-  have h2 := simpleRoot_borelHeight_weyl_mul_diag
+  have h2 := simpleRoot_borelHeight_weyl_mul_diag_realIdele_two
   rw [h, borelHeight_weyl, zero_add, simpleRoot_borelHeight_diag_realIdele, Units.val_mk0,
     NNReal.coe_ofNat] at h2
   linarith [Real.log_pos one_lt_two]
