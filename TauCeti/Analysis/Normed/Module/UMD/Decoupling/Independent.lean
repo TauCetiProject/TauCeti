@@ -19,9 +19,9 @@ conditioning level. Applying a predictable operator field, allowed to depend on 
 to either copy gives sums whose Lᵖ seminorms compare in both directions with the real-sign
 UMD constant of the output space. The input space needs no UMD property.
 
-Fixed-vector evaluations of the operator field must be strongly measurable at the joint
-past and essentially bounded in the strong-operator sense. Exceptional sets in these
-bounds may depend on the input vector. No standard Borel structure on the sample spaces,
+Fixed-vector evaluations of the operator field need only be a.e. strongly measurable for
+the joint past and essentially bounded in the strong-operator sense. Both exceptional
+sets may depend on the input vector. No standard Borel structure on the sample spaces,
 separability of the Banach spaces, or operator-norm measurability is required.
 
 ## References
@@ -61,7 +61,7 @@ theorem CubeBound.eLpNorm_sum_clm_apply_prod_le_of_indep
     (hind' : ∀ i, Indep (MeasurableSpace.comap (e i) inferInstance) (G i.val) ν)
     (hlaw : ∀ i, IdentDistrib (d i) (e i) μ ν)
     (A : Fin n → Ω × Ω' → E →L[𝕜] Y)
-    (hA : ∀ i x, StronglyMeasurable[(F i.val).prod (G i.val)] fun ω ↦ A i ω x)
+    (hA : ∀ i x, AEStronglyMeasurable[(F i.val).prod (G i.val)] (fun ω ↦ A i ω x) (μ.prod ν))
     (hK : ∀ i, ∃ K : ℝ, ∀ x, ∀ᵐ ω ∂μ.prod ν, ‖A i ω x‖ ≤ K * ‖x‖) :
     eLpNorm (fun ω ↦ ∑ i, A i ω (d i ω.1)) p (μ.prod ν) ≤
         C * eLpNorm (fun ω ↦ ∑ i, A i ω (e i ω.2)) p (μ.prod ν) ∧
@@ -83,7 +83,8 @@ theorem CubeBound.eLpNorm_sum_clm_apply_prod_le_of_indep
     rw [hlevel]
     exact (hlaw i).condIdentDistrib_prod_swap (F.le i) (G.le i) (hind i) (hind' i)
   let B (i : Fin n) (ω : Ω × Ω') : E →L[ℝ] Y := (A i ω).restrictScalars ℝ
-  have horbit (i : Fin n) (x : E) : StronglyMeasurable[H i.val] (fun ω ↦ B i ω x) := by
+  have horbit (i : Fin n) (x : E) :
+      AEStronglyMeasurable[H i.val] (fun ω ↦ B i ω x) (μ.prod ν) := by
     rw [hlevel]
     simpa only [B, ContinuousLinearMap.coe_restrictScalars'] using hA i x
   have hbound (i : Fin n) : ∃ K : ℝ, ∀ x, ∀ᵐ ω ∂μ.prod ν, ‖B i ω x‖ ≤ K * ‖x‖ := by
