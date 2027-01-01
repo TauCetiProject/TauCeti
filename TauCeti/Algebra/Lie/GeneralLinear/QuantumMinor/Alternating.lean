@@ -205,8 +205,8 @@ private theorem quantumMinor_comp_swap_right (E : Matrix ι ι A)
   cases n with
   | zero => rw [Subsingleton.elim e 1]; simp
   | succ n =>
-    exact apply_comp_eq_sign_smul_of_comp_swap (fun b i ↦ quantumMinor_comp_swap_right E hE u a b i)
-      e b
+    exact TauCeti.apply_comp_eq_sign_smul_of_comp_swap
+      (fun b i ↦ quantumMinor_comp_swap_right E hE u a b i) e b
 
 /-- Moving column `i` to the end of the tuple multiplies the minor by `(-1)^(n - i)`. -/
 theorem quantumMinor_snoc_removeNth_right (E : Matrix ι ι A)
@@ -243,7 +243,7 @@ theorem quantumMinor_eq_zero_of_not_injective_right (E : Matrix ι ι A)
   cases n with
   | zero => exact absurd (Function.injective_of_subsingleton b) h
   | succ n =>
-    exact apply_eq_zero_of_not_injective_of_comp_swap
+    exact TauCeti.apply_eq_zero_of_not_injective_of_comp_swap
       (fun b i ↦ quantumMinor_comp_swap_right E hE u a b i)
       (fun b i hb ↦ quantumMinor_eq_zero_of_adjacent_eq E hE u a b i hb) h
 
