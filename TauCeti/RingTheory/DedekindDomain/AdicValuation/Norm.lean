@@ -82,6 +82,7 @@ theorem norm_adicCompletionExtension
 
 /-- The valuation of the field norm between adic completions is the valuation raised to the inertia
 degree. -/
+@[simp]
 theorem valued_norm_adicCompletion
     (v : HeightOneSpectrum R) (w : HeightOneSpectrum B)
     [w.asIdeal.LiesOver v.asIdeal] (x : w.adicCompletion L) :

@@ -16,11 +16,13 @@ import TauCeti.RepresentationTheory.Langlands.LHom.Unramified.Basic
 # Weak lifts commute with weak base change
 
 Let `φ` be an L-homomorphism over `W` from the L-group of `GL_n` to the L-group of `GL_m`, and let
-`ι : W' → W` be a homomorphism, for example the restriction map `G_L → G_K` for an extension `L/K`
-of number fields. Let `P` be a weak lift of a representation `π` of `GL_n` along `φ`, and let `π'`
-be a weak base change of `π` to `L`. We prove that a representation `P'` of `GL_m` over the finite
-adeles of `L` is a weak lift of `π'` along the restriction of `φ` to `W'` exactly if it is a weak
-base change of `P`:
+`ι : W' → W` be a homomorphism that maps, at almost all places `w`, the Frobenius elements at `w` to
+`f`-th powers of Frobenius elements at the place `v` below `w`, modulo the kernel of the cocycle of
+`φ`, where `f` is the residue degree of `w`. The restriction map `G_L → G_K` for an extension `L/K`
+of number fields is an example. Let `P` be a weak lift of a representation `π` of `GL_n` along `φ`,
+and let `π'` be a weak base change of `π` to `L`. We prove that a representation `P'` of `GL_m` over
+the finite adeles of `L` is a weak lift of `π'` along the restriction of `φ` to `W'` exactly if it
+is a weak base change of `P`:
 
 ```text
   π  ── base change ──▸ π'
@@ -41,15 +43,15 @@ and weak base changes, or about automorphy.
 ## Main results
 
 * `TauCeti.Langlands.LHom.IsWeakLift.isWeakLift_comap_iff_isWeakBaseChange`: the statement for
-  arbitrary `W` and `W'`, if `ι` maps the Frobenius elements at `w` to `f`-th powers of Frobenius
-  elements at `v` modulo the kernel of the cocycle of `φ`.
+  arbitrary `W` and `W'`, if at almost all places `w` there are Frobenius elements and `ι` maps them
+  to `f`-th powers of Frobenius elements at `v` modulo the kernel of the cocycle of `φ`.
 * `TauCeti.Langlands.LHom.eventually_exists_mem_frobeniusSet_mul_inv_pow_mem_ker_cocycle`: for
   absolute Galois groups of number fields this condition holds.
 * `TauCeti.Langlands.LHom.IsWeakLift.isWeakLift_comap_mapOfAlgebra_iff_isWeakBaseChange`: the
   statement for the Galois form of the L-group.
 * `TauCeti.Langlands.isWeakBaseChange_iff_forall_hasSatakeParameterAt_comp`: if `P` corresponds to a
-  homomorphism `r : W → GL_m(ℂ)`, then the weak base changes of `P` are the representations that
-  correspond to `r ∘ ι`.
+  homomorphism `r : W → GL_m(ℂ)` and `ι` satisfies the same condition modulo the kernel of `r`, then
+  the weak base changes of `P` are the representations that correspond to `r ∘ ι`.
 * `TauCeti.Langlands.isWeakBaseChange_iff_forall_mem_frobeniusSet`: if `P` corresponds to a complex
   representation `r` of `G_K`, then the weak base changes of `P` are the representations that
   correspond to the restriction of `r` to `G_L`.

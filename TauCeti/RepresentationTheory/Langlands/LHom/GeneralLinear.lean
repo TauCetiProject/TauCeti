@@ -153,8 +153,10 @@ kernel of the cocycle of `φ`. For an L-homomorphism that is unramified at a pla
 two Frobenius elements that differ by inertia. -/
 theorem generalLinearHom_congr_of_mul_inv_mem_ker {w w' : W} (h : w * w'⁻¹ ∈ φ.cocycle.ker)
     (t : GL (Fin n) E) : φ.generalLinearHom (t, w) = φ.generalLinearHom (t, w') := by
-  rw [← mul_inv_eq_one, ← map_inv, ← map_mul, Prod.inv_mk, Prod.mk_mul_mk, mul_inv_cancel,
-    generalLinearHom_apply, CrossedCocycle.mem_ker.1 h, map_one, map_one, map_one, one_mul]
+  -- The quotient of the two sides is `φ(1, w * w'⁻¹) = 1`.
+  rw [← mul_inv_eq_one, ← map_inv, ← map_mul]
+  simp only [Prod.inv_mk, Prod.mk_mul_mk, mul_inv_cancel, generalLinearHom_apply,
+    CrossedCocycle.mem_ker.1 h, map_one, one_mul]
 
 /-! ### Homomorphisms from `W` -/
 

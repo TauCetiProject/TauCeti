@@ -106,8 +106,8 @@ theorem isWeakBaseChange_iff_forall :
     ⟨fun ⟨t, ht, h⟩ ↦ ⟨⟨t, ht⟩, fun t' ht' ↦ h.congr_isConj ((ht.isConj ht').pow _)⟩,
       fun ⟨⟨t, ht⟩, h⟩ ↦ ⟨t, ht, h t ht⟩⟩
 
-/-- **Weak base change in terms of the places of `F`**: `π'` is a weak base change of `π` exactly if,
-for almost all places `v` of `F`, every place `w` of `F'` above `v` satisfies the condition on
+/-- **Weak base change in terms of the places of `F`**: `π'` is a weak base change of `π` exactly
+if, for almost all places `v` of `F`, every place `w` of `F'` above `v` satisfies the condition on
 Satake parameters. -/
 theorem isWeakBaseChange_iff_forall_under_eq [FaithfulSMul O O'] :
     π.IsWeakBaseChange π' ↔ ∀ᶠ v : HeightOneSpectrum O in cofinite, ∀ w : HeightOneSpectrum O',
@@ -126,7 +126,7 @@ theorem isWeakBaseChange_iff_forall_under_eq [FaithfulSMul O O'] :
 /-- A weak base change has Satake parameters at almost all places. -/
 theorem IsWeakBaseChange.eventually_exists_hasSatakeParameterAt (h : π.IsWeakBaseChange π') :
     ∀ᶠ w in cofinite, ∃ s, π'.HasSatakeParameterAt w s :=
-  h.mono fun _ ⟨_, _, h⟩ ↦ ⟨_, h⟩
+  (isWeakBaseChange_iff.1 h).mono fun _ ⟨_, _, h⟩ ↦ ⟨_, h⟩
 
 /-- A representation with a weak base change has Satake parameters at almost all places. -/
 theorem IsWeakBaseChange.eventually_exists_hasSatakeParameterAt_left [FaithfulSMul O O']
@@ -143,7 +143,8 @@ theorem IsWeakBaseChange.eventually_isConj
     (h : π.IsWeakBaseChange π') (h' : π.IsWeakBaseChange ρ) :
     ∀ᶠ w in cofinite, ∀ s s', π'.HasSatakeParameterAt w s → ρ.HasSatakeParameterAt w s' →
       IsConj s s' := by
-  filter_upwards [h, (isWeakBaseChange_iff_forall.1 h').2] with w ⟨t, ht, h⟩ h' s s' hs hs'
+  filter_upwards [isWeakBaseChange_iff.1 h, (isWeakBaseChange_iff_forall.1 h').2]
+    with w ⟨t, ht, h⟩ h' s s' hs hs'
   exact (hs.isConj h).trans ((h' t ht).isConj hs')
 
 /-- **Weak base change is invariant under isomorphism** of the two representations. -/
@@ -157,6 +158,7 @@ parameters at almost all places. -/
 @[simp]
 theorem isWeakBaseChange_self_iff :
     π.IsWeakBaseChange π ↔ ∀ᶠ v in cofinite, ∃ t, π.HasSatakeParameterAt v t := by
+  rw [isWeakBaseChange_iff]
   refine eventually_congr <| .of_forall fun v ↦ exists_congr fun t ↦ ?_
   have hv : v.under O = v := HeightOneSpectrum.ext (Ideal.under_self _)
   rw [hv, Ideal.inertiaDeg_eq_one_of_surjective (S := O) Function.surjective_id, pow_one, and_self]
@@ -167,7 +169,7 @@ representation is a weak base change of `π` from `F` to `F''` exactly if it is 
 theorem IsWeakBaseChange.trans_iff [FaithfulSMul O' O''] (h : π.IsWeakBaseChange π') :
     π.IsWeakBaseChange π'' ↔ π'.IsWeakBaseChange π'' := by
   have h' := (HeightOneSpectrum.tendsto_under_cofinite O' O'').eventually
-    (h.and (isWeakBaseChange_iff_forall.1 h).2)
+    ((isWeakBaseChange_iff.1 h).and (isWeakBaseChange_iff_forall.1 h).2)
   have hpow (u : HeightOneSpectrum O'') (t : GL (Fin n) ℂ) :
       (t ^ (u.under O').asIdeal.inertiaDeg O) ^ u.asIdeal.inertiaDeg O' =
         t ^ u.asIdeal.inertiaDeg O := by
