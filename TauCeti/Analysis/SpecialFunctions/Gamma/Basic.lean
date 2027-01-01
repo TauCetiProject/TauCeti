@@ -464,6 +464,10 @@ theorem eventually_ne_neg_natCast {s : ℂ} (hs : ∀ m : ℕ, s ≠ -(m : ℂ))
 theorem Gamma_ne_zero_of_im_ne_zero {z : ℂ} (hz : z.im ≠ 0) : Gamma z ≠ 0 :=
   Gamma_ne_zero fun n hn ↦ hz (by simp [hn])
 
+/-- The Gamma factor at a real order shifted by one is nonzero for `ν > -1`. -/
+theorem Gamma_ofReal_add_one_ne_zero {ν : ℝ} (hν : -1 < ν) : Gamma ((ν : ℂ) + 1) ≠ 0 :=
+  Gamma_ne_zero_of_re_pos (by simpa using neg_lt_iff_pos_add.1 hν)
+
 open Bornology in
 /-- For any fixed shift `b`, `Γ(z + b)` is eventually nonzero
 as `z` tends to infinity in a closed sector avoiding the negative real axis. -/

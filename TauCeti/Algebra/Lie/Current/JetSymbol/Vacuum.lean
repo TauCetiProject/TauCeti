@@ -49,8 +49,9 @@ central states generate a dense subalgebra of the center of `Û`
 enough that the `Pᵢ` generate `S(L)^L` (`LieSubalgebra.dense_adjoin_vacuumMode_mem_center`). For the
 center of the vertex algebra itself see `TauCeti.Algebra.Lie.Current.Vacuum.FeiginFrenkel`. The
 existence of such states, at the critical level, is not proved here; for `sl₂` one can take the
-quadratic Segal--Sugawara vector, see
-`TauCeti.Algebra.Lie.Current.Sugawara.Vacuum.FeiginFrenkel`.
+quadratic Segal--Sugawara vector, see `TauCeti.Algebra.Lie.Current.Sugawara.Vacuum.FeiginFrenkel`,
+and for `sl n` the higher Segal--Sugawara vectors, see
+`TauCeti.Algebra.Lie.Current.Sugawara.SpecialLinear`.
 
 ## Main results
 
