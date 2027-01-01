@@ -83,7 +83,7 @@ theorem exists_units_apply_eq_of_isUnit {K A B : Type*} [CommRing K] [IsArtinian
   let x : R := ⟨b, Algebra.self_mem_adjoin_singleton K b⟩
   have hx : IsUnit (g.rangeRestrict x) :=
     IsArtinianRing.isUnit_of_mem_nonZeroDivisors <| mem_nonZeroDivisors_iff_right.mpr fun y hy ↦
-      Subtype.ext (hb.mul_left_eq_zero.mp (congrArg Subtype.val hy))
+      Subtype.ext (hb.mul_left_eq_zero.mp (by simpa [g, x] using congrArg Subtype.val hy))
   obtain ⟨u, hu⟩ := RingHom.surjective_units_map_of_surjective (g.rangeRestrict : R →+* g.range)
     g.rangeRestrict_surjective hx.unit
   exact ⟨Units.map (R.val : R →* B) u, by

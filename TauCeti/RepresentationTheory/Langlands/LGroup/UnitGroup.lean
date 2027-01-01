@@ -7,10 +7,10 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.AbsoluteRootData
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Pinning.RootModel
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Isomorphism
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Comparison
 public import TauCeti.Algebra.AlgebraicGroup.UnitGroup.Geometry
 public import TauCeti.Algebra.AlgebraicGroup.UnitGroup.InnerForm
-public import TauCeti.RepresentationTheory.Langlands.LGroup.ChangeOfPinning
 public import TauCeti.RepresentationTheory.Langlands.LGroup.GeneralLinear
 import TauCeti.RepresentationTheory.Langlands.LGroup.InnerTwist
 
@@ -80,7 +80,7 @@ theorem exists_continuousMulEquiv_generalLinear_of_isInnerTwist
   have h₀ : (D₀.base.dualGaloisAction D₀.basedGaloisAction).comp φ = 1 := by
     rw [D₀.basedGaloisAction_eq_one_iff.mpr (GeneralLinear.galoisAction_absoluteRootData k n),
       RootPairing.Base.dualGaloisAction_one, MonoidHom.one_comp]
-  obtain ⟨e, E, he, hE⟩ :=
+  obtain ⟨e, he, E, -, hE⟩ :=
     exists_continuousMulEquiv_of_isInnerTwist hψ.symm L (N₀.trivialLift h₀) K
   rw [← D₀.symm_comparison D, RootPairing.Equiv.flip_symm, RootPairing.Equiv.symm_symm] at he
   exact ⟨e, E.trans (generalLinearContinuousMulEquiv (N₀.trivialLift_coordinate h₀) K), he,

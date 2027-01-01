@@ -168,12 +168,12 @@ theorem Subgroup.eq_range_unitsMap_of_centralizer_le {K A B : Type*} [Field K] [
   have hmem {q : Aˣ} (hq : q ∈ P) : ∃ b, f b = q := by
     refine hc ?_
     rintro _ ⟨b, rfl⟩
-    suffices Commute (f b) q from this
+    suffices h : Commute (f b) q from h.eq
     have hb : b ∈ Submodule.span K {b : B | IsUnit b} :=
       Algebra.span_setOf_isUnit_eq_top K B ▸ Submodule.mem_top
     induction hb using Submodule.span_induction with
     | mem b hb =>
-      exact congrArg Units.val (setLike_mul_comm (hP ⟨hb.unit, rfl⟩) hq)
+      simpa [commute_iff_eq] using congrArg Units.val (setLike_mul_comm (hP ⟨hb.unit, rfl⟩) hq)
     | zero => simp
     | add b b' _ _ h h' => rw [map_add]; exact h.add_left h'
     | smul c b _ h => rw [map_smul]; exact h.smul_left c

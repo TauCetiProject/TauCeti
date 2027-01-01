@@ -45,7 +45,8 @@ example {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {R : Type u} [Field R
     (K : Type*) [CommRing K] [Algebra R K] [TopologicalSpace K] [IsTopologicalRing K] :
     ∃ (ψ : CommHopfAlgCat.baseChange (K := AlgebraicClosure k)
           (UnitGroup.coordinateHopfAlgebra k ℍ[k,(a : k),(b : k)]) ≅
-        CommHopfAlgCat.baseChange (K := AlgebraicClosure k) (GeneralLinear.coordinateHopfAlgebra k 2))
+        CommHopfAlgCat.baseChange (K := AlgebraicClosure k)
+          (GeneralLinear.coordinateHopfAlgebra k 2))
       (e : H ≅ GeneralLinear.coordinateHopfAlgebra R 2)
       (E : LGroup L.coordinate K ≃ₜ* Matrix.GeneralLinearGroup (Fin 2) K × W),
       IsInnerTwist ψ ∧
