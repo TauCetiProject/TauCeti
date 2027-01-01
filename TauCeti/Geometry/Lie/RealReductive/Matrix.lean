@@ -175,6 +175,6 @@ theorem isRealReductive_generalLinearGroup (𝕜 : Type*) [RCLike 𝕜] (n : Typ
     [DecidableEq n] [ChartedSpace HE (GL n 𝕜)] [LieGroup I ∞ (GL n 𝕜)] :
     IsRealReductive I (GL n 𝕜) :=
   isRealReductive_iff_nonempty_finiteCartanMatrixModel.2
-    (FiniteCartanMatrixModel.nonempty_generalLinearGroup 𝕜 n)
+    ⟨FiniteCartanMatrixModel.generalLinearRealify n 𝕜⟩
 
 end TauCeti.Lie

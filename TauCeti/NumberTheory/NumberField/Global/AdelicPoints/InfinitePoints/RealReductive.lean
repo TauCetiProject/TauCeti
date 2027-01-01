@@ -41,15 +41,9 @@ theorem isRealReductive_infiniteLocalPoints_generalLinear {K : Type*} [Field K] 
   have h (𝕜 : Type) [RCLike 𝕜] (e : w.Completion ≃+* 𝕜) (he : Isometry e) :
       Nonempty (FiniteCartanMatrixModel
         (InfiniteLocalPoints K (GeneralLinear.coordinateHopfAlgebra K n) w)) :=
-    let f : GL (Fin n) w.Completion ≃ₜ* GL (Fin n) 𝕜 :=
-      { mapEquiv (Fin n) e with
-        continuous_toFun := continuous_mapEquiv e he.continuous
-        continuous_invFun := by
-          have h := continuous_mapEquiv (n := Fin n) e.symm
-            (he.right_inv e.apply_symm_apply).continuous
-          rwa [← symm_mapEquiv] at h }
-    (FiniteCartanMatrixModel.nonempty_generalLinearGroup 𝕜 (Fin n)).map fun M ↦
-      M.congr ((GeneralLinear.pointsContinuousMulEquiv n).trans f).symm
+    ⟨(FiniteCartanMatrixModel.generalLinearRealify (Fin n) 𝕜).congr
+      ((GeneralLinear.pointsContinuousMulEquiv n).trans (mapContinuousMulEquiv (Fin n) e
+        he.continuous (he.right_inv e.apply_symm_apply).continuous)).symm⟩
   refine isRealReductive_iff_nonempty_finiteCartanMatrixModel.2 ?_
   obtain hw | hw := w.isReal_or_isComplex
   · refine h ℝ (InfinitePlace.Completion.ringEquivRealOfIsReal hw) ?_

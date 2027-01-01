@@ -61,9 +61,7 @@ theorem isClosedEmbedding_blockDiagonal'GL {ι R : Type*} {κ : ι → Type*} [F
   · convert (Topology.IsEmbedding.units_map h).comp
       (ContinuousMulEquiv.piUnits (M := fun i ↦ Matrix (κ i) (κ i) R)).symm.isEmbedding using 1
     ext g : 2
-    rw [coe_blockDiagonal'GL, Function.comp_apply, Units.coe_map, MonoidHom.coe_ofClass,
-      blockDiagonal'RingHom_apply, ContinuousMulEquiv.toHomeomorph_eq_ofClass,
-      Homeomorph.coe_ofClass, ContinuousMulEquiv.val_piUnits_symm_apply]
+    simp [ContinuousMulEquiv.val_piUnits_symm_apply]
   · have hr : ((blockDiagonal'GL R κ).range : Set (GL (Σ i, κ i) R)) =
         Units.val ⁻¹' {M | ∀ i j, i.1 ≠ j.1 → M i j = (0 : Matrix (Σ i, κ i) (Σ i, κ i) R) i j} :=
       Set.ext fun _ ↦ SetLike.mem_coe.trans mem_range_blockDiagonal'GL_iff

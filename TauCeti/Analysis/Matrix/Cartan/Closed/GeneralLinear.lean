@@ -30,8 +30,11 @@ orthogonal–symmetric polar example of the Cartan datum. For it:
 * the Cartan automorphism is the transpose-inverse `g ↦ (gᵀ)⁻¹`
   (`TauCeti.FiniteCartanMatrixModel.generalLinear_cartanInvolution_apply`).
 
-Through its realification, `GL(n, ℂ)` has a global matrix-cover model as well
-(`TauCeti.FiniteCartanMatrixModel.nonempty_generalLinearGroup`).
+The realification is a global matrix-cover model of `GL(n, 𝕜)` for `𝕜 = ℝ` or `ℂ` and any finite
+index type `n` (`TauCeti.FiniteCartanMatrixModel.generalLinearRealify`). Its compact subgroup is the
+unitary group (`TauCeti.FiniteCartanMatrixModel.generalLinearRealify_compactSubgroup`), and its
+Cartan automorphism is the conjugate transpose-inverse
+(`TauCeti.FiniteCartanMatrixModel.generalLinearRealify_cartanInvolution_apply`).
 
 ## References
 
@@ -117,11 +120,50 @@ theorem val_generalLinear_cartanInvolution_apply (g : GL (Fin N) ℝ) :
   rw [generalLinear_cartanInvolution_apply, Matrix.coe_units_inv, Units.coe_star,
     Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial]
 
-/-- `GL(n, ℝ)` and `GL(n, ℂ)` have a global matrix-cover model: the realification, an isomorphism
-onto a self-adjoint linear group. -/
-theorem nonempty_generalLinearGroup (𝕜 : Type*) [RCLike 𝕜] (n : Type*) [Fintype n]
-    [DecidableEq n] : Nonempty (FiniteCartanMatrixModel (GL n 𝕜)) :=
-  ⟨(Subgroup.isSelfAdjointLinearGroup_range_realify n 𝕜).finiteCartanMatrixModel.congr
-    (realifyEquivRange n 𝕜).symm⟩
+/-! ### The realification -/
+
+section Realify
+
+variable (n 𝕜 : Type*) [RCLike 𝕜] [Fintype n] [DecidableEq n]
+
+/-- **The realification is a global matrix-cover model of `GL(n, 𝕜)`**, for `𝕜 = ℝ` or `ℂ`: it is an
+isomorphism of `GL(n, 𝕜)` onto a self-adjoint linear group. -/
+def generalLinearRealify : FiniteCartanMatrixModel (GL n 𝕜) :=
+  (Subgroup.isSelfAdjointLinearGroup_range_realify n 𝕜).finiteCartanMatrixModel.congr
+    (realifyEquivRange n 𝕜).symm
+
+private theorem coe_generalLinearRealify_π (g : GL n 𝕜) :
+    ((generalLinearRealify n 𝕜).π g).val =
+      (Fintype.equivFin (n ⊕ n)).reindexGL ℝ (realify n 𝕜 g) := by
+  rw [← realifyEquivRange_apply]
+  -- `congr_π_apply` gives this equation, but cannot be used to rewrite, since the size of the
+  -- matrices on the left side is a field of the model
+  exact (congrArg Subtype.val (congr_π_apply _ (realifyEquivRange n 𝕜).symm g)).trans
+    ((Subgroup.isSelfAdjointLinearGroup_range_realify n 𝕜).coe_finiteCartanMatrixModel_π_apply _)
+
+/-- **The Cartan automorphism of the realification model of `GL(n, 𝕜)` is the conjugate
+transpose-inverse** `g ↦ (gᴴ)⁻¹`. -/
+@[simp]
+theorem generalLinearRealify_cartanInvolution_apply (g : GL n 𝕜) :
+    (generalLinearRealify n 𝕜).cartanInvolution g = (star g)⁻¹ := by
+  have hstar : realify n 𝕜 (star g) = star (realify n 𝕜 g) :=
+    Units.ext (by simp [coe_realify, realify_star])
+  apply GeneralLinearGroup.realify_injective
+  apply ((Fintype.equivFin (n ⊕ n)).reindexGL ℝ).injective
+  rw [map_inv, map_inv, hstar, ← Equiv.star_reindexGL, ← coe_generalLinearRealify_π,
+    ← coe_generalLinearRealify_π]
+  exact (congrArg Subtype.val ((generalLinearRealify n 𝕜).map_cartanInvolution g)).trans
+    (Subgroup.coe_restrictStarInv_apply _ _)
+
+/-- **The compact subgroup of the realification model of `GL(n, 𝕜)` is the unitary group**: `O(n)`
+for `𝕜 = ℝ` and `U(n)` for `𝕜 = ℂ`. -/
+@[simp]
+theorem generalLinearRealify_compactSubgroup :
+    (generalLinearRealify n 𝕜).compactSubgroup = unitarySubgroup (GL n 𝕜) := by
+  ext g
+  rw [← cartanInvolution_eq_self_iff, generalLinearRealify_cartanInvolution_apply,
+    mem_unitarySubgroup_iff_starInv_eq, starInv_apply]
+
+end Realify
 
 end TauCeti.FiniteCartanMatrixModel

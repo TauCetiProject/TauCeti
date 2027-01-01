@@ -28,14 +28,14 @@ finitely many connected components
 (`Matrix.GeneralLinearGroup.isClosed_of_forall_eval_eq_zero`,
 `Matrix.GeneralLinearGroup.finite_connectedComponents_of_forall_eval_eq_zero`). So a
 transpose-stable subgroup of this kind is a self-adjoint linear group
-(`Subgroup.IsSelfAdjointLinearGroup.of_forall_eval_eq_zero`). This file applies this criterion to
-the classical groups:
+(`Subgroup.IsSelfAdjointLinearGroup.of_forall_eval_eq_zero`). The realification of a closed subgroup
+of `GL m ℂ`, stable under the conjugate transpose and with finitely many connected components, is a
+self-adjoint linear group as well (`Subgroup.isSelfAdjointLinearGroup_map_realify`). This file
+applies these two criteria to the classical groups:
 
 * `GL m ℝ` (`Subgroup.isSelfAdjointLinearGroup_top`), and `GL m ℂ`, embedded in the real matrices
   of twice the size by `Matrix.GeneralLinearGroup.realify`
-  (`Subgroup.isSelfAdjointLinearGroup_range_realify`), or more generally a closed subgroup of
-  `GL m ℂ` stable under the conjugate transpose, with finitely many connected components
-  (`Subgroup.isSelfAdjointLinearGroup_map_realify`);
+  (`Subgroup.isSelfAdjointLinearGroup_range_realify`);
 * `SL m ℝ`, as the range of `Matrix.SpecialLinearGroup.toGL`
   (`Subgroup.isSelfAdjointLinearGroup_range_toGL`), whose Lie algebra consists of the matrices of
   trace zero (`Subgroup.mem_linearLieAlgebra_range_toGL_iff`);
