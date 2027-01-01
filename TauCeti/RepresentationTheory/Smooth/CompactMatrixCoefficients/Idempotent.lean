@@ -103,8 +103,8 @@ theorem isotypicIdempotent_eq_of_equiv {W' : Type*} [AddCommGroup W'] [Module �
   simp only [isotypicIdempotent_app_hom_hom, isotypicProjector_eq_of_equiv hG e]
 
 /-- **Orthogonality of the idempotents** of two admissible compact representations `σ` and `σ'`:
-their product is zero if there is no nonzero intertwining map from `σ'` to `σ`, for instance if they
-are irreducible and not equivalent. -/
+their product is zero if there is no nonzero intertwining map from `σ'` to `σ`. If they are
+irreducible, then instance search finds this assumption from `[IsEmpty (σ'.Equiv σ)]`. -/
 @[simp]
 theorem isotypicIdempotent_mul_isotypicIdempotent_eq_zero {W' : Type*} [AddCommGroup W']
     [Module 𝕜 W'] (σ' : Representation 𝕜 G W') [HasCompactMatrixCoefficients σ'] [IsAdmissible σ']
@@ -157,8 +157,8 @@ theorem isotypicIdempotent_eq_of_equiv {W' : Type*} [AddCommGroup W'] [Module �
   rw [isotypicIdempotent, isotypicIdempotent, isotypicProjector_eq_of_equiv hG e]
 
 /-- **Orthogonality of the idempotents** of two admissible compact representations `σ` and `σ'`:
-their product is zero if there is no nonzero intertwining map from `σ'` to `σ`, for instance if they
-are irreducible and not equivalent. -/
+their product is zero if there is no nonzero intertwining map from `σ'` to `σ`. If they are
+irreducible, then instance search finds this assumption from `[IsEmpty (σ'.Equiv σ)]`. -/
 @[simp]
 theorem isotypicIdempotent_mul_isotypicIdempotent_eq_zero {W' : Type*} [AddCommGroup W']
     [Module 𝕜 W'] (σ' : Representation 𝕜 G W') [HasCompactMatrixCoefficients σ'] [IsAdmissible σ']

@@ -263,7 +263,8 @@ theorem isotypicProjector_eq_zero_of_isEmpty_equiv [σ.IsIrreducible] [ρ.IsIrre
 
 /-- If there is no nonzero intertwining map from `σ'` to `σ`, then the isotypic components of these
 two admissible compact representations are independent: the projection onto the component of `σ`
-kills that of `σ'`. This applies to inequivalent irreducible representations. -/
+kills that of `σ'`. This applies to inequivalent irreducible representations: from
+`[IsEmpty (σ'.Equiv σ)]`, instance search finds the assumption on intertwining maps. -/
 @[simp]
 theorem isotypicProjector_isotypicProjector_eq_zero {W' : Type*} [AddCommGroup W'] [Module 𝕜 W']
     {σ' : Representation 𝕜 G W'} [HasCompactMatrixCoefficients σ'] [IsAdmissible σ']
