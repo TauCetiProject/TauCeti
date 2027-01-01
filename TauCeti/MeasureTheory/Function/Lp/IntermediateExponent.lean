@@ -47,7 +47,9 @@ to zero at every interior interpolation exponent
 
 For ordered exponents `0 < p₀ ≤ p ≤ p₁` the parameter is explicit,
 `θ = (1 / p₀ - 1 / p) / (1 / p₀ - 1 / p₁)`
-(`MeasureTheory.eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow_of_le_of_le`). Logarithmic convexity
+(`MeasureTheory.eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow_of_le_of_le`). In particular, if
+`‖f‖ ≤ C` almost everywhere, then `‖f‖_q ≤ C ^ (1 - p / q) ‖f‖_p ^ (p / q)` for
+`0 < p ≤ q ≤ ∞` (`MeasureTheory.eLpNorm_le_rpow_one_sub_mul_rpow_of_ae_le`). Logarithmic convexity
 also turns a single reverse inequality `‖f‖_r ≤ K ‖f‖_s`, with `s < r` and `‖f‖_r` finite, into
 `‖f‖_q ≤ K ^ ((1 / p - 1 / q) / (1 / s - 1 / r)) ‖f‖_p` for all `0 < p ≤ s` and `p ≤ q ≤ r`
 (`MeasureTheory.eLpNorm_le_rpow_mul_eLpNorm_of_eLpNorm_le_mul`): interpolating `‖f‖_s` between
@@ -418,6 +420,37 @@ theorem eLpNorm_le_max_of_le_of_le {f : α → ε} {p₀ p p₁ : ℝ≥0∞} (h
     _ = max (eLpNorm f p₀ μ) (eLpNorm f p₁ μ) := by
         rw [mul_comm]
         exact ENNReal.rpow_mul_rpow_one_sub _ hθ.1 hθ.2
+
+/-- **`Lᵖ`–`L^∞` interpolation for a bounded function, root form.** If `f` is almost everywhere
+strongly measurable and `‖f‖ ≤ C` almost everywhere, then
+`‖f‖_q ≤ C ^ (1 - p / q) ‖f‖_p ^ (p / q)` for `0 < p ≤ q ≤ ∞`. -/
+theorem eLpNorm_le_rpow_one_sub_mul_rpow_of_ae_le {f : α → ε} {p q C : ℝ≥0∞}
+    (hf : AEStronglyMeasurable f μ) (hp : p ≠ 0) (hpq : p ≤ q)
+    (hC : ∀ᵐ x ∂μ, ‖f x‖ₑ ≤ C) :
+    eLpNorm f q μ ≤ C ^ (1 - p.toReal / q.toReal) * eLpNorm f p μ ^ (p.toReal / q.toReal) := by
+  have hratio0 : 0 ≤ p.toReal / q.toReal := by positivity
+  have hratio1 : p.toReal / q.toReal ≤ 1 := by
+    rcases eq_or_ne q ∞ with rfl | hq
+    · simp
+    · exact (div_le_one (ENNReal.toReal_pos ((pos_iff_ne_zero.2 hp).trans_le hpq).ne' hq)).2
+        (ENNReal.toReal_mono hq hpq)
+  have hθ : 1 - p.toReal / q.toReal ∈ Set.Icc (0 : ℝ) 1 :=
+    ⟨sub_nonneg.2 hratio1, sub_le_self _ hratio0⟩
+  have hinv : q⁻¹ = ENNReal.ofReal (1 - (1 - p.toReal / q.toReal)) * p⁻¹ +
+      ENNReal.ofReal (1 - p.toReal / q.toReal) * (∞ : ℝ≥0∞)⁻¹ := by
+    simp only [sub_sub_cancel, ENNReal.inv_top, mul_zero, add_zero]
+    rcases eq_or_ne q ∞ with rfl | hq
+    · simp
+    have hpfin : p ≠ ∞ := ne_top_of_le_ne_top hq hpq
+    have hq0 : 0 < q.toReal := ENNReal.toReal_pos ((pos_iff_ne_zero.2 hp).trans_le hpq).ne' hq
+    rw [ENNReal.ofReal_div_of_pos hq0, ENNReal.ofReal_toReal hpfin, ENNReal.ofReal_toReal hq]
+    rw [div_eq_mul_inv, mul_right_comm, ENNReal.mul_inv_cancel hp hpfin, one_mul]
+  have htop : eLpNorm f ∞ μ ≤ C := by
+    rw [eLpNorm_exponent_top hf]
+    exact eLpNormEssSup_le_of_ae_eNorm_bound hC
+  refine (eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow (p₀ := p) (p₁ := ∞) hθ hinv).trans ?_
+  rw [sub_sub_cancel, mul_comm]
+  exact mul_le_mul' (ENNReal.rpow_le_rpow htop hθ.1) le_rfl
 
 /-- A function in `L^{p₀}` and in `L^{p₁}` is in `Lᵖ` for every `p₀ ≤ p ≤ p₁`, provided
 `p₀ ≠ 0`. -/
