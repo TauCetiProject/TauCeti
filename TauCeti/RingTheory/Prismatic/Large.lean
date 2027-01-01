@@ -114,26 +114,46 @@ private theorem IsLarge.mk_mem_adjoin (h : IsLarge p R S) (f : S →ₐ[R] T) (s
     ((AlgHom.mem_range _).mpr ⟨Ideal.Quotient.mk _ s, by
       rw [Ideal.quotient_map_mkₐ, Ideal.Quotient.mkₐ_eq_mk]⟩)
 
+/-- Largeness over the base of an algebra tower implies largeness over the middle ring. -/
+theorem IsLarge.of_restrictScalars [Algebra S T] [IsScalarTower R S T] (h : IsLarge p R T) :
+    IsLarge p S T := by
+  rw [isLarge_iff, ← Algebra.adjoin_adjoin_of_tower R, isLarge_iff.mp h,
+    Algebra.coe_top, Algebra.adjoin_univ]
+
+/-- Largeness is transitive in an algebra tower. -/
+theorem IsLarge.trans [Algebra S T] [IsScalarTower R S T] (hS : IsLarge p R S)
+    (hT : IsLarge p S T) : IsLarge p R T := by
+  rw [isLarge_iff, eq_top_iff, ← Subalgebra.restrictScalars_top R (S := S),
+    ← isLarge_iff.mp hT, Algebra.Subalgebra.restrictScalars_adjoin, sup_le_iff]
+  refine ⟨?_, le_rfl⟩
+  intro x hx
+  obtain ⟨s, rfl⟩ := (AlgHom.mem_range _).mp hx
+  simpa only [IsScalarTower.toAlgHom_apply, Ideal.Quotient.mk_algebraMap]
+    using hS.mk_mem_adjoin (IsScalarTower.toAlgHom R S T) s
+
 open scoped TensorProduct in
-/-- Tensor products of large algebras over any common intermediate algebra are large.
+/-- Largeness is preserved by arbitrary base change. -/
+theorem IsLarge.baseChange (S : Type*) [CommRing S] [Algebra R S] (hT : IsLarge p R T) :
+    IsLarge p S (S ⊗[R] T) := by
+  let f := Ideal.Quotient.mkₐ S (span {(p : S ⊗[R] T)})
+  have hgen := Algebra.TensorProduct.adjoin_one_tmul_image_eq_top (A := S)
+    (Set.univ : Set T) (Algebra.adjoin_univ R T)
+  rw [isLarge_iff, ← Algebra.adjoin_adjoin_of_tower R, eq_top_iff,
+    ← (AlgHom.range_eq_top f).mpr (Ideal.Quotient.mkₐ_surjective _ _),
+    ← Algebra.adjoin_image_eq_range f hgen]
+  apply Algebra.adjoin_mono
+  rintro _ ⟨_, ⟨t, _, rfl⟩, rfl⟩
+  simpa only [SetLike.mem_coe, f, Ideal.Quotient.mkₐ_eq_mk,
+    Algebra.TensorProduct.includeRight_apply] using
+    hT.mk_mem_adjoin (Algebra.TensorProduct.includeRight (A := S)) t
+
+open scoped TensorProduct in
+omit [Algebra R T] in
+/-- If `S` is large over `R` and `T` is large over `A`, then `S ⊗[A] T` is large over `R`.
 Together with invariance under completion this treats the generation condition on Čech terms. -/
-theorem IsLarge.tensorProduct {A : Type*} [CommRing A] [Algebra R A]
-    [Algebra A S] [Algebra A T] [IsScalarTower R A S] [IsScalarTower R A T]
-    (hS : IsLarge p R S) (hT : IsLarge p R T) : IsLarge p R (S ⊗[A] T) := by
-  let U := Algebra.adjoin R {x : ModP (S ⊗[A] T) p | HasCompatibleRoots p x}
-  let f := Ideal.Quotient.mk (span {(p : S ⊗[A] T)})
-  have h : U.toSubring.comap f = ⊤ := by
-    rw [eq_top_iff, ← Algebra.TensorProduct.closure_range_union_range_eq_top A S T,
-      Subring.closure_le]
-    rintro _ (⟨s, rfl⟩ | ⟨t, rfl⟩)
-    · exact hS.mk_mem_adjoin
-        ((Algebra.TensorProduct.includeLeft : S →ₐ[A] S ⊗[A] T).restrictScalars R) s
-    · exact hT.mk_mem_adjoin
-        ((Algebra.TensorProduct.includeRight : T →ₐ[A] S ⊗[A] T).restrictScalars R) t
-  rw [isLarge_iff, Algebra.eq_top_iff]
-  intro y
-  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective y
-  exact h.ge (Subring.mem_top x)
+theorem IsLarge.tensorProduct {A : Type*} [CommRing A] [Algebra A S] [Algebra A T]
+    (hS : IsLarge p R S) (hT : IsLarge p A T) : IsLarge p R (S ⊗[A] T) :=
+  hS.trans (hT.baseChange S)
 
 /-- Generation over the base by elements with compatible roots implies largeness. -/
 theorem isLarge_of_generators {ι : Type*} (x : ι → S) (hx : ∀ i, HasCompatibleRoots p (x i))
