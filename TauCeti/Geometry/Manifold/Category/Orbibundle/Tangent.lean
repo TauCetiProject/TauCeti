@@ -82,6 +82,8 @@ carries a Riemannian metric, invariant under its full isotropy.
   `L ∘ ds_a = dt_a`.
 * `TauCeti.Orbibundle.tangent_act_apply_mfderiv_left_comp`: along a differentiable family of
   arrows, the action sends the derivative of the sources to that of the targets.
+* `TauCeti.Orbibundle.tangent_act_eq_mfderiv_right_comp`: along a smooth local section of the
+  source, the action is the derivative of the target of the section.
 * `TauCeti.Orbibundle.tangent_act_of_isLocalBisection`: along a local bisection, the action is
   the derivative of the target map.
 * `TauCeti.Orbibundle.tangent_act_eq_id_of_mem_ineffectiveArrows`: ineffective arrows act by the
@@ -265,6 +267,18 @@ theorem tangent_act_apply_mfderiv_left_comp {EN HN N : Type*} [NormedAddCommGrou
   rw [mfderiv_comp y ((IsLieGroupoid.contMDiff_source I J C).mdifferentiableAt (by simp)) hβ,
     mfderiv_comp y ((IsLieGroupoid.contMDiff_target I J C).mdifferentiableAt (by simp)) hβ]
   exact tangent_act_apply_mfderiv_left hs (β y).hom _
+
+/-- Along a local section `σ` of the source, smooth at `y`, the action of the arrow `σ y` on
+tangent vectors is the derivative of the target of `σ`. -/
+theorem tangent_act_eq_mfderiv_right_comp {σ : C → Quiver.Total C} {y : C}
+    (hσ : ContMDiffAt I J ∞ σ y) (hσs : ∀ᶠ z in 𝓝 y, (σ z).left = z) :
+    ((tangent I J C hs).act (σ y).hom : E →L[ℝ] E) = mfderiv I I (Quiver.Total.right ∘ σ) y := by
+  ext v
+  have hid : mfderiv I I (Quiver.Total.left ∘ σ) y = ContinuousLinearMap.id ℝ (TangentSpace I y) :=
+    (Filter.EventuallyEq.mfderiv_eq (f₁ := Quiver.Total.left ∘ σ) (f := id) hσs).trans mfderiv_id
+  have h := tangent_act_apply_mfderiv_left_comp hs (hσ.mdifferentiableAt (by simp)) v
+  rw [hid] at h
+  exact h
 
 /-- **Characterization of the tangent action.** The action of `a : x ⟶ y` is the unique linear map
 `L : T_x C → T_y C` with `L ∘ ds_a = dt_a`. -/

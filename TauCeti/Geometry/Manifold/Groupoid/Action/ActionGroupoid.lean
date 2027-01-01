@@ -8,20 +8,16 @@ module
 public import TauCeti.Geometry.Manifold.Etale.Proper.Basic
 public import TauCeti.Geometry.Manifold.Groupoid.Action
 public import TauCeti.Geometry.Manifold.Instances.Comap.Basic
-public import TauCeti.Topology.CategoryTheory.Cutoff
-public import TauCeti.Topology.CategoryTheory.Elements.Basic
+public import TauCeti.Topology.CategoryTheory.Elements.Action
 
 /-!
 # The action groupoid of a smooth action of a proper étale groupoid
 
-Let a groupoid `C` act on a map `p : X → C` (`TauCeti.GroupoidAction`). The **action groupoid**
-`C ⋉ X` (`TauCeti.GroupoidAction.ActionGroupoid`) has the points of `X` as objects, and for every
-arrow `a` of `C` and every `x` with `a.left = p x` an arrow `x ⟶ a · x`. It is the category of
-elements of the functor `C ⥤ Type` of fibres of `p` (`TauCeti.GroupoidAction.toFunctor`), so its
-arrows, their topology and their composition are those of `CategoryTheory.Functor.Elements`; this
-file identifies its objects with `X` and gives it the structure of a Lie groupoid.
+Let a groupoid `C` act on a map `p : X → C` (`TauCeti.GroupoidAction`), and let
+`C ⋉ X` be its action groupoid (`TauCeti.GroupoidAction.ActionGroupoid`), the category of elements
+of the functor of fibres of `p`. This file gives it the structure of a Lie groupoid.
 
-The objects carry the topology and the charts of `X`
+The objects carry the charts of `X`
 (`TauCeti.GroupoidAction.ActionGroupoid.objDiffeomorph`). If the source of `C` is a local
 homeomorphism, so is the source of `C ⋉ X`, which is its pullback along `p`, and the arrows carry
 the charts pulled back along the source
@@ -32,27 +28,15 @@ source and target in compact sets lie over arrows of `C` with source and target 
 For a principal bundle `X` over the objects of an orbifold groupoid with an action of the arrows,
 `C ⋉ X` is the orbifold groupoid presenting the total space.
 
-The projection `C ⋉ X ⥤ C` is bijective on the arrows out of each object
-(`CategoryTheory.Functor.Elements.bijective_star_π`). Hence a cutoff function of `C` pulls
-back to a cutoff function of `C ⋉ X` (`TauCeti.GroupoidAction.ActionGroupoid.isCutoff_comp_obj`),
-one that is constant on the fibres of `p`.
-
 ## Main definitions
 
-* `TauCeti.GroupoidAction.ActionGroupoid`: the action groupoid `C ⋉ X`.
-* `TauCeti.GroupoidAction.ActionGroupoid.objEquiv`, `objHomeomorph`, `objDiffeomorph`: the
-  identification of `X` with the objects.
-* `TauCeti.GroupoidAction.ActionGroupoid.arrow`: the arrow `x ⟶ a · x` given by an arrow `a`.
-* `TauCeti.GroupoidAction.ActionGroupoid.map`: the functor induced by an equivariant map.
+* `TauCeti.GroupoidAction.ActionGroupoid.objDiffeomorph`: the identification of `X` with the
+  objects, as a diffeomorphism.
 * `TauCeti.GroupoidAction.ActionGroupoid.chartedSpaceArrows`: the charts of the arrows, pulled back
   along the source.
 
 ## Main results
 
-* `TauCeti.GroupoidAction.ActionGroupoid.bijective_star_map`: the functors induced by equivariant
-  maps are bijective on the arrows out of each object.
-* `TauCeti.GroupoidAction.ActionGroupoid.isCutoff_comp_obj`: cutoff functions pull back along the
-  anchor.
 * `TauCeti.GroupoidAction.ActionGroupoid.contMDiff_arrow`: smooth families of arrows of `C` and of
   points over their sources give smooth families of arrows of `C ⋉ X`.
 * `TauCeti.GroupoidAction.ActionGroupoid.isProperEtaleGroupoid`: the action groupoid of a smooth
@@ -74,237 +58,7 @@ noncomputable section
 open CategoryTheory Function Set Topology
 open scoped Manifold ContDiff
 
-namespace TauCeti
-
-/-! ### Objects and arrows -/
-
-/-- The **action groupoid** `C ⋉ X` of an action of `C` on a map `p : X → C`, as the category of
-elements of the functor of fibres of `p`. Its objects are the points of `X`
-(`TauCeti.GroupoidAction.ActionGroupoid.objEquiv`), and an arrow `a` of `C` with source `p x` gives
-an arrow `x ⟶ a · x` (`TauCeti.GroupoidAction.ActionGroupoid.arrow`). It is a category for every
-category `C`, and a groupoid when `C` is one. -/
-abbrev GroupoidAction.ActionGroupoid (C : Type*) [Category C] {X : Type*} (p : X → C)
-    [GroupoidAction C p] :=
-  (toFunctor C p).Elements
-
-namespace GroupoidAction.ActionGroupoid
-
-section Algebra
-
-variable (C : Type*) [Category C] {X : Type*} (p : X → C) [GroupoidAction C p]
-
-/-- The points of `X` are the objects of the action groupoid: the point `x` is the object over
-`p x` given by `x` as a point of the fibre. -/
-def objEquiv : X ≃ ActionGroupoid C p where
-  toFun x := ⟨(⟨x, rfl⟩ : {y : X // p y = p x})⟩
-  invFun z := z.val.val
-  left_inv _ := rfl
-  right_inv z := by
-    obtain ⟨x, rfl⟩ := z
-    rfl
-
-variable {C p}
-
-/-- The object of `C` underlying the object `x` is the anchor `p x`. -/
-@[simp]
-theorem obj_objEquiv (x : X) : (objEquiv C p x).obj = p x := (rfl)
-
-/-- The point of the fibre underlying the object `x` is `x`. -/
-theorem coe_val_objEquiv (x : X) :
-    ((show {y : X // p y = (objEquiv C p x).obj} from (objEquiv C p x).val) : X) = x := (rfl)
-
-/-- The point of `X` underlying an object lies over the underlying object of `C`. -/
-theorem anchor_objEquiv_symm (z : ActionGroupoid C p) : p ((objEquiv C p).symm z) = z.obj :=
-  z.val.property
-
-/-- The action groupoid of an action of a groupoid is a groupoid. -/
-instance [IsGroupoid C] : IsGroupoid (ActionGroupoid C p) :=
-  letI := Groupoid.ofIsGroupoid (C := C)
-  inferInstance
-
-/-- The target of an arrow is the translate of its source. -/
-theorem right_eq_objEquiv_act (a : Quiver.Total (ActionGroupoid C p)) :
-    a.right = objEquiv C p (GroupoidAction.act ⟨a.left.obj, a.right.obj, a.hom.hom⟩
-      ((objEquiv C p).symm a.left) (anchor_objEquiv_symm _).symm) := by
-  rw [← Equiv.symm_apply_eq]
-  exact ((GroupoidAction.coe_fiberMap _ _).symm.trans (congrArg Subtype.val a.hom.map_val)).symm
-
-/-- The arrow of the action groupoid from `x` to `a · x` given by an arrow `a` of `C` with source
-`p x`. -/
-@[expose]
-def arrow (a : Quiver.Total C) (x : X) (h : a.left = p x) : Quiver.Total (ActionGroupoid C p) where
-  left := objEquiv C p x
-  right := objEquiv C p (act a x h)
-  hom := Functor.Elements.homMk (Quiver.homOfEq a.hom (h.trans (obj_objEquiv x).symm)
-      ((p_act a x h).symm.trans (obj_objEquiv _).symm)) <|
-    Subtype.ext ((coe_fiberMap _ _).trans ((act_congr
-      (Quiver.Total.mk_homOfEq a _ _) (coe_val_objEquiv x) _ h).trans (coe_val_objEquiv _).symm))
-
-/-- The arrow of `C` underlying `arrow a x` is `a`. -/
-@[simp]
-theorem mk_arrow_hom_hom (a : Quiver.Total C) (x : X) (h : a.left = p x) :
-    (⟨(arrow a x h).left.obj, (arrow a x h).right.obj, (arrow a x h).hom.hom⟩ : Quiver.Total C) =
-      a :=
-  Quiver.Total.mk_homOfEq a _ _
-
-/-- The arrows out of `x` are the arrows of `C` out of `p x`. -/
-theorem bijective_arrow (x : X) :
-    Bijective fun f : Σ n, (p x ⟶ n) ↦
-      (⟨(arrow ⟨p x, f.1, f.2⟩ x rfl).right, (arrow ⟨p x, f.1, f.2⟩ x rfl).hom⟩ :
-        Σ z, (objEquiv C p x ⟶ z)) := by
-  refine (Bijective.of_comp_iff'
-    (Functor.Elements.bijective_star_π (toFunctor C p) (objEquiv C p x)) _).1 ?_
-  -- The composite with the projection is the identity.
-  have h (f : Σ n, (p x ⟶ n)) := Quiver.Total.mk_sigma_injective (p x)
-    (a₁ := ⟨_, (arrow ⟨p x, f.1, f.2⟩ x rfl).hom.hom⟩) (a₂ := f)
-    (mk_arrow_hom_hom ⟨p x, f.1, f.2⟩ x rfl)
-  exact bijective_iff_has_inverse.2 ⟨id, h, h⟩
-
-section Map
-
-variable {Y : Type*} {q : Y → C} [GroupoidAction C q] {φ : X → Y}
-
-/-- The functor of action groupoids induced by an equivariant map `φ : X → Y`. It sends the object
-`x` to `φ x` and lies over the identity of `C`. -/
-def map (hφ : GroupoidAction.IsEquivariant p q φ) : ActionGroupoid C p ⥤ ActionGroupoid C q where
-  obj z := ⟨hφ.fiberRestrict z.obj z.val⟩
-  map {z w} f := Functor.Elements.homMk f.hom <| by
-    rw [← show (toFunctor C p).map f.hom z.val = w.val from f.map_val]
-    exact (hφ.fiberRestrict_fiberMap f.hom z.val).symm
-
-/-- The functor induced by `φ` sends the object `x` to the object `φ x`. -/
-theorem map_obj (hφ : GroupoidAction.IsEquivariant p q φ) (z : ActionGroupoid C p) :
-    (map hφ).obj z = objEquiv C q (φ ((objEquiv C p).symm z)) := by
-  rw [← Equiv.symm_apply_eq]
-  exact hφ.coe_fiberRestrict z.obj z.val
-
-/-- The functor induced by an equivariant map lies over `C`. -/
-@[simp]
-theorem obj_map_obj (hφ : GroupoidAction.IsEquivariant p q φ) (z : ActionGroupoid C p) :
-    ((map hφ).obj z).obj = z.obj := (rfl)
-
-/-- The functor induced by an equivariant map is bijective on the arrows out of each object, as
-both action groupoids have the arrows of `C` there. -/
-theorem bijective_star_map (hφ : GroupoidAction.IsEquivariant p q φ) (z : ActionGroupoid C p) :
-    Bijective ((map hφ).toPrefunctor.star z) :=
-  (Bijective.of_comp_iff' (Functor.Elements.bijective_star_π (toFunctor C q) ((map hφ).obj z)) _).1
-    (Functor.Elements.bijective_star_π (toFunctor C p) z)
-
-end Map
-
-end Algebra
-
-section Topology
-
-variable {C : Type*} [Category C] {X : Type*} [TopologicalSpace X] {p : X → C}
-  [GroupoidAction C p]
-
-/-- The objects carry the topology of `X`. -/
-instance instTopologicalSpaceObjects : TopologicalSpace (ActionGroupoid C p) :=
-  .induced (objEquiv C p).symm inferInstance
-
-variable (C p) in
-/-- The identification of `X` with the objects of the action groupoid, as a homeomorphism. -/
-def objHomeomorph : X ≃ₜ ActionGroupoid C p :=
-  ((objEquiv C p).symm.toHomeomorphOfIsInducing ⟨rfl⟩).symm
-
-/-- The homeomorphism of `X` with the objects is `objEquiv`. -/
-@[simp]
-theorem coe_objHomeomorph : ⇑(objHomeomorph C p) = objEquiv C p := (rfl)
-
-/-- The inverse of the homeomorphism of `X` with the objects is the inverse of `objEquiv`. -/
-@[simp]
-theorem coe_objHomeomorph_symm : ⇑(objHomeomorph C p).symm = (objEquiv C p).symm := (rfl)
-
-/-- The objects are Hausdorff when `X` is. -/
-instance [T2Space X] : T2Space (ActionGroupoid C p) :=
-  (objHomeomorph C p).symm.isEmbedding.t2Space
-
-/-- The objects are second-countable when `X` is. -/
-instance [SecondCountableTopology X] : SecondCountableTopology (ActionGroupoid C p) :=
-  (objHomeomorph C p).symm.isEmbedding.isInducing.secondCountableTopology
-
-/-- The object of `C` under an object of the action groupoid depends continuously on it, when the
-anchor is continuous. -/
-theorem continuous_obj [TopologicalSpace C] (hp : Continuous p) :
-    Continuous (Functor.Elements.obj : ActionGroupoid C p → C) :=
-  (hp.comp (objHomeomorph C p).symm.continuous).congr anchor_objEquiv_symm
-
-variable [TopologicalSpace (Quiver.Total C)]
-
-/-- The target map of the action groupoid of a continuous action is continuous. -/
-theorem continuous_target
-    (ha : Continuous fun q : {q : Quiver.Total C × X // q.1.left = p q.2} ↦
-      GroupoidAction.act q.val.1 q.val.2 q.property) :
-    Continuous (Quiver.Total.right : Quiver.Total (ActionGroupoid C p) → ActionGroupoid C p) := by
-  have h : Continuous fun a : Quiver.Total (ActionGroupoid C p) ↦
-      (⟨(⟨a.left.obj, a.right.obj, a.hom.hom⟩, (objEquiv C p).symm a.left),
-        (anchor_objEquiv_symm _).symm⟩ : {q : Quiver.Total C × X // q.1.left = p q.2}) :=
-    (Functor.Elements.continuous_total_π.prodMk ((objHomeomorph C p).symm.continuous.comp
-      Functor.Elements.continuous_source)).subtype_mk _
-  exact ((objHomeomorph C p).continuous.comp (ha.comp h)).congr fun a ↦
-    (right_eq_objEquiv_act a).symm
-
-/-- **Cutoff functions pull back along the anchor.** If `c` is a cutoff function of `C`, then
-`c ∘ p` is a cutoff function of the action groupoid of a continuous action. The arrows out of `x`
-are those of `C` out of `p x`, so the sums agree, and the arrows with source in a compact set `K`
-and target in the support lie over `K` and a compact set of arrows of `C`. -/
-theorem isCutoff_comp_obj [TopologicalSpace C] [T2Space C] {c : C → ℝ} (hc : Quiver.IsCutoff c)
-    (hs : Continuous (Quiver.Total.left : Quiver.Total C → C)) (hp : Continuous p)
-    (ha : Continuous fun q : {q : Quiver.Total C × X // q.1.left = p q.2} ↦
-      GroupoidAction.act q.val.1 q.val.2 q.property) :
-    Quiver.IsCutoff fun z : ActionGroupoid C p ↦ c z.obj where
-  nonneg z := hc.nonneg _
-  finsum_eq_one z :=
-    (Quiver.Total.finsum_mem_preimage_left_singleton
-      (fun a : Quiver.Total (ActionGroupoid C p) ↦ c a.right.obj) z).trans
-      ((finsum_comp_equiv
-        (Equiv.ofBijective _ (Functor.Elements.bijective_star_π (toFunctor C p) z))
-        (f := fun q : Σ n, (z.obj ⟶ n) ↦ c q.1)).trans (hc.finsum_sigma_eq_one z.obj))
-  isCompact_preimage_inter K hK := by
-    have hobj := continuous_obj (C := C) hp
-    -- The arrows are the pairs `(a, z)` with `a.left = z.obj`, a closed condition.
-    have hemb : IsClosedEmbedding fun a : Quiver.Total (ActionGroupoid C p) ↦
-        ((⟨a.left.obj, a.right.obj, a.hom.hom⟩ : Quiver.Total C), a.left) := by
-      refine ⟨Functor.Elements.isEmbedding_total, ?_⟩
-      have hrange : range (fun a : Quiver.Total (ActionGroupoid C p) ↦
-          ((⟨a.left.obj, a.right.obj, a.hom.hom⟩ : Quiver.Total C), a.left)) =
-          {q | q.1.left = q.2.obj} := by
-        refine Set.ext fun q ↦ ⟨?_, fun h ↦ ⟨(Functor.Elements.totalEquiv _).symm ⟨q, h⟩, ?_⟩⟩
-        · rintro ⟨a, rfl⟩
-          rfl
-        · simpa only [Functor.Elements.totalEquiv_apply] using
-            congrArg Subtype.val ((Functor.Elements.totalEquiv _).apply_symm_apply ⟨q, h⟩)
-      exact hrange ▸ isClosed_eq (hs.comp continuous_fst) (hobj.comp continuous_snd)
-    have hcpt := hemb.isCompact_preimage ((hc.isCompact_preimage_inter (hK.image hobj)).prod hK)
-    convert hcpt.inter_right ((isClosed_tsupport (fun z : ActionGroupoid C p ↦ c z.obj)).preimage
-      (continuous_target ha)) using 1
-    exact Set.ext fun a ↦ ⟨fun h ↦ ⟨⟨⟨mem_image_of_mem _ h.1,
-      tsupport_comp_subset_preimage c hobj h.2⟩, h.1⟩, h.2⟩, fun h ↦ ⟨h.1.2, h.2⟩⟩
-
-/-- The action groupoid of a continuous action of a topological groupoid is a topological
-groupoid. -/
-theorem isTopologicalGroupoid [TopologicalSpace C] [IsGroupoid C] [IsTopologicalGroupoid C]
-    (hp : Continuous p)
-    (ha : Continuous fun q : {q : Quiver.Total C × X // q.1.left = p q.2} ↦
-      GroupoidAction.act q.val.1 q.val.2 q.property) :
-    IsTopologicalGroupoid (ActionGroupoid C p) where
-  continuous_source := Functor.Elements.continuous_source
-  continuous_target := continuous_target ha
-  continuous_unit := Functor.Elements.continuous_unit IsTopologicalGroupoid.continuous_unit
-    (continuous_obj hp)
-  continuous_inverse := by
-    let := Groupoid.ofIsGroupoid (C := C)
-    exact Functor.Elements.continuous_inverse (G := C) IsTopologicalGroupoid.continuous_inverse
-      (continuous_target ha)
-  continuous_comp := by
-    simpa only [Quiver.Total.comp_def] using
-      Functor.Elements.continuous_comp (F := GroupoidAction.toFunctor C p)
-        (by simpa only [Quiver.Total.comp_def] using IsTopologicalGroupoid.continuous_comp (C := C))
-
-end Topology
-
-section Manifold
+namespace TauCeti.GroupoidAction.ActionGroupoid
 
 variable {E H E' H' EX HX : Type*}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H]
@@ -325,18 +79,17 @@ instance instIsManifoldObjects [IsManifold K ∞ X] : IsManifold K ∞ (ActionGr
   (objHomeomorph C p).symm.pullback_isManifold K ∞
 
 /-- The identification of the points of `X` with the objects is smooth. -/
-theorem contMDiff_objEquiv : ContMDiff K K ∞ (objEquiv C p) :=
-  ((objHomeomorph C p).symm.pullbackDiffeomorph K ∞).symm.contMDiff.congr fun x ↦
-    (congrFun ((objHomeomorph C p).symm.coe_pullbackDiffeomorph_symm K ∞) x).symm
+theorem contMDiff_objEquiv : ContMDiff K K ∞ (objEquiv C p) := by
+  have h := ((objHomeomorph C p).symm.pullbackDiffeomorph K ∞).symm.contMDiff
+  rwa [Homeomorph.coe_pullbackDiffeomorph_symm, Homeomorph.symm_symm, coe_objHomeomorph] at h
 
 /-- The identification of the objects with the points of `X` is smooth. -/
-theorem contMDiff_objEquiv_symm : ContMDiff K K ∞ (objEquiv C p).symm :=
-  ((objHomeomorph C p).symm.pullbackDiffeomorph K ∞).contMDiff.congr fun z ↦
-    (congrFun ((objHomeomorph C p).symm.coe_pullbackDiffeomorph K ∞) z).symm
+theorem contMDiff_objEquiv_symm : ContMDiff K K ∞ (objEquiv C p).symm := by
+  have h := ((objHomeomorph C p).symm.pullbackDiffeomorph K ∞).contMDiff
+  rwa [Homeomorph.coe_pullbackDiffeomorph, coe_objHomeomorph_symm] at h
 
 variable (K C p) in
 /-- The identification of `X` with the objects of the action groupoid, as a diffeomorphism. -/
-@[expose]
 def objDiffeomorph : X ≃ₘ^∞⟮K, K⟯ ActionGroupoid C p where
   toEquiv := objEquiv C p
   contMDiff_toFun := contMDiff_objEquiv
@@ -344,12 +97,12 @@ def objDiffeomorph : X ≃ₘ^∞⟮K, K⟯ ActionGroupoid C p where
 
 /-- The diffeomorphism of `X` with the objects is `objEquiv`. -/
 @[simp]
-theorem coe_objDiffeomorph : ⇑(objDiffeomorph K C p) = objEquiv C p := rfl
+theorem coe_objDiffeomorph : ⇑(objDiffeomorph K C p) = objEquiv C p := (rfl)
 
 /-- The inverse of the diffeomorphism of `X` with the objects is the inverse of `objEquiv`. -/
 @[simp]
 theorem coe_objDiffeomorph_symm :
-    ⇑(objDiffeomorph K C p).symm = (objEquiv C p).symm := rfl
+    ⇑(objDiffeomorph K C p).symm = (objEquiv C p).symm := (rfl)
 
 section Map
 
@@ -425,8 +178,11 @@ theorem contMDiff_map_mapTotal (hφ : GroupoidAction.IsEquivariant p q φ)
   let := chartedSpaceArrows (HX := HY) hs hq
   have hl := (contMDiff_map_obj hφ hφs).comp (isLocalDiffeomorph_source (K := K) hs hp).contMDiff
   refine ((isLocalDiffeomorph_source (K := L) hs hq).comp_contMDiff_iff ?_).1 hl
-  exact Functor.Elements.isEmbedding_total.continuous_iff.2
-    (Functor.Elements.continuous_total_π.prodMk hl.continuous)
+  -- On arrows, the functor lies over `C` (`map_π`) and on sources it is `(map hφ).obj`.
+  refine Functor.Elements.isEmbedding_total.continuous_iff.2
+    ((Functor.Elements.continuous_total_π.prodMk hl.continuous).congr fun a ↦ ?_)
+  exact Prod.ext
+    (congrArg (fun F : ActionGroupoid C p ⥤ C ↦ F.toPrefunctor.mapTotal a) (map_π hφ)).symm rfl
 
 end Map
 
@@ -504,8 +260,4 @@ theorem isProperEtaleGroupoid [IsProperEtaleGroupoid I J C] [IsLieGroupoidAction
       contMDiff_invFun := hinv }
   exact IsLocalDiffeomorphAt.comp (hf := ι.isLocalDiffeomorph a) (hg := hl (ι a))
 
-end Manifold
-
-end GroupoidAction.ActionGroupoid
-
-end TauCeti
+end TauCeti.GroupoidAction.ActionGroupoid

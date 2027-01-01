@@ -133,19 +133,6 @@ private theorem roughCutoffAverage_apply (hc : Quiver.IsCutoff c) (φ : SmoothFo
   · exact fun p hp ↦ hfin.mem_toFinset.2 (support_smul_subset_left _ _ hp)
   · exact fun p hp ↦ hfin.mem_toFinset.2 (support_smul_subset_left _ _ hp)
 
-/-- Along a local section `σ` of the source, smooth at `y`, the action of the arrow `σ y` on
-tangent vectors is the derivative of the target of `σ`. -/
-private theorem tangent_act_eq_mfderiv_right_comp {σ : C → Quiver.Total C} {y : C}
-    (hσ : ContMDiffAt I J ∞ σ y) (hσs : ∀ᶠ z in 𝓝 y, (σ z).left = z) :
-    ((Orbibundle.tangent I J C hs).act (σ y).hom : E →L[ℝ] E) =
-      mfderiv I I (Quiver.Total.right ∘ σ) y := by
-  ext v
-  have hid : mfderiv I I (Quiver.Total.left ∘ σ) y = ContinuousLinearMap.id ℝ (TangentSpace I y) :=
-    (Filter.EventuallyEq.mfderiv_eq (f₁ := Quiver.Total.left ∘ σ) (f := id) hσs).trans mfderiv_id
-  have h := Orbibundle.tangent_act_apply_mfderiv_left_comp hs (hσ.mdifferentiableAt (by simp)) v
-  rw [hid] at h
-  exact h
-
 variable [T2Space C] [T2Space (Quiver.Total C)]
 
 /-- Near each object, the cutoff average is a fixed finite sum of weighted pullbacks of the form
@@ -184,7 +171,7 @@ private theorem exists_eventually_roughCutoffAverage_eq_sum
   filter_upwards [hev, hsec] with y hy hsec
   refine ((Quiver.Total.finsum_mem_preimage_left_singleton f y).symm.trans hy).trans
     (Finset.sum_congr rfl fun a ha ↦ congrArg (c ((hs a).localInverse y).right • ·) ?_)
-  rw [tangent_act_eq_mfderiv_right_comp hs (hsec a ha).2 (hsec a ha).1]
+  rw [Orbibundle.tangent_act_eq_mfderiv_right_comp hs (hsec a ha).2 (hsec a ha).1]
   ext v
   exact (TauCeti.mpullback_apply (I := I) (I' := I) (F := V)
     (Quiver.Total.right ∘ (hs a).localInverse) φ.val y v).symm

@@ -49,6 +49,8 @@ These are what is needed to average connection forms on principal bundles.
   on the orbits are invariant.
 * `TauCeti.IsLieGroupoidAction.mpullback_objEquiv_symm_mem_invariantForms_iff`: the invariant forms
   are those of the action groupoid.
+* `TauCeti.IsLieGroupoidAction.mpullback_objEquiv_symm_cutoffAverage`: read on the objects of
+  `C ⋉ X`, the average is the cutoff average over `C ⋉ X`.
 * `TauCeti.IsLieGroupoidAction.cutoffAverage_mem_invariantForms`,
   `TauCeti.IsLieGroupoidAction.cutoffAverage_eq_self_iff`: the average is invariant, and averaging
   fixes exactly the invariant forms.
@@ -214,9 +216,9 @@ theorem mpullback_objEquiv_symm_mem_invariantForms_iff
       at h'
     convert h' using 3
     · funext q
-      simp [arrow]
+      simp
     · funext q
-      simp [arrow]
+      simp
   · have h' := mpullback_act_eq_of_mem h (contMDiff_total_π hsC hps) (he.comp hl)
       fun a ↦ by simp [anchor_objEquiv_symm]
     refine h'.symm.trans (congrArg (mpullback (F := V) K K · φ.val) (funext fun a ↦ ?_))
@@ -227,7 +229,7 @@ variable [T2Space X] [SecondCountableTopology X] {c : C → ℝ}
 omit [T2Space X] [SecondCountableTopology X] in
 include I J K in
 /-- A cutoff function of `C` pulls back to one of the action groupoid. -/
-private theorem isCutoff_obj (hc : Quiver.IsCutoff c) :
+theorem isCutoff_obj (hc : Quiver.IsCutoff c) :
     Quiver.IsCutoff fun z : ActionGroupoid C p ↦ c z.obj := by
   have := IsLieGroupoid.t2Space_objects (I := I) (J := J) (C := C)
   have hps := contMDiff_anchor (I := I) (J := J) (K := K) (p := p)
@@ -239,7 +241,7 @@ omit [T2Space X] [SecondCountableTopology X] in
 include J in
 /-- A smooth function on the objects of `C` pulls back to a smooth function on the objects of the
 action groupoid. -/
-private theorem contMDiff_comp_obj (hcs : CMDiff ∞ c) :
+theorem contMDiff_comp_obj (hcs : CMDiff ∞ c) :
     ContMDiff K 𝓘(ℝ) ∞ fun z : ActionGroupoid C p ↦ c z.obj := by
   have h := (hcs.comp (contMDiff_anchor (I := I) (J := J) (K := K) (p := p))).comp
     (objDiffeomorph K C p).symm.contMDiff
@@ -267,6 +269,26 @@ def cutoffAverage (hc : Quiver.IsCutoff c) (hcs : CMDiff ∞ c) :
 
 variable (hc : Quiver.IsCutoff c) (hcs : CMDiff ∞ c) (φ : SmoothForm K X V k)
 
+/-- **The cutoff average on the action groupoid.** Read on the objects of `C ⋉ X`, the average of
+`φ` is the cutoff average (`TauCeti.SmoothForm.cutoffAverage`) over `C ⋉ X` of `φ` read there, for
+the cutoff function `c ∘ obj`. -/
+theorem mpullback_objEquiv_symm_cutoffAverage :
+    have hs := (IsProperEtaleGroupoid.isLocalDiffeomorph_source (I := I) (J := J)
+      (C := C)).isLocalHomeomorph
+    have hp := (contMDiff_anchor (I := I) (J := J) (K := K) (p := p)).continuous
+    letI := chartedSpaceArrows (HX := HX) hs hp
+    haveI := isManifold_arrows (K := K) hs hp
+    haveI := isProperEtaleGroupoid (I := I) (J := J) (K := K) hs hp
+    haveI := IsProperEtaleGroupoid.t2Space_arrows (I := K) (J := K) (C := ActionGroupoid C p)
+    SmoothForm.mpullback _ (objDiffeomorph K C p).symm.contMDiff (cutoffAverage I J p hc hcs φ) =
+      SmoothForm.cutoffAverage (isLocalDiffeomorph_source (K := K) hs hp)
+        IsProperEtaleGroupoid.isLocalDiffeomorph_target (isCutoff_obj (I := I) (J := J) (K := K) hc)
+        (contMDiff_comp_obj (J := J) hcs)
+        (SmoothForm.mpullback _ (objDiffeomorph K C p).symm.contMDiff φ) := by
+  simp only [cutoffAverage, LinearMap.comp_apply]
+  rw [Subtype.ext_iff, SmoothForm.coe_mpullback, SmoothForm.coe_mpullback]
+  exact mpullback_symm_mpullback (by simp) (objDiffeomorph K C p) _
+
 /-- **The cutoff average is invariant** under the action. -/
 theorem cutoffAverage_mem_invariantForms :
     cutoffAverage I J p hc hcs φ ∈ invariantForms I J K p V k := by
@@ -280,14 +302,9 @@ theorem cutoffAverage_mem_invariantForms :
   have hl := isLocalDiffeomorph_source (K := K) hs hp
   have hr := IsProperEtaleGroupoid.isLocalDiffeomorph_target (I := K) (J := K)
     (C := ActionGroupoid C p)
-  rw [← mpullback_objEquiv_symm_mem_invariantForms_iff hs hp hl.contMDiff hr.contMDiff]
-  have h := SmoothForm.cutoffAverage_mem_invariantForms hl hr
-    (isCutoff_obj (I := I) (J := J) (K := K) hc) (contMDiff_comp_obj (J := J) hcs)
-      (SmoothForm.mpullback _ (objDiffeomorph K C p).symm.contMDiff φ)
-  convert h
-  simp only [cutoffAverage, LinearMap.comp_apply]
-  rw [Subtype.ext_iff, SmoothForm.coe_mpullback, SmoothForm.coe_mpullback]
-  exact mpullback_symm_mpullback (by simp) (objDiffeomorph K C p) _
+  rw [← mpullback_objEquiv_symm_mem_invariantForms_iff hs hp hl.contMDiff hr.contMDiff,
+    mpullback_objEquiv_symm_cutoffAverage]
+  exact SmoothForm.cutoffAverage_mem_invariantForms hl hr _ _ _
 
 /-- **Averaging fixes exactly the invariant forms.** -/
 theorem cutoffAverage_eq_self_iff {φ : SmoothForm K X V k} :
@@ -344,13 +361,13 @@ theorem mpullback_cutoffAverage {EY HY Y : Type*} [NormedAddCommGroup EY] [Norme
   simp only [cutoffAverage, LinearMap.comp_apply]
   -- The functor of action groupoids induced by `f` is `f`, read through the two diffeomorphisms.
   rw [SmoothForm.mpullback_mpullback_of_comp_eq hfs _ (objDiffeomorph L C q).contMDiff hobj
-      (funext fun y ↦ by simp [map_obj]),
+      (funext fun y ↦ by simp),
     SmoothForm.mpullback_cutoffAverage (c' := fun z ↦ c z.obj) _ _ _ _ _ _ hobj
       (contMDiff_map_mapTotal hs hq hf hfs hp) (bijective_star_map hf)
       (fun z ↦ congrArg c (obj_map_obj hf z)) (isCutoff_obj (I := I) (J := J) (K := L) hc)
       (contMDiff_comp_obj (J := J) hcs),
     SmoothForm.mpullback_mpullback_of_comp_eq hobj _ (objDiffeomorph L C q).symm.contMDiff hfs
-      (funext fun y ↦ by simp [map_obj])]
+      (funext fun y ↦ by simp)]
 
 /-- **Values of the average along the fibres of the anchor.** Let `γ : N → X` be a smooth map into
 the fibre of `p` over `m`. An arrow `f : m ⟶ n` moves it to the smooth map `y ↦ f · γ y` into the
@@ -374,10 +391,10 @@ theorem cutoffAverage_apply_mfderiv {EN HN N : Type*} [NormedAddCommGroup EN] [N
   have hl := isLocalDiffeomorph_source (K := K) hs hp
   have hr := IsProperEtaleGroupoid.isLocalDiffeomorph_target (I := K) (J := K)
     (C := ActionGroupoid C p)
-  have he := (objDiffeomorph K C p).contMDiff
+  have he := contMDiff_objEquiv (K := K) (C := C) (p := p)
   obtain rfl := hm y
   simp only [cutoffAverage, LinearMap.comp_apply, SmoothForm.coe_mpullback]
-  rw [mpullback_apply]
+  rw [mpullback_apply, coe_objDiffeomorph]
   refine (SmoothForm.cutoffAverage_apply hl hr _ _ _ _ _).trans
     ((finsum_comp_equiv (Equiv.ofBijective _ (bijective_arrow (γ y)))).symm.trans
       (finsum_congr fun f ↦ ?_))
@@ -400,7 +417,7 @@ theorem cutoffAverage_apply_mfderiv {EN HN N : Type*} [NormedAddCommGroup EN] [N
     ((contMDiff_objEquiv_symm (K := K) (C := C) (p := p)).mdifferentiable (by simp)) φ.val) y) w
   rw [show (objEquiv C p).symm ∘ (objEquiv C p ∘ A) = A from
     funext fun _ ↦ (objEquiv C p).symm_apply_apply _, mpullback_apply, mpullback_apply] at h
-  rw [SmoothForm.coe_mpullback]
+  rw [SmoothForm.coe_mpullback, coe_objDiffeomorph_symm]
   exact (congrArg _ (funext fun i ↦ hact (w i))).trans h.symm
 
 end Etale
