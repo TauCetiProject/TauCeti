@@ -37,9 +37,9 @@ this describes its base change.
 ## Main results
 
 * `TauCeti.HahnModule.comap_baseChangeLinearMap_lattice`: the preimage of a lattice.
-* `TauCeti.HahnModule.baseChangeEquiv_baseChange_hahnModuleMap`: naturality in `V`.
-* `TauCeti.HahnModule.baseChangeEquiv_baseChange_smul`: the base change of multiplication by a
-  Laurent series `f` over `R` is multiplication by the image of `f` over `S`.
+* `LinearMap.hahnModule_baseChangeEquiv_baseChange_hahnModuleMap`: naturality in `V`.
+* `LaurentSeries.hahnModule_baseChangeEquiv_baseChange_smul`: the base change of multiplication by
+  a Laurent series `f` over `R` is multiplication by the image of `f` over `S`.
 
 ## References
 
@@ -131,12 +131,12 @@ variable (R S V) in
 def baseChangeEquiv :
     ShriekTensorCompletion R S (HahnModule ℤ R V) ≃L[S] HahnModule ℤ S (S ⊗[R] V) :=
   have := IsLinearTopology.continuousConstSMul S (HahnModule ℤ S (S ⊗[R] V))
-  .fromCompletionOfIsDenseInducing (F := HahnModule ℤ S (S ⊗[R] V))
+  ContinuousLinearMap.fromCompletionEquiv (F := HahnModule ℤ S (S ⊗[R] V))
     ⟨baseChangeLinearMap ℤ R S V, isInducing_baseChangeLinearMap.continuous⟩
     ⟨isInducing_baseChangeLinearMap, denseRange_baseChangeLinearMap⟩
 
 @[simp]
-theorem baseChangeEquiv_coe (z : S ⊗[R] HahnModule ℤ R V) :
+theorem _root_.TensorProduct.hahnModule_baseChangeEquiv_coe (z : S ⊗[R] HahnModule ℤ R V) :
     baseChangeEquiv R S V z = baseChangeLinearMap ℤ R S V z := by
   simp [baseChangeEquiv]
 
@@ -148,8 +148,9 @@ theorem baseChangeEquiv_symm_single (n : ℤ) (s : S) (v : V) :
 
 /-- The isomorphism `S ⊗^! V((t)) ≃ (S ⊗[R] V)((t))` is natural in `V`. -/
 @[simp]
-theorem baseChangeEquiv_baseChange_hahnModuleMap {W : Type*} [AddCommGroup W] [Module R W]
-    (u : V →ₗ[R] W) (x : ShriekTensorCompletion R S (HahnModule ℤ R V)) :
+theorem _root_.LinearMap.hahnModule_baseChangeEquiv_baseChange_hahnModuleMap {W : Type*}
+    [AddCommGroup W] [Module R W] (u : V →ₗ[R] W)
+    (x : ShriekTensorCompletion R S (HahnModule ℤ R V)) :
     baseChangeEquiv R S W (baseChange S u.hahnModuleMap x) =
       (u.baseChange S).hahnModuleMap (baseChangeEquiv R S V x) := by
   have h : (baseChangeEquiv R S W).toContinuousLinearMap ∘L baseChange S u.hahnModuleMap =
@@ -161,7 +162,7 @@ theorem baseChangeEquiv_baseChange_hahnModuleMap {W : Type*} [AddCommGroup W] [M
 /-- The completed base change of multiplication by a Laurent series `f` over `R` is multiplication
 by the image of `f` in the Laurent series over `S`. -/
 @[simp]
-theorem baseChangeEquiv_baseChange_smul (f : R⸨X⸩)
+theorem _root_.LaurentSeries.hahnModule_baseChangeEquiv_baseChange_smul (f : R⸨X⸩)
     (x : ShriekTensorCompletion R S (HahnModule ℤ R V)) :
     baseChangeEquiv R S V (baseChange S (f • .id R (HahnModule ℤ R V)) x) =
       mapRingHom (algebraMap R S) f • baseChangeEquiv R S V x := by

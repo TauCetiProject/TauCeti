@@ -443,6 +443,12 @@ instance instIsLinearTopologyLeftShriekTensorCompletion {A : Type*} [Ring A] [Mo
     IsLinearTopology A (ShriekTensorCompletion R V W) :=
   inferInstance
 
+/-- The actions of `R` and of `A` on `V ⊗^! W` commute, so `A` acts on `R`-linear maps into
+`V ⊗^! W`. -/
+instance instSMulCommClassLeft [ContinuousConstSMul A V] :
+    SMulCommClass R A (ShriekTensorCompletion R V W) :=
+  inferInstance
+
 instance instIsScalarTowerLeft [SMul R A] [IsScalarTower R A V] [ContinuousConstSMul A V] :
     IsScalarTower R A (ShriekTensorCompletion R V W) :=
   inferInstance

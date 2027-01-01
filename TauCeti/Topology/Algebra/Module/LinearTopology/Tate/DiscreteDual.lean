@@ -86,6 +86,11 @@ noncomputable instance {A : Type*} [Semiring A] [Module A R] [SMulCommClass R A 
     Module A (DiscreteDual R Q) :=
   inferInstanceAs (Module A (Module.Dual R Q))
 
+/-- The actions of `R` and of `A` on `Q*` commute, so `A` acts on `R`-linear maps into `Q*`. -/
+instance {A : Type*} [Semiring A] [Module A R] [SMulCommClass R A R] :
+    SMulCommClass R A (DiscreteDual R Q) :=
+  inferInstanceAs (SMulCommClass R A (Module.Dual R Q))
+
 instance {A : Type*} [Semiring A] [Module A R] [SMulCommClass R A R] :
     IsScalarTower A R (DiscreteDual R Q) :=
   have := SMulCommClass.symm R A R

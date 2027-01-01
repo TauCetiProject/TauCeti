@@ -271,7 +271,7 @@ theorem isInducing_tensorPi : IsInducing (LinearMap.pi fun i ↦
 commutes with finite direct sums. -/
 noncomputable def piLeft :
     ShriekTensorCompletion R (∀ i, V i) W ≃L[R] ∀ i, ShriekTensorCompletion R (V i) W :=
-  ContinuousLinearEquiv.fromCompletionOfIsDenseInducing
+  ContinuousLinearMap.fromCompletionEquiv
     ((ContinuousLinearMap.pi fun i ↦ Completion.toComplL ∘L .proj i) ∘L
       ⟨_, continuous_tensorPi R V W⟩)
     (by

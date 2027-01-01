@@ -167,7 +167,7 @@ variable (R Q) in
 noncomputable def baseChangeEquiv [Module.Projective R Q] :
     ShriekTensorCompletion R S (DiscreteDual R Q) ≃L[S] DiscreteDual S (S ⊗[R] Q) :=
   have := IsLinearTopology.continuousConstSMul S (DiscreteDual S (S ⊗[R] Q))
-  .fromCompletionOfIsDenseInducing
+  ContinuousLinearMap.fromCompletionEquiv
     ⟨(baseChange S).toLinearMap.liftBaseChange S, continuous_liftBaseChange S (baseChange S)⟩
     ⟨isInducing_liftBaseChange_baseChange S, denseRange_liftBaseChange_baseChange S⟩
 

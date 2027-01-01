@@ -33,7 +33,7 @@ A continuous linear map that is inducing with dense range also extends to an equ
 completions (`ContinuousLinearEquiv.completionOfIsDenseInducing`), and a complete Hausdorff module
 is its own completion (`UniformSpace.Completion.continuousLinearEquivSelf`). So a complete Hausdorff
 module with such a map from a module `E` is the completion of `E`
-(`ContinuousLinearEquiv.fromCompletionOfIsDenseInducing`).
+(`ContinuousLinearMap.fromCompletionEquiv`).
 -/
 
 public section
@@ -265,7 +265,7 @@ theorem continuousLinearEquivSelf_symm_apply (x : E) :
 
 end UniformSpace.Completion
 
-namespace ContinuousLinearEquiv
+namespace ContinuousLinearMap
 
 variable {R E F : Type*} [Semiring R]
   [AddCommGroup E] [UniformSpace E] [IsUniformAddGroup E]
@@ -275,23 +275,24 @@ variable {R E F : Type*} [Semiring R]
 
 /-- A continuous linear map to a complete Hausdorff module that is inducing with dense range extends
 to an equivalence from the completion of its domain. -/
-noncomputable def fromCompletionOfIsDenseInducing (f : E →L[R] F) (hf : IsDenseInducing f) :
+noncomputable def fromCompletionEquiv (f : E →L[R] F) (hf : IsDenseInducing f) :
     Completion E ≃L[R] F :=
   have := uniformContinuousConstSMul_of_continuousConstSMul R F
-  (completionOfIsDenseInducing f hf).trans (Completion.continuousLinearEquivSelf R F)
+  (ContinuousLinearEquiv.completionOfIsDenseInducing f hf).trans
+    (Completion.continuousLinearEquivSelf R F)
 
 /-- On the original space, the equivalence from the completion given by an inducing map with dense
 range agrees with that map. -/
 @[simp]
-theorem fromCompletionOfIsDenseInducing_apply_coe (f : E →L[R] F) (hf : IsDenseInducing f)
-    (x : E) : fromCompletionOfIsDenseInducing f hf x = f x := by
-  simp [fromCompletionOfIsDenseInducing]
+theorem fromCompletionEquiv_apply_coe (f : E →L[R] F) (hf : IsDenseInducing f) (x : E) :
+    fromCompletionEquiv f hf x = f x := by
+  simp [fromCompletionEquiv]
 
 /-- The inverse of the equivalence from the completion given by an inducing map `f` with dense range
 sends `f x` to `x`. -/
 @[simp]
-theorem fromCompletionOfIsDenseInducing_symm_apply (f : E →L[R] F) (hf : IsDenseInducing f)
-    (x : E) : (fromCompletionOfIsDenseInducing f hf).symm (f x) = x := by
-  rw [symm_apply_eq, fromCompletionOfIsDenseInducing_apply_coe]
+theorem fromCompletionEquiv_symm_apply (f : E →L[R] F) (hf : IsDenseInducing f) (x : E) :
+    (fromCompletionEquiv f hf).symm (f x) = x := by
+  rw [ContinuousLinearEquiv.symm_apply_eq, fromCompletionEquiv_apply_coe]
 
-end ContinuousLinearEquiv
+end ContinuousLinearMap

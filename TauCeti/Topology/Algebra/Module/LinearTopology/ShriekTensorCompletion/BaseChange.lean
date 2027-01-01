@@ -46,7 +46,7 @@ topologized, and the transitivity `T ⊗^!_S (S ⊗^!_R M) ≃ T ⊗^!_R M`.
   functoriality.
 * `TauCeti.ShriekTensorCompletion.continuousLinearMap_ext_baseChange`: a continuous `S`-linear map
   from `S ⊗^! M` to a Hausdorff module is determined by its values on the elements `1 ⊗ m`.
-* `TauCeti.ShriekTensorCompletion.cancelBaseChange_baseChange`,
+* `ContinuousLinearMap.shriekTensorCompletion_cancelBaseChange_baseChange`,
   `TauCeti.ShriekTensorCompletion.cancelBaseChange_cancelBaseChange`: transitivity is natural in
   `M` and coherent for four rings.
 * `TauCeti.ShriekTensorCompletion.cancelBaseChange_self_right`,
@@ -352,7 +352,8 @@ noncomputable def lid [TopologicalSpace R] [DiscreteTopology R] [IsLinearTopolog
     (by ext; simp) (by ext; simp)
 
 @[simp]
-theorem lid_coe [TopologicalSpace R] [DiscreteTopology R] [IsLinearTopology R N] (z : R ⊗[R] N) :
+theorem _root_.TensorProduct.shriekTensorCompletion_lid_coe [TopologicalSpace R]
+    [DiscreteTopology R] [IsLinearTopology R N] (z : R ⊗[R] N) :
     lid R N z = TensorProduct.lid R N z := by
   rw [lid, ContinuousLinearEquiv.coe_ofContinuousLinearMap, liftBaseChange_coe]
   exact LinearMap.congr_fun (g := (TensorProduct.lid R N).toLinearMap)
@@ -365,9 +366,10 @@ theorem lid_symm_apply [TopologicalSpace R] [DiscreteTopology R] [IsLinearTopolo
 
 /-- The identity law is natural. -/
 @[simp]
-theorem lid_baseChange [TopologicalSpace R] [DiscreteTopology R] [IsLinearTopology R N]
-    {N' : Type*} [AddCommGroup N'] [Module R N'] [UniformSpace N'] [IsUniformAddGroup N']
-    [IsLinearTopology R N'] [CompleteSpace N'] [T0Space N'] (f : N →L[R] N')
+theorem _root_.ContinuousLinearMap.shriekTensorCompletion_lid_baseChange [TopologicalSpace R]
+    [DiscreteTopology R] [IsLinearTopology R N] {N' : Type*} [AddCommGroup N'] [Module R N']
+    [UniformSpace N'] [IsUniformAddGroup N'] [IsLinearTopology R N'] [CompleteSpace N']
+    [T0Space N'] (f : N →L[R] N')
     (x : ShriekTensorCompletion R R N) : lid R N' (baseChange R f x) = f (lid R N x) := by
   have h : (lid R N').toContinuousLinearMap ∘L baseChange R f =
       f ∘L (lid R N).toContinuousLinearMap := by
@@ -474,8 +476,8 @@ theorem cancelBaseChange_symm_coe_tmul (t : T) (m : M) :
 
 /-- The isomorphism `cancelBaseChange` is natural in `M`. -/
 @[simp]
-theorem cancelBaseChange_baseChange {N : Type*} [AddCommGroup N] [Module R N]
-    [TopologicalSpace N] (f : M →L[R] N)
+theorem _root_.ContinuousLinearMap.shriekTensorCompletion_cancelBaseChange_baseChange
+    {N : Type*} [AddCommGroup N] [Module R N] [TopologicalSpace N] (f : M →L[R] N)
     (x : ShriekTensorCompletion S T (ShriekTensorCompletion R S M)) :
     cancelBaseChange R S T N (baseChange T (baseChange S f) x) =
       baseChange T f (cancelBaseChange R S T M x) := by
