@@ -29,7 +29,9 @@ proper star (for instance a C⋆-algebra) an infinite projection is nonzero
 projection is infinite (`TauCeti.IsInfiniteProjection.of_le`), and a commutative ring has no
 infinite projection (`TauCeti.not_isInfiniteProjection_of_isMulCommutative`). Infiniteness is
 preserved by injective `⋆`-homomorphisms (`TauCeti.IsInfiniteProjection.map`) and invariant under
-`⋆`-isomorphisms (`TauCeti.isInfiniteProjection_map_iff`).
+`⋆`-isomorphisms (`TauCeti.isInfiniteProjection_map_iff`). Proper infiniteness is preserved by
+all `⋆`-homomorphisms (`TauCeti.IsProperlyInfiniteProjection.map`) and likewise invariant under
+`⋆`-isomorphisms (`TauCeti.isProperlyInfiniteProjection_map_iff`).
 
 Both notions are invariant under Murray–von Neumann equivalence: if `u⋆u = p` and `uu⋆ = q`,
 the witnesses `v` of `p` give witnesses `u v u⋆` of `q`
@@ -141,6 +143,27 @@ theorem isInfiniteProjection_map_iff [EquivLike F R S] [StarRingEquivClass F R S
   refine ⟨fun h ↦ ?_, fun h ↦ h.map e (EquivLike.injective e)⟩
   have hp : (StarRingEquiv.ofClass e).symm (e p) = p := EquivLike.inv_apply_apply e p
   exact hp ▸ h.map (StarRingEquiv.ofClass e).symm (EquivLike.injective _)
+
+/-- A `⋆`-homomorphism maps properly infinite projections to properly infinite projections. No
+injectivity is needed, since the definition has no `≠` clause. -/
+theorem IsProperlyInfiniteProjection.map [FunLike F R S] [NonUnitalRingHomClass F R S]
+    [StarHomClass F R S] {p : R} (hp : IsProperlyInfiniteProjection p) (f : F) :
+    IsProperlyInfiniteProjection (f p) := by
+  obtain ⟨hpp, v, w, hv, hw, hvp, hwp, hvw⟩ := hp
+  refine ⟨hpp.map f, f v, f w, ?_, ?_, ?_, ?_, ?_⟩ <;> simp only [← map_star, ← map_mul]
+  · rw [hv]
+  · rw [hw]
+  · exact OrderHomClass.mono f hvp
+  · exact OrderHomClass.mono f hwp
+  · rw [hvw, map_zero]
+
+/-- Proper infiniteness of projections is invariant under `⋆`-isomorphism. -/
+@[simp]
+theorem isProperlyInfiniteProjection_map_iff [EquivLike F R S] [StarRingEquivClass F R S] (e : F)
+    {p : R} : IsProperlyInfiniteProjection (e p) ↔ IsProperlyInfiniteProjection p := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.map e⟩
+  have hp : (StarRingEquiv.ofClass e).symm (e p) = p := EquivLike.inv_apply_apply e p
+  exact hp ▸ h.map (StarRingEquiv.ofClass e).symm
 
 end Map
 
