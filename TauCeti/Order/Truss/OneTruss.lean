@@ -904,6 +904,12 @@ theorem nonempty_iso_coord_coord_iff [NeZero n] {m : ℕ} {e : Fin 2} :
     Nonempty ((coord n d).Iso (coord m e)) ↔ n = m ∧ d = e := by
   rw [nonempty_iso_coord_iff, Coord.card, coord_dim_endMin, eq_comm (a := m), eq_comm (a := e)]
 
+/-- The trivial closed 1-truss and the trivial open 1-truss are not isomorphic. -/
+lemma not_nonempty_iso_coord_one_zero_one :
+    ¬ Nonempty ((coord 1 0).Iso (coord 1 1)) := by
+  rw [nonempty_iso_coord_coord_iff]
+  simp
+
 end OneTruss
 
 end TauCeti
