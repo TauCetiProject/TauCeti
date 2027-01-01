@@ -114,6 +114,8 @@ faithful then `G_0` is cyclic.
   `TauCeti.IsLocalRing.not_dvd_index_ramificationGroup_one`: a finite `G_0 / G_1` is cyclic,
   divides `#k - 1`, and is of order prime to a positive residue characteristic `p` (with
   `¬ p ∣ [G_0 : G_1]` in all characteristics).
+* `TauCeti.IsLocalRing.coe_tameCharacter_eq_neg_one_of_sq_eq_one`: for a faithful action and a
+  separable residue extension, an involution in `G_0` has tame character `-1`.
 * `TauCeti.IsLocalRing.ker_tameCharacter_of_charZero`,
   `TauCeti.IsLocalRing.tameCharacterGraded_injective_of_charZero`,
   `TauCeti.IsLocalRing.tameCharacter_injective_of_charZero`, and
@@ -691,6 +693,34 @@ theorem not_dvd_index_ramificationGroup_one (R : Type*) [CommRing R] [IsLocalRin
     exact (hord ▸ IsPrimitiveRoot.orderOf _).neZero'.out (CharP.cast_eq_zero _ p)
   · rw [zero_dvd_iff]
     exact Nat.card_pos.ne'
+
+/-- **An involution in inertia has tame character `-1`.** If `G` acts faithfully, the residue
+extension over a local base `R` fixed by `G_0` is separable, and `σ ∈ G_0` satisfies `σ ^ 2 = 1`
+and `σ ≠ 1`, then `θ_0(σ) = -1`. No hypothesis on the residue characteristic is needed: when `2`
+is nonzero in the residue field, `σ` does not lie in `G_1`, where an element of order prime to the
+residue characteristic acts trivially; in residue characteristic two, `-1 = 1`. -/
+theorem coe_tameCharacter_eq_neg_one_of_sq_eq_one (R : Type*) [CommRing R] [IsLocalRing R]
+    [Algebra R S] [IsLocalHom (algebraMap R S)] [SMulCommClass (ramificationGroup G S 0) R S]
+    [Algebra.IsSeparable (ResidueField R) (ResidueField S)] [FaithfulSMul G S]
+    {σ : ramificationGroup G S 0} (hσ2 : σ ^ 2 = 1) (hσ1 : σ ≠ 1) :
+    (tameCharacter G S σ : ResidueField S) = -1 := by
+  have hsq : (tameCharacter G S σ : ResidueField S) * tameCharacter G S σ = 1 := by
+    rw [← Units.val_mul, ← map_mul, ← pow_two, hσ2, map_one, Units.val_one]
+  obtain h | h := mul_self_eq_one_iff.mp hsq
+  swap
+  · exact h
+  -- If `θ_0(σ) = 1`, then either `2 = 0` in the residue field, so that `1 = -1`, or `σ` lies in
+  -- `ker θ_0 = G_1` with order `2` prime to the residue characteristic, so it acts trivially.
+  by_cases h2 : (2 : ResidueField S) = 0
+  · rw [h]
+    linear_combination h2
+  have hker : σ ∈ (tameCharacter G S).ker := MonoidHom.mem_ker.mpr (Units.ext h)
+  rw [ker_tameCharacter R, Subgroup.mem_subgroupOf] at hker
+  have hpow : (σ : G) ^ 2 = 1 := by rw [← Subgroup.coe_pow, hσ2, Subgroup.coe_one]
+  have htriv := mem_ker_toRingAut_of_mem_ramificationGroup_one_of_pow_eq_one hker
+    (m := 2) (by exact_mod_cast h2) hpow
+  rw [TauCeti.MulSemiringAction.ker_toRingAut_eq_bot, Subgroup.mem_bot] at htriv
+  exact absurd (Subtype.ext htriv) hσ1
 
 /-! ### The positive-depth graded embeddings -/
 
