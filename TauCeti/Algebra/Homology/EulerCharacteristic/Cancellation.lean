@@ -10,8 +10,9 @@ import TauCeti.Algebra.Homology.ModuleCat.Finrank
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 import Mathlib.Algebra.BigOperators.ModEq
 import TauCeti.Algebra.Regular.SMul
+import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
+import TauCeti.LinearAlgebra.BilinearForm.Restrict
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
-import TauCeti.Algebra.Category.ModuleCat.Finrank
 import Mathlib.Algebra.Order.Interval.Finset.SuccPred
 import Mathlib.Order.SuccPred.Int
 import Mathlib.Tactic.Ring
@@ -24,9 +25,10 @@ with opposite signs. The outgoing differential `d` at the cutoff contributes onl
 Thus the truncated Euler characteristic `C.homologyEulerCharLE m` has the same parity as the
 unsigned sum of term ranks through degree `m` exactly when `d` has even rank.
 
-Over a field, parity agrees if an alternating form on `C.X m` has radical `ker d`. In
-characteristic different from two, it also suffices to have a pairing `P` of `C.X (m + 1)`
-with `C.X m` that separates boundaries and makes `(x, y) ↦ P (d x) y` skew-symmetric.
+Over a field, `d` has even rank, and hence parity agrees, if an alternating form on `C.X m` has
+radical `ker d`. In characteristic different from two, it also suffices to have a pairing `P` of
+`C.X (m + 1)` with `C.X m` that separates boundaries and makes `(x, y) ↦ P (d x) y`
+skew-symmetric.
 
 For a Poincaré complex of dimension `2m + 1`, this truncated Euler characteristic is the
 semicharacteristic. The intended application at `m = 0` is to strict symmetric complexes
@@ -96,7 +98,25 @@ theorem homologyEulerCharLE_modEq_sum_finrank_iff (a m : ℤ) [C.IsStrictlyGE a]
 end RankNullity
 
 variable {K : Type u} [Field K] (C : CochainComplex (ModuleCat.{v} K) ℤ)
-  (a m : ℤ) [C.IsStrictlyGE a] (hfin : ∀ q ∈ Finset.Icc a m, Module.Finite K (C.X q))
+
+/-- If some alternating form on `C.X m` has the cycle space `ker d` as its radical, then the
+outgoing differential `d` has even rank. This holds in every characteristic, and no finiteness is
+needed: a differential of infinite rank has `finrank` zero. -/
+theorem even_finrank_range_d_of_isAlt (m : ℤ) (B : LinearMap.BilinForm K (C.X m)) (hB : B.IsAlt)
+    (hker : LinearMap.ker B = LinearMap.ker (C.d m (m + 1)).hom) :
+    Even (finrank K (LinearMap.range (C.d m (m + 1)).hom)) := by
+  by_cases h : Module.Finite K (LinearMap.range (C.d m (m + 1)).hom)
+  · -- On a complement `W` of the radical, `B` is nondegenerate and `d` restricts to an
+    -- isomorphism onto its range.
+    obtain ⟨W, hW⟩ := (LinearMap.ker B).exists_isCompl
+    let e := (C.d m (m + 1)).hom.kerComplementEquivRange (hker ▸ hW.symm)
+    have := Module.Finite.equiv e.symm
+    rw [← e.finrank_eq]
+    exact (hB.restrict W).even_finrank (hB.isRefl.nondegenerate_restrict_of_isCompl_ker hW.symm)
+  · rw [finrank_of_not_finite h]
+    exact Even.zero
+
+variable (a m : ℤ) [C.IsStrictlyGE a] (hfin : ∀ q ∈ Finset.Icc a m, Module.Finite K (C.X q))
 
 include hfin
 
@@ -105,17 +125,9 @@ agreement even in characteristic two. No pairing on the other degrees is needed.
 theorem homologyEulerCharLE_modEq_sum_finrank_of_isAlt
     (B : LinearMap.BilinForm K (C.X m)) (hB : B.IsAlt)
     (hker : LinearMap.ker B = LinearMap.ker (C.d m (m + 1)).hom) :
-    C.homologyEulerCharLE m ≡ ∑ q ∈ Finset.Icc a m, (finrank K (C.X q) : ℤ) [ZMOD 2] := by
-  rw [C.homologyEulerCharLE_modEq_sum_finrank_iff a m hfin]
-  have : Module.Finite K (C.X m) := by
-    by_cases h : a ≤ m
-    · exact hfin m (Finset.mem_Icc.mpr ⟨h, le_rfl⟩)
-    · exact ModuleCat.finite_of_isZero (C.isZero_of_isStrictlyGE a m (by omega))
-  have hparity := hB.finrank_ker_mod_two
-  rw [hker] at hparity
-  have := (C.d m (m + 1)).hom.finrank_range_add_finrank_ker
-  rw [Nat.even_iff]
-  omega
+    C.homologyEulerCharLE m ≡ ∑ q ∈ Finset.Icc a m, (finrank K (C.X q) : ℤ) [ZMOD 2] :=
+  (C.homologyEulerCharLE_modEq_sum_finrank_iff a m hfin).2
+    (C.even_finrank_range_d_of_isAlt m B hB hker)
 
 /-- In characteristic different from two, the truncated Euler characteristic through degree
 `m` has the same parity as the unsigned sum of term ranks through that degree if `P` separates

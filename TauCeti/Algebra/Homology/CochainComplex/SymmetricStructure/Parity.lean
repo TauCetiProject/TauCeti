@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Homology.CochainComplex.SymmetricStructure
 public import TauCeti.Algebra.Homology.EulerCharacteristic.Cancellation
 import TauCeti.Algebra.Regular.SMul
-import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 
 /-!
 # Parity of the semicharacteristic of a strict symmetric complex
@@ -19,7 +18,7 @@ so on. Closedness and `ε`-symmetry combine to make the form `(x, y) ↦ T(d x, 
 `d : C^m ⟶ C^(m+1)` is the middle differential, skew-symmetric, hence alternating when `2` is
 a non-zero-divisor. If `S` is strict, this form has radical `ker d` over a field, so the middle
 differential has even rank. By Euler cancellation
-(`CochainComplex.homologyEulerCharLE_modEq_sum_finrank_iff`), the semicharacteristic
+(`CochainComplex.homologyEulerCharLE_modEq_sum_finrank_of_skew`), the semicharacteristic
 `χ≤m(C) = ∑_{q ≤ m} (-1)^q dim H^q(C)` then has the parity of the unsigned sum
 `∑_{q ≤ m} dim C^q` of the term dimensions.
 
@@ -97,16 +96,11 @@ variable {K : Type u} [Field K] [NeZero (2 : K)] {C : CochainComplex (ModuleCat.
 different from two, the middle differential `d : C^m ⟶ C^(m+1)` has even rank. -/
 theorem IsStrict.even_finrank_range_d (hS : S.IsStrict) (m : ℤ) (hn : 2 * m + 1 = n)
     (hε : ε = m.negOnePow) : Even (finrank K (LinearMap.range (C.d m (m + 1)).hom)) := by
-  have := hS.isReflexive m
-  have hB := S.isAlt_pairing_comp_d m hn hε
-    ((isUnit_iff_ne_zero.mpr (NeZero.ne (2 : K))).isSMulRegular K)
+  refine C.even_finrank_range_d_of_isAlt m _ (S.isAlt_pairing_comp_d m hn hε
+    ((isUnit_iff_ne_zero.mpr (NeZero.ne (2 : K))).isSMulRegular K)) ?_
   -- The form `(x, y) ↦ T(d x, y)` has radical `ker d`, because strictness makes `T` injective.
-  have hparity := hB.finrank_ker_mod_two
-  rw [LinearMap.ker_comp_of_ker_eq_bot _ (LinearMap.ker_eq_bot_of_injective
-    (S.isStrict_iff_bijective_pairing.1 hS (m + 1) m (by omega)).injective)] at hparity
-  have := (C.d m (m + 1)).hom.finrank_range_add_finrank_ker
-  rw [Nat.even_iff]
-  omega
+  exact LinearMap.ker_comp_of_ker_eq_bot _ (LinearMap.ker_eq_bot_of_injective
+    (S.isStrict_iff_bijective_pairing.1 hS (m + 1) m (by omega)).injective)
 
 /-- **Parity of the semicharacteristic.** For a strict `(-1)^m`-symmetric structure of dimension
 `2m + 1` on a complex concentrated in degrees at least `a`, over a field of characteristic
@@ -115,9 +109,10 @@ of the sum `∑_{q ≤ m} dim C^q` of the term dimensions. -/
 theorem IsStrict.homologyEulerCharLE_modEq_sum_finrank (hS : S.IsStrict) (a m : ℤ)
     [C.IsStrictlyGE a] (hn : 2 * m + 1 = n) (hε : ε = m.negOnePow) :
     C.homologyEulerCharLE m ≡ ∑ q ∈ Finset.Icc a m, (finrank K (C.X q) : ℤ) [ZMOD 2] :=
-  (C.homologyEulerCharLE_modEq_sum_finrank_iff a m fun q _ ↦
-    have := hS.isReflexive q
-    inferInstance).2 (hS.even_finrank_range_d m hn hε)
+  C.homologyEulerCharLE_modEq_sum_finrank_of_skew a m
+    (fun q _ ↦ have := hS.isReflexive q; inferInstance) (S.pairing (m + 1) m (by omega))
+    (S.isStrict_iff_bijective_pairing.1 hS (m + 1) m (by omega)).injective.injOn
+    (S.pairing_d_eq_neg_pairing_d_swap m hn hε)
 
 end Field
 
