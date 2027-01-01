@@ -39,6 +39,8 @@ for the action on directions.
 * `TauCeti.Complex.dihedralIsometry n`: the action of `DihedralGroup n` on `ℂ` by rotations and
   reflections, as a homomorphism to `ℂ ≃ₗᵢ[ℝ] ℂ`.
 * The actions `MulAction (DihedralGroup n) ℂ` and `MulAction (DihedralGroup n) Circle`.
+  The action on the plane is isometric.
+* `TauCeti.Complex.dihedralBall`: the open disc about zero, as an invariant set.
 
 ## Main results
 
@@ -143,6 +145,11 @@ instance instMulActionDihedralGroupComplex : MulAction (DihedralGroup n) ℂ whe
     rw [DihedralGroup.smul_complex_def, DihedralGroup.smul_complex_def,
       DihedralGroup.smul_complex_def, map_mul, LinearIsometryEquiv.coe_mul, Function.comp_apply]
 
+/-- Each element of `DihedralGroup n` acts on the plane by an isometry. -/
+instance instIsIsometricSMulDihedralGroupComplex : IsIsometricSMul (DihedralGroup n) ℂ where
+  isometry_smul g := by
+    simpa only [DihedralGroup.smul_complex_def] using (dihedralIsometry n g).isometry
+
 @[simp]
 theorem _root_.DihedralGroup.norm_smul_complex (g : DihedralGroup n) (z : ℂ) : ‖g • z‖ = ‖z‖ :=
   (dihedralIsometry n g).norm_map z
@@ -155,6 +162,24 @@ theorem _root_.DihedralGroup.smul_ofReal_mul (g : DihedralGroup n) (c : ℝ) (z 
 @[simp]
 theorem _root_.DihedralGroup.smul_complex_zero (g : DihedralGroup n) : g • (0 : ℂ) = 0 :=
   map_zero (dihedralIsometry n g)
+
+variable (n) in
+/-- The open disc of radius `r` about zero, invariant under the dihedral action. -/
+def dihedralBall (r : ℝ) : SubMulAction (DihedralGroup n) ℂ where
+  carrier := Metric.ball 0 r
+  smul_mem' g _ hz := by
+    simpa only [DihedralGroup.smul_complex_zero] using
+      (isometry_smul ℂ g).mapsTo_ball 0 r hz
+
+/-- The underlying set of `dihedralBall` is the open metric ball. -/
+@[simp]
+theorem coe_dihedralBall (r : ℝ) : (dihedralBall n r : Set ℂ) = Metric.ball 0 r :=
+  (rfl)
+
+/-- Membership in `dihedralBall` means the norm is less than the radius. -/
+@[simp]
+theorem mem_dihedralBall {r : ℝ} {z : ℂ} : z ∈ dihedralBall n r ↔ ‖z‖ < r := by
+  rw [← SetLike.mem_coe, coe_dihedralBall, mem_ball_zero_iff]
 
 /-- The real part of `z ^ n` is invariant under `DihedralGroup n`. -/
 theorem _root_.DihedralGroup.re_pow_smul_complex (g : DihedralGroup n) (z : ℂ) :

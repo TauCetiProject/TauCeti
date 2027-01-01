@@ -14,15 +14,13 @@ import TauCeti.Topology.Homeomorph.SetCongr
 # The plane and centered discs modulo a dihedral action
 
 For `n ≠ 0`, each orbit of `DihedralGroup n` on the complex plane has a unique representative in
-`wedge (π / n)`. The wedge is closed because its polar equation, with the radius fixed by the
-norm, is a closed relation over the compact interval of angles. Its restriction of the orbit
-projection is a quotient map, so the unique representative gives a homeomorphism. The
-representative has the same norm as the original point, which identifies the quotient of every
-centered open disc with its intersection with the wedge. For `n = 1` this is the upper half-disc.
+`wedge (π / n)`. The orbit projection restricted to the closed wedge is continuous and closed,
+so the equivalence given by the transversal is a homeomorphism. The representative has the same
+norm as the original point, which identifies the quotient of every centered open disc with its
+intersection with the wedge. For `n = 1` this is the upper half-disc.
 
 ## Main declarations
 
-* `TauCeti.Billiard.isClosed_wedge`: the wedge of any real opening angle is closed.
 * `TauCeti.Billiard.dihedralQuotientHomeomorphWedge`: the dihedral orbit space of the plane is
   homeomorphic to the closed wedge of angle `π / n`.
 * `TauCeti.Billiard.image_quotientMk_dihedralGroup_ball`: the image of a centered disc in the
@@ -47,77 +45,37 @@ public section
 noncomputable section
 
 open Complex MulAction Set Topology
-open scoped ComplexConjugate Pointwise
+open TauCeti.Complex (coe_dihedralBall dihedralBall mem_dihedralBall)
+open scoped ComplexConjugate
 
 namespace TauCeti.Billiard
 
-/-- In the polar description of a wedge, the radius can be taken to be the norm of the point. -/
-theorem mem_wedge_iff_exists_angle {α : ℝ} {z : ℂ} :
-    z ∈ wedge α ↔ ∃ θ ∈ Icc 0 α, z = (‖z‖ : ℂ) * exp (θ * I) := by
-  rw [mem_wedge_iff]
-  constructor
-  · rintro ⟨r, hr, θ, hθ, rfl⟩
-    refine ⟨θ, hθ, ?_⟩
-    rw [norm_mul, norm_exp_ofReal_mul_I, mul_one, norm_real, Real.norm_of_nonneg hr]
-  · rintro ⟨θ, hθ, hz⟩
-    exact ⟨‖z‖, norm_nonneg z, θ, hθ, hz⟩
-
-/-- The wedge is closed for every real opening angle. -/
-theorem isClosed_wedge (α : ℝ) : IsClosed (wedge α) := by
-  have h : IsClosed {p : ℂ × Icc (0 : ℝ) α |
-      p.1 = (‖p.1‖ : ℂ) * exp ((p.2 : ℝ) * I)} :=
-    isClosed_eq continuous_fst (by fun_prop)
-  convert isClosedMap_fst_of_compactSpace _ h using 1
-  ext z
-  rw [mem_wedge_iff_exists_angle, mem_image]
-  constructor
-  · rintro ⟨θ, hθ, hz⟩
-    exact ⟨(z, ⟨θ, hθ⟩), hz, rfl⟩
-  · rintro ⟨⟨z, θ⟩, hz, rfl⟩
-    exact ⟨θ, θ.property, hz⟩
-
-/-- The wedge of angle `π` is the closed upper half-plane. -/
-@[simp]
-theorem mem_wedge_pi_iff {z : ℂ} : z ∈ wedge Real.pi ↔ 0 ≤ z.im := by
-  rw [mem_wedge_iff_exists_angle]
-  constructor
-  · rintro ⟨θ, hθ, hz⟩
-    rw [hz, im_ofReal_mul, exp_ofReal_mul_I_im]
-    exact mul_nonneg (norm_nonneg _) (Real.sin_nonneg_of_nonneg_of_le_pi hθ.1 hθ.2)
-  · intro hz
-    exact ⟨arg z, ⟨arg_nonneg_iff.mpr hz, arg_le_pi z⟩, (norm_mul_exp_arg_mul_I z).symm⟩
-
 variable {n : ℕ} [NeZero n]
-
-local instance : ContinuousConstSMul (DihedralGroup n) ℂ where
-  continuous_const_smul g := by
-    simpa only [DihedralGroup.smul_complex_def] using
-      (TauCeti.Complex.dihedralIsometry n g).continuous
 
 variable (n) in
 /-- The dihedral orbit space of the complex plane is homeomorphic to the closed wedge of angle
 `π / n`, by sending each orbit to its unique point in the wedge. -/
 def dihedralQuotientHomeomorphWedge :
     orbitRel.Quotient (DihedralGroup n) ℂ ≃ₜ wedge (Real.pi / n) := by
-  let p := Quotient.mk (orbitRel (DihedralGroup n) ℂ)
-  refine (IsHomeomorph.homeomorph ((wedge (Real.pi / n)).domRestrict p)
-    (isHomeomorph_iff_isQuotientMap_injective.mpr ⟨?_, ?_⟩)).symm
-  · refine isQuotientMap_quotientMk_domRestrict_of_locallyFinite_smul (isClosed_wedge _) ?_
+  let e := MulAction.transversalEquivOrbitRelQuotient
+    (Complex.exists_dihedralGroup_smul_mem_wedge (n := n)) fun _ hz _ hgz ↦
+      (eq_of_dihedralGroup_smul_eq_of_mem_wedge hz hgz rfl).symm
+  have he : (e : _ → _) = (wedge (Real.pi / n)).domRestrict Quotient.mk'' := by
+    funext z
+    simp only [e, MulAction.transversalEquivOrbitRelQuotient_apply, domRestrict_apply]
+  refine (e.toHomeomorphOfContinuousClosed ?_ ?_).symm
+  · rw [he, domRestrict_eq]
+    exact continuous_quot_mk.comp continuous_subtypeVal
+  · rw [he]
+    exact isClosedMap_quotientMk_domRestrict_of_locallyFinite_smul (isClosed_wedge _)
       (locallyFinite_of_finite _)
-    refine eq_univ_of_forall fun z ↦ ?_
-    obtain ⟨g, hg⟩ := z.exists_dihedralGroup_smul_mem_wedge (n := n)
-    exact mem_iUnion.mpr ⟨g⁻¹, Set.mem_inv_smul_set_iff.mpr hg⟩
-  · intro x y h
-    simp only [Set.domRestrict_apply] at h
-    obtain ⟨g, hg⟩ := orbitRel_apply.mp (Quotient.exact h)
-    exact Subtype.ext (eq_of_dihedralGroup_smul_eq_of_mem_wedge y.property x.property hg).symm
 
 /-- The inverse homeomorphism sends a point of the wedge to its orbit. -/
 @[simp]
 theorem dihedralQuotientHomeomorphWedge_symm_apply (z : wedge (Real.pi / n)) :
     (dihedralQuotientHomeomorphWedge n).symm z = Quotient.mk _ (z : ℂ) := by
-  unfold dihedralQuotientHomeomorphWedge
-  rfl
+  simp only [dihedralQuotientHomeomorphWedge, Homeomorph.symm_symm,
+    Equiv.toHomeomorphOfContinuousClosed_apply, MulAction.transversalEquivOrbitRelQuotient_apply]
 
 /-- The representative of a point already in the wedge is the point itself. -/
 @[simp]
@@ -130,8 +88,9 @@ to that point. -/
 theorem dihedralQuotientHomeomorphWedge_mk_eq_iff {z : ℂ} {w : wedge (Real.pi / n)} :
     dihedralQuotientHomeomorphWedge n (Quotient.mk _ z) = w ↔
       ∃ g : DihedralGroup n, g • z = (w : ℂ) := by
-  rw [eq_comm, ← (dihedralQuotientHomeomorphWedge n).symm_apply_eq,
-    dihedralQuotientHomeomorphWedge_symm_apply, Quotient.eq, orbitRel_apply, mem_orbit_iff]
+  rw [← (dihedralQuotientHomeomorphWedge n).eq_symm_apply,
+    dihedralQuotientHomeomorphWedge_symm_apply,
+    MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq]
 
 /-- Taking the representative in the wedge preserves the norm. -/
 @[simp]
@@ -153,22 +112,6 @@ theorem image_quotientMk_dihedralGroup_ball (r : ℝ) :
     simp only [p, s, mem_preimage, Function.comp_apply, mem_ball_zero_iff,
       norm_dihedralQuotientHomeomorphWedge_mk]
   simpa only [hs] using (image_preimage_eq (f := p) s Quotient.mk_surjective)
-
-variable (n) in
-/-- The open disc of radius `r` about zero, invariant under the dihedral action. -/
-def dihedralBall (r : ℝ) : SubMulAction (DihedralGroup n) ℂ where
-  carrier := Metric.ball 0 r
-  smul_mem' g z hz := by
-    rwa [mem_ball_zero_iff, DihedralGroup.norm_smul_complex, ← mem_ball_zero_iff]
-
-@[simp]
-theorem coe_dihedralBall (r : ℝ) : (dihedralBall n r : Set ℂ) = Metric.ball 0 r := by
-  unfold dihedralBall
-  rfl
-
-@[simp]
-theorem mem_dihedralBall {r : ℝ} {z : ℂ} : z ∈ dihedralBall n r ↔ ‖z‖ < r := by
-  rw [← SetLike.mem_coe, coe_dihedralBall, mem_ball_zero_iff]
 
 variable (n) in
 /-- The quotient of a centered open disc by the dihedral action is homeomorphic to its
@@ -197,6 +140,18 @@ theorem coe_dihedralBallQuotientHomeomorph_mk {r : ℝ} (z : dihedralBall n r) :
     IsEmbedding.toHomeomorph_apply_coe, Function.comp_apply, MulActionHom.orbitRelQuotientMap_mk,
     SubMulAction.subtype_apply]
 
+/-- The inverse disc chart sends a point of the wedge in the disc to its orbit in the disc. -/
+@[simp]
+theorem dihedralBallQuotientHomeomorph_symm_apply {r : ℝ}
+    (z : (wedge (Real.pi / n) ∩ Metric.ball 0 r : Set ℂ)) :
+    (dihedralBallQuotientHomeomorph n r).symm z =
+      Quotient.mk _ (⟨z, mem_dihedralBall.mpr (mem_ball_zero_iff.mp z.property.2)⟩ :
+        dihedralBall n r) := by
+  rw [eq_comm, (dihedralBallQuotientHomeomorph n r).eq_symm_apply]
+  apply Subtype.ext
+  rw [coe_dihedralBallQuotientHomeomorph_mk]
+  exact congrArg Subtype.val (dihedralQuotientHomeomorphWedge_mk ⟨z, z.property.1⟩)
+
 /-- The quotient of the centered open disc by the order-two reflection is homeomorphic to its
 upper half, including the part of the real axis inside the disc. -/
 def dihedralBallQuotientHomeomorphHalfDisc (r : ℝ) :
@@ -222,5 +177,17 @@ theorem coe_dihedralBallQuotientHomeomorphHalfDisc_mk {r : ℝ} (z : dihedralBal
       rw [DihedralGroup.smul_complex_def, dihedralIsometry_sr_zero, sideReflection_one]
     exact congrArg Subtype.val
       ((dihedralQuotientHomeomorphWedge_mk_eq_iff (w := ⟨_, hw⟩)).mpr ⟨_, hg⟩)
+
+/-- The inverse half-disc chart sends a point of the upper half-disc to its orbit in the disc. -/
+@[simp]
+theorem dihedralBallQuotientHomeomorphHalfDisc_symm_apply {r : ℝ}
+    (z : ({z : ℂ | 0 ≤ z.im} ∩ Metric.ball 0 r : Set ℂ)) :
+    (dihedralBallQuotientHomeomorphHalfDisc r).symm z =
+      Quotient.mk _ (⟨z, mem_dihedralBall.mpr (mem_ball_zero_iff.mp z.property.2)⟩ :
+        dihedralBall 1 r) := by
+  rw [eq_comm, (dihedralBallQuotientHomeomorphHalfDisc r).eq_symm_apply]
+  apply Subtype.ext
+  rw [coe_dihedralBallQuotientHomeomorphHalfDisc_mk]
+  exact ite_eq_left (show 0 ≤ (z : ℂ).im from z.property.1)
 
 end TauCeti.Billiard
