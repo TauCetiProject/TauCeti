@@ -126,20 +126,27 @@ private theorem integral_halfSpace (hν : ‖ν‖ = 1) (hlam : 0 < lam) (hξ : 
           (hi₂.integrableOn.const_mul _), integral_const_mul, integral_const_mul, h₁, h₂]
         ring
 
+/-- The half-space profile has finite Alt–Caffarelli energy on every set with compact closure. -/
+private theorem altCaffarelliEnergy_halfSpace_ne_top (lam c : ℝ) (ν : E)
+    (hD : IsCompact (closure D)) :
+    altCaffarelliEnergy Q (fun x : E ↦ lam * max (⟪x, ν⟫ - c) 0) D ≠ ⊤ :=
+  ne_top_of_le_ne_top (altCaffarelliEnergy_ne_top_of_locallyLipschitzOn isOpen_univ
+    (lipschitzWith_const_mul_max_inner_sub_const lam c ν).locallyLipschitz.locallyLipschitzOn hD
+    (subset_univ _)) (altCaffarelliEnergy_mono_set subset_closure)
+
 /-- **The first inner variation of the half-space profile.** Let `ν` be a unit vector, `c` a real
-number and `λ > 0`. On an open set `D` with compact closure, the Alt–Caffarelli energy has at
+number and `λ > 0`. On a set `D` with compact closure, the Alt–Caffarelli energy has at
 `u(x) = λ (⟪x, ν⟫ - c)⁺`, along a `C¹` vector field `ξ` with compact support in `D`, first inner
 variation `(Q² - λ²) ∫_{⟪x, ν⟫ = c} ⟪ξ, ν⟫`, the integral being against `(n - 1)`-dimensional
 Hausdorff measure on the free boundary. -/
 theorem hasFirstInnerVariation_altCaffarelliEnergy_halfSpace (hν : ‖ν‖ = 1) (c : ℝ)
-    (hlam : 0 < lam) (hD : IsOpen D) (hDc : IsCompact (closure D)) (hξ : ContDiff ℝ 1 ξ)
-    (hξc : HasCompactSupport ξ) (hξD : tsupport ξ ⊆ D) :
+    (hlam : 0 < lam) (hDc : IsCompact (closure D)) (hξ : ContDiff ℝ 1 ξ) (hξc : HasCompactSupport ξ)
+    (hξD : tsupport ξ ⊆ D) :
     HasFirstInnerVariation (altCaffarelliEnergy Q) (fun x : E ↦ lam * max (⟪x, ν⟫ - c) 0) ξ D
       ((Q ^ 2 - lam ^ 2) * ∫ x in {x | ⟪x, ν⟫ = c}, ⟪ξ x, ν⟫ ∂μHE[finrank ℝ E - 1]) := by
-  rw [← integral_halfSpace hν hlam hξ hξc, ← setIntegral_univ]
-  exact hasFirstInnerVariation_altCaffarelliEnergy_of_isCompact_closure isOpen_univ
-    (lipschitzWith_const_mul_max_inner_sub_const lam c ν).locallyLipschitz.locallyLipschitzOn
-    hD hDc (subset_univ _) hξ hξc hξD
+  rw [← integral_halfSpace hν hlam hξ hξc]
+  exact hasFirstInnerVariation_altCaffarelliEnergy_integral (by fun_prop)
+    (altCaffarelliEnergy_halfSpace_ne_top lam c ν hDc) hξ hξc hξD
 
 /-- There is a smooth compactly supported vector field with positive flux through a hyperplane
 orthogonal to a unit vector `ν`. -/
@@ -165,8 +172,8 @@ theorem isInnerVariationStationaryOn_altCaffarelliEnergy_halfSpace_iff (hν : �
     (hlam : 0 < lam) (hQ : 0 ≤ Q) :
     IsInnerVariationStationaryOn (altCaffarelliEnergy Q)
       (fun x : E ↦ lam * max (⟪x, ν⟫ - c) 0) univ ↔ lam = Q := by
-  rw [isInnerVariationStationaryOn_altCaffarelliEnergy_iff isOpen_univ
-    (lipschitzWith_const_mul_max_inner_sub_const lam c ν).locallyLipschitz.locallyLipschitzOn]
+  rw [isInnerVariationStationaryOn_altCaffarelliEnergy_iff isOpen_univ (by fun_prop)
+    fun D _ hDc _ ↦ altCaffarelliEnergy_halfSpace_ne_top lam c ν hDc]
   refine ⟨fun h ↦ ?_, ?_⟩
   · obtain ⟨ξ, hξ, hξc, hpos⟩ := exists_flux_pos hν c
     have h0 := h ξ hξ hξc (subset_univ _)

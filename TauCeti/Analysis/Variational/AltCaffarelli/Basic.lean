@@ -9,10 +9,9 @@ public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import TauCeti.Analysis.Calculus.Variational.InnerVariation.Stationary
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
-import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Calculus.FDeriv.Lipschitz.Compact
 import TauCeti.Analysis.Calculus.Gradient
-import TauCeti.Analysis.InnerProductSpace.Dual.InnerProduct
+import TauCeti.Topology.Algebra.Module.Trace
 
 /-!
 # The Alt–Caffarelli energy and its first inner variation
@@ -29,15 +28,16 @@ identity below; it is not claimed here to imply either of these two conditions.
 
 The indicator function of `{u > 0}` is discontinuous, so the volume term of the energy need not be
 differentiable along outer variations `u + tφ`. Inner variations `u ∘ Ψ_t`, `Ψ_t x = x + t ξ(x)`,
-transport this indicator function, and for a locally Lipschitz `u` of finite energy on an open set
-`D` the first inner variation along a `C¹` field `ξ` with compact support in `D` exists and is
+transport this indicator function, and for a measurable `u` of finite energy on a set `D` the first
+inner variation along a compactly supported `C¹` field `ξ` with support in `D` exists and is
 
 `∫_D (2 ⟪∇u, Dξ ∇u⟫ - (|∇u|² + Q² 1_{u > 0}) div ξ)`
 
-(`TauCeti.hasFirstInnerVariation_altCaffarelliEnergy`). Hence a locally Lipschitz `u` is stationary
-on an open set exactly when the integral over that set vanishes for every smooth field `ξ` with
-compact support there
-(`TauCeti.isInnerVariationStationaryOn_altCaffarelliEnergy_iff`).
+(`TauCeti.hasFirstInnerVariation_altCaffarelliEnergy`). Hence a measurable `u` of locally
+finite energy is stationary on an open set exactly when the integral over that set vanishes for
+every smooth field `ξ` with compact support there
+(`TauCeti.isInnerVariationStationaryOn_altCaffarelliEnergy_iff`). Locally Lipschitz functions have
+locally finite energy (`TauCeti.altCaffarelliEnergy_ne_top_of_locallyLipschitzOn`).
 
 ## References
 
@@ -129,67 +129,89 @@ end Energy
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {Q : ℝ} {u : E → ℝ} {ξ : E → E} {D Ω : Set E}
 
-/-- **The first inner variation of the Alt–Caffarelli energy.** For a locally Lipschitz `u` of
-finite energy on an open set `D` and a `C¹` vector field `ξ` with compact support in `D`, the
+/-- **The first inner variation of the Alt–Caffarelli energy.** For a measurable `u` of finite
+energy on a set `D` and a compactly supported `C¹` vector field `ξ` with support in `D`, the
 Alt–Caffarelli energy has first inner variation
 `∫_D (2 ⟪∇u, Dξ ∇u⟫ - (|∇u|² + Q² 1_{u > 0}) div ξ)` along `ξ`. -/
-theorem hasFirstInnerVariation_altCaffarelliEnergy (hD : IsOpen D) (hu : LocallyLipschitzOn D u)
+theorem hasFirstInnerVariation_altCaffarelliEnergy (hu : AEMeasurable u (volume.restrict D))
     (hfin : altCaffarelliEnergy Q u D ≠ ⊤) (hξ : ContDiff ℝ 1 ξ) (hξc : HasCompactSupport ξ)
-    (hξD : tsupport ξ ⊆ D) :
+    (hξD : support ξ ⊆ D) :
     HasFirstInnerVariation (altCaffarelliEnergy Q) u ξ D
       (∫ x in D, (2 * ⟪∇ u x, fderiv ℝ ξ x (∇ u x)⟫ -
         (‖∇ u x‖ ^ 2 + Q ^ 2 * indicator {y | 0 < u y} 1 x) *
           LinearMap.trace ℝ E (fderiv ℝ ξ x).toLinearMap)) := by
-  obtain ⟨hi₁, hi₂⟩ := (altCaffarelliEnergy_ne_top_iff
-    (hu.continuousOn.aemeasurable hD.measurableSet)).1 hfin
-  -- The energy is `∫ (F(Du) + W(u))` with `F(l) = ‖l‖ ^ 2` and `W = Q ^ 2 * 1_{(0, ∞)}`.
-  have hW (v : E → ℝ) (x : E) :
+  obtain ⟨hi₁, hi₂⟩ := (altCaffarelliEnergy_ne_top_iff hu).1 hfin
+  have hind (v : E → ℝ) (x : E) :
       indicator {y | 0 < v y} (1 : E → ℝ) x = indicator (Ioi 0) (1 : ℝ → ℝ) (v x) := by
     simp [indicator_apply]
-  have hE : altCaffarelliEnergy (E := E) Q = fun v A ↦ ∫⁻ x in A, ENNReal.ofReal
-      (‖fderiv ℝ v x‖ ^ 2 + Q ^ 2 * indicator (Ioi 0) (1 : ℝ → ℝ) (v x)) := by
+  have hW (y : ℝ) : 0 ≤ Q ^ 2 * indicator (Ioi 0) (1 : ℝ → ℝ) y :=
+    mul_nonneg (sq_nonneg _) (indicator_nonneg (by simp) _)
+  -- The energy is the sum of the Dirichlet energy and of `∫ W(u)` with `W = Q ^ 2 * 1_{(0, ∞)}`.
+  have hE : altCaffarelliEnergy (E := E) Q = fun v A ↦
+      (∫⁻ x in A, ENNReal.ofReal (‖fderiv ℝ v x‖ ^ 2)) +
+        ∫⁻ x in A, ENNReal.ofReal (Q ^ 2 * indicator (Ioi 0) (1 : ℝ → ℝ) (v x)) := by
     ext v A
-    simp only [altCaffarelliEnergy_def, hW]
-  -- The derivative of `F` at `Du x` in the direction `Du x ∘ A` is `2 ⟪∇u x, A (∇u x)⟫`.
-  have hF (x : E) (A : E →L[ℝ] E) :
-      fderiv ℝ (fun l : StrongDual ℝ E ↦ ‖l‖ ^ 2) (fderiv ℝ u x) ((fderiv ℝ u x).comp A) =
-        2 * ⟪∇ u x, A (∇ u x)⟫ := by
-    have hu' : fderiv ℝ u x = innerSL ℝ (∇ u x) := by
-      ext y
-      rw [innerSL_apply_apply, inner_gradient_left]
-    simp [hu', fderiv_norm_sq_apply, -inner_gradient_left]
-  simp only [hW] at hi₂ ⊢
-  simpa only [hE, hF, norm_gradient_eq_norm_fderiv] using
-    hasFirstInnerVariation_lintegral_fderiv_add (F := fun l : StrongDual ℝ E ↦ ‖l‖ ^ 2)
-      (W := fun y ↦ Q ^ 2 * indicator (Ioi 0) 1 y) hD (contDiff_norm_sq ℝ)
-      (fun _ _ ↦ add_nonneg (sq_nonneg _)
-        (mul_nonneg (sq_nonneg _) (indicator_nonneg (by simp) _))) hu hi₁ hi₂ hξ hξc hξD
+    rw [← lintegral_add_left ((measurable_fderiv ℝ v).norm.pow_const 2).ennreal_ofReal]
+    simp only [altCaffarelliEnergy_def, hind, ENNReal.ofReal_add (sq_nonneg _) (hW _)]
+  simp only [hind] at hi₂ ⊢
+  rw [hE]
+  convert (hasFirstInnerVariation_lintegral_norm_fderiv_sq hi₁ hξ hξc hξD).add
+    (hasFirstInnerVariation_lintegral_comp hW hi₂ hξ hξc hξD) using 1
+  have hDξ : Continuous (fderiv ℝ ξ) := hξ.continuous_fderiv one_ne_zero
+  obtain ⟨S, hS⟩ := (hξc.fderiv ℝ).exists_bound_of_continuous hDξ
+  have hdiv {f : E → ℝ} (hf : IntegrableOn f D) :
+      IntegrableOn (fun x ↦ f x * LinearMap.trace ℝ E (fderiv ℝ ξ x).toLinearMap) D := by
+    simpa only [IntegrableOn, comp_apply, traceCLM_apply] using
+      hf.mul_bdd ((traceCLM ℝ E).continuous.comp hDξ).aestronglyMeasurable
+        (Eventually.of_forall fun x ↦ (traceCLM ℝ E).le_opNorm_of_le (hS x))
+  simp only [← norm_gradient_eq_norm_fderiv] at hi₁
+  have hi₃ : IntegrableOn (fun x ↦ ⟪∇ u x, fderiv ℝ ξ x (∇ u x)⟫) D := by
+    refine (hi₁.const_mul S).mono' ?_ (Eventually.of_forall fun x ↦ ?_)
+    · have h : Continuous fun p : E × (E →L[ℝ] E) ↦ ⟪p.1, p.2 p.1⟫ := by fun_prop
+      exact h.comp_aestronglyMeasurable
+        ((measurable_gradient u).aestronglyMeasurable.prodMk hDξ.aestronglyMeasurable)
+    · calc ‖⟪∇ u x, fderiv ℝ ξ x (∇ u x)⟫‖ ≤ ‖∇ u x‖ * (S * ‖∇ u x‖) :=
+            (norm_inner_le_norm _ _).trans (by
+              gcongr; exact (fderiv ℝ ξ x).le_of_opNorm_le (hS x) _)
+        _ = S * ‖∇ u x‖ ^ 2 := by ring
+  rw [← integral_neg, ← integral_add]
+  · exact integral_congr_ae (Eventually.of_forall fun x ↦ by ring)
+  · exact (hi₃.const_mul 2).sub (hdiv hi₁)
+  · exact (hdiv hi₂).neg
 
-/-- The first inner variation of the Alt–Caffarelli energy of a locally Lipschitz `u` on an open set
-`Ω`, along a `C¹` vector field `ξ`, as an integral over `Ω`: it is the same on every open set `D`
-containing the support of `ξ` and with compact closure in `Ω`. The energy of `u` on `D` is then
-finite. -/
-theorem hasFirstInnerVariation_altCaffarelliEnergy_of_isCompact_closure (hΩ : IsOpen Ω)
-    (hu : LocallyLipschitzOn Ω u) (hD : IsOpen D) (hDc : IsCompact (closure D))
-    (hDΩ : closure D ⊆ Ω) (hξ : ContDiff ℝ 1 ξ) (hξc : HasCompactSupport ξ)
-    (hξD : tsupport ξ ⊆ D) :
+/-- The integrand of the first inner variation vanishes off the support of `ξ`. -/
+private theorem setIntegral_firstInnerVariation_eq_integral (hξD : tsupport ξ ⊆ D) :
+    ∫ x in D, (2 * ⟪∇ u x, fderiv ℝ ξ x (∇ u x)⟫ -
+        (‖∇ u x‖ ^ 2 + Q ^ 2 * indicator {y | 0 < u y} 1 x) *
+          LinearMap.trace ℝ E (fderiv ℝ ξ x).toLinearMap) =
+      ∫ x, (2 * ⟪∇ u x, fderiv ℝ ξ x (∇ u x)⟫ -
+        (‖∇ u x‖ ^ 2 + Q ^ 2 * indicator {y | 0 < u y} 1 x) *
+          LinearMap.trace ℝ E (fderiv ℝ ξ x).toLinearMap) :=
+  setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by
+    simp [fderiv_of_notMem_tsupport ℝ fun h ↦ hx (hξD h)]
+
+/-- The first inner variation of the Alt–Caffarelli energy on `D`, as an integral over the whole
+space: it does not depend on the set `D` containing the topological support of `ξ`, as long as the
+energy of `u` on `D` is finite. -/
+theorem hasFirstInnerVariation_altCaffarelliEnergy_integral
+    (hu : AEMeasurable u (volume.restrict D)) (hfin : altCaffarelliEnergy Q u D ≠ ⊤)
+    (hξ : ContDiff ℝ 1 ξ) (hξc : HasCompactSupport ξ) (hξD : tsupport ξ ⊆ D) :
     HasFirstInnerVariation (altCaffarelliEnergy Q) u ξ D
-      (∫ x in Ω, (2 * ⟪∇ u x, fderiv ℝ ξ x (∇ u x)⟫ -
+      (∫ x, (2 * ⟪∇ u x, fderiv ℝ ξ x (∇ u x)⟫ -
         (‖∇ u x‖ ^ 2 + Q ^ 2 * indicator {y | 0 < u y} 1 x) *
           LinearMap.trace ℝ E (fderiv ℝ ξ x).toLinearMap)) := by
-  have hDΩ' : D ⊆ Ω := subset_closure.trans hDΩ
-  rw [setIntegral_eq_of_subset_of_forall_sdiff_eq_zero hΩ.measurableSet hDΩ' fun x hx ↦ by
-    simp [fderiv_of_notMem_tsupport ℝ fun h ↦ hx.2 (hξD h)]]
-  exact hasFirstInnerVariation_altCaffarelliEnergy hD (hu.mono hDΩ')
-    (ne_top_of_le_ne_top (altCaffarelliEnergy_ne_top_of_locallyLipschitzOn hΩ hu hDc hDΩ)
-      (altCaffarelliEnergy_mono_set subset_closure)) hξ hξc hξD
+  rw [← setIntegral_firstInnerVariation_eq_integral hξD]
+  exact hasFirstInnerVariation_altCaffarelliEnergy hu hfin hξ hξc ((subset_tsupport ξ).trans hξD)
 
-/-- **Stationary points of the Alt–Caffarelli energy.** A locally Lipschitz `u` on an open set `Ω`
-is stationary for the Alt–Caffarelli energy under inner variations exactly when
+/-- **Stationary points of the Alt–Caffarelli energy.** Let `u` be a measurable function on an open
+set `Ω` with finite Alt–Caffarelli energy on every open set with compact closure in `Ω`. Then `u` is
+stationary for the Alt–Caffarelli energy under inner variations exactly when
 `∫_Ω (2 ⟪∇u, Dξ ∇u⟫ - (|∇u|² + Q² 1_{u > 0}) div ξ) = 0` for every smooth vector field `ξ` with
-compact support in `Ω`. -/
+compact support in `Ω`. Stationary points have finite energy on these sets by
+`TauCeti.IsInnerVariationStationaryOn.ne_top`. -/
 theorem isInnerVariationStationaryOn_altCaffarelliEnergy_iff (hΩ : IsOpen Ω)
-    (hu : LocallyLipschitzOn Ω u) :
+    (hu : AEMeasurable u (volume.restrict Ω))
+    (hfin : ∀ D, IsOpen D → IsCompact (closure D) → closure D ⊆ Ω → altCaffarelliEnergy Q u D ≠ ⊤) :
     IsInnerVariationStationaryOn (altCaffarelliEnergy Q) u Ω ↔
       ∀ ξ : E → E, ContDiff ℝ ∞ ξ → HasCompactSupport ξ → tsupport ξ ⊆ Ω →
         ∫ x in Ω, (2 * ⟪∇ u x, fderiv ℝ ξ x (∇ u x)⟫ -
@@ -199,10 +221,14 @@ theorem isInnerVariationStationaryOn_altCaffarelliEnergy_iff (hΩ : IsOpen Ω)
   refine ⟨fun h ξ hξ hξc hξΩ ↦ ?_, fun h ξ hξ hξc D hD hDc hDΩ hξD ↦ ?_⟩
   · obtain ⟨D, hD, hξD, hDΩ, hDc⟩ :=
       exists_open_between_and_isCompact_closure hξc.isCompact hΩ hξΩ
-    exact (hasFirstInnerVariation_altCaffarelliEnergy_of_isCompact_closure hΩ hu hD hDc hDΩ
-      (hξ.of_le (mod_cast le_top)) hξc hξD).unique (h ξ hξ hξc D hD hDc hDΩ hξD)
-  · rw [← h ξ hξ hξc (hξD.trans (subset_closure.trans hDΩ))]
-    exact hasFirstInnerVariation_altCaffarelliEnergy_of_isCompact_closure hΩ hu hD hDc hDΩ
-      (hξ.of_le (mod_cast le_top)) hξc hξD
+    rw [setIntegral_firstInnerVariation_eq_integral hξΩ]
+    exact (hasFirstInnerVariation_altCaffarelliEnergy_integral
+      (hu.mono_set (subset_closure.trans hDΩ)) (hfin D hD hDc hDΩ) (hξ.of_le (mod_cast le_top))
+      hξc hξD).unique (h ξ hξ hξc D hD hDc hDΩ hξD)
+  · have hDΩ' : D ⊆ Ω := subset_closure.trans hDΩ
+    rw [← h ξ hξ hξc (hξD.trans hDΩ'),
+      setIntegral_firstInnerVariation_eq_integral (hξD.trans hDΩ')]
+    exact hasFirstInnerVariation_altCaffarelliEnergy_integral (hu.mono_set hDΩ')
+      (hfin D hD hDc hDΩ) (hξ.of_le (mod_cast le_top)) hξc hξD
 
 end TauCeti

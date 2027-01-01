@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import TauCeti.Analysis.Calculus.Variational.InnerVariation.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Basic
+import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
-import TauCeti.Analysis.Calculus.FDeriv.Lipschitz.Compact
-import TauCeti.Topology.Algebra.Module.Trace
+import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Analysis.InnerProductSpace.Dual.InnerProduct
 
 /-!
 # First inner variations and stationary points of an energy
@@ -19,7 +22,8 @@ An *energy* assigns to a map `u : E → Y` on a real normed space `E` and a set 
 `∫_D (|∇u|² + Q² 1_{u > 0})`. For a vector field `ξ` on `E` put `Ψ_t x = x + t ξ(x)`. The *first
 inner variation* of `𝓔` at `u` along `ξ` is the derivative at `t = 0` of `t ↦ 𝓔(u ∘ Ψ_t; D)`
 (`TauCeti.HasFirstInnerVariation`), and `u` is *stationary* on an open set `Ω` if its first inner
-variation along every smooth field with compact support in `Ω` exists and vanishes
+variation along every smooth field `ξ` with compact support exists and vanishes on every open set
+`D` which contains the support of `ξ` and has compact closure in `Ω`
 (`TauCeti.IsInnerVariationStationaryOn`). Inner variations only rearrange the values of `u`, so they
 preserve every pointwise constraint on them, such as `u ≥ 0`.
 
@@ -32,10 +36,13 @@ finite energy on every open set with compact closure in `Ω`
 
 * `TauCeti.HasFirstInnerVariation.of_integral`: the first inner variation of an energy given by
   a nonnegative integrable density.
-* `TauCeti.hasFirstInnerVariation_lintegral_fderiv_add`: the first inner variation of
-  `∫ (F(Du) + W(u))` for a `C¹` function `F`, an arbitrary function `W`, and a locally Lipschitz map
-  `u` for which both terms are integrable; `TauCeti.hasFirstInnerVariation_lintegral_fderiv` is the
-  case `W = 0`.
+* `TauCeti.HasFirstInnerVariation.add`: first inner variations add up when energies do.
+* `TauCeti.hasFirstInnerVariation_lintegral_comp`: the first inner variation of `∫ W(u)` for an
+  arbitrary nonnegative function `W`.
+* `TauCeti.hasFirstInnerVariation_lintegral_fderiv`: the first inner variation of `∫ F(Du)` for a
+  nonnegative `C¹` integrand and a locally Lipschitz map of finite energy.
+* `TauCeti.hasFirstInnerVariation_lintegral_norm_fderiv_sq`: the first inner variation of the
+  Dirichlet energy `∫ |∇u|²` for every real function of finite energy.
 * `TauCeti.IsInnerVariationStationaryOn.mono`: stationarity passes to smaller domains.
 
 ## References
@@ -48,7 +55,7 @@ finite energy on every open set with compact closure in `Ω`
 public section
 
 open Filter Function MeasureTheory Set
-open scoped ContDiff ENNReal Topology
+open scoped ContDiff ENNReal Gradient RealInnerProductSpace Topology
 
 namespace TauCeti
 
@@ -109,6 +116,16 @@ theorem of_integral [MeasurableSpace E] {μ : Measure E} {f : ℝ → E → ℝ}
   filter_upwards [h, hf] with t ht h₀
   rw [ht, ENNReal.toReal_ofReal (integral_nonneg_of_ae h₀)]
 
+/-- The first inner variation of a sum of two energies is the sum of their first inner
+variations. -/
+theorem add {𝓔' : (E → Y) → Set E → ℝ≥0∞} (h : HasFirstInnerVariation 𝓔 u ξ D δ)
+    (h' : HasFirstInnerVariation 𝓔' u ξ D δ') :
+    HasFirstInnerVariation (fun v A ↦ 𝓔 v A + 𝓔' v A) u ξ D (δ + δ') := by
+  have hfin := h.eventually_ne_top.and h'.eventually_ne_top
+  exact ⟨hfin.mono fun t ht ↦ ENNReal.add_ne_top.2 ht,
+    (h.hasDerivAt.add h'.hasDerivAt).congr_of_eventuallyEq
+      (hfin.mono fun t ht ↦ ENNReal.toReal_add ht.1 ht.2)⟩
+
 end HasFirstInnerVariation
 
 /-- If small inner variations along `ξ` do not move `u`, as for a constant map or for `ξ = 0`, then
@@ -119,84 +136,105 @@ theorem hasFirstInnerVariation_zero_of_comp_eq
   ⟨hu.mono fun t ht ↦ by rwa [ht], (hasDerivAt_const 0 (𝓔 u D).toReal).congr_of_eventuallyEq
     (hu.mono fun t ht ↦ by simp only [ht])⟩
 
-section Gradient
+/-! ### Integral energies -/
 
-variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ E]
-  [FiniteDimensional ℝ G] [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
-  {F : (E →L[ℝ] G) → ℝ} {W : G → ℝ} {u : E → G}
+section Integral
 
-private theorem integrable_fderiv_apply_comp (hD : IsOpen D) (hF : ContDiff ℝ 1 F)
-    (hu : LocallyLipschitzOn D u) (hξ : ContDiff ℝ 1 ξ) (hξc : HasCompactSupport ξ)
-    (hξD : tsupport ξ ⊆ D) :
-    Integrable (fun x ↦ fderiv ℝ F (fderiv ℝ u x) ((fderiv ℝ u x).comp (fderiv ℝ ξ x))) μ := by
-  have hDξ : Continuous (fderiv ℝ ξ) := hξ.continuous_fderiv one_ne_zero
-  obtain ⟨K, hK⟩ := hu.exists_forall_norm_fderiv_le_of_isCompact (𝕜 := ℝ) hD hξc.isCompact hξD
-  obtain ⟨S, hS⟩ := (hξc.fderiv ℝ).exists_bound_of_continuous hDξ
-  have h : Continuous fun p : (E →L[ℝ] G) × (E →L[ℝ] E) ↦ fderiv ℝ F p.1 (p.1.comp p.2) := by
-    have := hF.continuous_fderiv one_ne_zero
-    fun_prop
-  obtain ⟨C, hC⟩ := ((isCompact_closedBall (0 : E →L[ℝ] G) K).prod
-    (isCompact_closedBall (0 : E →L[ℝ] E) S)).exists_bound_of_continuousOn h.continuousOn
-  rw [← integrableOn_iff_integrable_of_support_subset (s := tsupport ξ) fun x hx ↦ by
-    by_contra hxξ
-    exact hx (by simp [fderiv_of_notMem_tsupport ℝ hxξ])]
-  refine Measure.integrableOn_of_bounded (M := C) hξc.measure_lt_top.ne
-    (h.comp_aestronglyMeasurable
-      ((measurable_fderiv ℝ u).aestronglyMeasurable.prodMk hDξ.aestronglyMeasurable))
-    (ae_restrict_of_forall_mem (isClosed_tsupport ξ).measurableSet fun x hx ↦ ?_)
-  exact hC (_, _) ⟨mem_closedBall_zero_iff.2 (hK x hx), mem_closedBall_zero_iff.2 (hS x)⟩
+variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
+  [μ.IsAddHaarMeasure]
 
-/-- **The first inner variation of `∫ (F(Du) + W(u))`.** Let `F` be a `C¹` function on the linear
-maps `E → G` and `W` any real function on `G`, with `F(M) + W(y) ≥ 0` for all `M` and `y`. For a
-locally Lipschitz map `u` on an open set `D` with `F(Du)` and `W(u)` integrable on `D`, and a `C¹`
-vector field `ξ` with compact support in `D`, the energy `∫_D (F(Du) + W(u))` has first inner
-variation `∫_D (∂F(Du)[Du ∘ Dξ] - (F(Du) + W(u)) div ξ)` along `ξ`. No regularity of `W` is
-assumed: inner variations transport `W(u)`, and the derivative falls on the change of variables. -/
-theorem hasFirstInnerVariation_lintegral_fderiv_add (hD : IsOpen D) (hF : ContDiff ℝ 1 F)
-    (h₀ : ∀ M y, 0 ≤ F M + W y) (hu : LocallyLipschitzOn D u)
-    (hFu : IntegrableOn (fun x ↦ F (fderiv ℝ u x)) D μ) (hWu : IntegrableOn (fun x ↦ W (u x)) D μ)
-    (hξ : ContDiff ℝ 1 ξ) (hξc : HasCompactSupport ξ) (hξD : tsupport ξ ⊆ D) :
-    HasFirstInnerVariation
-      (fun v A ↦ ∫⁻ x in A, ENNReal.ofReal (F (fderiv ℝ v x) + W (v x)) ∂μ) u ξ D
-      (∫ x in D, (fderiv ℝ F (fderiv ℝ u x) ((fderiv ℝ u x).comp (fderiv ℝ ξ x)) -
-        (F (fderiv ℝ u x) + W (u x)) * LinearMap.trace ℝ E (fderiv ℝ ξ x).toLinearMap) ∂μ) := by
-  have hξD' : support ξ ⊆ D := (subset_tsupport ξ).trans hξD
-  have e₁ := eventually_integrableOn_comp_innerVariation hD hF hu hFu hξ hξc hξD
-  have e₂ := hWu.eventually_comp_add_smul hξ hξc hξD'
-  have d₁ := hasDerivAt_integral_comp_innerVariation_of_integrableOn hD hF hu hFu hξ hξc hξD
-  have d₂ := hWu.hasDerivAt_setIntegral_comp_add_smul hξ hξc hξD'
-  have hDξ : Continuous (fderiv ℝ ξ) := hξ.continuous_fderiv one_ne_zero
-  obtain ⟨S, hS⟩ := (hξc.fderiv ℝ).exists_bound_of_continuous hDξ
-  have hbdd {f : E → ℝ} (hf : IntegrableOn f D μ) :
-      IntegrableOn (fun x ↦ f x * LinearMap.trace ℝ E (fderiv ℝ ξ x).toLinearMap) D μ := by
-    simpa only [IntegrableOn, comp_apply, traceCLM_apply] using
-      hf.mul_bdd ((traceCLM ℝ E).continuous.comp hDξ).aestronglyMeasurable
-        (Eventually.of_forall fun x ↦ (traceCLM ℝ E).le_opNorm_of_le (hS x))
-  refine .of_integral (Eventually.of_forall fun _ ↦ rfl)
-    (Eventually.of_forall fun _ ↦ Eventually.of_forall fun _ ↦ h₀ _ _)
-    (by filter_upwards [e₁, e₂] with t h₁ h₂ using h₁.add h₂)
-    (((d₁.add d₂).congr_deriv ?_).congr_of_eventuallyEq
-      (by filter_upwards [e₁, e₂] with t h₁ h₂ using integral_add h₁ h₂))
-  rw [← integral_neg, ← integral_add]
-  · exact integral_congr_ae (Eventually.of_forall fun x ↦ by ring)
-  · exact (integrable_fderiv_apply_comp hD hF hu hξ hξc hξD).integrableOn.sub (hbdd hFu)
-  · exact (hbdd hWu).neg
+/-- **The first inner variation of `∫ W(u)`.** For a nonnegative function `W` and a map `u` with
+`W(u)` integrable on a set `D`, the energy `∫_D W(u)` has first inner variation `-∫_D W(u) div ξ`
+along every compactly supported `C¹` vector field `ξ` with support in `D`. No regularity of `W` or
+`u` is assumed: `W` may be the indicator function of a set. -/
+theorem hasFirstInnerVariation_lintegral_comp {W : Y → ℝ} (hW : ∀ y, 0 ≤ W y)
+    (hint : IntegrableOn (fun x ↦ W (u x)) D μ) (hξ : ContDiff ℝ 1 ξ) (hξc : HasCompactSupport ξ)
+    (hξD : support ξ ⊆ D) :
+    HasFirstInnerVariation (fun v A ↦ ∫⁻ x in A, ENNReal.ofReal (W (v x)) ∂μ) u ξ D
+      (-∫ x in D, W (u x) * LinearMap.trace ℝ E (fderiv ℝ ξ x).toLinearMap ∂μ) :=
+  .of_integral (Eventually.of_forall fun _ ↦ rfl)
+    (Eventually.of_forall fun _ ↦ Eventually.of_forall fun _ ↦ hW _)
+    (hint.eventually_comp_add_smul hξ hξc hξD)
+    (hint.hasDerivAt_setIntegral_comp_add_smul hξ hξc hξD)
 
 /-- **The first inner variation of `∫ F(Du)`.** For a nonnegative `C¹` integrand `F`, a locally
 Lipschitz map `u` on an open set `D` with `F(Du)` integrable on `D`, and a `C¹` vector field `ξ`
 with compact support in `D`, the energy `∫_D F(Du)` has first inner variation
 `∫_D (∂F(Du)[Du ∘ Dξ] - F(Du) div ξ)` along `ξ`. -/
-theorem hasFirstInnerVariation_lintegral_fderiv (hD : IsOpen D) (hF : ContDiff ℝ 1 F)
-    (hF₀ : ∀ M, 0 ≤ F M) (hu : LocallyLipschitzOn D u)
+theorem hasFirstInnerVariation_lintegral_fderiv {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] [FiniteDimensional ℝ G] {F : (E →L[ℝ] G) → ℝ} {u : E → G}
+    (hD : IsOpen D) (hF : ContDiff ℝ 1 F) (hF₀ : ∀ M, 0 ≤ F M) (hu : LocallyLipschitzOn D u)
     (hint : IntegrableOn (fun x ↦ F (fderiv ℝ u x)) D μ) (hξ : ContDiff ℝ 1 ξ)
     (hξc : HasCompactSupport ξ) (hξD : tsupport ξ ⊆ D) :
     HasFirstInnerVariation (fun v A ↦ ∫⁻ x in A, ENNReal.ofReal (F (fderiv ℝ v x)) ∂μ) u ξ D
       (∫ x in D, (fderiv ℝ F (fderiv ℝ u x) ((fderiv ℝ u x).comp (fderiv ℝ ξ x)) -
-        F (fderiv ℝ u x) * LinearMap.trace ℝ E (fderiv ℝ ξ x).toLinearMap) ∂μ) := by
-  simpa only [add_zero] using hasFirstInnerVariation_lintegral_fderiv_add (W := fun _ ↦ 0) hD hF
-    (fun M _ ↦ by simpa only [add_zero] using hF₀ M) hu hint integrableOn_zero hξ hξc hξD
+        F (fderiv ℝ u x) * LinearMap.trace ℝ E (fderiv ℝ ξ x).toLinearMap) ∂μ) :=
+  .of_integral (Eventually.of_forall fun _ ↦ rfl)
+    (Eventually.of_forall fun _ ↦ Eventually.of_forall fun _ ↦ hF₀ _)
+    (eventually_integrableOn_comp_innerVariation hD hF hu hint hξ hξc hξD)
+    (hasDerivAt_integral_comp_innerVariation_of_integrableOn hD hF hu hint hξ hξc hξD)
 
-end Gradient
+end Integral
+
+/-- **The first inner variation of the Dirichlet energy.** For a real function `u` with `|∇u|²`
+integrable on a set `D` and a compactly supported `C¹` vector field `ξ` with support in `D`, the
+energy `∫_D |∇v|²` has at `u` first inner variation `∫_D (2 ⟪∇u, Dξ ∇u⟫ - |∇u|² div ξ)` along `ξ`.
+As the integrand is quadratic in `∇u`, no bound on `∇u` is needed. -/
+theorem hasFirstInnerVariation_lintegral_norm_fderiv_sq {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℝ H] [FiniteDimensional ℝ H] [MeasurableSpace H] [BorelSpace H]
+    {μ : Measure H} [μ.IsAddHaarMeasure] {u : H → ℝ} {ξ : H → H} {D : Set H}
+    (hint : IntegrableOn (fun x ↦ ‖fderiv ℝ u x‖ ^ 2) D μ) (hξ : ContDiff ℝ 1 ξ)
+    (hξc : HasCompactSupport ξ) (hξD : support ξ ⊆ D) :
+    HasFirstInnerVariation (fun v A ↦ ∫⁻ x in A, ENNReal.ofReal (‖fderiv ℝ v x‖ ^ 2) ∂μ) u ξ D
+      (∫ x in D, (2 * ⟪∇ u x, fderiv ℝ ξ x (∇ u x)⟫ -
+        ‖∇ u x‖ ^ 2 * LinearMap.trace ℝ H (fderiv ℝ ξ x).toLinearMap) ∂μ) := by
+  -- Write `Du = ‖Du‖ • M` with `‖M‖ ≤ 1`, and move the factor `‖Du‖ ^ 2` into the weight.
+  let M (x : H) : StrongDual ℝ H := ‖fderiv ℝ u x‖⁻¹ • fderiv ℝ u x
+  have hM (x : H) : ‖fderiv ℝ u x‖ • M x = fderiv ℝ u x := by
+    rcases eq_or_ne (fderiv ℝ u x) 0 with h | h
+    · simp [h]
+    · exact smul_inv_smul₀ (norm_ne_zero_iff.2 h) _
+  have hMA (x : H) (A : H →L[ℝ] H) :
+      ‖fderiv ℝ u x‖ ^ 2 * ‖(M x).comp A‖ ^ 2 = ‖(fderiv ℝ u x).comp A‖ ^ 2 := by
+    conv_rhs => rw [← hM x, ContinuousLinearMap.smul_comp, norm_smul, norm_norm, mul_pow]
+  have hM₁ (x : H) : ‖fderiv ℝ u x‖ ^ 2 * ‖M x‖ ^ 2 = ‖fderiv ℝ u x‖ ^ 2 := by
+    conv_rhs => rw [← hM x, norm_smul, norm_norm, mul_pow]
+  have hMm : AEStronglyMeasurable M (μ.restrict D) :=
+    ((measurable_fderiv ℝ u).norm.inv.smul (measurable_fderiv ℝ u)).aestronglyMeasurable
+  have hMK : ∀ᵐ y ∂μ.restrict D, y ∈ tsupport ξ → ‖M y‖ ≤ 1 :=
+    Eventually.of_forall fun y _ ↦ by
+      rw [norm_smul, norm_inv, norm_norm]
+      exact inv_mul_le_one
+  have hint' : IntegrableOn (fun x ↦ ‖fderiv ℝ u x‖ ^ 2 * ‖M x‖ ^ 2) D μ := by
+    simpa only [hM₁] using hint
+  have hF : ContDiff ℝ 1 fun l : StrongDual ℝ H ↦ ‖l‖ ^ 2 := contDiff_norm_sq ℝ
+  have hw := hint.mono_set (inter_subset_left (t := tsupport ξ))
+  have hderiv (x : H) (A : H →L[ℝ] H) :
+      ‖fderiv ℝ u x‖ ^ 2 * fderiv ℝ (fun l : StrongDual ℝ H ↦ ‖l‖ ^ 2) (M x) ((M x).comp A) =
+        2 * ⟪∇ u x, A (∇ u x)⟫ := by
+    have hu : fderiv ℝ u x = innerSL ℝ (∇ u x) := by
+      ext y
+      rw [innerSL_apply_apply, inner_gradient_left]
+    have h : 2 * ⟪∇ u x, A (∇ u x)⟫ = fderiv ℝ (fun l : StrongDual ℝ H ↦ ‖l‖ ^ 2)
+        (fderiv ℝ u x) ((fderiv ℝ u x).comp A) := by
+      simp [hu, fderiv_norm_sq_apply, -inner_gradient_left]
+    rw [h]
+    conv_rhs => rw [← hM x]
+    simp only [fderiv_norm_sq_apply, ContinuousLinearMap.smul_comp, map_smul, smul_apply,
+      smul_eq_mul]
+    ring
+  obtain ⟨L, hL⟩ := hξ.lipschitzWith_of_hasCompactSupport hξc one_ne_zero
+  have hchain := eventually_forall_fderiv_comp_innerVariation (G := ℝ) hξ hL
+  refine .of_integral (Eventually.of_forall fun _ ↦ rfl)
+    (Eventually.of_forall fun _ ↦ Eventually.of_forall fun _ ↦ sq_nonneg _) ?_
+    (((hasDerivAt_integral_pullback_innerVariation hF hMm hw hξ hξc hξD hMK hint').congr_deriv
+      ?_).congr_of_eventuallyEq ?_)
+  · filter_upwards [hchain,
+      eventually_integrableOn_pullback_innerVariation hF hMm hw hξ hξc hξD hMK hint'] with t ht h
+    simpa only [ht u, hMA] using h
+  · simp only [mul_sub, hderiv, ← mul_assoc, hM₁, norm_gradient_eq_norm_fderiv]
+  · filter_upwards [hchain] with t ht
+    simp only [ht u, hMA]
 
 /-! ### Stationary points -/
 
