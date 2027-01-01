@@ -9,7 +9,8 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.ComplexManifo
 public import TauCeti.Analysis.Complex.Polydisc.Basic
 public import TauCeti.Analysis.Complex.Wirtinger.Polydisc
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
-import TauCeti.Geometry.Manifold.ContMDiff.Atlas
+import TauCeti.Geometry.Manifold.Complex.CoordinateDisc
+import TauCeti.Geometry.Manifold.Diffeomorph.RestrictScalars
 import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.Leibniz
 import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.Opens.Contraction
 
@@ -374,44 +375,16 @@ theorem exists_opens_forall_exists_delBar_eq [FiniteDimensional ℂ E] [Complete
       η.IsOfType (ofComplexManifold E U) p (q + 1) → (ofComplexManifold E U).delBar η = 0 →
         ∃ ξ : SmoothForm 𝓘(ℝ, E) U F k, ξ.IsOfType (ofComplexManifold E U) p q ∧
           (ofComplexManifold E U).delBar ξ = η := by
-  let L := (Module.finBasis ℂ E).equivFunL
-  let φ := extChartAt 𝓘(ℂ, E) x
-  -- a polydisc in the image of the chart, and its inverse image in `V`
-  have hC : φ.target ∩ φ.symm ⁻¹' V ∈ 𝓝 (φ x) :=
-    inter_mem (extChartAt_target_mem_nhds x) <|
-      (continuousAt_extChartAt_symm x).preimage_mem_nhds <| by
-        rw [extChartAt_to_inv x]
-        exact V.isOpen.mem_nhds hx
-  obtain ⟨r, hr, hrC⟩ := Metric.mem_nhds_iff.1 (L.symm.continuousAt.preimage_mem_nhds
-    (x := L (φ x)) (by rwa [L.symm_apply_apply]))
-  let c := L (φ x)
-  have hP (z) : z ∈ polydisc c (fun _ ↦ r) ↔ z ∈ Metric.ball c r := by
-    rw [← SetLike.mem_coe, coe_polydisc, ball_pi _ hr]
-  let C : Opens E := ⟨L ⁻¹' (polydisc c fun _ ↦ r), (polydisc c _).isOpen.preimage L.continuous⟩
-  have hCt (z) (hz : z ∈ C) : z ∈ φ.target ∩ φ.symm ⁻¹' V := by
-    simpa using hrC ((hP _).1 hz)
-  let U : Opens M := ⟨(chartAt E x).source ∩ φ ⁻¹' C,
-    isOpen_extChartAt_preimage (I := 𝓘(ℂ, E)) x C.isOpen⟩
-  let e := extChartAtRestrictDiffeomorph (I := 𝓘(ℂ, E)) ∞ x (C := C) (U := U)
-    (fun z hz ↦ (hCt z hz).1) rfl
-  refine ⟨U, fun y hy ↦ ?_, ⟨mem_chart_source E x, ?_⟩, fun hη hclosed ↦ ?_⟩
-  · have hy' := (hCt _ hy.2).2
-    rwa [mem_preimage, φ.left_inv (by rw [extChartAt_source]; exact hy.1)] at hy'
-  · exact (hP _).2 (Metric.mem_ball_self hr)
-  · let f : U → polydisc c fun _ ↦ r := fun y ↦ ⟨L (e y), (e y).property⟩
-    let g : polydisc c (fun _ ↦ r) → U := fun z ↦ e.symm ⟨L.symm z, by
-      rw [← SetLike.mem_coe, Opens.coe_mk, mem_preimage, L.apply_symm_apply]
-      exact z.property⟩
-    have hf : ContMDiff 𝓘(ℂ, E) 𝓘(ℂ, _ → ℂ) ∞ f := (ContMDiff.subtypeVal_comp_iff _ _).1 <|
-      (L.contDiff.contMDiff.comp contMDiff_subtypeVal).comp e.contMDiff
-    have hg : ContMDiff 𝓘(ℂ, _ → ℂ) 𝓘(ℂ, E) ∞ g := e.symm.contMDiff.comp <|
-      (ContMDiff.subtypeVal_comp_iff _ _).1 <| L.symm.contDiff.contMDiff.comp contMDiff_subtypeVal
-    exact hη.exists_delBar_eq_of_leftInverse
-      (by simpa only [modelWithCornersSelf_restrictScalars] using hf.restrictScalars ℝ)
-      (isPseudoholomorphic_ofComplexManifold_iff.2 (hf.mdifferentiable (by simp)))
-      (by simpa only [modelWithCornersSelf_restrictScalars] using hg.restrictScalars ℝ)
-      (isPseudoholomorphic_ofComplexManifold_iff.2 (hg.mdifferentiable (by simp)))
-      (fun y ↦ by simp [f, g]) (fun η hη hclosed ↦ hη.exists_delBar_eq_of_polydisc hclosed) hclosed
+  obtain ⟨U, hxU, hUV, c, r, -, ⟨e⟩⟩ :=
+    exists_opens_subset_diffeomorph_polydisc ∞ (E := E) (V.isOpen.mem_nhds hx)
+  let er := e.restrictScalarsSelf ℝ
+  have he : IsPseudoholomorphic (ofComplexManifold E U) (ofComplexManifold _ (polydisc c _)) er :=
+    isPseudoholomorphic_ofComplexManifold_iff.2 <| by
+      simpa only [er, Diffeomorph.coe_restrictScalarsSelf] using
+        e.contMDiff.mdifferentiable (by simp)
+  exact ⟨U, hUV, hxU, fun hη hclosed ↦ hη.exists_delBar_eq_of_leftInverse er.contMDiff he
+    er.symm.contMDiff (he.diffeomorph_symm (by simp)) er.symm_apply_apply
+    (fun η hη hclosed ↦ hη.exists_delBar_eq_of_polydisc hclosed) hclosed⟩
 
 end Manifold
 

@@ -61,19 +61,30 @@ namespace TauCeti.Dolbeault
 
 open SmoothAlmostComplexStructure
 
-variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℂ E]
-  {M : Type} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
-  {F : Type} [NormedAddCommGroup F] [NormedSpace ℂ F]
+universe t u v w
 
--- Instance search finds the first three instances. They are variables because they occur in the
--- type of `Sheaf.H'`, and Lean abstracts compound proof terms in the bodies of definitions but not
--- in their types; comparing the two forms is slow.
-variable [HasSheafify (Opens.grothendieckTopology (TopCat.of M)) AddCommGrpCat.{0}]
-  [HasExt.{0} (Sheaf (Opens.grothendieckTopology (TopCat.of M)) AddCommGrpCat.{0})]
+/-! ### The class of a closed form -/
+
+section Class
+
+variable {E : Type v} [NormedAddCommGroup E] [NormedSpace ℂ E]
+  {M : Type (max u v w)} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
+  {F : Type w} [NormedAddCommGroup F] [NormedSpace ℂ F]
+
+-- Instance search finds the first three instances in universe zero. They are variables because they
+-- occur in the type of `Sheaf.H'`, and Lean abstracts compound proof terms in the bodies of
+-- definitions but not in their types; comparing the two forms is slow.
+-- That forgetting the module structures preserves homology is found when `M` is in universe zero,
+-- the universe of `ℂ`.
+variable [HasSheafify (Opens.grothendieckTopology (TopCat.of M)) AddCommGrpCat.{max u v w}]
+  [HasExt.{t} (Sheaf (Opens.grothendieckTopology (TopCat.of M)) AddCommGrpCat.{max u v w})]
   [(Opens.grothendieckTopology (TopCat.of M)).HasSheafCompose
-    (forget₂ (ModuleCat.{0} ℂ) AddCommGrpCat.{0})]
+    (forget₂ (ModuleCat.{max u v w} ℂ) AddCommGrpCat.{max u v w})]
+  [(sheafCompose (Opens.grothendieckTopology (TopCat.of M))
+    (forget₂ (ModuleCat.{max u v w} ℂ) AddCommGrpCat.{max u v w})).PreservesHomology]
   [FiniteDimensional ℂ E] [CompleteSpace F] {p : ℕ}
-  {G : TopCat.Sheaf (ModuleCat.{0} ℂ) (TopCat.of M)} (ι : G ⟶ typeFormsSheaf E M F p 0) [Mono ι]
+  {G : TopCat.Sheaf (ModuleCat.{max u v w} ℂ) (TopCat.of M)}
+  (ι : G ⟶ typeFormsSheaf E M F p 0) [Mono ι]
   {hι : ι ≫ typeFormsSheaf.delBar E M F p 0 = 0}
   (hG : (ShortComplex.mk ι (typeFormsSheaf.delBar E M F p 0) hι).Exact) (q : ℕ)
 
@@ -82,7 +93,8 @@ variable [HasSheafify (Opens.grothendieckTopology (TopCat.of M)) AddCommGrpCat.{
 manifold `M`, a `∂bar`-closed form of type `(p,q)` on `M` has a class in `H^q(M, G)`. -/
 def sheafClass : closedForms E M F p q →ₗ[ℂ]
     ((sheafCompose (Opens.grothendieckTopology (TopCat.of M))
-      (forget₂ (ModuleCat.{0} ℂ) AddCommGrpCat.{0})).obj G).H'.{0} q (⊤ : Opens M) :=
+      (forget₂ (ModuleCat.{max u v w} ℂ) AddCommGrpCat.{max u v w})).obj G).H'.{t} q
+        (⊤ : Opens M) :=
   Sheaf.H'.resolutionClassLinear (ι ≫ (dolbeaultSheafComplexXIso p 0).inv)
     (dolbeaultSheafComplex.augmentation_comp_d hι) (dolbeaultSheafComplex.exact_augmentation hG)
     (dolbeaultSheafComplex.exactAt_succ p) (⊤ : Opens M) q ∘ₗ
@@ -91,13 +103,28 @@ def sheafClass : closedForms E M F p q →ₗ[ℂ]
 /-- The class of a closed form `φ` is `CategoryTheory.Sheaf.H'.resolutionClassLinear` of the global
 section of the Dolbeault complex of sheaves given by `φ`. -/
 theorem sheafClass_eq_resolutionClassLinear (φ : closedForms E M F p q) :
-    sheafClass ι hG q φ = Sheaf.H'.resolutionClassLinear _
+    sheafClass.{t, u, v, w} ι hG q φ = Sheaf.H'.resolutionClassLinear
+      (ι ≫ (dolbeaultSheafComplexXIso p 0).inv)
       (dolbeaultSheafComplex.augmentation_comp_d hι) (dolbeaultSheafComplex.exact_augmentation hG)
       (dolbeaultSheafComplex.exactAt_succ p) (⊤ : Opens M) q
       ((dolbeaultSheafComplex.closedFormsEquiv p q).symm φ) :=
   (rfl)
 
-variable [T2Space M] [SigmaCompactSpace M]
+end Class
+
+/-! ### The comparison with Dolbeault cohomology -/
+
+variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
+  {M : Type} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
+  [T2Space M] [SigmaCompactSpace M]
+  {F : Type} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+  [HasSheafify (Opens.grothendieckTopology (TopCat.of M)) AddCommGrpCat.{0}]
+  [HasExt.{0} (Sheaf (Opens.grothendieckTopology (TopCat.of M)) AddCommGrpCat.{0})]
+  [(Opens.grothendieckTopology (TopCat.of M)).HasSheafCompose
+    (forget₂ (ModuleCat.{0} ℂ) AddCommGrpCat.{0})] {p : ℕ}
+  {G : TopCat.Sheaf (ModuleCat.{0} ℂ) (TopCat.of M)} (ι : G ⟶ typeFormsSheaf E M F p 0) [Mono ι]
+  {hι : ι ≫ typeFormsSheaf.delBar E M F p 0 = 0}
+  (hG : (ShortComplex.mk ι (typeFormsSheaf.delBar E M F p 0) hι).Exact) (q : ℕ)
 
 /-- If `M` is Hausdorff and `σ`-compact, then every class in `H^q(M, G)` is the class of a
 `∂bar`-closed form of type `(p,q)`. -/

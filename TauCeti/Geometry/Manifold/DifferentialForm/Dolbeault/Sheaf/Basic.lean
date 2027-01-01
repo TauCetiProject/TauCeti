@@ -10,8 +10,6 @@ public import Mathlib.Topology.Sheaves.LocalPredicate
 public import TauCeti.CategoryTheory.Sites.GlobalSections
 public import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.Complex
 public import TauCeti.Geometry.Manifold.DifferentialForm.Opens
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
-import TauCeti.LinearAlgebra.LinearEquiv.Basic
 
 /-!
 # The sheaves of smooth forms of type `(p,q)` and the Dolbeault complex of sheaves

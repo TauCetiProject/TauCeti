@@ -152,21 +152,8 @@ theorem delBar_app_eq_zero_iff_mdifferentiable {E : Type v} [NormedAddCommGroup 
   rw [← delBar_ofComplexManifold_eq_zero_iff, ← (sectionsEquiv U).map_eq_zero_iff,
     sectionsEquiv_delBar, ← mem_closedForms_iff_delBarType_eq_zero, mem_closedForms]
 
-variable {E M : Type u} [NormedAddCommGroup E] [NormedSpace ℂ E]
-  [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
-
-/-- A holomorphic function on `U`, as a smooth function of the underlying real manifold. -/
-private def toContMDiffMap {U : Opens M}
-    (s : (holomorphicStructureSheafModules 𝓘(ℂ, E) M).obj.obj (op U)) :
-    C^∞⟮𝓘(ℝ, E), U; 𝓘(ℝ, ℂ), ℂ⟯ :=
-  ⟨s, by simpa only [modelWithCornersSelf_restrictScalars] using
-    ((holomorphicStructureSheafModules.contMDiff s).of_le le_top).restrictScalars ℝ⟩
-
-omit [IsManifold 𝓘(ℂ, E) ∞ M] in
-private theorem toContMDiffMap_apply {U : Opens M}
-    (s : (holomorphicStructureSheafModules 𝓘(ℂ, E) M).obj.obj (op U)) (x : U) :
-    toContMDiffMap s x = s x :=
-  rfl
+variable {E : Type v} [NormedAddCommGroup E] [NormedSpace ℂ E]
+  {M : Type (max u v)} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
 
 variable (E M) in
 /-- The inclusion of the holomorphic functions on `U` into the smooth functions, seen as forms of
@@ -174,14 +161,14 @@ type `(0,0)`. -/
 private def holomorphicInclusionApp (U : Opens M) :
     (holomorphicStructureSheafModules 𝓘(ℂ, E) M).obj.obj (op U) →ₗ[ℂ]
       (ofComplexManifold E U).typeForms (F := ℂ) 0 0 where
-  toFun s := ⟨SmoothForm.ofFunction (toContMDiffMap s),
+  toFun s := ⟨SmoothForm.ofFunction (holomorphicStructureSheafModules.toContMDiffMap s),
     (mem_typeForms _ _ _ _).2 (SmoothForm.isOfType_zero_zero _ _)⟩
   map_add' s t := by
     ext x v
-    simp [toContMDiffMap_apply]
+    simp
   map_smul' c s := by
     ext x v
-    simp [toContMDiffMap_apply]
+    simp
 
 variable (E M) in
 /-- The inclusion of holomorphic functions on the sections over `U`. -/
@@ -195,7 +182,7 @@ private theorem sectionsEquiv_holomorphicInclusionHom (U : Opens M)
     (sectionsEquiv U (holomorphicInclusionHom E M U s)).val.val =
       RoughForm.ofFunction 𝓘(ℝ, E) s := by
   ext x v
-  simp [holomorphicInclusionHom, holomorphicInclusionApp, toContMDiffMap_apply]
+  simp [holomorphicInclusionHom, holomorphicInclusionApp]
 
 variable (E M) in
 /-- The inclusion `𝒪 ⟶ ℰ^(0,0)` of the sheaf of holomorphic functions on a complex manifold into the
@@ -250,7 +237,7 @@ theorem holomorphicInclusion_comp_delBar :
 theorem exact_holomorphicInclusion [FiniteDimensional ℂ E] :
     (ShortComplex.mk (holomorphicInclusion E M) (delBar E M ℂ 0 0)
       holomorphicInclusion_comp_delBar).Exact := by
-  refine TopCat.Sheaf.exact_of_isBasis_moduleCat.{u, 0, u} (B := Set.univ)
+  refine TopCat.Sheaf.exact_of_isBasis_moduleCat.{max u v, 0, max u v} (B := Set.univ)
     (Opens.isBasis_iff_nbhd.2 fun hx ↦ ⟨_, Set.mem_univ _, hx, le_rfl⟩)
     fun U _ (s : (typeFormsSheaf E M ℂ 0 0).obj.obj (op U)) hs ↦ ?_
   have : IsManifold 𝓘(ℂ, E) 1 M := .of_le (n := ∞) (by simp)
