@@ -7,10 +7,14 @@ module
 
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
+public import Mathlib.MeasureTheory.MeasurableSpace.CountablyGenerated
 public import Mathlib.MeasureTheory.Measure.Typeclasses.NoAtoms
+public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
+public import Mathlib.MeasureTheory.Measure.Typeclasses.SFinite
 import Mathlib.Topology.NatEmbedding
 import TauCeti.Data.Set.Pairwise
 import TauCeti.MeasureTheory.Function.Lp.Indicator
+import TauCeti.MeasureTheory.Measure.Atom
 
 /-!
 # Infinite-dimensional `Lᵖ` spaces
@@ -24,7 +28,9 @@ carry infinitely many pairwise disjoint sets of finite positive measure.
   Riemannian volume of a manifold of positive dimension.
 * A nonzero measure without atoms (`TauCeti.not_finiteDimensional_Lp_of_noAtoms`): every set of
   positive measure splits into a set of finite positive measure and a remainder of positive measure.
-  This applies to the Lebesgue measure on a nondegenerate interval.
+  For a σ-finite measure that gives points measure zero, this applies to the restriction to any set
+  of positive measure (`TauCeti.not_finiteDimensional_Lp_restrict_of_nullSingletonClass`), such as
+  the Lebesgue measure on `[0, 1]`.
 -/
 
 public section
@@ -73,5 +79,19 @@ theorem not_finiteDimensional_Lp_of_noAtoms {α E : Type*} {m : MeasurableSpace 
       exact tsub_pos_of_lt hlt
   exact not_finiteDimensional_Lp_of_pairwise_disjoint (fun n ↦ (hs n).1) (fun n ↦ (hs n).2.2)
     (fun n ↦ (hs n).2.1.ne') hd
+
+/-- **Infinite-dimensional `Lᵖ` spaces over sets of positive measure.** Let `μ` be a measure with
+zero mass on every singleton of a countably separated measurable space, and let `s` be a set of
+positive measure on which `μ` is σ-finite. Then `Lᵖ(s; E)` is infinite dimensional for every
+exponent `p` and every nonzero `E`. For instance, every `Lᵖ([0, 1])` is infinite dimensional. -/
+theorem not_finiteDimensional_Lp_restrict_of_nullSingletonClass {α E : Type*}
+    {m : MeasurableSpace α} [MeasurableSpace.CountablySeparated α] [NormedAddCommGroup E]
+    [Nontrivial E] (𝕜 : Type*) [NormedDivisionRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
+    {μ : Measure α} [NullSingletonClass μ] {s : Set α} [SigmaFinite (μ.restrict s)] (hs : μ s ≠ 0)
+    (p : ℝ≥0∞) :
+    ¬ FiniteDimensional 𝕜 (Lp E p (μ.restrict s)) := by
+  have : NoAtoms (μ.restrict s) := Measure.noAtoms_of_nullSingletonClass
+  have : NeZero (μ.restrict s) := ⟨mt Measure.restrict_eq_zero.1 hs⟩
+  exact not_finiteDimensional_Lp_of_noAtoms 𝕜 _ p
 
 end TauCeti

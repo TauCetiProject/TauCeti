@@ -14,7 +14,6 @@ import TauCeti.MeasureTheory.Function.Lp.AeConvergence
 import TauCeti.MeasureTheory.Function.Lp.Linfty.DisjointIndicator
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
-import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Basic
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Dual
 
 /-!
@@ -27,18 +26,19 @@ finite-dimensional (`TauCeti.forall_not_antilipschitzWith_Lp_top_iff`). The meas
 For finite exponents the second condition is absent: whether `Lᵖ(μ; X)` contains `c₀` depends
 only on `X`, as soon as `μ` has a set of positive finite measure.
 
-If `L∞(μ)` is infinite-dimensional, then `μ` has infinitely many pairwise disjoint sets of positive
-measure, and placing the coordinates of a null sequence on them embeds `c₀` isometrically. If
-`L∞(μ)` is finite-dimensional, consider a series in `L∞(μ; X)` whose finite subsums are bounded. At
-almost every point its values have bounded subsums in `X`, so they are unconditionally summable if
-`X` contains no copy of `c₀`. By `TauCeti.tendsto_Lp_of_ae_tendsto_of_finiteDimensional` the series
-then converges unconditionally in `L∞(μ; X)`, and the theorem of Bessaga and Pełczyński rules out a
-copy of `c₀`.
+If `L∞(μ)` is infinite-dimensional, then `μ` has a sequence of pairwise disjoint measurable sets of
+positive measure, and placing the coordinates of a null sequence on them embeds `c₀` isometrically.
+If `L∞(μ)` is finite-dimensional, consider a series in `L∞(μ; X)` whose finite subsums are bounded.
+At almost every point its values have bounded subsums in `X`, so they are unconditionally summable
+if `X` contains no copy of `c₀`. By `TauCeti.tendsto_Lp_of_ae_tendsto_of_finiteDimensional` the
+series then converges unconditionally in `L∞(μ; X)`, and the theorem of Bessaga and Pełczyński rules
+out a copy of `c₀`.
 
 ## Main results
 
 * `TauCeti.exists_linearIsometry_zeroAtInfty_Lp_top_of_not_finiteDimensional`: an isometric copy of
-  `c₀` in `L∞(μ; X)` for infinite-dimensional scalar `L∞(μ)` and `X ≠ 0`;
+  `C₀(ι, 𝕜)`, `ι` countable, and in particular of `c₀`, in `L∞(μ; X)` for infinite-dimensional
+  scalar `L∞(μ)` and `X ≠ 0`;
 * `TauCeti.forall_not_antilipschitzWith_Lp_top_of_finiteDimensional`: no copy of `c₀` in
   `L∞(μ; X)` if `L∞(μ)` is finite-dimensional and `X` contains none;
 * `TauCeti.forall_not_antilipschitzWith_Lp_top_iff`: the characterization.
@@ -56,28 +56,26 @@ open scoped ENNReal NNReal Topology ZeroAtInfty
 
 namespace TauCeti
 
+/-- **Isometric copies of `c₀` in `L∞`.** If the scalar space `L∞(μ)` is infinite-dimensional and
+`X` is a nonzero normed space, then `C₀(ι, 𝕜)` embeds isometrically into `L∞(μ; X)` for every
+countable topological space `ι`. For `ι = ℕ` this is a copy of `c₀`. -/
+theorem exists_linearIsometry_zeroAtInfty_Lp_top_of_not_finiteDimensional {α 𝕜 : Type*}
+    (ι X : Type*) [TopologicalSpace ι] [Countable ι] [NormedField 𝕜] [NormedAlgebra ℝ 𝕜]
+    [NormedAddCommGroup X] [NormedSpace 𝕜 X] [Nontrivial X] {m : MeasurableSpace α} {μ : Measure α}
+    (h : ¬ FiniteDimensional 𝕜 (Lp 𝕜 ∞ μ)) : Nonempty (C₀(ι, 𝕜) →ₗᵢ[𝕜] Lp X ∞ μ) := by
+  let : NontriviallyNormedField 𝕜 :=
+    { ‹NormedField 𝕜› with
+      non_trivial := ⟨algebraMap ℝ 𝕜 2, by
+        rw [norm_algebraMap', Real.norm_ofNat]
+        exact one_lt_two⟩ }
+  let : NormedSpace ℝ X := NormedSpace.restrictScalars ℝ 𝕜 X
+  obtain ⟨J⟩ := exists_linearIsometry_lp_top_Lp_top_of_not_finiteDimensional ι 𝕜 h
+  obtain ⟨v, hv⟩ := exists_norm_eq X zero_le_one
+  exact ⟨((LinearIsometry.toSpanSingleton 𝕜 X hv).compLpₗᵢ ∞ μ).comp
+    (J.comp (ZeroAtInftyContinuousMap.toLpInfty 𝕜))⟩
+
 variable {α 𝕜 X : Type*} [RCLike 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
   {m : MeasurableSpace α} {μ : Measure α}
-
-variable (X) in
-/-- **Isometric copies of `c₀` in `L∞`.** If the scalar space `L∞(μ)` is infinite-dimensional and
-`X` is a nonzero normed space, then `c₀` embeds isometrically into `L∞(μ; X)`. -/
-theorem exists_linearIsometry_zeroAtInfty_Lp_top_of_not_finiteDimensional [Nontrivial X]
-    (h : ¬ FiniteDimensional 𝕜 (Lp 𝕜 ∞ μ)) : Nonempty (C₀(ℕ, 𝕜) →ₗᵢ[𝕜] Lp X ∞ μ) := by
-  obtain ⟨J⟩ := exists_linearIsometry_lp_top_Lp_top_of_not_finiteDimensional ℕ X h
-  let : NormedSpace ℝ X := NormedSpace.restrictScalars ℝ 𝕜 X
-  obtain ⟨v, hv⟩ := exists_norm_eq X zero_le_one
-  -- Multiplying a scalar null sequence by the unit vector `v` preserves its norm.
-  let P : C₀(ℕ, 𝕜) →L[𝕜] C₀(ℕ, X) := ZeroAtInftyContinuousMap.compLeft
-    (ContinuousLinearMap.toSpanSingleton 𝕜 v) ⟨1, fun c ↦ by simp [norm_smul, hv]⟩
-  have hP (f : C₀(ℕ, 𝕜)) (n : ℕ) : ‖P f n‖ = ‖f n‖ := by simp [P, norm_smul, hv]
-  refine ⟨⟨(J.comp (ZeroAtInftyContinuousMap.toLpInfty 𝕜)).toLinearMap ∘ₗ P.toLinearMap,
-    fun f ↦ ?_⟩⟩
-  refine ((J.comp (ZeroAtInftyContinuousMap.toLpInfty 𝕜)).norm_map (P f)).trans (le_antisymm ?_ ?_)
-  · exact (ZeroAtInftyContinuousMap.norm_le (norm_nonneg f)).2 fun n ↦
-      (hP f n).trans_le (ZeroAtInftyContinuousMap.norm_coe_le_norm f n)
-  · exact (ZeroAtInftyContinuousMap.norm_le (norm_nonneg (P f))).2 fun n ↦
-      (hP f n).symm.trans_le (ZeroAtInftyContinuousMap.norm_coe_le_norm (P f) n)
 
 /-- If the scalar space `L∞(μ)` is finite-dimensional and the Banach space `X` contains no copy of
 `c₀`, that is admits no bounded-below continuous linear map from `C₀(ℕ, 𝕜)`, then `L∞(μ; X)`
@@ -124,7 +122,7 @@ theorem forall_not_antilipschitzWith_Lp_top_iff [CompleteSpace X] [Nontrivial X]
       (lp.singleContinuousLinearMap 𝕜 (fun _ : Unit ↦ X) ∞ ())).comp S) _
       ((J.isometry.comp (lp.isometry_single ())).antilipschitzWith.comp hS)
   · by_contra hfin
-    obtain ⟨J⟩ := exists_linearIsometry_zeroAtInfty_Lp_top_of_not_finiteDimensional X hfin
+    obtain ⟨J⟩ := exists_linearIsometry_zeroAtInfty_Lp_top_of_not_finiteDimensional ℕ X hfin
     exact h J.toContinuousLinearMap 1 J.antilipschitzWith
 
 end TauCeti

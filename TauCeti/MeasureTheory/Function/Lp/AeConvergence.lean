@@ -10,20 +10,22 @@ public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 import Mathlib.Analysis.RCLike.Lemmas
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.Topology.MetricSpace.Sequences
+import TauCeti.Analysis.Normed.Module.Ball.Retraction
+import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # Almost everywhere convergence over a finite-dimensional `Lᵖ` space
 
 If the scalar space `Lᵖ(μ)` is finite-dimensional, then almost everywhere convergence of
-`Lᵖ` functions with values in any normed group implies convergence in the `Lᵖ` norm, for
-`1 ≤ p ≤ ∞` (`TauCeti.tendsto_Lp_of_ae_tendsto_of_finiteDimensional`). No integrable majorant is
-needed, and the values need not lie in a finite-dimensional space. The index filter only has to be
-countably generated, so the result applies to unconditional sums over a countable index set as well
-as to sequences.
+`Lᵖ` functions with values in any normed additive commutative group implies convergence in the `Lᵖ`
+norm, for `1 ≤ p ≤ ∞` (`TauCeti.tendsto_Lp_of_ae_tendsto_of_finiteDimensional`). No integrable
+majorant is needed, and the values need not lie in a finite-dimensional space. The index filter only
+has to be countably generated, so the result applies to unconditional sums over a countable index
+set as well as to sequences.
 
-The exponent `p = ∞` is the main case. There, convergence in norm is uniform convergence off a null
-set, and finite dimension means that `μ` has no infinite sequence of pairwise disjoint measurable
-sets of positive measure.
+The exponent `p = ∞` is the main case. There, convergence in norm is convergence in the essential
+supremum norm, and finite dimension means that `μ` has no infinite sequence of pairwise disjoint
+measurable sets of positive measure.
 -/
 
 public section
@@ -58,39 +60,27 @@ scalar space `Lᵖ(μ)` is finite-dimensional. -/
 private theorem tendsto_zero_of_ae_tendsto_zero (𝕜 : Type*) [RCLike 𝕜]
     [FiniteDimensional 𝕜 (Lp 𝕜 p μ)] {f : ℕ → Lp E p μ}
     (h : ∀ᵐ x ∂μ, Tendsto (fun n ↦ f n x) atTop (𝓝 0)) : Tendsto f atTop (𝓝 0) := by
-  -- Pass to the scalar functions `‖f n‖`, scaled into the unit ball.
-  let u (n : ℕ) : Lp 𝕜 p μ := (Lp.memLp (f n)).norm.ofReal.toLp _
-  have hu (n : ℕ) : ∀ᵐ x ∂μ, ‖u n x‖ = ‖f n x‖ := by
-    filter_upwards [((Lp.memLp (f n)).norm.ofReal (K := 𝕜)).coeFn_toLp] with x hx
-    rw [hx, RCLike.norm_ofReal, abs_norm]
-  have hun (n : ℕ) : ‖u n‖ = ‖f n‖ :=
-    le_antisymm (Lp.norm_le_norm_of_ae_le ((hu n).mono fun _ hx ↦ hx.le))
-      (Lp.norm_le_norm_of_ae_le ((hu n).mono fun _ hx ↦ hx.ge))
-  let c (n : ℕ) : ℝ := (max 1 ‖f n‖)⁻¹
-  have hc0 (n : ℕ) : 0 ≤ c n := by positivity
-  have hc1 (n : ℕ) : c n ≤ 1 := inv_le_one_of_one_le₀ (le_max_left _ _)
-  have hnorm (n : ℕ) : ‖(c n : 𝕜) • u n‖ = c n * ‖f n‖ := by
-    rw [norm_smul, RCLike.norm_ofReal, abs_of_nonneg (hc0 n), hun]
-  have hv : Tendsto (fun n ↦ (c n : 𝕜) • u n) atTop (𝓝 0) := by
+  -- Pass to the scalar functions `‖f n‖`, retracted onto the unit ball.
+  let u (n : ℕ) : Lp 𝕜 p μ := Lp.ofRealLI 𝕜 p μ (Lp.normLp (f n))
+  have hu (n : ℕ) : u n =ᵐ[μ] fun x ↦ (‖f n x‖ : 𝕜) := Lp.coeFn_ofRealLI_normLp (f n)
+  have hun (n : ℕ) : ‖u n‖ = ‖f n‖ := by rw [LinearIsometry.norm_map, Lp.norm_normLp]
+  have hv : Tendsto (fun n ↦ radialRetraction 1 (u n)) atTop (𝓝 0) := by
     refine tendsto_zero_of_ae_tendsto_zero_of_norm_le_one 𝕜 (fun n ↦ ?_) ?_
-    · rw [hnorm, inv_mul_le_one₀ (by positivity)]
-      exact le_max_right _ _
-    · filter_upwards [h, ae_all_iff.2 hu, ae_all_iff.2 fun n ↦ Lp.coeFn_smul (c n : 𝕜) (u n)]
-        with x hx hux hsmul
+    · rw [norm_radialRetraction zero_le_one]
+      exact min_le_right _ _
+    · filter_upwards [h, ae_all_iff.2 hu,
+        ae_all_iff.2 fun n ↦ Lp.coeFn_smul (min 1 (1 / ‖u n‖)) (u n)] with x hx hux hsmul
       refine squeeze_zero_norm (fun n ↦ ?_) (tendsto_zero_iff_norm_tendsto_zero.1 hx)
-      rw [hsmul n, Pi.smul_apply, norm_smul, RCLike.norm_ofReal, abs_of_nonneg (hc0 n), hux n]
-      exact mul_le_of_le_one_left (norm_nonneg _) (hc1 n)
-  -- Once the scaled norms are below one, no scaling takes place.
+      rw [radialRetraction_def, hsmul n, Pi.smul_apply, norm_smul, hux n, RCLike.norm_ofReal,
+        abs_norm, Real.norm_of_nonneg (by positivity)]
+      exact mul_le_of_le_one_left (norm_nonneg _) (min_le_left _ _)
+  -- Once the retracted norms are below one, the retraction has no effect.
   have hv0 := tendsto_zero_iff_norm_tendsto_zero.1 hv
   refine tendsto_zero_iff_norm_tendsto_zero.2 (hv0.congr' ?_)
   filter_upwards [hv0.eventually_lt_const one_pos] with n hn
-  rw [hnorm] at hn ⊢
-  have hlt : ‖f n‖ < 1 := by
-    by_contra! hge
-    rw [show c n = ‖f n‖⁻¹ by simp only [c, max_eq_right hge],
-      inv_mul_cancel₀ (one_pos.trans_le hge).ne'] at hn
-    exact hn.false
-  rw [show c n = 1 by simp only [c, max_eq_left hlt.le, inv_one], one_mul]
+  rw [norm_radialRetraction zero_le_one] at hn
+  have hlt : ‖u n‖ < 1 := (min_lt_iff.1 hn).resolve_right (lt_irrefl 1)
+  rw [radialRetraction_of_norm_le hlt.le, hun]
 
 /-- **Almost everywhere convergence over a finite-dimensional `Lᵖ` space.** Let `1 ≤ p ≤ ∞` and
 suppose that the scalar space `Lᵖ(μ)` is finite-dimensional. If functions `f i` in `Lᵖ(μ; E)`

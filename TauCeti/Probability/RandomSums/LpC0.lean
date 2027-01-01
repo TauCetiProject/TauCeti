@@ -39,9 +39,9 @@ Kwapień's sign test in its moment form
 dominates `‖fⱼ(t)‖ ^ p`. By dominated convergence `fⱼ → 0` in `Lᵖ`, whereas a bounded-below map
 keeps the images of the coordinate vectors away from zero.
 
-The exponent must be finite: if `μ` has infinitely many disjoint sets of positive measure, as the
-Lebesgue measure on `[0, 1]` does, then the closed linear span of their indicators is a copy of `c₀`
-in the scalar space `L∞(μ)`. For a general measure,
+The exponent must be finite: if `(Aₙ)` is an infinite sequence of pairwise disjoint measurable sets
+of positive measure, as exists for the Lebesgue measure on `[0, 1]`, then the closed linear span of
+their indicators is a copy of `c₀` in the scalar space `L∞(μ)`. For a general measure,
 `TauCeti.forall_not_antilipschitzWith_Lp_top_iff` characterizes the absence of `c₀` in `L∞(μ; X)`.
 
 ## References
@@ -176,7 +176,7 @@ theorem forall_not_antilipschitzWith_Lp_iff_of_not_finiteDimensional [CompleteSp
     (∀ (T : C₀(ℕ, 𝕜) →L[𝕜] Lp X p μ) (K : ℝ≥0), ¬AntilipschitzWith K T) ↔
       p ≠ ∞ ∧ ∀ (T : C₀(ℕ, 𝕜) →L[𝕜] X) (K : ℝ≥0), ¬AntilipschitzWith K T := by
   rcases eq_or_ne p ∞ with rfl | hp
-  · obtain ⟨J⟩ := exists_linearIsometry_zeroAtInfty_Lp_top_of_not_finiteDimensional X h
+  · obtain ⟨J⟩ := exists_linearIsometry_zeroAtInfty_Lp_top_of_not_finiteDimensional ℕ X h
     exact iff_of_false (fun hX ↦ hX J.toContinuousLinearMap 1 J.antilipschitzWith)
       fun hX ↦ hX.1 rfl
   · obtain ⟨s, hs, hμs₀, hμs, -⟩ :=
