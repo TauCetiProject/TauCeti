@@ -197,8 +197,7 @@ theorem lift₂_tensor_tensor (φ : MultilinearMap (RingHom.id R) (fun _ : Fin (
     (hφ' : ∀ a a' i, i ≠ 0 → a' i = 1 → φ a a' = 0) (a : Fin (m + 1) → A)
     (a' : Fin (n + 1) → A') :
     lift₂ φ hφ hφ' (tensor R A m a) (tensor R A' n a') = φ a a' := by
-  rw [lift₂, lift_tensor]
-  exact lift_tensor _ a'
+  simp [lift₂]
 
 end Bilinear
 

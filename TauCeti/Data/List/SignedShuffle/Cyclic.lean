@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.List.CyclicSum
 public import TauCeti.Data.List.SignedShuffle.Basic
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
-import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import Mathlib.Algebra.FreeMonoid.Basic
 import Mathlib.Algebra.Group.Indicator
 import Mathlib.Algebra.Ring.Parity
@@ -24,29 +24,26 @@ shuffle product of Hochschild chains. This file contains the combinatorics of th
 functions `F : List α → M` of a word with values in an abelian group, as in
 `TauCeti.Data.List.SignedShuffle.Basic`.
 
-On words, the Hochschild boundary of a chain with initial letter `c` and remaining letters `w` is
-`List.hochschildSum c w`. It has the products of adjacent letters of `w`, the product of `c` and the
-first letter of `w`, and the cyclic product of the last letter of `w` and `c`. Connes' operator is
-the signed sum `List.cyclicSum c w` over the rotations of `c :: w`.
+On words, the Hochschild boundary is `List.hochschildSum`, and Connes' operator is the signed sum
+`List.cyclicSum` over rotations.
 
 The two main theorems compute the sum over the cyclic shuffles of a function which comes from a
 boundary. Together they express the boundary of the cyclic shuffle product: the products of adjacent
-letters give the cyclic shuffle products with the boundaries of the factors, and the shuffles of
-the rotations of `(a * b) :: w` for the shuffles `w` of `u` and `v`; the faces which remove the
-initial unit give the shuffle products with Connes' operator on one of the factors.
+letters give the cyclic shuffle products with the boundaries of the factors, and the rotations of
+`(a * b) :: w` for the shuffles `w` of `u` and `v`, that is, Connes' operator on the shuffle
+product; the faces which remove the initial unit give the shuffle products with Connes' operator on
+one of the factors.
 
 ## Main definitions
 
-* `List.cyclicSum c w F`: the signed sum of `F` over the rotations of `c :: w`.
-* `List.hochschildSum c w K`: the Hochschild boundary of a word with initial letter `c`.
 * `List.cyclicShuffleSum a u b v F`: the signed sum of `F` over the cyclic shuffles of `a :: u` and
   `b :: v`.
 
 ## Main statements
 
-* `List.cyclicSum_barSum`: the sum over rotations takes the bar boundary to the Hochschild boundary.
 * `List.shuffleSum_hochschildSum`: the Hochschild boundary is a signed derivation for the shuffle
   product of words with commuting letters.
+* `List.cyclicShuffleSum_eq_splitSum`: an explicit formula for the sum over cyclic shuffles.
 * `List.cyclicShuffleSum_add_elimLast`: the cyclic shuffles which start with `a` or `b`.
 * `List.cyclicShuffleSum_barSum`: the bar boundary of a cyclic shuffle product.
 
@@ -71,262 +68,7 @@ namespace List
 variable {α β M N G : Type*} [AddCommGroup M] [AddCommGroup N] [FunLike G M N]
   [AddMonoidHomClass G M N]
 
-/-! ### The signed sum over rotations -/
-
-/-- The signed sum of `F` over the rotations `p ++ c :: s` of the word `c :: w`, for the
-decompositions `w = s ++ p`. The sign is that of the rotation. -/
-def cyclicSum (c : α) (w : List α) (F : List α → M) : M :=
-  splitSum (fun s p ↦ (-1 : ℤ) ^ (w.length * p.length) • F (p ++ c :: s)) w
-
-/-- The signed sum over the rotations of `c :: w`, as a sum over decompositions of `w`. -/
-theorem cyclicSum_eq_splitSum (c : α) (w : List α) (F : List α → M) :
-    cyclicSum c w F = splitSum (fun s p ↦ (-1 : ℤ) ^ (w.length * p.length) • F (p ++ c :: s)) w :=
-  (rfl)
-
-/-- The signed sum over the rotations of `c :: w`, with a sign not depending on `w`. -/
-private theorem cyclicSum_eq (c : α) (w : List α) (F : List α → M) : cyclicSum c w F =
-    splitSum (fun s p ↦ (-1 : ℤ) ^ ((s.length + p.length) * p.length) • F (p ++ c :: s)) w :=
-  splitSum_congr fun s p h ↦ by rw [← h, length_append]
-
-/-- A word with one letter has one rotation. -/
-@[simp]
-theorem cyclicSum_nil (c : α) (F : List α → M) : cyclicSum c [] F = F [c] := by
-  simp [cyclicSum]
-
-/-- The signed sum over rotations depends only on the values at the rotations. -/
-theorem cyclicSum_congr {c : α} {w : List α} {F G : List α → M}
-    (h : ∀ s p, s ++ p = w → F (p ++ c :: s) = G (p ++ c :: s)) :
-    cyclicSum c w F = cyclicSum c w G :=
-  splitSum_congr fun s p hsp ↦ by rw [h s p hsp]
-
-/-- The signed sum over rotations is additive in the function. -/
-theorem cyclicSum_add (c : α) (w : List α) (F G : List α → M) :
-    cyclicSum c w (fun t ↦ F t + G t) = cyclicSum c w F + cyclicSum c w G := by
-  simp only [cyclicSum, smul_add, splitSum_add]
-
-/-- The signed sum over rotations commutes with subtraction of functions. -/
-theorem cyclicSum_sub (c : α) (w : List α) (F G : List α → M) :
-    cyclicSum c w (fun t ↦ F t - G t) = cyclicSum c w F - cyclicSum c w G := by
-  simp only [cyclicSum, smul_sub, splitSum_sub]
-
-/-- The signed sum over rotations commutes with integer multiples of functions. -/
-theorem cyclicSum_zsmul (c : α) (w : List α) (n : ℤ) (F : List α → M) :
-    cyclicSum c w (fun t ↦ n • F t) = n • cyclicSum c w F := by
-  simp only [cyclicSum, smul_comm _ n, splitSum_zsmul]
-
-/-- The signed sum over rotations of the zero function vanishes. -/
-@[simp]
-theorem cyclicSum_zero (c : α) (w : List α) : cyclicSum c w (fun _ ↦ (0 : M)) = 0 := by
-  simp [cyclicSum]
-
-/-- An additive map commutes with the signed sum over rotations. -/
-theorem map_cyclicSum (f : G) (c : α) (w : List α) (F : List α → M) :
-    f (cyclicSum c w F) = cyclicSum c w (fun t ↦ f (F t)) := by
-  simp only [cyclicSum, map_splitSum, map_zsmul]
-
-/-- The signed sum over rotations is natural in the alphabet. -/
-theorem cyclicSum_map (f : β → α) (c : β) (w : List β) (F : List α → M) :
-    cyclicSum (f c) (w.map f) F = cyclicSum c w (fun t ↦ F (t.map f)) := by
-  simp [cyclicSum, splitSum_map]
-
-/-- Two signed sums over rotations can be interchanged. -/
-theorem cyclicSum_comm (c : α) (d : β) (w : List α) (w' : List β) (K : List α → List β → M) :
-    cyclicSum c w (fun X ↦ cyclicSum d w' (K X)) =
-      cyclicSum d w' (fun Y ↦ cyclicSum c w (fun X ↦ K X Y)) := by
-  simp only [cyclicSum, splitSum_eq_sum, Finset.smul_sum]
-  rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ smul_comm _ _ _
-
-/-- The bar boundary can be interchanged with a signed sum over rotations of another word. -/
-private theorem barSum_cyclicSum_comm [Mul α] (X : List α) (c : β) (w : List β)
-    (K : List α → List β → M) :
-    barSum X (fun X' ↦ cyclicSum c w (K X')) =
-      cyclicSum c w (fun Y ↦ barSum X fun X' ↦ K X' Y) := by
-  have h : cyclicSum c w (fun Y X' ↦ K X' Y) = fun X' ↦ cyclicSum c w (K X') :=
-    funext fun X' ↦ map_cyclicSum (Pi.evalAddMonoidHom _ X') c w fun Y X' ↦ K X' Y
-  rw [← h]
-  simpa only [barSumHom_apply] using map_cyclicSum (barSumHom X) c w fun Y X' ↦ K X' Y
-
-/-- A function of the last letter of the first word of a decomposition gives the same sum as the
-function of the first letter of the second word. -/
-private theorem splitSum_elimLast_eq_elimHead (A : List α → α → List α → M) (w : List α) :
-    splitSum (fun s p ↦ elimLast (fun d s' ↦ A s' d p) s) w =
-      splitSum (fun s p ↦ elimHead (fun d p' ↦ A s d p') p) w := by
-  induction w generalizing A with
-  | nil => simp
-  | cons a w ih =>
-    have h₀ (p : List α) : elimLast (fun d s' ↦ A s' d p) [a] = A [] a p :=
-      elimLast_concat _ [] a
-    have h₁ : splitSum (fun s p ↦ elimLast (fun d s' ↦ A s' d p) (a :: s)) w =
-        A [] a w + splitSum (fun s p ↦ elimLast (fun d s' ↦ A (a :: s') d p) s) w := by
-      cases w with
-      | nil => simp [h₀]
-      | cons b w => simp [splitSum_cons, h₀]
-    rw [splitSum_cons, h₁, ih (fun s ↦ A (a :: s)), splitSum_cons]
-    simp
-
-/-- For a function of the first letter `d` and the remaining letters, moving `d` to the end of the
-word is a rotation, and changes the signed sum over rotations by its sign. -/
-theorem cyclicSum_elimLast (c : α) (w : List α) (K : α → List α → M) :
-    cyclicSum c w (elimLast K) = (-1 : ℤ) ^ w.length • cyclicSum c w (elimHead K) := by
-  set n := w.length with hn
-  have hL (s p : List α) : (-1 : ℤ) ^ (n * p.length) • elimLast K (p ++ c :: s) =
-      elimLast (fun d s' ↦ (-1 : ℤ) ^ (n * p.length) • K d (p ++ c :: s')) s +
-        if s = [] then (-1 : ℤ) ^ (n * p.length) • K c p else 0 := by
-    rcases eq_nil_or_concat' s with rfl | ⟨s, d, rfl⟩
-    · simp
-    · rw [elimLast_concat, ite_eq_right (by simp), add_zero, ← cons_append, ← append_assoc,
-        elimLast_concat]
-  have hR (s p : List α) : (-1 : ℤ) ^ n • (-1 : ℤ) ^ (n * p.length) • elimHead K (p ++ c :: s) =
-      elimHead (fun d p' ↦ (-1 : ℤ) ^ (n * p'.length) • K d (p' ++ c :: s)) p +
-        if p = [] then (-1 : ℤ) ^ n • K c s else 0 := by
-    cases p with
-    | nil => simp
-    | cons d p =>
-      have h : (-1 : ℤ) ^ n * (-1 : ℤ) ^ (n * (p.length + 1)) = (-1 : ℤ) ^ (n * p.length) := by
-        rw [← pow_add]; exact neg_one_pow_congr (by grind)
-      simp [smul_smul, h]
-  have hs (Z : List α → M) : splitSum (fun s p ↦ if s = [] then Z p else 0) w = Z w := by
-    cases w <;> simp [splitSum_cons]
-  have hp (Z : List α → M) : splitSum (fun s p ↦ if p = [] then Z s else 0) w = Z w := by
-    rcases eq_nil_or_concat' w with rfl | ⟨w, d, rfl⟩ <;> simp [splitSum_concat]
-  rw [cyclicSum, cyclicSum, ← splitSum_zsmul]
-  simp only [← hn, hL, hR, splitSum_add, hs, hp,
-    splitSum_elimLast_eq_elimHead fun s d p ↦ (-1 : ℤ) ^ (n * p.length) • K d (p ++ c :: s)]
-  rw [neg_one_pow_congr (R := ℤ) (m := n * n) (n := n) (by grind)]
-
-/-- If a function of the first letter vanishes at the letters of `w`, then only the rotation of
-`c :: w` starting with `c` contributes to its signed sum. -/
-theorem cyclicSum_elimHead_eq {c : α} {w : List α} {K : α → List α → M}
-    (h : ∀ d ∈ w, ∀ t, K d t = 0) : cyclicSum c w (elimHead K) = K c w := by
-  rcases eq_nil_or_concat' w with rfl | ⟨w, d, rfl⟩
-  · simp
-  · have h₀ : splitSum (fun s p ↦ (-1 : ℤ) ^ ((w ++ [d]).length * (p ++ [d]).length) •
-        elimHead K (p ++ [d] ++ c :: s)) w = splitSum (fun _ _ ↦ 0) w := by
-      refine splitSum_congr fun s p hw ↦ ?_
-      cases p with
-      | nil => simp [h d]
-      | cons e p => rw [cons_append, cons_append, elimHead_cons, h e (by simp [← hw]), smul_zero]
-    rw [cyclicSum, splitSum_concat, h₀]
-    simp
-
-/-! ### The Hochschild boundary of a word -/
-
-section Hochschild
-
-variable [Mul α]
-
-/-- The Hochschild boundary of the word `c :: w` with initial letter `c`, for a function `K` of the
-initial letter and the remaining letters. The product of the last letter of `w` and `c` has the sign
-of the corresponding rotation. -/
-def hochschildSum (c : α) (w : List α) (K : α → List α → M) : M :=
-  elimHead (fun d t ↦ K (c * d) t) w - barSum w (K c) +
-    (-1 : ℤ) ^ w.length • elimLast (fun d t ↦ K (d * c) t) w
-
-/-- The defining formula of the Hochschild boundary of a word. -/
-theorem hochschildSum_def (c : α) (w : List α) (K : α → List α → M) :
-    hochschildSum c w K = elimHead (fun d t ↦ K (c * d) t) w - barSum w (K c) +
-      (-1 : ℤ) ^ w.length • elimLast (fun d t ↦ K (d * c) t) w :=
-  (rfl)
-
-/-- The Hochschild boundary of a word with one letter vanishes. -/
-@[simp]
-theorem hochschildSum_nil (c : α) (K : α → List α → M) : hochschildSum c [] K = 0 := by
-  simp [hochschildSum]
-
-/-- The Hochschild boundary of `c :: w` depends only on the values at words with one letter less. -/
-theorem hochschildSum_congr {c : α} {w : List α} {K L : α → List α → M}
-    (h : ∀ d t, t.length + 1 = w.length → K d t = L d t) :
-    hochschildSum c w K = hochschildSum c w L := by
-  rw [hochschildSum, hochschildSum, barSum_congr fun t ht ↦ h c t ht]
-  congr 2
-  · cases w with
-    | nil => simp
-    | cons d w => simpa using h _ w (by simp)
-  · rcases eq_nil_or_concat' w with rfl | ⟨w, d, rfl⟩
-    · simp
-    · rw [elimLast_concat, elimLast_concat, h _ w (by simp)]
-
-/-- An additive map commutes with the Hochschild boundary of a word. -/
-theorem map_hochschildSum (f : G) (c : α) (w : List α) (K : α → List α → M) :
-    f (hochschildSum c w K) = hochschildSum c w (fun d t ↦ f (K d t)) := by
-  have h₁ (L : α → List α → M) : f (elimHead L w) = elimHead (fun d t ↦ f (L d t)) w := by
-    cases w <;> simp
-  have h₂ (L : α → List α → M) : f (elimLast L w) = elimLast (fun d t ↦ f (L d t)) w := by
-    rcases eq_nil_or_concat' w with rfl | ⟨w, d, rfl⟩ <;> simp
-  rw [hochschildSum, map_add, map_sub, map_zsmul, h₁, h₂, map_barSum, hochschildSum]
-
-/-- The Hochschild boundary of a word for the zero function vanishes. -/
-@[simp]
-theorem hochschildSum_zero (c : α) (w : List α) : hochschildSum c w (fun _ _ ↦ (0 : M)) = 0 := by
-  simpa using (map_hochschildSum (0 : M →+ M) c w fun _ _ ↦ 0).symm
-
-/-- The Hochschild boundary of a word commutes with integer multiples of functions. -/
-theorem hochschildSum_zsmul (c : α) (w : List α) (n : ℤ) (K : α → List α → M) :
-    hochschildSum c w (fun d t ↦ n • K d t) = n • hochschildSum c w K :=
-  (map_hochschildSum (zsmulAddGroupHom n) c w K).symm
-
-/-- The Hochschild boundary of a word is natural for maps of the letters `g`, and `g₀` for the
-initial letter, which are compatible with products. -/
-theorem hochschildSum_map [Mul β] (g g₀ : β → α) (hg : ∀ x y, g (x * y) = g x * g y)
-    (hl : ∀ x y, g₀ (x * y) = g₀ x * g y) (hr : ∀ x y, g₀ (x * y) = g x * g₀ y) (c : β)
-    (w : List β) (K : α → List α → M) :
-    hochschildSum (g₀ c) (w.map g) K = hochschildSum c w (fun d t ↦ K (g₀ d) (t.map g)) := by
-  have h₁ : elimHead (fun d t ↦ K (g₀ c * d) t) (w.map g) =
-      elimHead (fun d t ↦ K (g₀ (c * d)) (t.map g)) w := by
-    cases w <;> simp [hl]
-  have h₂ : elimLast (fun d t ↦ K (d * g₀ c) t) (w.map g) =
-      elimLast (fun d t ↦ K (g₀ (d * c)) (t.map g)) w := by
-    rcases eq_nil_or_concat' w with rfl | ⟨w, d, rfl⟩ <;> simp [hr]
-  rw [hochschildSum, hochschildSum, h₁, h₂, barSum_map g hg, length_map]
-
-/-- **The signed sum over rotations takes the bar boundary to the Hochschild boundary.** -/
-theorem cyclicSum_barSum (c : α) (w : List α) (F : List α → M) :
-    cyclicSum c w (fun t ↦ barSum t F) = hochschildSum c w (fun d t ↦ cyclicSum d t F) := by
-  -- the products of `c` and the next letter, which is the first letter of `w`
-  have h₁ : splitSum (fun s p ↦ (-1 : ℤ) ^ (w.length * p.length + p.length) •
-      elimHead (fun d t ↦ F (p ++ c * d :: t)) s) w =
-        elimHead (fun d t ↦ cyclicSum (c * d) t F) w := by
-    cases w with
-    | nil => simp
-    | cons d w =>
-      rw [splitSum_cons, elimHead_nil, smul_zero, zero_add, elimHead_cons, cyclicSum]
-      refine splitSum_congr fun s p _ ↦ ?_
-      rw [elimHead_cons, length_cons, neg_one_pow_congr (n := w.length * p.length) (by grind)]
-  -- the products of the letter before `c`, which is the last letter of `w`, and `c`
-  have h₂ : splitSum (fun s p ↦ (-1 : ℤ) ^ (w.length * p.length + p.length + 1) •
-      elimLast (fun d t ↦ F (t ++ d * c :: s)) p) w =
-        (-1 : ℤ) ^ w.length • elimLast (fun d t ↦ cyclicSum (d * c) t F) w := by
-    rcases eq_nil_or_concat' w with rfl | ⟨w, d, rfl⟩
-    · simp
-    · rw [splitSum_concat, elimLast_nil, smul_zero, add_zero, elimLast_concat, cyclicSum,
-        ← splitSum_zsmul]
-      refine splitSum_congr fun s p _ ↦ ?_
-      simp only [elimLast_concat, length_append, length_singleton, smul_smul, ← pow_add]
-      exact congrArg (· • _) (neg_one_pow_congr (by grind))
-  have h₃ : barSum w (fun t ↦ cyclicSum c t F) = splitSum (fun s p ↦
-      barSum s (fun t ↦ (-1 : ℤ) ^ ((t.length + p.length) * p.length) • F (p ++ c :: t)) +
-      (-1 : ℤ) ^ s.length • barSum p (fun t ↦
-        (-1 : ℤ) ^ ((s.length + t.length) * t.length) • F (t ++ c :: s))) w := by
-    rw [← barSum_splitSum]; exact barSum_congr fun t _ ↦ cyclicSum_eq c t F
-  rw [hochschildSum, ← h₁, ← h₂, h₃, cyclicSum, ← splitSum_sub, ← splitSum_add]
-  refine splitSum_congr fun s p h ↦ ?_
-  have hl : w.length = s.length + p.length := by rw [← h, length_append]
-  have h₄ : barSum s (fun t ↦ (-1 : ℤ) ^ ((t.length + p.length) * p.length) • F (p ++ c :: t)) =
-      (-1 : ℤ) ^ (w.length * p.length + p.length) • barSum s (fun t ↦ F (p ++ c :: t)) := by
-    rw [← barSum_zsmul]
-    exact barSum_congr fun t ht ↦ congrArg (· • _) (neg_one_pow_congr (by grind))
-  have h₅ : (-1 : ℤ) ^ s.length • barSum p (fun t ↦
-      (-1 : ℤ) ^ ((s.length + t.length) * t.length) • F (t ++ c :: s)) =
-      (-1 : ℤ) ^ (w.length * p.length + 1) • barSum p (fun t ↦ F (t ++ c :: s)) := by
-    rw [← barSum_zsmul, ← barSum_zsmul]
-    refine barSum_congr fun t ht ↦ ?_
-    rw [smul_smul, ← pow_add]
-    exact congrArg (· • _) (neg_one_pow_congr (by grind))
-  rw [h₄, h₅, barSum_append_cons, barSum_cons]
-  module
-
-end Hochschild
+/-! ### The Hochschild boundary of a shuffle product -/
 
 /-- **The Hochschild boundary is a signed derivation for the shuffle product** of words with
 initial letters `a` and `b`, if the letters of the two words commute. The initial letter of the
@@ -353,12 +95,11 @@ theorem shuffleSum_hochschildSum [Semigroup α] {a b : α} {u v : List α}
         shuffleSum u v (elimLast fun d t ↦ K (d * (a * b)) t) := by
     rw [← shuffleSum_zsmul]
     exact shuffleSum_congr fun w hw ↦ by rw [hw.length_eq, length_append]
-  simp only [hochschildSum, shuffleSum_add, shuffleSum_sub, hsign]
+  simp only [hochschildSum_def, shuffleSum_add, shuffleSum_sub, hsign]
   rw [shuffleSum_elimHead, shuffleSum_elimLast, shuffleSum_barSum, commutatorSum_eq_zero
     fun x hx y hy ↦ hu x hx y (by simp [hy]), h₁, h₂]
-  simp only [mul_assoc, smul_add, smul_sub, smul_smul, ← pow_add]
-  rw [neg_one_pow_congr (R := ℤ) (m := u.length + v.length + v.length) (n := u.length) (by grind)]
-  module
+  simp only [mul_assoc, pow_add]
+  rcases neg_one_pow_eq_or ℤ v.length with h | h <;> rw [h] <;> module
 
 /-! ### Marked words -/
 
@@ -393,7 +134,7 @@ private theorem filterMark_cons (p : S → Prop) (F : List α → M) (a : α) (s
       filterMark (fun t ↦ p (s * t)) (fun w ↦ F (a :: w)) := by
   ext w
   by_cases h : p (s * (w.map Prod.snd).prod)
-  · rw [filterMark_of_pos _ (by simpa using h), filterMark_of_pos _ h]; rfl
+  · rw [filterMark_of_pos _ (by simpa using h), filterMark_of_pos _ h]; simp
   · rw [filterMark_of_neg _ (by simpa using h), filterMark_of_neg _ h]
 
 private theorem filterMark_concat (p : S → Prop) (F : List α → M) (a : α) (s : S) :
@@ -469,7 +210,8 @@ private theorem cyclicSum_marked {b : α} {m : S} {H : List (α × S) → M} {K 
     {v : List α} (h : ∀ s p : List α, s ++ p = v →
       H (p.map unmarked ++ (b, m) :: s.map unmarked) = K (p ++ b :: s)) :
     cyclicSum (b, m) (v.map unmarked) H = cyclicSum b v K := by
-  rw [cyclicSum, splitSum_map]
+  rw [cyclicSum_eq_splitSum, splitSum_map]
+  rw [cyclicSum_eq_splitSum]
   exact splitSum_congr fun s p hs ↦ by rw [h s p hs, length_map, length_map]
 
 end
@@ -500,15 +242,72 @@ noncomputable def cyclicShuffleSum (a : α) (u : List α) (b : α) (v : List α)
   cyclicSum (a, markL) (u.map unmarked) fun X ↦ cyclicSum (b, markR) (v.map unmarked) fun Y ↦
     shuffleSum X Y (filterMark LeftFirst F)
 
+/-- The shuffles of two rotations in which `a` comes before `b`, in terms of the position of `a`. -/
+private theorem shuffleSum_filterMark_leftFirst (a b : α) (p s p' s' : List α) (F : List α → M) :
+    shuffleSum (p.map unmarked ++ (a, markL) :: s.map unmarked)
+      (p'.map unmarked ++ (b, markR) :: s'.map unmarked) (filterMark LeftFirst F) =
+    splitSum (fun q r ↦ (-1 : ℤ) ^ ((s.length + 1) * q.length) • shuffleSum p q fun w ↦
+      shuffleSum s (r ++ b :: s') fun w' ↦ F (w ++ a :: w')) p' := by
+  have h₁ {w : List (α × FreeMonoid Bool)} {x y : List α} (hw : w ~ x.map unmarked ++
+      y.map unmarked) : (w.map Prod.snd).prod = 1 := by
+    refine prod_eq_one fun m hm ↦ ?_
+    obtain ⟨z, hz, rfl⟩ := mem_map.1 hm
+    have := hw.mem_iff.1 hz
+    aesop
+  rw [shuffleSum_append_cons, splitSum_append_cons, splitSum_map, splitSum_map, length_map]
+  -- if `b` comes before `a`, then the marks are in the wrong order
+  have h₀ : splitSum (fun q r ↦ (-1 : ℤ) ^ ((s.length + 1) *
+      (p'.map unmarked ++ (b, markR) :: q.map unmarked).length) •
+        shuffleSum (p.map unmarked) (p'.map unmarked ++ (b, markR) :: q.map unmarked) fun w₁ ↦
+          shuffleSum (s.map unmarked) (r.map unmarked) fun w₂ ↦
+            filterMark LeftFirst F (w₁ ++ (a, markL) :: w₂)) s' = 0 := by
+    rw [← splitSum_zero s']
+    refine splitSum_congr fun q r _ ↦ ?_
+    refine (congrArg _ ((shuffleSum_congr fun w₁ hw₁ ↦ ?_).trans (shuffleSum_zero _ _))).trans
+      (smul_zero _)
+    refine (shuffleSum_congr fun w₂ hw₂ ↦ filterMark_of_neg _ ?_).trans (shuffleSum_zero _ _)
+    have hm := prod_map_snd_eq (m := markR) (i := p.length + p'.length) (j := q.length)
+      (by simp only [map_append, map_cons, map_snd_map_unmarked, replicate_add, append_assoc]) hw₁
+    rw [map_append, map_cons, prod_append, prod_cons, hm, h₁ hw₂, mul_one]
+    exact not_leftFirst_markR_mul_markL
+  rw [h₀, add_zero]
+  refine splitSum_congr fun q r _ ↦ ?_
+  rw [length_map]
+  refine congrArg _ ?_
+  have hq := shuffleSum_map Prod.fst (p.map (unmarked (S := FreeMonoid Bool))) (q.map unmarked)
+    fun w ↦ shuffleSum s (r ++ b :: s') fun w' ↦ F (w ++ a :: w')
+  rw [map_fst_map_unmarked, map_fst_map_unmarked] at hq
+  rw [hq]
+  refine shuffleSum_congr fun w₁ hw₁ ↦ ?_
+  have hr := shuffleSum_map Prod.fst (s.map (unmarked (S := FreeMonoid Bool)))
+    (r.map unmarked ++ (b, markR) :: s'.map unmarked) fun w' ↦ F (w₁.map Prod.fst ++ a :: w')
+  simp only [map_append, map_cons, map_fst_map_unmarked] at hr
+  rw [hr]
+  refine shuffleSum_congr fun w₂ hw₂ ↦ ?_
+  have hm := prod_map_snd_eq (m := markR) (i := s.length + r.length) (j := s'.length)
+    (by simp only [map_append, map_cons, map_snd_map_unmarked, replicate_add, append_assoc]) hw₂
+  rw [filterMark_of_pos _ (by rw [map_append, map_cons, prod_append, prod_cons, hm, h₁ hw₁,
+    one_mul]), map_append, map_cons]
+
+/-- **An explicit formula for the signed sum over cyclic shuffles.** A cyclic shuffle is given by
+decompositions `u = s ++ p`, `v = s' ++ p'` and `p' = q ++ r`. It consists of a shuffle of `p` and
+`q`, the letter `a`, and a shuffle of `s` and `r ++ b :: s'`. -/
+theorem cyclicShuffleSum_eq_splitSum (a : α) (u : List α) (b : α) (v : List α) (F : List α → M) :
+    cyclicShuffleSum a u b v F = splitSum (fun s p ↦ splitSum (fun s' p' ↦
+      (-1 : ℤ) ^ (u.length * p.length + v.length * p'.length) •
+        splitSum (fun q r ↦ (-1 : ℤ) ^ ((s.length + 1) * q.length) • shuffleSum p q fun w ↦
+          shuffleSum s (r ++ b :: s') fun w' ↦ F (w ++ a :: w')) p') v) u := by
+  rw [cyclicShuffleSum, cyclicSum_eq_splitSum, splitSum_map]
+  refine splitSum_congr fun s p _ ↦ ?_
+  rw [cyclicSum_eq_splitSum, splitSum_map, ← splitSum_zsmul]
+  refine splitSum_congr fun s' p' _ ↦ ?_
+  simp only [shuffleSum_filterMark_leftFirst, length_map, smul_smul, pow_add]
+
 /-- The only cyclic shuffle of the words `[a]` and `[b]` is `[a, b]`. -/
 @[simp]
 theorem cyclicShuffleSum_nil_nil (a b : α) (F : List α → M) :
     cyclicShuffleSum a [] b [] F = F [a, b] := by
-  have h₁ : filterMark LeftFirst F [(a, markL), (b, markR)] = F [a, b] :=
-    filterMark_of_pos F (by simp)
-  have h₂ : filterMark LeftFirst F [(b, markR), (a, markL)] = 0 :=
-    filterMark_of_neg F (by simpa using not_leftFirst_markR_mul_markL)
-  simp [cyclicShuffleSum, shuffleSum_cons_cons, h₁, h₂]
+  simp [cyclicShuffleSum_eq_splitSum]
 
 /-- The signed sum over cyclic shuffles depends only on the values at the permutations of the
 concatenation of the two words. -/
@@ -549,10 +348,9 @@ theorem cyclicShuffleSum_map (f : β → α) (a : β) (u : List β) (b : β) (v 
     by_cases hw : LeftFirst (w.map Prod.snd).prod
     · rw [filterMark_of_pos _ (by rwa [h₁]), filterMark_of_pos _ hw, h₂]
     · rw [filterMark_of_neg _ (by rwa [h₁]), filterMark_of_neg _ hw]
-  rw [cyclicShuffleSum, hg, hg, show (f a, markL) = g (a, markL) from rfl,
-    show (f b, markR) = g (b, markR) from rfl, cyclicSum_map]
+  have ha (x : β) (m : FreeMonoid Bool) : (f x, m) = g (x, m) := by simp [g]
+  rw [cyclicShuffleSum, cyclicShuffleSum, hg, hg, ha, ha, cyclicSum_map]
   simp only [cyclicSum_map, shuffleSum_map, h]
-  rfl
 
 /-- The signed sum over cyclic shuffles is additive in the function. -/
 theorem cyclicShuffleSum_add (a : α) (u : List α) (b : α) (v : List α) (F G : List α → M) :
@@ -624,12 +422,9 @@ private theorem cyclicSum_cyclicSum_elimHead_add_elimLast (c d : β) (X₀ Y₀ 
     refine cyclicSum_congr fun s' p' h' ↦ ?_
     rw [shuffleSum_elimLast, hl d Y₀ s' p' h']
   rw [hK, hL]
-  simp only [cyclicSum_elimLast, cyclicSum_zsmul, smul_add, smul_smul, ← pow_add]
-  rw [neg_one_pow_congr (R := ℤ) (m := X₀.length + Y₀.length + (Y₀.length + 1 + X₀.length)) (n := 1)
-      (by grind),
-    neg_one_pow_congr (R := ℤ) (m := X₀.length + Y₀.length + Y₀.length) (n := X₀.length)
-      (by grind)]
-  module
+  simp only [cyclicSum_elimLast, cyclicSum_zsmul, pow_add]
+  rcases neg_one_pow_eq_or ℤ X₀.length with hX | hX <;>
+    rcases neg_one_pow_eq_or ℤ Y₀.length with hY | hY <;> rw [hX, hY] <;> module
 
 /-- The restriction of `F` to the words with `a` before `b`, as a function of the first letter and
 the remaining letters. -/
@@ -831,10 +626,11 @@ private theorem cyclicSum_commutatorSum_marked [Mul α] {a b : α} {u v : List �
         (-1 : ℤ) ^ u.length • shuffleSum u v (fun w ↦ cyclicSum (a * b) w F) := by
   have hK : (fun w ↦ cyclicSum (a * b) w F) = splitSum fun w₁ w₂ ↦
       (-1 : ℤ) ^ ((w₁.length + w₂.length) * w₂.length) • F (w₂ ++ (a * b) :: w₁) :=
-    funext fun w ↦ cyclicSum_eq _ _ _
-  rw [hK, shuffleSum_splitSum, cyclicSum, splitSum_map, ← splitSum_zsmul]
+    funext fun w ↦ (cyclicSum_eq_splitSum _ _ _).trans <|
+      splitSum_congr fun s p h ↦ by rw [← h, length_append]
+  rw [hK, shuffleSum_splitSum, cyclicSum_eq_splitSum, splitSum_map, ← splitSum_zsmul]
   refine splitSum_congr fun u₁ u₂ hu' ↦ ?_
-  rw [cyclicSum, splitSum_map, ← splitSum_zsmul, ← splitSum_zsmul]
+  rw [cyclicSum_eq_splitSum, splitSum_map, ← splitSum_zsmul, ← splitSum_zsmul]
   refine splitSum_congr fun v₁ v₂ hv' ↦ ?_
   have hl : shuffleSum u₁ v₁ (fun w₁ ↦ shuffleSum u₂ v₂ fun w₂ ↦
       (-1 : ℤ) ^ ((w₁.length + w₂.length) * w₂.length) • F (w₂ ++ (a * b) :: w₁)) =

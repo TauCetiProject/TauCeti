@@ -9,10 +9,11 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Group.Commute.Defs
 public import Mathlib.Algebra.Module.NatInt
 public import Mathlib.Data.List.Perm.Basic
-public import TauCeti.Data.List.OfFn
+public import TauCeti.Data.List.BarSum
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Module
+import TauCeti.Data.List.Shuffle
 
 /-!
 # Signed sums over the shuffles of two words
@@ -30,23 +31,20 @@ shuffle sum is therefore determined by the recursion
 (a :: u) sh (b :: v) = a (u sh (b :: v)) + (-1) ^ (|u| + 1) b ((a :: u) sh v).
 ```
 
-The bar boundary of a word is the alternating sum of the words obtained by multiplying two adjacent
-letters. It is a signed derivation for the shuffle product, up to the terms in which a letter of
-`u` meets a letter of `v`. Each such pair contributes its commutator, so that these terms vanish if
-the letters of `u` commute with the letters of `v`.
+The bar boundary `List.barSum` of a word is a signed derivation for the shuffle product, up
+to the terms in which a letter of `u` meets a letter of `v`. Each such pair contributes its
+commutator, so that these terms vanish if the letters of `u` commute with the letters of `v`.
 
 ## Main definitions
 
 * `List.shuffleSum u v F`: the signed sum of `F` over the shuffles of `u` and `v`.
-* `List.barSum w F`: the alternating sum of `F` over the words obtained from `w` by multiplying two
-  adjacent letters.
 * `List.commutatorSum u v F`: the contribution to the bar boundary of the shuffles of `u` and `v` of
   the products of a letter of `u` and a letter of `v`.
-* `List.splitSum K w`: the sum of `K s p` over the decompositions `w = s ++ p`.
 
 ## Main statements
 
 * `List.shuffleSum_concat_concat`: the recursion for the last letters.
+* `List.shuffleSum_append_cons`: the shuffles in terms of the position of a given letter.
 * `List.shuffleSum_barSum`: the bar boundary of a shuffle product.
 * `List.commutatorSum_eq_zero`: the correction term vanishes for commuting letters.
 * `List.shuffleSum_splitSum`: the shuffle product is compatible with deconcatenation.
@@ -55,7 +53,7 @@ The unsigned shuffles are `List.shuffles`.
 
 ## References
 
-* J.-L. Loday, *Cyclic Homology*, §§1.2 and 4.2.
+* J.-L. Loday, *Cyclic Homology*, §§1.1 and 4.2.
 * S. Eilenberg, S. Mac Lane, *On the groups H(Π, n), I*, Ann. of Math. 58 (1953), §5.
 -/
 
@@ -65,18 +63,6 @@ namespace List
 
 variable {α β M N G : Type*} [AddCommGroup M] [AddCommGroup N] [FunLike G M N]
   [AddMonoidHomClass G M N]
-
-/-- Induction on two words along the recursion for shuffles. The induction principle generated for
-`List.shuffles` is not available here, since the body of that definition is not exposed. -/
-private theorem shuffle_induction {P : List α → List α → Prop} (nil_left : ∀ v, P [] v)
-    (nil_right : ∀ a u, P (a :: u) [])
-    (cons_cons : ∀ a u b v, P u (b :: v) → P (a :: u) v → P (a :: u) (b :: v)) :
-    ∀ u v, P u v
-  | [], v => nil_left v
-  | a :: u, [] => nil_right a u
-  | a :: u, b :: v => cons_cons a u b v
-      (shuffle_induction nil_left nil_right cons_cons u (b :: v))
-      (shuffle_induction nil_left nil_right cons_cons (a :: u) v)
 
 /-! ### The signed shuffle sum -/
 
@@ -107,7 +93,7 @@ theorem shuffleSum_cons_cons (a b : α) (u v : List α) (F : List α → M) :
 /-- The signed shuffle sum is additive in the function. -/
 theorem shuffleSum_add (u v : List α) (F G : List α → M) :
     shuffleSum u v (fun w ↦ F w + G w) = shuffleSum u v F + shuffleSum u v G := by
-  induction u, v using shuffle_induction generalizing F G with
+  induction u, v using shuffles_induction generalizing F G with
   | nil_left v => simp
   | nil_right a u => simp
   | cons_cons a u b v ih₁ ih₂ => simp only [shuffleSum_cons_cons, ih₁, ih₂]; module
@@ -140,7 +126,7 @@ theorem shuffleSum_zero (u v : List α) : shuffleSum u v (fun _ ↦ (0 : M)) = 0
 /-- The signed shuffle sum depends only on the values at the permutations of `u ++ v`. -/
 theorem shuffleSum_congr {u v : List α} {F G : List α → M} (h : ∀ w, w ~ u ++ v → F w = G w) :
     shuffleSum u v F = shuffleSum u v G := by
-  induction u, v using shuffle_induction generalizing F G with
+  induction u, v using shuffles_induction generalizing F G with
   | nil_left v => simpa using h v (by simp)
   | nil_right a u => simpa using h (a :: u) (by simp)
   | cons_cons a u b v ih₁ ih₂ =>
@@ -150,7 +136,7 @@ theorem shuffleSum_congr {u v : List α} {F G : List α → M} (h : ∀ w, w ~ u
 /-- An additive map commutes with the signed shuffle sum. -/
 theorem map_shuffleSum (f : G) (u v : List α) (F : List α → M) :
     f (shuffleSum u v F) = shuffleSum u v (fun w ↦ f (F w)) := by
-  induction u, v using shuffle_induction generalizing F with
+  induction u, v using shuffles_induction generalizing F with
   | nil_left v => simp
   | nil_right a u => simp
   | cons_cons a u b v ih₁ ih₂ =>
@@ -159,7 +145,7 @@ theorem map_shuffleSum (f : G) (u v : List α) (F : List α → M) :
 /-- The signed shuffle sum is natural in the alphabet. -/
 theorem shuffleSum_map (f : β → α) (u v : List β) (F : List α → M) :
     shuffleSum (u.map f) (v.map f) F = shuffleSum u v (fun w ↦ F (w.map f)) := by
-  induction u, v using shuffle_induction generalizing F with
+  induction u, v using shuffles_induction generalizing F with
   | nil_left v => simp
   | nil_right a u => simp
   | cons_cons a u b v ih₁ ih₂ =>
@@ -191,7 +177,7 @@ theorem shuffleSum_concat_concat (a b : α) (u v : List α) (F : List α → M) 
     shuffleSum (u ++ [a]) (v ++ [b]) F =
       (-1 : ℤ) ^ (v.length + 1) • shuffleSum u (v ++ [b]) (fun w ↦ F (w ++ [a])) +
         shuffleSum (u ++ [a]) v (fun w ↦ F (w ++ [b])) := by
-  induction u, v using shuffle_induction generalizing F with
+  induction u, v using shuffles_induction generalizing F with
   | nil_left v =>
     induction v generalizing F with
     | nil => simp [shuffleSum_cons_cons]; abel
@@ -207,43 +193,7 @@ theorem shuffleSum_concat_concat (a b : α) (u v : List α) (F : List α → M) 
       cons_append]
     module
 
-/-! ### Functions of the first or the last letter -/
-
-/-- The function of a word which applies `K` to its first letter and the word of the remaining
-letters, and is zero at the empty word. -/
-def elimHead (K : α → List α → M) : List α → M
-  | [] => 0
-  | d :: w => K d w
-
-/-- The function `elimHead K` vanishes at the empty word. -/
-@[simp]
-theorem elimHead_nil (K : α → List α → M) : elimHead K [] = 0 := (rfl)
-
-/-- The function `elimHead K` applies `K` to the first letter and the remaining letters. -/
-@[simp]
-theorem elimHead_cons (K : α → List α → M) (d : α) (w : List α) : elimHead K (d :: w) = K d w :=
-  (rfl)
-
-/-- The function of a word which applies `K` to its last letter and the word of the remaining
-letters, and is zero at the empty word. -/
-def elimLast (K : α → List α → M) (w : List α) : M :=
-  w.getLast?.elim 0 fun d ↦ K d w.dropLast
-
-/-- The function `elimLast K` vanishes at the empty word. -/
-@[simp]
-theorem elimLast_nil (K : α → List α → M) : elimLast K [] = 0 := by simp [elimLast]
-
-/-- The function `elimLast K` applies `K` to the last letter and the remaining letters. -/
-@[simp]
-theorem elimLast_concat (K : α → List α → M) (w : List α) (d : α) :
-    elimLast K (w ++ [d]) = K d w := by
-  simp [elimLast]
-
-/-- Adding a first letter to a nonempty word does not change its last letter. -/
-@[simp]
-theorem elimLast_cons_cons (K : α → List α → M) (a b : α) (w : List α) :
-    elimLast K (a :: b :: w) = elimLast (fun d w' ↦ K d (a :: w')) (b :: w) := by
-  simp [elimLast]
+/-! ### The first and the last letter of a shuffle -/
 
 /-- The first letter of a shuffle is the first letter of one of the two words. -/
 theorem shuffleSum_elimHead (u v : List α) (K : α → List α → M) :
@@ -260,138 +210,26 @@ theorem shuffleSum_elimLast (u v : List α) (K : α → List α → M) :
     rcases eq_nil_or_concat' v with rfl | ⟨v, b, rfl⟩ <;>
     simp [shuffleSum_concat_concat]
 
-/-! ### The bar boundary -/
+/-! ### The bar boundary of a shuffle product -/
 
 section Bar
 
 variable [Mul α]
 
-/-- The bar boundary: the alternating sum of `F` over the words obtained from `w` by multiplying two
-adjacent letters, starting with the product of the first two letters. -/
-def barSum : List α → (List α → M) → M
-  | [], _ => 0
-  | [_], _ => 0
-  | a :: b :: w, F => F (a * b :: w) - barSum (b :: w) (fun w ↦ F (a :: w))
-
-/-- The bar boundary of the empty word vanishes. -/
-@[simp]
-theorem barSum_nil (F : List α → M) : barSum [] F = 0 := by simp [barSum]
-
-/-- The bar boundary of a word with one letter vanishes. -/
-@[simp]
-theorem barSum_singleton (a : α) (F : List α → M) : barSum [a] F = 0 := by simp [barSum]
-
-/-- The recursion for the bar boundary. -/
-theorem barSum_cons_cons (a b : α) (w : List α) (F : List α → M) :
-    barSum (a :: b :: w) F = F (a * b :: w) - barSum (b :: w) (fun w ↦ F (a :: w)) := by
-  simp [barSum]
-
-/-- The bar boundary as an alternating sum over the positions of the multiplied letters. -/
-theorem barSum_eq_sum (w : List α) (F : List α → M) : barSum w F =
-    ∑ i ∈ Finset.range (w.length - 1), (-1 : ℤ) ^ i • F (w.contractNth i (· * ·)) := by
-  induction w generalizing F with
-  | nil => simp
-  | cons a w ih =>
-    cases w with
-    | nil => simp
-    | cons b w =>
-      rw [barSum_cons_cons, ih, length_cons, length_cons, Nat.add_sub_cancel, Nat.add_sub_cancel,
-        length_cons, Finset.sum_range_succ', add_comm, sub_eq_add_neg, ← Finset.sum_neg_distrib]
-      simp [pow_succ]
-
-/-- The bar boundary is additive in the function. -/
-theorem barSum_add (w : List α) (F G : List α → M) :
-    barSum w (fun t ↦ F t + G t) = barSum w F + barSum w G := by
-  induction w generalizing F G with
-  | nil => simp
-  | cons a w ih =>
-    cases w with
-    | nil => simp
-    | cons b w => simp only [barSum_cons_cons, ih]; module
-
-/-- The bar boundary of a word, as an additive map of the function. -/
-def barSumHom (w : List α) : (List α → M) →+ M := AddMonoidHom.mk' (barSum w) (barSum_add w)
-
-/-- The additive map `barSumHom` is the bar boundary. -/
-@[simp]
-theorem barSumHom_apply (w : List α) (F : List α → M) : barSumHom w F = barSum w F := (rfl)
-
-/-- The bar boundary commutes with integer multiples of functions. -/
-theorem barSum_zsmul (w : List α) (n : ℤ) (F : List α → M) :
-    barSum w (fun t ↦ n • F t) = n • barSum w F :=
-  map_zsmul (barSumHom w) n F
-
-/-- The bar boundary of `w` depends only on the values at words with one letter less than `w`. -/
-theorem barSum_congr {w : List α} {F G : List α → M}
-    (h : ∀ t, t.length + 1 = w.length → F t = G t) : barSum w F = barSum w G := by
-  induction w generalizing F G with
-  | nil => simp
-  | cons a w ih =>
-    cases w with
-    | nil => simp
-    | cons b w =>
-      rw [barSum_cons_cons, barSum_cons_cons, h _ (by simp),
-        ih fun t ht ↦ h _ (by simpa using ht)]
-
-/-- An additive map commutes with the bar boundary. -/
-theorem map_barSum (f : G) (w : List α) (F : List α → M) :
-    f (barSum w F) = barSum w (fun t ↦ f (F t)) := by
-  induction w generalizing F with
-  | nil => simp
-  | cons a w ih =>
-    cases w with
-    | nil => simp
-    | cons b w => rw [barSum_cons_cons, barSum_cons_cons, map_sub, ih]
-
-/-- The bar boundary is natural for multiplicative maps of the letters. -/
-theorem barSum_map [Mul β] (f : β → α) (hf : ∀ x y, f (x * y) = f x * f y) (w : List β)
-    (F : List α → M) : barSum (w.map f) F = barSum w (fun t ↦ F (t.map f)) := by
-  induction w generalizing F with
-  | nil => simp
-  | cons a w ih =>
-    cases w with
-    | nil => simp
-    | cons b w => simp only [map_cons, barSum_cons_cons, hf] at ih ⊢; rw [ih]
-
 /-- The product with the first letter, as a function of the word. This is the irreducible form of
 the function in `barSum_cons`, in which simplification does not enter the function `F`. -/
 private def mulHead (a : α) (F : List α → M) : List α → M := elimHead fun b w ↦ F (a * b :: w)
 
-private theorem mulHead_nil (a : α) (F : List α → M) : mulHead a F [] = 0 := rfl
+private theorem mulHead_nil (a : α) (F : List α → M) : mulHead a F [] = 0 := by
+  simp [mulHead]
 
 private theorem mulHead_cons (a b : α) (F : List α → M) (w : List α) :
-    mulHead a F (b :: w) = F (a * b :: w) := rfl
+    mulHead a F (b :: w) = F (a * b :: w) := by
+  simp [mulHead]
 
 private theorem barSum_cons_eq_mulHead (a : α) (w : List α) (F : List α → M) :
-    barSum (a :: w) F = mulHead a F w - barSum w (fun t ↦ F (a :: t)) := by
-  cases w <;> simp [barSum_cons_cons, mulHead]
-
-/-- The bar boundary of a word, separating the product with its first letter. -/
-theorem barSum_cons (a : α) (w : List α) (F : List α → M) :
-    barSum (a :: w) F = elimHead (fun b t ↦ F (a * b :: t)) w - barSum w (fun t ↦ F (a :: t)) :=
-  barSum_cons_eq_mulHead a w F
-
-/-- The bar boundary of a concatenation `p ++ c :: s`, separating the product of `c` and the letter
-before it. -/
-theorem barSum_append_cons (p s : List α) (c : α) (F : List α → M) :
-    barSum (p ++ c :: s) F = barSum p (fun t ↦ F (t ++ c :: s)) +
-      (-1 : ℤ) ^ (p.length + 1) • elimLast (fun d t ↦ F (t ++ d * c :: s)) p +
-        (-1 : ℤ) ^ p.length • barSum (c :: s) (fun t ↦ F (p ++ t)) := by
-  induction p generalizing F with
-  | nil => simp
-  | cons a p ih =>
-    cases p with
-    | nil =>
-      have h : elimLast (fun d t ↦ F (t ++ d * c :: s)) [a] = F (a * c :: s) :=
-        elimLast_concat _ [] a
-      simp only [cons_append, nil_append, barSum_cons_cons, barSum_singleton, h, length_cons,
-        length_nil]
-      module
-    | cons b p =>
-      have h := ih fun t ↦ F (a :: t)
-      simp only [cons_append, barSum_cons_cons] at h ⊢
-      simp only [h, elimLast_cons_cons, length_cons, cons_append]
-      module
+    barSum (a :: w) F = mulHead a F w - barSum w (fun t ↦ F (a :: t)) :=
+  barSum_cons a w F
 
 /-- The contribution to the bar boundary of the shuffles of `u` and `v` of the products of a letter
 of `u` and a letter of `v`. Each pair of such letters contributes the difference of its two
@@ -425,7 +263,7 @@ theorem commutatorSum_cons_cons (a b : α) (u v : List α) (F : List α → M) :
 /-- If the letters of `u` commute with the letters of `v`, the mixed products cancel. -/
 theorem commutatorSum_eq_zero {u v : List α} (h : ∀ a ∈ u, ∀ b ∈ v, Commute a b)
     (F : List α → M) : commutatorSum u v F = 0 := by
-  induction u, v using shuffle_induction generalizing F with
+  induction u, v using shuffles_induction generalizing F with
   | nil_left v => simp
   | nil_right a u => simp
   | cons_cons a u b v ih₁ ih₂ =>
@@ -458,7 +296,7 @@ theorem shuffleSum_barSum (u v : List α) (F : List α → M) :
   have hsign (w : List α) (G : List α → M) :
       barSum w (fun t ↦ (-1 : ℤ) ^ (t.length + 1) • G t) = (-1 : ℤ) ^ w.length • barSum w G := by
     rw [← barSum_zsmul]; exact barSum_congr fun t ht ↦ by rw [ht]
-  induction u, v using shuffle_induction generalizing F with
+  induction u, v using shuffles_induction generalizing F with
   | nil_left v => simp
   | nil_right a u => simp
   | cons_cons a u b v ih₁ ih₂ =>
@@ -474,68 +312,30 @@ theorem shuffleSum_barSum (u v : List α) (F : List α → M) :
 
 end Bar
 
-/-! ### Deconcatenation -/
+/-! ### Deconcatenation of a shuffle product -/
 
-/-- The sum of `K s p` over the decompositions `w = s ++ p` of a word into two words. -/
-def splitSum (K : List α → List α → M) (w : List α) : M :=
-  ∑ i ∈ Finset.range (w.length + 1), K (w.take i) (w.drop i)
-
-/-- The sum over the decompositions of `w`, indexed by the length of the first word. -/
-theorem splitSum_eq_sum (K : List α → List α → M) (w : List α) :
-    splitSum K w = ∑ i ∈ Finset.range (w.length + 1), K (w.take i) (w.drop i) := (rfl)
-
-/-- The empty word has one decomposition. -/
-@[simp]
-theorem splitSum_nil (K : List α → List α → M) : splitSum K [] = K [] [] := by
-  simp [splitSum]
-
-/-- The decompositions of `a :: w`: the first word is empty or starts with `a`. -/
-theorem splitSum_cons (K : List α → List α → M) (a : α) (w : List α) :
-    splitSum K (a :: w) = K [] (a :: w) + splitSum (fun s p ↦ K (a :: s) p) w := by
-  rw [splitSum, splitSum, length_cons, Finset.sum_range_succ', add_comm]
-  simp
-
-/-- The decompositions of `w ++ [a]`: the second word is empty or ends with `a`. -/
-theorem splitSum_concat (K : List α → List α → M) (w : List α) (a : α) :
-    splitSum K (w ++ [a]) = splitSum (fun s p ↦ K s (p ++ [a])) w + K (w ++ [a]) [] := by
-  induction w generalizing K with
-  | nil => simp [splitSum_cons]
-  | cons b w ih => simp only [cons_append, splitSum_cons, ih, add_assoc]
-
-/-- The sum over decompositions is additive in the function. -/
-theorem splitSum_add (K L : List α → List α → M) (w : List α) :
-    splitSum (fun s p ↦ K s p + L s p) w = splitSum K w + splitSum L w :=
-  Finset.sum_add_distrib
-
-/-- The sum over decompositions commutes with subtraction of functions. -/
-theorem splitSum_sub (K L : List α → List α → M) (w : List α) :
-    splitSum (fun s p ↦ K s p - L s p) w = splitSum K w - splitSum L w :=
-  Finset.sum_sub_distrib _ _
-
-/-- The sum over decompositions commutes with integer multiples of functions. -/
-theorem splitSum_zsmul (n : ℤ) (K : List α → List α → M) (w : List α) :
-    splitSum (fun s p ↦ n • K s p) w = n • splitSum K w :=
-  Finset.smul_sum.symm
-
-/-- The sum over decompositions of the zero function vanishes. -/
-@[simp]
-theorem splitSum_zero (w : List α) : splitSum (fun _ _ ↦ (0 : M)) w = 0 :=
-  Finset.sum_const_zero
-
-/-- The sum over the decompositions of `w` depends only on the values at these decompositions. -/
-theorem splitSum_congr {K L : List α → List α → M} {w : List α}
-    (h : ∀ s p, s ++ p = w → K s p = L s p) : splitSum K w = splitSum L w :=
-  Finset.sum_congr rfl fun _ _ ↦ h _ _ (take_append_drop _ _)
-
-/-- The sum over decompositions is natural in the alphabet. -/
-theorem splitSum_map (f : β → α) (K : List α → List α → M) (w : List β) :
-    splitSum K (w.map f) = splitSum (fun s p ↦ K (s.map f) (p.map f)) w := by
-  simp [splitSum]
-
-/-- An additive map commutes with the sum over decompositions. -/
-theorem map_splitSum (f : G) (K : List α → List α → M) (w : List α) :
-    f (splitSum K w) = splitSum (fun s p ↦ f (K s p)) w :=
-  map_sum f _ _
+/-- The shuffles of `p ++ a :: s` and `v` in terms of the position of the letter `a`: for a
+decomposition `v = v₁ ++ v₂`, a shuffle of `p` and `v₁`, then `a`, then a shuffle of `s` and `v₂`,
+with the sign for interchanging `a :: s` and `v₁`. -/
+theorem shuffleSum_append_cons (p : List α) (a : α) (s v : List α) (F : List α → M) :
+    shuffleSum (p ++ a :: s) v F = splitSum (fun v₁ v₂ ↦ (-1 : ℤ) ^ ((s.length + 1) * v₁.length) •
+      shuffleSum p v₁ fun w₁ ↦ shuffleSum s v₂ fun w₂ ↦ F (w₁ ++ a :: w₂)) v := by
+  induction p, v using shuffles_induction generalizing F with
+  | nil_left v =>
+    induction v generalizing F with
+    | nil => simp
+    | cons b v ih =>
+      simp only [nil_append, shuffleSum_nil_left] at ih ⊢
+      rw [shuffleSum_cons_cons, ih, splitSum_cons, ← splitSum_zsmul]
+      simp [smul_smul, ← pow_add, mul_add, add_comm]
+  | nil_right c p => simp
+  | cons_cons c p b v ih₁ ih₂ =>
+    rw [cons_append] at ih₂ ⊢
+    rw [shuffleSum_cons_cons, ih₁, ih₂, splitSum_cons, splitSum_cons, ← splitSum_zsmul, add_assoc,
+      ← splitSum_add]
+    refine congrArg₂ _ (by simp) (splitSum_congr fun v₁ v₂ _ ↦ ?_)
+    simp only [shuffleSum_cons_cons, length_append, length_cons, cons_append]
+    module
 
 /-- **The shuffle product is compatible with deconcatenation.** The decompositions of the shuffles
 of `u` and `v` into two words are the pairs of a shuffle of `u₁` and `v₁` and a shuffle of `u₂` and
@@ -544,7 +344,7 @@ theorem shuffleSum_splitSum (K : List α → List α → M) (u v : List α) :
     shuffleSum u v (splitSum K) = splitSum (fun u₁ u₂ ↦ splitSum (fun v₁ v₂ ↦
       (-1 : ℤ) ^ (u₂.length * v₁.length) •
         shuffleSum u₁ v₁ fun w₁ ↦ shuffleSum u₂ v₂ (K w₁)) v) u := by
-  induction u, v using shuffle_induction generalizing K with
+  induction u, v using shuffles_induction generalizing K with
   | nil_left v => simp
   | nil_right a u => simp
   | cons_cons a u b v ih₁ ih₂ =>
@@ -565,33 +365,5 @@ theorem shuffleSum_splitSum (K : List α → List α → M) (u v : List α) :
       shuffleSum_nil_left, shuffleSum_nil_right, length_nil, length_cons]
     simp only [← splitSum_zsmul, smul_smul, e₁, e₂, mul_zero, pow_zero, one_smul, one_mul]
     abel
-
-/-- The bar boundary acts on the two words of a decomposition; the product of the last letter of the
-first word and the first letter of the second word does not occur, since it cancels. -/
-theorem barSum_splitSum [Mul α] (K : List α → List α → M) (w : List α) :
-    barSum w (splitSum K) = splitSum (fun s p ↦
-      barSum s (fun t ↦ K t p) + (-1 : ℤ) ^ s.length • barSum p (K s)) w := by
-  induction w generalizing K with
-  | nil => simp
-  | cons a w ih =>
-    cases w with
-    | nil => simp [splitSum_cons]
-    | cons b w =>
-      have h := ih fun s p ↦ K (a :: s) p
-      have key : splitSum (fun s p ↦ barSum (a :: b :: s) (fun t ↦ K t p) +
-            (-1 : ℤ) ^ (a :: b :: s).length • barSum p (K (a :: b :: s))) w =
-          splitSum (fun s p ↦ K (a * b :: s) p) w -
-            splitSum (fun s p ↦ barSum (b :: s) (fun t ↦ K (a :: t) p) +
-              (-1 : ℤ) ^ (b :: s).length • barSum p (K (a :: b :: s))) w := by
-        rw [← splitSum_sub]
-        refine splitSum_congr fun s p _ ↦ ?_
-        rw [barSum_cons_cons, length_cons, length_cons]
-        module
-      simp only [splitSum_cons _ b] at h
-      rw [barSum_cons_cons, splitSum_cons _ (a * b), splitSum_cons _ a, splitSum_cons _ b, key]
-      simp only [splitSum_cons _ a, barSum_add]
-      rw [h]
-      simp only [barSum_cons_cons a, barSum_nil, barSum_singleton, length_nil, length_cons]
-      module
 
 end List
