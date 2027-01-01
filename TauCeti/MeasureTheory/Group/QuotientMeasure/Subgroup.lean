@@ -12,6 +12,7 @@ import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.MeasureTheory.Group.OrbitCutoff.ModularCharacter
+import TauCeti.MeasureTheory.Measure.Domination
 import TauCeti.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Topology.Algebra.Group.Subgroup
 
@@ -67,6 +68,9 @@ invariance of a measure `ρ` on `H \ G` is
   `Subgroup.locallyIntegrable_comp_mk`: for a nonzero right invariant measure on `H \ G` and a Haar
   measure on `G`, the pullback of functions from `H \ G` to `G` is bounded in `L¹` over compact
   sets, respects almost everywhere equality, and preserves local integrability.
+* `Subgroup.exists_forall_map_mk_restrict_le_smul`: for a Haar measure on `G` that is also right
+  invariant, the bound over a set `K` is a fixed multiple of the measure of the set of `h ∈ H` for
+  which `h K` meets `K`.
 * `Subgroup.stronglyMeasurable_coeFn_Lp_comp_mk`, `Subgroup.locallyIntegrable_coeFn_Lp_comp_mk`:
   the pullbacks of classes in `Lᵖ(H \ G)` are strongly measurable and locally integrable.
 * `Subgroup.exists_eLpNorm_comp_mk_mul_le`: the pullbacks of functions on `H \ G` and their
@@ -357,19 +361,35 @@ compact sets. -/
 theorem exists_map_mk_restrict_le_smul {K : Set G} (hK : IsCompact K) :
     ∃ c : ℝ≥0, (μ.restrict K).map (Quotient.mk (orbitRel H G)) ≤ (c : ℝ≥0∞) • ρ := by
   obtain ⟨c, hc⟩ := H.exists_setLIntegral_comp_mk_le μ ρ hK
-  refine ⟨c, Measure.le_iff.2 fun s hs ↦ ?_⟩
-  calc (μ.restrict K).map (Quotient.mk (orbitRel H G)) s
-      = ∫⁻ x in K, s.indicator 1 (Quotient.mk (orbitRel H G) x) ∂μ := by
-        rw [map_apply measurable_quotient_mk'' hs,
-          ← lintegral_indicator_one (measurable_quotient_mk'' hs)]
-        simp only [← indicator_comp_right, Function.comp_def, Pi.one_def]
-    _ ≤ c * ∫⁻ q in Quotient.mk (orbitRel H G) '' K, s.indicator 1 q ∂ρ :=
-        hc (measurable_one.indicator hs)
-    _ ≤ c * ∫⁻ q, s.indicator 1 q ∂ρ := by
-        gcongr
-        exact Measure.restrict_le_self
-    _ = ((c : ℝ≥0∞) • ρ) s := by
-        rw [lintegral_indicator_one hs, smul_apply, smul_eq_mul]
+  refine ⟨c, le_of_forall_lintegral_le fun F hF ↦ ?_⟩
+  rw [lintegral_map hF measurable_quotient_mk'', lintegral_smul_measure]
+  exact (hc hF).trans (mul_le_mul_right (setLIntegral_le_lintegral _ _) _)
+
+omit [LocallyCompactSpace H] in
+/-- **The dependence on the set in `exists_map_mk_restrict_le_smul`.** Let `μ` be a Haar measure on
+`G` that is also right invariant, `ν` a right Haar measure on `H` and `ρ` a nonzero right invariant
+measure on `H \ G`, finite on compact sets. There is a constant `a` such that for every measurable
+set `K` the image in `H \ G` of the restriction of `μ` to `K` is at most
+`a * ν {h ∈ H | h K ∩ K ≠ ∅}` times `ρ`. -/
+theorem exists_forall_map_mk_restrict_le_smul [μ.IsMulRightInvariant] (ν : Measure H)
+    [ν.IsMulRightInvariant] [IsFiniteMeasureOnCompacts ν] [ν.IsOpenPosMeasure] :
+    ∃ a : ℝ≥0, ∀ K : Set G, MeasurableSet K →
+      (μ.restrict K).map (Quotient.mk (orbitRel H G)) ≤
+        (a * ν {h : H | ((h • ·) '' K ∩ K).Nonempty}) • ρ := by
+  have : LocallyCompactSpace H := IsClosed.locallyCompactSpace (s := (H : Set G)) inferInstance
+  obtain ⟨a, ha⟩ := exists_eq_nnreal_smul_of_isMulRightInvariant (ν.orbitUnfold ρ) μ
+  have ha0 : a ≠ 0 := by
+    rintro rfl
+    refine NeZero.ne ρ ?_
+    rw [← quotientMeasure_orbitUnfold (ν := ν) ρ, ha, zero_smul, quotientMeasure_zero]
+  refine ⟨a⁻¹, fun K hK ↦ le_of_forall_lintegral_le fun F hF ↦ ?_⟩
+  have h := setLIntegral_orbitUnfold_comp_mk_le (ν := ν) hK ρ hF
+  rw [ha, Measure.restrict_smul, lintegral_smul_measure, ENNReal.smul_def, smul_eq_mul] at h
+  rw [lintegral_map hF measurable_quotient_mk'', lintegral_smul_measure, smul_eq_mul, mul_assoc,
+    ENNReal.coe_inv ha0]
+  refine (ENNReal.inv_mul_cancel_left (by simpa) (by simp)).ge.trans <|
+    mul_le_mul_right (h.trans ?_) _
+  exact mul_le_mul_right (setLIntegral_le_lintegral _ _) _
 
 omit [LocallyCompactSpace H] in
 /-- The quotient map `G → H \ G` is quasi-measure-preserving for a Haar measure on `G` and any

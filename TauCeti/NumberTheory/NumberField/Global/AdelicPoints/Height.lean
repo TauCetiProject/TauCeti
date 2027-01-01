@@ -45,6 +45,8 @@ representation up to a constant and a power. No reductivity or connectedness of 
   exactly when `G(𝔸_K)` is compact.
 * `TauCeti.AdelicPoints.finite_setOf_height_diagonal_le`: finiteness of the rational points of
   bounded height.
+* `TauCeti.AdelicPoints.exists_ncard_setOf_height_diagonal_le`: their number is bounded by a
+  polynomial in the bound.
 * `TauCeti.AdelicPoints.exists_localHeight_le`: the local polynomial comparison, with a constant `1`
   at almost all finite places.
 * `TauCeti.AdelicPoints.exists_adelicTupleHeight_apply_le`: regular functions grow at most
@@ -195,19 +197,42 @@ theorem not_bddAbove_range_height (hφ : Surjective φ) [NoncompactSpace (Infini
     (isOpenQuotientMap_infiniteProjection (R := 𝓞 K)).surjective.compactSpace
       continuous_infiniteProjection
 
+/-- The height of a rational point is the height of the tuple of the entries of `r(γ)` and
+`r(γ)⁻¹`. -/
+theorem height_diagonal (φ : coordinateHopfAlgebra K n →ₐc[K] H) (γ : WithConv (H →ₐ[K] K)) :
+    height φ (diagonal (𝓞 K) K H γ) =
+      adelicTupleHeight (algebraMap K 𝔸[K] ∘ fun s ↦ γ.ofConv (entryFamily φ s)) := by
+  rw [height_eq_adelicTupleHeight, entriesAndInv_pointsMulEquiv_mapDomain]
+  simp only [comp_def, diagonal_apply_apply]
+
+omit [NumberField K] in
+/-- For a closed immersion `r`, a rational point `γ` is determined by the entries of `r(γ)` and
+`r(γ)⁻¹`. -/
+private theorem injective_apply_entryFamily (hφ : Surjective φ) :
+    Injective fun (γ : WithConv (H →ₐ[K] K)) s ↦ γ.ofConv (entryFamily φ s) := fun _ _ h ↦
+  WithConv.ofConv_injective <|
+    AlgHom.ext_of_adjoin_eq_top (adjoin_range_entryFamily hφ) fun _ ⟨s, hs⟩ ↦ hs ▸ congrFun h s
+
 /-- **Finitely many rational points of bounded height.** For a closed immersion `r`, only finitely
 many `γ ∈ G(K)` satisfy `‖γ‖_r ≤ t`. -/
 theorem finite_setOf_height_diagonal_le (hφ : Surjective φ) (t : ℝ) :
     {γ : WithConv (H →ₐ[K] K) | height φ (diagonal (𝓞 K) K H γ) ≤ t}.Finite := by
-  -- a rational point is determined by its values on the entry family, a tuple of elements of `K`
-  refine ((finite_setOf_adelicTupleHeight_le (K := K) t).preimage
-    (f := fun (γ : WithConv (H →ₐ[K] K)) s ↦ γ.ofConv (entryFamily φ s)) ?_).subset fun γ hγ ↦ ?_
-  · intro γ _ δ _ h
-    exact WithConv.ofConv_injective <|
-      AlgHom.ext_of_adjoin_eq_top (adjoin_range_entryFamily hφ) fun _ ⟨s, hs⟩ ↦ hs ▸ congrFun h s
-  · rw [Set.mem_ofPred_eq, height_eq_adelicTupleHeight,
-      entriesAndInv_pointsMulEquiv_mapDomain] at hγ
-    simpa only [Set.mem_preimage, Set.mem_ofPred_eq, comp_def, diagonal_apply_apply] using hγ
+  simp only [height_diagonal]
+  exact (finite_setOf_adelicTupleHeight_le (K := K) t).preimage
+    (injective_apply_entryFamily hφ).injOn
+
+/-- **Counting rational points of bounded height.** For a closed immersion `r`, the number of
+`γ ∈ G(K)` with `‖γ‖_r ≤ t` is bounded by a polynomial in `t`, for `t ≥ 1`. -/
+theorem exists_ncard_setOf_height_diagonal_le (hφ : Surjective φ) :
+    ∃ (C : ℝ) (N : ℕ), ∀ t : ℝ, 1 ≤ t →
+      ({γ : WithConv (H →ₐ[K] K) | height φ (diagonal (𝓞 K) K H γ) ≤ t}.ncard : ℝ) ≤
+        C * t ^ N := by
+  obtain ⟨C, N, h⟩ := exists_ncard_setOf_adelicTupleHeight_le K (Fin n × Fin n ⊕ Fin n × Fin n)
+  refine ⟨C, N, fun t ht ↦ le_trans ?_ (h t ht)⟩
+  simp only [height_diagonal]
+  exact Nat.cast_le.2 <| Set.ncard_le_ncard_of_injOn
+    (fun (γ : WithConv (H →ₐ[K] K)) s ↦ γ.ofConv (entryFamily φ s)) (fun _ hγ ↦ hγ)
+    (injective_apply_entryFamily hφ).injOn (finite_setOf_adelicTupleHeight_le t)
 
 /-! ### Comparison of two representations -/
 

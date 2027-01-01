@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.Height.Affine
 public import TauCeti.NumberTheory.Height.Local.Tuple
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Place.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.NumberTheory.Height.CommonDenominator
+import TauCeti.NumberTheory.Height.Counting
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.FinitePlace.Ideal
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Discrete
@@ -53,6 +55,8 @@ points.
 * `TauCeti.GlobalNumberFields.isCompact_setOf_adelicTupleHeight_le`: its sublevel sets are compact.
 * `TauCeti.GlobalNumberFields.finite_setOf_adelicTupleHeight_le`: only finitely many tuples of
   elements of `K` have height at most `t`.
+* `TauCeti.GlobalNumberFields.exists_ncard_setOf_adelicTupleHeight_le`: their number is bounded by a
+  polynomial in `t`.
 * `TauCeti.GlobalNumberFields.supLocalHeight_eq_of_sub_mem_integralAdeles`: the local heights at the
   finite places do not change if the coordinates change by integral finite adeles.
 * `TauCeti.GlobalNumberFields.supLocalHeight_algebraMap`,
@@ -327,6 +331,34 @@ theorem isCompact_setOf_adelicTupleHeight_le (t : ℝ) :
 theorem finite_setOf_adelicTupleHeight_le (t : ℝ) :
     {x : ι → K | adelicTupleHeight (algebraMap K 𝔸[K] ∘ x) ≤ t}.Finite :=
   finite_setOf_comp_mem_of_isCompact (isCompact_setOf_adelicTupleHeight_le t)
+
+/-- The affine height `∏_v max (1, |x_1|_v, …, |x_n|_v)` of a tuple of elements of `K` is at most
+its height as a tuple of adeles, which has Euclidean norms at the infinite places. -/
+theorem mulHeightAff_le_adelicTupleHeight (x : ι → K) :
+    Height.mulHeightAff x ≤ adelicTupleHeight (algebraMap K 𝔸[K] ∘ x) := by
+  have h1 (v : AbsoluteValue K ℝ) : 1 ≤ max (⨆ i, v (x i)) 1 := le_max_right _ _
+  rw [Height.mulHeightAff_eq, NumberField.prod_archAbsVal_eq fun v ↦ max (⨆ i, v (x i)) 1,
+    NumberField.prod_nonarchAbsVal_eq fun v ↦ max (⨆ i, v (x i)) 1, adelicTupleHeight_def]
+  have hfin := finprod_supLocalHeight_algebraMap x
+  simp only [comp_apply, AdeleRing.algebraMap_fst_def, AdeleRing.algebraMap_snd_def] at hfin ⊢
+  rw [hfin]
+  refine mul_le_mul_of_nonneg_right (Finset.prod_le_prod₀
+    (fun w _ ↦ pow_nonneg (zero_le_one.trans (h1 _)) _) fun w _ ↦ ?_)
+    (finprod_nonneg fun v ↦ zero_le_one.trans (h1 v.val))
+  refine pow_le_pow_left₀ (zero_le_one.trans (h1 _)) (max_le (Real.iSup_le (fun i ↦ ?_)
+    (euclideanLocalHeight_pos _).le) (one_le_euclideanLocalHeight _)) _
+  refine (InfiniteAdeleRing.norm_algebraMap_apply (x i) w).ge.trans
+    (norm_apply_le_euclideanLocalHeight (fun i ↦ algebraMap K (InfiniteAdeleRing K) (x i) w) i)
+
+/-- **Counting tuples of bounded height.** The number of tuples of elements of `K` of height at most
+`t` is bounded by a polynomial in `t`, for `t ≥ 1`. -/
+theorem exists_ncard_setOf_adelicTupleHeight_le (K ι : Type*) [Field K] [NumberField K]
+    [Fintype ι] : ∃ (C : ℝ) (N : ℕ), ∀ t : ℝ, 1 ≤ t →
+      ({x : ι → K | adelicTupleHeight (algebraMap K 𝔸[K] ∘ x) ≤ t}.ncard : ℝ) ≤ C * t ^ N := by
+  obtain ⟨C, N, h⟩ := exists_ncard_setOf_mulHeightAff_le K ι
+  refine ⟨C, N, fun t ht ↦ le_trans ?_ (h t ht).2⟩
+  exact_mod_cast Set.ncard_le_ncard (fun x hx ↦ (mulHeightAff_le_adelicTupleHeight x).trans hx)
+    (h t ht).1
 
 /-! ### Polynomial maps -/
 

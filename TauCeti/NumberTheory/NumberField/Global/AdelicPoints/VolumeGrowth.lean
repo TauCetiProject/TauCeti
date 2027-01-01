@@ -7,6 +7,8 @@ module
 
 public import TauCeti.MeasureTheory.Group.Height
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Automorphic.Data
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.InfinitePlacesFinite
+public import TauCeti.Topology.Algebra.Group.Subgroup
 public import TauCeti.Topology.Algebra.PointTopology.Separation
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.MeasureTheory.Group.NormBall
@@ -14,7 +16,7 @@ import TauCeti.MeasureTheory.Integral.Lebesgue.Sublevel.Growth
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.NormedAlgebra
 
 /-!
-# Negative powers of the height are integrable on the archimedean points
+# Negative powers of the height on the archimedean and on the rational points
 
 Let `G = Spec H` be an affine group over a number field `K` and let `r : G → GL_n` be a closed
 immersion with height `‖·‖_r` on `G(𝔸_K)` (`TauCeti.AdelicPoints.height`). The group
@@ -30,8 +32,11 @@ exponent is not sharp: it comes from a volume count in `∏_w M_n(K_w)`
 (`MeasureTheory.exists_measure_setOf_le_le_of_isInducing`). No reductivity of `G` is
 assumed, and no Cartan decomposition of `G_∞` is used.
 
-This is the integrability needed to integrate functions of moderate growth on `G(𝔸_K)` against
-Schwartz functions, as in `TauCeti.AdelicSchwartzFunction.smoothing` and
+Likewise `∑ ‖γ‖_r ^ (-N)`, over the rational points `γ ∈ G(K)`, is finite for some `N`, by the
+polynomial bound for the number of rational points of bounded height.
+
+The integrability on `G_∞` is what is needed to integrate functions of moderate growth on `G(𝔸_K)`
+against Schwartz functions, as in `TauCeti.AdelicSchwartzFunction.smoothing` and
 `TauCeti.AdelicSchwartzFunction.convolution`, whose hypothesis
 `TauCeti.GroupHeight.HasIntegrableInvPow` is
 `TauCeti.AdelicPoints.AutomorphicData.hasIntegrableInvPow_restrictFst_groupHeight` here.
@@ -48,6 +53,8 @@ Schwartz functions, as in `TauCeti.AdelicSchwartzFunction.smoothing` and
   `G_∞`.
 * `TauCeti.AdelicPoints.AutomorphicData.integrableOn_height_rpow_neg_univ_prod`: integrability on
   `G_∞ × S`.
+* `TauCeti.AdelicPoints.AutomorphicData.hasIntegrableInvPow_groupHeight_comp_rationalSubgroup`:
+  a negative power of the height is summable over the rational points `G(K)`.
 
 ## References
 
@@ -166,6 +173,39 @@ universe u
 
 variable {K H : Type u} [Field K] [NumberField K] [CommRing H] [HopfAlgebra K H]
   (d : AutomorphicData K H)
+
+/-- **The height is summable over the rational points**: the sum `∑ H(γ)⁻ᴺ` over `γ ∈ G(K)`
+converges for some `N`, because the number of rational points of height at most `T` is bounded by a
+power of `T`. -/
+theorem hasIntegrableInvPow_groupHeight_comp_rationalSubgroup
+    [MeasurableSpace (rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K H)]
+    [BorelSpace (rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K H)] :
+    (d.groupHeight.comp (rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K H).subtype
+      (Subgroup.continuous_subtype _)).HasIntegrableInvPow Measure.count := by
+  have := d.integralModel.finiteType
+  obtain ⟨C, N, hC⟩ := exists_ncard_setOf_height_diagonal_le d.embedding.surjective
+  refine GroupHeight.hasIntegrableInvPow_iff_exists_measure_le.2
+    ⟨N, ENNReal.ofReal C, ENNReal.ofReal_ne_top, fun T hT ↦ ?_⟩
+  have hfin := finite_setOf_height_diagonal_le d.embedding.surjective T
+  let j : WithConv (H →ₐ[K] K) → rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K H := fun x ↦
+    ⟨_, infinitePlacesFiniteContinuousMulEquiv_diagonal_mem x⟩
+  have hsub : {γ | d.groupHeight.comp (rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K H).subtype
+      (Subgroup.continuous_subtype _) γ ≤ T} ⊆
+        j '' {x | AdelicPoints.height d.embedding.coord (diagonal (𝓞 K) K H x) ≤ T} := by
+    rintro ⟨γ, hγ⟩ hγT
+    rw [← SetLike.mem_coe, coe_rationalSubgroupOfInfinitePlacesFinite] at hγ
+    obtain ⟨_, ⟨x, rfl⟩, rfl⟩ := hγ
+    refine ⟨x, ?_, rfl⟩
+    rwa [Set.mem_ofPred_eq, GroupHeight.comp_apply, Subgroup.subtype_apply, coe_groupHeight,
+      height_infinitePlacesFiniteContinuousMulEquiv] at hγT
+  calc _ ≤ (Measure.count (j '' {x | AdelicPoints.height d.embedding.coord
+          (diagonal (𝓞 K) K H x) ≤ T}) : ℝ≥0∞) := measure_mono hsub
+    _ ≤ ENNReal.ofReal (C * T ^ N) := by
+        rw [Measure.count_apply_finite' (hfin.image j) (isOpen_discrete _).measurableSet,
+          ← Set.ncard_eq_toFinset_card _ (hfin.image j), ← ENNReal.ofReal_natCast]
+        exact ENNReal.ofReal_le_ofReal
+          ((Nat.cast_le.2 (Set.ncard_image_le hfin)).trans (hC T hT))
+    _ = _ := by rw [Real.rpow_natCast, mul_comm, ENNReal.ofReal_mul (by positivity)]
 
 private theorem isInducing_infinitePlacesEmbed :
     IsInducing fun (x : ∀ w, InfiniteLocalPoints K H w) w ↦

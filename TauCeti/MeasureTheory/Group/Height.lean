@@ -51,7 +51,8 @@ The file also defines the space of measurable functions of moderate growth with 
   power exactly when the measure is finite.
 * `TauCeti.GroupHeight.HasIntegrableInvPow.isLocallyFiniteMeasure`,
   `TauCeti.GroupHeight.HasIntegrableInvPow.sigmaFinite`: the measure is then locally finite and
-  `σ`-finite.
+  `σ`-finite. `TauCeti.GroupHeight.HasIntegrableInvPow.discreteTopology`: if it is the counting
+  measure, the group is discrete.
 * `TauCeti.GroupHeight.HasIntegrableInvPow.of_hasModerateGrowth`: the condition depends on the
   height only up to polynomial equivalence.
 * `TauCeti.GroupHeight.hasIntegrableInvPow_iff_exists_measure_le`: some negative power of `H` is
@@ -180,6 +181,16 @@ theorem HasIntegrableInvPow.sigmaFinite (h : H.HasIntegrableInvPow μ) : SigmaFi
   obtain ⟨N, hN⟩ := h
   exact Measure.sigmaFinite_of_integrable_exp (f := fun x ↦ Real.log (H x ^ N)⁻¹) <| by
     simpa only [Real.exp_log (inv_pos.2 (pow_pos (H.pos _) N))] using hN
+
+omit [OpensMeasurableSpace G] in
+/-- If a negative power of a height is summable over a `T₁` group, the group is discrete. -/
+theorem HasIntegrableInvPow.discreteTopology [T1Space G]
+    (h : H.HasIntegrableInvPow (Measure.count : Measure G)) : DiscreteTopology G := by
+  have := h.isLocallyFiniteMeasure
+  refine discreteTopology_iff_isOpen_singleton.2 fun x ↦ ?_
+  obtain ⟨s, hs, hfin⟩ := (Measure.count : Measure G).finiteAt_nhds x
+  rw [← measure_toMeasurable, Measure.count_apply_lt_top' (measurableSet_toMeasurable _ _)] at hfin
+  exact isOpen_singleton_of_finite_mem_nhds x hs (hfin.subset (subset_toMeasurable _ _))
 
 /-- **Independence of the height.** If `H` is polynomially dominated by `H'` and has an integrable
 negative power, then so has `H'`. -/

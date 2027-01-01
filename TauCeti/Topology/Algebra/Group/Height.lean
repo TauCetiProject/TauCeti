@@ -56,6 +56,8 @@ heights are equivalent (`TauCeti.GroupHeight.hasModerateGrowth_of_compactSpace`)
   by a bounded factor.
 * `TauCeti.GroupHeight.exists_forall_mem_mul_rpow_le`: left multiplication by a compact set raises
   a real power of a height, also a negative one, by at most a bounded factor.
+* `TauCeti.GroupHeight.exists_forall_mem_conj_le`: the height of a conjugate `x * k * x⁻¹`, with `k`
+  in a compact set, is bounded by a power of the height of `x`.
 * `TauCeti.GroupHeight.exists_forall_mem_le_restrictFst`: on `G × S` with `S` compact, a height on a
   product is comparable to its restriction to the first factor.
 -/
@@ -260,6 +262,21 @@ theorem exists_forall_mem_mul_le {K : Set G} (hK : IsCompact K) :
     exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hk (H.nonneg x)) hC.le
   exact ⟨C * A, mul_pos hC hA, fun k hk x ↦ ⟨⟨hl (h₁ hk) x, by simpa using hl (h₂ hk) (k * x)⟩,
     hr (h₁ hk) x, by simpa using hr (h₂ hk) (x * k)⟩⟩
+
+/-- **Conjugates of a compact set have polynomially bounded height**: `H (x * k * x⁻¹)` is at most a
+constant times a power of `H x`, uniformly for `k` in a compact set. -/
+theorem exists_forall_mem_conj_le {K : Set G} (hK : IsCompact K) :
+    ∃ (C : ℝ) (N : ℕ), 0 < C ∧ ∀ k ∈ K, ∀ x, H (x * k * x⁻¹) ≤ C * H x ^ N := by
+  obtain ⟨C, hC, h⟩ := H.exists_forall_mem_mul_le hK
+  obtain ⟨C₁, hC₁, hmul⟩ := H.exists_mul_le
+  obtain ⟨C₂, N, hC₂, hinv⟩ := H.exists_inv_le
+  refine ⟨C₁ * (C * C₂), N + 1, by positivity, fun k hk x ↦ ?_⟩
+  have hx := H.nonneg x
+  calc H (x * k * x⁻¹) ≤ C₁ * (H (x * k) * H x⁻¹) := hmul _ _
+    _ ≤ C₁ * ((C * H x) * (C₂ * H x ^ N)) := by
+      gcongr
+      exacts [H.nonneg _, (h k hk x).2.1, hinv x]
+    _ = C₁ * (C * C₂) * H x ^ (N + 1) := by ring
 
 /-- **Left multiplication by a compact set raises every real power of a height**, also a negative
 one, by at most a bounded factor. -/
