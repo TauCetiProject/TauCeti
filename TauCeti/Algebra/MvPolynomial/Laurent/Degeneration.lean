@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.LaurentSeries
 public import TauCeti.Algebra.MvPolynomial.Laurent.InitialForm
 public import TauCeti.Algebra.MvPolynomial.Laurent.RationalCurve
-import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.FieldTheory.RatFunc.Basic
 import TauCeti.RingTheory.HahnSeries.Inverse
@@ -40,10 +39,10 @@ volume of its Newton polytopes, if that is not zero.
 
 ## Main results
 
-* `TauCeti.LaurentRing.order_degenerationCurve`, `TauCeti.LaurentRing.eval_one_degenerationCurve`:
-  the order at `0` and the value at `1` of the coordinates of the curve.
-* `TauCeti.LaurentRing.eval_zero_aeval_degenerationCurve`: the restriction of `f` to the curve
-  begins at `t = 0` with the value at `a` of the initial form of `f` for `ν`.
+* `TauCeti.LaurentRing.order_degenerationCurve`,
+  `TauCeti.LaurentRing.eval_zero_X_zpow_mul_degenerationCurve`,
+  `TauCeti.LaurentRing.eval_one_degenerationCurve`: the order and the leading coefficient at `0`,
+  and the value at `1`, of the coordinates of the curve.
 * `TauCeti.LaurentRing.exists_aeval_degenerationCurve_eq_zero`: the family joining `f` to `g`.
 
 ## Implementation notes
@@ -111,10 +110,13 @@ theorem order_degenerationCurve (i : K) :
   · simp
   · simp [PowerSeries.isUnit_iff_constantCoeff]
 
-/-- The curve with weight `0` passes through `a` at the parameter `0`. -/
-private theorem eval_zero_degenerationCurve_zero (i : K) :
-    RatFunc.eval (RingHom.id k) 0 (degenerationCurve 0 a b i) = a i := by
-  simp only [val_degenerationCurve, Pi.zero_apply, zpow_zero, one_mul, RatFunc.eval_algebraMap]
+/-- The `i`-th coordinate of the curve has leading coefficient `a i` at `0`. This is the hypothesis
+of `TauCeti.LaurentRing.eval_zero_X_zpow_mul_aeval` for the curve. -/
+theorem eval_zero_X_zpow_mul_degenerationCurve (i : K) :
+    RatFunc.eval (RingHom.id k) 0 (RatFunc.X ^ (-ν i) * (degenerationCurve ν a b i : RatFunc k)) =
+      a i := by
+  rw [val_degenerationCurve, ← mul_assoc, ← zpow_add₀ RatFunc.X_ne_zero, neg_add_cancel, zpow_zero,
+    one_mul, RatFunc.eval_algebraMap]
   simp
 
 /-- The curve passes through `b` at the parameter `1`. -/
@@ -123,73 +125,6 @@ theorem eval_one_degenerationCurve (i : K) :
     RatFunc.eval (RingHom.id k) 1 (degenerationCurve ν a b i) = b i := by
   rw [val_degenerationCurve, eval_zpow_mul_of_eval_ne_zero (by simp), RatFunc.eval_algebraMap]
   simp
-
-/-- A monomial on the curve: the power of `t` given by its weight, times the monomial on the curve
-for the weight `0`. -/
-private theorem aeval_degenerationCurve_single (α : K →₀ ℤ) (r : k) :
-    aeval (degenerationCurve ν a b) (single α r) =
-      RatFunc.X ^ Finsupp.weight ν α * aeval (degenerationCurve 0 a b) (single α r) := by
-  have hpow (u : (RatFunc k)ˣ) :
-      (α.prod fun i n ↦ (u ^ ν i) ^ n) = u ^ Finsupp.weight ν α := by
-    simp only [Finsupp.weight_apply, Finsupp.prod, Finsupp.sum, ← zpow_mul, smul_eq_mul,
-      Finset.prod_zpow_eq_zpow_sum, mul_comm (ν _)]
-  simp only [aeval_single, degenerationCurve, mul_zpow, Finsupp.prod_mul, hpow, Units.val_mul,
-    Units.val_zpow_eq_zpow_val, Units.val_mk0, mul_smul_comm]
-  simp [Finsupp.prod]
-
-/-- If `m` is the least weight of an exponent of `f`, the function `t ^ (-m) f(c(t))` lifts to the
-functions regular at `0`, and the value of the lift at `0` is `(in_ν f)(a)`. -/
-private theorem exists_regularEval_eq_aeval_initialForm (f : LaurentRing k K) :
-    ∃ r : regularSubring (0 : k),
-      (r : RatFunc k) =
-        RatFunc.X ^ (-minWeight ν f.coeff.support) * aeval (degenerationCurve ν a b) f ∧
-      regularEval 0 r = aeval a (initialForm ν f) := by
-  have ha := eval_zero_degenerationCurve_zero a b
-  let r (α : K →₀ ℤ) : regularSubring (0 : k) :=
-    ⟨aeval (degenerationCurve 0 a b) (single α (f.coeff α)),
-      aeval_mem_regularSubring (fun i ↦ ha i ▸ (a i).ne_zero) _⟩
-  have hr (α : K →₀ ℤ) : regularEval 0 (r α) = aeval a (single α (f.coeff α)) := by
-    rw [regularEval_apply, eval_aeval_ratFunc ha]
-  have hX : (RatFunc.X : RatFunc k) ∈ regularSubring (0 : k) := by simp
-  set m := minWeight ν f.coeff.support
-  refine ⟨∑ α ∈ f.coeff.support, ⟨RatFunc.X, hX⟩ ^ (Finsupp.weight ν α - m).toNat * r α, ?_, ?_⟩
-  · conv_rhs => rw [← sum_coeff_single f, Finsupp.sum, map_sum, Finset.mul_sum]
-    rw [AddSubmonoidClass.coe_finsetSum]
-    refine Finset.sum_congr rfl fun α hα ↦ ?_
-    have hm : 0 ≤ Finsupp.weight ν α - m := sub_nonneg.2 (minWeight_le hα)
-    rw [aeval_degenerationCurve_single, ← mul_assoc, ← zpow_add₀ RatFunc.X_ne_zero,
-      neg_add_eq_sub, Subring.coe_mul, Subring.coe_pow, ← zpow_natCast, Int.toNat_of_nonneg hm]
-  · have hsum : initialForm ν f =
-        ∑ α ∈ f.coeff.support, single α ((initialForm ν f).coeff α) := by
-      conv_lhs => rw [← sum_coeff_single (initialForm ν f)]
-      exact Finsupp.sum_of_support_subset _ support_initialForm_subset _ (by simp)
-    rw [hsum, map_sum, map_sum]
-    refine Finset.sum_congr rfl fun α hα ↦ ?_
-    rw [map_mul, map_pow, hr, regularEval_apply, RatFunc.eval_X]
-    obtain h | h := (minWeight_le (ν := ν) hα).eq_or_lt
-    · rw [coeff_initialForm_of_forall_le fun β hβ ↦ h ▸ minWeight_le hβ, ← h]
-      simp [m]
-    · obtain ⟨β, hβ, hβm⟩ := exists_weight_eq_minWeight ν ⟨α, hα⟩
-      rw [coeff_initialForm_eq_zero_of_lt hβ (hβm ▸ h), zero_pow (by omega)]
-      simp
-
-/-- On the curve with weight `ν` at `0`, a Laurent polynomial `f` has order at least the least
-weight of its exponents. -/
-theorem X_zpow_mul_aeval_degenerationCurve_mem_regularSubring (f : LaurentRing k K) :
-    RatFunc.X ^ (-minWeight ν f.coeff.support) * aeval (degenerationCurve ν a b) f ∈
-      regularSubring (0 : k) := by
-  obtain ⟨r, hr, -⟩ := exists_regularEval_eq_aeval_initialForm ν a b f
-  exact hr ▸ r.property
-
-/-- **The initial form on the curve.** If `c` is the curve with weight `ν` and leading coefficients
-`a` at `0`, and `m` is the least weight of an exponent of `f`, then the value of `t ^ (-m) f(c(t))`
-at `t = 0` is the value at `a` of the initial form of `f` for `ν`. -/
-theorem eval_zero_aeval_degenerationCurve (f : LaurentRing k K) :
-    RatFunc.eval (RingHom.id k) 0
-        (RatFunc.X ^ (-minWeight ν f.coeff.support) * aeval (degenerationCurve ν a b) f) =
-      aeval a (initialForm ν f) := by
-  obtain ⟨r, hr, hr'⟩ := exists_regularEval_eq_aeval_initialForm ν a b f
-  rw [← hr, ← regularEval_apply, hr']
 
 end Curve
 
@@ -206,16 +141,19 @@ private theorem X_zpow_mul_aeval_degenerationCurve_of_le {ν : K → ℤ} {a : K
   · simp
   have hle : m ≤ minWeight ν f.coeff.support :=
     (Finset.Nonempty.le_minWeight_iff (by simpa [Finsupp.support_nonempty_iff] using hf)).2 hm
-  obtain ⟨r, hr, hr'⟩ := exists_regularEval_eq_aeval_initialForm ν a b f
+  have hc := eval_zero_X_zpow_mul_degenerationCurve ν a b
+  have hr := X_zpow_mul_aeval_mem_regularSubring (fun i ↦ hc i ▸ (a i).ne_zero) f
   have hX : (RatFunc.X : RatFunc k) ∈ regularSubring (0 : k) := by simp
-  let s : regularSubring (0 : k) := ⟨RatFunc.X, hX⟩ ^ (minWeight ν f.coeff.support - m).toNat * r
+  let s : regularSubring (0 : k) :=
+    ⟨RatFunc.X, hX⟩ ^ (minWeight ν f.coeff.support - m).toNat * ⟨_, hr⟩
   have hs : (s : RatFunc k) = RatFunc.X ^ (-m) * aeval (degenerationCurve ν a b) f := by
-    rw [Subring.coe_mul, Subring.coe_pow, hr, ← zpow_natCast,
+    rw [Subring.coe_mul, Subring.coe_pow, ← zpow_natCast,
       Int.toNat_of_nonneg (sub_nonneg.2 hle), ← mul_assoc, ← zpow_add₀ RatFunc.X_ne_zero]
     congr 2
     ring
   refine ⟨hs ▸ s.property, fun h ↦ ?_⟩
-  rw [← hs, ← regularEval_apply, map_mul, hr', h, mul_zero]
+  rw [← hs, ← regularEval_apply, map_mul, regularEval_apply _ ⟨_, hr⟩,
+    eval_zero_X_zpow_mul_aeval hc, h, mul_zero]
 
 /-- If `F` and `G` are regular at `ε`, so is `(1 - t) F + t G`, with the expected value. -/
 private theorem one_sub_X_mul_add_X_mul_mem_and_eval {ε : k} {F G : RatFunc k}
@@ -250,7 +188,8 @@ private theorem div_aeval_degenerationCurve_single_zero {ν : K → ℤ} {a : K 
   obtain ⟨hG, -⟩ := X_zpow_mul_aeval_degenerationCurve_of_le (a := a) b hγg
   obtain ⟨hmem, heval⟩ := one_sub_X_mul_add_X_mul_mem_and_eval hF hG
   have hW : RatFunc.eval (RingHom.id k) 0 (RatFunc.X ^ (-m) * aeval c (single γ (1 : k))) ≠ 0 := by
-    have h := eval_zero_aeval_degenerationCurve ν a b (single γ (1 : k))
+    have h := eval_zero_X_zpow_mul_aeval (eval_zero_X_zpow_mul_degenerationCurve ν a b)
+      (single γ (1 : k))
     rw [coeff_single, Finsupp.support_single _ one_ne_zero, minWeight_singleton,
       initialForm_single] at h
     rw [h, Ne, aeval_single_eq_zero_iff]
