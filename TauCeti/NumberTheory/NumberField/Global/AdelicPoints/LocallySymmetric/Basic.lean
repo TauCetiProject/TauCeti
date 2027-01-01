@@ -7,7 +7,7 @@ module
 
 public import TauCeti.GroupTheory.GroupAction.Quotient.Hom
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Level.Arithmetic
-public import TauCeti.Topology.Covering.BalancedProduct.OrbitDecomposition
+public import TauCeti.Topology.Covering.BalancedProduct.Basic
 
 /-!
 # Arithmetic locally symmetric spaces
@@ -174,16 +174,18 @@ variable [TopologicalSpace E]
 @[fun_prop]
 theorem continuous_mk {Y : Type*} [TopologicalSpace Y] {x : Y → E}
     {a : Y → FiniteAdelicPoints R K H} (hx : Continuous x) (ha : Continuous a) :
-    Continuous fun y ↦ mk U (x y) (a y) :=
-  continuous_quotient_mk'.comp (hx.prodMk (QuotientGroup.continuous_mk.comp ha))
+    Continuous fun y ↦ mk U (x y) (a y) := by
+  simp only [mk_def]
+  exact BalancedProduct.continuous_mk.comp (hx.prodMk (QuotientGroup.continuous_mk.comp ha))
 
 variable (E U) in
 /-- The projection `E × G(𝔸_{K,f}) → X_U`, `(x, a) ↦ [x, a]_U`, is a quotient map. It is open when
 `G(K)` acts on `E` by homeomorphisms
 (`TauCeti.AdelicPoints.LocallySymmetricSpace.isOpenQuotientMap_mk`). -/
 theorem isQuotientMap_mk :
-    IsQuotientMap fun p : E × FiniteAdelicPoints R K H ↦ mk U p.1 p.2 :=
-  isQuotientMap_quotient_mk'.comp
+    IsQuotientMap fun p : E × FiniteAdelicPoints R K H ↦ mk U p.1 p.2 := by
+  simp only [mk_def]
+  exact isQuotientMap_quotient_mk'.comp
     (IsOpenQuotientMap.id.prodMap QuotientGroup.isOpenQuotientMap_mk).isQuotientMap
 
 /-- A map from `X_U` is continuous exactly when it is so as a function of `x` and `a`. -/
@@ -198,6 +200,7 @@ theorem continuous_iff_forall_continuous_mk [TopologicalSpace Z]
     Continuous f ↔ ∀ a, Continuous fun x ↦ f (mk U x a) := by
   have := QuotientGroup.discreteTopology hU
   rw [isQuotientMap_quotient_mk'.continuous_iff, continuous_prod_of_discrete_right]
+  simp only [mk_def]
   exact QuotientGroup.mk_surjective.forall
 
 variable [ContinuousConstSMul (WithConv (H →ₐ[K] K)) E]
@@ -206,8 +209,9 @@ variable (E U) in
 /-- When `G(K)` acts on `E` by homeomorphisms, the projection `E × G(𝔸_{K,f}) → X_U`,
 `(x, a) ↦ [x, a]_U`, is an open quotient map. -/
 theorem isOpenQuotientMap_mk :
-    IsOpenQuotientMap fun p : E × FiniteAdelicPoints R K H ↦ mk U p.1 p.2 :=
-  MulAction.isOpenQuotientMap_quotientMk.comp
+    IsOpenQuotientMap fun p : E × FiniteAdelicPoints R K H ↦ mk U p.1 p.2 := by
+  simp only [mk_def]
+  exact MulAction.isOpenQuotientMap_quotientMk.comp
     (IsOpenQuotientMap.id.prodMap QuotientGroup.isOpenQuotientMap_mk)
 
 end Topology

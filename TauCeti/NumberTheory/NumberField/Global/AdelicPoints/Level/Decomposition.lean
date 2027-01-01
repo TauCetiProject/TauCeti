@@ -138,7 +138,8 @@ theorem locallySymmetricSpaceHomeomorph_mk (x : AdelicPoints R K H) :
 
 /-- The point `[g K_∞, x]_U` corresponds to the class of the adelic point `(g, x)`. -/
 @[simp]
-theorem locallySymmetricSpaceHomeomorph_symm_mk (g : InfinitePoints K H) (x : FiniteAdelicPoints R K H) :
+theorem locallySymmetricSpaceHomeomorph_symm_mk (g : InfinitePoints K H)
+    (x : FiniteAdelicPoints R K H) :
     (locallySymmetricSpaceHomeomorph U Kinf).symm
         (LocallySymmetricSpace.mk U (g : InfinitePoints K H ⧸ Kinf) x) =
       mk U Kinf (infiniteEmbed R K H g * finiteEmbed R K H x) := by
@@ -147,7 +148,8 @@ theorem locallySymmetricSpaceHomeomorph_symm_mk (g : InfinitePoints K H) (x : Fi
 /-- The two projections to the class set `G(K)\G(𝔸_{K,f})/U` agree. -/
 @[simp]
 theorem toClassSet_locallySymmetricSpaceHomeomorph (q : LevelQuotient U Kinf) :
-    LocallySymmetricSpace.toClassSet (locallySymmetricSpaceHomeomorph U Kinf q) = toClassSet U Kinf q := by
+    LocallySymmetricSpace.toClassSet (locallySymmetricSpaceHomeomorph U Kinf q) =
+      toClassSet U Kinf q := by
   obtain ⟨x, rfl⟩ := mk_surjective _ _ q
   simp
 
@@ -182,12 +184,14 @@ noncomputable def fiberMap (x : FiniteAdelicPoints R K H) :
 theorem fiberMap_mk (x : FiniteAdelicPoints R K H) (g : InfinitePoints K H) :
     fiberMap U Kinf x (Quotient.mk _ (g : InfinitePoints K H ⧸ Kinf)) =
       mk U Kinf (infiniteEmbed R K H g * finiteEmbed R K H x) := by
-  rw [fiberMap, Function.comp_apply, LocallySymmetricSpace.fiberMap_mk, locallySymmetricSpaceHomeomorph_symm_mk]
+  rw [fiberMap, Function.comp_apply, LocallySymmetricSpace.fiberMap_mk,
+    locallySymmetricSpaceHomeomorph_symm_mk]
 
 /-- The map `Γ_{x,U}\G(K_∞)/K_∞ → X_U` is injective. -/
 theorem fiberMap_injective (x : FiniteAdelicPoints R K H) :
     Function.Injective (fiberMap U Kinf x) :=
-  (locallySymmetricSpaceHomeomorph U Kinf).symm.injective.comp (LocallySymmetricSpace.fiberMap_injective x)
+  (locallySymmetricSpaceHomeomorph U Kinf).symm.injective.comp
+    (LocallySymmetricSpace.fiberMap_injective x)
 
 /-- The points of `Γ_{x,U}\G(K_∞)/K_∞` lie over the double coset of `x`. -/
 @[simp]
@@ -242,7 +246,8 @@ theorem levelMap_fiberMap_mul (hU : U' ≤ U) (hK : Kinf' ≤ Kinf) (γ : WithCo
       fiberMap U Kinf x (Quotient.mk _ ((infiniteDiagonal K H γ)⁻¹ * g : InfinitePoints K H)) := by
   -- Enlarge `K_∞'` to `K_∞` on representatives, then change `U'` to `U` in the orbit spaces.
   rw [fiberMap_mk, levelMap_mk, ← levelMap_mk hU le_rfl, ← fiberMap_mk,
-    ← (locallySymmetricSpaceHomeomorph U Kinf).injective.eq_iff, locallySymmetricSpaceHomeomorph_levelMap,
+    ← (locallySymmetricSpaceHomeomorph U Kinf).injective.eq_iff,
+    locallySymmetricSpaceHomeomorph_levelMap,
     fiberMap, fiberMap, Function.comp_apply, Function.comp_apply, Homeomorph.apply_symm_apply,
     Homeomorph.apply_symm_apply, LocallySymmetricSpace.levelMap_fiberMap_mul hU γ x hu,
     rational_smul_infinitePoints_mk, map_inv]
@@ -280,7 +285,8 @@ noncomputable def sigmaFiberHomeomorph (Kinf : Subgroup (InfinitePoints K H))
     (hx : Function.Bijective fun i ↦ DoubleCoset.mk (finiteDiagonal R K H).range U (x i)) :
     (Σ i, orbitRel.Quotient (levelArithmetic (x i) U) (InfinitePoints K H ⧸ Kinf)) ≃ₜ
       LevelQuotient U Kinf :=
-  (LocallySymmetricSpace.sigmaFiberHomeomorph hU x hx).trans (locallySymmetricSpaceHomeomorph U Kinf).symm
+  (LocallySymmetricSpace.sigmaFiberHomeomorph hU x hx).trans
+    (locallySymmetricSpaceHomeomorph U Kinf).symm
 
 variable (hU : IsOpen (U : Set (FiniteAdelicPoints R K H))) (x : ι → FiniteAdelicPoints R K H)
   (hx : Function.Bijective fun i ↦ DoubleCoset.mk (finiteDiagonal R K H).range U (x i))
@@ -289,8 +295,8 @@ variable (hU : IsOpen (U : Set (FiniteAdelicPoints R K H))) (x : ι → FiniteAd
 theorem sigmaFiberHomeomorph_apply (i : ι)
     (q : orbitRel.Quotient (levelArithmetic (x i) U) (InfinitePoints K H ⧸ Kinf)) :
     sigmaFiberHomeomorph Kinf hU x hx ⟨i, q⟩ = fiberMap U Kinf (x i) q := by
-  rw [sigmaFiberHomeomorph, Homeomorph.trans_apply, LocallySymmetricSpace.sigmaFiberHomeomorph_apply, fiberMap,
-    Function.comp_apply]
+  rw [sigmaFiberHomeomorph, Homeomorph.trans_apply,
+    LocallySymmetricSpace.sigmaFiberHomeomorph_apply, fiberMap, Function.comp_apply]
 
 /-- The decomposition sends the class of `g` in the summand of `i` to the class of the adelic point
 `(g, x_i)`. -/
@@ -331,8 +337,8 @@ noncomputable def fiberHomeomorph [Subsingleton (ClassSet U)] (Kinf : Subgroup (
 theorem fiberHomeomorph_apply [Subsingleton (ClassSet U)] (y : FiniteAdelicPoints R K H)
     (q : orbitRel.Quotient (levelArithmetic y U) (InfinitePoints K H ⧸ Kinf)) :
     fiberHomeomorph Kinf hU y q = fiberMap U Kinf y q := by
-  rw [fiberHomeomorph, Homeomorph.trans_apply, LocallySymmetricSpace.fiberHomeomorph_apply, fiberMap,
-    Function.comp_apply]
+  rw [fiberHomeomorph, Homeomorph.trans_apply, LocallySymmetricSpace.fiberHomeomorph_apply,
+    fiberMap, Function.comp_apply]
 
 /-- For a single class the inverse homeomorphism sends the class of the adelic point `(g, y)` to the
 class of `g`. -/

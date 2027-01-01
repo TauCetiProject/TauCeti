@@ -6,14 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Topology
-public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ClassNumber.GeneralLinear
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.GeneralLinear
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.LocallySymmetric.ClassSet
+import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ClassNumber.GeneralLinear
 import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
 # Examples of arithmetic locally symmetric spaces
 
-* If `G(K_∞)` acts continuously on `E`, then `G(K)` acts on `E` through `G(K) → G(K_∞)`, and
+* If `G(K_∞)` acts on `E` by homeomorphisms, then `G(K)` acts on `E` through `G(K) → G(K_∞)`, and
   `[x, a]_U = [y, b]_U` exactly when `y = γ_∞ x` and `b = γ_f a u` for some `γ ∈ G(K)` and `u ∈ U`.
 * For the trivial group, `X_U` is the archimedean factor `E`. In particular it is a point when `E`
   is.
@@ -39,9 +40,9 @@ section General
 variable {R K H : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
   [IsFractionRing R K] [Semiring H] [HopfAlgebra K H]
 
-/-- For a space with a continuous action of `G(K_∞)`, the projection to `X_U` is an open quotient
-map, and two classes agree exactly when they differ by a rational point, embedded in `G(K_∞)` and in
-`G(𝔸_{K,f})`, and by an element of the level. -/
+/-- For a space on which `G(K_∞)` acts by homeomorphisms, the projection to `X_U` is an open
+quotient map, and two classes agree exactly when they differ by a rational point, embedded in
+`G(K_∞)` and in `G(𝔸_{K,f})`, and by an element of the level. -/
 example {E : Type*} [TopologicalSpace E] [MulAction (InfinitePoints K H) E]
     [ContinuousConstSMul (InfinitePoints K H) E] (U : Subgroup (FiniteAdelicPoints R K H)) :
     letI := MulAction.compHom E (infiniteDiagonal K H)
@@ -111,8 +112,9 @@ theorem map_rationalToGLReal_levelArithmetic :
     (levelArithmetic 1 (integralLevelGeneralLinear ℤ ℚ 2)).map rationalToGLReal =
       (GeneralLinearGroup.map (n := Fin 2) (algebraMap ℤ ℝ)).range := by
   have key (γ : WithConv (coordinateHopfAlgebra ℚ 2 →ₐ[ℚ] ℚ)) :
-      γ ∈ levelArithmetic 1 (integralLevelGeneralLinear ℤ ℚ 2) ↔ pointsMulEquiv (R := ℚ) (A := ℚ) 2 γ ∈
-        (GeneralLinearGroup.map (n := Fin 2) (algebraMap ℤ ℚ)).range := by
+      γ ∈ levelArithmetic 1 (integralLevelGeneralLinear ℤ ℚ 2) ↔
+        pointsMulEquiv (R := ℚ) (A := ℚ) 2 γ ∈
+          (GeneralLinearGroup.map (n := Fin 2) (algebraMap ℤ ℚ)).range := by
     rw [levelArithmetic_one, Subgroup.mem_comap, mem_integralLevelGeneralLinear_iff,
       pointsMulEquiv_finiteDiagonal, map_algebraMap_mem_range_integralGL_iff]
   have hcomp (g : GL (Fin 2) ℤ) : GeneralLinearGroup.map (algebraMap ℚ ℝ)
@@ -135,7 +137,8 @@ symmetric space is `GL₂(ℤ)\ℍ`, through `[z] ↦ [z, 1]`. -/
 theorem exists_homeomorph_glTwo_upperHalfPlane :
     ∃ e : orbitRel.Quotient (GeneralLinearGroup.map (n := Fin 2) (algebraMap ℤ ℝ)).range ℍ ≃ₜ
         LocallySymmetricSpace ℍ (integralLevelGeneralLinear ℤ ℚ 2),
-      ∀ z : ℍ, e (Quotient.mk _ z) = LocallySymmetricSpace.mk (integralLevelGeneralLinear ℤ ℚ 2) z 1 := by
+      ∀ z : ℍ, e (Quotient.mk _ z) =
+        LocallySymmetricSpace.mk (integralLevelGeneralLinear ℤ ℚ 2) z 1 := by
   have : ContinuousConstSMul (WithConv (coordinateHopfAlgebra ℚ 2 →ₐ[ℚ] ℚ)) ℍ :=
     ⟨fun γ ↦ continuous_const_smul (rationalToGLReal γ)⟩
   have : Subsingleton (ClassSet (integralLevelGeneralLinear ℤ ℚ 2)) :=

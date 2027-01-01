@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Topology.Covering.Deck
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.LocallySymmetric.Translation
-public import TauCeti.Topology.Algebra.GroupAction.Quotient
 import TauCeti.GroupTheory.Coset.SubgroupOf
 import TauCeti.Topology.Algebra.Group.Quotient.Compact
+import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
 # Change of level as a finite quotient
@@ -74,8 +74,8 @@ variable {R K H : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R 
 `u ↦ [x, a u]_{U'}`. -/
 private theorem preimage_levelMap_mk (hU : U' ≤ U) (x : E) (a : FiniteAdelicPoints R K H) :
     levelMap hU ⁻¹' {mk U x a} = Set.range fun σ : U ⧸ U'.subgroupOf U ↦
-      BalancedProduct.mk (WithConv (H →ₐ[K] K)) x (a • Subgroup.quotientSubgroupOfToQuotient U' U σ)
-      := by
+      BalancedProduct.mk (WithConv (H →ₐ[K] K)) x
+        (a • Subgroup.quotientSubgroupOfToQuotient U' U σ) := by
   ext s
   simp only [Set.mem_preimage, Set.mem_singleton_iff, levelMap_eq_mk_iff, Set.mem_range,
     QuotientGroup.mk_surjective.exists, Subgroup.quotientSubgroupOfToQuotient_apply_mk,

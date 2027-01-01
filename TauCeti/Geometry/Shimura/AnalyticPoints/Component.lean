@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Geometry.Shimura.AnalyticPoints.Basic
 public import TauCeti.Geometry.Shimura.ShimuraData.Component
-public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.LocallySymmetric.ClassSet
 public import TauCeti.Topology.Covering.BalancedProduct.ConnectedComponents
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
+import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.LocallySymmetric.ClassSet
 import TauCeti.Topology.Constructions.SumProd
 import TauCeti.Topology.Maps.OpenQuotient
 

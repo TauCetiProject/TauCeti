@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.DoubleCoset.Map
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.LocallySymmetric.Basic
 import TauCeti.Topology.Constructions.SumProd
+import TauCeti.Topology.Covering.BalancedProduct.OrbitDecomposition
 import TauCeti.Topology.Homeomorph.Quotient
 
 /-!
@@ -210,8 +211,8 @@ variable [TopologicalSpace E]
 @[fun_prop]
 theorem continuous_fiberMap (a : FiniteAdelicPoints R K H) :
     Continuous (fiberMap (E := E) U a) :=
-  isQuotientMap_quotient_mk'.continuous_iff.2 <| by
-    simpa only [Function.comp_def, fiberMap_mk] using continuous_mk continuous_id continuous_const
+  isQuotientMap_quotient_mk'.continuous_iff.2 <|
+    (continuous_mk continuous_id continuous_const).congr fun x ↦ (fiberMap_mk a x).symm
 
 /-- The identification of `Γ_a\E` with the orbit space of the stabilizer of `a U`, as a
 homeomorphism. -/

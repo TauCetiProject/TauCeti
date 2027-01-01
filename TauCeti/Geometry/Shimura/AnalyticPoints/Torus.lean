@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Geometry.Shimura.AnalyticPoints.Basic
 public import TauCeti.Geometry.Shimura.ShimuraData.Torus
-public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.LocallySymmetric.ClassSet
-public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.LocallySymmetric.Translation
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ClassNumber.Torus
+import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.LocallySymmetric.ClassSet
+import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.LocallySymmetric.Translation
 
 /-!
 # Analytic points of a Shimura datum with one point

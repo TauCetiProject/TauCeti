@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Shimura.AnalyticPoints.Torus
 public import TauCeti.Geometry.Shimura.ShimuraData.ReflexNorm
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.ContinuousExistence
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.LocallySymmetric.Translation
 
 /-!
 # The reciprocity law of a torus at finite level

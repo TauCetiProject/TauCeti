@@ -89,8 +89,8 @@ theorem map_id (hf : ∀ (γ : WithConv (H →ₐ[K] K)) (x : E),
     id (γ • x) = BialgHom.mapDomain (.id K H) γ • id x)
     (hU : ∀ u ∈ U, BialgHom.mapDomain (.id K H) u ∈ V) :
     map (.id K H) (id : E → E) hf hU =
-      levelMap fun u hu ↦ by simpa only [BialgHom.mapDomain_id, MonoidHom.id_apply] using hU u hu :=
-    by
+      levelMap fun u hu ↦ by
+        simpa only [BialgHom.mapDomain_id, MonoidHom.id_apply] using hU u hu := by
   ext x a
   rw [map_mk, levelMap_mk, BialgHom.mapDomain_id, MonoidHom.id_apply, id]
 
