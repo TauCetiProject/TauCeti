@@ -285,6 +285,13 @@ theorem isElliptic_conj_iff : IsElliptic (σ * γ * σ⁻¹) ↔ IsElliptic γ :
 theorem isParabolic_conj_iff : IsParabolic (σ * γ * σ⁻¹) ↔ IsParabolic γ := by
   rw [isParabolic_iff, isParabolic_iff, ncard_fixedBy_conj, ← smul_fixedBy, Set.smul_set_eq_empty]
 
+/-- If a conjugate `σ γ σ⁻¹` of a parabolic element `γ` fixes the fixed point of `γ`, so does
+`σ`. -/
+theorem IsParabolic.smul_eq_of_conj_smul_eq {b : sphere (0 : EuclideanSpace 𝕜 q) 1}
+    (hγ : IsParabolic γ) (hγb : γ • b = b) (h : (σ * γ * σ⁻¹) • b = b) : σ • b = b :=
+  (isParabolic_conj_iff.2 hγ).eq_of_mem_fixedBy_sphere
+    (mem_fixedBy.2 (by rw [mul_smul, mul_smul, inv_smul_smul, hγb])) (mem_fixedBy.2 h)
+
 /-- **The type is invariant under conjugation**: loxodromic elements. -/
 @[simp]
 theorem isLoxodromic_conj_iff : IsLoxodromic (σ * γ * σ⁻¹) ↔ IsLoxodromic γ := by

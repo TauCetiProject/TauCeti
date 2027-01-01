@@ -46,6 +46,8 @@ and closed subgroups, but no topology on `ContinuousAut G`.
 
 ## Main results
 
+* `TauCeti.ContinuousAut.map_conjOfSubgroups_subgroupOf`: that isomorphism carries `S ∩ A` to
+  `g S g⁻¹ ∩ B`.
 * `TauCeti.ClosedSubgroupConjClasses.mk_eq_mk_iff`: two closed subgroups have the same class
   exactly when one is a conjugate of the other.
 * `TauCeti.ContinuousAut.smul_closedSubgroupConjClass`: a continuous automorphism sends the
@@ -152,6 +154,16 @@ theorem ContinuousAut.coe_conjOfSubgroups_symm_apply {A B : Subgroup G} (g : G)
     (hB : ∀ x, x ∈ B ↔ g⁻¹ * x * g ∈ A) (y : B) :
     ((conjOfSubgroups g hB).symm y : G) = g⁻¹ * y * g := by
   rw [conjOfSubgroups, ContinuousMulEquiv.coe_ofSubgroups_symm_apply, conj_symm_apply]
+
+/-- `TauCeti.ContinuousAut.conjOfSubgroups g hB : A ≃ₜ* B` carries the intersection of `A` with a
+subgroup `S` to the intersection of `B` with the conjugate `g S g⁻¹`. -/
+theorem ContinuousAut.map_conjOfSubgroups_subgroupOf {A B S S' : Subgroup G} {g : G}
+    (hB : ∀ x, x ∈ B ↔ g⁻¹ * x * g ∈ A) (hS : ConjAct.toConjAct g • S = S') :
+    (S.subgroupOf A).map (conjOfSubgroups g hB : A →* B) = S'.subgroupOf B := by
+  ext x
+  obtain ⟨x, rfl⟩ := (conjOfSubgroups g hB).surjective x
+  rw [Subgroup.mem_subgroupOf, coe_conjOfSubgroups_apply, Subgroup.eq_conjAct_smul_iff.1 hS.symm]
+  exact (Subgroup.mem_map_iff_mem (conjOfSubgroups g hB).injective).trans Subgroup.mem_subgroupOf
 
 end Conjugation
 
