@@ -121,7 +121,12 @@ theorem blockStabilizer_centerCongr_conjNormalAlgAut (g : G) (b : Subalgebra.cen
   let := MulAction.compHom R[N] (conjNormalAlgAut R R N)
   rw [blockStabilizer_def, Subalgebra.centerCongr_apply_coe (conjNormalAlgAut R R N g) b,
     blockStabilizer_def]
-  exact MulAction.stabilizer_smul_eq_stabilizer_map_conj g (b : R[N])
+  have hs (x : R[N]) : MulAction.stabilizer G x =
+      (MulAction.stabilizer (R[N] ≃ₐ[R] R[N]) x).comap (conjNormalAlgAut R R N) := by
+    ext
+    simp only [Subgroup.mem_comap, MulAction.mem_stabilizer_iff, MulAction.compHom_smul_def]
+  simpa only [hs, MulAction.compHom_smul_def, AlgEquiv.smul_def] using
+    MulAction.stabilizer_smul_eq_stabilizer_map_conj g (b : R[N])
 
 /-- Covering is constant on conjugacy orbits of subgroup blocks. -/
 @[simp]
