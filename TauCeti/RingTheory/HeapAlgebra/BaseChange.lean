@@ -120,7 +120,7 @@ theorem _root_.WithConv.liftEquiv_symm_heap (x y z : WithConv (S ⊗[R] A →ₐ
 variable (S) in
 /-- The extension of a point by `s ⊗ a ↦ s • x(a)` preserves the ternary operation. -/
 @[simp]
-theorem liftEquiv_heap (x y z : WithConv (A →ₐ[R] B)) :
+theorem _root_.WithConv.liftEquiv_heap (x y z : WithConv (A →ₐ[R] B)) :
     AlgHom.liftEquiv R S A B (heap x y z).ofConv =
       (heap (toConv (AlgHom.liftEquiv R S A B x.ofConv))
         (toConv (AlgHom.liftEquiv R S A B y.ofConv))
