@@ -38,8 +38,8 @@ of `Φ x (f₀ x)` for an almost everywhere zero extension `f₀` of `f` from `s
 vanishing at `0`, the identity
 `∫ 1_s • f = ∫_s f` for a measurable set `s`, the pairing
 `∫ h φ = ∫_B (φ - c) h` of a function `h` of integral zero vanishing off `B`, and that a
-continuous square-integrable function `h` with `∫ conj (h x) * h x = 0` vanishes, against a
-measure positive on nonempty open sets.
+continuous square-integrable function `f` with `∫ ‖f‖² = 0` vanishes, against a measure positive on
+nonempty open sets.
 It also bounds the integral over a measurable set `S` by integrals over unions with disjoint sets,
 that a pointwise bound `m ≤ K σ` on `[a, a + K]` gives `m ≤ ∫_a^{a+K} σ`, that a pointwise
 bound `0 ≤ f ≤ c₁ g₁ + c₂ g₂` integrates to the same bound for the integrals, also when `g₂` is
@@ -129,6 +129,8 @@ over `s`, then its integral over any measurable part of `s` disjoint from the fi
   `f` over every measurable part of `s` disjoint from `t` is less than `δ`.
 * `MeasureTheory.integral_conj_mul_self`: the integral of `conj (f x) * f x` is the real integral
   of `‖f x‖²`.
+* `Continuous.integral_norm_sq_eq_zero_iff`: a continuous function `f` for which `‖f‖²` is
+  integrable vanishes if and only if `∫ ‖f‖² = 0`.
 * `Continuous.eq_zero_of_integral_conj_mul_self_eq_zero`: a continuous square-integrable function
   `h` with `∫ conj (h x) * h x = 0` vanishes.
 * `MeasureTheory.norm_setIntegral_le_add_of_disjoint`: the integral over `S` is bounded by the
@@ -566,20 +568,24 @@ theorem MeasureTheory.integral_conj_mul_self {X 𝕜 : Type*} [MeasurableSpace X
     ∫ x, starRingEnd 𝕜 (f x) * f x ∂μ = ((∫ x, ‖f x‖ ^ 2 ∂μ : ℝ) : 𝕜) := by
   simp_rw [RCLike.conj_mul, ← RCLike.ofReal_pow, integral_ofReal]
 
+/-- A continuous function `f` for which `‖f‖²` is integrable vanishes if and only if `∫ ‖f‖² = 0`,
+against a measure positive on nonempty open sets. -/
+theorem Continuous.integral_norm_sq_eq_zero_iff {X E : Type*} [TopologicalSpace X]
+    [MeasurableSpace X] [NormedAddCommGroup E] {μ : Measure X} [μ.IsOpenPosMeasure] {f : X → E}
+    (hf : Continuous f) (hi : Integrable (fun x ↦ ‖f x‖ ^ 2) μ) :
+    ∫ x, ‖f x‖ ^ 2 ∂μ = 0 ↔ f = 0 := by
+  rw [integral_eq_zero_iff_of_nonneg (fun _ ↦ sq_nonneg _) hi,
+    (hf.norm.fun_pow 2).ae_eq_iff_eq μ continuous_zero]
+  simp [funext_iff]
+
 /-- A continuous square-integrable function `h` with `∫ conj (h x) * h x = 0` vanishes, against a
 measure positive on nonempty open sets. -/
 theorem Continuous.eq_zero_of_integral_conj_mul_self_eq_zero {X 𝕜 : Type*} [TopologicalSpace X]
     [MeasurableSpace X] [RCLike 𝕜] {μ : Measure X}
     [μ.IsOpenPosMeasure] {h : X → 𝕜} (hc : Continuous h) (hL : MemLp h 2 μ)
     (h0 : ∫ x, starRingEnd 𝕜 (h x) * h x ∂μ = 0) : h = 0 := by
-  by_contra hne
-  obtain ⟨x, hx⟩ := Function.ne_iff.1 hne
-  have hpos := MeasureTheory.integral_pos_of_integrable_nonneg_ne_zero (μ := μ) (f :=
-    fun x => ‖h x‖ ^ 2)
-    (x := x) (by fun_prop) (hL.integrable_norm_pow two_ne_zero) (fun _ => by positivity)
-    (by simpa using hx)
   rw [integral_conj_mul_self, RCLike.ofReal_eq_zero] at h0
-  exact hpos.ne' h0
+  exact (hc.integral_norm_sq_eq_zero_iff (hL.integrable_norm_pow two_ne_zero)).1 h0
 
 namespace MeasureTheory
 

@@ -12,7 +12,10 @@ public import TauCeti.RepresentationTheory.HeckeAlgebra.DoubleCoset
 public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
 public import TauCeti.RepresentationTheory.HeckeAlgebra.GelfandTrick
 public import TauCeti.RepresentationTheory.Smooth.Hecke.Action
+import TauCeti.NumberTheory.HeckeRing.Commensurated
+import TauCeti.RepresentationTheory.HeckeAlgebra.Level
 import TauCeti.RepresentationTheory.HeckeOperator.Integral
+import TauCeti.Topology.Algebra.Group.FiniteType
 
 /-!
 # Convolution and the integrated action at a compact open level
@@ -52,6 +55,11 @@ sets and left translations, the Bochner integral `∫ g, f g • ρ g v ∂m` eq
 `ρ.heckeOperator U.toSubgroup f v` for a Hecke function `f` at level `U` and a `U`-fixed vector `v`
 in a representation `ρ` on a real Banach space
 (`Subgroup.HeckeFunctionAlgebra.integral_smul_apply_eq_heckeOperator_of_volume_one`).
+If `A` satisfies the strong rank condition, as every nontrivial commutative ring does, and the Hecke
+functions at the level `U` form a finitely generated module, then `G` is compact
+(`Subgroup.HeckeFunctionAlgebra.compactSpace_of_finite`), and likewise for the test functions that
+are bi-invariant under `U`
+(`Subgroup.HeckeFunctionAlgebra.compactSpace_of_finite_range_toCompactlySupported`).
 The adjoint form of the integrated action, for an invariant sesquilinear pairing and an automorphism
 sending every `g⁻¹` into the double coset of `g`, is
 `Subgroup.IsHeckeFunction.integratedAction_adjoint_of_doubleCoset`.
@@ -236,6 +244,29 @@ theorem toCompactlySupported_injective :
   have hx : (toCompactlySupported U hU f : LocallyConstant G A) x =
       (toCompactlySupported U hU f' : LocallyConstant G A) x := by rw [h]
   rwa [toCompactlySupported_apply, toCompactlySupported_apply] at hx
+
+omit [T2Space G] [ContinuousConstSMul G G] in
+include hU in
+variable (A) in
+/-- If the Hecke functions at a compact open level `U` form a finitely generated module over
+coefficients `A` that satisfy the strong rank condition, for instance a nontrivial commutative ring,
+then `G` is compact: there are only finitely many double cosets of `U`. -/
+theorem compactSpace_of_finite [StrongRankCondition A]
+    [Module.Finite A ((U : Subgroup G).HeckeFunctionAlgebra A)] : CompactSpace G := by
+  have := IsHeckeTriple.top_of_isCompact_of_isOpen hU U.isOpen
+  have := finite_doubleCoset_of_finite (U : Subgroup G) A
+  exact (U : Subgroup G).compactSpace_of_finite_doubleCoset U hU hU
+
+omit [T2Space G] [ContinuousConstSMul G G] in
+variable (A) in
+/-- If the test functions that are invariant under translation by a compact open subgroup `U` on
+both sides form a finitely generated module over coefficients `A` that satisfy the strong rank
+condition, for instance a nontrivial commutative ring, then `G` is compact. -/
+theorem compactSpace_of_finite_range_toCompactlySupported [StrongRankCondition A]
+    [Module.Finite A (LinearMap.range (toCompactlySupported (A := A) U hU))] : CompactSpace G :=
+  have : Module.Finite A ((U : Subgroup G).HeckeFunctionAlgebra A) :=
+    .equiv (LinearEquiv.ofInjective _ (toCompactlySupported_injective U hU)).symm
+  compactSpace_of_finite A U hU
 
 omit [T2Space G] [ContinuousConstSMul G G] in
 /-- The Hecke function of a bi-invariant test function: a test function invariant under

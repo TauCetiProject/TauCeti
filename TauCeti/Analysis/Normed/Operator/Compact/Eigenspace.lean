@@ -32,6 +32,8 @@ arbitrary complete nontrivially normed fields, which covers the Banach spaces of
 
 * `IsCompactOperator.finiteDimensional_eigenspace`: the eigenspace of a compact operator at a
   nonzero scalar is finite dimensional.
+* `IsCompactOperator.finiteDimensional_of_isProj`: a compact projection has finite-dimensional
+  range.
 * `IsCompactOperator.finiteDimensional_genEigenspace_nat`: every finite-order generalized
   eigenspace at a nonzero scalar is finite dimensional.
 
@@ -64,6 +66,13 @@ theorem finiteDimensional_eigenspace (hT : IsCompactOperator T)
     (ContinuousLinearMap.isClosed_eigenspace T μ)
   rw [restrict_eigenspace, LinearMap.coe_smul, IsCompactOperator.smul_iff₀ hμ] at hT'
   exact FiniteDimensional.of_isCompactOperator_id hT'
+
+/-- A subspace onto which a compact operator projects is finite dimensional. -/
+theorem finiteDimensional_of_isProj (hT : IsCompactOperator T) {W : Submodule 𝕜 E}
+    (hW : LinearMap.IsProj W T) : FiniteDimensional 𝕜 W := by
+  have := hT.finiteDimensional_eigenspace one_ne_zero
+  refine Submodule.finiteDimensional_of_le (S₂ := eigenspace T.toLinearMap 1) fun v hv ↦ ?_
+  simpa [mem_eigenspace_iff] using hW.map_id v hv
 
 /-- Every finite stage of the generalized eigenspace of a compact operator at a nonzero scalar is
 finite dimensional. In particular, compact operators have no infinite-dimensional finite-order

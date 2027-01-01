@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.OperatorIdeal.Family.Schatten
 public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.HilbertSchmidt
 
+import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Columns
 import TauCeti.Analysis.OperatorIdeal.Family.Modulus
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 
@@ -35,6 +36,8 @@ in particular its normed carriers are complete.
   Hilbert basis `b` of the source.
 * `TauCeti.OperatorIdealFamily.mem_finiteSubmodule_hilbertSchmidt_iff`: membership in the ideal is
   finiteness of the energy.
+* `TauCeti.OperatorIdealFamily.isCompactOperator_of_mem_finiteSubmodule_hilbertSchmidt`:
+  Hilbert–Schmidt operators are compact.
 * `TauCeti.OperatorIdealFamily.hilbertSchmidtNorm_eq_zero_iff`: on the ideal the
   Hilbert–Schmidt norm vanishes only at `0`.
 * `TauCeti.OperatorIdealFamily.hasSum_sigma_mul_sq_norm_apply`: a series `∑ᵢ cᵢ ‖Tᵢ‖²` of squared
@@ -109,6 +112,14 @@ theorem mem_finiteSubmodule_hilbertSchmidt_iff {ι : Type*} (T : E →L[𝕜] F)
       T.hilbertSchmidtEnergy b ≠ ∞ := by
   rw [OperatorGauge.mem_finiteSubmodule, operatorGauge_apply, gauge_hilbertSchmidt T b,
     lt_top_iff_ne_top, ne_eq, ENNReal.rpow_eq_top_iff_of_pos (by norm_num)]
+
+/-- An operator in the Hilbert–Schmidt ideal is compact. -/
+theorem isCompactOperator_of_mem_finiteSubmodule_hilbertSchmidt {T : E →L[𝕜] F}
+    (hT : T ∈ ((hilbertSchmidt.{u, v, w} 𝕜).operatorGauge E F).finiteSubmodule) :
+    IsCompactOperator T := by
+  obtain ⟨_, b, -⟩ := exists_hilbertBasis 𝕜 E
+  exact ContinuousLinearMap.isCompactOperator_of_hilbertSchmidtEnergy_ne_top
+    ((mem_finiteSubmodule_hilbertSchmidt_iff T b).1 hT)
 
 /-- The Hilbert–Schmidt norm of a Hilbert–Schmidt operator vanishes only for the zero operator. -/
 theorem hilbertSchmidtNorm_eq_zero_iff {T : E →L[𝕜] F}

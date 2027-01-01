@@ -49,6 +49,16 @@ open subgroup are dense.
 * `ContRepresentation.exists_norm_locallyConstantIntegratedOperator_normalizedIndicator_sub_lt`:
   for `G` locally profinite and `m` a Haar measure, `π(e_J) v` is as close to `v` as we like for
   some `J`.
+* `ContRepresentation.locallyConstantIntegratedOperator_apply_mem_invariants`: for `m` left
+  invariant, `π(f)` takes values in `V^K` if `f` is left invariant under a subgroup `K`.
+* `ContRepresentation.locallyConstantIntegratedOperator_normalizedIndicator_comp`,
+  `ContRepresentation.locallyConstantIntegratedOperator_comp_normalizedIndicator`:
+  for `m` left invariant and `m(J)` nonzero, `π(e_J) ∘ π(f) = π(f)` if `f` is left invariant under
+  `J`, and `π(f) ∘ π(e_J) = π(f)` if `f` is right invariant under `J` and `G` is Hausdorff.
+* `ContRepresentation.exists_locallyConstantIntegratedOperator_apply_ne_zero`: for `G` locally
+  profinite and `m` a Haar measure, no nonzero vector is annihilated by every `π(f)`. So some
+  `π(f)` is nonzero if `V ≠ 0`
+  (`exists_mem_range_toCompactlySupportedContinuousMap_integratedOperatorCc_ne_zero`).
 * `ContRepresentation.dense_setOf_exists_isCompact_mem_invariants_restrict`: the vectors fixed by
   some compact open subgroup are dense if `G` is locally profinite.
 
@@ -139,22 +149,55 @@ theorem locallyConstantIntegratedOperator_normalizedIndicator_apply (v : V) :
   rw [integral_indicator J.isOpen.measurableSet, integral_smul, setAverage_eq, hunit,
     RCLike.real_smul_eq_coe_smul (K := 𝕜)]
 
+/-- For a left invariant measure, if `f` is left invariant under a subgroup `K`, then `π(f)` takes
+values in the `K`-fixed vectors. -/
+theorem locallyConstantIntegratedOperator_apply_mem_invariants {K : Subgroup G}
+    {f : compactlySupported 𝕜 G 𝕜}
+    (hf : ∀ u ∈ K, ∀ x, (f : LocallyConstant G 𝕜) (u * x) = (f : LocallyConstant G 𝕜) x) (v : V) :
+    locallyConstantIntegratedOperator π hπ m f v ∈ (π.restrict K.subtype).invariants := by
+  simp only [mem_invariants_restrict, locallyConstantIntegratedOperator_eq_integratedOperatorCc]
+  exact fun u hu ↦ apply_integratedOperatorCc_eq_self π hπ m (measurePreserving_mul_left m u)
+    (fun g ↦ by simpa using hf u hu g) v
+
 /-- **The normalized indicator of `J` acts by a projection onto the `J`-fixed vectors.** -/
 theorem isProj_locallyConstantIntegratedOperator_normalizedIndicator :
     LinearMap.IsProj (π.restrict (J : Subgroup G).subtype).invariants
       (locallyConstantIntegratedOperator π hπ m
         (HeckeAlgebra.normalizedIndicator _ J hJ h).toCompactlySupported) where
-  map_mem v := by
-    simp only [mem_invariants_restrict, locallyConstantIntegratedOperator_eq_integratedOperatorCc]
-    exact fun u hu ↦ apply_integratedOperatorCc_eq_self π hπ m
-      (measurePreserving_mul_left m u) (fun g ↦ by
-        simpa using HeckeAlgebra.normalizedIndicator_apply_mul_left h hu g) v
+  map_mem := locallyConstantIntegratedOperator_apply_mem_invariants π hπ m fun _ hu g ↦
+    HeckeAlgebra.normalizedIndicator_apply_mul_left h hu g
   map_id v hv := by
     rw [mem_invariants_restrict] at hv
     rw [locallyConstantIntegratedOperator_normalizedIndicator_apply,
       setAverage_congr_fun J.isOpen.measurableSet (.of_forall hv)]
     exact setAverage_const (J.coe_toCompactOpens hJ ▸
       HaarMeasureWithValues.measure_ne_zero_of_isUnit_ofMeasureRCLike h) hJ.measure_lt_top.ne v
+
+/-- For a left invariant measure with `m(J)` nonzero, if `f` is left invariant under `J`, then
+`π(e_J) ∘ π(f) = π(f)`. -/
+theorem locallyConstantIntegratedOperator_normalizedIndicator_comp
+    {f : compactlySupported 𝕜 G 𝕜}
+    (hf : ∀ u ∈ J, ∀ x, (f : LocallyConstant G 𝕜) (u * x) = (f : LocallyConstant G 𝕜) x) :
+    locallyConstantIntegratedOperator π hπ m
+        (HeckeAlgebra.normalizedIndicator _ J hJ h).toCompactlySupported ∘L
+      locallyConstantIntegratedOperator π hπ m f = locallyConstantIntegratedOperator π hπ m f := by
+  ext v
+  exact (isProj_locallyConstantIntegratedOperator_normalizedIndicator π hπ m h).map_id _
+    (locallyConstantIntegratedOperator_apply_mem_invariants π hπ m hf v)
+
+/-- For a left invariant measure with `m(J)` nonzero, if `f` is right invariant under `J`, then
+`π(f) ∘ π(e_J) = π(f)`. -/
+theorem locallyConstantIntegratedOperator_comp_normalizedIndicator [T2Space G]
+    {f : compactlySupported 𝕜 G 𝕜}
+    (hf : ∀ u ∈ J, ∀ x, (f : LocallyConstant G 𝕜) (x * u) = (f : LocallyConstant G 𝕜) x) :
+    locallyConstantIntegratedOperator π hπ m f ∘L locallyConstantIntegratedOperator π hπ m
+        (HeckeAlgebra.normalizedIndicator _ J hJ h).toCompactlySupported =
+      locallyConstantIntegratedOperator π hπ m f := by
+  rw [← locallyConstantIntegratedOperator_convolution]
+  congr 1
+  simpa using congr(HeckeAlgebra.toCompactlySupported
+    $((HeckeAlgebra.mul_normalizedIndicator_eq_iff h (.ofCompactlySupported f)).2
+      (by simpa using hf)))
 
 /-- If `J` moves `v` by at most `ε`, then so does the projection `π(e_J)`. -/
 theorem norm_locallyConstantIntegratedOperator_normalizedIndicator_sub_le {v : V} {ε : ℝ}
@@ -192,6 +235,27 @@ theorem exists_norm_locallyConstantIntegratedOperator_normalizedIndicator_sub_lt
   obtain ⟨J, hJ, hJJ'⟩ := NonarchimedeanGroup.isCoinitial_isCompact_openSubgroup J'
   exact ⟨J, hJ, (norm_locallyConstantIntegratedOperator_normalizedIndicator_sub_le π hπ m _
     fun g hg ↦ mem_closedBall_iff_norm.1 (hJ' (hJJ' hg))).trans_lt (half_lt_self hε)⟩
+
+/-- **Nondegeneracy.** For a Haar measure on a locally profinite group, no nonzero vector is
+annihilated by every `π(f)` with `f` locally constant. -/
+theorem exists_locallyConstantIntegratedOperator_apply_ne_zero [MeasurableSpace G] [BorelSpace G]
+    (m : Measure G) [m.IsHaarMeasure] {v : V} (hv : v ≠ 0) :
+    ∃ f : compactlySupported 𝕜 G 𝕜, locallyConstantIntegratedOperator π hπ m f v ≠ 0 := by
+  obtain ⟨J, hJ, h⟩ := exists_norm_locallyConstantIntegratedOperator_normalizedIndicator_sub_lt π hπ
+    m v (norm_pos_iff.2 hv)
+  by_contra! h0
+  simp [h0] at h
+
+/-- For a Haar measure on a locally profinite group and `V ≠ 0`, some locally constant function in
+`C_c(G, 𝕜)` acts by a nonzero operator. -/
+theorem exists_mem_range_toCompactlySupportedContinuousMap_integratedOperatorCc_ne_zero
+    [MeasurableSpace G] [BorelSpace G] (m : Measure G) [m.IsHaarMeasure] [Nontrivial V] :
+    ∃ f ∈ LinearMap.range (compactlySupported.toCompactlySupportedContinuousMap 𝕜 G 𝕜),
+      integratedOperatorCc π hπ m f ≠ 0 := by
+  obtain ⟨v, hv⟩ := exists_ne (0 : V)
+  obtain ⟨f, hf⟩ := exists_locallyConstantIntegratedOperator_apply_ne_zero π hπ m hv
+  exact ⟨_, ⟨f, rfl⟩, fun h ↦ hf (by
+    rw [locallyConstantIntegratedOperator_eq_integratedOperatorCc, h, zero_apply])⟩
 
 include hπ in
 /-- **Vectors of finite level are dense**: in a strongly continuous representation of a locally

@@ -41,7 +41,11 @@ Hecke function `f` (`Subgroup.IsHeckeFunction.comp_inv`), which gives an `A`-lin
 (`Subgroup.HeckeFunctionAlgebra.compInv_mul`), so a character `χ` of the algebra has a dual
 character `f ↦ χ (f^ι)` (`Subgroup.HeckeFunctionAlgebra.dualCharacter`). Every Hecke function is the
 finite sum of its values times the indicators of the double cosets
-(`Subgroup.HeckeFunctionAlgebra.eq_finsum_smul_indicatorDoubleCoset`).
+(`Subgroup.HeckeFunctionAlgebra.eq_finsum_smul_indicatorDoubleCoset`). These indicators are linearly
+independent (`Subgroup.HeckeFunctionAlgebra.linearIndependent_indicatorDoubleCoset`), so there are
+only finitely many of them if `𝓗(G, K; A)` is a finitely generated module and `A` satisfies the
+strong rank condition, as every nontrivial commutative ring does
+(`Subgroup.HeckeFunctionAlgebra.finite_doubleCoset_of_finite`).
 
 The map `f ↦ h_f`, `h_f (x K, y K) = f (x⁻¹ y)`, is an isomorphism of `A`-algebras
 `𝓗(G, K; A) ≃ₐ[A] H(G, K; A)` (`Subgroup.HeckeFunctionAlgebra.toLevelAlgEquiv`), with inverse
@@ -232,6 +236,29 @@ theorem Subgroup.HeckeFunctionAlgebra.eq_finsum_smul_indicatorDoubleCoset
   rw [hsum, finsum_eq_single _ (DoubleCoset.mk K K x) fun d hd ↦ by
     simp [coe_indicatorDoubleCoset, hmem, Ne.symm hd]]
   simp [coe_indicatorDoubleCoset, hmem, apply_doubleCoset_out hinv]
+
+/-- The indicators of the double cosets of `K` are linearly independent Hecke functions. -/
+theorem Subgroup.HeckeFunctionAlgebra.linearIndependent_indicatorDoubleCoset :
+    LinearIndependent A fun d : DoubleCoset.Quotient (K : Set G) K ↦
+      indicatorDoubleCoset K A d.out := by
+  classical
+  have hmem (d e : DoubleCoset.Quotient (K : Set G) K) :
+      d.out ∈ doubleCoset e.out (K : Set G) K ↔ d = e := by
+    rw [← DoubleCoset.quotToDoubleCoset, DoubleCoset.mem_quotToDoubleCoset_iff, DoubleCoset.out_eq']
+  -- Evaluation at the representatives `d.out` sends the indicators to the standard basis vectors.
+  refine .of_comp (LinearMap.pi fun d : DoubleCoset.Quotient (K : Set G) K ↦
+    FunLike.evalLinearMap A (K.HeckeFunctionAlgebra A) d.out) ?_
+  convert Pi.linearIndependent_single_one (DoubleCoset.Quotient (K : Set G) K) A using 1
+  ext e d
+  simp [Set.indicator_apply, Pi.single_apply, hmem]
+
+variable (K A) in
+/-- If the Hecke functions form a finitely generated module over coefficients `A` that satisfy the
+strong rank condition, for instance a nontrivial commutative ring, then there are only finitely many
+double cosets of `K`. -/
+theorem Subgroup.HeckeFunctionAlgebra.finite_doubleCoset_of_finite [StrongRankCondition A]
+    [Module.Finite A (K.HeckeFunctionAlgebra A)] : Finite (DoubleCoset.Quotient (K : Set G) K) :=
+  (linearIndependent_indicatorDoubleCoset (K := K) (A := A)).finite
 
 open Subgroup.HeckeFunctionAlgebra in
 /-- A submodule of the Hecke functions contains `f` if it contains the indicators of the double
