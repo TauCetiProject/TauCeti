@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.LocalField.AbsoluteRamificationIndex
 public import TauCeti.NumberTheory.LocalField.AlgebraicExtension.Basic
 public import TauCeti.NumberTheory.LocalField.RealAddValuation
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Basic
+import TauCeti.NumberTheory.LocalField.Padic
 
 /-!
 # The `p`-adic norm of a finite extension of `ℚ_[p]`

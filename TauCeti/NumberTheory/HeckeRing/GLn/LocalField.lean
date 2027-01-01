@@ -31,7 +31,8 @@ valuation ring with finite residue field, `GL_n(𝒪[F])` is commensurated by `G
 (`HeckeRing.GLn.instIsHeckeTripleTopIntegralGL`), and its Hecke algebra is commutative
 (`Valuation.isMulCommutative_heckeAlgebraLevel_integralGL_integer`).
 
-The Iwahori subgroup of `GL_n(F)`, the matrices in `GL_n(𝒪[F])` that are upper triangular modulo the
+The group `Z GL_n(𝒪[F])`, for the centre `Z` of `GL_n(F)`, is open, and compact modulo `Z`. The
+Iwahori subgroup of `GL_n(F)`, the matrices in `GL_n(𝒪[F])` that are upper triangular modulo the
 maximal ideal, is open and compact as well.
 
 ## Main results
@@ -39,6 +40,11 @@ maximal ideal, is open and compact as well.
 * `HeckeRing.GLn.isOpen_integralGL_integer`: `GL_n(𝒪[F])` is open in `GL_n(F)`.
 * `HeckeRing.GLn.compactSpace_integralGL_integer`, `HeckeRing.GLn.isCompact_integralGL_integer`:
   `GL_n(𝒪[F])` is compact.
+* `HeckeRing.GLn.isOpen_center_sup_integralGL_integer`,
+  `HeckeRing.GLn.isCompact_image_center_sup_integralGL_integer`: `Z GL_n(𝒪[F])` is open, and compact
+  modulo `Z`.
+* `HeckeRing.GLn.normalizedValuation_det_eq_one_of_mem_integralGL`: the determinant of an element
+  of `GL_n(𝒪[F])` has valuation zero.
 * `HeckeRing.GLn.exists_forall_le_toAdd_normalizedValuation_of_row_mem`: a row of `diag(t) k`, for
   `k ∈ GL_n(𝒪[F])`, lies in a compact set only if the order of the entry of `t` is bounded below.
 * `HeckeRing.GLn.isOpen_map_iwahori_integer`, `HeckeRing.GLn.isCompact_map_iwahori_integer`: the
@@ -75,6 +81,31 @@ instance compactSpace_integralGL_integer : CompactSpace (integralGL 𝒪[F] F n)
 /-- `GL_n(𝒪[F])` is a compact subset of `GL_n(F)`. -/
 theorem isCompact_integralGL_integer : IsCompact (integralGL 𝒪[F] F n : Set (GL n F)) :=
   isCompact_iff_compactSpace.2 (compactSpace_integralGL_integer F n)
+
+/-- The group `Z GL_n(𝒪[F])`, for the centre `Z` of `GL_n(F)`, is open in `GL_n(F)`. -/
+theorem isOpen_center_sup_integralGL_integer :
+    IsOpen ((Subgroup.center (GL n F) ⊔ integralGL 𝒪[F] F n : Subgroup (GL n F)) : Set (GL n F)) :=
+  Subgroup.isOpen_mono le_sup_right (isOpen_integralGL_integer F n)
+
+/-- The group `Z GL_n(𝒪[F])`, for the centre `Z` of `GL_n(F)`, is compact modulo `Z`. -/
+theorem isCompact_image_center_sup_integralGL_integer :
+    IsCompact ((↑) '' ((Subgroup.center (GL n F) ⊔ integralGL 𝒪[F] F n : Subgroup (GL n F)) :
+      Set (GL n F)) : Set (GL n F ⧸ Subgroup.center (GL n F))) := by
+  -- `Z GL_n(𝒪[F])` and `GL_n(𝒪[F])` have the same image modulo `Z`.
+  simp only [← QuotientGroup.coe_mk', ← Subgroup.coe_map]
+  rw [Subgroup.map_sup, QuotientGroup.map_mk'_self, bot_sup_eq, Subgroup.coe_map,
+    QuotientGroup.coe_mk']
+  exact (isCompact_integralGL_integer F n).image QuotientGroup.continuous_mk
+
+variable {F n} in
+/-- The determinant of an element of `GL_n(𝒪[F])` has valuation zero. -/
+theorem normalizedValuation_det_eq_one_of_mem_integralGL {k : GL n F}
+    (hk : k ∈ integralGL 𝒪[F] F n) :
+    normalizedValuation F (GeneralLinearGroup.det k) = 1 := by
+  obtain ⟨k, rfl⟩ := hk
+  rw [normalizedValuation_eq_one_iff, GeneralLinearGroup.map_det, Units.coe_map,
+    MonoidHom.coe_ofClass]
+  exact (Valuation.integer.integers (valuation F)).valuation_unit _
 
 variable {F n} in
 /-- Let `F` be a nonarchimedean local field, `i` an index and `E` a compact set of vectors. For
