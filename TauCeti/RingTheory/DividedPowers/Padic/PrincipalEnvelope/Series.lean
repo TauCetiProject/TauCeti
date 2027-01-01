@@ -123,10 +123,11 @@ theorem toAdicCompletion_eq_comp_toLinearQuotient :
   have : IsHausdorff (span {Ideal.Quotient.mk (RingHom.ker (e.comp u)) (p : S)})
       (S ⧸ RingHom.ker (e.comp u)) := by
     rw [hk]
-    have ht := isAdicComplete_quotient_mk_X_pow (f := C ξ - C (p : A) * X) (by simp) hreg n
+    have ht := isAdicComplete_quotient_quotient_mk_X_pow_algebraMap
+      (f := C ξ - C (p : A) * X) (by simp) hreg n
     rw [map_natCast (algebraMap A S)] at ht
     exact ht.toIsHausdorff
-  refine RingHom.congr_fun (AdicCompletion.ringHom_ext_of_bounded_difference (e.comp u)
+  refine RingHom.congr_fun (AdicCompletion.ringHom_ext_of_forall_exists_mul_sub_eq (e.comp u)
     (t := (p : D)) (s := (p : S)) (f := e.comp f) (g := e.comp g) (by simp only [map_natCast])
     (fun d ↦ congrArg e (RingHom.congr_fun he d))
     ((hu n).map e).isRegular.left (fun y ↦ ?_)) x

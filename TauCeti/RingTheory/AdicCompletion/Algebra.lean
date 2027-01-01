@@ -427,7 +427,8 @@ theorem ringHom_ext {T : Type*} [CommRing T] {J : Ideal T} [IsHausdorff J T] (fg
 /-- Suppose two maps on a `t`-adic completion agree on the base ring and send `t` to `u s`.
 They coincide if a fixed nonzerodivisor `c` clears all their differences into the
 `s`-adically separated image `S ⧸ ker u`. -/
-theorem ringHom_ext_of_bounded_difference {D S E : Type*} [CommRing D] [CommRing S] [CommRing E]
+theorem ringHom_ext_of_forall_exists_mul_sub_eq {D S E : Type*}
+    [CommRing D] [CommRing S] [CommRing E]
     {t : D} {s : S} (u : S →+* E)
     [IsHausdorff (Ideal.span {Ideal.Quotient.mk (RingHom.ker u) s}) (S ⧸ RingHom.ker u)]
     {f g : AdicCompletion (Ideal.span {t}) D →+* E}

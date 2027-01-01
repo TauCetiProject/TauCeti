@@ -99,7 +99,7 @@ theorem isAdicComplete_quotient_algebraMap (hf : constantCoeff f = ξ)
 
 /-- If `A` is `p`-adically complete and `[p, constantCoeff f]` is weakly regular, then
 the quotient by `f` remains `p`-adically complete after truncation at any power of `X`. -/
-theorem isAdicComplete_quotient_mk_X_pow (hf : constantCoeff f = ξ)
+theorem isAdicComplete_quotient_quotient_mk_X_pow_algebraMap (hf : constantCoeff f = ξ)
     [IsAdicComplete (span {p}) A] (h : IsWeaklyRegular A [p, ξ]) (n : ℕ) :
     IsAdicComplete (span {(Ideal.Quotient.mk (span {Ideal.Quotient.mk (span {f}) X ^ n})
       (algebraMap A (A⟦X⟧ ⧸ span {f}) p))})
