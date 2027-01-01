@@ -15,7 +15,6 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.AlgebraicGeometry.Pullbacks
 public import Mathlib.CategoryTheory.Limits.Constructions.Over.Basic
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.CommGrp_
-public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.GrpLimits
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.AlgebraicGeometry.Morphisms.Affine.BaseChange
@@ -73,8 +72,11 @@ a homomorphism, see `CategoryTheory.Precoverage.ZeroHypercover.grp_hom_ext` and
   same for flatness, local finite presentation, smoothness, étaleness, finiteness, properness,
   quasi-compactness and quasi-separatedness.
 * `TauCeti.GroupScheme.isOpenImmersion_pullback_mapGrp_map`: the base change of a homomorphism
-  of group schemes that is an open immersion is an open immersion.
-* `TauCeti.GroupScheme.pow_eq_one_of_openCover`: being killed by `n` is local on the base.
+  of group schemes that is an open immersion is an open immersion. The instances
+  `quasiCompact_pullback_mapCommGrp_map`, `flat_pullback_mapCommGrp_map` and
+  `surjective_pullback_mapCommGrp_map` do the same for quasi-compact, flat and surjective
+  homomorphisms of commutative group schemes.
+* `CategoryTheory.Grp.pow_eq_one_of_openCover`: being killed by `n` is local on the base.
 
 The naturality lemma in the test scheme is adapted from Axel Delaval, Jie Xu, and Shitan Xu's
 Jacobian library, release `baef7723da528551b7d2f93bd9a9a53303b04dbc`,
@@ -338,6 +340,24 @@ instance smoothOfRelativeDimension_pullback_mapCommGrp_obj_X_hom (s : Y ⟶ X) (
     SmoothOfRelativeDimension g ((Over.pullback s).mapCommGrp.obj G).X.hom :=
   inferInstanceAs (SmoothOfRelativeDimension g (Limits.pullback.snd G.X.hom s))
 
+/-- The base change of a quasi-compact homomorphism of commutative group schemes is
+quasi-compact. -/
+instance quasiCompact_pullback_mapCommGrp_map (s : Y ⟶ X) {A B : CommGrp (Over X)} (f : A ⟶ B)
+    [QuasiCompact f.hom.hom.hom.left] :
+    QuasiCompact ((Over.pullback s).mapCommGrp.map f).hom.hom.hom.left :=
+  MorphismProperty.overPullbackMap _ _ ‹_›
+
+/-- The base change of a flat homomorphism of commutative group schemes is flat. -/
+instance flat_pullback_mapCommGrp_map (s : Y ⟶ X) {A B : CommGrp (Over X)} (f : A ⟶ B)
+    [Flat f.hom.hom.hom.left] : Flat ((Over.pullback s).mapCommGrp.map f).hom.hom.hom.left :=
+  MorphismProperty.overPullbackMap _ _ ‹_›
+
+/-- The base change of a surjective homomorphism of commutative group schemes is surjective. -/
+instance surjective_pullback_mapCommGrp_map (s : Y ⟶ X) {A B : CommGrp (Over X)} (f : A ⟶ B)
+    [Surjective f.hom.hom.hom.left] :
+    Surjective ((Over.pullback s).mapCommGrp.map f).hom.hom.hom.left :=
+  MorphismProperty.overPullbackMap _ _ ‹_›
+
 /-- The base change of an étale group scheme over `X` is étale over the new base `Y`. -/
 instance etale_pullback_mapGrp_obj_X_hom (s : Y ⟶ X) (G : Grp (Over X)) [Etale G.X.hom] :
     Etale ((Over.pullback s).mapGrp.obj G).X.hom :=
@@ -368,9 +388,9 @@ instance quasiSeparated_pullback_mapGrp_obj_X_hom (s : Y ⟶ X) (G : Grp (Over X
 /-- **Being killed by `n` is local on the base.** If the base changes of a group scheme `G` over `X`
 to the members of an open cover of `X` are killed by `n`, then so is `G`: the `n`-th power of every
 point of `G` is the unit. -/
-theorem pow_eq_one_of_openCover (G : Grp (Over X)) (𝒰 : X.OpenCover) {n : ℕ}
-    (hn : ∀ i, (𝟙 ((Over.pullback (𝒰.f i)).mapGrp.obj G).X) ^ n = 1) {T : Over X} (x : T ⟶ G.X) :
-    x ^ n = 1 := by
+theorem _root_.CategoryTheory.Grp.pow_eq_one_of_openCover (G : Grp (Over X)) (𝒰 : X.OpenCover)
+    {n : ℕ} (hn : ∀ i, (𝟙 ((Over.pullback (𝒰.f i)).mapGrp.obj G).X) ^ n = 1)
+    {T : Over X} (x : T ⟶ G.X) : x ^ n = 1 := by
   -- It suffices to treat the universal point, the identity of `G`.
   suffices h : (𝟙 G.X) ^ n = 1 by
     rw [← Category.comp_id x, ← MonObj.comp_pow, h, MonObj.comp_one]

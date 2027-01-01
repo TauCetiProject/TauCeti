@@ -61,7 +61,7 @@ over `S` to a homomorphism of group schemes `G ⟶ G^{(p)}`
 * `AlgebraicGeometry.Scheme.relativeFrobeniusGrpHom_eq_zero_iff`: the relative Frobenius of a
   group scheme `G` is trivial if and only if the absolute Frobenius of `G` factors through the
   unit section. This property passes to base changes
-  (`AlgebraicGeometry.Scheme.relativeFrobeniusGrpHom_pullback_eq_zero`), and holds for a
+  (`AlgebraicGeometry.Scheme.Hom.relativeFrobeniusGrpHom_pullback_eq_zero`), and holds for a
   subgroup scheme killed by the relative Frobenius of the ambient group scheme
   (`AlgebraicGeometry.Scheme.relativeFrobeniusGrpHom_eq_zero_of_mono`).
 * `AlgebraicGeometry.Scheme.Hom.isPullback_frobeniusTwistMap`: the Frobenius twist of `X ×_S T`
@@ -277,8 +277,8 @@ theorem relativeFrobeniusGrpHom_eq_zero_iff (G : Grp (Over S)) :
 variable {S p hS} in
 /-- If the relative Frobenius of a group scheme `G` over `S` is trivial, then so is that of every
 base change of `G`. -/
-theorem relativeFrobeniusGrpHom_pullback_eq_zero {T : Scheme.{u}} (f : T ⟶ S) {G : Grp (Over S)}
-    (h : relativeFrobeniusGrpHom S p hS G = 0) :
+theorem Hom.relativeFrobeniusGrpHom_pullback_eq_zero {T : Scheme.{u}} (f : T ⟶ S)
+    {G : Grp (Over S)} (h : relativeFrobeniusGrpHom S p hS G = 0) :
     relativeFrobeniusGrpHom T p (natCast_eq_zero_of_hom f hS) ((Over.pullback f).mapGrp.obj G) =
       0 := by
   rw [relativeFrobeniusGrpHom_eq_zero_iff] at h ⊢

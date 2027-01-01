@@ -104,9 +104,7 @@ theorem mono : Mono i :=
 theorem epi : Epi p := by
   have := h.flat
   have := h.surjective
-  have hp : GroupScheme.IsIsogeny p.hom :=
-    (GroupScheme.isIsogeny_iff _).2 ⟨inferInstance, ‹_›, ‹_›⟩
-  exact (toGrp S).epi_of_epi_map hp.epi
+  exact (toGrp S).epi_of_epi_map (GroupScheme.epi_of_flat_of_surjective p.hom)
 
 /-- Consecutive maps of a short exact sequence compose to zero. -/
 theorem hom_comp_hom_eq_zero : i.hom ≫ p.hom = 0 := by

@@ -25,6 +25,8 @@ The counterpart for group schemes over an arbitrary base is
 
 ## Main results
 
+* `TauCeti.toConv_relativeFrobeniusBialgHom_eq_one_iff`: the relative Frobenius of `H` is trivial if
+  and only if `x ^ p` is the constant `ε(x) ^ p` for every `x` in `H`, where `ε` is the counit.
 * `TauCeti.AlgHom.convPow_eq_one_of_toConv_relativeFrobeniusBialgHom_eq_one`: if the relative
   Frobenius of `H` is trivial, then every point of `H` is killed by `p`.
 
@@ -37,7 +39,27 @@ public section
 
 open WithConv
 
-namespace TauCeti.AlgHom
+namespace TauCeti
+
+section
+
+variable {k H : Type*} [CommSemiring k] [CommSemiring H] [Bialgebra k H] {p : ℕ} [Fact p.Prime]
+
+/-- The relative Frobenius of a commutative bialgebra `H` is trivial if and only if `x ^ p` is the
+constant `ε(x) ^ p` for every `x` in `H`, where `ε` is the counit. -/
+theorem toConv_relativeFrobeniusBialgHom_eq_one_iff (hk : (p : k) = 0) :
+    toConv (relativeFrobeniusBialgHom hk H) = 1 ↔
+      ∀ x : H, x ^ p = algebraMap k H (Coalgebra.counit x ^ p) := by
+  refine ⟨fun h x ↦ ?_, fun h ↦ ofConv_injective ?_⟩
+  · simpa using DFunLike.congr_fun (congrArg ofConv h) (TensorAlong.tmul 1 x)
+  · ext x
+    refine (relativeFrobeniusBialgHom_tmul hk 1 x).trans ?_
+    rw [one_smul, h]
+    simp
+
+end
+
+namespace AlgHom
 
 variable {k : Type*} [CommSemiring k] {p : ℕ} [Fact p.Prime] {hk : (p : k) = 0}
   {H : Type*} [CommSemiring H] [Bialgebra k H] [Coalgebra.IsCocomm k H]
@@ -60,4 +82,6 @@ theorem convPow_eq_one_of_toConv_relativeFrobeniusBialgHom_eq_one
   ext y
   simp
 
-end TauCeti.AlgHom
+end AlgHom
+
+end TauCeti

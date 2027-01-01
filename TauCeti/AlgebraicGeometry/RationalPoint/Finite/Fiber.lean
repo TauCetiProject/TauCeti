@@ -37,47 +37,50 @@ open AlgebraicGeometry CategoryTheory Limits MonoidalCategory
 
 universe u
 
-/-- **A quasi-compact, locally quasi-finite morphism has finitely many field-valued points in each
-fibre.** For such an `f : X ⟶ Y`, a field `Ω` and `y : Spec Ω ⟶ Y`, there are finitely many
-`x : Spec Ω ⟶ X` with `x ≫ f = y`. -/
-theorem AlgebraicGeometry.Scheme.Hom.finite_comp_eq {X Y : Scheme.{u}} (f : X ⟶ Y)
-    [LocallyQuasiFinite f] [QuasiCompact f] {Ω : Type u} [Field Ω] (y : Spec (.of Ω) ⟶ Y) :
-    Finite {x : Spec (.of Ω) ⟶ X // x ≫ f = y} := by
-  -- the fibre over `y` is finite over `Ω`, so it has finitely many rational points
-  have := (pullback.snd f y).finite_points_of_isFinite
-  -- the unit of the slice is by definition the identity of `Spec Ω`, so its underlying scheme is
-  -- `Spec Ω` (`Over.tensorUnit_left`)
-  let F (x : {x : Spec (.of Ω) ⟶ X // x ≫ f = y}) :
-      𝟙_ (Over (Spec (.of Ω))) ⟶ Over.mk (pullback.snd f y) :=
-    Over.homMk (pullback.lift x.val (𝟙 _) (x.property.trans (Category.id_comp y).symm))
-      (pullback.lift_snd _ _ _)
-  refine Finite.of_injective F fun a b h ↦ Subtype.ext ?_
-  simpa only [F, Over.homMk_left, pullback.lift_fst] using
+section Fibre
+
+variable {X Y : Scheme.{u}} (f : X ⟶ Y) {Ω : Type u} [Field Ω] (y : Spec (.of Ω) ⟶ Y)
+
+/-- An `Ω`-valued point of `X` above `y : Spec Ω ⟶ Y` defines a rational point of the fibre of `f`
+over `y`. The unit of the slice is by definition the identity of `Spec Ω`, so its underlying scheme
+is `Spec Ω` (`Over.tensorUnit_left`). -/
+private noncomputable def fibrePoint (x : {x : Spec (.of Ω) ⟶ X // x ≫ f = y}) :
+    𝟙_ (Over (Spec (.of Ω))) ⟶ Over.mk (pullback.snd f y) :=
+  Over.homMk (pullback.lift x.val (𝟙 _) (x.property.trans (Category.id_comp y).symm))
+    (pullback.lift_snd _ _ _)
+
+/-- An `Ω`-valued point of `X` above `y` is determined by the rational point of the fibre. -/
+private theorem fibrePoint_injective : Function.Injective (fibrePoint f y) := fun a b h ↦ by
+  ext1
+  simpa only [fibrePoint, Over.homMk_left, pullback.lift_fst] using
     congrArg (fun s : 𝟙_ (Over (Spec (.of Ω))) ⟶ Over.mk (pullback.snd f y) ↦
       s.left ≫ pullback.fst f y) h
 
-open TauCeti.AlgebraicGeometry in
+/-- **A quasi-compact, locally quasi-finite morphism has finitely many field-valued points in each
+fibre.** For such an `f : X ⟶ Y`, a field `Ω` and `y : Spec Ω ⟶ Y`, there are finitely many
+`x : Spec Ω ⟶ X` with `x ≫ f = y`. -/
+theorem AlgebraicGeometry.Scheme.Hom.finite_comp_eq [LocallyQuasiFinite f] [QuasiCompact f] :
+    Finite {x : Spec (.of Ω) ⟶ X // x ≫ f = y} :=
+  -- the fibre over `y` is finite over `Ω`, so it has finitely many rational points
+  have := (pullback.snd f y).finite_points_of_isFinite
+  .of_injective _ (fibrePoint_injective f y)
+
 /-- **The number of field-valued points in a fibre of a finite flat morphism is at most the rank.**
 For a finite flat `f : X ⟶ Y`, a field `Ω` and `y : Spec Ω ⟶ Y`, at most as many
 `x : Spec Ω ⟶ X` satisfy `x ≫ f = y` as the rank of `f` at the image of `y`. -/
-theorem AlgebraicGeometry.Scheme.Hom.natCard_comp_eq_le_finrank {X Y : Scheme.{u}} (f : X ⟶ Y)
-    [IsFinite f] [Flat f] {Ω : Type u} [Field Ω] (y : Spec (.of Ω) ⟶ Y) :
+theorem AlgebraicGeometry.Scheme.Hom.natCard_comp_eq_le_finrank [IsFinite f] [Flat f] :
     Nat.card {x : Spec (.of Ω) ⟶ X // x ≫ f = y} ≤ f.finrank (y default) := by
-  let pt : Spec (.of Ω) := IsLocalRing.closedPoint Ω
-  rw [Subsingleton.elim default pt]
-  -- send `x` to the point which it defines on the fibre `g` of `f` over `y`
+  let pt : Spec (.of Ω) := default
   let g := pullback.snd f y
-  let l (x : {x : Spec (.of Ω) ⟶ X // x ≫ f = y}) : Spec (.of Ω) ⟶ pullback f y :=
-    pullback.lift x.val (𝟙 _) (x.property.trans (Category.id_comp y).symm)
-  have hl (x) : l x ≫ g = 𝟙 _ := pullback.lift_snd _ _ _
   have : Finite ↥(pullback f y) := Finite.of_finite_univ
     ((g.finite_preimage_singleton pt).subset fun z _ ↦ Subsingleton.elim (g z) _)
-  refine (Nat.card_le_card_of_injective (fun x ↦ l x pt) fun a b h ↦ ?_).trans
+  -- a rational point of the fibre `g` is determined by its underlying point
+  have hinj : Function.Injective fun x ↦ (fibrePoint f y x).left pt := fun _ _ h ↦
+    fibrePoint_injective f y ((TauCeti.AlgebraicGeometry.left_apply_eq_iff_eq _ _ pt).mp h)
+  exact (Nat.card_le_card_of_injective (β := ↥(pullback f y)) _ hinj).trans
     ((g.natCard_le_finrank_of_field pt).trans_eq (f.finrank_pullback_snd y pt))
-  have := isIso_residueFieldMap_of_section (hl a) pt
-  have hab := hom_ext_of_isIso_residueFieldMap ((hl a).trans (hl b).symm) h
-  ext1
-  simpa only [l, pullback.lift_fst] using congrArg (· ≫ pullback.fst f y) hab
+
+end Fibre
 
 /-- A quasi-compact, locally quasi-finite morphism of schemes over a field has finitely many
 rational lifts of a fixed rational point. -/

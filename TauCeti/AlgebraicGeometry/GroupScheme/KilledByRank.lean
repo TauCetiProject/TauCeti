@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Group.Affine
 public import TauCeti.Algebra.AlgebraicGroup.KilledByRank
 public import TauCeti.AlgebraicGeometry.GroupScheme.FiniteFlat
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.SchemePoints
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.CartierDuality.Rank
 import TauCeti.AlgebraicGeometry.GroupScheme.FiniteFlat.Affine.KilledBy
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
@@ -52,7 +53,7 @@ powers in the groups of points.
 
 public section
 
-open CategoryTheory CategoryTheory.Limits AlgebraicGeometry Opposite WithConv
+open CategoryTheory CategoryTheory.Limits AlgebraicGeometry
 open scoped CategoryTheory.MonObj CategoryTheory.Obj
 
 universe u
@@ -80,7 +81,7 @@ whose rank is `n` at every point of `S`. Then every point `x : X ⟶ G` over `S`
 `n`: its `n`-th power in the group of `X`-valued points of `G` is the unit. -/
 theorem pow_eq_one_of_finrank {S : Scheme.{u}} (G : FiniteFlatCommGroupScheme S) {n : ℕ}
     (hn : ∀ s, G.structureMap.finrank s = n) {X : Over S} (x : X ⟶ G.toOver) : x ^ n = 1 := by
-  refine GroupScheme.pow_eq_one_of_openCover (Grp.mk G.toOver) S.affineCover (fun i => ?_) x
+  refine Grp.pow_eq_one_of_openCover (Grp.mk G.toOver) S.affineCover (fun i => ?_) x
   rw [← G.grpMk_baseChange (S.affineCover.f i)]
   -- the member `S.affineCover.X i` of the affine cover is a spectrum by construction
   refine pow_eq_one_of_toConv_id_coordinateHopfAlgebra_pow_eq_one

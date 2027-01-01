@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.GroupScheme.Isogeny.FactorisationDual
 public import TauCeti.AlgebraicGeometry.GroupScheme.Isogeny.Frobenius
 import TauCeti.AlgebraicGeometry.Frobenius.Smooth
-import TauCeti.AlgebraicGeometry.GroupScheme.FiniteFlat.Frobenius
 import TauCeti.AlgebraicGeometry.GroupScheme.Kernel.Points
 import TauCeti.CategoryTheory.Preadditive.NSMul
 
@@ -29,20 +28,18 @@ to the kernel of `V`. For an abelian scheme of relative dimension `g` one has `d
 
 ## Main definitions
 
-* `TauCeti.GroupScheme.verschiebung G p hS`: the Verschiebung `G^{(p)} ⟶ G`.
+* `CategoryTheory.CommGrp.verschiebung G p hS`: the Verschiebung `G^{(p)} ⟶ G`.
 
 ## Main results
 
-* `TauCeti.GroupScheme.kernel_ι_relativeFrobeniusCommGrpHom_pow_eq_one`: the Frobenius kernel is
-  killed by `p`.
-* `TauCeti.GroupScheme.relativeFrobeniusCommGrpHom_comp_verschiebung` and
-  `TauCeti.GroupScheme.verschiebung_comp_relativeFrobeniusCommGrpHom`: `F ≫ V = [p]` and
-  `V ≫ F = [p]`; `TauCeti.GroupScheme.eq_verschiebung`: the first identity characterises `V`.
-* `TauCeti.GroupScheme.verschiebung_naturality`: homomorphisms commute with the Verschiebung.
-* `TauCeti.GroupScheme.verschiebung_pullback_left_comp_fst`: the Verschiebung commutes with base
+* `CategoryTheory.CommGrp.relativeFrobeniusCommGrpHom_comp_verschiebung` and
+  `CategoryTheory.CommGrp.verschiebung_comp_relativeFrobeniusCommGrpHom`: `F ≫ V = [p]` and
+  `V ≫ F = [p]`; `CategoryTheory.CommGrp.eq_verschiebung`: the first identity characterises `V`.
+* `CategoryTheory.CommGrp.verschiebung_naturality`: homomorphisms commute with the Verschiebung.
+* `CategoryTheory.CommGrp.verschiebung_pullback_left_comp_fst`: the Verschiebung commutes with base
   change.
-* `TauCeti.GroupScheme.isIsogeny_verschiebung` and
-  `TauCeti.GroupScheme.isogenyOfDegree_verschiebung`: the Verschiebung is an isogeny if `[p]` is
+* `CategoryTheory.CommGrp.isIsogeny_verschiebung` and
+  `CategoryTheory.CommGrp.isogenyOfDegree_verschiebung`: the Verschiebung is an isogeny if `[p]` is
   one, and its degree.
 * `TauCeti.GroupScheme.natCard_ker_zpowGroupHom_le_of_isogenyOfDegree`: the bound on the points
   killed by `p`.
@@ -56,37 +53,14 @@ to the kernel of `V`. For an abelian scheme of relative dimension `g` one has `d
 
 public section
 
-open CategoryTheory Limits AlgebraicGeometry MonObj
+open CategoryTheory Limits AlgebraicGeometry MonObj TauCeti TauCeti.GroupScheme
 
 universe u
 
-namespace TauCeti.GroupScheme
+namespace CategoryTheory.CommGrp
 
 variable {S : Scheme.{u}} (G : CommGrp (Over S)) [Smooth G.X.hom] (p : ℕ) [Fact p.Prime]
   (hS : (p : Γ(S, ⊤)) = 0)
-
-/-- **The Frobenius kernel is killed by `p`.** The kernel of the relative Frobenius of a smooth
-commutative group scheme, which is finite locally free, is killed by `p`. -/
-theorem kernel_ι_relativeFrobeniusCommGrpHom_pow_eq_one :
-    (kernel.ι (S.relativeFrobeniusCommGrpHom p hS G).hom).hom.hom ^ p = 1 := by
-  let F := (S.relativeFrobeniusCommGrpHom p hS G).hom
-  have hF : IsIsogeny F := isIsogeny_relativeFrobeniusCommGrpHom G p hS
-  have := hF.isFinite
-  have := hF.flat
-  have : LocallyOfFinitePresentation F.hom.hom.left := by
-    rw [Scheme.relativeFrobeniusCommGrpHom_hom_hom_hom_left]
-    exact Scheme.Hom.locallyOfFinitePresentation_relativeFrobenius G.X.hom p hS
-  -- The relative Frobenius of the kernel is trivial, since that of `G` is trivial on it.
-  have h0 : S.relativeFrobeniusGrpHom p hS (kernel F) = 0 := by
-    refine Scheme.relativeFrobeniusGrpHom_eq_zero_of_mono (kernel.ι F) ?_
-    rw [← Scheme.relativeFrobeniusCommGrpHom_hom]
-    -- the group scheme underlying the Frobenius twist of `G`, the target of `F`, is the Frobenius
-    -- twist of `G.toGrp`, by unfolding `mapCommGrp`
-    exact kernel.condition F
-  refine kernel_ι_pow_eq_one_of_ofKernel F
-    (AlgebraicGeometry.FiniteFlatCommGroupScheme.pow_eq_one_of_relativeFrobeniusGrpHom_eq_zero _
-      (hS := hS) ?_ _)
-  rwa [AlgebraicGeometry.FiniteFlatCommGroupScheme.grpMk_ofKernel]
 
 /-- **The Verschiebung** `V : G^{(p)} ⟶ G` of a smooth commutative group scheme `G` over a scheme of
 characteristic `p`: the factorisation of multiplication by `p` through the relative Frobenius
@@ -94,22 +68,20 @@ characteristic `p`: the factorisation of multiplication by `p` through the relat
 (`relativeFrobeniusCommGrpHom_comp_verschiebung`, `eq_verschiebung`). -/
 noncomputable def verschiebung : (Over.pullback (S.frobenius p hS)).mapCommGrp.obj G ⟶ G :=
   natCastFactorization (S.relativeFrobeniusCommGrpHom p hS G)
-    (isIsogeny_relativeFrobeniusCommGrpHom G p hS)
-    (kernel_ι_relativeFrobeniusCommGrpHom_pow_eq_one G p hS)
+    (G.kernel_ι_relativeFrobeniusCommGrpHom_pow_eq_one p hS)
 
 /-- The Verschiebung is the factorisation of multiplication by `p` through the relative Frobenius,
 in the sense of `natCastFactorization`. -/
-theorem verschiebung_def : verschiebung G p hS =
-    natCastFactorization (S.relativeFrobeniusCommGrpHom p hS G)
-      (isIsogeny_relativeFrobeniusCommGrpHom G p hS)
-      (kernel_ι_relativeFrobeniusCommGrpHom_pow_eq_one G p hS) :=
+theorem verschiebung_def :
+    G.verschiebung p hS = natCastFactorization (S.relativeFrobeniusCommGrpHom p hS G)
+      (G.kernel_ι_relativeFrobeniusCommGrpHom_pow_eq_one p hS) :=
   (rfl)
 
 /-- **`F ≫ V = [p]`**: the relative Frobenius followed by the Verschiebung is multiplication by `p`
 on `G`. -/
 @[reassoc (attr := simp)]
 theorem relativeFrobeniusCommGrpHom_comp_verschiebung :
-    S.relativeFrobeniusCommGrpHom p hS G ≫ verschiebung G p hS = (p : End G).asHom := by
+    S.relativeFrobeniusCommGrpHom p hS G ≫ G.verschiebung p hS = (p : End G).asHom := by
   rw [verschiebung_def, comp_natCastFactorization]
 
 /-- The identity `F ≫ V = [p]` for the underlying morphisms of schemes. The middle object is the
@@ -118,7 +90,7 @@ which `simp` meets. -/
 @[simp]
 theorem relativeFrobenius_comp_verschiebung_left :
     CategoryStruct.comp (Y := ((Over.pullback (S.frobenius p hS)).mapCommGrp.obj G).X.left)
-        (G.X.hom.relativeFrobenius p hS) (verschiebung G p hS).hom.hom.hom.left =
+        (G.X.hom.relativeFrobenius p hS) (G.verschiebung p hS).hom.hom.hom.left =
       (p : End G).asHom.hom.hom.hom.left := by
   rw [← Scheme.relativeFrobeniusCommGrpHom_hom_hom_hom_left]
   -- the underlying scheme of the Frobenius twist `(Over.pullback _).mapCommGrp.obj G` is
@@ -130,7 +102,7 @@ morphism. It is not generated by `reassoc`, which would change the middle object
 @[simp]
 theorem relativeFrobenius_comp_verschiebung_left_assoc {Z : Scheme.{u}} (h : G.X.left ⟶ Z) :
     CategoryStruct.comp (Y := ((Over.pullback (S.frobenius p hS)).mapCommGrp.obj G).X.left)
-        (G.X.hom.relativeFrobenius p hS) ((verschiebung G p hS).hom.hom.hom.left ≫ h) =
+        (G.X.hom.relativeFrobenius p hS) ((G.verschiebung p hS).hom.hom.hom.left ≫ h) =
       (p : End G).asHom.hom.hom.hom.left ≫ h := by
   rw [← relativeFrobenius_comp_verschiebung_left G p hS]
   exact (Category.assoc _ _ _).symm
@@ -139,7 +111,7 @@ theorem relativeFrobenius_comp_verschiebung_left_assoc {Z : Scheme.{u}} (h : G.X
 on the Frobenius twist `G^{(p)}`. -/
 @[reassoc (attr := simp)]
 theorem verschiebung_comp_relativeFrobeniusCommGrpHom :
-    verschiebung G p hS ≫ S.relativeFrobeniusCommGrpHom p hS G =
+    G.verschiebung p hS ≫ S.relativeFrobeniusCommGrpHom p hS G =
       (p : End ((Over.pullback (S.frobenius p hS)).mapCommGrp.obj G)).asHom := by
   rw [verschiebung_def, natCastFactorization_comp]
 
@@ -149,7 +121,7 @@ which `simp` meets. -/
 @[simp]
 theorem verschiebung_left_comp_relativeFrobenius :
     CategoryStruct.comp (Z := ((Over.pullback (S.frobenius p hS)).mapCommGrp.obj G).X.left)
-        (verschiebung G p hS).hom.hom.hom.left (G.X.hom.relativeFrobenius p hS) =
+        (G.verschiebung p hS).hom.hom.hom.left (G.X.hom.relativeFrobenius p hS) =
       (p : End ((Over.pullback (S.frobenius p hS)).mapCommGrp.obj G)).asHom.hom.hom.hom.left := by
   rw [← Scheme.relativeFrobeniusCommGrpHom_hom_hom_hom_left]
   -- the underlying scheme of the Frobenius twist `(Over.pullback _).mapCommGrp.obj G` is
@@ -162,7 +134,7 @@ morphism. It is not generated by `reassoc`, for the same reason as
 @[simp]
 theorem verschiebung_left_comp_relativeFrobenius_assoc {Z : Scheme.{u}}
     (h : ((Over.pullback (S.frobenius p hS)).mapCommGrp.obj G).X.left ⟶ Z) :
-    (verschiebung G p hS).hom.hom.hom.left ≫
+    (G.verschiebung p hS).hom.hom.hom.left ≫
         CategoryStruct.comp (Y := ((Over.pullback (S.frobenius p hS)).mapCommGrp.obj G).X.left)
           (G.X.hom.relativeFrobenius p hS) h =
       (p : End ((Over.pullback (S.frobenius p hS)).mapCommGrp.obj G)).asHom.hom.hom.hom.left ≫
@@ -176,9 +148,9 @@ variable {G p hS}
 Frobenius is multiplication by `p` on `G`. -/
 theorem eq_verschiebung {g : (Over.pullback (S.frobenius p hS)).mapCommGrp.obj G ⟶ G}
     (hg : S.relativeFrobeniusCommGrpHom p hS G ≫ g = (p : End G).asHom) :
-    g = verschiebung G p hS := by
+    g = G.verschiebung p hS := by
   rw [verschiebung_def]
-  exact eq_natCastFactorization _ _ _ g hg
+  exact eq_natCastFactorization _ _ g hg
 
 section Functoriality
 
@@ -186,9 +158,9 @@ section Functoriality
 with it. -/
 @[reassoc]
 theorem verschiebung_naturality {H : CommGrp (Over S)} [Smooth H.X.hom] (f : G ⟶ H) :
-    (Over.pullback (S.frobenius p hS)).mapCommGrp.map f ≫ verschiebung H p hS =
-      verschiebung G p hS ≫ f := by
-  have := (isIsogeny_relativeFrobeniusCommGrpHom G p hS).commGrp_epi
+    (Over.pullback (S.frobenius p hS)).mapCommGrp.map f ≫ H.verschiebung p hS =
+      G.verschiebung p hS ≫ f := by
+  have := commGrp_epi_of_flat_of_surjective (S.relativeFrobeniusCommGrpHom p hS G)
   rw [← cancel_epi (S.relativeFrobeniusCommGrpHom p hS G),
     ← Scheme.relativeFrobeniusCommGrpHom_naturality_assoc,
     relativeFrobeniusCommGrpHom_comp_verschiebung,
@@ -200,15 +172,15 @@ change `G ×_S T` lies over that of `G`, for the projections to `G^{(p)}` and to
 Frobenius twist of `G ×_S T` and from `G ×_S T`. -/
 @[reassoc]
 theorem verschiebung_pullback_left_comp_fst {T : Scheme.{u}} (f : T ⟶ S) :
-    (verschiebung ((Over.pullback f).mapCommGrp.obj G) p
+    (((Over.pullback f).mapCommGrp.obj G).verschiebung p
         (Scheme.natCast_eq_zero_of_hom f hS)).hom.hom.hom.left ≫ pullback.fst G.X.hom f =
-      G.X.hom.frobeniusTwistMap p hS f ≫ (verschiebung G p hS).hom.hom.hom.left := by
+      G.X.hom.frobeniusTwistMap p hS f ≫ (G.verschiebung p hS).hom.hom.hom.left := by
   let hT := Scheme.natCast_eq_zero_of_hom f hS
   let G' := (Over.pullback f).mapCommGrp.obj G
   -- `F ≫ V = [p]` on the base change `G'`, whose structure morphism is `pullback.snd G.X.hom f`
   -- by unfolding `mapCommGrp` and `Over.pullback`.
   have hG' : (pullback.snd G.X.hom f).relativeFrobenius p hT ≫
-      (verschiebung G' p hT).hom.hom.hom.left =
+      (G'.verschiebung p hT).hom.hom.hom.left =
         ((Over.pullback f).map (p : End G).asHom.hom.hom.hom).left :=
     (relativeFrobenius_comp_verschiebung_left G' p hT).trans
       (congrArg (fun k ↦ k.hom.hom.hom.left) ((Over.pullback f).mapCommGrp_map_natCast G p).symm)
@@ -218,7 +190,7 @@ theorem verschiebung_pullback_left_comp_fst {T : Scheme.{u}} (f : T ⟶ S) :
   have := Flat.epi_of_flat_of_surjective ((pullback.snd G.X.hom f).relativeFrobenius p hT)
   apply (cancel_epi ((pullback.snd G.X.hom f).relativeFrobenius p hT)).mp
   have hr : (pullback.snd G.X.hom f).relativeFrobenius p hT ≫ G.X.hom.frobeniusTwistMap p hS f ≫
-      (verschiebung G p hS).hom.hom.hom.left =
+      (G.verschiebung p hS).hom.hom.hom.left =
         pullback.fst G.X.hom f ≫ (p : End G).asHom.hom.hom.hom.left :=
     (Scheme.Hom.relativeFrobenius_frobeniusTwistMap_assoc ..).trans
       (congrArg (pullback.fst G.X.hom f ≫ ·) (relativeFrobenius_comp_verschiebung_left G p hS))
@@ -239,9 +211,15 @@ variable (hS) in
 /-- **The Verschiebung is an isogeny** if multiplication by `p` on `G` is one, for instance if `G`
 is an abelian scheme. -/
 theorem isIsogeny_verschiebung (h : IsIsogeny (p : End G).asHom.hom) :
-    IsIsogeny (verschiebung G p hS).hom := by
+    IsIsogeny (G.verschiebung p hS).hom := by
+  -- Multiplication by `p` is an endomorphism of the smooth group scheme `G^{(p)}`.
+  let G' := (Over.pullback (S.frobenius p hS)).mapCommGrp.obj G
+  have : LocallyOfFiniteType ((p : End G').asHom.hom.hom.hom.left ≫ G'.X.hom) := by
+    rw [Over.w]
+    infer_instance
+  have := locallyOfFiniteType_of_comp (p : End G').asHom.hom.hom.hom.left G'.X.hom
   rw [verschiebung_def]
-  exact isIsogeny_natCastFactorization _ _ _ h
+  exact isIsogeny_natCastFactorization _ _ (G.isIsogeny_relativeFrobeniusCommGrpHom p hS) h
 
 variable (hS) in
 /-- **The degree of the Verschiebung.** Let `G` be a commutative group scheme which is smooth of
@@ -249,12 +227,19 @@ relative dimension `g`. If multiplication by `p` on `G` is an isogeny of degree 
 the Verschiebung is an isogeny of degree `d`. -/
 theorem isogenyOfDegree_verschiebung (g : ℕ) [SmoothOfRelativeDimension g G.X.hom] {d : ℕ}
     (h : IsogenyOfDegree (p : End G).asHom.hom (p ^ g * d)) :
-    IsogenyOfDegree (verschiebung G p hS).hom d := by
+    IsogenyOfDegree (G.verschiebung p hS).hom d := by
   rw [verschiebung_def]
   exact isogenyOfDegree_natCastFactorization _ _
-    (isogenyOfDegree_relativeFrobeniusCommGrpHom G p hS g) h
+    (G.isogenyOfDegree_relativeFrobeniusCommGrpHom p hS g) h
 
-omit [Smooth G.X.hom] in
+end Degree
+
+end CategoryTheory.CommGrp
+
+namespace TauCeti.GroupScheme
+
+variable {S : Scheme.{u}} {G : CommGrp (Over S)} {p : ℕ} [Fact p.Prime]
+
 /-- **The Frobenius bound on the points killed by `p`.** Let `G` be a commutative group scheme over
 a scheme `S` of characteristic `p`, smooth of relative dimension `g`, on which multiplication by `p`
 is an isogeny of degree `p ^ g * d`. Then `G` has at most `d` points killed by `p` with values in
@@ -266,11 +251,11 @@ theorem natCard_ker_zpowGroupHom_le_of_isogenyOfDegree (hS : (p : Γ(S, ⊤)) = 
     (t : Spec (.of Ω) ⟶ S) :
     Nat.card (zpowGroupHom (p : ℤ) : (Over.mk t ⟶ G.X) →* (Over.mk t ⟶ G.X)).ker ≤ d := by
   have := SmoothOfRelativeDimension.smooth g G.X.hom
-  have hV := isogenyOfDegree_verschiebung hS g h
+  have hV := CommGrp.isogenyOfDegree_verschiebung hS g h
   have := hV.isIsogeny.isFinite
   have := hV.isIsogeny.flat
   let F := IsMonHom.monoidHom (S.relativeFrobeniusCommGrpHom p hS G).hom.hom.hom (Over.mk t)
-  let V := IsMonHom.monoidHom (verschiebung G p hS).hom.hom.hom (Over.mk t)
+  let V := IsMonHom.monoidHom (G.verschiebung p hS).hom.hom.hom (Over.mk t)
   -- The relative Frobenius is universally injective, so it is injective on field-valued points.
   have hF : Function.Injective F := fun x y hxy ↦ by
     have hinj : UniversallyInjective
@@ -283,15 +268,13 @@ theorem natCard_ker_zpowGroupHom_le_of_isogenyOfDegree (hS : (p : Γ(S, ⊤)) = 
   have hFV : (zpowGroupHom (p : ℤ) : (Over.mk t ⟶ G.X) →* (Over.mk t ⟶ G.X)) = V.comp F := by
     rw [← CommGrp.monoidHom_intCast_hom_hom_hom, Int.cast_natCast]
     simp only [V, F, ← IsMonHom.monoidHom_comp, ← Grp.comp_hom_hom, ← CommGrp.comp_hom,
-      relativeFrobeniusCommGrpHom_comp_verschiebung]
+      CommGrp.relativeFrobeniusCommGrpHom_comp_verschiebung]
   have : Finite V.ker := finite_ker_monoidHom _ t
   rw [hFV, ← MonoidHom.comap_ker]
   calc Nat.card (V.ker.comap F) ≤ Nat.card V.ker :=
         Nat.le_of_dvd Nat.card_pos (Subgroup.card_comap_dvd_of_injective _ _ hF)
-    _ ≤ degree (verschiebung G p hS).hom (t default) :=
+    _ ≤ degree (G.verschiebung p hS).hom (t default) :=
         natCard_ker_monoidHom_le_degree _ t
     _ = d := hV.degree_eq _
-
-end Degree
 
 end TauCeti.GroupScheme

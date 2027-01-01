@@ -62,8 +62,8 @@ variable {K : Type u} [Field K] (A : AbelianVariety K) (Ω : Type u) [Field Ω] 
   [IsSepClosed Ω]
 
 omit [IsSepClosed Ω] in
-/-- **The torsion points of an abelian variety are finite in number.** For `n ≠ 0` and every field
-`Ω` over `K`, in any characteristic, the group `A(Ω)[n]` is finite. -/
+/-- **For each nonzero `n`, the `n`-torsion points of an abelian variety are finite in number.** For
+`n ≠ 0` and every field `Ω` over `K`, in any characteristic, the group `A(Ω)[n]` is finite. -/
 theorem finite_torsionBy_points {n : ℤ} (hn : n ≠ 0) :
     Finite (AddSubgroup.torsionBy (A.Points Ω) n) := by
   have hf : GroupScheme.IsIsogeny (n : CategoryTheory.End (CommGrp.mk A.toOver)).asHom.hom := by

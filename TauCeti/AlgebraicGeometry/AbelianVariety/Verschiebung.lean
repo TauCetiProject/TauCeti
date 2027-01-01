@@ -59,11 +59,11 @@ private theorem isogenyOfDegree_natCast_prime :
 
 /-- **The Verschiebung of an abelian variety of dimension `g` has degree `p ^ g`.** -/
 theorem isogenyOfDegree_verschiebung_of_dim_eq :
-    GroupScheme.IsogenyOfDegree (GroupScheme.verschiebung (CommGrp.mk A.toOver) p
+    GroupScheme.IsogenyOfDegree ((CommGrp.mk A.toOver).verschiebung p
       (Scheme.natCast_spec_eq_zero (.of K))).hom (p ^ g) :=
   have : SmoothOfRelativeDimension g (CommGrp.mk A.toOver).X.hom :=
     smoothOfRelativeDimension_of_topologicalKrullDim_eq A.toOver.hom hg
-  GroupScheme.isogenyOfDegree_verschiebung _ g (A.isogenyOfDegree_natCast_prime hg p)
+  CommGrp.isogenyOfDegree_verschiebung _ g (A.isogenyOfDegree_natCast_prime hg p)
 
 /-- **In characteristic `p` there are at most `p ^ g` points of order dividing `p`.** Let `A` be an
 abelian variety of dimension `g` over a field of characteristic `p`. For every field `Ω` over `K`

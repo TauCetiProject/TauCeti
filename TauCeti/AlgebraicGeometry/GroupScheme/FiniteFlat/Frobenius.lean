@@ -7,8 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.Frobenius.Relative
 public import TauCeti.AlgebraicGeometry.GroupScheme.FiniteFlat
-import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.SchemePoints
 import TauCeti.Algebra.AlgebraicGroup.Frobenius.Trivial
+import TauCeti.AlgebraicGeometry.AffineGroupScheme.Frobenius
 import TauCeti.AlgebraicGeometry.GroupScheme.FiniteFlat.Affine.KilledBy
 
 /-!
@@ -20,9 +20,11 @@ of `S`, and it is natural in `G`.
 
 If the relative Frobenius of `G` is trivial, then `G` is killed by `p`. Applied to the kernel of the
 relative Frobenius of a smooth commutative group scheme, this is what makes multiplication by `p`
-factor through the relative Frobenius (`TauCeti.GroupScheme.verschiebung`). As for Deligne's theorem
-on the rank (`TauCeti.AlgebraicGeometry.GroupScheme.KilledByRank`), the statement is local on the
-base, and over an affine base it is an identity in the coordinate Hopf algebra,
+factor through the relative Frobenius (`CategoryTheory.CommGrp.verschiebung`). As for Deligne's
+theorem on the rank (`TauCeti.AlgebraicGeometry.GroupScheme.KilledByRank`), the statement is local
+on the base, and over an affine base it is an identity in the coordinate Hopf algebra, whose
+relative Frobenius is trivial by `TauCeti.relativeFrobeniusGrpHom_hopfSpec_eq_zero_iff`; the
+identity is
 `TauCeti.AlgHom.convPow_eq_one_of_toConv_relativeFrobeniusBialgHom_eq_one`.
 
 ## Main definitions
@@ -44,7 +46,7 @@ base, and over an affine base it is an identity in the coordinate Hopf algebra,
 
 public section
 
-open CategoryTheory Limits AlgebraicGeometry Opposite WithConv
+open CategoryTheory Limits AlgebraicGeometry Opposite
 open scoped CategoryTheory.MonObj
 
 universe u
@@ -87,36 +89,6 @@ theorem relativeFrobenius_naturality (f : G ⟶ H) :
 
 /-! ### Group schemes with trivial Frobenius -/
 
-/-- If the relative Frobenius of the Hopf spectrum of `H` is trivial, then so is the relative
-Frobenius of the bialgebra `H`. -/
-private theorem toConv_relativeFrobeniusBialgHom_eq_one {R H : Type u} [CommRing R] [CommRing H]
-    [HopfAlgebra R H] {p : ℕ} [Fact p.Prime] (hR : (p : R) = 0)
-    (h : (Spec (.of R)).relativeFrobeniusGrpHom p
-      (by simpa using congr((Scheme.ΓSpecIso (.of R)).inv $hR))
-      ((hopfSpec (CommRingCat.of R)).obj (op (CommHopfAlgCat.of R H))) = 0) :
-    toConv (relativeFrobeniusBialgHom hR H) = 1 := by
-  have hH : (p : H) = 0 := by simpa using congr(algebraMap R H $hR)
-  rw [Scheme.relativeFrobeniusGrpHom_eq_zero_iff] at h
-  have h1 : (1 : (Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R)) ⟶
-      (Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))).left =
-      Spec.map (CommRingCat.ofHom (1 : WithConv (H →ₐ[R] H)).ofConv) := by
-    rw [← CommHopfAlgCat.mapMulEquiv_left, map_one]
-  have h2 : Spec.map (CommRingCat.ofHom (1 : WithConv (H →ₐ[R] H)).ofConv) ≫
-      Spec.map (CommRingCat.ofHom (powRingHom H p hH)) =
-        Spec.map (CommRingCat.ofHom (powRingHom H p hH)) := by
-    rw [← h1, Scheme.Spec_map_powRingHom (.of H) hH]
-    -- `h` is this identity for the Hopf spectrum, which is `Spec H` over `Spec R`
-    exact h
-  rw [← Spec.map_comp] at h2
-  -- On `H` the hypothesis says that `x ^ p` is the value at the counit of `x ^ p`.
-  have hpow (x : H) : x ^ p = algebraMap R H (Coalgebra.counit x ^ p) := by
-    simpa using congr(($(Spec.map_injective h2)).hom x).symm
-  refine ofConv_injective ?_
-  ext x
-  refine (relativeFrobeniusBialgHom_tmul hR 1 x).trans ?_
-  rw [one_smul, hpow]
-  simp
-
 /-- The case of an affine base of `pow_eq_one_of_relativeFrobeniusGrpHom_eq_zero`. -/
 private theorem pow_eq_one_of_relativeFrobeniusGrpHom_eq_zero_of_isAffine {R : CommRingCat.{u}}
     (G : FiniteFlatCommGroupScheme (Spec R)) (p : ℕ) [Fact p.Prime] (hS : (p : Γ(Spec R, ⊤)) = 0)
@@ -128,7 +100,7 @@ private theorem pow_eq_one_of_relativeFrobeniusGrpHom_eq_zero_of_isAffine {R : C
     FiniteLocallyFreeCommAffineGroupSchemeCat.hopfSpecCoordinateHopfAlgebraGrpIso R G'
   have hR : (p : R) = 0 := by simpa using congr((Scheme.ΓSpecIso R).hom $hS)
   -- `Spec R` is `Spec (CommRingCat.of R)`, the base of the Hopf spectrum, by eta for `R`
-  have hH := toConv_relativeFrobeniusBialgHom_eq_one (H := H) hR
+  have hH := (relativeFrobeniusGrpHom_hopfSpec_eq_zero_iff (H := H) hR).1
     (Scheme.relativeFrobeniusGrpHom_eq_zero_of_mono e.hom
       ((congrArg (e.hom ≫ ·) h).trans comp_zero))
   -- the coordinate Hopf algebra is an algebra over `R`, which is `CommRingCat.of R` by eta
@@ -143,13 +115,13 @@ theorem pow_eq_one_of_relativeFrobeniusGrpHom_eq_zero {S : Scheme.{u}}
     (G : FiniteFlatCommGroupScheme S) {p : ℕ} [Fact p.Prime] {hS : (p : Γ(S, ⊤)) = 0}
     (h : S.relativeFrobeniusGrpHom p hS (Grp.mk G.toOver) = 0) {X : Over S} (x : X ⟶ G.toOver) :
     x ^ p = 1 := by
-  refine GroupScheme.pow_eq_one_of_openCover (Grp.mk G.toOver) S.affineCover (fun i ↦ ?_) x
+  refine Grp.pow_eq_one_of_openCover (Grp.mk G.toOver) S.affineCover (fun i ↦ ?_) x
   rw [← G.grpMk_baseChange (S.affineCover.f i)]
   let f := S.affineCover.f i
   refine pow_eq_one_of_relativeFrobeniusGrpHom_eq_zero_of_isAffine (G.baseChange f) p
     (Scheme.natCast_eq_zero_of_hom f hS) ?_
   -- the member `S.affineCover.X i` of the affine cover is a spectrum by construction
   exact (congrArg (fun K ↦ (S.affineCover.X i).relativeFrobeniusGrpHom p _ K = 0)
-    (G.grpMk_baseChange f)).mpr (Scheme.relativeFrobeniusGrpHom_pullback_eq_zero f h)
+    (G.grpMk_baseChange f)).mpr (Scheme.Hom.relativeFrobeniusGrpHom_pullback_eq_zero f h)
 
 end TauCeti.AlgebraicGeometry.FiniteFlatCommGroupScheme

@@ -32,10 +32,10 @@ The degree of `f` controls the rank of `f` itself. If `f` is moreover surjective
 
 If `G` is commutative and `f` is locally of finite presentation, the kernel is a finite locally
 free commutative group scheme (`TauCeti.AlgebraicGeometry.FiniteFlatCommGroupScheme.ofKernel`),
-whose rank is the degree. By Deligne's theorem
-(`TauCeti.AlgebraicGeometry.FiniteFlatCommGroupScheme.pow_eq_one_of_finrank`), if `f` has
-constant degree `n` then its kernel is killed by `n`. For an isogeny of elliptic curves this says
-that its kernel lies in the `n`-torsion, which is what makes the dual isogeny of a degree-`n`
+whose rank is the degree. Local finite presentation is automatic when the degree is constant. By
+Deligne's theorem (`TauCeti.AlgebraicGeometry.FiniteFlatCommGroupScheme.pow_eq_one_of_finrank`), if
+`f` has constant degree `n` then its kernel is killed by `n`. For an isogeny of elliptic curves this
+says that its kernel lies in the `n`-torsion, which is what makes the dual isogeny of a degree-`n`
 isogeny constructible as a factorisation of multiplication by `n`.
 
 An isogeny (`TauCeti.GroupScheme.IsIsogeny`: finite, flat and surjective) whose degree is `n` at
@@ -67,7 +67,8 @@ disconnected base this constant-degree case is the one in which a single integer
 * `TauCeti.GroupScheme.IsogenyOfDegree.baseChange`: isogenies of degree `n` remain so after
   arbitrary base change.
 * `TauCeti.GroupScheme.IsogenyOfDegree.finrank_eq`: an isogeny of degree `n` has rank `n` at every
-  point of its target.
+  point of its target, so it is locally of finite presentation
+  (`TauCeti.GroupScheme.IsogenyOfDegree.locallyOfFinitePresentation`).
 
 ## References
 
@@ -199,33 +200,19 @@ theorem finrank_ofKernel_structureMap :
   congrArg (fun X : Over S ↦ X.hom.finrank)
     (AlgebraicGeometry.FiniteFlatCommGroupScheme.ofKernel_toOver f)
 
-/-- Let `f : G ⟶ H` be a finite locally free homomorphism of group schemes over `S`, with `G`
-commutative. If the kernel of `f`, as a finite locally free commutative group scheme, is killed by
-`n`, then so is the kernel inclusion, as a point of `G` with values in the kernel. -/
-theorem kernel_ι_pow_eq_one_of_ofKernel {n : ℕ}
-    (h : (𝟙 (AlgebraicGeometry.FiniteFlatCommGroupScheme.ofKernel f).toOver) ^ n = 1) :
-    (kernel.ι f).hom.hom ^ n = 1 := by
-  -- transport the hypothesis from `ofKernel f` to `kernel f` along `grpMk_ofKernel`
-  have key : ∀ K : Grp (Over S),
-      Grp.mk (AlgebraicGeometry.FiniteFlatCommGroupScheme.ofKernel f).toOver = K →
-        (𝟙 K.X) ^ n = 1 := by
-    rintro _ rfl
-    exact h
-  have h' : (𝟙 (kernel f).X) ^ n = 1 :=
-    key _ (AlgebraicGeometry.FiniteFlatCommGroupScheme.grpMk_ofKernel f)
-  rw [← Category.id_comp (kernel.ι f).hom.hom, ← MonObj.pow_comp, h', MonObj.one_comp]
-
-/-- **The kernel of a homomorphism of degree `n` is killed by `n`.** Let `f : G ⟶ H` be a finite
-locally free homomorphism of group schemes over `S`, with `G` commutative, whose degree is `n` at
-every point of `S`. Then the kernel inclusion, as a point of `G` with values in the kernel, is
-killed by `n`. -/
-theorem kernel_ι_pow_eq_one {n : ℕ} (hn : ∀ s, degree f s = n) :
-    (kernel.ι f).hom.hom ^ n = 1 :=
-  kernel_ι_pow_eq_one_of_ofKernel f <|
-    (AlgebraicGeometry.FiniteFlatCommGroupScheme.ofKernel f).pow_eq_one_of_finrank
-      (fun s ↦ by rw [finrank_ofKernel_structureMap, hn]) (𝟙 _)
-
 end Commutative
+
+/-- **The kernel of a homomorphism of degree `n` is killed by `n`.** Let `f : G ⟶ H` be a
+homomorphism of group schemes over `S` with finite flat kernel, for instance a finite flat one, with
+`G` commutative and of degree `n` at every point of `S`. Then the kernel inclusion, as a point of
+`G` with values in the kernel, is killed by `n`. -/
+theorem kernel_ι_pow_eq_one [IsCommMonObj G.X] [IsFinite (kernel f).X.hom] [Flat (kernel f).X.hom]
+    {n : ℕ} (hn : ∀ s, degree f s = n) : (kernel.ι f).hom.hom ^ n = 1 :=
+  have hn' : ∀ s, (kernel f).X.hom.finrank s = n := fun s ↦ (degree_apply f s).symm.trans (hn s)
+  -- a finite flat morphism of constant rank is locally of finite presentation
+  have := (kernel f).X.hom.locallyOfFinitePresentation_of_finrank_eq hn'
+  AlgebraicGeometry.FiniteFlatCommGroupScheme.kernel_ι_pow_eq_one_of_ofGrp f <|
+    (AlgebraicGeometry.FiniteFlatCommGroupScheme.ofGrp (kernel f)).pow_eq_one_of_finrank hn' (𝟙 _)
 
 /-! ### Isogenies of constant degree -/
 
@@ -293,10 +280,17 @@ theorem baseChange {T : Scheme.{u}} (s : T ⟶ S) {n : ℕ} (hf : IsogenyOfDegre
     have := hf.isIsogeny.flat
     rw [degree_pullback_mapGrp_map, hf.degree_eq]
 
-/-- The kernel of an isogeny of degree `n` out of a commutative group scheme, locally of finite
-presentation, is killed by `n`. -/
-theorem kernel_ι_pow_eq_one [IsCommMonObj G.X] [LocallyOfFinitePresentation f.hom.hom.left]
-    {n : ℕ} (hf : IsogenyOfDegree f n) : (kernel.ι f).hom.hom ^ n = 1 :=
+/-- An isogeny of degree `n`, being finite flat of constant rank, is locally of finite
+presentation. -/
+theorem locallyOfFinitePresentation {n : ℕ} (hf : IsogenyOfDegree f n) :
+    LocallyOfFinitePresentation f.hom.hom.left :=
+  have := hf.isIsogeny.isFinite
+  have := hf.isIsogeny.flat
+  f.hom.hom.left.locallyOfFinitePresentation_of_finrank_eq hf.finrank_eq
+
+/-- The kernel of an isogeny of degree `n` out of a commutative group scheme is killed by `n`. -/
+theorem kernel_ι_pow_eq_one [IsCommMonObj G.X] {n : ℕ} (hf : IsogenyOfDegree f n) :
+    (kernel.ι f).hom.hom ^ n = 1 :=
   have := hf.isIsogeny.isFinite
   have := hf.isIsogeny.flat
   GroupScheme.kernel_ι_pow_eq_one f hf.degree_eq
