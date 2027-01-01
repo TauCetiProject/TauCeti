@@ -92,8 +92,8 @@ private theorem dlog_eq_zero_of_deltaRing [hp : Fact p.Prime] {F A : Type*} [Fie
   -- `f ω` represents its own image under `C⁻¹`.
   suffices h : ∃ z, ω = p • z by rw [← hω, (hkf _).mpr h]
   refine DieudonneComplex.exists_eq_nsmul_of_frobenius_sub (p := p)
-    (d := (extDeriv ℤ A).toAddMonoidHom) (Φ := (dividedFrobenius p A).toAddMonoidHom)
-    (fun x ↦ extDeriv_extDeriv x) (fun x ↦ extDeriv_dividedFrobenius p x) htf
+    (d := extDeriv ℤ A) (Φ := dividedFrobenius p A)
+    extDeriv_extDeriv (extDeriv_dividedFrobenius p) htf
     (fun η hη ↦ ?_) (fun y hy ↦ ?_) (ω := ω) ?_ k ⟨a, b, hab⟩
   · have hz' : KaehlerDeRham.map f η ∈ (isDGAlgebra ℤ F).cycles := by
       rw [IsDGAlgebra.mem_cycles, (KaehlerDeRham.map f).map_d]
@@ -107,9 +107,8 @@ private theorem dlog_eq_zero_of_deltaRing [hp : Fact p.Prime] {F A : Type*} [Fie
     refine (hkf y).mp ((injective_iff_map_eq_zero _).mp hbij.1 _ ?_)
     rw [inverseCartier_map, IsDGAlgebra.quotientMk_eq_zero_iff, IsDGAlgebra.mem_boundaries]
     refine ⟨KaehlerDeRham.map f a, ?_⟩
-    have hab' : dividedFrobenius p A y = extDeriv ℤ A a + p • b := hab
     dsimp only
-    rw [(KaehlerDeRham.map f).map_d, hab', map_add, (hkf (p • b)).mpr ⟨b, rfl⟩, add_zero]
+    rw [(KaehlerDeRham.map f).map_d, hab, map_add, (hkf (p • b)).mpr ⟨b, rfl⟩, add_zero]
   · have h := inverseCartier_dlog p ℤ x
     simp only [← hω] at h
     rw [inverseCartier_map, IsDGAlgebra.quotientMk_eq_quotientMk_iff] at h

@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 import TauCeti.Algebra.Field.Subfield.Basic
 import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.RingTheory.LocalRing.ResidueField.Ideal
+import TauCeti.RingTheory.Spectrum.Prime.Point
 
 /-!
 # Residue fields of polynomial rings at the kernel of an evaluation
@@ -43,28 +44,16 @@ variable {R k F σ : Type*} [CommRing R] [Field k] [Field F] [Algebra R k] [Alge
 -- The kernel of an evaluation with values in a field is prime, so it has a residue field.
 attribute [local instance] RingHom.ker_isPrime
 
-/-- The embedding in `F` of the residue field of `R[X]` at the kernel of the evaluation at `x`. -/
-private noncomputable def residueHom (x : σ → F) :
-    (RingHom.ker (aeval (R := R) x : MvPolynomial σ R →+* F)).ResidueField →+* F :=
-  Ideal.ResidueField.lift _ _ le_rfl fun a ha ↦ by
-    rw [Ideal.mem_primeCompl_iff, RingHom.mem_ker] at ha
-    rw [Submonoid.mem_comap, IsUnit.mem_submonoid_iff]
-    exact isUnit_iff_ne_zero.mpr ha
-
-private theorem residueHom_algebraMap (x : σ → F) (a : MvPolynomial σ R) :
-    residueHom (R := R) x (algebraMap _ _ a) = aeval x a :=
-  Ideal.ResidueField.lift_algebraMap ..
-
-private theorem fieldRange_residueHom (h : Subfield.closure (Set.range (algebraMap R k)) = ⊤)
-    (x : σ → F) : (residueHom (R := R) x).fieldRange =
+private theorem fieldRange_residueEmbedding_aeval
+    (h : Subfield.closure (Set.range (algebraMap R k)) = ⊤) (x : σ → F) :
+    (RingHomClass.toRingHom (aeval (R := R) x).residueEmbedding).fieldRange =
       (IntermediateField.adjoin k (Set.range x)).toSubfield := by
   have hk : Subfield.closure (Set.range (algebraMap R F)) = (algebraMap k F).fieldRange := by
     rw [← Subfield.map_top, ← h, RingHom.map_field_closure, ← Set.range_comp, ← RingHom.coe_comp,
       ← IsScalarTower.algebraMap_eq]
-  refine (Ideal.ResidueField.fieldRange_lift ..).trans ?_
-  rw [RingHom.coe_coe, TauCeti.subfieldClosure_range_aeval, IntermediateField.adjoin_toSubfield,
-    Subfield.closure_union, Subfield.closure_union, hk, ← RingHom.coe_fieldRange,
-    Subfield.closure_eq]
+  rw [AlgHom.fieldRange_residueEmbedding, TauCeti.subfieldClosure_range_aeval,
+    IntermediateField.adjoin_toSubfield, Subfield.closure_union, Subfield.closure_union, hk,
+    ← RingHom.coe_fieldRange, Subfield.closure_eq]
 
 /-- Let `F / k` be a field extension and `R` a ring whose image in `k` generates `k` as a field. The
 residue field of `R[X]` at the kernel of the evaluation at a family `x` in `F` is `k(x)`. -/
@@ -72,8 +61,8 @@ noncomputable def residueFieldKerAevalEquiv
     (h : Subfield.closure (Set.range (algebraMap R k)) = ⊤) (x : σ → F) :
     (RingHom.ker (aeval (R := R) x : MvPolynomial σ R →+* F)).ResidueField ≃+*
       IntermediateField.adjoin k (Set.range x) :=
-  (residueHom (R := R) x).rangeRestrictFieldEquiv.trans
-    (RingEquiv.subfieldCongr (fieldRange_residueHom h x))
+  (RingHomClass.toRingHom (aeval (R := R) x).residueEmbedding).rangeRestrictFieldEquiv.trans
+    (RingEquiv.subfieldCongr (fieldRange_residueEmbedding_aeval h x))
 
 /-- `MvPolynomial.residueFieldKerAevalEquiv` sends the class of a polynomial to its value at `x`. -/
 @[simp]
@@ -81,7 +70,7 @@ theorem coe_residueFieldKerAevalEquiv_algebraMap
     (h : Subfield.closure (Set.range (algebraMap R k)) = ⊤) (x : σ → F) (a : MvPolynomial σ R) :
     (residueFieldKerAevalEquiv h x (algebraMap _ _ a) : F) = aeval x a := by
   rw [residueFieldKerAevalEquiv, RingEquiv.trans_apply, RingEquiv.coe_subfieldCongr_apply,
-    RingHom.rangeRestrictFieldEquiv_apply_coe, residueHom_algebraMap]
+    RingHom.rangeRestrictFieldEquiv_apply_coe, RingHom.coe_coe, AlgHom.residueEmbedding_algebraMap]
 
 /-- **Transfer of finiteness and separability to the residue field.** Let `F / k` be a field
 extension and `R` a ring whose image in `k` generates `k` as a field. If `F` is finite and separable

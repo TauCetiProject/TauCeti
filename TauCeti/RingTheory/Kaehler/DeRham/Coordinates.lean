@@ -118,9 +118,8 @@ theorem exists_inverseCartier_eq_mk_and_repr_eq (p : ℕ) [Fact p.Prime] [CharP 
         inverseCartier_prod_ι_D, map_mul]
     · refine (congrArg (B.ExteriorAlgebra.repr · s) (?_ : _ =
         (a ^ p * (∏ i ∈ t, b i) ^ (p - 1)) • B.ExteriorAlgebra t)).trans ?_
-      · refine (congrArg (algebraMap S _ (a ^ p) * ·)
-          (prod_pow_smul_basis_eq hB t (p - 1)).symm).trans ?_
-        simp only [← Algebra.smul_def, smul_smul]
+      · simp only [Subalgebra.coe_mul]
+        rw [← prod_pow_smul_basis_eq hB t (p - 1), ← Algebra.smul_def, smul_smul]
       rw [← Module.Basis.repr_symm_single, LinearEquiv.apply_symm_apply, Finsupp.single_apply,
         Finsupp.single_apply]
       split_ifs with h

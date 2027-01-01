@@ -73,6 +73,12 @@ theorem valuation_sub_one_lt_one_of_valuation_pow_sub_one_lt_one (A : ValuationS
     exact hm
   simpa [ya] using (A.valuation_lt_one_iff _).1 this
 
+/-- A unit of a valuation subring `A` of `K`, viewed in `Kˣ`, is the element of `A.unitGroup` that
+it corresponds to. -/
+theorem units_map_subtype_eq (A : ValuationSubring K) (c : Aˣ) :
+    Units.map (A.subtype : A →* K) c = (A.unitGroupMulEquiv.symm c : Kˣ) :=
+  Units.ext (A.coe_unitGroupMulEquiv_symm_apply c).symm
+
 /-- `-1` is a unit of every valuation subring. -/
 theorem neg_one_mem_unitGroup (A : ValuationSubring K) : (-1 : Kˣ) ∈ A.unitGroup := by
   simp [mem_unitGroup_iff]

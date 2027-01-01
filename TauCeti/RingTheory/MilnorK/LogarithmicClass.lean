@@ -46,18 +46,6 @@ variable {A S F : Type*} [CommRing A] [CommRing S] [CommRing F]
 
 variable [Algebra A S]
 
-open KaehlerDeRham in
-variable (A S) in
-/-- The class of the differential symbol in de Rham cohomology. -/
-private noncomputable def dlogClass : MilnorK S →+* (isDGAlgebra A S).Cohomology :=
-  (Ideal.Quotient.mk _).comp ((dlog A (R := S) : MilnorK S →+* _).codRestrict
-    (isDGAlgebra A S).cycles fun x ↦ (IsDGAlgebra.mem_cycles _).mpr (extDeriv_dlog x))
-
-open KaehlerDeRham in
-private theorem dlogClass_apply (x : MilnorK S) : dlogClass A S x =
-    Ideal.Quotient.mk _ ⟨dlog A x, (IsDGAlgebra.mem_cycles _).mpr (extDeriv_dlog x)⟩ :=
-  rfl
-
 /-- **The de Rham class of a differential symbol depends only on the reduction modulo a nilpotent
 integer.** Let `n` be a natural number that is nilpotent in `S`, and let `h : S → F` be a surjective
 ring homomorphism with kernel in `(n)`. If `x, y ∈ K_*ᴹ(S)` have the same image in `K_*ᴹ(F)`, then
@@ -70,7 +58,7 @@ theorem dlog_sub_dlog_mem_range_extDeriv {n : ℕ} (hn : IsNilpotent (n : S))
     obtain ⟨a, rfl⟩ := Ideal.mem_span_singleton.mp (hker (RingHom.mem_ker.mpr hz))
     exact (Commute.all _ _).isNilpotent_mul_right hn
   -- Units with the same reduction have the same class.
-  have hcl (u v : Sˣ) (huv : h u = h v) : dlogClass A S (ofUnit u) = dlogClass A S (ofUnit v) := by
+  have hcl (u v : Sˣ) (huv : h u = h v) : dlogClass A (ofUnit u) = dlogClass A (ofUnit v) := by
     have hdvd : (n : S) ∣ (u * v⁻¹ : Sˣ) - 1 := by
       refine Ideal.mem_span_singleton.mp (hker ?_)
       rw [RingHom.mem_ker, map_sub, map_one, sub_eq_zero, Units.val_mul, map_mul, huv, ← map_mul,
@@ -82,7 +70,7 @@ theorem dlog_sub_dlog_mem_range_extDeriv {n : ℕ} (hn : IsNilpotent (n : S))
     dsimp only
     rw [KaehlerDeRham.extDeriv_algebraMap, hy, Derivation.logDeriv_apply,
       LinearMap.map_smul, dlog_ofUnit]
-  have := congrArg (descend hh (dlogClass A S) hcl) hxy
+  have := congrArg (descend hh (dlogClass A) hcl) hxy
   rw [descend_map, descend_map] at this
   rw [dlogClass_apply, dlogClass_apply] at this
   exact (IsDGAlgebra.quotientMk_eq_quotientMk_iff _).mp this

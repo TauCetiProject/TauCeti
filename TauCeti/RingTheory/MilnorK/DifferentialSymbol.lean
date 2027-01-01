@@ -50,6 +50,8 @@ because the universal derivation of `k` over `A` has kernel `k ^ p`. Hence on
 
 * `TauCeti.MilnorK.dlog A`: the differential symbol `K_*ᴹ(R) → ⋀_R Ω[R⁄A]`, a graded ring
   homomorphism.
+* `TauCeti.MilnorK.dlogClass A`: the class of the differential symbol in de Rham cohomology, a ring
+  homomorphism.
 * `TauCeti.MilnorK.dlogModP p A n`: in characteristic `p`, the homomorphism `K_nᴹ(R)/p → ν(n)`
   into the logarithmic `n`-forms induced by `dlog`.
 
@@ -151,6 +153,19 @@ theorem extDeriv_dlog (x : MilnorK R) : KaehlerDeRham.extDeriv A R (dlog A x) = 
   | add x y hx hy => simp [hx, hy]
   | zsmul n x hx => rw [map_zsmul, map_zsmul, hx, smul_zero]
 
+variable (A) in
+/-- The class of the differential symbol in de Rham cohomology: the ring homomorphism sending `x` to
+the cohomology class of the closed form `dlog x`. -/
+noncomputable def dlogClass : MilnorK R →+* (KaehlerDeRham.isDGAlgebra A R).Cohomology :=
+  (Ideal.Quotient.mk (KaehlerDeRham.isDGAlgebra A R).boundaries.asIdeal).comp
+    ((dlog A).toRingHom.codRestrict (KaehlerDeRham.isDGAlgebra A R).cycles
+      fun x ↦ (IsDGAlgebra.mem_cycles _).mpr (extDeriv_dlog x))
+
+/-- `dlogClass A x` is the class of the closed form `dlog A x`. -/
+theorem dlogClass_apply (x : MilnorK R) : dlogClass A x =
+    Ideal.Quotient.mk _ ⟨dlog A x, (IsDGAlgebra.mem_cycles _).mpr (extDeriv_dlog x)⟩ :=
+  (rfl)
+
 /-- **Naturality** of the differential symbol along an `A`-algebra homomorphism `f : R → S`. -/
 theorem map_dlog (f : R →ₐ[A] S) (x : MilnorK R) :
     KaehlerDeRham.map f (dlog A x) = dlog A (map (f : R →+* S) x) := by
@@ -251,15 +266,11 @@ element `x` of the Milnor K-ring, `C⁻¹ (dlog x)` is the cohomology class of t
 theorem inverseCartier_dlog (x : MilnorK R) :
     KaehlerDeRham.inverseCartier p A R (dlog A x) =
       Ideal.Quotient.mk _ ⟨dlog A x, (IsDGAlgebra.mem_cycles _).mpr (extDeriv_dlog x)⟩ := by
-  have h : (KaehlerDeRham.inverseCartier p A R).comp (dlog A).toRingHom =
-      (Ideal.Quotient.mk (KaehlerDeRham.isDGAlgebra A R).boundaries.asIdeal).comp
-        ((dlog A).toRingHom.codRestrict (KaehlerDeRham.isDGAlgebra A R).cycles
-          fun x ↦ (IsDGAlgebra.mem_cycles _).mpr (extDeriv_dlog x)) :=
+  have h : (KaehlerDeRham.inverseCartier p A R).comp (dlog A).toRingHom = dlogClass A :=
     ringHom_ext fun a ↦ by
-      simp only [RingHom.comp_apply, GradedRingHom.coe_toRingHom, dlog_ofUnit,
+      simp only [RingHom.comp_apply, GradedRingHom.coe_toRingHom, dlog_ofUnit, dlogClass_apply,
         KaehlerDeRham.inverseCartier_units_inv_smul_ι_D]
-      exact congrArg _ (Subtype.ext (dlog_ofUnit a).symm)
-  exact congr($h x)
+  exact congr($h x).trans (dlogClass_apply x)
 
 /-- In characteristic `p`, the differential symbol maps `K_nᴹ(R)` into the logarithmic
 `n`-forms: every `dlog {u₁, …, uₙ} = u₁⁻¹ du₁ ∧ ⋯ ∧ uₙ⁻¹ duₙ` is a closed `n`-form whose class is

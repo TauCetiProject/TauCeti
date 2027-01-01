@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Matsumot
 public import TauCeti.RingTheory.Valuation.Discrete.TameSymbol.SymbolGroup
 
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Semilocal
+import TauCeti.RingTheory.Valuation.UnitGroup
 
 /-!
 # The tame symbol on `K₂` of a discretely valued field
@@ -196,11 +197,8 @@ theorem algebraicK2TameSymbolHom_map_of_forall_le_one {R : Type*} [Ring R] (f : 
   have hle : AlgebraicK2.symbolSubgroup v.valuationSubring ≤
       ((algebraicK2TameSymbolHom v).comp (AlgebraicK2.map v.valuationSubring.subtype)).ker := by
     refine AlgebraicK2.symbolSubgroup_le_iff.2 fun u w h ↦ ?_
-    have hcoe (a : v.valuationSubringˣ) : Units.map (v.valuationSubring.subtype : _ →* F) a =
-        (v.valuationSubring.unitGroupMulEquiv.symm a : Fˣ) :=
-      Units.ext (ValuationSubring.coe_unitGroupMulEquiv_symm_apply _ a).symm
-    simp only [MonoidHom.mem_ker, MonoidHom.comp_apply, AlgebraicK2.map_steinbergSymbol, hcoe,
-      algebraicK2TameSymbolHom_steinbergSymbol_coe_coe]
+    simp only [MonoidHom.mem_ker, MonoidHom.comp_apply, AlgebraicK2.map_steinbergSymbol,
+      ValuationSubring.units_map_subtype_eq, algebraicK2TameSymbolHom_steinbergSymbol_coe_coe]
   rw [AlgebraicK2.symbolSubgroup_eq_top_of_isSemilocalRing] at hle
   rw [← hfg, ← AlgebraicK2.map_map]
   exact hle (Subgroup.mem_top (AlgebraicK2.map g x))
@@ -219,12 +217,8 @@ theorem ker_algebraicK2TameSymbolHom (hv : Function.Surjective v) :
       obtain ⟨⟨u, w⟩, rfl⟩ := h
       refine ⟨steinbergSymbol (v.valuationSubring.unitGroupMulEquiv u)
         (v.valuationSubring.unitGroupMulEquiv w) (.all _ _), ?_⟩
-      have hcoe (a : v.valuationSubring.unitGroup) :
-          Units.map (v.valuationSubring.subtype : _ →* F) (v.valuationSubring.unitGroupMulEquiv a) =
-            (a : Fˣ) :=
-        Units.ext (ValuationSubring.coe_unitGroupMulEquiv_apply _ a)
       simp only [AlgebraicK2.map_steinbergSymbol, SymbolGroup.equivAlgebraicK2_symbol, toMul_ofMul,
-        hcoe]
+        ValuationSubring.units_map_subtype_eq, MulEquiv.symm_apply_apply]
     | zero => simp [one_mem]
     | add _ _ _ _ ha hb => simpa using mul_mem ha hb
     | neg _ _ ha => simpa using inv_mem ha

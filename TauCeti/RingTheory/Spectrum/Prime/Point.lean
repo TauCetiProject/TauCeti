@@ -73,6 +73,13 @@ theorem residueEmbedding_comp (point : S →ₐ[R] Ω) :
       (IsScalarTower.toAlgHom R S (RingHom.ker (point : S →+* Ω)).ResidueField) = point :=
   Ideal.ResidueField.liftₐ_comp_toAlgHom _ _ _ _
 
+/-- The residue-field embedding sends the class of `s` to the value of the point at `s`. -/
+@[simp]
+theorem residueEmbedding_algebraMap (point : S →ₐ[R] Ω) (s : S) :
+    point.residueEmbedding (algebraMap S (RingHom.ker (point : S →+* Ω)).ResidueField s) =
+      point s :=
+  DFunLike.congr_fun point.residueEmbedding_comp s
+
 /-- A field-valued point factors uniquely through the residue field of its kernel. -/
 theorem existsUnique_residueEmbedding (point : S →ₐ[R] Ω) :
     ∃! embedding : (RingHom.ker (point : S →+* Ω)).ResidueField →ₐ[R] Ω,

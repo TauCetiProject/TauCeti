@@ -41,7 +41,8 @@ namespace TauCeti.DieudonneComplex
 
 /- The hypothesis `htf` says that `p y ∈ p ^ (j + 1) M` implies `y ∈ p ^ j M`. The hypotheses
 `hsurj` and `hinj` say that `Φ` induces a bijection from `M / p` onto the cohomology of `M / p`. -/
-variable {M : Type*} [AddCommGroup M] {p : ℕ} {d Φ : M →+ M}
+variable {M : Type*} [AddCommGroup M] {p : ℕ} {D P : Type*}
+  [FunLike D M M] [AddMonoidHomClass D M M] [FunLike P M M] {d : D} {Φ : P}
 
 /-- If `p w = d η + p ^ (j + 1) θ`, then `w ∈ Φ (dζ) + dM + p ^ j M` for some `ζ`. -/
 private theorem exists_sub_sub_eq_pow_nsmul (hdd : ∀ x, d (d x) = 0)
@@ -55,6 +56,8 @@ private theorem exists_sub_sub_eq_pow_nsmul (hdd : ∀ x, d (d x) = 0)
   obtain ⟨z, hz⟩ := htf j (w - Φ (d ζ) - d η') ⟨θ, by
     simp only [smul_sub, h, map_add, hdΦ, hdd, map_nsmul]; abel⟩
   exact ⟨ζ, η', z, hz⟩
+
+variable [AddMonoidHomClass P M M]
 
 /-- **Descent along the divided Frobenius.** Let `Φ` be an operator with `d Φ = p Φ d` that induces
 a bijection from `M / p` onto the cohomology of `M / p`. Suppose that `p y ∈ p ^ (j + 1) M` implies
