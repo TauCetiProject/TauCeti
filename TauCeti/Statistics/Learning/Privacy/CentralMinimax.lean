@@ -8,15 +8,13 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Statistics.Learning.Privacy.Basic
 import Mathlib.Analysis.Complex.ExponentialBounds
-import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
 import Mathlib.Probability.Distributions.Bernoulli
 import TauCeti.InformationTheory.KullbackLeibler.Basic
-import TauCeti.InformationTheory.KullbackLeibler.Pi
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.Probability.Distributions.Laplace.Mixture
 import TauCeti.Probability.Moments.Sample.Mean
 import TauCeti.Statistics.Learning.Privacy.Mechanisms
-import TauCeti.Statistics.Minimax.LeCam
+import TauCeti.Statistics.Minimax.BoundedMean
 import TauCeti.Topology.Order.ProjIcc
 
 /-!
@@ -24,9 +22,9 @@ import TauCeti.Topology.Order.ProjIcc
 
 `TauCeti.centralMinimaxMeanRisk n ε` is the minimax mean squared error for the mean of a law on
 `[-1, 1]` when a trusted curator sees all `n` observations: the estimate is the release of one
-Markov kernel `(Fin n → ℝ) → ℝ` that is `ε`-differentially private. For `0 < ε ≤ 1` and `n ≥ 1` it
+Markov kernel `(Fin n → ℝ) → ℝ` that is `ε`-differentially private. For `0 < ε` and `n ≥ 1` it
 is of order `min (1, 1 / n + 1 / (n ε)²)`, so privacy costs the term `1 / (n ε)²` on top of the
-parametric rate `1 / n`; under local privacy the rate is `min (1, 1 / (n ε²))`
+parametric rate `1 / n`; for `ε ≤ 1` the local rate is `min (1, 1 / (n ε²))`
 (`TauCeti.privateMean_minimax_local`).
 
 ## Main results
@@ -37,7 +35,7 @@ parametric rate `1 / n`; under local privacy the rate is `min (1, 1 / (n ε²))`
 * `TauCeti.centralMinimaxMeanRisk_le_ofReal_add`: for `n ≥ 1` and `ε > 0` the risk is at most
   `1 / n + 8 / (n ε)²`.
 * `TauCeti.privateMean_minimax_central`: there are universal constants `0 < c ≤ C` such that for
-  all `n ≥ 1` and `0 < ε ≤ 1` the risk lies between `c * min (1, 1 / n + 1 / (n ε)²)` and
+  all `n ≥ 1` and `0 < ε` the risk lies between `c * min (1, 1 / n + 1 / (n ε)²)` and
   `C * min (1, 1 / n + 1 / (n ε)²)`.
 * `TauCeti.centralMinimaxMeanRisk_le_iSup`: the largest risk of a fixed private mechanism bounds
   the minimax risk from above.
@@ -120,84 +118,6 @@ theorem le_centralMinimaxMeanRisk {n : ℕ} {ε : ℝ} {b : ℝ≥0∞}
 
 /-! ### The lower bound -/
 
-/-- Le Cam's two-point bound for a mechanism: if the laws of the release under the laws on `{0, 1}`
-with means `p` and `q` have relative entropy at most `α`, the largest risk over the laws on
-`[-1, 1]` is at least `((p - q) / 2)² exp (-α) / 4`. -/
-private theorem ofReal_mul_exp_neg_le_iSup_of_klDiv_le {n : ℕ} (M : Kernel (Fin n → ℝ) ℝ)
-    [IsMarkovKernel M] {α : ℝ} (hα : 0 ≤ α) {p q : I}
-    (hKL : klDiv (M ∘ₘ Measure.pi fun _ : Fin n ↦ Ber((1 : ℝ), 0, p))
-      (M ∘ₘ Measure.pi fun _ : Fin n ↦ Ber((1 : ℝ), 0, q)) ≤ ENNReal.ofReal α) :
-    ENNReal.ofReal (((p - q : ℝ) / 2) ^ 2 * (Real.exp (-α) / 4)) ≤
-      ⨆ (P : Measure ℝ) (_ : IsProbabilityMeasure P ∧ P (Icc (-1 : ℝ) 1)ᶜ = 0),
-        ∫⁻ y, ENNReal.ofReal ((y - ∫ x, x ∂P) ^ 2) ∂(M ∘ₘ Measure.pi fun _ : Fin n ↦ P) := by
-  have hs : 2 * |(p - q : ℝ) / 2| ≤
-      dist (∫ x, x ∂Ber((1 : ℝ), 0, p)) (∫ x, x ∂Ber((1 : ℝ), 0, q)) := by
-    simp [integral_bernoulliMeasure, Real.dist_eq, abs_div, mul_div_cancel₀]
-  have hr (r : I) : ∫⁻ y, ENNReal.ofReal (dist (id y) (∫ x, x ∂Ber((1 : ℝ), 0, r)) ^ 2)
-        ∂(M ∘ₘ Measure.pi fun _ : Fin n ↦ Ber((1 : ℝ), 0, r)) ≤
-      ⨆ (P : Measure ℝ) (_ : IsProbabilityMeasure P ∧ P (Icc (-1 : ℝ) 1)ᶜ = 0),
-        ∫⁻ y, ENNReal.ofReal ((y - ∫ x, x ∂P) ^ 2) ∂(M ∘ₘ Measure.pi fun _ : Fin n ↦ P) := by
-    simp only [Real.dist_eq, sq_abs, id_eq]
-    exact le_iSup₂_of_le (Ber((1 : ℝ), 0, r))
-      ⟨inferInstance, bernoulliMeasure_apply_of_notMem_of_notMem _ measurableSet_Icc.compl
-        (by norm_num) (by norm_num)⟩ le_rfl
-  refine le_trans (ENNReal.ofReal_le_ofReal ?_) ((max_lintegral_dist_sq_ge_of_klDiv _ _
-    measurable_id (abs_nonneg _) hs hα hKL).trans (max_le (hr p) (hr q)))
-  rw [sq_abs]
-  gcongr
-  exact le_max_left _ _
-
-/-- The part of the lower bound that holds without privacy: every mechanism has risk at least
-`1 / (432 n)` for some law on `[-1, 1]`. -/
-private theorem ofReal_one_div_le_iSup {n : ℕ} (M : Kernel (Fin n → ℝ) ℝ)
-    [IsMarkovKernel M] :
-    ENNReal.ofReal (1 / (432 * n)) ≤
-      ⨆ (P : Measure ℝ) (_ : IsProbabilityMeasure P ∧ P (Icc (-1 : ℝ) 1)ᶜ = 0),
-        ∫⁻ y, ENNReal.ofReal ((y - ∫ x, x ∂P) ^ 2) ∂(M ∘ₘ Measure.pi fun _ : Fin n ↦ P) := by
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · simp
-  have hn1 : (1 : ℝ) ≤ n := Nat.one_le_cast.2 hn
-  -- the success probabilities are `1 / 2 ± δ` with `δ² = 1 / (36 n)`
-  set δ : ℝ := 1 / (6 * √n)
-  have hδ0 : 0 < δ := by positivity
-  have hδsq : δ ^ 2 = 1 / (36 * n) := by
-    rw [div_pow, mul_pow, Real.sq_sqrt (by positivity)]
-    norm_num
-  have hδ : δ ≤ 1 / 6 := by
-    refine one_div_le_one_div_of_le (by norm_num) ?_
-    linarith [Real.one_le_sqrt.2 hn1]
-  let p : I := ⟨1 / 2 + δ, by constructor <;> linarith⟩
-  let q : I := ⟨1 / 2 - δ, by constructor <;> linarith⟩
-  have hp : (p : ℝ) = 1 / 2 + δ := rfl
-  have hq : (q : ℝ) = 1 / 2 - δ := rfl
-  -- one observation has relative entropy at most `(6 δ)² = 1 / n`
-  have hKL₁ : klDiv Ber((1 : ℝ), 0, p) Ber((1 : ℝ), 0, q) ≤ ENNReal.ofReal ((6 * δ) ^ 2) := by
-    suffices h : ∀ A, MeasurableSet A →
-        |Ber((1 : ℝ), 0, p).real A - Ber((1 : ℝ), 0, q).real A| ≤
-          6 * δ * Ber((1 : ℝ), 0, q).real A by
-      simpa using Measure.klDiv_le_ofReal_sq_mul_measure_univ_of_abs_measureReal_sub_le _ _ h
-    classical
-    intro A hA
-    simp only [bernoulliMeasure_real_apply _ hA, unitInterval.coe_toNNReal,
-      unitInterval.coe_symm_eq, hp, hq]
-    split_ifs <;> rw [abs_le] <;> constructor <;> nlinarith
-  have hKL : klDiv (M ∘ₘ Measure.pi fun _ : Fin n ↦ Ber((1 : ℝ), 0, p))
-      (M ∘ₘ Measure.pi fun _ : Fin n ↦ Ber((1 : ℝ), 0, q)) ≤ ENNReal.ofReal 1 := by
-    refine (klDiv_comp_right_le _ _ M).trans ?_
-    rw [Measure.klDiv_pi_const]
-    refine (mul_le_mul_right hKL₁ _).trans_eq ?_
-    rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (by positivity), mul_pow, hδsq]
-    congr 1
-    field_simp
-    norm_num
-  refine le_trans (ENNReal.ofReal_le_ofReal ?_)
-    (ofReal_mul_exp_neg_le_iSup_of_klDiv_le M zero_le_one hKL)
-  have he : 1 / 3 ≤ Real.exp (-1) := le_trans (by norm_num) Real.exp_neg_one_gt_d9.le
-  calc 1 / (432 * n) = δ ^ 2 * (1 / 3 / 4) := by rw [hδsq]; field_simp; norm_num
-    _ ≤ ((p - q : ℝ) / 2) ^ 2 * (Real.exp (-1) / 4) := by
-      rw [hp, hq, show (1 / 2 + δ - (1 / 2 - δ)) / 2 = δ by ring]
-      gcongr
-
 /-- The private part of the lower bound: every `ε`-differentially private mechanism has risk at
 least `min (1, 1 / (n (e^ε - 1)))² / 48` for some law on `[-1, 1]`. -/
 private theorem ofReal_min_sq_div_le_iSup {n : ℕ} {ε : ℝ} (M : Kernel (Fin n → ℝ) ℝ)
@@ -246,7 +166,7 @@ private theorem ofReal_min_sq_div_le_iSup {n : ℕ} {ε : ℝ} (M : Kernel (Fin 
   have hKL := klDiv_le_ofReal_log_of_le_smul hle
   rw [Real.coe_toNNReal _ (Real.exp_pos 1).le, Real.log_exp] at hKL
   refine le_trans (ENNReal.ofReal_le_ofReal ?_)
-    (ofReal_mul_exp_neg_le_iSup_of_klDiv_le M zero_le_one hKL)
+    (le_iSup_boundedMeanRisk_of_klDiv_le M zero_le_one hKL)
   have he : 1 / 3 ≤ Real.exp (-1) := le_trans (by norm_num) Real.exp_neg_one_gt_d9.le
   rw [hp, Set.Icc.coe_zero]
   nlinarith [sq_nonneg q]
@@ -262,12 +182,12 @@ theorem ofReal_min_div_le_centralMinimaxMeanRisk (n : ℕ) (ε : ℝ) :
   refine le_centralMinimaxMeanRisk fun M _ hdp ↦ ?_
   by_cases h : 1 / (n * ε) ^ 2 ≤ 1 / (n : ℝ)
   · -- the term `1 / n` dominates
-    refine le_trans (ENNReal.ofReal_le_ofReal ?_) (ofReal_one_div_le_iSup M)
+    refine le_trans (ENNReal.ofReal_le_ofReal ?_) (one_div_le_iSup_boundedMeanRisk M)
     calc min 1 (1 / n + 1 / (n * ε) ^ 2) / 864 ≤ ((1 / n + 1 / n) / 864 : ℝ) := by
           gcongr
           exact (min_le_right _ _).trans (by gcongr)
       _ = 1 / (432 * n) := by field_simp; norm_num
-  · -- the privacy term dominates, which forces `0 < ε ≤ 1`
+  · -- the privacy term dominates, which forces `0 < ε`
     push Not at h
     have hε : 0 ≤ ε := by
       simpa using hdp.measureReal_le (D := 0) (D' := 0) (by simp) MeasurableSet.univ
@@ -329,8 +249,8 @@ private theorem measurable_clippedMean (n : ℕ) : Measurable (clippedMean n) :=
 /-- The clipped mean changes by at most `2 / n` when at most one observation changes. -/
 private theorem abs_clippedMean_sub_le {n : ℕ} {D D' : Fin n → ℝ} (hD : hammingDist D D' ≤ 1) :
     |clippedMean n D - clippedMean n D'| ≤ 2 / n := by
-  rw [clippedMean, clippedMean, finiteMean_eq_inv_smul_sum, finiteMean_eq_inv_smul_sum, ← smul_sub,
-    ← Finset.sum_sub_distrib, smul_eq_mul, abs_mul, Fintype.card_fin, div_eq_inv_mul,
+  simp only [clippedMean, finiteMean_eq_inv_smul_sum, Fintype.card_fin]
+  rw [← smul_sub, ← Finset.sum_sub_distrib, smul_eq_mul, abs_mul, div_eq_inv_mul,
     abs_of_nonneg (by positivity : (0 : ℝ) ≤ (n : ℝ)⁻¹)]
   gcongr
   -- only the changed observation contributes to the sum, by at most `2`
@@ -400,21 +320,22 @@ theorem centralMinimaxMeanRisk_le_ofReal_add {n : ℕ} (hn : 0 < n) {ε : ℝ} (
   rw [integral_map hf.aemeasurable (f := fun y ↦ y) aestronglyMeasurable_id, hmean,
     Probability.variance_id_laplaceMeasure_comp hν hb hL,
     variance_map aemeasurable_id hf.aemeasurable, Function.id_comp] at h
-  have hcomp : L.comap (clippedMean n) hf ∘ₘ Measure.pi (fun _ : Fin n ↦ P) = L ∘ₘ ν :=
-    (Measure.bind_map hf.aemeasurable L.aemeasurable).symm
+  have hcomp : L.comap (clippedMean n) hf ∘ₘ Measure.pi (fun _ : Fin n ↦ P) = L ∘ₘ ν := by
+    rw [Kernel.coe_comap]
+    exact (Measure.bind_map hf.aemeasurable L.aemeasurable).symm
   rw [hcomp, ← h]
   refine ENNReal.ofReal_le_ofReal ((add_le_add_left hvar _).trans_eq ?_)
   rw [div_pow]
   ring
 
-/-- **The central minimax rate of a private mean.** For `0 < ε ≤ 1` and `n ≥ 1`, the minimax mean
+/-- **The central minimax rate of a private mean.** For `0 < ε` and `n ≥ 1`, the minimax mean
 squared error for the mean of a law on `[-1, 1]` over `ε`-differentially private releases of `n`
 observations is of order `min (1, 1 / n + 1 / (n ε)²)`, with positive universal constants. -/
 theorem privateMean_minimax_central : ∃ c C : ℝ, 0 < c ∧ c ≤ C ∧ ∀ n : ℕ, 0 < n → ∀ ε : ℝ,
-    0 < ε → ε ≤ 1 →
+    0 < ε →
     ENNReal.ofReal (c * min 1 (1 / n + 1 / (n * ε) ^ 2)) ≤ centralMinimaxMeanRisk n ε ∧
     centralMinimaxMeanRisk n ε ≤ ENNReal.ofReal (C * min 1 (1 / n + 1 / (n * ε) ^ 2)) := by
-  refine ⟨1 / 864, 8, by norm_num, by norm_num, fun n hn ε hε _ ↦ ⟨?_, ?_⟩⟩
+  refine ⟨1 / 864, 8, by norm_num, by norm_num, fun n hn ε hε ↦ ⟨?_, ?_⟩⟩
   · rw [one_div_mul_eq_div]
     exact ofReal_min_div_le_centralMinimaxMeanRisk n ε
   rw [mul_min_of_nonneg _ _ (by norm_num), ENNReal.ofReal_min]

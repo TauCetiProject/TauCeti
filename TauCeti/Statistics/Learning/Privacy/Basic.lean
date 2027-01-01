@@ -165,42 +165,67 @@ theorem IsDifferentiallyPrivate.measureReal_le_of_hammingDist_le
         push_cast
         ring
 
+-- For infinite mass and a nonempty sample the proposed bound is already infinite.
+omit [DecidableEq X] in
+private theorem lintegral_prod_le_pow [MeasurableSpace X] (P : Measure X) (x₀ : X)
+    {g : X → ℝ≥0∞} (hg : Measurable g)
+    (hint : ∫⁻ x, g x ∂P ≤ P {x₀} + ENNReal.ofReal (Real.exp ε) * P {x₀}ᶜ) :
+    (∫⁻ D, ∏ i, g (D i) ∂(Measure.pi fun _ : Fin n ↦ P)) ≤
+      (P {x₀} + ENNReal.ofReal (Real.exp ε) * P {x₀}ᶜ) ^ n := by
+  by_cases hP : P Set.univ = ⊤
+  · rcases n with _ | n
+    · rw [Measure.pi_of_empty _ (fun _ ↦ x₀)]
+      simp
+    have ht : P {x₀} + P {x₀}ᶜ = ⊤ := by
+      apply top_unique
+      simpa [hP] using measure_union_le (μ := P) {x₀} {x₀}ᶜ
+    rcases ENNReal.add_eq_top.1 ht with h | h
+    · simp [h]
+    · simp [h, ENNReal.mul_top (ENNReal.ofReal_pos.2 (Real.exp_pos ε)).ne']
+  have : IsFiniteMeasure P := ⟨lt_top_iff_ne_top.2 hP⟩
+  rw [lintegral_fintype_prod_eq_prod (fun _ ↦ P) fun _ ↦ hg, Finset.prod_const,
+    Finset.card_univ, Fintype.card_fin]
+  gcongr
+
 /-- **Group privacy for independent records.** Let `M` be an `ε`-differentially private finite
 kernel and let the `n` records be independent with law `P`. Then the law of the release is at most
 `(P {x₀} + e^ε P {x₀}ᶜ)^n` times the law of the release at the data set with all records equal
 to `x₀`. -/
-theorem IsDifferentiallyPrivate.comp_pi_le_smul [MeasurableSpace X] [MeasurableSingletonClass X]
+theorem IsDifferentiallyPrivate.comp_pi_le_smul [MeasurableSpace X]
     {M : Kernel (Fin n → X) Y} [IsFiniteKernel M]
-    (h : IsDifferentiallyPrivate (fun D ↦ M D) ε 0) (P : Measure X) [SigmaFinite P] (x₀ : X) :
+    (h : IsDifferentiallyPrivate (fun D ↦ M D) ε 0) (P : Measure X) (x₀ : X) :
     M ∘ₘ (Measure.pi fun _ : Fin n ↦ P) ≤
       (P {x₀} + ENNReal.ofReal (Real.exp ε) * P {x₀}ᶜ) ^ n • M fun _ ↦ x₀ := by
-  let g : X → ℝ≥0∞ := fun x ↦ if x = x₀ then 1 else ENNReal.ofReal (Real.exp ε)
-  have hg : Measurable g :=
-    Measurable.ite (measurableSet_singleton x₀) measurable_const measurable_const
-  have hint : ∫⁻ x, g x ∂P = P {x₀} + ENNReal.ofReal (Real.exp ε) * P {x₀}ᶜ := by
-    rw [← lintegral_add_compl g (measurableSet_singleton x₀)]
-    congr 1
-    · rw [lintegral_singleton]
-      simp [g]
-    · have hc : Set.EqOn g (fun _ ↦ ENNReal.ofReal (Real.exp ε)) {x₀}ᶜ := fun x hx ↦ ite_eq_right hx
-      rw [setLIntegral_congr_fun (measurableSet_singleton x₀).compl hc, setLIntegral_const]
-  -- a data set at Hamming distance `k` from the constant one costs the factor `e^(kε)`
-  have hprod (D : Fin n → X) :
-      ENNReal.ofReal (Real.exp (hammingDist D (fun _ ↦ x₀) * ε)) = ∏ i, g (D i) := by
-    rw [Real.exp_natCast_mul, ENNReal.ofReal_pow (Real.exp_pos ε).le, hammingDist,
-      Finset.prod_ite, Finset.prod_const_one, one_mul, Finset.prod_const]
+  classical
+  -- A measurable cover can only increase the number of records charged by group privacy.
+  let T := toMeasurable P {x₀}ᶜ
+  have hT : MeasurableSet T := measurableSet_toMeasurable _ _
+  have hsub : {x₀}ᶜ ⊆ T := subset_toMeasurable _ _
+  let g : X → ℝ≥0∞ := fun x ↦ if x ∈ T then ENNReal.ofReal (Real.exp ε) else 1
+  have hg : Measurable g := Measurable.ite hT measurable_const measurable_const
+  have hint : ∫⁻ x, g x ∂P ≤ P {x₀} + ENNReal.ofReal (Real.exp ε) * P {x₀}ᶜ := by
+    have ht : Set.EqOn g (fun _ ↦ ENNReal.ofReal (Real.exp ε)) T := fun _ hx ↦ ite_eq_left hx
+    have hc : Set.EqOn g (fun _ ↦ 1) Tᶜ := fun _ hx ↦ ite_eq_right hx
+    rw [← lintegral_add_compl g hT, setLIntegral_congr_fun hT ht,
+      setLIntegral_congr_fun hT.compl hc, setLIntegral_const, setLIntegral_const,
+      one_mul, add_comm, show P T = P {x₀}ᶜ from measure_toMeasurable _]
+    exact add_le_add_left (measure_mono (by simpa using Set.compl_subset_compl.mpr hsub)) _
   refine Measure.le_iff.2 fun A hA ↦ ?_
-  rw [Measure.bind_apply hA M.aemeasurable, smul_apply, smul_eq_mul, ← hint]
+  rw [Measure.bind_apply hA M.aemeasurable, smul_apply, smul_eq_mul]
   calc ∫⁻ D, M D A ∂(Measure.pi fun _ : Fin n ↦ P)
       ≤ ∫⁻ D, (∏ i, g (D i)) * M (fun _ ↦ x₀) A ∂(Measure.pi fun _ : Fin n ↦ P) :=
         lintegral_mono fun D ↦ by
-          rw [← hprod, ← ofReal_measureReal, ← ofReal_measureReal (μ := M fun _ ↦ x₀),
-            ← ENNReal.ofReal_mul (Real.exp_pos _).le]
-          exact ENNReal.ofReal_le_ofReal (h.measureReal_le_of_hammingDist_le le_rfl hA)
-    _ = (∫⁻ x, g x ∂P) ^ n * M (fun _ ↦ x₀) A := by
-        rw [lintegral_mul_const' _ _ (measure_ne_top _ _),
-          lintegral_fintype_prod_eq_prod (fun _ ↦ P) fun _ ↦ hg, Finset.prod_const,
-          Finset.card_univ, Fintype.card_fin]
+          have hd : hammingDist D (fun _ ↦ x₀) ≤
+              (Finset.univ.filter fun i ↦ D i ∈ T).card :=
+            Finset.card_le_card (Finset.monotone_filter_right _ fun _ _ hx ↦ hsub hx)
+          have he := ENNReal.ofReal_le_ofReal (h.measureReal_le_of_hammingDist_le hd hA)
+          rw [ENNReal.ofReal_mul (Real.exp_pos _).le, ofReal_measureReal,
+            ofReal_measureReal, Real.exp_natCast_mul, ENNReal.ofReal_pow (Real.exp_pos ε).le] at he
+          simpa only [g, Finset.prod_ite, Finset.prod_const_one, mul_one, Finset.prod_const]
+            using he
+    _ ≤ _ := by
+      rw [lintegral_mul_const' _ _ (measure_ne_top _ _)]
+      exact mul_le_mul_left (lintegral_prod_le_pow P x₀ hg hint) _
 
 /-- **Post-processing and group privacy** (Dwork–Roth, Prop 2.1 and Thm 2.2): a Markov kernel
 applied to a private release with probability measures as values is private with the same

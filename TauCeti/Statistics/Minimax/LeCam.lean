@@ -47,8 +47,8 @@ total variation. The events need not be measurable: their measurable hulls take 
   distance loss is at least `s² (1 - tvDist (P θ₀) (P θ₁) / 2) / 2`.
 * `TauCeti.minimaxRisk_ge_of_klDiv`: its Kullback–Leibler form: if `klDiv (P θ₀) (P θ₁) ≤ α`
   with `0 ≤ α`, then `minimaxRisk` is at least `s² max (exp (-α) / 4) ((1 - √(α / 2)) / 2)`.
-* `TauCeti.max_lintegral_dist_sq_ge_of_klDiv`: the same lower bound for the larger of the two mean
-  squared errors of a measurable estimator under two laws.
+* `TauCeti.max_lintegral_dist_sq_ge_of_tvDist`: the two-law squared error bound in total variation.
+* `TauCeti.max_lintegral_dist_sq_ge_of_klDiv`: the corresponding Kullback–Leibler bound.
 
 ## References
 
@@ -115,6 +115,11 @@ theorem max_measure_ge_of_tvDist (P : Fin 2 → Measure X) [∀ i, IsProbability
     ((κ ∘ₘ P 1).real {y | s ≤ dist y (θ 1)}), le_max_right ((κ ∘ₘ P 0).real
     {y | s ≤ dist y (θ 0)}) ((κ ∘ₘ P 1).real {y | s ≤ dist y (θ 1)})]
 
+private theorem leCam_half_bound {α b : ℝ} (h : max (Real.exp (-α) / 2) (1 - √(α / 2)) ≤ b) :
+    max (Real.exp (-α) / 4) ((1 - √(α / 2)) / 2) ≤ b / 2 := by
+  rw [max_le_iff] at h ⊢
+  constructor <;> linarith [h.1, h.2]
+
 /-- **Le Cam's two-point bound in Kullback–Leibler form.** If `2 s ≤ dist (θ 0) (θ 1)` and
 `klDiv (P 0) (P 1) ≤ α` with `0 ≤ α`, every estimator `κ` misses one of the two parameters by at
 least `s` with probability at least `max (exp (-α) / 4) ((1 - √(α / 2)) / 2)`. -/
@@ -124,9 +129,7 @@ theorem max_measure_ge_of_klDiv (P : Fin 2 → Measure X) [∀ i, IsProbabilityM
     max (Real.exp (-α) / 4) ((1 - √(α / 2)) / 2) ≤
       max ((κ ∘ₘ P 0).real {y | s ≤ dist y (θ 0)}) ((κ ∘ₘ P 1).real {y | s ≤ dist y (θ 1)}) := by
   refine le_trans ?_ (max_measure_ge_of_tvDist P θ hs κ)
-  have h := max_exp_neg_div_two_one_sub_sqrt_le_one_sub_tvDist_div_two hα0 hα
-  rw [max_le_iff] at h ⊢
-  constructor <;> linarith [h.1, h.2]
+  exact leCam_half_bound (max_exp_neg_div_two_one_sub_sqrt_le_one_sub_tvDist_div_two hα0 hα)
 
 /-- **Le Cam's bound for the minimax risk.** For a data generating kernel `P : Kernel Θ X` and a
 map `g : Θ → Y` with `2 s ≤ dist (g θ₀) (g θ₁)` and `0 ≤ s`, Mathlib's minimax risk under the
@@ -156,11 +159,27 @@ theorem minimaxRisk_ge_of_klDiv [OpensMeasurableSpace Y] {Θ : Type*} [Measurabl
     ENNReal.ofReal (s ^ 2 * max (Real.exp (-α) / 4) ((1 - √(α / 2)) / 2)) ≤
       minimaxRisk (fun θ y ↦ ENNReal.ofReal (dist y (g θ) ^ 2)) P := by
   refine le_trans (ENNReal.ofReal_le_ofReal ?_) (minimaxRisk_ge_of_tvDist P g θ₀ θ₁ hs0 hs)
-  have h := max_exp_neg_div_two_one_sub_sqrt_le_one_sub_tvDist_div_two hα0 hα
   rw [mul_div_assoc]
-  gcongr
-  rw [max_le_iff] at h ⊢
-  constructor <;> linarith [h.1, h.2]
+  exact mul_le_mul_of_nonneg_left (leCam_half_bound
+    (max_exp_neg_div_two_one_sub_sqrt_le_one_sub_tvDist_div_two hα0 hα)) (sq_nonneg _)
+
+/-- **Le Cam's bound for two laws in total variation.** For parameters at distance at least
+`2 s`, one of the two mean squared errors is at least `s² (1 - tvDist μ ν / 2) / 2`. -/
+theorem max_lintegral_dist_sq_ge_of_tvDist [OpensMeasurableSpace Y] (μ ν : Measure X)
+    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] {est : X → Y} (hest : Measurable est)
+    {θ₀ θ₁ : Y} {s : ℝ} (hs0 : 0 ≤ s) (hs : 2 * s ≤ dist θ₀ θ₁) :
+    ENNReal.ofReal (s ^ 2 * (1 - tvDist μ ν / 2) / 2) ≤
+      max (∫⁻ x, ENNReal.ofReal (dist (est x) θ₀ ^ 2) ∂μ)
+        (∫⁻ x, ENNReal.ofReal (dist (est x) θ₁ ^ 2) ∂ν) := by
+  -- the two laws as a data generating kernel on the parameter space `Bool`
+  let K : Kernel Bool X := Kernel.ofFunOfCountable fun b ↦ if b then μ else ν
+  have : IsMarkovKernel K := Kernel.isMarkovKernel_ofFunOfCountable fun b ↦ by
+    cases b <;> simpa
+  refine le_trans ?_ ((minimaxRisk_ge_of_tvDist K (fun b ↦ if b then θ₀ else θ₁) true false hs0
+    (by simpa using hs)).trans
+      ((minimaxRisk_le_iSup_lintegral _ K hest).trans (iSup_le fun b ↦ ?_)))
+  · simp [K]
+  cases b <;> simp [K]
 
 /-- **Le Cam's bound for two laws and a measurable estimator.** Let `μ`, `ν` be probability
 measures with `klDiv μ ν ≤ α`, where `0 ≤ α`, and let `2 s ≤ dist θ₀ θ₁` with `0 ≤ s`. For a
@@ -173,13 +192,10 @@ theorem max_lintegral_dist_sq_ge_of_klDiv [OpensMeasurableSpace Y] (μ ν : Meas
     ENNReal.ofReal (s ^ 2 * max (Real.exp (-α) / 4) ((1 - √(α / 2)) / 2)) ≤
       max (∫⁻ x, ENNReal.ofReal (dist (est x) θ₀ ^ 2) ∂μ)
         (∫⁻ x, ENNReal.ofReal (dist (est x) θ₁ ^ 2) ∂ν) := by
-  -- the two laws as a data generating kernel on the parameter space `Bool`
-  let K : Kernel Bool X := Kernel.ofFunOfCountable fun b ↦ if b then μ else ν
-  have : IsMarkovKernel K := Kernel.isMarkovKernel_ofFunOfCountable fun b ↦ by
-    cases b <;> simpa
-  refine (minimaxRisk_ge_of_klDiv K (fun b ↦ if b then θ₀ else θ₁) true false hs0
-    (by simpa using hs) hα0 (by simpa [K] using hα)).trans
-      ((minimaxRisk_le_iSup_lintegral _ K hest).trans (iSup_le fun b ↦ ?_))
-  cases b <;> simp [K]
+  refine le_trans (ENNReal.ofReal_le_ofReal ?_)
+    (max_lintegral_dist_sq_ge_of_tvDist μ ν hest hs0 hs)
+  rw [mul_div_assoc]
+  exact mul_le_mul_of_nonneg_left (leCam_half_bound
+    (max_exp_neg_div_two_one_sub_sqrt_le_one_sub_tvDist_div_two hα0 hα)) (sq_nonneg _)
 
 end TauCeti

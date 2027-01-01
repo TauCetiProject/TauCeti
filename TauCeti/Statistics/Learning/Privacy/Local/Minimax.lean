@@ -12,7 +12,7 @@ import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
 import Mathlib.Probability.Distributions.Bernoulli
 import TauCeti.Data.ENNReal.Mul
-import TauCeti.InformationTheory.KullbackLeibler.Basic
+import TauCeti.InformationTheory.KullbackLeibler.Bernoulli
 import TauCeti.InformationTheory.KullbackLeibler.Pi
 import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
 import TauCeti.Probability.Distributions.Laplace.Mixture
@@ -154,16 +154,9 @@ private theorem klDiv_comp_bernoulliMeasure_le (Q : Kernel ℝ ℝ) [IsMarkovKer
     rw [abs_mul, abs_of_nonneg hδ0, abs_of_nonneg (by positivity : 0 ≤ 4 * ε * δ)]
     exact mul_le_mul_of_nonneg_right (by linarith) hδ0
   · refine (klDiv_comp_right_le _ _ Q).trans ?_
-    suffices h : ∀ A, MeasurableSet A →
-        |Ber((1 : ℝ), -1, p).real A - Ber((1 : ℝ), -1, q).real A| ≤
-          4 * ε * δ * Ber((1 : ℝ), -1, q).real A by
-      simpa using Measure.klDiv_le_ofReal_sq_mul_measure_univ_of_abs_measureReal_sub_le _ _ h
-    classical
-    intro A hA
     have hε : 4 * δ ≤ 4 * ε * δ := by nlinarith
-    simp only [bernoulliMeasure_real_apply _ hA, unitInterval.coe_toNNReal,
-      unitInterval.coe_symm_eq, hp, hq]
-    split_ifs <;> rw [abs_le] <;> constructor <;> nlinarith
+    apply klDiv_bernoulliMeasure_le_of_abs_sub_le <;>
+      rw [hp, hq, abs_le] <;> constructor <;> nlinarith
 
 /-- For release kernels that are `ε`-locally private on `[-1, 1]`, the relative entropy between the
 laws of the `n` releases under the laws on `{-1, 1}` with means `δ` and `-δ` is at most
@@ -185,17 +178,17 @@ the laws on `{-1, 1}` with means `δ` and `-δ` have relative entropy at most `1
 over the laws on `[-1, 1]` is at least `δ² / 12`. -/
 private theorem ofReal_div_le_iSup_of_klDiv_le_one {n : ℕ} (Q : Fin n → Kernel ℝ ℝ)
     [∀ i, IsMarkovKernel (Q i)] {est : (Fin n → ℝ) → ℝ} (hest : Measurable est) {δ : ℝ}
-    (hδ0 : 0 ≤ δ) {p q : I} (hp : (p : ℝ) = (1 + δ) / 2) (hq : (q : ℝ) = (1 - δ) / 2)
+    {p q : I} (hp : (p : ℝ) = (1 + δ) / 2) (hq : (q : ℝ) = (1 - δ) / 2)
     (hKL : klDiv (Measure.pi fun i ↦ Q i ∘ₘ Ber((1 : ℝ), -1, p))
       (Measure.pi fun i ↦ Q i ∘ₘ Ber((1 : ℝ), -1, q)) ≤ ENNReal.ofReal 1) :
     ENNReal.ofReal (δ ^ 2 / 12) ≤
       ⨆ (P : Measure ℝ) (_ : IsProbabilityMeasure P ∧ P (Icc (-1 : ℝ) 1)ᶜ = 0),
         ∫⁻ z, ENNReal.ofReal ((est z - ∫ x, x ∂P) ^ 2) ∂(Measure.pi fun i ↦ Q i ∘ₘ P) := by
   -- the parameter is the mean, `2 r - 1`
-  have hs : 2 * δ ≤ dist (∫ x, x ∂Ber((1 : ℝ), -1, p)) (∫ x, x ∂Ber((1 : ℝ), -1, q)) := by
+  have hs : 2 * |δ| ≤ dist (∫ x, x ∂Ber((1 : ℝ), -1, p)) (∫ x, x ∂Ber((1 : ℝ), -1, q)) := by
     simp only [integral_bernoulliMeasure, smul_eq_mul, hp, hq, Real.dist_eq]
-    rw [abs_of_nonneg (by linarith)]
-    linarith
+    rw [← abs_of_pos (by norm_num : (0 : ℝ) < 2), ← abs_mul]
+    exact le_of_eq (congrArg abs (by ring))
   have hr (r : I) : ∫⁻ z, ENNReal.ofReal (dist (est z) (∫ x, x ∂Ber((1 : ℝ), -1, r)) ^ 2)
         ∂(Measure.pi fun i ↦ Q i ∘ₘ Ber((1 : ℝ), -1, r)) ≤
       ⨆ (P : Measure ℝ) (_ : IsProbabilityMeasure P ∧ P (Icc (-1 : ℝ) 1)ᶜ = 0),
@@ -205,7 +198,8 @@ private theorem ofReal_div_le_iSup_of_klDiv_le_one {n : ℕ} (Q : Fin n → Kern
       ⟨inferInstance, bernoulliMeasure_apply_of_notMem_of_notMem _ measurableSet_Icc.compl
         (by norm_num) (by norm_num)⟩ le_rfl
   refine le_trans (ENNReal.ofReal_le_ofReal ?_) ((max_lintegral_dist_sq_ge_of_klDiv _ _ hest
-    hδ0 hs zero_le_one hKL).trans (max_le (hr p) (hr q)))
+    (abs_nonneg _) hs zero_le_one hKL).trans (max_le (hr p) (hr q)))
+  rw [sq_abs]
   -- `exp (-1) ≥ 1 / 3`
   have he : 1 / 3 ≤ Real.exp (-1) := le_trans (by norm_num) Real.exp_neg_one_gt_d9.le
   nlinarith [le_max_left (Real.exp (-1) / 4) ((1 - √(1 / 2)) / 2), sq_nonneg δ]
@@ -236,7 +230,7 @@ theorem ofReal_min_div_le_localMinimaxMeanRisk (n : ℕ) (ε : ℝ) :
   have hKL := klDiv_pi_comp_bernoulliMeasure_le Q (fun i ↦ (hQ i).2) hδ0 hδ
     (p := ⟨(1 + δ) / 2, by constructor <;> linarith⟩)
     (q := ⟨(1 - δ) / 2, by constructor <;> linarith⟩) rfl rfl
-  refine le_trans (ENNReal.ofReal_le_ofReal ?_) (ofReal_div_le_iSup_of_klDiv_le_one Q hest hδ0
+  refine le_trans (ENNReal.ofReal_le_ofReal ?_) (ofReal_div_le_iSup_of_klDiv_le_one Q hest
     rfl rfl (hKL.trans (ENNReal.ofReal_le_ofReal ?_)))
   · rw [hδsq]
     linarith
