@@ -311,15 +311,4 @@ theorem le_maxUnionLength_one_iff :
   · rintro ⟨s, hs, hsr, rfl⟩
     exact (hsr.maxUnionLength_eq_length one_ne_zero).ge.trans (hs.maxUnionLength_le r 1)
 
-/-- In a list without repeated entries over a partial order, the largest union of `k` weakly
-increasing subsequences has the same length as the largest union of `k` strictly increasing
-subsequences. -/
-theorem Nodup.maxUnionLength_le_eq_maxUnionLength_lt [PartialOrder α] (hw : w.Nodup) (k : ℕ) :
-    w.maxUnionLength (· ≤ ·) k = w.maxUnionLength (· < ·) k := by
-  apply le_antisymm
-  · exact maxUnionLength_le_of_orderEmbedding (RelEmbedding.refl _)
-      (fun p q hpq hle => lt_of_le_of_ne hle fun he => hpq.ne (hw.injective_get he)) k
-  · exact maxUnionLength_le_of_imp (fun _ _ h => h.le) w k
-
-
 end List

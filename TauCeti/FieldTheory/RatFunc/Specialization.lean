@@ -71,6 +71,8 @@ irreducibility of the specializations: `Y² − T` is regular of degree two at e
 * `TauCeti.RationalSpecialization.div_mem_regularSubring` and
   `TauCeti.RationalSpecialization.eval_div_of_eval_ne_zero`: dividing by a function with nonzero
   value at `t` preserves regularity at `t` and divides the values.
+* `TauCeti.RationalSpecialization.ord_adicOfIrreducible_eq_zero_of_eval_ne_zero`: a function with
+  nonzero value at `t` has order zero at the place `T = t`.
 * `TauCeti.RationalSpecialization.coeff_specialize`,
   `TauCeti.RationalSpecialization.specialize_map_subtype`,
   `TauCeti.RationalSpecialization.specialize_add` and
@@ -372,6 +374,16 @@ theorem div_mem_regularSubring {t : K} {f g : RatFunc K} (hf : f ∈ regularSubr
   have hg' : g = (regularSubring t).subtype v := by rw [hv, Subring.subtype_apply]
   rw [div_eq_mul_inv, hg', ← map_units_inv]
   exact mul_mem hf (Subtype.property _)
+
+/-- A function with a nonzero value at `t` has order zero at the place `T = t`. -/
+theorem ord_adicOfIrreducible_eq_zero_of_eval_ne_zero {t : K} {f : RatFunc K}
+    (h : RatFunc.eval (RingHom.id K) t f ≠ 0) :
+    (Place.adicOfIrreducible (irreducible_X_sub_C t)).ord f = 0 := by
+  have h1 := mem_regularSubring_iff_mem_integers.mp (mem_regularSubring_of_eval_ne_zero h)
+  have h2 := mem_regularSubring_iff_mem_integers.mp (div_mem_regularSubring (one_mem _) h)
+  rw [Place.mem_integers_iff_ord_nonneg] at h1 h2
+  rw [one_div, Place.ord_inv] at h2
+  omega
 
 /-- Total evaluation commutes with division by a function with nonzero value at `t`. At a pole of
 `f` both sides are `0`. -/

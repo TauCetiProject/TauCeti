@@ -8,12 +8,14 @@ module
 public import Mathlib.Algebra.Order.Hom.MonoidWithZero
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Basic.NNReal.Basic
+public import TauCeti.Analysis.SpecialFunctions.Exp.NNRealUnits
 
 /-!
 # The exponential with an adjoined zero
 
 `Real.expOrderMonoidIsoWithZero` extends `Real.expOrderIso` to an ordered multiplicative
-isomorphism from `WithZero (Multiplicative ℝ)` to the nonnegative reals.
+isomorphism from `WithZero (Multiplicative ℝ)` to the nonnegative reals. On finite exponents it is
+`NNReal.expUnits` (`Real.expOrderMonoidIsoWithZero_coe`).
 -/
 
 public section
@@ -24,32 +26,26 @@ namespace Real
 
 /-- On finite exponents the map is the exponential, and the adjoined zero maps to zero. -/
 noncomputable def expOrderMonoidIsoWithZero : WithZero (Multiplicative ℝ) ≃*o ℝ≥0 :=
-  let toUnits : Set.Ioi (0 : ℝ) ≃ ℝ≥0ˣ := (Nonneg.unitsEquivPos ℝ).symm.toEquiv
-  let f : Multiplicative ℝ ≃ ℝ≥0ˣ :=
-    Multiplicative.toAdd.trans (Real.expOrderIso.toEquiv.trans toUnits)
-  have hUnits (r : Set.Ioi (0 : ℝ)) : ((toUnits r).val : ℝ) = (r : ℝ) :=
-    Nonneg.val_unitsEquivPos_symm_apply_val ℝ r
-  have hf (x : Multiplicative ℝ) : ((f x).val : ℝ) = Real.exp x.toAdd := by
-    simp only [f, Equiv.trans_apply, OrderIso.coe_toEquiv, hUnits, Real.coe_expOrderIso_apply]
-  let e : Multiplicative ℝ ≃*o ℝ≥0ˣ :=
-    { toMulEquiv :=
-        { toEquiv := f
-          map_mul' x y := by
-            apply Units.ext
-            apply NNReal.eq
-            simp only [Units.val_mul, NNReal.coe_mul, Equiv.toFun_as_coe, hf, toAdd_mul,
-              Real.exp_add] }
-      map_le_map_iff' := by
-        intro x y
-        simp only [← Units.val_le_val, ← NNReal.coe_le_coe, Equiv.toFun_as_coe, hf, Real.exp_le_exp,
-          Multiplicative.toAdd_le] }
-  e.withZero.trans OrderMonoidIso.withZeroUnits
+  NNReal.expUnitsOrderMonoidIso.withZero.trans OrderMonoidIso.withZeroUnits
+
+/-- On finite exponents the extended exponential is the isomorphism `NNReal.expUnits` onto the
+positive real numbers. -/
+@[simp]
+theorem expOrderMonoidIsoWithZero_coe (x : Multiplicative ℝ) :
+    expOrderMonoidIsoWithZero (x : WithZero (Multiplicative ℝ)) = NNReal.expUnits x := by
+  have h : NNReal.expUnitsOrderMonoidIso.withZero (x : WithZero (Multiplicative ℝ)) =
+      (NNReal.expUnits x : WithZero ℝ≥0ˣ) := by
+    simp only [OrderMonoidIso.withZero_apply_apply, WithZero.map'_coe, MonoidHom.coe_ofClass,
+      OrderMonoidIso.coe_mulEquiv, NNReal.expUnitsOrderMonoidIso_apply]
+  rw [expOrderMonoidIsoWithZero, OrderMonoidIso.trans_apply, h, OrderMonoidIso.withZeroUnits_apply,
+    WithZero.recZeroCoe_coe]
 
 /-- The scalar evaluation rule for the extended exponential on finite exponents. This projection
 lets callers compute with the isomorphism without unfolding its construction. -/
 @[simp]
 theorem expOrderMonoidIsoWithZero_apply_exp (x : ℝ) :
-    (expOrderMonoidIsoWithZero (WithZero.exp x) : ℝ) = exp x := (rfl)
+    (expOrderMonoidIsoWithZero (WithZero.exp x) : ℝ) = exp x := by
+  rw [WithZero.exp_eq_coe_ofAdd, expOrderMonoidIsoWithZero_coe, NNReal.coe_expUnits, toAdd_ofAdd]
 
 /-- The inverse extended exponential is the real logarithm at positive arguments. -/
 theorem expOrderMonoidIsoWithZero_symm_apply_of_ne_zero {r : ℝ≥0} (hr : r ≠ 0) :

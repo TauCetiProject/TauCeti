@@ -39,9 +39,11 @@ the subgroup is Mathlib's `Subgroup.square G`, by `TauCeti.square_eq_range_powMo
   outer maps given by `n`th powers yields `1 → A/Aⁿ → C → B[n] → 1`, where `B[n]` is the kernel
   of the `n`th power map on `B`.
 * `TauCeti.powerClassMap`: the map `G ⧸ Gⁿ → H ⧸ Hⁿ` induced by a homomorphism `G →* H`, which
-  carries `n`th powers to `n`th powers. It is functorial (`TauCeti.powerClassMap_id`,
-  `TauCeti.powerClassMap_comp`); for a field extension `L/K` and `f` the map `Kˣ →* Lˣ` it is the
-  map of power classes along which Kummer theory is natural in the field. In a tower `L → K → E`,
+  carries `n`th powers to `n`th powers. The class of `g` lies in its kernel exactly when `f g`
+  is an `n`th power (`TauCeti.powerClassHom_mem_ker_powerClassMap_iff`). It is functorial
+  (`TauCeti.powerClassMap_id`, `TauCeti.powerClassMap_comp`); for a field extension `L/K` and
+  `f` the map `Kˣ →* Lˣ` it is the map of power classes along which Kummer theory is natural in
+  the field. In a tower `L → K → E`,
   power classes of `Kˣ` coming from `Lˣ` map to power classes of `Eˣ` coming from `Lˣ`
   (`TauCeti.powerClassMap_algebraMap_mem_range`).
 * `TauCeti.powerClassCongr`, `TauCeti.powerClassProdMulEquiv`: an isomorphism `G ≃* H` induces an
@@ -228,6 +230,12 @@ theorem powerClassMap_comp_powerClassHom (f : G →* H) :
     (powerClassMap n f).comp (powerClassHom G n) = (powerClassHom H n).comp f := by
   ext g
   simp
+
+/-- The class of `g` lies in the kernel of `powerClassMap n f` exactly when `f g` is an `n`th
+power. -/
+theorem powerClassHom_mem_ker_powerClassMap_iff (f : G →* H) {g : G} :
+    powerClassHom G n g ∈ (powerClassMap n f).ker ↔ f g ∈ powerSubgroup H n := by
+  rw [MonoidHom.mem_ker, powerClassHom_apply, powerClassMap_mk, QuotientGroup.eq_one_iff]
 
 /-- The identity induces the identity on power classes. -/
 @[simp]
