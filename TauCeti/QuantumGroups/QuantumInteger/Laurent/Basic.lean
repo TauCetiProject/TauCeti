@@ -386,6 +386,14 @@ theorem algebraMap_laurentEval_genericUnit_pow (d : ℕ) (p : ℤ[T;T⁻¹]) :
     Units.ext (by simp [genericUnit_val, T_pow])
   rw [h, algebraMap_laurentEval_T]
 
+/-- All integer powers of `v^d` come from `R`, if `ℤ[v, v⁻¹] → R → K` is a scalar tower. -/
+theorem laurentParameter_pow_zpow_mem_range {R : Type*} [CommSemiring R] [Algebra R K]
+    [Algebra ℤ[T;T⁻¹] R] [IsScalarTower ℤ[T;T⁻¹] R K] (d : ℕ) (n : ℤ) :
+    (laurentParameter K ^ d) ^ n ∈ Set.range (algebraMap R K) :=
+  ⟨algebraMap ℤ[T;T⁻¹] R (T (d * n)), by
+    rw [← IsScalarTower.algebraMap_apply, algebraMap_T_eq_laurentParameter_zpow, zpow_mul,
+      zpow_natCast]⟩
+
 /-- Every `ℤ[v, v⁻¹]`-subalgebra of a `K`-algebra is stable under multiplication by `v^n`. -/
 theorem laurentParameter_zpow_smul_mem {B : Type*} [Semiring B] [Algebra K B]
     [Algebra ℤ[T;T⁻¹] B] [IsScalarTower ℤ[T;T⁻¹] K B] {S : Subalgebra ℤ[T;T⁻¹] B} (n : ℤ)

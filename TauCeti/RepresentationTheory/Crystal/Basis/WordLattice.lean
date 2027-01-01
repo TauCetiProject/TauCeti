@@ -56,6 +56,7 @@ negative of a simple root, and to `L(∞)`, where the weights are the multidegre
   ring and `V` is torsion-free over `O`.
 * `TauCeti.map_wordLattice`: a `K`-linear map `V → V'` intertwining two families of operators
   carries one lattice to the other, if `O → K → V` and `O → K → V'` are scalar towers.
+  `TauCeti.map_iSup_wordLattice` is the same for a sum of lattices for one family of operators.
 
 ## References
 
@@ -155,6 +156,15 @@ theorem map_wordLattice {V' : Type*} [AddCommMonoid V'] [Module K V'] [Module O 
     | cons k w ih => simp [hg, ih]
   rw [wordLattice_def, wordLattice_def, Submodule.map_span, ← Set.range_comp]
   exact congrArg _ (Set.ext fun x => by simp [hw])
+
+/-- In the situation of `TauCeti.map_wordLattice`, the map `g` carries the sum of the lattices
+`wordLattice O F (x j)` for `j ∈ s` onto the sum of the `wordLattice O F' (g (x j))`. -/
+theorem map_iSup_wordLattice {V' J : Type*} [AddCommMonoid V'] [Module K V'] [Module O V']
+    [IsScalarTower O K V'] {F' : κ → End K V'} (g : V →ₗ[K] V')
+    (hg : ∀ k x, g (F k x) = F' k (g x)) (s : Set J) (x : J → V) :
+    (⨆ j ∈ s, wordLattice O F (x j)).map (g.restrictScalars O) =
+      ⨆ j ∈ s, wordLattice O F' (g (x j)) := by
+  simp only [Submodule.map_iSup, map_wordLattice g hg]
 
 end Tower
 
