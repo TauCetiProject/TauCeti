@@ -95,7 +95,8 @@ dyadic series.
 
 * `TauCeti.tsum_dyadic_rpow_le_of_le_mul_rpow`: a power bound on `f (2^k)` gives a geometric
   bound on its weighted dyadic sum in `ℝ≥0∞`, allowing an infinite constant.
-* `TauCeti.sum_min_zpow_mul_rpow_neg_le`: the uniform bound over any finite set of scales.
+* `TauCeti.sum_min_zpow_mul_rpow_neg_le`: the uniform bound over any finite set of scales, and
+  `TauCeti.tsum_ofReal_min_zpow_mul_rpow_neg_le`: the same bound for the series over `ℤ` in `ℝ≥0∞`.
 * `TauCeti.exists_tsum_zpow_rpow_mul_one_add_rpow_neg_le`: for `0 < s < t`,
   `∑ⱼ (2^j)^s (1 + 2^j r)^(-t) ≤ C r^(-s)` for every `r > 0`, summed over `j ∈ ℤ`.
 * `TauCeti.exists_tsum_rpow_mul_one_add_rpow_neg_le`: the same bound for the sum over `j ∈ ℕ`.
@@ -131,6 +132,8 @@ dyadic series.
 * `TauCeti.two_rpow_mul_norm_sum_Ico_le`: the weighted window-sum estimate
   `2^{ks} ‖∑_{k - L ≤ j < k + L} gⱼ‖ ≤ max C 0 2^{|s| L} ∑_{k - L ≤ j < k + L} 2^{js} ‖xⱼ‖` when
   `‖gⱼ‖ ≤ C ‖xⱼ‖`.
+  Over `ℤ`, with the window written as the shifts `j + i` of its centre, this is
+  `TauCeti.two_rpow_mul_norm_sum_Ico_add_le`.
 * `TauCeti.two_rpow_mul_mul_sum_Icc_le`: moving the weight `2^{βj}` of a product
   `xⱼ ∑_{|k - j| ≤ N} yₖ` onto the indices `k` costs a factor `2^{|β| (N + 1)}`.
 * `TauCeti.norm_sum_Ico_le_of_norm_le_mul_rpow`: the window-sum estimate
@@ -197,6 +200,23 @@ theorem sum_min_zpow_mul_rpow_neg_le {b δ : ℝ} (hb : 1 < b) (hδ : 0 < δ) (u
     _ = ∑ i ∈ s.map (addRightEmbedding m), f i := by simp
     _ ≤ (1 - q)⁻¹ + (1 - b⁻¹)⁻¹ := sum_le_hasSum _ (fun i _ ↦ by positivity) hf
     _ = (1 - b⁻¹)⁻¹ + (1 - q)⁻¹ := add_comm _ _
+
+/-- For `b > 1` and `δ > 0`, the series of `min (b ^ j u) ((b ^ j u) ^ (-δ))` over `j ∈ ℤ`, in
+`ℝ≥0∞`, is at most `(1 - b⁻¹)⁻¹ + (1 - b ^ (-δ))⁻¹`, independently of `u`. This is the series form
+of `sum_min_zpow_mul_rpow_neg_le`. -/
+theorem tsum_ofReal_min_zpow_mul_rpow_neg_le {b δ : ℝ} (hb : 1 < b) (hδ : 0 < δ) (u : ℝ) :
+    ∑' j : ℤ, ENNReal.ofReal (min (b ^ j * u) ((b ^ j * u) ^ (-δ))) ≤
+      ENNReal.ofReal ((1 - b⁻¹)⁻¹ + (1 - b ^ (-δ))⁻¹) := by
+  obtain hu | hu := le_or_gt u 0
+  · -- Every term is nonpositive.
+    have h0 (j : ℤ) : ENNReal.ofReal (min (b ^ j * u) ((b ^ j * u) ^ (-δ))) = 0 :=
+      ENNReal.ofReal_of_nonpos ((min_le_left _ _).trans
+        (mul_nonpos_of_nonneg_of_nonpos (by positivity) hu))
+    simp [h0]
+  · rw [tsum_eq_iSup_sum]
+    refine iSup_le fun s ↦ ?_
+    rw [← ENNReal.ofReal_sum_of_nonneg fun j _ ↦ by positivity]
+    exact ENNReal.ofReal_le_ofReal (sum_min_zpow_mul_rpow_neg_le hb hδ u s)
 
 /-- With `u = 2^j r`, the term `(2^j)^s (1 + 2^j r)^(-t)` is `r^(-s)` times
 `u^s (1 + u)^(-t) ≤ min (u^s) ((u^s)^(-δ))`, where `u^s = b^j r^s` for `b = 2^s` and
@@ -692,6 +712,31 @@ theorem two_rpow_mul_norm_sum_Ico_le {G H : Type*} [SeminormedAddCommGroup G]
         gcongr
         · exact Real.rpow_mul_natCast_le_of_mem_Ico' one_le_two s hj
         · exact (hg j).trans (by gcongr; exact le_max_left C 0)
+    _ = _ := by ring
+
+/-- **Weighted window sums over `ℤ`.** If `‖gⱼ‖ ≤ C ‖xⱼ‖` for every `j : ℤ`, then
+`2^{js} ‖∑_{-L ≤ i < L} g_{j + i}‖ ≤ max C 0 2^{|s| L} ∑_{-L ≤ i < L} 2^{(j + i)s} ‖x_{j + i}‖`.
+This is the `ℤ`-indexed form of `TauCeti.two_rpow_mul_norm_sum_Ico_le`, with the window written as
+the shifts `j + i` of its centre. -/
+theorem two_rpow_mul_norm_sum_Ico_add_le {G H : Type*} [SeminormedAddCommGroup G]
+    [SeminormedAddCommGroup H] (s : ℝ) {C : ℝ} {g : ℤ → G} {x : ℤ → H}
+    (hg : ∀ j, ‖g j‖ ≤ C * ‖x j‖) (j : ℤ) (L : ℕ) :
+    (2 : ℝ) ^ (s * j) * ‖∑ i ∈ Finset.Ico (-(L : ℤ)) L, g (j + i)‖ ≤
+      max C 0 * 2 ^ (|s| * L) *
+        ∑ i ∈ Finset.Ico (-(L : ℤ)) L, 2 ^ (s * (j + i : ℤ)) * ‖x (j + i)‖ := by
+  refine (mul_le_mul_of_nonneg_left (norm_sum_le _ _) (by positivity)).trans ?_
+  rw [Finset.mul_sum, Finset.mul_sum]
+  refine Finset.sum_le_sum fun i hi ↦ ?_
+  rw [Finset.mem_Ico] at hi
+  have hji : |(j : ℝ) - ((j + i : ℤ) : ℝ)| ≤ L := by
+    push_cast
+    rw [sub_add_cancel_left, abs_neg]
+    exact abs_le.2 ⟨by exact_mod_cast hi.1, by exact_mod_cast hi.2.le⟩
+  calc 2 ^ (s * j) * ‖g (j + i)‖
+      ≤ 2 ^ (|s| * L) * 2 ^ (s * (j + i : ℤ)) * (max C 0 * ‖x (j + i)‖) := by
+        gcongr
+        · exact Real.rpow_mul_le_rpow_abs_mul_mul_rpow_mul one_le_two s hji
+        · exact (hg (j + i)).trans (by gcongr; exact le_max_left C 0)
     _ = _ := by ring
 
 /-- **Moving a dyadic weight onto a window.** If `xⱼ ≥ 0` and `yₖ ≥ 0` for

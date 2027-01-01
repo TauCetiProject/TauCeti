@@ -73,6 +73,8 @@ cap classes either.
 * `TauCeti.SmoothTwoForm.IsFloerTrajectory.index_comp_add`,
   `TauCeti.SmoothTwoForm.FloerModuliSpace.index_mk`: translations preserve the index, so the
   trajectories which represent a point of the moduli space have the same index.
+* `TauCeti.SmoothTwoForm.FloerModuliSpace.index_eq_sub_of_subsingleton`: on a trivial period group
+  the index is the difference of the gradings of the ends.
 * `TauCeti.SmoothTwoForm.IsFloerTrajectory.index_comp_snd`: a stationary trajectory has index `0`.
 * `setIntegral_floerEnergyDensity_eq_action_sub_action_add_area` in the namespace
   `TauCeti.SmoothTwoForm.IsFloerTrajectory`: the energy of a Floer trajectory at cap classes of its
@@ -319,6 +321,18 @@ theorem _root_.TauCeti.SmoothTwoForm.FloerModuliSpace.index_def (κ₀ : OrbitCa
       CappedOrbit.hamiltonianGrading hσ hc hH ⟨x₀, κ₀⟩ +
       2 * PeriodGroup.chern _ _ (FloerModuliSpace.cylinderClass κ₀ κ₁ q) :=
   (rfl)
+
+/-- **On a trivial period group the index is the difference of the gradings** of the ends. The
+period group is trivial when the area and the first Chern number of every sphere vanish
+(`TauCeti.Floer.SphericalPeriodGroup.subsingleton_iff`), as in a symplectically aspherical
+manifold. -/
+theorem _root_.TauCeti.SmoothTwoForm.FloerModuliSpace.index_eq_sub_of_subsingleton
+    [Subsingleton (SphericalPeriodGroup a c)] (κ₀ : OrbitCapClass a c x₀)
+    (κ₁ : OrbitCapClass a c x₁) (q : FloerModuliSpace σ H J x₀.val x₁.val) :
+    FloerModuliSpace.index hσ hc hH κ₀ κ₁ q = CappedOrbit.hamiltonianGrading hσ hc hH ⟨x₁, κ₁⟩ -
+      CappedOrbit.hamiltonianGrading hσ hc hH ⟨x₀, κ₀⟩ := by
+  rw [FloerModuliSpace.index_def, Subsingleton.elim (FloerModuliSpace.cylinderClass κ₀ κ₁ q) 0,
+    map_zero, mul_zero, add_zero]
 
 /-- The index of the point of the moduli space represented by a Floer trajectory is the index of the
 trajectory. -/
