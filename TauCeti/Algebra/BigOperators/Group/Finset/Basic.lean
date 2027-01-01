@@ -26,6 +26,10 @@ products and sums.
   `∏ i ∈ {a, b}, f i = f a * f b`, also when `a = b`.
 * `Finset.prod_const_mul_pow_mul` (`Finset.sum_const_add_nsmul_add`): a constant factor contributes
   once per index, and the exponents of a fixed base add across the product.
+* `Finset.sum_count_eq_countP_mem`: the multiplicities in a list of the elements of a finset `s` add
+  up to the number of entries of the list lying in `s`. In Mathlib's
+  `Finset.sum_filter_count_eq_countP` the sum is over the entries of the list which satisfy a
+  predicate.
 -/
 
 public section
@@ -87,5 +91,13 @@ theorem prod_const_mul_pow_mul {ι M : Type*} [CommMonoid M] (s : Finset ι) (c 
     (e : ι → ℕ) (v : ι → M) :
     ∏ i ∈ s, c * q ^ (e i) * v i = c ^ #s * q ^ (∑ i ∈ s, e i) * ∏ i ∈ s, v i := by
   rw [prod_mul_distrib, prod_mul_distrib, prod_const, prod_pow_eq_pow_sum]
+
+/-- The multiplicities in a list `l` of the elements of a finset `s` add up to the number of
+entries of `l` lying in `s`. -/
+theorem sum_count_eq_countP_mem {ι : Type*} [DecidableEq ι] (s : Finset ι) (l : List ι) :
+    ∑ x ∈ s, l.count x = l.countP (· ∈ s) := by
+  rw [← sum_filter_count_eq_countP]
+  refine (sum_subset (fun x hx ↦ (mem_filter.mp hx).2) fun x hx hxl ↦ ?_).symm
+  exact List.count_eq_zero.mpr fun h ↦ hxl (mem_filter.mpr ⟨List.mem_toFinset.mpr h, hx⟩)
 
 end Finset

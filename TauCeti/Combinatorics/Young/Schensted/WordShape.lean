@@ -69,9 +69,8 @@ theorem rowLens_wordShape (w : List α) :
 last one being read as empty. -/
 @[simp]
 theorem rowLen_wordShape (w : List α) (r : ℕ) :
-    w.wordShape.rowLen r = ((robinsonSchensted w).1.getD r []).length := by
-  rw [← YoungDiagram.getD_rowLens, rowLens_wordShape]
-  exact getD_map _ [] length
+    w.wordShape.rowLen r = ((robinsonSchensted w).1.getD r []).length :=
+  rowLen_tableauShape _ _ r
 
 /-- Column `j` of the shape of a word is as long as column `j` of its insertion tableau, which is
 row `j` of the transpose. Columns beyond the last one are read as empty. -/
