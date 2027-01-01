@@ -19,6 +19,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation
 public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet
 public import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.LocalField
 import TauCeti.Algebra.AlgebraicGroup.Center.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Center.Functoriality
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule.Central
@@ -182,15 +183,12 @@ theorem IsBasic.of_mapDomain_of_surjective {E : Type*} {H H' : Type w} [Field E]
     x.IsBasic := by
   obtain ⟨b, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ x
   rw [AlgHom.TwistedConjClasses.mapDomain_mk, isBasic_mk_iff, ← newtonHom_comp_map] at hx
-  refine isBasic_mk_iff.mpr ((HopfAlgebra.isCentralPoint_def _).mpr fun B _ _ φ g ↦ ?_)
-  let F := Bialgebra.TensorProduct.map (BialgHom.id (Breve E) (Breve E)) f
-  have hF : Function.Surjective F := by
+  have hF : Function.Surjective
+      (Bialgebra.TensorProduct.map (BialgHom.id (Breve E) (Breve E)) f) := by
     rw [BialgHom.coe_tensorProduct_map_id]
     exact LinearMap.lTensor_surjective _ hf
-  refine Commute.of_map (BialgHom.mapDomain_injective_of_surjective F hF) ?_
-  rw [BialgHom.mapDomain_mapValue_apply, BialgHom.mapDomain_apply, ofConv_toConv,
-    ← BialgHom.comp_toAlgHom]
-  exact (HopfAlgebra.isCentralPoint_def _).mp hx φ (BialgHom.mapDomain F g)
+  refine isBasic_mk_iff.mpr (HopfAlgebra.isCentralPoint_of_mapDomain_of_surjective hF ?_)
+  rwa [BialgHom.mapDomain_apply, ofConv_toConv, ← BialgHom.comp_toAlgHom]
 
 variable {E : Type u} [Field E] [ValuativeRel E] [TopologicalSpace E]
   [IsNonarchimedeanLocalField E] {π : 𝒪[E]}

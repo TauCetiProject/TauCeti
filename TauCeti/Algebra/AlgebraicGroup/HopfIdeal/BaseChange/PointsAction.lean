@@ -96,9 +96,10 @@ theorem baseChangeHopfIdeal_conjugate_eq_smul (P : HopfIdeal k H) (g : WithConv 
   refine (baseChangeHopfIdeal_comapOfSurjective (K := L) P c
     (HopfAlgebra.pointConjugationBialgEquiv_surjective g)).trans ?_
   ext x
-  rw [AlgHom.pointsBaseChange_def] at hc
-  rw [HopfIdeal.mem_comapOfSurjective, HopfIdeal.mem_conjugate]
-  exact iff_of_eq (congrArg (· ∈ baseChangeHopfIdeal (K := L) P) (DFunLike.congr_fun hc x))
+  have hx := DFunLike.congr_fun hc x
+  rw [BialgHom.coe_toAlgHom, AlgHom.pointsBaseChange_def, MonoidHom.comp_apply,
+    MulEquiv.coe_toMonoidHom] at hx
+  rw [HopfIdeal.mem_comapOfSurjective, HopfIdeal.mem_conjugate, hx]
 
 /-- The points of a closed subgroup `M` of `G` normalize the extension to `L` of every closed
 subgroup that contains `M`. -/

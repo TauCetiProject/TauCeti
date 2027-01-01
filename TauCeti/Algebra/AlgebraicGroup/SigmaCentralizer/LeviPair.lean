@@ -88,6 +88,7 @@ def twistedCentralizerPairs :
 variable {b P M} in
 /-- A pair of closed subgroups of `J_b` is of type `(P, M)` exactly when its images in `G_L` are
 conjugate to `P_L` and `M_L` by one point of `G(L)`. -/
+@[simp]
 theorem mem_twistedCentralizerPairs_iff
     {p : HopfIdeal K (twistedCentralizer hσ b) × HopfIdeal K (twistedCentralizer hσ b)} :
     p ∈ twistedCentralizerPairs hσ b P M ↔ ∃ y : WithConv (H →ₐ[K] L),
@@ -116,12 +117,16 @@ private noncomputable abbrev pairHom (σ : L ≃ₐ[K] L) :
     HopfIdeal L (baseChange (K := L) (.of K H)) × HopfIdeal L (baseChange (K := L) (.of K H)) :=
   (σ.mapBaseChangeHopfIdealHom).prodMap σ.mapBaseChangeHopfIdealHom
 
-private theorem pairHom_basePair : pairHom H σ (basePair P M) = basePair (L := L) P M :=
-  Prod.ext
-    ((σ.mapBaseChangeHopfIdealHom_apply _).trans
-      (mapBaseChangeHopfIdeal_baseChangeHopfIdeal (H := .of K H) σ P))
-    ((σ.mapBaseChangeHopfIdealHom_apply _).trans
-      (mapBaseChangeHopfIdeal_baseChangeHopfIdeal (H := .of K H) σ M))
+private theorem pairHom_apply
+    (p : HopfIdeal L (baseChange (K := L) (.of K H)) ×
+      HopfIdeal L (baseChange (K := L) (.of K H))) :
+    pairHom H σ p = (mapBaseChangeHopfIdeal σ p.1, mapBaseChangeHopfIdeal σ p.2) := by
+  rw [MulActionHom.prodMap_apply, Prod.map_apply', AlgEquiv.mapBaseChangeHopfIdealHom_apply,
+    AlgEquiv.mapBaseChangeHopfIdealHom_apply]
+
+private theorem pairHom_basePair : pairHom H σ (basePair P M) = basePair (L := L) P M := by
+  rw [pairHom_apply, mapBaseChangeHopfIdeal_baseChangeHopfIdeal,
+    mapBaseChangeHopfIdeal_baseChangeHopfIdeal]
 
 /-- The pair of images in `G_L` of two closed subgroups of `J_b` is fixed by `Ad(b) ∘ σ`. -/
 private theorem image_mem_fixedPoints (I J : HopfIdeal K (twistedCentralizer hσ b)) :
@@ -129,9 +134,8 @@ private theorem image_mem_fixedPoints (I J : HopfIdeal K (twistedCentralizer hσ
       ((pairHom H σ).innerTwist b).fixedPoints := by
   have h (I : HopfIdeal K (twistedCentralizer hσ b)) :=
     ((mem_range_twistedCentralizerImage_iff hσ b).mp ⟨I, rfl⟩).2
-  rw [MulActionHom.mem_fixedPoints, MulActionHom.innerTwist_apply]
-  exact Prod.ext ((congrArg (b • ·) (σ.mapBaseChangeHopfIdealHom_apply _)).trans (h I))
-    ((congrArg (b • ·) (σ.mapBaseChangeHopfIdealHom_apply _)).trans (h J))
+  rw [MulActionHom.mem_fixedPoints, MulActionHom.innerTwist_apply, pairHom_apply, Prod.smul_mk,
+    h I, h J]
 
 /-- A pair of closed subgroups of `J_b` gives a pair of closed subgroups of `G_L` that is fixed by
 `Ad(b) ∘ σ`. -/
@@ -142,8 +146,8 @@ private noncomputable def pairsToFixed :
   map_smul' x p := Subtype.ext <| by
     rw [SubMulAction.val_smul, SubMulAction.val_smul, Subgroup.smul_def,
       coe_twistedCentralizerRationalPointsMulEquivFixedSubgroup]
-    exact Prod.ext (twistedCentralizerImage_conjugate hσ b _ x)
-      (twistedCentralizerImage_conjugate hσ b _ x)
+    simp only [Prod.smul_fst, Prod.smul_snd, HopfIdeal.smul_eq_conjugate, Prod.smul_mk]
+    rw [twistedCentralizerImage_conjugate, twistedCentralizerImage_conjugate]
 
 private theorem coe_pairsToFixed (p : twistedCentralizerPairs hσ b P M) :
     (pairsToFixed hσ b P M p : _ × _) =
@@ -187,15 +191,16 @@ private theorem exists_pairsToFixed_eq (q : ((pairHom H σ).innerTwist b).fixedP
     {y : WithConv (H →ₐ[K] L)} (hq : q.val = y • basePair P M) :
     ∃ p, pairsToFixed hσ b P M p = q := by
   have hq' := (MulActionHom.mem_fixedPoints _).mp q.property
-  rw [MulActionHom.innerTwist_apply, Prod.ext_iff] at hq'
+  rw [MulActionHom.innerTwist_apply, pairHom_apply, Prod.smul_mk, Prod.ext_iff] at hq'
   have h {I : HopfIdeal L (baseChange (K := L) (.of K H))}
       (hI : b • mapBaseChangeHopfIdeal σ I = I) : ∃ J, twistedCentralizerImage hσ b J = I :=
     (mem_range_twistedCentralizerImage_iff hσ b).mpr
       ⟨((HopfIdeal.kerOfSurjective_eq_bot_iff _ _).mpr hT).trans_le bot_le, hI⟩
-  obtain ⟨I, hI⟩ := h ((congrArg (b • ·) (σ.mapBaseChangeHopfIdealHom_apply _)).symm.trans hq'.1)
-  obtain ⟨J, hJ⟩ := h ((congrArg (b • ·) (σ.mapBaseChangeHopfIdealHom_apply _)).symm.trans hq'.2)
-  rw [Prod.ext_iff] at hq
-  exact ⟨⟨(I, J), y, hI.trans hq.1, hJ.trans hq.2⟩, Subtype.ext (Prod.ext hI hJ)⟩
+  obtain ⟨I, hI⟩ := h hq'.1
+  obtain ⟨J, hJ⟩ := h hq'.2
+  rw [Prod.smul_mk, Prod.ext_iff] at hq
+  exact ⟨⟨(I, J), (mem_twistedCentralizerPairs_iff _).mpr ⟨y, hI.trans hq.1, hJ.trans hq.2⟩⟩,
+    Subtype.ext ((coe_pairsToFixed hσ b P M _).trans (Prod.ext hI hJ))⟩
 
 include hT in
 /-- **Existence of a pair with given images.** Let `t ∈ M(L)` and `y ∈ G(L)` satisfy

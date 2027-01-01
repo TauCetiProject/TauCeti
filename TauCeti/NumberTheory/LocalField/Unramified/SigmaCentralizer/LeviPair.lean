@@ -25,7 +25,9 @@ let `M = Z(λ)` be its Levi subgroup. This file compares the pairs `(P', M')` of
 
 * `b_M = h⁻¹ b σ(h)` lies in `M(Breve E)`, it is basic in `M`, and its class maps to the class of
   `b` under `B(M) → B(G)`;
-* conjugation by `h` is an isomorphism over `E` from the `σ`-centralizer of `b_M` in `M` to `M'`;
+* the `σ`-centralizer of `b_M` in `M` is isomorphic to `M'` over `E`; the isomorphism
+  `TauCeti.CommHopfAlgCat.twistedCentralizerIsoQuotient`, constructed for any closed subgroup, is
+  conjugation by `h` on points;
 * the class of `b_M` in `B(M)` determines `(P', M')` up to conjugation by `J_b(E)`, and every class
   in `B(M)` that maps to the class of `b` arises in this way.
 
@@ -113,10 +115,13 @@ variable [Algebra.Smooth E H] (hH : geometricallyConnectedCommHopfAlgProperty E 
 include hH hl in
 /-- **Levi subgroups of `J_b` for basic `b`.** Let `(I, J)` be a pair of closed subgroups of `J_b`
 with `I = h P(λ) h⁻¹` and `J = h M h⁻¹` over `Breve E`, where `M = Z(λ)`. Then `t = h⁻¹ b σ(h)` lies
-in `M(Breve E)`, it is basic in `M`, and the `σ`-centralizer of `t` in `M` is isomorphic to `J`. The
-isomorphism is `TauCeti.CommHopfAlgCat.twistedCentralizerIsoQuotient`. On points it is given by
-`m ↦ h m h⁻¹` from the `σ`-centralizer of `t` to `J`, and by `x ↦ h⁻¹ x h` in the opposite
-direction. -/
+in `M(Breve E)`, it is basic in `M`, and the `σ`-centralizer of `t` in `M` is isomorphic to `J`.
+
+The theorem states only that an isomorphism exists. For such a `t`,
+`TauCeti.CommHopfAlgCat.twistedCentralizerIsoQuotient` is an explicit one. Its effect on points is
+conjugation by `h`, by
+`TauCeti.CommHopfAlgCat.twistedCentralizerPointsMulEquiv_mapDomain_isoQuotient_inv` and
+`TauCeti.CommHopfAlgCat.twistedCentralizerPointsMulEquiv_mapDomain_mkQuotient`. -/
 theorem exists_isBasic_and_nonempty_iso (hb : KottwitzSet.IsBasic (.mk _ b : KottwitzSet E H))
     {I J : HopfIdeal E (sigmaCentralizer b)} {h : WithConv (H →ₐ[E] Breve E)}
     (hI : twistedCentralizerImage (σ := (frobenius E : Breve E →ₐ[E] Breve E))

@@ -109,8 +109,9 @@ theorem twistedCentralizerImage_conjugate (I : HopfIdeal K (twistedCentralizer h
         twistedCentralizerImage hσ b I := by
   have h : baseChangeHopfIdeal (K := L) (I.conjugate x) =
       (baseChangeHopfIdeal (K := L) I).conjugate (AlgHom.pointsBaseChange L x) := by
-    rw [AlgHom.pointsBaseChange_def]
-    exact (baseChangeHopfIdeal_conjugate_eq_smul I x).trans (smul_hopfIdeal_def _ _)
+    rw [AlgHom.pointsBaseChange_def, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+      ← smul_hopfIdeal_def]
+    exact baseChangeHopfIdeal_conjugate_eq_smul I x
   rw [smul_hopfIdeal_def, ← mapDomain_toBaseChangeTwistedCentralizer_pointsBaseChange,
     twistedCentralizerImage_apply, twistedCentralizerImage_apply, h, BialgHom.mapDomain_apply]
   exact (HopfIdeal.conjugate_comapOfSurjective _ _
@@ -355,6 +356,25 @@ theorem smul_mapBaseChangeHopfIdeal_comapOfSurjective_toBaseChangeTwistedCentral
     HopfIdeal.mem_comapOfSurjective, mem_mapBaseChangeHopfIdeal_iff, ← h]
   simp only [ScalarAut.tensorProductMap_eq_smul, ← AlgEquiv.aut_inv, ScalarAut.inv_smul_smul_tensor]
 
+/-- If `σ` has fixed field `K`, then a closed subgroup of `G_L` that is fixed by `σ` is the base
+change of a closed subgroup of `G`. -/
+private theorem exists_baseChangeHopfIdeal_eq {H : _root_.CommHopfAlgCat.{u} K}
+    (hσ : ∀ x, (σ : L →ₐ[K] L) x = x → x ∈ Set.range (algebraMap K L))
+    {I : HopfIdeal L (baseChange (K := L) H)} (hI : mapBaseChangeHopfIdeal σ I = I) :
+    ∃ J : HopfIdeal K H, baseChangeHopfIdeal (K := L) J = I := by
+  -- `I` descends to `K` as a subspace. Hence it is stable under all automorphisms of `L / K`, and
+  -- its coefficient Hopf ideal descends it as a Hopf ideal.
+  have : Algebra.IsInvariant K L (L ≃ₐ[K] L) := ⟨fun x hx ↦ hσ x (hx σ)⟩
+  let W : Submodule L (L ⊗[K] H) := I.toIdeal.restrictScalars L
+  have hW := W.baseChange_comap_eq_of_forall_algEquiv_smul_mem hσ fun x hx ↦ by
+    rw [← ScalarAut.tensorProductMap_eq_smul]
+    exact HopfIdeal.mem_toIdeal.mpr
+      (hI ▸ (mem_mapBaseChangeHopfIdeal_map_iff σ I x).mpr (HopfIdeal.mem_toIdeal.mp hx))
+  classical
+  exact ⟨_, Module.Basis.baseChangeHopfIdeal_coefficientHopfIdeal_of_forall_map_mem
+    (Module.Free.chooseBasis K L) I (W.existsUnique_baseChange_eq_iff_forall_map_mem.mp
+      ⟨_, hW, fun p hp ↦ Submodule.baseChange_injective (hp.trans hW.symm)⟩)⟩
+
 /-- **The closed subgroups of `G_L` that come from `J_b`.** A closed subgroup `Q` of `G_L` is the
 image of a closed subgroup of `J_b` over `K` if and only if it is contained in the image of
 `(J_b)_L` and satisfies `b σ(Q) b⁻¹ = Q`. -/
@@ -377,18 +397,8 @@ theorem mem_range_twistedCentralizerImage_iff
     rw [HopfIdeal.coe_relIsoOfSurjective_apply,
       smul_mapBaseChangeHopfIdeal_comapOfSurjective_toBaseChangeTwistedCentralizer,
       HopfIdeal.comapOfSurjective_eq_comapOfSurjective_iff] at hQ
-    -- `I` is stable under `σ`, so it descends to `K` as a subspace. Hence it is stable under all
-    -- automorphisms of `L / K`, and its coefficient Hopf ideal descends it as a Hopf ideal.
-    have : Algebra.IsInvariant K L (L ≃ₐ[K] L) := ⟨fun x hx ↦ hσ x (hx σ)⟩
-    let W : Submodule L (L ⊗[K] twistedCentralizer hσ b) := I.toIdeal.restrictScalars L
-    have hW := W.baseChange_comap_eq_of_forall_algEquiv_smul_mem hσ fun x hx ↦ by
-      have hx' := (mem_mapBaseChangeHopfIdeal_map_iff σ I x).mpr hx
-      rw [hQ] at hx'
-      exact (ScalarAut.tensorProductMap_eq_smul σ x).symm ▸ hx'
-    have hJ := Module.Basis.baseChangeHopfIdeal_coefficientHopfIdeal_of_forall_map_mem
-      (Module.Free.chooseBasis K L) I (W.existsUnique_baseChange_eq_iff_forall_map_mem.mp
-        ⟨_, hW, fun p hp ↦ Submodule.baseChange_injective (hp.trans hW.symm)⟩)
-    exact ⟨_, by rw [twistedCentralizerImage_apply, hJ, HopfIdeal.coe_relIsoOfSurjective_apply]⟩
+    obtain ⟨J, rfl⟩ := exists_baseChangeHopfIdeal_eq hσ hQ
+    exact ⟨J, by rw [twistedCentralizerImage_apply, HopfIdeal.coe_relIsoOfSurjective_apply]⟩
 
 end Automorphism
 
