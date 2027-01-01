@@ -62,6 +62,8 @@ Euclidean counterpart, for forms on an open subset of an oriented vector space, 
 * `TauCeti.Manifold.Orientation.continuous_formCurrentSection`: the field of a continuous form is
   continuous.
 * `TauCeti.Manifold.Orientation.formCurrent_apply`: `[F] ζ = ∫_M F ∧ ζ` for continuous `F`.
+* `TauCeti.Manifold.Orientation.formCurrent_apply_eq_zero`: the current of a form vanishes on the
+  test forms supported where the form vanishes.
 * `TauCeti.Manifold.Orientation.formCurrent_of_not_locallyIntegrableSection`: the current is zero
   when the field is not locally integrable.
 * `TauCeti.integrableTopForm_wedge_formEquiv`: `F ∧ ζ` is integrable for
@@ -348,6 +350,25 @@ theorem formCurrent_apply (hF : Continuous fun x ↦ TotalSpace.mk' (E [⋀^Fin 
     integralTopForm_eq_integralDensity, ← integralDensity_cast o.add_eq_finrank]
   refine congrArg integralDensity (funext fun x ↦ ?_)
   rw [← TestForm.apply_formEquiv_apply, formCurrentSection_apply_apply_eq]
+
+/-- **The current of a form vanishes where the form does**: `[F] s = 0` for every test form `s` on
+whose support `F` vanishes. -/
+theorem formCurrent_apply_eq_zero {s : TestForm I M l}
+    (h : ∀ x ∈ closure {x | s x ≠ 0}, F x = 0) : o.formCurrent F s = 0 := by
+  borelize E
+  by_cases hF : LocallyIntegrableSection I ((E [⋀^Fin l]→L[ℝ] ℝ) →L[ℝ] ℝ) (o.formCurrentSection F)
+  · have hw : F.wedge ⇑(TestForm.formEquiv s) = 0 := by
+      ext1 x
+      refine ContinuousAlternatingMap.ext fun v ↦ (RoughForm.wedge_apply _ _ x v).trans ?_
+      by_cases hx : x ∈ closure {x | s x ≠ 0}
+      · simp [h x hx]
+      · simp [TestForm.formEquiv_eq_zero_of_notMem_tsupport hx]
+    rw [formCurrent_eq_ofSection, BundleDistribution.ofSection_apply hF]
+    refine (congrArg integralDensity (funext fun x ↦ ?_)).trans integralDensity_zero
+    rw [← TestForm.apply_formEquiv_apply, formCurrentSection_apply_apply_eq, hw,
+      RoughForm.toDensity_zero, Pi.zero_apply, map_zero, Pi.zero_apply]
+  · rw [formCurrent_of_not_locallyIntegrableSection o hF]
+    rfl
 
 variable (F) in
 /-- The current of a form is homogeneous in the form. -/

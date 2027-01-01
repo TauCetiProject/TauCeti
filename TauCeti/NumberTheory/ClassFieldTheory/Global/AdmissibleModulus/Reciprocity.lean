@@ -45,7 +45,8 @@ composed with the ray class of an ideal prime to `𝔪`, is
 of a prime ideal `𝔭` prime to `𝔪` is an arithmetic Frobenius at every prime of `L` above `𝔭`
 (`isArithFrobAt_rayClassArtinMap_idealClass`), and its conjugacy class is the Artin symbol of `𝔭`
 (`rayClassArtinMap_idealClass`). Since `𝔭` is unramified in `L`
-(`IsAdmissibleModulus.isUnramifiedAt_of_integralIdealsPrimeTo`), the order of this Frobenius is
+(`IsAdmissibleModulus.isUnramifiedAt_of_integralIdealsPrimeTo`), it is the only Frobenius there
+(`isArithFrobAt_iff_eq_rayClassArtinMap_idealClass`), and the order of this Frobenius is
 the residue degree `f` of `𝔭` in `L` (`orderOf_rayClassArtinMap_idealClass`), so `𝔭` has
 `[L : K] / f` primes above it (`ncard_primesOver_mul_orderOf_rayClassArtinMap_idealClass`). In
 particular `𝔭` splits completely in `L` exactly when its ray-class Artin symbol is trivial
@@ -70,6 +71,7 @@ particular `𝔭` splits completely in `L` exactly when its ray-class Artin symb
   `TauCeti.ClassFieldTheory.rayClassArtinMap_rayClassMk`: on the ideals prime to `𝔪` the
   ray-class Artin map is the ideal-theoretic Artin map.
 * `TauCeti.ClassFieldTheory.isArithFrobAt_rayClassArtinMap_idealClass`,
+  `TauCeti.ClassFieldTheory.isArithFrobAt_iff_eq_rayClassArtinMap_idealClass`,
   `TauCeti.ClassFieldTheory.rayClassArtinMap_idealClass`: the splitting law.
 * `TauCeti.ClassFieldTheory.orderOf_rayClassArtinMap_idealClass`,
   `TauCeti.ClassFieldTheory.ncard_primesOver_mul_orderOf_rayClassArtinMap_idealClass`: the
@@ -214,6 +216,16 @@ theorem isArithFrobAt_rayClassArtinMap_idealClass (I : integralIdealsPrimeTo �
     NumberFieldArithmetic.artinHomAway_apply_eq_artinElementAway _ _ _ _ v
       (NumberFieldArithmetic.coe_integralIdealsAwayHom 𝔪.support I)]
   exact NumberFieldArithmetic.isArithFrobAt_artinElementAway _ _ _ hv Q
+
+/-- **The splitting law, uniquely**: since a prime ideal `𝔭` of `K` prime to `𝔪` is unramified in
+`L`, an automorphism of `L/K` is an arithmetic Frobenius at a prime of `L` above `𝔭` exactly when
+it is the ray-class Artin symbol of the ray class of `𝔭`. -/
+theorem isArithFrobAt_iff_eq_rayClassArtinMap_idealClass (I : integralIdealsPrimeTo 𝔪)
+    (Q : Ideal (𝓞 L)) [Q.IsPrime] [Q.LiesOver (I : Ideal (𝓞 K))] {σ : Gal(L/K)} :
+    IsArithFrobAt (𝓞 K) σ Q ↔ σ = rayClassArtinMap 𝔪 h (idealClass 𝔪 I) := by
+  have := h.isUnramifiedAt_of_integralIdealsPrimeTo I Q
+  have hI := isArithFrobAt_rayClassArtinMap_idealClass h I Q
+  exact ⟨fun hσ ↦ isArithFrobAt_eq_of_isUnramifiedAt hσ hI, fun hσ ↦ hσ ▸ hI⟩
 
 /-- **The splitting law, through the Artin symbol**: the conjugacy class of the ray-class Artin
 symbol of the ray class of a prime ideal `𝔭` of `K` prime to `𝔪` is the Artin symbol of `𝔭`. -/
