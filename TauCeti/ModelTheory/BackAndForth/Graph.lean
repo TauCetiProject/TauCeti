@@ -8,6 +8,7 @@ module
 public import TauCeti.ModelTheory.BackAndForth.AtomicType
 public import Mathlib.ModelTheory.Graph
 public import Mathlib.Combinatorics.SimpleGraph.Maps
+import Mathlib.Data.Fin.Tuple.Reflection
 
 /-!
 # Simple graphs as relational structures
@@ -22,6 +23,10 @@ structures are (`SimpleGraph.nonempty_languageEquiv_iff`), and two tuples of ver
 have the same atomic type exactly when they have the same pattern of equalities and the same pattern
 of adjacencies. These facts reduce back-and-forth computations on concrete graphs to
 statements about vertices and edges.
+
+An embedding out of the graph `FirstOrder.Language.simpleGraphOfStructure V` of a model of the
+theory of simple graphs likewise gives an embedding in the language of graphs
+(`SimpleGraph.Embedding.toLanguageEmbeddingOfModel`).
 
 An equivalence relation `r` is presented as the graph `SimpleGraph.fromRel r`, and
 `Setoid.sameAtomicType_fromRel_iff` describes atomic types there by equalities and
@@ -102,6 +107,33 @@ theorem Embedding.toLanguageEmbedding_apply (e : G ↪g H) (v : V) :
     letI := G.structure
     letI := H.structure
     e.toLanguageEmbedding v = e v := (rfl)
+
+/-- Convert an embedding of the graph underlying a model of the theory of simple graphs into an
+embedding in the language of graphs. -/
+def Embedding.toLanguageEmbeddingOfModel {V W : Type*} [Language.graph.Structure V]
+    [V ⊨ Language.Theory.simpleGraph] {H : SimpleGraph W}
+    (e : Language.simpleGraphOfStructure V ↪g H) :
+    letI := H.structure
+    V ↪[Language.graph] W :=
+  letI := H.structure
+  { toEmbedding := e.toEmbedding
+    map_fun' := fun f => isEmptyElim f
+    map_rel' := fun
+      | .adj, x => by
+        have hx : x = ![x 0, x 1] := (FinVec.etaExpand_eq x).symm
+        rw [SimpleGraph.relMap_adj]
+        -- Function composition evaluates the composite at either index.
+        refine e.map_rel_iff.trans ?_
+        rw [simpleGraphOfStructure_adj, ← hx] }
+
+/-- The language embedding induced by an embedding of the underlying graph acts as that graph
+embedding. -/
+@[simp]
+theorem Embedding.toLanguageEmbeddingOfModel_apply {V W : Type*} [Language.graph.Structure V]
+    [V ⊨ Language.Theory.simpleGraph] {H : SimpleGraph W}
+    (e : Language.simpleGraphOfStructure V ↪g H) (v : V) :
+    letI := H.structure
+    e.toLanguageEmbeddingOfModel v = e v := (rfl)
 
 /-- The graph embedding induced by an embedding of structures acts as the embedding of
 structures. -/

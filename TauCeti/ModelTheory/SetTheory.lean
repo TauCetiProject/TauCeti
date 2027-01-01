@@ -23,8 +23,6 @@ lifting and substitution of variables come from Mathlib's syntax.
 * `FirstOrder.Language.card_set_le_aleph0`: the language of set theory has countably many symbols.
 * `FirstOrder.Language.set.relMap_mem_iff_vec`: membership on a binary tuple agrees with
   membership on its expanded pair.
-* `FirstOrder.Language.set.relMap_mem_map_iff`: strong homomorphisms preserve and reflect
-  membership on pairs.
 -/
 
 @[expose] public section
@@ -56,16 +54,6 @@ membership on `![v 0, v 1]`. -/
 theorem relMap_mem_iff_vec {X : Type*} [Language.set.Structure X] (v : Fin 2 → X) :
     Structure.RelMap mem v ↔ Structure.RelMap mem ![v 0, v 1] :=
   (congrArg (Structure.RelMap mem) (FinVec.etaExpand_eq v).symm).to_iff
-
-/-- A strong homomorphism of structures for the language of set theory preserves and reflects
-membership on pairs. -/
-@[simp]
-theorem relMap_mem_map_iff {X Y F : Type*} [Language.set.Structure X] [Language.set.Structure Y]
-    [FunLike F X Y] [StrongHomClass Language.set F X Y] (g : F) (a b : X) :
-    Structure.RelMap mem ![g a, g b] ↔ Structure.RelMap mem ![a, b] := by
-  have h : ⇑g ∘ ![a, b] = ![g a, g b] := (FinVec.map_eq g ![a, b]).symm
-  rw [← h]
-  exact StrongHomClass.map_rel g mem ![a, b]
 
 end set
 

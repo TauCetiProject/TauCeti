@@ -8,6 +8,8 @@ module
 public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.ModelTheory.Basic
 import Mathlib.Basic.Countable.Basic
+import Mathlib.Data.Fin.Tuple.Reflection
+import TauCeti.Logic.Embedding.Finite
 
 /-!
 # Basic facts about first-order languages
@@ -28,6 +30,14 @@ Additions to Mathlib's `Mathlib.ModelTheory.Basic`.
   `FirstOrder.Language.nonempty_structure_of_isEmpty_constants`,
   `FirstOrder.Language.nonempty_structure_iff`: a type carries an `L`-structure if and only if
   it is nonempty or `L` has no constant symbols.
+
+* `FirstOrder.Language.StrongHomClass.relMap_pair_iff`: strong homomorphisms preserve and reflect
+  binary relations.
+* `FirstOrder.Language.Embedding.comp_comp_eq_of_comp_eq` and
+  `FirstOrder.Language.Equiv.comp_toEmbedding_comp_eq_comp_toEmbedding_comp`: commuting squares
+  of embeddings are preserved by postcomposition and transport across isomorphisms.
+* `FirstOrder.Language.empty.exists_comp_eq_of_nonempty_embedding`: an empty-language
+  embedding from a finite base extends along another if its target embeds into the first.
 
 ## Main definitions
 
@@ -148,6 +158,54 @@ theorem not_relMap_relStructure_of_ne (R₀ : L.Relations 2) {M : Type*} [Nonemp
   match n, hn with
   | 0, _ | 1, _ | _ + 3, _ => exact id
   | 2, hn => exact absurd rfl hn
+
+/-- A strong homomorphism preserves and reflects any binary relation of the language. -/
+@[simp]
+theorem StrongHomClass.relMap_pair_iff {F M N : Type*} [L.Structure M] [L.Structure N]
+    [FunLike F M N] [L.StrongHomClass F M N] (f : F) (r : L.Relations 2) (a b : M) :
+    Structure.RelMap r ![f a, f b] ↔ Structure.RelMap r ![a, b] := by
+  have h : ⇑f ∘ ![a, b] = ![f a, f b] := (FinVec.map_eq f ![a, b]).symm
+  rw [← h]
+  exact StrongHomClass.map_rel f r ![a, b]
+
+/-- Postcomposing both sides of a commuting square with an embedding preserves commutation. -/
+theorem Embedding.comp_comp_eq_of_comp_eq {M N P Q Q' : Type*}
+    [L.Structure M] [L.Structure N] [L.Structure P] [L.Structure Q] [L.Structure Q']
+    {f : M ↪[L] N} {g : M ↪[L] P} {a : N ↪[L] Q} {b : P ↪[L] Q}
+    (e : Q ↪[L] Q') (h : a.comp f = b.comp g) :
+    (e.comp a).comp f = (e.comp b).comp g := by
+  rw [Embedding.comp_assoc, h, ← Embedding.comp_assoc]
+
+/-- A commuting square between isomorphic copies of structures pulls back along the
+isomorphisms to a commuting square between the original structures. -/
+theorem Equiv.comp_toEmbedding_comp_eq_comp_toEmbedding_comp
+    {M N P M' N' P' Q : Type*}
+    [L.Structure M] [L.Structure N] [L.Structure P] [L.Structure M'] [L.Structure N']
+    [L.Structure P'] [L.Structure Q]
+    (eM : M ≃[L] M') (eN : N ≃[L] N') (eP : P ≃[L] P')
+    {f : M ↪[L] N} {g : M ↪[L] P} {a : N' ↪[L] Q} {b : P' ↪[L] Q}
+    (h : a.comp (eN.toEmbedding.comp (f.comp eM.symm.toEmbedding)) =
+      b.comp (eP.toEmbedding.comp (g.comp eM.symm.toEmbedding))) :
+    (a.comp eN.toEmbedding).comp f = (b.comp eP.toEmbedding).comp g := by
+  ext x
+  have hx := DFunLike.congr_fun h (eM x)
+  simpa only [Embedding.comp_apply, Language.Equiv.coe_toEmbedding,
+    Language.Equiv.symm_apply_apply] using hx
+
+/-- If the base `M` is finite and `P` embeds into `N`, an empty-language embedding
+`f : M ↪[Language.empty] N` extends along `g : M ↪[Language.empty] P`. -/
+theorem empty.exists_comp_eq_of_nonempty_embedding {M N P : Type*} [Finite M]
+    [Language.empty.Structure M] [Language.empty.Structure N] [Language.empty.Structure P]
+    (f : M ↪[Language.empty] N) (g : M ↪[Language.empty] P) (h : Nonempty (P ↪ N)) :
+    ∃ k : P ↪[Language.empty] N, k.comp g = f := by
+  obtain ⟨k, hk⟩ := f.toEmbedding.exists_trans_eq_of_nonempty_embedding g.toEmbedding h
+  refine ⟨StrongHomClass.toEmbedding k, ?_⟩
+  apply Embedding.ext
+  intro x
+  rw [Embedding.comp_apply, StrongHomClass.toEmbedding_toFun]
+  -- A language embedding and its underlying function embedding act identically.
+  change k (g.toEmbedding x) = f.toEmbedding x
+  exact congrArg (fun e : M ↪ N => e x) hk
 
 end Language
 
