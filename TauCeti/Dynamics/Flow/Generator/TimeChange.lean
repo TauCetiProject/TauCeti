@@ -34,6 +34,8 @@ is positive and `x` lies in a compact invariant set is `Flow.exists_intervalInte
 ## Main results
 
 * `Flow.apply_intervalIntegral_inv`: the orbits of a time change.
+* `Flow.exists_mem_Ioo_apply_eq_of_generator_eq_smul`: before the time `σ(T, x)` the orbit of
+  `x` under `ψ` is still between `x` and `g^T x`.
 * `Flow.exists_apply_eq_of_generator_eq_smul`: every orbit of `ψ` is contained in an orbit of `g`.
 * `IsInvariant.flow_of_generator_eq_smul`: a set invariant under `g` is invariant under `ψ`.
 * `Flow.tangentMap_intervalIntegral_inv`: the linearized time change.
@@ -107,6 +109,24 @@ theorem apply_intervalIntegral_inv (hg : MDifferentiable (𝓘(ℝ).prod I) I (u
     simp only [F, intervalIntegral.integral_same, neg_zero, map_zero_apply]
   calc ψ (∫ s in 0..t, (h (g s x))⁻¹) x = ψ (∫ s in 0..t, (h (g s x))⁻¹) (F t) := by rw [hconst]
     _ = g t x := by rw [← map_add, add_neg_cancel, map_zero_apply]
+
+/-- **Intermediate points of a time change.** In the situation of
+`Flow.apply_intervalIntegral_inv`, at every time strictly between `0` and the time
+`∫₀ᵀ ds / h(g^s x)` at which `ψ` reaches `g^T x` from `x`, `T ≥ 0`, the point `x` has moved to
+`g^t x` with `0 < t < T`. -/
+theorem exists_mem_Ioo_apply_eq_of_generator_eq_smul
+    (hg : MDifferentiable (𝓘(ℝ).prod I) I (uncurry g.toFun))
+    (hψ : MDifferentiable (𝓘(ℝ).prod I) I (uncurry ψ.toFun)) (hh : Continuous h)
+    (h0 : ∀ x, h x ≠ 0) (hgen : ∀ x, ψ.generator I x = h x • g.generator I x) {T : ℝ}
+    (hT : 0 ≤ T) {x : M} {τ : ℝ} (hτ : τ ∈ Ioo 0 (∫ s in 0..T, (h (g s x))⁻¹)) :
+    ∃ t ∈ Ioo 0 T, ψ τ x = g t x := by
+  have hq : Continuous fun s ↦ (h (g s x))⁻¹ :=
+    (hh.comp (g.continuous continuous_id continuous_const)).inv₀ fun _ ↦ h0 _
+  have hivt := intermediate_value_Ioo (f := fun t ↦ ∫ s in 0..t, (h (g s x))⁻¹) hT
+    (intervalIntegral.continuous_primitive (fun _ _ ↦ hq.intervalIntegrable _ _) 0).continuousOn
+  simp only [intervalIntegral.integral_same] at hivt
+  obtain ⟨t, ht, rfl⟩ := hivt hτ
+  exact ⟨t, ht, apply_intervalIntegral_inv hg hψ hh h0 hgen t x⟩
 
 /-- **Orbits of a time change.** Let `g` and `ψ` be jointly differentiable flows, and let the
 generator of `ψ` be `h X`, for the generator `X` of `g` and a continuous nowhere vanishing function

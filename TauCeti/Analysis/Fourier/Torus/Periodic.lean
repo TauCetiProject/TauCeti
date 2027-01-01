@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Fourier.AddCircleMulti
 import Mathlib.MeasureTheory.Group.Integral
-import TauCeti.Analysis.Fourier.Torus.UnitCube
+import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 import TauCeti.Analysis.Fourier.Torus.Uniqueness
 import TauCeti.Topology.Instances.AddCircle.UnitAddTorus
 
@@ -60,8 +60,9 @@ theorem setIntegral_unitCube_comp_add_right {g : (d → ℝ) → E}
     ∫ x in univ.pi (fun _ ↦ Icc (0 : ℝ) 1), g (x + c) =
       ∫ x in univ.pi (fun _ ↦ Icc (0 : ℝ) 1), g x := by
   set T := fun x : UnitAddTorus d ↦ ((measurableEquivPiIoc 0 x : _) : d → ℝ)
-  have hT : MeasurePreserving T volume _ := measurePreserving_coe_measurableEquivPiIoc
-  have hTe : MeasurableEmbedding T := measurableEmbedding_coe_measurableEquivPiIoc
+  have hT : MeasurePreserving T volume _ := measurePreserving_coe_measurableEquivPiIoc 0
+  simp only [Pi.zero_apply, zero_add] at hT
+  have hTe : MeasurableEmbedding T := measurableEmbedding_coe_measurableEquivPiIoc 0
   have hTx (x : UnitAddTorus d) (i : d) : (T x i : UnitAddCircle) = x i := by simp [T]
   -- On the torus, `x ↦ g (T x + c)` is the translate of `g ∘ T` by the image of `c`.
   have h_shift (x : UnitAddTorus d) :
@@ -94,8 +95,9 @@ theorem eq_zero_of_forall_setIntegral_mFourier_mul_eq_zero {g : (d → ℝ) → 
   -- integrals over the cube.
   obtain ⟨G, hGc, hG⟩ := exists_continuous_comp_coe_eq hc fun n x ↦ hg x n
   set T := fun x : UnitAddTorus d ↦ ((measurableEquivPiIoc 0 x : _) : d → ℝ)
-  have hT : MeasurePreserving T volume _ := measurePreserving_coe_measurableEquivPiIoc
-  have hTe : MeasurableEmbedding T := measurableEmbedding_coe_measurableEquivPiIoc
+  have hT : MeasurePreserving T volume _ := measurePreserving_coe_measurableEquivPiIoc 0
+  simp only [Pi.zero_apply, zero_add] at hT
+  have hTe : MeasurableEmbedding T := measurableEmbedding_coe_measurableEquivPiIoc 0
   have hTx (x : UnitAddTorus d) : (fun i ↦ (T x i : UnitAddCircle)) = x := by
     ext i; simp [T]
   have hG_zero : G = 0 := hGc.eq_of_mFourierCoeff_eq continuous_zero fun n ↦ by
