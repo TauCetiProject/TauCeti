@@ -403,16 +403,17 @@ theorem toMatrix_tprod_mem (A : Subalgebra k (G → k))
 
 end CommRing
 
-/-- The matrix coefficients of a family of operators preserving a finite-dimensional space lie in a
-finite-dimensional space of functions. -/
-theorem exists_finiteDimensional_matrixCoefficient_mem {k V X : Type*} [Field k] [AddCommGroup V]
-    [Module k V] {S : Submodule k V} [FiniteDimensional k S] {ρ : X → Module.End k V}
-    (hρ : ∀ x, ∀ v ∈ S, ρ x v ∈ S) :
-    ∃ M : Submodule k (X → k), FiniteDimensional k M ∧
-      ∀ v ∈ S, ∀ l : V →ₗ[k] k, (fun x ↦ l (ρ x v)) ∈ M :=
-  ⟨LinearMap.range (LinearMap.pi fun x ↦ LinearMap.applyₗ ((ρ x).restrict (hρ x)) :
-      (Module.End k S →ₗ[k] k) →ₗ[k] X → k), inferInstance, fun v hv l ↦
-    ⟨l ∘ₗ S.subtype ∘ₗ LinearMap.applyₗ ⟨v, hv⟩, funext fun x ↦ by simp⟩⟩
+/-- The matrix coefficients of a representation at the vectors of a finite-dimensional invariant
+subspace lie in a finite-dimensional space of functions. -/
+theorem exists_finiteDimensional_matrixCoefficient_mem {k G V : Type*} [Field k] [Monoid G]
+    [AddCommGroup V] [Module k V] {ρ : Representation k G V} {S : Submodule k V}
+    [FiniteDimensional k S] (hρ : ∀ g, ∀ v ∈ S, ρ g v ∈ S) :
+    ∃ M : Submodule k (G → k), FiniteDimensional k M ∧
+      ∀ v ∈ S, ∀ l : Module.Dual k V, ρ.matrixCoefficient l v ∈ M :=
+  ⟨LinearMap.range (LinearMap.pi fun g ↦ LinearMap.applyₗ ((ρ g).restrict (hρ g)) :
+      (Module.End k S →ₗ[k] k) →ₗ[k] G → k), inferInstance, fun v hv l ↦
+    ⟨l ∘ₗ S.subtype ∘ₗ LinearMap.applyₗ ⟨v, hv⟩, funext fun g ↦ by
+      simp [matrixCoefficient_apply]⟩⟩
 
 /-- If the matrix coefficient of an irreducible representation at a nonzero linear form `l` and a
 vector `v` is zero, that is, if `l` vanishes on all translates of `v`, then `v = 0`. -/

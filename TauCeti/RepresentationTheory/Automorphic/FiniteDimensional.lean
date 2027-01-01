@@ -174,7 +174,8 @@ theorem isGFinite_rightTranslate_of_mem_leftInvariant [IsMulCommutative D] {Γ :
   have := hΓ J
   set N := Γ.map (MonoidHom.snd G D) ⊔ J.toSubgroup
   -- For a translate `h` of `f`, the functions `x ↦ h (x, t)` are matrix coefficients of `S`.
-  obtain ⟨M, _, hM⟩ := Representation.exists_finiteDimensional_matrixCoefficient_mem hS
+  obtain ⟨M, _, hM⟩ := Representation.exists_finiteDimensional_matrixCoefficient_mem
+    (ρ := (rightTranslate I G D).comp (MonoidHom.inl G D)) hS
   let Φ (t : D) : adelicSmoothFunctions I G D →ₗ[ℂ] G → ℂ :=
     LinearMap.funLeft ℂ ℂ (fun x : G ↦ (x, t)) ∘ₗ (adelicSmoothFunctions I G D).val.toLinearMap
   let T := leftInvariantLevel I Γ J.toSubgroup ⊓ ⨅ t, M.comap (Φ t)
@@ -201,7 +202,7 @@ theorem isGFinite_rightTranslate_of_mem_leftInvariant [IsMulCommutative D] {Γ :
   · have h := hM _ (hS y.1 f hf) (LinearMap.proj (1, t * y.2) ∘ₗ
       (adelicSmoothFunctions I G D).val.toLinearMap)
     refine Submodule.mem_comap.2 ((congrArg (· ∈ M) (funext fun x ↦ ?_)).mpr h)
-    simp [Φ, LinearMap.funLeft_apply]
+    simp [Φ, LinearMap.funLeft_apply, Representation.matrixCoefficient_apply]
 
 /-- A function of finite level whose right translates by `G` span a finite-dimensional space is
 finite under the centre of the enveloping algebra. -/

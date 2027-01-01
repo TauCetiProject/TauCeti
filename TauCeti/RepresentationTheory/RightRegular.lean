@@ -19,16 +19,14 @@ A monoid `G` acts on the functions on `G` by right translation, `(R(y) f)(g) = f
 (`Representation.rightRegular`). This file relates the action to functions on other monoids.
 
 Pullback along a map `ℓ` from `G` to an additive monoid with `ℓ (x * z) = ℓ x + h` carries the
-forward difference with step `h` to the operator `R(z) - 1`. Conversely, pullback along a map `φ`
-from an additive monoid to `G` with `φ (m + h) = φ m * z` carries `R(z) - 1` to the forward
-difference with step `h`. Pullback along a surjective homomorphism preserves and reflects the
-property that the translates of a function span a finite-dimensional space. For a topological monoid
-the translates of a continuous function span a space of continuous functions.
+forward difference with step `h` to the operator `R(z) - 1`. Pullback along a surjective
+homomorphism preserves and reflects the property that the translates of a function span a
+finite-dimensional space. For a topological monoid the translates of a continuous function span a
+space of continuous functions.
 
 ## Main results
 
-* `Representation.fwdDiff_iter_comp_eq_rightRegular_sub_one_pow`,
-  `Representation.rightRegular_sub_one_pow_comp`: iterated forward differences as powers of
+* `Representation.rightRegular_sub_one_pow_comp`: iterated forward differences as powers of
   `R(z) - 1`.
 * `Representation.isGFinite_rightRegular_comp_iff`: finiteness of a function under right translation
   can be tested after composition with a surjective homomorphism.
@@ -45,18 +43,6 @@ section ForwardDiff
 open scoped fwdDiff
 
 variable {k G A M : Type*} [Semiring k] [Monoid G] [AddCommGroup A] [Module k A] [AddCommMonoid M]
-
-/-- If `φ (m + h) = φ m * z` for all `m`, then pullback along `φ` carries `R(z) - 1` to the forward
-difference with step `h`. -/
-theorem fwdDiff_iter_comp_eq_rightRegular_sub_one_pow {φ : M → G} {h : M} {z : G}
-    (hφ : ∀ m, φ (m + h) = φ m * z) (f : G → A) (n : ℕ) :
-    Δ_[h]^[n] (f ∘ φ) = ((rightRegular k G A z - 1) ^ n) f ∘ φ := by
-  have H : Function.Semiconj (fun f : G → A ↦ f ∘ φ)
-      (rightRegular k G A z - 1 : Module.End k (G → A)) (fwdDiff h) := fun f ↦ by
-    ext m
-    simp [fwdDiff, hφ]
-  rw [FunLike.coe_pow_eq_iterate]
-  exact (H.iterate_right n f).symm
 
 /-- If `ℓ (x * z) = ℓ x + h` for all `x`, then pullback along `ℓ` carries the forward difference
 with step `h` to `R(z) - 1`. -/

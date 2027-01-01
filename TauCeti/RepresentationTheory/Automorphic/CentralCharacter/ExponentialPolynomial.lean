@@ -17,6 +17,7 @@ import Mathlib.Algebra.Polynomial.Taylor
 import TauCeti.Topology.Instances.Real.ForwardDiff
 import TauCeti.Algebra.Group.Hom.Defs
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Exists
+import TauCeti.LinearAlgebra.End.Binomial
 import TauCeti.RepresentationTheory.RightRegular
 
 /-!
@@ -62,7 +63,6 @@ ordinary differential equation with constant coefficients in the classical argum
 public section
 
 open Module Polynomial Topology
-open scoped fwdDiff
 
 namespace TauCeti
 
@@ -80,22 +80,20 @@ theorem HasGeneralizedCentralCharacter.apply_mul_eq_of_isCompact
   -- The function `n ↦ f (x zⁿ)` is a polynomial, and it is bounded.
   obtain ⟨n, hn⟩ := hasGeneralizedCentralCharacter_iff.1 hf ⟨z, hzZ⟩
   rw [one_apply, Units.val_one, one_smul] at hn
-  have h0 : Δ_[1]^[n] (f ∘ fun k : ℕ ↦ x * z ^ k) = 0 := by
-    rw [Representation.fwdDiff_iter_comp_eq_rightRegular_sub_one_pow (k := ℂ) (z := z)
-      (fun k ↦ by rw [pow_succ, mul_assoc]), hn, Pi.zero_comp]
-  obtain ⟨p, -, hp⟩ := exists_eq_eval_natCast_of_fwdDiff_iter_eq_zero
-    (Nat.cast_ne_zero.2 n.factorial_ne_zero).isUnit (fwdDiff_iter_eq_zero_of_le h0 n.le_succ)
+  obtain ⟨p, hp⟩ := Module.End.exists_polynomial_pow_apply_of_sub_one_pow_apply_eq_zero
+    (Representation.rightRegular ℂ A ℂ z) f hn (LinearMap.proj x)
+  simp only [← map_pow, LinearMap.proj_apply, Representation.rightRegular_apply] at hp
   obtain ⟨B, hB⟩ := (hC.image (hc.comp (continuous_const_mul x))).isBounded.exists_norm_le
   have hdeg : ¬ 0 < p.degree := fun h ↦ by
     have ht := Polynomial.tendsto_norm_atTop p h (z := fun k : ℕ ↦ (k : ℂ))
       (by simpa using tendsto_natCast_atTop_atTop (R := ℝ))
     obtain ⟨k, hk⟩ := (ht.eventually_gt_atTop B).exists
-    exact hk.not_ge (hp k ▸ hB _ ⟨z ^ k, hz k, rfl⟩)
+    exact hk.not_ge ((hp k).symm ▸ hB _ ⟨z ^ k, hz k, rfl⟩)
   rw [eq_C_of_degree_le_zero (not_lt.1 hdeg)] at hp
   have h1 := hp 1
   have h2 := hp 0
-  simp only [Function.comp_apply, pow_one, pow_zero, mul_one, eval_C] at h1 h2
-  rw [h1, h2]
+  simp only [pow_one, pow_zero, mul_one, eval_C] at h1 h2
+  rw [← h1, ← h2]
 
 /-- **Functions with trivial generalized central character are polynomials.** Let `ℓ` be an additive
 character of `A` with values in `ℝ` that is a quotient map with compact kernel, such as `log |·|`
@@ -316,8 +314,9 @@ theorem mem_range_exponentialPolynomial_iff [SeparatelyContinuousMul A]
     fun y ↦ Representation.rightRegular ℂ A ℂ y f) (hF χ).2
   exact (hF χ).1.mem_range_exponentialPolynomial hℓ hq hK
     (Representation.continuous_of_mem_span_rightRegular hc hmem) <|
-      (Representation.mem_gFiniteSubmodule _).1 <| Submodule.span_le.2 (Set.range_subset_iff.2 fun y ↦
-        (Representation.mem_gFiniteSubmodule _).2 (hfin.apply y)) hmem
+      (Representation.mem_gFiniteSubmodule _).1 <| Submodule.span_le.2
+        (Set.range_subset_iff.2 fun y ↦ (Representation.mem_gFiniteSubmodule _).2 (hfin.apply y))
+          hmem
 
 end CommGroup
 

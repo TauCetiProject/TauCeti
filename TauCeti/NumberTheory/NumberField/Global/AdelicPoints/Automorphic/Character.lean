@@ -69,6 +69,20 @@ namespace TauCeti.AdelicPoints
 
 open PointTopology
 
+/-- The value of a rational character at a rational point is a principal idele. -/
+theorem _root_.GroupLike.characterValue_mem_principalSubgroup {R K H : Type*} [CommRing R]
+    [IsDedekindDomain R] [Field K] [Algebra R K] [IsFractionRing R K] [CommRing H]
+    [HopfAlgebra K H] (χ : GroupLike K H)
+    {g : (∀ w, InfiniteLocalPoints K H w) × FiniteAdelicPoints R K H}
+    (hg : g ∈ rationalSubgroupOfInfinitePlacesFinite R K H) :
+    χ.characterValue (AdeleRing R K) ((infinitePlacesFiniteContinuousMulEquiv R K H).symm g) ∈
+      IdeleGroup.principalSubgroup R K := by
+  rw [← SetLike.mem_coe, coe_rationalSubgroupOfInfinitePlacesFinite] at hg
+  obtain ⟨_, ⟨γ, rfl⟩, rfl⟩ := hg
+  rw [ContinuousMulEquiv.symm_apply_apply]
+  exact (IdeleGroup.mem_principalSubgroup_iff _ _ _).2
+    ⟨γ.ofConv χ, by rw [GroupLike.val_characterValue, diagonal_apply_apply]⟩
+
 section
 
 variable {K H : Type*} [Field K] [NumberField K] [CommRing H] [HopfAlgebra K H]
@@ -115,20 +129,6 @@ theorem _root_.GroupLike.finitePart_heckeCharacterComp (χ : GroupLike K H) (η 
     exact (finiteEmbed_apply_apply t _).trans (by simp)
   rw [adelicSmoothFunctions.finitePart_apply, GroupLike.heckeCharacterComp_apply, h,
     HeckeCharacter.finitePart_apply]
-
-omit [Algebra.Smooth K H] in
-/-- The value of a rational character at a rational point is a principal idele. -/
-theorem _root_.GroupLike.characterValue_mem_principalSubgroup (χ : GroupLike K H)
-    {g : (∀ w, InfiniteLocalPoints K H w) × FiniteAdelicPoints (𝓞 K) K H}
-    (hg : g ∈ rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K H) :
-    χ.characterValue (AdeleRing (𝓞 K) K)
-      ((infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H).symm g) ∈
-        IdeleGroup.principalSubgroup (𝓞 K) K := by
-  rw [← SetLike.mem_coe, coe_rationalSubgroupOfInfinitePlacesFinite] at hg
-  obtain ⟨_, ⟨γ, rfl⟩, rfl⟩ := hg
-  rw [ContinuousMulEquiv.symm_apply_apply]
-  exact (IdeleGroup.mem_principalSubgroup_iff _ _ _).2
-    ⟨γ.ofConv χ, by rw [GroupLike.val_characterValue, diagonal_apply_apply]⟩
 
 /-- The character `η ∘ χ` is trivial on the rational points. -/
 theorem _root_.GroupLike.rationalSubgroupOfInfinitePlacesFinite_le_ker_heckeCharacterComp
@@ -241,7 +241,8 @@ theorem mulCharacter_heckeCharacterComp_mem_automorphicForms_iff
 /-- The logarithm of the idele norm of a rational character has moderate growth. -/
 theorem hasModerateGrowth_logIdeleNorm : HasModerateGrowth d.height χ.logIdeleNorm.val := by
   refine ((d.hasModerateGrowth_ideleNorm_characterValue_infinitePlacesFinite χ⁻¹).add
-    (d.hasModerateGrowth_ideleNorm_characterValue_infinitePlacesFinite χ) d.one_le_height).of_norm_le fun p ↦ ?_
+    (d.hasModerateGrowth_ideleNorm_characterValue_infinitePlacesFinite χ)
+      d.one_le_height).of_norm_le fun p ↦ ?_
   rw [GroupLike.logIdeleNorm_apply, Complex.norm_real, Real.norm_eq_abs, Pi.add_apply]
   -- The claim is `|log t| ≤ t⁻¹ + t` for `t = |χ(x)|`.
   refine le_trans ?_ (Real.le_norm_self _)
