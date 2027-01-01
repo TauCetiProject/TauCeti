@@ -314,9 +314,10 @@ theorem IsPolyaUrn.not_indepFun [MeasurableSingletonClass ι] [Nontrivial ι]
   have hA : a c < ∑ b, a b :=
     single_lt_sum hcd.symm (mem_univ c) (mem_univ d) (h.pos d) fun b _ _ => (h.pos b).le
   have hmul : μ.real {ω | X i ω = c ∧ X j ω = c} =
-      μ.real {ω | X i ω = c} * μ.real {ω | X j ω = c} :=
-    (congrArg ENNReal.toReal (hind.measure_inter_preimage_eq_mul _ _ (measurableSet_singleton c)
-      (measurableSet_singleton c))).trans ENNReal.toReal_mul
+      μ.real {ω | X i ω = c} * μ.real {ω | X j ω = c} := by
+    simpa only [measureReal_def, ENNReal.toReal_mul, Set.preimage, Set.mem_singleton_iff,
+      ← Set.ofPred_and] using congrArg ENNReal.toReal (hind.measure_inter_preimage_eq_mul {c} {c}
+        (measurableSet_singleton c) (measurableSet_singleton c))
   have hc := h.pos c
   have hA0 := hc.trans hA
   have hp := (div_pos hc hA0).ne'
