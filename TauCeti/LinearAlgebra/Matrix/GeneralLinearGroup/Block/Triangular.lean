@@ -445,6 +445,14 @@ theorem comap_generalLinearGroupMap_residue_blockTriangularGroup [IsLocalRing R]
       parahoricSubgroup τ (IsLocalRing.maximalIdeal R) := by
   rw [comap_generalLinearGroupMap_blockTriangularGroup, IsLocalRing.ker_residue]
 
+/-- Along an injective ring homomorphism `f`, an invertible matrix is block upper triangular exactly
+when its image under `f` is. -/
+theorem comap_generalLinearGroupMap_blockTriangularGroup_of_injective {S : Type*} [CommRing S]
+    [LinearOrder α] {f : R →+* S} (hf : Function.Injective f) :
+    (blockTriangularGroup S τ).comap (GeneralLinearGroup.map f) = blockTriangularGroup R τ := by
+  ext g
+  simp [mem_blockTriangularGroup_iff, BlockTriangular, map_eq_zero_iff f hf]
+
 /-- If every strict inequality `τ i < τ j` implies `τ' i < τ' j`, then
 `parahoricSubgroup τ' I ≤ parahoricSubgroup τ I`. -/
 theorem parahoricSubgroup_le_of_lt_imp_lt {β : Type*} [LinearOrder α] [LinearOrder β]
@@ -459,6 +467,13 @@ theorem blockTriangularGroup_le_of_lt_imp_lt {β : Type*} [LinearOrder α] [Line
     {τ : n → α} {τ' : n → β} (h : ∀ i j, τ i < τ j → τ' i < τ' j) :
     blockTriangularGroup R τ' ≤ blockTriangularGroup R τ := fun _ hg ↦
   mem_blockTriangularGroup_iff.2 fun _ _ hij ↦ mem_blockTriangularGroup_iff.1 hg (h _ _ hij)
+
+/-- The block upper unitriangular subgroup of a finer ranking contains that of the coarser one. -/
+theorem unitriangularSubgroup_le_of_lt_imp_lt {β : Type*} [LinearOrder α] [LinearOrder β]
+    {τ : n → α} {τ' : n → β} (h : ∀ i j, τ i < τ j → τ' i < τ' j) :
+    unitriangularSubgroup τ R ≤ unitriangularSubgroup τ' R := fun _ hg ↦
+  blockUnitriangular_iff_forall_le.2 fun i j hij ↦
+    blockUnitriangular_iff_forall_le.1 hg i j (not_lt.1 (mt (h i j) hij.not_gt))
 
 /-- The Levi subgroup of a finer labelling is contained in that of the coarser one. -/
 theorem leviSubgroup_le_of_eq_imp_eq {β : Type*} {τ : n → α} {τ' : n → β}
@@ -595,6 +610,13 @@ theorem subtype_comp_leviSubgroupMap {S : Type*} [CommRing S] (f : R →+* S) :
 theorem leviSubgroup_const (c : α) (R : Type*) [CommRing R] :
     leviSubgroup (fun _ : n ↦ c) R = ⊤ :=
   eq_top_iff.mpr fun _ _ ↦ (mem_leviSubgroup _).2 fun _ _ h ↦ (h rfl).elim
+
+/-- For a constant ranking, the block upper unitriangular subgroup is trivial. -/
+@[simp]
+theorem unitriangularSubgroup_const [LinearOrder α] (c : α) (R : Type*) [CommRing R] :
+    unitriangularSubgroup (fun _ : n ↦ c) R = ⊥ :=
+  (Subgroup.eq_bot_iff_forall _).2 fun _ hg ↦ Units.ext <| Matrix.ext fun i j ↦
+    blockUnitriangular_iff_forall_le.1 hg i j le_rfl
 
 /-- For a constant labelling, the parahoric subgroup is all of `GL n R`. -/
 @[simp]

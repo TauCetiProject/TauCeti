@@ -13,9 +13,9 @@ public import TauCeti.NumberTheory.LocalField.Haar.Character
 public import TauCeti.NumberTheory.LocalField.TateZeta.Basic
 public import TauCeti.NumberTheory.LocalField.Units.FormMeasure
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperUnitriangular
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Congruence
 import TauCeti.MeasureTheory.Group.ModularCharacter.GeneralLinearGroup
 import TauCeti.MeasureTheory.Group.OrbitCutoff.Iwasawa
-import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.RingTheory.Valuation.ValuativeRel.ResidueCard
@@ -163,7 +163,10 @@ theorem lintegral_iwasawa {f : GL (Fin 2) F → ℝ≥0∞} (hf : Measurable f) 
     congr 1
     exact (ENNReal.ofReal_coe_nnreal (p := normalizedAbsoluteValue F _)).symm.trans (by norm_cast)
   · simp only [Subgroup.subtype_apply, ← hs t] at h ⊢
-    exact diagonal_mem_integralGL_of_mul_mem n.property h
+    exact mem_range_generalLinearGroupMap_of_mul_mem_of_mem_leviSubgroup
+      (diagGL_mem_leviSubgroup id _)
+      ((unitriangularSubgroup_eq_upperUnitriangularGroup_of_strictMono strictMono_id).ge n.property)
+      h
 
 end Iwasawa
 
