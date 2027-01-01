@@ -51,9 +51,9 @@ the evolution in `L²`
   `TauCeti.HomogeneousBesovSpace.realizationQuotientL_halfWavePropagator_mk_of_toDistr_eq`: its
   description by blocks, and its agreement with `TauCeti.halfWavePropagator` on `L²` functions.
 * In the `ContDiffBump` namespace, for data in `\dot H^γ`:
-  `exists_realizationQuotientL_halfWavePropagator_eq_and_eLpNorm_le_sq` for `2 ≤ q < ∞`, its
-  counterpart `exists_realizationQuotientL_halfWavePropagator_neg_eq_and_eLpNorm_le_sq` for `W₋`,
-  and `exists_continuous_realizationQuotientL_halfWavePropagator_eq_and_le_sq` for `q = ∞`.
+  `exists_realizationQuotientL_halfWavePropagator_two_eq_and_eLpNorm_le` for `2 ≤ q < ∞`, its
+  counterpart `exists_realizationQuotientL_halfWavePropagator_two_neg_eq_and_eLpNorm_le` for `W₋`,
+  and `exists_continuous_realizationQuotientL_halfWavePropagator_two_eq_and_le` for `q = ∞`.
 * In the same namespace, for data in `\dot B^γ_{2,1}`:
   `exists_realizationQuotientL_halfWavePropagator_eq_and_eLpNorm_le` for `2 ≤ q < ∞`, its
   counterpart `exists_realizationQuotientL_halfWavePropagator_neg_eq_and_eLpNorm_le` for `W₋`, and
@@ -152,7 +152,7 @@ realisation of `W₊(t) f` in `𝓢'_h` is an `L^r` function for almost every `t
 `‖W₊(t) f‖_{L^q_t L^r_x} ≤ C ‖f‖_{\dot H^γ}`.
 
 For `q = 2` the hypotheses force `n ≥ 4`, and the endpoint `r = 2(n - 1) / (n - 3)` is included. -/
-theorem exists_realizationQuotientL_halfWavePropagator_eq_and_eLpNorm_le_sq [Nontrivial E]
+theorem exists_realizationQuotientL_halfWavePropagator_two_eq_and_eLpNorm_le [Nontrivial E]
     [Fact (1 ≤ r)] {q : ℝ≥0} (hq : 2 ≤ q)
     (hqr : 2 / (q : ℝ) + ((Module.finrank ℝ E : ℝ) - 1) * (r⁻¹).toReal ≤
       ((Module.finrank ℝ E : ℝ) - 1) / 2) (hr : r ≠ ∞) :
@@ -180,10 +180,10 @@ theorem exists_realizationQuotientL_halfWavePropagator_eq_and_eLpNorm_le_sq [Non
 
 /-- **The Strichartz estimate for the backward half-wave evolution of data in `\dot H^γ`.** Under
 the hypotheses of
-`ContDiffBump.exists_realizationQuotientL_halfWavePropagator_eq_and_eLpNorm_le_sq`, for
+`ContDiffBump.exists_realizationQuotientL_halfWavePropagator_two_eq_and_eLpNorm_le`, for
 `W₋(t) = W₊(-t)` there is `C` such that for every `f ∈ \dot H^γ`,
 `‖W₋(t) f‖_{L^q_t L^r_x} ≤ C ‖f‖_{\dot H^γ}`. -/
-theorem exists_realizationQuotientL_halfWavePropagator_neg_eq_and_eLpNorm_le_sq [Nontrivial E]
+theorem exists_realizationQuotientL_halfWavePropagator_two_neg_eq_and_eLpNorm_le [Nontrivial E]
     [Fact (1 ≤ r)] {q : ℝ≥0} (hq : 2 ≤ q)
     (hqr : 2 / (q : ℝ) + ((Module.finrank ℝ E : ℝ) - 1) * (r⁻¹).toReal ≤
       ((Module.finrank ℝ E : ℝ) - 1) / 2) (hr : r ≠ ∞) :
@@ -195,7 +195,7 @@ theorem exists_realizationQuotientL_halfWavePropagator_neg_eq_and_eLpNorm_le_sq 
             (halfWavePropagator ℂ φ _ 2 (-t) f) = U t) ∧
         eLpNorm (fun t ↦ ‖U t‖ₑ) q volume ≤ C * ‖f‖ₑ := by
   obtain ⟨C, hC⟩ :=
-    φ.exists_realizationQuotientL_halfWavePropagator_eq_and_eLpNorm_le_sq hq hqr hr
+    φ.exists_realizationQuotientL_halfWavePropagator_two_eq_and_eLpNorm_le hq hqr hr
   exact ⟨C, fun f ↦ exists_eq_and_eLpNorm_le_neg
     (ENNReal.mul_ne_top ENNReal.coe_ne_top eNorm_ne_top) (hC f)⟩
 
@@ -205,7 +205,7 @@ of dimension `n`, let `2 ≤ r < ∞` and let `γ = n / 2 - n / r`. There is `C`
 of `W₊(t) f` in `𝓢'_h` is an `L^r` function at every time `t ∈ ℝ`, continuous in `t` with values in
 `L^r`, and `‖W₊(t) f‖_r ≤ C ‖f‖_{\dot H^γ}`. Since `t` ranges over `ℝ`, this covers
 `W₋(t) = W₊(-t)`, and `t = 0` is the Sobolev embedding of `\dot H^γ` in `L^r`. -/
-theorem exists_continuous_realizationQuotientL_halfWavePropagator_eq_and_le_sq [Nontrivial E]
+theorem exists_continuous_realizationQuotientL_halfWavePropagator_two_eq_and_le [Nontrivial E]
     [Fact (1 ≤ r)] (hr2 : 2 ≤ r) (hr : r ≠ ∞) :
     ∃ C : ℝ≥0, ∀ f : SeparationQuotient (HomogeneousBesovSpace ℂ φ
         ((Module.finrank ℝ E : ℝ) / 2 - Module.finrank ℝ E * (r⁻¹).toReal) 2 2),

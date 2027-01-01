@@ -34,6 +34,8 @@ All in the `TauCeti.HomogeneousBesovSpace` namespace.
 * `realizationQuotientL_phasePropagator_mk_of_toDistr_eq`: its agreement with the group on `L²`.
 * `phasePropagator_zero`, `phasePropagator_add`, `phasePropagator_neg`: the group law and the
   reversal of time.
+* `phasePropagator_neg_apply_phasePropagator_apply`,
+  `phasePropagator_apply_phasePropagator_neg_apply`: `exp(-itω(D))` is the inverse of `exp(itω(D))`.
 * `norm_phasePropagator_apply`: conservation of the norm.
 * `continuous_phasePropagator_apply`: strong continuity, for `q < ∞`.
 
@@ -100,13 +102,35 @@ theorem phasePropagator_add (t₁ t₂ : ℝ) :
     phasePropagator G φ s q ω (t₁ + t₂) =
       phasePropagator G φ s q ω t₁ ∘L phasePropagator G φ s q ω t₂ := by
   rw [phasePropagator_def, phasePropagator_def, phasePropagator_def,
-    fourierMultiplierCLM_comp_fourierMultiplierCLM]
+    fourierMultiplierCLM_compL_fourierMultiplierCLM]
   congr 1
   apply Lp.ext
   filter_upwards [(memLp_phaseSymbol ω (t₁ + t₂)).coeFn_toLp, (memLp_phaseSymbol ω t₁).coeFn_toLp,
     (memLp_phaseSymbol ω t₂).coeFn_toLp, Lp.coeFn_lpSMul (r := ∞) ((memLp_phaseSymbol ω t₁).toLp _)
       ((memLp_phaseSymbol ω t₂).toLp _)] with ξ h₁ h₂ h₃ h₄
   rw [h₄, Pi.smul_apply', h₂, h₃, h₁, smul_eq_mul, phaseSymbol_add]
+
+/-- The group law applied to a class. -/
+theorem phasePropagator_add_apply (t₁ t₂ : ℝ)
+    (x : SeparationQuotient (HomogeneousBesovSpace G φ s 2 q)) :
+    phasePropagator G φ s q ω (t₁ + t₂) x =
+      phasePropagator G φ s q ω t₁ (phasePropagator G φ s q ω t₂ x) := by
+  rw [phasePropagator_add, ContinuousLinearMap.comp_apply]
+
+/-- `exp(-itω(D))` is a left inverse of `exp(itω(D))`. -/
+@[simp]
+theorem phasePropagator_neg_apply_phasePropagator_apply (t : ℝ)
+    (x : SeparationQuotient (HomogeneousBesovSpace G φ s 2 q)) :
+    phasePropagator G φ s q ω (-t) (phasePropagator G φ s q ω t x) = x := by
+  rw [← phasePropagator_add_apply, neg_add_cancel, phasePropagator_zero,
+    ContinuousLinearMap.id_apply]
+
+/-- `exp(-itω(D))` is a right inverse of `exp(itω(D))`. -/
+@[simp]
+theorem phasePropagator_apply_phasePropagator_neg_apply (t : ℝ)
+    (x : SeparationQuotient (HomogeneousBesovSpace G φ s 2 q)) :
+    phasePropagator G φ s q ω t (phasePropagator G φ s q ω (-t) x) = x := by
+  simpa using phasePropagator_neg_apply_phasePropagator_apply ω (-t) x
 
 /-- Reversing time reverses the phase: `exp(i(-t)ω(D)) = exp(it(-ω)(D))`. -/
 theorem phasePropagator_neg (t : ℝ) :
@@ -124,8 +148,7 @@ theorem norm_phasePropagator_apply (t : ℝ)
       (mul_le_of_le_one_left (norm_nonneg y) (norm_toLp_phaseSymbol_le ω t))
   refine (hle t x).antisymm ?_
   have h := hle (-t) (phasePropagator G φ s q ω t x)
-  rwa [← ContinuousLinearMap.comp_apply, ← phasePropagator_add, neg_add_cancel,
-    phasePropagator_zero, ContinuousLinearMap.id_apply] at h
+  rwa [phasePropagator_neg_apply_phasePropagator_apply] at h
 
 /-- **Strong continuity**: for `q < ∞`, `t ↦ exp(itω(D)) x` is continuous with values in
 `\dot B^s_{2,q}`. -/

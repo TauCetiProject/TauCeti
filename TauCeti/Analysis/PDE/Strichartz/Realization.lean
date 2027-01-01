@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.L2Multiplier
-import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.PDE.Strichartz.HomogeneousBesov
 import TauCeti.Analysis.PDE.Strichartz.HomogeneousSobolev
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure

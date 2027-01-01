@@ -51,8 +51,11 @@ All in the `TauCeti.HomogeneousBesovSpace` namespace.
   functions, for classes and for realisations.
 * `realizationQuotientL_fourierMultiplierCLM_mk_eq_of_tendsto`: a limit in `L^r` of partial sums
   `∑_{a < j ≤ c} T_m Pⱼ u` realises the image of the class of `u`.
-* `fourierMultiplierCLM_comp_fourierMultiplierCLM`, `fourierMultiplierCLM_of_ae_eq_const`: the
-  composition law, and constant symbols.
+* `fourierMultiplierCLM_zero`, `fourierMultiplierCLM_add`, `fourierMultiplierCLM_sub`,
+  `fourierMultiplierCLM_smul`: linearity in the symbol.
+* `fourierMultiplierCLM_compL_fourierMultiplierCLM`,
+  `fourierMultiplierCLM_fourierMultiplierCLM_comm`, `fourierMultiplierCLM_of_ae_eq_const`: the
+  composition law, commutation, and constant symbols.
 * `tendsto_fourierMultiplierCLM_apply`: strong convergence, for `q < ∞`.
 
 ## References
@@ -330,8 +333,43 @@ variable (m) in
 theorem norm_fourierMultiplierCLM_le : ‖fourierMultiplierCLM G φ s q m‖ ≤ ‖m‖ :=
   ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg m) (norm_fourierMultiplierCLM_apply_le m)
 
+/-- The multiplier with symbol `0` is `0`. -/
+@[simp]
+theorem fourierMultiplierCLM_zero :
+    fourierMultiplierCLM G φ s q (0 : Lp ℂ ∞ (volume : Measure E)) = 0 := by
+  refine ContinuousLinearMap.ext <| SeparationQuotient.surjective_mk.forall.2 fun u ↦ ?_
+  rw [zero_apply, ← SeparationQuotient.mk_zero, fourierMultiplierCLM_mk_eq_mk_iff]
+  intro j
+  rw [Lp.fourierMultiplierCLM_zero, block_zero, zero_apply]
+
+/-- The multiplier with symbol `m₁ + m₂` is the sum of the multipliers. -/
+theorem fourierMultiplierCLM_add :
+    fourierMultiplierCLM G φ s q (m₁ + m₂) =
+      fourierMultiplierCLM G φ s q m₁ + fourierMultiplierCLM G φ s q m₂ := by
+  refine ContinuousLinearMap.ext <| SeparationQuotient.surjective_mk.forall.2 fun u ↦ ?_
+  obtain ⟨v, hv, hvb⟩ := exists_fourierMultiplierCLM_mk_eq_mk m₁ u
+  obtain ⟨w, hw, hwb⟩ := exists_fourierMultiplierCLM_mk_eq_mk m₂ u
+  rw [add_apply, hv, hw, ← SeparationQuotient.mk_add, fourierMultiplierCLM_mk_eq_mk_iff]
+  intro j
+  rw [block_add, hvb, hwb, Lp.fourierMultiplierCLM_add, add_apply]
+
+/-- The multiplier with symbol `c • m` is `c` times the multiplier with symbol `m`. -/
+theorem fourierMultiplierCLM_smul (c : ℂ) :
+    fourierMultiplierCLM G φ s q (c • m) = c • fourierMultiplierCLM G φ s q m := by
+  refine ContinuousLinearMap.ext <| SeparationQuotient.surjective_mk.forall.2 fun u ↦ ?_
+  obtain ⟨v, hv, hvb⟩ := exists_fourierMultiplierCLM_mk_eq_mk m u
+  rw [smul_apply, hv, ← SeparationQuotient.mk_smul, fourierMultiplierCLM_mk_eq_mk_iff]
+  intro j
+  rw [block_smul, hvb, Lp.fourierMultiplierCLM_smul, smul_apply]
+
+/-- The multiplier with symbol `m₁ - m₂` is the difference of the multipliers. -/
+theorem fourierMultiplierCLM_sub :
+    fourierMultiplierCLM G φ s q (m₁ - m₂) =
+      fourierMultiplierCLM G φ s q m₁ - fourierMultiplierCLM G φ s q m₂ := by
+  rw [eq_sub_iff_add_eq, ← fourierMultiplierCLM_add, sub_add_cancel]
+
 /-- The composition of two multipliers is the multiplier with the product symbol. -/
-theorem fourierMultiplierCLM_comp_fourierMultiplierCLM :
+theorem fourierMultiplierCLM_compL_fourierMultiplierCLM :
     fourierMultiplierCLM G φ s q m₁ ∘L fourierMultiplierCLM G φ s q m₂ =
       fourierMultiplierCLM G φ s q (m₁ • m₂ : Lp ℂ ∞ (volume : Measure E)) := by
   refine ContinuousLinearMap.ext <| SeparationQuotient.surjective_mk.forall.2 fun u ↦ ?_
@@ -340,6 +378,26 @@ theorem fourierMultiplierCLM_comp_fourierMultiplierCLM :
   rw [ContinuousLinearMap.comp_apply, hv, hw, eq_comm, fourierMultiplierCLM_mk_eq_mk_iff]
   intro j
   rw [hwb, hvb, Lp.fourierMultiplierCLM_fourierMultiplierCLM_apply]
+
+/-- Applying two multipliers in turn applies the multiplier with the product symbol. -/
+theorem fourierMultiplierCLM_fourierMultiplierCLM_apply
+    (x : SeparationQuotient (HomogeneousBesovSpace G φ s 2 q)) :
+    fourierMultiplierCLM G φ s q m₁ (fourierMultiplierCLM G φ s q m₂ x) =
+      fourierMultiplierCLM G φ s q (m₁ • m₂ : Lp ℂ ∞ (volume : Measure E)) x := by
+  rw [← fourierMultiplierCLM_compL_fourierMultiplierCLM, ContinuousLinearMap.comp_apply]
+
+/-- Two multipliers commute. -/
+theorem fourierMultiplierCLM_fourierMultiplierCLM_comm
+    (x : SeparationQuotient (HomogeneousBesovSpace G φ s 2 q)) :
+    fourierMultiplierCLM G φ s q m₁ (fourierMultiplierCLM G φ s q m₂ x) =
+      fourierMultiplierCLM G φ s q m₂ (fourierMultiplierCLM G φ s q m₁ x) := by
+  obtain ⟨u, rfl⟩ := SeparationQuotient.surjective_mk x
+  obtain ⟨v, hv, hvb⟩ := exists_fourierMultiplierCLM_mk_eq_mk m₁ u
+  obtain ⟨w, hw, hwb⟩ := exists_fourierMultiplierCLM_mk_eq_mk m₂ u
+  obtain ⟨z, hz, hzb⟩ := exists_fourierMultiplierCLM_mk_eq_mk m₂ v
+  rw [hv, hw, hz, fourierMultiplierCLM_mk_eq_mk_iff]
+  intro j
+  rw [hzb, hvb, hwb, Lp.fourierMultiplierCLM_fourierMultiplierCLM_comm]
 
 /-- A multiplier whose symbol is almost everywhere the constant `c` is multiplication by `c`. -/
 theorem fourierMultiplierCLM_of_ae_eq_const {c : ℂ} (hm : m =ᵐ[volume] fun _ ↦ c) :
