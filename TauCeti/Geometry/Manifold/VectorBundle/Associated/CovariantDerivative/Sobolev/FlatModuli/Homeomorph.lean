@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne.WeakWhitney
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Homeomorph
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.FlatModuli.Basic
 import TauCeti.Geometry.Manifold.Topology
-import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.SectionTopology
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.Gauge.Regularity
 import TauCeti.Topology.Algebra.ConstMulAction.Invariant
 

@@ -140,6 +140,7 @@ theorem stabilizer_eq_gaugeStabilizer (φ : SmoothForm (IB.prod IG) (ManifoldTot
   rw [← inv_mem_iff, MulAction.mem_stabilizer_iff, inv_smul_eq_mpullback, mem_gaugeStabilizer_iff]
 
 /-- **The curvature is equivariant for the gauge action**: `F_{u • A} = u • F_A`. -/
+@[simp]
 theorem gaugeCurvature_smul (β : EG →L[ℝ] EG →L[ℝ] EG) (u : gaugeGroup G P IB IG)
     (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) :
     gaugeCurvature β (u • A) = u • gaugeCurvature β A := by
