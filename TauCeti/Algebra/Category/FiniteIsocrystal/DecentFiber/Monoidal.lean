@@ -182,12 +182,27 @@ private theorem decentFiberι_tensorComparison_tmul
     (LinearMap.coe_decentFiberTensorMap_tmul x y)).trans
       (congrArg₂ _ (decentFiberι_apply K X x).symm (decentFiberι_apply K Y y).symm)
 
+open ModuleCat.MonoidalCategory in
+/-- The tensor comparison is natural in both variables, by `LinearMap.map_decentFiberTensorMap`. -/
+private theorem tensorComparison_natural
+    {X Y X' Y' : (slopeDenominatorsDvd.{u} σ π r).FullSubcategory} (f : X ⟶ Y) (g : X' ⟶ Y') :
+    ((decentFiberFunctor σ π r K).map f ⊗ₘ (decentFiberFunctor σ π r K).map g) ≫
+        tensorComparison K Y Y' =
+      tensorComparison K X X' ≫ (decentFiberFunctor σ π r K).map (f ⊗ₘ g) := by
+  refine ModuleCat.hom_ext (LinearMap.ext fun z => decentFiberι_injective K _ ?_)
+  rw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply,
+    decentFiberι_map, decentFiberι_tensorComparison, decentFiberι_tensorComparison,
+    ObjectProperty.tensorHom_def, ObjectProperty.homMk_hom, hom_tensorHom,
+    ModuleCat.hom_tensorHom]
+  -- `(decentFiberFunctor σ π r K).map f` is `LinearMap.decentFiberMap` of `f.hom.hom` by
+  -- definition.
+  exact (LinearMap.map_decentFiberTensorMap f.hom.hom_frobenius g.hom.hom_frobenius z).symm
+
 end decentFiberFunctor
 
-/- In the coherence proofs below, the structure maps of the monoidal full subcategory are by
-definition those of `FiniteIsocrystal` (for instance `(f ▷ X').hom` is `f.hom ▷ X'.obj`, and
-`(β_ X Y).hom.hom` is `(β_ X.obj Y.obj).hom.hom`), and `(decentFiberFunctor σ π r K).map f` is
-`LinearMap.decentFiberMap` of `f.hom.hom`; the closing `exact`s use these unfoldings. -/
+/- In the coherence proofs below, `(β_ X Y).hom.hom` in the monoidal full subcategory is by
+definition `(β_ X.obj Y.obj).hom.hom`; the closing `exact` of `decentFiberFunctor.laxBraided` uses
+this unfolding. -/
 
 open decentFiberFunctor ModuleCat.MonoidalCategory in
 /-- **The decent fibre functor is lax monoidal**, with the comparison maps `x ⊗ y ↦ x ⊗ y` and
@@ -199,32 +214,19 @@ instance decentFiberFunctor.laxMonoidal : (decentFiberFunctor σ π r K).LaxMono
   ε := unitComparison K
   μ := tensorComparison K
   μ_natural_left f X' := by
-    refine ModuleCat.hom_ext (LinearMap.ext fun z => decentFiberι_injective K _ ?_)
-    rw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply,
-      decentFiberι_map, decentFiberι_tensorComparison, decentFiberι_tensorComparison]
-    have h := LinearMap.map_decentFiberTensorMap (K := K) (π := π) (r := r) (g := LinearMap.id)
-      (Φ' := X'.obj.frobenius) (Ψ' := X'.obj.frobenius) f.hom.hom_frobenius (fun _ => rfl) z
-    rw [LinearMap.decentFiberMap_id] at h
-    change _ = (f.hom ▷ X'.obj).hom _
-    rw [hom_whiskerRight, ModuleCat.hom_whiskerRight]
-    exact h.symm
+    have h := tensorComparison_natural K f (𝟙 X')
+    rwa [CategoryTheory.Functor.map_id, tensorHom_id, tensorHom_id] at h
   μ_natural_right X' f := by
-    refine ModuleCat.hom_ext (LinearMap.ext fun z => decentFiberι_injective K _ ?_)
-    rw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply,
-      decentFiberι_map, decentFiberι_tensorComparison, decentFiberι_tensorComparison]
-    have h := LinearMap.map_decentFiberTensorMap (K := K) (π := π) (r := r) (f := LinearMap.id)
-      (Φ := X'.obj.frobenius) (Ψ := X'.obj.frobenius) (fun _ => rfl) f.hom.hom_frobenius z
-    rw [LinearMap.decentFiberMap_id] at h
-    change _ = (X'.obj ◁ f.hom).hom _
-    rw [hom_whiskerLeft, ModuleCat.hom_whiskerLeft]
-    exact h.symm
+    have h := tensorComparison_natural K (𝟙 X') f
+    rwa [CategoryTheory.Functor.map_id, id_tensorHom, id_tensorHom] at h
   associativity X Y Z := by
     refine ModuleCat.hom_ext (LinearMap.ext fun z => decentFiberι_injective K _ ?_)
     rw [ModuleCat.hom_comp, ModuleCat.hom_comp, ModuleCat.hom_comp, ModuleCat.hom_comp,
       LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply,
-      decentFiberι_map, decentFiberι_tensorComparison, decentFiberι_tensorComparison]
-    exact (LinearMap.congr_fun (hom_hom_associator X.obj Y.obj Z.obj) _).trans
-      (LinearMap.assoc_decentFiberTensorMap z)
+      decentFiberι_map, decentFiberι_tensorComparison, decentFiberι_tensorComparison,
+      ObjectProperty.associator_def, ObjectProperty.isoMk_hom, ObjectProperty.homMk_hom,
+      hom_hom_associator]
+    exact LinearMap.assoc_decentFiberTensorMap z
   left_unitality X := by
     refine tensor_ext fun k x => decentFiberι_injective K _ ?_
     simp only [ModuleCat.hom_comp, LinearMap.comp_apply, whiskerRight_apply, leftUnitor_hom_apply]
@@ -339,25 +341,15 @@ theorem isIso_ε : IsIso (ε (decentFiberFunctor σ π r K)) := by
   · refine FaithfulSMul.algebraMap_injective K L ?_
     rw [← decentFiberι_ε (σ := σ) (π := π) (r := r), ← decentFiberι_ε (σ := σ) (π := π) (r := r)]
     exact congrArg _ h
-  -- Instance search would find `Algebra.toModule` on the unit object, whose carrier is `L`; fix
-  -- the `K`-structure restricted from `L`, which `decentFiberFunctor` uses.
-  let := moduleRestrictScalars K (𝟙_ (slopeDenominatorsDvd.{u} σ π r).FullSubcategory).obj
-  -- Write `u` for the image of `1` under `ε`; the images of scalars of `K` are multiples of `u`.
-  have hu (k : K) : algebraMap K L k ∈
-      K ∙ decentFiberι K (𝟙_ _) ((ε (decentFiberFunctor σ π r K)).hom 1) := by
-    refine Submodule.mem_span_singleton.2 ⟨k, ?_⟩
-    rw [← (decentFiberι K (𝟙_ _)).map_smul, ← LinearMap.map_smul, smul_eq_mul, mul_one,
-      decentFiberι_ε]
-  -- The decent fibre of the unit object is the `K`-span of `u`.
+  -- Every decent vector of the unit object is the image of a scalar of `K`, hence a value of `ε`.
   have hle : LinearMap.range (decentFiberι K (𝟙_ _)) ≤
-      K ∙ decentFiberι K (𝟙_ _) ((ε (decentFiberFunctor σ π r K)).hom 1) := by
+      LinearMap.range (decentFiberι K (𝟙_ _) ∘ₗ (ε (decentFiberFunctor σ π r K)).hom) := by
     rw [range_decentFiberι]
     refine LinearMap.decentFiber_le_iff.2 fun x c hx => ?_
     obtain ⟨k, rfl⟩ := mem_range_of_iterate_frobenius_tensorUnit K hv hvπ hK hx
-    exact hu k
-  obtain ⟨k, hk⟩ := Submodule.mem_span_singleton.1 (hle (LinearMap.mem_range_self _ z))
-  refine ⟨k, decentFiberι_injective K _ ?_⟩
-  rw [← hk, ← (decentFiberι K (𝟙_ _)).map_smul, ← LinearMap.map_smul, smul_eq_mul, mul_one]
+    exact ⟨k, decentFiberι_ε K k⟩
+  obtain ⟨k, hk⟩ := hle (LinearMap.mem_range_self _ z)
+  exact ⟨k, decentFiberι_injective K _ hk⟩
 
 end decentFiberFunctor
 
