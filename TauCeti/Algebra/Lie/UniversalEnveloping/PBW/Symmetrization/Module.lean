@@ -270,11 +270,9 @@ theorem symmetrizationAction_sub_rTensor_map_mem_moduleFiltration [Algebra ℚ R
     simp only [LinearMap.rTensor_tmul, symmetrizationAction_tmul, AlgHom.toLinearMap_apply]
     have hp : GradedAlgebra.proj (homogeneousSubmodule R L) n p ∈ homogeneousSubmodule R L n := by
       simp [GradedAlgebra.proj_apply]
-    revert hp
-    generalize GradedAlgebra.proj (homogeneousSubmodule R L) n p = q
-    intro hq
-    rw [← span_range_ι_pow R L n (IsUnit.natCast_factorial_of_algebra ℚ n)] at hq
-    induction hq using Submodule.span_induction with
+    generalize GradedAlgebra.proj (homogeneousSubmodule R L) n p = q at hp ⊢
+    rw [← span_range_ι_pow R L n (IsUnit.natCast_factorial_of_algebra ℚ n)] at hp
+    induction hp using Submodule.span_induction with
     | mem q hq =>
       obtain ⟨x, rfl⟩ := hq
       simpa using ι_pow_sub_ι_pow_mem_moduleFiltration (h x) n e.property

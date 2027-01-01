@@ -8,11 +8,13 @@ module
 public import Mathlib.Algebra.Lie.OfAssociative
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import TauCeti.RepresentationTheory.GKModule.PolarRestriction
+import TauCeti.Algebra.Lie.Dual
+import TauCeti.Algebra.Lie.TracePowerPolynomial
 import TauCeti.LinearAlgebra.Matrix.Charpoly.IsIntegral
+import TauCeti.LinearAlgebra.Matrix.Congruence
 import TauCeti.LinearAlgebra.Matrix.Trace.IsIntegral
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Evaluation
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Functoriality
-import TauCeti.RingTheory.Derivation.Determinant
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 
 /-!
@@ -53,42 +55,29 @@ namespace TauCeti.GKModule
 variable {k 𝔤 K n : Type*} [Field k] [LieRing 𝔤] [LieAlgebra k 𝔤] [Monoid K]
   {Ad : Representation k K 𝔤} {B : LinearMap.BilinForm k 𝔤}
 
-/-- Matrices over a symmetric algebra are equal if their values at all linear forms are. -/
-private theorem matrix_ext_of_lift [Infinite k] {M : Type*} [AddCommGroup M] [Module k M]
-    {P Q : Matrix n n (SymmetricAlgebra k M)}
-    (h : ∀ f : Module.Dual k M,
-      P.map (SymmetricAlgebra.lift f) = Q.map (SymmetricAlgebra.lift f)) : P = Q :=
-  Matrix.ext fun i j ↦ eq_of_forall_lift_apply_eq fun f ↦ congr_fun₂ (h f) i j
-
-/-- Evaluating a constant matrix over a symmetric algebra gives the matrix. -/
-private theorem map_algebraMap_map_lift {M : Type*} [AddCommGroup M] [Module k M]
-    (f : Module.Dual k M) (P : Matrix n n k) :
-    (P.map (algebraMap k (SymmetricAlgebra k M))).map (SymmetricAlgebra.lift f) = P := by
-  ext i j
-  simp
-
 variable [Fintype n] [DecidableEq n] {φ : 𝔤 →ₗ⁅k⁆ Matrix n n k} [FiniteDimensional k 𝔤]
 
-/-- The matrix with entries in `𝔤` which represent the entries of `φ` for a nondegenerate form
-`B`. -/
-private noncomputable def entryMatrix (φ : 𝔤 →ₗ⁅k⁆ Matrix n n k) (hB : B.Nondegenerate) :
-    Matrix n n 𝔤 :=
-  .of fun i j ↦ (B.toDual hB).symm (Matrix.entryLinearMap k k i j ∘ₗ φ.toLinearMap)
-
-private theorem apply_entryMatrix (hB : B.Nondegenerate) (i j : n) (x : 𝔤) :
-    B (entryMatrix φ hB i j) x = φ x i j := by
-  simp [entryMatrix, LinearMap.BilinForm.apply_toDual_symm_apply]
-
-/-- The matrix over `S(𝔤)` whose value at the linear form `B y` is the matrix `φ y`. -/
+/-- The matrix over `S(𝔤)` whose value at the linear form `B y` is the matrix `φ y`: the generic
+action matrix of `𝔤` on `n → k`, moved from `S(𝔤*)` to `S(𝔤)` by the nondegenerate form `B`. -/
 private noncomputable def genericMatrix (φ : 𝔤 →ₗ⁅k⁆ Matrix n n k) (hB : B.Nondegenerate) :
     Matrix n n (SymmetricAlgebra k 𝔤) :=
-  (entryMatrix φ hB).map (SymmetricAlgebra.ι k 𝔤)
+  letI := LieRingModule.compLieHom (n → k) φ
+  haveI := LieModule.compLieHom (n → k) φ
+  (genericActionMatrix k 𝔤 (Pi.basisFun k n)).map
+    (SymmetricAlgebra.map k (B.toDual hB).symm.toLinearMap)
+
+private theorem genericMatrix_apply (hB : B.Nondegenerate) (i j : n) :
+    genericMatrix φ hB i j = SymmetricAlgebra.ι k 𝔤
+      ((B.toDual hB).symm (Matrix.entryLinearMap k k i j ∘ₗ φ.toLinearMap)) := by
+  rw [genericMatrix, Matrix.map_apply, genericActionMatrix_apply, SymmetricAlgebra.map_apply_ι]
+  refine congrArg _ (congrArg (B.toDual hB).symm (LinearMap.ext fun x ↦ ?_))
+  simp [LieRingModule.compLieHom_apply]
 
 private theorem genericMatrix_map_lift (hB : B.Nondegenerate) (hBs : ∀ x y, B x y = B y x)
     {f : Module.Dual k 𝔤} {y : 𝔤} (hf : ∀ x, f x = B y x) :
     (genericMatrix φ hB).map (SymmetricAlgebra.lift f) = φ y := by
   ext i j
-  simp [genericMatrix, hf, hBs y, apply_entryMatrix]
+  simp [genericMatrix_apply, hf, hBs y, LinearMap.BilinForm.apply_toDual_symm_apply]
 
 private theorem genericMatrix_map_map_lift (hB : B.Nondegenerate) (hBs : ∀ x y, B x y = B y x)
     {M : Type*} [AddCommGroup M] [Module k M] {g : 𝔤 →ₗ[k] M} {f : Module.Dual k M} {y : 𝔤}
@@ -115,34 +104,34 @@ private theorem charpoly_coeff_mem_symmetricAlgebraInvariants [Infinite k] (hB :
   have hU' : U⁻¹.val = u⁻¹.val.map (algebraMap k (SymmetricAlgebra k 𝔤)) := rfl
   have h : (genericMatrix φ hB).map (SymmetricAlgebra.map k (Ad g)) =
       U⁻¹.val * genericMatrix φ hB * U.val := by
-    refine matrix_ext_of_lift fun f ↦ ?_
+    refine matrix_eq_of_forall_map_lift_eq fun f ↦ ?_
     obtain ⟨y, rfl⟩ := (B.toDual hB).surjective f
     obtain ⟨y, rfl⟩ := hg y
     have hy (x) : B.toDual hB (Ad g y) (Ad g x) = B y x := by
       rw [LinearMap.BilinForm.toDual_def, hBinv]
     rw [genericMatrix_map_map_lift hB hBs hy, Matrix.map_mul, Matrix.map_mul, hU, hU',
-      map_algebraMap_map_lift, map_algebraMap_map_lift, genericMatrix_map_lift hB hBs (y := Ad g y)
+      Matrix.map_map_algebraMap, Matrix.map_map_algebraMap, Algebra.algebraMap_self, RingHom.coe_id,
+      Matrix.map_id, Matrix.map_id, genericMatrix_map_lift hB hBs (y := Ad g y)
         fun x ↦ B.toDual_def hB, hu, ← mul_assoc, ← mul_assoc, Units.inv_mul, one_mul,
       Units.inv_mul_cancel_right]
   rw [symmetricAlgebra_apply, ← AlgHom.coe_toRingHom, ← Polynomial.coeff_map,
     ← Matrix.charpoly_map, AlgHom.coe_toRingHom, h, Matrix.coe_units_inv,
     Matrix.charpoly_units_conj']
 
-/-- The coefficients of the characteristic polynomial of the generic matrix are invariant under `𝔤`,
-which acts on the matrix by commutators with constant matrices. -/
-private theorem charpoly_coeff_mem_lieInvariants [Infinite k] (hB : B.Nondegenerate)
-    (hBs : ∀ x y, B x y = B y x) (hBL : ∀ x y z : 𝔤, B ⁅x, y⁆ z = -B y ⁅x, z⁆) (i : ℕ) :
+/-- The coefficients of the characteristic polynomial of the generic matrix are invariant under
+`𝔤`. -/
+private theorem charpoly_coeff_mem_lieInvariants (hB : B.Nondegenerate)
+    (hBL : B.lieInvariant 𝔤) (i : ℕ) :
     (genericMatrix φ hB).charpoly.coeff i ∈ lieInvariants k 𝔤 𝔤 := by
-  refine mem_lieInvariants.2 fun x ↦
-    Derivation.map_charpoly_coeff_eq_zero_of_map_eq_mul_sub_mul _
-      (B := -(φ x).map (algebraMap k _)) (matrix_ext_of_lift fun f ↦ ?_) i
-  obtain ⟨y, rfl⟩ := (B.toDual hB).surjective f
-  rw [neg_mul, mul_neg, sub_neg_eq_add, neg_add_eq_sub, Matrix.map_sub _ (map_sub _),
-    Matrix.map_mul, Matrix.map_mul, map_algebraMap_map_lift,
-    genericMatrix_map_lift hB hBs (y := y) fun x ↦ B.toDual_def hB,
-    ← LieRing.of_associative_ring_bracket]
-  refine Matrix.ext fun i j ↦ .trans ?_ (congr_fun₂ (lie_skew (φ y) (φ x)) i j)
-  simp [genericMatrix, LinearMap.BilinForm.toDual_def, hBs y, hBL, apply_entryMatrix]
+  let _ := LieRingModule.compLieHom (n → k) φ
+  have := LieModule.compLieHom (n → k) φ
+  -- The Lie module equivalence given by `B` is `B.toDual` on underlying linear maps.
+  have he : ((B.lieModuleEquivDual hB hBL).symm : Module.Dual k 𝔤 ≃ₗ[k] 𝔤) = (B.toDual hB).symm :=
+    LinearEquiv.ext fun f ↦ (LinearEquiv.eq_symm_apply _).2 <| LinearMap.ext fun x ↦
+      (B.toDual_def hB).trans (B.apply_lieModuleEquivDual_symm_apply hB hBL f x)
+  have h := (B.lieModuleEquivDual hB hBL).symm.map_mem_lieInvariants_iff.2
+    (charpoly_coeff_genericActionMatrix_mem_lieInvariants k 𝔤 (Pi.basisFun k n) i)
+  rwa [he, ← AlgHom.coe_toRingHom, ← Polynomial.coeff_map, ← Matrix.charpoly_map] at h
 
 /-- If `r` is the orthogonal projection onto `𝔞`, then every linear form on `𝔞` is `B x` for some
 `x ∈ 𝔞`. -/
@@ -184,11 +173,12 @@ private theorem isIntegral_ι_of_charpoly_coeff_mem [Infinite k] (hB : B.Nondege
     ((Algebra.IsIntegral.isIntegral (R := k) (φ x)).map
       (Algebra.ofId k (SymmetricAlgebra k 𝔞)).mapMatrix).tower_top
   -- `A` commutes with the constant matrix `C`, and `x` is the trace of the product.
-  have hcomm : Commute A C := matrix_ext_of_lift fun f ↦ by
+  have hcomm : Commute A C := matrix_eq_of_forall_map_lift_eq fun f ↦ by
     obtain ⟨y, hy, hfy⟩ := exists_forall_eq_of_projection hB hr f
     have h := congr_arg φ (h𝔞 y hy x x.property)
     rw [LieHom.map_lie, LieRing.of_associative_ring_bracket, map_zero, sub_eq_zero] at h
-    rw [Matrix.map_mul, Matrix.map_mul, hA hy hfy, map_algebraMap_map_lift, h]
+    rw [Matrix.map_mul, Matrix.map_mul, hA hy hfy, Matrix.map_map_algebraMap,
+      Algebra.algebraMap_self, RingHom.coe_id, Matrix.map_id, h]
   have hprod : IsIntegral J (A * C) :=
     IsIntegral.of_mem_of_fg _ (Set.Finite.fg_adjoin_of_pairwise_commute (s := {A, C})
       (by simp) (by simp [Set.pairwise_insert, hcomm, hcomm.symm]) (by simp [hAint, hCint])) _
@@ -197,7 +187,8 @@ private theorem isIntegral_ι_of_charpoly_coeff_mem [Infinite k] (hB : B.Nondege
   refine eq_of_forall_lift_apply_eq fun f ↦ ?_
   obtain ⟨y, hy, hfy⟩ := exists_forall_eq_of_projection hB hr f
   rw [SymmetricAlgebra.lift_ι_apply, hfy, hφB, AddMonoidHom.map_trace, Matrix.map_mul,
-    hA hy hfy, map_algebraMap_map_lift]
+    hA hy hfy, Matrix.map_map_algebraMap, Algebra.algebraMap_self, RingHom.coe_id,
+    Matrix.map_id]
 
 omit [FiniteDimensional k 𝔤] in
 /-- **Polar restrictions from a trace form.** Let `φ` be a matrix representation of `𝔤` with
@@ -214,13 +205,14 @@ theorem isPolarRestriction_of_trace [Infinite k]
     IsPolarRestriction Ad r π := by
   have : FiniteDimensional k 𝔤 := .of_injective φ.toLinearMap <|
     (injective_iff_map_eq_zero _).2 fun x hx ↦ hB.1 x fun y ↦ by
-      rw [hφB, show φ x = 0 from hx, zero_mul, trace_zero]
+      rw [LieHom.coe_toLinearMap] at hx
+      rw [hφB, hx, zero_mul, trace_zero]
   have hBs (x y) : B x y = B y x := by rw [hφB, hφB, trace_mul_comm]
   have hBinv (g x y) : B (Ad g x) (Ad g y) = B x y := by
     obtain ⟨u, hu⟩ := hAd g
     rw [hφB, hφB, hu, hu, mul_assoc, mul_assoc, mul_assoc, Units.inv_mul_cancel_left,
       ← mul_assoc (φ x), trace_mul_comm, mul_assoc, Units.inv_mul, mul_one]
-  have hBL (x y z : 𝔤) : B ⁅x, y⁆ z = -B y ⁅x, z⁆ := by
+  have hBL : B.lieInvariant 𝔤 := fun x y z ↦ by
     rw [hφB, hφB, LieHom.map_lie, LieHom.map_lie, LieRing.of_associative_ring_bracket,
       LieRing.of_associative_ring_bracket, sub_mul, mul_sub, trace_sub, trace_sub, mul_assoc,
       trace_mul_comm, mul_assoc (φ y), mul_assoc (φ y), neg_sub]
@@ -232,7 +224,7 @@ theorem isPolarRestriction_of_trace [Infinite k]
     | ι x =>
       exact isIntegral_ι_of_charpoly_coeff_mem hB hφB h𝔞 hr (fun i ↦ mem_adjointInvariants.2
         ⟨charpoly_coeff_mem_symmetricAlgebraInvariants hB hBs hBinv hAd i,
-          charpoly_coeff_mem_lieInvariants hB hBs hBL i⟩) x
+          charpoly_coeff_mem_lieInvariants hB hBL i⟩) x
   · -- `f ∘ π` is `B y` for some `y`, and a translate of `y` lies in `𝔞`.
     let y := (B.toDual hB).symm (f ∘ₗ π)
     have hy (x) : B y x = f (π x) := B.apply_toDual_symm_apply (hB := hB) _ x

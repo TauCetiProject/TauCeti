@@ -13,10 +13,11 @@ import TauCeti.LinearAlgebra.SymmetricAlgebra.Lie.BaseChange
 /-!
 # Polar restrictions under extension of scalars
 
-Let `A / k` be a field extension. If `r`, `π` is a polar restriction for an action of `K` on a Lie
-algebra `𝔤` over `k`, then the extensions of scalars of `r` and `π` form a polar restriction for the
-action of `K` on `A ⊗ 𝔤`. For a real reductive group this passes from the real Lie algebra, on which
-the Cartan decomposition lives, to the complexified pair `(𝔤, K)`.
+Let `A` be a commutative `k`-algebra that is free as a `k`-module, for instance a field extension.
+If `r`, `π` is a polar restriction for an action of `K` on a Lie algebra `𝔤` over `k`, then the
+extensions of scalars of `r` and `π` form a polar restriction for the action of `K` on `A ⊗ 𝔤`. For
+a real reductive group this passes from the real Lie algebra, on which the Cartan decomposition
+lives, to the complexified pair `(𝔤, K)`.
 
 ## Main statements
 
@@ -30,19 +31,9 @@ open scoped TensorProduct
 
 namespace TauCeti.GKModule
 
-/-- The canonical map `A ⊗ S(M) → S(A ⊗ M)` is natural, as an equality of values. -/
-private theorem map_baseChange_scalarTensorBialgEquiv_tmul {k : Type*} [CommRing k] (A : Type*)
-    [CommRing A] [Algebra k A] {M N : Type*} [AddCommGroup M] [Module k M] [AddCommGroup N]
-    [Module k N] (f : M →ₗ[k] N) (a : A) (p : SymmetricAlgebra k M) :
-    SymmetricAlgebra.map A (f.baseChange A)
-        (SymmetricAlgebra.scalarTensorBialgEquiv (k := k) (K := A) (a ⊗ₜ p)) =
-      SymmetricAlgebra.scalarTensorBialgEquiv (k := k) (K := A)
-        (a ⊗ₜ SymmetricAlgebra.map k f p) := by
-  simpa using congr($(LinearMap.scalarTensorBialgEquiv_comp_map (S := A) f) (a ⊗ₜ[k] p)).symm
-
-variable {k 𝔤 K : Type*} [Field k] [LieRing 𝔤] [LieAlgebra k 𝔤] [Monoid K]
+variable {k 𝔤 K : Type*} [CommRing k] [LieRing 𝔤] [LieAlgebra k 𝔤] [Monoid K]
   {Ad : Representation k K 𝔤} {Q : Type*} [AddCommGroup Q] [Module k Q]
-  {r : 𝔤 →ₗ[k] Q} {π : 𝔤 →ₗ[k] 𝔤} (A : Type*) [Field A] [Algebra k A]
+  {r : 𝔤 →ₗ[k] Q} {π : 𝔤 →ₗ[k] 𝔤} (A : Type*) [CommRing A] [Algebra k A]
 
 /-- The extension of scalars of an invariant element is invariant. -/
 theorem scalarTensorBialgEquiv_one_tmul_mem_adjointInvariants {p : SymmetricAlgebra k 𝔤}
@@ -59,11 +50,12 @@ theorem scalarTensorBialgEquiv_one_tmul_mem_adjointInvariants {p : SymmetricAlge
     | add x y hx hy => rw [map_add, add_apply, hx, hy, add_zero]
 
 /-- **Extension of scalars of a polar restriction.** If `r`, `π` is a polar restriction for the
-action `Ad` of `K` on `𝔤`, then the extensions of scalars of `r` and `π` to a field extension `A`
-form a polar restriction for the action of `K` on `A ⊗ 𝔤`. -/
-theorem IsPolarRestriction.baseChange (h : IsPolarRestriction Ad r π) :
+action `Ad` of `K` on `𝔤`, then the extensions of scalars of `r` and `π` to a commutative algebra
+`A` that is free as a `k`-module, for instance a field extension, form a polar restriction for the
+action of `K` on `A ⊗ 𝔤`. -/
+theorem IsPolarRestriction.baseChange [Module.Free k A] (h : IsPolarRestriction Ad r π) :
     IsPolarRestriction (Ad.baseChange A) (r.baseChange A) (π.baseChange A) := by
-  let c := Module.Basis.ofVectorSpace k A
+  let c := Module.Free.chooseBasis k A
   -- Every element of `S(A ⊗ 𝔤)` is a combination of a basis of `A` with coefficients in `S(𝔤)`.
   have hc (p : SymmetricAlgebra A (A ⊗[k] 𝔤)) : ∃ q : _ →₀ SymmetricAlgebra k 𝔤,
       p = SymmetricAlgebra.scalarTensorBialgEquiv (k := k) (K := A)
@@ -92,7 +84,7 @@ theorem IsPolarRestriction.baseChange (h : IsPolarRestriction Ad r π) :
               (SymmetricAlgebra.map A (r.baseChange A)) := by
           obtain ⟨_, p, hp, rfl⟩ := x
           exact ⟨_, scalarTensorBialgEquiv_one_tmul_mem_adjointInvariants A hp,
-            map_baseChange_scalarTensorBialgEquiv_tmul A r 1 p⟩
+            LinearMap.map_baseChange_scalarTensorBialgEquiv_tmul r 1 p⟩
         have h1 := (h.isIntegral.isIntegral (SymmetricAlgebra.ι k Q q)).map_of_comp_eq
           ((ψ.comp (algebraMap _ _)).codRestrict _ hJ) ψ rfl
         have ha : a ⊗ₜ[k] q = a • (1 : A) ⊗ₜ[k] q := by simp [TensorProduct.smul_tmul']
@@ -104,12 +96,12 @@ theorem IsPolarRestriction.baseChange (h : IsPolarRestriction Ad r π) :
       refine h.map_eq_zero _ fun g ↦ ?_
       have hg := hp g
       simp only [symmetricAlgebra_apply, baseChange_apply, Finsupp.sum, map_sum,
-        map_baseChange_scalarTensorBialgEquiv_tmul] at hg
+        LinearMap.map_baseChange_scalarTensorBialgEquiv_tmul] at hg
       rw [← map_sum, EmbeddingLike.map_eq_zero_iff] at hg
       have h0 := TensorProduct.sum_tmul_basis_left_eq_zero c
         (q.mapRange (fun x ↦ SymmetricAlgebra.map k r (SymmetricAlgebra.map k (Ad g) x)) (by simp))
         (by rw [Finsupp.sum_mapRange_index (by simp)]; exact hg)
       simpa using DFunLike.congr_fun h0 i
-    simp [Finsupp.sum, map_baseChange_scalarTensorBialgEquiv_tmul, hq]
+    simp [Finsupp.sum, hq]
 
 end TauCeti.GKModule

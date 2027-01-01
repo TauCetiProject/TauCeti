@@ -33,6 +33,8 @@ Finite generation is stated in the space of all linear maps: the underlying line
 
 public section
 
+open scoped IsMulCommutative
+
 namespace Representation
 
 variable {k G V W : Type*} [Field k] [Monoid G] [AddCommGroup V] [Module k V] [AddCommGroup W]
@@ -64,7 +66,7 @@ theorem finiteDimensional_intertwiningMap_of_forall_mem_span {A : Subalgebra k (
 let every nonzero element of `A` be bijective. If `Hom_G(σ, ρ)` is spanned by finitely many maps
 over `A`, then it is finite-dimensional. -/
 theorem finiteDimensional_intertwiningMap_of_forall_bijective {s : Set (Module.End k V)}
-    (hs : s.Finite) (hcomm : ∀ a ∈ s, ∀ a' ∈ s, Commute a a')
+    (hs : s.Finite) (hcomm : s.Pairwise Commute)
     (hρ : ∀ a ∈ s, ∀ g, Commute (ρ g) a)
     (hbij : ∀ a ∈ Algebra.adjoin k s, a ≠ 0 → Function.Bijective a)
     (T : Finset (σ.IntertwiningMap ρ)) (hT : ∀ φ : σ.IntertwiningMap ρ,
@@ -72,12 +74,7 @@ theorem finiteDimensional_intertwiningMap_of_forall_bijective {s : Set (Module.E
         (IntertwiningMap.toLinearMap '' (T : Set (σ.IntertwiningMap ρ)))) :
     FiniteDimensional k (σ.IntertwiningMap ρ) := by
   let A := Algebra.adjoin k s
-  let _ : CommRing A :=
-    { (inferInstance : Ring A) with
-      mul_comm a b := Subtype.ext <|
-        Algebra.commute_of_mem_adjoin_of_forall_mem_commute b.property fun b hb ↦
-          (Algebra.commute_of_mem_adjoin_of_forall_mem_commute a.property fun a ha ↦
-            hcomm b hb a ha).symm }
+  have : IsMulCommutative A := Algebra.isMulCommutative_adjoin k hcomm
   have : Algebra.FiniteType k A := (Subalgebra.fg_iff_finiteType A).1 <|
     Subalgebra.fg_def.2 ⟨_, hs, rfl⟩
   have hA (a : A) (g : G) (v : V) : ρ g (a.val v) = a.val (ρ g v) :=

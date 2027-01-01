@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Complexification
 public import TauCeti.Geometry.Lie.RealReductive.Basic
-public import TauCeti.RepresentationTheory.GKModule.CentralFiniteness
 public import TauCeti.RepresentationTheory.GKModule.Compatible
+public import TauCeti.RepresentationTheory.GKModule.InfinitesimalCharacter
 public import TauCeti.RepresentationTheory.GKModule.Irreducible.Basic
 import TauCeti.RepresentationTheory.GKModule.Irreducible.HarishChandra
 import TauCeti.RepresentationTheory.GKModule.PolarRestriction.RealReductive

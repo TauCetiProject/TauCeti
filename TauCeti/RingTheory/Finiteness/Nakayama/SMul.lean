@@ -69,8 +69,7 @@ theorem subsingleton_of_surjective_smul (hr : ¬ IsUnit r)
 
 /-- Let `A` be a finitely generated commutative algebra over a Jacobson ring `k`, for instance over
 a field. **A finitely generated `A`-module on which every nonzero element of `A` acts surjectively
-is finitely generated over `k`.** If the module is nonzero, then `A` is a field by Nakayama's lemma,
-so Zariski's lemma applies. -/
+is finitely generated over `k`.** -/
 theorem Finite.of_forall_smul_surjective (k A H : Type*) [CommRing k] [IsJacobsonRing k]
     [CommRing A] [Algebra k A] [Algebra.FiniteType k A] [AddCommGroup H] [Module A H]
     [Module k H] [IsScalarTower k A H] [Module.Finite A H]
@@ -78,6 +77,7 @@ theorem Finite.of_forall_smul_surjective (k A H : Type*) [CommRing k] [IsJacobso
   cases subsingleton_or_nontrivial H
   · infer_instance
   have : Nontrivial A := Module.nontrivial A H
+  -- `A` is a field by Nakayama's lemma, hence finite over `k` by Zariski's lemma.
   have hA : IsField A := by
     refine ⟨exists_pair_ne A, mul_comm, fun {a} ha ↦ ?_⟩
     -- `H = (a) • H`, so some `r ≡ 1` modulo `a` kills `H`; it acts surjectively unless `r = 0`.

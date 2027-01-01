@@ -26,8 +26,7 @@ theorem without this hypothesis is
 `TauCeti.GKModule.IsIrreducible.hasFiniteMultiplicities_of_cartanInvolution`.
 
 For a compact Lie group `K` and a compatible module the remaining hypotheses are that `K` acts
-continuously on `𝔤` and that the polar restriction is taken modulo the complexified Lie algebra of
-`K`.
+continuously on `𝔤` and that every `x - π x` lies in the `k`-span of the image of `Lie K` in `𝔤`.
 
 ## The argument
 
@@ -85,7 +84,8 @@ theorem IsIrreducible.hasFiniteMultiplicities_of_isPolarRestriction (hM : M.IsIr
   obtain ⟨s, hs⟩ := hM.exists_lieSpan_eq_top
   obtain ⟨b, hb, hbJ, H⟩ := hr.exists_finite_forall_exists_finset hs hE hss
   refine (hasFiniteMultiplicities_iff _).2 fun U hU ↦ ?_
-  have := M.finiteDimensional_of_isIrreducible hU
+  have := hU.finiteDimensional_of_forall_isGFinite
+    fun v ↦ (U.isGFinite_toRepresentation_iff v).2 (M.isGFinite v)
   obtain ⟨T, hT⟩ := H U.toRepresentation
   -- The algebra acting on `M` is the image of `B`, which is central and commutes with `K`.
   let B := Algebra.adjoin k (pbwSymmetrizationMap k 𝔤 '' b)
@@ -101,7 +101,7 @@ theorem IsIrreducible.hasFiniteMultiplicities_of_isPolarRestriction (hM : M.IsIr
     M.ρ_representation_of_mem_adjoin (fun p hp ↦ (mem_adjointInvariants.1 (hbJ hp)).1) hu g v
   refine finiteDimensional_intertwiningMap_of_forall_bijective ((hb.image _).image _) ?_
     (fun a ha g ↦ ?_) (fun a ha h0 ↦ ?_) T hT
-  · rintro _ ⟨u, -, rfl⟩ _ ⟨u', hu', rfl⟩
+  · rintro _ ⟨u, -, rfl⟩ _ ⟨u', hu', rfl⟩ -
     have hu' := hB (Algebra.subset_adjoin hu')
     exact .map (Subalgebra.mem_center_iff.1 hu' u) (representation k 𝔤 V)
   · obtain ⟨u, hu, rfl⟩ := ha
@@ -126,14 +126,6 @@ variable {k 𝔤 : Type*} [RCLike k] [LieRing 𝔤] [LieAlgebra k 𝔤] [Module 
   {Q : Type*} [AddCommGroup Q] [Module k Q] [FiniteDimensional k Q]
   {r : 𝔤 →ₗ[k] Q} {π : 𝔤 →ₗ[k] 𝔤}
 
-/-- For a compatible module `M` over a compact Lie group, `S(𝔤) ⊗ E` is semisimple for every
-`K`-stable subspace `E`. -/
-theorem IsCompatible.isSemisimpleRepresentation_symmetricAlgebra_tprod (hM : M.IsCompatible ι)
-    (hAd : Ad.IsContinuousGFinite) (E : Subrepresentation M.ρ) :
-    (Ad.symmetricAlgebra.tprod E.toRepresentation).IsSemisimpleRepresentation :=
-  (hAd.symmetricAlgebra.tprod
-    (hM.isContinuousGFinite.subrepresentation E)).isSemisimpleRepresentation
-
 /-- **Harish-Chandra's admissibility theorem for a pair with a polar restriction.** Let `K` be a
 compact Lie group acting continuously on `𝔤`, and let `r`, `π` be a polar restriction such that
 every `x - π x` lies in the span of the image of `Lie K`. Then every irreducible compatible
@@ -142,7 +134,8 @@ theorem IsIrreducible.hasFiniteMultiplicities_of_isCompatible (hM : M.IsIrreduci
     (hι : M.IsCompatible ι) (hAd : Ad.IsContinuousGFinite) (hr : IsPolarRestriction Ad r π)
     (hπ : ∀ x, x - π x ∈ Submodule.span k (Set.range ι)) : M.ρ.HasFiniteMultiplicities :=
   hM.hasFiniteMultiplicities_of_isPolarRestriction hr (fun E _ x _ he ↦ hι.lie_mem E (hπ x) he)
-    fun E _ ↦ hι.isSemisimpleRepresentation_symmetricAlgebra_tprod hAd E
+    fun E _ ↦ (hAd.symmetricAlgebra.tprod
+      (hι.isContinuousGFinite.subrepresentation E)).isSemisimpleRepresentation
 
 /-- Under the hypotheses of
 `TauCeti.GKModule.IsIrreducible.hasFiniteMultiplicities_of_isCompatible`, an irreducible compatible
@@ -164,7 +157,8 @@ theorem IsCompatible.isHarishChandraModule_of_isPolarRestriction
         Subalgebra.center k (UniversalEnvelopingAlgebra k 𝔤) →+* Module.End k V))] :
     M.IsHarishChandraModule :=
   hr.isHarishChandraModule hs (fun E _ x _ he ↦ hι.lie_mem E (hπ x) he)
-    fun E _ ↦ hι.isSemisimpleRepresentation_symmetricAlgebra_tprod hAd E
+    fun E _ ↦ (hAd.symmetricAlgebra.tprod
+      (hι.isContinuousGFinite.subrepresentation E)).isSemisimpleRepresentation
 
 end Compatible
 

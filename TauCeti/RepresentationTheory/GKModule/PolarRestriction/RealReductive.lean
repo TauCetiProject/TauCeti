@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Basic
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Complexification
 public import TauCeti.Geometry.Lie.RealReductive.Basic
 public import TauCeti.RepresentationTheory.GKModule.PolarRestriction
+import TauCeti.Geometry.Lie.RealReductive.InvariantForm
 import TauCeti.Geometry.Lie.RealReductive.MaximalAbelian
 import TauCeti.Geometry.Lie.RealReductive.Quotient
 import TauCeti.Geometry.Lie.RealReductive.TraceForm
@@ -72,55 +73,14 @@ private theorem projP_apply (X : LeftInvariantDerivation I G) :
 /-- `X - π X` is fixed by the Cartan involution. -/
 private theorem sub_projP_mem (X : LeftInvariantDerivation I G) :
     X - D.projP X ∈ D.differential.toLieHom.fixedSubalgebra := by
-  rw [LieHom.mem_fixedSubalgebra, LieEquiv.coe_toLieHom, projP_apply, map_sub, map_smul, map_sub,
-    differential_differential]
-  module
-
-/-- An element orthogonal to `𝔨` lies in `𝔭`. -/
-private theorem mem_cartanP_of_forall_form_eq_zero {Y : LeftInvariantDerivation I G}
-    (hY : ∀ X ∈ D.differential.toLieHom.fixedSubalgebra, D.reductiveCartanDatum.form Y X = 0) :
-    Y ∈ D.differential.cartanP := by
-  have hP : D.projP Y ∈ D.differential.cartanP := by
-    rw [LieEquiv.mem_cartanP, projP_apply, map_smul, map_sub, differential_differential]
-    module
-  have hZ := D.sub_projP_mem Y
-  have h0 : Y - D.projP Y = 0 := by
-    by_contra h
-    rw [← D.toCartanInvolution_reductiveCartanDatum] at hP hZ
-    have h1 := D.reductiveCartanDatum.form_apply_self_neg_of_mem_fixedSubalgebra hZ
-      (by simpa using h)
-    have h2 := D.reductiveCartanDatum.form_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP hZ hP
-    have h3 := hY _ (D.sub_projP_mem Y)
-    rw [D.reductiveCartanDatum.isSymm_form.eq] at h2
-    simp only [toCartanInvolution_reductiveCartanDatum] at h1 h2
-    have h4 : D.reductiveCartanDatum.form Y (Y - D.projP Y) =
-        D.reductiveCartanDatum.form (Y - D.projP Y) (Y - D.projP Y) +
-          D.reductiveCartanDatum.form (D.projP Y) (Y - D.projP Y) := by
-      rw [← LinearMap.add_apply, ← map_add, sub_add_cancel]
-    linarith
-  rwa [sub_eq_zero.1 h0]
-
-/-- The orthogonal projection onto a subspace of `𝔭`, for the trace form. -/
-private theorem exists_restriction {𝔞 : Submodule ℝ (LeftInvariantDerivation I G)}
-    (h𝔞 : 𝔞 ≤ D.differential.cartanP) : ∃ r : LeftInvariantDerivation I G →ₗ[ℝ] 𝔞,
-      ∀ X ∈ 𝔞, ∀ Y, D.reductiveCartanDatum.form X (r Y) = D.reductiveCartanDatum.form X Y := by
-  have : T2Space G := I.t2Space_of_lieGroup ∞
-  have : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
-    finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
-  have hB : (D.reductiveCartanDatum.form.restrict 𝔞).Nondegenerate :=
-    LinearMap.BilinForm.nondegenerate_of_anisotropic _
-      (D.reductiveCartanDatum.posDef_form_restrict
-        (by rwa [toCartanInvolution_reductiveCartanDatum])).anisotropic
-  refine ⟨((D.reductiveCartanDatum.form.restrict 𝔞).toDual hB).symm.toLinearMap ∘ₗ
-    𝔞.dualRestrict ∘ₗ D.reductiveCartanDatum.form, fun X hX Y ↦ ?_⟩
-  rw [D.reductiveCartanDatum.isSymm_form.eq X, D.reductiveCartanDatum.isSymm_form.eq X]
-  exact LinearMap.BilinForm.apply_toDual_symm_apply (hB := hB) _ (⟨X, hX⟩ : 𝔞)
+  have h : X - D.projP X = (2⁻¹ : ℝ) • (X + D.differential X) := by rw [projP_apply]; module
+  exact h ▸ LieSubalgebra.smul_mem _ _
+    (LieEquiv.add_apply_mem_fixedSubalgebra D.involutive_differential X)
 
 /-- **The polar restriction of a real reductive group.** Let `𝔞` be a maximal abelian subspace of
 `𝔭`, and let `j : K → G` be a homomorphism whose image contains the identity component of the fixed
 subgroup of the Cartan involution. The action of `K` on `𝔤₀` through `Ad` has a polar restriction
-`r : 𝔤₀ → 𝔞`, `π : 𝔤₀ → 𝔤₀` such that `X - π X` lies in `𝔨` for every `X`. The proof takes the
-orthogonal projection onto `𝔞` for `r` and the projection onto `𝔭` for `π`. -/
+`r : 𝔤₀ → 𝔞`, `π : 𝔤₀ → 𝔤₀` such that `X - π X` lies in `𝔨` for every `X`. -/
 theorem exists_isPolarRestriction_adjointRepresentation [IsTopologicalGroup G] (j : K →* G)
     (hj : D.fixedSubgroup.ambientConnectedComponentOfOne ≤ j.range)
     {𝔞 : Submodule ℝ (LeftInvariantDerivation I G)} (h𝔞 : D.differential.IsMaximalAbelianInP 𝔞) :
@@ -133,8 +93,6 @@ theorem exists_isPolarRestriction_adjointRepresentation [IsTopologicalGroup G] (
           D.differential.toLieHom.fixedSubalgebra.toSubmodule.map e.toLinearEquiv.toLinearMap := by
   intro e
   have : T2Space G := I.t2Space_of_lieGroup ∞
-  have : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
-    finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
   let B := D.reductiveCartanDatum.form
   let φ := (D.model.lieHom I).comp e.symm.toLieHom
   let B' : LinearMap.BilinForm ℝ (GroupLieAlgebra I G) :=
@@ -145,7 +103,9 @@ theorem exists_isPolarRestriction_adjointRepresentation [IsTopologicalGroup G] (
       Ad (I := I) (j g) (e.symm X) := by
     rw [LieEquiv.symm_apply_eq, leftInvariantDerivationLieEquivGroupLieAlgebra_Ad,
       e.apply_symm_apply, tangentAd_apply, MonoidHom.comp_apply, adjointRepresentation_apply]
-  obtain ⟨r, hr⟩ := D.exists_restriction h𝔞.le_cartanP
+  -- `r` is the orthogonal projection onto `𝔞`, and `π` the projection onto `𝔭`.
+  obtain ⟨r, hr⟩ := D.reductiveCartanDatum.exists_forall_form_apply_eq (𝔞 := 𝔞)
+    (by simpa using h𝔞.le_cartanP)
   refine ⟨(e.toLinearEquiv.submoduleMap 𝔞).toLinearMap ∘ₗ r ∘ₗ e.symm.toLinearEquiv.toLinearMap,
     e.toLinearEquiv.toLinearMap ∘ₗ D.projP ∘ₗ e.symm.toLinearEquiv.toLinearMap,
     GKModule.isPolarRestriction_of_trace (φ := φ) (B := B') ?_ (fun X Y ↦ ?_) (fun g ↦ ?_) ?_ ?_ ?_,
@@ -163,7 +123,11 @@ theorem exists_isPolarRestriction_adjointRepresentation [IsTopologicalGroup G] (
   · -- An element orthogonal to `𝔨` lies in `𝔭`, so a translate of it lies in `𝔞`.
     intro Y hY
     have hYp : e.symm Y ∈ D.differential.cartanP := by
-      refine D.mem_cartanP_of_forall_form_eq_zero fun X hX ↦ ?_
+      have horth := D.reductiveCartanDatum.orthogonal_fixedSubalgebra_eq_cartanP
+      rw [toCartanInvolution_reductiveCartanDatum] at horth
+      refine horth ▸ B.mem_orthogonal_iff.2 fun X hX ↦ ?_
+      rw [LieSubalgebra.mem_toSubmodule] at hX
+      rw [D.reductiveCartanDatum.isSymm_form.eq]
       rw [LieHom.mem_fixedSubalgebra, LieEquiv.coe_toLieHom] at hX
       simpa [hB'e, B] using hY (e X) (by simp [projP_apply, hX])
     obtain ⟨k, hk, hkY⟩ := exists_Ad_mem h𝔞 hYp
@@ -174,8 +138,7 @@ theorem exists_isPolarRestriction_adjointRepresentation [IsTopologicalGroup G] (
 /-- **The complexified pair of a real reductive group has a polar restriction.** Let `K` be the
 fixed subgroup of a Cartan involution of `G`, a Lie group in the subspace topology. The action of
 `K` on `ℂ ⊗ 𝔤₀` has a polar restriction `r`, `π` such that `x - π x` lies in the complexified Lie
-algebra of `K` for every `x`. The proof extends scalars in
-`TauCeti.Lie.CartanInvolution.exists_isPolarRestriction_adjointRepresentation`. -/
+algebra of `K` for every `x`. -/
 theorem exists_isPolarRestriction_complexAd {E' H' : Type*} [NormedAddCommGroup E']
     [NormedSpace ℝ E'] [FiniteDimensional ℝ E'] [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
     [ChartedSpace H' D.fixedSubgroup] [LieGroup J ∞ D.fixedSubgroup] :
