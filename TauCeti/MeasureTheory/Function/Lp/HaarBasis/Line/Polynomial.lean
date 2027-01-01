@@ -117,11 +117,9 @@ theorem cubeBound_iff_gridHaarFun_phase_bound (hp1 : 1 ≤ p) (hp : p ≠ ∞)
   let v (i : ℤ × ℤ) := ∫ y, gridHaarFun b i y • f y
   have he (i : ℤ × ℤ) (x : ℝ) : gridPiece b i f x = gridHaarFun b i x • v i :=
     (hf.integrableOn_dyadicGridCell b i.1 i.2).gridPiece_eq_gridHaarFun_smul_integral x
-  apply (ENNReal.ofReal_le_ofReal_iff (by positivity)).mp
-  rw [ENNReal.ofReal_mul C.coe_nonneg, ENNReal.ofReal_coe_nnreal, ofReal_norm, ofReal_norm,
-    Lp.eNorm_def, Lp.eNorm_def,
-    eLpNorm_congr_ae (gridHaarProjectionFamily_sum_smul_component_ae_eq hb s f a),
-    eLpNorm_congr_ae (gridHaarProjectionFamily_partialSum_ae_eq (𝕜 := 𝕜) hb s f)]
+  refine Lp.norm_le_mul_norm_of_eLpNorm_le
+    (gridHaarProjectionFamily_sum_smul_component_ae_eq hb s f a)
+    (gridHaarProjectionFamily_partialSum_ae_eq (𝕜 := 𝕜) hb s f) ?_
   simp only [he, smul_comm (_ : 𝕜) (_ : ℝ)]
   exact gridHaarFun_bound_completion s a (fun w ↦ h s w a (fun i _ ↦ ha i)) v
 
