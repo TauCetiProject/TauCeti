@@ -37,10 +37,12 @@ evaluation (`TauCeti.PointwiseTopology.isEmbedding_eval_generators`), a closed s
 Hausdorff (`TauCeti.PointwiseTopology.isClosedEmbedding_eval_generators`). In particular a
 homomorphism-valued map is continuous as soon as its values at the generators are
 (`TauCeti.PointwiseTopology.continuous_iff_of_closure_eq_top`). For a free group the evaluation at
-a basis is a homeomorphism (`FreeGroupBasis.liftHomeomorph`). Both results come from the
+a basis is a homeomorphism (`FreeGroupBasis.liftHomeomorph`), and likewise for a free monoid
+(`FreeMonoid.liftHomeomorph`). These results come from the
 behaviour of precomposition: precomposition with a surjective homomorphism is an embedding, closed
 when the source monoids are groups and the target is T1
-(`MonoidHom.isClosedEmbedding_precomp_of_surjective`). These precomposition
+(`MonoidHom.isClosedEmbedding_precomp_of_surjective`), or when the target is Hausdorff
+(`MonoidHom.isClosedEmbedding_precomp_of_surjective_of_t2Space`). These precomposition
 lemmas, and the layout of the induced topology with its `T2Space` and `CompactSpace` instances,
 adapt `CommRingCat.HomTopology.isEmbedding_precomp_of_surjective` and
 `CommRingCat.HomTopology.isClosedEmbedding_precomp_of_surjective` in
@@ -61,13 +63,15 @@ The conjugation action of `H` on `M →* H` is jointly continuous
   topological monoids, as a homeomorphism.
 * `FreeGroupBasis.liftHomeomorph`: for a free group with basis indexed by `ι`, the homeomorphism
   `(ι → H) ≃ₜ (G →* H)`.
+* `FreeMonoid.liftHomeomorph`: the homeomorphism `(α → N) ≃ₜ (FreeMonoid α →* N)`.
 
 ## Main results
 
 * `TauCeti.PointwiseTopology.isClosedEmbedding_coeFn`: for Hausdorff `N`, the homomorphisms form a
   closed subspace of `M → N`.
-* `MonoidHom.isEmbedding_precomp_of_surjective` and
-  `MonoidHom.isClosedEmbedding_precomp_of_surjective`: precomposition with a surjection.
+* `MonoidHom.isEmbedding_precomp_of_surjective`,
+  `MonoidHom.isClosedEmbedding_precomp_of_surjective` and
+  `MonoidHom.isClosedEmbedding_precomp_of_surjective_of_t2Space`: precomposition with a surjection.
 * `TauCeti.PointwiseTopology.isEmbedding_eval_generators` and
   `TauCeti.PointwiseTopology.isClosedEmbedding_eval_generators`: evaluation at a generating family
   of a group; `TauCeti.PointwiseTopology.isEmbedding_eval_monoid_generators` and
@@ -170,6 +174,13 @@ theorem FreeGroup.continuous_lift_apply {α H : Type*} [Group H] [TopologicalSpa
     simp only [_root_.map_mul]
     exact hx.mul hy
 
+/-- A word in a free monoid depends continuously on the values assigned to the generators. -/
+@[continuity, fun_prop]
+theorem FreeMonoid.continuous_lift_apply {α N : Type*} [Monoid N] [TopologicalSpace N]
+    [ContinuousMul N] (w : FreeMonoid α) : Continuous fun f : α → N ↦ FreeMonoid.lift f w := by
+  simp only [FreeMonoid.lift_apply]
+  fun_prop
+
 namespace MonoidHom
 
 variable {M M' N P : Type*} [MulOneClass M] [MulOneClass M'] [MulOneClass N] [MulOneClass P]
@@ -217,6 +228,31 @@ theorem isClosedEmbedding_precomp_of_surjective {Γ Γ' N : Type*} [Group Γ] [G
   rw [hrange]
   exact isClosed_biInter fun w _ ↦
     isClosed_singleton.preimage (TauCeti.PointwiseTopology.continuous_eval w)
+
+/-- For a Hausdorff target, precomposition with a surjective homomorphism `α : M' →* M` of monoids
+is a closed embedding: its image consists of the homomorphisms that identify any two elements
+identified by `α`. For groups and a T1 target, see
+`MonoidHom.isClosedEmbedding_precomp_of_surjective`. -/
+theorem isClosedEmbedding_precomp_of_surjective_of_t2Space [T2Space N] {α : M' →* M}
+    (hα : Function.Surjective α) : IsClosedEmbedding fun ρ : M →* N ↦ ρ.comp α := by
+  refine ⟨isEmbedding_precomp_of_surjective hα, ?_⟩
+  have hrange : Set.range (fun ρ : M →* N ↦ ρ.comp α) =
+      ⋂ (v : M') (w : M') (_ : α v = α w), {ρ' | ρ' v = ρ' w} := by
+    ext ρ'
+    simp only [Set.mem_range, Set.mem_iInter, Set.mem_ofPred_eq]
+    refine ⟨?_, fun h ↦ ?_⟩
+    · rintro ⟨ρ, rfl⟩ v w hvw
+      simp only [comp_apply, hvw]
+    -- The homomorphism `ρ'` factors through the quotient of `M'` by the kernel of `α`.
+    · let e := Con.quotientKerEquivOfSurjective α hα
+      have hker : Con.ker α ≤ Con.ker ρ' := h
+      refine ⟨(Con.lift _ _ hker).comp e.symm.toMonoidHom, ext fun w ↦ ?_⟩
+      have hw : e.symm (α w) = (w : (Con.ker α).Quotient) := e.symm_apply_eq.2 rfl
+      simp [hw]
+  rw [hrange]
+  exact isClosed_iInter fun v ↦ isClosed_iInter fun w ↦ isClosed_iInter fun _ ↦
+    isClosed_eq (TauCeti.PointwiseTopology.continuous_eval v)
+      (TauCeti.PointwiseTopology.continuous_eval w)
 
 end MonoidHom
 
@@ -293,6 +329,29 @@ theorem liftHomeomorph_symm_apply (b : FreeGroupBasis ι G) (ρ : G →* H) (i :
 
 end FreeGroupBasis
 
+namespace FreeMonoid
+
+variable {α N : Type*} [Monoid N] [TopologicalSpace N] [ContinuousMul N]
+
+/-- The bijection `FreeMonoid.lift` between families `α → N` and homomorphisms
+`FreeMonoid α →* N` is a homeomorphism for the product topology and the topology of pointwise
+convergence. -/
+def liftHomeomorph : (α → N) ≃ₜ (FreeMonoid α →* N) where
+  toEquiv := lift
+  continuous_toFun := TauCeti.PointwiseTopology.continuous_iff.2 continuous_lift_apply
+  continuous_invFun := continuous_pi fun a ↦ TauCeti.PointwiseTopology.continuous_eval (of a)
+
+@[simp]
+theorem liftHomeomorph_apply (f : α → N) : liftHomeomorph f = lift f :=
+  (rfl)
+
+@[simp]
+theorem liftHomeomorph_symm_apply (ρ : FreeMonoid α →* N) (a : α) :
+    liftHomeomorph.symm ρ a = ρ (of a) :=
+  (rfl)
+
+end FreeMonoid
+
 namespace TauCeti.PointwiseTopology
 
 section Generators
@@ -341,15 +400,8 @@ theorem isEmbedding_eval_monoid_generators (hs : Submonoid.closure (Set.range s)
     IsEmbedding fun ρ : M →* N ↦ ρ ∘ s := by
   have hsurj : Function.Surjective (FreeMonoid.lift s) := by
     rw [← MonoidHom.mrange_eq_top, FreeMonoid.mrange_lift, hs]
-  refine ⟨.of_comp (continuous_pi fun i ↦ continuous_eval (s i))
-    (g := fun (f : S → N) x ↦ FreeMonoid.lift f (Function.surjInv hsurj x)) ?_ ?_, fun ρ σ h ↦ ?_⟩
-  · simp only [FreeMonoid.lift_apply]
-    fun_prop
-  · convert isEmbedding_coeFn.isInducing using 1
-    ext ρ x
-    simp [← FreeMonoid.comp_lift, Function.surjInv_eq hsurj x]
-  · refine (MonoidHom.cancel_right hsurj).1 ?_
-    simpa only [FreeMonoid.comp_lift] using congrArg (FreeMonoid.lift ·) h
+  exact FreeMonoid.liftHomeomorph.symm.isEmbedding.comp
+    (MonoidHom.isEmbedding_precomp_of_surjective (N := N) hsurj)
 
 /-- **Evaluation at monoid generators is a closed embedding.** For a family `s : S → M` generating
 the monoid `M` and a Hausdorff topological monoid `N`, the map `ρ ↦ ρ ∘ s` identifies `M →* N` with
@@ -361,26 +413,8 @@ theorem isClosedEmbedding_eval_monoid_generators [T2Space N]
     IsClosedEmbedding fun ρ : M →* N ↦ ρ ∘ s := by
   have hsurj : Function.Surjective (FreeMonoid.lift s) := by
     rw [← MonoidHom.mrange_eq_top, FreeMonoid.mrange_lift, hs]
-  refine ⟨isEmbedding_eval_monoid_generators hs, ?_⟩
-  have hrange : Set.range (fun ρ : M →* N ↦ ρ ∘ s) =
-      ⋂ (v : FreeMonoid S) (w : FreeMonoid S) (_ : FreeMonoid.lift s v = FreeMonoid.lift s w),
-        {f | FreeMonoid.lift f v = FreeMonoid.lift f w} := by
-    ext f
-    simp only [Set.mem_range, Set.mem_iInter, Set.mem_ofPred_eq]
-    refine ⟨?_, fun h ↦ ?_⟩
-    · rintro ⟨ρ, rfl⟩ v w hvw
-      simp only [← FreeMonoid.comp_lift, MonoidHom.comp_apply, hvw]
-    -- The homomorphism `FreeMonoid.lift f` factors through the surjection `FreeMonoid.lift s`.
-    · let e := Con.quotientKerEquivOfSurjective (FreeMonoid.lift s) hsurj
-      have hker : Con.ker (FreeMonoid.lift s) ≤ Con.ker (FreeMonoid.lift f) := h
-      refine ⟨(Con.lift _ _ hker).comp e.symm.toMonoidHom, funext fun i ↦ ?_⟩
-      have hi : e.symm (s i) = (FreeMonoid.of i : (Con.ker (FreeMonoid.lift s)).Quotient) :=
-        e.symm_apply_eq.2 (FreeMonoid.lift_eval_of s i).symm
-      simp [hi]
-  rw [hrange]
-  refine isClosed_iInter fun v ↦ isClosed_iInter fun w ↦ isClosed_iInter fun _ ↦ ?_
-  simp only [FreeMonoid.lift_apply]
-  exact isClosed_eq (by fun_prop) (by fun_prop)
+  exact FreeMonoid.liftHomeomorph.symm.isClosedEmbedding.comp
+    (MonoidHom.isClosedEmbedding_precomp_of_surjective_of_t2Space (N := N) hsurj)
 
 /-- **Homomorphisms of a finitely generated monoid into a locally compact monoid form a locally
 compact space.** For a finite generating set `S` of `M` and a locally compact Hausdorff topological
