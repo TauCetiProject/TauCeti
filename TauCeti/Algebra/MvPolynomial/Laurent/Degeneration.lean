@@ -9,6 +9,8 @@ public import Mathlib.RingTheory.LaurentSeries
 public import TauCeti.Algebra.MvPolynomial.Laurent.InitialForm
 public import TauCeti.Algebra.MvPolynomial.Laurent.RationalCurve
 import TauCeti.Algebra.BigOperators.ZPow
+import TauCeti.Algebra.MonoidAlgebra.Basic
+import TauCeti.FieldTheory.RatFunc.Basic
 import TauCeti.RingTheory.HahnSeries.Inverse
 import TauCeti.RingTheory.LaurentSeries.Basic
 
@@ -86,8 +88,7 @@ vector `ν` and points `a`, `b` of the torus. At `t = 1` it passes through `b`, 
 coordinates have orders `νᵢ` and leading coefficients `aᵢ`. (Mondal, equation (11).) -/
 noncomputable def degenerationCurve (i : K) : (RatFunc k)ˣ :=
   Units.mk0 RatFunc.X RatFunc.X_ne_zero ^ ν i *
-    Units.mk0 (algebraMap k[X] (RatFunc k) (C (a i : k) + C (b i - a i : k) * Polynomial.X))
-      (RatFunc.algebraMap_ne_zero (C_add_C_mul_X_ne_zero _ _))
+    TauCeti.RatFunc.polyUnit _ (C_add_C_mul_X_ne_zero (a i) (b i))
 
 /-- The formula for the coordinates of the curve. -/
 theorem val_degenerationCurve (i : K) :
@@ -193,13 +194,6 @@ theorem eval_zero_aeval_degenerationCurve (f : LaurentRing k K) :
 end Curve
 
 /-! ### The family -/
-
-/-- The restriction of a Laurent polynomial to a rational curve does not change if its coefficients
-are viewed as constant polynomials. -/
-private theorem aeval_mapAlgHom_ofId (c : K → (RatFunc k)ˣ) (f : LaurentRing k K) :
-    aeval c (mapAlgHom (K →₀ ℤ) (Algebra.ofId k k[X]) f) = aeval c f :=
-  DFunLike.congr_fun (aeval_unique (((aeval (R := k[X]) c).restrictScalars k).comp
-    (mapAlgHom (K →₀ ℤ) (Algebra.ofId k k[X]))) c fun i ↦ by simp [X_def]) f
 
 /-- If `m` is at most the weight of every exponent of `f`, then `t ^ (-m) f(c(t))` is regular at
 `t = 0`, and it vanishes there if the initial form of `f` vanishes at `a`. -/
@@ -347,7 +341,9 @@ theorem exists_aeval_degenerationCurve_eq_zero {ν : K → ℤ} {a b : K → kˣ
   · have hrn := RatFunc.num_div_denom r
     rw [div_eq_iff (RatFunc.algebraMap_ne_zero r.denom_ne_zero)] at hrn
     rw [div_eq_iff hW] at hr
-    simp only [ι, map_sub, map_add, map_smul, aeval_mapAlgHom_ofId]
+    simp only [ι, map_sub, map_add, map_smul, mapAlgHom_ofId_apply, aeval_def,
+      lift_mapRingHom_algebraMap]
+    simp only [← aeval_def]
     simp only [Algebra.smul_def, map_mul, map_sub, map_one, RatFunc.algebraMap_X, hrn]
     linear_combination (algebraMap k[X] (RatFunc k) q * algebraMap k[X] (RatFunc k) r.denom) * hr
 
