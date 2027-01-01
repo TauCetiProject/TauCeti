@@ -40,7 +40,8 @@ two forms above.
 
 The arguments that do not use the source group are stated for `TauCeti.Langlands.IsWeakLiftOf`,
 where a homomorphism `f : H × W → GL_m(ℂ)` and a set of source parameters in `H` at each place
-replace `φ` and `π`. They also apply to families of representations, see `TauCeti.Langlands.LHom.IsPiWeakLift`.
+replace `φ` and `π`. They also apply to families of representations, see
+`TauCeti.Langlands.LHom.IsPiWeakLift`.
 
 ## Main definitions
 
