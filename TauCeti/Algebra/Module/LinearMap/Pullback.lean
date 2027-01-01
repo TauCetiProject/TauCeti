@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Submodule.EqLocus
 public import Mathlib.LinearAlgebra.Prod
 public import Mathlib.RingTheory.Ideal.Maps
+import TauCeti.LinearAlgebra.LinearMap.Ker
 
 /-!
 # Fibre products of modules
@@ -37,6 +38,8 @@ annihilator of the fibre product is the intersection of the annihilators of the 
 * `LinearMap.surjective_pullbackFst_of_surjective`,
   `LinearMap.surjective_pullbackSnd_of_surjective`: the projections are surjective along surjective
   maps.
+* `LinearMap.surjective_pullbackLift_iff`: compatible surjections `a` and `b` induce a surjection
+  to the fibre product exactly when the kernel of their common composite lies in `ker a + ker b`.
 * `LinearMap.annihilator_pullback`: when `f` and `g` are surjective, the annihilator of `M₁ ×_M M₂`
   is the intersection of the annihilators of `M₁` and `M₂`.
 -/
@@ -171,5 +174,47 @@ theorem pullback_eq_ker_sub : f.pullback g = ker (f ∘ₗ fst R M₁ M₂ - g �
   SetLike.ext fun _ ↦ sub_eq_zero.symm
 
 end AddCommGroup
+
+section
+
+variable {R : Type*} [Semiring R] {M₁ M₂ N P : Type*}
+  [AddCommMonoid M₁] [AddCommMonoid M₂] [AddCommMonoid N] [AddCommGroup P]
+  [Module R M₁] [Module R M₂] [Module R N] [Module R P]
+  {f : M₁ →ₗ[R] N} {g : M₂ →ₗ[R] N}
+
+/-- Surjective maps `a` and `b` with equal composites induce a surjection to the fibre product
+if and only if every element in the kernel of the common composite lies in `ker a + ker b`. -/
+theorem surjective_pullbackLift_iff {a : P →ₗ[R] M₁} {b : P →ₗ[R] M₂}
+    (h : f.comp a = g.comp b) (ha : Function.Surjective a) (hb : Function.Surjective b) :
+    Function.Surjective (f.pullbackLift g a b h) ↔ (f.comp a).ker ≤ a.ker ⊔ b.ker := by
+  constructor
+  · intro hs x hx
+    have hx' : f (a x) = g 0 := by simpa [mem_ker] using hx
+    obtain ⟨y, hy⟩ := hs ⟨(a x, 0), (mem_pullback_iff).mpr hx'⟩
+    have he := congrArg Subtype.val hy
+    simp only [coe_pullbackLift_apply, Prod.mk.injEq] at he
+    exact Submodule.mem_sup.mpr
+      ⟨x - y, a.sub_mem_ker_iff_eq.mpr he.1.symm, y, mem_ker.mpr he.2, sub_add_cancel x y⟩
+  · intro hker x
+    obtain ⟨u, hu⟩ := ha x.val.1
+    obtain ⟨v, hv⟩ := hb x.val.2
+    have huv : (f.comp a) u = (f.comp a) v := by
+      calc
+        (f.comp a) u = f x.val.1 := congrArg f hu
+        _ = g x.val.2 := pullback_comm_sq_apply f g x
+        _ = (g.comp b) v := (congrArg g hv).symm
+        _ = (f.comp a) v := (DFunLike.congr_fun h v).symm
+    have hp : u - v ∈ (f.comp a).ker := (f.comp a).sub_mem_ker_iff_eq.mpr huv
+    obtain ⟨s, hs, t, ht, hst⟩ := Submodule.mem_sup.mp (hker hp)
+    have hst' : u = v + t + s := by
+      calc
+        u = u - v + v := (sub_add_cancel u v).symm
+        _ = v + t + s := by rw [← hst]; abel
+    refine ⟨v + t, pullback_ext ?_ ?_⟩
+    · simp only [pullbackFst_apply, coe_pullbackLift_apply]
+      simp only [← hu, hst', map_add, mem_ker.mp hs, add_zero]
+    · simp [coe_pullbackLift_apply, mem_ker.mp ht, hv]
+
+end
 
 end LinearMap
