@@ -57,7 +57,7 @@ In the namespace `TauCeti.Manifold.FreeLoopDGMorseCellSystem`:
 * `isIso_fibrationHomologyMap`: the comparison is an isomorphism when `p` maps to the path component
   of `γ₀`.
 * `isIso_homologyFunctor_map_subtypeVal`: the DG Morse homology only depends on the part of `Z` over
-  the path component of `γ₀`.
+  the path component of `γ₀`, in every integer degree.
 * `homologyFunctor_map_subtypeVal_comp_fibrationHomologyIso_hom`,
   `fibrationHomologyIso_hom_comp_homologyMap_subtypeVal` and
   `homologyFunctor_map_fibrationHomologyIso_hom`: the characterization of the isomorphism by the
@@ -76,7 +76,7 @@ public section
 
 noncomputable section
 
-open Bundle CategoryTheory HomologicalComplex Metric Set TauCeti.DGMorseRegionDatum.CellChains
+open Bundle CategoryTheory HomologicalComplex Metric TauCeti.DGMorseRegionDatum.CellChains
 open scoped ContDiff Manifold
 
 namespace TauCeti.Manifold.FreeLoopDGMorseCellSystem
@@ -125,13 +125,13 @@ theorem isIso_fibrationHomologyMap (hp : ∀ z, p z ∈ pathComponent γ₀) :
       (fun _ hγ ↦ (pathComponent_congr hγ).subset) hp k m S.cutoff_pos
 
 /-- The map of DG Morse homology induced by the inclusion of the part of `Z` over the path component
-of `γ₀` is an isomorphism. -/
-instance isIso_homologyFunctor_map_subtypeVal :
-    IsIso ((S.homologyFunctor m).map (fibrationLocalSystemMap k (b := γ₀) (p' := p)
+of `γ₀` is an isomorphism, in every integer degree. -/
+instance isIso_homologyFunctor_map_subtypeVal (q : ℤ) :
+    IsIso ((S.homologyFunctor q).map (fibrationLocalSystemMap k (b := γ₀) (p' := p)
       (ContinuousMap.subtypeVal (p ⁻¹' pathComponent γ₀)) rfl)) := by
   classical
-  exact isIso_directLimitHomology_map <|
-    isQuasiIso_fibrationLocalSystemMap_subtypeVal k p γ₀ fun _ h ↦ mem_pathComponent_iff.2 h.symm
+  exact isIso_directLimitHomology_map (isQuasiIso_fibrationLocalSystemMap_subtypeVal k p γ₀
+    fun _ h ↦ mem_pathComponent_iff.2 h.symm)
 
 /-- **The DG Morse homology of the free loop space with coefficients in a fibration.** For a map
 `p : Z → 𝓛M`, the DG Morse homology of the free loop space over the path component of `γ₀`, with
@@ -183,21 +183,20 @@ theorem homologyFunctor_map_fibrationHomologyIso_hom {Z' : Type} [TopologicalSpa
     (hl : q.comp l = p) :
     (S.homologyFunctor m).map (fibrationLocalSystemMap k l hl) ≫ (S.fibrationHomologyIso q m).hom =
       (S.fibrationHomologyIso p m).hom ≫ homologyMap ((normalizedCubicalChainComplex k).map
-        (TopCat.ofHom (l.mapsToRestrict (show MapsTo l (p ⁻¹' pathComponent γ₀)
-          (q ⁻¹' pathComponent γ₀) from fun z hz ↦
-            mem_preimage.2 ((DFunLike.congr_fun hl z).symm ▸ hz))))) m := by
+        (TopCat.ofHom (restrictPreimageMap (pathComponent γ₀) hl))) m := by
   classical
-  have h : MapsTo l (p ⁻¹' pathComponent γ₀) (q ⁻¹' pathComponent γ₀) := fun z hz ↦
-    mem_preimage.2 ((DFunLike.congr_fun hl z).symm ▸ hz)
-  have hl' : (q.comp (ContinuousMap.subtypeVal _)).comp (l.mapsToRestrict h) =
-      p.comp (ContinuousMap.subtypeVal _) := by
-    rw [ContinuousMap.comp_assoc, ContinuousMap.subtypeVal_comp_mapsToRestrict,
-      ← ContinuousMap.comp_assoc, hl]
+  have h : (ContinuousMap.subtypeVal (q ⁻¹' pathComponent γ₀)).comp
+      (restrictPreimageMap (pathComponent γ₀) hl) =
+        l.comp (ContinuousMap.subtypeVal (p ⁻¹' pathComponent γ₀)) :=
+    ContinuousMap.ext (coe_restrictPreimageMap (pathComponent γ₀) hl)
+  have hl' : (q.comp (ContinuousMap.subtypeVal _)).comp
+      (restrictPreimageMap (pathComponent γ₀) hl) = p.comp (ContinuousMap.subtypeVal _) := by
+    rw [ContinuousMap.comp_assoc, h, ← ContinuousMap.comp_assoc, hl]
   have hmap : fibrationLocalSystemMap k (b := γ₀) (ContinuousMap.subtypeVal _) rfl ≫
         fibrationLocalSystemMap k l hl =
-      fibrationLocalSystemMap k (l.mapsToRestrict h) hl' ≫
+      fibrationLocalSystemMap k (restrictPreimageMap _ hl) hl' ≫
         fibrationLocalSystemMap k (ContinuousMap.subtypeVal _) rfl := by
-    simp only [← fibrationLocalSystemMap_comp, ContinuousMap.subtypeVal_comp_mapsToRestrict]
+    simp only [← fibrationLocalSystemMap_comp, h]
   rw [← cancel_epi ((S.homologyFunctor m).map (fibrationLocalSystemMap k
       (ContinuousMap.subtypeVal (p ⁻¹' pathComponent γ₀)) rfl)), ← Functor.map_comp_assoc, hmap,
     Functor.map_comp_assoc, homologyFunctor_map_subtypeVal_comp_fibrationHomologyIso_hom,
