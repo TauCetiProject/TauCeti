@@ -776,13 +776,6 @@ theorem exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow
 
 /-! ### Homogeneous dyadic partitions -/
 
-/-- The pieces of a smooth homogeneous dyadic family, as complex symbols, are essentially bounded:
-they are continuous with compact support. This is what makes them `L²` Fourier multipliers. -/
-theorem IsHomogeneousDyadicFamily.memLp_top_ofReal [MeasurableSpace V] [BorelSpace V]
-    {ψ : ℤ → V → ℝ} (hψ : IsHomogeneousDyadicFamily ψ) (j : ℤ) (μ : Measure V) :
-    MemLp (fun ξ ↦ (ψ j ξ : ℂ)) ∞ μ :=
-  ((hψ.contDiff j).continuous.memLp_top_of_hasCompactSupport (hψ.hasCompactSupport j) μ).ofReal
-
 open LittlewoodPaleySquare in
 /-- A smooth homogeneous dyadic family is a dyadic family. -/
 private theorem IsHomogeneousDyadicFamily.exists_isDyadic {ψ : ℤ → V → ℝ}

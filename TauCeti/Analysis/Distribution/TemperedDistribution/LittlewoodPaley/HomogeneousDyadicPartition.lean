@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Distribution.FourierMultiplier
 public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.HomogeneousDyadicPartition
+public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 import TauCeti.Analysis.Distribution.SchwartzSpace.DyadicSymbol
 import TauCeti.Analysis.Distribution.TemperateGrowth
@@ -14,6 +15,7 @@ import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Fourier.ChangeOfVariables
+import TauCeti.Analysis.Normed.Operator.CodRestrict
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Deriv
 
 /-!
@@ -29,7 +31,7 @@ rests.
 * The blocks of a homogeneous dyadic family are bounded on `Lᵖ`, uniformly in `j ∈ ℤ` and
   `1 ≤ p ≤ ∞`, because the convolution kernels `𝓕⁻ ψⱼ` have uniformly bounded `L¹` norms: the
   dilates `ψⱼ (2^j ·)` are supported in one ball and have derivatives bounded uniformly in `j`, and
-  dilation does not change the `L¹` norm of the kernel.
+  dilation does not change the `L¹` norm of the kernel. So they are bounded operators on `Lᵖ`.
 * The blocks of a homogeneous dyadic partition `ψ` determine those of a homogeneous dyadic family
   `ψ'` through nearby indices: `ψ'ⱼ(D) u = ∑_{j - L ≤ k < j + L} ψ'ⱼ(D) ψₖ(D) u` for every tempered
   distribution `u`. The identity is exact, not only modulo distributions with spectrum at the
@@ -45,8 +47,12 @@ The homogeneous Littlewood–Paley blocks of a bump function
 ## Main declarations
 
 * `TauCeti.IsHomogeneousDyadicFamily.hasTemperateGrowth_ofReal`: the pieces are Fourier multipliers.
+* `TauCeti.IsHomogeneousDyadicFamily.memLp_top_ofReal`: the pieces are `L²` Fourier multipliers.
 * `TauCeti.IsHomogeneousDyadicFamily.exists_integral_norm_fourierInv_le`: the `L¹` kernel bound.
 * `TauCeti.IsHomogeneousDyadicFamily.exists_fourierMultiplierCLM_eq_and_norm_le`: the `Lᵖ` bound.
+* `TauCeti.IsHomogeneousDyadicFamily.blockLp`: the blocks as bounded operators on `Lᵖ`.
+* `TauCeti.IsHomogeneousDyadicFamily.blockLp_ae_eq_fourierMultiplierCLM`: the blocks on `Lᵖ` agree
+  with the `L²` Fourier multipliers.
 * `TauCeti.IsHomogeneousDyadicPartition.exists_fourierMultiplierCLM_eq_sum_Ico`: the blocks of a
   homogeneous dyadic family as finite sums over the blocks of a homogeneous dyadic partition.
 * `TauCeti.IsHomogeneousDyadicPartition.exists_fourierMultiplierCLM_eq_and_two_rpow_mul_norm_le`:
@@ -78,6 +84,16 @@ theorem hasTemperateGrowth_ofReal [NormedSpace ℝ E] {ψ : ℤ → E → ℝ}
   Complex.hasTemperateGrowth_ofReal.comp <| .of_norm_iteratedFDeriv_le (hψ.contDiff j) fun k ↦
     have ⟨B, hB⟩ := hψ.exists_norm_iteratedFDeriv_le k
     ⟨B / (2 ^ j) ^ k, hB j⟩
+
+/-- The pieces of a homogeneous dyadic family, as complex symbols, are essentially bounded: they are
+continuous and bounded. This is what makes them `L²` Fourier multipliers. -/
+theorem memLp_top_ofReal [NormedSpace ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E]
+    {ψ : ℤ → E → ℝ} (hψ : IsHomogeneousDyadicFamily ψ) (j : ℤ) (μ : Measure E) :
+    MemLp (fun ξ ↦ (ψ j ξ : ℂ)) ∞ μ := by
+  obtain ⟨B, hB⟩ := hψ.exists_norm_iteratedFDeriv_le 0
+  simp only [norm_iteratedFDeriv_zero] at hB
+  exact (memLp_top_of_bound (hψ.contDiff j).continuous.aestronglyMeasurable _
+    (.of_forall (hB j))).ofReal
 
 variable [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
   {ψ : ℤ → E → ℝ}
@@ -130,6 +146,58 @@ theorem exists_fourierMultiplierCLM_eq_and_norm_le [CompleteSpace F]
   obtain ⟨g, hg, hgf⟩ := TemperedDistribution.exists_fourierMultiplierCLM_eq_and_norm_le σ f
   rw [hσ] at hg hgf
   exact ⟨g, hg, hgf.trans (mul_le_mul_of_nonneg_right (hC j) (norm_nonneg f))⟩
+
+/-! ### The blocks as operators on `Lᵖ` -/
+
+variable (F) in
+/-- The block `f ↦ ψⱼ(D) f` of a homogeneous dyadic family as a bounded operator on `Lᵖ`, for
+`1 ≤ p ≤ ∞`. -/
+noncomputable def blockLp [CompleteSpace F] (hψ : IsHomogeneousDyadicFamily ψ) (p : ℝ≥0∞)
+    [Fact (1 ≤ p)] (j : ℤ) :
+    Lp F p (volume : Measure E) →L[ℂ] Lp F p (volume : Measure E) :=
+  ((fourierMultiplierCLM F fun ξ ↦ (ψ j ξ : ℂ)).toLinearMap ∘ₗ
+    (Lp.toTemperedDistributionCLM F volume p).toLinearMap).mkContinuousCodRestrictOfInjective
+    (Lp.toTemperedDistributionCLM F volume p).toLinearMap
+    (LinearMap.ker_eq_bot.1 Lp.ker_toTemperedDistributionCLM_eq_bot) <|
+      hψ.exists_fourierMultiplierCLM_eq_and_norm_le.imp fun _ hC f ↦
+        (hC j f).imp fun _ hg ↦ ⟨by
+          simp only [LinearMap.comp_apply, ContinuousLinearMap.coe_coe,
+            Lp.toTemperedDistributionCLM_apply, hg.1], hg.2⟩
+
+/-- The tempered distribution of `hψ.blockLp F p j f` is `ψⱼ(D) f`. -/
+@[simp]
+theorem toTemperedDistribution_blockLp [CompleteSpace F] (hψ : IsHomogeneousDyadicFamily ψ)
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (j : ℤ) (f : Lp F p (volume : Measure E)) :
+    (hψ.blockLp F p j f : 𝓢'(E, F)) =
+      fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ)) (f : 𝓢'(E, F)) := by
+  rw [← Lp.toTemperedDistributionCLM_apply, ← ContinuousLinearMap.coe_coe, blockLp,
+    LinearMap.mkContinuousCodRestrictOfInjective_comp_apply, LinearMap.comp_apply,
+    ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_coe, Lp.toTemperedDistributionCLM_apply]
+
+/-- The block `hψ.blockLp F p j f` is the only `Lᵖ` function which represents the tempered
+distribution `ψⱼ(D) f`. -/
+theorem blockLp_eq_iff [CompleteSpace F] (hψ : IsHomogeneousDyadicFamily ψ) {p : ℝ≥0∞}
+    [Fact (1 ≤ p)] {j : ℤ} {f g : Lp F p (volume : Measure E)} :
+    hψ.blockLp F p j f = g ↔
+      fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ)) (f : 𝓢'(E, F)) = g := by
+  rw [← toTemperedDistribution_blockLp, Lp.toTemperedDistribution_injective.eq_iff]
+
+/-- **The `Lᵖ` and the `L²` blocks agree.** If `f ∈ Lᵖ` and `f' ∈ L²` are almost everywhere equal,
+then the block `ψⱼ(D) f` in `Lᵖ` is almost everywhere equal to the `L²` Fourier multiplier with
+symbol `ψⱼ` applied to `f'`. The symbol enters as any element of `L^∞` almost everywhere equal to
+`ψⱼ`. -/
+theorem blockLp_ae_eq_fourierMultiplierCLM {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℂ H] [CompleteSpace H] (hψ : IsHomogeneousDyadicFamily ψ) {p : ℝ≥0∞}
+    [Fact (1 ≤ p)] (j : ℤ) {m : Lp ℂ ∞ (volume : Measure E)}
+    (hm : m =ᵐ[volume] fun ξ ↦ (ψ j ξ : ℂ)) {f : Lp H p (volume : Measure E)}
+    {f' : Lp H 2 (volume : Measure E)} (hf : f =ᵐ[volume] f') :
+    hψ.blockLp H p j f =ᵐ[volume] Lp.fourierMultiplierCLM H m f' := by
+  have hψj := hψ.memLp_top_ofReal j (volume : Measure E)
+  have hm' : m = hψj.toLp _ := Lp.ext (hm.trans hψj.coeFn_toLp.symm)
+  refine Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.1 ?_
+  rw [toTemperedDistribution_blockLp, Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.2 hf,
+    Lp.fourierMultiplierCLM_toTemperedDistribution_eq f' (hψ.hasTemperateGrowth_ofReal j) hψj,
+    ← hm']
 
 end IsHomogeneousDyadicFamily
 

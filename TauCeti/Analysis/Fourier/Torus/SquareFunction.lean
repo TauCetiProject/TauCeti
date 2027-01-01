@@ -601,22 +601,17 @@ operator on `Lᵖ(𝕋ᵈ)`. -/
 private def littlewoodPaleyBlockLpCLM (j : ℕ) :
     Lp ℂ p (volume : Measure (UnitAddTorus d)) →L[ℂ] Lp ℂ p (volume : Measure (UnitAddTorus d)) :=
   LinearMap.mkContinuousOfExistsBound
-    ({ toFun f := littlewoodPaleyBlockLp φ p j (mFourierCoeff f)
-       map_add' := littlewoodPaleyBlockLp_mFourierCoeff_add j
-       map_smul' c f := by
-        rw [RingHom.id_apply, ← map_smul]
-        congr 1
-        funext n
-        rw [mFourierCoeff_congr_ae (Lp.coeFn_smul c f), mFourierCoeff_smul, Pi.smul_apply] } :
-      Lp ℂ p (volume : Measure (UnitAddTorus d)) →ₗ[ℂ] Lp ℂ p (volume : Measure (UnitAddTorus d)))
+    (littlewoodPaleyBlockLp φ p j ∘ₗ mFourierCoeffLpₗ p)
     (by
       obtain ⟨C, -, hC⟩ := exists_norm_littlewoodPaleyBlockLp_mFourierCoeff_le φ
-      exact ⟨C, hC p j⟩)
+      exact ⟨C, fun f ↦ by
+        simpa only [LinearMap.comp_apply, mFourierCoeffLpₗ_apply] using hC p j f⟩)
 
 private theorem littlewoodPaleyBlockLpCLM_apply (j : ℕ)
     (f : Lp ℂ p (volume : Measure (UnitAddTorus d))) :
-    littlewoodPaleyBlockLpCLM φ j f = littlewoodPaleyBlockLp φ p j (mFourierCoeff f) :=
-  rfl
+    littlewoodPaleyBlockLpCLM φ j f = littlewoodPaleyBlockLp φ p j (mFourierCoeff f) := by
+  rw [littlewoodPaleyBlockLpCLM, LinearMap.mkContinuousOfExistsBound_apply, LinearMap.comp_apply,
+    mFourierCoeffLpₗ_apply]
 
 /-- For `f ∈ Lᵖ(𝕋ᵈ)` which is also a function in `L²(𝕋ᵈ)`, the square functions of the blocks of
 `f` in `Lᵖ(𝕋ᵈ)` and in `L²(𝕋ᵈ)` have the same `Lᵖ` norm. -/
