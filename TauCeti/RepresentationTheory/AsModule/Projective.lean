@@ -72,7 +72,8 @@ instance moduleProjective_coinvariants_of_projective {k G V : Type*} [CommRing k
       MonoidAlgebra.of_apply, TauCeti.Coinvariants.mk_single_one_smul]
   · simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, asModuleEquiv_map_smul,
       asAlgebraHom_single_one, Coinvariants.mk_self_apply]
-  · simp
+  · simp only [LinearMap.comp_apply, LinearMap.id_apply, Coinvariants.lift_mk,
+      TauCeti.Coinvariants.lift_mk, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
 
 variable {k G H V : Type*} [CommSemiring k] [Group G] [Group H] [AddCommMonoid V] [Module k V]
 
