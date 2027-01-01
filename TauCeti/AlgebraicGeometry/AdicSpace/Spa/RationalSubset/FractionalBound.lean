@@ -44,7 +44,10 @@ same reason the bounds do not change when `f` is multiplied by such a unit.
 
 * `TauCeti.ValuationSpectrum.fracPowLE_inter_spa`, `TauCeti.ValuationSpectrum.fracPowGE_inter_spa`:
   for a unit `g`, the fractional bounds cut out rational subsets of `Spa(A, A⁺)`.
-* `TauCeti.ValuationSpectrum.rationalSubset_annulusNumerators`: for `q ≠ 0`, the bounds
+* `TauCeti.ValuationSpectrum.rationalSubset_annulusNumerators`: for positive `a` and `b'`, the bounds
+  `|f ^ b| ≤ |g ^ a|` and `|g ^ a'| ≤ |f ^ b'|` cut out a rational subset of the locus where neither
+  `f` nor `g` vanishes.
+* `TauCeti.ValuationSpectrum.rationalSubset_annulusNumerators_num_den`: for `q ≠ 0`, the bounds
   `|g| ^ q' ≤ |f| ≤ |g| ^ q` cut out a rational subset of the locus where neither `f` nor `g`
   vanishes.
 * `TauCeti.ValuationSpectrum.mem_fracPowLE_iff_vle_of_pow_eq`,
@@ -100,32 +103,41 @@ theorem fracPowGE_inter_spa [DecidableEq A] (Aplus : Subring A) (f : A) {g : A} 
   exact ⟨fun ⟨hv, hspa⟩ ↦ ⟨hspa, hv, fun h ↦ hg' v (v.toValuativeRel.vle_trans hv h)⟩,
     fun ⟨hspa, hv, _⟩ ↦ ⟨hv, hspa⟩⟩
 
-/-- **Two fractional bounds cut out a rational subset** of the locus where neither `f` nor `g`
-vanishes: for `q = a / b ≠ 0` and `q' = a' / b'` in lowest terms, the numerators `f ^ (b + b')`,
-`g ^ (a + a')` and the denominator `g ^ a f ^ b'` give the fractions `f ^ b / g ^ a` and
-`g ^ a' / f ^ b'`, which are at most `1` exactly where `|g| ^ q' ≤ |f| ≤ |g| ^ q`. -/
-theorem rationalSubset_annulusNumerators (Aplus : Subring A) (f g : A) {q : ℚ≥0} (hq : q ≠ 0)
-    (q' : ℚ≥0) :
-    rationalSubset Aplus (annulusNumerators f g q.num q.den q'.num q'.den)
-        (annulusDenominator f g q.num q'.den) =
+/-- **An annulus is a rational subset**: for `a` and `b'` positive, the numerators `f ^ (b + b')`,
+`g ^ (a + a')` and the denominator `g ^ a f ^ b'` cut out the points of `Spa(A, A⁺)` at which
+neither `f` nor `g` vanishes and `v(f ^ b) ≤ v(g ^ a)`, `v(g ^ a') ≤ v(f ^ b')`. -/
+theorem rationalSubset_annulusNumerators (Aplus : Subring A) (f g : A) {a b' : ℕ} (ha : a ≠ 0)
+    (hb' : b' ≠ 0) (b a' : ℕ) :
+    rationalSubset Aplus (annulusNumerators f g a b a' b') (annulusDenominator f g a b') =
       {v | v ∈ spa Aplus ∧ (g ∉ v.supp ∧ f ∉ v.supp) ∧
-        v ∈ fracPowLE f g q ∧ v ∈ fracPowGE f g q'} := by
+        v.toValuativeRel.vle (f ^ b) (g ^ a) ∧ v.toValuativeRel.vle (g ^ a') (f ^ b')} := by
   ext v
   let _ := v.toValuativeRel
   -- a positive power of `x` has positive valuation exactly when `x` is off the support
   have hpos {x : A} {k : ℕ} (hk : k ≠ 0) : 0 <ᵥ x ^ k ↔ x ∉ v.supp := by
     rw [← ValuativeRel.not_vle, vle_pow_zero_iff v x hk, mem_supp_iff]
-  have ha := NNRat.num_ne_zero.mpr hq
-  have hs : ¬ g ^ q.num * f ^ q'.den ≤ᵥ 0 ↔ g ∉ v.supp ∧ f ∉ v.supp := by
+  have hs : ¬ g ^ a * f ^ b' ≤ᵥ 0 ↔ g ∉ v.supp ∧ f ∉ v.supp := by
     rw [← mem_supp_iff, Ideal.IsPrime.mul_mem_iff_mem_or_mem inferInstance, not_or,
       Ideal.IsPrime.pow_mem_iff_mem inferInstance _ (Nat.pos_of_ne_zero ha),
-      Ideal.IsPrime.pow_mem_iff_mem inferInstance _ q'.den_pos]
+      Ideal.IsPrime.pow_mem_iff_mem inferInstance _ (Nat.pos_of_ne_zero hb')]
   simp only [mem_rationalSubset_iff, mem_annulusNumerators_iff, annulusDenominator_def,
-    forall_eq_or_imp, forall_eq, Set.mem_ofPred_eq, mem_fracPowLE, mem_fracPowGE]
+    forall_eq_or_imp, forall_eq, Set.mem_ofPred_eq]
   rw [hs, and_comm (a := _ ∧ _) (b := g ∉ v.supp ∧ f ∉ v.supp)]
   refine and_congr_right fun _ ↦ and_congr_right fun ⟨hg, hf⟩ ↦ and_congr ?_ ?_
-  · rw [pow_add, ValuativeRel.mul_vle_mul_iff_left ((hpos q'.den_ne_zero).mpr hf)]
+  · rw [pow_add, ValuativeRel.mul_vle_mul_iff_left ((hpos hb').mpr hf)]
   · rw [pow_add, ValuativeRel.mul_vle_mul_iff_right ((hpos ha).mpr hg)]
+
+/-- **Two fractional bounds cut out a rational subset** of the locus where neither `f` nor `g`
+vanishes: this is the annulus with exponents `a, b, a', b'`, for `q = a / b ≠ 0` and `q' = a' / b'`
+in lowest terms, on which `|g| ^ q' ≤ |f| ≤ |g| ^ q`. -/
+theorem rationalSubset_annulusNumerators_num_den (Aplus : Subring A) (f g : A) {q : ℚ≥0}
+    (hq : q ≠ 0) (q' : ℚ≥0) :
+    rationalSubset Aplus (annulusNumerators f g q.num q.den q'.num q'.den)
+        (annulusDenominator f g q.num q'.den) =
+      {v | v ∈ spa Aplus ∧ (g ∉ v.supp ∧ f ∉ v.supp) ∧
+        v ∈ fracPowLE f g q ∧ v ∈ fracPowGE f g q'} := by
+  simp only [mem_fracPowLE, mem_fracPowGE]
+  exact rationalSubset_annulusNumerators Aplus f g (NNRat.num_ne_zero.mpr hq) q'.den_ne_zero _ _
 
 variable {Aplus : Subring A} {v : Spv A} {f g c : A} {q : ℚ≥0} {a b : ℕ}
 

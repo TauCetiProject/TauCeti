@@ -279,7 +279,7 @@ theorem rationalSubset_windowNumerators (hq : q ≠ 0) :
         (windowDenominator p ϖ q q') =
       {v | v ∈ spaY p ϖ ∧ IsRadiusLowerBound p ϖ q v ∧ IsRadiusUpperBound p ϖ q' v} := by
   rw [windowNumerators_eq_annulusNumerators, windowDenominator_eq_annulusDenominator,
-    rationalSubset_annulusNumerators _ _ _ hq]
+    rationalSubset_annulusNumerators_num_den _ _ _ hq]
   ext v
   simp only [Set.mem_ofPred_eq, mem_spaY_iff, isRadiusLowerBound_iff_mem_fracPowLE,
     isRadiusUpperBound_iff_mem_fracPowGE, and_assoc]

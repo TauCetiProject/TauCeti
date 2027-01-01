@@ -196,7 +196,8 @@ theorem ramifiedSpaYAdicSpace_obj :
 theorem isAnalytic_ramifiedSpaYAdicSpace : (ramifiedSpaYAdicSpace P hI hπ hR).IsAnalytic := by
   rw [AdicSpace.isAnalytic_iff_analyticPoints_eq_univ, ramifiedSpaYAdicSpace_obj]
   exact analyticPoints_presentationLimitPreAdicSpace_restrict_eq_univ P _ _ _ _ fun y ↦
-    (ramifiedSpaYInclusion_apply_val ϖ y).symm ▸ ramifiedSpaY_subset_spaAnalytic hI y.property
+    (ramifiedSpaYInclusion_apply_val ϖ y).symm ▸ ramifiedSpaY_subset_spaAnalytic
+      (hI.isTopologicallyNilpotent_of_mem (Ideal.subset_span (by simp))) ϖ y.property
 
 /-- The period domain `𝒴` as a ringed space, forgetting the topology on sections. -/
 abbrev ramifiedSpaYRingSheafedSpace : SheafedSpace.{_, _, v} CommRingCat.{v} :=

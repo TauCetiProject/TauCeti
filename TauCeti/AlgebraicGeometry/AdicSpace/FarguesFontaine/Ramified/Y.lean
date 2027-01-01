@@ -54,8 +54,8 @@ The last four results and the scaling of windows are for the `(π, [ϖ])`-adic t
 `R` and a bijective `q`-th power map of `R`.
 
 * `TauCeti.FarguesFontaine.isOpen_val_preimage_ramifiedSpaY` : `𝒴` is open in the adic spectrum.
-* `TauCeti.FarguesFontaine.ramifiedSpaY_subset_spaAnalytic` : the points of `𝒴` are analytic, for
-  the `(π, [ϖ])`-adic topology.
+* `TauCeti.FarguesFontaine.ramifiedSpaY_subset_spaAnalytic` : the points of `𝒴` are analytic, if
+  `π` is topologically nilpotent.
 * `TauCeti.FarguesFontaine.rationalSubset_annulusNumerators_eq_image_ramifiedSpaYWindow` : the
   window of `𝒴` from `r` to `s`, for `r ≠ 0`, is a rational subset of `Spa(W_π(R), W_π(R))`.
 * `TauCeti.FarguesFontaine.iSup_ramifiedSpaYWindow` : the windows `[c ^ (-n), c ^ n]` exhaust `𝒴`,
@@ -184,13 +184,13 @@ variable (π) in
 theorem ramifiedSpaY_subset_spa (ϖ : R) : ramifiedSpaY π ϖ ⊆ spa (⊤ : Subring (W R)) :=
   fun v hv ↦ ((mem_ramifiedSpaY_iff ϖ v).mp hv).1
 
-/-- **`𝒴` consists of analytic points** of `Spa(W_π(R), W_π(R))`, for the `(π, [ϖ])`-adic
-topology. -/
-theorem ramifiedSpaY_subset_spaAnalytic {ϖ : R}
-    (hI : IsAdic (Ideal.span {algebraMap O (RamifiedWittVector π R) π, teichmuller ϖ})) :
-    ramifiedSpaY π ϖ ⊆ spaAnalytic (⊤ : Subring (W R)) := fun v hv ↦
-  (mem_spaAnalytic_iff _ _).mpr ⟨hv.1, (isAnalyticPoint_iff_not_le_supp_of_isAdic hI v).mpr
-    fun h ↦ hv.2.1 (h (Ideal.subset_span (by simp)))⟩
+/-- **`𝒴` consists of analytic points** of `Spa(W_π(R), W_π(R))`, if `π` is topologically nilpotent,
+for instance for the `(π, [ϖ])`-adic topology. -/
+theorem ramifiedSpaY_subset_spaAnalytic (hπ : IsTopologicallyNilpotent (algebraMap O (W R) π))
+    (ϖ : R) : ramifiedSpaY π ϖ ⊆ spaAnalytic (⊤ : Subring (W R)) := fun v hv ↦
+  have h := (mem_ramifiedSpaY_iff ϖ v).mp hv
+  (mem_spaAnalytic_iff _ _).mpr
+    ⟨h.1, isAnalyticPoint_of_isTopologicallyNilpotent_notMem_supp hπ h.2.1⟩
 
 variable (π) in
 /-- The inclusion of `𝒴` into `Spa(W_π(R), W_π(R))`, as a morphism of topological spaces. -/
@@ -258,7 +258,7 @@ theorem rationalSubset_annulusNumerators_eq_image_ramifiedSpaYWindow {r : ℚ≥
           s.den)
         (Huber.annulusDenominator (teichmuller ϖ : W R) (algebraMap O (W R) π) r.num s.den) =
       Subtype.val '' (ramifiedSpaYWindow π ϖ r s : Set (ramifiedSpaY π ϖ)) := by
-  rw [rationalSubset_annulusNumerators _ _ _ hr]
+  rw [rationalSubset_annulusNumerators_num_den _ _ _ hr]
   ext v
   simp only [Set.mem_ofPred_eq, Set.mem_image, SetLike.mem_coe, mem_ramifiedSpaYWindow_iff,
     Subtype.exists, exists_and_left, exists_prop, exists_eq_right_right, mem_ramifiedSpaY_iff]

@@ -19,8 +19,7 @@ and `b'` are positive, it is the rational subset given over a common denominator
 T = {f ^ (b + b'), g ^ (a + a')},      s₀ = g ^ a f ^ b'.
 ```
 
-For `a / b` and `a' / b'` in lowest terms, this is
-`TauCeti.ValuationSpectrum.rationalSubset_annulusNumerators`.
+This is `TauCeti.ValuationSpectrum.rationalSubset_annulusNumerators`.
 
 This file contains the facts on `T` and `s₀` which hold for all `f` and `g`, and for all exponents
 unless a hypothesis says otherwise. The windows of the
