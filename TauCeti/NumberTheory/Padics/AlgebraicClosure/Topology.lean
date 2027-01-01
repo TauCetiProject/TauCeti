@@ -50,17 +50,6 @@ theorem AlgEquiv.continuous_padicAlgCl (g : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAl
     Continuous g :=
   (AddMonoidHomClass.isometry_of_norm g (AlgEquiv.norm_apply g)).continuous
 
-/-- A solvably closed subfield stays solvably closed when viewed as an intermediate field. -/
-private theorem isSolvablyClosed_toIntermediateField {K L : Type*} [Field K] [Field L] [Algebra K L]
-    (S : Subfield L) [TauCeti.IsSolvablyClosed S] (h : ∀ x, algebraMap K L x ∈ S) :
-    TauCeti.IsSolvablyClosed (S.toIntermediateField h) := by
-  have hmem (x : L) : x ∈ S.toIntermediateField h ↔ x ∈ S := by
-    rw [← SetLike.mem_coe, Subfield.coe_toIntermediateField, SetLike.mem_coe]
-  let f : S →+* S.toIntermediateField h :=
-    S.subtype.codRestrict _ fun x ↦ (hmem x).mpr x.property
-  exact .of_ringEquiv (RingEquiv.ofBijective f
-    ⟨f.injective, fun y ↦ ⟨⟨y, (hmem y).mp y.property⟩, Subtype.ext rfl⟩⟩)
-
 /-- **An embedding of a solvably closed field in `ℚ_pᵃˡᵍ` has dense image.** In particular this
 holds for an algebraically closed field. -/
 theorem RingHom.denseRange_padicAlgCl {Ω : Type*} [Field Ω] [TauCeti.IsSolvablyClosed Ω]
@@ -69,7 +58,7 @@ theorem RingHom.denseRange_padicAlgCl {Ω : Type*} [Field Ω] [TauCeti.IsSolvabl
   have := e.fieldRange.isSolvablyClosed_topologicalClosure
   -- the closure of the image is an intermediate field of `ℚ_pᵃˡᵍ / ℚ_p`, hence everything
   have hS := e.fieldRange.algebraMap_mem_topologicalClosure_padicAlgCl
-  have := isSolvablyClosed_toIntermediateField _ hS
+  have := e.fieldRange.topologicalClosure.isSolvablyClosed_toIntermediateField hS
   have hC : ⊤ ≤ e.fieldRange.topologicalClosure.toIntermediateField hS :=
     (TauCeti.solvableClosure_eq_top_of_isNonarchimedeanLocalField ℚ_[p] (PadicAlgCl p)).ge.trans
       TauCeti.solvableClosure_le
