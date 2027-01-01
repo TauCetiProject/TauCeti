@@ -43,7 +43,7 @@ product Hermitian metric of `V ⊠ W`
 (`TauCeti.ExternalTensor.isContMDiffRiemannianBundle_rclikeToReal`).
 Indeed `V ⊠ W` is the tensor product of the pullbacks of `V` and `W` along the two projections, so
 this follows from the result for tensor products of bundles over the same base
-(`TauCeti.contMDiffOn_tensorProduct_localFrame_of_apply_tmul`).
+(`TauCeti.contMDiffOn_apply_tensorProduct_localFrame_of_apply_tmul`).
 
 ## Main declarations
 
@@ -176,7 +176,7 @@ theorem isContMDiffRiemannianBundle_rclikeToReal
   refine isContMDiffRiemannianBundle_of_contMDiffOn_inner_localFrame
     (Complex.basisOneI.smulTower
       (ProjectiveTensor.basis (Module.finBasis ℂ F) (Module.finBasis ℂ G)))
-    (contMDiffOn_tensorProduct_localFrame_of_apply_tmul
+    (contMDiffOn_apply_tensorProduct_localFrame_of_apply_tmul
       (V := (ContinuousMap.fst : C(M × N, M)) *ᵖ V) (W := (ContinuousMap.snd : C(M × N, N)) *ᵖ W)
       (g := fun _ ↦ inner ℝ) (fun p v v' w w' ↦ ?_) _ _)
   -- The fibres of the pullbacks at `p` are `V p.1` and `W p.2` by definition, so this is

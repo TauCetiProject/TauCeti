@@ -24,11 +24,10 @@ Let `V` and `W` be complex vector bundles over a real manifold with Hermitian me
 the tensor product `x ↦ V x ⊗[ℂ] W x` carry the inner product
 `⟪v ⊗ w, v' ⊗ w'⟫ = ⟪v, v'⟫ ⟪w, w'⟫` of Mathlib (`TensorProduct.inner_tmul`). If the metrics of `V`
 and `W` are `C^n`, then so is this one
-(`TauCeti.isContMDiffRiemannianBundle_tensorProduct_complex`). This is
-checked on the vectors of a local frame
-(`TauCeti.contMDiffOn_tensorProduct_localFrame_of_apply_tmul`), in a form which does not depend on
-the norm chosen on the fibres and so also applies to the external tensor product `V ⊠ W` over
-`M × N` (`TauCeti.ExternalTensor.isContMDiffRiemannianBundle_rclikeToReal`).
+(`TauCeti.isContMDiffRiemannianBundle_tensorProduct_complex`). This is checked on the vectors of a
+local frame (`TauCeti.contMDiffOn_apply_tensorProduct_localFrame_of_apply_tmul`), in a form which
+does not depend on the norm chosen on the fibres and so also applies to the external tensor product
+`V ⊠ W` over `M × N` (`TauCeti.ExternalTensor.isContMDiffRiemannianBundle_rclikeToReal`).
 
 As for every Hermitian bundle here, the condition is on the real part of the metric. The real inner
 products on the fibres of the tensor product are arbitrary ones with the norm of the complex inner
@@ -61,7 +60,8 @@ functions of two vectors of `V ⊗ W` with `g (v ⊗ w) (v' ⊗ w') = Re (⟪v, 
 `C^n` on pairs of vectors of the local frame for the real basis `bₖ ⊗ cₗ, i • (bₖ ⊗ cₗ)` of the
 model fibre. The topology and the real structure of the fibres of `V ⊗ W` are arbitrary, so `g` may
 be the real part of the tensor product metric for any of the norms defining it. -/
-theorem contMDiffOn_tensorProduct_localFrame_of_apply_tmul [∀ x, TopologicalSpace (V x ⊗[ℂ] W x)]
+theorem contMDiffOn_apply_tensorProduct_localFrame_of_apply_tmul
+    [∀ x, TopologicalSpace (V x ⊗[ℂ] W x)]
     [∀ x, IsModuleTopology ℂ (V x ⊗[ℂ] W x)] [∀ x, Module ℝ (V x ⊗[ℂ] W x)]
     [VectorBundle ℝ (ProjectiveTensor ℂ F G) (fun x ↦ V x ⊗[ℂ] W x)]
     {g : Π x, V x ⊗[ℂ] W x → V x ⊗[ℂ] W x → ℝ}
@@ -118,7 +118,7 @@ instance isContMDiffRiemannianBundle_tensorProduct_complex :
     ContMDiffVectorBundle.tensorProduct_restrictScalars
   refine isContMDiffRiemannianBundle_of_contMDiffOn_inner_localFrame
     (Complex.basisOneI.smulTower (ProjectiveTensor.basis (finBasis ℂ F) (finBasis ℂ G)))
-    (contMDiffOn_tensorProduct_localFrame_of_apply_tmul (g := fun _ ↦ inner ℝ)
+    (contMDiffOn_apply_tensorProduct_localFrame_of_apply_tmul (g := fun _ ↦ inner ℝ)
       (fun x v v' w w' ↦ ?_) _ _)
   rw [inner_real_eq_re_inner ℂ, TensorProduct.inner_tmul, RCLike.re_eq_complex_re]
 
