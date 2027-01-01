@@ -17,6 +17,10 @@ and the remaining entry `X ⟶ Y'` is arbitrary
 object into its torsion-free part `X` and its torsion part `Y`. In particular the two parts are
 determined up to isomorphism (`CategoryTheory.Limits.biprod.nonempty_iso_iff_of_subsingleton`), and
 the automorphisms of `X ⊞ Y` are counted by those of `X`, those of `Y` and the morphisms `X ⟶ Y`.
+
+When the second summand is the same object `A` on both sides, one of the two conditions is enough if
+one-sided inverses in `End A` are two-sided: then `X ⊞ A ≅ Y ⊞ A` gives `X ≅ Y` as soon as there are
+no nonzero morphisms `A ⟶ Y` (`CategoryTheory.Limits.biprod.cancelRightOfSubsingleton`).
 -/
 
 public section
@@ -103,5 +107,45 @@ theorem nonempty_iso_iff_of_subsingleton (h : Subsingleton (Y ⟶ X'))
     Nonempty (X ⊞ Y ≅ X' ⊞ Y') ↔ Nonempty (X ≅ X') ∧ Nonempty (Y ≅ Y') := by
   rw [(isoEquivOfSubsingleton h h').nonempty_congr, nonempty_prod, nonempty_prod,
     and_iff_left (⟨0⟩ : Nonempty (X ⟶ Y'))]
+
+/-- **Cancellation of a common summand**: if there are no nonzero morphisms `A ⟶ Y` and one-sided
+inverses in `End A` are two-sided, an isomorphism `X ⊞ A ≅ Y ⊞ A` restricts to an isomorphism
+`X ≅ Y`. -/
+noncomputable def cancelRightOfSubsingleton {A : C} [IsDedekindFiniteMonoid (End A)]
+    (h : Subsingleton (A ⟶ Y)) (e : X ⊞ A ≅ Y ⊞ A) : X ≅ Y :=
+  have he : biprod.inr ≫ e.hom ≫ biprod.fst = 0 := Subsingleton.elim _ _
+  have hinr : (biprod.inr ≫ e.hom ≫ biprod.snd) ≫ biprod.inr = biprod.inr ≫ e.hom :=
+    biprod.hom_ext _ _ (by simp [he]) (by simp)
+  have hA' : (biprod.inr ≫ e.hom ≫ biprod.snd) ≫ biprod.inr ≫ e.inv ≫ biprod.snd = 𝟙 A := by
+    have := hinr =≫ (e.inv ≫ biprod.snd)
+    simpa only [Category.assoc, Iso.hom_inv_id_assoc, biprod.inr_snd] using this
+  have hA : (biprod.inr ≫ e.inv ≫ biprod.snd) ≫ biprod.inr ≫ e.hom ≫ biprod.snd = 𝟙 A :=
+    -- Multiplication in `End A` is composition in the opposite order.
+    congrArg End.asHom (mul_eq_one_symm (a := End.of (biprod.inr ≫ e.inv ≫ biprod.snd))
+      (b := End.of (biprod.inr ≫ e.hom ≫ biprod.snd)) (End.ext hA'))
+  have hzero : (biprod.inr ≫ e.hom ≫ biprod.snd) ≫ biprod.inr ≫ e.inv ≫ biprod.fst = 0 := by
+    have := hinr =≫ (e.inv ≫ biprod.fst)
+    simpa only [Category.assoc, Iso.hom_inv_id_assoc, biprod.inr_fst] using this
+  have he' : biprod.inr ≫ e.inv ≫ biprod.fst = 0 := by
+    rw [← Category.id_comp (biprod.inr ≫ e.inv ≫ biprod.fst), ← hA, Category.assoc, hzero,
+      comp_zero]
+  have hfst : biprod.fst ≫ biprod.inl ≫ e.hom ≫ biprod.fst = e.hom ≫ biprod.fst :=
+    biprod.hom_ext' _ _ (by simp) (by simp [he])
+  have hfst' : biprod.fst ≫ biprod.inl ≫ e.inv ≫ biprod.fst = e.inv ≫ biprod.fst :=
+    biprod.hom_ext' _ _ (by simp) (by simp [he'])
+  { hom := biprod.inl ≫ e.hom ≫ biprod.fst
+    inv := biprod.inl ≫ e.inv ≫ biprod.fst
+    hom_inv_id := by simp [hfst']
+    inv_hom_id := by simp [hfst] }
+
+@[simp]
+theorem cancelRightOfSubsingleton_hom {A : C} [IsDedekindFiniteMonoid (End A)]
+    (h : Subsingleton (A ⟶ Y)) (e : X ⊞ A ≅ Y ⊞ A) :
+    (cancelRightOfSubsingleton h e).hom = biprod.inl ≫ e.hom ≫ biprod.fst := (rfl)
+
+@[simp]
+theorem cancelRightOfSubsingleton_inv {A : C} [IsDedekindFiniteMonoid (End A)]
+    (h : Subsingleton (A ⟶ Y)) (e : X ⊞ A ≅ Y ⊞ A) :
+    (cancelRightOfSubsingleton h e).inv = biprod.inl ≫ e.inv ≫ biprod.fst := (rfl)
 
 end CategoryTheory.Limits.biprod
