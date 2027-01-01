@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.MonoidAlgebra.Conjugation
-public import TauCeti.Algebra.MonoidAlgebra.Center.MapDomain
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Basic
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.Algebra.MonoidAlgebra.Jacobson
@@ -91,25 +90,32 @@ algebra under conjugation. -/
 noncomputable def blockStabilizer (b : Subalgebra.center R R[N]) : Subgroup G :=
   (MulAction.stabilizer (R[N] ≃ₐ[R] R[N]) (b : R[N])).comap (conjNormalAlgAut R R N)
 
+/-- The block stabilizer is the preimage of the stabilizer under algebra automorphisms. -/
+theorem blockStabilizer_def :
+    blockStabilizer b =
+      (MulAction.stabilizer (R[N] ≃ₐ[R] R[N]) (b : R[N])).comap (conjNormalAlgAut R R N) :=
+  (rfl)
+
 /-- Membership in the stabilizer means that conjugation fixes the central element. -/
+@[simp]
 theorem mem_blockStabilizer_iff :
     g ∈ blockStabilizer b ↔ conjNormalAlgAut R R N g (b : R[N]) = b := by
-  rw [blockStabilizer, Subgroup.mem_comap, MulAction.mem_stabilizer_iff]
-  rfl
+  rw [blockStabilizer_def, Subgroup.mem_comap, MulAction.mem_stabilizer_iff, AlgEquiv.smul_def]
 
 @[simp]
 theorem blockStabilizer_zero :
     blockStabilizer (0 : Subalgebra.center R R[N]) = ⊤ := by
   ext
-  simp [mem_blockStabilizer_iff]
+  simp
 
 @[simp]
 theorem blockStabilizer_one :
     blockStabilizer (1 : Subalgebra.center R R[N]) = ⊤ := by
   ext
-  simp [mem_blockStabilizer_iff]
+  simp
 
 /-- Covering is constant on conjugacy orbits of subgroup blocks. -/
+@[simp]
 theorem blockCovers_centerCongr_conjNormalAlgAut_iff {B : Subalgebra.center R R[G]} :
     BlockCovers N.subtype B (Subalgebra.centerCongr (conjNormalAlgAut R R N g) b) ↔
       BlockCovers N.subtype B b := by
@@ -118,8 +124,9 @@ theorem blockCovers_centerCongr_conjNormalAlgAut_iff {B : Subalgebra.center R R[
       conjNormalAlgAut R R N g (b : R[N]) := Subalgebra.centerCongr_apply_coe _ _
   rw [blockCovers_iff, blockCovers_iff, hc]
   apply not_congr
-  rw [← hu.mul_left_eq_zero, mul_assoc, ← of_mul_mapDomain_subtype R, ← mul_assoc,
-    ← Subalgebra.mem_center_iff.mp B.property, mul_assoc, hu.mul_right_eq_zero]
+  have hcomm : Commute (of R G g) (B : R[G]) := Subalgebra.mem_center_iff.mp B.property _
+  rw [← hu.mul_left_eq_zero, mul_assoc, ← of_mul_mapDomain_subtype R,
+    ← hcomm.left_comm, hu.mul_right_eq_zero]
 
 /-- The stabilizer is detected by commutation inside the ambient group algebra. -/
 theorem mem_blockStabilizer_iff_commute :
@@ -168,8 +175,8 @@ theorem IsBlockIdempotent.mul_conjNormalAlgAut_ne_zero_iff (hb : IsBlockIdempote
     intro h
     rw [h, hb.isIdempotentElem.eq]
     exact hb.ne_zero
-  rw [mem_blockStabilizer_iff, ← hcoe, ← Subtype.ext_iff, ← heq,
-    Ne, Ne, Subtype.ext_iff, Subalgebra.coe_mul, Subalgebra.coe_zero]
+  rw [mem_blockStabilizer_iff, ← hcoe, ← Subalgebra.coe_mul, ← Subtype.ext_iff]
+  exact (Subalgebra.coe_eq_zero (x := b * c)).not.trans heq
 
 /-- The corner cut out by a subgroup block kills exactly the group elements outside
 its stabilizer. This is the support calculation for Fong–Reynolds induction. -/
@@ -178,7 +185,7 @@ theorem IsBlockIdempotent.mul_of_mul_ne_zero_iff_mem_blockStabilizer
     mapDomain N.subtype (b : R[N]) * of R G g * mapDomain N.subtype (b : R[N]) ≠ 0 ↔
       g ∈ blockStabilizer b := by
   rw [mul_assoc, of_mul_mapDomain_subtype R, ← mul_assoc, ← mapDomain_mul,
-    ← hb.mul_conjNormalAlgAut_ne_zero_iff]
+    ← hb.mul_conjNormalAlgAut_ne_zero_iff, ← mapDomainRingHom_apply]
   exact ((Group.isUnit g).map (of R G)).mul_left_eq_zero.not.trans
     (map_ne_zero_iff (mapDomainRingHom R N.subtype) (mapDomain_injective N.subtype_injective))
 
@@ -196,6 +203,7 @@ theorem blockStabilizer_centerMapRingHom_of_ker_le_jacobson
   simp only [mem_blockStabilizer_iff, coe_centerMapRingHom, conjNormalAlgAut_apply,
     domCongr_eq_mapDomainRingHom, mapDomainRingHom_apply, ← mapRingHom_mapDomain]
   have hc := he.map (mapDomainRingHom R (MulAut.conjNormal g : MulAut N).toMonoidHom)
-  exact hc.mapRingHom_eq_iff_of_commute hφ he (Subalgebra.mem_center_iff.mp b.property _)
+  rw [mapDomainRingHom_apply] at hc
+  exact hc.mapRingHom_inj_of_commute hφ he (Subalgebra.mem_center_iff.mp b.property _)
 
 end TauCeti

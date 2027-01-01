@@ -28,6 +28,23 @@ intertwiner conjugates `p` to `q` when `‖p - q‖ < 1`; see `TauCeti.Algebra.S
 
 public section
 
+/-- A multiplicative map preserving zero and reflecting zero on idempotents
+distinguishes commuting idempotents. -/
+theorem IsIdempotentElem.map_inj_of_commute {A B F : Type*} [Ring A] [Mul B] [Zero B]
+    [FunLike F A B] [MulHomClass F A B] [ZeroHomClass F A B] (f : F)
+    (hf : ∀ z, IsIdempotentElem z → f z = 0 → z = 0) {x y : A}
+    (hx : IsIdempotentElem x) (hy : IsIdempotentElem y) (hxy : Commute x y) :
+    f x = f y ↔ x = y := by
+  -- Adapt the absorption argument of IsIdempotentElem.eq_of_commute_of_sub_mem_jacobson.
+  -- Zero detection (coefficientwise for monoid algebras) replaces radical membership.
+  have absorb {a b : A} (ha : IsIdempotentElem a) (hb : IsIdempotentElem b)
+      (hab : Commute a b) (h : f a = f b) : a = a * b := by
+    rw [← sub_eq_zero, ← mul_one_sub]
+    apply hf _ (ha.mul_of_commute ((Commute.one_right a).sub_right hab) hb.one_sub)
+    rw [map_mul, h, ← map_mul, hb.mul_one_sub_self, map_zero]
+  exact ⟨fun h ↦ (absorb hx hy hxy h).trans (hxy.eq.trans (absorb hy hx hxy.symm h.symm).symm),
+    congrArg f⟩
+
 namespace TauCeti
 
 /-- The intertwiner `q * p + (1 - q) * (1 - p)` of two elements `p` and `q` of a ring. When `p` and

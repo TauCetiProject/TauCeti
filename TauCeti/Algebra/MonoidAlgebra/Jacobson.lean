@@ -10,6 +10,7 @@ import Mathlib.RingTheory.Nakayama
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.Algebra.MonoidAlgebra.MapDomain
 import TauCeti.Algebra.MonoidAlgebra.MapDomain.KernelSMul
+import TauCeti.Algebra.Ring.Idempotent.Pair
 import TauCeti.RepresentationTheory.PGroupInvariants
 import TauCeti.RingTheory.Ideal.Extended
 import TauCeti.RingTheory.Ideal.GoingUp
@@ -116,19 +117,13 @@ theorem _root_.IsIdempotentElem.mapRingHom_eq_zero_iff_of_ker_le_jacobson
 
 /-- Commuting idempotents in a monoid algebra are equal if they agree after a change of
 coefficients whose kernel lies in the Jacobson radical. -/
-theorem _root_.IsIdempotentElem.mapRingHom_eq_iff_of_commute
+theorem _root_.IsIdempotentElem.mapRingHom_inj_of_commute
     {R S M : Type*} [CommRing R] [Semiring S] [Monoid M] {φ : R →+* S}
     (hφ : RingHom.ker φ ≤ Ring.jacobson R) {x y : MonoidAlgebra R M}
     (hx : IsIdempotentElem x) (hy : IsIdempotentElem y) (hxy : Commute x y) :
-    MonoidAlgebra.mapRingHom M φ x = MonoidAlgebra.mapRingHom M φ y ↔ x = y := by
-  let π := MonoidAlgebra.mapRingHom M φ
-  have absorb {a b : MonoidAlgebra R M} (ha : IsIdempotentElem a) (hb : IsIdempotentElem b)
-      (hab : Commute a b) (h : π a = π b) : a = a * b := by
-    have he := ha.mul_of_commute ((Commute.one_right a).sub_right hab) hb.one_sub
-    rw [← sub_eq_zero, ← mul_one_sub, ← he.mapRingHom_eq_zero_iff_of_ker_le_jacobson hφ]
-    exact (map_mul π _ _).trans (by rw [h, ← map_mul, hb.mul_one_sub_self, map_zero])
-  exact ⟨fun h ↦ (absorb hx hy hxy h).trans (hxy.eq.trans (absorb hy hx hxy.symm h.symm).symm),
-    congrArg π⟩
+    MonoidAlgebra.mapRingHom M φ x = MonoidAlgebra.mapRingHom M φ y ↔ x = y :=
+  hx.map_inj_of_commute (MonoidAlgebra.mapRingHom M φ)
+    (fun _ hz ↦ (hz.mapRingHom_eq_zero_iff_of_ker_le_jacobson hφ).mp) hy hxy
 
 end Coefficients
 
