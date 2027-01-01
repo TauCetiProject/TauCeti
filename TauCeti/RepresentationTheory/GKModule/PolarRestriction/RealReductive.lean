@@ -156,23 +156,14 @@ theorem exists_isPolarRestriction_complexAd [IsTopologicalGroup G] {E' H' : Type
     obtain ⟨Y, hY, hXY⟩ := hπ X
     have hYL : Y ∈ lieSubalgebraOfSubgroup (I := I) L := mem_lieSubalgebraOfSubgroup_of_forall
       fun t ↦ hL (D.lieExp_mem_ambientConnectedComponentOfOne (SMulMemClass.smul_mem t hY))
-    rw [← range_lieMap_subgroupSubtype (I := J), LieHom.mem_range] at hYL
-    obtain ⟨Z, rfl⟩ := hYL
-    let ψ := ContinuousMonoidHom.toContMDiffMonoidMorphism J I
-      (ContinuousMonoidHom.subgroupSubtype L)
-    have hψ : L.subtype = ψ.toMonoidHom := MonoidHom.ext fun g ↦ by simp [ψ]
-    -- The differential of `L → G` at the identity, on the tangent vector corresponding to `Z`.
-    have hZ : L.subtype.groupLieAlgebraMap J I
-        (leftInvariantDerivationLieEquivGroupLieAlgebra BoundarylessManifold.isInteriorPoint Z) =
-          X - π X := by
-      rw [← hXY, hψ, ContinuousMonoidHom.lieMap_def, LinearEquiv.coe_toLinearMap,
-        LieEquiv.coe_toLinearEquiv, ← LieEquiv.symm_apply_eq]
-      exact leftInvariantDerivationLieEquivGroupLieAlgebra_symm_groupLieAlgebraMap ψ Z
+    obtain ⟨Z, hZ⟩ : X - π X ∈ (L.subtype.groupLieAlgebraMap J I).range := by
+      rw [range_groupLieAlgebraMap_subgroupSubtype, LieSubalgebra.mem_toSubmodule,
+        LieSubalgebra.mem_map]
+      exact ⟨Y, hYL, by simpa using hXY⟩
     have hc : c ⊗ₜ[ℝ] X - c ⊗ₜ[ℝ] π X = c • (1 : ℂ) ⊗ₜ[ℝ] (X - π X) := by
       rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one, TensorProduct.tmul_sub]
     rw [LinearMap.baseChange_tmul, hc]
-    refine Submodule.smul_mem _ c (Submodule.subset_span
-      ⟨leftInvariantDerivationLieEquivGroupLieAlgebra BoundarylessManifold.isInteriorPoint Z, ?_⟩)
+    refine Submodule.smul_mem _ c (Submodule.subset_span ⟨Z, ?_⟩)
     rw [← hZ]
     simp
 
