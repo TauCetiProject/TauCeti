@@ -93,7 +93,7 @@ theorem IsEffectiveCartier.exists_principal_preimage (hI : I.IsEffectiveCartier)
   have hW : f ⁻¹ᵁ W.val = X.basicOpen a' := f.preimage_basicOpen r
   let hWV : f ⁻¹ᵁ W.val ≤ V.val := f.preimage_mono (Y.basicOpen_le r)
   let ψ := (X.presheaf.map (homOfLE hWV).op).hom
-  have hu : IsUnit (ψ a') := X.isUnit_res_of_le_basicOpen a' hW.le
+  have hu : IsUnit (ψ a') := (X.isUnit_res_iff_le_basicOpen hWV a').mpr hW.le
   have hmap : I.ideal ⟨f ⁻¹ᵁ W.val, W.property.preimage f⟩ = Ideal.span {ψ b} := by
     rw [← I.map_ideal hWV]
     refine Ideal.map_eq_span_singleton_of_isUnit ψ hb ?_ hu

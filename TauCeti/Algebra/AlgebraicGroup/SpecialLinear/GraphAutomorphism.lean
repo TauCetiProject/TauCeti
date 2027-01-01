@@ -27,8 +27,6 @@ using `TauCeti.CommHopfAlgCat.pointsFunctor`. It uses the determinant-one presen
 * R. W. Carter, *Simple Groups of Lie Type*, Chapter 12.
 * R. Steinberg, *Lectures on Chevalley Groups*, §3.
 * The matrix normalization is `Matrix.SpecialLinearGroup.typeAGraphAutomorphism`.
-  The represented construction follows the Yoneda approach of
-  `TauCeti.Algebra.AlgebraicGroup.GeneralLinear.GraphAutomorphism`.
 -/
 
 public section

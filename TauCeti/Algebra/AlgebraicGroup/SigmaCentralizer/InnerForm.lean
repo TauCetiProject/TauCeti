@@ -41,7 +41,7 @@ datum `Ad(b) ∘ σ`. If `i` is an isomorphism with inverse `ψ`, then `σ(ψ) =
 public section
 
 open CategoryTheory WithConv
-open TauCeti.GaloisPoints
+open TauCeti.GaloisPoints hiding mapValue
 open _root_.AlgHom (mapValue)
 open scoped TensorProduct
 

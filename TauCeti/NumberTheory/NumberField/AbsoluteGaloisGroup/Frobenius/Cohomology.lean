@@ -49,7 +49,8 @@ unramified at every prime above every height-one prime outside `T`. It is the an
 `k`-submodule, of `TauCeti.RestrictedRamification.unramifiedOutsideH1`, whose classes are identified
 with `H¹(G_{E,T}, M)`. That one uses the images of the inertia groups of the completions; this one
 uses the inertia groups of primes of `integralClosure (𝓞 E) E^alg` in `Field.absoluteGaloisGroup E`,
-as Taylor–Wiles data and Chebotarev selection do. The two are not compared here.
+as Taylor–Wiles data and Chebotarev selection do. The two are compared in
+`TauCeti/NumberTheory/NumberField/AbsoluteGaloisGroup/Place/Padic/Cohomology.lean`.
 `TauCeti.GaloisRep.locallyTrivialH1 E k M U` is the submodule of the classes vanishing on the
 decomposition groups above every place of `U`. Since inertia lies in decomposition groups, the
 classes unramified outside `T ∪ U` and locally trivial at `U` are unramified outside `T`
