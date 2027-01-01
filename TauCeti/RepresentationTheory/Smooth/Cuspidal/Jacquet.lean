@@ -35,15 +35,15 @@ for `F` of characteristic zero.
 
 The parabolic subgroup `P` is any one that is minimal among those whose Jacquet module `X_N` is
 nonzero, for the unipotent radical `N` of `P`. In terms of Hopf ideals it is maximal, and it exists
-because the coordinate algebra of `G` is noetherian. The proof uses only that the Jacquet modules of
-`X` are zero for the parabolic subgroups strictly contained in `P`, and the theorems below assume
-only this. Let `P → M` be a Levi quotient, and let `σ` be
-a smooth representation of `M(F)` whose inflation to `P(F)` is a quotient of `X_N`. For a proper
+because the coordinate algebra of `G` is noetherian. The proof that `σ` is cuspidal uses only that
+the Jacquet modules of `X` are zero for the parabolic subgroups strictly contained in `P`, and the
+theorems on cuspidality below assume only this. Let `P → M` be a Levi quotient, and let `σ` be a
+smooth representation of `M(F)` whose inflation to `P(F)` is a quotient of `X_N`. For a proper
 parabolic subgroup `Q` of `M`, the Jacquet module of `σ` for `Q` is a quotient of the Jacquet module
 of `X` for the inverse image of `Q` in `P`. This is a smaller parabolic subgroup of `G`, so the
 Jacquet module is zero. Hence `σ` is quasi-cuspidal. The argument applies to every quotient
-homomorphism `P → M` with smooth kernel, and the theorems below are stated in this generality. The
-kernel of a Levi quotient is smooth
+homomorphism `P → M` with smooth kernel, and the theorems on cuspidality are stated in this
+generality. The kernel of a Levi quotient is smooth
 (`TauCeti.FiniteTypeCommHopfAlgCat.IsLeviQuotient.smooth_kernel`).
 
 By Frobenius reciprocity, a map from `X` to the parabolic induction of `σ`, twisted by a character
@@ -66,9 +66,13 @@ is the theorem. The surjectivity holds in characteristic zero
 (`TauCeti.FiniteTypeCommHopfAlgCat.IsLeviQuotient.quotientPointsMap_surjective`), and for the
 projection onto a Levi factor (`TauCeti.CommHopfAlgCat.quotientPointsMap_surjective_of_comp_eq_id`).
 
-The coefficients are an arbitrary commutative ring. Induction may be twisted by any smooth character
-of `P(F)` that is trivial on the unipotent radicals of the parabolic subgroups of `G` strictly
-contained in `P`. A character that is trivial on compact subgroups has this property, by
+The coefficients are an arbitrary commutative ring. In the theorems on cuspidality, induction may be
+twisted by any smooth character of `P(F)` that is trivial on the unipotent radicals of the parabolic
+subgroups of `G` strictly contained in `P`. The embedding theorem
+`TauCeti.SmoothRep.exists_isCuspidal_injective_hom_twistedParabolicInd` is for Levi quotients. It
+also assumes that the Jacquet module of `X` for `P` is nonzero and that the character is trivial on
+the unipotent radical of `P` itself. A character that is trivial on compact subgroups is trivial on
+all these unipotent radicals, by
 `MonoidHom.apply_eq_one_of_coe_mem_unipotentRadicalPoints`. The square root `δ_P^{1/2}` of the
 modulus character is trivial on compact subgroups, so this covers normalized parabolic induction.
 
@@ -344,13 +348,13 @@ theorem exists_isCuspidal_injective_hom_twistedParabolicInd [ValuativeRel F]
   exact hx (hf (by rw [h0, IntertwiningMap.coe_zero, Pi.zero_apply, Pi.zero_apply]))
 
 omit hI hX hp hN in
-/-- **Jacquet's subrepresentation theorem** in characteristic zero. Let `F` be a nonarchimedean local
-field of characteristic zero and residue characteristic `ℓ`, and let `G` be an affine group of
+/-- **Jacquet's subrepresentation theorem** in characteristic zero. Let `F` be a nonarchimedean
+local field of characteristic zero and residue characteristic `ℓ`, and let `G` be an affine group of
 finite type over `F` with trivial unipotent radical, for instance a reductive group. Every
 irreducible smooth representation `X` of `G(F)` embeds into the normalized parabolic induction of an
 irreducible cuspidal representation `σ` of `M(F)`, for a parabolic subgroup `P` of `G` with Levi
-quotient `P → M`. The normalization uses a unit `r` of the coefficient ring. If `r` is a square root of `ℓ`,
-the twist is `δ_P^{1/2}`. -/
+quotient `P → M`. The normalization uses a unit `r` of the coefficient ring. If `r` is a square root
+of `ℓ`, the twist is `δ_P^{1/2}`. -/
 theorem exists_isCuspidal_injective_hom_normalizedParabolicInd [ValuativeRel F]
     [IsNonarchimedeanLocalField F] [CharZero F]
     (hG : FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal G = HopfIdeal.augmentation F G)
