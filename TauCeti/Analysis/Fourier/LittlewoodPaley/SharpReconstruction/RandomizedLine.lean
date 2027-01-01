@@ -130,9 +130,12 @@ private theorem block_core_bounds
       exact mul_le_mul_of_nonneg_right (by nlinarith [one_le_mul_of_one_le_of_one_le hC hβ])
         (steinhausMoment_nonneg _)
 
-/-- **Homogeneous Littlewood–Paley theorem on the line.** For `1 < p < ∞`,
-the signed dyadic bands reconstruct every input unconditionally. With independent phases their
-series converges in product `Lᵖ` with both norm bounds at constant `18 h β`. -/
+/-- **Homogeneous Littlewood–Paley theorem on the line.** For a complex UMD space `X` and
+`1 < p < ∞`, the signed dyadic projections reconstruct every `X`-valued `Lᵖ` function
+unconditionally. With independent uniform phases, the series converges in product `Lᵖ`.
+The norm of the sum and the input norm control each other with constant `18 h β`, where
+`h` is the line Hilbert multiplier norm on `X`-valued `Lᵖ` and `β` is the complex UMD
+constant of `X` at `p`. -/
 theorem exists_unconditional_dyadicLineBand_steinhausSeries
     (hp : 1 < p) (hX : UMD.beta ℝ X (.ofReal p) ≠ ∞) :
     let P := ENNReal.ofReal p
@@ -160,9 +163,13 @@ theorem exists_unconditional_dyadicLineBand_steinhausSeries
   simpa only [K, P, ENNReal.coe_mul, ENNReal.coe_ofNat, ENNReal.coe_toNNReal hH,
     ENNReal.coe_toNNReal hβ] using hb
 
-/-- **Inhomogeneous Littlewood–Paley theorem on the line.** For `1 < p < ∞`,
-the low interval `(-1, 1)` has one phase, and the positive and negative bands at all
-nonnegative scales have separate independent phases. Both norm bounds hold with `19 h β`. -/
+/-- **Inhomogeneous Littlewood–Paley theorem on the line.** For a complex UMD space `X` and
+`1 < p < ∞`, the dyadic blocks reconstruct every `X`-valued `Lᵖ` function unconditionally.
+Assign independent uniform phases to the low interval `(-1, 1)` and to each positive and
+negative band at every nonnegative scale. The randomized series converges in product `Lᵖ`.
+The norm of the sum and the input norm control each other with constant `19 h β`, where
+`h` is the line Hilbert multiplier norm on `X`-valued `Lᵖ` and `β` is the complex UMD
+constant of `X` at `p`. -/
 theorem exists_unconditional_dyadicBlockIndex_steinhausSeries
     (hp : 1 < p) (hX : UMD.beta ℝ X (.ofReal p) ≠ ∞) :
     let P := ENNReal.ofReal p
