@@ -9,7 +9,6 @@ public import Mathlib.Analysis.InnerProductSpace.LinearPMap
 public import TauCeti.Analysis.Normed.Operator.Compact.Interpolation
 public import TauCeti.LinearAlgebra.LinearPMap.DomainPow
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Compact
-import Mathlib.Analysis.Real.Cardinality
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
 
 /-!
@@ -93,8 +92,7 @@ private theorem apply_applyResolvent (y : H) :
   exact congrArg (A ·) (Subtype.ext (compResolvent_apply _ _ y))
 
 include hAQ hz in
-/-- `t ^ 2 - A² = (t - A) (t + A)` leaves no kernel to `t - A`: if `A x = t • x`, then
-`A (A x) = t ^ 2 • x`, so `x = 0`. -/
+/-- If `t ^ 2` is a resolvent point of `A²`, then `t - A` is injective. -/
 private theorem eq_zero_of_smul_sub_apply_eq_zero (x : A.domain) (hx : t • (x : H) - A x = 0) :
     x = 0 := by
   have hAx : A x = t • (x : H) := (sub_eq_zero.1 hx).symm
@@ -107,9 +105,7 @@ private theorem eq_zero_of_smul_sub_apply_eq_zero (x : A.domain) (hx : t • (x 
         A.domainPow_succ_le_domain 0 (apply_mem_domainPow h2)⟩ : A.domain) = t • x :=
       Subtype.ext hAx
     rw [this, LinearPMap.map_smul, hAx, smul_smul, sq]
-  have := congrArg Subtype.val (LinearPMap.eq_zero_of_apply_eq_smul hz ⟨x, hQ.le h2⟩ hQx)
-  ext
-  exact this
+  simpa using LinearPMap.eq_zero_of_apply_eq_smul hz ⟨x, hQ.le h2⟩ hQx
 
 end Algebraic
 
@@ -224,16 +220,16 @@ theorem resolvent_apply_of_sq_mem_continuousResolventSet (y : H) :
   rw [resolvent_eq_of_isResolventAt (isResolventAt hA hQ hAQ hz), FunLike.coe_add,
     FunLike.coe_smul, Pi.add_apply, Pi.smul_apply, applyResolventCLM_apply, compResolvent_apply]
 
-/-- When `A²` has compact resolvent, the operator `t • R(t ^ 2, A²) + A R(t ^ 2, A²)` is compact.
-The second summand is compact by interpolation between the compact operator `R(t ^ 2, A²)` and the
-bounded operator `t ^ 2 • R(t ^ 2, A²) - 1`. -/
+/-- When `A²` has compact resolvent, the operator `t • R(t ^ 2, A²) + A R(t ^ 2, A²)` is
+compact. -/
 private theorem isCompactOperator_smul_resolvent_add_applyResolventCLM [CompleteSpace H]
     (hQc : Q.HasCompactResolvent) (t : 𝕜) :
     IsCompactOperator (t • Q.resolvent (t ^ 2) + applyResolventCLM hA hQ hAQ t) := by
   set R := Q.resolvent (t ^ 2)
   have hRc : IsCompactOperator R := hQc.isCompactOperator_resolvent (t ^ 2)
-  have hK : IsCompactOperator
-      (applyResolvent hQ t) := by
+  -- The second summand is compact by interpolation between the compact operator `R(t ^ 2, A²)` and
+  -- the bounded operator `t ^ 2 • R(t ^ 2, A²) - 1`.
+  have hK : IsCompactOperator (applyResolvent hQ t) := by
     refine hRc.of_norm_le_mul_rpow_mul_rpow (T₀ := (R : H →ₗ[𝕜] H)) (t ^ 2 • R - 1)
       (C := 1) (θ := 1 / 2) (by norm_num) (by norm_num) fun y ↦ ?_
     have h := norm_applyResolvent_le_sqrt hA hQ hAQ t y

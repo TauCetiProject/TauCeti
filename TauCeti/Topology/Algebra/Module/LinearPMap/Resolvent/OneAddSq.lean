@@ -95,18 +95,20 @@ theorem invOneAddSq_of_neg_I_notMem_continuousResolventSet (h : -I ∉ A.continu
   rw [invOneAddSq_def, resolvent_of_notMem_continuousResolventSet h, ContinuousLinearMap.zero_comp]
 
 /-- The two resolvents defining `(1 + A²)⁻¹` commute: `(1 + A²)⁻¹ = R(i) R(-i)`. -/
-theorem invOneAddSq_eq_resolvent_I_comp : A.invOneAddSq = A.resolvent I ∘L A.resolvent (-I) :=
-  A.resolvent_comm (-I) I
+theorem invOneAddSq_eq_resolvent_I_comp : A.invOneAddSq = A.resolvent I ∘L A.resolvent (-I) := by
+  rw [invOneAddSq_def, A.resolvent_comm]
 
 /-- `(1 + A²)⁻¹` maps every vector into the domain of `A`. -/
 @[simp]
-theorem invOneAddSq_mem_domain (y : X) : A.invOneAddSq y ∈ A.domain :=
-  A.resolvent_mem_domain (-I) _
+theorem invOneAddSq_mem_domain (y : X) : A.invOneAddSq y ∈ A.domain := by
+  rw [invOneAddSq_apply]
+  exact A.resolvent_mem_domain (-I) _
 
 /-- `(1 + A²)⁻¹` maps the iterated domain `D(Aⁿ)` into `D(Aⁿ⁺²)`. -/
 theorem invOneAddSq_mem_domainPow_add_two {n : ℕ} {x : X} (hx : x ∈ A.domainPow n) :
-    A.invOneAddSq x ∈ A.domainPow (n + 2) :=
-  TauCeti.resolvent_mem_domainPow_succ A (-I) (TauCeti.resolvent_mem_domainPow_succ A I hx)
+    A.invOneAddSq x ∈ A.domainPow (n + 2) := by
+  rw [invOneAddSq_apply]
+  exact A.resolvent_mem_domainPow_succ (-I) (A.resolvent_mem_domainPow_succ I hx)
 
 /-- `(1 + A²)⁻¹` maps every vector into the iterated domain `D(A²)`. -/
 theorem invOneAddSq_mem_domainPow_two (y : X) : A.invOneAddSq y ∈ A.domainPow 2 :=
@@ -126,15 +128,16 @@ theorem invOneAddSq_apply_comm (x : A.domain) :
   exact congrArg A (Subtype.ext (invOneAddSq_apply (A := A) (x : X)).symm)
 
 /-- An eigenvector of `(1 + A²)⁻¹` for a nonzero eigenvalue lies in every iterated domain
-`D(Aⁿ)`: it is a multiple of its image under `(1 + A²)⁻¹`, which raises the order of regularity
-by two. -/
+`D(Aⁿ)`. -/
 theorem eigenspace_invOneAddSq_le_domainPow {μ : ℂ} (hμ : μ ≠ 0) (n : ℕ) :
     eigenspace (A.invOneAddSq : End ℂ X) μ ≤ A.domainPow n := by
   induction n with
   | zero => simp
   | succ n ih =>
     intro x hx
-    have hKx : A.invOneAddSq x = μ • x := mem_eigenspace_iff.mp hx
+    -- `x` is a multiple of its image under `(1 + A²)⁻¹`, which raises the order by two.
+    have hKx : A.invOneAddSq x = μ • x := by
+      simpa only [ContinuousLinearMap.coe_coe] using mem_eigenspace_iff.mp hx
     have hx' : x = μ⁻¹ • A.invOneAddSq x := by rw [hKx, inv_smul_smul₀ hμ]
     rw [hx']
     exact Submodule.smul_mem _ _
@@ -144,7 +147,8 @@ theorem eigenspace_invOneAddSq_le_domainPow {μ : ℂ} (hμ : μ ≠ 0) (n : ℕ
 theorem apply_mem_eigenspace_invOneAddSq {μ : ℂ} (x : A.domain)
     (hx : (x : X) ∈ eigenspace (A.invOneAddSq : End ℂ X) μ) :
     A x ∈ eigenspace (A.invOneAddSq : End ℂ X) μ := by
-  have hKx : A.invOneAddSq x = μ • (x : X) := mem_eigenspace_iff.mp hx
+  have hKx : A.invOneAddSq x = μ • (x : X) := by
+    simpa only [ContinuousLinearMap.coe_coe] using mem_eigenspace_iff.mp hx
   have hK : (⟨A.invOneAddSq x, A.invOneAddSq_mem_domain x⟩ : A.domain) = μ • x :=
     Subtype.ext hKx
   rw [mem_eigenspace_iff, ContinuousLinearMap.coe_coe, A.invOneAddSq_apply_comm, hK,

@@ -155,7 +155,8 @@ resolvent at every scalar: off the resolvent set the resolvent is `0`. -/
 theorem Intertwines.commute_resolvent {X : E →L[𝕜] E} (h : A.Intertwines A X) (z : 𝕜) :
     Commute X (A.resolvent z) := by
   by_cases hz : z ∈ A.continuousResolventSet
-  · exact h.comp_eq_of_isResolventAt (isResolventAt_resolvent hz) (isResolventAt_resolvent hz)
+  · simpa only [Commute, SemiconjBy, ContinuousLinearMap.mul_def] using
+      h.comp_eq_of_isResolventAt (isResolventAt_resolvent hz) (isResolventAt_resolvent hz)
   · rw [resolvent_of_notMem_continuousResolventSet hz]
     exact Commute.zero_right X
 
@@ -165,6 +166,6 @@ theorem intertwines_self_iff_commute_resolvent {X : E →L[𝕜] E}
     (hz : z ∈ A.continuousResolventSet) : A.Intertwines A X ↔ Commute X (A.resolvent z) :=
   ⟨fun h => h.commute_resolvent z, fun h =>
     intertwines_of_comp_eq_of_isResolventAt (isResolventAt_resolvent hz)
-      (isResolventAt_resolvent hz) h.eq⟩
+      (isResolventAt_resolvent hz) (by simpa only [ContinuousLinearMap.mul_def] using h.eq)⟩
 
 end LinearPMap

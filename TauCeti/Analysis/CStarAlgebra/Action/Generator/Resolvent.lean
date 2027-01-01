@@ -99,6 +99,7 @@ private theorem star_mem_graph_generator_iff (α : CStarAction (Multiplicative �
     obtain ⟨x, hx, hAx⟩ := α.generator.mem_graph_iff.mp hp
     rw [← hx, ← hAx, ← α.generator_star]
     exact α.generator.mem_graph ⟨star (x : A), α.star_mem_generator_domain x.property⟩
+  simp only [starL_apply]
   exact ⟨fun hp => by simpa using key hp, key⟩
 
 /-- The resolvent set of the generator is stable under complex conjugation. -/
@@ -114,7 +115,8 @@ theorem conj_mem_continuousResolventSet_generator_iff (α : CStarAction (Multipl
 @[simp]
 theorem star_resolvent_generator (α : CStarAction (Multiplicative ℝ) A) (z : ℂ) (a : A) :
     star (LinearPMap.resolvent α.generator z a) =
-      LinearPMap.resolvent α.generator (star z) (star a) :=
-  (LinearPMap.resolvent_map_continuousLinearEquiv_apply _ α.star_mem_graph_generator_iff z a).symm
+      LinearPMap.resolvent α.generator (star z) (star a) := by
+  simpa only [starL_apply, starRingEnd_apply] using
+    (LinearPMap.resolvent_map_continuousLinearEquiv_apply _ α.star_mem_graph_generator_iff z a).symm
 
 end TauCeti.CStarAction

@@ -834,8 +834,8 @@ private theorem neg_resolvent_neg_eq_sub_mul {t : ℝ} (ht : 0 ≤ t) {B R : H �
   abel
 
 omit hpos hker in
-/-- The negative powers `A^{-s}` commute with the resolvent at every scalar, since the resolvent
-intertwines `A` with itself. This needs no positivity and allows a nontrivial kernel. -/
+/-- The negative powers `A^{-s}` commute with the resolvent at every scalar. This needs no
+positivity and allows a nontrivial kernel. -/
 theorem commute_negPow_resolvent (s : ℝ≥0) (z : ℂ) :
     Commute (A.negPow hA h s) (A.resolvent z) := by
   rw [negPow_def, CFC.rpow_def]

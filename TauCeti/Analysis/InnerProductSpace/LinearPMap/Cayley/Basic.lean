@@ -59,9 +59,9 @@ section InnerProductSpace
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] {A : E →ₗ.[ℂ] E}
 
-/-- **The Cayley transform of a symmetric operator is isometric.** If `-i` is a resolvent point,
-this is `‖-i y - A y‖² = ‖y‖² + ‖A y‖² = ‖i y - A y‖²` for `y ∈ dom A`; otherwise the Cayley
-transform is the identity. -/
+/-- **The Cayley transform of a symmetric operator is isometric.** No condition on the
+resolvent set is needed: if `-i` is not a resolvent point, the Cayley transform is the
+identity. -/
 theorem IsFormalAdjoint.norm_cayley_apply (hA : A.IsFormalAdjoint A) (x : E) :
     ‖A.cayley x‖ = ‖x‖ := by
   by_cases h : -I ∈ A.continuousResolventSet

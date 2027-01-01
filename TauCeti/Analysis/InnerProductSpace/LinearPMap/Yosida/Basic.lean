@@ -14,9 +14,10 @@ public import Mathlib.Analysis.Normed.Group.Bounded
 
 For a self-adjoint partial operator `A` and real `r`, set `A_r = -r² R(ir) - ir I`. The positive and
 negative shifts are obtained by choosing `r` positive or negative. Their average is self-adjoint.
-The approximations are defined for every partial linear map on a complex topological vector space,
-and there the averages already commute pairwise. The scaled resolvents `ir R(ir)` converge strongly
-to the identity as `|r|` tends to infinity; hence the approximants converge to `A` on its domain.
+The approximations are defined, for every partial linear map on a complex topological vector space,
+in `TauCeti.Topology.Algebra.Module.LinearPMap.Yosida`. The scaled resolvents
+`ir R(ir)` converge strongly to the identity as `|r|` tends to infinity; hence the approximants
+converge to `A` on its domain.
 The estimates include the zero Hilbert space. No spectral measure is required.
 
 ## Provenance
@@ -39,70 +40,6 @@ open Complex Filter
 open scoped Topology
 
 namespace LinearPMap
-
-section TopologicalModule
-
-variable {H : Type*} [AddCommGroup H] [TopologicalSpace H] [Module ℂ H]
-  [IsTopologicalAddGroup H] [ContinuousConstSMul ℂ H]
-variable (A : H →ₗ.[ℂ] H)
-
-/-- The imaginary-shift Yosida approximation `-r² R(ir) - ir I`. -/
-noncomputable def imaginaryYosidaApproximation (r : ℝ) : H →L[ℂ] H :=
-  LinearPMap.yosidaApproximation A (I * r)
-
-/-- The imaginary-shift approximation is the generic Yosida approximation at `ir`. -/
-theorem imaginaryYosidaApproximation_eq_yosidaApproximation (r : ℝ) :
-    A.imaginaryYosidaApproximation r = A.yosidaApproximation (I * r) := by
-  rw [imaginaryYosidaApproximation]
-
-/-- The average of the positive- and negative-shift approximations; self-adjoint when `A` is
-(see `IsSelfAdjoint.isSelfAdjoint_symmetricYosidaApproximation`). -/
-noncomputable def symmetricYosidaApproximation (r : ℝ) : H →L[ℂ] H :=
-  (-((r : ℂ) ^ 2 / 2)) • (A.resolvent (I * r) + A.resolvent (-I * r))
-
-/-- The resolvent formula for the symmetric approximation. -/
-theorem symmetricYosidaApproximation_def (r : ℝ) :
-    A.symmetricYosidaApproximation r =
-      (-((r : ℂ) ^ 2 / 2)) • (A.resolvent (I * r) + A.resolvent (-I * r)) := by
-  rw [symmetricYosidaApproximation]
-
-/-- The formula for the imaginary-shift approximation. -/
-theorem imaginaryYosidaApproximation_def (r : ℝ) :
-    A.imaginaryYosidaApproximation r = -((r : ℂ) ^ 2 • A.resolvent (I * r)) - (I * r) • 1 := by
-  rw [imaginaryYosidaApproximation_eq_yosidaApproximation,
-    LinearPMap.yosidaApproximation_def]
-  simp [mul_pow]
-
-/-- The symmetric approximation is the average of the two opposite shifts. -/
-theorem symmetricYosidaApproximation_eq_avg (r : ℝ) :
-    A.symmetricYosidaApproximation r =
-      (1 / 2 : ℂ) • (A.imaginaryYosidaApproximation r + A.imaginaryYosidaApproximation (-r)) := by
-  simp only [symmetricYosidaApproximation_def, imaginaryYosidaApproximation_def, Complex.ofReal_neg,
-    mul_neg, neg_mul, neg_sq]
-  module
-
-variable {A}
-
-/-- The imaginary-shift approximation at zero is zero. -/
-@[simp] theorem imaginaryYosidaApproximation_zero : A.imaginaryYosidaApproximation 0 = 0 := by
-  simp [imaginaryYosidaApproximation_def]
-
-/-- The symmetric approximation at zero is zero. -/
-@[simp] theorem symmetricYosidaApproximation_zero : A.symmetricYosidaApproximation 0 = 0 := by
-  simp [symmetricYosidaApproximation_def]
-
-/-- The symmetric Yosida approximations of any partial linear map commute pairwise. -/
-theorem commute_symmetricYosidaApproximation (A : H →ₗ.[ℂ] H) (r s : ℝ) :
-    Commute (A.symmetricYosidaApproximation r) (A.symmetricYosidaApproximation s) := by
-  rw [symmetricYosidaApproximation_eq_avg, symmetricYosidaApproximation_eq_avg]
-  refine Commute.smul_left ?_ _ |>.smul_right _
-  have hcomm (u v : ℝ) :
-      Commute (A.imaginaryYosidaApproximation u) (A.imaginaryYosidaApproximation v) :=
-    LinearPMap.yosidaApproximation_comm A _ _
-  exact (hcomm r s).add_left (hcomm (-r) s) |>.add_right
-    ((hcomm r (-s)).add_left (hcomm (-r) (-s)))
-
-end TopologicalModule
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 variable {A : H →ₗ.[ℂ] H}
@@ -165,6 +102,7 @@ for both positive and negative shifts escaping to infinity. -/
 theorem _root_.IsSelfAdjoint.tendsto_imaginaryYosidaApproximation_apply
     (hA : IsSelfAdjoint A) (x : A.domain) :
     Tendsto (fun r : ℝ => A.imaginaryYosidaApproximation r x) (cocompact ℝ) (𝓝 (A x)) := by
+  simp only [imaginaryYosidaApproximation_eq_yosidaApproximation]
   apply LinearPMap.tendsto_yosidaApproximation_apply _ x
     (hA.tendsto_smul_resolvent_I_mul_apply (A x))
   filter_upwards [(isCompact_singleton (x := (0 : ℝ))).compl_mem_cocompact] with r hr

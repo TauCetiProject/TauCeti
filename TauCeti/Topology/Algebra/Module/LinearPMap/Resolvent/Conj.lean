@@ -43,14 +43,18 @@ variable {A : E →ₗ.[R] E} (e : E ≃L[R] F)
 /-- If `T` inverts `z • I - A`, then `e T e⁻¹` inverts `z • I - e A e⁻¹`. -/
 theorem IsResolventAt.conj {z : R} {T : E →L[R] E} (h : A.IsResolventAt z T) :
     (A.conj (e : E ≃ₗ[R] F)).IsResolventAt z
-      ((e : E →L[R] F) ∘L T ∘L (e.symm : F →L[R] E)) :=
-  h.map_continuousLinearEquiv e fun _ ↦ by simp
+      ((e : E →L[R] F) ∘L T ∘L (e.symm : F →L[R] E)) := by
+  simpa only [RingHom.id_apply] using
+    h.map_continuousLinearEquiv (B := A.conj (e : E ≃ₗ[R] F)) e fun _ ↦ by simp
 
 /-- Conjugation by a continuous linear equivalence preserves the resolvent set. -/
 @[simp]
 theorem continuousResolventSet_conj (A : E →ₗ.[R] E) :
-    (A.conj (e : E ≃ₗ[R] F)).continuousResolventSet = A.continuousResolventSet :=
-  Set.ext fun _ ↦ map_mem_continuousResolventSet_iff e fun _ ↦ by simp
+    (A.conj (e : E ≃ₗ[R] F)).continuousResolventSet = A.continuousResolventSet := by
+  ext z
+  simpa only [RingHom.id_apply] using
+    map_mem_continuousResolventSet_iff (A := A) (B := A.conj (e : E ≃ₗ[R] F)) (z := z) e
+      fun _ ↦ by simp
 
 /-- Conjugation by a continuous linear equivalence preserves the spectrum. -/
 @[simp]

@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.CompactResolvent
 public import TauCeti.LinearAlgebra.LinearPMap.Restrict
-import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Dimension
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 import TauCeti.Analysis.InnerProductSpace.Spectrum
 
 /-!
@@ -130,7 +130,8 @@ theorem _root_.IsSelfAdjoint.exists_hilbertBasis_set_forall_apply_eq_smul_of_has
   have hs : (A.resolvent z : E →ₗ[𝕜] E).IsSymmetric :=
     ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.1 (hA.isSelfAdjoint_resolvent him)
   have hker : LinearMap.ker (A.resolvent z : E →ₗ[𝕜] E) = ⊥ :=
-    LinearMap.ker_eq_bot'.2 fun y (hy : A.resolvent z y = 0) ↦ by
+    LinearMap.ker_eq_bot'.2 fun y hy ↦ by
+      rw [ContinuousLinearMap.coe_coe] at hy
       simpa [hy] using A.graph_fst_eq_zero_snd (hgraph y) hy
   obtain ⟨s, b, nu, hb, hnu, hev⟩ :=
     ContinuousLinearMap.exists_hilbertBasis_forall_hasEigenvector_ne_zero
@@ -143,7 +144,8 @@ theorem _root_.IsSelfAdjoint.exists_hilbertBasis_set_forall_apply_eq_smul_of_has
     rw [_root_.map_sub, map_inv₀,
       hs.conj_eigenvalue_eq_self (Module.End.hasEigenvalue_of_hasEigenvector (hev x)),
       RCLike.conj_eq_iff_im.2 him]
-  have hRx : A.resolvent z x = nu x • (x : E) := (hev x).apply_eq_smul
+  have hRx : A.resolvent z x = nu x • (x : E) := by
+    simpa only [ContinuousLinearMap.coe_coe] using (hev x).apply_eq_smul
   have hx := A.graph.smul_mem (nu x)⁻¹ (hgraph x)
   rw [hRx, Prod.smul_mk, inv_smul_smul₀ (hnu x), smul_sub, smul_comm _ z, inv_smul_smul₀ (hnu x),
     ← sub_smul, ← hreal, ← congrFun hb x] at hx
@@ -154,8 +156,7 @@ end LinearPMap
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
 
 /-- A Hilbert space over `ℝ` or `ℂ` carrying a self-adjoint operator with compact resolvent is
-separable: the operator is densely defined, so `LinearPMap.HasCompactResolvent.separableSpace`
-applies. -/
+separable. This is a case of `LinearPMap.HasCompactResolvent.separableSpace`. -/
 theorem IsSelfAdjoint.separableSpace_of_hasCompactResolvent
     {A : E →ₗ.[𝕜] E} (hA : IsSelfAdjoint A) (h : A.HasCompactResolvent) :
     TopologicalSpace.SeparableSpace E :=

@@ -356,8 +356,9 @@ theorem resolvent_sub_resolvent [IsTopologicalAddGroup X] [SMulCommClass 𝕜 �
     [ContinuousConstSMul 𝕜 X]
     (hl : lambda ∈ A.continuousResolventSet) (hm : mu ∈ A.continuousResolventSet) :
     A.resolvent lambda - A.resolvent mu
-      = (mu - lambda) • (A.resolvent lambda ∘L A.resolvent mu) :=
-  ContinuousLinearMap.ext (resolvent_sub_resolvent_apply hl hm)
+      = (mu - lambda) • (A.resolvent lambda ∘L A.resolvent mu) := by
+  ext y
+  simpa using resolvent_sub_resolvent_apply hl hm y
 
 /-- Resolvents at any two scalars commute. -/
 theorem resolvent_comm (A : X →ₗ.[𝕜] X) (lambda mu : 𝕜) :
@@ -396,8 +397,10 @@ theorem continuousResolventSet_subset_resolventSet (A : X →ₗ.[𝕜] X) :
 /-- At a point of the continuous resolvent set, the continuous resolvent agrees with Mathlib's
 algebraic resolvent `LinearPMap.resolventLM`. -/
 theorem toLinearMap_resolvent (h : lambda ∈ A.continuousResolventSet) :
-    (A.resolvent lambda : X →ₗ[𝕜] X) = A.resolventLM lambda :=
-  LinearMap.ext fun y => (resolventLM_apply_eq (continuousResolventSet_subset_resolventSet A h)
+    (A.resolvent lambda : X →ₗ[𝕜] X) = A.resolventLM lambda := by
+  ext y
+  rw [ContinuousLinearMap.coe_coe]
+  exact (resolventLM_apply_eq (continuousResolventSet_subset_resolventSet A h)
     (A.resolvent_mem_domain lambda y) (smul_sub_apply_resolvent h y)).symm
 
 end CommRing

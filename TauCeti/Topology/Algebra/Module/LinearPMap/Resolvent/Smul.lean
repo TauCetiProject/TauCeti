@@ -183,7 +183,8 @@ theorem resolvent_smul (c : 𝕜) (A : X →ₗ.[𝕜] X) (z : 𝕜) :
     exact isResolventAt_resolvent hz
   · rw [resolvent_of_notMem_continuousResolventSet hz, resolvent_of_notMem_continuousResolventSet
       (mt (mem_continuousResolventSet_smul_iff hc).mp hz)]
-    exact ContinuousLinearMap.ext fun _ ↦ (smul_zero _).symm
+    ext
+    simp
 
 /-- **Compact resolvent under scaling.** For `c ≠ 0`, `c • A` has compact resolvent exactly when
 `A` does. -/

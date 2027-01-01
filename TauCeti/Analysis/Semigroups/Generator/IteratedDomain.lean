@@ -17,7 +17,7 @@ generator is dense. This file proves the same for every iterate: the domain `D(A
 `n`-th iterate of the generator is dense as well, and is preserved by every semigroup operator.
 
 The regularising maps are the powers of the resolvent. `R(lambda)ⁿ` lands in `D(Aⁿ)`
-(`TauCeti.resolvent_pow_mem_domainPow`), and `lambdaⁿ R(lambda)ⁿ` converges strongly to the
+(`LinearPMap.resolvent_pow_mem_domainPow`), and `lambdaⁿ R(lambda)ⁿ` converges strongly to the
 identity as `lambda → ∞`, so every vector is a limit of vectors of `D(Aⁿ)`. The convergence is
 proved here at a general growth exponent: the exponent-zero statement
 `TauCeti.Semigroups.tendsto_smul_resolvent_apply_atTop` asks for `‖R(lambda)‖ ≤ M / lambda`,
@@ -172,7 +172,7 @@ private theorem dense_domainPow_of (hb : S.HasGrowthBound omega M) (n : ℕ) :
   have heq : S.resolventFun hb lambda = LinearPMap.resolvent S.generator lambda := by
     rw [S.generator_resolvent_eq hb hlt, S.resolventFun_of_lt hb hlt]
   rw [heq]
-  exact resolvent_pow_mem_domainPow S.generator lambda n x
+  exact S.generator.resolvent_pow_mem_domainPow lambda n x
 
 /-- **The iterated generator domains are dense.** For every `n`, the domain `D(Aⁿ)` of the
 `n`-th iterate of the infinitesimal generator of a C₀-semigroup is dense in the whole space.

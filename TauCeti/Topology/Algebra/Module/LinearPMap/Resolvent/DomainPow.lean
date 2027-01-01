@@ -24,15 +24,15 @@ regularising maps behind the density of the iterated domains `D(Aⁿ)`, since
 
 ## Main results
 
-* `TauCeti.resolvent_mem_domainPow_succ`: `R(lambda)` maps `D(Aⁿ)` into `D(Aⁿ⁺¹)`.
-* `TauCeti.resolvent_pow_mem_domainPow`: `R(lambda)ⁿ` maps `X` into `D(Aⁿ)`.
+* `LinearPMap.resolvent_mem_domainPow_succ`: `R(lambda)` maps `D(Aⁿ)` into `D(Aⁿ⁺¹)`.
+* `LinearPMap.resolvent_pow_mem_domainPow`: `R(lambda)ⁿ` maps `X` into `D(Aⁿ)`.
 -/
 
 public section
 
 noncomputable section
 
-namespace TauCeti
+namespace LinearPMap
 
 variable {𝕜 X : Type*} [Ring 𝕜] [AddCommGroup X] [TopologicalSpace X] [Module 𝕜 X]
 
@@ -40,27 +40,27 @@ variable {𝕜 X : Type*} [Ring 𝕜] [AddCommGroup X] [TopologicalSpace X] [Mod
 `D(Aⁿ⁺¹)`. -/
 theorem resolvent_mem_domainPow_succ (A : X →ₗ.[𝕜] X) (lambda : 𝕜) {n : ℕ}
     {x : X} (hx : x ∈ A.domainPow n) :
-    LinearPMap.resolvent A lambda x ∈ A.domainPow (n + 1) := by
+    A.resolvent lambda x ∈ A.domainPow (n + 1) := by
   induction n generalizing x with
   | zero =>
-      rw [zero_add, LinearPMap.domainPow_one]
+      rw [zero_add, domainPow_one]
       exact A.resolvent_mem_domain lambda x
   | succ n ih =>
-      refine LinearPMap.mem_domainPow_succ.mpr ⟨A.resolvent_mem_domain lambda x, ?_⟩
-      rw [← A.resolvent_apply_comm lambda ⟨x, LinearPMap.domainPow_succ_le_domain A n hx⟩]
-      exact ih (LinearPMap.apply_mem_domainPow hx)
+      refine mem_domainPow_succ.mpr ⟨A.resolvent_mem_domain lambda x, ?_⟩
+      rw [← A.resolvent_apply_comm lambda ⟨x, A.domainPow_succ_le_domain n hx⟩]
+      exact ih (apply_mem_domainPow hx)
 
 /-- The `n`-th power of the resolvent regularises every vector to order `n`: it maps `X` into
 `D(Aⁿ)`. -/
 @[simp]
 theorem resolvent_pow_mem_domainPow (A : X →ₗ.[𝕜] X) (lambda : 𝕜) (n : ℕ) (x : X) :
-    (LinearPMap.resolvent A lambda ^ n) x ∈ A.domainPow n := by
+    (A.resolvent lambda ^ n) x ∈ A.domainPow n := by
   induction n with
   | zero => simp
   | succ n ih =>
-      simpa only [pow_succ', mul_apply_eq_comp] using resolvent_mem_domainPow_succ A lambda ih
+      simpa only [pow_succ', mul_apply_eq_comp] using A.resolvent_mem_domainPow_succ lambda ih
 
-end TauCeti
+end LinearPMap
 
 end
 

@@ -170,12 +170,12 @@ theorem mem_spectrum_cayley_iff (h : -I ∈ A.continuousResolventSet) {z : ℂ} 
     (TauCeti.LinearPMap.notMem_spectrum_resolvent_iff h hw).not
 
 /-- At a resolvent point `z`, the denominator `(z - i) - (z + i) w` of the resolvent symbol of the
-Cayley transform does not vanish on its spectrum: at `w = 1` it is `-2i`, and otherwise its
-vanishing would make `z = i (1 + w) / (1 - w)` a point of the spectrum of `A`. If `-i` is not a
-resolvent point, the Cayley transform is the identity and only `w = 1` occurs. -/
+Cayley transform does not vanish on its spectrum. -/
 theorem sub_I_sub_add_I_mul_ne_zero_of_mem_spectrum_cayley
     {z w : ℂ} (hz : z ∈ A.continuousResolventSet) (hw : w ∈ _root_.spectrum ℂ A.cayley) :
     z - I - (z + I) * w ≠ 0 := by
+  -- At `w = 1` the denominator is `-2i`. Otherwise `-i` is a resolvent point, since the Cayley
+  -- transform is not the identity, and `z = i (1 + w) / (1 - w)` would lie in the spectrum of `A`.
   intro h0
   by_cases h1 : w = 1
   · have h2 : (2 : ℂ) * I = 0 := by linear_combination -h0 - (z + I) * h1

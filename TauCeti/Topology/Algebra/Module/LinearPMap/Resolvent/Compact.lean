@@ -131,8 +131,7 @@ variable {𝕜 X : Type*} [Ring 𝕜] [AddCommGroup X] [TopologicalSpace X] [Mod
 variable {A : X →ₗ.[𝕜] X} {lambda : 𝕜}
 
 /-- If the resolvent of `A` is compact at one point of the resolvent set, then it is compact at
-every scalar: at a point of the resolvent set by the resolvent identity
-`R(mu) = R(lambda) - (mu - lambda) R(lambda) R(mu)`, and elsewhere because it is `0`. -/
+every scalar. -/
 theorem isCompactOperator_resolvent_of_isCompactOperator_resolvent
     (hl : lambda ∈ A.continuousResolventSet) (hc : IsCompactOperator (A.resolvent lambda))
     (mu : 𝕜) : IsCompactOperator (A.resolvent mu) := by
@@ -140,6 +139,7 @@ theorem isCompactOperator_resolvent_of_isCompactOperator_resolvent
   swap
   · rw [resolvent_of_notMem_continuousResolventSet hm]
     exact isCompactOperator_zero
+  -- The resolvent identity gives `R(mu) = R(lambda) - (mu - lambda) R(lambda) R(mu)`.
   have hR : ⇑(A.resolvent mu) =
       ⇑(A.resolvent lambda) - (mu - lambda) • (A.resolvent lambda ∘ A.resolvent mu) := by
     ext y
@@ -209,16 +209,16 @@ variable {𝕜 X : Type*} [NontriviallyNormedField 𝕜] [AddCommGroup X] [Topol
   [Module 𝕜 X] [IsTopologicalAddGroup X] [ContinuousSMul 𝕜 X] {A : X →ₗ.[𝕜] X}
 
 /-- A topological vector space over a nontrivially normed field that carries a densely defined
-operator with compact resolvent is separable.
-
-On a normed space the range of a compact operator is separable, but a compact subset of a
-topological vector space need not be. Instead, let the resolvent `R` map the neighbourhood `U` of
-`0` into the compact set `K`, and let `‖c‖ > 1`. The range of `R` is dense and lies in the union of
-the compact sets `c ^ m • K`, so for each `n` countably many translates of `c ^ (-n) • U` cover `X`.
-The images under `R` of their centres, for all `n`, are dense in the range of `R`, because
-`c ^ (-n) • K` shrinks to `0`. -/
+operator with compact resolvent is separable. No norm, completeness or separation axiom is
+assumed. -/
 theorem HasCompactResolvent.separableSpace (h : A.HasCompactResolvent)
     (hd : Dense (A.domain : Set X)) : TopologicalSpace.SeparableSpace X := by
+  -- On a normed space the range of a compact operator is separable, but a compact subset of a
+  -- topological vector space need not be. Instead, let the resolvent `R` map the neighbourhood `U`
+  -- of `0` into the compact set `K`, and let `‖c‖ > 1`. The range of `R` is dense and lies in the
+  -- union of the compact sets `c ^ m • K`, so for each `n` countably many translates of
+  -- `c ^ (-n) • U` cover `X`. The images under `R` of their centres, for all `n`, are dense in the
+  -- range of `R`, because `c ^ (-n) • K` shrinks to `0`.
   obtain ⟨z, hz, K, hK, hU⟩ := h
   set R := A.resolvent z
   have hR : DenseRange R := hd.mono fun x hx ↦ ⟨_, resolvent_smul_sub_apply hz ⟨x, hx⟩⟩
@@ -375,10 +375,11 @@ section RealShift
 variable {𝕜 K : Type*} [RCLike 𝕜] [NormedAddCommGroup K] [NormedSpace 𝕜 K] {A : K →ₗ.[𝕜] K} {z : 𝕜}
 
 /-- An operator with compact resolvent on a Banach space over `ℝ` or `ℂ` has a resolvent point in
-every nonempty open real interval, as its spectrum is countable. -/
+every nonempty open real interval. -/
 theorem HasCompactResolvent.exists_mem_Ioo_ofReal_mem_continuousResolventSet [CompleteSpace K]
     (h : A.HasCompactResolvent) {a b : ℝ} (hab : a < b) :
     ∃ s ∈ Set.Ioo a b, (s : 𝕜) ∈ A.continuousResolventSet := by
+  -- Otherwise the interval lies in the spectrum, which is countable.
   by_contra! hs
   have hc := (h.countable_spectrum.preimage RCLike.ofReal_injective).mono
     (s₁ := Set.Ioo a b) fun s hsab ↦ (mem_spectrum_iff A _).2 (hs s hsab)

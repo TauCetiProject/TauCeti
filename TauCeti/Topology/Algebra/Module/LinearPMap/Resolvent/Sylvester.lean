@@ -63,7 +63,8 @@ theorem SylvesterEquation.resolvent_mul_sub_mul_resolvent
     (hXC : SylvesterEquation A A X C) (z : 𝕜) :
     A.resolvent z * X - X * A.resolvent z = A.resolvent z * C * A.resolvent z := by
   by_cases hz : z ∈ A.continuousResolventSet
-  · exact hXC.resolvent_comp_sub_comp_resolvent hz hz
+  · simpa only [ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_assoc] using
+      hXC.resolvent_comp_sub_comp_resolvent hz hz
   · rw [resolvent_of_notMem_continuousResolventSet hz, zero_mul, mul_zero, zero_mul, zero_mul,
       sub_zero]
 
