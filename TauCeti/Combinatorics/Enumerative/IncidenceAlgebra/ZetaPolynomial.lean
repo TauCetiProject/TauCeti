@@ -68,9 +68,7 @@ The coefficients `(-m choose k)` are those of the binomial series
   (`IncidenceAlgebra.zeta_sub_one_pow_apply_eq_zero`).
 * `IncidenceAlgebra.isUnit_two_sub_zeta`, `IncidenceAlgebra.inverse_two_sub_zeta_apply`: over any
   ring `2 - ζ` is a unit, and `(2 - ζ)⁻¹(a, b)` is the number of all chains from `a` to `b`.
-* `IncidenceAlgebra.zeta_pow_apply`: `ζ^m(a, b)` is the number of `m`-step multichains,
-  `IncidenceAlgebra.numMultichains_one_of_le` is its case `m = 1`, and
-  `IncidenceAlgebra.zeta_sq_apply` is its case `m = 2`: `ζ²(a, b) = #[a, b]`.
+* `IncidenceAlgebra.zeta_pow_apply`: `ζ^m(a, b)` is the number of `m`-step multichains.
 * `TauCeti.sum_sum_numChains`: in a finite partial order, the numbers of chains of length `k` from
   `a` to `b` add up to the number `TauCeti.chainCount P (k + 1)` of chains with `k + 1` elements.
 * `TauCeti.sum_sum_numMultichains`: in a finite preorder, the numbers of `m`-step multichains from
@@ -483,31 +481,6 @@ theorem zeta_pow_apply [Semiring R] (m : ℕ) (a b : P) :
     rw [pow_succ', mul_apply, numMultichains_succ, Nat.cast_sum]
     refine sum_congr rfl fun x hx => ?_
     rw [zeta_of_le (mem_Icc.1 hx).1, one_mul, ih]
-
-omit [LocallyFiniteOrder P] [DecidableEq P] [DecidableLE P] in
-/-- For `a ≤ b`, there is a unique `1`-step multichain from `a` to `b`. -/
-theorem numMultichains_one_of_le {a b : P} (hab : a ≤ b) : numMultichains 1 a b = 1 := by
-  rw [numMultichains_def, Nat.card_eq_one_iff_unique]
-  refine ⟨⟨fun s t => Subtype.ext <| funext fun i => ?_⟩,
-    ⟨⟨fun i => if i = 0 then a else b, ?_, ?_, ?_⟩⟩⟩
-  · fin_cases i
-    · exact s.property.2.1.trans t.property.2.1.symm
-    · simpa using s.property.2.2.trans t.property.2.2.symm
-  · intro i j hij
-    fin_cases i <;> fin_cases j <;> simp_all
-  · simp
-  · simp
-
-/-- The square of the zeta function counts the elements of an interval: `ζ²(a, b) = #[a, b]`. -/
-@[simp]
-theorem zeta_sq_apply [Semiring R] (a b : P) :
-    (zeta R ^ 2 : IncidenceAlgebra R P) a b = #(Icc a b) := by
-  classical
-  rw [zeta_pow_apply, numMultichains_succ, Nat.cast_sum]
-  have h1 (x : P) (hx : x ∈ Icc a b) : (numMultichains 1 x b : R) = 1 := by
-    rw [numMultichains_one_of_le (mem_Icc.1 hx).2, Nat.cast_one]
-  rw [Finset.sum_congr rfl fun x hx => h1 x hx]
-  simp
 
 end Preorder
 

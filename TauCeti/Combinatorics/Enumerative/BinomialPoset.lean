@@ -11,6 +11,7 @@ public import Mathlib.Order.Interval.Finset.Nat
 public import TauCeti.Order.Flag.Grade
 public import TauCeti.Order.Grade.Height
 public import TauCeti.Order.Grade.Veronese
+public import TauCeti.Order.Hom.Set
 import Mathlib.Data.SetLike.Fintype
 
 /-!
@@ -344,17 +345,8 @@ theorem isBinomialPoset {P Q : Type*} [PartialOrder P] [PartialOrder Q] [OrderBo
   card_flag s t hst := by
     classical
     let eI : Set.Icc (e.symm s) (e.symm t) ≃o Set.Icc s t :=
-      { toFun := fun x => ⟨e x, by
-          constructor
-          · simpa using e.monotone x.property.1
-          · simpa using e.monotone x.property.2⟩
-        invFun := fun y => ⟨e.symm y, by
-          constructor
-          · simpa using e.symm.monotone y.property.1
-          · simpa using e.symm.monotone y.property.2⟩
-        left_inv := fun x => Subtype.ext (by simp)
-        right_inv := fun y => Subtype.ext (by simp)
-        map_rel_iff' := fun {x y} => e.le_iff_le }
+      e.subtypeEquiv fun x => by
+        simp only [Set.mem_Icc, e.symm_apply_le, e.le_symm_apply]
     have hst' : e.symm s ≤ e.symm t := e.symm.monotone hst
     rw [← Nat.card_congr (Flag.map eI), h.card_flag (e.symm s) (e.symm t) hst']
     congr 1
