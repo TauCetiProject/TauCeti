@@ -161,6 +161,16 @@ theorem basis_repr_monomial (S : Finset ι) :
     (basis q ι).repr (monomial q S) = Finsupp.single S 1 := by
   rw [← coe_basis q ι, Module.Basis.repr_self]
 
+/-- The coordinates of the unit `1 = x_∅` in the monomial basis. -/
+@[simp]
+theorem basis_repr_one : (basis q ι).repr 1 = Finsupp.single ∅ 1 := by
+  rw [← monomial_empty q, basis_repr_monomial]
+
+/-- The coordinates of the generator `x_i`, the monomial of `{i}`, in the monomial basis. -/
+@[simp]
+theorem basis_repr_x (i : ι) : (basis q ι).repr (x q i) = Finsupp.single {i} 1 := by
+  rw [← monomial_singleton q i, basis_repr_monomial]
+
 /-- The quantum exterior algebra is a free module. -/
 instance : Module.Free R (QuantumExteriorAlgebra q ι) :=
   .of_basis (basis q ι)

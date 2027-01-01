@@ -150,6 +150,14 @@ theorem decompose_monomial (S : Finset ι) :
         ⟨monomial q S, monomial_mem_exteriorPower q S⟩ :=
   DirectSum.decompose_of_mem _ _
 
+/-- The decomposition of the generator `x_i` into homogeneous components is concentrated in
+degree `1`. -/
+@[simp]
+theorem decompose_x (i : ι) :
+    DirectSum.decompose (exteriorPower q ι) (x q i) =
+      DirectSum.of (fun k ↦ exteriorPower q ι k) 1 ⟨x q i, x_mem_exteriorPower q i⟩ :=
+  DirectSum.decompose_of_mem _ _
+
 /-- **Coordinates of a homogeneous component**: the coordinate at `x_S` of the degree-`k` component
 of `a` is the coordinate of `a` at `x_S` if `#S = k`, and `0` otherwise. -/
 theorem basis_repr_decompose (a : QuantumExteriorAlgebra q ι) (k : ℕ) (S : Finset ι) :
