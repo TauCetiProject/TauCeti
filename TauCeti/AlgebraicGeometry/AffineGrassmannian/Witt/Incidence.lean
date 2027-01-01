@@ -260,12 +260,11 @@ theorem exists_coeff_zero_eq_one_of_forall_perfectField_not_le [Fintype n] [Deci
   rw [hφi]
   obtain rfl | hi := eq_or_ne i b
   · have h0 : (WittVector.map φ y).coeff 0 = 0 := by
-      rw [WittVector.map_coeff, ← RingHom.mem_ker, hφ]
+      rw [WittVector.map_coeff, ← RingHom.mem_ker, hφ, ← WittVector.constantCoeff_apply]
       exact hle (Ideal.mem_map_of_mem _ (mem_coordIdeal.2 ⟨v, hv, hy⟩))
     obtain ⟨z, hz⟩ := (WittVector.coeff_zero_eq_zero_iff_p_dvd p (surjective_frobenius K p) _).1 h0
     refine ⟨z, ?_⟩
-    rw [hz, map_mul, ← mul_assoc, Pi.add_apply, Pi.single_eq_same, _root_.zpow_add_one,
-      Units.val_mul, hpK.unit_spec]
+    simp [hz, _root_.zpow_add_one, mul_assoc]
   · exact ⟨_, by rw [Pi.add_apply, Pi.single_eq_of_ne hi, add_zero]⟩
 
 end Coordinate

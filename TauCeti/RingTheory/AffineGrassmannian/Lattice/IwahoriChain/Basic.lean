@@ -389,8 +389,8 @@ theorem iwahoriWeylLift_smul_standardChain
   rw [standardChain_def, iwahoriWeylLift_smul_diagonal]
   simp only [chainPosition_apply, sub_add_cancel]
 
-/-- An integral matrix that is upper triangular modulo `ξ` stabilizes the diagonal lattices whose
-exponents increase, by at most `1` in total. -/
+/-- An invertible integral matrix, that is, an element of `GL_ι(B)`, which is upper triangular
+modulo `ξ` stabilizes the diagonal lattices whose exponents increase, by at most `1` in total. -/
 theorem map_smul_diagonal_eq_of_monotone {k : ι → ℤ}
     (hk : Monotone k) (hk' : ∀ i j, k i ≤ k j + 1) {x : GL ι B}
     (hx : x ∈ upperTriangularCongruenceSubgroup ι (Ideal.span {ξ})) :

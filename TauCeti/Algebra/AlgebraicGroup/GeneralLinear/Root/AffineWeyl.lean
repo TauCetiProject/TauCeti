@@ -271,11 +271,12 @@ theorem affineSimpleTransvection_zero : affineSimpleTransvection s ϖ 0 = 1 := b
   simp [affineSimpleTransvection]
 
 /-- The root subgroup of a simple affine root is a one-parameter subgroup. -/
+@[simp]
 theorem affineSimpleTransvection_add :
     affineSimpleTransvection s ϖ (c + d) =
       affineSimpleTransvection s ϖ c * affineSimpleTransvection s ϖ d := by
   simp only [affineSimpleTransvection, mul_add]
-  split_ifs <;> simp [transvectionUnit_add]
+  split_ifs <;> simp
 
 @[simp]
 theorem affineSimpleTransvection_inv :
