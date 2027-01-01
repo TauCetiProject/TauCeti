@@ -203,6 +203,14 @@ theorem initialDiagram_botEquiv_symm (T : StandardYoungTableau outer) (i : Fin o
     ((botEquiv outer).symm T).initialDiagram i = T.initialDiagram i := by
   rw [← initialDiagram_botEquiv, Equiv.apply_symm_apply]
 
+/-- For a standard tableau of straight shape, a cell lies in the initial diagram of the
+corresponding skew tableau exactly when its label is below the cutoff. -/
+@[simp]
+theorem mem_initialDiagram_botEquiv_symm {T : StandardYoungTableau outer} {k : ℕ} {c : ℕ × ℕ} :
+    c ∈ ((botEquiv outer).symm T).initialDiagram k ↔ ∃ hc : c ∈ outer, (T ⟨c, hc⟩ : ℕ) < k := by
+  simp only [mem_initialDiagram, botEquiv_symm_apply_val, YoungDiagram.notMem_bot, false_or]
+  simp
+
 /-- **The initial diagrams in terms of the row word.** For a standard tableau `T` of straight shape,
 row `r` of the diagram of the cells labelled below `k` has as many cells as the letter `r` has
 occurrences among the first `k` letters of the row word of `T`. -/
