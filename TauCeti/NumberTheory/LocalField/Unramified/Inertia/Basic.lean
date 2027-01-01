@@ -65,6 +65,10 @@ of `I_K`, and each of them generates `G_K` topologically together with `I_K`.
 * `TauCeti.apply_eq_self_of_mem_inertiaSubgroup_of_pow_eq_one`,
   `TauCeti.mem_inertiaSubgroup_iff_forall_pow_eq_one`: `I_K` is the subgroup fixing the roots of
   unity of order prime to the residue characteristic.
+* `TauCeti.exists_mem_inertiaSubgroup_apply_eq_of_pow_eq_uniformizer`: `I_K` is transitive on the
+  `m`-th roots of a uniformizer, for every `m`, and
+  `TauCeti.exists_mem_inertiaSubgroup_apply_eq_and_apply_eq_of_pow_eq_uniformizer`: it is transitive
+  on pairs of an `a`-th root and a `b`-th root, for coprime `a` and `b`.
 * `TauCeti.isClosed_inertiaSubgroup`, `TauCeti.inertiaSubgroup_normal`: `I_K` is closed and normal.
 * `TauCeti.maximalUnramifiedExtension_eq_fixedField_inf_separableClosure`: conversely, `K^{ur}` is
   the separable part of the field fixed by `I_K`.
@@ -193,6 +197,34 @@ theorem mem_inertiaSubgroup_iff_forall_pow_eq_one {σ : Gal(AlgebraicClosure K/K
     ((CharP.prime_ringChar 𝓀[K]).coprime_iff_not_dvd.2 <|
       IsLocalRing.isUnit_natCast_iff_not_dvd.1 (isUnit_natCast_natCard_pow_sub_one K hf)).symm
   exact h _ hcop x (pow_sub_one_eq_one_of_pow_eq_self hx0 hx)
+
+variable {K} in
+/-- **Inertia is transitive on the `m`-th roots of a uniformizer** `π`, for every `m`. -/
+theorem exists_mem_inertiaSubgroup_apply_eq_of_pow_eq_uniformizer {π : Kˣ}
+    (hπ : IsUniformizer K π) {m : ℕ} {x y : AlgebraicClosure K}
+    (hx : x ^ m = algebraMap K (AlgebraicClosure K) π)
+    (hy : y ^ m = algebraMap K (AlgebraicClosure K) π) :
+    ∃ σ : Gal(AlgebraicClosure K/K), σ ∈ inertiaSubgroup K ∧ σ x = y := by
+  obtain ⟨g, hg⟩ :=
+    exists_algEquiv_maximalUnramifiedExtension_apply_eq_of_pow_eq_uniformizer hπ hx hy
+  exact ⟨g.restrictScalars K, mem_inertiaSubgroup_iff.2 fun z hz ↦ g.commutes ⟨z, hz⟩, hg⟩
+
+variable {K} in
+/-- **Inertia is transitive on pairs of roots of a uniformizer of coprime orders**: for coprime `a`
+and `b`, it moves an `a`-th root and a `b`-th root of `π` simultaneously to prescribed ones. -/
+theorem exists_mem_inertiaSubgroup_apply_eq_and_apply_eq_of_pow_eq_uniformizer {π : Kˣ}
+    (hπ : IsUniformizer K π) {a b : ℕ} (hab : a.Coprime b) {x x' s s' : AlgebraicClosure K}
+    (hx : x ^ a = algebraMap K (AlgebraicClosure K) π)
+    (hx' : x' ^ a = algebraMap K (AlgebraicClosure K) π)
+    (hs : s ^ b = algebraMap K (AlgebraicClosure K) π)
+    (hs' : s' ^ b = algebraMap K (AlgebraicClosure K) π) :
+    ∃ σ : Gal(AlgebraicClosure K/K), σ ∈ inertiaSubgroup K ∧ σ x = x' ∧ σ s = s' := by
+  -- `x` and `s` are powers of one `a * b`-th root of the uniformizer, and so are `x'` and `s'`.
+  obtain ⟨c, rfl, rfl⟩ := (pow_eq_pow_iff_of_coprime hab).1 (hx.trans hs.symm)
+  obtain ⟨c', rfl, rfl⟩ := (pow_eq_pow_iff_of_coprime hab).1 (hx'.trans hs'.symm)
+  rw [← pow_mul] at hx hx'
+  obtain ⟨σ, hσ, rfl⟩ := exists_mem_inertiaSubgroup_apply_eq_of_pow_eq_uniformizer hπ hx hx'
+  exact ⟨σ, hσ, map_pow σ c b, map_pow σ c a⟩
 
 /-- **The inertia subgroup is closed** in the Krull topology. -/
 theorem isClosed_inertiaSubgroup :

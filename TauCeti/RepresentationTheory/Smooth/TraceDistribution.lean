@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Trace.Projective
+public import TauCeti.RepresentationTheory.Smooth.Admissible
 public import TauCeti.RepresentationTheory.Smooth.Character
 public import TauCeti.RepresentationTheory.Smooth.Hecke.Action
 public import TauCeti.RepresentationTheory.Stabilizer
@@ -160,6 +161,11 @@ instance of_finite [ρ.IsSmooth] [Module.Finite A V]
       eq_top_iff.2 fun v _ k ↦ congrArg (· v) (MonoidHom.mem_ker.1 k.property.2)
     rw [h]
     exact ⟨inferInstance, .of_equiv (LinearEquiv.ofTop _ rfl).symm⟩
+
+/-- An admissible representation over a field has finite projective invariants. -/
+instance of_isAdmissible {k V : Type*} [Field k] [AddCommGroup V] [Module k V]
+    {ρ : Representation k G V} [IsAdmissible ρ] : ρ.HasFiniteProjectiveInvariants :=
+  ⟨fun K hK _ ↦ IsAdmissible.finite_invariants K hK, fun _ _ _ ↦ inferInstance⟩
 
 /-- The twist by a smooth character has finite projective invariants: it has the same invariants
 under every subgroup of the kernel of the character. -/
