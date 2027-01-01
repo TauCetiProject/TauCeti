@@ -65,9 +65,9 @@ theorem unipotentCommHopfAlgProperty_quotient_unipotentDefiningHopfIdeal
     (smoothUnipotentCommHopfAlgProperty_quotient_unipotentDefiningHopfIdeal (H := .of k H) l)).2
 
 /-- **The dynamic unipotent subgroups do not change along a homomorphism with bijective
-differential**, such as an isogeny: in characteristic zero the homomorphism `G → G'` given by `φ`
-restricts to a bijection from the points of `U_G(λ)` onto the points of `U_{G'}(φ ∘ λ)`, with values
-in every algebra `B`. -/
+differential**, such as an isogeny: for affine groups of finite type over a field of characteristic
+zero, the homomorphism `G → G'` given by `φ` restricts to a bijection from the points of `U_G(λ)`
+onto the points of `U_{G'}(φ ∘ λ)`, with values in every algebra `B`. -/
 theorem bijOn_mapDomain_unipotent {φ : H' →ₐc[k] H}
     (hφ : Function.Bijective (Derivation.dualCotangentMap φ)) (l : H →ₐc[k] LaurentPolynomial k)
     (B : Type w) [CommRing B] [Algebra k B] :

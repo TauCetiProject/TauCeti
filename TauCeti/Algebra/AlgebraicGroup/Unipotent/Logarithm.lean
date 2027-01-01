@@ -109,8 +109,8 @@ bijection from `Lie(N)(A)`, inside the tangent vectors `Lie(G)(A)`, onto the sub
   logarithm in terms of those of `N`.
 * `TauCeti.unipotentCommHopfAlgProperty.mapDomain_expLieSubalgebraEquiv`,
   `TauCeti.unipotentCommHopfAlgProperty.bijOn_mapDomain_quotientPointsSubgroup`: naturality of this
-  exponential in the group, and bijectivity on points of a homomorphism that is bijective on the Lie
-  algebras.
+  exponential in the group, and, in characteristic zero, bijectivity on points of a homomorphism
+  that is bijective on the Lie algebras.
 * `TauCeti.unipotentCommHopfAlgProperty.exists_mem_baseChange_coe_expLieSubalgebraEquiv_eq`: every
   point of `N(A)` is the exponential of an element of `A ⊗ p`, for every subspace `p` of the Lie
   algebra of `G` that contains that of `N`.
@@ -709,8 +709,8 @@ theorem mapDomain_expLieSubalgebraEquiv {y : J.lieSubalgebra (B := B)}
 
 include hJ hJ' hφ in
 /-- **A homomorphism inducing a bijection on the Lie algebras of closed unipotent subgroups induces
-a bijection on their points**, with values in every algebra `B`: the exponential identifies the
-points with the tangent vectors. -/
+a bijection on their points**, with values in an algebra `B` such that `B ⊗ k[N]` and `B ⊗ k[N']`
+are `ℚ`-algebras, for instance in every algebra `B` if `k` has characteristic zero. -/
 theorem bijOn_mapDomain_quotientPointsSubgroup
     (h : Set.BijOn (derivationComp (B := B) φ) (J.lieSubalgebra (B := B))
       (J'.lieSubalgebra (B := B))) :

@@ -6,13 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Oper.Gauge
-public import TauCeti.LinearAlgebra.RootSystem.BasedHom
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Parabolic
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Filtration
 import TauCeti.Algebra.AlgebraicGroup.Oper.MapDomain
 
 /-!
-# Opers along a based isogeny
+# Opers along a based homomorphism
 
 Let `G → G'` be a central isogeny of split reductive groups with étale kernel. The projection of a
 semisimple group onto its adjoint group is an example if the centre of the group is étale, in
@@ -23,13 +22,13 @@ coroots: a homomorphism of root data `f : P' → P` in the sense of `RootPairing
 base of `P'` and `b` is the matching base of `P`, then the notions of an oper for `G` and for `G'`
 correspond.
 
-`BialgHom.IsBasedIsogeny` records the part of this structure that is used. Here `G → G'` is given by
+`BialgHom.IsBasedHom` records the part of this structure that is used. Here `G → G'` is given by
 `φ : H' →ₐc[R] H`, and `T → G` and `T' → G'` are homomorphisms of affine groups given by `π` and
 `π'`. In this generality the two cocharacters `2ρ^∨` correspond
-(`BialgHom.IsBasedIsogeny.cocharacter_comp`), the homomorphism maps the gauge group `T(B) N(B)` of
-opers of `G` into that of `G'` (`BialgHom.IsBasedIsogeny.mapDomain_mem_operGaugeGroup`), and a
+(`BialgHom.IsBasedHom.cocharacter_comp`), the homomorphism maps the gauge group `T(B) N(B)` of
+opers of `G` into that of `G'` (`BialgHom.IsBasedHom.mapDomain_mem_operGaugeGroup`), and a
 connection on the trivial `G`-torsor is an oper exactly when its image on the trivial `G'`-torsor is
-one (`BialgHom.IsBasedIsogeny.isOper_derivationComp_iff`). As in `Derivation.IsOper`, the Borel
+one (`BialgHom.IsBasedHom.isOper_derivationComp_iff`). As in `Derivation.IsOper`, the Borel
 reduction of the trivial torsor is always the constant one.
 
 This complements `TauCeti.Algebra.AlgebraicGroup.Oper.MapDomain`, where the torus of `G'` is taken
@@ -39,20 +38,18 @@ to be `T` itself, acting through `T → G → G'`. The gauge group of opers of `
 
 ## Main definitions
 
-* `BialgHom.IsBasedIsogeny`: the compatibility of `G → G'` with the tori, the root data and the
+* `BialgHom.IsBasedHom`: the compatibility of `G → G'` with the tori, the root data and the
   bases.
-* `BialgHom.IsBasedIsogeny.mapNegSimpleFrame`: the images in `𝔤'` of generators `fᵢ` of the weight
+* `BialgHom.IsBasedHom.mapNegSimpleFrame`: the images in `𝔤'` of generators `fᵢ` of the weight
   spaces `𝔤_{-αᵢ}`, as generators of the weight spaces `𝔤'_{-α'ᵢ}`.
 
 ## Main results
 
-* `RootPairing.Hom.mem_ker_pointsMap_weightMap_iff`: if `G'` is adjoint, the kernel of `T → T'` is
-  the intersection of the kernels of the roots.
-* `BialgHom.IsBasedIsogeny.comp`: based isogenies compose.
-* `BialgHom.IsBasedIsogeny.operGaugeGroup_inf_ker_mapDomain`: the elements of `T(B) N(B)` which
+* `BialgHom.IsBasedHom.comp`: based homomorphisms compose.
+* `BialgHom.IsBasedHom.operGaugeGroup_inf_ker_mapDomain`: the elements of `T(B) N(B)` which
   become trivial in `G'(B)` are the points of the kernel of `T → T'`.
-* `BialgHom.IsBasedIsogeny.hasOperSymbol_derivationComp_iff`: the symbol can be computed in `G'`.
-* `BialgHom.IsBasedIsogeny.isOper_derivationComp_iff`: the oper condition can be checked in `G'`.
+* `BialgHom.IsBasedHom.hasOperSymbol_derivationComp_iff`: the symbol can be computed in `G'`.
+* `BialgHom.IsBasedHom.isOper_derivationComp_iff`: the oper condition can be checked in `G'`.
 
 ## References
 
@@ -67,21 +64,6 @@ open TauCeti RootPairing WithConv Derivation
 
 universe u v v' w w'
 
-/-- **The kernel of `T → T'` for an adjoint group `G'`.** Let `f` be the homomorphism of root data
-of an isogeny `G → G'`, and suppose that the roots of `G'` span the characters of `T'`. Then a point
-of `T` maps to `1` in `T'` exactly when every root of `G` takes the value `1` at it. In a split
-semisimple group these are the points of the centre. -/
-theorem RootPairing.Hom.mem_ker_pointsMap_weightMap_iff {R ι ι' M M' N N' B : Type*} [CommRing R]
-    [AddCommGroup M] [AddCommGroup N] [AddCommGroup M'] [AddCommGroup N'] [CommRing B] [Algebra R B]
-    {P : RootDatum ι M N} {P' : RootDatum ι' M' N'} (f : P'.Hom P) (hspan : P'.rootSpan ℤ = ⊤)
-    {t : WithConv (MonoidAlgebra R (Multiplicative M) →ₐ[R] B)} :
-    t ∈ (DiagonalizableGroup.pointsMap (R := R) (A := B)
-        f.weightMap.toAddMonoidHom.toMultiplicative).ker ↔
-      ∀ i, DiagonalizableGroup.pointsMulEquiv t (Multiplicative.ofAdd (P.root i)) = 1 := by
-  rw [MonoidHom.mem_ker, ← f.monoidHom_comp_weightMap_eq_one_iff hspan,
-    ← DiagonalizableGroup.pointsMulEquiv_pointsMap]
-  exact (map_eq_one_iff _ DiagonalizableGroup.pointsMulEquiv.injective).symm
-
 namespace BialgHom
 
 section Defs
@@ -91,9 +73,9 @@ variable {R : Type u} {H H' : Type v} {ι ι' M M' N N' : Type*} [CommRing R]
   [AddCommGroup M] [AddCommGroup N] [AddCommGroup M'] [AddCommGroup N']
   {P : RootDatum ι M N} {P' : RootDatum ι' M' N'}
 
-/-- **A based isogeny** `G → G'`, given by `φ : H' →ₐc[R] H`, relative to homomorphisms `T → G` and
-`T' → G'` from the split tori of root data `P` and `P'` with bases `b` and `b'`, given by `π` and
-`π'`, and to a homomorphism of root data `f : P' → P`:
+/-- **A based homomorphism** `G → G'`, given by `φ : H' →ₐc[R] H`, relative to homomorphisms `T → G`
+and `T' → G'` from the split tori of root data `P` and `P'` with bases `b` and `b'`, given by `π`
+and `π'`, and to a homomorphism of root data `f : P' → P`:
 
 * `G → G'` restricts to the homomorphism `T → T'` given by the map `M' → M` of `f` on characters;
 * this map on characters is injective, and it carries the simple roots of `b'` to simple roots
@@ -104,7 +86,7 @@ A central isogeny of split reductive groups with étale kernel satisfies these c
 maximal tori and matching bases. Neither the surjectivity of `G → G'` nor the finiteness or the
 centrality of its kernel is part of the definition, as they play no role for opers on the trivial
 torsor with its constant Borel reduction. -/
-structure IsBasedIsogeny (φ : H' →ₐc[R] H) (π : H →ₐc[R] MonoidAlgebra R (Multiplicative M))
+structure IsBasedHom (φ : H' →ₐc[R] H) (π : H →ₐc[R] MonoidAlgebra R (Multiplicative M))
     (π' : H' →ₐc[R] MonoidAlgebra R (Multiplicative M')) (b : P.Base) (b' : P'.Base)
     (f : P'.Hom P) : Prop where
   /-- `G → G'` restricts to the homomorphism `T → T'` given by `f` on characters. -/
@@ -117,9 +99,9 @@ structure IsBasedIsogeny (φ : H' →ₐc[R] H) (π : H →ₐc[R] MonoidAlgebra
   /-- The differential `𝔤 → 𝔤'` is bijective. -/
   bijective_dualCotangentMap : Function.Bijective (dualCotangentMap φ)
 
-/-- The identity is a based isogeny. -/
-theorem IsBasedIsogeny.id (π : H →ₐc[R] MonoidAlgebra R (Multiplicative M)) (b : P.Base) :
-    (BialgHom.id R H).IsBasedIsogeny π π b b (RootPairing.Hom.id P) where
+/-- The identity is a based homomorphism. -/
+theorem IsBasedHom.id (π : H →ₐc[R] MonoidAlgebra R (Multiplicative M)) (b : P.Base) :
+    (BialgHom.id R H).IsBasedHom π π b b (RootPairing.Hom.id P) where
   comp_eq := by
     ext
     simp
@@ -129,19 +111,23 @@ theorem IsBasedIsogeny.id (π : H →ₐc[R] MonoidAlgebra R (Multiplicative M))
     rw [dualCotangentMap_id]
     exact Function.bijective_id
 
-/-- **The composite of based isogenies `G → G' → G''` is a based isogeny.** -/
-theorem IsBasedIsogeny.comp {H'' : Type v} {ι'' M'' N'' : Type*} [CommRing H'']
+/-- **The composite of based homomorphisms `G → G' → G''` is a based homomorphism.** -/
+theorem IsBasedHom.comp {H'' : Type v} {ι'' M'' N'' : Type*} [CommRing H'']
     [HopfAlgebra R H''] [AddCommGroup M''] [AddCommGroup N''] {P'' : RootDatum ι'' M'' N''}
     {φ : H' →ₐc[R] H} {φ' : H'' →ₐc[R] H'} {π : H →ₐc[R] MonoidAlgebra R (Multiplicative M)}
     {π' : H' →ₐc[R] MonoidAlgebra R (Multiplicative M')}
     {π'' : H'' →ₐc[R] MonoidAlgebra R (Multiplicative M'')} {b : P.Base} {b' : P'.Base}
-    {b'' : P''.Base} {f : P'.Hom P} {f' : P''.Hom P'} (h : φ.IsBasedIsogeny π π' b b' f)
-    (h' : φ'.IsBasedIsogeny π' π'' b' b'' f') :
-    (φ.comp φ').IsBasedIsogeny π π'' b b'' (f.comp f') where
+    {b'' : P''.Base} {f : P'.Hom P} {f' : P''.Hom P'} (h : φ.IsBasedHom π π' b b' f)
+    (h' : φ'.IsBasedHom π' π'' b' b'' f') :
+    (φ.comp φ').IsBasedHom π π'' b b'' (f.comp f') where
   comp_eq := by
+    have hf : (f.comp f').weightMap.toAddMonoidHom.toMultiplicative =
+        f.weightMap.toAddMonoidHom.toMultiplicative.comp
+          f'.weightMap.toAddMonoidHom.toMultiplicative := by
+      ext
+      simp
     rw [← BialgHom.comp_assoc, h.comp_eq, BialgHom.comp_assoc, h'.comp_eq, ← BialgHom.comp_assoc,
-      ← MonoidAlgebra.mapDomainBialgHom_comp]
-    rfl
+      ← MonoidAlgebra.mapDomainBialgHom_comp, hf]
   injective_weightMap := h.injective_weightMap.comp h'.injective_weightMap
   indexEquiv_mem_support i hi :=
     h.indexEquiv_mem_support _ (h'.indexEquiv_mem_support i hi)
@@ -151,7 +137,7 @@ theorem IsBasedIsogeny.comp {H'' : Type v} {ι'' M'' N'' : Type*} [CommRing H'']
 
 end Defs
 
-namespace IsBasedIsogeny
+namespace IsBasedHom
 
 section GaugeGroup
 
@@ -161,7 +147,7 @@ variable {R : Type u} {H H' : Type v} {ι ι' M M' N N' : Type*} [CommRing R]
   {P : RootDatum ι M N} {P' : RootDatum ι' M' N'} {φ : H' →ₐc[R] H}
   {π : H →ₐc[R] MonoidAlgebra R (Multiplicative M)}
   {π' : H' →ₐc[R] MonoidAlgebra R (Multiplicative M')} {b : P.Base} {b' : P'.Base} {f : P'.Hom P}
-  (h : φ.IsBasedIsogeny π π' b b' f) {B : Type*} [CommRing B] [Algebra R B]
+  (h : φ.IsBasedHom π π' b b' f) {B : Type*} [CommRing B] [Algebra R B]
 include h
 
 /-- On points, the restriction of `G → G'` to the tori is the homomorphism `T(B) → T'(B)` given by
@@ -174,14 +160,15 @@ theorem mapDomain_mapDomain (t : WithConv (MonoidAlgebra R (Multiplicative M) �
 
 variable [Finite ι] [Finite ι']
 
-/-- **A based isogeny carries the cocharacter `2ρ^∨` of `G` to the cocharacter `2ρ^∨` of `G'`.** -/
+/-- **A based homomorphism carries the cocharacter `2ρ^∨` of `G` to the cocharacter `2ρ^∨` of
+`G'`.** -/
 theorem cocharacter_comp :
     (π.cocharacter (P.twoWeylCocharacter b)).comp φ =
       π'.cocharacter (P'.twoWeylCocharacter b') := by
   rw [cocharacter_comp_of_comp_eq π h.comp_eq,
     twoWeylCocharacter_comp_weightMap h.indexEquiv_mem_support]
 
-/-- **A based isogeny maps the gauge group `T(B) N(B)` of opers of `G` into that of `G'`.** -/
+/-- **A based homomorphism maps the gauge group `T(B) N(B)` of opers of `G` into that of `G'`.** -/
 theorem mapDomain_mem_operGaugeGroup {g : WithConv (H →ₐ[R] B)} (hg : g ∈ π.operGaugeGroup b B) :
     BialgHom.mapDomain φ g ∈ π'.operGaugeGroup b' B := by
   obtain ⟨t, n, hn, rfl⟩ := mem_operGaugeGroup_iff.mp hg
@@ -191,8 +178,7 @@ theorem mapDomain_mem_operGaugeGroup {g : WithConv (H →ₐ[R] B)} (hg : g ∈ 
   exact mapDomain_mem_unipotent φ _ hn
 
 /-- **The elements of `T(B) N(B)` which become trivial in `G'(B)`** are the points of the kernel of
-`T → T'`, if `T' → G'` is a closed immersion. The map `N(B) → N'(B)` is injective because the
-differential of `G → G'` is (`BialgHom.injOn_mapDomain_unipotent`). -/
+`T → T'`, if `T' → G'` is a closed immersion. -/
 theorem operGaugeGroup_inf_ker_mapDomain [Module.Finite R (Bialgebra.CotangentSpace R H)]
     [Module.Projective R (Bialgebra.CotangentSpace R H)]
     [Module.Finite R (Bialgebra.CotangentSpace R H')]
@@ -229,7 +215,7 @@ variable {R H H' M M' : Type u} {ι : Type v} {ι' : Type v'} {N : Type w} {N' :
   {P : RootDatum ι M N} {P' : RootDatum ι' M' N'} {φ : H' →ₐc[R] H}
   {π : H →ₐc[R] MonoidAlgebra R (Multiplicative M)}
   {π' : H' →ₐc[R] MonoidAlgebra R (Multiplicative M')} {b : P.Base} {b' : P'.Base} {f : P'.Hom P}
-  (h : φ.IsBasedIsogeny π π' b b' f) {B : Type*} [CommRing B] [Algebra R B]
+  (h : φ.IsBasedHom π π' b b' f) {B : Type*} [CommRing B] [Algebra R B]
   [Module.Finite R (Bialgebra.CotangentSpace R H)]
   [Module.Projective R (Bialgebra.CotangentSpace R H)]
   [Module.Finite R (Bialgebra.CotangentSpace R H')]
@@ -244,21 +230,21 @@ omit [Module.Finite R (Bialgebra.CotangentSpace R H)]
 weight space for the character `-α'ᵢ` of `T'`. -/
 private theorem adjointWeightSpace_comp (i : b'.support) :
     adjointWeightSpace (π.comp φ)
-        (Multiplicative.ofAdd (-(P.root (Hom.supportEquiv h.indexEquiv_mem_support i)))) =
+        (Multiplicative.ofAdd (-(P.root (f.supportEquiv h.indexEquiv_mem_support i)))) =
       adjointWeightSpace π' (Multiplicative.ofAdd (-(P'.root i))) := by
   have hq : Function.Injective f.weightMap.toAddMonoidHom.toMultiplicative := h.injective_weightMap
-  have hi : Multiplicative.ofAdd (-(P.root (Hom.supportEquiv h.indexEquiv_mem_support i))) =
+  have hi : Multiplicative.ofAdd (-(P.root (f.supportEquiv h.indexEquiv_mem_support i))) =
       f.weightMap.toAddMonoidHom.toMultiplicative (Multiplicative.ofAdd (-(P'.root i))) := by
     simp [Hom.root_weightMap_apply]
   rw [h.comp_eq, hi, adjointWeightSpace_mapDomainBialgHom_comp, ← Set.image_singleton,
     Set.preimage_image_eq _ hq, iSup_singleton]
 
-/-- **The images of the generators `fᵢ`** of the weight spaces `𝔤_{-αᵢ}` under a based isogeny, as
-generators of the weight spaces `𝔤'_{-α'ᵢ}`. -/
+/-- **The images of the generators `fᵢ`** of the weight spaces `𝔤_{-αᵢ}` under a based homomorphism,
+as generators of the weight spaces `𝔤'_{-α'ᵢ}`. -/
 noncomputable def mapNegSimpleFrame (i : b'.support) :
     R ≃ₗ[R] adjointWeightSpace π' (Multiplicative.ofAdd (-(P'.root i))) :=
   (Derivation.mapNegSimpleFrame h.bijective_dualCotangentMap e
-    (Hom.supportEquiv h.indexEquiv_mem_support i)).trans
+    (f.supportEquiv h.indexEquiv_mem_support i)).trans
       (LinearEquiv.ofEq _ _ (h.adjointWeightSpace_comp i))
 
 /-- The generator of `𝔤'_{-α'ᵢ}` is the image of the corresponding generator of `𝔤_{-αᵢ}` under the
@@ -267,7 +253,7 @@ differential. -/
 @[simp↓]
 theorem coe_mapNegSimpleFrame_apply (i : b'.support) (r : R) :
     (h.mapNegSimpleFrame e i r : Module.Dual R (Bialgebra.CotangentSpace R H')) =
-      dualCotangentMap φ (e (Hom.supportEquiv h.indexEquiv_mem_support i) r) := by
+      dualCotangentMap φ (e (f.supportEquiv h.indexEquiv_mem_support i) r) := by
   rw [mapNegSimpleFrame, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
     Derivation.coe_mapNegSimpleFrame_apply]
 
@@ -275,39 +261,39 @@ theorem coe_mapNegSimpleFrame_apply (i : b'.support) (r : R) :
 coefficients. -/
 theorem derivationComp_negSimpleTangent (ψ : b.support → B) :
     derivationComp (B := B) φ (negSimpleTangent e ψ) = negSimpleTangent (h.mapNegSimpleFrame e)
-      (ψ ∘ Hom.supportEquiv h.indexEquiv_mem_support) := by
+      (ψ ∘ f.supportEquiv h.indexEquiv_mem_support) := by
   rw [Derivation.derivationComp_negSimpleTangent h.bijective_dualCotangentMap,
     negSimpleTangent_apply, negSimpleTangent_apply,
-    ← (Hom.supportEquiv h.indexEquiv_mem_support).sum_comp]
+    ← (f.supportEquiv h.indexEquiv_mem_support).sum_comp]
   simp
 
 variable {e} [Finite ι] [Finite ι'] {A : Derivation R H (Bialgebra.CounitAlgebra R H B)}
 
-/-- **The symbol does not change along a based isogeny**: with respect to the images of the
+/-- **The symbol does not change along a based homomorphism**: with respect to the images of the
 generators `fᵢ`, the image of a connection has the symbol of the connection. -/
 @[simp]
 theorem hasOperSymbol_derivationComp_iff {ψ : b.support → B} :
     HasOperSymbol (h.mapNegSimpleFrame e) (derivationComp (B := B) φ A)
-        (ψ ∘ Hom.supportEquiv h.indexEquiv_mem_support) ↔ HasOperSymbol e A ψ := by
+        (ψ ∘ f.supportEquiv h.indexEquiv_mem_support) ↔ HasOperSymbol e A ψ := by
   rw [← Derivation.hasOperSymbol_derivationComp_iff h.bijective_dualCotangentMap, hasOperSymbol_iff,
     hasOperSymbol_iff, ← h.derivationComp_negSimpleTangent,
     Derivation.derivationComp_negSimpleTangent h.bijective_dualCotangentMap, ← h.cocharacter_comp,
     BialgHom.cocharacter_comp]
 
-/-- **The oper condition can be checked after a based isogeny** `G → G'`: a connection on the
+/-- **The oper condition can be checked after a based homomorphism** `G → G'`: a connection on the
 trivial `G`-torsor is an oper exactly when its image on the trivial `G'`-torsor is one. The
 generators `e'` of the weight spaces of `G'` need not be related to those of `G`. -/
 theorem isOper_derivationComp_iff (e' : ∀ i : b'.support,
     R ≃ₗ[R] adjointWeightSpace π' (Multiplicative.ofAdd (-(P'.root i)))) :
     IsOper e' (derivationComp (B := B) φ A) ↔ IsOper e A := by
   rw [isOper_congr_frame e' (h.mapNegSimpleFrame e), isOper_iff, isOper_iff]
-  let σ := Hom.supportEquiv h.indexEquiv_mem_support
+  let σ := f.supportEquiv h.indexEquiv_mem_support
   exact ⟨fun ⟨ψ, hψ⟩ ↦ ⟨ψ ∘ σ.symm, h.hasOperSymbol_derivationComp_iff.mp <| by
     simpa [σ, Function.comp_def] using hψ⟩,
     fun ⟨ψ, hψ⟩ ↦ ⟨ψ ∘ σ, h.hasOperSymbol_derivationComp_iff.mpr hψ⟩⟩
 
 end Oper
 
-end IsBasedIsogeny
+end IsBasedHom
 
 end BialgHom

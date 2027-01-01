@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.CoweightCocharacter
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
-import TauCeti.LinearAlgebra.RootSystem.BasedHom
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.Reduced
 
@@ -216,7 +215,7 @@ theorem twoWeylCocharacter_comp_weightMap {ι' M' N' : Type*} [AddCommGroup M'] 
     (Q.twoWeylCocharacter c).comp f.weightMap.toAddMonoidHom.toMultiplicative =
       P.twoWeylCocharacter b := by
   refine MonoidHom.ext fun m ↦ Multiplicative.toAdd.injective ?_
-  have h := Hom.posCorootSum_weightMap hf m.toAdd
+  have h := f.posCorootSum_weightMap hf m.toAdd
   rw [← pairing_ofAdd_twoWeylCocharacter_eq_posCorootSum,
     ← pairing_ofAdd_twoWeylCocharacter_eq_posCorootSum, DiagonalizableGroup.pairing_def,
     DiagonalizableGroup.pairing_def] at h

@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.RootSystem.CartanMatrix
 public import Mathlib.LinearAlgebra.RootSystem.Chain
 public import TauCeti.LinearAlgebra.RootSystem.Basic
 
+import TauCeti.Algebra.Group.AddSubgroup.ToIntSubmodule
 import TauCeti.Data.Fin.VecNotation
 import TauCeti.LinearAlgebra.RootSystem.Flip
 import TauCeti.LinearAlgebra.RootSystem.PairingInvariance
@@ -42,6 +43,9 @@ weight-space vectors.
 * `RootPairing.Hom.weightMap_mem_rootSpan` and `RootPairing.Hom.coweightMap_mem_corootSpan`:
   the weight map carries the `S`-span of roots into that of the target, and the coweight map
   carries the `S`-span of target coroots into that of the source.
+* `RootPairing.Hom.monoidHom_comp_weightMap_eq_one_iff`: if the roots span the weight lattice of the
+  source, then a character of the target weights is trivial on the image of the weight map exactly
+  when it is trivial on the roots.
 * `RootPairing.Hom.weightMap_mem_corootKer_iff` and `RootPairing.Hom.comap_corootKer`: the central
   kernel is the preimage of the target central kernel under the weight map.
 * `RootPairing.Equiv.map_corootKer`: an equivalence of root pairings maps the central kernel onto
@@ -133,6 +137,22 @@ theorem weightMap_mem_rootSpan {S : Type*} [CommRing S] [Module S M] [Module S M
   Submodule.mapsTo_span (f := f.weightMap.restrictScalars S) (by
     rintro _ ⟨i, rfl⟩
     exact ⟨f.indexEquiv i, (f.root_weightMap_apply P P₂ i).symm⟩) hx
+
+/-- Let `f : P → P₂` be a homomorphism of root pairings, and suppose that the roots of `P` span its
+weight lattice. Then a character of the weights of `P₂` is trivial on the image of `f` exactly when
+it is trivial on the roots of `P₂`. -/
+theorem monoidHom_comp_weightMap_eq_one_iff (f : P.Hom P₂) (hspan : P.rootSpan ℤ = ⊤) {G : Type*}
+    [MulOneClass G] (χ : Multiplicative M₂ →* G) :
+    χ.comp f.weightMap.toAddMonoidHom.toMultiplicative = 1 ↔
+      ∀ i, χ (Multiplicative.ofAdd (P₂.root i)) = 1 := by
+  refine ⟨fun h i ↦ ?_, fun h ↦ ?_⟩
+  · simpa [root_weightMap_apply] using
+      DFunLike.congr_fun h (Multiplicative.ofAdd (P.root (f.indexEquiv.symm i)))
+  · rw [← MonoidHom.ker_eq_top_iff, ← top_le_iff,
+      ← Subgroup.closure_preimage_toAdd_eq_top_iff.mpr hspan, Subgroup.closure_le]
+    rintro x ⟨i, hi⟩
+    obtain rfl : Multiplicative.ofAdd (P.root i) = x := congrArg Multiplicative.ofAdd hi
+    simpa [root_weightMap_apply] using h (f.indexEquiv i)
 
 /-- The contravariant coweight map of a root-pairing homomorphism carries the `S`-span of the
 target coroots into the `S`-span of the source coroots, for any scalar ring `S` compatible with

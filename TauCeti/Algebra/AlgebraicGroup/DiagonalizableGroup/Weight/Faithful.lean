@@ -9,9 +9,11 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
 import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.QuotientGroup
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Basis
 import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.CentralPoint
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
 import TauCeti.Algebra.HopfAlgebra.Basic
 import TauCeti.Algebra.MonoidAlgebra.Adjoin
@@ -161,29 +163,18 @@ end TauCeti.Comodule.IsFaithful
 /-- **A homomorphism `D(X) → G` whose weights in some representation of `G` generate `X` is a closed
 immersion**, over a field. The representation need be neither faithful nor finite-dimensional. -/
 theorem BialgHom.surjective_of_closure_setOf_weightSpace_ne_bot_eq_top {k H V X : Type*} [Field k]
-    [CommRing H] [HopfAlgebra k H] [AddCommGroup V] [Module k V] [TauCeti.Comodule k H V]
-    [CommGroup X] {π : H →ₐc[k] MonoidAlgebra k X}
+    [Ring H] [HopfAlgebra k H] [AddCommMonoid V] [Module k V] [TauCeti.Comodule k H V]
+    [Group X] {π : H →ₐc[k] MonoidAlgebra k X}
     (h : Subgroup.closure
       {x | TauCeti.DiagonalizableGroup.weightSpace V π.toCoalgHom x ≠ ⊥} = ⊤) :
     Function.Surjective π := by
-  -- The characters of `D(X)` in the image of `π` form a subgroup, which contains the weights.
-  let K : Subgroup X :=
-    { carrier := {x | MonoidAlgebra.single x 1 ∈ π.toAlgHom.range}
-      one_mem' := one_mem π.toAlgHom.range
-      mul_mem' := fun {x y} (hx : _ ∈ π.toAlgHom.range) (hy : _ ∈ π.toAlgHom.range) ↦ by
-        have := mul_mem hx hy
-        rwa [MonoidAlgebra.single_mul_single, one_mul] at this
-      inv_mem' := fun {x} ⟨a, ha⟩ ↦ ⟨HopfAlgebra.antipode k a, by
-        simpa [MonoidAlgebra.antipode_single, BialgHomClass.map_antipode] using
-          congrArg (HopfAlgebra.antipode k) ha⟩ }
-  have hK : K = ⊤ := top_unique <| h ▸ (Subgroup.closure_le K).mpr fun x hx ↦ by
-    obtain ⟨v, hv, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hx
-    obtain ⟨φ, hφ⟩ := Projective.exists_dual_eq_one k hv0
-    exact ⟨_, (TauCeti.DiagonalizableGroup.map_matrixCoefficient_of_mem_weightSpace _ hv φ).trans
-      (by rw [hφ, one_smul])⟩
-  have hrange : π.toAlgHom.range = ⊤ := top_unique <| by
-    rw [← MonoidAlgebra.adjoin_image_of_eq_top (R := k) (s := (Set.univ : Set X)) (by simp),
-      Algebra.adjoin_le_iff]
-    rintro _ ⟨x, -, rfl⟩
-    exact (hK ▸ Subgroup.mem_top x : x ∈ K)
-  exact (AlgHom.range_eq_top _).mp hrange
+  -- The homomorphism factors through `D(M) → G` for a subgroup `M`, which contains the weights.
+  obtain ⟨M, g, hg, rfl⟩ := π.exists_surjective_mapDomainBialgHom_comp_eq
+  have hM : M = ⊤ := top_unique <| h ▸ (Subgroup.closure_le M).mpr fun x hx ↦ by
+    by_contra hxM
+    refine hx ?_
+    rw [BialgHom.comp_toCoalgHom, TauCeti.DiagonalizableGroup.weightSpace_mapDomainBialgHom_comp]
+    exact iSup₂_eq_bot.mpr fun y hy ↦ absurd (hy ▸ y.property) hxM
+  rw [BialgHom.coe_comp]
+  exact (TauCeti.MonoidAlgebra.mapDomainBialgHom_surjective_of_surjective k fun x ↦
+    ⟨⟨x, hM ▸ Subgroup.mem_top x⟩, rfl⟩).comp hg

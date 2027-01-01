@@ -10,9 +10,9 @@ public import TauCeti.Algebra.AlgebraicGroup.Oper.Isogeny.Basic
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Parabolic
 
 /-!
-# The lifts of an oper along a based isogeny
+# The lifts of an oper along a based homomorphism
 
-Let `G → G'` be a based isogeny (`BialgHom.IsBasedIsogeny`), for instance the projection of a split
+Let `G → G'` be a based homomorphism (`BialgHom.IsBasedHom`), for instance the projection of a split
 semisimple group with étale centre onto its adjoint group, and let `T → T'` and `N → N'` be the
 induced homomorphisms of maximal tori and of unipotent radicals of Borel subgroups.
 
@@ -35,7 +35,7 @@ it is an object of `CostructuredArrow`. The arrow `k` is given by an element `t 
 * The automorphisms of a lift are horizontal: their gauge transformations are annihilated by the
   derivation of `B`.
 
-Over a field of characteristic zero `N(B) → N'(B)` is bijective.
+For `G` and `G'` of finite type over a field of characteristic zero, `N(B) → N'(B)` is bijective.
 
 The classification does not cover all lifts on the trivial `G`-torsor. A nontrivial `T`-torsor can
 become trivial both as a `T'`-torsor and as a `G`-torsor, and then the oper of `G'` has further
@@ -44,7 +44,7 @@ lifts on the trivial `G`-torsor, whose Borel reduction is not isomorphic to the 
 
 ## Main definitions
 
-* `Derivation.OperGroupoid.mapDomain`: change of group for opers along a based isogeny.
+* `Derivation.OperGroupoid.mapDomain`: change of group for opers along a based homomorphism.
 * `Derivation.OperGroupoid.mapDomainFiberMk` and `Derivation.OperGroupoid.mapDomainFiberHomMk`:
   lifts and arrows of lifts from elements of the gauge groups.
 * `Derivation.OperGroupoid.torusLift`: the lift of an oper attached to a point of `T'`.
@@ -55,7 +55,7 @@ lifts on the trivial `G`-torsor, whose Borel reduction is not isomorphic to the 
 ## Main results
 
 * `Derivation.OperGroupoid.mapDomain_id` and `Derivation.OperGroupoid.mapDomain_comp`: change of
-  group is functorial in the isogeny.
+  group is functorial in the based homomorphism.
 * `Derivation.OperGroupoid.essSurj_mapDomain`: every oper of `G'` lifts to `G`.
 * `Derivation.OperGroupoid.isIsomorphic_mapDomainFiber_iff_of_gauge_eq`: when two lifts are
   isomorphic.
@@ -97,11 +97,11 @@ variable {R H H' M M' : Type u} {ι : Type v} {ι' : Type v'} {N : Type w} {N' :
 
 section MapDomain
 
-variable (D : Derivation R B B) (h : φ.IsBasedIsogeny π π' b b' f)
+variable (D : Derivation R B B) (h : φ.IsBasedHom π π' b b' f)
 
 variable (e e') in
-/-- **Change of group for opers along a based isogeny** `G → G'`: the functor from the groupoid of
-opers on the trivial `G`-torsor to that on the trivial `G'`-torsor, both with the constant Borel
+/-- **Change of group for opers along a based homomorphism** `G → G'`: the functor from the groupoid
+of opers on the trivial `G`-torsor to that on the trivial `G'`-torsor, both with the constant Borel
 reduction, which applies the differential to connections and the homomorphism to gauge
 transformations. -/
 noncomputable def mapDomain : D.OperGroupoid e ⥤ D.OperGroupoid e' where
@@ -157,7 +157,7 @@ theorem mapDomain_id (π : H →ₐc[R] MonoidAlgebra R (Multiplicative M)) (b :
     mapDomain e e D (.id π b) = 𝟭 _ :=
   functor_ext (fun a ↦ (objEquiv D e).symm.injective (Subtype.ext (by simp))) fun g ↦ by simp
 
-/-- Change of group is compatible with composition of based isogenies. -/
+/-- Change of group is compatible with composition of based homomorphisms. -/
 theorem mapDomain_comp {H'' M'' : Type u} {ι'' N'' : Type*} [CommRing H''] [HopfAlgebra R H'']
     [AddCommGroup M''] [AddCommGroup N''] [Finite ι''] {P'' : RootDatum ι'' M'' N''}
     [Module.Finite R (Bialgebra.CotangentSpace R H'')]
@@ -165,7 +165,7 @@ theorem mapDomain_comp {H'' M'' : Type u} {ι'' N'' : Type*} [CommRing H''] [Hop
     {π'' : H'' →ₐc[R] MonoidAlgebra R (Multiplicative M'')} {b'' : P''.Base} {f' : P''.Hom P'}
     {e'' : ∀ i : b''.support,
       R ≃ₗ[R] adjointWeightSpace π'' (Multiplicative.ofAdd (-(P''.root i)))}
-    (h' : φ'.IsBasedIsogeny π' π'' b' b'' f') :
+    (h' : φ'.IsBasedHom π' π'' b' b'' f') :
     mapDomain e e' D h ⋙ mapDomain e' e'' D h' = mapDomain e e'' D (h.comp h') :=
   functor_ext
     (fun a ↦ (objEquiv D e'').symm.injective (Subtype.ext (by simp [derivationComp_comp])))
@@ -175,7 +175,7 @@ end MapDomain
 
 section Fiber
 
-variable {D : Derivation R B B} {h : φ.IsBasedIsogeny π π' b b' f} {c : D.OperGroupoid e'}
+variable {D : Derivation R B B} {h : φ.IsBasedHom π π' b b' f} {c : D.OperGroupoid e'}
 
 /-- **The lift `(A, k)` of an oper of `G'`** given by an oper `A` of `G` and an element `k` of
 `T'(B) N'(B)` carrying the image of `A` to the given oper. -/
@@ -244,7 +244,8 @@ theorem isIsomorphic_mapDomainFiber_iff :
       ⟨asIso (mapDomainFiberHomMk g hg hgk)⟩⟩
 
 /-- **The automorphisms of a lift are horizontal**: the gauge transformation of an automorphism of a
-lift is a point of the kernel of `G(B) → G'(B)`, and it is annihilated by the derivation `D`. -/
+lift is annihilated by the derivation `D`. By `Derivation.OperGroupoid.range_autGauge` these gauge
+transformations are points of the kernel of `G(B) → G'(B)`. -/
 theorem comp_gauge_left_eq_zero (g : a ⟶ a) :
     (D : B →ₗ[R] B) ∘ₗ (gauge g.left).ofConv.toLinearMap = 0 :=
   D.mem_pointGaugeStabilizer_zero_iff.mp <| D.ker_mapDomain_le_pointGaugeStabilizer
@@ -269,8 +270,8 @@ theorem autGauge_injective : Function.Injective (autGauge a) := fun _ _ hxy ↦
   Aut.ext (Iso.ext (CostructuredArrow.hom_ext _ _ (hom_ext hxy)))
 
 variable (a) in
-/-- **The automorphism group of a lift** of an oper along a based isogeny `G → G'` is the group of
-elements of `T(B) N(B)` which become trivial in `G'(B)`. -/
+/-- **The automorphism group of a lift** of an oper along a based homomorphism `G → G'` is the group
+of elements of `T(B) N(B)` which become trivial in `G'(B)`. -/
 theorem range_autGauge :
     (autGauge a).range = π.operGaugeGroup b B ⊓ (BialgHom.mapDomain φ).ker := by
   ext g
@@ -303,8 +304,8 @@ private theorem exists_pointGauge_mapDomain_eq
   · rw [hA, D.pointGauge_pointGauge_inv]
 
 /-- **The lift of an oper of `G'` attached to a point `t` of the torus `T'`**: the gauge
-transformation of the lift is `t`. This determines the connection of the lift, as the only one whose
-image in `G'` is carried by `t` to the given oper. -/
+transformation of the lift is `t`. The connection of the lift is described by
+`Derivation.OperGroupoid.derivationComp_torusLift_left`. -/
 noncomputable def torusLift (t : WithConv (MonoidAlgebra R (Multiplicative M') →ₐ[R] B)) :
     CostructuredArrow (mapDomain e e' D h) c :=
   mapDomainFiberMk (exists_pointGauge_mapDomain_eq e h c t).choose (BialgHom.mapDomain π' t)
@@ -317,8 +318,19 @@ theorem gauge_torusLift_hom (t : WithConv (MonoidAlgebra R (Multiplicative M') �
     gauge (torusLift e h c t).hom = BialgHom.mapDomain π' t :=
   gauge_mapDomainFiberMk_hom _ _ _ _
 
+/-- The connection of the lift attached to `t` has the image in `G'` which `t` carries to the given
+oper. As the differential of `G → G'` is bijective, this determines the connection. -/
+@[simp]
+theorem derivationComp_torusLift_left
+    (t : WithConv (MonoidAlgebra R (Multiplicative M') →ₐ[R] B)) :
+    derivationComp (B := B) φ ((objEquiv D e).symm (torusLift e h c t).left).val =
+      D.pointGauge (BialgHom.mapDomain π' t)⁻¹ ((objEquiv D e').symm c).val := by
+  have ht := pointGauge_gauge (torusLift e h c t).hom
+  rw [gauge_torusLift_hom, objEquiv_symm_mapDomain_obj] at ht
+  rw [← ht, D.pointGauge_inv_pointGauge]
+
 /-- **Every oper of `G'` lifts to an oper of `G`**, on the trivial torsors with their constant Borel
-reductions: change of group along a based isogeny is essentially surjective. -/
+reductions: change of group along a based homomorphism is essentially surjective. -/
 theorem essSurj_mapDomain : (mapDomain e e' D h).EssSurj where
   mem_essImage c := ⟨(torusLift e h c 1).left, ⟨asIso (torusLift e h c 1).hom⟩⟩
 
@@ -373,12 +385,12 @@ theorem isIsomorphic_mapDomainFiber_iff_of_gauge_eq (hπ' : Function.Surjective 
     rw [map_mul, hq, hvu, eq_mul_of_inv_mul_eq hs.symm, map_mul]
     group
 
-/-- **The lifts of an oper along a based isogeny** `G → G'`, up to isomorphism, are the cosets of
-the image of `T(B) → T'(B)`. All opers have the constant Borel reduction of the trivial torsor;
+/-- **The lifts of an oper along a based homomorphism** `G → G'`, up to isomorphism, are the cosets
+of the image of `T(B) → T'(B)`. All opers have the constant Borel reduction of the trivial torsor;
 lifts with another reduction are not counted. Here `T' → G'` is a closed immersion and
-`N(B) → N'(B)` is surjective, which holds in characteristic zero by
-`BialgHom.bijOn_mapDomain_unipotent`. A lift with gauge transformation `t u`, where `t` is a point
-of `T'` and `u` one of `N'`, belongs to the coset of `t`. -/
+`N(B) → N'(B)` is surjective, which holds for `G` and `G'` of finite type over a field of
+characteristic zero by `BialgHom.bijOn_mapDomain_unipotent`. A lift with gauge transformation `t u`,
+where `t` is a point of `T'` and `u` one of `N'`, belongs to the coset of `t`. -/
 noncomputable def isoClassesMapDomainFiberEquiv (hπ' : Function.Surjective π')
     (hN : Set.SurjOn (BialgHom.mapDomain (A := B) φ)
       (Cocharacter.unipotent B (π.cocharacter (P.twoWeylCocharacter b)))
@@ -412,6 +424,8 @@ theorem isoClassesMapDomainFiberEquiv_symm_mk (hπ' : Function.Surjective π')
     (t : WithConv (MonoidAlgebra R (Multiplicative M') →ₐ[R] B)) :
     (isoClassesMapDomainFiberEquiv (e := e) (h := h) (c := c) hπ' hN).symm (QuotientGroup.mk t) =
       Quotient.mk _ (torusLift e h c t) :=
+  -- The inverse of `isoClassesMapDomainFiberEquiv` is an `Equiv.ofBijective` of a
+  -- `Quotient.liftOn'`, which computes on classes by definition.
   (rfl)
 
 /-- The class of a lift with gauge transformation `t u` corresponds to the coset of `t`. -/
@@ -427,9 +441,9 @@ theorem isoClassesMapDomainFiberEquiv_mk (hπ' : Function.Surjective π')
   exact Quotient.sound <| (isIsomorphic_mapDomainFiber_iff_of_gauge_eq hπ' hN hu (one_mem _)
     ha (by rw [gauge_torusLift_hom, mul_one])).mpr rfl
 
-/-- **The automorphisms of a lift of an oper** along a based isogeny are the points of the kernel of
-`T → T'`, if `T → G` and `T' → G'` are closed immersions. The automorphism given by a point `t` of
-the kernel has gauge transformation `t`. -/
+/-- **The automorphisms of a lift of an oper** along a based homomorphism are the points of the
+kernel of `T → T'`, if `T → G` and `T' → G'` are closed immersions. The automorphism given by a
+point `t` of the kernel has gauge transformation `t`. -/
 noncomputable def autMapDomainFiberEquiv (hπ : Function.Surjective π) (hπ' : Function.Surjective π')
     (a : CostructuredArrow (mapDomain e e' D h) c) :
     Aut a ≃* (DiagonalizableGroup.pointsMap (R := R) (A := B)

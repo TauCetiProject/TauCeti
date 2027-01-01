@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Oper.Isogeny.Groupoid
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Faithful
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.Hom
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.CharZero
+import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.ClosedImmersion
 
 /-!
 # Opers of a semisimple group through its adjoint group
@@ -30,24 +31,23 @@ image in `PGL₂` are classified by the units of `B` modulo squares. Opers whose
 not isomorphic to the constant one are not covered, even if the underlying `SL₂`-torsor is trivial:
 a nontrivial line bundle whose square is trivial can give such opers with the same image in `PGL₂`.
 
-The hypotheses are stated for a based isogeny (`BialgHom.IsBasedIsogeny`) such that the roots of
+The hypotheses are stated for a based homomorphism (`BialgHom.IsBasedHom`) such that the roots of
 `G'` span the characters of `T'` and the sum of the chosen negative simple root vectors of `G'`
 belongs to an `sl₂` triple with neutral element `2ρ^∨`. The groups themselves need not be reductive.
 
 ## Main definitions
 
 * `IsSl2Triple.operAutEquiv`: the automorphism group of an oper of `G`.
-* `IsSl2Triple.operIsoClassEquiv`: the isomorphism classes of opers of `G` with the constant Borel
-  reduction.
+* `IsSl2Triple.operClassEquivProdQuotient`: the isomorphism classes of opers of `G` with the
+  constant Borel reduction.
 
 ## Main results
 
-* `BialgHom.IsBasedIsogeny.bijOn_mapDomain_unipotent`: in characteristic zero `N(B) → N'(B)` is
-  bijective.
-* `Derivation.surjective_of_rootSpan_eq_top`: the torus of an adjoint group is a closed subgroup.
+* `BialgHom.IsBasedHom.bijOn_mapDomain_unipotent`: for groups of finite type over a field of
+  characteristic zero `N(B) → N'(B)` is bijective.
 * `IsSl2Triple.comp_gauge_operGroupoid_hom_eq_zero`: the automorphisms of an oper are horizontal.
-* `IsSl2Triple.operIsoClassEquiv_mk` and `IsSl2Triple.fst_operIsoClassEquiv_mk`: the two invariants
-  of an oper.
+* `IsSl2Triple.operClassEquivProdQuotient_mk` and `IsSl2Triple.fst_operClassEquivProdQuotient_mk`:
+  the two invariants of an oper.
 
 ## References
 
@@ -72,38 +72,14 @@ variable {k H H' M M' : Type u} {ι : Type v} {ι' : Type v'} {N : Type w} {N' :
   {π' : H' →ₐc[k] MonoidAlgebra k (Multiplicative M')} {b : P.Base} {b' : P'.Base} {f : P'.Hom P}
   {B : Type*} [CommRing B] [Algebra k B]
 
-/-- **The unipotent radicals of the Borel subgroups do not change along a based isogeny** in
-characteristic zero: `N(B) → N'(B)` is bijective. -/
-theorem BialgHom.IsBasedIsogeny.bijOn_mapDomain_unipotent [Algebra.FiniteType k H]
-    (h : φ.IsBasedIsogeny π π' b b' f) :
+/-- **The unipotent radicals of the Borel subgroups do not change along a based homomorphism** of
+groups of finite type over a field of characteristic zero: `N(B) → N'(B)` is bijective. -/
+theorem BialgHom.IsBasedHom.bijOn_mapDomain_unipotent [Algebra.FiniteType k H]
+    (h : φ.IsBasedHom π π' b b' f) :
     Set.BijOn (BialgHom.mapDomain (A := B) φ)
       (Cocharacter.unipotent B (π.cocharacter (P.twoWeylCocharacter b)))
       (Cocharacter.unipotent B (π'.cocharacter (P'.twoWeylCocharacter b'))) :=
   h.cocharacter_comp ▸ BialgHom.bijOn_mapDomain_unipotent h.bijective_dualCotangentMap _ B
-
-omit [CharZero k] [Finite ι] in
-/-- **The torus of an adjoint group is a closed subgroup**: if the roots span the characters of `T`
-and the weight space `𝔤_{-αᵢ}` is a line for every simple root `αᵢ`, then `T → G` is a closed
-immersion. -/
-theorem Derivation.surjective_of_rootSpan_eq_top
-    [Module.Finite k (Bialgebra.CotangentSpace k H)]
-    (e : ∀ i : b.support, k ≃ₗ[k] adjointWeightSpace π (Multiplicative.ofAdd (-(P.root i))))
-    (hspan : P.rootSpan ℤ = ⊤) : Function.Surjective π := by
-  let _ : Comodule k H (Module.Dual k (Bialgebra.CotangentSpace k H)) := adjointComodule
-  let S := {x | DiagonalizableGroup.weightSpace (Module.Dual k (Bialgebra.CotangentSpace k H))
-    π.toCoalgHom x ≠ ⊥}
-  have hle : P.rootSpan ℤ ≤
-      AddSubgroup.toIntSubmodule (Subgroup.toAddSubgroup' (Subgroup.closure S)) := by
-    rw [← b.span_root_support, Submodule.span_le]
-    rintro _ ⟨i, hi, rfl⟩
-    have hmem : Multiplicative.ofAdd (-(P.root i)) ∈ Subgroup.closure S := by
-      refine Subgroup.mem_closure_of_mem ?_
-      rw [Set.mem_ofPred, ← adjointWeightSpace_eq_weightSpace]
-      exact Submodule.nontrivial_iff_ne_bot.mp (e ⟨i, hi⟩).symm.toEquiv.nontrivial
-    exact neg_mem_iff.mp ((Subgroup.mem_toAddSubgroup' _ _).mpr hmem)
-  exact BialgHom.surjective_of_closure_setOf_weightSpace_ne_bot_eq_top
-    (V := Module.Dual k (Bialgebra.CotangentSpace k H))
-    (top_unique fun x _ ↦ (hspan ▸ hle) (Submodule.mem_top (x := x.toAdd)))
 
 namespace IsSl2Triple
 
@@ -115,7 +91,17 @@ variable {e' : ∀ i : b'.support,
         ((MultiplicativeGroup.tangentLinearEquiv (R := k) (B := k)).symm 1)))
     e₀ (∑ i, (e' i 1 : Module.Dual k (Bialgebra.CotangentSpace k H'))))
   (hspan : P'.rootSpan ℤ = ⊤) (D : Derivation k B B)
-  (h : φ.IsBasedIsogeny π π' b b' f)
+  (h : φ.IsBasedHom π π' b b' f)
+
+include hspan in
+omit [CharZero k] [Algebra.FiniteType k H'] [Finite ι'] in
+/-- The torus of the adjoint group is a closed subgroup. -/
+private theorem surjective_of_negSimpleFrame [Module.Finite k (Bialgebra.CotangentSpace k H')]
+    (e' : ∀ i : b'.support,
+      k ≃ₗ[k] adjointWeightSpace π' (Multiplicative.ofAdd (-(P'.root i)))) :
+    Function.Surjective π' :=
+  BialgHom.surjective_of_rootSpan_eq_top
+    (fun i hi ↦ Submodule.nontrivial_iff_ne_bot.mp (e' ⟨i, hi⟩).symm.toEquiv.nontrivial) hspan
 
 section Aut
 
@@ -143,21 +129,23 @@ noncomputable def operAutEquiv (hπ : Function.Surjective π) (a : D.OperGroupoi
   have := t.full_proj_operGroupoid_mapDomain (e := e) hspan D h ((mapDomain e e' D h).obj a)
   ((Functor.FullyFaithful.ofFullyFaithful (CostructuredArrow.proj (mapDomain e e' D h)
     ((mapDomain e e' D h).obj a))).autMulEquivOfFullyFaithful (.mk (𝟙 _))).symm.trans
-    (autMapDomainFiberEquiv hπ (surjective_of_rootSpan_eq_top e' hspan) _)
+    (autMapDomainFiberEquiv hπ (surjective_of_negSimpleFrame hspan e') _)
 
-/-- The automorphism of an oper given by a point `s` of the centre has gauge transformation `s`. -/
+/-- The automorphism of an oper given by a point `s` of the kernel of `T → T'` has gauge
+transformation `s`. -/
 @[simp]
 theorem gauge_operAutEquiv_symm (hπ : Function.Surjective π) (a : D.OperGroupoid e)
     (s : (DiagonalizableGroup.pointsMap (R := k) (A := B)
       f.weightMap.toAddMonoidHom.toMultiplicative).ker) :
     gauge ((t.operAutEquiv hspan D h hπ a).symm s).asIso.hom = BialgHom.mapDomain π s.val := by
   refine Eq.trans ?_ (autGauge_autMapDomainFiberEquiv_symm (h := h)
-    (a := .mk (𝟙 ((mapDomain e e' D h).obj a))) hπ (surjective_of_rootSpan_eq_top e' hspan) s)
-  rw [autGauge_apply]
-  rfl
+    (a := .mk (𝟙 ((mapDomain e e' D h).obj a))) hπ (surjective_of_negSimpleFrame hspan e') s)
+  rw [autGauge_apply, operAutEquiv, MulEquiv.symm_trans_apply, MulEquiv.symm_symm]
+  -- The projection sends the lift `(a, 𝟙)` to `a`, and an arrow to its `left` part, by definition.
+  exact congrArg gauge (Functor.FullyFaithful.autMulEquivOfFullyFaithful_apply_asIso_hom _ _ _)
 
 /-- The gauge transformation of an automorphism of an oper is the corresponding point of the
-centre. -/
+kernel of `T → T'`. -/
 -- Match `mapDomain π _` before `BialgHom.mapDomain_apply` unfolds it to a composition.
 @[simp↓]
 theorem mapDomain_operAutEquiv (hπ : Function.Surjective π) (a : D.OperGroupoid e) (x : Aut a) :
@@ -190,6 +178,12 @@ private noncomputable def operClassOfLiftClass (y : Σ q : κ → B, Quotient (i
   Quotient.map (sa := isIsomorphicSetoid _) (sb := isIsomorphicSetoid _) CostructuredArrow.left
     (fun _ _ ⟨i⟩ ↦ ⟨(CostructuredArrow.proj _ _).mapIso i⟩) y.2
 
+/-- The class of opers underlying the class of a lift is the class of the underlying oper. -/
+private theorem operClassOfLiftClass_mk (q : κ → B)
+    (a : CostructuredArrow (mapDomain e e' D h) ((t.operOfCoordsFunctor D p).obj ⟨q⟩)) :
+    t.operClassOfLiftClass D h p ⟨q, Quotient.mk _ a⟩ = Quotient.mk _ a.left :=
+  Quotient.map_mk _ _ _
+
 include hspan in
 /-- Every class of opers of `G` underlies exactly one class of lifts. -/
 private theorem operClassOfLiftClass_bijective :
@@ -198,6 +192,7 @@ private theorem operClassOfLiftClass_bijective :
   · rintro ⟨q, x⟩ ⟨q', x'⟩ hxy
     obtain ⟨a, rfl⟩ := Quotient.exists_rep x
     obtain ⟨a', rfl⟩ := Quotient.exists_rep x'
+    rw [operClassOfLiftClass_mk, operClassOfLiftClass_mk] at hxy
     obtain ⟨i⟩ := Quotient.exact hxy
     obtain rfl : q = q' :=
       ((t.isIsomorphic_operOfCoordsFunctor_obj_iff hspan D p).mp
@@ -211,7 +206,7 @@ private theorem operClassOfLiftClass_bijective :
     obtain ⟨q, ⟨i⟩⟩ : ∃ q, IsIsomorphic ((t.operOfCoordsFunctor D p).obj ⟨q⟩)
         ((mapDomain e e' D h).obj a) :=
       ⟨_, (t.isIsomorphic_operOfCoordsFunctor_obj_iff hspan D p).mpr rfl⟩
-    exact ⟨⟨q, Quotient.mk _ (.mk i.inv)⟩, rfl⟩
+    exact ⟨⟨q, Quotient.mk _ (.mk i.inv)⟩, t.operClassOfLiftClass_mk D h p q _⟩
 
 /-- **The isomorphism classes of opers of a semisimple group** `G` in characteristic zero, on the
 trivial torsor with its constant Borel reduction, where `G → G'` is an isogeny onto the adjoint
@@ -219,44 +214,46 @@ group. Opers on the trivial torsor with another Borel reduction are not classifi
 given by the Drinfeld–Sokolov coordinates `q` of the image in `G'` and by a coset `t` of the image
 of `T(B) → T'(B)`: the corresponding opers are those whose image in `G'` is carried to
 `∑ᵢ f'ᵢ + ∑ⱼ qⱼ pⱼ` by an element of `t N'(B)`. -/
-noncomputable def operIsoClassEquiv :
+noncomputable def operClassEquivProdQuotient :
     Quotient (isIsomorphicSetoid (D.OperGroupoid e)) ≃
       (κ → B) × WithConv (MonoidAlgebra k (Multiplicative M') →ₐ[k] B) ⧸
         (DiagonalizableGroup.pointsMap (R := k) (A := B)
           f.weightMap.toAddMonoidHom.toMultiplicative).range :=
   ((Equiv.sigmaEquivProd _ _).symm.trans ((Equiv.sigmaCongrRight fun q ↦
     (isoClassesMapDomainFiberEquiv (c := (t.operOfCoordsFunctor D p).obj ⟨q⟩)
-      (surjective_of_rootSpan_eq_top e' hspan) h.bijOn_mapDomain_unipotent.surjOn).symm).trans
+      (surjective_of_negSimpleFrame hspan e') h.bijOn_mapDomain_unipotent.surjOn).symm).trans
     (Equiv.ofBijective _ (t.operClassOfLiftClass_bijective hspan D h p)))).symm
 
 /-- The class of opers with invariants `q` and `s` is that of the lift attached to `s` of the oper
 `∑ᵢ f'ᵢ + ∑ⱼ qⱼ pⱼ`. -/
-theorem operIsoClassEquiv_symm_mk (q : κ → B)
+@[simp]
+theorem operClassEquivProdQuotient_symm_mk (q : κ → B)
     (s : WithConv (MonoidAlgebra k (Multiplicative M') →ₐ[k] B)) :
-    (t.operIsoClassEquiv (e := e) hspan D h p).symm (q, QuotientGroup.mk s) =
-      Quotient.mk _ (torusLift e h ((t.operOfCoordsFunctor D p).obj ⟨q⟩) s).left :=
-  congr_arg (fun y ↦ t.operClassOfLiftClass D h p ⟨q, y⟩)
-    (isoClassesMapDomainFiberEquiv_symm_mk (surjective_of_rootSpan_eq_top e' hspan)
-      h.bijOn_mapDomain_unipotent.surjOn s)
+    (t.operClassEquivProdQuotient (e := e) hspan D h p).symm (q, QuotientGroup.mk s) =
+      Quotient.mk _ (torusLift e h ((t.operOfCoordsFunctor D p).obj ⟨q⟩) s).left := by
+  rw [operClassEquivProdQuotient, Equiv.symm_symm, Equiv.trans_apply, Equiv.trans_apply,
+    Equiv.sigmaEquivProd_symm_apply, Equiv.sigmaCongrRight_apply, Equiv.ofBijective_apply]
+  dsimp only
+  rw [isoClassesMapDomainFiberEquiv_symm_mk, operClassOfLiftClass_mk]
 
 /-- **The invariants of an oper of `G`.** If `s u`, for a point `s` of `T'` and a point `u` of `N'`,
 carries the image of the oper `A` in `G'` to `∑ᵢ f'ᵢ + ∑ⱼ qⱼ pⱼ`, then the invariants of `A` are
 `q` and the coset of `s`. -/
-theorem operIsoClassEquiv_mk
+theorem operClassEquivProdQuotient_mk
     (A : {A : Derivation k H (Bialgebra.CounitAlgebra k H B) // IsOper e A}) {q : κ → B}
     {s : WithConv (MonoidAlgebra k (Multiplicative M') →ₐ[k] B)} {u : WithConv (H' →ₐ[k] B)}
     (hu : u ∈ Cocharacter.unipotent B (π'.cocharacter (P'.twoWeylCocharacter b')))
     (hA : D.pointGauge (BialgHom.mapDomain π' s * u) (derivationComp (B := B) φ A) =
       operOfCoords e' (fun j ↦ (p j : Module.Dual k (Bialgebra.CotangentSpace k H'))) q) :
-    t.operIsoClassEquiv hspan D h p (Quotient.mk _ (objEquiv D e A)) =
+    t.operClassEquivProdQuotient hspan D h p (Quotient.mk _ (objEquiv D e A)) =
       (q, QuotientGroup.mk s) := by
-  rw [← Equiv.eq_symm_apply, operIsoClassEquiv_symm_mk]
+  rw [← Equiv.eq_symm_apply, operClassEquivProdQuotient_symm_mk]
   let a : CostructuredArrow (mapDomain e e' D h) ((t.operOfCoordsFunctor D p).obj ⟨q⟩) :=
     mapDomainFiberMk A (BialgHom.mapDomain π' s * u) (BialgHom.mem_operGaugeGroup_iff.mpr
       ⟨s, u, hu, rfl⟩) (by rw [hA, operOfCoordsFunctor_obj, Equiv.symm_apply_apply])
   obtain ⟨i⟩ := (isIsomorphic_mapDomainFiber_iff_of_gauge_eq (a := a)
     (a' := torusLift e h ((t.operOfCoordsFunctor D p).obj ⟨q⟩) s)
-    (surjective_of_rootSpan_eq_top e' hspan) h.bijOn_mapDomain_unipotent.surjOn hu (one_mem _)
+    (surjective_of_negSimpleFrame hspan e') h.bijOn_mapDomain_unipotent.surjOn hu (one_mem _)
     (gauge_mapDomainFiberMk_hom _ _ _ _) (by rw [gauge_torusLift_hom, mul_one])).mpr rfl
   have ha : a.left = objEquiv D e A := mapDomainFiberMk_left _ _ _ _
   rw [← ha]
@@ -264,15 +261,16 @@ theorem operIsoClassEquiv_mk
 
 /-- The first invariant of an oper of `G` is the tuple of Drinfeld–Sokolov coordinates of its image
 in `G'`. -/
-theorem fst_operIsoClassEquiv_mk (a : D.OperGroupoid e) :
-    (t.operIsoClassEquiv hspan D h p (Quotient.mk _ a)).1 =
+@[simp]
+theorem fst_operClassEquivProdQuotient_mk (a : D.OperGroupoid e) :
+    (t.operClassEquivProdQuotient hspan D h p (Quotient.mk _ a)).1 =
       t.operClassEquiv hspan D p (Quotient.mk _ ((mapDomain e e' D h).obj a)) := by
   obtain ⟨⟨q, x⟩, ha⟩ :=
-    (t.operIsoClassEquiv (e := e) hspan D h p).symm.surjective (Quotient.mk _ a)
+    (t.operClassEquivProdQuotient (e := e) hspan D h p).symm.surjective (Quotient.mk _ a)
   obtain ⟨s, rfl⟩ := QuotientGroup.mk_surjective x
   rw [← ha, Equiv.apply_symm_apply, ← Equiv.symm_apply_eq, operClassEquiv_symm_apply,
     ← operOfCoordsFunctor_obj t D p ⟨q⟩]
-  rw [operIsoClassEquiv_symm_mk] at ha
+  rw [operClassEquivProdQuotient_symm_mk] at ha
   obtain ⟨i⟩ := Quotient.exact ha
   exact Quotient.sound ⟨(asIso (torusLift e h ((t.operOfCoordsFunctor D p).obj ⟨q⟩) s).hom).symm ≪≫
     (mapDomain e e' D h).mapIso i⟩
