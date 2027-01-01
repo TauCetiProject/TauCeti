@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.Positive
+public import Mathlib.Analysis.InnerProductSpace.Symmetric
 public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.InProbability
 import TauCeti.Analysis.Convex.PointwiseConvergence
-import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.Pi
 
 /-!
 # Minimizers of random convex functions
@@ -60,7 +59,10 @@ theorem tendstoInProbability_sub_symm_of_convexOn {κ E : Type*} [NormedAddCommG
   refine hU.tendstoInProbability_of_tendsto_measure_norm_le fun ε hε C _ ↦ ?_
   have hV := eventually_nhdsWithin_iff.1 (eventually_forall_norm_sub_symm_lt_of_convexOn hA C hε)
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
-    (tendsto_measure_notMem_of_forall_tendstoInProbability hlim hV) (.of_forall fun _ ↦ bot_le) ?_
+    ((Topology.IsInducing.id.tendsto_measure_notMem_nhds_iff P
+      (fun n ω h ↦ Z n ω h + ⟪U n ω, h⟫_ℝ) l (fun h ↦ ⟪A h, h⟫_ℝ / 2)).2
+      (fun h ε hε ↦ tendstoInProbability_iff_dist.1 (hlim h) ε hε) _ hV)
+    (.of_forall fun _ ↦ bot_le) ?_
   filter_upwards [hZ, hα] with n hZn hαn
   refine measure_mono_ae ?_
   filter_upwards [hZn, hαn] with ω hω hαω ⟨hUC, hfar⟩ hmem

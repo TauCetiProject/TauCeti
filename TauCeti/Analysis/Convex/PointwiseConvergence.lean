@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.Positive
+public import Mathlib.Analysis.InnerProductSpace.Symmetric
 import Mathlib.Analysis.Convex.Continuous
+import Mathlib.Analysis.Convex.FunctionTopology
 import Mathlib.Analysis.Normed.Affine.Convex
+import TauCeti.Analysis.Convex.SquareRootSeminorm
 import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 
 /-!
@@ -24,8 +26,8 @@ the space of all functions with the topology of pointwise convergence, they say 
 
 ## Main statements
 
-* `TauCeti.exists_lipschitzOnWith_ball_of_convexOn`: convex functions on an open set that converge
-  pointwise are eventually Lipschitz near each point, with one constant.
+* `TauCeti.exists_lipschitzOnWith_ball_of_convexOn`: pointwise eventual bounds on convex functions
+  give a common local Lipschitz constant eventually.
 * `TauCeti.tendstoLocallyUniformlyOn_of_convexOn`: pointwise convergence of convex functions on an
   open set is locally uniform.
 * `TauCeti.eventually_forall_dist_lt_of_convexOn`: if convex functions `F i` converge pointwise to
@@ -52,28 +54,29 @@ namespace TauCeti
 variable {ι E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {p : Filter ι} {F : ι → E → ℝ} {q : E → ℝ}
 
-/-- Convex functions on an open set that converge at every point of it are eventually Lipschitz near
-each point, with one constant. -/
+/-- If convex functions on an open set are eventually bounded at each point, then near each
+point they eventually share a Lipschitz constant. -/
 theorem exists_lipschitzOnWith_ball_of_convexOn {Ω : Set E} (hΩ : IsOpen Ω)
-    (hF : ∀ᶠ i in p, ConvexOn ℝ Ω (F i)) (h : ∀ x ∈ Ω, Tendsto (F · x) p (𝓝 (q x))) {x : E}
-    (hx : x ∈ Ω) :
+    (hF : ∀ᶠ i in p, ConvexOn ℝ Ω (F i))
+    (h : ∀ x ∈ Ω, p.IsBoundedUnder (· ≤ ·) fun i ↦ |F i x|) {x : E} (hx : x ∈ Ω) :
     ∃ r > 0, ball x r ⊆ Ω ∧ ∃ L, ∀ᶠ i in p, LipschitzOnWith L (F i) (ball x r) := by
   -- The values at the vertices of a simplex around `x` bound `F i` from above near `x`.
   obtain ⟨b, hxb, hbΩ⟩ := exists_mem_interior_convexHull_affineBasis (hΩ.mem_nhds hx)
   obtain ⟨r, hr, hrb⟩ := Metric.mem_nhds_iff.1 (mem_interior_iff_mem_nhds.1 hxb)
-  obtain ⟨M, hM⟩ := (finite_range fun j ↦ q (b j) + 1).bddAbove
   have hsub (j) : b j ∈ Ω := hbΩ (subset_convexHull ℝ _ (mem_range_self j))
+  choose B hB using fun j ↦ (h _ (hsub j)).eventually_le
+  obtain ⟨M, hM⟩ := (finite_range B).bddAbove
+  obtain ⟨C, hC⟩ := (h x hx).eventually_le
   have hvert : ∀ᶠ i in p, ∀ j, F i (b j) ≤ M := eventually_all.2 fun j ↦
-    ((h _ (hsub j)).eventually_le_const (lt_add_one _)).mono fun i hi ↦
-      hi.trans (hM (mem_range_self j))
+    (hB j).mono fun i hi ↦ (le_abs_self _).trans (hi.trans (hM (mem_range_self j)))
   refine ⟨r / 2, half_pos hr, (ball_subset_ball (half_le_self hr.le)).trans (hrb.trans hbΩ),
-    (2 * (|M| + 2 * |q x - 1|) / (r / 2)).toNNReal, ?_⟩
-  filter_upwards [hF, hvert, (h x hx).eventually_const_le (sub_one_lt _)] with i hconv hi hix
+    (2 * (|M| + 2 * C) / (r / 2)).toNNReal, ?_⟩
+  filter_upwards [hF, hvert, hC] with i hconv hi hix
   have hvM : range b ⊆ {y ∈ Ω | F i y ≤ M} := range_subset_iff.2 fun j ↦ ⟨hsub j, hi j⟩
   have hup : ∀ y ∈ ball x r, F i y ≤ M := fun y hy ↦
     (convexHull_min hvM (hconv.convex_le M) (hrb hy)).2
   -- Reflection in `x` turns the upper bound into a lower bound.
-  have hbd : ∀ y, dist y x < r → |F i y| ≤ |M| + 2 * |q x - 1| := fun y hy ↦ by
+  have hbd : ∀ y, dist y x < r → |F i y| ≤ |M| + 2 * C := fun y hy ↦ by
     have hy' : x + x - y ∈ ball x r := by
       rwa [mem_ball, dist_eq_norm, show x + x - y - x = x - y by abel, ← dist_eq_norm, dist_comm]
     have hmid := hconv.2 (hbΩ (hrb hy)) (hbΩ (hrb hy')) (by norm_num : (0 : ℝ) ≤ 1 / 2)
@@ -83,8 +86,7 @@ theorem exists_lipschitzOnWith_ball_of_convexOn {Ω : Set E} (hΩ : IsOpen Ω)
     have h1 := hup y hy
     have h2 := hup _ hy'
     rw [abs_le]
-    constructor <;> linarith [le_abs_self M, neg_abs_le M, neg_abs_le (q x - 1),
-      abs_nonneg (q x - 1)]
+    constructor <;> linarith [le_abs_self M, neg_abs_le (F i x), abs_nonneg (F i x)]
   simpa only [sub_half] using
     (hconv.subset (hrb.trans hbΩ) (convex_ball x r)).lipschitzOnWith_of_abs_le (half_pos hr) hbd
 
@@ -97,7 +99,8 @@ theorem tendstoLocallyUniformlyOn_of_convexOn {Ω : Set E} (hΩ : IsOpen Ω)
   rcases p.eq_or_neBot with rfl | hp
   · exact fun u _ x _ ↦ ⟨univ, univ_mem, eventually_bot⟩
   refine Metric.tendstoLocallyUniformlyOn_iff.2 fun ε hε x hx ↦ ?_
-  obtain ⟨r, hr, hrΩ, L, hL⟩ := exists_lipschitzOnWith_ball_of_convexOn hΩ hF h hx
+  obtain ⟨r, hr, hrΩ, L, hL⟩ := exists_lipschitzOnWith_ball_of_convexOn hΩ hF
+    (fun y hy ↦ (h y hy).abs.isBoundedUnder_le) hx
   have hxr : x ∈ ball x r := mem_ball_self hr
   -- The limit inherits the Lipschitz bound.
   have hq : ∀ y ∈ ball x r, dist (q y) (q x) ≤ L * dist y x := fun y hy ↦
@@ -156,16 +159,12 @@ private theorem inner_map_self_pos_of_neBot {H : Type*} [NormedAddCommGroup H]
     [hN : (𝓝[{f | ConvexOn ℝ univ f}] fun h : H ↦ ⟪A h, h⟫_ℝ / 2).NeBot] {v : H} (hv : v ≠ 0) :
     0 < ⟪A v, v⟫_ℝ := by
   set q : H → ℝ := fun h ↦ ⟪A h, h⟫_ℝ / 2
-  have hpt (h : H) : Tendsto (fun f : H → ℝ ↦ f h) (𝓝[{f | ConvexOn ℝ univ f}] q) (𝓝 (q h)) :=
-    ((continuous_apply h).tendsto q).mono_left nhdsWithin_le_nhds
-  -- The convexity inequality at `0` between `v` and `-v` passes to the limit.
+  have hq : ConvexOn ℝ univ q := isClosed_setOfPred_convexOn.mem_of_nhdsWithin_neBot hN
+  have hsmul (c : ℝ) (x : H) : q (c • x) = c ^ 2 * q x := by
+    simp only [q, map_smul, real_inner_smul_left, real_inner_smul_right]
+    ring
   have hpos (v : H) : 0 ≤ ⟪A v, v⟫_ℝ := by
-    have h : q 0 ≤ 1 / 2 * q v + 1 / 2 * q (-v) := by
-      refine le_of_tendsto_of_tendsto (hpt 0) (((hpt v).const_mul _).add ((hpt (-v)).const_mul _))
-        (eventually_mem_nhdsWithin.mono fun f (hf : ConvexOn ℝ univ f) ↦ ?_)
-      simpa using hf.2 (mem_univ v) (mem_univ (-v)) (by norm_num : (0 : ℝ) ≤ 1 / 2)
-        (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)
-    simp only [q, map_zero, inner_zero_right, map_neg, inner_neg_neg] at h
+    have h : 0 ≤ ⟪A v, v⟫_ℝ / 2 := nonneg_of_convexOn_smul_sq hq hsmul v
     linarith
   have hA' : (A : H →ₗ[ℝ] H).IsPositive := ⟨hA, fun v ↦ by simpa using hpos v⟩
   exact (hpos v).lt_of_ne' fun h ↦
