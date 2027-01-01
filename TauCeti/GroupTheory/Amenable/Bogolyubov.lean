@@ -68,7 +68,7 @@ variable {G V : Type*} [Group G] [TopologicalSpace G] [NormedAddCommGroup V]
 theorem IsUnitary.exists_unitaryBohrSet_subset_setOf_inner_ne_zero_mul_inv [IsTopologicalGroup G]
     [InnerProductSpace ℂ V] [CompleteSpace V] {π : ContRepresentation ℂ G V} (hπ : π.IsUnitary)
     (hc : ∀ v, Continuous fun g ↦ π g v) {M : ComplexMean G} (hM : M.IsLeftInvariant) {ξ : V}
-    (hξ : M (hπ.ucbCoefficient hc ξ ξ) ≠ 0) :
+    (hξ : M (hπ.matrixCoeffComplexUCB hc ξ ξ) ≠ 0) :
     ∃ (n : ℕ) (σ : Fin (n + 1) → IrrepModel ℂ G) (r : ℝ), 0 < r ∧
       unitaryBohrSet σ (fun _ ↦ r) ⊆ {x | ⟪ξ, π x ξ⟫_ℂ ≠ 0} * {x | ⟪ξ, π x ξ⟫_ℂ ≠ 0}⁻¹ := by
   set T := hπ.orbitSecondMoment hc M ξ
@@ -93,12 +93,16 @@ theorem IsUnitary.exists_unitaryBohrSet_subset_setOf_inner_ne_zero_mul_inv [IsTo
     nlinarith [norm_nonneg (π x⁻¹ (T ξ) - T ξ)]
   -- It is a mean of products of two values of `x ↦ ⟪ξ, π x ξ⟫`, at `y` and at `x⁻¹ * y`.
   rw [hπ.inner_orbitSecondMoment_left] at hx'
-  obtain ⟨y, hy⟩ : ∃ y, ((hπ.ucbCoefficient hc ξ ξ * star (hπ.ucbCoefficient hc (π x ξ) ξ) :
-      ComplexUCB G) : G →ᵇ ℂ) y ≠ 0 := by
+  obtain ⟨y, hy⟩ : ∃ y, ((hπ.matrixCoeffComplexUCB hc ξ ξ *
+      star (hπ.matrixCoeffComplexUCB hc (π x ξ) ξ) : ComplexUCB G) : G →ᵇ ℂ) y ≠ 0 := by
     by_contra! h0
     exact hx' (by rw [show _ = (0 : ComplexUCB G) from ComplexUCB.ext h0, map_zero])
   have hy' : ⟪ξ, π y ξ⟫_ℂ ≠ 0 ∧ ⟪ξ, π (x⁻¹ * y) ξ⟫_ℂ ≠ 0 := by
-    simpa [hπ.inner_map_inv_mul, -map_mul, inner_eq_zero_symm (x := π x ξ)] using hy
+    -- The value at `y` is `⟪ξ, π y ξ⟫ * conj ⟪π x ξ, π y ξ⟫`, so both factors are nonzero.
+    rw [Subalgebra.coe_mul, _root_.mul_apply, ComplexUCB.star_apply,
+      hπ.matrixCoeffComplexUCB_apply, hπ.matrixCoeffComplexUCB_apply, mul_ne_zero_iff,
+      star_ne_zero] at hy
+    rwa [hπ.inner_map_inv_mul]
   exact ⟨y, hy'.1, (x⁻¹ * y)⁻¹, by simpa using hy'.2, by simp⟩
 
 end ContRepresentation
@@ -119,10 +123,11 @@ theorem IsLeftInvariant.exists_unitaryBohrSet_subset
   have hπ := ComplexMean.isUnitary_gnsRepresentation hM
   have hc (v) : Continuous fun g ↦ ComplexMean.gnsRepresentation hM g v :=
     continuous_of_discreteTopology
-  have hξ : m.toComplexMean (hπ.ucbCoefficient hc (m.gnsIndicator A) (m.gnsIndicator A)) ≠ 0 := by
+  have hξ : m.toComplexMean
+      (hπ.matrixCoeffComplexUCB hc (m.gnsIndicator A) (m.gnsIndicator A)) ≠ 0 := by
     have hA' : 0 < (m.toContent A).toReal := ENNReal.toReal_pos hA (m.toContent_ne_top A)
     exact ((Complex.zero_lt_real.2 (pow_pos hA' 2)).trans_le
-      (sq_toReal_toContent_le_apply_ucbCoefficient hM A)).ne'
+      (sq_toReal_toContent_le_apply_matrixCoeffComplexUCB hM A)).ne'
   obtain ⟨n, σ, r, hr, h⟩ := hπ.exists_unitaryBohrSet_subset_setOf_inner_ne_zero_mul_inv hc hM hξ
   have hsub : {x | ⟪m.gnsIndicator A, ComplexMean.gnsRepresentation hM x (m.gnsIndicator A)⟫_ℂ ≠ 0}
       ⊆ A * A⁻¹ := by

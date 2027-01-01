@@ -14,11 +14,14 @@ public import TauCeti.Topology.Algebra.Group.UCB.Complex
 
 On a discrete group every bounded continuous function is uniformly continuous for the right
 uniformity. Thus `TauCeti.UCB G` is the entire algebra `G →ᵇ ℝ` (`TauCeti.UCB.discreteAlgEquiv`),
-and additively `TauCeti.AddUCB A` is `A →ᵇ ℝ` (`TauCeti.AddUCB.discreteAlgEquiv`). Likewise the
-complex algebra `TauCeti.ComplexUCB G` is `G →ᵇ ℂ` (`TauCeti.ComplexUCB.discreteAlgEquiv`). The
-identification preserves the supremum norm, pointwise order, constants, and left and right
+and additively `TauCeti.AddUCB A` is `A →ᵇ ℝ` (`TauCeti.AddUCB.discreteAlgEquiv`). These
+two identifications preserve the supremum norm, pointwise order, constants, and left and right
 translations. Since every function on a discrete space is continuous, this is the bounded-function
 space used for finitely additive probabilities and discrete invariant means.
+
+Likewise the complex algebra `TauCeti.ComplexUCB G` is `G →ᵇ ℂ`
+(`TauCeti.ComplexUCB.discreteAlgEquiv`), and this identification preserves left translations and
+complex conjugation.
 
 For the same reason, precomposition `f ↦ f ∘ r` with an arbitrary map `r : G → H` into a
 topological group sends `UCB H` to `UCB G`; this is `TauCeti.UCB.compRightAlgHomOfDiscrete r`.
@@ -74,6 +77,20 @@ theorem ComplexUCB.discreteAlgEquiv_apply (f : ComplexUCB G) :
 theorem ComplexUCB.coe_discreteAlgEquiv_symm (f : G →ᵇ ℂ) :
     ((ComplexUCB.discreteAlgEquiv G).symm f : G →ᵇ ℂ) = f :=
   (ComplexUCB.discreteAlgEquiv G).apply_symm_apply f
+
+/-- The inverse complex discrete identification intertwines left translation. -/
+@[simp]
+theorem ComplexUCB.discreteAlgEquiv_symm_compContinuous_mulLeft (g : G) (f : G →ᵇ ℂ) :
+    (ComplexUCB.discreteAlgEquiv G).symm (f.compContinuous (ContinuousMap.mulLeft g⁻¹)) =
+      ComplexUCB.leftTranslation g ((ComplexUCB.discreteAlgEquiv G).symm f) :=
+  ComplexUCB.ext fun x ↦ by simp
+
+/-- The inverse complex discrete identification commutes with complex conjugation. -/
+@[simp]
+theorem ComplexUCB.discreteAlgEquiv_symm_star (f : G →ᵇ ℂ) :
+    (ComplexUCB.discreteAlgEquiv G).symm (star f) =
+      star ((ComplexUCB.discreteAlgEquiv G).symm f) :=
+  ComplexUCB.ext fun x ↦ by simp
 
 namespace UCB
 
