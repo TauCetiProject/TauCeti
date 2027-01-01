@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Monoidal.Transport
 public import TauCeti.CategoryTheory.Inserter.Basic
+public import TauCeti.CategoryTheory.Inserter.Monoidal.General
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Monoidal
 
 /-!
