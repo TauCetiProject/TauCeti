@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Legendre.FirstKind
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.BetaTransform
-import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Elementary.Basic
-import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Transformations
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Elementary.Trig
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.HalfAngle
 
 /-!
 # The Mehler–Dirichlet integral
@@ -44,62 +44,6 @@ open MeasureTheory Set
 open scoped Real
 
 namespace Complex
-
-/-- `1 + i tan x = e^{ix} / cos x`, raised to a complex power, for `|x| < π/2`. -/
-private theorem one_add_I_mul_tan_cpow {x : ℝ} (hx : |x| < π / 2) (s : ℂ) :
-    (1 + I * (Real.sin x / Real.cos x : ℝ)) ^ s = exp (s * x * I) / (Real.cos x : ℂ) ^ s := by
-  have hc : 0 < Real.cos x := Real.cos_pos_of_mem_Ioo (abs_lt.1 hx)
-  have hc' : (Real.cos x : ℂ) ≠ 0 := ofReal_ne_zero.2 hc.ne'
-  have h : 1 + I * (Real.sin x / Real.cos x : ℝ) = ((Real.cos x)⁻¹ : ℝ) * exp (x * I) := by
-    rw [exp_mul_I, ← ofReal_cos, ← ofReal_sin, ofReal_inv, ofReal_div]
-    field_simp
-  have hlog : log (exp (x * I)) = x * I :=
-    log_exp (by simpa using by linarith [(abs_lt.1 hx).1, Real.pi_pos])
-      (by simpa using by linarith [(abs_lt.1 hx).2, Real.pi_pos])
-  rw [h, ofReal_mul_cpow (inv_nonneg.2 hc.le), ofReal_inv, inv_cpow_ofReal_nonneg hc.le,
-    cpow_def_of_ne_zero (exp_ne_zero (x * I)), hlog, show (x : ℂ) * I * s = s * x * I by ring,
-    inv_mul_eq_div]
-
-/-- DLMF 15.4.14 at a real argument: `F(a, 1 − a; 1/2; sin² x) = cos ((2a − 1) x) / cos x` for
-`|x| < π/2`. -/
-private theorem gaussHypergeometric_sin_sq (a : ℂ) {x : ℝ} (hx : |x| < π / 2) :
-    gaussHypergeometric a (1 - a) (1 / 2) ((Real.sin x : ℂ) ^ 2) =
-      cos ((2 * a - 1) * x) / Real.cos x := by
-  have hc : 0 < Real.cos x := Real.cos_pos_of_mem_Ioo (abs_lt.1 hx)
-  have hc' : (Real.cos x : ℂ) ≠ 0 := ofReal_ne_zero.2 hc.ne'
-  have hsub : 1 - (Real.sin x : ℂ) ^ 2 = (Real.cos x : ℂ) ^ 2 := by
-    rw [← ofReal_pow, ← ofReal_pow, Real.cos_sq']
-    push_cast
-    rfl
-  have hslit : (Real.cos x : ℂ) ^ 2 ∈ slitPlane := by
-    exact_mod_cast ofReal_mem_slitPlane.2 (pow_pos hc 2)
-  -- Pfaff's transformation takes `sin² x` to `-tan² x = (i tan x)²`, where DLMF 15.4.7 applies.
-  have harg : (Real.sin x : ℂ) ^ 2 / ((Real.sin x : ℂ) ^ 2 - 1) =
-      (I * (Real.sin x / Real.cos x : ℝ)) ^ 2 := by
-    rw [show (Real.sin x : ℂ) ^ 2 - 1 = -(Real.cos x : ℂ) ^ 2 by rw [← hsub]; ring, mul_pow, I_sq,
-      ofReal_div]
-    field_simp
-  have hz : 1 - (I * (Real.sin x / Real.cos x : ℝ)) ^ 2 ∈ slitPlane := by
-    rw [mul_pow, I_sq, neg_one_mul, sub_neg_eq_add]
-    exact_mod_cast ofReal_mem_slitPlane.2 (by positivity : 0 < 1 + (Real.sin x / Real.cos x) ^ 2)
-  have h := gaussHypergeometric_sq_15_4_7 (a - 1 / 2) hz
-  have hneg := one_add_I_mul_tan_cpow (x := -x) (by rwa [abs_neg]) (-(2 * (a - 1 / 2)))
-  rw [Real.sin_neg, Real.cos_neg, neg_div, ofReal_neg, mul_neg, ← sub_eq_add_neg] at hneg
-  rw [one_add_I_mul_tan_cpow hx, hneg, add_sub_cancel, gaussHypergeometric_def,
-    regularizedGaussHypergeometric_comm] at h
-  rw [gaussHypergeometric_def, regularizedGaussHypergeometric_pfaff _ _ _ (hsub ▸ hslit), harg,
-    show 1 / 2 - (1 - a) = a - 1 / 2 by ring, mul_left_comm, h, hsub, TauCeti.ofReal_pow_cpow hc.le,
-    cos, cpow_neg]
-  have hp : (Real.cos x : ℂ) ^ ((2 : ℕ) * -a) * (Real.cos x : ℂ) ^ (2 * (a - 1 / 2)) =
-      (Real.cos x : ℂ)⁻¹ := by
-    rw [← cpow_add _ _ hc', ← cpow_neg_one]
-    congr 1
-    push_cast
-    ring
-  rw [show -(2 * (a - 1 / 2)) * (x : ℂ) * I = -((2 * a - 1) * x) * I by ring,
-    show -(2 * (a - 1 / 2)) * ((-x : ℝ) : ℂ) * I = (2 * a - 1) * x * I by push_cast; ring,
-    ← add_div, div_inv_eq_mul, div_eq_mul_inv _ (Real.cos x : ℂ), ← hp]
-  ring
 
 /-- The powers in the integrand of DLMF 15.6.8 after the substitution
 `u = (1 − cos t) / (1 − cos θ)`, with `D = 1 − cos θ`, `B = cos t − cos θ`, `s = sin (t/2)` and
@@ -156,7 +100,9 @@ private theorem mehlerDirichlet_integrand (ν μ : ℂ) {θ t : ℝ} (ht : t ∈
   have hcos : 1 - Real.cos t = 2 * Real.sin (t / 2) ^ 2 := by
     rw [Real.sin_sq_eq_half_sub, mul_div_cancel₀ _ two_ne_zero]
     ring
-  have hF := gaussHypergeometric_sin_sq (ν + 1) (x := t / 2) (by rw [abs_of_pos] <;> linarith)
+  have hF := gaussHypergeometric_sin_sq_15_4_14 (z := ((t / 2 : ℝ) : ℂ)) (ν + 1)
+    (by rw [ofReal_re, abs_of_pos] <;> linarith)
+  rw [← ofReal_sin, ← ofReal_cos (t / 2)] at hF
   rw [gaussHypergeometric_def, Gamma_one_half_eq, show 1 - (ν + 1) = -ν by ring,
     show (2 * (ν + 1) - 1) * ((t / 2 : ℝ) : ℂ) = (ν + 1 / 2) * t by push_cast; ring] at hF
   have hπ : (Real.sqrt π : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_pos.2 Real.pi_pos).ne'
@@ -175,18 +121,10 @@ private theorem mehlerDirichlet_integrand (ν μ : ℂ) {θ t : ℝ} (ht : t ∈
   rw [harg, hB', hF, hcos, hsin]
   exact mehlerDirichlet_powers hB hD hs hc _ _
 
-private theorem one_sub_cos_pos {θ : ℝ} (hθ₀ : 0 < θ) (hθ : θ < π) : 0 < 1 - Real.cos θ :=
-  sub_pos.2 (Real.cos_zero ▸ Real.cos_lt_cos_of_nonneg_of_le_pi le_rfl hθ.le hθ₀)
-
-private theorem one_add_cos_pos {θ : ℝ} (hθ₀ : 0 < θ) (hθ : θ < π) : 0 < 1 + Real.cos θ := by
-  have := Real.cos_lt_cos_of_nonneg_of_le_pi hθ₀.le le_rfl hθ
-  rw [Real.cos_pi] at this
-  linarith
-
 private theorem one_add_cos_div_one_sub_cos_cpow_mul {θ : ℝ} (hθ₀ : 0 < θ) (hθ : θ < π) (μ : ℂ) :
     ((1 + (Real.cos θ : ℂ)) / (1 - Real.cos θ)) ^ (μ / 2) *
       ((1 - Real.cos θ : ℝ) : ℂ) ^ μ = (Real.sin θ : ℂ) ^ μ := by
-  have hD := one_sub_cos_pos hθ₀ hθ
+  have hD := TauCeti.one_sub_cos_pos hθ₀ (by linarith [Real.pi_pos])
   have hD₀ : ((1 - Real.cos θ : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.2 hD.ne'
   have hsin : (Real.sin θ : ℂ) ^ μ = ((Real.sin θ : ℂ) ^ 2) ^ (μ / 2) := by
     rw [TauCeti.ofReal_pow_cpow (Real.sin_nonneg_of_nonneg_of_le_pi hθ₀.le hθ.le), Nat.cast_ofNat,
@@ -200,7 +138,7 @@ private theorem one_add_cos_div_one_sub_cos_cpow_mul {θ : ℝ} (hθ₀ : 0 < θ
   rw [add_halves] at hadd
   have h₀ : ((1 - Real.cos θ : ℝ) : ℂ) ^ (μ / 2) ≠ 0 := cpow_ne_zero_iff.2 (.inl hD₀)
   rw [hsin, hsq, ofReal_mul_cpow hD.le, hadd, ← ofReal_one, ← ofReal_add, ← ofReal_sub,
-    div_cpow_ofReal_nonneg (one_add_cos_pos hθ₀ hθ).le hD.le]
+    div_cpow_ofReal_nonneg (TauCeti.one_add_cos_pos (θ := θ) (by linarith) hθ).le hD.le]
   field_simp
 
 /-- **The Mehler–Dirichlet integral** (DLMF 14.12.1). For `0 < θ < π`, `Re μ < 1/2` and every `ν`,
@@ -212,11 +150,11 @@ theorem ferrersP_cos_eq_integral (ν : ℂ) {μ : ℂ} (hμ : μ.re < 1 / 2) {θ
       ((Real.sqrt π : ℂ))⁻¹ * (Gamma (1 / 2 - μ))⁻¹ *
         ∫ t in (0 : ℝ)..θ, cos ((ν + 1 / 2) * t) /
           ((Real.cos t - Real.cos θ : ℝ) : ℂ) ^ (μ + 1 / 2) := by
-  have hD := one_sub_cos_pos hθ₀ hθ
+  have hD := TauCeti.one_sub_cos_pos hθ₀ (by linarith [Real.pi_pos])
   have hz : 1 - (1 - (Real.cos θ : ℂ)) / 2 ∈ slitPlane := by
     rw [show 1 - (1 - (Real.cos θ : ℂ)) / 2 = ((1 + Real.cos θ) / 2 : ℝ) by
       rw [ofReal_div, ofReal_add, ofReal_one, ofReal_ofNat]; ring]
-    exact ofReal_mem_slitPlane.2 (half_pos (one_add_cos_pos hθ₀ hθ))
+    exact ofReal_mem_slitPlane.2 (half_pos (TauCeti.one_add_cos_pos (θ := θ) (by linarith) hθ))
   let g (u : ℝ) : ℂ := regularizedGaussHypergeometric (ν + 1) (-ν) (1 / 2)
     ((1 - Real.cos θ) / 2 * u) * (u : ℂ) ^ ((1 / 2 : ℂ) - 1) *
       (1 - (u : ℂ)) ^ (1 - μ - 1 / 2 - 1)
