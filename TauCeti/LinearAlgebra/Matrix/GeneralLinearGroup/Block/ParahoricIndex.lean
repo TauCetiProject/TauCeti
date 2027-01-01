@@ -43,28 +43,15 @@ theorem index_parahoricSubgroup_eq_zero_of_infinite {ι A α : Type*}
     {τ : ι → α} {I : Ideal A} [Infinite (A ⧸ I)] {i j : ι} (hij : τ i < τ j) :
     (parahoricSubgroup τ I).index = 0 := by
   have hne : i ≠ j := fun h ↦ hij.ne (congrArg τ h)
-  have hmem_iff (a b : A) :
-      (transvectionUnit hne a)⁻¹ * transvectionUnit hne b ∈ parahoricSubgroup τ I ↔ a - b ∈ I := by
-    rw [transvectionUnit_inv, ← transvectionUnit_add, neg_add_eq_sub, mem_parahoricSubgroup]
-    constructor
-    · intro h
-      have hij' := h i j hij
-      rw [coe_transvectionUnit_apply_same] at hij'
-      simpa using I.neg_mem hij'
-    · intro hab r s hrs
-      rw [coe_transvectionUnit_apply_of_ne hne (fun h ↦ hrs.ne (congrArg τ h))]
-      split_ifs
-      · simpa using I.neg_mem hab
-      · exact I.zero_mem
-  let f : A ⧸ I → GL ι A ⧸ parahoricSubgroup τ I :=
-    Quotient.lift (fun a ↦ QuotientGroup.mk (transvectionUnit hne a)) fun a b hab ↦
-      QuotientGroup.eq.mpr ((hmem_iff a b).mpr (by simpa [Submodule.quotientRel_def] using hab))
-  have hinj : Function.Injective f := fun x y hxy ↦ by
-    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
-    obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective y
-    exact Ideal.Quotient.eq.mpr ((hmem_iff a b).mp (QuotientGroup.eq.mp hxy))
-  have : Infinite (GL ι A ⧸ parahoricSubgroup τ I) := Infinite.of_injective f hinj
-  rw [Subgroup.index, Nat.card_eq_zero_of_infinite]
+  have hle : (parahoricSubgroup τ I).comap (transvectionHom hne) ≤
+      I.toAddSubgroup.toSubgroup := fun c hc ↦ by
+    simpa using (mem_parahoricSubgroup τ I).mp (Subgroup.mem_comap.mp hc) i j hij
+  have hI : I.toAddSubgroup.toSubgroup.index = 0 := by
+    rw [AddSubgroup.index_toSubgroup]
+    exact AddSubgroup.index_eq_zero_iff_infinite.mpr ‹_›
+  refine Subgroup.index_eq_zero_of_relIndex_eq_zero (K := (transvectionHom hne).range) ?_
+  rw [← Subgroup.index_comap]
+  exact eq_zero_of_zero_dvd (hI ▸ Subgroup.index_dvd_of_le hle)
 
 /-- For a labelling `σ` refining `τ` (every `τ i < τ j` implies `σ i < σ j`) and an ideal `I`,
 the index of `parahoricSubgroup τ I` times the relative index of `parahoricSubgroup σ I` in

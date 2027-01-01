@@ -21,10 +21,10 @@ import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Defect.PowerPacking
 # Dimension bounds for bounded-defect forms
 
 Let `T` be a Frobenius cycle from a local ring `W` with finite residue field to a field `K` of
-characteristic `T.p`, and let `a' = a + 1` in `Fin k`. For `t ≥ 2 * (k + 1)`, this file bounds the
-dimension of `T.defectConditions k n a a' ⊥ (3 * t)`, the space of forms of degree `n` in each
-letter whose two-block Levi translates vanish at every exponent of defect above `3 * t` along
-`(a, a')`.
+characteristic `T.p`, and let `a a' : Fin k` be consecutive without wraparound, that is
+`a.val + 1 = a'.val`. For `t ≥ 2 * (k + 1)`, this file bounds the dimension of
+`T.defectConditions k n a a' ⊥ (3 * t)`, the space of forms of degree `n` in each letter whose
+two-block Levi translates vanish at every exponent of defect above `3 * t` along `(a, a')`.
 
 Packing `m ^ (k * N)` forms (`m = T.q ^ j`) via `powerPacking` and testing their least-height
 coefficients at lower-Iwahori coset representatives of the two-block Levi subgroup
@@ -79,7 +79,7 @@ private theorem shift_div_mem_lattice_of_coeff_powerPacking [CharP K T.p]
     {a a' : Fin k} (ha : a.val + 1 = a'.val) {n m j t : ℕ} (ht : 2 * (k + 1) ≤ t)
     (hm : m = T.q ^ j)
     {σ : Fin k × ZMod N → ℝ} (hσ_cone : σ ∈ T.defectCone a (-1)) (hσ_nonneg : 0 ≤ σ)
-    (hσ_int : ∀ x : Fin k × ZMod N, ∃ z : ℤ, σ x = z)
+    (hσ_lattice : ∀ x : Fin k × ZMod N, ∃ z : ℤ, (m : ℝ) * (4 * t * σ x) = z)
     {F : (Fin k × ZMod N → Fin m) → Exponent N k n → K}
     (hF : ∀ u, F u ∈ T.defectConditions k n a a' ⊥ (3 * t))
     {g : GL (Fin k) W} (hg : g ∈ leviSubgroup (twoBlockLabel (k := k) a') W)
@@ -111,11 +111,12 @@ private theorem shift_div_mem_lattice_of_coeff_powerPacking [CharP K T.p]
     · exact le_rfl
   refine ⟨T.smul_add_mem_defectCone_inter_degreeSlab (by positivity) hσ_cone hσ_nonneg hcone',
     BoxIntegral.unitPartition.mem_smul_span_iff.mpr fun y ↦ ?_⟩
-  obtain ⟨z, hz⟩ := hσ_int y
-  exact ⟨m * (4 * t * z) + α y, by simp [hz]; field_simp⟩
+  obtain ⟨z, hz⟩ := hσ_lattice y
+  exact ⟨z + α y, by simp [← hz]; field_simp⟩
 
-/-- In characteristic `T.p`, let `a' = a + 1`, `t ≥ 2 * (k + 1)`, `m = T.q ^ j`, and let `σ ≥ 0`
-be an integer-valued point of `T.defectCone a (-1)`. Then
+/-- In characteristic `T.p`, let `a.val + 1 = a'.val`, `t ≥ 2 * (k + 1)`, `m = T.q ^ j`, and
+let `σ ≥ 0` be a point of `T.defectCone a (-1)` such that `4 * t • σ` has coordinates in
+`m⁻¹ ℤ`. Then
 `finrank K (T.defectConditions k n a a' ⊥ (3 * t)) * m ^ (k * N)` is at most the Levi flag index
 (the relative index of the lower Iwahori in `leviSubgroup (twoBlockLabel a') W`) times the number
 of `m⁻¹ ℤ`-lattice points in `T.defectCone a 0 ∩ degreeSlab k D`, where `D` adds the per-letter
@@ -124,7 +125,7 @@ theorem finrank_defectConditions_mul_pow_le [CharP K T.p]
     {a a' : Fin k} (ha : a.val + 1 = a'.val) (n : ℕ) {t : ℕ} (ht : 2 * (k + 1) ≤ t)
     {m j : ℕ} (hm : m = T.q ^ j)
     {σ : Fin k × ZMod N → ℝ} (hσ_cone : σ ∈ T.defectCone a (-1)) (hσ_nonneg : 0 ≤ σ)
-    (hσ_int : ∀ x : Fin k × ZMod N, ∃ z : ℤ, σ x = z) :
+    (hσ_lattice : ∀ x : Fin k × ZMod N, ∃ z : ℤ, (m : ℝ) * (4 * t * σ x) = z) :
     letI := T.neZero
     let D : ZMod N → ℝ := fun s ↦ (n + k + 1 : ℝ) + ∑ b : Fin k, ((4 * t : ℝ) • σ) (b, s)
     finrank K (T.defectConditions k n a a' ⊥ (3 * t)) *
@@ -164,23 +165,29 @@ theorem finrank_defectConditions_mul_pow_le [CharP K T.p]
       ext u β
       exact congrFun (congrFun h u) β)
     (Finset.univ.image expAt) fun F r α hα _ hnonpos ↦ by
-      have hlat := T.shift_div_mem_lattice_of_coeff_powerPacking ha ht hm hσ_cone hσ_nonneg hσ_int
-        (fun u ↦ (F u).property) r.val.property hα hnonpos
+      have hlat := T.shift_div_mem_lattice_of_coeff_powerPacking ha ht hm hσ_cone hσ_nonneg
+        hσ_lattice (fun u ↦ (F u).property) r.val.property hα hnonpos
       refine Finset.mem_image.mpr ⟨⟨_, hlat⟩, Finset.mem_univ _, ?_⟩
       ext z
       simp only [expAt, equivFunOnFinite_symm_apply_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
         add_sub_cancel_left, div_mul_cancel₀ _ hm_ne, Nat.floor_natCast]
-  rw [Module.finrank_pi_fintype, Finset.sum_const, Finset.card_univ, smul_eq_mul,
-    Fintype.card_fun, Fintype.card_fin, mul_comm,
-    show Fintype.card R = (parahoricSubgroup (id : Fin k → Fin k) (maximalIdeal W)).relIndex
-      (leviSubgroup (twoBlockLabel (k := k) a') W) by
-      rw [Subgroup.relIndex, ← hR.card_right, Nat.card_eq_fintype_card]] at hbound
-  exact hbound.trans (Nat.mul_le_mul_left _ <| by
-    rw [Nat.card_eq_fintype_card]
-    exact Finset.card_image_le.trans_eq Finset.card_univ)
+  have hcardR : Fintype.card R =
+      (parahoricSubgroup (id : Fin k → Fin k) (maximalIdeal W)).relIndex
+        (leviSubgroup (twoBlockLabel (k := k) a') W) :=
+    Nat.card_eq_fintype_card.symm.trans hR.card_right
+  have hcardE : (Finset.univ.image expAt).card ≤ Nat.card Λ :=
+    Finset.card_image_le.trans_eq (by simp)
+  have hfin : finrank K ((Fin k × ZMod N → Fin m) → S) =
+      finrank K S * m ^ Fintype.card (Fin k × ZMod N) := by
+    simp [Module.finrank_pi_fintype, mul_comm (finrank K S)]
+  calc
+    finrank K S * m ^ Fintype.card (Fin k × ZMod N) =
+        finrank K ((Fin k × ZMod N → Fin m) → S) := hfin.symm
+    _ ≤ Fintype.card R * (Finset.univ.image expAt).card := hbound
+    _ ≤ _ := by rw [hcardR]; gcongr
 
-/-- In characteristic `T.p`, for `a' = a + 1` and `t ≥ 2 * (k + 1)`, there are letter degrees
-`D s ∈ [1, n + 4 * t * T.P ^ (2 * a')]` such that
+/-- In characteristic `T.p`, for `a.val + 1 = a'.val` and `t ≥ 2 * (k + 1)`, there are
+letter degrees `D s ∈ [1, n + 4 * t * T.P ^ (2 * a')]` such that
 `finrank K (T.defectConditions k n a a' ⊥ (3 * t))` is at most the Levi flag index times the
 volume of `T.defectCone a 0 ∩ degreeSlab k D`. -/
 theorem exists_finrank_defectConditions_le_volume [CharP K T.p]
@@ -220,13 +227,17 @@ theorem exists_finrank_defectConditions_le_volume [CharP K T.p]
     (Filter.frequently_atTop'.mpr fun j ↦ ⟨T.q ^ j, Nat.lt_pow_self T.one_lt_q, ?_⟩)
   have hq_pos : (0 : ℝ) < (T.q ^ j : ℕ) := by
     exact_mod_cast pow_pos (zero_lt_one.trans T.one_lt_q) j
-  rw [← mul_div_assoc, le_div_iff₀ (pow_pos hq_pos _), ← Nat.cast_pow, ← Nat.cast_mul,
-    ← Nat.cast_mul, Nat.cast_le]
-  exact T.finrank_defectConditions_mul_pow_le ha n ht rfl hσ_cone hσ_nonneg hσ_int
+  have hσ_lattice (x : Fin k × ZMod N) : ∃ z : ℤ, ((T.q ^ j : ℕ) : ℝ) * (4 * t * σ x) = z := by
+    obtain ⟨z, hz⟩ := hσ_int x
+    exact ⟨(T.q ^ j : ℕ) * (4 * t * z), by simp [hz]⟩
+  rw [← mul_div_assoc, le_div_iff₀ (pow_pos hq_pos _)]
+  have hcount := Nat.cast_le (α := ℝ).mpr
+    (T.finrank_defectConditions_mul_pow_le ha n ht rfl hσ_cone hσ_nonneg hσ_lattice)
+  simpa only [Nat.cast_mul, Nat.cast_pow] using hcount
 
-/-- Few forms have bounded defect. In characteristic `T.p`, for `a' = a + 1`, `t ≥ 2 * (k + 1)`,
-`θ ≤ 1`, and `8 * N * k * t * T.P ^ (2 * a') ≤ θ * n`, the index of the two-block parahoric
-subgroup times `finrank K (T.defectConditions k n a a' ⊥ (3 * t))` is at most
+/-- Few forms have bounded defect. In characteristic `T.p`, for `a.val + 1 = a'.val`,
+`t ≥ 2 * (k + 1)`, `θ ≤ 1`, and `8 * N * k * t * T.P ^ (2 * a') ≤ θ * n`, the index of the
+two-block parahoric subgroup times `finrank K (T.defectConditions k n a a' ⊥ (3 * t))` is at most
 `(1 + θ) * Fintype.card (Exponent N k n)`. -/
 theorem index_mul_finrank_defectConditions_le [CharP K T.p]
     {a a' : Fin k} (ha : a.val + 1 = a'.val) {n t : ℕ} {θ : ℝ}
@@ -240,21 +251,21 @@ theorem index_mul_finrank_defectConditions_le [CharP K T.p]
   obtain ⟨D, hD, hvol⟩ := T.exists_finrank_defectConditions_le_volume ha n ht
   obtain _ | k' := k
   · exact a.elim0
-  have hn : 0 < n := by
+  have hn : 0 < n := Nat.pos_of_ne_zero fun h ↦ by
     have hN : 0 < (N : ℝ) := Nat.cast_pos.mpr (Nat.pos_of_ne_zero T.neZero.ne)
     have ht0 : 0 < (t : ℝ) := Nat.cast_pos.mpr (by omega)
     have hP : 0 < (T.P : ℝ) := Nat.cast_pos.mpr T.P_pos
-    rcases Nat.eq_zero_or_pos n with rfl | hn
-    · simp only [Nat.cast_zero, mul_zero] at hlarge
-      have : 0 < 8 * (N : ℝ) * (k' + 1 : ℕ) * t * (T.P : ℝ) ^ (2 * a'.val) := by positivity
-      linarith
-    · exact hn
+    have : 0 < 8 * (N : ℝ) * (k' + 1 : ℕ) * t * (T.P : ℝ) ^ (2 * a'.val) := by positivity
+    rw [h, Nat.cast_zero, mul_zero] at hlarge
+    linarith
   have hidx : ((parahoricSubgroup (twoBlockLabel (k := k' + 1) a'.val)
         (maximalIdeal W)).index : ℝ) *
       ((parahoricSubgroup (id : Fin (k' + 1) → Fin (k' + 1)) (maximalIdeal W)).relIndex
         (leviSubgroup (twoBlockLabel (k := k' + 1) a'.val) W) : ℝ) ≤
       ((iwahori (Fin (k' + 1))ᵒᵈ W).index : ℝ) := by
-    rw [← Nat.cast_mul, iwahori, ← index_parahoricSubgroup_id (maximalIdeal W)]
+    rw [iwahori, ← parahoricSubgroup_toDual_eq_upperTriangularCongruenceSubgroup]
+    -- The double order dual of `Fin k` is `Fin k`, so the labelling is now the identity.
+    change _ ≤ ((parahoricSubgroup (id : Fin (k' + 1) → Fin (k' + 1)) (maximalIdeal W)).index : ℝ)
     exact_mod_cast index_parahoricSubgroup_mul_relIndex_leviSubgroup_le
       (fun _ _ h ↦ (monotone_twoBlockLabel a'.val).reflect_lt h) (maximalIdeal W)
   set A : ℝ := 4 * (t : ℝ) * (T.P : ℝ) ^ (2 * a'.val)

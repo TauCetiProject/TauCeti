@@ -21,7 +21,6 @@ public import TauCeti.LinearAlgebra.Matrix.LDU
 public import TauCeti.LinearAlgebra.Matrix.UnitriangularP
 
 import Mathlib.LinearAlgebra.Matrix.Adjugate
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
@@ -84,8 +83,6 @@ into a block lower unitriangular and a block upper triangular element of `B(I)` 
   for `I` in the Jacobson radical.
 * `TauCeti.relIndex_upperUnitriangularCongruenceSubgroup_upperTriangularCongruenceSubgroup`:
   `[B(I) : U(I)] = #((R ⧸ I)ˣ) ^ #m`.
-* `TauCeti.index_parahoricSubgroup_id`: the index of `parahoricSubgroup id I` equals the index of
-  `upperTriangularCongruenceSubgroup mᵒᵈ I`.
 * `TauCeti.index_upperTriangularCongruenceSubgroup`: `[GL_m(R) : B(I)]` is the index of the
   upper-triangular subgroup of `GL_m(R ⧸ I)`.
 * `TauCeti.exists_mem_upperUnitriangularGroup_isLowerTriangular_inv_mul`: the Iwahori
@@ -161,19 +158,6 @@ theorem parahoricSubgroup_toDual_eq_upperTriangularCongruenceSubgroup (I : Ideal
     parahoricSubgroup (OrderDual.toDual : m → mᵒᵈ) I = upperTriangularCongruenceSubgroup m I := by
   ext g
   simp [mem_parahoricSubgroup, mem_upperTriangularCongruenceSubgroup_iff]
-
-/-- The lower-triangular congruence subgroup `parahoricSubgroup id I` has the same index in
-`GL m R` as `upperTriangularCongruenceSubgroup mᵒᵈ I` in `GL mᵒᵈ R`. -/
-theorem index_parahoricSubgroup_id (I : Ideal R) :
-    (parahoricSubgroup (id : m → m) I).index = (upperTriangularCongruenceSubgroup mᵒᵈ I).index := by
-  have hcomap : parahoricSubgroup (id : m → m) I =
-      (upperTriangularCongruenceSubgroup mᵒᵈ I).comap
-        (OrderDual.toDual.reindexGL R).toMonoidHom := by
-    ext g
-    simp [mem_parahoricSubgroup, mem_upperTriangularCongruenceSubgroup_iff, Equiv.coe_reindexGL,
-      Matrix.submatrix_apply, OrderDual.forall, OrderDual.toDual_lt_toDual]
-  rw [hcomap]
-  exact Subgroup.index_comap_of_surjective _ (OrderDual.toDual.reindexGL R).surjective
 
 /-- For any antitone labelling `τ : m → α` and ideal `I` of a commutative ring `R`, the
 upper-triangular congruence subgroup `upperTriangularCongruenceSubgroup m I` is contained in
