@@ -83,6 +83,8 @@ case.
   smooth if one nonzero vector has an open stabilizer, or is fixed by an open subgroup.
 * `Representation.isSmooth_of_iSup_range_eq_top`: a representation spanned by the images of
   intertwining maps out of smooth representations is smooth.
+* `Representation.isSmooth_of_mem_smoothVectors_of_commute`: a representation irreducible together
+  with a family of operators commuting with the group is smooth if it has a nonzero smooth vector.
 * `Representation.IsSmooth.of_injective`, `Representation.IsSmooth.of_surjective`: smoothness
   passes to subrepresentations and quotients, and equivalent representations are smooth together
   (`Representation.Equiv.isSmooth_iff`).
@@ -685,6 +687,20 @@ theorem smoothVectors_eq_top_iff : ρ.smoothVectors = ⊤ ↔ IsSmooth ρ := by
 @[simp]
 theorem smoothVectors_eq_top [IsSmooth ρ] : ρ.smoothVectors = ⊤ :=
   smoothVectors_eq_top_iff.2 inferInstance
+
+/-- **One nonzero smooth vector can suffice for smoothness.** If `V` has no proper nonzero
+submodule stable under `G` and under operators `f i` commuting with `G`, and `V` has a nonzero
+smooth vector, then `V` is smooth, since the smooth vectors form such a submodule. -/
+theorem isSmooth_of_mem_smoothVectors_of_commute {ι : Type*} {f : ι → Module.End A V}
+    (hf : ∀ i g, Commute (f i) (ρ g))
+    (hV : ∀ W : Submodule A V, (∀ g, ∀ v ∈ W, ρ g v ∈ W) → (∀ i, ∀ v ∈ W, f i v ∈ W) →
+      W ≠ ⊥ → W = ⊤)
+    {v : V} (hv : v ∈ ρ.smoothVectors) (hv0 : v ≠ 0) : IsSmooth ρ := by
+  have htop := hV ρ.smoothVectors.toSubmodule (fun g _ hw ↦ apply_mem_smoothVectors hw g)
+    (fun i _ hw ↦ IntertwiningMap.apply_mem_smoothVectors
+      (⟨f i, fun g ↦ (hf i g).eq⟩ : IntertwiningMap ρ ρ) hw)
+    ((Submodule.ne_bot_iff _).2 ⟨v, hv, hv0⟩)
+  exact smoothVectors_eq_top_iff.1 (Subrepresentation.toSubmodule_injective htop)
 
 end SmoothVectors
 

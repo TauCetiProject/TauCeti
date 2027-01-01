@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.Finite.Extension
 public import Mathlib.FieldTheory.PrimitiveElement
 import Mathlib.FieldTheory.Finite.GaloisField
 import Mathlib.RingTheory.Norm.Basic
+import TauCeti.FieldTheory.Finite.Galois.Group
 import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.AdjoinRoot.Card
 import TauCeti.RingTheory.AdjoinRoot.Minpoly
@@ -31,11 +32,14 @@ when reading off cycle types of Galois groups by reduction modulo primes.
 * `TauCeti.exists_monic_irreducible_natDegree_eq_ne_X`: such a polynomial can be chosen distinct
   from `X`.
 * `Polynomial.mem_normalizedFactors_X_pow_card_pow_sub_X_iff`: for `n ≠ 0`, the normalized factors
-  of `X ^ q ^ n - X` are the monic irreducible polynomials whose degree divides `n`.
+  of `X ^ q ^ n - X` over a field with `q` elements are the monic irreducible polynomials whose
+  degree divides `n`.
 * `Irreducible.exists_aeval_eq_zero_of_natDegree_dvd_finrank`: an irreducible polynomial over a
-  field has a root in every finite field extension whose degree its degree divides.
+  finite field has a root in every finite extension whose degree its degree divides.
 * `Irreducible.exists_unit_aeval_eq_zero_of_natDegree_dvd_finrank`: when moreover `p.coeff 0 ≠ 0`,
   the root lies in `Lˣ`.
+* `Polynomial.exists_aeval_eq_zero_of_degree_le_two_of_two_dvd_finrank`: a non-unit polynomial of
+  degree at most `2` over a finite field has a root in every finite extension of even degree.
 * `AdjoinRoot.finite_of_ne_zero`: for a nonzero polynomial `p` over a finite field, the quotient
   `AdjoinRoot p` is finite.
 * `Irreducible.dvd_X_pow_sub_C`: over a field with `q` elements, a monic irreducible `f` of
@@ -72,8 +76,9 @@ theorem mem_normalizedFactors_X_pow_card_pow_sub_X_iff {K : Type*} [Field K] [Fi
 
 end Polynomial
 
-/-- An irreducible polynomial over a field whose degree divides the degree `[L : K]` of a finite
-field extension `L` has a root in `L`: `AdjoinRoot p` embeds into `L`. -/
+/-- An irreducible polynomial `p` over a finite field `K` whose degree divides the degree `[L : K]`
+of a finite extension `L` has a root in `L`: `AdjoinRoot p` embeds into `L`. Finiteness of `K`
+follows from that of `L`. -/
 theorem Irreducible.exists_aeval_eq_zero_of_natDegree_dvd_finrank {K : Type*} [Field K]
     {p : K[X]} (hp : Irreducible p) {L : Type*} [Field L] [Algebra K L] [Finite L]
     (h : p.natDegree ∣ Module.finrank K L) : ∃ x : L, aeval x p = 0 := by
@@ -82,8 +87,9 @@ theorem Irreducible.exists_aeval_eq_zero_of_natDegree_dvd_finrank {K : Type*} [F
     (dvd_trans (dvd_of_eq finrank_quotient_span_eq_natDegree) h)
   exact ⟨f (AdjoinRoot.root p), AdjoinRoot.aeval_algHom_eq_zero p f⟩
 
-/-- An irreducible polynomial over a field with nonzero constant term whose degree divides the
-degree `[L : K]` of a finite field extension `L` has a unit root in `Lˣ`. -/
+/-- An irreducible polynomial over a finite field `K` with nonzero constant term whose degree
+divides the degree `[L : K]` of a finite extension `L` has a root in `Lˣ`. Finiteness of `K` follows
+from that of `L`. -/
 theorem Irreducible.exists_unit_aeval_eq_zero_of_natDegree_dvd_finrank {K : Type*} [Field K]
     {p : K[X]} (hp : Irreducible p) (h0 : p.coeff 0 ≠ 0) {L : Type*} [Field L] [Algebra K L]
     [Finite L] (h : p.natDegree ∣ Module.finrank K L) : ∃ u : Lˣ, aeval (u : L) p = 0 := by
@@ -93,6 +99,17 @@ theorem Irreducible.exists_unit_aeval_eq_zero_of_natDegree_dvd_finrank {K : Type
     rw [Polynomial.aeval_def, Polynomial.eval₂_at_zero] at hx
     exact h0 ((algebraMap K L).injective (by simpa using hx))
   exact ⟨Units.mk0 x hx0, hx⟩
+
+/-- A non-unit polynomial of degree at most `2` over a finite field `K` has a root in every finite
+extension `L` of even degree, since it splits there
+(`Polynomial.splits_map_of_natDegree_le_two_of_two_dvd_finrank`). Finiteness of `K` follows from
+that of `L`. -/
+theorem Polynomial.exists_aeval_eq_zero_of_degree_le_two_of_two_dvd_finrank {K : Type*} [Field K]
+    {p : K[X]} (hp0 : p.degree ≠ 0) (hp2 : p.degree ≤ 2) {L : Type*} [Field L] [Algebra K L]
+    [Finite L] (hL : 2 ∣ Module.finrank K L) : ∃ x : L, aeval x p = 0 := by
+  obtain ⟨x, hx⟩ := (splits_map_of_natDegree_le_two_of_two_dvd_finrank
+    (natDegree_le_of_degree_le hp2) L hL).exists_eval_eq_zero (by rwa [degree_map])
+  exact ⟨x, by rwa [← eval_map_algebraMap]⟩
 
 /-- For a nonzero polynomial `p` over a finite field `K`, the quotient `K[X] ⧸ (p)` is finite,
 being a finite-dimensional `K`-vector space. -/

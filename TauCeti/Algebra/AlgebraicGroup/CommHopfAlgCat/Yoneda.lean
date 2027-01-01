@@ -433,6 +433,13 @@ theorem grpObjPointsMulEquiv_symm_apply (H : _root_.CommHopfAlgCat.{u} R)
     p) = _
   rw [HopfAlgebra.pointsHomEquiv_symm_apply]
 
+-- Not `@[simp]`: `grpObjPointsMulEquiv_symm_apply` already rewrites the left side.
+/-- The algebra homomorphism underlying the categorical point given by `p` is `p`. -/
+theorem grpObjPointsMulEquiv_symm_apply_unop_hom (H : _root_.CommHopfAlgCat.{u} R)
+    (X : (CommAlgCat.{u} R)ᵒᵖ) (p : HopfAlgebra.points (R := R) (H := H) X.unop) :
+    ((grpObjPointsMulEquiv H X).symm p).unop.hom = p.ofConv := by
+  rw [grpObjPointsMulEquiv_symm_apply, opEquiv_symm_apply, Quiver.Hom.unop_op, CommAlgCat.hom_ofHom]
+
 /-- Under the group-object point equivalences, composition with the morphism represented by `f`
 is precomposition of algebra-valued points with `f`. -/
 @[simp]

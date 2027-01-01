@@ -69,7 +69,7 @@ theorem nonzeroJointWeightAction_eq_one_of_eq_pointHom
       ConstantGroup.pointHom f) :
     nonzeroJointWeightAction N ρ = 1 := by
   rw [hcoordinate]
-  exact ConstantGroup.pointHom_eq_one_of_connected hconnected f
+  exact ConstantGroup.pointHom_eq_one_of_preconnectedSpace f
 
 /-- Under a coordinate realization of the finite joint-weight action, every point of a connected
 affine group preserves every nonzero normal-subgroup joint weight space. -/

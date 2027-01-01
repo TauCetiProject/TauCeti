@@ -301,6 +301,19 @@ theorem realizationMap_comp
   apply Subtype.ext
   simp only [realizationMap_val, coe_comp, Finsupp.mapDomain_comp, ContinuousMap.comp_apply]
 
+/-- Relabelling along a vertex map `e` that factors as `s ∘ f`, for a simplicial map `s`, realizes
+as relabelling along `f` followed by the realization of `s`. -/
+theorem realizationMap_ofMapLE_of_eq_comp {f : α → β} {e : α → γ}
+    (s : SimplicialMap L.toPreAbstractSimplicialComplex P.toPreAbstractSimplicialComplex)
+    (h : K.toPreAbstractSimplicialComplex.map f ≤ L.toPreAbstractSimplicialComplex)
+    (he : e = s ∘ f)
+    (h' : K.toPreAbstractSimplicialComplex.map e ≤ P.toPreAbstractSimplicialComplex) :
+    ⇑(ofMapLE e h').realizationMap = s.realizationMap ∘ (ofMapLE f h).realizationMap := by
+  subst he
+  rw [show ofMapLE (s ∘ f) h' = s.comp (ofMapLE f h) from
+      DFunLike.coe_injective (by rw [coe_ofMapLE, coe_comp, coe_ofMapLE]),
+    realizationMap_comp, ContinuousMap.coe_comp]
+
 /-- The simplicial realization of an inclusion agrees with the inclusion of polyhedra. -/
 @[simp]
 theorem realizationMap_inclusion [DecidableEq α] {L : AbstractSimplicialComplex α} (h : K ≤ L) :

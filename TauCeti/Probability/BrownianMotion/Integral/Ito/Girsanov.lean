@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.StochasticExponential
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.Probability.BrownianMotion.Integral.Ito.Novikov
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Stopping
 import TauCeti.Probability.BrownianMotion.Predictable
 import TauCeti.Probability.Independence.ExponentialMoments
