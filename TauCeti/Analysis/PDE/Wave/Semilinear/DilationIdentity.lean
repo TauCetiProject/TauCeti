@@ -162,33 +162,34 @@ private theorem deriv_waveDilationDensity {V : ℝ → ℝ} (a t₀ : ℝ) (x₀
     (hcurve.differentiableAt two_ne_zero).hasDerivAt
   have hdt : ContDiffAt ℝ 1 (fun p : ℝ × E ↦ deriv (fun s ↦ u s p.2) p.1) (t, x) :=
     hu.contDiffAt_deriv_fst (m := 1) (by norm_num)
-  have h₂ : HasDerivAt (fun s ↦ deriv (fun r ↦ u r x) s) (deriv (deriv fun s ↦ u s x) t) t :=
-    ((hdt.comp t (contDiff_prodMk_left x).contDiffAt).differentiableAt
-      one_ne_zero : DifferentiableAt ℝ (fun s ↦ deriv (fun r ↦ u r x) s) t).hasDerivAt
+  have h₂ : HasDerivAt (fun s ↦ deriv (fun r ↦ u r x) s) (deriv (deriv fun s ↦ u s x) t) t := by
+    simpa only [Function.comp_def] using
+      ((hdt.comp t (contDiff_prodMk_left x).contDiffAt).differentiableAt one_ne_zero).hasDerivAt
   have h₃ : HasDerivAt (fun s ↦ ∇ (u s) x) (∇ (fun y ↦ deriv (fun s ↦ u s y) t) x) t := by
     simpa only [uncurry_apply_pair] using hu.hasDerivAt_gradient_slice_right
   have hM : HasDerivAt (fun s ↦ waveDilationMultiplier a t₀ x₀ u s x)
       ((a + 1) * deriv (fun s ↦ u s x) t + (t - t₀) * deriv (deriv fun s ↦ u s x) t +
         ⟪x - x₀, ∇ (fun y ↦ deriv (fun s ↦ u s y) t) x⟫_ℝ) t := by
-    refine ((((((hasDerivAt_id' t).sub_const t₀).mul h₂).add
-      (HasDerivAt.inner ℝ (hasDerivAt_const t (x - x₀)) h₃)).add
+    refine ((((((hasDerivAt_id' t).sub_const t₀).fun_mul h₂).fun_add
+      (HasDerivAt.inner ℝ (hasDerivAt_const t (x - x₀)) h₃)).fun_add
       (h₁.const_mul a)).congr_of_eventuallyEq
-      (.of_forall fun s ↦ by rw [waveDilationMultiplier_def, timeDeriv_def]; rfl)).congr_deriv ?_
+      (.of_forall fun s ↦ by simp only [waveDilationMultiplier_def, timeDeriv_def])).congr_deriv ?_
     simp only [inner_zero_left]
     ring
   have hL : HasDerivAt (fun s ↦ waveLagrangian V u s x)
       (deriv (fun s ↦ u s x) t * deriv (deriv fun s ↦ u s x) t -
         ⟪∇ (u t) x, ∇ (fun y ↦ deriv (fun s ↦ u s y) t) x⟫_ℝ -
         deriv V (u t x) * deriv (fun s ↦ u s x) t) t := by
-    refine (((((h₂.pow 2).sub h₃.norm_sq).div_const 2).sub
+    refine (((((h₂.fun_pow 2).fun_sub h₃.norm_sq).div_const 2).fun_sub
       (hV.hasDerivAt.comp t h₁)).congr_of_eventuallyEq
       (.of_forall fun s ↦ by
-        rw [waveLagrangian_def, nullFormQ₀_self, timeDeriv_def]; rfl)).congr_deriv ?_
+        simp only [waveLagrangian_def, nullFormQ₀_self, timeDeriv_def,
+          Function.comp_apply])).congr_deriv ?_
     simp only [Nat.cast_ofNat, Nat.add_one_sub_one, pow_one]
     ring
-  have hE := ((hM.mul h₂).sub (((hasDerivAt_id' t).sub_const t₀).mul hL)).congr_of_eventuallyEq
-    (.of_forall fun s ↦ show waveDilationDensity V a t₀ x₀ u s x = _ by
-      rw [waveDilationDensity_def, timeDeriv_def]; rfl)
+  have hE : HasDerivAt (fun s ↦ waveDilationDensity V a t₀ x₀ u s x) _ t :=
+    ((hM.fun_mul h₂).fun_sub (((hasDerivAt_id' t).sub_const t₀).fun_mul hL)).congr_of_eventuallyEq
+      (.of_forall fun s ↦ by simp only [waveDilationDensity_def, timeDeriv_def])
   rw [hE.deriv]
   ring
 
@@ -202,9 +203,9 @@ private theorem exists_hasFDerivAt_waveDilationMultiplier (a t₀ : ℝ) (x₀ :
       M' (∇ (u t) x) = (t - t₀) * ⟪∇ (u t) x, ∇ (fun y ↦ deriv (fun s ↦ u s y) t) x⟫_ℝ +
         (a + 1) * ‖∇ (u t) x‖ ^ 2 + ⟪x - x₀, fderiv ℝ (∇ (u t)) x (∇ (u t) x)⟫_ℝ := by
   have hy := (hasFDerivAt_id (𝕜 := ℝ) x).sub_const x₀
-  refine ⟨_, (((k₂.const_mul (t - t₀)).add (HasFDerivAt.inner ℝ hy k₃)).add
+  refine ⟨_, (((k₂.const_mul (t - t₀)).fun_add (HasFDerivAt.inner ℝ hy k₃)).fun_add
     (k₁.const_mul a)).congr_of_eventuallyEq
-    (.of_forall fun y ↦ by rw [waveDilationMultiplier_def, timeDeriv_def]; rfl), ?_⟩
+    (.of_forall fun y ↦ by simp only [waveDilationMultiplier_def, timeDeriv_def, id_eq]), ?_⟩
   simp only [add_apply, smul_apply, ContinuousLinearMap.comp_apply,
     ContinuousLinearMap.prod_apply, ContinuousLinearMap.id_apply, fderivInnerCLM_apply,
     smul_eq_mul, id_eq, ← inner_gradient_left, real_inner_self_eq_norm_sq,
@@ -237,10 +238,12 @@ private theorem trace_fderiv_waveDilationFlux {V : ℝ → ℝ} (a t₀ : ℝ) (
   have k₃ := ((hslice.gradient_right (m := 1) (by norm_num)).differentiableAt
     one_ne_zero).hasFDerivAt
   obtain ⟨M', hMx, hMg⟩ := exists_hasFDerivAt_waveDilationMultiplier a t₀ x₀ k₁ k₂ k₃
-  have hLx := ((((k₂.pow 2).sub k₃.norm_sq).mul_const (2 : ℝ)⁻¹).sub
-    (hV.hasDerivAt.comp_hasFDerivAt x k₁)).congr_of_eventuallyEq
-    (.of_forall fun y ↦ show waveLagrangian V u t y = _ by
-      rw [waveLagrangian_def, nullFormQ₀_self, timeDeriv_def, div_eq_mul_inv]; rfl)
+  have hLx : HasFDerivAt (waveLagrangian V u t) _ x :=
+    ((((k₂.pow 2).fun_sub k₃.norm_sq).mul_const (2 : ℝ)⁻¹).fun_sub
+      (hV.hasDerivAt.comp_hasFDerivAt x k₁)).congr_of_eventuallyEq
+      (.of_forall fun y ↦ by
+        simp only [waveLagrangian_def, nullFormQ₀_self, timeDeriv_def, div_eq_mul_inv,
+          Function.comp_apply])
   have hy : DifferentiableAt ℝ (fun y ↦ y - x₀) x := differentiableAt_id.sub_const x₀
   have hLx₀ : fderiv ℝ (waveLagrangian V u t) x (x - x₀) =
       ⟪x - x₀, ∇ (fun y ↦ deriv (fun s ↦ u s y) t) x⟫_ℝ * deriv (fun s ↦ u s x) t -
@@ -327,7 +330,7 @@ theorem timeDeriv_waveDilationDensity_sub_trace_fderiv_waveDilationFlux_abs_rpow
   rw [timeDeriv_waveDilationDensity_sub_trace_fderiv_waveDilationFlux_conformalWeight t₀ x₀ hu
     hV.differentiableAt, hV.deriv]
   have hpow := inner_ofReal_rpow_sub_two_smul (𝕜 := ℝ) hp1 (u t x)
-  simp only [Real.inner_apply, Real.norm_eq_abs, smul_eq_mul,
+  simp only [Real.inner_apply, Real.norm_eq_abs, smul_eq_mul, RCLike.ofReal_real_eq_id, id_eq,
     show p + 1 - 2 = p - 1 by ring] at hpow
   linear_combination (-(finrank ℝ E - 1) / 2 : ℝ) * hpow
 
