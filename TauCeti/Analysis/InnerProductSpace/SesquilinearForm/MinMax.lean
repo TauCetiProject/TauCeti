@@ -236,21 +236,14 @@ theorem minMaxValue_eq_of_denseRange {V : Type*} [AddCommGroup V] [Module 𝕜 V
   have hxc' : re (B' x x) < c * ‖(x : E)‖ ^ 2 := by
     have h : Q (j (Submodule.inclusion hD x)) < c * ‖p (j (Submodule.inclusion hD x))‖ ^ 2 := hxc
     rwa [hjQ, hp, ← hB] at h
-  have hx0 : x ≠ 0 := fun h ↦ by simp [h] at hxc'
-  have hpos : 0 < ‖(x : E)‖ := norm_pos_iff.2 fun h ↦ hx0 (Subtype.ext h)
+  have hx0 : (x : E) ≠ 0 := fun h ↦ by simp [Submodule.coe_eq_zero.1 h] at hxc'
   -- Normalise `x`.
-  have hx1 : ‖((((‖(x : E)‖⁻¹ : ℝ) : 𝕜) • x : D') : E)‖ = 1 := by
-    rw [Submodule.coe_smul, norm_smul, RCLike.norm_ofReal, abs_inv, abs_norm,
-      inv_mul_cancel₀ hpos.ne']
-  have hscale (r : ℝ) : re (B' ((r : 𝕜) • x) ((r : 𝕜) • x)) = r ^ 2 * re (B' x x) := by
-    simp only [LinearMap.map_smulₛₗ, LinearMap.smul_apply, RingHom.id_apply, smul_eq_mul,
-      RCLike.conj_ofReal, RCLike.re_ofReal_mul]
-    ring
-  refine (iInf_le_of_le (((‖(x : E)‖⁻¹ : ℝ) : 𝕜) • x) (iInf_le_of_le hx1
+  have hnorm : ‖(‖(x : E)‖⁻¹ : 𝕜)‖ ^ 2 = (‖(x : E)‖ ^ 2)⁻¹ := by simp
+  refine (iInf_le_of_le ((‖(x : E)‖⁻¹ : 𝕜) • x) (iInf_le_of_le (norm_smul_inv_norm hx0)
     (iInf_le_of_le (fun i ↦ ?_) le_rfl))).trans_lt (EReal.coe_lt_coe_iff.2 ?_)
   · have h : ⟪φ i, (x : E)⟫_𝕜 = 0 := (hf (Submodule.inclusion hD x) i).symm.trans (congrFun hfx i)
     rw [Submodule.coe_smul, inner_smul_right, h, mul_zero]
-  · rw [hscale, inv_pow, inv_mul_lt_iff₀ (pow_pos hpos 2), mul_comm]
+  · rw [B'.re_apply_smul_self, hnorm, inv_mul_lt_iff₀ (pow_pos (norm_pos_iff.2 hx0) 2), mul_comm]
     exact hxc'
 
 end LinearMap

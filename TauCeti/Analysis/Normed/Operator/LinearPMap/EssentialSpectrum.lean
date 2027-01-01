@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Topology.Perfect
 public import TauCeti.Analysis.Normed.Operator.Resolvent.Spectrum.Basic
@@ -40,6 +41,8 @@ a Hilbert space the essential spectrum is the set of `z` for which `z I - A` is 
   when `E` is complete.
 * `LinearPMap.finite_inter_spectrum_of_isCompact`: a compact set disjoint from the essential
   spectrum contains only finitely many points of the spectrum.
+* `LinearPMap.ofReal_notMem_essentialSpectrum_of_lt_iInf`: over `ℂ`, a real number less than the
+  infimum of the real points of the essential spectrum is not in the essential spectrum.
 * `LinearPMap.discreteSpectrum_conj` and `LinearPMap.essentialSpectrum_conj`: invariance under
   conjugation by a continuous linear equivalence, in particular by a unitary.
 
@@ -170,6 +173,14 @@ theorem finite_inter_spectrum_of_isCompact {K : Set 𝕜} (hK : IsCompact K)
       (lt_inv_comm₀ (norm_pos_iff.2 (sub_ne_zero.2 hne.symm)) (by positivity)).1
         (mem_ball_iff_norm'.1 hwz)
     linarith [le_of_mul_le_mul_right hle (norm_pos_iff.2 hx)]
+
+/-- A real number less than the infimum of the essential spectrum is not in it, and neither is any
+smaller one. -/
+theorem ofReal_notMem_essentialSpectrum_of_lt_iInf {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {A : E →ₗ.[ℂ] E} {c : ℝ}
+    (hc : (c : EReal) < ⨅ (t : ℝ) (_ : (t : ℂ) ∈ A.essentialSpectrum), (t : EReal)) {s : ℝ}
+    (hs : s ≤ c) : (s : ℂ) ∉ A.essentialSpectrum := fun h ↦
+  (hc.trans_le (iInf₂_le s h)).not_ge (EReal.coe_le_coe_iff.2 hs)
 
 section Conj
 

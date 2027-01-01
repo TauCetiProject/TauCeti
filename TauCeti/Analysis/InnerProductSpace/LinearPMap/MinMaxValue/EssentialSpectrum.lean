@@ -104,14 +104,10 @@ theorem minMaxValue_le_iff (hA : IsSelfAdjoint A) (ht : ¬AccPt (t : ℂ) (𝓟 
     obtain ⟨ε, hε, hzero⟩ := ht
     have hlt : A.minMaxValue n < (t + ε : ℝ) :=
       h.trans_lt (EReal.coe_lt_coe_iff.2 (by linarith))
-    refine (hA.minMaxValue_lt_iff.1 hlt).trans_le (Submodule.rank_mono ?_)
-    have hsub : Iio (t + ε) ⊆ Iic t ∪ (Ioo (t - ε) (t + ε) \ {t}) := fun s hs ↦
-      (le_or_gt s t).imp mem_Iic.2 fun h ↦ ⟨⟨by linarith, hs⟩, h.ne'⟩
-    refine (P.range_proj_mono hsub measurableSet_Iio (measurableSet_Iic.union
-      (measurableSet_Ioo.diff (measurableSet_singleton t)))).trans ?_
-    rw [P.range_proj_union measurableSet_Iic
-      (measurableSet_Ioo.diff (measurableSet_singleton t)),
-      (P.proj_eq_zero_iff_range_eq_bot _).1 hzero, sup_bot_eq]
+    exact (hA.minMaxValue_lt_iff.1 hlt).trans_le (Submodule.rank_mono
+      (P.range_proj_le_of_subset_union_of_proj_eq_zero measurableSet_Iio
+        (measurableSet_Ioo.diff (measurableSet_singleton t)) measurableSet_Iic
+        (fun s hs ↦ (lt_or_ge t s).imp (fun h ↦ ⟨⟨by linarith, hs⟩, h.ne'⟩) mem_Iic.2) hzero))
   · intro h
     refine EReal.le_of_forall_lt_iff_le.1 fun c hc ↦ le_of_lt (hA.minMaxValue_lt_iff.2 ?_)
     have htc : t < c := EReal.coe_lt_coe_iff.1 hc

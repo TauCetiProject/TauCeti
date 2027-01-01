@@ -158,10 +158,7 @@ theorem range_spectralPVM_proj_eq_pointSpectralSubspace (hA : IsSelfAdjoint A) {
   · have hzero : P.proj (B \ F) (hB.diff hfin.measurableSet) = 0 :=
       hA.spectralPVM_proj_eq_zero_of_forall_mem_continuousResolventSet _ fun s hs ↦
         not_not.1 fun h ↦ hs.2 ⟨hs.1, (A.mem_spectrum_iff _).2 h⟩
-    refine (P.range_proj_mono (sdiff_union_of_subset hFB).symm.subset hB
-      ((hB.diff hfin.measurableSet).union hfin.measurableSet)).trans ?_
-    rw [P.range_proj_union (hB.diff hfin.measurableSet) hfin.measurableSet,
-      (P.proj_eq_zero_iff_range_eq_bot _).1 hzero, bot_sup_eq]
+    rw [P.proj_eq_of_proj_sdiff_eq_zero hFB hfin.measurableSet hB hzero]
     exact (hle F hfin).trans (pointSpectralSubspace_mono hFB)
   · rw [pointSpectralSubspace_eq_iSup]
     exact iSup₂_le fun t ht ↦ (hA.range_spectralPVM_proj_singleton t).ge.trans

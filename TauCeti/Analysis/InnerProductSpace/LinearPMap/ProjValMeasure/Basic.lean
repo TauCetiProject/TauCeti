@@ -591,14 +591,10 @@ theorem _root_.IsSelfAdjoint.range_spectralPVM_proj_le_range_Icc (hA : IsSelfAdj
     (hγ : ∀ x : A.domain, γ * ‖(x : H)‖ ^ 2 ≤ re ⟪A x, x⟫_ℂ) {B : Set ℝ} (hB : MeasurableSet B)
     (hBc : B ⊆ Set.Iic c) :
     ((A.spectralPVM hA).proj B hB).range ≤
-      ((A.spectralPVM hA).proj (Set.Icc γ c) measurableSet_Icc).range := by
-  have hsub : B ⊆ Set.Iio γ ∪ Set.Icc γ c := fun s hs ↦
-    (lt_or_ge s γ).imp Set.mem_Iio.2 fun h ↦ ⟨h, hBc hs⟩
-  refine ((A.spectralPVM hA).range_proj_mono hsub hB
-    (measurableSet_Iio.union measurableSet_Icc)).trans ?_
-  rw [ProjValMeasure.range_proj_union _ measurableSet_Iio measurableSet_Icc,
-    (ProjValMeasure.proj_eq_zero_iff_range_eq_bot _ _).1
-      ((hA.spectralPVM_proj_Iio_eq_zero_iff γ).2 hγ), bot_sup_eq]
+      ((A.spectralPVM hA).proj (Set.Icc γ c) measurableSet_Icc).range :=
+  (A.spectralPVM hA).range_proj_le_of_subset_union_of_proj_eq_zero hB measurableSet_Iio
+    measurableSet_Icc (fun s hs ↦ (lt_or_ge s γ).imp Set.mem_Iio.2 fun h ↦ ⟨h, hBc hs⟩)
+    ((hA.spectralPVM_proj_Iio_eq_zero_iff γ).2 hγ)
 
 /-- Spectral support above a real lower bound is equivalent to that lower bound on
 all original-domain diagonal forms. -/

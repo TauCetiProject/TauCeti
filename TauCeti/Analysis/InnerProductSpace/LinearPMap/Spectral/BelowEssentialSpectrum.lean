@@ -37,14 +37,6 @@ public section
 open Complex LinearPMap Set TauCeti
 open scoped InnerProductSpace
 
-/-- A real number less than the infimum of the essential spectrum is not in it, and neither is any
-smaller one. -/
-theorem LinearPMap.ofReal_notMem_essentialSpectrum_of_lt_iInf {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℂ E] {A : E →ₗ.[ℂ] E} {c : ℝ}
-    (hc : (c : EReal) < ⨅ (t : ℝ) (_ : (t : ℂ) ∈ A.essentialSpectrum), (t : EReal)) {s : ℝ}
-    (hs : s ≤ c) : (s : ℂ) ∉ A.essentialSpectrum := fun h ↦
-  (hc.trans_le (iInf₂_le s h)).not_ge (EReal.coe_le_coe_iff.2 hs)
-
 namespace IsSelfAdjoint
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
