@@ -135,7 +135,7 @@ underlying real forms, in the sense of `HasWeakExtDerivFormOn`. -/
 theorem hasWeakExtDerivOn_iff_hasWeakExtDerivFormOn :
     HasWeakExtDerivOn μ Ω u w ↔
       HasWeakExtDerivFormOn μ Ω (fun x ↦ (u x).ofCovector) fun x ↦ (w x).ofCovector := by
-  rw [hasWeakExtDerivOn_iff_testFunction, hasWeakExtDerivFormOn_iff_forall_testFunction]
+  rw [hasWeakExtDerivOn_iff_testFunction, hasWeakExtDerivFormOn_iff_testFunction]
   have hloc {m : ℕ} {f : V → Covector V m} :
       LocallyIntegrableOn f Ω μ ↔ LocallyIntegrableOn (fun x ↦ (f x).ofCovector) Ω μ :=
     ⟨fun h ↦ h.covector_ofCovector, fun h ↦ by

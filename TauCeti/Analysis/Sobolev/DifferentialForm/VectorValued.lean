@@ -38,7 +38,7 @@ properties are deduced from the ones here.
 
 ## Main results
 
-* `TauCeti.hasWeakExtDerivFormOn_iff_forall_testFunction`: the identity tested on tuples of vectors.
+* `TauCeti.hasWeakExtDerivFormOn_iff_testFunction`: the identity tested on tuples of vectors.
 * `TauCeti.hasWeakExtDerivFormOn_iff_forall_dual`: the identity can be checked after composing the
   coefficients with every continuous linear functional.
 * `TauCeti.HasWeakExtDerivFormOn.ae_eq`: uniqueness almost everywhere.
@@ -269,7 +269,7 @@ theorem hasWeakExtDerivFormOn_iff_forall_dual [CompleteSpace F] (hα : LocallyIn
 /-- The testing identity of a weak exterior derivative on tuples of vectors: for every test function
 `χ` and all `v₀, …, v_k`, the integral of `χ β(v₀, …, v_k)` is minus the alternating sum of the
 integrals of `∂_{vᵢ}χ α(v₀, …, v̂ᵢ, …, v_k)`. -/
-theorem hasWeakExtDerivFormOn_iff_forall_testFunction [CompleteSpace F] :
+theorem hasWeakExtDerivFormOn_iff_testFunction [CompleteSpace F] :
     HasWeakExtDerivFormOn μ Ω α β ↔ LocallyIntegrableOn α Ω μ ∧ LocallyIntegrableOn β Ω μ ∧
       ∀ (χ : 𝓓(Ω, ℝ)) (v : Fin (k + 1) → E), ∫ x, χ x • β x v ∂μ =
         -∑ i : Fin (k + 1), (-1 : ℝ) ^ (i : ℕ) •
@@ -380,8 +380,8 @@ theorem HasWeakExtDerivFormOn.hasWeakExtDerivFormOn_deriv_zero
     (h : HasWeakExtDerivFormOn μ Ω α β) :
     HasWeakExtDerivFormOn μ Ω β (0 : E → E [⋀^Fin (k + 1 + 1)]→L[ℝ] F) := by
   have := h.completeSpace
-  obtain ⟨hα, hβ, htest⟩ := hasWeakExtDerivFormOn_iff_forall_testFunction.1 h
-  refine hasWeakExtDerivFormOn_iff_forall_testFunction.2 ⟨hβ,
+  obtain ⟨hα, hβ, htest⟩ := hasWeakExtDerivFormOn_iff_testFunction.1 h
+  refine hasWeakExtDerivFormOn_iff_testFunction.2 ⟨hβ,
     locallyIntegrableOn_zero (ε'' := E [⋀^Fin (k + 1 + 1)]→L[ℝ] F), fun φ v ↦ ?_⟩
   -- Test `α` against `∂_{v j} φ`: each term of the identity for `β` becomes a sum of second
   -- directional derivatives of `φ` against coefficients of `α`.
@@ -425,7 +425,7 @@ theorem HasWeakExtDerivFormOn.ae_eq_zero [BorelSpace E] [FiniteDimensional ℝ E
 theorem HasWeakFDerivOn.hasWeakExtDerivFormOn [FiniteDimensional ℝ E] [CompleteSpace F]
     {A : E → E →L[ℝ] E [⋀^Fin k]→L[ℝ] F} (h : HasWeakFDerivOn μ Ω α A) :
     HasWeakExtDerivFormOn μ Ω α fun x ↦ alternatizeUncurryFin (A x) := by
-  refine hasWeakExtDerivFormOn_iff_forall_testFunction.2 ⟨h.locallyIntegrableOn,
+  refine hasWeakExtDerivFormOn_iff_testFunction.2 ⟨h.locallyIntegrableOn,
     ((alternatizeUncurryFinCLM ℝ E F (n := k)).locallyIntegrableOn_comp
       h.locallyIntegrableOn_deriv :),
     fun χ v ↦ ?_⟩
@@ -469,7 +469,7 @@ theorem hasWeakExtDerivFormOn_constOfIsEmpty_iff [FiniteDimensional ℝ E]
   constructor
   · intro h₀
     have := h₀.completeSpace
-    have h := hasWeakExtDerivFormOn_iff_forall_testFunction.1 h₀
+    have h := hasWeakExtDerivFormOn_iff_testFunction.1 h₀
     refine hasWeakFDerivOn_iff.2 fun v ↦ hasWeakLineDerivOn_iff_testFunction.2
       ⟨inferInstance, ?_, ?_, fun χ ↦ ?_⟩
     · exact ((ContinuousAlternatingMap.apply ℝ E F (0 : Fin 0 → E)).locallyIntegrableOn_comp h.1 :)
@@ -479,7 +479,7 @@ theorem hasWeakExtDerivFormOn_constOfIsEmpty_iff [FiniteDimensional ℝ E]
       simpa [Fin.sum_univ_one] using (congrArg Neg.neg hh).symm
   · intro h
     have := h.completeSpace
-    refine hasWeakExtDerivFormOn_iff_forall_testFunction.2 ⟨?_, ?_, fun χ v ↦ ?_⟩
+    refine hasWeakExtDerivFormOn_iff_testFunction.2 ⟨?_, ?_, fun χ v ↦ ?_⟩
     · exact ((constOfIsEmptyLIE ℝ E F (Fin 0)).toContinuousLinearEquiv.toContinuousLinearMap
         |>.locallyIntegrableOn_comp h.locallyIntegrableOn :)
     · exact ((ofSubsingletonLIE (0 : Fin 1)).toContinuousLinearEquiv.toContinuousLinearMap

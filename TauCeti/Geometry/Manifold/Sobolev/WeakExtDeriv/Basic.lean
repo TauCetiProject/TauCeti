@@ -60,8 +60,9 @@ not need σ-compactness.
 * `TauCeti.hasWeakMExtDeriv_iff_of_oriented_cover`: it suffices to test on one family of oriented
   open sets covering `M`; `TauCeti.hasWeakMExtDeriv_iff_forall_chartSource`: for example on the
   sources of the preferred charts, with their model orientation; and
-  `TauCeti.hasWeakMExtDeriv_iff_isWeakExtDerivAgainst`: on an oriented manifold it suffices to test
-  on `M` itself.
+  `TauCeti.hasWeakMExtDeriv_iff_forall_dual_isWeakExtDerivAgainst`: on an oriented manifold it
+  suffices to test on `M` itself, for real forms
+  `TauCeti.hasWeakMExtDeriv_iff_isWeakExtDerivAgainst`.
 * `TauCeti.HasWeakMExtDeriv.ae_eq`: a weak exterior derivative is unique almost everywhere.
 * `TauCeti.HasWeakMExtDeriv.hasWeakMExtDeriv_deriv_zero`, `TauCeti.HasWeakMExtDeriv.ae_eq_zero`:
   the weak exterior derivative squares to zero.
@@ -167,18 +168,12 @@ theorem neg (h : HasWeakMExtDeriv I α β) : HasWeakMExtDeriv I (-α) (-β) := b
 
 end HasWeakMExtDeriv
 
-omit [FiniteDimensional ℝ E] [MeasureSpace E] in
-/-- The zero form restricts to zero on an open subset. -/
-private theorem mpullback_subtype_val_zero (U : Opens M) {m : ℕ} :
-    mpullback I I (Subtype.val : U → M) (0 : RoughForm I M ℝ m) = 0 :=
-  funext fun _ ↦ mpullback_apply_eq_zero rfl
-
 /-- The zero form has weak exterior derivative zero. -/
 @[simp]
 theorem hasWeakMExtDeriv_zero [IsManifold I 1 M] :
     HasWeakMExtDeriv I (0 : RoughForm I M F k) 0 :=
   ⟨memLpLocForm_zero, memLpLocForm_zero, fun L U _ o ↦ by
-    simpa only [RoughForm.mapCoeff_zero, mpullback_subtype_val_zero] using
+    simpa only [RoughForm.mapCoeff_zero, map_zero] using
       isWeakExtDerivAgainst_zero o⟩
 
 /-- **A weak exterior derivative is weakly closed**: if `β` is a weak exterior derivative of `α`,
@@ -186,7 +181,7 @@ then `0` is a weak exterior derivative of `β`. -/
 theorem HasWeakMExtDeriv.hasWeakMExtDeriv_deriv_zero [IsManifold I ∞ M]
     (h : HasWeakMExtDeriv I α β) : HasWeakMExtDeriv I β 0 :=
   ⟨h.memLpLocForm_deriv, memLpLocForm_zero, fun L U _ _ ↦ by
-    simpa only [RoughForm.mapCoeff_zero, mpullback_subtype_val_zero] using
+    simpa only [RoughForm.mapCoeff_zero, map_zero] using
       (h.isWeakExtDerivAgainst L U _).isWeakExtDerivAgainst_deriv_zero⟩
 
 /-- In degrees at least the dimension, every locally integrable form has a weak exterior derivative,
@@ -394,7 +389,7 @@ theorem hasWeakMExtDeriv_iff_forall_chartSource {l : ℕ}
     Opens.mem_iSup.2 ⟨c, mem_chartSourceOpens.2 (mem_chart_source H c)⟩) _
 
 /-- **Oriented manifolds.** On an oriented manifold it suffices to test on the whole manifold. -/
-theorem hasWeakMExtDeriv_iff_isWeakExtDerivAgainst {l : ℕ}
+theorem hasWeakMExtDeriv_iff_forall_dual_isWeakExtDerivAgainst {l : ℕ}
     (o : Manifold.Orientation I M (Fin (k + (l + 1)))) :
     HasWeakMExtDeriv I α β ↔ MemLpLocForm I 1 α ∧ MemLpLocForm I 1 β ∧ ∀ L : F →L[ℝ] ℝ,
       IsWeakExtDerivAgainst o (RoughForm.mapCoeff L α) (RoughForm.mapCoeff L β) := by
@@ -407,7 +402,7 @@ theorem hasWeakMExtDeriv_iff_isWeakExtDerivAgainst {l : ℕ}
 /-- On an oriented manifold, for real forms: `β` is a weak exterior derivative of `α` exactly when
 both are locally integrable and `∫_M β ∧ φ = (-1) ^ (k + 1) ∫_M α ∧ dφ` for all smooth compactly
 supported forms `φ` of the complementary degree. -/
-theorem hasWeakMExtDeriv_real_iff_isWeakExtDerivAgainst {α : RoughForm I M ℝ k}
+theorem hasWeakMExtDeriv_iff_isWeakExtDerivAgainst {α : RoughForm I M ℝ k}
     {β : RoughForm I M ℝ (k + 1)} {l : ℕ} (o : Manifold.Orientation I M (Fin (k + (l + 1)))) :
     HasWeakMExtDeriv I α β ↔ MemLpLocForm I 1 α ∧ MemLpLocForm I 1 β ∧
       IsWeakExtDerivAgainst o α β := by
@@ -416,7 +411,8 @@ theorem hasWeakMExtDeriv_real_iff_isWeakExtDerivAgainst {α : RoughForm I M ℝ 
       ⟨_, mem_extChartTargetOpens.2 (mem_extChartAt_target y),
         h.2.2.hasWeakExtDerivFormOn_inChartAt h.1 h.2.1 y⟩⟩
   simpa only [RoughForm.mapCoeff_id] using
-    ((hasWeakMExtDeriv_iff_isWeakExtDerivAgainst o).1 h).2.2 (ContinuousLinearMap.id ℝ ℝ)
+    ((hasWeakMExtDeriv_iff_forall_dual_isWeakExtDerivAgainst o).1 h).2.2
+      (ContinuousLinearMap.id ℝ ℝ)
 
 /-! ### Sums, changes on null sets and uniqueness -/
 
