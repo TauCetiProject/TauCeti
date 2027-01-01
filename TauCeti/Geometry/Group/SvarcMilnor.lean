@@ -64,7 +64,8 @@ variable {G X : Type*} [Group G] [MulAction G X] [PseudoMetricSpace X]
 
 /-- Under an isometric action, the displacement of a point is at most `K` times the word length,
 if each generator moves it by at most `K`. -/
-@[to_additive /-- Under an isometric additive action, the displacement of a point is at most `K`
+@[to_additive _root_.AddGroup.Generators.dist_vadd_le_mul_wordLength
+/-- Under an isometric additive action, the displacement of a point is at most `K`
 times the word length, if each generator moves it by at most `K`. -/]
 theorem _root_.Group.Generators.dist_smul_le_mul_wordLength {ι : Type*}
     (P : Group.Generators G ι) [IsIsometricSMul G X] {x : X} {K : ℝ}
