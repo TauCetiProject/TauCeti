@@ -37,7 +37,7 @@ and Matthew Jasper.
 
 ## References
 
-* H. Stichtenoth, *Algebraic Function Fields and Codes*, 2nd ed., Sections I.7 and III.1.
+* H. Stichtenoth, *Algebraic Function Fields and Codes*, 2nd ed., Sections III.1 and IV.2.
 * J.-P. Serre, *Local Fields*, Chapter II, Section 3.
 -/
 
