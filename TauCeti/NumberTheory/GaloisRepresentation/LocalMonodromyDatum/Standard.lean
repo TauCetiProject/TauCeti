@@ -11,7 +11,6 @@ public import TauCeti.Topology.Algebra.ContinuousMulEquiv
 
 import TauCeti.FieldTheory.Finite.Card
 import TauCeti.NumberTheory.LocalField.Tame.Monodromy
-import TauCeti.Topology.Algebra.Module.AutomaticContinuity
 import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
@@ -97,8 +96,6 @@ of the arithmetic Frobenius lifts (`mem_standard_frobenius_iff`). -/
 def standard : LocalMonodromyDatum ℓ (Field.absoluteGaloisGroup K) :=
   -- `T` is automatically a homeomorphism, as `ℤ_ℓ(1)` has the module topology.
   have : Module.Finite ℤ_[ℓ] (PadicTateTwist ℓ (AlgebraicClosure K)) := .equiv T.symm
-  have : IsModuleTopology ℤ_[ℓ] (PadicTateTwist ℓ (AlgebraicClosure K)) :=
-    isModuleTopology_of_finite_of_compactSpace
   let e := T.toContinuousLinearEquivOfIsModuleTopology
   { inertia := inertiaSubgroup K
     isClosed_inertia := isClosed_inertiaSubgroup K
@@ -143,8 +140,6 @@ theorem toAdd_standard_tame (σ : (standard K hℓ T).inertia) :
     ((standard K hℓ T).tame σ).toAdd =
       (inertiaTameCoordinate K hℓ T ⟨σ, (standard_inertia K hℓ T).le σ.property⟩).toAdd := by
   have : Module.Finite ℤ_[ℓ] (PadicTateTwist ℓ (AlgebraicClosure K)) := .equiv T.symm
-  have : IsModuleTopology ℤ_[ℓ] (PadicTateTwist ℓ (AlgebraicClosure K)) :=
-    isModuleTopology_of_finite_of_compactSpace
   refine (toAdd_tameMonodromyCharacter_toContinuousAddEquiv K hℓ 1
     T.toContinuousLinearEquivOfIsModuleTopology
     ⟨σ, (standard_inertia K hℓ T).le σ.property⟩).trans ?_
