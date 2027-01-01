@@ -108,6 +108,13 @@ theorem piGeneralLinearHom_apply (x : (∀ i, GL (Fin (n i)) E) × W) :
       simp
   simp [piGeneralLinearHom, h, -BialgHom.mapDomain_apply]
 
+/-- The matrix part of the projection to the L-group of `GL_{n i}` is `(t, w) ↦ t i`. -/
+@[simp]
+theorem piGeneralLinearHom_piProj_apply (i : ι) (x : (∀ i, GL (Fin (n i)) E) × W) :
+    (piProj (fun i ↦ (1 : W →* Aut (coordinateHopfAlgebra E (n i)))) i).piGeneralLinearHom x =
+      x.1 i := by
+  simp [piGeneralLinearHom]
+
 /-- The matrix part of the composite with an L-homomorphism `ψ` between general linear groups. -/
 @[simp]
 theorem piGeneralLinearHom_comp_apply
