@@ -6,13 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Compactification.OnePoint.Basic
-public import Mathlib.Topology.Compactness.CompactlyCoherentSpace
 public import Mathlib.Topology.Connected.PathConnected
-public import Mathlib.Topology.Algebra.Module.Basic
-public import Mathlib.Topology.MetricSpace.Pseudo.Defs
-import Mathlib.Analysis.Convex.PathConnected
-import Mathlib.Topology.Algebra.Module.FiniteDimension
-import TauCeti.Topology.Compactification.OnePoint.Separation
 import TauCeti.Topology.Path.Extend.Real
 import TauCeti.Topology.Path.LoopCancellation
 
@@ -24,35 +18,34 @@ compactification `OnePoint X`. So the one-point compactification of a path-conne
 contains such a ray is path-connected. This applies to every nontrivial Hausdorff real topological
 vector space, of finite or infinite dimension.
 
-If `X` is Hausdorff and compactly coherent, for instance metrizable, then two distinct points of
-`OnePoint X` that are joined by a path are joined by an arc, that is, by an injective path. This
-does not ask `X` to be locally compact, so `OnePoint X` need not be Hausdorff: what the proof uses
-is that compact subsets of `OnePoint X`, in particular ranges of paths, are closed.
+If `X` is Hausdorff, then two distinct points of `OnePoint X` that are joined by a path are joined
+by an arc, that is, by an injective path. This does not ask `X` to be locally compact, so
+`OnePoint X` need not be Hausdorff. What the proof uses is that every path in `OnePoint X` permits
+loop deletion: near a parameter at which it is not at `∞`, the path stays in a compact subset of
+`X`, and this has a complement that is a neighbourhood of `∞`.
 
 ## Main declarations
 
-* `OnePoint.joined_coe_infty_of_tendsto`: the starting point of a ray that leaves every closed
+* `ContinuousOn.joined_coe_infty_of_tendsto`: the starting point of a ray that leaves every closed
   compact set is joined to `∞`.
-* `OnePoint.pathConnectedSpace_of_tendsto`: a path-connected space with such a ray has a
-  path-connected one-point compactification.
+* `ContinuousOn.pathConnectedSpace_onePoint_of_tendsto`: a path-connected space with such a ray has
+  a path-connected one-point compactification.
 * `OnePoint.instPathConnectedSpace`: the one-point compactification of a nontrivial Hausdorff real
   topological vector space is path-connected.
-* `OnePoint.exists_injective_path_of_joined`: distinct points of `OnePoint X` that are joined by a
-  path are joined by an injective path, for `X` Hausdorff and compactly coherent.
+* `Joined.exists_injective_path_onePoint`: distinct points of `OnePoint X` that are joined by a
+  path are joined by an injective path, for `X` Hausdorff.
 -/
 
 public section
 
 open Filter Function Set Topology
-open scoped OnePoint
-
-namespace OnePoint
+open scoped OnePoint unitInterval
 
 variable {X : Type*} [TopologicalSpace X]
 
 /-- A ray in `X` that leaves every closed compact set joins its starting point to `∞` in the
 one-point compactification of `X`. -/
-theorem joined_coe_infty_of_tendsto {f : ℝ → X} (hf : ContinuousOn f (Ici 0))
+theorem ContinuousOn.joined_coe_infty_of_tendsto {f : ℝ → X} (hf : ContinuousOn f (Ici 0))
     (h : Tendsto f atTop (coclosedCompact X)) : Joined (f 0 : OnePoint X) ∞ := by
   -- Reparametrise the ray on the whole line by the exponential function.
   have hexp : Continuous fun t : ℝ ↦ f (Real.exp t) :=
@@ -60,40 +53,83 @@ theorem joined_coe_infty_of_tendsto {f : ℝ → X} (hf : ContinuousOn f (Ici 0)
   have h0 : Tendsto (fun t : ℝ ↦ f (Real.exp t)) atBot (𝓝 (f 0)) :=
     (hf 0 self_mem_Ici).tendsto.comp
       (tendsto_nhdsWithin_iff.2 ⟨Real.tendsto_exp_atBot, .of_forall fun t ↦ (Real.exp_pos t).le⟩)
-  exact ⟨Path.ofTendstoAtBotAtTop (continuous_coe.comp hexp)
-    ((continuous_coe.tendsto _).comp h0)
-    (tendsto_coe_infty.comp (h.comp Real.tendsto_exp_atTop))⟩
+  exact ⟨Path.ofTendstoAtBotAtTop (OnePoint.continuous_coe.comp hexp)
+    ((OnePoint.continuous_coe.tendsto _).comp h0)
+    (OnePoint.tendsto_coe_infty.comp (h.comp Real.tendsto_exp_atTop))⟩
 
 /-- If a path-connected space contains a ray that leaves every closed compact set, its one-point
 compactification is path-connected. -/
-theorem pathConnectedSpace_of_tendsto [PathConnectedSpace X] {f : ℝ → X}
+theorem ContinuousOn.pathConnectedSpace_onePoint_of_tendsto [PathConnectedSpace X] {f : ℝ → X}
     (hf : ContinuousOn f (Ici 0)) (h : Tendsto f atTop (coclosedCompact X)) :
     PathConnectedSpace (OnePoint X) := by
   have key (z : OnePoint X) : Joined z ∞ := by
     induction z using OnePoint.rec with
     | infty => exact .refl _
     | coe x =>
-      exact ((PathConnectedSpace.joined x (f 0)).map continuous_coe).trans
-        (joined_coe_infty_of_tendsto hf h)
+      exact ((PathConnectedSpace.joined x (f 0)).map OnePoint.continuous_coe).trans
+        (hf.joined_coe_infty_of_tendsto h)
   exact ⟨⟨∞⟩, fun x y ↦ (key x).trans (key y).symm⟩
 
 /-- The one-point compactification of a nontrivial Hausdorff real topological vector space is
-path-connected. -/
-instance instPathConnectedSpace {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
-    [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [T2Space E] [Nontrivial E] :
+path-connected. The proof only uses multiplication by scalars, so no addition is assumed, and
+Hausdorffness is needed only in the form of the `T₁` axiom. -/
+instance OnePoint.instPathConnectedSpace {E : Type*} [Zero E] [MulActionWithZero ℝ E]
+    [TopologicalSpace E] [ContinuousSMul ℝ E] [T1Space E] [Nontrivial E] :
     PathConnectedSpace (OnePoint E) := by
-  have : PathConnectedSpace E := IsTopologicalAddGroup.pathConnectedSpace
+  have h0 (x : E) : Joined 0 x := ⟨⟨⟨fun t : I ↦ (t : ℝ) • x, by fun_prop⟩, by simp, by simp⟩⟩
+  have : PathConnectedSpace E := ⟨⟨0⟩, fun x y ↦ (h0 x).symm.trans (h0 y)⟩
   obtain ⟨v, hv⟩ := exists_ne (0 : E)
-  refine pathConnectedSpace_of_tendsto (f := fun t : ℝ ↦ t • v) (by fun_prop) ?_
-  rw [coclosedCompact_eq_cocompact]
-  exact (isClosedEmbedding_smul_left hv).tendsto_cocompact.mono_left atTop_le_cocompact
+  refine ContinuousOn.pathConnectedSpace_onePoint_of_tendsto (f := fun t : ℝ ↦ t • v)
+    (by fun_prop) (hasBasis_coclosedCompact.tendsto_right_iff.2 fun K ⟨_, hK⟩ ↦ ?_)
+  -- If `t • v` is in `K` for arbitrarily large `t`, it accumulates at some `k`, and then
+  -- `v = t⁻¹ • t • v` accumulates at `0 • k = 0`.
+  by_contra hfreq
+  have : NeBot (atTop ⊓ 𝓟 {t : ℝ | t • v ∈ K}) :=
+    frequently_mem_iff_neBot.1 (by simpa [Filter.Frequently] using hfreq)
+  obtain ⟨u, hu⟩ := Ultrafilter.exists_le (atTop ⊓ 𝓟 {t : ℝ | t • v ∈ K})
+  obtain ⟨k, -, hk⟩ := hK.ultrafilter_le_nhds (u.map fun t : ℝ ↦ t • v)
+    (tendsto_principal.2 (le_principal_iff.1 (hu.trans inf_le_right)))
+  have hlim : Tendsto (fun t : ℝ ↦ t⁻¹ • t • v) u (𝓝 ((0 : ℝ) • k)) :=
+    (tendsto_inv_atTop_zero.mono_left (hu.trans inf_le_left)).smul hk
+  have hev : (fun t : ℝ ↦ t⁻¹ • t • v) =ᶠ[u] fun _ ↦ v :=
+    (hu.trans inf_le_left) ((eventually_ne_atTop 0).mono fun t ht ↦ inv_smul_smul₀ ht v)
+  exact hv (by simpa using tendsto_const_nhds_iff.1 (hlim.congr' hev))
 
-/-- Let `X` be a Hausdorff compactly coherent space, for instance a metrizable one. Distinct points
-of its one-point compactification that are joined by a path are joined by an injective path, even if
-`X` is not locally compact and the compactification is therefore not Hausdorff. -/
-theorem exists_injective_path_of_joined [T2Space X] [CompactlyCoherentSpace X] {x y : OnePoint X}
-    (h : Joined x y) (hxy : x ≠ y) : ∃ γ : Path x y, Injective γ :=
-  (h.somePath.exists_injective_path_range_subset_of_isClosed_range
-    (fun _ _ γ ↦ isClosed_of_isCompact (isCompact_range γ.continuous)) hxy).imp fun _ ↦ And.left
-
-end OnePoint
+/-- Distinct points of the one-point compactification of a Hausdorff space `X` that are joined by a
+path are joined by an injective path, even if `X` is not locally compact and the compactification is
+therefore not Hausdorff. -/
+theorem Joined.exists_injective_path_onePoint [T2Space X] {x y : OnePoint X} (h : Joined x y)
+    (hxy : x ≠ y) : ∃ γ : Path x y, Injective γ := by
+  obtain ⟨γ⟩ := h
+  -- Near a parameter at which `γ` is at `∞` and one at which it is not, `γ` takes distinct values.
+  have hinf (s t : I) (hs : γ s = ∞) (ht : γ t ≠ ∞) : ∀ᶠ p in 𝓝 s ×ˢ 𝓝 t, γ p.1 ≠ γ p.2 := by
+    obtain ⟨K, hKt, hK, hKc⟩ := local_compact_nhds
+      ((OnePoint.isClosed_infty.isOpen_compl.preimage γ.continuous).mem_nhds ht)
+    obtain ⟨L, hL⟩ := subset_range_iff_exists_image_eq.1
+      ((image_subset_iff.2 hK).trans_eq OnePoint.compl_infty)
+    have hLc : IsCompact L :=
+      OnePoint.isOpenEmbedding_coe.isEmbedding.isCompact_iff.2 (hL ▸ hKc.image γ.continuous)
+    have hcl : IsClosed (γ '' K) := hL ▸ OnePoint.isClosed_image_coe.2 ⟨hLc.isClosed, hLc⟩
+    have hsK : γ s ∉ γ '' K := by simp [hs, ← hL]
+    filter_upwards [prod_mem_prod
+      ((hcl.isOpen_compl.preimage γ.continuous).mem_nhds hsK) hKt] with p hp heq
+    exact hp.1 ⟨p.2, hp.2, heq.symm⟩
+  refine (γ.exists_injective_path_range_subset_of_loopDeletion (fun s t _ hst ↦ ?_) hxy).imp
+    fun _ ↦ And.left
+  replace hst := hst.filter_mono (prod_mono nhdsWithin_le_nhds nhdsWithin_le_nhds)
+  by_contra hne
+  by_cases hs : γ s = ∞
+  · exact hst (hinf s t hs fun ht ↦ hne (hs.trans ht.symm))
+  by_cases ht : γ t = ∞
+  · exact hst ((eventually_swap_iff.1 (hinf t s ht hs)).mono fun _ hp ↦ hp.symm)
+  obtain ⟨a, ha⟩ := OnePoint.ne_infty_iff_exists.1 hs
+  obtain ⟨b, hb⟩ := OnePoint.ne_infty_iff_exists.1 ht
+  have hab : Disjoint (𝓝 (γ s)) (𝓝 (γ t)) := by
+    rw [← ha, ← hb, OnePoint.nhds_coe_eq, OnePoint.nhds_coe_eq,
+      disjoint_map OnePoint.coe_injective, disjoint_nhds_nhds]
+    rintro rfl
+    exact hne (ha.symm.trans hb)
+  obtain ⟨U, hU, V, hV, hUV⟩ := Filter.disjoint_iff.1 hab
+  exact hst (mem_of_superset
+    (prod_mem_prod (γ.continuous.continuousAt hU) (γ.continuous.continuousAt hV))
+    fun p hp heq ↦ hUV.ne_of_mem hp.1 hp.2 heq)
