@@ -301,42 +301,6 @@ private theorem exists_apply_eq_smul_apply_mul_mul [IsAlgClosed k] [Uncountable 
   rw [← mul_assoc (GeneralLinearGroup.map _ x), ← hcomm]
   group
 
-omit [LinearOrder I] in
-/-- The integral points of `P_c` normalize the trace on `P_c` of a principal congruence subgroup,
-which has finite index in them. -/
-private theorem le_normalizer_and_relIndex_ne_zero (c : I → ℤ) (r : ℕ) :
-    (GeneralLinearGroup.map (n := I) (algebraMap 𝒪[F] F)).range.subgroupOf
-        (blockTriangularGroup F c) ≤
-      Subgroup.normalizer (((GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk
-        (𝓂[F] ^ r))).ker.map (GeneralLinearGroup.map (algebraMap 𝒪[F] F))).subgroupOf
-          (blockTriangularGroup F c) : Set (blockTriangularGroup F c)) ∧
-    (((GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk (𝓂[F] ^ r))).ker.map
-      (GeneralLinearGroup.map (algebraMap 𝒪[F] F))).subgroupOf
-        (blockTriangularGroup F c)).relIndex
-      ((GeneralLinearGroup.map (n := I) (algebraMap 𝒪[F] F)).range.subgroupOf
-        (blockTriangularGroup F c)) ≠ 0 := by
-  refine ⟨?_, ?_⟩
-  · refine le_trans (Subgroup.comap_mono ?_) (Subgroup.le_normalizer_comap _)
-    refine le_trans ?_ (Subgroup.le_normalizer_map _)
-    rw [Subgroup.normalizer_eq_top, MonoidHom.range_eq_map]
-  · exact Subgroup.relIndex_comap_ne_zero (blockTriangularGroup F c).subtype <|
-      Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact (isOpen_map_ker_map_quotientMk r)
-        (HeckeRing.GLn.isCompact_integralGL_integer F I)
-
-omit [LinearOrder I] [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F] in
-/-- The decreasing diagonal matrices of uniformizer powers form a finitely generated submonoid of
-`P_c`. -/
-private theorem fg_comap_positiveCocharacterSubmonoid [LinearOrder I] (c : I → ℤ) (ϖ : Fˣ) :
-    ((positiveCocharacterSubmonoid (id : I → I) ϖ).comap
-      (blockTriangularGroup F c).subtype).FG := by
-  refine Submonoid.FG.map_injective _ (Subgroup.subtype_injective _) ?_
-  rw [Submonoid.map_comap_eq_self]
-  · exact fg_positiveCocharacterSubmonoid _ _
-  · intro t ht
-    obtain ⟨a, -, rfl⟩ := mem_positiveCocharacterSubmonoid_iff.1 ht
-    rw [blockCocharacter_def]
-    exact ⟨⟨_, leviSubgroup_le_blockTriangularGroup (diagGL_mem_leviSubgroup c _)⟩, rfl⟩
-
 /-- Let `σ` be an irreducible smooth representation of `P_c`, trivial on `N_c`, such that
 `σ = σ(N_{c'})` for every standard parabolic subgroup `P_{c'}` strictly contained in `P_c`. Then `σ`
 is admissible. -/
@@ -369,24 +333,27 @@ private theorem isAdmissible_of_forall_coinvariantsKer_eq_top [IsAlgClosed k] [U
     (OpenSubgroup.isCompact_comap_subtype hKc isClosed_blockTriangularGroup)
   have hC : HasUnitProOrder k C := hA.comap_subtype hKc _
   suffices Module.Finite k (invariants (σ.comp C.subtype)) from inferInstance
-  by_cases h₀ : ∀ v ∈ invariants (σ.comp C.subtype), v = 0
-  · have := (Submodule.eq_bot_iff _).2 h₀
-    rw [this]; infer_instance
-  push Not at h₀
-  obtain ⟨v, hv, hv₀⟩ := h₀
-  obtain ⟨hK₀, hCK₀⟩ := le_normalizer_and_relIndex_ne_zero (F := F) c r
+  rcases eq_or_ne (invariants (σ.comp C.subtype)) ⊥ with h₀ | h₀
+  · rw [h₀]; infer_instance
+  obtain ⟨v, hv, hv₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot h₀
   have hT {t : blockTriangularGroup F c} (ht : t ∈ (positiveCocharacterSubmonoid (id : I → I)
       ϖ).comap (blockTriangularGroup F c).subtype) :
       ∃ a : I → ℤ, Antitone a ∧ (t : GL I F) = blockCocharacter id ϖ a :=
     let ⟨a, ha, h⟩ := mem_positiveCocharacterSubmonoid_iff.1 ht
     ⟨a, ha, h.symm⟩
-  refine σ.finite_invariants_of_forall_isLocallyFinite C hC hK₀ hCK₀
+  have hK₀ : (GeneralLinearGroup.map (n := I) (algebraMap 𝒪[F] F)).range ≤
+      Subgroup.normalizer (K r : Set (GL I F)) :=
+    le_trans (by rw [Subgroup.normalizer_eq_top, MonoidHom.range_eq_map])
+      (Subgroup.le_normalizer_map _)
+  refine σ.finite_invariants_of_forall_isLocallyFinite C hC
+    ((Subgroup.comap_mono hK₀).trans (Subgroup.le_normalizer_comap _))
+    (Subgroup.relIndex_comap_ne_zero _ (relIndex_map_ker_map_quotientMk_ne_zero r))
     (T := (positiveCocharacterSubmonoid (id : I → I) ϖ).comap (blockTriangularGroup F c).subtype)
-    ?_ (fun t ht t' ht' ↦ ?_) (fun t ht t' ht' g hg ↦ ?_) (fun t ht ↦ ?_)
+    (fg_comap_subtype_positiveCocharacterSubmonoid id ϖ c)
+    (fun t ht t' ht' ↦ Subtype.ext (commute_of_mem_positiveCocharacterSubmonoid ht ht').eq)
+    (fun t ht t' ht' g hg ↦ ?_) (fun t ht ↦ ?_)
     (exists_apply_eq_smul_apply_mul_mul hc hN hπ (Units.val_mk0 _).symm)
     (Set.finite_singleton v) (Set.singleton_subset_iff.2 hv) ?_
-  · exact fg_comap_positiveCocharacterSubmonoid c ϖ
-  · exact Subtype.ext (commute_of_mem_positiveCocharacterSubmonoid ht ht').eq
   · obtain ⟨a, ha, hta⟩ := hT ht
     obtain ⟨a', ha', hta'⟩ := hT ht'
     obtain ⟨x, y, hxy, hx, hy⟩ :=

@@ -12,6 +12,7 @@ import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
 import TauCeti.Algebra.Order.Pi
 import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
 import TauCeti.Order.Preorder.Finite
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 import TauCeti.Topology.Algebra.ValuativeRel.AdicTopology
@@ -33,6 +34,8 @@ centre of the Levi subgroup contains an element that is strictly positive for al
 * `TauCeti.hasBasis_nhds_one_map_ker_map_quotientMk`: the neighbourhood basis.
 * `TauCeti.isOpen_map_ker_map_quotientMk`, `TauCeti.isCompact_map_ker_map_quotientMk`: these
   subgroups are open, and compact over a nonarchimedean local field.
+* `TauCeti.relIndex_map_ker_map_quotientMk_ne_zero`: over a nonarchimedean local field, they have
+  finite index in `GL_m(𝒪[F])`.
 * `TauCeti.eventually_blockCocharacter_nsmul_mul_mul_inv_mem_map_ker`: conjugation by large
   multiples of a cocharacter contracts the block unitriangular matrices of a ranking along which its
   exponents strictly decrease.
@@ -189,5 +192,14 @@ theorem isCompact_map_ker_map_quotientMk [IsNonarchimedeanLocalField F] (r : ℕ
   have h := isCompact_iff_compactSpace.2 (HeckeRing.GLn.compactSpace_integralGL_integer F I)
   h.of_isClosed_subset (Subgroup.isClosed_of_isOpen _ (isOpen_map_ker_map_quotientMk r))
     (SetLike.coe_subset_coe.2 (Subgroup.map_le_range _ _))
+
+/-- Over a nonarchimedean local field, the principal congruence subgroups of `GL_m(F)` have finite
+index in the integral points `GL_m(𝒪[F])`. -/
+theorem relIndex_map_ker_map_quotientMk_ne_zero [IsNonarchimedeanLocalField F] (r : ℕ) :
+    ((GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk (𝓂[F] ^ r))).ker.map
+      (GeneralLinearGroup.map (algebraMap 𝒪[F] F))).relIndex
+        (GeneralLinearGroup.map (n := I) (algebraMap 𝒪[F] F)).range ≠ 0 :=
+  Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact (isOpen_map_ker_map_quotientMk r)
+    (HeckeRing.GLn.isCompact_integralGL_integer F I)
 
 end TauCeti

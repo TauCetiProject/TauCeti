@@ -246,6 +246,7 @@ theorem blockDiagonalHom_mem_leviSubgroup (g : (a : α) → GL {i // b i = a} R)
   (mem_leviSubgroup b).2 fun i j hij ↦ by rw [coe_blockDiagonalHom_apply, dite_eq_right hij.symm]
 
 /-- The block diagonal embedding commutes with the entrywise map of a ring homomorphism. -/
+@[simp]
 theorem map_blockDiagonalHom {S : Type*} [CommRing S] (f : R →+* S)
     (g : (a : α) → GL {i // b i = a} R) :
     GeneralLinearGroup.map f (blockDiagonalHom R b g : GL m R) =
@@ -255,6 +256,7 @@ theorem map_blockDiagonalHom {S : Type*} [CommRing S] (f : R →+* S)
 
 /-- The block diagonal matrix whose blocks are the restrictions of an invertible diagonal matrix is
 that diagonal matrix. -/
+@[simp]
 theorem blockDiagonalHom_diagonal (d : m → Rˣ) :
     (blockDiagonalHom R b fun _ ↦ GeneralLinearGroup.diagonal fun i ↦ d i : GL m R) =
       GeneralLinearGroup.diagonal d := by

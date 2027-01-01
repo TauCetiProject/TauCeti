@@ -86,7 +86,8 @@ submonoid; see the examples file for `diag(1, ϖ)`.
   unitriangular matrices of level `J` to matrices of level `π ^ k J`, and conjugation by
   `ν_a(ϖ)⁻¹` does so for the block lower unitriangular matrices.
 * `TauCeti.fg_positiveCocharacterSubmonoid`: the monoid of the values `ν_a(ϖ)` with `a` antitone is
-  finitely generated.
+  finitely generated. By `TauCeti.fg_comap_subtype_positiveCocharacterSubmonoid` this holds inside
+  every standard parabolic subgroup.
 * `TauCeti.blockCocharacter_mul_map_mul_inv_mem`, `TauCeti.inv_blockCocharacter_mul_map_mul_mem`:
   positivity, `ν_a(ϖ) N₀ ν_a(ϖ)⁻¹ ⊆ N₀` and `ν_a(ϖ)⁻¹ (N⁻ ∩ 𝒬) ν_a(ϖ) ⊆ N⁻ ∩ 𝒬` for antitone `a`,
   where `N⁻` is the block lower unitriangular group.
@@ -372,6 +373,19 @@ theorem fg_positiveCocharacterSubmonoid : (positiveCocharacterSubmonoid b ϖ).FG
     obtain ⟨a, ha, hae⟩ := (hf e.toAdd).mp he
     refine ⟨a, ha, ?_⟩
     simp [ν, blockCocharacter_def, funext_iff.mp hae.symm]
+
+variable (b ϖ) in
+/-- The monoid of the values `ν_a(ϖ)`, for `a` antitone, is also finitely generated as a submonoid
+of the standard parabolic subgroup of any ranking `c` of the indices. -/
+theorem fg_comap_subtype_positiveCocharacterSubmonoid {γ : Type*} [LinearOrder γ] (c : I → γ) :
+    ((positiveCocharacterSubmonoid b ϖ).comap (blockTriangularGroup L c).subtype).FG := by
+  refine Submonoid.FG.map_injective _ (Subgroup.subtype_injective _) ?_
+  rw [Submonoid.map_comap_eq_self]
+  · exact fg_positiveCocharacterSubmonoid b ϖ
+  · intro t ht
+    obtain ⟨a, -, rfl⟩ := mem_positiveCocharacterSubmonoid_iff.1 ht
+    rw [blockCocharacter_def]
+    exact ⟨⟨_, leviSubgroup_le_blockTriangularGroup (diagGL_mem_leviSubgroup c _)⟩, rfl⟩
 
 end PositiveCocharacters
 
