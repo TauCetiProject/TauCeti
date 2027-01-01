@@ -93,6 +93,8 @@ Permutation-sign rules and general repeated-entry torsion live in
   or onto degree `n`, as soon as it hits every symbol, or every symbol of length `n`.
 * `TauCeti.MilnorK.map_surjective`: a ring homomorphism that is surjective on units is surjective
   on Milnor K-theory.
+* `TauCeti.MilnorK.descend`: a ring homomorphism out of `MilnorK R` whose value on `{u}` depends
+  only on `f u` factors through `MilnorK S`, for a surjective local homomorphism `f : R → S`.
 * `TauCeti.MilnorK.instGradedMonoidDegree`: the degree submodules make `MilnorK R` a graded monoid.
 * `TauCeti.MilnorK.instCharZero`, `TauCeti.MilnorK.ofUnit_injective`: `ℤ` and `Rˣ` embed.
 * `TauCeti.MilnorK.mem_degree_one_iff`: the degree-one elements are exactly the classes `{a}`
@@ -625,6 +627,53 @@ theorem map_surjective {S : Type*} [CommRing S] {f : R →+* S}
   surjective_of_symbol_mem_range (map f).toAddMonoidHom fun l ↦ by
     obtain ⟨l', rfl⟩ := hf.list_map l
     exact ⟨symbol l', map_symbol f l'⟩
+
+section Descend
+
+variable {S A : Type*} [CommRing S] [Ring A] {f : R →+* S} [IsLocalHom f]
+  (hf : Function.Surjective f) (φ : MilnorK R →+* A)
+  (hφ : ∀ u v : Rˣ, f u = f v → φ (ofUnit u) = φ (ofUnit v))
+
+include hf in
+private theorem exists_units_apply_eq (a : Sˣ) : ∃ u : Rˣ, f u = a := by
+  obtain ⟨x, hx⟩ := hf a
+  obtain ⟨u, rfl⟩ := isUnit_of_map_unit f x (hx ▸ a.isUnit)
+  exact ⟨u, hx⟩
+
+/-- **Descent along a surjective local homomorphism.** Let `f : R → S` be a surjective local ring
+homomorphism. A ring homomorphism `φ` out of `K_*ᴹ(R)` whose value on `{u}` depends only on `f u`
+factors through `K_*ᴹ(S)`. -/
+noncomputable def descend : MilnorK S →+* A :=
+  lift (.mk' (fun a ↦ φ (ofUnit (exists_units_apply_eq hf a.toMul).choose)) fun a b ↦ by
+    rw [← _root_.map_add, ← ofUnit_mul]
+    refine hφ _ _ ?_
+    rw [Units.val_mul, _root_.map_mul, (exists_units_apply_eq hf _).choose_spec,
+      (exists_units_apply_eq hf _).choose_spec, (exists_units_apply_eq hf _).choose_spec,
+      toMul_add, Units.val_mul]) fun a b hab ↦ by
+    -- Lift the Steinberg relation: if `u` lifts `a`, then `1 - u` is a unit that lifts `b`.
+    obtain ⟨u, hu⟩ := exists_units_apply_eq hf a
+    have hb : f (1 - u) = b := by rw [map_sub, _root_.map_one, hu, ← hab, add_sub_cancel_left]
+    obtain ⟨v, hv⟩ := isUnit_of_map_unit f _ (hb ▸ b.isUnit)
+    simp only [AddMonoidHom.mk'_apply, toMul_ofMul]
+    rw [hφ _ u ((exists_units_apply_eq hf a).choose_spec.trans hu.symm),
+      hφ _ v ((exists_units_apply_eq hf b).choose_spec.trans (by rw [hv, hb])), ← _root_.map_mul,
+      ofUnit_mul_ofUnit_of_add_eq_one (by rw [hv, add_sub_cancel]), _root_.map_zero]
+
+/-- The descent of `φ` takes the value `φ {u}` on `{f u}`. -/
+theorem descend_ofUnit {a : Sˣ} {u : Rˣ} (h : f u = a) :
+    descend hf φ hφ (ofUnit a) = φ (ofUnit u) := by
+  rw [descend, lift_ofUnit]
+  exact hφ _ _ ((exists_units_apply_eq hf a).choose_spec.trans h.symm)
+
+/-- The descent of `φ` composed with the map induced by `f` is `φ`. -/
+@[simp]
+theorem descend_map (x : MilnorK R) : descend hf φ hφ (map f x) = φ x := by
+  have h : (descend hf φ hφ).comp (map f) = φ := ringHom_ext fun u ↦ by
+    rw [RingHom.comp_apply, map_ofUnit]
+    exact descend_ofUnit hf φ hφ rfl
+  exact RingHom.congr_fun h x
+
+end Descend
 
 /-- An additive map into the Milnor K-ring whose image of a subgroup `A` contains every symbol of
 length `n` maps `A` onto `K_nᴹ(R)`. -/

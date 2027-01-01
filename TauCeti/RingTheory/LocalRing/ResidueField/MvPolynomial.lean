@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Defs
+public import Mathlib.FieldTheory.Separable
 public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
+public import TauCeti.RingTheory.MvPolynomial.EvalKernel
 import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.RingTheory.LocalRing.ResidueField.Ideal
 
@@ -22,6 +24,11 @@ This file identifies its residue field with `k(x)`.
 
 * `MvPolynomial.residueFieldKerAevalEquiv`: the isomorphism from the residue field of `R[X]` at the
   kernel of the evaluation at `x` to `k(x)`.
+
+## Main results
+
+* `MvPolynomial.exists_algebra_residueField_ker_aeval`: if `F` is finite and separable over `k(x)`,
+  then it is finite and separable over this residue field.
 -/
 
 public section
@@ -31,15 +38,13 @@ namespace MvPolynomial
 variable {R k F σ : Type*} [CommRing R] [Field k] [Field F] [Algebra R k] [Algebra k F]
   [Algebra R F] [IsScalarTower R k F]
 
-/-- The kernel of an evaluation of polynomials in a field is a prime ideal. -/
-instance isPrime_ker_aeval (x : σ → F) :
-    (RingHom.ker (aeval (R := R) x : MvPolynomial σ R →+* F)).IsPrime :=
-  RingHom.ker_isPrime _
-
 /-- The embedding in `F` of the residue field of `R[X]` at the kernel of the evaluation at `x`. -/
 private noncomputable def residueHom (x : σ → F) :
     (RingHom.ker (aeval (R := R) x : MvPolynomial σ R →+* F)).ResidueField →+* F :=
-  Ideal.ResidueField.lift _ _ le_rfl fun _ ha ↦ isUnit_iff_ne_zero.mpr ha
+  Ideal.ResidueField.lift _ _ le_rfl fun a ha ↦ by
+    rw [Ideal.mem_primeCompl_iff, RingHom.mem_ker] at ha
+    rw [Submonoid.mem_comap, IsUnit.mem_submonoid_iff]
+    exact isUnit_iff_ne_zero.mpr ha
 
 private theorem residueHom_algebraMap (x : σ → F) (a : MvPolynomial σ R) :
     residueHom (R := R) x (algebraMap _ _ a) = aeval x a :=
@@ -62,11 +67,8 @@ noncomputable def residueFieldKerAevalEquiv
     (h : Subfield.closure (Set.range (algebraMap R k)) = ⊤) (x : σ → F) :
     (RingHom.ker (aeval (R := R) x : MvPolynomial σ R →+* F)).ResidueField ≃+*
       IntermediateField.adjoin k (Set.range x) :=
-  have hmem (y : F) : (∃ z, residueHom (R := R) x z = y) ↔
-      y ∈ IntermediateField.adjoin k (Set.range x) :=
-    SetLike.ext_iff.mp (fieldRange_residueHom h x) y
-  .ofBijective ((residueHom x).codRestrict _ fun z ↦ (hmem _).mp ⟨z, rfl⟩)
-    ⟨RingHom.injective _, fun y ↦ ((hmem _).mpr y.property).imp fun _ hz ↦ Subtype.ext hz⟩
+  (residueHom (R := R) x).rangeRestrictFieldEquiv.trans
+    (RingEquiv.subfieldCongr (fieldRange_residueHom h x))
 
 /-- `MvPolynomial.residueFieldKerAevalEquiv` sends the class of a polynomial to its value at `x`. -/
 @[simp]
@@ -74,5 +76,27 @@ theorem coe_residueFieldKerAevalEquiv_algebraMap
     (h : Subfield.closure (Set.range (algebraMap R k)) = ⊤) (x : σ → F) (a : MvPolynomial σ R) :
     (residueFieldKerAevalEquiv h x (algebraMap _ _ a) : F) = aeval x a :=
   residueHom_algebraMap x a
+
+/-- **Transfer of finiteness and separability to the residue field.** Let `F / k` be a field
+extension and `R` a ring whose image in `k` generates `k` as a field. If `F` is finite and separable
+over `k(x)`, then it is so over the residue field `κ` of `R[X]` at the kernel of the evaluation at
+`x`, for the algebra structure in which the class of a polynomial acts through its value at `x`. -/
+theorem exists_algebra_residueField_ker_aeval
+    (h : Subfield.closure (Set.range (algebraMap R k)) = ⊤) (x : σ → F)
+    [Module.Finite (IntermediateField.adjoin k (Set.range x)) F]
+    [Algebra.IsSeparable (IntermediateField.adjoin k (Set.range x)) F] :
+    let κ := (RingHom.ker (aeval (R := R) x : MvPolynomial σ R →+* F)).ResidueField
+    ∃ _ : Algebra κ F,
+      (∀ a : MvPolynomial σ R, algebraMap κ F (algebraMap _ _ a) = aeval x a) ∧
+      Module.Finite κ F ∧ Algebra.IsSeparable κ F := by
+  intro κ
+  let e := residueFieldKerAevalEquiv h x
+  let _ := ((algebraMap (IntermediateField.adjoin k (Set.range x)) F).comp e.toRingHom).toAlgebra
+  have he : (algebraMap κ F).comp e.symm.toRingHom =
+      (RingEquiv.refl F).toRingHom.comp (algebraMap _ F) := by
+    ext y
+    simp [RingHom.algebraMap_toAlgebra]
+  exact ⟨inferInstance, coe_residueFieldKerAevalEquiv_algebraMap h x,
+    .of_equiv_equiv e.symm (.refl F) he, .of_equiv_equiv e.symm (.refl F) he⟩
 
 end MvPolynomial

@@ -79,15 +79,12 @@ theorem Ideal.ResidueField.fieldRange_lift {K : Type*} [Field K] (P : Ideal R) [
     (f : R →+* K) (hf₁ : P ≤ RingHom.ker f)
     (hf₂ : P.primeCompl ≤ (IsUnit.submonoid K).comap f) :
     (Ideal.ResidueField.lift P f hf₁ hf₂).fieldRange = Subfield.closure (Set.range f) := by
-  refine le_antisymm ?_ (Subfield.closure_le.mpr ?_)
-  · rintro _ ⟨z, rfl⟩
-    obtain ⟨x, y, hy, hxy⟩ := exists_mul_algebraMap_eq P z
-    have h := congrArg (Ideal.ResidueField.lift P f hf₁ hf₂) hxy
-    rw [map_mul, lift_algebraMap, lift_algebraMap] at h
-    rw [eq_div_of_mul_eq (IsUnit.ne_zero (hf₂ hy)) h]
-    exact div_mem (Subfield.subset_closure ⟨x, rfl⟩) (Subfield.subset_closure ⟨y, rfl⟩)
-  · rintro _ ⟨r, rfl⟩
-    exact ⟨algebraMap R _ r, lift_algebraMap ..⟩
+  rw [IsFractionRing.ringHom_fieldRange_eq_of_comp_eq (A := R ⧸ P) rfl, RingHom.coe_range,
+    ← Ideal.Quotient.mk_surjective.range_comp]
+  congr 2
+  ext r
+  simp only [Function.comp_apply, RingHom.comp_apply, Ideal.algebraMap_quotient_residueField_mk,
+    lift_algebraMap]
 
 /-- The residue field maps `κ(P) → κ(Q)` along `f` and `κ(Q) → κ(Q')` along `g` compose to the
 residue field map `κ(P) → κ(Q')` along `g ∘ f`. -/

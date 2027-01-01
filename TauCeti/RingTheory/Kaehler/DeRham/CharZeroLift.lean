@@ -9,10 +9,10 @@ public import TauCeti.RingTheory.DeltaRing.Basic
 public import TauCeti.RingTheory.Kaehler.DeRham.Basic
 import Mathlib.RingTheory.Flat.Stability
 import Mathlib.RingTheory.Flat.TorsionFree
-import TauCeti.Algebra.Regular.NatCast
 import TauCeti.LinearAlgebra.CliffordAlgebra.Dimension
 import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 import TauCeti.RingTheory.Etale.FrobeniusLift.Basic
+import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Kaehler.DeRham.Surjective
 import TauCeti.RingTheory.Smooth.CharZeroLift
 
@@ -36,7 +36,8 @@ So one can still divide by `p` in the forms on `A` modulo every power of `p`.
 
 ## References
 
-* S. Bloch and K. Kato, *p-adic étale cohomology*, Publ. Math. IHÉS **63** (1986), §1.
+* B. Bhatt, J. Lurie and A. Mathew, *Revisiting the de Rham–Witt complex*, Astérisque **424**
+  (2021), §3.2, for the de Rham complex of a `p`-torsion-free ring with a Frobenius lift.
 -/
 
 public section
@@ -68,8 +69,7 @@ theorem exists_deltaRing_ker_eq_span (p : ℕ) [hp : Fact p.Prime] {F : Type u} 
   have hv (m : ℕ) : Function.Surjective (v m) := AdicCompletion.surjective_evalₐ I m
   have hkv (m : ℕ) : RingHom.ker (v m : A →+* R ⧸ I ^ m) = Ideal.span {((p ^ m : ℕ) : A)} := by
     refine (AdicCompletion.ker_evalₐ_eq_map_pow hI m).trans ?_
-    rw [Ideal.span_singleton_pow, Ideal.map_span, Set.image_singleton, map_pow, map_natCast,
-      Nat.cast_pow]
+    rw [Ideal.span_singleton_pow, ← Nat.cast_pow, Ideal.map_span_natCast]
   let q : R ⧸ I ^ 1 ≃+* F := (Ideal.quotEquivOfEq (by rw [pow_one, hker])).trans
     (RingHom.quotientKerEquivOfSurjective hπ)
   refine ⟨A, inferInstance, inferInstance,

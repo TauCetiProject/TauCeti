@@ -12,6 +12,7 @@ import Mathlib.RingTheory.Smooth.Flat
 import Mathlib.RingTheory.Unramified.LocalRing
 import Mathlib.RingTheory.ZMod
 import TauCeti.RingTheory.AlgebraicIndependent.Basic
+import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.LocalRing.Etale
 import TauCeti.RingTheory.LocalRing.ResidueField.MvPolynomial
 
@@ -34,8 +35,6 @@ The localization `R₀` of the polynomial ring `ℤ[s]` at the prime ideal `(p)`
 
 * A. Grothendieck, *Éléments de géométrie algébrique* IV, §17–18, for the lifting of étale
   extensions along a surjection.
-* S. Bloch and K. Kato, *p-adic étale cohomology*, Publ. Math. IHÉS **63** (1986), §1, where such
-  lifts with their Frobenius endomorphisms are used.
 -/
 
 public section
@@ -47,26 +46,6 @@ universe u
 namespace TauCeti
 
 variable (p : ℕ) [hp : Fact p.Prime] {F : Type u} [Field F] [Algebra (ZMod p) F]
-
-/-- Let `x` be a family in `F`. The residue field of `ℤ[X]` at the kernel of the evaluation at `x`
-is `𝔽_p(x)`. So if `F` is finite and separable over `𝔽_p(x)`, it is so over this residue field, for
-a suitable algebra structure. -/
-private theorem exists_algebra_finite_and_isSeparable {σ : Type*} (x : σ → F)
-    [Module.Finite (IntermediateField.adjoin (ZMod p) (Set.range x)) F]
-    [Algebra.IsSeparable (IntermediateField.adjoin (ZMod p) (Set.range x)) F] :
-    let κ := (RingHom.ker (aeval (R := ℤ) x : MvPolynomial σ ℤ →+* F)).ResidueField
-    ∃ _ : Algebra κ F, Module.Finite κ F ∧ Algebra.IsSeparable κ F := by
-  intro κ
-  have hZ : Function.Surjective (algebraMap ℤ (ZMod p)) := ZMod.intCast_surjective
-  let e := residueFieldKerAevalEquiv (R := ℤ) (k := ZMod p)
-    (by rw [hZ.range_eq, Subfield.closure_univ]) x
-  let _ := ((algebraMap (IntermediateField.adjoin (ZMod p) (Set.range x)) F).comp
-    e.toRingHom).toAlgebra
-  have he : (algebraMap κ F).comp e.symm.toRingHom =
-      (RingEquiv.refl F).toRingHom.comp (algebraMap _ F) := by
-    ext y
-    simp [RingHom.algebraMap_toAlgebra]
-  exact ⟨inferInstance, .of_equiv_equiv e.symm (.refl F) he, .of_equiv_equiv e.symm (.refl F) he⟩
 
 /-- **Lifting to characteristic zero.** A finitely generated field extension `F` of `𝔽_p` is the
 quotient `R / p` of a flat, formally smooth `ℤ`-algebra `R`. -/
@@ -82,14 +61,16 @@ theorem exists_formallySmooth_int_ker_eq_span [Algebra.EssFiniteType (ZMod p) F]
     have hZ : RingHom.ker (algebraMap ℤ (ZMod p)) = Ideal.span {(p : ℤ)} :=
       ZMod.ker_intCastRingHom p
     refine (AlgebraicIndependent.ker_aeval_eq_map_C hs.1).trans ?_
-    rw [hZ, Ideal.map_span, Set.image_singleton, map_natCast]
+    rw [hZ, Ideal.map_span_natCast]
   have hx : Set.range x = s := by ext; simp [x]
   rw [← hx] at hsep
   have : Algebra.EssFiniteType (IntermediateField.adjoin (ZMod p) (Set.range x)) F :=
     .of_comp (ZMod p) _ F
   have : Module.Finite (IntermediateField.adjoin (ZMod p) (Set.range x)) F :=
     Algebra.finite_of_essFiniteType_of_isAlgebraic
-  obtain ⟨_, _, _⟩ := exists_algebra_finite_and_isSeparable p x
+  have hZs : Function.Surjective (algebraMap ℤ (ZMod p)) := ZMod.intCast_surjective
+  obtain ⟨_, -, _, _⟩ := exists_algebra_residueField_ker_aeval (R := ℤ) (k := ZMod p)
+    (by rw [hZs.range_eq, Subfield.closure_univ]) x
   let R₀ := Localization.AtPrime I
   -- The extension of `F` over the residue field of `R₀` lifts to a finite étale extension of `R₀`.
   obtain ⟨S, _, _, _, _, _, _, ⟨g⟩⟩ := IsLocalRing.exists_etale_residueField_algEquiv R₀ F
@@ -99,11 +80,13 @@ theorem exists_formallySmooth_int_ker_eq_span [Algebra.EssFiniteType (ZMod p) F]
   have : Module.Flat P R₀ := IsLocalization.flat _ I.primeCompl
   have : Algebra.FormallySmooth P S := .comp P R₀ S
   have : Module.Flat P S := .trans P R₀ S
-  refine ⟨S, inferInstance, (g : IsLocalRing.ResidueField S →+* F).comp (IsLocalRing.residue S),
-    .comp ℤ P S, .trans ℤ P S, g.surjective.comp IsLocalRing.residue_surjective, ?_⟩
-  rw [RingHom.ker_comp_of_injective _ g.injective, IsLocalRing.ker_residue,
-    ← Algebra.FormallyUnramified.map_maximalIdeal (R := R₀),
-    ← Localization.AtPrime.map_eq_maximalIdeal, Ideal.map_map, ← IsScalarTower.algebraMap_eq,
-    hI, Ideal.map_span, Set.image_singleton, map_natCast]
+  have hmax : IsLocalRing.maximalIdeal S = Ideal.span {(p : S)} := by
+    have hmax₀ : IsLocalRing.maximalIdeal R₀ = Ideal.span {(p : R₀)} :=
+      Localization.AtPrime.map_eq_maximalIdeal.symm.trans
+        ((congrArg (Ideal.map (algebraMap P R₀)) hI).trans (Ideal.map_span_natCast _ p))
+    rw [← Algebra.FormallyUnramified.map_maximalIdeal (R := R₀), hmax₀, Ideal.map_span_natCast]
+  exact ⟨S, inferInstance, (g : IsLocalRing.ResidueField S →+* F).comp (IsLocalRing.residue S),
+    .comp ℤ P S, .trans ℤ P S, g.surjective.comp IsLocalRing.residue_surjective,
+    (RingHom.ker_comp_of_injective _ g.injective).trans (IsLocalRing.ker_residue.trans hmax)⟩
 
 end TauCeti

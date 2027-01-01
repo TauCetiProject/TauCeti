@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.DeltaRing.Basic
 public import TauCeti.RingTheory.Kaehler.DeRham.InverseCartier
-import TauCeti.RingTheory.DeltaRing.TrivSqZeroExt
+import TauCeti.RingTheory.Derivation.AddPow
 
 /-!
 # The divided Frobenius on the de Rham complex of a `δ`-ring
@@ -44,7 +44,8 @@ of `f ω` under the inverse Cartier operator: `Φ` lifts `C⁻¹`. Within charac
 
 * B. Bhatt, J. Lurie and A. Mathew, *Revisiting the de Rham–Witt complex*, Astérisque **424**
   (2021), Proposition 3.2.1.
-* S. Bloch and K. Kato, *p-adic étale cohomology*, Publ. Math. IHÉS **63** (1986), §1.
+* S. Bloch and K. Kato, *p-adic étale cohomology*, Publ. Math. IHÉS **63** (1986), §1, for the
+  inverse Cartier operator.
 -/
 
 public section
@@ -140,12 +141,6 @@ theorem dividedFrobenius_ι (ω : Ω[A⁄ℤ]) :
       ExteriorAlgebra.ι A (dividedFrobeniusOne p A ω) :=
   ExteriorAlgebra.semilinearMap_ι _ ω
 
-/-- The divided Frobenius sends `db` to `b ^ (p - 1) db + d (δ b)`. -/
-theorem dividedFrobenius_ι_D (b : A) :
-    dividedFrobenius p A (ExteriorAlgebra.ι A (D ℤ A b)) =
-      ExteriorAlgebra.ι A (b ^ (p - 1) • D ℤ A b + D ℤ A (DeltaRing.delta p b)) := by
-  rw [dividedFrobenius_ι, dividedFrobeniusOne_D]
-
 /-- The divided Frobenius is semilinear for the Frobenius lift `φ`. -/
 @[simp]
 theorem dividedFrobenius_smul (a : A) (ω : ExteriorAlgebra A Ω[A⁄ℤ]) :
@@ -167,7 +162,7 @@ theorem eq_dividedFrobenius {f : ExteriorAlgebra A Ω[A⁄ℤ] →+* ExteriorAlg
       ExteriorAlgebra.ι A (b ^ (p - 1) • D ℤ A b + D ℤ A (DeltaRing.delta p b))) :
     f = dividedFrobenius p A :=
   ringHom_ext (fun a ↦ by rw [h_algebraMap, dividedFrobenius_algebraMap])
-    fun b ↦ by rw [h_ι_D, dividedFrobenius_ι_D]
+    fun b ↦ by rw [h_ι_D, dividedFrobenius_ι, dividedFrobeniusOne_D]
 
 /-! ### Exterior degree and the undivided Frobenius -/
 
@@ -215,13 +210,13 @@ theorem extDeriv_dividedFrobenius (ω : ExteriorAlgebra A Ω[A⁄ℤ]) :
     extDeriv ℤ A (dividedFrobenius p A ω) = p • dividedFrobenius p A (extDeriv ℤ A ω) := by
   induction ω using TauCeti.KaehlerDeRham.inductionOn with
   | algebraMap a =>
-    simp only [dividedFrobenius_algebraMap, extDeriv_algebraMap, dividedFrobenius_ι_D, D_frobenius,
-      map_nsmul]
+    simp only [dividedFrobenius_algebraMap, extDeriv_algebraMap, dividedFrobenius_ι,
+      dividedFrobeniusOne_D, D_frobenius, map_nsmul]
   | ι_D b =>
     have h : extDeriv ℤ A (b ^ (p - 1) • ExteriorAlgebra.ι A (D ℤ A b)) = 0 :=
       (IsDGAlgebra.mem_cycles _).mp (pow_smul_ι_D_mem_cycles b (p - 1))
-    simp only [dividedFrobenius_ι_D, extDeriv_ι_D, map_add, LinearMap.map_smul, h, map_zero,
-      smul_zero, add_zero]
+    simp only [dividedFrobenius_ι, dividedFrobeniusOne_D, extDeriv_ι_D, map_add,
+      LinearMap.map_smul, h, map_zero, smul_zero, add_zero]
   | mul x y hx hy =>
     simp only [map_mul, extDeriv_mul, map_add, hx, hy, dividedFrobenius_involute, smul_add,
       smul_mul_assoc, mul_smul_comm]
@@ -253,7 +248,7 @@ theorem inverseCartier_map (ω : ExteriorAlgebra A Ω[A⁄ℤ]) :
     rw [map_ι, KaehlerDifferential.mapSemilinear_D, inverseCartier_ι_D,
       IsDGAlgebra.quotientMk_eq_quotientMk_iff]
     refine ⟨-algebraMap B _ (f (DeltaRing.delta p b)), ?_⟩
-    simp only [dividedFrobenius_ι_D, map_ι, map_add, map_smul,
+    simp only [dividedFrobenius_ι, dividedFrobeniusOne_D, map_ι, map_add, map_smul,
       KaehlerDifferential.mapSemilinear_D, map_pow, LinearMap.map_smul, map_neg,
       extDeriv_algebraMap]
     abel

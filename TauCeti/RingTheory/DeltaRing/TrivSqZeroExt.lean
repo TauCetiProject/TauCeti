@@ -6,11 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.TrivSqZeroExt.Basic
-public import Mathlib.RingTheory.Derivation.Basic
 public import TauCeti.Data.Nat.Choose.Dvd
 public import TauCeti.RingTheory.DeltaRing.Basic
-import TauCeti.Algebra.TrivSqZeroExt.SymmetricBimodule
-import TauCeti.RingTheory.Derivation.TrivSqZeroExt
 
 /-!
 # δ-structures on square-zero extensions by `ZMod p`
@@ -45,7 +42,6 @@ for `x = (a, b)` and `y = (c, d)` (`TrivSqZeroExt.snd_addCorrection`).
 
 * `TrivSqZeroExt.snd_addCorrection`: the second coordinate of the addition correction on a
   square-zero extension.
-* `Derivation.map_addCorrection`: the value of a derivation on the addition correction.
 * `TauCeti.DeltaRing.frobenius_trivSqZeroExt`: the Frobenius of `trivSqZeroExt c` is
   `(a, b) ↦ (φ a, 0)`, independently of `c`.
 * `TauCeti.DeltaRing.isDeltaMap_inlHom_trivSqZeroExt`, `isDeltaMap_fstHom_trivSqZeroExt`: the
@@ -102,31 +98,11 @@ theorem snd_addCorrection [hp : Fact p.Prime] (x y : TrivSqZeroExt R M) :
 
 end TrivSqZeroExt
 
-open TauCeti DeltaRing in
-/-- The value of a derivation `D` on `addCorrection p x y = (x ^ p + y ^ p - (x + y) ^ p) / p` is
-`x ^ (p - 1) • D x + y ^ (p - 1) • D y - (x + y) ^ (p - 1) • D (x + y)`. -/
-theorem Derivation.map_addCorrection {R A M : Type*} [CommSemiring R] [CommRing A]
-    [Algebra R A] [AddCommGroup M] [Module A M] [Module R M] (D : Derivation R A M)
-    (p : ℕ) [Fact p.Prime] (x y : A) :
-    D (addCorrection p x y) =
-      x ^ (p - 1) • D x + y ^ (p - 1) • D y - (x + y) ^ (p - 1) • D (x + y) := by
-  let _ : Module Aᵐᵒᵖ M := TauCeti.TrivSqZeroExt.moduleMulOpposite A M
-  have : IsCentralScalar A M := TauCeti.TrivSqZeroExt.isCentralScalar_moduleMulOpposite A M
-  let g : A →ₐ[ℤ] TrivSqZeroExt A M :=
-    derivationToTrivSqZeroExtEquivLift ℤ A A (D.restrictScalars ℤ)
-  have h := congrArg TrivSqZeroExt.snd (DeltaRing.map_addCorrection (p := p) g x y)
-  rw [TrivSqZeroExt.snd_addCorrection] at h
-  simp only [g, derivationToTrivSqZeroExtEquivLift_apply_snd,
-    derivationToTrivSqZeroExtEquivLift_apply_fst, Algebra.algebraMap_self_apply,
-    Derivation.restrictScalars_apply] at h
-  rw [h, map_add]
-  module
-
 namespace TauCeti
 
 namespace DeltaRing
 
-open _root_.TrivSqZeroExt
+open TrivSqZeroExt
 
 variable {p : ℕ}
 

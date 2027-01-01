@@ -25,6 +25,9 @@ be infinite.
 ## Main results
 
 * `TauCeti.KaehlerDeRham.extDeriv_basis`: the forms `db_s` are closed.
+* `TauCeti.KaehlerDeRham.prod_pow_smul_basis_eq`,
+  `TauCeti.KaehlerDeRham.extDeriv_prod_pow_smul_basis`: the forms `(∏_{i ∈ s} b_i) ^ n db_s` as
+  products over a list, and their closedness.
 * `TauCeti.KaehlerDeRham.repr_extDeriv`: the coefficient of `dω` at `db_s` is
   `∑_{i ∈ s} ± ∂_i ω_{s \ {i}}`.
 * `TauCeti.KaehlerDeRham.exists_inverseCartier_eq_mk_and_repr_eq`: the image of `ω` under the
@@ -49,6 +52,22 @@ theorem extDeriv_basis (hB : ∀ i, D R S (b i) = B i) (s : Finset ι) :
     extDeriv R S (B.ExteriorAlgebra s) = 0 := by
   rw [_root_.ExteriorAlgebra.basis_apply]
   exact extDeriv_ιMulti_eq_zero _ fun i ↦ by simp [← hB]
+
+/-- In a basis `db_i` of exact differentials, the form `(∏_{i ∈ s} b_i) ^ n db_s` is the product
+over the sorted list of `s` of the forms `b_i ^ n db_i`, with the powers collected in front. -/
+theorem prod_pow_smul_basis_eq (hB : ∀ i, D R S (b i) = B i) (s : Finset ι) (n : ℕ) :
+    (∏ i ∈ s, b i) ^ n • B.ExteriorAlgebra s =
+      (s.sort.map b).prod ^ n •
+        ((s.sort.map b).map fun x ↦ ExteriorAlgebra.ι S (D R S x)).prod := by
+  congr 1
+  · rw [← Finset.sort_val, Multiset.prod_map_sort, Finset.prod_eq_multiset_prod]
+  · simp [B.exteriorAlgebra_eq_prod_map_sort, Function.comp_def, hB]
+
+/-- In a basis `db_i` of exact differentials, the forms `(∏_{i ∈ s} b_i) ^ n db_s` are closed. -/
+theorem extDeriv_prod_pow_smul_basis (hB : ∀ i, D R S (b i) = B i) (s : Finset ι) (n : ℕ) :
+    extDeriv R S ((∏ i ∈ s, b i) ^ n • B.ExteriorAlgebra s) = 0 := by
+  rw [prod_pow_smul_basis_eq hB, ← IsDGAlgebra.mem_cycles (isDGAlgebra R S)]
+  exact prod_pow_smul_prod_ι_D_mem_cycles _ _
 
 /-- **The exterior derivative in coordinates.** In a basis `db_i` of exact differentials with dual
 derivations `∂_i`, the coefficient of `dω` at `db_s` is `∑_{i ∈ s} ± ∂_i ω_{s \ {i}}`. The sign is
@@ -90,18 +109,18 @@ theorem exists_inverseCartier_eq_mk_and_repr_eq (p : ℕ) [Fact p.Prime] [CharP 
     exact ⟨θ + θ', by rw [map_add, map_add, h, h', map_add],
       fun s ↦ by simp [hθ, hθ', add_pow_char, mul_add]⟩
   | single t a =>
-    have ht : (t.sort.map b).prod = ∏ i ∈ t, b i := by
-      rw [← Finset.sort_val, Multiset.prod_map_sort, Finset.prod_eq_multiset_prod]
     have hBt : ((t.sort.map b).map fun x ↦ ExteriorAlgebra.ι S (D R S x)).prod =
         B.ExteriorAlgebra t := by
-      simp [B.exteriorAlgebra_eq_prod_map_sort, Function.comp_def, hB]
+      simpa using (prod_pow_smul_basis_eq hB t 0).symm
     refine ⟨⟨_, algebraMap_pow_mem_cycles (CharP.cast_eq_zero S p) a⟩ *
       ⟨_, prod_pow_smul_prod_ι_D_mem_cycles (R := R) (t.sort.map b) (p - 1)⟩, ?_, fun s ↦ ?_⟩
     · rw [Module.Basis.repr_symm_single, inverseCartier_smul, inverseCartier_algebraMap, ← hBt,
         inverseCartier_prod_ι_D, map_mul]
     · refine (congrArg (B.ExteriorAlgebra.repr · s) (?_ : _ =
         (a ^ p * (∏ i ∈ t, b i) ^ (p - 1)) • B.ExteriorAlgebra t)).trans ?_
-      · simp only [Subalgebra.coe_mul, hBt, ht, ← Algebra.smul_def, smul_smul]
+      · refine (congrArg (algebraMap S _ (a ^ p) * ·)
+          (prod_pow_smul_basis_eq hB t (p - 1)).symm).trans ?_
+        simp only [← Algebra.smul_def, smul_smul]
       rw [← Module.Basis.repr_symm_single, LinearEquiv.apply_symm_apply, Finsupp.single_apply,
         Finsupp.single_apply]
       split_ifs with h

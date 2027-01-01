@@ -113,66 +113,25 @@ private theorem quotMk_ofUnit_eq_of_residue_eq {u w : v.valuationSubring.unitGro
     simp
   rw [hu, ofUnit_mul, map_add, hJ, add_zero]
 
-/-- A chosen unit of the valuation ring with given residue. -/
-private noncomputable def residueLift (c : (IsLocalRing.ResidueField v.valuationSubring)ˣ) :
-    v.valuationSubring.unitGroup :=
-  Function.surjInv v.valuationSubring.surjective_unitGroupToResidueFieldUnits c
-
-private theorem unitGroupToResidueFieldUnits_residueLift
-    (c : (IsLocalRing.ResidueField v.valuationSubring)ˣ) :
-    v.valuationSubring.unitGroupToResidueFieldUnits (v.residueLift c) = c :=
-  Function.surjInv_eq _ c
-
-/-- The homomorphism `kˣ → K_*ᴹ(F) / J`, `ū ↦ {u}`. -/
-private noncomputable def residueUnitsHom :
-    Additive (IsLocalRing.ResidueField v.valuationSubring)ˣ →+
-      (v.principalIdeal).ringCon.Quotient :=
-  AddMonoidHom.mk' (fun c ↦ v.quotMk (ofUnit (v.residueLift c.toMul : Fˣ))) fun c d ↦ by
-    rw [← map_add, ← ofUnit_mul, ← Subgroup.coe_mul]
-    exact v.quotMk_ofUnit_eq_of_residue_eq (by
-      simp [unitGroupToResidueFieldUnits_residueLift])
-
-private theorem residueUnitsHom_residue (u : v.valuationSubring.unitGroup) :
-    v.residueUnitsHom (.ofMul (v.valuationSubring.unitGroupToResidueFieldUnits u)) =
-      v.quotMk (ofUnit (u : Fˣ)) :=
-  v.quotMk_ofUnit_eq_of_residue_eq (v.unitGroupToResidueFieldUnits_residueLift _)
-
-/-- A residue relation `ū + d = 1` lifts to the relation `u + (1 - u) = 1` in `F`. -/
-private theorem residueUnitsHom_mul_of_add_eq_one
-    {c d : (IsLocalRing.ResidueField v.valuationSubring)ˣ}
-    (h : (c : IsLocalRing.ResidueField v.valuationSubring) + d = 1) :
-    v.residueUnitsHom (.ofMul c) * v.residueUnitsHom (.ofMul d) = 0 := by
-  obtain ⟨u, rfl⟩ := v.valuationSubring.surjective_unitGroupToResidueFieldUnits c
-  rw [ValuationSubring.coe_unitGroupToResidueFieldUnits_apply, ← IsLocalRing.residue_def] at h
-  -- The element `1 - u` of the valuation ring reduces to `d ≠ 0`, so it is a unit.
-  have hd : IsLocalRing.residue v.valuationSubring
-      (1 - (v.valuationSubring.unitGroupMulEquiv u : v.valuationSubring)) = d := by
-    rw [_root_.map_sub, _root_.map_one, ← h, add_sub_cancel_left]
-  obtain ⟨b, hb⟩ : IsUnit (1 - (v.valuationSubring.unitGroupMulEquiv u : v.valuationSubring)) :=
-    (IsLocalRing.residue_ne_zero_iff_isUnit _).1 (by rw [hd]; exact d.ne_zero)
-  have hw : v.valuationSubring.unitGroupToResidueFieldUnits
-      (v.valuationSubring.unitGroupMulEquiv.symm b) = d := by
-    ext
-    rw [ValuationSubring.coe_unitGroupToResidueFieldUnits_apply, ← IsLocalRing.residue_def,
-      MulEquiv.apply_symm_apply, hb, hd]
-  have hsum : ((u : Fˣ) : F) + ((v.valuationSubring.unitGroupMulEquiv.symm b : Fˣ) : F) = 1 := by
-    rw [ValuationSubring.coe_unitGroupMulEquiv_symm_apply, hb,
-      ← ValuationSubring.coe_unitGroupMulEquiv_apply]
-    push_cast
-    ring
-  rw [← hw, residueUnitsHom_residue, residueUnitsHom_residue, ← _root_.map_mul,
-    ofUnit_mul_ofUnit_of_add_eq_one hsum, _root_.map_zero]
-
 /-- The ring homomorphism `K_*ᴹ(k) → K_*ᴹ(F) / J`, `{ū} ↦ {u}`. -/
 private noncomputable def residueHom :
     MilnorK (IsLocalRing.ResidueField v.valuationSubring) →+*
       (v.principalIdeal).ringCon.Quotient :=
-  MilnorK.lift v.residueUnitsHom fun _ _ h ↦ v.residueUnitsHom_mul_of_add_eq_one h
+  MilnorK.descend (f := IsLocalRing.residue v.valuationSubring) IsLocalRing.residue_surjective
+    (v.quotMk.comp (MilnorK.map v.valuationSubring.subtype)) fun a b h ↦ by
+      have := v.quotMk_ofUnit_eq_of_residue_eq (u := v.valuationSubring.unitGroupMulEquiv.symm a)
+        (w := v.valuationSubring.unitGroupMulEquiv.symm b)
+          (Units.ext (by simpa [IsLocalRing.residue_def] using h))
+      have hcoe (c : v.valuationSubringˣ) : Units.map (v.valuationSubring.subtype : _ →* F) c =
+          (v.valuationSubring.unitGroupMulEquiv.symm c : Fˣ) := Units.ext rfl
+      simpa only [RingHom.comp_apply, map_ofUnit, hcoe] using this
 
 private theorem residueHom_ofUnit_residue (u : v.valuationSubring.unitGroup) :
     v.residueHom (ofUnit (v.valuationSubring.unitGroupToResidueFieldUnits u)) =
       v.quotMk (ofUnit (u : Fˣ)) := by
-  rw [residueHom, lift_ofUnit, residueUnitsHom_residue]
+  refine (MilnorK.descend_ofUnit _ _ _ (u := v.valuationSubring.unitGroupMulEquiv u) rfl).trans ?_
+  rw [RingHom.comp_apply, map_ofUnit]
+  exact congrArg _ (congrArg _ (Units.ext rfl))
 
 private theorem residueHom_ofUnit_neg_one :
     v.residueHom (ofUnit (-1)) = v.quotMk (ofUnit (-1)) := by

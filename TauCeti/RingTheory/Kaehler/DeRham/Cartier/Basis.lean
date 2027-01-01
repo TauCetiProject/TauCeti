@@ -7,8 +7,6 @@ module
 
 public import TauCeti.RingTheory.Kaehler.DeRham.InverseCartier
 import TauCeti.Data.Finsupp.MapRange
-import TauCeti.Data.Multiset.Sort
-import TauCeti.LinearAlgebra.ExteriorAlgebra.Coordinates
 import TauCeti.RingTheory.Kaehler.DeRham.Coordinates
 import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative.Basic
 
@@ -165,24 +163,9 @@ section Basis
 
 variable [LinearOrder ι]
 
-omit hp [CharP S p] in
-private theorem pow_smul_basis_eq (hB : ∀ i, D R S (b i) = B i) (s : Finset ι) :
-    (∏ i ∈ s, b i) ^ (p - 1) • B.ExteriorAlgebra s =
-      (s.sort.map b).prod ^ (p - 1) •
-        ((s.sort.map b).map fun x ↦ ExteriorAlgebra.ι S (D R S x)).prod := by
-  congr 1
-  · rw [← Finset.sort_val, Multiset.prod_map_sort, Finset.prod_eq_multiset_prod]
-  · simp [B.exteriorAlgebra_eq_prod_map_sort, Function.comp_def, hB]
-
-omit hp [CharP S p] in
-private theorem extDeriv_pow_smul_basis (hB : ∀ i, D R S (b i) = B i) (s : Finset ι) :
-    extDeriv R S ((∏ i ∈ s, b i) ^ (p - 1) • B.ExteriorAlgebra s) = 0 := by
-  rw [pow_smul_basis_eq p hB, ← IsDGAlgebra.mem_cycles (isDGAlgebra R S)]
-  exact prod_pow_smul_prod_ι_D_mem_cycles _ _
-
 private theorem logOp_pow_smul_basis (hB : ∀ i, D R S (b i) = B i) (j : ι) (s : Finset ι) :
     logOp B b j ((∏ i ∈ s, b i) ^ (p - 1) • B.ExteriorAlgebra s) = 0 := by
-  rw [pow_smul_basis_eq p hB]
+  rw [prod_pow_smul_basis_eq hB]
   induction s.sort with
   | nil => simp
   | cons i l ih =>
@@ -259,7 +242,7 @@ private theorem extDeriv_eq_zero_of_logOp_eq_zero {z : ExteriorAlgebra S Ω[S⁄
     Finsupp.sum, map_sum]
   refine Finset.sum_eq_zero fun s _ ↦ ?_
   rw [extDeriv_smul_of_D_eq_zero (D_powBasis_repr_eq_zero p hB hb hz s), powBasis_apply,
-    extDeriv_pow_smul_basis p hB, smul_zero]
+    extDeriv_prod_pow_smul_basis hB, smul_zero]
 
 include hB hb in
 /-- A form killed by all the `L_j` represents a value of the inverse Cartier operator. -/

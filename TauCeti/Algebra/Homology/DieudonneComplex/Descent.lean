@@ -13,12 +13,14 @@ import Mathlib.Tactic.Abel
 
 Let `M` be an abelian group with a differential `d`, and let `p` be a natural number. Let
 `Φ : M → M` be an operator with `d Φ = p Φ d`. This is the structure of a Dieudonné complex in the
-sense of Bhatt, Lurie and Mathew, without its grading. Suppose that `Φ` is of Cartier type: it
-induces a bijection from `M / p` onto the cohomology of `M / p`. This file proves two statements
-that descend divisibility by `p`, up to exact elements, along `Φ`.
+sense of Bhatt, Lurie and Mathew, without its grading. Suppose that `Φ` satisfies the Cartier
+isomorphism condition: it induces a bijection from `M / p` onto the cohomology of `M / p`. This file
+proves two statements that descend divisibility by `p`, up to exact elements, along `Φ`.
 
-Multiplication by `p` need not be injective on `M`. It suffices that `p y ∈ p ^ (j + 1) M` implies
-`y ∈ p ^ j M`, which also holds for the differential forms on certain completed rings.
+A Dieudonné complex of Cartier type satisfies this condition and is moreover `p`-torsion-free. Here
+torsion-freeness is weakened: multiplication by `p` need not be injective on `M`. It suffices that
+`p y ∈ p ^ (j + 1) M` implies `y ∈ p ^ j M`, which also holds for the differential forms on certain
+completed rings.
 
 ## Main results
 

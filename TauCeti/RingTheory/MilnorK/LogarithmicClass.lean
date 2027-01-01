@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.MilnorK.DifferentialSymbol
 import TauCeti.RingTheory.Kaehler.DeRham.Surjective
+import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.LocalRing.RingHom.Basic
 
 /-!
@@ -56,6 +57,14 @@ private theorem dlogClass_apply (x : MilnorK S) : dlogClass A S x =
     Ideal.Quotient.mk _ ⟨dlog A x, (IsDGAlgebra.mem_cycles _).mpr (extDeriv_dlog x)⟩ :=
   rfl
 
+/-- A surjective ring homomorphism whose kernel lies in `(n)`, for a nilpotent natural number `n`, is
+local. -/
+private theorem isLocalHom_of_ker_le_span_natCast {n : ℕ} (hn : IsNilpotent (n : S)) {h : S →+* F}
+    (hh : Function.Surjective h) (hker : RingHom.ker h ≤ Ideal.span {(n : S)}) : IsLocalHom h :=
+  h.isLocalHom_of_surjective_of_isNilpotent_ker hh fun z hz ↦ by
+    obtain ⟨a, rfl⟩ := Ideal.mem_span_singleton.mp (hker (RingHom.mem_ker.mpr hz))
+    exact (Commute.all _ _).isNilpotent_mul_right hn
+
 /-- **The de Rham class of a differential symbol depends only on the reduction modulo a nilpotent
 integer.** Let `n` be a natural number that is nilpotent in `S`, and let `h : S → F` be a surjective
 ring homomorphism with kernel in `(n)`. If `x, y ∈ K_*ᴹ(S)` have the same image in `K_*ᴹ(F)`, then
@@ -64,19 +73,13 @@ theorem dlog_sub_dlog_mem_range_extDeriv {n : ℕ} (hn : IsNilpotent (n : S))
     {h : S →+* F} (hh : Function.Surjective h) (hker : RingHom.ker h ≤ Ideal.span {(n : S)})
     {x y : MilnorK S} (hxy : map h x = map h y) :
     dlog A x - dlog A y ∈ LinearMap.range (KaehlerDeRham.extDeriv A S) := by
-  have hloc : IsLocalHom h := h.isLocalHom_of_surjective_of_isNilpotent_ker hh fun z hz ↦ by
-    obtain ⟨a, rfl⟩ := Ideal.mem_span_singleton.mp (hker (RingHom.mem_ker.mpr hz))
-    exact (Commute.all _ _).isNilpotent_mul_right hn
-  have hunit : Function.Surjective (Units.map (h : S →* F)) :=
-    IsLocalRing.surjective_units_map_of_local_ringHom h hh hloc
+  have := isLocalHom_of_ker_le_span_natCast hn hh hker
   -- Units with the same reduction have the same class.
-  have hcl {u v : Sˣ} (huv : Units.map (h : S →* F) u = Units.map (h : S →* F) v) :
-      dlogClass A S (ofUnit u) = dlogClass A S (ofUnit v) := by
+  have hcl (u v : Sˣ) (huv : h u = h v) : dlogClass A S (ofUnit u) = dlogClass A S (ofUnit v) := by
     have hdvd : (n : S) ∣ (u * v⁻¹ : Sˣ) - 1 := by
       refine Ideal.mem_span_singleton.mp (hker ?_)
-      rw [RingHom.mem_ker, map_sub, map_one, sub_eq_zero]
-      have : Units.map (h : S →* F) (u * v⁻¹) = 1 := by rw [map_mul, map_inv, huv, mul_inv_cancel]
-      simpa only [Units.coe_map, MonoidHom.coe_ofClass, Units.val_one] using congrArg Units.val this
+      rw [RingHom.mem_ker, map_sub, map_one, sub_eq_zero, Units.val_mul, map_mul, huv, ← map_mul,
+        Units.mul_inv, map_one]
     obtain ⟨y, hy⟩ := (KaehlerDifferential.D A S).exists_apply_eq_logDeriv hn hdvd
     rw [← sub_eq_zero, ← map_sub, sub_eq_add_neg, ← ofUnit_inv, ← ofUnit_mul, dlogClass_apply,
       IsDGAlgebra.quotientMk_eq_zero_iff, IsDGAlgebra.mem_boundaries]
@@ -84,25 +87,8 @@ theorem dlog_sub_dlog_mem_range_extDeriv {n : ℕ} (hn : IsNilpotent (n : S))
     dsimp only
     rw [KaehlerDeRham.extDeriv_algebraMap, hy, Derivation.logDeriv_apply,
       LinearMap.map_smul, dlog_ofUnit]
-  choose σ hσ using hunit
-  let L : MilnorK F →+* (KaehlerDeRham.isDGAlgebra A S).Cohomology :=
-    lift (.mk' (fun a ↦ dlogClass A S (ofUnit (σ a.toMul))) fun a b ↦ by
-      rw [← map_add, ← ofUnit_mul]
-      exact hcl (by rw [map_mul, hσ, hσ, hσ, toMul_add])) fun a b hab ↦ by
-      -- Lift the Steinberg relation: `1 - σ a` is a unit, with reduction `b`.
-      have hσa : h (σ a) = a := by
-        simpa only [Units.coe_map, MonoidHom.coe_ofClass] using congrArg Units.val (hσ a)
-      have hb : h (1 - σ a) = b := by rw [map_sub, map_one, hσa, ← hab, add_sub_cancel_left]
-      obtain ⟨v, hv⟩ : IsUnit (1 - σ a : S) := isUnit_of_map_unit h _ (hb ▸ b.isUnit)
-      have hv' : Units.map (h : S →* F) v = b := Units.ext (by
-        rw [Units.coe_map, MonoidHom.coe_ofClass, hv, hb])
-      have hv1 : (σ a : S) + v = 1 := by rw [hv, add_sub_cancel]
-      simp only [AddMonoidHom.mk'_apply, toMul_ofMul]
-      rw [hcl ((hσ b).trans hv'.symm), ← map_mul, ofUnit_mul_ofUnit_of_add_eq_one hv1, map_zero]
-  have hL : L.comp (map h) = dlogClass A S := ringHom_ext fun a ↦ by
-    rw [RingHom.comp_apply, map_ofUnit, lift_ofUnit]
-    exact hcl (hσ _)
-  have := (RingHom.congr_fun hL x).symm.trans ((congrArg L hxy).trans (RingHom.congr_fun hL y))
+  have := congrArg (descend hh (dlogClass A S) hcl) hxy
+  rw [descend_map, descend_map] at this
   rw [dlogClass_apply, dlogClass_apply] at this
   exact (IsDGAlgebra.quotientMk_eq_quotientMk_iff _).mp this
 
@@ -129,14 +115,11 @@ theorem exists_map_eq_dlog_of_pow_nsmul_eq_zero {B : Type*} [CommRing B] [Algebr
   have hh : Function.Surjective h := Ideal.Quotient.lift_surjective_of_surjective _ hfS hf
   have hkh : RingHom.ker (h : S →+* F) = Ideal.span {(p : S)} := by
     refine (Ideal.ker_quotient_lift (f : B →+* F) hfS).trans ?_
-    rw [hker, Ideal.map_span, Set.image_singleton, map_natCast]
+    rw [hker, Ideal.map_span_natCast]
   have hpS : IsNilpotent (p : S) := ⟨k + 1, by
     rw [← map_natCast g, ← map_pow, ← Nat.cast_pow]
     exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton_self _)⟩
-  have : IsLocalHom (h : S →+* F) :=
-    (h : S →+* F).isLocalHom_of_surjective_of_isNilpotent_ker hh fun z hz ↦ by
-      obtain ⟨a, rfl⟩ := Ideal.mem_span_singleton.mp (hkh.le (RingHom.mem_ker.mpr hz))
-      exact (Commute.all _ _).isNilpotent_mul_right hpS
+  have : IsLocalHom (h : S →+* F) := isLocalHom_of_ker_le_span_natCast hpS hh hkh.le
   obtain ⟨x', rfl⟩ := map_surjective (f := (h : S →+* F))
     (IsLocalRing.surjective_units_map_of_local_ringHom _ hh this) x
   have hex := dlog_sub_dlog_mem_range_extDeriv (A := A) (h := (h : S →+* F)) hpS hh hkh.le
