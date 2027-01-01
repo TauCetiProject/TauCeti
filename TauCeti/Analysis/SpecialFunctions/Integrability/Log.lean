@@ -31,6 +31,7 @@ import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Function.PolynomialMemLp
 
 /-!
 # Integrability of logarithms
@@ -381,28 +382,11 @@ theorem _root_.Bornology.IsBounded.memLp_log_norm_restrict {E : Type*}
     [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {K : Set E}
     (hK : Bornology.IsBounded K) {q : ℝ≥0∞} (hqtop : q ≠ ∞) :
     MemLp (fun x : E ↦ Real.log ‖x‖) q (μ.restrict K) := by
-  rcases eq_or_ne q 0 with rfl | hq0
-  · let _ : IsFiniteMeasure (μ.restrict K) := isFiniteMeasure_restrict.2 hK.measure_lt_top.ne
-    exact memLp_zero_iff.2 ⟨(Real.measurable_log.comp measurable_norm).aestronglyMeasurable,
-      (measure_mono (Set.subset_univ _)).trans_lt (by simpa using hK.measure_lt_top)⟩
-  let n := ⌈q.toReal⌉₊
-  have hq0' : 0 < q.toReal := ENNReal.toReal_pos hq0 hqtop
-  have hn : 0 < n := by
-    dsimp [n]
-    exact Nat.ceil_pos.2 hq0'
-  have hqn : q ≤ (n : ℝ≥0∞) :=
-    (ENNReal.toReal_le_toReal hqtop (by simp)).1 (by simpa [n] using Nat.le_ceil q.toReal)
-  let _ : IsFiniteMeasure (μ.restrict (closure K)) :=
-    isFiniteMeasure_restrict.2 hK.isCompact_closure.measure_lt_top.ne
+  have hint (k : ℕ) :
+      Integrable (fun x : E ↦ Real.log ‖x‖ ^ k) (μ.restrict (closure K)) :=
+    (locallyIntegrable_log_norm_pow k).integrableOn_isCompact hK.isCompact_closure
   have hmem : MemLp (fun x : E ↦ Real.log ‖x‖) q (μ.restrict (closure K)) := by
-    refine MemLp.mono_exponent ?_ hqn
-    refine (integrable_norm_rpow_iff (Real.measurable_log.comp measurable_norm).aestronglyMeasurable
-      (by exact_mod_cast hn.ne') (by simp)).1 ?_
-    have hlog := (locallyIntegrable_log_norm_pow (E := E) (μ := μ) n).integrableOn_isCompact
-      hK.isCompact_closure
-    convert hlog.abs using 1
-    ext x
-    simp [Real.rpow_natCast, abs_pow]
+    simpa using memLp_pow_of_forall_integrable_pow (fun x _ _ ↦ norm_pow x _) hqtop hint 1
   exact hmem.mono_measure (Measure.restrict_mono subset_closure le_rfl)
 
 /-- The singular part of the logarithmic kernel is square integrable over the whole space.
