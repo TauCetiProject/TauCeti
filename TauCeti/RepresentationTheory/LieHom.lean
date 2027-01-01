@@ -24,6 +24,7 @@ acts on `𝔤` in a pair `(𝔤, K)`, enters the functoriality of Lie algebra co
   automorphism.
 * `Representation.toLieHom`: the action of `k` in a representation by Lie algebra morphisms, as a
   Lie algebra morphism.
+* `Representation.toLieEquiv`: the same for a group, as a Lie algebra automorphism.
 -/
 
 public section
@@ -86,5 +87,27 @@ under `f`. -/
 theorem toLieHom_comp {K' : Type*} [Monoid K'] (f : K' →* K) (k : K') :
     toLieHom (Ad.comp f) k = Ad.toLieHom (f k) :=
   LieHom.ext fun x ↦ by simp
+
+section Group
+
+variable {G : Type*} [Group G] (ρ : Representation R G L) [IsLieAction ρ]
+
+/-- The action of `g` in a representation of a group by Lie algebra morphisms, as a Lie algebra
+automorphism. -/
+def toLieEquiv (g : G) : L ≃ₗ⁅R⁆ L :=
+  { ρ.toLieHom g with
+    invFun := ρ g⁻¹
+    left_inv := ρ.inv_self_apply g
+    right_inv := ρ.self_inv_apply g }
+
+@[simp]
+theorem toLieEquiv_apply (g : G) (x : L) : ρ.toLieEquiv g x = ρ g x :=
+  (rfl)
+
+@[simp]
+theorem toLieEquiv_symm_apply (g : G) (x : L) : (ρ.toLieEquiv g).symm x = ρ g⁻¹ x :=
+  (rfl)
+
+end Group
 
 end Representation

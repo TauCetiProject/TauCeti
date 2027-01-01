@@ -639,13 +639,9 @@ theorem LieSubalgebra.trace_toEnd_quotient_representation_apply {R L Γ : Type*}
     LinearMap.trace R _
         (LieModule.toEnd R P (L ⧸ P.toLieSubmodule) ⟨ρ γ x, hP γ x x.property⟩) =
       LinearMap.trace R _ (LieModule.toEnd R P (L ⧸ P.toLieSubmodule) x) := by
-  have hγ : Function.Bijective (ρ.toLieHom γ) := by
-    simpa only [funext (ρ.toLieHom_apply γ)] using ρ.apply_bijective γ
-  let e : L ≃ₗ⁅R⁆ L := LieEquiv.ofBijective (ρ.toLieHom γ) hγ
-  have he (v : L) : e v = ρ γ v := by rw [LieEquiv.ofBijective_apply, ρ.toLieHom_apply]
-  have heP : P.map e = P := map_eq_of_mem e (fun x hx ↦ he x ▸ hP γ x hx) fun y hy ↦ by
-    have : e.symm y = ρ γ⁻¹ y := by rw [e.symm_apply_eq, he, Representation.self_inv_apply]
-    exact this ▸ hP γ⁻¹ y hy
-  have hex : e.ofSubalgebras P P heP x = ⟨ρ γ x, hP γ x x.property⟩ :=
-    Subtype.ext ((LieEquiv.ofSubalgebras_apply ..).trans (he x))
-  rw [← e.trace_toEnd_quotient_ofSubalgebras heP x, hex]
+  have hP' : P.map (ρ.toLieEquiv γ) = P := map_eq_of_mem _
+    (fun x hx ↦ by simpa only [ρ.toLieEquiv_apply] using hP γ x hx)
+    fun y hy ↦ by simpa only [ρ.toLieEquiv_symm_apply] using hP γ⁻¹ y hy
+  have hx : (ρ.toLieEquiv γ).ofSubalgebras P P hP' x = ⟨ρ γ x, hP γ x x.property⟩ :=
+    Subtype.ext (by rw [LieEquiv.ofSubalgebras_apply, ρ.toLieEquiv_apply])
+  rw [← (ρ.toLieEquiv γ).trace_toEnd_quotient_ofSubalgebras hP' x, hx]

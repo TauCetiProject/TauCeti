@@ -306,20 +306,21 @@ theorem IsParabolic.eq_top_of_invariants_le [CharZero k] (hP : IsParabolic H P)
       Representation.invariants (semidirectAdjoint σ k)) : P = ⊤ := by
   have := hP.isAlgClosed
   obtain ⟨I, hI, hIP, hmem, -⟩ := isParabolic_iff.mp hP
-  have := ((semidirectAdjointDerivationEquiv k σ).res
-    Γ.subtype).isSemisimpleRepresentation_iff.mp hΓ
+  let e := (semidirectAdjointDerivationEquiv k σ).res Γ.subtype
+  have he (z) : e z = Derivation.tangentScalarExtensionEquiv z := by
+    rw [Representation.Equiv.res_apply, semidirectAdjointDerivationEquiv_apply]
+  have := e.isSemisimpleRepresentation_iff.mp hΓ
   have hbot : I = ⊥ := hI.eq_bot_of_forall_mem_center
     (ρ := (semidirectAdjointDerivation k σ).comp Γ.subtype) hH
     (fun γ x hx ↦ semidirectAdjointDerivation_mem_lieSubalgebra
       ((hmem _).mp (hΓP γ.property)) hx) fun x hx _ ↦ by
       obtain ⟨z, rfl⟩ := Derivation.tangentScalarExtensionEquiv.surjective x
-      have hz := h (x := z) fun γ ↦ Derivation.tangentScalarExtensionEquiv.injective
-        ((semidirectAdjointDerivation_tangentScalarExtensionEquiv σ (γ : LGroup σ k) z).symm.trans
-          (hx γ))
+      rw [← he, e.apply_mem_invariants_iff] at hx
       refine (FiniteTypeCommHopfAlgCat.forall_adjointRepresentation_eq_iff_mem_center
         hH).mp fun g ↦ ?_
       rw [← semidirectAdjointDerivation_inl σ,
-        semidirectAdjointDerivation_tangentScalarExtensionEquiv, hz (inl g)]
+        semidirectAdjointDerivation_tangentScalarExtensionEquiv,
+        (Representation.mem_invariants _ z).mp (h hx) (inl g)]
   rw [← hP.normalizer_eq, hIP, hbot, quotientPointsSubgroup_bot, ← MonoidHom.range_eq_map,
     range_inl_eq_ker_rightHom, normalizer_eq_top]
 
@@ -345,9 +346,10 @@ theorem isEllipticIn_ker_rightHom_iff_invariants_le :
   rw [GrpObj.Action.lieSubalgebra_kerOfSurjective_coordinateInl_eq_top,
     (ConstantGroup.semidirectLieEquiv σ.range.subtype k).surjective.forall]
   refine forall_congr' fun z ↦ ?_
-  simp only [LieSubalgebra.mem_top, true_imp_iff, Representation.mem_invariants, Subtype.forall]
-  exact imp_congr (Set.forall_mem_image.trans (forall₂_congr fun x _ ↦ key x z))
-    ((toFiniteForm_surjective hσ hη).forall.trans (forall_congr' fun x ↦ key x z))
+  simp only [LieSubalgebra.mem_top, true_imp_iff, Representation.mem_invariants, Subtype.forall,
+    mem_map, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂, MonoidHom.comp_apply,
+    subtype_apply, LieEquiv.coe_toLieHom, (toFiniteForm_surjective (K := k) hσ hη).forall]
+  exact imp_congr (forall₂_congr fun x _ ↦ key x z) (forall_congr' fun x ↦ key x z)
 
 /-- **Ellipticity and the adjoint representation modulo the centre.** Let `G` be linearly
 reductive, for example reductive. It need not be connected. Let `Γ` be a subgroup of the L-group
