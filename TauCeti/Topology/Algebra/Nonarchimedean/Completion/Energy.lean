@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.Algebra.Nonarchimedean.EnergyFiltration
 public import Mathlib.Topology.Algebra.LinearMapCompletion
 import TauCeti.Topology.Algebra.Group.DenseRange
+import TauCeti.Topology.Algebra.Nonarchimedean.LinearTopology
 import TauCeti.Topology.Algebra.Nonarchimedean.SubmodulesBasis
 import TauCeti.Topology.Algebra.Nonarchimedean.Completion.Basic
 import TauCeti.Topology.Algebra.LinearMapCompletion
@@ -17,9 +18,9 @@ import Mathlib.Topology.Algebra.UniformFilterBasis
 # Energy completion of filtered modules
 
 A decreasing family of submodules indexed by real energy cutoffs defines an additive
-uniformity on a module. Its separated completion `Antitone.EnergyCompletion` carries a
-filtration by the closures of the images of these submodules. Neither separation nor
-exhaustiveness of the original filtration is required for the construction.
+uniformity on a module over a possibly noncommutative ring. Its separated completion
+`Antitone.EnergyCompletion` carries a filtration by the closures of the images of these
+submodules. The original filtration need not be separated or exhaustive.
 
 * `Antitone.toEnergyCompletion_mem_completedFiltration_iff` and
   `Antitone.exists_sub_toEnergyCompletion_mem` give reflection of energy bounds and
@@ -44,46 +45,38 @@ open TauCeti
 
 namespace Antitone
 
-variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
 
 section Uniformity
 
 variable {F : ℝ → Submodule R M} (hF : Antitone F)
 
--- The discrete scalar topology imposes no extra conditions on the filtration.
-include hF in
-private theorem energyBasis :
-    let _ : TopologicalSpace R := ⊥
-    SubmodulesBasis F := by
-  let _ : TopologicalSpace R := ⊥
-  let _ : DiscreteTopology R := ⟨rfl⟩
-  exact ⟨fun c d ↦ ⟨max c d, le_inf (hF (le_max_left c d))
-    (hF (le_max_right c d))⟩, fun x c ↦ by simp [nhds_discrete]⟩
-
+-- Mathlib's SubmodulesBasis requires commutative scalars. Restricting to ℤ preserves the
+-- underlying sets of the cutoffs, so the same basis defines the additive uniformity.
 /-- The additive uniformity in which two elements are close when their difference has
 high energy. -/
 @[instance_reducible]
 def energyUniformSpace : UniformSpace M :=
-  let _ : TopologicalSpace R := ⊥
-  (energyBasis hF).toModuleFilterBasis.toAddGroupFilterBasis.uniformSpace
+  ((Submodule.restrictScalars_monotone ℤ R M).comp_antitone hF).directed_ge.submodulesBasis
+    |>.toModuleFilterBasis.toAddGroupFilterBasis.uniformSpace
 
-instance : @IsUniformAddGroup M (energyUniformSpace hF) _ := by
-  let _ : TopologicalSpace R := ⊥
-  exact (energyBasis hF).toModuleFilterBasis.toAddGroupFilterBasis.isUniformAddGroup
+instance : @IsUniformAddGroup M (energyUniformSpace hF) _ :=
+  ((Submodule.restrictScalars_monotone ℤ R M).comp_antitone hF).directed_ge.submodulesBasis
+    |>.toModuleFilterBasis.toAddGroupFilterBasis.isUniformAddGroup
 
 /-- Energy cutoffs give a neighbourhood basis at zero on the original module. -/
 theorem hasBasis_nhds_zero_energyUniformSpace :
     let _ := energyUniformSpace hF
     (𝓝 (0 : M)).HasBasis (fun _ : ℝ ↦ True)
       fun c ↦ (F c : Set _) := by
-  let _ : TopologicalSpace R := ⊥
-  exact (energyBasis hF).hasBasis_nhds_zero
+  have h := ((Submodule.restrictScalars_monotone ℤ R M).comp_antitone hF).directed_ge
+  simpa only [Function.comp_apply, Submodule.coe_restrictScalars] using
+    h.submodulesBasis.hasBasis_nhds_zero
 
 instance : @UniformContinuousConstSMul R M (energyUniformSpace hF) _ := by
   let _ := energyUniformSpace hF
-  let _ : TopologicalSpace R := ⊥
-  let _ : DiscreteTopology R := ⟨rfl⟩
-  have : ContinuousSMul R M := (energyBasis hF).toModuleFilterBasis.continuousSMul
+  have := IsLinearTopology.mk_of_hasBasis R (hasBasis_nhds_zero_energyUniformSpace hF)
+  have := IsLinearTopology.continuousConstSMul R M
   exact uniformContinuousConstSMul_of_continuousConstSMul R M
 
 /-- The separated completion of a module for the uniformity of a decreasing filtration. -/
@@ -205,7 +198,7 @@ open Antitone
 
 namespace TauCeti
 
-variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
   {F : ℝ → Submodule R M} {hF : Antitone F}
 
 /-- Continuous semilinear maps from the completion to a Hausdorff target agree if they agree
@@ -223,7 +216,7 @@ end TauCeti
 
 namespace LinearMap
 
-variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {F : ℝ → Submodule R M}
+variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M] {F : ℝ → Submodule R M}
 
 section Lift
 
@@ -266,7 +259,7 @@ end Lift
 
 section Map
 
-variable {S : Type*} [CommRing S] {σ : R →+* S}
+variable {S : Type*} [Ring S] {σ : R →+* S}
   {N : Type*} [AddCommGroup N] [Module S N] {G : ℝ → Submodule S N}
   (f : M →ₛₗ[σ] N)
   (hF : Antitone F) (hG : Antitone G)
@@ -302,7 +295,7 @@ theorem energyMap_id :
   intro w
   simp
 
-variable {T P : Type*} [CommRing T] [AddCommGroup P] [Module T P] {H : ℝ → Submodule T P}
+variable {T P : Type*} [Ring T] [AddCommGroup P] [Module T P] {H : ℝ → Submodule T P}
   {τ : S →+* T} {ρ : R →+* T} [RingHomCompTriple σ τ ρ]
 
 /-- Completion commutes with composition, independently of the cutoff bounds used. -/
