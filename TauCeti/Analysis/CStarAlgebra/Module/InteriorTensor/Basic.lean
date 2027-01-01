@@ -9,6 +9,7 @@ public import TauCeti.Analysis.CStarAlgebra.Module.Action
 public import TauCeti.Analysis.CStarAlgebra.Module.Completion
 public import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.Form
 public import TauCeti.Analysis.CStarAlgebra.Module.Unitary
+import TauCeti.Analysis.CStarAlgebra.Hom
 
 /-!
 # The interior tensor product of Hilbert C⋆-modules
@@ -35,12 +36,13 @@ identified in the completion, which is Hausdorff.
   `inner_ofTensor_ofTensor`, `inner_tmul_tmul`, `smul_ofTensor`, `coeff_smul_tmul`.
 * `TauCeti.InteriorTensorProduct.op_smul_tmul`: the balancing identity
   `x b ⊗ y = x ⊗ φ b y`.
+* `TauCeti.InteriorTensorProduct.norm_tmul_le`, `continuous_tmul`: `‖x ⊗ y‖ ≤ ‖x‖ ‖y‖` and
+  continuity of the elementary tensor.
 * `TauCeti.InteriorTensorProduct.denseRange_ofTensor`, `topologicalClosure_span_range_tmul`:
   density of the algebraic tensor product and of the span of the elementary tensors.
 * `TauCeti.InteriorTensorProduct.induction_on`, `TauCeti.InteriorTensorProduct.ext`: closed
   properties and continuous (semi)linear maps out of `E ⊗_B F` are determined on the algebraic
   tensor product, respectively on the elementary tensors.
-* `TauCeti.InteriorTensorProduct.norm_tmul_le`: `‖x ⊗ y‖ ≤ ‖x‖ ‖y‖`, for complete `F`.
 * `TauCeti.InteriorTensorProduct.tmulRight E φ y`: the continuous linear map `x ↦ x ⊗ y`.
 * `TauCeti.InteriorTensorProduct.ext_tmul_tmul`: continuous (semi)linear maps out of an iterated
   interior tensor product `(E ⊗_B M) ⊗_C F` are determined on the elementary tensors `x ⊗ m ⊗ y`.
@@ -360,6 +362,25 @@ theorem smul_tmul' (c : ℂ) (x : E) (y : F) :
     tmul E φ x (c • y) = c • tmul E φ x y := by
   simp [← ofTensor_tmul, TensorProduct.tmul_smul]
 
+/-- `‖x ⊗ y‖ ≤ ‖x‖ ‖y‖` in the interior tensor product. -/
+theorem norm_tmul_le (x : E) (y : F) : ‖tmul E φ x y‖ ≤ ‖x‖ * ‖y‖ := by
+  refine (sq_le_sq₀ (norm_nonneg _) (by positivity)).1 ?_
+  rw [mul_pow, CStarModule.norm_sq_eq A, inner_tmul_tmul, CStarModule.norm_sq_eq Bᵐᵒᵖ (x := x),
+    ← norm_unop, sq ‖y‖]
+  set c := unop (inner Bᵐᵒᵖ x x)
+  have h : ‖φ c y‖ ≤ ‖c‖ * ‖y‖ := ((φ c).le_opNorm y).trans
+    (mul_le_mul_of_nonneg_right (NonUnitalStarAlgHom.norm_apply_le_of_normedStarGroup φ c)
+      (norm_nonneg y))
+  calc ‖inner A y (φ c y)‖ ≤ ‖y‖ * ‖φ c y‖ := CStarModule.norm_inner_le F
+    _ ≤ ‖y‖ * (‖c‖ * ‖y‖) := mul_le_mul_of_nonneg_left h (norm_nonneg _)
+    _ = ‖c‖ * (‖y‖ * ‖y‖) := by ring
+
+/-- The elementary tensor `x ⊗ y` depends continuously on `(x, y)`. -/
+@[fun_prop]
+theorem continuous_tmul : Continuous fun p : E × F ↦ tmul E φ p.1 p.2 :=
+  ((TensorProduct.curry (ofTensor E φ)).mkContinuous₂ 1 fun x y ↦ by
+    simpa using norm_tmul_le x y).continuous₂
+
 /-- The coefficient action on elementary tensors: `a • (x ⊗ y) = x ⊗ (a • y)`. -/
 @[simp] theorem coeff_smul_tmul (a : A) (x : E) (y : F) :
     a • tmul E φ x y = tmul E φ x (a • y) := by
@@ -410,18 +431,6 @@ theorem ext {R G : Type*} [Semiring R] {σ : ℂ →+* R} [TopologicalSpace G] [
     (Submodule.dense_iff_topologicalClosure_eq_top.2 (topologicalClosure_span_range_tmul E φ))
     (by rintro _ ⟨⟨x, y⟩, rfl⟩; exact h x y)
 
-section Norm
-
-variable [CompleteSpace F]
-
-/-- The norm of an elementary tensor: `‖x ⊗ y‖ ≤ ‖x‖ ‖y‖`. -/
-theorem norm_tmul_le (x : E) (y : F) : ‖tmul E φ x y‖ ≤ ‖x‖ * ‖y‖ := by
-  refine le_of_sq_le_sq ?_ (by positivity)
-  rw [CStarModule.norm_sq_eq A, inner_tmul_tmul]
-  refine (AdjointableMap.norm_inner_starHom_apply_le φ _ y y).trans_eq ?_
-  rw [MulOpposite.norm_unop, ← CStarModule.norm_sq_eq Bᵐᵒᵖ]
-  ring
-
 variable (E φ) in
 /-- The continuous linear map `x ↦ x ⊗ y` from `E` to `E ⊗_B F` given by a vector `y : F`. -/
 noncomputable def tmulRight (y : F) : E →L[ℂ] InteriorTensorProduct E φ :=
@@ -446,8 +455,6 @@ theorem ext_tmul_tmul {C M R G : Type*} [NonUnitalCStarAlgebra C] [PartialOrder 
   have hz : f.comp (tmulRight _ χ y) = g.comp (tmulRight _ χ y) :=
     ext fun x m ↦ by simpa using h x m y
   simpa using DFunLike.congr_fun hz z
-
-end Norm
 
 section Lift
 

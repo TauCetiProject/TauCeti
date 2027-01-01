@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.Homotopy.Lift
 public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Fibration
 public import TauCeti.Topology.PathSpace.Moore.OverMap.Pullback
-import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.CoefficientPairing.Homotopy
+import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.CoefficientPairing.HomotopyPullback
 
 /-!
 # Homotopy lifts between saturated regions and maps of homotopy pullbacks
@@ -41,7 +41,9 @@ modules. In particular no orientations are needed, and the coefficient ring is a
 The reason is that both ways around the square pair the coefficients with chains of
 `θ₁^* P_{y₀} Y`: one with the images under `j` of the chains of the Latour cells of `f₀`, the other
 with the combinations by `ν` of those of `f₁`. The two families solve the same cocycle equation and
-are homotopic by assumption, and pairings with homotopic solutions agree in homology.
+are homotopic by assumption, and pairings with homotopic solutions agree in homology
+(`IsHomotopyLift.homologyMap_continuationHom_comp_coefficientPairingCochainMap` in the namespace
+`TauCeti.RowFiniteContinuationCocycle`).
 
 ## Main results
 
@@ -101,24 +103,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   (Γ₀ : CellChainSystem (hX₀.morseLatourCellComp hc₀) S₀)
   (Γ₁ : CellChainSystem (hX₁.morseLatourCellComp hc₁) S₁)
 
-omit [CompactSpace M'] [T2Space M'] [DecidablePred (· ∈ W₁)] in
-/-- The evaluated chains of the Latour cells of `W₀`, pushed forward along a map over `Y` to the
-pulled-back path fibration of `W₁`, solve the cocycle equation of `W₀`. -/
-private theorem linearCombination_pathMap_evaluatedChain (x : criticalPointsIn 𝓘(ℝ, E) f₀ W₀) :
-    Finsupp.linearCombination (normalizedCubicalChainAlgebra (MooreLoopSpace Y y₀) R)
-        (cubicalChainModuleLinearMap (G' := Unit) R (j.pathMap y₀) ∘
-          (hX₀.regionCellChainSystem hf₀ hdense₀ hW₀ hc₀ Γ₀).evaluatedChain
-            (hX₀.regionCellEvaluation hf₀ hdense₀ hW₀ hc₀ h₀ hθ₀) Unit)
-        ((hX₀.regionBarraudCorneaCocycle hf₀ hdense₀ hW₀ hc₀ hθ₀ S₀).toRowFinite.m x) =
-      cubicalChainModuleDifferential (MoorePathPullback θ₁ y₀) Unit R
-        ((cubicalChainModuleLinearMap (G' := Unit) R (j.pathMap y₀) ∘
-          (hX₀.regionCellChainSystem hf₀ hdense₀ hW₀ hc₀ Γ₀).evaluatedChain
-            (hX₀.regionCellEvaluation hf₀ hdense₀ hW₀ hc₀ h₀ hθ₀) Unit) x) := by
-  rw [Function.comp_apply, cubicalChainModuleDifferential_linearMap,
-    ← hX₀.linearCombination_evaluatedChain_regionCellEvaluation hf₀ hdense₀ hW₀ hc₀ h₀ hθ₀ Unit
-      Γ₀ x,
-    cubicalChainModuleLinearMap_linearCombination _ j.pathMap_smul]
-
 variable {ν : ContinuationCocycle (hX₀.regionBarraudCorneaCocycle hf₀ hdense₀ hW₀ hc₀ hθ₀ S₀)
     (hX₁.regionBarraudCorneaCocycle hf₁ hdense₁ hW₁ hc₁ hθ₁ S₁)}
   (hν : ν.toRowFinite.IsHomotopyLift
@@ -145,37 +129,20 @@ theorem homologyMap_continuationHom_comp_dgMorseRegionFibrationHom_of_isHomotopy
       homologyMap (hX₀.dgMorseRegionFibrationHom hf₀ hdense₀ hW₀ hc₀ h₀ hθ₀ Γ₀ p ≫
         extendMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom
           (j.replacementPullbackMap p))) ComplexShape.embeddingDownNat) i := by
-  have hdeg' (x : criticalPointsIn 𝓘(ℝ, E) f₀ W₀) :=
-    cubicalChainModuleLinearMap_mem (G' := Unit) (R := R) (j.pathMap y₀)
-      ((hX₀.regionCellChainSystem hf₀ hdense₀ hW₀ hc₀ Γ₀).evaluatedChain_mem (K := Unit)
-        (e := hX₀.regionCellEvaluation hf₀ hdense₀ hW₀ hc₀ h₀ hθ₀) x)
-  have hc' := hX₀.linearCombination_pathMap_evaluatedChain hW₀ h₀ hf₀ hc₀ hdense₀ hθ₀ j Γ₀
-  obtain ⟨k, hk_mem, hk⟩ := RowFiniteContinuationCocycle.isHomotopyLift_iff.1 hν
-  have key := homologyMap_continuationHom_comp_coefficientPairingCochainMap_eq
-    ν.toRowFinite hdeg' hc'
-    ((hX₁.regionCellChainSystem hf₁ hdense₁ hW₁ hc₁ Γ₁).evaluatedChain_mem)
-    (hX₁.linearCombination_evaluatedChain_regionCellEvaluation hf₁ hdense₁ hW₁ hc₁ h₁ hθ₁ Unit Γ₁)
-    hk_mem hk (MooreReplacementPullback.appendFromMap_op_smul (p := p)) i
-  -- Pairing with the mapped cells is pairing with the cells, followed by the map of pullbacks.
-  have hpair := (coefficientPairingCochainMap_cubicalChainModuleLinearMap_comp _
+  have key := hν.homologyMap_continuationHom_comp_coefficientPairingCochainMap
     ((hX₀.regionCellChainSystem hf₀ hdense₀ hW₀ hc₀ Γ₀).evaluatedChain_mem)
     (hX₀.linearCombination_evaluatedChain_regionCellEvaluation hf₀ hdense₀ hW₀ hc₀ h₀ hθ₀ Unit Γ₀)
-    (j.pathMap y₀) hc' (MooreReplacementPullback.appendFromMap_op_smul (p := p))
-    (fun a x y ↦ congrArg (j.replacementPullbackMap p)
-      (MooreReplacementPullback.appendFromMap_op_smul a x y))
-    (j.replacementPullbackMap_comp_appendFromMap p y₀).symm).trans
-      (coefficientPairingCochainMap_comp_extendMap _ _ _
-        MooreReplacementPullback.appendFromMap_op_smul _).symm
+    ((hX₁.regionCellChainSystem hf₁ hdense₁ hW₁ hc₁ Γ₁).evaluatedChain_mem)
+    (hX₁.linearCombination_evaluatedChain_regionCellEvaluation hf₁ hdense₁ hW₁ hc₁ h₁ hθ₁ Unit Γ₁)
+    p i
   rw [dgMorseRegionFibrationHom_def, dgMorseRegionFibrationHom_def]
   -- The DG Morse complexes are twisted complexes only up to unfolding `dgMorseRegionComplex`, so
   -- the squares are pasted as terms.
   exact (congrArg (homologyMap · i)
       (ContinuationCocycle.continuationHom_twistedCochainComplexIsoToRowFinite_hom_assoc
         _ _ _)).trans <|
-    (homologyMap_comp _ _ _).trans <|
-      (whisker_eq _ (key.trans (congrArg (homologyMap · i) hpair))).trans <|
-        (homologyMap_comp _ _ _).symm.trans <|
-          congrArg (homologyMap · i) (Category.assoc _ _ _).symm
+    (homologyMap_comp _ _ _).trans <| (whisker_eq _ key).trans <|
+      (homologyMap_comp _ _ _).symm.trans <| congrArg (homologyMap · i) (Category.assoc _ _ _).symm
 
 /-- **Homotopy lifts and maps of homotopy pullbacks.** Let `ν` be a continuation cocycle between the
 Barraud–Cornea cocycles of two saturated regions `W₀` and `W₁` which covers, up to homotopy, the

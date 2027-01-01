@@ -130,6 +130,8 @@ Frobenius.
 * `Rep.FiniteCyclicGroup.map_groupCohomologyπEven_two`: a homomorphism of finite cyclic groups
   sending `g` to `g' ^ d`, with `d · |G| = m · |G'|`, sends the class of `b` to the class of
   `m • b`.
+* `Rep.FiniteCyclicGroup.prod_smul_eq_one_iff_exists_div_smul`: Hilbert 90 for an action on a
+  commutative group `M` with `H¹(G, M) = 0`: the elements of norm `1` are the `y / g • y`.
 
 ## References
 
@@ -970,5 +972,46 @@ theorem addOrderOf_groupCohomologyπEven_one
       (by rw [smul_eq_mul, eq_comm])
   exact Nat.dvd_antisymm (addOrderOf_dvd_iff_nsmul_eq_zero.2 ((key _).2 dvd_rfl))
     ((key _).1 (addOrderOf_nsmul_eq_zero _))
+
+end Rep.FiniteCyclicGroup
+
+namespace Rep.FiniteCyclicGroup
+
+/-- **Hilbert 90 for a cyclic group with vanishing `H¹`.** Let a finite cyclic group `G` with
+generator `g` act on a commutative group `M` with `H¹(G, M) = 0`. The product of the conjugates of
+`x : M` is `1` exactly when `x = y / g • y` for some `y`. For the units of a cyclic
+extension of fields, the forward direction is Mathlib's
+`groupCohomology.exists_div_of_norm_eq_one`. -/
+theorem prod_smul_eq_one_iff_exists_div_smul {G M : Type} [Group G] [Fintype G] [CommGroup M]
+    [MulDistribMulAction G M] [Subsingleton (groupCohomology (Rep.ofMulDistribMulAction G M) 1)]
+    {g : G} (hg : ∀ h, h ∈ Subgroup.zpowers g) {x : M} :
+    ∏ h : G, h • x = 1 ↔ ∃ y : M, y / g • y = x := by
+  classical
+  refine ⟨fun hx ↦ ?_, ?_⟩
+  -- The argument is that of Mathlib's `groupCohomology.exists_div_of_norm_eq_one`, with
+  -- the units of a field replaced by any `M` with vanishing `H¹`.
+  · let : IsCyclic G := ⟨⟨g, hg⟩⟩
+    let := IsCyclic.commGroup (α := G)
+    let a : Rep.ofMulDistribMulAction G M := Rep.toAdditive.symm (Additive.ofMul x)
+    -- `Rep.toAdditive` reads the additive module of the representation in the group `M`.
+    have ha : (Rep.ofMulDistribMulAction G M).norm.asHom.hom a = 0 := by
+      apply Rep.toAdditive.injective
+      apply Additive.toMul.injective
+      rw [Rep.norm_apply, map_zero, toMul_zero, ← hx]
+      exact Representation.norm_ofMulDistribMulAction_eq (Additive.ofMul x)
+    obtain ⟨b, hb⟩ := (groupCohomologyπOdd_eq_zero_iff (Rep.ofMulDistribMulAction G M) g hg 1
+      odd_one ⟨a, ha⟩).mp (Subsingleton.elim _ _)
+    have hb' : (Rep.ofMulDistribMulAction G M).ρ g b - b = a := by simpa [Rep.sub_hom] using hb
+    have hact : (Rep.toAdditive ((Rep.ofMulDistribMulAction G M).ρ g b)).toMul =
+        g • (Rep.toAdditive b).toMul :=
+      congrArg Additive.toMul (Rep.ofMulDistribMulAction_ρ_apply_apply g (Rep.toAdditive b))
+    refine ⟨(Rep.toAdditive b).toMul⁻¹, ?_⟩
+    rw [smul_inv', inv_div_inv]
+    simpa only [map_sub, toMul_sub, hact, a, AddEquiv.apply_symm_apply, toMul_ofMul] using
+      congrArg (fun c ↦ (Rep.toAdditive c).toMul) hb'
+  · rintro ⟨y, rfl⟩
+    simp only [smul_div', Finset.prod_div_distrib, smul_smul]
+    rw [div_eq_one]
+    exact ((Group.mulRight_bijective g).prod_comp fun h ↦ h • y).symm
 
 end Rep.FiniteCyclicGroup
