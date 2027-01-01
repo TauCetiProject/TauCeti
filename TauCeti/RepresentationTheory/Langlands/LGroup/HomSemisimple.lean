@@ -20,7 +20,7 @@ Let a finite group `Q` act on an affine group `G` over a commutative ring `k`, u
 `K` be a field over `k`, and let `φ : Γ → G(K) ⋊ Q` be a homomorphism from a group or monoid `Γ` to
 the finite form of the L-group of `G`. An algebraic representation `τ` of the affine group `G ⋊ Q`
 on a `k`-module `V` gives the representation `τ ∘ φ` of `Γ` on `K ⊗ V`
-(`TauCeti.Langlands.LGroup.homRepresentation`). For a Galois or Weil group `Γ` this is the local
+(`TauCeti.Langlands.LGroup.algebraicComp`). For a Galois or Weil group `Γ` this is the local
 system attached to `φ` and `τ`.
 
 The homomorphism `φ` is *semisimple* (`TauCeti.Langlands.LGroup.IsSemisimpleHom`) if `τ ∘ φ` is a
@@ -31,12 +31,12 @@ group `SL₂`, but it has unipotent values other than `1`.
 
 ## Main definitions
 
-* `TauCeti.Langlands.LGroup.homRepresentation φ V`: the representation `τ ∘ φ`.
+* `TauCeti.Langlands.LGroup.algebraicComp φ V`: the representation `τ ∘ φ`.
 * `TauCeti.Langlands.LGroup.IsSemisimpleHom φ`: semisimple homomorphisms.
 
 ## Main results
 
-* `TauCeti.Langlands.LGroup.fgContinuousOnCompacts_homRepresentation`: if `φ` is continuous, then so
+* `TauCeti.Langlands.LGroup.fgContinuousOnCompacts_algebraicComp`: if `φ` is continuous, then so
   is `τ ∘ φ`.
 * `TauCeti.Langlands.LGroup.isSemisimpleHom_conj_iff`: invariance under conjugation.
 * `TauCeti.Langlands.LGroup.IsSemisimpleHom.map`: homomorphisms of L-groups preserve semisimple
@@ -62,7 +62,7 @@ namespace TauCeti.Langlands.LGroup
 
 universe u
 
-section HomRepresentation
+section AlgebraicComp
 
 variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{u} k} {Q : Type u} [Group Q]
   [Finite Q] {ρ : Q →* Aut H} {K : Type u} [CommRing K] [Algebra k K] {Γ : Type*} [Monoid Γ]
@@ -74,14 +74,21 @@ variable (φ : Γ →* LGroup ρ K) (V : Type*) [AddCommMonoid V] [Module k V]
 
 /-- **The representation `τ ∘ φ`** of `Γ` on `K ⊗ V`, for a homomorphism `φ : Γ → G(K) ⋊ Q` and an
 algebraic representation `τ` of `G ⋊ Q` on `V`. -/
-def homRepresentation : Representation K Γ (K ⊗[k] V) :=
+def algebraicComp : Representation K Γ (K ⊗[k] V) :=
   MonoidHom.comp (representation ρ K V) φ
 
 /-- The value of `τ ∘ φ` at `γ` is the action of `φ γ`. -/
 @[simp]
-theorem homRepresentation_apply (γ : Γ) :
-    homRepresentation φ V γ = representation ρ K V (φ γ) :=
+theorem algebraicComp_apply (γ : Γ) :
+    algebraicComp φ V γ = representation ρ K V (φ γ) :=
   (rfl)
+
+/-- The value of `τ ∘ φ` at `γ` is the action on the comodule `V` of the point of `G ⋊ Q` given by
+`φ γ`. -/
+theorem algebraicComp_apply_eq_endOfPoint (γ : Γ) :
+    algebraicComp φ V γ =
+      Comodule.endOfPoint V (ConstantGroup.semidirectPoint ρ K (φ γ)).ofConv := by
+  rw [algebraicComp_apply, representation_apply, Comodule.pointsRepresentation_apply]
 
 end
 
@@ -89,46 +96,44 @@ end
 `Q`-equivariant homomorphism and `V` a representation of `G' ⋊ Q`. The representation of `Γ` given
 by `φ` and the pullback of `V` to `G ⋊ Q` is the one given by `V` and the composite of `φ` with the
 homomorphism of L-groups. -/
-theorem homRepresentation_corestrict_mapNormal (φ : Γ →* LGroup ρ K)
+theorem algebraicComp_corestrict_mapNormal (φ : Γ →* LGroup ρ K)
     {H' : _root_.CommHopfAlgCat.{u} k} {ρ' : Q →* Aut H'} {f : H' ⟶ H}
     (h : ∀ q, (ρ' q).asIso.hom ≫ f = f ≫ (ρ q).asIso.hom) (V : Type*) [AddCommMonoid V]
     [Module k V] [Comodule k (ConstantGroup.action ρ').coordinateHopfAlgebra V] :
     letI := Comodule.Corestrict (M := V) (ConstantGroup.mapNormal f h).hom.toCoalgHom
-    homRepresentation φ V = homRepresentation ((LGroup.map f (.id Q) h K).comp φ) V := by
-  rw [homRepresentation, homRepresentation, representation_corestrict_mapNormal h,
+    algebraicComp φ V = algebraicComp ((LGroup.map f (.id Q) h K).comp φ) V := by
+  rw [algebraicComp, algebraicComp, representation_corestrict_mapNormal h,
     MonoidHom.comp_assoc]
 
 /-- For the trivial representation `τ` of `G ⋊ Q` on `V`, the representation `τ ∘ φ` is trivial. -/
-theorem homRepresentation_trivial (φ : Γ →* LGroup ρ K) (V : Type*) [AddCommMonoid V] [Module k V] :
+theorem algebraicComp_trivial (φ : Γ →* LGroup ρ K) (V : Type*) [AddCommMonoid V] [Module k V] :
     letI : Comodule k (ConstantGroup.action ρ).coordinateHopfAlgebra V := Comodule.trivial
-    homRepresentation φ V = Representation.trivial K Γ (K ⊗[k] V) := by
+    algebraicComp φ V = Representation.trivial K Γ (K ⊗[k] V) := by
   let : Comodule k (ConstantGroup.action ρ).coordinateHopfAlgebra V := Comodule.trivial
   ext1 γ
-  rw [homRepresentation_apply, representation_apply, Comodule.pointsRepresentation_apply,
-    Comodule.endOfPoint_trivial]
+  rw [algebraicComp_apply_eq_endOfPoint, Comodule.endOfPoint_trivial]
   exact LinearMap.ext fun v ↦ (Representation.trivial_apply ..).symm
 
 /-- **The representation `τ ∘ φ` is continuous if `φ` is.** Let the `Q`-component of `φ` be locally
 constant, and let each function on `G` give a function on `Γ` which, on compact subsets, is
 continuous with a finite coefficient model over a topological ring `R`. Then the matrix coefficients
 of `τ ∘ φ` have this property too. -/
-theorem fgContinuousOnCompacts_homRepresentation {R : Type*} [CommSemiring R] [TopologicalSpace R]
+theorem fgContinuousOnCompacts_algebraicComp {R : Type*} [CommSemiring R] [TopologicalSpace R]
     [Algebra R K] [TopologicalSpace Γ] {φ : Γ →* LGroup ρ K}
     (hright : IsLocallyConstant fun γ ↦ (φ γ).right)
     (hleft : ∀ a : H, FGContinuousOnCompacts R fun γ ↦ (φ γ).left.ofConv a) {V : Type*}
     [AddCommMonoid V] [Module k V] [Comodule k (ConstantGroup.action ρ).coordinateHopfAlgebra V]
     (f : K ⊗[k] V →ₗ[K] K) (v : K ⊗[k] V) :
-    FGContinuousOnCompacts R fun γ ↦ f (homRepresentation φ V γ v) := by
+    FGContinuousOnCompacts R fun γ ↦ f (algebraicComp φ V γ v) := by
   have := SMulCommClass.of_commMonoid k R K
   rw [fgContinuousOnCompacts_iff]
   intro C hC
   have hpoint (b) := fgContinuousOnCompacts_iff.1
     (ConstantGroup.fgContinuousOnCompacts_semidirectPoint_apply hright hleft b) C hC
-  simpa only [homRepresentation_apply, representation_apply, Comodule.pointsRepresentation_apply,
-    LinearMap.restrictScalars_apply]
-    using (Comodule.fgContinuous_endOfPoint hpoint v).map (f.restrictScalars R)
+  simpa only [algebraicComp_apply_eq_endOfPoint, LinearMap.restrictScalars_apply] using
+    (Comodule.fgContinuous_endOfPoint hpoint v).map (f.restrictScalars R)
 
-end HomRepresentation
+end AlgebraicComp
 
 variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{u} k} {Q : Type u} [Group Q] [Finite Q]
   {ρ : Q →* Aut H} {K : Type u} [Field K] [Algebra k K] {Γ : Type*} [Monoid Γ]
@@ -139,13 +144,13 @@ generated `k`-module, that is, for every finite-dimensional `τ` if `k` is a fie
 def IsSemisimpleHom (φ : Γ →* LGroup ρ K) : Prop :=
   ∀ (V : Type u) [AddCommGroup V] [Module k V] [Module.Finite k V]
     [Comodule k (ConstantGroup.action ρ).coordinateHopfAlgebra V],
-    (homRepresentation φ V).IsSemisimpleRepresentation
+    (algebraicComp φ V).IsSemisimpleRepresentation
 
 /-- The definition of semisimple homomorphisms. -/
 theorem isSemisimpleHom_iff {φ : Γ →* LGroup ρ K} : IsSemisimpleHom φ ↔
     ∀ (V : Type u) [AddCommGroup V] [Module k V] [Module.Finite k V]
       [Comodule k (ConstantGroup.action ρ).coordinateHopfAlgebra V],
-      (homRepresentation φ V).IsSemisimpleRepresentation :=
+      (algebraicComp φ V).IsSemisimpleRepresentation :=
   .rfl
 
 /-- **Conjugation preserves semisimple homomorphisms**: a conjugate homomorphism gives equivalent
@@ -153,10 +158,10 @@ representations. -/
 theorem IsSemisimpleHom.conj {φ : Γ →* LGroup ρ K} (hφ : IsSemisimpleHom φ) (x : LGroup ρ K) :
     IsSemisimpleHom ((MulAut.conj x : LGroup ρ K →* LGroup ρ K).comp φ) := fun V _ _ _ _ ↦ by
   have := hφ V
-  let f : (homRepresentation φ V).IntertwiningMap
-      (homRepresentation ((MulAut.conj x : LGroup ρ K →* LGroup ρ K).comp φ) V) :=
+  let f : (algebraicComp φ V).IntertwiningMap
+      (algebraicComp ((MulAut.conj x : LGroup ρ K →* LGroup ρ K).comp φ) V) :=
     ⟨representation ρ K V x, fun γ ↦ by
-      simp only [homRepresentation_apply, MonoidHom.comp_apply, MonoidHom.coe_ofClass,
+      simp only [algebraicComp_apply, MonoidHom.comp_apply, MonoidHom.coe_ofClass,
         MulAut.conj_apply, ← Module.End.mul_eq_comp, ← map_mul, inv_mul_cancel_right]⟩
   exact f.isSemisimpleRepresentation_of_surjective ((representation ρ K V).apply_bijective x).2
 
@@ -176,7 +181,7 @@ theorem IsSemisimpleHom.map {φ : Γ →* LGroup ρ K} (hφ : IsSemisimpleHom φ
     (h : ∀ q, (ρ' q).asIso.hom ≫ f = f ≫ (ρ q).asIso.hom) :
     IsSemisimpleHom ((LGroup.map f (.id Q) h K).comp φ) := fun V _ _ _ _ ↦ by
   let := Comodule.Corestrict (M := V) (ConstantGroup.mapNormal f h).hom.toCoalgHom
-  exact homRepresentation_corestrict_mapNormal φ h V ▸ hφ V
+  exact algebraicComp_corestrict_mapNormal φ h V ▸ hφ V
 
 /-- **A homomorphism with cyclic image generated by a semisimple element is semisimple.** Here an
 element of `G(K) ⋊ Q` is semisimple if it is so as a point of the affine group `G ⋊ Q`. -/
@@ -184,9 +189,9 @@ theorem isSemisimpleHom_of_forall_exists_zpow {Γ : Type*} [Group Γ] {φ : Γ �
     (h : ∀ γ, ∃ n : ℤ, φ γ = φ (γ₀ ^ n))
     (hss : IsSemisimplePoint (ConstantGroup.semidirectPoint ρ K (φ γ₀))) :
     IsSemisimpleHom φ := fun V _ _ _ _ ↦ by
-  refine (homRepresentation φ V).isSemisimpleRepresentation_of_forall_exists_zpow (g₀ := γ₀)
-    (fun γ ↦ (h γ).imp fun n hn ↦ by rw [homRepresentation_apply, hn, homRepresentation_apply]) ?_
-  rw [homRepresentation_apply, representation_apply, Comodule.pointsRepresentation_apply]
+  refine (algebraicComp φ V).isSemisimpleRepresentation_of_forall_exists_zpow (g₀ := γ₀)
+    (fun γ ↦ (h γ).imp fun n hn ↦ by rw [algebraicComp_apply, hn, algebraicComp_apply]) ?_
+  rw [algebraicComp_apply_eq_endOfPoint]
   exact hss.isSemisimple_endOfPoint_of_finite V
 
 end TauCeti.Langlands.LGroup

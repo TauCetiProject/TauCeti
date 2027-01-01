@@ -38,6 +38,7 @@ has one well-defined conjugacy class of values at the geometric Frobenius elemen
 * `TauCeti.WeilGroup.hasLocalDegree_conj_iff`: invariance under conjugation.
 * `TauCeti.WeilGroup.HasLocalDegree.exists_conj_eq_mul`: uniqueness up to conjugation and inertia.
 * `TauCeti.WeilGroup.HasLocalDegree.degree_eq`: the degree is `deg P` times the local degree.
+* `TauCeti.WeilGroup.HasLocalDegree.unique`: an element has at most one local degree at `P`.
 
 ## References
 
@@ -147,14 +148,19 @@ theorem HasLocalDegree.isConj_apply {M : Type*} [Monoid M] {φ : WeilGroup k F E
     (hφ : ∀ i, HasLocalDegree P i 1 → φ i = 1) (h : HasLocalDegree P u n)
     (h' : HasLocalDegree P u' n) : IsConj (φ u') (φ u) := by
   obtain ⟨v, i, hi, hv⟩ := h.exists_conj_eq_mul h'
-  refine ⟨φ.toHomUnits v, ?_⟩
-  rw [SemiconjBy, MonoidHom.coe_toHomUnits, ← map_mul, mul_inv_eq_iff_eq_mul.1 hv, map_mul,
-    map_mul, hφ i hi, one_mul]
+  simpa only [map_mul, hφ i hi, one_mul] using φ.map_isConj (isConj_iff.2 ⟨v, hv⟩)
 
 /-- **The degree of an element of local degree `n` at `P`** is `n` times the degree of `P`. -/
 theorem HasLocalDegree.degree_eq [Infinite (algebraicClosure k E)] (h : HasLocalDegree P u n) :
     degree k F E u = n ^ P.degree := by
   obtain ⟨j, w, hw, rfl⟩ := h
   rw [degree_equivWeilSubgroup_symm, degree_localWeilMap_completion, hw, inv_inv]
+
+/-- **The local degree at `P` is unique.** So a geometric Frobenius element at `P` is not an inertia
+element at `P`. -/
+theorem HasLocalDegree.unique [Infinite (algebraicClosure k E)] {m : Multiplicative ℤ}
+    (h : HasLocalDegree P u m) (h' : HasLocalDegree P u n) : m = n :=
+  pow_left_injective (Nat.one_le_iff_ne_zero.1 P.one_le_degree)
+    (h.degree_eq.symm.trans h'.degree_eq)
 
 end TauCeti.WeilGroup

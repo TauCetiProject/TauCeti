@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.Semisimple
 public import Mathlib.RepresentationTheory.Semisimple
 public import TauCeti.RepresentationTheory.OfGL
-import TauCeti.LinearAlgebra.Semisimple
 import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.Semisimple
 
@@ -53,15 +52,16 @@ theorem isSemisimpleRepresentation_of_forall_exists_zpow {G : Type*} [Group G]
     (hss : Module.End.IsSemisimple (ρ g₀)) : ρ.IsSemisimpleRepresentation := by
   refine ⟨fun U ↦ ?_⟩
   obtain ⟨q, hq, hUq⟩ := Module.End.isSemisimple_iff.1 hss U.toSubmodule (U.apply_mem_toSubmodule g₀)
-  -- The operator `ρ g₀` is semisimple and injective on `q`, so it maps `q` onto itself.
+  -- The image of `q` is a complement of `U` too, and it lies in `q`, so it is `q`.
   have hmap : q.map (ρ g₀) = q := by
-    have hinj : Function.Injective ((ρ g₀).restrict hq) := fun x y hxy ↦
-      Subtype.ext ((ρ.apply_bijective g₀).1 (congrArg Subtype.val hxy))
-    have hrange := (hss.restrict hq).isCompl_ker_range.sup_eq_top
-    rw [LinearMap.ker_eq_bot.2 hinj, bot_sup_eq, LinearMap.range_eq_top] at hrange
-    refine le_antisymm (Submodule.map_le_iff_le_comap.2 hq) fun x hx ↦ ?_
-    obtain ⟨y, hy⟩ := hrange ⟨x, hx⟩
-    exact ⟨y, y.property, congrArg Subtype.val hy⟩
+    refine eq_of_le_of_inf_le_of_sup_le (z := U.toSubmodule) (Submodule.map_le_iff_le_comap.2 hq)
+      (hUq.symm.inf_eq_bot.trans_le bot_le) ?_
+    calc q ⊔ U.toSubmodule ≤ (q ⊔ U.toSubmodule).map (ρ g₀) := by
+          rw [hUq.symm.sup_eq_top, Submodule.map_top,
+            LinearMap.range_eq_top.2 (ρ.apply_bijective g₀).2]
+      _ = q.map (ρ g₀) ⊔ U.toSubmodule.map (ρ g₀) := Submodule.map_sup ..
+      _ ≤ q.map (ρ g₀) ⊔ U.toSubmodule :=
+        sup_le_sup_left (Submodule.map_le_iff_le_comap.2 (U.apply_mem_toSubmodule g₀)) _
   have hpow (n : ℤ) : q.map (ρ (g₀ ^ n)) = q := by
     induction n with
     | zero => rw [zpow_zero, map_one, Module.End.one_eq_id, Submodule.map_id]

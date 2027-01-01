@@ -69,6 +69,7 @@ def degreeParameter (x : LGroup ρ k) : WeilGroup 𝔽 F E →* LGroup ρ K :=
   (zpowersHom _ (mapValue ρ (Algebra.ofId k K) x)).comp (WeilGroup.degree 𝔽 F E)
 
 /-- The value of the parameter of `x` at an element of degree `n` is the image of `x ^ n`. -/
+@[simp]
 theorem degreeParameter_apply (x : LGroup ρ k) (w : WeilGroup 𝔽 F E) :
     degreeParameter 𝔽 F E K x w =
       mapValue ρ (Algebra.ofId k K) (x ^ (WeilGroup.degree 𝔽 F E w).toAdd) := by
@@ -77,7 +78,7 @@ theorem degreeParameter_apply (x : LGroup ρ k) (w : WeilGroup 𝔽 F E) :
 /-- The parameter of the identity is trivial. -/
 @[simp]
 theorem degreeParameter_one : degreeParameter 𝔽 F E K (1 : LGroup ρ k) = 1 :=
-  MonoidHom.ext fun w ↦ by simp [degreeParameter_apply]
+  MonoidHom.ext fun w ↦ by simp
 
 end Definition
 

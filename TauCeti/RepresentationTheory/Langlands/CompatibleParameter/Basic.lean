@@ -60,7 +60,7 @@ file makes no statement about the global conjugacy class of `φ`.
 
 An algebraic representation `τ` of `G ⋊ Q` on a finite-dimensional space `V` gives the
 representation `τ ∘ φ` of `W_F` on `K ⊗ V`, which is
-`TauCeti.Langlands.LGroup.homRepresentation φ V`. For a compatible parameter it is semisimple (by
+`TauCeti.Langlands.LGroup.algebraicComp φ V`. For a compatible parameter it is semisimple (by
 definition), continuous, and unramified outside `S`, so it corresponds to a lisse Weil sheaf on the
 complement of `S` in the curve of `F`. The characteristic polynomial of `Frob_P` on it is that of
 `τ(s P)`, with coefficients in `k`.
@@ -71,16 +71,18 @@ complement of `S` in the curve of `F`. The characteristic polynomial of `Frob_P`
 
 ## Main results
 
+* `TauCeti.Langlands.IsCompatibleParameter.of_exists_hasLocalDegree`: it suffices to test one
+  Frobenius element at each place outside `S`.
 * `TauCeti.Langlands.IsCompatibleParameter.eqOn`,
   `TauCeti.Langlands.IsCompatibleParameter.isConj_apply`: what the two sides determine.
 * `TauCeti.Langlands.IsCompatibleParameter.isSemisimplePoint_of_mk_eq`: the classes outside `S` are
   semisimple.
 * `TauCeti.Langlands.IsCompatibleParameter.conj`, `TauCeti.Langlands.IsCompatibleParameter.map`:
   conjugation by `G(K)` and functoriality in `G`.
-* `TauCeti.Langlands.IsCompatibleParameter.fgContinuousOnCompacts_homRepresentation`,
-  `TauCeti.Langlands.IsCompatibleParameter.homRepresentation_apply_eq_one`: the representations
+* `TauCeti.Langlands.IsCompatibleParameter.fgContinuousOnCompacts_algebraicComp`,
+  `TauCeti.Langlands.IsCompatibleParameter.algebraicComp_apply_eq_one`: the representations
   `τ ∘ φ` are continuous and unramified outside `S`.
-* `TauCeti.Langlands.IsCompatibleParameter.charpoly_homRepresentation`: the characteristic
+* `TauCeti.Langlands.IsCompatibleParameter.charpoly_algebraicComp`: the characteristic
   polynomials of Frobenius elements.
 * `TauCeti.Langlands.exists_isCompatibleParameter_iff`: the criterion for the existence of a
   compatible family of classes over `k`.
@@ -144,6 +146,29 @@ namespace IsCompatibleParameter
 variable {R : Type*} [CommRing R] [TopologicalSpace R] [Algebra R K] {η : WeilGroup 𝔽 F E →ₜ* Q}
   {S : Set (Place 𝔽 F)} {s s' : Place 𝔽 F → ConjClasses (LGroup ρ k)}
   {φ φ' : WeilGroup 𝔽 F E →* LGroup ρ K}
+
+/-! ### One Frobenius element at each place -/
+
+/-- **It suffices to test one Frobenius element at each place** outside `S`: the other ones have
+conjugate values, because `φ` is unramified outside `S`. -/
+theorem of_exists_hasLocalDegree (hη : ∀ w, (φ w).right = η w)
+    (hcont : ∀ a : H, FGContinuousOnCompacts R fun w ↦ (φ w).left.ofConv a)
+    (hss : IsSemisimpleHom φ) (hunr : ∀ P ∉ S, ∀ i, WeilGroup.HasLocalDegree P i 1 → φ i = 1)
+    (h : ∀ P ∉ S, ∃ Φ, WeilGroup.HasLocalDegree P Φ (.ofAdd 1) ∧
+      IsSemisimplePoint (ConstantGroup.semidirectPoint ρ K (φ Φ)) ∧
+        (s P).map (mapValue ρ (Algebra.ofId k K)) = ConjClasses.mk (φ Φ)) :
+    IsCompatibleParameter R η S s φ where
+  right_apply := hη
+  fgContinuousOnCompacts_left := hcont
+  isSemisimpleHom := hss
+  apply_eq_one hP _ hi := hunr _ hP _ hi
+  isSemisimplePoint_apply {P} hP Φ hΦ := by
+    obtain ⟨Φ', hΦ', hs, -⟩ := h P hP
+    exact (isSemisimplePoint_semidirectPoint_iff_of_isConj
+      (hΦ.isConj_apply (hunr P hP) hΦ')).1 hs
+  map_eq_mk {P} hP Φ hΦ := by
+    obtain ⟨Φ', hΦ', -, hm⟩ := h P hP
+    exact hm.trans (ConjClasses.mk_eq_mk_iff_isConj.2 (hΦ.isConj_apply (hunr P hP) hΦ'))
 
 /-! ### Dependence on the data -/
 
@@ -259,32 +284,32 @@ variable (V : Type*) [AddCommGroup V] [Module k V]
   [Comodule k (ConstantGroup.action ρ).coordinateHopfAlgebra V]
 
 /-- **The representation `τ ∘ φ` is unramified outside `S`.** -/
-theorem homRepresentation_apply_eq_one (h : IsCompatibleParameter R η S s φ) {P : Place 𝔽 F}
+theorem algebraicComp_apply_eq_one (h : IsCompatibleParameter R η S s φ) {P : Place 𝔽 F}
     (hP : P ∉ S) {i : WeilGroup 𝔽 F E} (hi : WeilGroup.HasLocalDegree P i 1) :
-    homRepresentation φ V i = 1 := by
-  rw [homRepresentation_apply, h.apply_eq_one hP hi, map_one]
+    algebraicComp φ V i = 1 := by
+  rw [algebraicComp_apply, h.apply_eq_one hP hi, map_one]
 
 /-- **The representation `τ ∘ φ` is continuous**: each of its matrix coefficients is, on compact
 subsets, continuous with a finite coefficient model over `R`. -/
-theorem fgContinuousOnCompacts_homRepresentation [DiscreteTopology Q]
+theorem fgContinuousOnCompacts_algebraicComp [DiscreteTopology Q]
     (h : IsCompatibleParameter R η S s φ) (f : K ⊗[k] V →ₗ[K] K) (v : K ⊗[k] V) :
-    FGContinuousOnCompacts R fun w ↦ f (homRepresentation φ V w v) :=
-  LGroup.fgContinuousOnCompacts_homRepresentation
+    FGContinuousOnCompacts R fun w ↦ f (algebraicComp φ V w v) :=
+  LGroup.fgContinuousOnCompacts_algebraicComp
     (by simpa only [h.right_apply] using
       (IsLocallyConstant.iff_continuous η).2 (map_continuous η)) h.fgContinuousOnCompacts_left f v
 
 /-- **The characteristic polynomial of Frobenius on `τ ∘ φ`** at a place outside `S` is that of
 `τ(x)`, for an element `x` of the class at this place. So its coefficients lie in `k`. -/
-theorem charpoly_homRepresentation [Module.Finite k V] (h : IsCompatibleParameter R η S s φ)
+theorem charpoly_algebraicComp [Module.Finite k V] (h : IsCompatibleParameter R η S s φ)
     {P : Place 𝔽 F} (hP : P ∉ S) {x : LGroup ρ k} (hx : ConjClasses.mk x = s P)
     {Φ : WeilGroup 𝔽 F E} (hΦ : WeilGroup.HasLocalDegree P Φ (.ofAdd 1)) :
-    (homRepresentation φ V Φ).charpoly =
+    (algebraicComp φ V Φ).charpoly =
       (representation ρ k V x).charpoly.map (algebraMap k K) := by
   obtain ⟨c, hc⟩ := isConj_iff.1 (h.isConj_mapValue hP hx hΦ)
   -- Conjugation by `c` does not change the characteristic polynomial.
-  have hconj : (homRepresentation φ V Φ).charpoly =
+  have hconj : (algebraicComp φ V Φ).charpoly =
       (representation ρ K V (mapValue ρ (Algebra.ofId k K) x)).charpoly := by
-    rw [homRepresentation_apply, ← hc, Representation.charpoly_apply_conj]
+    rw [algebraicComp_apply, ← hc, Representation.charpoly_apply_conj]
   rw [hconj]
   -- The characteristic polynomial commutes with the change of coefficients from `k` to `K`.
   simpa only [representation_apply, Comodule.pointsRepresentation_apply,
@@ -298,9 +323,9 @@ numbers. -/
 theorem mem_range_algebraMap_of_hasEigenvalue [IsAlgClosed k]
     (h : IsCompatibleParameter R η S s φ) {P : Place 𝔽 F} (hP : P ∉ S) {Φ : WeilGroup 𝔽 F E}
     (hΦ : WeilGroup.HasLocalDegree P Φ (.ofAdd 1)) {μ : K}
-    (hμ : Module.End.HasEigenvalue (homRepresentation φ V Φ) μ) : μ ∈ (algebraMap k K).range := by
+    (hμ : Module.End.HasEigenvalue (algebraicComp φ V Φ) μ) : μ ∈ (algebraMap k K).range := by
   obtain ⟨x, hx⟩ := ConjClasses.exists_rep (s P)
-  rw [homRepresentation_apply, representation_apply, Comodule.pointsRepresentation_apply] at hμ
+  rw [algebraicComp_apply_eq_endOfPoint] at hμ
   refine mem_range_algebraMap_of_hasEigenvalue_endOfPoint
     (y := ConstantGroup.semidirectPoint ρ k x) ?_ hμ
   rw [mapValue_semidirectPoint]
@@ -330,24 +355,25 @@ theorem exists_isCompatibleParameter_iff [IsAlgClosed k] [IsAlgClosed K] {R : Ty
     (∃ s, IsCompatibleParameter R η S s φ) ↔
       ∀ P ∉ S, ∀ Φ, WeilGroup.HasLocalDegree P Φ (.ofAdd 1) →
         IsSemisimplePoint (ConstantGroup.semidirectPoint ρ K (φ Φ)) ∧
-          ∀ μ, Module.End.HasEigenvalue (homRepresentation φ V Φ) μ →
+          ∀ μ, Module.End.HasEigenvalue (algebraicComp φ V Φ) μ →
             μ ∈ (algebraMap k K).range := by
   refine ⟨fun ⟨s, h⟩ P hP Φ hΦ ↦ ⟨h.isSemisimplePoint_apply hP hΦ, fun μ hμ ↦
     h.mem_range_algebraMap_of_hasEigenvalue V hP hΦ hμ⟩, fun h ↦ ?_⟩
   have hx (P : Place 𝔽 F) (hP : P ∉ S) : ∃ x : LGroup ρ k,
-      ∀ Φ, WeilGroup.HasLocalDegree P Φ (.ofAdd 1) →
-        IsConj (φ Φ) (mapValue ρ (Algebra.ofId k K) x) := by
+      ∃ Φ, WeilGroup.HasLocalDegree P Φ (.ofAdd 1) ∧
+        IsSemisimplePoint (ConstantGroup.semidirectPoint ρ K (φ Φ)) ∧
+          IsConj (φ Φ) (mapValue ρ (Algebra.ofId k K) x) := by
     obtain ⟨Φ, hΦ⟩ := WeilGroup.exists_hasLocalDegree E P (.ofAdd 1)
     obtain ⟨hs, hμ⟩ := h P hP Φ hΦ
-    simp only [homRepresentation_apply, representation_apply,
-      Comodule.pointsRepresentation_apply] at hμ
-    rw [← toFiniteForm_id] at hs hμ
+    simp only [algebraicComp_apply_eq_endOfPoint] at hμ
+    rw [← toFiniteForm_id] at hμ
     obtain ⟨x, g, -, hg⟩ :=
-      exists_conj_mapValue_ofId_of_isSemisimplePoint_toFiniteForm _ hV hs hμ
-    exact ⟨x, fun Φ' hΦ' ↦ (hΦ.isConj_apply (hunr P hP) hΦ').trans (isConj_iff.2 ⟨inl g, hg⟩).symm⟩
+      exists_conj_mapValue_ofId_of_isSemisimplePoint_toFiniteForm _ hV
+        (by rwa [toFiniteForm_id]) hμ
+    exact ⟨x, Φ, hΦ, hs, (isConj_iff.2 ⟨inl g, hg⟩).symm⟩
   choose! x hx using hx
-  exact ⟨fun P ↦ ConjClasses.mk (x P), hη, hcont, hss, fun hP _ hi ↦ hunr _ hP _ hi,
-    fun hP Φ hΦ ↦ (h _ hP Φ hΦ).1, fun hP Φ hΦ ↦
-      ConjClasses.map_mk_eq_mk_iff_isConj.2 (hx _ hP Φ hΦ)⟩
+  refine ⟨fun P ↦ ConjClasses.mk (x P), .of_exists_hasLocalDegree hη hcont hss hunr fun P hP ↦ ?_⟩
+  obtain ⟨Φ, hΦ, hs, hconj⟩ := hx P hP
+  exact ⟨Φ, hΦ, hs, ConjClasses.map_mk_eq_mk_iff_isConj.2 hconj⟩
 
 end TauCeti.Langlands
