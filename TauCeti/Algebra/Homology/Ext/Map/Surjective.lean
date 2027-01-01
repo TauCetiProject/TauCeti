@@ -17,7 +17,10 @@ sequence with endpoints `Y` and `X`. The comparison is an isomorphism on the mid
 identity on both endpoints, so it preserves the given inclusion and projection.
 
 This converts descent of extension classes into descent of actual extensions, as needed
-when reconstructing modules from a formal neighbourhood and its open complement.
+when reconstructing modules from a formal neighbourhood and its open complement. In particular,
+the middle term of a short exact sequence in `D` whose endpoints lie in the essential image of `F`
+also lies in the essential image of `F` when `F` is surjective on the corresponding `Ext¹`
+(`CategoryTheory.Functor.mem_essImage_of_shortExact`).
 No fullness, faithfulness, or preservation of projective objects is required of `F`.
 
 ## References
@@ -62,5 +65,20 @@ theorem exists_shortExact_map_of_mapExt_one_surjective (X Y : C)
   refine ⟨E₀, i₀, p₀, hi₀p₀, hS, ShortComplex.π₂.mapIso e, ?_, ?_⟩
   · simpa [he₁] using e.hom.comm₁₂.symm
   · simpa [he₃] using e.hom.comm₂₃
+
+/-- Let `0 ⟶ S.X₁ ⟶ S.X₂ ⟶ S.X₃ ⟶ 0` be short exact in `D` with `F.obj X₁ ≅ S.X₁` and
+`F.obj X₃ ≅ S.X₃`. If `F` is surjective on `Ext¹(X₃, X₁)`, then `S.X₂` lies in the essential
+image of `F`. -/
+theorem mem_essImage_of_shortExact {S : ShortComplex D} (hS : S.ShortExact) {X₁ X₃ : C}
+    (e₁ : F.obj X₁ ≅ S.X₁) (e₃ : F.obj X₃ ≅ S.X₃)
+    (hsurj : Function.Surjective (F.mapExtAddHom.{w, w'} X₃ X₁ 1)) :
+    F.essImage S.X₂ := by
+  let T : ShortComplex D := ShortComplex.mk (e₁.hom ≫ S.f) (S.g ≫ e₃.inv) (by simp)
+  have hT : T.ShortExact :=
+    ShortComplex.shortExact_of_iso (ShortComplex.isoMk e₁.symm (Iso.refl S.X₂) e₃.symm
+      (by simp [T]) (by simp [T])) hS
+  obtain ⟨E₀, _, _, _, _, e, _, _⟩ :=
+    F.exists_shortExact_map_of_mapExt_one_surjective X₃ X₁ hsurj _ _ _ hT
+  exact ⟨E₀, ⟨e⟩⟩
 
 end CategoryTheory.Functor

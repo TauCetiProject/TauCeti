@@ -33,6 +33,8 @@ and five lemmas to the four lemmas of `Mathlib.Algebra.FiveLemma`, applied in on
 
 * `TauCeti.LongExactSeq.IsHom.four_lemma`: if `b` satisfies `BijectiveUpTo · r` and `c` satisfies
   `BijectiveUpTo · (r - 1)`, then `a` satisfies `BijectiveUpTo · r`.
+* `TauCeti.LongExactSeq.IsHom.four_lemma_mid`: if `a` satisfies `BijectiveUpTo · (r + 1)` and `c`
+  satisfies `BijectiveUpTo · r`, then `b` satisfies `BijectiveUpTo · r`.
 * `TauCeti.LongExactSeq.IsHom.five_lemma`: if every `c n` is bijective, then every `b n` is
   bijective if and only if every `a n` is bijective.
 * `TauCeti.LongExactSeq.IsHom.bijective_succ_family`: for a family of morphisms into sequences
@@ -198,6 +200,18 @@ theorem rotateMap_surjective {L : LongExactSeq.{u}} {L' : LongExactSeq.{v}}
   | zero => exact fun _ ↦ ⟨0, rfl⟩
   | succ m => exact hc m rfl
 
+/-- `rotateMap c` satisfies `BijectiveUpTo · (r + 2)` if and only if `c` satisfies
+`BijectiveUpTo · r`. -/
+theorem bijectiveUpTo_rotateMap_iff {L : LongExactSeq.{u}} {L' : LongExactSeq.{v}}
+    (c : ∀ n : ℕ, L.C n →+ L'.C n) {r : ℕ} :
+    BijectiveUpTo (fun n ↦ rotateMap c n) (r + 2) ↔ BijectiveUpTo (fun n ↦ c n) r :=
+  ⟨fun hc ↦ bijectiveUpTo_def.2 fun n ↦
+      ⟨fun hn ↦ rotateMap_succ c n ▸ hc.injective (by omega),
+       fun hn ↦ rotateMap_succ c n ▸ hc.surjective (by omega)⟩,
+   fun hc ↦ bijectiveUpTo_def.2 fun n ↦
+      ⟨fun hn ↦ rotateMap_injective c fun m hm ↦ hc.injective (by omega),
+       fun hn ↦ rotateMap_surjective c fun m hm ↦ hc.surjective (by omega)⟩⟩
+
 namespace IsHom
 
 variable {L : LongExactSeq.{u}} {L' : LongExactSeq.{v}}
@@ -244,6 +258,15 @@ theorem four_lemma (h : IsHom L L' a b c) {r : ℕ} (hb : BijectiveUpTo (fun n �
       (L.rotate.exact_g_delta n) (L'.rotate.exact_f_g n) (L'.rotate.exact_g_delta n)
       (rotateMap_surjective c fun m hm ↦ hc.surjective (by omega)) (hb.surjective hn)
       ((rotateMap_succ c n).symm ▸ hc.injective (by omega))
+
+/-- **Four lemma for the middle column** of a morphism of long exact sequences: if `a` satisfies
+`BijectiveUpTo · (r + 1)` and `c` satisfies `BijectiveUpTo · r`, then `b` satisfies
+`BijectiveUpTo · r`. -/
+theorem four_lemma_mid (h : IsHom L L' a b c) {r : ℕ}
+    (ha : BijectiveUpTo (fun n ↦ a n) (r + 1)) (hc : BijectiveUpTo (fun n ↦ c n) r) :
+    BijectiveUpTo (fun n ↦ b n) r :=
+  (bijectiveUpTo_rotateMap_iff (L := L.rotate) (L' := L'.rotate) b).1
+    (h.rotate.rotate.four_lemma ((bijectiveUpTo_rotateMap_iff c).2 hc) ha)
 
 /-- **Five lemma** for a morphism of long exact sequences: if every `c n` is bijective, then
 every `b n` is bijective if and only if every `a n` is bijective. -/
