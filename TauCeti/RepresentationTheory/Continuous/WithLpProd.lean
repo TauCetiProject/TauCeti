@@ -26,6 +26,7 @@ product spaces it is the Hilbert direct sum, unitary when `π` and `ρ` are
 * `ContRepresentation.continuous_withLpProd_apply`: the direct sum of strongly continuous
   representations is strongly continuous.
 * `ContRepresentation.Equiv.withLpProd`: the direct sum of two equivalences of representations.
+* `ContIntertwiningMap.withLpProdFst`: the continuous intertwiner onto the first summand.
 -/
 
 public section
@@ -110,3 +111,25 @@ theorem commute_withLpProdMap_id_neg_withLpProd (g : G) :
   ContinuousLinearMap.ext fun x ↦ by simp [ContinuousLinearMap.mul_def, withLpProd_apply]
 
 end ContRepresentation
+
+namespace ContIntertwiningMap
+
+variable (p : ℝ≥0∞) [Fact (1 ≤ p)] {R G E F : Type*} [Ring R] [Monoid G]
+  [SeminormedAddCommGroup E] [Module R E] [SeminormedAddCommGroup F] [Module R F]
+
+/-- First-coordinate projection from the `L^p` direct sum of two representations. -/
+def withLpProdFst (π : ContRepresentation R G E) (ρ : ContRepresentation R G F) :
+    ContIntertwiningMap (π.withLpProd p ρ) π where
+  toContinuousLinearMap := WithLp.fstL p R E F
+  isIntertwining' g := by
+    ext x
+    simp only [ContinuousLinearMap.comp_apply, WithLp.fstL_apply,
+      ContRepresentation.withLpProd_apply, WithLp.toLp_fst]
+
+/-- The first-summand intertwiner acts by the first coordinate of the `L^p` product. -/
+@[simp]
+theorem withLpProdFst_apply (π : ContRepresentation R G E) (ρ : ContRepresentation R G F)
+    (x : WithLp p (E × F)) : withLpProdFst p π ρ x = x.fst :=
+  WithLp.fstL_apply p R E F x
+
+end ContIntertwiningMap
