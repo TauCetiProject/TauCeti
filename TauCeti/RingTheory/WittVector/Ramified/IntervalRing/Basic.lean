@@ -73,6 +73,8 @@ uniform and its power-bounded elements form the unit ball.
 * `TauCeti.RamifiedWittVector.norm_self_smul_pi_intervalRing`: `‖π v‖ = c ‖v‖`, and
   `TauCeti.RamifiedWittVector.norm_smul_pi_intervalRing_le`: `‖a v‖ ≤ ‖v‖` for `a : O`, for the
   maximum norm of a vector `v` over `B_[r,s]`.
+* `TauCeti.RamifiedWittVector.subsingleton_intervalRing_iff`: `B_[r,s]` is trivial if and only if
+  `f 1 = 0`.
 * `TauCeti.RamifiedWittVector.norm_verschiebung_pow_teichmuller_intervalRing`: the norm of
   `V ^ n [a]`.
 * `TauCeti.RamifiedWittVector.isPseudoUniformizer_algebraMap_self_intervalRing`,
@@ -470,6 +472,16 @@ theorem norm_intervalRingUniformizer_inv_pow_mul (n : ℕ) (x : B) :
 theorem norm_teichmuller_intervalRing (a : A) :
     ‖algebraMap Wᵇ B (boundedTeichmuller _ _ hπ a)‖ = max (f a ^ r) (f a ^ s) := by
   simp [hr, hs]
+
+/-- The ring `B_[r,s]` is trivial if and only if the seminorm of `A` vanishes at `1`, and hence
+everywhere. -/
+theorem subsingleton_intervalRing_iff : Subsingleton B ↔ f 1 = 0 := by
+  have h : ‖(1 : B)‖ = max (f 1 ^ r) (f 1 ^ s) := by
+    simpa only [map_one] using norm_teichmuller_intervalRing hpow hπ hc hr hs (1 : A)
+  rw [← subsingleton_iff_zero_eq_one, eq_comm, ← norm_eq_zero, h]
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, Real.zero_rpow hr.ne', Real.zero_rpow hs.ne', max_self]⟩
+  exact (Real.rpow_eq_zero (apply_nonneg f 1) hr.ne').1
+    (((le_max_left _ _).trans_eq h).antisymm (Real.rpow_nonneg (apply_nonneg f 1) r))
 
 /-- The norm in `B_[r,s]` of `V ^ n [a]`, which is `πⁿ` times the Teichmüller representative of the
 `qⁿ`-th root of `a` if `A` is perfect. -/

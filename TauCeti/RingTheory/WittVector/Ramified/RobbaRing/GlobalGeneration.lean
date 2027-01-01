@@ -10,6 +10,8 @@ public import TauCeti.RingTheory.WittVector.Ramified.RobbaRing.Basic
 
 import TauCeti.Algebra.Category.FrobeniusModuleCat.FreeCover
 import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Basic
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
+import TauCeti.LinearAlgebra.Matrix.Defs
 import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Glue
 import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.InvariantMatrix
 import TauCeti.RingTheory.WittVector.Ramified.RobbaRing.PuncturedDisc.Coprime
@@ -88,6 +90,11 @@ local notation "D" => PuncturedPeriodDiscRing hpow hπ hc
 /-- The relative Robba ring. -/
 local notation "R" => ExtendedRobbaRing hpow hπ hc
 
+omit [Fact (maximalIdeal O = Ideal.span {π})] [Fact (π ∈ nonZeroDivisors O)] in
+/-- The exponents of the fundamental annulus are in order. -/
+private theorem le_natCard_mul (hr : 0 < r) : r ≤ q * r :=
+  le_mul_of_one_le_left hr.le (Nat.one_le_cast.2 Nat.card_pos)
+
 variable {κ : Type*} [Fintype κ] [DecidableEq κ]
 
 /-! ### Invariant matrices on the punctured disc -/
@@ -95,45 +102,49 @@ variable {κ : Type*} [Fintype κ] [DecidableEq κ]
 omit [DecidableEq κ] in
 /-- A matrix over the fundamental annulus that is invariant under the twisted Frobenius extends to
 the punctured disc. -/
-private theorem exists_map_puncturedDiscToInterval_eq (hr : 0 < r) (hrq : r ≤ q * r)
+private theorem exists_map_puncturedDiscToInterval_eq (hr : 0 < r)
     {V : Matrix κ κ (D (q * r))} {n : ℤ}
-    {P : Matrix κ κ (IntervalRing hpow hπ hc hr (hr.trans_le hrq))}
+    {P : Matrix κ κ (IntervalRing hpow hπ hc hr (hr.trans_le (le_natCard_mul hr)))}
     (hP : intervalRingUniformizer hpow hπ hc hr hr ^ n •
-      ((V.map (puncturedDiscToInterval hr hrq le_rfl)).map (boundaryRestrict hpow hπ hc hr) *
-        P.map (boundaryFrobenius hpow hπ hc hr)) = P.map (boundaryRestrict hpow hπ hc hr)) :
-    ∃ Q : Matrix κ κ (D (q * r)), Q.map (puncturedDiscToInterval hr hrq le_rfl) = P ∧
-      puncturedDiscUniformizer hpow hπ hc r ^ n • (V.map (puncturedDiscRestrict hpow hπ hc hrq) *
-        Q.map (puncturedDiscFrobenius hpow hπ hc r)) =
-          Q.map (puncturedDiscRestrict hpow hπ hc hrq) := by
-  rw [← Matrix.smul_mul] at hP
-  have key (j : κ) :=
-    (existsUnique_puncturedDiscToInterval_eq_and_mulVec_puncturedDiscFrobenius_sub_eq hr
+      ((V.map (puncturedDiscToInterval hr (le_natCard_mul hr) le_rfl)).map
+        (boundaryRestrict hpow hπ hc hr) * P.map (boundaryFrobenius hpow hπ hc hr)) =
+          P.map (boundaryRestrict hpow hπ hc hr)) :
+    ∃ Q : Matrix κ κ (D (q * r)),
+      Q.map (puncturedDiscToInterval hr (le_natCard_mul hr) le_rfl) = P ∧
+      puncturedDiscUniformizer hpow hπ hc r ^ n •
+        (V.map (puncturedDiscRestrict hpow hπ hc (le_natCard_mul hr)) *
+          Q.map (puncturedDiscFrobenius hpow hπ hc r)) =
+            Q.map (puncturedDiscRestrict hpow hπ hc (le_natCard_mul hr)) := by
+  have hM : (puncturedDiscUniformizer hpow hπ hc r ^ n •
+      V.map (puncturedDiscRestrict hpow hπ hc (le_natCard_mul hr))).map
+        (puncturedDiscToInterval hr le_rfl le_rfl) = intervalRingUniformizer hpow hπ hc hr hr ^ n •
+          (V.map (puncturedDiscToInterval hr (le_natCard_mul hr) le_rfl)).map
+            (boundaryRestrict hpow hπ hc hr) := by
+    ext i j
+    simp [Units.smul_def, boundaryRestrict_apply]
+  obtain ⟨Q, ⟨hQ, hQ'⟩, -⟩ :=
+    existsUnique_map_puncturedDiscToInterval_eq_and_mul_map_puncturedDiscFrobenius_sub_eq hr
       (M := puncturedDiscUniformizer hpow hπ hc r ^ n •
-        V.map (puncturedDiscRestrict hpow hπ hc hrq)) (y := 0) (x := P.col j) (by
-      refine funext fun i ↦ sub_eq_zero_of_eq ?_ |>.trans (map_zero _).symm
-      refine Eq.trans ?_ (congrFun (congrFun hP i) j)
-      refine congrArg (fun W : Matrix κ κ _ ↦ (W *ᵥ _) i) (Matrix.ext fun i j ↦ ?_)
-      simp [Units.smul_def, boundaryRestrict_apply])).exists
-  choose X hX hX' using key
-  refine ⟨.of fun i j ↦ X j i, Matrix.ext fun i j ↦ congrFun (hX j) i, Matrix.ext fun i j ↦ ?_⟩
-  have h := congrFun (sub_eq_zero.1 (hX' j)) i
-  rw [Matrix.smul_mulVec] at h
-  exact h
+        V.map (puncturedDiscRestrict hpow hπ hc (le_natCard_mul hr))) (Y := 0) (P := P) (by
+      rw [hM, Matrix.smul_mul, hP, sub_self, Matrix.map_zero _ (map_zero _)])
+  exact ⟨Q, hQ, by rwa [Matrix.smul_mul, sub_eq_zero] at hQ'⟩
 
 /-- The determinant of an invariant matrix divides its image under the Frobenius, as functions on
 the smaller disc. -/
-private theorem puncturedDiscRestrict_det_dvd (hrq : r ≤ q * r) {V Q : Matrix κ κ (D (q * r))}
-    {n : ℤ} (hV : IsUnit (V.map (puncturedDiscRestrict hpow hπ hc hrq)))
+private theorem puncturedDiscRestrict_det_dvd (hr : 0 < r) {V Q : Matrix κ κ (D (q * r))}
+    {n : ℤ} (hV : IsUnit (V.map (puncturedDiscRestrict hpow hπ hc (le_natCard_mul hr))))
     (hQ : puncturedDiscUniformizer hpow hπ hc r ^ n •
-      (V.map (puncturedDiscRestrict hpow hπ hc hrq) * Q.map (puncturedDiscFrobenius hpow hπ hc r)) =
-        Q.map (puncturedDiscRestrict hpow hπ hc hrq)) :
-    puncturedDiscRestrict hpow hπ hc hrq Q.det ∣ puncturedDiscFrobenius hpow hπ hc r Q.det := by
+      (V.map (puncturedDiscRestrict hpow hπ hc (le_natCard_mul hr)) *
+        Q.map (puncturedDiscFrobenius hpow hπ hc r)) =
+          Q.map (puncturedDiscRestrict hpow hπ hc (le_natCard_mul hr))) :
+    puncturedDiscRestrict hpow hπ hc (le_natCard_mul hr) Q.det ∣
+      puncturedDiscFrobenius hpow hπ hc r Q.det := by
   have h := congrArg Matrix.det hQ
   rw [← Matrix.smul_mul, Matrix.det_mul] at h
   have hu : IsUnit (puncturedDiscUniformizer hpow hπ hc r ^ n •
-      V.map (puncturedDiscRestrict hpow hπ hc hrq)).det :=
+      V.map (puncturedDiscRestrict hpow hπ hc (le_natCard_mul hr))).det :=
     (Matrix.isUnit_iff_isUnit_det _).1 (hV.smul _)
-  have h₁ := (puncturedDiscRestrict hpow hπ hc hrq).map_det Q
+  have h₁ := (puncturedDiscRestrict hpow hπ hc (le_natCard_mul hr)).map_det Q
   have h₂ := (puncturedDiscFrobenius hpow hπ hc r).map_det Q
   rw [AlgHom.mapMatrix_apply] at h₁ h₂
   rw [h₁, h₂, ← h]
@@ -143,27 +154,28 @@ private theorem puncturedDiscRestrict_det_dvd (hrq : r ≤ q * r) {V Q : Matrix 
 disc with `G 4 * φ (G i) = G (i + 1)` and `G 3 = 1`. For all sufficiently large `n` there are two
 matrices over the punctured disc whose columns are invariant under `π ^ (-n) G₄ φ`, and whose
 determinants generate the unit ideal. -/
-private theorem exists_forall_isCoprime_det (hr : 0 < r) (hrq : r ≤ q * r)
+private theorem exists_forall_isCoprime_det (hr : 0 < r)
     {G : ℕ → Matrix κ κ (D (q * r))} (hG3 : G 3 = 1)
-    (hG : ∀ i < 6, (G 4).map (puncturedDiscRestrict hpow hπ hc hrq) *
+    (hG : ∀ i < 6, (G 4).map (puncturedDiscRestrict hpow hπ hc (le_natCard_mul hr)) *
       (G i).map (puncturedDiscFrobenius hpow hπ hc r) =
-        (G (i + 1)).map (puncturedDiscRestrict hpow hπ hc hrq)) {ϖ : A}
+        (G (i + 1)).map (puncturedDiscRestrict hpow hπ hc (le_natCard_mul hr))) {ϖ : A}
     (hϖ : IsUnit ϖ) (hmul : ∀ x, f (ϖ * x) = f ϖ * f x) (hϖ1 : f ϖ < 1) :
     ∃ N : ℕ, ∀ n : ℤ, N ≤ n → ∃ Q : Fin 2 → Matrix κ κ (D (q * r)),
       (∀ i, puncturedDiscUniformizer hpow hπ hc r ^ (-n) •
-        ((G 4).map (puncturedDiscRestrict hpow hπ hc hrq) *
+        ((G 4).map (puncturedDiscRestrict hpow hπ hc (le_natCard_mul hr)) *
           (Q i).map (puncturedDiscFrobenius hpow hπ hc r)) =
-            (Q i).map (puncturedDiscRestrict hpow hπ hc hrq)) ∧
+            (Q i).map (puncturedDiscRestrict hpow hπ hc (le_natCard_mul hr))) ∧
       IsCoprime (Q 0).det (Q 1).det := by
   have hq : (1 : ℝ) < q := Nat.one_lt_cast.2 Finite.one_lt_card
-  let res := puncturedDiscToInterval (hpow := hpow) (hπ := hπ) (hc := hc) hr hrq le_rfl
+  let res := puncturedDiscToInterval (hpow := hpow) (hπ := hπ) (hc := hc) hr
+    (le_natCard_mul (O := O) hr) le_rfl
   have hG' (i : ℕ) (hi : i < 6) : ((G 4).map res).map (boundaryRestrict hpow hπ hc hr) *
       ((G i).map res).map (boundaryFrobenius hpow hπ hc hr) =
         ((G (i + 1)).map res).map (boundaryRestrict hpow hπ hc hr) := by
     have h := congrArg (Matrix.map · (puncturedDiscToInterval hr le_rfl le_rfl)) (hG i hi)
     simp only [Matrix.map_mul] at h
     convert h using 2 <;> ext j k <;> simp [res, boundaryRestrict_apply, boundaryFrobenius_apply]
-  have hV : IsUnit ((G 4).map (puncturedDiscRestrict hpow hπ hc hrq)) :=
+  have hV : IsUnit ((G 4).map (puncturedDiscRestrict hpow hπ hc (le_natCard_mul hr))) :=
     .of_mul_eq_one _ ((hG 2 (by simp)).trans (by simp [hG3]))
   have hdet {a b : ℝ} {hra : r ≤ a} {hab : a ≤ b} {hb : b ≤ q * r} {Q : Matrix κ κ (D (q * r))}
       (hQ : IsUnit ((Q.map res).map (intervalRingRestrict hpow hπ hc hr _ hra hab hb))) :
@@ -181,11 +193,11 @@ private theorem exists_forall_isCoprime_det (hr : 0 < r) (hrq : r ≤ q * r)
   push_cast at hn
   obtain ⟨P₁, hP₁, hu₁⟩ := h₁ n ((le_max_left _ _).trans hn)
   obtain ⟨P₂, hP₂, hu₂⟩ := h₂ n ((le_max_right _ _).trans hn)
-  obtain ⟨Q₁, rfl, hQ₁⟩ := exists_map_puncturedDiscToInterval_eq hr hrq hP₁
-  obtain ⟨Q₂, rfl, hQ₂⟩ := exists_map_puncturedDiscToInterval_eq hr hrq hP₂
+  obtain ⟨Q₁, rfl, hQ₁⟩ := exists_map_puncturedDiscToInterval_eq hr hP₁
+  obtain ⟨Q₂, rfl, hQ₂⟩ := exists_map_puncturedDiscToInterval_eq hr hP₂
   refine ⟨![Q₁, Q₂], Fin.forall_fin_two.2 ⟨hQ₁, hQ₂⟩, ?_⟩
-  refine isCoprime_of_puncturedDiscRestrict_dvd_puncturedDiscFrobenius hr hrq
-    (puncturedDiscRestrict_det_dvd hrq hV hQ₁) (puncturedDiscRestrict_det_dvd hrq hV hQ₂)
+  refine isCoprime_of_puncturedDiscRestrict_dvd_puncturedDiscFrobenius hr
+    (puncturedDiscRestrict_det_dvd hr hV hQ₁) (puncturedDiscRestrict_det_dvd hr hV hQ₂)
     ((isCoprime_intervalRing_iff hrs.le le_rfl hsq.le).2 ⟨?_, ?_⟩)
   · exact isCoprime_one_left.of_isCoprime_of_dvd_left (hdet hu₁).dvd
   · exact isCoprime_one_right.of_isCoprime_of_dvd_right (hdet hu₂).dvd
@@ -196,42 +208,37 @@ open ExtendedRobbaRing
 
 omit [Fintype κ] [DecidableEq κ] in
 /-- Restricting a matrix to a smaller punctured disc does not change it over `ℛ`. -/
-private theorem map_puncturedDiscRestrict_map_of (hr : 0 < r) (hrq : r ≤ q * r)
-    (M : Matrix κ κ (D (q * r))) : (M.map (puncturedDiscRestrict hpow hπ hc hrq)).map
-      (of hpow hπ hc hr) = M.map (of hpow hπ hc (hr.trans_le hrq)) := by
+private theorem map_puncturedDiscRestrict_map_of (hr : 0 < r) (M : Matrix κ κ (D (q * r))) :
+    (M.map (puncturedDiscRestrict hpow hπ hc (le_natCard_mul hr))).map (of hpow hπ hc hr) =
+      M.map (of hpow hπ hc (hr.trans_le (le_natCard_mul hr))) := by
   ext
   simp
 
 omit [Fintype κ] [DecidableEq κ] in
 /-- The Frobenius of `ℛ` on a matrix over a punctured disc. -/
-private theorem map_puncturedDiscFrobenius_map_of (hr : 0 < r) (hrq : r ≤ q * r)
-    (M : Matrix κ κ (D (q * r))) : (M.map (puncturedDiscFrobenius hpow hπ hc r)).map
-      (of hpow hπ hc hr) =
-        (M.map (of hpow hπ hc (hr.trans_le hrq))).map (frobeniusEquiv hpow hπ hc) := by
+private theorem map_puncturedDiscFrobenius_map_of (hr : 0 < r) (M : Matrix κ κ (D (q * r))) :
+    (M.map (puncturedDiscFrobenius hpow hπ hc r)).map (of hpow hπ hc hr) =
+      (M.map (of hpow hπ hc (hr.trans_le (le_natCard_mul hr)))).map
+        (frobeniusEquiv hpow hπ hc) := by
   ext
   simp [frobeniusEquiv_of hr]
 
 /-- The matrices `G i` over the relative Robba ring with `G (i + 1) = U φ(G i)` and `G 3 = 1`, for
 `i < 7`, are matrices over a common punctured disc. -/
 private theorem exists_lift_iterate (U : GL κ R) :
-    ∃ (r : ℝ) (hr : 0 < r) (hrq : r ≤ q * r) (G : ℕ → Matrix κ κ (D (q * r))), G 3 = 1 ∧
-      (G 4).map (of hpow hπ hc (hr.trans_le hrq)) = U.val ∧
-      ∀ i < 6, (G 4).map (puncturedDiscRestrict hpow hπ hc hrq) *
+    ∃ (r : ℝ) (hr : 0 < r) (G : ℕ → Matrix κ κ (D (q * r))), G 3 = 1 ∧
+      (G 4).map (of hpow hπ hc (hr.trans_le (le_natCard_mul hr))) = U.val ∧
+      ∀ i < 6, (G 4).map (puncturedDiscRestrict hpow hπ hc (le_natCard_mul hr)) *
         (G i).map (puncturedDiscFrobenius hpow hπ hc r) =
-          (G (i + 1)).map (puncturedDiscRestrict hpow hπ hc hrq) := by
-  have hq : (1 : ℝ) < q := Nat.one_lt_cast.2 Finite.one_lt_card
-  have hq0 : (0 : ℝ) < q := one_pos.trans hq
+          (G (i + 1)).map (puncturedDiscRestrict hpow hπ hc (le_natCard_mul hr)) := by
+  have hq0 : (0 : ℝ) < q := Nat.cast_pos.2 Nat.card_pos
   let Ψ (M : Matrix κ κ R) : Matrix κ κ R := U.val * M.map (frobeniusEquiv hpow hπ hc)
-  have hΨ : Function.Surjective Ψ := fun M ↦
-    ⟨(U⁻¹.val * M).map (frobeniusEquiv hpow hπ hc).symm, by
-      have : ((U⁻¹.val * M).map (frobeniusEquiv hpow hπ hc).symm).map (frobeniusEquiv hpow hπ hc) =
-          U⁻¹.val * M := by ext; simp only [Matrix.map_apply, AlgEquiv.apply_symm_apply]
-      simp only [Ψ, this, ← mul_assoc, U.mul_inv, one_mul]⟩
+  have hΨ : Function.Surjective Ψ := (Units.mulLeft_bijective U).surjective.comp
+    (Matrix.map_surjective (frobeniusEquiv hpow hπ hc).surjective)
   obtain ⟨M, hM⟩ := hΨ.iterate 3 1
   obtain ⟨r, hr, y, hy⟩ := exists_lift fun p : Fin 7 × κ × κ ↦ (Ψ^[p.1]) M p.2.1 p.2.2
   obtain ⟨r, rfl⟩ : ∃ r₀, r = q * r₀ := ⟨r / q, (mul_div_cancel₀ r hq0.ne').symm⟩
   have hr₀ : 0 < r := pos_of_mul_pos_right hr hq0.le
-  have hrq : r ≤ q * r := le_mul_of_one_le_left hr₀.le hq.le
   let G (i : ℕ) : Matrix κ κ (D (q * r)) := .of fun a b ↦ y (Fin.ofNat 7 i, a, b)
   have hG (i : ℕ) (hi : i < 7) : (G i).map (of hpow hπ hc hr) = Ψ^[i] M := by
     ext a b
@@ -241,34 +248,14 @@ private theorem exists_lift_iterate (U : GL κ R) :
   have hU : (G 4).map (of hpow hπ hc hr) = U.val := by
     rw [hG 4 (by simp), Function.iterate_succ_apply', hM]
     simp [Ψ]
-  refine ⟨r, hr₀, hrq, G, hinj hr ?_, hU, fun i hi ↦ hinj hr₀ ?_⟩
+  refine ⟨r, hr₀, G, hinj hr ?_, hU, fun i hi ↦ hinj hr₀ ?_⟩
   · beta_reduce
     rw [hG 3 (by simp), hM]
     simp
   · beta_reduce
-    rw [Matrix.map_mul, map_puncturedDiscRestrict_map_of, map_puncturedDiscRestrict_map_of,
-      map_puncturedDiscFrobenius_map_of hr₀ hrq, hG i (by omega), hG (i + 1) (by omega), hU,
-      Function.iterate_succ_apply']
-
-/-- The columns of two matrices with coprime determinants generate the module of all vectors. -/
-private theorem span_range_col_eq_top {S : Type*} [CommRing S] {P : Fin 2 → Matrix κ κ S}
-    (h : IsCoprime (P 0).det (P 1).det) :
-    Submodule.span S (Set.range fun p : Fin 2 × κ ↦ (P p.1).col p.2) = ⊤ := by
-  obtain ⟨a, b, hab⟩ := h
-  refine eq_top_iff.2 fun w _ ↦ ?_
-  have hmem (i : Fin 2) (x : κ → S) :
-      P i *ᵥ x ∈ Submodule.span S (Set.range fun p : Fin 2 × κ ↦ (P p.1).col p.2) := by
-    have hx : P i *ᵥ x ∈ Submodule.span S (Set.range (P i).col) := by
-      rw [← Matrix.range_mulVecLin]
-      exact ⟨x, rfl⟩
-    refine Submodule.span_mono ?_ hx
-    rintro _ ⟨j, rfl⟩
-    exact ⟨(i, j), rfl⟩
-  have hw : w = P 0 *ᵥ (a • (P 0).adjugate *ᵥ w) + P 1 *ᵥ (b • (P 1).adjugate *ᵥ w) := by
-    simp only [Matrix.mulVec_smul, Matrix.mulVec_mulVec, Matrix.mul_adjugate, Matrix.smul_mulVec,
-      Matrix.one_mulVec, smul_smul, ← add_smul, hab, one_smul]
-  rw [hw]
-  exact add_mem (hmem 0 _) (hmem 1 _)
+    simp only [Matrix.map_mul, map_puncturedDiscRestrict_map_of,
+      map_puncturedDiscFrobenius_map_of hr₀]
+    rw [hG i (by omega), hG (i + 1) (by omega), hU, Function.iterate_succ_apply']
 
 /-- **Generation by invariant vectors after a positive twist.** Let `U` be an invertible matrix over
 the relative Robba ring. For all sufficiently large `n`, the vectors `x` over `ℛ` with
@@ -276,26 +263,31 @@ the relative Robba ring. For all sufficiently large `n`, the vectors `x` over `�
 `U` suffice. -/
 theorem _root_.Matrix.GeneralLinearGroup.exists_forall_span_extendedRobbaRing_eq_top (U : GL κ R)
     {ϖ : A} (hϖ : IsUnit ϖ) (hmul : ∀ x, f (ϖ * x) = f ϖ * f x) (hϖ1 : f ϖ < 1) :
-    ∃ N : ℕ, ∀ n : ℤ, N ≤ n → ∃ x : Fin 2 × κ → κ → R,
+    ∃ N : ℕ, ∀ n : ℤ, N ≤ n → ∃ x : κ ⊕ κ → κ → R,
       (∀ i, uniformizer hpow hπ hc ^ (-n) • U.val *ᵥ (frobeniusEquiv hpow hπ hc ∘ x i) = x i) ∧
         Submodule.span R (Set.range x) = ⊤ := by
-  obtain ⟨r, hr, hrq, G, hG3, hG4, hG⟩ := exists_lift_iterate U
-  obtain ⟨N, hN⟩ := exists_forall_isCoprime_det hr hrq hG3 hG hϖ hmul hϖ1
+  obtain ⟨r, hr, G, hG3, hG4, hG⟩ := exists_lift_iterate U
+  obtain ⟨N, hN⟩ := exists_forall_isCoprime_det hr hG3 hG hϖ hmul hϖ1
   refine ⟨N, fun n hn ↦ ?_⟩
   obtain ⟨Q, hQ, hdet⟩ := hN n hn
-  let P (i : Fin 2) : Matrix κ κ R := (Q i).map (of hpow hπ hc (hr.trans_le hrq))
+  let P (i : Fin 2) : Matrix κ κ R := (Q i).map (of hpow hπ hc (hr.trans_le (le_natCard_mul hr)))
   have hP (i : Fin 2) : uniformizer hpow hπ hc ^ (-n) •
       (U.val * (P i).map (frobeniusEquiv hpow hπ hc)) = P i := by
     have h := congrArg (Matrix.map · (of hpow hπ hc hr)) (hQ i)
     simp only [Units.smul_def, Matrix.map_smul' _ _ _ (map_mul _), Matrix.map_mul,
       of_puncturedDiscUniformizer_zpow] at h
-    rwa [map_puncturedDiscRestrict_map_of, map_puncturedDiscRestrict_map_of,
-      map_puncturedDiscFrobenius_map_of hr hrq, hG4] at h
-  refine ⟨fun p ↦ (P p.1).col p.2, fun p ↦ ?_, span_range_col_eq_top ?_⟩
-  · exact funext fun i ↦ congrFun (congrFun (hP p.1) i) p.2
-  · have h := hdet.map (of hpow hπ hc (hr.trans_le hrq)).toRingHom
-    simpa only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AlgHom.map_det,
-      AlgHom.mapMatrix_apply] using h
+    simpa only [P, Units.smul_def, map_puncturedDiscRestrict_map_of,
+      map_puncturedDiscFrobenius_map_of hr, hG4] using h
+  have hcol (i : Fin 2) (j : κ) : uniformizer hpow hπ hc ^ (-n) •
+      U.val *ᵥ (frobeniusEquiv hpow hπ hc ∘ (P i).col j) = (P i).col j := by
+    simpa only [Matrix.col_smul, Pi.smul_apply, Matrix.col_mul_eq_mulVec_col, Matrix.col_map]
+      using congrArg (Matrix.col · j) (hP i)
+  refine ⟨Sum.elim (P 0).col (P 1).col, Sum.forall.2 ⟨hcol 0, hcol 1⟩, ?_⟩
+  rw [Set.Sum.elim_range]
+  refine Matrix.span_range_col_union_range_col_eq_top_of_isCoprime_det ?_
+  have h := hdet.map (of hpow hπ hc (hr.trans_le (le_natCard_mul hr))).toRingHom
+  simpa only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AlgHom.map_det,
+    AlgHom.mapMatrix_apply] using h
 
 /-- The Frobenius of the relative Robba ring. -/
 local notation "φ" =>

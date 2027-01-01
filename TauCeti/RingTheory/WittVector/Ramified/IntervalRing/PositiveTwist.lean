@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Matrix.Normed
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Boundary
 
 import Mathlib.Topology.MetricSpace.Ultra.Pi
@@ -42,7 +43,9 @@ norm of `x` is at most `K ^ 3 ‖y‖`. So for large `n`, successive approximati
 ## Main results
 
 * `TauCeti.RamifiedWittVector.exists_forall_mulVec_boundaryFrobenius_sub_eq_norm_le`: the
-  surjectivity for large `n`, with a bound for the preimages that is uniform in `n`.
+  surjectivity for large `n`, with a bound for the preimages that is uniform in `n`;
+  `TauCeti.RamifiedWittVector.exists_forall_mul_map_boundaryFrobenius_sub_eq_norm_le`: the same for
+  matrices instead of vectors.
 
 ## References
 
@@ -215,5 +218,22 @@ theorem exists_forall_mulVec_boundaryFrobenius_sub_eq_norm_le [DecidableEq κ] {
     refine (mul_le_mul_of_nonneg_left ha' hw0.le).trans_eq ?_
     push_cast
     field_simp
+
+open scoped Matrix.Norms.Elementwise in
+/-- **The Frobenius equation on the fundamental annulus after a positive twist, for matrices.** This
+is `exists_forall_mulVec_boundaryFrobenius_sub_eq_norm_le`, applied to every column. -/
+theorem exists_forall_mul_map_boundaryFrobenius_sub_eq_norm_le [DecidableEq κ] {J : Type*}
+    [Fintype J] {U : Matrix κ κ B₁} (hU : IsUnit (U.map ρ)) :
+    ∃ (N : ℕ) (C : ℝ), 0 ≤ C ∧ ∀ n : ℤ, N ≤ n → ∀ Y : Matrix κ J B₀, ∃ X : Matrix κ J B₁,
+      u₀ ^ (-n) • (U.map ρ * X.map φ) - X.map ρ = Y ∧ ‖X‖ ≤ C * ‖Y‖ := by
+  obtain ⟨N, C, h⟩ := exists_forall_mulVec_boundaryFrobenius_sub_eq_norm_le hU
+  refine ⟨N, max C 0, le_max_right _ _, fun n hn Y ↦ ?_⟩
+  choose x hx hxY using fun j ↦ h n hn (Y.col j)
+  refine ⟨(Matrix.of x)ᵀ, Matrix.ext_col fun j ↦ ?_, ?_⟩
+  · simpa only [Matrix.col_sub, Matrix.col_smul, Pi.sub_apply, Pi.smul_apply,
+      Matrix.col_mul_eq_mulVec_col, Matrix.col_map, Matrix.col_transpose, Matrix.row_of] using hx j
+  refine (Matrix.norm_le_iff (by positivity)).2 fun i j ↦ (norm_le_pi_norm (x j) i).trans ?_
+  refine (hxY j).trans (mul_le_mul (le_max_left _ _) ?_ (norm_nonneg _) (le_max_right _ _))
+  exact (pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun i ↦ Y.norm_apply_le_norm
 
 end TauCeti.RamifiedWittVector

@@ -67,7 +67,8 @@ theorem isCoprime_puncturedPeriodDiscRing_iff {x y : D r} : IsCoprime x y ↔
     ∀ (s : ℝ) (hs : 0 < s) (hsr : s ≤ r),
       IsCoprime (puncturedDiscToInterval hs hsr le_rfl x)
         (puncturedDiscToInterval hs hsr le_rfl y) := by
-  refine ⟨fun h s hs hsr ↦ h.map (puncturedDiscToInterval hs hsr le_rfl).toRingHom, fun h ↦ ?_⟩
+  refine ⟨fun h s hs hsr ↦ by
+    simpa using h.map (puncturedDiscToInterval hs hsr le_rfl).toRingHom, fun h ↦ ?_⟩
   rcases le_or_gt r 0 with hr | hr
   · have := subsingleton_puncturedPeriodDiscRing (hpow := hpow) (hπ := hπ) (hc := hc) hr
     exact ⟨0, 0, Subsingleton.elim _ _⟩
@@ -84,40 +85,51 @@ theorem isCoprime_puncturedPeriodDiscRing_iff {x y : D r} : IsCoprime x y ↔
   refine IsCoprime.of_map_of_forall_exists_sub_eq
     (g := RingHom.pi fun n ↦ (puncturedDiscToInterval (hu0 n) (hur n) le_rfl).toRingHom)
     (d₀ := .id (∀ n, B n)) (d₁ := RingHom.pi fun n ↦ (t n).comp (Pi.evalRingHom B (n + 1)))
-    ?_ ?_ ?_ ?_ ⟨a, b, funext hab⟩
-  · exact fun x x' h ↦ puncturedDiscToInterval_injective _ _ _ (congrFun h 0)
-  · exact RingHom.ext fun x ↦ funext fun n ↦
-      (intervalRingRestrict_puncturedDiscToInterval ..).symm
+    ?_ ?_ ?_ ?_ ⟨a, b, funext fun n ↦ by simpa using hab n⟩
+  · exact fun x x' h ↦ puncturedDiscToInterval_injective (hu0 0) (hur 0) le_rfl
+      (by simpa using congrFun h 0)
+  · exact RingHom.ext fun x ↦ funext fun n ↦ by simp [B, t]
   · intro p hp
+    have hpt (n : ℕ) : p n = t n (p (n + 1)) := by
+      simpa only [B, RingHom.id_apply, RingHom.pi_apply, RingHom.comp_apply, Pi.evalRingHom_apply]
+        using congrFun hp n
     refine (existsUnique_puncturedDiscToInterval_eq hu0 hur hcof p fun i j hij ↦ ?_).exists.imp
-      fun _ h ↦ funext h
+      fun _ h ↦ funext fun n ↦ by simpa using h n
     induction i, hu.le_iff_ge.1 hij using Nat.le_induction with
     | base => rw [intervalRingRestrict_self, AlgHom.id_apply]
     | succ i hji ih =>
-      rw [← ih (hu.antitone hji), show p i = t i (p (i + 1)) from congrFun hp i]
-      exact (intervalRingRestrict_intervalRingRestrict ..).symm
+      rw [← ih (hu.antitone hji), hpt i]
+      simp [B, t]
   · intro w
     obtain ⟨p, hp⟩ := Tower.shift_surjective_of_denseRange (fun n ↦ (t n).toAddMonoidHom)
-      (fun n ↦ continuous_intervalRingRestrict ..)
-      (fun n ↦ show DenseRange (t n) from denseRange_intervalRingRestrict _ _ _) w
-    exact ⟨p, funext fun n ↦ (Tower.shift_apply _ p n).symm.trans (congrFun hp n)⟩
+      (fun n ↦ by simpa [t] using continuous_intervalRingRestrict ..)
+      (fun n ↦ by
+        simpa only [B, t, AlgHom.toRingHom_eq_coe, RingHom.toAddMonoidHom_eq_coe,
+          AddMonoidHom.coe_ofClass, RingHom.coe_coe] using
+            denseRange_intervalRingRestrict (hu.antitone n.le_succ) (hur n) le_rfl) w
+    exact ⟨p, funext fun n ↦ by simpa [B, Tower.shift_apply] using congrFun hp n⟩
+
+variable (hr : 0 < r)
+
+/-- The exponents of the fundamental annulus are in order. -/
+local notation "r≤qr" =>
+  (le_mul_of_one_le_left (le_of_lt hr) (Iff.mpr Nat.one_le_cast Nat.card_pos) : r ≤ (q : ℝ) * r)
 
 /-- **Coprimality can be checked on the fundamental annulus.** Let `x` and `y` be functions on the
 punctured disc with exponents in `(0, q r]` whose images under the Frobenius are multiples of `x`
 and `y`. If `x` and `y` generate the unit ideal on the annulus with exponents in `[r, q r]`, then
 they do so on the whole punctured disc. -/
-theorem isCoprime_of_puncturedDiscRestrict_dvd_puncturedDiscFrobenius (hr : 0 < r)
-    (hrq : r ≤ q * r) {x y : D (q * r)}
-    (hx : puncturedDiscRestrict hpow hπ hc hrq x ∣ puncturedDiscFrobenius hpow hπ hc r x)
-    (hy : puncturedDiscRestrict hpow hπ hc hrq y ∣ puncturedDiscFrobenius hpow hπ hc r y)
-    (h : IsCoprime (puncturedDiscToInterval hr hrq le_rfl x)
-      (puncturedDiscToInterval hr hrq le_rfl y)) : IsCoprime x y := by
+theorem isCoprime_of_puncturedDiscRestrict_dvd_puncturedDiscFrobenius {x y : D (q * r)}
+    (hx : puncturedDiscRestrict hpow hπ hc r≤qr x ∣ puncturedDiscFrobenius hpow hπ hc r x)
+    (hy : puncturedDiscRestrict hpow hπ hc r≤qr y ∣ puncturedDiscFrobenius hpow hπ hc r y)
+    (h : IsCoprime (puncturedDiscToInterval hr r≤qr le_rfl x)
+      (puncturedDiscToInterval hr r≤qr le_rfl y)) : IsCoprime x y := by
   have hq : (1 : ℝ) < q := Nat.one_lt_cast.2 Finite.one_lt_card
   have : (0 : ℝ) < q := one_pos.trans hq
   -- The Frobenius extends the annulus by the factor `q`.
   have key (k : ℕ) (v : ℝ) (hv : 0 < v) (hvr : v ≤ r) (hvk : q ^ k * v = r) :
-      IsCoprime (puncturedDiscToInterval hv (hvr.trans hrq) le_rfl x)
-        (puncturedDiscToInterval hv (hvr.trans hrq) le_rfl y) := by
+      IsCoprime (puncturedDiscToInterval hv (hvr.trans r≤qr) le_rfl x)
+        (puncturedDiscToInterval hv (hvr.trans r≤qr) le_rfl y) := by
     induction k generalizing v with
     | zero =>
       obtain rfl : v = r := by simpa using hvk
@@ -126,11 +138,11 @@ theorem isCoprime_of_puncturedDiscRestrict_dvd_puncturedDiscFrobenius (hr : 0 < 
       rw [pow_succ, mul_assoc] at hvk
       have hqv : q * v ≤ r :=
         (le_mul_of_one_le_left (by positivity) (one_le_pow₀ hq.le)).trans_eq hvk
-      refine (isCoprime_intervalRing_iff hvr le_rfl hrq).2 ⟨?_, by simpa using h⟩
+      refine (isCoprime_intervalRing_iff hvr le_rfl r≤qr).2 ⟨?_, by simpa using h⟩
       have h := (ih (q * v) (by positivity) hqv hvk).map
         (intervalRingFrobenius hpow hπ hc hv hr).toRingHom
       have hdvd {z : D (q * r)}
-          (hz : puncturedDiscRestrict hpow hπ hc hrq z ∣ puncturedDiscFrobenius hpow hπ hc r z) :=
+          (hz : puncturedDiscRestrict hpow hπ hc r≤qr z ∣ puncturedDiscFrobenius hpow hπ hc r z) :=
         map_dvd (puncturedDiscToInterval hv hvr le_rfl) hz
       simp only [puncturedDiscToInterval_puncturedDiscRestrict,
         puncturedDiscToInterval_puncturedDiscFrobenius] at hdvd

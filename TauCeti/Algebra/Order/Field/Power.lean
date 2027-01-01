@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Order.Field.Power
 import Mathlib.Algebra.Ring.Int.Parity
 import Mathlib.Algebra.Order.Ring.Abs
+import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
@@ -16,7 +17,8 @@ import TauCeti.Algebra.Order.Ring.Basic
 /-!
 # Power bounds in ordered fields
 
-Bernoulli's inequality bounds powers of a base near one uniformly up to a given exponent.
+Bernoulli's inequality bounds powers of a base near one uniformly up to a given exponent. For a
+positive base it also holds for negative integer exponents.
 
 For `0 ≤ a` it gives `a ^ d (1 + d (1 - a)) ≤ 1`, the arithmetic-geometric mean inequality for
 `d` copies of `a` and one copy of `1 + d (1 - a)`. With `a = 1 - p` this bounds the binomial
@@ -36,6 +38,7 @@ and the factor is `1`.
 
 ## Main results
 
+* `TauCeti.one_add_mul_sub_le_zpow`: for `0 < a` and `n : ℤ`, `1 + n (a - 1) ≤ a ^ n`.
 * `TauCeti.one_sub_le_pow_of_le`: if `-1 ≤ c` and `1 - p / (N + 1) ≤ c` with `0 ≤ p`, then
   `1 - p ≤ c ^ d` for every `d ≤ N + 1`.
 * `TauCeti.pow_mul_one_add_mul_one_sub_le_one`: for `0 ≤ a`, `a ^ d (1 + d (1 - a)) ≤ 1`.
@@ -53,6 +56,22 @@ and the factor is `1`.
 public section
 
 namespace TauCeti
+
+/-- **Bernoulli's inequality for integer exponents.** For a positive base `a`, the inequality
+`1 + n (a - 1) ≤ a ^ n` of `one_add_mul_sub_le_pow` holds for every integer `n`. -/
+theorem one_add_mul_sub_le_zpow {R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R]
+    {a : R} (ha : 0 < a) (n : ℤ) : 1 + n * (a - 1) ≤ a ^ n := by
+  obtain ⟨j, rfl | rfl⟩ := n.eq_nat_or_neg
+  · simpa using one_add_mul_sub_le_pow (by linarith : -1 ≤ a) j
+  · have h := one_add_mul_sub_le_pow (by linarith [inv_pos.2 ha] : -1 ≤ a⁻¹) j
+    have h₀ : 0 ≤ j * ((a - 1) ^ 2 * a⁻¹) := by positivity
+    have h₁ : (a - 1) ^ 2 * a⁻¹ = a⁻¹ - 1 + (a - 1) := by
+      field_simp
+      ring
+    rw [h₁] at h₀
+    rw [zpow_neg, zpow_natCast, ← inv_pow]
+    push_cast
+    linarith
 
 /-- If the base is at least `1 - p / (N + 1)` and at least `-1`, then its powers with
 exponents up to `N + 1` are at least `1 - p` for nonnegative `p`. -/

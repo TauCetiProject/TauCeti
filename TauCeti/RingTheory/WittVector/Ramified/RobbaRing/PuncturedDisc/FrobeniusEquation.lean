@@ -40,7 +40,9 @@ also on the punctured disc.
 ## Main results
 
 * `existsUnique_puncturedDiscToInterval_eq_and_mulVec_puncturedDiscFrobenius_sub_eq`, in the
-  namespace `TauCeti.RamifiedWittVector`: existence and uniqueness of the extension.
+  namespace `TauCeti.RamifiedWittVector`: existence and uniqueness of the extension;
+  `existsUnique_map_puncturedDiscToInterval_eq_and_mul_map_puncturedDiscFrobenius_sub_eq`: the same
+  for matrices instead of vectors.
 * `TauCeti.RamifiedWittVector.exists_forall_mulVec_puncturedDiscFrobenius_sub_eq`: solutions of
   `π ^ (-n) V φ(x) - x = y` on the punctured disc for all sufficiently large `n`.
 
@@ -187,6 +189,31 @@ theorem existsUnique_puncturedDiscToInterval_eq_and_mulVec_puncturedDiscFrobeniu
   simpa only [← hXx, Pi.sub_apply, Function.comp_apply, boundaryRestrict_apply,
     intervalRingRestrict_puncturedDiscToInterval, puncturedDiscToInterval_puncturedDiscRestrict]
     using congrFun hx i
+
+/-- **Matrix solutions of a Frobenius equation on the fundamental annulus extend to the punctured
+disc.** This is `existsUnique_puncturedDiscToInterval_eq_and_mulVec_puncturedDiscFrobenius_sub_eq`,
+applied to every column. -/
+theorem existsUnique_map_puncturedDiscToInterval_eq_and_mul_map_puncturedDiscFrobenius_sub_eq
+    {J : Type*} {M : Matrix κ κ (D r)} {Y : Matrix κ J (D r)} {P : Matrix κ J B₁}
+    (hP : M.map res * P.map (boundaryFrobenius hpow hπ hc hr) -
+      P.map (boundaryRestrict hpow hπ hc hr) = Y.map res) :
+    ∃! Q : Matrix κ J (D (q * r)), Q.map (puncturedDiscToInterval hr r≤qr le_rfl) = P ∧
+      M * Q.map (puncturedDiscFrobenius hpow hπ hc r) -
+        Q.map (puncturedDiscRestrict hpow hπ hc r≤qr) = Y := by
+  choose X hX hX' using fun j ↦
+    existsUnique_puncturedDiscToInterval_eq_and_mulVec_puncturedDiscFrobenius_sub_eq hr
+      (M := M) (y := Y.col j) (x := P.col j) (by
+        simpa only [Matrix.col_sub, Pi.sub_apply, Matrix.col_mul_eq_mulVec_col, Matrix.col_map]
+          using congrArg (Matrix.col · j) hP)
+  refine ⟨(Matrix.of X)ᵀ, ⟨Matrix.ext_col fun j ↦ ?_, Matrix.ext_col fun j ↦ ?_⟩,
+    fun Q hQ ↦ Matrix.ext_col fun j ↦ ?_⟩
+  · simpa only [Matrix.col_map, Matrix.col_transpose, Matrix.row_of] using (hX j).1
+  · simpa only [Matrix.col_sub, Pi.sub_apply, Matrix.col_mul_eq_mulVec_col, Matrix.col_map,
+      Matrix.col_transpose, Matrix.row_of] using (hX j).2
+  · rw [Matrix.col_transpose, Matrix.row_of]
+    refine hX' j _ ⟨by rw [← Matrix.col_map, hQ.1], ?_⟩
+    simpa only [Matrix.col_sub, Pi.sub_apply, Matrix.col_mul_eq_mulVec_col, Matrix.col_map]
+      using congrArg (Matrix.col · j) hQ.2
 
 /-- **The twisted Frobenius equation on a punctured disc.** Let `V` be a matrix over `B_(0,q r]`
 that is invertible on the circle with exponent `r`, for instance an invertible matrix. For all

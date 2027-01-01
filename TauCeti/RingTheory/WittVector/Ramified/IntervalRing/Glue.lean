@@ -304,20 +304,21 @@ theorem isCoprime_intervalRing_iff
   have ht := hs'.trans_le hst
   let g₁ := (intervalRingRestrict hpow hπ hc hr ht le_rfl (hrs.trans hss') hst).toRingHom
   let g₂ := (intervalRingRestrict hpow hπ hc hr ht hrs (hss'.trans hst) le_rfl).toRingHom
-  refine ⟨fun h ↦ ⟨h.map g₁, h.map g₂⟩, fun ⟨⟨a₁, b₁, h₁⟩, a₂, b₂, h₂⟩ ↦ ?_⟩
+  refine ⟨fun h ↦ ⟨by simpa [g₁] using h.map g₁, by simpa [g₂] using h.map g₂⟩,
+    fun ⟨⟨a₁, b₁, h₁⟩, a₂, b₂, h₂⟩ ↦ ?_⟩
   refine IsCoprime.of_map_of_forall_exists_sub_eq (g := g₁.prod g₂)
     (d₀ := (intervalRingRestrict hpow hπ hc hr hs' hrs hss' le_rfl).toRingHom.comp (.fst _ _))
     (d₁ := (intervalRingRestrict hpow hπ hc hs ht le_rfl hss' hst).toRingHom.comp (.snd _ _))
-    ?_ ?_ ?_ ?_ ⟨(a₁, a₂), (b₁, b₂), Prod.ext h₁ h₂⟩
+    ?_ ?_ ?_ ?_ ⟨(a₁, a₂), (b₁, b₂), by simp [Prod.ext_iff, g₁, g₂, h₁, h₂]⟩
   · intro x x' h
-    exact (existsUnique_intervalRingRestrict_eq hrs hss' hst (by simp [g₁, g₂])).unique
-      (Prod.ext_iff.1 h) ⟨rfl, rfl⟩
+    refine (existsUnique_intervalRingRestrict_eq hrs hss' hst (by simp)).unique ?_ ⟨rfl, rfl⟩
+    simpa [g₁, g₂] using h
   · ext x
     simp [g₁, g₂]
-  · exact fun p hp ↦ (existsUnique_intervalRingRestrict_eq hrs hss' hst hp).exists.imp
-      fun _ h ↦ Prod.ext h.1 h.2
+  · exact fun p hp ↦ (existsUnique_intervalRingRestrict_eq hrs hss' hst
+      (by simpa using hp)).exists.imp fun _ h ↦ by simp [g₁, g₂, h]
   · intro w
     obtain ⟨y, z, h, -⟩ := exists_intervalRingRestrict_sub_eq hrs hss' hst w
-    exact ⟨(y, z), h⟩
+    exact ⟨(y, z), by simpa using h⟩
 
 end TauCeti.RamifiedWittVector

@@ -159,8 +159,9 @@ theorem IsCoprime.mul_add_mul_of_isUnit {x y c d : R} (h : IsCoprime x y)
 equalizer of two ring homomorphisms `d₀, d₁ : P → C` whose difference is surjective. If the images
 of `x` and `y` in `P` are coprime, then so are `x` and `y`. For instance, `P` can be the product of
 the rings of functions on the members of a cover, and `C` that of the overlaps. -/
-theorem IsCoprime.of_map_of_forall_exists_sub_eq {P C : Type*} [CommRing P] [CommRing C]
-    {g : R →+* P} (hg : Function.Injective g) {d₀ d₁ : P →+* C} (h : d₀.comp g = d₁.comp g)
+theorem IsCoprime.of_map_of_forall_exists_sub_eq {R P C : Type*} [CommSemiring R] [CommRing P]
+    [CommRing C] {g : R →+* P} (hg : Function.Injective g) {d₀ d₁ : P →+* C}
+    (h : d₀.comp g = d₁.comp g)
     (hP : ∀ p, d₀ p = d₁ p → ∃ z, g z = p) (hC : ∀ w, ∃ p, d₀ p - d₁ p = w) {x y : R}
     (hxy : IsCoprime (g x) (g y)) : IsCoprime x y := by
   obtain ⟨a, b, hab⟩ := hxy
