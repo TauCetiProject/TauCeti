@@ -161,6 +161,9 @@ private noncomputable def twistIso (M : FiniteRankAtlas ℂ (X × T)) (L : Finit
     (i : C(A, T)) (a : trivial ℂ A (.const A 1) ≅ L.pullback i) :
     M.pullback ((ContinuousMap.id X).prodMap i) ≅
       (tensor M (L.pullback .snd)).pullback ((ContinuousMap.id X).prodMap i) :=
+  -- The pullback of the trivial line bundle is literally the unit of the tensor product
+  -- (`pullback_trivial`), and the two ways of pulling `L` back to `X × A` agree literally
+  -- (`pullback_comp`).
   (ρ_ (M.pullback ((ContinuousMap.id X).prodMap i))).symm ≪≫
     tensorIso (.refl _) ((pullbackFunctor ℂ (ContinuousMap.snd : C(X × A, A))).mapIso a) ≪≫
     pullbackTensorIso ((ContinuousMap.id X).prodMap i) M (L.pullback .snd)
@@ -222,6 +225,10 @@ private theorem exists_trivial_iso_pullback_sphereLine :
   let u := GeneralLinearGroup.scalar (Fin 1) circleCoordinateUnit
   let a := (matrixClutchingPullbackInlIso isPushout_disc hm u).symm
   let b := (matrixClutchingPullbackInrIso isPushout_disc hm u).symm
+  -- By definition `pullbackFunctor` maps an isomorphism `e` to the one with components
+  -- `pullbackMap _ e.hom` and `pullbackMap _ e.inv`. Rewriting is not available, since the objects
+  -- in the equation are values of composite functors, which are iterated pullbacks only by
+  -- definition.
   have H : pullbackMap ι a.hom ≫
       (pullbackFunctorCompIsoOfCommSq ℂ isPushout_disc.toCommSq.hom_comp_eq).hom.app _ =
         trivialMatrixHom u.val ≫ pullbackMap _ b.hom :=
@@ -241,6 +248,8 @@ private theorem exists_trivial_iso_pullback_sphereLine :
       (congrArg mulVecLin hu)) w).trans (funext fun i ↦ ?_)
     exact mulVec_diagonal (fun _ ↦ (ζ : ℂ)) w i
   rw [← hz]
+  -- The fibres of the pullbacks of trivial bundles and of `L` are those of the bundles themselves
+  -- after unfolding `pullback`, so `H` is evaluated and composed as a term.
   exact (congrArg (TotalSpace.mk (discZero _)) (Hom.fiberCLM_apply a.hom (ι ζ) w)).trans
     (((pullbackMap_comp_hom_app_eq_iff _).1 H ζ w).trans
       (congrArg (TotalSpace.mk (discInfty _)) (Hom.fiberCLM_apply b.hom (ι ζ⁻¹) _).symm))
@@ -273,6 +282,8 @@ theorem nonempty_sphereClutchingFunctor_obj_trans_circlePowIso_one_iso [Paracomp
     have e₂ := congrArg (TotalSpace.mk (F := Unit) (E := (tensor M (L.pullback .snd)).Fiber)
       (x, discInfty (ι ζ⁻¹))) (LinearMap.congr_fun
         (fiberMap_comp β.hom (twistIso M L discInfty b).hom (x, ι ζ⁻¹)) w')
+    -- The fibre of `F.pullback fst` over `(x, ι ζ⁻¹)` is that of `F` over `x` only after unfolding
+    -- `pullback`, so `map_smul` is applied by unification.
     have e₃ : β.hom.fiberMap (x, ι ζ⁻¹) w' = (ζ : ℂ) • β.hom.fiberMap (x, ι ζ⁻¹) w := by
       rw [hw]
       exact map_smul _ _ _

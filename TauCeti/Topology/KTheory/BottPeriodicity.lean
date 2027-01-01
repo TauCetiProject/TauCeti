@@ -426,6 +426,7 @@ noncomputable def bottEquiv :
 theorem bottEquiv_apply (a : (TopologicalKZero ℂ X)[ε]) :
     bottEquiv X a =
       pullback ℂ .fst a.fst + pullback ℂ .fst a.snd * pullback ℂ .snd sphereBottClass :=
+  -- By definition the underlying map of `bottEquiv X` is `bottHom X`.
   bottHom_apply a
 
 /-- The periodicity isomorphism is the pullback on `K⁰(X)`. -/
@@ -453,8 +454,17 @@ sphere. -/
 theorem fst_bottEquiv_symm (y : OnePoint ℂ) (c : TopologicalKZero ℂ (X × OnePoint ℂ)) :
     ((bottEquiv X).symm c).fst = pullback ℂ (.prodMk (.id X) (.const X y)) c := by
   obtain ⟨a, rfl⟩ := (bottEquiv X).surjective c
-  rw [RingEquiv.symm_apply_apply]
-  exact (pullback_prodMk_bottHom y a).symm
+  rw [RingEquiv.symm_apply_apply, bottEquiv_apply, ← bottHom_apply, pullback_prodMk_bottHom]
+
+/-- The inverse sends the pullback of a class on `X` to that class. -/
+@[simp] theorem bottEquiv_symm_pullback_fst (a : TopologicalKZero ℂ X) :
+    (bottEquiv X).symm (pullback ℂ .fst a) = .inl a := by
+  rw [RingEquiv.symm_apply_eq, bottEquiv_inl]
+
+/-- The inverse sends the pullback of the Bott class to `ε`. -/
+@[simp] theorem bottEquiv_symm_pullback_snd_sphereBottClass :
+    (bottEquiv X).symm (pullback ℂ .snd sphereBottClass) = ε := by
+  rw [RingEquiv.symm_apply_eq, bottEquiv_eps]
 
 /-- The rank of `a + b ε` under the periodicity isomorphism is that of `a`. -/
 @[simp] theorem rankHom_bottEquiv (a : (TopologicalKZero ℂ X)[ε]) :

@@ -25,16 +25,19 @@ The bundle `V_d(p)` is compatible with isomorphisms, pullbacks and split extensi
 `(E, p)`. It depends on `d` and `p` in the following way:
 
 * `V₀(p) = 0`, `V_{d + 1}(p) ≅ V_d(p)` if `p` has degree at most `d`, and
-  `V_{d + 1}(X p) ≅ E ⊕ V_d(p)`. In each case the companion pencil becomes block triangular when one
-  row and one column are split off.
-* If `p₀(z)` and `p₁(z)` are homotopic through automorphisms, then `V_n(Xᵐ p₀) ≅ V_n(Xᵐ p₁)` for
-  some `m` and all large `n`. Indeed, the homotopy can be replaced by a Laurent polynomial over
-  `X × [0, 1]` with the given ends. Multiplied by `zᵐ` it becomes a polynomial `q`, and `V_n(q)` is
-  a bundle over `X × [0, 1]` that restricts to the two bundles at the ends.
+  `V_{d + 1}(X p) ≅ E ⊕ V_d(p)`. For `d = 0` the companion pencil is constant in `z`. In the other
+  two cases it becomes block triangular when one row and one column are split off.
+* If `X` is compact and regular, and `p₀(z)` and `p₁(z)` are homotopic through automorphisms, then
+  `V_n(Xᵐ p₀) ≅ V_n(Xᵐ p₁)` for some `m` and all large `n`. Indeed, the homotopy can be replaced by
+  a Laurent polynomial over `X × [0, 1]` with the given ends. Multiplied by `zᵐ` it becomes a
+  polynomial `q`, and `V_n(q)` is a bundle over `X × [0, 1]` that restricts to the two bundles at
+  the ends.
 
 ## Main definitions
 
 * `TauCeti.FiniteRankAtlas.companionPencilInner`: the bundle `V_d(p)`.
+* `TauCeti.FiniteRankAtlas.companionPencilInnerRetract`: its inclusion into `E^(d + 1)` and the
+  projection onto it.
 * `TauCeti.FiniteRankAtlas.companionPencilInnerIsoOfIso`,
   `TauCeti.FiniteRankAtlas.companionPencilInnerPullbackIso`: compatibility with isomorphisms and
   pullbacks.
@@ -46,8 +49,16 @@ The bundle `V_d(p)` is compatible with isomorphisms, pullbacks and split extensi
   `TauCeti.FiniteRankAtlas.nonempty_companionPencilInner_succ_iso`,
   `TauCeti.FiniteRankAtlas.nonempty_companionPencilInner_X_mul_iso`: change of the degree bound and
   multiplication by the variable.
-* `TauCeti.FiniteRankAtlas.exists_nonempty_companionPencilInner_X_pow_mul_iso`: homotopy invariance,
-  after multiplication by a power of the variable.
+* `TauCeti.FiniteRankAtlas.exists_nonempty_companionPencilInner_X_pow_mul_iso`: homotopy invariance
+  over a compact regular space, after multiplication by a power of the variable.
+
+## Implementation notes
+
+Pulling a bundle back along `g` and then along `f` is literally pulling it back along `g ∘ f`
+(`TauCeti.FiniteRankAtlas.pullback_comp`), and the fibre of a pullback over `x` is that of the
+bundle over the image of `x`, after unfolding `TauCeti.FiniteRankAtlas.pullback`. So the same
+bundle can be written as an iterated pullback in different ways. Lemmas about one form are then
+applied to another by unification, in proof terms, because `rw` does not see that the two agree.
 
 ## References
 
@@ -100,6 +111,27 @@ theorem companionPencilInner_eq_linearPencilInner (hb : b.IsBilimit) (p : (End E
         (hb.endRingEquivMatrix.symm (companionPencil d p 0)).asHom := by
   rw [companionPencilInner]
 
+/-- The inclusion of the inner bundle of a polynomial into the sum `b.pt` of `d + 1` copies of `E`,
+and the projection onto it. -/
+noncomputable def companionPencilInnerRetract (hb : b.IsBilimit) (p : (End E)[X])
+    [IsIso (companionPencilHom hb p)] : Retract (companionPencilInner hb p) b.pt :=
+  haveI := isIso_linearPencilHom_of_companionPencilHom hb p
+  spectralRetract _
+
+/-- The projection onto the inner bundle of a polynomial, followed by the inclusion, is the spectral
+projector that defines the inner spectral subbundle of the companion pencil. -/
+theorem companionPencilInnerRetract_r_i (hb : b.IsBilimit) (p : (End E)[X])
+    [IsIso (companionPencilHom hb p)]
+    [IsIso (linearPencilHom (-(hb.endRingEquivMatrix.symm (superdiagonalShift (d + 1))).asHom)
+      (hb.endRingEquivMatrix.symm (companionPencil d p 0)).asHom)] :
+    (companionPencilInnerRetract hb p).r ≫ (companionPencilInnerRetract hb p).i =
+      spectralProjector
+        (pencilOperator (-(hb.endRingEquivMatrix.symm (superdiagonalShift (d + 1))).asHom)
+          (hb.endRingEquivMatrix.symm (companionPencil d p 0)).asHom)
+        {w | 1 / 2 < w.re} (spectrumAvoids_pencilOperator _ _) :=
+  -- By definition the retract is that of the inner spectral subbundle of the pencil.
+  spectralRetract_r_i _
+
 omit [IsIdempotentComplete (FiniteRankAtlas ℂ X)] in
 /-- A sum of copies of a bundle map that intertwines the coefficients of `p` and `p'` intertwines
 both coefficients of their companion pencils. -/
@@ -125,6 +157,33 @@ noncomputable def companionPencilInnerIsoOfIso (hb : b.IsBilimit) (hb' : b'.IsBi
   haveI := isIso_linearPencilHom_of_companionPencilHom hb' p'
   have h := companionPencil_coeff_comp hb hb' (G := (hb.mapIso hb' fun _ ↦ e).hom) (by simp) hp
   linearPencilInnerIsoOfIso (hb.mapIso hb' fun _ ↦ e) (hb.mapIso hb' fun _ ↦ e) h.1 h.2
+
+/-- The isomorphism of inner bundles is the restriction of the sum of copies of the isomorphism of
+the bundles. -/
+@[reassoc (attr := simp)]
+theorem companionPencilInnerIsoOfIso_hom_i (hb : b.IsBilimit) (hb' : b'.IsBilimit) (e : E ≅ E')
+    {p : (End E)[X]} {p' : (End E')[X]} [IsIso (companionPencilHom hb p)]
+    [IsIso (companionPencilHom hb' p')]
+    (hp : ∀ k, (p.coeff k).asHom ≫ e.hom = e.hom ≫ (p'.coeff k).asHom) :
+    (companionPencilInnerIsoOfIso hb hb' e hp).hom ≫ (companionPencilInnerRetract hb' p').i =
+      (companionPencilInnerRetract hb p).i ≫ (hb.mapIso hb' fun _ ↦ e).hom :=
+  haveI := isIso_linearPencilHom_of_companionPencilHom hb p
+  haveI := isIso_linearPencilHom_of_companionPencilHom hb' p'
+  -- By definition the isomorphism and the retracts are those of inner spectral subbundles.
+  linearPencilInnerIsoOfIso_hom_i _ _ _ _
+
+/-- The isomorphism of inner bundles is compatible with the projections onto them. -/
+@[reassoc (attr := simp)]
+theorem companionPencilInnerRetract_r_companionPencilInnerIsoOfIso_hom (hb : b.IsBilimit)
+    (hb' : b'.IsBilimit) (e : E ≅ E') {p : (End E)[X]} {p' : (End E')[X]}
+    [IsIso (companionPencilHom hb p)] [IsIso (companionPencilHom hb' p')]
+    (hp : ∀ k, (p.coeff k).asHom ≫ e.hom = e.hom ≫ (p'.coeff k).asHom) :
+    (companionPencilInnerRetract hb p).r ≫ (companionPencilInnerIsoOfIso hb hb' e hp).hom =
+      (hb.mapIso hb' fun _ ↦ e).hom ≫ (companionPencilInnerRetract hb' p').r :=
+  haveI := isIso_linearPencilHom_of_companionPencilHom hb p
+  haveI := isIso_linearPencilHom_of_companionPencilHom hb' p'
+  -- By definition the isomorphism and the retracts are those of inner spectral subbundles.
+  spectralRetract_r_linearPencilInnerIsoOfIso_hom _ _ _ _
 
 /-- **Additivity of the inner bundle.** If the maps of a split short complex of bundles intertwine
 the coefficients of three polynomials, the inner bundle of the middle polynomial is the direct sum
@@ -156,6 +215,8 @@ instance isIso_companionPencilHom_map_pullbackEnd {Y : Type w} [TopologicalSpace
     (hb : b.IsBilimit) (p : (End E)[X]) [IsIso (companionPencilHom hb p)] :
     IsIso (companionPencilHom (pullbackBiconeIsBilimit h hb) (p.map (pullbackEnd E h))) := by
   rw [← pullbackMap_companionPencilHom]
+  -- The goal is about a map between pullbacks along `fst` of pullbacks along `h`, which are
+  -- literally pullbacks along `h × id` of pullbacks along `fst`.
   exact isIso_pullbackMap _ _
 
 /-- The inner bundle of the polynomial with pulled-back coefficients is the pullback of the inner
@@ -168,6 +229,9 @@ noncomputable def companionPencilInnerPullbackIso {Y : Type w} [TopologicalSpace
   haveI := isIso_linearPencilHom_of_companionPencilHom hb p
   haveI := isIso_linearPencilHom_of_companionPencilHom (pullbackBiconeIsBilimit h hb)
     (p.map (pullbackEnd E h))
+  -- The pencils are maps between pullbacks along `fst` of pullbacks along `h`, which are literally
+  -- pullbacks along `h × id` of pullbacks along `fst`. The equations between them are composed as
+  -- terms because they are stated for different ones of these forms.
   have H := linearPencilHom_inj.1 <| (pullbackMap_linearPencilHom h _ _).symm.trans <| by
     rw [← companionPencilHom_eq_linearPencilHom hb p]
     exact (pullbackMap_companionPencilHom hb h p).trans (companionPencilHom_eq_linearPencilHom _ _)
@@ -175,6 +239,41 @@ noncomputable def companionPencilInnerPullbackIso {Y : Type w} [TopologicalSpace
     (by rw [Iso.refl_hom, Category.comp_id, Category.id_comp]; exact H.1.symm)
     (by rw [Iso.refl_hom, Category.comp_id, Category.id_comp]; exact H.2.symm)
     ≪≫ linearPencilInnerPullbackIso h _ _
+
+/-- The comparison with the pullback is compatible with the inclusions into the pullback of
+`b.pt`. -/
+@[reassoc (attr := simp)]
+theorem companionPencilInnerPullbackIso_hom_pullbackMap_i {Y : Type w} [TopologicalSpace Y]
+    [IsIdempotentComplete (FiniteRankAtlas ℂ Y)] (h : C(Y, X)) (hb : b.IsBilimit) (p : (End E)[X])
+    [IsIso (companionPencilHom hb p)] :
+    (companionPencilInnerPullbackIso h hb p).hom ≫
+        pullbackMap h (companionPencilInnerRetract hb p).i =
+      (companionPencilInnerRetract (pullbackBiconeIsBilimit h hb) (p.map (pullbackEnd E h))).i := by
+  have := isIso_linearPencilHom_of_companionPencilHom hb p
+  have := isIso_linearPencilHom_of_companionPencilHom (pullbackBiconeIsBilimit h hb)
+    (p.map (pullbackEnd E h))
+  -- By definition the comparison is a composite of comparisons for inner spectral subbundles. The
+  -- inner bundles are such subbundles only after unfolding, so the lemmas are applied as terms.
+  exact (Category.assoc _ _ _).trans <|
+    (congrArg (_ ≫ ·) (linearPencilInnerPullbackIso_hom_pullbackMap_i h _ _)).trans <|
+      (linearPencilInnerIsoOfIso_hom_i _ _ _ _).trans (Category.comp_id _)
+
+/-- The comparison with the pullback is compatible with the projections from the pullback of
+`b.pt`. -/
+@[reassoc (attr := simp)]
+theorem companionPencilInnerRetract_r_companionPencilInnerPullbackIso_hom {Y : Type w}
+    [TopologicalSpace Y] [IsIdempotentComplete (FiniteRankAtlas ℂ Y)] (h : C(Y, X))
+    (hb : b.IsBilimit) (p : (End E)[X]) [IsIso (companionPencilHom hb p)] :
+    (companionPencilInnerRetract (pullbackBiconeIsBilimit h hb) (p.map (pullbackEnd E h))).r ≫
+        (companionPencilInnerPullbackIso h hb p).hom =
+      pullbackMap h (companionPencilInnerRetract hb p).r := by
+  have := isIso_linearPencilHom_of_companionPencilHom hb p
+  have := isIso_linearPencilHom_of_companionPencilHom (pullbackBiconeIsBilimit h hb)
+    (p.map (pullbackEnd E h))
+  -- As in `companionPencilInnerPullbackIso_hom_pullbackMap_i`, the lemmas are applied as terms.
+  exact (Category.assoc _ _ _).symm.trans <|
+    (congrArg (· ≫ _) ((spectralRetract_r_linearPencilInnerIsoOfIso_hom _ _ _ _).trans
+      (Category.id_comp _))).trans (spectralRetract_r_linearPencilInnerPullbackIso_hom h _ _)
 
 /-- If a companion pencil with `d + 2` blocks has a single nonzero entry in the column `q`, in the
 row `r`, and is the companion pencil of `p` without this row and column, then its inner bundle is
@@ -287,6 +386,7 @@ private theorem nonempty_companionPencilInner_pullback_prodMk_iso {T : Type} [To
     companionPencilInnerIsoOfIso (pullbackBiconeIsBilimit i (pullbackBiconeIsBilimit .fst hb)) hb e
       fun k ↦ hom_ext fun x ↦ ?_⟩
   rw [fiberMap_comp, fiberMap_comp, he, coeff_map, asHom_pullbackEnd]
+  -- The fibres over `x` of the iterated pullbacks are that of `E` only after unfolding `pullback`.
   exact (LinearMap.id_comp _).trans
     (((fiberMap_pullbackMap i _ x).trans (h k x)).trans (LinearMap.comp_id _).symm)
 

@@ -137,6 +137,8 @@ theorem exists_iso_hom_eq_linearPencilHom_biprod (E W : FiniteRankAtlas ℂ X) :
     apply biprod.hom_ext <;> simp
   · obtain ⟨e⟩ := nonempty_prodClutchingFunctor_obj_refl_iso (sq := OnePoint.isPushout_prod_disc X)
       (hm := isClosedEmbedding_circleToClosedBall zero_lt_one) W
+    -- By definition the clutching isomorphisms of the three data are `φ`, `z` and the identity, so
+    -- `h₃` and `h₄` are applied as terms.
     obtain ⟨e'⟩ := nonempty_prodClutchingFunctor_obj_iso_biprod
       (sq := OnePoint.isPushout_prod_disc X)
       (hm := isClosedEmbedding_circleToClosedBall zero_lt_one) (P := ⟨E, E, circlePowIso _ 1⟩)
