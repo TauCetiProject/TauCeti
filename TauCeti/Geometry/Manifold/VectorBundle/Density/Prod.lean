@@ -100,6 +100,18 @@ theorem prod_smul {x : M} {y : N} (a : ℝ) (μ : DensityBundle I M x) (ν : Den
     prod μ (a • ν) = a • prod μ ν := by
   simp [prod, Density.prod_smul]
 
+/-- The product of densities changes sign with its first factor. -/
+@[simp]
+theorem neg_prod {x : M} {y : N} (μ : DensityBundle I M x) (ν : DensityBundle J N y) :
+    prod (-μ) ν = -prod μ ν := by
+  simpa using smul_prod (-1) μ ν
+
+/-- The product of densities changes sign with its second factor. -/
+@[simp]
+theorem prod_neg {x : M} {y : N} (μ : DensityBundle I M x) (ν : DensityBundle J N y) :
+    prod μ (-ν) = -prod μ ν := by
+  simpa using prod_smul (-1) μ ν
+
 @[simp]
 theorem zero_prod {x : M} {y : N} (ν : DensityBundle J N y) :
     prod (0 : DensityBundle I M x) ν = 0 := by

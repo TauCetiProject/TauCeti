@@ -11,6 +11,7 @@ public import Mathlib.Data.Set.Inclusion
 public import Mathlib.Logic.Equiv.Set
 public import Mathlib.Logic.Function.Basic
 public import Mathlib.Logic.Function.DependsOn
+public import Mathlib.Order.BoundedOrder.Basic
 public import Mathlib.Tactic.Coe
 
 /-!
@@ -50,7 +51,9 @@ vanish on functions having a value outside the range of the postcomposed map.
 * `Function.extend_subtypeVal_comp_inclusion`: extending a function on `t` and extending its
   restriction to `s ⊆ t` agree at every point of `s` and every point outside `t`.
 * `Function.extend_comp_eq_of_forall_notMem_range`: a function agreeing with the fallback off
-  the range of a map is the extension of its restriction.
+  the range of a map is the extension of its restriction. The version on a set is
+  `Function.eqOn_extend_comp_of_forall_notMem_range`.
+* `Function.Injective.extend_top_lt_top_iff`: where an extension by `⊤` is smaller than `⊤`.
 * `Function.FactorsThrough.extend_restrictPreimage`: restricting an extension of `g` along `f` to a
   set is extending the restriction of `g` to the preimage of the set, if `g` is constant on the
   fibers of `f` over the points of the set.
@@ -200,18 +203,45 @@ theorem Injective.extend_comp_extend {α β γ δ : Type*} {f₁₂ : α → β}
         extend_apply' _ _ _ (fun ⟨a, ha⟩ => hx ⟨a, h.eq_iff.1 ha⟩)]
   · rw [extend_apply' _ _ _ hk, extend_apply' _ _ _ (fun ⟨a, ha⟩ => hk ⟨_, ha⟩)]
 
+/-- The extension along a map `f` of the restriction `v ∘ f` of a function `v`, with fallback `e`,
+has the value `v b` at `b`, if `v` and `e` agree at `b` or `b` lies in the range of `f`. No
+injectivity is needed, since `v ∘ f` always factors through `f`. -/
+theorem extend_comp_apply_of_notMem_range {α γ : Sort*} {β : Type*} {f : α → β} {v e : β → γ}
+    {b : β} (hv : b ∉ Set.range f → v b = e b) : extend f (v ∘ f) e b = v b := by
+  by_cases hb : b ∈ Set.range f
+  · obtain ⟨a, rfl⟩ := hb
+    exact FactorsThrough.extend_apply (fun _ _ h => congrArg v h) e a
+  · rw [extend_apply' _ _ _ hb, hv hb]
+
 /-- A function `v` that agrees with the fallback `e` off the range of a map `f` is the extension
 along `f` of its restriction `v ∘ f`, with fallback `e`. For instance, a vector vanishing off the
 range of `f` is the extension by zero of its restriction. No injectivity is needed, since `v ∘ f`
 always factors through `f`. -/
 theorem extend_comp_eq_of_forall_notMem_range {α γ : Sort*} {β : Type*} {f : α → β}
     {v e : β → γ} (hv : ∀ b ∉ Set.range f, v b = e b) :
-    extend f (v ∘ f) e = v := by
-  funext b
-  by_cases hb : b ∈ Set.range f
-  · obtain ⟨a, rfl⟩ := hb
-    exact FactorsThrough.extend_apply (fun _ _ h => congrArg v h) e a
-  · rw [extend_apply' _ _ _ hb, hv b hb]
+    extend f (v ∘ f) e = v :=
+  funext fun b ↦ extend_comp_apply_of_notMem_range (hv b)
+
+/-- A function `v` that agrees with the fallback `e` at the points of a set `s` off the range of a
+map `f` is on `s` the extension along `f` of its restriction `v ∘ f`, with fallback `e`. -/
+theorem eqOn_extend_comp_of_forall_notMem_range {α : Sort*} {β γ : Type*} {f : α → β}
+    {v e : β → γ} {s : Set β} (hv : ∀ b ∈ s, b ∉ Set.range f → v b = e b) :
+    Set.EqOn (extend f (v ∘ f) e) v s :=
+  fun b hb ↦ extend_comp_apply_of_notMem_range (hv b hb)
+
+/-- The extension of `g` by `⊤` along an injection `f` is smaller than `⊤` exactly at the images of
+the points at which `g` is smaller than `⊤`. -/
+theorem Injective.extend_top_lt_top_iff {α : Sort*} {β γ : Type*} [Preorder γ] [OrderTop γ]
+    {f : α → β} (hf : Injective f) {g : α → γ} {b : β} :
+    extend f g ⊤ b < ⊤ ↔ ∃ a, g a < ⊤ ∧ f a = b := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · by_cases hb : ∃ a, f a = b
+    · obtain ⟨a, rfl⟩ := hb
+      exact ⟨a, by rwa [hf.extend_apply] at h, rfl⟩
+    · rw [extend_apply' _ _ _ hb, Pi.top_apply] at h
+      exact (lt_irrefl _ h).elim
+  · rintro ⟨a, ha, rfl⟩
+    rwa [hf.extend_apply]
 
 /-- If `g` is constant on the fibers of `f` over the points of a set `t`, for instance if `f` is
 injective on `f ⁻¹' t`, then the restriction to `t` of the extension of `g` along `f` is the

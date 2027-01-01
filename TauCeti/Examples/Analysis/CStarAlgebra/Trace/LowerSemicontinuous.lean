@@ -6,63 +6,48 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.Trace.Ideal
-public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Star
-import Mathlib.Topology.UrysohnsLemma
-import TauCeti.Analysis.CStarAlgebra.Hom
+public import TauCeti.Analysis.CStarAlgebra.ContinuousMap.EvalKer
+import TauCeti.Topology.Semicontinuity.Basic
 
 /-!
 # Checks: a lower semicontinuous trace that is not semifinite
 
 Let `x₀` be a point of a locally compact regular space `X`, for example of a locally compact
-Hausdorff space. The functions in `C₀(X, ℂ)` vanishing at `x₀` form a proper closed ideal. Extending
-the zero trace on it by infinity gives the trace on `C₀(X, ℂ)` that is `0` at the functions
-vanishing at `x₀` and `∞` at the others. It is lower semicontinuous, but neither semifinite nor
-densely defined (`TauCeti.TraceExamples.pointTrace`).
+Hausdorff space. The functions in `C₀(X, ℂ)` vanishing at `x₀` form a proper closed ideal
+(`ZeroAtInftyContinuousMap.vanishingIdeal`). Extending the zero trace on it by infinity gives the
+trace on `C₀(X, ℂ)` that is `0` at the functions vanishing at `x₀` and `∞` at the others. It is
+lower semicontinuous, but neither semifinite nor densely defined
+(`TauCeti.TraceExamples.pointTrace`).
 -/
 
 public section
 
+open ZeroAtInftyContinuousMap
 open scoped ENNReal ZeroAtInfty
 
 namespace TauCeti.TraceExamples
 
 variable {X : Type*} [TopologicalSpace X]
 
-/-- The ideal of the functions in `C₀(X, ℂ)` vanishing at `x₀`. -/
-noncomputable def vanishingIdeal (x₀ : X) : TwoSidedIdeal C₀(X, ℂ) :=
-  TwoSidedIdeal.ker (ZeroAtInftyContinuousMap.evalNonUnitalStarAlgHom ℂ ℂ x₀)
-
-/-- Membership in `vanishingIdeal x₀`. -/
-@[simp]
-theorem mem_vanishingIdeal {x₀ : X} {f : C₀(X, ℂ)} : f ∈ vanishingIdeal x₀ ↔ f x₀ = 0 := by
-  simp [vanishingIdeal, TwoSidedIdeal.mem_ker]
-
-/-- `vanishingIdeal x₀` is closed. -/
-instance isClosed_vanishingIdeal (x₀ : X) : IsClosed (vanishingIdeal x₀ : Set C₀(X, ℂ)) :=
-  NonUnitalStarAlgHom.isClosed_ker (ZeroAtInftyContinuousMap.evalNonUnitalStarAlgHom ℂ ℂ x₀)
-
-/-- On a locally compact regular space, some function in `C₀(X, ℂ)` does not vanish at `x₀`. -/
-theorem vanishingIdeal_ne_top [LocallyCompactSpace X] [RegularSpace X] (x₀ : X) :
-    vanishingIdeal x₀ ≠ ⊤ := by
-  obtain ⟨φ, hφ, -, hφc, -⟩ := exists_continuous_one_zero_of_isCompact
-    (isCompact_singleton (x := x₀)) isClosed_empty (Set.disjoint_empty _)
-  let f : C₀(X, ℂ) := ⟨⟨fun x ↦ (φ x : ℂ), by fun_prop⟩,
-    (hφc.comp_left Complex.ofReal_zero).is_zero_at_infty⟩
-  have hf : f x₀ = 1 := by simpa [f] using hφ rfl
-  intro h
-  have : f ∈ vanishingIdeal x₀ := h ▸ trivial
-  simp [hf] at this
-
 /-- The map that is `0` at the functions in `C₀(X, ℂ)` vanishing at `x₀` and `∞` at the others. -/
 noncomputable def pointTrace (x₀ : X) : C₀(X, ℂ) → ℝ≥0∞ :=
-  Function.extend ((↑) : vanishingIdeal x₀ → C₀(X, ℂ)) 0 ⊤
+  Function.extend ((↑) : vanishingIdeal ℂ x₀ → C₀(X, ℂ)) 0 ⊤
+
+/-- `pointTrace x₀` is the extension by infinity of the zero trace on the functions vanishing at
+`x₀`. -/
+theorem pointTrace_def (x₀ : X) :
+    pointTrace x₀ =
+      Function.extend ((↑) : vanishingIdeal ℂ x₀ → C₀(X, ℂ))
+        (0 : vanishingIdeal ℂ x₀ → ℝ≥0∞) ⊤ := (rfl)
 
 /-- `pointTrace x₀` is `0` at the functions vanishing at `x₀`. -/
+@[simp]
 theorem pointTrace_of_eq_zero {x₀ : X} {f : C₀(X, ℂ)} (hf : f x₀ = 0) :
     pointTrace x₀ f = 0 :=
   Function.extend_val_apply (mem_vanishingIdeal.2 hf)
 
 /-- `pointTrace x₀` is `∞` at the functions not vanishing at `x₀`. -/
+@[simp]
 theorem pointTrace_of_ne_zero {x₀ : X} {f : C₀(X, ℂ)} (hf : f x₀ ≠ 0) :
     pointTrace x₀ f = ∞ :=
   Function.extend_val_apply' (mt mem_vanishingIdeal.1 hf)
@@ -72,7 +57,8 @@ variable [PartialOrder C₀(X, ℂ)]
 /-- `pointTrace x₀` is lower semicontinuous on the positive cone. -/
 theorem lowerSemicontinuousOn_pointTrace (x₀ : X) :
     LowerSemicontinuousOn (pointTrace x₀) {f | 0 ≤ f} :=
-  lowerSemicontinuousOn_extend_coe_top_iff.2 lowerSemicontinuousOn_const
+  (isClosed_vanishingIdeal x₀).isClosedEmbedding_subtypeVal.lowerSemicontinuousOn_extend_top_iff.2
+    lowerSemicontinuousOn_const
 
 variable [StarOrderedRing C₀(X, ℂ)]
 

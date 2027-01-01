@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.Trace.Density
 public import TauCeti.Analysis.CStarAlgebra.Trace.Ideal
+import TauCeti.Logic.Function.Extend
+import TauCeti.Topology.Semicontinuity.Basic
 
 /-!
 # The closed domain of a trace
@@ -189,15 +191,18 @@ theorem eqOn_extend_comp_closedDomain (hτ : IsTrace τ) :
     Set.EqOn (Function.extend ((↑) : hτ.closedDomain → B) (τ ∘ hτ.closedDomain.starAlgHom) ⊤) τ
       {x | 0 ≤ x} := by
   rw [TwoSidedIdeal.coe_starAlgHom]
-  exact eqOn_extend_coe_top fun x ↦ hτ.map_eq_top_of_notMem_closedDomain
+  refine Function.eqOn_extend_comp_of_forall_notMem_range fun x hx hxI ↦ ?_
+  rw [Subtype.range_coe] at hxI
+  exact hτ.map_eq_top_of_notMem_closedDomain hx hxI
 
 /-- The restriction of a trace to its closed domain is lower semicontinuous on the positive cone iff
 the trace is. -/
 theorem lowerSemicontinuousOn_comp_closedDomain_iff (hτ : IsTrace τ) :
     LowerSemicontinuousOn (τ ∘ hτ.closedDomain.starAlgHom) {x | 0 ≤ x} ↔
       LowerSemicontinuousOn τ {x | 0 ≤ x} :=
+  have hcl := hτ.isClosed_closedDomain.isClosedEmbedding_subtypeVal
   ⟨fun h x hx ↦ LowerSemicontinuousWithinAt.congr_of_eventuallyEq
-    (lowerSemicontinuousOn_extend_coe_top_iff.2 h x hx) hx
+    (hcl.lowerSemicontinuousOn_extend_top_iff.2 h x hx) hx
     hτ.eqOn_extend_comp_closedDomain.eventuallyEq_nhdsWithin,
     fun h ↦ h.comp_nonUnitalStarAlgHom _⟩
 

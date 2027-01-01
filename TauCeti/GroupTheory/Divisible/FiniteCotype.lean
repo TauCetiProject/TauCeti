@@ -93,7 +93,7 @@ theorem _root_.IsAddPGroup.exists_range_nsmul_pow_eq_maxDivisible
   by_cases hp : p = 0
   · subst p
     have := AddSubgroup.finite_of_finite_torsionBy_zero A
-    exact ⟨1, by ext x; simp [maxDivisible_eq_bot_of_finite, eq_comm]⟩
+    exact ⟨1, by ext x; simp [maxDivisible_eq_bot_of_residuallyFinite, eq_comm]⟩
   obtain ⟨M, hM⟩ := exists_forall_range_nsmul_pow_le hA
   set D := (nsmulAddMonoidHom (α := A) (p ^ M)).range
   refine ⟨M, le_antisymm (AddSubgroup.IsDivisible.le_maxDivisible ?_)
