@@ -124,8 +124,9 @@ nonzero element of `U(t⁻¹ L[t⁻¹])` never maps into `I₀`
 * `TauCeti.CurrentAlgebra.levelEnvelopingEquiv_mem_orderLeftIdeal_iff`: the level comparison
   matches the left ideals.
 * `TauCeti.CurrentAlgebra.iInf_orderLeftIdeal`: over a field, `⋂_N I_N = 0`.
-* `TauCeti.CurrentAlgebra.ι_centralElement_sub_algebraMap_mul_mem_extensionOrderLeftIdeal_iff`: over
-  a field, `ι K - a` acts injectively on `U(ĝ) / J_n` for every natural number `n`.
+* `TauCeti.CurrentAlgebra.ι_centralElement_sub_algebraMap_mul_mem_extensionOrderLeftIdeal_iff`: if
+  `L` and the currents of order at least `n` are free, for instance over a field, `ι K - a` acts
+  injectively on `U(ĝ) / J_n`.
 * `TauCeti.CurrentAlgebra.envelopingι_sub_algebraMap_mem_orderLeftIdeal_iff`: the degree-one
   relations in a congruence quotient at nonnegative order.
 * `TauCeti.CurrentAlgebra.orderLeftIdeal_ne_top`: these congruence quotients are nonzero.
@@ -256,6 +257,35 @@ theorem extensionOrderLeftIdeal_eq_span_range_ι_sub_algebraMap (n : ℕ) :
   congr 1
   ext y
   simp [Set.mem_image]
+
+/-- **The element `ι K - a` acts injectively on `U(ĝ) / J_n`**, for every scalar `a`, if the Lie
+algebra and the module of currents of order at least `n` are free, for instance over a field: this
+is the Poincaré--Birkhoff--Witt theorem for the module induced from the trivial character of the Lie
+subalgebra of currents of order at least `n`, which has a free complement containing `K`. -/
+-- A pre-simplification rule, since `UniversalEnvelopingAlgebra.ι_apply` unfolds `ι` in the subterm.
+@[simp↓]
+theorem ι_centralElement_sub_algebraMap_mul_mem_extensionOrderLeftIdeal_iff [Module.Free R L]
+    (a : R) {n : ℕ} [Module.Free R (orderSubmodule R L n)] {x : UE} :
+    (ιE (centralElement c) - algebraMap R UE a) * x ∈ extensionOrderLeftIdeal Φ hΦ hΦs n ↔
+      x ∈ extensionOrderLeftIdeal Φ hΦ hΦs n := by
+  -- A basis of the complement spanned by `K` and the currents `tᵐ ⊗ bᵢ` with `m < n`.
+  let p := (truncSubmodule R L n).prod (⊤ : Submodule R (TrivialLieModule R C R))
+  let bZ : Module.Basis Unit R (⊤ : Submodule R (TrivialLieModule R C R)) :=
+    (Module.Basis.singleton Unit R).map
+      ((TrivialLieModule.equiv R C R).symm.trans Submodule.topEquiv.symm)
+  let bA := ((truncBasis (Module.Free.chooseBasis R L) (n : ℤ)).prod bZ).map
+    ((Submodule.prodEquiv _ _).symm.trans
+      (p.equivMapOfInjective _ (ofProdLinearEquiv c).injective))
+  have hK : (bA (.inr ()) : E) = centralElement c := by
+    apply (ofProd c).symm.injective
+    simp [bA, bZ, p, coe_ofProdLinearEquiv]
+  have : Module.Free R (orderSection Φ hΦ hΦs n).range := .of_equiv <|
+    (LinearEquiv.ofEq _ _ (orderLieSubalgebra_toSubmodule R L n).symm).trans <|
+      LinearEquiv.ofInjective (orderSection Φ hΦ hΦs n).toLinearMap
+        fun u v h ↦ by simpa using h
+  rw [extensionOrderLeftIdeal_eq_span_range_ι_sub_algebraMap, ← hK]
+  exact LieCharacter.ι_sub_algebraMap_mul_mem_span_range_ι_sub_algebraMap_iff_of_isCompl 0
+    (isCompl_map_truncSubmodule_prod_top_range_orderSection Φ hΦ hΦs n) bA _
 
 end ExtensionLeftIdeal
 
@@ -671,20 +701,6 @@ theorem iInf_orderLeftIdeal : ⨅ N, orderLeftIdeal Φ hΦ hΦs a N = ⊥ := by
     (centralCoordinateForm_lie_eq_zero Φ hΦ hΦs a)]
     at hxJ
   simpa using span_iInf_orderExtensionLieSubalgebra_le_comap Φ hΦ hΦs a hxJ
-
-/-- **The element `ι K - a` acts injectively on `U(ĝ) / J_n`**, for every scalar `a`: this is the
-Poincaré--Birkhoff--Witt theorem for the module induced from the trivial character of the Lie
-subalgebra of currents of order at least `n`, which does not contain `K`. -/
--- A pre-simplification rule, since `UniversalEnvelopingAlgebra.ι_apply` unfolds `ι` in the subterm.
-@[simp↓]
-theorem ι_centralElement_sub_algebraMap_mul_mem_extensionOrderLeftIdeal_iff {n : ℕ} {x : UE} :
-    (UniversalEnvelopingAlgebra.ι K (centralElement cK) - algebraMap K UE a) * x ∈
-        extensionOrderLeftIdeal Φ hΦ hΦs n ↔ x ∈ extensionOrderLeftIdeal Φ hΦ hΦs n := by
-  have hB : centralElement cK ∉ (orderSection Φ hΦ hΦs n).range := by
-    rintro ⟨u, hu⟩
-    simpa using congrArg (centralCoordinateForm Φ hΦ hΦs 1) hu
-  rw [extensionOrderLeftIdeal_eq_span_range_ι_sub_algebraMap]
-  exact LieCharacter.ι_sub_algebraMap_mul_mem_span_range_ι_sub_algebraMap_iff 0 hB
 
 /-- **The negative currents act freely modulo `I₀`.** Over a field, the image of an element `y`
 of the enveloping algebra of the negative currents `t⁻¹ L[t⁻¹]` lies in `I₀` only if `y = 0`. -/
