@@ -69,6 +69,19 @@ A translation does not change the modulus of the characteristic function
 multiplies it by a phase (`AEMeasurable.charFun_map_sub_const`), and on `ℝ` the modulus is an even
 function (`MeasureTheory.Measure.norm_charFun_abs`).
 
+The characteristic function of `μ` near `0` controls the bounded second moment of the symmetrized
+law. The function `x ↦ min 1 ((x - c) ^ 2)` is integrable against a finite measure
+(`TauCeti.integrable_min_one_sq_sub`), and `(x, y) ↦ min 1 ((x - y) ^ 2)` is integrable against a
+product of finite measures (`TauCeti.integrable_prod_min_one_sq_sub`). The iterated integral
+`∫ y, ∫ x, min 1 ((x - y) ^ 2) ∂μ ∂μ` equals `∫ w, min 1 (w ^ 2) ∂ρ`
+(`TauCeti.integral_integral_min_one_sq_sub_eq`). For a probability measure `μ` on `ℝ` and
+`0 < r ≤ 1`,
+`∫ w, min 1 (w ^ 2) ∂ρ ≤ 14 r⁻² ∫ u in 0..1, (1 - ‖charFun μ (r * u)‖ ^ 2) ∂u`
+(`TauCeti.integral_min_one_sq_map_sub_prod_le`). For finitely many probability measures `ρ i` on a
+real inner product space, if `‖∏ i, charFun (ρ i) u‖ ≥ 1 / 2`, then
+`∑ i, (1 - ‖charFun (ρ i) u‖ ^ 2) ≤ 2` (`TauCeti.sum_one_sub_norm_charFun_sq_le`). Together these
+control the total dispersion of a family through the characteristic functions near `0`.
+
 ## References
 
 * M. Rudelson and R. Vershynin, *Smallest singular value of a random rectangular matrix*,
@@ -339,7 +352,7 @@ theorem _root_.Finset.prod_norm_charFun_le_setAverage_exp {ι : Type*} [IsProbab
             (Real.norm_of_nonneg (Real.exp_pos _).le).trans_le
               (s.exp_neg_mul_sum_one_sub_cos_le_one _ (by positivity)))).integrableOn
 
-/-! ### Dispersion of the symmetrized law -/
+/-! ### Bounded second moment of the symmetrized law -/
 
 /-- The bounded squared distance to a point is integrable against a finite measure. -/
 theorem integrable_min_one_sq_sub {μ : Measure ℝ} [IsFiniteMeasure μ] (c : ℝ) :
@@ -437,8 +450,9 @@ theorem integral_integral_min_one_sq_sub_eq {μ : Measure ℝ} [IsFiniteMeasure 
 
 /-- If the product of the characteristic functions of finitely many probability measures has
 modulus at least `1 / 2` at `u`, then `∑ i ∈ s, (1 - ‖charFun (ρ i) u‖ ^ 2) ≤ 2`. -/
-theorem sum_one_sub_norm_charFun_sq_le {ι : Type*} (s : Finset ι)
-    (ρ : ι → Measure ℝ) [∀ i, IsProbabilityMeasure (ρ i)] (u : ℝ)
+theorem sum_one_sub_norm_charFun_sq_le {ι E : Type*} [SeminormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [MeasurableSpace E] (s : Finset ι)
+    (ρ : ι → Measure E) [∀ i, IsProbabilityMeasure (ρ i)] (u : E)
     (h : 1 / 2 ≤ ‖∏ i ∈ s, charFun (ρ i) u‖) :
     ∑ i ∈ s, (1 - ‖charFun (ρ i) u‖ ^ 2) ≤ 2 := by
   have hfactor (i : ι) : ‖charFun (ρ i) u‖ ^ 2 ≤

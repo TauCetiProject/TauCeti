@@ -11,19 +11,22 @@ import Mathlib.Analysis.Complex.Basic
 import TauCeti.Analysis.Normed.Ring.ProdSubProd
 
 /-!
-# Comparing `z ^ n` with `exp (n (z - 1))`
+# Comparing `∏ i, z i` with `exp (∑ i, (z i - 1))`
 
-For `z` in the closed unit disc, `z ^ n` differs from `exp (n (z - 1))` by at most
-`2 n ‖z - 1‖ ^ 2`. When `z` is the value at a point of the characteristic function of a law `μ`,
-`exp (n (z - 1))` is the value of that of the compound Poisson law with jump measure `n μ`, and the
-estimate compares a sum of `n` independent draws from `μ` with the sum of a Poisson number of them,
-of mean `n`.
+For a finite family of complex numbers `z i` in the closed unit disc,
+`‖∏ i, z i - exp (∑ i, (z i - 1))‖ ≤ 2 * ∑ i, ‖z i - 1‖ ^ 2`. Taking `n` equal factors gives the
+special case: for `z` in the closed unit disc, `z ^ n` differs from `exp (n (z - 1))` by at most
+`2 n ‖z - 1‖ ^ 2`. When each `z i` is the value at a point of the characteristic function of a law
+`μ i`, `exp (∑ i, (z i - 1))` is the value of that of the compound Poisson law with jump measure
+`∑ i, μ i`, and the estimate compares a sum of independent draws, one from each `μ i`, with that
+compound Poisson law. For `n` equal factors, it compares a sum of `n` independent draws from a law
+`μ` with the sum of a Poisson number of them, of mean `n`.
 
 ## Main results
 
-* `Complex.norm_prod_sub_exp_sum_sub_one_le`: the corresponding estimate for a finite product
-  of distinct factors.
-* `Complex.norm_pow_sub_exp_natCast_mul_sub_one_le`: the estimate above.
+* `Complex.norm_prod_sub_exp_sum_sub_one_le`: the product estimate for a finite product of
+  arbitrary (not necessarily equal) factors.
+* `Complex.norm_pow_sub_exp_natCast_mul_sub_one_le`: its special case for the power `z ^ n`.
 
 ## References
 

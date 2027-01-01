@@ -37,12 +37,12 @@ characteristic functions of the convergent row sums.
 ## Main results
 
 * `TauCeti.companionCompoundPoisson`: the companion compound Poisson law of a finite family of laws.
-* `TauCeti.tendsto_prod_charFun_sub_charFun_companionCompoundPoisson_of_sum_dispersion_le`:
-  asymptotic equivalence of an infinitesimal array with bounded total dispersion and its companion
-  laws (Kallenberg, Proposition 7.11).
+* `TauCeti.tendsto_prod_charFun_sub_charFun_companionCompoundPoisson_of_sum_bounded_diff_moment_le`:
+  asymptotic equivalence of an infinitesimal array and its companion laws when the sum of the
+  bounded second moments of the symmetrized laws is bounded (Kallenberg, Proposition 7.11).
 * `TauCeti.tendsto_prod_charFun_sub_charFun_companionCompoundPoisson`: the case of convergent row
-  sums, whose total dispersion is eventually bounded
-  (`TauCeti.exists_eventually_sum_dispersion_le`).
+  sums, for which the sums of `boundedDiffMoment` over the rows are eventually bounded
+  (`TauCeti.exists_eventually_sum_bounded_diff_moment_le`).
 * `TauCeti.isInfinitelyDivisible_of_tendstoInDistribution`: Khintchine's theorem.
 
 ## References
@@ -74,12 +74,12 @@ theorem clippedMean_def (μ : Measure ℝ) :
     clippedMean μ = ∫ x, clipUnit x ∂μ := (rfl)
 
 /-- The bounded second moment of the difference of two independent samples of `μ`. -/
-def dispersion (μ : Measure ℝ) : ℝ :=
+def boundedDiffMoment (μ : Measure ℝ) : ℝ :=
   ∫ y, ∫ x, min 1 ((x - y) ^ 2) ∂μ ∂μ
 
-/-- Unfolding `dispersion`. -/
-theorem dispersion_def (μ : Measure ℝ) :
-    dispersion μ = ∫ y, ∫ x, min 1 ((x - y) ^ 2) ∂μ ∂μ := (rfl)
+/-- Unfolding `boundedDiffMoment`. -/
+theorem bounded_diff_moment_def (μ : Measure ℝ) :
+    boundedDiffMoment μ = ∫ y, ∫ x, min 1 ((x - y) ^ 2) ∂μ ∂μ := (rfl)
 
 /-- Clipping to `[-1, 1]` is integrable against a finite measure. -/
 theorem integrable_clipUnit {μ : Measure ℝ} [IsFiniteMeasure μ] :
@@ -93,12 +93,12 @@ theorem integrable_clipUnit_sub_const {μ : Measure ℝ} [IsFiniteMeasure μ] (c
   Integrable.of_bound (Continuous.aestronglyMeasurable (by fun_prop)) 1 <| .of_forall fun y ↦ by
     simpa [Real.norm_eq_abs] using abs_le.2 (clipUnit_mem_Icc (y - c))
 
-private theorem integrable_inner_dispersion {μ : Measure ℝ} [IsProbabilityMeasure μ] :
+private theorem integrable_inner_bounded_diff_moment {μ : Measure ℝ} [IsProbabilityMeasure μ] :
     Integrable (fun y : ℝ ↦ ∫ x, min 1 ((x - y) ^ 2) ∂μ) μ :=
   integrable_prod_min_one_sq_sub.integral_prod_right
 
-/-- The dispersion is nonnegative. -/
-theorem dispersion_nonneg (μ : Measure ℝ) : 0 ≤ dispersion μ :=
+/-- `boundedDiffMoment μ` is nonnegative. -/
+theorem bounded_diff_moment_nonneg (μ : Measure ℝ) : 0 ≤ boundedDiffMoment μ :=
   integral_nonneg fun _ ↦ integral_nonneg fun _ ↦ le_min zero_le_one (sq_nonneg _)
 
 /-- The clipped mean of a probability measure is at most `ε` plus the mass outside `[-ε, ε]`. -/
@@ -123,7 +123,7 @@ theorem abs_clippedMean_le {μ : Measure ℝ} [IsProbabilityMeasure μ] {ε : �
 
 /-! ### Centring a law concentrated near the origin -/
 
-private theorem inner_dispersion_ge {μ : Measure ℝ} [IsProbabilityMeasure μ]
+private theorem inner_bounded_diff_moment_ge {μ : Measure ℝ} [IsProbabilityMeasure μ]
     (hp : μ.real {x | 1 / 4 < |x|} ≤ 1 / 2) {y : ℝ} (hy : 1 / 2 < |y|) :
     1 / 32 ≤ ∫ x, min 1 ((x - y) ^ 2) ∂μ := by
   have hs : MeasurableSet {x : ℝ | 1 / 4 < |x|} :=
@@ -197,7 +197,7 @@ private theorem min_one_sq_sub_center_le {μ : Measure ℝ} [IsProbabilityMeasur
   have hn : 0 ≤ ∫ x, min 1 ((x - y) ^ 2) ∂μ :=
     integral_nonneg fun _ ↦ le_min zero_le_one (sq_nonneg _)
   by_cases hy : 1 / 2 < |y|
-  · have := inner_dispersion_ge hp hy
+  · have := inner_bounded_diff_moment_ge hp hy
     nlinarith [min_le_left (1 : ℝ) ((y - c) ^ 2), sq_nonneg (clipUnit y - c)]
   · rw [clipUnit_of_mem (t := y) (Set.mem_Icc.2 (abs_le.1 (by linarith [not_lt.1 hy])))]
     linarith [min_le_right (1 : ℝ) ((y - c) ^ 2)]
@@ -214,7 +214,7 @@ private theorem abs_clip_sub_center_le {μ : Measure ℝ} [IsProbabilityMeasure 
     rw [sub_sub_cancel_left, abs_neg] at h1
     have h2 : |clipUnit (y - c) - clipUnit y + c| ≤ 2 :=
       (abs_add_le _ _).trans (by linarith)
-    linarith [inner_dispersion_ge hp hy]
+    linarith [inner_bounded_diff_moment_ge hp hy]
   · have hy' : |y| ≤ 1 / 2 := not_lt.1 hy
     rw [clipUnit_of_mem (t := y) (Set.mem_Icc.2 (abs_le.1 (hy'.trans (by norm_num)))),
       clipUnit_of_mem (t := y - c)
@@ -271,7 +271,7 @@ function close to `1`, with an error controlled by the differences of independen
 private theorem norm_centered_charFun_sub_one_le {μ : Measure ℝ} [IsProbabilityMeasure μ]
     (hp : μ.real {x | 1 / 4 < |x|} ≤ 1 / 2) (hc : |clippedMean μ| ≤ 1 / 4) (t : ℝ) :
     ‖charFun (μ.map fun x ↦ x - clippedMean μ) t - 1‖ ≤
-      ((t ^ 2 / 2 + 2 + |t|) * 36 + |t| * 64) * dispersion μ := by
+      ((t ^ 2 / 2 + 2 + |t|) * 36 + |t| * 64) * boundedDiffMoment μ := by
   set c := clippedMean μ
   set B := t ^ 2 / 2 + 2 + |t|
   have hB : 0 ≤ B := by dsimp [B]; positivity
@@ -291,20 +291,20 @@ private theorem norm_centered_charFun_sub_one_le {μ : Measure ℝ} [IsProbabili
     filter_upwards with y
     refine (hg y).trans ?_
     exact mul_le_of_le_one_right hB (min_le_left _ _)
-  have hinner := integrable_inner_dispersion (μ := μ)
-  have hQ : ∫ y, min 1 ((y - c) ^ 2) ∂μ ≤ 36 * dispersion μ := by
+  have hinner := integrable_inner_bounded_diff_moment (μ := μ)
+  have hQ : ∫ y, min 1 ((y - c) ^ 2) ∂μ ≤ 36 * boundedDiffMoment μ := by
     have hpt (y : ℝ) : min 1 ((y - c) ^ 2) ≤
         36 * ∫ x, min 1 ((x - y) ^ 2) ∂μ := by
       linarith [min_one_sq_sub_center_le (μ := μ) hp y, sq_clip_sub_center_le (μ := μ) y]
     have := integral_mono (integrable_min_one_sq_sub (μ := μ) c)
       (hinner.const_mul 36) hpt
     rwa [integral_const_mul] at this
-  have hG : ‖∫ y, g y ∂μ‖ ≤ B * (36 * dispersion μ) := by
+  have hG : ‖∫ y, g y ∂μ‖ ≤ B * (36 * boundedDiffMoment μ) := by
     refine (norm_integral_le_integral_norm _).trans ?_
     refine (integral_mono hig.norm ((integrable_min_one_sq_sub (μ := μ) c).const_mul B) hg).trans ?_
     rw [integral_const_mul]
     exact mul_le_mul_of_nonneg_left hQ hB
-  have hL : |∫ y, clipUnit (y - c) - clipUnit y + c ∂μ| ≤ 64 * dispersion μ := by
+  have hL : |∫ y, clipUnit (y - c) - clipUnit y + c ∂μ| ≤ 64 * boundedDiffMoment μ := by
     refine abs_integral_le_integral_abs.trans ?_
     have := integral_mono hil.abs (hinner.const_mul 64) (abs_clip_sub_center_le hp hc)
     rwa [integral_const_mul] at this
@@ -317,12 +317,12 @@ private theorem norm_centered_charFun_sub_one_le {μ : Measure ℝ} [IsProbabili
   dsimp [B] at hG ⊢
   nlinarith
 
-/-! ### Dispersion and characteristic functions near the origin -/
+/-! ### Bounded second moments and characteristic functions near the origin -/
 
-private theorem dispersion_le {μ : Measure ℝ} [IsProbabilityMeasure μ] {r : ℝ}
+private theorem bounded_diff_moment_le {μ : Measure ℝ} [IsProbabilityMeasure μ] {r : ℝ}
     (hr : 0 < r) (hr1 : r ≤ 1) :
-    dispersion μ ≤ (14 * r⁻¹ ^ 2) * ∫ u in (0 : ℝ)..1, (1 - ‖charFun μ (r * u)‖ ^ 2) := by
-  rw [dispersion, integral_integral_min_one_sq_sub_eq]
+    boundedDiffMoment μ ≤ (14 * r⁻¹ ^ 2) * ∫ u in (0 : ℝ)..1, (1 - ‖charFun μ (r * u)‖ ^ 2) := by
+  rw [boundedDiffMoment, integral_integral_min_one_sq_sub_eq]
   exact integral_min_one_sq_map_sub_prod_le hr hr1
 
 /-! ### The companion infinitely divisible laws -/
@@ -432,12 +432,12 @@ private theorem norm_prod_charFun_sub_companion_le {ι : Type*} [Fintype ι] (ρ
   exact Complex.norm_prod_sub_exp_sum_sub_one_le _ fun i _ ↦ norm_charFun_le_one t
 
 -- A finite family of laws whose characteristic functions have a large product near zero
--- has bounded total dispersion.
-private theorem sum_dispersion_le_of_prod_charFun {ι : Type*} [Fintype ι]
+-- has bounded sum of `boundedDiffMoment`.
+private theorem sum_bounded_diff_moment_le_of_prod_charFun {ι : Type*} [Fintype ι]
     (ρ : ι → Measure ℝ) [∀ i, IsProbabilityMeasure (ρ i)] {r : ℝ}
     (hr : 0 < r) (hr1 : r ≤ 1)
     (h : ∀ u ∈ Icc (0 : ℝ) r, 1 / 2 ≤ ‖∏ i, charFun (ρ i) u‖) :
-    ∑ i, dispersion (ρ i) ≤ 28 * r⁻¹ ^ 2 := by
+    ∑ i, boundedDiffMoment (ρ i) ≤ 28 * r⁻¹ ^ 2 := by
   have hpt (u : ℝ) (hu : u ∈ Icc (0 : ℝ) 1) :
       ∑ j, (1 - ‖charFun (ρ j) (r * u)‖ ^ 2) ≤ 2 :=
     sum_one_sub_norm_charFun_sq_le _ _ _
@@ -446,10 +446,10 @@ private theorem sum_dispersion_le_of_prod_charFun {ι : Type*} [Fintype ι]
       Continuous fun u : ℝ ↦ 1 - ‖charFun (ρ j) (r * u)‖ ^ 2 := by
     have := continuous_charFun_of_opensMeasurableSpace (μ := ρ j)
     fun_prop
-  calc ∑ j, dispersion (ρ j)
+  calc ∑ j, boundedDiffMoment (ρ j)
       ≤ ∑ j, (14 * r⁻¹ ^ 2) *
           ∫ u in (0 : ℝ)..1, (1 - ‖charFun (ρ j) (r * u)‖ ^ 2) :=
-        Finset.sum_le_sum fun j _ ↦ dispersion_le hr hr1
+        Finset.sum_le_sum fun j _ ↦ bounded_diff_moment_le hr hr1
     _ = (14 * r⁻¹ ^ 2) *
           ∫ u in (0 : ℝ)..1, ∑ j, (1 - ‖charFun (ρ j) (r * u)‖ ^ 2) := by
         rw [← Finset.mul_sum, intervalIntegral.integral_finsetSum
@@ -464,9 +464,9 @@ private theorem sum_dispersion_le_of_prod_charFun {ι : Type*} [Fintype ι]
         norm_num
         ring
 
-/-- If independent row sums converge in distribution, the sums of the dispersions of the rows
-are eventually bounded. -/
-theorem exists_eventually_sum_dispersion_le
+/-- If independent row sums converge in distribution, the sums over the rows of
+`boundedDiffMoment` of the summands' laws are eventually bounded. -/
+theorem exists_eventually_sum_bounded_diff_moment_le
     {Ω : ℕ → Type*} [∀ n, MeasurableSpace (Ω n)] {m : ℕ → ℕ}
     {μ : ∀ n, Measure (Ω n)} [∀ n, IsProbabilityMeasure (μ n)]
     {X : ∀ n, Fin (m n) → Ω n → ℝ}
@@ -475,7 +475,7 @@ theorem exists_eventually_sum_dispersion_le
     (hX : ∀ n j, AEMeasurable (X n j) (μ n))
     (hindep : ∀ n, iIndepFun (X n) (μ n))
     (h : TendstoInDistribution (fun n ω ↦ ∑ j, X n j ω) atTop Z μ μ') :
-    ∃ D : ℝ, 0 ≤ D ∧ ∀ᶠ n in atTop, ∑ j, dispersion ((μ n).map (X n j)) ≤ D := by
+    ∃ D : ℝ, 0 ≤ D ∧ ∀ᶠ n in atTop, ∑ j, boundedDiffMoment ((μ n).map (X n j)) ≤ D := by
   let ρ : ∀ n, Fin (m n) → Measure ℝ := fun n j ↦ (μ n).map (X n j)
   have : ∀ n j, IsProbabilityMeasure (ρ n j) := fun n j ↦ inferInstance
   have hprod (n : ℕ) (t : ℝ) :
@@ -497,9 +497,9 @@ theorem exists_eventually_sum_dispersion_le
     have := (tendstoLocallyUniformlyOn_iff_tendstoUniformlyOn_of_compact
       isCompact_Icc).1 hu
     simpa only [Measure.coe_toProbabilityMeasure, ν] using this
-  have hdisp : ∀ᶠ n in atTop, ∑ j, dispersion (ρ n j) ≤ 28 * r⁻¹ ^ 2 := by
+  have hdisp : ∀ᶠ n in atTop, ∑ j, boundedDiffMoment (ρ n j) ≤ 28 * r⁻¹ ^ 2 := by
     filter_upwards [Metric.tendstoUniformlyOn_iff.1 huniform (1 / 4) (by norm_num)] with n hn
-    apply sum_dispersion_le_of_prod_charFun (ρ n) hr hr1
+    apply sum_bounded_diff_moment_le_of_prod_charFun (ρ n) hr hr1
     intro u hu
     rw [← hprod]
     have hd : dist u 0 < δ := by
@@ -527,7 +527,7 @@ private theorem eventually_centered_charFun_bounds
       ‖charFun (((μ n).map (X n j)).map fun x ↦ x - clippedMean ((μ n).map (X n j))) t - 1‖ ≤
           η ∧
         ‖charFun (((μ n).map (X n j)).map fun x ↦ x - clippedMean ((μ n).map (X n j))) t - 1‖ ≤
-          ((t ^ 2 / 2 + 2 + |t|) * 36 + |t| * 64) * dispersion ((μ n).map (X n j)) := by
+          ((t ^ 2 / 2 + 2 + |t|) * 36 + |t| * 64) * boundedDiffMoment ((μ n).map (X n j)) := by
   let ρ : ∀ n, Fin (m n) → Measure ℝ := fun n j ↦ (μ n).map (X n j)
   let z : ∀ n, Fin (m n) → ℂ := fun n j ↦
     charFun ((ρ n j).map fun x ↦ x - clippedMean (ρ n j)) t
@@ -536,10 +536,11 @@ private theorem eventually_centered_charFun_bounds
   have hε : 0 < ε := lt_min (by norm_num) (by positivity)
   have hchar := (isInfinitesimalArray_iff_charFun hX).1 hinf t
   have hche := hchar.eventually (Iio_mem_nhds (show (0 : ℝ) < η / 2 by positivity))
-  filter_upwards [hinf.eventually_measureReal_map_abs_gt_le (ε := 1 / 4)
+  filter_upwards [hinf.eventually_measureReal_map_norm_gt_le (ε := 1 / 4)
       (η := min ε (1 / 2)) hX (by norm_num) (lt_min hε (by norm_num)),
-    hinf.eventually_measureReal_map_abs_gt_le hX hε hε,
+    hinf.eventually_measureReal_map_norm_gt_le hX hε hε,
     hche] with n ht1 ht2 htc
+  simp only [Real.norm_eq_abs] at ht1 ht2
   have hsmall (j : Fin (m n)) : ‖z n j - 1‖ ≤ η := by
     have hcen : |clippedMean (ρ n j)| ≤ ε + ε :=
       (abs_clippedMean_le hε.le).trans (by linarith [ht2 j])
@@ -548,15 +549,16 @@ private theorem eventually_centered_charFun_bounds
       exact le_ciSup (f := fun k ↦ ‖1 - charFun ((μ n).map (X n k)) t‖)
         (Set.finite_range _).bddAbove j
     calc ‖z n j - 1‖
-        ≤ ‖1 - charFun (ρ n j) t‖ + |t| * |clippedMean (ρ n j)| :=
-          norm_charFun_map_sub_const_sub_one_le _ t
+        ≤ ‖1 - charFun (ρ n j) t‖ + |t| * |clippedMean (ρ n j)| := by
+          simpa only [Real.norm_eq_abs] using
+            norm_charFun_map_sub_const_sub_one_le (μ := ρ n j) _ t
       _ ≤ η / 2 + |t| * (ε + ε) :=
         add_le_add h1 (mul_le_mul_of_nonneg_left hcen (abs_nonneg t))
       _ ≤ η := by
         have hε' : ε ≤ η / (4 * (|t| + 1)) := min_le_right _ _
         have : ε * (4 * (|t| + 1)) ≤ η := (le_div_iff₀ (by positivity)).1 hε'
         nlinarith [hε]
-  have hbound (j : Fin (m n)) : ‖z n j - 1‖ ≤ B * dispersion (ρ n j) := by
+  have hbound (j : Fin (m n)) : ‖z n j - 1‖ ≤ B * boundedDiffMoment (ρ n j) := by
     apply norm_centered_charFun_sub_one_le
     · exact (ht1 j).trans (min_le_right _ _)
     · refine (abs_clippedMean_le hε.le).trans ?_
@@ -565,18 +567,18 @@ private theorem eventually_centered_charFun_bounds
   intro j
   exact ⟨hsmall j, hbound j⟩
 
-/-- **Kallenberg's companion laws under bounded dispersion** (Kallenberg, Proposition 7.11). Let
-`X n j`, `j < m n`, be an infinitesimal triangular array of almost everywhere measurable real random
-variables whose rows have eventually bounded total dispersion. Then for every `t`, the product of
-the characteristic functions of row `n` at `t` differs from the characteristic function of its
-companion compound Poisson law by an amount tending to `0`. This form does not assume that the row
-sums converge. -/
-theorem tendsto_prod_charFun_sub_charFun_companionCompoundPoisson_of_sum_dispersion_le
+/-- **Kallenberg's companion laws under bounded second moments of the symmetrized laws**
+(Kallenberg, Proposition 7.11). Let `X n j`, `j < m n`, be an infinitesimal triangular array of
+almost everywhere measurable real random variables whose rows have eventually bounded sums of
+`boundedDiffMoment`. Then for every `t`, the product of the characteristic functions of row `n` at
+`t` differs from the characteristic function of its companion compound Poisson law by an amount
+tending to `0`. This form does not assume that the row sums converge. -/
+theorem tendsto_prod_charFun_sub_charFun_companionCompoundPoisson_of_sum_bounded_diff_moment_le
     {Ω : ℕ → Type*} [∀ n, MeasurableSpace (Ω n)] {m : ℕ → ℕ}
     {μ : ∀ n, Measure (Ω n)} [∀ n, IsProbabilityMeasure (μ n)]
     {X : ∀ n, Fin (m n) → Ω n → ℝ}
     (hX : ∀ n j, AEMeasurable (X n j) (μ n)) (hinf : IsInfinitesimalArray μ X) {D : ℝ}
-    (hdisp : ∀ᶠ n in atTop, ∑ j, dispersion ((μ n).map (X n j)) ≤ D) (t : ℝ) :
+    (hdisp : ∀ᶠ n in atTop, ∑ j, boundedDiffMoment ((μ n).map (X n j)) ≤ D) (t : ℝ) :
     Tendsto (fun n ↦ (∏ j, charFun ((μ n).map (X n j)) t) -
       charFun (companionCompoundPoisson fun j ↦ (μ n).map (X n j)) t) atTop (𝓝 0) := by
   let ρ : ∀ n, Fin (m n) → Measure ℝ := fun n j ↦ (μ n).map (X n j)
@@ -593,20 +595,20 @@ theorem tendsto_prod_charFun_sub_charFun_companionCompoundPoisson_of_sum_dispers
   intro η hη
   rw [← eventually_atTop]
   have hD : 0 ≤ D := hdisp.exists.elim fun n hn ↦
-    (Finset.sum_nonneg fun j (_ : j ∈ Finset.univ) ↦ dispersion_nonneg (ρ n j)).trans hn
+    (Finset.sum_nonneg fun j (_ : j ∈ Finset.univ) ↦ bounded_diff_moment_nonneg (ρ n j)).trans hn
   let η' : ℝ := η / (2 * (B * D + 1) + 1)
   have hη' : 0 < η' := by dsimp [η']; positivity
   have hb := eventually_centered_charFun_bounds hX hinf t hη'
   filter_upwards [hdisp, hb] with n hn hbn
   have hsmall (j : Fin (m n)) : ‖z n j - 1‖ ≤ η' := (hbn j).1
-  have hbound (j : Fin (m n)) : ‖z n j - 1‖ ≤ B * dispersion (ρ n j) := (hbn j).2
+  have hbound (j : Fin (m n)) : ‖z n j - 1‖ ≤ B * boundedDiffMoment (ρ n j) := (hbn j).2
   have hsum : ∑ j, ‖z n j - 1‖ ^ 2 ≤ η' * (B * D) := by
     calc ∑ j, ‖z n j - 1‖ ^ 2
-        ≤ ∑ j, η' * (B * dispersion (ρ n j)) := by
+        ≤ ∑ j, η' * (B * boundedDiffMoment (ρ n j)) := by
           refine Finset.sum_le_sum fun j _ ↦ ?_
           rw [sq]
           exact mul_le_mul (hsmall j) (hbound j) (norm_nonneg _) hη'.le
-      _ = η' * (B * ∑ j, dispersion (ρ n j)) := by
+      _ = η' * (B * ∑ j, boundedDiffMoment (ρ n j)) := by
           rw [← Finset.mul_sum, ← Finset.mul_sum]
       _ ≤ η' * (B * D) := by gcongr
   rw [dist_zero_right]
@@ -639,8 +641,8 @@ theorem tendsto_prod_charFun_sub_charFun_companionCompoundPoisson
     (h : TendstoInDistribution (fun n ω ↦ ∑ j, X n j ω) atTop Z μ μ') (t : ℝ) :
     Tendsto (fun n ↦ (∏ j, charFun ((μ n).map (X n j)) t) -
       charFun (companionCompoundPoisson fun j ↦ (μ n).map (X n j)) t) atTop (𝓝 0) := by
-  obtain ⟨D, -, hdisp⟩ := exists_eventually_sum_dispersion_le hX hindep h
-  exact tendsto_prod_charFun_sub_charFun_companionCompoundPoisson_of_sum_dispersion_le
+  obtain ⟨D, -, hdisp⟩ := exists_eventually_sum_bounded_diff_moment_le hX hindep h
+  exact tendsto_prod_charFun_sub_charFun_companionCompoundPoisson_of_sum_bounded_diff_moment_le
     hX hinf hdisp t
 
 /-! ### Khintchine's theorem -/
