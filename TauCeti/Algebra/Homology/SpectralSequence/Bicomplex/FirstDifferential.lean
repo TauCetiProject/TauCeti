@@ -391,6 +391,7 @@ theorem columnFiltrationSpectralSequence_page_two_d (p k : ℕ) :
     HomologicalComplex.homologyMapIso_inv, HomologicalComplex.homologyMapIso_hom]
   rw [reassoc_of% (K.flip.rowFiltrationSpectralSequence_page_two_d_of_f _ _ p k (by omega)
       (by omega) ((K.flip.flipXIso (p + 1)).hom ≫ K.d (p + 1) p ≫ (K.flip.flipXIso p).inv)
+      -- `K.flip.flip` is `K` by definition
       (K.flip.flipXIso_hom_d_flipXIso_inv_f (p + 1) p)),
     Preadditive.zsmul_comp, Preadditive.comp_zsmul, ← HomologicalComplex.homologyMap_comp,
     ← HomologicalComplex.homologyMap_comp]

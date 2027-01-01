@@ -127,7 +127,8 @@ theorem quasiIso_cechAugmentation_of_retract_pi (hU : ∀ i, IsSubterminal (U i)
     (h : Retract P (∏ᶜ fun i ↦ (prod.functor.obj (U i)).op ⋙ P)) :
     QuasiIso (cechAugmentation U hT P) :=
   -- exactness can be tested in abelian groups, where products are exact, and each `P(U i × -)` is
-  -- acyclic for `U`, since `U i` is itself a member of `U`
+  -- acyclic for `U`, since `U i` is itself a member of `U`; below, `G.obj Q` is `Q ⋙ F` and
+  -- composition of functors is associative, both by definition
   quasiIso_cechAugmentation_of_forall_comp U hT fun F _ _ ↦ by
     let G := (Functor.whiskeringRight Cᵒᵖ B AddCommGrpCat.{max w v'}).obj F
     refine quasiIso_cechAugmentation_of_retract U hT _ (h.map G) ?_

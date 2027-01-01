@@ -17,8 +17,9 @@ import Mathlib.Data.Int.Interval
 
 A common strict lower bound on the coefficient complexes makes each total degree contain
 only finitely many nonzero Čech summands. Termwise acyclic augmented Čech complexes then
-make the canonical total augmentation a quasi-isomorphism. In a thin category this applies to the
-restriction `P(Y × -)` of a presheaf of complexes to an object `Y` mapping to a member of the family
+make the canonical total augmentation a quasi-isomorphism. This applies to the restriction
+`P(Y × -)` of a presheaf of complexes to a subterminal object `Y`, such as any object of a thin
+category, mapping to a member of the family
 (`TauCeti.CategoryTheory.quasiIso_cechTotalComplexAugmentation_prod_of_hom`).
 
 ## References

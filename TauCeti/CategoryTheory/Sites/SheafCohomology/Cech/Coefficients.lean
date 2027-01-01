@@ -70,8 +70,9 @@ scalar multiplies the induced map of Čech complexes by that scalar.
   presheaf.
 * `TauCeti.CategoryTheory.isZero_homology_cechComplex_comp_iff`: for a faithful `F`, the cohomology
   of `Č(U, P ⋙ F)` vanishes exactly when that of `Č(U, P)` does.
-* `TauCeti.CategoryTheory.quasiIso_cechAugmentation_comp_iff`: for an `F` which reflects
-  isomorphisms, the augmented Čech complex of `P ⋙ F` is exact exactly when that of `P` is.
+* `TauCeti.CategoryTheory.quasiIso_cechAugmentation_comp_iff`: for an `F` which preserves
+  homology and the products of the Čech complexes and reflects isomorphisms, the augmented Čech
+  complex of `P ⋙ F` is exact exactly when that of `P` is.
 * `TauCeti.CategoryTheory.quasiIso_cechAugmentation_of_forall_comp`: the augmented Čech complex of
   `P` is exact if that of `P ⋙ F` is for all additive functors `F` to abelian groups which preserve
   products.
@@ -197,6 +198,8 @@ theorem map_cechAugmentation_f_zero_comp_cechComplexFunctorMap
   have h₁ := cechComplexFunctorMap_app_f_π U F P 0 a
   have h₂ := congrArg F.map (cechAugmentation_f_zero_comp_π U hT P a)
   have h₃ := cechAugmentation_f_zero_comp_π U hT (P ⋙ F) a
+  -- the factors of the Čech terms are only defeq to the products they are projected from, so the
+  -- steps are composed as terms rather than rewrites
   exact (Category.assoc _ _ _).trans <| (_ ≫= h₁).trans <|
     (F.map_comp _ _).symm.trans <| h₂.trans h₃.symm
 
