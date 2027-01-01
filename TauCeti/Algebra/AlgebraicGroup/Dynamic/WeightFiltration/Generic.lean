@@ -81,7 +81,7 @@ theorem one_tmul_convolutionAction_mem_towerWeightFiltration {E L F K H V : Type
       ← LinearMap.rTensor_comp_apply]
     congr 2
     ext a
-    exact (IsScalarTower.algebraMap_apply L F K a).symm
+    simp [← IsScalarTower.algebraMap_apply L F K]
   rw [one_tmul_mem_towerWeightFiltration, ← hφ,
     l.cancelBaseChange_mem_weightFiltration_conjCocharacter_iff] at hx
   have h := Comodule.convolutionAction_mem_of_endOfPoint_one_tmul_mem hg' hx

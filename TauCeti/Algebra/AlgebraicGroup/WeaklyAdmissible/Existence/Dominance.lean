@@ -104,8 +104,8 @@ theorem isWeaklyAdmissiblePair_conjCocharacter_iff_forall_dominates_slopeTuple
   refine (isWeaklyAdmissiblePair_conjCocharacter_iff_of_injective hv hσ _ hg).2
     fun V _ _ _ _ i x c hi hx hc ↦ ?_
   obtain ⟨_, _, hN, hF, hiff⟩ :=
-    exists_hasNewtonSlopes_hasFiltrationType_dominates_iff μ (1 : WithConv (L ⊗[E] H →ₐ[L] L))
-      _ hσϖ h hν V
+    exists_hasNewtonSlopes_hasFiltrationType_and_dominates_iff_majorizes μ
+      (1 : WithConv (L ⊗[E] H →ₐ[L] L)) _ hσϖ h hν V
   rw [BialgHom.conjCocharacter_one] at hF
   -- the valuation of `c` is a slope, which is at least `i` because all members of the type are
   obtain ⟨j, hj⟩ := hN.exists_eq_neg_log_of_eq_smul hv hvϖ hx hc

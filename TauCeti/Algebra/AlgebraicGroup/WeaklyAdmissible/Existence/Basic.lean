@@ -11,7 +11,6 @@ public import TauCeti.Algebra.Coalgebra.Comodule.ExteriorAlgebra.Power
 import TauCeti.Algebra.AlgebraicGroup.CharacterValue
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.GroupLike
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Generic
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Tower
 import TauCeti.Algebra.AlgebraicGroup.Representation.ExteriorPower
 import TauCeti.Algebra.Bialgebra.GroupLike.BaseChange
 import TauCeti.Algebra.HopfAlgebra.Basic
@@ -53,8 +52,6 @@ descends to a subrepresentation `N` of `V` over `E`, because `E` is the fixed fi
 
 * `TauCeti.Comodule.exists_eigenvector_exteriorPower`: the determinant of a stable subspace is an
   eigenvector in an exterior power.
-* `TauCeti.IsWeaklyAdmissiblePair.le_neg_log_of_towerWeightFiltration_eq_top`: the condition on
-  eigenvectors is necessary at every point.
 * `TauCeti.isWeaklyAdmissiblePair_conjCocharacter_iff_of_injective`: the criterion at a generic
   point.
 * `TauCeti.IsWeaklyAdmissiblePair.conjCocharacter_of_injective`: if some conjugate of `l` is weakly
@@ -145,23 +142,6 @@ private theorem apply_one_tmul_eq_T_of_forall_le_neg_log
   rw [← GroupLike.val_characterValue, GroupLike.characterValue_inv, Units.val_inv_eq_inv_val,
     GroupLike.val_characterValue, map_inv₀, WithZero.log_inv] at h2
   rw [hn, le_antisymm h1 (by omega)]
-
-omit [IsScalarTower L F K] in
-/-- **The necessary condition on eigenvectors.** Let `σ'` be an endomorphism of `L` which preserves
-the valuation `v`, let `l` be a cocharacter of `G` over `F`, and suppose that `b` and the conjugate
-of `l` by some point `g` of `G` over `K` form a weakly admissible pair. If step `i` of the
-filtration defined by `l` on a finite-dimensional representation `V` is everything, then `i` is at
-most the additive valuation of every eigenvalue of `b ∘ (σ' ⊗ id)` on `L ⊗[E] V`. -/
-theorem IsWeaklyAdmissiblePair.le_neg_log_of_towerWeightFiltration_eq_top {σ' : L →ₐ[E] L}
-    {l : F ⊗[E] H →ₐc[F] LaurentPolynomial F} {g : WithConv (H →ₐ[E] K)}
-    (h : IsWeaklyAdmissiblePair v σ' b (((l.baseChangeCocharacter K).comp
-      (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv E F H K).symm.toBialgHom).conjCocharacter
-        (AlgHom.baseChangePointsMulEquiv g)))
-    (hv : ∀ x, v (σ' x) = v x) {V : Type*} [AddCommGroup V] [Module E V] [FiniteDimensional E V]
-    [Comodule E H V] {i : ℤ} (hi : l.towerWeightFiltration L V i = ⊤) {x : L ⊗[E] V} (hx : x ≠ 0)
-    {c : L} (hc : Comodule.semilinearEndOfPoint V σ' b x = c • x) : i ≤ -WithZero.log (v c) :=
-  h.le_neg_log_of_eq_smul hv hx hc
-    (BialgHom.towerWeightFiltration_conjCocharacter_eq_top g hi ▸ Submodule.mem_top)
 
 /-- **Weak admissibility at a generic point.** Let `σ` be an automorphism of `L` with fixed field
 `E` which preserves the valuation `v`, let `l` be a cocharacter of `G` over `F`, and let `g` be a

@@ -235,7 +235,8 @@ theorem one_tmul_mem_towerWeightFiltration_exteriorPower {E L K H V : Type*} [Co
       obtain ⟨i, hi⟩ := (Submodule.mem_iSup_of_directed _
         (l.weightFiltration_antitone (K ⊗[E] V)).directed_le).1
           ((l.iSup_weightFiltration_eq_top (K ⊗[E] V)).ge (Submodule.mem_top (x := c (j x))))
-      exact Submodule.mem_iSup_of_mem i hi)
+      exact Submodule.mem_iSup_of_mem i
+        (Submodule.mem_comap.2 (l.mem_towerWeightFiltration.2 hi)))
     (by simp only [towerWeightFiltration, ← Submodule.comap_iInf, l.iInf_weightFiltration_eq_bot,
       Submodule.comap_bot, LinearEquiv.ker, LinearMap.ker_eq_bot.2 hj])
   have hjump : (fun i ↦ (l.towerWeightFiltration L V i).comap j) = e.jumpFiltration w :=

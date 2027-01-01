@@ -49,8 +49,9 @@ pair with `b`; they do not imply it for every conjugate.
 
 ## Main results
 
-* `TauCeti.exists_hasNewtonSlopes_hasFiltrationType_dominates_iff`: the Newton slopes and the type
-  of the filtration in a representation, and their relation to the slope tuples of `ν` and `μ`.
+* `TauCeti.exists_hasNewtonSlopes_hasFiltrationType_and_dominates_iff_majorizes`: in a
+  representation, comparing the slope tuples of `ν` and `μ` amounts to comparing Newton slopes of
+  `b` with a type of the filtration.
 * `TauCeti.IsWeaklyAdmissiblePair.dominates_slopeTuple`: the inequality in a representation.
 * `TauCeti.IsWeaklyAdmissiblePair.exists_nonneg_eq_add_sum_coroot'`: the Newton inequality for
   groups with a root datum.
@@ -85,11 +86,12 @@ variable {E L K H X : Type*} [Field E] [Field L] [Algebra E L] [Field K]
 
 variable (μ g) in
 /-- **Slopes and weights of a representation.** Let the Newton morphism of `b` be the composite of
-`ν : X → ℚ` with `D(X) → G`, and let `μ : X → ℤ`. A finite-dimensional representation of `G` has a
-basis of weight vectors for `D(X)`. The values of `ν` at its weights are the Newton slopes `s` of
-`b`, and the values of `μ` are the type `w` of the filtration defined by any conjugate of `μ`. The
-slope tuple of `ν` lies below that of `μ` in the dominance order exactly when `w` majorizes `s`. -/
-theorem exists_hasNewtonSlopes_hasFiltrationType_dominates_iff (hϖ : ϖ ≠ 0) (hσϖ : σ ϖ = ϖ)
+`ν : X → ℚ` with `D(X) → G`, and let `μ : X → ℤ`. In every finite-dimensional representation of `G`
+there are a tuple `s` of Newton slopes of `b` and a type `w` of the filtration defined by the
+conjugate of `μ` by `g`, such that the slope tuple of `ν` lies below that of `μ` in the dominance
+order exactly when `w` majorizes `s`. -/
+theorem exists_hasNewtonSlopes_hasFiltrationType_and_dominates_iff_majorizes (hϖ : ϖ ≠ 0)
+    (hσϖ : σ ϖ = ϖ)
     (h : DirectSum.IsInternal ((Comodule.semilinearEndOfPoint H σ b).slopeSpace ϖ))
     (hν : SlopeProtorus.newtonHom hϖ hσϖ h =
       ((SlopeProtorus.toDiagonalizable E ν).comp π).monoidAlgebraBaseChange L)
@@ -136,7 +138,7 @@ theorem dominates_slopeTuple (hadm : IsWeaklyAdmissiblePair v σ b
       (Comodule.slopeTuple E (Multiplicative X) V
         ((Int.castAddHom ℚ).comp μ).toMultiplicative) := by
   obtain ⟨_, _, hN, hF, hiff⟩ :=
-    exists_hasNewtonSlopes_hasFiltrationType_dominates_iff μ g hϖ hσϖ h hν V
+    exists_hasNewtonSlopes_hasFiltrationType_and_dominates_iff_majorizes μ g hϖ hσϖ h hν V
   exact hiff.2 ((hadm.isWeaklyAdmissible hv V).majorizes hv hvϖ hN hF)
 
 end IsWeaklyAdmissiblePair
