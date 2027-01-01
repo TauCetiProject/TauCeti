@@ -11,7 +11,6 @@ public import TauCeti.RingTheory.Huber.Completion.Basic
 public import TauCeti.RingTheory.Huber.Normed
 public import TauCeti.RingTheory.WittVector.Ramified.GaussNorm.Bounded
 
-import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator

@@ -229,7 +229,8 @@ private theorem pow_mul_mul_mem_of_upper (h : IsAwayGauge (A := A) f θ ϖ)
           exact pow_le_one₀ hθ0.le hθ.2.le
       _ = θ ^ m * 1 := mul_comm _ _
   obtain ⟨c, hc⟩ := exists_teichmuller_mul_eq (b := ϖ ^ (s.den * j) * b) (m := 0) h hθ.2 hπR hR
-    hp.isRegular.left hx.isRegular.left (by rw [mul_left_comm, hα, map_mul, map_pow]) (by rwa [pow_zero])
+    hp.isRegular.left hx.isRegular.left (by rw [mul_left_comm, hα, map_mul, map_pow])
+    (by rwa [pow_zero])
   simp only [map_mul, map_pow, add_zero] at hc
   convert D.mul_mem (D.pow_mem (hT _ (mem_annulusNumerators_iff.2 (.inr rfl))) j)
     (hW (teichmuller c)) using 1
