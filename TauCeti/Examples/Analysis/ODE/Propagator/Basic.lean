@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.LinearAlgebra.Matrix.Notation
 public import TauCeti.Analysis.ODE.Propagator
+import TauCeti.Analysis.Matrix.EuclideanLin.Mul
 import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
 import Mathlib.Tactic.FinCases
 
@@ -65,12 +66,6 @@ private theorem exp_toEuclideanCLM {n : Type*} [Fintype n] [DecidableEq n] {M : 
     exp (Matrix.toEuclideanCLM (𝕜 := ℝ) M) = Matrix.toEuclideanCLM (𝕜 := ℝ) (1 + M) := by
   rw [exp_eq_one_add_of_sq_eq_zero ℝ (by rw [← map_pow, sq, hM, map_zero]), map_add, map_one]
 
-/-- Composition of matrix operators is the operator of the matrix product. -/
-private theorem toEuclideanCLM_comp {n : Type*} [Fintype n] [DecidableEq n]
-    (M N : Matrix n n ℝ) : Matrix.toEuclideanCLM (𝕜 := ℝ) M ∘L Matrix.toEuclideanCLM (𝕜 := ℝ) N =
-      Matrix.toEuclideanCLM (𝕜 := ℝ) (M * N) := by
-  rw [map_mul, ContinuousLinearMap.mul_def]
-
 private theorem exp_opA : exp opA = Matrix.toEuclideanCLM (𝕜 := ℝ) !![1, 1; 0, 1] := by
   rw [opA, exp_toEuclideanCLM (by ext i j; fin_cases i <;> fin_cases j <;> simp)]
   simp [Matrix.one_fin_two]
@@ -101,13 +96,14 @@ theorem propagator_coeff_two_zero :
       rw [uIoc_of_le one_le_two] at hmem
       simp only [coeff, indicator_of_notMem (show u ∉ Iio 1 from not_lt.mpr hmem.1.le), add_zero]
   rw [← propagator_comp_propagator integrableOn_coeff (r := 1) ⟨zero_le_one, one_le_two⟩
-    ⟨le_rfl, zero_le_two⟩ ⟨zero_le_two, le_rfl⟩, h₁, h₂, exp_opA, exp_opB, toEuclideanCLM_comp]
+    ⟨le_rfl, zero_le_two⟩ ⟨zero_le_two, le_rfl⟩, h₁, h₂, exp_opA, exp_opB,
+    Matrix.toEuclideanCLM_comp_toEuclideanCLM]
   norm_num [Matrix.mul_fin_two]
 
 /-- The reversed product is `exp A ∘ exp B = [[2, 1], [1, 1]]`. -/
 theorem exp_opA_comp_exp_opB :
     exp opA ∘L exp opB = Matrix.toEuclideanCLM (𝕜 := ℝ) !![2, 1; 1, 1] := by
-  rw [exp_opA, exp_opB, toEuclideanCLM_comp]
+  rw [exp_opA, exp_opB, Matrix.toEuclideanCLM_comp_toEuclideanCLM]
   norm_num [Matrix.mul_fin_two]
 
 /-- The propagator differs from the reversed product `exp A ∘ exp B`. -/
