@@ -9,11 +9,11 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.MultiplicativeMatrix
 public import TauCeti.RepresentationTheory.Langlands.LGroup.GeneralLinear
 public import TauCeti.RepresentationTheory.Langlands.LHom.Admissible
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
-import Mathlib.Topology.Algebra.Group.Matrix
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Character
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Commutative
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Conjugation.Semisimple
 import TauCeti.Algebra.BigOperators.ZPow
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ContinuousDet
 
 /-!
 # L-homomorphisms between general linear groups
@@ -109,6 +109,12 @@ theorem generalLinearHom_apply (x : GL (Fin n) E × W) :
         pointsMulEquiv m (φ.cocycle x.2) := by
   simp [generalLinearHom]
 
+/-- The matrix part on `GL_n(E)` is given by the homomorphism of affine groups. -/
+theorem generalLinearHom_mk_one (t : GL (Fin n) E) :
+    φ.generalLinearHom (t, 1) =
+      pointsMulEquiv m (BialgHom.mapDomain φ.hom.hom ((pointsMulEquiv (R := E) n).symm t)) := by
+  rw [generalLinearHom_apply, φ.cocycle.apply_one, map_one, mul_one]
+
 /-- **The point homomorphism of an L-homomorphism between general linear groups** is
 `(t, w) ↦ (φ(t, w), w)`. -/
 theorem generalLinearContinuousMulEquiv_pointHom_apply
@@ -153,13 +159,13 @@ theorem generalLinearHom_comap_apply {W' : Type*} [Group W'] [TopologicalSpace W
 
 /-- **The determinant of `φ(1, w)`**, as a continuous character of `W`. -/
 def detCharacter : W →ₜ* Eˣ :=
-  (⟨GeneralLinearGroup.det, GeneralLinearGroup.continuous_det⟩ : GL (Fin m) E →ₜ* Eˣ).comp <|
+  (GeneralLinearGroup.continuousDet (Fin m) E).comp <|
     φ.generalLinearHom.comp (ContinuousMonoidHom.inr (GL (Fin n) E) W)
 
 @[simp]
 theorem detCharacter_apply (w : W) :
-    φ.detCharacter w = GeneralLinearGroup.det (φ.generalLinearHom (1, w)) :=
-  (rfl)
+    φ.detCharacter w = GeneralLinearGroup.det (φ.generalLinearHom (1, w)) := by
+  simp [detCharacter]
 
 /-! ### Homomorphisms from `W` -/
 
@@ -343,8 +349,8 @@ theorem exists_det_generalLinearHom_eq [IsDomain E]
   obtain ⟨k, hk⟩ := φ.exists_hom_eq_hom_determinantZPow
   refine ⟨k, fun t w ↦ ?_⟩
   have h : GeneralLinearGroup.det (φ.generalLinearHom (t, 1)) = GeneralLinearGroup.det t ^ k := by
-    simpa [generalLinearHom_apply, ← hk, -determinantZPow_hom] using
-      det_generalLinearHom_determinantZPow_apply (W := W) k (t, 1)
+    rw [generalLinearHom_mk_one, hk, ← generalLinearHom_mk_one,
+      det_generalLinearHom_determinantZPow_apply]
   rw [detCharacter_apply, ← h, ← map_mul, ← map_mul, Prod.mk_mul_mk, mul_one, one_mul]
 
 /-! ### Powers of the determinant on the diagonal -/

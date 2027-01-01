@@ -32,13 +32,14 @@ multiplicity one for Hecke characters. We find it in two cases.
 * `W` is the absolute Galois group of `K` and `r` is given by a character `χ`. Then `μ` is the Hecke
   character of finite order that corresponds to `χ` under the Artin map.
 
-If the scalar matrices act on `π` through a Hecke character `ω`, we also find the weak lift along
-every L-homomorphism from `GL_n` to `GL₁`. Such a homomorphism is `(t, w) ↦ (det(t) ^ k χ(w), w)`,
-and the weak lift is the product of `ω ^ k` and the weak lift along `χ`.
-
 In both cases uniformizers correspond to arithmetic Frobenius elements. For `W_{L/K}` the sets `Φ v`
 of Frobenius elements are arbitrary sets of elements whose image in the idele class group `C_K` is
 the class of a uniformizer at `v`.
+
+If moreover the scalar matrices act on `π` through the finite part of a Hecke character `ω`, we also
+find the weak lift along every L-homomorphism from `GL_n` to `GL₁` over the absolute Galois group.
+Such a homomorphism is `(t, σ) ↦ (det(t) ^ k χ(σ), σ)`, and the weak lift is the product of `ω ^ k`
+and the weak lift along `χ`.
 
 ## Main results
 
@@ -47,8 +48,9 @@ the class of a uniformizer at `v`.
 * `TauCeti.Langlands.LHom.IsWeakLift.heckeCharacter_eq`: a Hecke character that is a weak lift of
   `π` along a given L-homomorphism is unique. So one of them determines all
   (`TauCeti.Langlands.LHom.IsWeakLift.detRepresentation_iff_eq`).
-* `TauCeti.Langlands.LHom.isWeakLift_detRepresentation_zpow_mul`: the weak lift of `π` along an
-  L-homomorphism `(t, w) ↦ (det(t) ^ k χ(w), w)`, if `π` has a central character.
+* `TauCeti.Langlands.LHom.isWeakLift_detRepresentation_zpow_mul`: if the scalar matrices
+  act on `π` through the finite part of `ω` and `χ` is given by `ν` at the Frobenius elements, then
+  `ω ^ k ν` is a weak lift of `π` along the L-homomorphism `(t, w) ↦ (det(t) ^ k χ(w), w)`.
 * `TauCeti.Langlands.LHom.isWeakLift_detRepresentation_relativeGlobalWeilHomEquiv_symm`,
   `TauCeti.Langlands.LHom.isWeakLift_detRepresentation_iff_eq_relativeGlobalWeilHomEquiv_symm`:
   the weak lift along a quasicharacter of `W_{L/K}`.
@@ -57,7 +59,7 @@ the class of a uniformizer at `v`.
 * `TauCeti.Langlands.LHom.isWeakLift_detRepresentation_iff_eq_ideleClassCharacter`: the weak lift
   along a character of the absolute Galois group.
 * `TauCeti.Langlands.LHom.isWeakLift_detRepresentation_iff_eq_zpow_mul_ideleClassCharacter`,
-  `TauCeti.Langlands.LHom.existsUnique_isWeakLift_detRepresentation_frobeniusSet`: **functoriality
+  `TauCeti.Langlands.LHom.existsUnique_isWeakLift_frobeniusSet_detRepresentation`: **functoriality
   from `GL_n` to `GL₁`** for the Galois form of the L-group, along every L-homomorphism.
 
 ## References
@@ -273,7 +275,7 @@ theorem isWeakLift_detRepresentation_iff_eq_zpow_mul_ideleClassCharacter
 L-homomorphism over the absolute Galois group from the L-group of `GL_n` to that of `GL₁`. If `π`
 has Satake parameters at almost all places and the scalar matrices act on `π` through the finite
 part of a Hecke character, then exactly one Hecke character is a weak lift of `π` along `φ`. -/
-theorem existsUnique_isWeakLift_detRepresentation_frobeniusSet
+theorem existsUnique_isWeakLift_frobeniusSet_detRepresentation
     (φ : LHom (1 : Field.absoluteGaloisGroup K →* Aut (coordinateHopfAlgebra ℂ n))
       (1 : Field.absoluteGaloisGroup K →* Aut (coordinateHopfAlgebra ℂ 1))) {ω : HeckeCharacter K}
     (hπ : ∀ᶠ v in cofinite, ∃ t, π.HasSatakeParameterAt v t)

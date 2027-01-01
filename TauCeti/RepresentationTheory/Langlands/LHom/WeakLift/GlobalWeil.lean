@@ -18,13 +18,12 @@ Let `K` be a number field with global Weil group `W_K`. This file treats weak li
 L-homomorphisms from `GL_n` to `GL_m` for the Weil form of the L-group, with the Frobenius elements
 `globalWeilFrobeniusSet v ⊆ W_K` that come from the local Weil maps `W_{K_v} → W_K`.
 
-Representations with a central character always have weak lifts to `GL₁`. Every L-homomorphism `φ`
-from `GL_n` to `GL₁` has the form `(t, w) ↦ (det(t) ^ k χ(w), w)` for an integer `k` and a
-quasicharacter `χ` of `W_K`. Let `π` be a representation of `GL_n(𝔸ᶠ)` that has Satake parameters at
-almost all places and on which the scalar matrices act through the finite part of a Hecke character
-`ω`. Then exactly one Hecke character of `K` is a weak lift of `π` along `φ`, namely `ω ^ k ν`,
-where `ν` corresponds to `χ` under the reciprocity map `W_K → C_K`, which sends Frobenius elements
-to uniformizers.
+Every L-homomorphism `φ` from `GL_n` to `GL₁` has the form `(t, w) ↦ (det(t) ^ k χ(w), w)` for an
+integer `k` and a quasicharacter `χ` of `W_K`. Let `π` be a representation of `GL_n(𝔸ᶠ)` that has
+Satake parameters at almost all places and on which the scalar matrices act through the finite part
+of a Hecke character `ω`. Then exactly one Hecke character of `K` is a weak lift of `π` along `φ`,
+namely `ω ^ k ν`, where `ν` corresponds to `χ` under the reciprocity map `W_K → C_K`, which sends
+Frobenius elements to uniformizers.
 
 The automorphic representations of `GL₁` are the Hecke characters. So these are cases of Langlands'
 functoriality conjecture, at the finite places. For `n = 1` and `π = ω` no hypothesis is left. For
@@ -38,9 +37,10 @@ Weak lifts do not exist along every L-homomorphism. Along the one given by
 
 * `TauCeti.Langlands.LHom.isWeakLift_detRepresentation_iff_eq_zpow_mul_globalWeilHomEquiv_symm`: the
   weak lift to `GL₁` over `W_K`.
-* `TauCeti.Langlands.LHom.existsUnique_isWeakLift_detRepresentation`: **functoriality from `GL_n` to
-  `GL₁`** over `W_K`, and
-  `TauCeti.Langlands.LHom.existsUnique_isWeakLift_detRepresentation_of_heckeCharacter` for `n = 1`.
+* `TauCeti.Langlands.LHom.existsUnique_isWeakLift_globalWeilFrobeniusSet_detRepresentation`:
+  **functoriality from `GL_n` to `GL₁`** over `W_K`. For `n = 1` and `π = ω` this is
+  `existsUnique_isWeakLift_globalWeilFrobeniusSet_detRepresentation_of_heckeCharacter` in the same
+  namespace.
 * `TauCeti.Langlands.LHom.isWeakLift_detRepresentation_iff_eq_globalWeilHomEquiv_symm`: the weak
   lift along a quasicharacter of `W_K`.
 * `TauCeti.Langlands.LHom.isWeakLift_globalWeilFrobeniusSet_detRepresentation_iff_eq_normPow`: along
@@ -99,7 +99,7 @@ theorem isWeakLift_detRepresentation_iff_eq_zpow_mul_globalWeilHomEquiv_symm {k 
 from the L-group of `GL_n` to that of `GL₁`. If `π` has Satake parameters at almost all places and
 the scalar matrices act on `π` through the finite part of a Hecke character, then exactly one Hecke
 character is a weak lift of `π` along `φ`. -/
-theorem existsUnique_isWeakLift_detRepresentation
+theorem existsUnique_isWeakLift_globalWeilFrobeniusSet_detRepresentation
     (φ : LHom (1 : GlobalWeilGroup K →* Aut (coordinateHopfAlgebra ℂ n))
       (1 : GlobalWeilGroup K →* Aut (coordinateHopfAlgebra ℂ 1)))
     (hπ : ∀ᶠ v in cofinite, ∃ t, π.HasSatakeParameterAt v t)
@@ -112,12 +112,12 @@ theorem existsUnique_isWeakLift_detRepresentation
 
 /-- **Functoriality from `GL₁` to `GL₁`**: along every L-homomorphism from the L-group of `GL₁` to
 itself, every Hecke character has exactly one weak lift to a Hecke character. -/
-theorem existsUnique_isWeakLift_detRepresentation_of_heckeCharacter
+theorem existsUnique_isWeakLift_globalWeilFrobeniusSet_detRepresentation_of_heckeCharacter
     (φ : LHom (1 : GlobalWeilGroup K →* Aut (coordinateHopfAlgebra ℂ 1))
       (1 : GlobalWeilGroup K →* Aut (coordinateHopfAlgebra ℂ 1))) (ω : HeckeCharacter K) :
     ∃! μ : HeckeCharacter K, φ.IsWeakLift globalWeilFrobeniusSet (ω.detRepresentation (Fin 1))
       (μ.detRepresentation (Fin 1)) :=
-  φ.existsUnique_isWeakLift_detRepresentation (ω := ω)
+  φ.existsUnique_isWeakLift_globalWeilFrobeniusSet_detRepresentation (ω := ω)
     (eventually_exists_hasSatakeParameterAt_detRepresentation_fin_one ω) fun z x ↦ by simp
 
 /-- **The weak lift along a quasicharacter of the global Weil group.** Let `r : W_K → GL₁(ℂ)` be the
@@ -170,6 +170,18 @@ theorem exists_apply_eq_transvectionUnit_log_globalWeilAbsNorm :
   let ⟨_, hr⟩ := exists_apply_eq_transvectionUnit_log_relativeGlobalWeilAbsNorm K K
   ⟨_, comp_globalWeilToRelative_apply_eq_transvectionUnit_log hr⟩
 
+/-- The homomorphism `w ↦ !![1, log ‖w‖; 0, 1]` of `W_K` is the inflation of that of `W_{K/K}`. -/
+private theorem exists_comp_globalWeilToRelative_eq {r : GlobalWeilGroup K →ₜ* GL (Fin 2) ℂ}
+    (hr : ∀ w, r w = transvectionUnit (zero_ne_one' (Fin 2))
+      (Real.log ((globalWeilAbsNorm K w : ℝ≥0) : ℝ) : ℂ)) :
+    ∃ r' : RelativeGlobalWeilGroup K K →ₜ* GL (Fin 2) ℂ,
+      (∀ w, r' w = transvectionUnit (zero_ne_one' (Fin 2))
+        (Real.log ((relativeGlobalWeilAbsNorm K K w : ℝ≥0) : ℝ) : ℂ)) ∧
+      r'.comp (Algebra.ofId K (SeparableClosure K)).globalWeilToRelative = r :=
+  let ⟨r', hr'⟩ := exists_apply_eq_transvectionUnit_log_relativeGlobalWeilAbsNorm K K
+  ⟨r', hr', ContinuousMonoidHom.ext fun w ↦
+    (comp_globalWeilToRelative_apply_eq_transvectionUnit_log hr' w).trans (hr w).symm⟩
+
 /-- **The L-homomorphism of `w ↦ !![1, log ‖w‖; 0, 1]` over the global Weil group is not
 admissible.** -/
 theorem not_isAdmissible_of_apply_eq_transvectionUnit_log_globalWeilAbsNorm
@@ -177,9 +189,7 @@ theorem not_isAdmissible_of_apply_eq_transvectionUnit_log_globalWeilAbsNorm
     (hr : ∀ w, r w = transvectionUnit (zero_ne_one' (Fin 2))
       (Real.log ((globalWeilAbsNorm K w : ℝ≥0) : ℝ) : ℂ)) :
     ¬ (ofContinuousMonoidHom n r).IsAdmissible := by
-  obtain ⟨r', hr'⟩ := exists_apply_eq_transvectionUnit_log_relativeGlobalWeilAbsNorm K K
-  obtain rfl := ContinuousMonoidHom.ext fun w ↦
-    (hr w).trans (comp_globalWeilToRelative_apply_eq_transvectionUnit_log hr' w).symm
+  obtain ⟨r', hr', rfl⟩ := exists_comp_globalWeilToRelative_eq hr
   refine mt (fun h ↦ ?_) (not_isAdmissible_of_apply_eq_transvectionUnit_log (n := n) hr')
   rw [isAdmissible_ofContinuousMonoidHom_iff] at h ⊢
   exact (AlgHom.isOpenQuotientMap_globalWeilToRelative _).surjective.forall.2 h
@@ -194,9 +204,7 @@ theorem not_isWeakLift_of_apply_eq_transvectionUnit_log_globalWeilAbsNorm
     (π : Representation ℂ (GL (Fin n) (FiniteAdeleRing (𝓞 K) K)) V)
     (P : Representation ℂ (GL (Fin 2) (FiniteAdeleRing (𝓞 K) K)) V') :
     ¬ (ofContinuousMonoidHom n r).IsWeakLift globalWeilFrobeniusSet π P := by
-  obtain ⟨r', hr'⟩ := exists_apply_eq_transvectionUnit_log_relativeGlobalWeilAbsNorm K K
-  obtain rfl := ContinuousMonoidHom.ext fun w ↦
-    (hr w).trans (comp_globalWeilToRelative_apply_eq_transvectionUnit_log hr' w).symm
+  obtain ⟨r', hr', rfl⟩ := exists_comp_globalWeilToRelative_eq hr
   rw [← ofContinuousMonoidHom_comap]
   refine fun h ↦ not_isWeakLift_of_apply_eq_transvectionUnit_log hr' (.of_forall ?_)
     (.of_forall fun v ↦ (globalWeilFrobeniusSet_nonempty v).image _) π P (isWeakLift_comap_iff.1 h)
