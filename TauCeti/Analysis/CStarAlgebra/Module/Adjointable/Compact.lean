@@ -38,8 +38,9 @@ bimodules.
   (and `star_rankOne`, `mul_rankOne`, `rankOne_mul`, `rankOne_mul_rankOne` in
   `AdjointableMap A E E`), the norm `‖θ_{x,x}‖ = ‖x‖ ^ 2` (`norm_rankOne_self`),
   sesquilinearity, joint continuity (`rankOneSL`, `continuous_rankOne`), the coefficient laws
-  `rankOne_smul_coeff_left` and `rankOne_smul_coeff_right`, and positivity of `θ_{x,x}`
-  (`rankOne_self_nonneg`).
+  `rankOne_smul_coeff_left` and `rankOne_smul_coeff_right`, positivity of `θ_{x,x}`
+  (`rankOne_self_nonneg`), and contractivity of the partial sums of a Parseval frame
+  (`norm_sum_rankOne_le_one_of_hasSum`).
 * `TauCeti.AdjointableMap.compactOperator A E F`: the closed subspace `K_A(E, F)` of
   `AdjointableMap A E F`, characterized as the smallest closed subspace containing every rank-one
   operator (`compactOperator_le_iff`) and by finite-sum approximation
@@ -262,6 +263,19 @@ theorem rankOne_self_nonneg [CompleteSpace E] (x : E) : 0 ≤ rankOne A x x :=
   nonneg_iff_forall_inner_nonneg.mpr fun z ↦ by
     rw [rankOne_apply, CStarModule.inner_smul_right, ← star_inner x z]
     exact mul_star_self_nonneg _
+
+/-- If `∑ i, θ_{ξ i, ξ i}` converges strongly to the identity, its finite partial sums are
+contractions. -/
+theorem norm_sum_rankOne_le_one_of_hasSum [CompleteSpace E] {ι : Type*} {ξ : ι → E}
+    (hsum : ∀ x, HasSum (fun i ↦ rankOne A (ξ i) (ξ i) x) x) (s : Finset ι) :
+    ‖∑ i ∈ s, rankOne A (ξ i) (ξ i)‖ ≤ 1 := by
+  refine (CStarAlgebra.norm_le_one_iff_of_nonneg _
+    (Finset.sum_nonneg fun i _ ↦ rankOne_self_nonneg (ξ i))).mpr
+    (le_iff_forall_inner_le.mpr fun x ↦ ?_)
+  rw [one_apply_eq_self, sum_apply, CStarModule.inner_sum_right]
+  exact sum_le_hasSum s
+    (fun i _ ↦ nonneg_iff_forall_inner_nonneg.mp (rankOne_self_nonneg (ξ i)) x)
+    ((hsum x).map (CStarModule.innerSL (A := A) x) (CStarModule.innerSL (A := A) x).continuous)
 
 variable (A E F) in
 /-- The rank-one operator `θ_{x,y}` as a continuous sesquilinear map, linear in the first argument
