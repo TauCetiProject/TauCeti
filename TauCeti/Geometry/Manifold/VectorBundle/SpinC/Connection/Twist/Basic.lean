@@ -45,6 +45,8 @@ connection on the determinant line.
   twist, the canonical map and the frame map are smooth.
 * `TauCeti.SpinCStructure.contMDiff_fiberwiseMap_twistEquiv`: twisting preserves smooth
   equivalences.
+* `TauCeti.SpinCStructure.contMDiff_fiberwiseMap_twistTrivialEquiv`: the equivalence
+  `s ⊗ (B × U(1)) ≃ s` is smooth.
 * `TauCeti.SpinCStructure.fiberwiseMap_frameFiber_twist_comp_twistInl`,
   `TauCeti.SpinCStructure.contMDiff_fiberwiseMap_frameFiber_twist_comp_twistInl`: the frame map of
   the twist after `(p, q) ↦ [(p, q), 1]` is the frame map of `s` after `(p, q) ↦ p`, so it is
@@ -159,6 +161,31 @@ theorem contMDiff_fiberwiseMap_twistEquiv {s t : SpinCStructure F E n} {φ : s.E
   rw [← FiberProd.mk_fst_snd w, PrincipalBundle.Equiv.extend_toEquiv_mk,
     PrincipalBundle.Equiv.fiberProd_toEquiv_mk]
   exact OrthonormalFrameLift.twistEquiv_toEquiv_mk _ _ _ _ _ φ ψ x w.fst w.snd a
+
+/-- **The equivalence `s ⊗ (B × U(1)) ≃ s` is smooth.** -/
+theorem contMDiff_fiberwiseMap_twistTrivialEquiv :
+    ContMDiff (IB.prod IC(n)) (IB.prod IC(n)) ∞
+      (fiberwiseMap (F := SpinC(n)) (F' := SpinC(n)) fun x ↦ s.twistTrivialEquiv.toEquiv x) := by
+  -- The inverse is `p ↦ [(p, 1), 1]`.
+  have hsymm : (fun x ↦ ⇑(s.twistTrivialEquiv.toEquiv x).symm) = fun x ↦
+      s.twistInl (Bundle.Trivial B Circle) x ∘ fun p ↦
+        FiberProd.mk (Q := Bundle.Trivial B Circle) p (1 : Circle) :=
+    funext fun x ↦ funext fun p ↦ (Equiv.symm_apply_eq _).2 <| by
+      rw [Function.comp_apply, twistTrivialEquiv_toEquiv_twistInl_mk, map_one, op_one, one_smul]
+  have h : ContMDiff (IB.prod IC(n)) (IB.prod IC(n)) ∞
+      (fiberwiseMap (F := SpinC(n)) (F' := SpinC(n))
+        fun x ↦ (s.twistTrivialEquiv.toEquiv x).symm) := by
+    rw [hsymm]
+    refine s.contMDiff_fiberwiseMap_twistInl.fiberwiseMap_comp
+      (FiberProd.contMDiff_fiberwiseMap_mk_iff.2
+        ⟨ManifoldTotalSpace.contMDiff_fiberwiseMap_refl, ?_⟩)
+    rw [ManifoldTotalSpace.fiberwiseMap_eq]
+    exact (ManifoldTotalSpace.contMDiff_unitSection (B := B) (F := Circle)).comp
+      (ManifoldTotalSpace.contMDiff_proj ∞ SpinC(n) s.P IB IC(n))
+  refine contMDiff_symm_of_equivariant (fun x ↦ (s.twistTrivialEquiv.toEquiv x).symm)
+    (fun x g p ↦ ?_) h
+  rw [← OrthonormalFrameLift.Equiv.symm_toEquiv]
+  exact s.twistTrivialEquiv.symm.map_smul x p g
 
 variable (L) in
 /-- The frame map of the twist after `(p, q) ↦ [(p, q), 1]` is the frame map of `s` after the

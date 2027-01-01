@@ -65,7 +65,8 @@ and each half-spinor bundle is that of `s` tensored with `E`
 * `TauCeti.SpinCStructure.twistEquiv`: twists of equivalent `Spinᶜ` structures by equivalent bundles
   are equivalent.
 * `TauCeti.SpinCStructure.twistTrivialEquiv`: the twist by the trivial bundle is equivalent to
-  the `Spinᶜ` structure.
+  the `Spinᶜ` structure, by `[(p, w), 1] ↦ p • [1, w]`
+  (`TauCeti.SpinCStructure.twistTrivialEquiv_toEquiv_twistInl_mk`).
 * `TauCeti.SpinCStructure.twistTwistTensorEquiv`: `(s.twist L).twist L' ≃ s.twist (L ⊗ L')`.
 
 ## Main results
@@ -182,6 +183,17 @@ noncomputable abbrev twistTrivialEquiv : (s.twist (Bundle.Trivial X Circle)).Equ
     (spinCGroup.subtype_comp_toSpecialOrthogonal_comp_mulCircle _ _)
     spinCGroup.norm_toLp_toSpecialOrthogonal_apply spinCGroup.continuous_toSpecialOrthogonal_apply
     (spinCGroup.mulCircle_comp_inl _ _)
+
+/-- The equivalence `s ⊗ (X × U(1)) ≃ s` sends `[(p, w), 1]` to `p • [1, w]`. -/
+@[simp]
+theorem twistTrivialEquiv_toEquiv_twistInl_mk (x : X) (p : s.P x) (w : Circle) :
+    s.twistTrivialEquiv.toEquiv x
+      (s.twistInl (Bundle.Trivial X Circle) x
+        (FiberProd.mk (Q := Bundle.Trivial X Circle) p w)) =
+      op (spinCGroup.ofCircle _ hQ w) • p := by
+  rw [twistInl_def]
+  refine (OrthonormalFrameLift.twistTrivialEquiv_toEquiv_inl _ _ _ _ _ _ _ x p w).trans ?_
+  rw [spinCGroup.mulCircle_apply, one_mul]
 
 variable (L) in
 /-- **Twisting a `Spinᶜ` structure fixes it only by a trivial line**: the twist of a `Spinᶜ`
