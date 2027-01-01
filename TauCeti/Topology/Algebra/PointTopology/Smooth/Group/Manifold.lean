@@ -154,6 +154,13 @@ theorem mem_atlas_withConv_iff
       IsAnalyticChart ((WithConv.homeomorph _).symm.toOpenPartialHomeomorph.trans e) :=
   Iff.rfl
 
+/-- The inverse of a chart in the atlas has analytic evaluations. -/
+theorem analyticAt_symm_ofConv_apply
+    {e : OpenPartialHomeomorph (WithConv (H →ₐ[k] K)) (ModelSpace k H K)}
+    (he : e ∈ atlas (ModelSpace k H K) (WithConv (H →ₐ[k] K))) {w : ModelSpace k H K}
+    (hw : w ∈ e.target) (h : H) : AnalyticAt K (fun z ↦ (e.symm z).ofConv h) w := by
+  simpa using (mem_atlas_withConv_iff.1 he).analyticAt_symm_apply (w := w) (by simpa using hw) h
+
 section Evaluation
 
 variable (𝕜 : Type*) [NontriviallyNormedField 𝕜] [NormedAlgebra 𝕜 K]
