@@ -58,7 +58,8 @@ variable {R : Type*} [CommRing R] [LinearOrder R] [IsOrderedRing R]
   {A ΔA E : Matrix n n R} {x y b Δb f : n → R} {ε : R}
 
 -- Adapted from the proof of Matrix.norm_sub_le_of_componentwise in
--- TauCeti.Analysis.Matrix.SkeelCondition.
+-- TauCeti.Analysis.Matrix.SkeelCondition at addc90d2418. That maximum-norm bound now follows
+-- from the absolute seminorm bound below.
 /-- **Entrywise forward error inequality.** Let `A` be invertible, `A x = b` and
 `(A + ΔA) y = b + Δb`, where `|ΔA| ≤ ε E` and `|Δb| ≤ ε f` entrywise. Then
 `|x - y| ≤ ε (|A⁻¹| E |x| + |A⁻¹| f) + ε |A⁻¹| E |x - y|` entrywise. -/

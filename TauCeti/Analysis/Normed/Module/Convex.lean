@@ -12,7 +12,12 @@ import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 import TauCeti.Analysis.Convex.Topology
 
 /-!
-# Closed convex hulls and convex sets containing a ball
+# Closed convex hulls, balls and coordinate bounds in convex sets
+
+In a product of real seminormed spaces, suppose a convex set is closed under replacing a
+coordinate by a vector of the same norm. Then it also allows replacements of smaller norm
+(`Convex.update_mem_of_norm_le`). For a finite product, all coordinates can be replaced at once
+by vectors of no larger norm (`Convex.mem_of_forall_norm_le`).
 
 Taking the closed convex hull of a set in a real seminormed space preserves both boundedness and
 diameter. These are the closed-hull counterparts of `isBounded_convexHull` and `convexHull_diam`.
@@ -464,8 +469,9 @@ theorem Convex.cthickening_subset_smul {E : Type*} [SeminormedAddCommGroup E] [N
 
 /-! ### Shrinking the coordinates in a convex set -/
 
--- Adapted from the proofs of TauCeti.IsSymmetricConvex.update_mem and
--- TauCeti.IsSymmetricConvex.isSolid in TauCeti.Analysis.Convex.Majorization.
+-- These lemmas generalize the proofs of TauCeti.IsSymmetricConvex.update_mem and
+-- TauCeti.IsSymmetricConvex.isSolid in TauCeti.Analysis.Convex.Majorization at addc90d2418.
+-- Both results now follow from the lemmas below.
 namespace Convex
 
 open Function
