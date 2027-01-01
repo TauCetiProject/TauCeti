@@ -53,6 +53,8 @@ the entries of `chainPosition w i j` and of their successors determine `w`.
   preserves the standard chain exactly when its entries below the diagonal are divisible by `ξ`;
   `TauCeti.ProjectiveLattice.forall_map_smul_standardChain_eq_iff_mem` is the version with the
   subgroup of these matrices.
+* `TauCeti.ProjectiveLattice.map_smul_diagonal_eq_of_monotone`: these matrices also preserve other
+  diagonal lattices.
 * `TauCeti.ProjectiveLattice.HasChainPosition.exists_of_mul`: factoring a relative position `v u`.
 * `TauCeti.ProjectiveLattice.isStandardChain_awayNatCastBaseChange_iff`: whether a chain is a
   translate of the standard chain can be tested after a base change.
@@ -378,23 +380,44 @@ theorem HasChainPosition.awayNatCastBaseChange (h : HasChainPosition hB w Λ Λ'
 
 end BaseChange
 
+/-- The `i`-th member of the translate of the standard chain by the lift of `w`, in terms of its
+position relative to the `i`-th member of the standard chain. -/
+theorem iwahoriWeylLift_smul_standardChain
+    (w : PermutationWreathProduct (Multiplicative ℤ) (Perm ι) ι) (i : ι) :
+    iwahoriWeylLift hξ.unit w • standardChain hξ i =
+      diagonal (fun k ↦ chainPosition w i i k + if i < k then 1 else 0) hξ := by
+  rw [standardChain_def, iwahoriWeylLift_smul_diagonal]
+  simp only [chainPosition_apply, sub_add_cancel]
+
+/-- An integral matrix that is upper triangular modulo `ξ` stabilizes the diagonal lattices whose
+exponents increase, by at most `1` in total. -/
+theorem map_smul_diagonal_eq_of_monotone {k : ι → ℤ}
+    (hk : Monotone k) (hk' : ∀ i j, k i ≤ k j + 1) {x : GL ι B}
+    (hx : x ∈ upperTriangularCongruenceSubgroup ι (Ideal.span {ξ})) :
+    GeneralLinearGroup.map (algebraMap B K) x • diagonal k hξ = diagonal k hξ := by
+  rw [map_smul_diagonal_eq_iff, mem_diagonalLatticeStabilizer,
+    mem_diagonalLatticeSubalgebra_iff_forall_lt]
+  intro i j hij
+  have h : (k i - k j).toNat = 1 := by have := hk' i j; omega
+  rw [h, pow_one, ← Ideal.mem_span_singleton]
+  exact mem_upperTriangularCongruenceSubgroup_iff.1 hx (hk.reflect_lt hij)
+
 /-- An integral invertible matrix preserves the standard chain exactly when its entries below the
 diagonal are divisible by `ξ`. -/
 theorem forall_map_smul_standardChain_eq_iff {x : GL ι B} :
     (∀ i : ι, GeneralLinearGroup.map (algebraMap B K) x • standardChain hξ i =
       standardChain hξ i) ↔ ∀ k l, l < k → ξ ∣ x k l := by
-  simp only [standardChain_def, map_smul_diagonal_eq_iff, mem_diagonalLatticeStabilizer,
-    mem_diagonalLatticeSubalgebra_iff_forall_lt]
+  simp only [standardChain_def]
   constructor
-  · intro h k l hlk
+  · simp only [map_smul_diagonal_eq_iff, mem_diagonalLatticeStabilizer,
+      mem_diagonalLatticeSubalgebra_iff_forall_lt]
+    intro h k l hlk
     simpa [hlk] using h l k l (by simp [hlk])
-  · intro h i k l hlk
-    have hk : i < k := by
-      by_contra hk
-      rw [ite_eq_right hk] at hlk
-      split_ifs at hlk <;> omega
-    have hl : ¬ i < l := fun hl ↦ by simp [hk, hl] at hlk
-    simpa [hk, hl] using h k l ((not_lt.mp hl).trans_lt hk)
+  · refine fun h i ↦ map_smul_diagonal_eq_of_monotone (fun k l hkl ↦ ?_)
+      (fun k l ↦ by split_ifs <;> omega) <| mem_upperTriangularCongruenceSubgroup_iff.2
+        fun k l hlk ↦ Ideal.mem_span_singleton.2 (h k l hlk)
+    split_ifs with hk hl
+    exacts [le_rfl, absurd (hk.trans_le hkl) hl, zero_le_one, le_rfl]
 
 /-- An integral invertible matrix preserves the standard chain exactly when it is upper triangular
 modulo `ξ`. -/

@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.ExtendedAffine
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.HighestRoot
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvection
 import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
@@ -38,6 +40,7 @@ reflection is conjugate to an adjacent transposition by an element of length zer
 * `TauCeti.GeneralLinear.affineSimpleReflection`: the simple reflections in coordinates.
 * `TauCeti.GeneralLinear.affineSimpleRootIndex`: the matrix position of the corresponding affine
   root.
+* `TauCeti.GeneralLinear.affineSimpleTransvection`: the root subgroup of a simple affine root.
 * `TauCeti.GeneralLinear.alcoveRotation`: the rotation of the fundamental alcove, an element of
   length zero.
 
@@ -58,6 +61,8 @@ reflection is conjugate to an adjacent transposition by an element of length zer
 * `TauCeti.GeneralLinear.iwahoriWeylLength_affineSimpleReflection_mul_of_lt` and
   `TauCeti.GeneralLinear.iwahoriWeylLength_mul_affineSimpleReflection_of_lt`: the lengths add up if
   the simple reflection increases the length.
+* `TauCeti.GeneralLinear.alcoveShift_inv_nonneg_of_iwahoriWeylLength_lt`: the sign of a shift of the
+  alcove if the simple reflection increases the length.
 * `TauCeti.GeneralLinear.iwahoriWeylLength_lt_or_lt_or_affineSimpleReflection_mul_eq_mul`: the
   exchange property.
 * `TauCeti.GeneralLinear.exists_mul_affineSimpleReflection_eq_mul`: for `n ≠ 0` every simple
@@ -231,6 +236,65 @@ theorem alcoveShift_affineSimpleReflection (s : Option (Fin n))
         if (p.val.1.down, p.val.2.down) = affineSimpleRootIndex n s then 1 else 0 := by
   rw [alcoveShift_diagonalExtendedAffineWeylGroupMulEquiv, toAdd_affineSimpleReflection_left_sub]
   ring
+
+/-- **The root subgroup of a simple affine root.** This is the matrix `1 + c E_(k,k+1)` for the node
+`some k` and the matrix `1 + ϖ c E_(n,0)` for the affine node. For `n = 0` there are no roots, and
+it is `1`. -/
+def affineSimpleTransvection {O : Type*} [CommRing O] (s : Option (Fin n)) (ϖ c : O) :
+    Matrix.GeneralLinearGroup (Fin (n + 1)) O :=
+  if h : (affineSimpleRootIndex n s).1 ≠ (affineSimpleRootIndex n s).2 then
+    transvectionUnit h
+      (if (affineSimpleRootIndex n s).1 < (affineSimpleRootIndex n s).2 then c else ϖ * c)
+  else 1
+
+section AffineSimpleTransvection
+
+variable {O O' : Type*} [CommRing O] [CommRing O'] (s : Option (Fin n)) (ϖ c d : O)
+
+/-- For `n ≠ 0`, the elements of the root subgroup of a simple affine root are transvections. -/
+theorem affineSimpleTransvection_of_ne_zero (hn : n ≠ 0) :
+    affineSimpleTransvection s ϖ c =
+      transvectionUnit (affineSimpleRootIndex_fst_ne_snd hn s)
+        (if (affineSimpleRootIndex n s).1 < (affineSimpleRootIndex n s).2 then c else ϖ * c) :=
+  dite_eq_left (affineSimpleRootIndex_fst_ne_snd hn s)
+
+@[simp]
+theorem affineSimpleTransvection_zero : affineSimpleTransvection s ϖ 0 = 1 := by
+  simp [affineSimpleTransvection]
+
+/-- The root subgroup of a simple affine root is a one-parameter subgroup. -/
+theorem affineSimpleTransvection_add :
+    affineSimpleTransvection s ϖ (c + d) =
+      affineSimpleTransvection s ϖ c * affineSimpleTransvection s ϖ d := by
+  simp only [affineSimpleTransvection, mul_add]
+  split_ifs <;> simp [transvectionUnit_add]
+
+@[simp]
+theorem affineSimpleTransvection_inv :
+    (affineSimpleTransvection s ϖ c)⁻¹ = affineSimpleTransvection s ϖ (-c) := by
+  rw [inv_eq_iff_mul_eq_one, ← affineSimpleTransvection_add, add_neg_cancel,
+    affineSimpleTransvection_zero]
+
+@[simp]
+theorem map_affineSimpleTransvection (f : O →+* O') :
+    Matrix.GeneralLinearGroup.map f (affineSimpleTransvection s ϖ c) =
+      affineSimpleTransvection s (f ϖ) (f c) := by
+  simp only [affineSimpleTransvection]
+  split_ifs <;> simp
+
+/-- The root subgroup of a simple affine root consists of matrices that are upper triangular modulo
+`ϖ`. -/
+theorem affineSimpleTransvection_mem_upperTriangularCongruenceSubgroup :
+    affineSimpleTransvection s ϖ c ∈
+      upperTriangularCongruenceSubgroup (Fin (n + 1)) (Ideal.span {ϖ}) := by
+  rw [affineSimpleTransvection]
+  split_ifs with h h'
+  · exact (transvectionUnit_mem_upperTriangularCongruenceSubgroup_iff _ _).2 (.inl h')
+  · exact (transvectionUnit_mem_upperTriangularCongruenceSubgroup_iff _ _).2
+      (.inr (Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self ϖ)))
+  · exact one_mem _
+
+end AffineSimpleTransvection
 
 /-! ### The rotation of the fundamental alcove -/
 
@@ -448,6 +512,25 @@ theorem iwahoriWeylLength_mul_affineSimpleReflection_of_lt {t : Option (Fin n)}
   have := iwahoriWeylLength_mul_affineSimpleReflection_eq_or.{u} hn t w
   rw [iwahoriWeylLength_affineSimpleReflection hn]
   omega
+
+/-- If the simple reflection of the node `t` lengthens `w` from the right, then `w⁻¹` does not shift
+the alcove in the negative direction along the affine root of `t`. -/
+theorem alcoveShift_inv_nonneg_of_iwahoriWeylLength_lt {t : Option (Fin n)}
+    {w : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))}
+    (hw : (diagonalRootBase n).iwahoriWeylLength (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ w) <
+      (diagonalRootBase n).iwahoriWeylLength
+        (diagonalExtendedAffineWeylGroupMulEquiv _ (w * affineSimpleReflection n t)))
+    {p : DiagonalRootIndex.{u} (n + 1)}
+    (hp : (p.val.1.down, p.val.2.down) = affineSimpleRootIndex n t) :
+    0 ≤ (diagonalRootBase n).alcoveShift (diagonalExtendedAffineWeylGroupMulEquiv _ w)⁻¹ p := by
+  have h := iwahoriWeylLength_mul_affineSimpleReflection_of_lt hw
+  rw [map_mul] at h
+  refine ((diagonalRootBase n).iwahoriWeylLength_mul_eq_add_iff.1 h p).resolve_right ?_
+  have hne : (p.val.1.down, p.val.2.down) ≠ (affineSimpleRootIndex n t).swap := by
+    rw [← hp]
+    exact fun h ↦ p.property (ULift.down_injective (Prod.ext_iff.1 h).1)
+  rw [alcoveShift_affineSimpleReflection, ite_eq_left hp, ite_eq_right hne]
+  decide
 
 /-- **The exchange property.** Let `s` and `t` be simple reflections of the affine Weyl group. If
 `ℓ(s w t) ≤ ℓ(w)`, then `ℓ(s w) < ℓ(w)`, or `ℓ(w t) < ℓ(w)`, or `s w = w t`. -/
