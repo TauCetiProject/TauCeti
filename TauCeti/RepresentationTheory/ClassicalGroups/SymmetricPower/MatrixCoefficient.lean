@@ -50,6 +50,7 @@ namespace TauCeti
 
 /-- **The matrix of `g ∈ GL_n(R)` acting on `Symᵈ(Rⁿ)`**, in the basis of pure symmetric tensors of
 standard basis vectors, is the symmetric power `Matrix.symmetricPower g d`. -/
+@[simp]
 theorem toMatrix_symPowerRep {R : Type*} [CommSemiring R] {n d : ℕ} (g : GL (Fin n) R) :
     LinearMap.toMatrix ((Pi.basisFun R (Fin n)).symmetricPower d)
         ((Pi.basisFun R (Fin n)).symmetricPower d) (symPowerRep R n d g) =

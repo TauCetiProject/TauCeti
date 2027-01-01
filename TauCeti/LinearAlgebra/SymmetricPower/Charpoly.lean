@@ -173,7 +173,8 @@ theorem LinearMap.map_charpoly_symmetricPower_map_of_eq_prod {R K M ι : Type*} 
       (SymmetricPower.map (ι := Fin n) A.mulVecLin).charpoly := by
     rw [← LinearMap.charpoly_toMatrix _ (b.symmetricPower n), ← Matrix.charpoly_map,
       (algebraMap R K).map_linearMap_toMatrix_symmetricPower_map b b
-        (Pi.basisFun K (Fin (Module.finrank R M))) (Pi.basisFun K (Fin (Module.finrank R M))) f A.mulVecLin
+        (Pi.basisFun K (Fin (Module.finrank R M))) (Pi.basisFun K (Fin (Module.finrank R M)))
+        f A.mulVecLin
         (by simp [A, LinearMap.toMatrix_eq_toMatrix']),
       LinearMap.charpoly_toMatrix]
   -- index the roots `α` by the basis indices, then triangularize `A` with that diagonal

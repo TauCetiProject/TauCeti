@@ -31,8 +31,8 @@ that do not depend on `R`.
 ## Main results
 
 * `Matrix.symmetricPower_apply_ofFn`: its entries.
-* `Module.Basis.toMatrix_symmetricPower_map`: the matrix of `Sym^n f`, for a linear map `f` between free
-  modules, is the symmetric power of the matrix of `f`.
+* `Module.Basis.linearMap_toMatrix_symmetricPower_map`: the matrix of `Sym^n f`, for a linear
+  map `f` between free modules, is the symmetric power of the matrix of `f`.
 * `Matrix.symmetricPower_one`, `Matrix.symmetricPower_mul`, `Matrix.symmetricPower_map`,
   `Matrix.symmetricPower_smul`: the identity, products, ring homomorphisms and scalar multiples.
 * `Matrix.symmetricPower_diagonal`: the symmetric power of a diagonal matrix is diagonal.
@@ -86,8 +86,10 @@ theorem symmetricPower_apply_ofFn {ι : Type*} [Fintype ι] [DecidableEq ι] (A 
 
 /-- **The matrix of `Sym^n f`** in the bases induced by `b` and `c` is the symmetric power of the
 matrix of `f` in the bases `b` and `c`. -/
-theorem _root_.Module.Basis.toMatrix_symmetricPower_map {M N : Type*} [AddCommMonoid M] [Module R M]
-    [AddCommMonoid N] [Module R N] (b : Basis κ R M) (c : Basis ι R N) (f : M →ₗ[R] N) (n : ℕ) :
+@[simp]
+theorem _root_.Module.Basis.linearMap_toMatrix_symmetricPower_map {M N : Type*} [AddCommMonoid M]
+    [Module R M] [AddCommMonoid N] [Module R N] (b : Basis κ R M) (c : Basis ι R N)
+    (f : M →ₗ[R] N) (n : ℕ) :
     LinearMap.toMatrix (b.symmetricPower n) (c.symmetricPower n)
         (SymmetricPower.map (ι := Fin n) f) = (LinearMap.toMatrix b c f).symmetricPower n := by
   classical
@@ -109,9 +111,11 @@ theorem symmetricPower_mul :
 
 /-- The symmetric powers of matrices commute with ring homomorphisms. -/
 theorem symmetricPower_map {S F : Type*} [CommSemiring S] [FunLike F R S] [RingHomClass F R S]
-    (f : F) : (A.map f).symmetricPower n = (A.symmetricPower n).map f :=
-  ((f : R →+* S).map_linearMap_toMatrix_symmetricPower_map (Pi.basisFun R κ) (Pi.basisFun R ι)
-    (Pi.basisFun S κ) (Pi.basisFun S ι) A.mulVecLin (A.map f).mulVecLin (by simp [LinearMap.toMatrix_eq_toMatrix']) n).symm
+    (f : F) : (A.map f).symmetricPower n = (A.symmetricPower n).map f := by
+  simpa only [symmetricPower_def, RingHom.coe_coe] using
+    ((f : R →+* S).map_linearMap_toMatrix_symmetricPower_map (Pi.basisFun R κ) (Pi.basisFun R ι)
+      (Pi.basisFun S κ) (Pi.basisFun S ι) A.mulVecLin (A.map f).mulVecLin
+      (by simp [LinearMap.toMatrix_eq_toMatrix']) n).symm
 
 @[simp]
 theorem symmetricPower_smul (c : R) : (c • A).symmetricPower n = c ^ n • A.symmetricPower n := by
@@ -127,9 +131,10 @@ theorem symmetricPower_diagonal (d : κ → R) :
   ext s t
   rw [symmetricPower_def, LinearMap.toMatrix_apply,
     Basis.map_symmetricPower_of_apply _ _ d fun i ↦ by simp [← Pi.single_smul],
-    map_smul, Basis.repr_self, Finsupp.smul_single, smul_eq_mul, mul_one, diagonal_apply,
-    Finsupp.single_apply]
-  aesop
+    map_smul, Basis.repr_self]
+  obtain rfl | hst := eq_or_ne s t
+  · simp
+  · simp [hst]
 
 /-- The zeroth symmetric power of a square matrix is the identity matrix of size one. -/
 @[simp]
@@ -151,8 +156,7 @@ theorem symmetricPower_one_right :
   rw [← Sym.ofFn_eq_oneEquiv fun _ ↦ j, symmetricPower_apply_ofFn,
     Finset.sum_eq_single_of_mem (fun _ ↦ i)
       (Finset.mem_filter.2 ⟨Finset.mem_univ _, Sym.ofFn_eq_oneEquiv _⟩)]
-  · rw [Sym.ofFn_eq_oneEquiv, reindex_apply, submatrix_apply, Equiv.symm_apply_apply,
-      Equiv.symm_apply_apply, Fin.prod_univ_one]
+  · simp [Sym.ofFn_eq_oneEquiv, -Sym.oneEquiv_apply]
   · intro p hp hne
     rw [Finset.mem_filter, Sym.ofFn_eq_oneEquiv, Sym.oneEquiv.apply_eq_iff_eq] at hp
     exact (hne (funext fun x ↦ Subsingleton.elim x 0 ▸ hp.2)).elim
@@ -205,9 +209,9 @@ theorem det_symmetricPower {R κ : Type*} [CommRing R] [Fintype κ] [DecidableEq
       Y.det ^ (Fintype.card κ + n - 1).choose (Fintype.card κ) := hι <| by
     simp only [map_pow, RingHom.map_det, RingHom.mapMatrix_apply, ← symmetricPower_map,
       det_symmetricPower_of_isAlgClosed]
-  rw [← mvPolynomialX_map_eval₂ (Int.castRingHom R) A, ← MvPolynomial.coe_eval₂Hom,
-    symmetricPower_map, ← RingHom.mapMatrix_apply, ← RingHom.mapMatrix_apply, ← RingHom.map_det,
-    ← RingHom.map_det, hY, map_pow]
+  have h := congrArg (MvPolynomial.eval₂Hom (Int.castRingHom R) fun p : κ × κ ↦ A p.1 p.2) hY
+  simp only [map_pow, RingHom.map_det, RingHom.mapMatrix_apply, ← symmetricPower_map] at h
+  simpa only [Y, MvPolynomial.coe_eval₂Hom, mvPolynomialX_map_eval₂] using h
 
 /-! ### Matrices of size two
 

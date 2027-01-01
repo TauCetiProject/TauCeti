@@ -443,8 +443,8 @@ theorem prod_map_symFinTwoEquiv_trans_revPerm_symm {M : Type*} [CommMonoid M] (f
     {d : ℕ} (j : Fin (d + 1)) :
     ((((symFinTwoEquiv d).trans Fin.revPerm).symm j : Multiset (Fin 2)).map f).prod =
       f 0 ^ (d - j : ℕ) * f 1 ^ (j : ℕ) := by
-  have h := prod_map_symFinTwoEquiv_symm f j.rev
-  rwa [Fin.val_rev, Nat.add_sub_add_right, Nat.sub_sub_self (Nat.lt_succ_iff.1 j.isLt)] at h
+  rw [Equiv.symm_trans_apply, Fin.revPerm_symm, Fin.revPerm_apply, prod_map_symFinTwoEquiv_symm,
+    Fin.val_rev, Nat.add_sub_add_right, Nat.sub_sub_self (Nat.lt_succ_iff.1 j.isLt)]
 
 /-- Exchanging the letters `0` and `1` of an unordered `d`-tuple with `i` entries `0` gives the one
 with `d - i` entries `0`. -/

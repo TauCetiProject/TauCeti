@@ -40,9 +40,10 @@ condition that `Φ v` be nonempty.
   `TauCeti.Langlands.LHom.isWeakLift_symmetricPowerFinTwo_iff`: weak symmetric power lifts in terms
   of the eigenvalues of the Satake parameters.
 * `TauCeti.Langlands.LHom.IsWeakLift.eventually_apply_eq_pow_of_symmetricPower`: if the
-  representation `π` of `GL_n(𝔸ᶠ)` has the central character `ω` and there are Frobenius elements at almost all places, then the central
-  character of a weak symmetric power lift of degree `k`, if it has one, is
-  `ω ^ (n + k - 1).choose n` on the uniformizers at almost all places.
+  representation `π` of `GL_n(𝔸ᶠ)` has the central character `ω` and there are
+  Frobenius elements at almost all places, then the central character of a weak symmetric power lift
+  of degree `k`, if it has one, is `ω ^ (n + k - 1).choose n` on the uniformizers at almost all
+  places.
 * `TauCeti.Langlands.LHom.isWeakLift_symmetricPower_zero_iff`: the trivial character of `GL₁` is a
   weak lift of `π` of degree `0` exactly if `π` has Satake parameters at almost all places.
 * `TauCeti.Langlands.LHom.isWeakLift_symmetricPowerFinTwo_detRepresentation`: `μ ^ k ∘ det` is a
