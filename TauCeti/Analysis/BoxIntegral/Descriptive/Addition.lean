@@ -11,12 +11,13 @@ import TauCeti.Topology.MetricSpace.IsometricSMul
 import Mathlib.Data.Nat.Pairing
 
 /-!
-# Sums and differences in the restricted variation classes
+# Sums, differences and reflections in the restricted variation classes
 
 Restricted variation is subadditive, and the classes VB*, VBG*, AC* and ACG* of
 Bruckner, *Differentiation of Real Functions*, Chapter V, pp. 82–83, are stable under
 addition and subtraction. In particular `TauCeti.IsACGStarOn.sub` reduces uniqueness
-questions for two primitives to the case of zero derivative.
+questions for two primitives to the case of zero derivative. The class AC* is also stable under
+the reflection `x ↦ -x` of the line (`TauCeti.absContStarOn_comp_neg_iff`).
 
 The oscillation estimate uses the whole interval between each pair of endpoints.
 For the generalized classes we intersect the pieces of the two countable covers.
@@ -27,7 +28,7 @@ public section
 namespace TauCeti
 
 open Set
-open scoped ENNReal
+open scoped ENNReal Pointwise
 
 variable {F G : ℝ → ℝ} {E : Set ℝ}
 
@@ -100,6 +101,27 @@ theorem IsACGStarOn.neg (hF : IsACGStarOn F E) : IsACGStarOn (-F) E := by
 /-- A function is ACG* on a set exactly when its negation is. -/
 @[simp] theorem isACGStarOn_neg_iff : IsACGStarOn (-F) E ↔ IsACGStarOn F E :=
   ⟨fun h ↦ by simpa only [neg_neg] using h.neg, IsACGStarOn.neg⟩
+
+/-- Reflection preserves AC*: if `F` is AC* on `E`, then `x ↦ F (-x)` is AC* on `-E`. -/
+theorem AbsContStarOn.comp_neg (hF : AbsContStarOn F E) :
+    AbsContStarOn (fun x ↦ F (-x)) (-E) := by
+  intro ε hε
+  obtain ⟨δ, hδ, h⟩ := hF ε hε
+  refine ⟨δ, hδ, fun p hp hl ↦ ?_⟩
+  -- the reflected family
+  have hq : IsIntervalFamilyIn E (p.1, fun i ↦ (-(p.2 i).2, -(p.2 i).1)) := by
+    refine ⟨fun i hi ↦ ⟨(hp.1 i hi).2.1, (hp.1 i hi).1, neg_le_neg (hp.1 i hi).2.2⟩,
+      fun i hi j hj hij ↦ ?_⟩
+    simpa only [Function.onFun, neg_preimage, neg_Ioo] using (hp.2 hi hj hij).preimage Neg.neg
+  have himage (c d : ℝ) : (fun x ↦ F (-x)) '' Icc c d = F '' Icc (-d) (-c) := by
+    rw [← neg_Icc, ← image_neg_eq_neg, image_image]
+  simp only [himage]
+  exact h _ hq (by simpa only [neg_sub_neg] using hl)
+
+/-- A function is AC* on a set exactly when its reflection is AC* on the reflected set. -/
+theorem absContStarOn_comp_neg_iff :
+    AbsContStarOn (fun x ↦ F (-x)) (-E) ↔ AbsContStarOn F E :=
+  ⟨fun h ↦ by simpa only [neg_neg] using h.comp_neg, AbsContStarOn.comp_neg⟩
 
 /-- The restricted variation of a difference is bounded by the sum of the variations. -/
 theorem eVariationStarOn_sub_le :

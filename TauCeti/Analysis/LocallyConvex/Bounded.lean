@@ -8,6 +8,11 @@ module
 public import Mathlib.Analysis.LocallyConvex.AbsConvex
 public import Mathlib.Analysis.LocallyConvex.Bounded
 public import Mathlib.RingTheory.Finiteness.Basic
+public import Mathlib.Topology.Semicontinuity.Basic
+import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Topology.Baire.Lemmas
+import Mathlib.Topology.Baire.LocallyCompactRegular
+import Mathlib.Topology.UnitInterval
 
 /-!
 # Von Neumann boundedness helpers
@@ -34,11 +39,24 @@ continuous seminorm (`Bornology.IsVonNBounded.bddAbove_image_seminorm`). Finally
 map from a finitely generated `R`-module into a seminormed `K`-vector space has von Neumann bounded
 range over `K` whenever `‖algebraMap R K r‖ ≤ 1` for all `r : R`
 (`LinearMap.isVonNBounded_range_of_finite`).
+
+A lower semicontinuous seminorm on a real topological vector space, not assumed continuous, is
+bounded above on every compact convex set (`Seminorm.bddAbove_image_of_isCompact_of_convex`), by the
+Baire category theorem.
+
+In a real topological vector space with closed points, a von Neumann bounded set contains no ray
+`{n • v | n : ℕ}` with `v ≠ 0`, since `(1 / n) • (n • v) = v` would have to tend to `0`
+(`Bornology.IsVonNBounded.eq_zero_of_forall_nsmul_mem`). Hence such a space has no nontrivial
+von Neumann bounded subgroup (`AddSubgroup.eq_bot_of_isVonNBounded`), in particular no
+nontrivial compact subgroup, and every continuous homomorphism from a compact monoid to it is
+trivial (`AddMonoidHom.eq_zero_of_continuous_of_compactSpace`,
+`MonoidHom.eq_one_of_continuous_of_compactSpace`). For `E = ℝⁿ` this is the fact that a compact
+group has no nontrivial continuous homomorphism to a vector group.
 -/
 
 public section
 
-open Set
+open Set Topology
 open scoped Pointwise
 
 namespace Bornology
@@ -124,7 +142,93 @@ protected theorem IsVonNBounded.bddAbove_image_seminorm {𝕜 E : Type*} [Nontri
   rw [Seminorm.smul_ball_zero hc0, mul_one, Seminorm.mem_ball_zero] at hx'
   exact hx'.le
 
+section Real
+
+variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [T1Space E]
+
+/-- **A von Neumann bounded set contains no nonzero ray.** In a real topological vector space with
+closed points, if `n • v` lies in a fixed von Neumann bounded set for every `n : ℕ`, then
+`v = 0`. -/
+theorem IsVonNBounded.eq_zero_of_forall_nsmul_mem {s : Set E} (hs : IsVonNBounded ℝ s) {v : E}
+    (hv : ∀ n : ℕ, n • v ∈ s) : v = 0 := by
+  have h := hs.smul_tendsto_zero (x := fun n : ℕ ↦ n • v) (Filter.Eventually.of_forall hv)
+    tendsto_inv_atTop_nhds_zero_nat
+  refine tendsto_const_nhds_iff.mp (h.congr' ?_)
+  filter_upwards [Filter.eventually_ne_atTop 0] with n hn
+  simp [← Nat.cast_smul_eq_nsmul ℝ, hn]
+
+/-- **A real topological vector space has no nontrivial bounded subgroup.** A von Neumann bounded
+additive subgroup of a real topological vector space with closed points is trivial. -/
+theorem _root_.AddSubgroup.eq_bot_of_isVonNBounded {H : AddSubgroup E}
+    (hH : IsVonNBounded ℝ (H : Set E)) : H = ⊥ :=
+  (AddSubgroup.eq_bot_iff_forall H).2 fun _ hv ↦
+    hH.eq_zero_of_forall_nsmul_mem fun n ↦ H.nsmul_mem hv n
+
+variable [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] {G : Type*} [TopologicalSpace G]
+  [CompactSpace G]
+
+/-- **A compact monoid has no nonzero continuous homomorphism to a real topological vector
+space** with closed points, such as `ℝⁿ`: the range would be a compact, hence von Neumann
+bounded, set containing every multiple of each of its points. -/
+theorem _root_.AddMonoidHom.eq_zero_of_continuous_of_compactSpace [AddMonoid G] (f : G →+ E)
+    (hf : Continuous f) : f = 0 :=
+  AddMonoidHom.ext fun x ↦ ((isCompact_range hf).isVonNBounded (𝕜 := ℝ)).eq_zero_of_forall_nsmul_mem
+    fun n ↦ ⟨n • x, map_nsmul f n x⟩
+
+/-- **A compact monoid has no nontrivial continuous homomorphism to a real topological vector
+space** with closed points, such as `ℝⁿ`, written multiplicatively. This is the multiplicative
+form of `AddMonoidHom.eq_zero_of_continuous_of_compactSpace`, for a compact group such as the
+circle written multiplicatively. -/
+theorem _root_.MonoidHom.eq_one_of_continuous_of_compactSpace [Monoid G]
+    (f : G →* Multiplicative E) (hf : Continuous f) : f = 1 :=
+  have hS := (isCompact_range (continuous_toAdd.comp hf)).isVonNBounded (𝕜 := ℝ)
+  MonoidHom.ext fun x ↦ Multiplicative.toAdd.injective <|
+    hS.eq_zero_of_forall_nsmul_mem fun n ↦ ⟨x ^ n, by simp⟩
+
+end Real
+
 end Bornology
+
+/-- A lower semicontinuous seminorm on a real topological vector space is bounded on every compact
+convex set. The seminorm need not be continuous: the norm of a normed space is lower
+semicontinuous for the weak topology, and there the statement says that weakly compact convex sets
+are bounded. -/
+theorem Seminorm.bddAbove_image_of_isCompact_of_convex {E : Type*} [AddCommGroup E] [Module ℝ E]
+    [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] {K : Set E}
+    {p : Seminorm ℝ E} (hp : LowerSemicontinuous p) (hK : IsCompact K) (hKc : Convex ℝ K) :
+    BddAbove (p '' K) := by
+  rcases K.eq_empty_or_nonempty with rfl | hne
+  · simp
+  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
+  have := hne.to_subtype
+  -- By Baire, `p` is bounded by some `n` on a nonempty relatively open subset of `K`.
+  obtain ⟨n, x₀, hx₀⟩ := nonempty_interior_of_iUnion_of_closed
+    (f := fun n : ℕ ↦ {x : K | p x ≤ n})
+    (fun n ↦ (hp.isClosed_preimage (n : ℝ)).preimage continuous_subtypeVal)
+    (eq_univ_of_forall fun x ↦ mem_iUnion.2 (exists_nat_ge (p x)))
+  -- By compactness, moving a fixed proportion `t > 0` of the way from `x₀` to any point of `K`
+  -- stays in this subset.
+  let m (z : unitInterval × K) : K :=
+    ⟨(1 - (z.1 : ℝ)) • (x₀ : E) + (z.1 : ℝ) • (z.2 : E),
+      hKc x₀.property z.2.property (sub_nonneg.2 z.1.property.2) z.1.property.1 (by ring)⟩
+  have hm : Continuous m := by fun_prop
+  have hev : ∀ᶠ t : unitInterval in 𝓝 0, ∀ y ∈ (univ : Set K), p (m (t, y)) ≤ n := by
+    refine isCompact_univ.eventually_forall_of_forall_eventually fun y _ ↦ ?_
+    have hy : m (0, y) = x₀ := Subtype.ext (by simp [m])
+    exact hm.continuousAt.eventually (hy ▸ mem_interior_iff_mem_nhds.1 hx₀)
+  have : (𝓝[>] (0 : unitInterval)).NeBot := nhdsGT_neBot_of_exists_gt ⟨1, zero_lt_one⟩
+  obtain ⟨t, ht, ht₀⟩ :=
+    ((hev.filter_mono (nhdsWithin_le_nhds (s := Ioi 0))).and self_mem_nhdsWithin).exists
+  have ht₀ : (0 : ℝ) < t := ht₀
+  refine ⟨(n + p x₀) / t, forall_mem_image.2 fun y hy ↦ (le_div_iff₀ ht₀).2 ?_⟩
+  calc p y * t = p ((t : ℝ) • y) := by rw [map_smul_eq_mul, Real.norm_of_nonneg ht₀.le, mul_comm]
+    _ = p (m (t, ⟨y, hy⟩) - (1 - (t : ℝ)) • (x₀ : E)) := by simp [m]
+    _ ≤ p (m (t, ⟨y, hy⟩)) + (1 - t) * p x₀ := by
+      refine (map_sub_le_add p _ _).trans_eq ?_
+      rw [map_smul_eq_mul, Real.norm_of_nonneg (sub_nonneg.2 t.property.2)]
+    _ ≤ n + p x₀ :=
+      add_le_add (ht ⟨y, hy⟩ trivial)
+        (mul_le_of_le_one_left (apply_nonneg p _) (by simp [t.property.1]))
 
 /-- An `R`-linear map from a finitely generated `R`-module into a seminormed `K`-vector space has
 von Neumann bounded range over `K` whenever `‖algebraMap R K r‖ ≤ 1` for every `r : R`. -/

@@ -7,11 +7,12 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SmoothCanonicalSpinor
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Linearization.Invertible
+public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.AlmostComplex
 
 /-!
 # Taubes's canonical solution is nondegenerate for large `r`
 
-Let `X` be a closed Riemannian four-manifold with an orthogonal almost complex structure `J`, and
+Let `X` be a closed Riemannian four-manifold with an orthogonal almost complex structure `j`, and
 let `u₀` be the canonical spinor of its canonical `Spinᶜ` structure
 (`TauCeti.OrthonormalFrameBundle.canonicalSpinor`). When the Kähler form is closed, Taubes's
 canonical connection `A₀` satisfies `D_(A₀)⁺ u₀ = 0`, and `(A₀, √r u₀)` solves the Seiberg–Witten
@@ -62,18 +63,9 @@ noncomputable section
 open Bundle Manifold Module MeasureTheory CliffordAlgebra CliffordAlgebra.spinCGroup TauCeti
   TauCeti.CliffordAlgebra TauCeti.PrincipalBundle TauCeti.OrthonormalFrameBundle
 open CovariantDerivative (leviCivitaConnection isMetricCompatible_leviCivitaConnection)
-open TauCeti.ManifoldTotalSpace (fiberwiseMap)
-open scoped ContDiff Manifold InnerProductSpace
+open scoped ContDiff Manifold InnerProductSpace RealInnerProductSpace
 
 local notation "hpos" => QuadraticMap.Nondegenerate.ne_zero (nondegenerate_realCliffordForm 4 0)
-local notation "SpinC" => spinCGroup (realCliffordForm 4 0) hpos
-
-local notation "EuclideanOrthogonal" =>
-  unitary (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))
-
-local notation "IO" => Unitary.model (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))
-
-local notation "IC" => ModelWithCorners.prod 𝓘(ℝ, realSpinLieModel 4) (𝓡 1)
 
 namespace TauCeti.OrthonormalFrameBundle
 
@@ -92,12 +84,9 @@ variable {n : ℕ} {X : Type*} [TopologicalSpace X] [ChartedSpace (CoordinateSpa
   [ContinuousFiberNorm (CoordinateSpace n)
     (fun x : X ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
   [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ (CoordinateSpace n))]
-  {J : ∀ x : X, TangentSpace 𝓘(ℝ, CoordinateSpace n) x ≃ₗᵢ[ℝ]
-    TangentSpace 𝓘(ℝ, CoordinateSpace n) x}
+  {j : SmoothAlmostComplexStructure 𝓘(ℝ, CoordinateSpace n) X}
+  (hj : ∀ x (v w : TangentSpace 𝓘(ℝ, CoordinateSpace n) x), ⟪j x v, j x w⟫ = ⟪v, w⟫)
   {J₀ : unitary (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))}
-  (hJ : Continuous fun v : TangentBundle 𝓘(ℝ, CoordinateSpace n) X ↦
-    (⟨v.proj, J v.proj v.snd⟩ : TangentBundle 𝓘(ℝ, CoordinateSpace n) X))
-  (hJ₂ : ∀ x v, J x (J x v) = -v)
   (hJ₀ : ∀ v, (J₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))
     ((J₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) v) = -v)
   (e : OrthonormalBasis (Fin 4) ℝ (EuclideanSpace ℝ (Fin 4)))
@@ -132,22 +121,27 @@ variable {JV : AlmostComplexStructure V}
   {u : o.HalfSpinModel hQ b ρ hρ 1}
   (hu : cliffordProjection o ρ JV.kahlerForm (toPositiveHalfSpinors o hQ b ρ hρ u) =
     toPositiveHalfSpinors o hQ b ρ hρ u)
-  [ContMDiffFiberBundle ∞ SpinC (canonicalSpinCStructure hJ hJ₂ hJ₀ hF[n] e h₀ h₂).P
-    𝓘(ℝ, CoordinateSpace n) IC]
-  (hs : ContMDiff (𝓘(ℝ, CoordinateSpace n).prod IC) (𝓘(ℝ, CoordinateSpace n).prod IO) ∞
-    (fiberwiseMap (F := SpinC) (F' := EuclideanOrthogonal)
-      (canonicalSpinCStructure hJ hJ₂ hJ₀ hF[n] e h₀ h₂).frameFiber))
   {A' : SmoothForm (𝓘(ℝ, CoordinateSpace n).prod (𝓡 1))
-    (ManifoldTotalSpace Circle
-      (spinCDetCircleBundle 4 hpos (canonicalSpinCStructure hJ hJ₂ hJ₀ hF[n] e h₀ h₂).P))
+    (ManifoldTotalSpace Circle (spinCDetCircleBundle 4 hpos
+      (canonicalSpinCStructure (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj)
+        (j.tangentLinearIsometryEquiv_apply_apply hj) hJ₀ hF[n] e h₀ h₂).P))
     (EuclideanSpace ℝ (Fin 1)) 1}
 
-/-- The canonical `Spinᶜ` structure of `J`. -/
-local notation "s_J" => canonicalSpinCStructure hJ hJ₂ hJ₀ hF[n] e h₀ h₂
+/-- The canonical `Spinᶜ` structure of `(X, j)`, abbreviated in this file. -/
+local notation "𝔰" => canonicalSpinCStructure
+  (SmoothAlmostComplexStructure.continuous_totalSpaceMk_tangentLinearIsometryEquiv _ hj)
+  (SmoothAlmostComplexStructure.tangentLinearIsometryEquiv_apply_apply _ hj) hJ₀ hF[n] e h₀ h₂
+
+/-- The frame map of `𝔰` is smooth, abbreviated in this file. -/
+local notation "𝔥" =>
+  SmoothAlmostComplexStructure.contMDiff_fiberwiseMap_frameFiber_canonicalSpinCStructure
+    _ hj hJ₀ hF[n] e h₀ h₂
 
 /-- The canonical spinor `u₀`, as a smooth section of `W⁺`. -/
-local notation "u₀" => canonicalSpinorSection hJ hJ₂ hJ₀ hF[n] e h₀ h₂ o hQ b ρ hρ hJV hu
-  𝓘(ℝ, CoordinateSpace n) ∞
+local notation "u₀" => canonicalSpinorSection
+  (SmoothAlmostComplexStructure.continuous_totalSpaceMk_tangentLinearIsometryEquiv _ hj)
+  (SmoothAlmostComplexStructure.tangentLinearIsometryEquiv_apply_apply _ hj) hJ₀ hF[n] e h₀ h₂ o hQ
+  b ρ hρ hJV hu 𝓘(ℝ, CoordinateSpace n) ∞
 
 /-- **The linearization at Taubes's canonical solution is bijective for large `r`.** On the
 canonical `Spinᶜ` structure of a closed almost Hermitian four-manifold let `u₀` be the canonical
@@ -158,9 +152,9 @@ smooth sections of `ℝ ⊕ Λ⁺ ⊕ W⁻`. -/
 theorem exists_forall_bijective_gaugeFixedLinearizationSection_sqrt_smul_canonicalSpinor
     (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2) (hu₀ : u ≠ 0) (hA' : IsConnectionForm A') :
     ∃ R, ∀ r ≥ R,
-      Function.Bijective ((s_J).gaugeFixedLinearizationSection hs hA' (√r • u₀)) :=
-  (s_J).exists_forall_bijective_gaugeFixedLinearizationSection_sqrt_smul hs hW hA' u₀
-    (canonicalSpinorSection_apply_ne_zero hJ hJ₂ hJ₀ hF[n] e h₀ h₂ o hQ b ρ hρ hJV hu hu₀)
+      Function.Bijective ((𝔰).gaugeFixedLinearizationSection 𝔥 hA' (√r • u₀)) :=
+  (𝔰).exists_forall_bijective_gaugeFixedLinearizationSection_sqrt_smul 𝔥 hW hA' u₀
+    (canonicalSpinorSection_apply_ne_zero _ _ hJ₀ hF[n] e h₀ h₂ o hQ b ρ hρ hJV hu hu₀)
 
 /-! ### Sobolev spaces -/
 
@@ -170,12 +164,14 @@ variable {ι κ : Type*} [Fintype ι] [Fintype κ]
   (P : SquareChartPartition ι 𝓘(ℝ, CoordinateSpace n)
     ((CoordinateSpace n [⋀^Fin 1]→L[ℝ] ℝ) × o.HalfSpinModel hQ b ρ hρ 1 →L[ℝ] ℝ)
     fun x ↦ ((TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin 1]→L[ℝ] Trivial X ℝ x) ×
-      (canonicalSpinCStructure hJ hJ₂ hJ₀ hF[n] e h₀ h₂).halfSpinorBundle o hQ b ρ hρ 1 x) →L[ℝ]
-        DensityBundle 𝓘(ℝ, CoordinateSpace n) X x)
+      (canonicalSpinCStructure (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj)
+        (j.tangentLinearIsometryEquiv_apply_apply hj) hJ₀ hF[n] e h₀ h₂).halfSpinorBundle
+          o hQ b ρ hρ 1 x) →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) X x)
   (P' : SquareChartPartition κ 𝓘(ℝ, CoordinateSpace n)
     ((ℝ × SpinCStructure.TwoFormModel.selfDual o hQ b) × o.HalfSpinModel hQ b ρ hρ (-1) →L[ℝ] ℝ)
-    fun x ↦ (canonicalSpinCStructure hJ hJ₂ hJ₀ hF[n] e h₀ h₂).gaugeFixedTargetBundle o hQ b ρ hρ x
-      →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) X x)
+    fun x ↦ (canonicalSpinCStructure (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj)
+      (j.tangentLinearIsometryEquiv_apply_apply hj) hJ₀ hF[n] e h₀ h₂).gaugeFixedTargetBundle
+        o hQ b ρ hρ x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) X x)
 
 /-- **Taubes's canonical solution is nondegenerate for large `r`.** On the canonical `Spinᶜ`
 structure of a closed almost Hermitian four-manifold let `u₀` be the canonical spinor of a nonzero
@@ -187,11 +183,11 @@ theorem exists_forall_bijective_sobolev_gaugeFixedLinearizationSection_sqrt_smul
     (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2) (hu₀ : u ≠ 0) (hA' : IsConnectionForm A') :
     ∃ R, ∀ r ≥ R, ∀ {t k : ℝ} (hk : t + (1 : ℕ) = k), Function.Bijective
       (P.sobolevDifferentialOperatorCLM P'
-        ((s_J).gaugeFixedLinearizationSection_mem_differentialOperators_one hs hA' (√r • u₀))
+        ((𝔰).gaugeFixedLinearizationSection_mem_differentialOperators_one 𝔥 hA' (√r • u₀))
           hk.le) :=
-  (s_J).exists_forall_bijective_sobolev_gaugeFixedLinearizationSection_sqrt_smul
-    hs P P' hW hA' u₀
-    (canonicalSpinorSection_apply_ne_zero hJ hJ₂ hJ₀ hF[n] e h₀ h₂ o hQ b ρ hρ hJV hu hu₀)
+  (𝔰).exists_forall_bijective_sobolev_gaugeFixedLinearizationSection_sqrt_smul
+    𝔥 P P' hW hA' u₀
+    (canonicalSpinorSection_apply_ne_zero _ _ hJ₀ hF[n] e h₀ h₂ o hQ b ρ hρ hJV hu hu₀)
 
 include hJV hu in
 /-- **The expected dimension for the canonical `Spinᶜ` structure is zero.** On the canonical
@@ -201,12 +197,12 @@ any smooth positive spinor `ψ` has index zero. -/
 theorem index_sobolev_gaugeFixedLinearizationSection_canonicalSpinCStructure_eq_zero
     (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2) (hu₀ : u ≠ 0) (hA' : IsConnectionForm A')
     (ψ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); o.HalfSpinModel hQ b ρ hρ 1,
-      (s_J).halfSpinorBundle o hQ b ρ hρ 1⟯) {t k : ℝ} (hk : t + (1 : ℕ) = k) :
+      (𝔰).halfSpinorBundle o hQ b ρ hρ 1⟯) {t k : ℝ} (hk : t + (1 : ℕ) = k) :
     (P.sobolevDifferentialOperatorCLM P'
-      ((s_J).gaugeFixedLinearizationSection_mem_differentialOperators_one hs hA' ψ) hk.le).index =
+      ((𝔰).gaugeFixedLinearizationSection_mem_differentialOperators_one 𝔥 hA' ψ) hk.le).index =
         0 :=
-  (s_J).index_sobolev_gaugeFixedLinearizationSection_eq_zero hs P P' hW hA'
-    (u := u₀) (canonicalSpinorSection_apply_ne_zero hJ hJ₂ hJ₀ hF[n] e h₀ h₂ o hQ b ρ hρ hJV hu hu₀)
+  (𝔰).index_sobolev_gaugeFixedLinearizationSection_eq_zero 𝔥 P P' hW hA'
+    (u := u₀) (canonicalSpinorSection_apply_ne_zero _ _ hJ₀ hF[n] e h₀ h₂ o hQ b ρ hρ hJV hu hu₀)
     ψ hk
 
 end Sobolev

@@ -401,9 +401,10 @@ theorem exists_unitary_frame_isFredholm_and_index_eq (p : PSSPlane)
               fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z)))).comp
           (W1p F univ cylindricalWeight q).subtypeL
         Dq.IsFredholm ∧ Dq.index = D.index ∧ (Surjective Dq ↔ Surjective D) := by
-  obtain ⟨T, hT, χ, Θ, Ψ, hχ, hχσ, hχJ, hΘ, hχe⟩ :=
+  obtain ⟨T, hT, χ, Θ, Ψ, hχ, hχσ, hχJ, hΘ, -, hχe⟩ :=
     p.exists_contMDiff_unitary_frame_isUnitaryOrbitFrame (n := 4) hσ le_rfl hF hH
-      (hHs.of_le (WithTop.coe_le_coe.2 (le_top : (4 + 2 : ℕ∞) ≤ ⊤))) hJσ hJe hJₑ hJ hu hux
+      (hHs.of_le (WithTop.coe_le_coe.2 (le_top : (4 + 2 : ℕ∞) ≤ ⊤))) hJσ hJe hJₑ hJ hu
+      fun t ht ↦ (hux ⟨t, ht⟩).mono_left (prod_mono_right _ nhdsWithin_le_nhds)
   have hχv (v : F) : ContMDiff 𝓘(ℝ, ℝ × ℝ) I.tangent 4 fun z ↦
       (⟨u z, χ z v⟩ : TangentBundle I M) :=
     hχ.comp (contMDiff_id.prodMk contMDiff_const)

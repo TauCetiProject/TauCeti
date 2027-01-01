@@ -395,6 +395,7 @@ private theorem leviPart_apply (q : Q) (v : TangentSpace I (i q)) :
       contactLift gM i α q (transverseCoeff gM i α q v) := by
   simp [leviPart, SmoothForm.reebProj_apply]
 
+omit [FiniteDimensional ℝ E'] [IsManifold J ∞ Q] in
 private theorem leviExtension_apply (q : Q) (v : TangentSpace I (i q)) :
     leviExtension gM gN i j C q v = C q (i.normalPart gM q v) +
       mfderiv J K j q (i.tangentialPart gM q v) -
@@ -501,6 +502,7 @@ private theorem isotropicExtension_mfderiv (q : Q) (t : TangentSpace J q) :
     (fun u ↦ SmoothForm.mextDeriv_mfderiv_mfderiv_of_isHorizontalMap i.contMDiff hi q u t)]
   simp [leviExtension_apply]
 
+omit [FiniteDimensional ℝ E'] in
 /-- Taking the normal part preserves the Levi orthogonal. -/
 private theorem normalPart_mem_leviOrthogonal {q : Q} {l : TangentSpace I (i q)}
     (hl : α.val (i q) ![l] = 0) (hl' : ∀ t, twoFormL α (i q) (mfderiv J I i q t) l = 0) :
@@ -511,6 +513,7 @@ private theorem normalPart_mem_leviOrthogonal {q : Q} {l : TangentSpace I (i q)}
   · rw [← SmoothTwoForm.flat_mextDerivₗ_apply, normalPart_apply, map_sub, hl',
       twoFormL_mfderiv_mfderiv hi, sub_zero]
 
+omit [FiniteDimensional ℝ E'] in
 /-- Taking normal parts preserves `dα`-pairings on the Levi orthogonal. -/
 private theorem twoFormL_normalPart {q : Q} {l l' : TangentSpace I (i q)}
     (hl' : ∀ t, twoFormL α (i q) (mfderiv J I i q t) l = 0)
@@ -523,6 +526,7 @@ private theorem twoFormL_normalPart {q : Q} {l l' : TangentSpace I (i q)}
 
 include hCL
 
+omit [FiniteDimensional ℝ E'] in
 /-- `C` maps the normal part of a vector of the Levi orthogonal into the kernel of `β`, and
 `dβ`-orthogonally to the tangent image of `j` on both sides. -/
 private theorem mem_leviOrthogonal_map_normalPart {q : Q} {l : TangentSpace I (i q)}
@@ -537,6 +541,7 @@ private theorem mem_leviOrthogonal_map_normalPart {q : Q} {l : TangentSpace I (i
   · rw [twoFormL_swap, SmoothTwoForm.flat_mextDerivₗ_apply, hCl.2 t, neg_zero]
 
 include hj hCω in
+omit [FiniteDimensional ℝ E'] in
 /-- **The Levi block.** On the Levi orthogonal, the extension pulls `dβ` back to `c dα`. -/
 private theorem twoFormL_leviExtension {q : Q} {l l' : TangentSpace I (i q)}
     (hl : α.val (i q) ![l] = 0) (hl' : ∀ t, twoFormL α (i q) (mfderiv J I i q t) l = 0)

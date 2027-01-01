@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.Algebra.Homology.Homotopy
 public import Mathlib.AlgebraicTopology.AlternatingFaceMapComplex
+public import Mathlib.AlgebraicTopology.DoldKan.Degeneracies
 public import TauCeti.AlgebraicTopology.CyclicObject.Basic
 import TauCeti.Algebra.BigOperators.AlternatingSum
 import TauCeti.Algebra.Ring.GeomSum
@@ -635,6 +636,24 @@ lemma extraDegeneracy_comp_t :
     X.extraDegeneracy n ≫ (X.t (n + 1)).asHom = (X.t n).asHom ≫ X.toSimplicial.σ 0 := by
   rw [extraDegeneracy, Category.assoc, ← End.mul_asHom, ← pow_two, t_comp_σ_zero]
 
+/-- A degeneracy followed by the extra degeneracy is the extra degeneracy followed by the next
+degeneracy. -/
+@[reassoc]
+lemma σ_comp_extraDegeneracy (i : Fin (n + 1)) :
+    X.toSimplicial.σ i ≫ X.extraDegeneracy (n + 1) =
+      X.extraDegeneracy n ≫ X.toSimplicial.σ i.succ := by
+  rw [extraDegeneracy, extraDegeneracy, Category.assoc, t_comp_σ_succ, ← Fin.succ_last,
+    SimplicialObject.σ_comp_σ_assoc _ (Fin.le_last i)]
+
+/-- The extra degeneracy applied twice is the extra degeneracy followed by the zeroth degeneracy. -/
+@[reassoc]
+lemma extraDegeneracy_comp_extraDegeneracy :
+    X.extraDegeneracy n ≫ X.extraDegeneracy (n + 1) =
+      X.extraDegeneracy n ≫ X.toSimplicial.σ 0 := by
+  rw [extraDegeneracy, extraDegeneracy, Category.assoc, Category.assoc, t_comp_σ_zero,
+    ← Fin.succ_last, reassoc_of% (X.t_comp_σ_succ (Fin.last n)),
+    SimplicialObject.σ_comp_σ_assoc _ le_rfl, pow_two, End.mul_asHom]
+
 /-- A morphism of cyclic objects commutes with the extra degeneracies. -/
 @[reassoc]
 lemma extraDegeneracy_naturality {X Y : CyclicObject C} (f : X ⟶ Y) :
@@ -693,6 +712,28 @@ lemma hochschildComplexIso_hom_naturality {X Y : CyclicObject C} (f : X ⟶ Y) :
     AlgebraicTopology.alternatingFaceMapComplex_map_f]
   -- The term of degree `n` of the Hochschild complex is `X.toSimplicial _⦋n⦌` by definition.
   exact (Category.comp_id _).trans (Category.id_comp _).symm
+
+/-- The extra degeneracy followed by the signed cyclic operator is, up to sign, the rotation
+followed by the zeroth degeneracy: `T s = (-1)ⁿ⁺¹ s₀ t`. -/
+@[reassoc]
+lemma extraDegeneracy_comp_cyclicOperator_asHom :
+    X.extraDegeneracy n ≫ (X.toPrecyclic.cyclicOperator (n + 1)).asHom =
+      (-1 : ℤ) ^ (n + 1) • ((X.t n).asHom ≫ X.toSimplicial.σ 0) := by
+  rw [PrecyclicObject.cyclicOperator_asHom, Preadditive.comp_zsmul, toPrecyclic_t,
+    extraDegeneracy_comp_t]
+
+/-- As `T s` has degenerate values, `(1 - T) s` agrees with the extra degeneracy `s` before a
+morphism which vanishes on the degeneracies. -/
+lemma extraDegeneracy_comp_one_sub_cyclicOperator_asHom_comp {n : ℕ} {T : C}
+    {f : X.toSimplicial _⦋n + 1⦌ ⟶ T}
+    (hf : AlgebraicTopology.DoldKan.DegeneraciesVanish (X := X.toSimplicial) f) :
+    X.extraDegeneracy n ≫ (1 - X.toPrecyclic.cyclicOperator (n + 1)).asHom ≫ f =
+      X.extraDegeneracy n ≫ f := by
+  have h : X.extraDegeneracy n ≫ (X.toPrecyclic.cyclicOperator (n + 1)).asHom ≫ f = 0 := by
+    rw [X.extraDegeneracy_comp_cyclicOperator_asHom_assoc, Preadditive.zsmul_comp, Category.assoc,
+      hf.σ_comp, Limits.comp_zero, smul_zero]
+  rw [End.sub_asHom, End.one_asHom, Preadditive.sub_comp, Preadditive.comp_sub, h, sub_zero,
+    Category.id_comp]
 
 /-- `b' s = 1` in degree zero. -/
 @[reassoc]

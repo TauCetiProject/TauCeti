@@ -12,7 +12,7 @@ import Mathlib.Analysis.Calculus.ContDiff.Operations
 import TauCeti.Analysis.Calculus.FDeriv.Add
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem.Retraction
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem.Within
-import TauCeti.Analysis.Calculus.TangentCone.Basic
+import TauCeti.Analysis.Calculus.TangentCone.Orthant
 import TauCeti.Analysis.InnerProductSpace.Projection.MetricProj
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.FiniteDimensional
 
@@ -88,25 +88,6 @@ private theorem exists_rightInverse_forall_eq_zero {ι G : Type*} [Finite ι]
     let ⟨v, _, hv⟩ := hD (mem_univ w); ⟨v, hv⟩
   exact D.exists_rightInverse_mem_of_surjOn (T := T) hD
 
-/-- The orthant of `S` has unique derivatives, is complete and is convex: it is the preimage of
-`[0, ∞)^S` under the projection to the coordinates in `S`, which is surjective. -/
-private theorem uniqueDiffOn_isComplete_convex_orthant {ι : Type*} [Finite ι] (S : Set ι) :
-    UniqueDiffOn ℝ {z : EuclideanSpace ℝ ι | ∀ i ∈ S, 0 ≤ z i} ∧
-      IsComplete {z : EuclideanSpace ℝ ι | ∀ i ∈ S, 0 ≤ z i} ∧
-      Convex ℝ {z : EuclideanSpace ℝ ι | ∀ i ∈ S, 0 ≤ z i} := by
-  have := Fintype.ofFinite ι
-  let q : EuclideanSpace ℝ ι →L[ℝ] S → ℝ := .pi fun i => EuclideanSpace.proj i.val
-  have hQq : {z : EuclideanSpace ℝ ι | ∀ i ∈ S, 0 ≤ z i} = q ⁻¹' Ici 0 := by
-    ext z
-    simp [q, Pi.le_def]
-  have hq : Surjective q := fun u =>
-    ⟨WithLp.toLp 2 (extend Subtype.val u 0),
-      funext fun i => Subtype.val_injective.extend_apply u 0 i⟩
-  rw [hQq]
-  exact ⟨TauCeti.uniqueDiffOn_preimage_Ici_of_surjective hq 0,
-    (isClosed_Ici.preimage q.continuous).isComplete,
-    (convex_Ici (0 : S → ℝ)).linear_preimage q.toLinearMap⟩
-
 /-- **The implicit function theorem at a point of an orthant.** Let `f` be `C^n`, `n ≠ 0`, on the
 part of the orthant `{z | ∀ i ∈ S, 0 ≤ z i}` in the open set `U`, and let its derivative `D` within
 the orthant at `x` map the vectors whose coordinates in `S` vanish wherever those of `x` do onto the
@@ -127,8 +108,9 @@ theorem ContDiffOn.exists_openPartialHomeomorph_orthant {ι G : Type*} [Fintype 
       (∀ z ∈ e.source, ∀ i ∈ S, x i = 0 → e z i = z i) ∧
       ∀ z ∈ e.source, (∀ i ∈ S, 0 ≤ z i) → f z = f x + D (e z - x) := by
   set Q : Set (EuclideanSpace ℝ ι) := {z | ∀ i ∈ S, 0 ≤ z i}
-  obtain ⟨hQd, hQc, hQconv⟩ : UniqueDiffOn ℝ Q ∧ IsComplete Q ∧ Convex ℝ Q :=
-    uniqueDiffOn_isComplete_convex_orthant S
+  have hQd : UniqueDiffOn ℝ Q := TauCeti.uniqueDiffOn_orthant S
+  have hQc : IsComplete Q := (TauCeti.isClosed_orthant S).isComplete
+  have hQconv : Convex ℝ Q := TauCeti.convex_orthant S
   obtain ⟨P, hDP, hPT⟩ := exists_rightInverse_forall_eq_zero hsurj
   -- The change of coordinates on the orthant.
   let φ : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι := fun z => z + P (f z - f x - D (z - x))

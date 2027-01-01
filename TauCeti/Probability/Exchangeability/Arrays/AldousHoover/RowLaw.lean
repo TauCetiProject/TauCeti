@@ -9,8 +9,11 @@ public import TauCeti.Probability.Exchangeability.Arrays.AldousHoover.Basic
 public import TauCeti.Probability.Exchangeability.ConditionallyIID.Basic
 public import TauCeti.Probability.Exchangeability.MixedIID.Basic
 public import TauCeti.Probability.Process.Array.AldousHoover.RowLaw
--- Non-public: the canonical conditionally i.i.d. law, the mixture representation and its
--- injectivity are used only inside proofs.
+-- Non-public: the canonical conditionally i.i.d. law, the mixture representation, its injectivity
+-- and the separate Aldous--Hoover theorem are used only inside proofs.
+import TauCeti.Probability.Exchangeability.Arrays.AldousHoover.Separate.Representation
+import TauCeti.Probability.Exchangeability.Arrays.Representation
+import TauCeti.Probability.Exchangeability.Arrays.RowCoding
 import TauCeti.Probability.Exchangeability.ConditionallyIID.Construct
 import TauCeti.Probability.Exchangeability.ConditionallyIID.Map
 import TauCeti.Probability.Exchangeability.MixedIID.Mixture
@@ -45,7 +48,9 @@ one global and i.i.d. column variables.
 * `TauCeti.Probability.AldousHoover.conditionallyIIDWith_arrayRow_separateArray` — the rows of a
   separate coding are conditionally i.i.d. with directing measure the random row law;
 * `TauCeti.Probability.AldousHoover.map_eq_map_separateArray_iff` — an array has the law of the
-  coding `g` if and only if its row mixing law is that law.
+  coding `g` if and only if its row mixing law is that law;
+* `TauCeti.Probability.AldousHoover.exists_map_separateRowLaw_eq` — a random path measure whose law
+  is invariant under coordinate permutations has the law of a random row law.
 
 ## References
 
@@ -119,6 +124,34 @@ theorem map_eq_map_separateArray_iff {Ω : Type*} [MeasurableSpace Ω] {μ : Mea
   -- Uncurrying is a measurable equivalence, and the mixture determines the mixing law.
   refine ⟨fun h => TauCeti.MeasureTheory.Measure.ext_of_bind_infinitePi_eq
     ((MeasurableEquiv.curry ℕ ℕ α).symm.map_measurableEquiv_injective h), fun h => by rw [h]⟩
+
+/-! ## Invariant random path measures -/
+
+/-- **A random path measure whose law is invariant under coordinate permutations is a random row
+law.** If the law `π` of a random probability measure on `ℕ → α` is invariant under every
+permutation of the coordinates, then `π` is the law of `separateRowLaw g` under uniform global and
+column noise, for some measurable `g`. This is the separate Aldous--Hoover theorem for the array
+with row mixing law `π`. -/
+theorem exists_map_separateRowLaw_eq [StandardBorelSpace α]
+    (π : Measure (ProbabilityMeasure (ℕ → α))) [IsProbabilityMeasure π]
+    (hπ : ∀ τ : Equiv.Perm ℕ, π.map (fun P ↦ P.map (permReindex τ)) = π) :
+    ∃ g : I × I × I × I → α, Measurable g ∧
+      ((volume : Measure I).prod (Measure.infinitePi fun _ : ℕ ↦ (volume : Measure I))).map
+        (separateRowLaw g) = π := by
+  obtain ⟨P, -⟩ := nonempty_of_measure_ne_zero (μ := π) (s := Set.univ) (by simp)
+  obtain ⟨x, -⟩ := nonempty_of_measure_ne_zero (μ := (P : Measure (ℕ → α))) (s := Set.univ)
+    (by simp)
+  have : Nonempty α := ⟨x 0⟩
+  obtain ⟨g, hg, h⟩ := (separatelyExchangeable_rowCodingArrayLaw π hπ).exists_map_separateArray_eq
+  refine ⟨g, hg, eq_of_rowCodingArrayLaw_eq ?_⟩
+  -- Both sides are the law of the coding through `g`, whose rows have directing law
+  -- `separateRowLaw g`.
+  have hrow := conditionallyIIDWith_arrayRow_separateArray hg
+  have hlaw := congrArg (Measure.map Prod.snd) hrow.jointLaw_arrayRow_eq_arrayRowCodingLaw
+  rw [Measure.map_map measurable_snd
+    (hrow.measurable_directing.prodMk (measurable_separateArray g hg)),
+    ← rowCodingArrayLaw_eq_map_snd, map_separateRowLaw_noiseMeasure hg] at hlaw
+  exact hlaw.symm.trans h
 
 end AldousHoover
 

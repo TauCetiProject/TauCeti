@@ -34,4 +34,25 @@ def opDGCycle {X Y : C} (f : dgCycles R X Y) : dgCycles R (op Y) (op X) :=
 theorem opDGCycle_val {X Y : C} (f : dgCycles R X Y) : (opDGCycle f).val = f.val :=
   by simp only [opDGCycle]
 
+variable {X Y : C}
+
+/-- Taking the opposite sends the zero cycle to zero. -/
+@[simp]
+theorem opDGCycle_zero : opDGCycle (0 : dgCycles R X Y) = 0 :=
+  Subtype.ext (opDGCycle_val _)
+
+/-- Taking the opposite preserves sums of cycles. -/
+@[simp]
+theorem opDGCycle_add (f g : dgCycles R X Y) :
+    opDGCycle (f + g) = opDGCycle f + opDGCycle g := by
+  apply Subtype.ext
+  simp
+
+/-- Taking the opposite preserves scalar multiples of cycles. -/
+@[simp]
+theorem opDGCycle_smul (r : R) (f : dgCycles R X Y) :
+    opDGCycle (r • f) = r • opDGCycle f := by
+  apply Subtype.ext
+  simp
+
 end TauCeti

@@ -120,6 +120,53 @@ theorem unique [MetricSpace X] (hf : IsConeDilation o a f) (hg : IsConeDilation 
   rw [coneInner_self] at h
   nlinarith
 
+open scoped NNReal
+
+/-- A dilation with nonnegative factor multiplies the radius by that factor. -/
+theorem dist_vertex [PseudoMetricSpace X] {r : ℝ≥0} (hf : IsConeDilation o r f) (x : X) :
+    dist (f x) o = r * dist x o := by
+  apply (sq_eq_sq₀ dist_nonneg (mul_nonneg r.coe_nonneg dist_nonneg)).mp
+  rw [hf.dist_sq_vertex, mul_pow]
+
+/-- Dilations whose factors multiply to one undo one another. -/
+theorem leftInverse [MetricSpace X] (hf : IsConeDilation o a f) (hg : IsConeDilation o b g)
+    (hab : a * b = 1) : Function.LeftInverse f g := by
+  have h := hf.comp hg
+  rw [hab] at h
+  exact fun x => congrFun (h.unique (id o)) x
+
+/-- Polar coordinates for the recognition of metric cones. The inverse recovers the
+radius from the distance to the vertex and normalizes by its reciprocal. -/
+theorem bijOn_sphere [MetricSpace X] {δ : ℝ≥0 → X → X}
+    (hδ : ∀ r : ℝ≥0, 0 < r → IsConeDilation o r (δ r)) :
+    Set.BijOn (fun p : ℝ≥0 × X => δ p.1 p.2)
+      (Set.Ioi 0 ×ˢ Metric.sphere o 1) {o}ᶜ := by
+  have cancel (r : ℝ≥0) (hr : 0 < r) :
+      Function.LeftInverse (δ r⁻¹) (δ r) :=
+    (hδ _ (inv_pos.mpr hr)).leftInverse (hδ _ hr) (by exact_mod_cast inv_mul_cancel₀ hr.ne')
+  have radius (r : ℝ≥0) (hr : 0 < r) {u : X} (hu : u ∈ Metric.sphere o 1) :
+      dist (δ r u) o = r := by
+    rw [(hδ r hr).dist_vertex, Metric.mem_sphere.mp hu, mul_one]
+  constructor
+  · rintro ⟨r, u⟩ ⟨hr, hu⟩
+    apply Set.mem_compl_singleton_iff.mpr
+    rw [← dist_pos, radius r hr hu]
+    exact NNReal.coe_pos.mpr (Set.mem_Ioi.mp hr)
+  constructor
+  · rintro ⟨r, u⟩ ⟨hr, hu⟩ ⟨s, v⟩ ⟨hs, hv⟩ (h : δ r u = δ s v)
+    have hrs : r = s := NNReal.eq (by rw [← radius r hr hu, h, radius s hs hv])
+    subst s
+    exact Prod.ext rfl ((cancel r hr).injective h)
+  · intro x hx
+    have hr : 0 < nnDist x o := by
+      rw [← NNReal.coe_pos, coe_nnDist, dist_pos]
+      exact Set.mem_compl_singleton_iff.mp hx
+    refine ⟨(nnDist x o, δ (nnDist x o)⁻¹ x), ⟨hr, ?_⟩, ?_⟩
+    · rw [Metric.mem_sphere, (hδ _ (inv_pos.mpr hr)).dist_vertex, dist_nnDist]
+      exact_mod_cast inv_mul_cancel₀ hr.ne'
+    · exact (hδ _ hr).leftInverse (hδ _ (inv_pos.mpr hr))
+        (by exact_mod_cast mul_inv_cancel₀ hr.ne') x
+
 end IsConeDilation
 
 end TauCeti

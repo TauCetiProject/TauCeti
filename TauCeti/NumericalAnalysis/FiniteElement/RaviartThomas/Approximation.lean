@@ -9,7 +9,7 @@ public import TauCeti.NumericalAnalysis.FiniteElement.RaviartThomas.MomentEstima
 public import TauCeti.NumericalAnalysis.FiniteElement.BrokenPolynomial.Approximation
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Measure
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm.Basic
 import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 
 /-!

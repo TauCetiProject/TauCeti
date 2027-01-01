@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.FormalGroup.LubinTate.FormalModule
 public import TauCeti.RingTheory.FormalGroup.Module.UniversalCover.Perfection
 public import TauCeti.RingTheory.FormalGroup.Module.UniversalCover.Reduction
 public import TauCeti.SetTheory.Cardinal.Finite
+import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 
 /-!
 # The universal cover of a Lubin–Tate formal module and the perfection
@@ -36,6 +37,10 @@ perfection.
 
 ## Main results
 
+* `TauCeti.IsLubinTateSeries.bijective_toTopNilpotentPointHom`: a homomorphism whose series is a
+  Lubin–Tate series acts bijectively on the points over an algebra in which the maximal ideal
+  vanishes and every topologically nilpotent element has exactly one topologically nilpotent `q`-th
+  root.
 * `TauCeti.IsLubinTateSeries.coeff_universalCoverHomeomorphTopNilpotentPerfection`: the coordinate
   of index `n * f` in the perfection is the reduction of the `n`-th coordinate in the universal
   cover.
@@ -62,19 +67,39 @@ namespace TauCeti
 
 namespace IsLubinTateSeries
 
+/-- Let the series of a homomorphism `f` of formal groups over a local ring `O` be a Lubin–Tate
+series with exponent `q`. Let `S` be an `O`-algebra in which the maximal ideal of `O` vanishes and
+every topologically nilpotent element has exactly one topologically nilpotent `q`-th root. Then `f`
+acts bijectively on the points over `S`. Other elements of `S` need not have `q`-th roots. For a
+subalgebra containing `{v < 1}`, for a power-multiplicative function `v`, see
+`IsPowMul.exists_pow_eq_of_isTopologicallyNilpotent`. -/
+theorem bijective_toTopNilpotentPointHom {O : Type*} [CommRing O] [IsLocalRing O] {π : O}
+    {q : ℕ} {F G : FormalGroup O} {f : FormalGroupHom F G}
+    (hf : IsLubinTateSeries π q f.toPowerSeries) {S : Type*} [CommRing S] [Algebra O S]
+    [UniformSpace S] [IsUniformAddGroup S] [CompleteSpace S] [T2Space S] [IsTopologicalRing S]
+    [IsLinearTopology S S] (hker : maximalIdeal O ≤ RingHom.ker (algebraMap O S))
+    (hinj : Set.InjOn (fun x : S ↦ x ^ q) {x | IsTopologicallyNilpotent x})
+    (hroot : ∀ x : S, IsTopologicallyNilpotent x → ∃ y, y ^ q = x) :
+    Function.Bijective (f.toTopNilpotentPointHom S) :=
+  f.bijective_toTopNilpotentPointHom_of_map_eq_X_pow (hf.map_eq_X_pow hker) hinj hroot
+
 variable {O : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] {π : O}
   {g : PowerSeries O}
   (hg : IsLubinTateSeries π (Nat.card (ResidueField O)) g) (hπ : Irreducible π)
 
-/-- The uniformizer acts bijectively on points over a perfect algebra killed by the uniformizer. -/
+/-- The uniformizer acts bijectively on the points over an algebra in which it vanishes and every
+topologically nilpotent element has exactly one topologically nilpotent `q`-th root, where `q` is
+the cardinality of the residue field. -/
 theorem bijective_act_uniformizer
     {A : Type*} [CommRing A] [Algebra O A] [UniformSpace A] [IsUniformAddGroup A]
     [CompleteSpace A] [T2Space A] [IsTopologicalRing A] [IsLinearTopology A A]
     (hπA : algebraMap O A π = 0)
-    (hA : Function.Bijective fun x : A ↦ x ^ Nat.card (ResidueField O)) :
+    (hinj : Set.InjOn (fun x : A ↦ x ^ Nat.card (ResidueField O)) {x | IsTopologicallyNilpotent x})
+    (hroot : ∀ x : A, IsTopologicallyNilpotent x → ∃ y, y ^ Nat.card (ResidueField O) = x) :
     Function.Bijective (((hg.formalModule hπ).act π).toTopNilpotentPointHom A) :=
-  ((hg.formalModule hπ).act π).bijective_toTopNilpotentPointHom_of_map_eq_X_pow
-    hg.exponent_ne_zero (hg.map_formalModule_act_uniformizer hπ hπA) hA
+  ((hg.formalModule_act_uniformizer hπ).symm ▸ hg : IsLubinTateSeries π _
+    ((hg.formalModule hπ).act π).toPowerSeries).bijective_toTopNilpotentPointHom
+      (maximalIdeal_le_ker_algebraMap hπ.maximalIdeal_eq.le hπA) hinj hroot
 
 variable {S T : Type*} [CommRing S] [Algebra O S] [UniformSpace S] [IsUniformAddGroup S]
   [CompleteSpace S] [T2Space S] [IsTopologicalRing S] [IsLinearTopology S S]
