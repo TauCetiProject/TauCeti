@@ -8,7 +8,6 @@ module
 public import TauCeti.Topology.Constructions.DoubleAlong.Basic
 public import TauCeti.Topology.Category.TopCat.OpenEmbedding
 public import TauCeti.Topology.Maps.Proper.SecondCountable
-import TauCeti.Topology.Separation.Hausdorff
 
 /-!
 # Separation and countability of a double along a closed subset
@@ -143,12 +142,31 @@ theorem secondCountableTopology [SecondCountableTopology X] (hA : IsClosed A) :
 
 /-- A double along a closed subset of a Hausdorff space is Hausdorff. -/
 theorem t2Space [T2Space X] (hA : IsClosed A) : T2Space (DoubleAlong A) := by
-  have hl := isClosedEmbedding_inl A hA
-  have hr := isClosedEmbedding_inr A hA
-  have := hl.isEmbedding.toHomeomorph.t2Space
-  have := hr.isEmbedding.toHomeomorph.t2Space
-  exact hl.isClosed_range.t2Space_of_union_eq_univ hr.isClosed_range
-    (eq_univ_of_forall (exists_inl_or_inr A))
+  refine ⟨fun z w hne ↦ ?_⟩
+  by_cases hfold : fold A z = fold A w
+  · have hsep (x y : X) (hxy : inl A x ≠ inr A y) (h : x = y) :
+        ∃ U V : Set (DoubleAlong A), IsOpen U ∧ IsOpen V ∧
+          inl A x ∈ U ∧ inr A y ∈ V ∧ Disjoint U V := by
+      subst y
+      have hx : x ∉ A := fun hx ↦ hxy ((inl_eq_inr_iff A).2 ⟨rfl, hx⟩)
+      refine ⟨inl A '' Aᶜ, inr A '' Aᶜ, ?_, ?_, ⟨x, hx, rfl⟩,
+        ⟨x, hx, rfl⟩, disjoint_image_compl A⟩
+      · rw [image_compl_inl]
+        exact (isClosedEmbedding_inr A hA).isClosed_range.isOpen_compl
+      · rw [image_compl_inr]
+        exact (isClosedEmbedding_inl A hA).isClosed_range.isOpen_compl
+    obtain ⟨x, rfl⟩ | ⟨x, rfl⟩ := exists_inl_or_inr A z
+    · obtain ⟨y, rfl⟩ | ⟨y, rfl⟩ := exists_inl_or_inr A w
+      · exact (hne (congrArg (inl A) (by simpa using hfold))).elim
+      · exact hsep x y hne (by simpa using hfold)
+    · obtain ⟨y, rfl⟩ | ⟨y, rfl⟩ := exists_inl_or_inr A w
+      · obtain ⟨U, V, hU, hV, hy, hx, hUV⟩ :=
+          hsep y x (Ne.symm hne) (by simpa using hfold.symm)
+        exact ⟨V, U, hV, hU, hx, hy, hUV.symm⟩
+      · exact (hne (congrArg (inr A) (by simpa using hfold))).elim
+  · obtain ⟨U, V, hU, hV, hz, hw, hUV⟩ := t2_separation hfold
+    exact ⟨fold A ⁻¹' U, fold A ⁻¹' V, hU.preimage (fold A).continuous,
+      hV.preimage (fold A).continuous, hz, hw, hUV.preimage _⟩
 
 /-- Hausdorffness requires exactly a Hausdorff original space and a closed glued subset. -/
 theorem t2Space_iff : T2Space (DoubleAlong A) ↔ T2Space X ∧ IsClosed A := by
