@@ -32,9 +32,7 @@ maps out of some index `i₀` of a filtered diagram are quasi-isomorphisms and t
 preserve its colimit, then the leg at `i₀` of a colimit cocone is a quasi-isomorphism
 (`HomologicalComplex.quasiIso_ι_of_isColimit`); for a sequence it suffices that the successive
 transition maps from `i₀` on are quasi-isomorphisms
-(`HomologicalComplex.quasiIso_ι_of_isColimit_of_quasiIso_map_succ`). Likewise, a map of diagrams
-that is a quasi-isomorphism at every index induces a quasi-isomorphism of colimits
-(`HomologicalComplex.quasiIso_colimMap`).
+(`HomologicalComplex.quasiIso_ι_of_isColimit_of_quasiIso_map_succ`).
 
 For complexes in a concrete category whose forgetful functor preserves filtered colimits, the
 elements of a filtered colimit are described as usual: each comes from some term of the diagram
@@ -101,32 +99,6 @@ lemma quasiIso_ι_of_isColimit_of_quasiIso_map_succ {G : ℕ ⥤ HomologicalComp
   -- In each degree the homology of the sequence is eventually constant from `m`.
   exact Functor.isEventuallyConstantFrom_of_isIso_map_succ (F := G ⋙ homologyFunctor A c i)
     (fun k hk ↦ (quasiIsoAt_iff_isIso_homologyMap _ i).1 ((quasiIso_iff _).1 (hG k hk) i)) f
-
-/-- A map of diagrams of homological complexes that is a quasi-isomorphism at every index induces a
-quasi-isomorphism of colimits, if the homology functors preserve both colimits, for instance in an
-abelian category whose colimits of shape `J` exist and are exact
-(`HomologicalComplex.preservesColimitsOfShape_homologyFunctor`). -/
-lemma quasiIso_colimMap {J : Type*} [Category* J] {F G : J ⥤ HomologicalComplex A c} (α : F ⟶ G)
-    [HasColimit F] [HasColimit G] [∀ i, PreservesColimit F (homologyFunctor A c i)]
-    [∀ i, PreservesColimit G (homologyFunctor A c i)] [∀ j, QuasiIso (α.app j)] :
-    QuasiIso (colimMap α) := by
-  rw [quasiIso_iff]
-  intro i
-  rw [quasiIsoAt_iff_isIso_homologyMap]
-  let H := homologyFunctor A c i
-  have : ∀ j, IsIso ((Functor.whiskerRight α H).app j) := fun j ↦
-    (quasiIsoAt_iff_isIso_homologyMap (α.app j) i).1 inferInstance
-  -- In each degree, the homology of `colimMap α` is the map of colimits of the homology diagrams.
-  have e : homologyMap (colimMap α) i = (preservesColimitIso H F).hom ≫
-      colimMap (Functor.whiskerRight α H) ≫ (preservesColimitIso H G).inv := by
-    rw [← Iso.inv_comp_eq]
-    refine colimit.hom_ext fun j ↦ ?_
-    simp only [ι_preservesColimitIso_inv_assoc, ι_colimMap_assoc, Functor.whiskerRight_app,
-      ι_preservesColimitIso_inv]
-    simp only [H, homologyFunctor_map, ← homologyMap_comp, ι_colimMap]
-  have : IsIso (Functor.whiskerRight α H) := NatIso.isIso_of_isIso_app _
-  rw [e]
-  infer_instance
 
 end QuasiIso
 
