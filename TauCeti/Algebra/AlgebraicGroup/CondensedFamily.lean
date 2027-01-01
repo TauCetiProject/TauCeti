@@ -42,6 +42,8 @@ the condensed group of points of `G` in the relatively discrete condensed algebr
   space, a family on the quotient is condensed exactly when its pullback is.
 * `IsLocallyConstant.isCondensedFamily_apply`: a locally constant choice among condensed families is
   condensed.
+* `TauCeti.fgContinuousOnCompacts_const_mul_mul_const_apply`: multiplying a family on both sides by
+  fixed points preserves continuity with finite coefficient models on compact subsets.
 * `TauCeti.isCondensedFamily_iff_isLocallyConstant_of_isOpen_torsionOf`: if the coordinate ring is
   of finite type and each element of `A` has an open annihilator in `R`, the condensed families on a
   weakly locally compact space are the locally constant ones.
@@ -228,6 +230,19 @@ theorem fgContinuousOnCompacts_mul_apply [IsTopologicalRing R] {k : Type*} [Comm
     fgContinuous_mul_apply (x := fun t : K ↦ x t) (y := fun t : K ↦ y t)
       (fun h ↦ fgContinuousOnCompacts_iff.1 (hx h) K hK)
       (fun h ↦ fgContinuousOnCompacts_iff.1 (hy h) K hK) h
+
+/-- **The translates on both sides of a family of points whose coordinates are FG-continuous on
+compact subsets have this property too.** Unlike for the product of two varying families, the
+operations of `R` need not be continuous. -/
+theorem fgContinuousOnCompacts_const_mul_mul_const_apply {R k H A : Type*} [CommSemiring R]
+    [TopologicalSpace R] [CommSemiring k] [Semiring H] [Bialgebra k H] [CommSemiring A]
+    [Algebra R A] [Algebra k A] {x : X → WithConv (H →ₐ[k] A)}
+    (hx : ∀ h, FGContinuousOnCompacts R fun t ↦ (x t).ofConv h)
+    (a b : WithConv (H →ₐ[k] A)) (h : H) :
+    FGContinuousOnCompacts R fun t ↦ (a * x t * b).ofConv h := by
+  simp only [AlgHom.convMul_apply_eq_sum _ _ (ℛ k _), Finset.sum_mul]
+  exact .sum fun i _ ↦ .sum fun j _ ↦
+    ((hx _).map (LinearMap.mulLeft R _)).map (LinearMap.mulRight R _)
 
 namespace IsCondensedFamily
 
