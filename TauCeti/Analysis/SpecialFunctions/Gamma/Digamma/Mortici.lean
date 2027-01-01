@@ -194,8 +194,13 @@ private theorem bracketUpper_derivative_identity {x : ℝ} (hx : 0 < x) :
   ring
 
 private theorem hasDerivAt_w2 (z : ℝ) : HasDerivAt w2 (-1 / 2 + z / 6 - z ^ 3 / 180) z := by
+  have hd : DifferentiableAt ℝ w2 z := by
+    unfold w2
+    fun_prop
+  refine hd.hasDerivAt.congr_deriv ?_
   unfold w2
-  simpa only [zero_mul, add_zero] using hasDerivAt_one_sub_div_add_sq_sub_add 0 z
+  simp (disch := fun_prop)
+  ring
 
 private theorem hasDerivAt_bracketUpper {x : ℝ} (hx : 0 < x) :
     HasDerivAt (fun t => bracketUpper t - upperBound t)
@@ -235,8 +240,12 @@ private theorem bracketLower_derivative_identity {x : ℝ} (hx : 0 < x) :
 
 private theorem hasDerivAt_w3 (z : ℝ) : HasDerivAt w3 (-1 / 2 + z / 6 - z ^ 3 / 180
     + z ^ 5 / 5040) z := by
-  unfold w3 w2
-  simpa only [one_mul] using hasDerivAt_one_sub_div_add_sq_sub_add 1 z
+  have hpow : HasDerivAt (fun t : ℝ => t ^ 6 / 30240) (z ^ 5 / 5040) z := by
+    refine (((hasDerivAt_id z).pow 6).div_const (30240 : ℝ)).congr_deriv ?_
+    -- Specialize the power rule at six before normalizing the coefficient.
+    change 6 * z ^ 5 * 1 / 30240 = z ^ 5 / 5040
+    ring
+  exact (hasDerivAt_w2 z).add hpow
 
 private theorem hasDerivAt_bracketLower {x : ℝ} (hx : 0 < x) :
     HasDerivAt (fun t => bracketLower t - lowerBound t)

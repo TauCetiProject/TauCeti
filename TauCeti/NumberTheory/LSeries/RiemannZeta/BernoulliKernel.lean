@@ -221,14 +221,6 @@ local macro "deriv_by_simp" x:ident " for " f:term
     try unfold $gs*
     simp (disch := fun_prop) <;> ring))
 
-/-- The derivative of the Bernoulli kernel's fourth-order Taylor polynomial
-with a scaled sixth-order term. -/
-theorem hasDerivAt_one_sub_div_add_sq_sub_add (c z : ℝ) :
-    HasDerivAt (fun t : ℝ => 1 - t / 2 + t ^ 2 / 12 - t ^ 4 / 720 + c * (t ^ 6 / 30240))
-      (-1 / 2 + z / 6 - z ^ 3 / 180 + c * (z ^ 5 / 5040)) z := by
-  deriv_by_simp z for (fun t : ℝ => 1 - t / 2 + t ^ 2 / 12 - t ^ 4 / 720 +
-    c * (t ^ 6 / 30240)) unfolding [] []
-
 private theorem hasDerivAt_auxExp2_0 (z : ℝ) :
     HasDerivAt auxExp2_0 (auxExp2_1 z) z := by
   deriv_by_simp z for auxExp2_0 unfolding [auxExp2_0] [auxExp2_1]
