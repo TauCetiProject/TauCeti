@@ -26,6 +26,8 @@ formulas over all places.
 
 * `TauCeti.ClassFieldTheory.hasFiniteSupport_invAt`: a Brauer class has nonzero invariant at only
   finitely many places.
+* `TauCeti.ClassFieldTheory.br_ext_of_forall_invAt`: two classes with the same local invariants
+  at all places are equal.
 * `TauCeti.ClassFieldTheory.finsum_invAt_eq_zero`: the local invariants of a Brauer class sum to
   zero.
 
@@ -56,6 +58,12 @@ theorem invAt_inl (v : HeightOneSpectrum (𝓞 K)) : invAt K (.inl v) = finiteIn
 /-- At an infinite place, `invAt` is the archimedean invariant. -/
 @[simp]
 theorem invAt_inr (w : InfinitePlace K) : invAt K (.inr w) = infiniteInvAt K w := (rfl)
+
+/-- **The Hasse principle for Brauer classes.** Two Brauer classes of a number field with the same
+local invariants at all places are equal. -/
+theorem br_ext_of_forall_invAt {x y : Br K} (h : ∀ v, invAt K v x = invAt K v y) : x = y :=
+  br_ext_of_finiteInvAt_of_infiniteInvAt (fun v ↦ by simpa only [invAt_inl] using h (.inl v))
+    fun w _ ↦ by simpa only [invAt_inr] using h (.inr w)
 
 /-- A Brauer class of a number field has nonzero local invariant at only finitely many places. -/
 theorem hasFiniteSupport_invAt (x : Br K) :
