@@ -44,12 +44,15 @@ and for a rational point `Ad(g)` is the extension of scalars of conjugation over
 * `TauCeti.GaloisPoints.scalarConj_eq_self_of_comp_eq`: a homomorphism `F` over `L` with
   `F ∘ ψ₁ = ψ₂ ∘ Ad(g)` is fixed by `σ` if `σ(ψᵢ) = ψᵢ ∘ Ad(zᵢ)` and `z₂ = g z₁ σ(g)⁻¹`.
 * `TauCeti.GaloisPoints.conjIso_ofRational`: conjugation by a rational point.
+* `TauCeti.GaloisPoints.mem_range_innerAut_iff` and `TauCeti.GaloisPoints.smul_mem_range_innerAut`:
+  the group of the automorphisms `Ad(g)` with `g ∈ G(L)`, and its stability under the scalar
+  automorphisms.
 -/
 
 public section
 
 open CategoryTheory WithConv
-open scoped TensorProduct
+open scoped TensorProduct TauCeti.CommHopfAlgCat
 
 namespace TauCeti.GaloisPoints
 
@@ -263,14 +266,9 @@ theorem conjIso_hom_comp_scalarConj_inv {σ : L ≃ₐ[k] L}
     {e : baseChange (K := L) H' ≅ baseChange (K := L) H} {g : GaloisPoints k H L}
     (h : e.hom.hom.scalarConj σ = (e.hom ≫ (conjIso g).hom).hom) :
     (conjIso g).hom ≫ _root_.CommHopfAlgCat.ofHom (e.inv.hom.scalarConj σ) = e.inv := by
-  have hinv : (e.inv.hom.scalarConj σ).comp (e.hom.hom.scalarConj σ) = BialgHom.id L _ := by
-    rw [← BialgHom.scalarConj_comp, ← _root_.CommHopfAlgCat.hom_comp, e.hom_inv_id,
-      hom_id_eq_bialgHom_id, AlgEquiv.scalarConj_bialgHom_id]
-  rw [← cancel_epi e.hom, e.hom_inv_id]
-  refine _root_.CommHopfAlgCat.hom_ext ?_
-  rw [h] at hinv
-  simpa only [_root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_ofHom,
-    hom_id_eq_bialgHom_id, BialgHom.comp_assoc] using hinv
+  rw [← cancel_epi e.hom, e.hom_inv_id, ← Category.assoc,
+    ← _root_.CommHopfAlgCat.ofHom_hom (e.hom ≫ (conjIso g).hom), ← h,
+    ofHom_scalarConj_comp_eq_id e.hom_inv_id]
 
 /-- If an isomorphism `ψ : G_L ≅ G'_L` satisfies `σ(ψ) = ψ ∘ Ad(g)`, then `ψ⁻¹` carries the action
 of `σ` on `G'(L)` to the twisted action `x ↦ g σ(x) g⁻¹` on `G(L)`. -/
@@ -287,15 +285,9 @@ theorem scalarConj_hom_eq_iff {σ : L ≃ₐ[k] L}
     e.hom.hom.scalarConj σ = (e.hom ≫ (conjIso g).hom).hom ↔
       (conjIso g).hom ≫ _root_.CommHopfAlgCat.ofHom (e.inv.hom.scalarConj σ) = e.inv := by
   refine ⟨conjIso_hom_comp_scalarConj_inv, fun h ↦ ?_⟩
-  have hinv : _root_.CommHopfAlgCat.ofHom (e.inv.hom.scalarConj σ) ≫
-      _root_.CommHopfAlgCat.ofHom (e.hom.hom.scalarConj σ) = 𝟙 _ :=
-    _root_.CommHopfAlgCat.hom_ext <| by
-      rw [_root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_ofHom,
-        _root_.CommHopfAlgCat.hom_ofHom, ← BialgHom.scalarConj_comp,
-        ← _root_.CommHopfAlgCat.hom_comp, e.inv_hom_id, hom_id_eq_bialgHom_id,
-        AlgEquiv.scalarConj_bialgHom_id]
   have key : _root_.CommHopfAlgCat.ofHom (e.hom.hom.scalarConj σ) = e.hom ≫ (conjIso g).hom := by
-    rw [← cancel_epi e.inv, e.inv_hom_id_assoc, ← h, Category.assoc, hinv, Category.comp_id]
+    rw [← cancel_epi e.inv, e.inv_hom_id_assoc, ← h, Category.assoc,
+      ofHom_scalarConj_comp_eq_id e.inv_hom_id, Category.comp_id]
   exact congrArg _root_.CommHopfAlgCat.Hom.hom key
 
 /-- If an isomorphism `ψ : G_L ≅ G'_L` satisfies `σ(ψ) = ψ ∘ Ad(x)`, then `ψ' = ψ ∘ Ad(g)` satisfies
@@ -360,6 +352,28 @@ theorem scalarConj_refl_hom_of_isCentralPoint {σ : L ≃ₐ[k] L} {b : WithConv
 theorem conjIso_ofRational (g : WithConv (H →ₐ[k] k)) :
     (conjIso (ofRational k H L g)).hom = baseChangeMap (K := L) (H.innerConjugationIso g).hom := by
   rw [baseChangeMap_innerConjugationIso_hom, conjIso, baseChangeEquiv_ofRational]
+
+/-- The group `(baseChange (K := L) H).innerAut.range` consists of the automorphisms `Ad(g)` of
+`G_L` with `g ∈ G(L)`. -/
+theorem mem_range_innerAut_iff {a : Aut (baseChange (K := L) H)} :
+    a ∈ (baseChange (K := L) H).innerAut.range ↔
+      ∃ g : GaloisPoints k H L, a.asIso = conjIso g := by
+  constructor
+  · rintro ⟨g, rfl⟩
+    exact ⟨(baseChangeEquiv k L H).symm g⁻¹, by
+      rw [_root_.CommHopfAlgCat.innerAut_asIso, conjIso_def, MulEquiv.apply_symm_apply]⟩
+  · rintro ⟨g, hg⟩
+    exact ⟨(baseChangeEquiv k L H g)⁻¹, Aut.ext <| by
+      rw [_root_.CommHopfAlgCat.innerAut_asIso, inv_inv, hg, conjIso_def]⟩
+
+/-- The scalar automorphisms preserve the group of the automorphisms `Ad(g)` of `G_L` with
+`g ∈ G(L)`. -/
+theorem smul_mem_range_innerAut {a : Aut (baseChange (K := L) H)}
+    (ha : a ∈ (baseChange (K := L) H).innerAut.range) (σ : L ≃ₐ[k] L) :
+    σ • a ∈ (baseChange (K := L) H).innerAut.range := by
+  obtain ⟨g, hg⟩ := mem_range_innerAut_iff.1 ha
+  refine mem_range_innerAut_iff.2 ⟨σ • g, Iso.ext ?_⟩
+  rw [AlgEquiv.smul_aut_asIso_hom, hg, scalarConj_conjIso, _root_.CommHopfAlgCat.ofHom_hom]
 
 /-- Let `ψ₁ : G_L ≅ G'₁_L` and `ψ₂ : G_L ≅ G'₂_L` satisfy `σ(ψ₁) = ψ₁ ∘ Ad(z₁)` and
 `σ(ψ₂) = ψ₂ ∘ Ad(z₂)`. If `z₂ = g z₁ σ(g)⁻¹`, then a homomorphism `F` over `L` with

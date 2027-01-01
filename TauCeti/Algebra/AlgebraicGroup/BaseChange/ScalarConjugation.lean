@@ -9,6 +9,8 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.HomConjugation
 public import TauCeti.Algebra.Bialgebra.GaloisDescent
 public import TauCeti.Algebra.Bialgebra.ScalarConjugation
 public import TauCeti.Algebra.Bialgebra.SemilinearAut
+public import TauCeti.Algebra.TensorProduct.ScalarConj.Basic
+public import TauCeti.CategoryTheory.Aut.Basic
 
 /-!
 # Scalar automorphisms and conjugacy after base change
@@ -22,6 +24,10 @@ change of a point with values in the ground ring commutes with the scalar automo
 (`TauCeti.AlgHom.pointsBaseChange_smul`). For points with values in the scalars, or in algebras
 over the scalars with a homomorphism which acts on them by the scalar automorphism, see
 `AlgEquiv.baseChangePointsMulEquiv_mapValue_smul`.
+
+The scalar automorphisms act by conjugation on the automorphism group of a scalar extension
+(`TauCeti.CommHopfAlgCat.autMulDistribMulAction`), and the map to the automorphisms of the
+coordinate algebra is equivariant (`AlgEquiv.autToAlgEquiv_smul`).
 
 For a composite of two isomorphisms after base change,
 `CategoryTheory.Iso.inv_comp_scalarConj_trans` computes the transport of scalar conjugation.
@@ -97,16 +103,72 @@ theorem AlgHom.toConv_scalarConj {k K H G : Type*}
 
 namespace TauCeti.CommHopfAlgCat
 
-universe u
+universe u v w
 
 section Geometric
 
-universe v w
-
-open _root_.CommHopfAlgCat (ofHom hom_ofHom)
+open _root_.CommHopfAlgCat (ofHom hom_ofHom autToAlgEquiv autToAlgEquiv_apply)
 
 variable {k : Type u} {L : Type w} [CommRing k] [CommRing L] [Algebra k L]
   {H H' H'' : _root_.CommHopfAlgCat.{v} k}
+
+/-- Scalar conjugation of morphisms of scalar extensions preserves composition. -/
+theorem ofHom_scalarConj_comp (f : baseChange (K := L) H ⟶ baseChange (K := L) H')
+    (g : baseChange (K := L) H' ⟶ baseChange (K := L) H'') (σ : L ≃ₐ[k] L) :
+    ofHom ((f ≫ g).hom.scalarConj σ) =
+      ofHom (f.hom.scalarConj σ) ≫ ofHom (g.hom.scalarConj σ) := by
+  rw [_root_.CommHopfAlgCat.hom_comp, BialgHom.scalarConj_comp, _root_.CommHopfAlgCat.ofHom_comp]
+
+/-- Scalar conjugation preserves the relation that two morphisms compose to the identity. -/
+theorem ofHom_scalarConj_comp_eq_id {f : baseChange (K := L) H ⟶ baseChange (K := L) H'}
+    {g : baseChange (K := L) H' ⟶ baseChange (K := L) H} (h : f ≫ g = 𝟙 _) (σ : L ≃ₐ[k] L) :
+    ofHom (f.hom.scalarConj σ) ≫ ofHom (g.hom.scalarConj σ) = 𝟙 _ := by
+  rw [← ofHom_scalarConj_comp, h, hom_id_eq_bialgHom_id, AlgEquiv.scalarConj_bialgHom_id,
+    _root_.CommHopfAlgCat.ofHom_id]
+
+-- Not `@[simp]`: `hom_baseChangeMap` and `BialgHom.scalarConj_baseChange` rewrite the left side.
+/-- Scalar conjugation fixes the scalar extension of a morphism over the ground ring. -/
+theorem ofHom_scalarConj_baseChangeMap (f : H ⟶ H') (σ : L ≃ₐ[k] L) :
+    ofHom ((baseChangeMap (K := L) f).hom.scalarConj σ) = baseChangeMap (K := L) f := by
+  rw [hom_baseChangeMap, BialgHom.scalarConj_baseChange, ← hom_baseChangeMap,
+    _root_.CommHopfAlgCat.ofHom_hom]
+
+/-- The scalar automorphisms act by conjugation on the automorphism group of the scalar extension of
+an affine group. -/
+noncomputable scoped instance autMulDistribMulAction :
+    MulDistribMulAction (L ≃ₐ[k] L) (Aut (baseChange (K := L) H)) where
+  smul σ a := .of
+    { hom := ofHom (a.asIso.hom.hom.scalarConj σ)
+      inv := ofHom (a.asIso.inv.hom.scalarConj σ)
+      hom_inv_id := ofHom_scalarConj_comp_eq_id a.asIso.hom_inv_id σ
+      inv_hom_id := ofHom_scalarConj_comp_eq_id a.asIso.inv_hom_id σ }
+  one_smul _ := Aut.ext_asIso_hom <| congrArg ofHom (BialgHom.scalarConj_one _)
+  mul_smul σ τ _ := Aut.ext_asIso_hom <| congrArg ofHom (BialgHom.scalarConj_mul σ τ _)
+  smul_mul σ _ _ := Aut.ext_asIso_hom <| congrArg ofHom (BialgHom.scalarConj_comp σ _ _)
+  smul_one σ := Aut.ext_asIso_hom <| congrArg ofHom (AlgEquiv.scalarConj_bialgHom_id σ)
+
+/-- The coordinate map of `σ • a` is the scalar conjugate of the coordinate map of `a`. -/
+@[simp]
+theorem _root_.AlgEquiv.smul_aut_asIso_hom (σ : L ≃ₐ[k] L) (a : Aut (baseChange (K := L) H)) :
+    (σ • a).asIso.hom = ofHom (a.asIso.hom.hom.scalarConj σ) :=
+  (rfl)
+
+/-- The inverse coordinate map of `σ • a` is the scalar conjugate of the inverse coordinate map of
+`a`. -/
+@[simp]
+theorem _root_.AlgEquiv.smul_aut_asIso_inv (σ : L ≃ₐ[k] L) (a : Aut (baseChange (K := L) H)) :
+    (σ • a).asIso.inv = ofHom (a.asIso.inv.hom.scalarConj σ) :=
+  (rfl)
+
+open scoped AlgEquiv in
+/-- The map from automorphisms of the Hopf algebra to automorphisms of the algebra is equivariant
+for the scalar automorphisms. -/
+theorem _root_.AlgEquiv.autToAlgEquiv_smul (σ : L ≃ₐ[k] L) (a : Aut (baseChange (K := L) H)) :
+    autToAlgEquiv (baseChange (K := L) H) (σ • a) =
+      (σ • autToAlgEquiv (baseChange (K := L) H) a : L ⊗[k] H ≃ₐ[L] L ⊗[k] H) :=
+  AlgEquiv.ext fun x ↦ by
+    rw [autToAlgEquiv_apply, AlgEquiv.smul_aut_asIso_hom, hom_ofHom, BialgHom.scalarConj_apply,
+      AlgEquiv.scalarConj_smul_apply, autToAlgEquiv_apply]
 
 /-- **Composition of geometric isomorphisms.** If `e` and `f` represent `ψ` and `η` in coordinates,
 the automorphism of `η ∘ ψ` is the composite of the transport of the automorphism of `η`
@@ -118,13 +180,8 @@ theorem _root_.CategoryTheory.Iso.inv_comp_scalarConj_trans
     (f ≪≫ e).inv ≫ ofHom ((f ≪≫ e).hom.hom.scalarConj σ) =
       (e.inv ≫ (f.inv ≫ ofHom (f.hom.hom.scalarConj σ)) ≫ e.hom) ≫
         (e.inv ≫ ofHom (e.hom.hom.scalarConj σ)) := by
-  have h : ofHom ((f ≪≫ e).hom.hom.scalarConj σ) =
-      ofHom (f.hom.hom.scalarConj σ) ≫ ofHom (e.hom.hom.scalarConj σ) := by
-    apply _root_.CommHopfAlgCat.hom_ext
-    simp only [Iso.trans_hom, hom_ofHom, _root_.CommHopfAlgCat.hom_comp,
-      BialgHom.scalarConj_comp]
-  rw [h, Iso.trans_inv]
-  simp only [Category.assoc, Iso.hom_inv_id_assoc]
+  simp only [Iso.trans_hom, Iso.trans_inv, ofHom_scalarConj_comp, Category.assoc,
+    Iso.hom_inv_id_assoc]
 
 end Geometric
 
@@ -158,8 +215,8 @@ theorem scalarConj_innerConjugation (σ : K ≃ₐ[k] K)
 
 section GaloisDescent
 
-variable {k K : Type u} [Field k] [Field K] [Algebra k K] [Algebra.IsInvariant k K (K ≃ₐ[k] K)]
-  {H G : _root_.CommHopfAlgCat.{u} k}
+variable {k : Type u} {K : Type w} [Field k] [Field K] [Algebra k K]
+  [Algebra.IsInvariant k K (K ≃ₐ[k] K)] {H G : _root_.CommHopfAlgCat.{v} k}
 
 /-- Descent to `k` of an isomorphism between scalar extensions to `K` that is fixed by all scalar
 conjugations, where `k` is the fixed field of `Gal(K/k)`, for instance `K/k` is Galois. -/

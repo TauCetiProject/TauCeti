@@ -41,6 +41,9 @@ pinned automorphism.
   `SemidirectProduct.mulEquivSubgroup`.
 * `TauCeti.Pinning.outerAutEquivPinnedAut`: the group of outer automorphisms is isomorphic to the
   group of pinned automorphisms.
+* `TauCeti.Pinning.toPinnedAut`: the projection of the automorphisms onto the pinned automorphisms,
+  with kernel the inner automorphisms. By `TauCeti.Pinning.mul_inv_mem_range_innerAut_iff`, two
+  automorphisms differ by an inner automorphism exactly when their projections are equal.
 
 ## References
 
@@ -113,5 +116,51 @@ automorphism. -/
 theorem outerAutEquivPinnedAut_mk_eq_iff {σ : Aut H} {τ : P.pinnedAut} :
     P.outerAutEquivPinnedAut (QuotientGroup.mk σ) = τ ↔ σ⁻¹ * τ ∈ H.innerAut.range := by
   rw [← MulEquiv.eq_symm_apply, outerAutEquivPinnedAut_symm_apply, QuotientGroup.eq]
+
+/-- **The pinned part of an automorphism**: the homomorphism from the automorphisms to the pinned
+automorphisms that sends `σ` to the unique pinned automorphism which differs from `σ` by an inner
+one. -/
+noncomputable def toPinnedAut : Aut H →* P.pinnedAut :=
+  P.outerAutEquivPinnedAut.toMonoidHom.comp (QuotientGroup.mk' H.innerAut.range)
+
+/-- The pinned part of an automorphism is the pinned automorphism of its class. -/
+theorem toPinnedAut_apply (σ : Aut H) :
+    P.toPinnedAut σ = P.outerAutEquivPinnedAut (QuotientGroup.mk σ) :=
+  (rfl)
+
+/-- A pinned automorphism is its own pinned part. -/
+@[simp]
+theorem toPinnedAut_coe (σ : P.pinnedAut) : P.toPinnedAut σ = σ := by
+  rw [toPinnedAut_apply, outerAutEquivPinnedAut_mk_coe]
+
+/-- The automorphisms with trivial pinned part are the inner automorphisms. -/
+@[simp]
+theorem ker_toPinnedAut : P.toPinnedAut.ker = H.innerAut.range := by
+  ext σ
+  rw [MonoidHom.mem_ker, toPinnedAut_apply, EmbeddingLike.map_eq_one_iff,
+    QuotientGroup.eq_one_iff]
+
+/-- The pinned part of an inner automorphism is trivial. -/
+@[simp]
+theorem toPinnedAut_innerAut (g : WithConv (H →ₐ[k] k)) : P.toPinnedAut (H.innerAut g) = 1 := by
+  rw [← MonoidHom.mem_ker, ker_toPinnedAut]
+  exact ⟨g, rfl⟩
+
+/-- Two automorphisms differ by an inner automorphism exactly when they have the same pinned
+part. -/
+theorem mul_inv_mem_range_innerAut_iff {σ τ : Aut H} :
+    σ * τ⁻¹ ∈ H.innerAut.range ↔ P.toPinnedAut σ = P.toPinnedAut τ := by
+  rw [← ker_toPinnedAut P, ← div_eq_mul_inv, MonoidHom.div_mem_ker_iff]
+
+/-- The pinned part of `σ` is the unique pinned automorphism which differs from `σ` by an inner
+automorphism. -/
+theorem toPinnedAut_eq_iff {σ : Aut H} {τ : P.pinnedAut} :
+    P.toPinnedAut σ = τ ↔ σ * (τ : Aut H)⁻¹ ∈ H.innerAut.range := by
+  rw [mul_inv_mem_range_innerAut_iff P, toPinnedAut_coe]
+
+/-- An automorphism differs from its pinned part by an inner automorphism. -/
+theorem mul_inv_toPinnedAut_mem_range_innerAut (σ : Aut H) :
+    σ * (P.toPinnedAut σ : Aut H)⁻¹ ∈ H.innerAut.range :=
+  P.toPinnedAut_eq_iff.1 rfl
 
 end TauCeti.Pinning
