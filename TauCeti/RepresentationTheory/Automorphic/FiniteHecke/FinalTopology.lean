@@ -11,13 +11,13 @@ public import TauCeti.RepresentationTheory.Automorphic.UniformGrowth.FinalTopolo
 /-!
 # Finite Hecke operators on the space of functions of uniform moderate growth
 
-Let `G` be a real Lie group, `D` a topological group, for instance the archimedean and the finite
-adelic points of a reductive group, `H` a height on `G × D`, `Γ` a subgroup of `G × D` and `ν` a
-complex-valued Haar measure on `D`. The space `UniformModerateGrowth I H Γ` of left `Γ`-invariant
-functions of uniform moderate growth carries the locally convex final topology of its stages, the
-spaces of functions with a fixed open level and a fixed exponent. This file proves that the finite
-Hecke operators `R(a) f (x, t) = ∫ a(s) f (x, t s) dν(s)`, for `a` locally constant with compact
-support on `D`, are continuous on it. So the Hecke algebra of `D` acts on it by continuous
+Let `G` be a real Lie group, `D` a Hausdorff topological group, for instance the archimedean and the
+finite adelic points of a reductive group, `H` a height on `G × D`, `Γ` a subgroup of `G × D` and
+`ν` a complex-valued Haar measure on `D`. The space `UniformModerateGrowth I H Γ` of left
+`Γ`-invariant functions of uniform moderate growth carries the locally convex final topology of its
+stages, the spaces of functions with a fixed open level and a fixed exponent. This file proves that
+the finite Hecke operators `R(a) f (x, t) = ∫ a(s) f (x, t s) dν(s)`, for `a` locally constant with
+compact support on `D`, are continuous on it. So the Hecke algebra of `D` acts on it by continuous
 operators, which commute with the enveloping algebra and with right translation by `G`.
 
 On a stage, `R(a)` takes values in the stage of a level which fixes `a`, in general a different one.
@@ -38,7 +38,7 @@ keeping track of levels.
   algebra, with right translation by `G`, and with the inclusions for a smaller group and a larger
   height.
 * `TauCeti.UniformModerateGrowth.finiteHecke_normalizedIndicator_eq_self_iff`: `R(e_J)` fixes
-  exactly the functions of level `J`.
+  exactly the functions of level `J`, for a compact open subgroup `J` of invertible measure.
 
 ## References
 
@@ -152,8 +152,8 @@ theorem finiteHeckeAction_apply (b : HeckeAlgebra ν) :
     finiteHeckeAction I H Γ ν b = finiteHecke ν b.toCompactlySupported :=
   (rfl)
 
-/-- For a compact open subgroup `J`, the operator of the normalized indicator `e_J` fixes exactly
-the functions of level `J`. -/
+/-- For a compact open subgroup `J` of invertible measure, the operator of the normalized indicator
+`e_J` fixes exactly the functions of level `J`. -/
 theorem finiteHecke_normalizedIndicator_eq_self_iff {J : OpenSubgroup D}
     (hJ : IsCompact (J : Set D)) (h : IsUnit (ν (J.toCompactOpens hJ)))
     {f : UniformModerateGrowth I H Γ} :

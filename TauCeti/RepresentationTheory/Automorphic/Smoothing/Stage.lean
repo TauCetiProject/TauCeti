@@ -15,17 +15,20 @@ import TauCeti.RepresentationTheory.Automorphic.Smoothing.Deriv
 /-!
 # Smoothing is continuous on functions of uniform moderate growth
 
-Let `G` be a real Lie group, `Gf` a topological group, `K` a height on `G × Gf` such that some
-negative power of `K (·, 1)` is integrable, and `Γ` a subgroup of `G × Gf`, for instance the group
-of rational points of a reductive group. An adelic Schwartz function `Φ` acts on a function `f` of
-uniform moderate growth by `(R(Φ) f) x = ∫ p, Φ p * f (x * p) ∂(μ.prod m)`. This file proves that
-`R(Φ) f` depends continuously on both `Φ` and `f`, for `Φ` of a fixed compact support and open level
-`J'` in the finite variable, and `f` of a fixed level `J` and a fixed exponent `N`. The result has
-level `J'` and the same exponent `N`.
+Let `G` be a second countable real Lie group and `Gf` a Hausdorff topological group, with
+left-invariant measures `μ` and `m`, where `m` is s-finite and finite on compact sets. Let `K` be a
+height on `G × Gf` such that some negative power of `K (·, 1)` is `μ`-integrable, and `Γ` a subgroup
+of `G × Gf`, for instance the group of rational points of a reductive group. An adelic Schwartz
+function `Φ` acts on a function `f` of uniform moderate growth by
+`(R(Φ) f) x = ∫ p, Φ p * f (x * p) ∂(μ.prod m)`. This file proves that `R(Φ) f` depends continuously
+on both `Φ` and `f`, for `Φ` of a fixed compact support and open level `J'` in the finite variable,
+and `f` of a fixed level `J` and a fixed exponent `N`. The result has level `J'` and the same
+exponent `N`.
 
-The reason is the estimate `p_u(R(Φ) f) ≤ C * ∫ K ^ k * ‖u · Φ‖ * p_1(f)` for every `u` in the
-enveloping algebra, where `C` and `k` depend only on `K` and `N`. All derivatives fall on `Φ`, so on
-the right only the supremum of `‖f‖ / K ^ N` occurs. The integral is a continuous seminorm of `Φ`.
+The reason is the estimate `p_u(R(Φ) f) ≤ A * ∫ K ^ k * ‖u · Φ‖ * p_1(f)` for every `u` in the
+enveloping algebra, where `A` and `k` do not depend on `u`, `Φ` and `f`. All derivatives fall on
+`Φ`, so on the right only the supremum of `‖f‖ / K ^ N` occurs. The integral is a continuous
+seminorm of `Φ`.
 
 ## Main definitions
 
@@ -35,8 +38,9 @@ the right only the supremum of `‖f‖ / K ^ N` occurs. The integral is a conti
 
 ## Main results
 
-* `TauCeti.AdelicSchwartzFunction.smoothing_mem_uniformGrowthStage`: `R(Φ) φ` has uniform moderate
-  growth if `φ` is a measurable function of moderate growth.
+* `TauCeti.AdelicSchwartzFunction.smoothing_mem_uniformGrowthStage`: `R(Φ) φ` lies in the
+  stage of the level `J` and the exponent `N` if `Φ` is left invariant under `J` in the finite
+  variable and `φ = O(K ^ N)` is a left `Γ`-invariant measurable function.
 * `TauCeti.UniformGrowthStage.exists_forall_seminorm_smoothing_le`: the estimate.
 * `TauCeti.UniformGrowthStage.continuous_smoothing`: joint continuity.
 

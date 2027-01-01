@@ -41,7 +41,7 @@ weighted integral of a derivative is at most a seminorm of the function times
   `q ↦ Φ q * Ψ (q⁻¹ * p)` is integrable.
 * `TauCeti.adelicSchwartzStage.integral_pow_mul_invariantDeriv_le`: the bound by a seminorm.
 * `TauCeti.AdelicSchwartzFunction.continuous_integralSeminorm`: the weighted `L¹` seminorms
-  `Φ ↦ ∫ K ^ k * ‖Φ‖` are continuous.
+  `Φ ↦ ∫ K ^ k * ‖Φ‖` are continuous, if `Gf` is Hausdorff and `m` is s-finite.
 
 ## References
 
@@ -211,7 +211,8 @@ theorem integralSeminorm_apply (k : ℕ) (Φ : AdelicSchwartzFunction I K.restri
     integralSeminorm I m hK k Φ = ∫ p, K p ^ k * ‖Φ p‖ ∂μ.prod m :=
   (rfl)
 
-/-- **The weighted `L¹` seminorms are continuous** on the space of adelic Schwartz functions. -/
+/-- **The weighted `L¹` seminorms are continuous** on the space of adelic Schwartz functions,
+if `Gf` is Hausdorff and `m` is s-finite. -/
 theorem continuous_integralSeminorm [T2Space Gf] [SFinite m] (k : ℕ) :
     Continuous (integralSeminorm I m hK k) := by
   refine (FinalLocallyConvexTopology.continuous_seminorm_iff (stageFamily I K.restrictFst Gf) _).2

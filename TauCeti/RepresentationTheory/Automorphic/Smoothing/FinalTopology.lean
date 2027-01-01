@@ -15,14 +15,16 @@ import TauCeti.RepresentationTheory.Automorphic.Smoothing.Deriv
 /-!
 # Smoothing on the space of functions of uniform moderate growth
 
-Let `G` be a real Lie group, `Gf` a topological group, for instance the archimedean and the finite
-adelic points of a reductive group, `K` a height on `G × Gf` such that some negative power of
-`K (·, 1)` is integrable, and `Γ` a subgroup of `G × Gf`. The space `UniformModerateGrowth I K Γ` of
-left `Γ`-invariant functions of uniform moderate growth carries the locally convex final topology of
-its stages, and so does the space of adelic Schwartz functions. This file proves that the operators
-`(R(Φ) f) x = ∫ p, Φ p * f (x * p) ∂(μ.prod m)` are continuous on `UniformModerateGrowth I K Γ`, and
-that `R(Φ) f` also depends continuously on `Φ`. The convolution algebra of adelic Schwartz functions
-thus acts by continuous operators.
+Let `G` be a second countable real Lie group and `Gf` a Hausdorff topological group, for instance
+the archimedean and the finite adelic points of a reductive group, with left-invariant measures `μ`
+and `m`, where `m` is s-finite and finite on compact sets. Let `K` be a height on `G × Gf` such that
+some negative power of `K (·, 1)` is `μ`-integrable, and `Γ` a subgroup of `G × Gf`. The space
+`UniformModerateGrowth I K Γ` of left `Γ`-invariant functions of uniform moderate growth carries the
+locally convex final topology of its stages, and so does the space of adelic Schwartz functions.
+This file proves that the operators `(R(Φ) f) x = ∫ p, Φ p * f (x * p) ∂(μ.prod m)` are continuous
+on `UniformModerateGrowth I K Γ`, and that `R(Φ) f` also depends continuously on `Φ`. If `Gf` is
+second countable, the convolution algebra of adelic Schwartz functions thus acts by continuous
+operators.
 
 Joint continuity in `Φ` and `f` is proved on the stages, for `Φ` of fixed support and level in the
 finite variable and `f` of fixed level and exponent. It is not claimed for the final topologies.
@@ -37,7 +39,8 @@ finite variable and `f` of fixed level and exponent. It is not claimed for the f
 
 * `TauCeti.UniformModerateGrowth.continuous_smoothing_left`: continuity in `Φ`.
 * `TauCeti.UniformModerateGrowth.continuous_smoothing_ofStage`: joint continuity on the stages.
-* `TauCeti.UniformModerateGrowth.smoothing_convolution`: `R(Φ * Φ') = R(Φ) R(Φ')`.
+* `TauCeti.UniformModerateGrowth.smoothing_convolution`: `R(Φ * Φ') = R(Φ) R(Φ')`, if
+  `Gf` is second countable.
 * `TauCeti.UniformModerateGrowth.representation_smoothing`: `R(u) R(Φ) = R(u · Φ)` for `u` in the
   enveloping algebra.
 * `TauCeti.UniformModerateGrowth.contRepresentation_smoothing`,
@@ -170,7 +173,7 @@ theorem continuous_smoothing_left : Continuous fun Φ ↦ smoothing (m := m) hK 
 /-! ### Convolution, derivatives and translations -/
 
 /-- **The convolution algebra of adelic Schwartz functions acts by continuous operators** on the
-functions of uniform moderate growth: `R(Φ * Φ') = R(Φ) R(Φ')`. -/
+functions of uniform moderate growth, if `Gf` is second countable: `R(Φ * Φ') = R(Φ) R(Φ')`. -/
 theorem smoothing_convolution [SecondCountableTopology Gf] :
     smoothing (m := m) hK
         (AdelicSchwartzFunction.convolution hK (.ofMeasureRCLike ℂ m) Φ Φ') =
@@ -203,7 +206,7 @@ theorem contRepresentation_smoothing (y : G × Gf) :
       AdelicSchwartzFunction.rightTranslate_smoothing]
 
 /-- **Smoothing of a right translate**: `R(Φ) (R(y) f) = R(Φ (· y⁻¹)) f`, if the measures are also
-right invariant, for instance if `G` and `Gf` are unimodular. -/
+right invariant, for instance if they are Haar measures on unimodular groups. -/
 theorem smoothing_contRepresentation [μ.IsMulRightInvariant] [m.IsMulRightInvariant]
     (y : G × Gf) :
     smoothing (m := m) hK Φ (contRepresentation I K Γ y f) =
@@ -217,9 +220,9 @@ theorem smoothing_contRepresentation [μ.IsMulRightInvariant] [m.IsMulRightInvar
       ← Prod.mul_def, AdelicSchwartzFunction.rightTranslate_apply]
     simpa [mul_assoc] using h
 
-/-- **Change of the height and of the group.** If the height `K'` is polynomially dominated by `K`,
-then the operators `R(Φ)` relative to `K` and `K'` agree on the functions of uniform moderate growth
-relative to `K'`. -/
+/-- **Change of the height and of the group.** If the height `K'` is polynomially dominated by `K`
+and `Γ` is contained in `Γ'`, then the operators `R(Φ)` relative to `K` and `K'` agree on the
+functions of uniform moderate growth relative to `K'` and `Γ'`. -/
 theorem smoothing_inclusion (h : HasModerateGrowth K K') (hΓ : Γ ≤ Γ')
     (hK' : K'.restrictFst.HasIntegrableInvPow μ) (f : UniformModerateGrowth I K' Γ') :
     smoothing (m := m) hK Φ (inclusion hΓ h f) =
