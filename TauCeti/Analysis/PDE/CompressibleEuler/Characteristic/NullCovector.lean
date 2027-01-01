@@ -168,15 +168,16 @@ theorem eq_sub_smul_waveNormal_of_apply_le (h : ζ.comp (ContinuousLinearMap.inr
   have hN : ⟪waveNormal ζ, w - κ.2⟫ + κ.1 ≤ 0 := by
     rw [← sub_nonpos, apply_sub_apply_sub_smul_waveNormal h] at hle
     exact nonpos_of_mul_nonpos_right hle (norm_pos_iff.2 h)
-  have hsq : ‖w - (κ.2 - κ.1 • waveNormal ζ)‖ ^ 2 =
-      ‖w - κ.2‖ ^ 2 + 2 * κ.1 * ⟪waveNormal ζ, w - κ.2⟫ + κ.1 ^ 2 := by
-    rw [← sub_add, norm_add_sq_real, real_inner_smul_right, real_inner_comm, norm_smul,
-      norm_waveNormal h, mul_one, Real.norm_eq_abs, sq_abs]
+  have hCS := (abs_le.1 (abs_real_inner_le_norm (waveNormal ζ) (w - κ.2))).1
+  rw [norm_waveNormal h, one_mul] at hCS
+  have hnorm : ‖-(κ.1 • waveNormal ζ)‖ = κ.1 := by
+    rw [norm_neg, norm_smul, norm_waveNormal h, mul_one, Real.norm_of_nonneg hc]
+  have heq : w - κ.2 = -(κ.1 • waveNormal ζ) := by
+    refine eq_of_norm_le_re_inner_eq_norm_sq (𝕜 := ℝ) (hw.trans_eq hnorm.symm) ?_
+    have hinner : ⟪waveNormal ζ, w - κ.2⟫ = -κ.1 := by linarith
+    rw [hnorm, RCLike.re_to_real, inner_neg_right, real_inner_smul_right, real_inner_comm, hinner]
     ring
-  have hle' : ‖w - κ.2‖ ^ 2 ≤ κ.1 ^ 2 := by gcongr
-  have h₀ : ‖w - (κ.2 - κ.1 • waveNormal ζ)‖ ^ 2 ≤ 0 := by nlinarith
-  exact sub_eq_zero.1 (norm_eq_zero.1 ((pow_eq_zero_iff two_ne_zero).1
-    (h₀.antisymm (by positivity))))
+  rw [sub_eq_add_neg, ← heq, add_sub_cancel]
 
 end Cone
 
