@@ -81,7 +81,9 @@ the sum of the products of the components of complementary degrees
 The top component of a nonzero polynomial is nonzero
 (`MvPolynomial.homogeneousComponent_totalDegree_ne_zero`), and a polynomial of total degree at
 most `m` is the sum of its components of degree at most `m`
-(`MvPolynomial.sum_homogeneousComponent_of_totalDegree_le`). The component of degree `m * deg p`
+(`MvPolynomial.sum_homogeneousComponent_of_totalDegree_le`). Over a semifield,
+`MvPolynomial.eval_add_smul_eq_pow_mul_sum` expands the value on an affine line in terms of
+these components and the inverse of the line parameter. The component of degree `m * deg p`
 of `p ^ m` is the `m`-th power of the top component of `p`
 (`MvPolynomial.homogeneousComponent_mul_totalDegree_pow`), and without zero divisors subtracting
 `r p ^ m` from a nonconstant `q` lowers its degree exactly when `deg q = m * deg p` and the
@@ -762,6 +764,24 @@ theorem IsHomogeneous.exists_eq_rename_succ_add_X_zero_mul {n d : ℕ}
 end CommSemiring
 
 section Field
+
+/-- If `P` has total degree at most `m`, then
+`P(w + τ • u) = τ ^ m Σₖ τ⁻¹ ^ (m - k) P_k(u + τ⁻¹ • w)`
+for `τ ≠ 0`, the sum running over the homogeneous components `P_k`, `k ≤ m`. -/
+theorem eval_add_smul_eq_pow_mul_sum {𝕜 : Type*} [Semifield 𝕜] {P : MvPolynomial σ 𝕜} {m : ℕ}
+    (hm : P.totalDegree ≤ m) (w u : σ → 𝕜) {τ : 𝕜}
+    (hτ : τ ≠ 0) :
+    eval (w + τ • u) P = τ ^ m *
+      ∑ k ∈ Finset.range (m + 1),
+        τ⁻¹ ^ (m - k) * eval (u + τ⁻¹ • w) (homogeneousComponent k P) := by
+  have hpt : w + τ • u = τ • (u + τ⁻¹ • w) := by
+    rw [smul_add, smul_smul, mul_inv_cancel₀ hτ, one_smul, add_comm]
+  conv_lhs => rw [hpt, ← sum_homogeneousComponent_of_totalDegree_le hm, map_sum]
+  rw [Finset.mul_sum]
+  refine Finset.sum_congr rfl fun k hk ↦ ?_
+  obtain ⟨j, hj⟩ := Nat.exists_eq_add_of_le (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk))
+  rw [(homogeneousComponent_isHomogeneous k P).eval_smul, hj, Nat.add_sub_cancel_left, pow_add,
+    mul_assoc, inv_pow, mul_inv_cancel_left₀ (pow_ne_zero j hτ)]
 
 /-- **Averaging over the `n`-th roots of unity.** If scaling the point `x` by every `n`-th root of
 unity `ζ ^ j` scales the value of `P` by `(ζ ^ j) ^ a`, then the value of `P` at `x` is the sum of
