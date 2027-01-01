@@ -81,7 +81,8 @@ meeting `φ⁻¹(|P|)`, since such a simplex lies in a closed simplex of `K` mee
 comes from `L`, and the vertices of `L` are not those of `B`. So `B` survives both steps as
 literally the same simplices with the same map
 (`TauCeti.IsStarMImmersion.exists_isStarMImmersion_range_eq_union_of_disjoint`). In the half-space
-form, the new complex again keeps any compact set `C` covered and satisfies the boundary invariant
+form, the new complex again keeps any compact set `C` covered and satisfies the boundary invariant,
+and its image leaves the old one only at points read in the chart within a prescribed `δ > 0` of `U`
 (`TauCeti.IsStarMImmersion.exists_isStarMImmersion_subset_interior_range_of_range_eq_of_disjoint`).
 
 ## Main results
@@ -102,7 +103,8 @@ form, the new complex again keeps any compact set `C` covered and satisfies the 
   on a finite subdivision which leaves unchanged, with the same map, a relabelled subcomplex with
   no vertex in common with the part of the complex near the chart.
 * `TauCeti.IsStarMImmersion.exists_isStarMImmersion_subset_interior_range_of_range_eq_of_disjoint`:
-  for a half-space model, the same step keeping the covered region and the boundary invariant.
+  for a half-space model, the same step keeping the covered region and the boundary invariant,
+  and adding to the old image only points read in the chart near `U`.
 
 ## References
 
@@ -700,10 +702,11 @@ and every closed simplex of `K` whose image meets `φ⁻¹(U)` is the image of a
 
 Then there is an injective `C^(min n ∞)` star immersion `F` of a complex on finitely many points of
 `M`, with the same property at the boundary, whose image has in its interior both `C` and the
-interior in `M` of `φ⁻¹(|P|)`, and which leaves `B` unchanged: there is an injective map `gB` from
-the vertices of `B` to those of the new complex, relabelling `B` into it, along which `F` agrees
-with `f` on `|B|`, whose image consists of the vertices that `F` sends into `f(|B|)`, and such that
-every face with all its vertices in the image of `gB` is the image of a face of `B`.
+interior in `M` of `φ⁻¹(|P|)`, which for a prescribed `δ > 0` adds to the image of `f` only points
+of the chart source read within `δ` of `U`, and which leaves `B` unchanged: there is an injective
+map `gB` from the vertices of `B` to those of the new complex, relabelling `B` into it, along which
+`F` agrees with `f` on `|B|`, whose image consists of the vertices that `F` sends into `f(|B|)`, and
+such that every face with all its vertices in the image of `gB` is the image of a face of `B`.
 
 This is the step that the construction of a smooth triangulation of a non-compact manifold by
 chart polyhedra iterates (Munkres, proof of Theorem 10.6). -/
@@ -724,12 +727,14 @@ theorem IsStarMImmersion.exists_isStarMImmersion_subset_interior_range_of_range_
       σ.val ∈ L.toPreAbstractSimplicialComplex.map fL)
     {β : Type*} {B : AbstractSimplicialComplex β} {fB : β ↪ ι}
     (hB : B.toPreAbstractSimplicialComplex.map fB ≤ K.toPreAbstractSimplicialComplex)
-    (hLB : Disjoint (range fL) (range fB)) :
+    (hLB : Disjoint (range fL) (range fB)) {δ : ℝ} (hδ : 0 < δ) :
     ∃ (V : Set M) (K' : AbstractSimplicialComplex V) (F : Realization K' → M) (gB : β ↪ V)
       (hgB : B.toPreAbstractSimplicialComplex.map gB ≤ K'.toPreAbstractSimplicialComplex),
       Finite V ∧ IsStarMImmersion I (min n ∞) F ∧ Injective F ∧
         (∀ x, F x ∈ I.boundary M ↔ ∀ v ∈ x.val.support, F (vertex K' v) ∈ I.boundary M) ∧
         C ∪ interior ((extChartAt I x₀).symm '' P.space) ⊆ interior (range F) ∧
+        range F ⊆
+          range f ∪ (extChartAt I x₀).source ∩ extChartAt I x₀ ⁻¹' Metric.thickening δ U ∧
         F ∘ (SimplicialMap.ofMapLE gB hgB).realizationMap =
           f ∘ (SimplicialMap.ofMapLE fB hB).realizationMap ∧
         (∀ v, v ∈ range gB ↔
@@ -742,13 +747,27 @@ theorem IsStarMImmersion.exists_isStarMImmersion_subset_interior_range_of_range_
   obtain ⟨J, hJ, hJf, G, hG, -, hclose, hout, hconv, V, K', F, gB, hgB, hV, hF, hFi, hFr, hFB,
       hvB, hfaceB, hFT⟩ :=
     h.exists_isStarMImmersion_range_eq_union_of_disjoint hn hf hL hLs hLU hB hLB hP hU hPU
-      ((inter_subset_inter_left _ subset_closure).trans hUt) hε
+      ((inter_subset_inter_left _ subset_closure).trans hUt) (lt_min hε hδ)
   set e := hJ.coordinateRealizationHomeomorph hJf
+  -- The new image leaves the old one only within `δ` of `U` in the chart.
+  have hFU : range F ⊆
+      range f ∪ (extChartAt I x₀).source ∩ extChartAt I x₀ ⁻¹' Metric.thickening δ U := by
+    rw [hFr]
+    rintro _ (⟨x, rfl⟩ | ⟨y, hy, rfl⟩)
+    · by_cases hx : f (e x) ∈ (extChartAt I x₀).source ∩ extChartAt I x₀ ⁻¹' U
+      · obtain ⟨hxs, hxε⟩ := hclose x hx.1
+        exact Or.inr ⟨hxs, Metric.mem_thickening_iff.mpr
+          ⟨_, hx.2, (dist_eq_norm _ _).trans_lt (hxε.trans_le (min_le_right _ _))⟩⟩
+      · exact Or.inl (hout x hx ▸ mem_range_self _)
+    · have hyt := hUt ⟨subset_closure (hPU hy).1, (hPU hy).2⟩
+      refine Or.inr ⟨(extChartAt I x₀).map_target hyt, ?_⟩
+      rw [mem_preimage, (extChartAt I x₀).right_inv hyt]
+      exact Metric.self_subset_thickening hδ _ (hPU hy).1
   exact ⟨V, K', F, gB, hgB, hV, hF, hFi, iff_forall_mem_boundary_of_range_eq hI hFT hfbd,
     union_subset_interior_range_of_range_eq hI hcover e.symm.continuous e.apply_symm_apply
-      hG.continuous hclose hout hconv
+      hG.continuous (fun x hx => (hclose x hx).imp_right (·.trans_le (min_le_left _ _))) hout hconv
       (fun x x' _ hx hxx' => (hfbd x').mpr fun v hv => (hfbd x).mp hx v (hxx' hv)) hFr,
-    hFB, hvB, hfaceB⟩
+    hFU, hFB, hvB, hfaceB⟩
 
 end Disjoint
 
