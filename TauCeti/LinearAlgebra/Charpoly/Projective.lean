@@ -41,7 +41,9 @@ used here.
 
 If `π : R ^ n → M` and `σ : M → R ^ n` split `M` off a free module, then
 `projectiveCharpolyRev f` is the reversed characteristic polynomial of the matrix of `σ ∘ f ∘ π`
-(`LinearMap.projectiveCharpolyRev_eq_charpolyRev_toMatrix`). Through this description:
+(`LinearMap.projectiveCharpolyRev_eq_charpolyRev_toMatrix`); for the endomorphism of `R ^ n` given
+by a matrix `A` it is `det (1 - X A)` (`Matrix.projectiveCharpolyRev_mulVecLin`). Through this
+description:
 
 * its value at `t` is the determinant of `1 - t f` (`LinearMap.eval_projectiveCharpolyRev`), so
   its value at `0` is `1` (`LinearMap.eval_zero_projectiveCharpolyRev`) and it is nonzero over a
@@ -160,6 +162,13 @@ theorem projectiveCharpolyRev_eq_charpolyRev {ι : Type*} [Fintype ι] [Decidabl
     (b : Basis ι R M) (f : Module.End R M) :
     projectiveCharpolyRev f = (toMatrix b b f).charpolyRev := by
   rw [projectiveCharpolyRev_eq_charpolyRev_toMatrix b id id (id_comp _), id_comp, comp_id]
+
+/-- The reversed characteristic polynomial of the endomorphism `v ↦ A *ᵥ v` is `det (1 - X A)`. -/
+@[simp]
+theorem _root_.Matrix.projectiveCharpolyRev_mulVecLin {n : Type*} [Fintype n] [DecidableEq n]
+    (A : Matrix n n R) : projectiveCharpolyRev A.mulVecLin = A.charpolyRev := by
+  rw [projectiveCharpolyRev_eq_charpolyRev (Pi.basisFun R n), toMatrix_eq_toMatrix',
+    Matrix.toMatrix'_mulVecLin]
 
 /-- On a free module of finite rank, the reversed characteristic polynomial is the reverse of the
 characteristic polynomial. -/

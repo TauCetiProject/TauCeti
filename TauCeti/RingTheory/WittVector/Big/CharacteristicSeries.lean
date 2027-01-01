@@ -29,18 +29,16 @@ The ghost components `w_n(x)` are the coefficients of the logarithmic derivative
 
 over every commutative ring, with no hypothesis on torsion.
 
-## Main definitions
-
-* `TauCeti.BigWittVector.charSeries`: the characteristic series `χ(x)`.
+The definition `TauCeti.BigWittVector.charSeries`, its coefficients and its value
+`χ([r]) = 1 - r X` are in `TauCeti.RingTheory.WittVector.Big.PowerSeries`.
 
 ## Main results
 
 * `TauCeti.BigWittVector.charSeries_add`, `TauCeti.BigWittVector.charSeries_injective` and
   `TauCeti.BigWittVector.exists_charSeries_eq_iff`: `χ` turns sums into products, is injective, and
   its values are the power series with constant coefficient one.
-* `TauCeti.BigWittVector.charSeries_teichmuller`, `TauCeti.BigWittVector.charSeries_one` and
-  `TauCeti.BigWittVector.charSeries_verschiebung`: the values `χ([r]) = 1 - r X` and `χ(1) = 1 - X`,
-  and `χ(V_n(x))(X) = χ(x)(X ^ n)`.
+* `TauCeti.BigWittVector.charSeries_one` and `TauCeti.BigWittVector.charSeries_verschiebung`:
+  `χ(1) = 1 - X` and `χ(V_n(x))(X) = χ(x)(X ^ n)`.
 * `TauCeti.BigWittVector.X_mul_derivative_charSeries`: the **ghost identity**
   `X χ(x)' = -χ(x) ∑_{n ≥ 1} w_n(x) X ^ n`.
 * `TauCeti.BigWittVector.restrict_eq_restrict_iff_coeff_charSeries`: two big Witt vectors have the
@@ -65,19 +63,9 @@ open BigWitt
 
 variable {R R' : Type*} [CommRing R] [CommRing R']
 
-/-- The **characteristic series** `χ(x) = ∏_{d ≥ 1} (1 - x_d X ^ d)` of a full big Witt vector, the
-reciprocal of the series attached to `x` by `TauCeti.BigWitt.powerSeriesEquiv`. -/
-noncomputable def charSeries (x : BigWittVector ⊤ R) : R⟦X⟧ :=
-  ↑((powerSeriesEquiv R x).toMul.val⁻¹)
-
-/-- The characteristic series is the infinite Euler product `∏_{d ≥ 1} (1 - x_d X ^ d)`. -/
-theorem charSeries_eq_tprodOneSubCMulXPow (x : BigWittVector ⊤ R) :
-    charSeries x = tprodOneSubCMulXPow x.coeff :=
-  coe_powerSeriesEquiv_inv x
-
 /-- The characteristic series is a unit. -/
 theorem isUnit_charSeries (x : BigWittVector ⊤ R) : IsUnit (charSeries x) :=
-  Units.isUnit _
+  coe_powerSeriesEquiv_inv x ▸ Units.isUnit _
 
 /-- The characteristic series has constant coefficient one. -/
 @[simp]
@@ -89,20 +77,20 @@ theorem constantCoeff_charSeries (x : BigWittVector ⊤ R) : constantCoeff (char
 /-- The characteristic series of zero is `1`. -/
 @[simp]
 theorem charSeries_zero : charSeries (0 : BigWittVector ⊤ R) = 1 := by
-  simp [charSeries]
+  rw [← coe_powerSeriesEquiv_inv, map_zero, toMul_zero, Subgroup.coe_one, inv_one, Units.val_one]
 
 /-- The characteristic series turns sums of big Witt vectors into products. -/
 @[simp]
 theorem charSeries_add (x y : BigWittVector ⊤ R) :
     charSeries (x + y) = charSeries x * charSeries y := by
-  rw [charSeries, map_add, toMul_add, Subgroup.coe_mul, mul_inv, Units.val_mul, charSeries,
-    charSeries]
+  rw [← coe_powerSeriesEquiv_inv, map_add, toMul_add, Subgroup.coe_mul, mul_inv, Units.val_mul,
+    coe_powerSeriesEquiv_inv, coe_powerSeriesEquiv_inv]
 
 /-- The characteristic series of `-x` is the series attached to `x` by
 `TauCeti.BigWitt.powerSeriesEquiv`. -/
 theorem charSeries_neg (x : BigWittVector ⊤ R) :
     charSeries (-x) = ((powerSeriesEquiv R x).toMul.val : R⟦X⟧) := by
-  simp [charSeries]
+  rw [← coe_powerSeriesEquiv_inv, map_neg, toMul_neg, Subgroup.coe_inv, inv_inv]
 
 /-- The characteristic series of `-x` is inverse to that of `x`. -/
 @[simp]
@@ -110,17 +98,25 @@ theorem charSeries_mul_charSeries_neg (x : BigWittVector ⊤ R) :
     charSeries x * charSeries (-x) = 1 := by
   rw [← charSeries_add, add_neg_cancel, charSeries_zero]
 
-/-- The characteristic series turns multiples of a big Witt vector into powers. -/
+/-- The characteristic series turns multiples of a big Witt vector into powers. It is not a `simp`
+lemma: `nsmul_eq_mul` rewrites its left-hand side to that of `charSeries_natCast_mul`. -/
 theorem charSeries_nsmul (n : ℕ) (x : BigWittVector ⊤ R) :
     charSeries (n • x) = charSeries x ^ n := by
   induction n with
   | zero => rw [zero_nsmul, charSeries_zero, pow_zero]
   | succ n ih => rw [succ_nsmul, charSeries_add, ih, pow_succ]
 
+/-- The characteristic series of the product of `x` with a natural number `n` is the `n`-th power of
+that of `x`. -/
+@[simp]
+theorem charSeries_natCast_mul (n : ℕ) (x : BigWittVector ⊤ R) :
+    charSeries ((n : BigWittVector ⊤ R) * x) = charSeries x ^ n := by
+  rw [← nsmul_eq_mul, charSeries_nsmul]
+
 /-- A big Witt vector is determined by its characteristic series. -/
 theorem charSeries_injective : Function.Injective (charSeries : BigWittVector ⊤ R → R⟦X⟧) :=
   fun _ _ h ↦ (powerSeriesEquiv R).injective <| Additive.toMul.injective <| Subtype.ext <|
-    inv_injective <| Units.ext h
+    inv_injective <| Units.ext <| by rwa [coe_powerSeriesEquiv_inv, coe_powerSeriesEquiv_inv]
 
 /-- Two big Witt vectors are equal exactly when their characteristic series are. -/
 @[simp]
@@ -136,17 +132,17 @@ theorem exists_charSeries_eq_iff {f : R⟦X⟧} :
   exact ⟨mk' a, (charSeries_eq_tprodOneSubCMulXPow _).trans <| tprodOneSubCMulXPow_eq_iff.2
     fun d hd ↦ coeff_mk'_of_mem _ (TruncationSet.mem_top.2 hd)⟩
 
-/-! ### Teichmüller representatives, Verschiebung and coefficient maps -/
-
-/-- The characteristic series of the Teichmüller representative of `r` is `1 - r X`. -/
-@[simp]
-theorem charSeries_teichmuller (r : R) : charSeries (teichmuller ⊤ r) = 1 - C r * X :=
-  powerSeriesEquiv_teichmuller_inv r
+/-! ### The unit, Verschiebung and coefficient maps -/
 
 /-- The characteristic series of the unit of `W(R)` is `1 - X`. -/
 @[simp]
 theorem charSeries_one : charSeries (1 : BigWittVector ⊤ R) = 1 - X := by
   rw [← map_one (teichmuller ⊤), charSeries_teichmuller, map_one, one_mul]
+
+/-- The characteristic series of a natural number `n` in `W(R)` is `(1 - X) ^ n`. -/
+@[simp]
+theorem charSeries_natCast (n : ℕ) : charSeries (n : BigWittVector ⊤ R) = (1 - X) ^ n := by
+  rw [← nsmul_one, charSeries_nsmul, charSeries_one]
 
 /-- **Verschiebung is a substitution**: `χ(V_n(x))(X) = χ(x)(X ^ n)`. The restriction identifies the
 full truncation set with its quotient by `n`. -/
@@ -175,11 +171,10 @@ theorem X_mul_derivative_charSeries (x : BigWittVector ⊤ R) :
   -- in degree `n`, both sides only see the finite Euler product up to `n`
   have h := X_pow_dvd_iff.1 (X_pow_dvd_X_mul_derivative_prodOneSubCMulXPow_add_mul n x.coeff) n
     n.lt_succ_self
-  rw [map_add, coeff_X_mul_derivative, ← coeff_tprodOneSubCMulXPow,
-    ← charSeries_eq_tprodOneSubCMulXPow, ← coeff_X_mul_derivative] at h
+  rw [map_add, coeff_X_mul_derivative, ← coeff_charSeries, ← coeff_X_mul_derivative] at h
   rw [eq_neg_of_add_eq_zero_left h, map_neg, neg_inj]
   refine jet_eq_jet_iff.1 ?_ n n.lt_succ_self
-  rw [map_mul, map_mul, charSeries_eq_tprodOneSubCMulXPow, jet_tprodOneSubCMulXPow]
+  rw [map_mul, map_mul, jet_charSeries]
   congr 1
   refine jet_eq_jet_iff.2 fun k hk ↦ ?_
   simp only [map_sum, coeff_C_mul_X_pow, sum_ite_eq, mem_Ioc, coeff_mk]
@@ -194,9 +189,8 @@ to `{1, …, N}` exactly when their characteristic series agree modulo `X ^ (N +
 theorem restrict_eq_restrict_iff_coeff_charSeries {N : ℕ} {x y : BigWittVector ⊤ R} :
     restrict (le_top : TruncationSet.Ioc N ≤ ⊤) x = restrict le_top y ↔
       ∀ n ≤ N, PowerSeries.coeff n (charSeries x) = PowerSeries.coeff n (charSeries y) := by
-  simp_rw [charSeries_eq_tprodOneSubCMulXPow, ← Nat.lt_succ_iff]
-  rw [← jet_eq_jet_iff, jet_tprodOneSubCMulXPow, jet_tprodOneSubCMulXPow,
-    jet_prodOneSubCMulXPow_eq_jet_iff]
+  simp_rw [← Nat.lt_succ_iff]
+  rw [← jet_eq_jet_iff, jet_charSeries, jet_charSeries, jet_prodOneSubCMulXPow_eq_jet_iff]
   refine ⟨fun h n hn hN ↦ ?_, fun h ↦ ext fun n ↦ ?_⟩
   · have hmem := TruncationSet.mem_Ioc.2 ⟨hn, hN⟩
     simpa [coeff_restrict_of_mem _ _ hmem] using congrArg (fun z ↦ z.coeff n) h

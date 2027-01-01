@@ -107,6 +107,7 @@ theorem charWittVector_zero : (0 : Module.End R M).charWittVector = 0 := by
 
 /-- The big Witt vector of multiplication by `r` on a free module is the rank times the Teichmüller
 representative of `r`. -/
+@[simp]
 theorem charWittVector_smul_id [Module.Free R M] (r : R) :
     (r • id : Module.End R M).charWittVector = finrank R M • BigWittVector.teichmuller ⊤ r := by
   rw [charWittVector_eq_iff, projectiveCharpolyRev_smul_id, BigWittVector.charSeries_nsmul,
@@ -114,6 +115,7 @@ theorem charWittVector_smul_id [Module.Free R M] (r : R) :
   simp
 
 /-- The big Witt vector of the identity of a free module is the rank. -/
+@[simp]
 theorem charWittVector_id [Module.Free R M] :
     (id : Module.End R M).charWittVector = finrank R M := by
   simpa using charWittVector_smul_id (M := M) (1 : R)
@@ -189,11 +191,10 @@ variable {R : Type*} [CommRing R] {m n : Type*} [Fintype m] [Fintype n]
 /-- The characteristic series of the big Witt vector of a matrix is `det (1 - X A)`. -/
 theorem charSeries_charWittVector_mulVecLin [DecidableEq n] (A : Matrix n n R) :
     A.mulVecLin.charWittVector.charSeries = (A.charpolyRev : R⟦X⟧) := by
-  rw [LinearMap.charSeries_charWittVector,
-    LinearMap.projectiveCharpolyRev_eq_charpolyRev (Pi.basisFun R n),
-    LinearMap.toMatrix_eq_toMatrix', toMatrix'_mulVecLin]
+  rw [LinearMap.charSeries_charWittVector, projectiveCharpolyRev_mulVecLin]
 
 /-- The big Witt vector of a matrix is natural in the coefficient ring. -/
+@[simp]
 theorem charWittVector_mulVecLin_map {S : Type*} [CommRing S] (φ : R →+* S) (A : Matrix n n R) :
     (A.map φ).mulVecLin.charWittVector = BigWittVector.map φ A.mulVecLin.charWittVector := by
   classical
@@ -203,6 +204,7 @@ theorem charWittVector_mulVecLin_map {S : Type*} [CommRing S] (φ : R →+* S) (
 
 /-- **Multiplicativity in Kronecker products**: the big Witt vector of `A ⊗ₖ B` is the product of
 those of `A` and `B`. -/
+@[simp]
 theorem charWittVector_mulVecLin_kronecker (A : Matrix m m R) (B : Matrix n n R) :
     (A ⊗ₖ B).mulVecLin.charWittVector =
       A.mulVecLin.charWittVector * B.mulVecLin.charWittVector := by
