@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import TauCeti.Probability.RandomSums.CopyOfC0
+import TauCeti.MeasureTheory.Function.Lp.DisjointIndicator
 import TauCeti.MeasureTheory.Function.Lp.Indicator
+import TauCeti.MeasureTheory.Function.Lp.Linfty.CopyOfC0
 import TauCeti.MeasureTheory.Function.Lp.Rademacher
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Discrete
 
@@ -21,7 +24,10 @@ such a copy only if `X` does, and conversely when `μ` has a set of positive fin
 * `TauCeti.Probability.forall_not_antilipschitzWith_Lp_of_forall_not_antilipschitzWith`: if `X`
   contains no copy of `c₀`, neither does `Lᵖ(μ; X)`, for every measure `μ`;
 * `TauCeti.Probability.forall_not_antilipschitzWith_Lp_iff_forall_not_antilipschitzWith`: the
-  equivalence, for a measure with a set of positive finite measure.
+  equivalence, for a measure with a set of positive finite measure;
+* `TauCeti.Probability.forall_not_antilipschitzWith_Lp_iff_of_not_finiteDimensional`: if the scalar
+  space `Lᵖ(μ)`, `1 ≤ p ≤ ∞`, is infinite-dimensional and `X ≠ 0`, then `Lᵖ(μ; X)` contains no copy
+  of `c₀` exactly when `p < ∞` and `X` contains none.
 
 For the first, let `fⱼ` be the images of the coordinate vectors under a bounded-below map `T` into
 `Lᵖ`. Every signed sum of the `fⱼ` has norm at most `‖T‖`, so by Fubini's identity
@@ -33,8 +39,10 @@ Kwapień's sign test in its moment form
 dominates `‖fⱼ(t)‖ ^ p`. By dominated convergence `fⱼ → 0` in `Lᵖ`, whereas a bounded-below map
 keeps the images of the coordinate vectors away from zero.
 
-The exponent must be finite: the indicators of disjoint intervals span a copy of `c₀` in the
-scalar space `L∞[0, 1]`.
+The exponent must be finite: if `μ` has infinitely many disjoint sets of positive measure, as the
+Lebesgue measure on `[0, 1]` does, then the closed linear span of their indicators is a copy of `c₀`
+in the scalar space `L∞(μ)`. For a general measure,
+`TauCeti.forall_not_antilipschitzWith_Lp_top_iff` characterizes the absence of `c₀` in `L∞(μ; X)`.
 
 ## References
 
@@ -158,5 +166,22 @@ theorem forall_not_antilipschitzWith_Lp_iff_forall_not_antilipschitzWith [Comple
         (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' hp, Real.coe_toNNReal _ (by positivity),
         mul_comm, mul_inv_cancel_right₀ hc.ne']
   exact h (J.comp S) _ (hJ.comp hS)
+
+/-- **Copies of `c₀` in infinite-dimensional Bochner spaces.** Let `1 ≤ p ≤ ∞`, suppose that the
+scalar space `Lᵖ(μ)` is infinite-dimensional, and let `X` be a nonzero real or complex Banach space.
+The Bochner space `Lᵖ(μ; X)` contains no copy of `c₀`, that is admits no bounded-below continuous
+linear map from `C₀(ℕ, 𝕜)`, exactly when `p < ∞` and `X` contains no copy of `c₀`. -/
+theorem forall_not_antilipschitzWith_Lp_iff_of_not_finiteDimensional [CompleteSpace X]
+    [Nontrivial X] (h : ¬ FiniteDimensional 𝕜 (Lp 𝕜 p μ)) :
+    (∀ (T : C₀(ℕ, 𝕜) →L[𝕜] Lp X p μ) (K : ℝ≥0), ¬AntilipschitzWith K T) ↔
+      p ≠ ∞ ∧ ∀ (T : C₀(ℕ, 𝕜) →L[𝕜] X) (K : ℝ≥0), ¬AntilipschitzWith K T := by
+  rcases eq_or_ne p ∞ with rfl | hp
+  · obtain ⟨J⟩ := exists_linearIsometry_zeroAtInfty_Lp_top_of_not_finiteDimensional X h
+    exact iff_of_false (fun hX ↦ hX J.toContinuousLinearMap 1 J.antilipschitzWith)
+      fun hX ↦ hX.1 rfl
+  · obtain ⟨s, hs, hμs₀, hμs, -⟩ :=
+      (not_finiteDimensional_Lp_iff_exists_pairwise_disjoint hp).1 h
+    rw [forall_not_antilipschitzWith_Lp_iff_forall_not_antilipschitzWith hp (hs 0) (hμs₀ 0) (hμs 0),
+      and_iff_right hp]
 
 end TauCeti.Probability
