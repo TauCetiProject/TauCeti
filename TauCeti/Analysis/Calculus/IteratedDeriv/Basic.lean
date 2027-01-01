@@ -36,6 +36,8 @@ This file collects general results about `iteratedDeriv`:
   ordinary derivatives, the iterated derivatives of the initial function are the later functions,
   and the initial function is smooth if the sequence is infinite, and `C^m` if the sequence ends
   with a continuous `m`-th function.
+* `IsOpen.contDiffOn_infty_of_hasDerivAt`: on an open set, the initial function of an infinite
+  sequence of functions linked by ordinary derivatives is smooth.
 * `ContDiffOn.hasDerivAt_and_hasDerivAt_deriv`: a function that is `C²` on an open set has
   derivative `deriv f` there, and `deriv f` has derivative `iteratedDeriv 2 f` there.
 * `ContDiffOn.iteratedDeriv_of_isOpen`: on an open set, the `n`-th derivative of a `C^(m + n)`
@@ -55,6 +57,8 @@ This file collects general results about `iteratedDeriv`:
   `m + i ≤ n`.
 * `ContDiffOn.differentiableOn_iteratedDeriv`: on an open set, every iterated derivative of order
   `< n` of a `C^n` function is differentiable.
+* `ContDiffOn.hasDerivAt_iteratedDeriv_of_isOpen`: on an open set, the derivative of the `m`-th
+  iterated derivative of a `C^n` function, `m < n`, is its `(m + 1)`-th iterated derivative.
 * `TauCeti.iterate_smul_deriv_smul_eqOn_pow_smul_iteratedDeriv`: the operator identity
   `(x d/dx x)ⁿ = xⁿ (d/dx)ⁿ xⁿ` on `Cⁿ` functions (DLMF 13.3.29), which converts the derivative
   formulas of the confluent hypergeometric functions stated with `(x d/dx x)ⁿ` into ordinary
@@ -161,6 +165,16 @@ theorem contDiff_of_derivative_tower (F : ℕ → 𝕜 → E)
   intro k _
   rw [iteratedDeriv_eq_of_derivative_tower hF k]
   exact fun x ↦ (hF k x).differentiableAt
+
+/-- If `F (k + 1)` is the derivative of `F k` on an open set `U` for every `k`, then `F 0` is `C^∞`
+on `U`. -/
+theorem _root_.IsOpen.contDiffOn_infty_of_hasDerivAt {F : ℕ → 𝕜 → E} {U : Set 𝕜} (hU : IsOpen U)
+    (hF : ∀ k, ∀ x ∈ U, HasDerivAt (F k) (F (k + 1) x) x) : ContDiffOn 𝕜 ∞ (F 0) U := by
+  refine contDiffOn_of_differentiableOn_deriv fun m _ x hx ↦ ?_
+  have h : Set.EqOn (iteratedDerivWithin m (F 0) U) (F m) U := fun _ hy ↦
+    (iteratedDerivWithin_of_isOpen hU hy).trans
+      (iteratedDeriv_eqOn_of_derivative_tower hU (fun k _ ↦ hF k) hy)
+  exact (hF m x hx).differentiableAt.differentiableWithinAt.congr h (h hx)
 
 /-- A function that is `C²` on an open set `s` has derivative `deriv f x` at every `x ∈ s`, and
 `deriv f` has derivative `iteratedDeriv 2 f x` there. -/
@@ -326,6 +340,15 @@ theorem ContDiffOn.differentiableOn_iteratedDeriv {𝕜 E : Type*} [Nontrivially
   (hf.differentiableOn_iteratedDerivWithin hmn hs.uniqueDiffOn).congr
     fun _ hz ↦ (iteratedDerivWithin_of_isOpen hs hz).symm
 
+/-- If `f` is `C^n` on an open set `s`, then for `m < n` the `m`-th iterated derivative of `f` has
+derivative at `x ∈ s` equal to the `(m + 1)`-th iterated derivative. -/
+theorem ContDiffOn.hasDerivAt_iteratedDeriv_of_isOpen {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {f : 𝕜 → E} {s : Set 𝕜} {x : 𝕜} {n : ℕ∞ω} {m : ℕ}
+    (hf : ContDiffOn 𝕜 n f s) (hmn : m < n) (hs : IsOpen s) (hx : x ∈ s) :
+    HasDerivAt (iteratedDeriv m f) (iteratedDeriv (m + 1) f x) x := by
+  rw [iteratedDeriv_succ]
+  exact ((hf.differentiableOn_iteratedDeriv hmn hs).differentiableAt (hs.mem_nhds hx)).hasDerivAt
+
 /-- **The operator identity** `(x d/dx x)ⁿ = xⁿ (d/dx)ⁿ xⁿ` (DLMF 13.3.29): on an open set `U`
 where `f` is `Cⁿ`, the `n`-th iterate of `g ↦ (x ↦ x • (d/dx)(x • g(x)))` applied to `f` is
 `x ↦ xⁿ • (d/dx)ⁿ (xⁿ • f(x))`. -/
@@ -341,10 +364,8 @@ theorem TauCeti.iterate_smul_deriv_smul_eqOn_pow_smul_iteratedDeriv {𝕜 E : Ty
     set g : 𝕜 → E := fun t ↦ t ^ n • f t
     have hg : ContDiffOn 𝕜 (n + 1) g U := (contDiffOn_id.pow n).smul (by exact_mod_cast hf)
     -- The `n`-th iterate is `t ↦ tⁿ • φ(t)` near `x`, with `φ = (d/dx)ⁿ g` differentiable at `x`.
-    have hφ : HasDerivAt (iteratedDeriv n g) (iteratedDeriv (n + 1) g x) x := by
-      rw [iteratedDeriv_succ]
-      exact ((hg.differentiableOn_iteratedDeriv (by exact_mod_cast n.lt_succ_self)
-        hU).differentiableAt (hU.mem_nhds hx)).hasDerivAt
+    have hφ : HasDerivAt (iteratedDeriv n g) (iteratedDeriv (n + 1) g x) x :=
+      hg.hasDerivAt_iteratedDeriv_of_isOpen (by exact_mod_cast n.lt_succ_self) hU hx
     have heq : (fun t ↦ t • ((fun g x ↦ x • deriv (fun t ↦ t • g t) x)^[n] f) t) =ᶠ[𝓝 x]
         fun t ↦ t ^ (n + 1) • iteratedDeriv n g t := by
       filter_upwards [hU.mem_nhds hx] with t ht

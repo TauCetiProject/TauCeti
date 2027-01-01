@@ -7,11 +7,9 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 public import TauCeti.Analysis.Asymptotics.Expansion.Basic
-import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import TauCeti.Analysis.Calculus.Deriv.Growth
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex.OfReal
 import TauCeti.Analysis.SpecialFunctions.Pow.NhdsZero
-import TauCeti.Topology.Algebra.Order.Field
 
 /-!
 # Differentiating an expansion in complex powers
@@ -25,8 +23,9 @@ with `Re β_s` strictly increasing, then the second expansion is the termwise de
 first: `d_s = β_s c_s` (`Asymptotics.HasAsymptoticExpansion.coeff_eq_smul_of_hasDerivAt`; compare
 DLMF §2.1(ii)). The functions take values in a complex normed space.
 
-The analytic input is `Asymptotics.eq_zero_of_tendsto_smul_deriv`: if `k(v)` converges and
-`v k'(v) → e` as `v → 0+`, then `e = 0`, since otherwise `k(2v) - k(v)` would tend to `e log 2`.
+The analytic input is `TauCeti.eq_zero_of_isBoundedUnder_of_tendsto_smul_deriv_nhdsGT_zero`: if
+`k(v)` is bounded and `v k'(v) → e` as `v → 0+`, then `e = 0`, since otherwise `k` would grow like
+`e log v`.
 
 ## References
 
@@ -41,56 +40,6 @@ open Filter Finset Set
 open scoped Topology
 
 namespace Asymptotics
-
-/-- If `k(v)` converges and `v k'(v) → e` as `v → 0+`, then `e = 0`. -/
-theorem eq_zero_of_tendsto_smul_deriv {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {k k' : ℝ → E} {L e : E} (hd : ∀ᶠ v in 𝓝[>] (0 : ℝ), HasDerivAt k (k' v) v)
-    (hk : Tendsto k (𝓝[>] 0) (𝓝 L)) (hk' : Tendsto (fun v => v • k' v) (𝓝[>] 0) (𝓝 e)) :
-    e = 0 := by
-  have hdbl := TauCeti.tendsto_const_mul_nhdsGT_zero (two_pos : (0 : ℝ) < 2)
-  -- `k(2v) - k(v) - (log 2) e` tends to `-(log 2) e`, because `k` converges.
-  have h₁ : Tendsto (fun v => k (2 * v) - k v - Real.log 2 • e) (𝓝[>] 0)
-      (𝓝 (L - L - Real.log 2 • e)) := ((hk.comp hdbl).sub hk).sub tendsto_const_nhds
-  -- It also tends to `0`: `k(t) - (log t) e` has a derivative of norm at most `ε / v` on `[v, 2v]`.
-  have h₂ : Tendsto (fun v => k (2 * v) - k v - Real.log 2 • e) (𝓝[>] 0) (𝓝 0) := by
-    refine Metric.tendsto_nhds.2 fun ε hε => ?_
-    obtain ⟨δ, hδ, hs⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1
-      (hd.and (hk'.eventually (Metric.closedBall_mem_nhds e (half_pos hε))))
-    have hδ0 : (0 : ℝ) < δ := hδ
-    filter_upwards [Ioo_mem_nhdsGT (half_pos hδ0)] with v hv
-    have hv0 : 0 < v := hv.1
-    have hmem : ∀ t ∈ Icc v (2 * v), 0 < t ∧ HasDerivAt k (k' t) t ∧ ‖t • k' t - e‖ ≤ ε / 2 := by
-      intro t ht
-      have ht0 : 0 < t := hv0.trans_le ht.1
-      have htδ : t < δ := by linarith [ht.2, hv.2]
-      obtain ⟨h1, h2⟩ := hs ⟨ht0, htδ⟩
-      exact ⟨ht0, h1, by simpa only [Metric.mem_closedBall, dist_eq_norm] using h2⟩
-    have hder : ∀ t ∈ Icc v (2 * v), HasDerivWithinAt (fun t => k t - Real.log t • e)
-        (k' t - t⁻¹ • e) (Icc v (2 * v)) t := fun t ht =>
-      ((hmem t ht).2.1.sub ((Real.hasDerivAt_log (hmem t ht).1.ne').smul_const e)).hasDerivWithinAt
-    have hbd : ∀ t ∈ Icc v (2 * v), ‖k' t - t⁻¹ • e‖ ≤ v⁻¹ * (ε / 2) := by
-      intro t ht
-      obtain ⟨ht0, -, h3⟩ := hmem t ht
-      have hrw : k' t - t⁻¹ • e = t⁻¹ • (t • k' t - e) := by
-        rw [smul_sub, smul_smul, inv_mul_cancel₀ ht0.ne', one_smul]
-      rw [hrw, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 ht0.le)]
-      exact mul_le_mul (inv_anti₀ hv0 ht.1) h3 (norm_nonneg _) (inv_nonneg.2 hv0.le)
-    have hmv := (convex_Icc v (2 * v)).norm_image_sub_le_of_norm_hasDerivWithin_le hder hbd
-      (left_mem_Icc.2 (by linarith)) (right_mem_Icc.2 (by linarith))
-    have hlen : v⁻¹ * (ε / 2) * ‖2 * v - v‖ = ε / 2 := by
-      rw [show 2 * v - v = v by ring, Real.norm_of_nonneg hv0.le]
-      field_simp
-    have hval : k (2 * v) - Real.log (2 * v) • e - (k v - Real.log v • e) =
-        k (2 * v) - k v - Real.log 2 • e := by
-      rw [Real.log_mul two_ne_zero hv0.ne', add_smul]
-      abel
-    beta_reduce at hmv
-    rw [hlen, hval] at hmv
-    rw [dist_zero_right]
-    linarith
-  have h := tendsto_nhds_unique h₁ h₂
-  rw [sub_self, zero_sub, neg_eq_zero] at h
-  exact (smul_eq_zero.1 h).resolve_left (Real.log_pos one_lt_two).ne'
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
@@ -152,10 +101,10 @@ theorem HasAsymptoticExpansion.coeff_eq_smul_of_hasDerivAt {g g' : ℝ → E} {�
     simp only [hr', sum_range_succ, hterm, smul_sub, smul_smul]
     rw [mul_comm (β N)]
     abel
-  refine sub_eq_zero.1 (eq_zero_of_tendsto_smul_deriv
-    (k := fun v : ℝ => (v : ℂ) ^ (-β N) • r v)
-    (k' := fun v : ℝ => (v : ℂ) ^ (-β N) • (r' v + (v : ℂ) ^ (β N - 1) • (d N - β N • c N)) +
-      (-β N * (v : ℂ) ^ (-β N - 1)) • r v) ?_ hk ?_)
+  refine sub_eq_zero.1 (TauCeti.eq_zero_of_isBoundedUnder_of_tendsto_smul_deriv_nhdsGT_zero
+    (f := fun v : ℝ => (v : ℂ) ^ (-β N) • r v)
+    (f' := fun v : ℝ => (v : ℂ) ^ (-β N) • (r' v + (v : ℂ) ^ (β N - 1) • (d N - β N • c N)) +
+      (-β N * (v : ℂ) ^ (-β N - 1)) • r v) ?_ ?_ hk.norm.isBoundedUnder_le)
   · filter_upwards [hrd, self_mem_nhdsWithin] with v hv hv0
     exact (Complex.hasDerivAt_ofReal_cpow_const_of_ne_zero (mem_Ioi.1 hv0).ne' (-β N)).smul hv
   · have hlim : Tendsto (fun v : ℝ => (v : ℂ) ^ (1 - β N) • r' v + (d N - β N • c N) +

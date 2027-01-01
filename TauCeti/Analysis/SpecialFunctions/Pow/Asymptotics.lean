@@ -36,14 +36,14 @@ On a seminormed group, as `‖s‖ → ∞`:
   every `a < c`;
 * `‖s‖ ^ a` is `o(‖s‖ ^ b)` whenever `a < b`, as is `x ^ a` against `x ^ b` for real `x → ∞`
   (so eventually `K * x ^ a ≤ x ^ b` for every constant `K`), and `O(‖s‖ ^ b)` (resp. `O(x ^ b)`)
-  whenever `a ≤ b`, and always `x ^ a = O(x ^ a + x ^ b)` for real `x → ∞`
-  (`TauCeti.isBigO_rpow_rpow_add_rpow`); in particular `√‖s‖ = o(s)`, `‖s‖ ^ a` tends to `0`
-  whenever `a < 0`, a map
+  whenever `a ≤ b`; in particular `√‖s‖ = o(s)`, `‖s‖ ^ a` tends to `0` whenever `a < 0`, a map
   that is `O(‖s‖ ^ σ)` with `σ < 1` is `o(‖s‖)` (`TauCeti.isLittleO_norm_of_isBigO_norm_rpow`),
   and `√x / (x ^ a) ^ k → 0` for real `x → ∞` whenever `1 / 2 < a k`. On a half-line `[t₀, ∞)`,
   `x ^ a = O(x ^ b)` holds uniformly for `a ≤ b` and `0 < t₀`
   (`TauCeti.isBigO_rpow_rpow_Ici`), and `(x ^ 2 - 1)⁻¹ = O(x ^ (-2))` for `1 < t₀`
   (`TauCeti.isBigO_inv_sq_sub_one_Ici`);
+* `x ^ a` is `O(x ^ a + x ^ b)` for real `x → ∞`, for all real `a` and `b`
+  (`TauCeti.isBigO_rpow_rpow_add_rpow`);
 * if `‖s‖ = O(‖ψ s‖)`, then `ψ s` tends to infinity (`TauCeti.tendsto_cobounded_of_isBigO_id`),
   as it does when `ψ s - s = o(‖s‖)` (`TauCeti.tendsto_cobounded_of_isLittleO_sub`), and
   `‖ψ s‖ ^ a` is `O(‖s‖ ^ a)` whenever `a ≤ 0`

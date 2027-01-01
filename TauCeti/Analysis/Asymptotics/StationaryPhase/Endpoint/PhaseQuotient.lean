@@ -10,7 +10,7 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 public import Mathlib.RingTheory.Polynomial.Pochhammer
 import TauCeti.Analysis.Asymptotics.Expansion.ShiftedPower
-import TauCeti.Analysis.Calculus.IteratedDeriv.Within
+import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 
 /-!
 # The functions `P_s` of stationary phase at an endpoint
