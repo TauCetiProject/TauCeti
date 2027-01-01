@@ -44,6 +44,7 @@ Hence `θ₁ × θ₂` is a Cartan involution exactly when `θ₁` and `θ₂` a
 ## Main definitions
 
 * `TauCeti.twistedRealPoints`: the complex points `g` of `H` with `g = θ(conj g)`.
+* `TauCeti.twistedRealPointsSubgroup`: the twisted real points as a subgroup of the complex points.
 * `TauCeti.IsCartanInvolution`: `θ` is an involution whose twisted real points are compact.
 
 ## Main results
@@ -52,6 +53,8 @@ Hence `θ₁ × θ₂` is a Cartan involution exactly when `θ₁` and `θ₂` a
   precomposing it with `θ` is the same as postcomposing it with complex conjugation.
 * `TauCeti.isCartanInvolution_iff_isCompact`: the compactness condition, read in the point
   topology on the complex points.
+* `TauCeti.IsCartanInvolution.compactSpace_twistedRealPointsSubgroup`: the twisted real points of a
+  Cartan involution form a compact group.
 * `TauCeti.twistedRealPoints_conj`: precomposition identifies the twisted real points of
   conjugate automorphisms.
 * `TauCeti.isCartanInvolution_conj_iff`: Cartan involutions transport across coordinate
@@ -111,6 +114,41 @@ theorem mem_twistedRealPoints_iff_comp_eq {θ : H ≅ H} {p : H →ₐ[ℝ] ℂ}
     Complex.conjAe_coe, starRingEnd_apply]
   exact forall_congr' fun _ ↦ eq_star_iff_eq_star
 
+/-- **The group of twisted real points** of an automorphism `θ` of a real affine group: the complex
+points `p` whose image under `θ` is the complex conjugate of `p`. Its elements are the points of
+`TauCeti.twistedRealPoints`. -/
+noncomputable def twistedRealPointsSubgroup (θ : H ≅ H) : Subgroup (WithConv (H →ₐ[ℝ] ℂ)) :=
+  (BialgHom.mapDomain θ.hom.hom).eqLocus (AlgHom.mapValue (Complex.conjAe : ℂ →ₐ[ℝ] ℂ))
+
+/-- The twisted real points are the complex points whose image under `θ` is their complex
+conjugate. -/
+theorem mem_twistedRealPointsSubgroup_iff_mapDomain_eq {θ : H ≅ H} {p : WithConv (H →ₐ[ℝ] ℂ)} :
+    p ∈ twistedRealPointsSubgroup θ ↔
+      BialgHom.mapDomain θ.hom.hom p = AlgHom.mapValue (Complex.conjAe : ℂ →ₐ[ℝ] ℂ) p :=
+  Iff.rfl
+
+/-- The elements of the group of twisted real points are the twisted real points. -/
+@[simp]
+theorem mem_twistedRealPointsSubgroup_iff {θ : H ≅ H} {p : WithConv (H →ₐ[ℝ] ℂ)} :
+    p ∈ twistedRealPointsSubgroup θ ↔ p.ofConv ∈ twistedRealPoints θ := by
+  rw [mem_twistedRealPoints_iff_comp_eq, ← WithConv.toConv_injective.eq_iff,
+    ← BialgHom.mapDomain_apply, ← AlgHom.mapValue_apply,
+    mem_twistedRealPointsSubgroup_iff_mapDomain_eq]
+
+/-- The underlying set of the group of twisted real points is the set of twisted real points. -/
+@[simp]
+theorem coe_twistedRealPointsSubgroup (θ : H ≅ H) :
+    (twistedRealPointsSubgroup θ : Set (WithConv (H →ₐ[ℝ] ℂ))) =
+      WithConv.ofConv ⁻¹' twistedRealPoints θ :=
+  Set.ext fun _ ↦ mem_twistedRealPointsSubgroup_iff
+
+/-- The twisted real points are stable under complex conjugation. -/
+theorem mapValue_conj_mem_twistedRealPointsSubgroup {θ : H ≅ H} {p : WithConv (H →ₐ[ℝ] ℂ)}
+    (hp : p ∈ twistedRealPointsSubgroup θ) :
+    AlgHom.mapValue (Complex.conjAe : ℂ →ₐ[ℝ] ℂ) p ∈ twistedRealPointsSubgroup θ := by
+  rw [mem_twistedRealPointsSubgroup_iff_mapDomain_eq] at hp ⊢
+  rw [BialgHom.mapDomain_mapValue_apply, hp]
+
 /-- **Lifts of twisted real points.** Let `f` represent a homomorphism from the group of `K` to that
 of `H` which intertwines an automorphism `θ` of the target with an automorphism `ψ` of the source.
 If the image of a complex point `q` is a twisted real point of `θ`, then `ψ(q)` and `conj q` have
@@ -129,8 +167,7 @@ theorem mapDomain_comp_eq_mapDomain_conj_of_comp_mem_twistedRealPoints {θ : H �
 and reflects twisted-real membership. This is not a simp lemma because the original automorphism
 and the precomposition map are not determined by the left-hand side. -/
 theorem mem_twistedRealPoints_iff_comp_of_surjective {K : CommHopfAlgCat.{u} ℝ} {θ : H ≅ H}
-    {ψ : K ≅ K}
-    {f : H →ₐ[ℝ] K} (hf : Function.Surjective f)
+    {ψ : K ≅ K} {f : H →ₐ[ℝ] K} (hf : Function.Surjective f)
     (hcomm : ∀ x : H, ψ.hom.hom (f x) = f (θ.hom.hom x)) {p : K →ₐ[ℝ] ℂ} :
     p ∈ twistedRealPoints ψ ↔ p.comp f ∈ twistedRealPoints θ := by
   simp only [mem_twistedRealPoints_iff, AlgHom.comp_apply, ← hcomm]
@@ -173,6 +210,15 @@ theorem isCartanInvolution_iff_isCompact {θ : H ≅ H} :
     IsCartanInvolution θ ↔ θ.hom ≫ θ.hom = 𝟙 H ∧ IsCompact (twistedRealPoints θ) := by
   rw [PointTopology.isEmbedding_coeFn.isCompact_iff]
   exact ⟨fun h ↦ ⟨h.hom_comp_self, h.isCompact⟩, fun h ↦ ⟨h.1, h.2⟩⟩
+
+open scoped PointTopology in
+/-- The twisted real points of a Cartan involution form a compact group. -/
+theorem IsCartanInvolution.compactSpace_twistedRealPointsSubgroup {θ : H ≅ H}
+    (hθ : IsCartanInvolution θ) : CompactSpace (twistedRealPointsSubgroup θ) := by
+  refine isCompact_iff_compactSpace.1 ?_
+  rw [coe_twistedRealPointsSubgroup]
+  exact PointTopology.isHomeomorph_ofConv.isClosedEmbedding.isCompact_preimage
+    (isCartanInvolution_iff_isCompact.1 hθ).2
 
 open scoped PointTopology in
 /-- Conjugation by a real coordinate Hopf-algebra isomorphism preserves and reflects the

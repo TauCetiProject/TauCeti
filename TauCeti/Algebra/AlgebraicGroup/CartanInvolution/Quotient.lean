@@ -62,19 +62,20 @@ theorem mem_twistedRealPoints_quotientIsoOfComapEq_iff
 
 open scoped PointTopology in
 /-- **Cartan involutions restrict along closed immersions.** Let the surjection `f : K → H`
-represent a closed immersion `Spec H → Spec K` which intertwines an automorphism `ψ` of the source
-with a Cartan involution `θ` of the target. Then `ψ` is a Cartan involution: its twisted real points
-are those of `θ` lying in `Spec H`, a closed subset of a compact set. -/
+represent a closed immersion `Spec H → Spec K` of affine schemes which intertwines an automorphism
+`ψ` of the source with a Cartan involution `θ` of the target. Then `ψ` is a Cartan involution: its
+twisted real points are those of `θ` lying in `Spec H`, a closed subset of a compact set. The
+immersion need not be a homomorphism of groups. -/
 theorem IsCartanInvolution.of_surjective {K : _root_.CommHopfAlgCat.{u} ℝ} {θ : K ≅ K} {ψ : H ≅ H}
-    (hθ : IsCartanInvolution θ) {f : K →ₐc[ℝ] H} (hf : Function.Surjective f)
+    (hθ : IsCartanInvolution θ) {f : K →ₐ[ℝ] H} (hf : Function.Surjective f)
     (hcomm : ∀ x, ψ.hom.hom (f x) = f (θ.hom.hom x)) : IsCartanInvolution ψ := by
   refine isCartanInvolution_iff_isCompact.mpr ⟨?_, ?_⟩
   · ext x
     obtain ⟨x, rfl⟩ := hf x
     have hθx : θ.hom.hom (θ.hom.hom x) = x := ConcreteCategory.congr_hom hθ.hom_comp_self x
     simp [hcomm, hθx]
-  · have h : twistedRealPoints ψ = (fun p ↦ p.comp (f : K →ₐ[ℝ] H)) ⁻¹' twistedRealPoints θ :=
-      Set.ext fun _ ↦ mem_twistedRealPoints_iff_comp_of_surjective (f := (f : K →ₐ[ℝ] H)) hf hcomm
+  · have h : twistedRealPoints ψ = (fun p ↦ p.comp f) ⁻¹' twistedRealPoints θ :=
+      Set.ext fun _ ↦ mem_twistedRealPoints_iff_comp_of_surjective hf hcomm
     rw [h]
     exact (PointTopology.isClosedEmbedding_comap_of_surjective _ hf).isCompact_preimage
       (isCartanInvolution_iff_isCompact.mp hθ).2
@@ -87,7 +88,7 @@ set. -/
 theorem IsCartanInvolution.quotient (hθ : IsCartanInvolution θ)
     (hI : I.comapOfSurjective θ.hom.hom (ConcreteCategory.bijective_of_isIso θ.hom).2 = I) :
     IsCartanInvolution (CommHopfAlgCat.quotientIsoOfComapEq θ I hI) :=
-  hθ.of_surjective (f := Bialgebra.Quotient.mkBialgHom I.toIdeal) Ideal.Quotient.mk_surjective
+  hθ.of_surjective (Ideal.Quotient.mkₐ_surjective ℝ I.toIdeal)
     (CommHopfAlgCat.quotientIsoOfComapEq_hom_mk θ I hI)
 
 end TauCeti

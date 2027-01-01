@@ -108,8 +108,7 @@ theorem coord_conj_inverseTransposeCoordinateIso (P : GL (Fin e.dim) k)
   set X := e.onPoints H (toConv (AlgHom.id k H))
   set Y := e.onPoints H (BialgHom.mapDomain θ.hom.hom (toConv (AlgHom.id k H)))
   have hPQ : (P.valᵀ * P.val).map (algebraMap k H) = Q.valᵀ * Q.val := by
-    rw [Matrix.map_mul, transpose_map]
-    rfl
+    rw [Matrix.map_mul, transpose_map, GeneralLinearGroup.val_map_apply]
   rw [hPQ] at h
   have hQ₁ : Q.val * (Q⁻¹).val = 1 := Q.mul_inv
   have hQ₂ : (Q⁻¹).valᵀ * Q.valᵀ = 1 := by rw [← transpose_mul, hQ₁, transpose_one]
@@ -139,23 +138,26 @@ variable {H : CommHopfAlgCat.{v} ℝ} {θ : H ≅ H} (e : ClosedImmersion ℝ H)
 /-- The matrix of a point is the image of the universal matrix. -/
 private theorem val_onPoints_eq_map {A : Type*} [CommRing A] [Algebra ℝ A]
     (x : WithConv (H →ₐ[ℝ] A)) :
-    (e.onPoints A x).val = (e.onPoints H (toConv (AlgHom.id ℝ H))).val.map x.ofConv :=
-  congrArg Units.val (e.onPoints_toConv_comp x.ofConv (toConv (AlgHom.id ℝ H)))
+    (e.onPoints A x).val = (e.onPoints H (toConv (AlgHom.id ℝ H))).val.map x.ofConv := by
+  have h := e.onPoints_toConv_comp x.ofConv (toConv (AlgHom.id ℝ H))
+  rw [ofConv_toConv, AlgHom.comp_id, toConv_ofConv] at h
+  rw [h, GeneralLinearGroup.val_map_apply, RingHom.coe_coe]
 
 private theorem val_onPoints_mapDomain_eq_map {A : Type*} [CommRing A] [Algebra ℝ A]
     (x : WithConv (H →ₐ[ℝ] A)) :
     (e.onPoints A (BialgHom.mapDomain θ.hom.hom x)).val =
       (e.onPoints H (BialgHom.mapDomain θ.hom.hom (toConv (AlgHom.id ℝ H)))).val.map x.ofConv := by
-  refine Eq.trans ?_ (congrArg Units.val (e.onPoints_toConv_comp x.ofConv
-    (BialgHom.mapDomain θ.hom.hom (toConv (AlgHom.id ℝ H)))))
-  refine congrArg (fun y ↦ (e.onPoints A y).val) (WithConv.ext (AlgHom.ext fun h ↦ ?_))
-  simp
+  have h := e.onPoints_mapValue x.ofConv (BialgHom.mapDomain θ.hom.hom (toConv (AlgHom.id ℝ H)))
+  rw [← BialgHom.mapDomain_mapValue_apply, AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_id,
+    toConv_ofConv] at h
+  rw [h, GeneralLinearGroup.val_map_apply, RingHom.coe_coe]
 
 /-- The matrix of the complex conjugate of a point is the entrywise conjugate. -/
 private theorem val_onPoints_mapValue_conj (p : WithConv (H →ₐ[ℝ] ℂ)) :
     (e.onPoints ℂ (AlgHom.mapValue (Complex.conjAe : ℂ →ₐ[ℝ] ℂ) p)).val =
-      (e.onPoints ℂ p).val.map (starRingEnd ℂ) :=
-  congrArg Units.val (e.onPoints_mapValue _ p)
+      (e.onPoints ℂ p).val.map (starRingEnd ℂ) := by
+  rw [e.onPoints_mapValue, GeneralLinearGroup.val_map_apply, RingHom.coe_coe, AlgEquiv.coe_toAlgHom,
+    Complex.conjAe_coe]
 
 /-- The compact group of twisted real points of a Cartan involution preserves a positive-definite
 real form. -/
@@ -220,6 +222,28 @@ private theorem transpose_mul_mul_eq_of_forall_mem [ConnectedSpace (PrimeSpectru
     exact hinv (toConv p) hp'
   exact congrFun₂ h i j
 
+/-- An automorphism which is inverse transpose in some matrix coordinates is a Cartan involution. -/
+private theorem isCartanInvolution_of_coord_inverseTransposeCoordinateIso
+    (he : ∀ x, e.coord ((inverseTransposeCoordinateIso ℝ e.dim).hom.hom x) =
+      θ.hom.hom (e.coord x)) : IsCartanInvolution θ :=
+  isCartanInvolution_inverseTransposeCoordinateIso.of_surjective (f := (e.coord : _ →ₐ[ℝ] H))
+    e.surjective fun x ↦ (he x).symm
+
+/-- If `θ` is the inverse adjoint for a positive-definite form, then it is inverse transpose after
+the change to an orthonormal basis for this form. -/
+private theorem exists_coord_inverseTransposeCoordinateIso_of_posDef
+    {S : Matrix (Fin e.dim) (Fin e.dim) ℝ} (hS : S.PosDef)
+    (h : (e.onPoints H (BialgHom.mapDomain θ.hom.hom (toConv (AlgHom.id ℝ H)))).valᵀ *
+      S.map (algebraMap ℝ H) * (e.onPoints H (toConv (AlgHom.id ℝ H))).val =
+        S.map (algebraMap ℝ H)) :
+    ∃ e' : ClosedImmersion ℝ H, ∀ x,
+      e'.coord ((inverseTransposeCoordinateIso ℝ e'.dim).hom.hom x) = θ.hom.hom (e'.coord x) := by
+  obtain ⟨C, rfl⟩ := hS.exists_generalLinearGroup_mul_transpose_eq
+  -- The dimension of `e.conj P` is `e.dim` by definition.
+  refine ⟨e.conj (GeneralLinearGroup.transposeMulEquiv _ C).unop,
+    e.coord_conj_inverseTransposeCoordinateIso _ ?_⟩
+  rwa [GeneralLinearGroup.coe_unop_transposeMulEquiv, transpose_transpose]
+
 /-- **The inverse-adjoint form of a Cartan involution.** Let `e` be a closed immersion of a
 connected affine group over `ℝ` into `GLₙ`. An automorphism `θ` is a Cartan involution exactly when
 there is a positive-definite symmetric matrix `S` for which `θ(x)` is the inverse adjoint of `x`,
@@ -239,13 +263,9 @@ theorem isCartanInvolution_iff_exists_posDef [ConnectedSpace (PrimeSpectrum H)] 
       simp
     rw [val_onPoints_mapDomain_eq_map, val_onPoints_eq_map e x]
     simpa only [Matrix.map_mul, transpose_map, hSA] using h
-  · obtain ⟨C, rfl⟩ := hS.exists_generalLinearGroup_mul_transpose_eq
-    have hP := GeneralLinearGroup.coe_unop_transposeMulEquiv _ C
-    refine isCartanInvolution_inverseTransposeCoordinateIso.of_surjective (e.conj _).surjective
-      fun x ↦ (e.coord_conj_inverseTransposeCoordinateIso
-        (GeneralLinearGroup.transposeMulEquiv _ C).unop ?_ x).symm
-    rw [hP, transpose_transpose]
-    exact h H (toConv (AlgHom.id ℝ H))
+  · obtain ⟨e', he'⟩ := exists_coord_inverseTransposeCoordinateIso_of_posDef e hS
+      (h H (toConv (AlgHom.id ℝ H)))
+    exact isCartanInvolution_of_coord_inverseTransposeCoordinateIso e' he'
 
 /-- **Cartan involutions are inverse transpose in suitable coordinates.** An automorphism `θ` of a
 connected affine group of finite type over `ℝ` is a Cartan involution exactly when the group has a
@@ -254,15 +274,10 @@ theorem isCartanInvolution_iff_exists_closedImmersion [Algebra.FiniteType ℝ H]
     [ConnectedSpace (PrimeSpectrum H)] :
     IsCartanInvolution θ ↔ ∃ e : ClosedImmersion ℝ H, ∀ x,
       e.coord ((inverseTransposeCoordinateIso ℝ e.dim).hom.hom x) = θ.hom.hom (e.coord x) := by
-  refine ⟨fun hθ ↦ ?_, fun ⟨e, he⟩ ↦
-    isCartanInvolution_inverseTransposeCoordinateIso.of_surjective e.surjective fun x ↦ (he x).symm⟩
+  refine ⟨fun hθ ↦ ?_, fun ⟨e, he⟩ ↦ isCartanInvolution_of_coord_inverseTransposeCoordinateIso e he⟩
   obtain ⟨e⟩ : Nonempty (ClosedImmersion ℝ H) := inferInstance
   obtain ⟨S, hS, h⟩ := (isCartanInvolution_iff_exists_posDef e).1 hθ
-  obtain ⟨C, rfl⟩ := hS.exists_generalLinearGroup_mul_transpose_eq
-  refine ⟨e.conj (GeneralLinearGroup.transposeMulEquiv _ C).unop,
-    e.coord_conj_inverseTransposeCoordinateIso _ ?_⟩
-  rw [GeneralLinearGroup.coe_unop_transposeMulEquiv, transpose_transpose]
-  exact h H (toConv (AlgHom.id ℝ H))
+  exact exists_coord_inverseTransposeCoordinateIso_of_posDef e hS (h H (toConv (AlgHom.id ℝ H)))
 
 end Real
 

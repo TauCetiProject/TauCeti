@@ -64,12 +64,10 @@ open scoped Nat
 
 namespace TauCeti.Bialgebra
 
-variable {𝕜 H : Type*} [RCLike 𝕜] [CommRing H] [Bialgebra 𝕜 H]
-  (d : Derivation 𝕜 H (CounitAlgebra 𝕜 H 𝕜))
-
 /-- The values at the identity of the iterates of a left-invariant derivation on a fixed function
-grow at most geometrically. -/
-theorem exists_forall_norm_counit_iterate_leftInvariantDerivation_le (h : H) :
+grow at most geometrically. The base field can be any normed field. -/
+theorem exists_forall_norm_counit_iterate_leftInvariantDerivation_le {𝕜 H : Type*} [NormedField 𝕜]
+    [CommRing H] [Bialgebra 𝕜 H] (d : Derivation 𝕜 H (CounitAlgebra 𝕜 H 𝕜)) (h : H) :
     ∃ C r : ℝ, 0 ≤ C ∧ 0 ≤ r ∧
       ∀ n : ℕ, ‖Coalgebra.counit (R := 𝕜) ((leftInvariantDerivation d)^[n] h)‖ ≤ C * r ^ n := by
   obtain ⟨N, hN, hh⟩ := Subcomodule.exists_finite_subcomodule_mem (R := 𝕜) (C := H) h
@@ -89,6 +87,9 @@ theorem exists_forall_norm_counit_iterate_leftInvariantDerivation_le (h : H) :
   rw [← FunLike.coe_pow_eq_iterate] at hn
   rw [← hn]
   exact hle n
+
+variable {𝕜 H : Type*} [RCLike 𝕜] [CommRing H] [Bialgebra 𝕜 H]
+  (d : Derivation 𝕜 H (CounitAlgebra 𝕜 H 𝕜))
 
 /-- The divided iterates of a left-invariant derivation, evaluated at the identity, satisfy the
 Leibniz rule. -/
@@ -265,9 +266,7 @@ theorem normedExp_eq_expPointAt [Algebra ℚ H]
   refine Eq.trans ?_ (expPointAt_apply d hd b h).symm
   have hcoeff (n : ℕ) : (expPointPolynomial d hd h).coeff n =
       (n ! : 𝕜)⁻¹ * Coalgebra.counit (R := 𝕜) ((leftInvariantDerivation d)^[n] h) := by
-    rw [coeff_expPointPolynomial, map_rat_smul, Rat.smul_def]
-    push_cast
-    rfl
+    rw [coeff_expPointPolynomial, map_rat_smul, Rat.smul_def, Rat.cast_inv, Rat.cast_natCast]
   rw [Polynomial.aeval_eq_sum_range, normedExp_apply]
   simp only [← hcoeff]
   refine tsum_eq_sum fun n hn ↦ ?_
