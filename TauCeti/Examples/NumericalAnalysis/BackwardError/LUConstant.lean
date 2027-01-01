@@ -128,31 +128,6 @@ theorem rounding_zero : rounding 0 = 0 := by norm_num [rounding_def]
 @[simp]
 theorem rounding_one : rounding 1 = 1 := by norm_num [rounding_def]
 
-/-- Every summation tree has a stable evaluation. -/
-private theorem hasStableEvaluation_rounding {ι : Type*} (x : ι → ℝ) (t : FreeAddMagma ι) :
-    t.HasStableEvaluation rounding x unitRoundoff := by
-  induction t using FreeAddMagma.recOnAdd with
-  | ih1 i => simp
-  | ih2 a b iha ihb =>
-    exact hasStableEvaluation_add_iff.2 ⟨iha, ihb, by simpa using hasRelativeError_rounding _⟩
-
-/-- If all products vanish and `c` is not changed by rounding, then `c` is a computed residual. -/
-private theorem isComputedResidual_of_mul_eq_zero {k : ℕ} {c : ℝ} {a b : Fin k → ℝ}
-    (hc : rounding c = c) (hab : ∀ p, a p * b p = 0) :
-    IsComputedResidual rounding unitRoundoff c a b c := by
-  refine isComputedResidual_iff.2 ⟨leftComb k, by simp, fun _ ↦ hasRelativeError_rounding _,
-    hasStableEvaluation_rounding _ _, ?_⟩
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    have h := ih (a := a ∘ Fin.castSucc) (b := b ∘ Fin.castSucc) fun p ↦ hab _
-    have hterms : residualTerms rounding c a b ∘ Fin.castSucc =
-        residualTerms rounding c (a ∘ Fin.castSucc) (b ∘ Fin.castSucc) := by
-      ext p
-      refine Fin.cases (by simp) (fun p ↦ ?_) p
-      simp
-    simp [hterms, ← h, ← Fin.succ_last, hab, hc]
-
 /-- A computed residual with three products of which only the first is not `0`: the zero products
 are added to the first product, and `c` is added last. -/
 private theorem isComputedResidual_three {c y : ℝ} {a b : Fin 3 → ℝ} (h₁ : a 1 * b 1 = 0)
@@ -162,7 +137,8 @@ private theorem isComputedResidual_three {c y : ℝ} {a b : Fin 3 → ℝ} (h₁
   refine isComputedResidual_iff.2 ⟨of 1 + of 2 + of 3 + of 0, by
       simp only [leaves_add, leaves_of]
       decide,
-    fun _ ↦ hasRelativeError_rounding _, hasStableEvaluation_rounding _ _, ?_⟩
+    fun _ ↦ hasRelativeError_rounding _,
+    hasStableEvaluation_of_forall_hasRelativeError hasRelativeError_rounding _ _, ?_⟩
   have h (i : Fin 3) (hi : a i * b i = 0) : residualTerms rounding c a b i.succ = 0 := by
     simp [hi]
   have h0 := residualTerms_succ rounding c a b 0
@@ -245,9 +221,10 @@ theorem isRoundedLU : IsRoundedLU rounding unitRoundoff le_rfl matA matL matU :=
     · have hA : matU i j = matA i j ∧ rounding (matA i j) = matA i j := by
         fin_cases i <;> fin_cases j <;> simp_all [matA_def, matU_def]
       rw [hA.1]
-      exact isComputedResidual_of_mul_eq_zero hA.2 fun p ↦
+      exact isComputedResidual_of_mul_eq_zero hasRelativeError_rounding hA.2 fun p ↦
         matL_mul_matU_eq_zero (Fin.lt_def.2 p.isLt) (Fin.lt_def.2 (p.isLt.trans_le hij)) h
-  · refine isComputedResidualQuotient_iff.2 ⟨matA i j, isComputedResidual_of_mul_eq_zero ?_
+  · refine isComputedResidualQuotient_iff.2 ⟨matA i j,
+      isComputedResidual_of_mul_eq_zero hasRelativeError_rounding ?_
       fun p ↦ matL_mul_matU_eq_zero (Fin.lt_def.2 (p.isLt.trans hij)) (Fin.lt_def.2 p.isLt) ?_, ?_⟩
     · fin_cases i <;> fin_cases j <;> simp_all [matA_def]
     · rintro ⟨rfl, rfl⟩
@@ -269,7 +246,7 @@ theorem isRoundedUnitForwardSubstitution :
       fin_cases i <;> simp_all [vecB_def, vecY_def]
       norm_num [rounding_def]
     rw [hb.1]
-    refine isComputedResidual_of_mul_eq_zero hb.2 fun p ↦ ?_
+    refine isComputedResidual_of_mul_eq_zero hasRelativeError_rounding hb.2 fun p ↦ ?_
     fin_cases i <;> fin_cases p <;> simp_all [matL_def]
 
 /-- `x` is computed from `U x = y` by back substitution. -/
@@ -283,7 +260,8 @@ theorem isRoundedBackSubstitution :
       (by norm_num [vecY_def, matU_def, vecX_def, rounding_def]), ?_⟩
     exact (hasRelativeError_iff_abs_sub_le (by norm_num [matU_def])).2
       (by norm_num [matU_def, vecX_def, unitRoundoff_def, abs_of_pos, abs_of_neg])
-  · refine ⟨vecY i.rev, isComputedResidual_of_mul_eq_zero ?_ fun p ↦ ?_, ?_⟩
+  · refine ⟨vecY i.rev,
+      isComputedResidual_of_mul_eq_zero hasRelativeError_rounding ?_ fun p ↦ ?_, ?_⟩
     · fin_cases i <;> simp_all [vecY_def]
       norm_num [rounding_def]
     · fin_cases i <;> fin_cases p <;> simp_all [matU_def]

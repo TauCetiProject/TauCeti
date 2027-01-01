@@ -175,12 +175,19 @@ theorem hasStableEvaluation_map (rnd : ℝ → ℝ) (x : κ → ℝ) (u : ℝ)
   | ih1 i => simp
   | ih2 a b iha ihb => simp [hasStableEvaluation_add_iff, iha, ihb]
 
-/-- Exact addition satisfies the standard model for every `0 ≤ u`. -/
-theorem hasStableEvaluation_id (x : ι → ℝ) (t : FreeAddMagma ι) {u : ℝ} (hu : 0 ≤ u) :
-    t.HasStableEvaluation id x u := by
+/-- If rounding satisfies the standard model at every real input, every summation tree
+has a stable evaluation. -/
+theorem hasStableEvaluation_of_forall_hasRelativeError {rnd : ℝ → ℝ} {u : ℝ}
+    (h : ∀ s, HasRelativeError u s (rnd s)) (x : ι → ℝ) (t : FreeAddMagma ι) :
+    t.HasStableEvaluation rnd x u := by
   induction t using FreeAddMagma.recOnAdd with
   | ih1 i => simp
-  | ih2 a b iha ihb => exact ⟨iha, ihb, hasRelativeError_self hu⟩
+  | ih2 a b iha ihb => exact ⟨iha, ihb, h _⟩
+
+/-- Exact addition satisfies the standard model for every `0 ≤ u`. -/
+theorem hasStableEvaluation_id (x : ι → ℝ) (t : FreeAddMagma ι) {u : ℝ} (hu : 0 ≤ u) :
+    t.HasStableEvaluation id x u :=
+  hasStableEvaluation_of_forall_hasRelativeError (fun _ ↦ hasRelativeError_self hu) x t
 
 /-- Under the standard model, a tree whose terms are all `0` evaluates to `0`. -/
 theorem roundedEval_eq_zero {rnd : ℝ → ℝ} {x : ι → ℝ} {u : ℝ} {t : FreeAddMagma ι}
