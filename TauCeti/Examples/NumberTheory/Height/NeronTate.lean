@@ -7,7 +7,9 @@ module
 
 public import Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point
 public import Mathlib.NumberTheory.Height.NumberField
-public import TauCeti.NumberTheory.Height.LineBundle.NeronTate.Basic
+public import TauCeti.AlgebraicGeometry.AbelianVariety.Points.Product
+public import TauCeti.NumberTheory.Height.LineBundle.NeronTate.BaseChange
+public import TauCeti.NumberTheory.Height.LineBundle.NeronTate.Quadratic
 
 /-!
 # Tests of the Néron–Tate height
@@ -17,6 +19,11 @@ public import TauCeti.NumberTheory.Height.LineBundle.NeronTate.Basic
 * On the trivial abelian variety every Néron–Tate height is zero.
 * Every line bundle on an abelian variety that is a square root of the structure sheaf has
   Néron–Tate height zero.
+* The Néron–Tate height of an exterior product `p₁^* a ⊗ p₂^* b` on `A × B` is the sum of the
+  Néron–Tate heights of `a` and `b`.
+* The Néron–Tate height of a line bundle is invariant under translation by a point `Q` with
+  `3 Q = 0`.
+* Over `ℚ` the absolute Néron–Tate height is equal to the relative one.
 * Tate's limit is needed: on `y² = x³ - 2` over `ℚ`, the point `P = (3, 5)` has
   `x(2 P) = 129 / 100`, so the height of the `x`-coordinate is `log 3` at `P` and `log 129` at
   `2 P`. This is not `4 log 3`, although `x` is defined by sections of a symmetric line bundle.
@@ -57,7 +64,36 @@ example (c : LineBundleClass (AbelianVariety.trivial K).toScheme) :
   funext P
   rw [Subsingleton.elim P 0, AbelianVariety.neronTateHeight_zero, Pi.zero_apply]
 
+/-- **Check.** The Néron–Tate height of a product bundle is the sum of the Néron–Tate heights. -/
+example (B : AbelianVariety K) (a : LineBundleClass A.toScheme) (b : LineBundleClass B.toScheme)
+    (P : A.Points Ω) (Q : B.Points Ω) :
+    (AbelianVariety.prod A B).neronTateHeight Ω
+        (LineBundleClass.pullback
+            (AbelianVariety.Hom.toSchemeHom (AbelianVariety.prod.fst A B)) a *
+          LineBundleClass.pullback
+            (AbelianVariety.Hom.toSchemeHom (AbelianVariety.prod.snd A B)) b)
+        ((AbelianVariety.Points.prodEquiv A B Ω).symm (P, Q)) =
+      A.neronTateHeight Ω a P + B.neronTateHeight Ω b Q := by
+  rw [AbelianVariety.neronTateHeight_mul, Pi.add_apply,
+    AbelianVariety.neronTateHeight_pullback_toSchemeHom,
+    AbelianVariety.neronTateHeight_pullback_toSchemeHom, Function.comp_apply, Function.comp_apply,
+    AbelianVariety.Points.mapHom_fst_prodEquiv_symm,
+    AbelianVariety.Points.mapHom_snd_prodEquiv_symm]
+
+/-- **Check.** The Néron–Tate height is invariant under translation by a point `Q` with
+`3 Q = 0`. -/
+example (c : LineBundleClass A.toScheme) (P Q : A.Points Ω) (hQ : 3 • Q = 0) :
+    A.neronTateHeight Ω c (P + Q) = A.neronTateHeight Ω c P :=
+  AbelianVariety.neronTateHeight_add_of_isOfFinAddOrder Ω c P
+    (isOfFinAddOrder_iff_nsmul_eq_zero.mpr ⟨3, by norm_num, hQ⟩)
+
 end AbelianVariety
+
+/-- **Check.** Over `ℚ` the absolute Néron–Tate height is the relative one. -/
+example (A : AbelianVariety ℚ) (Ω : Type) [Field Ω] [Algebra ℚ Ω] [Algebra.IsAlgebraic ℚ Ω]
+    (c : LineBundleClass A.toScheme) (P : A.Points Ω) :
+    A.absoluteNeronTateHeight Ω c P = A.neronTateHeight Ω c P := by
+  rw [AbelianVariety.absoluteNeronTateHeight_def, Module.finrank_self, Nat.cast_one, div_one]
 
 section EllipticCurve
 
