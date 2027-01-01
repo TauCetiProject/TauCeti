@@ -43,7 +43,8 @@ function supported on `H * K` with value `σ h v` on `h * K`.
 * `TauCeti.SmoothRep.indEvalOne H σ`: evaluation at `1`, the `H`-map `Ind_H^G σ → σ`.
 * `TauCeti.SmoothRep.resIndAdjunction A H`: Frobenius reciprocity as the adjunction
   `Res_H^G ⊣ Ind_H^G`, whose counit is evaluation at `1`
-  (`TauCeti.SmoothRep.resIndAdjunction_counit_app_hom`).
+  (`TauCeti.SmoothRep.resIndAdjunction_counit_app_hom`) and whose unit is `x ↦ (g ↦ π g x)`
+  (`TauCeti.SmoothRep.resIndAdjunction_unit_app_hom_hom_apply_val_val`).
 
 ## Main results
 
@@ -315,6 +316,13 @@ theorem resIndAdjunction_counit_app_hom_hom_apply (Y : SmoothRep.{max v w} A H)
     ((resIndAdjunction A H).counit.app Y).hom.hom f = f.val.val 1 := by
   rw [resIndAdjunction_counit_app_hom]
   exact indEvalOne_hom_apply Y f
+
+/-- The unit of `resIndAdjunction` sends a vector `x` of `π` to the function `g ↦ π g x`. -/
+theorem resIndAdjunction_unit_app_hom_hom_apply_val_val (X : SmoothRep.{max v w} A G) (x : X.obj)
+    (g : G) :
+    (((resIndAdjunction A H).unit.app X).hom.hom x).val.val g = X.obj.ρ g x := by
+  rw [← Adjunction.homEquiv_id, resIndAdjunction_homEquiv_apply]
+  exact resIndHomEquiv_apply_hom_hom_apply_val_val _ x g
 
 end Frobenius
 

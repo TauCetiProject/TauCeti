@@ -10,6 +10,8 @@ public import Mathlib.RepresentationTheory.Maschke
 public import Mathlib.RepresentationTheory.FDRep
 public import Mathlib.Algebra.Category.FGModuleCat.Abelian
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
+public import Mathlib.Algebra.Module.Injective
+import Mathlib.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.Semisimple
 
@@ -23,7 +25,9 @@ Mathlib's dictionary `Representation.IntertwiningMap.equivLinearMapAsModule` bet
 maps and `k[G]`-linear maps of the attached modules, so that it applies to representations as they
 are usually given, without passing to `Representation.asModule`. It also gives a splitting of every
 short exact sequence in `Rep k G` and `FDRep k G`, the categorical form used to compare split and
-exact Grothendieck rings.
+exact Grothendieck rings. Over a commutative ring in which the order of `G` is invertible, the same
+averaging argument extends intertwining maps to a representation whose underlying module is
+injective.
 
 The form recorded here is the one used to compare the two meanings of "a constituent of `ρ`": an
 irreducible `σ` that embeds in `ρ` is also a quotient of `ρ`, because the embedding splits.
@@ -32,6 +36,8 @@ irreducible `σ` that embeds in `ρ` is also a quotient of `ρ`, because the emb
 
 * `Representation.IntertwiningMap.exists_leftInverse_of_injective`: an injective intertwining map
   has an intertwining left inverse.
+* `Representation.IntertwiningMap.exists_comp_eq_of_injective`: an intertwining map to a
+  representation on an injective module extends along an injective intertwining map.
 * `TauCeti.Rep.nonempty_splitting_of_shortExact`: a short exact sequence in `Rep` splits.
 * `TauCeti.FDRep.nonempty_splitting_of_shortExact`: a short exact sequence in `FDRep` splits.
 * `Representation.finrank_intertwiningMap_comm`: intertwining-space dimension is symmetric for
@@ -88,6 +94,40 @@ theorem exists_leftInverse_of_injective (f : IntertwiningMap ρ σ) (hf : Functi
       simpa only [p, e'] using
         (IntertwiningMap.equivLinearMapAsModule_symm_apply q (f v))
     _ = v := hqv
+
+section Injective
+
+universe w
+
+variable {k G : Type*} [CommRing k] [Group G] {U V W : Type w} [AddCommGroup U] [Module k U]
+  [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W]
+  {ρ : Representation k G U} {σ : Representation k G V} {τ : Representation k G W}
+
+/-- **Maschke's theorem over a commutative ring, as an extension property.** If the order of `G` is
+invertible in `k` and `W` is an injective `k`-module, then every intertwining map `ρ → τ` to a
+representation on `W` extends along an injective intertwining map `f : ρ → σ`: average a
+`k`-linear extension over `G`. -/
+theorem exists_comp_eq_of_injective (hG : IsUnit (Nat.card G : k)) [Module.Injective k W]
+    (f : IntertwiningMap ρ σ) (hf : Function.Injective f) (g : IntertwiningMap ρ τ) :
+    ∃ h : IntertwiningMap σ τ, h.comp f = g := by
+  cases subsingleton_or_nontrivial k
+  · have := Module.subsingleton k W
+    exact ⟨0, IntertwiningMap.ext (LinearMap.ext fun _ ↦ Subsingleton.elim _ _)⟩
+  have : Finite G := Nat.finite_of_card_ne_zero fun h ↦ hG.ne_zero (by simp [h])
+  have := Fintype.ofFinite G
+  rw [Nat.card_eq_fintype_card] at hG
+  have := hG.invertible
+  obtain ⟨h, hh⟩ := Module.Injective.out f.toLinearMap hf g.toLinearMap
+  have hinv := (mem_linHom_invariants_iff_isIntertwining _).1 (averageMap_invariant (linHom σ τ) h)
+  refine ⟨((linHom σ τ).averageMap h).intertwiningMap_of_isIntertwiningMap σ τ hinv.isIntertwining,
+    IntertwiningMap.ext <| LinearMap.ext fun u ↦ ?_⟩
+  have hterm (a : G) : τ a (h (σ a⁻¹ (f u))) = g u := by
+    rw [← f.isIntertwining]
+    refine (congrArg (τ a) (hh (ρ a⁻¹ u))).trans ?_
+    simp [g.isIntertwining]
+  simp [GroupAlgebra.average, hterm, ← Nat.cast_smul_eq_nsmul k, smul_smul]
+
+end Injective
 
 end Representation.IntertwiningMap
 

@@ -37,9 +37,9 @@ Here `Ind_H^G σ` is the smooth part of `σ.coind H.subtype`, the object of
 
 * `Representation.smoothVectorsCoindEquivLocallyConstant_symm_apply_mul`: the inverse isomorphism
   sends `φ` to the function `h * x ↦ σ h (φ x)`.
-* `Representation.smoothVectorsCoindEquivLocallyConstant_ρ_apply_of_mem_right` and
-  `Representation.smoothVectorsCoindEquivLocallyConstant_ρ_apply_of_mem_left`: the actions of `P`
-  and of `H` on locally constant functions on `P`.
+* `Representation.smoothVectorsCoindEquivLocallyConstant_toRepresentation_coe_right_apply` and
+  `Representation.smoothVectorsCoindEquivLocallyConstant_toRepresentation_coe_left_apply`: the
+  actions of `P` and of `H` on locally constant functions on `P`.
 
 ## References
 
@@ -104,21 +104,24 @@ theorem smoothVectorsCoindEquivLocallyConstant_symm_apply_mul (φ : LocallyConst
 
 /-- In the model of `Ind_H^G σ` by locally constant functions on `P`, the group `P` acts by right
 translation. -/
-theorem smoothVectorsCoindEquivLocallyConstant_ρ_apply_of_mem_right
+theorem smoothVectorsCoindEquivLocallyConstant_toRepresentation_coe_right_apply
     (f : (σ.coind H.subtype).smoothVectors.toSubmodule) (y x : P) :
     σ.smoothVectorsCoindEquivLocallyConstant hP hHP
         ((σ.coind H.subtype).smoothVectors.toRepresentation y f) x =
-      σ.smoothVectorsCoindEquivLocallyConstant hP hHP f (x * y) :=
-  (rfl)
+      σ.smoothVectorsCoindEquivLocallyConstant hP hHP f (x * y) := by
+  simp only [smoothVectorsCoindEquivLocallyConstant_apply,
+    Subrepresentation.coe_toRepresentation_apply, coe_coind_apply, Subgroup.coe_mul]
 
 /-- In the model of `Ind_H^G σ` by locally constant functions on `P`, for `P` normal, an element `h`
 of `H` acts through its conjugation action on `P` and through `σ` on the values. -/
-theorem smoothVectorsCoindEquivLocallyConstant_ρ_apply_of_mem_left [hn : P.Normal]
+theorem smoothVectorsCoindEquivLocallyConstant_toRepresentation_coe_left_apply [hn : P.Normal]
     (f : (σ.coind H.subtype).smoothVectors.toSubmodule) (h : H) (x : P) :
     σ.smoothVectorsCoindEquivLocallyConstant hP hHP
         ((σ.coind H.subtype).smoothVectors.toRepresentation h f) x =
       σ h (σ.smoothVectorsCoindEquivLocallyConstant hP hHP f
         ⟨(h : G)⁻¹ * x * h, hn.conj_mem' x x.property h⟩) := by
+  rw [smoothVectorsCoindEquivLocallyConstant_apply, smoothVectorsCoindEquivLocallyConstant_apply,
+    Subrepresentation.coe_toRepresentation_apply, coe_coind_apply]
   refine Eq.trans (congrArg f.val.val ?_) (f.val.property h ((h : G)⁻¹ * x * h))
   simp [mul_assoc]
 

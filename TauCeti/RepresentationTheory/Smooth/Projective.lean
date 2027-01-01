@@ -5,18 +5,23 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Injective
 public import Mathlib.CategoryTheory.Preadditive.Injective.Preserves
 public import Mathlib.CategoryTheory.Preadditive.Projective.Preserves
 public import TauCeti.RepresentationTheory.Smooth.Coinvariants
 public import TauCeti.RepresentationTheory.Smooth.CompactInduction.Frobenius
 public import TauCeti.RepresentationTheory.Smooth.Induction
 public import TauCeti.RepresentationTheory.Smooth.Invariants.Representable
+public import TauCeti.RepresentationTheory.Smooth.LocallyConstant
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
+import TauCeti.RepresentationTheory.Maschke
 import TauCeti.RepresentationTheory.Smooth.Coinvariants.Exact
 import TauCeti.RepresentationTheory.Smooth.CompactInduction.Trivial
+import TauCeti.RepresentationTheory.Smooth.Induction.Complement
 import TauCeti.RepresentationTheory.Smooth.Invariants.Exact
 import TauCeti.RepresentationTheory.Smooth.Res.Exact
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.QuotientKerEquiv
+import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
 # Projective and injective smooth representations
@@ -32,6 +37,11 @@ between `G` and a subgroup `H` or a quotient group.
 * For a normal subgroup `N`, the functor of coinvariants `V ↦ V_N` preserves projective objects. If
   it is exact, then inflation from `G ⧸ N` preserves injective objects.
 * The smooth part of an injective representation is injective among smooth representations.
+
+If the order of a finite group `H` is invertible in `A`, then a smooth representation of `H` is
+injective as soon as its underlying module is. Inducing from the trivial subgroup, it follows that
+for a compact group `G` and an injective `A`-module `W` the locally constant functions `G → W` are
+an injective object.
 
 For an open subgroup `U` of `G` and a commutative ring `A`, the permutation representation
 `A[G ⧸ U]` represents the functor of `U`-invariants, so it is projective exactly when taking
@@ -66,6 +76,10 @@ For an open subgroup `U` of `G` and a commutative ring `A`, the permutation repr
   when `U` is compact open of invertible pro-order in `A`.
 * `TauCeti.SmoothRep.projective_trivial`: the trivial representation on `A` is projective when `G`
   is compact of invertible pro-order in `A`.
+* `TauCeti.SmoothRep.injective_of_isUnit_natCard`: a smooth representation of a finite group of
+  order invertible in `A` is an injective object if its underlying module is injective.
+* `TauCeti.SmoothRep.injective_locallyConstantRep`: the locally constant functions on a compact
+  group with values in an injective module are an injective object.
 
 ## References
 
@@ -249,5 +263,51 @@ theorem projective_trivial {A : Type u} [CommRing A] [CompactSpace G] (hG : HasU
     rw [invariantsEquivTrivialHom_comp m e ((invariantsEquivTrivialHom X).symm f),
       LinearEquiv.apply_symm_apply]
     rw [← hm, IntertwiningMap.coe_invariantsMap_apply]
+
+section InjectiveModule
+
+variable {A : Type u} [CommRing A]
+
+/-- **Maschke's theorem for smooth representations.** If the order of the finite group `H` is
+invertible in `A`, then a smooth representation of `H` whose underlying `A`-module is injective is
+an injective object. Over a field, the condition on the module always holds
+(`Module.injective_of_isSemisimpleRing`). -/
+theorem injective_of_isUnit_natCard {H : Type v} [Group H] [TopologicalSpace H]
+    (hH : IsUnit (Nat.card H : A)) (V : SmoothRep.{w} A H) [Module.Injective A V.obj] :
+    Injective V where
+  factors g f _ := by
+    obtain ⟨h, hh⟩ := IntertwiningMap.exists_comp_eq_of_injective hH f.hom.hom
+      ((mono_iff_injective f).1 inferInstance) g.hom.hom
+    exact ⟨ObjectProperty.homMk (Rep.ofHom h), ObjectProperty.hom_ext _ (Rep.hom_ext hh)⟩
+
+/-- **Locally constant functions on a compact group are injective.** The locally constant functions
+on a compact group `K` with values in an injective `A`-module, with `K` acting by translation, are
+an injective object among smooth representations: they are smoothly induced from the trivial
+subgroup. -/
+theorem injective_locallyConstantRep {K : Type v} [Group K] [TopologicalSpace K]
+    [IsTopologicalGroup K] [CompactSpace K] (W : Type (max v w)) [AddCommGroup W] [Module A W]
+    [Module.Injective A W] :
+    Injective (of (locallyConstantRep A K K W) : SmoothRep.{max v w} A K) := by
+  let σ : Representation A (⊥ : Subgroup K) W := Representation.trivial A _ W
+  have : Injective (of σ : SmoothRep.{max v w} A (⊥ : Subgroup K)) :=
+    injective_of_isUnit_natCard (by simp) _
+  let t : (⊤ : Subgroup K) ≃ₜ K := Subgroup.topContinuousMulEquiv.toHomeomorph
+  have : CompactSpace (⊤ : Subgroup K) := t.symm.compactSpace
+  let e := (σ.smoothVectorsCoindEquivLocallyConstant (by simp)
+    Subgroup.isComplement'_bot_top).trans
+      (LocallyConstant.congrLeftₗ A (t.trans (Homeomorph.inv K)))
+  have he (f : (σ.coind (⊥ : Subgroup K).subtype).smoothVectors.toSubmodule) (x : K) :
+      e f x = f.val.val x⁻¹ :=
+    (σ.smoothVectorsCoindEquivLocallyConstant_apply _ _ f (t.symm x⁻¹)).trans
+      (congrArg f.val.val (Subgroup.coe_topContinuousMulEquiv_symm_apply x⁻¹))
+  refine Injective.of_iso (mkIso (V := (indFunctor.{u, v, w} A (⊥ : Subgroup K)).obj (of σ)) e
+    fun g ↦ LinearMap.ext fun f ↦ LocallyConstant.ext fun x ↦ ?_)
+    ((indFunctor A _).injective_obj _)
+  refine (he _ x).trans
+    (Eq.trans ?_ ((locallyConstantRep_apply g (e f) x).trans (he f (g⁻¹ • x))).symm)
+  rw [smul_eq_mul, mul_inv_rev, inv_inv]
+  exact indFunctor_obj_ρ_apply_val_val.{u, v, w} (of σ) g f x⁻¹
+
+end InjectiveModule
 
 end TauCeti.SmoothRep

@@ -61,9 +61,10 @@ universe w u v v'
 namespace TauCeti
 
 /-- Let `f : V → W` be an intertwining map with essential range, and let `e : W' → W` be an
-injective linear map which carries the image of every element of `G` on `W` to the action of some
-element of `Q` on `W'`. An intertwining map `f' : V' → W'` of representations of `Q` whose range
-contains the preimage under `e` of the range of `f` has essential range. -/
+injective linear map such that the action of every element of `G` on `W` restricts along `e` to the
+action of some element of `Q` on `W'`. If the image under `e` of the range of an intertwining map
+`f' : V' → W'` of representations of `Q` contains the range of `f`, then `f'` has essential
+range. -/
 private theorem isEssential_range_of_semilinear {A G Q V V' W W' : Type*} [CommRing A] [Group G]
     [Group Q] [AddCommGroup V] [Module A V] [AddCommGroup W] [Module A W] [AddCommGroup V']
     [Module A V'] [AddCommGroup W'] [Module A W'] {ρ : Representation A G V}
@@ -103,18 +104,16 @@ theorem isEssentialMono_ι_map_iff {V W : SmoothRep.{w} A G} (f : V ⟶ W) :
     h.mono_of_mono_comp _ (by simpa using (ι A G).map_mono (f ≫ g))⟩, fun h ↦
     ⟨have := h.mono; inferInstance, fun {X} g hg ↦ ?_⟩⟩
   -- The image of `g` is a quotient of `W`, so it is smooth.
-  let r : W.obj.ρ.IntertwiningMap g.hom.range.toRepresentation :=
-    g.hom.codRestrict g.hom.range fun v ↦ ⟨v, rfl⟩
-  have hr (v : W.obj) : (r v : X) = g.hom v :=
-    IntertwiningMap.codRestrict_apply_coe _ _ _ v
-  have : IsSmooth g.hom.range.toRepresentation :=
-    .of_surjective r fun ⟨x, v, hv⟩ ↦ ⟨v, Subtype.ext ((hr v).trans hv)⟩
-  let g' : W ⟶ of g.hom.range.toRepresentation := ObjectProperty.homMk (Rep.ofHom r)
-  have hg' : Mono g' := h.mono_of_mono_comp g' <| (mono_iff_injective _).2 fun x y hxy ↦
-    (Rep.mono_iff_injective _).1 hg <|
-      (hr (f.hom.hom x)).symm.trans ((congrArg Subtype.val hxy).trans (hr (f.hom.hom y)))
-  exact (Rep.mono_iff_injective _).2 fun x y hxy ↦
-    (mono_iff_injective _).1 hg' (Subtype.ext ((hr x).trans (hxy.trans (hr y).symm)))
+  let g' : W ⟶ ⟨Limits.image g, (isSmoothProperty A G).prop_of_epi (Limits.factorThruImage g)
+    W.property⟩ := ObjectProperty.homMk (Limits.factorThruImage g)
+  have hfg : (ι A G).map (f ≫ g') ≫ Limits.image.ι g = (ι A G).map f ≫ g := by
+    simp [g']
+  have : Mono ((ι A G).map (f ≫ g') ≫ Limits.image.ι g) := hfg ▸ hg
+  have : Mono g' := h.mono_of_mono_comp g' <|
+    (ι A G).mono_of_mono_map (mono_of_mono _ (Limits.image.ι g))
+  have : Mono (Limits.factorThruImage g) := (ι A G).map_mono g'
+  rw [← Limits.image.fac g]
+  infer_instance
 
 /-- **Essential monomorphisms of smooth representations** are the injective intertwining maps whose
 range meets every nonzero subrepresentation of the target. -/
@@ -129,10 +128,7 @@ theorem _root_.TauCeti.IsEssentialMono.homEquiv_smoothPartAdjunction {V : Smooth
     {E : Rep.{w} A G} {j : (ι A G).obj V ⟶ E} (hj : IsEssentialMono j) :
     IsEssentialMono ((smoothPartAdjunction A G).homEquiv V E j) := by
   obtain ⟨hinj, hess⟩ := (Rep.isEssentialMono_iff j).1 hj
-  have hval (v : V.obj) :
-      (((smoothPartAdjunction A G).homEquiv V E j).hom.hom v).val = j.hom v := by
-    rw [Adjunction.homEquiv_unit]
-    simp
+  have hval := coe_smoothPartAdjunction_homEquiv_apply_hom_hom_apply j
   exact (isEssentialMono_iff _).2
     ⟨fun x y hxy ↦ hinj ((hval x).symm.trans ((congrArg Subtype.val hxy).trans (hval y))),
       isEssential_range_of_semilinear hess _ (e := E.ρ.smoothVectors.toSubmodule.subtype)
