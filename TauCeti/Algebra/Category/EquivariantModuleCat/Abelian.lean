@@ -94,6 +94,13 @@ instance : AddCommGroup (X ⟶ Y) :=
   Function.Injective.addCommGroup Hom.hom (fun _ _ ↦ hom_ext) zero_hom add_hom neg_hom sub_hom
     (fun f n ↦ nsmul_hom n f) (fun f n ↦ zsmul_hom n f)
 
+/-- The underlying linear map of a finite sum is the sum of the underlying linear maps. -/
+@[simp]
+theorem sum_hom {ι : Type*} (f : ι → (X ⟶ Y)) (s : Finset ι) :
+    (∑ i ∈ s, f i).hom = ∑ i ∈ s, (f i).hom := by
+  simpa only [AddMonoidHom.mk'_apply] using
+    map_sum (AddMonoidHom.mk' (fun g : X ⟶ Y ↦ g.hom) add_hom) f s
+
 end Hom
 
 instance : Preadditive (EquivariantModuleCat.{v} A Γ) where

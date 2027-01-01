@@ -21,6 +21,8 @@ The multiplicity of a weight is the dimension of its homogeneous piece.
 A lift of a field automorphism transports the pieces semilinearly.
 For weights in the orbit of `x`, `finrank_eq_ncard_orbit_mul_of_weights_subset` gives the
 dimension as the orbit size times the dimension at `x`.
+The finite set `weightOrbits` consists of the Galois orbits that meet the weights, and
+`mk_mem_weightOrbits_iff` states that the orbit of `x` belongs to it exactly when `x` is a weight.
 
 ## References
 
@@ -117,5 +119,43 @@ theorem finrank_eq_ncard_orbit_mul_of_weights_subset (x : X) :
   apply Multiset.card_eq_ncard_orbit_mul_count V.weights x _ h
   intro σ
   simpa only [MulAction.compHom_smul_def, Module.End.smul_def] using V.map_weights σ
+
+section WeightOrbits
+
+open MulAction
+
+/-- The finite set of Galois orbits that meet the weights of a gerb representation. -/
+noncomputable def weightOrbits :
+    letI := MulAction.compHom X rho
+    Finset (orbitRel.Quotient (K ≃ₐ[F] K) X) := by
+  classical
+  letI := MulAction.compHom X rho
+  exact V.weights.toFinset.image Quotient.mk''
+
+/-- An orbit belongs to `weightOrbits` exactly when it contains a weight. -/
+-- Not a `simp` lemma: for the orbit of a given element, `mk_mem_weightOrbits_iff` is simpler.
+theorem mem_weightOrbits_iff :
+    letI := MulAction.compHom X rho
+    ∀ o : orbitRel.Quotient (K ≃ₐ[F] K) X, o ∈ V.weightOrbits ↔ ∃ x ∈ V.weights, x ∈ o.orbit := by
+  let := MulAction.compHom X rho
+  intro o
+  simp only [weightOrbits, Finset.mem_image, Multiset.mem_toFinset, orbitRel.Quotient.mem_orbit]
+
+/-- The orbit of `x` belongs to `weightOrbits` exactly when `x` is a weight. -/
+@[simp]
+theorem mk_mem_weightOrbits_iff (x : X) :
+    letI := MulAction.compHom X rho
+    (Quotient.mk'' x : orbitRel.Quotient (K ≃ₐ[F] K) X) ∈ V.weightOrbits ↔ x ∈ V.weights := by
+  let := MulAction.compHom X rho
+  rw [mem_weightOrbits_iff, orbitRel.Quotient.orbit_mk]
+  refine ⟨?_, fun hx ↦ ⟨x, hx, mem_orbit_self x⟩⟩
+  rintro ⟨_, hy, σ, rfl⟩
+  have hσ : σ • x = rho σ x :=
+    (MulAction.compHom_smul_def rho σ x).trans (Module.End.smul_def _ _)
+  beta_reduce at hy
+  rw [hσ, ← V.map_weights σ] at hy
+  exact (Multiset.mem_map_of_injective (rho.apply_bijective σ).injective).mp hy
+
+end WeightOrbits
 
 end GroupExtension.GerbRep

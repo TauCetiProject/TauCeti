@@ -9,6 +9,7 @@ public import Mathlib.Algebra.DirectSum.Decomposition
 public import Mathlib.Algebra.GradedMonoid
 public import TauCeti.Algebra.DirectSum.HomogeneousExtend
 public import TauCeti.Algebra.Module.Filtration.Basic
+import Mathlib.Algebra.BigOperators.Group.Finset.Indicator
 import TauCeti.Algebra.DirectSum.Internal
 
 /-!
@@ -31,7 +32,7 @@ when the pieces of its source span (`LinearMap.isStrict_iSup_preimage`).
 The projection fixes the sums of pieces indexed by subsets of the set
 (`TauCeti.DirectSum.supportedProj_eq_self_of_subset`), kills those indexed by disjoint sets
 (`TauCeti.DirectSum.supportedProj_eq_zero_of_disjoint`), and is additive in disjoint index sets
-(`TauCeti.DirectSum.supportedProj_union`).
+(`TauCeti.DirectSum.supportedProj_union`, `TauCeti.DirectSum.supportedProj_iUnion`).
 
 For a multiplication adding the indices of the pieces (`SetLike.GradedMul`), the product of sums
 of pieces is a sum of pieces, indexed by any set containing the sums of the indices
@@ -196,24 +197,27 @@ theorem decompose_supportedProj (x : M) (i : ι) [Decidable (i ∈ S)] :
       Submodule.coe_add, hx, hy]
     split_ifs <;> simp
 
+/-- The projection onto the pieces indexed by a finite union of pairwise disjoint sets is the sum
+of the projections. -/
+theorem supportedProj_iUnion {κ : Type*} [Fintype κ] {s : κ → Set ι}
+    (hs : Pairwise (Function.onFun Disjoint s)) (x : M) :
+    supportedProj ℳ (⋃ k, s k) x = ∑ k, supportedProj ℳ (s k) x := by
+  classical
+  have h (S : Set ι) (i : ι) : (_root_.DirectSum.decompose ℳ (supportedProj ℳ S x) i : M) =
+      S.indicator (fun j ↦ (_root_.DirectSum.decompose ℳ x j : M)) i := by
+    rw [decompose_supportedProj, Set.indicator_apply]
+  refine (_root_.DirectSum.decompose ℳ).injective (_root_.DirectSum.ext fun i ↦ Subtype.ext ?_)
+  rw [_root_.DirectSum.decompose_sum, _root_.DirectSum.sum_apply, Submodule.coe_sum]
+  simp only [h]
+  simpa only [Finset.mem_univ, Set.iUnion_true] using
+    Finset.indicator_biUnion_apply Finset.univ s (fun _ _ _ _ hkl ↦ hs hkl) i
+
 /-- The projection onto the pieces indexed by a union of two disjoint sets is the sum of the two
 projections. -/
 theorem supportedProj_union {T : Set ι} (hST : Disjoint S T) (x : M) :
     supportedProj ℳ (S ∪ T) x = supportedProj ℳ S x + supportedProj ℳ T x := by
-  induction x using _root_.DirectSum.Decomposition.inductionOn ℳ with
-  | zero => simp
-  | @homogeneous i x =>
-    by_cases hS : i ∈ S
-    · rw [supportedProj_of_mem x.property (Or.inl hS), supportedProj_of_mem x.property hS,
-        supportedProj_of_notMem x.property (Set.disjoint_left.1 hST hS), add_zero]
-    · by_cases hT : i ∈ T
-      · rw [supportedProj_of_mem x.property (Or.inr hT), supportedProj_of_notMem x.property hS,
-          supportedProj_of_mem x.property hT, zero_add]
-      · rw [supportedProj_of_notMem x.property (by simp [hS, hT]),
-          supportedProj_of_notMem x.property hS, supportedProj_of_notMem x.property hT, add_zero]
-  | add x y hx hy =>
-    rw [map_add, map_add, map_add, hx, hy]
-    abel
+  rw [Set.union_eq_iUnion, supportedProj_iUnion ℳ (pairwise_disjoint_on_bool.2 hST)]
+  simp only [Fintype.sum_bool, Bool.cond_true, Bool.cond_false]
 
 /-- Projecting onto the pieces indexed by `T` and then onto those indexed by `S` is projecting
 onto the pieces indexed by `S ∩ T`. -/
