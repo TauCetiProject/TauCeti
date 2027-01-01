@@ -94,13 +94,13 @@ private theorem exists_globalComplexWeilMap (τ : SeparableClosure K →+* ℂ) 
       ∀ (L : FiniteGaloisIntermediateField K (SeparableClosure K)) (z : WeilGroupComplex),
         L.toIntermediateField.val.globalWeilToRelative (φ z) =
           relativeComplexWeilMap K (τ.comp (L.toIntermediateField.val : L →+* _)) z := by
-  obtain ⟨φ, hφ⟩ := exists_forall_globalWeilToRelative_eq_conj (K := K)
+  obtain ⟨φ, hφ⟩ := exists_forall_isKerConj_globalWeilToRelative (K := K)
     (fun L ↦ relativeComplexWeilMap K (τ.comp (L.toIntermediateField.val : L →+* _)))
-    fun L M h ↦ ⟨1, fun z ↦ by
+    fun L M h ↦ GroupExtension.isKerConj_iff.2 ⟨1, fun z ↦ by
       rw [AlgHom.relativeGlobalWeilTransition_relativeComplexWeilMap, map_one, one_mul, inv_one,
         mul_one, RingHom.comp_assoc, ← AlgHom.comp_toRingHom, IntermediateField.val_comp_inclusion]⟩
   refine ⟨φ, fun L z ↦ ?_⟩
-  obtain ⟨c, hc⟩ := hφ L
+  obtain ⟨c, hc⟩ := GroupExtension.isKerConj_iff.1 (hφ L)
   rw [hc, inl_mul_relativeComplexWeilMap_mul_inv]
 
 /-- **The local Weil map `W_ℂ → W_K` of a complex embedding** `τ` of `Kˢ`. For every finite Galois
@@ -213,13 +213,12 @@ private theorem exists_globalRealWeilMap
     (hτ : ComplexEmbedding.IsReal (τ.comp (algebraMap K (SeparableClosure K)))) :
     ∃ φ : WeilGroupReal →ₜ* GlobalWeilGroup K,
       ∀ L : FiniteGaloisIntermediateField K (SeparableClosure K),
-        ∃ c : IdeleClassGroup (𝓞 L) L, ∀ x, L.toIntermediateField.val.globalWeilToRelative (φ x) =
-          (relativeGlobalWeilExtension K L).inl c *
-            relativeRealWeilMap (isReal_comp_comp hτ L.toIntermediateField.val) x *
-              ((relativeGlobalWeilExtension K L).inl c)⁻¹ :=
-  exists_forall_globalWeilToRelative_eq_conj _ fun _ M h ↦ by
+        (relativeGlobalWeilExtension K L).IsKerConj
+          (fun x ↦ L.toIntermediateField.val.globalWeilToRelative (φ x))
+          (relativeRealWeilMap (isReal_comp_comp hτ L.toIntermediateField.val)) :=
+  exists_forall_isKerConj_globalWeilToRelative _ fun _ M h ↦ by
     simpa only [RingHom.comp_assoc, ← AlgHom.comp_toRingHom, IntermediateField.val_comp_inclusion]
-      using AlgHom.exists_relativeGlobalWeilTransition_relativeRealWeilMap_eq_conj
+      using AlgHom.isKerConj_relativeGlobalWeilTransition_relativeRealWeilMap
         (IntermediateField.inclusion h) (isReal_comp_comp hτ M.toIntermediateField.val)
 
 /-- **The local Weil map `W_ℝ → W_K` at a real place** `v` of `K`. It depends on a complex embedding
@@ -247,10 +246,11 @@ theorem _root_.AlgHom.exists_globalWeilToRelative_globalRealWeilMap_eq_conj {L :
           (by rwa [RingHom.comp_assoc, AlgHom.comp_algebraMap]) x *
           ((relativeGlobalWeilExtension K L).inl c)⁻¹ := by
   obtain ⟨M, i, c, rfl, hc⟩ := ι.exists_val_comp_eq_and_globalWeilToRelative_eq_conj
-  obtain ⟨d, hd⟩ := (exists_globalRealWeilMap hτ).choose_spec M
+  obtain ⟨d, hd⟩ := GroupExtension.isKerConj_iff.1 ((exists_globalRealWeilMap hτ).choose_spec M)
   obtain ⟨d', -, hd'⟩ := i.exists_relativeGlobalWeilTransition_inl_eq d
-  obtain ⟨e, he⟩ := i.exists_relativeGlobalWeilTransition_relativeRealWeilMap_eq_conj
-    (isReal_comp_comp hτ M.toIntermediateField.val)
+  obtain ⟨e, he⟩ := GroupExtension.isKerConj_iff.1 <|
+    i.isKerConj_relativeGlobalWeilTransition_relativeRealWeilMap
+      (isReal_comp_comp hτ M.toIntermediateField.val)
   refine ⟨c * d' * e, fun x ↦ ?_⟩
   rw [hc, globalRealWeilMap, hd, map_mul, map_mul, map_inv, hd', he, map_mul, map_mul]
   simp only [mul_assoc, mul_inv_rev, RingHom.comp_assoc, ← AlgHom.comp_toRingHom]
@@ -323,16 +323,17 @@ with trivial image in the absolute Galois group. In particular it is continuous.
 theorem exists_eq_conj_globalRealWeilMap {φ : WeilGroupReal →* GlobalWeilGroup K}
     (hφ : ∀ z, φ (includeComplex z) = globalComplexWeilMap τ z) :
     ∃ w, globalWeilToAbsolute K w = 1 ∧ ∀ x, φ x = w * globalRealWeilMap hτ x * w⁻¹ := by
-  refine exists_eq_conj_of_forall_globalWeilToRelative_eq_conj fun L ↦ ?_
+  refine exists_eq_conj_of_forall_isKerConj_globalWeilToRelative fun L ↦ ?_
   -- The two maps to `W_{M/K}` are conjugate for an extension `M` of `L` on which `τ` is not real.
   obtain ⟨M, hLM, hM⟩ := L.exists_le_and_not_isReal_comp_val
     (IsTotallyComplex.complexEmbedding_not_isReal τ)
   let ι := M.toIntermediateField.val
   let i : L →ₐ[K] M := IntermediateField.inclusion hLM
-  obtain ⟨a, ha⟩ := exists_eq_conj_relativeRealWeilMap (isReal_comp_comp hτ ι) hM
-    (φ := (ι.globalWeilToRelative : GlobalWeilGroup K →* _).comp φ) fun z ↦ by
-      rw [MonoidHom.comp_apply, hφ, MonoidHom.coe_ofClass,
-        AlgHom.globalWeilToRelative_globalComplexWeilMap]
+  obtain ⟨a, ha⟩ := GroupExtension.isKerConj_iff.1 <|
+    isKerConj_relativeRealWeilMap_of_forall_apply_includeComplex_eq (isReal_comp_comp hτ ι) hM
+      (φ := (ι.globalWeilToRelative : GlobalWeilGroup K →* _).comp φ) fun z ↦ by
+        rw [MonoidHom.comp_apply, hφ, MonoidHom.coe_ofClass,
+          AlgHom.globalWeilToRelative_globalComplexWeilMap]
   obtain ⟨b, hb⟩ := ι.exists_globalWeilToRelative_globalRealWeilMap_eq_conj hτ
   have hab (x : WeilGroupReal) : ι.globalWeilToRelative (φ x) =
       (relativeGlobalWeilExtension K M).inl (a * b⁻¹) *
@@ -342,11 +343,12 @@ theorem exists_eq_conj_globalRealWeilMap {φ : WeilGroupReal →* GlobalWeilGrou
     rw [hb, map_mul, map_inv]
     group
   -- Apply the transition map to `W_{L/K}`.
-  obtain ⟨c, hc⟩ := ι.exists_relativeGlobalWeilTransition_globalWeilToRelative_eq_conj i
+  obtain ⟨c, hc⟩ := GroupExtension.isKerConj_iff.1 <|
+    ι.isKerConj_relativeGlobalWeilTransition_globalWeilToRelative i
   obtain ⟨d, -, hd⟩ := i.exists_relativeGlobalWeilTransition_inl_eq (a * b⁻¹)
   have hi : ι.comp i = L.toIntermediateField.val :=
     IntermediateField.val_comp_inclusion hLM
-  refine ⟨c⁻¹ * d * c, fun x ↦ ?_⟩
+  refine GroupExtension.isKerConj_iff.2 ⟨c⁻¹ * d * c, fun x ↦ ?_⟩
   have h := congrArg i.relativeGlobalWeilTransition (hab x)
   rw [map_mul, map_mul, map_inv, hd, hc, hc, hi, mul_inv_eq_iff_eq_mul,
     ← eq_inv_mul_iff_mul_eq] at h

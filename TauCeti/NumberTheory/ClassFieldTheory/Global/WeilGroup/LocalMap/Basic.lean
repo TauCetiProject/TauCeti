@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.GroupExtension.IsKerConj
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Relative
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Relative.Basic
 public import TauCeti.NumberTheory.NumberField.LocalGlobal.DecompositionGroup
@@ -52,8 +53,8 @@ All in the namespace `TauCeti.ClassFieldTheory`:
 * `rightHom_relativeGlobalWeilExtension_apply_of_forall_apply_inl_eq`: a homomorphism
   `W_{L_w/K_v} → W_{L/K}` that restricts to `L_wˣ → C_L` lies over the inclusion of the
   decomposition group.
-* `exists_eq_conj_relativeLocalWeilMap`: every such homomorphism is conjugate to the local Weil map
-  by an element of `C_L`.
+* `isKerConj_relativeLocalWeilMap_of_forall_apply_inl_eq`: every such homomorphism is conjugate to
+  the local Weil map by an element of `C_L`.
 * `relativeLocalWeilMap_injective`: it is injective.
 * `map_rightHom_range_relativeLocalWeilMap`: its image in `Gal(L/K)` is the decomposition group
   of `w`.
@@ -116,7 +117,7 @@ private theorem exists_relativeLocalWeilMap :
 /-- A **local Weil map** `W_{L_w/K_v} → W_{L/K}` at a place `w` of `L` above the finite place `v` of
 `K`: a homomorphism of extensions over the inclusion `Gal(L_w/K_v) → Gal(L/K)` of the decomposition
 group and the map `L_wˣ → C_L`. It is a choice, unique up to conjugation by `C_L`
-(`exists_eq_conj_relativeLocalWeilMap`). -/
+(`isKerConj_relativeLocalWeilMap_of_forall_apply_inl_eq`). -/
 def relativeLocalWeilMap :
     RelativeLocalWeilGroup (v.adicCompletion K) (w.adicCompletion L) →*
       RelativeGlobalWeilGroup K L :=
@@ -169,14 +170,12 @@ theorem rightHom_relativeGlobalWeilExtension_apply_of_forall_apply_inl_eq
 `W_{L_w/K_v} → W_{L/K}` that restricts to the map `L_wˣ → C_L` is conjugate to
 `relativeLocalWeilMap` by an element of `C_L`. It lies over the inclusion of the decomposition group
 by `rightHom_relativeGlobalWeilExtension_apply_of_forall_apply_inl_eq`. -/
-theorem exists_eq_conj_relativeLocalWeilMap
+theorem isKerConj_relativeLocalWeilMap_of_forall_apply_inl_eq
     (φ : RelativeLocalWeilGroup (v.adicCompletion K) (w.adicCompletion L) →*
       RelativeGlobalWeilGroup K L)
     (hφ : ∀ b, φ ((relativeLocalWeilExtension (v.adicCompletion K) (w.adicCompletion L)).inl b) =
       (relativeGlobalWeilExtension K L).inl (IdeleClassGroup.ofAdicCompletion (𝓞 L) L w b)) :
-    ∃ c : IdeleClassGroup (𝓞 L) L, ∀ x, φ x =
-      (relativeGlobalWeilExtension K L).inl c * relativeLocalWeilMap K L v w x *
-        ((relativeGlobalWeilExtension K L).inl c)⁻¹ := by
+    (relativeGlobalWeilExtension K L).IsKerConj φ (relativeLocalWeilMap K L v w) := by
   let q : Gal(w.adicCompletion L/v.adicCompletion K) →* (L ≃ₐ[K] L) :=
     (AlgEquiv.restrictNormalHom L).comp (AlgEquiv.restrictScalarsHom K)
   let := MulDistribMulAction.compHom (IdeleClassGroup (𝓞 L) L) q
@@ -184,7 +183,7 @@ theorem exists_eq_conj_relativeLocalWeilMap
       σ • c = q σ • c := MulAction.compHom_smul_def q σ c
   have := subsingleton_groupCohomology_one_ideleClassGroup_of_injective (q := q)
     (HeightOneSpectrum.restrictNormalHom_comp_restrictScalarsHom_injective v w) hq
-  exact GroupExtension.InducesAction.exists_eq_conj_of_comp_inl_eq (N := IdeleClassGroup (𝓞 L) L)
+  exact GroupExtension.InducesAction.isKerConj_of_comp_inl_eq (N := IdeleClassGroup (𝓞 L) L)
     (T := relativeGlobalWeilExtension K L) (inducesAction_relativeGlobalWeilExtension K L) q hq
     (fun u hu ↦ groupCohomology.isMulCoboundary₁_of_mem_coboundaries₁ _ <|
       (groupCohomology.H1π_eq_zero_iff (groupCohomology.cocyclesOfIsMulCocycle₁ hu)).1

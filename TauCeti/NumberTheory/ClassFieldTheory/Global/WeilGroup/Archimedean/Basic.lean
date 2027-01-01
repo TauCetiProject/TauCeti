@@ -61,18 +61,18 @@ All in the namespace `TauCeti.ClassFieldTheory`:
 * `apply_rightHom_relativeRealWeilMap` and `map_rightHom_range_relativeRealWeilMap`: the local Weil
   map at a real place lies over the homomorphism `Gal(ℂ/ℝ) → Gal(L/K)` given by `τ`, whose image is
   the decomposition group of the place of `τ`.
-* `exists_eq_conj_relativeRealWeilMap`: if `τ` is not real, the local Weil map is determined by its
-  restriction to `ℂˣ`, up to conjugation by an element of `C_L`.
+* `isKerConj_relativeRealWeilMap_of_forall_apply_includeComplex_eq`: if `τ` is not real, the
+  local Weil map is determined by its restriction to `ℂˣ`, up to conjugation by an element of `C_L`.
 * `mul_relativeComplexWeilMap_mul_inv` and `exists_relativeRealWeilMap_eq_conj`: another choice of
   `τ` above the same embedding of `K` changes the local Weil map by a conjugation in `W_{L/K}`.
 * `transfer_relativeComplexWeilMap` and `transfer_relativeRealWeilMap`: on abelianizations the local
   Weil map is the inverse of the arithmetic local Artin map, followed by the homomorphism from
   `K_vˣ` to `C_K`.
 * `relativeGlobalWeilTransition_relativeComplexWeilMap` and
-  `exists_relativeGlobalWeilTransition_relativeRealWeilMap_eq_conj`: the local Weil maps are
-  compatible with the transition maps `W_{M/K} → W_{L/K}`, up to conjugation by an element of `C_L`.
+  `isKerConj_relativeGlobalWeilTransition_relativeRealWeilMap`: the local Weil maps are compatible
+  with the transition maps `W_{M/K} → W_{L/K}`, up to conjugation by an element of `C_L`.
   The versions `AlgHom.relativeGlobalWeilTransition_relativeComplexWeilMap` and
-  `AlgHom.exists_relativeGlobalWeilTransition_relativeRealWeilMap_eq_conj` are for the transition
+  `AlgHom.isKerConj_relativeGlobalWeilTransition_relativeRealWeilMap` are for the transition
   map along an embedding `L → M`.
 
 ## References
@@ -331,7 +331,7 @@ embedding `τ` of `L` above `v`. On `W_ℂ = ℂˣ` it is the local Weil map of 
 `Gal(L/K)` given by `τ` (`apply_rightHom_relativeRealWeilMap`), and if `τ` is real it takes `x` to
 the class in `C_L` of the inverse of the norm of `x` in `ℝˣ` (`relativeRealWeilMap_of_isReal`). It
 is a choice of such a homomorphism, which is unique up to conjugation by an element of `C_L`
-(`exists_eq_conj_relativeRealWeilMap`). -/
+(`isKerConj_relativeRealWeilMap_of_forall_apply_includeComplex_eq`). -/
 def relativeRealWeilMap (hτ : ComplexEmbedding.IsReal (τ.comp (algebraMap K L))) :
     WeilGroupReal →ₜ* RelativeGlobalWeilGroup K L :=
   (exists_relativeRealWeilMap hτ).choose
@@ -412,12 +412,11 @@ private theorem relativeRealWeilMap_j_pow :
 homomorphism `W_ℝ → W_{L/K}` that is the local Weil map of `τ` on `W_ℂ` is `relativeRealWeilMap hτ`
 followed by the conjugation by an element of `C_L`. For a real `τ` this fails, because the condition
 on `W_ℂ` does not determine the image of `j`. -/
-theorem exists_eq_conj_relativeRealWeilMap (hτ' : ¬ComplexEmbedding.IsReal τ)
+theorem isKerConj_relativeRealWeilMap_of_forall_apply_includeComplex_eq
+    (hτ' : ¬ComplexEmbedding.IsReal τ)
     {φ : WeilGroupReal →* RelativeGlobalWeilGroup K L}
     (hφ : ∀ z, φ (includeComplex z) = relativeComplexWeilMap K τ z) :
-    ∃ a : IdeleClassGroup (𝓞 L) L, ∀ x, φ x =
-      (relativeGlobalWeilExtension K L).inl a * relativeRealWeilMap hτ x *
-        ((relativeGlobalWeilExtension K L).inl a)⁻¹ := by
+    (relativeGlobalWeilExtension K L).IsKerConj φ (relativeRealWeilMap hτ) := by
   let S := relativeGlobalWeilExtension K L
   have hS := inducesAction_relativeGlobalWeilExtension K L
   have hc := isConj_rightHom_relativeRealWeilMap_j hτ
@@ -437,7 +436,7 @@ theorem exists_eq_conj_relativeRealWeilMap (hτ' : ¬ComplexEmbedding.IsReal τ)
       have : Subsingleton (groupCohomology.H1 (Rep.ofMulDistribMulAction (Subgroup.zpowers c)
         (IdeleClassGroup (𝓞 L) L))) := subsingleton_groupCohomology_one_res_ideleClassRep _
       exact groupCohomology.isMulCoboundary₁_of_subsingleton_H1 hu
-  refine ⟨a, eq_conj_of_includeComplex_of_j (f := φ) (a := S.inl a)
+  refine GroupExtension.isKerConj_iff.2 ⟨a, eq_conj_of_includeComplex_of_j (f := φ) (a := S.inl a)
     (g := (relativeRealWeilMap hτ : WeilGroupReal →* _)) (fun z ↦ ?_) ha⟩
   rw [hφ, MonoidHom.coe_ofClass, relativeRealWeilMap_includeComplex,
     inl_mul_relativeComplexWeilMap_mul_inv]
@@ -465,9 +464,10 @@ theorem exists_relativeRealWeilMap_eq_conj {τ' : L →+* ℂ}
     let φ : WeilGroupReal →* RelativeGlobalWeilGroup K L :=
       (MulAut.conj y⁻¹).toMonoidHom.comp (relativeRealWeilMap (h ▸ hτ) : WeilGroupReal →* _)
     have hφ (x : WeilGroupReal) : φ x = y⁻¹ * relativeRealWeilMap (h ▸ hτ) x * y := by simp [φ]
-    obtain ⟨a, ha⟩ := exists_eq_conj_relativeRealWeilMap hτ hτ' (φ := φ) fun z ↦ by
-      rw [hφ, relativeRealWeilMap_includeComplex, ← mul_relativeComplexWeilMap_mul_inv]
-      group
+    obtain ⟨a, ha⟩ := GroupExtension.isKerConj_iff.1 <|
+      isKerConj_relativeRealWeilMap_of_forall_apply_includeComplex_eq hτ hτ' (φ := φ) fun z ↦ by
+        rw [hφ, relativeRealWeilMap_includeComplex, ← mul_relativeComplexWeilMap_mul_inv]
+        group
     have hy : S.rightHom (y * S.inl a) = S.rightHom y := by rw [map_mul, S.rightHom_inl, mul_one]
     refine ⟨y * S.inl a, by rw [hy], fun x ↦ ?_⟩
     calc relativeRealWeilMap (h ▸ hτ) x
@@ -593,14 +593,12 @@ private theorem relativeGlobalWeilTransition_relativeRealWeilMap_j_of_isReal {τ
 `L/K` and `M/K` Galois, and let `τ` be a complex embedding of `M` above a real place of `K`. The
 transition map `W_{M/K} → W_{L/K}` takes the local Weil map of `τ` to that of the restriction of `τ`
 to `L`, up to conjugation by an element of `C_L`. -/
-theorem exists_relativeGlobalWeilTransition_relativeRealWeilMap_eq_conj {τ : M →+* ℂ}
+theorem isKerConj_relativeGlobalWeilTransition_relativeRealWeilMap {τ : M →+* ℂ}
     (hτ : ComplexEmbedding.IsReal (τ.comp (algebraMap K M))) :
-    ∃ a : IdeleClassGroup (𝓞 L) L, ∀ x,
-      relativeGlobalWeilTransition K L M (relativeRealWeilMap hτ x) =
-        (relativeGlobalWeilExtension K L).inl a *
-          relativeRealWeilMap (τ := τ.comp (algebraMap L M))
-            (by rwa [RingHom.comp_assoc, ← IsScalarTower.algebraMap_eq]) x *
-            ((relativeGlobalWeilExtension K L).inl a)⁻¹ := by
+    (relativeGlobalWeilExtension K L).IsKerConj
+      (fun x ↦ relativeGlobalWeilTransition K L M (relativeRealWeilMap hτ x))
+      (relativeRealWeilMap (τ := τ.comp (algebraMap L M))
+        (by rwa [RingHom.comp_assoc, ← IsScalarTower.algebraMap_eq])) := by
   have hτ' : ComplexEmbedding.IsReal ((τ.comp (algebraMap L M)).comp (algebraMap K L)) := by
     rwa [RingHom.comp_assoc, ← IsScalarTower.algebraMap_eq]
   have hz (z : WeilGroupComplex) : relativeGlobalWeilTransition K L M
@@ -615,13 +613,13 @@ theorem exists_relativeGlobalWeilTransition_relativeRealWeilMap_eq_conj {τ : M 
     rw [MonoidHom.comp_apply, MonoidHom.coe_ofClass, MonoidHom.coe_ofClass]
   simp only [← hf] at hz ⊢
   by_cases hτL : ComplexEmbedding.IsReal (τ.comp (algebraMap L M))
-  · refine ⟨1, fun x ↦ ?_⟩
+  · refine GroupExtension.isKerConj_iff.2 ⟨1, fun x ↦ ?_⟩
     rw [map_one, one_mul, inv_one, mul_one, ← MonoidHom.coe_ofClass (relativeRealWeilMap hτ')]
     refine apply_eq_of_includeComplex_of_j (fun z ↦ ?_) ?_ x
     · rw [hz, MonoidHom.coe_ofClass, relativeRealWeilMap_includeComplex]
     · rw [hf, relativeGlobalWeilTransition_relativeRealWeilMap_j_of_isReal hτ hτL,
         MonoidHom.coe_ofClass, relativeRealWeilMap_of_isReal hτ' hτL, norm_j, inv_neg_one]
-  · exact exists_eq_conj_relativeRealWeilMap hτ' hτL hz
+  · exact isKerConj_relativeRealWeilMap_of_forall_apply_includeComplex_eq hτ' hτL hz
 
 /-- The transition map along an embedding `i : L → M` takes the local Weil map `W_ℂ → W_{M/K}` of a
 complex embedding of `M` to that of its composite with `i`. -/
@@ -642,21 +640,19 @@ theorem _root_.AlgHom.relativeGlobalWeilTransition_relativeComplexWeilMap {M : T
 /-- The transition map along an embedding `i : L → M` takes the local Weil map `W_ℝ → W_{M/K}` of a
 complex embedding of `M` above a real place of `K` to that of its composite with `i`, up to
 conjugation by an element of `C_L`. -/
-theorem _root_.AlgHom.exists_relativeGlobalWeilTransition_relativeRealWeilMap_eq_conj {M : Type}
+theorem _root_.AlgHom.isKerConj_relativeGlobalWeilTransition_relativeRealWeilMap {M : Type}
     [Field M] [NumberField M] [Algebra K M] [IsGalois K M] (i : L →ₐ[K] M) {τ : M →+* ℂ}
     (hτ : ComplexEmbedding.IsReal (τ.comp (algebraMap K M))) :
-    ∃ a : IdeleClassGroup (𝓞 L) L, ∀ x,
-      i.relativeGlobalWeilTransition (relativeRealWeilMap hτ x) =
-        (relativeGlobalWeilExtension K L).inl a *
-          relativeRealWeilMap (τ := τ.comp (i : L →+* M))
-            (by rwa [RingHom.comp_assoc, AlgHom.comp_algebraMap]) x *
-            ((relativeGlobalWeilExtension K L).inl a)⁻¹ := by
+    (relativeGlobalWeilExtension K L).IsKerConj
+      (fun x ↦ i.relativeGlobalWeilTransition (relativeRealWeilMap hτ x))
+      (relativeRealWeilMap (τ := τ.comp (i : L →+* M))
+        (by rwa [RingHom.comp_assoc, AlgHom.comp_algebraMap])) := by
   let := i.toRingHom.toAlgebra
   have : IsScalarTower K L M := .of_algHom i
   -- `i` is the algebra map of the algebra structure that it defines.
   have hi : IsScalarTower.toAlgHom K L M = i := AlgHom.ext fun _ ↦ rfl
   simp only [← hi, AlgHom.relativeGlobalWeilTransition_toAlgHom, IsScalarTower.coe_toAlgHom]
-  exact ClassFieldTheory.exists_relativeGlobalWeilTransition_relativeRealWeilMap_eq_conj hτ
+  exact ClassFieldTheory.isKerConj_relativeGlobalWeilTransition_relativeRealWeilMap hτ
 
 end Transition
 

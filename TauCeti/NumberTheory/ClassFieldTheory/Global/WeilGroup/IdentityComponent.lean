@@ -90,13 +90,11 @@ theorem _root_.AlgHom.exists_mem_connectedComponentOfOne_inl_eq_globalWeilToRela
   have hf : (f.restrictScalars K).comp (IsScalarTower.toAlgHom K L M) = ι :=
     AlgHom.ext f.commutes
   obtain ⟨d, hd⟩ := exists_inl_eq_globalWeilToRelative (f.restrictScalars K) hw
-  obtain ⟨b, hb⟩ :=
-    (f.restrictScalars K).exists_relativeGlobalWeilTransition_globalWeilToRelative_eq_conj
-      (IsScalarTower.toAlgHom K L M)
-  have h := hb w
-  rw [hf, ← hd, ← hc, AlgHom.relativeGlobalWeilTransition_toAlgHom,
-    relativeGlobalWeilTransition_inl, ← map_inv, ← map_mul, ← map_mul,
-    (relativeGlobalWeilExtension K L).inl_injective.eq_iff, mul_inv_cancel_comm b c] at h
+  have h := (((f.restrictScalars K).isKerConj_relativeGlobalWeilTransition_globalWeilToRelative
+    (IsScalarTower.toAlgHom K L M)).eq_inl_iff (N := IdeleClassGroup (𝓞 L) L) w (n := c)).2
+      (by rw [hf, hc])
+  rw [← hd, AlgHom.relativeGlobalWeilTransition_toAlgHom, relativeGlobalWeilTransition_inl,
+    (relativeGlobalWeilExtension K L).inl_injective.eq_iff] at h
   exact hM ⟨d, h⟩
 
 variable (K)
