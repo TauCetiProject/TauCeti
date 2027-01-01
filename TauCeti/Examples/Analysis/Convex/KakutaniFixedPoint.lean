@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.Convex.KakutaniFixedPoint
 import TauCeti.Analysis.Convex.Topology
-import Mathlib.Topology.Maps.Proper.Basic
+import TauCeti.Topology.ContinuousOn.ClosedGraph
 import Mathlib.Tactic.Linarith
 import TauCeti.Topology.Order.RegionBetween
 
@@ -28,9 +28,9 @@ from the origin to the centre (`setOf_mem_squareCorr`).
 
 Brouwer's theorem is the single-valued case. A self-map `h` of a compact set `K` in a Hausdorff
 space is continuous on `K` exactly when the correspondence `x ↦ {h x}` has a closed graph over `K`
-(`isClosed_graph_singleton_iff`), and the fixed points of `x ↦ {h x}` are those of `h`. So for a
-continuous self-map of a nonempty compact convex set in a real normed space, Kakutani's theorem
-gives a fixed point (`exists_isFixedPt_of_continuousOn`).
+(`TauCeti.isClosed_graphOn_iff_continuousOn`), and the fixed points of `x ↦ {h x}` are those of
+`h`. So for a continuous self-map of a nonempty compact convex set in a real normed space,
+Kakutani's theorem gives a fixed point (`exists_isFixedPt_of_continuousOn`).
 
 In any nontrivial real normed space, none of the following four hypotheses can be dropped.
 For the counterexamples fix `v ≠ 0` in `E`.
@@ -130,32 +130,6 @@ theorem setOf_mem_squareCorr :
   ext p
   grind [squareCorr_apply]
 
-section SingleValued
-
-variable {X : Type*} [TopologicalSpace X] [T2Space X] {K : Set X} {h : X → X}
-
-/-- A self-map `h` of a compact set `K` in a Hausdorff space is continuous on `K` exactly when the
-single-valued correspondence `x ↦ {h x}` has a closed graph over `K`. This is the relative form of
-`continuous_iff_isClosed_graph`. -/
-theorem isClosed_graph_singleton_iff (hK : IsCompact K) (hm : MapsTo h K K) :
-    IsClosed {p : X × X | p.1 ∈ K ∧ p.2 ∈ ({h p.1} : Set X)} ↔ ContinuousOn h K := by
-  refine ⟨fun hg ↦ ?_, fun hh ↦ ?_⟩
-  · have : CompactSpace K := isCompact_iff_compactSpace.1 hK
-    -- The restriction of `h` to a self-map of the compact space `K` has a closed graph.
-    have hc : Continuous (hm.restrict h K K) := by
-      refine continuous_of_isClosed_graph ?_
-      convert hg.preimage (continuous_subtypeVal.prodMap continuous_subtypeVal) using 1
-      ext ⟨x, y⟩
-      simp [Function.graph, Subtype.ext_iff, eq_comm]
-    rw [continuousOn_iff_continuous_domRestrict]
-    exact continuous_subtypeVal.comp hc
-  · convert (hK.isClosed.prod isClosed_univ).isClosed_eq
-      (hh.comp continuousOn_fst fun _ hp ↦ hp.1) continuousOn_snd using 1
-    ext p
-    simp [eq_comm]
-
-end SingleValued
-
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- **Brouwer's theorem is the single-valued case of Kakutani's theorem.** For a continuous self-map
@@ -168,9 +142,14 @@ this is a consistency check of the two statements rather than an independent pro
 theorem exists_isFixedPt_of_continuousOn {K : Set E} (hK : IsCompact K) (hconv : Convex ℝ K)
     (hne : K.Nonempty) {h : E → E} (hh : ContinuousOn h K) (hm : MapsTo h K K) :
     ∃ x ∈ K, Function.IsFixedPt h x := by
+  -- The graph of `x ↦ {h x}` over `K` is the graph of `h` on `K`.
+  have hgraph : IsClosed {p : E × E | p.1 ∈ K ∧ p.2 ∈ ({h p.1} : Set E)} := by
+    convert (isClosed_graphOn_iff_continuousOn hK.isClosed hK hm).2 hh using 1
+    ext p
+    simp [eq_comm]
   obtain ⟨x, hxK, hx⟩ := kakutani_fixedPoint (φ := fun x ↦ {h x}) hK hconv hne
     (fun _ _ ↦ singleton_nonempty _) (fun _ hx ↦ singleton_subset_iff.2 (hm hx))
-    (fun _ _ ↦ convex_singleton _) ((isClosed_graph_singleton_iff hK hm).2 hh)
+    (fun _ _ ↦ convex_singleton _) hgraph
   exact ⟨x, hxK, (mem_singleton_iff.1 hx).symm⟩
 
 /-- **Nonempty values are needed in Kakutani's theorem.** In every real normed space, the empty

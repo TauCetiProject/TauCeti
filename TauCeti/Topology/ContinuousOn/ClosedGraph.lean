@@ -13,7 +13,9 @@ public import Mathlib.Topology.Maps.Proper.Basic
 A function whose graph over a set `s` is closed relative to `s ×ˢ K`, for a compact set `K`
 containing its values on `s`, is continuous on `s`. This is the relative form of Mathlib's
 `continuous_of_isClosed_graph`; it identifies a bounded single-valued closure of a graph with a
-continuous function.
+continuous function. For Hausdorff `Y` and closed `s`, `TauCeti.isClosed_graphOn_iff_continuousOn`
+turns this into a characterisation: a map sending `s` into a compact set is continuous on `s`
+exactly when its graph over `s` is closed.
 In the other direction, `TauCeti.isClosed_graphOn_of_continuousOn` shows that the graph of a map
 `f` on `s` is closed when `j ∘ f` extends, for a continuous injection `j` into a Hausdorff space,
 to a map continuous on a closed set `F ⊇ s` that sends `F \ s` outside the range of `j`.
@@ -50,6 +52,20 @@ theorem continuousOn_of_closure_graphOn_inter_subset {f : X → Y} {s : Set X} {
     rw [hgraph]
     exact hf ⟨closure_mono (image_preimage_subset e _) hp, p.1.property, p.2.property⟩
   exact continuousOn_iff_continuous_domRestrict.mpr (continuous_subtypeVal.comp hF)
+
+/-- For Hausdorff `Y`, a function sending a closed set `s` into a compact set `K` is continuous on
+`s` exactly when its graph over `s` is closed. This is the relative form of Mathlib's
+`continuous_iff_isClosed_graph`; the forward direction is
+`TauCeti.continuousOn_of_closure_graphOn_inter_subset`. -/
+theorem isClosed_graphOn_iff_continuousOn [T2Space Y] {f : X → Y} {s : Set X} {K : Set Y}
+    (hs : IsClosed s) (hK : IsCompact K) (hfK : MapsTo f s K) :
+    IsClosed (s.graphOn f) ↔ ContinuousOn f s := by
+  refine ⟨fun hf ↦ continuousOn_of_closure_graphOn_inter_subset
+    (hf.closure_eq.symm ▸ inter_subset_left) hK hfK, fun hf ↦ ?_⟩
+  convert (hs.prod isClosed_univ).isClosed_eq (hf.comp continuousOn_fst fun _ hp ↦ hp.1)
+    continuousOn_snd using 1
+  ext p
+  simp
 
 /-- **The graph of a map that extends beyond its domain is closed.** Let `j : Y → Z` be a
 continuous injection into a Hausdorff space, and `F` a closed subset of `X` containing `s`. If `f`
