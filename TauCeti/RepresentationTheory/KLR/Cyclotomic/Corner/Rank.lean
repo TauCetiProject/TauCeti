@@ -73,9 +73,8 @@ instance instProjectiveSequenceCornerGradedPiece (d : ℤ) :
     exact LinearMap.IsIdempotentElem.projective_range
       (isProj_mulLeftRight_cornerSubmodule k (isIdempotentElem_mkAlgHom_e P n Λ j)
         (isIdempotentElem_mkAlgHom_e P n Λ i)).isIdempotentElem
-  rw [sequenceCornerGradedPiece_def]
-  exact projective_comap_cornerSubmodule (mkAlgHom_e_mem_gradedPiece j)
-    (mkAlgHom_e_mem_gradedPiece i) d
+  rw [← sequenceCornerGrading_piece]
+  exact (sequenceCornerGrading P Λ i j).projective_piece d
 
 end Grading
 

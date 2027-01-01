@@ -8,8 +8,7 @@ module
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
 public import TauCeti.Algebra.DirectSum.Internal
 public import Mathlib.RingTheory.GradedAlgebra.AlgHom
-public import TauCeti.Algebra.Module.GradedModule.Internal
-public import Mathlib.Algebra.Module.Projective
+public import TauCeti.Algebra.Module.GradedModule.Quotient
 
 /-!
 # Grading a corner at a homogeneous idempotent
@@ -68,31 +67,26 @@ variable {a b : A} (ha₀ : a ∈ 𝒜 0) (hb₀ : b ∈ 𝒜 0)
 
 include ha₀ hb₀
 
-/-- The ambient degrees restricted to a corner form an internal direct sum. -/
-theorem isInternal_comap_cornerSubmodule :
-    DirectSum.IsInternal (fun d ↦ (𝒜 d).comap (cornerSubmodule R a b).subtype) :=
-  DirectSum.isInternal_comap 𝒜 _ (cornerSubmodule R a b).subtype Subtype.val_injective
-    (fun _ _ ↦ Iff.rfl) fun d x ↦
-      ⟨⟨_, isHomogeneous_cornerSubmodule ha₀ hb₀ d x.property⟩, rfl⟩
-
 /-- The grading inherited by the corner `aAb` from two degree-zero elements. -/
-def cornerSubmoduleGrading : InternalGrading R (cornerSubmodule R a b) ι where
-  piece d := (𝒜 d).comap (cornerSubmodule R a b).subtype
-  isInternal := isInternal_comap_cornerSubmodule ha₀ hb₀
+def cornerSubmoduleGrading : InternalGrading R (cornerSubmodule R a b) ι :=
+  (InternalGrading.ofDecomposition 𝒜).submodule _
+    ((InternalGrading.isHomogeneous_ofDecomposition_piece_iff 𝒜 _).2
+      (isHomogeneous_cornerSubmodule ha₀ hb₀))
 
 /-- Each corner degree is the restriction of the corresponding ambient degree. -/
 @[simp]
 theorem cornerSubmoduleGrading_piece (d : ι) :
     (cornerSubmoduleGrading ha₀ hb₀).piece d =
-      (𝒜 d).comap (cornerSubmodule R a b).subtype := (rfl)
+      (𝒜 d).comap (cornerSubmodule R a b).subtype := by
+  rw [cornerSubmoduleGrading, InternalGrading.submodule_piece,
+    InternalGrading.ofDecomposition_piece]
+  rfl
 
-/-- If the corner is projective, so is each ambient degree restricted to it. -/
-theorem projective_comap_cornerSubmodule [Module.Projective R (cornerSubmodule R a b)] (d : ι) :
-    Module.Projective R ((𝒜 d).comap (cornerSubmodule R a b).subtype) := by
-  rw [← cornerSubmoduleGrading_piece ha₀ hb₀]
-  exact Module.Projective.directSum_iff.mp
-    (Module.Projective.of_equiv' (DirectSum.decomposeLinearEquiv
-      (cornerSubmoduleGrading ha₀ hb₀).piece)) d
+/-- The ambient degrees restricted to a corner form an internal direct sum. -/
+theorem isInternal_comap_cornerSubmodule :
+    DirectSum.IsInternal (fun d ↦ (𝒜 d).comap (cornerSubmodule R a b).subtype) := by
+  simpa only [← cornerSubmoduleGrading_piece ha₀ hb₀] using
+    (cornerSubmoduleGrading ha₀ hb₀).isInternal
 
 end TauCeti
 
