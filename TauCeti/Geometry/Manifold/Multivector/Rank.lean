@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Alternating.Curry
 public import TauCeti.Geometry.Manifold.Multivector.Basic
+import TauCeti.LinearAlgebra.Alternating.Curry
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
@@ -68,33 +69,12 @@ covector `β`. -/
 theorem mem_ker_curryLeft_iff {π : MultivectorField I M 2} {x : M}
     {α : TangentSpace I x →L[ℝ] ℝ} :
     α ∈ LinearMap.ker (π x).toAlternatingMap.curryLeft ↔
-      ∀ β : TangentSpace I x →L[ℝ] ℝ, π x ![α, β] = 0 := by
-  rw [LinearMap.mem_ker, AlternatingMap.ext_iff]
-  refine ⟨fun h β ↦ h ![β], fun h v ↦ ?_⟩
-  have hv : v = ![v 0] := funext fun i ↦ by rw [Subsingleton.elim i 0, Matrix.cons_val_zero]
-  rw [hv]
-  exact h (v 0)
+      ∀ β : TangentSpace I x →L[ℝ] ℝ, π x ![α, β] = 0 :=
+  AlternatingMap.mem_ker_curryLeft_iff
 
 /-- **The rank of a bivector field is even.** -/
-theorem even_rank (π : MultivectorField I M 2) (x : M) : Even (π.rank x) := by
-  let f := (π x).toAlternatingMap.curryLeft
-  -- The bilinear form `(α, β) ↦ π_x(α, β)`, which has the same kernel as `f`.
-  let B : LinearMap.BilinForm ℝ (TangentSpace I x →L[ℝ] ℝ) :=
-    LinearMap.mk₂ ℝ (fun α β ↦ f α ![β])
-      (fun α α' β ↦ by rw [map_add, add_apply])
-      (fun c α β ↦ by rw [map_smul, smul_apply])
-      (fun α β β' ↦ (f α).map_vecCons_add ![] β β') (fun c α β ↦ (f α).map_vecCons_smul ![] c β)
-  have hB (α β : TangentSpace I x →L[ℝ] ℝ) : B α β = π x ![α, β] := LinearMap.mk₂_apply ..
-  have hker : LinearMap.ker B = LinearMap.ker f := by
-    ext α
-    rw [mem_ker_curryLeft_iff, LinearMap.mem_ker, LinearMap.ext_iff]
-    exact forall_congr' fun β ↦ by rw [hB, LinearMap.zero_apply]
-  have halt : B.IsAlt := fun α ↦ by
-    rw [hB]
-    exact (π x).map_eq_zero_of_eq ![α, α] (i := 0) (j := 1) rfl Fin.zero_ne_one
-  have hrank : π.rank x = finrank ℝ (LinearMap.range f) := π.rank_def x
-  rw [hrank, ← f.quotKerEquivRange.finrank_eq, ← hker, B.quotKerEquivRange.finrank_eq]
-  exact halt.even_finrank_range
+theorem even_rank (π : MultivectorField I M 2) (x : M) : Even (π.rank x) :=
+  (π x).toAlternatingMap.even_finrank_range_curryLeft
 
 section FiniteDimensional
 
@@ -120,10 +100,9 @@ theorem rank_eq_zero_iff {P : MultivectorField I M (k + 1)} {x : M} : P.rank x =
   have : FiniteDimensional ℝ (TangentSpace I x →L[ℝ] ℝ) :=
     inferInstanceAs (FiniteDimensional ℝ (E →L[ℝ] ℝ))
   refine ⟨fun h ↦ ?_, rank_eq_zero_of_apply_eq_zero⟩
-  rw [rank_def, Submodule.finrank_eq_zero, LinearMap.range_eq_bot] at h
-  ext α
-  rw [← Matrix.cons_head_tail α]
-  exact congr($h (Matrix.vecHead α) (Matrix.vecTail α))
+  rw [rank_def, Submodule.finrank_eq_zero, LinearMap.range_eq_bot, ← AlternatingMap.curryLeft_zero,
+    AlternatingMap.curryLeft_injective.eq_iff] at h
+  exact ContinuousAlternatingMap.toAlternatingMap_injective h
 
 /-- The rank of a multivector field at `x` is the dimension of the manifold exactly when no nonzero
 covector at `x` contracts it to zero. For a bivector field this is nondegeneracy at `x`. -/
@@ -137,9 +116,8 @@ theorem rank_eq_finrank_iff {P : MultivectorField I M (k + 1)} {x : M} :
     finrank ℝ (LinearMap.ker (P x).toAlternatingMap.curryLeft) = 0 by omega,
     Submodule.finrank_eq_zero, Submodule.eq_bot_iff]
   refine forall_congr' fun α ↦ imp_congr_left ?_
-  rw [LinearMap.mem_ker, AlternatingMap.ext_iff]
-  -- `curryLeft` evaluates by inserting the first argument, by definition.
-  rfl
+  simp only [LinearMap.mem_ker, AlternatingMap.ext_iff, AlternatingMap.curryLeft_apply_apply,
+    ContinuousAlternatingMap.coe_toAlternatingMap, zero_apply]
 
 end FiniteDimensional
 

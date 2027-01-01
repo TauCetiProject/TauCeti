@@ -158,12 +158,10 @@ private theorem comp_inr_comp_snd [Finite ι] {α : ((ι → ℝ) × (ι → ℝ
     ContinuousLinearMap.coe_injective <| LinearMap.pi_ext' fun i ↦ LinearMap.ext_ring (hp i)
   have h2 : (α.comp (.inl ℝ _ F)).comp (.inr ℝ (ι → ℝ) (ι → ℝ)) = 0 :=
     ContinuousLinearMap.coe_injective <| LinearMap.pi_ext' fun i ↦ LinearMap.ext_ring (hq i)
-  refine ContinuousLinearMap.ext fun ⟨⟨a, b⟩, w⟩ ↦ ?_
-  have ha : α ((a, 0), 0) = 0 := congr($h1 a)
-  have hb : α ((0, b), 0) = 0 := congr($h2 b)
-  have hz : (((a, b), w) : ((ι → ℝ) × (ι → ℝ)) × F) = ((a, 0), 0) + ((0, b), 0) + (0, w) := by simp
-  have : α ((a, b), w) = α (0, w) := by rw [hz, map_add, map_add, ha, hb, zero_add, zero_add]
-  exact this.symm
+  have h12 : α.comp (.inl ℝ _ F) = 0 := ContinuousLinearMap.prod_ext (by simp [h1]) (by simp [h2])
+  refine ContinuousLinearMap.prod_ext ?_ (by ext; simp)
+  rw [h12]
+  ext <;> exact map_zero α
 
 /-- In a splitting chart, the covectors `η` with `π_x(η, ·) = 0` are the pullbacks of the covectors
 `γ` of `F` with `θ(γ, ·) = 0`. -/
@@ -207,9 +205,13 @@ private theorem forall_apply_eq_zero_iff (h : IsSplittingChart π Φ θ) {x : M}
         (hinr γ)).symm.trans h0
     · exact (congrArg (·.comp (mvfderiv I Φ x)) (comp_inr_comp_snd hp hq)).trans hα
   · rintro ⟨γ, hγ, rfl⟩ ζ
+    -- The covector `γ ∘ snd` has no components along `∂_{pᵢ}` and `∂_{qᵢ}`, so only `θ` remains.
+    have hθ (δ' : F →L[ℝ] ℝ) :
+        θ (Φ x).2 ![(γ.comp (.snd ℝ ((ι → ℝ) × (ι → ℝ)) F)).comp (.inr ℝ _ F), δ'] = 0 :=
+      (congrArg (fun δ : F →L[ℝ] ℝ ↦ θ (Φ x).2 ![δ, _]) (hinr γ)).trans (hγ _)
     rw [← hcomp ζ]
-    refine (h x hx _ _).trans ((congrArg₂ (· + ·) (Finset.sum_eq_zero fun i _ ↦ by simp)
-      ((congrArg (fun δ ↦ θ (Φ x).2 ![δ, _]) (hinr γ)).trans (hγ _))).trans (add_zero 0))
+    exact (h x hx _ _).trans ((congrArg₂ (· + ·) (Finset.sum_eq_zero fun i _ ↦ by simp)
+      (hθ _)).trans (add_zero 0))
 
 /-- **The rank in a splitting chart.** On the domain of a splitting chart, the rank of the bivector
 field is twice the number of canonical pairs plus the rank of the transverse bivector field. -/
@@ -254,9 +256,7 @@ field zero. -/
 theorem zero_of_rank_eq [FiniteDimensional ℝ F] (h : IsSplittingChart π Φ θ)
     (hr : ∀ x ∈ Φ.source, π.rank x = 2 * Fintype.card ι) : IsSplittingChart π Φ 0 := by
   refine isSplittingChart_iff.2 fun x hx α β ↦ (h x hx α β).trans ?_
-  rw [(h.apply_snd_eq_zero_iff hx).2 (hr x hx)]
-  -- The value of the zero section is the zero map, by definition.
-  rfl
+  simp [(h.apply_snd_eq_zero_iff hx).2 (hr x hx)]
 
 end IsSplittingChart
 

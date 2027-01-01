@@ -224,7 +224,7 @@ theorem _root_.PartialDiffeomorph.exists_target_eq_ball_prod_univ
   have hκx : κ (Φ x).2 = (Φ x).2 := radialContractionPartialDiffeomorph_self _ hn hr'
   let Ξ : PartialDiffeomorph 𝓘(ℝ, V × E) 𝓘(ℝ, V × E) (V × E) (V × E) n :=
     ((ContinuousLinearEquiv.refl ℝ V).toPartialDiffeomorph.restrOpen (Metric.ball (Φ x).1 r)
-      Metric.isOpen_ball).prodSelf κ.symm
+      Metric.isOpen_ball).prodSpace κ.symm
   have hΞs : Ξ.source = Metric.ball (Φ x).1 r ×ˢ κ.target := by simp [Ξ]
   have hΞt : Ξ.target = Metric.ball (Φ x).1 r ×ˢ κ.source := by simp [Ξ]
   have hΞ (z : V × E) : Ξ z = (z.1, κ.symm z.2) := by simp [Ξ]
