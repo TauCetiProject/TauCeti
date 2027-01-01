@@ -23,8 +23,8 @@ which requires `p.derivative.eval r ≠ 0` at each root `r` in the interval.
 A squarefree polynomial of positive degree is also not of the form `C c * h ^ ℓ` with `ℓ > 1`,
 the nondegeneracy hypothesis of Stepanov's bound for `y ^ d = f(x)`. Over a field, two squarefree
 polynomials have a square product exactly when one is a square constant times the other
-(`Squarefree.isSquare_mul_iff_exists_eq_C_sq_mul`); this is the uniqueness of the squarefree
-representative `f` of a quadratic extension `y² = f` of `k(x)`.
+(`Squarefree.isSquare_mul_iff_exists_eq_C_sq_mul`); this is the uniqueness, up to a nonzero square
+constant, of the squarefree `f` with `y² = f` in a given quadratic extension of `k(x)`.
 
 The file also records that `-(X ^ 2 + 1)` is squarefree over a field of characteristic other than
 two, the polynomial of the conic `x ^ 2 + y ^ 2 + 1 = 0` in the form `y ^ 2 = f(x)`.

@@ -27,7 +27,8 @@ sets up the family of such `f` of degree exactly `n` up to the ambiguity of that
   constant (`Polynomial.nonempty_algEquiv_quadraticFunctionField_iff`), so the classes of
   `QuadraticFamily K n` are exactly the isomorphism classes of the `L_f` with `f ∈ P_n`
   (`TauCeti.QuadraticFamily.mk_eq_mk_iff_nonempty_algEquiv`). For odd `n` every `L_f` is a field,
-  so `S_n` parametrizes quadratic extensions of `K(t)`. Functions on `S_n` are defined with
+  so `S_n` parametrizes, up to `K(t)`-isomorphism, the quadratic extensions `L_f` of `K(t)` with
+  `f` squarefree of degree `n`. Functions on `S_n` are defined with
   `TauCeti.QuadraticFamily.lift`, and `TauCeti.QuadraticFamily.ind` is its induction principle.
 
 Over a finite field `𝔽_q` with `q` odd, each class has exactly `(q - 1) / 2` representatives
@@ -65,6 +66,15 @@ def QuadraticFamily.squareClassSetoid : Setoid (squarefreePolysOfDegree K n) whe
   iseqv.symm := fun ⟨u, hu⟩ ↦ ⟨u⁻¹, by rw [hu, C_sq_mul_C_sq_mul, inv_mul_cancel]; simp⟩
   iseqv.trans := fun ⟨u, hu⟩ ⟨v, hv⟩ ↦ ⟨v * u, by rw [hv, hu, C_sq_mul_C_sq_mul]⟩
 
+variable {K n} in
+/-- Two squarefree polynomials of degree `n` are related by
+`TauCeti.QuadraticFamily.squareClassSetoid` exactly when the second is a nonzero square constant
+times the first. -/
+@[simp]
+theorem QuadraticFamily.squareClassSetoid_iff {f g : squarefreePolysOfDegree K n} :
+    squareClassSetoid K n f g ↔ ∃ u : Kˣ, (g : K[X]) = C ((u : K) ^ 2) * f :=
+  Iff.rfl
+
 /-- **The family `S_n` of quadratic function fields of degree `n`.** The squarefree polynomials
 `f ∈ K[t]` of degree `n` up to multiplication by the squares of `Kˣ`. A class `[f]` stands for the
 quadratic algebra `L_f = K(t)[y] / (y² - f)` (`Polynomial.QuadraticFunctionField`), which is
@@ -86,7 +96,7 @@ theorem mk_surjective : Function.Surjective (mk : squarefreePolysOfDegree K n �
 
 /-- **Induction on `S_n`.** To prove a statement for every class, prove it for the class `[f]` of
 each squarefree polynomial `f` of degree `n`. -/
-@[elab_as_elim]
+@[elab_as_elim, induction_eliminator, cases_eliminator]
 theorem ind {motive : QuadraticFamily K n → Prop} (h : ∀ f, motive (mk f))
     (x : QuadraticFamily K n) : motive x :=
   Quotient.ind h x

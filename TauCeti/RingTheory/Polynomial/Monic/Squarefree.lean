@@ -379,12 +379,20 @@ theorem C_mul_mem_squarefreePolysOfDegree_iff {n : ℕ} {c : K} (hc : c ≠ 0) {
   rw [mem_squarefreePolysOfDegree_iff, mem_squarefreePolysOfDegree_iff, natDegree_C_mul hc,
     ← (associated_unit_mul_right g _ (isUnit_C.mpr hc.isUnit)).squarefree_iff]
 
+omit [Finite K] in
+/-- `TauCeti.Polynomial.squarefreeEquivUnitsProdMonic` for the degree-`n` sets: a squarefree
+polynomial of degree `n` is a unique nonzero constant times a monic squarefree one. -/
+private noncomputable def squarefreePolysOfDegreeEquiv (n : ℕ) :
+    squarefreePolysOfDegree K n ≃ Kˣ × monicSquarefreePolysOfDegree K n :=
+  (Equiv.subtypeEquivRight fun _ ↦ mem_squarefreePolysOfDegree_iff).trans <|
+    (TauCeti.Polynomial.squarefreeEquivUnitsProdMonic (· = n)).trans <|
+      .prodCongr (.refl _) (Equiv.subtypeEquivRight fun _ ↦
+        mem_monicSquarefreePolysOfDegree_iff.symm)
+
 /-- Over a finite field there are finitely many squarefree polynomials of each degree: each is a
 nonzero constant times a monic squarefree one. -/
 instance (n : ℕ) : Finite (squarefreePolysOfDegree K n) :=
-  have : Finite {h : K[X] // h.Monic ∧ Squarefree h ∧ h.natDegree = n} :=
-    (finite_monicSquarefreePolysOfDegree K n).to_subtype
-  .of_equiv _ (TauCeti.Polynomial.squarefreeEquivUnitsProdMonic (· = n)).symm
+  .of_equiv _ (squarefreePolysOfDegreeEquiv K n).symm
 
 omit [Finite K] in
 /-- **Count of squarefree polynomials of a given degree.** A squarefree polynomial of degree `n`
@@ -394,7 +402,7 @@ theorem ncard_squarefreePolysOfDegree (n : ℕ) :
     (squarefreePolysOfDegree K n).ncard =
       (Nat.card K - 1) * (monicSquarefreePolysOfDegree K n).ncard := by
   rw [← Nat.card_units, ← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq, ← Nat.card_prod]
-  exact Nat.card_congr (TauCeti.Polynomial.squarefreeEquivUnitsProdMonic (· = n))
+  exact Nat.card_congr (squarefreePolysOfDegreeEquiv K n)
 
 /-- **Count of squarefree polynomials of degree `n` or `n - 1`.** Over a finite field with `q`
 elements and for `n ≥ 1` there are `(q - 1)(s_n + s_(n-1))` squarefree polynomials of degree `n`

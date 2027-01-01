@@ -10,7 +10,9 @@ public import Mathlib.RingTheory.AdjoinRoot
 import Mathlib.FieldTheory.KummerPolynomial
 import Mathlib.RingTheory.Polynomial.RationalRoot
 import TauCeti.Algebra.Polynomial.Squarefree.Basic
-import TauCeti.FieldTheory.Kummer.Quadratic
+import TauCeti.Algebra.QuadraticAlgebra.AdjoinRoot
+import TauCeti.Algebra.QuadraticAlgebra.AlgEquiv
+import TauCeti.FieldTheory.RatFunc.Polynomial.Separated
 import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
 
 /-!
@@ -27,10 +29,11 @@ Kummer form.
   (`Polynomial.irreducible_quadraticPoly`).
 * For `h = 0` this is the algebra `TauCeti.HyperellipticCurve.Model.FunctionField` of the model
   `y² = f`; that carrier fixes a genus bound on `deg f` and writes the equation as `Y² + h Y - f`,
-  whereas `L_f` here is indexed by `f` alone, in the Kummer form `Y² - f` that the isomorphism
-  criterion `TauCeti.nonempty_algEquiv_adjoinRoot_X_sq_sub_C_iff` is stated for.
+  whereas `L_f` here is indexed by `f` alone, in the Kummer form `Y² - f`.
 * Away from characteristic two, two squarefree polynomials give `K(t)`-isomorphic algebras exactly
   when they differ by a square constant (`Polynomial.nonempty_algEquiv_quadraticFunctionField_iff`).
+  This is the classification `QuadraticAlgebra.nonempty_algEquiv_iff_squareClass_eq` of the
+  algebras `K(t)(√d)` by square classes, read for squarefree polynomials `d`.
 -/
 
 public section
@@ -64,14 +67,11 @@ theorem irreducible_quadraticPoly_iff {f : K[X]} :
   simp only [IsSquare, sq, ne_eq, not_exists]
   exact ⟨fun h b hb ↦ h b hb.symm, fun h b hb ↦ h b hb.symm⟩
 
-/-- **`y² - f` is irreducible for `f` of odd degree**, since a square has even degree. -/
+/-- **`y² - f` is irreducible for `f` of odd degree.** -/
 theorem irreducible_quadraticPoly {f : K[X]} (hf : Odd f.natDegree) :
-    Irreducible (quadraticPoly f) := by
-  refine irreducible_quadraticPoly_iff.mpr fun ⟨g, hg⟩ ↦ ?_
-  rcases eq_or_ne g 0 with rfl | hg0
-  · simp_all
-  · rw [hg, natDegree_mul hg0 hg0] at hf
-    exact Nat.not_even_iff_odd.mpr hf ⟨_, rfl⟩
+    Irreducible (quadraticPoly f) :=
+  TauCeti.irreducible_X_pow_sub_C_algebraMap_ratFunc_of_coprime_natDegree two_ne_zero
+    hf.coprime_two_left
 
 /-- The quadratic `K(t)`-algebra `L_f = K(t)[y] / (y² - f)`. It is a field when `f` is not a square
 (`Polynomial.irreducible_quadraticPoly_iff`); the instance `AdjoinRoot.instField` applies once the
@@ -103,9 +103,21 @@ theorem nonempty_algEquiv_quadraticFunctionField_iff [NeZero (2 : K)] {f g : K[X
   have : NeZero (2 : RatFunc K) := NeZero.nat_of_injective (n := 2)
     (f := algebraMap K (RatFunc K)) (algebraMap K (RatFunc K)).injective
   have hinj := IsFractionRing.injective K[X] (RatFunc K)
+  -- `L_h` is the two-coordinate model `K(t)(√h)`, whose isomorphism classes are square classes.
+  have e (h : K[X]) : Nonempty (QuadraticFunctionField h ≃ₐ[RatFunc K]
+      QuadraticAlgebra (RatFunc K) (algebraMap K[X] (RatFunc K) h) 0) := by
+    have σ := (TauCeti.QuadraticAlgebra.equivAdjoinRoot (-algebraMap K[X] (RatFunc K) h) 0).symm
+    rw [neg_neg, neg_zero, C_0, zero_mul, add_zero, C_neg, ← sub_eq_add_neg,
+      ← quadraticPoly_def] at σ
+    exact ⟨σ⟩
+  obtain ⟨ef⟩ := e f
+  obtain ⟨eg⟩ := e g
   rw [← hf.isSquare_mul_iff_exists_eq_C_sq_mul hg,
-    ← IsIntegrallyClosedIn.isSquare_algebraMap_iff (A := RatFunc K), map_mul]
-  exact TauCeti.nonempty_algEquiv_adjoinRoot_X_sq_sub_C_iff
-    ((map_ne_zero_iff _ hinj).mpr hf.ne_zero) ((map_ne_zero_iff _ hinj).mpr hg.ne_zero)
+    ← IsIntegrallyClosedIn.isSquare_algebraMap_iff (A := RatFunc K), map_mul,
+    (AlgEquiv.equivCongr ef eg).nonempty_congr,
+    QuadraticAlgebra.nonempty_algEquiv_iff_squareClass_eq
+      ((map_ne_zero_iff _ hinj).mpr hf.ne_zero) ((map_ne_zero_iff _ hinj).mpr hg.ne_zero),
+    TauCeti.squareClass_eq_iff_isSquare_mul, ← Units.isSquare_coe_iff, Units.val_mul,
+    Units.val_mk0, Units.val_mk0]
 
 end Polynomial
