@@ -59,15 +59,7 @@ theorem length_rowReduce_submatrix_eq :
   have hB : LinearIndependent F B.row :=
     (h.comp r r.injective).map' (LinearMap.funLeft F F c)
       (LinearMap.ker_eq_bot.mpr (LinearMap.funLeft_injective_of_surjective F F _ c.surjective))
-  have hR : LinearIndependent F (rowReduceMatrix (List.ofFn B)).row := by
-    refine Fintype.linearIndependent_iff.mpr fun w hw i => ?_
-    simpa [Finset.sum_apply, row_apply] using congrFun hw (pivotColumn (List.ofFn B) i)
-  have hrows : Set.range B.row = {v | v ∈ List.ofFn B} :=
-    Set.ext fun v => (List.mem_ofFn' B v).symm
-  have heq := finrank_span_eq_card hR
-  rw [range_row_rowReduceMatrix, span_rowReduce, ← hrows, finrank_span_eq_card hB,
-    Fintype.card_fin, Fintype.card_fin] at heq
-  exact heq.symm
+  rw [B.length_rowReduce_ofFn_eq_finrank_span_range_row, finrank_span_eq_card hB, Fintype.card_fin]
 
 /-- The pivot columns of a full row rank matrix in the supplied enumerations, indexed
 by the original row type. -/

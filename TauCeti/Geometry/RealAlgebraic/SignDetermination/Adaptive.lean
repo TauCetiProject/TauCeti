@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.RealAlgebraic.SignDetermination.Recursive
 public import TauCeti.Geometry.RealAlgebraic.SignDetermination.Sparse
-public import TauCeti.LinearAlgebra.Matrix.Echelon.PivotColumns
 import Mathlib.Basic.Sign.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Rectangular
 
@@ -150,50 +149,34 @@ theorem nextCount_eq_zero (σ : Fin (s + 1) → SignType) (h : ¬ 0 < T.count (F
     T.nextCount v σ = 0 := by
   simp [nextCount, h]
 
-private theorem tail_pos (i : {σ // 0 < T.nextCount v σ}) : 0 < T.count (Fin.tail i.val) := by
+/-- A positive new count can only extend a word with positive old count. -/
+theorem count_tail_pos_of_nextCount_pos {σ : Fin (s + 1) → SignType}
+    (hσ : 0 < T.nextCount v σ) : 0 < T.count (Fin.tail σ) := by
   by_contra h
-  exact i.property.ne' (T.nextCount_eq_zero v _ h)
-
-/-- Restriction to the positive columns leaves independent columns on the candidate rows. -/
-theorem linearIndependent_fullMatrix_submatrix_nextCount_col :
-    LinearIndependent ℚ ((fullMatrix (Fin (s + 1))).submatrix
-      (fun p : Fin 3 × {σ // 0 < T.count σ} => Fin.cons (α := fun _ => Fin 3) p.1 (T.rows p.2))
-      (Subtype.val : {σ // 0 < T.nextCount v σ} → _)).col :=
-  linearIndependent_fullMatrix_submatrix_cons_col_of_tail Subtype.val T.rows T.isUnit
-    Subtype.val Subtype.val_injective (fun i => ⟨⟨_, T.tail_pos v i⟩, rfl⟩)
+  exact hσ.ne' (T.nextCount_eq_zero v _ h)
 
 /-- Positions in the candidate vector selected by row reducing the transpose on the
 positive columns. The same positions select both exponent words and moments. -/
 noncomputable def pivots :
     {σ // 0 < T.nextCount v σ} ↪ Fin 3 × {σ // 0 < T.count σ} :=
-  let M := (fullMatrix (Fin (s + 1))).submatrix
-    (fun p : Fin 3 × {σ // 0 < T.count σ} => Fin.cons (α := fun _ => Fin 3) p.1 (T.rows p.2))
-    (Subtype.val : {σ // 0 < T.nextCount v σ} → _)
-  Mᵀ.pivotColumnEmbedding (Fintype.equivFin _).symm (Fintype.equivFin _).symm
-    (T.linearIndependent_fullMatrix_submatrix_nextCount_col v)
+  adaptedRowPivots Subtype.val T.rows T.isUnit Subtype.val Subtype.val_injective
+    (fun i => ⟨⟨_, T.count_tail_pos_of_nextCount_pos v i.property⟩, rfl⟩)
 
-/-- The retained positions are the pivot columns in the enumerations given by
-`Fintype.equivFin`. -/
+/-- The retained positions are the adapted row pivots for the positive columns. -/
 theorem pivots_def :
-    T.pivots v =
-      let M := (fullMatrix (Fin (s + 1))).submatrix
-        (fun p : Fin 3 × {σ // 0 < T.count σ} =>
-          Fin.cons (α := fun _ => Fin 3) p.1 (T.rows p.2))
-        (Subtype.val : {σ // 0 < T.nextCount v σ} → _)
-      Mᵀ.pivotColumnEmbedding (Fintype.equivFin _).symm (Fintype.equivFin _).symm
-        (T.linearIndependent_fullMatrix_submatrix_nextCount_col v) := (rfl)
+    T.pivots v = adaptedRowPivots Subtype.val T.rows T.isUnit
+      (Subtype.val : {σ // 0 < T.nextCount v σ} → _) Subtype.val_injective
+      (fun i => ⟨⟨_, T.count_tail_pos_of_nextCount_pos v i.property⟩, rfl⟩) := (rfl)
 
 /-- The pivot positions give a square invertible restriction on the new support. -/
 theorem isUnit_pivots :
     IsUnit ((fullMatrix (Fin (s + 1))).submatrix
       (fun i => Fin.cons (α := fun _ => Fin 3) (T.pivots v i).1 (T.rows (T.pivots v i).2))
       (Subtype.val : {σ // 0 < T.nextCount v σ} → _)) := by
-  let M := (fullMatrix (Fin (s + 1))).submatrix
-    (fun p : Fin 3 × {σ // 0 < T.count σ} => Fin.cons (α := fun _ => Fin 3) p.1 (T.rows p.2))
-    (Subtype.val : {σ // 0 < T.nextCount v σ} → _)
-  rw [← Matrix.isUnit_transpose]
-  exact Mᵀ.isUnit_submatrix_pivotColumnEmbedding (Fintype.equivFin _).symm
-    (Fintype.equivFin _).symm (T.linearIndependent_fullMatrix_submatrix_nextCount_col v)
+  rw [pivots_def]
+  exact isUnit_adaptedRowPivots Subtype.val T.rows T.isUnit
+    (Subtype.val : {σ // 0 < T.nextCount v σ} → _) Subtype.val_injective
+    (fun i => ⟨⟨_, T.count_tail_pos_of_nextCount_pos v i.property⟩, rfl⟩)
 
 /-- Update from the vector of candidate moments, retaining only the rows and answers
 at the pivot positions. -/

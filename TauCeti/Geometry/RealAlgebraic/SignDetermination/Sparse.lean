@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.RealAlgebraic.SignDetermination.Adapted
+public import TauCeti.LinearAlgebra.Matrix.Echelon.PivotColumns
 import Mathlib.Data.Fin.Tuple.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Rectangular
-import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-! # Sparse reconstruction of sign counts
 
@@ -23,8 +23,9 @@ is the Kronecker product of `signMatrix` with the old square matrix
 counts on all candidates (`signInverse_kronecker_inv_mulVec_moments`).
 
 The candidate columns are linearly independent. Any distinct subfamily of them, such as the
-realized new words, therefore admits square invertible rows chosen among the candidate rows
-(`exists_adapted_rows_succ`). The adaptive algorithm iterates this step using pivot rows.
+realized new words, therefore admits a square invertible restriction to candidate rows
+(`exists_adapted_rows_succ`). The embedding `adaptedRowPivots` selects these rows by
+reducing the transpose, so the adaptive algorithm can retain their known moments.
 
 ## References
 
@@ -122,21 +123,55 @@ theorem linearIndependent_fullMatrix_submatrix_cons_col_of_tail {C' : Type*}
   rw [← hg]
   exact (linearIndependent_fullMatrix_submatrix_cons_col rows cols hE).comp g hginj
 
+variable {C' : Type*} [Fintype C']
+  (cols : C → Fin s → SignType) (rows : C → Fin s → Fin 3)
+  (hE : IsUnit ((fullMatrix (Fin s)).submatrix rows cols))
+  (cols' : C' → Fin (s + 1) → SignType) (hinj : Function.Injective cols')
+  (htail : ∀ c', ∃ c, cols c = Fin.tail (cols' c'))
+
+/-- Positions of adapted rows among the candidate rows for distinct new sign words
+whose tails are old columns. Each position records the first exponent and the old row. -/
+noncomputable def adaptedRowPivots : C' ↪ Fin 3 × C :=
+  let M := (fullMatrix (Fin (s + 1))).submatrix
+    (fun p : Fin 3 × C => Fin.cons (α := fun _ => Fin 3) p.1 (rows p.2)) cols'
+  Mᵀ.pivotColumnEmbedding (Fintype.equivFin _).symm (Fintype.equivFin _).symm
+    (linearIndependent_fullMatrix_submatrix_cons_col_of_tail cols rows hE cols' hinj htail)
+
+/-- The selected positions are the pivot columns of the transpose in the enumerations
+given by `Fintype.equivFin`. -/
+theorem adaptedRowPivots_def :
+    adaptedRowPivots cols rows hE cols' hinj htail =
+      let M := (fullMatrix (Fin (s + 1))).submatrix
+        (fun p : Fin 3 × C => Fin.cons (α := fun _ => Fin 3) p.1 (rows p.2)) cols'
+      Mᵀ.pivotColumnEmbedding (Fintype.equivFin _).symm (Fintype.equivFin _).symm
+        (linearIndependent_fullMatrix_submatrix_cons_col_of_tail cols rows hE cols' hinj htail) :=
+  (rfl)
+
+variable [DecidableEq C']
+
+/-- The selected extensions of the old rows give an invertible matrix on the new columns. -/
+theorem isUnit_adaptedRowPivots :
+    let e := adaptedRowPivots cols rows hE cols' hinj htail
+    IsUnit ((fullMatrix (Fin (s + 1))).submatrix
+      (fun i => Fin.cons (α := fun _ => Fin 3) (e i).1 (rows (e i).2)) cols') := by
+  let M := (fullMatrix (Fin (s + 1))).submatrix
+    (fun p : Fin 3 × C => Fin.cons (α := fun _ => Fin 3) p.1 (rows p.2)) cols'
+  rw [← Matrix.isUnit_transpose]
+  exact Mᵀ.isUnit_submatrix_pivotColumnEmbedding (Fintype.equivFin _).symm
+    (Fintype.equivFin _).symm
+    (linearIndependent_fullMatrix_submatrix_cons_col_of_tail cols rows hE cols' hinj htail)
+
+include hE hinj htail in
 /-- **Adapted rows within the candidate rows.** Let the old square restriction be
 invertible. Distinct new sign words whose tails are old columns admit square invertible
 rows, each an extension of an old row by a new first exponent. -/
-theorem exists_adapted_rows_succ {C' : Type*} [Fintype C'] [DecidableEq C']
-    (cols : C → Fin s → SignType) (rows : C → Fin s → Fin 3)
-    (hE : IsUnit ((fullMatrix (Fin s)).submatrix rows cols))
-    (cols' : C' → Fin (s + 1) → SignType) (hinj : Function.Injective cols')
-    (htail : ∀ c', ∃ c, cols c = Fin.tail (cols' c')) :
+theorem exists_adapted_rows_succ :
     ∃ rows' : C' → Fin (s + 1) → Fin 3,
       (∀ c', ∃ c, rows c = Fin.tail (rows' c')) ∧
         IsUnit ((fullMatrix (Fin (s + 1))).submatrix rows' cols') := by
-  have hA := linearIndependent_fullMatrix_submatrix_cons_col_of_tail cols rows hE cols' hinj htail
-  obtain ⟨e, he⟩ := hA.exists_det_submatrix_ne_zero_of_col
-  refine ⟨fun c' => Fin.cons (α := fun _ => Fin 3) (e c').1 (rows (e c').2),
-    fun c' => ⟨(e c').2, by rw [Fin.tail_cons]⟩, ?_⟩
-  exact (Matrix.isUnit_iff_isUnit_det _).mpr he.isUnit
+  let e := adaptedRowPivots cols rows hE cols' hinj htail
+  exact ⟨fun i => Fin.cons (α := fun _ => Fin 3) (e i).1 (rows (e i).2),
+    fun i => ⟨(e i).2, by rw [Fin.tail_cons]⟩,
+    isUnit_adaptedRowPivots cols rows hE cols' hinj htail⟩
 
 end TauCeti.SignDetermination
