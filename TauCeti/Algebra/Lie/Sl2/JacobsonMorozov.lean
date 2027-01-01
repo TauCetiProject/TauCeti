@@ -8,9 +8,11 @@ module
 public import TauCeti.Algebra.Lie.AdjointAction.ExpAdSubgroup
 public import TauCeti.Algebra.Lie.Killing.AdNilpotent
 public import TauCeti.Algebra.Lie.Sl2.Morozov
+import TauCeti.Algebra.Lie.AdjointAction.Basic
 import TauCeti.Algebra.Lie.AdjointAction.CentralizerFiltration
 import TauCeti.Algebra.Lie.AdjointAction.Regular
 import TauCeti.Algebra.Lie.Killing.Basic
+import TauCeti.Algebra.Lie.Reductive.Basic
 import TauCeti.Algebra.Lie.Sl2.RangeKer
 
 /-!
@@ -51,6 +53,8 @@ lemma.
 * `TauCeti.exists_isSl2Triple_of_isNilpotent_ad`: **the Jacobson–Morozov theorem**.
 * `TauCeti.exists_isSl2Triple_iff`: in such a Lie algebra, `e` is the nilpositive element of an
   `sl₂` triple if and only if `e ≠ 0` and `ad e` is nilpotent.
+* `TauCeti.exists_isSl2Triple_iff_mem_derivedSeries`: in a reductive Lie algebra, one also needs
+  that `e` lies in the derived ideal.
 * `IsSl2Triple.exists_isSl2Triple_iff_sub_mem`: the neutral elements of the triples containing
   `e` form the affine space `h + (ker (ad e) ⊓ [e, L])`.
 * `IsSl2Triple.exists_lieEquiv_apply_eq`: **Kostant's conjugacy theorem**. Two triples with the
@@ -106,6 +110,21 @@ theorem exists_isSl2Triple_iff {e : L} :
   have := finite_of_isKilling (R := K) (L := L)
   refine ⟨fun ⟨_, _, t⟩ => ⟨t.isNilpotent_toEnd_e (M := L), t.e_ne_zero⟩, fun ⟨he, he0⟩ =>
     exists_isSl2Triple_of_isNilpotent_ad he he0⟩
+
+/-- **The Jacobson–Morozov theorem for reductive Lie algebras.** In a finite-dimensional reductive
+Lie algebra over a field of characteristic zero, the nilpositive elements of `sl₂` triples are
+exactly the nonzero `ad`-nilpotent elements of the derived ideal. -/
+theorem exists_isSl2Triple_iff_mem_derivedSeries {K L : Type*} [Field K] [CharZero K] [LieRing L]
+    [LieAlgebra K L] [FiniteDimensional K L] [HasCentralRadical K L] {e : L} :
+    (∃ h f : L, IsSl2Triple h e f) ↔
+      e ∈ derivedSeries K L 1 ∧ IsNilpotent (ad K L e) ∧ e ≠ 0 := by
+  refine ⟨fun ⟨_, _, t⟩ ↦ ⟨?_, t.isNilpotent_toEnd_e (M := L), t.e_ne_zero⟩,
+    fun ⟨he, hn, he0⟩ ↦ ?_⟩
+  · rw [← inv_smul_smul₀ (two_ne_zero (α := K)) e, ofNat_smul_eq_nsmul, ← t.lie_h_e_nsmul]
+    exact (derivedSeries K L 1).smul_mem _ (lie_mem_derivedSeries_one _ _)
+  · obtain ⟨h, f, t⟩ := exists_isSl2Triple_of_isNilpotent_ad (e := (⟨e, he⟩ : derivedSeries K L 1))
+      ((LieIdeal.isNilpotent_ad_iff _).2 hn) (by simpa using he0)
+    exact ⟨h, f, t.map (derivedSeries K L 1).incl (by simpa using t.h_ne_zero)⟩
 
 end JacobsonMorozov
 
