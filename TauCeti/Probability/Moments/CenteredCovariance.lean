@@ -38,8 +38,9 @@ Translation invariance and vanishing for constants assume a probability measure.
 
 The covariance identity, positivity, compactness, diagonal sum and trace norm need no separability.
 
-* `HilbertBasis.countable_of_centeredCovariance_apply_eq_smul`: a Hilbert basis in which
-  `C` is diagonal with positive entries is countable.
+* `HilbertBasis.countable_of_centeredCovariance_apply_eq_smul`: for `μ : Measure H` and
+  `X = id`, a Hilbert basis in which `centeredCovariance μ id` is diagonal with positive entries
+  is countable.
 * `TauCeti.inner_centeredCovariance`: the covariance identity, and positivity
   (`TauCeti.isPositive_centeredCovariance`).
 * `TauCeti.inner_centeredCovariance_eq_covarianceBilin`: the bilinear form of `C` is Mathlib's
