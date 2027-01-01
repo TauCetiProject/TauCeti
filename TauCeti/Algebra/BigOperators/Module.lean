@@ -34,9 +34,6 @@ sums — expresses `∑ i ∈ Icc 1 (m + 2), f i • g i` in terms of the second
 * `Finset.sum_Icc_add_two_by_parts'_sub` and `Finset.sum_Icc_add_two_by_parts'`: second-order
   summation by parts on `Icc 1 (m + 2)` with and without a constant shift `μ` subtracted from the
   first partial sums.
-* `Finset.sum_range_nsmul_by_parts`: summation by parts on `range n` for decreasing natural
-  coefficients, in a commutative monoid, with the multiplicative form
-  `Finset.prod_range_pow_by_parts`.
 * `Finset.sum_range_one_sub_div_smul_sub`: summation by parts with the Cesàro weights `1 - t / n`.
 * `Finset.sum_range_add_one_nsmul_sub_add_two`: summation by parts for the differences
   `f i - f (i + 2)` with the weights `i + 1`.
@@ -104,22 +101,6 @@ theorem sum_Icc_add_two_by_parts' {R M : Type*} [Ring R] [AddCommGroup M] [Modul
           (∑ j ∈ Icc 1 i, ∑ k ∈ Icc 1 j, f k) •
             ((g (i + 2) - g (i + 1)) - (g (i + 1) - g i)) := by
   simpa using sum_Icc_add_two_by_parts'_sub f g 0 m
-
-/-- **Products of powers by parts**, for decreasing exponents: the product of the `g i ^ f i` in
-terms of the partial products of `g`, with the differences `f i - f (i + 1)` as exponents. -/
-@[to_additive /-- **Summation by parts**, for decreasing natural coefficients: the sum of the
-`f i • g i` in terms of the partial sums of `g`, with coefficients `f i - f (i + 1)`. -/]
-theorem prod_range_pow_by_parts {M : Type*} [CommMonoid M] {f : ℕ → ℕ} {n : ℕ}
-    (hf : ∀ i < n, f (i + 1) ≤ f i) (g : ℕ → M) :
-    ∏ i ∈ range n, g i ^ f i =
-      (∏ i ∈ range n, (∏ j ∈ range (i + 1), g j) ^ (f i - f (i + 1))) *
-        (∏ j ∈ range n, g j) ^ f n := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [prod_range_succ, ih fun i hi ↦ hf i (hi.trans n.lt_succ_self), prod_range_succ _ n,
-      mul_assoc, mul_assoc, ← mul_pow, ← prod_range_succ, ← pow_add,
-      Nat.sub_add_cancel (hf n n.lt_succ_self)]
 
 /-- **Summation by parts for a Cesàro mean.** If `n ≠ 0` in `K`,
 `∑_{t < n} (1 - t / n) • (Q t - Q (t + 1)) = Q 0 - n⁻¹ • ∑_{t < n} Q (t + 1)`. -/

@@ -359,14 +359,13 @@ theorem map_sectionsLatticeChartSubquotientEquiv_symm_mk {V : Y.Opens} (hV : IsA
       (latticeChartEquiv R n N Γ(Y, V) Λ₁).val = hV.fromSpec ≫ f)
     (hΛ₁' : letI := π.sectionsAlgebra V
       (latticeChartEquiv R n N Γ(Y, V) Λ₁').val = hV.fromSpec ≫ f')
-    (v : Λ.val.toSubmodule)
-    (hv : (fun i ↦ HahnSeries.mapRingHom (Y.presheaf.map (homOfLE hVU).op).hom (v.val i)) ∈
-      Λ₁.val.toSubmodule) :
+    (v : Λ.val.toSubmodule) :
     (stableClassifiedSubquotient _ _ f hf f' hf' h).obj.presheaf.map (homOfLE hVU).op
         ((sectionsLatticeChartSubquotientEquiv f hf f' hf' h hU Λ Λ' hΛ hΛ').symm
           (Submodule.Quotient.mk v)) =
       (sectionsLatticeChartSubquotientEquiv f hf f' hf' h hV Λ₁ Λ₁' hΛ₁ hΛ₁').symm
-        (Submodule.Quotient.mk ⟨_, hv⟩) := by
+        (Submodule.Quotient.mk
+          ⟨_, mapRingHom_mem_of_latticeChartEquiv_eq n hU hV hVU hΛ hΛ₁ v.property⟩) := by
   let := π.sectionsAlgebra U
   let := π.sectionsAlgebra V
   have := (shortExact_stableClassifiedSubquotient _ _ f hf f' hf' h).mono_f

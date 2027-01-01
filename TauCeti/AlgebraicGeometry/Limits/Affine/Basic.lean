@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.AffineTransitionLimit
 public import Mathlib.Algebra.Category.Ring.Colimits
 import TauCeti.AlgebraicGeometry.Over.Opens.Product
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.Order.Interval.Set.Directed
 
 /-!
@@ -63,11 +64,9 @@ theorem AlgebraicGeometry.IsAffineOpen.iInf_preimage {S : Scheme.{u}} [IsAffine 
     IsAffineOpen (⨅ i, (f i).left ⁻¹ᵁ U i) := by
   -- It is the inverse image of an open of the product, which is the product of the `U i`.
   have h : (Pi.lift f).left ⁻¹ᵁ (⨅ i, (Pi.π Y i).left ⁻¹ᵁ U i) = ⨅ i, (f i).left ⁻¹ᵁ U i := by
-    ext x
-    simp only [SetLike.mem_coe, Scheme.Hom.mem_preimage]
-    simp only [← SetLike.mem_coe, TopologicalSpace.Opens.coe_iInf, Set.mem_iInter]
-    simp only [SetLike.mem_coe, Scheme.Hom.mem_preimage, ← Scheme.Hom.comp_apply, ← Over.comp_left,
-      Pi.lift_comp_π]
+    have := Fintype.ofFinite ι
+    simp only [← Finset.inf_univ_eq_iInf, Scheme.Hom.preimage_finset_inf,
+      ← Scheme.Hom.comp_preimage, ← Over.comp_left, Pi.lift_comp_π]
   have (j : Discrete ι) :
       IsAffine ((Discrete.functor fun i ↦ Over.mk ((U i).ι ≫ (Y i).hom)).obj j).left := hU j.as
   have hW : IsAffineOpen (⨅ i, (Pi.π Y i).left ⁻¹ᵁ U i) :=

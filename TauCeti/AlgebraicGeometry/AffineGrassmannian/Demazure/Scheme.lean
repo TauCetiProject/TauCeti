@@ -46,7 +46,8 @@ the chart `TauCeti.AffineGrassmannian.latticeChart R n N` is the image of a `k`-
 * `TauCeti.AffineGrassmannian.demazureSchemeToLatticeChart`: the morphism from `D_μ` to the chart of
   lattices of pole order at most `N`, which sends a chain to its last member.
 * `TauCeti.AffineGrassmannian.demazureSchemeStepToLatticeChart`: the morphism from `D_μ` to a chart
-  that sends a chain to its `i`-th member.
+  that sends a chain to its `i`-th member; `TauCeti.AffineGrassmannian.demazureSchemeStep`: the
+  underlying morphism of schemes for the chart of pole order at most `N`.
 * `TauCeti.AffineGrassmannian.demazureSchemeChain`: the chain of lattices over an affine open of
   `D_μ`, compatible with restriction (`TauCeti.AffineGrassmannian.demazureMap_demazureSchemeChain`).
 
@@ -550,6 +551,20 @@ theorem demazureSchemeStepToLatticeChart_comp_latticeChartDiagram_map {i N M : �
     demazureSchemeEquiv_comp_demazureSchemeStepToLatticeChart]
   exact latticeChartEquiv_comp_latticeChartDiagram_map h _
 
+variable (R n μ) in
+/-- The morphism of the `i`-th member of the chain to the chart of pole order the largest part of
+`μ`, as a morphism of schemes. -/
+noncomputable abbrev demazureSchemeStep (i : ℕ) :
+    (demazureScheme R n μ).left ⟶ latticeChart R n (univ.sup μ) :=
+  (demazureSchemeStepToLatticeChart R n μ (i := i)
+    fun j ↦ (min_le_right _ _).trans (le_sup (mem_univ j))).left
+
+/-- The morphisms of the members of the chain are morphisms over `Spec R`. -/
+theorem demazureSchemeStep_toSpec (i : ℕ) :
+    demazureSchemeStep R n μ i ≫ latticeChartToSpec R n (univ.sup μ) = (demazureScheme R n μ).hom :=
+  Over.w (demazureSchemeStepToLatticeChart R n μ (i := i)
+    fun j ↦ (min_le_right _ _).trans (le_sup (mem_univ j)))
+
 section Chain
 
 variable {U : (demazureScheme R n μ).left.Opens} (hU : IsAffineOpen U)
@@ -615,12 +630,12 @@ theorem mapRingHom_mem_stepLattice_demazureSchemeChain {V : (demazureScheme R n 
         ((demazureScheme R n μ).left.presheaf.map (homOfLE hVU).op).hom (v j)) ∈
       (demazureSchemeChain hV).stepLattice
         (PowerSeries.X_mem_nonZeroDivisors Γ((demazureScheme R n μ).left, V)) i := by
-  let := (demazureScheme R n μ).sectionsAlgebra U
-  let := (demazureScheme R n μ).sectionsAlgebra V
-  have h := mapRingHom_mem_latticeMap n
-    (CommAlgCat.ofHom ((demazureScheme R n μ).hom.resₐ hVU)) hv
-  rwa [← stepLattice_demazureMap, demazureMap_demazureSchemeChain hU hV hVU, CommAlgCat.hom_ofHom,
-    Scheme.Hom.resₐ_toRingHom] at h
+  have hN (j : Fin n) := min_le_left i (μ j)
+  exact mapRingHom_mem_of_latticeChartEquiv_eq n hU hV hVU
+    (Λ := ⟨_, (demazureSchemeChain hU).isBounded_stepLattice i hN⟩)
+    (Λ' := ⟨_, (demazureSchemeChain hV).isBounded_stepLattice i hN⟩)
+    (latticeChartEquiv_stepLattice_demazureSchemeChain hU hN)
+    (latticeChartEquiv_stepLattice_demazureSchemeChain hV hN) hv
 
 end Chain
 

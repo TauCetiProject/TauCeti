@@ -58,11 +58,12 @@ namespace TauCeti.ProjectiveLattice.DemazureSublattice
 variable {R : Type*} [CommRing R] {ι : Type*} [Finite ι] {κ : Type*} [Fintype κ] {μ : κ → ℕ}
   {Λ₀ : ProjectiveLattice R⟦X⟧ R⸨X⸩ (ι → R⸨X⸩)}
 
-omit [Finite ι] in
 /-- **The colength of consecutive members of a chain.** For a point of type `μ` for the ideal `(X)`,
-the quotient of the `i`-th member of the chain by the next one has rank `#{j | i < μ j}` over
-`R`. -/
-theorem rankAtStalk_relQuotient_stepLattice_succ
+the quotient of the `i`-th member of the chain by the next one has rank `#{j | i < μ j}` over `R`.
+The chain may consist of lattices in any module. -/
+theorem rankAtStalk_relQuotient_stepLattice_succ {K V : Type*} [CommRing K] [Algebra R⟦X⟧ K]
+    [AddCommGroup V] [Module R⟦X⟧ V] [Module K V] [IsScalarTower R⟦X⟧ K V] [Module R V]
+    [IsScalarTower R R⟦X⟧ V] {Λ₀ : ProjectiveLattice R⟦X⟧ K V}
     (x : DemazureSublattice (Ideal.span {(PowerSeries.X : R⟦X⟧)}) μ Λ₀) (i : ℕ)
     (𝔭 : PrimeSpectrum R) :
     rankAtStalk (R := R)

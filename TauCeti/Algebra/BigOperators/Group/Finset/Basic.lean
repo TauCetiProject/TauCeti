@@ -11,7 +11,7 @@ public import Mathlib.Algebra.Group.Idempotent
 /-!
 # Basic identities for finite products and sums in monoids and groups
 
-This file complements `Mathlib.Algebra.BigOperators.Group.Finset.Basic` with four identities:
+This file complements `Mathlib.Algebra.BigOperators.Group.Finset.Basic` with five identities:
 
 * `Finset.mul_prod_congr` (`Finset.add_sum_congr`): if `a * f i = a * g i` for every `i ∈ s`, then
   `a * ∏ i ∈ s, f i = a * ∏ i ∈ s, g i`.
@@ -23,6 +23,9 @@ This file complements `Mathlib.Algebra.BigOperators.Group.Finset.Basic` with fou
   `(∏ i ∈ t, b i) / (∏ i ∈ t, a i) = ∏ i ∈ s, (b i / a i)`.
 * `Finset.prod_pair_of_isIdempotentElem`: if `f a` is idempotent, then
   `∏ i ∈ {a, b}, f i = f a * f b`, also when `a = b`.
+* `Finset.prod_range_pow_by_parts` (`Finset.sum_range_nsmul_by_parts`): if the natural numbers `f i`
+  are decreasing for `i ≤ n`, then `∏ i ∈ range n, g i ^ f i` is the product of the partial products
+  of `g` to the powers `f i - f (i + 1)` and of `(∏ i ∈ range n, g i) ^ f n`.
 -/
 
 public section
@@ -74,5 +77,21 @@ theorem prod_pair_of_isIdempotentElem {ι M : Type*} [CommMonoid M] [DecidableEq
   obtain rfl | hab := eq_or_ne a b
   · rw [pair_eq_singleton, prod_singleton, ha.eq]
   · exact prod_pair hab
+
+/-- **Products of powers by parts**, for decreasing exponents: the product of the `g i ^ f i` in
+terms of the partial products of `g`, with the differences `f i - f (i + 1)` as exponents. -/
+@[to_additive /-- **Summation by parts**, for decreasing natural coefficients: the sum of the
+`f i • g i` in terms of the partial sums of `g`, with coefficients `f i - f (i + 1)`. -/]
+theorem prod_range_pow_by_parts {M : Type*} [CommMonoid M] {f : ℕ → ℕ} {n : ℕ}
+    (hf : ∀ i < n, f (i + 1) ≤ f i) (g : ℕ → M) :
+    ∏ i ∈ range n, g i ^ f i =
+      (∏ i ∈ range n, (∏ j ∈ range (i + 1), g j) ^ (f i - f (i + 1))) *
+        (∏ j ∈ range n, g j) ^ f n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [prod_range_succ, ih fun i hi ↦ hf i (hi.trans n.lt_succ_self), prod_range_succ _ n,
+      mul_assoc, mul_assoc, ← mul_pow, ← prod_range_succ, ← pow_add,
+      Nat.sub_add_cancel (hf n n.lt_succ_self)]
 
 end Finset

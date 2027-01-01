@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Over.Opens
+import Mathlib.CategoryTheory.Limits.Preorder
+import TauCeti.AlgebraicGeometry.Sites.Big.Zariski.Comparison
 import TauCeti.CategoryTheory.Limits.Constructions.Over.Products
 
 /-!
@@ -37,32 +39,20 @@ variable {S : Scheme.{u}} {ι : Type*} [Finite ι] {Y : ι → Over S} {c : Fan 
 noncomputable def isLimitFanOverOpens (hc : IsLimit c) (U : ∀ i, (Y i).left.Opens) :
     IsLimit (Fan.mk (overOpens c.pt (⨅ i, (c.proj i).left ⁻¹ᵁ U i)) fun i ↦
       overOpensMap (c.proj i) (iInf_le _ i)) := by
-  -- over `c.pt`, the intersection is the product of the inverse images
-  let W : c.pt.left.Opens := ⨅ i, (c.proj i).left ⁻¹ᵁ U i
+  -- over `c.pt`, the intersection is the product `t` of the inverse images
   let t : Fan fun i ↦ Over.mk ((c.proj i).left ⁻¹ᵁ U i).ι :=
-    Fan.mk (Over.mk W.ι) fun i ↦ Over.homMk (c.pt.left.homOfLE (iInf_le _ i))
-  have hr (s : Fan fun i ↦ Over.mk ((c.proj i).left ⁻¹ᵁ U i).ι) :
-      Set.range s.pt.hom ⊆ Set.range W.ι := by
-    rw [Opens.range_ι, TopologicalSpace.Opens.coe_iInf]
-    rintro _ ⟨x, rfl⟩
-    refine Set.mem_iInter.2 fun i ↦ ?_
-    rw [← Over.w (s.proj i)]
-    exact ((s.proj i).left x).property
-  have ht : IsLimit t := Fan.IsLimit.mk _
-    (fun s ↦ Over.homMk (IsOpenImmersion.lift W.ι s.pt.hom (hr s)) (IsOpenImmersion.lift_fac ..))
-    (fun s i ↦ by
-      ext1
-      rw [← cancel_mono ((c.proj i).left ⁻¹ᵁ U i).ι]
-      exact (Over.w _).trans (Over.w (s.proj i)).symm)
-    fun s m _ ↦ by
-      ext1
-      rw [← cancel_mono W.ι]
-      exact (Over.w m).trans (IsOpenImmersion.lift_fac ..).symm
+    Fan.mk (Over.mk (⨅ i, (c.proj i).left ⁻¹ᵁ U i).ι) fun i ↦
+      Over.homMk (c.pt.left.homOfLE (iInf_le _ i))
+  -- By definition `t` is the image of the intersection under the functor from the opens of `c.pt`
+  -- to the schemes over `c.pt`, which preserves finite limits.
+  have := preservesFiniteLimits_of_flat c.pt.left.restrictFunctor
+  have ht : IsLimit t := isLimitFanMkObjOfIsLimit c.pt.left.restrictFunctor _ _
+    (Preorder.isLimitIInf fun i ↦ (c.proj i).left ⁻¹ᵁ U i)
   refine (Over.isLimitFanOfIsPullback hc (fun i ↦ overOpensι (Y i) (U i)) ht
     (g := fun i ↦ (c.proj i).left ∣_ U i) fun i ↦ isPullback_morphismRestrict _ _).ofIsoLimit
       (Fan.ext (Iso.refl _) fun i ↦ ?_)
   rw [← cancel_mono (overOpensι (Y i) (U i))]
   ext1
-  simp [t, W]
+  simp [t]
 
 end AlgebraicGeometry.Scheme

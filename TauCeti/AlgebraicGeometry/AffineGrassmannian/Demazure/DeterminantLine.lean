@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Demazure.Scheme
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.DeterminantLine
 public import TauCeti.AlgebraicGeometry.LineBundle.Semiample.Basic
-import TauCeti.Algebra.BigOperators.Module
+import TauCeti.Algebra.BigOperators.Group.Finset.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.Ample.Product
 import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.Pullback
 
@@ -40,9 +40,8 @@ argument shows that it is semiample. The base ring is arbitrary, in particular p
 
 ## Main definitions
 
-* `TauCeti.AffineGrassmannian.demazureSchemeStep R n μ i`: the morphism of schemes from `D_μ` to the
-  chart of pole order `N` that gives the `i`-th member of the chain.
-* `TauCeti.AffineGrassmannian.demazureGraded R n μ i`: the vector bundle `L i ⧸ L (i + 1)` on `D_μ`;
+* `TauCeti.AffineGrassmannian.demazureGraded R n μ i`: the vector bundle `L i ⧸ L (i + 1)` on `D_μ`,
+  a subquotient of classified kernels (`TauCeti.AffineGrassmannian.demazureGraded_def`);
   `TauCeti.AffineGrassmannian.sectionsDemazureGradedEquiv`: its sections over affine opens, which
   restrict coefficientwise (`TauCeti.AffineGrassmannian.map_sectionsDemazureGradedEquiv_symm_mk`).
 
@@ -87,19 +86,8 @@ variable {R : Type u} [CommRing R] {n : ℕ} {μ : Fin n → ℕ}
 
 section Graded
 
-variable (R n μ) in
-/-- The morphism of the `i`-th member of the chain to the chart of pole order the largest part of
-`μ`, as a morphism of schemes. -/
-abbrev demazureSchemeStep (i : ℕ) : (demazureScheme R n μ).left ⟶ latticeChart R n (univ.sup μ) :=
-  (demazureSchemeStepToLatticeChart R n μ (i := i)
-    fun j ↦ (min_le_right _ _).trans (le_sup (mem_univ j))).left
-
-private theorem demazureSchemeStep_toSpec (i : ℕ) :
-    demazureSchemeStep R n μ i ≫ latticeChartToSpec R n (univ.sup μ) = (demazureScheme R n μ).hom :=
-  Over.w (demazureSchemeStepToLatticeChart R n μ (i := i)
-    fun j ↦ (min_le_right _ _).trans (le_sup (mem_univ j)))
-
-private theorem demazureSchemeStep_submodule_le (i : ℕ)
+/-- The classified kernels of consecutive members of the chain are nested. -/
+theorem demazureSchemeStep_submodule_le (i : ℕ)
     (U : (demazureScheme R n μ).left.affineOpens) :
     (stableClassifiedKernelData _ _ _ (demazureSchemeStep_toSpec (i + 1))).submodule U ≤
       (stableClassifiedKernelData _ _ _ (demazureSchemeStep_toSpec i)).submodule U := by
@@ -118,6 +106,15 @@ def demazureGraded (i : ℕ) : FiniteLocallyFreeSheaf (demazureScheme R n μ).le
   stableClassifiedSubquotient _ _ (demazureSchemeStep R n μ i) (demazureSchemeStep_toSpec i)
     (demazureSchemeStep R n μ (i + 1)) (demazureSchemeStep_toSpec (i + 1))
     (demazureSchemeStep_submodule_le i)
+
+/-- The graded bundle is the subquotient of the classified kernels of consecutive members of the
+chain. -/
+theorem demazureGraded_def (i : ℕ) :
+    demazureGraded R n μ i =
+      stableClassifiedSubquotient _ _ (demazureSchemeStep R n μ i) (demazureSchemeStep_toSpec i)
+        (demazureSchemeStep R n μ (i + 1)) (demazureSchemeStep_toSpec (i + 1))
+        (demazureSchemeStep_submodule_le i) :=
+  (rfl)
 
 /-- **The graded bundle in terms of lattices.** Over an affine open `U` of the Demazure resolution,
 the sections of the `i`-th graded bundle are the quotient `L i ⧸ L (i + 1)` of consecutive members
