@@ -211,9 +211,9 @@ theorem integral_indicator_one_mconvolution_indicator_one (hA : NullMeasurableSe
   simp_rw [integral_congr_ae h, indicator_one_mconvolution_indicator_one_apply
     (MeasurableSet.univ.inter (hB'.inv.const_smul _)).nullMeasurableSet, integral_ofReal,
     measureReal_def]
-  rw [integral_toReal (measurable_measure_inter_smul_inv _ hB').aemeasurable
+  rw [integral_toReal (measurable_measure_inter_smul_inv .univ hB').aemeasurable
     (.of_forall fun x ↦ measure_lt_top _ _),
-    lintegral_measure_inter_smul_inv μ (ν.restrict A) univ hB'.nullMeasurableSet,
+    lintegral_measure_inter_smul_inv nullMeasurableSet_univ hB'.nullMeasurableSet,
     restrict_apply_univ, measure_toMeasurable, ENNReal.toReal_mul, RCLike.ofReal_mul]
 
 /-- For measurable sets `A` and `B` with `ν A` finite, the integral of the function

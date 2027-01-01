@@ -839,8 +839,16 @@ theorem exists_eLpNorm_gradient_le_eLpNorm_value_of_setAverage_le {p : ℝ≥0�
     exists_eLpNorm_gradient_ball_le_eLpNorm_value_of_setAverage_le (n := n) hp hp_top lam Lam
   refine ⟨2 * 4 ^ (n + 1) * (4 * (C + 1)), δ, hδ,
     fun {a r₀} hr₀ ham hell hosc u G hu hgrad => ?_⟩
+  -- A forcing outside `Lᵖ` makes the right side infinite.
+  rcases eq_or_ne (eLpNorm G p volume) ⊤ with hGtop | hGfin
+  · exact le_mul_add_ofReal_inv_mul_of_eq_top (by positivity) hr₀ (Or.inr hGtop)
+  have hG : AEStronglyMeasurable G volume :=
+    ((memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp1).ne').2
+      hGfin.lt_top).aestronglyMeasurable
   set R := r₀ / 4 with hR_def
   have hR : 0 < R := by positivity
+  have hval : AEStronglyMeasurable (W1p.value u : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) volume := by
+    simpa only [Opens.coe_top, Measure.restrict_univ] using Lp.aestronglyMeasurable (W1p.value u)
   set c : ℝ := 4 * ((C + 1 : ℝ≥0) : ℝ) with hc_def
   have hc0 : 0 ≤ c := by positivity
   have hC : (C : ℝ≥0∞) ≤ ENNReal.ofReal c := by
@@ -866,8 +874,8 @@ theorem exists_eLpNorm_gradient_le_eLpNorm_value_of_setAverage_le {p : ℝ≥0�
     gcongr
     exact le_self_add
   -- Average the interior estimates over all centres.
-  refine (eLpNorm_le_of_ae_eLpNorm_restrict_ball_le_add (ν := volume) hp1
-    (by norm_num) (half_pos hR) (Eventually.of_forall hlocal)).trans_eq ?_
+  refine (eLpNorm_le_of_ae_eLpNorm_restrict_ball_le_add hp1 hp_top hgrad.aestronglyMeasurable hG
+    hval (by norm_num) (half_pos hR) (Eventually.of_forall hlocal)).trans_eq ?_
   rw [ENNReal.ofReal_mul hc0, mul_assoc (ENNReal.ofReal c), ← mul_add, ← mul_assoc]
   congr 1
   simp [hc_def, ENNReal.ofReal_mul, ENNReal.ofReal_add]

@@ -60,10 +60,10 @@ variable {G : Type*} {mG : MeasurableSpace G} [Group G] [MeasurableMul₂ G] [Me
   {μ : Measure G} [SFinite μ] [μ.IsMulLeftInvariant] {A B P : Set G}
 
 omit [μ.IsMulLeftInvariant] in
-/-- If `B` is measurable, the superlevel sets of `x ↦ μ.real (A ∩ x • B⁻¹)` are measurable. -/
-private theorem measurableSet_setOf_le_measureReal_inter_smul_inv (hB : MeasurableSet B) (t : ℝ) :
-    MeasurableSet {x : G | t ≤ μ.real (A ∩ x • B⁻¹)} :=
-  measurableSet_le measurable_const (measurable_measure_inter_smul_inv A hB).ennreal_toReal
+/-- The superlevel sets of `x ↦ μ.real (A ∩ x • B⁻¹)` are measurable. -/
+private theorem measurableSet_setOf_le_measureReal_inter_smul_inv (hA : MeasurableSet A)
+    (hB : MeasurableSet B) (t : ℝ) : MeasurableSet {x : G | t ≤ μ.real (A ∩ x • B⁻¹)} :=
+  measurableSet_le measurable_const (measurable_measure_inter_smul_inv hA hB).ennreal_toReal
 
 /-- If `s` bounds the convolution of the indicators of `A` and `B`, then the products `x` with
 `t ≤ (1_A ⋆ₘ[μ] 1_B) x` carry all of the energy but `t * (μ.real A * μ.real B)`. -/
@@ -80,7 +80,7 @@ private theorem mulEnergy_le_mul_setIntegral_add (hA : MeasurableSet A) (hB : Me
       (memLp_indicator_one_mconvolution_indicator_one (𝕜 := ℝ) one_le_two
         hA.nullMeasurableSet hB.nullMeasurableSet hAfin hBfin).integrable_sq
   set P := {x | t ≤ r x}
-  have hP : MeasurableSet P := measurableSet_setOf_le_measureReal_inter_smul_inv hB t
+  have hP : MeasurableSet P := measurableSet_setOf_le_measureReal_inter_smul_inv hA hB t
   have hi1 : Integrable (fun x ↦ s * P.indicator r x) μ := (hri.indicator hP).const_mul s
   have hi2 : Integrable (fun x ↦ t * r x) μ := hri.const_mul t
   calc μ.mulEnergy A B = ∫ x, r x ^ 2 ∂μ := mulEnergy_eq_integral_measureReal_sq
@@ -120,7 +120,7 @@ private theorem exists_measurableSet_popular [μ.IsInvInvariant] (hA : Measurabl
   set t := s / (2 * K)
   have ht : 0 < t := by positivity
   set P := {x : G | t ≤ μ.real (A ∩ x • B⁻¹)}
-  have hP : MeasurableSet P := measurableSet_setOf_le_measureReal_inter_smul_inv hB t
+  have hP : MeasurableSet P := measurableSet_setOf_le_measureReal_inter_smul_inv hA hB t
   have hri := integrable_measureReal_inter_smul_inv hA hB hAfin hBfin
   refine ⟨P, hP, (hri.measure_ge_lt_top ht).ne, ?_, ?_⟩
   · have hM := mul_meas_ge_le_integral_of_nonneg (.of_forall fun x ↦ measureReal_nonneg) hri t
@@ -129,9 +129,9 @@ private theorem exists_measurableSet_popular [μ.IsInvInvariant] (hA : Measurabl
   have hE := mulEnergy_le_mul_setIntegral_add hA hB hAfin hBfin ht.le hrs
   have hPr : (μ.prod μ).real (A ×ˢ B ∩ {p | p.1 * p.2 ∈ P}) =
       ∫ x in P, μ.real (A ∩ x • B⁻¹) ∂μ := by
-    rw [measureReal_def, ← setLIntegral_measure_inter_smul_inv μ μ A
-      hB.nullMeasurableSet hP.nullMeasurableSet]
-    exact (integral_toReal (measurable_measure_inter_smul_inv A hB).aemeasurable
+    rw [measureReal_def, ← setLIntegral_measure_inter_smul_inv hA.nullMeasurableSet
+      hB.nullMeasurableSet hP]
+    exact (integral_toReal (measurable_measure_inter_smul_inv hA hB).aemeasurable
       (.of_forall fun x ↦ (measure_mono inter_subset_left).trans_lt hAfin.lt_top)).symm
   rw [← hPr, ← hs2] at hE
   rw [← hs2]

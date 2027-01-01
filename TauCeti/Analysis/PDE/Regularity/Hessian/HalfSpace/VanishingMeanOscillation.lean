@@ -956,7 +956,7 @@ private theorem eLpNorm_indicator_norm_le_of_lpNorm_inter_ball_le {p : ℝ≥0�
 then `‖D²u‖_{Lᵖ(H)} ≤ B ‖f‖ + 2 B r₀⁻¹ ‖∇u‖ + 2 B r₀⁻² ‖u‖` with `B = 2 · 2^{n+1} C₁`, norms on
 `H`. -/
 private theorem norm_iteratedGradient_le_of_lpNorm_inter_ball_le {p : ℝ≥0∞} [Fact (1 ≤ p)]
-    {C₁ : ℝ≥0} {r₀ : ℝ} (hr₀ : 0 < r₀) {H : Opens E} (u : Wkp volume H p 2)
+    (hp_top : p ≠ ⊤) {C₁ : ℝ≥0} {r₀ : ℝ} (hr₀ : 0 < r₀) {H : Opens E} (u : Wkp volume H p 2)
     (f : Lp ℝ p (volume.restrict (H : Set E)))
     (hloc : ∀ y, lpNorm (Wkp.iteratedGradient 1 u) p
         (volume.restrict ((H : Set E) ∩ ball y (r₀ / 2))) ≤
@@ -975,8 +975,11 @@ private theorem norm_iteratedGradient_le_of_lpNorm_inter_ball_le {p : ℝ≥0∞
   have hh : MemLp h p (volume.restrict (H : Set E)) :=
     ((Lp.memLp G).norm.const_mul _).add ((Lp.memLp U).norm.const_mul _)
   -- Sum the ball estimates over the whole space.
-  have hcov := eLpNorm_le_of_ae_eLpNorm_restrict_ball_le_add (ν := volume) (Fact.out : 1 ≤ p)
-    (f₂ := (H : Set E).indicator h) one_le_two (half_pos hr₀) (Filter.Eventually.of_forall fun y =>
+  have hcov := eLpNorm_le_of_ae_eLpNorm_restrict_ball_le_add (μ := volume) (Fact.out : 1 ≤ p)
+    hp_top ((aestronglyMeasurable_indicator_iff hHm).2 (Lp.aestronglyMeasurable D).norm)
+    ((aestronglyMeasurable_indicator_iff hHm).2 (Lp.aestronglyMeasurable f))
+    ((aestronglyMeasurable_indicator_iff hHm).2 hh.aestronglyMeasurable) one_le_two
+    (half_pos hr₀) (Filter.Eventually.of_forall fun y =>
       eLpNorm_indicator_norm_le_of_lpNorm_inter_ball_le hr₀ u f (hloc y))
   rw [eLpNorm_indicator_eq_eLpNorm_restrict hHm.nullMeasurableSet,
     eLpNorm_indicator_eq_eLpNorm_restrict hHm.nullMeasurableSet,
@@ -1037,7 +1040,7 @@ theorem exists_norm_iteratedGradient_le_of_vmoModulus_le_of_inner_lt {p : ℝ≥
   set B : ℝ≥0 := 2 * 2 ^ (n + 1) * C₁
   refine ⟨6 * B + 16 * B * ((n + 1 : ℕ) : ℝ≥0) ^ 2 * (4 * B + 1), δ, hδ,
     fun {a r₀} hli hr₀ hη {H ν c₀} hν hH hell u hu f heq => ?_⟩
-  have hD := norm_iteratedGradient_le_of_lpNorm_inter_ball_le hr₀ u f
+  have hD := norm_iteratedGradient_le_of_lpNorm_inter_ball_le hp_top hr₀ u f
     (fun y => hmain (x₀ := y) hli hη hν hH rfl
       (ae_restrict_of_ae_restrict_of_subset inter_subset_left hell) u
       (fun ψ hψ hψc _ => by
