@@ -31,6 +31,8 @@ group of a product is the product of the dual groups, with the Galois group acti
 ## Main results
 
 * `RootPairing.Equiv.autFlip_piAut_smul`: `autFlip` acts factor by factor.
+* `RootPairing.weylGroup_pi`: the Weyl group of an orthogonal sum is the product of the Weyl groups
+  of the factors.
 * `RootPairing.Base.piAut_mem_basedAut_iff`: an automorphism given by automorphisms of the factors
   preserves the base of the sum exactly when each of them preserves the base of its factor.
 * `RootPairing.dualGaloisAction_piAut_comp_pi_smul`: the dual of the action on an orthogonal sum.
@@ -176,7 +178,45 @@ theorem autFlip_piAut_smul (f : ∀ k, (P k).Aut) (y : ∀ k, N k) :
   simp only [autFlip_smul_coweight, coweightEquiv_piAut, LinearEquiv.piCongrRight_symm,
     LinearEquiv.piCongrRight_apply]
 
+/-- The reflection in the root `i` of an orthogonal sum acts on the factor of `i` as the reflection
+of this factor, and trivially on the other factors. -/
+theorem piAut_mulSingle_reflection (i : Σ k, ι k) :
+    piAut P (Pi.mulSingle i.1 (Equiv.reflection (P i.1) i.2)) =
+      Equiv.reflection (RootPairing.pi P) i := by
+  refine weightHom_injective _ (LinearEquiv.ext fun x ↦ ?_)
+  rw [weightHom_apply_eq_smul, weightHom_apply_eq_smul, reflection_smul, reflection_pi_apply,
+    piAut_smul]
+  funext k
+  rcases eq_or_ne k i.1 with rfl | hk
+  · rw [Pi.mulSingle_eq_same, update_self, reflection_smul]
+  · rw [Pi.mulSingle_eq_of_ne hk, update_of_ne hk, one_smul]
+
 end Equiv
+
+variable (P) in
+/-- **The Weyl group of an orthogonal sum is the product of the Weyl groups of the factors.** -/
+theorem weylGroup_pi :
+    (RootPairing.pi P).weylGroup =
+      (Subgroup.pi Set.univ fun k ↦ (P k).weylGroup).map (Equiv.piAut P) := by
+  refine le_antisymm ?_ ?_
+  · rw [weylGroup, Subgroup.closure_le]
+    rintro _ ⟨i, rfl⟩
+    exact ⟨_, (Subgroup.mulSingle_mem_pi _ _).mpr fun _ ↦ (P i.1).reflection_mem_weylGroup i.2,
+      Equiv.piAut_mulSingle_reflection i⟩
+  · rw [Subgroup.map_le_iff_le_comap, Subgroup.pi_le_iff]
+    refine fun k ↦ Subgroup.map_le_iff_le_comap.mpr ((Subgroup.closure_le _).mpr ?_)
+    rintro _ ⟨i, rfl⟩
+    rw [SetLike.mem_coe, Subgroup.mem_comap, Subgroup.mem_comap, MonoidHom.mulSingle_apply,
+      Equiv.piAut_mulSingle_reflection ⟨k, i⟩]
+    exact reflection_mem_weylGroup _ _
+
+/-- An automorphism that acts factor by factor lies in the Weyl group of an orthogonal sum exactly
+when it acts on every factor by an element of its Weyl group. -/
+@[simp]
+theorem piAut_mem_weylGroup_iff {f : ∀ k, (P k).Aut} :
+    Equiv.piAut P f ∈ (RootPairing.pi P).weylGroup ↔ ∀ k, f k ∈ (P k).weylGroup := by
+  rw [weylGroup_pi, Subgroup.mem_map_iff_mem (Equiv.piAut_injective P), Subgroup.mem_pi]
+  simp
 
 /-- An automorphism that comes from automorphisms of the factors preserves the base of the
 orthogonal sum exactly when each of them preserves the base of its factor. -/

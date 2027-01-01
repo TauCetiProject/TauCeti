@@ -34,6 +34,8 @@ that of each of its components is.
   and the inverse isomorphism as a sum of these.
 * `CommHopfAlgCat.iSup_range_dualCotangentMap_projectFactor`: the differentials of the embeddings of
   the factors span the Lie algebra of the product.
+* `CommHopfAlgCat.bijective_dualCotangentMap_pi`: the Lie algebra of a product given by arbitrary
+  projections is the product of the Lie algebras, through the differentials of the projections.
 * `CommHopfAlgCat.exists_iterate_leftInvariantDerivation_eq_zero_iff_forall`: local nilpotence is
   tested on the components.
 
@@ -44,7 +46,7 @@ that of each of its components is.
 
 public section
 
-open TauCeti
+open CategoryTheory TauCeti
 
 namespace CommHopfAlgCat
 
@@ -166,6 +168,29 @@ theorem iSup_range_dualCotangentMap_projectFactor :
     rw [← derivationPiLieEquiv_symm_apply, LieEquiv.symm_apply_apply]
   rw [hy]
   exact Submodule.sum_mem _ fun i _ ↦ Submodule.mem_iSup_of_mem i (LinearMap.mem_range_self _ _)
+
+variable {R H} in
+/-- **The Lie algebra of a product given by arbitrary projections** is the product of the Lie
+algebras of the factors, through the differentials of the projections. Here `p i` is the coordinate
+map of the projection to the factor `i`. -/
+theorem bijective_dualCotangentMap_pi {G : CommHopfAlgCat.{max u w} R} (p : ∀ i, H i ⟶ G)
+    [IsIso (iteratedTensorProductDesc R H p)] :
+    Function.Bijective fun (v : Module.Dual R (Bialgebra.CotangentSpace R G)) (i : ι) ↦
+      Derivation.dualCotangentMap (p i).hom v := by
+  let e : iteratedTensorProduct R H ≃ₐc[R] G :=
+    isoEquivBialgEquiv (asIso (iteratedTensorProductDesc R H p))
+  let c (A : Type (max u w)) [CommRing A] [HopfAlgebra R A] :=
+    Derivation.cotangentLinearEquiv (R := R) (A := A) (B := R)
+  convert ((c _).trans ((derivationPiLieEquiv R H R).toLinearEquiv.trans
+    (LinearEquiv.piCongrRight fun i ↦ (c (H i)).symm))).bijective.comp
+      e.dualCotangentMap_bijective using 1
+  funext v i
+  have hp : (p i).hom = e.toBialgHom.comp (includeFactor R H i).hom :=
+    congr(($(includeFactor_iteratedTensorProductDesc R H p i)).hom).symm
+  refine (LinearEquiv.symm_apply_eq _).mpr ?_ |>.symm
+  rw [hp, Derivation.dualCotangentMap_comp, LinearMap.comp_apply,
+    Derivation.cotangentLinearEquiv_dualCotangentMap]
+  exact derivationPiLieEquiv_apply R H R _ i
 
 variable {R H} in
 /-- **The invariant vector field of a tangent vector to a product is locally nilpotent exactly when
