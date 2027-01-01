@@ -355,8 +355,8 @@ theorem preimage_nonvanishingLocus_eq_top_iff {K : Type u} [Field K] {x : Spec (
   rw [h0, map_zero, Scheme.basicOpen_zero] at h1
   exact bot_ne_top h1
 
-/-- The homogeneous coordinates of a point with values in a field `K` are not all zero in `K` exactly
-when one of the sections does not vanish at the image of the point of `Spec K`. -/
+/-- The homogeneous coordinates of a point with values in a field `K` are not all zero in `K`
+exactly when one of the sections does not vanish at the image of the point of `Spec K`. -/
 theorem ΓSpecIso_hom_comp_ne_zero_iff {K : Type u} [Field K] {x : Spec (.of K) ⟶ X}
     {v : ι → Γ(Spec (.of K), ⊤)} (h : x.IsHomogeneousCoordinates M s v) :
     (fun i ↦ (Scheme.ΓSpecIso (.of K)).hom (v i)) ≠ 0 ↔
