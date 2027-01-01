@@ -13,6 +13,7 @@ import Mathlib.RingTheory.FiniteStability
 import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints.Conjugacy
 import TauCeti.Algebra.Bialgebra.BaseChange
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
+import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.RingTheory.FiniteType.Generators
 
@@ -85,12 +86,6 @@ private theorem toPoint_injective :
     Function.Injective (toPoint : (L ⊗[k] H →ₐc[L] MonoidAlgebra L X) → _) := fun f f' h ↦
   BialgHom.ext_one_tmul fun x ↦ by simpa [toPoint_apply] using congrArg (·.ofConv x) h
 
-private theorem mapAlgHom_comp_toAlgHom (ι : L →ₐ[k] M) :
-    (MonoidAlgebra.mapAlgHom X ι).comp (IsScalarTower.toAlgHom k L (MonoidAlgebra L X)) =
-      (IsScalarTower.toAlgHom k M (MonoidAlgebra M X)).comp ι := by
-  ext x : 1
-  simp
-
 /-- In terms of points with values in `L[X]`, conjugation is conjugation by a constant point. -/
 private theorem toPoint_smul (g : GaloisPoints k H L) (f : L ⊗[k] H →ₐc[L] MonoidAlgebra L X) :
     toPoint (g • f) =
@@ -115,6 +110,7 @@ private theorem toPoint_mapScalars (ι : L →ₐ[k] M) (f : L ⊗[k] H →ₐc[
 
 /-- **Extension of scalars of a conjugate homomorphism** along `ι : L → M`: the image of `g • f` is
 the conjugate of the image of `f` by the image of `g` in `G(M)`. -/
+@[simp]
 theorem mapScalars_smul (ι : L →ₐ[k] M) (g : GaloisPoints k H L)
     (f : L ⊗[k] H →ₐc[L] MonoidAlgebra L X) :
     BialgHom.mapScalars ι (g • f) = mapValue H ι g • BialgHom.mapScalars ι f := by
@@ -123,7 +119,7 @@ theorem mapScalars_smul (ι : L →ₐ[k] M) (g : GaloisPoints k H L)
     ext a : 2
     simp
   simp only [toPoint_mapScalars, toPoint_smul, map_mul, map_inv, h, AlgHom.mapValue_mapValue,
-    mapAlgHom_comp_toAlgHom]
+    MonoidAlgebra.mapAlgHom_comp_toAlgHom]
 
 /-- **Descent of conjugacy.** Let `L` be an algebraically closed field and `G` of finite type. If
 the extensions of scalars of two homomorphisms `D(X)_L → G_L` to some nonzero `L`-algebra `M` are

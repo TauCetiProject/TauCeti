@@ -68,28 +68,10 @@ namespace TauCeti.MaxUnramifiedCompletion
 
 universe u
 
-section NewtonHom
+section NewtonClass
 
 variable {E H : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E]
   [IsNonarchimedeanLocalField E] [CommSemiring H] [HopfAlgebra E H]
-
-/-- The Newton morphism of `σ(b)` is the Frobenius conjugate of the Newton morphism of `b`. -/
-theorem mapScalars_frobenius_newtonHom (b : WithConv (H →ₐ[E] Breve E)) :
-    BialgHom.mapScalars (frobenius E : Breve E →ₐ[E] Breve E) (newtonHom b) =
-      newtonHom (AlgHom.mapValue (frobenius E : Breve E →ₐ[E] Breve E) b) := by
-  refine BialgHom.mapScalars_eq_iff.2 fun h ↦ ?_
-  have hb := newtonHom_mapValue_frobenius_rTensor b (1 ⊗ₜ h)
-  rw [LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply, map_one] at hb
-  ext x
-  simpa using congrArg (·.coeff x) hb
-
-/-- The Newton morphism of the `σ`-conjugate `g b σ(g)⁻¹` is the conjugate by `g` of the Newton
-morphism of `b`. -/
-theorem newtonHom_mul_mul_mapValue_inv_eq_smul (b g : WithConv (H →ₐ[E] Breve E)) :
-    newtonHom (g * b * (AlgHom.mapValue (frobenius E : Breve E →ₐ[E] Breve E) g)⁻¹) =
-      GaloisPoints.equiv E H (Breve E) g • newtonHom b := by
-  rw [newtonHom_mul_mul_mapValue_inv, GaloisPoints.smul_bialgHom_def,
-    GaloisPoints.baseChangeEquiv_apply, MulEquiv.symm_apply_apply]
 
 namespace KottwitzSet
 
@@ -132,7 +114,7 @@ theorem frobenius_smul_newtonClass (x : KottwitzSet E H) :
 
 end KottwitzSet
 
-end NewtonHom
+end NewtonClass
 
 namespace KottwitzSet
 

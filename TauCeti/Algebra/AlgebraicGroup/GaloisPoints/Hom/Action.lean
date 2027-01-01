@@ -67,6 +67,7 @@ noncomputable instance : MulAction (GaloisPoints k H L) (L ⊗[k] H →ₐc[L] B
 
 /-- Conjugation commutes with composition with a homomorphism `Spec B' → Spec B`, given by its
 coordinate map `ψ`. -/
+@[simp]
 theorem comp_smul_bialgHom (ψ : B →ₐc[L] B') (g : GaloisPoints k H L) (f : L ⊗[k] H →ₐc[L] B) :
     ψ.comp (g • f) = g • ψ.comp f := by
   rw [smul_bialgHom_def, smul_bialgHom_def, BialgHom.comp_assoc]

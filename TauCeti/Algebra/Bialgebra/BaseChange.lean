@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Coalgebra.BaseChange
 public import Mathlib.RingTheory.Bialgebra.TensorProduct
 public import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.Algebra.Algebra.Hom
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Base change of bialgebras
@@ -131,10 +132,9 @@ theorem _root_.AlgHom.counitAlgHom_comp_baseChange_iff (F : T ⊗[R] H →ₐ[T]
 
 /-- Two morphisms of bialgebras out of a scalar extension `T ⊗[R] H` are equal if they agree on the
 elements `1 ⊗ h`. -/
-theorem _root_.BialgHom.ext_one_tmul {B : Type*} [Semiring B] [_root_.Bialgebra T B] [Algebra R B]
-    [IsScalarTower R T B] {f f' : T ⊗[R] H →ₐc[T] B}
-    (h : ∀ x : H, f (1 ⊗ₜ x) = f' (1 ⊗ₜ x)) : f = f' :=
-  BialgHom.coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext h))
+theorem _root_.BialgHom.ext_one_tmul {B : Type*} [Semiring B] [_root_.Bialgebra T B]
+    {f f' : T ⊗[R] H →ₐc[T] B} (h : ∀ x : H, f (1 ⊗ₜ x) = f' (1 ⊗ₜ x)) : f = f' :=
+  BialgHom.coe_toAlgHom_injective <| AlgHom.toLinearMap_injective <| LinearMap.ext_one_tmul h
 
 end ScalarExtension
 
