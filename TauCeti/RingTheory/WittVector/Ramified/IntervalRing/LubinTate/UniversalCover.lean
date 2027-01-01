@@ -181,13 +181,18 @@ private theorem norm_teichmullerSeries_sub_le [IsTopologicalRing A'] [IsLinearTo
   have hu (b : B) : ‖(u : B) * b‖ = c * ‖b‖ := by
     rw [← hϖ, norm_algebraMap_self_mul_intervalRing]
   have hpowB := isPowMul_norm_intervalRing hpow hπ hc hr hs
-  have hle := hpow.norm_teichmullerLift_le_one hπ hc hr hs hA'
-  have hadd := hpow.norm_teichmullerLift_add_sub_le hπ hc hr hs hA'
-  have halg := hpow.norm_teichmullerLift_algebraMap_sub_le hπ hc hr hs hA'
+  have hR (a : A') : f (algebraMap A' A a) ≤ 1 := by
+    simpa only [Subalgebra.algebraMap_apply] using hA' _ a.property
+  have hle := hpow.norm_teichmullerLift_le_one hπ hc hr hs hR
+  have hadd := hpow.norm_teichmullerLift_add_sub_le hπ hc hr hs hR
+  have halg := hpow.norm_teichmullerLift_algebraMap_sub_le hπ hc hr hs hR
   have hf₀ : Tendsto f (𝓝 0) (𝓝 0) := tendsto_order.2
     ⟨fun ε hε ↦ .of_forall fun a ↦ hε.trans_le (apply_nonneg f a), fun ε hε ↦ hf.mem_of_mem hε⟩
-  have hcont := (hpow.tendsto_teichmullerLift_nhds_zero hπ hc hr hs hA'
-    hf₀).norm.eventually_le_const (norm_zero.trans_lt hc.1)
+  have hf₀' : Tendsto (fun a : A' ↦ f (algebraMap A' A a)) (𝓝 0) (𝓝 0) := by
+    simpa only [Function.comp_def, Subalgebra.algebraMap_apply] using
+      hf₀.comp (continuous_subtypeVal.tendsto' (0 : A') 0 (ZeroMemClass.coe_zero A'))
+  have hcont := (hpow.tendsto_teichmullerLift_nhds_zero hπ hc hr hs hR
+    hf₀').norm.eventually_le_const (norm_zero.trans_lt hc.1)
   have hΘ (z : F.TopNilpotentPoint A') := hpow.norm_teichmullerSeries_sub_ramifiedHondaLog_le
     hπ hc hr hs (z.val : A)
   have hmax {b₁ b₂ : B} (h₁ : ‖b₁‖ ≤ c) (h₂ : ‖b₂‖ ≤ c) : ‖b₁ + b₂‖ ≤ c :=
@@ -198,7 +203,7 @@ private theorem norm_teichmullerSeries_sub_le [IsTopologicalRing A'] [IsLinearTo
   · have h := ρ.norm_ramifiedHondaLog_lift_add_sub_le hc hu hϖ Finite.one_lt_card hlog
       hle hadd halg hpowB hcont x y
     convert hmax' (hmax (hΘ (x + y)) h) (hmax (hΘ x) (hΘ y)) using 2
-    simp only [IsPowMul.teichmullerLift_eq_teichmullerMonomial]
+    simp only [IsPowMul.teichmullerLift_eq_teichmullerMonomial, Subalgebra.algebraMap_apply]
     ring
   · have h := ρ.norm_ramifiedHondaLog_lift_smul_sub_le hc hu hϖ Finite.one_lt_card hlog
       hle hadd halg hpowB hcont a x
@@ -206,7 +211,7 @@ private theorem norm_teichmullerSeries_sub_le [IsTopologicalRing A'] [IsLinearTo
       (hpow := hpow) (hπ := hπ) (hc := hc) (hr := hr) (hs := hs) a)
     convert hmax' (hmax (hΘ ((ρ.act a).toTopNilpotentPointHom A' x)) h)
       ((ha _).trans (hΘ x)) using 2
-    simp only [IsPowMul.teichmullerLift_eq_teichmullerMonomial]
+    simp only [IsPowMul.teichmullerLift_eq_teichmullerMonomial, Subalgebra.algebraMap_apply]
     ring
 
 variable (hpow hπ hc hr hs) in
