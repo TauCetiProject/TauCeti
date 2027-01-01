@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Legendre.FirstKind
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Contiguous
-import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Derivative
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Derivative.Basic
 import TauCeti.Analysis.SpecialFunctions.Legendre.Branch
 
 /-!
