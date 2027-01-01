@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.GaloisGerb.Biproducts
 public import TauCeti.RepresentationTheory.GaloisGerb.Cokernel
 public import TauCeti.RepresentationTheory.GaloisGerb.Kernel
 public import TauCeti.Algebra.Category.EquivariantModuleCat.Abelian
+import Mathlib.CategoryTheory.Functor.ReflectsIso.Balanced
 import Mathlib.CategoryTheory.Preadditive.LeftExact
 
 /-!
