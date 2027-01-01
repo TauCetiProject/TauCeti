@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Lattice.Full
-public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 public import TauCeti.Algebra.Coalgebra.Comodule.RestrictScalars
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Basic
 import Mathlib.Algebra.Ring.Hom.InjSurj
@@ -21,15 +21,14 @@ scheme over `R`, and let `D(X) → G` be a homomorphism from a diagonalizable gr
 `π : C → R[X]`. A finite-dimensional representation `V` of the generic fibre of `G` has a full
 `R`-lattice that is a representation of `G`. This file proves that the lattice has an `R`-basis of
 weight vectors for `D(X)`. It is also an `F`-basis of `V`, by
-`Module.Basis.extendOfIsFullLattice`, and consists of weight vectors of `V` of the same weights.
+`Module.Basis.extendOfIsFullLattice`, and consists of weight vectors of `V` of the same weights, by
+`TauCeti.DiagonalizableGroup.weightSpace_restrictScalars`.
 
 So the matrices of the points of `G` in `V` can be computed in a basis which is adapted both to the
 integral structure and to the weights.
 
 ## Main results
 
-* `TauCeti.DiagonalizableGroup.coe_mem_weightSpace_of_mem_weightSpace`: weight vectors of a stable
-  lattice are weight vectors of the representation of the generic fibre.
 * `TauCeti.DiagonalizableGroup.exists_isFullLattice_basis_mem_weightSpace`: the existence of stable
   lattices with a basis of weight vectors.
 
@@ -46,34 +45,6 @@ open scoped TensorProduct
 open Module
 
 namespace TauCeti.DiagonalizableGroup
-
-section RestrictScalars
-
-variable {R A C X V : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A] [AddCommMonoid C]
-  [Module R C] [Coalgebra R C] [Module.Flat R C] [AddCommMonoid V] [Module A V] [Module R V]
-  [IsScalarTower R A V] [Comodule A (A ⊗[R] C) V] (π : C →ₗc[R] MonoidAlgebra R X)
-  (πA : A ⊗[R] C →ₗc[A] MonoidAlgebra A X)
-
-/-- **Weight vectors of a subcomodule over `R` are weight vectors over `A`.** Let `V` be a comodule
-over the base change `A ⊗[R] C`, and `L` a subcomodule of its restriction to `R`. Let
-`πA : A ⊗[R] C → A[X]` agree with `π : C → R[X]` on `1 ⊗ c` after mapping coefficients along
-`R → A`. Then a vector of `L` of weight `x` for `π` has weight `x` in `V` for `πA`. -/
-theorem coe_mem_weightSpace_of_mem_weightSpace
-    (hπ : ∀ c x, (πA (1 ⊗ₜ c)).coeff x = algebraMap R A ((π c).coeff x))
-    (L : letI := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := V); Subcomodule R C V)
-    {v : L} {x : X}
-    (hv : letI := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := V)
-      v ∈ weightSpace L π x) :
-    (v : V) ∈ weightSpace V πA x := by
-  let := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := V)
-  let := Comodule.baseChange (R := R) (H := C) (M := L) A
-  have h : (1 ⊗ₜ[R] v : A ⊗[R] L) ∈ weightSpace (A ⊗[R] L) πA x := by
-    rw [weightSpace_baseChange L π πA hπ]
-    exact Submodule.tmul_mem_baseChange_of_mem 1 hv
-  simpa using map_mem_weightSpace πA
-    (Comodule.Hom.liftBaseChangeEquiv (A := A) L.subtype) h
-
-end RestrictScalars
 
 variable {R F C X : Type*} {V : Type*} [CommRing R] [IsPrincipalIdealRing R]
   [Field F] [Algebra R F] [IsFractionRing R F] [AddCommMonoid C] [Module R C] [Coalgebra R C]

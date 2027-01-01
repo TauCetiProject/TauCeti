@@ -15,6 +15,7 @@ import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Weyl
 import TauCeti.GroupTheory.DoubleCoset.Basic
 import TauCeti.LinearAlgebra.RootSystem.Base.Integral
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
+import TauCeti.RingTheory.Spectrum.Prime.TensorProduct
 
 /-!
 # Relative positions on the affine root curves
@@ -281,8 +282,7 @@ theorem eq_of_hasRelativePosition_of_mem_dominantChamber (D : T.RootGroups P) {b
   -- Pass to `G_O`, since `O` has a connected spectrum.
   let D' := D.baseChange O
   have : ConnectedSpace (PrimeSpectrum (K ⊗[O] (O ⊗[R] H))) :=
-    (PrimeSpectrum.homeomorphOfRingEquiv
-      (Algebra.TensorProduct.cancelBaseChange R O K K H).toRingEquiv).connectedSpace_iff.mpr ‹_›
+    PrimeSpectrum.connectedSpace_tensorProduct_tensorProduct_iff.mpr ‹_›
   have := D'.finite_index
   rw [← hasRelativePosition_baseChangeCocharacter_iff O, ← cocharacter_baseChange, cocharacter_def,
     ← coweightCocharacter_eq_toLinearMap] at hgμ hgν

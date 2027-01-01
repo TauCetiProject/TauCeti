@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Smooth
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Exponents
 public import TauCeti.LinearAlgebra.RootSystem.Dominance.Rational
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Lattice
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.HighestWeight.Dominance
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.HighestWeight.Simple
@@ -20,6 +21,7 @@ import TauCeti.GroupTheory.DoubleCoset.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Composition
 import TauCeti.LinearAlgebra.RootSystem.Flip
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
+import TauCeti.RingTheory.Spectrum.Prime.TensorProduct
 
 /-!
 # Relative positions of compositions
@@ -202,7 +204,9 @@ theorem IsHighestWeight.pairing_le_sum_of_hasRelativePosition_list_prod [HopfAlg
   let b' : Basis (Fin n) K N := (b.map L.toSubmoduleEquiv).extendOfIsFullLattice K
   have hb' (i : Fin n) : b' i ∈ weightSpace N (π.monoidAlgebraBaseChange K).toCoalgHom (wt i) := by
     rw [Basis.extendOfIsFullLattice_apply, Basis.map_apply, Subcomodule.coe_toSubmoduleEquiv_apply]
-    exact coe_mem_weightSpace_of_mem_weightSpace π.toCoalgHom _ (by simp) L (hb i)
+    have h := map_mem_weightSpace π.toCoalgHom L.subtype (hb i)
+    rwa [weightSpace_restrictScalars N π.toCoalgHom (π.monoidAlgebraBaseChange K).toCoalgHom
+      (by simp), Submodule.restrictScalars_mem, Subcomodule.subtype_apply] at h
   obtain ⟨j, rfl⟩ := hv.mem_range_of_basis_cyclic b' hb'
   refine b.pairing_le_sum_of_hasRelativePosition_list_prod hb ?_ hφ j
   rw [List.forall₂_map_right_iff]
@@ -270,8 +274,7 @@ theorem ratLE_sum_of_hasRelativePosition_list_prod {gs : List (WithConv (H →�
     (hμ : HasRelativePosition O (π.cocharacter (P.coweightCocharacter μ)) gs.prod) :
     b.flip.RatLE μ μs.sum := by
   have : ConnectedSpace (PrimeSpectrum (K ⊗[O] (O ⊗[R] H))) :=
-    (PrimeSpectrum.homeomorphOfRingEquiv
-      (Algebra.TensorProduct.cancelBaseChange R O K K H).toRingEquiv).connectedSpace_iff.mpr ‹_›
+    PrimeSpectrum.connectedSpace_tensorProduct_tensorProduct_iff.mpr ‹_›
   let e := AlgHom.baseChangePointsMulEquiv (k := R) (K := O) (A := H) (R := K)
   have he (ν : Y) (g : WithConv (H →ₐ[R] K)) :
       HasRelativePosition O ((π.monoidAlgebraBaseChange O).cocharacter (P.coweightCocharacter ν))
