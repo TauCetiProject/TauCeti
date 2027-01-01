@@ -12,6 +12,7 @@ import TauCeti.Analysis.Matrix.Exponential.Kolmogorov
 import TauCeti.Geometry.Lie.Exponential.Generation
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Basis.ToMatrix
+import TauCeti.RepresentationTheory.MatrixCoefficients
 
 /-!
 # Finite-dimensional spaces of adelic functions
@@ -33,10 +34,10 @@ under translation by `G` is finite under the centre of the enveloping algebra.
 
 * `TauCeti.adelicSmoothFunctions.rightTranslate_mem_of_derivedAction_mem`: a finite-dimensional
   space of functions stable under `𝔤` and `K` is stable under `G`.
-* `TauCeti.adelicSmoothFunctions.isGFinite_rightTranslate_of_mem_leftInvariant`,
-  `TauCeti.adelicSmoothFunctions.isGFinite_finiteRightTranslate_of_mem_leftInvariant`: for
-  commutative `D`, a left `Γ`-invariant function in such a space is finite under `G × D`, in
-  particular under `D`.
+* `TauCeti.adelicSmoothFunctions.isGFinite_rightTranslate_of_mem_leftInvariant`: for commutative
+  `D`, a left `Γ`-invariant function in such a space is finite under `G × D`.
+* `TauCeti.adelicSmoothFunctions.isGFinite_rightTranslate_iff`: finiteness under `G × D` is that of
+  the underlying function on `G × D` under right translation.
 * `TauCeti.adelicSmoothFunctions.isCenterFinite_of_isGFinite_rightTranslate`: a function that is
   finite under `G` is finite under the centre of the enveloping algebra.
 
@@ -54,6 +55,27 @@ open scoped ContDiff Manifold TensorProduct
 open Manifold
 
 namespace TauCeti.adelicSmoothFunctions
+
+section Monoid
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Monoid G] [ContMDiffMul I ∞ G]
+  {D : Type*} [Group D] [TopologicalSpace D] [ContinuousConstSMul (ConjAct D) D]
+
+/-- The right translates of a smooth function of finite level span a finite-dimensional space
+exactly when they do so in the space of all functions on `G × D`. -/
+theorem isGFinite_rightTranslate_iff {f : adelicSmoothFunctions I G D} :
+    (rightTranslate I G D).IsGFinite f ↔
+      (Representation.rightRegular ℂ (G × D) ℂ).IsGFinite f.val := by
+  let v : (rightTranslate I G D).IntertwiningMap (Representation.rightRegular ℂ (G × D) ℂ) :=
+    ⟨(adelicSmoothFunctions I G D).val.toLinearMap, fun y ↦ LinearMap.ext fun f ↦ funext fun p ↦ by
+      simp [Prod.mul_def]⟩
+  have hv : v f = f.val := by simp [v]
+  rw [← hv]
+  exact ⟨.map v, .of_injective v Subtype.val_injective⟩
+
+end Monoid
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -132,18 +154,6 @@ theorem rightTranslate_mem_of_derivedAction_mem [IsTopologicalGroup G] [FiniteDi
     rw [h, map_mul, mul_apply_eq_comp]
     exact hx _ (hy f hf)
 
-omit [FiniteDimensional ℂ S] in
-/-- The matrix coefficients of a family of operators preserving a finite-dimensional space lie in a
-finite-dimensional space of functions. -/
-private theorem exists_finiteDimensional_matrixCoefficient_mem {V X : Type*} [AddCommGroup V]
-    [Module ℂ V] {S : Submodule ℂ V} [FiniteDimensional ℂ S] {ρ : X → Module.End ℂ V}
-    (hρ : ∀ x, ∀ v ∈ S, ρ x v ∈ S) :
-    ∃ M : Submodule ℂ (X → ℂ), FiniteDimensional ℂ M ∧
-      ∀ v ∈ S, ∀ l : V →ₗ[ℂ] ℂ, (fun x ↦ l (ρ x v)) ∈ M :=
-  ⟨LinearMap.range (LinearMap.pi fun x ↦ LinearMap.applyₗ ((ρ x).restrict (hρ x)) :
-      (Module.End ℂ S →ₗ[ℂ] ℂ) →ₗ[ℂ] X → ℂ), inferInstance, fun v hv l ↦
-    ⟨l ∘ₗ S.subtype ∘ₗ LinearMap.applyₗ ⟨v, hv⟩, funext fun x ↦ by simp⟩⟩
-
 /-- **Finiteness under `G × D`**, for commutative `D`. Let `Γ` be a subgroup of `G × D` whose
 projection to `D` has finite index modulo every open subgroup of `D`. Then a left `Γ`-invariant
 function in a finite-dimensional space of functions stable under `G` is finite under right
@@ -156,7 +166,7 @@ theorem isGFinite_rightTranslate_of_mem_leftInvariant [IsMulCommutative D] {Γ :
   have := hΓ J
   set N := Γ.map (MonoidHom.snd G D) ⊔ J.toSubgroup
   -- For a translate `h` of `f`, the functions `x ↦ h (x, t)` are matrix coefficients of `S`.
-  obtain ⟨M, _, hM⟩ := exists_finiteDimensional_matrixCoefficient_mem hS
+  obtain ⟨M, _, hM⟩ := Representation.exists_finiteDimensional_matrixCoefficient_mem hS
   let Φ (t : D) : adelicSmoothFunctions I G D →ₗ[ℂ] G → ℂ :=
     LinearMap.funLeft ℂ ℂ (fun x : G ↦ (x, t)) ∘ₗ (adelicSmoothFunctions I G D).val.toLinearMap
   let T := leftInvariantLevel I Γ J.toSubgroup ⊓ ⨅ t, M.comap (Φ t)
@@ -187,18 +197,6 @@ theorem isGFinite_rightTranslate_of_mem_leftInvariant [IsMulCommutative D] {Γ :
       (adelicSmoothFunctions I G D).val.toLinearMap)
     refine Submodule.mem_comap.2 ((congrArg (· ∈ M) (funext fun x ↦ ?_)).mpr h)
     simp [Φ, LinearMap.funLeft_apply]
-
-/-- **Finiteness under the finite adelic points**, for commutative `D`. Let `Γ` be a subgroup of
-`G × D` whose projection to `D` has finite index modulo every open subgroup of `D`. Then a left
-`Γ`-invariant function in a finite-dimensional space of functions stable under `G` is finite under
-right translation by `D`. -/
-theorem isGFinite_finiteRightTranslate_of_mem_leftInvariant [IsMulCommutative D]
-    {Γ : Subgroup (G × D)}
-    (hΓ : ∀ J : OpenSubgroup D, (Γ.map (MonoidHom.snd G D) ⊔ J).FiniteIndex)
-    (hS : ∀ x, ∀ f ∈ S, rightTranslate I G D (x, 1) f ∈ S) {f : adelicSmoothFunctions I G D}
-    (hf : f ∈ S) (hfΓ : f ∈ leftInvariant I Γ) : (finiteRightTranslate I G D).IsGFinite f := by
-  convert (isGFinite_rightTranslate_of_mem_leftInvariant hΓ hS hf hfΓ).comp (MonoidHom.inr G D)
-  exact MonoidHom.ext fun t ↦ (rightTranslate_one_mk t).symm
 
 /-- A function of finite level whose right translates by `G` span a finite-dimensional space is
 finite under the centre of the enveloping algebra. -/

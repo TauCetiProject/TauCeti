@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
-public import TauCeti.Algebra.Group.ForwardDiff.Basic
 public import TauCeti.RepresentationTheory.Automorphic.CentralCharacter.Generalized
 import Mathlib.Order.Filter.AtTopBot.Archimedean
 import Mathlib.Topology.Algebra.Group.Units
@@ -17,6 +16,7 @@ import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Algebra.Polynomial.Taylor
 import TauCeti.Algebra.Group.ForwardDiff.Continuous
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Exists
+import TauCeti.RepresentationTheory.RightRegular
 
 /-!
 # Translation-finite functions and exponential polynomials
@@ -65,36 +65,6 @@ open scoped fwdDiff
 
 namespace TauCeti
 
-section Monoid
-
-variable {A : Type*} [Monoid A]
-
-/-- If `φ (m + h) = φ m * z` for all `m`, then pullback along `φ` carries `R(z) - 1` to the forward
-difference with step `h`. -/
-theorem fwdDiff_iter_comp_eq_rightRegular_sub_one_pow {k M : Type*} [CommRing k] [AddCommMonoid M]
-    {φ : M → A} {h : M} {z : A} (hφ : ∀ m, φ (m + h) = φ m * z) (f : A → k) (n : ℕ) :
-    Δ_[h]^[n] (f ∘ φ) = ((Representation.rightRegular k A k z - 1) ^ n) f ∘ φ := by
-  have H : Function.Semiconj (fun f : A → k ↦ f ∘ φ)
-      (Representation.rightRegular k A k z - 1 : End k (A → k)) (fwdDiff h) := fun f ↦ by
-    ext m
-    simp [fwdDiff, hφ]
-  rw [FunLike.coe_pow_eq_iterate]
-  exact (H.iterate_right n f).symm
-
-/-- If `ℓ` is additive, then pullback along `ℓ` carries the forward difference with step `ℓ z` to
-`R(z) - 1`. -/
-theorem rightRegular_sub_one_pow_comp {k M : Type*} [CommRing k] [AddCommMonoid M]
-    {ℓ : A → M} (hℓ : ∀ x y, ℓ (x * y) = ℓ x + ℓ y) (z : A) (g : M → k) (n : ℕ) :
-    ((Representation.rightRegular k A k z - 1) ^ n) (g ∘ ℓ) = Δ_[ℓ z]^[n] g ∘ ℓ := by
-  have H : Function.Semiconj (fun g : M → k ↦ g ∘ ℓ) (fwdDiff (ℓ z))
-      (Representation.rightRegular k A k z - 1 : End k (A → k)) := fun g ↦ by
-    ext x
-    simp [fwdDiff, hℓ]
-  rw [FunLike.coe_pow_eq_iterate]
-  exact (H.iterate_right n g).symm
-
-end Monoid
-
 section Group
 
 variable {A : Type*} [Group A] [TopologicalSpace A] [SeparatelyContinuousMul A] {f : A → ℂ}
@@ -109,9 +79,8 @@ theorem HasGeneralizedCentralCharacter.apply_mul_eq_of_isCompact
   obtain ⟨n, hn⟩ := hasGeneralizedCentralCharacter_iff.1 hf ⟨z, trivial⟩
   rw [one_apply, Units.val_one, one_smul] at hn
   have h0 : Δ_[1]^[n] (f ∘ fun k : ℕ ↦ x * z ^ k) = 0 := by
-    rw [fwdDiff_iter_comp_eq_rightRegular_sub_one_pow (z := z)
-      (fun k ↦ by rw [pow_succ, mul_assoc]), hn]
-    rfl
+    rw [Representation.fwdDiff_iter_comp_eq_rightRegular_sub_one_pow (k := ℂ) (z := z)
+      (fun k ↦ by rw [pow_succ, mul_assoc]), hn, Pi.zero_comp]
   obtain ⟨p, -, hp⟩ := exists_eq_eval_natCast_of_fwdDiff_iter_eq_zero
     (Nat.cast_ne_zero.2 n.factorial_ne_zero).isUnit (fwdDiff_iter_eq_zero_of_le h0 n.le_succ)
   obtain ⟨B, hB⟩ := (hC.image (hc.comp (continuous_const_mul x))).isBounded.exists_norm_le
@@ -150,15 +119,15 @@ theorem HasGeneralizedCentralCharacter.exists_eq_eval
     (hq.continuous_iff.2 hc) fun s ↦ by
       obtain ⟨z, rfl⟩ := hq.surjective s
       obtain ⟨n, hn⟩ := hasGeneralizedCentralCharacter_iff.1 hf ⟨z, trivial⟩
-      rw [one_apply, Units.val_one, one_smul, rightRegular_sub_one_pow_comp hℓ] at hn
+      rw [one_apply, Units.val_one, one_smul, Representation.rightRegular_sub_one_pow_comp hℓ] at hn
       exact ⟨n, hq.surjective.injective_comp_right hn⟩
   exact ⟨P, fun x ↦ hP (ℓ x)⟩
 
 end Group
 
-section CommGroup
+section Monoid
 
-variable {A : Type*} [CommGroup A] [TopologicalSpace A] {ℓ : A → ℝ}
+variable {A : Type*} [Monoid A] [TopologicalSpace A] {ℓ : A → ℝ}
 
 variable (ℓ) in
 /-- The **exponential polynomial** `a ↦ ∑ χ, χ a * P_χ (ℓ a)` of a finitely supported family of
@@ -176,7 +145,39 @@ theorem exponentialPolynomial_single (χ : A →ₜ* ℂˣ) (P : ℂ[X]) :
   ext a
   simp
 
-/-- The exponential polynomial with one character `χ` has generalized central character `χ`. -/
+/-- If `ℓ` is continuous, then every exponential polynomial is continuous. -/
+theorem continuous_exponentialPolynomial (hℓ : Continuous ℓ) (c : (A →ₜ* ℂˣ) →₀ ℂ[X]) :
+    Continuous (exponentialPolynomial ℓ c) := by
+  rw [show exponentialPolynomial ℓ c = fun a ↦ ∑ χ ∈ c.support, (χ a : ℂ) * (c χ).eval (ℓ a : ℂ)
+    from funext fun a ↦ by rw [exponentialPolynomial_apply, Finsupp.sum]]
+  exact continuous_finsetSum _ fun χ _ ↦ (Units.continuous_val.comp χ.continuous).mul
+    ((c χ).continuous.comp (Complex.continuous_ofReal.comp hℓ))
+
+/-- If `ℓ` is additive, then the translates of an exponential polynomial span a finite-dimensional
+space. -/
+theorem isGFinite_exponentialPolynomial (hℓ : ∀ x y, ℓ (x * y) = ℓ x + ℓ y)
+    (c : (A →ₜ* ℂˣ) →₀ ℂ[X]) :
+    (Representation.rightRegular ℂ A ℂ).IsGFinite (exponentialPolynomial ℓ c) := by
+  rw [← c.sum_single, Finsupp.sum, map_sum, ← Representation.mem_gFiniteSubmodule]
+  refine sum_mem fun χ _ ↦ (Representation.mem_gFiniteSubmodule _).2 ?_
+  -- The translates are `χ * Q(ℓ)` with `deg Q ≤ deg P`.
+  generalize c χ = P
+  refine .of_forall_apply_mem (W := (degreeLT ℂ (P.natDegree + 1)).map
+    (exponentialPolynomial ℓ ∘ₗ Finsupp.lsingle χ)) fun y ↦ ?_
+  refine ⟨(χ y : ℂ) • taylor (ℓ y : ℂ) P, Submodule.smul_mem _ _ (mem_degreeLT.2 ?_), ?_⟩
+  · rw [degree_taylor]
+    exact degree_le_natDegree.trans_lt (by exact_mod_cast P.natDegree.lt_succ_self)
+  · ext a
+    simp [hℓ, taylor_eval, mul_assoc, mul_left_comm]
+
+end Monoid
+
+section Group
+
+variable {A : Type*} [Group A] [TopologicalSpace A] {ℓ : A → ℝ}
+
+/-- If `ℓ` is additive, then the exponential polynomial with one character `χ` has generalized
+central character `χ`, restricted to `Z`. -/
 theorem hasGeneralizedCentralCharacter_exponentialPolynomial_single
     (hℓ : ∀ x y, ℓ (x * y) = ℓ x + ℓ y) (Z : Subgroup A) (χ : A →ₜ* ℂˣ) (P : ℂ[X]) :
     HasGeneralizedCentralCharacter Z ((χ : A →* ℂˣ).comp Z.subtype)
@@ -225,29 +226,11 @@ theorem exponentialPolynomial_injective (hℓ : ∀ x y, ℓ (x * y) = ℓ x + �
   rintro _ ⟨_, ⟨a, rfl⟩, rfl⟩
   simpa [exponentialPolynomial_single] using congrFun (h0 χ) a
 
-/-- Every exponential polynomial is continuous. -/
-theorem continuous_exponentialPolynomial (hℓ : Continuous ℓ) (c : (A →ₜ* ℂˣ) →₀ ℂ[X]) :
-    Continuous (exponentialPolynomial ℓ c) := by
-  rw [show exponentialPolynomial ℓ c = fun a ↦ ∑ χ ∈ c.support, (χ a : ℂ) * (c χ).eval (ℓ a : ℂ)
-    from funext fun a ↦ by rw [exponentialPolynomial_apply, Finsupp.sum]]
-  exact continuous_finsetSum _ fun χ _ ↦ (Units.continuous_val.comp χ.continuous).mul
-    ((c χ).continuous.comp (Complex.continuous_ofReal.comp hℓ))
+end Group
 
-/-- The translates of an exponential polynomial span a finite-dimensional space. -/
-theorem isGFinite_exponentialPolynomial (hℓ : ∀ x y, ℓ (x * y) = ℓ x + ℓ y)
-    (c : (A →ₜ* ℂˣ) →₀ ℂ[X]) :
-    (Representation.rightRegular ℂ A ℂ).IsGFinite (exponentialPolynomial ℓ c) := by
-  rw [← c.sum_single, Finsupp.sum, map_sum, ← Representation.mem_gFiniteSubmodule]
-  refine sum_mem fun χ _ ↦ (Representation.mem_gFiniteSubmodule _).2 ?_
-  -- The translates are `χ * Q(ℓ)` with `deg Q ≤ deg P`.
-  generalize c χ = P
-  refine .of_forall_apply_mem (W := (degreeLT ℂ (P.natDegree + 1)).map
-    (exponentialPolynomial ℓ ∘ₗ Finsupp.lsingle χ)) fun y ↦ ?_
-  refine ⟨(χ y : ℂ) • taylor (ℓ y : ℂ) P, Submodule.smul_mem _ _ (mem_degreeLT.2 ?_), ?_⟩
-  · rw [degree_taylor]
-    exact degree_le_natDegree.trans_lt (by exact_mod_cast P.natDegree.lt_succ_self)
-  · ext a
-    simp [hℓ, taylor_eval, mul_assoc, mul_left_comm]
+section CommGroup
+
+variable {A : Type*} [CommGroup A] [TopologicalSpace A] {ℓ : A → ℝ}
 
 /-- Let `f` be a continuous function with a generalized central character for the whole commutative
 group `A`, whose translates span a finite-dimensional space. Then `f` is the product of a continuous
@@ -294,6 +277,7 @@ private theorem HasGeneralizedCentralCharacter.mem_range_exponentialPolynomial
       rw [div_eq_iff hv1, Function.comp_apply, ← hv, one_mul]
   -- Divide by `η`.
   let η' : A →ₜ* ℂˣ := ⟨η, hη⟩
+  have hη' (a : A) : η' a = η a := rfl
   have hg := hf.mul (hasCentralCharacter_val ⊤ η⁻¹).hasGeneralizedCentralCharacter
   rw [show χ * η⁻¹.comp (⊤ : Subgroup A).subtype = 1 by rw [hχ]; ext; simp] at hg
   obtain ⟨P, hP⟩ := hg.exists_eq_eval
@@ -302,8 +286,7 @@ private theorem HasGeneralizedCentralCharacter.mem_range_exponentialPolynomial
   have ha := hP a
   rw [Pi.mul_apply, inv_apply, Units.val_inv_eq_inv_val, ← div_eq_mul_inv,
     div_eq_iff (η a).ne_zero, mul_comm] at ha
-  rw [ha, exponentialPolynomial_single]
-  rfl
+  simp only [ha, exponentialPolynomial_single, hη']
 
 /-- **Translation-finite functions are exponential polynomials.** Let `A` be a commutative
 topological group and `ℓ` an additive character of `A` with values in `ℝ` that is a quotient map

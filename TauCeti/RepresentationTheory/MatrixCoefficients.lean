@@ -89,6 +89,8 @@ off `TensorProduct.toMatrix_map`, which Mathlib states over a commutative ring.
 * `Representation.toMatrix_tprod` and `Representation.toMatrix_tprod_mem`: the
   matrix coefficients of a tensor product are products of matrix coefficients, hence stay inside
   any subalgebra containing those of the two factors.
+* `Representation.exists_finiteDimensional_matrixCoefficient_mem`: the matrix coefficients on a
+  finite-dimensional invariant subspace lie in a finite-dimensional space of functions.
 
 ## References
 
@@ -374,5 +376,16 @@ theorem toMatrix_tprod_mem (A : Subalgebra k (G → k))
   exact mul_mem (hb i.1 j.1) (hc i.2 j.2)
 
 end CommRing
+
+/-- The matrix coefficients of a family of operators preserving a finite-dimensional space lie in a
+finite-dimensional space of functions. -/
+theorem exists_finiteDimensional_matrixCoefficient_mem {k V X : Type*} [Field k] [AddCommGroup V]
+    [Module k V] {S : Submodule k V} [FiniteDimensional k S] {ρ : X → Module.End k V}
+    (hρ : ∀ x, ∀ v ∈ S, ρ x v ∈ S) :
+    ∃ M : Submodule k (X → k), FiniteDimensional k M ∧
+      ∀ v ∈ S, ∀ l : V →ₗ[k] k, (fun x ↦ l (ρ x v)) ∈ M :=
+  ⟨LinearMap.range (LinearMap.pi fun x ↦ LinearMap.applyₗ ((ρ x).restrict (hρ x)) :
+      (Module.End k S →ₗ[k] k) →ₗ[k] X → k), inferInstance, fun v hv l ↦
+    ⟨l ∘ₗ S.subtype ∘ₗ LinearMap.applyₗ ⟨v, hv⟩, funext fun x ↦ by simp⟩⟩
 
 end Representation

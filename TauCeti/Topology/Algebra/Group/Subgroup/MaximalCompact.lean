@@ -29,6 +29,8 @@ union of its compact subgroups `p⁻ⁿ ℤ_p` and is not compact.
 
 * `Subgroup.maximal_isCompact_iff_exists_eq_conj_smul`: if every compact subgroup is conjugate
   into a maximal compact subgroup `U`, the maximal compact subgroups are the conjugates of `U`.
+* `Subgroup.le_of_maximal_isCompact`: a maximal compact subgroup contains every compact subgroup
+  that normalizes it.
 * `Subgroup.maximal_isCompact_comap`: the compact preimage of a maximal compact subgroup under a
   continuous surjective homomorphism is a maximal compact subgroup;
   `Subgroup.maximal_isCompact_comap_of_isEmbedding`: likewise for a surjective topological
@@ -70,6 +72,15 @@ theorem maximal_isCompact_iff_exists_eq_conj_smul [ContinuousMul G] {U : Subgrou
     refine ⟨isCompact_conj_smul g hU.1, fun L hL hle ↦ ?_⟩
     rw [pointwise_smul_subset_iff, ← map_inv] at hle
     rw [hU.eq_of_le (isCompact_conj_smul _ hL) hle, map_inv, smul_inv_smul]
+
+/-- A maximal compact subgroup contains every compact subgroup that normalizes it. -/
+theorem le_of_maximal_isCompact [ContinuousMul G] {U P : Subgroup G}
+    (hU : Maximal (fun H : Subgroup G ↦ IsCompact (H : Set G)) U) (hP : IsCompact (P : Set G))
+    (hn : P ≤ normalizer (U : Set G)) : P ≤ U := by
+  have h : IsCompact ((U ⊔ P : Subgroup G) : Set G) := by
+    rw [coe_mul_of_right_le_normalizer_left U P hn]
+    exact hU.1.mul hP
+  exact le_sup_right.trans (hU.2 h le_sup_left)
 
 /-- If `K` is a maximal compact subgroup of `H` and `f : G →* H` is a continuous surjective
 homomorphism with `f⁻¹(K)` compact, then `f⁻¹(K)` is a maximal compact subgroup of `G`. -/

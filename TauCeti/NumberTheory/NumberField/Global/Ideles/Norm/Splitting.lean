@@ -52,6 +52,8 @@ is proper too.
   inverse to the idele class norm.
 * `TauCeti.GlobalNumberFields.isOpenQuotientMap_ideleNorm` and
   `TauCeti.GlobalNumberFields.isOpenQuotientMap_ideleClassNorm`: the norms are open quotient maps.
+* `TauCeti.GlobalNumberFields.isQuotientMap_log_ideleClassNorm`: the logarithm of the idele class
+  norm is a quotient map.
 * `TauCeti.GlobalNumberFields.quotientNormOneEquiv_mk`: the norm quotient
   isomorphism is induced by the idele class norm.
 * `TauCeti.GlobalNumberFields.isProperMap_ideleClassNorm`,
@@ -119,6 +121,18 @@ theorem isOpenQuotientMap_ideleClassNorm : IsOpenQuotientMap (ideleClassNorm (K 
   exact MonoidHom.isOpenQuotientMap_of_isQuotientMap <|
     .of_inverse (ideleClassNormSection K w).continuous continuous_ideleClassNorm
       (ideleClassNorm_ideleClassNormSection w)
+
+/-- The logarithm of the idele class norm is a quotient map to the real line. -/
+theorem isQuotientMap_log_ideleClassNorm : Topology.IsQuotientMap
+    fun c : IdeleClassGroup (𝓞 K) K ↦ Real.log (ideleClassNorm c : ℝ≥0) := by
+  obtain ⟨w⟩ := (inferInstance : Nonempty (InfinitePlace K))
+  let e (t : ℝ) : ℝ≥0ˣ := Units.mk0 (Real.exp t).toNNReal (Real.toNNReal_pos.2 (Real.exp_pos t)).ne'
+  have he : Continuous e := Units.isEmbedding_val₀.continuous_iff.2
+    (continuous_real_toNNReal.comp Real.continuous_exp)
+  refine .of_inverse (f := fun t ↦ ideleClassNormSection K w (e t))
+    ((ideleClassNormSection K w).continuous.comp he) continuous_log_ideleClassNorm fun t ↦ ?_
+  rw [ideleClassNorm_ideleClassNormSection, Units.val_mk0, Real.coe_toNNReal _ (Real.exp_pos t).le,
+    Real.log_exp]
 
 /-! ### The norm quotient -/
 

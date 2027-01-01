@@ -336,17 +336,11 @@ theorem isGFinite_of_mem_leftInvariant [IsMulCommutative G] [IsMulCommutative D]
     (hΓ : ∀ J : OpenSubgroup D, (Γ.map (MonoidHom.snd G D) ⊔ J).FiniteIndex) {v : V}
     (hv : UniversalEnvelopingAlgebra.IsCenterFinite ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) v)
     (hvΓ : r v ∈ leftInvariant I Γ) : A.ρ.IsGFinite v := by
-  have : T2Space G := I.t2Space_of_lieGroup ∞
-  obtain ⟨S, _, hvS, h𝔤, hKS⟩ := M.exists_finiteDimensional_lie_mem_ρ_mem hv
-  have h := isGFinite_finiteRightTranslate_of_mem_leftInvariant (S := S.map r.toLinearMap) hΓ
-    (rightTranslate_mem_of_derivedAction_mem hj
-      (by
-        rintro X _ ⟨w, hw, rfl⟩
-        exact ⟨_, h𝔤 (1 ⊗ₜ X) w hw, by simp [lie_eq_derivedAction]⟩)
-      (by
-        rintro a _ ⟨w, hw, rfl⟩
-        exact ⟨_, hKS a w hw, hK a w⟩))
-    ⟨v, hvS, rfl⟩ hvΓ
+  have h := (isGFinite_rightTranslate_of_isCenterFinite hj hΓ
+    ((M.isGFinite v).map ⟨r.toLinearMap, fun a ↦ LinearMap.ext (hK a)⟩) (hv.map r) hvΓ).comp
+      (MonoidHom.inr G D)
+  rw [show (rightTranslate I G D).comp (MonoidHom.inr G D) = finiteRightTranslate I G D from
+    MonoidHom.ext rightTranslate_one_mk] at h
   exact h.of_injective ⟨r.toLinearMap, fun t ↦ LinearMap.ext (hD t)⟩ hr
 
 /-- **The irreducible admissible subquotients of a space of functions on a commutative group are its

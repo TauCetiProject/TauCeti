@@ -30,6 +30,8 @@ of the space of automorphic forms.
 
 ## Main results
 
+* `TauCeti.AdelicPoints.AutomorphicData.hasModerateGrowth_ideleNorm_characterValue`: the idele norm
+  of `χ` has moderate growth.
 * `TauCeti.AdelicPoints.AutomorphicData.characterUnit_heckeCharacterComp_mem_automorphicForms`:
   `η ∘ χ` is an automorphic form.
 * `TauCeti.AdelicPoints.AutomorphicData.map_mulCharacter_heckeCharacterComp_automorphicForms`:
@@ -106,23 +108,27 @@ variable {K H : Type u} [Field K] [NumberField K] [CommRing H] [HopfAlgebra K H]
   [Algebra.Smooth K H]
   (d : AutomorphicData K H) (χ : GroupLike K H) (η : HeckeCharacter K)
 
+omit [Algebra.Smooth K H] in
+/-- The idele norm of the value of a rational character has moderate growth, in the coordinates for
+automorphic forms. -/
+theorem hasModerateGrowth_ideleNorm_characterValue : HasModerateGrowth d.height fun p ↦
+    ((ideleNorm (χ.characterValue (AdeleRing (𝓞 K) K)
+      ((infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H).symm p)) : ℝ≥0) : ℝ) :=
+  d.hasModerateGrowth_comp_infinitePlacesFiniteContinuousMulEquiv_iff.1 <| by
+    simpa only [ContinuousMulEquiv.symm_apply_apply] using
+      AdelicPoints.hasModerateGrowth_ideleNorm_characterValue d.embedding.surjective χ
+
 /-- The character `η ∘ χ` has moderate growth. -/
 theorem hasModerateGrowth_heckeCharacterComp :
     HasModerateGrowth d.height fun p ↦ ((χ.heckeCharacterComp η).val p : ℂ) := by
   have h₀ x := zero_le_one.trans (d.one_le_height x)
-  -- the idele norm of the value of a rational character has moderate growth
-  have key (ψ : GroupLike K H) : HasModerateGrowth d.height fun p ↦
-      ((ideleNorm (ψ.characterValue (AdeleRing (𝓞 K) K)
-        ((infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H).symm p)) : ℝ≥0) : ℝ) :=
-    d.hasModerateGrowth_comp_infinitePlacesFiniteContinuousMulEquiv_iff.1 <| by
-      simpa only [ContinuousMulEquiv.symm_apply_apply] using
-        hasModerateGrowth_ideleNorm_characterValue d.embedding.surjective ψ
   rcases le_total 0 η.shift with hη | hη
-  · refine ((key χ).rpow_const h₀ hη).of_norm_le fun p ↦ ?_
+  · refine ((d.hasModerateGrowth_ideleNorm_characterValue χ).rpow_const h₀ hη).of_norm_le fun p ↦ ?_
     rw [GroupLike.heckeCharacterComp_apply, HeckeCharacter.norm_apply_eq_rpow_shift,
       ideleClassNorm_mk]
     exact Real.le_norm_self _
-  · refine ((key χ⁻¹).rpow_const h₀ (neg_nonneg.2 hη)).of_norm_le fun p ↦ ?_
+  · refine ((d.hasModerateGrowth_ideleNorm_characterValue χ⁻¹).rpow_const h₀
+      (neg_nonneg.2 hη)).of_norm_le fun p ↦ ?_
     rw [GroupLike.heckeCharacterComp_apply, HeckeCharacter.norm_apply_eq_rpow_shift,
       ideleClassNorm_mk]
     simp [GroupLike.characterValue_inv, Real.inv_rpow, Real.rpow_neg, le_abs_self]

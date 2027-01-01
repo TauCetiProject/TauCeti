@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Topology
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.GlobalPoints
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.InfinitePlacesFinite
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ProductLevel
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
@@ -15,6 +16,9 @@ public import TauCeti.RingTheory.DedekindDomain.SInteger.Unit
 public import TauCeti.Topology.Algebra.RestrictedProduct.Congr.Right
 import TauCeti.Algebra.Polynomial.Laurent.Adjoin
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.RestrictedProduct.Independence
+import TauCeti.NumberTheory.NumberField.Global.Ideles.FiniteOpenSubgroup
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.NormedAlgebra
+import TauCeti.Topology.Algebra.Group.Subgroup.MaximalCompact
 
 /-!
 # The adelic points of `𝔾ₘ` and the ideles
@@ -39,6 +43,11 @@ as the restricted product of the groups `K_vˣ` with respect to `𝒪_vˣ`
 (`IsDedekindDomain.FiniteAdeleRing.unitsContinuousMulEquiv`, whose underlying map is Mathlib's
 `RestrictedProduct.unitsEquiv`).
 
+Automorphic forms use the coordinates `∏_w 𝔾ₘ(K_w) × 𝔾ₘ(𝔸_{K,f})` with `w` running over the infinite
+places. The last part describes the idele class of a point in these coordinates. For a number field
+it shows that the rational points have finite index modulo every open subgroup of the finite adelic
+points, and that a maximal compact subgroup of `∏_w 𝔾ₘ(K_w)` meets every connected component.
+
 ## Main declarations
 
 * `TauCeti.MultiplicativeGroup.pointsMulEquiv_diagonal`,
@@ -57,6 +66,12 @@ as the restricted product of the groups `K_vˣ` with respect to `𝒪_vˣ`
   `Πʳ v, [K_vˣ, 𝒪_vˣ]`.
 * `restrictedProductContinuousMulEquiv_trans_restrictedProductUnitsContinuousMulEquiv`, in the same
   namespace: the restricted-product comparison for `𝔾ₘ` is that of the finite ideles.
+* `TauCeti.AdelicPoints.toIdeleClass R K`: the idele class of an adelic point of `𝔾ₘ`, in the
+  coordinates for automorphic forms.
+* `TauCeti.AdelicPoints.finiteIndex_map_snd_rationalSubgroupOfInfinitePlacesFinite_sup`: the
+  rational points of `𝔾ₘ` have finite index modulo every open subgroup of the finite adelic points.
+* `TauCeti.AdelicPoints.connectedComponentOfOne_sup_eq_top_of_maximal_isCompact`: a maximal compact
+  subgroup of `∏_w 𝔾ₘ(K_w)` meets every connected component.
 
 ## References
 
@@ -69,7 +84,7 @@ as the restricted product of the groups `K_vˣ` with respect to `𝒪_vˣ`
 public section
 
 open IsDedekindDomain Filter NumberField TensorProduct WithConv
-open scoped LaurentPolynomial RestrictedProduct
+open scoped LaurentPolynomial NumberField NumberField.InfinitePlace.Completion RestrictedProduct
 
 namespace TauCeti
 
@@ -328,5 +343,148 @@ theorem restrictedProductContinuousMulEquiv_unitsOfAdicCompletion
       RestrictedProduct.mulSingle_eq_of_ne _ _ hw, map_one]
 
 end IntegralModel.SIntegerModel
+
+/-! ### Idele classes in the coordinates for automorphic forms -/
+
+namespace AdelicPoints
+
+open PointTopology MultiplicativeGroup
+
+section IdeleClass
+
+variable {R : Type*} [CommRing R] [IsDedekindDomain R] {K : Type*} [Field K] [Algebra R K]
+  [IsFractionRing R K]
+
+variable (R K) in
+/-- The idele class of an adelic point of `𝔾ₘ`, in the coordinates for automorphic forms. -/
+noncomputable def toIdeleClass : (∀ w, InfiniteLocalPoints K K[T;T⁻¹] w) ×
+    FiniteAdelicPoints R K K[T;T⁻¹] →ₜ* IdeleClassGroup R K where
+  toMonoidHom := (QuotientGroup.mk' _).comp
+    ((pointsContinuousMulEquiv K (AdeleRing R K)).toMonoidHom.comp
+      (infinitePlacesFiniteContinuousMulEquiv R K K[T;T⁻¹]).symm.toMonoidHom)
+  continuous_toFun := QuotientGroup.continuous_mk.comp <|
+    (pointsContinuousMulEquiv K (AdeleRing R K)).continuous.comp
+      (infinitePlacesFiniteContinuousMulEquiv R K K[T;T⁻¹]).symm.continuous
+
+theorem toIdeleClass_apply
+    (p : (∀ w, InfiniteLocalPoints K K[T;T⁻¹] w) × FiniteAdelicPoints R K K[T;T⁻¹]) :
+    toIdeleClass R K p = (pointsMulEquiv
+      ((infinitePlacesFiniteContinuousMulEquiv R K K[T;T⁻¹]).symm p) :
+        IdeleGroup R K) :=
+  congrArg _ (pointsContinuousMulEquiv_apply _)
+
+@[simp]
+theorem toIdeleClass_infinitePlacesFiniteContinuousMulEquiv
+    (x : AdelicPoints R K K[T;T⁻¹]) :
+    toIdeleClass R K (infinitePlacesFiniteContinuousMulEquiv R K K[T;T⁻¹] x) =
+      (pointsMulEquiv x : IdeleGroup R K) := by
+  rw [toIdeleClass_apply, ContinuousMulEquiv.symm_apply_apply]
+
+variable (R K) in
+/-- The idele class group carries the quotient topology from the adelic points of `𝔾ₘ`. -/
+theorem isQuotientMap_toIdeleClass : Topology.IsQuotientMap (toIdeleClass R K) :=
+  (QuotientGroup.isQuotientMap_mk _).comp <|
+    (pointsContinuousMulEquiv K (AdeleRing R K)).toHomeomorph.isQuotientMap.comp
+      (infinitePlacesFiniteContinuousMulEquiv R K K[T;T⁻¹]).symm.toHomeomorph.isQuotientMap
+
+/-- The idele class of an adelic point of `𝔾ₘ` is trivial exactly when the point is rational. -/
+theorem toIdeleClass_eq_one_iff
+    {p : (∀ w, InfiniteLocalPoints K K[T;T⁻¹] w) × FiniteAdelicPoints R K K[T;T⁻¹]} :
+    toIdeleClass R K p = 1 ↔ p ∈ rationalSubgroupOfInfinitePlacesFinite R K K[T;T⁻¹] := by
+  rw [toIdeleClass_apply, QuotientGroup.eq_one_iff, IdeleGroup.principalSubgroup,
+    MonoidHom.mem_range, ← SetLike.mem_coe, coe_rationalSubgroupOfInfinitePlacesFinite,
+    ← Set.range_comp, Set.mem_range, (pointsMulEquiv (R := K) (A := K)).surjective.exists]
+  refine exists_congr fun γ ↦ ?_
+  rw [← pointsMulEquiv_diagonal, pointsMulEquiv.injective.eq_iff, Function.comp_apply,
+    ← (infinitePlacesFiniteContinuousMulEquiv R K K[T;T⁻¹]).injective.eq_iff,
+    ContinuousMulEquiv.apply_symm_apply]
+
+end IdeleClass
+
+/-! ### Rational points and maximal compact subgroups -/
+
+variable {K : Type*} [Field K]
+
+variable (K) in
+/-- **The rational points of `𝔾ₘ` have finite index modulo every open subgroup** of the finite
+adelic points, by the finiteness of the class group. -/
+theorem finiteIndex_map_snd_rationalSubgroupOfInfinitePlacesFinite_sup
+    [NumberField K] (J : OpenSubgroup (FiniteAdelicPoints (𝓞 K) K K[T;T⁻¹])) :
+    ((rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K K[T;T⁻¹]).map (MonoidHom.snd _ _) ⊔
+      J).FiniteIndex := by
+  let e := pointsContinuousMulEquiv K (FiniteAdeleRing (𝓞 K) K)
+  set H := (rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K K[T;T⁻¹]).map (MonoidHom.snd _ _) ⊔
+      J.toSubgroup
+  have hH : IsOpen (H : Set (FiniteAdelicPoints (𝓞 K) K K[T;T⁻¹])) :=
+    Subgroup.isOpen_mono le_sup_right J.isOpen
+  have : (H.comap e.symm.toMonoidHom).FiniteIndex :=
+    finiteIndex_of_isOpen_of_totallyPositiveUnits_le (hH.preimage e.symm.continuous)
+      fun x _ ↦ Subgroup.mem_sup_left <|
+        ⟨_, infinitePlacesFiniteContinuousMulEquiv_diagonal_mem (pointsMulEquiv.symm x),
+          e.injective <| by
+            rw [MonoidHom.coe_snd, infinitePlacesFiniteContinuousMulEquiv_diagonal,
+              pointsContinuousMulEquiv_apply, pointsMulEquiv_finiteDiagonal,
+              MulEquiv.apply_symm_apply]
+            exact (e.apply_symm_apply _).symm⟩
+  have h : H = (H.comap e.symm.toMonoidHom).comap e.toMonoidHom := by
+    ext x
+    simp
+  rw [h]
+  infer_instance
+
+variable {U : Subgroup (∀ w, InfiniteLocalPoints K K[T;T⁻¹] w)}
+
+/-- A maximal compact subgroup of `∏_w 𝔾ₘ(K_w)` contains all families of elements of absolute value
+one. -/
+theorem mem_of_maximal_isCompact_of_forall_norm_eq_one
+    (hU : Maximal (fun U : Subgroup (∀ w, InfiniteLocalPoints K K[T;T⁻¹] w) ↦
+      IsCompact (U : Set (∀ w, InfiniteLocalPoints K K[T;T⁻¹] w))) U)
+    {y : ∀ w, InfiniteLocalPoints K K[T;T⁻¹] w}
+    (hy : ∀ w, ‖(pointsMulEquiv (y w) : w.Completion)‖ = 1) : y ∈ U := by
+  -- The family `y` lies in a compact subgroup `P`, and the group is commutative.
+  let P : Subgroup (∀ w, InfiniteLocalPoints K K[T;T⁻¹] w) :=
+    Subgroup.pi Set.univ fun w ↦ (Subgroup.zpowers (y w)).topologicalClosure
+  have hP : IsCompact (P : Set (∀ w, InfiniteLocalPoints K K[T;T⁻¹] w)) := by
+    rw [Subgroup.coe_pi]
+    exact isCompact_univ_pi fun w ↦ (isCompact_closure_zpowers_iff_norm_eq_one (y w)).2 (hy w)
+  exact Subgroup.le_of_maximal_isCompact hU hP Subgroup.le_normalizer_of_normal <|
+    (Subgroup.mem_pi _).2 fun w _ ↦ subset_closure (Subgroup.mem_zpowers (y w))
+
+/-- **A maximal compact subgroup of `∏_w 𝔾ₘ(K_w)` meets every connected component**: every family is
+the product of a family of positive real numbers, which form a connected subgroup, and a family of
+elements of absolute value one. -/
+theorem connectedComponentOfOne_sup_eq_top_of_maximal_isCompact
+    (hU : Maximal (fun U : Subgroup (∀ w, InfiniteLocalPoints K K[T;T⁻¹] w) ↦
+      IsCompact (U : Set (∀ w, InfiniteLocalPoints K K[T;T⁻¹] w))) U) :
+    Subgroup.connectedComponentOfOne (∀ w, InfiniteLocalPoints K K[T;T⁻¹] w) ⊔ U = ⊤ := by
+  refine eq_top_iff.2 fun x _ ↦ ?_
+  -- The path `t ↦ c t` leads through the positive real numbers from `1` to the absolute values
+  -- of `x`.
+  let r (t : ℝ) (w : InfinitePlace K) : ℝˣ :=
+    Units.mk0 (Real.exp (t * Real.log ‖(pointsMulEquiv (x w) : w.Completion)‖)) (Real.exp_ne_zero _)
+  let c (t : ℝ) (w : InfinitePlace K) : InfiniteLocalPoints K K[T;T⁻¹] w :=
+    (pointsContinuousMulEquiv K w.Completion).symm (Units.map (algebraMap ℝ w.Completion) (r t w))
+  have hc : Continuous c := by
+    refine continuous_pi fun w ↦ (pointsContinuousMulEquiv K w.Completion).symm.continuous.comp ?_
+    refine (Units.continuous_map (continuous_algebraMap ℝ w.Completion)).comp ?_
+    exact Units.isEmbedding_val₀.continuous_iff.2
+      (Real.continuous_exp.comp (continuous_id.mul continuous_const))
+  have hc0 : c 0 = 1 := by
+    ext1 w
+    have h : r 0 w = 1 := Units.ext (by simp [r])
+    simp only [c, h, map_one, Pi.one_apply]
+  have hc1 : c 1 ∈ Subgroup.connectedComponentOfOne (∀ w, InfiniteLocalPoints K K[T;T⁻¹] w) :=
+    (isPreconnected_range hc).subset_connectedComponent ⟨0, hc0⟩ ⟨1, rfl⟩
+  have hx : (c 1)⁻¹ * x ∈ U := mem_of_maximal_isCompact_of_forall_norm_eq_one hU fun w ↦ by
+    have h0 : ‖(pointsMulEquiv (x w) : w.Completion)‖ ≠ 0 := norm_ne_zero_iff.2 (Units.ne_zero _)
+    have hcw : pointsMulEquiv (c 1 w) = Units.map (algebraMap ℝ w.Completion) (r 1 w) :=
+      (pointsContinuousMulEquiv_apply _).symm.trans (ContinuousMulEquiv.apply_symm_apply _ _)
+    rw [Pi.mul_apply, Pi.inv_apply, map_mul, map_inv, hcw, Units.val_mul, norm_mul,
+      Units.val_inv_eq_inv_val, norm_inv, Units.coe_map, MonoidHom.coe_ofClass, norm_algebraMap',
+      Units.val_mk0, one_mul, Real.norm_of_nonneg (Real.exp_pos _).le,
+      Real.exp_log (norm_pos_iff.2 (Units.ne_zero _)), inv_mul_cancel₀ h0]
+  simpa using Subgroup.mul_mem_sup hc1 hx
+
+end AdelicPoints
 
 end TauCeti

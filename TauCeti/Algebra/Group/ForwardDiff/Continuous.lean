@@ -52,9 +52,9 @@ private theorem exists_ratCast_eq_neg_add_mul_inv_den (r : ℚ) :
   field_simp
   ring
 
-/-- **Fréchet's theorem.** Let `R` be a commutative topological `ℝ`-algebra. A continuous function
-`f : ℝ → R` such that for every step `h` some iterated forward difference of `f` with step `h`
-vanishes is given by a polynomial with coefficients in `R`. -/
+/-- **Fréchet's theorem.** Let `R` be a commutative Hausdorff topological `ℝ`-algebra. A continuous
+function `f : ℝ → R` such that for every step `s` some iterated forward difference of `f` with step
+`s` vanishes is given by a polynomial with coefficients in `R`. -/
 theorem exists_forall_eq_eval_algebraMap_of_fwdDiff_iter_eq_zero {R : Type*} [CommRing R]
     [Algebra ℝ R] [TopologicalSpace R] [T2Space R] [ContinuousAdd R]
     [ContinuousSMul ℝ R] {f : ℝ → R} (hf : Continuous f) (h : ∀ s, ∃ n, Δ_[s]^[n] f = 0) :
