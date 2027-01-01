@@ -10,7 +10,6 @@ public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.Smooth.Admissible
 public import TauCeti.RepresentationTheory.Tensor.Restricted
-import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.LinearAlgebra.PiTensorProduct.Slot.Basic
 import TauCeti.RepresentationTheory.Intertwining.Smul
 import TauCeti.RepresentationTheory.Invariants

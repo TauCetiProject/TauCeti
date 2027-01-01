@@ -46,7 +46,8 @@ variable {ι : Type*} {l : Filter ι} {R : Type*} [Semiring R]
 include hw in
 /-- Local intertwiners that carry almost every reference vector to its counterpart
 also transport the eventual fixed-vector condition. -/
-theorem IntertwiningMap.eventually_fixed (f : ∀ i, (ρ i).IntertwiningMap (σ i))
+theorem IntertwiningMap.eventually_forall_mem_apply_ref_eq_self
+    (f : ∀ i, (ρ i).IntertwiningMap (σ i))
     (hf : ∀ᶠ i in l, f i (w i) = w' i) :
     ∀ᶠ i in l, ∀ g ∈ K i, σ i g (w' i) = w' i := by
   filter_upwards [hw, hf] with i hi he
@@ -55,7 +56,7 @@ theorem IntertwiningMap.eventually_fixed (f : ∀ i, (ρ i).IntertwiningMap (σ 
 
 include hw in
 /-- Scalar multiples of almost everywhere fixed references are again almost everywhere fixed. -/
-theorem eventually_fixed_smul {v : ∀ i, W i} (c : ι → R)
+theorem eventually_forall_mem_apply_ref_eq_self_of_eq_smul {v : ∀ i, W i} (c : ι → R)
     (hc : ∀ᶠ i in l, v i = c i • w i) :
     ∀ᶠ i in l, ∀ g ∈ K i, ρ i g (v i) = v i := by
   filter_upwards [hw, hc] with i hi he
@@ -76,7 +77,8 @@ variable {ι : Type*} [DecidableEq ι] {R : Type*} [CommSemiring R]
 def IntertwiningMap.restrictedTensor (f : ∀ i, (ρ i).IntertwiningMap (σ i))
     (hf : ∀ᶠ i in cofinite, f i (w i) = w' i) :
     (restrictedTensor ρ w hw).IntertwiningMap
-      (restrictedTensor σ w' (IntertwiningMap.eventually_fixed hw f hf)) where
+      (restrictedTensor σ w'
+        (IntertwiningMap.eventually_forall_mem_apply_ref_eq_self hw f hf)) where
   toLinearMap := mapAlmost (fun i ↦ (f i).toLinearMap) (eventually_cofinite.mp hf)
   isIntertwining' g := by
     apply hom_ext_tprod
@@ -128,7 +130,8 @@ theorem IntertwiningMap.restrictedTensor_comp
     (f : ∀ i, (ρ i).IntertwiningMap (σ i)) (hf : ∀ᶠ i in cofinite, f i (w i) = w' i) :
     IntertwiningMap.restrictedTensor hw (fun i ↦ (g i).comp (f i)) (w' := w'')
       ((hf.and hg).mono fun i h ↦ (congrArg (g i) h.1).trans h.2) =
-      (IntertwiningMap.restrictedTensor (IntertwiningMap.eventually_fixed hw f hf) g hg).comp
+      (IntertwiningMap.restrictedTensor
+        (IntertwiningMap.eventually_forall_mem_apply_ref_eq_self hw f hf) g hg).comp
         (IntertwiningMap.restrictedTensor hw f hf) := by
   apply IntertwiningMap.ext
   simp only [IntertwiningMap.restrictedTensor_toLinearMap, IntertwiningMap.comp_toLinearMap]
@@ -140,7 +143,7 @@ theorem IntertwiningMap.restrictedTensor_comp
 theorem Equiv.restrictedTensor_toIntertwiningMap
     (e : ∀ i, (ρ i).Equiv (σ i)) (he : {i | e i (w i) ≠ w' i}.Finite) :
     (Equiv.restrictedTensor hw
-      (IntertwiningMap.eventually_fixed hw (fun i ↦ (e i).toIntertwiningMap)
+      (IntertwiningMap.eventually_forall_mem_apply_ref_eq_self hw (fun i ↦ (e i).toIntertwiningMap)
         (eventually_cofinite.mpr he)) e he).toIntertwiningMap =
       IntertwiningMap.restrictedTensor hw (fun i ↦ (e i).toIntertwiningMap)
         (eventually_cofinite.mpr he) := by
@@ -169,7 +172,8 @@ theorem IntertwiningMap.bijective_restrictedTensor (f : ∀ i, (ρ i).Intertwini
 @[simp]
 theorem Equiv.restrictedTensor_symm
     (e : ∀ i, (ρ i).Equiv (σ i)) (he : {i | e i (w i) ≠ w' i}.Finite) :
-    let hw' := IntertwiningMap.eventually_fixed hw (fun i ↦ (e i).toIntertwiningMap)
+    let hw' := IntertwiningMap.eventually_forall_mem_apply_ref_eq_self hw
+      (fun i ↦ (e i).toIntertwiningMap)
       (eventually_cofinite.mpr he)
     (Equiv.restrictedTensor hw hw' e he).symm =
       Equiv.restrictedTensor hw' hw (fun i ↦ (e i).symm)
@@ -200,9 +204,11 @@ theorem Equiv.restrictedTensor_trans
     {τ : ∀ i, Representation R (G i) (W'' i)} {w'' : ∀ i, W'' i}
     (e : ∀ i, (ρ i).Equiv (σ i)) (he : {i | e i (w i) ≠ w' i}.Finite)
     (f : ∀ i, (σ i).Equiv (τ i)) (hf : {i | f i (w' i) ≠ w'' i}.Finite) :
-    let hw' := IntertwiningMap.eventually_fixed hw (fun i ↦ (e i).toIntertwiningMap)
+    let hw' := IntertwiningMap.eventually_forall_mem_apply_ref_eq_self hw
+      (fun i ↦ (e i).toIntertwiningMap)
       (eventually_cofinite.mpr he)
-    let hw'' := IntertwiningMap.eventually_fixed hw' (fun i ↦ (f i).toIntertwiningMap)
+    let hw'' := IntertwiningMap.eventually_forall_mem_apply_ref_eq_self hw'
+      (fun i ↦ (f i).toIntertwiningMap)
       (eventually_cofinite.mpr hf)
     (Equiv.restrictedTensor hw hw' e he).trans (Equiv.restrictedTensor hw' hw'' f hf) =
       Equiv.restrictedTensor hw hw'' (fun i ↦ (e i).trans (f i))
@@ -218,9 +224,11 @@ theorem Equiv.restrictedTensor_trans
 /-- Rescaling every reference vector by a specified unit gives an equivalence. -/
 def restrictedTensorRescale (c : ι → Rˣ) (hc : ∀ i, v i = (c i : R) • w i) :
     (restrictedTensor ρ w hw).Equiv (restrictedTensor ρ v
-      (eventually_fixed_smul hw (fun i ↦ (c i : R)) (Eventually.of_forall hc))) :=
+      (eventually_forall_mem_apply_ref_eq_self_of_eq_smul hw
+        (fun i ↦ (c i : R)) (Eventually.of_forall hc))) :=
   Equiv.restrictedTensor hw
-    (eventually_fixed_smul hw (fun i ↦ (c i : R)) (Eventually.of_forall hc))
+    (eventually_forall_mem_apply_ref_eq_self_of_eq_smul hw
+      (fun i ↦ (c i : R)) (Eventually.of_forall hc))
     (fun i ↦ (Equiv.refl (ρ i)).smulOfUnit (c i))
     (eventually_cofinite.mp (Eventually.of_forall fun i ↦ by simp [hc]))
 
@@ -256,14 +264,15 @@ theorem restrictedTensorRescale_ofFinite (c : ι → Rˣ) (hc : ∀ i, v i = (c 
 theorem restrictedTensorRescale_symm (c : ι → Rˣ) (hc : ∀ i, v i = (c i : R) • w i) :
     (restrictedTensorRescale hw c hc).symm =
       restrictedTensorRescale
-        (eventually_fixed_smul hw (fun i ↦ (c i : R)) (Eventually.of_forall hc))
+        (eventually_forall_mem_apply_ref_eq_self_of_eq_smul hw
+          (fun i ↦ (c i : R)) (Eventually.of_forall hc))
         (fun i ↦ (c i)⁻¹) (fun i ↦ by simp [hc, smul_smul]) := by
   rw [restrictedTensorRescale, restrictedTensorRescale, Equiv.restrictedTensor_symm]
   congr! 1
   funext i
   rw [Equiv.smulOfUnit_symm, Equiv.refl_symm]
 
-/-- Unit rescaling induces the identity equivalence. -/
+/-- Rescaling every reference by `1` is the identity equivalence. -/
 @[simp]
 theorem restrictedTensorRescale_one :
     restrictedTensorRescale hw (fun _ ↦ 1) (fun _ ↦ (one_smul R _).symm) = .refl _ := by
@@ -277,7 +286,8 @@ theorem restrictedTensorRescale_trans {u : ∀ i, W i}
     (c d : ι → Rˣ) (hc : ∀ i, v i = (c i : R) • w i) (hd : ∀ i, u i = (d i : R) • v i) :
     (restrictedTensorRescale hw c hc).trans
       (restrictedTensorRescale
-        (eventually_fixed_smul hw (fun i ↦ (c i : R)) (Eventually.of_forall hc)) d hd) =
+        (eventually_forall_mem_apply_ref_eq_self_of_eq_smul hw
+          (fun i ↦ (c i : R)) (Eventually.of_forall hc)) d hd) =
       restrictedTensorRescale hw (c * d) fun i ↦ by simp [hc, hd, smul_smul, mul_comm] := by
   unfold restrictedTensorRescale
   rw [Equiv.restrictedTensor_trans]
