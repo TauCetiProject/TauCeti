@@ -19,8 +19,8 @@ import TauCeti.LinearAlgebra.Determinant.Quotient
 /-!
 # The Weyl discriminant of a torus in the units of an algebra
 
-Let `A` be a finite-dimensional algebra over a field `K` and `E` a subalgebra, and let `T` be the
-group of the units of `A` that lie in `E` together with their inverse. For `t ∈ T` the conjugation
+Let `A` be an algebra over a commutative ring `K` and `E` a subalgebra, and let `T` be the group of
+the units of `A` that lie in `E` together with their inverse. For `t ∈ T` the conjugation
 `Ad(t)⁻¹ a = t⁻¹ a t` preserves `E`, so it acts on `A ⧸ E`. The **Weyl discriminant** of `t` is
 
 `D(t) = det (1 - Ad(t)⁻¹ | A ⧸ E)`.
@@ -30,9 +30,9 @@ general, if `E` is the Lie algebra of a maximal torus `T` of the group `Aˣ`, it
 the Weyl integration formula for `Aˣ`. Replacing `Ad(t)⁻¹` by `Ad(t)` multiplies it by
 `± det (Ad(t) | A ⧸ E)`, which is a sign if `E` is commutative and `Aˣ` is reductive.
 
-If `E` is commutative and `D(t) ≠ 0`, then `E` is the centralizer of `t`, and `A` is the direct sum
-of `E` and the image of `a ↦ t a - a t`, as a bimodule over `E`. The elements of `Aˣ` that conjugate
-`t` to an element of `T` are those that normalize `T`.
+Let `K` be a field and `A` finite-dimensional. If `E` is commutative and `D(t) ≠ 0`, then `E` is the
+centralizer of `t`, and `A` is the direct sum of `E` and the image of `a ↦ t a - a t`, as a bimodule
+over `E`. The elements of `Aˣ` that conjugate `t` to an element of `T` are those that normalize `T`.
 
 ## Main definitions
 
@@ -44,7 +44,7 @@ of `E` and the image of `a ↦ t a - a t`, as a bimodule over `E`. The elements 
 * `Subalgebra.weylDiscriminant_ne_zero_iff`: `D(t) ≠ 0` exactly when `t a - a t ∈ E` implies
   `a ∈ E`.
 
-If `E` is commutative:
+If `E` is commutative and `A` finite-dimensional over a field:
 
 * `Subalgebra.exists_bimodule_projection`: if `D(t) ≠ 0` for some `t`, there is a projection of `A`
   onto `E` that is linear over `E` on both sides.
@@ -64,11 +64,11 @@ public section
 
 namespace Subalgebra
 
-variable {K A : Type*} [Field K] [Ring A] [Algebra K A]
+variable {K A : Type*} [Ring A]
 
 section Discriminant
 
-variable (E : Subalgebra K A) (t : E.toSubmonoid.units)
+variable [CommRing K] [Algebra K A] (E : Subalgebra K A) (t : E.toSubmonoid.units)
 
 /-- For `t ∈ E` with inverse in `E`, the map `1 - Ad(t)⁻¹` preserves `E`. -/
 theorem le_comap_id_sub_mulLeftRight :
@@ -86,6 +86,21 @@ theorem weylDiscriminant_def :
     E.weylDiscriminant t =
       LinearMap.det (E.toSubmodule.mapQ E.toSubmodule _ (E.le_comap_id_sub_mulLeftRight t)) :=
   (rfl)
+
+/-- For `E = A` the Weyl discriminant is `1`. -/
+@[simp]
+theorem weylDiscriminant_top (t : (⊤ : Subalgebra K A).toSubmonoid.units) :
+    (⊤ : Subalgebra K A).weylDiscriminant t = 1 := by
+  have : Subsingleton (A ⧸ (⊤ : Subalgebra K A).toSubmodule) :=
+    Submodule.Quotient.subsingleton_iff.2 Algebra.top_toSubmodule
+  rw [weylDiscriminant_def]
+  exact LinearMap.det_eq_one_of_subsingleton _
+
+end Discriminant
+
+section Regular
+
+variable [Field K] [Algebra K A] (E : Subalgebra K A) (t : E.toSubmonoid.units)
 
 /-- The Weyl discriminant of `t` is not zero exactly when `E` contains every `a` whose commutator
 with `t` lies in `E`. -/
@@ -109,26 +124,17 @@ theorem weylDiscriminant_ne_zero_iff [FiniteDimensional K (A ⧸ E.toSubmodule)]
     rw [Submodule.mapQ_apply, Submodule.Quotient.mk_eq_zero] at ha
     exact (Submodule.Quotient.mk_eq_zero _).2 (H a ((key a).1 (by simpa using ha)))
 
-/-- For `E = A` the Weyl discriminant is `1`. -/
-@[simp]
-theorem weylDiscriminant_top (t : (⊤ : Subalgebra K A).toSubmonoid.units) :
-    (⊤ : Subalgebra K A).weylDiscriminant t = 1 := by
-  have : Subsingleton (A ⧸ (⊤ : Subalgebra K A).toSubmodule) :=
-    Submodule.Quotient.subsingleton_iff.2 Algebra.top_toSubmodule
-  rw [weylDiscriminant_def]
-  exact LinearMap.det_eq_one_of_subsingleton _
-
 /-- If the Weyl discriminant of `t` is not zero, every element that commutes with `t` lies in
 `E`. -/
 theorem mem_of_commute_of_weylDiscriminant_ne_zero [FiniteDimensional K (A ⧸ E.toSubmodule)] {t}
     (ht : E.weylDiscriminant t ≠ 0) {a : A} (ha : Commute (t : Aˣ).val a) : a ∈ E :=
   (E.weylDiscriminant_ne_zero_iff t).1 ht a (by rw [ha.eq, sub_self]; exact E.zero_mem)
 
-end Discriminant
+end Regular
 
 section Projection
 
-variable [FiniteDimensional K A] (E : Subalgebra K A)
+variable [Field K] [Algebra K A] [FiniteDimensional K A] (E : Subalgebra K A)
 
 /-- If `E` is commutative and some element of `T` has nonzero discriminant, then there is a
 projection of `A` onto `E` that is linear over `E` on both sides. -/
@@ -207,7 +213,7 @@ end Projection
 
 section Conjugation
 
-variable {E : Subalgebra K A} {t t' : E.toSubmonoid.units} {n : Aˣ}
+variable [CommRing K] [Algebra K A] {E : Subalgebra K A} {t t' : E.toSubmonoid.units} {n : Aˣ}
 
 /-- The Weyl discriminant is invariant under conjugation by the units that stabilize `E`. -/
 theorem weylDiscriminant_conj_of_mem_conjStabilizer (hn : n ∈ E.toSubmodule.conjStabilizer)
@@ -228,7 +234,12 @@ theorem weylDiscriminant_conj_of_mem_conjStabilizer (hn : n ∈ E.toSubmodule.co
     (LinearMap.det_conj _ (Submodule.Quotient.equiv E.toSubmodule E.toSubmodule e hmap))
   simp [he, he', ← h, mul_assoc]
 
-variable [FiniteDimensional K A] [IsMulCommutative E]
+end Conjugation
+
+section Commutative
+
+variable [Field K] [Algebra K A] [FiniteDimensional K A] {E : Subalgebra K A} [IsMulCommutative E]
+  {t t' : E.toSubmonoid.units} {n : Aˣ}
 
 /-- If `E` is commutative and `n` conjugates an element of `T` with nonzero discriminant to an
 element of `T`, then conjugation by `n` stabilizes `E`. -/
@@ -262,11 +273,11 @@ theorem weylDiscriminant_conj (hn : n * t * n⁻¹ = (t' : Aˣ)) :
   · exact weylDiscriminant_conj_of_mem_conjStabilizer
       (mem_conjStabilizer_of_weylDiscriminant_ne_zero ht hn) hn
 
-end Conjugation
+end Commutative
 
 section RegularConjugates
 
-variable {E : Subalgebra K A}
+variable [CommRing K] [Algebra K A] {E : Subalgebra K A}
 
 /-- The **regular set** of the torus `T` of the units of `E`: the elements of `Aˣ` that are
 conjugate to an element of `T` with nonzero Weyl discriminant. -/
@@ -293,15 +304,16 @@ theorem mem_regularConjugates_iff_of_isConj {y y' : Aˣ} (h : IsConj y y') :
   simp only [regularConjugates_def, Group.mem_conjugatesOfSet_iff]
   exact exists_congr fun a ↦ and_congr_right fun _ ↦ ⟨fun ha ↦ ha.trans h, fun ha ↦ ha.trans h.symm⟩
 
+end RegularConjugates
+
 /-- If `E` is commutative, an element of `T` is regular exactly when its Weyl discriminant is not
 zero. -/
 @[simp]
-theorem coe_mem_regularConjugates [FiniteDimensional K A] [IsMulCommutative E]
-    {t : E.toSubmonoid.units} : (t : Aˣ) ∈ E.regularConjugates ↔ E.weylDiscriminant t ≠ 0 := by
+theorem coe_mem_regularConjugates [Field K] [Algebra K A] [FiniteDimensional K A]
+    {E : Subalgebra K A} [IsMulCommutative E] {t : E.toSubmonoid.units} :
+    (t : Aˣ) ∈ E.regularConjugates ↔ E.weylDiscriminant t ≠ 0 := by
   refine ⟨fun h ↦ ?_, fun h ↦ mem_regularConjugates.2 ⟨t, h, 1, by simp⟩⟩
   obtain ⟨s, hs, x, hx⟩ := mem_regularConjugates.1 h
   exact (weylDiscriminant_conj (n := x⁻¹) (by rwa [inv_inv])).trans_ne hs
-
-end RegularConjugates
 
 end Subalgebra

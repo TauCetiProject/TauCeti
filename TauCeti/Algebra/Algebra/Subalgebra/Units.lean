@@ -16,8 +16,7 @@ import TauCeti.RingTheory.Adjoin.Unit
 
 The units of an algebra `A` that lie in a subalgebra `E` together with their inverse form the
 subgroup `E.toSubmonoid.units` of `Aˣ`. If `A` is integral over an Artinian ring, for instance a
-finite-dimensional algebra over a field, the condition on the inverse is automatic. If `E` is
-commutative, so is its group of units.
+finite-dimensional algebra over a field, the condition on the inverse is automatic.
 
 ## Main definitions
 
@@ -27,7 +26,6 @@ commutative, so is its group of units.
 
 * `Subalgebra.mem_units_iff_val_mem`: in an integral algebra over an Artinian ring, a unit belongs
   to the group of units of `E` exactly when it lies in `E`.
-* `Subalgebra.isMulCommutative_units`: the units of a commutative subalgebra commute.
 -/
 
 public section
@@ -57,11 +55,5 @@ theorem unitsHom_apply {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
     (E : Subalgebra R A) (t : E.toSubmonoid.units) :
     E.unitsHom t = ⟨(t : Aˣ), E.val_mem_of_mem_units t.property⟩ :=
   (rfl)
-
-/-- The units of a commutative subalgebra form a commutative group. -/
-instance isMulCommutative_units {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
-    (E : Subalgebra R A) [IsMulCommutative E] : IsMulCommutative E.toSubmonoid.units :=
-  .of_setLike_mul_comm fun _ ha _ hb ↦ Units.ext <|
-    setLike_mul_comm (s := E) (E.val_mem_of_mem_units ha) (E.val_mem_of_mem_units hb)
 
 end Subalgebra
