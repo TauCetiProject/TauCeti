@@ -3,10 +3,14 @@ Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
+/- Adapted from the unpublished KoszulNativeOppositePair and KoszulLeftNativeDual
+by The Tau Ceti contributors. -/
+
 module
 
 public import TauCeti.RingTheory.GradedAlgebra.PieceActions
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Unit
+public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Opposite.Basic
 import Mathlib.LinearAlgebra.TensorProduct.Submodule
 
 /-!
@@ -119,5 +123,51 @@ theorem firstLetterMul_zero_injective : Function.Injective (G.firstLetterMul 0) 
       (congrArg Subtype.val (BalancedTensorProduct.rid_tmul k (G.piece 0) (G.piece 1) x y)).symm
   rw [he]
   exact e.injective
+
+open BalancedTensorProduct
+
+attribute [local instance] pieceLeftTower pieceActionsComm
+
+local notation "S₀" => G.piece 0
+local notation "V" => G.piece 1
+
+local notation "C" => congrAlong G.opGradeZeroRingEquiv.toEquiv (G.oppositePiece 1)
+  (G.oppositePiece 1) (G.oppositePiece_op_smul 1) (G.oppositePiece_smul 1)
+
+/-- Reversal followed by transport from the opposite base to the base of the opposite. -/
+def oppositePair : G.firstLetterStrand 1 ≃ₗ[k] G.opposite.firstLetterStrand 1 :=
+  (OppositeBimodule.tensorEquiv k S₀ V V).trans C
+
+/-- Reversal factors through the opposite bimodule and transport of the base ring. -/
+theorem oppositePair_apply (z : G.firstLetterStrand 1) :
+    G.oppositePair z = C (OppositeBimodule.tensorEquiv k S₀ V V z) := by
+  rw [oppositePair, LinearEquiv.trans_apply]
+
+/-- On a pure tensor the reversal interchanges the two letters. -/
+@[simp] theorem oppositePair_tmul (x y : V) :
+    G.oppositePair (G.firstLetterTmul x y) =
+      G.opposite.firstLetterTmul (G.oppositePiece 1 (OppositeBimodule.of k S₀ V y))
+        (G.oppositePiece 1 (OppositeBimodule.of k S₀ V x)) := by
+  simp only [oppositePair, LinearEquiv.trans_apply, firstLetterTmul,
+    OppositeBimodule.tensorEquiv_tmul, congrAlong_tmul]
+
+/-- Inverse reversal sends a pair of opposite letters to their inverse images in reverse order. -/
+@[simp] theorem oppositePair_symm_tmul (x y : G.opposite.piece 1) :
+    G.oppositePair.symm (G.opposite.firstLetterTmul x y) =
+      G.firstLetterTmul (OppositeBimodule.carrierAddEquiv k S₀ V ((G.oppositePiece 1).symm y))
+        (OppositeBimodule.carrierAddEquiv k S₀ V ((G.oppositePiece 1).symm x)) := by
+  apply G.oppositePair.injective
+  rw [LinearEquiv.apply_symm_apply, oppositePair_tmul,
+    OppositeBimodule.of_carrierAddEquiv, OppositeBimodule.of_carrierAddEquiv,
+    LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply]
+
+/-- Reversal intertwines the two degree-two multiplication maps. -/
+theorem firstLetterMul_oppositePair (z : G.firstLetterStrand 1) :
+    (G.opposite.firstLetterMul 1 (G.oppositePair z)).val = op (G.firstLetterMul 1 z).val := by
+  induction z using BalancedTensorProduct.induction_on with
+  | ht x y =>
+    rw [oppositePair_tmul, firstLetterMul_tmul, firstLetterMul_tmul]
+    simp only [coe_oppositePiece, OppositeBimodule.carrierAddEquiv_of, op_mul]
+  | ha x y hx hy => simp only [map_add, Submodule.coe_add, hx, hy, op_add]
 
 end TauCeti.InternalGrading
