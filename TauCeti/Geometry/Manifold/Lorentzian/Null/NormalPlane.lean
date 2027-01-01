@@ -93,17 +93,21 @@ variable (hdim : finrank ℝ E' + 2 = finrank ℝ E)
   (hpos : (g.val.inducedForm J F y).toQuadraticMap.PosDef)
 include hpos
 
+/-- Where the induced form is positive definite, there is a timelike normal vector. -/
+private theorem exists_isTimelike_mem :
+    ∃ t ∈ g.val.orthogonalNormalSpace J F y, (g (F y)).toBilinForm.IsTimelike t := by
+  rw [ContMDiffNondegenerateMetric.orthogonalNormalSpace_def, val_apply]
+  refine (g.isLorentzian (F y)).exists_isTimelike_orthogonal_iff.2 ?_
+  rintro _ ⟨v, rfl⟩
+  rcases eq_or_ne v 0 with rfl | hv
+  · simp
+  · exact LinearMap.BilinForm.isSpacelike_iff.2 (.inl (by simpa using hpos v hv))
+
 /-- Where the induced form is positive definite, every time orientation has a future-directed
 timelike normal vector. -/
 private theorem exists_isFutureTimelike_mem (τ : g.TimeOrientation) :
     ∃ t ∈ g.val.orthogonalNormalSpace J F y, τ.IsFutureTimelike t := by
-  have hs : ∀ w ∈ (mfderiv J I F y).range, (g (F y)).toBilinForm.IsSpacelike w := by
-    rintro _ ⟨v, rfl⟩
-    rcases eq_or_ne v 0 with rfl | hv
-    · simp
-    · exact LinearMap.BilinForm.isSpacelike_iff.2 (.inl (by simpa using hpos v hv))
-  obtain ⟨t, ht, htt⟩ := (g.isLorentzian (F y)).exists_isTimelike_orthogonal_iff.2 hs
-  rw [ContMDiffNondegenerateMetric.orthogonalNormalSpace_def, val_apply]
+  obtain ⟨t, ht, htt⟩ := exists_isTimelike_mem hpos
   by_cases h : τ.IsFutureTimelike t
   · exact ⟨t, ht, h⟩
   · rw [← TimeOrientation.isFutureTimelike_neg_iff_not htt,
@@ -111,11 +115,9 @@ private theorem exists_isFutureTimelike_mem (τ : g.TimeOrientation) :
     exact ⟨-t, neg_mem ht, h⟩
 
 /-- Where the induced form is positive definite, the metric is Lorentzian on the normal space. -/
-theorem isLorentzian_restrict_orthogonalNormalSpace [Nonempty g.TimeOrientation] :
-    ((g (F y)).toBilinForm.restrict (g.val.orthogonalNormalSpace J F y)).IsLorentzian := by
-  obtain ⟨τ⟩ := ‹Nonempty g.TimeOrientation›
-  obtain ⟨t, ht, htt⟩ := exists_isFutureTimelike_mem hpos τ
-  exact (g.isLorentzian (F y)).isLorentzian_restrict_iff.2 ⟨t, ht, htt.isTimelike⟩
+theorem isLorentzian_restrict_orthogonalNormalSpace :
+    ((g (F y)).toBilinForm.restrict (g.val.orthogonalNormalSpace J F y)).IsLorentzian :=
+  (g.isLorentzian (F y)).isLorentzian_restrict_iff.2 (exists_isTimelike_mem hpos)
 
 include hdim
 
@@ -206,7 +208,6 @@ variable (τ) in
 /-- **Existence of a normalized pair of null normals** at a point where the induced form is positive
 definite and the codimension is two. -/
 theorem exists_isNullNormalPair : ∃ p q, τ.IsNullNormalPair J F y p q := by
-  have : Nonempty g.TimeOrientation := ⟨τ⟩
   obtain ⟨t, ht, htt⟩ := exists_isFutureTimelike_mem hpos τ
   obtain ⟨p, q, hp, hq, hpq, htp, htq⟩ :=
     (isLorentzian_restrict_orthogonalNormalSpace hpos).exists_null_pair
@@ -214,13 +215,9 @@ theorem exists_isNullNormalPair : ∃ p q, τ.IsNullNormalPair J F y p q := by
       (LinearMap.BilinForm.isTimelike_restrict.2 htt.isTimelike)
   simp only [LinearMap.BilinForm.restrict_apply, LinearMap.domRestrict_apply,
     ContinuousLinearMap.toBilinForm_apply] at hp hq hpq htp htq
-  have hfut {w : TangentSpace I (F y)} (hw : g (F y) w w = 0) (htw : g (F y) t w < 0) :
-      τ.IsFutureCausal w := by
-    refine htt.isFutureCausal_iff.2 ⟨LinearMap.BilinForm.isCausal_iff.2 ⟨by simp [hw], ?_⟩,
-      by rwa [g.apply_comm]⟩
-    rintro rfl
-    simp at htw
-  exact ⟨p, q, ⟨p.property, hp, hfut hp htp⟩, ⟨q.property, hq, hfut hq htq⟩, hpq⟩
+  rw [g.apply_comm] at htp htq
+  exact ⟨p, q, ⟨p.property, hp, htt.isFutureCausal_iff_apply_self_nonpos.2 ⟨hp.le, htp⟩⟩,
+    ⟨q.property, hq, htt.isFutureCausal_iff_apply_self_nonpos.2 ⟨hq.le, htq⟩⟩, hpq⟩
 
 namespace IsNullNormalPair
 
@@ -287,16 +284,6 @@ section Regularity
 
 variable {m n : ℕ∞ω}
 
-/-- The pairing of two `C^n` fields along a map is `C^n`. -/
-private theorem contMDiffAt_apply_along (hnk : n ≤ k) {V W : (z : S) → TangentSpace I (F z)}
-    (hF : ContMDiffAt J I n F y)
-    (hV : ContMDiffAt J I.tangent n (fun z ↦ TotalSpace.mk' E (F z) (V z)) y)
-    (hW : ContMDiffAt J I.tangent n (fun z ↦ TotalSpace.mk' E (F z) (W z)) y) :
-    ContMDiffAt J 𝓘(ℝ) n (fun z ↦ g (F z) (V z) (W z)) y := by
-  have hgF := ((g.val.contMDiff.of_le hnk) (F y)).comp y hF
-  simpa using (contMDiffAt_totalSpace_iff.1 (ContMDiffAt.clm_bundle_apply₂ (F₁ := E) (F₂ := E)
-    (F₃ := ℝ) (E₃ := Bundle.Trivial M ℝ) hgF hV hW)).2
-
 /-- Two normal vectors `u`, `w`, with `u` future-directed timelike and `w` not a multiple of it,
 give a normalized pair of null normals by orthonormalization. -/
 private theorem isNullNormalPair_of_orthonormalize {u w : TangentSpace I (F y)}
@@ -306,44 +293,14 @@ private theorem isNullNormalPair_of_orthonormalize {u w : TangentSpace I (F y)}
     τ.IsNullNormalPair J F y
       (((√a)⁻¹ + d / a * (√e)⁻¹) • u + (√e)⁻¹ • w)
       (((√a)⁻¹ - d / a * (√e)⁻¹) • u - (√e)⁻¹ • w) := by
-  have ha0 : 0 < a := by
-    rw [ha, neg_pos]
-    simpa using LinearMap.BilinForm.isTimelike_iff.1 hut.isTimelike
-  have hwu : g (F y) w u = d := by rw [g.apply_comm, hd]
-  have huu : g (F y) u u = -a := by rw [ha, neg_neg]
-  have hww : g (F y) w w = e - d ^ 2 / a := by rw [he]; ring
-  have hra := Real.sq_sqrt ha0.le
-  have hre := Real.sq_sqrt he0.le
-  have hra0 := Real.sqrt_pos.2 ha0
-  have hre0 := Real.sqrt_pos.2 he0
-  have h1 : (√a)⁻¹ ^ 2 * a = 1 := by rw [inv_pow, hra, inv_mul_cancel₀ ha0.ne']
-  have h2 : (√e)⁻¹ ^ 2 * e = 1 := by rw [inv_pow, hre, inv_mul_cancel₀ he0.ne']
-  set r := (√a)⁻¹
-  set s := (√e)⁻¹
-  have hr0 : 0 < r := inv_pos.2 hra0
-  have h3 : d / a * a = d := div_mul_cancel₀ d ha0.ne'
-  have h4 : d ^ 2 / a = d / a * d := by ring
-  rw [h4] at hww
-  set b := d / a
-  have hfut {v : TangentSpace I (F y)} (hv : g (F y) v v = 0) (hvu : g (F y) v u < 0) :
-      τ.IsFutureCausal v := by
-    refine hut.isFutureCausal_iff.2 ⟨LinearMap.BilinForm.isCausal_iff.2 ⟨by simp [hv], ?_⟩, hvu⟩
-    rintro rfl
-    simp at hvu
-  have hp : g (F y) ((r + b * s) • u + s • w) ((r + b * s) • u + s • w) = 0 := by
-    simp only [map_add, map_smul, add_apply, smul_apply, smul_eq_mul, huu, hwu, ← hd, hww]
-    linear_combination (-1 : ℝ) * h1 + h2 - (2 * r * s + b * s ^ 2) * h3
-  have hq : g (F y) ((r - b * s) • u - s • w) ((r - b * s) • u - s • w) = 0 := by
-    simp only [map_sub, map_smul, sub_apply, smul_apply, smul_eq_mul, huu, hwu, ← hd, hww]
-    linear_combination (-1 : ℝ) * h1 + h2 + (2 * r * s - b * s ^ 2) * h3
-  refine ⟨⟨add_mem (Submodule.smul_mem _ _ hu) (Submodule.smul_mem _ _ hw), hp, hfut hp ?_⟩,
-    ⟨sub_mem (Submodule.smul_mem _ _ hu) (Submodule.smul_mem _ _ hw), hq, hfut hq ?_⟩, ?_⟩
-  · simp only [map_add, map_smul, add_apply, smul_apply, smul_eq_mul, huu, hwu]
-    linarith [mul_pos hr0 ha0, show s * (b * a) = s * d by rw [h3]]
-  · simp only [map_sub, map_smul, sub_apply, smul_apply, smul_eq_mul, huu, hwu]
-    linarith [mul_pos hr0 ha0, show s * (b * a) = s * d by rw [h3]]
-  · simp only [map_add, map_sub, map_smul, add_apply, smul_apply, smul_eq_mul, huu, hwu, ← hd, hww]
-    linear_combination (-1 : ℝ) * h1 - h2 + b * s ^ 2 * h3
+  obtain ⟨hp, hq, hpq, hup, huq⟩ := hut.isTimelike.null_pair_of_orthonormalize
+    (g.isLorentzian (F y)).isSymm ha hd he he0 rfl rfl
+  simp only [ContinuousLinearMap.toBilinForm_apply] at hp hq hpq hup huq
+  rw [g.apply_comm] at hup huq
+  exact ⟨⟨add_mem (Submodule.smul_mem _ _ hu) (Submodule.smul_mem _ _ hw), hp,
+      hut.isFutureCausal_iff_apply_self_nonpos.2 ⟨hp.le, hup⟩⟩,
+    ⟨sub_mem (Submodule.smul_mem _ _ hu) (Submodule.smul_mem _ _ hw), hq,
+      hut.isFutureCausal_iff_apply_self_nonpos.2 ⟨hq.le, huq⟩⟩, hpq⟩
 
 /-- **Local fields of null normals.** Let `F` be `C^m` at `y` with positive definite induced form
 there, and let `p`, `q` be a normalized pair of null normals at `y`. Then there are fields `P`, `Q`
@@ -359,7 +316,6 @@ theorem IsNullNormalPair.exists_contMDiffAt [IsManifold J 1 S] (h : τ.IsNullNor
   have : FiniteDimensional ℝ E := (g.isLorentzian (F y)).finiteDimensional
   have hinv := ContMDiffNondegenerateMetric.isInvertible_inducedFormL_of_nondegenerate
     (nondegenerate_inducedForm_of_posDef hpos)
-  have hFn : ContMDiffAt J I n F y := hF.of_le (le_self_add.trans hnm)
   -- Normal fields `U`, `W` with values `(p + q) / 2` and `(p - q) / 2` at `y`.
   obtain ⟨U, hUy, hU, hUn⟩ :=
     g.val.exists_contMDiffAt_eventually_mem_orthogonalNormalSpace J F hF hnk hnm hinv
@@ -368,20 +324,21 @@ theorem IsNullNormalPair.exists_contMDiffAt [IsManifold J 1 S] (h : τ.IsNullNor
     g.val.exists_contMDiffAt_eventually_mem_orthogonalNormalSpace J F hF hnk hnm hinv
       (Submodule.smul_mem _ (2⁻¹ : ℝ) (sub_mem h.left.mem h.right.mem))
   have hqp : g (F y) q p = -2 := by rw [g.apply_comm, h.apply_eq]
-  let a (z : S) : ℝ := -g (F z) (U z) (U z)
-  let d (z : S) : ℝ := g (F z) (U z) (W z)
-  let e (z : S) : ℝ := g (F z) (W z) (W z) + d z ^ 2 / a z
+  let a (z : S) : ℝ := -g.val (F z) (U z) (U z)
+  let d (z : S) : ℝ := g.val (F z) (U z) (W z)
+  let e (z : S) : ℝ := g.val (F z) (W z) (W z) + d z ^ 2 / a z
   have hay : a y = 1 := by
     simp [a, hUy, h.left.apply_self, h.right.apply_self, h.apply_eq, hqp]; norm_num
   have hdy : d y = 0 := by
     simp [d, hUy, hWy, h.left.apply_self, h.right.apply_self, h.apply_eq, hqp]
   have hey : e y = 1 := by
     simp [e, hdy, hWy, h.left.apply_self, h.right.apply_self, h.apply_eq, hqp]; norm_num
-  have ha : ContMDiffAt J 𝓘(ℝ) n a y := (contMDiffAt_apply_along hnk hFn hU hU).neg
-  have hd : ContMDiffAt J 𝓘(ℝ) n d y := contMDiffAt_apply_along hnk hFn hU hW
+  have ha : ContMDiffAt J 𝓘(ℝ) n a y :=
+    (g.val.contMDiffWithinAt_apply_along hnk hU hU).neg
+  have hd : ContMDiffAt J 𝓘(ℝ) n d y := g.val.contMDiffWithinAt_apply_along hnk hU hW
   have hda : ContMDiffAt J 𝓘(ℝ) n (fun z ↦ d z / a z) y := hd.div₀ ha (by simp [hay])
   have he : ContMDiffAt J 𝓘(ℝ) n e y :=
-    (contMDiffAt_apply_along hnk hFn hW hW).add ((hd.pow 2).div₀ ha (by simp [hay]))
+    (g.val.contMDiffWithinAt_apply_along hnk hW hW).add ((hd.pow 2).div₀ ha (by simp [hay]))
   have hr {c : S → ℝ} (hc : ContMDiffAt J 𝓘(ℝ) n c y) (hcy : c y = 1) :
       ContMDiffAt J 𝓘(ℝ) n (fun z ↦ (√(c z))⁻¹) y := by
     have hs : ContDiffAt ℝ n (fun t : ℝ ↦ (√t)⁻¹) (c y) := by
@@ -403,7 +360,7 @@ theorem IsNullNormalPair.exists_contMDiffAt [IsManifold J 1 S] (h : τ.IsNullNor
           h.isFutureTimelike_add.smul (inv_pos.2 two_pos)))
     filter_upwards [hUn, hWn, hUt,
       he.continuousAt.eventually_mem (Ioi_mem_nhds (hey ▸ zero_lt_one))] with z h1 h2 h3 h4
-    exact isNullNormalPair_of_orthonormalize h1 h2 h3 rfl rfl rfl h4
+    exact isNullNormalPair_of_orthonormalize h1 h2 h3 (by simp [a]) (by simp [d]) (by simp [e]) h4
 
 end Regularity
 

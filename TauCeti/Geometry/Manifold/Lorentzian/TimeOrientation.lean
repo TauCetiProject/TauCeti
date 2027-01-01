@@ -72,6 +72,8 @@ smooth representative, whatever the regularity of the metric.
 * `TauCeti.Manifold.LorentzianMetric.TimeOrientation.IsFutureTimelike.isFutureCausal_iff` and
   `TauCeti.Manifold.LorentzianMetric.TimeOrientation.isFutureCausal_iff_forall`: the future causal
   vectors are the causal vectors pairing negatively with one, or with every, future timelike vector.
+  `IsFutureTimelike.isFutureCausal_iff_apply_self_nonpos` states the first one with `g(v, v) ≤ 0` in
+  place of causality.
 * `TauCeti.Manifold.LorentzianMetric.TimeOrientation.isOpen_setOf_isFutureTimelike`: the
   future-directed timelike vectors form an open subset of the tangent bundle.
 * `TauCeti.Manifold.LorentzianMetric.TimelikeVectorField.exists_contMDiff_equiv` and
@@ -559,6 +561,16 @@ theorem IsFutureTimelike.isFutureCausal_iff {τ : g.TimeOrientation} {x : M}
   rw [isFutureTimelike_mk_iff] at hw
   exact isFutureCausal_mk_iff.mpr
     ⟨hv, (g.isLorentzian x).neg_of_neg_of_neg hv hw.1 (T.isTimelike x) hvw hw.2⟩
+
+/-- A vector is future-directed causal exactly when its square is nonpositive and it pairs
+negatively with a given future-directed timelike vector. -/
+theorem IsFutureTimelike.isFutureCausal_iff_apply_self_nonpos {τ : g.TimeOrientation} {x : M}
+    {v w : TangentSpace I x} (hw : τ.IsFutureTimelike w) :
+    τ.IsFutureCausal v ↔ g x v v ≤ 0 ∧ g x v w < 0 := by
+  rw [hw.isFutureCausal_iff, LinearMap.BilinForm.isCausal_iff]
+  refine ⟨fun ⟨⟨h, _⟩, hvw⟩ ↦ ⟨h, hvw⟩, fun ⟨h, hvw⟩ ↦ ⟨⟨h, ?_⟩, hvw⟩⟩
+  rintro rfl
+  simp at hvw
 
 /-- A vector is future-directed causal exactly when it is causal and pairs negatively with every
 future-directed timelike vector. -/

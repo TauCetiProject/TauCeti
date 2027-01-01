@@ -269,10 +269,7 @@ theorem isMarginallyTrappedAt_iff_isFutureNullNormal : τ.IsMarginallyTrappedAt 
       rw [hadd]
       rcases ht with ht | ht <;> simp [ht]
     refine isFutureNullNormal_iff.2 ⟨neg_mem (g.val.traceSecondFundamentalForm_mem J cov F y), h0,
-      h.isFutureTimelike_add.isFutureCausal_iff.2
-        ⟨LinearMap.BilinForm.isCausal_iff.2 ⟨by simpa using h0.le, fun h1 ↦ ?_⟩, hneg⟩⟩
-    rw [h1] at hneg
-    simp at hneg
+      h.isFutureTimelike_add.isFutureCausal_iff_apply_self_nonpos.2 ⟨h0.le, hneg⟩⟩
   · have h0 := ht.apply_self
     have hneg := ht.isFutureCausal.apply_neg h.isFutureTimelike_add
     rw [hself, neg_eq_zero, mul_eq_zero] at h0

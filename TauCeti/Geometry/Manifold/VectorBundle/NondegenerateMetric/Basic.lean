@@ -134,15 +134,29 @@ theorem mdifferentiableAt_apply (g : ContMDiffNondegenerateMetric (I := I) (M :=
   have h := (g.contMDiff.mdifferentiable hk).mdifferentiableAt.clm_bundle_apply₂ hY hZ
   simpa [mdifferentiableAt_section_iff] using h
 
+/-- Pairing two sections of the tangent bundle along a map `F`, `C^n` at a point within a set, with
+a metric of class `C^k`, `n ≤ k`, gives a function that is `C^n` there. -/
+theorem contMDiffWithinAt_apply_along (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
+    {n : ℕ∞ω} (hn : n ≤ k) {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+    {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
+    {X : Type*} [TopologicalSpace X] [ChartedSpace H' X] {F : X → M}
+    {Y Z : (y : X) → TangentSpace I (F y)} {s : Set X} {y : X}
+    (hY : ContMDiffWithinAt J I.tangent n (fun y ↦ TotalSpace.mk' E (F y) (Y y)) s y)
+    (hZ : ContMDiffWithinAt J I.tangent n (fun y ↦ TotalSpace.mk' E (F y) (Z y)) s y) :
+    ContMDiffWithinAt J 𝓘(ℝ) n (fun y ↦ g (F y) (Y y) (Z y)) s y := by
+  have hF : ContMDiffWithinAt J I n F s y := (contMDiffWithinAt_totalSpace_iff.1 hY).1
+  have h := ContMDiffWithinAt.clm_bundle_apply₂ (F₁ := E) (F₂ := E) (F₃ := ℝ)
+    (E₃ := Bundle.Trivial M ℝ)
+    ((g.contMDiff.contMDiffAt.of_le hn).comp_contMDiffWithinAt y hF) hY hZ
+  simpa using (contMDiffWithinAt_totalSpace_iff.1 h).2
+
 /-- Pairing two `C^n` vector fields with a metric of class `C^k`, `n ≤ k`, gives a `C^n`
 function. -/
 theorem contMDiffAt_apply (g : ContMDiffNondegenerateMetric (I := I) (M := M) k) {n : ℕ∞ω}
     (hn : n ≤ k) {Y Z : Π x : M, TangentSpace I x} {x : M}
     (hY : CMDiffAt n (T% Y) x) (hZ : CMDiffAt n (T% Z) x) :
-    CMDiffAt n (fun y ↦ g y (Y y) (Z y)) x := by
-  have h := ContMDiffAt.clm_bundle_apply₂ (F₃ := ℝ) (E₃ := Bundle.Trivial M ℝ) (b := id)
-    (g.contMDiff.contMDiffAt.of_le hn) hY hZ
-  simpa [contMDiffAt_section_iff] using h
+    CMDiffAt n (fun y ↦ g y (Y y) (Z y)) x :=
+  g.contMDiffWithinAt_apply_along hn (F := id) hY hZ
 
 /-- Pairing two sections of the tangent bundle along a map `F`, continuous at a point within a set,
 with a nondegenerate metric of any class `C^k`, continuous metrics included, gives a function

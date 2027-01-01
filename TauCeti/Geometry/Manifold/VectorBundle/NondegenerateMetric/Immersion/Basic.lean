@@ -268,14 +268,8 @@ theorem exists_contMDiffAt_eventually_mem_orthogonalNormalSpace (hf : ContMDiffA
       ∀ᶠ y in 𝓝 x, ν y ∈ g.orthogonalNormalSpace I f y := by
   -- The normal part of the field that is constant in the trivialization at `f x`.
   have hW : ContMDiffAt I (J.prod 𝓘(ℝ, F)) n (fun y ↦ TotalSpace.mk' F (f y)
-      (FiberBundle.extend F w (f y) : TangentSpace J (f y))) x := by
-    refine contMDiffAt_totalSpace_iff.2 ⟨hf.of_le (le_self_add.trans hnm), ?_⟩
-    refine (contMDiffAt_const (c := (trivializationAt F (TangentSpace J) (f x)
-      (TotalSpace.mk' F (f x) w)).2)).congr_of_eventuallyEq ?_
-    filter_upwards [hf.continuousAt.preimage_mem_nhds
-      ((trivializationAt F (TangentSpace J) (f x)).open_baseSet.mem_nhds
-        (FiberBundle.mem_baseSet_trivializationAt' (f x)))] with y hy
-    rw [FiberBundle.extend, Trivialization.apply_mk_symm _ hy]
+      (FiberBundle.extend F w (f y) : TangentSpace J (f y))) x :=
+    (FiberBundle.contMDiffAt_extend (k := n) J F w).comp x (hf.of_le (le_self_add.trans hnm))
   refine ⟨fun y ↦ g.normalPart I f y (FiberBundle.extend F w (f y)), ?_,
     contMDiffAt_normalPart_apply hf hnk hnm hx hW, ?_⟩
   · simpa only [FiberBundle.extend_apply_self] using normalPart_eq_self_of_mem hw

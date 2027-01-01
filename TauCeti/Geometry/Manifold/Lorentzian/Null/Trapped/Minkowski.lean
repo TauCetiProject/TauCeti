@@ -91,13 +91,6 @@ private theorem mfderiv_minkowskiRoundSphere (x : sphere (0 : E) 1) (v : Tangent
     (hasFDerivAt_const t _).prodMk ((hasFDerivAt_id _).const_smul r)
   exact DFunLike.congr_fun (h2.hasMFDerivAt.comp x h1).mfderiv v
 
-private theorem inner_mvfderiv_coe_sphere (x : sphere (0 : E) 1) (v : TangentSpace (𝓡 n) x) :
-    ⟪(x : E), mvfderiv (𝓡 n) ((↑) : sphere (0 : E) 1 → E) x v⟫_ℝ = 0 := by
-  have h : mvfderiv (𝓡 n) ((↑) : sphere (0 : E) 1 → E) x v ∈
-      (mvfderiv (𝓡 n) ((↑) : sphere (0 : E) 1 → E) x).range := LinearMap.mem_range_self _ v
-  rw [range_mvfderiv_subtypeVal] at h
-  exact Submodule.mem_orthogonal_singleton_iff_inner_right.1 h
-
 variable [FiniteDimensional ℝ E] {k : ℕ∞ω}
 
 /-- The form induced on a round sphere. -/
@@ -116,8 +109,7 @@ theorem posDef_inducedForm_minkowskiRoundSphere (hr : r ≠ 0) (x : sphere (0 : 
       (minkowskiRoundSphere t r) x).toQuadraticMap.PosDef := by
   intro v hv
   rw [LinearMap.BilinMap.toQuadraticMap_apply, inducedForm_minkowskiRoundSphere]
-  refine mul_pos (pow_two_pos_of_ne_zero hr) (real_inner_self_pos.2 fun h0 ↦ hv ?_)
-  exact injective_mvfderiv_subtypeVal_sphere x (h0.trans (map_zero _).symm)
+  exact mul_pos (pow_two_pos_of_ne_zero hr) (inner_mvfderiv_subtypeVal_sphere_self_pos x hv)
 
 omit [FiniteDimensional ℝ E] in
 private theorem finrank_euclideanSpace_add_two :
@@ -142,7 +134,7 @@ theorem mem_orthogonalNormalSpace_minkowskiRoundSphere (a b : ℝ) (x : sphere (
       (minkowskiMetric E k).val.orthogonalNormalSpace (𝓡 n) (minkowskiRoundSphere t r) x := by
   refine mem_orthogonalNormalSpace_iff.2 fun v ↦ ?_
   rw [mfderiv_minkowskiRoundSphere, val_apply, minkowskiMetric_apply_eq_inner,
-    real_inner_smul_left, real_inner_smul_right, inner_mvfderiv_coe_sphere]
+    real_inner_smul_left, real_inner_smul_right, inner_coe_mvfderiv_subtypeVal_sphere]
   simp
 
 /-- At `(t, r x)` the vectors `(1, x)` and `(1, -x)` are a normalized pair of future-directed null
