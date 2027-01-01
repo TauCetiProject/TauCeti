@@ -163,7 +163,7 @@ theorem eventually_isUnramifiedOn_map_range_inertiaToWeil (hρ : rightHom.comp �
           (j.localWeilMap : WeilGroup (v.adicCompletion F) →* GlobalWeilGroup F)) := by
   obtain ⟨N, hN, h⟩ := exists_mem_nhds_one_forall_isUnramifiedOn hρ hc hσ
     (PointTopology.hasNoSmallSubgroups (k := k) (H := H₂) (E := K))
-  exact (eventually_image_localWeilMap_subset hN).mono fun _ hv j ↦ h _ (hv j)
+  exact (eventually_image_localWeilMap_range_inertiaToWeil_subset hN).mono fun _ hv j ↦ h _ (hv j)
 
 end Global
 

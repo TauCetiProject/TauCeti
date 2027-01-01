@@ -35,8 +35,8 @@ places does not depend on the embeddings `j`.
 * `TauCeti.ClassFieldTheory.IsLocalWeilMap.exists_map_range_inertiaToWeil_eq` and
   `TauCeti.ClassFieldTheory.IsLocalWeilMap.map_range_inertiaToWeil_eq`: the image of `I_v` in
   `W_{L/K}`, in general and at an unramified place.
-* `TauCeti.ClassFieldTheory.eventually_image_localWeilMap_subset`: neighbourhoods of `1` in `W_K`
-  contain the images of almost all `I_v`.
+* `TauCeti.ClassFieldTheory.eventually_image_localWeilMap_range_inertiaToWeil_subset`:
+  neighbourhoods of `1` in `W_K` contain the images of almost all `I_v`.
 * `MonoidHom.eventually_range_inertiaToWeil_le_ker_comp_localWeilMap` and
   `TauCeti.HasNoSmallSubgroups.eventually_range_inertiaToWeil_le_ker_comp_localWeilMap`:
   homomorphisms from `W_K` are unramified at almost all places.
@@ -127,7 +127,8 @@ variable {K : Type} [Field K] [NumberField K]
 places.** Let `N` be a neighbourhood of `1` in `W_K`. Then for all but finitely many finite places
 `v` of `K` and every embedding `j` of `Kˢ` in `(K_v)ˢ`, the set `N` contains the image of the
 inertia group of `W_{K_v}` under the local Weil map of `j`. -/
-theorem eventually_image_localWeilMap_subset {N : Set (GlobalWeilGroup K)} (hN : N ∈ 𝓝 1) :
+theorem eventually_image_localWeilMap_range_inertiaToWeil_subset {N : Set (GlobalWeilGroup K)}
+    (hN : N ∈ 𝓝 1) :
     ∀ᶠ v : HeightOneSpectrum (𝓞 K) in cofinite,
       ∀ j : SeparableClosure K →ₐ[K] SeparableClosure (v.adicCompletion K),
         j.localWeilMap '' (inertiaToWeil (v.adicCompletion K)).range ⊆ N := by
@@ -148,19 +149,20 @@ theorem tendsto_map_range_inertiaToWeil_localWeilMap
       ((j v).localWeilMap : _ →* GlobalWeilGroup K) : Subgroup (GlobalWeilGroup K)) :
         Set (GlobalWeilGroup K))) cofinite (𝓝 1).smallSets :=
   tendsto_smallSets_iff.2 fun _ hN ↦
-    (eventually_image_localWeilMap_subset hN).mono fun v hv ↦ hv (j v)
+    (eventually_image_localWeilMap_range_inertiaToWeil_subset hN).mono fun v hv ↦ hv (j v)
 
 /-- **Homomorphisms from the global Weil group with open kernel are unramified at almost all
 places.** Let a neighbourhood of `1` in `W_K` lie in the kernel of `f : W_K → H`. Then for all but
 finitely many finite places `v` of `K` and every embedding `j` of `Kˢ` in `(K_v)ˢ`, the restriction
 of `f` along the local Weil map of `j` is trivial on the inertia group of `W_{K_v}`. -/
 theorem _root_.MonoidHom.eventually_range_inertiaToWeil_le_ker_comp_localWeilMap {H : Type*}
-    [Group H] {f : GlobalWeilGroup K →* H} (hf : (f.ker : Set (GlobalWeilGroup K)) ∈ 𝓝 1) :
+    [MulOneClass H] (f : GlobalWeilGroup K →* H) (hf : (f.ker : Set (GlobalWeilGroup K)) ∈ 𝓝 1) :
     ∀ᶠ v : HeightOneSpectrum (𝓞 K) in cofinite,
       ∀ j : SeparableClosure K →ₐ[K] SeparableClosure (v.adicCompletion K),
         (inertiaToWeil (v.adicCompletion K)).range ≤
           (f.comp (j.localWeilMap : _ →* GlobalWeilGroup K)).ker :=
-  (eventually_image_localWeilMap_subset hf).mono fun _ hv j g hg ↦ hv j ⟨g, hg, rfl⟩
+  (eventually_image_localWeilMap_range_inertiaToWeil_subset hf).mono
+    fun _ hv j g hg ↦ hv j ⟨g, hg, rfl⟩
 
 /-- **Continuous homomorphisms from the global Weil group to a group without small subgroups are
 unramified at almost all places.** Let `f : W_K → H` be continuous at `1`, where `H` has no small
@@ -175,7 +177,7 @@ theorem _root_.TauCeti.HasNoSmallSubgroups.eventually_range_inertiaToWeil_le_ker
         (inertiaToWeil (v.adicCompletion K)).range ≤
           (f.comp (j.localWeilMap : _ →* GlobalWeilGroup K)).ker := by
   obtain ⟨N, hN, h⟩ := f.exists_mem_nhds_one_forall_le_ker_of_hasNoSmallSubgroups hf hH
-  exact (eventually_image_localWeilMap_subset hN).mono fun _ hv j ↦
+  exact (eventually_image_localWeilMap_range_inertiaToWeil_subset hN).mono fun _ hv j ↦
     Subgroup.map_le_iff_le_comap.1 (h _ (hv j))
 
 end Global

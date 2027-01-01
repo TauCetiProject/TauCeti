@@ -51,13 +51,18 @@ theorem IsLocalWeilMap.coe_relativeGlobalWeilAbsNorm_apply {L : Type} [Field L] 
   obtain ⟨x, hx⟩ := surjective_weilArtinMap (v.adicCompletion K)
     (g : TopologicalAbelianization (WeilGroup (v.adicCompletion K)))
   -- Both norms are the inverse of the absolute value of `x`.
-  rw [relativeGlobalWeilAbsNorm_of_transfer_eq
-      ((ideleClassExtension_relativeGlobalWeilToIdeleClass _).symm.trans
-        (congrArg _ (h.relativeGlobalWeilToIdeleClass_apply hx.symm))),
-    ← weilAbsNormAbelianization_mk, ← hx, coe_weilAbsNormAbelianization_weilArtinMap,
-    IdeleClassGroup.ofAdicCompletion_apply, ideleClassNorm_mk, Units.val_inv_eq_inv_val,
-    NNReal.coe_inv, coe_ideleNorm_ofAdicCompletion, ← coe_nnNorm,
-    ← v.normalizedAbsoluteValue_adicCompletion_eq_nnnorm]
+  have htransfer : (relativeGlobalWeilExtension K L).transfer (φ g) =
+      ideleClassExtension K L (IdeleClassGroup.ofAdicCompletion (𝓞 K) K v x) := by
+    rw [← h.relativeGlobalWeilToIdeleClass_apply hx.symm,
+      ideleClassExtension_relativeGlobalWeilToIdeleClass]
+  have hglobal : ((relativeGlobalWeilAbsNorm K L (φ g) : ℝ≥0) : ℝ) =
+      ‖(x : v.adicCompletion K)‖⁻¹ := by
+    simp [relativeGlobalWeilAbsNorm_of_transfer_eq htransfer,
+      IdeleClassGroup.ofAdicCompletion_apply, coe_ideleNorm_ofAdicCompletion]
+  have hlocal : ((weilAbsNorm (v.adicCompletion K) g : ℝˣ) : ℝ) =
+      ((normalizedAbsoluteValue (v.adicCompletion K) (x : v.adicCompletion K) : ℚ≥0) : ℝ)⁻¹ := by
+    rw [← weilAbsNormAbelianization_mk, ← hx, coe_weilAbsNormAbelianization_weilArtinMap]
+  rw [hglobal, hlocal, ← coe_nnNorm, ← v.normalizedAbsoluteValue_adicCompletion_eq_nnnorm]
   norm_cast
 
 /-- **The local Weil maps `W_{K_v} → W_K` preserve the norm.** -/

@@ -26,10 +26,15 @@ which `φ` maps the conjugacy classes over Frobenius in the unramified L-group o
 
 ## Main results
 
-* `TauCeti.AbsoluteRootData.eventually_range_inertiaToWeil_le_ker_pinnedAction`: inertia acts
-  trivially on the dual group at almost all places.
-* `TauCeti.Langlands.LHom.eventually_range_inertiaToWeil_le_ker_of_pinnedAction`: L-homomorphisms
-  between reductive groups at almost all places.
+In the namespace `TauCeti.AbsoluteRootData`:
+
+* `eventually_range_inertiaToWeil_le_ker_pinnedAction_coordinate_comp_localWeilMap`:
+  inertia acts trivially on the dual group at almost all places.
+
+In the namespace `TauCeti.Langlands.LHom`:
+
+* `eventually_range_inertiaToWeil_le_ker_coordinate_and_le_ker_cocycle_comap_localWeilMap`:
+  L-homomorphisms between reductive groups at almost all places.
 
 ## References
 
@@ -47,12 +52,14 @@ universe u
 
 variable {F : Type} [Field F] [NumberField F] {f : GlobalWeilGroup F →* Field.absoluteGaloisGroup F}
 
+namespace AbsoluteRootData
+
 /-- **Inertia acts trivially on the dual group at almost all places.** Let `G` be a reductive group
 over a number field `F` with an absolute root datum, and let `W_F` act on a pinned dual group of `G`
 through a continuous homomorphism to the absolute Galois group. Then for all but finitely many
 finite places `v` of `F` and every embedding `j` of `Fˢ` in `(F_v)ˢ`, the inertia group of `W_{F_v}`
 acts trivially on the dual group, for the action restricted along the local Weil map of `j`. -/
-theorem AbsoluteRootData.eventually_range_inertiaToWeil_le_ker_pinnedAction
+theorem eventually_range_inertiaToWeil_le_ker_pinnedAction_coordinate_comp_localWeilMap
     {G : FiniteTypeCommHopfAlgCat.{0, 0} F} {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
     (D : AbsoluteRootData G ι X Y) {R : Type u} [CommRing R] [IsDomain R] [CharZero R]
     {H : _root_.CommHopfAlgCat.{u} R} [Algebra.Smooth R H] {r : ℕ}
@@ -63,8 +70,12 @@ theorem AbsoluteRootData.eventually_range_inertiaToWeil_le_ker_pinnedAction
       ∀ j : SeparableClosure F →ₐ[F] SeparableClosure (v.adicCompletion F),
         (inertiaToWeil (v.adicCompletion F)).range ≤
           (L.coordinate.comp (j.localWeilMap : _ →* GlobalWeilGroup F)).ker :=
-  MonoidHom.eventually_range_inertiaToWeil_le_ker_comp_localWeilMap
+  MonoidHom.eventually_range_inertiaToWeil_le_ker_comp_localWeilMap _
     ((D.isOpen_ker_pinnedAction_coordinate L hf).mem_nhds (one_mem _))
+
+end AbsoluteRootData
+
+namespace Langlands.LHom
 
 /-- **L-homomorphisms between reductive groups are unramified at almost all places.** Let `G₁` and
 `G₂` be reductive groups over a number field `F`, and let `φ = (h, a)` be an L-homomorphism over the
@@ -73,7 +84,7 @@ global Weil group `W_F` between their L-groups, with coefficients in a normed do
 and every embedding `j` of `Fˢ` in `(F_v)ˢ`, the inertia group of `W_{F_v}` acts trivially on the
 two dual groups, and the crossed cocycle of the restriction of `φ` along the local Weil map of `j`
 is trivial on it. -/
-theorem Langlands.LHom.eventually_range_inertiaToWeil_le_ker_of_pinnedAction
+theorem eventually_range_inertiaToWeil_le_ker_coordinate_and_le_ker_cocycle_comap_localWeilMap
     {G₁ G₂ : FiniteTypeCommHopfAlgCat.{0, 0} F} {ι₁ X₁ Y₁ ι₂ X₂ Y₂ : Type*} [AddCommGroup X₁]
     [AddCommGroup Y₁] [AddCommGroup X₂] [AddCommGroup Y₂] (D₁ : AbsoluteRootData G₁ ι₁ X₁ Y₁)
     (D₂ : AbsoluteRootData G₂ ι₂ X₂ Y₂) {E : Type u} [NormedCommRing E] [NormSMulClass ℤ E]
@@ -92,10 +103,13 @@ theorem Langlands.LHom.eventually_range_inertiaToWeil_le_ker_of_pinnedAction
             (L₂.coordinate.comp (j.localWeilMap : _ →* GlobalWeilGroup F)).ker ∧
           (inertiaToWeil (v.adicCompletion F)).range ≤ (φ.comap j.localWeilMap).cocycle.ker := by
   have := charZero_of_normSMulClass_int E
-  filter_upwards [D₁.eventually_range_inertiaToWeil_le_ker_pinnedAction L₁ hf,
-    D₂.eventually_range_inertiaToWeil_le_ker_pinnedAction L₂ hf,
+  filter_upwards [
+    D₁.eventually_range_inertiaToWeil_le_ker_pinnedAction_coordinate_comp_localWeilMap L₁ hf,
+    D₂.eventually_range_inertiaToWeil_le_ker_pinnedAction_coordinate_comp_localWeilMap L₂ hf,
     φ.eventually_range_inertiaToWeil_le_ker_cocycle_comap_localWeilMap
       ((D₂.isOpen_ker_pinnedAction_coordinate L₂ hf).mem_nhds (one_mem _))] with v h₁ h₂ h j
   exact ⟨h₁ j, h₂ j, h j⟩
+
+end Langlands.LHom
 
 end TauCeti

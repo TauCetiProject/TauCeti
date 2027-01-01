@@ -131,9 +131,13 @@ theorem equiv_mk_mem_relativeLocalWeilInertia_iff
     (e : (weilQuotientExtension K L κ).Equiv (relativeLocalWeilExtension K L)) {g : WeilGroup K} :
     e (g : WeilQuotient K L κ) ∈ relativeLocalWeilInertia K L ↔ g ∈ (inertiaToWeil K).range := by
   obtain ⟨x, hx⟩ := surjective_weilArtinMap K (g : TopologicalAbelianization (WeilGroup K))
-  rw [mem_relativeLocalWeilInertia_iff, relativeLocalWeilToUnits_equiv_mk e hx.symm,
-    range_inertiaToWeil, ← ker_weilDegree, MonoidHom.mem_ker, ← weilDegreeAbelianization_mk, ← hx,
-    weilDegreeAbelianization_weilArtinMap, normalizedValuation_eq_one_iff, mem_unitFiltration_zero]
+  -- Both conditions say that the valuation of `x` is trivial.
+  have hdeg : weilDegree K g = normalizedValuation K x := by
+    rw [← weilDegreeAbelianization_mk, ← hx, weilDegreeAbelianization_weilArtinMap]
+  have hg : g ∈ (inertiaToWeil K).range ↔ x ∈ unitFiltration K 0 := by
+    rw [range_inertiaToWeil, ← ker_weilDegree, MonoidHom.mem_ker, hdeg,
+      normalizedValuation_eq_one_iff, mem_unitFiltration_zero]
+  rw [hg, mem_relativeLocalWeilInertia_iff, relativeLocalWeilToUnits_equiv_mk e hx.symm]
 
 /-- **The inertia subgroup of `W_{L/K}` is the image of the inertia group of `W_K`** under the
 composite of `W_K → W_K / closure [W_L, W_L]` with any equivalence of extensions to `W_{L/K}`. -/

@@ -63,6 +63,8 @@ namespace TauCeti.Langlands.LHom
 
 universe u
 
+section Relative
+
 variable {K L : Type} [Field K] [NumberField K] [Field L] [NumberField L] [Algebra K L]
   [IsGalois K L] {E : Type u} [Field E] [TopologicalSpace E] [IsTopologicalSemiring E]
   [Algebra ℝ E] [ContinuousSMul ℝ E] {A B : _root_.CommHopfAlgCat.{u} E}
@@ -106,20 +108,24 @@ theorem not_isSemisimple_mapConjClass_ofUnipotent_relativeGlobalWeilAbsNorm
   rw [h, Units.val_one, NNReal.coe_one, eq_comm, Nat.cast_eq_one, Ideal.absNorm_eq_one_iff] at hv
   exact v.isPrime.ne_top hv
 
+end Relative
+
+/-! ### The restriction to a finite place -/
+
 section Restriction
 
-variable {σ : GlobalWeilGroup K →* Aut A} {τ : GlobalWeilGroup K →* Aut B} (hτ : τ = 1)
-  (ι : L →ₐ[K] SeparableClosure K) {v : HeightOneSpectrum (𝓞 K)}
+variable {K : Type} [Field K] [NumberField K] {v : HeightOneSpectrum (𝓞 K)}
   (j : SeparableClosure K →ₐ[K] SeparableClosure (v.adicCompletion K))
 
-omit hφ in
 /-- **The restriction to a finite place.** The pull-back along a local Weil map `W_{K_v} → W_K` of
 the L-homomorphism of `log ‖·‖` and a homomorphism `𝔾ₐ → G` is the L-homomorphism of the logarithm
 of the norm of `W_{K_v}`, that is, of the unramified homomorphism with value `log q` at Frobenius
 lifts, where `q` is the cardinality of the residue field at `v`. -/
-theorem ofUnipotent_globalWeilAbsNorm_comap_localWeilMap :
-    (ofUnipotent σ hτ φ ((nnrealLogUnitsHom E).comp
-      ((continuousRelativeGlobalWeilAbsNorm K L).comp ι.globalWeilToRelative))).comap
+theorem ofUnipotent_globalWeilAbsNorm_comap_localWeilMap {E : Type u} [CommRing E]
+    [TopologicalSpace E] [IsTopologicalSemiring E] [Algebra ℝ E] [ContinuousSMul ℝ E]
+    {A B : _root_.CommHopfAlgCat.{u} E} {φ : B ⟶ AdditiveGroup.coordinateHopfAlgebra E}
+    {σ : GlobalWeilGroup K →* Aut A} {τ : GlobalWeilGroup K →* Aut B} (hτ : τ = 1) :
+    (ofUnipotent σ hτ φ ((nnrealLogUnitsHom E).comp (continuousGlobalWeilAbsNorm K))).comap
         j.localWeilMap =
       ofUnipotent (σ.comp (j.localWeilMap : _ →* GlobalWeilGroup K))
         (by rw [hτ, MonoidHom.one_comp]) φ (GaloisRep.weilUnramifiedCharacter (v.adicCompletion K)
@@ -133,9 +139,12 @@ theorem ofUnipotent_globalWeilAbsNorm_comap_localWeilMap :
 /-- **The restriction to a finite place is not admissible.** The L-homomorphism of `log ‖·‖` over
 the global Weil group and a closed immersion `𝔾ₐ → G` is not admissible after restriction to any
 finite place. -/
-theorem not_isAdmissible_ofUnipotent_globalWeilAbsNorm_comap_localWeilMap [CharZero E]
-    [Finite τ.range] : ¬ ((ofUnipotent σ hτ φ ((nnrealLogUnitsHom E).comp
-      ((continuousRelativeGlobalWeilAbsNorm K L).comp ι.globalWeilToRelative))).comap
+theorem not_isAdmissible_ofUnipotent_globalWeilAbsNorm_comap_localWeilMap {E : Type u} [Field E]
+    [CharZero E] [TopologicalSpace E] [IsTopologicalSemiring E] [Algebra ℝ E] [ContinuousSMul ℝ E]
+    {A B : _root_.CommHopfAlgCat.{u} E} {φ : B ⟶ AdditiveGroup.coordinateHopfAlgebra E}
+    {σ : GlobalWeilGroup K →* Aut A} {τ : GlobalWeilGroup K →* Aut B} [Finite τ.range] (hτ : τ = 1)
+    (hφ : Function.Surjective φ.hom) :
+    ¬ ((ofUnipotent σ hτ φ ((nnrealLogUnitsHom E).comp (continuousGlobalWeilAbsNorm K))).comap
         j.localWeilMap).IsAdmissible := by
   rw [ofUnipotent_globalWeilAbsNorm_comap_localWeilMap]
   exact not_isAdmissible_ofUnipotent_weilUnramifiedCharacter_log_natCard _ _ hφ
