@@ -80,7 +80,7 @@ private theorem pairingNormProducts_obj_eq_of_exists_iso (X : C)
 
 /-- A fully faithful unitary tensor functor preserves the set of norm products of
 conjugate solutions for any object with a right dual. -/
-theorem pairingNormProducts_obj_of_hasRightDual (X : C) [HasRightDual X] :
+@[simp] theorem pairingNormProducts_obj_of_hasRightDual (X : C) [HasRightDual X] :
     pairingNormProducts (F.obj X) = pairingNormProducts X := by
   let := Monoidal.ofLaxMonoidal F
   exact F.pairingNormProducts_obj_eq_of_exists_iso X fun _ P ↦
@@ -88,7 +88,7 @@ theorem pairingNormProducts_obj_of_hasRightDual (X : C) [HasRightDual X] :
 
 /-- A fully faithful unitary tensor functor preserves intrinsic dimension on objects
 with a right dual. -/
-theorem intrinsicDimension_obj_of_hasRightDual (X : C) [HasRightDual X] :
+@[simp] theorem intrinsicDimension_obj_of_hasRightDual (X : C) [HasRightDual X] :
     intrinsicDimension (F.obj X) = intrinsicDimension X := by
   rw [intrinsicDimension_def, intrinsicDimension_def, F.pairingNormProducts_obj_of_hasRightDual]
 
