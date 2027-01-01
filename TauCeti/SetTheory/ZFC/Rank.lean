@@ -42,6 +42,7 @@ that of `y` exactly when it is included in the slice of some element of `y`.
   Neumann ordinal.
 * `ZFSet.IsTransitive.inter_vonNeumann_rank_eq_sep`: the `∈`-recursion computing the rank slices
   of a transitive set.
+* `ZFSet.rank_le_rank_apply`: a map of sets that preserves membership does not lower ranks.
 -/
 
 public section
@@ -132,5 +133,11 @@ theorem IsTransitive.inter_vonNeumann_rank_eq_sep {M : ZFSet.{u}} (hM : M.IsTran
     exact ⟨fun h t ht ↦ (mem_inter.1 (h ht)).2,
       fun h t ht ↦ mem_inter.2 ⟨hM.mem_trans ht hxM, h ht⟩⟩
   simp only [hsub, lt_rank_iff]
+
+/-- A map of sets that preserves membership does not lower ranks. -/
+theorem rank_le_rank_apply {j : ZFSet.{u} → ZFSet.{u}} (hj : ∀ x y, x ∈ y → j x ∈ j y)
+    (x : ZFSet.{u}) : rank x ≤ rank (j x) := by
+  induction x using inductionOn with
+  | _ x ih => exact rank_le_iff.2 fun y hy ↦ (ih y hy).trans_lt (rank_lt_of_mem (hj y x hy))
 
 end ZFSet

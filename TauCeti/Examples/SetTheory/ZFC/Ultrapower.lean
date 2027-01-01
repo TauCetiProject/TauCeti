@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.SetTheory.ZFC.Ultrapower.Basic
+public import TauCeti.SetTheory.ZFC.Ultrapower.Collapse
 import Mathlib.Order.Filter.Cofinite
 import Mathlib.SetTheory.ZFC.Ordinal
 import TauCeti.Order.Filter.Germ
@@ -19,6 +20,11 @@ import TauCeti.Order.Filter.Ultrafilter
 * Along a nonprincipal ultrafilter on `ℕ`, the class of `n ↦ n` is a member of the image of `ω`
   under the diagonal embedding and differs from the image of every natural number: it is a
   nonstandard natural number. Membership in this ultrapower is not well-founded.
+* In the collapsed ultrapower by a principal ultrafilter `pure a`, a function represents its value
+  at `a`, and the embedding of the universe is the identity.
+* The embedding of the universe into its collapsed ultrapower by a nonprincipal countably complete
+  ultrafilter fixes the ordinals below the completeness of the ultrafilter, and moves the
+  completeness.
 -/
 
 public section
@@ -40,9 +46,8 @@ example {I : Type} (a : I) (f g : I → ZFSet.{u}) :
 ultrafilter is countably complete. -/
 example {I : Type} (a : I) :
     WellFounded ((pure a : Ultrafilter I).ultrapowerMem :
-      ((pure a : Ultrafilter I) : Filter I).Product (fun _ ↦ ZFSet.{u}) → _ → Prop) := by
-  rw [Ultrafilter.wellFounded_ultrapowerMem_iff, Ultrafilter.coe_pure, ← principal_singleton]
-  infer_instance
+      ((pure a : Ultrafilter I) : Filter I).Product (fun _ ↦ ZFSet.{u}) → _ → Prop) :=
+  inferInstance
 
 variable (U : Ultrafilter ℕ)
 
@@ -69,5 +74,21 @@ example (hU : (U : Filter ℕ) ≤ cofinite) :
     ¬WellFounded (U.ultrapowerMem : (U : Filter ℕ).Product (fun _ ↦ ZFSet.{u}) → _ → Prop) := by
   rw [Ultrafilter.wellFounded_ultrapowerMem_iff]
   exact Filter.not_countableInterFilter_of_le_cofinite _ hU
+
+/-- In the collapsed ultrapower by a principal ultrafilter, a function represents its value at the
+point, and the embedding of the universe is the identity. -/
+example {I : Type u} (a : I) (f : I → ZFSet.{u}) (x : ZFSet.{u}) :
+    (pure a : Ultrafilter I).ultrapowerMk f = f a ∧
+      ((pure a : Ultrafilter I).embedding x : ZFSet.{u}) = x := by
+  simp
+
+/-- The least ordinal moved by the embedding of the universe into its collapsed ultrapower by a
+nonprincipal countably complete ultrafilter is the completeness of the ultrafilter. -/
+example {I : Type u} (V : Ultrafilter I) [CountableInterFilter (V : Filter I)]
+    (hV : ∀ a, V ≠ pure a) :
+    (∀ a < V.completeness.ord, (V.embedding a.toZFSet : ZFSet.{u}) = a.toZFSet) ∧
+      V.completeness.ord < (V.embedding V.completeness.ord.toZFSet : ZFSet.{u}).rank :=
+  have := V.cardinalInterFilter_completeness
+  ⟨fun _ ↦ V.embedding_toZFSet_of_lt_ord, V.ord_completeness_lt_rank_embedding hV⟩
 
 end TauCeti.Examples.Ultrapower
