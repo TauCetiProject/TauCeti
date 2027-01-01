@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Order.Grade
 import TauCeti.Order.Flag.Grade
+import TauCeti.Order.Grade.Height
 
 /-!
 # Segre products of graded posets
@@ -31,6 +32,8 @@ is again binomial, whereas their product `P × Q`, graded by the sum of the grad
   each of `x ≤ y`, `x < y` and `x ⋖ y` holds in `P ∗ Q` exactly when it holds in both components.
 * `TauCeti.SegreProduct.nonempty_nat_orderEmbedding`: if `P` and `Q` contain infinite ascending
   chains, then so does `P ∗ Q`.
+* `TauCeti.segreProductNatOrderIso`: the Segre product `ℕ ∗ ℕ` is isomorphic to `ℕ`, via
+  `(n, n) ↦ n` with inverse `n ↦ (n, n)`.
 
 ## References
 
@@ -142,5 +145,31 @@ instance instGradeMinOrder : GradeMinOrder ℕ (SegreProduct P Q) where
 end GradeMinOrder
 
 end SegreProduct
+
+/-- The order isomorphism from the Segre product `ℕ ∗ ℕ` to `ℕ` sending `(n, n)` to `n`, with
+inverse `n ↦ (n, n)`. -/
+def segreProductNatOrderIso : SegreProduct ℕ ℕ ≃o ℕ :=
+  (StrictMono.orderIsoOfRightInverse
+    (fun n : ℕ => (⟨(n, n), by simp⟩ : SegreProduct ℕ ℕ))
+    (fun _ _ h => SegreProduct.lt_iff.2 ⟨h, h⟩)
+    (fun x => x.val.1) fun x => by
+      rcases x with ⟨⟨a, b⟩, hab⟩
+      simp only [grade_self] at hab
+      subst hab
+      rfl).symm
+
+/-- The order isomorphism `ℕ ∗ ℕ ≃o ℕ` sends `(m, n)` to `m`. -/
+@[simp]
+theorem segreProductNatOrderIso_apply (x : SegreProduct ℕ ℕ) :
+    segreProductNatOrderIso x = x.val.1 := by
+  simpa only [grade_self, SegreProduct.grade_eq_fst] using
+    OrderIso.grade_apply segreProductNatOrderIso x
+
+/-- The inverse of the order isomorphism `ℕ ∗ ℕ ≃o ℕ` sends `n` to `(n, n)`. -/
+@[simp]
+theorem segreProductNatOrderIso_symm_apply (n : ℕ) :
+    segreProductNatOrderIso.symm n = ⟨(n, n), by simp⟩ := by
+  apply segreProductNatOrderIso.injective
+  rw [segreProductNatOrderIso.apply_symm_apply, segreProductNatOrderIso_apply]
 
 end TauCeti

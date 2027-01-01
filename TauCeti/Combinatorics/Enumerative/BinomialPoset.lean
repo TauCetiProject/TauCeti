@@ -12,6 +12,7 @@ public import TauCeti.Order.Flag.Grade
 public import TauCeti.Order.Grade.Height
 public import TauCeti.Order.Grade.Veronese
 public import TauCeti.Order.Hom.Set
+import Mathlib.Data.Finset.Sum
 import Mathlib.Data.SetLike.Fintype
 
 /-!
@@ -54,6 +55,8 @@ closed interval `[s, t]` with `s ≤ t` whose length `grade ℕ t - grade ℕ s`
   grade is divisible by `k` form a binomial poset with factorial function `B (k * n) / B k ^ n`.
 * `OrderIso.isBinomialPoset`: a binomial poset structure transports along an order isomorphism of
   `ℕ`-graded posets.
+* `TauCeti.isBinomialPoset_prod_finset`: the product of the finite subsets of two types whose
+  disjoint sum is infinite is a binomial poset with factorial function `n ↦ n!`.
 
 ## References
 
@@ -353,3 +356,15 @@ theorem isBinomialPoset {P Q : Type*} [PartialOrder P] [PartialOrder Q] [OrderBo
     rw [e.symm.grade_apply, e.symm.grade_apply]
 
 end OrderIso
+
+namespace TauCeti
+
+/-- The product order on `Finset α × Finset β`, graded by the sum of cardinalities, is binomial
+with factorial function `n ↦ n!` when `α ⊕ β` is infinite: the map `(S, T) ↦ S ⊕ T` is an order
+isomorphism with the finite subsets of `α ⊕ β`. -/
+theorem isBinomialPoset_prod_finset (α β : Type*) [DecidableEq α] [DecidableEq β]
+    [Infinite (α ⊕ β)] :
+    IsBinomialPoset (Finset α × Finset β) Nat.factorial :=
+  (Finset.sumEquiv (α := α) (β := β)).isBinomialPoset (isBinomialPoset_finset (α ⊕ β))
+
+end TauCeti

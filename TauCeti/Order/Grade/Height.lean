@@ -105,6 +105,7 @@ end TauCeti
 
 /-- An order isomorphism between two orders graded by `ℕ` whose minimal elements have grade zero
 preserves the grade. -/
+@[simp]
 theorem OrderIso.grade_apply {P Q : Type*} [Preorder P] [GradeMinOrder ℕ P]
     [Preorder Q] [GradeMinOrder ℕ Q] (e : P ≃o Q) (x : P) :
     grade ℕ (e x) = grade ℕ x := by
@@ -117,9 +118,7 @@ send minimal elements to zero. -/
 theorem OrderIso.grade_apply_of_Iic {P Q : Type*} [Preorder P] [GradeMinOrder ℕ P]
     [Preorder Q] [GradeMinOrder ℕ Q] {a : P} {b : Q} (e : Set.Iic a ≃o Set.Iic b)
     (x : Set.Iic a) : grade ℕ (e x : Q) = grade ℕ (x : P) := by
-  have h := (TauCeti.grade_eq_height (e x)).trans
-    ((Order.height_orderIso e x).trans (TauCeti.grade_eq_height x).symm)
-  exact_mod_cast h
+  exact_mod_cast e.grade_apply x
 
 namespace GradeMinOrder
 
