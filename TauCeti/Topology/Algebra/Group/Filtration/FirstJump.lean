@@ -39,7 +39,7 @@ number. Both increase with the subgroup: for a tower `K ⊆ M ⊆ N`, `i(N / K) 
 
 * `TauCeti.GroupFiltration.firstJump F H`: the first jump `i(H) = sup {u : G(u)·H = G}`, in
   `EReal`.
-* `TauCeti.GroupFiltration.infHerbrandRatio F H`: Wintenberger's constant `c(H)`, the infimum of
+* `TauCeti.GroupFiltration.wintenbergerConstant F H`: Wintenberger's constant `c(H)`, the infimum of
   the Herbrand ratios at real depths above the first jump. It takes the junk value `0` when
   `i(H) = ⊤`, e.g. for `H = G`.
 
@@ -52,9 +52,9 @@ number. Both increase with the subgroup: for a tower `K ⊆ M ⊆ N`, `i(N / K) 
 * `TauCeti.GroupFiltration.herbrandPsi_eq_self_of_le_firstJump`: `ψ_H` is the identity up to the
   first jump.
 * `TauCeti.GroupFiltration.firstJump_mono`: the first jump increases with the subgroup.
-* `TauCeti.GroupFiltration.infHerbrandRatio_mono`: Wintenberger's constant increases with the
+* `TauCeti.GroupFiltration.wintenbergerConstant_mono`: Wintenberger's constant increases with the
   subgroup `A ≤ B` when `0 ≤ i(A)` and `i(B) ≠ ⊤`.
-* `TauCeti.GroupFiltration.isStrictlyArithmeticallyProfinite_iff_infHerbrandRatio_pos`: when the
+* `TauCeti.GroupFiltration.isStrictlyArithmeticallyProfinite_iff_wintenbergerConstant_pos`: when the
   first jump is a positive real number, `H` is strictly APF exactly when `c(H) > 0`.
 
 ## References
@@ -160,18 +160,19 @@ variable (F H) in
 /-- **Wintenberger's constant** `c(H)`: the infimum of the Herbrand ratios
 `ψ_H(u) · [G : G(0)·H] / [G : G(u)·H]` at real depths `u` above the first jump `i(H)`. When
 `i(H)` is a positive real number, `H` is strictly APF exactly when `c(H) > 0`
-(`isStrictlyArithmeticallyProfinite_iff_infHerbrandRatio_pos`). For the upper filtration of `G_K`
-and `H = G_L` with `i(L / K)` a positive real number this is Wintenberger's invariant `c(L / K)`.
+(`isStrictlyArithmeticallyProfinite_iff_wintenbergerConstant_pos`). For the upper filtration of
+`G_K` and `H = G_L` with `i(L / K)` a positive real number this is Wintenberger's invariant
+`c(L / K)`.
 
 As a real infimum it takes the junk value `0` when there are no depths above `i(H)`, that is when
-`i(H) = ⊤` (`infHerbrandRatio_of_firstJump_eq_top`), e.g. for `H = G`, which is strictly APF. It is
-also `0` when the ratios are unbounded below, which can happen only when `i(H) = ⊥`. -/
-noncomputable def infHerbrandRatio : ℝ :=
+`i(H) = ⊤` (`wintenbergerConstant_of_firstJump_eq_top`), e.g. for `H = G`, which is strictly APF.
+It is also `0` when the ratios are unbounded below, which can happen only when `i(H) = ⊥`. -/
+noncomputable def wintenbergerConstant : ℝ :=
   ⨅ u : {u : ℝ // F.firstJump H < u}, F.herbrandRatio H u
 
-/-- Unfolding `TauCeti.GroupFiltration.infHerbrandRatio`. -/
-theorem infHerbrandRatio_def :
-    F.infHerbrandRatio H = ⨅ u : {u : ℝ // F.firstJump H < u}, F.herbrandRatio H u :=
+/-- Unfolding `TauCeti.GroupFiltration.wintenbergerConstant`. -/
+theorem wintenbergerConstant_def :
+    F.wintenbergerConstant H = ⨅ u : {u : ℝ // F.firstJump H < u}, F.herbrandRatio H u :=
   (rfl)
 
 /-- The Herbrand ratios above a first jump other than `⊥` are bounded below: at a negative depth
@@ -196,31 +197,31 @@ private theorem bddBelow_range_herbrandRatio (hi : F.firstJump H ≠ ⊥) :
   nlinarith [mul_nonneg h0 (sub_nonneg.2 hpos'), mul_nonneg h0 (sub_nonneg.2 hu.le)]
 
 /-- **Wintenberger's constant takes the junk value `0` when the first jump is `⊤`.** -/
-theorem infHerbrandRatio_of_firstJump_eq_top (h : F.firstJump H = ⊤) :
-    F.infHerbrandRatio H = 0 := by
+theorem wintenbergerConstant_of_firstJump_eq_top (h : F.firstJump H = ⊤) :
+    F.wintenbergerConstant H = 0 := by
   have : IsEmpty {u : ℝ // F.firstJump H < u} :=
     ⟨fun u ↦ (EReal.coe_lt_top u.val).not_ge (h ▸ u.property.le)⟩
   exact Real.iInf_of_isEmpty _
 
 /-- Wintenberger's constant of the whole group is the junk value `0`. -/
 @[simp]
-theorem infHerbrandRatio_top : F.infHerbrandRatio ⊤ = 0 :=
-  infHerbrandRatio_of_firstJump_eq_top firstJump_top
+theorem wintenbergerConstant_top : F.wintenbergerConstant ⊤ = 0 :=
+  wintenbergerConstant_of_firstJump_eq_top firstJump_top
 
 /-- Wintenberger's constant is nonnegative when the first jump is. -/
-theorem infHerbrandRatio_nonneg (hi : 0 ≤ F.firstJump H) : 0 ≤ F.infHerbrandRatio H :=
+theorem wintenbergerConstant_nonneg (hi : 0 ≤ F.firstJump H) : 0 ≤ F.wintenbergerConstant H :=
   Real.iInf_nonneg fun u ↦ herbrandRatio_nonneg (EReal.coe_nonneg.1 (hi.trans u.property.le))
 
 /-- **Wintenberger's constant bounds the Herbrand ratio** at every depth above the first jump,
 when the first jump is not `⊥`. -/
-theorem infHerbrandRatio_le_herbrandRatio (hi : F.firstJump H ≠ ⊥)
-    (hu : F.firstJump H < u) : F.infHerbrandRatio H ≤ F.herbrandRatio H u :=
+theorem wintenbergerConstant_le_herbrandRatio (hi : F.firstJump H ≠ ⊥)
+    (hu : F.firstJump H < u) : F.wintenbergerConstant H ≤ F.herbrandRatio H u :=
   ciInf_le (bddBelow_range_herbrandRatio hi) ⟨u, hu⟩
 
 /-- **A lower bound for the Herbrand ratio above the first jump bounds Wintenberger's constant**,
 when the first jump is not `⊤`. -/
-theorem le_infHerbrandRatio {c : ℝ} (hi : F.firstJump H ≠ ⊤)
-    (h : ∀ u : ℝ, F.firstJump H < u → c ≤ F.herbrandRatio H u) : c ≤ F.infHerbrandRatio H := by
+theorem le_wintenbergerConstant {c : ℝ} (hi : F.firstJump H ≠ ⊤)
+    (h : ∀ u : ℝ, F.firstJump H < u → c ≤ F.herbrandRatio H u) : c ≤ F.wintenbergerConstant H := by
   obtain ⟨u, hu⟩ := EReal.exists_between_coe_real (Ne.lt_top hi)
   have : Nonempty {u : ℝ // F.firstJump H < u} := ⟨⟨u, hu.1⟩⟩
   exact le_ciInf fun u ↦ h u u.property
@@ -228,10 +229,10 @@ theorem le_infHerbrandRatio {c : ℝ} (hi : F.firstJump H ≠ ⊤)
 /-- **Wintenberger's constant increases with the subgroup**, when the first jump of the smaller
 subgroup is nonnegative and that of the larger one is not `⊤`: for fixing subgroups `G_N ≤ G_M` of
 a tower `K ⊆ M ⊆ N`, `c(N / K) ≤ c(M / K)`. -/
-theorem infHerbrandRatio_mono (h : A ≤ B) (hA : 0 ≤ F.firstJump A)
-    (hB : F.firstJump B ≠ ⊤) : F.infHerbrandRatio A ≤ F.infHerbrandRatio B := by
-  refine le_infHerbrandRatio hB fun u hu ↦ ?_
-  have hAu := infHerbrandRatio_le_herbrandRatio (EReal.bot_lt_zero.trans_le hA).ne'
+theorem wintenbergerConstant_mono (h : A ≤ B) (hA : 0 ≤ F.firstJump A)
+    (hB : F.firstJump B ≠ ⊤) : F.wintenbergerConstant A ≤ F.wintenbergerConstant B := by
+  refine le_wintenbergerConstant hB fun u hu ↦ ?_
+  have hAu := wintenbergerConstant_le_herbrandRatio (EReal.bot_lt_zero.trans_le hA).ne'
     ((firstJump_mono h).trans_lt hu)
   have hu0 : 0 ≤ u := EReal.coe_nonneg.1 (hA.trans ((firstJump_mono h).trans hu.le))
   by_cases hfin : (F u ⊔ A).FiniteIndex
@@ -245,8 +246,8 @@ theorem infHerbrandRatio_mono (h : A ≤ B) (hA : 0 ≤ F.firstJump A)
 /-! ### Strictly arithmetically profinite subgroups -/
 
 /-- **A positive Wintenberger constant makes `H` strictly APF.** -/
-theorem isStrictlyArithmeticallyProfinite_of_infHerbrandRatio_pos
-    (h : 0 < F.infHerbrandRatio H) : F.IsStrictlyArithmeticallyProfinite H := by
+theorem isStrictlyArithmeticallyProfinite_of_wintenbergerConstant_pos
+    (h : 0 < F.wintenbergerConstant H) : F.IsStrictlyArithmeticallyProfinite H := by
   -- `c(H)` bounds the Herbrand ratio below at every depth above the first jump.
   have hne : Nonempty {u : ℝ // F.firstJump H < u} := by
     by_contra hne
@@ -261,9 +262,9 @@ theorem isStrictlyArithmeticallyProfinite_of_infHerbrandRatio_pos
 
 /-- **A strictly APF subgroup whose first jump is a positive real number has positive Wintenberger
 constant.** -/
-theorem IsStrictlyArithmeticallyProfinite.infHerbrandRatio_pos
+theorem IsStrictlyArithmeticallyProfinite.wintenbergerConstant_pos
     (ha : F.IsStrictlyArithmeticallyProfinite H) (hi : 0 < F.firstJump H)
-    (hi' : F.firstJump H ≠ ⊤) : 0 < F.infHerbrandRatio H := by
+    (hi' : F.firstJump H ≠ ⊤) : 0 < F.wintenbergerConstant H := by
   -- Past some depth `U` the strict APF bound applies. Between the first jump and `U` the ratio is
   -- at least `i(H) / [G : G(U)·H]`, since `ψ_H(u) ≥ u` and the index increases.
   have := ha.finiteIndex_sup
@@ -274,7 +275,7 @@ theorem IsStrictlyArithmeticallyProfinite.infHerbrandRatio_pos
   have hi0 : 0 < i := EReal.coe_pos.1 hi
   have hIU : (0 : ℝ) < (F U ⊔ H).index := by exact_mod_cast Subgroup.index_pos
   refine (lt_min hc (div_pos hi0 hIU)).trans_le
-    (le_infHerbrandRatio (hiH ▸ EReal.coe_ne_top i) fun u hu ↦ ?_)
+    (le_wintenbergerConstant (hiH ▸ EReal.coe_ne_top i) fun u hu ↦ ?_)
   rw [← hiH, EReal.coe_lt_coe_iff] at hu
   rcases le_total U u with hUu | huU
   · exact (min_le_left _ _).trans (hU u hUu)
@@ -287,10 +288,10 @@ theorem IsStrictlyArithmeticallyProfinite.infHerbrandRatio_pos
 /-- **Wintenberger's criterion for strict APF** (Wintenberger 1983, §1.2.1): when the first jump
 `i(H)` is a positive real number, `H` is strictly arithmetically profinite exactly when its
 constant `c(H)` is positive. -/
-theorem isStrictlyArithmeticallyProfinite_iff_infHerbrandRatio_pos (hi : 0 < F.firstJump H)
+theorem isStrictlyArithmeticallyProfinite_iff_wintenbergerConstant_pos (hi : 0 < F.firstJump H)
     (hi' : F.firstJump H ≠ ⊤) :
-    F.IsStrictlyArithmeticallyProfinite H ↔ 0 < F.infHerbrandRatio H :=
-  ⟨fun ha ↦ ha.infHerbrandRatio_pos hi hi',
-    isStrictlyArithmeticallyProfinite_of_infHerbrandRatio_pos⟩
+    F.IsStrictlyArithmeticallyProfinite H ↔ 0 < F.wintenbergerConstant H :=
+  ⟨fun ha ↦ ha.wintenbergerConstant_pos hi hi',
+    isStrictlyArithmeticallyProfinite_of_wintenbergerConstant_pos⟩
 
 end TauCeti.GroupFiltration
