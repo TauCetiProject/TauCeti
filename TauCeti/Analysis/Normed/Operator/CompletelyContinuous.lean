@@ -87,9 +87,12 @@ a lattice of the source into a finitely generated submodule of a lattice of the 
   continuity implies complete continuity if `M₀` is a neighbourhood of zero.
 * `ContinuousLinearMap.isStrictlyCompletelyContinuous_congr_lattice`: strict complete continuity
   does not depend on the bounded open lattices, nor on the bounded open coefficient ring.
-* `ContinuousLinearMap.isStrictlyCompletelyContinuous_tsum`: a convergent sum `∑' i, v i x • n i`
-  with `v i` uniformly bounded and `n i` tending to zero in an ultrametric module is strictly
-  completely continuous.
+* `ContinuousLinearMap.eventually_norm_sub_sum_smulRight_apply_le`,
+  `ContinuousLinearMap.tendsto_norm_sub_sum_smulRight`: if `v i` is uniformly bounded, `n i` tends
+  to zero in an ultrametric module and `∑ i, v i x • n i` converges to `u x` for every `x`, then
+  the finite truncations converge to `u` uniformly and in the operator norm.
+* `ContinuousLinearMap.isStrictlyCompletelyContinuous_tsum`: under the same hypotheses over a
+  normed `K`-algebra, `u` is strictly completely continuous for bounded `M₀` and open `A₀`, `N₀`.
 
 ## References
 
@@ -425,31 +428,39 @@ theorem isStrictlyCompletelyContinuous_zero (M₀ : Set M) (N₀ : Submodule S N
 end Definition
 
 variable {K M N : Type*} [NontriviallyNormedField K]
-  [SeminormedAddCommGroup M] [NormedSpace K M] [SeminormedAddCommGroup N]
+  [SeminormedAddCommGroup M] [SeminormedAddCommGroup N]
 
 /-- **Strict complete continuity implies complete continuity**, if `M₀` is a neighbourhood of zero
-in `M`. -/
+in `M`. The scalars of `K` only need to act continuously on `M`. -/
 theorem IsStrictlyCompletelyContinuous.isCompletelyContinuous {S : Type*} [Semiring S] [Ring A]
-    [Algebra K A] [Module A M] [IsScalarTower K A M] [Module K N] [Module A N]
-    [IsScalarTower K A N] [SMul S A] [Module S N] [IsScalarTower S A N] {M₀ : Set M}
-    {N₀ : Submodule S N} {u : M →L[A] N}
+    [Algebra K A] [Module K M] [ContinuousSMul K M] [Module A M] [IsScalarTower K A M]
+    [Module K N] [Module A N] [IsScalarTower K A N] [SMul S A] [Module S N] [IsScalarTower S A N]
+    {M₀ : Set M} {N₀ : Submodule S N} {u : M →L[A] N}
     (hu : u.IsStrictlyCompletelyContinuous K M₀ N₀) (hM₀ : M₀ ∈ 𝓝 0) :
     u.IsCompletelyContinuous := by
   obtain ⟨a, ha, -, h⟩ := hu
   intro ε hε
   obtain ⟨v, huv, L, hL, -, hvL⟩ := h ε hε
   refine ⟨v, (LinearMap.isFiniteRank_iff_exists_fg_range_le_span S).mpr ⟨L, hL, ?_⟩, huv⟩
-  rintro _ ⟨x, rfl⟩
-  have hx : Tendsto (fun c : K ↦ c • x) (𝓝[≠] 0) (𝓝 0) :=
-    ((continuous_id.smul continuous_const).tendsto' 0 0 (zero_smul K x)).mono_left
-      nhdsWithin_le_nhds
-  obtain ⟨c, hcx, hc⟩ := ((hx.eventually hM₀).and self_mem_nhdsWithin).exists
-  have hvx : v x = algebraMap K A (a * c)⁻¹ • a • v (c • x) := by
-    rw [v.map_smul_of_tower, smul_smul, algebraMap_smul, inv_smul_smul₀ (mul_ne_zero ha hc)]
-  rw [coe_coe, hvx]
-  exact Submodule.smul_mem _ _ (Submodule.subset_span (hvL hcx))
+  rw [LinearMap.range_le_iff_comap, ← Submodule.restrictScalars_eq_top_iff K A M]
+  exact ((absorbent_nhds_zero (𝕜 := K) hM₀).mono fun x hx ↦
+    ((Submodule.span A (L : Set N)).smul_mem_iff ha).mp
+      (Submodule.subset_span (hvL hx))).submodule_eq_top
 
-variable [NormedSpace K N] [SeminormedRing A] [NormedAlgebra K A]
+/-- All small nonzero scalars carry two bounded sets into two given neighbourhoods of zero. -/
+private theorem eventually_smul_mem_and_smul_mem {E F : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace K E] [SeminormedAddCommGroup F] [NormedSpace K F] {s U : Set E} {t V : Set F}
+    (hs : Bornology.IsBounded s) (hU : U ∈ 𝓝 0) (ht : Bornology.IsBounded t) (hV : V ∈ 𝓝 0) :
+    ∀ᶠ c : K in 𝓝[≠] 0, c ≠ 0 ∧ ‖c‖ ≤ 1 ∧ (∀ x ∈ s, c • x ∈ U) ∧ ∀ y ∈ t, c • y ∈ V := by
+  filter_upwards [self_mem_nhdsWithin,
+    nhdsWithin_le_nhds (Metric.closedBall_mem_nhds (0 : K) one_pos),
+    (NormedSpace.isVonNBounded_of_isBounded K hs hU).eventually_nhdsNE_zero,
+    (NormedSpace.isVonNBounded_of_isBounded K ht hV).eventually_nhdsNE_zero] with c hc hc' hcs hct
+  exact ⟨hc, by simpa using hc', hcs, hct⟩
+
+section Lattice
+
+variable [NormedSpace K M] [NormedSpace K N] [SeminormedRing A] [NormedAlgebra K A]
   [Module A M] [IsScalarTower K A M] [Module A N] [IsScalarTower K A N]
 
 /-- Strict complete continuity passes from `M₀`, `N₀` and the coefficient ring `A₀` to `M₁`, `N₁`
@@ -463,13 +474,9 @@ theorem IsStrictlyCompletelyContinuous.change_lattice {A₀ A₁ : Subring A} {M
     u.IsStrictlyCompletelyContinuous K M₁ N₁ := by
   obtain ⟨a, ha, ha', h⟩ := hu
   -- One small scalar `c` carries each bounded set into the matching neighbourhood of zero.
-  obtain ⟨c, ⟨⟨⟨hcA, hcM⟩, hcN⟩, hc'⟩, hc⟩ :=
-    ((((NormedSpace.isVonNBounded_of_isBounded K hA₀ hA₁).eventually_nhdsNE_zero.and
-      (NormedSpace.isVonNBounded_of_isBounded K hM₁ hM₀).eventually_nhdsNE_zero).and
-      (NormedSpace.isVonNBounded_of_isBounded K hN₀ hN₁).eventually_nhdsNE_zero).and
-      (nhdsWithin_le_nhds (Metric.closedBall_mem_nhds (0 : K) one_pos))).and
-      self_mem_nhdsWithin |>.exists
-  rw [dist_zero_right] at hc'
+  obtain ⟨c, ⟨hc, hc', hcA, hcN⟩, hcM⟩ :=
+    ((eventually_smul_mem_and_smul_mem (K := K) hA₀ hA₁ hN₀ hN₁).and
+      (NormedSpace.isVonNBounded_of_isBounded K hM₁ hM₀).eventually_nhdsNE_zero).exists
   refine ⟨c * c * (a * c), by simp_all, ?_, fun ε hε ↦ ?_⟩
   · simpa using norm_mul_le_of_le (norm_mul_le_of_le hc' hc') (norm_mul_le_of_le ha' hc')
   obtain ⟨v, huv, _, ⟨t, rfl⟩, hL, hvL⟩ := h ε hε
@@ -477,14 +484,14 @@ theorem IsStrictlyCompletelyContinuous.change_lattice {A₀ A₁ : Subring A} {M
     Submodule.fg_span (t.finite_toSet.image _), ?_, fun x hx ↦ ?_⟩
   · rw [Submodule.span_le]
     rintro _ ⟨y, hy, rfl⟩
-    exact hcN (hL (Submodule.subset_span hy))
+    exact hcN _ (hL (Submodule.subset_span hy))
   obtain ⟨f, -, hf⟩ := Submodule.mem_span_finset.mp (hvL (hcM hx))
   have hf' : ∑ y ∈ t, f y • y = (a * c) • v x := by
     simpa only [v.map_smul_of_tower, smul_smul] using hf
   simp only [mul_smul (c * c), ← hf', Finset.smul_sum]
   refine Submodule.sum_mem _ fun y hy ↦ ?_
   rw [Subring.smul_def, ← smul_eq_mul, smul_smul_smul_comm]
-  exact Submodule.smul_mem _ (⟨_, hcA (f y).property⟩ : A₁) (Submodule.subset_span ⟨y, hy, rfl⟩)
+  exact Submodule.smul_mem _ (⟨_, hcA _ (f y).property⟩ : A₁) (Submodule.subset_span ⟨y, hy, rfl⟩)
 
 /-- **Strict complete continuity does not depend on the lattices**: bounded neighbourhoods of zero
 `M₀`, `M₁` in `M`, bounded open subrings `A₀`, `A₁` of `A`, and bounded open submodules `N₀`, `N₁`
@@ -501,60 +508,89 @@ theorem isStrictlyCompletelyContinuous_congr_lattice {A₀ A₁ : Subring A} {M�
   ⟨fun hu ↦ hu.change_lattice hA₀ hA₁' hM₀' hM₁ hN₀ hN₁',
     fun hu ↦ hu.change_lattice hA₁ hA₀' hM₁' hM₀ hN₁ hN₀'⟩
 
-omit [NormedSpace K M] [IsScalarTower K A M] in
+end Lattice
+
+section Series
+
+variable {ι : Type*} [SeminormedRing A] [Module A M] [Module A N] [IsBoundedSMul A N]
+  [IsUltrametricDist N] {v : ι → M →L[A] A} {n : ι → N} {u : M →L[A] N} {C : ℝ}
+
+/-- **The tail bound.** Let `∑ i, v i x • n i` converge to `u x` in an ultrametric module. If
+`‖v i x‖ ≤ C * ‖x‖` and `‖n i‖ ≤ δ` for all `i` outside a finite set `s`, where `C` and `δ` are
+nonnegative, then the truncation of the series to `s` is within `C * δ * ‖x‖` of `u` at `x`. -/
+theorem norm_sub_sum_smulRight_apply_le {s : Finset ι} {δ : ℝ} {x : M} (hC : 0 ≤ C) (hδ : 0 ≤ δ)
+    (hv : ∀ i ∉ s, ‖v i x‖ ≤ C * ‖x‖) (hn : ∀ i ∉ s, ‖n i‖ ≤ δ)
+    (hu : HasSum (fun i ↦ v i x • n i) (u x)) :
+    ‖u x - (∑ i ∈ s, (v i).smulRight (n i)) x‖ ≤ C * δ * ‖x‖ := by
+  have hsum : HasSum (fun i : {i // i ∉ s} ↦ v i x • n i) (u x - ∑ i ∈ s, v i x • n i) :=
+    (Finset.hasSum_compl_iff (f := fun i ↦ v i x • n i) s).mpr (by simpa using hu)
+  have hle (i : {i // i ∉ s}) : ‖v i x • n i‖ ≤ C * δ * ‖x‖ :=
+    calc ‖v i x • n i‖ ≤ C * ‖x‖ * δ := (norm_smul_le _ _).trans
+          (mul_le_mul (hv i i.property) (hn i i.property) (norm_nonneg _) (by positivity))
+      _ = C * δ * ‖x‖ := mul_right_comm _ _ _
+  simpa [sum_apply] using le_of_tendsto' (Filter.Tendsto.norm hsum) fun t ↦
+    IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (by positivity) fun i _ ↦ hle i
+
+/-- Let `v i : M →L[A] A` be uniformly bounded, let `n i` tend to zero in an ultrametric module,
+and let `∑ i, v i x • n i` converge to `u x` for every `x`. Then all sufficiently large finite
+truncations of the series are uniformly `ε`-close to `u`. -/
+theorem eventually_norm_sub_sum_smulRight_apply_le (hv : ∀ i x, ‖v i x‖ ≤ C * ‖x‖)
+    (hn : Tendsto n cofinite (𝓝 0)) (hu : ∀ x, HasSum (fun i ↦ v i x • n i) (u x))
+    {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ s : Finset ι in atTop, ∀ x, ‖u x - (∑ i ∈ s, (v i).smulRight (n i)) x‖ ≤ ε * ‖x‖ := by
+  have hD : 0 < |C| + 1 := by positivity
+  have hfin := eventually_cofinite.mp
+    (hn.norm.eventually (ge_mem_nhds (by simpa using div_pos hε hD)))
+  filter_upwards [eventually_ge_atTop hfin.toFinset] with s hs x
+  have h := norm_sub_sum_smulRight_apply_le (s := s) hD.le (div_pos hε hD).le
+    (fun i _ ↦ (hv i x).trans (by gcongr; linarith [le_abs_self C]))
+    (fun i hi ↦ by simpa using mt (@hs i) hi) (hu x)
+  rwa [mul_div_cancel₀ _ hD.ne'] at h
+
+open scoped TauCeti.RingOpNorm in
+/-- Let `v i : M →L[A] A` be uniformly bounded, let `n i` tend to zero in an ultrametric module,
+and let `∑ i, v i x • n i` converge to `u x` for every `x`. Then the finite truncations of the
+series converge to `u` in the operator norm. -/
+theorem tendsto_norm_sub_sum_smulRight (hv : ∀ i x, ‖v i x‖ ≤ C * ‖x‖)
+    (hn : Tendsto n cofinite (𝓝 0)) (hu : ∀ x, HasSum (fun i ↦ v i x • n i) (u x)) :
+    Tendsto (fun s : Finset ι ↦ ‖u - ∑ i ∈ s, (v i).smulRight (n i)‖) atTop (𝓝 0) := by
+  refine Metric.tendsto_nhds.mpr fun ε hε ↦ ?_
+  filter_upwards [eventually_norm_sub_sum_smulRight_apply_le hv hn hu (half_pos hε)] with s hs
+  rw [Real.dist_0_eq_abs, abs_of_nonneg (ringOpNorm_nonneg _)]
+  exact (ringOpNorm_le_bound _ (half_pos hε).le (by simpa using hs)).trans_lt (half_lt_self hε)
+
 /-- Let `v i : M →L[A] A` be uniformly bounded, and let `n i` tend to zero in an ultrametric
-module `N`. If the sums `∑' i, v i x • n i` exist and define a continuous map `u`, then `u` is
-strictly completely continuous, for every bounded `M₀`, every open subring `A₀` of `A`, and every
-open `A₀`-submodule `N₀` of `N`. -/
-theorem isStrictlyCompletelyContinuous_tsum [IsBoundedSMul A N] [IsUltrametricDist N]
-    {ι : Type*} {v : ι → M →L[A] A} {n : ι → N} {u : M →L[A] N} {C : ℝ}
-    (hv : ∀ i x, ‖v i x‖ ≤ C * ‖x‖) (hn : Tendsto n cofinite (𝓝 0))
-    (hs : ∀ x, Summable fun i ↦ v i x • n i) (hu : ∀ x, u x = ∑' i, v i x • n i)
+module `N`. If `∑ i, v i x • n i` converges to `u x` for every `x`, then `u` is strictly completely
+continuous, for every bounded `M₀`, every open subring `A₀` of `A`, and every open `A₀`-submodule
+`N₀` of `N`. -/
+theorem isStrictlyCompletelyContinuous_tsum [NormedAlgebra K A] [NormedSpace K N]
+    [IsScalarTower K A N] (hv : ∀ i x, ‖v i x‖ ≤ C * ‖x‖) (hn : Tendsto n cofinite (𝓝 0))
+    (hu : ∀ x, HasSum (fun i ↦ v i x • n i) (u x))
     {A₀ : Subring A} {M₀ : Set M} {N₀ : Submodule A₀ N} (hA₀ : (A₀ : Set A) ∈ 𝓝 0)
     (hM₀ : Bornology.IsBounded M₀) (hN₀ : (N₀ : Set N) ∈ 𝓝 0) :
     u.IsStrictlyCompletelyContinuous K M₀ N₀ := by
-  -- The proof stays in one piece: the error bound and the integrality bound use the same finite set
-  -- of indices, and the second bound also needs the scalar chosen before it.
-  obtain ⟨D, hD, hCD⟩ : ∃ D, 0 < D ∧ C ≤ D := ⟨|C| + 1, by positivity, by linarith [le_abs_self C]⟩
-  replace hv i x : ‖v i x‖ ≤ D * ‖x‖ := (hv i x).trans (by gcongr)
   -- The coefficients `v i x` for `x ∈ M₀` and the vectors `n i` form bounded sets.
   obtain ⟨B, hB⟩ := hM₀.exists_norm_le
   have hbA : Bornology.IsBounded {r : A | ∃ i, ∃ x ∈ M₀, v i x = r} :=
-    isBounded_iff_forall_norm_le.mpr ⟨D * B, by
+    isBounded_iff_forall_norm_le.mpr ⟨|C| * B, by
       rintro _ ⟨i, x, hx, rfl⟩
-      exact (hv i x).trans (by gcongr; exact hB x hx)⟩
-  have hbN : Bornology.IsBounded (Set.range n) := Metric.isBounded_range_of_tendsto_cofinite hn
-  obtain ⟨c, ⟨⟨hcA, hcN⟩, hc'⟩, hc⟩ :=
-    (((NormedSpace.isVonNBounded_of_isBounded K hbA hA₀).eventually_nhdsNE_zero.and
-      (NormedSpace.isVonNBounded_of_isBounded K hbN hN₀).eventually_nhdsNE_zero).and
-      (nhdsWithin_le_nhds (Metric.closedBall_mem_nhds (0 : K) one_pos))).and
-      self_mem_nhdsWithin |>.exists
-  rw [dist_zero_right] at hc'
-  refine ⟨c * c, mul_ne_zero hc hc, by simpa using norm_mul_le_of_le hc' hc',
-    fun ε hε ↦ ?_⟩
-  -- Truncate at the finitely many indices with `‖n i‖ ≥ ε / D`.
-  have hfin := eventually_cofinite.mp
-    (hn.norm.eventually (gt_mem_nhds (by simpa using div_pos hε hD)))
-  let s := hfin.toFinset
-  refine ⟨∑ i ∈ s, (v i).smulRight (n i), fun x ↦ ?_, .span A₀ ((fun i ↦ c • n i) '' (s : Set ι)),
+      exact (hv i x).trans (by gcongr; exacts [le_abs_self C, hB x hx])⟩
+  obtain ⟨c, hc, hc', hcA, hcN⟩ := (eventually_smul_mem_and_smul_mem (K := K) hbA hA₀
+    (Metric.isBounded_range_of_tendsto_cofinite hn) hN₀).exists
+  refine ⟨c * c, mul_ne_zero hc hc, by simpa using norm_mul_le_of_le hc' hc', fun ε hε ↦ ?_⟩
+  obtain ⟨s, hs⟩ := (eventually_norm_sub_sum_smulRight_apply_le hv hn hu hε).exists
+  refine ⟨∑ i ∈ s, (v i).smulRight (n i), hs, .span A₀ ((fun i ↦ c • n i) '' (s : Set ι)),
     Submodule.fg_span (s.finite_toSet.image _), ?_, fun x hx ↦ ?_⟩
-  · have hsum : HasSum (fun i : {i // i ∉ s} ↦ v i x • n i) (u x - ∑ i ∈ s, v i x • n i) :=
-      (Finset.hasSum_compl_iff (f := fun i ↦ v i x • n i) s).mpr (by simpa [hu] using (hs x).hasSum)
-    have hle (i : {i // i ∉ s}) : ‖v i x • n i‖ ≤ ε * ‖x‖ := by
-      have hi : ‖n i‖ < ε / D := by simpa [s] using i.property
-      calc ‖v i x • n i‖ ≤ D * ‖x‖ * (ε / D) :=
-            (norm_smul_le _ _).trans (mul_le_mul (hv i x) hi.le (norm_nonneg _) (by positivity))
-        _ = ε * ‖x‖ := by field_simp
-    simpa [sum_apply] using le_of_tendsto (Filter.Tendsto.norm hsum) (.of_forall fun t ↦
-      IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (by positivity) fun i _ ↦ hle i)
   · rw [Submodule.span_le]
     rintro _ ⟨i, -, rfl⟩
-    exact hcN ⟨i, rfl⟩
+    exact hcN _ ⟨i, rfl⟩
   have hx' : (c * c) • (∑ i ∈ s, (v i).smulRight (n i)) x = ∑ i ∈ s, (c • v i x) • c • n i := by
     simp [sum_apply, Finset.smul_sum, smul_smul_smul_comm c _ c]
   simp only [hx']
   exact Submodule.sum_mem _ fun i hi ↦
-    Submodule.smul_mem _ (⟨_, hcA ⟨i, x, hx, rfl⟩⟩ : A₀) (Submodule.subset_span ⟨i, hi, rfl⟩)
+    Submodule.smul_mem _ (⟨_, hcA _ ⟨i, x, hx, rfl⟩⟩ : A₀) (Submodule.subset_span ⟨i, hi, rfl⟩)
+
+end Series
 
 end Strict
 
