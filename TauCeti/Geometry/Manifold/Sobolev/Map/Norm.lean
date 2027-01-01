@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Measure.MemLpLoc
 public import TauCeti.Geometry.Manifold.MFDeriv.Norm
 public import TauCeti.Geometry.Manifold.Sobolev.Map.WeakDifferential
-import TauCeti.Geometry.Manifold.Measure.Chart.MeasurableMFDeriv.Norm
+import TauCeti.Geometry.Manifold.MFDeriv.Norm.Comparison
 import TauCeti.Geometry.Manifold.Sobolev.Map.ChainRule
 
 /-!
@@ -42,8 +42,8 @@ inner product, and `N` may be modelled on a Banach space.
 
 In charts at `x₀` and `y₀`, `‖Df‖` is the operator norm of the chart expression of `Df` for the
 norms `ν` and `ν'` read in the tangent trivializations at `x₀` and `y₀`. Near a point it is
-comparable with the norm of the chart expression
-(`TauCeti.exists_isOpen_bounds_mfderivNorm`), so the two are locally `Lᵖ` together.
+comparable with the norm of the chart expression, so the two are locally `Lᵖ` together
+(`TauCeti.memLpLocM_mfderivNorm_iff_forall_memLpLoc_chartTangentHom`).
 
 ## References
 
@@ -92,48 +92,18 @@ theorem isSobolevMap_iff_memLpLocM_mfderivNorm (hf : Continuous f)
     (hDf : HasWeakMFDerivMap I J f Df) (hν : IsContinuousTangentNorm I M ν)
     (hν' : IsContinuousTangentNorm J N ν') :
     IsSobolevMap I J p f ↔ MemLpLocM I p (mfderivNorm ν ν' f Df) := by
-  rcases isEmpty_or_nonempty M with hM | ⟨⟨a⟩⟩
-  · exact iff_of_true (isSobolevMap_iff.2 ⟨hf, isEmptyElim⟩) (memLpLocM_iff.2 isEmptyElim)
-  -- A weak derivative has a complete codomain.
-  have := (hasWeakMFDerivMap_iff.1 hDf a).completeSpace
-  have hmeas := hDf.isChartMeasurableMFDeriv hf
-  have hloc := fun x₀ y₀ y ↦ exists_isOpen_bounds_mfderivNorm (Df := Df) (x₀ := x₀) (y₀ := y₀)
-    (y := y) hν hν' hf
-  refine ⟨fun hS ↦ memLpLocM_iff.2 fun x₀ ↦ memLpLoc_iff_locally.2 fun y hy ↦ ?_,
-    fun hL ↦ isSobolevMap_iff.2 ⟨hf, fun x₀ ↦ (memW1pLoc_iff (μ := volume)).2
-      ⟨?_, _, hasWeakMFDerivMap_iff.1 hDf x₀, ?_⟩⟩⟩
-  · set y₀ := f ((extChartAt I x₀).symm y)
-    obtain ⟨V, hVΩ, hVo, hyV, c, -, C, hb⟩ := hloc x₀ y₀ y
-      (mem_chartPreimageDomain.2 ⟨hy, mem_extChartAt_source _⟩)
-    refine ⟨V, mem_nhdsWithin_of_mem_nhds (hVo.mem_nhds hyV), ?_⟩
-    have hT : MemLpLoc p V (chartTangentHom I J (chartAt H x₀) (chartAt H' y₀) f Df) :=
-      (hS.memLpLoc_chartTangentHom hDf (IsManifold.chart_mem_maximalAtlas x₀)
-        (IsManifold.chart_mem_maximalAtlas y₀)).mono_set <| interior_maximal (fun z hz ↦
-          ⟨(mem_chartPreimageDomain.1 (hVΩ hz)).1,
-            (symm_mem_chartAt_source_of_mem_chartPreimageDomain (hVΩ hz)).2⟩) hVo
-    have hN := (isChartAEMeasurableMap_iff.1
-      (hmeas.isChartAEMeasurableMap_mfderivNorm hf hν hν') x₀).aestronglyMeasurable
-    refine (hT.const_smul C).of_le
-      (hN.mono_set fun z hz ↦ (mem_chartPreimageDomain.1 (hVΩ hz)).1)
-      (ae_restrict_of_forall_mem hVo.measurableSet fun z hz ↦ ?_)
-    rw [Function.comp_apply, Real.norm_of_nonneg (mfderivNorm_nonneg _), Pi.smul_apply, norm_smul]
-    exact (hb z hz).2.trans (by gcongr; exact Real.le_norm_self C)
-  · -- A continuous representative is locally `Lᵖ`.
-    refine ContinuousOn.memLpLoc ((hf.continuousOn.extend_comp_extend_symm (s := univ)
-      (chartAt H x₀) (chartAt H' (f x₀))).mono fun y hy ↦ ?_)
-    have hy' := chartDomain_subset hy
-    exact ⟨hy'.1, mem_univ _, by rw [← extChartAt_source (I := J)]; exact hy'.2⟩
-  · refine memLpLoc_iff_locally.2 fun y hy ↦ ?_
-    obtain ⟨V, hVΩ, hVo, hyV, c, hc, C, hb⟩ := hloc x₀ (f x₀) y
-      (mem_chartPreimageDomain.2 (chartDomain_subset hy))
-    refine ⟨V, mem_nhdsWithin_of_mem_nhds (hVo.mem_nhds hyV), ?_⟩
-    refine (((memLpLocM_iff.1 hL x₀).mono_set fun z hz ↦
-      (mem_chartPreimageDomain.1 (hVΩ hz)).1).const_smul c⁻¹).of_le
-      ((isChartMeasurableMFDeriv_iff.1 hmeas x₀ (f x₀)).mono_set hVΩ)
-      (ae_restrict_of_forall_mem hVo.measurableSet fun z hz ↦ ?_)
-    rw [Pi.smul_apply, norm_smul, Function.comp_apply, Real.norm_of_nonneg (mfderivNorm_nonneg _),
-      Real.norm_of_nonneg (by positivity), le_inv_mul_iff₀ hc]
-    exact (hb z hz).1
+  rw [memLpLocM_mfderivNorm_iff_forall_memLpLoc_chartTangentHom hν hν'
+    (hDf.isChartMeasurableMFDeriv hf) hf]
+  refine ⟨fun hS x₀ y₀ ↦ (hS.memLpLoc_chartTangentHom hDf (IsManifold.chart_mem_maximalAtlas x₀)
+      (IsManifold.chart_mem_maximalAtlas y₀)).mono_set <| interior_maximal (fun z hz ↦
+        ⟨(mem_chartPreimageDomain.1 hz).1,
+          (symm_mem_chartAt_source_of_mem_chartPreimageDomain hz).2⟩)
+        (isOpen_chartPreimageDomain hf x₀ y₀),
+    fun hL ↦ isSobolevMap_iff.2 ⟨hf, fun x₀ ↦ (ContinuousOn.memW1pLoc_iff ?_).2
+      ⟨_, hasWeakMFDerivMap_iff.1 hDf x₀, (hL x₀ (f x₀)).mono_set fun z hz ↦
+        mem_chartPreimageDomain.2 (chartDomain_subset hz)⟩⟩⟩
+  exact ((contMDiff_iff.1 (contMDiff_zero_iff.2 hf)).2 x₀ (f x₀)).continuousOn.mono
+    chartDomain_subset
 
 /-- For a map in `W^{1,p}_loc(M, N)`, the norm of every weak differential is locally `Lᵖ`. -/
 theorem IsSobolevMap.memLpLocM_mfderivNorm (hf : IsSobolevMap I J p f)

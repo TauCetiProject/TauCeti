@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.FiberBundle.GapTrivialization
+public import TauCeti.Topology.Homotopy.FiberHomotopyEquiv.Basic
 public import TauCeti.Topology.Homotopy.HurewiczFibration.LocallyTrivial
 public import TauCeti.Topology.Homotopy.HurewiczFibration.RelativeLifting
 
@@ -19,8 +20,10 @@ neighbourhood of a closed set, in the strong sense that it is given where a cont
 is less than `1`, can be extended without changing it where `τ ≤ 0`
 (`PartitionOfUnity.exists_lift_eq_of_contractible_fiber`). In particular `p` has a section, any two
 lifts of a map are homotopic through lifts, a lift given on the subspace of an NDR pair extends
-(`PartitionOfUnity.exists_lift_of_ndrPair_of_contractible_fiber`), and `p` is a homotopy equivalence
-(`PartitionOfUnity.exists_homotopyEquiv_of_contractible_fiber`), as was proved by Dold.
+(`PartitionOfUnity.exists_lift_of_ndrPair_of_contractible_fiber`), and `p` is fibre homotopy
+equivalent to the identity of `B`
+(`PartitionOfUnity.nonempty_fiberHomotopyEquiv_id_of_contractible_fiber`), as was proved by Dold. So
+it is a homotopy equivalence (`PartitionOfUnity.exists_homotopyEquiv_of_contractible_fiber`).
 
 The base and the test spaces are arbitrary topological spaces.
 
@@ -159,29 +162,26 @@ private theorem exists_lift_nat [ContractibleSpace F] (e : ℕ → Trivializatio
     | zero => exact ⟨fun x hx ↦ hs x (by simpa [τ] using hx),
         fun x hx ↦ hsc x (by simpa [τ] using hx)⟩
     | succ n ih => exact hT n _ ih
-  have hstable {x : X} {m n : ℕ} (hmn : m ≤ n) (h : ∀ i, m ≤ i → ρ i x = 0) : u n x = u m x := by
-    induction n, hmn using Nat.le_induction with
-    | base => rfl
-    | succ n hn ih => exact (hT' n _ (hu n) x (h n hn)).trans ih
   -- Near every point only finitely many steps change the lift.
-  have hloc (x : X) : ∃ m, ∀ᶠ y in 𝓝 x, ∀ i, m ≤ i → ρ i y = 0 := by
-    obtain ⟨U, hU, hUfin⟩ := hfin x
-    obtain ⟨m, hm⟩ := hUfin.bddAbove
-    exact ⟨m + 1, mem_of_superset hU fun y hy i hi ↦ by
-      by_contra h
-      exact absurd (hm ⟨y, h, hy⟩) (by lia)⟩
-  choose m hm using hloc
-  have hS {x y : X} (h : ∀ i, m x ≤ i → ρ i y = 0) : u (m y) y = u (m x) y :=
-    (hstable (le_max_left _ (m x)) (hm y).self_of_nhds).symm.trans
-      (hstable (le_max_right _ _) h)
-  have hτpos (x : X) : 0 < τ (m x) x := by
-    rcases hpos x with h | ⟨n, hn⟩
-    · exact add_pos_of_pos_of_nonneg h (Finset.sum_nonneg fun i _ ↦ hρ₀ i x)
-    · refine add_pos_of_nonneg_of_pos (hθ₀ x) (Finset.sum_pos' (fun i _ ↦ hρ₀ i x) ⟨n, ?_, hn⟩)
-      exact Finset.mem_range.2 (not_le.1 fun h ↦ hn.ne' ((hm x).self_of_nhds n h))
-  refine ⟨⟨fun x ↦ u (m x) x, continuous_iff_continuousAt.2 fun x ↦
-    ((hu (m x)).2 x (hτpos x)).congr ((hm x).mono fun y hy ↦ (hS hy).symm)⟩,
-    fun x ↦ (hu (m x)).1 x (hτpos x), fun x hx ↦ hstable (Nat.zero_le _) fun i _ ↦ hx i⟩
+  have hfin' : LocallyFinite fun n ↦ {x | u (n + 1) x ≠ u n x} :=
+    hfin.subset fun n x hx h ↦ hx (hT' n _ (hu n) x h)
+  obtain ⟨S, hS⟩ := hfin'.exists_forall_eventually_atTop_eventuallyEq
+  have key (x : X) : ∃ n, 0 < τ n x ∧ u n =ᶠ[𝓝 x] S := by
+    refine (Eventually.and ?_ (hS x)).exists
+    rcases hpos x with h | ⟨m, hm⟩
+    · exact .of_forall fun n ↦ add_pos_of_pos_of_nonneg h (Finset.sum_nonneg fun i _ ↦ hρ₀ i x)
+    · filter_upwards [eventually_gt_atTop m] with n hn
+      exact add_pos_of_nonneg_of_pos (hθ₀ x)
+        (Finset.sum_pos' (fun i _ ↦ hρ₀ i x) ⟨m, Finset.mem_range.2 hn, hm⟩)
+  refine ⟨⟨S, continuous_iff_continuousAt.2 fun x ↦ ?_⟩, fun x ↦ ?_, fun x hx ↦ ?_⟩ <;>
+    obtain ⟨n, hn, hnS⟩ := key x
+  · exact ((hu n).2 x hn).congr hnS
+  · exact (congrArg p hnS.self_of_nhds).symm.trans ((hu n).1 x hn)
+  · refine hnS.self_of_nhds.symm.trans ?_
+    clear hn hnS
+    induction n with
+    | zero => rfl
+    | succ n ih => exact (hT' n _ (hu n) x (hx n)).trans ih
 
 end TauCeti
 
@@ -275,31 +275,70 @@ theorem exists_lift_of_ndrPair_of_contractible_fiber {A : Set X} (N : NDRPair A)
   exact ⟨⟨fun x ↦ H (1, x), by fun_prop⟩, fun x ↦ congrFun hH (1, x),
     fun a ↦ (hHA 1 a).trans (K.apply_one a)⟩
 
-/-- **Dold's theorem: a numerable bundle with contractible fibre is a homotopy equivalence.** The
-homotopy inverse of `p` can be taken to be a section `s`. A homotopy from `s ∘ p` to the identity
-through maps over `B` is given by `PartitionOfUnity.exists_homotopy_lift_of_contractible_fiber`. -/
+omit he in
+/-- **Dold's theorem: a numerable bundle with contractible fibre is shrinkable.** It is fibre
+homotopy equivalent to the identity of its base. -/
+theorem nonempty_fiberHomotopyEquiv_id_of_contractible_fiber {p : C(E, B)}
+    (e : ι → Trivialization F p) (he : ∀ i, support (ρ i) ⊆ (e i).baseSet) :
+    Nonempty (FiberHomotopyEquiv p (.id B)) := by
+  obtain ⟨s, hs⟩ := exists_lift_of_contractible_fiber ρ e he (.id B)
+  obtain ⟨H, hH⟩ := exists_homotopy_lift_of_contractible_fiber ρ e he (s.comp p) (.id E)
+    fun x ↦ hs (p x)
+  have hs' : p.comp s = .id B := ContinuousMap.ext hs
+  exact ⟨{
+    toFun := p
+    invFun := s
+    comp_toFun := p.id_comp
+    comp_invFun := hs'
+    left_inv := ⟨H, fun t ↦ ContinuousMap.ext fun x ↦ (hH (t, x)).trans (hs (p x))⟩
+    right_inv := by
+      rw [hs']
+      exact .refl _ (ContinuousMap.id_comp _) }⟩
+
+/-- **A numerable bundle with contractible fibre is a homotopy equivalence.** The homotopy inverse
+of `p` can be taken to be a section. This forgets that the homotopies of
+`PartitionOfUnity.nonempty_fiberHomotopyEquiv_id_of_contractible_fiber` are over `B`. -/
 theorem exists_homotopyEquiv_of_contractible_fiber : ∃ h : E ≃ₕ B, ⇑h = p ∧
     ∀ b, p (h.symm b) = b := by
   have hp : Continuous p :=
     (isHurewiczFibration_of_partitionOfUnity_trivialization.{0} e ρ he).continuous
-  obtain ⟨s, hs⟩ := exists_lift_of_contractible_fiber ρ e he (.id B)
-  obtain ⟨H, -⟩ := exists_homotopy_lift_of_contractible_fiber ρ e he (s.comp ⟨p, hp⟩) (.id E)
-    fun x ↦ hs (p x)
-  have hs' : (⟨p, hp⟩ : C(E, B)).comp s = .id B := ContinuousMap.ext hs
-  exact ⟨⟨⟨p, hp⟩, s, ⟨H⟩, hs' ▸ .refl _⟩, rfl, hs⟩
+  obtain ⟨Φ⟩ := nonempty_fiberHomotopyEquiv_id_of_contractible_fiber ρ (p := ⟨p, hp⟩) e he
+  refine ⟨Φ.toHomotopyEquiv, funext fun x ↦ ?_, fun b ↦ ?_⟩
+  · rw [FiberHomotopyEquiv.toHomotopyEquiv_apply]
+    exact congr($(Φ.comp_toFun) x)
+  · rw [FiberHomotopyEquiv.toHomotopyEquiv_symm_apply]
+    exact congr($(Φ.comp_invFun) b)
 
 end PartitionOfUnity
+
+namespace FiberBundle
+
+open TauCeti
+
+variable {B : Type*} (F : Type*) [TopologicalSpace B] [TopologicalSpace F] (E : B → Type*)
+  [TopologicalSpace (TotalSpace F E)] [∀ b, TopologicalSpace (E b)] [FiberBundle F E]
+  [NormalSpace B] [ParacompactSpace B] [ContractibleSpace F]
+
+/-- Over a normal paracompact base (including every paracompact Hausdorff base), the projection of
+a fibre bundle with contractible fibre is fibre homotopy equivalent to the identity of the base. -/
+theorem nonempty_fiberHomotopyEquiv_proj_id :
+    Nonempty (FiberHomotopyEquiv ⟨π F E, continuous_proj F E⟩ (.id B)) := by
+  obtain ⟨ρ, hρ⟩ := PartitionOfUnity.exists_isSubordinate isClosed_univ
+    (fun b ↦ (trivializationAt F E b).baseSet) (fun b ↦ (trivializationAt F E b).open_baseSet)
+    fun b _ ↦ mem_iUnion.2 ⟨b, mem_baseSet_trivializationAt F E b⟩
+  exact ρ.nonempty_fiberHomotopyEquiv_id_of_contractible_fiber (p := ⟨π F E, continuous_proj F E⟩)
+    (trivializationAt F E) fun b ↦ (subset_tsupport _).trans (hρ b)
 
 /-- Over a normal paracompact base (including every paracompact Hausdorff base), the projection of
 a fibre bundle with contractible fibre is a homotopy equivalence, with a section as homotopy
 inverse. -/
-theorem FiberBundle.exists_homotopyEquiv_proj {B F : Type*} [TopologicalSpace B]
-    [TopologicalSpace F] (E : B → Type*) [TopologicalSpace (TotalSpace F E)]
-    [∀ b, TopologicalSpace (E b)] [FiberBundle F E] [NormalSpace B] [ParacompactSpace B]
-    [ContractibleSpace F] :
+theorem exists_homotopyEquiv_proj :
     ∃ h : TotalSpace F E ≃ₕ B, ⇑h = π F E ∧ ∀ b, π F E (h.symm b) = b := by
-  obtain ⟨ρ, hρ⟩ := PartitionOfUnity.exists_isSubordinate isClosed_univ
-    (fun b ↦ (trivializationAt F E b).baseSet) (fun b ↦ (trivializationAt F E b).open_baseSet)
-    fun b _ ↦ mem_iUnion.2 ⟨b, mem_baseSet_trivializationAt F E b⟩
-  exact ρ.exists_homotopyEquiv_of_contractible_fiber (trivializationAt F E)
-    fun b ↦ (subset_tsupport _).trans (hρ b)
+  obtain ⟨Φ⟩ := nonempty_fiberHomotopyEquiv_proj_id F E
+  refine ⟨Φ.toHomotopyEquiv, funext fun x ↦ ?_, fun b ↦ ?_⟩
+  · rw [FiberHomotopyEquiv.toHomotopyEquiv_apply]
+    exact congr($(Φ.comp_toFun) x)
+  · rw [FiberHomotopyEquiv.toHomotopyEquiv_symm_apply]
+    exact congr($(Φ.comp_invFun) b)
+
+end FiberBundle
