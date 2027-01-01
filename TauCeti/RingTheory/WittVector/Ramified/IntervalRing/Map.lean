@@ -62,7 +62,8 @@ identification is not proved here.
 * `TauCeti.RamifiedWittVector.intervalRingRestrict_toIntervalRing`,
   `TauCeti.RamifiedWittVector.intervalRingFrobenius_toIntervalRing`,
   `TauCeti.RamifiedWittVector.intervalRingMap_toIntervalRing`: the three kinds of maps on the image
-  of integral Witt vectors.
+  of integral Witt vectors. For restriction, also with `π` inverted
+  (`TauCeti.RamifiedWittVector.intervalRingRestrict_awayToIntervalRing`).
 * `TauCeti.RamifiedWittVector.map_intervalRingUniformizer_zpow`,
   `TauCeti.RamifiedWittVector.intervalRingRestrict_intervalRingUniformizer_zpow`: these maps
   preserve the integer powers of `π`.
@@ -319,6 +320,18 @@ theorem intervalRingRestrict_toIntervalRing {A' : Subalgebra O A} {hA' : ∀ a �
     intervalRingRestrict hpow hπ hc hr hs h₁ h₁₂ h₂ (toIntervalRing hpow hπ hc hr hs hA' x) =
       toIntervalRing hpow hπ hc _ _ hA' x := by
   rw [toIntervalRing_apply, AlgHom.commutes, toIntervalRing_apply]
+
+/-- Restriction to a subinterval is the identity on `W(A⁺)[1 / π]`. -/
+@[simp]
+theorem intervalRingRestrict_awayToIntervalRing {A' : Subalgebra O A} {hA' : ∀ a ∈ A', f a ≤ 1}
+    (x : Localization.Away (algebraMap O (W A') π)) :
+    intervalRingRestrict hpow hπ hc hr hs h₁ h₁₂ h₂ (awayToIntervalRing hpow hπ hc hr hs hA' x) =
+      awayToIntervalRing hpow hπ hc _ _ hA' x := by
+  have key : ((intervalRingRestrict hpow hπ hc hr hs h₁ h₁₂ h₂).restrictScalars O).comp
+      (awayToIntervalRing hpow hπ hc hr hs hA') = awayToIntervalRing hpow hπ hc _ _ hA' :=
+    IsLocalization.algHom_ext (.powers (algebraMap O (W A') π)) <| AlgHom.ext fun x ↦ by
+      simp [Algebra.algHom]
+  exact DFunLike.congr_fun key x
 
 @[fun_prop]
 theorem continuous_intervalRingRestrict :

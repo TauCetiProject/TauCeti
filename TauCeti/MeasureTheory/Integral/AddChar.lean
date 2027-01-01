@@ -12,6 +12,8 @@ public import TauCeti.MeasureTheory.Group.Convolution.Power
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.Topology.Algebra.AddChar
 
 /-!
 # Integrals and Fourier coefficients of additive characters
@@ -33,6 +35,7 @@ the product of its integrals.
   subgroup on which it is nontrivial vanish.
 * `AddChar.integral_eq_ite`: orthogonality of a `Circle`-valued additive character against any
   right-invariant probability measure.
+* `AddChar.integral_norm_sq_sum_mul`: Parseval's identity for a finite sum of characters.
 * `AddChar.tsum_eq_integral_tsum_smul`: term-by-term extraction of the trivial-character sub-sum
   of an absolutely summable Banach-space series.
 * `AddChar.integral_inv_smul_tsum_coe_circle_smul`: extraction at a tested character.
@@ -62,7 +65,7 @@ This is a step of the Weyl differencing bound for class Gauss sums, whose plan f
 public section
 
 open MeasureTheory
-open scoped Pointwise
+open scoped ComplexConjugate Pointwise
 
 namespace AddChar
 
@@ -138,6 +141,29 @@ theorem tsum_eq_integral_tsum_smul [IsProbabilityMeasure μ] {ι E : Type*}
         congr 1
         funext x
         exact tsum_subtype_eq_of_support_subset (hsupp_f x)
+
+/-- **Parseval's identity for finite sums of characters.** Let `μ` be a right-invariant probability
+measure on a commutative group. For finitely many distinct characters `ψ`, almost everywhere
+strongly measurable, `∫ ‖∑ ψ, c ψ * ψ x‖² dμ = ∑ ψ, ‖c ψ‖²`. -/
+theorem integral_norm_sq_sum_mul {G : Type*} [AddCommGroup G] [MeasurableSpace G]
+    [MeasurableAdd G] {μ : Measure G} [μ.IsAddRightInvariant] [IsProbabilityMeasure μ]
+    {s : Finset (AddChar G Circle)}
+    (hs : ∀ ψ ∈ s, AEStronglyMeasurable (fun x ↦ (ψ x : ℂ)) μ) (c : AddChar G Circle → ℂ) :
+    ∫ x, ‖∑ ψ ∈ s, c ψ * ψ x‖ ^ 2 ∂μ = ∑ ψ ∈ s, ‖c ψ‖ ^ 2 := by
+  have hmem (ψ) (hψ : ψ ∈ s) : MemLp (fun x ↦ c ψ * ψ x) 2 μ :=
+    .of_bound ((hs ψ hψ).const_mul _) ‖c ψ‖ (.of_forall fun x ↦ by simp)
+  have hint (ψ) (hψ : ψ ∈ s) (φ) (hφ : φ ∈ s) := (hmem ψ hψ).integrable_inner (𝕜 := ℂ) (hmem φ hφ)
+  rw [TauCeti.integral_norm_sum_sq_of_pairwise_integral_inner_eq_zero
+    (fun ψ hψ φ hφ ↦ (hint ψ hψ φ hφ).re) fun ψ hψ φ hφ hne ↦ ?_]
+  · simp
+  have hinner (x : G) : inner ℂ (c ψ * ψ x) (c φ * φ x) =
+      conj (c ψ) * c φ * ((φ / ψ : AddChar G Circle) x : ℂ) := by
+    rw [RCLike.inner_apply, map_mul, coe_div_apply_eq_mul_conj]
+    ring
+  simp_rw [real_inner_eq_re_inner ℂ]
+  rw [integral_re (hint ψ hψ φ hφ)]
+  simp_rw [hinner]
+  simp [integral_const_mul, integral_eq_ite, div_eq_one, hne.symm]
 
 section FourierCoefficients
 

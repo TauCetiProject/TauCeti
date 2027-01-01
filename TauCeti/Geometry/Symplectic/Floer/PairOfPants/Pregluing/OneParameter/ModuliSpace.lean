@@ -374,8 +374,6 @@ variable (hu : ∃ E, u ∈ ω.floerPairsOfPants K J H B E fun r ↦
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z) (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ LG) (hG'L : ∀ z, LipschitzWith N (G' z))
-    (hXs : ∀ z y, DifferentiableAt ℝ
-      (ω.hamiltonianVectorField fun x ↦ K (Complex.equivRealProdCLM.symm z) x 1) y)
     (hXt : ∀ z y, DifferentiableAt ℝ
       (ω.hamiltonianVectorField fun x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) y)
     (hsu : Surjective (ω.floerConformalW1pOperator thricePuncturedSphereReal cylindricalWeight p
@@ -393,7 +391,7 @@ variable (hu : ∃ E, u ∈ ω.floerPairsOfPants K J H B E fun r ↦
       (fun w y ↦ (Je q w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
         (fun w ↦ positiveEndHamiltonian H q w.2) v).ker = 1)
 
-include hu huy hv hnv hp hpt hJC hJ' hJ'K hJ'L hG hG'K hG'L hXs hXt hsu hku hsv hkv
+include hu huy hv hnv hp hpt hJC hJ' hJ'K hJ'L hG hG'K hG'L hXt hsu hku hsv hkv
 
 /-- **The glued family of a regular broken pair of pants**, with sections `ξ_R → 0` for which the
 glued maps are smooth solutions of the Floer equation, and which is an open embedding of a ray into
@@ -466,7 +464,7 @@ private theorem exists_tendsto_zero_and_isOpenEmbedding_of_broken :
     (fun r _ ↦ (hy r).2.2) ((hmem hu).1.of_le (by norm_num)) (hmem hu).2 (hv.contDiff_nat 1)
     hv.periodic (fun z ↦ (ω.floerOperator_eq_zero_iff (fun p y ↦ Je q p.2 y) _ _ v z).2
       (hv.isComplexLinearMap z)) hκ (he q) (fun r _ ↦ he r) hvl hvr hp hpt hJ hKs hKt hJC hJ'
-    hJ'K hJ'L hG hG'K hG'L hXs hXt (ContinuousLinearMap.ext hQu) hku
+    hJ'K hJ'L hG hG'K hG'L hXt (ContinuousLinearMap.ext hQu) hku
     (ContinuousLinearMap.ext hQv) hkv hj (z₀ := z₀) (m := innerSL ℝ (fderiv ℝ v z₀ (1, 0)))
     (by simpa using hz₀)
   -- The elements of the moduli space are solutions with the right actions at the ends.
@@ -489,8 +487,8 @@ defined, and that every one-periodic orbit in `B` of every `H'_r` is nondegenera
 derivative `J'` in `x` and the derivative `G'` in `x` of the zeroth-order term of the Floer equation
 in the orthonormal frame of the cylindrical metric
 (`TauCeti.SymplecticForm.floerConformalZerothOrder`) be bounded, with `J'` and `G'` uniformly
-Lipschitz in `x`. These derivatives, and those in `x` of the Hamiltonian vector fields of the
-coefficients of `K`, are required to exist at every `z ∈ ℂ`, including the punctures.
+Lipschitz in `x`. These derivatives, and that in `x` of the Hamiltonian vector field of the
+coefficient `K(z, x)(i)`, are required to exist at every `z ∈ ℂ`, including the punctures.
 
 Let `u` be a Floer pair of pants with ends `y_r`, and `v` a nonstationary Floer trajectory from
 `y_q` to the orbit `x₊` of the end Hamiltonian at `q`, both with values in a compact set `B₀` of
@@ -528,7 +526,7 @@ theorem exists_isOpenEmbedding_floerPairOfPantsSpace_of_broken {B₀ : Set V} (h
           (∀ ζ ∈ D, dist (w (positiveEndChart q (ζ + (2 * R, 0)))) (v ζ) < ε) →
           ∃ R' : Ioi R₀, r < R' ∧ (G R').val = f := by
   obtain ⟨ξ, hξ0, hξ, hM⟩ := exists_tendsto_zero_and_isOpenEmbedding_of_broken hKH hH hB hJt hJeq
-    hL hnd hKs hKt hJ hu huy hv hnv hp hpt hJC hJ' hJ'K hJ'L hG hG'K hG'L hXs hXt hsu hku hsv hkv
+    hL hnd hKs hKt hJ hu huy hv hnv hp hpt hJC hJ' hJ'K hJ'L hG hG'K hG'L hXt hsu hku hsv hkv
   obtain ⟨-, hHe, hJe, hJp, hJK⟩ := contDiff_and_periodic_and_tames_end hKH hH hJt hJeq hKs hKt hJ
   obtain ⟨E₀, hu⟩ := hu
   -- Beyond `R₂` the glued maps are Floer pairs of pants of energy at most `E`.

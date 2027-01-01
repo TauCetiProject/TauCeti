@@ -11,7 +11,7 @@ import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import TauCeti.Analysis.Fourier.CosineSine.Inversion
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Harmonic
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Function.LpSeminorm.HalfLine
 
 /-!
 # Cosine and sine transform pairs: the Cauchy kernel and Gaussians
@@ -87,7 +87,7 @@ theorem fourierCos_inv_sq_add_sq (ha : 0 < a.re) (ξ : ℝ) :
         simp only [G]
         rw [mul_comm, ← div_eq_inv_mul, div_div, add_comm])
   have hinv : 𝓕⁻ G = F := h𝓕 ▸ (by fun_prop : Continuous F).fourierInv_fourier_eq
-    (MeasureTheory.integrable_comp_abs hf) (h𝓕 ▸ hG)
+    hf.integrable_comp_abs (h𝓕 ▸ hG)
   have heven : G.Even := fun t ↦ by simp only [G, ofReal_neg, neg_sq]
   have hfun : (fun x : ℝ ↦ ((x : ℂ) ^ 2 + a ^ 2)⁻¹) = fun x ↦ π / a * G x := by
     ext x

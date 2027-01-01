@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.Algebra.RestrictedProduct.Basic
 public import TauCeti.Topology.Algebra.RestrictedProduct.Principal
+import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.Algebra.RestrictedProduct.TopologicalSpace
 
 /-!
@@ -23,6 +24,11 @@ inclusion at almost every coordinate. A closed subgroup containing every single-
 part of a point contains that point, by convergence of finite multiplicative indicators.
 These facts give both product comparisons and allow compact adelic levels to be compared with
 local levels.
+
+Suppose that the reference subgroups are open. Then a product of local subgroups is compact exactly
+when all its factors are compact and almost all of them lie in the reference subgroups. The maximal
+compact subgroups of the restricted product are the products of maximal compact subgroups almost all
+of which lie in the reference subgroups.
 
 ## References
 
@@ -174,4 +180,74 @@ theorem exists_compactOpen_product_ge (hB : ∀ i, IsOpen (B i : Set (G i)))
   · intro x hx
     exact (mem_integralSubgroupOf B _ x).mpr fun i ↦ ⟨x, hx, rfl⟩
 
+/-- When the reference subgroups are open, a product level is compact exactly when its factors are
+compact and almost all of them lie in the reference subgroups. -/
+theorem isCompact_integralSubgroupOf_iff (hB : ∀ i, IsOpen (B i : Set (G i)))
+    {V : ∀ i, Subgroup (G i)} :
+    IsCompact (integralSubgroupOf B V : Set (Πʳ i, [G i, B i])) ↔
+      (∀ i, IsCompact (V i : Set (G i))) ∧ ∀ᶠ i in cofinite, V i ≤ B i := by
+  classical
+  refine ⟨fun h ↦ ⟨fun i ↦ ?_, ?_⟩,
+    fun h ↦ isCompact_integralSubgroupOf_of_eventually_le B V h.1 h.2⟩
+  · rw [← map_evalMonoidHom_integralSubgroupOf B V i]
+    exact Subgroup.isCompact_map h _ (RestrictedProduct.continuous_eval i)
+  · filter_upwards [eventually_forall_mem_of_isCompact hB h] with i hi g hg
+    simpa using hi _ (mulSingle_mem_integralSubgroupOf_iff.2 hg)
+
+/-- **A product level `∏ i, V i` is a maximal compact subgroup of the restricted product exactly
+when every factor `V i` is a maximal compact subgroup of `G i` and almost all of them lie in the
+reference subgroups**, which are assumed to be open. -/
+theorem maximal_isCompact_integralSubgroupOf_iff (hB : ∀ i, IsOpen (B i : Set (G i)))
+    {V : ∀ i, Subgroup (G i)} :
+    Maximal (fun U : Subgroup (Πʳ i, [G i, B i]) ↦ IsCompact (U : Set (Πʳ i, [G i, B i])))
+        (integralSubgroupOf B V) ↔
+      (∀ i, Maximal (fun U : Subgroup (G i) ↦ IsCompact (U : Set (G i))) (V i)) ∧
+        ∀ᶠ i in cofinite, V i ≤ B i := by
+  classical
+  constructor
+  · intro h
+    obtain ⟨hV, hVB⟩ := (isCompact_integralSubgroupOf_iff hB).1 h.1
+    refine ⟨fun i ↦ ⟨hV i, fun U hU hle ↦ ?_⟩, hVB⟩
+    -- Replacing the factor `V i` by `U` gives a compact subgroup containing the product level.
+    have hc : IsCompact (integralSubgroupOf B (Function.update V i U) :
+        Set (Πʳ i, [G i, B i])) := by
+      refine isCompact_integralSubgroupOf_of_eventually_le B _ (fun j ↦ ?_) ?_
+      · obtain rfl | hj := eq_or_ne j i
+        · simpa using hU
+        · simpa [hj] using hV j
+      · filter_upwards [hVB, (Set.finite_singleton i).eventually_cofinite_notMem] with j hj hji
+        simpa [show j ≠ i from hji] using hj
+    have hle' : V ≤ Function.update V i U := le_update_iff.2 ⟨hle, fun _ _ ↦ le_rfl⟩
+    simpa using (integralSubgroupOf_le_integralSubgroupOf_iff B _ V).1
+      (h.2 hc ((integralSubgroupOf_le_integralSubgroupOf_iff B V _).2 hle')) i
+  · rintro ⟨hV, hVB⟩
+    refine ⟨isCompact_integralSubgroupOf_of_eventually_le B V (fun i ↦ (hV i).1) hVB,
+      fun U hU hle x hx ↦ (mem_integralSubgroupOf B V x).2 fun i ↦ ?_⟩
+    refine (hV i).2 (Subgroup.isCompact_map hU (RestrictedProduct.evalMonoidHom G i)
+      (RestrictedProduct.continuous_eval i)) ?_ ⟨x, hx, rfl⟩
+    exact (map_evalMonoidHom_integralSubgroupOf B V i).ge.trans (Subgroup.map_mono hle)
+
+/-- **The maximal compact subgroups of a restricted product are product levels**, when the reference
+subgroups are open. They are the subgroups `∏ i, V i` where every `V i` is a maximal compact
+subgroup of `G i` and almost all `V i` lie in the reference subgroups. -/
+theorem maximal_isCompact_iff_exists_eq_integralSubgroupOf (hB : ∀ i, IsOpen (B i : Set (G i)))
+    {U : Subgroup (Πʳ i, [G i, B i])} :
+    Maximal (fun U : Subgroup (Πʳ i, [G i, B i]) ↦ IsCompact (U : Set (Πʳ i, [G i, B i]))) U ↔
+      ∃ V : ∀ i, Subgroup (G i),
+        (∀ i, Maximal (fun U : Subgroup (G i) ↦ IsCompact (U : Set (G i))) (V i)) ∧
+          (∀ᶠ i in cofinite, V i ≤ B i) ∧ U = integralSubgroupOf B V := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · have hU : U = integralSubgroupOf B fun i ↦ U.map (RestrictedProduct.evalMonoidHom G i) := by
+      refine h.eq_of_le ?_ fun x hx ↦ (mem_integralSubgroupOf B _ x).2 fun i ↦ ⟨x, hx, rfl⟩
+      refine isCompact_integralSubgroupOf_of_eventually_le B _
+        (fun i ↦ Subgroup.isCompact_map h.1 _ (RestrictedProduct.continuous_eval i)) ?_
+      filter_upwards [eventually_forall_mem_of_isCompact hB h.1] with i hi
+      rintro _ ⟨x, hx, rfl⟩
+      exact hi x hx
+    obtain ⟨h₁, h₂⟩ := (maximal_isCompact_integralSubgroupOf_iff hB).1 (hU ▸ h)
+    exact ⟨_, h₁, h₂, hU⟩
+  · rintro ⟨V, hV, hVB, rfl⟩
+    exact (maximal_isCompact_integralSubgroupOf_iff hB).2 ⟨hV, hVB⟩
+
 end TauCeti
+

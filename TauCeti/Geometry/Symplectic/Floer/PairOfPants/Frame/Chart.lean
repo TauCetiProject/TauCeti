@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential.Frame.Ch
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Frame
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Compact
-import TauCeti.Topology.VectorBundle.Riemannian.Basic
+import TauCeti.Topology.VectorBundle.Riemannian.LinearFamily
 
 /-!
 # Charts along a map of the pair of pants into a closed manifold
@@ -133,29 +133,16 @@ theorem exists_pos_forall_norm_bounds [RiemannianBundle (fun x : M ↦ TangentSp
       a * ‖v‖ ≤ ‖F z v‖ ∧ ‖F z v‖ ≤ b * ‖v‖ := by
   have : FiniteDimensional ℝ W := (ρ .inf 0).symm.toLinearEquiv.finiteDimensional
   obtain ⟨C, hC, hFC⟩ := hF.exists_isCompact_forall_exists_eq
-  -- The norm of `p v` is positive and continuous in the frame `p ∈ C` and the unit vector `v`.
-  have hcont : Continuous fun q : SymplecticFrameSpace σ ω₀ × W ↦ ‖q.1.frame q.2‖ :=
-    (TauCeti.continuous_norm_bundle E (TangentSpace I : M → Type _)).comp
-      SymplecticFrameSpace.continuous_totalSpaceMk_frame_apply
-  have hCS := hC.prod (isCompact_sphere (0 : W) 1)
-  obtain ⟨a, ha, hle⟩ := hCS.exists_forall_le' hcont.continuousOn (a := 0) fun q hq ↦
-    norm_pos_iff.2 fun h ↦ by
-      have h0 := q.1.frame.map_eq_zero_iff.1 h
-      simpa [h0] using hq.2
-  obtain ⟨b, hb⟩ := hCS.exists_bound_of_continuousOn hcont.continuousOn
+  obtain ⟨a, ha, b, hab⟩ := hC.exists_pos_forall_mul_norm_le_norm_le_mul_norm
+    (f := SymplecticFrameSpace.point) (φ := fun p ↦ (p.frame : W →L[ℝ] TangentSpace I p.point))
+    (fun _ _ _ ↦ SymplecticFrameSpace.continuous_totalSpaceMk_frame_apply.continuousAt)
+    fun p _ ↦ p.frame.injective
   refine ⟨a, ha, b, fun z hz v ↦ ?_⟩
   obtain ⟨p, hp, hpF⟩ := hFC z hz
   have hv : ‖F z v‖ = ‖p.frame v‖ :=
     congrArg (fun x : TangentBundle I M ↦ ‖x.snd‖) (hpF v)
   rw [hv]
-  rcases eq_or_ne v 0 with rfl | hv0
-  · simp
-  have hn : 0 < ‖v‖ := norm_pos_iff.2 hv0
-  have hmem : (p, ‖v‖⁻¹ • v) ∈ C ×ˢ Metric.sphere (0 : W) 1 := ⟨hp, by simp [norm_smul, hn.ne']⟩
-  have h1 := hle _ hmem
-  have h2 := (Real.le_norm_self _).trans (hb _ hmem)
-  simp only [map_smul, norm_smul, norm_inv, norm_norm, ← div_eq_inv_mul] at h1 h2
-  exact ⟨(le_div_iff₀ hn).1 h1, (div_le_iff₀ hn).1 h2⟩
+  exact hab p hp v
 
 variable [I.Boundaryless] [T2Space M] [CompactSpace M]
 

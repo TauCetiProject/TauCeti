@@ -18,6 +18,7 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NormNum.Basic
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.BigOperators.Finset.Pairs
+import TauCeti.Algebra.BigOperators.Finset.Periodic
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.Field.Basic
@@ -48,6 +49,8 @@ as `w` tends to infinity.
   in a division semiring where `2 ≠ 0`.
 * `Finset.sum_range_natCast`, `Finset.sum_range_natCast_sq`: sums of naturals and their squares in
   a division ring where `2 ≠ 0` (and, for the squares, also `3 ≠ 0`).
+* `Finset.sum_range_mul_mod_add`: the sum of `a * (i % M) + b` over complete periods, in a division
+  ring where `2 ≠ 0`.
 * `Finset.prod_pow_sub_one`: factoring `q ^ (∑ i ∈ s, f i)` out of `∏ i ∈ s, (q ^ f i - 1)`.
 * `Finset.prod_sub_pow_eq_pow_sum_mul_prod_one_sub_mul_inv_pow`: factoring `w ^ (∑ i ∈ s, n i)`
   out of `∏ i ∈ s, (w - f i) ^ n i`.
@@ -164,6 +167,16 @@ theorem sum_range_add_mul_add_div_two {K : Type*} [DivisionSemiring K] [NeZero (
 theorem sum_range_natCast {K : Type*} [DivisionRing K] [NeZero (2 : K)] (n : ℕ) :
     ∑ r ∈ range n, (r : K) = n * (n - 1) / 2 :=
   (eq_div_iff two_ne_zero).2 (sum_range_natCast_mul_two n)
+
+/-- The sum of an affine function of the residues modulo `M` over `N` complete periods, in a
+division ring where `2 ≠ 0`. -/
+theorem sum_range_mul_mod_add {K : Type*} [DivisionRing K] [NeZero (2 : K)] (M N : ℕ) (a b : K) :
+    ∑ i ∈ range (M * N), (a * (i % M : ℕ) + b) = N * (a * (M * (M - 1) / 2) + M * b) := by
+  have hper : Function.Periodic (fun i : ℕ ↦ a * (i % M : ℕ) + b) M := fun i ↦ by simp
+  have hsum := sum_range_mul_eq_nsmul_of_periodic hper 0 N
+  simp only [zero_add] at hsum
+  rw [hsum, sum_congr rfl fun k hk ↦ by rw [Nat.mod_eq_of_lt (mem_range.1 hk)], sum_add_distrib,
+    ← mul_sum, sum_range_natCast, sum_const, card_range, nsmul_eq_mul, nsmul_eq_mul]
 
 /-- The sum of the squares of natural numbers below `n`, in a division ring where `2 ≠ 0` and
 `3 ≠ 0`. -/

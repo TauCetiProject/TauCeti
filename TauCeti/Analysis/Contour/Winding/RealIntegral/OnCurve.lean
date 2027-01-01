@@ -26,10 +26,11 @@ non-principal-value integral
 
 `n_s(γ) = (1 / 2π) ∫_a^b (x ẏ - y ẋ) / (x² + y²) dt`, `x + i y = γ - s`,
 
-for a closed piecewise-`C¹` immersion `γ`. `Winding.RealIntegral.Basic` proves this for an
+for a closed piecewise-`C^{1,1}` immersion `γ`. `Winding.RealIntegral.Basic` proves this for an
 absolutely continuous `γ` that avoids `s` throughout, where the winding number of a closed curve is
 already a genuine integer. This file drops
-that avoidance hypothesis: `s` may be a value of `γ`, so long as every parameter where `γ` meets
+that avoidance hypothesis for piecewise-`C¹` immersions: `s` may be a value of `γ`, so long as every
+parameter where `γ` meets
 `s` is interior to `[a, b]` **and** `derivWithin γ` is Lipschitz on a one-sided closed piece
 ending or starting there (`C^{1,1}`, possibly a different piece on each side, so a crossing may
 coincide with a breakpoint of the immersion). The generalized winding number is then a genuine
@@ -52,7 +53,8 @@ This bundles two independent facts about the single-point Cauchy principal value
 
 * **Reality** (`Re L = 0`): the real part of the truncated index integral telescopes to
   `Real.log ‖γ b - s‖ - Real.log ‖γ a - s‖` regardless of any branch-cut/slit-plane data — the
-  real part of `Complex.log` never depends on a branch — and this vanishes by closedness.
+  real part of `Complex.log` never depends on a branch — and this vanishes by closedness (equal
+  distances of the two endpoints from `s` would be enough).
 * **The integral identity** (`Im L = ∫ h`, `h` the real winding integrand): supplied directly by
   `HasCauchyPVAt.im_eq_integral_realWindingIntegrand`, since `h` is interval-integrable.
 
@@ -63,12 +65,14 @@ per-crossing windows along the sorted crossing list.
 ## Main results
 
 * `TauCeti.Contour.windingNumber_eq_real_integral_of_closed_interior_crossings` — the real
-  bounded-integrand formula for a closed immersion that avoids `s` at its basepoint (so every
-  crossing of `s`, if any, is automatically interior).
+  bounded-integrand formula for a closed piecewise-`C¹` immersion that avoids `s` at its basepoint
+  (so every crossing of `s`, if any, is automatically interior) and whose derivative is Lipschitz on
+  each side of every crossing.
 * `TauCeti.Contour.isBounded_image_realWindingIntegrand_of_interior_crossings` and
   `TauCeti.Contour.intervalIntegrable_realWindingIntegrand_of_interior_crossings` — the
   boundedness and interval-integrability facts the formula above is built from, for callers that
-  need those facts rather than just the equality.
+  need those facts rather than just the equality. The curve need not be closed, but every crossing
+  of `s` must be interior, with the same one-sided Lipschitz condition.
 
 ## Provenance
 
@@ -337,7 +341,8 @@ assumption -- the caller must instead directly supply that every crossing of `s`
 which closedness would otherwise buy for free (an endpoint avoiding `s` forces the other endpoint
 to as well, so no crossing can sit exactly at either). Closedness's other role is to show the
 principal value's real part vanishes, which is a one-line addition on top of what this theorem
-already supplies (`L.re = Real.log ‖γ b - s‖ - Real.log ‖γ a - s‖`, zero exactly when `γ a = γ b`).
+already supplies (`L.re = Real.log ‖γ b - s‖ - Real.log ‖γ a - s‖`, which is zero exactly when the
+endpoints, which avoid `s`, are equidistant from it, in particular when `γ a = γ b`).
 
 Unlike the off-curve case, the real winding integrand `h t := realWindingIntegrand (γ t - s)
 (deriv γ t)`'s boundedness and interval-integrability are not assumed here: both are derived from
@@ -495,7 +500,7 @@ theorem windingNumber_eq_real_integral_of_closed_interior_crossings
       ht.2.lt_of_ne (by intro h; exact hs_max (h ▸ h_eq))⟩
   -- Closedness is used only here: to show every crossing is interior (above) and that the
   -- principal value's real part vanishes (`hRe` below, `= Real.log ‖γ b - s‖ -
-  -- Real.log ‖γ a - s‖` by `hRe0`, which is `0` exactly when `γ a = γ b`). The boundedness,
+  -- Real.log ‖γ a - s‖` by `hRe0`, which is `0` because `γ a = γ b`). The boundedness,
   -- integrability, and Cauchy-PV construction themselves need no closedness assumption -- see
   -- `isBounded_image_realWindingIntegrand_of_interior_crossings` and
   -- `intervalIntegrable_realWindingIntegrand_of_interior_crossings` above, which project them

@@ -10,8 +10,8 @@ public import TauCeti.Analysis.Fourier.CosineSine
 import Mathlib.MeasureTheory.Measure.Lebesgue.Integral
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.JordanTest
+import TauCeti.MeasureTheory.Function.LpSeminorm.HalfLine
 import TauCeti.MeasureTheory.Function.Sign
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Topology.EMetricSpace.BoundedVariation
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 
@@ -83,7 +83,7 @@ theorem tendsto_fourierCos_inversion (hf : IntegrableOn f (Ioi 0)) (hx : 0 < x)
     (hm : Tendsto f (𝓝[<] x) (𝓝 fm)) (hp : Tendsto f (𝓝[>] x) (𝓝 fp)) :
     Tendsto (fun R : ℝ ↦ 2 * ∫ ξ in (0 : ℝ)..R, (Real.cos (2 * π * x * ξ) : ℂ) * fourierCos f ξ)
       atTop (𝓝 ((fm + fp) / 2)) := by
-  refine (tendsto_integral_folded (MeasureTheory.integrable_comp_abs hf)
+  refine (tendsto_integral_folded hf.integrable_comp_abs
     (fun y hy ↦ by rw [abs_of_pos hy]) hx hbv hm hp).congr fun R ↦ ?_
   rw [← intervalIntegral.integral_const_mul]
   refine intervalIntegral.integral_congr fun ξ _ ↦ ?_
@@ -103,9 +103,7 @@ theorem tendsto_fourierSin_inversion (hf : IntegrableOn f (Ioi 0)) (hx : 0 < x)
     (hm : Tendsto f (𝓝[<] x) (𝓝 fm)) (hp : Tendsto f (𝓝[>] x) (𝓝 fp)) :
     Tendsto (fun R : ℝ ↦ 2 * ∫ ξ in (0 : ℝ)..R, (Real.sin (2 * π * x * ξ) : ℂ) * fourierSin f ξ)
       atTop (𝓝 ((fm + fp) / 2)) := by
-  have hF : Integrable fun y : ℝ ↦ (Real.sign y : ℂ) * f |y| := by
-    simpa only [real_smul] using hf.integrable_sign_smul_comp_abs
-  refine (tendsto_integral_folded hF
+  refine (tendsto_integral_folded hf.integrable_sign_mul_comp_abs
     (fun y hy ↦ by simp [abs_of_pos hy, Real.sign_of_pos hy]) hx hbv hm hp).congr fun R ↦ ?_
   have hFs (ξ : ℝ) : 𝓕 (fun y : ℝ ↦ (Real.sign y : ℂ) * f |y|) ξ = -I * fourierSin f ξ := by
     rw [fourierSin_eq_fourier hf, ← mul_assoc, neg_mul, I_mul_I, neg_neg, one_mul]
