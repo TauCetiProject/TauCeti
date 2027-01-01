@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Gibbs.Ising.Basic
-import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
-import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
 
 /-!
 # The single-site kernels of the Ising model
@@ -17,10 +15,6 @@ in the volume `{i}` is `-(β S + h) σ_i`, where `S` is the sum of the spins at 
 `i` (`TauCeti.hamiltonian_isingPotential_singleton`). So the single-site kernel at `i` gives the
 spin at `i` the value `+1` with probability `(1 + tanh (β S + h)) / 2`
 (`TauCeti.measureReal_isingKernel_singleton_plusOn`).
-
-A spin takes only two values, so two laws of the spin at `i` differ on every event by at most as
-much as their probabilities of the value `+1` differ
-(`MeasureTheory.Measure.abs_real_setOf_apply_mem_sub_le_plusOn`).
 
 ## References
 
@@ -105,24 +99,5 @@ theorem measureReal_isingKernel_singleton_plusOn (i : Site d) (ω : IsingConfig 
   simp only [hH, htrue, hfalse, mul_one, mul_neg, neg_neg, Real.tanh_eq]
   field_simp
   ring
-
-/-- For finite measures of equal mass, the masses of any event
-that depends only on the spin at `i` differ by at most as much as the masses of the
-spin `+1`. -/
-theorem _root_.MeasureTheory.Measure.abs_real_setOf_apply_mem_sub_le_plusOn
-    (μ ν : Measure (IsingConfig d)) [IsFiniteMeasure μ] (h : μ Set.univ = ν Set.univ)
-    (i : Site d) (A : Set Bool) :
-    |μ.real {x | x.val i ∈ A} - ν.real {x | x.val i ∈ A}| ≤
-      |μ.real (plusOn {i}) - ν.real (plusOn {i})| := by
-  let f := fun x : IsingConfig d ↦ !(x.val i)
-  have hf : Measurable f :=
-    (measurable_of_countable Bool.not).comp ((measurable_pi_apply i).comp measurable_subtypeVal)
-  have hm : μ.map f Set.univ = ν.map f Set.univ := by
-    simp only [Measure.map_apply hf MeasurableSet.univ, Set.preimage_univ, h]
-  have he : f ⁻¹' (Bool.not ⁻¹' A) = {x | x.val i ∈ A} := by ext; simp [f]
-  have hp : f ⁻¹' {true} = plusOn {i} := by ext; simp [f]
-  have ht := abs_measureReal_sub_le_tvDist_div_two hm (Bool.not ⁻¹' A)
-  rw [tvDist_eq_two_mul_abs_measureReal_true hm, mul_div_cancel_left₀ _ two_ne_zero] at ht
-  simpa only [map_measureReal_apply hf .of_discrete, he, hp] using ht
 
 end TauCeti

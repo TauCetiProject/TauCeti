@@ -21,9 +21,10 @@ measure. Above `β_c(d)` the Gibbs measure is never unique. The definition alone
 is unique at every `β < β_c(d)`; that is a consequence of the monotonicity of the spontaneous
 magnetization in `β`, which is not proved here.
 
-Dobrushin's condition for the model without field, `d tanh (2 β) < 1`, gives the lower bound
-`β_c(d) ≥ artanh (1 / d) / 2`, which is `log 3 / 4 = 0.2746…` for `d = 2`. In particular `β_c(d)` is
-positive in every dimension. In dimension one, and in the degenerate dimension zero, where the model
+Dobrushin's condition for the model without field, `d tanh (2 β) < 1`, holds for all sufficiently
+small `β > 0`, so `β_c(d)` is positive in every dimension. For `d ≥ 2` it gives the explicit lower
+bound `β_c(d) ≥ artanh (1 / d) / 2`, which is `log 3 / 4 = 0.2746…` for `d = 2`.
+In dimension one, and in the degenerate dimension zero, where the model
 has a single spin, the Gibbs measure is unique at every `β`, so the critical inverse temperature
 is infinite.
 
@@ -87,7 +88,7 @@ theorem not_existsUnique_isIsingGibbs (h : isingCriticalBeta d < ENNReal.ofReal 
   fun hν ↦ h.not_ge (ofReal_le_isingCriticalBeta hν)
 
 /-- **The high-temperature lower bound.** If `d tanh (2 β) ≤ 1`, then `β ≤ β_c(d)`.
-At equality, approach `β` from below to apply the strict uniqueness criterion. -/
+The bound includes the endpoint `d tanh (2 β) = 1`. -/
 theorem _root_.LE.le.le_isingCriticalBeta_of_tanh_two_mul (h : d * Real.tanh (2 * β) ≤ 1) :
     ENNReal.ofReal β ≤ isingCriticalBeta d := by
   refine le_of_tendsto (x := nhdsWithin β (Set.Iio β))
@@ -103,8 +104,9 @@ theorem _root_.LE.le.le_isingCriticalBeta_of_tanh_two_mul (h : d * Real.tanh (2 
       (Nat.cast_pos.2 hd)) h
   · simp [ENNReal.ofReal_of_nonpos hb₀]
 
-/-- **The weaker lower bound.** If `2 d tanh β < 1`, then `β ≤ β_c(d)`. This follows from
-`LE.le.le_isingCriticalBeta_of_tanh_two_mul`, since `tanh (2 β) ≤ 2 tanh β` for `β ≥ 0`. -/
+/-- **The weaker lower bound.** If `2 d tanh β < 1`, then `β ≤ β_c(d)`.
+For `β ≥ 0` this hypothesis is stronger than that of
+`LE.le.le_isingCriticalBeta_of_tanh_two_mul`. -/
 theorem le_isingCriticalBeta (h : 2 * d * Real.tanh β < 1) :
     ENNReal.ofReal β ≤ isingCriticalBeta d := by
   obtain hβ | hβ := le_total 0 β

@@ -9,6 +9,7 @@ public import TauCeti.Probability.Gibbs.Dobrushin.Basic
 public import TauCeti.Probability.Gibbs.Ising.Basic
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic.Bounds
+import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
 import TauCeti.Probability.Gibbs.Ising.HighTemperature
 import TauCeti.Probability.Gibbs.Ising.SingleSite
 
@@ -32,7 +33,7 @@ other `2 d - 1` neighbours. This is an odd number, so `|R| ≥ 1`; the change is
 ## Main results
 
 * `SimpleGraph.Adj.dobrushinCoeff_isingKernel_zero`: `c_{ij} = tanh (2 |β|) / 2` for nearest
-  neighbours. `SimpleGraph.Adj.exists_isingKernel_zero_attaining` gives a witnessing pair.
+  neighbours. `SimpleGraph.Adj.exists_abs_measureReal_isingKernel_zero_sub_eq` gives witnesses.
 * `Real.tsum_dobrushinCoeff_isingKernel_zero`: `∑_j c_{ij} = d tanh (2 |β|)`.
 * `LT.lt.existsUnique_isIsingGibbs_zero_of_tanh`: if `d tanh (2 |β|) < 1`, there is exactly one
   Gibbs measure at field `0`.
@@ -54,16 +55,9 @@ namespace TauCeti
 
 variable {d : ℕ} {β : ℝ}
 
-private theorem _root_.SimpleGraph.Adj.odd_card_erase_neighborFinset_latticeGraph
-    {i j : Site d} (hij : (latticeGraph d).Adj i j) :
-    Odd #(((latticeGraph d).neighborFinset i).erase j) := by
-  have hcard := card_erase_add_one ((SimpleGraph.mem_neighborFinset (latticeGraph d) i j).2 hij)
-  rw [SimpleGraph.card_neighborFinset_eq_degree, latticeGraph_degree] at hcard
-  exact ⟨d - 1, by omega⟩
-
 /-- Two boundary conditions differing at `j` attain the sharp change in the probability of
 spin `+1` at `i`. The remaining neighbours have spin sum one. -/
-theorem _root_.SimpleGraph.Adj.exists_isingKernel_zero_attaining {i j : Site d}
+theorem _root_.SimpleGraph.Adj.exists_abs_measureReal_isingKernel_zero_sub_eq {i j : Site d}
     (hij : (latticeGraph d).Adj i j) (β : ℝ) :
     ∃ ω ω' : IsingConfig d, (∀ k, k ≠ j → ω.val k = ω'.val k) ∧ ω.val j ≠ ω'.val j ∧
       (∑ k ∈ ((latticeGraph d).neighborFinset i).erase j, spin ω.val k) = 1 ∧
@@ -102,7 +96,11 @@ theorem _root_.SimpleGraph.Adj.dobrushinCoeff_isingKernel_zero {i j : Site d}
       (1 + Real.tanh (β * (spin ω.val j + ∑ k ∈ N.erase j, spin ω.val k))) / 2 := by
     rw [measureReal_isingKernel_singleton_plusOn, add_zero, ← add_sum_erase _ _ hjN]
   refine le_antisymm (dobrushinCoeff_le fun ω ω' hω A _ ↦ ENNReal.ofReal_le_ofReal ?_) ?_
-  · refine (Measure.abs_real_setOf_apply_mem_sub_le_plusOn _ _ (by simp) i A).trans ?_
+  · have hf : Measurable (fun x : IsingConfig d ↦ x.val i) :=
+      (measurable_pi_apply i).comp measurable_subtypeVal
+    refine (hf.abs_measureReal_preimage_sub_le_singleton (by simp) A false).trans ?_
+    have hp : (fun x : IsingConfig d ↦ x.val i) ⁻¹' {false} = plusOn {i} := by ext; simp
+    rw [hp]
     have hR : ∑ k ∈ N.erase j, spin ω'.val k = ∑ k ∈ N.erase j, spin ω.val k :=
       sum_congr rfl fun k hk ↦ by rw [spin_def, spin_def, hω k (ne_of_mem_erase hk)]
     simp only [hS, hR]
@@ -121,7 +119,7 @@ theorem _root_.SimpleGraph.Adj.dobrushinCoeff_isingKernel_zero {i j : Site d}
       simp only [spin_of_true, spin_of_false, hj, hj', hplus, hminus, sub_self, abs_zero, h0, key]
     rw [abs_sub_comm]
     exact key
-  · obtain ⟨ω, ω', hω, _, _, heq⟩ := hij.exists_isingKernel_zero_attaining β
+  · obtain ⟨ω, ω', hω, _, _, heq⟩ := hij.exists_abs_measureReal_isingKernel_zero_sub_eq β
     have hset : (plusOn {i} : Set (IsingConfig d)) = {y | y.val i ∈ ({false} : Set Bool)} := by
       ext y
       simp
