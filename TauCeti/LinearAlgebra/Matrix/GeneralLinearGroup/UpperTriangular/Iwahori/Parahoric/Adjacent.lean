@@ -58,27 +58,6 @@ theorem mem_parahoricSubgroup_update_iff (I : Ideal R) (hij : i ⋖ j) {g : GL m
     split_ifs <;> grind
   rw [key, and_imp]
 
-/-- The matrices which are upper triangular modulo `I` lie in the parahoric subgroup with the single
-block `{i, j}`. -/
-theorem upperTriangularCongruenceSubgroup_le_parahoricSubgroup_update (I : Ideal R) (hij : i ⋖ j) :
-    upperTriangularCongruenceSubgroup m I ≤
-      parahoricSubgroup (OrderDual.toDual ∘ Function.update id j i) I := fun _ hg ↦
-  (mem_parahoricSubgroup_update_iff I hij).2 fun _ _ hab _ ↦
-    mem_upperTriangularCongruenceSubgroup_iff.1 hg hab
-
-/-- The permutation matrix of the transposition of `i` and `j` lies in the parahoric subgroup for a
-labelling which gives `i` and `j` the same label. -/
-theorem permutationGL_swap_mem_parahoricSubgroup_update (I : Ideal R) (i j : m) :
-    permutationGL (k := R) (Equiv.swap i j) ∈
-      parahoricSubgroup (OrderDual.toDual ∘ Function.update id j i) I := by
-  refine (mem_parahoricSubgroup _ I).2 fun a b hab ↦ ?_
-  have hne : Equiv.swap i j a ≠ b := by
-    rintro rfl
-    refine hab.ne (congrArg OrderDual.toDual ?_)
-    simp only [Function.update_apply, id, Equiv.swap_apply_def]
-    split_ifs <;> simp_all
-  simp [permutationGL_coe, Equiv.Perm.permMatrix, PEquiv.toMatrix_apply, hne]
-
 /-- Over a local ring, an element of the parahoric subgroup with the single block `{i, j}` which is
 not in the Iwahori subgroup is the product of a transvection at `(i, j)`, of the permutation matrix
 of the transposition of `i` and `j`, and of an element of the Iwahori subgroup. -/
@@ -106,13 +85,12 @@ theorem exists_eq_transvectionUnit_mul_permutationGL_swap_mul [IsLocalRing R] (h
         transvectionUnit hij.1.ne (-((g : Matrix m m R) i i * ↑v⁻¹)) * g : GL m R) :
           Matrix m m R) a b = (g : Matrix m m R) (Equiv.swap i j a) b -
             if a = j then (g : Matrix m m R) i i * ↑v⁻¹ * (g : Matrix m m R) j b else 0 := by
-      rw [mul_assoc, Units.val_mul, permutationGL_coe, Equiv.Perm.permMatrix, Equiv.Perm.inv_def,
-        PEquiv.toMatrix_toPEquiv_mul, Matrix.submatrix_apply, Units.val_mul,
-        coe_transvectionUnit_eq_one_add_single, Matrix.add_mul, Matrix.one_mul, Matrix.add_apply]
-      by_cases haj : a = j
-      · simp [haj, sub_eq_add_neg]
-      · have : Equiv.swap i j a ≠ i := by rw [Equiv.swap_apply_def]; split_ifs <;> grind
-        simp [haj, this]
+      have hsw : (a = j → Equiv.swap i j a = i) ∧ (a ≠ j → Equiv.swap i j a ≠ i) := by
+        rw [Equiv.swap_apply_def]
+        grind
+      by_cases haj : a = j <;>
+        simp [mul_assoc, permutationGL_coe, Equiv.Perm.permMatrix, PEquiv.toMatrix_toPEquiv_mul,
+          coe_transvectionUnit_eq_one_add_single, Matrix.add_mul, hsw, haj, sub_eq_add_neg]
     rw [happ]
     by_cases haj : a = j
     · subst haj

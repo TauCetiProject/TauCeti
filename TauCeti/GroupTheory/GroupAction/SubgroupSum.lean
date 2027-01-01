@@ -43,7 +43,7 @@ under `HasUniqueDiv V`. They concern a different invariance, in the function: th
   translated by `P`, then they are constant on the orbits of `P`.
 * `Subgroup.actionSum_comp_smul_of_sum_eq`: a criterion for a translate of `f` to have the same sums
   over `H` as `f`.
-* `Subgroup.sum_eq_card_smul_of_actionSum_smul`: the evaluation of `∑ x, f x`.
+* `Subgroup.sum_eq_card_nsmul_of_actionSum_smul`: the evaluation of `∑ x, f x`.
 -/
 
 public section
@@ -71,14 +71,14 @@ theorem actionSum_smul (H : Subgroup G) (f : X → V) {h : G} (hh : h ∈ H) (x 
     H.actionSum f (h • x) = H.actionSum f x := by
   have := Fintype.ofFinite (H.map (toPermHom G X))
   simp only [actionSum_apply]
-  exact Fintype.sum_equiv (Equiv.mulRight ⟨_, mem_map_of_mem (toPermHom G X) hh⟩) _ _ fun σ ↦ rfl
+  exact Fintype.sum_equiv (Equiv.mulRight ⟨_, mem_map_of_mem (toPermHom G X) hh⟩) _ _ fun σ ↦ by simp
 
 /-- The sums over `H` do not change when the function is translated by an element of `H`. -/
 theorem actionSum_comp_smul (H : Subgroup G) (f : X → V) {h : G} (hh : h ∈ H) (x : X) :
     H.actionSum (fun y ↦ f (h • y)) x = H.actionSum f x := by
   have := Fintype.ofFinite (H.map (toPermHom G X))
   simp only [actionSum_apply]
-  exact Fintype.sum_equiv (Equiv.mulLeft ⟨_, mem_map_of_mem (toPermHom G X) hh⟩) _ _ fun σ ↦ rfl
+  exact Fintype.sum_equiv (Equiv.mulLeft ⟨_, mem_map_of_mem (toPermHom G X) hh⟩) _ _ fun σ ↦ by simp
 
 /-- The sums over `H` are additive in the function. -/
 theorem actionSum_sum (H : Subgroup G) {ι : Type*} (s : Finset ι) (f : ι → X → V) (x : X) :
@@ -107,7 +107,7 @@ theorem sum_actionSum [Fintype X] (H : Subgroup G) (f : X → V) :
 
 /-- If `H ≤ P` and the sums of `f` over `H` do not change when `f` is translated by `P`, then the
 sums over `H` and over `P` are proportional. -/
-theorem card_smul_actionSum_eq_of_le {H P : Subgroup G} (hHP : H ≤ P) {f : X → V}
+theorem card_nsmul_actionSum_eq_of_le {H P : Subgroup G} (hHP : H ≤ P) {f : X → V}
     (hf : ∀ p ∈ P, ∀ x, H.actionSum (fun y ↦ f (p • y)) x = H.actionSum f x) (x : X) :
     Nat.card (H.map (toPermHom G X)) • P.actionSum f x =
       Nat.card (P.map (toPermHom G X)) • H.actionSum f x := by
@@ -129,20 +129,22 @@ theorem card_smul_actionSum_eq_of_le {H P : Subgroup G} (hHP : H ≤ P) {f : X �
   simp only [actionSum_apply]
   exact sum_comm
 
-/-- If `H ≤ P` and the sums of `f` over `H` do not change when `f` is translated by `P`, then they
-are constant on the orbits of `P`. -/
+/-- Suppose that multiplication by every nonzero natural number is injective on `V`. If `H ≤ P` and
+the sums of `f` over `H` do not change when `f` is translated by `P`, then they are constant on the
+orbits of `P`. -/
 theorem actionSum_smul_of_le [HasUniqueDiv V] {H P : Subgroup G} (hHP : H ≤ P) {f : X → V}
     (hf : ∀ p ∈ P, ∀ x, H.actionSum (fun y ↦ f (p • y)) x = H.actionSum f x) {p : G} (hp : p ∈ P)
     (x : X) : H.actionSum f (p • x) = H.actionSum f x := by
   have := Nat.card_pos (α := P.map (toPermHom G X))
   refine nsmul_right_injective this.ne' ?_
   dsimp only
-  rw [← card_smul_actionSum_eq_of_le hHP hf, ← card_smul_actionSum_eq_of_le hHP hf,
+  rw [← card_nsmul_actionSum_eq_of_le hHP hf, ← card_nsmul_actionSum_eq_of_le hHP hf,
     P.actionSum_smul f hp]
 
-/-- Let `s` be an element of `G`, and let `u i` and `v i` be elements of `H` such that the sums of
-`f (s (u i) x)` and of `f ((v i) x)` over `i` agree for all `x`. Then the translate of `f` by `s`
-has the same sums over `H` as `f`. -/
+/-- Suppose that multiplication by every nonzero natural number is injective on `V`. Let `s` be an
+element of `G`, and let `u i` and `v i`, for `i` in a nonempty finite type, be elements of `H` such
+that the sums of `f (s (u i) x)` and of `f ((v i) x)` over `i` agree for all `x`. Then the translate
+of `f` by `s` has the same sums over `H` as `f`. -/
 theorem actionSum_comp_smul_of_sum_eq [HasUniqueDiv V] (H : Subgroup G) {ι : Type*} [Fintype ι]
     [Nonempty ι] {f : X → V} {s : G} {u v : ι → G} (hu : ∀ i, u i ∈ H) (hv : ∀ i, v i ∈ H)
     (h : ∀ x, ∑ i, f (s • u i • x) = ∑ i, f (v i • x)) (x : X) :
@@ -161,9 +163,11 @@ theorem actionSum_comp_smul_of_sum_eq [HasUniqueDiv V] (H : Subgroup G) {ι : Ty
         rw [← card_univ]
         exact sum_eq_card_nsmul fun i _ ↦ H.actionSum_comp_smul f (hv i) x
 
-/-- **Evaluation of a sum over a transitive finite set.** If `f` is constant on the orbit `H x₀` and
-its sums over `H` are invariant under a set of generators of `G`, then `∑ x, f x = |X| f x₀`. -/
-theorem sum_eq_card_smul_of_actionSum_smul [Fintype X] [IsPretransitive G X] [HasUniqueDiv V]
+/-- **Evaluation of a sum over a transitive finite set.** Suppose that multiplication by every
+nonzero natural number is injective on `V`. If `f` is constant on the orbit `H x₀` and its sums over
+`H`, as a function of the point, are invariant under a set of generators of `G`, then
+`∑ x, f x = |X| f x₀`. -/
+theorem sum_eq_card_nsmul_of_actionSum_smul [Fintype X] [IsPretransitive G X] [HasUniqueDiv V]
     (H : Subgroup G) {f : X → V} {S : Set G} (hS : Subgroup.closure S = ⊤)
     (h : ∀ g ∈ S, ∀ x, H.actionSum f (g • x) = H.actionSum f x) {x₀ : X}
     (h₀ : ∀ g ∈ H, f (g • x₀) = f x₀) :

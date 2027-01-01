@@ -40,10 +40,15 @@ cardinality `q`.
 
 ## Main results
 
-* `TauCeti.mul_hallLittlewoodAlternant_add_eq`, `TauCeti.mul_hallLittlewoodAlternant_add_single_eq`:
-  the relation for a covering pair `i ⋖ j`, and its half if `a_i = a_j`, at nonzero `x_i`.
-* `TauCeti.sum_range_pow_mul_sub_eq_zero`: the relation for a string of exponents, at nonzero `x_i`
-  and for `t` with nonzero image.
+* `TauCeti.hallLittlewoodAlternant_comp_perm`: a permutation of the `x_i` multiplies the sum by its
+  sign.
+* `TauCeti.hallLittlewoodAlternant_add_const`: adding a constant `c` to the exponents multiplies the
+  sum by `(∏ i, x_i) ^ c`, at nonzero `x_i`.
+* `TauCeti.mul_hallLittlewoodAlternant_add_eq`: the relation for a covering pair `i ⋖ j`, at nonzero
+  `x_i`.
+* `TauCeti.mul_hallLittlewoodAlternant_add_single_eq_of_apply_eq`: its half if `a_i = a_j`.
+* `TauCeti.sum_range_pow_mul_sub_eq_zero_of_eq_zpow_mul_hallLittlewoodAlternant`: the relation for
+  a string of exponents, at nonzero `x_i` and for `t` with nonzero image.
 * `TauCeti.hallLittlewoodAlternant_natCast`: the factorization for a decreasing vector of natural
   numbers.
 
@@ -73,6 +78,26 @@ theorem hallLittlewoodAlternant_def (t : R) (x : Fin n → L) (a : Fin n → ℤ
       ∏ p : Fin n × Fin n with p.1 < p.2, (x (w p.1) - algebraMap R L t * x (w p.2))) :=
   (rfl)
 
+/-- The alternating sum is alternating: permuting the points `x_i` multiplies it by the sign of the
+permutation. -/
+theorem hallLittlewoodAlternant_comp_perm (t : R) (x : Fin n → L) (a : Fin n → ℤ)
+    (σ : Perm (Fin n)) :
+    hallLittlewoodAlternant t (x ∘ σ) a = Perm.sign σ • hallLittlewoodAlternant t x a := by
+  simp only [hallLittlewoodAlternant_def, smul_sum]
+  refine Fintype.sum_equiv (Equiv.mulLeft σ) _ _ fun w ↦ ?_
+  simp [smul_smul, ← mul_assoc]
+
+/-- At nonzero points `x_i`, adding a constant `c` to the exponents multiplies the alternating sum by
+`(∏ i, x_i) ^ c`. -/
+theorem hallLittlewoodAlternant_add_const (t : R) {x : Fin n → L} (hx : ∀ i, x i ≠ 0)
+    (a : Fin n → ℤ) (c : ℤ) :
+    hallLittlewoodAlternant t x (fun i ↦ a i + c) =
+      (∏ i, x i) ^ c * hallLittlewoodAlternant t x a := by
+  simp only [hallLittlewoodAlternant_def, mul_sum, mul_smul_comm]
+  refine sum_congr rfl fun w _ ↦ congrArg _ ?_
+  simp_rw [zpow_add₀ (hx _), prod_mul_distrib, prod_zpow, Equiv.prod_comp w x]
+  ring
+
 /-- The difference of the two sides of the rank one relation is an alternating sum of monomials with
 coefficients `Q w` which do not change when `w` is multiplied by the transposition. -/
 private theorem exists_mul_sub_eq_sum {t : R} {x : Fin n → L} (hx : ∀ i, x i ≠ 0) {i j : Fin n}
@@ -87,21 +112,15 @@ private theorem exists_mul_sub_eq_sum {t : R} {x : Fin n → L} (hx : ∀ i, x i
     rw [prod_eq_single k (fun l _ hl ↦ by simp [hl]) (by simp)]
     simp
   let E (w : Perm (Fin n)) : L :=
-    ∏ p ∈ ({p : Fin n × Fin n | p.1 < p.2} : Finset _).erase (i, j),
-      (x (w p.1) - algebraMap R L t * x (w p.2))
-  have hE (w : Perm (Fin n)) :
-      ∏ p : Fin n × Fin n with p.1 < p.2, (x (w p.1) - algebraMap R L t * x (w p.2)) =
-        (x (w i) - algebraMap R L t * x (w j)) * E w :=
-    (mul_prod_erase {p : Fin n × Fin n | p.1 < p.2}
-      (fun p ↦ x (w p.1) - algebraMap R L t * x (w p.2)) (a := (i, j)) (by simpa using hij.1)).symm
-  refine ⟨fun w ↦ (algebraMap R L t * x (w i) - x (w j)) *
-    ((x (w i) - algebraMap R L t * x (w j)) * E w), fun w ↦ ?_, fun a ↦ ?_⟩
-  · have hEw : E (w * swap i j) = E w :=
-      prod_filter_lt_erase_comp_swap hij fun k l ↦ x (w k) - algebraMap R L t * x (w l)
-    simp only [hEw, Perm.coe_mul, Function.comp_apply, swap_apply_left, swap_apply_right]
+    ∏ p : Fin n × Fin n with p.1 < p.2, (x (w p.1) - algebraMap R L t * x (w p.2))
+  refine ⟨fun w ↦ (algebraMap R L t * x (w i) - x (w j)) * E w, fun w ↦ ?_, fun a ↦ ?_⟩
+  · obtain ⟨r, h₁, h₂⟩ :=
+      exists_prod_lt_comp_swap (fun k l ↦ x (w k) - algebraMap R L t * x (w l)) hij
+    simp only [E, prod_filter, Perm.coe_mul, Function.comp_apply, h₁, h₂, swap_apply_left,
+      swap_apply_right]
     ring
   · simp only [hallLittlewoodAlternant_def, mul_sum, ← sum_sub_distrib, mul_smul_comm, ← smul_sub,
-      hmon, hE]
+      hmon, E]
     refine sum_congr rfl fun w _ ↦ congrArg _ ?_
     ring
 
@@ -133,8 +152,8 @@ theorem mul_hallLittlewoodAlternant_add_eq {t : R} {x : Fin n → L} (hx : ∀ i
 `i ⋖ j` and a vector `a` with `a_i = a_j`, the alternating sum at `a + e_j` is `t` times the one at
 `a + e_i`. This is half of the relation `TauCeti.mul_hallLittlewoodAlternant_add_eq`, also in
 characteristic two. -/
-theorem mul_hallLittlewoodAlternant_add_single_eq {t : R} {x : Fin n → L} (hx : ∀ i, x i ≠ 0)
-    {i j : Fin n} (hij : i ⋖ j) {a : Fin n → ℤ} (ha : a i = a j) :
+theorem mul_hallLittlewoodAlternant_add_single_eq_of_apply_eq {t : R} {x : Fin n → L}
+    (hx : ∀ i, x i ≠ 0) {i j : Fin n} (hij : i ⋖ j) {a : Fin n → ℤ} (ha : a i = a j) :
     algebraMap R L t * hallLittlewoodAlternant t x (a + Pi.single i 1) =
       hallLittlewoodAlternant t x (a + Pi.single j 1) := by
   obtain ⟨Q, hQ, h⟩ := exists_mul_sub_eq_sum (t := t) hx hij
@@ -143,28 +162,11 @@ theorem mul_hallLittlewoodAlternant_add_single_eq {t : R} {x : Fin n → L} (hx 
   have hcomp : a ∘ swap i j = a := funext fun l ↦ apply_swap_eq_self ha l
   rw [hQ, prod_zpow_mul_swap, hcomp]
 
-/-- Moving `k` units from `a i` to `a j`, for `i ⋖ j`, lowers `∑_{l < m} a l` by `k`. -/
-private theorem sum_filter_lt_add_smul_single_sub_single {i j : Fin n} (hij : i ⋖ j) (a : Fin n → ℤ)
-    (k : ℤ) :
-    ∑ p : Fin n × Fin n with p.1 < p.2, (a + k • (Pi.single j 1 - Pi.single i 1) : Fin n → ℤ) p.1 =
-      (∑ p : Fin n × Fin n with p.1 < p.2, a p.1) - k := by
-  have h (l : Fin n) : ∑ p : Fin n × Fin n with p.1 < p.2, (Pi.single l 1 : Fin n → ℤ) p.1 =
-      #(Ioi l) := by
-    rw [sum_finset_product' _ univ Ioi (by simp) (f := fun a _ ↦ (Pi.single l 1 : Fin n → ℤ) a)]
-    simp [Pi.single_apply]
-  have hcard : #(Ioi i) = #(Ioi j) + 1 := by
-    rw [← card_insert_of_notMem (notMem_Ioi_self (b := j)), insert_Ioi, ← coe_inj.1 (by
-      rw [coe_Ioi, coe_Ici, hij.Ioi_eq] : (Ioi i : Set (Fin n)) = Ici j)]
-  simp only [Pi.add_apply, Pi.smul_apply, Pi.sub_apply, sum_add_distrib, ← smul_sum,
-    sum_sub_distrib, h, hcard]
-  push_cast
-  ring
-
 /-- **The rank one relation along a string.** Let all the `x_i` and the image of `t` be nonzero, and
 let `F a = t ^ (∑_{k < l} a_k) R_a(x)` be the twisted alternating sums. For a covering pair `i ⋖ j`
 and `a_i - a_j = d`, the differences of `F` at consecutive points of `a, a + α, …, a + d α`, where
 `α = e_j - e_i`, sum to zero with the weights `1, t, …, t ^ (d - 1)`. -/
-theorem sum_range_pow_mul_sub_eq_zero {t : R} {x : Fin n → L}
+theorem sum_range_pow_mul_sub_eq_zero_of_eq_zpow_mul_hallLittlewoodAlternant {t : R} {x : Fin n → L}
     (hx : ∀ i, x i ≠ 0) (ht : algebraMap R L t ≠ 0) {i j : Fin n} (hij : i ⋖ j) {a : Fin n → ℤ}
     {d : ℕ} (hd : a i = a j + d) {F : (Fin n → ℤ) → L}
     (hF : ∀ b, F b = algebraMap R L t ^ (∑ p : Fin n × Fin n with p.1 < p.2, b p.1) *
@@ -200,7 +202,7 @@ theorem sum_range_pow_mul_sub_eq_zero {t : R} {x : Fin n → L}
     · have h := mul_hallLittlewoodAlternant_add_eq (t := t) hx hij b
       rwa [hshift _ _ h₁, hshift _ _ h₂, h₁, h₂] at h
     · rintro rfl
-      have h := mul_hallLittlewoodAlternant_add_single_eq (t := t) hx hij (a := b) (by
+      have h := mul_hallLittlewoodAlternant_add_single_eq_of_apply_eq (t := t) hx hij (a := b) (by
         simp [hb, hne, hne.symm, hd]
         ring)
       rwa [hshift _ _ h₁, h₁] at h

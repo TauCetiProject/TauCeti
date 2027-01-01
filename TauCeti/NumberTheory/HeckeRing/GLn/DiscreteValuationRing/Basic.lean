@@ -37,6 +37,8 @@ the product of an upper unitriangular matrix, a diagonal matrix of powers of `π
 * `HeckeRing.GLn.diagGL_inv_mul_map_mul_mem_integralGL`: for `d` equal to `π` on a set of indices
   and to `1` off it, `diag(d)⁻¹ γ diag(d)` is integral when the entries `γ_{ab}` with `a` in the
   set and `b` outside it lie in the maximal ideal.
+* `HeckeRing.GLn.exists_diagonal_eq_diagonal_zpow_mul`: an invertible diagonal matrix is the product
+  of a diagonal matrix of powers of `π` and an element of `GL_ι(R)`.
 * `HeckeRing.GLn.exists_eq_mul_diagonal_zpow_mul`: the Iwasawa decomposition
   `GL_ι(K) = ⋃_λ N(K) π^λ GL_ι(R)`.
 -/
@@ -81,6 +83,20 @@ theorem diagGL_inv_mul_map_mul_mem_integralGL {ι : Type*} [Fintype ι] [Decidab
     (IsDiscreteValuationRing.injective_algebraMap_of_irreducible hϖ hπ)
     (A := Matrix.of A) (by ext a b; exact hA a b)
 
+/-- Every invertible diagonal matrix over the fraction field is the product of a diagonal matrix of
+powers of the uniformizer and an element of `GL_ι(R)`. -/
+theorem exists_diagonal_eq_diagonal_zpow_mul [IsFractionRing R K] {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) (t : ι → Kˣ) :
+    ∃ l : ι → ℤ, ∃ κ ∈ integralGL R K ι,
+      GeneralLinearGroup.diagonal t = GeneralLinearGroup.diagonal (fun i ↦ π ^ l i) * κ := by
+  choose l w hwl using fun i ↦ IsDiscreteValuationRing.exists_units_eq_smul_zpow_of_irreducible
+    (K := K) hϖ (t i).ne_zero
+  refine ⟨l, _, ⟨GeneralLinearGroup.diagonal w, rfl⟩, ?_⟩
+  rw [map_diagGL, ← map_mul]
+  congr 1
+  ext i
+  simp [hwl, hπ, mul_comm, Units.smul_def, Algebra.smul_def]
+
 /-- **The Iwasawa decomposition** `GL_ι(K) = ⋃_λ N(K) π^λ GL_ι(R)`, with `N` the group of upper
 unitriangular matrices and `λ` running over the integer vectors. -/
 theorem exists_eq_mul_diagonal_zpow_mul [IsFractionRing R K] {ι : Type*} [Fintype ι]
@@ -90,16 +106,12 @@ theorem exists_eq_mul_diagonal_zpow_mul [IsFractionRing R K] {ι : Type*} [Finty
   obtain ⟨κ, hκ⟩ := ValuationRing.exists_mul_map_blockTriangular R (id : ι → ι) (g : Matrix ι ι K)
   let b : upperTriangularGroup ι K := ⟨g * GeneralLinearGroup.map (algebraMap R K) κ,
     UpperTriangularGroup.mem_iff.2 hκ⟩
-  choose l w hwl using fun i ↦ IsDiscreteValuationRing.exists_units_eq_smul_zpow_of_irreducible
-    (K := K) hϖ (UpperTriangularGroup.diag b i).ne_zero
-  have hd : UpperTriangularGroup.diag b =
-      (fun i ↦ π ^ l i) * fun i ↦ Units.map (algebraMap R K : R →* K) (w i) := by
-    ext i
-    simp [hwl, hπ, mul_comm, Units.smul_def, Algebra.smul_def]
+  obtain ⟨l, κ', hκ', hd⟩ :=
+    exists_diagonal_eq_diagonal_zpow_mul hϖ hπ (UpperTriangularGroup.diag b)
   refine ⟨b * (GeneralLinearGroup.diagonal (UpperTriangularGroup.diag b))⁻¹,
     (UpperTriangularGroup.mul_inv_diagGL_mem_upperUnitriangularGroup_iff b _).2 rfl, l,
-    GeneralLinearGroup.map (algebraMap R K) (GeneralLinearGroup.diagonal w * κ⁻¹), ⟨_, rfl⟩, ?_⟩
-  rw [map_mul, map_diagGL, hd, map_mul, map_inv]
+    κ' * (GeneralLinearGroup.map (algebraMap R K) κ)⁻¹, mul_mem hκ' (inv_mem ⟨κ, rfl⟩), ?_⟩
+  rw [hd]
   simp only [b]
   group
 

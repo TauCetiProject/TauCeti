@@ -32,7 +32,8 @@ dominance-triangular in the monomial symmetric polynomials:
 (`TauCeti.exists_hallLittlewood_eq_sum_smul_msymm`). This is the property through which `P_λ`
 is compared with other monic dominance-triangular families, such as the specializations of
 Macdonald's polynomials. In particular the coefficient of `x^λ` in `P_λ(x; t)` is `1`
-(`TauCeti.coeff_hallLittlewood_self`).
+(`TauCeti.coeff_hallLittlewood_self`), and so are the coefficients at the rearrangements of `λ`
+(`TauCeti.coeff_hallLittlewood_comp_perm`).
 
 `P_λ(x; t)` is the symmetrization `a_δ⁻¹ ∑_w sgn(w) w(p)` of
 
@@ -322,5 +323,17 @@ theorem coeff_hallLittlewood_self (t : R) {lam : Fin N → ℕ} (hlam : Antitone
   simp only [hrow] at h
   rw [h, hweight, coeff_sum_smul_msymm R c (degree_rowLenWeight_ofPartition ν hν),
     weightPartition_rowLenWeight ν hν, hc]
+
+/-- For a decreasing weight `λ`, the coefficient of `x^(λ ∘ σ)` in `P_λ(x; t)` is `1` for every
+permutation `σ`, since `P_λ` is symmetric. -/
+theorem coeff_hallLittlewood_comp_perm (t : R) {lam : Fin N → ℕ} (hlam : Antitone lam)
+    (σ : Equiv.Perm (Fin N)) :
+    (hallLittlewood t lam).coeff (Finsupp.equivFunOnFinite.symm (lam ∘ σ)) = 1 := by
+  have h : Finsupp.equivFunOnFinite.symm (lam ∘ σ) =
+      (Finsupp.equivFunOnFinite.symm lam).mapDomain σ.symm := by
+    ext i
+    simp [Finsupp.mapDomain_equiv_apply]
+  rw [h, ← hallLittlewood_isSymmetric t lam σ.symm,
+    MvPolynomial.coeff_rename_mapDomain _ σ.symm.injective, coeff_hallLittlewood_self t hlam]
 
 end TauCeti

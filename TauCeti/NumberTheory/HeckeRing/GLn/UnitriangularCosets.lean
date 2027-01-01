@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 import TauCeti.Algebra.Algebra.IsUnit
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.DiagonalConjugation
 
 /-!
 # The cosets `ϖ ^ a * u * GL_m(R)` for `u` upper unitriangular
@@ -26,6 +27,8 @@ image of a unit of `R` for `k ≠ 0`.
 
 * `HeckeRing.GLn.eq_of_diagGL_zpow_mul_inv_mul_mem_integralGL`: the coset `ϖ ^ a * u * GL_m(R)`
   determines the exponents `a`.
+* `HeckeRing.GLn.exists_forall_apply_diagonal_zpow_eq`: a function on `N(K) \ GL_m(K) / GL_m(R)` can
+  have arbitrary values at the matrices `ϖ ^ a`.
 * `HeckeRing.GLn.finite_setOf_exists_apply_diagGL_zpow_mul_ne_zero`: a right `GL_m(R)`-invariant
   function supported on finitely many cosets is nonzero somewhere on `ϖ ^ a N(K)` for only finitely
   many `a`.
@@ -88,6 +91,45 @@ theorem eq_of_diagGL_zpow_mul_inv_mul_mem_integralGL [LinearOrder m] (hϖ : ¬Is
   have hba := hnonneg (c := a i - b i) (UpperTriangularGroup.diag ⟨g, hgtri⟩ i)⁻¹
     (by rw [map_inv, hdiag, ← _root_.zpow_neg, neg_sub])
   omega
+
+/-- For every function `F` on exponent vectors there is a function on `GL_m(K)`, left invariant
+under the upper unitriangular matrices and right invariant under `GL_m(R)`, whose value at `ϖ ^ a`
+is `F a`. -/
+theorem exists_forall_apply_diagonal_zpow_eq [LinearOrder m] {V : Type*} (hϖ : ¬IsUnit ϖ)
+    (hπ : algebraMap R K ϖ = π) (F : (m → ℤ) → V) :
+    ∃ Ψ : GL m K → V, (∀ u ∈ upperUnitriangularGroup m K, ∀ g, Ψ (u * g) = Ψ g) ∧
+      (∀ g, ∀ κ ∈ integralGL R K m, Ψ (g * κ) = Ψ g) ∧
+      ∀ a, Ψ (GeneralLinearGroup.diagonal fun i ↦ π ^ a i) = F a := by
+  -- `P g a` says that `g` lies in `N(K) * ϖ ^ a * GL_m(R)`, and `Ψ g` is `F a` for such an `a`
+  let P (g : GL m K) (a : m → ℤ) : Prop := ∃ u ∈ upperUnitriangularGroup m K,
+    ∃ κ ∈ integralGL R K m, g = u * GeneralLinearGroup.diagonal (fun i ↦ π ^ a i) * κ
+  have hP {g : GL m K} {a b : m → ℤ} (ha : P g a) (hb : P g b) : a = b := by
+    obtain ⟨u, hu, κ, hκ, rfl⟩ := ha
+    obtain ⟨v, hv, κ', hκ', h⟩ := hb
+    have hconj (c : m → ℤ) {w : GL m K} (hw : w ∈ upperUnitriangularGroup m K) :=
+      (Subgroup.mem_normalizer_iff''.1
+        (UpperUnitriangularGroup.diagGL_mem_normalizer fun i ↦ π ^ c i) w).1 hw
+    have key := mul_mem hκ (inv_mem hκ')
+    rw [← inv_mul_eq_iff_eq_mul.2 ((eq_mul_inv_iff_mul_eq.2 h.symm).trans (mul_assoc _ _ _))]
+      at key
+    exact eq_of_diagGL_zpow_mul_inv_mul_mem_integralGL hϖ hπ (hconj a hu) (hconj b hv)
+      (by simpa [mul_assoc] using key)
+  refine ⟨fun g ↦ F (Classical.epsilon (P g)), fun v hv g ↦ ?_, fun g κ' hκ' ↦ ?_, fun a ↦ ?_⟩
+  · refine congrArg (F <| Classical.epsilon ·) (funext fun a ↦ propext ⟨?_, ?_⟩)
+    · rintro ⟨u, hu, κ, hκ, h⟩
+      exact ⟨v⁻¹ * u, mul_mem (inv_mem hv) hu, κ, hκ, by
+        rw [mul_assoc, mul_assoc, ← mul_assoc u, ← h, inv_mul_cancel_left]⟩
+    · rintro ⟨u, hu, κ, hκ, rfl⟩
+      exact ⟨v * u, mul_mem hv hu, κ, hκ, by simp only [mul_assoc]⟩
+  · refine congrArg (F <| Classical.epsilon ·) (funext fun a ↦ propext ⟨?_, ?_⟩)
+    · rintro ⟨u, hu, κ, hκ, h⟩
+      exact ⟨u, hu, κ * κ'⁻¹, mul_mem hκ (inv_mem hκ'), by
+        rw [← mul_assoc, ← h, mul_inv_cancel_right]⟩
+    · rintro ⟨u, hu, κ, hκ, rfl⟩
+      exact ⟨u, hu, κ * κ', mul_mem hκ hκ', by simp only [mul_assoc]⟩
+  · have ha : P (GeneralLinearGroup.diagonal fun i ↦ π ^ a i) a :=
+      ⟨1, one_mem _, 1, one_mem _, by simp⟩
+    exact congrArg F (hP (Classical.epsilon_spec ⟨a, ha⟩) ha)
 
 /-- Let `f` be a function on `GL_m(K)` which is right invariant under the image of `GL_m(R)` and
 supported on finitely many cosets. For only finitely many exponents `a` is `f` nonzero somewhere on

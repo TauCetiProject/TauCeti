@@ -11,7 +11,9 @@ import TauCeti.NumberTheory.HeckeRing.Commensurated
 import TauCeti.RepresentationTheory.HeckeAlgebra.DoubleCoset
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.GroupTheory.GroupAction.SubgroupSum
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Character
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Parahoric.Adjacent
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvection
 
 /-!
 # Spherical averages of functions invariant under unitriangular matrices
@@ -21,7 +23,7 @@ with `q` elements. Let `Ψ` be a function on `GL_n(K)`, with values in a field o
 zero, which is left invariant under the upper unitriangular matrices `N(K)` and right invariant
 under `GL_n(R)`, so that it is determined by its values at the matrices `ϖ ^ μ`. Suppose that for
 every pair of consecutive indices `i < j` and every `μ` with `μ_i - μ_j = d ≥ 0` these values
-satisfy
+satisfy the *rank one relation*
 
 `∑_{k < d} q ^ (-k) (Ψ (ϖ ^ (μ + (k + 1) α)) - Ψ (ϖ ^ (μ + k α))) = 0`, where `α = e_j - e_i`.
 
@@ -72,23 +74,19 @@ private theorem apply_map_iwahori_mul_diagonal (hπ : algebraMap R K ϖ = π)
   have hκ : D⁻¹ * GeneralLinearGroup.map (algebraMap R K) l * D ∈ integralGL R K (Fin n) := by
     let A : Matrix (Fin n) (Fin n) R := fun a b ↦
       ϖ ^ (lam b - lam a).toNat * (l : Matrix (Fin n) (Fin n) R) a b
-    refine mem_integralGL_of_map_eq (IsFractionRing.injective R K) (A := A)
-      (u := GeneralLinearGroup.det l) ?_ ?_
-    · ext a b
-      have hent : ((D⁻¹ * GeneralLinearGroup.map (algebraMap R K) l * D : GL (Fin n) K) :
-          Matrix (Fin n) (Fin n) K) a b = ((π ^ (lam b - lam a) : Kˣ) : K) *
-            algebraMap R K ((l : Matrix (Fin n) (Fin n) R) a b) := by
-        rw [diagGL_inv_mul_mul_apply, GeneralLinearGroup.map_apply, _root_.zpow_sub,
-          Units.val_mul (π ^ lam b), mul_right_comm, mul_comm ((π ^ lam b : Kˣ) : K)]
-      rw [hent, Matrix.map_apply, map_mul]
-      rcases le_or_gt b a with hab | hab
-      · obtain ⟨d, hd⟩ := Int.eq_ofNat_of_zero_le (sub_nonneg.2 (hlam hab))
-        simp [hd, hπ]
-      · have : (l : Matrix (Fin n) (Fin n) R) a b = 0 := hl hab
-        simp [this]
-    · rw [← GeneralLinearGroup.val_det_apply, map_mul, map_mul, map_inv, mul_right_comm,
-        inv_mul_cancel, one_mul, GeneralLinearGroup.map_det]
-      rfl
+    refine inv_mul_map_mul_mem_integralGL_of_map_eq (IsFractionRing.injective R K) (A := A) ?_
+    ext a b
+    have hent : ((D⁻¹ * GeneralLinearGroup.map (algebraMap R K) l * D : GL (Fin n) K) :
+        Matrix (Fin n) (Fin n) K) a b = ((π ^ (lam b - lam a) : Kˣ) : K) *
+          algebraMap R K ((l : Matrix (Fin n) (Fin n) R) a b) := by
+      rw [diagGL_inv_mul_mul_apply, GeneralLinearGroup.map_apply, _root_.zpow_sub,
+        Units.val_mul (π ^ lam b), mul_right_comm, mul_comm ((π ^ lam b : Kˣ) : K)]
+    rw [hent, Matrix.map_apply, map_mul]
+    rcases le_or_gt b a with hab | hab
+    · obtain ⟨d, hd⟩ := Int.eq_ofNat_of_zero_le (sub_nonneg.2 (hlam hab))
+      simp [hd, hπ]
+    · have : (l : Matrix (Fin n) (Fin n) R) a b = 0 := hl hab
+      simp [this]
   rw [show g = u * l by rw [hldef, mul_inv_cancel_left], map_mul, mul_assoc, hN _ hu',
     show GeneralLinearGroup.map (algebraMap R K) l * D =
       D * (D⁻¹ * GeneralLinearGroup.map (algebraMap R K) l * D) by group, hK _ _ hκ]
@@ -111,9 +109,18 @@ private theorem actionSum_swap_smul [Finite (ResidueField R)] [Field V] [CharZer
     (iwahori (Fin n) R).actionSum f (permutationGL (k := R) (Equiv.swap i j) • x) =
       (iwahori (Fin n) R).actionSum f x := by
   have := Fintype.ofFinite X
+  -- the parahoric subgroup with the single block `{i, j}` contains the Iwahori subgroup and `s`
+  have hanti : Antitone (OrderDual.toDual ∘ Function.update id j i) := fun a b hab ↦ by
+    have h₁ := hij.1
+    have h₂ := hij.2 (c := a)
+    simp only [Function.comp_apply, OrderDual.toDual_le_toDual, Function.update_apply, id]
+    grind
+  have hs : permutationGL (Equiv.swap i j) ∈
+      parahoricSubgroup (OrderDual.toDual ∘ Function.update id j i) (maximalIdeal R) :=
+    leviSubgroup_le_parahoricSubgroup _ _ <| permutationGL_mem_leviSubgroup fun a ↦
+      Equiv.apply_swap_eq_self (by simp [Function.update_apply]) a
   refine Subgroup.actionSum_smul_of_le
-    (upperTriangularCongruenceSubgroup_le_parahoricSubgroup_update (maximalIdeal R) hij)
-    (fun p hp x ↦ ?_) (permutationGL_swap_mem_parahoricSubgroup_update _ i j) x
+    (hanti.upperTriangularCongruenceSubgroup_le_parahoricSubgroup _) (fun p hp x ↦ ?_) hs x
   by_cases hpI : p ∈ iwahori (Fin n) R
   · exact Subgroup.actionSum_comp_smul _ f hpI x
   obtain ⟨c, κ, hκ, rfl⟩ := exists_eq_transvectionUnit_mul_permutationGL_swap_mul hij hp hpI
@@ -127,28 +134,19 @@ private theorem actionSum_swap_smul [Finite (ResidueField R)] [Field V] [CharZer
   rw [Subgroup.actionSum_comp_smul _ (fun y ↦ f (permutationGL (k := R) (Equiv.swap i j) • y)) hκ]
   choose M hM using fun y : X ↦
     exists_forall_sum_apply_swap_mul_eq hϖ hπ hN hK hij hrel (r y)
-  have : Finite (R ⧸ maximalIdeal R ^ univ.sup M) := Nat.finite_of_card_ne_zero <| by
-    rw [IsDiscreteValuationRing.natCard_quotient_maximalIdeal_pow]
-    exact pow_ne_zero _ Nat.card_pos.ne'
   have := Fintype.ofFinite (R ⧸ maximalIdeal R ^ univ.sup M)
   refine Subgroup.actionSum_comp_smul_of_sum_eq _
     (u := fun e : R ⧸ maximalIdeal R ^ univ.sup M ↦ transvectionUnit hlt.ne e.out)
     (v := fun e ↦ transvectionUnit hlt.ne' (ϖ * e.out)) (fun e ↦ ?_) (fun e ↦ ?_) (fun y ↦ ?_) x
-  · refine mem_upperTriangularCongruenceSubgroup_iff.2 fun a b hba ↦ ?_
-    have : ¬(i = a ∧ j = b) := by rintro ⟨rfl, rfl⟩; exact hlt.not_gt hba
-    simp [transvection, this, hba.ne']
-  · refine mem_upperTriangularCongruenceSubgroup_iff.2 fun a b hba ↦ ?_
-    have hmem : ϖ * e.out ∈ maximalIdeal R :=
-      Ideal.mul_mem_right _ _ ((mem_maximalIdeal _).2 hϖ.not_isUnit)
-    by_cases hab : j = a ∧ i = b
-    · simpa [transvection, hab, hba.ne'] using hmem
-    · simp [transvection, hab, hba.ne']
+  · exact (transvectionUnit_mem_upperTriangularCongruenceSubgroup_iff _ _).2 (.inl hlt)
+  · exact (transvectionUnit_mem_upperTriangularCongruenceSubgroup_iff _ _).2
+      (.inr (Ideal.mul_mem_right _ _ ((mem_maximalIdeal _).2 hϖ.not_isUnit)))
   · simpa only [← mul_smul, hf, map_mul, map_transvectionUnit, map_permutationGL, mul_assoc]
       using hM y _ (le_sup (mem_univ y))
 
 /-- Let `Ψ` have values in a field of characteristic zero, be left invariant under the upper
 unitriangular matrices and right invariant under `GL_n(R)`, and suppose that its values at the
-matrices `ϖ ^ μ` satisfy the rank one relation for all pairs of consecutive indices. For a
+matrices `ϖ ^ μ` satisfy the rank one relation `hrel` for all pairs of consecutive indices. For a
 decreasing `λ`, the sum of `Ψ` over the finite set `X` of left cosets of `GL_n(R)` in
 `GL_n(R) ϖ ^ λ GL_n(R)` is `|X| Ψ (ϖ ^ λ)`. -/
 theorem finsum_mem_apply_out_eq_card_nsmul [Finite (ResidueField R)] [Field V] [CharZero V]
@@ -176,7 +174,8 @@ theorem finsum_mem_apply_out_eq_card_nsmul [Finite (ResidueField R)] [Field V] [
     MulAction.compHom _ (GeneralLinearGroup.map (algebraMap R K))
   have hsmul (g : GL (Fin n) R) (h : GL (Fin n) K) :
       g • (QuotientGroup.mk h : GL (Fin n) K ⧸ integralGL R K (Fin n)) =
-        QuotientGroup.mk (GeneralLinearGroup.map (algebraMap R K) g * h) := rfl
+        QuotientGroup.mk (GeneralLinearGroup.map (algebraMap R K) g * h) := by
+    rw [MulAction.compHom_smul_def, MulAction.Quotient.smul_mk, smul_eq_mul]
   let x₀ : GL (Fin n) K ⧸ integralGL R K (Fin n) := QuotientGroup.mk D
   have hXorb : X = MulAction.orbit (GL (Fin n) R) x₀ := by
     ext x
@@ -199,9 +198,8 @@ theorem finsum_mem_apply_out_eq_card_nsmul [Finite (ResidueField R)] [Field V] [
   let f (x : MulAction.orbit (GL (Fin n) R) x₀) : V := Ψ x.val.out
   have hf (g : GL (Fin n) R) (x : MulAction.orbit (GL (Fin n) R) x₀) :
       f (g • x) = Ψ (GeneralLinearGroup.map (algebraMap R K) g * x.val.out) := by
-    rw [← hmk, ← hsmul, QuotientGroup.out_eq']
-    rfl
-  have key := (iwahori (Fin n) R).sum_eq_card_smul_of_actionSum_smul (f := f)
+    rw [← hmk, ← hsmul, QuotientGroup.out_eq', ← MulAction.orbit.coe_smul]
+  have key := (iwahori (Fin n) R).sum_eq_card_nsmul_of_actionSum_smul (f := f)
     (closure_iwahori_union_permutationGL_swap_eq_top (R := R) n) ?_
     (x₀ := ⟨x₀, MulAction.mem_orbit_self x₀⟩) ?_
   · rw [← finsum_set_coe_eq_finsum_mem, finsum_eq_sum_of_fintype, Nat.card_eq_fintype_card, ← hmk D]

@@ -24,10 +24,10 @@ changes by an even integer.
   symmetric function, under any equivalence of index types.
 * `TauCeti.prod_filter_lt_comp_of_strictAnti`, `TauCeti.sum_filter_lt_comp_of_strictAnti`: a
   strictly decreasing equivalence exchanges the entries of the pairs.
-* `TauCeti.prod_filter_lt_erase_comp_swap`, `TauCeti.sum_filter_lt_erase_comp_swap`: the invariance
-  under the exchange of `i ⋖ j`, for any function, once the pair `(i, j)` is left out.
 * `TauCeti.sum_filter_lt_sub_comp_perm_sub`: the difference for `a p.1 - a p.2` is
   `2 • ∑ (a (σ p.1) - a p.1)`.
+* `TauCeti.sum_filter_lt_add_smul_single_sub_single`: the change of the sum of `a p.1` when a
+  multiple of `e_j - e_i` is added to `a`, for `i ⋖ j`.
 -/
 
 public section
@@ -60,23 +60,6 @@ theorem prod_filter_lt_comp_of_strictAnti {κ M : Type*} [Fintype κ] [LinearOrd
     ∏ p : ι × ι with p.1 < p.2, f (e p.1) (e p.2) = ∏ p : κ × κ with p.1 < p.2, f p.2 p.1 :=
   prod_equiv ((Equiv.prodComm _ _).trans (e.prodCongr e)) (by simp [he.lt_iff_gt]) (by simp)
 
-/-- The pairs `p.1 < p.2` other than a covering pair `i ⋖ j` are permuted by the exchange of `i`
-and `j`, so a product over them does not change under this exchange. -/
-@[to_additive /-- The pairs `p.1 < p.2` other than a covering pair `i ⋖ j` are permuted by the
-exchange of `i` and `j`, so a sum over them does not change under this exchange. -/]
-theorem prod_filter_lt_erase_comp_swap {M : Type*} [CommMonoid M] {i j : ι} (hij : i ⋖ j)
-    (f : ι → ι → M) :
-    ∏ p ∈ ({p : ι × ι | p.1 < p.2} : Finset (ι × ι)).erase (i, j),
-        f (Equiv.swap i j p.1) (Equiv.swap i j p.2) =
-      ∏ p ∈ ({p : ι × ι | p.1 < p.2} : Finset (ι × ι)).erase (i, j), f p.1 p.2 := by
-  refine prod_equiv ((Equiv.swap i j).prodCongr (Equiv.swap i j)) (fun ⟨a, b⟩ ↦ ?_) fun _ _ ↦ rfl
-  have hlt := hij.1
-  have hi (c : ι) (hc : c ≠ i) (hcj : c < j) : c < i := (not_lt.1 (hij.2 · hcj)).lt_of_ne hc
-  have hj (c : ι) (hc : c ≠ j) (hci : i < c) : j < c := (not_lt.1 (hij.2 hci)).lt_of_ne' hc
-  simp only [mem_erase, mem_filter, mem_univ, true_and, ne_eq, Prod.mk.injEq,
-    Equiv.prodCongr_apply, Prod.map_apply, Equiv.swap_apply_def]
-  split_ifs <;> grind
-
 /-- **Parity of the change under a permutation.** Permuting the indices changes the sum of
 `a i - a j` over the pairs `i < j` by twice the sum of `a (σ i) - a i` over these pairs. -/
 theorem sum_filter_lt_sub_comp_perm_sub {M : Type*} [AddCommGroup M] (a : ι → M)
@@ -89,5 +72,29 @@ theorem sum_filter_lt_sub_comp_perm_sub {M : Type*} [AddCommGroup M] (a : ι →
   rw [← eq_sub_iff_add_eq] at h
   rw [h]
   abel
+
+/-- For a covering pair `i ⋖ j`, adding `k (e_j - e_i)` to `a` lowers the sum of `a p.1` over the
+pairs `p.1 < p.2` by `k`, since there is one more index above `i` than above `j`. -/
+theorem sum_filter_lt_add_smul_single_sub_single {A : Type*} [Ring A] {i j : ι} (hij : i ⋖ j)
+    (a : ι → A) (k : A) :
+    ∑ p : ι × ι with p.1 < p.2, (a + k • (Pi.single j 1 - Pi.single i 1) : ι → A) p.1 =
+      (∑ p : ι × ι with p.1 < p.2, a p.1) - k := by
+  classical
+  have h (l : ι) : ∑ p : ι × ι with p.1 < p.2, (Pi.single l 1 : ι → A) p.1 =
+      (#{x | l < x} : A) := by
+    rw [sum_finset_product' _ univ (fun a ↦ {x | a < x}) (by simp)
+      (f := fun a _ ↦ (Pi.single l 1 : ι → A) a)]
+    simp [Pi.single_apply]
+  have hcard : #{x | i < x} = #{x | j < x} + 1 := by
+    rw [← card_insert_of_notMem (a := j) (by simp)]
+    congr 1
+    ext x
+    have h₁ := hij.1
+    have h₂ := hij.2 (c := x)
+    simp only [mem_filter_univ, mem_insert]
+    grind
+  simp only [Pi.add_apply, Pi.smul_apply, Pi.sub_apply, smul_eq_mul, sum_add_distrib, ← mul_sum,
+    sum_sub_distrib, h, hcard]
+  rw [Nat.cast_add, Nat.cast_one, sub_add_cancel_left, mul_neg_one, sub_eq_add_neg]
 
 end TauCeti
