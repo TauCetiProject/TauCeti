@@ -13,7 +13,8 @@ public import TauCeti.CategoryTheory.Action.Preadditive
 
 For objects `A` and `B` with an action of a group `G` in a preadditive category, `Action.homRep` is
 the integral representation on the morphisms `A.V ⟶ B.V`, where `G` acts by conjugation. It is
-functorial in `A` and `B` (`Action.homRepMap`) and in the category (`Action.homRepMapFunctor`).
+functorial in `A` and `B` (`Action.Hom.homRepMap`) and in the category
+(`CategoryTheory.Functor.mapHomRep`).
 -/
 
 public section
@@ -39,52 +40,105 @@ lemma homRep_ρ_apply (A B : Action C G) (g : G) (f : A.V ⟶ B.V) :
     (A.homRep B).ρ g f = (A.ρ g⁻¹).asHom ≫ f ≫ (B.ρ g).asHom :=
   A.homDistribMulAction_smul B g f
 
+/-- Evaluate a composite of maps of representations in two steps. The proofs below apply this to
+morphisms of `C`, because `rw` does not see them as elements of `homRep`. -/
+private lemma comp_hom_eq {X Y Z : Rep.{v} ℤ G} {φ : X ⟶ Y} {ψ : Y ⟶ Z} {x : X} {y : Y} {z : Z}
+    (h : φ.hom x = y) (h' : ψ.hom y = z) : (φ ≫ ψ).hom x = z := by
+  rw [Rep.hom_comp, Representation.IntertwiningMap.comp_apply, h, h']
+
 /-- Composition with equivariant morphisms on both sides, `f ↦ p ≫ f ≫ q`. -/
-noncomputable def homRepMap {A A' B B' : Action C G} (p : A' ⟶ A) (q : B ⟶ B') :
+noncomputable def Hom.homRepMap {A A' B B' : Action C G} (p : A' ⟶ A) (q : B ⟶ B') :
     A.homRep B ⟶ A'.homRep B' :=
   Rep.ofHom
     { toLinearMap :=
         ((Preadditive.leftComp _ p.hom).comp (Preadditive.rightComp _ q.hom)).toIntLinearMap
       isIntertwining' := fun g ↦ LinearMap.ext fun (f : A.V ⟶ B.V) ↦ by
-        -- Both sides are values of linear maps at `f`, by definition.
-        change p.hom ≫ ((A.homRep B).ρ g f) ≫ q.hom = (A'.homRep B').ρ g (p.hom ≫ f ≫ q.hom)
-        rw [homRep_ρ_apply, homRep_ρ_apply]
-        simp only [Category.assoc, ← p.comm_assoc, q.comm] }
+        rw [LinearMap.comp_apply, LinearMap.comp_apply]
+        -- `leftComp` and `rightComp` have no evaluation lemma, so their values are unfolded here.
+        refine (congrArg _ (homRep_ρ_apply A B g f)).trans
+          (.trans ?_ (homRep_ρ_apply A' B' g (p.hom ≫ f ≫ q.hom)).symm)
+        exact (by simp only [Category.assoc, ← p.comm_assoc, q.comm] :
+          p.hom ≫ ((A.ρ g⁻¹).asHom ≫ f ≫ (B.ρ g).asHom) ≫ q.hom =
+            (A'.ρ g⁻¹).asHom ≫ (p.hom ≫ f ≫ q.hom) ≫ (B'.ρ g).asHom) }
 
 @[simp]
-lemma homRepMap_hom_apply {A A' B B' : Action C G} (p : A' ⟶ A) (q : B ⟶ B') (f : A.V ⟶ B.V) :
-    (homRepMap p q).hom f = p.hom ≫ f ≫ q.hom :=
+lemma Hom.homRepMap_hom_apply {A A' B B' : Action C G} (p : A' ⟶ A) (q : B ⟶ B')
+    (f : A.V ⟶ B.V) : (p.homRepMap q).hom f = p.hom ≫ f ≫ q.hom :=
   (rfl)
 
 @[simp]
-lemma homRepMap_id (A B : Action C G) : homRepMap (𝟙 A) (𝟙 B) = 𝟙 (A.homRep B) := by
+lemma Hom.homRepMap_id (A B : Action C G) :
+    Hom.homRepMap (𝟙 A) (𝟙 B) = 𝟙 (A.homRep B) := by
   ext (f : A.V ⟶ B.V)
-  exact (homRepMap_hom_apply _ _ f).trans (by simp : 𝟙 A.V ≫ f ≫ 𝟙 B.V = f)
+  exact (Hom.homRepMap_hom_apply _ _ f).trans (by simp : 𝟙 A.V ≫ f ≫ 𝟙 B.V = f)
 
 @[reassoc]
-lemma homRepMap_comp {A A' A'' B B' B'' : Action C G} (p : A' ⟶ A) (p' : A'' ⟶ A') (q : B ⟶ B')
-    (q' : B' ⟶ B'') : homRepMap (p' ≫ p) (q ≫ q') = homRepMap p q ≫ homRepMap p' q' := by
+lemma Hom.homRepMap_comp {A A' A'' B B' B'' : Action C G} (p : A' ⟶ A) (p' : A'' ⟶ A')
+    (q : B ⟶ B') (q' : B' ⟶ B'') :
+    Hom.homRepMap (p' ≫ p) (q ≫ q') = p.homRepMap q ≫ p'.homRepMap q' := by
   ext (f : A.V ⟶ B.V)
-  exact (homRepMap_hom_apply _ _ f).trans <|
-    (by simp : (p' ≫ p).hom ≫ f ≫ (q ≫ q').hom = p'.hom ≫ (p.hom ≫ f ≫ q.hom) ≫ q'.hom)
+  refine (Hom.homRepMap_hom_apply _ _ f).trans (.trans ?_ (comp_hom_eq
+    (Hom.homRepMap_hom_apply p q f) (Hom.homRepMap_hom_apply p' q' (p.hom ≫ f ≫ q.hom))).symm)
+  exact (by simp : (p' ≫ p).hom ≫ f ≫ (q ≫ q').hom = p'.hom ≫ (p.hom ≫ f ≫ q.hom) ≫ q'.hom)
+
+end Action
+
+namespace CategoryTheory.Functor
+
+open Action
+
+variable {C D E : Type*} [Category.{v} C] [Preadditive C] [Category.{v} D] [Preadditive D]
+  [Category.{v} E] [Preadditive E] {G : Type*} [Group G]
 
 /-- The action `f ↦ F.map f` of an additive functor on morphisms, as a map of representations. -/
-noncomputable def homRepMapFunctor {D : Type*} [Category.{v} D] [Preadditive D] (F : C ⥤ D)
-    [F.Additive] (A B : Action C G) :
+noncomputable def mapHomRep (F : C ⥤ D) [F.Additive] (A B : Action C G) :
     A.homRep B ⟶ ((F.mapAction G).obj A).homRep ((F.mapAction G).obj B) :=
   Rep.ofHom
     { toLinearMap := (F.mapAddHom (X := A.V) (Y := B.V)).toIntLinearMap
       isIntertwining' := fun g ↦ LinearMap.ext fun (f : A.V ⟶ B.V) ↦ by
-        -- Both sides are values of linear maps at `f`, by definition.
-        change F.map ((A.homRep B).ρ g f) =
-          (((F.mapAction G).obj A).homRep ((F.mapAction G).obj B)).ρ g (F.map f)
-        simp only [homRep_ρ_apply, F.map_comp]
-        rfl }
+        rw [LinearMap.comp_apply, LinearMap.comp_apply, AddMonoidHom.coe_toIntLinearMap,
+          coe_mapAddHom]
+        refine (congrArg F.map (homRep_ρ_apply A B g f)).trans (.trans ?_
+          (homRep_ρ_apply ((F.mapAction G).obj A) ((F.mapAction G).obj B) g (F.map f)).symm)
+        rw [F.map_comp, F.map_comp, F.mapAction_obj_ρ_apply_asHom,
+          F.mapAction_obj_ρ_apply_asHom] }
 
 @[simp]
-lemma homRepMapFunctor_hom_apply {D : Type*} [Category.{v} D] [Preadditive D] (F : C ⥤ D)
-    [F.Additive] (A B : Action C G) (f : A.V ⟶ B.V) :
-    (homRepMapFunctor F A B).hom f = F.map f :=
+lemma mapHomRep_hom_apply (F : C ⥤ D) [F.Additive] (A B : Action C G) (f : A.V ⟶ B.V) :
+    (F.mapHomRep A B).hom f = F.map f :=
   (rfl)
 
-end Action
+/-- The identity functor induces the identity. -/
+@[simp]
+lemma mapHomRep_id (A B : Action C G) : (𝟭 C).mapHomRep A B = 𝟙 (A.homRep B) := by
+  ext (f : A.V ⟶ B.V)
+  exact mapHomRep_hom_apply (𝟭 C) A B f
+
+/-- A composite of functors induces the composite, under the identification
+`Functor.mapActionComp` of the two actions on the image objects. -/
+lemma mapHomRep_comp (F : C ⥤ D) [F.Additive] (F' : D ⥤ E) [F'.Additive] (A B : Action C G) :
+    (F ⋙ F').mapHomRep A B =
+      F.mapHomRep A B ≫ F'.mapHomRep ((F.mapAction G).obj A) ((F.mapAction G).obj B) ≫
+        ((mapActionComp G F F').hom.app A).homRepMap ((mapActionComp G F F').inv.app B) := by
+  ext (f : A.V ⟶ B.V)
+  refine (mapHomRep_hom_apply _ A B f).trans (.trans ?_ (comp_hom_eq
+    (F.mapHomRep_hom_apply A B f) (comp_hom_eq
+      (F'.mapHomRep_hom_apply ((F.mapAction G).obj A) ((F.mapAction G).obj B) (F.map f))
+      (Hom.homRepMap_hom_apply ((mapActionComp G F F').hom.app A)
+        ((mapActionComp G F F').inv.app B) (F'.map (F.map f))))).symm)
+  exact (by simp : (F ⋙ F').map f = 𝟙 _ ≫ F'.map (F.map f) ≫ 𝟙 _)
+
+/-- `mapHomRep` is natural in both objects. -/
+@[reassoc]
+lemma homRepMap_comp_mapHomRep (F : C ⥤ D) [F.Additive] {A A' B B' : Action C G} (p : A' ⟶ A)
+    (q : B ⟶ B') :
+    p.homRepMap q ≫ F.mapHomRep A' B' =
+      F.mapHomRep A B ≫ ((F.mapAction G).map p).homRepMap ((F.mapAction G).map q) := by
+  ext (f : A.V ⟶ B.V)
+  refine (comp_hom_eq (Hom.homRepMap_hom_apply p q f)
+    (F.mapHomRep_hom_apply A' B' (p.hom ≫ f ≫ q.hom))).trans (.trans ?_
+      (comp_hom_eq (F.mapHomRep_hom_apply A B f) (Hom.homRepMap_hom_apply
+        ((F.mapAction G).map p) ((F.mapAction G).map q) (F.map f))).symm)
+  exact (by simp : F.map (p.hom ≫ f ≫ q.hom) = F.map p.hom ≫ F.map f ≫ F.map q.hom)
+
+end CategoryTheory.Functor

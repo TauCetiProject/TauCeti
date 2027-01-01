@@ -22,18 +22,23 @@ namespace CategoryTheory.NatTrans
 variable {V W : Type*} [Category* V] [Category* W] {F F' F'' : V ⥤ W}
 
 /-- The natural transformation that `F ⟶ F'` induces on objects with an action of `G`. -/
--- Exposed for the projection lemma of `simps`.
-@[expose, simps]
 def mapAction (α : F ⟶ F') (G : Type*) [Monoid G] : F.mapAction G ⟶ F'.mapAction G where
   app A :=
     { hom := α.app A.V
       comm g := α.naturality (A.ρ g).asHom }
   naturality _ _ f := Action.hom_ext _ _ (α.naturality f.hom)
 
+/-- The underlying morphism of `mapAction α G` at `A` is the component of `α` at `A.V`. -/
+@[simp]
+lemma mapAction_app_hom (α : F ⟶ F') (G : Type*) [Monoid G] (A : Action V G) :
+    ((mapAction α G).app A).hom = α.app A.V :=
+  (rfl)
+
 @[simp]
 lemma mapAction_id (G : Type*) [Monoid G] : mapAction (𝟙 F) G = 𝟙 (F.mapAction G) := by ext; simp
 
-@[reassoc]
+-- `simp` proves the `reassoc` form from this lemma, so that form has no `simp` attribute.
+@[simp, reassoc]
 lemma mapAction_comp (α : F ⟶ F') (β : F' ⟶ F'') (G : Type*) [Monoid G] :
     mapAction (α ≫ β) G = mapAction α G ≫ mapAction β G := by ext; simp
 

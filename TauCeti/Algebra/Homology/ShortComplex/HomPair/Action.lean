@@ -31,7 +31,8 @@ variable {G : Type*} [Group G]
 variable (S T : Action (ShortComplex C) G)
 
 /-- The diagonal conjugation action on the middle and last component maps. -/
-@[instance_reducible]
+-- Exposed, so that the middle representation of `homPairShortComplex` reduces to a product.
+@[expose, instance_reducible]
 def homPairDistribMulAction :
     DistribMulAction G ((S.V.X₂ ⟶ T.V.X₂) × (S.V.X₃ ⟶ T.V.X₃)) :=
   letI : DistribMulAction G (S.V.X₂ ⟶ T.V.X₂) :=

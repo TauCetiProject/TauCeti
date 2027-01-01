@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.ShortComplex.HomPair.Action
+public import TauCeti.CategoryTheory.Action.MapAction
 public import TauCeti.RepresentationTheory.Intertwining
+public import TauCeti.RepresentationTheory.Rep.ActionHom
 public import TauCeti.RepresentationTheory.Rep.TensorShortExact
 
 /-!
@@ -17,6 +19,9 @@ representations, `Action.homPairShortComplex`. With a short exact target in a ba
 category and a projective middle source object, `Action.homPairShortComplex_shortExact`
 proves short exactness. This gives the input for the long exact sequence
 in group cohomology used in R. Kottwitz, *B(G) for all local and global fields*, §6.2.
+
+The middle term is the biproduct of the representations on `S₂ ⟶ T₂` and `S₃ ⟶ T₃`
+(`Action.homPairBicone`), and the two maps of the sequence are given by their components.
 -/
 
 public section
@@ -115,5 +120,59 @@ theorem homPairShortComplex_shortExact [Balanced C] [Mono T.V.f] [Epi T.V.g]
     exact S.V.homPair_injective T.V
   · rw [hg]
     exact S.V.homPairDiff_surjective T.V
+
+/-- The middle term of `homPairShortComplex` as the biproduct of the representations on the middle
+and on the last component maps. -/
+-- Reducible, so that its point is seen as that middle term.
+noncomputable abbrev homPairBicone :
+    Limits.BinaryBicone (((π₂.mapAction G).obj S).homRep ((π₂.mapAction G).obj T))
+      (((π₃.mapAction G).obj S).homRep ((π₃.mapAction G).obj T)) :=
+  { Rep.binaryBicone (((π₂.mapAction G).obj S).homRep ((π₂.mapAction G).obj T))
+      (((π₃.mapAction G).obj S).homRep ((π₃.mapAction G).obj T)) with
+    pt := (S.homPairShortComplex T).X₂ }
+
+/-- `homPairBicone` is a biproduct. -/
+noncomputable def homPairBiconeIsBilimit : (S.homPairBicone T).IsBilimit :=
+  Rep.binaryBiconeIsBilimit _ _
+
+/-- The first component of the first map is the projection to the middle component. -/
+@[reassoc]
+lemma homPairShortComplex_f_comp_fst :
+    (S.homPairShortComplex T).f ≫ (S.homPairBicone T).fst = π₂.mapHomRep S T := by
+  ext (φ : S.V ⟶ T.V)
+  exact (congrArg Prod.fst (S.homPairShortComplex_f_hom_apply T φ)).trans
+    (π₂.mapHomRep_hom_apply S T φ).symm
+
+/-- The second component of the first map is the projection to the last component. -/
+@[reassoc]
+lemma homPairShortComplex_f_comp_snd :
+    (S.homPairShortComplex T).f ≫ (S.homPairBicone T).snd = π₃.mapHomRep S T := by
+  ext (φ : S.V ⟶ T.V)
+  exact (congrArg Prod.snd (S.homPairShortComplex_f_hom_apply T φ)).trans
+    (π₃.mapHomRep_hom_apply S T φ).symm
+
+/-- On the middle component, the second map is composition with `T₂ ⟶ T₃`. -/
+@[reassoc]
+lemma homPairBicone_inl_comp_g :
+    (S.homPairBicone T).inl ≫ (S.homPairShortComplex T).g =
+      Hom.homRepMap (𝟙 _) ((NatTrans.mapAction π₂Toπ₃ G).app T) := by
+  ext (f : S.V.X₂ ⟶ T.V.X₂)
+  refine (S.homPairShortComplex_g_hom_apply T (f, 0)).trans (.trans ?_
+    (Hom.homRepMap_hom_apply (𝟙 ((π₂.mapAction G).obj S))
+      ((NatTrans.mapAction π₂Toπ₃ G).app T) f).symm)
+  rw [NatTrans.mapAction_app_hom]
+  exact (by simp : f ≫ T.V.g - S.V.g ≫ 0 = 𝟙 _ ≫ f ≫ T.V.g)
+
+/-- On the last component, the second map is the negative of composition with `S₂ ⟶ S₃`. -/
+@[reassoc]
+lemma homPairBicone_inr_comp_g :
+    (S.homPairBicone T).inr ≫ (S.homPairShortComplex T).g =
+      -Hom.homRepMap ((NatTrans.mapAction π₂Toπ₃ G).app S) (𝟙 _) := by
+  ext (f : S.V.X₃ ⟶ T.V.X₃)
+  refine (S.homPairShortComplex_g_hom_apply T (0, f)).trans (.trans ?_
+    (congrArg Neg.neg (Hom.homRepMap_hom_apply ((NatTrans.mapAction π₂Toπ₃ G).app S)
+      (𝟙 ((π₃.mapAction G).obj T)) f)).symm)
+  rw [NatTrans.mapAction_app_hom]
+  exact (by simp : 0 ≫ T.V.g - S.V.g ≫ f = -(S.V.g ≫ f ≫ 𝟙 _))
 
 end Action

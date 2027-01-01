@@ -40,7 +40,8 @@ if `c` is a biproduct bicone of `A` and `B`, for instance the concrete product
 * `TauCeti.groupCohomology.cocycles₁CompEquiv`: a group isomorphism `G ≃* H` identifies the
   `1`-cocycles of `H` with those of `G` with values in the restricted representation.
 * `TauCeti.groupCohomology.map_id_add`, `TauCeti.groupCohomology.map_id_sub`,
-  `TauCeti.groupCohomology.map_id_sum`, `TauCeti.groupCohomology.map_id_nsmul` and
+  `TauCeti.groupCohomology.map_id_neg`, `TauCeti.groupCohomology.map_id_sum`,
+  `TauCeti.groupCohomology.map_id_nsmul` and
   `TauCeti.groupCohomology.map_id_smul`: the map induced on cohomology is `k`-linear in the
   morphism of representations.
 * `groupCohomology.nsmul_eq_zero_of_forall_nsmul_eq_zero`,
@@ -178,6 +179,13 @@ difference of the maps induced by `φ` and `ψ`. -/
 theorem map_id_sub {A B : Rep k G} (φ ψ : A ⟶ B) (n : ℕ) :
     map (MonoidHom.id G) (φ - ψ) n = map (MonoidHom.id G) φ n - map (MonoidHom.id G) ψ n :=
   (functor k G n).map_sub
+
+/-- The map induced on `Hⁿ(G, -)` by the negative `-φ` of a morphism of representations is the
+negative of the map induced by `φ`. -/
+@[simp]
+theorem map_id_neg {A B : Rep k G} (φ : A ⟶ B) (n : ℕ) :
+    map (MonoidHom.id G) (-φ) n = -map (MonoidHom.id G) φ n :=
+  (functor k G n).map_neg
 
 /-- The map induced on `Hⁿ(G, -)` by a finite sum of morphisms of representations is the sum of
 the induced maps. -/
