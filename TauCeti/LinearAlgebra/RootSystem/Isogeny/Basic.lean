@@ -9,6 +9,7 @@ public import Mathlib.Data.PNat.Basic
 public import Mathlib.GroupTheory.IndexNSmul
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.RootSystem.Hom
+public import Mathlib.LinearAlgebra.RootSystem.Reduced
 
 import Mathlib.LinearAlgebra.Matrix.Nondegenerate
 import TauCeti.Algebra.Module.LinearMap.Defs
@@ -70,6 +71,8 @@ isogeny, which is what makes `f.comp f = smulId P p` the root-datum form of the 
   morphism.
 * `TauCeti.RootPairingIsogeny.ofHom`: a morphism of root data that is injective on both lattices as
   an isogeny with all exponents `1`.
+* `TauCeti.RootPairingIsogeny.ofWeightMap`: a map of weight lattices that matches roots and coroots
+  up to positive factors, as an isogeny of root data.
 * `TauCeti.RootPairingIsogeny.ofEquiv`: an equivalence of root pairings is an isogeny with all
   exponents `1`.
 
@@ -77,6 +80,10 @@ isogeny, which is what makes `f.comp f = smulId P p` the root-datum form of the 
 
 * `TauCeti.RootPairingIsogeny.exponent_mul_pairing`: the exponents intertwine the two Cartan
   matrices.
+* `RootPairing.IsReduced.eq_and_eq_of_smul_root_eq_smul_root`: if `a α = b β` for two roots of a
+  reduced root pairing and `a ≠ -b`, then `α = β` and `a = b`.
+* `TauCeti.RootPairingIsogeny.ext_weightMap`: an isogeny onto a reduced root pairing is determined
+  by its map of weight lattices.
 * `TauCeti.RootPairingIsogeny.comp_smulId`: every isogeny intertwines scaling on its source with
   scaling on its target, so scaling is central among the endo-isogenies of one pairing.
 * `TauCeti.RootPairingIsogeny.comp_ofEquiv_smulId_eq_iff`: an automorphism composed with a scaling
@@ -96,6 +103,30 @@ variable {ι ι₂ ι₃ R M N M₂ N₂ M₃ N₃ : Type*} [CommRing R]
   [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
   [AddCommGroup M₂] [Module R M₂] [AddCommGroup N₂] [Module R N₂]
   [AddCommGroup M₃] [Module R M₃] [AddCommGroup N₃] [Module R N₃]
+
+/-- **Proportional roots of a reduced root pairing.** If the multiples of two roots by `a` and `b`
+agree, and `a ≠ -b`, then the roots agree and `a = b`. Without reducedness a root can be twice
+another root, and `a = -b` is possible for opposite roots. -/
+theorem _root_.RootPairing.IsReduced.eq_and_eq_of_smul_root_eq_smul_root {ι R M N : Type*}
+    [CommRing R] [IsDomain R] [NeZero (2 : R)] [AddCommGroup M] [Module R M] [AddCommGroup N]
+    [Module R N] {P : RootPairing ι R M N} [P.IsReduced] {i j : ι} {a b : R} (hab : a + b ≠ 0)
+    (h : a • P.root i = b • P.root j) : i = j ∧ a = b := by
+  have h' := congrArg (P.coroot' i) h
+  rw [map_smul, map_smul, P.root_coroot'_eq_pairing, P.root_coroot'_eq_pairing, P.pairing_same,
+    smul_eq_mul, smul_eq_mul] at h'
+  have hli : ¬LinearIndependent R ![P.root i, P.root j] := fun hli ↦ by
+    obtain ⟨ha, hb⟩ := LinearIndependent.pair_iff.mp hli a (-b)
+      (by rw [h, neg_smul, add_neg_cancel])
+    exact hab (by rw [ha, neg_eq_zero.mp hb, add_zero])
+  obtain hij | hij := RootPairing.IsReduced.eq_or_eq_neg i j hli
+  · obtain rfl := P.root.injective hij
+    rw [P.pairing_same] at h'
+    exact ⟨rfl, mul_right_cancel₀ two_ne_zero h'⟩
+  · have hp : P.pairing j i = -2 := by
+      rw [← P.root_coroot'_eq_pairing, ← neg_eq_iff_eq_neg.mpr hij, map_neg,
+        P.root_coroot'_eq_pairing, P.pairing_same]
+    rw [hp, mul_neg, ← neg_mul] at h'
+    exact (hab (eq_neg_iff_add_eq_zero.mp (mul_right_cancel₀ two_ne_zero h'))).elim
 
 /-- An isogeny of root pairings: a pair of mutually transposed maps of weight and coweight spaces
 and a bijection of index sets, carrying each root to a prescribed scalar multiple of a root and
@@ -227,6 +258,92 @@ variable [Module.Finite ℤ M₂] (f : P.Hom Q)
   ext <;> simp [h]
 
 end OfHom
+
+section OfWeightMap
+
+variable {ι ι₂ M N M₂ N₂ : Type*} [AddCommGroup M] [AddCommGroup N] [AddCommGroup M₂]
+  [AddCommGroup N₂] {P : RootPairing ι ℤ M N} {Q : RootPairing ι₂ ℤ M₂ N₂}
+
+/-- **An isogeny of root data from its map of weight lattices.** Let `u` be an injective map of the
+weight lattices whose image has finite index. If `u` sends every root of `P` to a positive multiple
+of a root of `Q`, for a bijection of the roots, and matches the corresponding coroots up to the same
+factors, then `u` and its transpose form an isogeny. -/
+noncomputable def ofWeightMap [Module.Finite ℤ M₂] (u : M →ₗ[ℤ] M₂) (hu : Function.Injective u)
+    (hfin : u.range.toAddSubgroup.FiniteIndex) (e : ι ≃ ι₂) (c : ι → ℤ) (hc : ∀ i, 0 < c i)
+    (hroot : ∀ i, u (P.root i) = c i • Q.root (e i))
+    (hcoroot : ∀ i x, Q.coroot' (e i) (u x) = c i * P.coroot' i x) : RootPairingIsogeny P Q :=
+  let v : N₂ →ₗ[ℤ] N := P.toLinearMap.flip.toPerfPair.symm.toLinearMap ∘ₗ u.dualMap ∘ₗ
+    Q.toLinearMap.flip
+  have hv (x : M) (y : N₂) : Q.toLinearMap (u x) y = P.toLinearMap x (v y) := by simp [v]
+  have hinj : Function.Injective v := (injective_iff_map_eq_zero v).mpr fun y hy ↦ by
+    refine (LinearMap.IsPerfPair.bijective_right Q.toLinearMap).injective (LinearMap.ext fun m ↦ ?_)
+    -- A multiple of `m` lies in the image of `u`.
+    obtain ⟨x, hx⟩ := u.range.toAddSubgroup.nsmul_index_mem m
+    have h := hv x y
+    rw [hx, hy, map_zero, map_nsmul, LinearMap.smul_apply, nsmul_eq_mul, mul_eq_zero,
+      or_iff_right (Nat.cast_ne_zero.mpr hfin.index_ne_zero)] at h
+    rw [LinearMap.flip_apply, h, map_zero, LinearMap.zero_apply]
+  { weightMap := u
+    coweightMap := v
+    indexEquiv := e
+    exponent := c
+    exponent_pos := hc
+    weightMap_injective := hu
+    coweightMap_injective := hinj
+    weightMap_finiteIndex := hfin
+    coweightMap_finiteIndex := by
+      have : Module.IsReflexive ℤ M₂ := .of_isPerfPair Q.toLinearMap
+      have : Module.IsReflexive ℤ M := .of_isPerfPair P.toLinearMap
+      have : Module.Finite ℤ M := .of_injective u hu
+      have : Module.Finite ℤ N := .equiv P.toLinearMap.flip.toPerfPair.symm
+      refine LinearMap.finiteIndex_range_of_injective hinj ?_
+      rw [← Module.finrank_of_isPerfPair Q.toLinearMap,
+        ← Module.finrank_of_isPerfPair P.toLinearMap, ← LinearMap.finrank_range_of_inj hu]
+      exact (AddSubgroup.finrank_eq_of_finiteIndex u.range.toAddSubgroup).symm
+    weight_coweight_transpose := hv
+    root_weightMap := hroot
+    coroot_coweightMap := fun i ↦ by
+      refine (LinearMap.IsPerfPair.bijective_right P.toLinearMap).injective
+        (LinearMap.ext fun x ↦ ?_)
+      rw [LinearMap.flip_apply, ← hv, map_zsmul, LinearMap.smul_apply, LinearMap.flip_apply]
+      exact hcoroot i x }
+
+section
+
+variable [Module.Finite ℤ M₂] {u : M →ₗ[ℤ] M₂} {hu : Function.Injective u}
+  {hfin : u.range.toAddSubgroup.FiniteIndex} {e : ι ≃ ι₂} {c : ι → ℤ} {hc : ∀ i, 0 < c i}
+  {hroot : ∀ i, u (P.root i) = c i • Q.root (e i)}
+  {hcoroot : ∀ i x, Q.coroot' (e i) (u x) = c i * P.coroot' i x}
+
+@[simp] theorem ofWeightMap_weightMap :
+    (ofWeightMap u hu hfin e c hc hroot hcoroot).weightMap = u :=
+  (rfl)
+
+@[simp] theorem ofWeightMap_indexEquiv :
+    (ofWeightMap u hu hfin e c hc hroot hcoroot).indexEquiv = e :=
+  (rfl)
+
+@[simp] theorem ofWeightMap_exponent :
+    (ofWeightMap u hu hfin e c hc hroot hcoroot).exponent = c :=
+  (rfl)
+
+end
+
+end OfWeightMap
+
+/-- **An isogeny onto a reduced root datum is determined by its map of weight lattices.** -/
+theorem ext_weightMap [IsDomain R] [CharZero R] [Q.IsReduced]
+    {f g : RootPairingIsogeny P Q} (h : f.weightMap = g.weightMap) : f = g := by
+  have hi (i : ι) : f.indexEquiv i = g.indexEquiv i ∧ (f.exponent i : R) = g.exponent i :=
+    RootPairing.IsReduced.eq_and_eq_of_smul_root_eq_smul_root
+      (by exact_mod_cast (add_pos (f.exponent_pos i) (g.exponent_pos i)).ne')
+      (by rw [← f.root_weightMap, ← g.root_weightMap, h])
+  refine RootPairingIsogeny.ext h ?_ (Equiv.ext fun i ↦ (hi i).1)
+    (funext fun i ↦ Int.cast_injective (hi i).2)
+  refine LinearMap.ext fun y ↦ (LinearMap.IsPerfPair.bijective_right P.toLinearMap).injective ?_
+  ext x
+  rw [LinearMap.flip_apply, LinearMap.flip_apply, ← f.weight_coweight_transpose, h,
+    g.weight_coweight_transpose]
 
 /-- The exponents of an isogeny intertwine the Cartan matrices of its source and target. -/
 theorem exponent_mul_pairing (f : RootPairingIsogeny P Q) (i j : ι) :

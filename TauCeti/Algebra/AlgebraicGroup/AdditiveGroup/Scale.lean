@@ -62,6 +62,16 @@ theorem scaleBialgHom_comp_scaleBialgHom (c d : R) :
     LinearMap.ext fun r ↦ by simp [mul_assoc]
   rw [scaleBialgHom, scaleBialgHom, mapBialgHom_comp_mapBialgHom, h, scaleBialgHom]
 
+/-- Multiplication by `c` multiplies the coefficient in degree `n` by `c ^ n`. -/
+theorem coeff_scaleBialgHom (c : R) (n : ℕ) (a : SymmetricAlgebra R R) :
+    coeff R n (scaleBialgHom c a) = c ^ n * coeff R n a := by
+  have hι : scaleBialgHom c (ι R R 1) = c • ι R R 1 := by
+    rw [scaleBialgHom_ι, ← map_smul, smul_eq_mul]
+  rw [← (monomialBasis R).linearCombination_repr a, Finsupp.linearCombination_apply, Finsupp.sum]
+  simp only [map_sum, map_smul, monomialBasis_apply, map_pow, hι, smul_pow, coeff_pow,
+    Finset.mul_sum, smul_eq_mul]
+  exact Finset.sum_congr rfl fun i _ ↦ by split_ifs with h <;> simp [h, mul_comm]
+
 /-- Multiplication by a unit is an automorphism, so it is surjective on functions. -/
 theorem scaleBialgHom_surjective {c : R} (hc : IsUnit c) :
     Function.Surjective (scaleBialgHom c) := by
