@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.MvPolynomial.Funext
 public import TauCeti.Analysis.MvPolynomial.Gradient
 import TauCeti.Topology.Compactness.Compact
 
@@ -18,8 +17,9 @@ formal partial derivatives over a normed commutative ring. The growth criterion 
 the real or complex numbers.
 
 * `MvPolynomial.isTame_iff_exists_isCompact` gives the compact neighbourhood formulation
-  of tameness. For pointwise equal polynomial functions over an infinite
-  integral domain, rewrite by `MvPolynomial.funext` to transport tameness.
+  of tameness. For pointwise equal polynomial functions over an infinite integral domain,
+  import `Mathlib.Algebra.MvPolynomial.Funext` and rewrite by `MvPolynomial.funext`
+  to transport tameness.
 * `MvPolynomial.exists_pos_mul_pow_le_norm_evalGradient` gives a quantitative bound at
   infinity when the leading form defines a smooth projective hypersurface.
 * `MvPolynomial.isTame_of_smooth_homogeneousComponent` deduces tameness in this case.
