@@ -135,17 +135,27 @@ private def specUnitDualCoefficientIso :
 def specUnitDualCoefficientSectionsEquiv :
     Γ((ihom (𝟙_ (Spec (.of O)).Modules)).obj
       (differentialForms O (Spec (.of O) ↘ Spec (.of O)) 0), ⊤) ≃ₗ[O] O where
+  -- The sections of `𝟙_` are the global functions by definition, so the two equivalences compose.
   __ := (sectionsLinearEquiv (specUnitDualCoefficientIso (O := O)).symm ⊤).toAddEquiv.trans
     (Scheme.ΓSpecIso (.of O)).commRingCatIsoToRingEquiv.toAddEquiv
   map_smul' r s := by
     rw [base_smul_globalSections,
-      TauCeti.AlgebraicGeometry.Scheme.Modules.baseRingToGlobalSections_Spec_apply]
-    -- `O` acts on global functions through `algebraMap O Γ(Spec O, ⊤)`, which is
-    -- `(ΓSpecIso O).inv`.
-    exact (congrArg (Scheme.ΓSpecIso (.of O)).hom.hom ((sectionsLinearEquiv
-      (specUnitDualCoefficientIso (O := O)).symm ⊤).map_smul _ s)).trans <|
-      (map_mul (Scheme.ΓSpecIso (.of O)).hom.hom _ _).trans
-        (congrArg (· * _) (Iso.inv_hom_id_apply (Scheme.ΓSpecIso (.of O)) r))
+      TauCeti.AlgebraicGeometry.Scheme.Modules.baseRingToGlobalSections_Spec_apply,
+      Algebra.algebraMap_self_apply, RingHom.id_apply]
+    -- By definition the composite sends `s` to `(ΓSpecIso O).hom (e s)`, where `e` is the
+    -- `Γ(Spec O, ⊤)`-linear equivalence on sections and `e s`, a section of `𝟙_`, is read as a
+    -- global function.
+    change (Scheme.ΓSpecIso (.of O)).hom
+        (sectionsLinearEquiv (specUnitDualCoefficientIso (O := O)).symm ⊤ (_ • s)) =
+      r * (Scheme.ΓSpecIso (.of O)).hom
+        (sectionsLinearEquiv (specUnitDualCoefficientIso (O := O)).symm ⊤ s)
+    rw [LinearEquiv.map_smul]
+    -- `Γ(Spec O, ⊤)` acts on the sections of `𝟙_` by multiplication. These sections are global
+    -- functions only after unfolding `𝟙_`, which `rw` does not see through, so `map_mul` is
+    -- applied as a term.
+    refine (map_mul (Scheme.ΓSpecIso (.of O)).hom.hom _ _).trans ?_
+    -- `algebraMap O Γ(Spec O, ⊤)` is `(ΓSpecIso O).inv` by definition (`Scheme.ΓSpecIso_inv`).
+    exact congrArg (· * _) (Iso.inv_hom_id_apply (Scheme.ΓSpecIso (.of O)) r)
 
 /-- `specUnitDualCoefficientSectionsEquiv` sends a section to the function it corresponds to. -/
 theorem specUnitDualCoefficientSectionsEquiv_apply
@@ -154,9 +164,12 @@ theorem specUnitDualCoefficientSectionsEquiv_apply
     specUnitDualCoefficientSectionsEquiv s = (Scheme.ΓSpecIso (.of O)).hom
       (((unitNatIso.app (differentialForms O (Spec (.of O) ↘ Spec (.of O)) 0)).inv ≫
         (differentialFormsZeroIso O (Spec (.of O) ↘ Spec (.of O))).hom).app ⊤ s) := by
-  have h := sectionsLinearEquiv_apply (specUnitDualCoefficientIso (O := O)).symm ⊤ s
-  rw [Iso.symm_hom, specUnitDualCoefficientIso, Iso.trans_inv, Iso.symm_inv] at h
-  exact congrArg (Scheme.ΓSpecIso (.of O)).hom h
+  -- By definition the composite sends `s` to `(ΓSpecIso O).hom (e s)`, where `e` is the
+  -- equivalence on sections and `e s`, a section of `𝟙_`, is read as a global function.
+  change (Scheme.ΓSpecIso (.of O)).hom
+    (sectionsLinearEquiv (specUnitDualCoefficientIso (O := O)).symm ⊤ s) = _
+  rw [sectionsLinearEquiv_apply, Iso.symm_hom, specUnitDualCoefficientIso, Iso.trans_inv,
+    Iso.symm_inv]
 
 /-- The inverse of `specUnitDualCoefficientSectionsEquiv` sends a function to the corresponding
 section. -/
@@ -168,6 +181,10 @@ theorem specUnitDualCoefficientSectionsEquiv_symm_apply (r : O) :
   have h := sectionsLinearEquiv_symm_apply (specUnitDualCoefficientIso (O := O)).symm ⊤
     ((Scheme.ΓSpecIso (.of O)).inv r)
   rw [Iso.symm_inv, specUnitDualCoefficientIso, Iso.trans_hom, Iso.symm_hom] at h
+  -- By definition the inverse of the composite sends `r` to `e.symm ((ΓSpecIso O).inv r)`, where
+  -- `e` is the equivalence on sections, so this is `h`. The global function
+  -- `(ΓSpecIso O).inv r` is a section of `𝟙_` only after unfolding `𝟙_`, which `rw` does not see
+  -- through, so `h` is used by `exact` rather than rewritten into the goal.
   exact h
 
 /-- `O/(a)` is the reduction modulo `a` of the global sections of `Hom(𝒪, Ω⁰)` on `Spec O`. -/
