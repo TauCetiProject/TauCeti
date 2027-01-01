@@ -5,15 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Index
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.AffineWeyl
 public import TauCeti.GroupTheory.TitsSystem.Coxeter
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.KottwitzInvariant
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.WeylGroup
+import TauCeti.Data.Setoid.Basic
 import TauCeti.GroupTheory.DoubleCoset.Basic
 import TauCeti.GroupTheory.DoubleCoset.Map
 import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.IwasawaBruhat
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvection
+import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # The affine Tits system of `GL_n`
@@ -58,6 +61,8 @@ preserves `B` and `N`, and so it permutes the simple reflections, by
   multiplication law
   `(I m I) (I w I) ⊆ I m w I ∪ I w I` for a monomial matrix `m` with the coordinates of a simple
   reflection and a monomial matrix `w`, which may have any determinant.
+* `Valuation.relIndex_toConjAct_inv_smul_map_iwahori_of_eq_affineSimpleReflection`: the double coset
+  `I m I` of such an `m` consists of `q` left cosets of `I`, for `q` the order of the residue field.
 * `Valuation.mk_mem_glAffineTitsSystem_simple_iff`: the simple reflections in coordinates.
 * `Valuation.wordLength_glAffineTitsSystem_mk`: the length in the Tits system is the Iwahori–Weyl
   length `RootPairing.Base.iwahoriWeylLength` of the coordinates.
@@ -131,6 +136,28 @@ theorem conj_mem_map_iwahori_of_eq_affineSimpleReflection {g : GL (Fin (n + 1)) 
   have := lt_or_gt_of_ne (w.right.symm.injective.ne hij)
   have := lt_or_gt_of_ne hij
   split_ifs at hs ⊢ <;> omega
+
+/-- **Conjugation by a simple reflection, as an equivalence.** Let `n ≥ 1`, let `m` be a monomial
+matrix with the coordinates of the simple reflection with affine root at the position `(a, b)`, and
+let `g` lie in the Iwahori subgroup. Then `m g m⁻¹` lies in the Iwahori subgroup if and only if the
+valuation of the entry of `g` at `(a, b)` is not the largest one allowed there. -/
+theorem conj_mem_map_iwahori_iff_of_eq_affineSimpleReflection (hn : n ≠ 0)
+    {g : GL (Fin (n + 1)) K} (hg : g ∈ I[v, n + 1]) :
+    m * g * (m : GL (Fin (n + 1)) K)⁻¹ ∈ I[v, n + 1] ↔
+      v (g (affineSimpleRootIndex n s).1 (affineSimpleRootIndex n s).2) <
+        exp (if (affineSimpleRootIndex n s).2 < (affineSimpleRootIndex n s).1
+          then -1 else 0 : ℤ) := by
+  refine ⟨fun h ↦ ?_, v.conj_mem_map_iwahori_of_eq_affineSimpleReflection hm hg⟩
+  have hab := affineSimpleRootIndex_fst_ne_snd hn s
+  have h := (v.conj_mem_map_iwahori_iff.1 h).1 (affineSimpleRootIndex n s).2
+    (affineSimpleRootIndex n s).1
+  rw [hm, affineSimpleReflection_right, symm_swap, swap_apply_left,
+    swap_apply_right, toAdd_affineSimpleReflection_left,
+    toAdd_affineSimpleReflection_left] at h
+  refine h.trans_lt (WithZero.exp_lt_exp.2 ?_)
+  have := lt_or_gt_of_ne hab
+  simp only [hab, hab.symm, ite_true, ite_false]
+  split_ifs <;> omega
 
 /-- A monomial matrix with the coordinates of a simple reflection is a diagonal matrix, whose
 entries have the valuations given by the translation part, times the permutation matrix of a
@@ -254,16 +281,89 @@ theorem exists_conj_notMem_map_iwahori_of_eq_affineSimpleReflection (hn : n ≠ 
   obtain ⟨d, -, hd⟩ := exists_eq_diagonal_mul_permutationGL_swap v hm
   have hc := hd (affineSimpleRootIndex n s).1
   simp only [toAdd_affineSimpleReflection_left, hab, ite_true, ite_false, zero_sub] at hc
-  refine ⟨transvectionUnit hab (d (affineSimpleRootIndex n s).1),
-    (v.transvectionUnit_mem_map_iwahori_iff_le_exp hab).2 hc.le, fun h ↦ ?_⟩
-  have h := (v.conj_mem_map_iwahori_iff.1 h).1 (affineSimpleRootIndex n s).2
-    (affineSimpleRootIndex n s).1
-  rw [hm, affineSimpleReflection_right, symm_swap, swap_apply_left, swap_apply_right,
-    coe_transvectionUnit_apply_same, hc, WithZero.exp_le_exp, toAdd_affineSimpleReflection_left,
-    toAdd_affineSimpleReflection_left] at h
-  have := lt_or_gt_of_ne hab
-  simp only [hab, hab.symm, ite_true, ite_false] at h
-  split_ifs at h <;> omega
+  have hmem := (v.transvectionUnit_mem_map_iwahori_iff_le_exp hab).2 hc.le
+  refine ⟨_, hmem, fun h ↦ ?_⟩
+  rw [v.conj_mem_map_iwahori_iff_of_eq_affineSimpleReflection hm hn hmem,
+    coe_transvectionUnit_apply_same, hc] at h
+  exact h.false
+
+/-- Let `m` be a monomial matrix with the coordinates of the simple reflection with affine root at
+the position `(a, b)`, where `a ≠ b`. Modulo the elements that conjugation by `m` keeps in the
+Iwahori subgroup, every element of the Iwahori subgroup is a transvection `x_{ab}(c)`. -/
+private theorem exists_conj_transvectionUnit_inv_mul_mem
+    (hab : (affineSimpleRootIndex n s).1 ≠ (affineSimpleRootIndex n s).2)
+    {g : GL (Fin (n + 1)) K} (hg : g ∈ I[v, n + 1]) :
+    ∃ c, transvectionUnit hab c ∈ I[v, n + 1] ∧
+      m * ((transvectionUnit hab c)⁻¹ * g) * (m : GL (Fin (n + 1)) K)⁻¹ ∈ I[v, n + 1] := by
+  -- Write `g⁻¹ = y x_{ab}(d)`, where `y` is in the Iwahori subgroup and `y_{ab} = 0`.
+  obtain ⟨g', hg', hgg'⟩ := inv_mem hg
+  obtain ⟨y', hy', hy0, d, rfl⟩ :=
+    exists_eq_mul_transvectionUnit_of_mem_upperTriangularCongruenceSubgroup
+      (IsLocalRing.ringJacobson_eq_maximalIdeal _).ge hab hg'
+  set y := GeneralLinearGroup.map (algebraMap v.valuationSubring K) y'
+  have hy : y ∈ I[v, n + 1] := Subgroup.mem_map_of_mem _ hy'
+  rw [map_mul, map_transvectionUnit, eq_inv_iff_mul_eq_one, ← eq_inv_iff_mul_eq_one] at hgg'
+  have hgy : (transvectionUnit hab (-(algebraMap v.valuationSubring K d)))⁻¹ * g = y⁻¹ := by
+    rw [transvectionUnit_inv, neg_neg, ← inv_inv g, ← hgg', _root_.mul_inv_rev,
+      mul_inv_cancel_left]
+  refine ⟨-(algebraMap v.valuationSubring K d), ?_, ?_⟩
+  · rw [← transvectionUnit_inv]
+    exact inv_mem ((mul_mem_cancel_left hy).1 (hgg' ▸ inv_mem hg))
+  · rw [hgy]
+    have := v.conj_mem_map_iwahori_of_eq_affineSimpleReflection hm hy (by simp [y, hy0])
+    simpa only [_root_.mul_inv_rev, inv_inv, mul_assoc] using inv_mem this
+
+/-- **The double coset of a simple reflection contains `q` left cosets**, where `q` is the order of
+the residue field. Let `n ≥ 1`, let `I` be the Iwahori subgroup and let `m` be a monomial matrix
+with the coordinates of a simple reflection, with affine root at the position `(a, b)`. Then the
+transvections `x_{ab}(c)` in `I` represent the cosets of `I ∩ m⁻¹ I m` in `I`, and two of them
+represent the same coset if and only if their entries `c` agree modulo the entries of smaller
+valuation. If the residue field is infinite, both sides are `0`. -/
+theorem relIndex_toConjAct_inv_smul_map_iwahori_of_eq_affineSimpleReflection (hn : n ≠ 0) :
+    (ConjAct.toConjAct (m : GL (Fin (n + 1)) K)⁻¹ • I[v, n + 1]).relIndex I[v, n + 1] =
+      Nat.card (IsLocalRing.ResidueField v.valuationSubring) := by
+  have hab := affineSimpleRootIndex_fst_ne_snd hn s
+  -- An entry of `m` has the largest valuation allowed at `(a, b)`.
+  obtain ⟨t, -, ht⟩ := exists_eq_diagonal_mul_permutationGL_swap v hm
+  have hc := ht (affineSimpleRootIndex n s).1
+  simp only [toAdd_affineSimpleReflection_left, hab, ite_true, ite_false, zero_sub] at hc
+  have hc0 := (t (affineSimpleRootIndex n s).1).ne_zero
+  set c : K := (t (affineSimpleRootIndex n s).1 : K)
+  have hx (r : v.valuationSubring) : transvectionUnit hab (c * r) ∈ I[v, n + 1] := by
+    rw [v.transvectionUnit_mem_map_iwahori_iff_le_exp hab, map_mul, hc]
+    exact mul_le_of_le_one_right' ((v.mem_valuationSubring_iff _).1 r.property)
+  have hmem {x : GL (Fin (n + 1)) K} :
+      x ∈ ConjAct.toConjAct (m : GL (Fin (n + 1)) K)⁻¹ • I[v, n + 1] ↔
+        m * x * (m : GL (Fin (n + 1)) K)⁻¹ ∈ I[v, n + 1] := by
+    rw [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ← ConjAct.toConjAct_inv, inv_inv,
+      ConjAct.toConjAct_smul]
+  -- The residue field and the quotient are both quotients of the valuation ring.
+  let φ (r : v.valuationSubring) : I[v, n + 1] ⧸
+      (ConjAct.toConjAct (m : GL (Fin (n + 1)) K)⁻¹ • I[v, n + 1]).subgroupOf I[v, n + 1] :=
+    QuotientGroup.mk ⟨_, hx r⟩
+  have hφ : Function.Surjective φ := by
+    intro q
+    obtain ⟨⟨g, hg⟩, rfl⟩ := QuotientGroup.mk_surjective q
+    obtain ⟨d, hd, hdg⟩ := exists_conj_transvectionUnit_inv_mul_mem v hm hab hg
+    refine ⟨⟨d / c, (v.mem_valuationSubring_iff _).2 ?_⟩, QuotientGroup.eq.2 ?_⟩
+    · rw [map_div₀, hc]
+      exact div_le_one_of_le₀ ((v.transvectionUnit_mem_map_iwahori_iff_le_exp hab).1 hd) zero_le
+    · rw [Subgroup.mem_subgroupOf, hmem]
+      simpa only [Subgroup.coe_mul, Subgroup.coe_inv, mul_div_cancel₀ _ hc0] using hdg
+  have hker : Setoid.ker φ = Setoid.ker (IsLocalRing.residue v.valuationSubring) := by
+    ext r r'
+    have hxx : (transvectionUnit hab (c * r))⁻¹ * transvectionUnit hab (c * r') =
+        transvectionUnit hab (c * (r' - r)) := by
+      rw [transvectionUnit_inv, ← transvectionUnit_add, mul_sub, neg_add_eq_sub]
+    rw [Setoid.ker_def, Setoid.ker_def, eq_comm (a := IsLocalRing.residue _ r),
+      residue_eq_residue_iff_sub_lt_one, QuotientGroup.eq, Subgroup.mem_subgroupOf, hmem]
+    simp only [Subgroup.coe_mul, Subgroup.coe_inv, hxx]
+    rw [v.conj_mem_map_iwahori_iff_of_eq_affineSimpleReflection hm hn
+      (hxx ▸ mul_mem (inv_mem (hx r)) (hx r')), coe_transvectionUnit_apply_same, map_mul, hc]
+    exact mul_lt_iff_lt_one_right WithZero.exp_pos
+  rw [Subgroup.relIndex, Subgroup.index_eq_card]
+  exact Nat.card_congr ((Setoid.surjectiveKerEqEquiv _ ⟨φ, hφ, rfl⟩).symm.trans
+    (Setoid.surjectiveKerEqEquiv _ ⟨_, IsLocalRing.residue_surjective, hker.symm⟩))
 
 end Multiplication
 

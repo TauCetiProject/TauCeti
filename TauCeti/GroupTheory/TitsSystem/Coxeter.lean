@@ -200,6 +200,19 @@ theorem coxeterSystem_length (w : T.WeylGroup) :
     T.coxeterSystem.length w = T.simpleGenerators.wordLength w := by
   rw [coxeterSystem, CoxeterSystem.length_ofExchange]
 
+/-- The length of a reduced word is the sum of the lengths of its first letter and of the rest. -/
+theorem wordLength_simple_mul_wordProd_of_isReduced {s : T.simple} {ω : List T.simple}
+    (hω : T.coxeterSystem.IsReduced (s :: ω)) :
+    T.simpleGenerators.wordLength (s * T.coxeterSystem.wordProd ω) =
+      T.simpleGenerators.wordLength (s : T.WeylGroup) +
+        T.simpleGenerators.wordLength (T.coxeterSystem.wordProd ω) := by
+  have hω' : T.coxeterSystem.IsReduced ω := by simpa using hω.drop 1
+  have h := hω.eq
+  rw [CoxeterSystem.wordProd_cons, coxeterSystem_simple, coxeterSystem_length,
+    List.length_cons] at h
+  rw [h, T.wordLength_simple s.property, ← T.coxeterSystem_length (T.coxeterSystem.wordProd ω),
+    hω'.eq, add_comm]
+
 /-- The Weyl group of every Tits system is a Coxeter group, with no rank or finiteness
 assumptions. -/
 instance : IsCoxeterGroup T.WeylGroup :=

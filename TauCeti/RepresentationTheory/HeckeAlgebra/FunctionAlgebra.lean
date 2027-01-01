@@ -342,6 +342,42 @@ instance : Algebra A (K.HeckeFunctionAlgebra A) :=
     ⇑(algebraMap A (K.HeckeFunctionAlgebra A) c) = c • Set.indicator (K : Set G) 1 := by
   rw [Algebra.algebraMap_eq_smul_one, FunLike.coe_smul, coe_one]
 
+section Ring
+
+variable {R : Type*} [CommRing R]
+
+instance : Neg (K.HeckeFunctionAlgebra R) :=
+  ⟨fun f ↦ ⟨-f, by simpa using f.isHeckeFunction.smul (-1)⟩⟩
+
+instance : Sub (K.HeckeFunctionAlgebra R) :=
+  ⟨fun f f' ↦ ⟨f - f', by
+    rw [sub_eq_add_neg]
+    exact f.isHeckeFunction.add (-f').isHeckeFunction⟩⟩
+
+instance : SMul ℤ (K.HeckeFunctionAlgebra R) :=
+  ⟨fun n f ↦ ⟨n • ⇑f, by simpa only [Int.cast_smul_eq_zsmul] using f.isHeckeFunction.smul (n : R)⟩⟩
+
+/-- Negation of Hecke functions evaluates pointwise, as required by Mathlib's `FunLike` API. -/
+instance : IsNegApply (K.HeckeFunctionAlgebra R) where
+
+/-- Subtraction of Hecke functions evaluates pointwise, as required by Mathlib's `FunLike` API. -/
+instance : IsSubApply (K.HeckeFunctionAlgebra R) where
+
+/-- Integral multiples of Hecke functions evaluate pointwise, as required by Mathlib's `FunLike`
+API. -/
+instance instIsSMulApplyInt : IsSMulApply ℤ (K.HeckeFunctionAlgebra R) where
+
+/-- Over a commutative ring the Hecke functions form a ring. -/
+instance : Ring (K.HeckeFunctionAlgebra R) where
+  zsmul := (· • ·)
+  zsmul_zero' f := ext fun x ↦ by simp
+  zsmul_succ' n f := ext fun x ↦ by simp [add_mul]
+  zsmul_neg' n f := ext fun x ↦ by simp [Int.negSucc_eq, add_mul]
+  sub_eq_add_neg f f' := ext fun x ↦ by simp [sub_eq_add_neg]
+  neg_add_cancel f := ext fun x ↦ by simp
+
+end Ring
+
 /-- On a `K`-fixed vector, the Hecke operator of a product of Hecke functions is the composite of
 their Hecke operators. -/
 theorem heckeOp_mul (f f' : K.HeckeFunctionAlgebra A) (π : Representation A G W) {v : W}
