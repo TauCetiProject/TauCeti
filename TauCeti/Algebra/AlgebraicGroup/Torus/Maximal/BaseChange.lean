@@ -48,6 +48,8 @@ injective (`RingHom.injective_of_surjective_of_isNoetherianRing`), so `T_K = T'`
   torus stays maximal after any field extension.
 * `TauCeti.HopfIdeal.IsMaximalTorus.of_baseChange_of_isAlgebraic`: a closed subgroup which becomes a
   maximal torus after an algebraic extension is a maximal torus.
+* `TauCeti.HopfIdeal.IsMaximalTorus.baseChange_of_baseChange_of_isAlgClosed`: a closed subgroup
+  which becomes a maximal torus over an algebraic closure becomes one over every field extension.
 * `TauCeti.HopfIdeal.isMaximalTorus_baseChangeHopfIdeal_of_maximal_points`: a split torus over a
   ring is maximal on a geometric fiber if its points there are a maximal commutative subgroup.
 
@@ -194,6 +196,23 @@ theorem IsMaximalTorus.of_baseChange_of_isAlgebraic {L : Type u} [Field L] [Alge
       (CommHopfAlgCat.baseChangeHopfIdeal (K := L) I)) : IsMaximalTorus k H I :=
   isMaximalTorus_of_baseChange I _ (Iso.refl _)
     (.of_quotient_baseChangeHopfIdeal hI.torus) (map_id _) hI
+
+/-- **Maximality over an algebraic closure gives maximality over every extension.** If a closed
+subgroup of `G` becomes a maximal torus over an algebraically closed algebraic extension `Ω` of `k`,
+then it becomes one over every field extension `K` of `k`. -/
+theorem IsMaximalTorus.baseChange_of_baseChange_of_isAlgClosed {Ω : Type u} [Field Ω] [Algebra k Ω]
+    [IsAlgClosed Ω] [Algebra.IsAlgebraic k Ω]
+    (hI : IsMaximalTorus Ω (CommHopfAlgCat.baseChange (K := Ω) H)
+      (CommHopfAlgCat.baseChangeHopfIdeal (K := Ω) I)) (K : Type u) [Field K] [Algebra k K] :
+    IsMaximalTorus K (CommHopfAlgCat.baseChange (K := K) H)
+      (CommHopfAlgCat.baseChangeHopfIdeal (K := K) I) := by
+  -- Embed `Ω` into an algebraic closure of `K`, and descend from there to `K`.
+  let f : Ω →ₐ[k] AlgebraicClosure K := IsAlgClosed.lift
+  let _ : Algebra Ω (AlgebraicClosure K) := f.toAlgebra
+  have : IsScalarTower k Ω (AlgebraicClosure K) := .of_algebraMap_eq' f.comp_algebraMap.symm
+  exact .of_baseChange_of_isAlgebraic (L := AlgebraicClosure K) <|
+    (isMaximalTorus_baseChangeHopfIdeal_baseChangeHopfIdeal_iff (E := K) _).mpr <|
+      (isMaximalTorus_baseChangeHopfIdeal_baseChangeHopfIdeal_iff (E := Ω) _).mp (hI.baseChange _)
 
 end HopfIdeal
 

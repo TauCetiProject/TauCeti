@@ -177,6 +177,8 @@ For the infinitesimal form, step 3 is replaced by flatness of `M ⧸ Iⁿ M` ove
 * `Module.Flat.of_forall_flat_quotient_pow`: the infinitesimal form of the local criterion over
   Noetherian rings; `Module.flat_iff_forall_flat_quotient_pow` is the equivalence.
 * `Module.Flat.quotient_smul_top`: `M ⧸ I M` is flat over `R ⧸ I` when `M` is flat over `R`.
+* `Module.Flat.quotient_map`: `S ⧸ I S` is flat over `R ⧸ I` when the `R`-algebra `S` is flat over
+  `R`.
 * `Module.Flat.of_flat_quotient_map`: the criterion for flatness over the fibres.
 * `Module.Free.of_free_closed_fiber`: for a local map `A → B` of local rings with `B` Noetherian,
   a finite `B`-module `N` flat over `A` is free over `B` if `N ⧸ 𝔪_A N` is free over `B ⧸ 𝔪_A B`.
@@ -428,6 +430,15 @@ instance Flat.quotient_smul_top [Flat R M] (I : Ideal R) :
     Flat (R ⧸ I) (M ⧸ I • (⊤ : Submodule R M)) :=
   .of_linearEquiv ((quotTensorEquivQuotSMul M I).symm.extendScalarsOfSurjective
     Ideal.Quotient.mk_surjective)
+
+/-- If an `R`-algebra `S` is flat over `R`, then `S ⧸ I S` is flat over `R ⧸ I`. This is
+`Module.Flat.quotient_smul_top` for `M = S`, with the quotient taken by the extended ideal. -/
+instance Flat.quotient_map (S : Type*) [CommRing S] [Algebra R S] [Flat R S] (I : Ideal R) :
+    Flat (R ⧸ I) (S ⧸ I.map (algebraMap R S)) :=
+  .of_linearEquiv <| ((Submodule.quotEquivOfEq _ ((I.map (algebraMap R S)).restrictScalars R)
+    (Ideal.smul_top_eq_map I) ≪≫ₗ
+    Submodule.Quotient.restrictScalarsEquiv R _).extendScalarsOfSurjective
+    Ideal.Quotient.mk_surjective).symm
 
 /-! ### The local criterion -/
 
