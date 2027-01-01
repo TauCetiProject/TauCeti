@@ -34,7 +34,7 @@ the gauge action on connections is the intersection of the stabilizers of all co
 `u⁻¹ (du + [A, u])`, the covariant derivative of `u` read as a section of the group bundle
 `P ×_conj G`: the stabilizer of `A` is the group of `A`-parallel gauge functions. Its Lie algebra
 `H⁰_A(ad P)` is described in the module
-`TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.LieAlgebra`.
+`TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.Lie.Algebra`.
 
 ## Main definitions
 

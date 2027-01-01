@@ -66,12 +66,8 @@ theorem map_baseChangeSelfIso_inv_baseChange (C : CocharacterClass G) :
   rw [baseChange_ofHom, map_ofHom]
   apply congrArg ofHom
   apply CommHopfAlgCat.hom_ext
-  rw [CommHopfAlgCat.hom_comp, CommHopfAlgCat.hom_ofHom]
-  apply DFunLike.ext
-  intro h
-  rw [BialgHom.comp_apply, CommHopfAlgCat.baseChangeSelfIso_inv_apply,
-    BialgHom.baseChangeCocharacter_tmul, one_smul, Algebra.ofId_self,
-    AddMonoidAlgebra.mapAlgHom_id, AlgHom.id_apply]
+  rw [CommHopfAlgCat.hom_comp, CommHopfAlgCat.hom_ofHom,
+    CommHopfAlgCat.hom_baseChangeSelfIso_inv, BialgHom.baseChangeCocharacter_comp_lid_symm]
 
 /-- Extending a class through `S` agrees with extending it directly to `K` after identifying
 the two base changes of the group by the canonical isomorphism. -/

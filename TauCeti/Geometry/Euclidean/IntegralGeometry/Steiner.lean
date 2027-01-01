@@ -101,16 +101,9 @@ theorem _root_.Convex.volume_real_add_closedBall_eq_eval_steinerPolynomial (hK :
   by_cases hKb : IsBounded K
   · exact (coeff_steinerPolynomial_and_volume_real_eq hK hKne hKb).2 ε hε
   · -- The parallel sets of `K` are unbounded and convex, so each has volume `0` or `∞`.
-    have hzero (r : ℝ) (hr : 0 ≤ r) : volume.real (K + closedBall (0 : E) r) = 0 := by
-      have hconv := hK.add (convex_closedBall (0 : E) r)
-      have hunb : ¬ IsBounded (K + closedBall (0 : E) r) := fun h ↦
+    have hzero (r : ℝ) (hr : 0 ≤ r) : volume.real (K + closedBall (0 : E) r) = 0 :=
+      (hK.add (convex_closedBall (0 : E) r)).addHaar_real_eq_zero_of_not_isBounded volume fun h ↦
         hKb (h.subset (subset_add_left K (mem_closedBall_self hr)))
-      rcases (interior (K + closedBall (0 : E) r)).eq_empty_or_nonempty with hi | hi
-      · rw [measureReal_def, hconv.addHaar_eq_zero_iff_interior_eq_empty.2 hi,
-          ENNReal.toReal_zero]
-      · rw [measureReal_def, not_not.1 (mt
-          (Measure.isBounded_iff_measure_ne_top_of_convex volume hconv hi).2 hunb),
-          ENNReal.toReal_top]
     rw [hzero ε hε, steinerPolynomial_eq_of_eval_eq (p := 0) (by simp) fun i _ ↦ by
       rw [hzero i i.cast_nonneg, eval_zero], eval_zero]
 

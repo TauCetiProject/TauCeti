@@ -37,7 +37,8 @@ evaluated on `K`-algebras.
 * `CommHopfAlgCat.baseChange`: the bundled Hopf `K`-algebra `K ⊗[k] H`.
 * `CommHopfAlgCat.baseChangeAlgEquiv`: the underlying algebra of base change, available as
   `H.baseChangeAlgEquiv`.
-* `CommHopfAlgCat.baseChangeMap`: scalar extension of a coordinate morphism.
+* `CommHopfAlgCat.baseChangeMap`: scalar extension of a coordinate morphism. It acts as
+  `LinearMap.lTensor` (`CommHopfAlgCat.hom_baseChangeMap_apply`).
 * `CommHopfAlgCat.baseChangeMap_id` and `CommHopfAlgCat.baseChangeMap_comp`: scalar extension
   preserves identities and composition.
 * `CommHopfAlgCat.baseChangeMap_injective_hom`: scalar extension along an injective algebra map
@@ -55,6 +56,8 @@ evaluated on `K`-algebras.
 * `CommHopfAlgCat.baseChangeFunctor`: functorial base change on commutative Hopf algebras.
 * `CommHopfAlgCat.baseChangeAction`: the action of a monoid on the base change that extends an
   action on the Hopf algebra.
+* `CommHopfAlgCat.baseChangeAction_congr`: elements that act in the same way on the Hopf algebra act
+  in the same way on the base change.
 * `CommHopfAlgCat.orderOf_baseChangeAction`: along an injective algebra map, the base change of an
   action on a flat Hopf algebra acts by automorphisms of the same orders.
 * `CommHopfAlgCat.baseChangeTowerIso` and `CommHopfAlgCat.baseChangeSelfIso`: base change
@@ -130,6 +133,13 @@ lemma baseChangeMap_apply_tmul {H L : _root_.CommHopfAlgCat.{v} k}
     (baseChangeMap (K := K) φ).hom (s ⊗ₜ[k] h) = s ⊗ₜ[k] φ.hom h := by
   rw [hom_baseChangeMap, _root_.Bialgebra.TensorProduct.map_tmul,
     _root_.BialgHom.id_apply]
+
+/-- A base-changed morphism acts as `LinearMap.lTensor` of the original one. -/
+theorem hom_baseChangeMap_apply {H L : _root_.CommHopfAlgCat.{v} k} (φ : H ⟶ L) (y : K ⊗[k] H) :
+    (baseChangeMap (K := K) φ).hom y = (φ.hom : H →ₗ[k] L).lTensor K y := by
+  induction y using TensorProduct.inductionOn with
+  | tmul s h => rw [baseChangeMap_apply_tmul, LinearMap.lTensor_tmul, BialgHom.coe_toLinearMap]
+  | add y z hy hz => rw [map_add, map_add, hy, hz]
 
 /-- Scalar extension distinguishes coordinate morphisms to `L` if the map `L → K ⊗[k] L` is
 injective. -/
@@ -258,6 +268,19 @@ composed with `η`. -/
 theorem baseChangeAction_comp {Γ : Type*} [Monoid Γ] (ρ : Θ →* Aut H) (η : Γ →* Θ) :
     baseChangeAction K (ρ.comp η) = (baseChangeAction K ρ).comp η :=
   (MonoidHom.comp_assoc _ _ _).symm
+
+variable (K) in
+/-- If `θ'` acts on `H` as `θ` does, then it acts on the base change as `θ` does. The two elements
+can belong to different monoids, for example to a group and to a quotient of it. -/
+theorem baseChangeAction_congr {Θ' : Type*} [Monoid Θ'] {ρ : Θ →* Aut H} {ρ' : Θ' →* Aut H} {θ : Θ}
+    {θ' : Θ'} (h : ρ' θ' = ρ θ) : baseChangeAction K ρ' θ' = baseChangeAction K ρ θ :=
+  Aut.ext <| Iso.ext <| by rw [baseChangeAction_asIso_hom, baseChangeAction_asIso_hom, h]
+
+variable (K) in
+/-- An element that acts trivially on `H` acts trivially on the base change. -/
+theorem baseChangeAction_eq_one {ρ : Θ →* Aut H} {θ : Θ} (h : ρ θ = 1) :
+    baseChangeAction K ρ θ = 1 := by
+  rw [baseChangeAction_congr K (ρ := ρ) (θ := 1) (by rw [h, map_one]), map_one]
 
 variable (K) in
 /-- An element that acts on `H` by an automorphism of finite order acts on the base change by an

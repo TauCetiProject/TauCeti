@@ -35,8 +35,14 @@ which `R N` is a complement of the range of `D`
 serves for all Sobolev orders
 (`TauCeti.IsSectionElliptic.exists_forall_isCompl_range_sobolevDifferentialOperatorCLM_map`).
 
+Both facts are about spanning: the range of `D` and any space `P` of smooth sections of `W` span on
+Sobolev spaces exactly when they span on smooth sections
+(`TauCeti.IsSectionElliptic.range_sobolevDifferentialOperatorCLM_sup_map_eq_top_iff`).
+
 ## Main results
 
+* `TauCeti.IsSectionElliptic.range_sobolevDifferentialOperatorCLM_sup_map_eq_top_iff`: the range and
+  a space of smooth sections span on Sobolev spaces exactly when they span on smooth sections.
 * `TauCeti.IsSectionElliptic.exists_forall_isCompl_range_sobolevDifferentialOperatorCLM_map`:
   finitely many smooth directions complement the range in every Sobolev order.
 * `TauCeti.IsSectionElliptic.surjective_coprod_sobolevDifferentialOperatorCLM_iff`: surjectivity on
@@ -95,6 +101,26 @@ variable {ι κ ν : Type*} [Fintype ι] [Fintype κ] [Fintype ν]
     Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); H, U⟯ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, W⟯ k)
   {q s t : ℝ}
 
+/-- **Spanning with smooth sections does not depend on the Sobolev order.** Let `D : Γ(V) → Γ(W)` be
+a real elliptic differential operator of order at most `m` on a compact manifold and `P` a space of
+smooth sections of `W`, not assumed finite-dimensional. The range of `D : H^(t + m)(V) → H^t(W)` and
+the image of `P` span `H^t(W)` exactly when the range of `D` on smooth sections and `P` span
+`Γ(W)`. -/
+theorem range_sobolevDifferentialOperatorCLM_sup_map_eq_top_iff
+    (hDe : IsSectionElliptic ⟨D, hD⟩) (h : t + m = s) {P : Submodule ℝ Cₛ^∞⟮I₀; G, W⟯} :
+    (A.sobolevDifferentialOperatorCLM B hD h.le).range ⊔ P.map (B.ofContMDiffSection t) = ⊤ ↔
+      LinearMap.range D ⊔ P = ⊤ := by
+  refine ⟨fun hs ↦ eq_top_iff.2 fun f _ ↦ ?_, fun hs ↦ ?_⟩
+  · obtain ⟨_, ⟨w, rfl⟩, _, ⟨p, hp, rfl⟩, hw⟩ := Submodule.mem_sup.1
+      (hs ▸ Submodule.mem_top (x := B.ofContMDiffSection t f))
+    -- `D w = f - p` is smooth, so `w` is.
+    obtain ⟨v, -, hv⟩ := hDe.exists_ofContMDiffSection_eq A B h.le (f := f - p)
+      ((eq_sub_of_add_eq hw).trans (map_sub _ _ _).symm)
+    exact Submodule.mem_sup.2 ⟨_, ⟨v, rfl⟩, p, hp, by rw [hv, sub_add_cancel]⟩
+  · obtain ⟨K, hK, hKc⟩ := (codisjoint_iff.2 hs).symm.exists_isCompl
+    exact eq_top_iff.2 <| (hDe.isCompl_range_sobolevDifferentialOperatorCLM_map A B h
+      hKc.symm).sup_eq_top.ge.trans (sup_le_sup_left (Submodule.map_mono hK) _)
+
 omit [FiniteDimensional ℝ H] [ContMDiffVectorBundle ∞ H U 𝓘(ℝ, CoordinateSpace n)] in
 /-- **Finitely many smooth directions eliminate the cokernel, in every Sobolev order.** Let
 `D : Γ(V) → Γ(W)` be a real elliptic differential operator of order at most `m` on a compact
@@ -123,7 +149,7 @@ theorem surjective_coprod_sobolevDifferentialOperatorCLM_iff (hDe : IsSectionEll
       Function.Surjective (D.coprod R) := by
   set Dt := A.sobolevDifferentialOperatorCLM B hD h.le
   set Rt := C.sobolevDifferentialOperatorCLM B hR hk
-  refine ⟨fun hs f ↦ ?_, fun hs f ↦ ?_⟩
+  refine ⟨fun hs ↦ ?_, fun hs f ↦ ?_⟩
   · -- `D H^s + R Γ(U)` is closed, since `D H^s` is closed of finite codimension, and dense.
     have : FiniteDimensional ℝ (B.sobolevSpace t ⧸ Dt.range) :=
       (hDe.isFredholm_sobolevDifferentialOperatorCLM A B h).finite_coker
@@ -135,18 +161,15 @@ theorem surjective_coprod_sobolevDifferentialOperatorCLM_iff (hDe : IsSectionEll
       (C.denseRange_ofContMDiffSection q).induction_on (p := fun z ↦ Rt z ∈ S) z
         (hS.preimage Rt.continuous) fun u ↦
           Submodule.mem_sup_right ⟨R u, ⟨u, rfl⟩, by simp [Rt]⟩
-    obtain ⟨⟨v, z⟩, hvz⟩ := hs (B.ofContMDiffSection t f)
-    obtain ⟨_, ⟨v', rfl⟩, _, ⟨_, ⟨u, rfl⟩, rfl⟩, hu⟩ := Submodule.mem_sup.1 (hRS z)
-    -- `D (v + v') = f - R u` is smooth, so `v + v'` is.
-    have hvv' : Dt (v + v') = B.ofContMDiffSection t (f - R u) := by
-      rw [map_sub, ← hvz, ContinuousLinearMap.coprod_apply, ← hu, map_add, ← add_assoc]
-      exact (add_sub_cancel_right _ _).symm
-    obtain ⟨w, -, hw⟩ := hDe.exists_ofContMDiffSection_eq A B h.le hvv'
-    exact ⟨(w, u), by simp [hw]⟩
-  · obtain ⟨N, -, -, hN⟩ :=
-      hDe.exists_forall_isCompl_range_sobolevDifferentialOperatorCLM_map A B hs
-    obtain ⟨_, ⟨v, rfl⟩, _, ⟨_, ⟨u, -, rfl⟩, rfl⟩, rfl⟩ := Submodule.mem_sup.1
-      ((hN h).sup_eq_top ▸ Submodule.mem_top (x := f))
+    have hST : S = ⊤ := eq_top_iff.2 fun f _ ↦ by
+      obtain ⟨⟨v, z⟩, rfl⟩ := hs f
+      exact S.add_mem (Submodule.mem_sup_left ⟨v, rfl⟩) (hRS z)
+    rw [← LinearMap.range_eq_top, LinearMap.range_coprod]
+    exact (hDe.range_sobolevDifferentialOperatorCLM_sup_map_eq_top_iff A B h).1 hST
+  · rw [← LinearMap.range_eq_top, LinearMap.range_coprod] at hs
+    obtain ⟨_, ⟨v, rfl⟩, _, ⟨_, ⟨u, rfl⟩, rfl⟩, rfl⟩ := Submodule.mem_sup.1
+      ((hDe.range_sobolevDifferentialOperatorCLM_sup_map_eq_top_iff A B h).2 hs ▸
+        Submodule.mem_top (x := f))
     exact ⟨(v, C.ofContMDiffSection q u), by simp [Dt, Rt]⟩
 
 /-- **A bounded right inverse on Sobolev spaces.** Let `D : Γ(V) → Γ(W)` be a real elliptic

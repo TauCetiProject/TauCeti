@@ -44,6 +44,7 @@ coefficients.
 * `TauCeti.tsum_add_smul_latticePoint`: shifting by a lattice vector preserves the sum over
   lattice translates.
 * `TauCeti.latticePoint_injective`: distinct integer vectors have distinct lattice points.
+* `TauCeti.range_latticePoint`: the lattice points form the integer span of the standard basis.
 * `TauCeti.latticePoint_single`: the lattice point of `m eᵢ` is `m eᵢ`.
 * `TauCeti.tendsto_inv_smul_latticePoint_floor`: as `R → ∞`, the lower corners `R⁻¹ ⌊R x⌋` of
   the cells of side `R⁻¹` containing `x` tend to `x`.
@@ -158,6 +159,16 @@ theorem latticePoint_eq_sum {ι : Type*} [Fintype ι] (j : ι → ℤ) :
   classical
   ext k
   simp [EuclideanSpace.basisFun_apply, Pi.single_apply]
+
+/-- The points with integer coordinates are the integer span of the standard basis. -/
+theorem range_latticePoint {ι : Type*} [Fintype ι] :
+    Set.range (latticePoint (ι := ι)) =
+      (Submodule.span ℤ (Set.range (EuclideanSpace.basisFun ι ℝ).toBasis) :
+        Set (EuclideanSpace ℝ ι)) := by
+  -- Adapt the coordinate argument of Pi.coe_span_int_basisFun to the Euclidean basis.
+  ext x
+  rw [SetLike.mem_coe, (EuclideanSpace.basisFun ι ℝ).toBasis.mem_span_iff_repr_mem ℤ]
+  simp [PiLp.ext_iff, Classical.skolem]
 
 open Filter Topology in
 /-- As `R → ∞`, the lower corners `R⁻¹ ⌊R x⌋` of the cells `∏ᵢ [nᵢ / R, (nᵢ + 1) / R)` containing
