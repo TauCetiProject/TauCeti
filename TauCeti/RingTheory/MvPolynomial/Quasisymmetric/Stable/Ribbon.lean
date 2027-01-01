@@ -32,6 +32,11 @@ the `F_α` and is sent to the `r_α`.
 For `f` a skew Schur function the same coordinates count standard skew tableaux by descent
 composition (`TauCeti.SymmetricFunction.fundamentalBasis_repr_toQuasisymmetricFunction_skewSchur`).
 
+Gessel's expansion identifies the coordinate of `ι(s_λ)` at `F_α` with the number of standard
+tableaux of shape `λ` and descent composition `α`. Via Robinson–Schensted, the coordinate of
+`ι(r_α)` at `F_β` counts permutations with inverse descent composition `α` and descent
+composition `β`.
+
 ## Main results
 
 * `TauCeti.SymmetricFunction.fundamentalBasis_repr_toQuasisymmetricFunction`: the coordinate of
@@ -42,9 +47,15 @@ composition (`TauCeti.SymmetricFunction.fundamentalBasis_repr_toQuasisymmetricFu
   `ι(f) = ∑_α ⟨f, r_α⟩ F_α` for `f` homogeneous of degree `n`.
 * `TauCeti.SymmetricFunction.toQuasisymmetricFunction_eq_sum_hallInner`: the same expansion in
   the rings `Λ_R` and `QSym_R`.
+* `Composition.toQuasisymmetricFunction_ribbonSchur`:
+  `ι(r_α) = ∑_{σ : comp(σ⁻¹) = α} F_(comp σ)`.
+* `Nat.Partition.hallInner_of_stableSchur_ribbonSchur`: `⟨s_λ, r_α⟩` counts standard
+  tableaux of shape `λ` and descent composition `α`.
 
 ## References
 
+* I. M. Gessel, *Multipartite P-partitions and inner products of skew Schur functions*,
+  Contemporary Mathematics 34 (1984).
 * D. Grinberg and V. Reiner, *Hopf algebras in combinatorics*, arXiv:1409.8356, §5.4,
   Corollary 5.4.3 and Theorem 5.4.10(b).
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 2, §7.23, Corollary 7.23.6.

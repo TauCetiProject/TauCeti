@@ -32,10 +32,10 @@ The expansion of `C_n` refines by the Robinson–Schensted shape `μ`, giving
 subsequences, which are the first row and the first column of that shape.
 
 The fundamental coordinates of a symmetric function are its Hall inner products with the ribbon
-Schur functions, and Gessel's expansion identifies `⟨s_λ, r_α⟩` with the number of standard
-tableaux of shape `λ` and descent composition `α`. Consequently
-
-`ι(r_α) = ∑_{σ : comp(σ⁻¹) = α} F_(comp σ)`,
+Schur functions. In `Stable/Ribbon.lean`,
+`Nat.Partition.hallInner_of_stableSchur_ribbonSchur` interprets `⟨s_λ, r_α⟩` as a tableau count,
+and `Composition.toQuasisymmetricFunction_ribbonSchur` expands `ι(r_α)` over permutations.
+The ribbon expansions of the Cauchy element are
 
 `(ι ⊗ id)(C_n) = ∑_α F_α ⊗ r_α`, and
 `(ι ⊗ ι)(C_n) = ∑_{α, β} ⟨r_α, r_β⟩ F_α ⊗ F_β`.
