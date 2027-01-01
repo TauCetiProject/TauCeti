@@ -281,20 +281,11 @@ the action of `x*` for the compact real form of `U_q(sl₂)`. -/
 theorem adjoint_pairedAction (hβ : star (β : ℂ) = q⁻¹ * (β : ℂ)⁻¹)
     (hM : Comodule.IsUnitary ℂ (OqSL2 q) M) (x : UqSl2 q) :
     LinearMap.adjoint (pairedAction hq β (M := M) x) = pairedAction hq β (star x) := by
+  -- Both sides have the same matrix in an orthonormal basis, by `toMatrix_pairedAction_star`.
   let b := stdOrthonormalBasis ℂ M
-  -- In an orthonormal basis, `⟪bᵢ, y • bⱼ⟫` is the `(i, j)` matrix entry `⟨y, u_ij⟩`.
-  have hentry (y : UqSl2 q) (i j) : ⟪b i, pairedAction hq β y (b j)⟫_ℂ =
-      hopfPairing hq β y (Comodule.coefficientMatrix (C := OqSL2 q) b.toBasis i j) := by
-    have h := congrFun (congrFun (toMatrix_pairedAction hq β b.toBasis y) i) j
-    rw [LinearMap.toMatrix_apply, OrthonormalBasis.coe_toBasis_repr_apply,
-      OrthonormalBasis.repr_apply_apply, OrthonormalBasis.coe_toBasis] at h
-    simpa using h
-  symm
-  refine (LinearMap.eq_adjoint_iff_basis b.toBasis b.toBasis _ _).2 fun i j ↦ ?_
-  simp only [OrthonormalBasis.coe_toBasis]
-  rw [← inner_conj_symm, hentry, hentry, hopfPairing_star_left hq β hβ,
-    hM.antipode_coefficientMatrix, star_star]
-  simp
+  apply (LinearMap.toMatrix b.toBasis b.toBasis).injective
+  rw [LinearMap.toMatrix_adjoint b b,
+    toMatrix_pairedAction_star hq β hβ b.toBasis (hM.coefficientMatrix_mem_unitary b) x]
 
 /-- On a unitary comodule, `⟪x • v, w⟫ = ⟪v, x* • w⟫` for the compact real form. -/
 theorem inner_pairedAction_left (hβ : star (β : ℂ) = q⁻¹ * (β : ℂ)⁻¹)

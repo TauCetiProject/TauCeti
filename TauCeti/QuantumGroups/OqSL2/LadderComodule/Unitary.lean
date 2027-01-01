@@ -9,6 +9,8 @@ public import TauCeti.QuantumGroups.OqSL2.CompactType
 public import TauCeti.QuantumGroups.OqSL2.LadderComodule
 public import TauCeti.QuantumGroups.UqSl2.LadderModule.NormalizedBasis
 import TauCeti.Algebra.Coalgebra.Comodule.Unitarization
+import TauCeti.LinearAlgebra.BilinearMap.Gram.Congruence
+import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 
 /-!
 # Unitarity of the ladder comodules in the invariant metric
@@ -74,11 +76,6 @@ private noncomputable def basisForm (b : Basis ι ℂ (LadderModule (q : ℂ) m 
     LadderModule (q : ℂ) m 1 →ₗ⋆[ℂ] LadderModule (q : ℂ) m 1 →ₗ[ℂ] ℂ :=
   Matrix.toLinearMapₛₗ₂ (starRingEnd ℂ) b b 1
 
-private theorem basisForm_apply (b : Basis ι ℂ (LadderModule (q : ℂ) m 1))
-    (v w : LadderModule (q : ℂ) m 1) :
-    basisForm b v w = star ⇑(b.repr v) ⬝ᵥ ⇑(b.repr w) := by
-  simp [basisForm, Matrix.toLinearMapₛₗ₂_apply, Matrix.one_apply, dotProduct, mul_comm]
-
 variable [Fact ((q : ℂ) ≠ 0)] {hq : (q : ℂ) - (q : ℂ)⁻¹ ≠ 0} {β : ℂˣ}
 
 /-- The metric making a basis with unitary transported coefficient matrix orthonormal is
@@ -97,8 +94,11 @@ private theorem basisForm_smul (hβ : star (β : ℂ) = (q : ℂ)⁻¹ * (β : �
       ⇑(b.repr (x • u)) = LinearMap.toMatrix b b (LadderModule.rep (q : ℂ) m 1 x) *ᵥ
         ⇑(b.repr u) := by
     rw [LadderModule.smul_def, LinearMap.toMatrix_mulVec_repr]
-  rw [basisForm_apply, basisForm_apply, hrepr, hrepr, hX, hX,
-    toMatrix_pairedAction_star hq β hβ _ hb, star_mulVec, dotProduct_mulVec]
+  -- In coordinates, `basisForm b` is the dot product `star x ⬝ᵥ y`, by unfolding `dotProduct`.
+  rw [basisForm, toLinearMapₛₗ₂_one_apply, toLinearMapₛₗ₂_one_apply]
+  change star ⇑(b.repr (a • v)) ⬝ᵥ ⇑(b.repr w) = star ⇑(b.repr v) ⬝ᵥ ⇑(b.repr (star a • w))
+  rw [hrepr, hrepr, hX, hX, toMatrix_pairedAction_star hq β hβ _ hb, star_mulVec,
+    dotProduct_mulVec]
 
 /-- The metric making a basis with unitary transported coefficient matrix orthonormal is a
 positive multiple of the invariant metric. -/
@@ -108,11 +108,9 @@ private theorem exists_basisForm_eq_smul (hβ : star (β : ℂ) = (q : ℂ)⁻¹
       unitary (Matrix ι ι (OqSL2 (q : ℂ)))) :
     ∃ s : ℝ, 0 < s ∧ basisForm b = (s : ℂ) • LadderModule.invariantForm q m := by
   -- A real parameter with `q - q⁻¹ ≠ 0` is generic, so invariant metrics are unique up to scalars.
-  have hgen : IsGenericQuantumParameter (q : ℂ) := by
-    obtain ⟨h0, hpow⟩ := isGenericQuantumParameter_iff.mp
-      (isGenericQuantumParameter_of_sub_inv_ne_zero (q := q) (by exact_mod_cast hq))
-    exact isGenericQuantumParameter_iff.mpr
-      ⟨by exact_mod_cast h0, fun n hn h ↦ hpow n hn (by exact_mod_cast h)⟩
+  have hgen : IsGenericQuantumParameter (q : ℂ) :=
+    (isGenericQuantumParameter_map_iff (f := Complex.ofRealHom) Complex.ofReal_injective).mpr
+      (isGenericQuantumParameter_of_sub_inv_ne_zero (by exact_mod_cast hq))
   have hB := LadderModule.eq_smul_invariantForm hgen (basisForm b)
     (basisForm_smul hβ R b hb)
   set c := basisForm b (LadderModule.vec (q : ℂ) m 1 0) (LadderModule.vec (q : ℂ) m 1 0)
@@ -120,7 +118,7 @@ private theorem exists_basisForm_eq_smul (hβ : star (β : ℂ) = (q : ℂ)⁻¹
   have hv : ⇑(b.repr (LadderModule.vec (q : ℂ) m 1 0)) ≠ 0 := by
     simp [LadderModule.vec_eq_zero_iff]
   have hc : 0 < c := by
-    rw [hc_def, basisForm_apply]
+    rw [hc_def, basisForm, toLinearMapₛₗ₂_one_apply]
     exact dotProduct_star_self_pos_iff.mpr hv
   obtain ⟨hre, him⟩ := Complex.pos_iff.mp hc
   refine ⟨c.re, hre, ?_⟩
@@ -172,13 +170,13 @@ theorem coefficientMatrix_map_mem_unitary_iff (hβ : star (β : ℂ) = (q : ℂ)
     ext i
     simp
   have hTT : (b'.toMatrix b)ᴴ * b'.toMatrix b = ((s * r : ℝ) : ℂ) • 1 := by
+    have h := LinearMap.conjTranspose_toMatrix_mul_toMatrix₂_mul_toMatrix (basisForm b') b' b' b b
+      LinearMap.id LinearMap.id
+    have h1 : LinearMap.toMatrix₂ b' b' (basisForm b') = 1 := LinearMap.toMatrix₂_toLinearMapₛₗ₂ ..
+    rw [LinearMap.toMatrix_id_eq_basis_toMatrix, h1, Matrix.mul_one, hB] at h
+    rw [h]
     ext i j
-    have h := LinearMap.congr_fun₂ hB (b i) (b j)
-    rw [basisForm_apply, LinearMap.smul_apply, LinearMap.smul_apply, hbr, smul_eq_mul] at h
-    simp only [dotProduct, Pi.star_apply] at h
-    rw [Matrix.mul_apply, Matrix.smul_apply, Matrix.one_apply]
-    simp only [conjTranspose_apply, Basis.toMatrix_apply, h]
-    split_ifs <;> simp
+    simp [hbr, Matrix.one_apply]
   have hsr : 0 < s * r := mul_pos hs hr
   set μ : ℂ := Complex.ofReal (Real.sqrt (s * r))⁻¹ with hμ_def
   have hμ : star μ * μ * ((s * r : ℝ) : ℂ) = 1 := by

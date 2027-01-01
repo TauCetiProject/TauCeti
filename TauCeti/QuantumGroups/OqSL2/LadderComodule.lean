@@ -372,16 +372,6 @@ theorem LadderComodule.hopfPairing_coefficientMatrix_map (R : LadderComodule q h
     Module.Basis.map_repr, LinearEquiv.trans_apply, ← R.equiv_smul,
     LinearEquiv.symm_apply_apply, LadderModule.smul_def]
 
-/-- **Hopf pairing values of the coefficient matrix.** For a realization of `L_m⁺`, the
-coefficient matrix in the transported ladder basis pairs with `x` to the matrix of `x` on
-`L_m⁺`. -/
-theorem LadderComodule.hopfPairing_coefficientMatrix (R : LadderComodule q hq β m)
-    (x : UqSl2 q) :
-    (Comodule.coefficientMatrix (C := OqSL2 q) R.basis).map (hopfPairing hq β x) =
-      LinearMap.toMatrix (LadderModule.basis q m 1) (LadderModule.basis q m 1)
-        (LadderModule.rep q m 1 x) :=
-  R.hopfPairing_coefficientMatrix_map (LadderModule.basis q m 1) x
-
 end Realization
 
 end TauCeti.UqSl2

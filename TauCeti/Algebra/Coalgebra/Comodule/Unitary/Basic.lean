@@ -151,23 +151,19 @@ theorem coefficientMatrix_mem_unitary_of_smul_toMatrix_mem_unitary (b c : Basis 
   -- matrices, because the change-of-basis matrix `T` does.
   set f := algebraMap R A
   set P := μ • c.toMatrix b with hP_def
-  have hstar : Function.Semiconj f star star := fun z ↦ algebraMap_star_comm z
-  have hmap {X Y : Matrix ι ι R} (hXY : X * Y = 1) : X.map f * Y.map f = 1 := by
-    rw [← Matrix.map_mul, hXY, Matrix.map_one _ (map_zero f) (map_one f)]
-  obtain ⟨hP, hP'⟩ := Matrix.mem_unitary_iff_conjTranspose.mp hμ
-  have hPf : (P.map f)ᴴ * P.map f = 1 := by rw [← Matrix.conjTranspose_map _ hstar]; exact hmap hP
-  have hPf' : P.map f * (P.map f)ᴴ = 1 := by
-    rw [← Matrix.conjTranspose_map _ hstar]; exact hmap hP'
+  have hU := Matrix.map_mem_unitary f algebraMap_star_comm hμ
   have hint : coefficientMatrix (C := A) c * P.map f = P.map f * coefficientMatrix (C := A) b := by
     have hPT : P.map f = μ • (c.toMatrix b).map f := by
       ext i j
       rw [hP_def, Matrix.map_apply, Matrix.smul_apply, Matrix.smul_apply, Matrix.map_apply,
         smul_eq_mul, map_mul, Algebra.smul_def]
     rw [hPT, Matrix.mul_smul, Matrix.smul_mul, c.coefficientMatrix_mul_toMatrix b]
-  have hb : coefficientMatrix (C := A) b = (P.map f)ᴴ * coefficientMatrix (C := A) c * P.map f := by
-    rw [Matrix.mul_assoc, hint, ← Matrix.mul_assoc, hPf, Matrix.one_mul]
+  have hb : coefficientMatrix (C := A) b =
+      star (P.map f) * coefficientMatrix (C := A) c * P.map f := by
+    rw [Matrix.mul_assoc, hint, ← Matrix.mul_assoc, Unitary.star_mul_self_of_mem hU,
+      Matrix.one_mul]
   rw [hb]
-  exact Matrix.conjTranspose_mul_mul_mem_unitary _ hPf hPf' hc
+  exact mul_mem (mul_mem (Unitary.star_mem hU) hc) hU
 
 end Module.Basis
 
