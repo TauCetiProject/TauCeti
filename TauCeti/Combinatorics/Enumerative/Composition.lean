@@ -16,35 +16,29 @@ import TauCeti.Combinatorics.Enumerative.PPartition
 import TauCeti.Data.Finset.Basic
 import TauCeti.Data.Finset.Sort
 import TauCeti.Data.Finsupp.Single
-import TauCeti.Order.Monotone.Basic
 import TauCeti.Order.Prod
 
 /-!
 # Order of the blocks of a composition, descent compositions, exponent vectors and quasi-shuffles
 
-The block index of a position in a composition is monotone, and a position lies in one of
-the first `k` blocks exactly when it precedes their total size; it lies in the block `i` exactly
-when it lies between the total sizes of the first `i` and the first `i + 1` blocks. This lets the
-consecutive blocks of an arbitrary composition be used as the level sets of a monotone function,
-and hence as the blocks of a standard parabolic subgroup of a symmetric group. Since every block is
-nonempty, the total size of the first `i + j` blocks is at least that of the first `i` plus `j`.
-The level set of the block index at `i` has as many elements as the size of the `i`-th block
-(`Composition.card_filter_index_eq`).
+Block indices are monotone. The positions in block `i` range from the total size of the first
+`i` blocks up to, but excluding, the total size of the first `i + 1` blocks. Thus the blocks are
+level sets of a monotone function and define a standard parabolic subgroup of a symmetric group.
+Each block contributes at least one to the total size, and its size counts the positions with
+that index (`Composition.card_filter_index_eq`).
 
-The boundaries of a composition, the partial sums of its blocks, determine it
-(`Composition.boundaries_injective`), already through their interior points
-(`Composition.eq_of_forall_castSucc_mem_boundaries_iff`), and two adjacent positions lie in
-different blocks exactly when the second one is a boundary
-(`Composition.index_lt_index_iff_castSucc_mem_boundaries`).
-Since `0` and `n` are always boundaries, an inclusion between the boundaries of two compositions
-only needs to be checked at the interior points (`Composition.boundaries_subset_boundaries_iff`).
+Boundaries are partial sums and determine the composition (`Composition.boundaries_injective`).
+Since every boundary set contains `0` and `n`, it suffices to check interior points for equality
+(`Composition.eq_of_forall_castSucc_mem_boundaries_iff`) or inclusion
+(`Composition.boundaries_subset_boundaries_iff`). Adjacent positions lie in different blocks
+exactly when the second is a boundary (`Composition.index_lt_index_iff_castSucc_mem_boundaries`).
 A set `D` of zero-indexed descent positions gives the composition `Composition.ofDescentSet n D`,
 whose interior boundaries are the `i + 1` with `i ∈ D`
 (`Composition.castSucc_mem_boundaries_ofDescentSet`). A word is weakly increasing on every block of
 `α` exactly when the composition of its descent set has all its boundaries among those of `α`
 (`Composition.ofDescentSet_boundaries_subset_iff_forall_index_eq_imp_le`), with the strict version
-`Composition.ofDescentSet_boundaries_subset_iff_forall_index_eq_imp_lt` for injective words, such as
-permutations. The descent compositions of words are studied in
+`Composition.ofDescentSet_boundaries_subset_iff_forall_index_eq_imp_lt` for injective words. The
+descent compositions of words are studied in
 `TauCeti.Combinatorics.Enumerative.Composition.Descent`.
 The composition `(1, …, 1)` has every point as a boundary, and it is the only one
 (`Composition.boundaries_eq_univ_iff`); the composition `(n)` has only `0` and `n`.
@@ -60,26 +54,20 @@ Compositions of all sizes together are the lists of natural numbers, through
 `Composition.sigmaEquivList`, which lowers every block by one. This identifies the words of a free
 monoid on `ℕ` with compositions.
 
-A composition also splits after any number `i` of its blocks, into the composition
-`Composition.take c i` of the first `i` blocks and the composition `Composition.drop c i` of
-the remaining ones, whose concatenation is `c` again (`Composition.take_append_drop`). These are the
-two halves in the deconcatenation coproduct of the quasisymmetric functions.
+Splitting `c` after `i` blocks gives `Composition.take c i` and `Composition.drop c i`, whose
+concatenation is `c` (`Composition.take_append_drop`). This split defines the deconcatenation
+coproduct of quasisymmetric functions.
 
 ## Concatenation and near-concatenation
 
-The boundaries of a concatenation `α.append β` of compositions of `m` and of `n` are those of `α`
-and those of `β` shifted by `m` (`Composition.boundaries_append`). The near-concatenation
-`α.nearAppend β` merges the last block of `α` with the first block of `β`
-(`Composition.nearAppend_append_single_blocks`); for nonempty `α` and `β` its boundaries are those
-of `α.append β` other than `m` (`Composition.boundaries_nearAppend`). Hence the compositions
-coarser than `α.append β` are the `γ.append δ` and the `γ.nearAppend δ`, for `γ` coarser than `α`
-and `δ` coarser than `β` (`Composition.sum_boundaries_subset_append`), and those coarser than
-`α.nearAppend β` are the `γ.nearAppend δ` (`Composition.sum_boundaries_subset_nearAppend`). These
-are the combinatorics of the product of ribbon functions. Both decompositions cut a composition of
-`m + n` at `m` into `Composition.restrictLeft` and `Composition.restrictRight`, which recover `γ`
-and `δ` from `γ.append δ` and from `γ.nearAppend δ`. In the other direction, the refinements of `α`
-that have the boundary `m` are the `γ.append δ` for `γ` refining the left piece of `α` and `δ`
-refining its right piece (`Composition.sum_subset_boundaries_and_mem`).
+Append shifts the right boundaries by `m` (`Composition.boundaries_append`). Near-append merges
+the adjoining blocks (`Composition.nearAppend_append_single_blocks`), removing the cut at `m`
+for nonempty factors (`Composition.boundaries_nearAppend`). Cutting with `Composition.restrictLeft`
+and `Composition.restrictRight` recovers both factors. A coarsening of an append combines
+coarsenings of the factors by either operation (`Composition.sum_boundaries_subset_append`),
+while near-append allows only near-append (`Composition.sum_boundaries_subset_nearAppend`).
+These sums describe ribbon multiplication. Refinements retaining the cut are appends of
+refinements of the restrictions (`Composition.sum_subset_boundaries_and_mem`).
 
 ## Reversal and block sizes
 
@@ -369,22 +357,32 @@ theorem ofDescentSet_boundaries_subset_iff_forall_index_eq_imp_le (α : Composit
     -- Compare the conditions at each pair of positions `i` and `k`, where `k = i + 1`.
     refine forall₂_congr fun i k ↦ ?_
     grind [castSucc_mem_boundaries_ofDescentSet, index_lt_index_iff_castSucc_mem_boundaries]
-  have hweak : TauCeti.IsPPartition u α.index ↔
-      ∀ ⦃a b⦄, a ≤ b → α.index a = α.index b → u a ≤ u b := by
-    simp only [TauCeti.isPPartition_iff_monotone_toLex, TauCeti.monotone_toLex_mk_iff,
-      α.index_mono, true_and]
-  exact hdescent.trans hweak
+  simp only [hdescent, TauCeti.isPPartition_iff_monotone_toLex,
+    TauCeti.monotone_toLex_mk_iff, α.index_mono, true_and]
 
-/-- **The descents of an injective word are at the ends of the blocks of a composition exactly when
-the word is strictly increasing on the blocks**: the version of
-`Composition.ofDescentSet_boundaries_subset_iff_forall_index_eq_imp_le` with strict inequalities. It
-applies to the word of values of a permutation. -/
+/-- With distinct neighbors inside blocks, allowed descents characterize strict block increase. -/
+theorem ofDescentSet_boundaries_subset_iff_forall_index_eq_imp_lt_of_adjacent_ne
+    (α : Composition n) {L : Type*} [LinearOrder L] {u : Fin n → L}
+    (hu : ∀ ⦃i j : Fin n⦄, (j : ℕ) = i + 1 → α.index i = α.index j → u i ≠ u j) :
+    (ofDescentSet n (TauCeti.descentSet u)).boundaries ⊆ α.boundaries ↔
+      ∀ ⦃a b⦄, a < b → α.index a = α.index b → u a < u b := by
+  rw [α.ofDescentSet_boundaries_subset_iff_forall_index_eq_imp_le]
+  constructor
+  · intro hw i j hij he
+    let k : Fin n := ⟨i + 1, by omega⟩
+    have hik : i ≤ k := Fin.le_def.mpr (Nat.le_succ _)
+    have hkj : k ≤ j := Fin.le_def.mpr hij
+    have hek := le_antisymm (α.index_mono hik) ((α.index_mono hkj).trans_eq he.symm)
+    exact (lt_of_le_of_ne (hw hik hek) (hu rfl hek)).trans_le (hw hkj (hek.symm.trans he))
+  · exact fun hs _ _ hij he ↦ hij.eq_or_lt.elim (fun h ↦ h ▸ le_rfl) fun h ↦ (hs h he).le
+
+/-- The strict block criterion for injective words, in particular permutations. -/
 theorem ofDescentSet_boundaries_subset_iff_forall_index_eq_imp_lt (α : Composition n) {L : Type*}
     [LinearOrder L] {u : Fin n → L} (hu : Function.Injective u) :
     (ofDescentSet n (TauCeti.descentSet u)).boundaries ⊆ α.boundaries ↔
-      ∀ ⦃a b⦄, a < b → α.index a = α.index b → u a < u b := by
-  rw [α.ofDescentSet_boundaries_subset_iff_forall_index_eq_imp_le,
-    hu.forall_le_imp_le_iff_forall_lt_imp_lt]
+      ∀ ⦃a b⦄, a < b → α.index a = α.index b → u a < u b :=
+  α.ofDescentSet_boundaries_subset_iff_forall_index_eq_imp_lt_of_adjacent_ne
+    fun _ _ hij _ ↦ hu.ne (by omega)
 
 /-- The compositions `β` whose boundaries lie between those of `γ` and those of `α` correspond,
 through their boundaries, to the sets of points between `γ.boundaries` and `α.boundaries`: every
@@ -918,6 +916,17 @@ theorem boundaries_append_subset_boundaries_append {α γ : Composition m} {β �
     (γ.append δ).boundaries ⊆ (α.append β).boundaries := by
   rw [boundaries_append, boundaries_append]
   exact Finset.union_subset_union (Finset.map_subset_map.2 hγ) (Finset.map_subset_map.2 hδ)
+
+/-- A composition coarsens a concatenation exactly when each restriction coarsens
+the corresponding piece. The cut itself need not be a boundary. -/
+theorem boundaries_subset_append_iff {ε : Composition (m + n)}
+    {α : Composition m} {β : Composition n} :
+    ε.boundaries ⊆ (α.append β).boundaries ↔
+      (restrictLeft ε).boundaries ⊆ α.boundaries ∧ (restrictRight ε).boundaries ⊆ β.boundaries := by
+  refine ⟨fun hs ↦ ⟨boundaries_restrictLeft_subset hs, boundaries_restrictRight_subset hs⟩, ?_⟩
+  rintro ⟨hl, hr⟩ j hj
+  exact boundaries_append_subset_boundaries_append hl hr
+    ((mem_boundaries_restrictLeft_append_restrictRight_iff _).mpr (Or.inl hj))
 
 /-- Near-concatenation of nonempty compositions is monotone for coarsening. -/
 theorem boundaries_nearAppend_subset_boundaries_nearAppend {α γ : Composition m}
