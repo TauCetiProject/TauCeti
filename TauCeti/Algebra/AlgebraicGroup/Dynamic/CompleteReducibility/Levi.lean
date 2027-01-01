@@ -8,8 +8,9 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.CompleteReducibility
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Representability
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Ideals
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Diagonalizable
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Centralizer
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.Stability
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.LeviDecomposition.Intersection
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Product.CentralPoint
 import TauCeti.Algebra.AlgebraicGroup.Product.Homomorphism
@@ -60,7 +61,7 @@ universe u
 /-- A cocharacter `l` and a central cocharacter `m` both factor through one homomorphism from a
 diagonalizable group `D(X)`, namely from the torus `𝔾ₘ × 𝔾ₘ`. -/
 private theorem exists_cocharacter_eq_of_isCentralPoint {k L : Type u} [CommRing k] [CommRing L]
-    [HopfAlgebra k L] (l m : L →ₐc[k] LaurentPolynomial k)
+    [Bialgebra k L] (l m : L →ₐc[k] LaurentPolynomial k)
     (hm : HopfAlgebra.IsCentralPoint (toConv m.toAlgHom)) :
     ∃ (X : Type u) (_ : CommGroup X) (π : L →ₐc[k] MonoidAlgebra k X)
       (ψ ψ' : X →* Multiplicative ℤ), π.cocharacter ψ = l ∧ π.cocharacter ψ' = m := by
@@ -96,43 +97,6 @@ private theorem exists_cocharacter_eq_of_isCentralPoint {k L : Type u} [CommRing
       rw [MonoidAlgebra.mapDomainBialgHom_snd_comp_prodTensorBialgEquiv_symm,
         projectRight_comp_liftOfCommute])⟩
 
-/-! ### Conjugation in the centralizer of a cocharacter -/
-
-/-- If a point `p` of `P(m)` conjugates a point `x` of `Z(m)` to a point of `Z(m)`, then so does its
-limit, which lies in `Z(m)`, with the same result. -/
-private theorem eq_limit_mul_mul_limit_inv {k H : Type*} [CommSemiring k] [CommSemiring H]
-    [HopfAlgebra k H] {m : H →ₐc[k] LaurentPolynomial k} {p x y : WithConv (H →ₐ[k] k)}
-    (hp : p ∈ parabolic k m) (hx : x ∈ levi k m) (hy : y ∈ levi k m) (h : y = p * x * p⁻¹) :
-    y = limit k m ⟨p, hp⟩ * x * (limit k m ⟨p, hp⟩)⁻¹ := by
-  have hsub : (⟨y, levi_le_parabolic hy⟩ : parabolic k m) =
-      ⟨p, hp⟩ * ⟨x, levi_le_parabolic hx⟩ * ⟨p, hp⟩⁻¹ := Subtype.ext h
-  have key := congrArg (limit k m) hsub
-  rwa [map_mul, map_mul, map_inv, limit_of_mem_levi hy, limit_of_mem_levi hx] at key
-
-/-- Multiplying a cocharacter by powers of a central one does not change its conjugation action. -/
-private theorem conjugate_cocharacter_mul_pow {k L X : Type*} [CommRing k] [CommRing L]
-    [HopfAlgebra k L] [CommGroup X] (π : L →ₐc[k] MonoidAlgebra k X) (ψ ψ' : X →* Multiplicative ℤ)
-    (h : HopfAlgebra.IsCentralPoint (toConv (π.cocharacter ψ').toAlgHom)) (n : ℕ) :
-    conjugate k (π.cocharacter (ψ * ψ' ^ n)) = conjugate k (π.cocharacter ψ) := by
-  ext1 g
-  have hz (u) : HopfAlgebra.IsCentralPoint
-      (pointsHom (LaurentPolynomial k) (π.cocharacter ψ') u) := by
-    rw [pointsHom_apply, mapDomain_toConv]
-    exact h.mapValue _
-  have hc := ((hz (LaurentPolynomial.genericUnit k ^ (n : ℤ))).commute (constPoint k g)).eq
-  rw [conjugate_apply, conjugate_apply, genericPoint_eq_pointsHom, genericPoint_eq_pointsHom,
-    pointsHom_cocharacter_mul, ← zpow_natCast, cocharacter_pow, pointsHom_powCocharacter,
-    mul_assoc (pointsHom _ (π.cocharacter ψ) _), hc]
-  group
-
-/-- The limit of a point of `P(l)` depends only on the conjugation action of `l`. -/
-private theorem limit_eq_of_conjugate_eq {k L : Type*} [CommSemiring k] [CommSemiring L]
-    [HopfAlgebra k L] {l l' : L →ₐc[k] LaurentPolynomial k} (h : conjugate k l' = conjugate k l)
-    {g : WithConv (L →ₐ[k] k)} (hg : g ∈ parabolic k l) (hg' : g ∈ parabolic k l') :
-    limit k l' ⟨g, hg'⟩ = limit k l ⟨g, hg⟩ :=
-  ofConv_injective <| AlgHom.ext fun x ↦ by
-    rw [limit_apply_eq_coeff_conjugate, limit_apply_eq_coeff_conjugate, h]
-
 namespace Subgroup
 
 variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
@@ -155,17 +119,22 @@ theorem IsGCompletelyReducible.of_map_of_isCentralPoint {L : Type u} [CommRing L
   replace hn := hn n le_rfl
   rw [← cocharacter_comp, ← cocharacter_comp] at hn
   -- The cocharacter `ν = l mⁿ` has the same conjugation action on `Z(m)` as `l`.
-  have hconj := conjugate_cocharacter_mul_pow π ψ ψ' hm n
+  have hconj : conjugate k (π.cocharacter (ψ * ψ' ^ n)) = conjugate k (π.cocharacter ψ) := by
+    clear hn
+    induction n with
+    | zero => rw [pow_zero, mul_one]
+    | succ n ih =>
+      rw [pow_succ, ← mul_assoc, π.conjugate_cocharacter_mul_of_isCentralPoint k _ hm, ih]
   set ν := π.cocharacter (ψ * ψ' ^ n) with hν
   set l := π.cocharacter ψ
   set m := π.cocharacter ψ'
   have hpar (g) : g ∈ parabolic k ν ↔ g ∈ parabolic k l := by
     rw [mem_parabolic_iff, mem_parabolic_iff, hconj]
-  have hker : (parabolicDefiningHopfIdeal (ν.comp q)).toIdeal ≤
-      RingHom.ker (m.comp q).toAlgHom.toRingHom := by
+  have hker : (leviDefiningHopfIdeal (m.comp q)).toIdeal ≤
+      RingHom.ker (ν.comp q).toAlgHom.toRingHom := by
     rw [hν, cocharacter_comp, cocharacter_comp]
-    exact ((π.comp q).parabolicDefiningHopfIdeal_cocharacter_le_ker _).trans
-      ((π.comp q).ker_le_ker_cocharacter ψ')
+    exact ((π.comp q).leviDefiningHopfIdeal_cocharacter_le_ker _).trans
+      ((π.comp q).ker_le_ker_cocharacter _)
   have hΔ : Δ.map (mapDomain q) ≤ parabolic k (ν.comp q) := by
     rintro _ ⟨x, hx, rfl⟩
     exact mapDomain_mem_parabolic q ν ((hpar x).mpr (hl hx))
@@ -177,8 +146,7 @@ theorem IsGCompletelyReducible.of_map_of_isCentralPoint {L : Type u} [CommRing L
   obtain ⟨r, hr⟩ := hmq (limit_mem_levi ⟨p, hpm⟩)
   have hrP : r ∈ parabolic k l := by
     rw [← hpar, mem_parabolic_iff_of_surjective q hq, hr]
-    exact limit_mem_of_eq_quotientPointsSubgroup (HopfIdeal.isCocharacterStable_of_le_ker hker)
-      (quotientPointsSubgroup_parabolicDefiningHopfIdeal _) ⟨p, hpm⟩ hp
+    exact limit_mem_parabolic_of_le_ker hker ⟨p, hpm⟩ hp
   have hlevi (x : WithConv (L →ₐ[k] k)) : mapDomain q x ∈ levi k (m.comp q) :=
     mapDomain_mem_levi q m <| m.mem_levi_iff_toIdeal_le_ker x |>.mpr <| by
       rw [m.leviDefiningHopfIdeal_eq_bot_iff_isCentralPoint.mpr hm, HopfIdeal.bot_toIdeal]

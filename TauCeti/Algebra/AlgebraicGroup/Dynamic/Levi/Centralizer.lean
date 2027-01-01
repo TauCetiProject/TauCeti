@@ -29,7 +29,8 @@ multiplying `l(c)` by a central point does not change this
 
 Every dynamic Levi contains the center (`BialgHom.mem_levi_of_isCentralPoint`), and it is the
 whole group exactly when the cocharacter is central
-(`BialgHom.leviDefiningHopfIdeal_eq_bot_iff_isCentralPoint`).
+(`BialgHom.leviDefiningHopfIdeal_eq_bot_iff_isCentralPoint`). In that case the dynamic parabolic is
+also the whole group (`BialgHom.parabolicDefiningHopfIdeal_eq_bot_of_isCentralPoint`).
 
 In particular the cocharacter takes its values in its own dynamic Levi
 (`BialgHom.leviCocharacter`), and they are central there
@@ -151,6 +152,12 @@ theorem leviDefiningHopfIdeal_eq_bot_iff_isCentralPoint (l : H →ₐc[R] Lauren
     leviDefiningHopfIdeal l = ⊥ ↔ HopfAlgebra.IsCentralPoint (toConv l.toAlgHom) := by
   rw [l.leviDefiningHopfIdeal_eq_centralizerHopfIdeal,
     centralizerHopfIdeal_eq_bot_iff_isCentralPoint, HopfAlgebra.isCentralPoint_bialgEquiv_comp_iff]
+
+/-- The dynamic parabolic subgroup of a central cocharacter is the whole group. -/
+theorem parabolicDefiningHopfIdeal_eq_bot_of_isCentralPoint {l : H →ₐc[R] LaurentPolynomial R}
+    (hl : HopfAlgebra.IsCentralPoint (toConv l.toAlgHom)) : parabolicDefiningHopfIdeal l = ⊥ :=
+  le_bot_iff.mp <| (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal l).trans
+    (l.leviDefiningHopfIdeal_eq_bot_iff_isCentralPoint.mpr hl).le
 
 /-- Every dynamic Levi contains the center: a central point lies in `Z(l)`. -/
 theorem mem_levi_of_isCentralPoint (l : H →ₐc[R] LaurentPolynomial R) {g : WithConv (H →ₐ[R] A)}

@@ -251,12 +251,12 @@ private theorem exists_forall_parabolicDefiningHopfIdeal_cocharacter_le_mul_pow_
 omit [Algebra.Smooth k H] in
 /-- **The dynamic parabolic subgroup of `ψ ψ'ⁿ` lies in that of `ψ'` for large `n`.** Here `ψ` and
 `ψ'` are cocharacters of a diagonalizable group `D(X)` with a homomorphism `D(X) → G`, for an affine
-group `G` of finite type over a field. The proof embeds `G` in some `GLₙ`, which is smooth and
-connected. -/
+group `G` of finite type over a field. The group `G` need not be smooth or connected. -/
 theorem exists_forall_parabolicDefiningHopfIdeal_cocharacter_le_mul_pow {X : Type u} [CommGroup X]
     (π : H →ₐc[k] MonoidAlgebra k X) (ψ ψ' : X →* Multiplicative ℤ) :
     ∃ N : ℕ, ∀ n ≥ N, parabolicDefiningHopfIdeal (π.cocharacter ψ') ≤
       parabolicDefiningHopfIdeal (π.cocharacter (ψ * ψ' ^ n)) := by
+  -- Embed `G` in some `GLₙ`, which is smooth and connected.
   obtain ⟨m, φ, hφ⟩ :=
     Comodule.exists_bialgHom_coordinateHopfAlgebra_surjective (k := k) (H := H)
   obtain ⟨N, hN⟩ :=

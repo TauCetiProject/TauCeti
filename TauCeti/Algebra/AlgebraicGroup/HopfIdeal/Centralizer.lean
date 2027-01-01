@@ -39,6 +39,8 @@ normalizing point centralizes `L` exactly when the endomorphism of `L` it induce
 * `TauCeti.HopfIdeal.mem_centralizerPoints_iff_commute_mkₐ`: membership as commuting with the
   tautological point.
 * `TauCeti.HopfIdeal.mem_centralizerPoints_iff`: membership in coordinates.
+* `TauCeti.HopfIdeal.mem_centralizerPoints_ker_iff_commute`: a rational point centralizes the image
+  of a homomorphism exactly when it commutes with the homomorphism.
 * `TauCeti.HopfIdeal.commute_mapValue_of_mem_centralizerPoints` and
   `TauCeti.HopfIdeal.mem_centralizerPoints_iff_forall_commute`: membership on points.
 * `TauCeti.HopfIdeal.centralizerPoints_bot`: the centralizer of the whole group is the center.
@@ -90,6 +92,19 @@ theorem mem_centralizerPoints_iff :
     AlgHom.ext_iff]
   refine forall_congr' fun x ↦ ?_
   rw [AlgHom.comp_apply, mkₐ_eq_mkₐ_iff]
+
+/-- A rational point centralizes the image of a homomorphism `f : L → G` exactly when it commutes
+with `f`, as a point of `G` with values in the coordinate ring of `L`. -/
+theorem mem_centralizerPoints_ker_iff_commute {C : Type w} [CommRing C] [HopfAlgebra R C]
+    [Module.Flat R C] {f : H →ₐc[R] C}
+    [Module.Flat R (H ⧸ RingHom.ker (f.toAlgHom : H →+* C))] :
+    g ∈ (HopfIdeal.ker f).centralizerPoints ↔
+      Commute (AlgHom.mapValue (H := H) (Algebra.ofId R C) g) (toConv f.toAlgHom) := by
+  rw [mem_centralizerPoints_iff, commute_iff_eq, ← mul_inv_eq_iff_eq_mul,
+    ← HopfAlgebra.comp_pointConjugationAlgHom, ofConv_toConv, toConv_injective.eq_iff,
+    AlgHom.ext_iff]
+  refine forall_congr' fun x ↦ ?_
+  rw [mem_ker, map_sub, sub_eq_zero, AlgHom.comp_apply, BialgHom.coe_toAlgHom]
 
 /-- A larger Hopf ideal cuts out a smaller closed subgroup, which more rational points
 centralize. -/

@@ -55,6 +55,8 @@ degenerates: `P(l)` and `Z(l)` are everything and `U(l)` is trivial.
   `TauCeti.Cocharacter.mem_levi_iff_forall_coeff_conjugate_eq_zero`: membership as the vanishing
   of the negative, respectively the nonzero, Laurent coefficients of the conjugate.
 * `TauCeti.Cocharacter.limit`: the limit homomorphism `P(l)(A) → G(A)`.
+* `TauCeti.Cocharacter.limit_eq_of_conjugate_eq`: the limit depends only on the conjugation action
+  of the cocharacter.
 * `TauCeti.Cocharacter.limit_eq_one_iff_coeff_conjugate`: the limit is the identity exactly when the
   constant coefficient of the conjugate is the counit.
 * `TauCeti.Cocharacter.toConv_aeval_unit_comp_extend`: the extension over `t = 0` of the conjugates
@@ -64,6 +66,8 @@ degenerates: `P(l)` and `Z(l)` are everything and `U(l)` is trivial.
   the value of the extension (`TauCeti.Cocharacter.mapValue_mapValue_aeval_extend`).
 * `TauCeti.Cocharacter.limit_of_mem_levi` and `TauCeti.Cocharacter.limit_mem_levi`: the limit is
   a retraction of the dynamic parabolic onto its Levi subgroup.
+* `TauCeti.Cocharacter.eq_limit_mul_mul_limit_inv`: if a point of `P(l)(A)` conjugates a point of
+  `Z(l)(A)` into `Z(l)(A)`, then its limit does so with the same result.
 * `TauCeti.Cocharacter.coeff_coeff_conjugate_conjugate`: the cocycle identity for conjugation by
   the generic point, on coefficients.
 * `TauCeti.Cocharacter.unipotent_sup_levi`, `TauCeti.Cocharacter.unipotent_inf_levi`,
@@ -223,6 +227,13 @@ theorem limit_apply_eq_coeff_conjugate (g : parabolic A l) (h : H) :
     (limit A l g).ofConv h = ((conjugate A l g.val).ofConv h).coeff 0 := by
   rw [← ofPolyPoint_extend g, limit_apply, coeff_zero_ofPolyPoint_ofConv_apply]
 
+/-- The limit of a point depends only on the conjugation action of the cocharacter. -/
+theorem limit_eq_of_conjugate_eq {l' : H →ₐc[R] LaurentPolynomial R}
+    (h : conjugate A l' = conjugate A l) {g : WithConv (H →ₐ[R] A)} (hg : g ∈ parabolic A l)
+    (hg' : g ∈ parabolic A l') : limit A l' ⟨g, hg'⟩ = limit A l ⟨g, hg⟩ :=
+  WithConv.ext <| AlgHom.ext fun x ↦ by
+    rw [limit_apply_eq_coeff_conjugate, limit_apply_eq_coeff_conjugate, h]
+
 /-- The limit of a point is the identity exactly when the constant coefficient of its conjugation
 family is the counit. -/
 theorem limit_eq_one_iff_coeff_conjugate {g : parabolic A l} :
@@ -311,6 +322,16 @@ the dynamic parabolic onto its Levi part. -/
 theorem limit_of_mem_levi {g : WithConv (H →ₐ[R] A)} (hg : g ∈ levi A l) :
     limit A l ⟨g, levi_le_parabolic hg⟩ = g := by
   rw [limit_apply, extend_of_mem_levi hg, evalZeroPoint_constPolyPoint]
+
+/-- If a point `p` of `P(l)` conjugates a point `x` of `Z(l)` to a point `y` of `Z(l)`, then so does
+the limit of `p`. -/
+theorem eq_limit_mul_mul_limit_inv {p x y : WithConv (H →ₐ[R] A)} (hp : p ∈ parabolic A l)
+    (hx : x ∈ levi A l) (hy : y ∈ levi A l) (h : y = p * x * p⁻¹) :
+    y = limit A l ⟨p, hp⟩ * x * (limit A l ⟨p, hp⟩)⁻¹ := by
+  have hsub : (⟨y, levi_le_parabolic hy⟩ : parabolic A l) =
+      ⟨p, hp⟩ * ⟨x, levi_le_parabolic hx⟩ * ⟨p, hp⟩⁻¹ := Subtype.ext h
+  have key := congrArg (limit A l) hsub
+  rwa [map_mul, map_mul, map_inv, limit_of_mem_levi hy, limit_of_mem_levi hx] at key
 
 variable (A l) in
 /-- **The dynamic unipotent subgroup `U(l)(A)`**: the points of the dynamic parabolic whose limit

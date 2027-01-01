@@ -18,8 +18,8 @@ it is diagonalizable, that is, when its coordinate algebra is spanned by its gro
 The reason is that a group of multiplicative type over any field becomes diagonalizable over a
 finite Galois extension
 (`TauCeti.multiplicativeTypeCommHopfAlgProperty.exists_finiteGalois_groupLikeSpanned_baseChange`),
-and a separably closed field has no nontrivial one. The analogue for tori over an algebraically
-closed field is `TauCeti.torusCommHopfAlgProperty_iff_split`.
+and a separably closed field has no nontrivial one. The analogue for tori is
+`TauCeti.torusCommHopfAlgProperty_iff_split`.
 
 ## References
 
