@@ -55,6 +55,8 @@ since `𝕎 R ⧸ (p) ≅ R` (`WittVector.prime_p_iff_isDomain`).
 * `WittVector.ghostComponent_one`: the first ghost component is `x₀ ^ p + p * x₁`.
 * `WittVector.ghostComponent_iterate_verschiebung`: the ghost components of `V^j x` are `0` below
   position `j` and `p ^ j` times those of `x`, shifted by `j`, from position `j` on.
+* `WittVector.natCast_dvd_ghostComponent_sub_coeff_zero_pow`: the `n`-th ghost component of `x`
+  is `x₀ ^ (p ^ n)` modulo `p`.
 * `WittVector.coeff_frobenius_zero`, `WittVector.mul_coeff_one`: the zeroth Witt coordinate of
   `F x` and the first Witt coordinate of `x y`.
 * `WittVector.mul_coeff_one_charP`: in characteristic `p`, `(x y)₁ = x₀ ^ p y₁ + y₀ ^ p x₁`.
@@ -156,10 +158,8 @@ theorem eq_teichmuller_add_verschiebung_shift (x : 𝕎 R) :
 
 /-- A Witt vector `x` with vanishing zeroth Witt coordinate is `V (x.shift 1)`. -/
 theorem verschiebung_shift_one_of_coeff_zero {x : 𝕎 R} (h : x.coeff 0 = 0) :
-    verschiebung (x.shift 1) = x := by
-  have hx := eq_teichmuller_add_verschiebung_shift x
-  rw [h, teichmuller_zero, zero_add] at hx
-  exact hx.symm
+    verschiebung (x.shift 1) = x :=
+  (eq_iterate_verschiebung (n := 1) fun _ hi ↦ by rwa [Nat.lt_one_iff.1 hi]).symm
 
 /-- The first Witt coordinate of `y + V z` is `y₁ + z₀`. -/
 theorem add_verschiebung_coeff_one (y z : 𝕎 R) :
@@ -190,6 +190,13 @@ theorem ghostComponent_iterate_verschiebung (x : 𝕎 R) (j m : ℕ) :
       · omega
       · omega
       · rw [mul_zero]
+
+/-- The `n`-th ghost component of a Witt vector `x` is `x₀ ^ (p ^ n)` modulo `p`. -/
+theorem natCast_dvd_ghostComponent_sub_coeff_zero_pow (n : ℕ) (x : 𝕎 R) :
+    (p : R) ∣ ghostComponent n x - x.coeff 0 ^ p ^ n := by
+  rw [ghostComponent_apply, aeval_wittPolynomial, Finset.sum_range_succ', pow_zero, one_mul,
+    Nat.sub_zero, add_sub_cancel_right]
+  exact Finset.dvd_sum fun i _ ↦ (dvd_pow_self _ i.succ_ne_zero).mul_right _
 
 /-- The zeroth Witt coordinate of `F x` is `x₀ ^ p + p x₁`, the first ghost component of `x`. -/
 theorem coeff_frobenius_zero (x : 𝕎 R) :

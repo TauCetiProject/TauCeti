@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Jacobson.Radical
-public import TauCeti.RingTheory.TowerLimit
 public import TauCeti.RingTheory.WittVector.Truncated.Ghost
 
 import TauCeti.RingTheory.Jacobson.Basic
+import TauCeti.RingTheory.WittVector.Truncated.Basic
 import TauCeti.RingTheory.WittVector.Truncated.Teichmuller
 import TauCeti.RingTheory.WittVector.Truncated.Verschiebung
+import TauCeti.RingTheory.WittVector.Units
 
 /-!
 # Units in finite Witt rings via ghost components
@@ -96,36 +97,10 @@ namespace WittVector
 
 variable {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R]
 
-/-- `W(R)` is the limit of the tower `⋯ → W_2(R) → W_1(R) → W_0(R)` of its truncations. -/
-theorem isRingTowerLimit_truncate :
-    TauCeti.IsRingTowerLimit
-      (fun n ↦ TruncatedWittVector.truncate (p := p) (R := R) n.le_succ)
-      (fun n ↦ truncate (p := p) (R := R) n) where
-  comp_eq n := TruncatedWittVector.truncate_comp_wittVector_truncate n.le_succ
-  existsUnique x hx := by
-    -- The `k`-th coordinate of a compatible family can be read off at any length above `k`.
-    have hcoeff {k n : ℕ} (hk : k < n) :
-        (x n).coeff ⟨k, hk⟩ = (x (k + 1)).coeff (Fin.last k) := by
-      induction n, hk using Nat.le_induction with
-      | base => exact congrArg (fun i ↦ (x (k + 1)).coeff i) (Fin.ext (Fin.val_last k).symm)
-      | succ n hk ih =>
-        rw [← ih, ← hx n, TruncatedWittVector.coeff_truncate, Fin.castLE_mk]
-    refine ⟨mk p fun k ↦ (x (k + 1)).coeff (Fin.last k), fun n ↦ ?_, fun y hy ↦ ?_⟩
-    · exact TruncatedWittVector.ext fun i ↦ by rw [coeff_truncate, coeff_mk, ← hcoeff i.isLt]
-    · ext k
-      simp [← hy (k + 1)]
-
 /-- A Witt vector is a unit exactly when all of its truncations are units. -/
 theorem isUnit_iff_forall_isUnit_truncate {x : WittVector p R} :
     IsUnit x ↔ ∀ n, IsUnit (truncate n x) :=
   isRingTowerLimit_truncate.isUnit_iff_forall_isUnit_π
-
-/-- The `n`-th ghost component of a Witt vector `x` is `x₀ ^ (p ^ n)` modulo `p`. -/
-theorem natCast_dvd_ghostComponent_sub_coeff_zero_pow (n : ℕ) (x : WittVector p R) :
-    (p : R) ∣ ghostComponent n x - x.coeff 0 ^ p ^ n := by
-  rw [ghostComponent_apply, aeval_wittPolynomial, Finset.sum_range_succ', pow_zero, one_mul,
-    Nat.sub_zero, add_sub_cancel_right]
-  exact Finset.dvd_sum fun i _ ↦ (dvd_pow_self _ i.succ_ne_zero).mul_right _
 
 /-- **Units of Witt vectors.** If `p` lies in the Jacobson radical of `R`, a Witt vector over `R`
 is a unit exactly when its zeroth Witt coordinate is a unit of `R`. -/
