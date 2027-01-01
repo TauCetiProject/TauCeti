@@ -48,7 +48,8 @@ this form.
 * `TauCeti.IsDyadicPartition.exists_isDyadicFamily_mul_eq`: every dyadic partition has enlarged
   cutoffs `Ψⱼ` with `Ψⱼ ψⱼ = ψⱼ`.
 * `TauCeti.isDyadicPartition_telescope`: the partition of a cutoff function, and
-  `TauCeti.mul_le_norm_and_norm_le_of_comp_inv_smul_sub_ne_zero`: the supports of its pieces.
+  `TauCeti.mul_le_norm_and_norm_le_of_comp_inv_smul_sub_comp_inv_smul_ne_zero`: the supports of
+  its pieces.
 * `ContDiffBump.isDyadicPartition_inhomogeneousLittlewoodPaley`: the partition of a bump function.
 
 ## References
@@ -256,7 +257,7 @@ variable {χ : E → ℝ} {r R : ℝ} {ψ : ℕ → E → ℝ}
 ball of radius `r > 0` and `χ = 0` outside the closed ball of radius `R`, then
 `χ ((2 ν)⁻¹ ·) - χ (ν⁻¹ ·)`, `ν > 0`, vanishes outside the annulus `ν r ≤ ‖ξ‖ ≤ 2 ν R`: where
 `‖ξ‖ < ν r` both terms are `1`, and where `‖ξ‖ > 2 ν R` both are `0`. -/
-theorem mul_le_norm_and_norm_le_of_comp_inv_smul_sub_ne_zero (hr : 0 < r)
+theorem mul_le_norm_and_norm_le_of_comp_inv_smul_sub_comp_inv_smul_ne_zero (hr : 0 < r)
     (h1 : ∀ ξ, ‖ξ‖ ≤ r → χ ξ = 1) (h0 : ∀ ξ, R < ‖ξ‖ → χ ξ = 0) {ν : ℝ} (hν : 0 < ν) {ξ : E}
     (hξ : χ ((2 * ν)⁻¹ • ξ) - χ (ν⁻¹ • ξ) ≠ 0) : ν * r ≤ ‖ξ‖ ∧ ‖ξ‖ ≤ ν * (2 * R) := by
   have h2ν : 0 < 2 * ν := by positivity
@@ -334,7 +335,8 @@ theorem isDyadicPartition_telescope [ProperSpace E] (hχ : ContDiff ℝ ∞ χ) 
     · rw [hψ] at hξ
       rw [pow_succ'] at hξ ⊢
       obtain ⟨hge, hle⟩ :=
-        mul_le_norm_and_norm_le_of_comp_inv_smul_sub_ne_zero hr h1 h0 (pow_pos two_pos j) hξ
+        mul_le_norm_and_norm_le_of_comp_inv_smul_sub_comp_inv_smul_ne_zero hr h1 h0
+          (pow_pos two_pos j) hξ
       refine ⟨hle.trans_eq (by ring), ?_⟩
       calc 2 * 2 ^ j * min (r / 2) 1 ≤ 2 * 2 ^ j * (r / 2) := by gcongr; exact min_le_left _ _
         _ = 2 ^ j * r := by ring
