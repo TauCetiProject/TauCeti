@@ -168,12 +168,10 @@ private theorem mem_range_of_forall_tmul_apply_eq_mul {k V W X Y : Type*} [Field
   obtain ⟨u, hu⟩ := hmem
   obtain ⟨s, rfl⟩ := LinearMap.rTensor_surjective V j.surjective_rangeRestrict u
   refine ⟨(TensorProduct.comm k V W).symm s, funext fun x ↦ funext fun y ↦ ?_⟩
-  have hs : j.lTensor V ((TensorProduct.comm k V W).symm s) = t := by
-    refine (TensorProduct.comm k V (Y → k)).injective (Eq.trans ?_ hu)
-    clear hu
-    induction s using TensorProduct.inductionOn with
-    | tmul w v => simp
-    | add s s' hs hs' => simp only [map_add, hs, hs']
+  have hs : j.lTensor V ((TensorProduct.comm k V W).symm s) = t :=
+    (TensorProduct.comm k V (Y → k)).injective <| by
+      rw [← LinearMap.rTensor_comm, LinearEquiv.apply_symm_apply, ← hu, ← LinearMap.rTensor_def,
+        ← LinearMap.rTensor_comp_apply, LinearMap.subtype_comp_rangeRestrict]
   rw [apply_eq_piScalarRightHom hT, hs, ht]
   exact congrFun (hG y) x
 

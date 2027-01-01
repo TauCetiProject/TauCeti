@@ -32,9 +32,9 @@ import TauCeti.Algebra.TensorProduct.MapLinear
   equals the centralizer of `Set.range f`.
 * `Subalgebra.center_tensorProduct_eq_range_of_free`: for a commutative algebra `A` that is free as
   a module, the center of `A ⊗ B` is the range of `id ⊗ (Z(B) ↪ B)`.
-* `Subalgebra.center_tensorProduct_eq_range`: for algebras `A` and `B` over a ring, with `B` and the
-  center of `A` free as modules, the center of `A ⊗ B` is the range of `Z(A) ⊗ Z(B)`. Over a field
-  there is no condition on `A` and `B`.
+* `Subalgebra.center_tensorProduct_eq_range`: for algebras `A` and `B` over a commutative semiring,
+  with `B` and the center of `A` free as modules, the center of `A ⊗ B` is the range of
+  `Z(A) ⊗ Z(B)`. Over a field there is no condition on `A` and `B`.
 * `Subalgebra.centralizer_range_tensorProductMap`: centralizers commute with extension of scalars to
   a free algebra. In particular (`Subalgebra.centralizer_range_tensorProductMap_of_eq`) a subalgebra
   which is its own centralizer keeps this property.
@@ -93,8 +93,8 @@ theorem center_tensorProduct_eq_range_of_free (R A B : Type*) [CommSemiring R] [
 /-- **The center of a tensor product is the tensor product of the centers.** If `B` and the center
 of `A` are free modules, as they always are over a field, then the center of `A ⊗ B` is the range
 of `Z(A) ⊗ Z(B)`. -/
-theorem center_tensorProduct_eq_range (R A B : Type*) [CommRing R] [Ring A] [Algebra R A]
-    [Ring B] [Algebra R B] [Module.Free R B] [Module.Free R (Subalgebra.center R A)] :
+theorem center_tensorProduct_eq_range (R A B : Type*) [CommSemiring R] [Semiring A] [Algebra R A]
+    [Semiring B] [Algebra R B] [Module.Free R B] [Module.Free R (Subalgebra.center R A)] :
     Subalgebra.center R (A ⊗[R] B) =
       (Algebra.TensorProduct.map (Subalgebra.center R A).val
         (Subalgebra.center R B).val).range := by

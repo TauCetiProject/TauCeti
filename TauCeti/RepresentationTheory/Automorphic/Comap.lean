@@ -193,14 +193,6 @@ theorem comap_derivedAction (X : ℂ ⊗[ℝ] GroupLieAlgebra I' P)
   rw [one_mul] at h
   exact ((comap_apply φ ψ _ _).trans h.symm)
 
-/-- Pullback intertwines right differentiation along a real tangent vector `X` with right
-differentiation along its image. -/
-theorem comap_derivedAction_one_tmul (X : GroupLieAlgebra I' P)
-    (f : adelicSmoothFunctions I G D) :
-    comap φ ψ (derivedAction I G D (1 ⊗ₜ[ℝ] φ.toMonoidHom.groupLieAlgebraMap I' I X) f) =
-      derivedAction I' P D' (1 ⊗ₜ[ℝ] X) (comap φ ψ f) :=
-  comap_derivedAction φ ψ (1 ⊗ₜ[ℝ] X) f
-
 /-- Pullback intertwines the actions of the complexified Lie algebras: the form of
 `comap_derivedAction` for the brackets of the Lie modules. -/
 theorem comap_lie (X : ℂ ⊗[ℝ] GroupLieAlgebra I' P) (f : adelicSmoothFunctions I G D) :
