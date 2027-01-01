@@ -12,6 +12,7 @@ public import TauCeti.Combinatorics.SimpleGraph.LovaszTheta.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.RootsOfUnity
 import TauCeti.Combinatorics.SimpleGraph.CycleGraph
+import TauCeti.Combinatorics.SimpleGraph.LovaszTheta.Symmetry
 import TauCeti.Combinatorics.SimpleGraph.LovaszTheta.ThreeForms
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
@@ -33,6 +34,8 @@ division by `1 + cos π = 0`.
 * `SimpleGraph.lovaszTheta_cycleGraph`: `ϑ(Cₙ) = n cos (π / n) / (1 + cos (π / n))` for odd
   `n ≥ 3`.
 * `SimpleGraph.lovaszTheta_cycleGraph_five`: `ϑ(C₅) = √5`.
+* `SimpleGraph.lovaszTheta_compl_cycleGraph`: `ϑ(Cₙᶜ) = (1 + cos (π / n)) / cos (π / n)` for odd
+  `n ≥ 3`.
 
 ## Implementation notes
 
@@ -54,7 +57,7 @@ Write `c = cos (π / n)` and, for `0 ≤ k < n`, `Cₖ` and `Sₖ` for the vecto
 ## References
 
 * D. E. Knuth, *The sandwich theorem*, Electron. J. Combin. 1 (1994), #A1, §22, (22.2)–(22.17),
-  pp. 24–27.
+  pp. 24–27, where (22.12) is the value on the complement.
 * L. Lovász, *On the Shannon capacity of a graph*, IEEE Trans. Inform. Theory 25 (1979), 1–7.
 -/
 
@@ -244,5 +247,16 @@ theorem lovaszTheta_cycleGraph_five : (cycleGraph 5).lovaszTheta = √5 := by
   rw [lovaszTheta_cycleGraph (by decide) (by norm_num), Nat.cast_ofNat, cos_pi_div_five]
   field_simp
   linear_combination -h5
+
+/-- **The Lovász theta function of the complement of an odd cycle.** For odd `n ≥ 3`,
+`ϑ(Cₙᶜ) = (1 + cos (π / n)) / cos (π / n)`. -/
+theorem lovaszTheta_compl_cycleGraph (hn : Odd n) (h₃ : 3 ≤ n) :
+    (cycleGraph n)ᶜ.lovaszTheta = (1 + cos (π / n)) / cos (π / n) := by
+  have hc : 0 < cos (π / n) := TauCeti.cos_pi_div_pos (x := n) (by exact_mod_cast h₃)
+  have h := (TauCeti.isVertexTransitive_cycleGraph n).lovaszTheta_mul_compl
+  rw [lovaszTheta_cycleGraph hn h₃, Fintype.card_fin] at h
+  have hn0 : (n : ℝ) ≠ 0 := by positivity
+  field_simp at h ⊢
+  linarith
 
 end SimpleGraph
