@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.DoubleCoset
 public import TauCeti.Algebra.MonoidAlgebra.LeftCoset
 public import TauCeti.NumberTheory.HeckeRing.CosetSystem.Basic
 public import TauCeti.NumberTheory.HeckeRing.Multiplicity.Basic
+public import TauCeti.RepresentationTheory.Invariants
 public import TauCeti.RepresentationTheory.WeightSpace
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.GroupTheory.Coset.Basic
@@ -72,8 +73,9 @@ there are finitely many (`QuotientGroup.finite_support_indicator_doubleCoset`). 
 that is constant on the `K`-orbit of `ρ(g) v`, for instance a `K`-invariant one, sends `[K g K] v`
 to `[K : K ∩ g K g⁻¹]` times the image of `ρ(g) v`
 (`Representation.map_doubleCosetOperator_apply`), and `[K g K]` acts on `W^K` as `ρ(g)` when `g`
-normalizes `K` (`Representation.doubleCosetOperator_apply_of_mem_normalizer`). For `K' ≤ K` and a
-family that is a coset system both for `K g K` and for `K' g K'`, the operators `[K' g K']` and
+normalizes `K` (`Representation.doubleCosetOperator_apply_of_mem_normalizer`), so it is invertible
+on `W^K` (`Representation.isUnit_invariantsDoubleCosetOperator_of_mem_normalizer`). For `K' ≤ K` and
+a family that is a coset system both for `K g K` and for `K' g K'`, the operators `[K' g K']` and
 `[K g K]` agree on `W^K` (`Representation.doubleCosetOperator_apply_eq_of_isCosetSystem`), and
 when the products of coset systems of `K g K` and `K g' K` form one of `K (g g') K`, then
 `[K g K] ∘ [K g' K] = [K (g g') K]` on `W^K`
@@ -89,7 +91,7 @@ multiplicity `DoubleCoset.multiplicity` if there are finitely many cosets
 (`Representation.doubleCosetOperator_doubleCosetOperator_apply_eq_multiplicity_nsmul`). So
 `[K g g' K]` is invertible on `W^K` if `[K g K]` and `[K g' K]` are
 (`Representation.isUnit_invariantsDoubleCosetOperator_mul`). For any `g`
-and `g'` it is `[K g g' K]` if the numbers of cosets multiply
+and `g'` the product `[K g K] [K g' K]` is `[K g g' K]` if the numbers of cosets multiply
 (`Representation.doubleCosetOperator_doubleCosetOperator_apply_of_relIndex_eq_mul`). If `g` and `g'`
 commute, and `K` also splits in this way with `g` and `g'` exchanged, then the two operators commute
 (`Representation.doubleCosetOperator_doubleCosetOperator_apply_comm`). The pairing of `[K g K]` with
@@ -616,6 +618,7 @@ theorem coe_invariantsDoubleCosetOperator_apply {A G W : Type*} [CommRing A] [Gr
   (rfl)
 
 /-- For `g ∈ K` the double coset operator `[K g K]` is the identity of `W^K`. -/
+@[simp]
 theorem invariantsDoubleCosetOperator_of_mem {A G W : Type*} [CommRing A] [Group G]
     [AddCommGroup W] [Module A W] (ρ : Representation A G W) {K : Subgroup G} {g : G} (hg : g ∈ K) :
     ρ.invariantsDoubleCosetOperator K g = 1 := by
@@ -625,6 +628,24 @@ theorem invariantsDoubleCosetOperator_of_mem {A G W : Type*} [CommRing A] [Group
   rw [coe_invariantsDoubleCosetOperator_apply,
     ρ.doubleCosetOperator_apply_of_mem_normalizer (Subgroup.le_normalizer hg) hv]
   exact mem_weightSpace_comp_subgroup_subtype_one_iff.1 hv g hg
+
+/-- For `g` normalizing `K` the double coset operator `[K g K]` is the action of `g` on `W^K`. -/
+theorem invariantsDoubleCosetOperator_eq_invariantsNormalizer {A G W : Type*} [CommRing A]
+    [Group G] [AddCommGroup W] [Module A W] (ρ : Representation A G W) {K : Subgroup G} {g : G}
+    (hg : g ∈ Subgroup.normalizer (K : Set G)) :
+    ρ.invariantsDoubleCosetOperator K g = ρ.invariantsNormalizer hg := by
+  ext v
+  rw [coe_invariantsDoubleCosetOperator_apply, coe_invariantsNormalizer_apply,
+    ρ.doubleCosetOperator_apply_of_mem_normalizer hg
+      (by simpa only [weightSpace_one] using v.property)]
+
+/-- **The double coset operator of an element normalizing `K`** is invertible on `W^K`. -/
+theorem isUnit_invariantsDoubleCosetOperator_of_mem_normalizer {A G W : Type*} [CommRing A]
+    [Group G] [AddCommGroup W] [Module A W] (ρ : Representation A G W) {K : Subgroup G} {g : G}
+    (hg : g ∈ Subgroup.normalizer (K : Set G)) :
+    IsUnit (ρ.invariantsDoubleCosetOperator K g) := by
+  rw [ρ.invariantsDoubleCosetOperator_eq_invariantsNormalizer hg]
+  exact (Module.End.isUnit_iff _).2 (ρ.invariantsNormalizer_bijective hg)
 
 /-! ### Hecke operators of subgroups -/
 

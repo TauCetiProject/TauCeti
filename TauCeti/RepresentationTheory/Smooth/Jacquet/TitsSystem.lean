@@ -13,24 +13,23 @@ import TauCeti.RepresentationTheory.HeckeOperator.TitsSystem
 # Iwahori-fixed vectors and the Jacquet module
 
 Let `G` be a topological group, let `K` be a compact open subgroup of pro-order invertible in the
-commutative ring `A`, and suppose that `K` is the subgroup `B` of a Tits system in a subgroup of
-`G`, or more generally that there is a Tits system in a group `H` and a homomorphism `ψ : H → G`
-whose image contains `K` and under which the preimage of `K` is `B`. This is the situation of an
-Iwahori subgroup of a reductive `p`-adic group and its affine Tits system. Then the double coset
-operators `[K ψ(h) K]` are invertible on `V^K` for every smooth representation `V` of `G` over `A`.
+commutative ring `A`, and suppose that there is a Tits system in a group `H` and a homomorphism
+`ψ : H → G` whose image contains `K` and under which the preimage of `K` is `B`. This is the
+situation of an Iwahori subgroup of a reductive `p`-adic group and its affine Tits system. Then the
+double coset operators `[K ψ(h) K]` are invertible on `V^K` for every representation `V` of `G` over
+`A` (`TauCeti.HasUnitProOrder.isUnit_invariantsDoubleCosetOperator_of_titsSystem`).
 
-Suppose moreover that `K` has an Iwahori factorization with respect to `N`, `φ : M → G` and `N'`,
-and that `ψ(H)` contains the image of a strictly positive element of `M`. Then the projection onto
-the Jacquet module `V_N` maps `V^K` isomorphically onto the vectors of `V_N` fixed by `φ⁻¹(K)`. This
-is the theorem of Borel and Casselman. The representation need not be admissible. The projection
-carries the operator `[K φ(b) K]`, for a positive element `b` with `b⁻¹ φ⁻¹(K) b ⊆ φ⁻¹(K)`, to the
-multiple `[K : K ∩ φ(b) K φ(b)⁻¹] • b` of `b`
+Suppose moreover that `V` is smooth, that `K` has an Iwahori factorization with respect to `N`, `φ :
+M → G` and `N'`, and that there is a strictly positive element `a` of `M` with `φ a ∈ ψ(H)` and `a⁻¹
+φ⁻¹(K) a ⊆ φ⁻¹(K)`. Let `pr : V → W` be a surjective `M`-equivariant map with kernel `V(N)`, so that
+`W` is a model of the Jacquet module `V_N`. Then `pr` maps `V^K` isomorphically onto the vectors of
+`W` fixed by `φ⁻¹(K)`. This is the theorem of Borel and Casselman. The representation need not be
+admissible. The projection carries the operator `[K φ(b) K]`, for a positive element `b` with `b⁻¹
+φ⁻¹(K) b ⊆ φ⁻¹(K)`, to the multiple `[K : K ∩ φ(b) K φ(b)⁻¹] • b` of `b`
 (`Representation.IntertwiningMap.map_invariantsDoubleCosetOperator_of_mem_positiveSubmonoid`).
 
 ## Main results
 
-* `TauCeti.HasUnitProOrder.isUnit_invariantsDoubleCosetOperator_of_titsSystem`: the operators
-  `[K ψ(h) K]` are invertible.
 * `Representation.IntertwiningMap.invariantsComap_bijective_of_titsSystem`: the isomorphism of `V^K`
   with the vectors of the Jacquet module fixed by `φ⁻¹(K)`.
 
@@ -48,18 +47,6 @@ open scoped Pointwise
 
 variable {A G H V : Type*} [CommRing A] [Group G] [Group H] [AddCommGroup V] [Module A V]
   {ρ : Representation A G V} {K : Subgroup G} [TopologicalSpace G] [SeparatelyContinuousMul G]
-
-/-- **The Iwahori–Hecke operators are invertible.** Let `K` be a compact open subgroup of `G`, of
-pro-order invertible in `A`, and let `ψ : H → G` be a homomorphism whose image contains `K` and
-under which the preimage of `K` is the subgroup `B` of a Tits system in `H`. Then for every `h` in
-`H` the double coset operator `[K ψ(h) K]` is invertible on the `K`-invariants of every
-representation of `G` over `A`. -/
-theorem TauCeti.HasUnitProOrder.isUnit_invariantsDoubleCosetOperator_of_titsSystem [CompactSpace K]
-    (hK : TauCeti.HasUnitProOrder A K) (hKo : IsOpen (K : Set G)) (T : TauCeti.TitsSystem H)
-    {ψ : H →* G} (hψ : K ≤ ψ.range) (hB : K.comap ψ = T.subgroupB) (h : H) :
-    IsUnit (ρ.invariantsDoubleCosetOperator K (ψ h)) :=
-  T.isUnit_invariantsDoubleCosetOperator_of_comap_eq ρ hψ hB
-    (fun _ _ g _ ↦ hK.isUnit_index (K.isOpen_conjAct_smul_subgroupOf hKo (ψ g))) h
 
 namespace Representation.IntertwiningMap
 

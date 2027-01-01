@@ -6,41 +6,43 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
-public import TauCeti.NumberTheory.LocalField.Haar.ParabolicModulus
+public import TauCeti.NumberTheory.LocalField.Haar.Parabolic.Modulus
 public import TauCeti.RepresentationTheory.Smooth.Jacquet.StableRange
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.TitsSystem
-import TauCeti.RepresentationTheory.HeckeOperator.Jacquet.Modulus
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.LocalField
+import TauCeti.RepresentationTheory.HeckeOperator.Jacquet.GeneralLinear
 import TauCeti.RepresentationTheory.Smooth.Jacquet.TitsSystem
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.PrincipalCongruence
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UnipotentRadical
 
 /-!
-# Iwahori-fixed vectors and the parabolic Jacquet modules of `GL_n(F)`
+# Iwahori-fixed vectors and the parabolic Jacquet modules of `GL_ι(F)`
 
-Let `F` be a nonarchimedean local field with residue field of order `q`, and let `I` be the Iwahori
-subgroup of `GL_n(F)`, of the matrices over `𝒪[F]` that are upper triangular modulo the maximal
-ideal. A monotone ranking `b` of the indices describes a standard parabolic subgroup `P = M N`: the
-block upper triangular matrices, with the block diagonal Levi subgroup `M` and the block upper
-unitriangular matrices `N`. Let `V` be a smooth representation of `GL_n(F)` over a commutative ring
-in which the pro-order of `I` is invertible.
+Let `F` be a nonarchimedean local field, `ι` a finite linear order, and `I` the Iwahori subgroup of
+`GL_ι(F)`, of the matrices over `𝒪[F]` that are upper triangular modulo the maximal ideal. A ranking
+`b` of the indices describes a parabolic subgroup `P = M N`: the block upper triangular matrices,
+with the block diagonal Levi subgroup `M` and the block upper unitriangular matrices `N`. If `b` is
+monotone, then `P` is a standard parabolic subgroup, which contains the upper triangular matrices.
+In general it only contains the diagonal matrices. Let `V` be a smooth representation of `GL_ι(F)`
+over a commutative ring in which the pro-order of `I` is invertible.
 
 The projection `V → V_N` maps `V^I` isomorphically onto the vectors of the Jacquet module fixed by
-`I ∩ M`. This is the theorem of Borel and Casselman, for all standard parabolic subgroups and
-without admissibility. It follows from
+`I ∩ M`. This is the theorem of Borel and Casselman, for all these parabolic subgroups and without
+admissibility. It follows from
 `Representation.IntertwiningMap.invariantsComap_bijective_of_titsSystem`, because `I` is the
-subgroup `B` of the affine Tits system, and because the centre of `M` contains a strictly positive
-element of determinant `1`. For a positive element `m` of `M` with `m⁻¹ (I ∩ M) m ⊆ I ∩ M`, the
-projection carries the operator `[I m I]` to `δ_P(m)⁻¹ m`, where `δ_P` is the modulus character of
-`P`.
+subgroup `B` of the affine Tits system `TauCeti.glAffineTitsSystem`, and because the centre of `M`
+contains a strictly positive element of determinant `1`. For a positive element `m` of `M` with
+`m⁻¹ (I ∩ M) m ⊆ I ∩ M`, the projection carries the operator `[I m I]` to `δ_P(m)⁻¹ m`, where `δ_P`
+is the modulus character of `P`. The operators `[I g I]` are invertible on `V^I`, by
+`TauCeti.HasUnitProOrder.isUnit_invariantsDoubleCosetOperator_map_iwahori`.
 
 ## Main results
 
-* `TauCeti.HasUnitProOrder.isUnit_invariantsDoubleCosetOperator_map_iwahori`: if the determinant of
-  `g` is a unit of `𝒪[F]`, then the operator `[I g I]` is invertible on `V^I`.
 * `Representation.IntertwiningMap.invariantsComap_bijective_map_iwahori` and
-  `Representation.bijective_invariantsComap_jacquetMk_map_iwahori`: the isomorphism
+  `Representation.jacquetMk_invariantsComap_bijective_map_iwahori`: the isomorphism
   `V^I ≃ (V_N)^(I ∩ M)`, for every model of the Jacquet module and for the quotient `V_N`.
-* `Representation.IntertwiningMap.blockModulusChar_smul_map_doubleCosetOperator_map_iwahori`:
-  the operator `[I m I]` corresponds to `δ_P(m)⁻¹ m`.
+* `IntertwiningMap.blockModulusChar_smul_map_invariantsDoubleCosetOperator_map_iwahori`, in the
+  namespace `Representation`: the operator `[I m I]` corresponds to `δ_P(m)⁻¹ m`. For other
+  subgroups, see `TauCeti.RepresentationTheory.HeckeOperator.Jacquet.GeneralLinear`.
 
 For the Borel subgroup and the pro-`p` Iwahori subgroup, see
 `TauCeti.RepresentationTheory.Smooth.Iwahori.Jacquet`.
@@ -61,129 +63,87 @@ open Matrix OrderDual TauCeti ValuativeRel
 
 open scoped Pointwise WithZero
 
-variable {A F β V W : Type*} [CommRing A] [Field F] [ValuativeRel F] [TopologicalSpace F]
-  [IsNonarchimedeanLocalField F] [LinearOrder β] [AddCommGroup V] [Module A V] [AddCommGroup W]
-  [Module A W] {n : ℕ} {ρ : Representation A (GL (Fin n) F) V}
+variable {A F ι β V W : Type*} [CommRing A] [Field F] [ValuativeRel F] [TopologicalSpace F]
+  [IsNonarchimedeanLocalField F] [Fintype ι] [LinearOrder ι] [LinearOrder β] [AddCommGroup V]
+  [Module A V] [AddCommGroup W] [Module A W] {ρ : Representation A (GL ι F) V}
 
-/-- The Iwahori subgroup of `GL_n(F)`. -/
-local notation "𝓘[" F ", " n "]" =>
-  Subgroup.map (GeneralLinearGroup.map (algebraMap 𝒪[F] F)) (iwahori (Fin n) 𝒪[F])
-
-variable (F n) in
-/-- The Iwahori subgroup of `GL_n(F)` is the subgroup `B` of a Tits system in the group of the
-matrices whose determinant is a unit of `𝒪[F]`. For `n = 0` all these groups are trivial. -/
-private theorem exists_titsSystem_map_iwahori :
-    ∃ (H : Subgroup (GL (Fin n) F)) (T : TitsSystem H),
-      (∀ g : GL (Fin n) F, valuation F g.val.det = 1 → g ∈ H) ∧ 𝓘[F, n] ≤ H ∧
-        (𝓘[F, n]).comap H.subtype = T.subgroupB := by
-  set v := (valuation F).discreteNormalization
-  cases n with
-  | zero =>
-    exact ⟨⊤, {
-      subgroupB := ⊤
-      subgroupN := ⊤
-      closure_subgroupB_union_subgroupN := Subsingleton.elim _ _
-      intersection_normal := inferInstance
-      simple := ∅
-      closure_simple := (Subgroup.eq_top_iff' _).2 <| QuotientGroup.mk_surjective.forall.2 fun x ↦
-        Subsingleton.elim 1 x ▸ one_mem _
-      exists_simpleRep_mul_self_mem := fun _ h ↦ h.elim
-      mul_doubleCoset_subset := fun _ h ↦ h.elim
-      exists_conj_not_mem := fun _ h ↦ h.elim }, by simp, le_top, Subsingleton.elim _ _⟩
-  | succ n =>
-    have hI : 𝓘[F, n + 1] = (iwahori (Fin (n + 1)) v.valuationSubring).map
-        (GeneralLinearGroup.map (algebraMap v.valuationSubring F)) :=
-      (valuation F).isEquiv_discreteNormalization.symm.map_iwahori_integer_eq.trans
-        v.map_iwahori_integer_eq
-    refine ⟨(GeneralLinearGroup.kottwitzHom v).ker,
-      v.glAffineTitsSystem (valuation F).discreteNormalization_surjective n, fun g hg ↦ ?_,
-      hI ▸ v.map_iwahori_le_ker_kottwitzHom (n + 1), ?_⟩
-    · rw [GeneralLinearGroup.mem_ker_kottwitzHom_iff]
-      simp [Valuation.ord_def, v, (valuation F).discreteNormalization_eq_one_iff.2 hg]
-    · rw [v.glAffineTitsSystem_subgroupB, hI, Subgroup.subgroupOf]
-
-/-- **The Iwahori–Hecke operators of `GL_n(F)` are invertible.** Let the pro-order of the Iwahori
-subgroup `I` be invertible in `A`. If the determinant of `g` is a unit of `𝒪[F]`, then the double
-coset operator `[I g I]` is invertible on the `I`-invariants of every representation of `GL_n(F)`
-over `A`. -/
-theorem TauCeti.HasUnitProOrder.isUnit_invariantsDoubleCosetOperator_map_iwahori
-    (hA : HasUnitProOrder A 𝓘[F, n]) {g : GL (Fin n) F} (hg : valuation F g.val.det = 1) :
-    IsUnit (ρ.invariantsDoubleCosetOperator 𝓘[F, n] g) := by
-  obtain ⟨H, T, hH, hI, hB⟩ := exists_titsSystem_map_iwahori F n
-  exact hA.isUnit_invariantsDoubleCosetOperator_of_titsSystem
-    (HeckeRing.GLn.isOpen_map_iwahori_integer F (Fin n)) T (ψ := H.subtype)
-    (by rwa [Subgroup.range_subtype]) hB ⟨g, hH g hg⟩
+/-- The Iwahori subgroup of `GL_ι(F)`. -/
+local notation "𝓘[" F ", " ι "]" =>
+  Subgroup.map (GeneralLinearGroup.map (algebraMap 𝒪[F] F)) (iwahori ι 𝒪[F])
 
 namespace Representation
 
-variable {b : Fin n → β} {J : Representation A (leviSubgroup b F) W}
+variable {b : ι → β} {J : Representation A (leviSubgroup b F) W}
 
-/-- **Iwahori-fixed vectors and the parabolic Jacquet modules of `GL_n(F)`** (Borel, Casselman). Let
-`P = M N` be the standard parabolic subgroup of a monotone ranking `b`, let the pro-order of the
+/-- **Iwahori-fixed vectors and the parabolic Jacquet modules of `GL_ι(F)`** (Borel, Casselman). Let
+`P = M N` be the parabolic subgroup of a ranking `b` of the indices, let the pro-order of the
 Iwahori subgroup `I` be invertible in `A`, and let `pr : V → W` be a surjective `M`-equivariant map
 with kernel `V(N)` on a smooth representation. Then `pr` maps `V^I` isomorphically onto the vectors
 of `W` fixed by `I ∩ M`. -/
-theorem IntertwiningMap.invariantsComap_bijective_map_iwahori [IsSmooth ρ] (hb : Monotone b)
+theorem IntertwiningMap.invariantsComap_bijective_map_iwahori [IsSmooth ρ]
     (pr : IntertwiningMap (ρ.comp (leviSubgroup b F).subtype) J) (hsurj : Function.Surjective pr)
     (hker : LinearMap.ker pr.toLinearMap =
       Coinvariants.ker (ρ.comp (unitriangularSubgroup b F).subtype))
-    (hA : HasUnitProOrder A 𝓘[F, n]) :
-    Function.Bijective (pr.invariantsComap 𝓘[F, n]) := by
-  obtain ⟨H, T, hH, hI, hB⟩ := exists_titsSystem_map_iwahori F n
-  obtain ⟨a, haM, hdet, ha⟩ := exists_mem_center_leviSubgroup_isStrictlyPositive_map_iwahori F hb
+    (hA : HasUnitProOrder A 𝓘[F, ι]) :
+    Function.Bijective (pr.invariantsComap 𝓘[F, ι]) := by
+  obtain ⟨a, haM, hdet, ha⟩ :=
+    exists_mem_center_leviSubgroup_det_eq_one_forall_isStrictlyPositive F b
   refine pr.invariantsComap_bijective_of_titsSystem hsurj hker hA
-    (HeckeRing.GLn.isOpen_map_iwahori_integer F (Fin n))
+    (HeckeRing.GLn.isOpen_map_iwahori_integer F ι)
     (hasIwahoriFactorization_map_upperTriangularCongruenceSubgroup
-      (IsLocalRing.ringJacobson_eq_maximalIdeal _).ge hb) ha
-    (fun m ↦ (Subgroup.mem_normalizer_iff''.1 (Subgroup.center_le_normalizer _ haM) m).1) T
-    (ψ := H.subtype) (by rwa [Subgroup.range_subtype]) hB ?_
-  rw [Subgroup.range_subtype]
-  refine hH _ ?_
-  rw [← GeneralLinearGroup.val_det_apply, Subgroup.subtype_apply, hdet, Units.val_one, map_one]
+      (IsLocalRing.ringJacobson_eq_maximalIdeal _).ge)
+    (ha 0 _ ?_ ?_)
+    (fun m ↦ (Subgroup.mem_normalizer_iff''.1 (Subgroup.center_le_normalizer _ haM) m).1)
+    (glAffineTitsSystem F ι) (ψ := Subgroup.subtype _) ?_ (glAffineTitsSystem_subgroupB F ι).symm
+    ?_
+  · rw [zero_add, pow_one]
+    exact Subgroup.map_mono (RingHom.ker_map_le_iwahori _)
+  · exact Subgroup.map_mono fun g _ ↦
+      (GeneralLinearGroup.mem_ker_map_quotientMk_iff _).2 fun _ _ ↦ by simp
+  · rw [Subgroup.range_subtype]
+    exact (Subgroup.map_le_range _ _).trans <| GeneralLinearGroup.range_map_le_ker_kottwitzHom
+      fun x ↦ (valuation F).discreteNormalization_le_one_iff.2 x.property
+  · rw [Subgroup.range_subtype, mem_ker_kottwitzHom_discreteNormalization_iff,
+      Subgroup.subtype_apply, hdet, map_one]
 
-/-- **Iwahori-fixed vectors and the parabolic Jacquet modules of `GL_n(F)`**, for the quotient
-`V_N`: the projection maps `V^I` isomorphically onto the vectors of `V_N` fixed by `I ∩ M`. -/
-theorem bijective_invariantsComap_jacquetMk_map_iwahori [IsSmooth ρ] (hb : Monotone b)
-    (hA : HasUnitProOrder A 𝓘[F, n]) :
+/-- **Iwahori-fixed vectors and the parabolic Jacquet modules of `GL_ι(F)`**, for the quotient
+`V_N`. Let `V` be smooth, and let the pro-order of `I` be invertible in `A`. Then the projection
+maps `V^I` isomorphically onto the vectors of `V_N` fixed by `I ∩ M`. -/
+theorem jacquetMk_invariantsComap_bijective_map_iwahori [IsSmooth ρ]
+    (hA : HasUnitProOrder A 𝓘[F, ι]) :
     Function.Bijective ((ρ.jacquetMk
       ((unitriangularSubgroup b F).subgroupOf (blockTriangularGroup F b))
-      (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup)).invariantsComap 𝓘[F, n]) := by
-  refine IntertwiningMap.invariantsComap_bijective_map_iwahori hb
+      (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup)).invariantsComap 𝓘[F, ι]) := by
+  refine IntertwiningMap.invariantsComap_bijective_map_iwahori
     (ρ.jacquetMk _ (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup))
     (ρ.jacquetMk_surjective _ _) ?_ hA
   rw [ker_jacquetMk, Subgroup.subgroupOf_map_subtype,
     inf_of_le_left (unitriangularSubgroup_le_blockTriangularGroup b)]
 
-/-- **Iwahori–Hecke operators on the Jacquet module.** Let `P = M N` be the standard parabolic
-subgroup of a monotone ranking `b`, with modulus character `δ_P`, and let `pr : V → W` be an
-`M`-equivariant map that kills `V(N)`. If `m` is a positive element of `M` with
-`m⁻¹ (I ∩ M) m ⊆ I ∩ M`, then `pr` carries the operator `[I m I]` on `V^I` to `δ_P(m)⁻¹ m`. The
-order of the residue field has to be a unit `u` of `A` for `δ_P` to take values in `A`. -/
-theorem IntertwiningMap.blockModulusChar_smul_map_doubleCosetOperator_map_iwahori
-    (hb : Monotone b) (pr : IntertwiningMap (ρ.comp (leviSubgroup b F).subtype) J)
+/-- **Iwahori–Hecke operators on the Jacquet module.** Let `P = M N` be the parabolic subgroup of a
+ranking `b` of the indices, with modulus character `δ_P`, and let `pr : V → W` be an `M`-equivariant
+map that kills `V(N)`. If `m` is a positive element of `M` with `m⁻¹ (I ∩ M) m ⊆ I ∩ M`, then `pr`
+carries the operator `[I m I]` on `V^I` to `δ_P(m)⁻¹ m`. The order of the residue field has to be a
+unit `u` of `A` for `δ_P` to take values in `A`. -/
+theorem IntertwiningMap.blockModulusChar_smul_map_invariantsDoubleCosetOperator_map_iwahori
+    (pr : IntertwiningMap (ρ.comp (leviSubgroup b F).subtype) J)
     (hN : Coinvariants.ker (ρ.comp (unitriangularSubgroup b F).subtype) ≤
       LinearMap.ker pr.toLinearMap)
     {u : Aˣ} (hu : (u : A) = Nat.card 𝓀[F]) {m : leviSubgroup b F}
-    (hm : m ∈ (𝓘[F, n]).positiveSubmonoid (unitriangularSubgroup b F)
+    (hm : m ∈ (𝓘[F, ι]).positiveSubmonoid (unitriangularSubgroup b F)
       (unitriangularSubgroup (toDual ∘ b) F) (leviSubgroup b F).subtype)
-    (hmI : ∀ x ∈ (𝓘[F, n]).comap (leviSubgroup b F).subtype,
-      m⁻¹ * x * m ∈ (𝓘[F, n]).comap (leviSubgroup b F).subtype)
-    (v : invariants (ρ.comp (𝓘[F, n]).subtype)) :
+    (hmI : ∀ x ∈ (𝓘[F, ι]).comap (leviSubgroup b F).subtype,
+      m⁻¹ * x * m ∈ (𝓘[F, ι]).comap (leviSubgroup b F).subtype)
+    (v : invariants (ρ.comp (𝓘[F, ι]).subtype)) :
     blockModulusChar F b u (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup m) •
-        pr (ρ.invariantsDoubleCosetOperator 𝓘[F, n] m v) = J m (pr v) := by
-  have hf := hasIwahoriFactorization_map_upperTriangularCongruenceSubgroup (L := F)
-    (IsLocalRing.ringJacobson_eq_maximalIdeal 𝒪[F]).ge hb
-  have hNcl : IsClosed (unitriangularSubgroup b F : Set (GL (Fin n) F)) := by
-    convert (isClosed_setOfPred_forall_apply_eq (fun i j ↦ b j ≤ b i)
-      (1 : Matrix (Fin n) (Fin n) F)).preimage Units.continuous_val
-    ext g
-    simp [blockUnitriangular_iff_forall_le]
-  rw [Units.blockModulusChar_def]
-  refine pr.modulusChar_smul_map_invariantsDoubleCosetOperator hN ?_ ?_
-    (hf.subset_mul_conjAct_smul hm hmI)
-    (Subgroup.conjAct_smul_inf_le_of_mem_positiveSubmonoid hm) _ _ _ hu _ v
-  · rw [Subgroup.inf_subgroupOf_right]
-    exact (HeckeRing.GLn.isOpen_map_iwahori_integer F (Fin n)).preimage continuous_subtypeVal
-  · exact (HeckeRing.GLn.isCompact_map_iwahori_integer F (Fin n)).inter_right hNcl
+        pr (ρ.invariantsDoubleCosetOperator 𝓘[F, ι] m v) = J m (pr v) :=
+  pr.blockModulusChar_smul_map_invariantsDoubleCosetOperator hN
+    (by
+      rw [Subgroup.inf_subgroupOf_right]
+      exact (HeckeRing.GLn.isOpen_map_iwahori_integer F ι).preimage continuous_subtypeVal)
+    ((HeckeRing.GLn.isCompact_map_iwahori_integer F ι).inter_right
+      (isClosed_unitriangularSubgroup F b))
+    (hasIwahoriFactorization_map_upperTriangularCongruenceSubgroup
+      (IsLocalRing.ringJacobson_eq_maximalIdeal _).ge) hu hm hmI v
 
 end Representation

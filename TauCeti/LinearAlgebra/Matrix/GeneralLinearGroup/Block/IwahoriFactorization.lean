@@ -13,11 +13,11 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.PositiveMono
 
 Let `O → L` be a homomorphism of commutative rings and `J` an ideal of `O` contained in the Jacobson
 radical. The image `K_J` in `GL_m(L)` of the principal congruence subgroup of level `J` of `GL_m(O)`
-has an Iwahori factorization with respect to every standard parabolic subgroup: with unique block
-upper unitriangular, block diagonal and block lower unitriangular factors for a ranking `b` of the
-indices. If `b` is monotone for a linear order on the indices, the same holds for the group of the
-matrices that are upper triangular modulo `J`. This is the Iwahori subgroup if `O` is local and `J`
-is its maximal ideal.
+has an Iwahori factorization with respect to the parabolic subgroup of every ranking `b` of the
+indices: with unique block upper unitriangular, block diagonal and block lower unitriangular
+factors. For a linear order on the indices the same holds for the group of the matrices that are
+upper triangular modulo `J`, where `b` need not be monotone. This is the Iwahori subgroup if `O` is
+local and `J` is its maximal ideal.
 
 If `ϖ` is the image of an element of `O`, the block-central cocharacters `ν_a(ϖ)` with `a` antitone
 on the blocks are positive for `K_J`, for every ideal `J`. Strictly positive elements over a
@@ -28,15 +28,11 @@ discretely valued field are in
 
 * `TauCeti.hasIwahoriFactorization_unitriangularSubgroup_iff`: uniqueness of the factors is
   automatic.
-* `Subgroup.HasIwahoriFactorization.map_algebraMap`: passage from `GL_m(O)` to `GL_m(L)`.
+* `Subgroup.HasIwahoriFactorization.map_generalLinearGroupMap`: images under ring homomorphisms.
 * `TauCeti.hasIwahoriFactorization_map_ker_map_quotientMk`: the factorization of the principal
   congruence subgroups, with unique factors.
 * `TauCeti.hasIwahoriFactorization_map_upperTriangularCongruenceSubgroup`: the factorization of the
   Iwahori subgroup.
-* `TauCeti.map_upperTriangularCongruenceSubgroup_inf_unitriangularSubgroup` and
-  `TauCeti.map_upperTriangularCongruenceSubgroup_inf_unitriangularSubgroup_toDual`: the Iwahori
-  subgroup has the same block unitriangular elements as the principal congruence subgroups of levels
-  `⊤` and `J`.
 * `TauCeti.blockCocharacter_mem_positiveSubmonoid`: positive elements.
 
 ## References
@@ -90,14 +86,15 @@ theorem hasIwahoriFactorization_unitriangularSubgroup_iff {K : Subgroup (GL I L)
       hu'.2 d'.property hn'.2 h
     exact Prod.ext h₁ (Prod.ext (Subtype.ext h₂) h₃)
 
-/-- The image in `GL_m(L)` of a subgroup of `GL_m(O)` with an Iwahori factorization, with respect to
-a standard parabolic subgroup, has an Iwahori factorization. -/
-theorem _root_.Subgroup.HasIwahoriFactorization.map_algebraMap {K : Subgroup (GL I O)}
+/-- The image under a ring homomorphism `f : O → S` of a subgroup of `GL_m(O)` with an Iwahori
+factorization, with respect to the parabolic subgroup of a ranking `b`, has an Iwahori
+factorization. -/
+theorem _root_.Subgroup.HasIwahoriFactorization.map_generalLinearGroupMap {S : Type*} [CommRing S]
+    (f : O →+* S) {K : Subgroup (GL I O)}
     (hK : K.HasIwahoriFactorization (unitriangularSubgroup b O)
       (unitriangularSubgroup (toDual ∘ b) O) (leviSubgroup b O).subtype) :
-    (K.map (GeneralLinearGroup.map (algebraMap O L))).HasIwahoriFactorization
-      (unitriangularSubgroup b L) (unitriangularSubgroup (toDual ∘ b) L)
-      (leviSubgroup b L).subtype := by
+    (K.map (GeneralLinearGroup.map f)).HasIwahoriFactorization (unitriangularSubgroup b S)
+      (unitriangularSubgroup (toDual ∘ b) S) (leviSubgroup b S).subtype := by
   rw [hasIwahoriFactorization_unitriangularSubgroup_iff] at hK ⊢
   rintro _ ⟨q, hq, rfl⟩
   obtain ⟨u, hu, d, hd, n, hn, rfl⟩ := hK q hq
@@ -117,7 +114,7 @@ theorem hasIwahoriFactorization_map_ker_map_quotientMk (hJ : J ≤ Ring.jacobson
       (GeneralLinearGroup.map (algebraMap O L))).HasIwahoriFactorization
         (unitriangularSubgroup b L) (unitriangularSubgroup (toDual ∘ b) L)
         (leviSubgroup b L).subtype := by
-  refine Subgroup.HasIwahoriFactorization.map_algebraMap <|
+  refine Subgroup.HasIwahoriFactorization.map_generalLinearGroupMap _ <|
     hasIwahoriFactorization_unitriangularSubgroup_iff.2 fun q hq ↦ ?_
   obtain ⟨u, hu, d, hd, n, hn, hudn⟩ :=
     BlockCongruenceSubgroup.exists_eq_unitriangular_mul_levi_mul_unitriangular hJ (q := q)
@@ -143,77 +140,34 @@ section UpperTriangular
 
 variable {I β : Type*} [Fintype I] [LinearOrder I] [LinearOrder β] {b : I → β}
 
-/-- If `b` is monotone, then the block upper unitriangular matrices are upper triangular, hence
-upper triangular modulo every ideal. -/
-theorem unitriangularSubgroup_le_upperTriangularCongruenceSubgroup (hb : Monotone b) :
-    unitriangularSubgroup b O ≤ upperTriangularCongruenceSubgroup I J := fun g hg ↦ by
-  refine mem_upperTriangularCongruenceSubgroup_iff.2 fun i j hij ↦ ?_
-  rw [blockUnitriangular_iff_forall_le.1 ((mem_unitriangularSubgroup _).1 hg) i j (hb hij.le),
-    one_apply_ne hij.ne']
-  exact J.zero_mem
-
-/-- **The Iwahori factorization of the Iwahori subgroup** with respect to a standard parabolic
-subgroup. If `J` lies in the Jacobson radical of `O` and `b` is monotone, then every invertible
-matrix over `O` that is upper triangular modulo `J` is the product of a block upper unitriangular, a
-block diagonal and a block lower unitriangular matrix that are upper triangular modulo `J`, and
-these factors are unique. This is stated for the images of these matrices in `GL_m(L)`. If `O` is
-local and `J` is its maximal ideal, this is the Iwahori subgroup. -/
-theorem hasIwahoriFactorization_map_upperTriangularCongruenceSubgroup (hJ : J ≤ Ring.jacobson O)
-    (hb : Monotone b) :
+/-- **The Iwahori factorization of the Iwahori subgroup** with respect to the parabolic subgroup
+of any ranking `b` of the indices, which is standard if `b` is monotone. If `J` lies in the Jacobson
+radical of `O`, then every invertible matrix over `O` that is upper triangular modulo `J` is the
+product of a block upper unitriangular, a block diagonal and a block lower unitriangular matrix that
+are upper triangular modulo `J`, and these factors are unique. This is stated for the images of
+these matrices in `GL_m(L)`. If `O` is local and `J` is its maximal ideal, this is the Iwahori
+subgroup. -/
+theorem hasIwahoriFactorization_map_upperTriangularCongruenceSubgroup (hJ : J ≤ Ring.jacobson O) :
     ((upperTriangularCongruenceSubgroup I J).map
       (GeneralLinearGroup.map (algebraMap O L))).HasIwahoriFactorization
         (unitriangularSubgroup b L) (unitriangularSubgroup (toDual ∘ b) L)
         (leviSubgroup b L).subtype := by
-  refine Subgroup.HasIwahoriFactorization.map_algebraMap <|
+  refine Subgroup.HasIwahoriFactorization.map_generalLinearGroupMap _ <|
     hasIwahoriFactorization_unitriangularSubgroup_iff.2 fun q hq ↦ ?_
-  obtain ⟨u, hu, d, hd, n, hn, rfl⟩ :=
-    BlockCongruenceSubgroup.exists_eq_unitriangular_mul_levi_mul_unitriangular hJ (q := q)
-      (lev := b) <| (mem_blockCongruenceSubgroup_iff_of_le le_top).2 ⟨fun i j hij ↦
-        mem_upperTriangularCongruenceSubgroup_iff.1 hq (hb.reflect_lt hij), fun _ _ _ ↦ trivial⟩
-  have hu₁ := unitriangularSubgroup_le_upperTriangularCongruenceSubgroup (J := J) hb hu
-  have hn₁ : n ∈ upperTriangularCongruenceSubgroup I J := by
-    refine mem_upperTriangularCongruenceSubgroup_iff.2 fun i j hij ↦ ?_
-    obtain h | h := (hb hij.le).lt_or_eq
-    · exact ((mem_blockCongruenceSubgroup_iff_of_le le_top).1 hn.2).1 h
-    · rw [blockUnitriangular_iff_forall_le.1 ((mem_unitriangularSubgroup _).1 hn.1) i j h.ge,
-        one_apply_ne hij.ne']
-      exact J.zero_mem
-  exact ⟨u, ⟨hu₁, hu⟩, d, ⟨(Subgroup.mul_mem_cancel_left _ hu₁).1
-    ((Subgroup.mul_mem_cancel_right _ hn₁).1 hq), hd⟩, n, ⟨hn₁, hn.1⟩, rfl⟩
-
-/-- If `b` is monotone, then the block upper unitriangular elements of the image of the group of the
-matrices that are upper triangular modulo `J` are those with entries in the image of `O`. They are
-written here as the block upper unitriangular elements of the image of the principal congruence
-subgroup of level `⊤`. -/
-theorem map_upperTriangularCongruenceSubgroup_inf_unitriangularSubgroup (hb : Monotone b) :
-    (upperTriangularCongruenceSubgroup I J).map (GeneralLinearGroup.map (algebraMap O L)) ⊓
-        unitriangularSubgroup b L =
-      (GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk (⊤ : Ideal O))).ker.map
-        (GeneralLinearGroup.map (algebraMap O L)) ⊓ unitriangularSubgroup b L := by
-  refine le_antisymm (le_inf ?_ inf_le_right) (le_inf ?_ inf_le_right)
-  · rintro _ ⟨⟨g, -, rfl⟩, hu⟩
-    exact (mem_map_ker_map_quotientMk_iff_of_mem_unitriangularSubgroup hu).2 fun i j _ ↦
-      ⟨g i j, Submodule.mem_top, (GeneralLinearGroup.map_apply _ i j g).symm⟩
-  · rintro u ⟨hu, hu'⟩
-    obtain ⟨g, hg, rfl⟩ := exists_mem_unitriangularSubgroup_inf_ker_map_quotientMk hu'
-      ((mem_map_ker_map_quotientMk_iff_of_mem_unitriangularSubgroup hu').1 hu)
-    exact ⟨g, unitriangularSubgroup_le_upperTriangularCongruenceSubgroup hb hg.1, rfl⟩
-
-/-- If `b` is monotone, then a block lower unitriangular matrix lies in the image of the group of
-the matrices that are upper triangular modulo `J` if and only if it lies in the image of the
-principal congruence subgroup of level `J`. -/
-theorem map_upperTriangularCongruenceSubgroup_inf_unitriangularSubgroup_toDual (hb : Monotone b) :
-    (upperTriangularCongruenceSubgroup I J).map (GeneralLinearGroup.map (algebraMap O L)) ⊓
-        unitriangularSubgroup (toDual ∘ b) L =
-      (GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk J)).ker.map
-        (GeneralLinearGroup.map (algebraMap O L)) ⊓ unitriangularSubgroup (toDual ∘ b) L := by
-  refine le_antisymm (le_inf ?_ inf_le_right) (inf_le_inf_right _ (Subgroup.map_mono fun g hg ↦
-    mem_upperTriangularCongruenceSubgroup_iff.2 fun i j hij ↦
-      GeneralLinearGroup.apply_mem_of_mem_ker_map_quotientMk hg hij.ne'))
-  rintro _ ⟨⟨g, hg, rfl⟩, hu⟩
-  exact (mem_map_ker_map_quotientMk_iff_of_mem_unitriangularSubgroup hu).2 fun i j hij ↦
-    ⟨g i j, mem_upperTriangularCongruenceSubgroup_iff.1 hg (hb.reflect_lt hij),
-      (GeneralLinearGroup.map_apply _ i j g).symm⟩
+  -- Split a block upper unitriangular matrix off `q`, and then a block lower unitriangular matrix
+  -- off the inverse of the other factor `h`.
+  obtain ⟨u, hu, h, hh, huU, hhb, rfl⟩ :=
+    exists_eq_blockUnitriangular_mul_blockTriangular hJ hq (toDual ∘ b)
+  obtain ⟨n, hn, d, hd, hnU, hdb, hnd⟩ :=
+    exists_eq_blockUnitriangular_mul_blockTriangular hJ (inv_mem hh) b
+  obtain rfl : d = n⁻¹ * h⁻¹ := by rw [hnd, inv_mul_cancel_left]
+  have hlow := mem_blockTriangularGroup_iff.1 <| mul_mem (inv_mem <|
+    unitriangularSubgroup_le_blockTriangularGroup _ <| (mem_unitriangularSubgroup _).2 hnU)
+      (inv_mem (mem_blockTriangularGroup_iff.2 hhb))
+  have hdL : n⁻¹ * h⁻¹ ∈ leviSubgroup b O := (mem_leviSubgroup b).2 fun i j hij ↦
+    hij.lt_or_gt.elim (fun h ↦ hlow (toDual_lt_toDual.2 h)) fun h ↦ hdb h
+  exact ⟨u, ⟨hu, (mem_unitriangularSubgroup _).2 huU⟩, (n⁻¹ * h⁻¹)⁻¹, inv_mem ⟨hd, hdL⟩, n⁻¹,
+    inv_mem ⟨hn, (mem_unitriangularSubgroup _).2 hnU⟩, by group⟩
 
 end UpperTriangular
 

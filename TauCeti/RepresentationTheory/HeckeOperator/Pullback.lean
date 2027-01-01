@@ -158,18 +158,14 @@ theorem isUnit_invariantsDoubleCosetOperator_comp_iff {A G G' W : Type*} [CommRi
     IsUnit (invariantsDoubleCosetOperator (ρ.comp φ) (K.comap φ) g') ↔
       IsUnit (ρ.invariantsDoubleCosetOperator K (φ g')) := by
   have h : invariants ((ρ.comp φ).comp (K.comap φ).subtype) = invariants (ρ.comp K.subtype) := by
-    ext v
-    refine ⟨fun hv ⟨k, hk⟩ ↦ ?_, fun hv k ↦ hv ⟨φ k, k.property⟩⟩
-    obtain ⟨g, rfl⟩ := hφ hk
-    exact hv ⟨g, hk⟩
+    rw [invariants_comp_comp_subtype, Subgroup.map_comap_eq_self hφ]
   let e := LinearEquiv.ofEq _ _ h
-  have he : e.conj (invariantsDoubleCosetOperator (ρ.comp φ) (K.comap φ) g') =
+  have he : e.conjRingEquiv (invariantsDoubleCosetOperator (ρ.comp φ) (K.comap φ) g') =
       ρ.invariantsDoubleCosetOperator K (φ g') := by
     ext v
     have hv : (v : W) ∈ weightSpace (ρ.comp K.subtype) 1 := by
       simpa only [weightSpace_one] using v.property
     simpa [e, LinearEquiv.conj_apply] using doubleCosetOperator_comp_apply φ hφ g' hv
-  rw [← he, Module.End.isUnit_iff, Module.End.isUnit_iff, LinearEquiv.conj_apply]
-  simp
+  rw [← he, isUnit_map_iff]
 
 end Representation

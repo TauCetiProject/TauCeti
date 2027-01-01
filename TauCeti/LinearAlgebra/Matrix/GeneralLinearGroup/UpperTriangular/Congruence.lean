@@ -9,6 +9,8 @@ module
 public import Mathlib.RingTheory.Jacobson.Ideal
 -- `Subgroup.index_comap_of_surjective` and `Subgroup.index_ker`.
 public import Mathlib.GroupTheory.Index
+-- `Equiv.reindexGL` is reindexing of invertible matrices.
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 -- `Matrix.GeneralLinearGroup.map_surjective` lifts invertible matrices modulo `I`.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
 -- `TauCeti.parahoricSubgroup` gives the general parahoric congruence subgroup.
@@ -21,6 +23,7 @@ public import TauCeti.LinearAlgebra.Matrix.LDU
 public import TauCeti.LinearAlgebra.Matrix.UnitriangularP
 
 import Mathlib.LinearAlgebra.Matrix.Adjugate
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
@@ -59,6 +62,9 @@ into a block lower unitriangular and a block upper triangular element of `B(I)` 
 * `TauCeti.mem_upperTriangularCongruenceSubgroup_iff`,
   `TauCeti.mem_upperUnitriangularCongruenceSubgroup_iff`: membership through the entries below
   the diagonal and the diagonal congruences.
+* `TauCeti.reindexGL_mem_upperTriangularCongruenceSubgroup_iff`,
+  `TauCeti.reindexGL_mem_map_upperTriangularCongruenceSubgroup_iff`: reindexing along an isomorphism
+  of linear orders preserves `B(I)` and its images under ring homomorphisms.
 * `TauCeti.comap_generalLinearGroupMap_upperTriangularGroup`: the preimage of the
   upper-triangular group under any ring homomorphism `f` is `B(ker f)`.
 * `TauCeti.comap_generalLinearGroupMap_upperTriangularCongruenceSubgroup`: the preimage of `B(J)`
@@ -155,6 +161,27 @@ theorem mem_upperTriangularCongruenceSubgroup_iff {g : GL m R} :
   simp only [← map_mem_upperTriangularGroup_iff, UpperTriangularGroup.mem_iff,
     Matrix.IsUpperTriangular, Matrix.BlockTriangular, id, GeneralLinearGroup.map_apply,
     Ideal.Quotient.eq_zero_iff_mem]
+
+/-- Reindexing along an isomorphism of linear orders preserves the upper-triangular congruence
+subgroups. -/
+theorem reindexGL_mem_upperTriangularCongruenceSubgroup_iff {n : Type*} [Fintype n] [LinearOrder n]
+    (e : m ≃o n) {g : GL m R} :
+    e.toEquiv.reindexGL R g ∈ upperTriangularCongruenceSubgroup n I ↔
+      g ∈ upperTriangularCongruenceSubgroup m I := by
+  simp only [mem_upperTriangularCongruenceSubgroup_iff, Equiv.coe_reindexGL, submatrix_apply]
+  exact e.symm.toEquiv.forall₂_congr e.symm.toEquiv (by simp)
+
+/-- Reindexing along an isomorphism of linear orders preserves the images of the upper-triangular
+congruence subgroups under a ring homomorphism. -/
+theorem reindexGL_mem_map_upperTriangularCongruenceSubgroup_iff {n S : Type*} [Fintype n]
+    [LinearOrder n] [CommRing S] (f : R →+* S) (e : m ≃o n) {g : GL m S} :
+    e.toEquiv.reindexGL S g ∈
+        (upperTriangularCongruenceSubgroup n I).map (GeneralLinearGroup.map f) ↔
+      g ∈ (upperTriangularCongruenceSubgroup m I).map (GeneralLinearGroup.map f) := by
+  simp only [Subgroup.mem_map]
+  rw [(e.toEquiv.reindexGL R).surjective.exists]
+  simp only [reindexGL_mem_upperTriangularCongruenceSubgroup_iff,
+    GeneralLinearGroup.map_reindexGL, EmbeddingLike.apply_eq_iff_eq]
 
 /-- The upper-triangular congruence subgroup modulo `I` coincides with `parahoricSubgroup` for the
 dual order `OrderDual.toDual : m → mᵒᵈ`. -/

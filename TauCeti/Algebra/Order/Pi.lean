@@ -28,7 +28,7 @@ difference `Pi.single a' 1 - Pi.single a 1` of one-hot vectors have absolute val
 The `n`-th multiple of an integer-valued function that is strictly antitone on a set drops by at
 least `n` between any two points of the set (`StrictAntiOn.natCast_le_nsmul_sub_nsmul`). For a
 finite family there is such a function on the set of its members whose values at the members add up
-to zero (`exists_strictAntiOn_range_sum_eq_zero`).
+to zero (`TauCeti.exists_strictAntiOn_range_sum_eq_zero`).
 
 `MonotoneOn.abs_apply_sub_le` bounds the distance between two outputs of a monotone
 operator on families using the images of their pointwise maximum and minimum. This is the
@@ -101,7 +101,8 @@ theorem StrictAntiOn.natCast_le_nsmul_sub_nsmul {α : Type*} [Preorder α] {a : 
 
 /-- For a finite family `b` in a preorder there is an integer-valued function that is strictly
 antitone on the values of `b` and whose values at the members of `b` add up to zero. -/
-theorem exists_strictAntiOn_range_sum_eq_zero {α : Type*} [Fintype ι] [Preorder α] (b : ι → α) :
+theorem TauCeti.exists_strictAntiOn_range_sum_eq_zero {α : Type*} [Fintype ι] [Preorder α]
+    (b : ι → α) :
     ∃ a : α → ℤ, StrictAntiOn a (Set.range b) ∧ ∑ i, a (b i) = 0 := by
   classical
   -- Shift the multiple `n • r` by the sum of the ranks `r`, where `r x` counts the members of `b`
