@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.Nonarchimedean.TotallyDisconnected
 public import Mathlib.Topology.Algebra.Module.Cardinality
 public import TauCeti.NumberTheory.LocalField.NormedField
 public import TauCeti.Topology.Algebra.ValuativeRel.Nonarchimedean
+import Mathlib.Data.NNRat.Encodable
 
 /-!
 # Point-set topology of a nonarchimedean local field
@@ -42,6 +43,10 @@ in particular `K` is uncountable.
 * `TauCeti.continuum_le_cardinal_of_isNonarchimedeanLocalField`,
   `TauCeti.instUncountableOfIsNonarchimedeanLocalField`: a nonarchimedean local field has at least
   the cardinality of the continuum, and is uncountable.
+* `TauCeti.instCountableValueGroupWithZeroOfIsNonarchimedeanLocalField`: the value group of a
+  nonarchimedean local field is countable.
+* `TauCeti.tendsto_inv_cocompact_nhds_zero`: inversion on a nonarchimedean local field tends to `0`
+  at infinity.
 -/
 
 public section
@@ -95,6 +100,25 @@ theorem continuum_le_cardinal_of_isNonarchimedeanLocalField :
 instance instUncountableOfIsNonarchimedeanLocalField : Uncountable K :=
   Cardinal.aleph0_lt_mk_iff.1
     (Cardinal.aleph0_lt_continuum.trans_le continuum_le_cardinal_of_isNonarchimedeanLocalField)
+
+variable (K) in
+/-- The value group of a nonarchimedean local field is countable: it is isomorphic to `ℤᵐ⁰`, which
+embeds into `ℚ≥0`. -/
+instance instCountableValueGroupWithZeroOfIsNonarchimedeanLocalField :
+    Countable (ValueGroupWithZero K) :=
+  ((WithZeroMulInt.toNNRat_strictMono one_lt_two).comp
+    (IsNonarchimedeanLocalField.valueGroupWithZeroIsoInt K).strictMono).injective.countable
+
+/-- Inversion on a nonarchimedean local field tends to `0` at infinity. -/
+theorem tendsto_inv_cocompact_nhds_zero : Tendsto (fun x : K ↦ x⁻¹) (cocompact K) (𝓝 0) := by
+  refine fun s hs ↦ mem_map.2 ?_
+  obtain ⟨γ, hγ⟩ := (IsValuativeTopology.mem_nhds_zero_iff s).1 hs
+  have hγc := (IsNonarchimedeanLocalField.isCompact_closedBall K
+    (γ : ValueGroupWithZero K)⁻¹).compl_mem_cocompact
+  filter_upwards [hγc] with x hx
+  refine hγ ?_
+  rw [Set.mem_ofPred_eq, map_inv₀]
+  exact inv_lt_of_inv_lt₀ (pos_iff_ne_zero.2 γ.ne_zero) (not_le.1 hx)
 
 /- A nonarchimedean local field is totally disconnected, by
 `TauCeti.instNonarchimedeanRingOfIsValuativeTopology`, Mathlib's
