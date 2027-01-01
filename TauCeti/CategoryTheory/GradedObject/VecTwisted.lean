@@ -23,9 +23,10 @@ public import TauCeti.CategoryTheory.Monoidal.Rigid.Subcategory
 Let `R` be a commutative ring. `VecTwisted R G c` is the full subcategory of cocycle-twisted
 graded `R`-modules whose components are finite projective and whose categorical support is
 finite. Convolution and the unit preserve these conditions, so the twisted associator restricts
-to a monoidal structure. No finiteness assumption on the grading monoid is required. For a group
-this is the underlying monoidal category of the pointed tensor category usually denoted
-`Vec^ω_G`; over a field the conditions say that the components are finite-dimensional.
+to a monoidal structure. No finiteness assumption on the grading monoid is required. For a group `G`
+and a field `R` this is the underlying monoidal category of the pointed tensor category usually
+denoted `Vec^ω_G`; over a field the conditions on the components say that they are
+finite-dimensional. The notation `Vec^ω_G` is used below for a general commutative ring as well.
 
 The category is realized inside graded modules, which have arbitrary coproducts; the finiteness
 and projectivity proofs ensure that convolution remains in the subcategory. Objects concentrated
@@ -40,8 +41,8 @@ The tensor product of morphisms acts on the summands of
 the components of a tensor product as described by `VecTwisted.ι_tensorHom_hom`. The defining
 conditions are invariant under isomorphism (`VecTwisted.objects_isClosedUnderIsomorphisms`).
 
-When `G` is a group, `VecTwisted R G c` is rigid (`VecTwisted.rigidCategory`): projectivity of
-the components is exactly what makes them dualizable in `ModuleCat R`. The right dual
+When `G` is a group, `VecTwisted R G c` is rigid (`VecTwisted.rigidCategory`): the finite projective
+modules are exactly the dualizable objects of `ModuleCat R`. The right dual
 `VecTwisted.rightDual X` has the dual of `X g⁻¹` in degree `g`, and the left dual
 `VecTwisted.leftDual X` has its left dual there. The pairings are the general duality of
 cocycle-twisted graded objects, `TwistedGradedObject.exactPairing`: the right dual of `δ_g` is

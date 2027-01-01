@@ -176,9 +176,7 @@ theorem fieldPointImage_map_toPrimeResidueField {A : CommAlgCat.{u} R}
   refine (congrArg PrimeSpectrum.asIdeal
     (Spec.map_apply (S := CommRingCat.of p.asIdeal.ResidueField) _
       (IsLocalRing.closedPoint p.asIdeal.ResidueField))).trans ?_
-  simp only [PrimeSpectrum.comap_asIdeal, IsLocalRing.closedPoint, IsLocalRing.maximalIdeal_eq_bot,
-    CommRingCat.hom_ofHom]
-  exact (RingHom.ker_eq_comap_bot _).symm.trans (Ideal.ker_algebraMap_residueField p.asIdeal)
+  exact (PrimeSpectrum.comap_asIdeal_eq_ker _ _).trans (Ideal.ker_algebraMap_residueField p.asIdeal)
 
 /-! ### The open subfunctor of an open -/
 
@@ -511,6 +509,30 @@ theorem isOpenImmersion_iff_isOpenImmersion_pointsFunctor_map {Y : Over (Spec (C
   have := h.mono
   exact (isOpenImmersion_iff_pointsFunctor f).2 ⟨_, h.isOpenSubfunctor_range,
     asIso (Subfunctor.toRange _), (Subfunctor.toRange_ι _).symm⟩
+
+/-- An affine-valued point gives an open immersion of schemes exactly when its Yoneda map is
+an open immersion of presheaves. -/
+theorem isOpenImmersion_pointHom_iff {A : CommAlgCat.{u} R}
+    (x : ((pointsFunctor R).obj X).obj (op (op A))) :
+    IsOpenImmersion (pointHom x) ↔ FunctorOfPoints.IsOpenImmersion (yonedaEquiv.symm x) := by
+  let j : (algSpec (CommRingCat.of R)).obj (op A) ⟶ X := x
+  let e := (pointsFunctorAlgSpecIso R).app (op A)
+  have he : e.inv ≫ (pointsFunctor R).map j = yonedaEquiv.symm x := by
+    apply yonedaEquiv.injective
+    rw [yonedaEquiv_comp, Equiv.apply_symm_apply, yonedaEquiv_apply,
+      show e.inv = (pointsFunctorAlgSpecIso R).inv.app (op A) from Iso.app_inv _ _,
+      pointsFunctorAlgSpecIso_inv_app_app_apply]
+    have hid : (algSpec (CommRingCat.of R)).map (𝟙 (op A)) ≫ j = j := by
+      rw [CategoryTheory.Functor.map_id, Category.id_comp]
+    exact (pointsFunctor_map_app_apply j (op (op A)) _).trans hid
+  refine (isOpenImmersion_iff_isOpenImmersion_pointsFunctor_map j).trans ?_
+  constructor
+  · intro h
+    rw [← he]
+    exact (FunctorOfPoints.IsOpenImmersion.of_isIso e.inv).comp h
+  · intro h
+    rw [← e.hom_inv_id_assoc ((pointsFunctor R).map j), he]
+    exact (FunctorOfPoints.IsOpenImmersion.of_isIso e.hom).comp h
 
 /-- A map `f : A ⟶ B` of `R`-algebras is étale if the induced map `h_B ⟶ h_A` of functors of
 points is an open immersion of presheaves: `Spec B ⟶ Spec A` is then an open immersion of schemes

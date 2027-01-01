@@ -300,13 +300,13 @@ compact boundaryless complex curve, with a finite bundle atlas `A`, and let `1 <
 a constant `C` such that every `ξ ∈ W^{k+2,q}(Σ, V)` satisfies
 `‖ξ‖_{W^{k+2,q}} ≤ C (‖D ξ‖_{W^{k+1,q}} + ‖ξ‖_{L^q})`, where `D ξ` is the realization
 `TauCeti.IsRealCauchyRiemannOperator.sobolevCoeffPerturbedSobolevSuccL` and `‖ξ‖_{L^q}` is the norm
-of `ξ` in `W^{0,q}(Σ, V)` (`TauCeti.SectionChartData.lowerToZeroL`). -/
+of `ξ` in `W^{0,q}(Σ, V)` (`TauCeti.SectionChartData.orderInclusionL`). -/
 theorem exists_norm_le_norm_sobolevCoeffPerturbedSobolevSuccL_add_norm (hp : 2 ≤ p) (hq : 1 < q)
     (α : SobolevSection (A.hom (𝕜 := ℝ) A.tangentHom.closure_dom_subset_baseSet) volume p
       (k + 1 + 1)) :
     ∃ C : ℝ, ∀ ξ : SobolevSection A volume q (k + 1 + 1),
       ‖ξ‖ ≤ C * (‖hD.sobolevCoeffPerturbedSobolevSuccL A hDs k hp hq α ξ‖ +
-        ‖A.sectionChartData.lowerToZeroL volume q (k + 1 + 1) ξ‖) :=
+        ‖A.sectionChartData.orderInclusionL volume q (k + 1 + 1).zero_le ξ‖) :=
   -- `sobolevCoeffPerturbedSobolevSuccL` is `perturbedSobolevSuccL` of `coefficientL α` by
   -- definition.
   exists_norm_le_norm_perturbedSobolevSuccL_add_norm A hD hDs k

@@ -37,6 +37,8 @@ filtered colimit of rings, where base change is functorial only up to isomorphis
 ## Main results
 
 * `TauCeti.CategoryTheory.FilteredTwoColimit.exists_homMk`: every morphism comes from a stage.
+* `TauCeti.CategoryTheory.FilteredTwoColimit.exists_homMk_pair`: two arrows between pairs from
+  common source and target stages have representatives over a common cospan.
 * `TauCeti.CategoryTheory.FilteredTwoColimit.homMk_eq_homMk_iff`: two morphisms given at stages are
   equal exactly when they agree at a later stage.
 * `TauCeti.CategoryTheory.FilteredTwoColimit.ιCompIso_id_hom_app`,
@@ -573,16 +575,26 @@ theorem ιCompIso_comp_hom_app (a : i ⟶ j) (b : j ⟶ k) (ab : i ⟶ k) (h : a
       CategoryTheory.Functor.map_id,
     Category.id_comp]
 
-/-- Two parallel morphisms are represented by parallel morphisms at a common stage. -/
-theorem exists_homMk₂ (f g : X ⟶ Y) :
-    ∃ (k : J) (a : X.stage ⟶ k) (b : Y.stage ⟶ k)
-      (φ ψ : (F.map a.toLoc).toFunctor.obj X.obj ⟶ (F.map b.toLoc).toFunctor.obj Y.obj),
+/-- Two arrows with sources from one stage and targets from another admit representatives
+over a single cospan, even when their endpoints differ. -/
+theorem exists_homMk_pair {X X' : F.obj (.mk i)} {Y Y' : F.obj (.mk j)}
+    (f : (ι F i).obj X ⟶ (ι F j).obj Y) (g : (ι F i).obj X' ⟶ (ι F j).obj Y') :
+    ∃ (k : J) (a : i ⟶ k) (b : j ⟶ k)
+      (φ : (F.map a.toLoc).toFunctor.obj X ⟶ (F.map b.toLoc).toFunctor.obj Y)
+      (ψ : (F.map a.toLoc).toFunctor.obj X' ⟶ (F.map b.toLoc).toFunctor.obj Y'),
       homMk a b φ = f ∧ homMk a b ψ = g := by
   obtain ⟨k, a, b, φ, rfl⟩ := exists_homMk f
   obtain ⟨l, a', b', ψ, rfl⟩ := exists_homMk g
   obtain ⟨m, c, d, ha, hb⟩ := IsFiltered.bowtie a a' b b'
   exact ⟨m, a ≫ c, b ≫ c, pushHom φ c _ _ rfl rfl, pushHom ψ d _ _ ha.symm hb.symm,
     homMk_pushHom φ c _ _ rfl rfl, homMk_pushHom ψ d _ _ ha.symm hb.symm⟩
+
+/-- Two parallel morphisms are represented by parallel morphisms at a common stage. -/
+theorem exists_homMk₂ (f g : X ⟶ Y) :
+    ∃ (k : J) (a : X.stage ⟶ k) (b : Y.stage ⟶ k)
+      (φ ψ : (F.map a.toLoc).toFunctor.obj X.obj ⟶ (F.map b.toLoc).toFunctor.obj Y.obj),
+      homMk a b φ = f ∧ homMk a b ψ = g :=
+  exists_homMk_pair (F := F) (X := X.obj) (X' := X.obj) (Y := Y.obj) (Y' := Y.obj) f g
 
 /-- A morphism maps to a monomorphism if every transition out of its stage maps it
 to a monomorphism. -/

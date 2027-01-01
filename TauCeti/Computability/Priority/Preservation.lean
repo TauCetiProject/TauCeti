@@ -46,12 +46,12 @@ namespace Oracle.Single.Code
 
 variable {A : ℕ → Finset ℕ} {r : ℕ → ℕ → Option ℕ} {k n s e : ℕ} {c : Code} {d : Halt}
 
-/-- **Preservation under a covering restraint without injury.** Under monotone stages, let a run
-against the set oracle of `A s` succeed. Suppose that at every later stage requirement `e` is not
-injured, and every address below the use of the run lies in its protected interval: the restraint
-is active, `some b`, with the address at most `b`. Then the run succeeds with the same output and
-use against the set oracle of the limit. -/
-theorem evaln_setAnswers_stageLimit_eq_some_of_injuriesAt_eq_empty (hA : Monotone A)
+/-- **Preservation under a covering restraint without injury.** Suppose every earlier stage is
+contained in `A s` and a run against the set oracle of `A s` succeeds. Suppose that at every later
+stage requirement `e` is not injured, and every address below the use of the run lies in its
+protected interval: the restraint is active, `some b`, with the address at most `b`. Then the run
+succeeds with the same output and use against the set oracle of the limit. -/
+theorem evaln_setAnswers_stageLimit_eq_some_of_injuriesAt_eq_empty (hA : ∀ r < s, A r ⊆ A s)
     (h : evaln (setAnswers (A s)) k c n = some d)
     (hr : ∀ t, s ≤ t → ∀ z, z < d.use → ∃ b, r e t = some b ∧ z ≤ b)
     (hI : ∀ t, s ≤ t → injuriesAt A r e t = ∅) :
@@ -60,13 +60,14 @@ theorem evaln_setAnswers_stageLimit_eq_some_of_injuriesAt_eq_empty (hA : Monoton
     have ⟨_, hb, hzb⟩ := hr t ht z hz
     notMem_fresh_of_injuriesAt_eq_empty (hI t ht) hb hzb
 
-/-- **Preservation under a covering restraint without use-prefix breach.** Under monotone stages,
-let a run against the set oracle of `A s` succeed. Suppose that at every later stage the use prefix
-of requirement `e` is not breached, and every address below the use of the run lies strictly below
-its restraint: the restraint is active, `some b`, with the address less than `b`. Then the run
-succeeds with the same output and use against the set oracle of the limit. -/
+/-- **Preservation under a covering restraint without use-prefix breach.** Suppose every earlier
+stage is contained in `A s` and a run against the set oracle of `A s` succeeds. Suppose that at
+every later stage the use prefix of requirement `e` is not breached, and every address below the
+use of the run lies strictly below its restraint: the restraint is active, `some b`, with the
+address less than `b`. Then the run succeeds with the same output and use against the set oracle
+of the limit. -/
 theorem evaln_setAnswers_stageLimit_eq_some_of_injuriesAt_usePrefixRestraint_eq_empty
-    (hA : Monotone A) (h : evaln (setAnswers (A s)) k c n = some d)
+    (hA : ∀ r < s, A r ⊆ A s) (h : evaln (setAnswers (A s)) k c n = some d)
     (hr : ∀ t, s ≤ t → ∀ z, z < d.use → ∃ b, r e t = some b ∧ z < b)
     (hI : ∀ t, s ≤ t → injuriesAt A (usePrefixRestraint r) e t = ∅) :
     evaln (setAnswers (stageLimit A)) k c n = some d :=

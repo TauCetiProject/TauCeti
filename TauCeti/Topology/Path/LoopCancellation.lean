@@ -27,6 +27,9 @@ the path, restricted to `A`, descends along `q` to an injective path.
 
 ## Main declarations
 
+* `Path.exists_injective_path_range_eq_image`: for a path between distinct points and a
+  prescribed maximal loop cancellation on a closed set `A`, recover an arc with range exactly
+  the image of `A`, together with the monotone change of parameter on the retained points.
 * `Path.exists_injective_path_range_subset`: in a Hausdorff space, a path between distinct points
   contains an arc between them.
 * `Path.exists_injective_path_range_subset_of_isClosed_range`: the same in a space in which the
@@ -67,15 +70,18 @@ theorem Continuous.eq_of_frequently_nhdsGE_prod_nhdsLE_of_isClosed_range
 
 namespace Path
 
-/-- **A path contains an arc**, general form. Suppose that a path between distinct points permits
-loop deletion: if `s < t` and the path takes equal values at points arbitrarily close to `s` from
-the right and to `t` from the left, then it takes equal values at `s` and `t`. Then there is an
-injective path between the same points inside the range of the given one. -/
-theorem exists_injective_path_range_subset_of_loopDeletion (γ : Path x y)
-    (hγ : ∀ s t, s < t → (∃ᶠ p in 𝓝[≥] s ×ˢ 𝓝[≤] t, γ p.1 = γ p.2) → γ s = γ t) (hxy : x ≠ y) :
-    ∃ γ' : Path x y, Injective γ' ∧ range γ' ⊆ range γ := by
-  obtain ⟨A, hA, h0, h1, hloop⟩ := TauCeti.exists_isClosed_forall_eq_iff hγ
-  obtain ⟨q, hq, -, hq0, hq1, hsurj, hqA⟩ := hA.exists_collapsing_gaps h0 h1
+/-- For a path `γ` between distinct points, a prescribed maximal loop cancellation determines
+the range of an arc. Suppose `A` is a
+closed set of parameters containing both ends, and two distinct points of `A` have equal values
+exactly when they bound a gap of `A`. Then the path on `A` factors through a monotone quotient
+map `q` onto the unit interval followed by an injective path. Every parameter of the new path
+comes from `A`, so its range is exactly `γ '' A`. No separation assumption on `X` is needed. -/
+theorem exists_injective_path_range_eq_image (γ : Path x y) {A : Set I} (hA : IsClosed A)
+    (h0 : 0 ∈ A) (h1 : 1 ∈ A)
+    (hloop : ∀ s ∈ A, ∀ t ∈ A, s < t → (γ s = γ t ↔ Ioo s t ∩ A = ∅)) (hxy : x ≠ y) :
+    ∃ γ' : Path x y, Injective γ' ∧ range γ' = γ '' A ∧
+      ∃ q : I → I, IsQuotientMap q ∧ Monotone q ∧ SurjOn q A univ ∧ EqOn (γ' ∘ q) γ A := by
+  obtain ⟨q, hq, hqm, hq0, hq1, hsurj, hqA⟩ := hA.exists_collapsing_gaps h0 h1
     (TauCeti.pairwiseDisjoint_Icc_of_forall_eq_iff hloop)
     (ne_empty_iff_nonempty.1 fun h ↦ hxy <| by simpa using (hloop 0 h0 1 h1 zero_lt_one).2 h)
   -- On `A` the collapsing map identifies the same points as the path.
@@ -94,15 +100,27 @@ theorem exists_injective_path_range_subset_of_loopDeletion (γ : Path x y)
   have hpq : IsQuotientMap p := .of_surjective_continuous hp p.continuous
   let g : C(I, X) := hpq.lift γA hpγ
   have hg (s : A) : g (q s) = γ s := DFunLike.congr_fun (hpq.lift_comp γA hpγ) s
-  refine ⟨⟨g, ?_, ?_⟩, fun a b hab ↦ ?_, ?_⟩
-  · simpa [hq0] using hg ⟨0, h0⟩
-  · simpa [hq1] using hg ⟨1, h1⟩
+  have heq : EqOn (g ∘ q) γ A := fun s hs ↦ hg ⟨s, hs⟩
+  have hg0 : g 0 = x := by simpa [hq0] using hg ⟨0, h0⟩
+  have hg1 : g 1 = y := by simpa [hq1] using hg ⟨1, h1⟩
+  refine ⟨⟨g, hg0, hg1⟩, ?_⟩
+  rw [coe_mk']
+  refine ⟨fun a b hab ↦ ?_, ?_, q, hq, hqm, hsurj, heq⟩
   · obtain ⟨s, rfl⟩ := hp a
     obtain ⟨t, rfl⟩ := hp b
     exact (hiff s t).2 (((hg s).symm.trans hab).trans (hg t))
-  · rintro _ ⟨a, rfl⟩
-    obtain ⟨s, rfl⟩ := hp a
-    exact ⟨s, (hg s).symm⟩
+  · rw [← heq.image_eq, image_comp, eq_univ_of_univ_subset hsurj, image_univ]
+
+/-- **A path contains an arc**, general form. Suppose that a path between distinct points permits
+loop deletion: if `s < t` and the path takes equal values at points arbitrarily close to `s` from
+the right and to `t` from the left, then it takes equal values at `s` and `t`. Then there is an
+injective path between the same points inside the range of the given one. -/
+theorem exists_injective_path_range_subset_of_loopDeletion (γ : Path x y)
+    (hγ : ∀ s t, s < t → (∃ᶠ p in 𝓝[≥] s ×ˢ 𝓝[≤] t, γ p.1 = γ p.2) → γ s = γ t) (hxy : x ≠ y) :
+    ∃ γ' : Path x y, Injective γ' ∧ range γ' ⊆ range γ := by
+  obtain ⟨A, hA, h0, h1, hloop⟩ := TauCeti.exists_isClosed_forall_eq_iff hγ
+  obtain ⟨γ', hinj, hr, -⟩ := γ.exists_injective_path_range_eq_image hA h0 h1 hloop hxy
+  exact ⟨γ', hinj, hr.subset.trans (image_subset_range _ _)⟩
 
 /-- **A path contains an arc.** In a Hausdorff space, the range of every path between distinct
 points contains the range of an injective path between them. -/

@@ -11,6 +11,9 @@ public import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Projection
 public import TauCeti.Probability.RandomSums.FirstChaos.Couple
 import Mathlib.Order.Filter.AtTopBot.Finset
 import TauCeti.Analysis.Normed.Operator.Dense.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.ENorm
+import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Dual
+import TauCeti.MeasureTheory.Function.Lp.Integral.Basic
 
 /-!
 # Truncations of coefficient sums
@@ -19,8 +22,9 @@ Let `a` be a family of scalar coordinates in `Lᵖ(μ)` with biorthogonal tests 
 `t` of indices, the truncation `f ↦ ∑ i ∈ t, a i ⊗ ∫ conj (b i) f` is a continuous linear map from
 `Lᵖ(μ; E)` into the closed span `firstChaos a E` of the coefficient sums,
 `TauCeti.BiorthogonalAt.truncation`. As an operator on `Lᵖ(μ; E)` it is the finite biorthogonal
-projection of the coordinates in `t` (`TauCeti.BiorthogonalAt.subtypeL_comp_truncation`). It keeps
-the terms `a i ⊗ x` with `i ∈ t` and deletes the others.
+projection of the coordinates in `t` (`TauCeti.BiorthogonalAt.subtypeL_comp_truncation`), and it has
+the same norm (`TauCeti.BiorthogonalAt.norm_truncation`). It keeps the terms `a i ⊗ x` with `i ∈ t`
+and deletes the others.
 
 If arbitrarily large truncations are bounded by one constant on the closed span, then they
 approximate each of its elements (`TauCeti.BiorthogonalAt.eventually_dist_truncation_lt`). The
@@ -28,6 +32,18 @@ truncations of two functions that agree almost everywhere in the ambient space o
 couple `(X₀, X₁)` have coefficients in `X₀ ∩ X₁`. Hence, if arbitrarily large truncations are
 uniformly bounded on both spans, the finite sums `∑ i, a i ⊗ w i` with `w i ∈ X₀ ∩ X₁` are dense
 in the intersection of the two spans (`TauCeti.CompatibleCouple.dense_iSup_range_chaosTermInter`).
+
+These facts identify spaces interpolated between the two spans. Let `T` be a continuous linear map
+from such a space, in which the intersection of the spans is dense, into `Lᵖ(μ; W)`, and suppose
+that `T` sends `a i ⊗ w` with `w ∈ X₀ ∩ X₁` to `a i ⊗ k w`, for a map `k` from `X₀ ∩ X₁` to `W`.
+Then `T` takes its values in the closed span `firstChaos a W`
+(`TauCeti.CompatibleCouple.mem_firstChaos_of_apply_chaosTermInter`). It is onto this span if
+its domain is complete, `T` is bounded below and `k` has dense range
+(`TauCeti.CompatibleCouple.range_eq_firstChaos_of_apply_chaosTermInter`). Lower bounds follow by
+interpolating truncations: if arbitrarily large truncations are uniformly bounded on the two Bochner
+spaces, then the elements fixed by such a map from the Bochner couple to the couple of spans are
+dense in the intersection
+(`TauCeti.CompatibleCouple.dense_setOf_exists_bochnerCouple_map_fixing`).
 
 ## References
 
@@ -58,32 +74,132 @@ variable (E) in
 coordinates, with values in the closed span of the coefficient sums. It is the finite biorthogonal
 projection of the coordinates in `t`. -/
 def truncation : Lp E p μ →L[𝕜] firstChaos h.coord E :=
-  (finiteBiorthogonalProjection (fun i : t ↦ h.coord i)
+  (finiteCoordinateOperator (fun i : t ↦ h.coord i)
     (fun i : t ↦ (h.memLp_right i).toLp (b i))).codRestrict _ fun f ↦ by
-      rw [finiteBiorthogonalProjection_apply]
+      rw [finiteCoordinateOperator_apply]
       exact Submodule.sum_mem _ fun i _ ↦ compLp_toSpanSingleton_mem_firstChaos h.coord i _
 
 /-- As an operator on `Lᵖ(μ; E)`, the truncation to `t` is the finite biorthogonal projection of the
 coordinates in `t`. Hence bounds for such projections, as
-`TauCeti.norm_finiteBiorthogonalProjection_le`, apply to truncations. -/
+`TauCeti.norm_finiteCoordinateOperator_le`, apply to truncations. -/
 @[simp]
 theorem subtypeL_comp_truncation :
     (firstChaos h.coord E).subtypeL.comp (h.truncation E t) =
-      finiteBiorthogonalProjection (fun i : t ↦ h.coord i)
+      finiteCoordinateOperator (fun i : t ↦ h.coord i)
         (fun i : t ↦ (h.memLp_right i).toLp (b i)) := by
   ext1 f
   rw [comp_apply, Submodule.subtypeL_apply, truncation, coe_codRestrict_apply]
+
+/-- The truncation to `t` has the norm of the finite biorthogonal projection of the coordinates in
+`t`. -/
+theorem norm_truncation :
+    ‖h.truncation E t‖ = ‖(finiteCoordinateOperator (fun i : t ↦ h.coord i)
+      (fun i : t ↦ (h.memLp_right i).toLp (b i)) : Lp E p μ →L[𝕜] Lp E p μ)‖ := by
+  rw [← h.subtypeL_comp_truncation t]
+  exact ((firstChaos h.coord E).subtypeₗᵢ.norm_toContinuousLinearMap_comp).symm
+
+/-- An estimate between coefficient sums extends to the whole Bochner space through the projection
+onto the coordinates. -/
+theorem enorm_finiteCoordinateOperator_le_enorm_truncation_mul {Ω' : Type*}
+    [MeasurableSpace Ω'] {ν : Measure Ω'} {r : ℝ≥0∞} [Fact (1 ≤ r)]
+    {γ : ι → Ω' → 𝕜} {t : Finset ι} (hγ : ∀ i : t, MemLp (γ i) r ν) {M : ℝ≥0∞}
+    (hM : ∀ x : ι → E, eLpNorm (fun ω ↦ ∑ i ∈ t, γ i ω • x i) r ν ≤
+      M * eLpNorm (fun ω ↦ ∑ i ∈ t, a i ω • x i) p μ) :
+    ‖(finiteCoordinateOperator (fun i : t ↦ (hγ i).toLp (γ i))
+        (fun i : t ↦ (h.memLp_right i).toLp (b i)) : Lp E p μ →L[𝕜] Lp E r ν)‖ₑ ≤
+      ‖h.truncation E t‖ₑ * M := by
+  rw [mul_comm, ← ofReal_norm (h.truncation E t), h.norm_truncation, ofReal_norm]
+  refine enorm_finiteCoordinateOperator_le_mul_of_forall_sum_le fun x ↦ ?_
+  obtain ⟨x, rfl⟩ := Subtype.val_injective.surjective_comp_right x
+  simp only [BiorthogonalAt.coord_def, Function.comp_apply]
+  rw [enorm_sum_toSpanSingleton_compLp_toLp hγ x,
+    enorm_sum_toSpanSingleton_compLp_toLp (fun i : t ↦ h.memLp_left i) x]
+  exact hM x
+
+/-- A geometric mean bound for the coordinate operator replacing `a` by `γ` transfers
+endpoint estimates between coefficient sums to the target space `E`. At each endpoint
+the norm bound `Kᵢ` for the truncation accounts for extending the estimate from sums to
+the entire Bochner space. The input and output exponents may differ. -/
+theorem eLpNorm_sum_smul_le_of_norm_finiteCoordinateOperator_le
+    {Ω' X₀ X₁ : Type*} [MeasurableSpace Ω'] {ν : Measure Ω'}
+    [NormedAddCommGroup X₀] [NormedSpace ℝ X₀] [NormedSpace 𝕜 X₀] [CompleteSpace X₀]
+    [NormedAddCommGroup X₁] [NormedSpace ℝ X₁] [NormedSpace 𝕜 X₁] [CompleteSpace X₁]
+    {p₀ p₁ r₀ r₁ r : ℝ≥0∞} [Fact (1 ≤ p₀)] [Fact (1 ≤ p₁)]
+    [Fact (1 ≤ r₀)] [Fact (1 ≤ r₁)] [Fact (1 ≤ r)]
+    (h₀ : BiorthogonalAt a b p₀ μ) (h₁ : BiorthogonalAt a b p₁ μ)
+    {γ : ι → Ω' → 𝕜} {t : Finset ι} (hγ : ∀ i : t, MemLp (γ i) r ν)
+    (hγ₀ : ∀ i : t, MemLp (γ i) r₀ ν) (hγ₁ : ∀ i : t, MemLp (γ i) r₁ ν)
+    {K₀ K₁ M₀ M₁ : ℝ≥0∞} (hK₀ : ‖h₀.truncation X₀ t‖ₑ ≤ K₀) (hK₁ : ‖h₁.truncation X₁ t‖ₑ ≤ K₁)
+    (hM₀ : ∀ x : ι → X₀, eLpNorm (fun ω ↦ ∑ i ∈ t, γ i ω • x i) r₀ ν ≤
+      M₀ * eLpNorm (fun ω ↦ ∑ i ∈ t, a i ω • x i) p₀ μ)
+    (hM₁ : ∀ x : ι → X₁, eLpNorm (fun ω ↦ ∑ i ∈ t, γ i ω • x i) r₁ ν ≤
+      M₁ * eLpNorm (fun ω ↦ ∑ i ∈ t, a i ω • x i) p₁ μ)
+    {θ : ℝ} (hθ : θ ∈ Set.Icc (0 : ℝ) 1)
+    (hT : ‖(finiteCoordinateOperator (fun i : t ↦ (hγ i).toLp (γ i))
+        (fun i : t ↦ (h.memLp_right i).toLp (b i)) : Lp E p μ →L[𝕜] Lp E r ν)‖ ≤
+      ‖(finiteCoordinateOperator (fun i : t ↦ (hγ₀ i).toLp (γ i))
+        (fun i : t ↦ (h₀.memLp_right i).toLp (b i)) : Lp X₀ p₀ μ →L[𝕜] Lp X₀ r₀ ν)‖ ^ (1 - θ) *
+      ‖(finiteCoordinateOperator (fun i : t ↦ (hγ₁ i).toLp (γ i))
+        (fun i : t ↦ (h₁.memLp_right i).toLp (b i)) : Lp X₁ p₁ μ →L[𝕜] Lp X₁ r₁ ν)‖ ^ θ)
+    (y : ι → E) :
+    eLpNorm (fun ω ↦ ∑ i ∈ t, γ i ω • y i) r ν ≤
+      (K₀ * M₀) ^ (1 - θ) * (K₁ * M₁) ^ θ * eLpNorm (fun ω ↦ ∑ i ∈ t, a i ω • y i) p μ := by
+  classical
+  have heq := finiteCoordinateOperator_sum_toSpanSingleton_compLp _ _
+    (fun i : t ↦ (hγ i).toLp (γ i)) (fun i j : t ↦ by
+      simpa only [Subtype.ext_iff] using h.integral_toLp_mul_conj (i : ι) j) fun i : t ↦ y i
+  rw [← enorm_sum_toSpanSingleton_compLp_toLp hγ y,
+    ← enorm_sum_toSpanSingleton_compLp_toLp (fun i : t ↦ h.memLp_left i) y, ← heq]
+  refine ContinuousLinearMap.le_of_opENorm_le _ ?_ _
+  refine ((enorm_le_ofReal_mul_rpow_mul_rpow_iff zero_le_one hθ).2
+    (hT.trans_eq (one_mul _).symm)).trans ?_
+  rw [ENNReal.ofReal_one, one_mul]
+  have hθ₁ : 0 ≤ 1 - θ := sub_nonneg.2 hθ.2
+  gcongr
+  · exact (h₀.enorm_finiteCoordinateOperator_le_enorm_truncation_mul hγ₀ hM₀).trans
+      (mul_le_mul_left hK₀ _)
+  · exact hθ.1
+  · exact (h₁.enorm_finiteCoordinateOperator_le_enorm_truncation_mul hγ₁ hM₁).trans
+      (mul_le_mul_left hK₁ _)
 
 /-- The truncation is the sum of the terms `a i ⊗ ∫ conj (b i) f` for `i ∈ t`. -/
 theorem truncation_apply (f : Lp E p μ) :
     h.truncation E t f = ∑ i ∈ t, chaosTerm h.coord i (∫ ω, conj (b i ω) • f ω ∂μ) := by
   ext1
-  rw [truncation, coe_codRestrict_apply, finiteBiorthogonalProjection_apply,
+  rw [truncation, coe_codRestrict_apply, finiteCoordinateOperator_apply,
     ← Finset.sum_coe_sort t, Submodule.coe_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [coe_chaosTerm]
   congr 2
   exact integral_congr_ae ((h.memLp_right i).coeFn_toLp.mono fun ω hω ↦ by simp only [hω])
+
+/-- The truncation as an element of `Lᵖ(μ; E)`. -/
+theorem coe_truncation_apply (f : Lp E p μ) :
+    (h.truncation E t f : Lp E p μ) =
+      ∑ i ∈ t, (toSpanSingleton 𝕜 (∫ ω, conj (b i ω) • f ω ∂μ)).compLp (h.coord i) := by
+  rw [truncation_apply, Submodule.coe_sum]
+  exact Finset.sum_congr rfl fun i _ ↦ coe_chaosTerm h.coord i _
+
+/-- Almost everywhere, a finite truncation is the sum of the original scalar coordinates
+weighted by the corresponding vector moments of the input. -/
+theorem coeFn_truncation (f : Lp E p μ) :
+    ⇑(h.truncation E t f : Lp E p μ) =ᵐ[μ]
+      fun ω ↦ ∑ i ∈ t, a i ω • ∫ η, conj (b i η) • f η ∂μ := by
+  rw [h.coe_truncation_apply]
+  refine (Lp.coeFn_sum_toSpanSingleton_compLp t h.coord _).trans ?_
+  filter_upwards [t.eventually_all.2 fun i _ ↦ h.coeFn_coord i] with ω hω
+  exact Finset.sum_congr rfl fun i hi ↦ by rw [hω i hi]
+
+/-- The norm of the truncation of `f` to `t` is the `Lᵖ` norm of the sum `∑ i ∈ t, a i • x i` with
+the coefficients `x i = ∫ conj (b i) • f` of `f`. -/
+theorem enorm_truncation_apply_eq_eLpNorm (f : Lp E p μ) :
+    ‖h.truncation E t f‖ₑ =
+      eLpNorm (fun ω ↦ ∑ i ∈ t, a i ω • ∫ ω', conj (b i ω') • f ω' ∂μ) p μ := by
+  rw [← ofReal_norm (h.truncation E t f), ← Submodule.norm_coe, ofReal_norm,
+    h.coe_truncation_apply, ← Finset.sum_coe_sort t]
+  simp only [h.coord_def]
+  exact enorm_sum_toSpanSingleton_compLp_toLp (fun i : t ↦ h.memLp_left i)
+    fun i : ι ↦ ∫ ω, conj (b i ω) • f ω ∂μ
 
 /-- A truncation keeps the terms with index in `t` and deletes the others. -/
 @[simp]
@@ -94,6 +210,15 @@ theorem truncation_toSpanSingleton_compLp [DecidableEq ι] (j : ι) (x : E) :
   simp only [h.integral_conj_smul_toSpanSingleton_compLp]
   rw [← Finset.sum_ite_eq t j fun i ↦ chaosTerm h.coord i x]
   exact Finset.sum_congr rfl fun i _ ↦ by split_ifs <;> simp
+
+/-- A finite truncation acts on the scalar factor of an elementary tensor. -/
+theorem coe_truncation_toSpanSingleton_compLp (φ : Lp 𝕜 p μ) (x : E) :
+    (h.truncation E t ((toSpanSingleton 𝕜 x).compLp φ) : Lp E p μ) =
+      (toSpanSingleton 𝕜 x).compLpL p μ
+        (∑ i ∈ t, (∫ ω, φ ω * conj (b i ω) ∂μ) • h.coord i) := by
+  rw [h.truncation_apply, Submodule.coe_sum, map_sum]
+  simp only [coe_chaosTerm, Lp.integral_smul_toSpanSingleton_compLp, map_smul,
+    SetLike.val_smul, compLpL_apply]
 
 /-- Sufficiently large truncations fix a given finite coefficient sum. -/
 theorem eventually_truncation_synthesis_eq (c : ι →₀ E) :
@@ -211,6 +336,116 @@ theorem eventually_truncation_eq_of_mem_iSup_range {b₀ b₁ : ι → Ω → �
   | add x y _ _ hx hy =>
     filter_upwards [hx, hy] with t hx hy
     simp [hx, hy]
+
+/-- **Interpolating bounded truncations.** Suppose that arbitrarily large truncations are bounded by
+`K₀` on `L^{p₀}(μ; X₀)` and by `K₁` on `L^{p₁}(μ; X₁)`. Then the intersection of the two closed
+spans has a dense set of elements that are fixed by some map `(P₀, P₁)` from the Bochner couple to
+the couple of the spans with these bounds. The interpolated norm of such an element in the spans
+is at most its interpolated Bochner norm times the norm of the induced map. For exact interpolation
+of exponent `θ`, the latter factor is at most `K₀ ^ (1 - θ) * K₁ ^ θ`. -/
+theorem dense_setOf_exists_bochnerCouple_map_fixing {K₀ K₁ : ℝ}
+    (hK : ∃ᶠ t in atTop, ‖h₀.truncation X₀ t‖ ≤ K₀ ∧ ‖h₁.truncation X₁ t‖ ≤ K₁) :
+    Dense {x : (C.firstChaosCouple h₀.coord h₁.coord).inter |
+      ∃ (P₀ : Lp X₀ p₀ μ →L[𝕜] firstChaos h₀.coord X₀)
+        (P₁ : bochnerUpperEndpoint 𝕜 X₁ p₁ μ →L[𝕜] firstChaos h₁.coord X₁),
+        (∀ y : (C.bochnerCouple p₀ p₁ μ).inter,
+          (C.firstChaosCouple h₀.coord h₁.coord).fstToSum
+              (P₀ ((C.bochnerCouple p₀ p₁ μ).interFst y)) =
+            (C.firstChaosCouple h₀.coord h₁.coord).sndToSum
+              (P₁ ((C.bochnerCouple p₀ p₁ μ).interSnd y))) ∧
+        (∀ f, ‖P₀ f‖ ≤ K₀ * ‖f‖) ∧ (∀ g, ‖P₁ g‖ ≤ K₁ * ‖g‖) ∧
+        P₀ (x.val.1 : Lp X₀ p₀ μ) = x.val.1} := by
+  refine (C.dense_iSup_range_chaosTermInter h₀ h₁ (hK.mono fun _ ht ↦
+    ⟨fun f ↦ le_of_opNorm_le _ ht.1 (f : Lp X₀ p₀ μ),
+      fun g ↦ le_of_opNorm_le _ ht.2 (g : Lp X₁ p₁ μ)⟩)).mono fun x hx ↦ ?_
+  obtain ⟨t, ⟨ht₀, ht₁⟩, hx₀, -⟩ :=
+    (hK.and_eventually (C.eventually_truncation_eq_of_mem_iSup_range h₀ h₁ hx)).exists
+  exact ⟨h₀.truncation X₀ t, (h₁.truncation X₁ t).comp (bochnerUpperEndpoint 𝕜 X₁ p₁ μ).subtypeL,
+    fun y ↦ C.fstToSum_truncation_eq_sndToSum_truncation h₀ h₁ t
+      (by simpa using C.mem_bochnerCouple_inter_iff.1 y.property),
+    le_of_opNorm_le _ ht₀, fun g ↦ le_of_opNorm_le _ ht₁ (g : Lp X₁ p₁ μ), hx₀⟩
+
+/-- **Lower bound from bounded truncations.** Let `j` and `k` map the intersections of the spans
+and of the Bochner spaces into their respective interpolation spaces, with `j` having dense range.
+Suppose `T` preserves the Bochner interpolation norm on the image of the intersection under `j`.
+If arbitrarily large truncations satisfy the endpoint bounds and every compatible pair with
+these bounds acts with bound `K` between the interpolation spaces, then `‖u‖ ≤ K * ‖T u‖`. -/
+theorem norm_le_mul_norm_of_bochnerCouple_map {Z Y W : Type*}
+    [NormedAddCommGroup Z] [NormedSpace 𝕜 Z] [Norm Y] [NormedAddCommGroup W] [NormedSpace 𝕜 W]
+    {j : (C.firstChaosCouple h₀.coord h₁.coord).inter →L[𝕜] Z} (hj : DenseRange j)
+    (k : (C.bochnerCouple p₀ p₁ μ).inter → Y) {T : Z →L[𝕜] W} {K₀ K₁ K : ℝ}
+    (hK : ∃ᶠ t in atTop, ‖h₀.truncation X₀ t‖ ≤ K₀ ∧ ‖h₁.truncation X₁ t‖ ≤ K₁)
+    (hS : firstChaos h₁.coord X₁ ≤ bochnerUpperEndpoint 𝕜 X₁ p₁ μ)
+    (hT : ∀ x y, (C.bochnerCouple p₀ p₁ μ).interFst y =
+      (firstChaos h₀.coord X₀).subtypeL ((C.firstChaosCouple h₀.coord h₁.coord).interFst x) →
+      ‖T (j x)‖ = ‖k y‖)
+    (hmap : ∀ (P₀ : Lp X₀ p₀ μ →L[𝕜] firstChaos h₀.coord X₀)
+        (P₁ : bochnerUpperEndpoint 𝕜 X₁ p₁ μ →L[𝕜] firstChaos h₁.coord X₁),
+      (∀ y : (C.bochnerCouple p₀ p₁ μ).inter,
+        (C.firstChaosCouple h₀.coord h₁.coord).fstToSum
+            (P₀ ((C.bochnerCouple p₀ p₁ μ).interFst y)) =
+          (C.firstChaosCouple h₀.coord h₁.coord).sndToSum
+            (P₁ ((C.bochnerCouple p₀ p₁ μ).interSnd y))) →
+      (∀ f, ‖P₀ f‖ ≤ K₀ * ‖f‖) → (∀ g, ‖P₁ g‖ ≤ K₁ * ‖g‖) →
+      ∀ x y, (C.firstChaosCouple h₀.coord h₁.coord).interFst x =
+        P₀ ((C.bochnerCouple p₀ p₁ μ).interFst y) → ‖j x‖ ≤ K * ‖k y‖)
+    (u : Z) : ‖u‖ ≤ K * ‖T u‖ := by
+  refine le_on_closure (g := fun z ↦ K * ‖T z‖) ?_ continuous_norm.continuousOn
+    (continuous_const.mul T.continuous.norm).continuousOn
+    (hj.dense_image j.continuous (C.dense_setOf_exists_bochnerCouple_map_fixing h₀ h₁ hK) u)
+  rintro _ ⟨x, ⟨P₀, P₁, hP, hP₀, hP₁, hx⟩, rfl⟩
+  let y := (C.firstChaosCouple h₀.coord h₁.coord).interMap _ _
+    (C.fstToSum_subtypeL_eq_sndToSum_inclusionL h₀.coord hS) x
+  rw [hT x y (by simp [y])]
+  exact hmap P₀ P₁ hP hP₀ hP₁ x y (by simpa [y] using hx.symm)
+
+section Target
+
+variable {p : ℝ≥0∞} [Fact (1 ≤ p)] {Z W : Type*} [NormedAddCommGroup Z] [NormedSpace 𝕜 Z]
+  [NormedAddCommGroup W] [NormedSpace 𝕜 W]
+  {j : (C.firstChaosCouple h₀.coord h₁.coord).inter →L[𝕜] Z} (hj : DenseRange j) {M₀ M₁ : ℝ}
+  (hM : ∃ᶠ t in atTop,
+    (∀ f : firstChaos h₀.coord X₀, ‖h₀.truncation X₀ t (f : Lp X₀ p₀ μ)‖ ≤ M₀ * ‖f‖) ∧
+    ∀ g : firstChaos h₁.coord X₁, ‖h₁.truncation X₁ t (g : Lp X₁ p₁ μ)‖ ≤ M₁ * ‖g‖)
+  {T : Z →L[𝕜] Lp W p μ} {k : C.inter → W} {c : ι → Lp 𝕜 p μ}
+  (hT : ∀ i w, T (j (C.chaosTermInter i (h₀.coord_ae_eq_coord h₁ i) w)) =
+    (toSpanSingleton 𝕜 (k w)).compLp (c i))
+
+include hj hM hT in
+/-- Let the intersection of the two closed spans be mapped continuously onto a dense subspace of
+`Z`, and let `T : Z → Lᵖ(μ; W)` send the elements `a i ⊗ w` with `w ∈ X₀ ∩ X₁` to `c i ⊗ k w`. If
+arbitrarily large truncations are uniformly bounded on both spans, then `T` takes its values in the
+closed span of the coefficient sums `∑ i, c i ⊗ x i` with `x i ∈ W`. -/
+theorem mem_firstChaos_of_apply_chaosTermInter (u : Z) : T u ∈ firstChaos c W := by
+  refine ((isClosed_firstChaos (E := W) c).preimage T.continuous).closure_subset_iff.2 ?_
+    (hj.dense_image j.continuous (C.dense_iSup_range_chaosTermInter h₀ h₁ hM) u)
+  rintro _ ⟨x, hx, rfl⟩
+  have hle : ⨆ i, (C.chaosTermInter i (h₀.coord_ae_eq_coord h₁ i)).range ≤
+      (firstChaos c W).comap (T.comp j).toLinearMap := by
+    refine iSup_le fun i ↦ ?_
+    rintro _ ⟨w, rfl⟩
+    rw [Submodule.mem_comap]
+    exact (hT i w).symm ▸ compLp_toSpanSingleton_mem_firstChaos c i _
+  exact hle hx
+
+include hj hM hT in
+/-- In the situation of `mem_firstChaos_of_apply_chaosTermInter`, suppose moreover that `Z` is
+complete, that `T` is bounded below and that `k` has dense range. Then the range of `T` is the
+closed span of the coefficient sums `∑ i, c i ⊗ x i` with `x i ∈ W`. -/
+theorem range_eq_firstChaos_of_apply_chaosTermInter [CompleteSpace Z] (hk : DenseRange k) {K : ℝ}
+    (hK : ∀ u, ‖u‖ ≤ K * ‖T u‖) : T.range = firstChaos c W := by
+  have hR : IsClosed (T.range : Set (Lp W p μ)) :=
+    (AddMonoidHomClass.antilipschitz_of_bound T (K := K.toNNReal) fun u ↦
+      (hK u).trans (by gcongr; exact Real.le_coe_toNNReal K)).isClosed_range T.uniformContinuous
+  refine le_antisymm ?_ ((firstChaos_le_iff c _ hR).2 fun i y ↦ ?_)
+  · rintro _ ⟨u, rfl⟩
+    exact C.mem_firstChaos_of_apply_chaosTermInter h₀ h₁ hj hM hT u
+  · refine hk.induction_on (p := fun y ↦ (toSpanSingleton 𝕜 y).compLp (c i) ∈ T.range) y ?_
+      fun w ↦ ⟨_, hT i w⟩
+    simpa only [Set.preimage, Function.comp_apply, coe_chaosTerm, SetLike.mem_coe] using
+      hR.preimage (continuous_subtypeVal.comp (chaosTerm c i).continuous)
+
+end Target
 
 end CompatibleCouple
 

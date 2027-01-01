@@ -10,7 +10,10 @@ public import Mathlib.Geometry.Manifold.Algebra.LieGroup
 public import Mathlib.Geometry.Manifold.Algebra.SMul
 public import TauCeti.AlgebraicTopology.Singular.BettiNumber
 import TauCeti.AlgebraicTopology.EquivariantCohomology.BettiNumber
+import TauCeti.Geometry.Lie.Basic
 import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Classification
+import TauCeti.Geometry.Manifold.GroupAction.Restrict
+import TauCeti.Geometry.Manifold.ModelWithCorners.Small
 import TauCeti.Geometry.Manifold.Morse.BettiNumber
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.FixedPoints.DeformationRetract
 
@@ -35,7 +38,8 @@ them equalities, so that such a function is perfect.
 The topological theorem (`TauCeti.sum_bettiNumber_filter_modEq_le_of_torus_homotopy`) asks for an
 equivariant deformation retraction of an invariant neighbourhood onto the fixed locus, which the
 normal exponential map of an invariant metric provides
-(`TauCeti.exists_subMulAction_homotopy_fixedPoints_of_compactSpace`).
+(`TauCeti.exists_subMulAction_homotopy_fixedPoints_of_compactSpace`). It also asks for a space
+homeomorphic to one in `Type`, as every compact manifold is.
 
 ## Main results
 
@@ -59,6 +63,8 @@ public section
 
 noncomputable section
 
+universe u
+
 open Module
 open scoped ContDiff Manifold
 
@@ -66,25 +72,29 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℝ E H)
-  (G : Type*) [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G] [T2Space G]
-  [IsTopologicalGroup G] [CompactSpace G] [IsMulCommutative G] [PreconnectedSpace G]
+  (G : Type*) [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
+  [CompactSpace G] [IsMulCommutative G] [PreconnectedSpace G]
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
   {H' : Type*} [TopologicalSpace H'] (I' : ModelWithCorners ℝ E' H') [I'.Boundaryless]
-  (M : Type) [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M] [T2Space M]
+  (M : Type u) [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M] [T2Space M]
   [CompactSpace M] [MulAction G M] [ContMDiffSMul I I' ∞ G M]
-  (k : Type) [Field k] [CharZero k]
+  (k : Type u) [Field k] [CharZero k]
 
 include I I'
 
 /-- The finiteness and the inequalities, proved together from the topological theorems. -/
 private theorem finite_and_sum_bettiNumber_fixedPoints_le :
-    (∀ q, Module.Finite k (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} k) q).obj
+    (∀ q, Module.Finite k (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} k) q).obj
       (ModuleCat.of k k)).obj (TopCat.of (MulAction.fixedPoints G M)))) ∧
     (∀ (s : Finset ℕ) (p : ℕ),
       ∑ q ∈ s with q ≡ p [MOD 2], bettiNumber k (MulAction.fixedPoints G M) q ≤
         ∑ q ∈ Finset.range (finrank ℝ E' + 1) with q ≡ p [MOD 2], bettiNumber k M q) ∧
     ∀ s : Finset ℕ, ∑ q ∈ s, bettiNumber k (MulAction.fixedPoints G M) q ≤
       ∑ q ∈ Finset.range (finrank ℝ E' + 1), bettiNumber k M q := by
+  have := topologicalGroup_of_lieGroup I ∞ (G := G)
+  have := I.t2Space_of_lieGroup ∞ (G := G)
+  -- A compact manifold is homeomorphic to a space in `Type`.
+  have : Small.{0} M := I'.small_of_lindelof M
   have := I'.secondCountableTopology
   have := ChartedSpace.secondCountable_of_sigmaCompact H' M
   have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := I') (n := ∞)
@@ -127,7 +137,7 @@ private theorem finite_and_sum_bettiNumber_fixedPoints_le :
 degree, for a compact connected commutative Lie group acting smoothly on a compact boundaryless
 manifold and coefficients in a field of characteristic zero. -/
 theorem finite_singularHomology_fixedPoints (q : ℕ) :
-    Module.Finite k (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} k) q).obj
+    Module.Finite k (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} k) q).obj
       (ModuleCat.of k k)).obj (TopCat.of (MulAction.fixedPoints G M))) :=
   (finite_and_sum_bettiNumber_fixedPoints_le I G I' M k).1 q
 

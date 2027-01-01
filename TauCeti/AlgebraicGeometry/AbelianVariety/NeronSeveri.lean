@@ -110,7 +110,9 @@ noncomputable abbrev NeronSeveri (A : AbelianVariety K) : Type (u + 1) :=
 carrying an ample class in `Pic⁰` has dimension zero. -/
 theorem dim_eq_zero_of_isAmple_of_mem_picZero {A : AbelianVariety K}
     {c : LineBundleClass A.toScheme} (ha : c.IsAmple) (hc : c ∈ A.picZero) : A.dim = 0 :=
-  (isFinite_toOver_hom_iff A).mp (GroupScheme.isFinite_hom_of_isAmple_of_mem_ker_mumfordClass ha hc)
+  (isFinite_toOver_hom_iff A).mp
+    (GroupScheme.isFinite_hom_of_isRelativelyAmple_of_mem_ker_mumfordClass
+      (ha.isRelativelyAmple _) hc)
 
 /-- The trivial line-bundle class of a positive-dimensional abelian variety is not ample. Thus
 the zero homomorphism `φ_{𝒪_A}` is not a polarization. -/
@@ -127,7 +129,8 @@ theorem dim_eq_zero_of_isAmple_of_mem_pairingKernel {A B : AbelianVariety K} (f 
     [IsAffineHom (Hom.toSchemeHom f)] {c : LineBundleClass A.toScheme} (ha : c.IsAmple)
     (hf : Hom.toOverHom f ∈ LineBundleClass.pairingKernel c B.toOver) : B.dim = 0 :=
   (isFinite_toOver_hom_iff B).mp
-    (GroupScheme.isFinite_hom_of_isAmple_of_mem_pairingKernel (Hom.toOverHom f) ha hf)
+    (GroupScheme.isFinite_hom_of_isRelativelyAmple_of_mem_pairingKernel (Hom.toOverHom f)
+      (ha.isRelativelyAmple _) hf)
 
 /-- On a positive-dimensional abelian variety, the Néron–Severi class of an ample class has
 infinite order. -/

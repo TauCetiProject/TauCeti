@@ -28,7 +28,7 @@ below is a corollary of these compactness-free restriction lemmas.
 
 ## References
 
-* J. B. Conway, *A Course in Functional Analysis*, Chapter VI, Section 5.
+* J. B. Conway, *A Course in Functional Analysis*, Chapter VII, Section 7.
 -/
 
 public section
