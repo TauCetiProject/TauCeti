@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import Mathlib.GroupTheory.Subgroup.Centralizer
-import Mathlib.Algebra.Group.Subgroup.Pointwise
 import Mathlib.Tactic.Group
 
 /-!
@@ -77,6 +77,8 @@ set still normalizes it after a point commuting with that element is added or re
   is normal.
 * `Subgroup.normalClosure_subgroupOf_normalClosure_eq_top`: if the normal closure and the
   normalizer of `U` generate the group, then `U` normally generates its normal closure.
+* `Subgroup.normalClosure_le_of_mul_eq_univ`: if `G = H₂ H₁`, `S ⊆ H₂`, and `H₁` normalizes `S`,
+  then the normal closure of `S` lies in `H₂`.
 * `MonoidHom.mem_normalizer_range_of_surjective`: conjugation realizing a surjective change of
   parameters normalizes the range of a group homomorphism.
 * `Subgroup.le_normalizer_map_subtype_iff`: `D` normalizes a subgroup `M` of a normal subgroup `N`
@@ -230,6 +232,25 @@ theorem _root_.Subgroup.normalClosure_subgroupOf_normalClosure_eq_top {U : Subgr
     Subtype.ext (by simp only [coe_mul, coe_inv]; group)
   rw [heq]
   exact (normalClosure_normal).conj_mem _ (subset_normalClosure (mem_subgroupOf.mpr hsu)) _
+
+open scoped Pointwise in
+/-- If `G = H₂ H₁`, `S ⊆ H₂`, and `H₁` normalizes `S`, then the normal closure of `S` lies in
+`H₂`. -/
+@[to_additive
+  /-- If `G = H₂ + H₁`, `S ⊆ H₂`, and `H₁` normalizes `S`, then the normal closure of `S` lies in
+  `H₂`. -/]
+theorem _root_.Subgroup.normalClosure_le_of_mul_eq_univ {S : Set G} {H₁ H₂ : Subgroup G}
+    (hmul : (H₂ : Set G) * (H₁ : Set G) = Set.univ) (hSH₂ : S ⊆ (H₂ : Set G))
+    (hH₁S : H₁ ≤ normalizer S) : normalClosure S ≤ H₂ := by
+  rw [normalClosure, closure_le]
+  intro x hx
+  obtain ⟨s, hs, g, rfl⟩ : ∃ s ∈ S, ∃ g : G, g * s * g⁻¹ = x := by
+    simpa only [Group.mem_conjugatesOfSet_iff, isConj_iff] using hx
+  obtain ⟨a, ha, b, hb, hab⟩ := Set.mem_mul.mp (hmul ▸ Set.mem_univ g)
+  have hbs : b * s * b⁻¹ ∈ S := (mem_set_normalizer_iff.mp (hH₁S hb) s).mp hs
+  have heq : g * s * g⁻¹ = a * (b * s * b⁻¹) * a⁻¹ := by rw [← hab]; group
+  rw [heq]
+  exact H₂.mul_mem (H₂.mul_mem ha (hSH₂ hbs)) (H₂.inv_mem ha)
 
 /-- A group is isomorphic to the normalizer of a normal subgroup, by the identity on underlying
 elements: the normalizer is everything (`Subgroup.normalizer_eq_top`). -/

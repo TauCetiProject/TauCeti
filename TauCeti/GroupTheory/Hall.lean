@@ -24,7 +24,12 @@ Hall's existence theorem (`TauCeti.exists_isHallFor_of_isSolvable`) gives a Hall
 for every set of primes in a finite solvable group. The lifting results separate the two
 steps of the induction. Across a surjection with a `π`-kernel the full preimage works.
 With a `πᶜ`-kernel, Schur–Zassenhaus gives a complement to the kernel in the preimage.
-Both constructions lift a prescribed Hall subgroup of the quotient.
+Both constructions lift a prescribed Hall subgroup of the quotient. Basic structural properties of
+Hall subgroups are also recorded: invariance under automorphisms (`TauCeti.IsHallFor.smul`,
+`TauCeti.isHallFor_smul_iff`), automatic finiteness when `π` contains one prime and omits another
+(`TauCeti.IsHallFor.finite`), coprimality of indices for covering prime sets
+(`TauCeti.IsHallFor.coprime_index`), and restriction to subgroups of coprime index
+(`TauCeti.IsHallFor.subgroupOf_of_relIndex_dvd`, `TauCeti.IsHallFor.subgroupOf_of_coprime_index`).
 
 Translates of Hall subgroups under an action by automorphisms, in particular their conjugates, are
 Hall subgroups (`TauCeti.IsHallFor.smul`).
@@ -174,7 +179,53 @@ theorem comap_of_ker_isPiGroup {f : G' →* G} (h : IsHallFor π H)
     rw [index_comap_of_surjective _ hf]
     exact h.notMem_of_dvd_index⟩
 
+open scoped Pointwise in
+/-- Acting by an automorphism preserves Hall `π`-subgroups; in particular, every conjugate
+`MulAut.conj g • H` of a Hall `π`-subgroup is a Hall `π`-subgroup. -/
+theorem smul {α : Type*} [Group α] [MulDistribMulAction α G] (h : IsHallFor π H) (a : α) :
+    IsHallFor π (a • H) :=
+  h.map (MulDistribMulAction.toMulAut α G a).surjective
+
+/-- If `π` contains a prime `p` and omits a prime `q`, then any group admitting a Hall
+`π`-subgroup is finite. -/
+theorem finite {p q : ℕ} (h : IsHallFor π H) (hp : p.Prime) (hpπ : p ∈ π)
+    (hq : q.Prime) (hqπ : q ∉ π) : Finite G := by
+  rcases finite_or_eq_bot_or_eq_top_of_coprime (h.coprime_card_index h.isPiGroup) with
+    hfin | rfl | rfl
+  · exact hfin
+  · exact Nat.finite_of_card_ne_zero fun h0 ↦
+      h.notMem_of_dvd_index p hp (by rw [index_bot, h0]; exact dvd_zero p) hpπ
+  · exact Nat.finite_of_card_ne_zero fun h0 ↦
+      hqπ (isPiGroup_iff.mp (isHallFor_top_iff.mp h) q hq (h0 ▸ dvd_zero q))
+
+/-- Hall subgroups whose prime sets cover all primes have coprime indices. -/
+theorem coprime_index {σ : Set ℕ} (hH : IsHallFor π H) (hK : IsHallFor σ K)
+    (hcov : ∀ p : ℕ, p.Prime → p ∈ π ∨ p ∈ σ) : Nat.Coprime H.index K.index :=
+  Nat.coprime_of_dvd fun p hp hdH hdK ↦
+    (hcov p hp).elim (hH.notMem_of_dvd_index p hp hdH) (hK.notMem_of_dvd_index p hp hdK)
+
+/-- Intersecting a Hall `π`-subgroup `K` with a subgroup `H` in which `K` has relative index
+dividing `[G : K]` gives a Hall `π`-subgroup of `H`. -/
+theorem subgroupOf_of_relIndex_dvd (hK : IsHallFor π K) (hdvd : K.relIndex H ∣ K.index) :
+    IsHallFor π (K.subgroupOf H) :=
+  ⟨hK.isPiGroup.comap_of_ker_isPiGroup K H.subtype (by rw [H.ker_subtype]; exact .of_bot),
+    fun p hp hd ↦
+      hK.notMem_of_dvd_index p hp ((by rwa [← relIndex] at hd : p ∣ K.relIndex H).trans hdvd)⟩
+
+/-- Intersecting a Hall `π`-subgroup `K` with a subgroup `H` of coprime index gives a Hall
+`π`-subgroup of `H`. -/
+theorem subgroupOf_of_coprime_index (hK : IsHallFor π K) (hcop : Nat.Coprime H.index K.index) :
+    IsHallFor π (K.subgroupOf H) :=
+  hK.subgroupOf_of_relIndex_dvd (relIndex_eq_index_of_coprime_index hcop).dvd
+
 end IsHallFor
+
+open scoped Pointwise in
+/-- Acting by an automorphism preserves the Hall `π`-subgroup property. -/
+@[simp]
+theorem isHallFor_smul_iff {α : Type*} [Group α] [MulDistribMulAction α G] (a : α) :
+    IsHallFor π (a • H) ↔ IsHallFor π H :=
+  ⟨fun h ↦ by simpa using h.smul a⁻¹, fun h ↦ h.smul a⟩
 
 /-- A subgroup of `H` is Hall in the ambient group iff it is Hall in `H` and no prime in
 `π` divides the index of `H`. -/

@@ -29,6 +29,8 @@ the Fitting subgroup and the local analysis of the odd order theorem.
   of two `π`-groups is a `π`-group; in particular `π`-groups are closed under extensions
   (`TauCeti.IsPiGroup.of_subgroup_of_quotient`) and under joins with a normal `π`-subgroup
   (`TauCeti.IsPiGroup.to_sup_of_normal_right`).
+* `TauCeti.IsPiGroup.coprime_card`: a `π`-group and a `π'`-group for disjoint `π` and `π'` have
+  coprime orders.
 * `TauCeti.isPiGroup_singleton_iff`: a finite group is a `{p}`-group iff it is a `p`-group.
 * `TauCeti.isPiGroup_compl_singleton_iff`: a group is a `{p}ᶜ`-group iff `p` does not divide its
   order.
@@ -99,6 +101,11 @@ theorem of_natCard_dvd_mul (hG : IsPiGroup π G) (hH : IsPiGroup π H)
 /-- A `π`-group is a `π'`-group for every `π' ⊇ π`. -/
 theorem mono (hG : IsPiGroup π G) (hππ' : π ⊆ π') : IsPiGroup π' G :=
   fun p hp hpG ↦ hππ' (hG p hp hpG)
+
+/-- Two types whose cardinalities have disjoint prime-divisor sets have coprime cardinalities. -/
+theorem coprime_card (hG : IsPiGroup π G) (hH : IsPiGroup π' H) (hdisj : Disjoint π π') :
+    Nat.Coprime (Nat.card G) (Nat.card H) :=
+  Nat.coprime_of_dvd fun p hp hdG hdH ↦ Set.disjoint_left.mp hdisj (hG p hp hdG) (hH p hp hdH)
 
 /-- A trivial group is a `π`-group for every `π`. -/
 theorem of_subsingleton [Nonempty G] [Subsingleton G] : IsPiGroup π G := fun _ hp hpG ↦

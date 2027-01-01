@@ -69,6 +69,9 @@ elements has no proper subgroup of index less than `p`.
 * `Subgroup.index_eq_index_of_mul_eq_univ`: the same statement for a subgroup of `K` identified
   with `H ∩ K`.
 * `Subgroup.mul_eq_univ_of_ker_le`: if `f(K) = f(G)` and `ker f ≤ H`, then `K H = G`.
+* `Subgroup.relIndex_eq_index_of_coprime_index`: if `[G : H]` and `[G : K]` are coprime, then
+  `[H : H ∩ K] = [G : K]`.
+* `Subgroup.mul_eq_univ_of_coprime_index`: if `[G : H]` and `[G : K]` are coprime, then `G = H K`.
 * `Subgroup.relIndex_eq_index_of_sup_eq_top`: a normal subgroup has the same index in a supplement
   as in the whole group.
 * `Subgroup.relIndex_dvd_of_le_right`: the relative index of a normal subgroup in `K` divides its
@@ -562,6 +565,61 @@ theorem mul_eq_univ_of_ker_le {M : Type*} [MulOneClass M] {f : G →* M} {K H : 
   refine Set.eq_univ_of_forall fun g ↦ ?_
   obtain ⟨k, hk, hkg⟩ := hK g
   exact ⟨k, hk, k⁻¹ * g, hH ((f.eq_iff).mp hkg.symm), mul_inv_cancel_left k g⟩
+
+/-- If `[G : H]` and `[G : K]` are coprime, then `K` has the same relative index in `H` as its
+index in `G`: `[H : H ∩ K] = [G : K]`. No finiteness assumption on `G` is needed. -/
+@[to_additive /-- If `[G : H]` and `[G : K]` are coprime, then `K` has the same relative index in
+`H` as its index in `G`: `[H : H ∩ K] = [G : K]`. No finiteness assumption on `G` is needed. -/]
+theorem relIndex_eq_index_of_coprime_index {H K : Subgroup G}
+    (hcop : Nat.Coprime H.index K.index) : K.relIndex H = K.index := by
+  rcases eq_or_ne H.index 0 with hH0 | hH0
+  · rw [hH0, Nat.coprime_zero_left] at hcop
+    rw [index_eq_one.mp hcop, relIndex_top_left, index_top]
+  rcases eq_or_ne K.index 0 with hK0 | hK0
+  · rw [hK0, Nat.coprime_zero_right] at hcop
+    rw [index_eq_one.mp hcop, relIndex_top_right]
+  have : H.FiniteIndex := ⟨hH0⟩
+  have : K.FiniteIndex := ⟨hK0⟩
+  have hle : K.relIndex H ≤ K.index :=
+    (relIndex_le_of_le_right le_top (by rwa [relIndex_top_right])).trans_eq K.relIndex_top_right
+  have hdvd : K.index * H.index ∣ K.relIndex H * H.index := by
+    rw [← index_inf]
+    exact hcop.symm.mul_dvd_of_dvd_of_dvd (index_dvd_of_le inf_le_left)
+      (index_dvd_of_le inf_le_right)
+  have hpos : 0 < K.relIndex H * H.index := by
+    rw [← index_inf]
+    exact Nat.pos_of_ne_zero FiniteIndex.index_ne_zero
+  exact le_antisymm hle
+    (Nat.le_of_mul_le_mul_right (Nat.le_of_dvd hpos hdvd) (Nat.pos_of_ne_zero hH0))
+
+open scoped Pointwise in
+/-- If `[G : H]` and `[G : K]` are coprime, then `G = H K`. No finiteness assumption on `G` is
+needed. -/
+@[to_additive
+  /-- If `[G : H]` and `[G : K]` are coprime, then `G = H + K`. No finiteness assumption on `G` is
+  needed. -/]
+theorem mul_eq_univ_of_coprime_index {H K : Subgroup G} (hcop : Nat.Coprime H.index K.index) :
+    (H : Set G) * (K : Set G) = Set.univ := by
+  rcases eq_or_ne H.index 0 with hH0 | hH0
+  · rw [hH0, Nat.coprime_zero_left] at hcop
+    rw [index_eq_one.mp hcop, coe_top]
+    exact Set.eq_univ_of_forall fun g ↦ ⟨1, H.one_mem, g, trivial, one_mul g⟩
+  rcases eq_or_ne K.index 0 with hK0 | hK0
+  · rw [hK0, Nat.coprime_zero_right] at hcop
+    rw [index_eq_one.mp hcop, coe_top]
+    exact Set.eq_univ_of_forall fun g ↦ ⟨g, trivial, 1, K.one_mem, mul_one g⟩
+  have : (K.subgroupOf (⊤ : Subgroup G)).FiniteIndex := ⟨by rwa [← relIndex, relIndex_top_right]⟩
+  have : Finite ((⊤ : Subgroup G) ⧸ K.subgroupOf ⊤) := finite_quotient_of_finiteIndex
+  let e := quotientSubgroupOfEmbeddingOfLE K (le_top : H ≤ ⊤)
+  have hsurj : Function.Surjective e :=
+    (e.injective.bijective_of_nat_card_le (by
+      rw [← index_eq_card, ← index_eq_card, ← relIndex, ← relIndex, relIndex_top_right,
+        relIndex_eq_index_of_coprime_index hcop])).surjective
+  refine Set.eq_univ_of_forall fun g ↦ ?_
+  obtain ⟨q, hq⟩ := hsurj ((⟨g, mem_top g⟩ : (⊤ : Subgroup G)) : _)
+  induction q using QuotientGroup.induction_on with | _ h =>
+  have hmem : (h : G)⁻¹ * g ∈ K := mem_subgroupOf.mp (QuotientGroup.eq.mp hq)
+  exact ⟨h, h.property, (h : G)⁻¹ * g, hmem, mul_inv_cancel_left (h : G) g⟩
 
 /-- **Product formula for a join with a normalised subgroup.** If `H` normalises `N`, for
 instance if `N` is normal, then `[G : N ⊔ H] · #N · #H = #G · #(N ∩ H)`, that is

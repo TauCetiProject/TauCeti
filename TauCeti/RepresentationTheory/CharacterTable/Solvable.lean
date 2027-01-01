@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Group.Conj
+public import Mathlib.Data.Nat.Factorization.Defs
 public import Mathlib.GroupTheory.Solvable
+public import TauCeti.Algebra.Group.Conj
+import Mathlib.Data.Nat.Factorization.Basic
 import TauCeti.Algebra.Group.Subgroup.Finite
 import TauCeti.GroupTheory.Coset.Card
 import TauCeti.RepresentationTheory.CharacterTable.Table
@@ -58,7 +60,7 @@ centre, which simplicity then makes all of `G`, and a larger one contradicts the
 * `TauCeti.isSolvable_of_card_eq_prime_pow_mul_prime_pow`: **Burnside's `pᵃqᵇ` theorem**, that a
   finite group of order `pᵃqᵇ` is solvable, with
   `TauCeti.isSolvable_of_card_dvd_prime_pow_mul_prime_pow` the divisibility form that the induction
-  runs in.
+  runs in, and `TauCeti.isSolvable_of_card_primeFactors_le_two` the prime-factor count form.
 
 ## References
 
@@ -227,6 +229,29 @@ solvable. -/
 theorem isSolvable_of_card_eq_prime_pow_mul_prime_pow {G : Type u} [Group G] {p q : ℕ}
     (hp : p.Prime) (hq : q.Prime) {a b : ℕ} (h : Nat.card G = p ^ a * q ^ b) : Group.IsSolvable G :=
   isSolvable_of_card_dvd_prime_pow_mul_prime_pow hp hq (by rw [h])
+
+/-- **Burnside's `pᵃqᵇ` theorem**, via the number of distinct prime divisors: a finite group whose
+order has at most two distinct prime factors is solvable. -/
+theorem isSolvable_of_card_primeFactors_le_two {G : Type u} [Group G] [Finite G]
+    (h : (Nat.card G).primeFactors.card ≤ 2) : Group.IsSolvable G := by
+  have hprod : ∏ p ∈ (Nat.card G).primeFactors, p ^ (Nat.card G).factorization p = Nat.card G :=
+    (Nat.prod_primeFactors_pow_factorization Nat.card_pos.ne').symm
+  rcases Nat.le_succ_iff.mp h with h1 | h2
+  · rcases Nat.le_one_iff_eq_zero_or_eq_one.mp h1 with h0 | h1'
+    · rw [Finset.card_eq_zero.mp h0, Finset.prod_empty] at hprod
+      have : Subsingleton G := (Nat.card_eq_one_iff_unique.mp hprod.symm).left
+      infer_instance
+    · obtain ⟨p, hpS⟩ := Finset.card_eq_one.mp h1'
+      have hp : p.Prime := Nat.prime_of_mem_primeFactors (hpS ▸ Finset.mem_singleton_self p)
+      rw [hpS, Finset.prod_singleton] at hprod
+      exact isSolvable_of_card_eq_prime_pow_mul_prime_pow hp Nat.prime_two
+        (a := (Nat.card G).factorization p) (b := 0) (by simp [hprod])
+  · obtain ⟨p, q, hpq, hpqS⟩ := Finset.card_eq_two.mp h2
+    have hp : p.Prime := Nat.prime_of_mem_primeFactors (hpqS ▸ Finset.mem_insert_self p {q})
+    have hq : q.Prime := Nat.prime_of_mem_primeFactors
+      (hpqS ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self q))
+    rw [hpqS, Finset.prod_pair hpq] at hprod
+    exact isSolvable_of_card_eq_prime_pow_mul_prime_pow hp hq hprod.symm
 
 end Burnside
 
