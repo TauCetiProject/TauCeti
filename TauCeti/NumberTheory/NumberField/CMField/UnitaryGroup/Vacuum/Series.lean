@@ -195,73 +195,32 @@ theorem rallisSeries_union {A₁ A₂ : Set (HeightOneSpectrum (𝓞 E))}
     mul_assoc g]
 
 omit hc hy in
-/-- An element supported off `A ∪ conj A` that fixes `y` fixes `rallisSeries c A y`: it commutes
-with the representatives, which are supported on `A ∪ conj A`. -/
-theorem rallisSeries_mul_ofFinite_of_mem_supportedOn_compl {k : finiteAdelicUnitaryGroup E ι}
-    (hk : k ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A)ᶜ)
-    (hy : ∀ g, y (g * adelicUnitaryGroup.ofFinite E s k) = y g) (g : adelicUnitaryGroup E s) :
-    rallisSeries c A y (g * adelicUnitaryGroup.ofFinite E s k) = rallisSeries c A y g := by
+/-- Right translation by an element supported off `A ∪ conj A` commutes with `rallisSeries c A`: the
+element commutes with the representatives, which are supported on `A ∪ conj A`. -/
+theorem rallisSeries_mul_ofFinite_comm_of_mem_supportedOn_compl
+    {k : finiteAdelicUnitaryGroup E ι} (hk : k ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A)ᶜ)
+    (g : adelicUnitaryGroup E s) :
+    rallisSeries c A (fun x ↦ y (x * adelicUnitaryGroup.ofFinite E s k)) g =
+      rallisSeries c A y (g * adelicUnitaryGroup.ofFinite E s k) := by
   rw [rallisSeries_def, rallisSeries_def]
   refine tsum_congr fun q ↦ ?_
   have h_comm := (commute_of_mem_supportedOn_of_disjoint disjoint_compl_left hk
     (cosetRep_mem_supportedOn q)).eq
-  rw [mul_assoc, ← map_mul, h_comm, map_mul, ← mul_assoc, hy]
+  rw [mul_assoc, mul_assoc, ← map_mul, ← map_mul, h_comm]
 
 omit hc hy in
-/-- **Levels of the series of translates.** Let `c` be invariant on both sides under the integral
-elements supported on `A ∪ conj A`, on the elements supported there, and let `y` be fixed by these
-integral elements. If `k ∈ K_A` fixes `y`, then `k` fixes `rallisSeries c A y`. No convergence is
-assumed. -/
-theorem rallisSeries_mul_ofFinite
-    (hc_left : ∀ a ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A),
-      ∀ u ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A), c (a * u) = c u)
-    (hc_right : ∀ u ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A),
-      ∀ a ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A),
-        c (u * a) = c u)
-    (hy : ∀ a ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A),
-      ∀ g, y (g * adelicUnitaryGroup.ofFinite E s a) = y g)
-    {k : finiteAdelicUnitaryGroup E ι} (hk : k ∈ integralOn E ι A)
-    (hk_fix : ∀ g, y (g * adelicUnitaryGroup.ofFinite E s k) = y g) (g : adelicUnitaryGroup E s) :
+/-- An element supported off `A ∪ conj A` that fixes `y` fixes `rallisSeries c A y`. -/
+theorem rallisSeries_mul_ofFinite_of_mem_supportedOn_compl {k : finiteAdelicUnitaryGroup E ι}
+    (hk : k ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A)ᶜ)
+    (hy : ∀ g, y (g * adelicUnitaryGroup.ofFinite E s k) = y g) (g : adelicUnitaryGroup E s) :
     rallisSeries c A y (g * adelicUnitaryGroup.ofFinite E s k) = rallisSeries c A y g := by
-  -- `k = a b` with `a ∈ K₀` supported on `A ∪ conj A` and `b` trivial there; both fix `y`.
-  obtain ⟨a, b, ha, hb, rfl⟩ := exists_mul_eq_of_mem_integralOn hk
-  have hb_fix g : y (g * adelicUnitaryGroup.ofFinite E s b) = y g := by
-    have h := hk_fix (g * adelicUnitaryGroup.ofFinite E s a⁻¹)
-    rwa [mul_assoc, ← map_mul, inv_mul_cancel_left, hy _ (inv_mem ha)] at h
-  let term (q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A) : ℂ :=
-    c (cosetRep q) * y (g * adelicUnitaryGroup.ofFinite E s (cosetRep q))
-  -- Translating by `a b` permutes the terms by the action of `a` on the cosets.
-  have h_term q : c (cosetRep q) * y (g * adelicUnitaryGroup.ofFinite E s (a * b) *
-      adelicUnitaryGroup.ofFinite E s (cosetRep q)) = term (a • q) := by
-    set r := cosetRep q with hr
-    have hr_supp : r ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A) := cosetRep_mem_supportedOn q
-    have har := mul_mem ha.2 hr_supp
-    have h_mk : a • q = ((a * r : finiteAdelicUnitaryGroup E ι) :
-        finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A) := by
-      rw [← smul_eq_mul, ← MulAction.Quotient.smul_mk, hr, mk_cosetRep]
-    have h_comm : b * r = r * b :=
-      (commute_of_mem_supportedOn_of_disjoint disjoint_compl_left hb hr_supp).eq
-    -- The representative of `a • q` is `a r t` with `t ∈ K₀` supported on `A ∪ conj A`.
-    obtain ⟨t, ht, h_rep⟩ : ∃ t ∈ integralAdelicUnitaryGroup E ι ⊓
-        supportedOn E ι (A ∪ conjPlace ⁻¹' A), cosetRep (a • q) = a * r * t :=
-      ⟨_, by rw [h_mk]; exact inv_mul_cosetRep_mem har, (mul_inv_cancel_left _ _).symm⟩
-    have h_shift : y (g * adelicUnitaryGroup.ofFinite E s (a * b) *
-        adelicUnitaryGroup.ofFinite E s r) =
-        y (g * adelicUnitaryGroup.ofFinite E s (a * r * t)) := calc
-      _ = y (g * adelicUnitaryGroup.ofFinite E s (a * r) * adelicUnitaryGroup.ofFinite E s b) := by
-        simp only [mul_assoc, ← map_mul, h_comm]
-      _ = y (g * adelicUnitaryGroup.ofFinite E s (a * r)) := hb_fix _
-      _ = y (g * adelicUnitaryGroup.ofFinite E s (a * r) * adelicUnitaryGroup.ofFinite E s t) :=
-        (hy t ht _).symm
-      _ = _ := by simp only [map_mul, mul_assoc]
-    simp only [term]
-    rw [h_rep, hc_right _ har t ht, hc_left a ha r hr_supp, h_shift]
-  rw [rallisSeries_def, rallisSeries_def, tsum_congr h_term]
-  exact (MulAction.toPerm a).tsum_eq term
+  rw [← rallisSeries_mul_ofFinite_comm_of_mem_supportedOn_compl hk, funext hy]
 
 omit hc hy in
-/-- **Commutation with right translation by `K_A`.** Under the bi-invariance of `c` and invariance
-of `y` under `K₀ ∩ G_f^A`, right translation by any `k ∈ K_A` commutes with `rallisSeries c A`. -/
+/-- **Commutation with right translation by `K_A`.** Let `c` be invariant on both sides under the
+integral elements supported on `A ∪ conj A`, on the elements supported there, and let `y` be fixed
+by these integral elements. Then right translation by any `k ∈ K_A` commutes with
+`rallisSeries c A`. No convergence is assumed. -/
 theorem rallisSeries_mul_ofFinite_comm
     (hc_left : ∀ a ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A),
       ∀ u ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A), c (a * u) = c u)
@@ -274,29 +233,36 @@ theorem rallisSeries_mul_ofFinite_comm
     (g : adelicUnitaryGroup E s) :
     rallisSeries c A (fun x ↦ y (x * adelicUnitaryGroup.ofFinite E s k)) g =
       rallisSeries c A y (g * adelicUnitaryGroup.ofFinite E s k) := by
+  -- `k = b a` with `a ∈ K₀` supported on `A ∪ conj A` and `b` trivial there; `a` fixes `y`.
   obtain ⟨a, b, ha, hb, rfl⟩ := exists_mul_eq_of_mem_integralOn hk
-  have hab : a * b = b * a :=
-    (commute_of_mem_supportedOn_of_disjoint disjoint_compl_right ha.2 hb).eq
-  have hlhs : rallisSeries c A (fun x ↦ y (x * adelicUnitaryGroup.ofFinite E s (a * b))) g =
-      rallisSeries c A y (g * adelicUnitaryGroup.ofFinite E s b) := by
-    rw [rallisSeries_def, rallisSeries_def]
-    refine tsum_congr fun q ↦ congrArg (c (cosetRep q) * ·) ?_
-    have hbr : b * cosetRep q = cosetRep q * b :=
-      (commute_of_mem_supportedOn_of_disjoint disjoint_compl_left hb
-        (cosetRep_mem_supportedOn q)).eq
-    calc y (g * adelicUnitaryGroup.ofFinite E s (cosetRep q) *
-            adelicUnitaryGroup.ofFinite E s (a * b))
-        = y (g * adelicUnitaryGroup.ofFinite E s b *
-            adelicUnitaryGroup.ofFinite E s (cosetRep q) * adelicUnitaryGroup.ofFinite E s a) := by
-          simp only [hab, mul_assoc, ← map_mul, hbr]
-      _ = y (g * adelicUnitaryGroup.ofFinite E s b *
-            adelicUnitaryGroup.ofFinite E s (cosetRep q)) := hy a ha _
-  have hrhs : rallisSeries c A y (g * adelicUnitaryGroup.ofFinite E s (a * b)) =
-      rallisSeries c A y (g * adelicUnitaryGroup.ofFinite E s b) := by
-    rw [hab, map_mul, ← mul_assoc]
-    exact rallisSeries_mul_ofFinite hc_left hc_right hy
-      (integralAdelicUnitaryGroup_le_integralOn A ha.1) (hy a ha) _
-  exact hlhs.trans hrhs.symm
+  rw [(commute_of_mem_supportedOn_of_disjoint disjoint_compl_right ha.2 hb).eq]
+  simp only [map_mul, ← mul_assoc, hy a ha]
+  rw [rallisSeries_mul_ofFinite_comm_of_mem_supportedOn_compl hb]
+  -- The elements `a r(q)` also represent every coset once, so `a` permutes the terms.
+  rw [rallisSeries_eq_cosetSum, cosetSum_eq_tsum (r := fun q ↦ a * cosetRep q)
+    (fun u hu k hk ↦ by rw [hc_right u hu k hk, map_mul, ← mul_assoc, hy k hk])
+    (fun q ↦ mul_mem ha.2 (cosetRep_mem_supportedOn q)) ?_, rallisSeries_def]
+  · refine tsum_congr fun q ↦ ?_
+    rw [hc_left a ha _ (cosetRep_mem_supportedOn q), map_mul, ← mul_assoc]
+  · convert MulAction.bijective a using 2 with q
+    rw [← smul_eq_mul, ← MulAction.Quotient.smul_mk, mk_cosetRep]
+
+omit hc hy in
+/-- **Levels of the series of translates.** Let `c` and `y` be as in
+`rallisSeries_mul_ofFinite_comm`. If `k ∈ K_A` fixes `y`, then `k` fixes `rallisSeries c A y`. No
+convergence is assumed. -/
+theorem rallisSeries_mul_ofFinite
+    (hc_left : ∀ a ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A),
+      ∀ u ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A), c (a * u) = c u)
+    (hc_right : ∀ u ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A),
+      ∀ a ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A),
+        c (u * a) = c u)
+    (hy : ∀ a ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A),
+      ∀ g, y (g * adelicUnitaryGroup.ofFinite E s a) = y g)
+    {k : finiteAdelicUnitaryGroup E ι} (hk : k ∈ integralOn E ι A)
+    (hk_fix : ∀ g, y (g * adelicUnitaryGroup.ofFinite E s k) = y g) (g : adelicUnitaryGroup E s) :
+    rallisSeries c A y (g * adelicUnitaryGroup.ofFinite E s k) = rallisSeries c A y g := by
+  rw [← rallisSeries_mul_ofFinite_comm hc_left hc_right hy hk, funext hk_fix]
 
 /-- **Small-tail injectivity of the series of translates.** If `Σ_q ‖c(r(q))‖` converges and is
 less than `2 ‖c(r(q₀))‖` for some coset `q₀`, `y` is bounded and `rallisSeries c A y = 0`, then

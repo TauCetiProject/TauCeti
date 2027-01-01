@@ -41,8 +41,7 @@ functions, and it keeps forms of type `e` and level `J` for every `J` between `K
 * `TauCeti.FramedHermitianSpace.exists_mem_formsOfTypeOfLevel_eq_rallisSeries`: the series of a
   form of type `e` and level `J` is a form of type `e` and level `J`.
 * `TauCeti.FramedHermitianSpace.rallisSeriesEnd`: the resulting linear endomorphism on the forms
-  of type `e` and level `J`, with `coe_rallisSeriesEnd_apply` and
-  `hasSum_petersson_rallisSeriesEnd`.
+  of type `e` and level `J`, with `coe_rallisSeriesEnd_apply`.
 
 ## Attribution
 
@@ -243,30 +242,6 @@ theorem coe_rallisSeriesEnd_apply
       rallisSeries c A F :=
   (exists_mem_formsOfTypeOfLevel_eq_rallisSeries hc hc_left hc_right hJ_ge hJ_le
     F.property).choose_spec.2
-
-/-- **Termwise Petersson product of `rallisSeriesEnd`.** For any measure `ν` on `G(s)` and
-integrable `x`, the Petersson product `⟨x, rallisSeriesEnd F⟩` is the sum of the terms
-`c(r(q)) ⟨x, F(· (1, r(q)))⟩`. -/
-theorem hasSum_petersson_rallisSeriesEnd
-    [MeasurableSpace (infiniteAdelicUnitaryGroup E s)]
-    [OpensMeasurableSpace (infiniteAdelicUnitaryGroup E s)]
-    [MeasurableSpace (adelicUnitaryGroup E s)] [OpensMeasurableSpace (adelicUnitaryGroup E s)]
-    [MeasurableMul (adelicUnitaryGroup E s)]
-    (μ : Measure (infiniteAdelicUnitaryGroup E s)) (e : infiniteAdelicUnitaryGroup E s → ℂ)
-    (J : Subgroup (finiteAdelicUnitaryGroup E ι))
-    (hJ_ge : integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A) ≤ J)
-    (hJ_le : J ≤ integralOn E ι A) {ν : Measure (adelicUnitaryGroup E s)}
-    {x : adelicUnitaryGroup E s → ℂ} (hx : Integrable x ν)
-    (F : V.formsOfTypeOfLevel μ e J) :
-    HasSum (fun q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A ↦
-        c (cosetRep q) * adelicUnitaryGroup.petersson ν x
-          fun g ↦ F.val (g * adelicUnitaryGroup.ofFinite E s (cosetRep q)))
-      (adelicUnitaryGroup.petersson ν x
-        (V.rallisSeriesEnd hc hc_left hc_right μ e J hJ_ge hJ_le F :
-          V.BoundedAutomorphicFunction)) := by
-  simpa only [coe_rallisSeriesEnd_apply, mul_one] using
-    hasSum_petersson_rallisSeries hc F.val.val.norm_coe_le_norm F.val.continuous.measurable hx
-      (1 : adelicUnitaryGroup E s)
 
 end FramedHermitianSpace
 

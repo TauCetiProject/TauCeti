@@ -164,6 +164,19 @@ private theorem principalLevel_le_integralOn_rallisPlaces {m : ℕ}
   (residueLevel_le_integralAdelicUnitaryGroup E ι _ _).trans
     (finiteAdelicUnitaryGroup.integralAdelicUnitaryGroup_le_integralOn _)
 
+/-- The character `(D.descentPair ξ W j).charVAut W` is trivial on the determinants of the integral
+points supported on `D.rallisPlaces ξ` and its conjugate. -/
+private theorem charVAut_detNormOneIdele_eq_one_of_rallisPlaces {m : ℕ}
+    (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) (W : WeilData (P.hostCMType (22 * D.e))) (j : ℕ)
+    {ι : Type*} [Fintype ι] [DecidableEq ι] {a : finiteAdelicUnitaryGroup E ι}
+    (ha : a ∈ integralAdelicUnitaryGroup E ι ⊓ finiteAdelicUnitaryGroup.supportedOn E ι
+      (D.rallisPlaces ξ ∪ conjPlace ⁻¹' D.rallisPlaces ξ)) :
+    ((D.descentPair ξ W j).charVAut W).val (finiteAdelicUnitaryGroup.detNormOneIdele E a) = 1 :=
+  (D.descentPair ξ W j).charVAut_detNormOneIdele_eq_one W
+    ⟨ha.1, finiteAdelicUnitaryGroup.supportedOn_mono
+      ((D.rallisPlaces_union_preimage ξ).trans_subset
+        (D.rallisPlaces_subset_compl_levelPlaces ξ W j)) ha.2⟩
+
 section Operator
 
 variable {m : ℕ} (ξ : MFoldTwist (P.hostField (22 * D.e)) (D.p₀ * D.p₁ * D.N) m)
@@ -186,15 +199,9 @@ def rallisOperator :
     V.rallisSeriesEnd
       (D.summable_norm_vacuumCoeff_charVAut ξ W j hι)
       (fun _ ha _ _ ↦ W.vacuumCoeff_mul_left_of_mem _ _ ha.1
-        ((D.descentPair ξ W j).charVAut_detNormOneIdele_eq_one W
-          ⟨ha.1, finiteAdelicUnitaryGroup.supportedOn_mono
-            ((D.rallisPlaces_union_preimage ξ).trans_subset
-              (D.rallisPlaces_subset_compl_levelPlaces ξ W j)) ha.2⟩))
+        (D.charVAut_detNormOneIdele_eq_one_of_rallisPlaces ξ W j ha))
       (fun _ _ _ ha ↦ W.vacuumCoeff_mul_right_of_mem _ _ ha.1
-        ((D.descentPair ξ W j).charVAut_detNormOneIdele_eq_one W
-          ⟨ha.1, finiteAdelicUnitaryGroup.supportedOn_mono
-            ((D.rallisPlaces_union_preimage ξ).trans_subset
-              (D.rallisPlaces_subset_compl_levelPlaces ξ W j)) ha.2⟩))
+        (D.charVAut_detNormOneIdele_eq_one_of_rallisPlaces ξ W j ha))
       μ e (residueLevel E ι (fun w : D.auxiliaryPrimePlaces ↦ w.val) ⊥)
       (D.inf_supportedOn_rallisPlaces_le_principalLevel ξ ι)
       (D.principalLevel_le_integralOn_rallisPlaces ξ ι)
@@ -219,7 +226,6 @@ theorem coe_rallisOperator_apply
 integrable `f`, `⟨f, Ral_{j, ξ} y⟩ = ∑_q mc_j(r(q)) ⟨f, y(· (1, r(q)))⟩`. -/
 theorem hasSum_petersson_rallisOperator
     [MeasurableSpace (adelicUnitaryGroup E s)] [OpensMeasurableSpace (adelicUnitaryGroup E s)]
-    [MeasurableMul (adelicUnitaryGroup E s)]
     {ν : Measure (adelicUnitaryGroup E s)} {f : adelicUnitaryGroup E s → ℂ} (hf : Integrable f ν)
     (y : V.principalForms μ e (fun w : D.auxiliaryPrimePlaces ↦ w.val)) :
     HasSum (fun q : finiteAdelicUnitaryGroup E ι ⧸
@@ -232,12 +238,19 @@ theorem hasSum_petersson_rallisOperator
       (adelicUnitaryGroup.petersson ν f
         ((D.rallisOperator ξ W V μ e j hι y : (V.formsOfType μ e).toSubmodule) :
           V.BoundedAutomorphicFunction)) := by
+  let F : V.BoundedAutomorphicFunction := (y : (V.formsOfType μ e).toSubmodule)
+  -- Integrate along a map into `G(s)` with its Borel σ-algebra, where translations are measurable.
+  have h {Z : Type _} [MeasurableSpace Z] {ρ : Measure Z} {k : Z → ℂ} (hk : Integrable k ρ)
+      {i : Z → adelicUnitaryGroup E s} (hi : Measurable[_, borel _] i) :=
+    letI : MeasurableSpace (adelicUnitaryGroup E s) := borel _
+    haveI : BorelSpace (adelicUnitaryGroup E s) := ⟨rfl⟩
+    finiteAdelicUnitaryGroup.hasSum_integral_mul_rallisSeries
+      (D.summable_norm_vacuumCoeff_charVAut ξ W j hι) F.val.norm_coe_le_norm
+      F.continuous.measurable hk hi.aemeasurable
   rw [D.coe_rallisOperator_apply]
-  simpa only [mul_one] using finiteAdelicUnitaryGroup.hasSum_petersson_rallisSeries
-    (D.summable_norm_vacuumCoeff_charVAut ξ W j hι)
-    ((y : (V.formsOfType μ e).toSubmodule) : V.BoundedAutomorphicFunction).val.norm_coe_le_norm
-    ((y : (V.formsOfType μ e).toSubmodule) : V.BoundedAutomorphicFunction).continuous.measurable
-    hf (1 : adelicUnitaryGroup E s)
+  simp only [adelicUnitaryGroup.petersson_def]
+  exact h (by simpa using Complex.conjCLE.toContinuousLinearMap.integrable_comp hf)
+    (measurable_id.mono le_rfl OpensMeasurableSpace.borel_le)
 
 /-- `D.rallisOperator` commutes with the action of `G₀ = ∏_w GL(𝔽_w)` on forms of principal level:
 right translation by integral lifts commutes with the Rallis series. -/
@@ -278,15 +291,9 @@ theorem commute_rallisOperator_principalRep
   rw [hlhs]
   exact finiteAdelicUnitaryGroup.rallisSeries_mul_ofFinite_comm
     (fun _ ha _ _ ↦ W.vacuumCoeff_mul_left_of_mem _ _ ha.1
-      ((D.descentPair ξ W j).charVAut_detNormOneIdele_eq_one W
-        ⟨ha.1, finiteAdelicUnitaryGroup.supportedOn_mono
-          ((D.rallisPlaces_union_preimage ξ).trans_subset
-            (D.rallisPlaces_subset_compl_levelPlaces ξ W j)) ha.2⟩))
+      (D.charVAut_detNormOneIdele_eq_one_of_rallisPlaces ξ W j ha))
     (fun _ _ _ ha ↦ W.vacuumCoeff_mul_right_of_mem _ _ ha.1
-      ((D.descentPair ξ W j).charVAut_detNormOneIdele_eq_one W
-        ⟨ha.1, finiteAdelicUnitaryGroup.supportedOn_mono
-          ((D.rallisPlaces_union_preimage ξ).trans_subset
-            (D.rallisPlaces_subset_compl_levelPlaces ξ W j)) ha.2⟩))
+      (D.charVAut_detNormOneIdele_eq_one_of_rallisPlaces ξ W j ha))
     hy_fix (finiteAdelicUnitaryGroup.integralAdelicUnitaryGroup_le_integralOn _ k.property) x
 
 /-- `D.rallisOperator` preserves the good forms `D.goodForms V μ e T`. -/
