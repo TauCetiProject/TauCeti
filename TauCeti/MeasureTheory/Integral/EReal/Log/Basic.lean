@@ -63,7 +63,9 @@ theorem MeasureTheory.erealIntegral_log_le_erealIntegral_log {α : Type*} [Measu
   have hZ_top : ∫⁻ x, Z x ∂P ≠ ∞ := ne_top_of_le_ne_top (measure_ne_top P univ) h
   have hZ_int : Integrable (fun x ↦ (Z x).toReal) P :=
     integrable_toReal_of_lintegral_ne_top hZ hZ_top
-  have hg := erealIntegral_coe (hZ_int.sub (integrable_const 1))
+  have hg : erealIntegral P (fun x ↦ (((Z x).toReal - 1 : ℝ) : EReal)) =
+      ((∫ x, ((Z x).toReal - 1) ∂P : ℝ) : EReal) :=
+    erealIntegral_coe (hZ_int.sub' (integrable_const 1))
   have hg_le : ∫ x, ((Z x).toReal - 1) ∂P ≤ 0 := by
     rw [integral_sub hZ_int (integrable_const 1), integral_toReal hZ (ae_lt_top' hZ hZ_top)]
     simpa [measureReal_def] using ENNReal.toReal_mono (measure_ne_top P univ) h
@@ -83,9 +85,11 @@ theorem MeasureTheory.erealIntegral_log_le_erealIntegral_log {α : Type*} [Measu
     gcongr
     exact Real.log_le_sub_one_of_pos (ENNReal.toReal_pos hZ0 hx.ne)
   calc erealIntegral P (fun x ↦ ENNReal.log (Y x))
-    _ ≤ erealIntegral P (fun x ↦ ENNReal.log (X x)) + ((∫ x, ((Z x).toReal - 1) ∂P : ℝ) : EReal) :=
-      (erealIntegral_mono_ae hlog).trans_eq <| hg ▸ erealIntegral_add_of_ne_bot_of_ne_top
-        (by fun_prop) (by fun_prop) (hg ▸ EReal.coe_ne_bot _) (hg ▸ EReal.coe_ne_top _)
+    _ ≤ erealIntegral P (fun x ↦ ENNReal.log (X x)) +
+        ((∫ x, ((Z x).toReal - 1) ∂P : ℝ) : EReal) := by
+      rw [← hg, ← erealIntegral_add_of_ne_bot_of_ne_top (by fun_prop) (by fun_prop)
+        (hg.trans_ne (EReal.coe_ne_bot _)) (hg.trans_ne (EReal.coe_ne_top _))]
+      exact erealIntegral_mono_ae hlog
     _ ≤ erealIntegral P (fun x ↦ ENNReal.log (X x)) :=
       add_le_of_nonpos_right (EReal.coe_nonpos.2 hg_le)
 

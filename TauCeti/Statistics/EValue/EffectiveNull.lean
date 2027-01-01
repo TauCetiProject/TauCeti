@@ -38,11 +38,10 @@ For one measure `Q`, it is the set of the measures `μ ≤ Q`.
 * `TauCeti.mem_effectiveSet_iff_forall_test`: `μ` is in the effective null of `S` if and only if
   every randomized test of level `α` for `S` has level `α` for `μ`.
 * `TauCeti.convex_effectiveSet`, `TauCeti.isLowerSet_effectiveSet`,
-  `TauCeti.bind_mem_effectiveSet`, `TauCeti.comp_mem_effectiveSet`: closure under convex
-  combinations, dominated measures and mixtures, and images by a kernel.
+  `TauCeti.restrict_mem_effectiveSet`, `TauCeti.bind_mem_effectiveSet`,
+  `TauCeti.comp_mem_effectiveSet`: closure under convex combinations, dominated measures,
+  restrictions and mixtures, and images by a kernel.
 * `TauCeti.effectiveSet_singleton`: the effective null of `{Q}` is the set of the measures `μ ≤ Q`.
-* `MeasureTheory.Measure.restrict_mem_effectiveSet`: the restriction of `Q` to a set is in the
-  effective null of `{Q}`.
 * `TauCeti.withDensity_inv_mem_effectiveSet_iff`: the measure with density `X⁻¹` with respect to `P`
   is in the effective null if and only if `∫⁻ Y / X dP ≤ 1` for every e-variable `Y`.
 
@@ -190,6 +189,12 @@ theorem mem_effectiveSet_iff_forall_test :
 theorem isLowerSet_effectiveSet (S : Set (Measure 𝓧)) : IsLowerSet (effectiveSet S) :=
   fun _ _ hνμ hμ X hX ↦ (lintegral_mono' hνμ le_rfl).trans (hμ X hX)
 
+/-- The restriction to a set of a measure of the effective null is in the effective null. So
+elements of the effective null can have a smaller mass than those of the null. -/
+theorem restrict_mem_effectiveSet (hμ : μ ∈ effectiveSet S) (A : Set 𝓧) :
+    μ.restrict A ∈ effectiveSet S :=
+  isLowerSet_effectiveSet S Measure.restrict_le_self hμ
+
 /-- The zero measure is in every effective null. -/
 @[simp]
 theorem zero_mem_effectiveSet : (0 : Measure 𝓧) ∈ effectiveSet S :=
@@ -243,12 +248,6 @@ theorem effectiveSet_singleton (ν : Measure 𝓧) : effectiveSet {ν} = Iic ν 
     (subset_effectiveSet rfl))
   exact Measure.le_iff.2 fun A hA ↦ measure_le_of_mem_effectiveSet hμ hA.nullMeasurableSet
     (by simp)
-
-/-- The restriction of a measure `Q` to a set is in the effective null of `{Q}`. So elements of the
-effective null can have a smaller mass than those of the null. -/
-theorem _root_.MeasureTheory.Measure.restrict_mem_effectiveSet (Q : Measure 𝓧) (A : Set 𝓧) :
-    Q.restrict A ∈ effectiveSet {Q} := by
-  simpa using Measure.restrict_le_self
 
 /-- The effective null of the empty null contains only the zero measure. -/
 @[simp]

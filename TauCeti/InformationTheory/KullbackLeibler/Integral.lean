@@ -34,11 +34,11 @@ expected logarithm: for finite measures,
 where `X` ranges over the measurable functions with values in `[0, ∞]`. In hypothesis testing with
 e-values, `μ` is a law of the null hypothesis, `P` is the alternative, and `X` is a bet against `μ`.
 
-For a finite measure `P` and a set `𝓔` of bets, almost everywhere measurable for `P`, which contains
-`1`, suppose that `X ∈ 𝓔` satisfies `∫ Y / X dP ≤ P(𝓧)` for every `Y ∈ 𝓔`. Then `X` maximizes the
-expected logarithm in `𝓔`, the measure with density `X⁻¹` with respect to `P` minimizes
-`klIntegral P` over the measures `μ` such that `∫ Y dμ ≤ P(𝓧)` for every `Y ∈ 𝓔`, and the two values
-are equal.
+For a finite measure `P` and a set `𝓔` of bets, almost everywhere measurable for `P`, suppose that
+`X ∈ 𝓔` satisfies `∫ Y / X dP ≤ P(𝓧)` for every `Y ∈ 𝓔`, and that its expected logarithm is not
+`-∞`, for instance because `1 ∈ 𝓔`. Then `X` maximizes the expected logarithm in `𝓔`, the measure
+with density `X⁻¹` with respect to `P` minimizes `klIntegral P` over the measures `μ` such that
+`∫ Y dμ ≤ P(𝓧)` for every `Y ∈ 𝓔`, and the two values are equal.
 
 This condition on `X` is sufficient for the duality, and it is weaker than being a numeraire. A
 numeraire satisfies the stronger bound `∫ Y / X dP ≤ P(0 < X < ∞)` for every `Y ∈ 𝓔`, and the
@@ -59,6 +59,8 @@ measure, both values of the duality are `⊤`, and `X` need not be a numeraire.
   measures.
 * `MeasureTheory.Measure.klDiv_lt_klIntegral`: for finite `P`, if `μ(𝓧) < P(𝓧)` and `klIntegral P μ`
   is finite, then `klDiv P μ` is strictly smaller than `klIntegral P μ`.
+* `MeasureTheory.Measure.klIntegral_eq_erealIntegral_llr`: if `P ≪ μ`, then `klIntegral P μ` is the
+  extended integral of the log-likelihood ratio, if this integral is not `⊥`.
 * `MeasureTheory.Measure.klIntegral_eq_erealIntegral_log_inv_rnDeriv`: for σ-finite `P` and finite
   `μ`, `klIntegral P μ` is the integral of `log (dμ/dP)⁻¹`, with no absolute continuity or
   integrability assumption.
@@ -77,9 +79,9 @@ measure, both values of the duality are `⊤`, and `X` need not be a numeraire.
   bounds from the masses.
 * `TauCeti.isGreatest_erealIntegral_log`, `TauCeti.isLeast_klIntegral`,
   `TauCeti.iSup_erealIntegral_log_eq_iInf_klIntegral`: strong duality for a finite measure `P` and a
-  set `𝓔` of functions, almost everywhere measurable for `P`, which contains `1`, if some `X ∈ 𝓔`
-  satisfies `∫ Y / X dP ≤ P(𝓧)` for every `Y ∈ 𝓔`. The hypothesis `1 ∈ 𝓔` is not needed for the
-  maximality of `X`. For the minimum, it is enough that the integral of `log X` is not `⊥`.
+  set `𝓔` of functions, almost everywhere measurable for `P`, if some `X ∈ 𝓔` satisfies
+  `∫ Y / X dP ≤ P(𝓧)` for every `Y ∈ 𝓔` and the integral of `log X` is not `⊥`, for instance because
+  `1 ∈ 𝓔`. The condition on the integral of `log X` is not needed for the maximality of `X`.
 
 ## References
 
@@ -206,6 +208,21 @@ theorem klDiv_lt_klIntegral [IsFiniteMeasure P] (h : μ univ < P univ)
 
 /-! ### The integral as an expected logarithm -/
 
+/-- If `P ≪ μ` and the extended integral of the log-likelihood ratio with respect to `P` is not `⊥`,
+then it is the Kullback–Leibler integral `klIntegral P μ`. The last hypothesis is needed, since
+`klIntegral` is never `⊥`. It holds if `P` is σ-finite and `μ` is finite
+(`MeasureTheory.erealIntegral_llr_ne_bot`). -/
+theorem klIntegral_eq_erealIntegral_llr (h_ac : P ≪ μ)
+    (h_bot : erealIntegral P (fun x ↦ (llr P μ x : EReal)) ≠ ⊥) :
+    klIntegral P μ = erealIntegral P (fun x ↦ (llr P μ x : EReal)) := by
+  by_cases h_int : Integrable (llr P μ) P
+  · rw [klIntegral_of_ac_of_integrable h_ac h_int, erealIntegral_coe h_int]
+  · rw [klIntegral_of_not_integrable h_int]
+    by_contra h
+    refine h_int ?_
+    simpa using integrable_toReal_of_erealIntegral_ne_bot_of_ne_top
+      (measurable_llr P μ).coe_real_ereal.aemeasurable h_bot (Ne.symm h)
+
 /-- For σ-finite `P` and finite `μ`, the Kullback–Leibler integral `klIntegral P μ` is the extended
 integral of `log (dμ/dP)⁻¹` with respect to `P`. No absolute continuity is needed: on the part of
 `P` which is singular to `μ`, the density `dμ/dP` vanishes, and the logarithm is `⊤`. -/
@@ -213,10 +230,8 @@ theorem klIntegral_eq_erealIntegral_log_inv_rnDeriv [SigmaFinite P] [IsFiniteMea
     klIntegral P μ = erealIntegral P (fun x ↦ ENNReal.log (μ.rnDeriv P x)⁻¹) := by
   simp only [ENNReal.log_inv]
   by_cases h_ac : P ≪ μ
-  · rw [erealIntegral_congr_ae (neg_log_rnDeriv_ae_eq_llr h_ac)]
-    by_cases h_int : Integrable (llr P μ) P
-    · rw [klIntegral_of_ac_of_integrable h_ac h_int, erealIntegral_coe h_int]
-    · rw [klIntegral_of_not_integrable h_int, (erealIntegral_llr_eq_top_iff h_ac).2 h_int]
+  · rw [erealIntegral_congr_ae (neg_log_rnDeriv_ae_eq_llr h_ac),
+      klIntegral_eq_erealIntegral_llr h_ac (erealIntegral_llr_ne_bot h_ac)]
   · rw [klIntegral_of_not_ac h_ac, erealIntegral_neg_log_rnDeriv_eq_top h_ac]
 
 /-- Let `P` be σ-finite and let `X` be almost everywhere measurable for `P`. If the integral of
@@ -246,13 +261,7 @@ theorem klIntegral_withDensity_inv [SigmaFinite P] (hX : AEMeasurable X P)
           (hX_zero.mono fun _ ↦ ENNReal.inv_ne_top.2)] with x h1 h2 h3
       rw [← h1, h3, h2, inv_inv, mul_one]
     rw [erealIntegral_congr_ae h_llr] at hX_bot ⊢
-    by_cases h_int : Integrable (llr P (P.withDensity fun x ↦ (X x)⁻¹)) P
-    · rw [klIntegral_of_ac_of_integrable h_ac h_int, erealIntegral_coe h_int]
-    · rw [klIntegral_of_not_integrable h_int]
-      by_contra h
-      refine h_int ?_
-      simpa using integrable_toReal_of_erealIntegral_ne_bot_of_ne_top
-        (measurable_llr _ _).coe_real_ereal.aemeasurable hX_bot (Ne.symm h)
+    exact klIntegral_eq_erealIntegral_llr h_ac hX_bot
   · -- The set where `X = ∞` is null for the density `X⁻¹`, but not for `P`.
     have h_pos : P {x | X x = ∞} ≠ 0 := fun h ↦ hX_top (measure_eq_zero_iff_ae_notMem.1 h)
     rw [klIntegral_of_not_ac fun h_ac ↦ hX_top (h_ac.ae_le ?_), eq_comm, erealIntegral_eq_top_iff]
@@ -409,17 +418,18 @@ theorem isLeast_klIntegral [IsFiniteMeasure P] (hX_meas : AEMeasurable X P)
 
 /-- **Strong duality** between expected logarithms and Kullback–Leibler integrals. Let `P` be a
 finite measure and let `𝓔` be a set of functions with values in `[0, ∞]`, almost everywhere
-measurable for `P`, which contains `1`, and let `X ∈ 𝓔` satisfy `∫ Y / X dP ≤ P(𝓧)` for every
-`Y ∈ 𝓔`. The supremum of the expected logarithms under `P` over `𝓔` is the infimum of `klIntegral P`
-over the measures `μ` such that `∫ Y dμ ≤ P(𝓧)` for every `Y ∈ 𝓔`. Both are attained: see
-`TauCeti.isGreatest_erealIntegral_log` and `TauCeti.isLeast_klIntegral`. -/
+measurable for `P`. Let `X ∈ 𝓔` satisfy `∫ Y / X dP ≤ P(𝓧)` for every `Y ∈ 𝓔`, and suppose that its
+expected logarithm under `P` is not `⊥`. The supremum of the expected logarithms under `P` over `𝓔`
+is the infimum of `klIntegral P` over the measures `μ` such that `∫ Y dμ ≤ P(𝓧)` for every `Y ∈ 𝓔`.
+Both are attained: see `TauCeti.isGreatest_erealIntegral_log` and `TauCeti.isLeast_klIntegral`. The
+expected logarithm of `X` is not `⊥` if `𝓔` contains `1`, by the bound for `Y = 1` and
+`MeasureTheory.erealIntegral_log_ne_bot`. -/
 theorem iSup_erealIntegral_log_eq_iInf_klIntegral [IsFiniteMeasure P]
-    (h𝓔 : ∀ Y ∈ 𝓔, AEMeasurable Y P) (h_one : 1 ∈ 𝓔) (hX : X ∈ 𝓔)
+    (h𝓔 : ∀ Y ∈ 𝓔, AEMeasurable Y P)
+    (hX_bot : erealIntegral P (fun x ↦ ENNReal.log (X x)) ≠ ⊥) (hX : X ∈ 𝓔)
     (h_num : ∀ Y ∈ 𝓔, ∫⁻ x, Y x / X x ∂P ≤ P univ) :
     ⨆ Y ∈ 𝓔, erealIntegral P (fun x ↦ ENNReal.log (Y x)) =
       ⨅ (μ : Measure 𝓧) (_ : ∀ Y ∈ 𝓔, ∫⁻ x, Y x ∂μ ≤ P univ), P.klIntegral μ := by
-  have hX_bot : erealIntegral P (fun x ↦ ENNReal.log (X x)) ≠ ⊥ := erealIntegral_log_ne_bot
-    (ne_top_of_le_ne_top (measure_ne_top P univ) (by simpa using h_num 1 h_one))
   have h_sup := (isGreatest_erealIntegral_log h𝓔 hX h_num).isLUB.sSup_eq
   have h_inf := (isLeast_klIntegral (h𝓔 X hX) hX_bot hX h_num).isGLB.sInf_eq
   rw [sSup_image] at h_sup

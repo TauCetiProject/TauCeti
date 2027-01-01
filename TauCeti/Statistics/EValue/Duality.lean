@@ -138,8 +138,9 @@ expected logarithm of an e-variable is `-log Q(A)`. It is attained by the e-vari
 the measurable hull `toMeasurable Q A` and `0` elsewhere. -/
 theorem maxEVarUtility_log_cond (Q : Measure 𝓧) {A : Set 𝓧} (hA : Q A ≠ 0) (hA_top : Q A ≠ ∞) :
     Q[|A].maxEVarUtility {Q} .log = -ENNReal.log (Q A) := by
-  refine ((maxEVarUtility_log_le_klIntegral (Q.restrict_mem_effectiveSet A)).trans_eq
-    (Q.klIntegral_cond_restrict hA hA_top)).antisymm ?_
+  refine ((maxEVarUtility_log_le_klIntegral
+    (restrict_mem_effectiveSet (subset_effectiveSet rfl) A)).trans_eq
+      (Q.klIntegral_cond_restrict hA hA_top)).antisymm ?_
   have := ProbabilityTheory.cond_isProbabilityMeasure_of_finite hA hA_top
   have hB := measurableSet_toMeasurable Q A
   have hX : IsEVar ((toMeasurable Q A).indicator fun _ ↦ (Q A)⁻¹) {Q} := by
@@ -147,8 +148,8 @@ theorem maxEVarUtility_log_cond (Q : Measure 𝓧) {A : Set 𝓧} (hA : Q A ≠ 
     rw [lintegral_indicator_const hB, measure_toMeasurable, ENNReal.inv_mul_cancel hA hA_top]
   refine le_of_eq_of_le ?_ (hX.erealIntegral_le_maxEVarUtility Q[|A] .log)
   have h_ae : ∀ᵐ x ∂Q[|A], x ∈ toMeasurable Q A := by
-    rw [ProbabilityTheory.cond, ← restrict_toMeasurable hA_top]
-    exact ae_smul_measure (ae_restrict_mem hB) _
+    rw [← ProbabilityTheory.cond_toMeasurable_eq]
+    exact ProbabilityTheory.ae_cond_mem hB
   rw [erealIntegral_congr_ae (g := fun _ ↦ -ENNReal.log (Q A))]
   · simp
   · filter_upwards [h_ae] with x hx
@@ -160,7 +161,7 @@ the restriction of `Q` to `A`, which has mass `Q(A)`. If `Q(A)` is `0` or `∞`,
 zero measure and both sides are `0`. -/
 theorem isLeast_klIntegral_cond (Q : Measure 𝓧) (A : Set 𝓧) :
     IsLeast (Q[|A].klIntegral '' effectiveSet {Q}) (Q[|A].maxEVarUtility {Q} .log) := by
-  refine ⟨⟨_, Q.restrict_mem_effectiveSet A, ?_⟩,
+  refine ⟨⟨_, restrict_mem_effectiveSet (subset_effectiveSet rfl) A, ?_⟩,
     forall_mem_image.2 fun _ hμ ↦ maxEVarUtility_log_le_klIntegral hμ⟩
   by_cases h : Q[|A] = 0
   · simp [h]
