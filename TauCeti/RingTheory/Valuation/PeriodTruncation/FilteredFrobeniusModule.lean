@@ -42,6 +42,9 @@ subcategory.
   Frobenius module over `(Λ, σ, p)`.
 * `Valuation.PeriodTruncation.instModuleZModHom`: morphisms into the truncation form an
   `𝔽ₚ`-vector space.
+* `Valuation.PeriodTruncation.filteredFrobeniusModuleMapOfAlgHom`: a `Λ`-algebra map of truncations
+  compatible with the filtrations and the divided Frobenius maps, as a morphism of filtered
+  Frobenius modules.
 * `Valuation.PeriodTruncation.filteredFrobeniusModuleMap`: the `Λ`-algebra map of truncations
   `Valuation.PeriodTruncation.mapAlgHom` induced by a field map compatible with the valuations
   and the actions of `Λ`, as a morphism of filtered Frobenius modules.
@@ -200,6 +203,38 @@ variable {E' E'' : Type u} {Γ₀' Γ₀'' : Type*} [Field E'] [Field E'']
 
 variable (hp0' : (p : E') ≠ 0) (hp1' : v' (p : E') < 1)
 
+/-- A `Λ`-algebra homomorphism `A(E) → A(E')` of truncations that respects the filtrations and
+commutes with the divided Frobenius maps, as a morphism of filtered Frobenius modules. -/
+noncomputable def filteredFrobeniusModuleMapOfAlgHom
+    (f : v.PeriodTruncation p r →ₐ[Λ] v'.PeriodTruncation p r)
+    (hfil : ∀ (i : ℕ), ∀ a ∈ v.periodFiltration p r i, f a ∈ v'.periodFiltration p r i)
+    (hφ : ∀ (i : ℕ) (a : v.periodFiltration p r i),
+      f (v.periodFrobenius p r i a) = v'.periodFrobenius p r i ⟨f a, hfil i a a.property⟩) :
+    filteredFrobeniusModule v p r hσ hp0 hp1 hr ⟶
+      filteredFrobeniusModule v' p r hσ hp0' hp1' hr where
+  hom := f.toLinearMap
+  map_fil i x hx := (mem_filteredFrobeniusModule_fil hσ hp0' hp1' hr).2 <|
+    hfil i.toNat x ((mem_filteredFrobeniusModule_fil hσ hp0 hp1 hr).1 hx)
+  hom_phi i x hx := by
+    by_cases hi : 0 ≤ i
+    · simp only [filteredFrobeniusModule_phi, hi, ↓reduceIte]
+      exact hφ i.toNat ⟨x, hx⟩
+    · rw [filteredFrobeniusModule_phi_of_neg _ _ _ _ (not_le.1 hi),
+        filteredFrobeniusModule_phi_of_neg _ _ _ _ (not_le.1 hi)]
+      exact map_zero f
+
+/-- The underlying map of the morphism attached to an algebra homomorphism is that
+homomorphism. -/
+@[simp]
+theorem filteredFrobeniusModuleMapOfAlgHom_hom_apply
+    (f : v.PeriodTruncation p r →ₐ[Λ] v'.PeriodTruncation p r)
+    (hfil : ∀ (i : ℕ), ∀ a ∈ v.periodFiltration p r i, f a ∈ v'.periodFiltration p r i)
+    (hφ : ∀ (i : ℕ) (a : v.periodFiltration p r i),
+      f (v.periodFrobenius p r i a) = v'.periodFrobenius p r i ⟨f a, hfil i a a.property⟩)
+    (x : filteredFrobeniusModule v p r hσ hp0 hp1 hr) :
+    (filteredFrobeniusModuleMapOfAlgHom hσ hp0 hp1 hr hp0' hp1' f hfil hφ).hom x = f x :=
+  (rfl)
+
 /-- The morphism of filtered Frobenius modules `A(E) → A(E')` induced by a field map
 `g : E → E'` along which the valuations are equivalent and which is compatible with the actions
 of `Λ` on the integers; for instance a `K`-embedding of algebraic extensions of
@@ -207,26 +242,10 @@ of `Λ` on the integers; for instance a `K`-embedding of algebraic extensions of
 noncomputable def filteredFrobeniusModuleMap (g : E →+* E') (hg : (v'.comap g).IsEquiv v)
     (hgΛ : ∀ c : Λ, g (algebraMap Λ v.integer c) = algebraMap Λ v'.integer c) :
     filteredFrobeniusModule v p r hσ hp0 hp1 hr ⟶
-      filteredFrobeniusModule v' p r hσ hp0' hp1' hr where
-  hom := (mapAlgHom p r g hg hgΛ).toLinearMap
-  map_fil i x hx := by
-    refine (mem_filteredFrobeniusModule_fil hσ hp0' hp1' hr).2 ?_
-    -- The goal applies `(mapAlgHom ..).toLinearMap` through the module structure of the
-    -- `ModuleCat` carrier, which `AlgHom.toLinearMap_apply` does not match syntactically.
-    change mapAlgHom p r g hg hgΛ x ∈ _
-    rw [coe_mapAlgHom]
-    exact periodFiltration_le_comap_map hg i.toNat
-      ((mem_filteredFrobeniusModule_fil hσ hp0 hp1 hr).1 hx)
-  hom_phi i x hx := by
-    by_cases hi : 0 ≤ i
-    · have key (y : v.PeriodTruncation p r) : mapAlgHom p r g hg hgΛ y = map p r g hg y := by
-        rw [coe_mapAlgHom]
-      simp only [filteredFrobeniusModule_phi, hi, ↓reduceIte]
-      exact (key _).trans ((map_periodFrobenius hp0 hp1 hr hg ⟨x, hx⟩).trans
-        (congrArg _ (Subtype.ext (key x).symm)))
-    · rw [filteredFrobeniusModule_phi_of_neg _ _ _ _ (not_le.1 hi),
-        filteredFrobeniusModule_phi_of_neg _ _ _ _ (not_le.1 hi)]
-      exact map_zero (mapAlgHom p r g hg hgΛ)
+      filteredFrobeniusModule v' p r hσ hp0' hp1' hr :=
+  filteredFrobeniusModuleMapOfAlgHom hσ hp0 hp1 hr hp0' hp1' (mapAlgHom p r g hg hgΛ)
+    (fun i _ ha => by simpa using periodFiltration_le_comap_map hg i ha)
+    fun i a => by simpa using map_periodFrobenius hp0 hp1 hr hg a
 
 @[simp]
 theorem filteredFrobeniusModuleMap_hom_apply (g : E →+* E') (hg : (v'.comap g).IsEquiv v)

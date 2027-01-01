@@ -103,7 +103,12 @@ theorem exists_embedding_exactPeriodSolutions [DecidableEq ι] [IsDiscreteValuat
     obtain ⟨y, hy, -⟩ := existsUnique_exactPeriodSolutions_mk_eq hp0' hp1' hr hw hL' x' fun t => by
       obtain ⟨z, hz, hzx⟩ := hlift t _ _ (mem_exactPeriodSolutions_iff_mulVec.1 x.property t)
       refine ⟨z, hz, Ideal.Quotient.eq.1 (hzx.trans ?_)⟩
-      simp only [mulVec_apply_eq_sum, transpose_apply, map_sum, map_mul, hx', hLL']
+      rw [← RingHom.comp_apply, RingHom.map_mulVec, RingHom.map_mulVec]
+      congr 2
+      · ext s t
+        exact (hLL' t s).symm
+      · ext s
+        exact (hx' s).symm
     exact ⟨y, fun t => (hy t).trans (hx' t)⟩
   choose y hy using key
   refine ⟨⟨y, fun a b hab => Subtype.ext <|
@@ -171,9 +176,11 @@ theorem exactPeriodSolutions_mem_fieldRange_of_approximate [FiniteDimensional K 
   obtain ⟨e, -⟩ := exists_embedding_exactPeriodSolutions (w := wt) hpP htp hpE hup hr
     hw hI η.toRingHom (L := L.map (algebraMap v.integer t.integer))
     (L' := L.map (algebraMap v.integer u.integer))
-    (hL.map (algebraMap v.integer t.integer).mapMatrix) fun s t' =>
-      (PeriodTruncation.approximateMap_mk_eq_mk hpP htp hpE hup hI η.toRingHom
-        (η.commutes (L s t')).symm).symm
+    (hL.map (algebraMap v.integer t.integer).mapMatrix) fun s t' => by
+      have hη : Ideal.Quotient.mk I (algebraMap v.integer u.integer (L s t')) =
+        η.toRingHom (algebraMap v.integer t.integer (L s t')) := (η.commutes (L s t')).symm
+      rw [Matrix.map_apply, Matrix.map_apply, PeriodTruncation.approximateMap_mk, ← hη,
+        Ideal.Quotient.factor_mk]
   let φ := f.toRingHom.mapExactPeriodSolutions (p := p) (w := wt) (fun a => (hfw a).2) hLf
   let ψ := j.toRingHom.mapExactPeriodSolutions (p := p) (w := wt) (fun a => (hjw a).2) hLj
   have hψ : Function.Surjective ψ := fun y =>
@@ -224,7 +231,8 @@ the exact solutions over `F`. -/
 theorem exists_fixedField_ker_homRepresentation_eq_adjoin :
     ∃ (n : ℕ) (wt : Fin n → ℕ) (L : Matrix (Fin n) (Fin n) v.integer),
       (∀ t, wt t ≤ r) ∧ IsUnit L ∧
-      fixedField (homRepresentation hσ hpF hwp hr (isEquiv_comap_algEquiv v w)
+      fixedField (homRepresentation hσ hpF hwp hr
+        (fun g => HasExtension.isEquiv_comap_algHom v w w g.toAlgHom)
         (algEquiv_algebraMap_integer v w) M).ker =
         adjoin K (Set.range fun z : w.exactPeriodSolutions p wt
           (L.map (algebraMap v.integer w.integer)) × Fin n => (z.1.val z.2 : F)) := by
@@ -244,7 +252,8 @@ theorem exists_fixedField_ker_homRepresentation_eq_adjoin :
       (L.map (algebraMap v.integer w.integer) s t : w.integer) := by
     simp only [Matrix.map_apply, HasExtension.val_algebraMap, g.commutes]
   refine ⟨n, wt, L, hwt, (Matrix.isUnit_map_iff (algebraMap v.integer w.integer) L).1 hL₀, ?_⟩
-  rw [ker_homRepresentation_eq hσ hpF hwp hr (isEquiv_comap_algEquiv v w)
+  rw [ker_homRepresentation_eq hσ hpF hwp hr
+    (fun g => HasExtension.isEquiv_comap_algHom v w w g.toAlgHom)
     (algEquiv_algebraMap_integer v w) hLg he hΦ hΦe]
   exact fixedField_ker_exactPeriodSolutionsPerm _ _
 
@@ -253,7 +262,8 @@ open PeriodTruncation in
 `Valuation.exists_fixedField_ker_homRepresentation_eq_adjoin`, the field cut out by the Galois
 representation on the period solutions `J(M, F)` is a finite extension of `K`. -/
 theorem finiteDimensional_fixedField_ker_homRepresentation :
-    FiniteDimensional K (fixedField (homRepresentation hσ hpF hwp hr (isEquiv_comap_algEquiv v w)
+    FiniteDimensional K (fixedField (homRepresentation hσ hpF hwp hr
+      (fun g => HasExtension.isEquiv_comap_algHom v w w g.toAlgHom)
       (algEquiv_algebraMap_integer v w) M).ker) := by
   obtain ⟨n, wt, L, -, hL, hP⟩ :=
     exists_fixedField_ker_homRepresentation_eq_adjoin (v := v) w hσ hpF hwp hr hΛp M hM hpM hsupp
@@ -283,11 +293,13 @@ theorem nonempty_algHom_fixedField_ker_homRepresentation [IsAlgClosure K F]
     (hr : r + 1 < p) (hΛp : (Ideal.span {(p : Λ)}).IsMaximal)
     (M : FilteredFrobeniusModule.{u} σ (p : Λ)) [Module.Finite Λ M] (hM : M.IsGenerating)
     (hpM : ∀ m : M, (p : Λ) • m = 0) (hsupp : M.IsSupportedIn 0 r)
-    {t : Valuation (fixedField (homRepresentation hσ hpF hwp hr (isEquiv_comap_algEquiv v w)
+    {t : Valuation (fixedField (homRepresentation hσ hpF hwp hr
+      (fun g => HasExtension.isEquiv_comap_algHom v w w g.toAlgHom)
       (algEquiv_algebraMap_integer v w) M).ker) ΓP} [v.HasExtension t]
     {I : Ideal u.integer} (hI : I ≤ Ideal.span {(p : u.integer)} * u.periodIdeal p r)
     (η : t.integer →ₐ[v.integer] u.integer ⧸ I) :
-    Nonempty (fixedField (homRepresentation hσ hpF hwp hr (isEquiv_comap_algEquiv v w)
+    Nonempty (fixedField (homRepresentation hσ hpF hwp hr
+      (fun g => HasExtension.isEquiv_comap_algHom v w w g.toAlgHom)
       (algEquiv_algebraMap_integer v w) M).ker →ₐ[K] E) := by
   have := IsAlgClosure.isAlgClosed K (K := F)
   have hp0 : (p : K) ≠ 0 := by rintro h; simp [← map_natCast (algebraMap K F), h] at hpF
@@ -300,7 +312,8 @@ theorem nonempty_algHom_fixedField_ker_homRepresentation [IsAlgClosure K F]
   have := finiteDimensional_fixedField_ker_homRepresentation (v := v) w hσ hpF hwp hr hΛp M hM hpM
     hsupp
   let f : E →ₐ[K] F := IsAlgClosed.lift
-  have hle : fixedField (homRepresentation hσ hpF hwp hr (isEquiv_comap_algEquiv v w)
+  have hle : fixedField (homRepresentation hσ hpF hwp hr
+      (fun g => HasExtension.isEquiv_comap_algHom v w w g.toAlgHom)
       (algEquiv_algebraMap_integer v w) M).ker ≤ f.fieldRange := by
     conv_lhs => rw [hP]
     refine adjoin_le_iff.2 ?_

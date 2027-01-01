@@ -90,14 +90,16 @@ theorem finite_exactPeriodSolutions [DecidableEq ι] (hp0 : (p : E) ≠ 0) (hp :
     (fun x => ⟨replicateCol Unit fun t => (x.val t : E), ?_⟩) fun x y hxy => ?_
   · have hx : (replicateCol Unit fun t => (x.val t : E)).map (· ^ p) =
         B * replicateCol Unit fun t => (x.val t : E) := by
+      rw [← replicateCol_mulVec]
       ext t
-      have h := congrArg (fun z : v.integer => (z : E))
+      have h := congrArg (algebraMap v.integer E)
         (mem_exactPeriodSolutions_iff_mulVec.1 x.property t)
-      simpa [B, Matrix.mul_assoc, diagonal_mul, Matrix.mul_apply (M := Lᵀ.map _),
-        mulVec_apply_eq_sum, Algebra.algebraMap_ofSubsemiring_apply] using h
+      rw [map_pow, map_mul, RingHom.map_mulVec] at h
+      simpa [B, ← mulVec_mulVec, mulVec_diagonal, Function.comp_def,
+        Algebra.algebraMap_ofSubsemiring_apply] using h
     simp [frobeniusMul_def, hx, nonsing_inv_mul_cancel_left B _ hBdet]
   · ext t
-    exact congrFun₂ (congrArg Subtype.val hxy) t ()
+    exact congrFun (replicateCol_injective (congrArg Subtype.val hxy)) t
 
 namespace PeriodTruncation
 
