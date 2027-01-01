@@ -10,11 +10,11 @@ public import TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley
 import TauCeti.Analysis.Distribution.SchwartzSpace.DyadicPartition
 import TauCeti.Analysis.Distribution.Support
 import TauCeti.Analysis.Distribution.TemperedDistribution.DyadicPartition
+import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.Distribution.TemperedDistribution.LowPass
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Distribution.TemperedDistribution.ProductSpectrum
 import TauCeti.Analysis.Normed.Group.Pointwise
-import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Off-diagonal decay of the terms of Bony's paraproducts
@@ -136,42 +136,6 @@ private theorem mul_le_sub_max {j : ℕ} {a t R : ℝ} (ha : 0 < a) (ht : 0 < t)
     nlinarith [mul_le_mul_of_nonneg_right h4 ht.le]
   rcases max_cases (2 ^ j * (a / 8)) (R / (1 + t)) with h5 | h5 <;> linarith [h5.1]
 
-/-- **Decay of the blocks for boundedly many indices.** For `b : ℝ` and `M J : ℕ` there is `C ≥ 0`,
-depending only on `F`, `φ`, `b`, `M` and `J`, with the following property. If `x ∈ Lʳ` has
-`‖x‖ ≤ P` and its spectrum lies in the closed ball of radius `2^j b` with `j < J`, then
-`‖Δₖ x‖ ≤ C 2^{-M |k - j|} P` for every `k`: the blocks with `k ≥ j + L` vanish, and the remaining
-pairs `(j, k)` lie in a bounded window. -/
-theorem _root_.TemperedDistribution.exists_littlewoodPaleyBlock_eq_and_norm_le_of_index_lt
-    (φ : ContDiffBump (0 : E)) (b : ℝ) (M J : ℕ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ {r : ℝ≥0∞} [Fact (1 ≤ r)] (x : Lp F r (volume : Measure E)) (j : ℕ) (P : ℝ),
-      ‖x‖ ≤ P → IsVanishingOn (𝓕 (x : 𝓢'(E, F)) : 𝓢'(E, F)) (closedBall 0 (2 ^ j * b))ᶜ →
-      j < J → ∀ k : ℕ, ∃ w : Lp F r (volume : Measure E),
-        littlewoodPaleyBlock F φ k (x : 𝓢'(E, F)) = w ∧
-        ‖w‖ ≤ C * 2 ^ (-(M * |(k : ℝ) - j|)) * P := by
-  obtain ⟨C₀, hC₀⟩ := exists_littlewoodPaleyBlock_eq_and_norm_le (F := F) φ
-  obtain ⟨L, hL⟩ :=
-    exists_littlewoodPaleyBlock_eq_zero_of_isVanishingOn_compl_closedBall (F := F) φ b
-  -- The nonzero blocks have `j < J` and `k < j + L`, so `|k - j|` is at most `W`.
-  obtain ⟨W, hJW, hLW⟩ : ∃ W : ℕ, J ≤ W ∧ L ≤ W := ⟨max J L, le_max_left _ _, le_max_right _ _⟩
-  refine ⟨max C₀ 0 * 2 ^ ((M : ℝ) * W), by positivity, fun {r} _ x j P hx hball hjJ k ↦ ?_⟩
-  obtain ⟨w, hw, hwn⟩ := hC₀ k x
-  refine ⟨w, hw, ?_⟩
-  have h := Real.rpow_mul_le_of_add_le_imp_eq_zero one_le_two (s := 0) (L := W) (x := ‖w‖)
-    (j := j) (k := k) (Nat.cast_nonneg M) (le_max_right C₀ 0) ((norm_nonneg _).trans hx)
-    (fun hjk ↦ ?_) (hwn.trans (mul_le_mul (le_max_left _ _) hx (norm_nonneg _) (le_max_right _ _)))
-    (by rw [zero_mul, Real.rpow_zero, one_mul])
-  · rwa [zero_mul, Real.rpow_zero, one_mul, abs_sub_comm] at h
-  rcases hjk with hjk | hjk
-  · have hjk' : j + L ≤ k := by
-      have : j + W ≤ k := by exact_mod_cast hjk
-      omega
-    have h0 : (w : 𝓢'(E, F)) = ((0 : Lp F r (volume : Measure E)) : 𝓢'(E, F)) := by
-      rw [← hw, Lp.toTemperedDistribution_zero]
-      exact hL j k x hball hjk'
-    rw [Lp.toTemperedDistribution_injective h0, norm_zero]
-  · have : k + W ≤ j := by exact_mod_cast hjk
-    omega
-
 section Product
 
 variable {G H : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G] [CompleteSpace G]
@@ -213,10 +177,8 @@ private theorem exists_norm_apply_le_and_isVanishingOn (hψ : IsDyadicPartition 
     exact (hB.norm_le _ _).trans (mul_le_mul_of_nonneg_right hSn (norm_nonneg g))
   have hSv : IsVanishingOn (𝓕 (S : 𝓢'(E, G)) : 𝓢'(E, G)) (closedBall 0 (2 ^ j * b))ᶜ := by
     rw [hS]
-    refine isVanishingOn_fourier_sum_fourierMultiplierCLM (fun i hi ξ hξ ↦ ?_) _
-    refine Complex.ofReal_eq_zero.2 ?_
-    by_contra h0
-    exact hξ (hts i j (by rw [Finset.mem_range] at hi; omega) (subset_tsupport _ h0))
+    exact isVanishingOn_fourier_sum_fourierMultiplierCLM_of_tsupport_subset
+      (fun i hi ↦ hts i j (by rw [Finset.mem_range] at hi; omega)) _
   refine (hB.isVanishingOn _ _ _ _ (isCompact_closedBall _ _) (hψ.hasCompactSupport j) hSv
     hg).mono (Set.compl_subset_compl.2 ?_)
   refine (Set.add_subset_add subset_rfl (hts j j le_rfl)).trans ?_

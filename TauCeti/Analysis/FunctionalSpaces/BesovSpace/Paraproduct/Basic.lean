@@ -194,7 +194,8 @@ theorem lowPass_smul_lowPass (N M : ℕ) (u : BesovSpace ℂ φ s p₁ q) (v : B
           ∑ k ∈ (Finset.range M).filter (fun k ↦ k ≤ j + N ∧ j ≤ k + N), v.block k :
             Lp F r (volume : Measure E)) := by
   rw [lowPass_eq_sum, lowPass_eq_sum, Lp.sum_smul,
-    Finset.sum_congr rfl fun k _ ↦ Lp.smul_sum _ _ _, Finset.sum_range_sum_range_split_gap N]
+    Finset.sum_congr rfl fun k _ ↦ Lp.smul_sum _ _ _,
+    Finset.sum_range_sum_range_split_gap N (m := M) (n := M) (by omega) (by omega)]
   simp only [lowPass_eq_sum, Lp.sum_smul, Lp.smul_sum]
 
 /-- **Termwise vanishing of `T_u v` under separated frequency support.** If every `k` with

@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
-import TauCeti.Analysis.Distribution.TemperedDistribution.DilatedSymbol
 import TauCeti.Analysis.Distribution.TemperedDistribution.DyadicPartition
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 
@@ -23,26 +22,10 @@ The symbol of `S_{m+N+1}` equals `1` on the ball of radius `2^{m+N} φ.rIn`. If 
 this ball contains the support of the symbol of `S_{m+1}`, and so `S_{m+1} S_{m+N+1} = S_{m+1}`
 (`TemperedDistribution.littlewoodPaleyLowPass_succ_littlewoodPaleyLowPass`).
 
-As `φ` is smooth, this symbol is flat on the boundary sphere, so the part of
-`S_{m+1} f` with frequencies close to the sphere is small. Precisely, for `M : ℕ`, `f ∈ Lᵖ` and
-`0 < t ≤ 1 / 2`,
-
-`S_{m+1} f = g + h`, with `‖g‖_p ≤ C t ^ M ‖f‖_p` and
-`supp 𝓕 h ⊆ {‖ξ‖ ≤ 2^m φ.rOut / (1 + t)}`,
-
-where `C` depends only on `φ` and `M`
-(`TemperedDistribution.exists_littlewoodPaleyLowPass_succ_eq_add_and_norm_le`).
-
-This is used for products `S_{m+1} f · v` in which the spectrum of `v` touches the sphere of radius
-`2^m φ.rOut`. The low frequencies of such a product only see the part `g`, and hence are small.
-
 For an arbitrary smooth dyadic partition `ψ` (`TauCeti.IsDyadicPartition`), the partial sums
 `∑_{k < m} ψₖ(D)` differ from a low-frequency truncation of a bump function by boundedly many
 blocks, so they too are bounded on `Lᵖ` uniformly in `m` and `p`
 (`TauCeti.IsDyadicPartition.exists_sum_range_fourierMultiplierCLM_eq_and_norm_le`).
-
-This is the case of the symbol `φ` dilated by `2^m` of
-`TemperedDistribution.exists_fourierMultiplierCLM_dilate_eq_add_and_norm_le`.
 -/
 
 public section
@@ -75,35 +58,6 @@ theorem littlewoodPaleyLowPass_succ_littlewoodPaleyLowPass (φ : ContDiffBump (0
   gcongr
 
 variable [CompleteSpace F]
-
-/-- **The low-pass truncations near the edge of their spectrum.** Let `M` be a natural number.
-There is `C ≥ 0`, depending only on `φ` and `M`, with the following property. For `1 ≤ p ≤ ∞`,
-`f ∈ Lᵖ`, `m : ℕ` and `0 < t ≤ 1 / 2`, the truncation `S_{m+1} f` is a sum `g + h` of two `Lᵖ`
-functions, where `‖g‖_p ≤ C t ^ M ‖f‖_p` and the Fourier transform of `h` vanishes outside the
-closed ball of radius `2^m φ.rOut / (1 + t)`, which is smaller than the ball of radius `2^m φ.rOut`
-carrying the spectrum of `S_{m+1} f`. -/
-theorem exists_littlewoodPaleyLowPass_succ_eq_add_and_norm_le (φ : ContDiffBump (0 : E)) (M : ℕ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] (m : ℕ) (f : Lp F p (volume : Measure E))
-      (t : ℝ), 0 < t → t ≤ 1 / 2 → ∃ g h : Lp F p (volume : Measure E),
-        littlewoodPaleyLowPass F φ (m + 1) (f : 𝓢'(E, F)) = ((g + h : Lp F p volume) : 𝓢'(E, F)) ∧
-          ‖g‖ ≤ C * t ^ M * ‖f‖ ∧
-          IsVanishingOn (𝓕 (h : 𝓢'(E, F)) : 𝓢'(E, F))
-            (closedBall 0 (2 ^ m * (φ.rOut / (1 + t))))ᶜ := by
-  have hφ : Function.support (φ.lowPassSchwartz one_ne_zero) ⊆ closedBall 0 φ.rOut := by
-    simpa using φ.support_lowPassSchwartz_subset one_ne_zero
-  obtain ⟨C, s, hC, hsplit⟩ :=
-    exists_fourierMultiplierCLM_dilate_eq_add_and_norm_le (E := E) (F := F) M
-  refine ⟨C * s.sup (schwartzSeminormFamily ℝ E ℂ) (φ.lowPassSchwartz one_ne_zero),
-    by positivity, fun {p} _ m f t ht ht' ↦ ?_⟩
-  have hm : (0 : ℝ) < 2 ^ m := by positivity
-  -- Rescale the decomposition of the symbol `φ` to the frequency `2^m`.
-  obtain ⟨g, h, hgh, hg, hh⟩ := hsplit _ hφ hm f t ht ht'
-  refine ⟨g, h, ?_, hg, hh⟩
-  have hsym : (fun ξ ↦ (φ (((2 : ℝ) ^ m)⁻¹ • ξ) : ℂ)) =
-      ⇑((φ.lowPassSchwartz one_ne_zero).dilate (inv_ne_zero hm.ne')) := by
-    ext ξ
-    simp
-  rw [littlewoodPaleyLowPass_succ_eq_fourierMultiplierCLM, hsym, hgh]
 
 /-- **The partial sums of a dyadic partition are bounded on `Lᵖ`**, uniformly in the number of
 terms and in `1 ≤ p ≤ ∞`: for `f ∈ Lᵖ`, the low-frequency cut-off `∑_{k < m} ψₖ(D) f` is an `Lᵖ`

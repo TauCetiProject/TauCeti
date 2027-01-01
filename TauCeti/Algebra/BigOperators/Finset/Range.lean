@@ -132,9 +132,10 @@ products of the coefficients, as for Catalan numbers and hypergeometric terms.
   triangular double sum over `j < i ≤ n` changes it only by terms with `j = 0` or `i = n + 1`.
 * `Finset.sum_range_succ_sum_range`: split a double sum over `i ≤ p` and `k < p` by the position
   of `k` relative to `i`, collecting the terms with `k < i` at `i - 1` and the others at `i`.
-* `Finset.sum_range_sum_range_split_gap`: split a double sum over `range n × range n` by the gap
-  `N` between the indices into the pairs with `k < l - N`, those with `l < k - N` and those with
-  `|k - l| ≤ N`, as in Bony's decomposition of a product of two Littlewood–Paley partial sums.
+* `Finset.sum_range_sum_range_split_gap`: split a double sum over a rectangle
+  `range m × range n` with `|m - n| ≤ N + 1` by the gap `N` between the indices into the pairs with
+  `k < l - N`, those with `l < k - N` and those with `|k - l| ≤ N`, as in Bony's decomposition of a
+  product of two Littlewood–Paley partial sums.
 -/
 
 public section
@@ -895,14 +896,14 @@ theorem sum_range_sum_range_tsub_eq_sum_ite {M : Type*} [AddCommMonoid M] (F : �
   rw [ite_eq_left (by omega), Nat.add_sub_cancel' (by omega)]
 
 /-- **Splitting a double sum by the gap between the indices.** For every gap `N`, the double sum
-`∑_{k, l < n} c k l` is the sum of the terms with `k + N < l`, those with `l + N < k`, and those
-with `|k - l| ≤ N`. -/
-theorem sum_range_sum_range_split_gap {M : Type*} [AddCommMonoid M] (N n : ℕ)
-    (c : ℕ → ℕ → M) :
-    ∑ k ∈ range n, ∑ l ∈ range n, c k l =
-      ∑ l ∈ range n, ∑ k ∈ range (l - N), c k l + ∑ k ∈ range n, ∑ l ∈ range (k - N), c k l +
-        ∑ k ∈ range n, ∑ l ∈ (range n).filter (fun l ↦ l ≤ k + N ∧ k ≤ l + N), c k l := by
-  have hsplit : ∀ k ∈ range n, ∑ l ∈ range n, c k l =
+`∑_{k < m, l < n} c k l` is the sum of the terms with `k + N < l`, those with `l + N < k`, and those
+with `|k - l| ≤ N`, provided the sides of the rectangle differ by at most `N + 1`. -/
+theorem sum_range_sum_range_split_gap {M : Type*} [AddCommMonoid M] (N : ℕ) {m n : ℕ}
+    (hm : m ≤ n + N + 1) (hn : n ≤ m + N + 1) (c : ℕ → ℕ → M) :
+    ∑ k ∈ range m, ∑ l ∈ range n, c k l =
+      ∑ l ∈ range n, ∑ k ∈ range (l - N), c k l + ∑ k ∈ range m, ∑ l ∈ range (k - N), c k l +
+        ∑ k ∈ range m, ∑ l ∈ (range n).filter (fun l ↦ l ≤ k + N ∧ k ≤ l + N), c k l := by
+  have hsplit : ∀ k ∈ range m, ∑ l ∈ range n, c k l =
       ∑ l ∈ (range n).filter (fun l ↦ k + N < l), c k l + ∑ l ∈ range (k - N), c k l +
         ∑ l ∈ (range n).filter (fun l ↦ l ≤ k + N ∧ k ≤ l + N), c k l := fun k hk ↦ by
     rw [mem_range] at hk

@@ -49,8 +49,6 @@ case of `ContDiffBump.isDyadicPartition_inhomogeneousLittlewoodPaley`.
   bounds.
 * `TauCeti.IsDyadicFamily.exists_fourierMultiplierCLM_fourierMultiplierCLM_eq_zero`: distant blocks
   of two dyadic families annihilate each other.
-* `TemperedDistribution.isVanishingOn_fourier_sum_fourierMultiplierCLM`: the spectrum of a finite
-  sum of Fourier multipliers avoids the common zeros of their symbols.
 * `TauCeti.IsDyadicFamily.exists_fourierMultiplierCLM_eq_add_and_norm_le`: up to an `Lᵖ` function
   of norm `O(t ^ M)`, a block with spectrum in the ball of radius `R` has its spectrum in the
   smaller ball of radius `R / (1 + t)`, uniformly in the block.
@@ -220,21 +218,6 @@ theorem exists_fourierMultiplierCLM_eq_add_and_norm_le [CompleteSpace F] (hψ : 
   · rwa [show (2 : ℝ) ^ j * (R / 2 ^ j / (1 + t)) = R / (1 + t) by field_simp] at hh
 
 end IsDyadicFamily
-
-section FiniteSum
-
-variable [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F]
-
-/-- **The spectrum of a finite sum of Fourier multipliers.** If the symbols `gᵢ`, `i ∈ t`, vanish on
-`s`, then the Fourier transform of `∑_{i ∈ t} gᵢ(D) u` vanishes on `s`. -/
-theorem _root_.TemperedDistribution.isVanishingOn_fourier_sum_fourierMultiplierCLM {ι : Type*}
-    {g : ι → E → ℂ} {t : Finset ι} {s : Set E} (h : ∀ i ∈ t, ∀ ξ ∈ s, g i ξ = 0)
-    (u : 𝓢'(E, F)) :
-    IsVanishingOn (𝓕 (∑ i ∈ t, fourierMultiplierCLM F (g i) u) : 𝓢'(E, F)) s := fun f hf ↦ by
-  rw [FourierTransform.fourier_sum, _root_.sum_apply]
-  exact Finset.sum_eq_zero fun i hi ↦ isVanishingOn_fourier_fourierMultiplierCLM (h i hi) u f hf
-
-end FiniteSum
 
 namespace IsDyadicPartition
 

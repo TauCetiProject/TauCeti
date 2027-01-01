@@ -179,7 +179,9 @@ blocks `Δⱼ u`.
   an `Lʳ` function `x` are `O(2^{-M |k - j|})` if its spectrum lies in a ball of radius `O(2^j)` and
   avoids the ball of radius `2^j a t` up to an error `O(t ^ M)`; the cases `k < j` and `j ≤ k` are
   `TemperedDistribution.exists_littlewoodPaleyBlock_eq_and_norm_le_of_lt` and
-  `TemperedDistribution.exists_littlewoodPaleyBlock_eq_and_norm_le_of_ge`.
+  `TemperedDistribution.exists_littlewoodPaleyBlock_eq_and_norm_le_of_ge`. Without the splitting,
+  the same decay holds for boundedly many `j`
+  (`TemperedDistribution.exists_littlewoodPaleyBlock_eq_and_norm_le_of_index_lt`).
 * `TemperedDistribution.fourierMultiplierCLM_fourierMultiplierCLM_inv_smul_of_support_subset`:
   a low-pass truncation is absorbed by a multiplier supported where the truncation symbol is `1`.
 * `SchwartzMap.littlewoodPaleyBlock` and `SchwartzMap.littlewoodPaleyLowPass`: the blocks `Δⱼ` and
@@ -365,14 +367,11 @@ theorem isVanishingOn_fourier_sum_littlewoodPaleyBlock {s : Finset ℕ} {n : ℕ
     (hs : ∀ k ∈ s, k ≤ n) (u : 𝓢'(E, F)) :
     IsVanishingOn (𝓕 (∑ k ∈ s, littlewoodPaleyBlock F φ k u) : 𝓢'(E, F))
       (Metric.closedBall 0 (2 ^ n * φ.rOut))ᶜ := by
-  simp_rw [littlewoodPaleyBlock_apply, ← _root_.sum_apply,
-    ← fourierMultiplierCLM_sum F fun k _ ↦
-      φ.hasTemperateGrowth_ofReal_inhomogeneousLittlewoodPaley k]
-  refine isVanishingOn_fourier_fourierMultiplierCLM (fun ξ hξ ↦ Finset.sum_eq_zero fun k hk ↦ ?_) u
-  rw [Set.mem_compl_iff, mem_closedBall_zero_iff, not_le] at hξ
-  have hkn : (2 : ℝ) ^ k * φ.rOut ≤ 2 ^ n * φ.rOut :=
-    mul_le_mul_of_nonneg_right (pow_le_pow_right₀ one_le_two (hs k hk)) φ.rOut_pos.le
-  simp [φ.inhomogeneousLittlewoodPaley_eq_zero_of_le_norm (hkn.trans hξ.le)]
+  simp only [littlewoodPaleyBlock_apply]
+  refine isVanishingOn_fourier_sum_fourierMultiplierCLM_of_tsupport_subset (fun k hk ↦
+    (φ.tsupport_inhomogeneousLittlewoodPaley_subset_closedBall k).trans
+      (Metric.closedBall_subset_closedBall ?_)) u
+  exact mul_le_mul_of_nonneg_right (pow_le_pow_right₀ one_le_two (hs k hk)) φ.rOut_pos.le
 
 /-- The Littlewood–Paley blocks commute with directional derivatives. -/
 theorem littlewoodPaleyBlock_lineDerivOp (j : ℕ) (m : E) (u : 𝓢'(E, F)) :
@@ -1027,6 +1026,43 @@ theorem exists_littlewoodPaleyBlock_eq_and_norm_le_of_eq_add [CompleteSpace F] {
     exact ⟨w, hw, hwn.trans (by gcongr; exact le_max_left _ _)⟩
   · obtain ⟨w, hw, hwn⟩ := h₂ x j P hxP hxb k hjk
     exact ⟨w, hw, hwn.trans (by gcongr; exact le_max_right _ _)⟩
+
+open Distribution in
+/-- **Decay of the blocks for boundedly many indices.** For `b : ℝ` and `M J : ℕ` there is `C ≥ 0`,
+depending only on `F`, `φ`, `b`, `M` and `J`, with the following property. If `x ∈ Lʳ` has
+`‖x‖ ≤ P` and its spectrum lies in the closed ball of radius `2^j b` with `j < J`, then
+`‖Δₖ x‖ ≤ C 2^{-M |k - j|} P` for every `k`: the blocks with `k ≥ j + L` vanish, and the remaining
+pairs `(j, k)` lie in a bounded window. -/
+theorem exists_littlewoodPaleyBlock_eq_and_norm_le_of_index_lt [CompleteSpace F] (b : ℝ)
+    (M J : ℕ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {r : ℝ≥0∞} [Fact (1 ≤ r)] (x : Lp F r (volume : Measure E)) (j : ℕ) (P : ℝ),
+      ‖x‖ ≤ P → IsVanishingOn (𝓕 (x : 𝓢'(E, F)) : 𝓢'(E, F)) (Metric.closedBall 0 (2 ^ j * b))ᶜ →
+      j < J → ∀ k : ℕ, ∃ w : Lp F r (volume : Measure E),
+        littlewoodPaleyBlock F φ k (x : 𝓢'(E, F)) = w ∧
+        ‖w‖ ≤ C * 2 ^ (-(M * |(k : ℝ) - j|)) * P := by
+  obtain ⟨C₀, hC₀⟩ := exists_littlewoodPaleyBlock_eq_and_norm_le (F := F) φ
+  obtain ⟨L, hL⟩ :=
+    exists_littlewoodPaleyBlock_eq_zero_of_isVanishingOn_compl_closedBall (F := F) φ b
+  -- The nonzero blocks have `j < J` and `k < j + L`, so `|k - j|` is at most `W`.
+  obtain ⟨W, hJW, hLW⟩ : ∃ W : ℕ, J ≤ W ∧ L ≤ W := ⟨max J L, le_max_left _ _, le_max_right _ _⟩
+  refine ⟨max C₀ 0 * 2 ^ ((M : ℝ) * W), by positivity, fun {r} _ x j P hx hball hjJ k ↦ ?_⟩
+  obtain ⟨w, hw, hwn⟩ := hC₀ k x
+  refine ⟨w, hw, ?_⟩
+  have h := Real.rpow_mul_le_of_add_le_imp_eq_zero one_le_two (s := 0) (L := W) (x := ‖w‖)
+    (j := j) (k := k) (Nat.cast_nonneg M) (le_max_right C₀ 0) ((norm_nonneg _).trans hx)
+    (fun hjk ↦ ?_) (hwn.trans (mul_le_mul (le_max_left _ _) hx (norm_nonneg _) (le_max_right _ _)))
+    (by rw [zero_mul, Real.rpow_zero, one_mul])
+  · rwa [zero_mul, Real.rpow_zero, one_mul, abs_sub_comm] at h
+  rcases hjk with hjk | hjk
+  · have hjk' : j + L ≤ k := by
+      have : j + W ≤ k := by exact_mod_cast hjk
+      omega
+    have h0 : (w : 𝓢'(E, F)) = ((0 : Lp F r (volume : Measure E)) : 𝓢'(E, F)) := by
+      rw [← hw, Lp.toTemperedDistribution_zero]
+      exact hL j k x hball hjk'
+    rw [Lp.toTemperedDistribution_injective h0, norm_zero]
+  · have : k + W ≤ j := by exact_mod_cast hjk
+    omega
 
 variable (F) in
 /-- The `j`-th Littlewood–Paley block as a bounded operator on `Lᵖ`, for `1 ≤ p ≤ ∞`. -/

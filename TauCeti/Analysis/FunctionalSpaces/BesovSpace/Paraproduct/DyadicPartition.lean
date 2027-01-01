@@ -8,7 +8,8 @@ module
 public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.Gap
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.DyadicPartition
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.LowPass
-import TauCeti.Algebra.BigOperators.Finset.DiagonalBand
+import TauCeti.Algebra.BigOperators.Finset.Range
+import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Distribution.TemperedDistribution.Paraproduct.Decay
 import TauCeti.Analysis.Distribution.TemperedDistribution.ProductSpectrum
@@ -49,7 +50,8 @@ large (`TauCeti.IsDyadicFamily.exists_isDyadicGap`).
 
 For every dyadic family, `TauCeti.BesovSpace.dyadicLowPass_smul_dyadicLowPass` splits the product
 `S_M u · S_{M+N} v` of two cut-offs into partial sums of the two paraproducts and of the resonant
-part.
+part, and `TauCeti.BesovSpace.two_rpow_mul_norm_dyadicBlock_smul_sum_le` bounds a weighted term of
+the resonant part by the weighted blocks of its factors.
 
 The Besov spaces are those built from a bump function `φ`, which is unrelated to `ψ`. The
 paraproduct estimates follow from the off-diagonal decay of the blocks of `S_{j-N} u · ψⱼ(D) v` with
@@ -210,15 +212,36 @@ private theorem exists_isVanishingOn_fourier_dyadicBlock_smul_sum (hψ : IsDyadi
   have hv : IsVanishingOn (𝓕 ((∑ k ∈ Finset.Icc (j - N) (j + N), dyadicBlock hψ k v :
       Lp F p₂ (volume : Measure E)) : 𝓢'(E, F)) : 𝓢'(E, F)) (closedBall 0 (2 ^ (j + N) * b'))ᶜ := by
     simp only [Lp.toTemperedDistribution_sum, coe_dyadicBlock]
-    refine isVanishingOn_fourier_sum_fourierMultiplierCLM (fun k hk ξ hξ ↦ ?_) _
-    refine Complex.ofReal_eq_zero.2 ?_
-    by_contra h0
-    exact hξ (hts k _ (Finset.mem_Icc.1 hk).2 (subset_tsupport _ h0))
+    exact isVanishingOn_fourier_sum_fourierMultiplierCLM_of_tsupport_subset
+      (fun k hk ↦ hts k _ (Finset.mem_Icc.1 hk).2) _
   have h := Lp.isVanishingOn_fourier_smul_closedBall (r := r) (by positivity) (by positivity) hu hv
   rwa [zero_add, pow_add, show (2 : ℝ) ^ j * b' + 2 ^ j * 2 ^ N * b' =
     2 ^ j * ((1 + 2 ^ N) * b') by ring] at h
 
 end Helpers
+
+/-- **The weighted bound on a term of the resonant part.** For a window `t ⊆ [j - N, j + N]`,
+moving the dyadic weight `2^{βj}` of `ψⱼ(D) u · ∑_{k ∈ t} ψₖ(D) v` onto the indices `k` costs at
+most `2^{|β| (N + 1)}`. -/
+theorem two_rpow_mul_norm_dyadicBlock_smul_sum_le {φ : ContDiffBump (0 : E)} {α β : ℝ}
+    {p₁ p₂ r q₁ q₂ : ℝ≥0∞} [Fact (1 ≤ p₁)] [Fact (1 ≤ p₂)] [Fact (1 ≤ q₁)] [Fact (1 ≤ q₂)]
+    [p₁.HolderTriple p₂ r] (hψ : IsDyadicFamily ψ) (N j : ℕ) {t : Finset ℕ}
+    (ht : t ⊆ Finset.Icc (j - N) (j + N)) (u : BesovSpace ℂ φ α p₁ q₁)
+    (v : BesovSpace F φ β p₂ q₂) :
+    2 ^ ((α + β) * j) *
+        ‖(dyadicBlock hψ j u • ∑ k ∈ t, dyadicBlock hψ k v : Lp F r (volume : Measure E))‖ ≤
+      2 ^ (|β| * (N + 1 : ℕ)) * ‖weightedDyadicBlocks hψ u j‖ *
+        ∑ k ∈ Finset.Ico (j - (N + 1)) (j + (N + 1)), ‖weightedDyadicBlocks hψ v k‖ := by
+  have hnorm : ‖(dyadicBlock hψ j u • ∑ k ∈ t, dyadicBlock hψ k v :
+      Lp F r (volume : Measure E))‖ ≤
+      ‖dyadicBlock hψ j u‖ * ∑ k ∈ Finset.Icc (j - N) (j + N), ‖dyadicBlock hψ k v‖ :=
+    (Lp.norm_smul_le _ _).trans <| mul_le_mul_of_nonneg_left ((norm_sum_le _ _).trans <|
+      Finset.sum_le_sum_of_subset_of_nonneg ht fun _ _ _ ↦ norm_nonneg _) (norm_nonneg _)
+  refine (mul_le_mul_of_nonneg_left hnorm (by positivity)).trans <|
+    (two_rpow_mul_mul_sum_Icc_le α β N j (x := fun i ↦ ‖dyadicBlock hψ i u‖) (norm_nonneg _)
+      fun _ _ ↦ norm_nonneg _).trans_eq ?_
+  simp only [norm_weightedDyadicBlocks_apply]
+  ring
 
 /-- **Bony's decomposition of a product of cut-offs, for an arbitrary dyadic family.** The product
 `S_M u · S_{M+N} v = ∑_{j < M, k < M + N} ψⱼ(D) u · ψₖ(D) v` is the sum of the parts with
@@ -234,8 +257,13 @@ theorem dyadicLowPass_smul_dyadicLowPass {φ : ContDiffBump (0 : E)} {α β : �
         ∑ j ∈ Finset.range M, dyadicBlock hψ j u •
           ∑ k ∈ Finset.Icc (j - N) (j + N), dyadicBlock hψ k v := by
   simp only [dyadicLowPass_apply, Lp.sum_smul, Lp.smul_sum]
-  exact Finset.sum_comm.trans
-    (Finset.sum_range_sum_range_add_eq (fun j k ↦ dyadicBlock hψ j u • dyadicBlock hψ k v) N M)
+  refine Finset.sum_comm.trans ((Finset.sum_range_sum_range_split_gap N (m := M) (n := M + N)
+    (by omega) (by omega) fun j k ↦ dyadicBlock hψ j u • dyadicBlock hψ k v).trans ?_)
+  -- For `j < M`, the band `|j - k| ≤ N` lies in the rectangle.
+  refine congrArg _ (Finset.sum_congr rfl fun j hj ↦ Finset.sum_congr ?_ fun _ _ ↦ rfl)
+  ext k
+  simp only [Finset.mem_range, Finset.mem_filter, Finset.mem_Icc] at hj ⊢
+  omega
 
 /-- **The paraproduct estimate for a bounded low-frequency factor, for an arbitrary dyadic
 partition** (Bahouri–Chemin–Danchin, Theorem 2.82). Let the smooth dyadic partition `ψ` have dyadic
@@ -369,15 +397,9 @@ theorem exists_hasSum_dyadicBlock_smul_sum_dyadicBlock_and_norm_le (hψ : IsDyad
   set c₀ := lp.toNorm (weightedDyadicBlocks hψ v)
   obtain ⟨c, hc, hcn⟩ := lp.exists_eq_sum_Ico_sub_add_and_norm_le c₀ (N + 1)
   obtain ⟨w, hw, hwn⟩ := hball _ (D • lp.mulL ℝ ℝ q a c) (hspec u v) fun j ↦ by
-    have hnorm := (Lp.norm_smul_le (r := r) (dyadicBlock hψ j u)
-      (∑ k ∈ Finset.Icc (j - N) (j + N), dyadicBlock hψ k v)).trans
-        (mul_le_mul_of_nonneg_left (norm_sum_le _ _) (norm_nonneg _))
-    refine (mul_le_mul_of_nonneg_left hnorm (by positivity)).trans <|
-      (two_rpow_mul_mul_sum_Icc_le α β N j
-        (x := fun i ↦ ‖dyadicBlock hψ i u‖) (norm_nonneg _)
-        fun _ _ ↦ norm_nonneg _).trans_eq ?_
-    simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, lp.mulL_apply_apply, hc, a, c₀,
-      lp.coe_toNorm, norm_weightedDyadicBlocks_apply, D]
+    simpa only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, lp.mulL_apply_apply, hc, a, c₀,
+      lp.coe_toNorm, D, mul_assoc] using
+      two_rpow_mul_norm_dyadicBlock_smul_sum_le (r := r) hψ N j Finset.Subset.rfl u v
   refine ⟨w, hw, hwn.trans ?_⟩
   calc C * ‖D • lp.mulL ℝ ℝ q a c‖ = C * (D * ‖lp.mulL ℝ ℝ q a c‖) := by
         rw [norm_smul, Real.norm_of_nonneg hD]

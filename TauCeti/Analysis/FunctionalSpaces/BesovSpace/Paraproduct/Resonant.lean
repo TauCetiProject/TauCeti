@@ -11,7 +11,6 @@ import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Paraproduct.DyadicPartition
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.SingleBlock
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
-import TauCeti.Analysis.SpecificLimits.DyadicSum
 import TauCeti.MeasureTheory.Function.Holder
 
 /-!
@@ -142,24 +141,6 @@ theorem isVanishingOn_fourier_resonantTerm [Fact (1 ≤ r)] (N j : ℕ)
   rw [resonantTerm_eq_smul_sum]
   exact isVanishingOn_fourier_block_smul_sum_block N j (fun _ hk ↦ (Finset.mem_Icc.1 hk).2) u v
 
-/-- Weighted `Lʳ` bound on `Δⱼ u · ∑_{k ∈ t} Δₖ v` for any window `t ⊆ [j - N, j + N]`: moving the
-dyadic weight `2 ^ (β j)` onto `k` costs at most `2 ^ (|β| (N + 1))`. -/
-private theorem two_rpow_mul_norm_block_smul_sum_le (N j : ℕ) {t : Finset ℕ}
-    (ht : t ⊆ Finset.Icc (j - N) (j + N)) (u : BesovSpace ℂ φ α p₁ q₁)
-    (v : BesovSpace F φ β p₂ q₂) :
-    2 ^ ((α + β) * j) * ‖(u.block j • ∑ k ∈ t, v.block k : Lp F r (volume : Measure E))‖ ≤
-      2 ^ (|β| * (N + 1 : ℕ)) * ‖u.weightedBlocks j‖ *
-        ∑ k ∈ Finset.Ico (j - (N + 1)) (j + (N + 1)), ‖v.weightedBlocks k‖ := by
-  have hnorm : ‖(u.block j • ∑ k ∈ t, v.block k : Lp F r (volume : Measure E))‖ ≤
-      ‖u.block j‖ * ∑ k ∈ Finset.Icc (j - N) (j + N), ‖v.block k‖ :=
-    (Lp.norm_smul_le _ _).trans <| mul_le_mul_of_nonneg_left ((norm_sum_le _ _).trans <|
-      Finset.sum_le_sum_of_subset_of_nonneg ht fun _ _ _ ↦ norm_nonneg _) (norm_nonneg _)
-  refine (mul_le_mul_of_nonneg_left hnorm (by positivity)).trans <|
-    (TauCeti.two_rpow_mul_mul_sum_Icc_le α β N j (x := fun i ↦ ‖u.block i‖) (norm_nonneg _)
-      fun _ _ ↦ norm_nonneg _).trans_eq ?_
-  simp only [u.norm_weightedBlocks_apply, v.norm_weightedBlocks_apply]
-  ring
-
 end Term
 
 variable {φ : ContDiffBump (0 : E)} {α β : ℝ} {p₁ p₂ r q₁ q₂ q : ℝ≥0∞}
@@ -233,7 +214,14 @@ private theorem norm_block_smul_sum_le_pow (N j : ℕ) {t : Finset ℕ}
     (Finset.sum_le_card_nsmul _ _ ‖v‖ fun k _ ↦ by
       simpa [v.norm_weightedBlocks_apply] using v.rpow_mul_norm_block_le k).trans <| by
       rw [nsmul_eq_mul]; gcongr; rw [Nat.card_Ico]; norm_cast; omega
-  have hmain := two_rpow_mul_norm_block_smul_sum_le (r := r) N j ht u v
+  have hmain : 2 ^ ((α + β) * j) *
+      ‖(u.block j • ∑ k ∈ t, v.block k : Lp F r (volume : Measure E))‖ ≤
+      2 ^ (|β| * (N + 1 : ℕ)) * ‖u.weightedBlocks j‖ *
+        ∑ k ∈ Finset.Ico (j - (N + 1)) (j + (N + 1)), ‖v.weightedBlocks k‖ := by
+    simpa only [dyadicBlock_inhomogeneousLittlewoodPaley,
+      weightedDyadicBlocks_inhomogeneousLittlewoodPaley] using
+      two_rpow_mul_norm_dyadicBlock_smul_sum_le (r := r)
+        φ.isDyadicPartition_inhomogeneousLittlewoodPaley.toIsDyadicFamily N j ht u v
   calc ‖(u.block j • ∑ k ∈ t, v.block k : Lp F r (volume : Measure E))‖
       = ((2 : ℝ) ^ (-(α + β))) ^ j * (2 ^ ((α + β) * j) *
           ‖(u.block j • ∑ k ∈ t, v.block k : Lp F r (volume : Measure E))‖) := by
