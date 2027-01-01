@@ -30,6 +30,9 @@ is the restriction to `A ⊗[R] M` of the `B`-linear extension
 If the composites of linear maps in two sets `s` and `t` lie in `u`, the same holds for the spans
 over `A` of their extensions of scalars (`LinearMap.comp_mem_span_image_baseChangeHom`).
 
+If the canonical map `N → A ⊗[R] N` is injective, an `R`-linear map into `N` vanishes if and only
+if its extension of scalars to `A` vanishes (`LinearMap.baseChange_eq_zero_iff_of_injective`).
+
 When the coefficient algebra is faithfully flat, extension of scalars is injective on linear
 maps (`LinearMap.baseChange_injective`). Faithful flatness therefore permits checking equality of
 linear maps after extension of scalars; in particular only the identity extends to the identity
@@ -143,6 +146,17 @@ namespace LinearMap
 universe u v w x
 
 variable {R : Type u} {A : Type v} {M : Type w} {N : Type x}
+
+/-- A linear map vanishes after extension of scalars if and only if it vanishes, provided
+the canonical map `n ↦ 1 ⊗ₜ n` is injective on the target module. -/
+theorem baseChange_eq_zero_iff_of_injective [CommSemiring R] [Semiring A] [Algebra R A]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] {f : M →ₗ[R] N}
+    (hinj : Function.Injective (TensorProduct.mk R A N 1)) :
+    f.baseChange A = 0 ↔ f = 0 := by
+  refine ⟨fun h ↦ LinearMap.ext fun m ↦ hinj ?_, fun h ↦ by rw [h, baseChange_zero]⟩
+  have hm := LinearMap.congr_fun h ((1 : A) ⊗ₜ[R] m)
+  simpa only [baseChange_tmul, TensorProduct.mk_apply, LinearMap.zero_apply, tmul_zero] using hm
+
 variable [CommRing R] [Ring A] [Algebra R A]
 variable [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
 variable [Module.FaithfullyFlat R A]
