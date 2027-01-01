@@ -32,6 +32,8 @@ arbitrary kernel with respect to `π`.
   at most the mass of every state of positive mass, then `c(p) Ent_π(f²) ≤ Var_π(f)`.
 * `ProbabilityTheory.Kernel.twoPointConstant_mul_spectralGap_le`: `c(π_min) γ ≤ α` for every kernel;
   `twoPointConstant_mul_spectralGap_le_of_forall_le` is `c(p) γ ≤ α` for `p` as above.
+* `ProbabilityTheory.Kernel.logSobolevConstant_bool_eq_twoPointConstant_mul_spectralGap`:
+  `α = c(π_min) γ` for every kernel on two states.
 * `ProbabilityTheory.Kernel.logSobolevConstant_const`: for a positive law the constant of the
   redrawing chain is `c(π_min)`; `logSobolevConstant_const_of_forall_le` allows states of mass zero.
 
@@ -246,6 +248,20 @@ theorem twoPointConstant_mul_spectralGap_le :
     Real.twoPointConstant (⨅ x, π.real {x}) * κ.spectralGap π ≤ κ.logSobolevConstant π :=
   κ.twoPointConstant_mul_spectralGap_le_of_forall_le π (Real.iInf_nonneg fun _ ↦ measureReal_nonneg)
     fun x _ ↦ ciInf_le (finite_range _).bddBelow x
+
+/-- On two states the comparison `c(π_min) γ ≤ α` of
+`ProbabilityTheory.Kernel.twoPointConstant_mul_spectralGap_le` is an equality, for every kernel and
+every probability measure. -/
+theorem logSobolevConstant_bool_eq_twoPointConstant_mul_spectralGap (κ : Kernel Bool Bool)
+    (π : Measure Bool) [IsProbabilityMeasure π] :
+    κ.logSobolevConstant π = Real.twoPointConstant (⨅ x, π.real {x}) * κ.spectralGap π := by
+  have hc : Real.twoPointConstant (⨅ x, π.real {x}) = Real.twoPointConstant (π.real {false}) := by
+    obtain ⟨x, hx⟩ := exists_eq_ciInf_of_finite (f := fun x ↦ π.real {x})
+    rw [← hx]
+    cases x
+    · rfl
+    · rw [probReal_singleton_true_eq_one_sub, Real.twoPointConstant_one_sub]
+  rw [hc, spectralGap_bool, logSobolevConstant_bool, mul_comm, mul_assoc 2]
 
 /-- For every state `x` of positive mass, the logarithmic Sobolev constant of the chain that redraws
 from the probability measure `π` is at most the two-point constant of `π {x}`. -/
