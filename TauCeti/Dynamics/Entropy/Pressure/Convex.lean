@@ -23,14 +23,18 @@ of the combined potential at `x` is
 
 The hypotheses exclude only the indeterminate sum `⊤ + ⊥` on the right, where the pressure of
 one potential grows faster than any exponential and that of the other decays faster. When one
-pressure is `⊤` and the other is not `⊥`, the right-hand side is `⊤`.
+pressure is `⊤` with a positive coefficient and the other is not `⊥`, the right-hand side is `⊤`.
+For `t = 0` and `t = 1` the right-hand side is the pressure with coefficient `1`, whatever the other
+one is, because `0 * ⊤ = 0` in `EReal`.
 
 ## Main results
 
-* `TauCeti.pressureNetSum_smul_add_smul_le`: the pressure sum of `t • φ + (1 - t) • ψ` is at most
-  `pressureNetSum T φ U n ^ t * pressureNetSum T ψ U n ^ (1 - t)`.
-* `TauCeti.netPressureEntourage_smul_add_smul_le`: convexity of the pressure at an entourage.
-* `TauCeti.topologicalPressure_smul_add_smul_le`: convexity of the topological pressure.
+* `TauCeti.pressureNetSum_smul_add_smul_le`: for `0 < t < 1`, the pressure sum of
+  `t • φ + (1 - t) • ψ` is at most `pressureNetSum T φ U n ^ t * pressureNetSum T ψ U n ^ (1 - t)`.
+* `TauCeti.netPressureEntourage_smul_add_smul_le`: convexity of the pressure at an entourage, for
+  `0 < t < 1` and unless one of the two pressures is `⊤` and the other `⊥`.
+* `TauCeti.topologicalPressure_smul_add_smul_le`: convexity of the topological pressure, for
+  `0 ≤ t ≤ 1` and unless one of the two pressures is `⊤` and the other `⊥`.
 
 ## References
 
