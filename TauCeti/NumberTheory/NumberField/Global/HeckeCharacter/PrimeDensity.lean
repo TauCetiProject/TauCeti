@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.FiniteCompo
 import TauCeti.Analysis.Complex.RealIdentity
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Convergence
 import TauCeti.NumberTheory.Chebotarev.Density.SplitsCompletely
+import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Artin
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.ContinuationAtOne
 
@@ -26,7 +27,9 @@ the sum being over the places of degree one
 (`TauCeti.GlobalNumberFields.HeckeCharacter.hasPrimeDensity_zero_primeIdeleClass`, which also allows
 `|χ|` to be a positive power of the norm, where the series converges at `s = 1`). For two unitary
 characters this is the orthogonality relation at the primes: `χ₁ χ₂⁻¹` has density `1` if
-`χ₁ = χ₂` and `0` otherwise.
+`χ₁ = χ₂` and `0` otherwise. Hence a Hecke character, unitary or not, is determined by its values at
+almost all prime idele classes
+(`TauCeti.GlobalNumberFields.HeckeCharacter.eq_of_eventually_apply_primeIdeleClass_eq`).
 
 The statement says that `L(s, χ)` is holomorphic and nonzero at `s = 1`. It continues to `s = 1` by
 `exists_analyticAt_one_primeEulerProduct`, so `χ` has density `-m`, where `m` is the order of
@@ -139,5 +142,29 @@ theorem hasPrimeDensity_zero_primeIdeleClass {χ : HeckeCharacter K} (hχ₀ : 0
   have hN : (0 : ℝ) < Ideal.absNorm v.asIdeal := two_pos.trans_le (two_le_absNorm_asIdeal_real v)
   rw [norm_apply_primeIdeleClass, div_eq_mul_inv, ← Real.rpow_neg_one, ← Real.rpow_add hN]
   ring_nf
+
+/-- A Hecke character that is `1` at the prime idele classes of almost all finite places is
+trivial. -/
+theorem eq_one_of_eventually_apply_primeIdeleClass_eq_one {χ : HeckeCharacter K}
+    (h : ∀ᶠ v in cofinite, χ (primeIdeleClass K v) = 1) : χ = 1 := by
+  obtain ⟨v, hv⟩ := h.exists
+  -- The absolute value at one place shows that `χ` is unitary.
+  have h0 : χ.shift = 0 := by
+    have hN : (1 : ℝ) < Ideal.absNorm v.asIdeal :=
+      one_lt_two.trans_le (two_le_absNorm_asIdeal_real v)
+    have hv' := χ.norm_apply_primeIdeleClass v
+    rw [hv, Units.val_one, norm_one, ← Real.rpow_zero (Ideal.absNorm v.asIdeal : ℝ),
+      Real.rpow_right_inj (one_pos.trans hN) hN.ne'] at hv'
+    exact neg_eq_zero.1 hv'.symm
+  by_contra hχ
+  exact zero_ne_one <| (hasPrimeDensity_zero_primeIdeleClass h0.ge hχ).unique <|
+    (hasPrimeDensity_const 1).congr_cofinite <| h.mono fun v hv _ ↦ by rw [hv, Units.val_one]
+
+/-- **Strong multiplicity one for Hecke characters.** Two Hecke characters with the same values at
+the prime idele classes of almost all finite places are equal. They need not be unitary. -/
+theorem eq_of_eventually_apply_primeIdeleClass_eq {χ ψ : HeckeCharacter K}
+    (h : ∀ᶠ v in cofinite, χ (primeIdeleClass K v) = ψ (primeIdeleClass K v)) : χ = ψ :=
+  div_eq_one.1 <| eq_one_of_eventually_apply_primeIdeleClass_eq_one <|
+    h.mono fun _ hv ↦ div_eq_one.2 hv
 
 end TauCeti.GlobalNumberFields.HeckeCharacter

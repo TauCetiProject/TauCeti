@@ -15,6 +15,7 @@ public import TauCeti.Topology.Algebra.Ring.CayleyChart
 public import TauCeti.Topology.Instances.Matrix
 public import Mathlib.Topology.Algebra.Group.Matrix
 import Mathlib.Topology.Algebra.Group.Subgroup
+import TauCeti.Topology.UniformSpace.Matrix
 
 /-!
 # Approximation in unitary groups by Cayley coordinates
@@ -73,7 +74,7 @@ theorem mem_closure_map_of_star_mul_add_mul_eq_zero
       sub_neg_eq_add, ← add_smul, hhalf, one_smul]
     exact nonsing_inv_mul_cancel_left _ _ ((isUnit_iff_isUnit_det _).1 hB')
   have hdense : DenseRange (fun Z : Matrix n n K ↦ Z.map f) :=
-    DenseRange.piMap fun _ ↦ DenseRange.piMap fun _ ↦ hf
+    hf.matrix_map
   have hP : Continuous P := by fun_prop
   have hlim := mem_closure_image hP.continuousAt (hdense Y)
   rw [hPY] at hlim

@@ -52,6 +52,8 @@ reductivity, or base-change theorem is asserted here.
 * `TauCeti.SpecialLinear.det_map_genericMatrix_coordinateMap` and
   `TauCeti.SpecialLinear.adjoin_range_map_genericMatrix`: the generic matrix of `SLₙ` has
   determinant one, and its entries generate `O(SLₙ)`.
+* `TauCeti.SpecialLinear.mem_range_mapDomain_coordinateMap_iff`: a point of `GLₙ` comes from `SLₙ`
+  exactly when its determinant is one.
 * `TauCeti.SpecialLinear.hopfIdealPointsSubgroup_definingHopfIdeal`: the matrix subgroup cut out
   by the determinant-kernel Hopf ideal is the kernel of the determinant.
 * `TauCeti.SpecialLinear.pointsMulEquiv`: the natural multiplicative equivalence between quotient
@@ -228,6 +230,15 @@ theorem mem_definingPointsSubgroup_iff_det_eq_one
   rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff, GeneralLinear.pointsMulEquiv_apply,
     ← GeneralLinear.point_apply_determinantGroupLike]
   exact definingHopfIdeal_toIdeal_le_ker_iff R n g.ofConv.toRingHom
+
+/-- A point of `GLₙ` comes from a point of `SLₙ` along `coordinateMap` exactly when its matrix has
+determinant one. -/
+theorem mem_range_mapDomain_coordinateMap_iff
+    {g : WithConv (GeneralLinear.coordinateHopfAlgebra R n →ₐ[R] A)} :
+    g ∈ Set.range (BialgHom.mapDomain (A := A) (coordinateMap R n).hom) ↔
+      (GeneralLinear.pointToGeneralLinear n g : Matrix (Fin n) (Fin n) A).det = 1 := by
+  rw [CommHopfAlgCat.range_mapDomain_mkQuotient, ← GeneralLinear.pointsMulEquiv_apply]
+  exact mem_definingPointsSubgroup_iff_det_eq_one R n g
 
 /-- The matrix subgroup cut out by the determinant-kernel Hopf ideal is the kernel of the
 determinant. -/

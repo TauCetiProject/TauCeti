@@ -7,11 +7,12 @@ module
 
 public import TauCeti.AlgebraicGeometry.Grassmannian.Points
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Affine.Submodule
-public import TauCeti.AlgebraicGeometry.Modules.Tilde.Pullback.Sections
+public import TauCeti.AlgebraicGeometry.Modules.Tilde.Pullback.Submodule.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 import Mathlib.AlgebraicGeometry.Cover.Directed
 import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
+import TauCeti.AlgebraicGeometry.VectorBundle.Stalk
 
 /-!
 # The universal quotient bundle on the Grassmannian scheme
@@ -48,6 +49,8 @@ cokernel of its inclusion.
   projection `Module.Grassmannian.classifiedQuotientπ f hf : π^* M~ ⟶ Q_f`.
 * `Module.Grassmannian.sectionsClassifiedQuotientEquiv f hf U`: over an affine open `U`, the
   sections of `Q_f` are `(Γ(Y, U) ⊗[R] M) ⧸ N_U`.
+* `Module.Grassmannian.classifiedQuotientBundle f hf`: the classified quotient as a finite locally
+  free sheaf, of rank `k` (`Module.Grassmannian.rank_classifiedQuotientBundle`).
 * `Module.Grassmannian.classifiedQuotientDesc f hf g hg`: the factorization through `Q_f` of a
   morphism out of `π^* M~` killing the classified kernel.
 * `Module.Grassmannian.schemeUniversalKernel R M k`, `Module.Grassmannian.schemeUniversalQuotient
@@ -86,6 +89,7 @@ noncomputable section
 universe u
 
 open CategoryTheory Limits Opposite AlgebraicGeometry TensorProduct
+open TauCeti.AlgebraicGeometry (FiniteLocallyFreeSheaf)
 
 namespace Module.Grassmannian
 
@@ -96,14 +100,28 @@ section Classified
 variable {Y : Scheme.{u}} {π : Y ⟶ Spec R} (f : Y ⟶ scheme R M k)
   (hf : f ≫ toSpec R M k = π)
 
+/-- The submodules `N_U` of the sections of `π^* M~` over the affine opens `U` of `Y` classified by
+`f`, compatible with restriction. They are the sections of the kernel of the quotient classified by
+`f` (`Module.Grassmannian.classifiedKernel`). -/
+def classifiedKernelData : ((Scheme.Modules.pullback π).obj (tilde M)).AffineSubmoduleData :=
+  π.pullbackTildeSubmoduleData M
+    (fun U ↦ letI := π.sectionsAlgebra U; (sectionsPoint f hf U.property).toSubmodule)
+    fun U V h ↦ toSubmodule_sectionsPoint_eq_span f hf U.property V.property h
+
+/-- The classified kernels are the submodule of `π^* M~` which the points `N_U` of
+`G(k, Γ(Y, U) ⊗[R] M)` define (`AlgebraicGeometry.Scheme.Hom.pullbackTildeSubmoduleData`). -/
+theorem classifiedKernelData_def :
+    classifiedKernelData f hf = π.pullbackTildeSubmoduleData M
+      (fun U ↦ letI := π.sectionsAlgebra U; (sectionsPoint f hf U.property).toSubmodule)
+      fun U V h ↦ toSubmodule_sectionsPoint_eq_span f hf U.property V.property h :=
+  (rfl)
+
 /-- The point `N_U` of `G(k, Γ(Y, U) ⊗[R] M)` classified by the restriction of `f` to an affine
 open `U` of `Y` (`Module.Grassmannian.sectionsPoint`), carried into `Γ(π^* M~, U)` by the
 identification `Γ(Y, U) ⊗[R] M ≃ Γ(π^* M~, U)` (`Scheme.Hom.pullbackTildeSectionsEquiv`). -/
 def classifiedSectionsKernel (U : Y.affineOpens) :
     Submodule Γ(Y, U) Γ((Scheme.Modules.pullback π).obj (tilde M), U) :=
-  letI := π.sectionsAlgebra U
-  (sectionsPoint f hf U.property).toSubmodule.map
-    (π.pullbackTildeSectionsEquiv M U.property).toLinearMap
+  (classifiedKernelData f hf).submodule U
 
 /-- Pulling `N_U` back along `Γ(Y, U) ⊗[R] M ≃ Γ(π^* M~, U)` recovers the point classified by the
 restriction of `f` to `U`. -/
@@ -113,29 +131,15 @@ theorem classifiedSectionsKernel_map_symm (U : Y.affineOpens) :
         ((π.pullbackTildeSectionsEquiv M U.property).symm :
           Γ((Scheme.Modules.pullback π).obj (tilde M), U) →ₗ[Γ(Y, U)] Γ(Y, U) ⊗[R] M) =
       (sectionsPoint f hf U.property).toSubmodule :=
-  letI := π.sectionsAlgebra U
-  (Submodule.map_symm_eq_iff _).2 (rfl)
+  π.pullbackTildeSubmoduleData_submodule_map_symm M _ _ U
 
 /-- For affine opens `V ≤ U` of `Y`, the submodule `N_V` is spanned by the restrictions of
 `N_U`. -/
 theorem classifiedSectionsKernel_eq_span {U V : Y.affineOpens} (h : (V : Y.Opens) ≤ U) :
     classifiedSectionsKernel f hf V = Submodule.span Γ(Y, V)
       (((Scheme.Modules.pullback π).obj (tilde M)).presheaf.map (homOfLE h).op ''
-        classifiedSectionsKernel f hf U) := by
-  let := π.sectionsAlgebra U
-  let := π.sectionsAlgebra V
-  rw [classifiedSectionsKernel, ← map_sectionsPoint f hf U.property V.property h,
-    map_toSubmodule_eq_span, Submodule.map_span, classifiedSectionsKernel, Submodule.map_coe,
-    Set.image_image, Set.image_image]
-  exact congrArg _ (Set.image_congr fun x _ ↦
-    π.pullbackTildeSectionsEquiv_rTensor M U.property V.property h x)
-
-/-- The submodules `N_U` of the sections of `π^* M~` over the affine opens `U` of `Y` classified by
-`f`, compatible with restriction. They are the sections of the kernel of the quotient classified by
-`f` (`Module.Grassmannian.classifiedKernel`). -/
-def classifiedKernelData : ((Scheme.Modules.pullback π).obj (tilde M)).AffineSubmoduleData where
-  submodule U := classifiedSectionsKernel f hf U
-  submodule_eq_span h := classifiedSectionsKernel_eq_span f hf h
+        classifiedSectionsKernel f hf U) :=
+  (classifiedKernelData f hf).submodule_eq_span h
 
 /-- Over an affine open `U`, the submodule of `classifiedKernelData f hf` is `N_U`. -/
 @[simp]
@@ -176,9 +180,22 @@ free (`Module.Grassmannian.isFiniteLocallyFree_classifiedQuotient`), of rank `k`
 def classifiedQuotient : Y.Modules :=
   (classifiedKernelData f hf).quotient
 
+/-- The classified quotient is the quotient by the submodules `N_U` of
+`Module.Grassmannian.classifiedKernelData f hf`. -/
+theorem classifiedQuotient_eq_quotient :
+    classifiedQuotient f hf = (classifiedKernelData f hf).quotient :=
+  (rfl)
+
 /-- The projection `π^* M~ ⟶ Q` onto the quotient classified by `f`. -/
 def classifiedQuotientπ : (Scheme.Modules.pullback π).obj (tilde M) ⟶ classifiedQuotient f hf :=
   (classifiedKernelData f hf).π
+
+/-- The projection onto the classified quotient is the projection onto the quotient by
+`Module.Grassmannian.classifiedKernelData f hf`. -/
+theorem classifiedKernelData_π_comp_eqToHom :
+    (classifiedKernelData f hf).π ≫ eqToHom (classifiedQuotient_eq_quotient f hf).symm =
+      classifiedQuotientπ f hf :=
+  Category.comp_id _
 
 instance : Epi (classifiedQuotientπ f hf) :=
   inferInstanceAs (Epi (classifiedKernelData f hf).π)
@@ -197,6 +214,15 @@ theorem classifiedQuotientπ_app_classifiedKernelι_app (U : Y.Opens)
   rw [← ConcreteCategory.comp_apply, ← Scheme.Modules.Hom.comp_app,
     classifiedKernelι_classifiedQuotientπ, Scheme.Modules.Hom.zero_app]
   simp
+
+/-- Over an affine open `U`, the projection onto the classified quotient kills exactly the sections
+in `N_U`. -/
+@[simp]
+theorem classifiedQuotientπ_app_eq_zero_iff (U : Y.affineOpens)
+    (s : Γ((Scheme.Modules.pullback π).obj (tilde M), U)) :
+    (classifiedQuotientπ f hf).app U s = 0 ↔ s ∈ classifiedSectionsKernel f hf U := by
+  rw [← classifiedKernelData_submodule, ← (classifiedKernelData f hf).sections_eq]
+  exact (classifiedKernelData f hf).π_app_eq_zero_iff U s
 
 /-- **The classified quotient is the cokernel of the classified kernel.** -/
 def isColimitClassifiedQuotient :
@@ -278,10 +304,7 @@ def sectionsClassifiedQuotientEquiv (U : Y.affineOpens) :
     letI := π.sectionsAlgebra U
     Γ(classifiedQuotient f hf, U) ≃ₗ[Γ(Y, U)]
       (Γ(Y, U) ⊗[R] M) ⧸ (sectionsPoint f hf U.property).toSubmodule :=
-  letI := π.sectionsAlgebra U
-  (classifiedKernelData f hf).sectionsQuotientEquiv U ≪≫ₗ
-    Submodule.Quotient.equiv _ _ (π.pullbackTildeSectionsEquiv M U.property).symm
-      (classifiedSectionsKernel_map_symm f hf U)
+  π.sectionsPullbackTildeQuotientEquiv M _ _ U
 
 /-- Under `sectionsClassifiedQuotientEquiv`, the projection `π^* M~ ⟶ Q` is the quotient map
 `Γ(Y, U) ⊗[R] M → (Γ(Y, U) ⊗[R] M) ⧸ N_U`. -/
@@ -291,26 +314,18 @@ theorem sectionsClassifiedQuotientEquiv_π_app (U : Y.affineOpens)
     letI := π.sectionsAlgebra U
     sectionsClassifiedQuotientEquiv f hf U ((classifiedQuotientπ f hf).app U
         (π.pullbackTildeSectionsEquiv M U.property x)) =
-      Submodule.Quotient.mk x := by
-  let := π.sectionsAlgebra U
-  -- The goal uses `U.property : U ∈ affineOpens` as a proof of `IsAffineOpen U`, so it is not
-  -- type-correct at `implicit` transparency and `rw`/`simp` cannot rewrite with
-  -- `LinearEquiv.trans_apply`; we compose the named lemmas instead.
-  have h := (classifiedKernelData f hf).sectionsQuotientEquiv_π_app U
-    (π.pullbackTildeSectionsEquiv M U.property x)
-  refine ((LinearEquiv.trans_apply _).trans (congrArg _ h)).trans ?_
-  refine ((Submodule.Quotient.equiv_apply _ _ _ _ _).trans (Submodule.mapQ_apply _ _ _ _)).trans ?_
-  exact congrArg Submodule.Quotient.mk (LinearEquiv.symm_apply_apply _ x)
+      Submodule.Quotient.mk x :=
+  π.sectionsPullbackTildeQuotientEquiv_π_app M _ _ U x
 
 /-- **The classified quotient is finite locally free**: over every affine open `U` its sections are
 the quotient of `Γ(Y, U) ⊗[R] M` by a point of the Grassmannian, which is finitely generated and
 projective. -/
 theorem isFiniteLocallyFree_classifiedQuotient :
     Scheme.Modules.isFiniteLocallyFree _ (classifiedQuotient f hf) :=
-  (Scheme.Modules.isFiniteLocallyFree_iff_forall_isAffineOpen _).2 fun U hU ↦
+  π.isFiniteLocallyFree_pullbackTildeQuotient M _ _ fun U ↦
     letI := π.sectionsAlgebra U
-    let e := sectionsClassifiedQuotientEquiv f hf ⟨U, hU⟩
-    ⟨Module.Finite.equiv e.symm, Module.Projective.of_equiv e.symm⟩
+    ⟨(sectionsPoint f hf U.property).finite_quotient,
+      (sectionsPoint f hf U.property).projective_quotient⟩
 
 /-- **The classified quotient has rank `k`**: over every affine open `U`, its sections have rank
 `k` at every prime of `Γ(Y, U)`. -/
@@ -319,6 +334,17 @@ theorem rankAtStalk_sectionsClassifiedQuotient (U : Y.affineOpens) (p : PrimeSpe
   let := π.sectionsAlgebra U
   rw [Module.rankAtStalk_eq_of_equiv (sectionsClassifiedQuotientEquiv f hf U)]
   exact (sectionsPoint f hf U.property).rankAtStalk_eq p
+
+/-- The quotient of `π^* M~` classified by a morphism `f : Y ⟶ G(k, M)` over `Spec R`, as a finite
+locally free sheaf. -/
+abbrev classifiedQuotientBundle : FiniteLocallyFreeSheaf Y :=
+  ⟨classifiedQuotient f hf, isFiniteLocallyFree_classifiedQuotient f hf⟩
+
+/-- The quotient classified by a morphism to `G(k, M)` has rank `k`. -/
+@[simp]
+theorem rank_classifiedQuotientBundle (x : Y) : (classifiedQuotientBundle f hf).rank x = k :=
+  ((classifiedQuotientBundle f hf).forall_rankAtStalk_sections_iff (P := (· = k))).1
+    (rankAtStalk_sectionsClassifiedQuotient f hf) x
 
 /-- **The classified kernel determines the morphism.** Two morphisms `f, f' : Y ⟶ G(k, M)` over
 `Spec R` whose classified kernels have the same sections over every affine open of `Y` are

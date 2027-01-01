@@ -157,6 +157,14 @@ theorem koszulCochainDifferential_apply (ω : Finset ι → M) (J : Finset ι) :
     koszulCochainDifferential D ω J = ∑ j ∈ J, basisEraseSign j J • D j (ω (J.erase j)) := by
   simp [koszulCochainDifferential]
 
+/-- The coefficient of `J` in the Koszul differential of `ω` only depends on the coefficients of `ω`
+on the index sets `J ∖ {j}` with `j ∈ J`. -/
+theorem koszulCochainDifferential_apply_congr {ω ω' : Finset ι → M} {J : Finset ι}
+    (h : ∀ j ∈ J, ω (J.erase j) = ω' (J.erase j)) :
+    koszulCochainDifferential D ω J = koszulCochainDifferential D ω' J := by
+  simp only [koszulCochainDifferential_apply]
+  exact sum_congr rfl fun j hj ↦ by rw [h j hj]
+
 /-- The Koszul differential raises the degree of a cochain by one. -/
 theorem koszulCochainDifferential_mem_koszulCochains {q : ℕ} {ω : Finset ι → M}
     (hω : ω ∈ koszulCochains R ι M q) :

@@ -63,6 +63,9 @@ For a manifold `M` that is already boundaryless as a `C¹` manifold,
 * `ModelWithCorners.instIsManifoldInterior`: the interior of a `C^n` manifold with corners is a
   `C^n` manifold modelled on `E`.
 * `ModelWithCorners.contMDiff_subtypeVal_interior`: its inclusion into `M` is `C^n`.
+* `ModelWithCorners.contMDiffAt_comp_subtypeVal_interior_iff` and
+  `ModelWithCorners.contMDiff_comp_subtypeVal_interior_iff`: a function has the same `C^n`
+  regularity at and on the interior as its restriction to the interior.
 * `ModelWithCorners.range_subtypeVal_interior`, `ModelWithCorners.compl_range_subtypeVal_interior`:
   the interior is the complement of the boundary.
 * `ModelWithCorners.isPreconnected_interior_of_finiteDimensional`: the interior of a preconnected
@@ -81,6 +84,9 @@ For a manifold `M` that is already boundaryless as a `C¹` manifold,
 * `ContMDiffOn.isLocalDiffeomorph_comp_subtypeVal_interior`: a map that is `C^n` on the interior,
   `1 ≤ n`, with invertible differential at every interior point is a local diffeomorphism on the
   interior.
+* `ContMDiff.extend_one_of_mulTSupport_subset_interior`: extension by one of a map that is `C^n`
+  on the interior is `C^n` when its multiplicative topological support stays in the interior, with
+  additive version `ContMDiff.extend_zero_of_tsupport_subset_interior`.
 
 ## References
 
@@ -328,6 +334,37 @@ theorem comp_subtypeVal_comp_extChartAt_symm_eventuallyEq {α : Type*} (f : M �
   simp only [Function.comp_apply, extChartAt_coe_symm, modelWithCornersSelf_coe_symm, id_eq]
   rw [I.coe_chartAt_interior_symm_apply x hv]
 
+/-- A function on `M` is `C^n` at an interior point exactly when its restriction to the interior
+is `C^n` there. No manifold regularity is needed. -/
+theorem contMDiffAt_comp_subtypeVal_interior_iff {n : WithTop ℕ∞} {f : M → N}
+    {x : I.interior M} :
+    ContMDiffAt 𝓘(𝕜, E) J n (f ∘ Subtype.val) x ↔ ContMDiffAt I J n f x := by
+  rw [contMDiffAt_iff_source, contMDiffAt_iff_source, ModelWithCorners.range_eq_univ,
+    contMDiffWithinAt_univ, I.extChartAt_interior_apply]
+  have hr : range I ∈ 𝓝 (extChartAt I (x : M) x) :=
+    range_mem_nhds_isInteriorPoint x.property
+  have heq := I.comp_subtypeVal_comp_extChartAt_symm_eventuallyEq f x
+  rw [I.extChartAt_interior_apply] at heq
+  constructor
+  · intro h
+    exact (h.congr_of_eventuallyEq heq.symm).contMDiffWithinAt
+  · intro h
+    exact (h.contMDiffAt hr).congr_of_eventuallyEq heq
+
+/-- A function on `M` is `C^n` on the interior exactly when its restriction to the interior is
+`C^n`. No manifold regularity is needed. -/
+theorem contMDiff_comp_subtypeVal_interior_iff {n : WithTop ℕ∞} {f : M → N} :
+    ContMDiff 𝓘(𝕜, E) J n (f ∘ (Subtype.val : I.interior M → M)) ↔
+      ContMDiffOn I J n f (I.interior M) := by
+  constructor
+  · intro hf x hx
+    exact ((I.contMDiffAt_comp_subtypeVal_interior_iff (J := J) (n := n)
+      (f := f) (x := ⟨x, hx⟩)).1 (hf ⟨x, hx⟩)).contMDiffWithinAt
+  · intro hf x
+    apply (I.contMDiffAt_comp_subtypeVal_interior_iff (J := J) (n := n) (f := f)).2
+    exact (hf x x.property).contMDiffAt
+      ((I.isOpen_interior_of_finiteDimensional M).mem_nhds x.property)
+
 /-- A map into the interior and its composite with the inclusion into `M` are written alike in
 the extended preferred charts. -/
 theorem writtenInExtChartAt_subtypeVal_comp (f : N → I.interior M) (x : N) :
@@ -382,6 +419,22 @@ theorem isLocalDiffeomorph_subtypeVal_interior {n : WithTop ℕ∞} [IsManifold 
   -- Near the chart image of `x`, the chart at `x` undoes its inverse.
   filter_upwards [(isOpen_extChartAt_target (I := 𝓘(𝕜, E)) x).mem_nhds hx] with v hv
   exact (extChartAt 𝓘(𝕜, E) x).right_inv hv
+
+/-- Extension by one of a function `g` that is `C^n` on the interior is `C^n` when its
+multiplicative topological support stays in the interior. -/
+@[to_additive /-- Extension by zero of a function `g` that is `C^n` on the interior is `C^n` when
+its topological support stays in the interior. -/]
+theorem _root_.ContMDiff.extend_one_of_mulTSupport_subset_interior {n : WithTop ℕ∞}
+    [One N] {g : I.interior M → N}
+    (hg : ContMDiff 𝓘(𝕜, E) J n g) (hs : mulTSupport (Subtype.val.extend g 1) ⊆ I.interior M) :
+    ContMDiff I J n (Subtype.val.extend g 1) := by
+  apply contMDiff_of_mulTSupport
+  intro x hxT
+  let xi : I.interior M := ⟨x, hs hxT⟩
+  apply (I.contMDiffAt_comp_subtypeVal_interior_iff (J := J) (n := n)
+    (f := Subtype.val.extend g 1) (x := xi)).1
+  rw [Function.extend_comp Subtype.val_injective]
+  exact hg.contMDiffAt
 
 end Derivative
 

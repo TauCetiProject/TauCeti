@@ -26,7 +26,9 @@ onto the actual reduced unit subgroup `unitPeriodMatrixSubgroup a b N`.
 For any commutative ring `R` equipped with a ring isomorphism `e : R ≃+* QuadraticAlgebra ℤ a b`,
 this induces a canonical group isomorphism (`residueUnitsQuotientPeriodMatrixEquiv`) between
 `(R ⧸ (N))ˣ` modulo the image of `Rˣ` and the matrix quotient
-`periodMatrixGroup (a : ZMod N) (b : ZMod N) ⧸ unitPeriodMatrixSubgroup a b N`. For `N ∣ N'`,
+`periodMatrixGroup (a : ZMod N) (b : ZMod N) ⧸ unitPeriodMatrixSubgroup a b N`. An element of `R`
+reduces to the residue unit of a matrix `M` exactly when its multiplication matrix reduces to `M`
+(`mk_eq_coe_unitsQuotientSpanNatCastPeriodEquivOfRingEquiv_symm_iff`). For `N ∣ N'`,
 `unitsQuotientSpanNatCastPeriodEquivOfRingEquiv` intertwines reduction of residue units from
 `R ⧸ (N')` to `R ⧸ (N)` with reduction of multiplication matrices from `ZMod N'` to `ZMod N`
 (`unitsQuotientSpanNatCastPeriodEquivOfRingEquiv_map_factor`).
@@ -225,6 +227,29 @@ theorem coe_unitsQuotientSpanNatCastPeriodEquivOfRingEquiv_symm {R : Type*} [Com
         ((quotientSpanNatCastEquiv a b N).symm
           ⟨(M : GL (Fin 2) (ZMod N)) 1 1, (M : GL (Fin 2) (ZMod N)) 1 0⟩) := by
   simp
+
+/-- **Residues and multiplication matrices.** An element `x` of `R` reduces modulo `(N)` to the
+residue unit with multiplication matrix `M` exactly when the multiplication matrix of `e x`,
+reduced modulo `N`, is `M`. -/
+theorem mk_eq_coe_unitsQuotientSpanNatCastPeriodEquivOfRingEquiv_symm_iff {R : Type*}
+    [CommRing R] {a b : ℤ} (e : R ≃+* QuadraticAlgebra ℤ a b) (N : ℕ) (x : R)
+    (M : periodMatrixGroup (a : ZMod N) (b : ZMod N)) :
+    Ideal.Quotient.mk (Ideal.span {(N : R)}) x =
+        ((unitsQuotientSpanNatCastPeriodEquivOfRingEquiv e N).symm M :
+          R ⧸ Ideal.span {(N : R)}) ↔
+      (e x).periodMulMatrix.map (Int.castRingHom (ZMod N)) =
+        ((M : GL (Fin 2) (ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N)) := by
+  set z := periodUnitMatrixEquiv.symm M
+  have hz : (z : QuadraticAlgebra (ZMod N) a b) = ⟨(M : GL (Fin 2) (ZMod N)) 1 1,
+      (M : GL (Fin 2) (ZMod N)) 1 0⟩ := coe_periodUnitMatrixEquiv_symm M
+  have hzM : (z : QuadraticAlgebra (ZMod N) a b).periodMulMatrix =
+      ((M : GL (Fin 2) (ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N)) := by
+    rw [← coe_periodUnitMatrix, ← coe_periodUnitMatrixEquiv, MulEquiv.apply_symm_apply]
+  -- Both sides say that the reduction of `e x` is the bottom-row element `z` of `M`.
+  rw [coe_unitsQuotientSpanNatCastPeriodEquivOfRingEquiv_symm, RingEquiv.eq_symm_apply,
+    Ideal.quotientEquiv_mk, RingEquiv.eq_symm_apply, quotientSpanNatCastEquiv_mk,
+    ← periodMulMatrix_mapRingHom, ← hz, ← hzM]
+  exact periodMulMatrix_injective.eq_iff.symm
 
 /-- `unitsQuotientSpanNatCastPeriodEquivOfRingEquiv` intertwines reduction of `Rˣ` modulo `(N)`
 with `unitPeriodMatrixHom` along `e`. -/

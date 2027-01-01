@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Computability.Primrec.List
 public import Mathlib.Data.List.Rotate
+public import Mathlib.Data.List.Sort
 public import TauCeti.Data.List.Sections
 
 /-!
@@ -16,7 +17,10 @@ Rotation and cyclic-permutation testing are primitive recursive on the standard 
 encoding. The bounded rotation criterion includes the empty list, so it also applies to
 cyclic reductions of trivial free-group words.
 
-Being a prefix of a list is a primitive-recursive relation (`List.primrecRel_isPrefix`).
+Being a prefix of a list is a primitive-recursive relation (`List.primrecRel_isPrefix`). Checking
+adjacent list elements against a primitive-recursive relation (`List.primrecPred_isChain`), and in
+particular checking that a list is strictly increasing (`List.primrecPred_sortedLT`), is a
+primitive-recursive predicate.
 
 Searching a list for its first element passing a test, `List.find?`, is primitive recursive.
 Over `List.range n` this is the bounded least-witness search of finite-stage constructions,
@@ -160,5 +164,34 @@ theorem primrecRel_isRotated : PrimrecRel (IsRotated : List α → List α → P
     (Primrec.list_range.comp (Primrec.succ.comp (Primrec.list_length.comp Primrec.fst)))
     Primrec.id).primrecRel.of_eq fun u v => by
       simp only [List.mem_range, Nat.lt_succ_iff, id_eq, isRotated_iff_mod]
+
+/-- Adjacent elements of a list satisfying a primitive-recursive relation `R` is a
+primitive-recursive predicate. -/
+theorem primrecPred_isChain {R : α → α → Prop} (hR : PrimrecRel R) :
+    PrimrecPred (IsChain R) := by
+  classical
+  have hstep : Primrec fun q : α × List α × Bool =>
+      Option.casesOn q.2.1.head? true (fun b => decide (R q.1 b)) && q.2.2 :=
+    Primrec.and.comp
+      (Primrec.option_casesOn
+        (Primrec.list_head?.comp (Primrec.fst.comp Primrec.snd))
+        (Primrec.const true)
+        (hR.decide.comp (Primrec.fst.comp Primrec.fst) Primrec.snd).to₂)
+      (Primrec.snd.comp Primrec.snd)
+  refine Primrec.primrecPred
+    ((Primrec.list_rec Primrec.id (Primrec.const true)
+      (hstep.comp Primrec.snd).to₂).of_eq fun l => ?_)
+  induction l with
+  | nil => simp
+  | cons a t ih =>
+    cases t with
+    | nil => simp
+    | cons b u => simpa using congrArg (decide (R a b) && ·) ih
+
+/-- Being strictly increasing (`List.SortedLT`) is a primitive-recursive predicate whenever `<` is
+a primitive-recursive relation. -/
+theorem primrecPred_sortedLT [Preorder α] (hlt : PrimrecRel ((· < ·) : α → α → Prop)) :
+    PrimrecPred (SortedLT (α := α)) :=
+  (primrecPred_isChain hlt).of_eq fun _ => sortedLT_iff_isChain.symm
 
 end List

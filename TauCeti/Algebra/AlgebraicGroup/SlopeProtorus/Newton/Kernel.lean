@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Center.Basic
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.SplitPoints
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.Rational
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.GaloisDescent
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.GroupLike
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Regular
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Product.Homomorphism
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.SlopeSpace.Basic
 import TauCeti.Algebra.Bialgebra.Hom.Basic
@@ -60,6 +62,10 @@ are in the root namespace for dot notation, are in the namespace
   basic, and conversely if the center of `G` is finite.
 * `isBasic_iff_mem_newtonKernel_of_forall_cocharacter`: for `G` of finite type, the converse holds
   if every central cocharacter of `G` over `E` is trivial.
+* `mk_mapDomain_mem_newtonKernel_iff`: for a homomorphism `f : G → G'`, the image of the class of
+  `b` is in the Newton kernel of `G'` exactly when `ν_b` factors through the kernel of `f`.
+* `isBasic_iff_mapDomain_mem_newtonKernel`: if the kernel of `f` is the center of `G`, then a class
+  is basic exactly when its image is in the Newton kernel of `G'`.
 * `one_mem_newtonKernel`, `mul_mem_newtonKernel`, `inv_mem_newtonKernel_iff`,
   `pow_mem_newtonKernel_iff`, `IsOfFinOrder.mem_newtonKernel`: the identity, products, inverses,
   powers and classes of finite order, for commutative `G`.
@@ -75,10 +81,12 @@ are in the root namespace for dot notation, are in the namespace
 
 public section
 
-open ValuativeRel WithConv
+open CategoryTheory ValuativeRel WithConv
 open scoped TensorProduct
 
 namespace TauCeti.MaxUnramifiedCompletion.KottwitzSet
+
+universe v
 
 variable {E : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E]
   [IsNonarchimedeanLocalField E]
@@ -337,5 +345,32 @@ theorem isBasic_iff_mem_newtonKernel
     BialgHom.unitBialgHom_comp_counitBialgHom_comp]
 
 end CommRing
+
+section Kernel
+
+variable {H K : _root_.CommHopfAlgCat.{v} E} {f : H ⟶ K}
+
+/-- **The Newton kernel under a homomorphism.** Let `f` be the coordinate map of a homomorphism
+`G → G'`. The image of the class of `b` in `B(G')` is in the Newton kernel of `G'` exactly when
+`ν_b` factors through the scheme-theoretic kernel of `G → G'`. -/
+theorem mk_mapDomain_mem_newtonKernel_iff {b : WithConv (K →ₐ[E] Breve E)} :
+    (.mk _ (BialgHom.mapDomain f.hom b) : KottwitzSet E H) ∈ newtonKernel E H ↔
+      ∀ x ∈ CommHopfAlgCat.kernelHopfIdeal f, newtonHom b (1 ⊗ₜ x) = 0 := by
+  rw [mk_mem_newtonKernel_iff, ← newtonHom_comp_map]
+  exact f.comp_map_id_eq_unitBialgHom_comp_counitBialgHom_iff _
+
+/-- **Basic classes and the quotient by the center.** Let `f` be the coordinate map of a
+homomorphism `G → G'` whose scheme-theoretic kernel is the center of `G`, for instance
+`G → G / Z(G)`. A class in `B(G)` is basic exactly when its image in `B(G')` is in the Newton kernel
+of `G'`. Here `G` need not be connected. -/
+theorem isBasic_iff_mapDomain_mem_newtonKernel
+    (hf : CommHopfAlgCat.kernelHopfIdeal f = CommHopfAlgCat.centerDefiningIdeal K)
+    {x : KottwitzSet E K} :
+    x.IsBasic ↔ AlgHom.TwistedConjClasses.mapDomain _ f.hom x ∈ newtonKernel E H := by
+  obtain ⟨b, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ x
+  rw [AlgHom.TwistedConjClasses.mapDomain_mk, mk_mapDomain_mem_newtonKernel_iff, hf]
+  exact isBasic_mk_iff_forall_mem_centerDefiningIdeal
+
+end Kernel
 
 end TauCeti.MaxUnramifiedCompletion.KottwitzSet
