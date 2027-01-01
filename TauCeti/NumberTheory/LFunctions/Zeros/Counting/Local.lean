@@ -336,8 +336,7 @@ theorem exists_norm_entireCompletion_le_mul_analyticConductorAt_rpow_of_le_abs {
   have hR' : ∀ μ ∈ d.gammaR, ‖μ‖ ≤ max M 0 := fun μ hμ ↦ (hR μ hμ).1.trans (le_max_left M 0)
   have hC' : ∀ ν ∈ d.gammaC, ‖ν‖ ≤ max M 0 := fun ν hν ↦ (hC ν hν).1.trans (le_max_left M 0)
   have hSL : (∑' k, ‖LSeries.term d.coeff ((1 + 2 : ℝ) : ℂ) k‖) ≤ max S₀ 1 := by
-    rw [show ((1 + 2 : ℝ) : ℂ) = 3 by norm_num]
-    exact hS.trans (le_max_left _ _)
+    simpa [show ((1 + 2 : ℝ) : ℂ) = 3 by norm_num] using hS.trans (le_max_left _ _)
   -- The upper bound on the disc.
   have hupper := fun s (hs : s ∈ closedBall (2 + T * I) 4) ↦
     norm_entireCompletion_le_of_mem_closedBall (KL := CL * max S₀ 1) hm (le_max_right M 0) hR'
@@ -349,17 +348,14 @@ theorem exists_norm_entireCompletion_le_mul_analyticConductorAt_rpow_of_le_abs {
         (Real.rpow_nonneg (d.analyticConductorAt_pos s).le _))) hT hs
   -- The lower bound at the base point `c = 2 + iT`.
   have hcim : (2 + T * I).im = T := by simp
-  have hmax := le_max_left T₀ (max Tγ 1)
   have hmax' := le_max_right T₀ (max Tγ 1)
   have hγc0 : d.gammaFactor (2 + T * I) ≠ 0 := gammaFactor_ne_zero_of_stirling hC₁
     (by rw [hcim]; linarith [le_max_right Tγ 1])
     (hγ d rfl hR' hC' _ (by norm_num) (by rw [hcim]; linarith [le_max_left Tγ 1])).1
   have hlow := mul_le_norm_entireCompletion_two_add hm hD hγc0
-    (hPlow _ (by rw [hcim]; linarith)) hκ.le hκL
-  have hlow0 : 0 < κP * κ * ((d.conductor : ℝ) * ‖d.gammaFactor (2 + T * I)‖) := by
-    have := norm_pos_iff.2 hγc0
-    positivity
-  refine ⟨norm_pos_iff.1 (hlow0.trans_le hlow), fun s hs ↦ (hupper s hs).trans ?_⟩
+    (hPlow _ (by rw [hcim]; linarith [le_max_left T₀ (max Tγ 1)])) hκ.le hκL
+  refine ⟨norm_pos_iff.1 (lt_of_lt_of_le (by have := norm_pos_iff.2 hγc0; positivity) hlow),
+    fun s hs ↦ (hupper s hs).trans ?_⟩
   have hq := d.analyticConductorAt_pos (T * I)
   rw [← hE, Real.mul_rpow (by positivity) hq.le]
   calc _ = KP * (C₂ / C₁ * Real.exp (4 * (Real.pi * d.degree / 4))) * (CL * max S₀ 1) *
