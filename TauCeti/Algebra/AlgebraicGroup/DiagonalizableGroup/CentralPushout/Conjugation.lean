@@ -31,10 +31,8 @@ lemmas apply.
 
 * `TauCeti.DiagonalizableGroup.CentralPushout.isNormal_kerOfSurjective_inl`: the group `G` is a
   normal closed subgroup.
-* `TauCeti.DiagonalizableGroup.CentralPushout.toBialgHom_conjugationBialgEquiv_mk`: the class of
-  `(g, χ)` acts as conjugation by `g`.
-* `TauCeti.DiagonalizableGroup.CentralPushout.conjugationBialgEquiv_mk_one`: the points of `D(Y)`
-  act trivially.
+* `TauCeti.DiagonalizableGroup.CentralPushout.conjugationBialgEquiv_mk`: the class of `(g, χ)` acts
+  as conjugation by `g`. In particular, the points of `D(Y)` act trivially.
 -/
 
 public section
@@ -68,23 +66,12 @@ abbrev conjugationBialgEquiv (y : WithConv (centralPushout hε hp →ₐ[R] R)) 
 
 /-- Conjugation by the class of `(g, χ)` is conjugation by `g`. -/
 @[simp]
-theorem toBialgHom_conjugationBialgEquiv_mk (x : WithConv (H →ₐ[R] R) × (Y →* Rˣ)) :
-    (conjugationBialgEquiv (mk hε hp x)).toBialgHom =
-      (pointConjugationBialgEquiv x.1).toBialgHom := by
-  refine ((isNormal_kerOfSurjective_inl hε hp).eq_conjugationBialgEquiv fun A _ _ g ↦ ?_).symm
+theorem conjugationBialgEquiv_mk (x : WithConv (H →ₐ[R] R) × (Y →* Rˣ)) :
+    conjugationBialgEquiv (mk hε hp x) = pointConjugationBialgEquiv x.1 := by
+  refine BialgEquiv.toBialgHom_injective
+    ((isNormal_kerOfSurjective_inl hε hp).eq_conjugationBialgEquiv fun A _ _ g ↦ ?_).symm
   rw [mapDomain_pointConjugationBialgEquiv, mapDomain_inl, mapDomain_inl, mapValue_mk,
     eq_mul_inv_iff_mul_eq, ← map_mul, ← map_mul]
   exact congrArg _ (Prod.ext (inv_mul_cancel_right _ _) (MonoidHom.ext fun _ ↦ mul_comm _ _))
-
-/-- The points of `D(Y)` act trivially on `G`. -/
-@[simp]
-theorem conjugationBialgEquiv_mk_one (χ : Y →* Rˣ) :
-    conjugationBialgEquiv (mk hε hp (1, χ)) = .refl R H := by
-  refine BialgEquiv.toBialgHom_injective
-    ((isNormal_kerOfSurjective_inl hε hp).eq_conjugationBialgEquiv fun A _ _ g ↦ ?_).symm
-  rw [BialgEquiv.refl_toBialgHom, BialgHom.mapDomain_id, MonoidHom.id_apply, mapDomain_inl,
-    mapValue_mk, eq_mul_inv_iff_mul_eq, ← map_mul, ← map_mul, map_one]
-  exact congrArg _ (Prod.ext ((mul_one _).trans (one_mul _).symm)
-    (MonoidHom.ext fun _ ↦ mul_comm _ _))
 
 end TauCeti.DiagonalizableGroup.CentralPushout

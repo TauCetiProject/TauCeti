@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.RootsOfUnity.Inclusion
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Coefficients.Basic
 import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Topology.Algebra.OpenSubgroup
+import TauCeti.Algebra.AlgebraicGroup.CharacterValue
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Topology
 import TauCeti.Algebra.AlgebraicGroup.Product.Topology
 import TauCeti.Algebra.Group.Hom.Powers
@@ -268,6 +269,15 @@ def dCoordinate : 𝒪E :=
 theorem isGroupLikeElem_dCoordinate : IsGroupLikeElem k (dCoordinate hε) :=
   (MonoidAlgebra.isGroupLikeElem_single_one _).map _
 
+/-- The character `[(g, z)] ↦ z²` of `(G × 𝔾ₘ) / μ₂`, as a group-like element. Its values at points
+are given by `GroupLike.characterValue`. -/
+def dGroupLike : GroupLike k 𝒪E := ⟨dCoordinate hε, isGroupLikeElem_dCoordinate hε⟩
+
+/-- The function underlying the character `dGroupLike` is `dCoordinate`. -/
+@[simp]
+theorem val_dGroupLike : (dGroupLike hε : 𝒪E) = dCoordinate hε :=
+  (rfl)
+
 variable {A : Type*} [CommRing A] [Algebra k A]
 
 /-- The value of the function `[(g, z)] ↦ z²` at a point of `(G × 𝔾ₘ) / μ₂` is the value at `1` of
@@ -283,19 +293,17 @@ theorem ofConv_dCoordinate (y : WithConv (𝒪E →ₐ[k] A)) :
 theorem mul_ofConv_dCoordinate (y y' : WithConv (𝒪E →ₐ[k] A)) :
     (y * y').ofConv (dCoordinate hε) =
       y.ofConv (dCoordinate hε) * y'.ofConv (dCoordinate hε) := by
-  simp only [ofConv_dCoordinate, map_mul, _root_.mul_apply, Units.val_mul]
+  simp only [← val_dGroupLike, ← GroupLike.val_characterValue, map_mul, Units.val_mul]
 
 /-- The value of the function `[(g, z)] ↦ z²` at the unit is `1`. -/
-@[simp]
-theorem one_ofConv_dCoordinate :
-    (1 : WithConv (𝒪E →ₐ[k] A)).ofConv (dCoordinate hε) = 1 := by
-  rw [ofConv_dCoordinate, map_one, map_one, _root_.one_apply, Units.val_one]
+theorem one_ofConv_dCoordinate : (1 : WithConv (𝒪E →ₐ[k] A)).ofConv (dCoordinate hε) = 1 := by
+  rw [← val_dGroupLike, ← GroupLike.val_characterValue, map_one, Units.val_one]
 
 /-- The values of the function `[(g, z)] ↦ z²` at `y⁻¹` and at `y` are inverse to each other. -/
-@[simp]
 theorem inv_ofConv_dCoordinate_mul (y : WithConv (𝒪E →ₐ[k] A)) :
     y⁻¹.ofConv (dCoordinate hε) * y.ofConv (dCoordinate hε) = 1 := by
-  rw [← mul_ofConv_dCoordinate, inv_mul_cancel, one_ofConv_dCoordinate]
+  rw [← val_dGroupLike, ← GroupLike.val_characterValue, ← GroupLike.val_characterValue, map_inv,
+    Units.inv_mul]
 
 /-- The value of the function `[(g, z)] ↦ z²` at the class of `(g, χ)`, where `χ` is the character
 `n ↦ z ^ n` of `ℤ`. -/

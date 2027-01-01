@@ -382,8 +382,8 @@ def fiberClassFunctionsEquivOfSq (hz : z ^ 2 = q) (τ : H →ₐc[k] H) :
     fiberClassFunctions hε q τ ≃ₐ[k] twistedClassFunctions τ :=
   (fiberClassFunctionsEquiv (mk_one_ofConv_dCoordinate hε hz) τ).trans <|
     Subalgebra.equivOfEq _ _ <| by
-      rw [CentralPushout.conjugationBialgEquiv_mk_one, BialgEquiv.refl_toBialgHom,
-        BialgHom.comp_id]
+      rw [CentralPushout.conjugationBialgEquiv_mk, HopfAlgebra.pointConjugationBialgEquiv_one,
+        BialgEquiv.refl_toBialgHom, BialgHom.comp_id]
 
 /-- The isomorphism given by a square root `z` of `q` is the translation by `[(1, z)]`. -/
 @[simp]

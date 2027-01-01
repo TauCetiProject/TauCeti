@@ -156,12 +156,18 @@ noncomputable def IsNormal.conjugationBialgEquiv (g : WithConv (H →ₐ[R] R)) 
       (conjugate_le_iff_le_conjugate_inv _ _ g).mpr (hN.le_conjugate g⁻¹)).trans
         (kerLiftBialgEquiv f hf)
 
+/-- Conjugation on `N`, applied to the restriction to `N` of a function `x` on `G`, is the
+restriction of the conjugate of `x`. -/
+@[simp]
+theorem IsNormal.conjugationBialgEquiv_apply (g : WithConv (H →ₐ[R] R)) (x : H) :
+    hN.conjugationBialgEquiv g (f x) = f (pointConjugationBialgEquiv g x) := by
+  simp [conjugationBialgEquiv, ← pointConjugationBialgEquiv_toAlgHom]
+
 /-- On coordinate rings, conjugation on `N` is the restriction to `N` of conjugation on `G`. -/
 theorem IsNormal.conjugationBialgEquiv_comp (g : WithConv (H →ₐ[R] R)) :
     (hN.conjugationBialgEquiv g).toBialgHom.comp f =
-      f.comp (pointConjugationBialgEquiv g).toBialgHom := by
-  ext x
-  simp [conjugationBialgEquiv, ← pointConjugationBialgEquiv_toAlgHom]
+      f.comp (pointConjugationBialgEquiv g).toBialgHom :=
+  BialgHom.ext (hN.conjugationBialgEquiv_apply g)
 
 /-- **The image in `G` of the conjugate of a point `n` of `N`** by a rational point `g` is
 `g * n * g⁻¹`. -/
