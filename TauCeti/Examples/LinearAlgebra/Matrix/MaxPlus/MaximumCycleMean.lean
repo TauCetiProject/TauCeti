@@ -23,9 +23,9 @@ where `m` is the number of these visits, and every `m` with `2 * m ≤ L` occurs
   (`cycleMeans_vanDerWoudeOlsder`): `Matrix.cycleMeans` allows repeated vertices, and the set of
   cycle means of a finite matrix can be infinite.
 * The closed walks of length at most `4` have the means `0`, `1 / 2`, `2 / 3` and `1`
-  (`cycleMeans_vanDerWoudeOlsder_length_le_four`).
+  (`ofPred_length_le_four_cycleWeight_vanDerWoudeOlsder_eq`).
 * The cycles without repeated vertices have only the means `0` and `1`
-  (`cycleMeans_vanDerWoudeOlsder_injective`). The greatest mean is the same, as
+  (`ofPred_injective_cycleWeight_vanDerWoudeOlsder_eq`). The greatest mean is the same, as
   `Matrix.exists_isGreatest_cycleMeans` predicts.
 
 ## References
@@ -127,7 +127,7 @@ theorem cycleMeans_vanDerWoudeOlsder :
 
 /-- The closed walks of length at most `4` in `vanDerWoudeOlsder` have the means `0`, `1 / 2`,
 `2 / 3` and `1`. -/
-theorem cycleMeans_vanDerWoudeOlsder_length_le_four :
+theorem ofPred_length_le_four_cycleWeight_vanDerWoudeOlsder_eq :
     {μ : ℝ | ∃ k, k + 1 ≤ 4 ∧ ∃ c : Fin (k + 1) → Fin 2,
       vanDerWoudeOlsder.cycleWeight c = ↑((k + 1) • μ)} = {0, 1 / 2, 2 / 3, 1} := by
   ext μ
@@ -145,7 +145,7 @@ theorem cycleMeans_vanDerWoudeOlsder_length_le_four :
     · exact ⟨1, by norm_num, 1, by norm_num, by norm_num⟩
 
 /-- The cycles without repeated vertices in `vanDerWoudeOlsder` have the means `0` and `1` only. -/
-theorem cycleMeans_vanDerWoudeOlsder_injective :
+theorem ofPred_injective_cycleWeight_vanDerWoudeOlsder_eq :
     {μ : ℝ | ∃ k, ∃ c : Fin (k + 1) → Fin 2, Function.Injective c ∧
       vanDerWoudeOlsder.cycleWeight c = ↑((k + 1) • μ)} = {0, 1} := by
   ext μ

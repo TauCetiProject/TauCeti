@@ -269,14 +269,11 @@ theorem mpPattern_swap : swap.mpPattern = !![0, 1; 1, 0] := by
 
 /-- The ordinary powers of the pattern of the swap are the patterns of its max-plus powers. -/
 theorem pow_mpPattern_swap (k : ℕ) : swap.mpPattern ^ k = (mpPow swap k).mpPattern := by
-  have hone : (mpOne : Matrix (Fin 2) (Fin 2) (WithBot ℝ)).mpPattern = 1 := by
-    ext i j
-    simp [mpPattern_apply, mpOne_apply, Matrix.one_apply]
   have hsq : swap.mpPattern ^ 2 = 1 := by
     simp [mpPattern_swap, sq, one_fin_two]
   rw [mpPow_swap]
   obtain ⟨m, rfl | rfl⟩ := Nat.even_or_odd' k
-  · simp [pow_mul, hsq, hone]
+  · simp [pow_mul, hsq]
   · simp [pow_succ, pow_mul, hsq]
 
 /-- The square of the swap is `mpOne`, whose pattern of finite entries is not irreducible: the
