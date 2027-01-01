@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.PresentedMonoid.Basic
 public import Mathlib.Data.List.Perm.Basic
+public import Mathlib.Data.List.Sort
 public import Mathlib.Order.Interval.Set.OrdConnected
 
 /-!
@@ -39,6 +40,9 @@ the **plactic monoid** `TauCeti.Plactic α` of Lascoux and Schützenberger.
 * `List.KnuthEquiv.filter`: it is preserved by keeping only the letters in an order-connected set,
   in particular the letters below a bound (`List.KnuthEquiv.filter_lt`) or those from a bound on
   (`List.KnuthEquiv.filter_le`).
+* `List.KnuthEquiv.eq_of_sortedLE`: a weakly increasing word is Knuth equivalent only to itself.
+* `List.KnuthEquiv.pairwise_iff`: for a monotone map `f`, whether the letters of each fibre of `f`
+  occur in weakly increasing order is invariant under Knuth equivalence.
 * `TauCeti.knuthCon_iff` and `TauCeti.Plactic.mk_eq_mk_iff`: the congruence `TauCeti.knuthCon` is
   Knuth equivalence, so two words have the same class in the plactic monoid exactly when they are
   Knuth equivalent.
@@ -181,6 +185,65 @@ theorem KnuthEquiv.filter_lt [DecidableLT α] (k : α) (h : KnuthEquiv u v) :
 theorem KnuthEquiv.filter_le [DecidableLE α] (k : α) (h : KnuthEquiv u v) :
     KnuthEquiv (u.filter (k ≤ ·)) (v.filter (k ≤ ·)) :=
   h.filter (by simpa only [decide_eq_true_eq, Set.Ici_def] using Set.ordConnected_Ici)
+
+/-- Neither side of a Knuth relation is weakly increasing: each has two adjacent letters in
+strictly decreasing order. -/
+theorem KnuthMove.not_sortedLE (h : KnuthMove u v) : ¬u.SortedLE ∧ ¬v.SortedLE := by
+  have key {u v l : List α} (h : (u ++ l ++ v).SortedLE) : l.Pairwise (· ≤ ·) :=
+    (pairwise_append.mp (pairwise_append.mp (sortedLE_iff_pairwise.mp h)).1).2.1
+  cases h with
+  | xzy u v hxy hyz =>
+    refine ⟨fun h => ?_, fun h => ?_⟩ <;> have := key h <;> simp only [pairwise_cons] at this
+    · exact not_le_of_gt hyz (this.2.1 _ (mem_singleton_self _))
+    · exact not_le_of_gt hyz ((this.1 _ (by simp)).trans hxy)
+  | yxz u v hxy hyz =>
+    refine ⟨fun h => ?_, fun h => ?_⟩ <;> have := key h <;> simp only [pairwise_cons] at this
+    · exact not_le_of_gt hxy (this.1 _ (by simp))
+    · exact not_le_of_gt hxy (hyz.trans (this.2.1 _ (mem_singleton_self _)))
+
+/-- **A weakly increasing word is Knuth equivalent only to itself.** -/
+theorem KnuthEquiv.eq_of_sortedLE (h : KnuthEquiv u v) (hv : v.SortedLE) : u = v := by
+  -- A class containing a weakly increasing word admits no Knuth relation, in either direction.
+  suffices ∀ u v : List α, Relation.EqvGen KnuthMove u v → (u.SortedLE ∨ v.SortedLE) → u = v from
+    this u v h (.inr hv)
+  intro u v h
+  induction h with
+  | rel u v h => exact fun h' => h'.elim (absurd · h.not_sortedLE.1) (absurd · h.not_sortedLE.2)
+  | refl => exact fun _ => rfl
+  | symm u v _ ih => exact fun h' => (ih h'.symm).symm
+  | trans u v w _ _ ih₁ ih₂ =>
+    rintro (hu | hw)
+    · obtain rfl := ih₁ (.inl hu)
+      exact ih₂ (.inl hu)
+    · obtain rfl := ih₂ (.inr hw)
+      exact ih₁ (.inr hw)
+
+/-- **Knuth equivalence preserves the order of the letters within the fibres of a monotone map**:
+for a monotone `f`, the letters of each fibre of `f` occur in weakly increasing order in one of two
+Knuth equivalent words exactly when they do in the other. A fibre is an order-connected set of
+letters, to which Knuth equivalent words restrict to Knuth equivalent words, and a weakly increasing
+word is Knuth equivalent only to itself. -/
+theorem KnuthEquiv.pairwise_iff {β : Type*} [PartialOrder β] {f : α → β} (hf : Monotone f)
+    (h : KnuthEquiv u v) :
+    (u.Pairwise fun a b => f a = f b → a ≤ b) ↔ v.Pairwise fun a b => f a = f b → a ≤ b := by
+  classical
+  suffices key : ∀ {u v : List α}, KnuthEquiv u v →
+      (v.Pairwise fun a b => f a = f b → a ≤ b) → u.Pairwise fun a b => f a = f b → a ≤ b from
+    ⟨key h.symm, key h⟩
+  intro u v h hv
+  refine pairwise_iff_forall_sublist.mpr fun {a b} hab hfab => ?_
+  -- Restrict both words to the fibre of `f a`, which contains `a` and `b`.
+  have hp : {x | decide (f x = f a)}.OrdConnected := ⟨fun x hx y hy z hz => by
+    simp only [Set.mem_ofPred_eq, decide_eq_true_eq] at hx hy ⊢
+    exact le_antisymm (hy ▸ hf hz.2) (hx ▸ hf hz.1)⟩
+  have hsorted : (v.filter fun x => decide (f x = f a)).SortedLE :=
+    sortedLE_iff_pairwise.mpr <| pairwise_filter.mpr <| hv.imp fun h hx hy => h <| by
+      simp only [decide_eq_true_eq] at hx hy
+      rw [hx, hy]
+  have hsub := hab.filter fun x => decide (f x = f a)
+  rw [(h.filter hp).eq_of_sortedLE hsorted] at hsub
+  simp only [filter_cons, decide_true, ↓reduceIte, hfab.symm, filter_nil] at hsub
+  exact pairwise_iff_forall_sublist.mp (sortedLE_iff_pairwise.mp hsorted) hsub
 
 end Preorder
 

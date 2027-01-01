@@ -27,7 +27,11 @@ less than `k` exactly when its label is less than the number of entries of `T` l
 (`TauCeti.SkewSemistandardYoungTableau.standardize_lt_sum_content_iff`). So standardization is
 injective on the tableaux of a given shape and content
 (`TauCeti.SkewSemistandardYoungTableau.eq_of_standardize_eq_of_content_eq`). The content is needed:
-the one-row tableaux `0 0` and `0 1` have the same standardization.
+the one-row tableaux `0 0` and `0 1` have the same standardization. Conversely, relabelling a
+standard tableau along a monotone map `f`, under which labels with the same image increase from left
+to right, gives a semistandard tableau
+(`TauCeti.SkewStandardYoungTableau.destandardize`) whose standardization is the original one
+(`TauCeti.SkewStandardYoungTableau.standardize_destandardize`).
 
 The Knuth reading word of the standardization is the standardization of the Knuth reading word; this
 is `TauCeti.SkewSemistandardYoungTableau.knuthReadingWord_toSemistandard_standardize`, in
@@ -37,6 +41,8 @@ is `TauCeti.SkewSemistandardYoungTableau.knuthReadingWord_toSemistandard_standar
 
 * `TauCeti.SkewSemistandardYoungTableau.standardize`: the standardization of a semistandard skew
   tableau.
+* `TauCeti.SkewStandardYoungTableau.destandardize`: the relabelling of a standard skew tableau
+  along a monotone map, a semistandard tableau with that standardization.
 
 ## References
 
@@ -192,5 +198,55 @@ theorem SkewStandardYoungTableau.standardize_toSemistandard
     (S : SkewStandardYoungTableau inner outer) : S.toSemistandard.standardize = S :=
   SkewSemistandardYoungTableau.standardize_eq_iff.mpr fun a b h => .inl <| by
     simpa only [toSemistandard_apply, Fin.val_fin_lt] using h
+
+namespace SkewStandardYoungTableau
+
+/-- The **destandardization** of a standard skew tableau `T` along a monotone relabelling `f` of
+its labels: the semistandard tableau with the entry `f (T c)` in each cell `c` of the skew shape.
+It is defined when any two labels with the same image under `f` increase from left to right, and
+then its standardization is `T` (`TauCeti.SkewStandardYoungTableau.standardize_destandardize`). -/
+def destandardize (T : SkewStandardYoungTableau inner outer) (f : ℕ → ℕ) (hf : Monotone f)
+    (hT : ∀ a b, T a < T b → f (T a) = f (T b) → a.val.2 < b.val.2) :
+    SkewSemistandardYoungTableau inner outer where
+  entry i j := if h : (i, j) ∈ outer.cells \ inner.cells then f (T ⟨(i, j), h⟩) else 0
+  le := T.le
+  row_weak' {i j₁ j₂} hj h₁ h₂ := by
+    have ha : (i, j₁) ∈ outer.cells \ inner.cells :=
+      Finset.mem_sdiff.mpr ⟨outer.up_left_mem le_rfl hj.le h₂, h₁⟩
+    have hb : (i, j₂) ∈ outer.cells \ inner.cells :=
+      Finset.mem_sdiff.mpr ⟨h₂, fun h => h₁ (inner.up_left_mem le_rfl hj.le h)⟩
+    simpa only [dite_eq_left ha, dite_eq_left hb] using
+      hf (Fin.lt_def.mp (T.row_strict ⟨_, ha⟩ ⟨_, hb⟩ rfl hj)).le
+  col_strict' {i₁ i₂ j} hi h₁ h₂ := by
+    have ha : (i₁, j) ∈ outer.cells \ inner.cells :=
+      Finset.mem_sdiff.mpr ⟨outer.up_left_mem hi.le le_rfl h₂, h₁⟩
+    have hb : (i₂, j) ∈ outer.cells \ inner.cells :=
+      Finset.mem_sdiff.mpr ⟨h₂, fun h => h₁ (inner.up_left_mem hi.le le_rfl h)⟩
+    have hlt := T.col_strict ⟨_, ha⟩ ⟨_, hb⟩ rfl hi
+    rw [dite_eq_left ha, dite_eq_left hb]
+    -- Two labels in one column cannot have the same image, as they do not increase to the right.
+    exact (hf (Fin.lt_def.mp hlt).le).lt_of_ne fun h => (hT _ _ hlt h).false
+  zeros_inner' h := dite_eq_right (fun hc => (Finset.mem_sdiff.mp hc).2 h)
+  zeros' h := dite_eq_right (fun hc => h (Finset.mem_sdiff.mp hc).1)
+
+variable {T : SkewStandardYoungTableau inner outer} {f : ℕ → ℕ} {hf : Monotone f}
+  {hT : ∀ a b, T a < T b → f (T a) = f (T b) → a.val.2 < b.val.2}
+
+/-- The entry of the destandardization of `T` along `f` in a cell `c` is `f (T c)`. -/
+@[simp]
+theorem destandardize_apply (c : ↥(outer.cells \ inner.cells)) :
+    T.destandardize f hf hT c.val.1 c.val.2 = f (T c) := by
+  rw [← SkewSemistandardYoungTableau.entry_eq_coe]
+  exact dite_eq_left c.property
+
+/-- **Destandardization is a right inverse of standardization**: the standardization of the
+destandardization of `T` is `T`. -/
+@[simp]
+theorem standardize_destandardize : (T.destandardize f hf hT).standardize = T :=
+  SkewSemistandardYoungTableau.standardize_eq_iff.mpr fun a b h => by
+    rw [destandardize_apply, destandardize_apply]
+    exact (hf (Fin.lt_def.mp h).le).lt_or_eq.imp_right fun he => ⟨he, hT a b h he⟩
+
+end SkewStandardYoungTableau
 
 end TauCeti
