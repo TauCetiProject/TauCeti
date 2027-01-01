@@ -470,33 +470,10 @@ theorem mem_filtration_succ_iff {n : ℕ} {x : MagnusAlgebra R I} :
 theorem mem_filtration_one_iff {x : MagnusAlgebra R I} :
     x ∈ filtration R I 1 ↔ proj R I (∅, 0) x = 0 := by
   refine ⟨fun hx ↦ mem_filtration_succ_iff.1 hx ∅, fun hx ↦ mem_filtration_succ_iff.2 fun S ↦ ?_⟩
-  -- at degree `0`, every element is a scalar
-  have hsurj (y : TruncatedMagnusAlgebra R S 0) : ∃ r, algebraMap R _ r = y := by
-    obtain ⟨p, rfl⟩ := TruncatedMagnusAlgebra.mk_surjective y
-    induction p using FreeAlgebra.induction with
-    | grade0 r => exact ⟨r, ((TruncatedMagnusAlgebra.mk R S 0).commutes r).symm⟩
-    | grade1 i =>
-      refine ⟨0, ?_⟩
-      rw [map_zero, mk_ι]
-      simpa using (list_prod_map_ι_eq_zero (R := R) (d := 0) (l := [i]) (by simp)).symm
-    | mul a b ha hb =>
-      obtain ⟨r, hr⟩ := ha
-      obtain ⟨s, hs⟩ := hb
-      exact ⟨r * s, by rw [map_mul, map_mul, hr, hs]⟩
-    | add a b ha hb =>
-      obtain ⟨r, hr⟩ := ha
-      obtain ⟨s, hs⟩ := hb
-      exact ⟨r + s, by rw [map_add, map_add, hr, hs]⟩
-  obtain ⟨r, hr⟩ := hsurj (proj R I (S, 0) x)
-  have h0 : r • basisWords R (∅ : Finset I) 0 ⟨1, le_rfl⟩ = 0 := by
-    have hle : ((∅ : Finset I), 0) ≤ (S, 0) := ⟨Finset.empty_subset _, le_rfl⟩
-    rw [← hx, ← transition_proj hle, ← hr, AlgHom.commutes, Algebra.algebraMap_eq_smul_one,
-      basisWords_apply]
-    simp
-  have hr0 : r = 0 := by
-    simpa [-basisWords_apply] using
-      congrArg (fun y ↦ (basisWords R (∅ : Finset I) 0).repr y ⟨1, le_rfl⟩) h0
-  rw [← hr, hr0, map_zero]
+  obtain ⟨r, hr⟩ := TruncatedMagnusAlgebra.algebraMap_surjective_zero (proj R I (S, 0) x)
+  have hle : ((∅ : Finset I), 0) ≤ (S, 0) := ⟨Finset.empty_subset _, le_rfl⟩
+  rw [← transition_proj hle, ← hr, AlgHom.commutes] at hx
+  rw [← hr, TruncatedMagnusAlgebra.algebraMap_injective (hx.trans (map_zero _).symm), map_zero]
 
 /-- The noncommutative polynomials all of whose monomials have degree at least `n` map into the
 `n`-th power of the augmentation ideal. -/

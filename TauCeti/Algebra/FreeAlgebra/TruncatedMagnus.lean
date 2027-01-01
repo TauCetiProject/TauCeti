@@ -59,6 +59,9 @@ multiplicative filtration of the free algebra.
   multiplicative filtration.
 * `TauCeti.TruncatedMagnusAlgebra.instFree` and `TauCeti.TruncatedMagnusAlgebra.instFinite`: the
   truncated Magnus algebra is a free `R`-module, of finite rank when `X` is finite.
+* `TauCeti.TruncatedMagnusAlgebra.algebraMap_injective` and
+  `TauCeti.TruncatedMagnusAlgebra.algebraMap_surjective_zero`: the scalars embed in the truncated
+  Magnus algebra, and make up all of it in degree `0`.
 * `TauCeti.TruncatedMagnusAlgebra.mem_filtration_iff`: membership in the filtration is the
   vanishing of the coefficients on the shorter words.
 * `TauCeti.TruncatedMagnusAlgebra.filtration_eq_pow`: the filtration is the filtration by the
@@ -272,6 +275,18 @@ theorem list_prod_map_ι_eq_zero {l : List X} (hl : d < l.length) :
   rw [← mk_list_prod_map_ι, mk_eq_zero_iff]
   exact FreeAlgebra.list_prod_map_ι_mem_wordLengthIdeal R hl
 
+/-- The truncated Magnus algebra of degree `0` consists of scalars: every generator vanishes
+there. -/
+theorem algebraMap_surjective_zero :
+    Function.Surjective (algebraMap R (TruncatedMagnusAlgebra R X 0)) := by
+  have h : mk R X 0 = (Algebra.ofId R _).comp FreeAlgebra.algebraMapInv :=
+    FreeAlgebra.hom_ext (funext fun i ↦ by
+      simpa [FreeAlgebra.algebraMapInv] using
+        list_prod_map_ι_eq_zero (R := R) (d := 0) (l := [i]) (by simp))
+  intro y
+  obtain ⟨p, rfl⟩ := mk_surjective y
+  exact ⟨_, (DFunLike.congr_fun h p).symm⟩
+
 /-- Two algebra maps out of the truncated Magnus algebra agreeing on the generators are equal. -/
 @[ext]
 theorem algHom_ext {A : Type*} [Semiring A] [Algebra R A]
@@ -394,6 +409,15 @@ theorem basisWords_apply (w : {w : FreeMonoid X // w.toList.length ≤ d}) :
   rcases eq_or_ne w v with rfl | h
   · simp
   · rw [Finsupp.single_eq_of_ne' h, Finsupp.single_eq_of_ne' (Subtype.val_injective.ne h)]
+
+/-- The scalars embed in the truncated Magnus algebra: a scalar is its coefficient on the empty
+word. -/
+theorem algebraMap_injective :
+    Function.Injective (algebraMap R (TruncatedMagnusAlgebra R X d)) := by
+  intro r s h
+  simpa only [← (mk R X d).commutes, basisWords_repr_mk,
+    TauCeti.basisFreeMonoid_repr_algebraMap_one] using
+    congrArg (fun y ↦ (basisWords R X d).repr y ⟨1, Nat.zero_le _⟩) h
 
 /-- The truncated Magnus algebra is a free `R`-module. -/
 instance instFree : Module.Free R (TruncatedMagnusAlgebra R X d) :=
