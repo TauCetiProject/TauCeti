@@ -35,8 +35,9 @@ graph).
 * `SimpleGraph.antitone_explorationBlockSize` and
   `SimpleGraph.explorationBlock_fst_lt_of_explorationBlockSize_eq`: the ranked sizes are
   nonincreasing and ties are broken by increasing starting time.
-* `SimpleGraph.sum_explorationBlockSize_range`: summing the first `m` ranked sizes for
-  `#G.explorationBlocks ≤ m` yields `Fintype.card V`.
+* `SimpleGraph.sum_range_explorationBlock` and `SimpleGraph.sum_explorationBlockSize_range`:
+  reindexing sums of functions vanishing on `(0, 0)` over the first `m` ranks for
+  `#G.explorationBlocks ≤ m`, giving `Fintype.card V` for block sizes.
 * `SimpleGraph.explorationBlockSize_zero`: rank zero equals `G.maxComponentSize`.
 
 ## References
@@ -158,6 +159,7 @@ theorem explorationBlock_eq_getElem {i : ℕ} (hi : i < #G.explorationBlocks) :
     Option.getD_some]
 
 /-- From index `#G.explorationBlocks` onward, `G.explorationBlock` returns the pad `(0, 0)`. -/
+@[simp]
 theorem explorationBlock_of_le {i : ℕ} (hi : #G.explorationBlocks ≤ i) :
     G.explorationBlock i = (0, 0) := by
   have hi' : G.rankedExplorationBlocks.length ≤ i := by rwa [G.length_rankedExplorationBlocks]
@@ -202,6 +204,17 @@ theorem image_range_explorationBlock :
     have hi' : i < #G.explorationBlocks := by rwa [← G.length_rankedExplorationBlocks]
     exact ⟨i, hi', G.explorationBlock_eq_getElem hi'⟩
 
+/-- Summing a function vanishing on the pad `(0, 0)` over the first `m` ranks equals summing
+over `G.explorationBlocks`, whenever `m` is at least the number of blocks. -/
+theorem sum_range_explorationBlock {M : Type*} [AddCommMonoid M] (f : ℕ × ℕ → M)
+    (hf : f (0, 0) = 0) {m : ℕ} (hm : #G.explorationBlocks ≤ m) :
+    ∑ i ∈ range m, f (G.explorationBlock i) = ∑ b ∈ G.explorationBlocks, f b := by
+  rw [← sum_subset (range_mono hm) fun i _ hi ↦ by
+    rw [G.explorationBlock_of_le (not_lt.1 (mt mem_range.2 hi)), hf]]
+  conv_rhs => rw [← G.image_range_explorationBlock]
+  rw [sum_image fun i hi j hj hij ↦
+    G.injOn_explorationBlock (mem_range.1 hi) (mem_range.1 hj) hij]
+
 /-- Padding blocks have zero surplus opportunities. -/
 theorem explorationOpportunities_explorationBlock_of_le {i : ℕ} (hi : #G.explorationBlocks ≤ i) :
     G.explorationOpportunities (G.explorationBlock i) = 0 := by
@@ -224,9 +237,15 @@ theorem explorationBlockSize_def (i : ℕ) :
   (rfl)
 
 /-- Padding ranks have size `0`. -/
+@[simp]
 theorem explorationBlockSize_of_le {i : ℕ} (hi : #G.explorationBlocks ≤ i) :
     G.explorationBlockSize i = 0 := by
-  simp [explorationBlockSize_def, G.explorationBlock_of_le hi]
+  simp [explorationBlockSize_def, hi]
+
+/-- On an empty graph, every ranked block size is `0`. -/
+@[simp]
+theorem explorationBlockSize_of_isEmpty [IsEmpty V] (i : ℕ) : G.explorationBlockSize i = 0 := by
+  simp [explorationBlockSize_def]
 
 /-- The `i`-th ranked size is positive exactly when `i` is below `#G.explorationBlocks`. -/
 @[simp]
@@ -242,6 +261,12 @@ theorem explorationBlockSize_pos_iff {i : ℕ} :
     have := (mem_explorationBlocks.1 hb).1
     rw [explorationBlockSize_def]
     omega
+
+/-- The `i`-th ranked size is `0` exactly when `i` is at least `#G.explorationBlocks`. -/
+@[simp]
+theorem explorationBlockSize_eq_zero_iff {i : ℕ} :
+    G.explorationBlockSize i = 0 ↔ #G.explorationBlocks ≤ i := by
+  rw [← Nat.le_zero, ← not_lt, G.explorationBlockSize_pos_iff, not_lt]
 
 /-- The ranked exploration block sizes are nonincreasing. -/
 theorem antitone_explorationBlockSize : Antitone G.explorationBlockSize := by
@@ -278,23 +303,15 @@ theorem explorationBlock_fst_lt_of_explorationBlockSize_eq {i j : ℕ}
 the number of blocks. -/
 theorem sum_explorationBlockSize_range {m : ℕ} (hm : #G.explorationBlocks ≤ m) :
     ∑ i ∈ range m, G.explorationBlockSize i = Fintype.card V := by
-  have hsub : ∑ i ∈ range #G.explorationBlocks, G.explorationBlockSize i =
-      ∑ i ∈ range m, G.explorationBlockSize i :=
-    sum_subset (range_mono hm) fun i _ hi ↦
-      G.explorationBlockSize_of_le (not_lt.1 (by simpa [mem_range] using hi))
-  have hsum : ∑ b ∈ G.explorationBlocks, (b.2 - b.1) =
-      ∑ i ∈ range #G.explorationBlocks, G.explorationBlockSize i := by
-    conv_lhs => rw [← G.image_range_explorationBlock]
-    rw [sum_image fun i hi j hj hij ↦
-      G.injOn_explorationBlock (mem_range.1 hi) (mem_range.1 hj) hij]
-    simp_rw [explorationBlockSize_def]
-  rw [← hsub, ← hsum, G.sum_explorationBlocks_sub]
+  simp_rw [explorationBlockSize_def]
+  exact (G.sum_range_explorationBlock (fun b ↦ b.2 - b.1) rfl hm).trans
+    G.sum_explorationBlocks_sub
 
 /-- Rank zero of the exploration blocks equals the size of the largest connected component,
 including on empty graphs. -/
 theorem explorationBlockSize_zero : G.explorationBlockSize 0 = G.maxComponentSize := by
   by_cases hV : IsEmpty V
-  · simp [explorationBlockSize_def]
+  · simp
   rw [not_isEmpty_iff] at hV
   have hpos : 0 < #G.explorationBlocks := by
     rw [card_pos, ← ne_empty_iff_nonempty, Ne, explorationBlocks_eq_empty_iff]
