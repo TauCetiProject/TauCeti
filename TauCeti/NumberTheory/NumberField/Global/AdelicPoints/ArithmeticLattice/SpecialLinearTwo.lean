@@ -9,7 +9,6 @@ public import TauCeti.MeasureTheory.Group.Lattice.SpecialLinearTwo.Projective
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ArithmeticLattice.Basic
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Semisimple.Basic
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Topology
-import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.SpecialLinear
 import TauCeti.Topology.Algebra.Matrix.SpecialLinearGroup.Connected
 
@@ -103,7 +102,7 @@ private theorem map_globalPointsSL2_realPointsToPSL2 :
     (globalPointsSL2.map (AdelicPoints.rationalToReal ℚ coordSL2)).map
       realPointsToPSL2.toMonoidHom = psl2zToPSL2R.range := by
   rw [realPointsToPSL2_toMonoidHom, ← Subgroup.map_map, globalPointsSL2,
-    show realPointsSL2.toMulEquiv = _ from SpecialLinear.coe_pointsContinuousMulEquiv 2,
+    ContinuousMulEquiv.toMulEquiv_eq_coe, SpecialLinear.coe_pointsContinuousMulEquiv,
     AdelicPoints.map_map_rationalToReal_globalPoints_specialLinear_empty,
     RingHom.ext_int (RingHom.comp _ _), range_psl2zToPSL2R_eq_map_range]
 

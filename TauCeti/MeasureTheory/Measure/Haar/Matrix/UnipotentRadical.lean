@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Group.ModularCharacter
 public import Mathlib.MeasureTheory.Measure.Haar.DistribChar
 public import Mathlib.MeasureTheory.Measure.Haar.MulEquivHaarChar
 public import Mathlib.Topology.Algebra.Group.Units
@@ -13,7 +12,6 @@ public import TauCeti.Topology.Algebra.Group.Conjugacy
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UnipotentRadical
 import TauCeti.MeasureTheory.Group.TypeTags
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar.LinearEquiv
-import TauCeti.MeasureTheory.Measure.Haar.InnerAutomorphism
 import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -35,7 +33,6 @@ local fields, for the normalized absolute value, and `|a|²` over `ℂ`.
   Haar measure on `𝔫` is a Haar measure on `N`.
 * `MeasureTheory.Measure.mulEquivHaarChar_normalizerConj_unitriangularSubgroup`: the factor by
   which conjugation by a block upper triangular matrix scales the Haar measure of `N`.
-* `MeasureTheory.Measure.modularCharacter_unitriangularSubgroup_eq_one`: `N` is unimodular.
 * `MeasureTheory.Measure.isHaarMeasure_map_blockUnipotentHomeomorph`: for two blocks and any
   commutative topological ring, the image of an additive Haar measure on the rectangular matrices
   `X` under `X ↦ [[1, X], [0, 1]]` is a Haar measure on `N`.
@@ -137,23 +134,6 @@ theorem mulEquivHaarChar_normalizerConj_unitriangularSubgroup {m α : Type*} [Fi
       simp only [h_map]
     _ = distribHaarChar F (blockRadicalAdDet F b p) := by
       rw [haarScalarFactor_smul, haarScalarFactor_self, smul_eq_mul, mul_one]
-
-/-- **The unipotent radical of a standard parabolic subgroup of `GL_n` is unimodular**, over a
-locally compact second countable field. -/
-theorem modularCharacter_unitriangularSubgroup_eq_one {m α : Type*} [Fintype m]
-    [DecidableEq m] [LinearOrder α] {F : Type*} [Field F] [TopologicalSpace F] [IsTopologicalRing F]
-    [LocallyCompactSpace F] [SecondCountableTopology F] (b : m → α) :
-    (modularCharacter : unitriangularSubgroup b F →* ℝ≥0) = 1 := by
-  let _ : MeasurableSpace (unitriangularSubgroup b F) := borel _
-  have : BorelSpace (unitriangularSubgroup b F) := ⟨rfl⟩
-  ext u : 1
-  have h : TauCeti.ContinuousAut.conj u = (unitriangularSubgroup b F).normalizerConj
-      (Subgroup.inclusion (blockTriangularGroup_le_normalizer_unitriangularSubgroup F b)
-        (Subgroup.inclusion (unitriangularSubgroup_le_blockTriangularGroup b) u)) := by
-    ext v : 2
-    simp
-  rw [← mulEquivHaarChar_conj, h, mulEquivHaarChar_normalizerConj_unitriangularSubgroup,
-    blockRadicalAdDet_eq_one_of_mem_unitriangularSubgroup _ u.property, map_one, one_apply]
 
 /-- **Haar measure on the unipotent radical of a maximal parabolic subgroup.** Over a commutative
 topological ring, the image of an additive Haar measure on the matrices `X` under

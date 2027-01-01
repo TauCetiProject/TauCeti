@@ -15,6 +15,7 @@ import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Iwasawa
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Lift
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.MaximalCompact
 import TauCeti.MeasureTheory.Group.ModularCharacter
+import TauCeti.MeasureTheory.Group.ModularCharacter.GeneralLinearGroup
 import TauCeti.MeasureTheory.Group.ModularCharacter.SpecialLinearGroup
 import TauCeti.MeasureTheory.Group.OrbitCutoff.Iwasawa
 import TauCeti.MeasureTheory.Group.TypeTags
@@ -263,8 +264,12 @@ private instance : (unipotentHaar m).IsHaarMeasure := by
 
 private instance : (unipotentHaar m).IsMulRightInvariant := by
   refine isMulRightInvariant_of_modularCharacter_eq_one _ fun g ↦ ?_
-  rw [← (unipotentEquiv m).modularCharacter_apply, modularCharacter_unitriangularSubgroup_eq_one,
-    one_apply]
+  have h (H : Subgroup (GL (Fin (m + 1)) ℝ)) (hH : H = upperUnitriangularGroup _ ℝ)
+      [LocallyCompactSpace H] (u : H) : modularCharacter u = 1 := by
+    subst hH
+    rw [UpperUnitriangularGroup.modularCharacter_eq_one, one_apply]
+  rw [← (unipotentEquiv m).modularCharacter_apply]
+  exact h _ (unitriangularSubgroup_eq_upperUnitriangularGroup_of_strictMono strictMono_id) _
 
 private theorem lintegral_expDiag_conj (y : Multiplicative (Fin m → ℝ))
     {f : SpecialLinearGroup (Fin (m + 1)) ℝ → ℝ≥0∞} (hf : Measurable f) :
