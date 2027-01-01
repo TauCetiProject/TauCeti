@@ -64,9 +64,9 @@ subtracted from its corner entry. So the operation `T ↦ T + c e₀ e₀ᵀ`, w
   `TauCeti.snd_zero_sq_mul_tridiagonalWeight`: the three identities above.
 * `TauCeti.secularCoeff_orderedEigenvalues_tridiagonalModel`: the first and the third of them in
   terms of `Lagrange.secularCoeff`.
-* `TauCeti.sum_orderedEigenvalues_tridiagonalModel`,
-  `TauCeti.sum_orderedEigenvalues_tridiagonalModel_sq`: the sums of the eigenvalues and of their
-  squares in terms of the entries.
+* `TauCeti.trace_tridiagonalModel`, `TauCeti.sum_orderedEigenvalues_tridiagonalModel`,
+  `TauCeti.sum_orderedEigenvalues_tridiagonalModel_sq`: the trace and the sums of the eigenvalues
+  and of their squares in terms of the entries.
 * `TauCeti.measurable_orderedEigenvalues_tridiagonalModel`,
   `TauCeti.aemeasurable_tridiagonalWeight_of_ae_injective`: the ordered eigenvalues are measurable
   functions of the entries, and the weights are almost everywhere measurable for every measure under
@@ -131,6 +131,12 @@ theorem tridiagonalModel_prodMk_zero (a : Fin n → ℝ) :
     tridiagonalModel (fun i ↦ (a i, 0)) = selfAdjointDiagonal (𝕜 := ℝ) a := by
   refine Subtype.ext (Matrix.ext fun i j ↦ ?_)
   simp [tridiagonalModel_apply, diagonal_apply]
+
+/-- The trace is the sum of the diagonal entries. -/
+@[simp]
+theorem trace_tridiagonalModel (p : Fin n → ℝ × ℝ) :
+    (tridiagonalModel p : Matrix (Fin n) (Fin n) ℝ).trace = ∑ i, (p i).1 := by
+  simp [Matrix.trace, tridiagonalModel_apply]
 
 /-- Deleting the first row and column gives the tridiagonal matrix of the tail of the
 parameters. -/
@@ -286,9 +292,7 @@ theorem strictInterlacing_orderedEigenvalues_tridiagonalModel {p : Fin (n + 1) �
 /-- The eigenvalues sum to the trace, the sum of the diagonal entries. -/
 theorem sum_orderedEigenvalues_tridiagonalModel (p : Fin n → ℝ × ℝ) :
     ∑ i, orderedEigenvalues (tridiagonalModel p) i = ∑ i, (p i).1 := by
-  refine (Fintype.sum_equiv (finCongr (Fintype.card_fin n).symm) _ _ fun _ ↦ rfl).trans
-    ((isHermitian_coe (tridiagonalModel p)).sum_eigenvalues₀_eq_re_trace.trans ?_)
-  simp [Matrix.trace, tridiagonalModel_apply]
+  rw [sum_orderedEigenvalues, trace_tridiagonalModel, RCLike.re_to_real]
 
 open scoped SelfAdjointMatrix in
 /-- The squares of the eigenvalues sum to the trace of the square of the matrix, in which every
@@ -406,6 +410,15 @@ theorem tridiagonalCornerShift_apply (c : ℝ) (p : Fin n → ℝ × ℝ) (k : F
 @[simp]
 theorem tridiagonalCornerShift_zero (p : Fin n → ℝ × ℝ) : tridiagonalCornerShift 0 p = p := by
   ext k <;> simp [tridiagonalCornerShift_apply]
+
+/-- Two successive shifts add up. -/
+@[simp]
+theorem tridiagonalCornerShift_tridiagonalCornerShift (c d : ℝ) (p : Fin n → ℝ × ℝ) :
+    tridiagonalCornerShift c (tridiagonalCornerShift d p) = tridiagonalCornerShift (d + c) p := by
+  ext k
+  · simp only [tridiagonalCornerShift_apply]
+    split_ifs <;> ring
+  · simp [tridiagonalCornerShift_apply]
 
 /-- The shift changes only the first pair of parameters. -/
 @[simp]

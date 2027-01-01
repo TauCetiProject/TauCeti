@@ -389,9 +389,6 @@ the matrix does not use the parameter `b`, which has to vanish for the formula t
 private theorem coneWeight_cons (α r a : ℝ) {b : ℝ} (hb : n = 0 → b = 0) (p : Fin n → ℝ × ℝ) :
     coneWeight α r (Fin.cons (a, b) p : Fin (n + 1) → ℝ × ℝ) =
       cornerWeight α r a b * coneWeight α r (tridiagonalCornerShift (-(b ^ 2 / a)) p) := by
-  have htr {m : ℕ} (p : Fin m → ℝ × ℝ) :
-      (tridiagonalModel p : Matrix (Fin m) (Fin m) ℝ).trace = ∑ i, (p i).1 := by
-    simp [Matrix.trace, tridiagonalModel_apply]
   have hshift : ∑ i, (tridiagonalCornerShift (-(b ^ 2 / a)) p i).1 =
       ∑ i, (p i).1 - b ^ 2 / a := by
     cases n with
@@ -408,7 +405,7 @@ private theorem coneWeight_cons (α r a : ℝ) {b : ℝ} (hb : n = 0 → b = 0) 
   swap
   · simp [hT]
   rw [ite_eq_left ⟨ha, hT⟩, ite_eq_left ha, ite_eq_left hT, ← ENNReal.ofReal_mul (by positivity)]
-  simp only [RCLike.re_to_real, htr, hshift, det_tridiagonalModel_cons ha.ne',
+  simp only [RCLike.re_to_real, trace_tridiagonalModel, hshift, det_tridiagonalModel_cons ha.ne',
     Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ]
   rw [Real.mul_rpow ha.le hT.det_pos.le, mul_mul_mul_comm, ← Real.exp_add]
   ring_nf
