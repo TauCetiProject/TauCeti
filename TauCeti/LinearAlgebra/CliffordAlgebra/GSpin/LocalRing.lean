@@ -10,13 +10,13 @@ public import TauCeti.LinearAlgebra.CliffordAlgebra.GSpin.CliffordGroup
 public import TauCeti.RepresentationTheory.Spin.Polarization.Split.Odd
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.RingTheory.LocalRing.Defs
+import TauCeti.Algebra.Central.End
 import TauCeti.Algebra.Subalgebra.Center.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.Even.Determinant
 import TauCeti.LinearAlgebra.CliffordAlgebra.Even.Split.Odd
 import TauCeti.LinearAlgebra.CliffordAlgebra.GSpin.IsometryEquiv
 import TauCeti.LinearAlgebra.GeneralLinearGroup.AlgEquiv
 import TauCeti.RepresentationTheory.Spin.Structure
-import Mathlib.Algebra.Central.End
 
 /-!
 # The vector action of `GSpin(Q)` over a local ring is onto `SO(Q)`
@@ -68,11 +68,11 @@ variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {Q : Quadratic
 
 /-- **Lifting an isometry of determinant one to `GSpin` in odd rank.** Let `Q` be a quadratic form
 on a free module of odd rank over a local ring, taking a unit value, whose even Clifford algebra is
-the endomorphism algebra of a free module. Then every isometry of determinant one is
+the endomorphism algebra of a projective module. Then every isometry of determinant one is
 conjugation by an element of `GSpin(Q)`. -/
 theorem exists_mem_specialCliffordGroup_forall_ι_eq_conj_of_det_eq_one [IsLocalRing R]
     [Module.Free R M] (hM : Odd (finrank R M)) {S : Type*} [AddCommGroup S] [Module R S]
-    [Module.Free R S] (φ : even Q ≃ₐ[R] Module.End R S) {e : M} (he : IsUnit (Q e))
+    [Module.Projective R S] (φ : even Q ≃ₐ[R] Module.End R S) {e : M} (he : IsUnit (Q e))
     (g : Q.IsometryEquiv Q)
     (hg : LinearMap.det (g.toLinearEquiv : M →ₗ[R] M) = 1) :
     ∃ u ∈ specialCliffordGroup Q, ∀ v, ι Q (g v) = u * ι Q v * ↑u⁻¹ := by
@@ -87,6 +87,7 @@ theorem exists_mem_specialCliffordGroup_forall_ι_eq_conj_of_det_eq_one [IsLocal
     rw [map_mul, map_mul, Subalgebra.coe_val, coe_evenEquivOfIsometry_apply] at h
     rw [Units.coe_map, Units.coe_map_inv, MonoidHom.coe_ofClass, Subalgebra.coe_val]
     exact h
+  have : Algebra.IsCentral R (End R S) := .end_of_isLocalRing
   have : Algebra.IsCentral R (even Q) := .of_algEquiv' R φ.symm
   obtain ⟨r, hr2, hr⟩ := exists_forall_ι_eq_smul_conj_of_forall_mem_even he g hu hσ
   -- comparing determinants, `r` to the odd rank is `1`, so `r = 1`

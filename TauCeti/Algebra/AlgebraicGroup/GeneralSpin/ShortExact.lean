@@ -45,8 +45,6 @@ invariant (`TauCeti.QuadraticOrthogonal.dicksonKernelGroupScheme`), and the vect
 
 ## Main declarations
 
-* `TauCeti.GeneralSpin.exists_toConv_comp_vectorActionMap_eq_iff`: a point of `O(q)` lifts to
-  `GSpin(q)` exactly when it is conjugation by an element of the special Clifford group.
 * `TauCeti.GeneralSpin.exists_comp_detKernelVectorActionMap_eq` and
   `TauCeti.GeneralSpin.exists_comp_dicksonKernelVectorActionMap_eq`: `GSpin(q)(A) → SO(q)(A)` is
   surjective for every local `R`-algebra `A` which splits `q`.
@@ -102,30 +100,7 @@ variable {R : Type u} [CommRing R] {n N : ℕ}
 section Points
 
 variable {q : QuadraticForm R (Fin n → R)} (b : Module.Basis (Fin N) R (CliffordAlgebra q))
-  {A : Type w} [CommRing A] [Algebra R A]
-
-/-- **A point `p` of `O(q)` lifts to `GSpin(q)` exactly when it is conjugation by an element of the
-special Clifford group** of `q_A`. -/
-theorem exists_toConv_comp_vectorActionMap_eq_iff
-    (p : HopfAlgebra.points (R := R) (H := QuadraticOrthogonal.coordinateHopfAlgebra R n q)
-      (CommAlgCat.of R A)) :
-    (∃ g : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra b) (CommAlgCat.of R A),
-      toConv (g.ofConv.comp ((vectorActionMap b).hom :
-        QuadraticOrthogonal.coordinateHopfAlgebra R n q →ₐ[R] coordinateHopfAlgebra b)) = p) ↔
-      ∃ u ∈ specialCliffordGroup (baseChangeForm q A), ∀ v : Fin n → A,
-        ι (baseChangeForm q A) (((QuadraticOrthogonal.pointsMulEquiv R n q A p : GL (Fin n) A) :
-          Matrix (Fin n) (Fin n) A) *ᵥ v) = u * ι (baseChangeForm q A) v * ↑u⁻¹ := by
-  constructor
-  · rintro ⟨g, rfl⟩
-    exact ⟨_, (pointsMulEquiv b A g).property, ι_mulVec_toConv_comp_vectorActionMap b g⟩
-  · rintro ⟨u, hu, h⟩
-    refine ⟨(pointsMulEquiv b A).symm ⟨u, hu⟩,
-      (QuadraticOrthogonal.pointsMulEquiv R n q A).injective (Subtype.ext (Units.ext ?_))⟩
-    refine Matrix.mulVec_injective (funext fun v ↦
-      ι_injective_of_projective (baseChangeForm q A) ?_)
-    rw [ι_mulVec_toConv_comp_vectorActionMap, h, MulEquiv.apply_symm_apply]
-
-variable {P : GL (Fin n) A}
+  {A : Type w} [CommRing A] [Algebra R A] {P : GL (Fin n) A}
 
 /-- Over a local ring which splits `q`, a point of `O(q)` of determinant one lifts to `GSpin(q)`,
 for `q` of odd rank. -/
