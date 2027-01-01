@@ -49,6 +49,14 @@ def toFiniteRootedTree : OrderedTree → {T : RootedTree.{0} // Finite T}
     letI (i : Fin m) : Finite (T i).val := (T i).property
     ⟨{ α := WithBot (Σ i : Fin m, (T i).val) }, inferInstance⟩
 
+open Classical in
+/-- At a node, the root is the new bottom and each other vertex pairs a child index
+with a vertex of that child's tree. -/
+theorem toFiniteRootedTree_node (m : ℕ) (ch : Fin m → OrderedTree) :
+    (node m ch).toFiniteRootedTree =
+      letI (i : Fin m) : Finite (ch i).toFiniteRootedTree.val := (ch i).toFiniteRootedTree.property
+      ⟨{ α := WithBot (Σ i, (ch i).toFiniteRootedTree.val) }, inferInstance⟩ := (rfl)
+
 /-- Realizing a tree as an order preserves its number of vertices. -/
 @[simp] theorem card_toFiniteRootedTree (τ : OrderedTree) :
     Nat.card τ.toFiniteRootedTree.val = τ.order := by
@@ -56,7 +64,7 @@ def toFiniteRootedTree : OrderedTree → {T : RootedTree.{0} // Finite T}
   | node m ch ih =>
     have : ∀ i, Finite (ch i).toFiniteRootedTree.val :=
       fun i ↦ (ch i).toFiniteRootedTree.property
-    rw [toFiniteRootedTree, order_node]
+    rw [toFiniteRootedTree_node, order_node]
     -- The carrier of the new root and the disjoint sum is an option type.
     exact (Finite.card_option (α := Σ i, (ch i).toFiniteRootedTree.val)).trans
       (by simp [Nat.card_sigma, ih, add_comm])
@@ -68,7 +76,7 @@ theorem nonempty_orderIso_toFiniteRootedTree_node_iff (m : ℕ) (ch : Fin m → 
     Nonempty ((node m ch).toFiniteRootedTree.val ≃o T) ↔
       ∃ r : Fin m ≃ T.subtrees, ∀ i,
         Nonempty ((ch i).toFiniteRootedTree.val ≃o SubRootedTree.coeTree (r i).val) := by
-  rw [toFiniteRootedTree]
+  rw [toFiniteRootedTree_node]
   exact RootedTree.nonempty_orderIso_withBotSigma_iff (α := fun i ↦ (ch i).toFiniteRootedTree.val)
 
 /-- The indices at a node enumerate the immediate subtrees of its ancestry order. -/
