@@ -337,12 +337,6 @@ theorem hochschildShuffle_f_zero_tmul (a₀ : A) (a : Fin 0 → A) (b₀ : B) (b
   rw [hochschildChainsMap_tmul_tprod, TensorProduct.mk_apply,
     Subsingleton.elim (_ ∘ b) fun i ↦ a i ⊗ₜ[k] b i]
 
-/-- The value of a signed sum of maps of modules followed by another map. -/
-private theorem hom_sum_zsmul_comp_apply {ι : Type*} [Fintype ι] {X Y Z : ModuleCat.{u} k}
-    (c : ι → ℤ) (f : ι → (X ⟶ Y)) (g : Y ⟶ Z) (x : X) :
-    ((∑ i, c i • f i) ≫ g).hom x = ∑ i, c i • g.hom ((f i).hom x) := by
-  simp [Preadditive.sum_comp]
-
 /-- **The shuffle product with a chain of degree one on the right**: the shuffle map sends
 `(a₀ ⊗ a₁ ⊗ ⋯ ⊗ aₚ) ⊗ (b₀ ⊗ b₁)` to the signed sum, over the positions `r` from `0` to `p`, of the
 chains with coefficient `a₀ ⊗ b₀` in which `1 ⊗ b₁` is inserted at position `r` among the
@@ -381,10 +375,14 @@ theorem hochschildShuffle_f_one_right_tmul {p : ℕ} (a₀ : A) (a : Fin p → A
       (Fin.insertNth_eq_iff.2 ⟨by simp, ?_⟩).symm
     ext i
     simp [Fin.removeNth_apply]
+  -- a signed sum of maps of modules followed by another map, evaluated termwise
+  have hsum {X Y Z : ModuleCat.{u} k} (c : Fin (p + 1) → ℤ) (f : Fin (p + 1) → (X ⟶ Y))
+      (g : Y ⟶ Z) (x : X) : ((∑ i, c i • f i) ≫ g).hom x = ∑ i, c i • g.hom ((f i).hom x) := by
+    simp [Preadditive.sum_comp]
   rw [← LinearMap.comp_apply, ← ModuleCat.hom_comp, h]
   -- not a rewrite, since `h` identifies the terms of the complexes with those of the simplicial
   -- modules
-  exact (hom_sum_zsmul_comp_apply _ _ _ _).trans
+  exact (hsum _ _ _ _).trans
     (Finset.sum_congr rfl fun r _ ↦ congrArg ((-1 : ℤ) ^ (p + (r : ℕ)) • ·) (hr r))
 
 /-- In bidegree `(1, 1)` the shuffle map sends `(a₀ ⊗ a₁) ⊗ (b₀ ⊗ b₁)` to

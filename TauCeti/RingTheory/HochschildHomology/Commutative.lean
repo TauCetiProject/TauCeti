@@ -52,6 +52,8 @@ theorem identifies `HHₙ(R, R)` with the module of differential `n`-forms for s
   the coefficients.
 * `TauCeti.hochschildCommChainComplex_d_apply_eq_zero_iff`: a chain is a cycle over `R` exactly
   when it is a cycle over `k`.
+* `TauCeti.exists_iCycles_eq_hochschildCommChainComplex_iCycles`: a cycle over `R` is a cycle over
+  `k`.
 * `TauCeti.hochschildCommHomologyRestrictScalarsIso_hom_smul`: the action of `R` on Hochschild
   homology is induced by its action on the coefficients.
 * `TauCeti.hochschildHomologyMap_hochschildCommHomologyRestrictScalarsIso_homologyπ`: the values
@@ -230,6 +232,17 @@ noncomputable def hochschildCommHomologyRestrictScalarsIso (n : ℕ) :
     HomologicalComplex.homologyMapIso (hochschildCommChainComplexRestrictScalarsIso k R M) n
 
 variable {k R M} in
+/-- A cycle of the Hochschild chain complex of `R`-modules is a cycle over `k`: its underlying chain
+is that of a cycle of the Hochschild chain complex over `k`. -/
+theorem exists_iCycles_eq_hochschildCommChainComplex_iCycles {n : ℕ}
+    (z : (hochschildCommChainComplex k R M).cycles n) :
+    ∃ w : (hochschildChainComplex k R M).cycles n,
+      (hochschildChainComplex k R M).iCycles n w = (hochschildCommChainComplex k R M).iCycles n z :=
+  ⟨_, HomologicalComplex.iCycles_moduleCatCyclesMk _ _ _ _ rfl
+    ((hochschildCommChainComplex_d_apply_eq_zero_iff _).1
+      ((hochschildCommChainComplex k R M).moduleCat_d_iCycles_apply n _ z))⟩
+
+variable {k R M} in
 /-- Restricting scalars and identifying sends the class in `HHₙ(R, M)`, as an `R`-module, of a
 cycle of the Hochschild chain complex of `R`-modules to the class in `HHₙ(R, M)` over `k` of the
 same chain. -/
@@ -285,12 +298,7 @@ theorem hochschildHomologyMap_hochschildCommHomologyRestrictScalarsIso_homology�
         ((hochschildCommChainComplex k R M).homologyπ n z)) =
       (hochschildCommHomologyRestrictScalarsIso k S N n).hom
         ((hochschildCommChainComplex k S N).homologyπ n w) := by
-  let z' := (hochschildChainComplex k R M).moduleCatCyclesMk _ _ rfl
-    ((hochschildCommChainComplex_d_apply_eq_zero_iff _).1
-      ((hochschildCommChainComplex k R M).moduleCat_d_iCycles_apply n _ z))
-  have hz' : (hochschildChainComplex k R M).iCycles n z' =
-      (hochschildCommChainComplex k R M).iCycles n z :=
-    HomologicalComplex.iCycles_moduleCatCyclesMk _ _ _ _ _ _
+  obtain ⟨z', hz'⟩ := exists_iCycles_eq_hochschildCommChainComplex_iCycles z
   rw [hochschildCommHomologyRestrictScalarsIso_hom_homologyπ z z' hz',
     hochschildHomologyMap_homologyπ]
   refine (hochschildCommHomologyRestrictScalarsIso_hom_homologyπ w _ ?_).symm
