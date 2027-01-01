@@ -117,7 +117,7 @@ theorem mem_coadjointInvariantPolynomials {p : SymmetricAlgebra R 𝔤} :
     p ∈ coadjointInvariantPolynomials R H ↔
       Comodule.symmetricAlgebraCoact R H 𝔤 p = p ⊗ₜ[R] (1 : H) := by
   rw [coadjointInvariantPolynomials, ComoduleAlgebra.mem_coinvariants,
-    ComoduleAlgebra.symmetricAlgebra_coact, AlgHom.toLinearMap_apply]
+    Comodule.symmetricAlgebra_coact, AlgHom.toLinearMap_apply]
 
 /-- The homogeneous components of an invariant polynomial function on `𝔤*` are invariant. -/
 theorem decompose_mem_coadjointInvariantPolynomials {p : SymmetricAlgebra R 𝔤}
@@ -253,7 +253,7 @@ theorem symmetricAlgebraCoact_mem_map_includeLeft_coadjointNilpotentConeIdeal
       (coadjointNilpotentConeIdeal R H).map (Algebra.TensorProduct.includeLeft (R := R)
         (S := R) (A := SymmetricAlgebra R 𝔤) (B := H)) := by
   have h := ComoduleAlgebra.coact_mem_map_includeLeft_symmetricAlgebraHilbertIdeal hp
-  rwa [ComoduleAlgebra.symmetricAlgebra_coact, AlgHom.toLinearMap_apply] at h
+  rwa [Comodule.symmetricAlgebra_coact, AlgHom.toLinearMap_apply] at h
 
 /-- **Points scaled by a cocharacter lie on the coadjoint nilpotent cone.** Let `ψ` be an
 `R`-valued point of `𝔤*`. Suppose some point `g` of `Spec H` with values in the Laurent polynomials

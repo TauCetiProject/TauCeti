@@ -8,8 +8,10 @@ module
 public import TauCeti.RingTheory.Huber.Basic
 public import TauCeti.RingTheory.Huber.GlueingSquare.Basic
 public import TauCeti.RingTheory.Patching.FiniteProjective.Basic
+import Mathlib.Topology.UniformSpace.Matrix
 import TauCeti.RingTheory.Huber.Matrix
 import TauCeti.RingTheory.Patching.MatrixFactorization
+import TauCeti.Topology.Algebra.Nonarchimedean.Pi
 
 /-!
 # Finite projective glueing data on a glueing square are effective
@@ -20,21 +22,23 @@ finite projective pieces on this square come from finite projective `R`-modules 
 
 ## Main results (under these hypotheses)
 
-* `TauCeti.Huber.GlueingSquare.surjective_compareLeft`: the sections of a patching datum whose
-  right piece is finite generate its left piece.
+* `TauCeti.Huber.GlueingSquare.surjective_compareLeft`: if the overlap module of a patching
+  datum is finite, then its sections generate its left piece.
+* `TauCeti.Huber.GlueingSquare.universalPatching`: the square satisfies `UniversalPatching`, the
+  hypothesis of the results on finite projective patching data over an exact square.
 * `TauCeti.Huber.GlueingSquare.projective_sections`: the sections of a patching datum with finite
   projective pieces form a finite projective `R`-module, and both comparison maps are bijective.
 
 ## References
 
 * K. S. Kedlaya, R. Liu, *Relative p-adic Hodge theory: foundations*, Astérisque 371 (2015),
-  Lemma 1.3.9, Lemma 2.7.4 and Proposition 2.7.5
+  Lemma 1.3.9, Lemma 2.7.2, Lemma 2.7.4 and Proposition 2.7.5
   ([arXiv:1301.0792](https://arxiv.org/abs/1301.0792)).
 -/
 
 public section
 
-open Filter Topology
+open Filter TensorProduct Topology
 
 universe u
 
@@ -74,20 +78,15 @@ private theorem eventually_forall_mul_mul_sub_one_mem [TopologicalSpace L] [IsTo
   refine H.sum_mem fun k _ ↦ ?_
   exact mul_comm (M i k) _ ▸ hVS (Set.mul_mem_mul (hT k j) (hM i k))
 
-/-- If `f k = z k - c * z (k + 1)` and `c ^ k * z k` tends to zero, then `∑ c ^ k * f k = z 0`. -/
-private theorem eq_of_hasSum_pow_mul [TopologicalSpace L] [IsTopologicalRing L] [T2Space L]
-    {c s : L} {f z : ℕ → L} (hf : ∀ k, f k = z k - c * z (k + 1))
-    (hs : HasSum (fun k ↦ c ^ k * f k) s) (hz : Tendsto (fun k ↦ c ^ k * z k) atTop (𝓝 0)) :
-    s = z 0 := by
-  refine tendsto_nhds_unique hs.tendsto_sum_nat ?_
-  have hlim := hz.const_sub (z 0)
-  rw [sub_zero] at hlim
-  refine hlim.congr fun N ↦ ?_
-  have hk : ∀ k, c ^ k * f k = c ^ k * z k - c ^ (k + 1) * z (k + 1) := fun k ↦ by
-    rw [hf]
-    ring
-  rw [Finset.sum_congr rfl fun k _ ↦ hk k, Finset.sum_range_sub' fun k ↦ c ^ k * z k]
-  simp
+/-- If the image of `ϖ` in an algebra is topologically nilpotent and the matrices `s k` have entries
+in a bounded subset, then `ϖ ^ k • s k` tends to zero. -/
+private theorem IsBounded.tendsto_pow_smul_matrix {A : Type*} [CommRing A] [TopologicalSpace A]
+    [Algebra R A] {S : Set A} (hS : IsBounded S) {ϖ : R}
+    (hϖ : IsTopologicallyNilpotent (algebraMap R A ϖ)) {n : Type*} {s : ℕ → Matrix n n A}
+    (hs : ∀ k i j, s k i j ∈ S) : Tendsto (fun k ↦ ϖ ^ k • s k) atTop (𝓝 0) := by
+  -- The topology of matrices is by definition the product topology on the entries.
+  refine tendsto_pi_nhds.mpr fun i ↦ tendsto_pi_nhds.mpr fun j ↦ ?_
+  simpa [Algebra.smul_def (A := A)] using hS.tendsto_mul hϖ (.of_forall fun k ↦ hs k i j)
 
 variable [Algebra R L] [IsScalarTower R R₁ L] [IsScalarTower R R₂ L]
   [TopologicalSpace R] [UniformSpace R₁] [IsUniformAddGroup R₁] [IsTopologicalRing R₁]
@@ -111,58 +110,60 @@ private theorem GlueingSquare.exists_map_sub_map_mul_eq (h : GlueingSquare R R�
       X.map (algebraMap R₁ L) - Y.map (algebraMap R₂ L) * T = Z := by
   have := P₁.toNonarchimedeanRing
   have := P₂.toNonarchimedeanRing
+  have : NonarchimedeanAddGroup (Matrix n n R₁) :=
+    inferInstanceAs (NonarchimedeanAddGroup (n → n → R₁))
+  have : NonarchimedeanAddGroup (Matrix n n R₂) :=
+    inferInstanceAs (NonarchimedeanAddGroup (n → n → R₂))
   choose! p hp q hq hpq using hH
-  -- The error after one step, divided by `ϖ`, and its iterates.
-  let E : Matrix n n L → Matrix n n L := fun W ↦
-    v • ((W.map q).map (algebraMap R₂ L) * (T - 1))
-  let S : ℕ → Matrix n n L := fun k ↦ E^[k] Z
-  have hS : ∀ k i j, S k i j ∈ H := fun k ↦ by
-    induction k with
-    | zero => exact hZ
-    | succ k ih =>
-      simp only [S, Function.iterate_succ_apply']
-      exact hT _ fun i j ↦ ⟨_, hq _ (ih i j), rfl⟩
-  have hstep : ∀ k i j, algebraMap R₁ L (p (S k i j)) -
-      ∑ l, algebraMap R₂ L (q (S k i l)) * T l j =
-        S k i j - algebraMap R L ϖ * S (k + 1) i j := fun k i j ↦ by
-    have hE : algebraMap R L ϖ * S (k + 1) i j =
-        ∑ l, algebraMap R₂ L (q (S k i l)) * T l j - algebraMap R₂ L (q (S k i j)) := by
-      simp only [S, Function.iterate_succ_apply', E, Matrix.smul_apply, smul_eq_mul]
-      rw [← mul_assoc, hv, one_mul, mul_sub, mul_one, Matrix.sub_apply, Matrix.mul_apply]
-      simp
-    linear_combination hpq _ (hS k i j) + hE
-  have ht₁ : ∀ i j, Tendsto (fun k ↦ algebraMap R R₁ ϖ ^ k * p (S k i j)) atTop (𝓝 0) :=
-    fun i j ↦ P₁.isBounded_ringOfDefinition.tendsto_mul (hϖ.map h.continuous_algebraMap_left)
-      (.of_forall fun k ↦ hp _ (hS k i j))
-  have ht₂ : ∀ i j, Tendsto (fun k ↦ algebraMap R R₂ ϖ ^ k * q (S k i j)) atTop (𝓝 0) :=
-    fun i j ↦ P₂.isBounded_ringOfDefinition.tendsto_mul (hϖ.map h.continuous_algebraMap_right)
-      (.of_forall fun k ↦ hq _ (hS k i j))
-  have hs₁ := fun i j ↦ (NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero
-    (Nat.cofinite_eq_atTop ▸ ht₁ i j)).hasSum
-  have hs₂ := fun i j ↦ (NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero
-    (Nat.cofinite_eq_atTop ▸ ht₂ i j)).hasSum
-  refine ⟨.of fun i j ↦ ∑' k, algebraMap R R₁ ϖ ^ k * p (S k i j),
-    .of fun i j ↦ ∑' k, algebraMap R R₂ ϖ ^ k * q (S k i j), fun i j ↦ ?_, ?_⟩
-  · exact (hs₁ i j).mem (s := P₁.ringOfDefinition) P₁.isClosed_ringOfDefinition fun k ↦
-      P₁.ringOfDefinition.mul_mem (pow_mem hϖ₁ k) (hp _ (hS k i j))
-  · ext i j
-    have hmap₁ := (hs₁ i j).map (algebraMap R₁ L) h.continuous_algebraMap_left_overlap
-    have hmap₂ := hasSum_sum (s := Finset.univ) fun l _ ↦
-      ((hs₂ i l).map (algebraMap R₂ L) h.continuous_algebraMap_right_overlap).mul_right (T l j)
-    have hlim : Tendsto (fun k ↦ algebraMap R L ϖ ^ k * S k i j) atTop (𝓝 0) := by
-      refine sub_zero (0 : L) ▸ (((h.continuous_algebraMap_left_overlap.tendsto' 0 0
-        (map_zero _)).comp (ht₁ i j)).sub ((h.continuous_algebraMap_right_overlap.tendsto' 0 0
-        (map_zero _)).comp (ht₂ i j))).congr fun k ↦ ?_
-      simp only [Function.comp_apply, map_mul, map_pow, ← IsScalarTower.algebraMap_apply]
-      rw [← mul_sub, hpq _ (hS k i j)]
-    have hsum := hmap₁.sub hmap₂
-    simp only [Function.comp_def, map_mul, map_pow, ← IsScalarTower.algebraMap_apply, mul_assoc,
-      ← Finset.mul_sum, ← mul_sub] at hsum
-    exact eq_of_hasSum_pow_mul (fun k ↦ hstep k i j) hsum hlim
+  let φ₁ : Matrix n n R₁ →ₗ[R] Matrix n n L := (IsScalarTower.toAlgHom R R₁ L).toLinearMap.mapMatrix
+  let φ₂ : Matrix n n R₂ →ₗ[R] Matrix n n L := (IsScalarTower.toAlgHom R R₂ L).toLinearMap.mapMatrix
+  have hφ₁ (X) : φ₁ X = X.map (algebraMap R₁ L) := by ext; simp [φ₁]
+  have hφ₂ (Y) : φ₂ Y = Y.map (algebraMap R₂ L) := by ext; simp [φ₂]
+  have hφ₁c : Continuous φ₁ :=
+    (continuous_id.matrix_map h.continuous_algebraMap_left_overlap).congr fun X ↦ (hφ₁ X).symm
+  have hφ₂c : Continuous φ₂ :=
+    (continuous_id.matrix_map h.continuous_algebraMap_right_overlap).congr fun Y ↦ (hφ₂ Y).symm
+  -- The map `(X, Y) ↦ X - Y * T` is the difference of `f (X, Y) = X - Y` and
+  -- `ε (X, Y) = Y * (T - 1)`.
+  let f := φ₁ ∘ₗ .fst R _ _ - φ₂ ∘ₗ .snd R _ _
+  let ε := LinearMap.mulRight R (T - 1) ∘ₗ φ₂ ∘ₗ .snd R (Matrix n n R₁) _
+  let S : Set (Matrix n n R₁ × Matrix n n R₂) :=
+    {m | (∀ i j, m.1 i j ∈ P₁.ringOfDefinition) ∧ ∀ i j, m.2 i j ∈ P₂.ringOfDefinition}
+  have hlift (W : Matrix n n L) (hW : ∀ i j, W i j ∈ H) :
+      (W.map p, W.map q) ∈ S ∧ f (W.map p, W.map q) = W := by
+    refine ⟨by simpa [S] using ⟨fun i j ↦ hp _ (hW i j), fun i j ↦ hq _ (hW i j)⟩, ?_⟩
+    ext i j
+    simp [f, hφ₁, hφ₂, hpq _ (hW i j)]
+  obtain ⟨s, x, hs, hx, hfx⟩ := f.exists_hasSum_sub_apply_eq ε
+    ((hφ₁c.comp continuous_fst).sub (hφ₂c.comp continuous_snd))
+    ((hφ₂c.comp continuous_snd).mul continuous_const) (ϖ := ϖ) (S := S)
+    (fun s hs ↦ (Prod.tendsto_iff _ _).mpr
+      ⟨P₁.isBounded_ringOfDefinition.tendsto_pow_smul_matrix
+        (hϖ.map h.continuous_algebraMap_left) fun k ↦ (hs k).1,
+      P₂.isBounded_ringOfDefinition.tendsto_pow_smul_matrix
+        (hϖ.map h.continuous_algebraMap_right) fun k ↦ (hs k).2⟩)
+    (fun m hm ↦ by
+      let W := v • (φ₂ m.2 * (T - 1))
+      have hW : ∀ i j, W i j ∈ H := fun i j ↦ by
+        simp only [W, Matrix.smul_apply, smul_eq_mul, hφ₂]
+        exact hT _ (fun i j ↦ ⟨_, hm.2 i j, (Matrix.map_apply ..).symm⟩) i j
+      refine ⟨(W.map p, W.map q), (hlift W hW).1, ?_⟩
+      rw [map_smul, (hlift W hW).2, ← algebraMap_smul L ϖ, smul_smul, hv]
+      simp [ε])
+    (hlift Z hZ).1
+  refine ⟨x.1, x.2, fun i j ↦ ?_, by
+    simpa [f, ε, hφ₁, hφ₂, mul_sub] using hfx.trans (hlift Z hZ).2⟩
+  refine (hx.map ((Matrix.entryAddMonoidHom R₁ i j).comp (.fst _ _))
+    (continuous_fst.matrix_elem i j)).mem (s := P₁.ringOfDefinition)
+      P₁.isClosed_ringOfDefinition fun k ↦ ?_
+  simpa [Algebra.smul_def (A := R₁)] using
+    P₁.ringOfDefinition.mul_mem (pow_mem hϖ₁ k) ((hs k).1 i j)
 
 variable [IsTopologicalRing R] [T2Space R₁] [IsTateRing R] [IsHuberRing R₁] [IsHuberRing R₂]
 
-/-- Matrices over the overlap ring near the identity factor through the two sides. -/
+/-- Matrices over the overlap ring near the identity factor through the two sides. This is a version
+of **Kedlaya–Liu, Lemma 2.7.2** with open subgroups in place of norms: `X - Y * T = T - 1` is solved
+by successive approximation, and then `1 + X = (1 + Y) * T`. -/
 private theorem GlueingSquare.eventually_exists_map_eq_map_mul
     (h : GlueingSquare R R₁ R₂ L) (n : Type*) [Fintype n] [DecidableEq n] :
     ∀ᶠ T : Matrix n n L in 𝓝 1, ∃ (U : (Matrix n n R₁)ˣ) (V : Matrix n n R₂),
@@ -216,11 +217,19 @@ private theorem GlueingSquare.eventually_exists_map_eq_map_mul
 
 /-- **Kedlaya–Liu, Lemma 2.7.4**: on a glueing square of a Tate ring `R`, two complete Huber rings
 `R₁` and `R₂` and a topological ring `L`, with `R₁` and `L` Hausdorff, the first comparison map `R₁
-⊗[R] sections D → D.left` of a patching datum `D` is surjective if `D.right` is finite. -/
+⊗[R] sections D → D.left` of a patching datum `D` is surjective if the overlap module
+`L ⊗[R₂] D.right` is finite over `L`. This holds in particular if `D.right` is finite over `R₂`. -/
 theorem GlueingSquare.surjective_compareLeft (h : GlueingSquare R R₁ R₂ L)
-    (D : PatchingData R R₁ R₂ L) [Module.Finite R₂ D.right] :
+    (D : PatchingData R R₁ R₂ L) [Module.Finite L (L ⊗[R₂] D.right)] :
     Function.Surjective D.compareLeft :=
   D.surjective_compareLeft_of_denseRange h.denseRange fun n ↦ h.eventually_exists_map_eq_map_mul n
+
+/-- A glueing square of a Tate ring `R`, two complete Huber rings `R₁` and `R₂` and a topological
+ring `L`, with `R₁` and `L` Hausdorff, satisfies `UniversalPatching`: the first comparison map of
+every patching datum with finite projective pieces is surjective. -/
+theorem GlueingSquare.universalPatching (h : GlueingSquare R R₁ R₂ L) :
+    UniversalPatching R R₁ R₂ L :=
+  universalPatching_iff.mpr fun D _ _ _ _ ↦ h.surjective_compareLeft D
 
 /-- **Kedlaya–Liu, Proposition 2.7.5**: finite projective patching data on a glueing square are
 effective. If `R` is a Tate ring, `R₁` and `R₂` are complete Huber rings, `L` is a topological
@@ -231,10 +240,9 @@ theorem GlueingSquare.projective_sections (h : GlueingSquare R R₁ R₂ L)
     (D : PatchingData R R₁ R₂ L) [Module.Finite R₁ D.left] [Module.Projective R₁ D.left]
     [Module.Finite R₂ D.right] [Module.Projective R₂ D.right] :
     Module.Finite R D.sections ∧ Module.Projective R D.sections ∧
-      Function.Bijective D.compareLeft ∧ Function.Bijective D.compareRight := by
-  have hs : UniversalPatching R R₁ R₂ L :=
-    universalPatching_iff.mpr fun D _ _ _ _ ↦ h.surjective_compareLeft D
-  exact ⟨h.finite_sections hs, h.toExactSquare.projective_sections hs h.coversMaximal D,
-    h.bijective_compareLeft hs, h.bijective_compareRight hs⟩
+      Function.Bijective D.compareLeft ∧ Function.Bijective D.compareRight :=
+  ⟨h.finite_sections h.universalPatching,
+    h.toExactSquare.projective_sections h.universalPatching h.coversMaximal D,
+    h.bijective_compareLeft h.universalPatching, h.bijective_compareRight h.universalPatching⟩
 
 end TauCeti.Huber
