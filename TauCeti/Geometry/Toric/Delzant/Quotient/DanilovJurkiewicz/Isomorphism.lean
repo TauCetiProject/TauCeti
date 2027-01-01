@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Toric.Delzant.Quotient.FundamentalClass
 public import TauCeti.Topology.VectorBundle.Orientation.Complex.Whitney.Pi.Transverse
 public import TauCeti.Topology.VectorBundle.Pullback
 import TauCeti.AlgebraicTopology.Cohomology.IntegralCup.ULift
+import TauCeti.Analysis.InnerProductSpace.PiL2.ListCoordinates
 import TauCeti.Analysis.Calculus.FDeriv.Smul
 import TauCeti.Geometry.Toric.Delzant.Quotient.Topology
 import TauCeti.Topology.Algebra.Module.Determinant
@@ -87,7 +88,10 @@ attribute [local instance] MonoidalPreadditive.monoidalLinearInt
 
 namespace TauCeti.Toric.IsDelzant
 
-variable {ι N V : Type} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
+section FacetMonomials
+
+-- Cohomology is built for base spaces in `Type`, and the base `M_Δ` lies in the universe of `ι`.
+variable {ι : Type} {N V : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
   {i : N →+ V} {u : ι → N} {c : ι → ℝ} [Fintype ι] [FiniteDimensional ℝ V]
   (hΔ : IsDelzant i u c) (hi : IsIntegralLattice i)
 
@@ -135,24 +139,6 @@ end FacetLines
 /-! ### The facet sections near a vertex -/
 
 section Vertex
-
-omit [FiniteDimensional ℝ V] in
-/-- The complex coordinates of `ℂ^A`, read in the lines of the facet characters of a list `l`
-enumerating `A` once each. -/
-private def listCoordinates {A : Set ι} {l : List ι} (hl : ∀ j, j ∈ l ↔ j ∈ A) (hnd : l.Nodup) :
-    EuclideanSpace ℂ A ≃ₗ[ℂ] ∀ k : Fin l.length, CharacterLine (facetCharacter i u (l.get k)) :=
-  letI := Classical.decEq ι
-  (WithLp.linearEquiv 2 ℂ (A → ℂ)).trans ((LinearEquiv.funCongrLeft ℂ ℂ
-    ((List.Nodup.getEquiv l hnd).trans (Equiv.subtypeEquivRight hl))).trans
-    (LinearEquiv.piCongrRight fun k ↦
-      (CharacterLine.toComplex (facetCharacter i u (l.get k))).symm.toLinearEquiv))
-
-omit [FiniteDimensional ℝ V] in
-private theorem listCoordinates_apply {A : Set ι} {l : List ι} (hl : ∀ j, j ∈ l ↔ j ∈ A)
-    (hnd : l.Nodup) (ζ : EuclideanSpace ℂ A) (k : Fin l.length) :
-    listCoordinates (i := i) (u := u) hl hnd ζ k =
-      (CharacterLine.toComplex _).symm (ζ ⟨l.get k, (hl _).1 (List.get_mem l k)⟩) :=
-  (rfl)
 
 omit [FiniteDimensional ℝ V] in
 /-- In the orbit space, the inverse of the vertex chart sends a point of its target to the class of
@@ -246,21 +232,20 @@ private theorem exists_hasFDerivAt_facetSection {v : StrongDual ℝ V}
     let e₀ := (DelzantQuotient.homeomorphOrbitRelQuotient i u c).toContinuousMap
     let φ := (DelzantQuotient.vertexChart hsv hi hvP).transHomeomorph
       ((complexEuclideanEquivRealProd _).symm.trans
-        ((listCoordinates (i := i) (u := u) hl hnd).restrictScalars ℝ).toContinuousLinearEquiv
+        ((EuclideanSpace.listCoordinates hl hnd).restrictScalars ℝ).toContinuousLinearEquiv
         ).toHomeomorph
     let p := (DelzantQuotient.vertexChart hsv hi hvP).symm 0
-    ∃ A : (∀ k : Fin l.length, CharacterLine (facetCharacter i u (l.get k))) →L[ℝ]
-        ∀ k : Fin l.length, CharacterLine (facetCharacter i u (l.get k)),
-      HasFDerivAt (fun y k ↦ ((trivializationAt _ (AssociatedBundle (kernelTorus i u)
+    ∃ A : (Fin l.length → ℂ) →L[ℝ] (Fin l.length → ℂ),
+      HasFDerivAt (fun y k ↦ ((trivializationAt ℂ (CharacterLineBundle
           (orbitRelFiber (kernelTorus i u) (delzantLevel i u c))
-          (CharacterLine (facetCharacter i u (l.get k)))) (e₀ p)).pullback e₀
+          (facetCharacter i u (l.get k))) (e₀ p)).pullback e₀
           ⟨φ.symm y, hΔ.facetSection hi (l.get k) (e₀ (φ.symm y))⟩).2) A (φ p) ∧ A.det ≠ 0 := by
   intro e₀ φ p
   let _ := hΔ.kernelTorusFiberBundle hi
   have := hΔ.principalBundle_kernelTorus hi
   set χ := DelzantQuotient.vertexChart hsv hi hvP
   set Ψ := (complexEuclideanEquivRealProd ↑(activeSet (facetPairing i u) c v)).symm.trans
-    ((listCoordinates (i := i) (u := u) hl hnd).restrictScalars ℝ).toContinuousLinearEquiv
+    ((EuclideanSpace.listCoordinates hl hnd).restrictScalars ℝ).toContinuousLinearEquiv
   have h0T : (0 : _) ∈ χ.target := DelzantQuotient.zero_mem_vertexChart_target hsv hi hvP
   -- `φ` is the vertex chart followed by `Ψ`.
   have hφp : φ p = 0 := by
@@ -301,7 +286,7 @@ private theorem exists_hasFDerivAt_facetSection {v : StrongDual ℝ V}
   congr 1
   conv_rhs => rw [← Ψ.apply_symm_apply y]
   simp only [Ψ, ContinuousLinearEquiv.trans_apply, LinearEquiv.coe_toContinuousLinearEquiv',
-    LinearEquiv.restrictScalars_apply, listCoordinates_apply,
+    LinearEquiv.restrictScalars_apply, EuclideanSpace.listCoordinates_apply,
     complexEuclideanEquivRealProd_symm_apply, DelzantQuotient.vertexLift_fst_of_mem hsv hi _ hj,
     DelzantQuotient.vertexLift_snd_of_mem hsv hi _ hj]
 
@@ -343,13 +328,12 @@ theorem isUnit_evalFundamentalClass_facetMonomial_cons {v : StrongDual ℝ V}
   rw [hΔ.facetMonomial_cons_eq_degreeTwoCupMultilinear hi]
   simp_rw [hΔ.facetClass_eq_firstChernClass hi]
   have (k : Fin (j :: l).length) (x : DelzantQuotient i u c) : IsScalarTower ℝ ℂ
-      ((⇑e₀ *ᵖ (AssociatedBundle (kernelTorus i u)
-        (orbitRelFiber (kernelTorus i u) (delzantLevel i u c))
-        (CharacterLine (facetCharacter i u ((j :: l).get k))))) x) :=
+      ((⇑e₀ *ᵖ (CharacterLineBundle (orbitRelFiber (kernelTorus i u) (delzantLevel i u c))
+        (facetCharacter i u ((j :: l).get k)))) x) :=
     Pullback.instIsScalarTower _ x
   -- Its sum of facet sections vanishes only over `v`, transversely.
   refine isUnit_evalFundamentalClass_degreeTwoCupMultilinear_firstChernClass o hn
-    (fun k ↦ CharacterLine.finrank_eq_one _)
+    (fun _ ↦ finrank_self ℂ)
     (σ := fun k x ↦ hΔ.facetSection hi ((j :: l).get k) (e₀ x)) (fun k ↦ ?_)
     (hΔ.forall_facetSection_eq_zero_iff hi (hsv.surjective_linearCombination_real hi) hv hl
       (DelzantQuotient.reducedMomentMap_vertexChart_symm_zero hsv hi hvP))
@@ -393,6 +377,18 @@ theorem span_facetMonomial_eq_top {v : StrongDual ℝ V}
     exact (hΔ.span_singleton_eq_top_iff_isUnit_evalFundamentalClass hi o hn _).2
       (hΔ.isUnit_evalFundamentalClass_facetMonomial_cons hi hv hl hnd o hn)
 
+end TopDegree
+
+end FacetMonomials
+
+section FacetRing
+
+-- The facet ring map `facetRingAlgHom` is stated for `N` and `V` in `Type`.
+variable {ι N V : Type} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
+  {i : N →+ V} {u : ι → N} {c : ι → ℝ} [Fintype ι] [FiniteDimensional ℝ V]
+  (hΔ : IsDelzant i u c) (hi : IsIntegralLattice i)
+include hΔ hi
+
 /-- **The image of the point class generates the top cohomology.** The component in degree
 `2n`, `n` the rank of the lattice, of the image of the point class under the facet ring map
 spans `H²ⁿ(M_Δ; ℤ)`. -/
@@ -419,6 +415,6 @@ is bijective. -/
 theorem bijective_facetRingAlgHom : Function.Bijective (hΔ.facetRingAlgHom hi) :=
   (hΔ.bijective_facetRingAlgHom_iff hi).2 (hΔ.span_facetRingCohomologyMap_pointClass_eq_top hi)
 
-end TopDegree
+end FacetRing
 
 end TauCeti.Toric.IsDelzant
