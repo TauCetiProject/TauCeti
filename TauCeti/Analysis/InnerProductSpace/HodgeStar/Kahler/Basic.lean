@@ -83,6 +83,10 @@ In the namespace `TauCeti.AlmostComplexStructure`:
   contraction by `F`; it is orthogonal (`inner_apply_apply_of_inner_eq`) and `F` is its Kähler
   two-vector (`kahlerForm_eq_of_inner_eq`).
 * `contractLeft_kahlerForm`: `ι_u ω = J u` for an orthogonal `J`.
+* `inner_apply_apply_of_orthonormalBasis_sum`: a `J` with a unitary frame `(e_j, J e_j)_j` is
+  orthogonal.
+* `kahlerForm_eq_sum_ιMulti_of_orthonormalBasis`: `ω = ∑ⱼ e_j ∧ J e_j` in a unitary frame
+  `(e_j, J e_j)_j`.
 * `repr_apply`: the coordinates of `J v` in a unitary frame.
 * `inner_apply_apply_of_orthonormalBasis`: a `J` with a unitary frame is orthogonal.
 * `kahlerForm_eq_ιMulti_add_ιMulti`: `ω = e₀ ∧ e₁ + e₂ ∧ e₃` in a unitary frame.
@@ -424,6 +428,41 @@ theorem contractLeft_kahlerForm {J : AlmostComplexStructure V}
   rw [← twoVectorContraction_kahlerForm hJ u, twoVectorContraction_apply,
     ExteriorAlgebra.ι_ιInv_of_mem_exteriorPower_one
       (ExteriorAlgebra.contractLeft_mem_exteriorPower _ (n := 1) J.kahlerForm.property)]
+
+/-! ### Unitary frames -/
+
+section UnitaryFrame
+
+variable {κ : Type*} [Fintype κ] {J : AlmostComplexStructure V} {e : OrthonormalBasis (κ ⊕ κ) ℝ V}
+  (he : ∀ j, e (.inr j) = J (e (.inl j)))
+include he
+
+omit [FiniteDimensional ℝ V] in
+/-- An almost complex structure with a **unitary frame**, an orthonormal basis of the form
+`(e_j, J e_j)_j`, is orthogonal. -/
+theorem inner_apply_apply_of_orthonormalBasis_sum (v w : V) : ⟪J v, J w⟫ = ⟪v, w⟫ := by
+  classical
+  have hon := orthonormal_iff_ite.1 e.orthonormal
+  have hr (j : κ) : J (e (.inr j)) = -e (.inl j) := by rw [he, J.apply_apply]
+  -- `J` permutes the unitary frame up to sign, so it is an isometry.
+  have hf : Orthonormal ℝ (J.toLinearMap ∘ e.toBasis) := by
+    rw [orthonormal_iff_ite]
+    rintro (j | j) (j' | j') <;> simp [← he, hr, hon]
+  exact (J.toLinearMap.isometryOfOrthonormal (by simp) hf).inner_map_map v w
+
+/-- **The Kähler two-vector in a unitary frame**: if `(e_j, J e_j)_j` is an orthonormal basis,
+`ω = ∑ⱼ e_j ∧ J e_j`. -/
+theorem kahlerForm_eq_sum_ιMulti_of_orthonormalBasis :
+    J.kahlerForm = ∑ j, ιMulti ℝ 2 ![e (.inl j), J (e (.inl j))] := by
+  -- `∑ᵢ eᵢ ∧ J eᵢ = 2 ω`, and `J e_j ∧ J (J e_j) = e_j ∧ J e_j`.
+  have h := J.sum_ιMulti_apply_eq_two_smul_kahlerForm e
+  have hj (j : κ) : ιMulti ℝ 2 ![J (e (.inl j)), J (J (e (.inl j)))] =
+      ιMulti ℝ 2 ![e (.inl j), J (e (.inl j))] := by
+    rw [J.apply_apply, ιMulti_two_neg_right, ιMulti_two_swap, neg_neg]
+  simp only [Fintype.sum_sum_type, he, hj, ← two_smul ℝ] at h
+  exact (smul_right_injective _ two_ne_zero h).symm
+
+end UnitaryFrame
 
 /-! ### Dimension four -/
 
