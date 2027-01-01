@@ -12,7 +12,6 @@ import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.NumberTheory.NumberField.PlacesOver.ValuationSubring
 import TauCeti.Topology.Algebra.GroupAction.AbsoluteValue
-import TauCeti.Topology.Algebra.MulAction.Discrete
 
 /-!
 # Restricting decomposition groups of places to normal subextensions

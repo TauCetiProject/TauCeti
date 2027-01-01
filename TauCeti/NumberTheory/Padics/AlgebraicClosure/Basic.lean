@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Norm.Transitivity
 import Mathlib.FieldTheory.Galois.Infinite
 import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.FieldTheory.Normal.Embeddings
+import TauCeti.NumberTheory.Padics.Basic
 
 /-!
 # Subfields of `PadicAlgCl p` and their norms
@@ -37,8 +38,6 @@ The algebraic closure `PadicAlgCl p` of `ℚ_p` carries the spectral norm, which
   `ℚ_p` and `PadicAlgCl p`.
 * `PadicAlgCl.instIsIsometricSMul`: for every field `K` between `ℚ_p` and `PadicAlgCl p`, the
   `K`-automorphisms of `PadicAlgCl p` act by isometries.
-* `Subfield.algebraMap_padic_mem_topologicalClosure`: the closure of a subfield of a topological
-  field over `ℚ_p`, such as `ℚ_pᵃˡᵍ`, contains `ℚ_p`.
 * `TauCeti.exists_mem_norm_sub_lt_of_mem_adjoin`
 * `TauCeti.exists_algEquiv_apply_eq_of_norm_apply_eq`
 * `TauCeti.algebraMap_norm_eq_prod_embeddings_of_le_adjoin`: the norm down to `ℚ_p` of an element
@@ -62,18 +61,6 @@ theorem norm_apply {p : ℕ} [Fact p.Prime]
   exact (spectralNorm_eq_of_equiv σ x).symm
 
 end AlgEquiv
-
-/-- The closure of every subfield of a topological field `L` over `ℚ_p`, for instance of `ℚ_pᵃˡᵍ`,
-contains `ℚ_p`, since `ℚ` is dense in `ℚ_p`. -/
-theorem Subfield.algebraMap_padic_mem_topologicalClosure {p : ℕ} [Fact p.Prime] {L : Type*}
-    [Field L] [TopologicalSpace L] [IsTopologicalDivisionRing L] [Algebra ℚ_[p] L]
-    [ContinuousSMul ℚ_[p] L] (s : Subfield L) (y : ℚ_[p]) :
-    algebraMap ℚ_[p] L y ∈ s.topologicalClosure := by
-  rw [← SetLike.mem_coe, Subfield.coe_topologicalClosure]
-  refine map_mem_closure (continuous_algebraMap ℚ_[p] L) (Padic.denseRange_ratCast p y) ?_
-  rintro _ ⟨q, rfl⟩
-  rw [SetLike.mem_coe, map_ratCast]
-  exact SubfieldClass.ratCast_mem s q
 
 namespace PadicAlgCl
 

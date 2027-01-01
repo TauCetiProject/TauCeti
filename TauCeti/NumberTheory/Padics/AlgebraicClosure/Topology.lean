@@ -12,6 +12,7 @@ import TauCeti.Analysis.Normed.Field.Basic
 import TauCeti.Analysis.Normed.Field.SolvablyClosed
 import TauCeti.NumberTheory.LocalField.Prosolvable
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.Basic
+import TauCeti.NumberTheory.Padics.Basic
 
 /-!
 # Continuity of automorphisms of `ℚ_pᵃˡᵍ` and dense subfields of `ℚ_pᵃˡᵍ`

@@ -84,7 +84,9 @@ consecutive natural numbers both below `p²`
 
 Two continuous ring homomorphisms from `ℚ_[p]` to a Hausdorff semiring are equal
 (`RingHom.ext_padic_of_continuous`), since they agree on the dense subfield `ℚ`; for instance a
-continuous Frobenius lift on a `p`-adic field fixes `ℚ_[p]`.
+continuous Frobenius lift on a `p`-adic field fixes `ℚ_[p]`. For the same reason, the closure of a
+subfield of a topological field over `ℚ_[p]`, such as its algebraic closure, contains `ℚ_[p]`
+(`Subfield.algebraMap_padic_mem_topologicalClosure`).
 -/
 
 public section
@@ -487,3 +489,15 @@ theorem ext_padic_of_continuous (f g : F) (hf : Continuous f) (hg : Continuous g
   exact DFunLike.coe_injective ((Padic.denseRange_ratCast p).equalizer hf hg (funext hℚ))
 
 end RingHom
+
+/-- The closure of every subfield of a topological field `L` over `ℚ_p`, for instance of `ℚ_pᵃˡᵍ`,
+contains `ℚ_p`, since `ℚ` is dense in `ℚ_p`. -/
+theorem Subfield.algebraMap_padic_mem_topologicalClosure {p : ℕ} [Fact p.Prime] {L : Type*}
+    [Field L] [TopologicalSpace L] [IsTopologicalDivisionRing L] [Algebra ℚ_[p] L]
+    [ContinuousSMul ℚ_[p] L] (s : Subfield L) (y : ℚ_[p]) :
+    algebraMap ℚ_[p] L y ∈ s.topologicalClosure := by
+  rw [← SetLike.mem_coe, Subfield.coe_topologicalClosure]
+  refine map_mem_closure (continuous_algebraMap ℚ_[p] L) (Padic.denseRange_ratCast p y) ?_
+  rintro _ ⟨q, rfl⟩
+  rw [SetLike.mem_coe, map_ratCast]
+  exact SubfieldClass.ratCast_mem s q
