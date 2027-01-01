@@ -91,7 +91,7 @@ theorem IsSAGBIBasis.mem_span (h : m.IsSAGBIBasis B A) (hf : f ∈ A) :
     exact Submonoid.prod_mem _ fun i _ ↦
       pow_mem (Submonoid.subset_closure i.property.1) _
   have hdegree : m.degree (aeval b (monomial u (1 : k))) ≼[m] m.degree f := by
-    rw [m.degree_aeval_monomial_one_of_ne_zero hb]
+    rw [m.degree_aeval_monomial_one_of_ne_zero fun i _ ↦ hb i]
     exact hbound u hu
   have hmem : aeval b (monomial u (1 : k)) ∈
       Submodule.span k {g ∈ Submonoid.closure B | m.degree g ≼[m] m.degree f} :=

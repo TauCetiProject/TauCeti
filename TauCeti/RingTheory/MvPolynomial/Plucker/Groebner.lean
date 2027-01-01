@@ -267,11 +267,18 @@ theorem exists_mem_support_degree_rename_toLex_pluckerEval_eq_and_leadingCoeff_e
   have : Nontrivial R := not_subsingleton_iff_nontrivial.1 fun _ ↦ hr0 (Subsingleton.elim _ _)
   rw [pluckerEval_def, comp_aeval_apply]
   have hlin := linearCombination_degree_rename_toLex_maximalMinor R n d
-  simpa only [Function.comp_def, hlin] using
+  have hmon (v : (Lex (Fin d ↪o Fin n))ᵒᵈ) :
+      _root_.MonomialOrder.lex.Monic (rename toLex (maximalMinor R (pluckerVar.symm v))) :=
+    monic_rename_toLex_maximalMinor R (pluckerVar.symm v)
+  obtain ⟨e₀, he₀, hdeg, hlc⟩ :=
     _root_.MonomialOrder.lex.exists_mem_support_degree_aeval_eq_and_leadingCoeff_eq
-      (fun v ↦ monic_rename_toLex_maximalMinor R (pluckerVar.symm v))
+      (fun v _ ↦ by
+        rw [(hmon v).leadingCoeff_eq_one]
+        exact one_mem (nonZeroDivisors R))
       (hlin.symm ▸ injOn_pluckerDiagonalWeight_isPluckerChainExponent.mono
         ((mem_restrictSupport_iff R).1 hr)) hr0
+  refine ⟨e₀, he₀, by simpa only [Function.comp_def, hlin] using hdeg, ?_⟩
+  simpa only [_root_.MonomialOrder.prod_leadingCoeff_pow_eq_one fun v _ ↦ hmon v, mul_one] using hlc
 
 /-- For `d ≠ 0` and nonzero `r` supported on chain exponents,
 `rename toLex (pluckerEval R n d r) ≠ 0`. -/

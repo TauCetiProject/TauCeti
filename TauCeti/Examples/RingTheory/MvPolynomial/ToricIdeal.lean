@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Notation
 public import TauCeti.RingTheory.MvPolynomial.ToricIdeal.Circuit
 public import TauCeti.RingTheory.MvPolynomial.ToricIdeal.Graver.MarkovBasis
+import TauCeti.Data.Finsupp.MonomialOrder.Basic
 import TauCeti.RingTheory.MvPolynomial.ToricIdeal.MarkovBasis
 
 /-!

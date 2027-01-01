@@ -546,8 +546,9 @@ private theorem exists_sub_degree_lt
   rw [hc, hdiff, ← h_map] at h_lead
   rw [or_iff_not_imp_left, map_sub]
   intro h_ne
-  exact colex.degree_sub_lt (by rwa [← map_sub, Ne, EmbeddingLike.map_eq_zero_iff])
-    h_lead.degree_le h_lead.coeff_eq
+  exact (colex.degree_sub_lt_iff h_lead.degree_le h_lead.coeff_eq).2
+    (colex.degree_ne_zero_of_sub_ne_zero h_lead.degree_le h_lead.coeff_eq
+      (by rwa [← map_sub, Ne, EmbeddingLike.map_eq_zero_iff]))
 
 variable (R) in
 /-- **The standard bideterminants span the dual Weyl module** over every commutative ring. -/

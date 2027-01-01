@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.Groebner.Basic
 public import TauCeti.Data.Finsupp.MapDomain
+import TauCeti.Data.Finsupp.MonomialOrder.Basic
 
 /-!
 # The elimination theorem
@@ -26,9 +27,10 @@ single Gröbner basis of `I` computes the elimination ideal.
 
 The lexicographic order is an elimination order for every upper set of variables: with the
 antitone variable convention, the variables of an upper set are the smallest ones. The transport
-of leading data along a relabeling, the description of polynomials whose leading monomial only
-involves the variables `e τ` for an elimination order, and this property of the lexicographic
-order are in `TauCeti.RingTheory.MvPolynomial.MonomialOrder`.
+of leading data along a relabeling and the description of polynomials whose leading monomial only
+involves the variables `e τ` for an elimination order are in
+`TauCeti.RingTheory.MvPolynomial.MonomialOrder`, and this property of the lexicographic order is
+`MonomialOrder.coe_support_subset_of_lex_le` in `TauCeti.Data.Finsupp.MonomialOrder.Basic`.
 
 ## Main results
 
@@ -80,7 +82,7 @@ theorem IsGroebnerBasis.comap_rename (h : m.IsGroebnerBasis G I)
     rw [Ideal.map_span, Ideal.span_le, ← Set.image_comp, Set.image_subset_iff]
     intro g hg
     by_cases hdeg : ↑(m.degree g).support ⊆ Set.range e
-    · obtain ⟨g', rfl⟩ := exists_rename_eq_of_coe_support_degree_subset helim hdeg
+    · obtain ⟨g', rfl⟩ := (exists_rename_eq_iff_coe_support_degree_subset helim).2 hdeg
       rw [Set.mem_preimage, Function.comp_apply, leadingTerm_rename hm, RingHom.coe_coe,
         killCompl_rename_app]
       exact Ideal.subset_span ⟨g', hg, rfl⟩
