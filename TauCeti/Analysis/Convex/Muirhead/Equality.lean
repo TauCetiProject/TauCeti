@@ -1,0 +1,101 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Convex.Muirhead
+import TauCeti.Analysis.Convex.Function.Basic
+import TauCeti.Analysis.Convex.HardyLittlewoodPolya
+import TauCeti.Data.Matrix.DotProduct
+
+/-!
+# The equality case of Muirhead's inequality
+
+Let `α ≺ β` be real exponent vectors on a finite index type and let `x` have positive coordinates,
+so that `muirheadSum α x ≤ muirheadSum β x` (`TauCeti.Majorizes.muirheadSum_le`). Equality holds
+exactly when `α` is a permutation of `β` or all coordinates of `x` are equal.
+
+If all `x i` are equal to `t`, both sides are `(card ι)! t ^ ∑ α`. If `x` is not constant, then
+`γ ↦ muirheadSum γ x` is strictly convex on every hyperplane `∑ γ = c`. Indeed, the sum is
+`∑_σ exp (L_σ γ)` with the linear forms `L_σ γ = ∑ i, γ i log x (σ i)`, and a vector `v ≠ 0` with
+`∑ v = 0` has coordinates `v i ≠ v j`. If `x p ≠ x q`, a permutation `σ` with `σ i = p` and
+`σ j = q`, and its composition with the transposition of `i` and `j`, give two values `L_σ v` with
+the nonzero difference `(v i - v j) (log x p - log x q)`. By Rado's theorem `α` is a convex
+combination of permutations of `β`, all with the same Muirhead sum, and Jensen's inequality is
+strict unless `α` is one of them.
+
+## Main statements
+
+* `TauCeti.strictConvexOn_muirheadSum`: for positive nonconstant `x`, the Muirhead sum is strictly
+  convex in the exponent on the vectors with a given total.
+* `TauCeti.Majorizes.muirheadSum_eq_iff`: the equality case of Muirhead's inequality.
+* `TauCeti.Majorizes.muirheadSum_lt_iff`: the strict form of Muirhead's inequality.
+
+## References
+
+* G. H. Hardy, J. E. Littlewood, G. Pólya, *Inequalities*, Thm 45, p. 45.
+-/
+
+public section
+
+open Finset Real
+
+namespace TauCeti
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {α β x : ι → ℝ}
+
+/-- For a positive vector `x` whose coordinates are not all equal, the Muirhead sum
+`α ↦ muirheadSum α x` is strictly convex on the exponent vectors with a given total. If
+`∏ i, x i = 1`, it is constant along the direction `(1, …, 1)`, so strict convexity
+on the whole exponent space fails in general. -/
+theorem strictConvexOn_muirheadSum (hx : ∀ i, 0 < x i) (hx' : ∃ i j, x i ≠ x j) (c : ℝ) :
+    StrictConvexOn ℝ {α : ι → ℝ | ∑ i, α i = c} fun α ↦ muirheadSum α x := by
+  simp only [muirheadSum_eq_sum_exp hx]
+  have hs : Convex ℝ {α : ι → ℝ | ∑ i, α i = c} :=
+    convex_hyperplane ⟨fun _ _ ↦ by simp [sum_add_distrib], fun _ _ ↦ by simp [mul_sum]⟩ c
+  refine hs.strictConvexOn_sum (fun τ _ ↦ ⟨hs, ?_⟩) ?_
+  · intro α _ β _ a b ha hb hab
+    simp only [add_dotProduct, smul_dotProduct]
+    exact convexOn_exp.2 (Set.mem_univ _) (Set.mem_univ _) ha hb hab
+  intro α hα β hβ hne a b ha hb hab
+  obtain ⟨p, q, hpq⟩ := hx'
+  have hw : ∃ i j, (log ∘ x) i ≠ (log ∘ x) j :=
+    ⟨p, q, fun h ↦ hpq (log_injOn_pos (hx _) (hx _) h)⟩
+  obtain ⟨σ, hσ⟩ := exists_dotProduct_comp_perm_ne hw (Eq.trans hα (Eq.symm hβ)) hne
+  refine ⟨σ, mem_univ _, ?_⟩
+  simp only [add_dotProduct, smul_dotProduct]
+  exact strictConvexOn_exp.2 (Set.mem_univ _) (Set.mem_univ _) hσ ha hb hab
+
+/-- **The equality case of Muirhead's inequality.** Let `α ≺ β` and let `x` have positive
+coordinates. Then `muirheadSum α x = muirheadSum β x` if and only if `α` is a permutation of `β` or
+all coordinates of `x` are equal. -/
+theorem Majorizes.muirheadSum_eq_iff (h : Majorizes α β) (hx : ∀ i, 0 < x i) :
+    muirheadSum α x = muirheadSum β x ↔
+      (∃ τ : Equiv.Perm ι, α = β ∘ τ) ∨ ∀ i j, x i = x j := by
+  refine ⟨fun heq ↦ ?_, ?_⟩
+  · by_cases hc : ∀ i j, x i = x j
+    · exact Or.inr hc
+    push Not at hc
+    exact Or.inl ((h.map_eq_map_iff_of_strictConvexOn
+      (strictConvexOn_muirheadSum hx hc (∑ i, β i))
+      (fun σ ↦ Equiv.sum_comp σ β) (muirheadSum_comp_perm_left β x)).mp heq)
+  · rintro (⟨τ, rfl⟩ | hconst)
+    · exact muirheadSum_comp_perm_left β x τ
+    · obtain hι | ⟨⟨i⟩⟩ := isEmpty_or_nonempty ι
+      · rw [Subsingleton.elim α β]
+      · rw [funext fun j ↦ hconst j i, muirheadSum_const_right α (hx i),
+          muirheadSum_const_right β (hx i), h.sum]
+
+/-- **The strict form of Muirhead's inequality.** Let `α ≺ β` and let `x` have positive
+coordinates. Then `muirheadSum α x < muirheadSum β x` if and only if `α` is not a permutation of `β`
+and the coordinates of `x` are not all equal. -/
+theorem Majorizes.muirheadSum_lt_iff (h : Majorizes α β) (hx : ∀ i, 0 < x i) :
+    muirheadSum α x < muirheadSum β x ↔
+      (∀ τ : Equiv.Perm ι, α ≠ β ∘ τ) ∧ ∃ i j, x i ≠ x j := by
+  rw [(h.muirheadSum_le hx).lt_iff_ne, Ne, h.muirheadSum_eq_iff hx]
+  push Not
+  rfl
+
+end TauCeti

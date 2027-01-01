@@ -40,7 +40,7 @@ theorem hasCantorAntichainOn_setOf_codeRel_eq (lt : L.Relations 2) (P : L.Relati
   let i := Infinite.natEmbedding V
   let a := fun n => atom P ![i n]
   have ha : Function.Injective a := (atom_unary_injective P).comp i.injective
-  let S := relStructure lt r (i 0)
+  let S := relStructure lt r
   let c := @ofStructure L V S
   let f := fun b : ℕ → Bool => TauCeti.RelationalConfiguration.mk (Function.extend a b c.eval)
   have read (b : ℕ → Bool) (n : ℕ) : (f b).eval (a n) = b n :=
@@ -55,7 +55,7 @@ theorem hasCantorAntichainOn_setOf_codeRel_eq (lt : L.Relations 2) (P : L.Relati
       have : 1 = (2 : ℕ) := congrArg Sigma.fst (atom_eq_atom_iff.1 hn).1
       contradiction
     rw [codeRel_iff, unchanged h, ← codeRel_iff]
-    exact propext ((@codeRel_ofStructure L V S lt x y).trans (relMap_relStructure_self lt r _ x y))
+    exact propext ((@codeRel_ofStructure L V S lt x y).trans (relMap_relStructure_self lt r x y))
   refine Setoid.hasCantorAntichainOn_iff.2 ⟨f, continuous_iff.2 ?_, fixed, ?_⟩
   · intro t
     by_cases ht : ∃ n, a n = t

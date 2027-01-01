@@ -7,8 +7,8 @@ module
 
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Lift
 public import TauCeti.RingTheory.Perfectoid.UniformTilt.Theta
-public import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 
+import TauCeti.RingTheory.Huber.WittVector
 import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
 
 /-!
@@ -52,9 +52,6 @@ domain `D(p) ∩ D([ϖ])`.
   inverse sends `g` to the map whose values have sharp `g [x]`.
 * `TauCeti.Perfectoid.uniformTilt.wittVectorHomEquiv_comp_map`,
   `TauCeti.Perfectoid.uniformTilt.wittVectorHomEquiv_map_comp`: naturality in `k` and in `B`.
-* `TauCeti.Perfectoid.uniformTilt.continuous_iff_isTopologicallyNilpotent_teichmuller`: a ring
-  homomorphism `W(k) → B⁺` is continuous exactly when it sends `[ϖ]` to a topologically nilpotent
-  element.
 * `TauCeti.Perfectoid.uniformTilt.continuous_theta_comp_map_iff`: for every commutative ring `k`,
   `θ_B ∘ W(f)` is continuous exactly when `f` is.
 * `TauCeti.Perfectoid.uniformTilt.continuous_wittVectorHomEquiv_iff`: its form for
@@ -77,21 +74,6 @@ open TauCeti.Huber
 open WittVector (teichmuller)
 
 namespace TauCeti.Perfectoid.uniformTilt
-
-/-- **Continuity on Witt vectors.** Let `B` be a uniform nonarchimedean ring in which `p` is
-topologically nilpotent, `B⁺` a ring of integral elements and `k` a commutative ring. If `W(k)`
-carries its `(p, [ϖ])`-adic topology, a ring homomorphism `g : W(k) →+* B⁺` is continuous exactly
-when `g [ϖ]` is topologically nilpotent in `B`. The condition on `p` is automatic, as `p` is
-topologically nilpotent in `B`. -/
-theorem continuous_iff_isTopologicallyNilpotent_teichmuller {p : ℕ} [Fact p.Prime] {B : Type*}
-    [CommRing B] [TopologicalSpace B] [NonarchimedeanRing B] [IsUniform B]
-    [hpn : Fact (IsTopologicallyNilpotent (p : B))] {Bplus : Subring B}
-    (h : IsRingOfIntegralElements Bplus) {k : Type*} [CommRing k]
-    [TopologicalSpace (WittVector p k)] {ϖ : k}
-    (hW : IsAdic (Ideal.span {(p : WittVector p k), teichmuller p ϖ}))
-    (g : WittVector p k →+* Bplus) :
-    Continuous g ↔ IsTopologicallyNilpotent (g (teichmuller p ϖ) : B) := by
-  simp [h.continuous_iff_forall_isTopologicallyNilpotent (Set.toFinite _) hW, hpn.out]
 
 variable {p : ℕ} {B : Type*} [CommRing B] [Fact p.Prime] [UniformSpace B]
   [IsUniformAddGroup B] [IsTopologicalRing B] [IsTateRing B] [CompleteSpace B] [T2Space B]
@@ -185,7 +167,7 @@ characteristic `p`. -/
 theorem continuous_theta_comp_map_iff (hk : IsAdic (Ideal.span {ϖ}))
     (hW : IsAdic (Ideal.span {(p : 𝕎 k), teichmuller p ϖ})) (f : k →+* plusSubring p h) :
     Continuous ((theta p h).comp (WittVector.map f)) ↔ Continuous f := by
-  rw [continuous_iff_isTopologicallyNilpotent_teichmuller h hW, RingHom.comp_apply,
+  rw [Huber.WittVector.continuous_iff_isTopologicallyNilpotent_teichmuller h hW, RingHom.comp_apply,
     WittVector.map_teichmuller, theta_teichmuller, coe_plusSharp,
     ← isTopologicallyNilpotent_iff_coeff_zero, continuous_iff_isTopologicallyNilpotent h hk]
 
