@@ -6,13 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.PowerSeries.Inverse
+public import TauCeti.Combinatorics.Matroid.Flat.Lattice
 public import TauCeti.Combinatorics.Matroid.Initial.Flag
 public import TauCeti.Combinatorics.Matroid.MotivicZeta.Basic
 import TauCeti.Algebra.Order.BigOperators.Sum.Indicator
 import TauCeti.Algebra.Polynomial.Laurent.Basic
 import TauCeti.Combinatorics.Matroid.CharacteristicPolynomial.Tutte
-import TauCeti.Combinatorics.Matroid.Flat.Lattice
+import TauCeti.Combinatorics.Matroid.Flat.Interval
 import TauCeti.Combinatorics.Matroid.Initial.CharacteristicPolynomial
+import TauCeti.Order.Chain
 import TauCeti.RingTheory.PowerSeries.ChainExpansion
 
 /-!
@@ -52,6 +54,8 @@ and its characteristic polynomial is zero.
 
 ## Main results
 
+* `Matroid.sum_flatFlags_ground_mem_eq_add_sum_Ioo`: a sum over the flags containing `E`, sorted by
+  their second greatest member.
 * `Matroid.motivicZeta_eq_sum_flatFlags`, `Matroid.localMotivicZeta_eq_sum_flatFlags`,
   `Matroid.reducedMotivicZeta_eq_sum_flatFlags`: the expansions over flags.
 * `Matroid.exists_coe_eq_prod_mul_motivicZeta`, `Matroid.exists_coe_eq_prod_mul_localMotivicZeta`,
@@ -88,8 +92,92 @@ variable {M} in
   simp only [flatFlags, mem_filter, mem_powerset, and_iff_right_iff_imp]
   exact fun h F hF ↦ by simpa using (h.2 F hF).1.subset_ground
 
+variable {M} in
+/-- The flags of flats of the restriction to a flat `F` are the flags of flats of `M` whose members
+are contained in `F`. -/
+theorem mem_flatFlags_restrict {F : Set α} (hF : M.IsFlat F) [(M ↾ F).Finite]
+    {𝓕 : Finset (Set α)} : 𝓕 ∈ (M ↾ F).flatFlags ↔ 𝓕 ∈ M.flatFlags ∧ ∀ G ∈ 𝓕, G ⊆ F := by
+  simp only [mem_flatFlags, hF.isFlat_restrict_iff, restrict_loops_eq hF.subset_ground,
+    Set.inter_eq_left.2 hF.loops_subset]
+  grind
+
 theorem empty_mem_flatFlags : ∅ ∈ M.flatFlags := by
   simp
+
+/-- Adding the ground set `E` to a flag of flats gives a flag of flats, unless `E` is the minimal
+flat. -/
+theorem insert_ground_mem_flatFlags [DecidableEq (Set α)] (hE : M.loops ≠ M.E)
+    {𝓕 : Finset (Set α)} (h𝓕 : 𝓕 ∈ M.flatFlags) : insert M.E 𝓕 ∈ M.flatFlags := by
+  obtain ⟨hchain, hflat⟩ := mem_flatFlags.1 h𝓕
+  refine mem_flatFlags.2 ⟨?_, forall_mem_insert _ _ _ |>.2 ⟨⟨M.ground_isFlat, hE.symm⟩, hflat⟩⟩
+  rw [coe_insert]
+  exact hchain.insert fun G hG _ ↦ Or.inr (hflat G hG).1.subset_ground
+
+variable {M} in
+/-- Removing the ground set `E` from a flag of flats other than `{E}` that contains it leaves a flag
+of flats whose greatest member lies strictly between the minimal flat and `E`. -/
+private theorem erase_ground_mem_flatFlags [DecidableEq (Set α)] {𝓕 : Finset (Set α)}
+    (h𝓕 : 𝓕 ∈ M.flatFlags) (htop : M.E ∈ 𝓕) (hne : 𝓕 ≠ {M.E}) :
+    𝓕.erase M.E ∈ M.flatFlags ∧
+      ∃ F ∈ Ioo (⊥ : M.Flat) ⊤, IsGreatest (𝓕.erase M.E : Set (Set α)) F := by
+  obtain ⟨hchain, hflat⟩ := mem_flatFlags.1 h𝓕
+  have hchain' : IsChain (· ⊆ ·) ((𝓕.erase M.E : Finset (Set α)) : Set (Set α)) :=
+    hchain.mono (by simp)
+  have hne' : (𝓕.erase M.E).Nonempty := by
+    by_contra h
+    rw [not_nonempty_iff_eq_empty, erase_eq_empty_iff] at h
+    grind
+  obtain ⟨F, hF⟩ : ∃ F, IsGreatest ((𝓕.erase M.E : Finset (Set α)) : Set (Set α)) F :=
+    IsChain.exists_isGreatest hchain' (finite_toSet _) hne'
+  have hF𝓕 := mem_erase.1 (mem_coe.1 hF.1)
+  obtain ⟨hFflat, hFne⟩ := hflat F hF𝓕.2
+  obtain ⟨F, rfl⟩ : ∃ F' : M.Flat, (F' : Set α) = F := ⟨⟨F, hFflat⟩, Flat.coe_mk F hFflat⟩
+  exact ⟨mem_flatFlags.2 ⟨hchain', fun G hG ↦ hflat G (mem_of_mem_erase hG)⟩, F,
+    Flat.mem_Ioo_bot_top_iff.2 ⟨hFne, hF𝓕.1⟩, hF⟩
+
+/-- **Flags containing the ground set, by their second greatest member.** If the ground set `E` is
+not the minimal flat, the sum of `t` over the flags of flats of `M` containing `E` is `t {E}` plus
+the sum of `t (𝓖 ∪ {E})` over the flats `F` strictly between the minimal flat and `E` and the flags
+`𝓖` of flats of `M|F` containing `F`. -/
+theorem sum_flatFlags_ground_mem_eq_add_sum_Ioo [DecidableEq (Set α)] (hE : M.loops ≠ M.E)
+    {β : Type*} [AddCommMonoid β] (t : Finset (Set α) → β) :
+    ∑ 𝓕 ∈ M.flatFlags with M.E ∈ 𝓕, t 𝓕 = t {M.E} +
+      ∑ F ∈ Ioo (⊥ : M.Flat) ⊤, ∑ 𝓖 ∈ (M ↾ (F : Set α)).flatFlags with (F : Set α) ∈ 𝓖,
+        t (insert M.E 𝓖) := by
+  have hmem (F : M.Flat) (𝓖 : Finset (Set α)) :
+      𝓖 ∈ {𝓖 ∈ (M ↾ (F : Set α)).flatFlags | (F : Set α) ∈ 𝓖} ↔
+        𝓖 ∈ M.flatFlags ∧ IsGreatest (𝓖 : Set (Set α)) F := by
+    simp only [mem_filter, mem_flatFlags_restrict F.isFlat, IsGreatest, mem_upperBounds, mem_coe]
+    tauto
+  have hEmem : {M.E} ∈ {𝓕 ∈ M.flatFlags | M.E ∈ 𝓕} := by simp [hE.symm, M.ground_isFlat]
+  have hnot {F : M.Flat} (hF : F ∈ Ioo ⊥ ⊤) {𝓖 : Finset (Set α)}
+      (h : IsGreatest (𝓖 : Set (Set α)) F) : M.E ∉ 𝓖 := fun h' ↦
+    (Flat.mem_Ioo_bot_top_iff.1 hF).2 (F.coe_subset_ground.antisymm (h.2 h'))
+  rw [← add_sum_erase _ _ hEmem, sum_sigma']
+  congr 1
+  symm
+  refine sum_bij (fun p _ ↦ insert M.E p.2) ?_ ?_ ?_ fun _ _ ↦ rfl
+  · rintro ⟨F, 𝓖⟩ hp
+    obtain ⟨hF, h𝓖⟩ := mem_sigma.1 hp
+    obtain ⟨hflag, hg⟩ := (hmem F 𝓖).1 h𝓖
+    refine mem_erase.2 ⟨fun h ↦ hnot hF hg ?_, mem_filter.2
+      ⟨M.insert_ground_mem_flatFlags hE hflag, mem_insert_self _ _⟩⟩
+    have : (F : Set α) = M.E := mem_singleton.1 (h ▸ mem_insert_of_mem (mem_coe.1 hg.1))
+    exact this ▸ mem_coe.1 hg.1
+  · rintro ⟨F, 𝓖⟩ hp ⟨F', 𝓖'⟩ hp' h
+    obtain ⟨hF, h𝓖⟩ := mem_sigma.1 hp
+    obtain ⟨hF', h𝓖'⟩ := mem_sigma.1 hp'
+    have hg := ((hmem F 𝓖).1 h𝓖).2
+    have hg' := ((hmem F' 𝓖').1 h𝓖').2
+    obtain rfl : 𝓖 = 𝓖' := by
+      rw [← erase_insert (hnot hF hg), ← erase_insert (hnot hF' hg'), h]
+    obtain rfl : F = F' := SetLike.coe_injective (hg.unique hg')
+    rfl
+  · intro 𝓕 h𝓕
+    obtain ⟨hne, h𝓕⟩ := mem_erase.1 h𝓕
+    obtain ⟨hflag, htop⟩ := mem_filter.1 h𝓕
+    obtain ⟨hflag', F, hF, hg⟩ := erase_ground_mem_flatFlags hflag htop hne
+    exact ⟨⟨F, 𝓕.erase M.E⟩, mem_sigma.2 ⟨hF, (hmem F _).2 ⟨hflag', hg⟩⟩, insert_erase htop⟩
 
 /-! ### The factor of a flat -/
 

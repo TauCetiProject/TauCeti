@@ -21,6 +21,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 
 import Mathlib.Analysis.Calculus.FDeriv.Pow
+import TauCeti.Analysis.Calculus.FDeriv.Add
 import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Analysis.Calculus.FDeriv.OfReal
 import TauCeti.Analysis.Complex.Basic
@@ -96,10 +97,15 @@ Their comparison with the Levi form is in `TauCeti.Analysis.Complex.Wirtinger.Le
   derivative.
 * `TauCeti.conjWirtingerDeriv_fun_sub`, `TauCeti.conjWirtingerDeriv_fun_sum`: `\bar∂` of a
   pointwise difference and of a finite sum of real-differentiable functions.
+* `TauCeti.conjWirtingerDeriv_const_add_comp_sub`: `\bar∂` of the affine map `z ↦ w + A (z - c)`
+  is `A`, for a complex-antilinear `A`.
 * `TauCeti.conjWirtingerDeriv_comp`: the chain rule `\bar∂(φ ∘ g) = Dφ(g x) ∘ \bar∂g` after a
   holomorphic map `φ`, and `TauCeti.conjWirtingerDeriv_comp_eq_comp_fderiv`, the chain rule
   `\bar∂(φ ∘ g) = \bar∂φ(g x) ∘ Dg(x)` before a holomorphic map `g`; in one variable
   `TauCeti.conjWirtingerDeriv_comp_eq_conj_smul` writes it as `\bar∂(φ ∘ g) = \bar{g'} \bar∂φ`.
+* `TauCeti.wirtingerDeriv_comp_eq_comp_fderiv`, `TauCeti.wirtingerDeriv_comp_eq_smul`: the chain
+  rules `∂(φ ∘ g) = ∂φ(g x) ∘ Dg(x)` and, in one variable, `∂(φ ∘ g) = g' ∂φ` before a holomorphic
+  map `g`.
 * `ContinuousLinearMap.conjWirtingerDeriv_comp_left`: the chain rule `\bar∂(L ∘ g) = L ∘ \bar∂g`
   after a continuous complex-linear map `L`.
 * `ContinuousLinearEquiv.conjWirtingerDeriv_comp_left_apply`: the chain rule after a complex-linear
@@ -367,6 +373,18 @@ theorem conjWirtingerDeriv_comp_add_right (g : V → W) (a x : V) :
     conjWirtingerDeriv (fun y ↦ g (y + a)) x = conjWirtingerDeriv g (x + a) := by
   rw [conjWirtingerDeriv_eq_complexAntilinearPart, fderiv_comp_add_right,
     conjWirtingerDeriv_eq_complexAntilinearPart]
+
+/-- **The conjugate Wirtinger derivative of an affine antilinear map.** The affine map
+`z ↦ w + A (z - c)`, for a continuous complex-antilinear map `A`, has the conjugate Wirtinger
+derivative `A` everywhere. -/
+theorem conjWirtingerDeriv_const_add_comp_sub (A : V →L⋆[ℂ] W) (w : W) (c x : V) :
+    conjWirtingerDeriv (fun z ↦ w + A (z - c)) x = A := by
+  have h : HasFDerivAt (fun z ↦ w + A (z - c)) ((A : V →+ W).toRealLinearMap A.continuous) x :=
+    ((A : V →+ W).toRealLinearMap A.continuous).hasFDerivAt_const_add_comp_sub w c x
+  ext u
+  rw [conjWirtingerDeriv_apply_eq_complexAntilinearPartL, h.fderiv,
+    ContinuousLinearMap.complexAntilinearPartL_eq_self_iff.2 fun v ↦ by simp [map_smulₛₗ],
+    AddMonoidHom.coe_toRealLinearMap, AddMonoidHom.coe_ofClass]
 
 /-- The conjugate Wirtinger derivative commutes with multiplication by a complex constant. -/
 theorem conjWirtingerDeriv_const_smul {g : V → W} {x : V} (c : ℂ) :
@@ -707,6 +725,25 @@ theorem conjWirtingerDeriv_comp_eq_conj_smul {φ : ℂ → W} {g : ℂ → ℂ} 
   ext v
   rw [conjWirtingerDeriv_comp_eq_comp_fderiv hφ hg.differentiableAt, hg.hasFDerivAt.fderiv]
   simpa [mul_comm] using map_smulₛₗ (conjWirtingerDeriv φ (g x)) a v
+
+/-- **The chain rule for the Wirtinger derivative** before a holomorphic map `g`:
+`∂(φ ∘ g)(x) = ∂φ(g x) ∘ Dg(x)`. -/
+theorem wirtingerDeriv_comp_eq_comp_fderiv {X : Type*} [NormedAddCommGroup X]
+    [NormedSpace ℂ X] {φ : W → X} {g : V → W} {x : V} (hφ : DifferentiableAt ℝ φ (g x))
+    (hg : DifferentiableAt ℂ g x) :
+    wirtingerDeriv (φ ∘ g) x = (wirtingerDeriv φ (g x)).comp (fderiv ℂ g x) := by
+  rw [wirtingerDeriv_eq_complexLinearPart, wirtingerDeriv_eq_complexLinearPart,
+    fderiv_comp x hφ (hg.restrictScalars ℝ), hg.fderiv_restrictScalars ℝ,
+    ContinuousLinearMap.complexLinearPart_comp_restrictScalars]
+
+/-- The chain rule for the Wirtinger derivative before a holomorphic function `g` of one variable
+with derivative `a` at `x`: `∂(φ ∘ g)(x) = a ∂φ(g x)`. -/
+theorem wirtingerDeriv_comp_eq_smul {φ : ℂ → W} {g : ℂ → ℂ} {x a : ℂ}
+    (hφ : DifferentiableAt ℝ φ (g x)) (hg : HasDerivAt g a x) :
+    wirtingerDeriv (φ ∘ g) x = a • wirtingerDeriv φ (g x) := by
+  ext
+  rw [wirtingerDeriv_comp_eq_comp_fderiv hφ hg.differentiableAt, hg.hasFDerivAt.fderiv]
+  simpa using map_smul (wirtingerDeriv φ (g x)) a 1
 
 /-- **The chain rule for the conjugate Wirtinger derivative** after a continuous complex-linear
 map: `\bar∂(L ∘ g) = L ∘ \bar∂g`. -/

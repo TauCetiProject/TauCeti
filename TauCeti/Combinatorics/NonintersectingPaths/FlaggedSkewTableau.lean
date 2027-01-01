@@ -228,28 +228,23 @@ private theorem toFlaggedTableau_surjective (hle : inner ≤ outer) (hn : outer.
     have := outer.rowLen_anti i k hik'.le
     refine (disjoint_rowPath_iff hb hik _ _).2 fun x hx₁ hx₂ ↦ ?_
     rw [hP i x ⟨hx₁, by omega⟩, hP k (x - 1) ⟨by omega, by omega⟩, Nat.cast_lt]
-    exact (T.col_strict hik' (by rw [mem_iff_lt_rowLen, not_lt]; omega)
-      (mem_iff_lt_rowLen.2 (by omega))).trans_le
-      (T.row_weak_of_le (by omega) (mem_iff_lt_rowLen.2 (by omega)))
+    exact T.entry_lt_of_lt_of_le hik' (by omega) (by rw [mem_iff_lt_rowLen, not_lt]; omega)
+      (mem_iff_lt_rowLen.2 (by omega))
   have hPd : IsVertexDisjoint P := (isVertexDisjoint_iff P).2 fun i k hik ↦ by
     rcases hik.lt_or_gt with hik | hik
     · exact hdisj i k hik
     · exact (hdisj k i hik).symm
-  refine ⟨⟨P, hPd⟩, Subtype.ext (SkewSemistandardYoungTableau.ext fun r j ↦ ?_)⟩
+  refine ⟨⟨P, hPd⟩, Subtype.ext (SkewSemistandardYoungTableau.ext_of_mem_sdiff fun r j hc ↦ ?_)⟩
   rw [toFlaggedTableau_apply]
-  by_cases h : r < n ∧ (r, j) ∈ outer ∧ (r, j) ∉ inner
-  · obtain ⟨hr, h₂, h₁⟩ := h
-    rw [mem_iff_lt_rowLen] at h₂
-    rw [mem_iff_lt_rowLen, not_lt] at h₁
-    have e := pathEntry_eq P ⟨r, hr⟩ (j := j) h₁ h₂
-    rw [hP ⟨r, hr⟩ _ ⟨by simp only; omega, by simp only; omega⟩] at e
-    simp only at e
-    rw [show ((j : ℤ) - r + r).toNat = j by omega] at e
-    exact_mod_cast e
-  · rw [pathEntry_eq_zero P h]
-    by_cases hr : r < n
-    · exact (T.zeros_of_notMem_sdiff fun hm ↦ h ⟨hr, by simpa using hm⟩).symm
-    · exact (T.zeros fun hm ↦ hr ((lt_colLen_zero_of_mem hm).trans_le hn)).symm
+  obtain ⟨h₂, h₁⟩ : (r, j) ∈ outer ∧ (r, j) ∉ inner := by simpa using hc
+  have hr : r < n := (lt_colLen_zero_of_mem h₂).trans_le hn
+  rw [mem_iff_lt_rowLen] at h₂
+  rw [mem_iff_lt_rowLen, not_lt] at h₁
+  have e := pathEntry_eq P ⟨r, hr⟩ (j := j) h₁ h₂
+  rw [hP ⟨r, hr⟩ _ ⟨by simp only; omega, by simp only; omega⟩] at e
+  simp only at e
+  rw [show ((j : ℤ) - r + r).toNat = j by omega] at e
+  exact_mod_cast e
 
 /-- **Flagged skew tableaux** (Gessel–Viennot). Let `inner ≤ outer` be Young diagrams, `outer`
 with at most `n` rows, and let `a b : Fin n → ℕ` be weakly increasing with `b i ≤ a i` for every

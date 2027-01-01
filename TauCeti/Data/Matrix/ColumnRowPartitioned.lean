@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Matrix.RowCol
 public import Mathlib.Logic.Equiv.Fin.Basic
+public import TauCeti.Logic.Equiv.Set
 import Mathlib.Data.Matrix.Mul
 import TauCeti.Data.Fin.Tuple.Basic
 
@@ -54,7 +55,14 @@ diagonal in the coordinates given by a complement of `V`.
 * `Matrix.fromRows_mul_mul_fromCols_eq_fromBlocks`: the block diagonal matrix.
 
 Taking blocks of rows or columns commutes with `Matrix.map` (`Matrix.toCols₁_map` and its
-variants).
+variants), and partitioning by rows or columns gives equivalences `Matrix.fromRowsEquiv` and
+`Matrix.fromColsEquiv`. Reindexing rows along `Equiv.ofInjectiveSumCompl f hf` restricts the first
+block of rows along `f` (`Matrix.toRows₁_submatrix_ofInjectiveSumCompl`), and yields
+`Matrix.fromRows 1 0` precisely for the inclusion matrix of `f`
+(`Matrix.submatrix_ofInjectiveSumCompl_eq_fromRows_one_zero_iff`).
+
+* `Matrix.sum_fromRows`, `Matrix.sum_fromCols`: a sum over partitioned matrices is an iterated sum
+  over the two blocks.
 -/
 
 public section
@@ -209,6 +217,81 @@ theorem toRows₁_map (A : Matrix (m₁ ⊕ m₂) n R) (f : R → S) :
 theorem toRows₂_map (A : Matrix (m₁ ⊕ m₂) n R) (f : R → S) :
     (A.map f).toRows₂ = A.toRows₂.map f := by
   ext; rfl
+
+/-- Concatenating two matrices with the same columns is an equivalence
+`Matrix m₁ n R × Matrix m₂ n R ≃ Matrix (m₁ ⊕ m₂) n R`. -/
+def fromRowsEquiv : Matrix m₁ n R × Matrix m₂ n R ≃ Matrix (m₁ ⊕ m₂) n R :=
+  ((of.symm.prodCongr of.symm).trans (Equiv.sumArrowEquivProdArrow m₁ m₂ (n → R)).symm).trans of
+
+/-- Applying `Matrix.fromRowsEquiv` concatenates the two matrices by rows. -/
+@[simp] theorem fromRowsEquiv_apply (A : Matrix m₁ n R × Matrix m₂ n R) :
+    fromRowsEquiv A = fromRows A.1 A.2 := by
+  ext (i | i) j <;> rfl
+
+/-- The inverse of `Matrix.fromRowsEquiv` extracts the top and bottom row blocks. -/
+@[simp] theorem fromRowsEquiv_symm_apply (A : Matrix (m₁ ⊕ m₂) n R) :
+    fromRowsEquiv.symm A = (A.toRows₁, A.toRows₂) := by
+  rfl
+
+/-- Concatenating two matrices with the same rows is an equivalence
+`Matrix m n₁ R × Matrix m n₂ R ≃ Matrix m (n₁ ⊕ n₂) R`. -/
+def fromColsEquiv : Matrix m n₁ R × Matrix m n₂ R ≃ Matrix m (n₁ ⊕ n₂) R :=
+  (((of.symm.prodCongr of.symm).trans
+    (Equiv.arrowProdEquivProdArrow m (fun _ ↦ n₁ → R) (fun _ ↦ n₂ → R)).symm).trans
+    (Equiv.piCongrRight fun _ ↦ (Equiv.sumArrowEquivProdArrow n₁ n₂ R).symm)).trans of
+
+/-- Applying `Matrix.fromColsEquiv` concatenates the two matrices by columns. -/
+@[simp] theorem fromColsEquiv_apply (A : Matrix m n₁ R × Matrix m n₂ R) :
+    fromColsEquiv A = fromCols A.1 A.2 := by
+  ext i (j | j) <;> rfl
+
+/-- The inverse of `Matrix.fromColsEquiv` extracts the left and right column blocks. -/
+@[simp] theorem fromColsEquiv_symm_apply (A : Matrix m (n₁ ⊕ n₂) R) :
+    fromColsEquiv.symm A = (A.toCols₁, A.toCols₂) := by
+  rfl
+
+/-- A sum over all matrices with rows indexed by `m₁ ⊕ m₂` is an iterated sum over the top and
+bottom row blocks. -/
+theorem sum_fromRows {M : Type*} [Fintype (Matrix m₁ n R)] [Fintype (Matrix m₂ n R)]
+    [Fintype (Matrix (m₁ ⊕ m₂) n R)] [AddCommMonoid M] (F : Matrix (m₁ ⊕ m₂) n R → M) :
+    ∑ A : Matrix (m₁ ⊕ m₂) n R, F A =
+      ∑ A₁ : Matrix m₁ n R, ∑ A₂ : Matrix m₂ n R, F (fromRows A₁ A₂) := by
+  rw [← fromRowsEquiv.sum_comp, Fintype.sum_prod_type]
+  simp only [fromRowsEquiv_apply]
+
+/-- A sum over all matrices with columns indexed by `n₁ ⊕ n₂` is an iterated sum over the left
+and right column blocks. -/
+theorem sum_fromCols {M : Type*} [Fintype (Matrix m n₁ R)] [Fintype (Matrix m n₂ R)]
+    [Fintype (Matrix m (n₁ ⊕ n₂) R)] [AddCommMonoid M] (F : Matrix m (n₁ ⊕ n₂) R → M) :
+    ∑ A : Matrix m (n₁ ⊕ n₂) R, F A =
+      ∑ A₁ : Matrix m n₁ R, ∑ A₂ : Matrix m n₂ R, F (fromCols A₁ A₂) := by
+  rw [← fromColsEquiv.sum_comp, Fintype.sum_prod_type]
+  simp only [fromColsEquiv_apply]
+
+/-- Extracting the first block of rows after reindexing along `Equiv.ofInjectiveSumCompl f hf`
+restricts the rows along `f`. -/
+@[simp]
+theorem toRows₁_submatrix_ofInjectiveSumCompl {l : Type*} {f : m₁ → m} (hf : Function.Injective f)
+    (g : l → n) (X : Matrix m n R) :
+    (X.submatrix (Equiv.ofInjectiveSumCompl f hf) g).toRows₁ = X.submatrix f g := by
+  ext a b
+  simp [toRows₁]
+
+/-- Reindexing the rows of `X` along `Equiv.ofInjectiveSumCompl f hf` produces `fromRows 1 0`
+if and only if `X` is the inclusion matrix of `f`. -/
+theorem submatrix_ofInjectiveSumCompl_eq_fromRows_one_zero_iff [Zero R] [One R]
+    [DecidableEq m] [DecidableEq m₁] {f : m₁ → m} (hf : Function.Injective f)
+    (X : Matrix m m₁ R) :
+    X.submatrix (Equiv.ofInjectiveSumCompl f hf) id = fromRows 1 0 ↔
+      X = of fun a b ↦ if a = f b then 1 else 0 := by
+  have hinc : (of (fun a b ↦ if a = f b then (1 : R) else 0)).submatrix
+      (Equiv.ofInjectiveSumCompl f hf) id = fromRows 1 0 := by
+    ext (a | ⟨a, ha⟩) b
+    · simp [Matrix.one_apply, hf.eq_iff]
+    · have hne : a ≠ f b := fun h' ↦ ha ⟨b, h'.symm⟩
+      simp [hne]
+  rw [← hinc, (submatrix_injective (Equiv.ofInjectiveSumCompl f hf).surjective
+    Function.surjective_id).eq_iff]
 
 end Blocks
 

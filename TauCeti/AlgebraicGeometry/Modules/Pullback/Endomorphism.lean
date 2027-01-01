@@ -78,15 +78,10 @@ theorem pushforwardEnd_app_apply (U : X.Opens) (e : g ⁻¹ᵁ U ≤ φ ⁻¹ᵁ
     (s : Γ((pushforward g).obj M, U)) :
     (pushforwardEnd h ψ).app U s =
       ψ.app (g ⁻¹ᵁ U) (φ.pullbackSectionsLE M (g ⁻¹ᵁ U) (g ⁻¹ᵁ U) e s) := by
-  -- The counit sends the pullback of `s` along `g` back to `s`.
-  have hs : ((pullbackPushforwardAdjunction g).counit.app M).app (g ⁻¹ᵁ U)
-      (g.pullbackSections ((pushforward g).obj M) U s) = s := by
-    rw [← g.pullbackSectionsLE_self]
-    exact (pullbackPushforwardAdjunction_counit_app_app_pullbackSectionsLE g M U _ le_rfl s).trans
-      congr($(M.presheaf.map_id _) s)
   rw [pushforwardEnd, pullbackPushforwardAdjunction_homEquiv_app_apply,
     pullbackCompIsoOfEq_inv_app_comp_map_comp_app_pullbackSections h ψ _ U e]
-  exact congr(ψ.app _ (φ.pullbackSectionsLE M _ _ e $hs))
+  exact congr(ψ.app _ (φ.pullbackSectionsLE M _ _ e
+    $(g.pullbackPushforwardAdjunction_counit_app_app_pullbackSections M U s)))
 
 /-- The transpose of a morphism `β : g^* J ⟶ M`, followed by the endomorphism of `g_* M`, is the
 transpose of `g^* J ≅ φ^* g^* J ⟶ φ^* M ⟶ M`. -/

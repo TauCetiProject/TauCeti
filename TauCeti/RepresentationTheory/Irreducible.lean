@@ -624,6 +624,13 @@ theorem IsIrreducible.finiteDimensional_of_isGFinite {ρ : Representation k G V}
     Subrepresentation.toSubmodule_top] at hv
   exact Module.Finite.equiv (Submodule.topEquiv (R := k) (M := V))
 
+/-- A locally finite irreducible representation is finite-dimensional. -/
+theorem IsIrreducible.finiteDimensional_of_forall_isGFinite {ρ : Representation k G V}
+    (hρ : ρ.IsIrreducible) (h : ∀ v, ρ.IsGFinite v) : FiniteDimensional k V := by
+  have := hρ.nontrivial
+  obtain ⟨v, hv⟩ := exists_ne (0 : V)
+  exact hρ.finiteDimensional_of_isGFinite (h v) hv
+
 /-- **An irreducible representation with finite image is finite-dimensional**, since every vector
 is then `G`-finite. -/
 theorem IsIrreducible.finiteDimensional_of_finite_range {ρ : Representation k G V}

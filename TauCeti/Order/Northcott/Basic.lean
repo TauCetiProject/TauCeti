@@ -33,8 +33,10 @@ above a cutoff as the total sum minus `summatory`. In addition, shifted natural 
 `(N i : ℝ) + c ≤ x` select finitely many indices (`finite_setOf_natCast_add_le`), and for any
 Northcott function `f` into a linearly ordered topological space with the order topology, the
 sublevel sets `{i | f i ≤ t}` are eventually constant as `t → r⁺`
-(`Northcott.eventuallyEq_setOf_le_nhdsGE`). Finally, for every real `c`, the function
-`k ↦ c + k²` on `ℤ` is Northcott (`TauCeti.northcott_const_add_sq`).
+(`Northcott.eventuallyEq_setOf_le_nhdsGE`), and the values of a Northcott function into a linear
+order without maximum leave a gap above every point (`Northcott.exists_gt_forall_lt_imp_le`).
+Finally, for every real `c`, the function `k ↦ c + k²` on `ℤ` is Northcott
+(`TauCeti.northcott_const_add_sq`).
 -/
 
 public section
@@ -376,5 +378,16 @@ theorem eventuallyEq_setOf_le_nhdsGE {ι α : Type*} [LinearOrder α] [Topologic
     have hmax : ∀ s, s ≤ r := fun s => not_lt.1 fun hs => hgt ⟨s, hs⟩
     obtain rfl : t = r := le_antisymm (hmax t) ht
     rfl
+
+/-- **A gap above every value.** The values of a Northcott function `f` into a linear order with no
+maximum are discrete from above: above every `r` there is `r' > r` such that no value `f i` lies in
+the open interval `(r, r')`. -/
+theorem exists_gt_forall_lt_imp_le {ι α : Type*} [LinearOrder α] [NoMaxOrder α] (f : ι → α)
+    [Northcott f] (r : α) : ∃ r' > r, ∀ i, r < f i → r' ≤ f i := by
+  rcases ({i | r < f i} : Set ι).eq_empty_or_nonempty with hs | hs
+  · obtain ⟨r', hr'⟩ := exists_gt r
+    exact ⟨r', hr', fun i hi ↦ absurd (hs ▸ hi : i ∈ (∅ : Set ι)) (Set.notMem_empty i)⟩
+  · obtain ⟨a, ha, hmin⟩ := exists_min_image f _ hs
+    exact ⟨f a, ha, hmin⟩
 
 end Northcott

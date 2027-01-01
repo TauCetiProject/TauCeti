@@ -11,7 +11,9 @@ public import Mathlib.FieldTheory.Separable
 # Separability after polynomial substitution
 
 For a separable outer polynomial, the only additional obstruction comes from the
-derivative of the inner polynomial.
+derivative of the inner polynomial. For the inner polynomial `X ^ q - X` in characteristic dividing
+`q` there is no obstruction, so the Artin–Schreier polynomials `X ^ q - X - u` are separable
+(`Polynomial.separable_X_pow_sub_X_sub_C`).
 -/
 
 public section
@@ -33,6 +35,11 @@ theorem Separable.comp_X_pow_sub_X_of_natCast_eq_zero {R : Type*} [CommRing R]
     (f.comp (X ^ q - X)).Separable := by
   rw [hf.comp_iff_isCoprime_derivative]
   simpa [derivative_X_pow, hq] using (isCoprime_one_right (x := f.comp (X ^ q - X))).neg_right
+
+/-- In characteristic dividing `q`, the Artin–Schreier polynomial `X ^ q - X - u` is separable. -/
+theorem separable_X_pow_sub_X_sub_C {R : Type*} [CommRing R] {q : ℕ} (hq : (q : R) = 0) (u : R) :
+    (X ^ q - X - C u).Separable := by
+  simpa using (separable_X_sub_C (x := u)).comp_X_pow_sub_X_of_natCast_eq_zero hq
 
 /-- In characteristic dividing `q`, the equation `(X^q - X)^n = c` is separable whenever
 `c` and the image of `n` in the field are nonzero. -/

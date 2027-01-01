@@ -12,7 +12,7 @@ import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 /-!
 # Duality of the weight filtration
 
-For any Lie algebra element over a characteristic-zero integral domain, the increasing
+For any Lie algebra element over a commutative ring without additive torsion, the increasing
 weight filtration on the contragredient dual satisfies `W_i(M*) ≤ Ann(W_(-i-1)(M))`.
 Over a characteristic-zero field, equality holds on a finite-dimensional module whenever
 the integer eigenspaces of the element form an internal direct sum, in particular when
@@ -33,9 +33,9 @@ open LieModule Module
 
 namespace TauCeti
 
-section Domain
+section CommRing
 
-variable {K L M : Type*} [CommRing K] [IsDomain K] [CharZero K] [LieRing L] [LieAlgebra K L]
+variable {K L M : Type*} [CommRing K] [HasUniqueDiv K] [LieRing L] [LieAlgebra K L]
   [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M] {h : L}
 
 /-- Opposite filtration steps pair to zero under evaluation, even without a triple or a
@@ -47,10 +47,11 @@ theorem weightFiltration_dual_le_dualAnnihilator (i : ℤ) :
   have H : weightFiltration K h M (-i - 1) ≤ LinearMap.ker φ := by
     refine weightFiltration_le_iff.mpr fun k hk m hm ↦ ?_
     have hjk : j + k ≠ 0 := by omega
-    exact φ.apply_eq_zero_of_mem_eigenspace hφ hm (by exact_mod_cast hjk)
+    refine φ.apply_eq_zero_of_mem_eigenspace hφ hm fun a b hab ↦ zsmul_right_injective hjk ?_
+    simpa only [← Int.cast_add, Int.cast_smul_eq_zsmul] using hab
   exact fun m hm ↦ H hm
 
-end Domain
+end CommRing
 
 variable {K L M : Type*} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L]
   [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M]
@@ -84,7 +85,7 @@ theorem weightFiltration_dual_eq_dualAnnihilator_of_isInternal
     · exact (Submodule.mem_dualAnnihilator φ).mp hφ.1 m
         (eigenspace_le_weightFiltration hk hm)
     · have hjk : j + k ≠ 0 := by omega
-      exact φ.apply_eq_zero_of_mem_eigenspace hφ.2 hm (by exact_mod_cast hjk)
+      exact φ.apply_eq_zero_of_mem_eigenspace hφ.2 hm (.of_ne_zero (by exact_mod_cast hjk))
   have hzero : φ = 0 := LinearMap.ext fun m ↦ hker (Submodule.mem_top : m ∈ ⊤)
   simp [hzero]
 

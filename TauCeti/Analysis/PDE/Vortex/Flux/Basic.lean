@@ -15,7 +15,7 @@ import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Analysis.Calculus.FDeriv.Norm
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Cutoff
-import TauCeti.Analysis.PDE.FundamentalSolution.Planar.LogNormSq
+import TauCeti.Analysis.PDE.FundamentalSolution.Planar.Log.NormSq
 import TauCeti.Analysis.PDE.Vortex.DerivativeDecay
 import TauCeti.Analysis.PDE.Vortex.Divisor.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian

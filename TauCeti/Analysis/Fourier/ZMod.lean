@@ -73,6 +73,9 @@ function with values in a subring `R ⊆ ℂ` containing them again has its valu
   `T * j.val / N`.
 * `ZMod.sum_inv_mul_stdAddChar_mul`: the averaged orthogonality of the characters, which keeps
   exactly the terms with `l ≡ k (mod N)`.
+* `ZMod.inv_mul_sum_cexp_centeredNode`: the average of `exp(2πidx)` over the nodes
+  `ZMod.centeredNode j = -1/2 + j.val / N` of the period `[-1/2, 1/2)` is `(-1)^d` if `N ∣ d`,
+  and `0` otherwise.
 * `ZMod.sum_Ico_inv_smul_stdAddChar_smul_dft`: Fourier inversion with the frequencies taken over
   any `N` consecutive integers.
 * `ZMod.dft_comp_natCast_val`: the transform of a function of the reduction modulo `v ∣ N`.
@@ -197,6 +200,53 @@ theorem sum_inv_mul_stdAddChar_mul (k l : ℤ) (c : ℂ) :
   split_ifs
   · exact inv_mul_cancel_left₀ ((Nat.cast_ne_zero (R := ℂ)).2 (NeZero.ne N)) c
   · simp
+
+/-- The `j`-th of the `N` equispaced nodes `-1/2 + j/N`, `0 ≤ j < N`, of the period
+`[-1/2, 1/2)`. -/
+noncomputable def centeredNode (j : ZMod N) : ℝ := -(1 / 2) + j.val / N
+
+omit [NeZero N] in
+/-- The defining formula of `ZMod.centeredNode`. -/
+theorem centeredNode_def (j : ZMod N) : j.centeredNode = -(1 / 2) + j.val / N := (rfl)
+
+omit [NeZero N] in
+/-- The centered nodes lie in the period `[-1/2, 1/2)`. -/
+theorem centeredNode_mem_Ico (j : ZMod N) : j.centeredNode ∈ Set.Ico (-(1 / 2) : ℝ) (1 / 2) := by
+  rcases eq_zero_or_neZero N with rfl | _
+  · norm_num [centeredNode_def]
+  have hN : (0 : ℝ) < N := Nat.cast_pos.2 (NeZero.pos N)
+  have h : (j.val : ℝ) / N < 1 := (div_lt_one hN).2 (by exact_mod_cast j.val_lt)
+  have h' : 0 ≤ (j.val : ℝ) / N := by positivity
+  rw [centeredNode_def]
+  constructor <;> linarith
+
+omit [NeZero N] in
+/-- The centered nodes have absolute value at most `1/2`. -/
+theorem abs_centeredNode_le (j : ZMod N) : |j.centeredNode| ≤ 1 / 2 :=
+  abs_le.2 ⟨j.centeredNode_mem_Ico.1, j.centeredNode_mem_Ico.2.le⟩
+
+/-- At a centered node, an exponential of integral frequency `d` is the standard additive character
+up to the sign `(-1)^d` caused by the origin `-1/2` of the nodes. -/
+theorem cexp_mul_centeredNode (j : ZMod N) (d : ℤ) :
+    Complex.exp (2 * Real.pi * Complex.I * d * j.centeredNode) =
+      (-1) ^ d * stdAddChar (j * (d : ZMod N)) := by
+  have hsign : (-1 : ℂ) ^ d = Complex.exp (d * (-(Real.pi * Complex.I))) := by
+    rw [Complex.exp_intCast_mul, Complex.exp_neg_pi_mul_I]
+  rw [← cexp_mul_val_div_eq_stdAddChar, hsign, ← Complex.exp_add, centeredNode_def]
+  congr 1
+  push_cast
+  ring
+
+/-- **Character sum at the centered nodes.** The average of `x ↦ exp(2πidx)` over the nodes
+`-1/2 + j/N`, `0 ≤ j < N`, is `(-1)^d` if `N` divides the integer `d`, and `0` otherwise. -/
+theorem inv_mul_sum_cexp_centeredNode (d : ℤ) :
+    (N : ℂ)⁻¹ * ∑ j : ZMod N, Complex.exp (2 * Real.pi * Complex.I * d * j.centeredNode) =
+      if (N : ℤ) ∣ d then (-1) ^ d else 0 := by
+  have h := sum_inv_mul_stdAddChar_mul (N := N) 0 d ((-1) ^ d)
+  simp only [Int.cast_zero, mul_zero, neg_zero, AddChar.map_zero_eq_one, one_mul, sub_zero,
+    intCast_zmod_eq_zero_iff_dvd] at h
+  rw [← h, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun j _ ↦ by rw [cexp_mul_centeredNode, mul_comm (_ ^ d)]
 
 /-- **Fourier inversion over consecutive frequencies.** A function on `ZMod N` is recovered from
 its transform by summing `N⁻¹ • e(jk/N) • 𝓕 f k` over any `N` consecutive integer frequencies

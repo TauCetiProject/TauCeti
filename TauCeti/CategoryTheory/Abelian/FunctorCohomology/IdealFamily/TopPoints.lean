@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.IdealFamily.Basic
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.RelativeProduct
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.Descent
 public import TauCeti.CategoryTheory.Elements.TautologicalSection
 
@@ -19,6 +20,14 @@ the Zariski-locality comparison criterion
 `IdealFamily.isZariskiLocallyTop_preimage_topLocus_inf_sup`
 (and its specialization `isZariskiLocallyTop_preimage_topLocus_pullbackSection_inf_sup`).
 
+`IdealFamily.exists_ext_lift_relFreeToTensor_of_botLocus_inf_le_botLocus` uses this criterion to
+transport the support of a relative cup product. For coefficients with Zariski descent and a diagram
+realizing maximal ideals as kernels, if the zero locus of `L'` contains the common zero locus of `L`
+and `J`, the diagonal pullback of a class relative to the unit loci of `L` and `J` lifts to the
+relative quotient for the unit locus of `L'`. The diagonal first factors through the quotient
+relative to the intersection of the unit locus of `L'` with the union of those of `L` and `J`.
+Excision extends the class to the desired quotient.
+
 ## Provenance
 
 Adapted from `New.Variety.IdealFamily.topPoints` and
@@ -26,13 +35,19 @@ Adapted from `New.Variety.IdealFamily.topPoints` and
 (`src/Lib/PadicComparison/Duality/LineIntegration.lean`) in `grh-lean`
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), generalized to
 arbitrary categories and universe levels.
+
+The support transport theorem adapts the support step in
+`New.Variety.IdealFamily.exists_move_kernel_of_eq_imp_eq`
+(`src/Lib/PadicComparison/Duality/LineIntegration.lean`) in
+[riemann-hypothesis](https://github.com/leanprover-community/riemann-hypothesis/tree/bc0e48a9c6),
+Apache 2.0, Copyright 2026 Anthropic, PBC.
 -/
 
 public section
 
 open CategoryTheory
 
-universe w w' v u v' u'
+universe t w w' v u v' u'
 
 namespace CategoryTheory
 
@@ -100,12 +115,13 @@ section ZariskiLocal
 variable {C : Type u} [Category.{v} C] {ι : C ⥤ CommRingCat.{w'}}
 
 /-- If every maximal ideal `m` of a ring `ι.obj c` is the kernel of `ι.map f` for some `f : c ⟶ c'`
-(`hmax`), and `L, L' : IdealFamily ι` agree at every object where `J : IdealFamily ι` is zero, then
+(`hmax`), and `L' : IdealFamily ι` is zero at every object where both `L` and `J` are zero, then
 inside `L'.topLocus` the locus `L.topLocus ⊔ J.topLocus` is Zariski-locally everything. -/
 theorem isZariskiLocallyTop_preimage_topLocus_inf_sup
     (hmax : ∀ (c : C) (m : Ideal (ι.obj c)), m.IsMaximal →
       ∃ (c' : C) (f : c ⟶ c'), RingHom.ker (ι.map f).hom = m)
-    {L L' J : IdealFamily ι} (heq : ∀ c : C, J.ideal c = ⊥ → L.ideal c = L'.ideal c) :
+    {L L' J : IdealFamily ι}
+    (hbot : ∀ c : C, L.ideal c = ⊥ → J.ideal c = ⊥ → L'.ideal c = ⊥) :
     ((L'.topLocus.{w} ⊓ (L.topLocus.{w} ⊔ J.topLocus.{w})).preimage
       L'.topLocus.{w}.ι).IsZariskiLocallyTop ι := by
   rw [Subfunctor.isZariskiLocallyTop_iff]
@@ -114,7 +130,7 @@ theorem isZariskiLocallyTop_preimage_topLocus_inf_sup
   have bot_iff (T : IdealFamily ι) : T.ideal c' = ⊥ ↔ T.ideal c ≤ m := by
     rw [← T.map_eq f, ← hf, Ideal.map_eq_bot_iff_le_ker]
   have hnot : ¬L.ideal c ≤ m ∨ ¬J.ideal c ≤ m := not_and_or.mp fun ⟨hL, hJ⟩ ↦ hm.ne_top <|
-    eq_top_mono ((bot_iff L').mp ((heq c' ((bot_iff J).mpr hJ)).symm.trans ((bot_iff L).mpr hL)))
+    eq_top_mono ((bot_iff L').mp (hbot c' ((bot_iff L).mpr hL) ((bot_iff J).mpr hJ)))
       ((L'.mem_topLocus_iff y.val).mp y.property)
   rcases hnot with hL | hJ
   · obtain ⟨a, ha, htop⟩ := L.exists_notMem_eq_top hL
@@ -134,8 +150,47 @@ theorem isZariskiLocallyTop_preimage_topLocus_pullbackSection_inf_sup
     (((I.pullbackSection g s').topLocus.{w} ⊓
       ((I.pullbackSection g s).topLocus.{w} ⊔ J.topLocus.{w})).preimage
       (I.pullbackSection g s').topLocus.{w}.ι).IsZariskiLocallyTop (g ⋙ ι) :=
-  isZariskiLocallyTop_preimage_topLocus_inf_sup hmax fun c' hc' ↦ by
-    rw [pullbackSection_ideal, pullbackSection_ideal, hagree c' hc']
+  isZariskiLocallyTop_preimage_topLocus_inf_sup hmax fun c' hs hJ ↦ by
+    rwa [pullbackSection_ideal, hagree c' hJ, ← pullbackSection_ideal] at hs
+
+section SupportTransport
+
+open Limits Abelian
+
+variable [HasExt.{t} (C ⥤ AddCommGrpCat.{max u v w})]
+
+local notation "Q[" U "]" => cokernel (Functor.whiskerRight (Subfunctor.ι U) AddCommGrpCat.free)
+local notation "π[" U "]" =>
+  cokernel.π (Functor.whiskerRight (Subfunctor.ι U) AddCommGrpCat.free)
+
+/-- If `L'` is zero wherever both `L` and `J` are zero, a diagonal pullback of a class from the
+tensor of the relative quotients for `L.topLocus` and `J.topLocus` has a lift to the relative
+quotient for `L'.topLocus`. This requires Zariski descent for `F` and a morphism realizing each
+maximal ideal of `ι.obj c` as the kernel of its ring map. The two sides are compared after
+forgetting supports. -/
+theorem exists_ext_lift_relFreeToTensor_of_botLocus_inf_le_botLocus
+    {F : C ⥤ AddCommGrpCat.{max u v w}} (hF : HasZariskiDescent.{t} ι F)
+    (hmax : ∀ (c : C) (m : Ideal (ι.obj c)), m.IsMaximal →
+      ∃ (d : C) (f : c ⟶ d), RingHom.ker (ι.map f).hom = m)
+    {L L' J : IdealFamily ι}
+    (hbot : ∀ c : C, L.ideal c = ⊥ → J.ideal c = ⊥ → L'.ideal c = ⊥)
+    {n : ℕ} (δ : Ext.{t} (((objectwiseTensor C).obj Q[L.topLocus.{max u v w}]).obj
+      Q[J.topLocus.{max u v w}]) F n) :
+    ∃ γ : Ext.{t} Q[L'.topLocus.{max u v w}] F n,
+      (Ext.mk₀ π[L'.topLocus.{max u v w}]).comp γ (zero_add n) =
+        (Ext.mk₀ (π[⊥] ≫
+          Subfunctor.relFreeToTensor L.topLocus.{max u v w} J.topLocus
+            (𝟙 _) (𝟙 _) bot_le)).comp δ
+          (zero_add n) := by
+  let U := L.topLocus.{max u v w}
+  let U' := L'.topLocus.{max u v w}
+  let V := J.topLocus.{max u v w}
+  refine Subfunctor.exists_ext_lift_relFreeToTensor_of_isDenseFor U V U' (𝟙 _) (𝟙 _) ?_ δ
+  rw [U.preimage_id, V.preimage_id]
+  exact (hasZariskiDescent_iff ι F).mp hF _
+    (isZariskiLocallyTop_preimage_topLocus_inf_sup hmax hbot)
+
+end SupportTransport
 
 end ZariskiLocal
 

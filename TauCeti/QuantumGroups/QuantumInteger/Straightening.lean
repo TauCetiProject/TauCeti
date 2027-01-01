@@ -39,6 +39,8 @@ type `A₂` agree.
 * `TauCeti.quantumDividedPower_mul_quantumDividedPower_of_mul_eq_smul_mul_add_of_le`,
   `TauCeti.quantumDividedPower_mul_quantumDividedPower_of_mul_eq_smul_mul_add_of_ge`: the
   straightening formula, if the quantum factorial of the larger exponent is not zero.
+* `TauCeti.quantumDividedPower_mul_quantumDividedPower_of_mul_eq_smul_mul_add_smul`: the
+  straightening formula for a scaled middle vector `c t`, in either order of the exponents.
 * `TauCeti.quantumDividedPower_mul_mul_eq_sum_right_of_mul_eq_smul_mul_add_of_le`,
   `TauCeti.quantumDividedPower_mul_mul_eq_sum_left_of_mul_eq_smul_mul_add_of_le`: the products
   `a^(l) b^(m) a^(n)` and `b^(n) a^(m) b^(l)` for `n ≤ m`, if the quantum factorials of `m` and
@@ -228,6 +230,31 @@ theorem quantumDividedPower_mul_quantumDividedPower_of_mul_eq_smul_mul_add_of_ge
   rw [h, Finset.op_sum]
   refine sum_congr rfl fun k _ => ?_
   rw [MulOpposite.op_smul, mul_comm (n - k), mul_assoc]
+
+/-- Straightening with a scaled middle vector. If `b a = u a b + c t`, `t a = u⁻¹ a t`,
+`b t = u⁻¹ t b` and the quantum factorial of `max m n` is nonzero, then
+`b^(m) a^(n) = ∑ₖ u^((m - k)(n - k)) c^k a^(n - k) t^(k) b^(m - k)`,
+where `0 ≤ k ≤ min m n`. -/
+theorem quantumDividedPower_mul_quantumDividedPower_of_mul_eq_smul_mul_add_smul
+    {c : K} (hba : b * a = u • (a * b) + c • t) (hta : t * a = u⁻¹ • (a * t))
+    (hbt : b * t = u⁻¹ • (t * b)) {m n : ℕ} (hmn : quantumFactorial u (max m n) ≠ 0) :
+    quantumDividedPower u b m * quantumDividedPower u a n =
+      ∑ k ∈ range (min m n + 1), (u ^ ((m - k) * (n - k)) * c ^ k) •
+        (quantumDividedPower u a (n - k) * quantumDividedPower u t k *
+          quantumDividedPower u b (m - k)) := by
+  have ha : (c • t) * a = u⁻¹ • (a * (c • t)) := by
+    rw [smul_mul_assoc, hta, mul_smul_comm, smul_comm]
+  have hb : b * (c • t) = u⁻¹ • ((c • t) * b) := by
+    rw [mul_smul_comm, hbt, smul_mul_assoc, smul_comm]
+  rcases le_total n m with h | h
+  · rw [max_eq_left h] at hmn
+    rw [min_eq_right h, quantumDividedPower_mul_quantumDividedPower_of_mul_eq_smul_mul_add_of_le
+      hba ha hb h hmn]
+    simp only [quantumDividedPower_smul, mul_smul_comm, smul_mul_assoc, smul_smul]
+  · rw [max_eq_right h] at hmn
+    rw [min_eq_left h, quantumDividedPower_mul_quantumDividedPower_of_mul_eq_smul_mul_add_of_ge
+      hba ha hb h hmn]
+    simp only [quantumDividedPower_smul, mul_smul_comm, smul_mul_assoc, smul_smul]
 
 /-- Suppose `b a = u a b + t`, `t a = u⁻¹ a t`, `b t = u⁻¹ t b` and `n ≤ m`, and the quantum
 factorials of `m` and `l + n` are not zero. Then `a^(l) b^(m) a^(n) =

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
 public import TauCeti.Algebra.Category.CommGrpCat.FiniteGeneration
-public import TauCeti.Algebra.Group.FreeAbelianCharacter
+public import TauCeti.Algebra.Group.FreeAbelianCharacter.Basic
 public import Mathlib.RingTheory.Finiteness.Finsupp
 public import Mathlib.RingTheory.HopfAlgebra.GroupLike
 

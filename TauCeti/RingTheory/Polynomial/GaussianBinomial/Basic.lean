@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 import Mathlib.Algebra.Polynomial.Laurent
+import Mathlib.Data.Int.Interval
+public import TauCeti.Data.Nat.Choose.IntIndex
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Tactic.LinearCombination
 public import TauCeti.Algebra.Ring.QPochhammer.Basic
@@ -59,6 +61,8 @@ comparison is in `TauCeti.QuantumGroups.QuantumInteger.Gaussian`.
 * `TauCeti.gaussianBinomial_mul_qPochhammer` and
   `TauCeti.gaussianBinomial_mul_qPochhammer_mul_qPochhammer`: the denominator-free product
   formulas.
+* `TauCeti.gaussianBinomial_add_sub_one_mul_qPochhammer`:
+  `[m + k - 1 m]_t (t;t)_m = (t^k;t)_m`, the coefficients of a q-binomial series.
 * `TauCeti.gaussianBinomial_mul_qFactorial_mul_qFactorial`: the factorial form
   `[n k]_t [k]_t! [n-k]_t! = [n]_t!` over every commutative semiring.
 * `TauCeti.gaussianBinomial_add_mul_gaussianBinomial_add`,
@@ -248,6 +252,15 @@ theorem gaussianBinomial_mul_qPochhammer (t : R) (n k : ℕ) :
           prod_eq_zero (mem_range.2 hkn) (by simp)
         rw [hzero] at e₁ e₂ ⊢
         linear_combination (1 - t ^ (k + 1)) * e₁ + t ^ (k + 1) * e₂
+
+/-- The coefficients of the q-binomial series at the parameter `t ^ k`, without division:
+`[m + k - 1 m]_t (t;t)_m = (t^k;t)_m`. For `k = 0` both sides vanish unless `m = 0`. -/
+theorem gaussianBinomial_add_sub_one_mul_qPochhammer (t : R) (m k : ℕ) :
+    gaussianBinomial t (m + k - 1) m * qPochhammer t t m = qPochhammer (t ^ k) t m := by
+  rw [gaussianBinomial_mul_qPochhammer, qPochhammer_def,
+    ← prod_range_reflect fun i ↦ 1 - t ^ k * t ^ i]
+  refine prod_congr rfl fun i hi ↦ ?_
+  rw [← pow_add, show m + k - 1 - i = k + (m - 1 - i) by have := mem_range.1 hi; omega]
 
 /-- The factorial form of the product formula: for `k ≤ n`,
 `[n k]_t (t;t)_k (t;t)_(n-k) = (t;t)_n`. -/
@@ -857,7 +870,23 @@ theorem gaussianBinomialInt_succ' (t : R) (n : ℕ) (k : ℤ) :
     simp only [gaussianBinomialInt_natCast]
     exact gaussianBinomial_succ_succ' t n k
 
+/-- Each row of Gaussian binomial coefficients indexed by `ℤ` has finite support. -/
+theorem hasFiniteSupport_gaussianBinomialInt (t : R) (n : ℕ) :
+    (gaussianBinomialInt t n).HasFiniteSupport := by
+  refine (Set.finite_Icc (0 : ℤ) n).subset fun k hk ↦ ?_
+  exact ⟨le_of_not_gt fun h ↦ hk (gaussianBinomialInt_of_neg t n h),
+    le_of_not_gt fun h ↦ hk (gaussianBinomialInt_eq_zero_of_lt t h)⟩
+
 end IntegerIndex
+
+/-- At parameter one, the Gaussian coefficient with integer lower index is the cast of
+`Nat.binom`. -/
+theorem _root_.Nat.gaussianBinomialInt_one {R : Type*} [Semiring R] (n : ℕ) (k : ℤ) :
+    gaussianBinomialInt (1 : R) n k = n.binom k := by
+  obtain hk | hk := lt_or_ge k 0
+  · rw [gaussianBinomialInt_of_neg _ _ hk, Nat.binom_of_neg _ hk, Nat.cast_zero]
+  lift k to ℕ using hk
+  rw [gaussianBinomialInt_natCast, gaussianBinomial_one, Nat.binom_natCast]
 
 section Bounds
 

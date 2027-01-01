@@ -386,6 +386,14 @@ abbrev SubsingletonCohomologyAtChartClosedPoints (f : X ⟶ S) (M : X.Modules)
     Subsingleton (Cohomology ((Scheme.Modules.pullback
       (f.fiberι (hU.fromSpec ⟨I, inferInstance⟩))).obj M) n)
 
+/-- Vanishing of cohomology on the fibres over the closed points of an affine open passes to
+isomorphic coefficients. -/
+theorem SubsingletonCohomologyAtChartClosedPoints.of_iso {f : X ⟶ S} {M N : X.Modules}
+    {U : S.Opens} {hU : IsAffineOpen U} {n : ℕ}
+    (h : f.SubsingletonCohomologyAtChartClosedPoints M hU n) (e : M ≅ N) :
+    f.SubsingletonCohomologyAtChartClosedPoints N hU n :=
+  fun I _ ↦ (subsingleton_cohomology_congr ((Scheme.Modules.pullback _).mapIso e) n).mp (h I)
+
 /-- The affine vanishing test is equivalent to vanishing over all points closed in the open. -/
 theorem subsingletonCohomologyAtChartClosedPoints_iff (f : X ⟶ S) (M : X.Modules)
     {U : S.Opens} (hU : IsAffineOpen U)

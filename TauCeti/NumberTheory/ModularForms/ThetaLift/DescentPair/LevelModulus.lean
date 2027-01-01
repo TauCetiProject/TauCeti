@@ -7,6 +7,8 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentPair.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.ConjFreeModulus
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 import TauCeti.RingTheory.DedekindDomain.Ideal.Squarefree
 
 /-!
@@ -42,6 +44,13 @@ In the namespace `TauCeti.ThetaLift.DescentPair`:
 * `mem_levelPlaces_of_finitePart_le`: a prime containing the finite part is a level place.
 * `isConjFree_levelModulus`: the level modulus is conjugation-free.
 * `support_levelModulus`: for `c ≠ 0` its support is the set of level places.
+* `natCard_quotient_completedIdeal_levelModulus`,
+  `natCard_quotient_completedIdeal_levelModulus_one`: the cardinality of the residue ring of
+  `O.levelModulus c` (and in particular `O.levelModulus 1`).
+* `levelModulusResidue`: for `c ≠ 0`, the reduction `Ô ⧸ (M^c Q)Ô →+* 𝔽_w` at each level place `w`,
+  together with its defining equality, monotonicity, and quotient-factoring lemmas
+  `levelModulusResidue_def`, `finitePart_levelModulus_le_asIdeal`,
+  `finitePart_levelModulus_le_of_le`, `levelModulusResidue_mk`, and `levelModulusResidue_factor`.
 
 ## Provenance
 
@@ -57,11 +66,14 @@ through `TauCeti.GlobalNumberFields.Modulus.isConjFree_iff`.
 
 public noncomputable section
 
-open IsDedekindDomain NumberField TauCeti.GlobalNumberFields
+open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing NumberField TauCeti.GlobalNumberFields
 
 namespace TauCeti.ThetaLift
 
 variable {E : Type} [Field E] [NumberField E] [IsCMField E]
+
+/-- The residue field of `E` at a finite place `w`. -/
+local notation "𝔽" w => IsLocalRing.ResidueField (HeightOneSpectrum.adicCompletionIntegers E w)
 
 namespace DescentPair
 
@@ -111,6 +123,74 @@ theorem support_levelModulus {c : ℕ} (hc : c ≠ 0) :
   rw [Modulus.mem_support_iff, finitePart_levelModulus, v.prime.dvd_mul,
     v.prime.dvd_pow_iff_dvd hc, HeightOneSpectrum.asIdeal_dvd_prod_asIdeal_iff,
     HeightOneSpectrum.asIdeal_dvd_prod_asIdeal_iff, mem_levelPlaces]
+
+/-- The cardinality of the residue ring of the level modulus `O.levelModulus c` is
+`(∏_{w ∈ C} q_w) ^ c · ∏_{w ∈ Q} q_w`. -/
+theorem natCard_quotient_completedIdeal_levelModulus (c : ℕ) :
+    Nat.card (integralAdeles (𝓞 E) E ⧸ completedIdeal E (O.levelModulus c).finitePart) =
+      (∏ w ∈ O.chosen, Nat.card (𝔽 w)) ^ c * ∏ w ∈ O.twist, Nat.card (𝔽 w) := by
+  rw [natCard_quotient_completedIdeal E (O.levelModulus c).finitePart_ne_bot,
+    finitePart_levelModulus, map_mul, map_pow, map_prod, map_prod]
+  simp only [HeightOneSpectrum.natCard_residueField_adicCompletionIntegers_eq_absNorm]
+
+/-- At `c = 1`, the cardinality of the residue ring of `O.levelModulus 1` is the product of the
+residue field sizes over the chosen and twist places. -/
+theorem natCard_quotient_completedIdeal_levelModulus_one :
+    Nat.card (integralAdeles (𝓞 E) E ⧸ completedIdeal E (O.levelModulus 1).finitePart) =
+      ∏ i : O.chosen ⊕ O.twist, Nat.card (𝔽 (columnFixingPlaces O.chosen O.twist i)) := by
+  rw [finitePart_levelModulus, pow_one]
+  exact natCard_quotient_completedIdeal_mul_prod_asIdeal O.chosen O.twist
+
+/-- Every level place divides the finite part of the level modulus `M^c Q` for `c ≠ 0`. -/
+theorem finitePart_levelModulus_le_asIdeal {c : ℕ} (hc : c ≠ 0) (i : O.chosen ⊕ O.twist) :
+    (O.levelModulus c).finitePart ≤ (columnFixingPlaces O.chosen O.twist i).asIdeal := by
+  have hmem : columnFixingPlaces O.chosen O.twist i ∈ (O.levelModulus c).support := by
+    rw [O.support_levelModulus hc]
+    exact O.columnFixingPlaces_mem_levelPlaces i
+  exact Ideal.dvd_iff_le.mp ((Modulus.mem_support_iff _ _).mp hmem)
+
+/-- For `c ≠ 0` and a level place `w`, the ring homomorphism `Ô ⧸ (M^c Q)Ô →+* 𝔽_w` reducing
+modulo `w`. -/
+def levelModulusResidue {c : ℕ} (hc : c ≠ 0) (i : O.chosen ⊕ O.twist) :
+    integralAdeles (𝓞 E) E ⧸ completedIdeal E (O.levelModulus c).finitePart →+*
+      𝔽 (columnFixingPlaces O.chosen O.twist i) :=
+  (columnFixingPlaces O.chosen O.twist i).quotientCompletedIdealResidue E
+    (O.finitePart_levelModulus_le_asIdeal hc i)
+
+/-- `levelModulusResidue` is the quotient-completed-ideal residue homomorphism at the
+corresponding level place. -/
+theorem levelModulusResidue_def {c : ℕ} (hc : c ≠ 0) (i : O.chosen ⊕ O.twist) :
+    O.levelModulusResidue hc i =
+      (columnFixingPlaces O.chosen O.twist i).quotientCompletedIdealResidue E
+        (O.finitePart_levelModulus_le_asIdeal hc i) :=
+  (rfl)
+
+/-- Reducing the class of `x ∈ Ô` modulo `M^c Q` at a level place `w` gives the local residue of
+`x` at `w`. -/
+@[simp]
+theorem levelModulusResidue_mk {c : ℕ} (hc : c ≠ 0) (i : O.chosen ⊕ O.twist)
+    (x : integralAdeles (𝓞 E) E) :
+    O.levelModulusResidue hc i (Ideal.Quotient.mk _ x) =
+      IsLocalRing.residue _ (integralProj E (columnFixingPlaces O.chosen O.twist i) x) :=
+  (columnFixingPlaces O.chosen O.twist i).quotientCompletedIdealResidue_mk _ x
+
+/-- Increasing the exponent of the chosen places in the level modulus shrinks its finite part. -/
+theorem finitePart_levelModulus_le_of_le {c₁ c₂ : ℕ} (h : c₁ ≤ c₂) :
+    (O.levelModulus c₂).finitePart ≤ (O.levelModulus c₁).finitePart := by
+  rw [finitePart_levelModulus, finitePart_levelModulus]
+  exact Ideal.mul_mono_left (Ideal.pow_le_pow_right h)
+
+/-- The reduction `Ô ⧸ (M^{c₂} Q)Ô →+* 𝔽_w` factors through `Ô ⧸ (M^{c₁} Q)Ô` for `0 < c₁ ≤ c₂`. -/
+@[simp]
+theorem levelModulusResidue_factor {c₁ c₂ : ℕ} (hc₁ : c₁ ≠ 0) (h : c₁ ≤ c₂)
+    (i : O.chosen ⊕ O.twist)
+    (x : integralAdeles (𝓞 E) E ⧸ completedIdeal E (O.levelModulus c₂).finitePart) :
+    O.levelModulusResidue hc₁ i
+        (Ideal.Quotient.factor (completedIdeal_mono E (O.finitePart_levelModulus_le_of_le h)) x) =
+      O.levelModulusResidue (Nat.pos_iff_ne_zero.mp (lt_of_lt_of_le (Nat.pos_of_ne_zero hc₁) h)) i
+        x :=
+  (columnFixingPlaces O.chosen O.twist i).quotientCompletedIdealResidue_factor
+    (O.finitePart_levelModulus_le_asIdeal hc₁ i) (O.finitePart_levelModulus_le_of_le h) x
 
 end DescentPair
 

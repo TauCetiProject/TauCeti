@@ -290,8 +290,12 @@ theorem relativeProj_pullback_hom_ext {Z : Scheme.{u}}
     (h : ∀ (V : X.AffineZariskiSite) (U : Y.AffineZariskiSite), V.toOpens ≤ g ⁻¹ᵁ U.toOpens →
       ((pullback g).obj A).obj.relativeProjCover.f V ≫ f₁ =
         ((pullback g).obj A).obj.relativeProjCover.f V ≫ f₂) :
-    f₁ = f₂ :=
-  (relativeProjPullbackCover A g).hom_ext _ _ fun p ↦ h p.val.1 p.val.2 p.property
+    f₁ = f₂ := by
+  refine CommMon.relativeProj_hom_ext_of_forall_mem _
+    (fun V ↦ ∃ U : Y.AffineZariskiSite, V.toOpens ≤ g ⁻¹ᵁ U.toOpens) (fun x ↦ ?_)
+    fun V ⟨U, hV⟩ ↦ h V U hV
+  obtain ⟨⟨⟨V, U⟩, hV⟩, hx⟩ := g.isOpenCover_affinePair.exists_mem x
+  exact ⟨V, ⟨U, hV⟩, hx⟩
 
 /-- The charts of the relative `Proj` of `g^* A` over the affine opens of `X` lying over some
 affine open of `Y` cover it. -/

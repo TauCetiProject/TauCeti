@@ -83,7 +83,7 @@ theorem forall_isDomain_and_isIntegrallyClosed_subring_of_finite
     (subring S G)).toRingEquiv
   have := e.symm.toMulEquiv.isDomain _
   have : IsIntegrallyClosed (subring S G) :=
-    IsIntegrallyClosed.of_dvd_of_eval_scaleRoots_eq_zero fun {_} hp {_ _} hb ↦
+    TauCeti.isIntegrallyClosed_iff_forall_dvd_of_eval_scaleRoots_eq_zero.mpr fun {_} hp {_ _} hb ↦
       dvd_subring_of_eval_scaleRoots_eq_zero S G (fun Q _ ↦
         IsLocalization.forall_isDomain_and_isIntegrallyClosed M S hA Q) hp
         (nonZeroDivisors.ne_zero hb)

@@ -15,6 +15,19 @@ A single natural number bounds the difference of any two values of a finite fami
 `sub_le_induction` gives induction on an upper bound for the difference `μ j - μ i`.
 -/
 
+/-- A finite family of distinct integers can be written as distinct natural number
+distances below a common upper bound. -/
+public theorem Function.Injective.exists_injective_eq_sub_natCast {ι : Sort*} [Finite ι]
+    {j : ι → ℤ} (hj : Function.Injective j) :
+    ∃ (T : ℤ) (ℓ : ι → ℕ), Function.Injective ℓ ∧ ∀ i, j i = T - ℓ i := by
+  obtain ⟨T, hT⟩ := Finite.exists_le j
+  let ℓ (i : ι) := (T - j i).toNat
+  have he (i) : j i = T - ℓ i := by
+    have := hT i
+    unfold ℓ
+    omega
+  exact ⟨T, ℓ, fun i k h ↦ hj (by rw [he i, he k, h]), he⟩
+
 namespace TauCeti
 
 /-- A natural number bounds all differences on a finite index type. -/

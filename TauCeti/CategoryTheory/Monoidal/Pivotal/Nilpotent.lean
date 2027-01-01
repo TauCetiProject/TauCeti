@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.Kernels
-public import TauCeti.CategoryTheory.Monoidal.Pivotal.Trace
+public import TauCeti.CategoryTheory.Monoidal.Pivotal.Trace.Basic
 import TauCeti.CategoryTheory.Endomorphism.Power.Basic
 import TauCeti.CategoryTheory.Monoidal.Pivotal.Negligible
 

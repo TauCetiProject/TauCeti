@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.KacMoody.Basic
 public import TauCeti.Algebra.Lie.Hom
-public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Hom
+public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Iso
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Uniqueness
 
 /-!
@@ -20,9 +20,13 @@ induces a Lie isomorphism, with the prescribed formulas on every Cartan vector a
 generator. In particular, transporting a realization along a linear equivalence transports its
 presented algebra along a Lie equivalence.
 
+Data in a Lie algebra satisfying the relations of a realization `S` also pull back along an
+isomorphism `R ≅ S` that may renumber the nodes (`TauCeti.KacMoody.SatisfiesRelations.comp_iso`).
+
 These maps retain the whole Cartan space, including extra central directions; they do not
-replace it by the span of the simple coroots. The construction applies to arbitrary integer
-matrices over any field.
+replace it by the span of the simple coroots. For realizations of one matrix, the construction
+applies to arbitrary integer matrices over any field. Renumbering the nodes compares two integer
+matrices through their images in the field, so it is stated in characteristic zero.
 
 Reference: V. G. Kac, *Infinite-dimensional Lie algebras*, third edition, §§1.1–1.3.
 -/
@@ -173,5 +177,29 @@ theorem exists_lieEquiv_of_isMinimal [Fintype I] (hR : R.IsMinimal) (hS : S.IsMi
   obtain ⟨e, he⟩ := hR.exists_map_eq hS
   subst S
   refine ⟨e, realizationEquiv R e, ?_, ?_, ?_, ?_, ?_⟩ <;> intros <;> simp
+
+section Iso
+
+variable {J L : Type*} [CharZero K] [LieRing L] [LieAlgebra K L] {B : Matrix J J ℤ}
+  {S : CartanRealization (B.map (Int.cast : ℤ → K)) H'} {φ : H' →ₗ[K] L} {E F : J → L}
+
+/-- Data satisfying the relations of a realization `S` pull back along an isomorphism `R ≅ S`,
+renumbering the raising and lowering families, to data satisfying the relations of `R`. -/
+theorem SatisfiesRelations.comp_iso (h : SatisfiesRelations S φ E F) (e : R.Iso S) :
+    SatisfiesRelations R (φ ∘ₗ e.toLinearEquiv) (E ∘ e.indexEquiv) (F ∘ e.indexEquiv) where
+  lie_cartan_cartan x y := by simp [h.lie_cartan_cartan]
+  lie_cartan_positive x j := by simp [h.lie_cartan_positive]
+  lie_cartan_negative x j := by simp [h.lie_cartan_negative]
+  lie_positive_negative_self i := by simp [h.lie_positive_negative_self]
+  lie_positive_negative_of_ne i j hij :=
+    h.lie_positive_negative_of_ne _ _ (e.indexEquiv.injective.ne hij)
+  serre_positive i j := by
+    rw [← congrFun₂ e.submatrix_eq i j]
+    exact h.serre_positive _ _
+  serre_negative i j := by
+    rw [← congrFun₂ e.submatrix_eq i j]
+    exact h.serre_negative _ _
+
+end Iso
 
 end TauCeti.KacMoody

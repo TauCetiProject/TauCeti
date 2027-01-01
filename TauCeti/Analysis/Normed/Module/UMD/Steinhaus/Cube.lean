@@ -105,7 +105,8 @@ theorem BinaryModel.eLpNorm_steinhausMoment_sub_le [MeasurableSpace Ω] {μ : Me
       g ((e i).val + 1) ω - g (e i) ω))) q μ ≤ C * eLpNorm (g n) q μ := by
   obtain ⟨b, x, v, hb, hmass, hrepr⟩ := hg.exists_bit_ae_eq_paleyWalshProcess
   have hm := (measurable_bitPrefix (n := n) fun i ↦ hb i).aemeasurable (μ := μ)
-  have hlaw := map_bitPrefix_eq_uniformOn_of_measure_preimage_singleton hb (hmass n le_rfl)
+  have hlaw := map_bitPrefix_eq_uniformOn_of_measure_preimage_singleton (n := n)
+    (fun i ↦ (hb i).aemeasurable) (hmass n le_rfl)
   let R (w : Fin n → Bool) := ENNReal.ofReal (steinhausMoment p (fun i : Fin m ↦
     paleyWalshIncrement (finiteWordBits n) v (e i) w))
   have heq : (fun ω ↦ ENNReal.ofReal (steinhausMoment p (fun i : Fin m ↦
@@ -114,9 +115,8 @@ theorem BinaryModel.eLpNorm_steinhausMoment_sub_le [MeasurableSpace Ω] {μ : Me
       ae_all_iff.2 fun i : Fin n ↦ hrepr i i.isLt.le] with ω hs hi
     refine congrArg ENNReal.ofReal (congrArg (steinhausMoment p) (funext fun j ↦ ?_))
     let i := e j
-    have hprefix : bitPrefix (finiteWordBits n) i (bitPrefix b n ω) = bitPrefix b i ω := by
-      funext j
-      simp only [bitPrefix_apply, finiteWordBits_apply (j.isLt.trans i.isLt)]
+    have hprefix : bitPrefix (finiteWordBits n) i (bitPrefix b n ω) = bitPrefix b i ω :=
+      bitPrefix_finiteWordBits_bitPrefix b i.isLt.le ω
     rw [hs i, hi i, Nat.cast_add_one, paleyWalshProcess_natCast_add_one, add_sub_cancel_left]
     rw [paleyWalshIncrement_apply, hprefix, finiteWordBits_apply i.isLt, bitPrefix_apply]
   rw [eLpNorm_congr_ae heq, ← eLpNorm_map_measure (.of_discrete) hm, hlaw,

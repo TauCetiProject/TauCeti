@@ -42,6 +42,8 @@ zero triplet `(0, 0, 0)`, the triplets form a module over `ℝ≥0`.
 * `TauCeti.LevyTriplet.measure_abs_ge_lt_top`: `ν {x | r ≤ |x|} < ∞` for `r > 0`, so that
   `T.restrict {x | r ≤ |x|}` has a finite Lévy measure
   (`TauCeti.LevyTriplet.isFiniteMeasure_restrict_levyMeasure`).
+* `TauCeti.LevyTriplet.isFiniteMeasure_restrict_compl_Icc`: `ν` is finite on the complement of
+  `[-r, r]` for `r > 0`.
 * `TauCeti.LevyTriplet.measure_lt_top_of_eventually_notMem`: `ν A < ∞` for every set `A` bounded
   away from `0`.
 * `TauCeti.LevyTriplet.integrable_of_norm_le`: a bounded function which vanishes near `0` is
@@ -198,6 +200,12 @@ theorem measure_abs_ge_lt_top (T : LevyTriplet) {r : ℝ} (hr : 0 < r) :
 theorem measure_abs_gt_lt_top (T : LevyTriplet) {r : ℝ} (hr : 0 < r) :
     T.levyMeasure {x | r < |x|} < ∞ :=
   (measure_mono fun _ hx ↦ (Set.mem_ofPred.1 hx).le).trans_lt (T.measure_abs_ge_lt_top hr)
+
+/-- A Lévy measure is finite on the jumps of absolute value larger than `r`, for every `r > 0`. -/
+theorem isFiniteMeasure_restrict_compl_Icc (T : LevyTriplet) {r : ℝ} (hr : 0 < r) :
+    IsFiniteMeasure (T.levyMeasure.restrict (Set.Icc (-r) r)ᶜ) := by
+  rw [show (Set.Icc (-r) r)ᶜ = {x | r < |x|} from Set.ext fun _ ↦ Set.mem_compl_Icc_neg_self_iff]
+  exact isFiniteMeasure_restrict.2 (T.measure_abs_gt_lt_top hr).ne
 
 /-- A Lévy measure gives finite mass to every set bounded away from `0`. -/
 theorem measure_lt_top_of_eventually_notMem (T : LevyTriplet) {A : Set ℝ}

@@ -8,10 +8,9 @@ module
 public import TauCeti.Geometry.Manifold.Orientation.Preserving
 public import TauCeti.Geometry.Manifold.SmoothTriangulation.SimplicialMap.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Orientation.Preserving
+import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Manifold
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.OpenSimplex.Closure
 import TauCeti.Geometry.Manifold.Orientation.Pullback
-import TauCeti.Geometry.Manifold.SmoothTriangulation.Pure
-import TauCeti.Geometry.Manifold.SmoothTriangulation.TopSimplex
 
 /-!
 # Orientation-preserving simplicial maps between triangulated manifolds
@@ -136,7 +135,7 @@ theorem injOn (h : IsOrientationPreservingSimplicialMap oM oN κ₁ κ₂ s) {n 
     (hcard : σ.val.card = finrank ℝ E + 1) : InjOn s (σ.val : Set α) := by
   obtain ⟨x, hx⟩ := exists_support_eq σ.property
   have hy : κ₁ x ∈ κ₁ '' {x : Realization K₁ | x.val.support = σ.val} := mem_image_of_mem κ₁ hx
-  have hnhds := h₁.image_range_faceInclusion_mem_nhds σ hcard hy
+  have hnhds := image_range_faceInclusion_mem_nhds I κ₁ σ hcard hy
   obtain ⟨D, hD, -⟩ := (isOrientationPreservingAt_iff _ _ _ _).1
     (isOrientationPreservingSimplicialMap_iff.1 h σ hcard _ hy)
   refine (h₁.isInvertible_mfderivWithin_simplicialManifoldMap_iff h₂
@@ -150,7 +149,8 @@ theorem isNondegenerate (h : IsOrientationPreservingSimplicialMap oM oN κ₁ κ
     (h₁ : IsSmoothTriangulation I n κ₁) (h₂ : IsSmoothTriangulation J m κ₂) :
     s.IsNondegenerate := by
   refine SimplicialMap.isNondegenerate_iff.2 fun σ hσ ↦ ?_
-  obtain ⟨τ, hτ, hστ, hcard⟩ := h₁.isPure.exists_coface hσ
+  let := κ₁.symm.chartedSpace (H := H)
+  obtain ⟨τ, hτ, hστ, hcard⟩ := (isPure_of_chartedSpace I).exists_coface hσ
   exact (h.injOn h₁ h₂ ⟨τ, hτ⟩ hcard).mono (Finset.coe_subset.2 hστ)
 
 /-- **An orientation-preserving simplicial map preserves orientations up to the boundary of every
@@ -178,7 +178,7 @@ theorem exists_map_orientationAt_eq (h : IsOrientationPreservingSimplicialMap oM
     (fun z hz ↦ ?_) D hD⟩
   · rwa [← κ₁.image_closure, closure_setOf_support_eq]
   · -- On the open simplex, which is open in `M`, the derivative within `κ₁(σ)` is the derivative.
-    rw [mfderivWithin_of_mem_nhds (h₁.image_range_faceInclusion_mem_nhds σ hcard hz)]
+    rw [mfderivWithin_of_mem_nhds (image_range_faceInclusion_mem_nhds I κ₁ σ hcard hz)]
     exact (isOrientationPreservingAt_iff _ _ _ _).1
       (isOrientationPreservingSimplicialMap_iff.1 h σ hcard z hz)
 

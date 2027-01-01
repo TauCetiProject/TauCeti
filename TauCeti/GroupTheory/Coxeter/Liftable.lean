@@ -8,12 +8,13 @@ module
 public import TauCeti.GroupTheory.Coxeter.Artin
 
 /-!
-# Braid relations under injective homomorphisms and inversion
+# Braid relations under injective homomorphisms, inversion and scaling
 
 A family `f : B → H` in a monoid satisfies the braid relations of a Coxeter matrix `M` if
 `TauCeti.ArtinGroup.IsLiftable M f` holds. This file shows that the braid relations hold for a
 family if and only if they hold for its image under an injective homomorphism, and, in a group, if
-and only if they hold for the family of inverses.
+and only if they hold for the family of inverses. A common scalar acting compatibly with
+multiplication on both sides also preserves the braid relations.
 
 ## Main results
 
@@ -21,6 +22,7 @@ and only if they hold for the family of inverses.
   homomorphism `φ`, have the same product if and only if the same words in the `f i` do.
 * `TauCeti.ArtinGroup.isLiftable_monoidHom_comp_iff`: the braid relations for the `φ (f i)`.
 * `TauCeti.ArtinGroup.isLiftable_inv_iff`: the braid relations for the `(f i)⁻¹`.
+* `TauCeti.ArtinGroup.IsLiftable.smul`: common scaling preserves the braid relations.
 -/
 
 public section
@@ -58,5 +60,19 @@ theorem ArtinGroup.isLiftable_inv_iff [Group H] {M : CoxeterMatrix B} {f : B →
     rw [ArtinGroup.isLiftable_iff]
     exact fun i j ↦ by rw [hinv, hinv, hg.prod_map_reverse_braidWord M i j]
   exact ⟨fun hf ↦ by simpa only [inv_inv] using h hf, h⟩
+
+/-- If a monoid acts compatibly with multiplication on both sides, scaling a family
+satisfying the braid relations by a common scalar preserves the braid relations. -/
+theorem ArtinGroup.IsLiftable.smul {S : Type*} [Monoid S] [Monoid H] [MulAction S H]
+    [IsScalarTower S H H] [SMulCommClass S H H] {M : CoxeterMatrix B} {f : B → H}
+    (hf : ArtinGroup.IsLiftable M f) (s : S) :
+    ArtinGroup.IsLiftable M (fun i ↦ s • f i) := by
+  have hw (ω : List B) : (ω.map fun i ↦ s • f i).prod = s ^ ω.length • (ω.map f).prod := by
+    simpa only [List.length_map, List.map_map, Function.comp_def] using
+      (List.smul_prod (ω.map f) s).symm
+  rw [ArtinGroup.isLiftable_iff]
+  intro i j
+  rw [hw, hw, (ArtinGroup.isLiftable_iff M f).mp hf i j]
+  simp only [CoxeterSystem.braidWord, CoxeterSystem.length_alternatingWord, M.symmetric i j]
 
 end TauCeti

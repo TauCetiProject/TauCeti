@@ -39,11 +39,8 @@ def sheafHigherDirectImageFiberIso (n : ℕ) :
         (Functor.whiskeringLeft _ _ AddCommGrpCat.{v}).obj u.op ⋙ Φ.presheafFiber :=
   let P := Sheaf.cohomologyPresheafFunctor K n ⋙
     (Functor.whiskeringLeft _ _ AddCommGrpCat.{v}).obj u.op
-  let e : u.sheafHigherDirectImage AddCommGrpCat.{v} J K n ≅
-      P ⋙ presheafToSheaf J AddCommGrpCat.{v} :=
-    NatIso.ofComponents (fun F ↦ u.sheafHigherDirectImageObjIsoSheafify J K F n)
-      (fun φ ↦ u.sheafHigherDirectImageObjIsoSheafify_hom_naturality J K φ n)
-  Functor.isoWhiskerRight e Φ.sheafFiber ≪≫ Functor.associator _ _ _ ≪≫
+  Functor.isoWhiskerRight (u.sheafHigherDirectImageIsoSheafify J K n) Φ.sheafFiber ≪≫
+    Functor.associator _ _ _ ≪≫
     Functor.isoWhiskerLeft P (Φ.presheafToSheafCompSheafFiberIso AddCommGrpCat.{v}) ≪≫
     Functor.associator _ _ _
 

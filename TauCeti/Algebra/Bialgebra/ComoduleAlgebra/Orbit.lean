@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.HopfAlgebra.Convolution
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.NaturalAction
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Morphism
+public import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
+import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
 
 /-!
 # The orbit map of a point of a comodule algebra
@@ -27,11 +30,16 @@ comodule `A`.
 * `TauCeti.ComoduleAlgebra.counitAlgHom_comp_orbitAlgHom`: the value of the orbit map at the unit
   point is the given point.
 * `TauCeti.ComoduleAlgebra.coact_orbitAlgHom`: the orbit map is equivariant.
+* `TauCeti.ComoduleAlgebra.orbitAlgHom_pointAct_antipodeAlgHom`: translation by the inverse of the
+  universal point takes the orbit map back to the given point.
+* `AlgHom.toLinearMap_baseChange_comp_endOfPoint_eq_iff`: a point of `G` fixes the point `q` if and
+  only if it fixes the linear form of `q`.
 -/
 
 public section
 
 open WithConv
+open scoped TensorProduct
 
 namespace TauCeti.ComoduleAlgebra
 
@@ -81,8 +89,35 @@ theorem counitAlgHom_comp_orbitAlgHom (q : A →ₐ[R] R) :
 theorem coact_orbitAlgHom (q : A →ₐ[R] R) (a : A) :
     coact (R := R) (C := H) (orbitAlgHom H q a) =
       Algebra.TensorProduct.map (orbitAlgHom H q) (.id R H) (coact (R := R) (C := H) a) :=
-  coact_apply_of_toLinearMap_eq (f := Comodule.matrixCoefficientHom (C := H) q.toLinearMap)
+  AlgHom.coact_apply_of_toLinearMap_eq _ (f := Comodule.matrixCoefficientHom (C := H) q.toLinearMap)
     (LinearMap.ext fun b ↦
       (Comodule.matrixCoefficientHom_apply _ b).trans (orbitAlgHom_apply q b).symm) a
+
+/-- A point `g` of `G` with values in `S` fixes the scalar extension of the linear form of `q` if
+and only if it fixes the point of `Spec A` with values in `S` that `q` gives. -/
+theorem _root_.AlgHom.toLinearMap_baseChange_comp_endOfPoint_eq_iff {S : Type*} [CommSemiring S]
+    [Algebra R S] (q : A →ₐ[R] R) (g : H →ₐ[R] S) :
+    q.toLinearMap.baseChange S ∘ₗ Comodule.endOfPoint A g = q.toLinearMap.baseChange S ↔
+      ((Algebra.ofId R S).comp q).pointAct (toConv g) = (Algebra.ofId R S).comp q := by
+  let e := TensorProduct.AlgebraTensorModule.rid R S S
+  have h₁ (a : A) : e (q.toLinearMap.baseChange S (1 ⊗ₜ a)) = (Algebra.ofId R S).comp q a := by
+    simp [e, Algebra.ofId_apply, Algebra.smul_def]
+  have h₂ (a : A) : e (q.toLinearMap.baseChange S (Comodule.endOfPoint A g (1 ⊗ₜ a))) =
+      ((Algebra.ofId R S).comp q).pointAct (toConv g) a := by
+    rw [← comp_orbitAlgHom, AlgHom.comp_apply, orbitAlgHom_apply,
+      ← Comodule.baseChange_endOfPoint_one_tmul]
+    -- `Module.Dual.baseChange` is by definition the scalar extension followed by `S ⊗ R ≃ S`.
+    rfl
+  refine ⟨fun h ↦ AlgHom.ext fun a ↦ ?_, fun h ↦ LinearMap.ext_one_tmul fun a ↦ e.injective ?_⟩
+  · rw [← h₁, ← h₂, ← LinearMap.comp_apply, h]
+  · exact (h₂ a).trans ((AlgHom.congr_fun h a).trans (h₁ a).symm)
+
+/-- **The antipode cancels the orbit map**: `∑ (orbit map of a₀) * S a₁ = q a`. On points it says
+that `(q · g) · g⁻¹ = q`. -/
+theorem orbitAlgHom_pointAct_antipodeAlgHom {H : Type*} [CommSemiring H] [HopfAlgebra R H]
+    [ComoduleAlgebra R H A] (q : A →ₐ[R] R) :
+    (orbitAlgHom H q).pointAct (toConv (HopfAlgebra.antipodeAlgHom R H)) =
+      (Algebra.ofId R H).comp q := by
+  rw [orbitAlgHom_def, ← AlgHom.pointAct_mul, AlgHom.id_antipode_cancel, AlgHom.pointAct_one]
 
 end TauCeti.ComoduleAlgebra

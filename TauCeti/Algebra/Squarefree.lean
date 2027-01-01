@@ -41,6 +41,8 @@ natural numbers, and integers that Mathlib does not provide directly.
 * `Squarefree.associated_of_associated_sq_mul`: in a unique factorization monoid, the factors of a
   square times squarefree decomposition are unique up to associates, the uniqueness half of
   Mathlib's `exists_sq_mul_squarefree`.
+* `Squarefree.dvd_of_sq_dvd_mul_sq`: in a unique factorization monoid, if `d ^ 2` divides
+  `q * s ^ 2` with `q` squarefree, then `d` divides `s`.
 
 ### Natural numbers and integers
 
@@ -54,7 +56,7 @@ natural numbers, and integers that Mathlib does not provide directly.
 
 ### Modular arithmetic of squarefree integers
 
-* `TauCeti.Int.not_four_dvd_of_squarefree` and
+* `TauCeti.Int.not_four_dvd_of_squarefree`, `TauCeti.Int.emod_four_eq_two_of_squarefree` and
   `TauCeti.Int.emod_four_eq_two_or_three_of_squarefree`: the modulo-four restrictions on
   squarefree integers.
 * `TauCeti.Int.not_dvd_two_mul_and_sq_dvd_sq_sub_of_squarefree` and
@@ -161,6 +163,20 @@ theorem Squarefree.associated_of_associated_sq_mul {R : Type*} [CommMonoidWithZe
     ((UniqueFactorizationMonoid.pow_dvd_pow_iff_dvd two_ne_zero).mp hesq.dvd)
     ((UniqueFactorizationMonoid.pow_dvd_pow_iff_dvd two_ne_zero).mp hesq.dvd'), hd⟩
 
+/-- In a unique factorization monoid, if the square of `d` divides `q * s ^ 2` with `q` squarefree,
+then `d` divides `s`. -/
+theorem Squarefree.dvd_of_sq_dvd_mul_sq {R : Type*} [CommMonoidWithZero R]
+    [UniqueFactorizationMonoid R] {d q s : R} (hq : Squarefree q) (h : d ^ 2 ∣ q * s ^ 2) :
+    d ∣ s := by
+  obtain rfl | hs := eq_or_ne s 0
+  · exact dvd_zero d
+  -- Divide `d` and `s` by a greatest common divisor `g`; what remains of `d` is a unit.
+  obtain ⟨d, s, g, hds, rfl, rfl⟩ := UniqueFactorizationMonoid.exists_reduced_factors' d s hs
+  rw [mul_pow, mul_pow, mul_left_comm] at h
+  have hdq : d ^ 2 ∣ q := hds.pow.dvd_of_dvd_mul_right
+    ((mul_dvd_mul_iff_left (pow_ne_zero 2 (left_ne_zero_of_mul hs))).1 h)
+  exact mul_dvd_mul_left g (hq d (sq d ▸ hdq)).dvd
+
 /-! ### Natural numbers and integers -/
 
 /-- An integer is squarefree with no odd prime factor if and only if it is `1`, `-1`, `2`,
@@ -219,6 +235,11 @@ namespace TauCeti.Int
 /-- A squarefree integer is not divisible by four. -/
 theorem not_four_dvd_of_squarefree {n : ℤ} (hn : Squarefree n) : ¬ (4 : ℤ) ∣ n :=
   fun h => (Int.isUnit_iff.not.mpr (by decide)) (hn 2 (by simpa using h))
+
+/-- An even squarefree integer is congruent to two modulo four. -/
+theorem emod_four_eq_two_of_squarefree {n : ℤ} (hn : Squarefree n) (h : 2 ∣ n) : n % 4 = 2 := by
+  have := not_four_dvd_of_squarefree hn
+  omega
 
 /-- A squarefree integer not congruent to one modulo four is congruent to two or three. -/
 theorem emod_four_eq_two_or_three_of_squarefree {n : ℤ} (hn : Squarefree n)

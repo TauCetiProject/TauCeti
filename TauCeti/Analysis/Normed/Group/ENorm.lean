@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.Continuity
+public import Mathlib.Analysis.Normed.Group.Real
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Order.Filter.AtTopBot.Basic
 import Mathlib.Analysis.Normed.Group.Uniform
 import Mathlib.Topology.Instances.ENNReal.Lemmas
+import TauCeti.Basic.ENNReal.Real
 
 /-!
 # Extended norms: comparison with the norm, limits and suprema over tails
@@ -17,7 +19,10 @@ import Mathlib.Topology.Instances.ENNReal.Lemmas
 An extended distance equals an extended norm exactly when the distance equals the norm
 (`TauCeti.edist_eq_eNorm_iff_dist_eq_norm`). An estimate of an `L²` norm by integration gives an
 inequality `‖x‖ₑ ^ 2 ≤ C * ‖y‖ₑ ^ 2` in `ℝ≥0∞`, which implies the inequality `‖x‖ ≤ √C * ‖y‖`
-between real norms (`TauCeti.norm_le_sqrt_mul_of_eNorm_sq_le`).
+between real norms (`TauCeti.norm_le_sqrt_mul_of_eNorm_sq_le`). The real supremum of a bounded
+family of norms has as its extended norm the supremum of the extended norms
+(`TauCeti.eNorm_iSup_norm`), and the extended norm of the truncated norm `min (‖x‖, 1)` is
+`min (‖x‖ₑ, 1)` (`TauCeti.eNorm_min_norm_one`).
 
 In a seminormed additive commutative group the extended norm satisfies `‖u‖ₑ ≤ ‖v‖ₑ + ‖u - v‖ₑ`
 (`TauCeti.eNorm_le_eNorm_add_eNorm_sub'`), the extended-norm form of Mathlib's
@@ -57,6 +62,20 @@ theorem norm_le_sqrt_mul_of_eNorm_sq_le {E F : Type*} [SeminormedAddGroup E] [Se
       ENNReal.toReal_mono (by finiteness) h
   refine le_of_pow_le_pow_left₀ two_ne_zero (by positivity) ?_
   rwa [mul_pow, Real.sq_sqrt C.coe_nonneg]
+
+/-- The extended norm of the real supremum of a bounded family of norms is the supremum of the
+extended norms. The index type may be empty, both sides then being `0`. -/
+theorem eNorm_iSup_norm {E : Type*} [SeminormedAddGroup E] {κ : Sort*} {u : κ → E}
+    (h : BddAbove (Set.range fun k ↦ ‖u k‖)) : ‖⨆ k, ‖u k‖‖ₑ = ⨆ k, ‖u k‖ₑ := by
+  rw [Real.eNorm_of_nonneg (Real.iSup_nonneg fun _ ↦ norm_nonneg _), ENNReal.ofReal_iSup h]
+  simp only [ofReal_norm]
+
+/-- The extended norm of the truncated norm `min (‖x‖, 1)` is the truncated extended norm. -/
+@[simp]
+theorem eNorm_min_norm_one {E : Type*} [SeminormedAddGroup E] (x : E) :
+    ‖min ‖x‖ 1‖ₑ = min ‖x‖ₑ 1 := by
+  rw [Real.eNorm_of_nonneg (le_min (norm_nonneg _) zero_le_one), ENNReal.ofReal_min,
+    ofReal_norm, ENNReal.ofReal_one]
 
 variable {E ι : Type*} [SeminormedAddCommGroup E]
 

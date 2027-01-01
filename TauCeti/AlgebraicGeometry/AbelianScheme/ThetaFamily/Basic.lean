@@ -53,6 +53,8 @@ class has the class laws of `D`, and over a local ring its coordinates form a th
   objects.
 * `TauCeti.PELData.ThetaFamily.Object.specMap_ofHom_baseHom`: the structure map of an object `x`
   over `Spec R` induces the morphism `x ≫ τ` to `Spec 𝓞_E`.
+* `TauCeti.PELData.ThetaFamily.Object.exists_isSectionLift_pullback`: the projection between an
+  object and its pullback lifts to sections and sends the coordinates to the pulled-back ones.
 
 ## Implementation notes
 
@@ -285,6 +287,20 @@ theorem isSectionLift_fst (x : X.Object T) :
           X.toThetaDatum.lineBundle.obj ⊤ ⊤ (Scheme.Hom.preimage_top _).ge s :=
   -- the line bundle of `x.datum` is the pull-back (`ThetaDatum.baseChange_lineBundle`)
   Scheme.Hom.isSectionLift_of_iso _ (Iso.refl _)
+
+/-- The projection from the abelian scheme of the object `b ≫ x` to that of `x` has a lift to
+sections that carries the coordinates of `x` to the coordinates of `b ≫ x`. -/
+theorem exists_isSectionLift_pullback {T' : Scheme.{u}} (x : X.Object T) (b : T' ⟶ T) :
+    ∃ P : Γ(x.datum.lineBundle.obj, ⊤) → Γ((Object.datum (X := X) (b ≫ x)).lineBundle.obj, ⊤),
+      ((Limits.pullbackLeftPullbackSndIso X.toThetaDatum.toOver.hom x b).inv ≫
+        Limits.pullback.fst (Limits.pullback.snd X.toThetaDatum.toOver.hom x) b).IsSectionLift
+        x.datum.lineBundle.obj (Object.datum (X := X) (b ≫ x)).lineBundle.obj P ∧
+      ∀ i, P (x.datum.coordinate i) = (Object.datum (X := X) (b ≫ x)).coordinate i := by
+  obtain ⟨P, hP, hcoord⟩ := (x.isSectionLift_fst (X := X)).exists_isSectionLift_comp_eq
+    ((isSectionLift_fst (X := X) (b ≫ x)).of_eq
+      ((Category.assoc _ _ _).trans (Limits.pullbackLeftPullbackSndIso_inv_fst _ _ _)).symm)
+  -- the coordinates of `b ≫ x` and of `x` are pulled back (`ThetaDatum.baseChange_coordinate`)
+  exact ⟨P, hP, fun i ↦ hcoord (X.toThetaDatum.coordinate i)⟩
 
 /-- Homogeneous coordinates of a level point of an object, for its own coordinates, are
 homogeneous coordinates of the corresponding point of the family. -/

@@ -17,7 +17,9 @@ normalized law does not depend on the common rate. The total is almost surely po
 zero-denominator value of `dirichletNormalize` does not contribute to any of these laws.
 
 The primary result is `map_dirichletNormalize_sum_pi_gammaMeasure`, together with its
-binary-product specialization `map_dirichletNormalize_add_prod_gammaMeasure` on `ℝ × ℝ`. The
+binary-product specialization `map_dirichletNormalize_add_prod_gammaMeasure` on `ℝ × ℝ`.
+Conversely, `map_mul_prod_gammaMeasure_dirichletMeasure` recovers the Gamma vector as the product of
+a Gamma variable and an independent Dirichlet vector. The
 random-variable versions (`iIndepFun` in general and `ProbabilityTheory.IndepFun` for two
 variables) give the joint law, the Dirichlet marginal, and independence. These identities allow one
 to separate the proportions and magnitude of a Gamma vector, including when there is only one
@@ -115,6 +117,26 @@ theorem map_dirichletNormalize_pi_gammaMeasure {a : ι → ℝ} {r : ℝ}
   have h := congrArg (Measure.map Prod.fst) (map_dirichletNormalize_sum_pi_gammaMeasure ha hr)
   rw [Measure.map_map measurable_fst (by fun_prop)] at h
   simpa only [Function.comp_def, Measure.map_fst_prod, measure_univ, one_smul] using h
+
+/-- Multiplying a Dirichlet vector by an independent Gamma variable, whose shape is the sum of the
+parameters, gives a vector of independent Gamma variables. This inverts
+`TauCeti.Probability.map_dirichletNormalize_sum_pi_gammaMeasure`. -/
+theorem map_mul_prod_gammaMeasure_dirichletMeasure {a : ι → ℝ} {r : ℝ} (ha : ∀ i, 0 < a i)
+    (hr : 0 < r) :
+    ((gammaMeasure (∑ i, a i) r).prod (dirichletMeasure a)).map (fun z i ↦ z.1 * z.2 i) =
+      Measure.pi fun i ↦ gammaMeasure (a i) r := by
+  have (i : ι) := isProbabilityMeasure_gammaMeasure (ha i) hr
+  have := isProbabilityMeasure_gammaMeasure
+    (Finset.sum_pos (fun i _ ↦ ha i) Finset.univ_nonempty) hr
+  have := isProbabilityMeasure_dirichletMeasure ha
+  rw [← Measure.prod_swap, Measure.map_map (by fun_prop) (by fun_prop),
+    ← map_dirichletNormalize_sum_pi_gammaMeasure ha hr,
+    Measure.map_map (by fun_prop) (by fun_prop)]
+  refine (Measure.map_congr ?_).trans Measure.map_id
+  filter_upwards [ae_pos_sum_pi_gammaMeasure a fun _ ↦ r] with x hx
+  funext i
+  simp only [Function.comp_apply, Prod.fst_swap, Prod.snd_swap, dirichletNormalize_apply, id_eq]
+  exact mul_div_cancel₀ (x i) hx.ne'
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X : ι → Ω → ℝ}
   {a : ι → ℝ} {r : ℝ}

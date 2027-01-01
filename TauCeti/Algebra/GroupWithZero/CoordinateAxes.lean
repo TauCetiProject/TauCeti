@@ -11,9 +11,10 @@ public import TauCeti.Algebra.GroupWithZero.Weight
 /-!
 # The pointed monoid of the coordinate axes
 
-For a type `ι` let `Π_ι = {0} ∪ {xᵢⁿ : i ∈ ι, n ≥ 0}` be the commutative monoid with zero in which
-`xᵢ⁰ = 1` for all `i` and `xᵢ xⱼ = 0` for `i ≠ j`. Its pointed monoid algebra is the coordinate ring
-`k[xᵢ : i ∈ ι] / (xᵢ xⱼ : i ≠ j)` of the union of the coordinate axes in affine space.
+For a type `ι` let `Π_ι = {0, 1} ∪ {xᵢⁿ : i ∈ ι, n ≥ 1}` be the commutative monoid with zero in
+which `xᵢ xⱼ = 0` for `i ≠ j`. Its pointed monoid algebra is
+`k[xᵢ : i ∈ ι] / (xᵢ xⱼ : i ≠ j)`. For nonempty `ι` this is the coordinate ring of the union of the
+coordinate axes in affine space, and for empty `ι` it is `k`, the coordinate ring of a point.
 
 A homomorphism of monoids with zero from `Π_ι` to `M₀` is a family of elements of `M₀` whose
 products in pairs are zero. The nonzero elements of `Π_ι` are graded by words in the letters `ι`:
@@ -39,7 +40,7 @@ public section
 
 namespace TauCeti
 
-/-- The pointed monoid `Π_ι = {0} ∪ {xᵢⁿ : i ∈ ι, n ≥ 0}` of the coordinate axes, with `xᵢ⁰ = 1` and
+/-- The pointed monoid `Π_ι = {0, 1} ∪ {xᵢⁿ : i ∈ ι, n ≥ 1}` of the coordinate axes, with
 `xᵢ xⱼ = 0` for `i ≠ j`. The constructors are the normal forms of its elements; use `0`, `1` and the
 powers of `CoordinateAxesMonoid.X i` instead. -/
 inductive CoordinateAxesMonoid (ι : Type*) : Type _
@@ -274,6 +275,27 @@ theorem word_X_pow (i : ι) (n : ℕ) : word (X i ^ n) = n • FreeAddMonoid.of 
 @[simp]
 theorem word_X (i : ι) : word (X i) = FreeAddMonoid.of i := by
   rw [← one_nsmul (FreeAddMonoid.of i), ← word_X_pow, pow_one]
+
+/-- The value of a homomorphism at an element depends only on its values at the coordinates which
+occur in the word of the element. -/
+theorem map_congr_of_mem_word {M₀ : Type*} [MonoidWithZero M₀] {f g : CoordinateAxesMonoid ι →*₀ M₀}
+    {a : CoordinateAxesMonoid ι} (h : ∀ i ∈ (word a).toList, f (X i) = g (X i)) : f a = g a := by
+  cases a with
+  | zero => simp
+  | one => simp
+  | X_pow_succ i n => simp [h i (by simp)]
+
+/-- A homomorphism which sends a coordinate to zero also sends the elements to zero whose word
+contains this coordinate. -/
+theorem map_eq_zero_of_mem_word {M₀ : Type*} [MonoidWithZero M₀] {f : CoordinateAxesMonoid ι →*₀ M₀}
+    {a : CoordinateAxesMonoid ι} {i : ι} (hi : i ∈ (word a).toList) (h : f (X i) = 0) :
+    f a = 0 := by
+  cases a with
+  | zero => simp
+  | one => simp at hi
+  | X_pow_succ j n =>
+    obtain rfl : i = j := by simpa [List.mem_replicate] using hi
+    simp [h]
 
 /-- The only nonzero element with the empty word is `1`. -/
 theorem word_eq_zero_iff {a : CoordinateAxesMonoid ι} (ha : a ≠ 0) : word a = 0 ↔ a = 1 := by

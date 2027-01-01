@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoriality
 public import TauCeti.GroupTheory.GroupExtension.Cohomology
+public import TauCeti.GroupTheory.GroupExtension.Restriction
 public import TauCeti.RepresentationTheory.Rep.OfMulDistribMulAction
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
 
@@ -22,10 +23,15 @@ the morphism of representations `φ = TauCeti.Rep.resOfMulDistribMulActionHom f 
 restriction along `f` of the `G`-module `M` to the `G'`-module `M`
 (`TauCeti.FactorSet.cohomologyClass_comap`).
 
+In particular the class of the restriction of a group extension to a subgroup `H` of the quotient
+is the restriction of its class to `H`.
+
 ## Main results
 
 * `TauCeti.FactorSet.cohomologyClass_comap`: **the class of the pullback is the image of the class
   under `groupCohomology.map f (TauCeti.Rep.resOfMulDistribMulActionHom f hf) 2`.**
+* `GroupExtension.InducesAction.cohomologyClass_factorSet_restrict`: the class of the restriction
+  of an extension to a subgroup is the restriction of its class.
 -/
 
 public section
@@ -54,3 +60,35 @@ theorem cohomologyClass_comap (α : FactorSet G M) :
 end FactorSet
 
 end TauCeti
+
+namespace GroupExtension
+
+open TauCeti TauCeti.GroupExtension
+
+variable {M G : Type} {E : Type*} [CommGroup M] [Group E] [Group G] [MulDistribMulAction G M]
+  {S : GroupExtension M E G}
+
+/-- **The class of the restriction of an extension to a subgroup** `H` of the quotient is the
+restriction of its class to `H`. -/
+theorem InducesAction.cohomologyClass_factorSet_restrict (hS : S.InducesAction) (σ : S.Section)
+    (hσ : σ 1 = 1) (H : Subgroup G) :
+    (factorSet (σ.restrict H) ((σ.restrict_one_eq_one_iff H).2 hσ)
+        (hS.restrict H)).cohomologyClass =
+      groupCohomology.map H.subtype (𝟙 (Rep.res H.subtype (Rep.ofMulDistribMulAction G M))) 2
+        (factorSet σ hσ hS).cohomologyClass := by
+  have hH (g : H) (m : M) : g • m = H.subtype g • m := Subgroup.smul_def g m
+  have h : factorSet (σ.restrict H) ((σ.restrict_one_eq_one_iff H).2 hσ) (hS.restrict H) =
+      (factorSet σ hσ hS).comap H.subtype hH := by
+    ext p
+    rw [FactorSet.comap_apply, coe_factorSet, coe_factorSet]
+    exact σ.factorSetFun_restrict H _ _
+  -- The representation of `H` on `M` is the restriction of that of `G` by definition, so the
+  -- identity of the restriction is a morphism between the two.
+  have hid : Rep.resOfMulDistribMulActionHom H.subtype hH =
+      𝟙 (Rep.res H.subtype (Rep.ofMulDistribMulAction G M)) :=
+    Rep.hom_ext <| Representation.IntertwiningMap.ext <| LinearMap.ext fun x : Additive M ↦
+      Rep.resOfMulDistribMulActionHom_hom_apply H.subtype hH x
+  exact (congrArg _ h).trans <| (FactorSet.cohomologyClass_comap _ hH _).trans <|
+    congrArg (fun φ ↦ groupCohomology.map H.subtype φ 2 (factorSet σ hσ hS).cohomologyClass) hid
+
+end GroupExtension
