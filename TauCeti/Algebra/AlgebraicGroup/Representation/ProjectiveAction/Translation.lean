@@ -86,15 +86,7 @@ theorem projectivePointsAction_mapValue_algebraOfId_hom_fst (g : WithConv (H →
         ((LinearMap.GeneralLinearGroup.generalLinearEquiv R M)
           (Representation.asGroupHom
             (basePointsRepresentation (R := R) (H := H) M) g))).asIso.hom := by
-  have he : pointsAction M (AlgHom.mapValue (Algebra.ofId R S) g) =
-      ((LinearMap.GeneralLinearGroup.generalLinearEquiv R M)
-        (Representation.asGroupHom
-          (basePointsRepresentation (R := R) (H := H) M) g)).baseChange R S := by
-    apply LinearEquiv.toLinearMap_injective
-    rw [pointsAction_toLinearMap, endOfPoint_mapValue_algebraOfId,
-      LinearEquiv.coe_baseChange, LinearMap.GeneralLinearGroup.generalLinearEquiv_to_linearMap,
-      Representation.asGroupHom_apply]
-  rw [projectivePointsAction_apply, he]
+  rw [projectivePointsAction_apply, pointsAction_mapValue_algebraOfId M g]
   simpa only [Proj.symmetricAlgebraFamilyAut_apply] using
     Proj.symmetricAlgebraFamilyAut_baseChange_hom_fst R S M
       ((LinearMap.GeneralLinearGroup.generalLinearEquiv R M)

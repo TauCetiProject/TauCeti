@@ -49,6 +49,8 @@ every proper curve, regular or not, is projective is
 * `TauCeti.AlgebraicGeometry.twoChartModel.toProjSymmetricAlgebra`: the morphism from the
   two-chart model built from `z` to `Proj (Sym_k L((z)_∞))`, when the section ring of `(z)_∞` is
   generated in degree one in every positive degree.
+* `TauCeti.AlgebraicGeometry.twoChartModel.toProjSymmetricAlgebraOver`: the same morphism over
+  `Spec k`, into projective space with its coefficient structure morphism.
 
 ## Main results
 
@@ -138,6 +140,29 @@ theorem toProjSymmetricAlgebra_projToSpec :
 
 instance : (toProjSymmetricAlgebra hF z hgen).IsOver (Spec (.of k)) :=
   ⟨toProjSymmetricAlgebra_projToSpec hF z hgen⟩
+
+/-- The embedding of the two-chart model by the sections of the pole divisor, as a morphism over
+`Spec k` into projective space with its coefficient structure morphism. This is the form on which
+the projective translation action `TauCeti.Comodule.projectiveModObj` is defined. -/
+noncomputable def toProjSymmetricAlgebraOver :
+    Over.mk (twoChartModel hF z.ne_zero ↘ Spec (.of k)) ⟶
+      Over.mk (Proj.toSpecCoeff
+        (TauCeti.SymmetricAlgebra.homogeneousSubmodule k (riemannRochSpace (poles hF z)))) :=
+  Over.homMk (toProjSymmetricAlgebra hF z hgen) (by
+    simp only [Over.mk_hom, Proj.toSpecCoeff_homogeneousSubmodule,
+      toProjSymmetricAlgebra_projToSpec])
+
+/-- The underlying scheme morphism of `toProjSymmetricAlgebraOver` is the embedding by the
+sections of the pole divisor. -/
+@[simp]
+theorem toProjSymmetricAlgebraOver_left :
+    (toProjSymmetricAlgebraOver hF z hgen).left = toProjSymmetricAlgebra hF z hgen := (rfl)
+
+/-- The embedding over `Spec k` is a closed immersion. -/
+instance isClosedImmersion_toProjSymmetricAlgebraOver_left :
+    IsClosedImmersion (toProjSymmetricAlgebraOver hF z hgen).left := by
+  rw [toProjSymmetricAlgebraOver_left]
+  infer_instance
 
 /-- **The two-chart model is projective.** Over any field `k`, the two-chart model built from any
 transcendental `x` is a closed subscheme, over `k`, of the projective space `Proj (Sym_k V)` of a
