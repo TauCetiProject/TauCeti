@@ -43,17 +43,19 @@ rational character.
 
 ## Main results
 
-* `TauCeti.AdelicPoints.mapDomain_transvection_eq_one_of_compactSpace`: if `G(𝔸_K)^1 / G(K)` is
-  compact, for any affine group `G`, then every homomorphism `SL_n → G` over `K` is
-  trivial on the transvections over `K`.
-* `TauCeti.reductiveCommHopfAlgProperty.eq_one_of_isUnipotentPoint_of_compactSpace`: if `G` is
-  reductive and `G(𝔸_K)^1 / G(K)` is compact, then `1` is the only unipotent element of `G(K)`.
-* `TauCeti.reductiveCommHopfAlgProperty.isAnisotropicModCenter_id_of_compactSpace`: in this case
-  every cocharacter of `G` over `K` is central.
-* `TauCeti.reductiveCommHopfAlgProperty.not_compactSpace_of_parabolicDefiningHopfIdeal_ne_bot`:
+* `TauCeti.AdelicPoints.mapDomain_transvection_eq_one_of_compactSpace_quotient`: if
+  `G(𝔸_K)^1 / G(K)` is compact, for any affine group `G`, then every homomorphism `SL_n → G` over
+  `K` is trivial on the transvections over `K`.
+* `TauCeti.reductiveCommHopfAlgProperty.eq_one_of_isUnipotentPoint_of_compactSpace_quotient`: if
+  `G` is reductive and `G(𝔸_K)^1 / G(K)` is compact, then `1` is the only unipotent element of
+  `G(K)`.
+* `TauCeti.reductiveCommHopfAlgProperty.isAnisotropicModCenter_id_of_compactSpace_quotient`: in
+  this case every cocharacter of `G` over `K` is central.
+* `TauCeti.reductiveCommHopfAlgProperty.
+    not_compactSpace_quotient_of_parabolicDefiningHopfIdeal_ne_bot`:
   `G(𝔸_K)^1 / G(K)` is not compact if `G` has a proper parabolic subgroup `P(λ)` over `K`.
-* `TauCeti.AdelicPoints.not_compactSpace_specialLinear`: `SL_n(𝔸_K) / SL_n(K)` is not compact for
-  `n ≥ 2`.
+* `TauCeti.AdelicPoints.not_compactSpace_quotient_range_diagonal_specialLinear`:
+  `SL_n(𝔸_K) / SL_n(K)` is not compact for `n ≥ 2`.
 
 ## References
 
@@ -117,7 +119,7 @@ variable {H : Type u} [CommRing H] [HopfAlgebra K H]
 /-- **A compact quotient leaves no room for `SL_n`.** Let `G` be an affine group over a number field
 `K` such that `G(𝔸_K)^1 / G(K)` is compact. Then every homomorphism `SL_n → G` over `K` is trivial
 on the transvections over `K`. -/
-theorem mapDomain_transvection_eq_one_of_compactSpace
+theorem mapDomain_transvection_eq_one_of_compactSpace_quotient
     [CompactSpace (normOne K H ⧸ rationalSubgroupOfNormOne K H)] (hij : i ≠ j) (c : K)
     (φ : H →ₐc[K] SpecialLinear.coordinateHopfAlgebra K n) :
     φ.mapDomain ((SpecialLinear.pointsMulEquiv (A := K) K n).symm
@@ -150,7 +152,7 @@ theorem mapDomain_transvection_eq_one_of_compactSpace
 
 variable (K) in
 /-- **`SL_n(𝔸_K) / SL_n(K)` is not compact for `n ≥ 2`**, for a number field `K`. -/
-theorem not_compactSpace_specialLinear (hn : 2 ≤ n) :
+theorem not_compactSpace_quotient_range_diagonal_specialLinear (hn : 2 ≤ n) :
     ¬CompactSpace (AdelicPoints (𝓞 K) K (SpecialLinear.coordinateHopfAlgebra K n) ⧸
       (diagonal (𝓞 K) K (SpecialLinear.coordinateHopfAlgebra K n)).range) := by
   intro _
@@ -159,7 +161,7 @@ theorem not_compactSpace_specialLinear (hn : 2 ≤ n) :
   have := (Subgroup.isClosedEmbedding_quotientSubgroupOfToQuotient
     (range_diagonal_le_normOne K (SpecialLinear.coordinateHopfAlgebra K n))
     (isClosed_normOne K _)).compactSpace
-  simpa using mapDomain_transvection_eq_one_of_compactSpace hij (1 : K) (BialgHom.id K _)
+  simpa using mapDomain_transvection_eq_one_of_compactSpace_quotient hij (1 : K) (BialgHom.id K _)
 
 end AdelicPoints
 
@@ -172,32 +174,32 @@ variable {K : Type u} [Field K] [NumberField K] {H : FiniteTypeCommHopfAlgCat.{u
 /-- **A reductive group with compact adelic quotient has no nontrivial rational unipotent
 elements.** If `G` is a connected reductive group over a number field `K` and `G(𝔸_K)^1 / G(K)` is
 compact, then `1` is the only unipotent element of `G(K)`. -/
-theorem eq_one_of_isUnipotentPoint_of_compactSpace (hH : reductiveCommHopfAlgProperty K H)
+theorem eq_one_of_isUnipotentPoint_of_compactSpace_quotient (hH : reductiveCommHopfAlgProperty K H)
     [CompactSpace (normOne K H ⧸ rationalSubgroupOfNormOne K H)] {u : WithConv (H →ₐ[K] K)}
     (hu : HopfAlgebra.IsUnipotentPoint u) : u = 1 := by
   obtain ⟨φ, rfl⟩ := hH.isUnipotentPoint_iff_exists_mapDomain_eq.1 hu
-  exact mapDomain_transvection_eq_one_of_compactSpace _ _ φ
+  exact mapDomain_transvection_eq_one_of_compactSpace_quotient _ _ φ
 
 /-- **A reductive group with compact adelic quotient is anisotropic modulo its centre.** If `G` is a
 connected reductive group over a number field `K` and `G(𝔸_K)^1 / G(K)` is compact, then every
 cocharacter of `G` over `K` is central. -/
-theorem isAnisotropicModCenter_id_of_compactSpace (hH : reductiveCommHopfAlgProperty K H)
+theorem isAnisotropicModCenter_id_of_compactSpace_quotient (hH : reductiveCommHopfAlgProperty K H)
     [CompactSpace (normOne K H ⧸ rationalSubgroupOfNormOne K H)] :
     (BialgHom.id K H).IsAnisotropicModCenter :=
   hH.isAnisotropicModCenter_id_iff_forall_isUnipotentPoint_eq_one.2 fun _ ↦
-    hH.eq_one_of_isUnipotentPoint_of_compactSpace
+    hH.eq_one_of_isUnipotentPoint_of_compactSpace_quotient
 
 /-- **Isotropic groups have noncompact quotients.** If a connected reductive group `G` over a number
 field `K` has a proper parabolic subgroup `P(l)`, for a cocharacter `l` over `K`, then
 `G(𝔸_K)^1 / G(K)` is not compact. -/
-theorem not_compactSpace_of_parabolicDefiningHopfIdeal_ne_bot
+theorem not_compactSpace_quotient_of_parabolicDefiningHopfIdeal_ne_bot
     (hH : reductiveCommHopfAlgProperty K H) {l : H →ₐc[K] LaurentPolynomial K}
     (hl : Cocharacter.parabolicDefiningHopfIdeal l ≠ ⊥) :
     ¬CompactSpace (normOne K H ⧸ rationalSubgroupOfNormOne K H) := fun _ ↦
   hl <| eq_bot_mono (Cocharacter.parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal l) <|
     (BialgHom.leviDefiningHopfIdeal_eq_bot_iff_isCentralPoint l).2 <| by
-      simpa using
-        BialgHom.isAnisotropicModCenter_iff.1 hH.isAnisotropicModCenter_id_of_compactSpace l
+      simpa using BialgHom.isAnisotropicModCenter_iff.1
+        hH.isAnisotropicModCenter_id_of_compactSpace_quotient l
 
 end reductiveCommHopfAlgProperty
 

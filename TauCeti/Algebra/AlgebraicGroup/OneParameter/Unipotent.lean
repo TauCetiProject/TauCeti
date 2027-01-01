@@ -6,13 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Basic
-public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.InvariantDerivation
 public import TauCeti.RingTheory.Nilpotent.BinomialPow
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Unipotent
 import TauCeti.Algebra.AlgebraicGroup.OneParameter.Basic
 import TauCeti.Algebra.AlgebraicGroup.OneParameter.Exponential
 import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.Translation
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Exponential.Logarithm
 import TauCeti.Algebra.Group.ForwardDiff.Basic
 import TauCeti.LinearAlgebra.SymmetricAlgebra.RankOne
 import TauCeti.RingTheory.Nilpotent.NewtonPolyPow
@@ -128,24 +129,22 @@ theorem forall_isUnipotentPoint_eq_one_iff :
     (∀ u : WithConv (H →ₐ[k] k), IsUnipotentPoint u → u = 1) ↔
       ∀ d : Derivation k H (Bialgebra.CounitAlgebra k H k),
         (∀ x, ∃ n, (Bialgebra.leftInvariantDerivation d)^[n] x = 0) → d = 0 := by
-  -- The exponential homomorphisms need `H` to be a `ℚ`-algebra, which it is through `k`.
+  -- The exponential bijection needs `H` to be a `ℚ`-algebra, which it is through `k`.
   let : Algebra ℚ H := ((algebraMap k H).comp (algebraMap ℚ k)).toAlgebra
-  let φ₀ : H →ₐc[k] SymmetricAlgebra k k :=
-    (Bialgebra.unitBialgHom k _).comp (Bialgebra.counitBialgHom k H)
+  let E := expPointEquiv (R := k) (H := H)
+  have hu (u : WithConv (H →ₐ[k] k)) :=
+    isUnipotentPoint_iff_forall_exists_pow_rightTranslationAlgHom_sub_one_apply_eq_zero (g := u)
   constructor
   · intro h d hd
-    -- The homomorphism `t ↦ exp (t d)` has the value `1` at `1`, so it is trivial.
-    have h1 : Bialgebra.expPointBialgHom d hd = φ₀ := oneParameterEquiv.injective <|
-      Subtype.ext ((h _ (Subtype.property _)).trans (h _ (Subtype.property _)).symm)
-    rw [← Bialgebra.derivationComp_expPointBialgHom d hd, h1,
-      derivationComp_unitBialgHom_comp_counitBialgHom, LinearMap.zero_apply]
-  · intro h u hu
-    -- The homomorphism from `𝔾ₐ` through `u` has derivative `0` at `0`, so it is trivial.
-    obtain ⟨φ, rfl⟩ := hu.existsUnique_mapDomain_gaPointsMulEquiv_symm_one_eq.exists
-    have h1 : φ = φ₀ := BialgHom.derivationComp_gaTangentLinearEquiv_symm_one_injective <| by
-      simpa [φ₀] using
-        h _ (φ.exists_iterate_leftInvariantDerivation_derivationComp_symmetricAlgebra_eq_zero _)
-    rw [h1, BialgHom.mapDomain_unitBialgHom_comp_counitBialgHom]
+    -- All exponentials are `1`, in particular those of `d` and of `0`.
+    have h1 e : (E e).val = 1 := h _ ((hu _).2 (E e).property)
+    exact congrArg Subtype.val (E.injective (a₁ := ⟨d, hd⟩) (a₂ := ⟨0, fun _ ↦ ⟨1, by simp⟩⟩)
+      (Subtype.ext ((h1 _).trans (h1 _).symm)))
+  · intro h u hu'
+    -- All logarithms are `0`, in particular those of `u` and of `1`.
+    have h0 g : (E.symm g).val = 0 := h _ (E.symm g).property
+    exact congrArg Subtype.val (E.symm.injective (a₁ := ⟨u, (hu u).1 hu'⟩)
+      (a₂ := ⟨1, (hu 1).1 (isUnipotentPoint_one ..)⟩) (Subtype.ext ((h0 _).trans (h0 _).symm)))
 
 end OneParameter
 
