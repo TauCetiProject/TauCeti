@@ -256,15 +256,11 @@ theorem exists_iso_biproduct_weightFunctor (V : FGComoduleCat.{u, v, w} R C) :
         biproduct.ι _ x ≫ e.inv = (weightFunctorι π hπ (x : X)).app V := by
   classical
   obtain ⟨T, hT⟩ := exists_sum_weightFunctorπ_app_weightFunctorι_app_eq_id π hπ V
+  -- By definition, `(weightFunctor π hπ x).obj V` is the image of the idempotent of `x`, and the
+  -- projections and inclusions of `b` are the components of `weightFunctorπ` and `weightFunctorι`.
   let b : Bicone fun x : T ↦ (weightFunctor π hπ (x : X)).obj V :=
-    { pt := V
-      π x := (weightFunctorπ π hπ x).app V
-      ι x := (weightFunctorι π hπ x).app V
-      ι_π x y := by
-        split_ifs with hxy
-        · subst hxy
-          simp
-        · exact weightFunctorι_app_weightFunctorπ_app_of_ne (Subtype.coe_ne_coe.mpr hxy) V }
+    CatCenter.imageBicone ((orthogonalIdempotents_centralWeightProj π hπ).embedding
+      (Function.Embedding.subtype (· ∈ T))) V
   have hb : ∑ x : T, b.π x ≫ b.ι x = 𝟙 b.pt := (T.sum_coe_sort _).trans hT
   exact ⟨T, biproduct.uniqueUpToIso _ (isBilimitOfTotal b hb), fun x ↦
     ⟨biproduct.lift_π _ x, biproduct.ι_desc _ x⟩⟩
