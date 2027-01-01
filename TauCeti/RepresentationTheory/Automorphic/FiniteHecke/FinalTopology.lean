@@ -72,7 +72,7 @@ variable [IsTopologicalGroup D] (ν : HaarMeasureWithValues ℂ D)
 /-- The operator `R(a)`, from which `finiteHecke` is defined. -/
 private def heckeCLM (a : compactlySupported ℂ D ℂ) :
     UniformModerateGrowth I H Γ →L[ℂ] UniformModerateGrowth I H Γ :=
-  restrictL (integratedAction ν (finiteRightTranslate I G D) a ∘ₗ toSmooth I H Γ) fun _ N ↦
+  codRestrictL (integratedAction ν (finiteRightTranslate I G D) a ∘ₗ toSmooth I H Γ) fun _ N ↦
     ⟨⟨_, IsSmooth.isOpen_stabilizer (ρ := compactlySupportedRep ℂ D D ℂ) a⟩, N,
       UniformGrowthStage.finiteHecke ν le_rfl, by simp⟩
 

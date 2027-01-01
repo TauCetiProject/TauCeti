@@ -32,8 +32,8 @@ embeddings: whether a stage carries the subspace topology is a separate question
 
 * `TauCeti.UniformModerateGrowth I H Γ`: the space with its topology.
 * `TauCeti.UniformModerateGrowth.ofStage J N`: the inclusion of a stage, a continuous linear map.
-* `TauCeti.UniformModerateGrowth.restrictL`: the continuous linear map between two such spaces given
-  by a linear map to the smooth functions which maps every stage continuously into some stage.
+* `TauCeti.UniformModerateGrowth.codRestrictL`: the continuous linear map between two such spaces
+  given by a linear map to the smooth functions which maps every stage continuously into some stage.
 
 ## Main results
 
@@ -278,7 +278,7 @@ instance instT2Space : T2Space (UniformModerateGrowth I H Γ) :=
 
 /-! ### Construction of continuous maps -/
 
-section RestrictL
+section CodRestrictL
 
 variable (T : UniformModerateGrowth I H Γ →ₗ[ℂ] adelicSmoothFunctions I G D)
   (hT : ∀ (J : OpenSubgroup D) (N : ℝ), ∃ (J' : OpenSubgroup D) (N' : ℝ)
@@ -295,12 +295,12 @@ private theorem apply_mem (f : UniformModerateGrowth I H Γ) :
   rw [← hS]
   exact uniformGrowthStage_le_uniformModerateGrowth (UniformGrowthStage.toSmooth_mem _)
 
-/-- The linear map underlying `restrictL`. -/
-private def restrictₗ : UniformModerateGrowth I H Γ →ₗ[ℂ] UniformModerateGrowth I H' Γ' :=
+/-- The linear map underlying `codRestrictL`. -/
+private def codRestrictₗ : UniformModerateGrowth I H Γ →ₗ[ℂ] UniformModerateGrowth I H' Γ' :=
   LinearMap.codRestrict (uniformModerateGrowth I H' Γ') T (apply_mem T hT)
 
-private theorem toSmooth_restrictₗ (f : UniformModerateGrowth I H Γ) :
-    toSmooth I H' Γ' (restrictₗ T hT f) = T f :=
+private theorem toSmooth_codRestrictₗ (f : UniformModerateGrowth I H Γ) :
+    toSmooth I H' Γ' (codRestrictₗ T hT f) = T f :=
   (rfl)
 
 /-- **Construction of continuous maps.** A linear map from the functions of uniform moderate growth
@@ -308,19 +308,19 @@ to the smooth functions of finite level which maps every stage continuously into
 continuous linear map between the spaces of functions of uniform moderate growth. The heights and
 the groups `Γ` may be different. An operator `T` on all smooth functions of finite level is used
 through `T ∘ₗ toSmooth I H Γ`. -/
-def restrictL : UniformModerateGrowth I H Γ →L[ℂ] UniformModerateGrowth I H' Γ' where
-  toLinearMap := restrictₗ T hT
+def codRestrictL : UniformModerateGrowth I H Γ →L[ℂ] UniformModerateGrowth I H' Γ' where
+  toLinearMap := codRestrictₗ T hT
   cont := (continuous_iff_continuous_comp _).2 fun J N ↦ by
     obtain ⟨J', N', S, hS⟩ := hT J N
     exact ((ofStage I H' Γ' J' N').comp S).continuous.congr fun f ↦ ext <| by
-      simp [toSmooth_restrictₗ, hS]
+      simp [toSmooth_codRestrictₗ, hS]
 
 @[simp]
-theorem toSmooth_restrictL (f : UniformModerateGrowth I H Γ) :
-    toSmooth I H' Γ' (restrictL T hT f) = T f :=
-  toSmooth_restrictₗ T hT f
+theorem toSmooth_codRestrictL (f : UniformModerateGrowth I H Γ) :
+    toSmooth I H' Γ' (codRestrictL T hT f) = T f :=
+  toSmooth_codRestrictₗ T hT f
 
-end RestrictL
+end CodRestrictL
 
 end UniformModerateGrowth
 

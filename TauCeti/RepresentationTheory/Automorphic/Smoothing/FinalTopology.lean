@@ -111,7 +111,7 @@ variable [T2Space Gf]
 uniform moderate growth: `(R(Φ) f) x = ∫ p, Φ p * f (x * p) ∂(μ.prod m)`. -/
 def smoothing : AdelicSchwartzFunction I K.restrictFst Gf →ₗ[ℂ]
     UniformModerateGrowth I K Γ →L[ℂ] UniformModerateGrowth I K Γ where
-  toFun Φ := restrictL
+  toFun Φ := codRestrictL
     (AdelicSchwartzFunction.smoothing hK Φ ∘ₗ toModerateGrowth I K Γ (μ.prod m)) fun J N ↦ by
       obtain ⟨C, J', φ, rfl⟩ := Φ.exists_ofStage_eq
       exact ⟨J', N, ⟨UniformGrowthStage.smoothing Γ hK C J.toSubgroup J' N (m := m) φ,

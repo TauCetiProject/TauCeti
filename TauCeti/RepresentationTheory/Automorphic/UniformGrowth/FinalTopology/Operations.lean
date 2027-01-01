@@ -74,7 +74,7 @@ for `H` has uniform moderate growth for every height `H'` which bounds `H` polyn
 inclusion is continuous. -/
 def inclusion (hΓ : Γ' ≤ Γ) (h : HasModerateGrowth H' H) :
     UniformModerateGrowth I H Γ →L[ℂ] UniformModerateGrowth I H' Γ' :=
-  restrictL (toSmooth I H Γ) fun J N ↦
+  codRestrictL (toSmooth I H Γ) fun J N ↦
     have ⟨k, hk⟩ := h.exists_rpow_isBigO_pow H.one_le N
     ⟨J, k, UniformGrowthStage.inclusion hΓ le_rfl (by simpa using hk), by simp⟩
 
@@ -132,7 +132,7 @@ theorem congrHeight_symm (h : HasModerateGrowth H' H) (h' : HasModerateGrowth H 
 
 private def reprCLM (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) :
     UniformModerateGrowth I H Γ →L[ℂ] UniformModerateGrowth I H Γ :=
-  restrictL (UniversalEnvelopingAlgebra.representation ℂ _ (adelicSmoothFunctions I G D) u ∘ₗ
+  codRestrictL (UniversalEnvelopingAlgebra.representation ℂ _ (adelicSmoothFunctions I G D) u ∘ₗ
     toSmooth I H Γ) fun J N ↦
       ⟨J, N, UniformGrowthStage.representation I H Γ J.toSubgroup N u, by simp⟩
 
@@ -187,7 +187,7 @@ variable [ContinuousConstSMul (ConjAct D) D]
 
 private def translateCLM (y : G × D) :
     UniformModerateGrowth I H Γ →L[ℂ] UniformModerateGrowth I H Γ :=
-  restrictL (adelicSmoothFunctions.rightTranslate I G D y ∘ₗ toSmooth I H Γ) fun J N ↦
+  codRestrictL (adelicSmoothFunctions.rightTranslate I G D y ∘ₗ toSmooth I H Γ) fun J N ↦
     ⟨⟨MulAut.conj y.2 • J.toSubgroup, J.isOpen.smul (ConjAct.toConjAct y.2)⟩, N,
       UniformGrowthStage.rightTranslate y, by simp⟩
 
