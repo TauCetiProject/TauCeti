@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.HomologicalComplexBiprod
+public import Mathlib.CategoryTheory.Subterminal
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Exact
 import TauCeti.CategoryTheory.Limits.Shapes.BinaryProducts
 import TauCeti.CategoryTheory.Thin
@@ -35,7 +36,7 @@ acyclicity from Laurent covers to the covers they refine.
 
 The proof restricts `P` to the members. For an object `Y`, the presheaf `P(Y × -)` has an exact
 augmented Čech complex for any family with a member receiving a map from `Y`
-(`quasiIso_cechAugmentation_prod_of_hom`): in a thin category the family `U` may be replaced by
+(`quasiIso_cechAugmentation_prod_of_hom`): as `Y` is subterminal, the family `U` may be replaced by
 `Y × U`, which refines and is refined by the single object `Y`. Restriction along the projections
 then gives a short exact sequence of Čech complexes
 `0 ⟶ Č(W, P) ⟶ Č(W, P(V 0 × -)) ⊞ Č(W, P(V 1 × -)) ⟶ Č(W, P(V 0 × V 1 × -)) ⟶ 0`,
@@ -49,8 +50,8 @@ restricted to each such product is acyclic.
 
 ## Main results
 
-* `TauCeti.CategoryTheory.quasiIso_cechAugmentation_prod_of_hom`: for `Y ⟶ U i₀`, the augmented
-  Čech complex of `P(Y × -)` for the family `U` is exact.
+* `TauCeti.CategoryTheory.quasiIso_cechAugmentation_prod_of_hom`: for a subterminal object `Y`
+  and a morphism `Y ⟶ U i₀`, the augmented Čech complex of `P(Y × -)` for the family `U` is exact.
 * `TauCeti.CategoryTheory.exactAt_add_two_cechComplexFunctor_obj`: the Čech complex of any
   presheaf for a two-member family is exact in every degree `≥ 2`.
 * `TauCeti.CategoryTheory.quasiIso_cechAugmentation_fin_two_iff`: the augmented Čech complex of `P`
@@ -88,37 +89,42 @@ variable [HasFiniteProducts C]
 
 section Restriction
 
-variable [Quiver.IsThin C] [Preadditive A] [HasProducts.{w} A]
+variable [Preadditive A] [HasProducts.{w} A]
 
 /-- The projection from the family `Y × W` to the family `W`. -/
 private abbrev prodFamilyHom (Y : C) {κ : Type w} (W : κ → C) :
     FormalCoproduct.mk _ (fun i ↦ Y ⨯ W i) ⟶ FormalCoproduct.mk _ W :=
   ⟨id, fun i ↦ (prod.snd : Y ⨯ W i ⟶ W i)⟩
 
-/-- For the presheaf `P(Y × -)`, replacing a family `W` by `Y × W` does not change the Čech
-complex: each factor `P(Y × W (a 0) × ⋯ × W (a n))` is restricted along a morphism between
-isomorphic objects of the thin category `C`. -/
-private lemma isIso_cechComplexMap_prod (P : Cᵒᵖ ⥤ A) (Y : C) {κ : Type w} (W : κ → C) :
+/-- For the presheaf `P(Y × -)` of a subterminal object `Y`, replacing a family `W` by `Y × W` does
+not change the Čech complex: each factor `P(Y × W (a 0) × ⋯ × W (a n))` is restricted along an
+isomorphism. -/
+private lemma isIso_cechComplexMap_prod (P : Cᵒᵖ ⥤ A) {Y : C} (hY : IsSubterminal Y) {κ : Type w}
+    (W : κ → C) :
     IsIso (cechComplexMap ((prod.functor.obj Y).op ⋙ P) (prodFamilyHom Y W)) :=
   isIso_cechComplexMap _ _ fun _ a ↦
-    (P.mapIso (iso_of_both_ways
-      (prod.map (𝟙 Y) (Limits.Pi.map fun j ↦ (prod.snd : Y ⨯ W (a j) ⟶ W (a j))))
-      (prod.lift prod.fst (Pi.lift fun j ↦ prod.lift prod.fst (prod.snd ≫ Pi.π _ j)))).op).isIso_hom
+    (P.mapIso (Iso.op
+      { hom := prod.map (𝟙 Y) (Limits.Pi.map fun j ↦ (prod.snd : Y ⨯ W (a j) ⟶ W (a j)))
+        inv := prod.lift prod.fst (Pi.lift fun j ↦ prod.lift prod.fst (prod.snd ≫ Pi.π _ j))
+        hom_inv_id := prod.hom_ext (hY _ _) <| Pi.hom_ext _ _ fun j ↦
+          prod.hom_ext (hY _ _) (by simp)
+        inv_hom_id := prod.hom_ext (hY _ _) <| Pi.hom_ext _ _ fun j ↦ by simp })).isIso_hom
 
 variable [HasZeroObject A] [CategoryWithHomology A] {ι : Type w} (U : ι → C) {T : C}
   (hT : IsTerminal T) (P : Cᵒᵖ ⥤ A)
 
-/-- **The Čech complex of a restricted presheaf.** If some member `U i₀` of the family receives a
-morphism from `Y`, then the augmented Čech complex of the presheaf `P(Y × -)` for `U` is exact.
-For `Y = T` this is `quasiIso_cechAugmentation_of_hom`; for an open cover of `T` and an open
+/-- **The Čech complex of a restricted presheaf.** Let `Y` be a subterminal object, such as any object
+of a thin category (`CategoryTheory.isSubterminal_of_isThin`). If some member `U i₀` of the family
+receives a morphism from `Y`, then the augmented Čech complex of the presheaf `P(Y × -)` for `U` is
+exact. For `Y = T` this is `quasiIso_cechAugmentation_of_hom`; for an open cover of `T` and an open
 `Y` contained in a member, it says that the cover restricted to `Y` is acyclic for `P`. -/
-theorem quasiIso_cechAugmentation_prod_of_hom (Y : C) {i₀ : ι} (g : Y ⟶ U i₀) :
+theorem quasiIso_cechAugmentation_prod_of_hom {Y : C} (hY : IsSubterminal Y) {i₀ : ι} (g : Y ⟶ U i₀) :
     QuasiIso (cechAugmentation U hT ((prod.functor.obj Y).op ⋙ P)) := by
   -- replacing a family `W` by `Y × W` does not change the augmented Čech complex of `P(Y × -)`
   have key {κ : Type w} (W : κ → C) :
       QuasiIso (cechAugmentation (fun i ↦ Y ⨯ W i) hT ((prod.functor.obj Y).op ⋙ P)) ↔
         QuasiIso (cechAugmentation W hT ((prod.functor.obj Y).op ⋙ P)) := by
-    have := isIso_cechComplexMap_prod P Y W
+    have := isIso_cechComplexMap_prod P hY W
     rw [← cechAugmentation_comp_cechComplexMap hT _ (prodFamilyHom Y W)]
     exact quasiIso_iff_comp_right _ _
   -- the families `Y × U` and `Y × T` map to each other, and replacing `Y × T` by `T` gives a
@@ -735,7 +741,7 @@ variable [HasProducts.{0} A] (U : Fin 2 → C)
 /-- The family `U` restricted to an object mapping to one of its members is acyclic. -/
 private lemma quasiIso_restr {Y : C} {i₀ : Fin 2} (f : Y ⟶ U i₀) :
     QuasiIso (cechAugmentation U hT (restr P Y)) :=
-  quasiIso_cechAugmentation_prod_of_hom U hT P Y f
+  quasiIso_cechAugmentation_prod_of_hom U hT P (isSubterminal_of_isThin Y) f
 
 /-- **The Čech complex of a two-member family is exact in degrees `≥ 2`.** In a thin category
 with finite products, the Čech complex of any presheaf with values in an abelian category, for a

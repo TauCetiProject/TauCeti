@@ -24,8 +24,8 @@ Dolbeault lemma to compute `H¹(X, 𝒪)` on discs.
 
 Multiplication by the functions of a smooth partition of unity `ρ i` subordinate to the cover `U` is
 a partition of unity of this sheaf (`SmoothPartitionOfUnity.isPartitionOfUnity_smoothSheafModule`),
-so the Čech acyclicity of sheaves with a partition of unity
-(`TopCat.Sheaf.IsPartitionOfUnity.quasiIso_cechAugmentation`) applies. In cochain terms this is the
+so the sheaf is fine (`TauCeti.smoothSheafModule.isFine`) and the Čech acyclicity of fine sheaves
+(`TopCat.Sheaf.quasiIso_cechAugmentation_of_isFine`) applies. In cochain terms this is the
 classical contracting homotopy `(h c)_{i₀ ⋯ iₙ} = ∑ₖ ρ k • c_{k i₀ ⋯ iₙ}`.
 
 ## Main results
@@ -54,7 +54,7 @@ open scoped ContDiff Manifold
 
 namespace TauCeti
 
-universe u v
+universe w u v
 
 namespace smoothSheafModule
 
@@ -71,12 +71,10 @@ variable (I 𝕜 V) in
 /-- **The sheaf of smooth functions is acyclic for every open cover.** For an open cover `U` of a
 Hausdorff, `σ`-compact manifold modelled on a finite-dimensional space, the augmented Čech complex
 `0 ⟶ ℰ(M) ⟶ Č⁰(U, ℰ) ⟶ Č¹(U, ℰ) ⟶ ⋯` of the sheaf `ℰ` of smooth `V`-valued functions is exact. -/
-theorem quasiIso_cechAugmentation {ι : Type u} (U : ι → Opens (TopCat.of M))
+theorem quasiIso_cechAugmentation {ι : Type w} [HasProducts.{w} (ModuleCat.{max u v} 𝕜)] (U : ι → Opens (TopCat.of M))
     (hU : IsOpenCover U) :
-    QuasiIso (CategoryTheory.cechAugmentation U isTerminalTop (smoothSheafModule I M 𝕜 V).obj) := by
-  obtain ⟨ρ, hρ⟩ := SmoothPartitionOfUnity.exists_isSubordinate I isClosed_univ
-    (fun i ↦ (U i : Set M)) (fun i ↦ (U i).isOpen) hU.iSup_set_eq_univ.ge
-  exact (ρ.isPartitionOfUnity_smoothSheafModule hρ 𝕜 V).quasiIso_cechAugmentation
+    QuasiIso (CategoryTheory.cechAugmentation U isTerminalTop (smoothSheafModule I M 𝕜 V).obj) :=
+  TopCat.Sheaf.quasiIso_cechAugmentation_of_isFine (smoothSheafModule I M 𝕜 V) U hU.iSup_eq_top
 
 variable (I M 𝕜 V) in
 /-- **The sheaf of smooth functions has no higher Čech cohomology.** On a Hausdorff, `σ`-compact
@@ -103,7 +101,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {H : Type*} [Top
 For an open cover `U` of a Hausdorff, `σ`-compact manifold modelled on a finite-dimensional space,
 the Čech complex `Č(U, C^∞(-, V))` of the presheaf of abelian groups of smooth `V`-valued functions
 has zero cohomology in every positive degree. -/
-theorem isZero_homology_cechComplex_succ {ι : Type u}
+theorem isZero_homology_cechComplex_succ {ι : Type w} [HasProducts.{w} AddCommGrpCat.{u}]
     (U : ι → Opens (TopCat.of M)) (hU : IsOpenCover U) (n : ℕ) :
     IsZero (((cechComplexFunctor U).obj
       (smoothSheafAddCommGroup I 𝓘(ℝ, V) M V).obj).homology (n + 1)) :=

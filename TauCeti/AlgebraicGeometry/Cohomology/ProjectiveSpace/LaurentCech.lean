@@ -15,6 +15,7 @@ import Mathlib.Data.Int.Interval
 import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 import TauCeti.CategoryTheory.Limits.Shapes.BinaryProducts
 import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.MayerVietoris
+import TauCeti.CategoryTheory.Thin
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.TupleSign
 
@@ -308,7 +309,7 @@ private lemma homologyMap_negSupportProj_of_notMem {c : κ} {T : Finset κ} (hc 
       ((cechComplexFunctor (coordCover κ)).map (negSupportProj (R := R) m T)) (q + 1) = 0 := by
   have hex := ((quasiIso_cechAugmentation_iff _ isTerminalTop _).1
     (quasiIso_cechAugmentation_prod_of_hom (coordCover κ) isTerminalTop
-      (presheaf (R := R) (κ := κ) m) (coordCover κ c) (𝟙 _))).2 q
+      (presheaf (R := R) (κ := κ) m) (isSubterminal_of_isThin (coordCover κ c)) (𝟙 _))).2 q
   rw [← restrictionHom_comp_extendFromChart m hc, Functor.map_comp,
     HomologicalComplex.homologyMap_comp, hex.isZero_homology.eq_of_tgt
       (HomologicalComplex.homologyMap _ _) 0, zero_comp]

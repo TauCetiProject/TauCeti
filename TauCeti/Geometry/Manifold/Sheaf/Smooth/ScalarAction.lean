@@ -33,8 +33,9 @@ manifold, multiplication by a smooth real function is likewise an endomorphism
 * `TauCeti.smoothSheafAddCommGroup.smulEnd_hom_app_apply` and
   `TauCeti.smoothSheafAddCommGroup.smulEnd_hom_app_eq_of_eqOn`: sectionwise pointwise evaluation
   and locality of `smulEnd IM V g`.
-* `TauCeti.smoothSheafModule.sectionsEquiv_smulEnd_hom_app_apply`: sectionwise pointwise evaluation
-  of `smulEnd I 𝕜 V g` for the sheaf of modules; `TauCeti.smoothSheafModule.smulEnd_add`,
+* `TauCeti.smoothSheafModule.sectionsEquiv_smulEnd_hom_app_apply` and
+  `TauCeti.smoothSheafModule.smulEnd_hom_app_eq_of_eqOn`: sectionwise pointwise evaluation and
+  locality of `smulEnd I 𝕜 V g` for the sheaf of modules; `TauCeti.smoothSheafModule.smulEnd_add`,
   `smulEnd_zero`, `smulEnd_sum` and `smulEnd_one` are its algebraic laws.
 * `TauCeti.smoothSheafAddCommGroup.smulEnd_add`,
   `TauCeti.smoothSheafAddCommGroup.smulEnd_zero`,
@@ -202,11 +203,21 @@ def smulEnd (g : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯) : smoothSheafModule I M 𝕜 V
           congrArg (g x.val • ·) (congrFun (sectionsEquiv_map h.unop f) x) }
 
 /-- Evaluating `smulEnd I 𝕜 V g` at a section over `W` multiplies pointwise by `g`. -/
+@[simp]
 theorem sectionsEquiv_smulEnd_hom_app_apply (g : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯) (W : Opens (TopCat.of M))
     (f : (smoothSheafModule I M 𝕜 V).obj.obj (op W)) (x : W) :
     (sectionsEquiv I 𝕜 V W (((smulEnd I 𝕜 V g).hom.app (op W)).hom f)).val x =
       g x.val • (sectionsEquiv I 𝕜 V W f).val x := by
   simp [smulEnd, smulSections]
+
+/-- Two global smooth real functions that agree on an open set `W` induce the same action on
+sections over `W`. -/
+theorem smulEnd_hom_app_eq_of_eqOn {g₁ g₂ : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯} {W : Opens (TopCat.of M)}
+    (h : Set.EqOn g₁ g₂ W) :
+    (smulEnd I 𝕜 V g₁).hom.app (op W) = (smulEnd I 𝕜 V g₂).hom.app (op W) := by
+  ext f
+  exact smoothSheafModule.ext fun x ↦ by
+    rw [sectionsEquiv_smulEnd_hom_app_apply, sectionsEquiv_smulEnd_hom_app_apply, h x.property]
 
 /-- Pointwise multiplication by `g₁ + g₂` is the sum of the corresponding sheaf endomorphisms. -/
 theorem smulEnd_add (g₁ g₂ : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯) :

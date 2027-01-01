@@ -113,11 +113,8 @@ theorem mem_range_homologyMap_totalRowAugmentation_iff (n : ℕ) (x : E.homology
       refine Finset.sum_eq_zero fun ⟨⟨p, q⟩, h⟩ _ ↦ ?_
       have h : p + q = n := Finset.mem_antidiagonal.1 h
       refine (congrArg _ ?_).trans (map_zero _)
-      rw [K.total_d_totalToTotalProduct_f_πTotalProduct_down_apply n p q h,
-        totalToTotalProduct_f_πTotalProduct_totalOfFamily_apply,
-        totalToTotalProduct_f_πTotalProduct_totalOfFamily_apply,
-        map_zsmul, map_zsmul, hc p q h, hs' p, neg_smul, smul_neg, mul_smul,
-        TauCeti.neg_one_pow_smul_neg_one_pow_smul, add_neg_cancel]
+      rw [K.total_d_totalToTotalProduct_f_πTotalProduct_down_apply n p q h]
+      simp [hc p q h, hs' p, mul_smul]
     refine ⟨HomologicalComplex.moduleCatKerHomologyClass _ (by simp) ⟨_, hy⟩, ?_⟩
     refine (HomologicalComplex.homologyMap_moduleCatKerHomologyClass _ _ _).trans ?_
     congr 1

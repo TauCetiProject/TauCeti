@@ -76,8 +76,7 @@ def totalRowCoaugmentation : B ⟶ K.total (ComplexShape.up ℕ) :=
 lemma totalRowCoaugmentation_f (n : ℕ) :
     (K.totalRowCoaugmentation ε hε).f n =
       ε.f n ≫ K.ιTotal (ComplexShape.up ℕ) n 0 n (add_zero n) := by
-  rw [totalRowCoaugmentation, HomologicalComplex.comp_f, totalCoaugmentation_f, Category.assoc,
-    ιTotal_totalFlipIso_f_hom, ComplexShape.σ_up_ℕ, mul_zero, pow_zero, one_smul]
+  simp [totalRowCoaugmentation]
 
 /-- Precomposing the coaugmentation of the total complex along the row `0` with a cochain map `g`
 gives the coaugmentation induced by `g ≫ ε`. -/

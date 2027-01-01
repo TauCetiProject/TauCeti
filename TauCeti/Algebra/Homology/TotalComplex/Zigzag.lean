@@ -572,7 +572,7 @@ theorem exists_mem_zigzag_of_top {m n t : ℕ} (hm : n + t = m)
   have hDy (i q : ℕ) (hiq : i + q = m + 1) (hq : t ≤ q) : K.totalD y i q = 0 := by
     obtain rfl | hq := hq.eq_or_lt
     · obtain rfl : i = n + 1 := by lia
-      cases t <;> simp [hy, he, singleFamily_eq_of_ne]
+      cases t <;> simp [hy, he]
     · refine totalD_eq_zero_of_lt hy₀ (fun hqt ↦ ?_) hq
       obtain rfl : i = n := by lia
       rw [hyt, hc]
@@ -646,7 +646,7 @@ theorem exists_eq_fromLeft_of_mem_zigzag {m n t : ℕ} (hm : n + t = m)
     obtain rfl | hq := hq.eq_or_lt
     · obtain rfl : i = n := by lia
       have h : K.totalD w i (t + 1) = K.dv i t (x i t) := by
-        cases i <;> simp [w, singleFamily_eq_of_ne]
+        cases i <;> simp [w]
       simp [h, hx, ha]
     · simp [hz.1 i q (fun _ ↦ hq), K.singleFamily_eq_of_ne a (.inr hq.ne'),
         totalD_eq_zero_of_lt hw (fun h ↦ absurd h hq.ne') (Nat.lt_of_succ_lt hq)]

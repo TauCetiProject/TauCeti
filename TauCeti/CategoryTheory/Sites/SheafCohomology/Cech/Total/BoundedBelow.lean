@@ -180,15 +180,16 @@ theorem quasiIso_cechTotalComplexAugmentation (b : ℤ)
   exact quasiIso_totalCoaugmentationUpInt _ _ _ hfin hr
 
 /-- **Restriction to an object mapping to a member has an acyclic augmented total Čech complex.**
-In a thin category, if `Y` maps to a member of the family `U`, the augmentation of the total Čech
+If the subterminal object `Y` maps to a member of the family `U`, the augmentation of the total Čech
 complex of `P(Y × -)` for `U` is a quasi-isomorphism, for a presheaf of complexes `P` vanishing
 below a common degree. This is the total-complex form of `quasiIso_cechAugmentation_prod_of_hom`.
 -/
-theorem quasiIso_cechTotalComplexAugmentation_prod_of_hom [Quiver.IsThin C] (b : ℤ)
-    (hP : ∀ X q, q < b → IsZero ((P.obj X).X q)) (Y : C) {i₀ : ι} (g : Y ⟶ U i₀) :
+theorem quasiIso_cechTotalComplexAugmentation_prod_of_hom (b : ℤ)
+    (hP : ∀ X q, q < b → IsZero ((P.obj X).X q)) {Y : C} (hY : IsSubterminal Y) {i₀ : ι}
+    (g : Y ⟶ U i₀) :
     QuasiIso (cechTotalComplexAugmentation U hT ((prod.functor.obj Y).op ⋙ P)) :=
   quasiIso_cechTotalComplexAugmentation U _ hT b (fun _ q hq ↦ hP _ q hq) fun q ↦
-    quasiIso_cechAugmentation_prod_of_hom U hT (P ⋙ HomologicalComplex.eval A _ q) Y g
+    quasiIso_cechAugmentation_prod_of_hom U hT (P ⋙ HomologicalComplex.eval A _ q) hY g
 
 end
 

@@ -211,7 +211,8 @@ theorem quasiIso_cechTotalComplexAugmentation_restrictInf_of_le (b : ℤ)
     QuasiIso (cechTotalComplexAugmentation W isTerminalTop (F.restrictInf Y)) :=
   (quasiIso_cechTotalComplexAugmentation_iff_of_iso W isTerminalTop
     (F.prodFunctorCompIsoRestrictInf Y)).1
-    (quasiIso_cechTotalComplexAugmentation_prod_of_hom W F isTerminalTop b hb Y (homOfLE hY))
+    (quasiIso_cechTotalComplexAugmentation_prod_of_hom W F isTerminalTop b hb (isSubterminal_of_isThin Y)
+      (homOfLE hY))
 
 /-! ### Induction on the members covering a compact set -/
 
@@ -415,7 +416,8 @@ private theorem quasiIso_orderedCechAugmentation_app [Finite ι] {Y : Compacts X
   have : QuasiIso (cechAugmentation W isTerminalTop (F.restrictInf Y)) :=
     (quasiIso_cechAugmentation_iff_of_iso W isTerminalTop _
       (F.prodFunctorCompIsoRestrictInf Y)).1
-      (quasiIso_cechAugmentation_prod_of_hom W isTerminalTop F Y (homOfLE hY))
+      (quasiIso_cechAugmentation_prod_of_hom W isTerminalTop F (isSubterminal_of_isThin Y)
+        (homOfLE hY))
   have := quasiIso_cechTotalComplexAugmentation_of_quasiIso W isTerminalTop (F.restrictInf Y)
   rw [orderedCechAugmentation_app]
   -- the objects of the composite are those of `orderedCechAugmentation` only up to unfolding, so

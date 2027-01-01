@@ -407,10 +407,6 @@ of the morphisms `x : G ⟶ X`. -/
 private abbrev homFunctor (G : A) : A ⥤ AddCommGrpCat.{max w v'} :=
   preadditiveCoyoneda.obj (op G) ⋙ AddCommGrpCat.uliftFunctor.{w}
 
-omit [HasProducts.{w} A] in
-private lemma homFunctor_map_up {G X Y : A} (f : X ⟶ Y) (x : G ⟶ X) :
-    (homFunctor.{w} G).map f (ULift.up x) = ULift.up (x ≫ f) := rfl
-
 variable (P : Cᵒᵖ ⥤ A) (G : A)
 
 /-- The Čech cochain of `Hom(G, P)` given by a morphism from `G` to a term of `Č(U, P)`. -/
@@ -429,7 +425,7 @@ private lemma d_homCochain {i j : ℕ} (x : G ⟶ ((cechComplexFunctor U).obj P)
   (ConcreteCategory.congr_hom (((cechComplexFunctorMap U (homFunctor.{w} G)).app P).comm i j)
     (ULift.up x)).trans <|
       congrArg (ConcreteCategory.hom (((cechComplexFunctorMap U (homFunctor.{w} G)).app P).f j))
-        (homFunctor_map_up _ x)
+        (preadditiveCoyoneda_obj_comp_uliftFunctor_map_up _ _ x)
 
 private lemma homCochain_zero (n : ℕ) :
     homCochain U P G (0 : G ⟶ ((cechComplexFunctor U).obj P).X n) = 0 :=
@@ -443,7 +439,7 @@ private lemma cechAugmentation₀_homFunctor [HasZeroObject A] {T : C} (hT : IsT
   (ConcreteCategory.congr_hom (map_cechAugmentation₀_comp_cechComplexFunctorMap U
     (homFunctor.{w} G) hT P) (ULift.up s)).symm.trans <|
       congrArg (ConcreteCategory.hom (((cechComplexFunctorMap U (homFunctor.{w} G)).app P).f 0))
-        (homFunctor_map_up _ s)
+        (preadditiveCoyoneda_obj_comp_uliftFunctor_map_up _ _ s)
 
 variable {P}
 

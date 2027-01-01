@@ -37,10 +37,13 @@ sheaf is fine and has no higher sheaf cohomology
 
 ## Main declarations
 
+* `SmoothPartitionOfUnity.isPartitionOfUnity_of_eqOn`: a subordinate smooth partition of unity
+  induces a sheaf partition of unity on every sheaf on which the smooth real functions act
+  additively and locally.
 * `SmoothPartitionOfUnity.isPartitionOfUnity_smoothSheafAddCommGroup`: a subordinate smooth
   partition of unity induces a sheaf partition of unity on `smoothSheafAddCommGroup I 𝓘(ℝ, V) M V`.
 * `SmoothPartitionOfUnity.isPartitionOfUnity_smoothSheafModule`: the same for the sheaf of modules
-  `TauCeti.smoothSheafModule I M 𝕜 V`.
+  `TauCeti.smoothSheafModule I M 𝕜 V`, which is therefore fine (`TauCeti.smoothSheafModule.isFine`).
 * `TauCeti.smoothSheafAddCommGroup.isFine` and
   `TauCeti.smoothSheafAddCommGroup.subsingleton_H_of_pos`: fineness and global positive-degree
   cohomology vanishing on Hausdorff, `σ`-compact finite-dimensional smooth real manifolds.
@@ -104,33 +107,41 @@ private theorem exists_local_finset (ρ : SmoothPartitionOfUnity ι I M) (x : M)
   exact ρ.sum_finsupport' y.val (Set.mem_univ y.val)
     ((ρ.finsupport_subset_fintsupport y.val).trans (hO_sub (hW y.property)))
 
+/-- **Smooth partitions of unity act as sheaf partitions of unity.** Let `F` be a sheaf on `M`, valued
+in a preadditive category, on which the global smooth real functions act additively by endomorphisms
+`m g`, such that `1` acts as the identity and the action over an open `W` only depends on the values
+of the function on `W`. Then a smooth partition of unity `ρ` subordinate to an open family `U`
+induces the sheaf partition of unity `m (ρ i)` on `F`. -/
+theorem isPartitionOfUnity_of_eqOn (ρ : SmoothPartitionOfUnity ι I M)
+    (hρ : ρ.IsSubordinate fun i ↦ (U i : Set M)) {C : Type*} [Category* C] [Preadditive C]
+    {F : TopCat.Sheaf C (TopCat.of M)} (m : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯ →+ (F ⟶ F)) (hone : m 1 = 𝟙 F)
+    (hm : ∀ ⦃g₁ g₂ : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯⦄ ⦃W : Opens (TopCat.of M)⦄, Set.EqOn g₁ g₂ W →
+      (m g₁).hom.app (op W) = (m g₂).hom.app (op W)) :
+    F.IsPartitionOfUnity U fun i ↦ m (ρ i) := by
+  refine TopCat.Sheaf.isPartitionOfUnity_iff.2
+    ⟨complSupport ρ, sup_complSupport_eq_top hρ, fun i W hW ↦ ?_, fun x ↦ ?_⟩
+  · have hEq : Set.EqOn (ρ i) (0 : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯) W :=
+      fun y hy ↦ image_eq_zero_of_notMem_tsupport (f := ρ i) (hW hy)
+    rw [hm hEq, map_zero]
+    simp
+  · obtain ⟨N, hxN, s, hs, hsum⟩ := exists_local_finset ρ x
+    refine ⟨N, hxN, s, hs, fun W hW ↦ (TopCat.Sheaf.sum_sub_id_app_eq_zero_iff s _ W).1 ?_⟩
+    have hEq : Set.EqOn (∑ i ∈ s, ρ i - 1 : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯) (0 : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯) W :=
+      fun y hy ↦ by simpa [ContMDiffMap.coe_sum, sub_eq_zero] using hsum hW ⟨y, hy⟩
+    rw [← hone, ← map_sum, ← map_sub, hm hEq, map_zero]
+    simp
+
 /-- A smooth partition of unity `ρ` subordinate to an open family `U` induces a sheaf partition of
 unity on `smoothSheafAddCommGroup I 𝓘(ℝ, V) M V` by pointwise multiplication. -/
 theorem isPartitionOfUnity_smoothSheafAddCommGroup (ρ : SmoothPartitionOfUnity ι I M)
     (hρ : ρ.IsSubordinate fun i ↦ (U i : Set M))
     (V : Type u) [NormedAddCommGroup V] [NormedSpace ℝ V] :
     (smoothSheafAddCommGroup I 𝓘(ℝ, V) M V).IsPartitionOfUnity U
-      (fun i ↦ TauCeti.smoothSheafAddCommGroup.smulEnd I V (ρ i)) := by
-  refine TopCat.Sheaf.isPartitionOfUnity_iff.2
-    ⟨complSupport ρ, sup_complSupport_eq_top hρ, fun i W hW ↦ ?_, fun x ↦ ?_⟩
-  · have hEq : Set.EqOn (ρ i) (0 : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯) W :=
-      fun y hy ↦ image_eq_zero_of_notMem_tsupport (f := ρ i) (hW hy)
-    rw [TauCeti.smoothSheafAddCommGroup.smulEnd_hom_app_eq_of_eqOn I V hEq,
-      TauCeti.smoothSheafAddCommGroup.smulEnd_zero]
-    simp
-  · obtain ⟨N, hxN, s, hs, hsum⟩ := exists_local_finset ρ x
-    refine ⟨N, hxN, s, hs, fun W hW ↦ ?_⟩
-    have hEq : Set.EqOn (∑ i ∈ s, ρ i : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯) (1 : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯) W :=
-      fun y hy ↦ by
-        simpa [ContMDiffMap.coe_sum] using hsum hW ⟨y, hy⟩
-    have hsum_app :
-        (∑ i ∈ s, TauCeti.smoothSheafAddCommGroup.smulEnd I V (ρ i)).hom.app (op W) =
-          ∑ i ∈ s, (TauCeti.smoothSheafAddCommGroup.smulEnd I V (ρ i)).hom.app (op W) := by
-      rw [← InducedCategory.homAddEquiv_apply, map_sum]
-      simp
-    rw [← hsum_app, ← TauCeti.smoothSheafAddCommGroup.smulEnd_sum,
-      TauCeti.smoothSheafAddCommGroup.smulEnd_hom_app_eq_of_eqOn I V hEq,
-      TauCeti.smoothSheafAddCommGroup.smulEnd_one, TopCat.Sheaf.id_app]
+      (fun i ↦ TauCeti.smoothSheafAddCommGroup.smulEnd I V (ρ i)) :=
+  ρ.isPartitionOfUnity_of_eqOn hρ
+    (AddMonoidHom.mk' _ (TauCeti.smoothSheafAddCommGroup.smulEnd_add I V))
+    (TauCeti.smoothSheafAddCommGroup.smulEnd_one I V)
+    fun _ _ _ h ↦ TauCeti.smoothSheafAddCommGroup.smulEnd_hom_app_eq_of_eqOn I V h
 
 /-- A smooth partition of unity `ρ` subordinate to an open family `U` induces a sheaf partition of
 unity on the sheaf of modules `TauCeti.smoothSheafModule I M 𝕜 V` by pointwise multiplication. -/
@@ -139,23 +150,11 @@ theorem isPartitionOfUnity_smoothSheafModule (ρ : SmoothPartitionOfUnity ι I M
     [NormedAlgebra ℝ 𝕜] (V : Type v) [NormedAddCommGroup V] [NormedSpace 𝕜 V] [NormedSpace ℝ V]
     [IsScalarTower ℝ 𝕜 V] :
     (TauCeti.smoothSheafModule I M 𝕜 V).IsPartitionOfUnity U
-      (fun i ↦ TauCeti.smoothSheafModule.smulEnd I 𝕜 V (ρ i)) := by
-  refine TopCat.Sheaf.isPartitionOfUnity_iff.2
-    ⟨complSupport ρ, sup_complSupport_eq_top hρ, fun i W hW ↦ ?_, fun x ↦ ?_⟩
-  · ext f
-    refine TauCeti.smoothSheafModule.ext fun y ↦ ?_
-    rw [TauCeti.smoothSheafModule.sectionsEquiv_smulEnd_hom_app_apply,
-      image_eq_zero_of_notMem_tsupport (f := ρ i) (hW y.property)]
-    simp
-  · obtain ⟨N, hxN, s, hs, hsum⟩ := exists_local_finset ρ x
-    refine ⟨N, hxN, s, hs, fun W hW ↦ ?_⟩
-    ext f
-    refine TauCeti.smoothSheafModule.ext fun y ↦ ?_
-    simp only [ModuleCat.hom_sum, LinearMap.sum_apply, map_sum, Submodule.coe_sum,
-      Finset.sum_apply]
-    refine (Finset.sum_congr rfl fun i _ ↦
-      TauCeti.smoothSheafModule.sectionsEquiv_smulEnd_hom_app_apply I 𝕜 V (ρ i) W f y).trans ?_
-    rw [← Finset.sum_smul, hsum hW y, one_smul, ModuleCat.hom_id, LinearMap.id_apply]
+      (fun i ↦ TauCeti.smoothSheafModule.smulEnd I 𝕜 V (ρ i)) :=
+  ρ.isPartitionOfUnity_of_eqOn hρ
+    (AddMonoidHom.mk' _ (TauCeti.smoothSheafModule.smulEnd_add I 𝕜 V))
+    (TauCeti.smoothSheafModule.smulEnd_one I 𝕜 V)
+    fun _ _ _ h ↦ TauCeti.smoothSheafModule.smulEnd_hom_app_eq_of_eqOn I 𝕜 V h
 
 end SmoothPartitionOfUnity
 
@@ -230,6 +229,17 @@ theorem subsingleton_H_of_pos {V : Type u} [NormedAddCommGroup V] [NormedSpace �
   TopCat.Sheaf.IsFine.subsingleton_H_of_pos n hn
 
 end smoothSheafAddCommGroup
+
+/-- On a Hausdorff, `σ`-compact finite-dimensional smooth real manifold (possibly with boundary or
+corners), the sheaf of modules `smoothSheafModule I M 𝕜 V` of smooth `V`-valued functions is
+fine. -/
+instance smoothSheafModule.isFine (𝕜 : Type*) [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜]
+    (V : Type v) [NormedAddCommGroup V] [NormedSpace 𝕜 V] [NormedSpace ℝ V]
+    [IsScalarTower ℝ 𝕜 V] : (smoothSheafModule I M 𝕜 V).IsFine where
+  exists_isPartitionOfUnity _ U hU := by
+    obtain ⟨ρ, hρ⟩ := SmoothPartitionOfUnity.exists_isSubordinate I isClosed_univ
+      (fun i ↦ (U i : Set M)) (fun i ↦ (U i).isOpen) (IsOpenCover.mk hU).iSup_set_eq_univ.ge
+    exact ⟨_, ρ.isPartitionOfUnity_smoothSheafModule hρ 𝕜 V⟩
 
 end SigmaCompact
 

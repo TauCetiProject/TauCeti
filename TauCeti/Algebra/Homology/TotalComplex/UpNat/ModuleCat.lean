@@ -156,8 +156,6 @@ theorem edgeHomologyIso_succ_hom_apply_eq_iff {n : ℕ}
   have hd : (K.total (up ℕ)).d n (n + 1) (K.totalOfFamily n z) =
       K.totalOfFamily (n + 1) (K.totalD z) := K.total_d_totalOfFamily n z
   rw [hd, totalOfFamily_eq_iff]
-  have h₁ : K.singleFamily (n + 1) 0 (ε.f (n + 1) b) 0 (n + 1) = 0 :=
-    K.singleFamily_eq_of_ne _ (.inl (by simp))
   have h₂ : K.singleFamily 0 (n + 1) (η.f (n + 1) e) (n + 1) 0 = 0 :=
     K.singleFamily_eq_of_ne _ (.inl (by simp))
   -- the entry of bidegree `(p + 1, q + 1)`, where the images of `e` and `b` have no component
@@ -165,17 +163,17 @@ theorem edgeHomologyIso_succ_hom_apply_eq_iff {n : ℕ}
         K.singleFamily (n + 1) 0 (ε.f (n + 1) b)) (p + 1) (q + 1) ↔
       (K.d p (p + 1)).f (q + 1) (z p (q + 1)) =
         (-1 : ℤ) ^ p • (K.X (p + 1)).d q (q + 1) (z (p + 1) q) := by
-    simp [K.singleFamily_eq_of_ne, dh_apply, dv_apply, pow_succ, ← sub_eq_add_neg, sub_eq_zero]
+    simp [dh_apply, dv_apply, pow_succ, ← sub_eq_add_neg, sub_eq_zero]
   constructor
   · refine fun h ↦ ⟨?_, fun p q hpq ↦ (hz p q).1 (h _ _ (by omega)), ?_⟩
-    · simpa [h₁, dv_apply] using (h 0 (n + 1) (by simp)).symm
+    · simpa [dv_apply] using (h 0 (n + 1) (by simp)).symm
     · have h := h (n + 1) 0 (by simp)
       simp only [totalD_succ_zero, Pi.sub_apply, h₂, singleFamily_eq_same, zero_sub] at h
       rw [← K.dh_apply, h, neg_neg]
   · rintro ⟨h₀, h, h'⟩ (_ | p) (_ | q) hpq
     · simp at hpq
     · obtain rfl : q = n := by omega
-      simp [h₁, dv_apply, h₀]
+      simp [dv_apply, h₀]
     · obtain rfl : p = n := by omega
       simp only [totalD_succ_zero, Pi.sub_apply, h₂, singleFamily_eq_same, zero_sub, h', neg_neg]
       exact K.dh_apply _

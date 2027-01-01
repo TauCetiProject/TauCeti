@@ -43,8 +43,9 @@ in every degree `n`, which depends only on the entries on the diagonal `p + q = 
   complex is the sum of its components.
 * `HomologicalComplex₂.totalToTotalProduct_f_πTotalProduct_totalOfFamily_apply`: the components of
   the element given by a family are the entries of the family.
-* `HomologicalComplex₂.totalOfFamily_singleFamily`: a family with a single entry gives the image of
-  that entry.
+* `HomologicalComplex₂.totalOfFamily_singleFamily`,
+  `HomologicalComplex₂.totalOfFamily_singleFamily_of_ne`: a family with a single entry gives the
+  image of that entry, or `0` in the degrees other than that of the entry.
 * `HomologicalComplex₂.total_ext_components`: an element is determined by its components.
 * `HomologicalComplex₂.totalOfFamily_surjective`, `HomologicalComplex₂.totalOfFamily_eq_iff`: every
   element is given by a family, and two families give the same element exactly when they agree on
@@ -157,6 +158,7 @@ lemma singleFamily_eq_same (i : I₁) (q : I₂) (a : (K.X i).X q) : K.singleFam
   simp [singleFamily]
 
 /-- The other entries of `HomologicalComplex₂.singleFamily` vanish. -/
+@[simp]
 lemma singleFamily_eq_of_ne {i : I₁} {q : I₂} (a : (K.X i).X q) {i' : I₁} {q' : I₂}
     (h : i' ≠ i ∨ q' ≠ q) : K.singleFamily i q a i' q' = 0 := by
   by_cases hi : i' = i
@@ -196,6 +198,17 @@ lemma totalOfFamily_singleFamily (n p q : I) (h : p + q = n) (a : (K.X p).X q) :
     by_contra! hc
     exact hne (Subtype.ext (Prod.ext hc.1 hc.2))
   · simp
+
+/-- A family with a single entry outside the diagonal `p + q = n` gives the element `0` of degree
+`n`. -/
+@[simp]
+lemma totalOfFamily_singleFamily_of_ne {n p q : I} (h : p + q ≠ n) (a : (K.X p).X q) :
+    K.totalOfFamily n (K.singleFamily p q a) = 0 := by
+  rw [totalOfFamily_apply]
+  refine Finset.sum_eq_zero fun ⟨⟨p', q'⟩, h'⟩ _ ↦ ?_
+  rw [K.singleFamily_eq_of_ne a, map_zero]
+  by_contra! hc
+  exact h (hc.1 ▸ hc.2 ▸ Finset.mem_antidiagonal.1 h')
 
 /-- `HomologicalComplex₂.totalOfFamily` as a sum over the antidiagonal, with the inclusions of the
 summands extended by zero to all bidegrees. -/
