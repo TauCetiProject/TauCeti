@@ -103,7 +103,7 @@ pairing of one-cocycles (`TauCeti.Lie.goldmanForm_apply`). It depends on the pre
 `S⁺(g, 0)` through the orientation of the surface. -/
 def goldmanForm (hf : ∀ γ, ContMDiff IM I ∞ fun x ↦ f x γ) : SmoothForm IM M ℝ 2 :=
   (2 : ℝ)⁻¹ • ∑ i : Fin g,
-    let q := PresentedGroup.mk {orientableRelator g 0} (handlePrefix g i)
+    let q := PresentedGroup.mk {orientableRelator g 0} (orientableHandlePrefix g i)
     let a := SurfaceGroup.Orientable.a g 0 i
     let b := SurfaceGroup.Orientable.b g 0 i
     (evalForm B hf (q * a⁻¹ * b⁻¹) a - evalForm B hf (q * a⁻¹) a +
@@ -113,7 +113,7 @@ def goldmanForm (hf : ∀ γ, ContMDiff IM I ∞ fun x ↦ f x γ) : SmoothForm 
 `i`-th one. -/
 theorem goldmanForm_def (hf : ∀ γ, ContMDiff IM I ∞ fun x ↦ f x γ) :
     goldmanForm B hf = (2 : ℝ)⁻¹ • ∑ i : Fin g,
-      let q := PresentedGroup.mk {orientableRelator g 0} (handlePrefix g i)
+      let q := PresentedGroup.mk {orientableRelator g 0} (orientableHandlePrefix g i)
       let a := SurfaceGroup.Orientable.a g 0 i
       let b := SurfaceGroup.Orientable.b g 0 i
       (polyakovWiegmannForm B (hf (q * a⁻¹ * b⁻¹)) (hf a) -
@@ -159,7 +159,8 @@ theorem isClosed_goldmanForm [IsManifold IM 2 M]
     refine (mextDerivₗ_polyakovWiegmannForm hB hBs _ _).trans (congrArg (χ γ + χ δ - ·) ?_)
     exact SmoothForm.mpullback_congr _ _ (funext fun y ↦ (map_mul (f y) γ δ).symm) _
   -- The increments of `χ` across the handles cancel, since the relator is trivial in `S⁺(g, 0)`.
-  have hsum := sum_handlePrefix_sub fun w ↦ χ (PresentedGroup.mk {orientableRelator g 0} w)
+  have hsum :=
+    sum_orientableHandlePrefix_sub fun w ↦ χ (PresentedGroup.mk {orientableRelator g 0} w)
   rw [PresentedGroup.one_of_mem (Set.mem_singleton _), map_one, sub_self] at hsum
   simp only [map_mul, map_inv] at hsum
   have h : mextDerivₗ IM 2 (goldmanForm B hf) = (2 : ℝ)⁻¹ • -0 := by

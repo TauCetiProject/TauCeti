@@ -270,15 +270,6 @@ theorem rightMaurerCartanForm_apply_mulRightInvariantVectorField (ξ : GroupLieA
     (g : G) : (rightMaurerCartanForm I G).val g ![mulRightInvariantVectorField ξ g] = ξ := by
   rw [rightMaurerCartanForm_apply, mfderiv_mul_right_inv_mulRightInvariantVectorField]
 
-/-- The right Maurer–Cartan form at `g` is the inverse of the identification of the Lie algebra with
-the tangent space at `g` by right-invariant vector fields. -/
-theorem rightMaurerCartanForm_apply_eq_mulRightInvariantVectorFieldEquiv_symm (g : G)
-    (v : TangentSpace I g) :
-    (rightMaurerCartanForm I G).val g ![v] = (mulRightInvariantVectorFieldEquiv I g).symm v := by
-  obtain ⟨ξ, rfl⟩ := (mulRightInvariantVectorFieldEquiv I g).surjective v
-  rw [ContinuousLinearEquiv.symm_apply_apply, mulRightInvariantVectorFieldEquiv_apply,
-    rightMaurerCartanForm_apply_mulRightInvariantVectorField]
-
 /-- At the identity, the right Maurer–Cartan form is the identity of the Lie algebra. -/
 @[simp]
 theorem rightMaurerCartanForm_apply_one (v : TangentSpace I (1 : G)) :

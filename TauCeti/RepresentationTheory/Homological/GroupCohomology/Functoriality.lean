@@ -155,6 +155,7 @@ theorem cocycles₁CompEquiv_symm_apply {H : Type u} [Group H] {V : Type (max u 
 
 /-- The transport of a one-cocycle along a group isomorphism is a coboundary exactly when the
 cocycle is. -/
+@[simp]
 theorem cocycles₁CompEquiv_mem_coboundaries₁_iff {H : Type u} [Group H] {V : Type (max u v)}
     [AddCommGroup V] [Module k V] (ρ : Representation k H V) (e : G ≃* H)
     (c : cocycles₁ (Rep.of ρ)) :
