@@ -86,6 +86,13 @@ variable {V W} in
 @[simp] theorem add_hom (g g' : V ⟶ W) :
     (g + g').hom = g.hom + g'.hom := (rfl)
 
+variable {V W} in
+/-- Forgetting weights preserves finite sums. -/
+@[simp] theorem sum_hom {ι : Type*} (g : ι → (V ⟶ W)) (s : Finset ι) :
+    (∑ i ∈ s, g i).hom = ∑ i ∈ s, (g i).hom := by
+  simpa only [AddMonoidHom.mk'_apply] using
+    map_sum (AddMonoidHom.mk' (fun g : V ⟶ W ↦ g.hom) add_hom) g s
+
 /-- Composition of gerb morphisms distributes over addition in both arguments. -/
 instance : Preadditive (GerbRep.{f, k, x, e, v} S rho) where
   add_comp _ _ _ g h j := by
