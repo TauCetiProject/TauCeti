@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Ring
+import TauCeti.Analysis.Calculus.Deriv.Blowup
 import TauCeti.Analysis.SpecialFunctions.Log.Deriv
 
 /-!
@@ -78,56 +79,34 @@ theorem hasDerivAt_extremalReissnerNordstromTortoise {M r : ℝ} (hr : r ≠ 0) 
 
 open Filter Set Topology
 
-/-- At a lower horizon, every tortoise coordinate diverges to negative infinity.
-Differentiability of the metric coefficient at its zero suffices even for a multiple root. -/
-theorem tendsto_tortoise_atBot {D f : ℝ → ℝ} {a : ℝ} (ha : D a = 0)
-    (hd : DifferentiableAt ℝ D a) (hp : ∀ᶠ x in 𝓝[>] a, 0 < D x)
-    (hf : ∀ᶠ x in 𝓝[>] a, HasDerivAt f (D x)⁻¹ x) :
-    Tendsto f (𝓝[>] a) atBot := by
-  obtain ⟨C, hc⟩ := exists_gt (max 0 (deriv D a))
-  obtain ⟨hc₀, hc'⟩ := max_lt_iff.mp hc
-  have hs := (hasDerivAt_iff_tendsto_slope.mp hd.hasDerivAt).eventually (gt_mem_nhds hc')
-  obtain ⟨b, hab, hb⟩ := mem_nhdsGT_iff_exists_Ioo_subset.mp
-    ((hp.and hf).and (hs.filter_mono (nhdsGT_le_nhdsNE a)))
-  -- Subtract a logarithm whose derivative is bounded above by the reciprocal of D.
-  let g := fun x => f x - C⁻¹ * log (x - a)
-  have hg (x : ℝ) (hx : x ∈ Ioo a b) :
-      HasDerivAt g ((D x)⁻¹ - C⁻¹ * (1 / (x - a))) x :=
-    (hb hx).1.2.sub ((hasDerivAt_log_shift hx.1.ne').const_mul _)
-  have hm : MonotoneOn g (Ioo a b) := by
-    refine monotoneOn_of_deriv_nonneg (convex_Ioo a b)
-      (fun x hx => (hg x hx).continuousAt.continuousWithinAt)
-      (fun x hx => (hg x (interior_subset hx)).differentiableAt.differentiableWithinAt) ?_
-    intro x hx
-    have h := interior_subset hx
-    have he : slope D a x < C := (hb h).2
-    rw [slope_def_field, ha, sub_zero, div_lt_iff₀ (sub_pos.mpr h.1)] at he
-    rw [(hg x h).deriv, sub_nonneg, one_div, ← mul_inv]
-    exact inv_anti₀ (hb h).1.1 he.le
-  obtain ⟨y, hay, hyb⟩ := exists_between (show a < b from hab)
-  have ht : Tendsto (fun x => x - a) (𝓝[>] a) (𝓝[>] 0) := by
-    refine tendsto_nhdsWithin_iff.mpr ⟨?_, mem_of_superset self_mem_nhdsWithin
-      (fun x hx => sub_pos.mpr hx)⟩
-    have hi : Tendsto (fun x : ℝ => x) (𝓝[>] a) (𝓝 a) :=
-      tendsto_id.mono_left nhdsWithin_le_nhds
-    simpa only [sub_self] using hi.sub (tendsto_const_nhds (x := a))
-  refine tendsto_atBot_mono' _ ?_ (((tendsto_log_nhdsGT_zero.comp ht).const_mul_atBot
-    (inv_pos.mpr hc₀)).atBot_add (tendsto_const_nhds (x := g y)))
-  filter_upwards [Ioo_mem_nhdsGT hay] with x hx
-  exact sub_le_iff_le_add'.mp (hm ⟨hx.1, hx.2.trans hyb⟩ ⟨hay, hyb⟩ hx.2.le)
-
-/-- At an upper horizon the tortoise coordinate diverges to positive infinity.
-Reflecting the radial variable exchanges the two endpoint problems. -/
+/-- If `D` vanishes at an upper horizon, is differentiable from the left there and is
+positive immediately to its left, every tortoise coordinate tends to positive infinity. -/
 theorem tendsto_tortoise_atTop {D f : ℝ → ℝ} {a : ℝ} (ha : D a = 0)
-    (hd : DifferentiableAt ℝ D a) (hp : ∀ᶠ x in 𝓝[<] a, 0 < D x)
+    (hd : DifferentiableWithinAt ℝ D (Iio a) a) (hp : ∀ᶠ x in 𝓝[<] a, 0 < D x)
     (hf : ∀ᶠ x in 𝓝[<] a, HasDerivAt f (D x)⁻¹ x) :
     Tendsto f (𝓝[<] a) atTop := by
-  have ht : Tendsto (fun x => -f (-x)) (𝓝[>] (-a)) atBot := by
-    refine tendsto_tortoise_atBot (D := fun x => D (-x)) (by simpa)
-      (DifferentiableAt.comp (-a) (by simpa using hd) differentiableAt_id.neg)
-      (tendsto_neg_nhdsGT_neg.eventually hp) ?_
-    filter_upwards [tendsto_neg_nhdsGT_neg.eventually hf] with x hx
+  obtain ⟨C, hC, hbound⟩ := hd.isBigO_sub.exists_pos
+  refine tendsto_atTop_of_div_sub_le_deriv (f' := fun x => (D x)⁻¹) (inv_pos.mpr hC) hf ?_
+  filter_upwards [hp, hbound.bound, self_mem_nhdsWithin] with x hx hb hxa
+  rw [div_eq_mul_inv, ← mul_inv]
+  apply inv_anti₀ hx
+  simpa only [ha, sub_zero, Real.norm_eq_abs, abs_of_pos hx, abs_sub_comm x a,
+    abs_of_pos (sub_pos.mpr (mem_Iio.mp hxa))] using hb
+
+/-- If `D` vanishes at a lower horizon, is differentiable from the right there and is
+positive immediately to its right, every tortoise coordinate tends to negative infinity. -/
+theorem tendsto_tortoise_atBot {D f : ℝ → ℝ} {a : ℝ} (ha : D a = 0)
+    (hd : DifferentiableWithinAt ℝ D (Ioi a) a) (hp : ∀ᶠ x in 𝓝[>] a, 0 < D x)
+    (hf : ∀ᶠ x in 𝓝[>] a, HasDerivAt f (D x)⁻¹ x) :
+    Tendsto f (𝓝[>] a) atBot := by
+  have ht : Tendsto (fun x => -f (-x)) (𝓝[<] (-a)) atTop := by
+    refine tendsto_tortoise_atTop (D := fun x => D (-x)) (by simpa) ?_
+      (tendsto_neg_nhdsLT_neg.eventually hp) ?_
+    · exact DifferentiableWithinAt.comp (-a) (t := Ioi a) (by simpa using hd)
+        differentiableAt_id.neg.differentiableWithinAt
+        (fun x hx => mem_Ioi.mpr (by simpa using neg_lt_neg (mem_Iio.mp hx)))
+    filter_upwards [tendsto_neg_nhdsLT_neg.eventually hf] with x hx
     simpa [Function.comp_def, Pi.neg_def] using (hx.comp x (hasDerivAt_id' x).neg).neg
-  simpa [Function.comp_def] using (tendsto_neg_atBot_iff.mp ht).comp tendsto_neg_nhdsLT
+  simpa [Function.comp_def] using (tendsto_neg_atTop_iff.mp ht).comp tendsto_neg_nhdsGT
 
 end TauCeti.Manifold
