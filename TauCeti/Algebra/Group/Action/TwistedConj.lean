@@ -58,6 +58,16 @@ theorem mem_stabilizer_twistedConjAction_iff (F : G →* G) (b j : G) :
   let := F.twistedConjAction
   rw [MulAction.mem_stabilizer_iff, twistedConjAction_smul]
 
+/-- If `g` carries `c` to `b` under twisted conjugation and `j` stabilizes `b`, then `j * g` carries
+`c` to `b`. -/
+theorem mul_mul_inv_eq_of_mem_stabilizer_twistedConjAction (F : G →* G) {b c g j : G}
+    (hj : j ∈ @MulAction.stabilizer G G _ F.twistedConjAction b) (hc : g * c * (F g)⁻¹ = b) :
+    j * g * c * (F (j * g))⁻¹ = b := by
+  calc j * g * c * (F (j * g))⁻¹ = j * (g * c * (F g)⁻¹) * (F j)⁻¹ := by
+        rw [map_mul, mul_inv_rev]
+        simp only [mul_assoc]
+    _ = b := by rw [hc, (F.mem_stabilizer_twistedConjAction_iff b j).mp hj]
+
 /-- The twisted conjugate of `b` by `g`: the `σ`-twisted action of `g⁻¹` on `b`. -/
 def twistedConjugate (σ : G →* G) (b g : G) : G :=
   letI := σ.twistedConjAction.toSMul
