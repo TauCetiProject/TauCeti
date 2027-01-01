@@ -475,6 +475,9 @@ theorem isOrientationPreservingAt_roundedOrientation_of_interior {M' N' : Type*}
     have h' := (isOrientationPreservingAt_id_roundedOrientation c' d' hk o₁' o₂'
       ((ModelWithCorners.disjoint_interior_boundary.set_prod_left _ _).notMem_of_mem_left hFw)).comp
         (isOrientationPreservingAt_pullback _ hF₁ hdF (by simp) w)
+    -- `h'` is stated for `id ∘ F`, and `of_comp` asks for `F ∘ id`: both are `F` by definition
+    -- of `Function.comp` (`Function.id_comp`, `Function.comp_id`). Rewriting inside `h'` is not
+    -- possible, since the orientations in its type depend on the map.
     exact (hF w hw).of_comp h' (((isLocalDiffeomorphAt_id_roundedChartedSpace c d
       ((ModelWithCorners.disjoint_interior_boundary.set_prod_left _ _).notMem_of_mem_left
         hw)).of_le hk).mdifferentiableAt one_ne_zero)

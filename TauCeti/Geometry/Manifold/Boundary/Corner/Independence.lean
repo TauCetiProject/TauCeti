@@ -139,6 +139,7 @@ private theorem exists_diffeomorph_prod_collar (c c' : SmoothCollar p k M)
     rw [mem_preimage, Diffeotopy.timeSlice_apply] at h
     simpa only [hG, mem_prod, mem_univ, true_and] using h
   · -- Both sliced motions are isotopic to the identity.
+    simp only [G, Diffeomorph.coe_trans]
     exact (Ψ.isOrientationPreservingAt_sliceProdRight _ hk₁ o _).comp
       (Φ.isOrientationPreservingAt_sliceProdLeft _ hk₁ o z)
 
