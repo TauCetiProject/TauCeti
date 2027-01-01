@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Sobolev.Wkp.Basic
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 public import Mathlib.Analysis.LocallyConvex.WeakSpace
 import TauCeti.Analysis.LocallyConvex.WeakSpace.Basic
-import TauCeti.Analysis.Normed.Operator.Compact.Estimate.Subspace
+import TauCeti.Analysis.Normed.Operator.Compact.Estimate
 import TauCeti.Analysis.Normed.Operator.MethodOfContinuity
 import TauCeti.Analysis.Sobolev.Wkp.Compactness
 import TauCeti.Analysis.Sobolev.Wkp.FixedPoint

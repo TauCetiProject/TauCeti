@@ -11,7 +11,7 @@ public import TauCeti.Analysis.Sobolev.W1p.Zero
 import TauCeti.Analysis.InnerProductSpace.Trace.Continuous
 import TauCeti.Analysis.Normed.Group.Pi
 import TauCeti.Analysis.Normed.Operator.Bilinear
-import TauCeti.Analysis.Normed.Operator.Compact.Estimate.Subspace
+import TauCeti.Analysis.Normed.Operator.Compact.Estimate
 import TauCeti.Analysis.Normed.Operator.Compact.Pi
 import TauCeti.Analysis.PDE.Regularity.DivCurl.Harmonic
 import TauCeti.Analysis.PDE.Regularity.DivCurl.Inversion

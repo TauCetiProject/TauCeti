@@ -53,6 +53,11 @@ the compact error (`ContinuousLinearMap.exists_compact_estimate_of_isClosed_rang
 
 An estimate `‖x‖ ≤ C * (‖T x‖ + ‖K x‖)`, the usual shape of an elliptic estimate, has this form
 after rescaling `K` (`ContinuousLinearMap.exists_compact_estimate_of_norm_le_mul_add_norm`).
+If it is only assumed on a closed subspace, as for an elliptic estimate under a boundary condition,
+`T` is still bounded below there when it is injective on the subspace
+(`ContinuousLinearMap.exists_pos_mul_norm_le_of_forall_mem_compact_estimate`). The subspace may be
+given as the preimage of a closed subspace under a continuous linear map, such as a boundary
+operator (`ContinuousLinearMap.exists_pos_mul_norm_le_of_forall_map_mem_compact_estimate`).
 
 Two consequences adapt such an estimate to a changed operator or a changed error term. A compact
 perturbation `S` of `T` satisfies an estimate of the same form
@@ -283,6 +288,35 @@ theorem exists_pos_mul_norm_le_of_compact_estimate
   have hxge : ‖a‖⁻¹ ≤ ‖x‖ := ge_of_tendsto' hx.norm fun n ↦ hvge (ψ n)
   rw [hxzero, norm_zero] at hxge
   exact hxge.not_gt (by positivity)
+
+/-- If `‖x‖ ≤ C * (‖T x‖ + ‖K x‖)` for every `x` in a closed subspace `M`, with `K` compact, and
+the kernel of `T` meets `M` only in zero, then `T` is bounded below on `M`. -/
+theorem exists_pos_mul_norm_le_of_forall_mem_compact_estimate
+    (hK : IsCompactOperator K) {M : Submodule 𝕜 E} (hM : IsClosed (M : Set E))
+    (hbound : ∀ x ∈ M, ‖x‖ ≤ C * (‖T x‖ + ‖K x‖)) (hdisj : Disjoint T.ker M) :
+    ∃ c : ℝ, 0 < c ∧ ∀ x ∈ M, c * ‖x‖ ≤ ‖T x‖ := by
+  have := hM.completeSpace_coe
+  have hK' : IsCompactOperator (K.comp M.subtypeL) := by
+    simpa only [coe_comp] using hK.comp_clm M.subtypeL
+  obtain ⟨C', S, hS, hS'⟩ := exists_compact_estimate_of_norm_le_mul_add_norm
+    (T := T.comp M.subtypeL) hK' fun x ↦ hbound x x.property
+  obtain ⟨c, hc, hcx⟩ := exists_pos_mul_norm_le_of_compact_estimate (M := ⊤)
+    (T.comp M.subtypeL) hS hS' isClosed_univ (by
+      rw [disjoint_top, Submodule.eq_bot_iff]
+      exact fun x hx ↦ Subtype.ext (Submodule.disjoint_def.1 hdisj x hx x.property))
+  exact ⟨c, hc, fun x hx ↦ hcx ⟨x, hx⟩ Submodule.mem_top⟩
+
+/-- Let `N` be a continuous linear map and `Z` a closed subspace of its target. If
+`‖x‖ ≤ C * (‖T x‖ + ‖K x‖)` whenever `N x ∈ Z`, with `K` compact, and `T x = 0` and `N x ∈ Z` only
+for `x = 0`, then `T` is bounded below on the vectors `x` with `N x ∈ Z`. -/
+theorem exists_pos_mul_norm_le_of_forall_map_mem_compact_estimate {H : Type*}
+    [SeminormedAddCommGroup H] [NormedSpace 𝕜 H]
+    (hK : IsCompactOperator K) (N : E →L[𝕜] H) {Z : Submodule 𝕜 H} (hZ : IsClosed (Z : Set H))
+    (hbound : ∀ x, N x ∈ Z → ‖x‖ ≤ C * (‖T x‖ + ‖K x‖)) (hinj : ∀ x, T x = 0 → N x ∈ Z → x = 0) :
+    ∃ c : ℝ, 0 < c ∧ ∀ x, N x ∈ Z → c * ‖x‖ ≤ ‖T x‖ :=
+  T.exists_pos_mul_norm_le_of_forall_mem_compact_estimate (M := Z.comap N.toLinearMap) hK
+    (hZ.preimage N.continuous) hbound
+    (Submodule.disjoint_def.2 fun x hT hN ↦ hinj x (LinearMap.mem_ker.1 hT) hN)
 
 /-- **Peetre's lemma**: a compact-error estimate gives closed range. Together with
 `finiteDimensional_ker_of_compact_estimate`, this proves the upper semi-Fredholm property. No
