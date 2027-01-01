@@ -86,6 +86,16 @@ open _root_.groupCohomology
 
 variable {k G : Type u} [CommRing k] [Group G]
 
+/-- The inhomogeneous coboundary commutes with postcomposition by a coefficient morphism. -/
+theorem inhomogeneousCochains_d_comp_hom {A B : Rep.{u} k G} (f : A ⟶ B) (n : ℕ)
+    (x : (Fin n → G) → A) (g : Fin (n + 1) → G) :
+    inhomogeneousCochains.d B n (f.hom ∘ x) g = f.hom (inhomogeneousCochains.d A n x g) := by
+  have h := (cochainsMap (A := A) (MonoidHom.id G) f).comm n (n + 1)
+  rw [inhomogeneousCochains.d_def, inhomogeneousCochains.d_def] at h
+  have hx := LinearMap.congr_fun (congrArg ModuleCat.Hom.hom h) x
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, cochainsMap_id_f_hom_eq_compLeft] at hx
+  exact congrArg (fun y ↦ y g) hx
+
 /-- Two compatible pairs define the same `groupCohomology.map` after transporting between equal
 target subgroups if their group homomorphisms agree on ambient elements and their coefficient
 maps have the same underlying linear map. -/
