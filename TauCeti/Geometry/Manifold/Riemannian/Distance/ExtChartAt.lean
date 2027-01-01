@@ -22,9 +22,9 @@ choosing a Riemannian metric.
 
 ## Main results
 
-* `TauCeti.exists_eventually_biLipschitz_riemannianEDist_extChartAt`: the truncated Riemannian
+* `TauCeti.exists_eventually_bilipschitz_riemannianEDist_extChartAt`: the truncated Riemannian
   distance and the distance in the extended chart at `x` bound each other near `x`.
-* `TauCeti.exists_metricSpace_biLipschitz_extChartAt`: existence, in finite dimension, of a metric
+* `TauCeti.exists_metricSpace_bilipschitz_extChartAt`: existence, in finite dimension, of a metric
   that is comparable to all extended charts near their base points.
 -/
 
@@ -39,7 +39,7 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
 
 /-- Near a point `x` of a Riemannian manifold, the Riemannian distance truncated at `1` and the
 distance in the extended chart at `x` are comparable. -/
-theorem exists_eventually_biLipschitz_riemannianEDist_extChartAt {I : ModelWithCorners ℝ E H}
+theorem exists_eventually_bilipschitz_riemannianEDist_extChartAt {I : ModelWithCorners ℝ E H}
     {X : Type*} [TopologicalSpace X] [ChartedSpace H X] [IsManifold I 1 X] [RegularSpace X]
     [RiemannianBundle (fun x : X ↦ TangentSpace I x)]
     [IsContinuousRiemannianBundle E (fun x : X ↦ TangentSpace I x)] (x : X) :
@@ -75,7 +75,7 @@ theorem exists_eventually_biLipschitz_riemannianEDist_extChartAt {I : ModelWithC
 
 /-- A finite-dimensional Hausdorff paracompact `C¹` manifold has a metric, inducing its topology,
 that is comparable near each point `x` to the distance in the extended chart at `x`. -/
-theorem exists_metricSpace_biLipschitz_extChartAt [FiniteDimensional ℝ E]
+theorem exists_metricSpace_bilipschitz_extChartAt [FiniteDimensional ℝ E]
     (I : ModelWithCorners ℝ E H) (X : Type*) [t : TopologicalSpace X] [ChartedSpace H X]
     [IsManifold I 1 X] [T2Space X] [ParacompactSpace X] :
     ∃ d : MetricSpace X, d.toPseudoMetricSpace.toUniformSpace.toTopologicalSpace = t ∧
@@ -87,7 +87,7 @@ theorem exists_metricSpace_biLipschitz_extChartAt [FiniteDimensional ℝ E]
   have : IsContinuousRiemannianBundle E (fun x : X ↦ TangentSpace I x) :=
     Bundle.instIsContinuousRiemannianBundle g
   refine ⟨MetricSpace.ofTruncatedRiemannianMetric I X, rfl, fun x ↦ ?_⟩
-  obtain ⟨L, hL, h⟩ := exists_eventually_biLipschitz_riemannianEDist_extChartAt (I := I) x
+  obtain ⟨L, hL, h⟩ := exists_eventually_bilipschitz_riemannianEDist_extChartAt (I := I) x
   refine ⟨L, hL, h.mono fun y hy ↦ ?_⟩
   rw [MetricSpace.ofTruncatedRiemannianMetric_dist I y.1 y.2]
   exact hy

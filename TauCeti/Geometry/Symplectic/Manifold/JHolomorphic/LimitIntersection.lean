@@ -33,7 +33,7 @@ large `n` (`TauCeti.IsPseudoholomorphicOn.eventually_exists_mem_of_isKuratowskiL
 In each chart the squared distance between `u z` and a point of `C n`, measured by a form invariant
 under the almost complex structure, obeys a maximum principle by
 `TauCeti.exists_eventually_not_isLocalMin_sqDist_of_jHolomorphic`. The charts are compared
-through one metric on the manifold (`TauCeti.exists_metricSpace_biLipschitz_extChartAt`), and
+through one metric on the manifold (`TauCeti.exists_metricSpace_bilipschitz_extChartAt`), and
 `TauCeti.eventually_exists_mem_of_isClosestPointPenaltyAt` gives the conclusion.
 
 ## Main definitions
@@ -451,7 +451,7 @@ theorem IsPseudoholomorphicOn.eventually_exists_mem_of_isKuratowskiLimit [Topolo
   classical
   have : LocallyCompactSpace H := I.locallyCompactSpace
   have : LocallyCompactSpace X := ChartedSpace.locallyCompactSpace H X
-  obtain ⟨d, rfl, hd⟩ := exists_metricSpace_biLipschitz_extChartAt I X
+  obtain ⟨d, rfl, hd⟩ := exists_metricSpace_bilipschitz_extChartAt I X
   -- discard the indices for which `C n` is not as required
   set C' : ι → Set X := fun n ↦
     if IsClosed (C n) ∧ HasPseudoholomorphicDiscs J (C n) then C n else ∅ with hC'
