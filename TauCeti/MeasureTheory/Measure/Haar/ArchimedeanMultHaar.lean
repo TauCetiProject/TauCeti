@@ -47,9 +47,9 @@ Their pullbacks along `Units.val` are the Haar measures `TauCeti.realUnitsMultHa
 `TauCeti.complexUnitsMultHaar` on `ℂˣ`. Since `0` is null, integrals of functions of `x : ℝ` or
 `z : ℂ` over the units are the integrals over `ℝ` or `ℂ` (`TauCeti.integral_realUnitsMultHaar`,
 `TauCeti.integral_complexUnitsMultHaar`); over `ℝˣ` the lower integral can be folded to `(0, ∞)`
-(`TauCeti.lintegral_realUnitsMultHaar`). Radial integrals reduce to `dt / t` on `(0, ∞)`: by
-`2` on `ℝ` (`TauCeti.integral_realMultHaar_comp_abs`) and by the annulus mass `4π` on `ℂ`
-(`TauCeti.integral_complexMultHaar_comp_norm`).
+(`TauCeti.lintegral_realUnitsMultHaar_eq_setLIntegral_Ioi`). Radial integrals reduce to `dt / t` on
+`(0, ∞)`: by `2` on `ℝ` (`TauCeti.integral_realMultHaar_comp_abs`) and by the annulus mass `4π` on
+`ℂ` (`TauCeti.integral_complexMultHaar_comp_norm`).
 
 For a finite type `Φ`, the product of the measures `2 dx dy / (x² + y²)` on `ℂ^Φ` is carried by
 its units `(ℂ^Φ)ˣ = (ℂˣ)^Φ` (`TauCeti.ae_isUnit_pi_complexMultHaar`).
@@ -278,7 +278,7 @@ theorem map_val_realUnitsMultHaar : realUnitsMultHaar.map Units.val = realMultHa
 
 /-- The lower integral of a function of `x : ℝ` against `dx / |x|` over `ℝˣ`, as an integral over
 `x > 0`. -/
-theorem lintegral_realUnitsMultHaar {f : ℝ → ℝ≥0∞} (hf : Measurable f) :
+theorem lintegral_realUnitsMultHaar_eq_setLIntegral_Ioi {f : ℝ → ℝ≥0∞} (hf : Measurable f) :
     ∫⁻ x : ℝˣ, f x ∂realUnitsMultHaar =
       ∫⁻ x in Ioi (0 : ℝ), ENNReal.ofReal x⁻¹ * (f x + f (-x)) := by
   rw [← lintegral_map (μ := realUnitsMultHaar) hf Units.continuous_val.measurable,

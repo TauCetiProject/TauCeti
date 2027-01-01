@@ -22,9 +22,12 @@ import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 The discriminant `Matrix.discr` of a matrix is the discriminant of its characteristic polynomial.
 Over an integral domain, a diagonal matrix has nonzero discriminant exactly when its diagonal
 entries are distinct (`Matrix.discr_diagonal_ne_zero_iff`). The discriminant commutes with ring
-maps (`Matrix.discr_map`). Over a field it is nonzero exactly when the characteristic polynomial is
-separable (`Matrix.discr_ne_zero_iff`); for a `2 × 2` matrix of determinant one this means that
-the trace is neither `2` nor `-2` (`Matrix.separable_charpoly_iff_of_det_eq_one_fin_two`).
+maps (`Matrix.discr_map`). A scalar matrix of size at least two has discriminant zero
+(`Matrix.discr_scalar`), so a matrix of nonzero discriminant is not scalar
+(`Matrix.notMem_range_scalar_of_discr_ne_zero`). Over a field the discriminant is nonzero exactly
+when the characteristic polynomial is separable (`Matrix.discr_ne_zero_iff`); for a `2 × 2` matrix
+of determinant one this means that the trace is neither `2` nor `-2`
+(`Matrix.separable_charpoly_iff_of_det_eq_one_fin_two`).
 
 Let `S` be a commutative `R`-algebra. The entries of an `R`-affine family `x ↦ M + L x` of
 matrices over `S` are affine in the parameters, so the discriminant is a polynomial in them with
@@ -64,6 +67,23 @@ theorem discr_diagonal_ne_zero_iff [CommRing R] [IsDomain R] {d : ι → R} :
 theorem discr_map [CommRing R] [CommRing S] (M : Matrix ι ι R) (φ : R →+* S) :
     (M.map φ).discr = φ M.discr := by
   rw [discr, discr, charpoly_map, M.charpoly_monic.discr_map]
+
+/-- A scalar matrix of size at least two has discriminant zero. -/
+theorem discr_scalar [CommRing R] [Nontrivial ι] (a : R) : (scalar ι a).discr = 0 := by
+  -- Specialize the scalar matrix `X` over the integral domain `ℤ[X]`.
+  have h : (diagonal fun _ : ι ↦ (Polynomial.X : Polynomial ℤ)).discr = 0 := by
+    by_contra h
+    obtain ⟨i, j, hij⟩ := exists_pair_ne ι
+    exact hij (discr_diagonal_ne_zero_iff.1 h rfl)
+  have h' := discr_map (diagonal fun _ : ι ↦ (Polynomial.X : Polynomial ℤ))
+    (Polynomial.aeval a : Polynomial ℤ →ₐ[ℤ] R).toRingHom
+  simpa [h, diagonal_map] using h'
+
+/-- A matrix of size at least two with nonzero discriminant is not scalar. -/
+theorem notMem_range_scalar_of_discr_ne_zero [CommRing R] [Nontrivial ι] {M : Matrix ι ι R}
+    (h : M.discr ≠ 0) : M ∉ Set.range (scalar ι) := by
+  rintro ⟨a, rfl⟩
+  exact h (discr_scalar a)
 
 /-- Over a field, a matrix has nonzero discriminant exactly when its characteristic polynomial is
 separable, that is, when its characteristic roots in an algebraic closure are pairwise
