@@ -134,7 +134,7 @@ private noncomputable def tensorRetraction : ℤ_[p] ⊗[ℤ] A →+ A :=
     { toFun := fun a ↦ zsmulAddGroupHom ((a.appr N : ℤ) * c)
       map_zero' := by
         ext x
-        simpa using congrArg (fun k : ℕ ↦ ((k : ℤ) * c) • x) (PadicInt.appr_natCast (p := p) 0 N)
+        simp
       map_add' := fun a b ↦ by
         ext x
         simp only [zsmulAddGroupHom_apply, add_apply, ← add_zsmul, ← add_mul]

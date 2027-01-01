@@ -301,7 +301,7 @@ abbrev limPadicModule (hA : ∀ n (x : A.obj n), p ^ n • x = 0) : Module ℤ_[
     zero_smul y := A.lim_ext fun n ↦ by
       -- the local scalar action is defined coordinatewise by `appr`, so this holds by definition
       change (0 : ℤ_[p]).appr n • _ = _
-      simpa using nsmul_eq_nsmul_of_modEq (PadicInt.appr_natCast_modEq 0 n) (hA n _) }
+      simp }
 
 /-- Under `limPadicModule`, a `p`-adic integer acts on the `n`-th coordinate of `lim A` by its
 residue modulo `pⁿ`. -/
