@@ -360,7 +360,10 @@ lemma forget₂_map_homologyHochschildSerreComplexIso_hom (q : ℕ) :
   (rfl)
 
 variable {A} in
-private lemma map_comp_forgetHochschildSerreComplexIso_hom {B : Rep.{u} k G} (f : A ⟶ B) :
+/-- The identification of the complex of modules underlying `(A ⊗ P)_N` with the complex computing
+the homology of `N` is natural in the representation. -/
+@[reassoc]
+lemma forgetHochschildSerreComplexIso_hom_naturality {B : Rep.{u} k G} (f : A ⟶ B) :
     ((forget₂ (Rep.{u} k (G ⧸ N)) (ModuleCat.{u} k)).mapHomologicalComplex _).map
         ((hochschildSerreComplex N P.complex).map f) ≫
         (forgetHochschildSerreComplexIso N P B).hom =
@@ -382,7 +385,7 @@ private lemma map_comp_forgetHomologyHochschildSerreComplexIso_hom {B : Rep.{u} 
   have h := (forget₂ (Rep.{u} k (G ⧸ N))
     (ModuleCat.{u} k)).map_homologyMap_comp_mapHomologicalComplexCompHomologyFunctorIso_inv
       _ _ (forgetHochschildSerreComplexIso N P A) (forgetHochschildSerreComplexIso N P B)
-      (map_comp_forgetHochschildSerreComplexIso_hom N P f) q
+      (forgetHochschildSerreComplexIso_hom_naturality N P f) q
   have h' := groupHomologyIso_inv_naturality ((resFunctor N.subtype).map f) q
     ((resFunctor N.subtype).mapProjectiveResolution P)
   simp only [forgetHomologyHochschildSerreComplexIso, Iso.trans_hom, Iso.symm_hom,
@@ -396,7 +399,8 @@ natural in the representation. -/
 theorem homologyHochschildSerreComplexIso_hom_naturality {B : Rep.{u} k G} (f : A ⟶ B) (q : ℕ) :
     homologyMap ((hochschildSerreComplex N P.complex).map f) q ≫
         (homologyHochschildSerreComplexIso N P B q).hom =
-      (homologyHochschildSerreComplexIso N P A q).hom ≫ (quotientConjNormalFunctor k N q).map f := by
+      (homologyHochschildSerreComplexIso N P A q).hom ≫
+        (quotientConjNormalFunctor k N q).map f := by
   apply (forget₂ (Rep.{u} k (G ⧸ N)) (ModuleCat.{u} k)).map_injective
   rw [Functor.map_comp, Functor.map_comp]
   -- By definition, the linear maps underlying `homologyHochschildSerreComplexIso` and

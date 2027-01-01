@@ -95,7 +95,10 @@ lemma groupHyperhomologyBicomplexFlipXIso_inv_f (p q : ℕ) :
     (C.groupHyperhomologyBicomplexFlipXIso p).inv.f q = 𝟙 _ :=
   (rfl)
 
-private lemma flip_d_comp_groupHyperhomologyBicomplexFlipXIso_hom (p p' : ℕ) :
+/-- Under the identification of the rows, the differential between the rows of the bicomplex
+computing group hyperhomology is induced by the differential of the bar resolution. -/
+@[reassoc]
+lemma flip_d_comp_groupHyperhomologyBicomplexFlipXIso_hom (p p' : ℕ) :
     C.groupHyperhomologyBicomplex.flip.d p p' ≫
         (C.groupHyperhomologyBicomplexFlipXIso p').hom =
       (C.groupHyperhomologyBicomplexFlipXIso p).hom ≫
@@ -162,7 +165,10 @@ lemma groupHyperhomologyBicomplexFlipMap_comp {C'' : ChainComplex (Rep.{u} k G) 
   rw [groupHyperhomologyBicomplexFlipMap, CategoryTheory.Functor.map_comp,
     CategoryTheory.Functor.map_comp]
 
-private lemma flipMap_f_comp_groupHyperhomologyBicomplexFlipXIso_hom (p : ℕ) :
+/-- The identification of the rows of the bicomplex computing group hyperhomology is natural in the
+complex of coefficients. -/
+@[reassoc]
+lemma groupHyperhomologyBicomplexFlipXIso_hom_naturality (p : ℕ) :
     (groupHyperhomologyBicomplexFlipMap φ).f p ≫
         (C'.groupHyperhomologyBicomplexFlipXIso p).hom =
       (C.groupHyperhomologyBicomplexFlipXIso p).hom ≫
@@ -179,7 +185,7 @@ lemma groupHyperhomologyBicomplexRowHomologyIso_hom_naturality (p q : ℕ) :
       (C.groupHyperhomologyBicomplexRowHomologyIso p q).hom ≫
         ((Rep.barComplex k G).coinvariantsTensorFunctor.map (homologyMap φ q)).f p := by
   simp only [groupHyperhomologyBicomplexRowHomologyIso, Iso.trans_hom, homologyMapIso_hom,
-    ← homologyMap_comp_assoc, flipMap_f_comp_groupHyperhomologyBicomplexFlipXIso_hom,
+    ← homologyMap_comp_assoc, groupHyperhomologyBicomplexFlipXIso_hom_naturality,
     Category.assoc]
   have h := (((Rep.coinvariantsTensor k G).flip.obj
     ((Rep.barComplex k G).X p)).mapHomologicalComplexCompHomologyFunctorIso
@@ -303,7 +309,10 @@ lemma groupHyperhomologySecondSpectralSequenceMap_comp {C'' : ChainComplex (Rep.
   rw [groupHyperhomologySecondSpectralSequenceMap, groupHyperhomologyBicomplexFlipMap_comp,
     HomologicalComplex₂.columnFiltrationSpectralSequenceMap_comp]
 
-private lemma groupHyperhomologyBicomplexRowsHomologyIso_hom_naturality (q : ℕ) :
+/-- The identification of the complex of the homologies of the rows with the complex
+`(H_q(C) ⊗ P_•)_G` is natural in the complex of coefficients. -/
+@[reassoc]
+lemma groupHyperhomologyBicomplexRowsHomologyIso_hom_naturality (q : ℕ) :
     ((homologyFunctor (ModuleCat.{u} k) (ComplexShape.down ℕ) q).mapHomologicalComplex _).map
         (groupHyperhomologyBicomplexFlipMap φ) ≫
         (C'.groupHyperhomologyBicomplexRowsHomologyIso q).hom =
