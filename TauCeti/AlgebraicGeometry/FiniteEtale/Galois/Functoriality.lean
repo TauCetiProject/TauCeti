@@ -282,6 +282,13 @@ theorem mapAutFiber_mapAutFiber {f : T ⟶ S} {g : S ⟶ U} {h : T ⟶ U} (hfg :
   subst hfg
   rw [mapAutFiber_comp f g hx hy, ContinuousMonoidHom.coe_comp, Function.comp_apply]
 
+/-- If `f ≫ g` is the identity of `T`, that is, if `f` is a section of `g`, then the homomorphisms
+of fundamental groups induced by `f` and `g` compose to the identity. -/
+theorem mapAutFiber_mapAutFiber_of_comp_eq_id {f : T ⟶ S} {g : S ⟶ T} (hfg : f ≫ g = 𝟙 T)
+    {x : Spec (.of Ω) ⟶ T} {y : Spec (.of Ω) ⟶ S} (hx : x ≫ f = y) (hy : y ≫ g = x)
+    (σ : Aut (fiber x)) : mapAutFiber g hy (mapAutFiber f hx σ) = σ := by
+  simp [mapAutFiber_mapAutFiber hfg hx hy (Category.comp_id x)]
+
 /-- Functoriality of fundamental groups is compatible with change of base point: conjugating by an
 étale path `γ` from `x` to `x'` and then mapping along `f` is mapping along `f` and then
 conjugating by the image path. -/
@@ -371,16 +378,8 @@ theorem mapAutFiberSection_apply (γ : fiber x₀ ≅ fiber x) (σ : Aut (fiber 
 theorem mapAutFiber_mapAutFiberSection (h : s ≫ f = 𝟙 S) (γ : fiber x₀ ≅ fiber x)
     (σ : Aut (fiber y)) :
     mapAutFiber f hx (mapAutFiberSection f s hs hf hx γ σ) = σ := by
-  -- `q` is generalised so that `h : s ≫ f = 𝟙 S` can be substituted into `mapAutFiber q`.
-  have key : ∀ {q : S ⟶ S} (_ : q = 𝟙 S) (hq : y₀ ≫ q = y₀) (τ : Aut (fiber y₀)),
-      mapAutFiber q hq τ = τ := by
-    rintro _ rfl hq τ
-    simp
-  have h' (τ : Aut (fiber y₀)) : mapAutFiber f hf (mapAutFiber s hs τ) = τ := by
-    refine Eq.trans ?_ (key h (by rw [h, Category.comp_id]) τ)
-    rw [mapAutFiber_comp s f hs hf, ContinuousMonoidHom.coe_comp, Function.comp_apply]
-  rw [mapAutFiberSection_apply, mapAutFiber_conjAut f hf hx, h', ← Iso.trans_conjAut,
-    Iso.symm_self_id]
+  rw [mapAutFiberSection_apply, mapAutFiber_conjAut f hf hx,
+    mapAutFiber_mapAutFiber_of_comp_eq_id h hs hf, ← Iso.trans_conjAut, Iso.symm_self_id]
   ext1
   simp [Iso.conjAut_apply]
 

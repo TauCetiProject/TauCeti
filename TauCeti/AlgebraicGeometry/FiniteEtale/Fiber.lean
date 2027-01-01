@@ -26,6 +26,10 @@ triple composite agree (`pullbackComp_comp_inv_app_comp_eqToHom`), up to the equ
 `x ≫ 𝟙 S = x` and `x ≫ f ≫ g = (x ≫ f) ≫ g`. In particular, base change along a scheme
 isomorphism is an equivalence of categories (`pullbackIsoEquiv`).
 
+Lifts of `a : T ⟶ S` to a finite étale `S`-scheme `Y` are sections of the base change `a^* Y`
+(`exists_comp_hom_eq_iff_nonempty_hom`). So if the functors `a^*` and `b^*` are isomorphic, then `a`
+lifts to `Y` exactly when `b` does (`exists_comp_eq_iff_of_pullback_iso`).
+
 For a geometric point `x : Spec Ω ⟶ S`, with `Ω` a separably closed field, the
 *geometric fibre functor* `FiniteEtaleScheme.fiber x` sends a finite étale `S`-scheme `X` to the
 finite set attached to `X ×_S Spec Ω` by the classification of finite étale schemes over a
@@ -156,6 +160,33 @@ theorem hom_left_pullbackFst_hom (f : T ⟶ S) {Z : FiniteEtaleScheme T} {X : Fi
     (α : Z ⟶ (pullback f).obj X) :
     α.hom.left ≫ pullbackFst f X ≫ X.obj.hom = Z.obj.hom ≫ f := by
   rw [(isPullback_pullbackFst f X).w, Over.w_assoc]
+
+/-- Lifts of `a : T ⟶ S` to a finite étale `S`-scheme `Y` are sections of the base change of `Y`
+along `a`: there is one exactly when there is a morphism from the terminal object. -/
+theorem exists_comp_hom_eq_iff_nonempty_hom (a : T ⟶ S) (Y : FiniteEtaleScheme S) :
+    (∃ l : T ⟶ Y.obj.left, l ≫ Y.obj.hom = a) ↔
+      Nonempty (ofHom (𝟙 T) ⟶ (pullback a).obj Y) := by
+  -- The objects over `T` underlying `ofHom (𝟙 T)` and `(pullback a).obj Y` are `Over.mk (𝟙 T)` and
+  -- `(Over.pullback a).obj Y.obj` by definition (`ofHom_obj` and `pullback_obj_obj`), so a morphism
+  -- between the latter is one between the former.
+  constructor
+  · rintro ⟨l, hl⟩
+    let g : Over.mk (𝟙 T) ⟶ (Over.pullback a).obj Y.obj :=
+      Over.homMk (Limits.pullback.lift l (𝟙 T) (by simpa using hl)) (Limits.pullback.lift_snd _ _ _)
+    exact ⟨ObjectProperty.homMk g⟩
+  · rintro ⟨g⟩
+    exact ⟨g.hom.left ≫ pullbackFst a Y,
+      (Category.assoc _ _ _).trans ((hom_left_pullbackFst_hom a g).trans (Category.id_comp a))⟩
+
+/-- **Lifting to finite étale covers.** If base change of finite étale schemes along `a : T ⟶ S` and
+along `b : T ⟶ S` are isomorphic, then for each finite étale morphism `f : Y ⟶ S`, the morphism `a`
+lifts to `Y` exactly when `b` does. -/
+theorem exists_comp_eq_iff_of_pullback_iso {a b : T ⟶ S} (θ : pullback a ≅ pullback b)
+    {Y : Scheme.{u}} (f : Y ⟶ S) [IsFinite f] [Etale f] :
+    (∃ l : T ⟶ Y, l ≫ f = a) ↔ ∃ l : T ⟶ Y, l ≫ f = b :=
+  (exists_comp_hom_eq_iff_nonempty_hom _ (ofHom f)).trans <|
+    ((θ.app (ofHom f)).homToEquiv.nonempty_congr).trans
+      (exists_comp_hom_eq_iff_nonempty_hom _ (ofHom f)).symm
 
 /-- A morphism `α : X ⟶ Y` of finite étale `S`-schemes becomes an isomorphism after base change
 along `f : T ⟶ S` if some `T`-scheme `R` is the base change of `X`, and also that of `Y`, through
