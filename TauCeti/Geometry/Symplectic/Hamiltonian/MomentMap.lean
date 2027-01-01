@@ -512,14 +512,6 @@ theorem poissonBracket_eq_neg_mvfderiv (h : σ.IsMomentMap a μ) (hσ : σ.IsNon
     σ.poissonBracket (fun y ↦ μ y Z) f x = -mvfderiv I f x (a Z x) := by
   rw [← neg_poissonBracket, h.poissonBracket_eq_mvfderiv hσ]
 
-/-- The Poisson bracket of two components of a moment map is the form evaluated on the generated
-vector fields: `{μ_Z, μ_Z'} = σ(Z_M, Z'_M)`. -/
-theorem poissonBracket_eq_eval₂ (h : σ.IsMomentMap a μ) (hσ : σ.IsNondegenerate) (Z Z' : 𝔤)
-    (x : M) :
-    σ.poissonBracket (fun y ↦ μ y Z) (fun y ↦ μ y Z') x =
-      SmoothBundleForm.eval₂ σ x (a Z x) (a Z' x) := by
-  rw [h.poissonBracket_eq_mvfderiv hσ, h.eval₂_apply]
-
 /-- **Noether's theorem.** The derivative of a function `f` along the generated vector field `Z_M`
 vanishes exactly when `f` Poisson-commutes with the component `μ_Z` of a moment map. -/
 theorem poissonBracket_eq_zero_iff (h : σ.IsMomentMap a μ) (hσ : σ.IsNondegenerate)
@@ -537,6 +529,16 @@ theorem hamiltonianVectorField_poissonBracket (h : σ.IsMomentMap a μ) (hσ : �
     h.hamiltonianVectorField_eq hσ, a.map_lie]
 
 end Nondegenerate
+
+/-- The Poisson bracket of two components of a momentum map is the form evaluated on the generated
+vector fields, `{μ_Z, μ_Z'} = σ(Z_M, Z'_M)`, at every point where the flat map of the form is
+invertible. -/
+theorem poissonBracket_eq_eval₂ (h : σ.IsMomentMap a μ) {x : M} (hx : (σ.flat x).IsInvertible)
+    (Z Z' : 𝔤) : σ.poissonBracket (fun y ↦ μ y Z) (fun y ↦ μ y Z') x =
+      SmoothBundleForm.eval₂ σ x (a Z x) (a Z' x) := by
+  rw [poissonBracket_def,
+    (hamiltonianVectorField_eq_iff_of_isInvertible_flat hx).2 (h.eval₂_apply Z x),
+    (hamiltonianVectorField_eq_iff_of_isInvertible_flat hx).2 (h.eval₂_apply Z' x)]
 
 /-! ### The differential of a moment map -/
 
@@ -843,7 +845,7 @@ theorem momentCocycle_apply_eq_poissonBracket [FiniteDimensional ℝ E] (h : σ.
     (hσ : σ.IsNondegenerate) (Z Z' : 𝔤) (x : M) :
     σ.momentCocycle a μ x Z Z' = (TrivialLieModule.equiv ℝ 𝔤 ℝ).symm
       (σ.poissonBracket (fun y ↦ μ y Z) (fun y ↦ μ y Z') x - μ x ⁅Z, Z'⁆) := by
-  rw [momentCocycle_apply, h.poissonBracket_eq_eval₂ hσ]
+  rw [momentCocycle_apply, h.poissonBracket_eq_eval₂ (hσ.isInvertible_flat x)]
 
 /-- **Components of a momentum map Poisson-commute** at a point where the cocycle of the momentum
 map vanishes and `μ(x)` is coadjoint-fixed, for instance everywhere for an infinitesimally
@@ -852,9 +854,7 @@ theorem poissonBracket_eq_zero (h : σ.IsMomentMap a μ) {x : M}
     (hc : σ.momentCocycle a μ x = 0) (hμ : lieAnnihilator ℝ 𝔤 (μ x) = ⊤) (Z Z' : 𝔤) :
     σ.poissonBracket (fun y ↦ μ y Z) (fun y ↦ μ y Z') x = 0 := by
   by_cases hx : (σ.flat x).IsInvertible
-  · have hX (Z : 𝔤) : σ.hamiltonianVectorField (fun y ↦ μ y Z) x = a Z x :=
-      (hamiltonianVectorField_eq_iff_of_isInvertible_flat hx).2 (h.eval₂_apply Z x)
-    rw [poissonBracket_def, hX, hX, momentCocycle_eq_zero_iff.1 hc,
+  · rw [h.poissonBracket_eq_eval₂ hx, momentCocycle_eq_zero_iff.1 hc,
       apply_lie_eq_zero_of_lieAnnihilator_eq_top hμ]
   · exact poissonBracket_eq_zero_of_not_isInvertible_flat hx _ _
 
@@ -1090,7 +1090,8 @@ intertwines the Lie bracket of `sp(V, ω)` with the Poisson bracket,
 theorem poissonBracket_linearMomentMap (A B : skewAdjointLieSubalgebra ω.toBilinForm) (x : V) :
     ω.constSmooth.poissonBracket (fun y ↦ ω.linearMomentMap y A)
       (fun y ↦ ω.linearMomentMap y B) x = ω.linearMomentMap x ⁅A, B⁆ := by
-  rw [(ω.isMomentMap_linearMomentMap).poissonBracket_eq_eval₂ (isNondegenerate_constSmooth ω)]
+  rw [(ω.isMomentMap_linearMomentMap).poissonBracket_eq_eval₂
+    ((isNondegenerate_constSmooth ω).isInvertible_flat x)]
   simp only [InfinitesimalAction.comp_apply, LieSubalgebra.coe_incl,
     InfinitesimalAction.linear_apply, constSmooth_apply, linearMomentMap_apply,
     LieSubalgebra.coe_bracket, LieRing.of_associative_ring_bracket, LinearMap.sub_apply,

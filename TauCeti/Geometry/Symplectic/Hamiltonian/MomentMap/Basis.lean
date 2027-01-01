@@ -9,26 +9,26 @@ public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.LinearAlgebra.Dual.Defs
 
 /-!
-# Maps to a dual module in the coordinates of a basis
+# Momentum maps in a basis of the Lie algebra
 
-A basis `b` of a module `V`, indexed by `ι`, turns a map `μ : X → V*` into the tuple of its
-components, the map `X → (ι → R)` with `x ↦ (μ x (b i))ᵢ`
-(`Module.Basis.momentumMap`). The name comes from symplectic geometry, where `V` is a Lie algebra
-`𝔤`: a momentum map of an action of `𝔤` has values in `𝔤*`
-(`TauCeti.SmoothTwoForm.IsMomentMap`), while the momentum map of an integrable system is a tuple of
-Poisson-commuting functions (`TauCeti.SmoothTwoForm.IsMomentumMap`). For abelian `𝔤` this
-construction turns the first into the second
-(`TauCeti.SmoothTwoForm.IsMomentMap.isMomentumMap_momentumMap`).
+A momentum map of an action of a Lie algebra `𝔤` has values in `𝔤*`
+(`TauCeti.SmoothTwoForm.IsMomentMap`), while the momentum map of an integrable system is a tuple
+`M → (ι → ℝ)` of Poisson-commuting functions (`TauCeti.SmoothTwoForm.IsMomentumMap`). A basis `b` of
+`𝔤`, indexed by `ι`, turns a map `μ : M → 𝔤*` into the tuple of its components
+`x ↦ (μ x (b i))ᵢ` (`Module.Basis.momentumMap`). For abelian `𝔤` and vanishing cocycle this turns
+the first notion into the second (`TauCeti.SmoothTwoForm.IsMomentMap.isMomentumMap_momentumMap`).
 
-No finiteness is assumed: every tuple `F : X → ι → R` comes from exactly one map `X → V*`, by
-`Module.Basis.momentumMap_injective` and `Module.Basis.momentumMap_constr`.
+The definition uses neither the bracket of `𝔤` nor the real numbers, so it is stated for a map
+`μ : X → V*` to the dual of a module `V` over a semiring `R`. No finiteness is assumed: every tuple
+`F : X → ι → R` comes from exactly one map `X → V*`, by `Module.Basis.momentumMap_injective` and
+`Module.Basis.momentumMap_constr`.
 -/
 
 public section
 
 namespace Module.Basis
 
-variable {R V ι X : Type*} [Semiring R] [AddCommMonoid V] [Module R V]
+variable {R V ι X Y : Type*} [Semiring R] [AddCommMonoid V] [Module R V]
 
 /-- The **momentum map in a basis**: the components `x ↦ (μ x (b i))ᵢ` of a map `μ : X → V*` to the
 dual of a module, in a basis `b` of the module. -/
@@ -43,6 +43,10 @@ theorem momentumMap_def (b : Basis ι R V) (μ : X → Dual R V) :
 @[simp]
 theorem momentumMap_apply (b : Basis ι R V) (μ : X → Dual R V) (x : X) (i : ι) :
     b.momentumMap μ x i = μ x (b i) := rfl
+
+/-- Reading a map in a basis is compatible with composition on the right. -/
+theorem momentumMap_comp (b : Basis ι R V) (μ : X → Dual R V) (f : Y → X) :
+    b.momentumMap (μ ∘ f) = b.momentumMap μ ∘ f := rfl
 
 /-- A map to the dual of a module is determined by its components in a basis. -/
 theorem momentumMap_injective (b : Basis ι R V) :
