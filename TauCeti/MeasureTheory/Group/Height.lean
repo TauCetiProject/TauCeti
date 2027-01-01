@@ -62,7 +62,7 @@ The file also defines the space of measurable functions of moderate growth with 
 * `TauCeti.GroupHeight.HasIntegrableInvPow.isLocallyFiniteMeasure`,
   `TauCeti.GroupHeight.HasIntegrableInvPow.sigmaFinite`: the measure is then locally finite and
   `σ`-finite. `TauCeti.GroupHeight.HasIntegrableInvPow.discreteTopology`: if it is the counting
-  measure, the group is discrete.
+  measure on a `T₁` group, the group is discrete.
 * `TauCeti.GroupHeight.HasIntegrableInvPow.of_hasModerateGrowth`: the condition depends on the
   height only up to polynomial equivalence.
 * `TauCeti.GroupHeight.hasIntegrableInvPow_iff_exists_measure_le`: some negative power of `H` is
