@@ -169,6 +169,18 @@ noncomputable def sheafEquivFunctorIso (P : Sheaf J A) :
     G.op ⋙ ((sheafEquiv J K G A).functor.obj P).obj ≅ P.obj :=
   (sheafToPresheaf _ _).mapIso ((sheafEquiv J K G A).unitIso.symm.app P)
 
+/-- The morphism from the restriction of the extension of `P` to `P` is the inverse of the unit of
+the equivalence `sheafEquiv`. -/
+theorem sheafEquivFunctorIso_hom (P : Sheaf J A) :
+    (sheafEquivFunctorIso (K := K) G P).hom = ((sheafEquiv J K G A).unitIso.inv.app P).hom :=
+  (rfl)
+
+/-- The morphism from `P` to the restriction of its extension is the unit of the equivalence
+`sheafEquiv`. -/
+theorem sheafEquivFunctorIso_inv (P : Sheaf J A) :
+    (sheafEquivFunctorIso (K := K) G P).inv = ((sheafEquiv J K G A).unitIso.hom.app P).hom :=
+  (rfl)
+
 /-- The isomorphism `sheafEquivFunctorIso` is natural: the extension of a morphism of sheaves `φ`
 restricts to `φ`. -/
 @[reassoc]
