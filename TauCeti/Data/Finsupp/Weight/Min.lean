@@ -11,6 +11,7 @@ public import Mathlib.Order.Int.ConditionallyCompleteOrder
 import Mathlib.Order.ConditionallyCompleteLattice.Finset
 import Mathlib.Order.Filter.Finite
 import Mathlib.Tactic.Linarith
+import TauCeti.Data.Finsupp.Weight
 
 /-!
 # The least weight of a finite set of exponents
@@ -37,6 +38,7 @@ exponents in `S` lexicographically, first by `ν`-weight and then by `μ`-weight
 * `TauCeti.minWeight_le_minWeight_of_subset`: the least weight is antitone on nonempty sets.
 * `TauCeti.eventually_weight_nsmul_add_le_iff`: for large `N`, the weight `N • ν + μ` orders a
   finite set of exponents lexicographically by `ν`-weight and then `μ`-weight.
+* `TauCeti.minWeight_nsmul_left`: the least weight scales with the weight vector.
 -/
 
 public section
@@ -118,5 +120,17 @@ theorem eventually_weight_nsmul_add_le_iff (ν μ : K → ℤ) (S : Finset (K �
   · simp [h]
   · simp only [h.not_gt, h.ne', false_and, or_self, iff_false, not_le]
     nlinarith [mul_le_mul_of_nonneg_left (Int.add_one_le_iff.2 h) N.cast_nonneg]
+
+/-- Multiplying the weight vector by a natural number multiplies the least weight. -/
+theorem minWeight_nsmul_left (d : ℕ) (ν : K → ℤ) (S : Finset (K →₀ ℤ)) :
+    minWeight (d • ν) S = d * minWeight ν S := by
+  rcases S.eq_empty_or_nonempty with rfl | hS
+  · simp
+  have hw (α : K →₀ ℤ) : Finsupp.weight (d • ν) α = d * Finsupp.weight ν α := by
+    rw [Finsupp.weight_smul_left, nsmul_eq_mul]
+  obtain ⟨α, hα, hαm⟩ := exists_weight_eq_minWeight ν hS
+  refine le_antisymm (hαm ▸ hw α ▸ minWeight_le hα) (hS.le_minWeight_iff.2 fun β hβ ↦ ?_)
+  rw [hw]
+  exact mul_le_mul_of_nonneg_left (minWeight_le hβ) (Int.natCast_nonneg d)
 
 end TauCeti

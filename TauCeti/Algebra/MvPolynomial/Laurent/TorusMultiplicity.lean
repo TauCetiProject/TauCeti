@@ -15,6 +15,7 @@ import TauCeti.Algebra.Algebra.Hom.Ker
 import TauCeti.Algebra.MvPolynomial.Laurent.KrullDimension
 import TauCeti.LinearAlgebra.Span.Range
 import TauCeti.RingTheory.Intersection.Proper
+import TauCeti.RingTheory.KrullDimension.Parameter
 import TauCeti.RingTheory.RegularLocalRing.CohenMacaulay
 
 /-!
@@ -84,6 +85,9 @@ the finite sum of the multiplicities over the common zeros.
 * `TauCeti.LaurentRing.torusMultiplicity_ne_top_of_mem_minimalPrimes`: in finitely many
   variables, the multiplicity at a point whose ideal is minimal over the ideal of the system is
   finite.
+* `TauCeti.LaurentRing.ringKrullDim_quotient_eq_one_of_le_torusIdeal`: for at most as many members
+  as variables, if the ideal of `x` is minimal over the ideal of the system, the components through
+  `x` of the zero scheme of the members other than `f i` are curves.
 * `TauCeti.LaurentRing.torusIdeal_mem_minimalPrimes`: over an algebraically closed field, in
   finitely many variables, a common zero of a system with finitely many common zeros gives a
   minimal prime over the ideal of the system.
@@ -322,6 +326,20 @@ theorem torusMultiplicity_ne_top_of_mem_minimalPrimes [Finite K] {f : ι → Lau
   have : IsNoetherianRing (LaurentRing k K) := Algebra.FiniteType.isNoetherianRing k _
   rw [torusMultiplicity_eq_localMultiplicity]
   exact Ideal.localMultiplicity_ne_top_of_mem_minimalPrimes h
+
+/-- If the ideal of `x` is minimal over the ideal of a system `f` of at most as many members as
+variables, that is, if `x` alone is a component of the zero scheme of the system, every component
+through `x` of the zero scheme of the members other than `f i` is a curve. -/
+theorem ringKrullDim_quotient_eq_one_of_le_torusIdeal [Finite ι]
+    (hι : Nat.card ι ≤ Nat.card K) {f : ι → LaurentRing k K} {i : ι} {x : K → kˣ}
+    (hx : torusIdeal x ∈ (Ideal.span (Set.range f)).minimalPrimes) {q : Ideal (LaurentRing k K)}
+    (hq : q ∈ (Ideal.span (f '' {i}ᶜ)).minimalPrimes) (hqx : q ≤ torusIdeal x) :
+    ringKrullDim (LaurentRing k K ⧸ q) = 1 := by
+  have : Finite K :=
+    Nat.finite_of_card_ne_zero ((Nat.card_pos_iff.2 ⟨⟨i⟩, inferInstance⟩).trans_le hι).ne'
+  refine Ideal.ringKrullDim_quotient_eq_one_of_mem_minimalPrimes_span_range k ?_ hx hq hqx
+  rw [height_eq_natCard_of_isMaximal, ENat.card_eq_coe_natCard]
+  exact_mod_cast hι
 
 /-- Over an algebraically closed field and in finitely many variables, if a system has only
 finitely many common zeros on the torus, then its multiplicity at every point is finite. -/

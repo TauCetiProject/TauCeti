@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Ideal.Height
 public import Mathlib.RingTheory.KrullDimension.Basic
 public import Mathlib.RingTheory.Jacobson.Artinian
 public import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 import Mathlib.RingTheory.Ideal.MinimalPrime.Noetherian
+import TauCeti.LinearAlgebra.Span.Complement
 import TauCeti.RingTheory.Ideal.LiesOver
 import TauCeti.RingTheory.KrullDimension.FiniteType
 
@@ -27,7 +29,10 @@ This construction works over finite fields as well as infinite fields.
 
 In the other direction, an irreducible scheme `V(q)` of finite type over a field that a single
 function `t` cuts in an isolated closed point has dimension at most one
-(`Ideal.ringKrullDim_quotient_le_one_of_mem_minimalPrimes_sup`).
+(`Ideal.ringKrullDim_quotient_le_one_of_mem_minimalPrimes_sup`). Hence, if a family of equations
+with at most as many members as the local dimension at a closed point `p` cuts out `p` as an
+isolated point, leaving out one equation leaves only curves through `p`
+(`Ideal.ringKrullDim_quotient_eq_one_of_mem_minimalPrimes_span_range`).
 
 ## References
 
@@ -103,5 +108,33 @@ theorem ringKrullDim_quotient_le_one_of_mem_minimalPrimes_sup (k : Type*) {A : T
     rwa [map_span, Set.image_singleton, Quotient.algebraMap_eq] at this
   rw [← TauCeti.height_eq_ringKrullDim_of_isMaximal k (p.map (Ideal.Quotient.mk q))]
   exact_mod_cast height_le_one_of_isPrincipal_of_mem_minimalPrimes _ _ hmin
+
+/-- On an affine scheme of finite type over a field, let `f` be a family of at most `height p`
+functions whose common zero set has the closed point `p` as an isolated point. Then every component
+through `p` of the common zero set of the functions other than `f i` is a curve. -/
+theorem ringKrullDim_quotient_eq_one_of_mem_minimalPrimes_span_range (k : Type*) {A ι : Type*}
+    [Field k] [CommRing A] [Algebra k A] [Algebra.FiniteType k A] {p q : Ideal A} [p.IsMaximal]
+    {f : ι → A} {i : ι} (hι : ENat.card ι ≤ p.height) (hp : p ∈ (span (Set.range f)).minimalPrimes)
+    (hq : q ∈ (span (f '' {i}ᶜ)).minimalPrimes) (hqp : q ≤ p) : ringKrullDim (A ⧸ q) = 1 := by
+  have : IsNoetherianRing A := Algebra.FiniteType.isNoetherianRing k A
+  have := hq.1.1
+  refine le_antisymm
+    (ringKrullDim_quotient_le_one_of_mem_minimalPrimes_sup k (p := p) (t := f i) ?_) ?_
+  · -- `p` is an isolated point of the zero set of `f i` on `V(q)`
+    have hspan : span (Set.range f) = span (f '' {i}ᶜ) ⊔ span {f i} := by
+      rw [sup_comm, ← Set.image_singleton]
+      exact (Submodule.span_image_sup_span_image_compl f {i}).symm
+    rw [hspan] at hp
+    exact ⟨⟨hp.1.1, sup_le hqp (le_sup_right.trans hp.1.2)⟩,
+      fun r hr hrp ↦ hp.2 ⟨hr.1, (sup_le_sup_right hq.1.2 _).trans hr.2⟩ hrp⟩
+  · -- `q` is minimal over fewer than `height p` elements, so it is not `p`
+    have hlt : q < p := by
+      refine lt_of_le_of_ne hqp fun h ↦ ?_
+      have hle := (height_le_encard_of_mem_minimalPrimes_span hq).trans (Set.encard_image_le f _)
+      rw [← Set.encard_add_encard_compl {i}, Set.encard_singleton, add_comm, ← h] at hι
+      have hfin := ne_top_of_le_ne_top (height_ne_top hq.1.1.ne_top) (le_self_add.trans hι)
+      exact ((ENat.add_one_le_iff hfin).1 hι).not_ge hle
+    exact (le_add_of_nonneg_left ringKrullDim_nonneg_of_nontrivial).trans
+      (TauCeti.ringKrullDim_quotient_add_one_le_of_lt hlt)
 
 end Ideal

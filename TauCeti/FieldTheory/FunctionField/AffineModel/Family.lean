@@ -22,6 +22,7 @@ import TauCeti.FieldTheory.FunctionField.Place.Center
 import TauCeti.FieldTheory.FunctionField.Place.OfLaurentSeries
 import TauCeti.RingTheory.Ideal.AlgebraMap
 import TauCeti.RingTheory.Ideal.MinimalPrime.Between
+import TauCeti.RingTheory.Ideal.MinimalPrime.Noetherian
 import TauCeti.RingTheory.Ideal.Quotient.FiniteType
 import TauCeti.RingTheory.Intersection.Proper
 import TauCeti.RingTheory.KrullDimension.Basic
@@ -279,8 +280,7 @@ variable (I t) in
 /-- If `A ⧸ I` is Noetherian, there are finitely many horizontal components. -/
 theorem finite_setOf_isHorizontalComponent [IsNoetherianRing (A ⧸ I)] :
     {q : PrimeSpectrum A | IsHorizontalComponent k I t q}.Finite :=
-  ((finite_minimalPrimes_of_isNoetherianRing_quotient (le_refl I)).preimage
-    fun _ _ _ _ ↦ PrimeSpectrum.ext).subset fun _ h ↦ h.mem_minimalPrimes
+  I.finite_setOf_asIdeal_mem_minimalPrimes.subset fun _ h ↦ h.mem_minimalPrimes
 
 /-- **The closure of a section is a horizontal component.** Let `A ⧸ I` be Noetherian, and let `ψ`
 be a `k`-algebra map from `A` to a domain of transcendence degree at most one over `k`, for instance
@@ -448,8 +448,7 @@ theorem finite_setOf_isMaximal_and_mem_minimalPrimes_sup (I : Ideal A) (t : A) (
     [IsNoetherianRing (A ⧸ I ⊔ Ideal.span {t - algebraMap k A ε})] :
     {p : PrimeSpectrum A | p.asIdeal.IsMaximal ∧
       p.asIdeal ∈ (I ⊔ Ideal.span {t - algebraMap k A ε}).minimalPrimes}.Finite :=
-  ((finite_minimalPrimes_of_isNoetherianRing_quotient le_rfl).preimage
-    fun _ _ _ _ ↦ PrimeSpectrum.ext).subset fun _ h ↦ h.2
+  (Ideal.finite_setOf_asIdeal_mem_minimalPrimes _).subset fun _ h ↦ h.2
 
 omit [Algebra.FiniteType k (A ⧸ I)] in
 /-- The isolated length of a Noetherian fibre is a finite sum. -/
