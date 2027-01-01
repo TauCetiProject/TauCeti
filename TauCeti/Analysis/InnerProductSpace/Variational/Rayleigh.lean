@@ -54,6 +54,8 @@ statement does not require attainment.
   variational eigenvalue.
 * `IsCoercive.isLeast_rayleighQuotient`: **the Rayleigh principle**, `‖S‖⁻¹` is the minimum of
   the Rayleigh quotient.
+* `IsCoercive.exists_isLeast_rayleighQuotient`: the Rayleigh quotient attains its minimum also for
+  a form that is not symmetric.
 * `IsCoercive.isGreatest_inv_norm_formSolutionOperator`: `‖S‖⁻¹` is the optimal constant in
   the inequality `C ‖J v‖² ≤ B v v`.
 * `IsCoercive.le_inv_norm_formSolutionOperator`: every constant in that inequality is at most
@@ -165,6 +167,24 @@ theorem isLeast_rayleighQuotient (hB : IsCoercive B) {J : V →L[ℝ] H}
   · rintro r ⟨v, hJv, rfl⟩
     rw [le_div_iff₀ (by positivity : (0 : ℝ) < ‖J v‖ ^ 2)]
     exact hB.inv_norm_formSolutionOperator_mul_norm_apply_sq_le J hsymm v
+
+/-- **The Rayleigh quotient of a coercive form attains its minimum**, also when the form is not
+symmetric: for `J ≠ 0` compact, `B v v / ‖J v‖²` has a least value over the vectors with `J v ≠ 0`.
+The quotient only depends on the symmetric part of `B`, to which
+`IsCoercive.isLeast_rayleighQuotient` applies. -/
+theorem exists_isLeast_rayleighQuotient (hB : IsCoercive B) {J : V →L[ℝ] H}
+    (hJ : IsCompactOperator J) (hJne : J ≠ 0) :
+    ∃ m : ℝ, IsLeast {r : ℝ | ∃ v : V, J v ≠ 0 ∧ B v v / ‖J v‖ ^ 2 = r} m := by
+  have hdiag (v : V) : ((1 / 2 : ℝ) • (B + B.flip)) v v = B v v := by
+    simp only [smul_apply, add_apply, ContinuousLinearMap.flip_apply, smul_eq_mul]
+    ring
+  have hS : IsCoercive ((1 / 2 : ℝ) • (B + B.flip)) := by
+    obtain ⟨C, hC, hle⟩ := hB
+    exact ⟨C, hC, fun v ↦ (hle v).trans_eq (hdiag v).symm⟩
+  have h := hS.isLeast_rayleighQuotient hJ (fun u v ↦ by
+    simp only [smul_apply, add_apply, ContinuousLinearMap.flip_apply, add_comm]) hJne
+  simp only [hdiag] at h
+  exact ⟨_, h⟩
 
 /-- **A constant in the Poincaré inequality is at most `‖S‖⁻¹`**: if `J ≠ 0` and
 `C ‖J v‖² ≤ B v v` for every `v`, then `C ≤ ‖S‖⁻¹`. Symmetry of `B` is not used. -/

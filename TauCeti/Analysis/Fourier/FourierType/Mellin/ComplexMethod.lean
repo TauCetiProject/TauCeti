@@ -12,7 +12,7 @@ import TauCeti.Analysis.Fourier.FourierType.ComplexMethod
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Density
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.SemicontinuousMajorant
 import TauCeti.Data.ENNReal.InterpolatedExponent
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm.Basic
 
 /-!
 # Fourier type and the complex method: Peetre's embedding of the real method

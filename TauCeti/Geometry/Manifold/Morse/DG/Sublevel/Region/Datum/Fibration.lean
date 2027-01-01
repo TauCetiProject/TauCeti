@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.CellChains
 public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Fibration.QuasiIso
-public import TauCeti.Topology.PathSpace.Moore.Track.Homotopy
+public import TauCeti.Topology.PathSpace.Moore.OverMap.Pullback
+import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.MooreReplacement
 
 /-!
 # The fibration theorem for a DG Morse datum of a region
@@ -29,7 +30,7 @@ does not record such chains. Over a ring whose only unit is `1` they exist, and 
 here (`TauCeti.DGMorseRegionDatum.latourCellChains`), for all maps `p` and all degrees at once. The
 comparisons for cell chains of different data carry the direct maps between data to maps of
 homotopy pullbacks, as is proved in the file
-`TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.DirectMap.Fibration`.
+`TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.CellChains.DirectMap.Fibration`.
 
 ## Main definitions
 
@@ -139,14 +140,14 @@ def homotopyPullbackHomologyMap (p : C(Z, Y)) (n : ℕ) :
       ((normalizedCubicalChainComplex k).obj
         (TopCat.of (MooreReplacementPullback p φ))).homology n :=
   Γ.fibrationHomologyMap p n ≫ homologyMap ((normalizedCubicalChainComplex k).map (TopCat.ofHom
-    (MooreReplacementPullback.homotopyEquivOfHomotopy p D.evalHomotopy.symm).toFun)) n
+    ((MooreOverMap.ofTrack D.evalHomotopy.symm).replacementPullbackMap p))) n
 
 /-- The comparison of a DG Morse datum for its given map is the fibration comparison followed by the
 map which the homotopy between the given map and the evaluation map induces. -/
 theorem homotopyPullbackHomologyMap_def (p : C(Z, Y)) (n : ℕ) :
     Γ.homotopyPullbackHomologyMap p n = Γ.fibrationHomologyMap p n ≫
       homologyMap ((normalizedCubicalChainComplex k).map (TopCat.ofHom
-        (MooreReplacementPullback.homotopyEquivOfHomotopy p D.evalHomotopy.symm).toFun)) n :=
+        ((MooreOverMap.ofTrack D.evalHomotopy.symm).replacementPullbackMap p))) n :=
   (rfl)
 
 /-- **Naturality in maps over `Y`** of the comparison of a DG Morse datum for its given map: for a
@@ -163,8 +164,7 @@ theorem homologyMap_complexFunctor_map_homotopyPullbackHomologyMap {Z'' : Type}
   rw [homotopyPullbackHomologyMap_def, homotopyPullbackHomologyMap_def,
     homologyMap_complexFunctor_map_fibrationHomologyMap_assoc, Category.assoc]
   simp only [← homologyMap_comp, ← Functor.map_comp, ← TopCat.ofHom_comp,
-    MooreReplacementPullback.homotopyEquivOfHomotopy_toFun,
-    MooreReplacementPullback.mapOver_comp_mapTrack]
+    MooreOverMap.mapOver_comp_replacementPullbackMap]
 
 variable (hD : D.IsSublevelRegion)
 
@@ -211,8 +211,8 @@ the homotopy pullback of `p` and `φ`. -/
 theorem isIso_homotopyPullbackHomologyMap (p : C(Z, Y)) (n : ℕ) :
     IsIso (Γ.homotopyPullbackHomologyMap p n) := by
   have := Γ.isIso_fibrationHomologyMap hD p n
-  have := (MooreReplacementPullback.homotopyEquivOfHomotopy p
-    D.evalHomotopy.symm).quasiIso_normalizedCubicalChainComplex_map (k := k)
+  have := MooreOverMap.quasiIso_normalizedCubicalChainComplex_map_replacementPullbackMap_ofTrack k
+    D.evalHomotopy.symm p
   rw [homotopyPullbackHomologyMap_def]
   infer_instance
 

@@ -194,10 +194,7 @@ example (k : Type u) [Field k] :
       k 2).connectedSpace
   have : Algebra.Smooth k (SpecialLinear.coordinateHopfAlgebra k (1 + 1)) :=
     SpecialLinear.instSmoothCoordinateHopfAlgebra k 2
-  have hinj : Function.Injective ι := by
-    have := BialgHom.injective_map_unipotent_parabolic_oppositeCocharacter_comp_comul
-      (SpecialLinear.simpleCorootCocharacter 1 k 0)
-    rwa [← BialgHom.bigCellCoordinateMap_toLinearMap] at this
+  have hinj : Function.Injective ι := BialgHom.bigCellCoordinateMap_injective _
   have hd : d * h = 1 := hinj (by rw [map_mul, map_one]; exact ha)
   -- The entry `d` vanishes at a matrix representing the nontrivial Weyl group element.
   let w : Matrix.SpecialLinearGroup (Fin 2) k := ⟨!![0, 1; -1, 0], by simp [Matrix.det_fin_two_of]⟩
