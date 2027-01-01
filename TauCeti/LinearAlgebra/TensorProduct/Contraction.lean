@@ -67,6 +67,6 @@ theorem Submodule.FG.exists_forall_sum_tensorComponent_tmul_eq {R W : Type*} [Co
   have hz : v.lTensor M (c.lTensor M z) = z := by
     rw [← ht, ← LinearMap.lTensor_comp_apply, ← LinearMap.lTensor_comp_apply, h]
   -- Reconstruct the image of `z` in `M ⊗[R] Rⁿ` from its coordinates, and apply `v`.
-  have := congrArg (v.lTensor M) (LinearMap.sum_tensorComponent_tmul (fun j ↦ Pi.single j 1)
-    (fun j ↦ .proj j) (fun x ↦ (pi_eq_sum_univ' x).symm) (c.lTensor M z))
+  have := congrArg (v.lTensor M) (LinearMap.sum_tensorComponent_tmul Finset.univ
+    (fun j ↦ Pi.single j 1) (fun j ↦ .proj j) (fun x ↦ (pi_eq_sum_univ' x).symm) (c.lTensor M z))
   simpa only [map_sum, LinearMap.lTensor_tmul, LinearMap.tensorComponent_lTensor, hz] using this

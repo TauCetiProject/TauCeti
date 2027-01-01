@@ -150,7 +150,8 @@ theorem representationComodule_basePointsRepresentation :
   intro m
   rw [representationComodule_coact_apply]
   refine (Finset.sum_congr rfl fun g _ ↦ ?_).trans
-    (LinearMap.sum_tensorComponent_tmul (delta R G) (fun g ↦ (eval R G g).toLinearMap)
+    (LinearMap.sum_tensorComponent_tmul Finset.univ (delta R G)
+      (fun g ↦ (eval R G g).toLinearMap)
       (fun x ↦ by
         simpa only [AlgHom.toLinearMap_apply, eval_apply] using (eq_sum_smul_delta R G x).symm)
       (Comodule.coact (R := R) (C := coordinateRing R G) m))
