@@ -37,8 +37,11 @@ twist, and the sum above is the same for `ρ` and for the twist.
 
 ## Main results
 
+* `Representation.exists_forall_finsum_smul_eq_of_star_mul_self`: the normalized orthogonality
+  relation for a linear form `l` whose matrix coefficients have finite support on `G ⧸ H`, if the
+  `a(h)` have absolute value one.
 * `Representation.HasCompactMatrixCoefficientsModCenter.exists_forall_finsum_smul_eq`: the
-  normalized orthogonality relation.
+  normalized orthogonality relation for a representation that is compact modulo the centre.
 
 ## References
 
@@ -99,9 +102,14 @@ private theorem exists_isInvariantSesqForm_apply_eq_finsum [PartialOrder 𝕜] [
       simp [F, ← hi, hw0])
     simpa [F] using hy
 
-/-- The orthogonality relation when `l ∘ ρ(h)`, for `h ∈ H`, is the multiple of `l` by a scalar of
-absolute value one. -/
-private theorem exists_forall_finsum_smul_eq_of_star_mul_self [PartialOrder 𝕜]
+/-- **Schur orthogonality for a linear form with finitely supported matrix coefficients.** Let `ρ` be
+irreducible and smooth over a star-ordered field, and `l ≠ 0` a linear form fixed by a compact
+subgroup `K` whose invariants are finite-dimensional. Let `H` be a subgroup such that `l ∘ ρ(h)`,
+for `h ∈ H`, is the multiple of `l` by a scalar of absolute value one, and such that for every `w`
+the function `x ↦ l(ρ(x⁻¹) w)` on the chosen representatives of `G ⧸ H` has finite support. Then
+there is a vector `v` such that `∑_x l(ρ(x⁻¹) w) ρ(x) v = w` for all `w`, where `x` runs over
+`G ⧸ H`, and such that `ρ(h) v = u v` whenever `h ∈ H` and `l ∘ ρ(h) = u l`. -/
+theorem exists_forall_finsum_smul_eq_of_star_mul_self [PartialOrder 𝕜]
     [StarOrderedRing 𝕜] [TopologicalSpace G] [SeparatelyContinuousMul G] [IsSmooth ρ]
     [ρ.IsIrreducible] (H K : Subgroup G) [CompactSpace K]
     [FiniteDimensional 𝕜 (invariants (ρ.comp K.subtype))] {l : Dual 𝕜 V} (hl0 : l ≠ 0)
