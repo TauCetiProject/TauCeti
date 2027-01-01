@@ -8,11 +8,12 @@ module
 public import Mathlib.Algebra.Group.AddChar
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 
 import TauCeti.Topology.Algebra.AddChar
 
 /-!
-# Additive characters of the finite adeles trivial on the integral adeles
+# Additive characters of the finite adeles
 
 Let `R` be a Dedekind domain with fraction field `K`, let `𝔸ᶠ` be its finite adele ring and
 `Ô = ∏_v 𝒪_v` the integral finite adeles. By strong approximation `𝔸ᶠ = K + Ô`, and `K ∩ Ô = R`
@@ -31,10 +32,15 @@ The extension pairs `𝔸ᶠ` with `Ô` through `(z, u) ↦ ψ (z u)`: the `z` w
 `r ∈ R` (`forall_extendAddChar_mul_eq_one_iff`). For the trace character of a number field this
 set of `x` is the inverse different.
 
+Any additive character `ψ` of `𝔸ᶠ` has a local component `ψ_v (x) = ψ (single K v x)` at each finite
+place `v`, a character of `K_v` (`IsDedekindDomain.FiniteAdeleRing.localAddChar`).
+
 ## Main definitions
 
 * `IsDedekindDomain.FiniteAdeleRing.extendAddChar`: the extension of a character of `K` trivial on
   `R` to a character of the finite adeles trivial on the integral finite adeles.
+* `IsDedekindDomain.FiniteAdeleRing.localAddChar`: the local component at `v` of a character of the
+  finite adeles.
 
 ## Main results
 
@@ -202,5 +208,24 @@ theorem forall_extendAddChar_mul_eq_one_iff (z : FiniteAdeleRing R K) :
       extendAddChar_add_of_mem_integralAdeles χ hχ hrU,
       IsScalarTower.algebraMap_apply R K (FiniteAdeleRing R K), ← map_mul, extendAddChar_algebraMap,
       hxR]
+
+/-! ### Local components -/
+
+/-- **The local component at `v`** of an additive character `ψ` of the finite adeles: the character
+`ψ_v (x) = ψ (x)` of `K_v`, where `x ∈ K_v` is regarded as a finite adele supported at `v`. -/
+def localAddChar (ψ : AddChar (FiniteAdeleRing R K) M) (v : HeightOneSpectrum R) :
+    AddChar (v.adicCompletion K) M :=
+  ψ.compAddMonoidHom (single K v).toLinearMap.toAddMonoidHom
+
+/-- `ψ_v (x)` is the value of `ψ` at the finite adele supported at `v` with component `x`. -/
+@[simp]
+theorem localAddChar_apply (ψ : AddChar (FiniteAdeleRing R K) M) (v : HeightOneSpectrum R)
+    (x : v.adicCompletion K) : localAddChar ψ v x = ψ (single K v x) :=
+  (rfl)
+
+/-- As a function, `ψ_v` is `ψ` composed with the inclusion of `K_v` in the finite adeles. -/
+theorem coe_localAddChar (ψ : AddChar (FiniteAdeleRing R K) M) (v : HeightOneSpectrum R) :
+    ⇑(localAddChar ψ v) = ψ ∘ single K v :=
+  funext (localAddChar_apply ψ v)
 
 end IsDedekindDomain.FiniteAdeleRing

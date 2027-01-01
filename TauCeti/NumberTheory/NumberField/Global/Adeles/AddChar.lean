@@ -52,6 +52,8 @@ complex embeddings above `w` identifies `K_w` with `ℂ`.
 * `TauCeti.GlobalNumberFields.infiniteAdeleAddChar`: the character `e(-∑_w Tr_{K_w/ℝ} x_w)` of the
   infinite adeles.
 * `TauCeti.GlobalNumberFields.adeleAddChar`: the standard character `ψ` of the adeles.
+* `TauCeti.GlobalNumberFields.finiteAddChar`: the finite part `a ↦ ψ (0, a)` of any character `ψ` of
+  the adeles, with values in `ℂˣ`.
 
 ## Main results
 
@@ -451,5 +453,17 @@ theorem adeleAddChar_apply_of_isTotallyComplex [IsTotallyComplex K] (x : 𝔸[K]
       (-∑ w, 2 * (Completion.extensionEmbedding w (x.1 w)).re) * finiteAdeleAddChar K x.2 := by
   simp [adeleAddChar_apply, infiniteAdeleAddChar_apply, infiniteAdeleTrace_apply,
     IsTotallyComplex.mult_eq]
+
+/-! ### The finite part of a character of the adeles -/
+
+/-- The finite part `ψ_f (a) = ψ (0, a)` of a character `ψ` of the adeles, with values in `ℂˣ`. -/
+def finiteAddChar (ψ : AddChar 𝔸[K] Circle) : AddChar (FiniteAdeleRing (𝓞 K) K) ℂˣ :=
+  Circle.toUnits.compAddChar (ψ.compAddMonoidHom (AddMonoidHom.inr _ _))
+
+/-- `ψ_f (a) = ψ (0, a)`. -/
+@[simp]
+theorem finiteAddChar_apply (ψ : AddChar 𝔸[K] Circle) (a : FiniteAdeleRing (𝓞 K) K) :
+    finiteAddChar ψ a = Circle.toUnits (ψ (0, a)) :=
+  (rfl)
 
 end TauCeti.GlobalNumberFields

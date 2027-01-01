@@ -59,23 +59,6 @@ namespace Representation
 variable {R : Type*} [CommRing R] [IsDedekindDomain R] {K : Type*} [Field K] [Algebra R K]
   [IsFractionRing R K] [DecidableEq (HeightOneSpectrum R)] {n : ℕ} {k : Type*}
 
-omit [DecidableEq (HeightOneSpectrum R)] in
-/-- An upper unitriangular matrix over `K_v`, extended by the identity to the other places, is upper
-unitriangular. -/
-private theorem ofAdicCompletionGL_mem (v : HeightOneSpectrum R)
-    {u : GL (Fin (n + 1)) (v.adicCompletion K)} (hu : u ∈ upperUnitriangularGroup _ _) :
-    ofAdicCompletionGL K v u ∈ upperUnitriangularGroup (Fin (n + 1)) (FiniteAdeleRing R K) := by
-  rw [UpperUnitriangularGroup.mem_iff] at hu ⊢
-  refine (isUpperUnitriangular_iff _).2 ⟨fun i j hij ↦ ?_, fun i ↦ ?_⟩
-  · simp [ofAdicCompletionMatrix_apply, hu.isUpperTriangular hij, one_apply_ne (ne_of_gt hij)]
-  · simp [ofAdicCompletionMatrix_apply, hu.apply_diag i]
-
-omit [DecidableEq (HeightOneSpectrum R)] in
-private theorem ofAdicCompletionGL_apply_succ (v : HeightOneSpectrum R)
-    (u : GL (Fin (n + 1)) (v.adicCompletion K)) (i : Fin n) :
-    (ofAdicCompletionGL K v u) i.castSucc i.succ = single K v (u i.castSucc i.succ) := by
-  simp [ofAdicCompletionMatrix_apply, one_apply_ne i.castSucc_lt_succ.ne]
-
 section CommRing
 
 variable [CommRing k] {W : HeightOneSpectrum R → Type*} [∀ v, AddCommGroup (W v)]
@@ -94,11 +77,11 @@ theorem comp_tprodUpdate_mem_whittakerFunctionals {ℓ : Dual k (RestrictedTenso
     (hf : {v | f v ≠ w v}.Finite) (v : HeightOneSpectrum R) :
     ℓ ∘ₗ tprodUpdate k f hf v ∈ (ρ v).whittakerFunctionals (localAddChar ψ v) := by
   refine mem_whittakerFunctionals_iff.2 fun u hu x ↦ ?_
-  have h := mem_whittakerFunctionals_iff.1 hℓ _ (ofAdicCompletionGL_mem v hu)
-    (tprodUpdate k f hf v x)
+  have h := mem_whittakerFunctionals_iff.1 hℓ _
+    ((ofAdicCompletionGL_mem_upperUnitriangularGroup_iff v).2 hu) (tprodUpdate k f hf v x)
   rw [restrictedTensorGL_ofAdicCompletionGL_tprodUpdate] at h
-  simpa only [ofAdicCompletionGL_apply_succ, ← map_sum, localAddChar_apply, LinearMap.comp_apply]
-    using h
+  simpa only [coe_ofAdicCompletionGL, ofAdicCompletionMatrix_apply_of_ne v _
+    Fin.castSucc_lt_succ.ne, ← map_sum, localAddChar_apply, LinearMap.comp_apply] using h
 
 /-- **A product of local Whittaker functionals is a Whittaker functional** of the restricted tensor
 product, for a continuous character `ψ` of the finite adeles. -/
@@ -120,30 +103,21 @@ theorem dualProd_mem_whittakerFunctionals [TopologicalSpace k] [T2Space k] (hψ 
       exact hu.map (proj K v : _ →+* v.adicCompletion K))]
     congr 3
     simp [a, ← proj_apply, map_sum]
-  have hfin {f : ∀ v, W v} (hf : {v | f v ≠ w v}.Finite) :
-      {v | l v (f v) ≠ 1}.Finite :=
-    (hf.union hl).subset fun v hv ↦ by
-      by_contra h
-      simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_not] at h
-      exact hv (by rw [h.1, h.2])
   -- At almost all `v` both `f v` and its translate have value `1`, which forces `ψ_v (a_v) = 1`.
   have hψfin : {v | localAddChar ψ v (a v) ≠ 1}.Finite := by
-    refine ((hfin hf).union (hfin (finite_setOf_map_ne _
+    refine ((finite_setOf_map_ne l hl hf).union (finite_setOf_map_ne l hl (finite_setOf_map_ne _
       (finite_setOf_map_proj_apply_ref_ne hw u) hf))).subset fun v hv ↦ ?_
     by_contra h
     simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_not] at h
     rw [hloc, h.1, mul_one, Units.val_eq_one] at h
     exact hv h.2
-  have hprod : ψ a = ∏ᶠ v, localAddChar ψ v (a v) := by
-    rw [finprod_eq_prod_of_mulSupport_subset (s := hψfin.toFinset) _
-      (by simp [Function.mulSupport])]
-    exact (hasProd_localAddChar hψ a).unique (hasProd_prod_of_ne_finset_one fun v hv ↦ by
-      simpa using hv)
-  rw [LinearMap.comp_apply, restrictedTensorGL_tprod, dualProd_tprod, LinearMap.smul_apply,
-    dualProd_tprod, smul_eq_mul, hprod, ← Units.coeHom_apply,
-    MonoidHom.map_finprod _ hψfin, ← finprod_mul_distrib _ (hfin hf)]
-  · exact finprod_congr hloc
-  · exact hψfin.subset fun v hv h ↦ hv (by simp [h])
+  have hψcoe : (ψ a : k) = ∏ᶠ v, (localAddChar ψ v (a v) : k) := by
+    rw [eq_finprod_localAddChar hψ hψfin]
+    exact (Units.coeHom k).map_finprod hψfin
+  simp only [LinearMap.comp_apply, restrictedTensorGL_tprod, dualProd_tprod, LinearMap.smul_apply,
+    smul_eq_mul, hloc, hψcoe]
+  exact finprod_mul_distrib (hψfin.subset fun v hv h ↦ hv (by simp [h]))
+    (finite_setOf_map_ne l hl hf)
 
 /-- **The factors of a generic restricted tensor product are generic.** -/
 theorem IsWhittakerGeneric.of_restrictedTensorGL
@@ -159,7 +133,8 @@ tensor product over the finite places. -/
 theorem rank_whittakerFunctionals_restrictedTensorGL_le_one [IsDomain k]
     (h : ∀ v, Module.rank k ((ρ v).whittakerFunctionals (localAddChar ψ v)) ≤ 1) :
     Module.rank k ((restrictedTensorGL ρ w hw).whittakerFunctionals ψ) ≤ 1 :=
-  rank_le_one h fun _ ↦ comp_tprodUpdate_mem_whittakerFunctionals
+  rank_submodule_dual_le_one_of_forall_comp_tprodUpdate_mem h fun _ ↦
+    comp_tprodUpdate_mem_whittakerFunctionals
 
 /-- **Factorization of Whittaker functions.** Suppose that the Whittaker functionals of each `ρ v`
 are unique up to scalars. Let `l v` be Whittaker functionals of `ρ v`, and `⨂ₜ f₀` a pure tensor

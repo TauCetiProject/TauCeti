@@ -19,6 +19,9 @@ tensor product. This map is injective if the other entries admit linear forms
 whose values act injectively on the varying factor. The fixed entries need only
 agree with the reference family outside a finite set.
 
+A property of all pure tensors can be proved by changing one entry at a time, until the tensor
+becomes a fixed one (`TauCeti.RestrictedTensor.update_induction`).
+
 ## References
 
 * D. Flath, *Decomposition of representations into tensor products*,
@@ -33,6 +36,27 @@ noncomputable section
 namespace TauCeti.RestrictedTensor
 
 variable {ι : Type*} [DecidableEq ι] {W : ι → Type*} {w : ∀ i, W i}
+
+/-- **Induction on the number of entries in which a family differs from a fixed one**: if a property
+of families `f` which differ from `w` in finitely many entries holds for `f₀`, and holds for `f`
+whenever it holds after one entry of `f` is replaced by that of `f₀`, then it holds for all `f`. -/
+theorem update_induction {f₀ : ∀ i, W i} {P : ∀ f : ∀ i, W i, {i | f i ≠ w i}.Finite → Prop}
+    (hf₀ : {i | f₀ i ≠ w i}.Finite) (base : P f₀ hf₀)
+    (step : ∀ f hf j, P (Function.update f j (f₀ j)) (hf.setOf_update_ne j _) → P f hf)
+    (f : ∀ i, W i) (hf : {i | f i ≠ w i}.Finite) : P f hf := by
+  have hfin : {i | f i ≠ f₀ i}.Finite := hf.setOf_ne_trans (hf₀.subset fun _ h h' ↦ h h'.symm)
+  generalize hS : hfin.toFinset = S
+  replace hS (i : ι) : f i ≠ f₀ i ↔ i ∈ S := by simp [← hS]
+  clear hfin
+  induction S using Finset.induction_on generalizing f with
+  | empty =>
+    obtain rfl : f = f₀ := funext fun i ↦ by simpa using hS i
+    exact base
+  | insert j S hj ih =>
+    refine step f hf j (ih _ _ fun i ↦ ?_)
+    obtain rfl | hij := eq_or_ne i j
+    · simp [hj]
+    · simpa [hij] using hS i
 
 variable {R : Type*} [CommSemiring R] [∀ i, AddCommMonoid (W i)] [∀ i, Module R (W i)]
 

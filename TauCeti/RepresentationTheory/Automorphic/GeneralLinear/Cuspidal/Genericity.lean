@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Automorphic.GeneralLinear.Cuspidal.Wh
 public import TauCeti.RepresentationTheory.FunLeft
 public import TauCeti.RepresentationTheory.Subrepresentation
 public import TauCeti.RepresentationTheory.Whittaker.RestrictedTensor
+import TauCeti.LinearAlgebra.Projectivization.Basic
 
 /-!
 # Genericity of cuspidal representations and factorization of Whittaker functions
@@ -32,11 +33,14 @@ Whittaker functional. This file draws three conclusions.
   functionals are unique.
 * *Factorization.* Suppose that the Whittaker functionals of each `ρ v` are unique up to scalars,
   and let `f` be an equivariant map from `⨂'_v ρ v` to the cuspidal functions. Then
-  `W_{f(⨂ₜ t)}(g) = W_∞(g_∞) ∏_v W_{t v}(g_v)`, where `W_{t v}` is a Whittaker function of `t v` and
-  `W_∞(x) = W_{f(⨂ₜ t₀)}(x, 1)` for a fixed pure tensor `⨂ₜ t₀`.
+  `W_{f(⨂ₜ t)}(g) = W_∞(g_∞) ∏_v W_{t v}(g_v)`. Here `W_{t v}` is the Whittaker function of `t v`
+  for a fixed Whittaker functional `l v` of `ρ v`, and `W_∞(x) = W_{f(⨂ₜ t₀)}(x, 1)` for a fixed
+  pure tensor `⨂ₜ t₀` with `l v (t₀ v) = 1` for all `v`.
 
 An irreducible cuspidal representation `π = π_∞ ⊗ π_f` gives maps `f` as above, one for each vector
-of `π_∞`. The uniqueness of Whittaker functionals is a hypothesis throughout.
+of `π_∞`. The uniqueness of the local Whittaker functionals is a hypothesis of the factorization
+theorems only. Multiplicity one has the space `L` as a parameter instead, and genericity needs
+neither.
 
 ## Main definitions
 
@@ -54,7 +58,7 @@ of `π_∞`. The uniqueness of Whittaker functionals is a hypothesis throughout.
   `TauCeti.GlobalNumberFields.isWhittakerGeneric_localAddChar_of_intertwiningMap_ne_zero`: global
   and local genericity.
 * `TauCeti.GlobalNumberFields.rank_comap_cuspidalToWhittakerFunctionals_le_one`,
-  `TauCeti.GlobalNumberFields.range_eq_of_rank_le_one`: multiplicity one.
+  `TauCeti.GlobalNumberFields.range_eq_of_cuspidalToWhittakerFunctionals_mem`: multiplicity one.
 * `TauCeti.GlobalNumberFields.whittakerCoefficient_tprod_eq_mul_finprod`,
   `TauCeti.GlobalNumberFields.exists_whittakerCoefficient_tprod_eq_mul_finprod`: factorization.
 
@@ -227,7 +231,7 @@ theorem rank_comap_cuspidalToWhittakerFunctionals_le_one (hψ : Continuous ψ) (
 
 /-- Two nonzero equivariant maps from `π` to the cuspidal functions are proportional, if their
 Whittaker functionals lie in a space of dimension at most one. -/
-theorem exists_units_smul_eq_of_rank_le_one (hψ : Continuous ψ) (h1 : ψ ≠ 1)
+theorem exists_units_smul_eq_of_cuspidalToWhittakerFunctionals_mem (hψ : Continuous ψ) (h1 : ψ ≠ 1)
     (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1)
     {L : Submodule ℂ (π.whittakerFunctionals (Circle.toUnits.compAddChar ψ))}
     (hL : Module.rank ℂ L ≤ 1)
@@ -236,20 +240,15 @@ theorem exists_units_smul_eq_of_rank_le_one (hψ : Continuous ψ) (h1 : ψ ≠ 1
     (hfL' : cuspidalToWhittakerFunctionals π hψ hK f' ∈ L) (hf : f ≠ 0) (hf' : f' ≠ 0) :
     ∃ c : ℂˣ, (c : ℂ) • f = f' := by
   have hinj := cuspidalToWhittakerFunctionals_injective (π := π) hψ h1 hK
-  have := Module.Free.of_divisionRing ℂ L
-  obtain ⟨ℓ, hℓ⟩ := (rank_submodule_le_one_iff' L).1 hL
-  obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.1 (hℓ hfL)
-  obtain ⟨b, hb⟩ := Submodule.mem_span_singleton.1 (hℓ hfL')
-  have ha0 : a ≠ 0 := fun h ↦
-    hf ((injective_iff_map_eq_zero _).1 hinj f (by rw [← ha, h, zero_smul]))
-  have hb0 : b ≠ 0 := fun h ↦
-    hf' ((injective_iff_map_eq_zero _).1 hinj f' (by rw [← hb, h, zero_smul]))
-  refine ⟨Units.mk0 (b / a) (div_ne_zero hb0 ha0), hinj ?_⟩
-  rw [Units.val_mk0, map_smul, ← ha, ← hb, smul_smul, div_mul_cancel₀ _ ha0]
+  have hne {g : IntertwiningMap π (cuspidalFunctions K n).toRepresentation} (hg : g ≠ 0) :
+      cuspidalToWhittakerFunctionals π hψ hK g ≠ 0 := (map_ne_zero_iff _ hinj).2 hg
+  obtain ⟨c, hc⟩ := (Projectivization.mk_eq_mk_iff ℂ _ _ _ _).1
+    (Projectivization.mk_eq_mk_of_mem_of_rank_le_one hL hfL' hfL (hne hf') (hne hf))
+  exact ⟨c, hinj (by rw [map_smul, ← Units.smul_def, hc])⟩
 
 /-- **Multiplicity one**: two nonzero equivariant maps from `π` to the cuspidal functions have the
 same image, if their Whittaker functionals lie in a space of dimension at most one. -/
-theorem range_eq_of_rank_le_one (hψ : Continuous ψ) (h1 : ψ ≠ 1)
+theorem range_eq_of_cuspidalToWhittakerFunctionals_mem (hψ : Continuous ψ) (h1 : ψ ≠ 1)
     (hK : ∀ ξ : K, ψ (algebraMap K 𝔸[K] ξ) = 1)
     {L : Submodule ℂ (π.whittakerFunctionals (Circle.toUnits.compAddChar ψ))}
     (hL : Module.rank ℂ L ≤ 1)
@@ -257,7 +256,8 @@ theorem range_eq_of_rank_le_one (hψ : Continuous ψ) (h1 : ψ ≠ 1)
     (hfL : cuspidalToWhittakerFunctionals π hψ hK f ∈ L)
     (hfL' : cuspidalToWhittakerFunctionals π hψ hK f' ∈ L) (hf : f ≠ 0) (hf' : f' ≠ 0) :
     f.range = f'.range := by
-  obtain ⟨c, rfl⟩ := exists_units_smul_eq_of_rank_le_one hψ h1 hK hL hfL hfL' hf hf'
+  obtain ⟨c, rfl⟩ :=
+    exists_units_smul_eq_of_cuspidalToWhittakerFunctionals_mem hψ h1 hK hL hfL hfL' hf hf'
   refine SetLike.ext fun φ ↦ ?_
   rw [IntertwiningMap.mem_range, IntertwiningMap.mem_range]
   refine ⟨fun ⟨v, hv⟩ ↦ ⟨(↑c⁻¹ : ℂ) • v, ?_⟩, fun ⟨v, hv⟩ ↦ ⟨(c : ℂ) • v, ?_⟩⟩
@@ -270,26 +270,8 @@ end Global
 
 section Finite
 
-/-- The finite part `ψ_f (a) = ψ (0, a)` of a character `ψ` of the adeles, with values in `ℂˣ`. -/
-def finiteAddChar (ψ : AddChar 𝔸[K] Circle) : AddChar (FiniteAdeleRing (𝓞 K) K) ℂˣ :=
-  Circle.toUnits.compAddChar (ψ.compAddMonoidHom (AddMonoidHom.inr _ _))
-
-/-- `ψ_f (a) = ψ (0, a)`. -/
-@[simp]
-theorem finiteAddChar_apply (a : FiniteAdeleRing (𝓞 K) K) :
-    finiteAddChar ψ a = Circle.toUnits (ψ (0, a)) :=
-  (rfl)
-
 variable {V : Type*} [AddCommGroup V] [Module ℂ V]
   {σ : Representation ℂ (GL (Fin (n + 1)) (FiniteAdeleRing (𝓞 K) K)) V}
-
-private theorem ofFiniteGL_mem_upperUnitriangularGroup
-    {u : GL (Fin (n + 1)) (FiniteAdeleRing (𝓞 K) K)} (hu : u ∈ upperUnitriangularGroup _ _) :
-    (ofFiniteGL u : GL (Fin (n + 1)) 𝔸[K]) ∈ upperUnitriangularGroup _ _ := by
-  rw [UpperUnitriangularGroup.mem_iff] at hu ⊢
-  refine (isUpperUnitriangular_iff _).2 ⟨fun i j hij ↦ ?_, fun i ↦ ?_⟩
-  · rw [ofFiniteGL_apply, hu.isUpperTriangular hij, one_apply_ne (ne_of_gt hij), Prod.mk_zero_zero]
-  · rw [ofFiniteGL_apply, hu.apply_diag i, one_apply_eq, Prod.mk_one_one]
 
 /-- **The Whittaker functional `v ↦ W_{f v}(x, 1)`** of a representation `σ` of `GLₙ₊₁(𝔸_f)`, for
 an equivariant map `f` from `σ` to the cuspidal functions and `x ∈ GLₙ₊₁(K_∞)`. Its character is the
@@ -304,13 +286,11 @@ def finiteWhittakerFunctional (hψ : Continuous ψ)
           AddMonoidHom.inr _ _ (∑ i : Fin n, u i.castSucc i.succ) := by
         rw [map_sum]
         exact Finset.sum_congr rfl fun i _ ↦ by simp [one_apply_ne i.castSucc_lt_succ.ne]
-      have h := whittakerCoefficient_cuspidalFunctions_mul hK (f v)
-        (ofFiniteGL_mem_upperUnitriangularGroup hu) (ofInfiniteGL (𝓞 K) x)
-      rw [hsum, ← (commute_ofInfiniteGL_ofFiniteGL x u).eq,
-        ← whittakerCoefficient_toRepresentation_cuspidalFunctions_apply] at h
-      rw [LinearMap.comp_apply, LinearMap.comp_apply, IntertwiningMap.toLinearMap_apply,
-        f.isIntertwining]
-      exact h⟩
+      simp only [LinearMap.comp_apply, IntertwiningMap.toLinearMap_apply, f.isIntertwining,
+        MonoidHom.comp_apply, whittakerCoefficientAt_apply, finiteAddChar_apply,
+        whittakerCoefficient_toRepresentation_cuspidalFunctions_apply]
+      rw [(commute_ofInfiniteGL_ofFiniteGL x u).eq, whittakerCoefficient_cuspidalFunctions_mul hK _
+        (ofFiniteGL_mem_upperUnitriangularGroup_iff.2 hu), hsum, AddMonoidHom.inr_apply]⟩
 
 /-- The value of the functional at `v` is `W_{f v}(x, 1)`. -/
 @[simp]
@@ -330,8 +310,8 @@ theorem whittakerMap_finiteWhittakerFunctional_apply (hψ : Continuous ψ)
     (y : GL (Fin (n + 1)) (FiniteAdeleRing (𝓞 K) K)) :
     (whittakerMap (finiteWhittakerFunctional hψ hK f x) v).val y =
       whittakerCoefficient ψ (f v).val (ofInfiniteGL (𝓞 K) x * ofFiniteGL y) := by
-  rw [whittakerMap_apply_apply, finiteWhittakerFunctional_apply, f.isIntertwining]
-  exact whittakerCoefficient_toRepresentation_cuspidalFunctions_apply ..
+  rw [whittakerMap_apply_apply, finiteWhittakerFunctional_apply, f.isIntertwining,
+    MonoidHom.comp_apply, whittakerCoefficient_toRepresentation_cuspidalFunctions_apply]
 
 /-- If `f ≠ 0`, the functional `v ↦ W_{f v}(x, 1)` is nonzero for some `x`. -/
 theorem exists_finiteWhittakerFunctional_ne_zero (hψ : Continuous ψ) (h1 : ψ ≠ 1)

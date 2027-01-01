@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Dimension.Basic
 import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.LinearAlgebra.Dimension.RankNullity
 import Mathlib.Tactic.LinearCombination
+import TauCeti.LinearAlgebra.Dual.LinearIndependent
 
 /-!
 # Linear forms on a restricted tensor product
@@ -41,8 +42,9 @@ often unique up to a scalar. Whittaker functionals of `GLₙ` are an example.
   the `l i`.
 * `TauCeti.RestrictedTensor.exists_mem_and_apply_eq_one`: over a field, a nonzero `ℓ` gives such
   `l` and `f₀`.
-* `TauCeti.RestrictedTensor.rank_le_one`: local spaces of rank at most one give a global space of
-  rank at most one.
+* `TauCeti.RestrictedTensor.rank_submodule_dual_le_one_of_forall_comp_tprodUpdate_mem`: a space of
+  linear forms has rank at most one if its forms in each variable lie in a space of rank at most
+  one.
 
 ## References
 
@@ -99,31 +101,6 @@ theorem dualProd_tprod (l : ∀ i, Dual R (W i)) (hl : {i | l i (w i) ≠ 1}.Fin
     (hf : {i | f i ≠ w i}.Finite) : dualProd l hl (tprod R w f hf) = ∏ᶠ i, l i (f i) := by
   rw [dualProd, LinearMap.comp_apply, mapAlmost_tprod, mulForm_tprod]
 
-/-- **Induction on the number of entries in which a family differs from a fixed one**: if a property
-of families `f` which differ from `w` in finitely many entries holds for `f₀`, and holds for `f`
-whenever it holds after one entry of `f` is replaced by that of `f₀`, then it holds for all `f`. -/
-private theorem update_induction {W : ι → Type*} {w f₀ : ∀ i, W i}
-    {P : ∀ f : ∀ i, W i, {i | f i ≠ w i}.Finite → Prop} (hf₀ : {i | f₀ i ≠ w i}.Finite)
-    (base : P f₀ hf₀)
-    (step : ∀ f hf j, P (Function.update f j (f₀ j)) (hf.setOf_update_ne j _) → P f hf)
-    (f : ∀ i, W i) (hf : {i | f i ≠ w i}.Finite) : P f hf := by
-  have hfin : {i | f i ≠ f₀ i}.Finite := (hf.union hf₀).subset fun i hi ↦ by
-    by_contra h
-    simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_not] at h
-    exact hi (h.1.trans h.2.symm)
-  generalize hS : hfin.toFinset = S
-  replace hS (i : ι) : f i ≠ f₀ i ↔ i ∈ S := by simp [← hS]
-  clear hfin
-  induction S using Finset.induction_on generalizing f with
-  | empty =>
-    obtain rfl : f = f₀ := funext fun i ↦ by simpa using hS i
-    exact base
-  | insert j S hj ih =>
-    refine step f hf j (ih _ _ fun i ↦ ?_)
-    obtain rfl | hij := eq_or_ne i j
-    · simp [hj]
-    · simpa [hij] using hS i
-
 /-- A nonzero linear form on a restricted tensor product is nonzero at some pure tensor. -/
 theorem exists_apply_tprod_ne_zero {ℓ : Dual R (RestrictedTensor R W w)} (h0 : ℓ ≠ 0) :
     ∃ f hf, ℓ (tprod R w f hf) ≠ 0 := by
@@ -140,10 +117,7 @@ theorem eq_smul_dualProd {ℓ : Dual R (RestrictedTensor R W w)} {l : ∀ i, Dua
       dualProd l (hf₀.subset fun i hi h ↦ hi (by rw [← h, h₀])) := by
   have hsupp {f : ∀ i, W i} (hf : {i | f i ≠ w i}.Finite) :
       Function.HasFiniteMulSupport fun i ↦ l i (f i) :=
-    (hf.union hf₀).subset fun i hi ↦ by
-      by_contra h
-      simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_not] at h
-      exact hi (by simp only [h.1, ← h.2, h₀])
+    finite_setOf_map_ne l (hf₀.subset fun i hi h ↦ hi (by rw [← h, h₀])) hf
   refine hom_ext_tprod (update_induction hf₀ (by simp [h₀]) fun f hf j ih ↦ ?_)
   -- Changing one entry of a pure tensor from `f₀ j` to `f j` multiplies the value of `ℓ` by
   -- `l j (f j)`.
@@ -180,23 +154,6 @@ section Domain
 variable {R : Type*} [CommRing R] [IsDomain R] {W : ι → Type*} [∀ i, AddCommGroup (W i)]
   [∀ i, Module R (W i)] {w : ∀ i, W i} {E : ∀ i, Submodule R (Dual R (W i))}
 
-/-- Two linear forms in a space of rank at most one are proportional, with the values at a vector
-as factors. -/
-private theorem apply_smul_eq_of_rank_le_one {V : Type*} [AddCommGroup V] [Module R V]
-    {E : Submodule R (Dual R V)} (hE : Module.rank R E ≤ 1) {l l' : Dual R V} (hl : l ∈ E)
-    (hl' : l' ∈ E) {v : V} (hv : l v ≠ 0) : l v • l' = l' v • l := by
-  have h : ¬ LinearIndependent R ![(⟨l, hl⟩ : E), ⟨l', hl'⟩] := fun h ↦ by
-    simpa using h.cardinal_lift_le_rank.trans (Cardinal.lift_le_one_iff.2 hE)
-  rw [LinearIndependent.pair_iff (R := R) (M := E)] at h
-  push Not at h
-  obtain ⟨s, t, hst, h0⟩ := h
-  replace hst : s • l + t • l' = 0 := congrArg Subtype.val hst
-  have hst' (x : V) : s * l x + t * l' x = 0 := LinearMap.congr_fun hst x
-  have ht : t ≠ 0 := fun ht ↦ h0 (by simpa [ht, hv] using hst' v) ht
-  refine LinearMap.ext fun x ↦ mul_left_cancel₀ ht ?_
-  simp only [LinearMap.smul_apply, smul_eq_mul]
-  linear_combination l v * hst' x - l x * hst' v
-
 /-- **A linear form on a restricted tensor product is a product, up to a scalar, if the forms it
 gives in one variable lie in spaces `E j` of rank at most one.** -/
 theorem eq_smul_dualProd_of_rank_le_one (hE : ∀ i, Module.rank R (E i) ≤ 1)
@@ -206,13 +163,14 @@ theorem eq_smul_dualProd_of_rank_le_one (hE : ∀ i, Module.rank R (E i) ≤ 1)
     ℓ = ℓ (tprod R w f₀ hf₀) •
       dualProd l (hf₀.subset fun i hi h ↦ hi (by rw [← h, h₀])) :=
   eq_smul_dualProd (fun f hf j ↦ ⟨_, by
-    simpa [h₀] using apply_smul_eq_of_rank_le_one (hE j) (hl j) (hℓ f hf j) (v := f₀ j)
-      (by simp [h₀])⟩) hf₀ h₀
+    simpa [h₀] using
+      Submodule.apply_smul_eq_apply_smul_of_rank_le_one (hE j) (hl j) (hℓ f hf j) (f₀ j)⟩) hf₀ h₀
 
 /-- **Multiplicity one for a restricted tensor product.** Let `L` be a space of linear forms on the
 restricted tensor product such that the forms in the `j`th variable obtained from the elements of
 `L` lie in a space of rank at most one, for every `j`. Then `L` has rank at most one. -/
-theorem rank_le_one (hE : ∀ i, Module.rank R (E i) ≤ 1)
+theorem rank_submodule_dual_le_one_of_forall_comp_tprodUpdate_mem
+    (hE : ∀ i, Module.rank R (E i) ≤ 1)
     {L : Submodule R (Dual R (RestrictedTensor R W w))}
     (hL : ∀ ℓ ∈ L, ∀ f hf j, ℓ ∘ₗ tprodUpdate R f hf j ∈ E j) : Module.rank R L ≤ 1 := by
   by_contra! h
@@ -230,8 +188,8 @@ theorem rank_le_one (hE : ∀ i, Module.rank R (E i) ≤ 1)
   refine hom_ext_tprod (update_induction hf₀ (by simp [mul_comm]) fun f hf j ih ↦ ?_)
   have hstep (m : L) : ℓ.val (tprod R w f₀ hf₀) * m.val (tprod R w f hf) =
       m.val (tprodUpdate R f hf j (f₀ j)) * ℓ.val (tprodUpdate R f₀ hf₀ j (f j)) := by
-    simpa using LinearMap.congr_fun (apply_smul_eq_of_rank_le_one (hE j)
-      (hL ℓ ℓ.property f₀ hf₀ j) (hL m m.property f hf j) (v := f₀ j) (by simpa using h₀)) (f j)
+    simpa using LinearMap.congr_fun (Submodule.apply_smul_eq_apply_smul_of_rank_le_one (hE j)
+      (hL ℓ ℓ.property f₀ hf₀ j) (hL m m.property f hf j) (f₀ j)) (f j)
   have h1 := hstep ℓ
   have h2 := hstep ℓ'
   simp only [LinearMap.smul_apply, smul_eq_mul, tprodUpdate_apply] at ih h1 h2 ⊢

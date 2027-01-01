@@ -10,10 +10,11 @@ public import TauCeti.NumberTheory.LocalField.AddChar.SelfDualMeasure
 public import TauCeti.NumberTheory.LocalField.Haar.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
-public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place.HasSum
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.RingTheory.DedekindDomain.Different.Basic
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place.HasSum
 
 /-!
 # The standard additive characters of the completions of a number field at finite places
@@ -115,19 +116,20 @@ variable {K v}
 /-- `ψ_v (x)` is `ψ_f` of the finite adele supported at `v` with `v`-component `x`. -/
 theorem adicCompletionAddChar_apply (x : v.adicCompletion K) :
     adicCompletionAddChar K v x = finiteAdeleAddChar K (single K v x) :=
-  (rfl)
+  localAddChar_apply _ v x
 
 /-- `ψ_v` is trivial on the local integers `𝒪_v`. -/
 @[simp]
 theorem adicCompletionAddChar_apply_of_mem {x : v.adicCompletion K}
     (hx : x ∈ v.adicCompletionIntegers K) : adicCompletionAddChar K v x = 1 :=
-  finiteAdeleAddChar_apply_of_mem_integralAdeles <|
+  (adicCompletionAddChar_apply x).trans <| finiteAdeleAddChar_apply_of_mem_integralAdeles <|
     mem_integralAdeles.2 ((single_mem_integralAdeles_iff v).2 hx)
 
 /-- `ψ_v` is locally constant, being trivial on the open subgroup `𝒪_v`. -/
 theorem isLocallyConstant_adicCompletionAddChar :
-    IsLocallyConstant (adicCompletionAddChar K v) :=
-  isLocallyConstant_finiteAdeleAddChar.comp_continuous (single K v).continuous
+    IsLocallyConstant (adicCompletionAddChar K v) := by
+  rw [adicCompletionAddChar, coe_localAddChar]
+  exact isLocallyConstant_finiteAdeleAddChar.comp_continuous (single K v).continuous
 
 /-- `ψ_v` is continuous. -/
 @[continuity, fun_prop]
@@ -166,13 +168,9 @@ theorem hasFiniteMulSupport_adicCompletionAddChar (a : FiniteAdeleRing (𝓞 K) 
 /-- **`ψ_f` is the product of the local characters**, as a `finprod`: `ψ_f (a) = ∏ᶠ v, ψ_v (a_v)`
 for every finite adele `a`. -/
 theorem finiteAdeleAddChar_eq_finprod (a : FiniteAdeleRing (𝓞 K) K) :
-    finiteAdeleAddChar K a = ∏ᶠ v, adicCompletionAddChar K v (a v) := by
-  set S := (Filter.eventually_cofinite.mp a.cofinite_mem_adicCompletionIntegers).toFinset
-  have hS (w : HeightOneSpectrum (𝓞 K)) (hw : w ∉ S) : a w ∈ w.adicCompletionIntegers K :=
-    by_contra fun h ↦ hw ((Set.Finite.mem_toFinset _).mpr h)
-  rw [finiteAdeleAddChar_eq_prod a S hS]
-  exact (finprod_eq_prod_of_mulSupport_subset _ fun w hw ↦
-    by_contra fun hwS ↦ hw (adicCompletionAddChar_apply_of_mem (hS w hwS))).symm
+    finiteAdeleAddChar K a = ∏ᶠ v, adicCompletionAddChar K v (a v) :=
+  eq_finprod_localAddChar continuous_finiteAdeleAddChar
+    (hasFiniteMulSupport_adicCompletionAddChar a)
 
 /-- In `𝔸ᶠ`, the products of the finite adele supported at `v` with `y` by integral finite adeles
 are the finite adeles supported at `v` with component in `y 𝒪_v`. -/
@@ -180,10 +178,10 @@ private theorem forall_single_mul_iff (y : v.adicCompletion K) :
     (∀ x ∈ v.adicCompletionIntegers K, adicCompletionAddChar K v (x * y) = 1) ↔
       ∀ u ∈ integralAdeles (𝓞 K) K, finiteAdeleAddChar K (single K v y * u) = 1 := by
   refine ⟨fun h u hu ↦ ?_, fun h x hx ↦ ?_⟩
-  · rw [← single_mul, mul_comm]
+  · rw [← single_mul, mul_comm, ← adicCompletionAddChar_apply]
     exact h _ (mem_integralAdeles.1 hu v)
   · have hu := h (single K v x) (mem_integralAdeles.2 ((single_mem_integralAdeles_iff v).2 hx))
-    rwa [← single_mul, single_apply_self, mul_comm] at hu
+    rwa [← single_mul, single_apply_self, mul_comm, ← adicCompletionAddChar_apply] at hu
 
 /-- **The annihilator of `𝒪_v` is the local inverse different.** For `y ∈ K_v`, `ψ_v (x y) = 1`
 for every `x ∈ 𝒪_v` exactly when `y ∈ 𝔇_v⁻¹`, that is, `Valued.v y ≤ exp d_v` where `d_v` is the
