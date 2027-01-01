@@ -107,11 +107,12 @@ theorem IsHomogeneous.map_mem {f : M →ₗ[R] N} {𝒜 : ι → σM}
     f x ∈ ℬ (p + q) :=
   hf hx
 
-/-- A homogeneous linear map kills a homogeneous element whose target piece is trivial. -/
-theorem IsHomogeneous.apply_eq_zero_of_eq_bot {f : M →ₗ[R] N} {𝒜 : ι → σM}
-    {ℬ : ι → Submodule R N} {q p : ι} (hf : IsHomogeneous f 𝒜 ℬ q) (hbot : ℬ (p + q) = ⊥)
-    {x : M} (hx : x ∈ 𝒜 p) : f x = 0 :=
-  (Submodule.mem_bot R).mp (hbot ▸ hf.map_mem hx)
+/-- A homogeneous linear map kills a homogeneous element whose target piece is trivial. The target
+pieces may be submodules over another semiring than the one over which the map is linear. -/
+theorem IsHomogeneous.apply_eq_zero_of_eq_bot {S : Type*} [Semiring S] [Module S N]
+    {f : M →ₗ[R] N} {𝒜 : ι → σM} {ℬ : ι → Submodule S N} {q p : ι} (hf : IsHomogeneous f 𝒜 ℬ q)
+    (hbot : ℬ (p + q) = ⊥) {x : M} (hx : x ∈ 𝒜 p) : f x = 0 :=
+  (Submodule.mem_bot S).mp (hbot ▸ hf.map_mem hx)
 
 /-- The zero linear map is homogeneous of every degree. -/
 @[simp]
