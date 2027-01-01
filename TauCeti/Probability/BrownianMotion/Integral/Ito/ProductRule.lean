@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Basic
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.RiemannSums
 import TauCeti.Probability.BrownianMotion.Integral.Continuous
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Local
@@ -29,6 +31,11 @@ The Itô integral of `a H` at time `t` is the limit in probability of the left-p
 (`TauCeti.Probability.IsItoIntegral.tendstoInMeasure_sum_mul_sub_of_mul`). Summation by parts
 identifies this limit path by path
 (`ContinuousOn.tendsto_sum_left_smul_sub_of_eq_add_integral`).
+
+For a process `X t = X 0 + ∫₀ᵗ β s ds + I t` with a drift, the usual product rule gives
+`d(a X) = (a' X + a β) dt + a dI`
+(`TauCeti.Probability.IsItoIntegral.ae_mul_eq_add_integral_add`). This is how a process is
+multiplied with an exponential weight `a t = exp (∫₀ᵗ c s ds)`.
 
 ## References
 
@@ -108,6 +115,70 @@ theorem mul_sub_integral (hW : IsFilteredPreBrownianReal ℱ W P)
   rw [integrable_timeMeasure_iff]
   exact (integrable_timeMeasure_iff.1 (hi T)).mul_continuousOn
     (hω.comp continuous_real_toNNReal).continuousOn
+
+/-- The product of two primitives, for time integrals. -/
+private theorem mul_eq_add_integral_timeMeasure {a a' d d' : ℝ≥0 → ℝ}
+    (ha' : ∀ T, Integrable a' (timeMeasure T)) (hd' : ∀ T, Integrable d' (timeMeasure T))
+    (ha : ∀ t, a t = a 0 + ∫ s, a' s ∂timeMeasure t)
+    (hd : ∀ t, d t = d 0 + ∫ s, d' s ∂timeMeasure t) (t : ℝ≥0) :
+    a t * d t = a 0 * d 0 + ∫ s, (a' s * d s + a s * d' s) ∂timeMeasure t := by
+  have h0 : (0 : ℝ) ∈ uIcc (0 : ℝ) t := left_mem_uIcc
+  -- On `[0, t]` each of the two functions is a constant plus an interval integral.
+  have heq {f f' : ℝ≥0 → ℝ} (hf : ∀ t, f t = f 0 + ∫ s, f' s ∂timeMeasure t) {x : ℝ}
+      (hx : x ∈ uIcc (0 : ℝ) t) : f 0 + ∫ r in (0 : ℝ)..x, f' r.toNNReal = f x.toNNReal := by
+    rw [uIcc_of_le t.coe_nonneg] at hx
+    rw [hf x.toNNReal, integral_timeMeasure, Real.coe_toNNReal x hx.1]
+  have hac {f' : ℝ≥0 → ℝ} (hi : ∀ T, Integrable f' (timeMeasure T)) (c : ℝ) :
+      AbsolutelyContinuousOnInterval (fun x ↦ c + ∫ r in (0 : ℝ)..x, f' r.toNNReal) 0 t :=
+    (LipschitzWith.const c).lipschitzOnWith.absolutelyContinuousOnInterval.fun_add
+      ((integrable_timeMeasure_iff.1 (hi t)).absolutelyContinuousOnInterval_intervalIntegral' h0)
+  have hder {f' : ℝ≥0 → ℝ} (hi : ∀ T, Integrable f' (timeMeasure T)) (c : ℝ) :
+      ∀ᵐ x, x ∈ uIoc (0 : ℝ) t →
+        HasDerivAt (fun x ↦ c + ∫ r in (0 : ℝ)..x, f' r.toNNReal) (f' x.toNNReal) x := by
+    filter_upwards [(integrable_timeMeasure_iff.1 (hi t)).ae_hasDerivAt_integral] with x hx hmem
+    exact (hx (uIoc_subset_uIcc hmem) 0 h0).const_add c
+  have h := ((hac ha' (a 0)).fun_mul (hac hd' (d 0))).integral_eq_sub_of_ae_hasDerivAt (by
+    filter_upwards [hder ha' (a 0), hder hd' (d 0)] with x h1 h2 hmem
+    exact (h1 hmem).fun_mul (h2 hmem))
+  simp only [heq ha right_mem_uIcc, heq hd right_mem_uIcc, intervalIntegral.integral_same,
+    add_zero, Real.toNNReal_coe] at h
+  rw [integral_timeMeasure, ← sub_eq_iff_eq_add', ← h]
+  exact intervalIntegral.integral_congr fun x hx ↦ by simp only [heq ha hx, heq hd hx]
+
+/-- **Product rule for an Itô process and a process with absolutely continuous paths.** Let almost
+surely `X t = X 0 + ∫₀ᵗ β s ds + I t` for all `t`, with an Itô integral `I` of `H`, and let `a` be
+predictable with almost surely `a t = a 0 + ∫₀ᵗ a' s ds` for all `t`. For every Itô integral `L` of
+`a H`, almost surely `a t X t = a 0 X 0 + ∫₀ᵗ (a' s X s + a s β s) ds + L t` for all `t`. -/
+theorem ae_mul_eq_add_integral_add {X β L : ℝ≥0 → Ω → ℝ} (hW : IsFilteredPreBrownianReal ℱ W P)
+    (hI : IsItoIntegral ℱ P W H I) (hβ : ∀ᵐ ω ∂P, ∀ T, Integrable (β · ω) (timeMeasure T))
+    (hX : ∀ᵐ ω ∂P, ∀ t, X t ω = X 0 ω + ∫ s, β s ω ∂timeMeasure t + I t ω)
+    (ha : IsStronglyPredictable ℱ a) (hint : ∀ᵐ ω ∂P, ∀ T, Integrable (a' · ω) (timeMeasure T))
+    (heq : ∀ᵐ ω ∂P, ∀ t, a t ω = a 0 ω + ∫ s, a' s ω ∂timeMeasure t)
+    (hL : IsItoIntegral ℱ P W (fun t ω ↦ a t ω * H t ω) L) :
+    ∀ᵐ ω ∂P, ∀ t, a t ω * X t ω =
+      a 0 ω * X 0 ω + ∫ s, (a' s ω * X s ω + a s ω * β s ω) ∂timeMeasure t + L t ω := by
+  filter_upwards [isItoIntegral_unique hW hL (hI.mul_sub_integral hW ha hint heq), hβ, hX, hint,
+    heq, hI.ae_continuous] with ω hLω hβω hXω hi hω hc t
+  have hac : Continuous (a · ω) := by
+    simpa only [← hω] using (continuous_integral_timeMeasure hi).const_add (a 0 ω)
+  have hdc : Continuous fun t ↦ X 0 ω + ∫ s, β s ω ∂timeMeasure t :=
+    (continuous_integral_timeMeasure hβω).const_add _
+  have hmul {f g : ℝ≥0 → ℝ} (hf : Integrable f (timeMeasure t)) (hg : Continuous g) :
+      Integrable (fun s ↦ f s * g s) (timeMeasure t) := by
+    rw [integrable_timeMeasure_iff] at hf ⊢
+    exact hf.mul_continuousOn (hg.comp continuous_real_toNNReal).continuousOn
+  have h := mul_eq_add_integral_timeMeasure (d := fun t ↦ X 0 ω + ∫ s, β s ω ∂timeMeasure t) hi hβω
+    hω (fun t ↦ by simp) t
+  have hsplit : ∫ s, (a' s ω * X s ω + a s ω * β s ω) ∂timeMeasure t =
+      (∫ s, (a' s ω * (X 0 ω + ∫ r, β r ω ∂timeMeasure s) + a s ω * β s ω) ∂timeMeasure t) +
+        ∫ s, a' s ω * I s ω ∂timeMeasure t := by
+    have h1 := (hmul (hi t) hdc).add ((hmul (hβω t) hac).congr (.of_forall fun _ ↦ mul_comm _ _))
+    refine Eq.trans (integral_congr_ae (.of_forall fun s ↦ ?_)) (integral_add h1 (hmul (hi t) hc))
+    simp only [hXω s]
+    ring
+  rw [hsplit, hLω t, hXω t]
+  simp only [timeMeasure_zero, integral_zero_measure, add_zero] at h
+  linear_combination h
 
 /-- **The time integral of an Itô integral.** Let `I` be an Itô integral of `H` against a
 pre-Brownian motion relative to the filtration, and `J` an Itô integral of `s ↦ (t - s) H s`, for
