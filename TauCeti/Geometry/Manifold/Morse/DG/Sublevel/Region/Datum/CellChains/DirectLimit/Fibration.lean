@@ -191,7 +191,8 @@ theorem isIso_directLimitFibrationHomologyMap_iff :
       (fun n ↦ @asIso _ _ _ _ ((Γ n).homotopyPullbackHomologyMap p m)
         ((Γ n).isIso_homotopyPullbackHomologyMap (h n) p m)) (fun n ↦ ?_)
       (directLimitFibrationHomologyMap Γ h j p m)
-      (toDirectLimitHomology_app_directLimitFibrationHomologyMap Γ h j p m)
+      (fun n ↦ (eq_whisker (directLimitHomologyCocone_ι_app n) _).trans
+        (toDirectLimitHomology_app_directLimitFibrationHomologyMap Γ h j p m n))
   -- The maps of the two sequences are the direct map and the map of homotopy pullbacks by
   -- `Functor.ofSequence_map_homOfLE_succ`, whose types mention the objects of the sequences.
   refine (eq_whisker (NatTrans.congr_app (directHomologySequence_map_succ Γ h j (-m) n) _) _).trans

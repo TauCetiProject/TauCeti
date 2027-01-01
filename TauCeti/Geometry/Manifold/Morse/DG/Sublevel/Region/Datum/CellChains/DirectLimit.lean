@@ -132,8 +132,9 @@ theorem directHomologySequence_map_succ (n : ℕ) :
   Functor.ofSequence_map_homOfLE_succ _ n
 
 /-- **The direct limit of the DG Morse homologies of a sequence of regions**, in cohomological
-degree `q`, along the direct maps in homology, as a functor of the DG local system. -/
-def directLimitHomology : DGLocalSystem.{uM} Y y₀ k ⥤ ModuleCat.{uM} k :=
+degree `q`, along the direct maps in homology, as a functor of the DG local system. It is exposed so
+that its value at a DG local system is the apex of `directLimitHomologyCocone`. -/
+@[expose] def directLimitHomology : DGLocalSystem.{uM} Y y₀ k ⥤ ModuleCat.{uM} k :=
   colimit (directHomologySequence.{uM} Γ h j q)
 
 /-- **The map from a region to the direct limit**: the natural map from the DG Morse homology of the
@@ -239,14 +240,12 @@ theorem directLimitHomology_obj_hom_ext {g g' : (directLimitHomology Γ h j q).o
   colimit_obj_ext H
 
 variable (Γ h j q 𝓕) in
-/-- The cocone of the maps from the regions to the direct limit at a DG local system `𝓕`. It is
-exposed so that its apex is the direct limit in the types of the maps out of it. -/
+/-- The cocone of the maps from the regions to the direct limit at a DG local system `𝓕`: the image
+of the colimit cocone under evaluation at `𝓕`. It is exposed so that its apex is the direct limit in
+the types of the maps out of it. -/
 @[expose] def directLimitHomologyCocone :
-    Cocone (directHomologySequence Γ h j q ⋙ (evaluation _ _).obj 𝓕) where
-  pt := (directLimitHomology Γ h j q).obj 𝓕
-  ι := NatTrans.ofSequence (fun n ↦ (toDirectLimitHomology Γ h j q n).app 𝓕) fun n ↦
-    (NatTrans.congr_app (directHomologySequence_map_comp_toDirectLimitHomology Γ h j q n.le_succ)
-      𝓕).trans (Category.comp_id _).symm
+    Cocone (directHomologySequence Γ h j q ⋙ (evaluation _ _).obj 𝓕) :=
+  ((evaluation _ _).obj 𝓕).mapCocone (colimit.cocone (directHomologySequence.{uM} Γ h j q))
 
 @[simp]
 theorem directLimitHomologyCocone_ι_app (n : ℕ) :
@@ -257,8 +256,6 @@ variable (Γ h j q 𝓕) in
 /-- **The direct limit at a DG local system** `𝓕` is the colimit of the DG Morse homologies of the
 regions with coefficients in `𝓕`. -/
 def isColimitDirectLimitHomologyCocone : IsColimit (directLimitHomologyCocone Γ h j q 𝓕) :=
-  -- The cocone is the image under evaluation at `𝓕` of the colimit cocone, by definition of
-  -- `directLimitHomology` and `toDirectLimitHomology`.
   isColimitOfPreserves ((evaluation _ _).obj 𝓕)
     (colimit.isColimit (directHomologySequence.{uM} Γ h j q))
 
