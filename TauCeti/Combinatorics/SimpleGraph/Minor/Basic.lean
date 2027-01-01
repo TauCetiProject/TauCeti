@@ -194,9 +194,11 @@ theorem IsMinor.top_fin_succ {s T : Set V} {t : ℕ}
     G.IsMinor (⊤ : SimpleGraph (Fin (t + 1))) := by
   obtain ⟨M⟩ := h
   -- read the branch sets of `M` in `G`
-  let M' := (MinorModel.ofInjective (Embedding.induce s).toHom Subtype.val_injective).trans M
+  let f : G.induce s ↪g G := Embedding.induce s
+  let M' := (MinorModel.ofInjective f.toHom f.injective).trans M
   have hM' (i) : M'.branch i ⊆ s := by
-    rw [MinorModel.trans_branch]
+    simp only [M', f, MinorModel.trans_branch, MinorModel.ofInjective_branch,
+      RelEmbedding.coe_toRelHom, Embedding.comap_apply, Function.Embedding.subtype_apply]
     exact Set.iUnion₂_subset fun w _ ↦ Set.singleton_subset_iff.2 w.property
   have hT' (i) : ∃ u ∈ T, ∃ x ∈ M'.branch i, G.Adj u x := by
     obtain ⟨x, hx⟩ := M'.nonempty_branch i

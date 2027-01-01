@@ -381,12 +381,12 @@ theorem card_edgeFinset_inter_sym2_insert {G : SimpleGraph V} [DecidableEq V]
     [DecidableRel G.Adj] [Fintype G.edgeSet] {x : V} {B : Finset V} (hx : x ∉ B) :
     #(G.edgeFinset ∩ (insert x B).sym2) = #(G.edgeFinset ∩ B.sym2) + #{y ∈ B | G.Adj x y} := by
   simp only [inter_comm G.edgeFinset, ← filter_mem_eq_inter]
-  rw [← cons_eq_insert x B hx, sym2_cons, filter_disjUnion, card_disjUnion, filter_map, card_map,
-    add_comm]
-  simp [filter_insert]
+  rw [← cons_eq_insert x B hx, sym2_cons]
+  simp [filter_disjUnion, filter_map, filter_insert, add_comm, -disjUnion_eq_union]
 
-/-- Moving a vertex `x ∈ B` with a neighbour in `T` from `B` to `T`: the vertices of `B` with a
-neighbour in `T` lose `x` and gain the other neighbours of `x` in `B`. -/
+/-- Moving a vertex `x ∈ B` with a neighbour in `T` from `B` to `T`: the set of vertices of `B` with
+a neighbour in `T` loses `x` and gains exactly those neighbours of `x` in `B` that had no neighbour
+in `T`. The last summand on the right counts the neighbours of `x` in `B` that already had one. -/
 theorem card_filter_exists_adj_add_card_filter_adj {G : SimpleGraph V} [DecidableEq V]
     [DecidableRel G.Adj] {x : V} {B : Finset V} {T : Set V}
     [DecidablePred fun y ↦ ∃ u ∈ T, G.Adj u y] [DecidablePred fun y ↦ ∃ u ∈ insert x T, G.Adj u y]

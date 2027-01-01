@@ -97,7 +97,8 @@ theorem IsConnectedFamily.isMinor_quotientGraph (hS : G.IsConnectedFamily S) :
   · exact (connected_induce_iff_toSimpleGraph (hS.subset_vertexSet A A.property)).mp
       (hS.connected A A.property)
   · obtain ⟨hne, x, hx, y, hy, hxy⟩ := quotientGraph_adj.mp hAB
-    refine ⟨⟨x, hxy.left_mem⟩, hx, ⟨y, hxy.right_mem⟩, hy, fun h ↦ ?_, hxy⟩
+    refine ⟨⟨x, hxy.left_mem⟩, hx, ⟨y, hxy.right_mem⟩, hy,
+      (toSimpleGraph_adj ..).mpr ⟨fun h ↦ ?_, hxy⟩⟩
     obtain rfl : x = y := congrArg Subtype.val h
     exact (hS.pairwiseDisjoint A.property B.property (Subtype.coe_injective.ne hne)).ne_of_mem
       hx hy rfl
@@ -129,7 +130,7 @@ theorem isMinor_toSimpleGraph_iff_exists_isConnectedFamily {W : Type*} [Finite W
     exact M.connected w
   · obtain ⟨x, hx, y, hy, hxy⟩ := M.exists_adj w w' h
     exact quotientGraph_adj.mpr ⟨fun e ↦ h.ne (hinj (congrArg Subtype.val e)),
-      x, mem_image_of_mem _ hx, y, mem_image_of_mem _ hy, hxy.2⟩
+      x, mem_image_of_mem _ hx, y, mem_image_of_mem _ hy, ((toSimpleGraph_adj ..).mp hxy).2⟩
   · exact fun w w' h ↦ hinj (congrArg Subtype.val h)
   · rintro ⟨A, hA⟩
     obtain ⟨w, -, rfl⟩ := Finset.mem_image.mp hA
