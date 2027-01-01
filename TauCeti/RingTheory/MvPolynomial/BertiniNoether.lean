@@ -111,15 +111,6 @@ private theorem exists_smul_pow_mem_factorIdeal [IsDomain A] (L : Type*) [Field 
           ((isUnit_iff.mp hu).2 _ hp.2).eq_zero, mul_zero]
   exact ⟨a, ha, n, Ideal.Quotient.eq_zero_iff_mem.mp (by rwa [← map_pow, ← map_smul] at hn)⟩
 
-/-- A nonzero nonunit whose exponents lie in `D` has a nonzero coefficient at a nonzero exponent. -/
-private theorem exists_ne_zero_coeff_ne_zero {k : Type*} [Field k] {P : MvPolynomial σ k}
-    (hP : P.support ⊆ D) (h0 : P ≠ 0) (hu : ¬ IsUnit P) :
-    ∃ d : D, d.val ≠ 0 ∧ P.coeff d.val ≠ 0 := by
-  rw [isUnit_iff_totalDegree_eq_zero h0, totalDegree_eq_zero_iff] at hu
-  push Not at hu
-  obtain ⟨d, hd, i, hi⟩ := hu
-  exact ⟨⟨d, hP hd⟩, fun h ↦ hi (DFunLike.congr_fun h i), mem_support_iff.mp hd⟩
-
 /-- A nontrivial factorization of `F` over a field `k` is a point of the factorization equations at
 which some product of nonconstant coefficients of the two factors is nonzero. -/
 private theorem exists_apply_ne_zero_of_eq_mul {k : Type*} [Field k] [Algebra A k]

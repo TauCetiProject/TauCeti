@@ -22,12 +22,10 @@ import TauCeti.RingTheory.Polynomial.Primitive
 # Irreducibility of specializations by the Kronecker substitution
 
 Let `A` be a domain, for example `A = K[T]`, and let `φ : A →+* k` run over the ring homomorphisms
-to a field `k`. This file reduces the question whether the specialization `φ(F)` of a polynomial `F`
-in several variables over `A` has a nontrivial factorization to polynomials in one variable: there
-are finitely many `q ∈ A[X]`, irreducible over the fraction field of `A`, and a nonzero `a ∈ A`,
-depending only on `F`, such that `φ(F)` has no new factorization whenever `φ(a) ≠ 0` and every
-`φ(q)` is irreducible. In particular `φ(F)` is then irreducible if `F` is irreducible over the
-fraction field. If `A` is a GCD domain, the `q` can be taken irreducible in `A[X]` and of positive
+to a field `k`. Suppose a polynomial `F` in several variables over `A` is irreducible over
+the fraction field of `A`. There are finitely many `q ∈ A[X]`, irreducible over that field, and a
+nonzero `a ∈ A` such that `φ(F)` is irreducible whenever `φ(a) ≠ 0` and every `φ(q)` is irreducible.
+If `A` is a GCD domain, the `q` can be taken irreducible in `A[X]` and of positive
 degree. For `A = K[T]` the condition on the `φ(q)` is the one of Hilbert's irreducibility theorem in
 one parameter.
 
@@ -35,9 +33,10 @@ one parameter.
 
 Choose a weight `e` separating the exponent vectors bounded by the partial degrees of `F`, and let
 `κ` be the Kronecker substitution `Xₛ ↦ X ^ eₛ`. Factor `κ F = a₀ ∏ q` into a constant and
-irreducible polynomials of positive degree; over a domain that is not a GCD domain, first multiply
-`F` by a constant. If `φ(F) = G H ≠ 0` and every `φ(q)` is irreducible, then unique factorization in
-`k[X]` shows that, up to constants, `κ G` and `κ H` are the images under `φ` of complementary
+irreducible polynomials of positive degree; over a domain that is not a GCD domain, first replace
+`F` by a nonzero constant multiple. In that case the factorization below lifts to this multiple.
+If `φ(F) = G H ≠ 0` and every `φ(q)` is irreducible, then unique factorization in `k[X]` shows
+that, up to constants, `κ G` and `κ H` are the images under `φ` of complementary
 subproducts of `∏ q`. Undoing the substitution on both subproducts (`MvPolynomial.ofKronecker`)
 gives polynomials `P` and `Q` over `A` with `φ(F) = φ(a₀ P Q)`. One nonzero coefficient of each
 nonzero difference `F - a₀ P Q`, for the finitely many pairs of subproducts, is made a factor of
@@ -85,16 +84,6 @@ private theorem exists_ne_zero_forall_map_eq_zero [CommSemiring A] [Nontrivial A
     exact ⟨_, hμ, fun φ hφ h ↦ (hφ (by
       rw [← coeff_map, h, AddMonoidAlgebra.coeff_zero, zero_apply])).elim⟩
 
-/-- Some weight separates the exponent vectors bounded by the partial degrees of `F`. -/
-private theorem exists_injOn_weight_setOf_le_degreeOf [CommSemiring A] (F : MvPolynomial ι A) :
-    ∃ e : ι → ℕ, Set.InjOn (weight e) {μ | ∀ i, μ i ≤ degreeOf i F} := by
-  classical
-  obtain ⟨e, -, he⟩ := Finsupp.exists_injOn_weight (Finset.Iic (Multiset.toFinsupp F.degrees))
-  have hD : {μ : ι →₀ ℕ | ∀ i, μ i ≤ degreeOf i F} ⊆ Finset.Iic (Multiset.toFinsupp F.degrees) :=
-    fun μ hμ ↦ Finset.mem_coe.mpr <| Finset.mem_Iic.mpr fun i ↦
-      (hμ i).trans_eq (by rw [Multiset.toFinsupp_apply, degreeOf_def])
-  exact ⟨e, he.mono hD⟩
-
 /-- Factors of a specialization come from the prime factors of the Kronecker image. -/
 private theorem exists_eq_C_mul_map_ofKronecker [CommRing A] [Field k] {e : ι → ℕ}
     {D : Finset (ι →₀ ℕ)} (he : Set.InjOn (weight e) (D : Set (ι →₀ ℕ))) {φ : A →+* k}
@@ -119,12 +108,11 @@ private theorem exists_eq_C_mul_map_ofKronecker [CommRing A] [Field k] {e : ι �
   · rw [map_ofKronecker, Polynomial.map_prod, ← ofKronecker_C_mul, ← hHu,
       ofKronecker_aeval_X_pow he hH]
 
-/-- Let `e` separate the exponent vectors bounded by the partial degrees of `F`, and let the image
-of `F` under the Kronecker substitution `Xₛ ↦ X ^ eₛ` be a constant times the product of `M`. If `φ`
-keeps finitely many elements of `A` nonzero, depending only on `F` and `M`, and every polynomial in
-`M` irreducible, then every factorization of `φ(F)` is, up to a constant, the image of one of `F`.
--/
-private theorem exists_finset_forall_map_eq_mul [CommRing A] [Field k] {F : MvPolynomial ι A}
+/-- Let `F ≠ 0` and let `e` separate the exponent vectors bounded by the partial degrees of `F`.
+Suppose the Kronecker substitution `Xₛ ↦ X ^ eₛ` sends `F` to a constant times the product of `M`.
+If `φ` keeps finitely many elements of `A` nonzero and every polynomial in `M` irreducible, then
+every factorization of `φ(F)` lifts, up to a nonzero scalar, to a factorization of `F`. -/
+theorem exists_finset_forall_map_eq_mul [CommRing A] [Field k] {F : MvPolynomial ι A}
     (hF : F ≠ 0) {e : ι → ℕ} (he : Set.InjOn (weight e) {μ | ∀ i, μ i ≤ degreeOf i F}) {a₀ : A}
     {M : Multiset (Polynomial A)}
     (hM : aeval (fun s ↦ (Polynomial.X : Polynomial A) ^ e s) F = Polynomial.C a₀ * M.prod) :
@@ -228,21 +216,6 @@ private theorem irreducible_map_of_forall_map_eq_mul (hF : Irreducible (map (alg
   obtain ⟨P, Q, hPQ, c, -, rfl, rfl⟩ := h G H hGH
   exact (hF.isUnit_or_isUnit (by rw [hPQ, map_mul])).imp (hunit hG0) (hunit hH0)
 
-omit [FaithfulSMul A E] in
-/-- A polynomial irreducible over a field containing `A` has a nonzero coefficient at a nonzero
-exponent vector. -/
-private theorem exists_ne_zero_coeff_ne_zero_of_irreducible
-    (hF : Irreducible (map (algebraMap A E) F)) : ∃ μ, μ ≠ 0 ∧ F.coeff μ ≠ 0 := by
-  by_contra! h
-  refine hF.not_isUnit (isUnit_iff.mpr
-    ⟨isUnit_iff_ne_zero.mpr fun h0 ↦ hF.ne_zero ?_, fun μ hμ ↦ ?_⟩)
-  · ext μ
-    by_cases hμ : μ = 0
-    · simp [hμ, h0]
-    · simp [coeff_map, h μ hμ]
-  · rw [coeff_map, h μ hμ, map_zero]
-    exact IsNilpotent.zero
-
 /-- **Kronecker's reduction of irreducible specialization to one variable, for a given Kronecker
 image.** Let `A` be a domain and let `F` be a polynomial in several variables over `A` that is
 irreducible over a field `E` containing `A`, for example the fraction field of `A`. Let the weight
@@ -260,7 +233,9 @@ theorem exists_ne_zero_forall_irreducible_map_of_aeval_X_pow_eq
     ∃ a : A, a ≠ 0 ∧ ∀ φ : A →+* k, φ a ≠ 0 → (∀ q ∈ M, Irreducible (q.map φ)) →
       Irreducible (map φ F) := by
   have : IsDomain A := (FaithfulSMul.algebraMap_injective A E).isDomain
-  obtain ⟨μ, hμ, hFμ⟩ := exists_ne_zero_coeff_ne_zero_of_irreducible hF
+  obtain ⟨⟨μ, hmem⟩, hμ, -⟩ :=
+    exists_ne_zero_coeff_ne_zero F.support (support_map_subset _ _) hF.ne_zero hF.not_isUnit
+  have hFμ := mem_support_iff.mp hmem
   obtain ⟨S, hS, h⟩ := exists_finset_forall_map_eq_mul (k := k) (ne_zero_iff.mpr ⟨μ, hFμ⟩) he hM
   refine ⟨(∏ c ∈ S, c) * F.coeff μ, mul_ne_zero
     (Finset.prod_ne_zero_iff.mpr fun c hc ↦ ne_of_mem_of_not_mem hc hS) hFμ, fun φ hφ hφM ↦ ?_⟩

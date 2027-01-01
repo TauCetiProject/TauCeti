@@ -102,6 +102,16 @@ section CommSemiring
 
 variable [CommSemiring R]
 
+/-- Some weight separates the exponent vectors bounded by the partial degrees of `F`. -/
+theorem exists_injOn_weight_setOf_le_degreeOf (F : MvPolynomial σ R) :
+    ∃ e : σ → ℕ, Set.InjOn (weight e) {μ | ∀ i, μ i ≤ degreeOf i F} := by
+  classical
+  obtain ⟨e, -, he⟩ := Finsupp.exists_injOn_weight (Finset.Iic (Multiset.toFinsupp F.degrees))
+  have hD : {μ : σ →₀ ℕ | ∀ i, μ i ≤ degreeOf i F} ⊆ Finset.Iic (Multiset.toFinsupp F.degrees) :=
+    fun μ hμ ↦ Finset.mem_coe.mpr <| Finset.mem_Iic.mpr fun i ↦
+      (hμ i).trans_eq (by rw [Multiset.toFinsupp_apply, degreeOf_def])
+  exact ⟨e, he.mono hD⟩
+
 /-- If `weight e` is injective on a set `T` containing the support of `f` and the exponent `μ`,
 then after the Kronecker substitution `Xₛ ↦ T ^ eₛ` the coefficient of `T ^ (weight e μ)` is the
 coefficient of `X^μ` in `f`. -/
