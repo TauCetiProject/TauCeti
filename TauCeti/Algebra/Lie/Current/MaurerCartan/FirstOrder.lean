@@ -68,16 +68,13 @@ theorem envelopingAut_eq_firstOrderAlgEquiv :
     ρ.envelopingAut hΦ hΦs a g =
       derivationLieAlgebra.firstOrderAlgEquiv e he (innerDerivation R (envelopingι c a x)) := by
   refine AlgEquiv.coe_toAlgHom_injective (algHom_ext_envelopingι _ a fun u ↦ ?_)
-  -- The central term is `-Res Φ(x′, u) = Res Φ(x, u′)`, the residue cocycle of `x` and `u`.
-  have hres : residueProductPairing R L Φ (vectorFieldDerivation R L 1 x) u =
-      -residuePairing R L Φ x u := by
-    rw [residuePairing_eq_neg_swap R L hΦs, neg_neg, residuePairing_eq_residueProductPairing,
-      ← (isSymm_residueProductPairing R L hΦs).eq u]
   simp only [AlgEquiv.coe_toAlgHom, envelopingAut_envelopingι, hg, hθ,
     derivationLieAlgebra.firstOrderAlgEquiv_apply, coe_innerDerivation, LieAlgebra.ad_apply,
     Ring.lie_def, envelopingι_mul_sub_mul_residuePairing]
+  -- The central term is `-Res Φ(x′, u) = Res Φ(x, u′)`, the residue cocycle of `x` and `u`.
   simp only [map_add, map_smul, LinearMap.smul_apply, smul_add, smul_smul, he, zero_smul, add_zero,
-    hres, smul_neg, mul_neg, map_neg, sub_neg_eq_add, add_assoc]
+    residueProductPairing_vectorFieldDerivation_one_left, smul_neg, neg_zero, mul_neg, map_neg,
+    sub_neg_eq_add, add_assoc]
   rw [mul_smul_comm, smul_eq_mul, map_mul, ← Algebra.smul_def]
 
 /-- **A first-order element acts on the completed enveloping algebra by an inner derivation.** If

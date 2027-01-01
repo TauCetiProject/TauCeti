@@ -67,7 +67,7 @@ open TensorProduct in
 `R`-algebras. After a faithfully flat extension `C → D`, for which one can take `D = C ⊗[A] B`, the
 homomorphism `p` extends to `B`. In particular the extension is injective. -/
 theorem exists_faithfullyFlat_comp_toAlgHom_eq_comp {R : Type*} {A : Type*} {B : Type v}
-    {C : Type w} [CommRing R] [CommRing A] [CommRing B] [CommRing C] [Algebra R A] [Algebra R B]
+    {C : Type w} [CommSemiring R] [CommRing A] [CommRing B] [CommRing C] [Algebra R A] [Algebra R B]
     [Algebra A B] [IsScalarTower R A B] [FaithfullyFlat A B] [Algebra R C] (p : A →ₐ[R] C) :
     ∃ (D : Type (max v w)) (_ : CommRing D) (_ : Algebra R D) (i : C →ₐ[R] D) (l : B →ₐ[R] D),
       i.toRingHom.FaithfullyFlat ∧ l.comp (IsScalarTower.toAlgHom R A B) = i.comp p := by

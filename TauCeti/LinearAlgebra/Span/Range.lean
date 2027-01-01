@@ -28,6 +28,9 @@ Scalar multiples of a spanning family span over any second scalar semiring
 Replacing one member of a family by `x` gives the span of the other members together with `x`
 (`Submodule.span_range_update`), and prepending `x` to a family adds the line of `x` to its span
 (`Submodule.span_range_fin_cons`).
+
+A family spans a finitely generated submodule exactly when all its members are linear combinations
+of finitely many of them (`Submodule.finite_span_range_iff_exists_fin`).
 -/
 
 public section
@@ -132,6 +135,29 @@ theorem Submodule.span_range_fin_cons {R M : Type*} [Semiring R] [AddCommMonoid 
     {n : ℕ} (x : M) (v : Fin n → M) :
     span R (Set.range (Fin.cons x v : Fin (n + 1) → M)) = span R {x} ⊔ span R (Set.range v) := by
   rw [Fin.range_cons, Set.insert_eq, span_union]
+
+/-- A family `u` spans a finitely generated submodule if and only if there are finitely many members
+`u (s j)` of which every `u i` is a linear combination. -/
+theorem Submodule.finite_span_range_iff_exists_fin {R ι M : Type*} [Semiring R]
+    [AddCommMonoid M] [Module R M] {u : ι → M} :
+    Module.Finite R (Submodule.span R (Set.range u)) ↔
+      ∃ (n : ℕ) (s : Fin n → ι), ∀ i, ∃ c : Fin n → R, u i = ∑ j, c j • u (s j) := by
+  rw [Module.Finite.iff_fg]
+  refine ⟨fun h ↦ ?_, fun ⟨n, s, h⟩ ↦ ?_⟩
+  · obtain ⟨t, ht, hspan⟩ := (Submodule.fg_span_iff_fg_span_finset_subset _).1 h
+    choose s hs using fun j ↦ ht (t.equivFin.symm j).property
+    refine ⟨_, s, fun i ↦ ?_⟩
+    have hi : u i ∈ Submodule.span R (Set.range fun j ↦ u (s j)) := by
+      have hr : (Set.range fun j ↦ u (s j)) = t := by
+        simp only [hs]
+        exact (t.equivFin.symm.surjective.range_comp _).trans Subtype.range_coe
+      exact hr ▸ hspan ▸ Submodule.subset_span (Set.mem_range_self i)
+    exact ((Submodule.mem_span_range_iff_exists_fun R).1 hi).imp fun _ hc ↦ hc.symm
+  · rw [show Submodule.span R (Set.range u) = Submodule.span R (Set.range fun j ↦ u (s j)) from
+      le_antisymm (Submodule.span_le.2 (Set.range_subset_iff.2 fun i ↦
+        (Submodule.mem_span_range_iff_exists_fun R).2 ((h i).imp fun _ hc ↦ hc.symm)))
+        (Submodule.span_mono (Set.range_comp_subset_range s u))]
+    exact Submodule.fg_span (Set.finite_range _)
 
 section
 

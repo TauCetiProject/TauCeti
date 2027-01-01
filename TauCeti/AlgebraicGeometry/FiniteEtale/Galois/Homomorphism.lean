@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Category
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Functoriality
 public import TauCeti.CategoryTheory.Galois.Homomorphism
 public import TauCeti.CategoryTheory.Galois.Transport
+import TauCeti.CategoryTheory.Adjunction.MapAut
 import TauCeti.CategoryTheory.Aut.Basic
 import TauCeti.CategoryTheory.Endomorphism
 import TauCeti.CategoryTheory.Retract.Whiskering
@@ -54,6 +55,9 @@ the image criterion in the middle, and surjectivity on the right, which says tha
 * `TauCeti.FiniteEtaleScheme.mapAutFiber_injective_of_retractClosure_eq_top`: if every finite
   étale `T`-scheme is a retract of a base change along `f`, then `mapAutFiber f h` is injective. No
   connectedness is needed.
+* `TauCeti.FiniteEtaleScheme.mapAutFiber_bijective_of_isEquivalence`: if base change along `f` is an
+  equivalence on finite étale schemes, then `mapAutFiber f h` is bijective. No connectedness is
+  needed.
 * `TauCeti.FiniteEtaleScheme.mem_range_mapAutFiber_iff`: the elements of `π₁(S, y)` in the image
   of `mapAutFiber f h` are those preserving the fibres of the connected components of all base
   changes `Y ×_S T`.
@@ -106,6 +110,15 @@ theorem mapAutFiber_injective_of_retractClosure_eq_top (f : T ⟶ S)
   have := Functor.faithful_whiskeringLeft_obj_of_retractClosure_eq_top FintypeCat hf
   rw [show ⇑(mapAutFiber f h) = _ ∘ _ from funext (mapAutFiber_eq_conjAut f h)]
   exact (Iso.conjAut _).injective.comp (Functor.mapAut_injective _ _)
+
+/-- If base change along `f : T ⟶ S` is an equivalence between the categories of finite étale
+schemes over `S` and over `T`, then `π₁(T, x) → π₁(S, y)` is bijective. -/
+theorem mapAutFiber_bijective_of_isEquivalence (f : T ⟶ S) [(pullback f).IsEquivalence]
+    {x : Spec (.of Ω) ⟶ T} {y : Spec (.of Ω) ⟶ S} (h : x ≫ f = y) :
+    Function.Bijective (mapAutFiber f h) := by
+  rw [show ⇑(mapAutFiber f h) = _ ∘ _ from funext (mapAutFiber_eq_conjAut f h)]
+  exact (Iso.conjAut _).bijective.comp
+    ((pullback f).asEquivalence.symm.toAdjunction.mapAut_whiskeringLeft_bijective (fiber x))
 
 variable [ConnectedSpace S] [ConnectedSpace T]
 

@@ -22,7 +22,7 @@ import TauCeti.Analysis.Matrix.Contraction.LpNorm
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Function.LpSeminorm.Ball.Basic
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm.Basic
 import TauCeti.MeasureTheory.Measure.Haar.HalfSpace
 import TauCeti.Analysis.Normed.Module.Ball
 
@@ -811,10 +811,10 @@ theorem exists_lpNorm_iteratedGradient_le_of_vmoModulus_le_of_ball_subset {p : �
       ∃ v : W1p0 volume Omega p, W1p.value (v : W1p volume Omega p)
         =ᵐ[volume.restrict (Omega : Set E)] fun y => ψ y * Wkp.value 2 u y := by
     intro ψ hψ hψc hψB
-    obtain ⟨M, hM, hψM, hgradM⟩ := (hψ.of_le (by simp)).exists_abs_le_and_norm_gradient_le hψc
-    refine ⟨⟨_, W1p.contDiffSMul_mem_w1p0Submodule_of_hasCompactSupport hp_top hψ hM
+    obtain ⟨M, -, hψM, hgradM⟩ := (hψ.of_le (by simp)).exists_abs_le_and_norm_gradient_le hψc
+    refine ⟨⟨_, W1p.contDiffSMul_mem_w1p0Submodule_of_hasCompactSupport hp_top hψ
       (fun y _ => hψM y) (fun y _ => hgradM y) hψc (hψB.trans hρΩ) (Wkp.firstOrder 1 u)⟩, ?_⟩
-    filter_upwards [W1p.value_contDiffSMul_ae hψ hM (fun y _ => hψM y) (fun y _ => hgradM y)
+    filter_upwards [W1p.value_contDiffSMul_ae hψ (fun y _ => hψM y) (fun y _ => hgradM y)
       (Wkp.firstOrder 1 u)] with y hy
     rw [hy, smul_eq_mul, Wkp.value_firstOrder]
   simpa only [inter_eq_right.2 (hKρ.trans hρΩ)] using

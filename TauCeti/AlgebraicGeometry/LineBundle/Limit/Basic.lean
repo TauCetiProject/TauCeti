@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Ample
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Class
 public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
-public import TauCeti.AlgebraicGeometry.VectorBundle.Limit
+public import TauCeti.AlgebraicGeometry.VectorBundle.Limit.Basic
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Limit.Descent
 import TauCeti.AlgebraicGeometry.Limits.SpreadingOut
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Limit.Sections
@@ -44,8 +44,9 @@ read at a finite stage. For instance, a line bundle on `X ×_A B` for an `A`-alg
 bundle on some `X ×_A Bᵢ`, whose base is noetherian when `A` is.
 
 The descent of line bundles and of their morphisms is the case of rank one of the descent of finite
-locally free sheaves (`TauCeti.AlgebraicGeometry.VectorBundle.Limit`) and of morphisms of finitely
-presented modules (`TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Limit.Descent`).
+locally free sheaves (`TauCeti.AlgebraicGeometry.VectorBundle.Limit.Basic`) and of morphisms of
+finitely presented modules
+(`TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Limit.Descent`).
 
 Ampleness also descends to a finite stage when all members are quasi-compact and
 quasi-separated (Stacks, Lemma 32.4.15, 09MT). If the pullback of a class `a` on `F i` to the limit

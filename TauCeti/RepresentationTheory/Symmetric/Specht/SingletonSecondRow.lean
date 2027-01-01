@@ -656,7 +656,6 @@ theorem spechtChar_singletonSecondRow (n : ℕ) (σ : Equiv.Perm (Fin (n + 2))) 
     (standardRepresentationEquivSpechtModuleSingletonSecondRow (R := ℚ) n)) σ
   simp only [char_standardRepresentation, char_ofMulAction, Equiv.Perm.smul_def] at h
   apply Int.cast_injective (α := ℚ)
-  rw [spechtChar_cast, Int.cast_sub, Int.cast_natCast, Int.cast_one, h, FDRep.character,
-    Representation.character]
+  rw [spechtChar_cast, Int.cast_sub, Int.cast_natCast, Int.cast_one, h]
 
 end TauCeti

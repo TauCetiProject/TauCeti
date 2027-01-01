@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.RingTheory.Perfectoid.Cyclotomic.Specialization.Dictionary
-import TauCeti.RingTheory.Perfectoid.ACris.AwayPeriod.BDeRham
 import TauCeti.RingTheory.Perfectoid.Cyclotomic.Regular
+import TauCeti.RingTheory.Perfectoid.PeriodRing.BDeRham.Basic
 import TauCeti.RingTheory.Huber.ValuedField
 import TauCeti.RingTheory.WittVector.PadicInt
 
@@ -18,7 +18,7 @@ Let `C` be a complete algebraically closed nonarchimedean field of characteristi
 perfectoid at `p`, with valuation ring `O_C` and residue field `k`. Its tilt has a primitive root
 system `ε`, and for every such `ε` the standard dictionary is normalized; putting `A_inf[1/p]` in
 place of `A_cris`, with its canonical maps, gives a dictionary with no parameter left, and so
-does the crystalline ring `A_cris` of `ξ` itself with the map `A_cris → B_dR⁺`. On the former,
+does the crystalline ring `A_cris` of `O_C` itself with the map `A_cris → B_dR⁺`. On the former,
 Fontaine's map `θ` kills `ξ` while the Witt residue specialization sends `ξ` to `p ≠ 0` in
 `W(k)`, so a dictionary that replaced `w` by `θ` would fail `w(ξ) = p`. On the other side, the
 trivial system `ε = 1` gives `μ = 0` and is not primitive, and neither is the delayed system
@@ -54,15 +54,15 @@ example {ε : PreTilt 𝒪[C] p} (hε : ε.IsPrimitiveRootSystem) :
   SpecializationDictionary.standard_isNormalized (isRingOfIntegralElements_integer C)
     (RingHom.ext fun x ↦ (toBDeRhamPlus_apply 𝒪[C] p x).symm) hε
 
--- With the crystalline ring `A_cris` of `ξ` and the map `A_cris → B_dR⁺`, the standard dictionary
+-- With the crystalline ring `A_cris` of `O_C` and the map `A_cris → B_dR⁺`, the standard dictionary
 -- of a primitive root system is normalized.
 example {ε : PreTilt 𝒪[C] p} (hε : ε.IsPrimitiveRootSystem) :
-    have hζ := hε.isPrimitiveRoot_untilt_frobeniusEquiv_symm
-    (SpecializationDictionary.standard 𝒪[C] p (ACris p (xi p ε)) (algebraMap _ _)
-      (ACris.toBDeRhamPlus (PreTilt.fontaineTheta_xi_eq_zero ε hζ)
-        (PreTilt.isRegular_natCast_xi ε hζ).toIsWeaklyRegular) ε).IsNormalized p :=
+    have hker := PreTilt.ker_fontaineTheta_eq_span_xi ε
+      hε.isPrimitiveRoot_untilt_frobeniusEquiv_symm
+    (SpecializationDictionary.standard 𝒪[C] p (ACris p 𝒪[C]) (algebraMap _ _)
+      (ACris.toBDeRhamPlus p (hε.exists_ker_fontaineTheta_eq_span ⟨_, hker⟩)) ε).IsNormalized p :=
   SpecializationDictionary.standard_isNormalized (isRingOfIntegralElements_integer C)
-    (ACris.toBDeRhamPlus_comp_algebraMap _ _) hε
+    (RingHom.ext (ACris.toBDeRhamPlus_algebraMap p _)) hε
 
 -- `θ(ξ) = 0` and `θ(μ) = 0`, but `w(ξ) = p ≠ 0` in `W(k)`: replacing `w` by `θ` breaks `w(ξ) = p`.
 example {ε : PreTilt 𝒪[C] p} (hε : ε.IsPrimitiveRootSystem) :
@@ -108,17 +108,16 @@ example {Acrys : Type*} [CommRing Acrys] (toAcrys : WittVector p (PreTilt 𝒪[C
 -- The rational square: for a primitive root system, `A_inf[1/μ] → B_cris → B_dR` restricts on
 -- `A_inf` to the arrow `A_inf → B_dR⁺` of the standard dictionary followed by `B_dR⁺ → B_dR`.
 example {ε : PreTilt 𝒪[C] p} (hε : ε.IsPrimitiveRootSystem) (a : WittVector p (PreTilt 𝒪[C] p)) :
-    have hζ := hε.isPrimitiveRoot_untilt_frobeniusEquiv_symm
-    BCrisAwayPeriod.toBDeRham (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)
-        (PreTilt.ker_fontaineTheta_eq_span_xi ε hζ) maximalIdeal_bDeRhamPlus_integer
-        (BCrisAwayPeriod.ofAwayMu p ε (algebraMap _ _ a)) =
+    have hker := PreTilt.ker_fontaineTheta_eq_span_xi ε
+      hε.isPrimitiveRoot_untilt_frobeniusEquiv_symm
+    have h := hε.exists_ker_fontaineTheta_eq_span ⟨_, hker⟩
+    BCris.toBDeRham p h (BCris.ofAwayMu p ⟨_, hker⟩ hε (algebraMap _ _ a)) =
       algebraMap (BDeRhamPlus 𝒪[C] p) (BDeRham 𝒪[C] p)
-        ((SpecializationDictionary.standard 𝒪[C] p (ACris p (xi p ε)) (algebraMap _ _)
-          (ACris.toBDeRhamPlus (PreTilt.fontaineTheta_xi_eq_zero ε hζ)
-            (PreTilt.isRegular_natCast_xi ε hζ).toIsWeaklyRegular) ε).toBdRPlus a) := by
-  intro hζ
+        ((SpecializationDictionary.standard 𝒪[C] p (ACris p 𝒪[C]) (algebraMap _ _)
+          (ACris.toBDeRhamPlus p h) ε).toBdRPlus a) := by
+  intro hker h
   rw [SpecializationDictionary.standard_toBdRPlus]
-  exact BCrisAwayPeriod.toBDeRham_ofAwayMu_algebraMap _ _ _ a
+  exact BCris.toBDeRham_ofAwayMu_algebraMap p h hε a
 
 -- For `ε = 1`, `μ = 0`, so `A_inf[1/μ]` is the zero ring and maps to no nonzero ring.
 example {T : Type*} [CommRing T] [Nontrivial T] :

@@ -1,0 +1,116 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
+import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
+import TauCeti.Analysis.Calculus.FDeriv.Equiv
+import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
+import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
+import TauCeti.Probability.RandomField.Excursion.KacRice.GaussianField
+
+/-!
+# The Kac–Rice formula for a Gaussian process on the line
+
+This file states the Kac–Rice formula for Gaussian fields,
+`ProbabilityTheory.IsGaussianProcess.lintegral_encard_levelSet_eq`, for a real Gaussian process
+indexed by `ℝ`, with the ordinary derivative of the paths and the real Gaussian density.
+
+## Main results
+
+* `ProbabilityTheory.IsGaussianProcess.lintegral_encard_levelSet_eq_of_real`: the mean number of
+  points of a Borel set of the line at which the process takes the value `u`.
+
+## References
+
+* R. J. Adler and J. E. Taylor, *Random Fields and Geometry*, Springer Monographs in Mathematics,
+  2007, §11.1–11.2.
+-/
+
+public section
+
+open MeasureTheory Set TauCeti TauCeti.Probability
+open scoped ENNReal
+
+namespace ProbabilityTheory.IsGaussianProcess
+
+variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X : ℝ → Ω → ℝ}
+
+local notation "lineEquiv" => OrthonormalBasis.repr (OrthonormalBasis.singleton (Fin 1) ℝ)
+
+/-- The determinant of a sum of two multiples of the identity of a line. -/
+private theorem det_smul_id_add_smul_id (c d : ℝ) :
+    (c • ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin 1)) +
+      d • ContinuousLinearMap.id ℝ _).det = c + d := by
+  have h : c • ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin 1)) +
+      d • ContinuousLinearMap.id ℝ _ = (c + d) • ContinuousLinearMap.id ℝ _ :=
+    (add_smul c d _).symm
+  simp [h, ContinuousLinearMap.det]
+
+/-- **The Kac–Rice formula for a Gaussian process on the line.** Let `X` be a real Gaussian process
+indexed by `ℝ` whose paths are almost surely continuously differentiable on an open set `U`, and let
+`B ⊆ U` be a Borel set at the points of which `X t` has nonzero variance. Let `r t` be the
+coefficient of the regression of the derivative `X' t` on `X t`, so that `X' t - r t * X t` is
+independent of `X t`. Then the mean number of points `t ∈ B` with `X t = u` is the integral over `B`
+of `p_t(u) E|X' t - r t * X t + r t * u|`, with `p_t` the density of `X t`. -/
+theorem lintegral_encard_levelSet_eq_of_real (hX : IsGaussianProcess X P) {U : Set ℝ}
+    (hU : IsOpen U) (hd : ∀ᵐ ω ∂P, ContDiffOn ℝ 1 (X · ω) U) {B : Set ℝ} (hB : MeasurableSet B)
+    (hBU : B ⊆ U) (hv : ∀ t ∈ B, Var[X t; P] ≠ 0) {r : ℝ → ℝ}
+    (hr : ∀ t ∈ B, IndepFun (fun ω ↦ deriv (X · ω) t - r t * X t ω) (X t) P) (u : ℝ) :
+    ∫⁻ ω, ({t ∈ B | X t ω = u}.encard : ℝ≥0∞) ∂P =
+      ∫⁻ t in B, gaussianPDF P[X t] Var[X t; P].toNNReal u *
+        ∫⁻ ω, ENNReal.ofReal |deriv (X · ω) t - r t * X t ω + r t * u| ∂P := by
+  -- Read the process as a field on the one-dimensional Euclidean space, with values in it.
+  let b := lineEquiv
+  let Y (s : EuclideanSpace ℝ (Fin 1)) (ω : Ω) : EuclideanSpace ℝ (Fin 1) := b (X (b.symm s) ω)
+  have hY : IsGaussianProcess Y P :=
+    (hX.comp_right b.symm).comp_left fun _ ↦ b.toContinuousLinearEquiv.toContinuousLinearMap
+  have hYd : ∀ᵐ ω ∂P, ContDiffOn ℝ 1 (Y · ω) (b.symm ⁻¹' U) := hd.mono fun ω hω ↦
+    b.contDiff.comp_contDiffOn (hω.comp b.symm.contDiff.contDiffOn (mapsTo_preimage _ _))
+  have hfd (s : EuclideanSpace ℝ (Fin 1)) (ω : Ω) : fderiv ℝ (Y · ω) s =
+      deriv (X · ω) (b.symm s) • ContinuousLinearMap.id ℝ _ :=
+    b.toContinuousLinearEquiv.fderiv_comp_symm_eq_smul_id (X · ω) s
+  let R (s : EuclideanSpace ℝ (Fin 1)) : EuclideanSpace ℝ (Fin 1) →L[ℝ]
+      EuclideanSpace ℝ (Fin 1) →L[ℝ] EuclideanSpace ℝ (Fin 1) :=
+    r (b.symm s) • (b.symm.toContinuousLinearEquiv.toContinuousLinearMap).smulRight
+      (ContinuousLinearMap.id ℝ _)
+  have hR (s : EuclideanSpace ℝ (Fin 1)) (y : ℝ) :
+      R s (b y) = (r (b.symm s) * y) • ContinuousLinearMap.id ℝ _ := by
+    simp only [R, _root_.smul_apply, ContinuousLinearMap.smulRight_apply,
+      ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv,
+      b.symm_apply_apply, mul_smul]
+  have key := hY.lintegral_encard_levelSet_eq (b.symm.continuous.isOpen_preimage _ hU) hYd
+    (b.symm.continuous.measurable hB) (preimage_mono hBU)
+    (S := fun s ↦ Matrix.of fun _ _ ↦ (Var[X (b.symm s); P].toNNReal : ℝ))
+    (m := fun s ↦ b P[X (b.symm s)]) (R := R) (fun s hs ↦ ?_)
+    (fun s _ ↦ ⟨hY.aemeasurable s, ?_⟩) (fun s hs ↦ ?_) (b u)
+  · have hcount (ω : Ω) : {s ∈ b.symm ⁻¹' B | Y s ω = b u}.encard =
+        {t ∈ B | X t ω = u}.encard := by
+      rw [← encard_preimage_of_bijective b.symm.bijective {t ∈ B | X t ω = u}]
+      simp [Y, preimage_ofPred_eq]
+    simp only [hcount, hfd] at key
+    simp only [Y, hR, ← sub_smul (R := ℝ)
+      (y := ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin 1))), det_smul_id_add_smul_id,
+      EuclideanSpace.multivariateGaussianPDF_of_unique, b, OrthonormalBasis.singleton_repr] at key
+    rw [key]
+    exact b.symm.measurePreserving.setLIntegral_comp_preimage_emb
+      b.symm.toHomeomorph.measurableEmbedding
+      (fun t ↦ gaussianPDF P[X t] Var[X t; P].toNNReal u *
+        ∫⁻ ω, ENNReal.ofReal |deriv (X · ω) t - r t * X t ω + r t * u| ∂P) B
+  · have hpos : 0 < Var[X (b.symm s); P] := (variance_nonneg _ _).lt_of_ne' (hv _ hs)
+    exact (Matrix.posDef_fin_one_iff _).2 (by simpa using hpos)
+  · have hb (x : ℝ) : b x = WithLp.toLp 2 (fun _ : Fin 1 ↦ x) :=
+      PiLp.ext fun i ↦ OrthonormalBasis.singleton_repr x i
+    simpa only [Y, hb, covariance_self (hX.aemeasurable _),
+      Real.coe_toNNReal _ (variance_nonneg _ _)]
+      using hX.map_toLp_eq_multivariateGaussian (fun _ : Fin 1 ↦ b.symm s)
+  · simp only [hfd]
+    simp only [Y, hR, ← sub_smul (R := ℝ)
+      (y := ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin 1)))]
+    exact (hr _ hs).comp (φ := fun c : ℝ ↦ c • ContinuousLinearMap.id ℝ _) (ψ := b)
+      (continuous_id.smul continuous_const).measurable b.continuous.measurable
+
+end ProbabilityTheory.IsGaussianProcess

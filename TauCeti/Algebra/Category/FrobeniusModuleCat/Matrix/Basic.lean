@@ -9,6 +9,8 @@ public import TauCeti.Algebra.Category.FrobeniusModuleCat.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.Basis
+import TauCeti.Algebra.Category.FrobeniusModuleCat.Dual
+import TauCeti.LinearAlgebra.Matrix.SemilinearMap
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.LinearAlgebra.Matrix.Congruence
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
@@ -23,6 +25,10 @@ represents a horizontal map to a system `A′` precisely when `σ(H) A = A′ H`
 The system matrix is determined by the Frobenius of the basis vectors, and changing the basis by
 the change-of-basis matrix `G` replaces `A` by `σ(G) A G⁻¹`, with the determinant rule
 `det A′ * det G = σ (det G) * det A`.
+
+A module that is only a direct summand of `Rⁿ` has no system matrix, but its Frobenius and the
+inverse of its linearization are still given by matrices in the coordinates of `Rⁿ`
+(`TauCeti.FrobeniusModuleCat.exists_mulVec_of_comp_eq_id`).
 
 We follow the matrix convention of J. Sauloy, *Galois theory of fuchsian q-difference
 equations*, §1.1.2. The coordinate computations use `Module.Basis.baseChange` and
@@ -177,6 +183,15 @@ so that the same basis can be used to take its system matrix. -/
     ofSystemMatrix_linearization_inv_hom σ d A]
   exact LinearMap.toMatrix_toLin d dσ A.val
 
+/-- Every invertible matrix, over any finite index type, is the system matrix of a linearized
+Frobenius module in some basis. -/
+theorem exists_systemMatrix_eq (A : GL ι R) :
+    ∃ (M : FrobeniusModuleCat σ) (d : Basis ι R M.carrier), M.systemMatrix d = A := by
+  -- The coordinate module is indexed by `Fin`, so that it lies in the universe of `R`.
+  obtain ⟨d⟩ : Nonempty (Basis ι R (ModuleCat.of R (Fin (Fintype.card ι) → R))) :=
+    ⟨(Pi.basisFun R (Fin (Fintype.card ι))).reindex (Fintype.equivFin ι).symm⟩
+  exact ⟨ofSystemMatrix σ d A, d, systemMatrix_ofSystemMatrix σ d A⟩
+
 end OfSystemMatrix
 
 /-- Reconstructing from coordinates recovers the original linearization on the same carrier. -/
@@ -291,6 +306,16 @@ theorem basis_toMatrix_map_mul_systemMatrix_mul_basis_toMatrix {ι' : Type*} [Fi
   rw [ModuleCat.hom_id, LinearMap.toMatrix_id_eq_basis_toMatrix] at h
   rw [h, Matrix.mul_assoc, b'.toMatrix_mul_toMatrix_flip b, Matrix.mul_one]
 
+/-- If the change of basis from `b` to `b'` is the invertible matrix `G`, then the system matrix in
+`b'` is the gauge transform `σ(G) A G⁻¹` of the system matrix `A` in `b`. -/
+theorem systemMatrix_eq_map_mul_mul_inv (b' : Basis ι R M.carrier) {G : GL ι R}
+    (hG : b'.toMatrix b = G.val) :
+    M.systemMatrix b' = Matrix.GeneralLinearGroup.map σ G * M.systemMatrix b * G⁻¹ := by
+  have hinv : b.toMatrix b' = (G⁻¹).val :=
+    (Units.inv_eq_of_mul_eq_one_right (by rw [← hG, b'.toMatrix_mul_toMatrix_flip b])).symm
+  refine Units.ext ((basis_toMatrix_map_mul_systemMatrix_mul_basis_toMatrix b b').symm.trans ?_)
+  rw [hG, hinv, Units.val_mul, Units.val_mul, Matrix.GeneralLinearGroup.val_map_apply]
+
 /-- The determinant rule for a change of basis `G = b'.toMatrix b` over the same index type:
 `det A' * det G = σ (det G) * det A`. -/
 theorem det_systemMatrix_mul_det_basis_toMatrix (b' : Basis ι R M.carrier) :
@@ -349,5 +374,28 @@ theorem homEquivMatrix_comp {P : FrobeniusModuleCat σ} {μ : Type*}
     (homEquivMatrix b d (f ≫ g)).val =
       (homEquivMatrix c d g).val * (homEquivMatrix b c f).val := by
   simp [LinearMap.toMatrix_comp b c d]
+
+/-- **The matrices of a Frobenius module that is a direct summand of `Rⁿ`.** Let `i : M → Rⁿ` be
+the inclusion of a direct summand with projection `p`. The endomorphism of `Rⁿ` induced by the
+Frobenius `F` of `M` is `v ↦ U σ(v)` for a matrix `U`, and there is a matrix `V`, induced by the
+inverse of the linearization, with `σ(i m) = V i(F m)` for all `m` in `M`. -/
+theorem exists_mulVec_of_comp_eq_id {n : Type*} [Fintype n] (M : FrobeniusModuleCat σ)
+    {i : M.carrier →ₗ[R] (n → R)} {p : (n → R) →ₗ[R] M.carrier} (hp : p ∘ₗ i = .id) :
+    ∃ U V : Matrix n n R, (∀ v, i (M.frobenius (p v)) = U *ᵥ (σ ∘ v)) ∧
+      ∀ m, σ ∘ i m = V *ᵥ i (M.frobenius m) := by
+  have hmat {τ : R →+* R} (T : (n → R) →ₛₗ[τ] (n → R)) :
+      ∃ U : Matrix n n R, ∀ v, T v = U *ᵥ (τ ∘ v) :=
+    ⟨_, fun v ↦ by rw [← mulVecSemilinear_apply, T.mulVecSemilinear_toMatrix_basisFun]⟩
+  obtain ⟨U, hU⟩ := hmat (i ∘ₛₗ M.frobenius ∘ₛₗ p)
+  -- In coordinates, the inverse of the linearization is given by the dual Frobenius.
+  let G : M.carrier →ₗ[R] (n → R) := LinearMap.pi fun k ↦ M.dualFrobenius (LinearMap.proj k ∘ₗ i)
+  have hG (m : M.carrier) : G (M.frobenius m) = σ ∘ i m := by
+    ext k
+    simp [G]
+  obtain ⟨V, hV⟩ := hmat (G ∘ₗ p)
+  refine ⟨U, V, hU, fun m ↦ ?_⟩
+  have hpi : p (i (M.frobenius m)) = M.frobenius m := LinearMap.congr_fun hp _
+  have h := hV (i (M.frobenius m))
+  rwa [LinearMap.comp_apply, hpi, hG, RingHom.coe_id, Function.id_comp] at h
 
 end TauCeti.FrobeniusModuleCat
