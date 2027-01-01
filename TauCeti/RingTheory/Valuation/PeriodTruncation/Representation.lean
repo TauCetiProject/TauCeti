@@ -70,13 +70,16 @@ noncomputable def homRepresentation : Representation (ZMod p) (F ≃ₐ[K] F)
     (Preadditive.rightComp M
       (filteredFrobeniusModuleMap hσ hp0 hp1 hr hp0 hp1 (g : F →+* F) (hw g) (hΛ g)))
   map_one' := by
+    have h1 : ((1 : F ≃ₐ[K] F) : F →+* F) = RingHom.id F := by ext; simp
     ext f : 1
-    exact (congrArg (f ≫ ·) (filteredFrobeniusModuleMap_id hσ hp0 hp1 hr _ _)).trans
-      (Category.comp_id f)
+    simp only [AddMonoidHom.coe_toZModLinearMap, Preadditive.rightComp, AddMonoidHom.mk'_apply,
+      one_apply_eq_self, h1, filteredFrobeniusModuleMap_id, Category.comp_id]
   map_mul' g h := by
+    have hgh : ((g * h : F ≃ₐ[K] F) : F →+* F) = (g : F →+* F).comp (h : F →+* F) := by ext; simp
     ext f : 1
-    exact (congrArg (f ≫ ·) (filteredFrobeniusModuleMap_comp hσ hp0 hp1 hr hp0 hp1 hp0 hp1
-      (hw h) (hw g) (hw (g * h)) (hΛ h) (hΛ g) (hΛ (g * h)))).trans (Category.assoc _ _ _).symm
+    simp only [AddMonoidHom.coe_toZModLinearMap, Preadditive.rightComp, AddMonoidHom.mk'_apply,
+      mul_apply_eq_comp, hgh, Category.assoc]
+    rw [filteredFrobeniusModuleMap_comp hσ hp0 hp1 hr hp0 hp1 hp0 hp1 (hw h) (hw g) _ (hΛ h) (hΛ g)]
 
 /-- An automorphism acts on a period solution by composition with the induced map of `A(F)`. -/
 theorem homRepresentation_apply (g : F ≃ₐ[K] F)

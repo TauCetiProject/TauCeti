@@ -212,15 +212,23 @@ noncomputable def filteredFrobeniusModuleMapOfAlgHom
       f (v.periodFrobenius p r i a) = v'.periodFrobenius p r i ⟨f a, hfil i a a.property⟩) :
     filteredFrobeniusModule v p r hσ hp0 hp1 hr ⟶
       filteredFrobeniusModule v' p r hσ hp0' hp1' hr where
+  -- The `ModuleCat` carrier of the object is the truncation by definition. The goals below apply
+  -- `f.toLinearMap` through the module structure of that carrier, which
+  -- `AlgHom.toLinearMap_apply` does not match syntactically, so `change` restates them for `f`.
   hom := f.toLinearMap
-  map_fil i x hx := (mem_filteredFrobeniusModule_fil hσ hp0' hp1' hr).2 <|
-    hfil i.toNat x ((mem_filteredFrobeniusModule_fil hσ hp0 hp1 hr).1 hx)
+  map_fil i x hx := by
+    refine (mem_filteredFrobeniusModule_fil hσ hp0' hp1' hr).2 ?_
+    change f x ∈ _
+    exact hfil i.toNat x ((mem_filteredFrobeniusModule_fil hσ hp0 hp1 hr).1 hx)
   hom_phi i x hx := by
     by_cases hi : 0 ≤ i
     · simp only [filteredFrobeniusModule_phi, hi, ↓reduceIte]
+      change f (v.periodFrobenius p r i.toNat ⟨x, hx⟩) =
+        v'.periodFrobenius p r i.toNat ⟨f x, hfil i.toNat x hx⟩
       exact hφ i.toNat ⟨x, hx⟩
     · rw [filteredFrobeniusModule_phi_of_neg _ _ _ _ (not_le.1 hi),
         filteredFrobeniusModule_phi_of_neg _ _ _ _ (not_le.1 hi)]
+      change f 0 = 0
       exact map_zero f
 
 /-- The underlying map of the morphism attached to an algebra homomorphism is that

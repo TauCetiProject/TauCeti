@@ -36,6 +36,8 @@ needed.
 ## Main definitions
 
 * `Valuation.PeriodTruncation.approximateMap`: the induced ring homomorphism `A(E) → A(E')`.
+* `Valuation.PeriodTruncation.approximateAlgHom`: the same map as a homomorphism of `Λ`-algebras,
+  when `η` is one.
 * `Valuation.PeriodTruncation.approximateFilteredFrobeniusModuleMap`: the same map as a morphism
   of filtered Frobenius modules, when `η` is a homomorphism of `Λ`-algebras and `r < p - 1`.
 
@@ -108,9 +110,7 @@ include hp0' in
 /-- A representative of the image of a unit is a unit. -/
 private lemma valuation_eq_one_of_mk_eq_reduce {a : v.integer} (ha : IsUnit a) {b : v'.integer}
     (hb : Ideal.Quotient.mk (v'.periodIdeal p r) b = reduce hI η a) : v' (b : E') = 1 := by
-  have := Ideal.Quotient.nontrivial_iff.2 (periodIdeal_ne_top (v := v') (r := r) hp0')
-  have := IsLocalHom.of_surjective (Ideal.Quotient.mk (v'.periodIdeal p r))
-    Ideal.Quotient.mk_surjective
+  have := isLocalHom_mk_periodIdeal (v := v') (r := r) hp0'
   exact (integer.integers v').isUnit_iff_valuation_eq_one.1
     (isUnit_of_map_unit (Ideal.Quotient.mk (v'.periodIdeal p r)) b (hb ▸ ha.map _))
 
@@ -278,24 +278,45 @@ variable {E E' : Type u} {Γ₀ Γ₀' : Type*} [Field E] [Field E']
   [IsDiscreteValuationRing v.integer] (η : v.integer →ₐ[Λ] v'.integer ⧸ I)
 
 /-- The map of truncations induced by an approximate map of `Λ`-algebras `𝒪_E → 𝒪_{E'} ⧸ I`, as a
+homomorphism of `Λ`-algebras. -/
+noncomputable def approximateAlgHom : v.PeriodTruncation p r →ₐ[Λ] v'.PeriodTruncation p r :=
+  Ideal.Quotient.liftₐ (v.periodIdeal p r)
+    ((Ideal.Quotient.factorₐ Λ (hI.trans Ideal.mul_le_right)).comp η) fun x hx => by
+      simpa [reduce] using (reduce_eq_zero_iff hp0 hp1 hp0' hp1' hI η.toRingHom).2 hx
+
+/-- The underlying map of the induced algebra homomorphism is the induced ring homomorphism. -/
+@[simp]
+theorem coe_approximateAlgHom :
+    ⇑(approximateAlgHom hp0 hp1 hp0' hp1' hI η) =
+      approximateMap hp0 hp1 hp0' hp1' hI η.toRingHom := by
+  ext x
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+  rw [approximateMap_mk, approximateAlgHom, ← Ideal.Quotient.mkₐ_eq_mk Λ, ← AlgHom.comp_apply,
+    Ideal.Quotient.liftₐ_comp]
+  simp
+
+/-- The map of truncations induced by an approximate map of `Λ`-algebras `𝒪_E → 𝒪_{E'} ⧸ I`, as a
 morphism of filtered Frobenius modules over `(Λ, σ, p)`. -/
 noncomputable def approximateFilteredFrobeniusModuleMap :
     filteredFrobeniusModule v p r hσ hp0 hp1 hr ⟶
       filteredFrobeniusModule v' p r hσ hp0' hp1' hr :=
   filteredFrobeniusModuleMapOfAlgHom hσ hp0 hp1 hr hp0' hp1'
-    (Ideal.Quotient.liftₐ (v.periodIdeal p r)
-      ((Ideal.Quotient.factorₐ Λ (hI.trans Ideal.mul_le_right)).comp η) fun _ =>
-        (reduce_eq_zero_iff hp0 hp1 hp0' hp1' hI η.toRingHom).2)
-    (periodFiltration_le_comap_approximateMap hp0 hp1 hp0' hp1' hI η.toRingHom)
-    fun _ => approximateMap_periodFrobenius hp0 hp1 hp0' hp1' hI η.toRingHom hr
+    (approximateAlgHom hp0 hp1 hp0' hp1' hI η)
+    (fun i _ ha => by
+      simpa only [coe_approximateAlgHom, Ideal.mem_comap] using
+        periodFiltration_le_comap_approximateMap hp0 hp1 hp0' hp1' hI η.toRingHom i ha)
+    fun _ a => by
+      simpa only [coe_approximateAlgHom] using
+        approximateMap_periodFrobenius hp0 hp1 hp0' hp1' hI η.toRingHom hr a
 
 /-- The underlying map of the induced morphism is the induced ring homomorphism. -/
 @[simp]
 theorem approximateFilteredFrobeniusModuleMap_hom_apply
     (x : filteredFrobeniusModule v p r hσ hp0 hp1 hr) :
     (approximateFilteredFrobeniusModuleMap hσ hp0 hp1 hr hp0' hp1' hI η).hom x =
-      approximateMap hp0 hp1 hp0' hp1' hI η.toRingHom x :=
-  filteredFrobeniusModuleMapOfAlgHom_hom_apply ..
+      approximateMap hp0 hp1 hp0' hp1' hI η.toRingHom x := by
+  rw [approximateFilteredFrobeniusModuleMap, filteredFrobeniusModuleMapOfAlgHom_hom_apply,
+    coe_approximateAlgHom]
 
 /-- The morphism of filtered Frobenius modules induced by an approximate map is a monomorphism. -/
 instance mono_approximateFilteredFrobeniusModuleMap :

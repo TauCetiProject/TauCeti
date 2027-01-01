@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Algebra.Category.FilteredFrobeniusModule.Basis
 public import TauCeti.RingTheory.Valuation.PeriodTruncation.FilteredFrobeniusModule
-import Mathlib.RingTheory.LocalRing.RingHom.Basic
-import Mathlib.RingTheory.Valuation.ValuationRing
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.RingTheory.Etale.FrobeniusFixedBasis
 
@@ -121,8 +119,7 @@ theorem isUnit_of_mk_eq_repr_phi (hp0 : (p : E) ≠ 0)
     (hL : ∀ s t, π (L s t) = algebraMap k (v.PeriodTruncation p r)
       (b.repr (M.phi (w t) ⟨b t, mem_fil_of_fil_eq_span hfil t⟩) s)) :
     IsUnit L := by
-  have := Ideal.Quotient.nontrivial_iff.mpr (periodIdeal_ne_top (v := v) (r := r) hp0)
-  have := IsLocalHom.of_surjective π Ideal.Quotient.mk_surjective
+  have := isLocalHom_mk_periodIdeal (v := v) (r := r) hp0
   have heq : L.map π = (b.toMatrix fun t =>
       M.phi (w t) ⟨b t, mem_fil_of_fil_eq_span hfil t⟩).map
         (algebraMap k (v.PeriodTruncation p r)) := by

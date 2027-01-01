@@ -88,9 +88,7 @@ theorem exists_embedding_exactPeriodSolutions [DecidableEq ι] [IsDiscreteValuat
         approximateMap hp0 hp1 hp0' hp1' hI η (Ideal.Quotient.mk _ (x.val t)) := by
   let g := approximateMap hp0 hp1 hp0' hp1' hI η
   have hL' : IsUnit L' := by
-    have := Ideal.Quotient.nontrivial_iff.mpr (periodIdeal_ne_top (v := v') (r := r) hp0')
-    have := IsLocalHom.of_surjective (Ideal.Quotient.mk (v'.periodIdeal p r))
-      Ideal.Quotient.mk_surjective
+    have := isLocalHom_mk_periodIdeal (v := v') (r := r) hp0'
     rw [← Matrix.isUnit_map_iff (Ideal.Quotient.mk (v'.periodIdeal p r))]
     convert hL.map (g.comp (Ideal.Quotient.mk (v.periodIdeal p r))).mapMatrix using 1
     ext s t

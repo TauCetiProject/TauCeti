@@ -9,6 +9,8 @@ public import Mathlib.RingTheory.Valuation.Integers
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.RingTheory.DeltaRing.Basic
 public import TauCeti.RingTheory.Valuation.Basic
+import Mathlib.RingTheory.LocalRing.RingHom.Basic
+import Mathlib.RingTheory.Valuation.ValuationRing
 
 /-!
 # Fontaine's filtered truncation of a valuation ring
@@ -60,6 +62,8 @@ no hypothesis; their membership lemmas hold once `p` is prime and `(p : E) ≠ 0
   `v x ^ (p - 1) < v p ^ (p - 1 + r)`, that is `v₀ x > 1 + r / (p - 1)`.
 * `Valuation.natCast_mem_periodIdeal`, `Valuation.charP_periodTruncation`: `p ∈ 𝔟`, so the
   truncation factors through `𝒪 ⧸ p` and has characteristic `p`.
+* `Valuation.isLocalHom_mk_periodIdeal`: the projection of the integers onto the truncation is a
+  local homomorphism.
 * `Valuation.mem_periodFiltration`, `Valuation.periodFiltration_zero`,
   `Valuation.periodFiltration_antitone`, `Valuation.periodFiltration_eq_bot`: `Filⁱ A` is the
   image of `{x | v x ^ p ≤ v p ^ i}`, it is decreasing, `Fil⁰ A = A` and `Filⁱ A = 0` for `r < i`.
@@ -184,6 +188,13 @@ theorem natCast_mem_periodIdeal (hp0 : (p : E) ≠ 0) (hp1 : v (p : E) < 1)
 theorem periodIdeal_ne_top [Fact p.Prime] (hp0 : (p : E) ≠ 0) : v.periodIdeal p r ≠ ⊤ := by
   rw [Ne, Ideal.eq_top_iff_one, mem_periodIdeal hp0]
   simpa using pow_le_one₀ zero_le (v.map_natCast_le_one p)
+
+/-- The projection of the integers onto the truncation is a local homomorphism, so an integral
+element or matrix is invertible as soon as its class is. -/
+theorem isLocalHom_mk_periodIdeal [Fact p.Prime] (hp0 : (p : E) ≠ 0) :
+    IsLocalHom (Ideal.Quotient.mk (v.periodIdeal p r)) :=
+  have := Ideal.Quotient.nontrivial_iff.2 (periodIdeal_ne_top (v := v) (r := r) hp0)
+  .of_surjective _ Ideal.Quotient.mk_surjective
 
 /-- The period ideal is nonzero when `0 < v p < 1`: it contains `p ^ (r + 1)`, whose additive
 valuation `r + 1` exceeds `r / (p - 1)`. -/
