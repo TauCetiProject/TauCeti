@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.GroupScheme.ClassifyingStack
+public import TauCeti.CategoryTheory.Bicategory.Functor.Pi
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Restrict
 import TauCeti.CategoryTheory.Aut.Conjugation
 import TauCeti.CategoryTheory.Equivalence.Conj
@@ -41,7 +42,9 @@ restriction of classes
 * `TauCeti.GroupScheme.torsorPseudofunctor.autTrivialMulEquiv`: its automorphism group is the group
   of sections of `G` over `W`.
 * `TauCeti.GroupScheme.torsorPseudofunctor.mapTrivialIso`: its pullbacks are trivial, compatibly
-  with composition (`TauCeti.GroupScheme.torsorPseudofunctor.mapComp'_hom_app_trivial_comp`).
+  with composition (`TauCeti.GroupScheme.torsorPseudofunctor.isMapCompCompatible_mapTrivialIso`).
+* `TauCeti.GroupScheme.torsorPseudofunctor.trivialPoint`: the trivial torsors over the schemes
+  `Φ T`, for a functor `Φ` to schemes over `S`, as a point of the stack of torsors.
 * `TauCeti.GroupScheme.torsorPseudofunctor.map_map_comp_mapTrivialIso_hom_eq_iff`,
   `TauCeti.GroupScheme.torsorPseudofunctor.map_map_asIso_hom_eq_iff`: comparison of pullbacks of
   its automorphisms, in terms of the corresponding sections of `G`.
@@ -140,28 +143,17 @@ lemma mapTrivialIso_def (a : W' ⟶ W) :
           (((Scheme.fppfTopology.over S).uliftYonedaGrp.{u + 1}.obj G).over W)) :=
   (rfl)
 
-/-- The identifications `mapTrivialIso` are compatible with composition. In this form the statement
-can be applied to general results about pseudofunctors; `mapComp'_hom_app_trivial_comp` spells it
-out. -/
+/-- **Pullback of the trivial torsor along a composite.** The identifications `mapTrivialIso` are
+compatible with the composition isomorphisms of `torsorPseudofunctor G`. -/
 theorem isMapCompCompatible_mapTrivialIso :
-    (torsorPseudofunctor G).IsMapCompCompatible (trivial G) (@mapTrivialIso S G _) :=
+    Stack.terminal.IsMapCompCompatible (K := torsorPseudofunctor G) (trivial G)
+      (mapTrivialIso G) :=
   -- By definition, `torsorPseudofunctor G` is the transport along the equivalences
   -- `torsorOverEquivalence`, and `trivial` and `mapTrivialIso` are the objects and isomorphisms of
   -- the general statement.
   Sheaf.isMapCompCompatible_torsorPseudofunctor_transport
     (G := (Scheme.fppfTopology.over S).uliftYonedaGrp.{u + 1}.obj G)
     fun T ↦ torsorOverEquivalence.{u + 1} G T
-
-/-- **Pullback of the trivial torsor along a composite.** The identifications `mapTrivialIso` are
-compatible with the composition isomorphisms of `torsorPseudofunctor G`. -/
-@[reassoc]
-theorem mapComp'_hom_app_trivial_comp {W'' : Over S} (a : W' ⟶ W) (b : W'' ⟶ W') (ab : W'' ⟶ W)
-    (h : b ≫ a = ab) :
-    ((torsorPseudofunctor G).mapComp' a.op.toLoc b.op.toLoc ab.op.toLoc
-          (Quiver.Hom.op_toLoc_comp_op_toLoc h)).hom.toNatTrans.app (trivial G W) ≫
-        ((torsorPseudofunctor G).map b.op.toLoc).toFunctor.map (mapTrivialIso G a).hom ≫
-          (mapTrivialIso G b).hom = (mapTrivialIso G ab).hom :=
-  (isMapCompCompatible_mapTrivialIso G).mapComp'_hom_app_comp a b ab _
 
 /-- **Pullback of automorphisms of the trivial torsor.** Under pullback along `a : W' ⟶ W`, with the
 pullback of the trivial torsor identified with the trivial torsor by `mapTrivialIso`, the
@@ -212,6 +204,75 @@ theorem map_map_asIso_hom_eq_iff (a : W' ⟶ W) (φ ψ : Aut (trivial G W)) :
   rw [← autTrivialMulEquiv_autMulEquivOfIso_mapAut, ← autTrivialMulEquiv_autMulEquivOfIso_mapAut,
     EmbeddingLike.apply_eq_iff_eq, EmbeddingLike.apply_eq_iff_eq, Aut.ext_iff, Iso.ext_iff,
     Functor.mapAut_apply_asIso, Functor.mapAut_apply_asIso, Functor.mapIso_hom, Functor.mapIso_hom]
+
+/-! ### The trivial torsor as a point of the stack -/
+
+section Point
+
+universe v w
+
+open scoped Pseudofunctor.StrongTrans
+
+variable {C : Type w} [Category.{v} C] {Φ Ψ : C ⥤ Over S}
+
+variable (Φ) in
+-- Exposed so that the components of `trivialPointIso` can be stated.
+/-- **The trivial torsors as a point of the stack of torsors.** For a functor `Φ : C ⥤ Over S`, the
+trivial torsors over the schemes `Φ T` form a point of the pullback along `Φ` of the stack of
+torsors under `G`. -/
+@[expose]
+noncomputable def trivialPoint :
+    Stack.terminal.{u + 1, u} (C := C) ⟶ Φ.op.toPseudofunctor.comp (torsorPseudofunctor G) :=
+  Stack.terminal.pointComp Φ (isMapCompCompatible_mapTrivialIso G)
+
+/-- Over `T`, the point `trivialPoint G Φ` is the trivial torsor over `Φ T`. -/
+@[simp]
+lemma trivialPoint_app_toFunctor (T : LocallyDiscrete Cᵒᵖ) :
+    ((trivialPoint G Φ).app T).toFunctor =
+      (Functor.const _).obj (trivial G (Φ.obj T.as.unop)) :=
+  Stack.terminal.pointComp_app_toFunctor _ _ T
+
+/-- The naturality isomorphisms of `trivialPoint G Φ` are the inverses of the identifications
+`mapTrivialIso` of the pullbacks of trivial torsors. -/
+@[simp]
+lemma trivialPoint_naturality_hom_app {T T' : LocallyDiscrete Cᵒᵖ} (g : T ⟶ T')
+    (z : (Stack.terminal.{u + 1, u} (C := C)).obj T) :
+    ((trivialPoint G Φ).naturality g).hom.toNatTrans.app z =
+      (mapTrivialIso G (Φ.map g.as.unop)).inv :=
+  Stack.terminal.pointComp_naturality_hom_app _ _ g z
+
+/-- The inverses of the naturality isomorphisms of `trivialPoint G Φ` are the identifications
+`mapTrivialIso` of the pullbacks of trivial torsors. -/
+@[simp]
+lemma trivialPoint_naturality_inv_app {T T' : LocallyDiscrete Cᵒᵖ} (g : T ⟶ T')
+    (z : (Stack.terminal.{u + 1, u} (C := C)).obj T) :
+    ((trivialPoint G Φ).naturality g).inv.toNatTrans.app z =
+      (mapTrivialIso G (Φ.map g.as.unop)).hom :=
+  Stack.terminal.pointComp_naturality_inv_app _ _ g z
+
+/-- **Pullback of the trivial torsors along a natural transformation** `α : Ψ ⟶ Φ`: the pullbacks
+along the morphisms `α T` of the trivial torsors over the schemes `Φ T` are the trivial torsors over
+the schemes `Ψ T`. -/
+noncomputable def trivialPointIso (α : Ψ ⟶ Φ) :
+    trivialPoint G Φ ≫ (torsorPseudofunctor G).mapNatTrans (NatTrans.op α) ≅ trivialPoint G Ψ :=
+  Stack.terminal.pointCompIso _ α
+
+/-- The components of `trivialPointIso` are the identifications `mapTrivialIso`. -/
+@[simp]
+lemma trivialPointIso_hom_as_app_toNatTrans_app (α : Ψ ⟶ Φ) (T : LocallyDiscrete Cᵒᵖ)
+    (z : (Stack.terminal.{u + 1, u} (C := C)).obj T) :
+    ((trivialPointIso G α).hom.as.app T).toNatTrans.app z =
+      (mapTrivialIso G (α.app T.as.unop)).hom := (rfl)
+
+/-- The components of the inverse of `trivialPointIso` are the inverses of the identifications
+`mapTrivialIso`. -/
+@[simp]
+lemma trivialPointIso_inv_as_app_toNatTrans_app (α : Ψ ⟶ Φ) (T : LocallyDiscrete Cᵒᵖ)
+    (z : (Stack.terminal.{u + 1, u} (C := C)).obj T) :
+    ((trivialPointIso G α).inv.as.app T).toNatTrans.app z =
+      (mapTrivialIso G (α.app T.as.unop)).inv := (rfl)
+
+end Point
 
 /-! ### Classification by nonabelian cohomology -/
 

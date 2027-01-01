@@ -526,8 +526,8 @@ with the image of the trivial torsor by the unit of `e` and `Torsor.restrictTriv
 identifications are compatible with composition. -/
 lemma isMapCompCompatible_torsorPseudofunctor_transport {P : C → Type*} [∀ U, Category* (P U)]
     (e : ∀ U : C, Equivalence (Torsor (G.over U)) (P U)) :
-    ((torsorPseudofunctor G).transport (P := fun U ↦ P U.unop)
-        fun U ↦ e U.unop).IsMapCompCompatible
+    TauCeti.Stack.terminal.IsMapCompCompatible
+      (K := (torsorPseudofunctor G).transport (P := fun U ↦ P U.unop) fun U ↦ e U.unop)
       (fun U ↦ (e U).functor.obj (Torsor.trivial (G.over U)))
       (fun {U V} a ↦ (e V).functor.mapIso
         ((Torsor.overMapPullback a).mapIso ((e U).unitIso.app _).symm ≪≫
@@ -537,9 +537,8 @@ lemma isMapCompCompatible_torsorPseudofunctor_transport {P : C → Type*} [∀ U
   -- functors of `torsorPseudofunctor G` are the functors `Torsor.overMapPullback a`
   -- (`torsorPseudofunctor_map_toFunctor`), and the morphism underlying the image of a composite of
   -- isomorphisms is the image of the composite morphism (`Functor.mapIso_hom`, `Iso.trans_hom`).
-  ⟨fun _ _ _ a b ab h ↦ Pseudofunctor.transport_mapComp'_hom_toNatTrans_app_comp_map_comp
-    _ _ _ _ _ _ _ (torsorPseudofunctor_mapComp'_hom_app_trivial_comp a b ab
-      (Quiver.Hom.op_inj (congrArg Discrete.as h)))⟩
+  ⟨fun a b ab h ↦ Pseudofunctor.transport_mapComp'_hom_toNatTrans_app_comp_map_comp _ _ _ _ _ _ _
+    (torsorPseudofunctor_mapComp'_hom_app_trivial_comp a b ab h)⟩
 
 /-- The ordinary composition isomorphisms lie over those of sheaves on slices. -/
 @[simp]

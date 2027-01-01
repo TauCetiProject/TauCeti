@@ -50,12 +50,6 @@ systems.
   for an identity or a composite known up to equality;
 * `CategoryTheory.Pseudofunctor.mapNatTransIsoOfCommSq`: its compatibility with commutative squares
   of natural transformations;
-* `CategoryTheory.Pseudofunctor.map_app_map_comp_eq_mapNatTrans_naturality_comp`: its compatibility
-  with a family of objects in the fibres of `F` and morphisms from their pullbacks to each other;
-* `CategoryTheory.Pseudofunctor.IsMapCompatible`: isomorphisms between objects in the fibres of two
-  pseudofunctors are compatible with a morphism of pseudofunctors and with pullback. For
-  `F.mapNatTrans` this follows from `CategoryTheory.Pseudofunctor.IsMapCompCompatible`
-  (`CategoryTheory.Pseudofunctor.IsMapCompCompatible.isMapCompatible_mapNatTrans`);
 * `CategoryTheory.Pseudofunctor.mapNatIso`: the equivalence of pullbacks induced by a natural
   isomorphism;
 * `CategoryTheory.Pseudofunctor.pullbackIdHom`, `CategoryTheory.Pseudofunctor.pullbackIdInv`,
@@ -487,79 +481,6 @@ lemma pullbackCompInv_comp_naturality (θ : (f ⋙ g).toPseudofunctor.comp F ⟶
       (Category.id_comp _)
 
 end Cat
-
-section CatNaturality
-
-open Opposite
-
-universe v₆ u₆
-
-/-- Let `x U` be objects in the fibres of a pseudofunctor `F` to categories, and let `m a` be
-morphisms from the pullback of `x U` along `a : U ⟶ V` to `x V` that are compatible with the
-composition isomorphisms of `F`. Then the morphisms `m (α.app i)`, for a natural transformation `α`,
-are compatible with the naturality isomorphisms of `F.mapNatTrans α`. -/
-lemma map_app_map_comp_eq_mapNatTrans_naturality_comp
-    {F : LocallyDiscrete Λ ⥤ᵖ Cat.{v₆, u₆}} {x : ∀ U : Λ, F.obj (.mk U)}
-    {m : ∀ ⦃U V : Λ⦄ (a : U ⟶ V), (F.map a.toLoc).toFunctor.obj (x U) ⟶ x V}
-    (hm : ∀ ⦃U V W : Λ⦄ (a : U ⟶ V) (b : V ⟶ W) (ab : U ⟶ W) (h : a ≫ b = ab),
-      (F.mapComp' a.toLoc b.toLoc ab.toLoc
-          (congrArg Quiver.Hom.toLoc h)).hom.toNatTrans.app (x U) ≫
-        (F.map b.toLoc).toFunctor.map (m a) ≫ m b = m ab)
-    {f g : Γ ⥤ Λ} (α : f ⟶ g) {i j : Γ} (φ : i ⟶ j) :
-    (F.map (α.app j).toLoc).toFunctor.map (m (f.map φ)) ≫ m (α.app j) =
-      ((F.mapNatTrans α).naturality φ.toLoc).hom.toNatTrans.app (x (f.obj i)) ≫
-        (F.map (g.map φ).toLoc).toFunctor.map (m (α.app i)) ≫ m (g.map φ) := by
-  have sq : CommSq (f.map φ).toLoc (α.app i).toLoc (α.app j).toLoc (g.map φ).toLoc :=
-    (CommSq.mk (α.naturality φ)).toLoc
-  have h := (hm (α.app i) (g.map φ) _ (α.naturality φ).symm).trans
-    (hm (f.map φ) (α.app j) _ rfl).symm
-  have key : (F.isoMapOfCommSq sq).hom.toNatTrans.app (x (f.obj i)) ≫
-      (F.map (g.map φ).toLoc).toFunctor.map (m (α.app i)) ≫ m (g.map φ) =
-        (F.map (α.app j).toLoc).toFunctor.map (m (f.map φ)) ≫ m (α.app j) := by
-    rw [F.isoMapOfCommSq_eq sq _ (Quiver.Hom.comp_toLoc _ _).symm]
-    simp only [Iso.trans_hom, Iso.symm_hom, Cat.Hom₂.comp_app, Category.assoc]
-    exact (congrArg (_ ≫ ·) h).trans (Cat.Hom.inv_hom_id_toNatTrans_app_assoc _ _ _)
-  -- The naturality isomorphism of `F.mapNatTrans α` is the one that `F` attaches to the naturality
-  -- square of `α`, by `mapNatTrans_naturality`.
-  exact key.symm
-
-variable {F F' : Pseudofunctor (LocallyDiscrete Λᵒᵖ) Cat.{v₆, u₆}}
-
-/-- For a morphism `θ : F ⟶ F'` of pseudofunctors, objects `x U` and `x' U` in their fibres and
-isomorphisms `m a` and `m' a` from the pullbacks of these objects along `a : V ⟶ U` to those over
-`V`: the condition that isomorphisms `c U` from the image of `x U` to `x' U` are compatible with
-pullback. -/
-structure IsMapCompatible (θ : F ⟶ F') (x : ∀ U : Λ, F.obj (.mk (op U)))
-    (x' : ∀ U : Λ, F'.obj (.mk (op U)))
-    (m : ∀ {U V : Λ} (a : V ⟶ U), (F.map a.op.toLoc).toFunctor.obj (x U) ≅ x V)
-    (m' : ∀ {U V : Λ} (a : V ⟶ U), (F'.map a.op.toLoc).toFunctor.obj (x' U) ≅ x' V)
-    (c : ∀ U : Λ, (θ.app (.mk (op U))).toFunctor.obj (x U) ≅ x' U) : Prop where
-  /-- The isomorphisms `c U` are compatible with pullback along `a : V ⟶ U`. -/
-  map_hom_comp ⦃U V : Λ⦄ (a : V ⟶ U) :
-    (θ.app (.mk (op V))).toFunctor.map (m a).hom ≫ (c V).hom =
-      (θ.naturality a.op.toLoc).hom.toNatTrans.app (x U) ≫
-        (F'.map a.op.toLoc).toFunctor.map (c U).hom ≫ (m' a).hom
-
-/-- If isomorphisms `m a` from the pullbacks of the objects `x U` to `x V` are compatible with
-composition, the isomorphisms `m (β.app T)`, for a natural transformation `β : K' ⟶ K`, are
-compatible with pullback. This is `map_app_map_comp_eq_mapNatTrans_naturality_comp` for a
-pseudofunctor on an opposite category. -/
-lemma IsMapCompCompatible.isMapCompatible_mapNatTrans {x : ∀ U : Λ, F.obj (.mk (op U))}
-    {m : ∀ {U V : Λ} (a : V ⟶ U), (F.map a.op.toLoc).toFunctor.obj (x U) ≅ x V}
-    (hm : F.IsMapCompCompatible x m) {K K' : Γ ⥤ Λ} (β : K' ⟶ K) :
-    IsMapCompatible (F.mapNatTrans (NatTrans.op β)) (fun T ↦ x (K.obj T)) (fun T ↦ x (K'.obj T))
-      (fun g ↦ m (K.map g)) (fun g ↦ m (K'.map g)) (fun T ↦ m (β.app T)) :=
-  -- The general lemma is the goal by definition: the component of `F.mapNatTrans (NatTrans.op β)`
-  -- at `T` is `F.map (β.app T).op.toLoc` (`mapNatTrans_app`), the pullback functors of
-  -- `K.op.toPseudofunctor.comp F` are those of `F` along `K.map g`, and passing to the opposite
-  -- category and back changes neither objects nor morphisms.
-  ⟨fun _ _ g ↦ map_app_map_comp_eq_mapNatTrans_naturality_comp (F := F)
-    (x := fun U ↦ x U.unop) (m := fun U V a ↦ (m (U := U.unop) (V := V.unop) a.unop).hom)
-    (fun _ _ _ a b ab h ↦
-      hm.mapComp'_hom_app_comp a.unop b.unop ab.unop (congrArg Quiver.Hom.toLoc h))
-    (f := K.op) (g := K'.op) (NatTrans.op β) g.op⟩
-
-end CatNaturality
 
 /-- The adjoint equivalence between the pullback along `f ⋙ g` and the pullback along `g` and then
 along `f`, with `1`-morphisms `pullbackCompHom` and `pullbackCompInv`. -/

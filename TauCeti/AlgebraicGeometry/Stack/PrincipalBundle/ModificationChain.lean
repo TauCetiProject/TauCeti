@@ -101,80 +101,135 @@ theorem isEquivalence_bundle_app (U : Fin 0 → Y.left.Opens) (j : Fin 1)
     ((bundle G Y y U j).app T).toFunctor.IsEquivalence :=
   inferInstance
 
-/-- The **trivial chain** over `T`: its bundles are the trivial `𝒢`-bundle on `T ×_S Y` and its
-modifications are identities. -/
--- The body is exposed so that the bundles of the trivial chain are trivial by definition.
+-- The body is exposed because the statement of `stepIso_trivial_app_obj_hom` compares morphisms
+-- whose sources and targets involve the bundles of the image of a point.
+/-- The **trivial chain**, as a point of the stack of chains: its bundles are the trivial `𝒢`-bundle
+and its modifications are identities. -/
 @[expose]
-def trivial (T : Over S) : (torsorModificationChainStack G Y y U).obj (.mk (op T)) :=
-  Stack.isoChain.const.{u + 1, u} _ (torsorStackAlong.trivial G Y y T)
+def trivial : Stack.terminal.{u + 1, u} ⟶ torsorModificationChainStack G Y y U :=
+  Stack.isoChain.lift.{u + 1, u} _ (fun _ ↦ torsorStackAlong.trivial G Y y) fun _ ↦ Iso.refl _
 
-variable {T : Over S}
+/-- The bundles of the trivial chain are the trivial `𝒢`-bundle, as an isomorphism of points. -/
+def trivialCompBundle (j : Fin (k + 1)) :
+    trivial G Y y U ≫ bundle G Y y U j ≅ torsorStackAlong.trivial G Y y :=
+  Stack.isoChain.liftCompProj.{u + 1, u} _ (fun _ ↦ torsorStackAlong.trivial G Y y)
+    (fun _ ↦ Iso.refl _) j
+
+/-- The isomorphism `trivialCompBundle G Y y U j` is the comparison `Stack.isoChain.liftCompProj`
+for the chain of identities that defines `trivial G Y y U`. -/
+lemma trivialCompBundle_def (j : Fin (k + 1)) :
+    trivialCompBundle G Y y U j =
+      Stack.isoChain.liftCompProj.{u + 1, u} _ (fun _ ↦ torsorStackAlong.trivial G Y y)
+        (fun _ ↦ Iso.refl _) j := (rfl)
+
+/-- The components of `trivialCompBundle` are identities. -/
+@[simp]
+lemma trivialCompBundle_hom_as_app (j : Fin (k + 1)) (T : LocallyDiscrete (Over S)ᵒᵖ) :
+    (trivialCompBundle G Y y U j).hom.as.app T = 𝟙 _ :=
+  Stack.isoChain.liftCompProj_hom_as_app.{u + 1, u} _ _ _ j T
+
+/-- The components of the inverse of `trivialCompBundle` are identities. -/
+@[simp]
+lemma trivialCompBundle_inv_as_app (j : Fin (k + 1)) (T : LocallyDiscrete (Over S)ᵒᵖ) :
+    (trivialCompBundle G Y y U j).inv.as.app T = 𝟙 _ :=
+  Stack.isoChain.liftCompProj_inv_as_app.{u + 1, u} _ _ _ j T
 
 /-- The bundles of the trivial chain are trivial. -/
 @[simp]
-lemma bundle_app_obj_trivial (j : Fin (k + 1)) :
-    ((bundle G Y y U j).app (.mk (op T))).toFunctor.obj (trivial G Y y U T) =
-      torsorStackAlong.trivial G Y y T :=
-  (rfl)
+lemma bundle_app_obj_trivial_app_obj (j : Fin (k + 1)) (T : LocallyDiscrete (Over S)ᵒᵖ)
+    (z : (Stack.terminal.{u + 1, u} (C := Over S)).obj T) :
+    ((bundle G Y y U j).app T).toFunctor.obj (((trivial G Y y U).app T).toFunctor.obj z) =
+      torsorPseudofunctor.trivial G ((Over.fiberProductOver Y y).obj T.as.unop) := (rfl)
 
 /-- The modifications of the trivial chain are identities. -/
 @[simp]
-lemma stepIso_trivial (j : Fin k) :
-    Stack.isoChain.stepIso.{u + 1, u} (trivial G Y y U T) j = Iso.refl _ :=
-  Stack.isoChain.stepIso_mk _ _ j
+lemma stepIso_trivial_app_obj_hom (T : LocallyDiscrete (Over S)ᵒᵖ)
+    (z : (Stack.terminal.{u + 1, u} (C := Over S)).obj T) (j : Fin k) :
+    (Stack.isoChain.stepIso.{u + 1, u} (((trivial G Y y U).app T).toFunctor.obj z) j).hom = 𝟙 _ :=
+  -- `trivial` is by definition the morphism `isoChain.lift` given by identities.
+  Stack.isoChain.stepIso_lift_app_obj_hom.{u + 1, u} _ _ _ T z j
+
+/-- The inverses of the modifications of the trivial chain are identities. -/
+@[simp]
+lemma stepIso_trivial_app_obj_inv (T : LocallyDiscrete (Over S)ᵒᵖ)
+    (z : (Stack.terminal.{u + 1, u} (C := Over S)).obj T) (j : Fin k) :
+    (Stack.isoChain.stepIso.{u + 1, u} (((trivial G Y y U).app T).toFunctor.obj z) j).inv = 𝟙 _ :=
+  -- As for `stepIso_trivial_app_obj_hom`.
+  Stack.isoChain.stepIso_lift_app_obj_inv.{u + 1, u} _ _ _ T z j
+
+/-! ### Automorphisms of the trivial chain
+
+Over `T` the trivial chain is the image under `trivial G Y y U` of the only object `z` of the fibre
+of the terminal stack. -/
+
+variable {T : Over S} {z : (Stack.terminal.{u + 1, u} (C := Over S)).obj (.mk (op T))}
 
 /-- The section of `𝒢` over `T ×_S Y` by which an automorphism of the trivial chain acts on the
 `j`-th bundle, as a group homomorphism. The bundle is the trivial `𝒢`-bundle, and its automorphisms
 are sections of `𝒢` by `torsorStackAlong.autTrivialMulEquiv`. -/
 def autTrivialSection (j : Fin (k + 1)) :
-    Aut (trivial G Y y U T) →* ((Over.fiberProductOver Y y).obj T ⟶ G.X) :=
+    Aut (((trivial G Y y U).app (.mk (op T))).toFunctor.obj z) →*
+      ((Over.fiberProductOver Y y).obj T ⟶ G.X) :=
   (torsorStackAlong.autTrivialMulEquiv G Y y T).toMonoidHom.comp
-    (Functor.mapAut (trivial G Y y U T) ((bundle G Y y U j).app (.mk (op T))).toFunctor)
+    (((bundle G Y y U j).app (.mk (op T))).toFunctor.mapAut _)
 
 /-- The section `autTrivialSection G Y y U j φ` is the one given by the automorphism that `φ`
 induces on the `j`-th bundle. -/
-lemma autTrivialSection_apply (j : Fin (k + 1)) (φ : Aut (trivial G Y y U T)) :
+lemma autTrivialSection_apply (j : Fin (k + 1))
+    (φ : Aut (((trivial G Y y U).app (.mk (op T))).toFunctor.obj z)) :
     autTrivialSection G Y y U j φ = torsorStackAlong.autTrivialMulEquiv G Y y T
-      (Functor.mapAut (trivial G Y y U T) ((bundle G Y y U j).app (.mk (op T))).toFunctor φ) :=
+      (((bundle G Y y U j).app (.mk (op T))).toFunctor.mapAut _ φ) :=
   (rfl)
 
+variable (z) in
 /-- **Base change of the trivial chain.** The pullback of the trivial chain over `T` along
-`g : T' ⟶ T` is the trivial chain over `T'`. On every bundle the isomorphism is
-`torsorStackAlong.mapTrivialIso` (`bundle_app_mapIso_mapTrivialIso`). -/
-def mapTrivialIso {T T' : Over S} (g : T' ⟶ T) :
-    ((torsorModificationChainStack G Y y U).map g.op.toLoc).toFunctor.obj (trivial G Y y U T) ≅
-      trivial G Y y U T' :=
-  Stack.isoChain.mapConstIso.{u + 1, u} _ g.op.toLoc (torsorStackAlong.mapTrivialIso G Y y g)
+`g : T' ⟶ T` is the trivial chain over `T'`. This is the inverse of the naturality isomorphism of
+the point `trivial G Y y U`. On every bundle it is `torsorStackAlong.mapTrivialIso`
+(`bundle_app_mapIso_mapTrivialIso`). -/
+abbrev mapTrivialIso {T' : Over S} (g : T' ⟶ T) :
+    ((torsorModificationChainStack G Y y U).map g.op.toLoc).toFunctor.obj
+        (((trivial G Y y U).app (.mk (op T))).toFunctor.obj z) ≅
+      ((trivial G Y y U).app (.mk (op T'))).toFunctor.obj
+        ((Stack.terminal.map g.op.toLoc).toFunctor.obj z) :=
+  ((Cat.Hom.toNatIso ((trivial G Y y U).naturality g.op.toLoc)).app z).symm
 
+variable (z) in
 /-- On the `j`-th bundle, the base change of the trivial chain is that of the trivial
 `𝒢`-bundle. -/
-@[simp]
-lemma bundle_app_mapIso_mapTrivialIso {T T' : Over S} (g : T' ⟶ T) (j : Fin (k + 1)) :
-    ((bundle G Y y U j).app (.mk (op T'))).toFunctor.mapIso (mapTrivialIso G Y y U g) =
-      torsorStackAlong.mapTrivialIso G Y y g :=
-  Stack.isoChain.proj_app_mapIso_mapConstIso.{u + 1, u} g.op.toLoc
-    (torsorStackAlong.mapTrivialIso G Y y g) j
+lemma bundle_app_mapIso_mapTrivialIso {T' : Over S} (g : T' ⟶ T) (j : Fin (k + 1)) :
+    ((bundle G Y y U j).app (.mk (op T'))).toFunctor.mapIso (mapTrivialIso G Y y U z g) =
+      torsorStackAlong.mapTrivialIso G Y y g := by
+  have h := Stack.isoChain.proj_app_map_lift_naturality_inv_app.{u + 1, u}
+    (fun j ↦ torsorStackAlong.restrictOpens G y (U j)) (fun _ ↦ torsorStackAlong.trivial G Y y)
+    (fun _ ↦ Iso.refl _) j g.op.toLoc z
+  rw [torsorPseudofunctor.trivialPoint_naturality_inv_app] at h
+  -- `trivial` is by definition the morphism `isoChain.lift` in `h`.
+  exact Iso.ext h
 
 /-- **Base change of automorphisms of the trivial chain.** If an automorphism `φ` of the trivial
 chain over `T` acts on the `j`-th bundle through the section `s` of `𝒢`, its pullback along
 `g : T' ⟶ T` acts through the composite of `T' ×_S Y ⟶ T ×_S Y` with `s`. -/
-theorem autTrivialSection_autMulEquivOfIso_mapAut {T T' : Over S} (g : T' ⟶ T) (j : Fin (k + 1))
-    (φ : Aut (trivial G Y y U T)) :
+theorem autTrivialSection_autMulEquivOfIso_mapAut {T' : Over S} (g : T' ⟶ T) (j : Fin (k + 1))
+    (φ : Aut (((trivial G Y y U).app (.mk (op T))).toFunctor.obj z)) :
     autTrivialSection G Y y U j
-        (Aut.autMulEquivOfIso (mapTrivialIso G Y y U g) (Functor.mapAut _ _ φ)) =
+        (Aut.autMulEquivOfIso (mapTrivialIso G Y y U z g) (Functor.mapAut _ _ φ)) =
       (Over.fiberProductOver Y y).map g ≫ autTrivialSection G Y y U j φ := by
-  have h := Stack.isoChain.mapAut_proj_app_autMulEquivOfIso_mapAut.{u + 1, u} g.op.toLoc
-    (mapTrivialIso G Y y U g) j φ
-  rw [bundle_app_mapIso_mapTrivialIso] at h
-  rw [autTrivialSection_apply, autTrivialSection_apply, h]
-  -- The `j`-th bundle of the trivial chain is the trivial `𝒢`-bundle by definition.
-  exact torsorStackAlong.autTrivialMulEquiv_autMulEquivOfIso_mapAut G Y y g _
+  have h := Stack.isoChain.mapAut_proj_app_autMulEquivOfIso_lift_naturality.{u + 1, u}
+    (fun j ↦ torsorStackAlong.restrictOpens G y (U j)) (fun _ ↦ torsorStackAlong.trivial G Y y)
+    (fun _ ↦ Iso.refl _) j g.op.toLoc z φ
+  -- `trivial` is by definition the morphism `isoChain.lift` in `h`, and the naturality isomorphisms
+  -- of the trivial `𝒢`-bundle are the inverses of `torsorStackAlong.mapTrivialIso`.
+  exact (autTrivialSection_apply G Y y U j _).trans
+    ((congrArg (torsorStackAlong.autTrivialMulEquiv G Y y T') h).trans
+      ((torsorStackAlong.autTrivialMulEquiv_autMulEquivOfIso_mapAut G Y y g _).trans
+        (congrArg (_ ≫ ·) (autTrivialSection_apply G Y y U j φ).symm)))
 
 variable {G Y y U}
 
 /-- An automorphism of the trivial chain acts on the `j`-th bundle through the section `s` if and
 only if it induces the automorphism of the trivial `𝒢`-bundle given by `s`. -/
-lemma autTrivialSection_eq_iff {j : Fin (k + 1)} {φ : Aut (trivial G Y y U T)}
+lemma autTrivialSection_eq_iff {j : Fin (k + 1)}
+    {φ : Aut (((trivial G Y y U).app (.mk (op T))).toFunctor.obj z)}
     {s : (Over.fiberProductOver Y y).obj T ⟶ G.X} :
     autTrivialSection G Y y U j φ = s ↔
       ((bundle G Y y U j).app (.mk (op T))).toFunctor.map φ.asIso.hom =
@@ -188,7 +243,7 @@ lemma autTrivialSection_eq_iff {j : Fin (k + 1)} {φ : Aut (trivial G Y y U T)}
 
 /-- An automorphism of the trivial chain is determined by the sections of `𝒢` through which it acts
 on the bundles. -/
-lemma aut_trivial_ext {φ ψ : Aut (trivial G Y y U T)}
+lemma aut_trivial_ext {φ ψ : Aut (((trivial G Y y U).app (.mk (op T))).toFunctor.obj z)}
     (h : ∀ j, autTrivialSection G Y y U j φ = autTrivialSection G Y y U j ψ) : φ = ψ :=
   Aut.ext <| Iso.ext <| Stack.isoChain.obj_hom_ext.{u + 1, u} fun j ↦
     (autTrivialSection_eq_iff.mp (h j)).trans (autTrivialSection_eq_iff.mp rfl).symm
@@ -198,12 +253,14 @@ from an automorphism of the trivial chain if and only if `s_j` and `s_{j + 1}` a
 for every `j`. -/
 theorem exists_autTrivialSection_eq_iff
     (s : Fin (k + 1) → ((Over.fiberProductOver Y y).obj T ⟶ G.X)) :
-    (∃ φ : Aut (trivial G Y y U T), ∀ j, autTrivialSection G Y y U j φ = s j) ↔
+    (∃ φ : Aut (((trivial G Y y U).app (.mk (op T))).toFunctor.obj z),
+        ∀ j, autTrivialSection G Y y U j φ = s j) ↔
       ∀ j : Fin k, (Over.fiberProductOverMap y (Scheme.overOpensι Y (U j))).app T ≫ s j.castSucc =
         (Over.fiberProductOverMap y (Scheme.overOpensι Y (U j))).app T ≫ s j.succ := by
   let e := torsorStackAlong.autTrivialMulEquiv G Y y T
-  have h := Stack.isoChain.exists_map_proj_eq_iff.{u + 1, u} (x := trivial G Y y U T)
-    (y := trivial G Y y U T) fun j ↦ (e.symm (s j)).asIso.hom
+  have h := Stack.isoChain.exists_map_proj_eq_iff.{u + 1, u}
+    (x := ((trivial G Y y U).app (.mk (op T))).toFunctor.obj z)
+    (y := ((trivial G Y y U).app (.mk (op T))).toFunctor.obj z) fun j ↦ (e.symm (s j)).asIso.hom
   simp only [autTrivialSection_eq_iff]
   refine Iff.trans ?_ (h.trans (forall_congr' fun j ↦ ?_))
   · exact ⟨fun ⟨φ, hφ⟩ ↦ ⟨φ.asIso.hom, hφ⟩,
@@ -212,8 +269,10 @@ theorem exists_autTrivialSection_eq_iff
       (Over.fiberProductOverMap y (Scheme.overOpensι Y (U j)))
       (e.symm (s j.castSucc)) (e.symm (s j.succ))
     rw [e.apply_symm_apply, e.apply_symm_apply] at hj
-    rw [stepIso_trivial]
-    -- The modifications of the trivial chain are identities.
+    rw [stepIso_trivial_app_obj_hom]
+    -- The bundles of the trivial chain, which are the sources and targets here, agree with the
+    -- trivial `𝒢`-bundle in `hj` only by definition (`bundle_app_obj_trivial_app_obj`). So the
+    -- identities are removed by terms, and not by `rw`.
     exact (Iff.of_eq (congrArg₂ Eq (Category.comp_id _) (Category.id_comp _))).trans hj
 
 end torsorModificationChainStack

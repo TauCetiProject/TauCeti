@@ -25,7 +25,8 @@ groupoids for the fppf topology. The _moduli stack of global `𝒢`-shtukas_
 
 As a check, the automorphism group of the trivial `𝒢`-shtuka over `T ⟶ S` is computed: if `f` is
 separated and smooth of relative dimension one, it is the group of sections of `𝒢` over `T ×_k X`
-that are invariant under `Frob_T × id_X` (`torsorShtukaStack.autTrivialMulEquiv`).
+that are invariant under `Frob_T × id_X`
+(`torsorShtukaStack.exists_mulEquiv_coe_eq_autTrivialSection`).
 
 The modifications have arbitrary poles at the legs, so no algebraicity is claimed. For `GL_n` the
 corresponding stacks of vector bundles are `TauCeti.AlgebraicGeometry.shtukaStack` and
@@ -39,12 +40,8 @@ corresponding stacks of vector bundles are `TauCeti.AlgebraicGeometry.shtukaStac
 * `TauCeti.GroupScheme.torsorShtukaStack.chain`, `TauCeti.GroupScheme.torsorShtukaStack.bundle`: the
   projections to the Hecke stack and to the bundles;
 * `TauCeti.GroupScheme.torsorShtukaStack.frobeniusIso`: the universal Frobenius isomorphism;
-* `TauCeti.GroupScheme.torsorShtukaStack.trivial`,
-  `TauCeti.GroupScheme.torsorShtukaStack.autTrivialMulEquiv`: the trivial `𝒢`-shtuka and its
-  automorphism group;
-* `TauCeti.GroupScheme.torsorShtukaStack.mapTrivialIso`,
-  `TauCeti.GroupScheme.torsorShtukaStack.coe_autTrivialMulEquiv_autMulEquivOfIso_mapAut`: the base
-  change of the trivial `𝒢`-shtuka and of its automorphism group;
+* `TauCeti.GroupScheme.torsorShtukaStack.exists_mulEquiv_coe_eq_autTrivialSection`: the
+  automorphism group of the trivial `𝒢`-shtuka;
 * `TauCeti.GroupScheme.torsorShtukaStack_comp_of_surjective`: repeating legs along a surjection does
   not change the stack;
 * `TauCeti.GroupScheme.torsorGlobalShtukaStack`: the moduli stack of global `𝒢`-shtukas over `X^I`.
@@ -126,58 +123,33 @@ abbrev frobeniusIso :
   twistedChainStack.twistIso G (Over.mk (pullback.fst S.hom f)) (pullback.snd S.hom f)
     (legsCompl c x) (fiberProductOverFrobenius f S ha)
 
-/-- The **trivial `𝒢`-shtuka** over `T ⟶ S`. Its bundles are trivial, its modifications are
-identities, and its Frobenius isomorphism is the identification `bunGOver.frobeniusTrivialIso` of
-the Frobenius twist of the trivial `𝒢`-bundle with the trivial `𝒢`-bundle. -/
--- The type is the unfolded form of `(torsorShtukaStack G ha c x).obj _`, which unification does not
--- recognize as the type of `twistedChainStack.trivial` in reasonable time.
-abbrev trivial (T : Over S.left) :
-    (twistedChainStack G (Over.mk (pullback.fst S.hom f)) (pullback.snd S.hom f) (legsCompl c x)
-      (fiberProductOverFrobenius f S ha)).obj (.mk (op T)) :=
-  twistedChainStack.trivial G (Over.mk (pullback.fst S.hom f)) (pullback.snd S.hom f)
-    (legsCompl c x) (fiberProductOverFrobenius f S ha) T
+-- This is a theorem and not a definition of the isomorphism: in the value of a definition Lean
+-- replaces proofs, such as that of the existence of the fibre product `S ×_k X`, by named lemmas.
+-- Comparing the value with its type then unfolds the stack, which takes too long. For the same
+-- reason the trivial point has no abbreviation here.
+/-- **The automorphism group of the trivial `𝒢`-shtuka.** The trivial `𝒢`-shtuka is the point
+`twistedChainStack.trivial` of the stack of global `𝒢`-shtukas: its bundles are trivial, its
+modifications are identities, and its Frobenius isomorphism is the identification
+`bunGOver.trivialCompFrobenius` of the Frobenius twist of the trivial `𝒢`-bundle with the trivial
+`𝒢`-bundle. If `f` is separated and smooth of relative dimension one, its automorphisms over
+`T ⟶ S` are the sections of `𝒢` over `T ×_k X` that are invariant under `Frob_T × id_X`, and the
+automorphism given by a section acts through it on each of the bundles. Here `z` is the only object
+of the fibre of the terminal stack over `T`.
 
-/-- **The automorphism group of the trivial `𝒢`-shtuka.** If `f` is separated and smooth of relative
-dimension one, the automorphisms of the trivial `𝒢`-shtuka over `T ⟶ S` are the sections of `𝒢` over
-`T ×_k X` that are invariant under `Frob_T × id_X`. It is `twistedChainStack.autTrivialMulEquiv`,
-whose lemmas apply. In general the automorphisms are described by
+The isomorphism is `twistedChainStack.autTrivialMulEquiv`. By
+`twistedChainStack.coe_autTrivialMulEquiv_autMulEquivOfIso_mapAut` it is compatible with base change
+in `T`. In general the automorphisms are described by
 `twistedChainStack.exists_autTrivialSection_eq_iff`. -/
-abbrev autTrivialMulEquiv [IsSeparated f] [SmoothOfRelativeDimension 1 f] (T : Over S.left) :
-    Aut (trivial G ha c x T) ≃*
-      twistedChainStack.fixedSections G (fiberProductOverFrobenius f S ha) T :=
-  twistedChainStack.autTrivialMulEquiv (G := G) (Y := Over.mk (pullback.fst S.hom f))
-    (y := pullback.snd S.hom f) (U := legsCompl c x) (β := fiberProductOverFrobenius f S ha)
-    (isSchemeTheoreticallyDominant_fiberProductOverMap_legsCompl c x T)
-
-/-- **Base change of the trivial `𝒢`-shtuka.** The pullback of the trivial `𝒢`-shtuka over `T` along
-`g : T' ⟶ T` is the trivial `𝒢`-shtuka over `T'`. It is `twistedChainStack.mapTrivialIso`, whose
-lemmas apply. -/
--- As for `trivial`, the type is the unfolded form of the one with `torsorShtukaStack G ha c x`.
-abbrev mapTrivialIso {T T' : Over S.left} (g : T' ⟶ T) :
-    ((twistedChainStack G (Over.mk (pullback.fst S.hom f)) (pullback.snd S.hom f) (legsCompl c x)
-      (fiberProductOverFrobenius f S ha)).map g.op.toLoc).toFunctor.obj (trivial G ha c x T) ≅
-        trivial G ha c x T' :=
-  twistedChainStack.mapTrivialIso G (Over.mk (pullback.fst S.hom f)) (pullback.snd S.hom f)
-    (legsCompl c x) (fiberProductOverFrobenius f S ha) g
-
-/-- **Base change of the automorphism group of the trivial `𝒢`-shtuka.** If `f` is separated and
-smooth of relative dimension one, the invariant section of `𝒢` given by the pullback along
-`g : T' ⟶ T` of an automorphism `φ` of the trivial `𝒢`-shtuka is the composite of
-`T' ×_k X ⟶ T ×_k X` with the invariant section given by `φ`. -/
-theorem coe_autTrivialMulEquiv_autMulEquivOfIso_mapAut [IsSeparated f]
-    [SmoothOfRelativeDimension 1 f] {T T' : Over S.left} (g : T' ⟶ T)
-    (φ : Aut (trivial G ha c x T)) :
-    (autTrivialMulEquiv G ha c x T'
-        (Aut.autMulEquivOfIso (mapTrivialIso G ha c x g) (Functor.mapAut _ _ φ))).val =
-      (Over.fiberProductOver (Over.mk (pullback.fst S.hom f)) (pullback.snd S.hom f)).map g ≫
-        (autTrivialMulEquiv G ha c x T φ).val := by
-  -- The arguments are given explicitly, because unification does not find them in reasonable time.
-  have h := twistedChainStack.coe_autTrivialMulEquiv_autMulEquivOfIso_mapAut (G := G)
-    (Y := Over.mk (pullback.fst S.hom f)) (y := pullback.snd S.hom f) (U := legsCompl c x)
-    (β := fiberProductOverFrobenius f S ha)
-    (isSchemeTheoreticallyDominant_fiberProductOverMap_legsCompl c x T)
-    (isSchemeTheoreticallyDominant_fiberProductOverMap_legsCompl c x T') g φ
-  exact h
+theorem exists_mulEquiv_coe_eq_autTrivialSection [IsSeparated f] [SmoothOfRelativeDimension 1 f]
+    {T : Over S.left} (z : (Stack.terminal.{u + 1, u} (C := Over S.left)).obj (.mk (op T))) :
+    ∃ e : Aut (((twistedChainStack.trivial G (Over.mk (pullback.fst S.hom f)) (pullback.snd S.hom f)
+          (legsCompl c x) (fiberProductOverFrobenius f S ha)).app (.mk (op T))).toFunctor.obj z) ≃*
+        twistedChainStack.fixedSections G (fiberProductOverFrobenius f S ha) T,
+      ∀ φ j, (e φ).val =
+        twistedChainStack.autTrivialSection G (Over.mk (pullback.fst S.hom f))
+          (pullback.snd S.hom f) (legsCompl c x) (fiberProductOverFrobenius f S ha) j φ :=
+  have h := isSchemeTheoreticallyDominant_fiberProductOverMap_legsCompl c x T
+  ⟨twistedChainStack.autTrivialMulEquiv h, twistedChainStack.coe_autTrivialMulEquiv_apply h⟩
 
 end torsorShtukaStack
 

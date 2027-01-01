@@ -46,9 +46,7 @@ Finally, `CategoryTheory.LocallyDiscrete.mkCatPseudofunctor` builds a pseudofunc
 `map fg ≅ map f ⋙ map g` given at arbitrary factorizations `f ≫ g = fg`, from componentwise
 associativity and unit laws. For unexposed downstream use, `CategoryTheory.Pseudofunctor.compIso`
 and `CategoryTheory.Pseudofunctor.idIso` package these comparison isomorphisms objectwise together
-with their naturality, associativity, and unit laws. The condition that isomorphisms between the
-pullbacks of a family of objects are compatible with the composition comparisons is
-`CategoryTheory.Pseudofunctor.IsMapCompCompatible`. For functors `F : C ⥤ D` and `G : D ⥤ B`
+with their naturality, associativity, and unit laws. For functors `F : C ⥤ D` and `G : D ⥤ B`
 into a strict bicategory `B`, `CategoryTheory.Functor.toPseudofunctor_comp_toPseudofunctor'`
 identifies `F.toPseudofunctor.comp G.toPseudofunctor'` with `(F ⋙ G).toPseudofunctor'`. For a
 strict diagram of categories `K : J ⥤ Cat`, the comparison isomorphisms `compIso` of
@@ -701,21 +699,6 @@ lemma compIso_comp_id_inv {A B : B₀} (f : A ⟶ B) (M : P.obj (.mk A)) :
       (P.idIso ((P.map f.toLoc).toFunctor.obj M)).hom := by
   rw [P.compIso_comp_id f M]
   rfl
-
-open Opposite in
-/-- For objects `x U` in the fibres of a pseudofunctor `F` and isomorphisms `m a` from the pullback
-of `x U` along `a : V ⟶ U` to `x V`: the condition that the isomorphisms `m a` are compatible with
-the composition isomorphisms of `F`. -/
-structure IsMapCompCompatible (F : LocallyDiscrete B₀ᵒᵖ ⥤ᵖ Cat.{v, u})
-    (x : ∀ U : B₀, F.obj (.mk (op U)))
-    (m : ∀ {U V : B₀} (a : V ⟶ U), (F.map a.op.toLoc).toFunctor.obj (x U) ≅ x V) : Prop where
-  -- The hypothesis `h` is the one that `mapComp'` takes. For specific `F`, the kernel is slow to
-  -- apply the statement with `b ≫ a = ab` instead.
-  /-- The isomorphisms `m a` are compatible with the composition isomorphism of `a` and `b`. -/
-  mapComp'_hom_app_comp ⦃U V W : B₀⦄ (a : V ⟶ U) (b : W ⟶ V) (ab : W ⟶ U)
-    (h : a.op.toLoc ≫ b.op.toLoc = ab.op.toLoc) :
-    (F.mapComp' a.op.toLoc b.op.toLoc ab.op.toLoc h).hom.toNatTrans.app (x U) ≫
-        (F.map b.op.toLoc).toFunctor.map (m a).hom ≫ (m b).hom = (m ab).hom
 
 end CategoryTheory.Pseudofunctor
 

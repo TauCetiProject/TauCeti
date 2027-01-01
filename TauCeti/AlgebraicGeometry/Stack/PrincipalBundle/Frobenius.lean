@@ -21,7 +21,7 @@ over `X`. It does not lie over `S`, but it is natural in `T`, and this is all th
 ## Main declarations
 
 * `TauCeti.GroupScheme.bunGOver.frobenius`: the Frobenius twist of `𝒢`-bundles;
-* `TauCeti.GroupScheme.bunGOver.frobeniusTrivialIso`: it preserves the trivial `𝒢`-bundle.
+* `TauCeti.GroupScheme.bunGOver.trivialCompFrobenius`: it preserves the trivial `𝒢`-bundle.
 
 ## References
 
@@ -53,14 +53,14 @@ about `torsorStackAlong.pullback` apply. -/
 abbrev frobenius : bunGOver G f S ⟶ bunGOver G f S :=
   torsorStackAlong.pullback G (fiberProductOverFrobenius f S ha)
 
-/-- The Frobenius twist of the trivial `𝒢`-bundle is the trivial `𝒢`-bundle. By
-`torsorStackAlong.pullback_app_map_comp_pullbackTrivialIso_hom_eq_iff` it twists the automorphism
-given by a section `s` of `𝒢` to the one given by `(Frob_T × id_X) ≫ s`. -/
-abbrev frobeniusTrivialIso (T : Over S.left) :
-    ((frobenius G f S ha).app (.mk (op T))).toFunctor.obj
-        (torsorStackAlong.trivial G (Over.mk (pullback.fst S.hom f)) (pullback.snd S.hom f) T) ≅
-      torsorStackAlong.trivial G (Over.mk (pullback.fst S.hom f)) (pullback.snd S.hom f) T :=
-  torsorStackAlong.pullbackTrivialIso G (fiberProductOverFrobenius f S ha) T
+/-- **The Frobenius twist of the trivial `𝒢`-bundle is the trivial `𝒢`-bundle**, as an isomorphism
+of points. By `torsorStackAlong.pullback_app_map_comp_mapTrivialIso_hom_eq_iff` it twists the
+automorphism given by a section `s` of `𝒢` to the one given by `(Frob_T × id_X) ≫ s`. -/
+abbrev trivialCompFrobenius :
+    torsorStackAlong.trivial G (Over.mk (pullback.fst S.hom f)) (pullback.snd S.hom f) ≫
+        frobenius G f S ha ≅
+      torsorStackAlong.trivial G (Over.mk (pullback.fst S.hom f)) (pullback.snd S.hom f) :=
+  torsorStackAlong.trivialCompPullback G (fiberProductOverFrobenius f S ha)
 
 end
 

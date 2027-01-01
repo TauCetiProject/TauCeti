@@ -31,12 +31,8 @@ isomorphisms `α x ≅ h` and `β x ≅ h`; this file provides the interface in 
   universal invertible `2`-cell `forget ≫ α ≅ forget ≫ β`.
 * `TauCeti.Stack.isoInserter.mk`: the object given by an object `x` of `F` and an isomorphism
   `α x ≅ β x`.
-* `TauCeti.Stack.isoInserter.structureIso_map_obj_hom`: the isomorphism `α x ≅ β x` of the pullback
-  of an object.
 * `TauCeti.Stack.isoInserter.exists_map_forget_eq_iff`: a morphism of `F` comes from a (unique)
   morphism of the iso-inserter if and only if it is compatible with the isomorphisms.
-* `TauCeti.Stack.isoInserter.objIsoMk`: the isomorphism between objects of the iso-inserter given by
-  a compatible isomorphism in `F`.
 * `TauCeti.Stack.isoInserter.objEquiv`: the category of objects of the iso-inserter over `X` is the
   category of objects `x` of `F` over `X` with an isomorphism `α x ≅ β x`.
 * `TauCeti.Stack.isoInserter.lift`: the morphism into the iso-inserter given by `a : K ⟶ F` and
@@ -112,22 +108,6 @@ namespace isoInserter
 @[expose]
 def forget : isoInserter.{u', v'} α β ⟶ F :=
   twoFiberProduct.fst.{u', v'} _ _
-
-variable {α β} in
-/-- The naturality isomorphisms of `forget` are identities. -/
-@[simp]
-lemma forget_naturality_hom_app {X Y : LocallyDiscrete Cᵒᵖ} (f : X ⟶ Y)
-    (k : (isoInserter.{u', v'} α β).obj X) :
-    ((forget.{u', v'} α β).naturality f).hom.toNatTrans.app k = 𝟙 _ :=
-  (rfl)
-
-variable {α β} in
-/-- The inverses of the naturality isomorphisms of `forget` are identities. -/
-@[simp]
-lemma forget_naturality_inv_app {X Y : LocallyDiscrete Cᵒᵖ} (f : X ⟶ Y)
-    (k : (isoInserter.{u', v'} α β).obj X) :
-    ((forget.{u', v'} α β).naturality f).inv.toNatTrans.app k = 𝟙 _ :=
-  (rfl)
 
 /-- The universal `2`-cell `forget ≫ α ≅ forget ≫ β` of the iso-inserter. -/
 def iso : forget.{u', v'} α β ≫ α ≅ forget.{u', v'} α β ≫ β :=
@@ -275,48 +255,6 @@ lemma structureIso_hom_naturality {k l : (isoInserter.{u', v'} α β).obj X} (f 
         (β.app X).toFunctor.map (((forget.{u', v'} α β).app X).toFunctor.map f) :=
   (exists_map_forget_eq_iff _).mp ⟨f, rfl⟩
 
-/-- The structure isomorphism of the pullback of `k` along `f` is the pullback of that of `k`, up to
-the naturality isomorphisms of `α` and `β`. -/
-@[simp]
-lemma structureIso_map_obj_hom {Y : LocallyDiscrete Cᵒᵖ} (f : X ⟶ Y)
-    (k : (isoInserter.{u', v'} α β).obj X) :
-    (structureIso (((isoInserter.{u', v'} α β).map f).toFunctor.obj k)).hom =
-      (α.naturality f).hom.toNatTrans.app (((forget.{u', v'} α β).app X).toFunctor.obj k) ≫
-        (H.map f).toFunctor.map (structureIso k).hom ≫
-          (β.naturality f).inv.toNatTrans.app (((forget.{u', v'} α β).app X).toFunctor.obj k) := by
-  have h := congrArg (fun m ↦ m.toNatTrans.app k) ((iso.{u', v'} α β).hom.as.naturality f)
-  simp only [Cat.Hom₂.comp_app, Pseudofunctor.StrongTrans.comp_naturality_hom_app] at h
-  -- The naturality isomorphisms of `forget` are identities (`forget_naturality_hom_app`).
-  have h' : ((iso.{u', v'} α β).hom.as.app Y).toNatTrans.app
-        (((isoInserter.{u', v'} α β).map f).toFunctor.obj k) ≫ (β.app Y).toFunctor.map (𝟙 _) ≫
-          (β.naturality f).hom.toNatTrans.app (((forget.{u', v'} α β).app X).toFunctor.obj k) =
-      ((α.app Y).toFunctor.map (𝟙 _) ≫
-        (α.naturality f).hom.toNatTrans.app (((forget.{u', v'} α β).app X).toFunctor.obj k)) ≫
-          (H.map f).toFunctor.map (((iso.{u', v'} α β).hom.as.app X).toNatTrans.app k) := h
-  rw [iso_hom_as_app_toNatTrans_app, iso_hom_as_app_toNatTrans_app,
-    CategoryTheory.Functor.map_id, CategoryTheory.Functor.map_id, Category.id_comp] at h'
-  -- The object over which the remaining identity lives is the source of the naturality isomorphism
-  -- of `β` only by definition.
-  exact ((Iso.eq_comp_inv ((Cat.Hom.toNatIso (β.naturality f)).app _)).mpr
-    ((congrArg (_ ≫ ·) (Category.id_comp _)).symm.trans h')).trans (Category.assoc _ _ _)
-
-/-- The inverse of the structure isomorphism of the pullback of `k` along `f`, as in
-`structureIso_map_obj_hom`. -/
-@[simp]
-lemma structureIso_map_obj_inv {Y : LocallyDiscrete Cᵒᵖ} (f : X ⟶ Y)
-    (k : (isoInserter.{u', v'} α β).obj X) :
-    (structureIso (((isoInserter.{u', v'} α β).map f).toFunctor.obj k)).inv =
-      (β.naturality f).hom.toNatTrans.app (((forget.{u', v'} α β).app X).toFunctor.obj k) ≫
-        (H.map f).toFunctor.map (structureIso k).inv ≫
-          (α.naturality f).inv.toNatTrans.app (((forget.{u', v'} α β).app X).toFunctor.obj k) := by
-  -- The right side of `structureIso_map_obj_hom` is the morphism of the following isomorphism.
-  let e := (Cat.Hom.toNatIso (α.naturality f)).app
-      (((forget.{u', v'} α β).app X).toFunctor.obj k) ≪≫
-    (H.map f).toFunctor.mapIso (structureIso k) ≪≫
-      ((Cat.Hom.toNatIso (β.naturality f)).app _).symm
-  exact (congrArg Iso.inv (Iso.ext (β := e) (structureIso_map_obj_hom f k))).trans
-    (Category.assoc _ _ _)
-
 section objEquiv
 
 variable (α β X)
@@ -350,43 +288,6 @@ lemma forget_app_map_toIsoInserter_preimage {k l : (isoInserter.{u', v'} α β).
     ((forget.{u', v'} α β).app X).toFunctor.map ((toIsoInserter α β X).preimage g) = g.hom.hom :=
   (toIsoInserter_map_hom_hom α β X _).symm.trans
     (congrArg (fun q ↦ q.hom.hom) ((toIsoInserter α β X).map_preimage g))
-
-section
-
-variable {α β X}
-
-/-- An isomorphism between the underlying objects of `k` and `l` that is compatible with the
-structure isomorphisms gives an isomorphism between `k` and `l`. -/
-noncomputable def objIsoMk {k l : (isoInserter.{u', v'} α β).obj X}
-    (e : ((forget.{u', v'} α β).app X).toFunctor.obj k ≅
-      ((forget.{u', v'} α β).app X).toFunctor.obj l)
-    (h : (α.app X).toFunctor.map e.hom ≫ (structureIso l).hom =
-      (structureIso k).hom ≫ (β.app X).toFunctor.map e.hom) : k ≅ l :=
-  (toIsoInserter α β X).preimageIso (Inserter.IsoInserter.isoMk e (by
-    rw [toIsoInserter_obj_obj_hom, toIsoInserter_obj_obj_hom]
-    exact h))
-
-/-- The morphism of `F` underlying `objIsoMk e h` is `e`. -/
-@[simp]
-lemma forget_app_map_objIsoMk_hom {k l : (isoInserter.{u', v'} α β).obj X}
-    (e : ((forget.{u', v'} α β).app X).toFunctor.obj k ≅
-      ((forget.{u', v'} α β).app X).toFunctor.obj l)
-    (h : (α.app X).toFunctor.map e.hom ≫ (structureIso l).hom =
-      (structureIso k).hom ≫ (β.app X).toFunctor.map e.hom) :
-    ((forget.{u', v'} α β).app X).toFunctor.map (objIsoMk e h).hom = e.hom :=
-  forget_app_map_toIsoInserter_preimage _
-
-/-- The morphism of `F` underlying the inverse of `objIsoMk e h` is the inverse of `e`. -/
-@[simp]
-lemma forget_app_map_objIsoMk_inv {k l : (isoInserter.{u', v'} α β).obj X}
-    (e : ((forget.{u', v'} α β).app X).toFunctor.obj k ≅
-      ((forget.{u', v'} α β).app X).toFunctor.obj l)
-    (h : (α.app X).toFunctor.map e.hom ≫ (structureIso l).hom =
-      (structureIso k).hom ≫ (β.app X).toFunctor.map e.hom) :
-    ((forget.{u', v'} α β).app X).toFunctor.map (objIsoMk e h).inv = e.inv :=
-  forget_app_map_toIsoInserter_preimage _
-
-end
 
 variable {α β X} in
 /-- The iso-inserter of categories contains the image of `mk x φ` as the pair `(x, φ)`. -/
@@ -525,6 +426,34 @@ lemma liftCompForget_hom_as_app (X : LocallyDiscrete Cᵒᵖ) :
 @[simp]
 lemma liftCompForget_inv_as_app (X : LocallyDiscrete Cᵒᵖ) :
     (liftCompForget α β a e).inv.as.app X = 𝟙 _ := (rfl)
+
+/-- The morphisms underlying the naturality isomorphisms of `lift α β a e` are the naturality
+isomorphisms of `a`. -/
+@[simp]
+lemma forget_app_map_lift_naturality_hom_app {X Y : LocallyDiscrete Cᵒᵖ} (f : X ⟶ Y) (k : K.obj X) :
+    ((forget α β).app Y).toFunctor.map (((lift α β a e).naturality f).hom.toNatTrans.app k) =
+      (a.naturality f).hom.toNatTrans.app k := (rfl)
+
+/-- The morphisms underlying the inverses of the naturality isomorphisms of `lift α β a e` are the
+inverses of the naturality isomorphisms of `a`. -/
+@[simp]
+lemma forget_app_map_lift_naturality_inv_app {X Y : LocallyDiscrete Cᵒᵖ} (f : X ⟶ Y) (k : K.obj X) :
+    ((forget α β).app Y).toFunctor.map (((lift α β a e).naturality f).inv.toNatTrans.app k) =
+      (a.naturality f).inv.toNatTrans.app k := (rfl)
+
+/-- Pullback along `f` of automorphisms of the image of `k` under `lift α β a e`, read through the
+naturality isomorphism of `lift α β a e`. On underlying objects it is pullback of automorphisms of
+the image of `k` under `a`, read through the naturality isomorphism of `a`. -/
+lemma mapAut_forget_app_autMulEquivOfIso_lift_naturality {X Y : LocallyDiscrete Cᵒᵖ} (f : X ⟶ Y)
+    (k : K.obj X) (φ : Aut (((lift α β a e).app X).toFunctor.obj k)) :
+    ((forget α β).app Y).toFunctor.mapAut _
+        (Aut.autMulEquivOfIso ((Cat.Hom.toNatIso ((lift α β a e).naturality f)).app k).symm
+          (((isoInserter.{u', v'} α β).map f).toFunctor.mapAut _ φ)) =
+      Aut.autMulEquivOfIso ((Cat.Hom.toNatIso (a.naturality f)).app k).symm
+        ((F.map f).toFunctor.mapAut _ (((forget α β).app X).toFunctor.mapAut _ φ)) :=
+  -- `forget` sends the naturality isomorphisms of `lift` to those of `a`
+  -- (`forget_app_map_lift_naturality_inv_app`) and commutes with pullback along `f`, by definition.
+  Functor.mapAut_autMulEquivOfIso _ _ _
 
 /-- The structure isomorphism of the image of `k` under `lift α β a e` is the component of `e`. -/
 @[simp]

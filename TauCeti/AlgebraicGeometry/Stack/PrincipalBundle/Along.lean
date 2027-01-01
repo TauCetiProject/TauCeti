@@ -37,8 +37,8 @@ Restriction to an open and the Frobenius twist
 * `TauCeti.GroupScheme.torsorStackAlong`: the stack over `S` of `𝒢`-bundles on `Y`;
 * `TauCeti.GroupScheme.torsorStackAlong.isStack`: it is a stack for the fppf topology;
 * `TauCeti.GroupScheme.torsorStackAlong.trivial`,
-  `TauCeti.GroupScheme.torsorStackAlong.autTrivialMulEquiv`: the trivial `𝒢`-bundle on `T ×_S Y`,
-  whose automorphisms are the sections of `𝒢` over `T ×_S Y`;
+  `TauCeti.GroupScheme.torsorStackAlong.autTrivialMulEquiv`: the trivial `𝒢`-bundle, as a point of
+  the stack, and its automorphisms over `T`, which are the sections of `𝒢` over `T ×_S Y`;
 * `TauCeti.GroupScheme.torsorStackAlong.mapTrivialIso`: the base change of the trivial `𝒢`-bundle is
   trivial. On sections of `𝒢`, base change is composition with `T' ×_S Y ⟶ T ×_S Y`
   (`TauCeti.GroupScheme.torsorStackAlong.autTrivialMulEquiv_autMulEquivOfIso_mapAut`);
@@ -104,29 +104,34 @@ instance isGroupoid_obj (T : LocallyDiscrete (Over S)ᵒᵖ) :
     IsGroupoid ((torsorStackAlong G Y y).obj T) :=
   inferInstanceAs (IsGroupoid ((torsorPseudofunctor G).obj _))
 
-/-- **The trivial `𝒢`-bundle** on `T ×_S Y`. It abbreviates the trivial torsor
-`torsorPseudofunctor.trivial` over `T ×_S Y`, so that the lemmas about the latter apply. -/
-abbrev trivial (T : Over S) : (torsorStackAlong G Y y).obj (.mk (op T)) :=
-  torsorPseudofunctor.trivial G ((Over.fiberProductOver Y y).obj T)
+/-- **The trivial `𝒢`-bundle on `Y`**, as a point of the stack of `𝒢`-bundles: over `T` it is the
+trivial `𝒢`-bundle `torsorPseudofunctor.trivial` on `T ×_S Y`. It abbreviates
+`torsorPseudofunctor.trivialPoint`, so that the lemmas about the latter apply. In particular its
+naturality isomorphisms are the inverses of `mapTrivialIso`. -/
+abbrev trivial : Stack.terminal.{u + 1, u} ⟶ torsorStackAlong G Y y :=
+  torsorPseudofunctor.trivialPoint G (Over.fiberProductOver Y y)
 
 /-- **The automorphisms of the trivial `𝒢`-bundle** on `T ×_S Y` are the sections of `𝒢` over
 `T ×_S Y`, that is, the morphisms `T ×_S Y ⟶ 𝒢` over `X`. -/
 abbrev autTrivialMulEquiv (T : Over S) :
-    Aut (trivial G Y y T) ≃* ((Over.fiberProductOver Y y).obj T ⟶ G.X) :=
+    Aut (torsorPseudofunctor.trivial G ((Over.fiberProductOver Y y).obj T)) ≃*
+      ((Over.fiberProductOver Y y).obj T ⟶ G.X) :=
   torsorPseudofunctor.autTrivialMulEquiv G ((Over.fiberProductOver Y y).obj T)
 
 /-- **Base change of the trivial `𝒢`-bundle.** The pullback of the trivial `𝒢`-bundle on `T ×_S Y`
 along `g : T' ⟶ T` is the trivial `𝒢`-bundle on `T' ×_S Y`. It abbreviates
 `torsorPseudofunctor.mapTrivialIso`, so that the lemmas about the latter apply. -/
 abbrev mapTrivialIso {T T' : Over S} (g : T' ⟶ T) :
-    ((torsorStackAlong G Y y).map g.op.toLoc).toFunctor.obj (trivial G Y y T) ≅ trivial G Y y T' :=
+    ((torsorStackAlong G Y y).map g.op.toLoc).toFunctor.obj
+        (torsorPseudofunctor.trivial G ((Over.fiberProductOver Y y).obj T)) ≅
+      torsorPseudofunctor.trivial G ((Over.fiberProductOver Y y).obj T') :=
   torsorPseudofunctor.mapTrivialIso G ((Over.fiberProductOver Y y).map g)
 
 /-- **Base change of automorphisms of the trivial `𝒢`-bundle.** The section of `𝒢` given by the
 pullback along `g : T' ⟶ T` of an automorphism `φ` of the trivial `𝒢`-bundle is the composite of
 `T' ×_S Y ⟶ T ×_S Y` with the section given by `φ`. -/
 theorem autTrivialMulEquiv_autMulEquivOfIso_mapAut {T T' : Over S} (g : T' ⟶ T)
-    (φ : Aut (trivial G Y y T)) :
+    (φ : Aut (torsorPseudofunctor.trivial G ((Over.fiberProductOver Y y).obj T))) :
     autTrivialMulEquiv G Y y T'
         (Aut.autMulEquivOfIso (mapTrivialIso G Y y g) (Functor.mapAut _ _ φ)) =
       (Over.fiberProductOver Y y).map g ≫ autTrivialMulEquiv G Y y T φ :=
@@ -141,7 +146,7 @@ variable (β : Over.fiberProductOver Y' y' ⟶ Over.fiberProductOver Y y)
 
 /-- **Pullback of `𝒢`-bundles** along morphisms `β_T : T ×_S Y' ⟶ T ×_S Y` over `X` that are natural
 in the scheme `T` over `S`. They need not come from a morphism `Y' ⟶ Y`. -/
--- The body is exposed so that the images of trivial bundles in `pullbackTrivialIso` can be stated.
+-- The body is exposed so that `pullback_app_map_comp_mapTrivialIso_hom_eq_iff` can be stated.
 @[expose]
 def pullback : torsorStackAlong G Y y ⟶ torsorStackAlong G Y' y' :=
   (torsorPseudofunctor G).mapNatTrans (NatTrans.op β)
@@ -161,48 +166,51 @@ lemma pullback_eq_mapNatTrans :
     pullback G β = (torsorPseudofunctor G).mapNatTrans (NatTrans.op β) :=
   (rfl)
 
-/-- The pullback of the trivial `𝒢`-bundle on `T ×_S Y` along `β_T` is the trivial `𝒢`-bundle on
-`T ×_S Y'`. The pullback of the automorphism given by a section `s` of `𝒢` is the automorphism given
-by `β_T ≫ s`, see `pullback_app_map_comp_pullbackTrivialIso_hom_eq_iff`. -/
-abbrev pullbackTrivialIso (T : Over S) :
-    ((pullback G β).app (.mk (op T))).toFunctor.obj (trivial G Y y T) ≅ trivial G Y' y' T :=
-  torsorPseudofunctor.mapTrivialIso G (β.app T)
+/-- **Pullback of the trivial `𝒢`-bundle.** The pullback of the trivial `𝒢`-bundle on `Y` along `β`
+is the trivial `𝒢`-bundle on `Y'`, as an isomorphism of points. Over `T` it is the isomorphism
+`torsorPseudofunctor.mapTrivialIso G (β.app T)`. The pullback of the automorphism given by a section
+`s` of `𝒢` is the automorphism given by `β_T ≫ s`, see
+`pullback_app_map_comp_mapTrivialIso_hom_eq_iff`. -/
+def trivialCompPullback : trivial G Y y ≫ pullback G β ≅ trivial G Y' y' :=
+  torsorPseudofunctor.trivialPointIso G β
 
-/-- The next theorem, in the form in which it follows from the general result. The kernel is slow to
-compare the two sides of the general result with the equation of the next theorem directly. -/
-private lemma isMapCompatible_pullback :
-    Pseudofunctor.IsMapCompatible (pullback G β) (trivial G Y y) (trivial G Y' y')
-      (@mapTrivialIso _ _ G _ Y y) (@mapTrivialIso _ _ G _ Y' y') (pullbackTrivialIso G β) :=
-  -- By definition, `pullback G β` is `(torsorPseudofunctor G).mapNatTrans (NatTrans.op β)`, and the
-  -- objects and isomorphisms are those of the general statement.
-  (torsorPseudofunctor.isMapCompCompatible_mapTrivialIso G).isMapCompatible_mapNatTrans β
+/-- The components of `trivialCompPullback` are the identifications
+`torsorPseudofunctor.mapTrivialIso`. -/
+@[simp]
+lemma trivialCompPullback_hom_as_app_toNatTrans_app (T : LocallyDiscrete (Over S)ᵒᵖ)
+    (z : (Stack.terminal.{u + 1, u} (C := Over S)).obj T) :
+    ((trivialCompPullback G β).hom.as.app T).toNatTrans.app z =
+      (torsorPseudofunctor.mapTrivialIso G (β.app T.as.unop)).hom :=
+  torsorPseudofunctor.trivialPointIso_hom_as_app_toNatTrans_app G β T z
 
-/-- The identifications `pullbackTrivialIso` are compatible with base change along `g : T' ⟶ T`. -/
-theorem pullback_app_map_mapTrivialIso_hom_comp_pullbackTrivialIso_hom {T T' : Over S}
-    (g : T' ⟶ T) :
-    ((pullback G β).app (.mk (op T'))).toFunctor.map (mapTrivialIso G Y y g).hom ≫
-        (pullbackTrivialIso G β T').hom =
-      ((pullback G β).naturality g.op.toLoc).hom.toNatTrans.app (trivial G Y y T) ≫
-        ((torsorStackAlong G Y' y').map g.op.toLoc).toFunctor.map (pullbackTrivialIso G β T).hom ≫
-          (mapTrivialIso G Y' y' g).hom :=
-  (isMapCompatible_pullback G β).map_hom_comp g
+/-- The components of the inverse of `trivialCompPullback` are the inverses of the identifications
+`torsorPseudofunctor.mapTrivialIso`. -/
+@[simp]
+lemma trivialCompPullback_inv_as_app_toNatTrans_app (T : LocallyDiscrete (Over S)ᵒᵖ)
+    (z : (Stack.terminal.{u + 1, u} (C := Over S)).obj T) :
+    ((trivialCompPullback G β).inv.as.app T).toNatTrans.app z =
+      (torsorPseudofunctor.mapTrivialIso G (β.app T.as.unop)).inv :=
+  torsorPseudofunctor.trivialPointIso_inv_as_app_toNatTrans_app G β T z
 
 variable {T : Over S}
 
-/-- Under `pullbackTrivialIso`, the pullback along `β_T` of an automorphism `φ` of the trivial
-`𝒢`-bundle corresponds to the automorphism `ψ` if and only if the section of `𝒢` given by `ψ` is
-the composite of `β_T` with the section given by `φ`. -/
-theorem pullback_app_map_comp_pullbackTrivialIso_hom_eq_iff (φ : Aut (trivial G Y y T))
-    (ψ : Aut (trivial G Y' y' T)) :
-    ((pullback G β).app (.mk (op T))).toFunctor.map φ.asIso.hom ≫ (pullbackTrivialIso G β T).hom =
-        (pullbackTrivialIso G β T).hom ≫ ψ.asIso.hom ↔
+/-- Under `torsorPseudofunctor.mapTrivialIso`, the pullback along `β_T` of an automorphism `φ` of
+the trivial `𝒢`-bundle corresponds to the automorphism `ψ` if and only if the section of `𝒢` given
+by `ψ` is the composite of `β_T` with the section given by `φ`. -/
+theorem pullback_app_map_comp_mapTrivialIso_hom_eq_iff
+    (φ : Aut (torsorPseudofunctor.trivial G ((Over.fiberProductOver Y y).obj T)))
+    (ψ : Aut (torsorPseudofunctor.trivial G ((Over.fiberProductOver Y' y').obj T))) :
+    ((pullback G β).app (.mk (op T))).toFunctor.map φ.asIso.hom ≫
+          (torsorPseudofunctor.mapTrivialIso G (β.app T)).hom =
+        (torsorPseudofunctor.mapTrivialIso G (β.app T)).hom ≫ ψ.asIso.hom ↔
       β.app T ≫ autTrivialMulEquiv G Y y T φ = autTrivialMulEquiv G Y' y' T ψ :=
   -- The component of `pullback G β` at `T` is that of `pullback_app`, by definition.
   torsorPseudofunctor.map_map_comp_mapTrivialIso_hom_eq_iff G (β.app T) φ ψ
 
 /-- The pullbacks along `β_T` of two automorphisms of the trivial `𝒢`-bundle agree if and only if
 the composites of `β_T` with the corresponding sections of `𝒢` agree. -/
-theorem pullback_app_map_asIso_hom_eq_iff (φ ψ : Aut (trivial G Y y T)) :
+theorem pullback_app_map_asIso_hom_eq_iff
+    (φ ψ : Aut (torsorPseudofunctor.trivial G ((Over.fiberProductOver Y y).obj T))) :
     ((pullback G β).app (.mk (op T))).toFunctor.map φ.asIso.hom =
         ((pullback G β).app (.mk (op T))).toFunctor.map ψ.asIso.hom ↔
       β.app T ≫ autTrivialMulEquiv G Y y T φ = β.app T ≫ autTrivialMulEquiv G Y y T ψ :=
