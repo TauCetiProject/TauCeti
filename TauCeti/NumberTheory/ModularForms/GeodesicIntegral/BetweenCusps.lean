@@ -12,6 +12,7 @@ import TauCeti.NumberTheory.ModularForms.Basic
 import TauCeti.NumberTheory.ModularForms.Cusps.ModularGroup
 import TauCeti.NumberTheory.ModularForms.Primitive
 import TauCeti.Topology.Compactification.OnePoint.ProjectiveLine
+import TauCeti.NumberTheory.ModularForms.SlashActionRat
 
 /-!
 # Integrals along geodesics between cusps, and their additivity
@@ -56,6 +57,7 @@ cusp form transforms under `SL(2, ℤ)` up to periods.
 * `TauCeti.cuspIntegral_same`, `TauCeti.cuspIntegral_symm`: `∫_a^a = 0` and `∫_b^a = -∫_a^b`.
 * `TauCeti.cuspIntegral_slash`: the substitution `z ↦ γ • z`,
   `∫_a^b (F ∣[2] γ)(z) dz = ∫_{γ • a}^{γ • b} F(z) dz`.
+* `TauCeti.cuspIntegral_vadd`: translation by a rational shift between any two cusps.
 * `TauCeti.cuspIntegral_slash_of_det_neg`: the substitution `z ↦ D • z` for `det D < 0`,
   `∫_a^b (F ∣[2] D)(z) dz = -conj (∫_{D • a}^{D • b} F(z) dz)`; for the reflection
   `J = diag(-1, 1)`, `τ ↦ -conj τ`, the cusps `J • a`, `J • b` are `-a`, `-b`.
@@ -368,6 +370,25 @@ theorem cuspIntegral_slash (F : ℍ → ℂ) {γ : GL (Fin 2) ℚ}
     exact mul_pos hγ hg
   rw [← mul_smul, ← mul_smul, cuspIntegral_smul_zero_smul_infty _ hg,
     cuspIntegral_smul_zero_smul_infty _ hγg, geodesicIntegral_mul]
+
+section Translation
+
+open Matrix.GeneralLinearGroup (upperRightHom)
+
+/-- Translating the integrand by a rational shift `x` translates both endpoints `a` and `b`
+of the cusp integral by the action of the upper triangular unipotent matrix for `x`. -/
+theorem cuspIntegral_vadd (G : ℍ → ℂ) (x : ℚ) (a b : OnePoint ℚ) :
+    cuspIntegral (fun z ↦ G ((x : ℝ) +ᵥ z)) a b =
+      cuspIntegral G (upperRightHom x • a) (upperRightHom x • b) := by
+  have hshift : G ∣[(2 : ℤ)] (upperRightHom x : GL (Fin 2) ℚ) =
+      fun z ↦ G ((x : ℝ) +ᵥ z) := by
+    funext z
+    exact ModularForm.rat_slash_upperRightHom_apply 2 x G z
+  have hdet : 0 < ((upperRightHom x : GL (Fin 2) ℚ) : Matrix (Fin 2) (Fin 2) ℚ).det := by
+    simp [Matrix.det_fin_two]
+  rw [← hshift, cuspIntegral_slash _ hdet]
+
+end Translation
 
 /-- **The substitution `z ↦ D • z` for a matrix of negative determinant**: for `D ∈ GL(2, ℚ)` with
 `det D < 0` and all cusps `a`, `b`,

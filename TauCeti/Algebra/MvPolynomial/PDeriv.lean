@@ -538,6 +538,27 @@ theorem iterate_pderiv_monomial (i : σ) (k : ℕ) (m : σ →₀ ℕ) (a : R) :
     simp [Nat.descFactorial_succ]
     ring
 
+/-- Over a commutative semiring, for distinct indices `a` and `i`, the `d`-fold iterated
+partial derivative with respect to `Xᵢ` of `c X_a^l X_i^r` is `c (r)₍d₎ X_a^l X_i^(r - d)`.
+Here `(r)₍d₎` is the natural descending factorial, which vanishes when `d > r`. -/
+theorem iterate_pderiv_C_mul_X_pow_mul_X_pow {a i : σ} (hai : a ≠ i) (c : R) (l r d : ℕ) :
+    (pderiv i)^[d] (C c * X a ^ l * X i ^ r : MvPolynomial σ R) =
+      C (c * (r.descFactorial d : R)) * X a ^ l * X i ^ (r - d) := by
+  classical
+  have hmon (c : R) (r : ℕ) : (C c * X a ^ l * X i ^ r : MvPolynomial σ R) =
+      monomial (Finsupp.single a l + Finsupp.single i r) c := by
+    rw [X_pow_eq_monomial, X_pow_eq_monomial, C_mul_monomial,
+      monomial_mul_monomial, mul_one, mul_one]
+  have hsub : (Finsupp.single a l + Finsupp.single i r) - Finsupp.single i d =
+      Finsupp.single a l + Finsupp.single i (r - d) := by
+    ext b
+    by_cases hb : b = i
+    · subst hb
+      simp [hai]
+    · simp [hb]
+  rw [hmon, hmon, iterate_pderiv_monomial, hsub]
+  simp [hai]
+
 /-- At a point where `Xᵢ` vanishes, `∂ⁿ/∂Xᵢⁿ (Xᵢⁿ q)` takes the value `n! q`. -/
 theorem eval_iterate_pderiv_X_pow_mul {i : σ} {a : σ → R} (ha : a i = 0) (n : ℕ)
     (q : MvPolynomial σ R) :

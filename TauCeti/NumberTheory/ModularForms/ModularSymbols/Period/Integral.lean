@@ -453,6 +453,44 @@ theorem cuspIntegral_periodIntegrand_add_adjacent [Γ.IsArithmetic] [CuspFormCla
     (fun _ hg ↦ integrableOn_resToImagAxis_periodIntegrand_slash_Ici f hk P hg)
     (fun _ hg ↦ tendsto_periodIntegrand_slash f hk P hg) α β γ
 
+open MvPolynomial in
+/-- **Expansion of a shifted period** of any exponent `j ≤ w`: for a cusp form `f` of weight `w + 2`
+on an arithmetic subgroup, a complex shift `x` and cusps `a` and `b`,
+`∫_a^b f(z) (z - x)ʲ dz = ∑_{l ≤ j} (j choose l) (-x)^{j-l} ∫_a^b f(z) zˡ dz`. -/
+theorem cuspIntegral_mul_sub_pow_of_le [Γ.IsArithmetic] [CuspFormClass F Γ k] {j : ℕ} (f : F)
+    (hk : k = w + 2) (hj : j ≤ w) (x : ℂ) (a b : OnePoint ℚ) :
+    cuspIntegral (fun z : ℍ ↦ f z * ((z : ℂ) - x) ^ j) a b =
+      ∑ l ∈ Finset.range (j + 1), (j.choose l : ℂ) * (-x) ^ (j - l) *
+        cuspIntegral (fun z : ℍ ↦ f z * (z : ℂ) ^ l) a b := by
+  rcases eq_or_ne a b with rfl | hab
+  · simp
+  obtain ⟨g, hg, rfl, rfl⟩ := OnePoint.exists_smul_zero_infty_eq hab
+  replace hg : 0 < (g : Matrix (Fin 2) (Fin 2) ℚ).det := hg ▸ one_pos
+  set c : ℕ → ℂ := fun l ↦ (j.choose l : ℂ) * (-x) ^ (j - l) with hc
+  have hint (l : ℕ) (hl : l ∈ Finset.range (j + 1)) :
+      IntegrableOn (resToImagAxis ((c l • fun z : ℍ ↦ f z * (z : ℂ) ^ l) ∣[(2 : ℤ)] g))
+        (Ioi 0) := by
+    have hlw : l ≤ w := (Finset.mem_range_succ_iff.mp hl).trans hj
+    let P : homogeneousSubmodule (Fin 2) ℂ w := ⟨X 0 ^ l * X 1 ^ (w - l), by
+      simpa [Nat.add_sub_cancel' hlw] using
+        (isHomogeneous_X_pow (R := ℂ) (0 : Fin 2) l).mul (isHomogeneous_X_pow 1 (w - l))⟩
+    have hP : periodIntegrand f (c l • P) =
+        c l • fun z : ℍ ↦ f z * (z : ℂ) ^ l := by
+      rw [periodIntegrand_smul_right]
+      congr 1
+      funext z
+      simp [P]
+    simpa only [hP] using
+      integrableOn_resToImagAxis_periodIntegrand_slash f hk (c l • P) hg
+  have hsum : (fun z : ℍ ↦ f z * ((z : ℂ) - x) ^ j) =
+      ∑ l ∈ Finset.range (j + 1), c l • fun z : ℍ ↦ f z * (z : ℂ) ^ l := by
+    funext z
+    simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, hc, sub_eq_add_neg, add_pow,
+      Finset.mul_sum]
+    exact Finset.sum_congr rfl fun l _ ↦ by ring
+  rw [hsum, cuspIntegral_sum _ hint]
+  exact Finset.sum_congr rfl fun l _ ↦ cuspIntegral_smul _ _ _ _
+
 /-- **The period polynomial is a polynomial in `τ` with periods as coefficients.** For a cusp form
 `f` of weight `w + 2` on an arithmetic subgroup, `τ ∈ ℂ` and cusps `α`, `β`, the binomial
 expansion of `(z - τ)ʷ` gives
@@ -465,32 +503,7 @@ theorem cuspIntegral_mul_sub_pow [Γ.IsArithmetic] [CuspFormClass F Γ k] (f : F
     cuspIntegral (fun z ↦ f z * ((z : ℂ) - τ) ^ w) α β =
       ∑ j ∈ Finset.range (w + 1),
         (w.choose j : ℂ) * (-τ) ^ (w - j) * cuspIntegral (fun z ↦ f z * (z : ℂ) ^ j) α β := by
-  rcases eq_or_ne α β with rfl | hαβ
-  · simp
-  obtain ⟨g, hg, rfl, rfl⟩ := OnePoint.exists_smul_zero_infty_eq hαβ
-  replace hg : 0 < (g : Matrix (Fin 2) (Fin 2) ℚ).det := hg ▸ one_pos
-  set c : ℕ → ℂ := fun j ↦ (w.choose j : ℂ) * (-τ) ^ (w - j) with hc
-  -- each term is the period integrand of a multiple of the monomial `X₀ʲ X₁ʷ⁻ʲ`
-  have hint (j : ℕ) (hj : j ∈ Finset.range (w + 1)) :
-      IntegrableOn (resToImagAxis ((c j • fun z : ℍ ↦ f z * (z : ℂ) ^ j) ∣[(2 : ℤ)] g))
-        (Ioi 0) := by
-    let P : homogeneousSubmodule (Fin 2) ℂ w := ⟨X 0 ^ j * X 1 ^ (w - j), by
-      simpa [Nat.add_sub_cancel' (Finset.mem_range_succ_iff.mp hj)] using
-        (isHomogeneous_X_pow (R := ℂ) (0 : Fin 2) j).mul (isHomogeneous_X_pow 1 (w - j))⟩
-    have hP : periodIntegrand f (c j • P) = c j • fun z : ℍ ↦ f z * (z : ℂ) ^ j := by
-      rw [periodIntegrand_smul_right]
-      congr 1
-      funext z
-      simp [P]
-    simpa only [hP] using integrableOn_resToImagAxis_periodIntegrand_slash f hk (c j • P) hg
-  have hsum : (fun z : ℍ ↦ f z * ((z : ℂ) - τ) ^ w) =
-      ∑ j ∈ Finset.range (w + 1), c j • fun z : ℍ ↦ f z * (z : ℂ) ^ j := by
-    funext z
-    simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, hc, sub_eq_add_neg, add_pow,
-      Finset.mul_sum]
-    exact Finset.sum_congr rfl fun j _ ↦ by ring
-  rw [hsum, cuspIntegral_sum _ hint]
-  exact Finset.sum_congr rfl fun j _ ↦ cuspIntegral_smul _ _ _ _
+  exact cuspIntegral_mul_sub_pow_of_le f hk le_rfl τ α β
 
 end CommSemiring
 
