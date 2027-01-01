@@ -104,9 +104,8 @@ theorem lintegral_finTwoMeasure_inv_mul_diagonal_mul_normalizedAbsoluteValue {t 
     ∫⁻ n, f ((n : GL (Fin 2) F)⁻¹ * GeneralLinearGroup.diagonal t * n) ∂finTwoMeasure μ =
       ((normalizedAbsoluteValue F (1 - ((t 1 / t 0 : Fˣ) : F)) : ℝ≥0) : ℝ≥0∞)⁻¹ *
         ∫⁻ n, f (GeneralLinearGroup.diagonal t * n) ∂finTwoMeasure μ := by
-  have h₀ : 1 - ((t 1 / t 0 : Fˣ) : F) ≠ 0 := by
-    rw [sub_ne_zero, ← Units.val_one, Units.val_injective.ne_iff, ne_comm, Ne, div_eq_one]
-    exact ht.symm
+  have h₀ : 1 - ((t 1 / t 0 : Fˣ) : F) ≠ 0 :=
+    sub_ne_zero.2 fun h ↦ ht (div_eq_one.1 (Units.ext h.symm)).symm
   rw [lintegral_finTwoMeasure_inv_mul_diagonal_mul μ (Units.val_mk0 h₀),
     distribHaarChar_eq_normalizedAbsoluteValue, Units.val_mk0]
 

@@ -68,17 +68,21 @@ theorem discr_map [CommRing R] [CommRing S] (M : Matrix ι ι R) (φ : R →+* S
     (M.map φ).discr = φ M.discr := by
   rw [discr, discr, charpoly_map, M.charpoly_monic.discr_map]
 
-/-- A scalar matrix of size at least two has discriminant zero. -/
+/-- A diagonal matrix of size at least two with constant diagonal has discriminant zero. -/
 @[simp]
-theorem discr_scalar [CommRing R] [Nontrivial ι] (a : R) : (scalar ι a).discr = 0 := by
-  -- Specialize the scalar matrix `X` over the integral domain `ℤ[X]`.
-  have h : (diagonal fun _ : ι ↦ (Polynomial.X : Polynomial ℤ)).discr = 0 := by
-    by_contra h
+theorem discr_diagonal_const [CommRing R] [Nontrivial ι] (a : R) :
+    (diagonal fun _ : ι ↦ a).discr = 0 := by
+  have h : ¬(Finset.univ.val.map fun _ : ι ↦ a).Nodup := by
+    rw [Multiset.nodup_map_iff_inj_on Finset.univ.nodup]
     obtain ⟨i, j, hij⟩ := exists_pair_ne ι
-    exact hij (discr_diagonal_ne_zero_iff.1 h rfl)
-  have h' := discr_map (diagonal fun _ : ι ↦ (Polynomial.X : Polynomial ℤ))
-    (Polynomial.aeval a : Polynomial ℤ →ₐ[ℤ] R).toRingHom
-  simpa [h, diagonal_map] using h'
+    exact fun h ↦ hij (h i (Finset.mem_univ i) j (Finset.mem_univ j) rfl)
+  rw [discr, charpoly_diagonal, Finset.prod_eq_multiset_prod]
+  simpa only [Multiset.map_map, Function.comp_def] using
+    Multiset.discr_prod_X_sub_C_eq_zero_of_not_nodup h
+
+/-- A scalar matrix of size at least two has discriminant zero. -/
+theorem discr_scalar [CommRing R] [Nontrivial ι] (a : R) : (scalar ι a).discr = 0 := by
+  rw [scalar_apply, discr_diagonal_const]
 
 /-- A matrix of size at least two with nonzero discriminant is not scalar. -/
 theorem notMem_range_scalar_of_discr_ne_zero [CommRing R] [Nontrivial ι] {M : Matrix ι ι R}
