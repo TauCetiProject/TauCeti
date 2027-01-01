@@ -18,8 +18,8 @@ Let `𝓕` be a family of nonempty finite subsets of `α`. Its *2-colourability 
 `Set.twoColorabilityDefect` is the least number of points of `α` whose removal leaves a family that
 can be 2-coloured: there is a map `c : α → Bool` under which no member of `𝓕` avoiding the removed
 points is monochromatic. Dol'nikov's theorem bounds this defect by the chromatic number of the
-Kneser graph `TauCeti.kneserGraphOf 𝓕`: if that graph is `r`-colourable, then removing some `r`
-points suffices. Applied to the `k`-subsets of a finite set `α`, it gives Lovász's lower bound
+Kneser graph `TauCeti.kneserGraphOf 𝓕`: if that graph is `r`-colourable, then removing at most
+`r` points suffices. Applied to the `k`-subsets of a finite set `α`, it gives Lovász's lower bound
 `|α| + 2 - 2k` for the chromatic number of the Kneser graph `KG(α, k)`, in
 `TauCeti.card_add_two_le_of_colorable_kneserGraph`.
 

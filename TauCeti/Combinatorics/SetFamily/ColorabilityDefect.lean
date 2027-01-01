@@ -18,11 +18,12 @@ values on every member of `𝓕`. The 2-colourability defect `𝓕.twoColorabili
 It is `⊤` when no finite set of points will do; for finite `α` this happens only when
 `∅ ∈ 𝓕`, since the empty set survives every removal and contains no two points.
 
-The defect measures how far a family is from being 2-colourable, and Dol'nikov's theorem
-`TauCeti.twoColorabilityDefect_le_chromaticNumber` bounds it by the chromatic number of the Kneser
-graph of the family. For the `k`-subsets of an `n`-set, `k ≥ 1`, the defect is `n + 2 - 2k`: a
-2-colouring of `m` points makes no `k`-subset monochromatic exactly when each of its two colour
-classes has at most `k - 1` points, and such a colouring exists exactly when `m ≤ 2k - 2`.
+The defect measures how far a family is from being 2-colourable. When every member of the family is
+nonempty, Dol'nikov's theorem `TauCeti.twoColorabilityDefect_le_chromaticNumber` bounds it by the
+chromatic number of the Kneser graph of the family. For the `k`-subsets of an `n`-set, `k ≥ 1`, the
+defect is `n + 2 - 2k`, where the subtraction is truncated at `0`: a 2-colouring of `m` points makes
+no `k`-subset monochromatic exactly when each of its two colour classes has at most `k - 1` points,
+and such a colouring exists exactly when `m ≤ 2k - 2`.
 
 ## Main definitions
 
@@ -37,7 +38,7 @@ classes has at most `k - 1` points, and such a colouring exists exactly when `m 
 * `Set.twoColorabilityDefect_eq_top_iff`: on a finite ground set the defect is `⊤` exactly when the
   family contains `∅`.
 * `Set.twoColorabilityDefect_setOf_card_eq`: for `k ≥ 1`, the `k`-subsets of a finite set `α` have
-  defect `|α| + 2 - 2k`.
+  defect `|α| + 2 - 2k`, truncated at `0`.
 
 ## References
 
@@ -63,6 +64,12 @@ noncomputable def twoColorabilityDefect (𝓕 : Set (Finset α)) : ℕ∞ :=
   ⨅ (Y : Finset α)
     (_ : ∃ c : α → Bool, ∀ S ∈ 𝓕, Disjoint S Y → ∃ a ∈ S, ∃ b ∈ S, c a ≠ c b), (#Y : ℕ∞)
 
+/-- The defect as an infimum over the finite sets whose removal leaves a 2-colourable family. -/
+theorem twoColorabilityDefect_eq_biInf (𝓕 : Set (Finset α)) :
+    𝓕.twoColorabilityDefect = ⨅ (Y : Finset α)
+      (_ : ∃ c : α → Bool, ∀ S ∈ 𝓕, Disjoint S Y → ∃ a ∈ S, ∃ b ∈ S, c a ≠ c b), (#Y : ℕ∞) :=
+  (rfl)
+
 /-- A lower bound for the defect is a lower bound for the size of every finite set whose removal
 leaves a 2-colourable family. -/
 theorem le_twoColorabilityDefect_iff {n : ℕ∞} :
@@ -81,16 +88,9 @@ a 2-colourable family. -/
 theorem twoColorabilityDefect_le_natCast_iff {r : ℕ} :
     𝓕.twoColorabilityDefect ≤ r ↔ ∃ Y : Finset α, #Y ≤ r ∧
       ∃ c : α → Bool, ∀ S ∈ 𝓕, Disjoint S Y → ∃ a ∈ S, ∃ b ∈ S, c a ≠ c b := by
-  refine ⟨fun h => ?_, fun ⟨Y, hY, c, hc⟩ =>
-    (twoColorabilityDefect_le_card hc).trans (ENat.natCast_le_natCast.2 hY)⟩
-  by_contra! H
-  refine (ENat.natCast_lt_natCast.2 r.lt_succ_self).not_ge
-    ((le_twoColorabilityDefect_iff.2 ?_).trans h)
-  intro Y c hc
-  by_contra! hY
-  obtain ⟨S, hS, hSY, hmono⟩ := H Y (Nat.lt_succ_iff.1 (ENat.natCast_lt_natCast.1 hY)) c
-  obtain ⟨a, ha, b, hb, hab⟩ := hc S hS hSY
-  exact hab (hmono a ha b hb)
+  simp_rw [← ENat.lt_add_one_iff (ENat.natCast_ne_top r), twoColorabilityDefect_eq_biInf,
+    iInf_lt_iff, exists_prop, ENat.lt_add_one_iff (ENat.natCast_ne_top r), ENat.natCast_le_natCast,
+    and_comm (a := ∃ _, _)]
 
 /-- The defect is `0` exactly when the family is 2-colourable. -/
 theorem twoColorabilityDefect_eq_zero_iff :
@@ -140,7 +140,7 @@ theorem twoColorabilityDefect_setOf_card_eq [Fintype α] {k : ℕ} (hk : 0 < k) 
     {S : Finset α | #S = k}.twoColorabilityDefect = (Fintype.card α + 2 - 2 * k : ℕ) := by
   classical
   apply le_antisymm
-  · -- keep `2k - 2` points and give `k - 1` of them each colour
+  · -- keep at most `2k - 2` points and give each colour to at most `k - 1` of them
     obtain ⟨Y, -, hY⟩ := exists_subset_card_eq (s := Finset.univ (α := α))
       (n := Fintype.card α + 2 - 2 * k) (by rw [Finset.card_univ]; omega)
     obtain ⟨A, hA, hAk⟩ := exists_subset_card_eq (min_le_left #Yᶜ (k - 1))
@@ -149,16 +149,11 @@ theorem twoColorabilityDefect_setOf_card_eq [Fintype α] {k : ℕ} (hk : 0 < k) 
       fun S (hS : #S = k) hSY => ?_
     have hSY' : S ⊆ Yᶜ := fun a ha => Finset.mem_compl.2 (Finset.disjoint_left.1 hSY ha)
     have hYc : #Yᶜ ≤ 2 * k - 2 := by rw [card_compl]; omega
-    -- `S` lies neither inside `A` nor inside `Yᶜ \ A`, which have fewer than `k` points
-    obtain ⟨a, ha, haA⟩ := Finset.not_subset.1 fun h : S ⊆ A => by
-      have := Finset.card_le_card h
-      omega
-    obtain ⟨b, hb, hbA⟩ := Finset.not_subset.1 fun h : S ⊆ Yᶜ \ A => by
-      have := Finset.card_le_card h
-      rw [card_sdiff_of_subset hA] at this
-      omega
-    have hbA' : b ∈ A := by simpa [hSY' hb, Finset.mem_compl.1 (hSY' hb)] using hbA
-    exact ⟨a, ha, b, hb, by simp [haA, hbA']⟩
+    -- `S` is larger than `A`, and too large to be disjoint from `A` inside `Yᶜ`
+    obtain ⟨a, ha, haA⟩ := exists_mem_notMem_of_card_lt_card (show #A < #S by omega)
+    obtain ⟨b, hb⟩ := inter_nonempty_of_card_lt_card_add_card hSY' hA (by omega)
+    obtain ⟨hbS, hbA⟩ := Finset.mem_inter.1 hb
+    exact ⟨a, ha, b, hbS, by simp [haA, hbA]⟩
   · refine le_twoColorabilityDefect_iff.2 fun Y c hc => ENat.natCast_le_natCast.2 ?_
     -- outside `Y`, each colour class of `c` has fewer than `k` points
     have hlt (b : Bool) : #(Yᶜ.filter (c · = b)) < k := by

@@ -95,8 +95,8 @@ example (n : ℕ) : (kneserGraph (Fin n) 0).chromaticNumber = 1 ∧
 `1`, while `n + 2 - 2k = 0`. -/
 example : (kneserGraph (Fin 2) 2).chromaticNumber = 1 ∧
     Fintype.card (Fin 2) + 2 - 2 * 2 = 0 := by
-  have : Nonempty {S : Finset (Fin 2) | #S = 2} := ⟨⟨univ, rfl⟩⟩
-  exact ⟨by rw [kneserGraph_eq_bot (by simp), chromaticNumber_bot], rfl⟩
+  have : Nonempty {S : Finset (Fin 2) | #S = 2} := ⟨⟨univ, by simp⟩⟩
+  exact ⟨by rw [kneserGraph_eq_bot (by simp), chromaticNumber_bot], by simp⟩
 
 /-! ### The colourability defect and Dol'nikov's bound -/
 

@@ -25,8 +25,8 @@ For `k ≥ 1` no colouring with fewer colours exists, and so `KG(α, k)` has chr
 `n + 2 - 2k`: this is Kneser's conjecture, proved by Lovász. The lower bound follows from
 Dol'nikov's theorem `TauCeti.twoColorabilityDefect_le_chromaticNumber`: the chromatic number is at
 least the 2-colourability defect of the family of `k`-subsets of `α`, the least number of points
-whose removal leaves a 2-colourable family, and that defect is `n + 2 - 2k`
-(`Set.twoColorabilityDefect_setOf_card_eq`).
+whose removal leaves a 2-colourable family, and that defect is `n + 2 - 2k`,
+truncated at `0` (`Set.twoColorabilityDefect_setOf_card_eq`).
 
 For the Petersen graph `KG(5, 2)` the bound is `3 = 5 + 2 - 4`. A closed walk of length `5`
 shows that two colours do not suffice, so `TauCeti.chromaticNumber_petersenGraph` computes its
