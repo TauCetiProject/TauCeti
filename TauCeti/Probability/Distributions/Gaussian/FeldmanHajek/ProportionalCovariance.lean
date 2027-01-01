@@ -9,6 +9,7 @@ public import TauCeti.Probability.Distributions.Gaussian.FeldmanHajek.Basic
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Analysis.InnerProductSpace.DouglasFactorization
 import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Projection
+import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Sqrt.Basic
 import TauCeti.Probability.Distributions.Gaussian.Affine
 
 /-!
@@ -70,7 +71,6 @@ theorem equivalent_iff_of_centeredCovariance_eq_smul (μ ν : Measure H) [IsGaus
   set C := centeredCovariance μ id
   set R := cfc Real.sqrt C
   set P := R.kerᗮ.starProjection
-  have hC : C.IsPositive := isPositive_centeredCovariance μ id
   have hRP : R ∘L P = R := R.comp_starProjection_orthogonal_ker
   have hPker (x : H) : P x ∈ R.kerᗮ := Submodule.starProjection_apply_mem _ x
   -- The factor of the criterion is `√a P`, and it is the only one.
@@ -87,9 +87,9 @@ theorem equivalent_iff_of_centeredCovariance_eq_smul (μ ν : Measure H) [IsGaus
       a = 1 ∨ P.hilbertSchmidtEnergy b ≠ ∞ := by
     rw [hilbertSchmidtEnergy_smul, ne_eq, ENNReal.mul_eq_top]
     simp [sub_eq_zero, or_iff_not_imp_left]
-  rw [IsGaussian.equivalent_iff_feldmanHajek μ ν b, hcov, C.sqrtRange_smul hC.isSelfAdjoint ha,
-    C.cfc_sqrt_smul hC.isSelfAdjoint ha.le,
-    C.finiteDimensional_sqrtRange_iff, ← R.kerᗮ.hilbertSchmidtEnergy_starProjection_ne_top_iff b]
+  rw [IsGaussian.equivalent_iff_feldmanHajek μ ν b, hcov, C.sqrtRange_smul ha,
+    cfc_sqrt_smul C ha.le, C.finiteDimensional_sqrtRange_iff,
+    ← R.kerᗮ.hilbertSchmidtEnergy_starProjection_ne_top_iff b]
   constructor
   · rintro ⟨-, hm, S, hSR, hSker, hSHS⟩
     exact ⟨hm, hHS.1 (hS S hSR hSker ▸ hSHS)⟩

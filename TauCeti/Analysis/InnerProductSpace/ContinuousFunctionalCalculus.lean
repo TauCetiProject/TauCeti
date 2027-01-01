@@ -412,13 +412,6 @@ theorem IsPositive.ker_cfc_sqrt {C : E →L[𝕜] E} (hC : C.IsPositive) :
     (cfc Real.sqrt C).ker = C.ker := by
   rw [← ker_adjoint_comp_self, hC.adjoint_comp_cfc_sqrt]
 
-/-- The square root of a self-adjoint operator scales with the square root of the factor:
-`(a C)^{1/2} = √a C^{1/2}` for `a ≥ 0`, where `C^{1/2} = cfc Real.sqrt C`. -/
-theorem cfc_sqrt_smul (C : E →L[𝕜] E) (hC : IsSelfAdjoint C) {a : ℝ} (ha : 0 ≤ a) :
-    cfc Real.sqrt (a • C) = √a • cfc Real.sqrt C := by
-  rw [← cfc_comp_smul a Real.sqrt C (ha := hC), ← cfc_const_mul √a Real.sqrt C]
-  exact cfc_congr fun x _ ↦ Real.sqrt_mul ha x
-
 end RCLike
 
 /-- The inner product of two images under a positive operator's square root. -/

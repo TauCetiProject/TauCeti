@@ -9,6 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.ContinuousFunctionalCalculus
 import TauCeti.Analysis.InnerProductSpace.DouglasFactorization
 import TauCeti.Analysis.InnerProductSpace.Gram.Factor
 import TauCeti.Analysis.Real.Inequalities
+import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Sqrt.Basic
 
 /-!
 # The range of the square root of a positive operator
@@ -37,8 +38,8 @@ in the regularization of ill-posed equations `K x = y` this makes the source con
   `C`.
 * `ContinuousLinearMap.finiteDimensional_sqrtRange_iff`: the range of `C^{1/2}` is
   finite-dimensional exactly when its closure is.
-* `ContinuousLinearMap.sqrtRange_smul`: the range of `C^{1/2}` does not change when a self-adjoint
-  `C` is scaled by a positive factor.
+* `ContinuousLinearMap.sqrtRange_smul`: the range of `C^{1/2}` does not change when `C` is scaled
+  by a positive factor.
 * `ContinuousLinearMap.IsPositive.mem_sqrtRange_iff_exists_sq_norm_inner_le`: membership in
   `sqrtRange C` as a bound by the quadratic form of `C`.
 * `ContinuousLinearMap.IsPositive.sqrtRange_le_sqrtRange_iff`: inclusion of two such ranges as a
@@ -102,10 +103,10 @@ theorem finiteDimensional_sqrtRange_iff (C : E →L[𝕜] E) :
     (Submodule.isClosed_of_finiteDimensional C.sqrtRange).submodule_topologicalClosure_eq]
   exact h
 
-/-- Scaling a self-adjoint operator by `a > 0` does not change the range of its square root. -/
-theorem sqrtRange_smul (C : E →L[𝕜] E) (hC : IsSelfAdjoint C) {a : ℝ} (ha : 0 < a) :
+/-- Scaling an operator by `a > 0` does not change the range of its square root. -/
+theorem sqrtRange_smul (C : E →L[𝕜] E) {a : ℝ} (ha : 0 < a) :
     (a • C).sqrtRange = C.sqrtRange := by
-  rw [sqrtRange_def, sqrtRange_def, C.cfc_sqrt_smul hC ha.le, ← algebraMap_smul 𝕜 √a,
+  rw [sqrtRange_def, sqrtRange_def, cfc_sqrt_smul C ha.le, ← algebraMap_smul 𝕜 √a,
     toLinearMap_smul]
   exact LinearMap.range_smul _ _ (by simpa using (Real.sqrt_pos.2 ha).ne')
 
@@ -129,7 +130,6 @@ theorem apply_mem_sqrtRange (hC : C.IsPositive) (x : E) : C x ∈ C.sqrtRange :=
 theorem range_le_sqrtRange (hC : C.IsPositive) : C.range ≤ C.sqrtRange := by
   rintro _ ⟨x, rfl⟩
   exact hC.apply_mem_sqrtRange x
-
 
 /-- For a positive operator `C`, a vector `y` lies in the range of `C^{1/2}` exactly when the
 functional `⟪y, ·⟫` is bounded by the quadratic form of `C`: `|⟪y, x⟫|² ≤ K ⟪C x, x⟫` for some
