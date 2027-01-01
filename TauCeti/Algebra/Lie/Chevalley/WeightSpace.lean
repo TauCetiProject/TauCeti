@@ -35,12 +35,15 @@ finite-dimensional over a field of characteristic zero, it then has a basis of w
 
 * `RootPairing.ChevalleyLieAlgebra.tmul_root_lie_mem_cartanWeightSpace`: root vectors shift the
   weights.
-* `RootPairing.ChevalleyLieAlgebra.iSupIndep_cartanWeightSpace`: the weight spaces are independent.
+* `RootPairing.ChevalleyLieAlgebra.iSupIndep_cartanWeightSpace`: the weight spaces of a torsion-free
+  module over a domain of characteristic zero are independent.
 * `RootPairing.ChevalleyLieAlgebra.lie_mem_iSup_cartanWeightSpace`: the sum of the weight spaces is
   stable under the Chevalley Lie algebra.
 * `RootPairing.ChevalleyLieAlgebra.iSup_cartanWeightSpace_eq_top`: an irreducible module with a
   nonzero weight vector is the sum of its weight spaces.
-* `RootPairing.ChevalleyLieAlgebra.exists_basis_mem_cartanWeightSpace`: a basis of weight vectors.
+* `RootPairing.ChevalleyLieAlgebra.exists_basis_mem_cartanWeightSpace`: over a field of
+  characteristic zero, a finite-dimensional module which is the sum of its weight spaces has a basis
+  of weight vectors.
 
 ## References
 
@@ -95,7 +98,8 @@ theorem cartanWeightSpace_le_comap {N : Type*} [AddCommGroup N] [Module K N] [Li
   simp [← LieModuleHom.map_lie, hm]
 
 variable (K M) in
-/-- The Cartan weight spaces of different characters are independent. -/
+/-- Over a domain of characteristic zero, the Cartan weight spaces of different characters in a
+torsion-free module are independent. -/
 theorem iSupIndep_cartanWeightSpace [IsDomain K] [CharZero K] [IsTorsionFree K M] :
     iSupIndep fun x : X ↦ cartanWeightSpace c K M x :=
   (iSupIndep_iInf_eigenspace fun y : Y ↦ LieModule.toEnd K A₀ M h[y]).comp
@@ -132,9 +136,9 @@ theorem iSup_cartanWeightSpace_eq_top [LieModule.IsIrreducible K A₀ M] {x : X}
 
 end CommRing
 
-/-- **A basis of weight vectors.** A finite-dimensional module which is the sum of its Cartan weight
-spaces has a basis `B` such that `B a` has weight `wt a`. Every weight of the module is one of the
-weights `wt a`. -/
+/-- **A basis of weight vectors.** Over a field of characteristic zero, a finite-dimensional module
+which is the sum of its Cartan weight spaces has a basis `B` such that `B a` has weight `wt a`. Every
+weight of the module is one of the weights `wt a`. -/
 theorem exists_basis_mem_cartanWeightSpace {K M : Type*} [Field K] [CharZero K] [AddCommGroup M]
     [Module K M] [LieRingModule (K ⊗[ℤ] ChevalleyLieAlgebra c) M]
     [LieModule K (K ⊗[ℤ] ChevalleyLieAlgebra c) M] [FiniteDimensional K M]
