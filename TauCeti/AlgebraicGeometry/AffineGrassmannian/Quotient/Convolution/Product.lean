@@ -65,7 +65,14 @@ private lemma convolutionGrassmannianTensorProductIso_hom :
       exact l.conePointUniqueUpToIso_hom_comp (tensorProductIsBinaryProduct _ _) ⟨WalkingPair.right⟩
   dsimp only [convolutionGrassmannianTensorProductIso, Iso.trans_hom, tensorIso_hom, Iso.symm_hom]
   rw [he]
-  erw [tensorHom_lift_tensorμ_assoc f g f g, lift_map, comp_lift]
+  have h := (tensorHom_lift_tensorμ_assoc f g f g
+    ((convolutionGrassmannianIso k H₁).inv ⊗ₘ (convolutionGrassmannianIso k H₂).inv)).trans
+      (lift_map _ _ _ _)
+  -- The product comparison uses the raw tensor product. The two inclusions use
+  -- the underlying algebra of the bundled tensor product. Since rw cannot match
+  -- these sources, precompose explicitly and use rfl for this coercion in each factor.
+  refine (congrArg ((convolutionGrassmannianIso k (H₁ ⊗[k] H₂)).hom ≫ ·) h).trans ?_
+  rw [comp_lift]
   congr 1 <;> rw [← Category.assoc, Iso.comp_inv_eq, Hom.convolutionGrassmannianMap_iso_hom] <;> rfl
 
 /-- Projection to the first convolution pair is induced by the first group projection. -/

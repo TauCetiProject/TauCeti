@@ -286,16 +286,14 @@ theorem convolutionGrassmannianMap_app_mk (φ : H ⟶ K) (A : (CommAlgCat.{u} k)
       convolutionGrassmannianMk k H A
         (((TauCeti.CommHopfAlgCat.loopGroupFunctor k).map φ.op).app A.unop.unop g)
         ((loopGrassmannianMap φ).hom.app A x) := by
-  apply ((sheafToPresheaf _ _ ⋙ (evaluation _ _).obj A).mapIso
-    (convolutionGrassmannianIso k H)).toEquiv.injective
-  have h := congrArg (fun f ↦ f.hom.app A (convolutionGrassmannianMk k K A g x))
-    (convolutionGrassmannianMap_iso_hom φ)
-  simp only [Sheaf.comp_hom_app_apply, Sheaf.tensorHom_hom_app_apply] at h
-  refine h.trans ?_
-  refine Eq.trans ?_ (convolutionGrassmannianIso_hom_app_mk k H A _ _).symm
-  rw [convolutionGrassmannianIso_hom_app_mk]
-  exact Prod.ext (loopGrassmannianMap_app_projection_app φ A g)
-    (loopGrassmannianMap_app_smul φ A g x)
+  simp only [convolutionGrassmannianMap, Sheaf.comp_hom_app_apply, Sheaf.tensorHom_hom_app_apply]
+  rw [convolutionGrassmannianIso_hom_app_mk k K A g x]
+  dsimp only
+  rw [loopGrassmannianMap_app_projection_app, loopGrassmannianMap_app_smul]
+  -- Give the mapped loop its section type so inv_smul_smul finds the loop action.
+  let g' : (loopGroup k H).obj A.unop.unop :=
+    ((TauCeti.CommHopfAlgCat.loopGroupFunctor k).map φ.op).app A.unop.unop g
+  rw [convolutionGrassmannianIso_inv_app_projection k H A g', inv_smul_smul g']
 
 /-- First projection commutes with change of group. -/
 @[reassoc (attr := simp)]
