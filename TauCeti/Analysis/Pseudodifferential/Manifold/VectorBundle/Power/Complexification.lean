@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.Measure.SmoothDensity
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.Complexification
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Rpow
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Complexification
-import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Conjugation
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Power.FormallySelfAdjoint
 import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Complexification
 
@@ -65,7 +64,7 @@ public section
 noncomputable section
 
 open Bundle ContMDiffSection MeasureTheory
-open scoped ComplexConjugate ContDiff Manifold TensorProduct InnerProductSpace
+open scoped ContDiff Manifold TensorProduct InnerProductSpace
 
 namespace TauCeti
 
@@ -82,109 +81,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {P : Module.End ℝ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯}
 
 local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
-
-omit [FiniteDimensional ℝ F] [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
-  [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, CoordinateSpace n)] [T2Space M] [CompactSpace M]
-  [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [MeasurableSpace M] [BorelSpace M] in
-/-- A real operator is determined by its complexification. -/
-private theorem complexifyLinearMap_injective : Function.Injective
-    (complexifyLinearMap : Module.End ℝ Cₛ^∞⟮I₀; F, V⟯ →
-      Module.End ℂ Cₛ^∞⟮I₀; Complexification F, fun x ↦ ℂ ⊗[ℝ] V x⟯) := fun S T h ↦
-  LinearMap.ext fun u ↦ by
-    simpa using congrArg (realPartLinearMap I₀ F ∞ V)
-      (LinearMap.congr_fun h (oneTmulLinearMap I₀ F ∞ V u))
-
-omit [FiniteDimensional ℝ F] [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
-  [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, CoordinateSpace n)] [T2Space M] [CompactSpace M]
-  [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [MeasurableSpace M] [BorelSpace M] in
-/-- The complexification of an injective real operator is injective. -/
-private theorem injective_complexifyLinearMap (hP : Function.Injective P) :
-    Function.Injective (complexifyLinearMap P) := by
-  refine (injective_iff_map_eq_zero _).2 fun u hu ↦ ?_
-  obtain ⟨hre, him⟩ := mem_ker_complexifyLinearMap_iff.1 (LinearMap.mem_ker.2 hu)
-  rw [← oneTmulLinearMap_realPartLinearMap_add_ITmulLinearMap_imaginaryPartLinearMap u,
-    (map_eq_zero_iff P hP).1 hre, (map_eq_zero_iff P hP).1 him, map_zero, map_zero, add_zero]
-
-/-! ### Pairings of sections of the complexification -/
-
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℝ F] [T2Space M]
-  [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, CoordinateSpace n)] in
-/-- Real operators are formally adjoint for `g` and `μ` exactly when their complexifications are
-formally adjoint for the Hermitian metric of `g`. -/
-private theorem forall_integral_inner_complexifyLinearMap_eq_iff
-    {P Q : Module.End ℝ Cₛ^∞⟮I₀; F, V⟯} :
-    letI := fun x ↦ g.complexificationNormedAddCommGroup x
-    letI := fun x ↦ g.complexificationInnerProductSpace x
-    (∀ u v : Cₛ^∞⟮I₀; Complexification F, fun x ↦ ℂ ⊗[ℝ] V x⟯,
-      ∫ x, ⟪complexifyLinearMap P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, complexifyLinearMap Q v x⟫_ℂ ∂μ) ↔
-      ∀ u v, ∫ x, g.inner x (P u x) (v x) ∂μ = ∫ x, g.inner x (u x) (Q v x) ∂μ := by
-  rw [← LinearMap.isFormalAdjoint_iff_forall_integral_inner_complexifyLinearMap_eq,
-    LinearMap.isFormalAdjoint_iff]
-  set e := WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞) g.toContinuousRiemannianMetric
-  refine ⟨fun h u v ↦ ?_, fun h s t _ ↦ ?_⟩
-  · simpa [e] using h (e u) (e v) (.inl (ContMDiffSection.isClosed_tsupport _).isCompact)
-  · obtain ⟨u, rfl⟩ := e.surjective s
-    obtain ⟨v, rfl⟩ := e.surjective t
-    simpa [e] using h u v
-
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℝ F] [T2Space M]
-  [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, CoordinateSpace n)] in
-/-- The complexification of a nonnegative real operator is nonnegative. -/
-private theorem re_integral_inner_complexifyLinearMap_nonneg
-    (hPnn : ∀ u, 0 ≤ ∫ x, g.inner x (P u x) (u x) ∂μ)
-    (u : Cₛ^∞⟮I₀; Complexification F, fun x ↦ ℂ ⊗[ℝ] V x⟯) :
-    letI := fun x ↦ g.complexificationNormedAddCommGroup x
-    letI := fun x ↦ g.complexificationInnerProductSpace x
-    0 ≤ RCLike.re (∫ x, ⟪complexifyLinearMap P u x, u x⟫_ℂ ∂μ) := by
-  let := fun x ↦ g.complexificationNormedAddCommGroup x
-  let := fun x ↦ g.complexificationInnerProductSpace x
-  -- The pairings of real sections are integrable.
-  have hint (a b : Cₛ^∞⟮I₀; F, V⟯) : Integrable (fun x ↦ g.inner x (a x) (b x)) μ := by
-    have h := (integrable_inner_complexification (μ := μ) g
-      (s := oneTmulLinearMap I₀ F ∞ V a) (t := oneTmulLinearMap I₀ F ∞ V b)
-      (.inl (ContMDiffSection.isClosed_tsupport _).isCompact)).re
-    simpa [g.complexificationInnerProductSpace_inner] using h
-  rw [← integral_re (integrable_inner_complexification g
-    (.inl (ContMDiffSection.isClosed_tsupport _).isCompact))]
-  have h (x : M) : RCLike.re ⟪complexifyLinearMap P u x, u x⟫_ℂ =
-      g.inner x (P (realPartLinearMap I₀ F ∞ V u) x) (realPartLinearMap I₀ F ∞ V u x) +
-        g.inner x (P (imaginaryPartLinearMap I₀ F ∞ V u) x)
-          (imaginaryPartLinearMap I₀ F ∞ V u x) := by
-    rw [g.complexificationInnerProductSpace_inner, ← realPartLinearMap_apply,
-      ← imaginaryPartLinearMap_apply, realPartLinearMap_complexifyLinearMap,
-      imaginaryPartLinearMap_complexifyLinearMap]
-    simp
-  simp only [h]
-  rw [integral_add (hint _ _) (hint _ _)]
-  exact add_nonneg (hPnn _) (hPnn _)
-
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℝ F] [T2Space M] [CompactSpace M]
-  [BorelSpace M] [IsFiniteMeasure μ] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, CoordinateSpace n)] in
-/-- If `Q` is formally self-adjoint for the Hermitian metric of `g`, then so is its conjugate. -/
-private theorem integral_inner_intrinsicConj_eq
-    {Q : Module.End ℂ Cₛ^∞⟮I₀; Complexification F, fun x ↦ ℂ ⊗[ℝ] V x⟯} :
-    letI := fun x ↦ g.complexificationNormedAddCommGroup x
-    letI := fun x ↦ g.complexificationInnerProductSpace x
-    (∀ u v, ∫ x, ⟪Q u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q v x⟫_ℂ ∂μ) →
-      ∀ u v, ∫ x, ⟪intrinsicConj Q u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, intrinsicConj Q v x⟫_ℂ ∂μ := by
-  let := fun x ↦ g.complexificationNormedAddCommGroup x
-  let := fun x ↦ g.complexificationInnerProductSpace x
-  intro h u v
-  have hc (x : M) (a b : ℂ ⊗[ℝ] V x) : ⟪tmulConj (V x) a, b⟫_ℂ = conj ⟪a, tmulConj (V x) b⟫_ℂ := by
-    rw [g.complexificationInnerProductSpace_inner_eq_sesqComplexification,
-      g.complexificationInnerProductSpace_inner_eq_sesqComplexification,
-      ← LinearMap.BilinForm.sesqComplexification_tmulConj_tmulConj, tmulConj_tmulConj]
-  have h₁ : ∫ x, ⟪intrinsicConj Q u x, v x⟫_ℂ ∂μ =
-      conj (∫ x, ⟪Q (conjEquiv I₀ F ∞ V u) x, conjEquiv I₀ F ∞ V v x⟫_ℂ ∂μ) := by
-    simp only [intrinsicConj_apply, conjEquiv_apply, hc, integral_conj]
-  have h₂ : ∫ x, ⟪u x, intrinsicConj Q v x⟫_ℂ ∂μ =
-      conj (∫ x, ⟪conjEquiv I₀ F ∞ V u x, Q (conjEquiv I₀ F ∞ V v) x⟫_ℂ ∂μ) := by
-    rw [← integral_conj]
-    exact integral_congr_ae (.of_forall fun x ↦ by
-      simp only [intrinsicConj_apply, conjEquiv_apply, hc, Complex.conj_conj])
-  rw [h₁, h₂, h]
-
-/-! ### The real powers of a real operator -/
 
 namespace IsSectionClassicalElliptic
 
@@ -214,9 +110,9 @@ theorem eq_of_forall_apply_eq_of_apply_eq_smul_complexifyLinearMap
     instContMDiffVectorBundleComplexification
   refine complexifyLinearMap_injective (eq_of_forall_apply_eq_of_apply_eq_smul hμ
     g.isContMDiffRiemannianBundle_rclikeToReal_complexification hP hPe hm
-    (forall_integral_inner_complexifyLinearMap_eq_iff.2 hPP)
-    (forall_integral_inner_complexifyLinearMap_eq_iff.2 hS)
-    (forall_integral_inner_complexifyLinearMap_eq_iff.2 hT) fun u lam hu ↦ ?_)
+    (LinearMap.forall_integral_inner_complexifyLinearMap_eq_iff.2 hPP)
+    (LinearMap.forall_integral_inner_complexifyLinearMap_eq_iff.2 hS)
+    (LinearMap.forall_integral_inner_complexifyLinearMap_eq_iff.2 hT) fun u lam hu ↦ ?_)
   -- The real and imaginary parts of an eigensection are eigensections of `P`.
   have hre : P (realPartLinearMap I₀ F ∞ V u) = lam • realPartLinearMap I₀ F ∞ V u := by
     rw [← realPartLinearMap_complexifyLinearMap, hu, Complex.coe_smul, map_smul]
@@ -273,15 +169,17 @@ theorem exists_monoidHom_rpow_complexifyLinearMap [NeZero n]
   have : ContMDiffVectorBundle ∞ (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) I₀ :=
     instContMDiffVectorBundleComplexification
   have hE := g.isContMDiffRiemannianBundle_rclikeToReal_complexification
-  have hPP' := forall_integral_inner_complexifyLinearMap_eq_iff.2 hPP
+  have hPP' := LinearMap.forall_integral_inner_complexifyLinearMap_eq_iff.2 hPP
   obtain ⟨Λ, h1, hΛ, hsymm, heig⟩ := hPe.exists_monoidHom_rpow_of_forall_integral_inner_eq hμ hE hP
-    hm hPP' (re_integral_inner_complexifyLinearMap_nonneg hPnn) (injective_complexifyLinearMap hker)
+    hm hPP' (LinearMap.forall_re_integral_inner_complexifyLinearMap_nonneg_iff.2 hPnn)
+    (injective_complexifyLinearMap_iff.2 hker)
   -- The conjugate of `Λ z` is also formally self-adjoint, and acts in the same way on the
   -- eigensections of `P_ℂ`, since conjugation preserves them. So `Λ z` is real.
   have hreal (z : Multiplicative ℝ) : ∃ R : Module.End ℝ Cₛ^∞⟮I₀; F, V⟯,
       complexifyLinearMap R = (Λ z).val := by
     refine intrinsicConj_eq_self_iff.1 (hPe.eq_of_forall_apply_eq_of_apply_eq_smul hμ hE hP hm hPP'
-      (integral_inner_intrinsicConj_eq (hsymm z.toAdd)) (hsymm z.toAdd) fun u lam hu ↦ ?_)
+      ((forall_integral_inner_intrinsicConj_eq_iff (P := (Λ z).val) (Q := (Λ z).val)).2
+        (hsymm z.toAdd)) (hsymm z.toAdd) fun u lam hu ↦ ?_)
     have hu' : complexifyLinearMap P (conjEquiv I₀ F ∞ V u) = (lam : ℂ) • conjEquiv I₀ F ∞ V u := by
       rw [complexifyLinearMap_conjEquiv, hu, map_smulₛₗ, Complex.conj_ofReal]
     have h : (Λ z).val (conjEquiv I₀ F ∞ V u) = ((lam ^ z.toAdd : ℝ) : ℂ) • conjEquiv I₀ F ∞ V u :=
@@ -300,7 +198,7 @@ theorem exists_monoidHom_rpow_complexifyLinearMap [NeZero n]
   have hR' (z : ℝ) : complexifyLinearMap (R'.toHomUnits (.ofAdd z)).val = (Λ (.ofAdd z)).val :=
     hR _
   refine ⟨R'.toHomUnits, complexifyLinearMap_injective ((hR' 1).trans h1), fun z ↦ ?_, fun z ↦
-    forall_integral_inner_complexifyLinearMap_eq_iff.1 ?_, fun z lam u hu ↦ ?_⟩
+    LinearMap.forall_integral_inner_complexifyLinearMap_eq_iff.1 ?_, fun z lam u hu ↦ ?_⟩
   · rw [hR']
     exact hΛ z
   · rw [hR']

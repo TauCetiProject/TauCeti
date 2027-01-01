@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
 public import TauCeti.Geometry.Manifold.VectorBundle.ModelFiber
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.ComplexModule
 import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Section
 
 /-!
@@ -20,7 +22,11 @@ products do not change, and the two bundle structures have the same `C^n` sectio
 structure to `C^n` functions, which characterizes `C^n` metrics
 (`TauCeti.Manifold.contMDiffAt_bilinearField_of_apply₂`).
 
-This lets one assume that the model fibre of a bundle with a smooth metric is a Euclidean space.
+This lets one assume that the model fibre of a bundle with a smooth metric is a Euclidean space. For
+a complex bundle with a `C^n` Hermitian metric,
+`IsContMDiffRiemannianBundle.exists_euclideanSpace_modelFiber` provides the bundle structure with
+model fibre `EuclideanSpace ℂ (Fin (finrank ℂ F))` and the complex-linear identification of the
+`C^n` sections.
 -/
 
 public section
@@ -59,3 +65,44 @@ theorem IsContMDiffRiemannianBundle.ofModelFiberContinuousLinearEquiv
   exact (hg x).clm_bundle_apply₂_trivial
     ((contMDiffAt_modelFiber_section_iff (f := id) L hi).1 hU)
     ((contMDiffAt_modelFiber_section_iff (f := id) L hi).1 hW)
+
+/-- **A Euclidean model fibre.** A complex bundle `V` of finite rank with a `C^n` Hermitian metric
+and model fibre `F` is also a `C^n` bundle with model fibre `EuclideanSpace ℂ (Fin (finrank ℂ F))`,
+and its metric is `C^n` for that structure too. The fibres do not change, and the two structures
+have the same `C^n` sections; `S` is their identification. -/
+theorem IsContMDiffRiemannianBundle.exists_euclideanSpace_modelFiber {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F] {V : B → Type*}
+    [TopologicalSpace (TotalSpace F V)] [∀ x, NormedAddCommGroup (V x)]
+    [∀ x, InnerProductSpace ℂ (V x)] [FiberBundle F V] [VectorBundle ℝ F V] [VectorBundle ℂ F V]
+    [ContMDiffVectorBundle n F V I]
+    (hV : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (V x)
+      IsContMDiffRiemannianBundle I n F V) :
+    let G := EuclideanSpace ℂ (Fin (Module.finrank ℂ F))
+    ∃ (_ : TopologicalSpace (TotalSpace G V)) (_ : FiberBundle G V) (_ : VectorBundle ℝ G V)
+      (_ : VectorBundle ℂ G V) (_ : ContMDiffVectorBundle n G V I)
+      (S : Cₛ^n⟮I; G, V⟯ ≃ₗ[ℂ] Cₛ^n⟮I; F, V⟯),
+      (letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (V x)
+       IsContMDiffRiemannianBundle I n G V) ∧ ∀ u x, S u x = u x := by
+  intro G
+  let L : F ≃L[ℂ] G := .ofFinrankEq (by simp [G])
+  have : FiniteDimensional ℝ F := .complexToReal F
+  -- `L` as a real equivalence. Unlike `ContinuousLinearEquiv.restrictScalars'`, this has the
+  -- underlying map of `L` by definition, so both give the same fibre bundle structure.
+  let L' : F ≃L[ℝ] G := (L.toLinearEquiv.restrictScalars ℝ).toContinuousLinearEquiv
+  let := TauCeti.totalSpaceModelFiberInduced F G V
+  have hi := TauCeti.isInducing_totalSpaceModelFiberInduced F G V
+  let : FiberBundle G V := .ofModelFiberHomeomorph F L.toHomeomorph hi
+  have : VectorBundle ℝ G V := VectorBundle.ofModelFiberContinuousLinearEquiv F L' hi
+  have : VectorBundle ℂ G V := VectorBundle.ofModelFiberContinuousLinearEquiv F L hi
+  have hsmooth (u : ∀ x, V x) :=
+    contMDiff_modelFiber_section_iff (J := I) (I := I) (n := n) L' hi (f := id) (s := u)
+  exact ⟨inferInstance, inferInstance, inferInstance, inferInstance,
+    ContMDiffVectorBundle.ofModelFiberContinuousLinearEquiv L' hi,
+    { toFun u := ⟨u, (hsmooth u).1 u.contMDiff⟩
+      invFun u := ⟨u, (hsmooth u).2 u.contMDiff⟩
+      map_add' _ _ := rfl
+      map_smul' _ _ := rfl
+      left_inv _ := rfl
+      right_inv _ := rfl },
+    (letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (V x)
+     IsContMDiffRiemannianBundle.ofModelFiberContinuousLinearEquiv L' hi), fun _ _ ↦ rfl⟩

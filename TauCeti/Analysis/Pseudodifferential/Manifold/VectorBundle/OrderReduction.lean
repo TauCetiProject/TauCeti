@@ -81,9 +81,9 @@ private theorem norm_sq_le_re_integral_inner_id_add {n : ℕ} {M : Type*} [Topol
     (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
     ‖ContMDiffSection.toLp 2 μ u‖ ^ 2 ≤
       RCLike.re (∫ x, ⟪(LinearMap.id + N : Module.End ℂ _) u x, u x⟫_ℂ ∂μ) := by
-  rw [← ContMDiffSection.inner_toLp, LinearMap.add_apply, LinearMap.id_apply, map_add,
-    inner_add_left, map_add, inner_self_eq_norm_sq, ContMDiffSection.inner_toLp]
-  exact le_add_of_nonneg_right (hN u)
+  have h := hN u
+  rw [← ContMDiffSection.inner_toLp] at h ⊢
+  simpa [inner_add_left, inner_self_eq_norm_sq_to_K, ← Complex.ofReal_pow] using h
 
 section Riemannian
 

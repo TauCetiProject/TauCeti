@@ -47,7 +47,7 @@ has spectral powers, which give the group on smooth sections
 (`TauCeti.IsSectionClassicalElliptic.exists_monoidHom_rpow`) when the model fibre of `E` is a
 complex inner product space. In general `E` is also a bundle with a Euclidean model fibre, with the
 same smooth sections and the same smooth metric
-(`IsContMDiffRiemannianBundle.ofModelFiberContinuousLinearEquiv`). The identification of the two
+(`IsContMDiffRiemannianBundle.exists_euclideanSpace_modelFiber`). The identification of the two
 spaces of sections is an invertible operator of order `0` with symbol the identity, so the powers
 constructed for the Euclidean model fibre serve for the original one.
 
@@ -126,9 +126,10 @@ private theorem pos_of_apply_eq_smul [ContinuousFiberNorm V E] [SecondCountableT
       (I := 𝓘(ℝ, CoordinateSpace n)) 2 μ)).2 hu0
     positivity
   have h := hPnn u
-  rw [← ContMDiffSection.inner_toLp, hu, map_smul, inner_smul_left, Complex.conj_ofReal,
-    RCLike.re_to_complex, Complex.re_ofReal_mul, ← RCLike.re_to_complex,
-    inner_self_eq_norm_sq] at h
+  rw [← ContMDiffSection.inner_toLp, hu] at h
+  replace h : 0 ≤ lam * ‖ContMDiffSection.toLp 2 μ u‖ ^ 2 := by
+    simpa [-Complex.coe_smul, inner_smul_left, inner_self_eq_norm_sq_to_K, ← Complex.ofReal_pow]
+      using h
   refine lt_of_le_of_ne (nonneg_of_mul_nonneg_left h h0) fun hlam ↦ hu0 (hker ?_)
   rw [hu, ← hlam, Complex.ofReal_zero, map_zero]
   exact zero_smul ℂ u
@@ -228,85 +229,6 @@ private theorem exists_monoidHom_rpow_of_innerProductSpace [NeZero n]
         hρψ P hd.le u⟩
       (sectionChartSobolevRealization_toLp_of_eq_smul hμ hc ψ _ ρ hρ _ hψ hρψ hd.le hP hu)
 
-omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M] [MeasurableSpace M]
-  [BorelSpace M] in
-/-- **A Euclidean model fibre.** A bundle `E` with a smooth Hermitian metric and model fibre `V` is
-also a bundle with a smooth Hermitian metric for a model fibre `G` which is a complex inner product
-space. The smooth sections are the same; `S` is their identification. -/
-private theorem exists_innerProductSpace_modelFiber
-    (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
-      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E) :
-    ∃ (G : Type) (_ : NormedAddCommGroup G) (_ : InnerProductSpace ℂ G)
-      (_ : FiniteDimensional ℂ G) (_ : TopologicalSpace (TotalSpace G E)) (_ : FiberBundle G E)
-      (_ : VectorBundle ℝ G E) (_ : VectorBundle ℂ G E)
-      (_ : ContMDiffVectorBundle ∞ G E 𝓘(ℝ, CoordinateSpace n))
-      (S : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, E⟯ ≃ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
-      (letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
-       IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ G E) ∧ ∀ u x, S u x = u x := by
-  obtain ⟨G, _, _, _, ⟨L⟩⟩ : ∃ (G : Type) (_ : NormedAddCommGroup G) (_ : InnerProductSpace ℂ G),
-      FiniteDimensional ℂ G ∧ Nonempty (V ≃L[ℂ] G) :=
-    ⟨EuclideanSpace ℂ (Fin (Module.finrank ℂ V)), inferInstance, inferInstance, inferInstance,
-      ⟨.ofFinrankEq (by simp)⟩⟩
-  have : FiniteDimensional ℝ V := .complexToReal V
-  -- `L` as a real equivalence. Unlike `ContinuousLinearEquiv.restrictScalars'`, this has the
-  -- underlying map of `L` by definition, so both give the same fibre bundle structure.
-  let L' : V ≃L[ℝ] G := (L.toLinearEquiv.restrictScalars ℝ).toContinuousLinearEquiv
-  let := totalSpaceModelFiberInduced V G E
-  have hi := isInducing_totalSpaceModelFiberInduced V G E
-  let : FiberBundle G E := .ofModelFiberHomeomorph V L.toHomeomorph hi
-  have : VectorBundle ℝ G E :=
-    VectorBundle.ofModelFiberContinuousLinearEquiv V L' hi
-  have : VectorBundle ℂ G E :=
-    VectorBundle.ofModelFiberContinuousLinearEquiv V L hi
-  have hsmooth (u : ∀ x, E x) := contMDiff_modelFiber_section_iff (J := 𝓘(ℝ, CoordinateSpace n))
-    (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) L' hi (f := id) (s := u)
-  exact ⟨G, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
-    inferInstance, inferInstance,
-    ContMDiffVectorBundle.ofModelFiberContinuousLinearEquiv L' hi,
-    { toFun u := ⟨u, (hsmooth u).1 u.contMDiff⟩
-      invFun u := ⟨u, (hsmooth u).2 u.contMDiff⟩
-      map_add' _ _ := rfl
-      map_smul' _ _ := rfl
-      left_inv _ := rfl
-      right_inv _ := rfl },
-    (letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
-     IsContMDiffRiemannianBundle.ofModelFiberContinuousLinearEquiv L' hi), fun _ _ ↦ rfl⟩
-
-omit [CompactSpace M] [MeasurableSpace M] [BorelSpace M] in
-/-- Classical operators on `Γ(E)`, their ellipticity and their principal symbols do not depend on
-the model fibre of `E`: they are preserved by the identification `S` of the smooth sections for two
-model fibres. -/
-private theorem conj_of_apply_eq
-    {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
-    [TopologicalSpace (TotalSpace G E)] [FiberBundle G E] [VectorBundle ℝ G E] [VectorBundle ℂ G E]
-    [ContMDiffVectorBundle ∞ G E 𝓘(ℝ, CoordinateSpace n)]
-    (S : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ ≃ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, E⟯)
-    (hS : ∀ u x, S u x = u x) {m : ℝ} (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
-    (hPe : IsSectionClassicalElliptic m P) :
-    S.conj P ∈ sectionClassicalPseudodifferentialOperators m ∧
-      IsSectionClassicalElliptic m (S.conj P) ∧
-      ∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ),
-        sectionClassicalPrincipalSymbol m (S.conj P) x ξ =
-          sectionClassicalPrincipalSymbol m P x ξ := by
-  -- `S` and its inverse are linear over the smooth functions: they have order `0`, and symbol the
-  -- identity.
-  have hS' u x : S.symm u x = u x := by rw [← hS, LinearEquiv.apply_symm_apply]
-  have hSf (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) u :
-      S.toLinearMap (f • u) = f • S.toLinearMap u := ContMDiffSection.ext fun x ↦ by simp [hS]
-  have hSf' (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) u :
-      S.symm.toLinearMap (f • u) = f • S.symm.toLinearMap u :=
-    ContMDiffSection.ext fun x ↦ by simp [hS']
-  have hS₀ := mem_sectionClassicalPseudodifferentialOperators_zero_of_map_smul hSf
-  have hS₀' := mem_sectionClassicalPseudodifferentialOperators_zero_of_map_smul hSf'
-  refine ⟨conj_mem_sectionClassicalPseudodifferentialOperators hP S hS₀ hS₀',
-    hPe.conj hP S hS₀ hS₀', fun x ξ ↦
-      (sectionClassicalPrincipalSymbol_comp_comp hS₀ hP hS₀' x ξ).trans ?_⟩
-  obtain rfl | hξ := eq_or_ne ξ 0
-  · simp
-  rw [sectionClassicalPrincipalSymbol_eq_of_map_smul (L := .id) hSf hξ fun u ↦ hS u x,
-    sectionClassicalPrincipalSymbol_eq_of_map_smul (L := .id) hSf' hξ fun u ↦ hS' u x,
-    LinearMap.id_comp, LinearMap.comp_id]
-
 /-- **The group of real powers of a formally self-adjoint elliptic operator.** Let `E` be a smooth
 complex vector bundle of finite rank with a smooth Hermitian metric over a compact manifold of
 positive dimension, let `μ` be a finite measure with a smooth positive density, and let
@@ -340,10 +262,20 @@ theorem exists_monoidHom_rpow_of_forall_integral_inner_eq [NeZero n]
         ∫ x, ⟪(Λ (.ofAdd z)).val u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, (Λ (.ofAdd z)).val v x⟫_ℂ ∂μ) ∧
       ∀ (z lam : ℝ) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯), P u = (lam : ℂ) • u →
         (Λ (.ofAdd z)).val u = ((lam ^ z : ℝ) : ℂ) • u := by
-  obtain ⟨G, _, _, _, _, _, _, _, _, S, hE', hS⟩ := exists_innerProductSpace_modelFiber hE
+  obtain ⟨_, _, _, _, _, S, hE', hS⟩ := hE.exists_euclideanSpace_modelFiber
   have hS' u x : S.symm u x = u x := by rw [← hS, LinearEquiv.apply_symm_apply]
   have hPS u x : S.symm.conj P u x = P (S u) x := hS' _ _
-  obtain ⟨hQ, hQe, hσ⟩ := conj_of_apply_eq S.symm hS' hP hPe
+  -- `S` and its inverse act by the identity of the fibres: they have order `0`, and conjugating by
+  -- them does not change principal symbols.
+  have hS₀ := mem_sectionClassicalPseudodifferentialOperators_zero_of_apply_eq
+    (G := S.toLinearMap) (Φ := fun _ ↦ .id) hS
+  have hS₀' := mem_sectionClassicalPseudodifferentialOperators_zero_of_apply_eq
+    (G := S.symm.toLinearMap) (Φ := fun _ ↦ .id) hS'
+  have hQ := conj_mem_sectionClassicalPseudodifferentialOperators hP S.symm hS₀' hS₀
+  have hQe := hPe.conj hP S.symm hS₀' hS₀
+  have hσ x ξ : sectionClassicalPrincipalSymbol d (S.symm.conj P) x ξ =
+      sectionClassicalPrincipalSymbol d P x ξ :=
+    sectionClassicalPrincipalSymbol_conj_of_apply_eq hP (L := fun x ↦ .refl ℂ (E x)) hS' x ξ
   obtain ⟨Λ, h1, hΛ, hsymm, heig⟩ := hQe.exists_monoidHom_rpow_of_innerProductSpace hμ hE' hQ hd
     (fun u v ↦ by simpa only [hPS, hS] using hPP (S u) (S v))
     (fun u ↦ by simpa only [hPS, hS] using hPnn (S u))
@@ -354,8 +286,9 @@ theorem exists_monoidHom_rpow_of_forall_integral_inner_eq [NeZero n]
   · refine LinearMap.ext fun u ↦ ContMDiffSection.ext fun x ↦ (hΛS _ u x).trans ?_
     rw [h1, hPS, LinearEquiv.apply_symm_apply]
   · obtain ⟨hz, hze, hzσ⟩ := hΛ z
-    obtain ⟨hz', hze', hzσ'⟩ := conj_of_apply_eq S hS hz hze
-    refine ⟨hz', hze', fun x ξ ↦ (hzσ' x ξ).trans ((hzσ x ξ).trans ?_)⟩
+    refine ⟨conj_mem_sectionClassicalPseudodifferentialOperators hz S hS₀ hS₀',
+      hze.conj hz S hS₀ hS₀', fun x ξ ↦ (sectionClassicalPrincipalSymbol_conj_of_apply_eq hz
+        (L := fun x ↦ .refl ℂ (E x)) hS x ξ).trans ((hzσ x ξ).trans ?_)⟩
     obtain rfl | hξ := eq_or_ne ξ 0
     · simp
     have := VectorBundle.finiteDimensional ℂ V E x
