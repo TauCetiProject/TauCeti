@@ -41,7 +41,10 @@ stack in groupoids for the fpqc and fppf topologies on schemes over `B`; nothing
   (`TauCeti.AlgebraicGeometry.vectorBundleStack.restrictOpensObjEquivIso`), so the morphisms between
   restrictions of points are the isomorphisms between vector bundles on that preimage
   (`TauCeti.AlgebraicGeometry.vectorBundleStack.restrictOpensHomEquiv`), compatibly with restriction
-  along a morphism `Y ⟶ X`.
+  along a morphism `Y ⟶ X`
+  (`TauCeti.AlgebraicGeometry.vectorBundleStack.restrictOpensHomEquiv_mappingRestrict_iso_hom_hom`)
+  and with base change
+  (`TauCeti.AlgebraicGeometry.vectorBundleStack.restrictOpensHomEquiv_map_iso_hom_hom`).
 * `TauCeti.AlgebraicGeometry.vectorBundleStack.baseChangeObjEquiv`: for `S` over `B`, the fibre over
   `T ⟶ S` of the stack over `S` of vector bundles on `S ×_B X` is the groupoid of vector bundles on
   `T ×_B X`.
@@ -328,7 +331,8 @@ theorem mappingRestrictObjEquivIso_commSq_iso_hom_hom {W X Y Z : Over B} {t : W 
 
 section Formal
 
-/-! A formal lemma for the proof of `restrictOpensHomEquiv_mappingRestrict_iso_hom_hom`. -/
+/-! Formal lemmas for `restrictOpensHomEquiv_mappingRestrict_iso_hom_hom` and
+`restrictOpensHomEquiv_map_iso_hom_hom`. -/
 
 private lemma conj_comp_eq_of_isos {C : Type*} [Category* C]
     {a a' a'' b b' b'' x x' x'' y y' y'' : C}
@@ -345,6 +349,89 @@ private lemma conj_comp_eq_of_isos {C : Type*} [Category* C]
   rw [Iso.inv_comp_eq] at h₁
   simp only [Category.assoc, h₁, reassoc_of% h₂, ← reassoc_of% h₃, reassoc_of% h,
     Iso.inv_hom_id_assoc]
+
+open FiniteLocallyFreeSheaf Descent in
+/-- Let `G : P' ⟶ P` be a morphism of schemes and `V' ⊆ G⁻¹ V` opens, identified with `Q'` and `Q`.
+For an isomorphism `s` between the restrictions of `E` and `F` to `Q`, the isomorphism between the
+restrictions of `G^* E` and `G^* F` to `V'` induced by `s` corresponds to the pullback along `G` of
+the one corresponding to `s`. The comparisons `κ` and `κ'` of the two composite pullbacks are
+variables, because the two applications give them in different forms. -/
+private lemma conj_comp_eq_pullbackOpenHom {P P' Q Q' : Scheme.{u}} {G : P' ⟶ P} {H : Q' ⟶ Q}
+    {q : Q ⟶ P} {q' : Q' ⟶ P'}
+    (sq : CommSq H q' q G) {V : P.Opens} {V' : P'.Opens} (h : V' ≤ G ⁻¹ᵁ V)
+    {e : (V : Scheme.{u}) ⟶ Q} {e' : (V' : Scheme.{u}) ⟶ Q'} (he : e ≫ q = V.ι)
+    (he' : e' ≫ q' = V'.ι) (hr : CommSq (G.resLE V V' h) e' e H)
+    {E F : (vectorBundlePseudofunctor n).core.obj (.mk (op P))}
+    (s : ((vectorBundlePseudofunctor n).core.map q.op.toLoc).toFunctor.obj E ⟶
+      ((vectorBundlePseudofunctor n).core.map q.op.toLoc).toFunctor.obj F)
+    {κ : (vectorBundlePseudofunctor n).core.map q.op.toLoc ≫
+      (vectorBundlePseudofunctor n).core.map H.op.toLoc ⟶
+        (vectorBundlePseudofunctor n).core.map G.op.toLoc ≫
+          (vectorBundlePseudofunctor n).core.map q'.op.toLoc}
+    {κ' : (vectorBundlePseudofunctor n).core.map G.op.toLoc ≫
+      (vectorBundlePseudofunctor n).core.map q'.op.toLoc ⟶
+        (vectorBundlePseudofunctor n).core.map q.op.toLoc ≫
+          (vectorBundlePseudofunctor n).core.map H.op.toLoc}
+    (hκ : κ = ((vectorBundlePseudofunctor n).core.isoMapOfCommSq sq.op.flip.toLoc).hom)
+    (hκ' : κ' = ((vectorBundlePseudofunctor n).core.isoMapOfCommSq sq.op.flip.toLoc).inv) :
+    ((pullbackCompIsoOfEq he').inv.app
+          ((vectorBundlePseudofunctorEquiv n P').functor.core.obj
+            (((vectorBundlePseudofunctor n).core.map G.op.toLoc).toFunctor.obj E)).of.obj ≫
+        (FiniteLocallyFreeSheaf.pullback e').map
+          ((vectorBundlePseudofunctorCoreEquivPullbackIso n q').inv.app _ ≫
+            (vectorBundlePseudofunctorEquiv n Q').functor.core.map (κ'.toNatTrans.app E ≫
+              ((vectorBundlePseudofunctor n).core.map H.op.toLoc).toFunctor.map s ≫
+                κ.toNatTrans.app F) ≫
+              (vectorBundlePseudofunctorCoreEquivPullbackIso n q').hom.app _).iso.hom.hom ≫
+          (pullbackCompIsoOfEq he').hom.app
+            ((vectorBundlePseudofunctorEquiv n P').functor.core.obj
+              (((vectorBundlePseudofunctor n).core.map G.op.toLoc).toFunctor.obj F)).of.obj) ≫
+      (FiniteLocallyFreeSheaf.pullback V'.ι).map
+        ((vectorBundlePseudofunctorCoreEquivPullbackIso n G).hom.app F).iso.hom.hom =
+    (FiniteLocallyFreeSheaf.pullback V'.ι).map
+        ((vectorBundlePseudofunctorCoreEquivPullbackIso n G).hom.app E).iso.hom.hom ≫
+      Scheme.Hom.pullbackOpenHom G h
+        ((pullbackCompIsoOfEq he).inv.app
+            ((vectorBundlePseudofunctorEquiv n P).functor.core.obj E).of.obj ≫
+          (FiniteLocallyFreeSheaf.pullback e).map
+            ((vectorBundlePseudofunctorCoreEquivPullbackIso n q).inv.app E ≫
+              (vectorBundlePseudofunctorEquiv n Q).functor.core.map s ≫
+                (vectorBundlePseudofunctorCoreEquivPullbackIso n q).hom.app F).iso.hom.hom ≫
+            (pullbackCompIsoOfEq he).hom.app
+              ((vectorBundlePseudofunctorEquiv n P).functor.core.obj F).of.obj) := by
+  -- `L` and `K` take isomorphisms of points over `Q'` and `Q` to morphisms of sheaves over `Q'`.
+  let L := Core.inclusion (FixedRank Q' n) ⋙ FixedRank.toFiniteLocallyFree _ n
+  let K := Core.inclusion (FixedRank Q n) ⋙ FixedRank.toFiniteLocallyFree _ n ⋙
+    FiniteLocallyFreeSheaf.pullback H
+  let A := (vectorBundlePseudofunctorEquiv n Q').functor.core ⋙ L
+  let ε {Z W : Scheme.{u}} (f : Z ⟶ W) := vectorBundlePseudofunctorCoreEquivPullbackIso n f
+  have hsqE (M : (vectorBundlePseudofunctor n).core.obj (.mk (op P))) :=
+    vectorBundlePseudofunctorCoreEquivPullbackIso_commSq_iso_hom_hom n _ _ _ _ sq M
+  have hq := congrArg L.map ((ε H).hom.naturality s)
+  subst hκ hκ'
+  let e := (vectorBundlePseudofunctor n).core.isoMapOfCommSq sq.op.flip.toLoc
+  have he_inv_hom : A.map (e.inv.toNatTrans.app E) ≫ A.map (e.hom.toNatTrans.app E) = 𝟙 _ :=
+    (A.map_comp _ _).symm.trans ((congrArg A.map
+      ((Cat.Hom.toNatIso e).inv_hom_id_app E)).trans (A.map_id _))
+  have hα : K.map ((ε q).hom.app E) ≫ K.map ((ε q).inv.app E ≫
+      (vectorBundlePseudofunctorEquiv n Q).functor.core.map s ≫ (ε q).hom.app F) =
+        K.map ((vectorBundlePseudofunctorEquiv n Q).functor.core.map s) ≫
+          K.map ((ε q).hom.app F) :=
+    (K.map_comp _ _).symm.trans ((congrArg K.map (Iso.hom_inv_id_app_assoc (ε q) E _)).trans
+      (K.map_comp _ _))
+  -- The hypotheses are statements about images under `L` and `K`, by definition of composites of
+  -- functors and of `Functor.core`.
+  have hB := conj_comp_eq_of_isos
+    (L.mapIso ((ε q').app _)) (L.mapIso ((ε H).app _)) ((pullbackCompIsoOfCommSq sq).app _)
+    (L.mapIso ((ε H).app _)) he_inv_hom (hsqE E) (hsqE F) hq hα
+  let R := FiniteLocallyFreeSheaf.pullback e'
+  let c := pullbackCompIsoOfEq he'
+  -- `hB` is the claim over `Q'`, up to the definition of `L` and `K`.
+  exact ((NatIso.comp_map_conj_iff c.symm c _ _ _ _).mpr
+    ((R.map_comp _ _).symm.trans ((congrArg R.map hB).trans (R.map_comp _ _)))).trans
+      (congrArg (_ ≫ ·) (Scheme.Hom.pullbackOpenHom_conj h he he' hr sq
+        ((ε q).inv.app E ≫ (vectorBundlePseudofunctorEquiv n Q).functor.core.map s ≫
+          (ε q).hom.app F).iso.hom.hom).symm)
 
 end Formal
 
@@ -536,54 +623,62 @@ lemma restrictOpensHomEquiv_mappingRestrict_iso_hom_hom {Y : Over B} (g : Y ⟶ 
       Scheme.Hom.pullbackOpenHom (((Over.fiberProduct B).map g).app T)
         (preimage_snd_le_preimage_fiberProduct_map_app T g h)
         (restrictOpensHomEquiv V E F s).iso.hom.hom := by
-  -- The comparison squares of `T ×_B W ⟶ T ×_B V ⟶ T ×_B X` and of the projections.
-  have hsq := (((CommSq.mk (Scheme.overOpensMap_comp_overOpensι g h)).map
-    (Over.fiberProduct B)).map ((evaluation _ _).obj T))
-  let L := Core.inclusion (FixedRank (((Over.fiberProduct B).obj (Scheme.overOpens Y W)).obj T) n) ⋙
-    FixedRank.toFiniteLocallyFree _ n
-  have hκ (M : (vectorBundleStack n X).obj (.mk (op T))) :=
-    mappingRestrictObjEquivIso_commSq_iso_hom_hom n
-      ⟨Scheme.overOpensMap_comp_overOpensι g h⟩ T M
-  have hq := congrArg L.map
-    ((mappingRestrictObjEquivIso n (Scheme.overOpensMap g h) T).hom.naturality s)
-  have hκ' : L.map ((objEquiv n _ T).functor.map
-      (((Pseudofunctor.mappingRestrictIsoOfCommSq (Descent.vectorBundlePseudofunctor n).core
-        ⟨Scheme.overOpensMap_comp_overOpensι g h⟩).inv.as.app (.mk (op T))).toNatTrans.app E)) ≫
-      L.map ((objEquiv n _ T).functor.map
-      (((Pseudofunctor.mappingRestrictIsoOfCommSq (Descent.vectorBundlePseudofunctor n).core
-        ⟨Scheme.overOpensMap_comp_overOpensι g h⟩).hom.as.app (.mk (op T))).toNatTrans.app E)) =
-          𝟙 _ :=
-    (((objEquiv n _ T).functor ⋙ L).map_comp _ _).symm.trans
-      ((congrArg ((objEquiv n _ T).functor ⋙ L).map
-        (Pseudofunctor.StrongTrans.inv_hom_id_as_app_toNatTrans_app _ _ E)).trans
-          (CategoryTheory.Functor.map_id _ _))
-  let K := Core.inclusion (FixedRank (((Over.fiberProduct B).obj (Scheme.overOpens X V)).obj T) n) ⋙
-    FixedRank.toFiniteLocallyFree _ n ⋙
-      FiniteLocallyFreeSheaf.pullback (((Over.fiberProduct B).map (Scheme.overOpensMap g h)).app T)
-  let e := mappingRestrictObjEquivIso n (Scheme.overOpensι X V) T
-  have hα : K.map (e.hom.app E) ≫ K.map (e.inv.app E ≫ (objEquiv n _ T).functor.map s ≫
-      e.hom.app F) = K.map ((objEquiv n _ T).functor.map s) ≫ K.map (e.hom.app F) :=
-    (K.map_comp _ _).symm.trans ((congrArg K.map (Iso.hom_inv_id_app_assoc e E _)).trans
-      (K.map_comp _ _))
-  -- The hypotheses are statements about images under `L` and `K`, by definition of composites of
-  -- functors and of `Functor.core`.
-  have hB := conj_comp_eq_of_isos
-    (L.mapIso ((mappingRestrictObjEquivIso n (Scheme.overOpensι Y W) T).app _))
-    (L.mapIso ((mappingRestrictObjEquivIso n (Scheme.overOpensMap g h) T).app _))
-    ((pullbackCompIsoOfCommSq hsq).app _)
-    (L.mapIso ((mappingRestrictObjEquivIso n (Scheme.overOpensMap g h) T).app _))
-    hκ' (hκ E) (hκ F) hq hα
+  -- The square of `T ×_B W ⟶ T ×_B V ⟶ T ×_B X`.
+  have hsq : CommSq (((Over.fiberProduct B).map (Scheme.overOpensMap g h)).app T)
+      (((Over.fiberProduct B).map (Scheme.overOpensι Y W)).app T)
+      (((Over.fiberProduct B).map (Scheme.overOpensι X V)).app T)
+      (((Over.fiberProduct B).map g).app T) :=
+    ((CommSq.mk (Scheme.overOpensMap_comp_overOpensι g h)).map
+      (Over.fiberProduct B)).map ((evaluation _ _).obj T)
   rw [restrictOpensHomEquiv_iso_hom_hom, restrictOpensHomEquiv_iso_hom_hom]
-  let P := FiniteLocallyFreeSheaf.pullback (preimageSndIso T W).hom
-  let c := pullbackCompIsoOfEq (preimageSndIso_hom_comp_fiberProduct_map_app T W)
-  -- `hB` is the claim over `T ×_B W`, up to the definition of `L` and `K`.
-  exact ((NatIso.comp_map_conj_iff c.symm c _ _ _ _).mpr
-    ((P.map_comp _ _).symm.trans ((congrArg P.map hB).trans (P.map_comp _ _)))).trans
-      (congrArg (_ ≫ ·) (Scheme.Hom.pullbackOpenHom_conj
-        (preimage_snd_le_preimage_fiberProduct_map_app T g h)
-        (preimageSndIso_hom_comp_fiberProduct_map_app T V)
-        (preimageSndIso_hom_comp_fiberProduct_map_app T W) (commSq_preimageSndIso T g h) hsq
-        (e.inv.app E ≫ (objEquiv n _ T).functor.map s ≫ e.hom.app F).iso.hom.hom).symm)
+  -- By definition, `objEquiv` is the core of `vectorBundlePseudofunctorEquiv`, and
+  -- `mappingRestrictObjEquivIso` is `vectorBundlePseudofunctorCoreEquivPullbackIso`. The lemma is
+  -- stated with the latter, on arbitrary schemes, so `rw` does not find its left side here.
+  exact conj_comp_eq_pullbackOpenHom n hsq
+    (preimage_snd_le_preimage_fiberProduct_map_app T g h)
+    (preimageSndIso_hom_comp_fiberProduct_map_app T V)
+    (preimageSndIso_hom_comp_fiberProduct_map_app T W) (commSq_preimageSndIso T g h) s
+    (Pseudofunctor.mappingRestrictIsoOfCommSq_hom_as_app _ _ _)
+    (Pseudofunctor.mappingRestrictIsoOfCommSq_inv_as_app _ _ _)
+
+open FiniteLocallyFreeSheaf in
+/-- **Restriction to opens commutes with base change.** Let `g : T' ⟶ T` be a morphism over `B`. For
+an isomorphism `s` between the restrictions of `E` and `F` to `V`, the isomorphism between the
+restrictions of `g^* E` and `g^* F` to `V` induced by `s` corresponds to the pullback along
+`T' ×_B X ⟶ T ×_B X` of the one corresponding to `s`. -/
+lemma restrictOpensHomEquiv_map_iso_hom_hom (V : X.left.Opens) {T' : Over B} (g : T' ⟶ T)
+    {E F : (vectorBundleStack n X).obj (.mk (op T))}
+    (s : ((restrictOpens n V).app (.mk (op T))).toFunctor.obj E ⟶
+      ((restrictOpens n V).app (.mk (op T))).toFunctor.obj F) :
+    (restrictOpensHomEquiv V
+      (((vectorBundleStack n X).map g.op.toLoc).toFunctor.obj E)
+      (((vectorBundleStack n X).map g.op.toLoc).toFunctor.obj F)
+      (((restrictOpens n V).naturality g.op.toLoc).hom.toNatTrans.app E ≫
+        ((vectorBundleStack n (Scheme.overOpens X V)).map g.op.toLoc).toFunctor.map s ≫
+        ((restrictOpens n V).naturality g.op.toLoc).inv.toNatTrans.app F)).iso.hom.hom ≫
+      (FiniteLocallyFreeSheaf.pullback (pullback.snd T'.hom X.hom ⁻¹ᵁ V).ι).map
+        ((mapObjEquivIso n X g).hom.app F).iso.hom.hom =
+    (FiniteLocallyFreeSheaf.pullback (pullback.snd T'.hom X.hom ⁻¹ᵁ V).ι).map
+        ((mapObjEquivIso n X g).hom.app E).iso.hom.hom ≫
+      Scheme.Hom.pullbackOpenHom (((Over.fiberProduct B).obj X).map g)
+        (preimage_snd_eq_preimage_fiberProduct_obj_map X g V).le
+        (restrictOpensHomEquiv V E F s).iso.hom.hom := by
+  have hsq : CommSq (((Over.fiberProduct B).obj (Scheme.overOpens X V)).map g)
+      (((Over.fiberProduct B).map (Scheme.overOpensι X V)).app T')
+      (((Over.fiberProduct B).map (Scheme.overOpensι X V)).app T)
+      (((Over.fiberProduct B).obj X).map g) :=
+    ⟨((Over.fiberProduct B).map (Scheme.overOpensι X V)).naturality g⟩
+  have hnat := (Pseudofunctor.mappingRestrict_naturality (Descent.vectorBundlePseudofunctor n).core
+    (Scheme.overOpensι X V) g.op.toLoc).trans
+      (Pseudofunctor.isoMapOfCommSq_flip _ hsq.op.flip.toLoc)
+  rw [restrictOpensHomEquiv_iso_hom_hom, restrictOpensHomEquiv_iso_hom_hom]
+  -- As for `restrictOpensHomEquiv_mappingRestrict_iso_hom_hom`. Also `mapObjEquivIso` is
+  -- `vectorBundlePseudofunctorCoreEquivPullbackIso` by definition.
+  exact conj_comp_eq_pullbackOpenHom n hsq
+    (preimage_snd_eq_preimage_fiberProduct_obj_map X g V).le
+    (preimageSndIso_hom_comp_fiberProduct_map_app T V)
+    (preimageSndIso_hom_comp_fiberProduct_map_app T' V) (commSq_preimageSndIso_obj_map X g V) s
+    (congrArg Iso.inv hnat) (congrArg Iso.hom hnat)
 
 end Opens
 

@@ -12,6 +12,7 @@ public import TauCeti.Probability.Moments.Covariance.Basic
 public import TauCeti.Probability.Moments.SecondOrder
 import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.InnerProductSpace.Positive.Definite
+import TauCeti.Analysis.InnerProductSpace.Positive.Determinant
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 
@@ -40,6 +41,13 @@ are Haar-null (`TauCeti.variance_inner_pos_of_absolutelyContinuous`). This appli
 to log-concave probability measures, whose isotropic position is the normalization under which
 their geometry (thin-shell estimates, the isotropic constant) is studied.
 
+A centred random vector whose covariance is a scalar multiple of the identity has the least second
+moment among its images under affine maps with linear part of determinant at least `1` in absolute
+value, and if the scalar is positive then equality holds only for linear isometries. This is the
+probabilistic form of a minimum property due to Milman and Pajor for convex bodies, and it is the
+arithmetic-geometric mean inequality for the eigenvalues of `B B†`, where `B` is the linear part of
+the affine map.
+
 ## Main results
 
 * `TauCeti.isCenteredWithCovariance_sub_integral`: a square-integrable random vector minus its
@@ -48,12 +56,15 @@ their geometry (thin-shell estimates, the isotropic constant) is studied.
   `T ∘ X` isotropic exists exactly when every nonzero coordinate of `X` has positive variance.
 * `TauCeti.IsCenteredWithCovariance.comp_affineEquiv_id_iff`: an affine bijection keeps an
   isotropic random vector isotropic exactly when it is a linear isometry.
-* `TauCeti.IsCenteredWithCovariance.comp_linearIsometryEquiv_smul_id`: a linear isometry
-  preserves a scalar covariance operator `c • id`.
 * `TauCeti.IsCenteredWithCovariance.exists_linearIsometryEquiv_comp_eq`: two affine bijections
   putting `X` in isotropic position differ by a linear isometry.
 * `TauCeti.IsCenteredWithCovariance.exists_linearIsometryEquiv_comp_eq_of_map`: the same for
   measures: two affine bijections whose images of a probability measure are isotropic differ by a
+  linear isometry.
+* `TauCeti.IsCenteredWithCovariance.integral_norm_sq_le_integral_norm_sq_comp_affineMap` and
+  `TauCeti.IsCenteredWithCovariance.integral_norm_sq_comp_affineMap_eq_iff`: if `X` is centred with
+  covariance operator `σ² • id` and the linear part of the affine map `T` has determinant at least
+  `1` in absolute value, then `∫ ‖X‖² ≤ ∫ ‖T X‖²`, with equality for `σ ≠ 0` only when `T` is a
   linear isometry.
 * `TauCeti.variance_inner_pos_of_absolutelyContinuous`: under a nonzero finite measure, a random
   vector whose law is absolutely continuous with respect to a Haar measure has positive variance
@@ -66,13 +77,16 @@ their geometry (thin-shell estimates, the isotropic constant) is studied.
 * S. Brazitikos, A. Giannopoulos, P. Valettas and B.-H. Vritsiou, *Geometry of Isotropic Convex
   Bodies*, Mathematical Surveys and Monographs 196, American Mathematical Society, 2014,
   Section 2.3.
+* V. D. Milman and A. Pajor, *Isotropic position and inertia ellipsoids and zonoids of the unit ball
+  of a normed n-dimensional space*, GAFA Seminar 1987–88, Lecture Notes in Mathematics 1376,
+  Springer, 1989, 64–104.
 -/
 
 public section
 
 noncomputable section
 
-open MeasureTheory ProbabilityTheory
+open MeasureTheory ProbabilityTheory Module
 open scoped RealInnerProductSpace
 
 namespace TauCeti
@@ -81,12 +95,12 @@ variable {Ω F G G' : Type*} [MeasurableSpace Ω] [NormedAddCommGroup F] [InnerP
   [FiniteDimensional ℝ F] [NormedAddCommGroup G] [InnerProductSpace ℝ G]
   [NormedAddCommGroup G'] [InnerProductSpace ℝ G'] {P : Measure Ω} {X : Ω → F}
 
-/-- Under a probability measure, a square-integrable random element `Y` of a separable Hilbert space
-minus its mean is centred, with covariance operator the centered covariance operator
+/-- Under a probability measure, a square-integrable random element `Y` of a Hilbert space minus its
+mean is centred, with covariance operator the centered covariance operator
 `TauCeti.centeredCovariance P Y`. -/
 theorem isCenteredWithCovariance_sub_integral {H : Type*} [NormedAddCommGroup H]
-    [InnerProductSpace ℝ H] [CompleteSpace H] [TopologicalSpace.SeparableSpace H]
-    [MeasurableSpace H] [BorelSpace H] [IsProbabilityMeasure P] {Y : Ω → H} (hY : MemLp Y 2 P) :
+    [InnerProductSpace ℝ H] [CompleteSpace H] [MeasurableSpace H] [BorelSpace H]
+    [IsProbabilityMeasure P] {Y : Ω → H} (hY : MemLp Y 2 P) :
     IsCenteredWithCovariance (fun ω ↦ Y ω - ∫ ω', Y ω' ∂P) (centeredCovariance P Y : H →ₗ[ℝ] H)
       P where
   memLp := hY.sub_integral
@@ -148,21 +162,6 @@ theorem exists_affineEquiv_isCenteredWithCovariance_id_iff [IsProbabilityMeasure
 
 namespace IsCenteredWithCovariance
 
-/-- A linear isometry preserves a scalar covariance operator: if `X` is centred with covariance
-operator `c • id`, then so is `U ∘ X`. -/
-theorem comp_linearIsometryEquiv_smul_id {c : ℝ}
-    (hX : IsCenteredWithCovariance X (c • LinearMap.id) P) (U : F ≃ₗᵢ[ℝ] G) :
-    IsCenteredWithCovariance (fun ω ↦ U (X ω)) (c • LinearMap.id) P := by
-  have : FiniteDimensional ℝ G := U.toLinearEquiv.finiteDimensional
-  have hUU : (U.toLinearEquiv : F →ₗ[ℝ] G) ∘ₗ (c • LinearMap.id) ∘ₗ
-      (U.toLinearEquiv : F →ₗ[ℝ] G).adjoint = c • LinearMap.id := by
-    rw [U.adjoint_toLinearMap_eq_symm]
-    ext x
-    simp
-  have h := hX.comp (U.toLinearEquiv : F →ₗ[ℝ] G)
-  rw [hUU] at h
-  simpa using h
-
 /-- **Uniqueness of isotropic position.** Under a probability measure, an affine bijection `T`
 sends an isotropic random vector `X` (centred, with the identity as covariance operator) to an
 isotropic random vector if and only if `T` is a linear isometry. -/
@@ -192,8 +191,8 @@ theorem comp_affineEquiv_id_iff [IsProbabilityMeasure P]
       rw [← LinearMap.adjoint_inner_right, hy]
     exact ⟨T.linear.isometryOfInner hinner, funext fun x ↦ by simp [hdec x, h0, L]⟩
   · rintro ⟨U, hU⟩
-    rw [← one_smul ℝ (LinearMap.id : F →ₗ[ℝ] F)] at hX
-    simpa [hU] using hX.comp_linearIsometryEquiv_smul_id U
+    have h1 : IsCenteredWithCovariance X ((1 : ℝ) • LinearMap.id) P := by rwa [one_smul]
+    simpa [hU] using h1.comp_linearIsometryEquiv U
 
 /-- **Isotropic position is unique up to a linear isometry.** Under a probability measure, if two
 affine bijections `T₁` and `T₂` both put the random vector `X` in isotropic position, then
@@ -223,6 +222,67 @@ theorem exists_linearIsometryEquiv_comp_eq_of_map [MeasurableSpace F] [BorelSpac
   exact exists_linearIsometryEquiv_comp_eq (X := id)
     ((isCenteredWithCovariance_id_map_iff hT₁.aemeasurable).1 h₁)
     ((isCenteredWithCovariance_id_map_iff hT₂.aemeasurable).1 h₂)
+
+/-- **Scalar covariance minimizes the second moment.** Let `X` be a centred random vector whose
+covariance operator is a multiple `σ ^ 2 • id` of the identity. Every affine map `T` whose linear
+part has determinant at least `1` in absolute value satisfies `∫ ‖X‖² ∂P ≤ ∫ ‖T X‖² ∂P`. -/
+theorem integral_norm_sq_le_integral_norm_sq_comp_affineMap [IsProbabilityMeasure P] {σ : ℝ}
+    (hX : IsCenteredWithCovariance X (σ ^ 2 • LinearMap.id) P) {T : F →ᵃ[ℝ] F}
+    (hT : 1 ≤ |LinearMap.det T.linear|) :
+    ∫ ω, ‖X ω‖ ^ 2 ∂P ≤ ∫ ω, ‖T (X ω)‖ ^ 2 ∂P := by
+  set B : F →ₗ[ℝ] F := T.linear
+  -- The arithmetic-geometric mean inequality for the eigenvalues of `B B†`.
+  have htr : (finrank ℝ F : ℝ) ≤ LinearMap.trace ℝ F (B ∘ₗ B.adjoint) := by
+    have hdet : 1 ≤ LinearMap.det (B ∘ₗ B.adjoint) := by
+      rwa [LinearMap.det_comp, LinearMap.det_adjoint, star_trivial, ← sq, one_le_sq_iff_one_le_abs]
+    have h := B.isPositive_self_comp_adjoint.finrank_mul_re_det_rpow_le_re_trace
+    rw [RCLike.re_to_real, RCLike.re_to_real] at h
+    exact (le_mul_of_one_le_right (Nat.cast_nonneg _)
+      (Real.one_le_rpow hdet (by positivity))).trans h
+  calc ∫ ω, ‖X ω‖ ^ 2 ∂P = σ ^ 2 * finrank ℝ F := by simp [hX.integral_norm_sq]
+    _ ≤ σ ^ 2 * LinearMap.trace ℝ F (B ∘ₗ B.adjoint) + ‖T 0‖ ^ 2 := by
+      linarith [mul_le_mul_of_nonneg_left htr (sq_nonneg σ), sq_nonneg ‖T 0‖]
+    _ = ∫ ω, ‖T (X ω)‖ ^ 2 ∂P := (hX.integral_norm_sq_comp_affineMap_of_smul_id T).symm
+
+/-- **Equality in the minimality of scalar covariance.** Let `X` be a centred random vector whose
+covariance operator is a nonzero multiple `σ ^ 2 • id` of the identity. An affine map `T` whose
+linear part has determinant at least `1` in absolute value satisfies `∫ ‖T X‖² ∂P = ∫ ‖X‖² ∂P` if
+and only if it is a linear isometry. -/
+theorem integral_norm_sq_comp_affineMap_eq_iff [IsProbabilityMeasure P] {σ : ℝ} (hσ : σ ≠ 0)
+    (hX : IsCenteredWithCovariance X (σ ^ 2 • LinearMap.id) P) {T : F →ᵃ[ℝ] F}
+    (hT : 1 ≤ |LinearMap.det T.linear|) :
+    ∫ ω, ‖T (X ω)‖ ^ 2 ∂P = ∫ ω, ‖X ω‖ ^ 2 ∂P ↔ ∃ U : F ≃ₗᵢ[ℝ] F, ⇑T = U := by
+  refine ⟨fun heq ↦ ?_, fun ⟨U, hU⟩ ↦ by simp [hU]⟩
+  set B : F →ₗ[ℝ] F := T.linear
+  have hσ2 : 0 < σ ^ 2 := by positivity
+  have hXn : ∫ ω, ‖X ω‖ ^ 2 ∂P = σ ^ 2 * finrank ℝ F := by simp [hX.integral_norm_sq]
+  have hTB := hX.integral_norm_sq_comp_affineMap_of_smul_id T
+  -- The translation part does not contribute: `B X` already has at least the second moment of `X`.
+  have hle : σ ^ 2 * finrank ℝ F ≤ σ ^ 2 * LinearMap.trace ℝ F (B ∘ₗ B.adjoint) := by
+    have h := hX.integral_norm_sq_le_integral_norm_sq_comp_affineMap (T := B.toAffineMap)
+      (by simpa using hT)
+    rw [hXn, hX.integral_norm_sq_comp_affineMap_of_smul_id B.toAffineMap] at h
+    simpa using h
+  have h0 : T 0 = 0 := by
+    rw [← norm_eq_zero, ← sq_eq_zero_iff]
+    exact le_antisymm (by linarith) (sq_nonneg _)
+  have htr : LinearMap.trace ℝ F (B ∘ₗ B.adjoint) ≤ finrank ℝ F :=
+    le_of_mul_le_mul_left (by linarith [sq_nonneg ‖T 0‖]) hσ2
+  -- The determinant–trace inequality bounds the determinant of `B B†` by `1`.
+  have hdet : LinearMap.det (B ∘ₗ B.adjoint) = 1 := by
+    refine le_antisymm ?_ ?_
+    · simpa using B.isPositive_self_comp_adjoint.re_det_le_one_of_re_trace_le_finrank
+        (by rwa [RCLike.re_to_real])
+    · rwa [LinearMap.det_comp, LinearMap.det_adjoint, star_trivial, ← sq, one_le_sq_iff_one_le_abs]
+  -- By the equality case of the arithmetic-geometric mean inequality, `B B† = id`.
+  have hBB : B * B.adjoint = 1 :=
+    B.isPositive_self_comp_adjoint.eq_one_of_re_det_eq_one_of_re_trace_le_finrank
+      (by rw [hdet, RCLike.one_re]) (by rwa [RCLike.re_to_real])
+  have hinner (x y : F) : ⟪B x, B y⟫ = ⟪x, y⟫ := by
+    rw [← LinearMap.adjoint_inner_right, ← mul_apply_eq_comp, mul_eq_one_comm.1 hBB,
+      one_apply_eq_self]
+  refine ⟨(B.isometryOfInner hinner).toLinearIsometryEquiv rfl, funext fun x ↦ ?_⟩
+  simpa [h0, B] using T.map_vadd 0 x
 
 end IsCenteredWithCovariance
 
