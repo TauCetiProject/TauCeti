@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Count.Pr
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Count.Differential
 import Mathlib.Algebra.CharP.Two
 import TauCeti.Algebra.CharP.NegOnePow
+import TauCeti.Data.Finite.Sigma
 import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 import TauCeti.RingTheory.NovikovModule.Leibniz
 import TauCeti.SetTheory.Cardinal.Finite
@@ -221,11 +222,6 @@ theorem finite_onceBrokenPairOfPants
     (p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .one t))
     (p₂ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .inf t)) :
     Finite (OnceBrokenPairOfPants hσ hc hHs K J Jq p₀ p₁ p₂) := by
-  -- A sigma type with finite fibres, of which finitely many are nonempty, is finite.
-  have key {ι : Type} {β : ι → Type} [∀ i, Finite (β i)] {s : Set ι} (hs : s.Finite)
-      (h : ∀ i, β i → i ∈ s) : Finite (Σ i, β i) :=
-    have := hs.to_subtype
-    .of_surjective (fun x : Σ i : s, β i ↦ ⟨x.1, x.2⟩) fun x ↦ ⟨⟨⟨x.1, h x.1 x.2⟩, x.2⟩, rfl⟩
   have hpants' (p₀ p₁ p₂) := (hpants p₀ p₁ p₂).to_subtype
   have htraj' (q p p') := (htraj q p p').to_subtype
   obtain ⟨C, hC⟩ := exists_hamiltonianAction_le_of_nonempty_rigidCappedPairOfPantsSpace hσ hc hHs ha
@@ -240,17 +236,17 @@ theorem finite_onceBrokenPairOfPants
   let A₂ := CappedOrbit.hamiltonianAction hσ ha (hHs .inf) p₂
   have hinf : Finite (Σ p, rigidCappedPairOfPantsSpace hσ hc hHs K J p₀ p₁ p ×
       rigidFloerTrajectorySpace hσ hc (hHs .inf) (Jq .inf) p₂.2 p.2 0) :=
-    key (finite_setOf_nonempty_rigidCappedPairOfPantsSpace_and_le_hamiltonianAction hσ ha hc hK hKH
-      hH hHs hJ hJt hJe hiso p₀ p₁ A₂) fun p ⟨u, v⟩ ↦ ⟨⟨_, u.property⟩, by
+    .sigma_of_forall_mem (finite_setOf_nonempty_rigidCappedPairOfPantsSpace_and_le_hamiltonianAction
+      hσ ha hc hK hKH hH hHs hJ hJt hJe hiso p₀ p₁ A₂) fun p ⟨u, v⟩ ↦ ⟨⟨_, u.property⟩, by
         simpa using (hamiltonianAction_lt_add_area_of_nonempty_rigidFloerTrajectorySpace ha
           (hH .inf) (hJq .inf) (hJqper .inf) (hJqt .inf) ⟨_, v.property⟩).le⟩
   have hzero : Finite (Σ p, rigidFloerTrajectorySpace hσ hc (hHs .zero) (Jq .zero) p.2 p₀.2 0 ×
       rigidCappedPairOfPantsSpace hσ hc hHs K J p p₁ p₂) :=
-    key (hfin .zero p₀ (A₂ - A₁ - C)) fun p ⟨v, u⟩ ↦
+    .sigma_of_forall_mem (hfin .zero p₀ (A₂ - A₁ - C)) fun p ⟨v, u⟩ ↦
       ⟨⟨_, v.property⟩, by linarith [hC _ _ _ ⟨_, u.property⟩]⟩
   have hone : Finite (Σ p, rigidFloerTrajectorySpace hσ hc (hHs .one) (Jq .one) p.2 p₁.2 0 ×
       rigidCappedPairOfPantsSpace hσ hc hHs K J p₀ p p₂) :=
-    key (hfin .one p₁ (A₂ - A₀ - C)) fun p ⟨v, u⟩ ↦
+    .sigma_of_forall_mem (hfin .one p₁ (A₂ - A₀ - C)) fun p ⟨v, u⟩ ↦
       ⟨⟨_, v.property⟩, by linarith [hC _ _ _ ⟨_, u.property⟩]⟩
   infer_instance
 
