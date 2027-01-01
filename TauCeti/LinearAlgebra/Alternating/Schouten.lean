@@ -21,16 +21,17 @@ Let `A` be a module over a commutative ring `R`. The Schouten bracket of alterna
 
 and by the rule for inserting a first argument `a`, written `ι_a P = P(a, …)`,
 
-`ι_a [P, Q] = [ι_a P, Q] + (-1)^(p - 1) [P, ι_a Q]`,
+`ι_a [P, Q] = [ι_a P, Q] + (-1)^(p + 1) [P, ι_a Q]`,
 
-where `ι_a` vanishes in degree zero (`AlternatingMap.curryLeft_schoutenBracket`). This rule is the
-graded Jacobi identity for the bracket with `a`, read through `[a, P] = -ι_a P`. In degree one it
-gives the commutator `[X, Y](a) = X(Y(a)) - Y(X(a))`
+where `ι_a` vanishes in degree zero (`AlternatingMap.curryLeft_schoutenBracket`). The sign is that
+of the degree `p - 1` in the integers, so it is `-1` for `P` in degree zero. This rule is the graded
+Jacobi identity for the bracket with `a`, read through `[a, P] = -ι_a P`. In degree one it gives the
+commutator `[X, Y](a) = X(Y(a)) - Y(X(a))`
 (`AlternatingMap.schoutenBracket_one_one_apply`), and for `P` in degree two and `g` in degree zero
 it gives `[P, g](a) = P(a, g)` (`AlternatingMap.schoutenBracket_two_zero_apply`).
 
 The bracket is `R`-bilinear and graded antisymmetric,
-`[Q, P] = -(-1)^((p - 1)(q - 1)) [P, Q]` (`AlternatingMap.schoutenBracket_comm`). When `A` is a
+`[Q, P] = -(-1)^((p + 1)(q + 1)) [P, Q]` (`AlternatingMap.schoutenBracket_comm`). When `A` is a
 commutative `R`-algebra, it restricts to alternating multiderivations
 (`TauCeti.RingTheory.Derivation.Schouten`).
 
@@ -169,7 +170,7 @@ private theorem schoutenAux_map_eq_zero_of_eq :
 /-- The **Schouten bracket** of alternating maps `P` in `p` arguments and `Q` in `q` arguments, as
 an alternating map in `n` arguments. It is determined by `[P, f] = P(f)` and `[f, Q] = -Q(f)` for
 `P`, `Q` in one and `f` in zero arguments, and by the rule
-`ι_a [P, Q] = [ι_a P, Q] + (-1)^(p - 1) [P, ι_a Q]` for inserting a first argument `a`. It vanishes
+`ι_a [P, Q] = [ι_a P, Q] + (-1)^(p + 1) [P, ι_a Q]` for inserting a first argument `a`. It vanishes
 unless `n + 1 = p + q`. -/
 def schoutenBracket (n p q : ℕ) : Alt[p] →ₗ[R] Alt[q] →ₗ[R] Alt[n] :=
   LinearMap.mk₂ R
@@ -293,8 +294,8 @@ theorem schoutenBracket_eq_zero_of_ne {n p q : ℕ} (h : p + q ≠ n + 1) :
 
 /-! ### Graded antisymmetry -/
 
-/-- **Graded antisymmetry** of the Schouten bracket: `[P, Q] = -(-1)^((p - 1)(q - 1)) [Q, P]`, the
-sign being written with `(p + 1)(q + 1)`, which has the same parity. -/
+/-- **Graded antisymmetry** of the Schouten bracket:
+`[P, Q] = -(-1)^((p + 1)(q + 1)) [Q, P]`. -/
 theorem schoutenBracket_comm (n p q : ℕ) (P : Alt[p]) (Q : Alt[q]) :
     schoutenBracket n p q P Q = -(-1 : R) ^ ((p + 1) * (q + 1)) • schoutenBracket n q p Q P := by
   induction n generalizing p q with

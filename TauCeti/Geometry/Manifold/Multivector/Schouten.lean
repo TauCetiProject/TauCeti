@@ -25,13 +25,13 @@ multiderivations `(f₁, …, fₖ) ↦ P(df₁, …, dfₖ)` of `P` and `Q`
 (`TauCeti.MultivectorField.multiderivation_schoutenBracket`, `AlternatingMap.schoutenBracket`). It
 is characterized by its values in degree zero, `[X, f] = X(f)`, `[f, X] = -X(f)` and `[f, g] = 0`
 for a vector field `X` and functions `f` and `g`, and by the rule
-`ι_{df} [P, Q] = [ι_{df} P, Q] + (-1)^(p - 1) [P, ι_{df} Q]` for the interior product with `df`,
+`ι_{df} [P, Q] = [ι_{df} P, Q] + (-1)^(p + 1) [P, ι_{df} Q]` for the interior product with `df`,
 which vanishes in degree zero (`TauCeti.MultivectorField.interior_schoutenBracket`).
 The value of this bracket of multiderivations at a point only depends on the differentials of the
 functions there, so it defines a multivector field, without assuming the manifold boundaryless.
 
 The bracket is `ℝ`-bilinear (`TauCeti.MultivectorField.add_schoutenBracket` and its companions)
-and graded antisymmetric, `[P, Q] = -(-1)^((p - 1)(q - 1)) [Q, P]`
+and graded antisymmetric, `[P, Q] = -(-1)^((p + 1)(q + 1)) [Q, P]`
 (`TauCeti.MultivectorField.schoutenBracket_comm`). In low degrees:
 
 * `[X, f] = X(f)` for a vector field `X` and a function `f`
@@ -243,21 +243,23 @@ private theorem schoutenBracket_one_one_multiderivation_apply (X Y : Multivector
     LieAlgebroid.anchorDeriv_apply, LieAlgebroid.tangent_anchor_apply,
     LieAlgebroid.tangent_bracket_apply]
 
-/-- In degree one, the bracket of the multiderivations of multivector fields is tensorial. -/
-private theorem isTensorial_schoutenBracket_one (p q : ℕ) (P : MultivectorField I M p)
+/-- In degree one, the values of the bracket of the multiderivations of multivector fields only
+depend on the differentials of its arguments. -/
+private theorem dependsOnMVFDeriv_schoutenBracket_one (p q : ℕ) (P : MultivectorField I M p)
     (Q : MultivectorField I M q) :
-    (AlternatingMap.schoutenBracket 1 p q P.multiderivation Q.multiderivation).IsTensorial := by
+    (AlternatingMap.schoutenBracket 1 p q P.multiderivation
+      Q.multiderivation).DependsOnMVFDeriv := by
   obtain ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | hpq :
       (p = 2 ∧ q = 0) ∨ (p = 1 ∧ q = 1) ∨ (p = 0 ∧ q = 2) ∨ p + q ≠ 1 + 1 := by omega
-  · refine AlternatingMap.isTensorial_iff.2 fun f f' x h ↦ ?_
+  · refine AlternatingMap.dependsOnMVFDeriv_iff.2 fun f f' x h ↦ ?_
     rw [AlternatingMap.schoutenBracket_two_zero_apply,
       AlternatingMap.schoutenBracket_two_zero_apply,
       ← poissonBracket_eq_multiderivation, ← poissonBracket_eq_multiderivation,
       poissonBracket_apply, poissonBracket_apply, h 0]
-  · refine AlternatingMap.isTensorial_iff.2 fun f f' x h ↦ ?_
+  · refine AlternatingMap.dependsOnMVFDeriv_iff.2 fun f f' x h ↦ ?_
     rw [schoutenBracket_one_one_multiderivation_apply,
       schoutenBracket_one_one_multiderivation_apply, h 0]
-  · refine AlternatingMap.isTensorial_iff.2 fun f f' x h ↦ ?_
+  · refine AlternatingMap.dependsOnMVFDeriv_iff.2 fun f f' x h ↦ ?_
     rw [AlternatingMap.schoutenBracket_zero_two_apply,
       AlternatingMap.schoutenBracket_zero_two_apply,
       ← poissonBracket_eq_multiderivation, ← poissonBracket_eq_multiderivation,
@@ -266,18 +268,20 @@ private theorem isTensorial_schoutenBracket_one (p q : ℕ) (P : MultivectorFiel
       LinearMap.zero_apply]
     exact .zero
 
-/-- **The Schouten bracket of multiderivations of multivector fields is tensorial.** Fixing the
-first argument `f` of the bracket gives brackets of the interior products with `df`, which are again
-multiderivations of multivector fields. -/
-private theorem isTensorial_schoutenBracket (n p q : ℕ) (P : MultivectorField I M p)
+/-- **The values of the Schouten bracket of multiderivations of multivector fields only depend on
+the differentials of its arguments.** Fixing the first argument `f` of the bracket gives brackets of
+the interior products with `df`, which are again multiderivations of multivector fields. -/
+private theorem dependsOnMVFDeriv_schoutenBracket (n p q : ℕ) (P : MultivectorField I M p)
     (Q : MultivectorField I M q) :
-    (AlternatingMap.schoutenBracket n p q P.multiderivation Q.multiderivation).IsTensorial := by
+    (AlternatingMap.schoutenBracket n p q P.multiderivation
+      Q.multiderivation).DependsOnMVFDeriv := by
   induction n generalizing p q with
-  | zero => exact AlternatingMap.isTensorial_iff.2 fun f f' x _ ↦ by rw [Subsingleton.elim f f']
+  | zero =>
+    exact AlternatingMap.dependsOnMVFDeriv_iff.2 fun f f' x _ ↦ by rw [Subsingleton.elim f f']
   | succ n ih =>
     rcases n with _ | n
-    · exact isTensorial_schoutenBracket_one p q P Q
-    refine AlternatingMap.isTensorial_of_curryLeft fun a ↦ ?_
+    · exact dependsOnMVFDeriv_schoutenBracket_one p q P Q
+    refine AlternatingMap.dependsOnMVFDeriv_of_curryLeft fun a ↦ ?_
     rcases p with _ | p <;> rcases q with _ | q
     · rw [AlternatingMap.schoutenBracket_zero_zero, LinearMap.zero_apply, LinearMap.zero_apply,
         AlternatingMap.curryLeft_zero]
@@ -296,13 +300,13 @@ variable [T2Space M]
 `(p + q - 1)`-vector field. Its multiderivation is the Schouten bracket of the multiderivations
 of `P` and `Q` (`TauCeti.MultivectorField.multiderivation_schoutenBracket`): it is determined by
 `[X, f] = X(f)`, `[f, X] = -X(f)` and `[f, g] = 0` for a vector field `X` and functions `f` and `g`,
-and by the rule `ι_{df} [P, Q] = [ι_{df} P, Q] + (-1)^(p - 1) [P, ι_{df} Q]`, where `ι_{df}`
+and by the rule `ι_{df} [P, Q] = [ι_{df} P, Q] + (-1)^(p + 1) [P, ι_{df} Q]`, where `ι_{df}`
 vanishes in degree zero. -/
 def schoutenBracket {p q : ℕ} (P : MultivectorField I M p) (Q : MultivectorField I M q) :
     MultivectorField I M (p + q - 1) :=
   (AlternatingMap.schoutenBracket (p + q - 1) p q P.multiderivation
-    Q.multiderivation).toMultivectorFieldOfTensorial
-    (isTensorial_schoutenBracket (p + q - 1) p q P Q)
+    Q.multiderivation).toMultivectorFieldOfDependsOnMVFDeriv
+    (dependsOnMVFDeriv_schoutenBracket (p + q - 1) p q P Q)
 
 /-- The multiderivation of the Schouten bracket `[P, Q]` is the Schouten bracket of the
 multiderivations of `P` and `Q`. -/
@@ -311,7 +315,7 @@ theorem multiderivation_schoutenBracket {p q : ℕ} (P : MultivectorField I M p)
     (Q : MultivectorField I M q) :
     (P.schoutenBracket Q).multiderivation =
       AlternatingMap.schoutenBracket (p + q - 1) p q P.multiderivation Q.multiderivation :=
-  multiderivation_toMultivectorFieldOfTensorial _
+  multiderivation_toMultivectorFieldOfDependsOnMVFDeriv _
 
 /-- The multiderivation of the Schouten bracket `[P, Q]`, transported to a degree `n` equal to
 `p + q - 1`, is the Schouten bracket of the multiderivations in `n` arguments. -/
@@ -374,8 +378,8 @@ theorem schoutenBracket_const_smul (c : ℝ) : P.schoutenBracket (c • Q) = c �
 end Bilinear
 
 /-- **Graded antisymmetry of the Schouten bracket.** For a `p`-vector field `P` and a `q`-vector
-field `Q`, `[P, Q] = -(-1)^((p - 1)(q - 1)) [Q, P]`, where `(-1)^((p + 1)(q + 1))` is the same sign,
-and `[Q, P]` is transported from degree `q + p - 1` to degree `p + q - 1`. -/
+field `Q`, `[P, Q] = -(-1)^((p + 1)(q + 1)) [Q, P]`, where `[Q, P]` is transported from
+degree `q + p - 1` to degree `p + q - 1`. -/
 theorem schoutenBracket_comm {p q : ℕ} (P : MultivectorField I M p) (Q : MultivectorField I M q) :
     P.schoutenBracket Q = -(-1 : ℝ) ^ ((p + 1) * (q + 1)) •
       LinearEquiv.cast (R := ℝ) (M := MultivectorField I M) (congrArg (· - 1) (Nat.add_comm q p))
