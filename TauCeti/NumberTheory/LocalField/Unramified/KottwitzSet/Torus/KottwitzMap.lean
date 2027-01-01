@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Fin
 public import TauCeti.Algebra.AlgebraicGroup.Torus.CharacterLattice.Basic
 public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet.Torus.NewtonAverage
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Splitting
-import TauCeti.FieldTheory.IntermediateField.Adjoin.BaseChange
+import TauCeti.FieldTheory.Normal.Closure
 import TauCeti.RingTheory.DiscreteValuationRing.AlgClosedResidue
 
 /-!
@@ -91,6 +91,7 @@ private theorem exists_kottwitzMulEquiv (T : TorusCommHopfAlgCat.{u} E) :
   refine ⟨(torusNormKottwitzMulEquiv (L := L) hsplit hφ).trans
     (coinvariantsScalarTowerEquiv (AlgebraicClosure E) hsplit).toMultiplicative, ?_⟩
   intro M' L' _ _ _ _ _ _ _ _ _ _ _ _ _ _ hsplit' hφ' x
+  rw [MulEquiv.trans_apply, AddEquiv.toMultiplicative_apply_apply, toAdd_ofAdd]
   exact coinvariantsScalarTowerEquiv_torusNormKottwitzMulEquiv hsplit hφ hsplit' hφ' _ x
 
 /-- **The Kottwitz map `κ_T : B(T) ≃ X_*(T)_Γ`** of a torus `T` over a nonarchimedean local field
@@ -134,8 +135,9 @@ theorem kottwitzMulEquiv_mk_galoisNorm (t : WithConv (T.obj →ₐ[E] L)) :
   obtain ⟨L', _, _, _, _, _, _, hfin, _, hφ⟩ := exists_isGalois_algEquiv_frobenius (E := E) M'
   have := hfin inferInstance
   -- Lift `t` to a point `s` with values in a common extension `N` of `L` and `L'`.
-  obtain ⟨N, _, _, _, _, _, _, _, _⟩ :=
-    IntermediateField.exists_common_isGalois_extension (Breve E) L L'
+  obtain ⟨N, _, _, _, _, _, _, _, ⟨f⟩⟩ := exists_isGalois_tower (Breve E) L L'
+  let _ : Algebra L' N := f.toRingHom.toAlgebra
+  have : IsScalarTower (Breve E) L' N := .of_algHom f
   let _ : Algebra E N := Algebra.compHom N (algebraMap E L)
   have : IsScalarTower E L N := .of_algebraMap_eq fun _ ↦ rfl
   have : IsScalarTower E (Breve E) N := .to₁₂₄ E (Breve E) L N
@@ -147,7 +149,6 @@ theorem kottwitzMulEquiv_mk_galoisNorm (t : WithConv (T.obj →ₐ[E] L)) :
   have : IsScalarTower M' L' N := .of_algebraMap_eq fun _ ↦ rfl
   have : IsScalarTower E M' N := .to₁₂₄ E M' L' N
   have : FiniteDimensional L N := .right (Breve E) L N
-  have : IsGalois L N := .tower_top_of_isGalois (Breve E) L N
   obtain ⟨s, rfl⟩ := galoisNorm_surjective (K := L) (L := N) hsplit
     (fun F ↦ have : FiniteDimensional (Breve E) F := .trans (Breve E) L F
       norm_surjective_of_isAlgClosed_residueField_of_tower 𝒪[Breve E] (Breve E) F N) t
@@ -229,7 +230,7 @@ theorem isNewtonRepresentative_kottwitzMulEquiv_symm_iff [Algebra M (AlgebraicCl
           (∑ γ : M ≃ₐ[E] M, l (.ofMul (γ • χ)) : ℤ) / Nat.card (M ≃ₐ[E] M) := by
   simp only [isNewtonRepresentative_iff_kottwitzMulEquiv hsplit, MulEquiv.apply_symm_apply,
     toAdd_ofAdd, coinvariantsScalarTowerEquiv_symm_mk, AddEquiv.symm_apply_apply,
-    dualTensorHom_rationalAverage_mk]
+    dualTensorHom_rationalAverage_cocharacterRepresentation_mk]
 
 end Newton
 

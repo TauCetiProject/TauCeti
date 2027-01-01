@@ -248,9 +248,8 @@ theorem rationalAverage_mk [Fintype G] (v : V) :
   have : DiscreteTopology G := ⟨rfl⟩
   let : Invertible (Fintype.card G : ℚ) := invertibleOfNonzero (by simp)
   rw [rationalAverage_eq_comm_coinvariantsAverage, coinvariantsAverage_mk,
-    smoothAverage_eq_averageMap, averageMap_eq_invOf_card_smul_norm, norm_baseChange,
-    LinearMap.smul_apply, LinearMap.baseChange_tmul, TensorProduct.smul_tmul', _root_.TensorProduct.comm_tmul,
-    smul_eq_mul, mul_one, invOf_eq_inv, Nat.card_eq_fintype_card]
+    smoothAverage_eq_averageMap, averageMap_eq_invOf_card_smul_norm, norm_baseChange]
+  simp [TensorProduct.smul_tmul']
 
 /-- **The rational average on the dual representation.** The average of a functional `l` on `V`
 pairs with `v` as the average of the integers `l (ρ g v)`. -/

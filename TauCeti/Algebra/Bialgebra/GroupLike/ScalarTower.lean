@@ -18,8 +18,8 @@ For a tower `k → L → K`, the scalar-tower homomorphism extends characters wi
 splitting assumption, transitively in towers
 (`GroupLike.groupLikeScalarTowerHom_groupLikeScalarTowerHom`), and if `L ⊗[k] A` is spanned by its
 group-like elements then so is `K ⊗[k] A` (`TauCeti.span_groupLike_eq_top_of_scalarTower`). A
-commutative `k`-bialgebra split over `L` has the same characters over `L` and `K`, provided `L` is a domain, `L ⊗[k] A` is
-torsion-free over `L`, and `Spec K` is connected.
+commutative `k`-bialgebra split over `L` has the same characters over `L` and `K`, provided `L` is a
+domain, `L ⊗[k] A` is torsion-free over `L`, and `Spec K` is connected.
 The comparison extends the coefficients of a character, intertwines compatible
 scalar automorphisms of `L` and `K`, and commutes with bialgebra morphisms. This identifies
 splitting-field characters with geometric characters while retaining the Galois action. In

@@ -233,9 +233,9 @@ theorem _root_.GroupLike.characterValue_galoisNorm {H : Type*} [Semiring H] [Hop
     χ.characterValue K (galoisNorm K t) = Algebra.normUnits K (χ.characterValue L t) := by
   refine Units.ext (FaithfulSMul.algebraMap_injective K L ?_)
   have h := congrArg (fun s ↦ (χ.characterValue L s : L)) (mapValue_galoisNorm K t)
-  simp only [map_prod, Units.coe_prod, GroupLike.characterValue_mapValue] at h
+  simp only [map_prod, Units.coe_prod, GroupLike.characterValue_mapValue, Units.coe_map] at h
   rw [Algebra.coe_normUnits, IsGaloisGroup.algebraMap_norm_eq_prod Gal(L/K)]
-  exact h
+  simpa using h
 
 end Domain
 

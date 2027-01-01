@@ -12,7 +12,7 @@ public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
 import TauCeti.Algebra.AlgebraicGroup.Torus.CharacterLattice.Basic
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Splitting
-import TauCeti.FieldTheory.IntermediateField.Adjoin.BaseChange
+import TauCeti.FieldTheory.Normal.Closure
 import TauCeti.RingTheory.DiscreteValuationRing.AlgClosedResidue
 
 /-!
@@ -170,8 +170,9 @@ theorem coinvariantsScalarTowerEquiv_torusNormKottwitzMulEquiv {M' L' : Type u} 
     [Algebra M' P] [IsScalarTower E M' P] (x : KottwitzSet E H) :
     coinvariantsScalarTowerEquiv P hsplit (torusNormKottwitzMulEquiv hsplit hφ x).toAdd =
       coinvariantsScalarTowerEquiv P hsplit' (torusNormKottwitzMulEquiv hsplit' hφ' x).toAdd := by
-  obtain ⟨N, _, _, _, _, _, _, _, _⟩ :=
-    IntermediateField.exists_common_isGalois_extension (Breve E) L L'
+  obtain ⟨N, _, _, _, _, _, _, _, ⟨f⟩⟩ := exists_isGalois_tower (Breve E) L L'
+  let _ : Algebra L' N := f.toRingHom.toAlgebra
+  have : IsScalarTower (Breve E) L' N := .of_algHom f
   exact coinvariantsScalarTowerEquiv_twistedConjClassesNormMulEquivCoinvariants hsplit _ _ _ _ _ _
     hsplit' _ _ _ ((Valuation.normalizedValuation_surjective _).comp
       (norm_surjective_of_isAlgClosed_residueField_of_tower 𝒪[Breve E] (Breve E) (Breve E)

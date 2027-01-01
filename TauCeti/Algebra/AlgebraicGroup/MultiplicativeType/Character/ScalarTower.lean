@@ -108,6 +108,7 @@ theorem cocharacterScalarTowerEquiv_self (l : CocharacterGroup k L H) :
     rw [GroupLike.groupLikeScalarTowerHom_self]
 
 /-- **Transitivity** in a tower `L → L' → K`. -/
+@[simp]
 theorem cocharacterScalarTowerEquiv_cocharacterScalarTowerEquiv {L' : Type*} [CommRing L']
     [IsDomain L'] [Algebra k L'] [Algebra L L'] [IsScalarTower k L L'] [Algebra L' K]
     [IsScalarTower k L' K] [IsScalarTower L L' K] [Module.IsTorsionFree L' (L' ⊗[k] H)]
@@ -185,9 +186,7 @@ theorem coinvariantsScalarTowerEquiv_mk (l : CocharacterGroup k L H) :
   have h (hb : Function.Bijective (Coinvariants.compMap ρ ψ rfl)) :
       (LinearEquiv.ofBijective _ hb).symm (Coinvariants.mk ρ l) = Coinvariants.mk (ρ.comp ψ) l := by
     rw [LinearEquiv.symm_apply_eq, LinearEquiv.ofBijective_apply, Coinvariants.compMap_mk]
-  rw [coinvariantsScalarTowerEquiv, AddEquiv.trans_apply, LinearEquiv.coe_toAddEquiv,
-    LinearEquiv.coe_toAddEquiv, LinearEquiv.coe_addEquiv_apply, LinearEquiv.coe_addEquiv_apply, h,
-    Coinvariants.congr_mk, Representation.Equiv.mk_apply, AddEquiv.coe_toIntLinearEquiv]
+  simp [coinvariantsScalarTowerEquiv, h, ρ, ψ]
 
 /-- The inverse sends the class of a cocharacter over `K` to the class of the corresponding
 cocharacter over `L`. -/
@@ -205,6 +204,7 @@ theorem coinvariantsScalarTowerEquiv_self (c : (cocharacterRepresentation k L H)
   rw [coinvariantsScalarTowerEquiv_mk, cocharacterScalarTowerEquiv_self]
 
 /-- **Transitivity** of the isomorphisms of coinvariants in a tower `L → L' → K`. -/
+@[simp]
 theorem coinvariantsScalarTowerEquiv_coinvariantsScalarTowerEquiv {L' : Type*} [Field L']
     [Algebra k L'] [Normal k L'] [Algebra L L'] [IsScalarTower k L L'] [Algebra L' K]
     [IsScalarTower k L' K] [IsScalarTower L L' K] (hsplit' : SplitsOver k L' H)
