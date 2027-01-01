@@ -96,7 +96,7 @@ private theorem isEtaleLocalDescription_comapOfPair (hS : IsSheafyForEveryPresen
     rwa [← Pair.Hom.toRingHom_comp, Pair.Hom.comp_assoc] at this
   -- Compare with a finite étale algebra over a neighbourhood which has the same residue field.
   obtain ⟨d, D, _, _, _, _, _, _, _, W, hW, k, ζ, hk, hζ, hζd⟩ :=
-    PointedChart.exists_isFiniteEtale_dense_point hS hA η h₃
+    PointedChart.exists_isFiniteEtale_dense_subfieldClosure_range hS hA η h₃
   have hζη : ζ.comp (k.comp d.hom) = η := by
     rw [← Pair.Hom.comp_assoc, hζ, d.point_comp_hom]
   obtain ⟨E, u₁, u₂, hu₁, hu₂, hx, hu⟩ := HasUniqueLocalLifts.exists_isOpenImmersion

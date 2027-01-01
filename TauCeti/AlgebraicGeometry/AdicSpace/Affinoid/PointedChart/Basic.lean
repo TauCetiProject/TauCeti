@@ -175,7 +175,7 @@ end trans
 
 /-- If the image of `A` generates a dense subfield of `L`, then so does the coordinate ring of an
 affinoid neighbourhood. -/
-theorem dense_point (c : PointedChart hS ε)
+theorem dense_subfieldClosure_range_point (c : PointedChart hS ε)
     (hε : Dense (Subfield.closure (Set.range ε.toRingHom) : Set L)) :
     Dense (Subfield.closure (Set.range c.point.toRingHom) : Set L) :=
   hε.mono <| Subfield.closure_mono <| by

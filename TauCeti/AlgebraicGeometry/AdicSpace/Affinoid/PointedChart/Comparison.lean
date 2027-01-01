@@ -89,7 +89,8 @@ theorem comp {f : S.Hom T} {g : T.Hom U} (hg : HasUniqueLocalLifts V g)
     (hf : HasUniqueLocalLifts V f) : HasUniqueLocalLifts V (g.comp f) where
   exists_hom hW ε hε z χ h := by
     obtain ⟨c, α, hα, hαχ⟩ := hf.exists_hom hW hε z (χ.comp g) (by rw [Pair.Hom.comp_assoc, h])
-    obtain ⟨d, β, hβ, hβχ⟩ := hg.exists_hom c.isSheafy (c.dense_point hε) α χ hαχ.symm
+    obtain ⟨d, β, hβ, hβχ⟩ :=
+      hg.exists_hom c.isSheafy (c.dense_subfieldClosure_range_point hε) α χ hαχ.symm
     exact ⟨c.trans d, β, by rw [← Pair.Hom.comp_assoc, hβ, Pair.Hom.comp_assoc, hα,
       Pair.Hom.comp_assoc], hβχ⟩
   exists_comp_eq hW ε α β h hε := by
@@ -186,8 +187,8 @@ theorem exists_isOpenImmersion [CompleteSpace B] [T2Space B] [CompleteSpace C]
   -- A morphism `γ` from `d` to a smaller neighbourhood `e` of `ε₂`, inverse to `β`.
   obtain ⟨e, γ, hγε, hγβ⟩ : ∃ (e : PointedChart c.isSheafy c.point) (γ : d.pair.Hom e.pair),
       e.point.comp γ = d.point ∧ γ.comp β = e.hom := by
-    obtain ⟨e, γ, hγ, hγε⟩ := (of_pointedChart d hp).exists_hom c.isSheafy (c.dense_point hε₂) α
-      d.point (by rw [d.point_comp_hom, hαε])
+    obtain ⟨e, γ, hγ, hγε⟩ := (of_pointedChart d hp).exists_hom c.isSheafy
+      (c.dense_subfieldClosure_range_point hε₂) α d.point (by rw [d.point_comp_hom, hαε])
     obtain ⟨e', he'⟩ := ((of_pointedChart c hp).comp h₂).exists_comp_eq e.isSheafy (ε := e.point)
       (α := γ.comp β) (β := e.hom)
       (by rw [Pair.Hom.comp_assoc, hβ, ← Pair.Hom.comp_assoc, hγ, Pair.Hom.comp_assoc, hα])
