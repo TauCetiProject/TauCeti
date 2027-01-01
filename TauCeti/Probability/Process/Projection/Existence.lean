@@ -119,7 +119,7 @@ theorem IsStronglyOptional.isOptionalProjection_indicator [Nonempty ι] [Measura
     [BorelSpace ι] (hM : IsStronglyOptional 𝓕 M) (hcont : ∀ᵐ ω ∂P, IsRightContinuous (M · ω))
     (hξ : Integrable ξ P) (hMξ : ∀ t, M t =ᵐ[P] P[ξ | 𝓕 t]) {S : Set ι} (hS : MeasurableSet S) :
     IsOptionalProjection 𝓕 P (S.indicator fun _ ↦ ξ) (S.indicator M) :=
-  (hM.isOptionalProjection_const hcont hξ hMξ).indicator
+  (hM.isOptionalProjection_const hcont hξ hMξ).indicator_times
     (ProjectionSetting.isCompatible_optional 𝓕) (𝓕.measurable_fst_optional hS)
     fun τ (hτ : IsStoppingTime 𝓕 τ) ↦ hξ.indicator hτ.measurableSet_eq_top.compl
 
@@ -170,7 +170,7 @@ theorem StronglyAdapted.isPredictableProjection_indicator (hM : StronglyAdapted 
     (hc : ∀ ω, IsCadlag (M · ω)) (hξ : Integrable ξ P) (hMξ : ∀ t, M t =ᵐ[P] P[ξ | 𝓕 t])
     {S : Set ι} (hS : MeasurableSet S) :
     IsPredictableProjection 𝓕 P (S.indicator fun _ ↦ ξ) (S.indicator (leftLimProcess M)) :=
-  (hM.isPredictableProjection_const hc hξ hMξ).indicator
+  (hM.isPredictableProjection_const hc hξ hMξ).indicator_times
     (ProjectionSetting.isCompatible_predictable 𝓕) (𝓕.measurable_fst_predictable hS)
     fun _ hτ ↦ hξ.indicator (IsPredictableTime.isStoppingTime hτ).measurableSet_eq_top.compl
 

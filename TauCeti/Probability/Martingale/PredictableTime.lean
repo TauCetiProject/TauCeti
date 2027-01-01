@@ -17,8 +17,6 @@ import TauCeti.Probability.Martingale.Convergence
 import TauCeti.Probability.Martingale.NullAugmentation
 import TauCeti.Probability.Martingale.RightContinuousFiltration
 import TauCeti.Probability.Martingale.SingleJump
-import TauCeti.Probability.Process.AEStronglyAdapted
-import TauCeti.Probability.Process.Filtration.Completion
 import TauCeti.Probability.Process.Foretellable.Predictable
 import TauCeti.Probability.Process.Progressive
 import TauCeti.Probability.Process.StoppedValue.Basic
@@ -198,19 +196,11 @@ theorem condExp_indicator_stoppedValue_ae_eq_leftLimProcess (hM : Martingale M �
     (hprog : IsStronglyProgressive 𝓕 M) (hc : ∀ᵐ ω ∂μ, IsCadlag (M · ω))
     (hτ : TauCeti.IsForetellable 𝓕 τ μ) (t : ι) :
     μ[{ω | τ ω ≤ t}.indicator (stoppedValue M τ) | 𝓕.leftMeasurableSpace τ] =ᵐ[μ]
-      {ω | τ ω ≤ t}.indicator (stoppedValue (leftLimProcess M) τ) := by
-  have hm := hτ.isStoppingTime.leftMeasurableSpace_le_ambient
-  have hcont := hc.mono fun _ h ↦ h.isRightContinuous
-  have hint := hM.integrable_indicator_stoppedValue hcont hτ.isStoppingTime t
-  refine EventuallyEq.trans ?_
+      {ω | τ ω ≤ t}.indicator (stoppedValue (leftLimProcess M) τ) :=
+  (hM.condExp_indicator_stoppedValue_ae_eq_condExp_indicator
+    (hc.mono fun _ h ↦ h.isRightContinuous) hτ.isStoppingTime t
+    hτ.isStoppingTime.leftMeasurableSpace_le).trans
     (hM.indicator_stoppedValue_leftLimProcess_ae_eq_condExp hprog hc hτ t).symm
-  refine ae_eq_condExp_of_forall_setIntegral_eq hm
-    ((hM.integrable t).indicator (𝓕.le t _ (hτ.isStoppingTime.measurableSet_le t)))
-    (fun _ _ _ ↦ integrable_condExp.integrableOn) (fun A hA _ ↦ ?_)
-    stronglyMeasurable_condExp.aestronglyMeasurable
-  rw [setIntegral_condExp hm hint hA]
-  exact hM.setIntegral_indicator_stoppedValue_eq hcont hτ.isStoppingTime t
-    (hτ.isStoppingTime.leftMeasurableSpace_le _ hA)
 
 /-- **A martingale does not jump in conditional mean at a foretellable time**, on the event
 `{τ ≤ t}`: `E[(M_τ - M_{τ−}) 1_{τ ≤ t} | 𝓕_{τ−}] = 0` for every time `t`. -/
@@ -325,31 +315,6 @@ variable [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι] [OrderTo
   [SecondCountableTopology ι] {𝓕 : Filtration ι mΩ} {τ : Ω → WithTop ι} [NormedAddCommGroup E]
   [NormedSpace ℝ E] [CompleteSpace E] [IsFiniteMeasure μ] {M : ι → Ω → E}
 
-/-- Let `M` be a càdlàg martingale and `τ` a predictable time. To prove that the left value
-`M_{τ−} 1_{τ ≤ t}` is the conditional expectation of `f` given the strict past of `τ`, one may pass
-to the right-continuous hull of the filtration: `M` is a strongly progressive martingale for the
-hull, and `τ` is foretellable for it. -/
-private theorem Martingale.condExp_leftMeasurableSpace_ae_eq_of_rightCont [MeasurableSpace ι]
-    [BorelSpace ι] (hM : Martingale M 𝓕 μ)
-    (hc : ∀ ω, IsCadlag (M · ω)) (hτ : IsPredictableTime 𝓕 τ) (t : ι) {f : Ω → E}
-    (h : Martingale M 𝓕.rightCont μ → IsStronglyProgressive 𝓕.rightCont M →
-      TauCeti.IsForetellable 𝓕.rightCont τ μ →
-      μ[f | 𝓕.rightCont.leftMeasurableSpace τ] =ᵐ[μ]
-        {ω | τ ω ≤ t}.indicator (stoppedValue (leftLimProcess M) τ)) :
-    μ[f | 𝓕.leftMeasurableSpace τ] =ᵐ[μ]
-      {ω | τ ω ≤ t}.indicator (stoppedValue (leftLimProcess M) τ) := by
-  have hM' := hM.rightCont fun s ↦ .of_forall fun ω ↦ (hc ω).isRightContinuous s
-  have hτ' := hτ.mono_filtration 𝓕.le_rightCont
-  have heq := h hM' (hM'.stronglyAdapted.isStronglyProgressive_of_isRightContinuous
-    fun ω ↦ (hc ω).isRightContinuous) hτ'.isForetellable
-  -- descend to the strict past for `𝓕`, for which the left value is already measurable
-  have hle := 𝓕.leftMeasurableSpace_mono_filtration 𝓕.le_rightCont τ
-  have hle' := hτ'.isStoppingTime.leftMeasurableSpace_le_ambient
-  have hmeas := (hM.stronglyAdapted.isStronglyPredictable_leftLimProcess_of_isCadlag
-    hc).stronglyMeasurable_indicator_Iic_stoppedValue_left τ t
-  refine (condExp_condExp_of_le hle hle').symm.trans ((condExp_congr_ae heq).trans ?_)
-  rw [condExp_of_stronglyMeasurable (hle.trans hle') hmeas (integrable_condExp.congr heq)]
-
 namespace Martingale
 
 /-- The case of
@@ -360,34 +325,20 @@ private theorem indicator_leftLimProcess_ae_eq_condExp_of_forall_isCadlag
     {ω | τ ω ≤ t}.indicator (stoppedValue (leftLimProcess M) τ) =ᵐ[μ]
       μ[{ω | τ ω ≤ t}.indicator (M t) | 𝓕.leftMeasurableSpace τ] := by
   borelize ι
-  exact (hM.condExp_leftMeasurableSpace_ae_eq_of_rightCont hc hτ t fun hM' hprog hτ' ↦
-    (hM'.indicator_stoppedValue_leftLimProcess_ae_eq_condExp hprog (.of_forall hc) hτ' t).symm).symm
-
-/-- The case of
-`MeasureTheory.Martingale.condExp_indicator_stoppedValue_ae_eq_leftLimProcess_of_isPredictableTime`
-where every path is càdlàg. -/
-private theorem condExp_indicator_ae_eq_leftLimProcess_of_forall_isCadlag
-    (hM : Martingale M 𝓕 μ) (hc : ∀ ω, IsCadlag (M · ω)) (hτ : IsPredictableTime 𝓕 τ) (t : ι) :
-    μ[{ω | τ ω ≤ t}.indicator (stoppedValue M τ) | 𝓕.leftMeasurableSpace τ] =ᵐ[μ]
-      {ω | τ ω ≤ t}.indicator (stoppedValue (leftLimProcess M) τ) := by
-  borelize ι
-  exact hM.condExp_leftMeasurableSpace_ae_eq_of_rightCont hc hτ t fun hM' hprog hτ' ↦
-    hM'.condExp_indicator_stoppedValue_ae_eq_leftLimProcess hprog (.of_forall hc) hτ' t
-
-omit [OrderTopology ι] [SecondCountableTopology ι] [IsFiniteMeasure μ] in
-/-- A martingale with almost surely càdlàg paths has, once the null sets are adjoined to the
-filtration, a version all of whose paths are càdlàg. -/
-private theorem exists_isCadlag_nullAugment (hM : Martingale M 𝓕 μ)
-    (hc : ∀ᵐ ω ∂μ, IsCadlag (M · ω)) :
-    ∃ N : ι → Ω → E,
-      @Martingale (NullMeasurableSpace Ω μ) E ι _ _ _ _ N (𝓕.nullAugment μ) μ.completion ∧
-      (∀ ω, IsCadlag (N · ω)) ∧ M ≡ᵐ[μ] N := by
-  have hadapted : StronglyAdapted (𝓕.nullAugment μ) M := fun t ↦
-    (hM.stronglyMeasurable t).mono (𝓕.le_nullAugment μ t)
-  obtain ⟨N, hN, hNc, hMN⟩ := hadapted.exists_indist_forall_of_ae (P := μ.completion)
-    (p := IsCadlag) ⟨_, (continuous_const (y := (0 : E))).isCadlag⟩ (μ.ae_completion ▸ hc)
-  exact ⟨N, hM.nullAugment.congr hN fun t ↦ hMN.mono fun _ h ↦ h t, hNc,
-    hMN.filter_mono μ.ae_completion.ge⟩
+  -- for the right-continuous hull of the filtration, `M` is a strongly progressive martingale and
+  -- `τ` is foretellable
+  have hM' := hM.rightCont fun s ↦ .of_forall fun ω ↦ (hc ω).isRightContinuous s
+  have hτ' := hτ.mono_filtration 𝓕.le_rightCont
+  have heq := (hM'.indicator_stoppedValue_leftLimProcess_ae_eq_condExp
+    (hM'.stronglyAdapted.isStronglyProgressive_of_isRightContinuous
+      fun ω ↦ (hc ω).isRightContinuous) (.of_forall hc) hτ'.isForetellable t).symm
+  -- descend to the strict past for `𝓕`, for which the left value is already measurable
+  have hle := 𝓕.leftMeasurableSpace_mono_filtration 𝓕.le_rightCont τ
+  have hle' := hτ'.isStoppingTime.leftMeasurableSpace_le_ambient
+  have hmeas := (hM.stronglyAdapted.isStronglyPredictable_leftLimProcess_of_isCadlag
+    hc).stronglyMeasurable_indicator_Iic_stoppedValue_left τ t
+  refine ((condExp_condExp_of_le hle hle').symm.trans ((condExp_congr_ae heq).trans ?_)).symm
+  rw [condExp_of_stronglyMeasurable (hle.trans hle') hmeas (integrable_condExp.congr heq)]
 
 /-- **Left value of a martingale at a predictable time** (Métivier 13.6). Let `M` be a martingale
 with almost surely càdlàg paths and `τ` a predictable time. For every time `t`,
@@ -401,15 +352,14 @@ theorem indicator_stoppedValue_leftLimProcess_ae_eq_condExp_of_isPredictableTime
   have : @IsFiniteMeasure (NullMeasurableSpace Ω μ) (@eventuallyMeasurableSpace Ω mΩ (ae μ) _)
       μ.completion :=
     Measure.completion.isFiniteMeasure μ
-  have hτ' : IsPredictableTime (𝓕.nullAugment μ) τ :=
-    IsPredictableTime.mono_filtration (𝓕 := 𝓕.monoAmbient le_eventuallyMeasurableSpace)
-      (isPredictableTime_iff.2 <| by
-        rw [Filtration.predictable_monoAmbient]
-        exact isPredictableTime_iff.1 hτ)
-      (𝓕.le_nullAugment μ)
-  have h := (hN.indicator_leftLimProcess_ae_eq_condExp_of_forall_isCadlag hNc
-    hτ' t).filter_mono μ.ae_completion.ge
-  erw [𝓕.leftMeasurableSpace_nullAugment μ] at h
+  -- the identity for `N`, whose strict past is the strict past for `𝓕` with the null sets adjoined
+  have h : {ω | τ ω ≤ t}.indicator (stoppedValue (leftLimProcess N) τ) =ᵐ[μ]
+      @condExp Ω E (eventuallyMeasurableSpace (𝓕.leftMeasurableSpace τ) (ae μ))
+        (eventuallyMeasurableSpace mΩ (ae μ)) _ _ μ.completion
+        ({ω | τ ω ≤ t}.indicator (N t)) := by
+    rw [← 𝓕.leftMeasurableSpace_nullAugment μ]
+    exact (hN.indicator_leftLimProcess_ae_eq_condExp_of_forall_isCadlag hNc
+      (hτ.nullAugment μ) t).filter_mono μ.ae_completion.ge
   have hce := TauCeti.MeasureTheory.condExp_eventuallyMeasurableSpace_completion (μ := μ)
     (f := {ω | τ ω ≤ t}.indicator (N t)) hτ.isStoppingTime.leftMeasurableSpace_le_ambient
   have hf : {ω | τ ω ≤ t}.indicator (M t) =ᵐ[μ] {ω | τ ω ≤ t}.indicator (N t) := by
@@ -428,32 +378,11 @@ right-continuous nor complete. -/
 theorem condExp_indicator_stoppedValue_ae_eq_leftLimProcess_of_isPredictableTime
     (hM : Martingale M 𝓕 μ) (hc : ∀ᵐ ω ∂μ, IsCadlag (M · ω)) (hτ : IsPredictableTime 𝓕 τ) (t : ι) :
     μ[{ω | τ ω ≤ t}.indicator (stoppedValue M τ) | 𝓕.leftMeasurableSpace τ] =ᵐ[μ]
-      {ω | τ ω ≤ t}.indicator (stoppedValue (leftLimProcess M) τ) := by
-  obtain ⟨N, hN, hNc, hMN⟩ := hM.exists_isCadlag_nullAugment hc
-  have : @IsFiniteMeasure (NullMeasurableSpace Ω μ) (@eventuallyMeasurableSpace Ω mΩ (ae μ) _)
-      μ.completion :=
-    Measure.completion.isFiniteMeasure μ
-  have hτ' : IsPredictableTime (𝓕.nullAugment μ) τ :=
-    IsPredictableTime.mono_filtration (𝓕 := 𝓕.monoAmbient le_eventuallyMeasurableSpace)
-      (isPredictableTime_iff.2 <| by
-        rw [Filtration.predictable_monoAmbient]
-        exact isPredictableTime_iff.1 hτ)
-      (𝓕.le_nullAugment μ)
-  have h := (hN.condExp_indicator_ae_eq_leftLimProcess_of_forall_isCadlag hNc
-    hτ' t).filter_mono μ.ae_completion.ge
-  erw [𝓕.leftMeasurableSpace_nullAugment μ] at h
-  have hce := TauCeti.MeasureTheory.condExp_eventuallyMeasurableSpace_completion (μ := μ)
-    (f := {ω | τ ω ≤ t}.indicator (stoppedValue N τ))
-    hτ.isStoppingTime.leftMeasurableSpace_le_ambient
-  have hf : {ω | τ ω ≤ t}.indicator (stoppedValue M τ) =ᵐ[μ]
-      {ω | τ ω ≤ t}.indicator (stoppedValue N τ) := by
-    filter_upwards [hMN] with ω hω
-    simp only [indicator_apply, stoppedValue, hω]
-  have hg : {ω | τ ω ≤ t}.indicator (stoppedValue (leftLimProcess M) τ) =ᵐ[μ]
-      {ω | τ ω ≤ t}.indicator (stoppedValue (leftLimProcess N) τ) := by
-    filter_upwards [hMN.leftLimProcess] with ω hω
-    simp only [indicator_apply, stoppedValue, hω]
-  exact (condExp_congr_ae hf).trans (hce.symm.trans (h.trans hg.symm))
+      {ω | τ ω ≤ t}.indicator (stoppedValue (leftLimProcess M) τ) :=
+  (hM.condExp_indicator_stoppedValue_ae_eq_condExp_indicator
+    (hc.mono fun _ h ↦ h.isRightContinuous) hτ.isStoppingTime t
+    hτ.isStoppingTime.leftMeasurableSpace_le).trans
+    (hM.indicator_stoppedValue_leftLimProcess_ae_eq_condExp_of_isPredictableTime hc hτ t).symm
 
 /-- The left value at a predictable time `τ` of a martingale with almost surely càdlàg paths is
 integrable on `{τ ≤ t}`. -/
