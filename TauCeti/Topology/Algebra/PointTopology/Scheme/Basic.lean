@@ -375,6 +375,22 @@ theorem continuous_chartPoint (A : CommAlgCat.{u} k) (i : Spec (.of A) ⟶ X)
   continuous_iff_coinduced_le.2 <|
     le_iSup_of_le A <| le_iSup_of_le i <| le_iSup_of_le hi <| le_iSup_of_le inferInstance le_rfl
 
+/-- Over a ring with the indiscrete topology, two points that factor through a common affine open
+are inseparable. The ring need not be local. -/
+theorem _root_.AlgebraicGeometry.IsAffineOpen.inseparable_points [IndiscreteTopology R]
+    {f : X ⟶ Spec (.of k)} {x y : Points (R := R) f} {U : X.Opens} (hU : IsAffineOpen U)
+    (hx : Set.range x.val ⊆ U) (hy : Set.range y.val ⊆ U) : Inseparable x y := by
+  let := (Spec.preimage (hU.fromSpec ≫ f)).hom.toAlgebra
+  have hi : hU.fromSpec ≫ f = Spec.algebraMap k (CommAlgCat.of k Γ(X, U)) :=
+    (Spec.map_preimage _).symm
+  obtain ⟨a, rfl⟩ := (mem_range_chartPoint_iff f (.of k Γ(X, U)) hU.fromSpec hi x).2
+    (hx.trans hU.range_fromSpec.ge)
+  obtain ⟨b, rfl⟩ := (mem_range_chartPoint_iff f (.of k Γ(X, U)) hU.fromSpec hi y).2
+    (hy.trans hU.range_fromSpec.ge)
+  have : IndiscreteTopology (CommAlgCat.of k Γ(X, U) →ₐ[k] R) :=
+    PointTopology.isEmbedding_coeFn.isInducing.indiscreteTopology
+  exact (Inseparable.all a b).map (continuous_chartPoint f _ _ hi)
+
 /-- Continuity out of the chart topology can be tested on all affine open charts. -/
 theorem continuous_iff {Y : Type*} [TopologicalSpace Y] (g : Points (R := R) f → Y) :
     Continuous g ↔ ∀ (A : CommAlgCat.{u} k) (i : Spec (.of A) ⟶ X)

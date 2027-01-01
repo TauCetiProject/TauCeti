@@ -29,6 +29,8 @@ homomorphisms, so that they can be moved through finite products.
 
 ## Main results
 
+* `BialgHom.toConv_eq_one_iff`: a bialgebra morphism is the convolution unit exactly when it factors
+  through the counit.
 * `BialgHom.mapDomain_id_pow`, `BialgHom.comp_id_pow`: the `n`-th convolution power of the identity
   of `C` is the coordinate map of the `n`-th power map of the commutative monoid scheme `Spec C`.
 * `BialgHom.comp_tensorProduct_map_id_pow`: for a bialgebra morphism `f` on `S ⊗[R] C`, composition
@@ -85,6 +87,13 @@ it occurs for instance as the trivial cocharacter. -/
 theorem convOne_comp (g : D →ₐc[R] C) :
     (1 : WithConv (C →ₐc[R] A)).ofConv.comp g = (1 : WithConv (D →ₐc[R] A)).ofConv := by
   rw [convOne_def, convOne_def, ofConv_toConv, unitBialgHom_comp_counitBialgHom_comp]
+
+omit [Coalgebra.IsCocomm R C] in
+/-- A bialgebra morphism is the convolution unit exactly when it factors through the counit. -/
+theorem toConv_eq_one_iff {f : C →ₐc[R] A} :
+    toConv f = 1 ↔ ∀ c, f c = algebraMap R A (Coalgebra.counit c) := by
+  rw [convOne_def, toConv_injective.eq_iff, BialgHom.ext_iff]
+  simp
 
 variable (A) in
 /-- Composition with a fixed bialgebra morphism `g : D → C`, as a homomorphism of convolution

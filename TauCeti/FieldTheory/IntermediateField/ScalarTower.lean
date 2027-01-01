@@ -371,6 +371,22 @@ section FieldRangeBridge
 variable {K F Ω : Type*} [Field K] [Field F] [Field Ω] [Algebra K F] [Algebra K Ω]
   [Algebra F Ω] [IsScalarTower K F Ω]
 
+/-- Restricting the bottom intermediate field of `Ω / F` to `K` gives the image of `F` in `Ω`. -/
+theorem restrictScalars_bot_eq_fieldRange :
+    (⊥ : IntermediateField F Ω).restrictScalars K = (IsScalarTower.toAlgHom K F Ω).fieldRange := by
+  rw [SetLike.ext'_iff, coe_restrictScalars, coe_bot, IsScalarTower.toAlgHom_fieldRange]
+
+/-- Adjoining `S` over `F` gives the same field as adjoining it over `K` if the latter
+already contains the image of `F`. -/
+theorem restrictScalars_adjoin_of_range_subset {S : Set Ω}
+    (h : Set.range (algebraMap F Ω) ⊆ adjoin K S) :
+    (adjoin F S).restrictScalars K = adjoin K S := by
+  apply le_antisymm
+  · rw [← SetLike.coe_subset_coe, coe_restrictScalars, adjoin_subset_adjoin_iff]
+    exact ⟨h, subset_adjoin K S⟩
+  · rw [adjoin_le_iff, coe_restrictScalars]
+    exact subset_adjoin F S
+
 /-- If `U` is the image of `F` in `Ω` along a scalar tower `K → F → Ω`, then every intermediate
 field `E` of `Ω / F` contains `U` after restricting scalars to `K`. -/
 theorem le_restrictScalars_of_fieldRange_eq {U : IntermediateField K Ω}
