@@ -20,10 +20,14 @@ orders `m'` and `m` and the same anisotropy `d`, then `(P(r) ∘ Q(r))` has freq
 and anisotropy `d` (`TauCeti.comp_mem_sectionWeakParameterPseudodifferentialOperators`).
 
 For a system of operators this is what makes the construction of the resolvent possible. Let `P` be
-an elliptic operator of order `d` on the sections of `E`. A right parametrix `G(r)` of `1 - r P` has
-frequency order `0`, and `r G(r)` has frequency order `-d`. So the error `G(r) - r P G(r) - 1` has
-frequency order `0` uniformly in `r`, also when `R` is unbounded and `r P` alone is not uniformly
-bounded in the calculus
+a classical operator of order `d` on the sections of `E` whose principal symbol is symmetric and
+positive definite, and let `R` lie in a sector `Re r ≤ c ‖r‖` with `c < 1`, on which `1 - r P` is
+parameter-elliptic. The patched right parametrices `G(r)` of `1 - r P` have frequency order `0`,
+and `r G(r)` has frequency order `-d`
+(`TauCeti.sectionPatchedExpansionRightNormalizedResolventParametrix_mem`,
+`TauCeti.smul_sectionPatchedExpansionRightNormalizedResolventParametrix_mem`). So the error
+`G(r) - r P G(r) - 1` has frequency order `0` uniformly in `r`, also when `R` is unbounded and
+`r P` alone is not uniformly bounded in the calculus
 (`TauCeti.sub_smul_comp_sub_id_mem_sectionWeakParameterPseudodifferentialOperators`). Likewise the
 powers `(r G(r)) ^ k`, which approximate those of the resolvent up to sign, have frequency order
 `-k d` (`TauCeti.pow_mem_sectionWeakParameterPseudodifferentialOperators`).

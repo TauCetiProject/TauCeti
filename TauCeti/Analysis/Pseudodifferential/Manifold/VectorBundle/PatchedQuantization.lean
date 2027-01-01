@@ -618,39 +618,23 @@ theorem sectionPatchedSymbolQuantization_eq_sum_patchedSymbolQuantization {ι κ
         patchedSymbolQuantization (ι := Unit) (fun _ ↦ he i) (fun _ ↦ φ i) (fun _ ↦ θ i)
           (fun _ ↦ (A i).map (Symbol.entryMap (b.coord j).toContinuousLinearMap (b k))) ∘ₗ
         (t i).cutoffFrameCoeff (ρ i) (hρ i) (b.coord k).toContinuousLinearMap := by
-  ext u x
+  ext1 u
   obtain ⟨w, hw, hu⟩ := exists_sectionPatchedSymbolQuantization_eq_sum he hE φ θ A hA u
-  simp only [hu, LinearMap.sum_apply, ContMDiffSection.coe_sum, Finset.sum_apply,
-    LinearMap.comp_apply, LinearMap.restrictScalars_apply, LinearMap.toSpanSingleton_apply,
-    ContMDiffSection.smul_apply_of_normedAlgebra, Trivialization.cutoffFrameSection_apply,
-    patchedSymbolQuantization_apply, Finset.univ_unique, Finset.sum_singleton]
+  simp only [hu, LinearMap.sum_apply, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+    LinearMap.toSpanSingleton_apply, patchedSymbolQuantization_apply, Finset.univ_unique,
+    Finset.sum_singleton]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  by_cases hx : x ∈ (e i).source
-  swap
-  · simp [(t i).chartCutoffSection_apply_of_notMem (he i) (hE i) _ _ hx,
-      (e i).complexCutoffPullback_apply_of_notMem (he i) _ _ hx]
-  simp only [(t i).chartCutoffSection_apply_of_mem (he i) (hE i) _ _ hx,
-    (e i).complexCutoffPullback_apply_of_mem (he i) _ _ hx, ContMDiffMap.coe_ofContDiff,
-    ← (t i).symmL_apply (R := ℂ) (hE i hx)]
-  by_cases hθx : θ i (e i x) = 0
-  · simp [hθx]
-  have hρx : ρ i x = 1 := by
-    simpa [(e i).left_inv hx] using hρ1 i (e i x) (Or.inr (subset_tsupport _ hθx))
-  -- Expand `Op(Aᵢ) v` in the basis `(bⱼ)`, and each coordinate in the entries of `Aᵢ`.
-  have key : w i (e i x) = ∑ j, (∑ k, quantizeSchwartzValue
-      ((A i).map (Symbol.entryMap (b.coord j).toContinuousLinearMap (b k))).coefficient
-        ((e i).cutoffPushforwardSchwartz (he i) (φ i) ((t i).cutoffFrameCoeff (ρ i) (hρ i)
-          (b.coord k).toContinuousLinearMap u)) (e i x)) • b j := by
-    conv_lhs => rw [hw i, ← b.sum_repr (quantizeSchwartzValue (A i).coefficient _ (e i x))]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [← Module.Basis.coord_apply, ← LinearMap.coe_toContinuousLinearMap',
-      Symbol.apply_quantizeSchwartzValue_eq_sum (A i) b]
-    simp_rw [(e i).postcompCLM_sectionCutoffPushforwardSchwartz (he i) (t i) (φ i) _ (hρ i)
-      fun y hy ↦ hρ1 i y (Or.inl hy)]
-  simp only [hρx, one_smul]
-  rw [key, Finset.smul_sum, map_sum, Finset.sum_comm]
+  rw [(t i).chartCutoffSection_eq_sum (he i) (hE i) (θ i) (w i) (ρ i) (hρ i)
+    (fun y hy ↦ hρ1 i y (Or.inr hy)) b, Finset.sum_comm]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [← smul_assoc, map_smul, Finset.smul_sum, Finset.sum_smul]
+  rw [← Finset.sum_smul, ← map_sum]
+  congr 2
+  ext z
+  simp only [SchwartzMap.coe_postcompCLM, hw i, ContMDiffMap.coe_ofContDiff, Function.comp_apply,
+    ContMDiffMap.coe_sum, Finset.sum_apply]
+  rw [Symbol.apply_quantizeSchwartzValue_eq_sum (A i) b]
+  simp_rw [(e i).postcompCLM_sectionCutoffPushforwardSchwartz (he i) (t i) (φ i) _ (hρ i)
+    fun y hy ↦ hρ1 i y (Or.inl hy)]
 
 /-! ### Operators on a compact manifold -/
 
