@@ -10,6 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.GeneratingFunct
 public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Lp
 public import TauCeti.GroupTheory.SpecificGroups.Heisenberg.Basic
 public import TauCeti.Analysis.HeisenbergModel.Fock.HilbertBasis
+public import TauCeti.RepresentationTheory.Multiplier.Basic
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Reindex
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Parseval
@@ -141,36 +142,100 @@ def fockHeisenbergAction (p : HeisenbergGroup ℝ) (F : ℂ → ℂ) (ζ : ℂ) 
     cexp (-(‖(⟨p.x, p.y⟩ : ℂ)‖ ^ 2 / 4 : ℝ) - conj (⟨p.x, p.y⟩ : ℂ) * ζ / Real.sqrt 2) *
       F (ζ + ⟨p.x, p.y⟩ / Real.sqrt 2)
 
-/-- The defining formula of `fockHeisenbergAction` in real coordinates, with one exponential. -/
+/-- The Fock action in the complex coordinate `w = x + iy`. -/
+theorem fockHeisenbergAction_def (p : HeisenbergGroup ℝ) (F : ℂ → ℂ) (ζ : ℂ) :
+    fockHeisenbergAction p F ζ =
+      cexp ((p.z - p.x * p.y / 2 : ℝ) * I) *
+        cexp (-(‖(⟨p.x, p.y⟩ : ℂ)‖ ^ 2 / 4 : ℝ) - conj (⟨p.x, p.y⟩ : ℂ) * ζ / Real.sqrt 2) *
+          F (ζ + ⟨p.x, p.y⟩ / Real.sqrt 2) :=
+  (rfl)
+
+/-- The Fock action in real coordinates, with one exponential. -/
 theorem fockHeisenbergAction_apply (p : HeisenbergGroup ℝ) (F : ℂ → ℂ) (ζ : ℂ) :
     fockHeisenbergAction p F ζ =
       cexp ((p.z - p.x * p.y / 2) * I - (p.x ^ 2 + p.y ^ 2) / 4 -
         (p.x - p.y * I) * ζ / Real.sqrt 2) * F (ζ + (p.x + p.y * I) / Real.sqrt 2) := by
-  rw [fockHeisenbergAction, ← Complex.exp_add, mk_eq_add_mul_I, Complex.sq_norm, normSq_add_mul_I]
+  rw [fockHeisenbergAction_def, ← Complex.exp_add, mk_eq_add_mul_I, Complex.sq_norm,
+    normSq_add_mul_I]
   simp only [map_add, map_mul, conj_ofReal, conj_I]
   push_cast
   ring_nf
 
+namespace FockHeisenberg
+
+/-- Translation of the Fock coordinate by `-(x + iy)/√2`. -/
+scoped instance : MulAction (HeisenbergGroup ℝ) ℂ where
+  smul p ζ := ζ - (p.x + p.y * I) / Real.sqrt 2
+  one_smul ζ := by
+    change ζ - ((1 : HeisenbergGroup ℝ).x + (1 : HeisenbergGroup ℝ).y * I) / Real.sqrt 2 = ζ
+    simp
+  mul_smul p q ζ := by
+    change ζ - ((p * q).x + (p * q).y * I) / Real.sqrt 2 =
+      ζ - (q.x + q.y * I) / Real.sqrt 2 - (p.x + p.y * I) / Real.sqrt 2
+    simp only [HeisenbergGroup.mul_x, HeisenbergGroup.mul_y, Complex.ofReal_add]
+    ring
+
+/-- The translation underlying the Fock action. -/
+theorem smul_eq (p : HeisenbergGroup ℝ) (ζ : ℂ) :
+    p • ζ = ζ - (p.x + p.y * I) / Real.sqrt 2 :=
+  (rfl)
+
+/-- The inverse translation used in the multiplier action. -/
+theorem inv_smul_eq (p : HeisenbergGroup ℝ) (ζ : ℂ) :
+    p⁻¹ • ζ = ζ + (p.x + p.y * I) / Real.sqrt 2 := by
+  rw [smul_eq, HeisenbergGroup.inv_x, HeisenbergGroup.inv_y]
+  push_cast
+  ring
+
+end FockHeisenberg
+
+open scoped FockHeisenberg
+
+/-- The exponential multiplier in the Fock action. -/
+def fockHeisenbergCocycle (p : HeisenbergGroup ℝ) (ζ : ℂ) : ℂ :=
+  cexp ((p.z - p.x * p.y / 2) * I - (p.x ^ 2 + p.y ^ 2) / 4 -
+    (p.x - p.y * I) * ζ / Real.sqrt 2)
+
+/-- The Fock multiplier in real coordinates. -/
+theorem fockHeisenbergCocycle_apply (p : HeisenbergGroup ℝ) (ζ : ℂ) :
+    fockHeisenbergCocycle p ζ =
+      cexp ((p.z - p.x * p.y / 2) * I - (p.x ^ 2 + p.y ^ 2) / 4 -
+        (p.x - p.y * I) * ζ / Real.sqrt 2) :=
+  (rfl)
+
+/-- The Fock multiplier satisfies the normalized cocycle identity. -/
+theorem isMultiplierCocycle_fockHeisenbergCocycle :
+    IsMultiplierCocycle fockHeisenbergCocycle := by
+  refine .mk' (by simp [fockHeisenbergCocycle_apply]) ?_
+  intro p q ζ
+  rw [FockHeisenberg.inv_smul_eq]
+  simp only [fockHeisenbergCocycle_apply, HeisenbergGroup.mul_x, HeisenbergGroup.mul_y,
+    HeisenbergGroup.mul_z, ← Complex.exp_add]
+  push_cast
+  congr 1
+  field_simp [Complex.ofReal_sqrt_ne_zero two_pos]
+  linear_combination
+    4 * (I * (p.x * q.y - q.x * p.y) - p.x * q.x - p.y * q.y) * Complex.sq_ofReal_sqrt_two -
+      8 * (p.y : ℂ) * q.y * I_sq
+
+/-- The multiplier action of the Fock cocycle is the Fock action. -/
+theorem multiplierAction_fockHeisenbergCocycle :
+    multiplierAction fockHeisenbergCocycle = fockHeisenbergAction := by
+  funext p F ζ
+  rw [multiplierAction_apply, FockHeisenberg.inv_smul_eq, fockHeisenbergAction_apply,
+    fockHeisenbergCocycle_apply]
+
 /-- The unit of the Heisenberg group acts trivially. -/
 @[simp]
 theorem fockHeisenbergAction_one (F : ℂ → ℂ) : fockHeisenbergAction 1 F = F := by
-  ext ζ
-  simp [fockHeisenbergAction_apply]
+  rw [← multiplierAction_fockHeisenbergCocycle]
+  exact isMultiplierCocycle_fockHeisenbergCocycle.multiplierAction_one F
 
 /-- `fockHeisenbergAction` is multiplicative in the group element. -/
 theorem fockHeisenbergAction_mul (p q : HeisenbergGroup ℝ) (F : ℂ → ℂ) :
     fockHeisenbergAction (p * q) F = fockHeisenbergAction p (fockHeisenbergAction q F) := by
-  ext ζ
-  simp only [fockHeisenbergAction_apply, HeisenbergGroup.mul_x, HeisenbergGroup.mul_y,
-    HeisenbergGroup.mul_z]
-  rw [← mul_assoc, ← Complex.exp_add]
-  push_cast
-  congr 2
-  · field_simp [Complex.ofReal_sqrt_ne_zero two_pos]
-    linear_combination
-      4 * (I * (p.x * q.y - q.x * p.y) - p.x * q.x - p.y * q.y) * Complex.sq_ofReal_sqrt_two -
-        8 * (p.y : ℂ) * q.y * I_sq
-  · ring
+  rw [← multiplierAction_fockHeisenbergCocycle]
+  exact isMultiplierCocycle_fockHeisenbergCocycle.multiplierAction_mul p q F
 
 /-- **The intertwining identity for the Bargmann kernel**: for every function `f` on the line, the
 integral transform of `u ↦ e^{i(z + yu)} f(u + x)` is `fockHeisenbergAction (x, y, z)` applied to
