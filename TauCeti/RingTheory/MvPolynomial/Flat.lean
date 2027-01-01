@@ -14,6 +14,8 @@ import Mathlib.Algebra.MvPolynomial.Equiv
 import Mathlib.RingTheory.MvPolynomial.Basic
 import Mathlib.RingTheory.TensorProduct.MvPolynomial
 import TauCeti.Algebra.MvPolynomial.Variables
+import TauCeti.Data.Finsupp.DivMod
+import TauCeti.Logic.Equiv.Sum
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
@@ -55,6 +57,9 @@ Frobenius lifts of the shape `X i ↦ X i ^ p * u i`, as on free `δ_log`-rings.
 * `MvPolynomial.faithfullyFlat_aeval_X_inl_pow_mul_X_inr`: substituting
   `X (inl i) ^ n * X (inr i)` for every `X i` is a faithfully flat ring homomorphism
   `MvPolynomial ι R →+* MvPolynomial (ι ⊕ ι) R`.
+* `MvPolynomial.faithfullyFlat_aeval_sumElim_X_pow_mul_X_shift`: for variables `X i` and `Y i k`
+  with `k : ℕ`, the substitution `X i ↦ X i ^ n * Y i 0`, `Y i k ↦ Y i (k + 1)` is a faithfully flat
+  endomorphism.
 -/
 
 public section
@@ -239,53 +244,6 @@ section XPowMulX
 
 variable {ι : Type*}
 
-/-- Every exponent `v` on `ι ⊕ ι` is uniquely of the form `k + (n • u, u)`, where at each `i` either
-the first coordinate of `k` is below `n` or the second one is zero. -/
-private theorem bijective_add_sumElim_nsmul {n : ℕ} (hn : n ≠ 0) :
-    Function.Bijective fun x : (ι →₀ ℕ) ×
-        {k : ι ⊕ ι →₀ ℕ // ∀ i, k (.inl i) < n ∨ k (.inr i) = 0} ↦
-      (x.2 : ι ⊕ ι →₀ ℕ) + Finsupp.sumElim (n • x.1) x.1 := by
-  refine ⟨fun ⟨u, k, hk⟩ ⟨u', k', hk'⟩ h ↦ ?_, fun v ↦ ?_⟩
-  · have hu : u = u' := by
-      ext i
-      have h₁ := DFunLike.congr_fun h (.inl i)
-      have h₂ := DFunLike.congr_fun h (.inr i)
-      simp only [add_apply, Finsupp.sumElim_inl, Finsupp.sumElim_inr, smul_apply,
-        smul_eq_mul] at h₁ h₂
-      have hi := hk i
-      have hi' := hk' i
-      rcases lt_trichotomy (u i) (u' i) with hlt | heq | hlt
-      · have := Nat.mul_le_mul_left n (Nat.succ_le_of_lt hlt)
-        rw [Nat.mul_succ] at this
-        omega
-      · exact heq
-      · have := Nat.mul_le_mul_left n (Nat.succ_le_of_lt hlt)
-        rw [Nat.mul_succ] at this
-        omega
-    subst hu
-    simpa using h
-  · let u : ι →₀ ℕ := Finsupp.zipWith (fun a b ↦ min (a / n) b) (by simp)
-      (v.comapDomain .inl Sum.inl_injective.injOn) (v.comapDomain .inr Sum.inr_injective.injOn)
-    have hu (i : ι) : u i = min (v (.inl i) / n) (v (.inr i)) := by simp [u]
-    have hdiv (i : ι) := Nat.div_add_mod (v (.inl i)) n
-    have hmod (i : ι) := Nat.mod_lt (v (.inl i)) (Nat.pos_of_ne_zero hn)
-    have hle (i : ι) : n * u i ≤ v (.inl i) := by
-      rw [hu]
-      exact (Nat.mul_le_mul_left n (min_le_left _ _)).trans (Nat.mul_div_le _ _)
-    refine ⟨⟨u, v - Finsupp.sumElim (n • u) u, fun i ↦ ?_⟩, Finsupp.ext ?_⟩
-    · simp only [Finsupp.tsub_apply, Finsupp.sumElim_inl, Finsupp.sumElim_inr, smul_apply,
-        smul_eq_mul]
-      rcases le_total (v (.inl i) / n) (v (.inr i)) with h | h
-      · rw [hu, min_eq_left h]
-        have := hdiv i
-        have := hmod i
-        omega
-      · rw [hu, min_eq_right h]
-        omega
-    · rintro (i | i)
-      · simpa using Nat.sub_add_cancel (hle i)
-      · simpa using Nat.sub_add_cancel (by rw [hu]; exact min_le_right _ _)
-
 /-- Substituting `X (inl i) ^ n * X (inr i)` for `X i` is a faithfully flat ring homomorphism
 `MvPolynomial ι R → MvPolynomial (ι ⊕ ι) R`. For `n ≠ 0` the target is free over the source, on the
 monomials in which, for each `i`, the exponent of `X (inl i)` is below `n` or that of `X (inr i)` is
@@ -296,7 +254,7 @@ theorem faithfullyFlat_aeval_X_inl_pow_mul_X_inr (R ι : Type*) [CommRing R] (n 
   rcases eq_or_ne n 0 with rfl | hn
   · simpa [rename_eq_aeval, Function.comp_def] using
       faithfullyFlat_rename (R := R) (Sum.inr_injective (α := ι) (β := ι))
-  let e := Equiv.ofBijective _ (bijective_add_sumElim_nsmul (ι := ι) hn)
+  let e := Equiv.ofBijective _ (Finsupp.bijective_add_sumElim_nsmul (σ := ι) hn)
   have : Nonempty {k : ι ⊕ ι →₀ ℕ // ∀ i, k (.inl i) < n ∨ k (.inr i) = 0} := ⟨⟨0, by simp⟩⟩
   refine .of_basis_mul _ (basisMonomials ι R) (fun k ↦ monomial k.val 1)
     ((basisMonomials (ι ⊕ ι) R).reindex e.symm) fun u k ↦ ?_
@@ -306,11 +264,36 @@ theorem faithfullyFlat_aeval_X_inl_pow_mul_X_inr (R ι : Type*) [CommRing R] (n 
     induction u using Finsupp.induction_linear with
     | zero => simp
     | add u v hu hv =>
-      rw [← mul_one (1 : R), ← monomial_mul_monomial, map_mul, hu, hv, monomial_mul_monomial,
-        smul_add, Finsupp.sumElim_add]
+      have hmul : (monomial (u + v) 1 : MvPolynomial ι R) = monomial u 1 * monomial v 1 := by
+        simp [monomial_mul_monomial]
+      rw [hmul, map_mul, hu, hv]
+      simp [monomial_mul_monomial, smul_add, Finsupp.sumElim_add]
     | single i m =>
-      simp [aeval_monomial, mul_pow, X_pow_eq_monomial, monomial_pow, mul_comm m n]
+      simp [aeval_monomial, mul_pow, X_pow_eq_monomial, monomial_pow, mul_comm m n,
+        -Finsupp.single_mul]
   simp [e, hmon, monomial_mul_monomial]
+
+/-- The substitution `X (inl i) ↦ X (inl i) ^ n * X (inr (i, 0))`,
+`X (inr (i, k)) ↦ X (inr (i, k + 1))` is a faithfully flat endomorphism of
+`MvPolynomial (ι ⊕ ι × ℕ) R`. -/
+theorem faithfullyFlat_aeval_sumElim_X_pow_mul_X_shift (R ι : Type*) [CommRing R] (n : ℕ) :
+    (aeval (Sum.elim (fun i ↦ X (.inl i) ^ n * X (.inr (i, 0))) fun u ↦ X (.inr (u.1, u.2 + 1))) :
+      MvPolynomial (ι ⊕ ι × ℕ) R →ₐ[R] MvPolynomial (ι ⊕ ι × ℕ) R).toRingHom.FaithfullyFlat := by
+  -- With the `X (inr (i, k))` as coefficients, it is the substitution of `X i ^ n * Y i` for `X i`,
+  -- up to renumbering the variables.
+  let e := sumAlgEquiv R ι (ι × ℕ)
+  let σ : (ι ⊕ ι) ⊕ ι × ℕ ≃ ι ⊕ ι × ℕ :=
+    (Equiv.sumAssoc ι ι (ι × ℕ)).trans ((Equiv.refl ι).sumCongr (Equiv.sumProdNat ι))
+  let ψ := (sumAlgEquiv R (ι ⊕ ι) (ι × ℕ)).symm.trans (renameEquiv R σ)
+  let θ : MvPolynomial ι (MvPolynomial (ι × ℕ) R) →ₐ[MvPolynomial (ι × ℕ) R]
+      MvPolynomial (ι ⊕ ι) (MvPolynomial (ι × ℕ) R) := aeval fun i ↦ X (.inl i) ^ n * X (.inr i)
+  have h : aeval (Sum.elim (fun i ↦ X (.inl i) ^ n * X (.inr (i, 0)))
+      fun u ↦ X (.inr (u.1, u.2 + 1))) =
+        ψ.toAlgHom.comp ((θ.restrictScalars R).comp e.toAlgHom) :=
+    MvPolynomial.algHom_ext <| by rintro (i | u) <;> simp [ψ, e, θ, σ]
+  rw [h]
+  exact (RingHom.FaithfullyFlat.comp (.of_bijective e.bijective)
+    (faithfullyFlat_aeval_X_inl_pow_mul_X_inr _ ι n)).comp (.of_bijective ψ.bijective)
 
 end XPowMulX
 

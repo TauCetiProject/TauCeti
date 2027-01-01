@@ -16,6 +16,7 @@ import Mathlib.RingTheory.Localization.BaseChange
 import TauCeti.Algebra.Module.LocalizedModule.Away.Basic
 import TauCeti.RingTheory.Flat.TensorProduct
 import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.Ideal.Quotient.EquivOfEqKer
 import TauCeti.RingTheory.Regular.TensorProduct
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
@@ -148,8 +149,9 @@ theorem _root_.RingHom.FaithfullyFlat.of_isLocalizationAway_of_ker_eq_span
     {h : R₀ →+* S₀} (hh : h.FaithfullyFlat) (hhf : h.comp π = ρ.comp f) : f.FaithfullyFlat := by
   -- Identify `R₀` with `R ⧸ (x)`, and regard `S₀` as a faithfully flat algebra over it.
   let e : R ⧸ Ideal.span {x} ≃+* R₀ :=
-    (Ideal.quotEquivOfEq hπx.symm).trans (RingHom.quotientKerEquivOfSurjective hπ)
-  have he (r : R) : h (e (Ideal.Quotient.mk _ r)) = ρ (f r) := RingHom.congr_fun hhf r
+    RingHom.quotientEquivOfEqKer hπ hπx.symm
+  have he (r : R) : h (e (Ideal.Quotient.mk _ r)) = ρ (f r) := by
+    simpa [e] using RingHom.congr_fun hhf r
   have hh' : (h.comp e.toRingHom).FaithfullyFlat :=
     .comp (.of_bijective e.bijective) hh
   algebraize [f, g, h.comp e.toRingHom, (algebraMap S Sₓ).comp f, ρ.comp f]
@@ -165,11 +167,11 @@ theorem _root_.RingHom.FaithfullyFlat.of_isLocalizationAway_of_ker_eq_span
   let ρ' : S →ₗ[R] S₀ := (AlgHom.mk' ρ fun r s ↦ by
     simp [Algebra.smul_def, RingHom.algebraMap_toAlgebra]).toLinearMap
   have hρ' : LinearMap.ker ρ' = x • (⊤ : Submodule R S) := by
-    ext s
-    have : ρ s = 0 ↔ s ∈ Ideal.span {f x} := by rw [← hρx, RingHom.mem_ker]
-    refine this.trans ?_
-    rw [Ideal.mem_span_singleton', Submodule.mem_smul_pointwise_iff_exists]
-    simp [Algebra.smul_def, RingHom.algebraMap_toAlgebra, mul_comm]
+    have h : LinearMap.ker ρ' = (RingHom.ker ρ).restrictScalars R := by
+      ext s
+      simp [ρ']
+    rw [h, hρx, ← Submodule.ideal_span_singleton_smul, Ideal.smul_top_eq_map, Ideal.map_span,
+      Set.image_singleton, RingHom.algebraMap_toAlgebra]
   let E : QuotSMulTop x S ≃ₗ[R ⧸ Ideal.span {x}] S₀ :=
     ((Submodule.quotEquivOfEq _ _ hρ'.symm).trans
       (ρ'.quotKerEquivOfSurjective hρ)).extendScalarsOfSurjective Ideal.Quotient.mk_surjective

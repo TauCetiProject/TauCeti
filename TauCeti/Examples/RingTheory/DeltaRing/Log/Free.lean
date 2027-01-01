@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Ideal.Int
-public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import TauCeti.RingTheory.DeltaRing.Localization
 public import TauCeti.RingTheory.DeltaRing.Log.Free.Flat
 
@@ -67,8 +66,8 @@ example : (lift (DeltaLogStructure.units 2 ℤ) (RingHom.id ℤ) (isDeltaMap_id 
     fun _ : Unit ↦ -1).ringHom (Y () 0) = -1 := by
   simp [delta_int]
 
--- A `δ_log`-ring over `(A, M)` and a family in its monoid give exactly one morphism out of the free
--- `δ_log`-ring.
+-- A `δ_log`-ring over `(A, M)` with commutative monoid and a family in its monoid give exactly one
+-- morphism out of the free `δ_log`-ring.
 example {p : ℕ} [Fact p.Prime] {A M B L S : Type*} [CommRing A] [DeltaRing p A] [Monoid M]
     {α : M →* A} (D : DeltaLogStructure p α) [CommRing B] [DeltaRing p B] [CommMonoid L]
     {γ : L →* B} (E : DeltaLogStructure p γ) (f : D.Hom E) (g : S → L) :

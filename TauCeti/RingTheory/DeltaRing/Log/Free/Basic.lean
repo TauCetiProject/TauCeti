@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Group.FreeCommMonoidCharacter
 public import TauCeti.RingTheory.DeltaRing.Log.Coprod
+public import TauCeti.RingTheory.DeltaRing.Log.Generators
 public import TauCeti.RingTheory.DeltaRing.MvPolynomial
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 
@@ -29,17 +29,15 @@ For `A = ℤ_(p)` and one generator this is the ring `ℤ_(p){x}_δlog` of Koshi
 
 If `A` itself carries a `δ_log`-structure `D` on a prelog structure `M → A`, the free `δ_log`-ring
 on `S` over `(A, M)` has the same underlying ring, and the prelog structure is the sum of `M` and
-the free commutative monoid on `S`. Morphisms of `δ_log`-rings from it to `(B, L)` correspond to
-pairs of a morphism `(A, M) → (B, L)` and a map `S → L`. There is no hypothesis on the `p`-torsion
-of `A` or `B`.
+the free commutative monoid on `S`. For commutative `L`, morphisms of `δ_log`-rings from it to
+`(B, L)` correspond to pairs of a morphism `(A, M) → (B, L)` and a map `S → L`. There is no
+hypothesis on the `p`-torsion of `A` or `B`.
 
 The free commutative monoid on `S` is `Multiplicative (S →₀ ℕ)`, with generators
 `ofAdd (single s 1)`.
 
 ## Main definitions
 
-* `TauCeti.DeltaLogStructure.ofGenerators`: the `δ_log`-structure on a prelog structure
-  `s ↦ x s` from the free commutative monoid, with prescribed values `y s` on the generators.
 * `TauCeti.FreeDeltaLogAlgebra p A S`: the free `δ_log`-`A`-algebra on `S`, with generators
   `TauCeti.FreeDeltaLogAlgebra.X s` and `TauCeti.FreeDeltaLogAlgebra.Y s n` standing for `x_s` and
   `y_{s,n}`.
@@ -52,6 +50,14 @@ The free commutative monoid on `S` is `Multiplicative (S →₀ ℕ)`, with gene
 
 * T. Koshikawa, *Logarithmic prismatic cohomology I*, arXiv:2007.14037v3, §2, Remark 2.6,
   Notation 2.7 and Lemma 2.11.
+
+The Lean development is modelled on two formalizations in this library, `TauCeti.FreeDeltaRing`
+(`TauCeti.RingTheory.DeltaRing.Free`) and `TauCeti.FreeDeltaAlgebra`
+(`TauCeti.RingTheory.DeltaRing.FreeAlgebra`). Adapted from them are the presentation as a type
+synonym with an equivalence `equivMvPolynomial` to a polynomial ring, the generators and their
+`delta`, `delta_iterate` and `frobenius` lemmas, extensionality on the generators by induction on
+the number of applications of `δ`, and the construction of `lift` by evaluating polynomials at the
+iterates of `δ`.
 -/
 
 public section
@@ -64,83 +70,12 @@ namespace TauCeti
 
 open DeltaRing
 
-namespace DeltaLogStructure
-
-section Generators
-
-variable {p : ℕ} {A S : Type*} [CommRing A] [DeltaRing p A]
-
-/-- Two `δ_log`-structures on a prelog structure from the free commutative monoid on `S` agreeing on
-the generators are equal. -/
-theorem ext_generators {α : Multiplicative (S →₀ ℕ) →* A} {D E : DeltaLogStructure p α}
-    (h : ∀ s, D.deltaLog (ofAdd (single s 1)) = E.deltaLog (ofAdd (single s 1))) : D = E := by
-  ext m
-  induction m using Multiplicative.rec with | ofAdd m =>
-  induction m using Finsupp.induction_linear with
-  | zero => simp
-  | add m n hm hn => rw [ofAdd_add, D.deltaLog_mul, E.deltaLog_mul, hm, hn]
-  | single s n =>
-    induction n with
-    | zero => simp
-    | succ n ih => rw [single_add, ofAdd_add, D.deltaLog_mul, E.deltaLog_mul, ih, h]
-
-variable [Fact p.Prime] (x y : S → A) (h : ∀ s, x s ^ p * y s = delta p (x s))
-
-variable (p) in
-omit [DeltaRing p A] in
-/-- The monoid homomorphism `w_log` of `ofGenerators`, sending `s` to `(1, y s)`. -/
-private def wittLogGenerators : Multiplicative (S →₀ ℕ) →* TruncatedWittVector p 2 A :=
-  freeCommMonoidCharEquiv.symm fun s ↦ TruncatedWittVector.mk p ![1, y s]
-
-omit [DeltaRing p A] in
-private theorem wittLogGenerators_coeff_zero (m : Multiplicative (S →₀ ℕ)) :
-    (wittLogGenerators p y m).coeff 0 = 1 := by
-  have h : (TruncatedWittVector.constantCoeff (p := p) (n := 2) (A := A)).toMonoidHom.comp
-      (wittLogGenerators p y) = 1 :=
-    freeCommMonoidCharEquiv.injective <| funext fun s ↦ by
-      simp [wittLogGenerators, TruncatedWittVector.constantCoeff_apply]
-  simpa [TruncatedWittVector.constantCoeff_apply] using DFunLike.congr_fun h m
-
-include h in
-private theorem wittSection_eq_teichmuller_mul_wittLogGenerators (m : Multiplicative (S →₀ ℕ)) :
-    wittSection p A (freeCommMonoidCharEquiv.symm x m) =
-      WittVector.truncate 2 (WittVector.teichmuller p (freeCommMonoidCharEquiv.symm x m)) *
-        wittLogGenerators p y m := by
-  have h : ((wittSection p A).toMonoidHom.comp
-        (freeCommMonoidCharEquiv.symm x)) =
-      ((WittVector.truncate (p := p) (R := A) 2).toMonoidHom.comp
-        ((WittVector.teichmuller p).comp (freeCommMonoidCharEquiv.symm x))) *
-          wittLogGenerators p y :=
-    freeCommMonoidCharEquiv.injective <| funext fun s ↦ by
-      ext i
-      fin_cases i
-      · simp [wittLogGenerators]
-      · simp [wittLogGenerators, TruncatedWittVector.mul_coeff_one,
-          WittVector.teichmuller_coeff_pos p _ 1 one_pos, h]
-  exact DFunLike.congr_fun h m
-
-/-- The `δ_log`-structure on the prelog structure `s ↦ x s` from the free commutative monoid on `S`,
-with `δ_log s = y s` on the generators, for elements with `x s ^ p * y s = δ (x s)`. -/
-def ofGenerators : DeltaLogStructure p (freeCommMonoidCharEquiv.symm x) :=
-  equivWittLog.symm ⟨wittLogGenerators p y, wittLogGenerators_coeff_zero y,
-    wittSection_eq_teichmuller_mul_wittLogGenerators x y h⟩
-
-/-- The `δ_log`-structure `ofGenerators x y h` has the value `y s` on the generator `s`. -/
-@[simp]
-theorem deltaLog_ofGenerators (s : S) :
-    (ofGenerators x y h).deltaLog (ofAdd (single s 1)) = y s := by
-  simp [ofGenerators, wittLogGenerators]
-
-end Generators
-
-end DeltaLogStructure
-
 /-- The free `δ_log`-algebra on a type `S` over a ring `A`, for the prime `p`: the polynomial ring
 `A[x_s, y_{s,n} | s ∈ S, n ∈ ℕ]`. When `A` is a `δ`-ring it carries the `δ`-structure with
 `δ x_s = x_s ^ p * y_{s,0}` and `δ y_{s,n} = y_{s,n+1}`, and the `δ_log`-structure `logStructure`
-with `δ_log x_s = y_{s,0}`. It is free on `S` among `δ_log`-rings under `A`
-(`TauCeti.FreeDeltaLogAlgebra.homEquiv`). The ring does not depend on `p`, but its `δ`-structure
-does. -/
+with `δ_log x_s = y_{s,0}`. It is free on `S` among `δ_log`-rings `(B, L)` under `A` with `L`
+commutative (`TauCeti.FreeDeltaLogAlgebra.homEquiv`). The ring does not depend on `p`, but its
+`δ`-structure does. -/
 def FreeDeltaLogAlgebra (_p : ℕ) (A : Type*) [CommRing A] (S : Type*) : Type _ :=
   MvPolynomial (S ⊕ S × ℕ) A
 
@@ -368,9 +303,9 @@ private theorem isDeltaMap_liftRingHom {f : A →+* B} (hf : IsDeltaMap p f) (g 
   · rw [liftRingHom_Y, liftRingHom_Y, Function.iterate_succ_apply']
 
 variable (E) in
-/-- The morphism of `δ_log`-rings from the free `δ_log`-`A`-algebra on `S` to `(B, L)` attached to a
-`δ`-map `f : A → B` and a map `g : S → L`. It sends the generator `s` of the monoid to `g s`, and
-the variable `y_{s,n}` to `δ^[n] (δ_log (g s))` (`lift_ringHom_Y`). -/
+/-- For commutative `L`, the morphism of `δ_log`-rings from the free `δ_log`-`A`-algebra on `S` to
+`(B, L)` attached to a `δ`-map `f : A → B` and a map `g : S → L`. It sends the generator `s` of the
+monoid to `g s`, and the variable `y_{s,n}` to `δ^[n] (δ_log (g s))` (`lift_ringHom_Y`). -/
 def lift (f : A →+* B) (hf : IsDeltaMap p f) (g : S → L) : (logStructure p A S).Hom E where
   ringHom := liftRingHom E f g
   monoidHom := freeCommMonoidCharEquiv.symm g
@@ -413,9 +348,9 @@ theorem lift_ringHom_Y (s : S) (n : ℕ) :
   liftRingHom_Y f g s n
 
 variable (A S E) in
-/-- **The universal property of the free `δ_log`-algebra** (Koshikawa, Lemma 2.11): morphisms of
-`δ_log`-rings from the free `δ_log`-`A`-algebra on `S` to `(B, L)` correspond to pairs of a `δ`-map
-`A → B` and a map `S → L`. -/
+/-- **The universal property of the free `δ_log`-algebra** (Koshikawa, Lemma 2.11): for
+commutative `L`, morphisms of `δ_log`-rings from the free `δ_log`-`A`-algebra on `S` to `(B, L)`
+correspond to pairs of a `δ`-map `A → B` and a map `S → L`. -/
 def homEquiv : (logStructure p A S).Hom E ≃ {f : A →+* B // IsDeltaMap p f} × (S → L) where
   toFun F := (⟨F.ringHom.comp (algebraMap A _),
     (⟨F.map_delta⟩ : IsDeltaMap p F.ringHom).comp isDeltaMap_algebraMap⟩,
@@ -455,11 +390,21 @@ variable {p : ℕ} [Fact p.Prime] {A M : Type*} [CommRing A] [DeltaRing p A] [Mo
 the free commutative monoid on `S`). Its underlying `δ`-ring is the free `δ_log`-`A`-algebra on `S`,
 and its prelog structure is the sum of `M → A` and the free commutative monoid on `S`, which maps to
 the monomials in the generators `x_s`, with the `δ_log`-structure `DeltaLogStructure.coprod`. -/
-abbrev free : DeltaLogStructure p
+def free : DeltaLogStructure p
     (((algebraMap A (FreeDeltaLogAlgebra p A S) : A →* FreeDeltaLogAlgebra p A S).comp α).coprod
       (freeCommMonoidCharEquiv.symm FreeDeltaLogAlgebra.X)) :=
   (D.map (algebraMap A _) FreeDeltaLogAlgebra.isDeltaMap_algebraMap.map_delta).coprod
     (FreeDeltaLogAlgebra.logStructure p A S)
+
+/-- `δ_log (m, n) = δ_log m + δ_log n + p * δ_log m * δ_log n` in the free `δ_log`-ring over
+`(A, M)`, where `δ_log m` is a scalar and `δ_log n` is computed in the free `δ_log`-`A`-algebra. -/
+@[simp]
+theorem deltaLog_free (x : M × Multiplicative (S →₀ ℕ)) :
+    (D.free S).deltaLog x =
+      algebraMap A _ (D.deltaLog x.1) + (FreeDeltaLogAlgebra.logStructure p A S).deltaLog x.2 +
+        p * algebraMap A _ (D.deltaLog x.1) *
+          (FreeDeltaLogAlgebra.logStructure p A S).deltaLog x.2 := by
+  simp [free]
 
 /-- The structure morphism from a `δ_log`-ring `(A, M)` to the free `δ_log`-ring on `S` over it. -/
 def toFree : Hom D (D.free S) :=
@@ -473,6 +418,31 @@ theorem toFree_ringHom : (D.toFree S).ringHom = algebraMap A (FreeDeltaLogAlgebr
 theorem toFree_monoidHom : (D.toFree S).monoidHom = MonoidHom.inl M _ := by
   simp [toFree]
 
+/-- The inclusion of the first summand of `D.free S`. -/
+private def freeInl : Hom (D.map (algebraMap A (FreeDeltaLogAlgebra p A S))
+    FreeDeltaLogAlgebra.isDeltaMap_algebraMap.map_delta) (D.free S) :=
+  Hom.coprodInl _ _
+
+@[simp]
+private theorem freeInl_ringHom : (freeInl D S).ringHom = RingHom.id _ :=
+  Hom.coprodInl_ringHom _ _
+
+@[simp]
+private theorem freeInl_monoidHom : (freeInl D S).monoidHom = MonoidHom.inl M _ :=
+  Hom.coprodInl_monoidHom _ _
+
+/-- The inclusion of the second summand of `D.free S`. -/
+private def freeInr : Hom (FreeDeltaLogAlgebra.logStructure p A S) (D.free S) :=
+  Hom.coprodInr _ _
+
+@[simp]
+private theorem freeInr_ringHom : (freeInr D S).ringHom = RingHom.id _ :=
+  Hom.coprodInr_ringHom _ _
+
+@[simp]
+private theorem freeInr_monoidHom : (freeInr D S).monoidHom = MonoidHom.inr M _ :=
+  Hom.coprodInr_monoidHom _ _
+
 variable {D S} in
 /-- Two morphisms of `δ_log`-rings out of the free `δ_log`-ring on `S` over `(A, M)` that agree on
 `(A, M)` and on the generators are equal. -/
@@ -484,17 +454,20 @@ theorem free_hom_ext {B L : Type*} [CommRing B] [DeltaRing p B] [Monoid L] {γ :
   have hr := congrArg Hom.ringHom hD
   have hm := congrArg Hom.monoidHom hD
   simp only [Hom.comp_ringHom, Hom.comp_monoidHom, toFree_ringHom, toFree_monoidHom] at hr hm
-  have h : F.comp (Hom.coprodInr _ _) = G.comp (Hom.coprodInr _ _) :=
+  have h : F.comp (freeInr D S) = G.comp (freeInr D S) :=
     FreeDeltaLogAlgebra.hom_ext (by simpa using hr) (by simpa using hS)
-  exact Hom.coprod_ext (Hom.ext (by simpa using congrArg Hom.ringHom h) (by simpa using hm)) h
+  have h' : F.comp (freeInl D S) = G.comp (freeInl D S) :=
+    Hom.ext (by simpa using congrArg Hom.ringHom h) (by simpa using hm)
+  -- `D.free S` is a sum of `δ_log`-structures by definition, with inclusions `freeInl`, `freeInr`.
+  exact Hom.coprod_ext h' h
 
 section Lift
 
 variable {D S} {B L : Type*} [CommRing B] [DeltaRing p B] [CommMonoid L] {γ : L →* B}
   {E : DeltaLogStructure p γ}
 
-/-- The morphism of `δ_log`-rings from the free `δ_log`-ring on `S` over `(A, M)` to `(B, L)`
-attached to a morphism `f : (A, M) → (B, L)` and a map `g : S → L`. -/
+/-- For commutative `L`, the morphism of `δ_log`-rings from the free `δ_log`-ring on `S` over
+`(A, M)` to `(B, L)` attached to a morphism `f : (A, M) → (B, L)` and a map `g : S → L`. -/
 def freeLift (f : Hom D E) (g : S → L) : Hom (D.free S) E :=
   Hom.coprodLift
     (mapLift _ f (FreeDeltaLogAlgebra.lift E f.ringHom ⟨f.map_delta⟩ g).ringHom
@@ -522,8 +495,8 @@ theorem freeLift_comp_toFree : (freeLift f g).comp (D.toFree S) = f :=
 
 variable (D S E) in
 /-- **The universal property of the free `δ_log`-ring over a `δ_log`-ring** (Koshikawa, Lemma 2.11
-and Notation 2.7): morphisms of `δ_log`-rings from the free `δ_log`-ring on `S` over `(A, M)` to
-`(B, L)` correspond to pairs of a morphism `(A, M) → (B, L)` and a map `S → L`. -/
+and Notation 2.7): for commutative `L`, morphisms of `δ_log`-rings from the free `δ_log`-ring on `S`
+over `(A, M)` to `(B, L)` correspond to pairs of a morphism `(A, M) → (B, L)` and a map `S → L`. -/
 def freeHomEquiv : Hom (D.free S) E ≃ Hom D E × (S → L) where
   toFun F := (F.comp (D.toFree S), fun s ↦ F.monoidHom (1, ofAdd (single s 1)))
   invFun fg := freeLift fg.1 fg.2

@@ -8,9 +8,7 @@ module
 public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import TauCeti.RingTheory.DeltaRing.Log.Free.Basic
 
-import Mathlib.Algebra.Field.ZMod
 import Mathlib.RingTheory.MvPolynomial.Localization
-import Mathlib.RingTheory.TensorProduct.MvPolynomial
 import Mathlib.RingTheory.ZMod
 import TauCeti.RingTheory.Flat.Glueing
 import TauCeti.RingTheory.MvPolynomial.Expand
@@ -78,42 +76,8 @@ private theorem isTriangular_triangularFamily (hp : IsUnit (p : R)) :
   · exact ⟨1, 0, by simp, by simp [triangularFamily]⟩
   · exact ⟨hp.unit, 1, by simp, by simp [triangularFamily]⟩
   · refine ⟨hp.unit, X (.inr (s, n)) ^ p, fun j hj ↦ ?_, by simp [triangularFamily]⟩
-    cases subsingleton_or_nontrivial R
-    · simp [Subsingleton.elim (X (.inr (s, n)) ^ p) (0 : MvPolynomial (S ⊕ S × ℕ) R)] at hj
-    · have := vars_pow _ _ hj
-      rw [vars_X, Finset.mem_singleton] at this
-      simp [this, InvImage]
-
-/-- The bijection `(S ⊕ S) ⊕ S × ℕ ≃ S ⊕ S × ℕ` that inserts the second copy of `S` as `S × {0}`. -/
-private def shiftEquiv : (S ⊕ S) ⊕ S × ℕ ≃ S ⊕ S × ℕ where
-  toFun
-    | .inl (.inl s) => .inl s
-    | .inl (.inr s) => .inr (s, 0)
-    | .inr (s, n) => .inr (s, n + 1)
-  invFun
-    | .inl s => .inl (.inl s)
-    | .inr (s, 0) => .inl (.inr s)
-    | .inr (s, n + 1) => .inr (s, n)
-  left_inv := by rintro ((s | s) | ⟨s, n⟩) <;> rfl
-  right_inv := by rintro (s | ⟨s, _ | n⟩) <;> rfl
-
-/-- The substitution `x_s ↦ x_s ^ p * y_{s,0}`, `y_{s,n} ↦ y_{s,n+1}` is faithfully flat. -/
-private theorem faithfullyFlat_shift :
-    (aeval (Sum.elim (fun s ↦ X (.inl s) ^ p * X (.inr (s, 0))) fun u ↦ X (.inr (u.1, u.2 + 1))) :
-      MvPolynomial (S ⊕ S × ℕ) R →ₐ[R] MvPolynomial (S ⊕ S × ℕ) R).toRingHom.FaithfullyFlat := by
-  -- With the `y_{s,n}` as coefficients, it is the substitution of `x_s ^ p * y_s` for `x_s`, up to
-  -- renumbering the variables.
-  let e := sumAlgEquiv R S (S × ℕ)
-  let ψ := (sumAlgEquiv R (S ⊕ S) (S × ℕ)).symm.trans (renameEquiv R (shiftEquiv S))
-  let θ : MvPolynomial S (MvPolynomial (S × ℕ) R) →ₐ[MvPolynomial (S × ℕ) R]
-      MvPolynomial (S ⊕ S) (MvPolynomial (S × ℕ) R) := aeval fun i ↦ X (.inl i) ^ p * X (.inr i)
-  have h : aeval (Sum.elim (fun s ↦ X (.inl s) ^ p * X (.inr (s, 0)))
-      fun u ↦ X (.inr (u.1, u.2 + 1))) =
-        ψ.toAlgHom.comp ((θ.restrictScalars R).comp e.toAlgHom) :=
-    MvPolynomial.algHom_ext <| by rintro (s | u) <;> simp [ψ, e, θ, shiftEquiv]
-  rw [h]
-  exact (RingHom.FaithfullyFlat.comp (.of_bijective e.bijective)
-    (faithfullyFlat_aeval_X_inl_pow_mul_X_inr _ S p)).comp (.of_bijective ψ.bijective)
+    have h := Finset.mem_singleton.mp (vars_X_subset (vars_pow _ _ hj))
+    simp [h, InvImage]
 
 variable {p R} in
 /-- `frobeniusSubst` is faithfully flat when `p` is invertible. -/
@@ -125,7 +89,7 @@ private theorem faithfullyFlat_frobeniusSubst_of_isUnit (hp : IsUnit (p : R)) :
     MvPolynomial.algHom_ext <| by
       rintro (s | ⟨s, n⟩) <;> simp [frobeniusSubst, e, triangularFamily, add_comm]
   rw [h]
-  exact (faithfullyFlat_shift p S R).comp (.of_bijective e.bijective)
+  exact (faithfullyFlat_aeval_sumElim_X_pow_mul_X_shift R S p).comp (.of_bijective e.bijective)
 
 /-- `frobeniusSubst` commutes with a change of coefficients. -/
 private theorem map_comp_frobeniusSubst {R' : Type*} [CommRing R'] (f : R →+* R') :
@@ -166,7 +130,7 @@ private theorem faithfullyFlat_frobeniusSubst_int :
       (MvPolynomial (S ⊕ S × ℕ) Q) := by rwa [hp]
   exact .of_isLocalizationAway_of_ker_eq_span hreg (by rwa [hp])
     (Sₓ := MvPolynomial (S ⊕ S × ℕ) Q) (faithfullyFlat_frobeniusSubst_of_isUnit S hQ)
-    (map_comp_frobeniusSubst p S ℤ (algebraMap ℤ Q)).symm
+    (by rw [MvPolynomial.algebraMap_def, map_comp_frobeniusSubst])
     hsurj hker hsurj (by rw [hp, hker]) hmod (map_comp_frobeniusSubst p S ℤ _).symm
 
 /-- `frobeniusSubst` is faithfully flat over every ring, by base change from `ℤ`. -/

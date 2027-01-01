@@ -5,10 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.MvPolynomial.Eval
 public import TauCeti.RingTheory.DeltaRing.WittSection
-
-import Mathlib.RingTheory.MvPolynomial.Basic
 
 /-!
 # `δ`-structures on polynomial rings
@@ -91,12 +88,19 @@ theorem isDeltaMap_C_mvPolynomial :
   letI := mvPolynomial (p := p) q
   ⟨fun a ↦ by simp [delta_ofWittSection, mvPolynomialWittSection]⟩
 
+/-- `δ` of a constant polynomial is the constant `δ a`, for the `δ`-structure `mvPolynomial q`. -/
+@[simp]
+theorem delta_mvPolynomial_C (a : A) : (mvPolynomial (p := p) q).delta (C a) = C (delta p a) :=
+  letI := mvPolynomial (p := p) q
+  ((isDeltaMap_C_mvPolynomial q).map_delta a).symm
+
 /-- `δ (X i) = q i` for the `δ`-structure `mvPolynomial q`. -/
 @[simp]
 theorem delta_mvPolynomial_X (i : σ) : (mvPolynomial (p := p) q).delta (X i) = q i := by
   simp [delta_ofWittSection, mvPolynomialWittSection]
 
 /-- The Frobenius of `mvPolynomial q` on the variables: `φ (X i) = X i ^ p + p * q i`. -/
+@[simp]
 theorem frobenius_mvPolynomial_X (i : σ) :
     @frobenius p (MvPolynomial σ A) _ _ (mvPolynomial q) (X i) =
       X i ^ p + (p : MvPolynomial σ A) * q i := by
