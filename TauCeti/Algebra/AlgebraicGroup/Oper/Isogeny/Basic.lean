@@ -8,17 +8,20 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Oper.Gauge
 public import TauCeti.LinearAlgebra.RootSystem.BasedHom
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Parabolic
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Filtration
 import TauCeti.Algebra.AlgebraicGroup.Oper.MapDomain
 
 /-!
 # Opers along a based isogeny
 
-Let `G → G'` be a central isogeny of split reductive groups with étale kernel, for instance the
-projection of a semisimple group onto its adjoint group. It maps a split maximal torus `T` of `G`
-onto a split maximal torus `T'` of `G'`. On characters it is an injective map `M' → M` which
-matches the roots of `G'` with those of `G`, and the coroots with the coroots: a homomorphism of
-root data `f : P' → P` in the sense of `RootPairing.Hom`. If `b'` is a base of `P'` and `b` is the
-matching base of `P`, then the notions of an oper for `G` and for `G'` correspond.
+Let `G → G'` be a central isogeny of split reductive groups with étale kernel. The projection of a
+semisimple group onto its adjoint group is an example if the centre of the group is étale, in
+particular in characteristic zero; for `SL₂` the prime `2` has to be invertible. The isogeny maps a
+split maximal torus `T` of `G` onto a split maximal torus `T'` of `G'`. On characters it is an
+injective map `M' → M` which matches the roots of `G'` with those of `G`, and the coroots with the
+coroots: a homomorphism of root data `f : P' → P` in the sense of `RootPairing.Hom`. If `b'` is a
+base of `P'` and `b` is the matching base of `P`, then the notions of an oper for `G` and for `G'`
+correspond.
 
 `BialgHom.IsBasedIsogeny` records the part of this structure that is used. Here `G → G'` is given by
 `φ : H' →ₐc[R] H`, and `T → G` and `T' → G'` are homomorphisms of affine groups given by `π` and
@@ -26,7 +29,8 @@ matching base of `P`, then the notions of an oper for `G` and for `G'` correspon
 (`BialgHom.IsBasedIsogeny.cocharacter_comp`), the homomorphism maps the gauge group `T(B) N(B)` of
 opers of `G` into that of `G'` (`BialgHom.IsBasedIsogeny.mapDomain_mem_operGaugeGroup`), and a
 connection on the trivial `G`-torsor is an oper exactly when its image on the trivial `G'`-torsor is
-one (`BialgHom.IsBasedIsogeny.isOper_derivationComp_iff`).
+one (`BialgHom.IsBasedIsogeny.isOper_derivationComp_iff`). As in `Derivation.IsOper`, the Borel
+reduction of the trivial torsor is always the constant one.
 
 This complements `TauCeti.Algebra.AlgebraicGroup.Oper.MapDomain`, where the torus of `G'` is taken
 to be `T` itself, acting through `T → G → G'`. The gauge group of opers of `G'` is then
@@ -45,8 +49,8 @@ to be `T` itself, acting through `T → G → G'`. The gauge group of opers of `
 * `RootPairing.Hom.mem_ker_pointsMap_weightMap_iff`: if `G'` is adjoint, the kernel of `T → T'` is
   the intersection of the kernels of the roots.
 * `BialgHom.IsBasedIsogeny.comp`: based isogenies compose.
-* `BialgHom.IsBasedIsogeny.operGaugeGroup_inf_ker_mapDomain`: if `N(B) → N'(B)` is injective, the
-  elements of `T(B) N(B)` which become trivial in `G'(B)` are the points of the kernel of `T → T'`.
+* `BialgHom.IsBasedIsogeny.operGaugeGroup_inf_ker_mapDomain`: the elements of `T(B) N(B)` which
+  become trivial in `G'(B)` are the points of the kernel of `T → T'`.
 * `BialgHom.IsBasedIsogeny.hasOperSymbol_derivationComp_iff`: the symbol can be computed in `G'`.
 * `BialgHom.IsBasedIsogeny.isOper_derivationComp_iff`: the oper condition can be checked in `G'`.
 
@@ -99,7 +103,7 @@ variable {R : Type u} {H H' : Type v} {ι ι' M M' N N' : Type*} [CommRing R]
 A central isogeny of split reductive groups with étale kernel satisfies these conditions for split
 maximal tori and matching bases. Neither the surjectivity of `G → G'` nor the finiteness or the
 centrality of its kernel is part of the definition, as they play no role for opers on the trivial
-torsor. -/
+torsor with its constant Borel reduction. -/
 structure IsBasedIsogeny (φ : H' →ₐc[R] H) (π : H →ₐc[R] MonoidAlgebra R (Multiplicative M))
     (π' : H' →ₐc[R] MonoidAlgebra R (Multiplicative M')) (b : P.Base) (b' : P'.Base)
     (f : P'.Hom P) : Prop where
@@ -187,10 +191,12 @@ theorem mapDomain_mem_operGaugeGroup {g : WithConv (H →ₐ[R] B)} (hg : g ∈ 
   exact mapDomain_mem_unipotent φ _ hn
 
 /-- **The elements of `T(B) N(B)` which become trivial in `G'(B)`** are the points of the kernel of
-`T → T'`. Here `T' → G'` is a closed immersion and `N(B) → N'(B)` is injective. -/
-theorem operGaugeGroup_inf_ker_mapDomain (hπ' : Function.Surjective π')
-    (hN : Set.InjOn (BialgHom.mapDomain (A := B) φ)
-      (Cocharacter.unipotent B (π.cocharacter (P.twoWeylCocharacter b)))) :
+`T → T'`, if `T' → G'` is a closed immersion. The map `N(B) → N'(B)` is injective because the
+differential of `G → G'` is (`BialgHom.injOn_mapDomain_unipotent`). -/
+theorem operGaugeGroup_inf_ker_mapDomain [Module.Finite R (Bialgebra.CotangentSpace R H)]
+    [Module.Projective R (Bialgebra.CotangentSpace R H)]
+    [Module.Finite R (Bialgebra.CotangentSpace R H')]
+    [Module.Projective R (Bialgebra.CotangentSpace R H')] (hπ' : Function.Surjective π') :
     π.operGaugeGroup b B ⊓ (BialgHom.mapDomain φ).ker =
       (DiagonalizableGroup.pointsMap (R := R) (A := B)
         f.weightMap.toAddMonoidHom.toMultiplicative).ker.map (BialgHom.mapDomain π) := by
@@ -204,7 +210,9 @@ theorem operGaugeGroup_inf_ker_mapDomain (hπ' : Function.Surjective π')
         (P'.twoWeylCocharacter b')) ?_ (h.cocharacter_comp ▸ mapDomain_mem_unipotent φ _ hu)
       rw [eq_inv_of_mul_eq_one_right hφ]
       exact inv_mem ⟨_, rfl⟩
-    obtain rfl : u = 1 := hN hu (one_mem _) (by rw [hu', map_one])
+    obtain rfl : u = 1 := injOn_mapDomain_unipotent
+      (derivationComp_bijective_of_dualCotangentMap_bijective B h.bijective_dualCotangentMap).1 _
+      hu (one_mem _) (by rw [hu', map_one])
     rw [hu', mul_one] at hφ
     exact ⟨t, mapDomain_injective_of_surjective π' hπ' (by rw [hφ, map_one]), (mul_one _).symm⟩
   · rintro ⟨t, ht, rfl⟩
