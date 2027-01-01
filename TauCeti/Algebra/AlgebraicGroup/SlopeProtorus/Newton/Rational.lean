@@ -62,6 +62,8 @@ The names are in the namespace `TauCeti.MaxUnramifiedCompletion`.
 * `mapValue_mul_newtonCentralizerHom_mul_inv`: a conjugator from `ν_b` to `ν` carries the
   homomorphism `D → J_b` to `ν`.
 * `KottwitzSet.bijOn_mapDomain_centralizer`: the reduction to the centralizer of a representative.
+* `KottwitzSet.IsNewtonRepresentative.exists_mul_mul_mapValue_inv_eq_mapDomain`: the same reduction
+  for an element of the class.
 * `KottwitzSet.isNewtonRepresentative_mk_diagonalCoordinateMap_iff`,
   `KottwitzSet.existsUnique_antitone_isNewtonRepresentative`: the diagonal representatives for
   `GL_n`.
@@ -112,6 +114,18 @@ section Newton
 
 variable [CommRing H] [HopfAlgebra E H] {ν : H →ₐc[E] SlopeProtorus.CoordinateRing E}
   {b : WithConv (H →ₐ[E] Breve E)}
+
+/-- The Newton morphism of a point `c` of `Z_G(ν)` is `ν : D → Z_G(ν)` if and only if the Newton
+morphism of the image of `c` in `G` is `ν : D → G`. -/
+theorem _root_.BialgHom.newtonHom_mapDomain_mkBialgHom_centralizer_eq_iff
+    (ν : H →ₐc[E] SlopeProtorus.CoordinateRing E)
+    {c : WithConv (H ⧸ (BialgHom.centralizerHopfIdeal ν).toIdeal →ₐ[E] Breve E)} :
+    newtonHom (BialgHom.mapDomain (A := Breve E) (Bialgebra.Quotient.mkBialgHom (R := E)
+        (BialgHom.centralizerHopfIdeal ν).toIdeal) c) = ν.monoidAlgebraBaseChange (Breve E) ↔
+      newtonHom c = ν.toCentralizer.monoidAlgebraBaseChange (Breve E) := by
+  have h := newtonHom_mapDomain_eq_iff (Bialgebra.Quotient.mkBialgHom_surjective (R := E)
+    (BialgHom.centralizerHopfIdeal ν).toIdeal) (c := c) (ν' := ν.toCentralizer)
+  rwa [BialgHom.toCentralizer_comp_mkBialgHom] at h
 
 /-- **A point whose Newton morphism is defined over `E` centralizes it**: if `ν_b` is the base
 change of `ν : D → G`, then `b` lies in the centralizer of `ν`. -/
@@ -296,6 +310,14 @@ theorem IsNewtonRepresentative.isBasic_of_toCentralizer
     (hy : y.IsNewtonRepresentative ν.toCentralizer) : y.IsBasic :=
   hy.isBasic_iff.2 ν.isCentralPoint_toCentralizer
 
+variable {ν} in
+/-- An element of `Z_G(ν)(Breve E)` whose Newton morphism is `ν : D → Z_G(ν)` is basic. -/
+theorem isBasic_mk_of_newtonHom_eq_toCentralizer
+    {c : WithConv (H ⧸ (BialgHom.centralizerHopfIdeal ν).toIdeal →ₐ[E] Breve E)}
+    (hc : newtonHom c = ν.toCentralizer.monoidAlgebraBaseChange (Breve E)) :
+    IsBasic (.mk _ c : KottwitzSet E (H ⧸ (BialgHom.centralizerHopfIdeal ν).toIdeal)) :=
+  IsNewtonRepresentative.isBasic_of_toCentralizer ν ⟨c, rfl, hc⟩
+
 /-- **Reduction to the centralizer.** Let `ν : D → G` be a homomorphism over `E`, and let `Z_G(ν)`
 be its centralizer. The map `B(Z_G(ν)) → B(G)` restricts to a bijection from the classes with
 rational representative `ν : D → Z_G(ν)` to the classes with rational representative `ν : D → G`.
@@ -310,8 +332,7 @@ theorem bijOn_mapDomain_centralizer :
       ((CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).1 hg)
   have hq := Bialgebra.Quotient.mkBialgHom_surjective (R := E)
     (BialgHom.centralizerHopfIdeal ν).toIdeal
-  have hrep (c) := newtonHom_mapDomain_eq_iff hq (c := c) (ν' := ν.toCentralizer)
-  simp only [BialgHom.toCentralizer_comp_mkBialgHom] at hrep
+  have hrep (c) := ν.newtonHom_mapDomain_mkBialgHom_centralizer_eq_iff (c := c)
   refine ⟨fun y hy ↦ ?_, ?_, ?_⟩
   · simpa only [Set.mem_ofPred_eq, BialgHom.toCentralizer_comp_mkBialgHom] using
       IsNewtonRepresentative.mapDomain hy (Bialgebra.Quotient.mkBialgHom _)
@@ -328,6 +349,23 @@ theorem bijOn_mapDomain_centralizer :
   · rintro _ ⟨b, rfl, hb⟩
     obtain ⟨c, rfl⟩ := hmem b (mem_centralizerPointsSubgroup_of_newtonHom_eq hb)
     exact ⟨_, ⟨c, rfl, (hrep c).1 hb⟩, AlgHom.TwistedConjClasses.mapDomain_mk ..⟩
+
+variable {ν} in
+/-- **Reduction of an element to the centralizer.** Let `ν : D → G` be a rational Newton
+representative of the class of `b`. Then there is `g ∈ G(Breve E)` such that `g b σ(g)⁻¹` is the
+image of an element `c` of `Z_G(ν)(Breve E)` whose Newton morphism is `ν : D → Z_G(ν)`. -/
+theorem IsNewtonRepresentative.exists_mul_mul_mapValue_inv_eq_mapDomain
+    {b : WithConv (H →ₐ[E] Breve E)}
+    (hν : IsNewtonRepresentative (.mk _ b : KottwitzSet E H) ν) :
+    ∃ (g : WithConv (H →ₐ[E] Breve E))
+      (c : WithConv (H ⧸ (BialgHom.centralizerHopfIdeal ν).toIdeal →ₐ[E] Breve E)),
+      g * b * (AlgHom.mapValue (frobenius E : Breve E →ₐ[E] Breve E) g)⁻¹ =
+          BialgHom.mapDomain (Bialgebra.Quotient.mkBialgHom (R := E) _) c ∧
+        newtonHom c = ν.toCentralizer.monoidAlgebraBaseChange (Breve E) := by
+  obtain ⟨_, ⟨c, rfl, hc⟩, h⟩ := (bijOn_mapDomain_centralizer ν).surjOn hν
+  rw [AlgHom.TwistedConjClasses.mapDomain_mk, MonoidHom.TwistedConjClasses.mk_eq_mk_iff] at h
+  obtain ⟨g, hg⟩ := h
+  exact ⟨g, c, hg, hc⟩
 
 end Centralizer
 
