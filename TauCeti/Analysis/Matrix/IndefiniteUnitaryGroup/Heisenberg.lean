@@ -60,6 +60,14 @@ theorem mk_eq_toProjective_iff (g : indefiniteUnitaryGroup (Fin 1) q ℂ) (n : S
         n • siegelCayley (e w) :=
   mk_eq_projectiveOfSiegelAction_iff e _ _ g n
 
+/-- The Cayley transform intertwines the action of a Heisenberg translation on the ball, through
+`TauCeti.SiegelHeisenberg.toProjective`, with its affine action on the Siegel domain. -/
+theorem siegelCayley_toProjective_smul (n : SiegelHeisenberg E)
+    (w : ball (0 : EuclideanSpace ℂ q) 1) :
+    siegelCayley (e (toProjective e n • w : ball (0 : EuclideanSpace ℂ q) 1)) =
+      n • siegelCayley (e w) :=
+  siegelCayley_projectiveOfSiegelAction_smul e _ _ n w
+
 /-- The projective representation is faithful, already by evaluation at a single point. -/
 theorem toProjective_injective : Function.Injective (toProjective e) :=
   projectiveOfSiegelAction_injective e _ _ fun _ h ↦
@@ -89,5 +97,11 @@ theorem ballMap_eq_self_iff {g : indefiniteUnitaryGroup (Fin 1) q ℂ}
   · simp [h]
   · rw [siegelCayleyOnePoint_of_ne h, OnePoint.map_some, OnePoint.coe_injective.eq_iff]
     exact iff_of_false (fun hf ↦ hn (IsCancelSMul.eq_one_of_smul hf)) h
+
+/-- Heisenberg translations fix the pole. -/
+@[simp]
+theorem toProjective_smul_siegelPole (n : SiegelHeisenberg E) :
+    toProjective e n • siegelPole e = siegelPole e :=
+  projectiveOfSiegelAction_smul_siegelPole e _ _ n
 
 end TauCeti.SiegelHeisenberg

@@ -55,6 +55,8 @@ The objects in the range of the inclusion are exactly those satisfying the prope
   inclusion of a smaller property into a larger one is additive, and scalar-linear.
 * `CategoryTheory.ObjectProperty.ιOfLE_preimage_hom`: the preimage of a morphism under that
   inclusion is the same morphism of the ambient category.
+* `CategoryTheory.ObjectProperty.essImage_ιOfLE`: the essential image of that inclusion consists of
+  the objects whose underlying object is isomorphic to one with the smaller property.
 * `CategoryTheory.ObjectProperty.hasBinaryBiproducts_fullSubcategory`,
   `CategoryTheory.ObjectProperty.hasFiniteBiproducts_fullSubcategory`: a full subcategory closed
   under binary (resp. finite) products of a preadditive category with binary (resp. finite)
@@ -73,7 +75,13 @@ For `h : P ≤ Q`, the inclusion `ιOfLE h` is, after such a comparison, the inc
 `P.inverseImage Q.ι` in `Q.FullSubcategory`
 (`CategoryTheory.ObjectProperty.ιOfLE_eq_comp_inverseImage_ι`). So it preserves finite limits
 (colimits) when that inclusion does (`CategoryTheory.ObjectProperty.preservesFiniteLimits_ιOfLE`,
-`CategoryTheory.ObjectProperty.preservesFiniteColimits_ιOfLE`).
+`CategoryTheory.ObjectProperty.preservesFiniteColimits_ιOfLE`). It also preserves the limits and
+colimits of every shape which the inclusion of `P.FullSubcategory` in `C` preserves
+(`CategoryTheory.ObjectProperty.preservesLimitsOfShape_ιOfLE_of_ι`,
+`CategoryTheory.ObjectProperty.preservesColimitsOfShape_ιOfLE_of_ι`), and so finite limits and
+finite colimits if that inclusion does
+(`CategoryTheory.ObjectProperty.preservesFiniteLimits_ιOfLE_of_ι`,
+`CategoryTheory.ObjectProperty.preservesFiniteColimits_ιOfLE_of_ι`).
 -/
 
 public section
@@ -291,6 +299,14 @@ lemma ιOfLE_preimage_hom {P Q : ObjectProperty C} (h : P ≤ Q) {X Y : P.FullSu
     (f : (ιOfLE h).obj X ⟶ (ιOfLE h).obj Y) : ((ιOfLE h).preimage f).hom = f.hom :=
   congrArg (·.hom) ((ιOfLE h).map_preimage f)
 
+/-- For `h : P ≤ Q`, the essential image of the inclusion `ιOfLE h` consists of the objects whose
+underlying object is isomorphic to one satisfying `P`. -/
+lemma essImage_ιOfLE {P Q : ObjectProperty C} (h : P ≤ Q) :
+    (ιOfLE h).essImage = P.isoClosure.inverseImage Q.ι := by
+  rw [← essImage_ι]
+  -- `ιOfLE h` is by definition the lift of `P.ι` through `Q.FullSubcategory`
+  exact Q.essImage_lift P.ι fun X ↦ h _ X.property
+
 section Exactness
 
 open Limits
@@ -349,6 +365,32 @@ instance preservesFiniteColimits_ιOfLE (h : P ≤ Q)
     [PreservesFiniteColimits (P.inverseImage Q.ι).ι] : PreservesFiniteColimits (ιOfLE h) := by
   rw [ιOfLE_eq_comp_inverseImage_ι h]
   infer_instance
+
+/-- For `h : P ≤ Q`, the inclusion `ιOfLE h` preserves the limits of shape `J` which the inclusion
+of `P.FullSubcategory` in the ambient category preserves. -/
+instance preservesLimitsOfShape_ιOfLE_of_ι (h : P ≤ Q) (J : Type*) [Category* J]
+    [PreservesLimitsOfShape J P.ι] : PreservesLimitsOfShape J (ιOfLE h) :=
+  -- `ιOfLE h` is by definition the lift of `P.ι` through `Q.FullSubcategory`
+  inferInstanceAs (PreservesLimitsOfShape J (Q.lift P.ι fun X ↦ h _ X.property))
+
+/-- For `h : P ≤ Q`, the inclusion `ιOfLE h` preserves the colimits of shape `J` which the inclusion
+of `P.FullSubcategory` in the ambient category preserves. -/
+instance preservesColimitsOfShape_ιOfLE_of_ι (h : P ≤ Q) (J : Type*) [Category* J]
+    [PreservesColimitsOfShape J P.ι] : PreservesColimitsOfShape J (ιOfLE h) :=
+  -- `ιOfLE h` is by definition the lift of `P.ι` through `Q.FullSubcategory`
+  inferInstanceAs (PreservesColimitsOfShape J (Q.lift P.ι fun X ↦ h _ X.property))
+
+/-- For `h : P ≤ Q`, the inclusion `ιOfLE h` preserves finite limits when the inclusion of
+`P.FullSubcategory` in the ambient category does. -/
+instance preservesFiniteLimits_ιOfLE_of_ι (h : P ≤ Q) [PreservesFiniteLimits P.ι] :
+    PreservesFiniteLimits (ιOfLE h) :=
+  ⟨fun _ _ _ ↦ inferInstance⟩
+
+/-- For `h : P ≤ Q`, the inclusion `ιOfLE h` preserves finite colimits when the inclusion of
+`P.FullSubcategory` in the ambient category does. -/
+instance preservesFiniteColimits_ιOfLE_of_ι (h : P ≤ Q) [PreservesFiniteColimits P.ι] :
+    PreservesFiniteColimits (ιOfLE h) :=
+  ⟨fun _ _ _ ↦ inferInstance⟩
 
 end Exactness
 

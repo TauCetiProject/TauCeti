@@ -84,6 +84,8 @@ automorphisms fixing all the `π^{1/m}` over `K^{ur}`. So it identifies the tame
   tame character is the wild inertia subgroup.
 * `TauCeti.notMem_wildInertiaSubgroup_of_topologicalClosure_zpowers_eq_top`: a topological generator
   of tame inertia is not in wild inertia.
+* `TauCeti.mem_inertiaSubgroup_iff_forall_smul_eq`: `I_K` is the subgroup of `G_K` acting
+  trivially on `ℤ̂^{(p')}(1)`.
 * `TauCeti.inertiaTameCharacter_conj`: the tame character is `G_K`-equivariant.
 
 ## References
@@ -640,6 +642,31 @@ theorem quotientWildInertiaSubgroupEquiv_symm_inertiaTameCharacter (σ : inertia
   rw [ContinuousMulEquiv.symm_apply_eq, quotientWildInertiaSubgroupEquiv_mk]
 
 /-! ### Equivariance -/
+
+/-- **Inertia is the kernel of the action on the prime-to-`p` Tate module**: an automorphism of
+`K^{alg}` lies in the inertia subgroup exactly when it fixes every point of `ℤ̂^{(p')}(1)`. -/
+theorem mem_inertiaSubgroup_iff_forall_smul_eq {σ : Gal(AlgebraicClosure K/K)} :
+    σ ∈ inertiaSubgroup K ↔
+      ∀ x : PrimeToPTateModule (ringChar 𝓀[K]) (AlgebraicClosure K), σ • x = x := by
+  refine ⟨fun hσ x ↦ PrimeToPTateModule.ext fun m ↦ Subtype.ext (Units.ext ?_), fun h ↦ ?_⟩
+  · have hx : ((PrimeToPTateModule.proj m x : (AlgebraicClosure K)ˣ) : AlgebraicClosure K) ^
+        (m : ℕ) = 1 := by
+      simpa using congrArg Units.val
+        ((mem_rootsOfUnity _ _).1 (PrimeToPTateModule.proj m x).property)
+    rw [PrimeToPTateModule.coe_proj_smul, AlgEquiv.smul_def,
+      apply_eq_self_of_mem_inertiaSubgroup_of_pow_eq_one hσ m.property.2 hx]
+  refine mem_inertiaSubgroup_iff_forall_pow_eq_one.2 fun m hm ζ hζ ↦ ?_
+  have hm0 : m ≠ 0 := ne_zero_of_coprime_ringChar hm
+  have : NeZero m := ⟨hm0⟩
+  -- The root of unity `ζ` is the level-`m` component of a point of the Tate module.
+  obtain ⟨τ, hτ⟩ := proj_inertiaTameCharacter_surjective K ⟨m, hm0, hm⟩
+    (rootsOfUnity.mkOfPowEq ζ hζ)
+  dsimp only at hτ
+  have hζτ : ((PrimeToPTateModule.proj ⟨m, hm0, hm⟩ (inertiaTameCharacter K τ) :
+      (AlgebraicClosure K)ˣ) : AlgebraicClosure K) = ζ := by
+    rw [hτ, rootsOfUnity.coe_mkOfPowEq]
+  have hσζ := PrimeToPTateModule.coe_proj_smul σ (inertiaTameCharacter K τ) ⟨m, hm0, hm⟩
+  rwa [h, hζτ, AlgEquiv.smul_def, eq_comm] at hσζ
 
 /-- **The tame character is `G_K`-equivariant**: conjugating an element of inertia by `g ∈ G_K`
 applies `g` to its tame character, for the action of `G_K` on `ℤ̂^{(p')}(1)` through the roots of

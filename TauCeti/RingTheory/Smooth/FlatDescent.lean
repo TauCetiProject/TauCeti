@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Smooth.Locus
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import Mathlib.RingTheory.Kaehler.TensorProduct
 import Mathlib.RingTheory.LocalRing.Module
+import TauCeti.LinearAlgebra.TensorProduct.Rearrange
 import TauCeti.RingTheory.Extension.Cotangent.BaseChange
 
 /-!
@@ -56,8 +57,7 @@ theorem IsSmoothAt.of_isPushout [EssFiniteType R A] (p : Ideal A) [p.IsPrime] (q
     let eA : Ap ⊗[A] Ω[A⁄R] ≃ₗ[Ap] Ω[Ap⁄R] :=
       KaehlerDifferential.tensorKaehlerEquivOfFormallyEtale R A Ap
     let e : Bq ⊗[Ap] (Ap ⊗[A] Ω[A⁄R]) ≃ₗ[Bq] Ω[Bq⁄T] :=
-      AlgebraTensorModule.cancelBaseChange A Ap Bq Bq Ω[A⁄R] ≪≫ₗ
-        (AlgebraTensorModule.cancelBaseChange A B Bq Bq Ω[A⁄R]).symm ≪≫ₗ
+      AlgebraTensorModule.baseChangeBaseChangeComm A Ap B Bq Ω[A⁄R] ≪≫ₗ
         AlgebraTensorModule.congr (.refl Bq Bq) (KaehlerDifferential.tensorKaehlerEquiv R T A B)
         ≪≫ₗ eB
     have : Module.Flat Bq (Bq ⊗[Ap] (Ap ⊗[A] Ω[A⁄R])) := .of_linearEquiv e
@@ -70,8 +70,7 @@ theorem IsSmoothAt.of_isPushout [EssFiniteType R A] (p : Ideal A) [p.IsPrime] (q
     let eA : Ap ⊗[A] H1Cotangent R A ≃ₗ[Ap] H1Cotangent R Ap :=
       tensorH1CotangentOfIsLocalization R Ap p.primeCompl
     let e : Bq ⊗[Ap] (Ap ⊗[A] H1Cotangent R A) ≃ₗ[Bq] H1Cotangent T Bq :=
-      AlgebraTensorModule.cancelBaseChange A Ap Bq Bq (H1Cotangent R A) ≪≫ₗ
-        (AlgebraTensorModule.cancelBaseChange A B Bq Bq (H1Cotangent R A)).symm ≪≫ₗ
+      AlgebraTensorModule.baseChangeBaseChangeComm A Ap B Bq (H1Cotangent R A) ≪≫ₗ
         AlgebraTensorModule.congr (.refl Bq Bq)
           (.ofBijective _ (H1Cotangent.liftBaseChange_map_bijective_of_isPushout R T A B)) ≪≫ₗ eB
     have : Subsingleton (Bq ⊗[Ap] (Ap ⊗[A] H1Cotangent R A)) := e.subsingleton

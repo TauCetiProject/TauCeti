@@ -6,16 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Group.ConjFinite
+public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
-public import Mathlib.Algebra.MonoidAlgebra.Basic
 
 /-!
 # Class sums in a finite group algebra
 
 This file defines the element of a group algebra obtained by summing the members of a conjugacy
 class.  It proves that every class sum is central, the first input to the class-algebra side of
-finite-group character theory.  Dually, `TauCeti.classCoeff k C` is the `k`-linear functional
-on `k[G]` summing the coefficients over the members of `C`.
+finite-group character theory.  The augmentation of a class sum is the size of the class.  Dually,
+`TauCeti.classCoeff k C` is the `k`-linear functional on `k[G]` summing the coefficients over the
+members of `C`.
 -/
 
 public section
@@ -36,6 +37,12 @@ noncomputable def classSum (k : Type*) [Semiring k] (C : ConjClasses G) : Monoid
 theorem classSum_eq_sum {k : Type*} [Semiring k] (C : ConjClasses G) :
     classSum k C = ∑ x : C.carrier, MonoidAlgebra.of k G x := by
   rfl
+
+/-- The augmentation of the class sum of `C` is `|C|`. -/
+@[simp]
+theorem augmentation_classSum {k : Type*} [Semiring k] (C : ConjClasses G) :
+    MonoidAlgebra.augmentation k G (classSum k C) = (Nat.card C.carrier : k) := by
+  simp [classSum_eq_sum]
 
 /-- The coefficient of `g` in the class sum of `C` is `1` if `g` lies in `C`, and `0` otherwise. -/
 @[simp]

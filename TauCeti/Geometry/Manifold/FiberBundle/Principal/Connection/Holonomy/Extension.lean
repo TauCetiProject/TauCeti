@@ -47,10 +47,19 @@ lift. Since `s` is constant along these lifts, its derivative annihilates horizo
 wherever `s` is differentiable. At points of nondifferentiability, `mfderiv` defaults to zero
 (`TauCeti.PrincipalBundle.IsConnectionForm.mfderiv_horizontalExtension_apply_eq_zero`).
 
-For finite-dimensional boundaryless base and group models, let `v` in the Lie algebra be
-fixed by the adjoint action of the holonomies. The choice
-`c k = Ad(k⁻¹) v` gives the parallel section of the adjoint bundle with value `v` at `x₀` (in
-`TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative.Parallel.Holonomy`).
+**Equivariant maps.** Let `G` act on the left on `F`. A differentiable map `u : P → F` with
+`u(x₀ · g) = g⁻¹ • u(x₀)` whose derivative vanishes on horizontal vectors has a value at `x₀` fixed
+by every based holonomy (`MDifferentiable.smul_apply_eq_of_mem_holonomySet`). Conversely, let `A` be
+a connection form, let the group model be complete and let `B` be a Banach base without boundary.
+For `v` fixed by the based holonomies at `x₀` with `C^n` orbit map `g ↦ g • v`, `n ≤ ∞`, the choice
+`c k = k⁻¹ • v` gives a `C^n` equivariant map with value `v` at `x₀` whose derivative vanishes on
+horizontal vectors
+(`TauCeti.PrincipalBundle.IsConnectionForm.exists_contMDiff_apply_eq_of_forall_smul_eq`). For
+`n = 0` the map need not be differentiable, and `mfderiv` defaults to zero where it is not. If
+`1 ≤ n` and `F` is a `C¹` manifold, it is the only such map
+(`TauCeti.PrincipalBundle.IsConnectionForm.eq_of_apply_eq_of_mfderiv_apply_eq_zero`).
+For a linear representation `F` these maps are the parallel sections of `P ×_G F` (in
+`TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Parallel`).
 
 ## Main definitions
 
@@ -87,6 +96,14 @@ Assume `c` is invariant under left multiplication by the based holonomies of `A`
 * `TauCeti.PrincipalBundle.IsConnectionForm.mfderiv_horizontalExtension_apply_eq_zero`: over
   interior points of the base, the derivative annihilates horizontal vectors wherever the
   extension is differentiable. At points of nondifferentiability, `mfderiv` defaults to zero.
+
+For a left action of `G` on `F`, a connection form `A`, a complete group model and a Banach base
+without boundary:
+
+* `TauCeti.PrincipalBundle.IsConnectionForm.exists_contMDiff_apply_eq_of_forall_smul_eq`: a point
+  `v` fixed by the based holonomies at `x₀`, with `C^n` orbit map for some `n ≤ ∞`, is the value at
+  `x₀` of a `C^n` equivariant map whose derivative vanishes on horizontal vectors. At points of
+  nondifferentiability, possible only for `n = 0`, `mfderiv` defaults to zero.
 
 ## References
 
@@ -352,6 +369,44 @@ theorem mfderiv_horizontalExtension_apply_eq_zero
       fun _ ↦ horizontalExtension A x₀ c x :=
     funext fun t ↦ horizontalExtension_horizontalLift hA hc (hγ.of_le (by norm_cast)) t
   rw [← hvel, hconst, Manifold.curveVelocity_const]
+
+end IsConnectionForm
+
+/-! ### Equivariant maps constant along horizontal vectors -/
+
+variable {EF : Type*} [NormedAddCommGroup EF] [NormedSpace ℝ EF]
+  {HF : Type*} [TopologicalSpace HF] {IF : ModelWithCorners ℝ EF HF}
+  [TopologicalSpace F] [ChartedSpace HF F] [MulAction G F]
+
+namespace IsConnectionForm
+
+variable [CompleteSpace EG]
+
+/-- **Points fixed by the holonomy extend to horizontally constant equivariant maps.** Let `v` be a
+point of `F` fixed by every based holonomy of `A` at `x₀`, whose orbit map `g ↦ g • v` is `C^n` for
+some `n ≤ ∞`. Over a preconnected Banach base without boundary there is a `C^n` map `u` on the total
+space with `u(y · g) = g⁻¹ • u(y)` and `u(x₀) = v` whose derivative vanishes on horizontal
+vectors. At points where `u` is not differentiable, possible only for `n = 0`, `mfderiv` defaults
+to zero. -/
+theorem exists_contMDiff_apply_eq_of_forall_smul_eq [BoundarylessManifold IB B] [CompleteSpace EB]
+    (hA : IsConnectionForm A) {n : ℕ∞ω} (hn : n ≤ ∞) {v : F}
+    (hvs : ContMDiff IG IF n fun g : G ↦ g • v) (hv : ∀ h ∈ holonomySet A x₀, h • v = v) :
+    ∃ u : ManifoldTotalSpace G P → F, ContMDiff (IB.prod IG) IF n u ∧
+      (∀ (y : ManifoldTotalSpace G P) (g : G), u (op g • y) = g⁻¹ • u y) ∧
+      (∀ x, ∀ w ∈ horizontalDistribution A x, mfderiv (IB.prod IG) IF u x w = 0) ∧
+      u x₀ = v := by
+  -- The horizontal extension of `c k = k⁻¹ • v`.
+  obtain ⟨c, hc⟩ : ∃ c : G → F, ∀ k, c k = k⁻¹ • v := ⟨_, fun _ ↦ rfl⟩
+  have hcA : ∀ h ∈ holonomySet A x₀, ∀ k, c (h * k) = c k := fun h hh k ↦ by
+    rw [hc, hc, mul_inv_rev, mul_smul, inv_smul_eq_iff.2 (hv h hh).symm]
+  have hcg : ∀ k h : G, c (k * h) = h⁻¹ • c k := fun k h ↦ by
+    rw [hc, hc, mul_inv_rev, mul_smul]
+  have hcs : ContMDiff IG IF n c := (hvs.comp ((contMDiff_inv IG ∞).of_le hn)).congr hc
+  refine ⟨horizontalExtension A x₀ c, hA.contMDiff_horizontalExtension hcA hn hcs,
+    fun y g ↦ horizontalExtension_op_smul (fun h w ↦ h⁻¹ • w) hcg y g,
+    fun x w hw ↦ hA.mfderiv_horizontalExtension_apply_eq_zero hcA
+      BoundarylessManifold.isInteriorPoint hw, ?_⟩
+  rw [horizontalExtension_self hcA, hc, inv_one, one_smul]
 
 end IsConnectionForm
 

@@ -11,9 +11,9 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.Analysis.Convolution
 import Mathlib.MeasureTheory.Group.Integral
-import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.SpecialFunctions.Integrability.Inv
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
@@ -45,7 +45,9 @@ values in `[0, ∞]`, it dominates the principal value at every point
 The substitution `y = x - t` centres the truncation at `x`
 (`TauCeti.hilbertTruncated_eq_integral_hilbertKernel`). Where the truncations converge absolutely,
 the principal value commutes with continuous linear maps
-(`TauCeti.HasHilbertTransformAt.continuousLinearMap_comp`).
+(`TauCeti.HasHilbertTransformAt.continuousLinearMap_comp`). Existence transfers from a function
+agreeing on a punctured neighbourhood of `x` whose truncations converge absolutely for all
+sufficiently small positive cutoffs (`Filter.EventuallyEq.exists_hasHilbertTransformAt`).
 
 For `0 ≤ ε`, folding the truncated integral along `y = x ∓ t` writes it as an integral of the
 odd difference of `f` around `x`:
@@ -252,6 +254,35 @@ theorem maximalHilbertTransform_congr_ae (h : f =ᵐ[volume] g) (x : ℝ) :
     maximalHilbertTransform f x = maximalHilbertTransform g x := by
   simp only [maximalHilbertTransform_def, hilbertTruncated_congr_ae h]
 
+/-! ### Constant functions -/
+
+/-- The truncated Hilbert transform of a constant function is `0`. For a nonzero constant the
+truncated integral does not converge absolutely, and this is the value of the Bochner integral of a
+function that is not integrable. -/
+@[simp]
+theorem hilbertTruncated_const (c : E) (ε x : ℝ) : hilbertTruncated (fun _ ↦ c) ε x = 0 := by
+  rw [hilbertTruncated_eq_integral_hilbertKernel]
+  refine setIntegral_eq_zero_of_odd ?_ (.of_forall fun t ↦ ?_)
+  · ext t
+    rw [Set.mem_neg, mem_ofPred_eq, mem_ofPred_eq, abs_neg]
+  · rw [mul_neg, inv_neg, neg_smul]
+
+/-- A constant function has Hilbert principal value zero at every point. -/
+theorem hasHilbertTransformAt_const (c : E) (x : ℝ) :
+    HasHilbertTransformAt (fun _ ↦ c) 0 x := by
+  simpa only [hasHilbertTransformAt_iff_tendsto, hilbertTruncated_const] using tendsto_const_nhds
+
+/-- The Hilbert transform of a constant function vanishes. -/
+@[simp]
+theorem hilbertTransform_const (c : E) (x : ℝ) : hilbertTransform (fun _ ↦ c) x = 0 :=
+  (hasHilbertTransformAt_const c x).hilbertTransform_eq
+
+/-- The maximal Hilbert transform of a constant function vanishes. -/
+@[simp]
+theorem maximalHilbertTransform_const (c : E) (x : ℝ) :
+    maximalHilbertTransform (fun _ ↦ c) x = 0 := by
+  simp [maximalHilbertTransform_def]
+
 /-! ### Linearity -/
 
 @[simp]
@@ -345,6 +376,13 @@ theorem maximalHilbertTransform_const_smul (c : 𝕜) (f : ℝ → E) (x : ℝ) 
 
 end Smul
 
+/-- In a space that is not complete every Bochner integral is `0`, and so is every principal
+value. -/
+theorem hasHilbertTransformAt_zero_of_not_completeSpace (hE : ¬CompleteSpace E)
+    (f : ℝ → E) (x : ℝ) : HasHilbertTransformAt f 0 x := by
+  simp [hasHilbertTransformAt_iff_tendsto, hilbertTruncated_def,
+    integral_of_not_completeSpace hE]
+
 /-- The truncated Hilbert transform is additive on functions whose truncated integrals at `x`
 converge absolutely. -/
 theorem hilbertTruncated_add
@@ -398,6 +436,41 @@ theorem maximalHilbertTransform_add_le
     (enorm_hilbertTruncated_le_maximalHilbertTransform f ε x)
     (enorm_hilbertTruncated_le_maximalHilbertTransform g ε x))
 
+/-- If `f` and `g` agree on a punctured neighbourhood of `x`, the principal
+value of `g` at `x` exists and the truncated integrals of `g` at `x` converge absolutely for all
+small `ε > 0`, then the principal value of `f` at `x` exists. Nothing is assumed on `f` away from
+`x`: where its truncated integrals do not converge absolutely, they are `0`. -/
+theorem _root_.Filter.EventuallyEq.exists_hasHilbertTransformAt (hfg : f =ᶠ[𝓝[≠] x] g)
+    (hg : ∃ L, HasHilbertTransformAt g L x)
+    (hgi : ∀ᶠ ε in 𝓝[>] 0, IntegrableOn (fun y ↦ (x - y)⁻¹ • g y) {y : ℝ | ε < |x - y|}) :
+    ∃ L, HasHilbertTransformAt f L x := by
+  by_cases hf : ∀ᶠ ε in 𝓝[>] 0, IntegrableOn (fun y ↦ (x - y)⁻¹ • f y) {y : ℝ | ε < |x - y|}
+  · obtain ⟨L, hL⟩ := hg
+    obtain ⟨δ, hδ, hball⟩ :=
+      Metric.eventually_nhds_iff.1 (eventually_nhdsWithin_iff.1 hfg)
+    -- `f - g` vanishes off the centre near `x`, so its truncations are constant for small `ε`.
+    have hsub : HasHilbertTransformAt (f - g) (hilbertTruncated (f - g) (δ / 2) x) x := by
+      refine hasHilbertTransformAt_iff_tendsto.2 (tendsto_const_nhds.congr' ?_)
+      filter_upwards [Ioo_mem_nhdsGT (half_pos hδ)] with ε hε
+      rw [hilbertTruncated_def, hilbertTruncated_def]
+      refine congrArg _ (setIntegral_eq_of_subset_of_forall_sdiff_eq_zero
+        (measurableSet_lt_abs_sub ε x) (fun y hy ↦ hε.2.trans hy) fun y hy ↦ ?_).symm
+      have hy' : dist y x < δ := by
+        rw [dist_comm, Real.dist_eq]
+        exact (not_lt.1 hy.2).trans_lt (half_lt_self hδ)
+      have hyx : y ≠ x := (sub_ne_zero.mp (abs_pos.mp (hε.1.trans hy.1))).symm
+      rw [Pi.sub_apply, hball hy' hyx, sub_self, smul_zero]
+    refine ⟨_, sub_add_cancel f g ▸ hsub.add hL ?_ hgi⟩
+    filter_upwards [hf, hgi] with ε hfε hgε
+    simpa only [Pi.sub_apply, Pi.sub_def, smul_sub] using hfε.sub hgε
+  · -- One divergent truncation makes all truncations at smaller `ε` divergent.
+    refine ⟨0, hasHilbertTransformAt_iff_tendsto.2 (tendsto_const_nhds.congr' ?_)⟩
+    obtain ⟨ε₀, hε₀, hpos⟩ :=
+      ((not_eventually.1 hf).and_eventually (self_mem_nhdsWithin (a := (0 : ℝ)))).exists
+    filter_upwards [Ioo_mem_nhdsGT hpos] with ε hε
+    rw [hilbertTruncated_def, integral_undef fun h ↦ hε₀ (IntegrableOn.mono_set h fun y hy ↦
+      hε.2.trans hy), smul_zero]
+
 /-! ### Continuous linear maps -/
 
 section ContinuousLinearMap
@@ -422,6 +495,32 @@ theorem HasHilbertTransformAt.continuousLinearMap_comp (h : HasHilbertTransformA
   exact (hilbertTruncated_continuousLinearMap_comp A hfε).symm
 
 end ContinuousLinearMap
+
+/-! ### Integrability and convergence on truncation sets -/
+
+/-- The integrals of an integrable function over the Hilbert truncation sets tend to its
+integral over the line. -/
+theorem _root_.MeasureTheory.Integrable.tendsto_integral_hilbertTruncation
+    (hf : Integrable f) (x : ℝ) :
+    Tendsto (fun ε ↦ ∫ y in {y : ℝ | ε < |x - y|}, f y) (𝓝[>] 0) (𝓝 (∫ y, f y)) := by
+  have hlim := (integrableOn_univ.mpr hf).tendsto_integral_sdiff_closedBall_nhdsGT
+    (measure_singleton x)
+  have hset (ε : ℝ) : univ \ Metric.closedBall x ε = {y : ℝ | ε < |x - y|} := by
+    ext y
+    simp [Real.dist_eq, abs_sub_comm y x]
+  simp only [hset, setIntegral_univ] at hlim
+  exact hlim
+
+/-- The Hilbert kernel preserves integrability on a positive truncation set. -/
+theorem _root_.MeasureTheory.IntegrableOn.inv_sub_smul_of_pos {ε : ℝ}
+    (hf : IntegrableOn f {y : ℝ | ε < |x - y|}) (hε : 0 < ε) :
+    IntegrableOn (fun y ↦ (x - y)⁻¹ • f y) {y : ℝ | ε < |x - y|} := by
+  have hS : MeasurableSet {y : ℝ | ε < |x - y|} := measurableSet_lt measurable_const (by fun_prop)
+  -- On the truncation set the kernel `(x - y)⁻¹` is bounded by `ε⁻¹`.
+  exact hf.bdd_smul ε⁻¹ (by fun_prop : Measurable fun y : ℝ ↦ (x - y)⁻¹).aestronglyMeasurable
+      (ae_restrict_of_forall_mem hS fun y (hy : ε < |x - y|) ↦ by
+        rw [norm_inv, Real.norm_eq_abs]
+        exact inv_anti₀ hε hy.le)
 
 /-! ### Absolute convergence of the truncations on `Lᵖ` -/
 

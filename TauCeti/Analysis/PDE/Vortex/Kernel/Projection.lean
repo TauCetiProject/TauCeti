@@ -11,7 +11,7 @@ public import TauCeti.Analysis.PDE.Vortex.WeakKernel
 import TauCeti.Analysis.Calculus.FDeriv.Norm
 import TauCeti.Analysis.PDE.Vortex.DerivativeDecay
 import TauCeti.Analysis.PDE.Vortex.WindowEstimate
-import TauCeti.MeasureTheory.Function.L2Space.ExpWeight
+import TauCeti.MeasureTheory.Function.L2Space.ExpWeight.Basic
 
 /-!
 # Weighted Sobolev estimates for the kernel projection at a plane vortex
