@@ -29,6 +29,8 @@ the residue of `a ^ m`.
   determined by a uniformizer.
 * `TauCeti.unitFiltrationGradedSuccEquivResidueFieldOfUniformizer_ofMul_mk_eq_residue`: its value
   on a representative whose difference from one is given explicitly.
+* `TauCeti.exists_coe_unitFiltrationToIntegerUnits_sub_one_eq_mul_pow`: every element of
+  `U(K,n+1)` has such a representative `1 + y * π^(n+1)`.
 * `TauCeti.unitFiltrationGradedSuccEquivResidueFieldOfUniformizer_change`: changing the
   uniformizer scales the coordinate by the corresponding residue-field unit.
 
@@ -68,6 +70,19 @@ theorem unitFiltrationGradedSuccEquivResidueFieldOfUniformizer_ofMul_mk (n : ℕ
           TauCeti.IsLocalRing.mem_unitFiltration_iff.mp
             (unitFiltrationEquivInteger (n + 1) x).property⟩ := by
   simp [unitFiltrationGradedSuccEquivResidueFieldOfUniformizer]
+
+/-- Every `u ∈ U(K,n+1)` has the form `1 + y * π^(n+1)` in `𝒪[K]` for a uniformizer `π`: this
+supplies the representative needed by
+`TauCeti.unitFiltrationGradedSuccEquivResidueFieldOfUniformizer_ofMul_mk_eq_residue`. -/
+theorem exists_coe_unitFiltrationToIntegerUnits_sub_one_eq_mul_pow (n : ℕ) {π : 𝒪[K]}
+    (hπ : Irreducible π) (x : unitFiltration K (n + 1)) :
+    ∃ y : 𝒪[K], (unitFiltrationToIntegerUnits (n + 1) x : 𝒪[K]) - 1 = y * π ^ (n + 1) := by
+  have hx := TauCeti.IsLocalRing.mem_unitFiltration_iff.mp
+    (unitFiltrationEquivInteger (n + 1) x).property
+  rw [coe_unitFiltrationEquivInteger, hπ.maximalIdeal_eq, Ideal.span_singleton_pow,
+    Ideal.mem_span_singleton'] at hx
+  obtain ⟨y, hy⟩ := hx
+  exact ⟨y, hy.symm⟩
 
 /-- If `u - 1 = y * π^(n+1)`, then the uniformizer coordinate of the class of `u` is the
 residue of `y`. This is the representative form of the positive-depth graded equivalence used in
