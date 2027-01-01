@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Topology.Algebra.Field
 public import TauCeti.AlgebraicGeometry.AdicSpace.Affinoid.Basic
+import TauCeti.Algebra.Field.Subfield.Basic
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Localization.UniversalProperty.Pair
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.StablySheafy
 import TauCeti.RingTheory.Huber.Henselian.Basic
+import TauCeti.RingTheory.Localization.Defs
 
 /-!
 # Affinoid neighbourhoods of a field-valued point
@@ -259,26 +261,18 @@ theorem exists_range_eq (hS : IsSheafyForEveryPresentation S.plus) (ε : S.Hom V
       (Ideal.isOpen_of_isOpen_subideal (Ideal.span_mono (Set.subset_insert _ _)) hF) M hden },
     range_comapOfPair_toCompletionLocHom P S hP F s M hden hS hloc⟩
   rintro K _ _ _ _ W η _ ⟨x, rfl⟩
-  have hη (a : A) : η.toRingHom ((algebraMap A M a : M) : Completion M) =
-      (η.comp (P.toCompletionLocHom S hP F s M hden)).toRingHom a := by
+  let f : M →+* K := η.toRingHom.comp Completion.coeRingHom
+  have hf : (η.comp (P.toCompletionLocHom S hP F s M hden)).toRingHom =
+      f.comp (algebraMap A M) := by
+    ext a
     rw [Pair.Hom.toRingHom_comp, RingHom.comp_apply, toRingHom_toCompletionLocHom,
       toCompletionLoc_apply]
+    -- `Completion.coeRingHom` is the coercion `M → Completion M` by definition.
+    rfl
   refine Completion.induction_on x
     ((Subfield.isClosed_topologicalClosure _).preimage η.continuous_toRingHom) fun y ↦ ?_
-  obtain ⟨⟨a, _, n, rfl⟩, hy⟩ := IsLocalization.surj (Submonoid.powers s) y
-  have hs : (η.comp (P.toCompletionLocHom S hP F s M hden)).toRingHom s ≠ 0 := by
-    rw [← hη]
-    exact (((IsLocalization.Away.algebraMap_isUnit (S := M) s).map Completion.coeRingHom).map
-      η.toRingHom).ne_zero
-  have key : η.toRingHom (y : Completion M) =
-      (η.comp (P.toCompletionLocHom S hP F s M hden)).toRingHom a /
-        (η.comp (P.toCompletionLocHom S hP F s M hden)).toRingHom s ^ n := by
-    rw [eq_div_iff (pow_ne_zero n hs), ← map_pow, ← hη, ← hη, ← map_mul, ← Completion.coe_mul]
-    exact congrArg (fun z : M ↦ η.toRingHom (z : Completion M)) hy
-  rw [SetLike.mem_coe, key]
-  refine Subfield.le_topologicalClosure _ (Subfield.div_mem _ ?_ (Subfield.pow_mem _ ?_ n))
-  · exact Subfield.subset_closure ⟨a, rfl⟩
-  · exact Subfield.subset_closure ⟨s, rfl⟩
+  rw [hf, IsLocalization.subfieldClosure_range_comp (Submonoid.powers s) f]
+  exact Subfield.le_topologicalClosure _ (Subfield.subset_closure ⟨y, rfl⟩)
 
 /-- **Small affinoid neighbourhoods.** Let `L` be complete and Hausdorff. If every point of
 `Spa(L, L⁺)` specializes to `z`, then every open subset of `Spa(A, A⁺)` containing the image of `z`
@@ -408,15 +402,7 @@ theorem exists_forall_mem_plus_point_eq {ι : Type*} [Finite ι]
     (ht : ∀ i, t i ∈ Subfield.closure (Set.range ε.toRingHom)) (htV : ∀ i, t i ∈ V.plus) :
     ∃ (c : PointedChart hS ε) (r : ι → c.Ring), ∀ i, r i ∈ c.pair.plus ∧
       c.point.toRingHom (r i) = t i := by
-  have h (i) : ∃ a s, ε.toRingHom s ≠ 0 ∧ ε.toRingHom a / ε.toRingHom s = t i := by
-    obtain ⟨y, hy, z, hz, h⟩ := Subfield.mem_closure_iff.mp (ht i)
-    rw [← RingHom.coe_range, Subring.closure_eq] at hy hz
-    obtain ⟨a, rfl⟩ := hy
-    obtain ⟨s, rfl⟩ := hz
-    by_cases hs : ε.toRingHom s = 0
-    · exact ⟨0, 1, by simp, by simp [← h, hs]⟩
-    · exact ⟨a, s, hs, h⟩
-  choose a s hs has using h
+  choose a s hs has using fun i ↦ (Subfield.mem_closure_range_iff ε.toRingHom).mp (ht i)
   obtain ⟨c, hc⟩ := exists_forall_isUnit_and_mul_eq hS ε hs fun i ↦ (has i).symm ▸ htV i
   choose _ r hr hrs using hc
   refine ⟨c, r, fun i ↦ ⟨hr i, ?_⟩⟩
