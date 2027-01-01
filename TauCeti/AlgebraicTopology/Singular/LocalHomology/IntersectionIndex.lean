@@ -34,7 +34,9 @@ difference of the two projections `X × X → X` for a second chart `ψ` joins t
 
 If a chart `φ` carries `oX` at `f p` to an orientation of the model space, the intersection index is
 the local index of `φ ∘ f - φ ∘ g` itself for that orientation
-(`TauCeti.HomologicalOrientation.intersectionIndex_eq_localIndex_sub`).
+(`TauCeti.HomologicalOrientation.intersectionIndex_eq_localIndex_sub`). If moreover a continuous
+map `Φ`, defined on all of `X`, agrees with `φ` near `f p`, it is the local index of `Φ ∘ f - Φ ∘ g`
+(`TauCeti.HomologicalOrientation.intersectionIndex_eq_localIndex_comp_sub`).
 
 When `P = M × N` is a product of manifolds of complementary dimensions, and `f` and `g` factor
 through the two projections, the coincidences are the intersection points of the two maps, and the
@@ -55,7 +57,11 @@ for even `p`, such as for surfaces in a four-manifold, the two agree.
 * `TauCeti.HomologicalOrientation.intersectionIndex_eq_localIndex_chartDifference`: the
   intersection index is computed in any chart.
 * `TauCeti.HomologicalOrientation.intersectionIndex_eq_localIndex_sub`: in an oriented chart, it is
-  the local index of the coordinate difference.
+  the local index of the coordinate difference, read on an open neighbourhood of the point;
+  `TauCeti.HomologicalOrientation.intersectionIndex_eq_localIndex_of_eventually_eq_sub` is the case
+  of a coordinate difference which extends to the whole source.
+* `TauCeti.HomologicalOrientation.intersectionIndex_eq_localIndex_comp_sub`: it is the local index
+  of `Φ ∘ f - Φ ∘ g`, for a globally defined map `Φ` with the germ of an oriented chart.
 * `TauCeti.HomologicalOrientation.intersectionIndex_comap`: it is natural under open embeddings of
   the source and the target.
 * `TauCeti.HomologicalOrientation.intersectionIndex_congr`: it depends only on the germs of the two
@@ -354,6 +360,44 @@ theorem intersectionIndex_eq_localIndex_sub (hF : finrank ℝ F = n)
     (f := δ) fun _ ↦ rfl]
   -- `i ⟨p, hpV⟩` is `⟨p, hpW⟩` by the definition of `i`.
   rfl
+
+/-- **The intersection index in an oriented chart, with a globally defined difference.** Let `φ` be
+a chart of `X` whose restriction to an open neighbourhood `S` of `f p` has local index `1` at `f p`,
+for an orientation `oF` of the model space. At a coincidence `p` of `f` and `g`, the intersection
+index is the local index at `p` of any continuous map `δ` on `P` which agrees near `p` with the
+coordinate difference `φ ∘ f - φ ∘ g`. -/
+theorem intersectionIndex_eq_localIndex_of_eventually_eq_sub (hF : finrank ℝ F = n)
+    (oF : HomologicalOrientation F F n) {φ : OpenPartialHomeomorph X F} {S : Opens X}
+    (hS : (S : Set X) ⊆ φ.source) {φS : C(S, F)} (hφS : ∀ x, φS x = φ x) {p : P} (hp : f p ∈ S)
+    (hφ : (oX.comap S.isOpenEmbedding').localIndex oF φS ⟨f p, hp⟩ = 1) (h : f p = g p)
+    {δ : C(P, F)} (hδ : ∀ᶠ q in 𝓝 p, δ q = φ (f q) - φ (g q)) :
+    o.intersectionIndex oX f g p = o.localIndex oF δ p := by
+  have hδ' : ∀ᶠ q : (⊤ : Opens P) in 𝓝 ⟨p, mem_univ p⟩, δ q = φ (f q) - φ (g q) :=
+    (continuous_subtypeVal.tendsto (⟨p, mem_univ p⟩ : (⊤ : Opens P))).eventually hδ
+  rw [o.intersectionIndex_eq_localIndex_sub oX f g hF oF hS hφS hp hφ h (W := ⊤) (mem_univ p)
+    (δ := δ.comp ⟨Subtype.val, continuous_subtypeVal⟩) hδ']
+  exact o.localIndex_comap_comp oF hF (⊤ : Opens P).isOpenEmbedding' δ ⟨p, mem_univ p⟩
+
+variable {f g} in
+/-- **The intersection index through a map with the germ of a chart.** Let `f` and `g` agree at
+`p`, and let `Φ : X → F` be a continuous map which agrees near `f p` with a chart `φ` of `X` and has
+local index `1` at `f p`, for an orientation `oF` of the model space. The intersection index of `f`
+and `g` at `p` is the local index of `Φ ∘ f - Φ ∘ g`. -/
+theorem intersectionIndex_eq_localIndex_comp_sub (hF : finrank ℝ F = n)
+    (oF : HomologicalOrientation F F n) {φ : OpenPartialHomeomorph X F} {p : P}
+    (hp : f p ∈ φ.source) {Φ : C(X, F)} (hΦ : Φ =ᶠ[𝓝 (f p)] φ)
+    (hΦ₁ : oX.localIndex oF Φ (f p) = 1) (h : f p = g p) :
+    o.intersectionIndex oX f g p = o.localIndex oF (Φ.comp f - Φ.comp g) p := by
+  -- An open set `S` on which `Φ` is the chart `φ`.
+  obtain ⟨T, hT, hTo, hpT⟩ := _root_.eventually_nhds_iff.1 hΦ
+  let S : Opens X := ⟨T ∩ φ.source, hTo.inter φ.open_source⟩
+  have hpS : f p ∈ S := ⟨hpT, hp⟩
+  have hφS := oX.localIndex_comap_comp oF hF S.isOpenEmbedding' Φ ⟨f p, hpS⟩
+  refine o.intersectionIndex_eq_localIndex_of_eventually_eq_sub oX f g hF oF (S := S)
+    inter_subset_right (fun x ↦ hT x x.property.1) hpS (hφS.trans hΦ₁) h ?_
+  filter_upwards [f.continuous.continuousAt.eventually hΦ,
+    g.continuous.continuousAt.eventually (p := fun y ↦ Φ y = φ y) (h ▸ hΦ)] with q h₁ h₂
+  simp [h₁, h₂]
 
 end HomologicalOrientation
 

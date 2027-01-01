@@ -50,11 +50,14 @@ This file is about the Iwahori–Weyl group only. The statements on `I` and `φ`
 * `RootPairing.Base.isStraight_iff_forall_alcoveShift_nonneg` and
   `RootPairing.Base.isStraight_iff_alcoveShift`: **an element is straight exactly when it is
   fundamental for its Newton point.**
+* `RootPairing.Base.toLinearMap_twoWeylVector_dominantNewtonPoint_nonneg`: `0 ≤ ⟨2ρ, ν⁺⟩`.
 * `RootPairing.Base.toLinearMap_twoWeylVector_dominantNewtonPoint_le` and
   `RootPairing.Base.isStraight_iff_iwahoriWeylLength_eq`: **the length is at least `⟨2ρ, ν⁺⟩`, with
   equality exactly for the straight elements.**
 * `RootPairing.Base.isStraight_of_iwahoriWeylLength_twistedNorm_eq`: straightness can be tested on
   one twisted norm which is a translation.
+* `RootPairing.Base.isStraight_cocharacterTranslation_of_apply_eq_self`: the translations which are
+  fixed by `σ` are straight.
 * `RootPairing.Base.iwahoriWeylLength_eq_sum_alcoveShift_of_isStraight`: the length of a straight
   element as a sum of shifts over the roots that are positive on its Newton point.
 * `RootPairing.Base.tendsto_alcoveShift_twistedNorm_atTop` and
@@ -303,6 +306,15 @@ theorem isStraight_weylGroupToExtendedAffine_iff
   · rw [hv, map_one]
     exact MonoidHom.isStraight_one b.iwahoriWeylLength_one
 
+/-- **The translations which are fixed by `σ` are straight.** For `σ = id` these are all
+translations. -/
+theorem isStraight_cocharacterTranslation_of_apply_eq_self {x : N}
+    (hx : σ (P.cocharacterTranslation (.ofAdd x)) = P.cocharacterTranslation (.ofAdd x)) :
+    σ.IsStraight b.iwahoriWeylLength (P.cocharacterTranslation (.ofAdd x)) :=
+  MonoidHom.isStraight_iff.2 fun n ↦ by
+    rw [MonoidHom.twistedNorm_eq_pow_of_apply_eq_self _ hx, ← map_pow, ← ofAdd_nsmul,
+      b.iwahoriWeylLength_cocharacterTranslation_nsmul]
+
 /-- **The translations by dominant cocharacters are straight.** -/
 theorem isStraight_cocharacterTranslation (hδ : δ ∈ b.basedAut)
     (hσ : ∀ f, σ f = P.conjExtendedAffineWeylGroup δ f) {x : N}
@@ -360,6 +372,18 @@ theorem iwahoriWeylLength_twistedNorm_of_isNormTranslation (b : P.Base)
   rw [twistedNorm_eq_cocharacterTranslation h, ← Int.cast_natCast, hl,
     b.dominantNewtonPoint_eq_tmul h]
   simp [twoWeylVector_baseChange, hn]
+
+omit [P.IsReduced] [DecidableEq ι] [Fintype P.rationalRootSystem.Component]
+  [DecidableEq P.rationalRootSystem.Component] in
+/-- The number `⟨2ρ, ν⁺⟩` is nonnegative, for the dominant Newton point `ν⁺` of `w` and the sum `2ρ`
+of the positive roots. -/
+theorem toLinearMap_twoWeylVector_dominantNewtonPoint_nonneg (b : P.Base) :
+    0 ≤ (P.baseChange ℚ).toLinearMap (twoWeylVector (P.baseChange ℚ) (b.baseChange ℚ))
+      (b.dominantNewtonPoint σ w) := by
+  refine toLinearMap_twoWeylVector_nonneg _ _ ((mem_dominantChamber_flip_iff _ _ _).2 fun i hi ↦ ?_)
+  rw [← flip_baseChange_coroot']
+  exact (mem_dominantChamber _ _ _).1 (b.dominantNewtonPoint_mem_dominantChamber σ w) i
+    (by simpa using hi)
 
 /-- **The length of `w` is at least `⟨2ρ, ν⁺⟩`**, for the dominant Newton point `ν⁺` of `w` and the
 sum `2ρ` of the positive roots. -/

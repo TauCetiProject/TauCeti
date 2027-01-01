@@ -1,0 +1,171 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.ModelTheory.ElementarySubstructures
+public import Mathlib.SetTheory.Cardinal.Cofinality.Club
+import Mathlib.ModelTheory.Skolem
+import TauCeti.ModelTheory.ModelExistence.ElementaryEmbedding
+import TauCeti.ModelTheory.Substructures
+import TauCeti.Order.Chain
+import TauCeti.SetTheory.Cardinal.Cofinality.Basic
+
+/-!
+# The reflection theorem for continuous chains of substructures
+
+Let `W` be a monotone, continuous chain of substructures of a first-order structure `M`, indexed
+by a linearly ordered type `ι`, where continuity means that for every successor-limit index `b`,
+the carrier of `W b` is the union of the carriers of `W a` for `a < b`.
+
+The indices `β` for which `W β` is an elementary substructure of `M` are closed under nonempty
+directed suprema (`FirstOrder.Language.Substructure.dirSupClosed_setOf_isElementary`): a finite
+tuple in a union of elementary substructures lies in one of them, which already contains a
+witness for any formula satisfied in `M`. This follows from the general directed-union theorem
+`FirstOrder.Language.Substructure.isElementary_iSup`.
+
+When `ι` is well-founded and its cofinality strictly exceeds both `max ℵ₀ L.card` and the
+cardinality of every `W i`, and the `W i` cover `M`, the elementary indices also form a cofinal
+subset and hence a club set (`FirstOrder.Language.Substructure.isClub_setOf_isElementary`). Given
+any starting index, one repeatedly passes to an index whose substructure contains witnesses for
+all formulas with parameters in the current substructure; the supremum of the range of the resulting
+`ω`-sequence is elementary by the Tarski–Vaught test.
+
+## Main declarations
+
+* `FirstOrder.Language.Substructure.dirSupClosed_setOf_isElementary`: the indices of elementary
+  members of a monotone continuous chain of substructures are closed under directed suprema.
+* `FirstOrder.Language.Substructure.isClub_setOf_isElementary`: when the index order is
+  well-founded, the chain covers `M`, and the cofinality of the index order exceeds
+  `max ℵ₀ L.card` and each `#(W i)`, the elementary indices form a club set.
+
+## References
+
+* Thomas Jech, *Set Theory*, The Third Millennium Edition, Springer (2003), Chapter 12
+  (Theorem 12.14, the reflection theorem).
+-/
+
+public section
+
+universe u v w z
+
+open Cardinal Order
+
+namespace FirstOrder.Language.Substructure
+
+variable {L : Language.{u, v}} {M : Type w} [L.Structure M]
+variable {ι : Type z} [LinearOrder ι] {W : ι → L.Substructure M}
+
+/-- In a monotone continuous chain of substructures indexed by a linear order, the indices at
+which the substructure is elementary are closed under nonempty directed suprema. -/
+theorem dirSupClosed_setOf_isElementary (hmono : Monotone W)
+    (hcont : ∀ b : ι, IsSuccLimit b → (W b : Set M) = ⋃ a < b, (W a : Set M)) :
+    DirSupClosed {β : ι | (W β).IsElementary} := by
+  intro t ht ht₀ _ b hb
+  have : Nonempty t := ht₀.to_subtype
+  rw [Set.mem_ofPred_eq, eq_iSup_of_isLUB hmono hcont ht₀ hb]
+  exact isElementary_iSup (hmono.comp (Set.subtypeVal_monotone t)).directed_le fun i ↦ ht i.prop
+
+/-- If `max ℵ₀ L.card` is strictly below `Order.cof ι`, then `ℵ₀ < Order.cof ι`. -/
+private theorem aleph0_lt_cof_of_max_card_lt {L : Language.{u, v}} {ι : Type z} [LinearOrder ι]
+    (hL : Cardinal.lift.{z} (max ℵ₀ L.card) < Cardinal.lift.{max u v} (Order.cof ι)) :
+    ℵ₀ < Order.cof ι := by
+  have hlt := (Cardinal.lift_le.2 (le_max_left ℵ₀ L.card)).trans_lt hL
+  rwa [Cardinal.lift_aleph0, Cardinal.aleph0_lt_lift] at hlt
+
+/-- For a single formula `φ` and a fixed index `α`, there is an index `β` such that every tuple
+from `W α` for which `φ` has a witness in `M` has a witness in `W β`. -/
+private theorem exists_witness_bound_formula (hmono : Monotone W)
+    (hunion : ∀ x : M, ∃ i : ι, x ∈ W i) (hω : ℵ₀ < Order.cof ι)
+    (hW : ∀ i : ι, Cardinal.lift.{z} #(W i) < Cardinal.lift.{w} (Order.cof ι))
+    (α : ι) (n : ℕ) (φ : L.BoundedFormula Empty (n + 1)) :
+    ∃ β : ι, ∀ (x : Fin n → W α) (a : M),
+      φ.Realize default (Fin.snoc (((↑) : W α → M) ∘ x) a) →
+        ∃ c ∈ W β, φ.Realize default (Fin.snoc (((↑) : W α → M) ∘ x) c) := by
+  classical
+  let w : (Fin n → W α) → ι := fun x ↦
+    if h : ∃ a : M, φ.Realize default (Fin.snoc (((↑) : W α → M) ∘ x) a) then
+      (hunion h.choose).choose
+    else α
+  have hcard : Cardinal.lift.{z} #(Fin n → W α) < Cardinal.lift.{w} (Order.cof ι) := by
+    have hpow : #(Fin n → W α) ≤ max #(W α) ℵ₀ := by
+      rw [Cardinal.mk_arrow, Cardinal.mk_fin, Cardinal.lift_natCast, Cardinal.lift_uzero]
+      exact Cardinal.power_nat_le_max
+    refine (Cardinal.lift_le.2 hpow).trans_lt ?_
+    rw [Cardinal.lift_max, Cardinal.lift_aleph0]
+    exact max_lt (hW α) (Cardinal.aleph0_lt_lift.2 hω)
+  obtain ⟨β, hβ⟩ := TauCeti.bddAbove_range_of_card_lt_cof w hcard
+  refine ⟨β, fun x a ha ↦ ?_⟩
+  have hex : ∃ a : M, φ.Realize default (Fin.snoc (((↑) : W α → M) ∘ x) a) := ⟨a, ha⟩
+  have hmem : hex.choose ∈ W β := by
+    have hw : w x = (hunion hex.choose).choose := dite_eq_left hex
+    exact hmono (hw ▸ hβ (Set.mem_range_self x)) (hunion hex.choose).choose_spec
+  exact ⟨hex.choose, hmem, hex.choose_spec⟩
+
+/-- For every index `α`, there is an index `β` containing witnesses for all formulas with
+parameters from `W α`. -/
+private theorem exists_witness_step (hmono : Monotone W)
+    (hunion : ∀ x : M, ∃ i : ι, x ∈ W i)
+    (hL : Cardinal.lift.{z} (max ℵ₀ L.card) < Cardinal.lift.{max u v} (Order.cof ι))
+    (hW : ∀ i : ι, Cardinal.lift.{z} #(W i) < Cardinal.lift.{w} (Order.cof ι)) (α : ι) :
+    ∃ β : ι, ∀ (n : ℕ) (φ : L.BoundedFormula Empty (n + 1)) (x : Fin n → W α) (a : M),
+      φ.Realize default (Fin.snoc (((↑) : W α → M) ∘ x) a) →
+        ∃ c ∈ W β, φ.Realize default (Fin.snoc (((↑) : W α → M) ∘ x) c) := by
+  have hω := aleph0_lt_cof_of_max_card_lt hL
+  choose f hf using fun p : Σ n, L.BoundedFormula Empty (n + 1) ↦
+    exists_witness_bound_formula hmono hunion hω hW α p.1 p.2
+  have hle : #(Σ n, L.BoundedFormula Empty (n + 1)) ≤ max ℵ₀ L.card := by
+    simpa only [card_functions_sum_skolem₁] using (card_functions_sum_skolem₁_le (L := L))
+  obtain ⟨β₀, hβ₀⟩ :=
+    TauCeti.bddAbove_range_of_card_lt_cof f ((Cardinal.lift_le.2 hle).trans_lt hL)
+  refine ⟨β₀, fun n φ x a ha ↦ ?_⟩
+  obtain ⟨c, hc, hφc⟩ := hf ⟨n, φ⟩ x a ha
+  exact ⟨c, hmono (hβ₀ (Set.mem_range_self ⟨n, φ⟩)) hc, hφc⟩
+
+/-- The indices of elementary members of a covering, monotone, continuous chain of substructures
+indexed by a well-ordered type are cofinal when the cofinality of the index order exceeds
+`max ℵ₀ L.card` and each `#(W i)`. -/
+private theorem isCofinal_setOf_isElementary [WellFoundedLT ι] (hmono : Monotone W)
+    (hcont : ∀ b : ι, IsSuccLimit b → (W b : Set M) = ⋃ a < b, (W a : Set M))
+    (hunion : ∀ x : M, ∃ i : ι, x ∈ W i)
+    (hL : Cardinal.lift.{z} (max ℵ₀ L.card) < Cardinal.lift.{max u v} (Order.cof ι))
+    (hW : ∀ i : ι, Cardinal.lift.{z} #(W i) < Cardinal.lift.{w} (Order.cof ι)) :
+    IsCofinal {β : ι | (W β).IsElementary} := by
+  have hω := aleph0_lt_cof_of_max_card_lt hL
+  choose step hstep using exists_witness_step hmono hunion hL hW
+  intro α₀
+  let seq : ℕ → ι := fun k ↦ step^[k] α₀
+  have hbdd : BddAbove (Set.range seq) :=
+    TauCeti.bddAbove_range_of_card_lt_cof seq
+      (by simpa only [Cardinal.mk_nat, Cardinal.lift_aleph0, Cardinal.lift_uzero] using hω)
+  obtain ⟨β, hLUB⟩ :=
+    (isChain_of_trichotomous (upperBounds (Set.range seq))).exists_isLeast_of_wellFoundedLT hbdd
+  have hWβ : W β = ⨆ a : Set.range seq, W a.val :=
+    eq_iSup_of_isLUB hmono hcont (Set.range_nonempty seq) hLUB
+  have : Nonempty (Set.range seq) := (Set.range_nonempty seq).to_subtype
+  have hdir : Directed (· ≤ ·) fun a : Set.range seq ↦ W a.val :=
+    (hmono.comp (Set.subtypeVal_monotone _)).directed_le
+  refine ⟨β, (W β).isElementary_of_exists fun n φ x a ha ↦ ?_, hLUB.1 ⟨0, rfl⟩⟩
+  let xsup : Fin n → ↥(⨆ i : Set.range seq, W i.val) := fun j ↦ ⟨x j, hWβ ▸ (x j).prop⟩
+  obtain ⟨⟨_, ⟨k, rfl⟩⟩, hi⟩ := exists_forall_mem_of_directed hdir xsup
+  let x' : Fin n → W (seq k) := fun j ↦ ⟨x j, hi j⟩
+  obtain ⟨c, hc, hφc⟩ := hstep (seq k) n φ x' a ha
+  refine ⟨⟨c, hmono ?_ hc⟩, hφc⟩
+  simpa only [seq, Function.iterate_succ_apply'] using hLUB.1 ⟨k + 1, rfl⟩
+
+/-- **The reflection theorem.** Let `W` be a monotone, continuous chain of substructures of `M`
+covering `M`, indexed by a well-ordered type `ι` whose cofinality strictly exceeds both
+`max ℵ₀ L.card` and the cardinality of every `W i`. Then the indices `β` such that `W β` is an
+elementary substructure of `M` form a club set in `ι`. -/
+theorem isClub_setOf_isElementary [WellFoundedLT ι] (hmono : Monotone W)
+    (hcont : ∀ b : ι, IsSuccLimit b → (W b : Set M) = ⋃ a < b, (W a : Set M))
+    (hunion : ∀ x : M, ∃ i : ι, x ∈ W i)
+    (hL : Cardinal.lift.{z} (max ℵ₀ L.card) < Cardinal.lift.{max u v} (Order.cof ι))
+    (hW : ∀ i : ι, Cardinal.lift.{z} #(W i) < Cardinal.lift.{w} (Order.cof ι)) :
+    IsClub {β : ι | (W β).IsElementary} :=
+  ⟨dirSupClosed_setOf_isElementary hmono hcont,
+    isCofinal_setOf_isElementary hmono hcont hunion hL hW⟩
+
+end FirstOrder.Language.Substructure

@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Abelian.LeftDerived
 public import TauCeti.Algebra.Homology.HomotopyCategory.PreservesHomology
 public import TauCeti.Algebra.Homology.Opposite
 
+import TauCeti.Algebra.Homology.Additive
 import TauCeti.Algebra.Homology.HomotopyCategory.Functor
 import TauCeti.CategoryTheory.Abelian.LeftDerived
 
@@ -30,6 +31,10 @@ Dually, for `V : B ⥤ C` preserving homology and projective objects (for instan
 abelian categories) and `e : V ⋙ F ≅ G`, computing `LₙF` on the image under `V` of a projective
 resolution gives `V ⋙ LₙF ≅ LₙG` (`CategoryTheory.Functor.leftDerivedPrecompIso`), again natural in
 compatible natural transformations (`CategoryTheory.Functor.leftDerivedPrecompIso_naturality`).
+
+In degree zero both comparisons are compatible with the canonical maps `L₀F ⟶ F` and `L₀G ⟶ G`
+(`CategoryTheory.Functor.leftDerivedCompIso_zero_hom_comp_fromLeftDerivedZero` and
+`CategoryTheory.Functor.leftDerivedPrecompIso_zero_hom_comp_fromLeftDerivedZero`).
 
 For a contravariant functor `H : Dᵒᵖ ⥤ E` preserving homology and a projective resolution `P` of
 `X`, `H(LₙF X)` is the `n`-th cohomology of the complex `H(F P)`
@@ -182,12 +187,33 @@ theorem leftDerivedCompIso_naturality_right (F : C ⥤ D) [F.Additive] {U₁ U�
           ((F.mapHomologicalComplex (.down ℕ)).obj P.complex) ≫
         (Functor.mapHomologicalComplexCompIso e₂ (.down ℕ)).hom.app P.complex =
       (Functor.mapHomologicalComplexCompIso e₁ (.down ℕ)).hom.app P.complex ≫
-        (NatTrans.mapHomologicalComplex τ (.down ℕ)).app P.complex := by
-    ext i
-    simp only [HomologicalComplex.comp_f, NatTrans.mapHomologicalComplex_app_f,
-      Functor.mapHomologicalComplexCompIso_hom_app_f]
-    exact NatTrans.congr_app h (P.complex.X i)
+        (NatTrans.mapHomologicalComplex τ (.down ℕ)).app P.complex :=
+    NatTrans.mapHomologicalComplex_app_comp_mapHomologicalComplexCompIso_hom_app e₁ e₂ h _ P.complex
   simp only [← HomologicalComplex.homologyMap_comp, hcomp]
+
+/-- In degree zero, `leftDerivedCompIso` is compatible with the canonical maps `L₀F ⟶ F` and
+`L₀G ⟶ G`: it lies over `e : F ⋙ U ≅ G`. -/
+@[reassoc]
+theorem leftDerivedCompIso_zero_hom_comp_fromLeftDerivedZero (F : C ⥤ D) [F.Additive]
+    (U : D ⥤ E) [U.Additive] [U.PreservesHomology] (G : C ⥤ E) [G.Additive] (e : F ⋙ U ≅ G) :
+    (F.leftDerivedCompIso U G e 0).hom ≫ G.fromLeftDerivedZero =
+      whiskerRight F.fromLeftDerivedZero U ≫ e.hom := by
+  ext X
+  let P := projectiveResolution X
+  -- The class map of the degree-zero cycles of `F(P)` is epi, and stays so after applying `U`.
+  rw [← cancel_epi (U.map (((F.mapHomologicalComplex _).obj P.complex).homologyπ 0 ≫
+    (P.isoLeftDerivedObj F 0).inv))]
+  have h := leftDerivedCompIso_hom_app_projectiveResolution F U G e 0 P
+  rw [← Iso.eq_comp_inv] at h
+  simp only [NatTrans.comp_app, whiskerRight_app, h, assoc, ← U.map_comp_assoc,
+    P.homologyπ_isoLeftDerivedObj_inv_fromLeftDerivedZero_app F]
+  rw [Iso.inv_hom_id, comp_id,
+    map_homologyπ_comp_mapHomologicalComplexCompHomologyFunctorIso_inv_app_assoc,
+    HomologicalComplex.homologyπ_naturality_assoc,
+    P.homologyπ_isoLeftDerivedObj_inv_fromLeftDerivedZero_app G,
+    HomologicalComplex.cyclesMap_i_assoc, mapCyclesIso_inv_comp_iCycles_assoc,
+    mapHomologicalComplexCompIso_hom_app_f, U.map_comp, assoc]
+  exact congrArg (_ ≫ ·) (e.hom.naturality (P.π.f 0)).symm
 
 end Comp
 
@@ -295,10 +321,8 @@ theorem leftDerivedPrecompIso_naturality {F₁ F₂ : C ⥤ D} {G₁ G₂ : B �
   have hc : (NatTrans.mapHomologicalComplex τ _).app (V.mapProjectiveResolution P).complex ≫
       (mapHomologicalComplexCompIso e₂ _).hom.app P.complex =
       (mapHomologicalComplexCompIso e₁ _).hom.app P.complex ≫
-        (NatTrans.mapHomologicalComplex σ _).app P.complex := by
-    ext i
-    -- Degreewise, both sides are the components of the two sides of `h`.
-    exact NatTrans.congr_app h (P.complex.X i)
+        (NatTrans.mapHomologicalComplex σ _).app P.complex :=
+    NatTrans.mapHomologicalComplex_app_comp_mapHomologicalComplexCompIso_hom_app e₁ e₂ h _ P.complex
   -- The intermediate complexes agree only up to unfolding `Functor.comp_obj` and
   -- `Functor.mapProjectiveResolution_complex`, so `rw` cannot match the composites. They are
   -- reassociated and compared through `homologyMap_comp` by unification instead.
@@ -308,6 +332,38 @@ theorem leftDerivedPrecompIso_naturality {F₁ F₂ : C ⥤ D} {G₁ G₂ : B �
         ((HomologicalComplex.homologyMap_comp _ _ n).symm.trans
           ((congrArg (HomologicalComplex.homologyMap · n) hc).trans
             (HomologicalComplex.homologyMap_comp _ _ n)))).trans (assoc _ _ _).symm)))
+
+/-- In degree zero, `leftDerivedPrecompIso` is compatible with the canonical maps `L₀F ⟶ F` and
+`L₀G ⟶ G`: it lies over `e : V ⋙ F ≅ G`. -/
+@[reassoc]
+theorem leftDerivedPrecompIso_zero_hom_comp_fromLeftDerivedZero (e : V ⋙ F ≅ G) :
+    (leftDerivedPrecompIso V e 0).hom ≫ G.fromLeftDerivedZero =
+      whiskerLeft V F.fromLeftDerivedZero ≫ e.hom := by
+  ext X
+  let P := projectiveResolution X
+  let Q := V.mapProjectiveResolution P
+  -- The comparison of complexes, stated with source `F(V(P))` written through `Q`.
+  let ψ : (F.mapHomologicalComplex _).obj Q.complex ⟶ (G.mapHomologicalComplex _).obj P.complex :=
+    (mapHomologicalComplexCompIso e _).hom.app P.complex
+  have hψ : ψ.f 0 = e.hom.app (P.complex.X 0) := mapHomologicalComplexCompIso_hom_app_f e _ _ _
+  have h : (leftDerivedPrecompIso V e 0).hom.app X ≫ (P.isoLeftDerivedObj G 0).hom =
+      (Q.isoLeftDerivedObj F 0).hom ≫ HomologicalComplex.homologyMap ψ 0 :=
+    leftDerivedPrecompIso_hom_app_projectiveResolution e 0 P
+  have hπ : Q.π.f 0 = V.map (P.π.f 0) := by
+    simp only [Q, mapProjectiveResolution_π, HomologicalComplex.comp_f,
+      mapHomologicalComplex_map_f, HomologicalComplex.singleMapHomologicalComplex_hom_app_self,
+      ChainComplex.single₀ObjXSelf, Iso.refl_hom, Functor.map_id, Iso.refl_inv]
+    -- The remaining factors are identities of `V X`, written as a degree of a single complex.
+    exact (congrArg (V.map (P.π.f 0) ≫ ·) (comp_id (𝟙 (V.obj X)))).trans (comp_id _)
+  rw [← Iso.eq_comp_inv] at h
+  rw [← cancel_epi (((F.mapHomologicalComplex _).obj Q.complex).homologyπ 0 ≫
+    (Q.isoLeftDerivedObj F 0).inv)]
+  simp only [NatTrans.comp_app, whiskerLeft_app, h, assoc, Iso.inv_hom_id_assoc,
+    Q.homologyπ_isoLeftDerivedObj_inv_fromLeftDerivedZero_app_assoc F,
+    HomologicalComplex.homologyπ_naturality_assoc,
+    P.homologyπ_isoLeftDerivedObj_inv_fromLeftDerivedZero_app G,
+    HomologicalComplex.cyclesMap_i_assoc, hψ, hπ]
+  exact congrArg (_ ≫ ·) (e.hom.naturality (P.π.f 0)).symm
 
 end Precomp
 

@@ -59,6 +59,9 @@ is isotopic to a PL homeomorphism, injective because isotopic PL homeomorphisms 
   `TauCeti.MappingClassGroupPL.eq_lift_iff`: the universal property of the quotient.
 * `TauCeti.MappingClassGroupPL.toMappingClassGroupFull_mk`: the forgetful homomorphism sends the
   PL class of `f` to its topological class.
+* `TauCeti.MappingClassGroupPL.toMappingClassGroupFull_injective_iff`,
+  `TauCeti.MappingClassGroupPL.toMappingClassGroupFull_surjective_iff`: criteria for injectivity
+  and surjectivity in terms of isotopies of representatives.
 
 ## References
 
@@ -344,6 +347,24 @@ def toMappingClassGroupFull : MappingClassGroupPL s →* MappingClassGroupFull M
 theorem toMappingClassGroupFull_mk (f : s.plHomeomorphSubgroup) :
     toMappingClassGroupFull s (mk s f) = MappingClassGroupFull.mk M f :=
   lift_mk _ _ f
+
+/-- The forgetful homomorphism is injective exactly when isotopic PL homeomorphisms are
+PL isotopic. -/
+theorem toMappingClassGroupFull_injective_iff :
+    Injective (toMappingClassGroupFull s) ↔
+      ∀ f g : s.plHomeomorphSubgroup,
+        Isotopic f.val.toContinuousMap g.val.toContinuousMap → s.IsPLIsotopic f g := by
+  rw [Injective, mk_surjective.forall₂]
+  simp only [toMappingClassGroupFull_mk, MappingClassGroupFull.mk_eq_mk_iff, mk_eq_mk_iff]
+
+/-- The forgetful homomorphism is surjective exactly when every homeomorphism is isotopic to a PL
+homeomorphism. -/
+theorem toMappingClassGroupFull_surjective_iff :
+    Surjective (toMappingClassGroupFull s) ↔
+      ∀ f : M ≃ₜ M, ∃ g : s.plHomeomorphSubgroup,
+        Isotopic g.val.toContinuousMap f.toContinuousMap := by
+  rw [Surjective, MappingClassGroupFull.mk_surjective.forall]
+  simp only [mk_surjective.exists, toMappingClassGroupFull_mk, MappingClassGroupFull.mk_eq_mk_iff]
 
 end MappingClassGroupPL
 

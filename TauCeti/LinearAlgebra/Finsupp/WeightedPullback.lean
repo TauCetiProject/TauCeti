@@ -15,7 +15,8 @@ public import TauCeti.LinearAlgebra.Finsupp.TendstoCofinite
 The pullback sends a basis element to the sum of its fibre with prescribed weights.
 If every fibre has weight sum `n`, pushing forward after pulling back multiplies by `n`.
 Thus pullback preserves degree zero. When positive natural multiples
-are injective on the coefficients, positive fibre sums suffice for injectivity.
+are injective on the coefficients, positive fibre sums suffice for injectivity
+and for reflection of support along preimages.
 
 For the global inflation map of Kottwitz the weights are local degrees.
 
@@ -100,5 +101,23 @@ theorem weightedPullback_injective [HasUniqueDiv R] (hn : ∀ b, 0 < mapDomain f
   have h := DFunLike.congr_fun (congrArg (Finsupp.mapDomain f) he) b
   rw [mapDomain_weightedPullback_apply, mapDomain_weightedPullback_apply] at h
   exact nsmul_right_injective (hn b).ne' h
+
+/-- With positive fibre sums and injective positive natural multiples, weighted pullback
+is supported on the preimage of a set exactly when the original family is supported there. -/
+theorem weightedPullback_mem_supported_iff [HasUniqueDiv R] (hn : ∀ b, 0 < mapDomain f d b)
+    (x : β →₀ R) (U : Set β) :
+    weightedPullback R f d x ∈ Finsupp.supported R R (f ⁻¹' U) ↔ x ∈ Finsupp.supported R R U := by
+  constructor
+  · intro h
+    have hm : Finsupp.mapDomain f (weightedPullback R f d x) ∈ Finsupp.supported R R U :=
+      Finsupp.supported_comap_lmapDomain R R f U h
+    rw [Finsupp.mem_supported'] at hm ⊢
+    intro b hb
+    have hb' := hm b hb
+    rw [mapDomain_weightedPullback_apply] at hb'
+    exact nsmul_right_injective (hn b).ne' (hb'.trans (smul_zero _).symm)
+  · simp only [Finsupp.mem_supported', Set.mem_preimage]
+    intro h a ha
+    rw [weightedPullback_apply, h _ ha, mul_zero]
 
 end Filter.TendstoCofinite

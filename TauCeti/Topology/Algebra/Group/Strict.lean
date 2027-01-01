@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Index
 public import Mathlib.Topology.Algebra.Group.Extension
 public import Mathlib.Topology.Algebra.Group.OpenMapping
 public import Mathlib.Topology.Maps.Proper.Basic
@@ -13,6 +14,7 @@ import Mathlib.Topology.Baire.LocallyCompactRegular
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import TauCeti.Topology.Algebra.Group.Cocompact
 import TauCeti.Topology.Algebra.Group.Subgroup
+import TauCeti.Topology.Homeomorph.Prod
 
 /-!
 # Strict and proper homomorphisms of topological groups
@@ -62,6 +64,10 @@ subgroup is proper (`QuotientGroup.isProperMap_mk_of_isCompact`).
   compact group to a `T₀` group is proper if and only if it is strict with compact kernel.
 * `MonoidHom.isProperMap_iff_isCompact_ker`: a quotient homomorphism is proper if and
   only if its kernel is compact, with no local compactness.
+* `MonoidHom.isProperMap_of_comp_of_finiteIndex`: a continuous homomorphism is proper if its
+  composite with a continuous homomorphism onto a subgroup of finite index is.
+* `MonoidHom.isProperMap_of_comp_of_compactSpace_quotient`: the same for a cocompact subgroup
+  of a topological group.
 * `TopologicalGroup.isSES_iff`: strict short exact sequences in terms of strict homomorphisms.
 
 ## References
@@ -72,7 +78,7 @@ subgroup is proper (`QuotientGroup.isProperMap_mk_of_isCompact`).
 
 public section
 
-open Topology Set
+open Filter Topology Set
 
 namespace MonoidHom
 
@@ -167,6 +173,77 @@ theorem isProperMap_iff_isCompact_ker (hf : IsQuotientMap f) :
     (hf.surjective.range_eq ▸ isClosed_univ)⟩
   rw [coe_ker]
   exact h.isCompact_preimage isCompact_singleton
+
+/-- Let `j : N → G` be a continuous homomorphism whose range has finite index. A continuous
+homomorphism `f` from `G` is a proper map if `f ∘ j` is, because `G` is the union of finitely many
+cosets of the range of `j`. -/
+@[to_additive /-- Let `j : N → G` be a continuous additive homomorphism whose range has finite
+index. A continuous additive homomorphism `f` from `G` is a proper map if `f ∘ j` is, because `G` is
+the union of finitely many cosets of the range of `j`. -/]
+theorem isProperMap_of_comp_of_finiteIndex {N G H : Type*} [Group N] [Group G] [Group H]
+    [TopologicalSpace N] [TopologicalSpace G] [TopologicalSpace H]
+    [SeparatelyContinuousMul G] [SeparatelyContinuousMul H] {j : N →* G} [j.range.FiniteIndex]
+    {f : G →* H} (hj : Continuous j) (hf : Continuous f) (h : IsProperMap (f.comp j)) :
+    IsProperMap f := by
+  let _ : TopologicalSpace (G ⧸ j.range) := ⊥
+  have : DiscreteTopology (G ⧸ j.range) := ⟨rfl⟩
+  -- `(q, n) ↦ q.out * j n` maps the product of the finite discrete space `G ⧸ j.range` with `N`
+  -- onto `G`, and its composite with `f` is proper.
+  refine isProperMap_of_comp_of_surj (f := fun p : (G ⧸ j.range) × N ↦ p.1.out * j p.2)
+    (continuous_prod_of_discrete_left.2 fun q ↦ hj.const_mul q.out) hf ?_ fun g ↦ ?_
+  · let e : (G ⧸ j.range) × H ≃ₜ (G ⧸ j.range) × H :=
+      .prodShear (.refl _) (fun q ↦ Equiv.mulLeft (f q.out))
+        (continuous_prod_of_discrete_left.2 fun q ↦ continuous_const_mul (f q.out))
+        (continuous_prod_of_discrete_left.2 fun q ↦ continuous_const_mul (f q.out)⁻¹)
+    convert isProperMap_snd_of_compactSpace.comp
+      (e.isProperMap.comp ((Homeomorph.refl (G ⧸ j.range)).isProperMap.prodMap h)) using 1
+    exact funext fun p ↦ map_mul f _ _
+  · obtain ⟨n, hn⟩ := QuotientGroup.eq.1 (QuotientGroup.out_eq' (g : G ⧸ j.range))
+    exact ⟨(g, n), by simp [hn]⟩
+
+/-- Let `j : N → G` be a continuous homomorphism whose range is cocompact. A continuous homomorphism
+`f` from `G` is a proper map if `f ∘ j` is. None of the groups has to be locally compact or
+Hausdorff. -/
+@[to_additive /-- Let `j : N → G` be a continuous additive homomorphism whose range is cocompact. A
+continuous additive homomorphism `f` from `G` is a proper map if `f ∘ j` is. None of the groups has
+to be locally compact or Hausdorff. -/]
+theorem isProperMap_of_comp_of_compactSpace_quotient {N G H : Type*} [Group N] [Group G] [Group H]
+    [TopologicalSpace N] [TopologicalSpace G] [TopologicalSpace H] [IsTopologicalGroup G]
+    [ContinuousMul H] {j : N →* G} [CompactSpace (G ⧸ j.range)] {f : G →* H} (hj : Continuous j)
+    (hf : Continuous f) (h : IsProperMap (f.comp j)) : IsProperMap f := by
+  refine isProperMap_iff_ultrafilter.2 ⟨hf, fun 𝒰 y hy ↦ ?_⟩
+  obtain ⟨q, -, hq⟩ := isCompact_univ.ultrafilter_le_nhds
+    (𝒰.map ((↑) : G → G ⧸ j.range)) (by simp)
+  obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
+  rw [Ultrafilter.coe_map] at hq
+  -- an ultrafilter on `G × N` which lies over `𝒰` along `(u, n) ↦ u` and tends to `g` along
+  -- `(u, n) ↦ u * (j n)⁻¹`
+  let ℱ : Filter (G × N) := comap (fun p ↦ p.1 * (j p.2)⁻¹) (𝓝 g) ⊓ comap Prod.fst 𝒰
+  have hℱ : ℱ.NeBot := by
+    refine ((basis_sets _).comap _ |>.inf ((basis_sets _).comap _)).neBot_iff.2 ?_
+    rintro ⟨V, U⟩ ⟨hV, hU⟩
+    obtain ⟨u, hu, v, hv, hvu⟩ := 𝒰.nonempty_of_mem (inter_mem hU
+      (mem_map.1 (hq (QuotientGroup.isOpenMap_coe.image_mem_nhds hV))))
+    obtain ⟨n, hn⟩ := QuotientGroup.eq.1 hvu
+    exact ⟨(u, n), by simpa [hn] using hv, hu⟩
+  let 𝒱 := Ultrafilter.of ℱ
+  have h1 : Tendsto (fun p : G × N ↦ p.1 * (j p.2)⁻¹) 𝒱 (𝓝 g) :=
+    tendsto_comap.mono_left ((Ultrafilter.of_le ℱ).trans inf_le_left)
+  have h2 : Tendsto Prod.fst (𝒱 : Filter (G × N)) 𝒰 :=
+    tendsto_comap.mono_left ((Ultrafilter.of_le ℱ).trans inf_le_right)
+  -- so `f (j n)` tends to `(f g)⁻¹ * y`, and `n` converges
+  have h3 : Tendsto (f.comp j) (𝒱.map Prod.snd) (𝓝 (f g⁻¹ * y)) := by
+    rw [Ultrafilter.coe_map, tendsto_map'_iff]
+    refine (((hf.tendsto _).comp h1.inv).mul (hy.comp h2)).congr fun p ↦ ?_
+    simp
+  obtain ⟨n, hn, hn'⟩ := (isProperMap_iff_ultrafilter.1 h).2 h3
+  rw [Ultrafilter.coe_map] at hn'
+  refine ⟨g * j n, by simpa using congrArg (f g * ·) hn, ?_⟩
+  have h4 : Tendsto Prod.fst (𝒱 : Filter (G × N)) (𝓝 (g * j n)) :=
+    (h1.mul ((hj.tendsto n).comp (tendsto_map.mono_right hn'))).congr fun p ↦ by simp
+  have h5 : 𝒱.map Prod.fst = 𝒰 := Ultrafilter.eq_of_le <| by
+    rwa [Ultrafilter.coe_map, map_le_iff_le_comap, ← tendsto_iff_comap]
+  rwa [← h5, Ultrafilter.coe_map, map_le_iff_le_comap, ← tendsto_iff_comap]
 
 end MonoidHom
 

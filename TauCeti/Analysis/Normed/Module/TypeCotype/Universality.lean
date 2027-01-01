@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Analysis.Normed.Module.FinitelyRepresentable.FinitePi
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Basic
-public import TauCeti.Probability.Distributions.Rademacher.Basic
-public import TauCeti.Probability.Distributions.Steinhaus.PhaseLaw
 public import TauCeti.Probability.RandomSums.CoefficientLaw
 import TauCeti.Analysis.Normed.Module.TypeCotype.FiniteTest
 import TauCeti.Analysis.Normed.Module.TypeCotype.NearExtremizer
@@ -23,8 +21,8 @@ triangular truncations to all finite-dimensional spaces.
 The argument works over either field and for every unit law: if the optimal cotype-two constants
 at moment two are at least `√n` at every length `n`, near extremizers of the cotype-two inequality
 provide the finite supremum spaces required by `TauCeti.finitelyRepresentable_of_forall_fin_pi`.
-The finite tests supply these lower bounds in the absence of finite cotype, for real signs and
-for independent phases.
+The finite test `TauCeti.TypeCotype.exists_cot_lt_top_of_cotypeAt_lt_sqrt` supplies these lower
+bounds in the absence of finite cotype.
 
 ## References
 
@@ -67,22 +65,14 @@ theorem finitelyRepresentable_of_forall_sqrt_le_cotypeAt {𝕜 : Type*} [RCLike 
   have : 1 + ε ≤ D := by rw [add_comm]; exact le_sub_iff_add_le.mp (min_le_left _ _)
   gcongr
 
-/-- Every real normed space is finitely representable in a space without finite
-Rademacher cotype. Neither space needs to be complete. -/
-theorem finitelyRepresentable_of_not_exists_cot_rademacherMeasure_lt_top
-    [NormedSpace ℝ E] [NormedSpace ℝ F]
-    (h : ¬ ∃ q : ℝ≥0∞, 2 ≤ q ∧ q < ∞ ∧ cot E rademacherMeasure q q < ∞) :
-    FinitelyRepresentable ℝ F E :=
-  finitelyRepresentable_of_forall_sqrt_le_cotypeAt isUnitLaw_rademacherMeasure fun _ ↦
-    not_lt.mp fun hlt ↦ h (exists_cot_rademacherMeasure_lt_top_of_cotypeAt_lt_sqrt hlt)
-
-/-- Every complex normed space is finitely representable, by complex-linear maps, in a complex
-space without finite phase cotype. Neither space needs to be complete. -/
-theorem finitelyRepresentable_of_not_exists_cot_phaseLaw_lt_top
-    [NormedSpace ℂ E] [NormedSpace ℂ F]
-    (h : ¬ ∃ q : ℝ≥0∞, 2 ≤ q ∧ q < ∞ ∧ cot E phaseLaw q q < ∞) :
-    FinitelyRepresentable ℂ F E :=
-  finitelyRepresentable_of_forall_sqrt_le_cotypeAt isUnitLaw_phaseLaw fun _ ↦
-    not_lt.mp fun hlt ↦ h (exists_cot_phaseLaw_lt_top_of_cotypeAt_lt_sqrt hlt)
+/-- Every normed space is finitely representable, by maps linear over the same real or complex
+scalar field, in a space without finite cotype for a unit probability law. Neither space needs to
+be complete. -/
+theorem finitelyRepresentable_of_not_exists_cot_lt_top {𝕜 : Type*} [RCLike 𝕜]
+    [NormedSpace 𝕜 E] [NormedSpace 𝕜 F] {ν : Measure 𝕜} [IsProbabilityMeasure ν]
+    (hν : IsUnitLaw ν) (h : ¬ ∃ q : ℝ≥0∞, 2 ≤ q ∧ q < ∞ ∧ cot E ν q q < ∞) :
+    FinitelyRepresentable 𝕜 F E :=
+  finitelyRepresentable_of_forall_sqrt_le_cotypeAt hν fun _ ↦
+    not_lt.mp fun hlt ↦ h (exists_cot_lt_top_of_cotypeAt_lt_sqrt hν hlt)
 
 end TauCeti.TypeCotype

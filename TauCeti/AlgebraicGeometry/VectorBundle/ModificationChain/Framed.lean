@@ -278,9 +278,7 @@ theorem nonempty_iso_trivial_of_modification_eq_map (C : FramedModificationChain
 -/
 theorem nonempty_iso_trivial (hU : ∀ j, U j = ⊤) (C : FramedModificationChain n U) :
     Nonempty (trivial n U ≅ C) :=
-  have (j : Fin k) := isEquivalence_pullback_ι_of_eq_top (hU j)
-  C.nonempty_iso_trivial_of_modification_eq_map
-    (fun j ↦ (FiniteLocallyFreeSheaf.pullback (ι (U j))).preimageIso (C.modification j)) (by simp)
+  C.nonempty_iso_trivial_of_modification_eq_map (fun j ↦ C.globalModification j (hU j)) (by simp)
 
 end Trivialization
 

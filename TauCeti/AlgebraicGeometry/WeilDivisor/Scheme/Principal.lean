@@ -21,7 +21,8 @@ therefore vanishes on `U`. The codimension-one points outside `U` are finite, by
 The main results are:
 
 * `SchemeWeilDivisor.finite_support_orderAt`: the orders of a nonzero rational function have
-  finite support;
+  finite support, and `SchemeWeilDivisor.finite_setOf_ord_ne_zero`: the same for the order of any
+  rational function;
 * `WeilDivisor.OrderSystem.ofScheme`: the resulting order system, whose generic
   `OrderSystem.principalDivisor` is the scheme-theoretic principal divisor;
 * `SchemeWeilDivisor.coeff_principalDivisor`: the coefficient of `div g` at `x` is `X.ord g x`;
@@ -70,6 +71,14 @@ lemma finite_support_orderAt (f : Additive X.functionFieldˣ) :
   intro hxU
   exact hx <| by
     simpa only [orderAt_apply, ← ha] using X.ord_of_isUnit haUnit hxU
+
+/-- A rational function on a Noetherian integral scheme has nonzero order at only finitely many
+codimension-one points. The zero function has order zero everywhere by convention. -/
+lemma finite_setOf_ord_ne_zero (f : X.functionField) :
+    {x : CodimensionOnePoint X | X.ord f x ≠ 0}.Finite := by
+  rcases eq_or_ne f 0 with rfl | hf
+  · simp
+  · simpa [Function.support] using finite_support_orderAt (.ofMul (Units.mk0 f hf))
 
 end
 

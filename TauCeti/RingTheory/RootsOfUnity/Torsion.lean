@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.GroupTheory.Torsion
 public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
+import TauCeti.GroupTheory.Exponent
+import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
@@ -30,8 +32,13 @@ the full norm-residue symbol, which these facts make surjective.
 In a domain with enough `n`-th roots of unity, the subgroup of `μ(R)` killed by `n` has order `n`,
 and a finite subgroup of `μ(R)` contains it exactly when `n` divides the order of the subgroup.
 
+A character `G → Rˣ` with values in a domain `R` has finite order exactly when it takes only
+finitely many values, since `R` has finitely many `n`-th roots of unity for each `n ≠ 0`.
+
 ## Main results
 
+* `MonoidHom.isOfFinOrder_iff_finite_range`: a character with values in a domain has finite order
+  exactly when its image is finite.
 * `TauCeti.nsmul_eq_zero_iff_toMul_mem_rootsOfUnity`: in the group of all roots of unity of `M`,
   written additively, the elements killed by `n` are the `n`-th roots of unity.
 * `IsPrimitiveRoot.dvd_natCard_torsion_units`: if `M` has a primitive `n`-th root of unity with
@@ -54,6 +61,16 @@ and a finite subgroup of `μ(R)` contains it exactly when `n` divides the order 
 -/
 
 public section
+
+/-- **A character with values in a domain has finite order exactly when its image is finite.** -/
+theorem MonoidHom.isOfFinOrder_iff_finite_range {G R : Type*} [MulOneClass G] [CommRing R]
+    [IsDomain R] (f : G →* Rˣ) : IsOfFinOrder f ↔ (Set.range f).Finite := by
+  refine ⟨fun h ↦ ?_, .of_finite_range⟩
+  obtain ⟨n, hn, h⟩ := f.isOfFinOrder_iff_exists_pow_apply_eq_one.1 h
+  have : NeZero n := ⟨hn.ne'⟩
+  have : Finite (rootsOfUnity n R) := inferInstance
+  exact (Set.finite_coe_iff.1 this).subset
+    (Set.range_subset_iff.2 fun x ↦ (mem_rootsOfUnity _ _).2 (h x))
 
 namespace IsPrimitiveRoot
 

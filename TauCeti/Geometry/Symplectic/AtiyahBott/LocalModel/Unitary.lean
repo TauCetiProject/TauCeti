@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivat
 public import TauCeti.GroupTheory.SurfaceGroup.Basic
 import TauCeti.Analysis.Matrix.UnitaryGroup.Connected
 import TauCeti.Geometry.Lie.Subgroup.Center
+import TauCeti.Geometry.Lie.Subgroup.Unitary.Center
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.LocalModel.CentralPart
 import TauCeti.Geometry.Symplectic.AtiyahBott.LocalModel
 import TauCeti.Geometry.Symplectic.AtiyahBott.RegularLevel
@@ -42,16 +43,22 @@ equivalent to one of them. There are two versions of the local model.
 * **The determinant connection is fixed.** Let `f : P → Q` be a smooth map to a principal
   `U(1)`-bundle, equivariant along the determinant. The connections with the same pushforward to `Q`
   as `Θ` form a submanifold modelled on the trace-free harmonic one-forms, a space of dimension
-  `(2g - 2)(n² - 1)`.
+  `(2g - 2)(n² - 1)`. Every connection near `Θ` with the curvature and the determinant connection of
+  `Θ` is equivalent to one of them under a gauge transformation of determinant `1`, that is, one
+  which acts trivially on the determinant bundle.
 
 One chart gives both. It matches, for every central one-form `c`, the connections with the
 determinant connection of `Θ + c` with the harmonic one-forms of central part `c`.
 
 The statements do not mention the degree, and cover flat connections on bundles of degree zero as
 well. They hold for every Lie group structure on the topological group `U(n)` whose model space is a
-Euclidean space with `Ad`-invariant inner product. In the second version, the gauge transformation
-which moves a connection with the determinant connection of `Θ` into the slice is not shown to
-preserve the determinant connection.
+Euclidean space with `Ad`-invariant inner product.
+
+The gauge transformation of determinant `1` is obtained as follows. A connection near `Θ` is moved
+into the slice by `exp ξ` for a section `ξ` of `ad(P)`. If the determinant connection is that of `Θ`
+before, then the one after has the form `Θ + η` with `p_𝔷 η = d_Θ (p_𝔷 ξ)`. This form is harmonic
+and exact, hence zero. So the central part of `ξ` is parallel and can be removed without changing
+the action on the given connection.
 
 ## Main results
 
@@ -59,6 +66,10 @@ All in the namespace `TauCeti.AssociatedBundle`.
 
 * `exists_openPartialHomeomorph_pushforwardForm_detCircle_of_adDerivedCohomologyZero_eq_bot`: the
   chart, for a varying and for a fixed determinant connection, and its completeness up to gauge.
+* `eventually_exists_detCircle_eq_one_and_smul_eq_and_smoothFormalAdjoint_eq_zero`: the completeness
+  for a fixed determinant connection. Given a neighbourhood of `Θ`, for instance the domain of the
+  chart, the connections sufficiently near `Θ` with the determinant connection of `Θ` are moved into
+  the slice within this neighbourhood by gauge transformations of determinant `1`.
 * `finrank_adHarmonicOneForms_unitaryGroup_add_eq`: `dim ℋ¹_Θ = (2g - 2) n² + 2`.
 * `finrank_adHarmonicOneForms_inf_ker_adCenterProjection_unitaryGroup_add_eq`: the trace-free
   harmonic one-forms have dimension `(2g - 2)(n² - 1)`.
@@ -135,6 +146,56 @@ variable {Q : M → Type*} [TopologicalSpace (TotalSpace Circle Q)] [∀ x, Topo
   {hf : ContMDiff (𝓘(ℝ, CoordinateSpace n).prod IU) (𝓘(ℝ, CoordinateSpace n).prod (𝓡 1)) ∞
     (fiberwiseMap (F := Matrix.unitaryGroup k ℂ) (F' := Circle) f)}
 
+include hβ in
+/-- **Completeness of the Coulomb slice with fixed determinant connection.** Let `Θ` be a connection
+form with central curvature on a principal `U(n)`-bundle `P` over a compact Riemannian manifold `M`,
+let `f : P → Q` be a smooth map to a principal `U(1)`-bundle which is equivariant along the
+determinant, and let `dim M < 2 s`. Let `Θ + ζ` be a smooth connection with the curvature of `Θ` and
+`ζ` small in `H^s`, whose determinant connection, the pushforward to `Q`, is that of `Θ + c` for a
+harmonic one-form `c` with central values, for instance that of `Θ`. Then `Θ + ζ` is equivalent,
+under a gauge transformation of determinant `1`, to a connection `Θ + η` in Coulomb gauge relative
+to `Θ` with the same curvature and the same determinant connection, and with `η` small in `H^s`. -/
+theorem eventually_exists_detCircle_eq_one_and_smul_eq_and_smoothFormalAdjoint_eq_zero
+    (hF : ∀ x v z, β ((gaugeCurvature β Θ).val x v) z = 0)
+    (hfφ : ∀ x (p : P x) (u : U), f x (op u • p) = op (detCircle u) • f x p)
+    {κ : Type*} [Fintype κ]
+    (B : SquareChartPartition κ 𝓘(ℝ, CoordinateSpace n)
+      ((CoordinateSpace n →L[ℝ] AdjointModule IU U) →L[ℝ] ℝ)
+      (fun x : M ↦ (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] AdjointBundle IU U P x) →L[ℝ]
+        DensityBundle 𝓘(ℝ, CoordinateSpace n) M x))
+    {s : ℝ} (hs : finrank ℝ (CoordinateSpace n) < 2 * s) {V : Set (B.sobolevSpace s)}
+    (hV : V ∈ 𝓝 0) :
+    haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IU U) hΘ ⊤
+    ∀ᶠ a in 𝓝 (0 : B.sobolevSpace s), ∀ ζ : adTensorialForms U P I₀ IU 1,
+      B.ofContMDiffSection s (adTensorialOneFormsEquivSection ζ) = a →
+      gaugeCurvature β (Θ + (ζ : SmoothForm _ _ EU 1)) = gaugeCurvature β Θ →
+      ∀ c ∈ adHarmonicOneForms hΘ (leviCivitaConnection I₀ M),
+        adCenterProjection U P I₀ IU 1 c = c →
+        pushforwardForm IU (𝓡 1) f hf detCircle (Θ + (ζ : SmoothForm _ _ EU 1)) =
+          pushforwardForm IU (𝓡 1) f hf detCircle (Θ + (c : SmoothForm _ _ EU 1)) →
+        ∃ η : adTensorialForms U P I₀ IU 1,
+          B.ofContMDiffSection s (adTensorialOneFormsEquivSection η) ∈ V ∧
+          (covariantDerivative (F := AdjointModule IU U) Θ).smoothFormalAdjoint
+              (leviCivitaConnection I₀ M) (adTensorialOneFormsEquivSection η) = 0 ∧
+          gaugeCurvature β (Θ + (η : SmoothForm _ _ EU 1)) = gaugeCurvature β Θ ∧
+          pushforwardForm IU (𝓡 1) f hf detCircle (Θ + (η : SmoothForm _ _ EU 1)) =
+            pushforwardForm IU (𝓡 1) f hf detCircle (Θ + (c : SmoothForm _ _ EU 1)) ∧
+          ∃ u : gaugeGroup U P I₀ IU,
+            (∀ x, detCircle ((u : ManifoldTotalSpace U P → U) x) = 1) ∧
+              u • (Θ + (ζ : SmoothForm _ _ EU 1)) = Θ + (η : SmoothForm _ _ EU 1) := by
+  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IU U) hΘ ⊤
+  filter_upwards [eventually_exists_adCenterProjection_eq_zero_and_mpullback_gaugeMap_eq hβ hΘ hF B
+    hs hV] with a ha ζ hζa hζ c hc hc' hζc
+  rw [pushforwardForm_detCircle_add_eq_iff_adCenterProjection_eq hΘ hfφ hc'] at hζc
+  obtain ⟨ξ, η, hηV, hη, hηF, hξ, hηζ, h⟩ := ha ζ hζa hζ (hζc ▸ hc)
+  refine ⟨η, hηV, hη, hηF, (pushforwardForm_detCircle_add_eq_iff_adCenterProjection_eq hΘ hfφ hc'
+    η).2 (hηζ.trans hζc), (⟨_, mulInvariantExp_mem_gaugeGroup
+      (mem_adTensorialForms.1 ξ.property)⟩ : gaugeGroup U P I₀ IU)⁻¹, fun x ↦ ?_,
+    (inv_smul_eq_mpullback _ _).trans h⟩
+  rw [Subgroup.coe_inv, Pi.inv_apply, map_inv, inv_eq_one]
+  exact detCircle_mulInvariantExp_eq_one_of_centerProjection_eq_zero <|
+    Lie.centerProjection_apply_eq_zero_iff.2 (adCenterProjection_eq_zero_iff.1 hξ x 0)
+
 /-- **The local model of a unitary bundle at the central level.** Let `Θ` be a connection form with
 central curvature on a principal `U(n)`-bundle `P` over a closed oriented Riemannian surface, with
 `H⁰_Θ(𝔰𝔲(n), P) = 0`, and let `f : P → Q` be a smooth map to a principal `U(1)`-bundle which is
@@ -150,7 +211,12 @@ analytic inverse and tangent to the identity, with the following properties.
   one-forms with central part `c`. For `c = 0` these are the connections with the determinant
   connection of `Θ`, and `φ` maps them to the trace-free harmonic one-forms.
 * Every smooth connection `Θ + ζ` with the curvature of `Θ` and `ζ` small in `H^s` is gauge
-  equivalent to a connection `Θ + η` in this chart. -/
+  equivalent to a connection `Θ + η` in this chart.
+
+If `Θ + ζ` has the determinant connection of `Θ`, then `Θ + η` can be chosen with the same
+determinant connection, and equivalent to `Θ + ζ` under a gauge transformation of determinant `1`:
+see `eventually_exists_detCircle_eq_one_and_smul_eq_and_smoothFormalAdjoint_eq_zero`, for the
+neighbourhood `V = φ.source` of `0`. -/
 theorem exists_openPartialHomeomorph_pushforwardForm_detCircle_of_adDerivedCohomologyZero_eq_bot
     (o : Manifold.Orientation I₀ M (Fin 2))
     (hF : ∀ x v z, β ((gaugeCurvature β Θ).val x v) z = 0)

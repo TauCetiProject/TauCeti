@@ -20,7 +20,9 @@ where the orbit map fails to be differentiable.
 
 The orbit map makes sense even on a monoid, as used in smooth coinduction. On a group
 with differentiable left translations, `rightTranslationDeriv_eq_frameDeriv` identifies
-this derivative with `frameDeriv` along the left-invariant vector field of `X`.
+this derivative with `frameDeriv` along the left-invariant vector field of `X`, and
+`frameDeriv_mulInvariantVectorField_comp_mul_left` deduces that this derivative commutes with left
+translations of any function.
 -/
 
 public noncomputable section
@@ -133,5 +135,14 @@ theorem rightTranslationDeriv_eq_frameDeriv [Group G]
       hd.comp_of_eq x (hL x⁻¹ x) (inv_mul_cancel x)
   rw [mvfderiv_zero_of_not_mdifferentiableAt h, mvfderiv_zero_of_not_mdifferentiableAt hf,
     zero_apply, zero_apply]
+
+/-- Differentiation along a left-invariant vector field commutes with precomposition by a left
+translation, for every function `f`: `R_X (f (a ·)) = (R_X f) (a ·)`. -/
+theorem frameDeriv_mulInvariantVectorField_comp_mul_left [Group G]
+    (hL : ∀ a : G, MDifferentiable I I (a * ·)) (X : GroupLieAlgebra I G) (f : G → V) (a : G) :
+    frameDeriv I mulInvariantVectorField X (fun x ↦ f (a * x)) =
+      fun x ↦ frameDeriv I mulInvariantVectorField X f (a * x) := by
+  rw [← rightTranslationDeriv_eq_frameDeriv hL, ← rightTranslationDeriv_eq_frameDeriv hL,
+    rightTranslationDeriv_comp_mul_left]
 
 end TauCeti

@@ -15,6 +15,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Const
 import TauCeti.Analysis.Calculus.FDeriv.ConstSMul
 import TauCeti.Analysis.Calculus.Gradient.Prod
 import TauCeti.Analysis.InnerProductSpace.Dual
+import TauCeti.Analysis.InnerProductSpace.Dual.InnerSL
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.ODE.BoundedSlab
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
@@ -25,11 +26,15 @@ import Mathlib.Analysis.Calculus.TangentCone.Prod
 # Acoustical functions: the propagation equation for `κ` and uniqueness on slabs
 
 A sound-cone field on the Galilean spacetime `ℝ × E` is a pair `(c, v)` of a sound speed and a
-velocity at each point. Its acoustical metric has inverse `g⁻¹ = −c⁻² B ⊗ B + Σᵢ ∂ᵢ ⊗ ∂ᵢ`, with
-`B = ∂ₜ + v · ∇` the material derivative. An acoustical function of the field is a `C¹` function
-`u` with nonzero spatial gradient whose differential is future null for this metric:
+velocity at each point. Where `c ≠ 0`, its acoustical metric has inverse
+`g⁻¹ = −c⁻² B ⊗ B + Σᵢ ∂ᵢ ⊗ ∂ᵢ`, with `B = ∂ₜ + v · ∇` the material derivative. An acoustical
+function of the field is a `C¹` function `u` with nonzero spatial gradient that satisfies the
+eikonal equation
 
     ∂ₜ u + v · ∇u = c |∇u|.
+
+The equation makes sense for every real `c`, and the definition does not restrict the sign of `c`.
+For `c > 0` it says that the differential of `u` is future null for the acoustical metric.
 
 Its level sets are sound fronts. With `κ = 1 / |∇u|`, `T̂ = κ ∇u`, `T = κ T̂` and `L = B − c T̂`,
 one has `L u = 0` and `T u = 1`: `L` is the generator of the level sets normalised by `L t = 1`,
@@ -40,11 +45,13 @@ and `κ` measures the spacing of the fronts. The main result is the propagation 
 for a `C²` acoustical function of a differentiable field, obtained by differentiating the eikonal
 equation along `T̂` and using the symmetry of the second derivative of `u`.
 
-An acoustical function is nondecreasing along every curve whose velocity lies in the sound cone,
-and constant along the integral curves of `L`. Let `E` be finite-dimensional and let `(c, v)` be
+An acoustical function is nondecreasing along every curve whose velocity `x′` satisfies
+`‖x′ − v‖ ≤ c`, and constant along the integral curves of `L`. For `c > 0` the inequality says that
+the curve is future causal. Let `E` be finite-dimensional and let `(c, v)` be
 a `C¹` field with `c ≥ 0` on a slab `[t₀, t₁) × E`, with `c` and `‖v‖` bounded on each closed
-subslab `[t₀, t₂] × E`, `t₂ < t₁`. Then every point of the slab is the endpoint of a null curve
-from the initial slice along which a given `C²` acoustical function is constant; comparing a
+subslab `[t₀, t₂] × E`, `t₂ < t₁`. Then every point of the slab is the endpoint of a curve from
+the initial slice with `‖x′ − v‖ = c`, which is a null curve where `c > 0`, along which a given
+`C²` acoustical function is constant; comparing a
 second acoustical function along it shows that a `C²` acoustical function on the slab is
 determined among `C²` ones by its values on `{t₀} × E`.
 
@@ -68,9 +75,11 @@ The main declarations are:
   `L κ = m′ + e′ κ` for a polytropic gas, with `m′ = −((γ + 1) / (γ − 1)) T(c)` and
   `e′ = −c⁻¹ T̂ʲ L(vʲ)`;
 * `TauCeti.CompressibleEuler.IsAcousticalFunction.monotoneOn_of_norm_sub_le`: acoustical
-  functions are nondecreasing along future causal curves;
+  functions are nondecreasing along curves with `‖x′ − v‖ ≤ c`, the future causal curves where
+  `c > 0`;
 * `TauCeti.CompressibleEuler.IsAcousticalFunction.exists_null_curve_of_mem_slab`: on a slab,
-  every point is the endpoint of a null curve from the initial slice along which `u` is constant;
+  every point is the endpoint of a curve with `‖x′ − v‖ = c` from the initial slice along which `u`
+  is constant;
 * `TauCeti.CompressibleEuler.IsAcousticalFunction.le_of_mem_slab` and
   `TauCeti.CompressibleEuler.IsAcousticalFunction.eqOn_slab`: comparison and uniqueness of
   acoustical functions on a slab with given values on the initial slice;
@@ -95,9 +104,10 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- An acoustical function on `W ⊆ ℝ × E` for the sound-cone field `(c, v)`, given as a map
 `κ : ℝ × E → ℝ × E` with `κ p = (c p, v p)`: `u` is `C¹` on `W`, its spatial differential is
-nonzero, and `∂ₜ u + v · ∇u = c |∇u|`, so that `du` is future null for the acoustical metric of
-`(c, v)`. Derivatives are taken within `W`; the derivative of
-`u` applied to `(1, v)` is `∂ₜ u + v · ∇u`, and the norm of its restriction to `E` is `|∇u|`. -/
+nonzero, and `∂ₜ u + v · ∇u = c |∇u|`. The sign of `c` is not restricted; where `c > 0`, the
+equation says that `du` is future null for the acoustical metric of `(c, v)`. Derivatives are taken
+within `W`; the derivative of `u` applied to `(1, v)` is `∂ₜ u + v · ∇u`, and the norm of its
+restriction to `E` is `|∇u|`. -/
 structure IsAcousticalFunction (κ : ℝ × E → ℝ × E) (W : Set (ℝ × E)) (u : ℝ × E → ℝ) :
     Prop where
   /-- The function is continuously differentiable on `W`. -/
@@ -105,7 +115,7 @@ structure IsAcousticalFunction (κ : ℝ × E → ℝ × E) (W : Set (ℝ × E))
   /-- The spatial differential `∇u` vanishes nowhere on `W`. -/
   fderivWithin_comp_inr_ne_zero :
     ∀ p ∈ W, (fderivWithin ℝ u W p).comp (ContinuousLinearMap.inr ℝ ℝ E) ≠ 0
-  /-- The eikonal equation with the future sign, `∂ₜ u + v · ∇u = c |∇u|`. -/
+  /-- The eikonal equation `∂ₜ u + v · ∇u = c |∇u|`, whose sign is the future one for `c > 0`. -/
   fderivWithin_apply_eq : ∀ p ∈ W, fderivWithin ℝ u W p (1, (κ p).2) =
     (κ p).1 * ‖(fderivWithin ℝ u W p).comp (ContinuousLinearMap.inr ℝ ℝ E)‖
 
@@ -140,10 +150,7 @@ theorem frontSpacing_pos {p : ℝ × E}
 /-- If the spatial differential of `u` at `p` is `w ↦ ⟪g, w⟫`, then the spacing is `‖g‖⁻¹`. -/
 theorem frontSpacing_eq_inv_norm {W : Set (ℝ × E)} {u : ℝ × E → ℝ} {p : ℝ × E} {g : E}
     (hg : ∀ w, fderivWithin ℝ u W p (0, w) = ⟪g, w⟫) : frontSpacing W u p = ‖g‖⁻¹ := by
-  rw [frontSpacing_def, ← innerSL_apply_norm (𝕜 := ℝ) g]
-  congr 2
-  ext w
-  simpa using hg w
+  rw [frontSpacing_def, norm_comp_inr_eq hg]
 
 /-- On a set of unique differentiability, the spacing of the levels of a `C^(n+1)` function without
 critical points in space is `C^n`. -/
@@ -191,12 +198,7 @@ theorem nullGenerator_fst (κ : ℝ × E → ℝ × E) (W : Set (ℝ × E)) (u :
 theorem nullGenerator_eq {κ : ℝ × E → ℝ × E} {W : Set (ℝ × E)} {u : ℝ × E → ℝ} {p : ℝ × E}
     {g : E} (hg : ∀ w, fderivWithin ℝ u W p (0, w) = ⟪g, w⟫) :
     nullGenerator κ W u p = (1, (κ p).2 - ((κ p).1 * ‖g‖⁻¹) • g) := by
-  have h : (toDual ℝ E).symm
-      ((fderivWithin ℝ u W p).comp (ContinuousLinearMap.inr ℝ ℝ E)) = g := by
-    rw [LinearIsometryEquiv.symm_apply_eq]
-    ext w
-    simpa using hg w
-  rw [nullGenerator_def, h]
+  rw [nullGenerator_def, toDual_symm_comp_inr_eq hg]
 
 omit [CompleteSpace E] in
 /-- If the differentials of `u` at `p` and of `u'` at `p'` are related by `du' = a du`, then the
@@ -459,8 +461,9 @@ variable [FiniteDimensional ℝ E]
 /-- **Null curves of constant `u` on a slab reach the initial slice.** Let `u` be a `C²`
 acoustical function on the slab `[t₀, t₁) × E` of a `C¹` field `(c, v)` with `c ≥ 0`, such that
 `c` and `‖v‖` are bounded on `[t₀, t₂] × E` for every `t₂ < t₁`. Through every point `p` of the
-slab runs a curve `t ↦ (t, x t)`, `t₀ ≤ t ≤ p.1`, ending at `p`, which is null for the acoustical
-metric (`‖x′ − v‖ = c`) and along which `u` is constant. -/
+slab runs a curve `t ↦ (t, x t)`, `t₀ ≤ t ≤ p.1`, ending at `p`, with `‖x′ − v‖ = c` and along
+which `u` is constant. Where `c > 0`, the velocity equation says that the curve is null for the
+acoustical metric; where `c = 0`, it says `x′ = v`. -/
 theorem IsAcousticalFunction.exists_null_curve_of_mem_slab {c : ℝ × E → ℝ} {v : ℝ × E → E}
     {t₀ t₁ : ℝ} (hu : IsAcousticalFunction (fun q ↦ (c q, v q)) (Ico t₀ t₁ ×ˢ univ) u)
     (hu₂ : ContDiffOn ℝ 2 u (Ico t₀ t₁ ×ˢ univ)) (hc : ContDiffOn ℝ 1 c (Ico t₀ t₁ ×ˢ univ))

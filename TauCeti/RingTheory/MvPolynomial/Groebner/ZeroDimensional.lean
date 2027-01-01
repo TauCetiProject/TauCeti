@@ -163,6 +163,19 @@ theorem IsGroebnerBasis.finite_quotient_iff {σ R : Type*} [CommRing R] [Nontriv
     have : Finite (m.standardMonomials I) := Set.finite_coe_iff.mpr hfin
     exact Module.Finite.of_basis basis
 
+/-- **Pure-power criterion for module-finite quotients.** In finitely many variables over a
+nontrivial commutative ring, suppose every nonzero element of the Gröbner basis has unit
+leading coefficient and leading monomial different from `1`. The quotient is module-finite
+if and only if a positive pure power of each variable occurs as a leading monomial of the basis. -/
+theorem IsGroebnerBasis.finite_quotient_iff_forall_exists_degree_eq_single
+    {σ R : Type*} [Finite σ] [CommRing R] [Nontrivial R] {m : MonomialOrder σ}
+    {I : Ideal (MvPolynomial σ R)} {G : Set (MvPolynomial σ R)} (h : m.IsGroebnerBasis G I)
+    (hG : ∀ g ∈ G, g ≠ 0 → IsUnit (m.leadingCoeff g))
+    (h₀ : ∀ g ∈ G, g ≠ 0 → m.degree g ≠ 0) :
+    Module.Finite R (MvPolynomial σ R ⧸ I) ↔
+      ∀ i, ∃ n > 0, ∃ g ∈ G, g ≠ 0 ∧ m.degree g = Finsupp.single i n :=
+  (h.finite_quotient_iff hG).trans (h.finite_standardMonomials_iff_of_degree_ne_zero h₀)
+
 /-- If `G` is a Gröbner basis of `I` and every nonzero member of `G` has unit leading
 coefficient, then the rank of `MvPolynomial σ R ⧸ I` over a nontrivial `R` is the number of
 standard monomials of `I` (both are `0` when there are infinitely many). -/

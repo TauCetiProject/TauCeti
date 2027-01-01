@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Rank
+public import TauCeti.LinearAlgebra.Matrix.Antitranspose
 import TauCeti.Data.Matrix.Mul
 
 /-!
@@ -38,7 +39,9 @@ particular the lows do not depend on the chosen reduction.
 * `Matrix.IsColumnReduced.rank_eq_card`: over a commutative domain, the rank of a reduced matrix
   is its number of nonzero columns.
 * `Matrix.cornerRank_mul_eq_left_of_blockTriangular`: right multiplication by an upper triangular
-  matrix with non-zero-divisor diagonal preserves every `cornerRank`.
+  matrix with non-zero-divisor diagonal preserves every `cornerRank`, and so does left
+  multiplication (`Matrix.cornerRank_mul_eq_right_of_blockTriangular`).
+* `Matrix.cornerRank_antitranspose`: the corner ranks of the reflection in the antidiagonal.
 * `Matrix.IsColumnReduced.cornerRank_eq_card`: for a reduced matrix, `cornerRank R i j` counts the
   columns `< j` whose low is at least `i`.
 * `Matrix.low_eq_iff_cornerRank`: the pairing lemma, over any commutative domain.
@@ -246,6 +249,26 @@ theorem cornerRank_zero_left_of_le {α : Type*} [Semiring α]
   exact rank_submatrix D (Equiv.subtypeUnivEquiv fun _ => Nat.zero_le _)
     (Equiv.subtypeUnivEquiv fun b => b.isLt.trans_le h)
 
+/-- The corner ranks are at most the number of columns. -/
+theorem cornerRank_le_width {α : Type*} [Semiring α] [StrongRankCondition α]
+    (D : Matrix (Fin m) (Fin n) α) (i j : ℕ) : cornerRank D i j ≤ n := by
+  rw [cornerRank_def]
+  exact (rank_le_card_width _).trans ((Fintype.card_subtype_le _).trans_eq (Fintype.card_fin n))
+
+/-- The reflection in the antidiagonal maps lower-left blocks to lower-left blocks: the rows `≥ i`
+become the columns `< n - i`, and the columns `< j` become the rows `≥ n - j`. -/
+@[simp]
+theorem cornerRank_antitranspose {α : Type*} [Field α] (D : Matrix (Fin n) (Fin n) α) (i j : ℕ) :
+    cornerRank D.antitranspose i j = cornerRank D (n - j) (n - i) := by
+  let e₁ : {a : Fin n // i ≤ a.val} ≃ {b : Fin n // b.val < n - i} :=
+    Fin.revPerm.subtypeEquiv fun a => by rw [Fin.revPerm_apply, Fin.val_rev]; omega
+  let e₂ : {b : Fin n // b.val < j} ≃ {a : Fin n // n - j ≤ a.val} :=
+    Fin.revPerm.subtypeEquiv fun a => by rw [Fin.revPerm_apply, Fin.val_rev]; omega
+  rw [cornerRank_def, cornerRank_def, ← rank_transpose, ← rank_submatrix _ e₂ e₁]
+  congr 1
+  ext a b
+  simp [e₁, e₂]
+
 /-- Right multiplication by an upper triangular matrix whose diagonal entries are
 non-zero-divisors preserves every `cornerRank`. -/
 theorem cornerRank_mul_eq_left_of_blockTriangular {α : Type*} [CommRing α]
@@ -261,6 +284,20 @@ theorem cornerRank_mul_eq_left_of_blockTriangular {α : Type*} [CommRing α]
   -- supplied by `submatrix` is triangularity for the subtype's identity ranking.
   rw [det_of_isUpperTriangular (hV.submatrix (f := Subtype.val))]
   exact prod_mem fun l _ => hVd l
+
+/-- Left multiplication by an upper triangular matrix whose diagonal entries are
+non-zero-divisors preserves every `cornerRank`. -/
+theorem cornerRank_mul_eq_right_of_blockTriangular {α : Type*} [CommRing α]
+    (D : Matrix (Fin m) (Fin n) α) {U : Matrix (Fin m) (Fin m) α} (hU : U.BlockTriangular id)
+    (hUd : ∀ i, U i i ∈ nonZeroDivisors α) (i j : ℕ) :
+    cornerRank (U * D) i j = cornerRank D i j := by
+  rw [cornerRank_def, cornerRank_def,
+    submatrix_mul_of_injective U D _ Subtype.val _ Subtype.val_injective fun a b hab =>
+      ⟨⟨b, a.property.trans (Fin.le_iff_val_le_val.mp (le_of_not_gt fun h => hab (hU h)))⟩, rfl⟩]
+  refine rank_mul_eq_right_of_det_mem_nonZeroDivisors _ _ ?_
+  -- As above, the subtype order is inherited from `Fin m`.
+  rw [det_of_isUpperTriangular (hU.submatrix (f := Subtype.val))]
+  exact prod_mem fun l _ => hUd l
 
 variable {𝕜 : Type*} [CommRing 𝕜] [IsDomain 𝕜]
 
