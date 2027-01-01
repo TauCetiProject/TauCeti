@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Automorphic.CuspForm
 import TauCeti.Geometry.Lie.Adjoint.Exponential.Basic
 import TauCeti.Geometry.Lie.Exponential.Smoothness
 import TauCeti.Geometry.Lie.InvariantVectorField.Deriv
+import TauCeti.Topology.Compactness.Normed
 
 /-!
 # Rapid decay of cuspidal functions where a unipotent radical is contracted
@@ -159,47 +160,8 @@ theorem norm_apply_mul_le_of_isContractedAt {f : leftInvariant I Γ} (hJ : f.val
 
 end Step
 
-variable [FiniteDimensional ℝ E]
-
-omit [T2Space G] in
-/-- The derivative along `r • X` is bounded by `|r|`, the coordinates of `X` in a basis of the Lie
-algebra and a bound for the derivatives along the basis. -/
-private theorem norm_derivedAction_smul_le {κ : Type*} [Fintype κ]
-    (b : Module.Basis κ ℝ (GroupLieAlgebra I G)) (r : ℝ) (X : GroupLieAlgebra I G)
-    (f : adelicSmoothFunctions I G D) (p : G × D) {A : ℝ}
-    (hA : ∀ i, ‖(derivedAction I G D (1 ⊗ₜ[ℝ] b i) f).val p‖ ≤ A) :
-    ‖(derivedAction I G D (1 ⊗ₜ[ℝ] (r • X)) f).val p‖ ≤ |r| * (∑ i, |b.repr X i|) * A := by
-  obtain ⟨x, t⟩ := p
-  simp only [derivedAction_one_tmul_apply, ← frameDeriv_apply mulInvariantVectorField] at hA ⊢
-  rw [frameDeriv_mulInvariantVectorField_smul, frameDeriv_mulInvariantVectorField_eq_sum_basis b X,
-    Pi.smul_apply, norm_smul, Real.norm_eq_abs, mul_assoc, Finset.sum_apply, Finset.sum_mul]
-  gcongr
-  refine norm_sum_le_of_le _ fun i _ ↦ ?_
-  rw [Pi.smul_apply, norm_smul, Real.norm_eq_abs]
-  gcongr
-  exact hA i
-
-omit [T2Space G] in
-/-- The coordinates of `Ad(y⁻¹) X` are bounded for `y` and `X` in compact sets. -/
-private theorem exists_sum_abs_repr_tangentAd_le {κ : Type*} [Fintype κ]
-    (b : Module.Basis κ ℝ (GroupLieAlgebra I G)) {Ω : Set G} (hΩ : IsCompact Ω)
-    {B : Set (GroupLieAlgebra I G)} (hB : IsCompact B) :
-    ∃ c : ℝ, 0 ≤ c ∧ ∀ y ∈ Ω, ∀ X ∈ B,
-      ∑ i, |b.repr (Lie.tangentAd (I := I) y⁻¹ X) i| ≤ c := by
-  have := topologicalGroup_of_lieGroup I ∞ (G := G)
-  have : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
-  have hcont : Continuous fun p : G × GroupLieAlgebra I G ↦
-      ∑ i, |b.repr (Lie.tangentAd (I := I) p.1⁻¹ p.2) i| := by
-    refine continuous_finsetSum _ fun i _ ↦ Continuous.abs ?_
-    have h1 := (Lie.continuous_uncurry_adjointContinuousLinearMap (I := I) (G := G)).comp
-      (continuous_fst.inv.prodMk continuous_snd)
-    have h2 : Continuous (b.coord i) := LinearMap.continuous_of_finiteDimensional _
-    exact (h2.comp h1).congr fun p ↦ congrArg (b.repr · i) (Lie.tangentAd_apply _ _).symm
-  obtain ⟨c, hc⟩ := (hΩ.prod hB).exists_bound_of_continuousOn hcont.continuousOn
-  exact ⟨max c 0, le_max_right _ _, fun y hy X hX ↦
-    ((le_abs_self _).trans (hc (y, X) ⟨hy, hX⟩)).trans (le_max_left _ _)⟩
-
-variable [IsTopologicalGroup G] [IsTopologicalGroup D] {Γ : Subgroup (G × D)} {J : Subgroup D}
+variable [FiniteDimensional ℝ E] [IsTopologicalGroup G] [IsTopologicalGroup D]
+  {Γ : Subgroup (G × D)} {J : Subgroup D}
 
 variable (Γ J) in
 /-- **Repeated gain at the points where `N` is contracted.** Fix a compact subset `B` of the Lie
@@ -232,15 +194,21 @@ theorem exists_forall_norm_apply_mul_le_of_isContractedAt {B : Set (GroupLieAlge
       (Icc (-R) R ×ˢ B)
     have hK : IsCompact K := by
       -- the Lie algebra is definitionally the model space `E`, with the same topology
-      have hc : Continuous fun p : ℝ × GroupLieAlgebra I G ↦ p.1 • p.2 := by
-        exact continuous_smul (M := ℝ) (X := E)
+      have hc : Continuous fun p : ℝ × GroupLieAlgebra I G ↦ p.1 • p.2 :=
+        continuous_smul (M := ℝ) (X := E)
       exact (isCompact_Icc.prod hB).image
         ((contMDiff_mulInvariantExp (I := I) (G := G)).continuous.comp hc)
     obtain ⟨S, Ω', C, hΩ', hC, h⟩ := ih (hK.mul hΩ)
-    obtain ⟨c, hc0, hc⟩ := exists_sum_abs_repr_tangentAd_le b hΩ hB
+    -- the coordinates of `Ad(y⁻¹) X` are continuous in `y` and `X`
+    obtain ⟨c, hc0, hc⟩ := (hΩ.prod hB).exists_norm_sum_smul_le (F := ℂ)
+      (r := fun p i ↦ b.repr (Lie.tangentAd (I := I) p.1⁻¹ p.2) i) fun i ↦ by
+        simp only [Lie.tangentAd_apply]
+        exact ((LinearMap.continuous_of_finiteDimensional (b.coord i)).comp
+          (Lie.continuous_uncurry_adjointContinuousLinearMap.comp
+            (continuous_fst.inv.prodMk continuous_snd))).continuousOn
     refine ⟨(S ×ˢ Finset.univ).image fun p ↦
       p.1 * UniversalEnvelopingAlgebra.ι ℂ (1 ⊗ₜ[ℝ] b p.2), Ω', c * C, hΩ', by positivity,
-      fun N _ _ _ _ _ f hJ hf r g hr hg A hA hu y hy ↦ ?_⟩
+      fun N _ _ _ _ _ f hJ hf r ⟨x, t⟩ hr hg A hA hu y hy ↦ ?_⟩
     refine norm_apply_mul_le_of_isContractedAt hJ hf hg y fun X hX s hs ↦ ?_
     obtain ⟨X, hX, rfl⟩ := hX
     have hmem : mulInvariantExp (s • r • X) * y ∈ K * Ω := by
@@ -248,21 +216,21 @@ theorem exists_forall_norm_apply_mul_le_of_isContractedAt {B : Set (GroupLieAlge
       rw [abs_mul, abs_of_nonneg hs.1]
       exact (mul_le_of_le_one_left (abs_nonneg r) hs.2).trans hr
     have hi (i) : ‖(derivedAction I G D (1 ⊗ₜ[ℝ] b i) f).val
-        (g * (mulInvariantExp (s • r • X) * y, 1))‖ ≤ C * |r| ^ m * A := by
-      refine h N ⟨_, derivedAction_mem_leftInvariant f.property (1 ⊗ₜ[ℝ] b i)⟩ ?_ ?_ r g hr hg A
+        ((x, t) * (mulInvariantExp (s • r • X) * y, 1))‖ ≤ C * |r| ^ m * A := by
+      refine h N ⟨_, derivedAction_mem_leftInvariant f.property (1 ⊗ₜ[ℝ] b i)⟩ ?_ ?_ r _ hr hg A
         hA (fun u hu' z hz ↦ ?_) _ hmem
       · simpa [lie_eq_derivedAction] using
           representation_mem_level hJ (UniversalEnvelopingAlgebra.ι ℂ (1 ⊗ₜ[ℝ] b i))
       · rw [← derivedAction_constantTerm, hf, map_zero]
       · simpa [lie_eq_derivedAction] using hu _ (Finset.mem_image.mpr
           ⟨(u, i), Finset.mem_product.mpr ⟨hu', Finset.mem_univ i⟩, rfl⟩) z hz
-    rw [map_smul]
-    calc _ ≤ |r| * (∑ i, |b.repr (Lie.tangentAd (I := I) y⁻¹ X) i|) * (C * |r| ^ m * A) :=
-          norm_derivedAction_smul_le b r _ f.val _ hi
-      _ ≤ |r| * c * (C * |r| ^ m * A) := by
-          gcongr
-          exact hc y hy X hX
-      _ = _ := by ring
+    simp only [Prod.mk_mul_mk, derivedAction_one_tmul_apply,
+      ← frameDeriv_apply mulInvariantVectorField] at hi ⊢
+    rw [map_smul, frameDeriv_mulInvariantVectorField_smul,
+      frameDeriv_mulInvariantVectorField_eq_sum_basis b, Pi.smul_apply, norm_smul,
+      Real.norm_eq_abs, Finset.sum_apply]
+    exact (mul_le_mul_of_nonneg_left (hc (y, X) ⟨hy, hX⟩ _ _ (by positivity) hi)
+      (abs_nonneg r)).trans_eq (by ring)
 
 section Decay
 
