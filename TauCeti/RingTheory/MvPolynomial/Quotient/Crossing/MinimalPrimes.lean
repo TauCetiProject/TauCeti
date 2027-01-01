@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Quotient.Crossing.Basic
 public import Mathlib.RingTheory.Ideal.MinimalPrime.Basic
 import Mathlib.Algebra.MvPolynomial.Nilpotent
+import Mathlib.RingTheory.MvPolynomial.Ideal
 
 /-!
 # The components of the crossing algebra
@@ -76,17 +77,15 @@ theorem mk_mem_componentIdeal_iff {s : Set J} {f : MvPolynomial (J ⊕ J) R} :
       ∀ m ∈ f.support, (∃ i ∈ s, m (Sum.inl i) ≠ 0) ∨ ∃ i ∉ s, m (Sum.inr i) ≠ 0 := by
   have hmap : componentIdeal R s =
       (Ideal.span (X '' (Sum.inl '' s ∪ Sum.inr '' sᶜ))).map π := by
-    rw [componentIdeal_def, Ideal.map_span, Set.image_union, Set.image_union, Set.image_image,
-      Set.image_image, Set.image_image, Set.image_image]
-    simp only [mk_X_inl, mk_X_inr]
+    simp only [componentIdeal_def, Ideal.map_span, Set.image_union, Set.image_image, mk_X_inl,
+      mk_X_inr]
   have hle : crossingIdeal R J ≤ Ideal.span (X '' (Sum.inl '' s ∪ Sum.inr '' sᶜ)) := by
-    rw [crossingIdeal_def, Ideal.span_le]
+    rw [crossingIdeal_eq_span, Ideal.span_le]
     rintro _ ⟨i, rfl⟩
     by_cases hi : i ∈ s
     · exact Ideal.mul_mem_right _ _ (Ideal.subset_span ⟨_, .inl ⟨i, hi, rfl⟩, rfl⟩)
     · exact Ideal.mul_mem_left _ _ (Ideal.subset_span ⟨_, .inr ⟨i, hi, rfl⟩, rfl⟩)
-  rw [hmap, ← Ideal.mem_comap, Ideal.comap_map_of_surjective _ Ideal.Quotient.mk_surjective,
-    ← RingHom.ker_eq_comap_bot, Ideal.mk_ker, sup_eq_left.2 hle, mem_ideal_span_X_image]
+  rw [hmap, Ideal.mem_quotient_iff_mem hle, mem_ideal_span_X_image]
   simp [or_and_right, exists_or]
 
 variable (R) in

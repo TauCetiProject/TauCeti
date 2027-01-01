@@ -85,7 +85,7 @@ theorem isRegular_map_X_inl_mul_X_inr [Nontrivial R] {l : List J} (hl : l.Nodup)
   refine isRegular_ring_iff.2 ⟨isWeaklyRegular_map_X_inl_mul_X_inr hl, ?_⟩
   have hle : Ideal.ofList (l.map fun i ↦
       (X (Sum.inl i) * X (Sum.inr i) : MvPolynomial (J ⊕ J) R)) ≤ crossingIdeal R J := by
-    rw [Ideal.ofList, Ideal.span_le, crossingIdeal_def]
+    rw [Ideal.ofList, Ideal.span_le, crossingIdeal_eq_span]
     intro p hp
     obtain ⟨i, _, rfl⟩ := List.mem_map.1 hp
     exact Ideal.subset_span ⟨i, rfl⟩
@@ -122,7 +122,7 @@ theorem isStandardSyntomicOfRelativeDimension [Finite J] :
     Algebra.IsStandardSyntomicOfRelativeDimension (Nat.card J) R (CrossingAlgebra R J) := by
   let P := (_root_.Algebra.Presentation.naive
       (v := fun i : J ↦ (X (Sum.inl i) * X (Sum.inr i) : MvPolynomial (J ⊕ J) R))).ofAlgEquiv
-    (Ideal.quotientEquivAlgOfEq R (crossingIdeal_def R J).symm)
+    (Ideal.quotientEquivAlgOfEq R (crossingIdeal_eq_span R J).symm)
   refine P.isStandardSyntomicOfRelativeDimension Nat.card_sum fun p _ _ ↦ ?_
   rw [ringKrullDim_eq_of_ringEquiv (baseChangeEquiv R J p.ResidueField).toRingEquiv,
     ringKrullDim_eq_of_field]
