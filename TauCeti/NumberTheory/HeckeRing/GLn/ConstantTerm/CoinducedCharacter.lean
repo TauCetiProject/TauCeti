@@ -135,7 +135,7 @@ theorem coindHeckeCharacter_eq_of_comp_perm (hϖ : Irreducible ϖ) (hπ : algebr
       σ'.coindHeckeCharacter (exists_eq_upperTriangular_mul R) hσ' :=
   coindHeckeCharacter_eq_of_twist hσ hϖ hπ τ t
     (fun a ↦ u ^ (-∑ p : m × m with p.1 < p.2, a p.1))
-    (fun f a ↦ by simpa only [constantTerm_apply] using
+    (fun f a ↦ by simpa only [HeckeRing.GLn.constantTerm_apply] using
       zpow_mul_finsum_apply_diagonal_comp_perm f hϖ hπ hu a τ.symm) h h'
 
 /-- **Weyl invariance of the spherical characters of `GL_m`, in the normalized form.** Let `s` be a
@@ -155,7 +155,7 @@ theorem coindHeckeCharacter_eq_of_comp_perm_of_sq (hϖ : Irreducible ϖ)
       σ'.coindHeckeCharacter (exists_eq_upperTriangular_mul R) hσ' :=
   coindHeckeCharacter_eq_of_twist hσ hϖ hπ τ t
     (fun a ↦ s ^ (-∑ p : m × m with p.1 < p.2, (a p.1 - a p.2)))
-    (fun f a ↦ by simpa only [constantTerm_apply] using
+    (fun f a ↦ by simpa only [HeckeRing.GLn.constantTerm_apply] using
       zpow_mul_finsum_apply_diagonal_comp_perm_of_sq f hϖ hπ hs a τ.symm) h h'
 
 end CommSemiring
