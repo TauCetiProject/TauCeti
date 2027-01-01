@@ -32,8 +32,21 @@ namespace DGFunctor
 variable (M : DGFunctor R B (CochainComplex A ℤ)) (n : ℤ)
 
 /-- Shift the values of a DG functor, including the Koszul sign on homogeneous arrows. -/
-abbrev shift : DGFunctor R B (CochainComplex A ℤ) :=
+@[expose] def shift : DGFunctor R B (CochainComplex A ℤ) :=
   ⟨M.toEnrichedFunctor.comp _ (CochainComplexDG.shiftFunctor R n)⟩
+
+/-- Shifting a DG functor shifts each of its values. -/
+@[simp]
+theorem shift_obj (X : B) :
+    (shift R M n).toEnrichedFunctor.obj X = (M.toEnrichedFunctor.obj X)⟦n⟧ :=
+  (rfl)
+
+/-- On homogeneous arrows the shifted functor applies the signed DG shift. -/
+@[simp]
+theorem dgMap_shift {X Y : B} {p : ℤ} (f : DGHom R p X Y) :
+    (shift R M n).toEnrichedFunctor.dgMap p f =
+      (CochainComplexDG.shiftFunctor R n).dgMap p (M.toEnrichedFunctor.dgMap p f) :=
+  EnrichedFunctor.comp_dgMap _ _ f
 
 /-- A shifted functor sends a degree-zero cycle to the shift of its chain map. -/
 @[simp↓]
@@ -41,10 +54,9 @@ theorem cycleChainMap_shift {X Y : B} (f : dgCycles R X Y) :
     (shift R M n).toEnrichedFunctor.cycleChainMap f =
       (M.toEnrichedFunctor.cycleChainMap f)⟦n⟧' := by
   apply CochainComplex.HomComplex.Cochain.ofHom_injective
-  -- The shifted source and target compute to the shifts of the two values.
-  erw [EnrichedFunctor.ofHom_cycleChainMap, ← CochainComplexDG.dgMap_shiftFunctor_ofHom R,
-    EnrichedFunctor.ofHom_cycleChainMap]
-  exact EnrichedFunctor.comp_dgMap _ _ _
+  rw [EnrichedFunctor.ofHom_cycleChainMap, dgMap_shift,
+    ← EnrichedFunctor.ofHom_cycleChainMap]
+  exact CochainComplexDG.dgMap_shiftFunctor_ofHom R n _
 
 end DGFunctor
 
