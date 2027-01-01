@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Normed.Operator.Nonarchimedean.PrModule.BaseChange
 public import TauCeti.Analysis.Normed.Operator.Nonarchimedean.RieszColeman.PrModule
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.BaseChange
+import TauCeti.LinearAlgebra.End.Restrict
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Algebra
 
 /-!
 # Systems of eigenvalues on Riesz–Coleman summands under extension of scalars
@@ -38,17 +40,17 @@ first. It rests on the identification of the extended summand with the algebraic
 `L ⊗[K] range E`
 (`ContinuousLinearMap.IsIdempotentElem.completedBaseChangeRangeEquiv`), and on the occurrence
 criterion for characters of a commutative algebra acting on a Noetherian module after base change
-(`AlgHom.exists_ne_zero_forall_baseChange_eq_smul_of_annihilator_le_of_isNoetherian`).
+(`AlgHom.exists_ne_zero_forall_baseChange_apply_eq_smul_iff_ker_le`).
 
 ## Main results
 
 All in the namespace `ContinuousLinearMap`:
 
-* `IsIdempotentElem.exists_ne_zero_forall_completedBaseChange_eq_smul_iff`,
-  `IsIdempotentElem.exists_ne_zero_forall_completedBaseChange_eq_algebraMap_smul_iff`: the
-  comparison on the range of a continuous idempotent with finite-dimensional range.
-* `IsRieszColemanProjection.exists_ne_zero_forall_completedBaseChange_eq_smul_iff`,
-  `IsRieszColemanProjection.exists_ne_zero_forall_completedBaseChange_eq_algebraMap_smul_iff`:
+* `IsIdempotentElem.exists_ne_zero_mem_range_forall_completedBaseChange_eq_smul_iff`,
+  `IsIdempotentElem.exists_ne_zero_mem_range_forall_completedBaseChange_eq_algebraMap_smul_iff`:
+  the comparison on the range of a continuous idempotent with finite-dimensional range.
+* `IsRieszColemanProjection.exists_ne_zero_mem_range_forall_completedBaseChange_eq_smul_iff`,
+  `IsRieszColemanProjection.exists_ne_zero_mem_range_forall_completedBaseChange_eq_algebraMap_smul_iff`:
   the comparison on Riesz–Coleman summands of a `(Pr)`-compact operator.
 
 ## References
@@ -76,21 +78,26 @@ variable {K L : Type*} [Field K] [TopologicalSpace K] [IsTopologicalRing K]
   {E : M →L[K] M} {A : Type*} [CommRing A] [Algebra K A]
 
 omit [TopologicalSpace K] [IsTopologicalRing K] in
+private theorem toLinearMapAlgHom_comp_apply_mem_range {ρ : A →ₐ[K] M →L[K] M}
+    (hρ : ∀ a, ∀ x ∈ E.range, ρ a x ∈ E.range) :
+    ∀ a, ∀ x ∈ E.range, (toLinearMapAlgHom K K M).comp ρ a x ∈ E.range := by
+  simpa only [AlgHom.comp_apply, toLinearMapAlgHom_apply, coe_coe] using hρ
+
 /-- The action of `A` on an invariant summand `range E`, by restriction. -/
-private noncomputable def restrictRange (ρ : A →ₐ[K] M →L[K] M)
-    (hρ : ∀ a, ∀ x ∈ E.range, ρ a x ∈ E.range) : A →ₐ[K] Module.End K E.range where
-  toFun a := (ρ a : M →ₗ[K] M).restrict (hρ a)
-  map_one' := by ext; simp
-  map_mul' a b := by ext; simp
-  map_zero' := by ext; simp
-  map_add' a b := by ext; simp
-  commutes' r := by ext; simp [Algebra.algebraMap_eq_smul_one]
+private noncomputable abbrev rangeAction (ρ : A →ₐ[K] M →L[K] M)
+    (hρ : ∀ a, ∀ x ∈ E.range, ρ a x ∈ E.range) : A →ₐ[K] Module.End K E.range :=
+  ((toLinearMapAlgHom K K M).comp ρ).restrictEnd E.range (toLinearMapAlgHom_comp_apply_mem_range hρ)
 
 omit [TopologicalSpace K] [IsTopologicalRing K] in
-private theorem restrictRange_apply (ρ : A →ₐ[K] M →L[K] M)
-    (hρ : ∀ a, ∀ x ∈ E.range, ρ a x ∈ E.range) (a : A) :
-    restrictRange ρ hρ a = (ρ a : M →ₗ[K] M).restrict (hρ a) :=
-  (rfl)
+/-- An algebra homomorphism kills the kernel of the action on `range E` exactly when it kills every
+`a` with `ρ a = 0` on `range E`. -/
+private theorem ker_rangeAction_le_ker_iff {F : Type*} [Semiring F] [Algebra K F]
+    (ρ : A →ₐ[K] M →L[K] M) (hρ : ∀ a, ∀ x ∈ E.range, ρ a x ∈ E.range) (φ : A →ₐ[K] F) :
+    RingHom.ker (rangeAction ρ hρ : A →+* Module.End K E.range) ≤ RingHom.ker (φ : A →+* F) ↔
+      ∀ a, (∀ v ∈ E.range, ρ a v = 0) → φ a = 0 := by
+  simp only [IsMemLE.le_iff_mem_imp_mem, RingHom.mem_ker, RingHom.coe_coe, LinearMap.ext_iff,
+    Subtype.forall, Subtype.ext_iff, AlgHom.coe_restrictEnd_apply, AlgHom.comp_apply,
+    toLinearMapAlgHom_apply, coe_coe, LinearMap.zero_apply, ZeroMemClass.coe_zero]
 
 variable [IsModuleTopology K E.range] [FiniteDimensional K E.range]
 
@@ -100,79 +107,51 @@ commutative `K`-algebra `A` act by continuous operators `ρ a` preserving `range
 completed extension of scalars along `α : L ⊗̂_K M ≃L[L] N`, a `K`-algebra homomorphism
 `φ : A →ₐ[K] L` has a nonzero joint eigenvector in `range (E.completedBaseChange α α)` exactly
 when `φ a = 0` for every `a` with `ρ a = 0` on `range E`. -/
-theorem IsIdempotentElem.exists_ne_zero_forall_completedBaseChange_eq_smul_iff
+theorem IsIdempotentElem.exists_ne_zero_mem_range_forall_completedBaseChange_eq_smul_iff
     (hE : IsIdempotentElem E) (α : L ⊗̂[K] M ≃L[L] N) (ρ : A →ₐ[K] M →L[K] M)
     (hρ : ∀ a, ∀ x ∈ E.range, ρ a x ∈ E.range) (φ : A →ₐ[K] L) :
     (∃ w : N, w ≠ 0 ∧ w ∈ (E.completedBaseChange α α).range ∧
         ∀ a, (ρ a).completedBaseChange α α w = φ a • w) ↔
       ∀ a, (∀ v ∈ E.range, ρ a v = 0) → φ a = 0 := by
-  -- Make `range E` an `A`-module through the restricted action, so that by definition of
-  -- `Module.compHom` the element `a` acts by `restrictRange ρ hρ a`.
-  let _ : Module A E.range :=
-    Module.compHom E.range (restrictRange ρ hρ : A →+* Module.End K E.range)
-  have hsmul (a : A) (v : E.range) : a • v = restrictRange ρ hρ a v := (rfl)
-  have : IsScalarTower K A E.range := ⟨fun k a v ↦ by
-    rw [hsmul, hsmul, map_smul, LinearMap.smul_apply]⟩
-  have hlsmul (a : A) : Algebra.lsmul K K E.range a = (ρ a : M →ₗ[K] M).restrict (hρ a) :=
-    (LinearMap.ext (hsmul a)).trans (restrictRange_apply ρ hρ a)
   let e := IsIdempotentElem.completedBaseChangeRangeEquiv L hE α
+  have hrestrict (a : A) : rangeAction ρ hρ a = (ρ a : M →ₗ[K] M).restrict (hρ a) := by
+    ext
+    simp
   -- Under `e`, joint eigenvectors in `range (E.completedBaseChange α α)` are joint eigenvectors
   -- of the algebraic base change of the action on `range E`.
   have key (t : L ⊗[K] E.range) (a : A) :
       (ρ a).completedBaseChange α α (e t) = φ a • (e t : N) ↔
-        (Algebra.lsmul K K E.range a).baseChange L t = φ a • t := by
-    rw [hlsmul, ← IsIdempotentElem.coe_completedBaseChangeRangeEquiv_baseChange_restrict hE α
+        (rangeAction ρ hρ a).baseChange L t = φ a • t := by
+    rw [hrestrict, ← IsIdempotentElem.coe_completedBaseChangeRangeEquiv_baseChange_restrict hE α
       (hρ a), ← Submodule.coe_smul, ← map_smul, SetLike.coe_eq_coe, e.injective.eq_iff]
-  have hann : Module.annihilator A E.range ≤ RingHom.ker (φ : A →+* L) ↔
-      ∀ a, (∀ v ∈ E.range, ρ a v = 0) → φ a = 0 := by
-    refine forall_congr' fun a ↦ imp_congr ?_ Iff.rfl
-    simp only [Module.mem_annihilator, Subtype.forall, ← SetLike.coe_eq_coe, ZeroMemClass.coe_zero]
-    exact forall₂_congr fun v hv ↦ Iff.rfl
-  rw [← hann]
-  refine ⟨fun ⟨w, hw0, hw, hwφ⟩ ↦ ?_, fun h ↦ ?_⟩
-  · obtain ⟨t, ht⟩ := e.surjective ⟨w, hw⟩
-    refine φ.annihilator_le_ker_of_baseChange_eq_smul (v := t) ?_ fun a ↦ (key t a).1 ?_
-    · rintro rfl
-      exact hw0 (by simpa using congr(($ht : N)).symm)
-    · rw [ht]
-      exact hwφ a
-  · obtain ⟨t, ht0, htφ⟩ :=
-      φ.exists_ne_zero_forall_baseChange_eq_smul_of_annihilator_le_of_isNoetherian h
+  rw [← ker_rangeAction_le_ker_iff ρ hρ φ,
+    ← AlgHom.exists_ne_zero_forall_baseChange_apply_eq_smul_iff_ker_le]
+  constructor
+  · rintro ⟨w, hw0, hw, hwφ⟩
+    obtain ⟨t, ht⟩ := e.surjective ⟨w, hw⟩
+    obtain rfl : (e t : N) = w := congr(($ht : N))
+    exact ⟨t, by simpa using hw0, fun a ↦ (key t a).1 (hwφ a)⟩
+  · rintro ⟨t, ht0, htφ⟩
     exact ⟨e t, by simpa using ht0, (e t).property, fun a ↦ (key t a).2 (htφ a)⟩
 
 /-- **Rational systems of eigenvalues under extension of scalars.** In the setting of
-`ContinuousLinearMap.IsIdempotentElem.exists_ne_zero_forall_completedBaseChange_eq_smul_iff`, a
-system of eigenvalues `χ : A →ₐ[K] K` occurs in `range (E.completedBaseChange α α)`, through the
+`IsIdempotentElem.exists_ne_zero_mem_range_forall_completedBaseChange_eq_smul_iff`, a system of
+eigenvalues `χ : A →ₐ[K] K` occurs in `range (E.completedBaseChange α α)`, through the
 values `algebraMap K L (χ a)`, exactly when it occurs in `range E`. -/
-theorem IsIdempotentElem.exists_ne_zero_forall_completedBaseChange_eq_algebraMap_smul_iff
+theorem IsIdempotentElem.exists_ne_zero_mem_range_forall_completedBaseChange_eq_algebraMap_smul_iff
     (hE : IsIdempotentElem E) (α : L ⊗̂[K] M ≃L[L] N) (ρ : A →ₐ[K] M →L[K] M)
     (hρ : ∀ a, ∀ x ∈ E.range, ρ a x ∈ E.range) (χ : A →ₐ[K] K) :
     (∃ w : N, w ≠ 0 ∧ w ∈ (E.completedBaseChange α α).range ∧
         ∀ a, (ρ a).completedBaseChange α α w = algebraMap K L (χ a) • w) ↔
       ∃ v : M, v ≠ 0 ∧ v ∈ E.range ∧ ∀ a, ρ a v = χ a • v := by
-  have h := IsIdempotentElem.exists_ne_zero_forall_completedBaseChange_eq_smul_iff hE α ρ hρ
-    ((Algebra.ofId K L).comp χ)
+  have h := IsIdempotentElem.exists_ne_zero_mem_range_forall_completedBaseChange_eq_smul_iff
+    hE α ρ hρ ((Algebra.ofId K L).comp χ)
   simp only [AlgHom.comp_apply, Algebra.ofId_apply, map_eq_zero] at h
-  rw [h]
-  -- Make `range E` an `A`-module through the restricted action, so that by definition of
-  -- `Module.compHom` the element `a` acts by `restrictRange ρ hρ a`.
-  let _ : Module A E.range :=
-    Module.compHom E.range (restrictRange ρ hρ : A →+* Module.End K E.range)
-  have hsmul (a : A) (v : E.range) : a • v = restrictRange ρ hρ a v := (rfl)
-  have : IsScalarTower K A E.range := ⟨fun k a v ↦ by
-    rw [hsmul, hsmul, map_smul, LinearMap.smul_apply]⟩
-  have hsmul' (a : A) (v : E.range) : ((a • v : E.range) : M) = ρ a v := by
-    rw [hsmul, restrictRange_apply, LinearMap.coe_restrict_apply, coe_coe]
-  have hV := χ.exists_ne_zero_forall_smul_eq_smul_iff_annihilator_le (V := E.range)
-  simp only [IsMemLE.le_iff_mem_imp_mem, Module.mem_annihilator, RingHom.mem_ker, RingHom.coe_coe,
-    Subtype.ext_iff, hsmul', ZeroMemClass.coe_zero, Subtype.forall, Submodule.coe_smul,
-    ne_eq] at hV
-  rw [← hV]
-  constructor
-  · rintro ⟨⟨v, hv⟩, hv0, hvχ⟩
-    exact ⟨v, hv0, hv, hvχ⟩
-  · rintro ⟨v, hv0, hv, hvχ⟩
-    exact ⟨⟨v, hv⟩, hv0, hvχ⟩
+  rw [h, ← ker_rangeAction_le_ker_iff ρ hρ χ,
+    ← AlgHom.exists_ne_zero_forall_apply_eq_smul_iff_ker_le]
+  simp only [Subtype.exists, ne_eq, Subtype.ext_iff, AlgHom.coe_restrictEnd_apply,
+    AlgHom.comp_apply, toLinearMapAlgHom_apply, coe_coe, Submodule.coe_smul,
+    ZeroMemClass.coe_zero, exists_prop, and_left_comm]
 
 end Idempotent
 
@@ -184,6 +163,18 @@ variable {K L : Type*} [NontriviallyNormedField K] [IsUltrametricDist K] [Comple
   [AddCommGroup N] [Module L N] [TopologicalSpace N]
   {u E : M →L[K] M} {Q : K[X]} {A : Type*} [CommRing A] [Algebra K A]
 
+namespace IsRieszColemanProjection
+
+/-- A Riesz–Coleman summand of a `(Pr)`-compact operator is finite-dimensional and carries its
+module topology. -/
+private theorem finiteDimensional_and_isModuleTopology_range
+    (hE : IsRieszColemanProjection u Q E) (hu : u.IsPrCompact) (hQ : Q ≠ 0) :
+    FiniteDimensional K E.range ∧ IsModuleTopology K E.range := by
+  have := hE.finite_range_of_isPrCompact (leadingCoeff_ne_zero.mpr hQ).isUnit hu
+  have := hu.hasPr_source.t0Space
+  have := isModuleTopologyOfFiniteDimensional (𝕜 := K) (E := E.range)
+  exact ⟨‹_›, ‹_›⟩
+
 /-- **Systems of eigenvalues on Riesz–Coleman summands under extension of scalars.** Let `E` be
 a Riesz–Coleman projection of a `(Pr)`-compact operator `u` for a polynomial `Q ≠ 0`, and let a
 commutative `K`-algebra `A` act on `M` by continuous operators `ρ a` commuting with `u`. After
@@ -191,37 +182,34 @@ completed extension of scalars along `α : L ⊗̂_K M ≃L[L] N`, a `K`-algebra
 `φ : A →ₐ[K] L` is a system of eigenvalues on the extended summand
 `range (E.completedBaseChange α α)` exactly when `φ a = 0` for every `a` acting by zero on
 `range E`. -/
-theorem IsRieszColemanProjection.exists_ne_zero_forall_completedBaseChange_eq_smul_iff
+theorem exists_ne_zero_mem_range_forall_completedBaseChange_eq_smul_iff
     (hE : IsRieszColemanProjection u Q E) (hu : u.IsPrCompact) (hQ : Q ≠ 0)
     (α : L ⊗̂[K] M ≃L[L] N) (ρ : A →ₐ[K] M →L[K] M) (hρu : ∀ a, Commute (ρ a) u)
     (φ : A →ₐ[K] L) :
     (∃ w : N, w ≠ 0 ∧ w ∈ (E.completedBaseChange α α).range ∧
         ∀ a, (ρ a).completedBaseChange α α w = φ a • w) ↔
       ∀ a, (∀ v ∈ E.range, ρ a v = 0) → φ a = 0 := by
-  have := hE.finite_range_of_isPrCompact (leadingCoeff_ne_zero.mpr hQ).isUnit hu
-  have := hu.hasPr_source.t0Space
-  have := isModuleTopologyOfFiniteDimensional (𝕜 := K) (E := E.range)
-  refine IsIdempotentElem.exists_ne_zero_forall_completedBaseChange_eq_smul_iff
-    hE.toIsSpectralProjection.isIdempotentElem α ρ (fun a _ ⟨y, hy⟩ ↦ ?_) φ
-  exact hy ▸ ⟨ρ a y, congr($((hE.commute_of_commute (hρu a)).eq) y).symm⟩
+  obtain ⟨_, _⟩ := hE.finiteDimensional_and_isModuleTopology_range hu hQ
+  exact IsIdempotentElem.exists_ne_zero_mem_range_forall_completedBaseChange_eq_smul_iff
+    hE.toIsSpectralProjection.isIdempotentElem α ρ (fun a ↦ hE.mapsTo_range_of_commute (hρu a)) φ
 
 /-- **Rational systems of eigenvalues on Riesz–Coleman summands under extension of scalars.** In
-the setting of `IsRieszColemanProjection.exists_ne_zero_forall_completedBaseChange_eq_smul_iff`,
-a system of eigenvalues `χ : A →ₐ[K] K` occurs on the extended summand
+the setting of
+`IsRieszColemanProjection.exists_ne_zero_mem_range_forall_completedBaseChange_eq_smul_iff`, a
+system of eigenvalues `χ : A →ₐ[K] K` occurs on the extended summand
 `range (E.completedBaseChange α α)` exactly when it occurs on `range E`. -/
-theorem IsRieszColemanProjection.exists_ne_zero_forall_completedBaseChange_eq_algebraMap_smul_iff
+theorem exists_ne_zero_mem_range_forall_completedBaseChange_eq_algebraMap_smul_iff
     (hE : IsRieszColemanProjection u Q E) (hu : u.IsPrCompact) (hQ : Q ≠ 0)
     (α : L ⊗̂[K] M ≃L[L] N) (ρ : A →ₐ[K] M →L[K] M) (hρu : ∀ a, Commute (ρ a) u)
     (χ : A →ₐ[K] K) :
     (∃ w : N, w ≠ 0 ∧ w ∈ (E.completedBaseChange α α).range ∧
         ∀ a, (ρ a).completedBaseChange α α w = algebraMap K L (χ a) • w) ↔
       ∃ v : M, v ≠ 0 ∧ v ∈ E.range ∧ ∀ a, ρ a v = χ a • v := by
-  have := hE.finite_range_of_isPrCompact (leadingCoeff_ne_zero.mpr hQ).isUnit hu
-  have := hu.hasPr_source.t0Space
-  have := isModuleTopologyOfFiniteDimensional (𝕜 := K) (E := E.range)
-  refine IsIdempotentElem.exists_ne_zero_forall_completedBaseChange_eq_algebraMap_smul_iff
-    hE.toIsSpectralProjection.isIdempotentElem α ρ (fun a _ ⟨y, hy⟩ ↦ ?_) χ
-  exact hy ▸ ⟨ρ a y, congr($((hE.commute_of_commute (hρu a)).eq) y).symm⟩
+  obtain ⟨_, _⟩ := hE.finiteDimensional_and_isModuleTopology_range hu hQ
+  exact IsIdempotentElem.exists_ne_zero_mem_range_forall_completedBaseChange_eq_algebraMap_smul_iff
+    hE.toIsSpectralProjection.isIdempotentElem α ρ (fun a ↦ hE.mapsTo_range_of_commute (hρu a)) χ
+
+end IsRieszColemanProjection
 
 end PrCompact
 

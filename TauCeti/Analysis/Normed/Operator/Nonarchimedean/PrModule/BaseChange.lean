@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Normed.Operator.Nonarchimedean.BaseChange
 public import TauCeti.Analysis.Normed.Operator.Nonarchimedean.PrModule.Coprime
 public import TauCeti.RingTheory.Huber.BanachModule.ZeroAtInfty
 import TauCeti.Algebra.Polynomial.Reverse
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.IdempotentRange
 
 /-!
 # Completed-tensor base change of `(Pr)` modules, Fredholm series and Riesz projections
@@ -339,13 +340,6 @@ variable {R S : Type*} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R]
   [AddCommGroup N] [Module S N] [TopologicalSpace N]
   {E : M →L[R] M}
 
-omit [TopologicalSpace R] [IsTopologicalRing R] in
-/-- The corestriction of an idempotent to its range is a retraction of the inclusion. -/
-private theorem rangeRestrict_comp_subtypeL (hE : IsIdempotentElem E) :
-    E.rangeRestrict.comp E.range.subtypeL = .id R E.range := by
-  ext ⟨_, y, rfl⟩
-  exact congr($(hE.eq) y)
-
 variable [IsModuleTopology R E.range] [Module.Finite R E.range] [Module.Projective R E.range]
 
 /-- The map `S ⊗[R] range E → N`, `s ⊗ v ↦ α (s ⊗ v)`, whose range is the range of the
@@ -361,7 +355,7 @@ private theorem rangeBaseChangeMap_apply (α : S ⊗̂[R] M ≃L[S] N) (t : S �
 
 private theorem rangeBaseChangeMap_injective (hE : IsIdempotentElem E) (α : S ⊗̂[R] M ≃L[S] N) :
     Function.Injective (rangeBaseChangeMap (E := E) α) := by
-  have hleft := baseChange_comp_eq_id_of_retract S (rangeRestrict_comp_subtypeL hE)
+  have hleft := baseChange_comp_eq_id_of_retract S (IsIdempotentElem.rangeRestrict_comp_subtypeL hE)
   have hsub : Function.LeftInverse (baseChange S _) (baseChange S E.range.subtypeL) :=
     fun x ↦ congr($hleft x)
   exact α.injective.comp
@@ -369,7 +363,7 @@ private theorem rangeBaseChangeMap_injective (hE : IsIdempotentElem E) (α : S �
 
 private theorem range_rangeBaseChangeMap (hE : IsIdempotentElem E) (α : S ⊗̂[R] M ≃L[S] N) :
     LinearMap.range (rangeBaseChangeMap (E := E) α) = (E.completedBaseChange α α).range := by
-  have hleft := baseChange_comp_eq_id_of_retract S (rangeRestrict_comp_subtypeL hE)
+  have hleft := baseChange_comp_eq_id_of_retract S (IsIdempotentElem.rangeRestrict_comp_subtypeL hE)
   have hE' : baseChange S E =
       (baseChange S E.range.subtypeL).comp (baseChange S E.rangeRestrict) := by
     rw [← baseChange_comp, subtypeL_comp_codRestrict]
