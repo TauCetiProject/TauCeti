@@ -76,15 +76,6 @@ variable {K : Type*} [Field K] [NumberField K]
 
 /-! ### Exponential polynomials as smooth functions -/
 
-/-- The norm of the idele class of an adelic point of `𝔾ₘ` is the idele norm of its coordinate. -/
-@[simp]
-theorem ideleClassNorm_toIdeleClass
-    (p : (∀ w, InfiniteLocalPoints K K[T;T⁻¹] w) × FiniteAdelicPoints (𝓞 K) K K[T;T⁻¹]) :
-    ideleClassNorm (toIdeleClass (𝓞 K) K p) =
-      ideleNorm (pointsMulEquiv
-        ((infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K K[T;T⁻¹]).symm p)) := by
-  rw [toIdeleClass_apply, ideleClassNorm_mk]
-
 variable (K) in
 /-- The exponential polynomial `∑ χ, χ(x) P_χ(log |x|)` on the adelic points of `𝔾ₘ`, as a smooth
 function of finite level, for a finitely supported family of polynomials `P_χ` indexed by the Hecke

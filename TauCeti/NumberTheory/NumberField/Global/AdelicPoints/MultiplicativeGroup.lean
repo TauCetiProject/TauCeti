@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.GlobalPoints
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.InfinitePlacesFinite
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ProductLevel
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Basic
+public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.One
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
 public import TauCeti.RingTheory.DedekindDomain.SInteger.Unit
 public import TauCeti.Topology.Algebra.RestrictedProduct.Congr.Right
@@ -402,6 +403,15 @@ theorem toIdeleClass_eq_one_iff
   refine exists_congr fun γ ↦ ?_
   rw [← pointsMulEquiv_diagonal, pointsMulEquiv.injective.eq_iff, ← e.injective.eq_iff,
     e.apply_symm_apply]
+
+/-- The norm of the idele class of an adelic point of `𝔾ₘ` is the idele norm of its coordinate. -/
+@[simp]
+theorem ideleClassNorm_toIdeleClass {K : Type*} [Field K] [NumberField K]
+    (p : (∀ w, InfiniteLocalPoints K K[T;T⁻¹] w) × FiniteAdelicPoints (𝓞 K) K K[T;T⁻¹]) :
+    GlobalNumberFields.ideleClassNorm (toIdeleClass (𝓞 K) K p) =
+      GlobalNumberFields.ideleNorm (pointsMulEquiv
+        ((infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K K[T;T⁻¹]).symm p)) := by
+  rw [toIdeleClass_apply, GlobalNumberFields.ideleClassNorm_mk]
 
 end IdeleClass
 
