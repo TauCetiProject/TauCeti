@@ -323,8 +323,7 @@ theorem eLpNorm_rademacherMaximalFunction_le_of_forall_martingale [CompleteSpace
     (le_mul_of_one_le_left C.coe_nonneg (Real.one_le_rpow one_le_two (by positivity)))
     (fun _ ↦ aestronglyMeasurable_const) (fun x ↦ .of_forall fun _ ↦ hcoef 0 x)
     (fun _ _ _ ↦ stronglyMeasurable_const) (fun j _ x ↦ .of_forall fun _ ↦ hcoef j x)
-    (Int.natCast_nonneg N) (fun j hj ↦ .of_eq (by rw [Int.toNat_eq_zero.2 hj, Int.toNat_zero]))
-    (fun j hj ↦ .of_eq (by rw [Int.toNat_natCast, min_self, min_eq_right (by omega)]))
+    (fun j hj ↦ .of_eq (by rw [Int.toNat_eq_zero.2 hj, Int.toNat_zero]))
   rw [ENNReal.toReal_ofReal (by linarith), ENNReal.toReal_ofReal (by linarith)] at hext
   have hRm : AEStronglyMeasurable (rademacherMaximalFunction 𝕜 f N) μ :=
     ((hf.stronglyAdapted.rademacherMaximalFunction N).mono (F.le N)).aestronglyMeasurable

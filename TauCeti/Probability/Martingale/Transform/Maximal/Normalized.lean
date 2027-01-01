@@ -135,7 +135,7 @@ theorem MartingaleOnCover.eLpNorm_iSup_eNorm_martingaleTransform_le_of_weak_hard
       (∀ j ≤ a, g j = g a) → (∀ j, b ≤ j → g j = g b) → MemLp (g b) q μ →
       eLorentzNorm (martingaleTransform z v a g b) q ∞ μ ≤
         K * eLpNorm (runningMax g b) q μ)
-    {f : ℤ → Ω → E} (hf : MartingaleOnCover f ℱ μ) {a b : ℤ} (hab : a ≤ b)
+    {f : ℤ → Ω → E} (hf : MartingaleOnCover f ℱ μ) {a b : ℤ}
     (ha : ∀ j ≤ a, f j =ᵐ[μ] f a) (hfp : MemLp (f b) p μ) :
     eLpNorm (fun ω ↦ ⨆ n ∈ Icc a b, ‖martingaleTransform z v a f n ω‖ₑ) p μ ≤
       ENNReal.ofReal (113 * p.toReal * (1 + p.toReal / q.toReal)) * K *
@@ -164,20 +164,13 @@ theorem MartingaleOnCover.eLpNorm_iSup_eNorm_martingaleTransform_le_of_weak_hard
     (q := q) (K := K) fun c d hcd g hg hgc hgd hgq ↦
       (eLorentzNorm_congr_ae (heq g hg q d hq hq_top hgq c
         (fun j hj ↦ .of_eq (hgc j hj)) d)).trans_le (hK hcd hg hgc hgd hgq)
-  -- Stopping `f` at time `b` changes neither `f` nor its transform on the window.
-  have hmax := (hf.min_const b).eLpNorm_iSup_eNorm_martingaleTransform_le_of_le hq hq_top hp hp_top
-    hK' (L := L) hL.le
-    (fun x ↦ ((hz' x).mono ((iInf_le _ a).trans (ℱ.le a))).aestronglyMeasurable) hzL
-    (fun j _ x ↦ (hv' j x).mono (ℱ.mono (by omega))) (fun j _ x ↦ hvL j x) hab
-    (fun j hj ↦ by simpa only [min_eq_left (hj.trans hab), min_eq_left hab] using ha j hj)
-    (fun j hj ↦ .of_eq (by simp only [min_eq_right hj, min_self]))
-  have hinput : (fun ω ↦ ⨆ j ∈ Icc a b, ‖f (min j b) ω‖ₑ) = fun ω ↦ ⨆ j ∈ Icc a b, ‖f j ω‖ₑ :=
-    funext fun ω ↦ biSup_congr fun j hj ↦ by rw [min_eq_left (mem_Icc.1 hj).2]
-  have hmaxeq : (fun ω ↦ ⨆ n ∈ Icc a b, ‖martingaleTransform z' v' a (fun k ↦ f (min k b)) n ω‖ₑ)
-      =ᵐ[μ] fun ω ↦ ⨆ n ∈ Icc a b, ‖martingaleTransform z v a f n ω‖ₑ := by
+  have hmax := hf.eLpNorm_iSup_eNorm_martingaleTransform_le_of_le hq hq_top hp hp_top hK'
+    (L := L) hL.le (fun x ↦ ((hz' x).mono ((iInf_le _ a).trans (ℱ.le a))).aestronglyMeasurable)
+    hzL (fun j _ x ↦ (hv' j x).mono (ℱ.mono (by omega))) (fun j _ x ↦ hvL j x) ha (b := b)
+  have hmaxeq : (fun ω ↦ ⨆ n ∈ Icc a b, ‖martingaleTransform z' v' a f n ω‖ₑ) =ᵐ[μ]
+      fun ω ↦ ⨆ n ∈ Icc a b, ‖martingaleTransform z v a f n ω‖ₑ := by
     filter_upwards [ae_all_iff.2 (fun n ↦ heq f hf p b hp hp_top hfp a ha n)] with ω hω
-    exact biSup_congr fun n hn ↦ by
-      rw [martingaleTransform_min_const z' v' hab (mem_Icc.1 hn).2, hω]
-  rwa [eLpNorm_congr_ae hmaxeq, hinput] at hmax
+    simp only [hω]
+  rwa [eLpNorm_congr_ae hmaxeq] at hmax
 
 end TauCeti

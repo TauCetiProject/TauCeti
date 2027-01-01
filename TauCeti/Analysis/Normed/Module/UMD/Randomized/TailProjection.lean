@@ -142,7 +142,7 @@ theorem RandomBound.eLpNorm_iSup_rademacherTailProjection_le_iSup
     (v := fun j _ ↦ rademacherTailProjection q E τ j) Fact.out hq hp hp_top
     (fun _ ↦ stronglyMeasurable_const) (fun _ _ ↦ stronglyMeasurable_const)
     (fun _ _ h _ hg _ _ hgq ↦ hC.tailProjection_weak_hardy hq τ hg h hgq)
-    hab ha (hgb.symm ▸ hfb)
+    ha (hgb.symm ▸ hfb)
 
 /-- The maximal tail transform on the Lᵠ Rademacher span is bounded at every interior
 outer exponent, uniformly in the number of signs and the choice of times. -/
@@ -163,7 +163,7 @@ theorem RandomBound.eLpNorm_iSup_rademacherTailProjection_le
     (v := fun j _ ↦ rademacherTailProjection q E τ j)
     Fact.out hq hp (fun _ ↦ stronglyMeasurable_const) (fun _ _ ↦ stronglyMeasurable_const)
     (fun _ _ h _ hg _ _ hgq ↦ hC.tailProjection_weak_hardy hq τ hg h hgq)
-    hab ha (hgb.symm ▸ hfb)
+    ha (hgb.symm ▸ hfb)
 
 /-- The maximal tail transform on the Lᵠ Rademacher span is of weak type `(1, 1)`
 for integrable terminal values. -/

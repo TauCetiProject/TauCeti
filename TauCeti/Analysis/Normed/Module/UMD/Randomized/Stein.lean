@@ -608,11 +608,11 @@ theorem CubeBound.eLpNorm_iSup_eNorm_prefixSum_smul_le_of_isRelativeCondExp
   -- Extrapolate the weak Hardy bound on all windows, and apply Doob's inequality.
   have hmax := hZ.eLpNorm_iSup_eNorm_martingaleTransform_le_eLpNorm_terminal_of_weak_hardy
     (z := fun _ ↦ 0) (v := fun j _ ↦ ContinuousLinearMap.lsmulReal ℝ E (if Odd j then 1 else 0))
-    (K := C) hq hq_top hr
+    (K := C) (a := 0) hq hq_top hr
     (fun _ ↦ stronglyMeasurable_const)
     (fun _ _ ↦ stronglyMeasurable_const)
     (fun _ _ hab _ hu _ _ _ ↦ hC.eLorentzNorm_oddSelection_le_runningMax hq hq_top hab hu)
-    (by positivity : (0 : ℤ) ≤ 2 * n) (fun j hj ↦ by rw [hZ0 j hj, hZ0 0 le_rfl]) hZL
+    (fun j hj ↦ by rw [hZ0 j hj, hZ0 0 le_rfl]) hZL
   -- The maximal transform is the maximal partial randomized sum.
   have hlhs := ae_iSup_eNorm_prefixSum_smul_eq hZT
   rw [iSup_le_eNorm_martingaleTransform_eq_iSup_Icc (by positivity)] at hlhs
@@ -690,11 +690,11 @@ theorem CubeBound.eLpNorm_iSup_eNorm_prefixSum_smul_le_eLpNorm_iSup_of_isRelativ
   obtain ⟨Z, hZ, hZ0, hZL, hZpath, hZT⟩ := exists_steinMartingale_ae_eq_steinPath hp hf hG'
   have hmax := hZ.eLpNorm_iSup_eNorm_martingaleTransform_le_of_weak_hardy
     (z := fun _ ↦ 0) (v := fun j _ ↦ ContinuousLinearMap.lsmulReal ℝ E (if Odd j then 1 else 0))
-    (K := C) hq hq_top hp hp_top
+    (K := C) (a := 0) hq hq_top hp hp_top
     (fun _ ↦ stronglyMeasurable_const)
     (fun _ _ ↦ stronglyMeasurable_const)
     (fun _ _ hab _ hu _ _ _ ↦ hC.eLorentzNorm_oddSelection_le_runningMax hq hq_top hab hu)
-    (by positivity : (0 : ℤ) ≤ 2 * n) (fun j hj ↦ by rw [hZ0 j hj, hZ0 0 le_rfl]) hZL
+    (fun j hj ↦ by rw [hZ0 j hj, hZ0 0 le_rfl]) hZL
   -- The maximal transform is the maximal partial randomized sum.
   have hlhs := ae_iSup_eNorm_prefixSum_smul_eq hZT
   rw [iSup_le_eNorm_martingaleTransform_eq_iSup_Icc (by positivity)] at hlhs

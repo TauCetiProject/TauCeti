@@ -400,8 +400,7 @@ theorem MartingaleCotypeBound.change_outer_exponent [CompleteSpace X] {s r : ℝ
     (fun a b hab u hu _ _ _ ↦ h.eLorentzNorm_sum_single_le hab hu)
     (fun _ ↦ aestronglyMeasurable_const) (fun x ↦ .of_forall fun _ ↦ hT 0 x)
     (fun _ _ _ ↦ stronglyMeasurable_const) (fun j _ x ↦ .of_forall fun _ ↦ hT j x)
-    (Int.natCast_nonneg n) (fun j hj ↦ .of_eq (congrArg f (by simp [Int.toNat_eq_zero.2 hj])))
-    (fun j hj ↦ .of_eq (congrArg f (by rw [Int.toNat_natCast, min_self]; omega))) hp
+    (fun j hj ↦ .of_eq (congrArg f (by simp [Int.toNat_eq_zero.2 hj]))) hp
   calc eLpNorm (jumpNorm f n s) (.ofReal p) ν
       ≤ eLpNorm (martingaleTransform (fun _ ↦ lp.singleContinuousLinearMap ℝ (fun _ : ℤ ↦ X)
           (.ofReal s) 0) (fun j _ ↦ lp.singleContinuousLinearMap ℝ (fun _ : ℤ ↦ X) (.ofReal s) j) 0
@@ -445,9 +444,7 @@ theorem MartingaleTypeBound.change_outer_exponent [CompleteSpace X] {s r : ℝ} 
       (by rw [ENNReal.coe_mul, ENNReal.ofNNReal_toNNReal]))
     (fun _ ↦ aestronglyMeasurable_const) (fun x ↦ .of_forall fun _ ↦ hT 0 x)
     (fun _ _ _ ↦ stronglyMeasurable_const) (fun j _ x ↦ .of_forall fun _ ↦ hT j x)
-    (Int.natCast_nonneg n)
-    (fun j hj ↦ .of_eq (congrArg (diffSeq f s) (by simp [Int.toNat_eq_zero.2 hj])))
-    (fun j hj ↦ .of_eq (congrArg (diffSeq f s) (by rw [Int.toNat_natCast, min_self]; omega))) hp
+    (fun j hj ↦ .of_eq (congrArg (diffSeq f s) (by simp [Int.toNat_eq_zero.2 hj]))) hp
   have hU : eLpNorm (diffSeq f s (min (n : ℤ).toNat n)) (.ofReal p) ν ≤
       eLpNorm (jumpNorm f n s) (.ofReal p) ν := by
     rw [Int.toNat_natCast, min_self]

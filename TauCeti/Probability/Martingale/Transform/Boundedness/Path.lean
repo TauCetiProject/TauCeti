@@ -208,7 +208,7 @@ private theorem IsTransformPath.eLpNorm_iSup_eq_zero_of_finiteTest_weak_hardy_ze
       fun a b hab F hF ha _ hFp ↦ ?_).trans_eq (by simp))
     rw [iSup_le_eNorm_martingaleTransform_eq_iSup_Icc hab]
     have hmax := hF.eLpNorm_iSup_eNorm_martingaleTransform_le_eLpNorm_terminal_of_weak_hardy
-      hq hq_top hp' hz hv hK hab (fun j hj ↦ .of_eq (ha j hj))
+      hq hq_top hp' hz hv hK (fun j hj ↦ .of_eq (ha j hj))
       (by rwa [ENNReal.ofReal_toReal hp_top])
     rw [ENNReal.ofReal_toReal hp_top] at hmax
     simpa only [ENNReal.coe_zero, mul_zero, zero_mul] using hmax
@@ -253,7 +253,7 @@ theorem IsTransformPath.eLpNorm_iSup_le_of_finiteTest_weak_hardy
   rw [iSup_le_eNorm_martingaleTransform_eq_iSup_Icc hab, ENNReal.coe_mul,
     ENNReal.ofNNReal_toNNReal]
   exact hG.eLpNorm_iSup_transform_le_eLpNorm_runningMax_of_weak_hardy hq hq_top hp hp_top hz hv hK
-    hab (fun j hj ↦ .of_eq (ha j hj)) hGp
+    (fun j hj ↦ .of_eq (ha j hj)) hGp
 
 /-- A bound by the terminal `Lᵖ` norm of the generating function becomes a bound by the `Lᵖ` norm
 of the maximal function of the input, with the same constant: conditioning the generating function
