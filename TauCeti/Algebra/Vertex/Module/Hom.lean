@@ -348,6 +348,28 @@ theorem comp_add (g : Hom C D) (f f' : Hom B C) : g.comp (f + f') = g.comp f + g
   ext x
   simp [comp_apply]
 
+/-- Composition is compatible with negation of the second morphism. -/
+@[simp]
+theorem neg_comp (g : Hom C D) (f : Hom B C) : (-g).comp f = -g.comp f :=
+  (rfl)
+
+/-- Composition is compatible with negation of the first morphism. -/
+@[simp]
+theorem comp_neg (g : Hom C D) (f : Hom B C) : g.comp (-f) = -g.comp f := by
+  ext x
+  simp [comp_apply]
+
+/-- Composition is compatible with subtraction in the second morphism. -/
+@[simp]
+theorem sub_comp (g g' : Hom C D) (f : Hom B C) : (g - g').comp f = g.comp f - g'.comp f :=
+  (rfl)
+
+/-- Composition is compatible with subtraction in the first morphism. -/
+@[simp]
+theorem comp_sub (g : Hom C D) (f f' : Hom B C) : g.comp (f - f') = g.comp f - g.comp f' := by
+  ext x
+  simp [comp_apply]
+
 /-- Composing the zero morphism on the left gives zero. -/
 @[simp]
 theorem zero_comp (f : Hom B C) : (0 : Hom C D).comp f = 0 := (rfl)

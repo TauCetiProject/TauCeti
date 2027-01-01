@@ -581,6 +581,19 @@ theorem mode_ofPullback (f : A.Hom A'.toFormalVertexAxioms)
     (I : IntertwiningOperator (B.pullback f) (C.pullback f) (D.pullback f)) :
     (ofPullback f hf hsurj I).mode = I.mode := (rfl)
 
+/-- Recovery undoes restriction. -/
+@[simp]
+theorem ofPullback_pullback (I : IntertwiningOperator B C D) (f : A.Hom A'.toFormalVertexAxioms)
+    (hf : f A.conformalVector = A'.conformalVector) (hsurj : Function.Surjective f) :
+    ofPullback f hf hsurj (I.pullback f hf) = I := (rfl)
+
+/-- Restriction undoes recovery. -/
+@[simp]
+theorem pullback_ofPullback (f : A.Hom A'.toFormalVertexAxioms)
+    (hf : f A.conformalVector = A'.conformalVector) (hsurj : Function.Surjective f)
+    (I : IntertwiningOperator (B.pullback f) (C.pullback f) (D.pullback f)) :
+    (ofPullback f hf hsurj I).pullback f hf = I := (rfl)
+
 /-- Restriction commutes with transport along weak-module morphisms. -/
 @[simp]
 theorem pullback_map {M' N' P' : Type*} [AddCommGroup M'] [Module K M']
