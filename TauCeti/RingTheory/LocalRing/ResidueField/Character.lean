@@ -16,17 +16,15 @@ import TauCeti.RingTheory.IntegralClosure.Character.Lift
 Let `O` be a local ring with residue field `κ` and `H` a commutative `O`-algebra. An `O`-algebra
 map `χ : H → κ` is a residual character of `H`, such as the system of eigenvalues of a commuting
 family of operators on a residual eigenvector. Its kernel is a prime of `H` lying over the maximal
-ideal of `O`. When `O` is a domain and `H` has going down, some prime below that kernel meets `O`
-only in zero, and when `H` is moreover integral over `O`, the quotient by such a prime embeds in an
-algebraic closure of the fraction field of `O`. These are the first steps of Deligne–Serre's
-lifting of a residual character to characteristic zero.
+ideal of `O`. When `O` is a domain and `H` is integral with going down over `O`, that kernel
+contains the kernel of an `O`-algebra map from `H` to an algebraic closure of the fraction field of
+`O`. These are the first steps of Deligne–Serre's lifting of a residual character to
+characteristic zero.
 
 ## Main results
 
 * `AlgHom.under_ker_eq_maximalIdeal`: the kernel of a residual character lies over the maximal
   ideal.
-* `AlgHom.exists_isPrime_le_ker_under_eq_bot`: under going down, a prime below the kernel of a
-  residual character meets the base only in zero.
 * `AlgHom.exists_algHom_algebraicClosure_ker_le`: an integral algebra with going down has an
   `O`-algebra map to an algebraic closure of `K` whose kernel lies in the kernel of a given
   residual character.
@@ -55,17 +53,6 @@ theorem under_ker_eq_maximalIdeal (χ : H →ₐ[O] ResidueField O) :
 instance liesOver_ker (χ : H →ₐ[O] ResidueField O) :
     (RingHom.ker (χ : H →+* ResidueField O)).LiesOver (maximalIdeal O) :=
   ⟨χ.under_ker_eq_maximalIdeal.symm⟩
-
-/-- Under going down over a local domain `O`, some prime below the kernel of a residual character
-meets `O` only in zero. -/
-theorem exists_isPrime_le_ker_under_eq_bot [IsDomain O] [Algebra.HasGoingDown O H]
-    (χ : H →ₐ[O] ResidueField O) :
-    ∃ P ≤ RingHom.ker (χ : H →+* ResidueField O), P.IsPrime ∧ P.under O = ⊥ := by
-  have := RingHom.ker_isPrime (χ : H →+* ResidueField O)
-  obtain ⟨P, hPQ, hP, hlies⟩ :=
-    (RingHom.ker (χ : H →+* ResidueField O)).exists_ideal_le_liesOver_of_le (p := ⊥)
-      (q := maximalIdeal O) bot_le
-  exact ⟨P, hPQ, hP, hlies.over.symm⟩
 
 /-- An integral algebra `H` with going down over a local domain `O` has an `O`-algebra map to an
 algebraic closure of the fraction field `K` of `O` whose kernel lies in the kernel of a given

@@ -11,9 +11,8 @@ import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.Algebra.Module.Lattice.Endomorphism
 import TauCeti.NumberTheory.ModularForms.FiniteDimensional
-import TauCeti.NumberTheory.ModularForms.HeckeSlash.Nebentypus.CoefficientFormula
 import TauCeti.NumberTheory.ModularForms.Integral.Lattice
-import TauCeti.NumberTheory.MulChar.Basic
+import TauCeti.NumberTheory.ModularForms.Integral.Nebentypus
 import TauCeti.RingTheory.IntegralClosure.Character.Lift
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 
@@ -119,26 +118,12 @@ coefficient formula for `Tₚ` on `S_k(Γ₁(N), χ)` has algebraic-integer coef
 private theorem heckeTCuspNat_mem_redZero [NeZero N] (χ : (ZMod N)ˣ →* ℂˣ) {p : ℕ} (hp : p.Prime)
     {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k} (hf : f ∈ cuspFormCharSpace k χ)
     (hf' : f ∈ redZero red) : heckeTCuspNat k p (_hn := ⟨hp.ne_zero⟩) f ∈ redZero red := by
-  rcases lt_or_ge k 1 with hk | hk
-  · have h0 : heckeTCuspNat k p (_hn := ⟨hp.ne_zero⟩) f = 0 := DFunLike.coe_injective <|
-      (_root_.CuspForm.coe_eq_zero_of_weight_nonpos (by omega) _).trans FunLike.coe_zero.symm
-    rw [h0]
-    exact zero_mem _
   rw [mem_redZero] at hf' ⊢
   intro m
-  have h := qExpansion_coeff_heckeRingHomCuspCharSpace_heckeTCompositeGamma0 (χ := χ)
-    hp.ne_zero ⟨f, hf⟩ m
-  rw [heckeTCompositeGamma0_prime N hp, coe_heckeRingHomCuspCharSpace_heckeTGeneratorGamma0 k χ hp]
-    at h
-  rw [h]
-  refine Submodule.sum_mem _ fun d _ ↦ ?_
-  -- the coefficient `χ(d) d^(k-1)` is an algebraic integer
-  have hd : IsIntegral ℤ
-      ((MulChar.ofUnitHom χ : DirichletCharacter ℂ N) d * (d : ℂ) ^ (k - 1)) := by
-    refine (MulChar.isIntegral_apply _ _).mul ?_
-    rw [← Int.toNat_of_nonneg (by omega : 0 ≤ k - 1), zpow_natCast, ← Nat.cast_pow]
-    exact isIntegral_algebraMap
-  exact (redKer red).smul_mem ⟨_, hd⟩ (hf' _)
+  have h := CuspForm.qExpansion_coeff_heckeRingHomCuspCharSpace_heckeTCompositeGamma0_mem
+    (f := ⟨f, hf⟩) (fun u ↦ ⟨⟨_, χ.isIntegral_coe_apply u⟩, rfl⟩) p hf' m
+  rwa [heckeTCompositeGamma0_prime N hp,
+    coe_heckeRingHomCuspCharSpace_heckeTGeneratorGamma0 k χ hp] at h
 
 variable {χ : (ZMod N)ˣ →* ℂˣ} {g : CuspForm ((Gamma1 N).map (mapGL ℝ)) k}
 
@@ -336,9 +321,7 @@ theorem exists_eigenform_of_residual_eigenvector [NeZero N]
     simpa [ψℂ] using hf T
   -- its diamond eigenvalues form its nebentypus `χ'`
   let δ : (ZMod N)ˣ →* heckeTDiamondCuspIntegralAlgebra N k :=
-    { toFun d := ⟨diamondOpCusp k d, diamondOpCusp_mem_heckeTDiamondCuspIntegralAlgebra N k d⟩
-      map_one' := Subtype.ext (diamondOpCusp_one k)
-      map_mul' d e := Subtype.ext (diamondOpCusp_mul k d e) }
+    (diamondOpCuspHom k).codRestrict (heckeTDiamondCuspIntegralAlgebra N k) fun d ↦ by simp
   have hδ (d : (ZMod N)ˣ) : (δ d : Module.End ℂ _) = diamondOpCusp k d := by simp [δ]
   let χ' : (ZMod N)ˣ →* ℂˣ := ((ψℂ : heckeTDiamondCuspIntegralAlgebra N k →* ℂ).comp δ).toHomUnits
   have hχ' (d : (ZMod N)ˣ) : (χ' d : ℂ) = ψ (δ d) := by simp [χ', ψℂ]

@@ -14,6 +14,7 @@ import Mathlib.RingTheory.Adjoin.FG
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Algebra.Algebra.Tower
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.BaseChange
+import TauCeti.LinearAlgebra.End.Preserving
 import TauCeti.LinearAlgebra.End.Restrict
 
 /-!
@@ -210,14 +211,9 @@ theorem AlgHom.exists_ne_zero_forall_apply_eq_smul_of_isFullLattice {L : Submodu
     ∃ v : V, v ≠ 0 ∧ ∀ a, ρ a v = ψ a • v := by
   -- `A` acts on the lattice `L` through the restriction `σ` of `ρ`.
   let σ : A →ₐ[R] Module.End R L :=
-    { toFun a := ((ρ a).restrictScalars R).restrict fun x hx ↦ by
-        simpa only [LinearMap.coe_restrictScalars] using hρ a x hx
-      map_one' := by ext; simp
-      map_mul' a b := by ext; simp
-      map_zero' := by ext; simp
-      map_add' a b := by ext; simp
-      commutes' r := by ext; simp [Algebra.algebraMap_eq_smul_one] }
-  have hσ (a : A) (x : L) : (σ a x : V) = ρ a x := rfl
+    (Submodule.endPreservingRestrictHom K L).comp
+      (ρ.codRestrict (L.endPreserving K) fun a ↦ (Submodule.mem_endPreserving K).2 (hρ a))
+  have hσ (a : A) (x : L) : (σ a x : V) = ρ a x := by simp [σ]
   let _ : Module A L := Module.compHom L σ.toRingHom
   have := σ.isScalarTower_compHom (M := L)
   have hls : Algebra.lsmul R R L = σ := σ.lsmul_compHom
@@ -226,7 +222,11 @@ theorem AlgHom.exists_ne_zero_forall_apply_eq_smul_of_isFullLattice {L : Submodu
   have hann : Module.annihilator A L ≤ RingHom.ker (ψ : A →+* K) := by
     refine fun a ha ↦ hψ ((RingHom.mem_ker).2 ?_)
     refine LinearMap.ext_on (Submodule.IsFullLattice.span_eq_top (M := L)) fun x hx ↦ ?_
-    exact congrArg Subtype.val ((Module.mem_annihilator.1 ha) ⟨x, hx⟩)
+    -- `a` kills `L`, and it acts on `L` through `σ`.
+    have h0 : σ a ⟨x, hx⟩ = 0 := by
+      rw [← hls, Algebra.lsmul_coe]
+      exact Module.mem_annihilator.1 ha ⟨x, hx⟩
+    rw [RingHom.coe_coe, LinearMap.zero_apply, ← hσ a ⟨x, hx⟩, h0, ZeroMemClass.coe_zero]
   obtain ⟨v, hv0, hv⟩ :=
     ψ.exists_ne_zero_forall_baseChange_eq_smul_of_annihilator_le_of_isNoetherian (L := L) hann
   -- The rationalization `K ⊗[R] L ≃ V` carries the action on `K ⊗[R] L` to `ρ`.

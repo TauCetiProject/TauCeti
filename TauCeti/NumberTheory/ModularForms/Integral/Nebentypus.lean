@@ -66,9 +66,10 @@ coefficient submodule rather than conditions imposed on a lattice constructor.
 * `TauCeti.CuspForm.span_charIntegral_eq_charDefinedOver`,
   `TauCeti.CuspForm.span_charIntegral_eq_cuspFormCharSpace`,
   `TauCeti.CuspForm.finrank_charIntegral`: spanning and rank.
-* `TauCeti.CuspForm.heckeRingHomCuspCharSpace_heckeTCompositeGamma0_mem_charIntegral`,
-  `TauCeti.CuspForm.commute_heckeTCharIntegral`: Hecke stability, and commutation of the restricted
-  operators.
+* `TauCeti.CuspForm.qExpansion_coeff_heckeRingHomCuspCharSpace_heckeTCompositeGamma0_mem`,
+  `TauCeti.CuspForm.heckeRingHomCuspCharSpace_heckeTCompositeGamma0_mem_charIntegral`,
+  `TauCeti.CuspForm.commute_heckeTCharIntegral`: Hecke stability of a coefficient module and of the
+  forms with coefficients in `O`, and commutation of the restricted operators.
 * `TauCeti.CuspForm.comap_qExpansionCharIntegralₗ_smul_top`,
   `TauCeti.CuspForm.mapQ_qExpansionCharIntegralₗ_injective`: saturation, and injectivity of the
   reduced `q`-expansion on the reduction of the lattice.
@@ -285,31 +286,48 @@ section Hecke
 
 variable [NeZero N]
 
-/-- **Hecke stability.** If `χ` takes its values in `O`, every operator `T_n`, including those at
-indices sharing a factor with the level, preserves the forms of character `χ` with coefficients in
-`O`. -/
-theorem heckeRingHomCuspCharSpace_heckeTCompositeGamma0_mem_charIntegral
-    (hχ : ∀ u, (χ u : ℂ) ∈ O) (n : ℕ) {f : cuspFormCharSpace k χ}
-    (hf : f.val ∈ charIntegral O k χ) :
-    (heckeRingHomCuspCharSpace k χ (heckeTCompositeGamma0 N n) f).val ∈ charIntegral O k χ := by
+/-- **Hecke stability of a coefficient module.** Let `M` be a module over a ring `S` inside `ℂ`,
+where the image of `S` in `ℂ` contains the values of `χ`. Every operator `T_n`, including those at
+indices sharing a factor with the level, preserves the forms of character `χ` all of whose
+coefficients lie in `M`. -/
+theorem qExpansion_coeff_heckeRingHomCuspCharSpace_heckeTCompositeGamma0_mem {S : Type*}
+    [CommRing S] [Algebra S ℂ] {M : Submodule S ℂ} (hχ : ∀ u, (χ u : ℂ) ∈ (algebraMap S ℂ).range)
+    (n : ℕ) {f : cuspFormCharSpace k χ} (hf : ∀ m, (qExpansion 1 f.val).coeff m ∈ M) (m : ℕ) :
+    (qExpansion 1 (heckeRingHomCuspCharSpace k χ (heckeTCompositeGamma0 N n) f).val).coeff m ∈
+      M := by
   obtain rfl | hn := eq_or_ne n 0
-  · simpa using hf
+  · simpa using hf m
   rcases le_or_gt k 0 with hk | hk
   · -- in weight `k ≤ 0` every cusp form vanishes
     have h0 : (heckeRingHomCuspCharSpace k χ (heckeTCompositeGamma0 N n) f).val = 0 :=
       DFunLike.coe_injective <|
         (_root_.CuspForm.coe_eq_zero_of_weight_nonpos hk _).trans FunLike.coe_zero.symm
     rw [h0]
-    exact zero_mem _
-  refine ⟨Subtype.property _, fun m ↦ ?_⟩
+    simp [qExpansion_zero]
   rw [qExpansion_coeff_heckeRingHomCuspCharSpace_heckeTCompositeGamma0 hn]
   obtain ⟨j, hj⟩ := Int.eq_ofNat_of_zero_le (by omega : 0 ≤ k - 1)
-  refine sum_mem fun d _ ↦ mul_mem (mul_mem ?_ ?_) (hf.2 _)
-  · refine MulChar.apply_mem_of_forall_unit _ O (fun u ↦ ?_) _
-    rw [MulChar.ofUnitHom_coe]
-    exact hχ u
-  · rw [hj, zpow_natCast]
-    exact pow_mem (natCast_mem O d) j
+  refine Submodule.sum_mem _ fun d _ ↦ ?_
+  -- the coefficient `χ(d) d^(k-1)` lies in the image of `S`
+  obtain ⟨s, hs⟩ : (MulChar.ofUnitHom χ : DirichletCharacter ℂ N) d * (d : ℂ) ^ (k - 1) ∈
+      (algebraMap S ℂ).range := by
+    refine mul_mem (MulChar.apply_mem_of_forall_unit _ _ (fun u ↦ ?_) _) ?_
+    · rw [MulChar.ofUnitHom_coe]
+      exact hχ u
+    · rw [hj, zpow_natCast]
+      exact pow_mem (natCast_mem _ d) j
+  rw [← hs, ← Algebra.smul_def]
+  exact M.smul_mem s (hf _)
+
+/-- **Hecke stability.** If `χ` takes its values in `O`, every operator `T_n`, including those at
+indices sharing a factor with the level, preserves the forms of character `χ` with coefficients in
+`O`. -/
+theorem heckeRingHomCuspCharSpace_heckeTCompositeGamma0_mem_charIntegral
+    (hχ : ∀ u, (χ u : ℂ) ∈ O) (n : ℕ) {f : cuspFormCharSpace k χ}
+    (hf : f.val ∈ charIntegral O k χ) :
+    (heckeRingHomCuspCharSpace k χ (heckeTCompositeGamma0 N n) f).val ∈ charIntegral O k χ :=
+  ⟨Subtype.property _, fun m ↦ Subring.mem_one_submodule_iff.1 <|
+    qExpansion_coeff_heckeRingHomCuspCharSpace_heckeTCompositeGamma0_mem
+      (fun u ↦ ⟨⟨_, hχ u⟩, rfl⟩) n (fun m ↦ Subring.mem_one_submodule_iff.2 (hf.2 m)) m⟩
 
 variable (O k χ) in
 /-- The operator `T_n` on the forms of character `χ` with coefficients in `O`, when `χ` takes its

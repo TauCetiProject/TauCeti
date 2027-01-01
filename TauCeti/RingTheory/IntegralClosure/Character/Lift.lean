@@ -38,9 +38,10 @@ with `ker θ ⊆ 𝔐` (`Ideal.exists_algHom_ker_le`). The values of `θ` are in
 is integrally closed in `Ω`, so they lie in `O`. For `d ∈ D` the difference `d - θ d` lies in
 `ker θ ⊆ 𝔐`, so `red (θ d)` is the value of `red ⊗ φ` at `d`; at `d = 1 ⊗ b` this is `φ b`.
 
-Flatness cannot be dropped. For `R = ℤ`, `Ω = ℂ`, `B = ℤ × 𝔽_p`, `k = 𝔽_p` and `φ` the
-projection to `𝔽_p`, every ring map `ψ : B → O` kills `(0, 1)`, since `p • (0, 1) = 0` and `O` has
-characteristic zero, while `φ (0, 1) = 1`.
+Flatness cannot be dropped. Take `R = ℤ`, `Ω = ℂ`, `B = ℤ × 𝔽_p`, `k` an algebraic closure of
+`𝔽_p`, `red` a reduction of the algebraic integers modulo a prime above `p`, and `φ` the
+projection to `𝔽_p` followed by the inclusion into `k`. Every ring map `ψ : B → O` kills `(0, 1)`,
+since `p • (0, 1) = 0` and `O` has characteristic zero, while `φ (0, 1) = 1`.
 
 ## Main results
 
@@ -62,7 +63,8 @@ open TensorProduct
 
 namespace Ideal
 
-/-- **Every prime of an integral extension with going down contains the kernel of an embedding.**
+/-- **Every prime of an integral algebra with going down contains the kernel of a map to an
+algebraically closed field.**
 Let `D` be an integral algebra with going down, for instance an integral flat one, over a subring
 `A` of an algebraically closed field `Ω`. Every prime `𝔐` of `D` contains the kernel of some
 `A`-algebra map `D → Ω`. -/
