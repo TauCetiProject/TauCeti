@@ -253,11 +253,12 @@ private lemma exists_dualityCycle {g : K' ⟶ K} (hK : IsZero (K.X 1))
 
 /-- **A relative Poincaré structure in dimension one, on elements.** Let `g : K' ⟶ K` be a map from
 a complex in degrees `0` and `-1` to one in degree `0`, and let `z = (φ, ψ)` be a relative symmetric
-cycle whose class satisfies the relative Poincaré condition. With `β = φ₀`, `s = ψ₀` in degrees
-`(-1, 0)` and `ω = ψ₁`, the four statements are the symmetry of `ω`, the equation satisfied by the
-cycle, and the injectivity and surjectivity of the duality map on homology. The last three are the
-hypotheses `h₀`, `h₁` and `h₂` of `exists_isLagrangian_prodForm`; the first makes the metabolic form
-of `-ω` symmetric. That `ω` is `ψ₁` relates it to the relative Wu class. -/
+cycle whose class satisfies the relative Poincaré condition, and let `β = φ₀`. There are pairings
+`s`, which is `ψ₀` in degrees `(-1, 0)`, and `ω` with the following five properties. The first is
+`ω = ψ₁`, which relates `ω` to the relative Wu class. The second is the symmetry of `ω`, which makes
+the metabolic form of `-ω` symmetric. The last three are the equation satisfied by the cycle, and
+the injectivity and surjectivity of the duality map on homology: these are the hypotheses `h₀`, `h₁`
+and `h₂` of `exists_isLagrangian_prodForm`. -/
 private lemma exists_lagrangianData {g : K' ⟶ K} (hK : ∀ i, i ≠ 0 → IsZero (K.X i))
     (hK' : ∀ i, i ≠ 0 → i ≠ -1 → IsZero (K'.X i))
     (z : (J.relativeSymmetricPairingComplex g).cycles 1)
