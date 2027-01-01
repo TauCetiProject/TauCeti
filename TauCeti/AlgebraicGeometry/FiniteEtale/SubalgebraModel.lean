@@ -59,16 +59,18 @@ theorem exists_subalgebra_fg_nonempty_pullback_iso {k A : Type u} [CommRing k] [
   have hc : IsLimit c := CommRingCat.isLimitSpecAdjoinFinsetCone (.of k) A
   let B (s : (Finset A)ᵒᵖ) : Subalgebra k A := Algebra.adjoin k (s.unop : Set A)
   let i₀ : (Finset A)ᵒᵖ := op ∅
+  -- The types below use that, by definition, `D.obj s` is `Spec (B s)` and `c.pt` is `Spec A`
+  -- (`CommRingCat.adjoinFinsetDiagram_obj`, `CommRingCat.adjoinFinsetCocone_pt`).
+  have hπ (s) : c.π.app s = Spec.algebraMap (B s) A :=
+    congrArg Spec.map (CommRingCat.adjoinFinsetCocone_ι_app k A s.unop)
   -- The schemes `X ×_k B s`, as base changes of `X ×_k B i₀` along the diagram, have limit `X'`.
   let ρ (s) : D.obj s ⟶ Spec (.of k) := Spec.algebraMap k (B s)
-  have hρ (s) : c.π.app s ≫ ρ s = Spec.algebraMap k A := by
-    have h := CommRingCat.specAdjoinFinsetCone_fac (.of k) A s
-    rwa [CommRingCat.specAdjoinFinsetDiagramToSpec_app] at h
+  have hρ (s) : c.π.app s ≫ ρ s = Spec.algebraMap k A :=
+    (congrArg (· ≫ ρ s) (hπ s)).trans (Spec.algebraMap_comp_algebraMap k (B s) A)
   have hDρ {s t} (f : s ⟶ t) : D.map f ≫ ρ t = ρ s :=
     CommRingCat.specAdjoinFinsetDiagram_map_comp_algebraMap (.of k) A f
   let r : Limits.pullback p (ρ i₀) ⟶ D.obj i₀ := pullback.snd p (ρ i₀)
-  have H₀ : IsPullback g p' p (c.π.app i₀ ≫ ρ i₀) :=
-    (congrArg (IsPullback g p' p) (hρ i₀)).mpr H
+  have H₀ : IsPullback g p' p (c.π.app i₀ ≫ ρ i₀) := (hρ i₀).symm ▸ H
   have sq := H₀.of_right' (IsPullback.of_hasPullback p (ρ i₀))
   let c' := c.pullbackOverOfIsPullback sq
   have hc' : IsLimit c' := hc.pullbackOverOfIsPullback sq
@@ -88,15 +90,14 @@ theorem exists_subalgebra_fg_nonempty_pullback_iso {k A : Type u} [CommRing k] [
     rw [← hDρ j.hom]
     exact (IsPullback.of_hasPullback (D.map j.hom) r).flip.paste_horiz (.of_hasPullback p (ρ i₀))
   let θ : (D.pullbackOver r).obj j ≅ Limits.pullback p (Spec.algebraMap k (B s)) := hθ.isoPullback
-  have hθ₁ : θ.hom ≫ pullback.fst _ _ = pullback.snd _ r ≫ pullback.fst _ _ :=
-    hθ.isoPullback_hom_fst
+  have hθ₁ : θ.hom ≫ pullback.fst _ _ = pullback.snd _ r ≫ _ := hθ.isoPullback_hom_fst
   have hθ₂ : θ.hom ≫ pullback.snd _ _ = pullback.fst _ r := hθ.isoPullback_hom_snd
   have hℓ : c'.π.app j ≫ θ.hom = pullback.lift g (p' ≫ Spec.algebraMap (B s) A)
       (by rw [Category.assoc, Spec.algebraMap_comp_algebraMap, H.w]) := by
     apply pullback.hom_ext
     · rw [Category.assoc, hθ₁, pullback.lift_fst, c.pullbackOverOfIsPullback_π_app_snd_assoc sq j]
       exact IsPullback.lift_fst ..
-    · rw [Category.assoc, hθ₂, pullback.lift_snd]
+    · rw [Category.assoc, hθ₂, pullback.lift_snd, ← hπ]
       exact c.pullbackOverOfIsPullback_π_app_fst sq j
   have sqY : IsPullback a Y.obj.hom (β ≫ θ.hom) (c'.π.app j ≫ θ.hom) :=
     sqE.of_iso (Iso.refl _) (Iso.refl _) (Iso.refl _) θ (by simp) (by simp) (by simp) (by simp)

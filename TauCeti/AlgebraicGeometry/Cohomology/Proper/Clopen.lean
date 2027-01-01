@@ -100,6 +100,11 @@ theorem exists_forall_basicOpen_sub_appTop_eq_bot [IsProper (X ↘ Spec (.of R))
   refine ⟨c, fun n hn Y _ g H t ↦ ?_⟩
   let N := (Scheme.Modules.pullback g).obj M
   let ε := Scheme.Modules.pullbackObjUnitIso g
+  -- The unit `𝟙_ Y.Modules` is the structure sheaf (`SheafOfModules.tensorUnit_eq`), so its
+  -- sections are by definition the functions on `Y`, with the same subtraction. This is why `ε.inv`
+  -- can be applied to the functions `t` and `g.appTop s` below, and it is used in `hunit`.
+  have hunit (r : Γ(Y, ⊤)) : (𝟙_ Y.Modules).nonvanishingLocus (U := ⊤) r = Y.basicOpen r :=
+    nonvanishingLocus_unit r
   obtain ⟨s, hs⟩ := hc n hn H (ε.inv.app ⊤ t)
   refine ⟨s, eq_bot_iff.mpr fun y hy ↦ ?_⟩
   have hs' : ε.inv.app ⊤ (g.appTop s) = g.pullbackSectionsLE M ⊤ ⊤ g.preimage_top.ge s := by
@@ -108,9 +113,10 @@ theorem exists_forall_basicOpen_sub_appTop_eq_bot [IsProper (X ↘ Spec (.of R))
     exact g.pullbackObjUnitIso_inv_app_appLE ⊤ g.preimage_top.ge s
   have hN : Y.basicOpen (t - g.appTop s) =
       N.nonvanishingLocus (ε.inv.app ⊤ t - g.pullbackSectionsLE M ⊤ ⊤ g.preimage_top.ge s) := by
-    rw [← hs']
-    exact (nonvanishingLocus_unit _).symm.trans ((nonvanishingLocus_hom_app ε.symm _).symm.trans
-      (congrArg _ (map_sub (ε.inv.app ⊤).hom t (g.appTop s))))
+    have hsub : ε.inv.app ⊤ (t - g.appTop s) = ε.inv.app ⊤ t - ε.inv.app ⊤ (g.appTop s) :=
+      map_sub (ε.inv.app ⊤).hom t (g.appTop s)
+    rw [← hs', ← hsub, ← hunit]
+    exact (nonvanishingLocus_hom_app ε.symm _).symm
   obtain ⟨i, hi⟩ := Opens.mem_iSup.1 (hcover.ge (Set.mem_univ (g y)))
   have h₀ := N.nonvanishingLocus_eq_bot_of_mem_smul_top (Ideal.map_mk_pow_le_nilradical I n) (hs i)
   rw [nonvanishingLocus_map] at h₀
@@ -160,6 +166,7 @@ intersection with an open and closed subset of `X`. -/
 theorem exists_isClopen_preimage_closedFiber_eq (f : X ⟶ Spec (.of R)) [IsProper f] [Flat f]
     {C : Set (f ⁻¹' {closedPoint R})} (hC : IsClopen C) :
     ∃ U : Set X, IsClopen U ∧ Subtype.val ⁻¹' U = C := by
+  -- With this instance, the structure morphism `X ↘ Spec (.of R)` is `f` by definition.
   let : X.Over (Spec (.of R)) := ⟨f⟩
   have : IsProper (X ↘ Spec (.of R)) := ‹IsProper f›
   have : Flat (X ↘ Spec (.of R)) := ‹Flat f›
