@@ -230,12 +230,12 @@ theorem isHaarMeasure_map_of_coe_eq_mul {G : Type*} [Group G] [TopologicalSpace 
     obtain ⟨p, rfl⟩ := E.surjective s
     simpa [ψ, he] using congrArg Prod.fst
       (Subgroup.semidirectGraphHomeomorph_apply_val (U := N) (ι := M.subtype) (q := p)).symm
-  let φ : N.semidirectGraph M.subtype hN ≃* P :=
+  let φ : N.semidirectGraph M.subtype hN ≃ₜ* P :=
     { ψ with map_mul' s t := Subtype.ext (by simp [hψ]) }
   have := isHaarMeasure_map_semidirectGraphHomeomorph hN continuous_subtypeVal μN μM
-  convert φ.isHaarMeasure_map ((μN.prod μM).map E) ψ.continuous ψ.symm.continuous using 1
+  convert φ.isHaarMeasure_map ((μN.prod μM).map E) using 1
   rw [← Measure.prod_swap, Measure.map_map e.measurable measurable_swap,
-    Measure.map_map (g := φ) ψ.measurable E.measurable]
+    Measure.map_map (map_continuous φ).measurable E.measurable]
   congr 1
   ext p
   simp [φ, ψ]

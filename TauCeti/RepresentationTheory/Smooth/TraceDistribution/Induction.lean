@@ -7,8 +7,12 @@ module
 
 public import TauCeti.RepresentationTheory.Smooth.Induction
 public import TauCeti.RepresentationTheory.Smooth.TraceDistribution
+import Mathlib.Analysis.RCLike.Lemmas
+import Mathlib.MeasureTheory.Group.Integral
+import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Group.OpenSubgroup.Compact
+import TauCeti.MeasureTheory.Group.OpenSubgroup.Product
 import TauCeti.MeasureTheory.Group.OpenSubgroup.Quotient
-import TauCeti.MeasureTheory.Group.OrbitCutoff.Iwasawa
 import TauCeti.MeasureTheory.Integral.Bochner.LocallyConstant
 import TauCeti.MeasureTheory.Measure.Haar.SemidirectGraph
 import TauCeti.RepresentationTheory.Smooth.Averaging
@@ -372,12 +376,9 @@ theorem traceDistribution_indFunctor_obj (hG : HasCofinalUnitProOrder 𝕜 G)
   have : LocallyCompactSpace H :=
     have := hKc.locallyCompactSpace_of_mem_nhds_of_group (hK.mem_nhds K.one_mem)
     hH.locallyCompactSpace
-  have h₁ : μ.real K ≠ 0 :=
-    (ENNReal.toReal_pos (hK.measure_pos μ ⟨1, K.one_mem⟩).ne' hKc.measure_lt_top.ne).ne'
+  have h₁ : μ.real K ≠ 0 := OpenSubgroup.measureReal_ne_zero ⟨K, hK⟩ hKc μ
   have h₂ : κ.real univ ≠ 0 := (ENNReal.toReal_pos (NeZero.ne _) (measure_ne_top _ _)).ne'
-  have h₃ : ν.real (K.subgroupOf H) ≠ 0 :=
-    (ENNReal.toReal_pos ((hK.preimage continuous_subtypeVal).measure_pos ν ⟨1, K.one_mem⟩).ne'
-      (hH.isClosedEmbedding_subtypeVal.isCompact_preimage hKc).measure_lt_top.ne).ne'
+  have h₃ : ν.real (K.subgroupOf H) ≠ 0 := Subgroup.measureReal_subgroupOf_ne_zero hK hKc hH ν
   -- The outer integral may be taken over `K`.
   have hswap : ∫ h : H, X.obj.ρ.character h *
         ∫ k : K, (f : LocallyConstant G 𝕜) ((k : G)⁻¹ * h * k) ∂κ ∂ν =
