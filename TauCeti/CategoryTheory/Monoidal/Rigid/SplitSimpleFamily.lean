@@ -34,8 +34,9 @@ is assumed.
 
 * `TauCeti.IsSplitSimpleFamily.existsUnique_nonempty_iso_of_exactPairing`: over a nontrivial
   commutative semiring, a right dual of a member is isomorphic to exactly one member.
-* `TauCeti.IsSplitSimpleFamily.injective_algebraMap_end_tensorUnit`: the scalars act faithfully on
-  the tensor unit.
+* `TauCeti.IsSplitSimpleFamily.injective_algebraMap_end_tensorUnit` and
+  `TauCeti.IsSplitSimpleFamily.injective_smul_id_tensorUnit`: the scalars act faithfully on the
+  tensor unit.
 * `TauCeti.IsSplitSimpleFamily.rightMate_rightMate_eq_smul_rotate_rotate_rotate`: the double
   mate of a morphism `S a ⊗ S b ⟶ S c` is a scalar multiple of its threefold rotation.
 -/
@@ -67,24 +68,43 @@ theorem existsUnique_nonempty_iso_of_exactPairing [MonoidalLinear R C] [Nontrivi
         (Linear.homCongr R (Iso.refl (S i)) (ρ_ (S i)))))
   rw [← hS.finrank_end_eq_one_iff, e.finrank_eq, hS.finrank_hom_self]
 
-section DoubleMate
-
-open ExactPairing
-
-variable [MonoidalLinear R C]
+include hS in
+/-- If a split simple family is nonempty, scalars are determined by their multiples of the identity
+of the tensor unit. The tensor unit need not be a member of the family. -/
+theorem injective_smul_id_tensorUnit (i : ι) :
+    Function.Injective fun r : R ↦ r • 𝟙 (𝟙_ C) := fun r s h ↦ by
+  have inj (j : ι) (hj : r • 𝟙 (S j) = s • 𝟙 (S j)) : r = s :=
+    (hS.bijective_algebraMap j).1 <| End.ext <| by
+      rwa [End.algebraMap_asHom, End.algebraMap_asHom]
+  obtain ⟨κ, _, k, ⟨e⟩⟩ := hS.exists_iso_biproduct (𝟙_ C)
+  cases isEmpty_or_nonempty κ with
+  | inl _ =>
+    -- The tensor unit is zero, so `S i ≅ 𝟙_ C ⊗ S i` is zero.
+    have h0 : 𝟙 (𝟙_ C) = 0 := by
+      rw [← e.hom_inv_id, biproduct.hom_ext e.hom 0 fun j ↦ isEmptyElim j, zero_comp]
+    have h1 : 𝟙 (S i) = 0 := by
+      simpa using congrArg (fun f ↦ (λ_ (S i)).inv ≫ f ▷ S i ≫ (λ_ (S i)).hom) h0
+    exact inj i (by rw [h1, smul_zero, smul_zero])
+  | inr hκ =>
+    -- The scalars act faithfully on any summand of the tensor unit.
+    obtain ⟨j⟩ := hκ
+    refine inj (k j) ?_
+    simpa using congrArg (fun f ↦ biproduct.ι (fun j ↦ S (k j)) j ≫ e.inv ≫ f ≫ e.hom ≫
+      biproduct.π (fun j ↦ S (k j)) j) h
 
 include hS in
 /-- If a split simple family is nonempty, the scalars act faithfully on the tensor unit. The tensor
 unit need not be a member of the family. -/
 theorem injective_algebraMap_end_tensorUnit (i : ι) :
-    Function.Injective (algebraMap R (End (𝟙_ C))) := by
-  -- The scalars act faithfully on `S i ≅ 𝟙_ C ⊗ S i`.
-  intro r s h
-  have h' : r • 𝟙 (𝟙_ C) = s • 𝟙 (𝟙_ C) := by
-    rw [← End.algebraMap_asHom, ← End.algebraMap_asHom, h]
-  refine (hS.bijective_algebraMap i).1 (End.ext ?_)
-  rw [End.algebraMap_asHom, End.algebraMap_asHom]
-  simpa using congrArg (fun f ↦ (λ_ (S i)).inv ≫ f ▷ S i ≫ (λ_ (S i)).hom) h'
+    Function.Injective (algebraMap R (End (𝟙_ C))) := fun r s h ↦
+  hS.injective_smul_id_tensorUnit i <| by
+    simpa only [End.algebraMap_asHom] using congrArg End.asHom h
+
+section DoubleMate
+
+open ExactPairing
+
+variable [MonoidalLinear R C]
 
 omit [HasFiniteBiproducts C] in
 /-- Closing up scalars: if `g ≫ f` is the scalar `r` and the composite of the rotations of `g` and
