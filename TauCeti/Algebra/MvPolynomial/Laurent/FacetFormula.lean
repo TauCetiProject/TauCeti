@@ -14,7 +14,7 @@ import TauCeti.FieldTheory.FunctionField.Place.Degree
 import TauCeti.FieldTheory.FunctionField.ResidueField
 import TauCeti.LinearAlgebra.Span.Complement
 import TauCeti.RingTheory.Ideal.MinimalPrime.Noetherian
-import TauCeti.RingTheory.Ideal.Quotient.FractionRing
+import TauCeti.RingTheory.Ideal.Quotient.FaithfulSMul
 
 /-!
 # Root counts of Laurent systems and the ends of a curve
@@ -207,7 +207,7 @@ private theorem toNat_torusMultiplicity_eq_sum [IsAlgClosed k]
   have h := forall_valuation_apply_sub_lt_one_iff (φ := IsScalarTower.toAlgHom k (LaurentRing k K)
     (FractionRing (LaurentRing k K ⧸ q.asIdeal))).2 (by simpa using hP) g
   exact P.eq_of_valuation_sub_lt_one h (by
-    simp [(Ideal.algebraMap_eq_zero_iff_of_isFractionRing_quotient _).2 hg])
+    simp [(Ideal.algebraMap_eq_zero_iff_of_faithfulSMul_quotient _).2 hg])
 
 end Component
 
@@ -287,7 +287,7 @@ theorem toNat_torusRootCount_eq_neg_finsum_curveEndDegree [IsAlgClosed k] {ι : 
     have hF : IsFunctionField k (FractionRing (LaurentRing k K ⧸ q.asIdeal)) :=
       (isFunctionField_iff_ringKrullDim_eq_one (LaurentRing k K ⧸ q.asIdeal)).2 hq.2
     have hker (j : ι) (hj : j ≠ i) : φ q (f j) = 0 :=
-      (Ideal.algebraMap_eq_zero_iff_of_isFractionRing_quotient _).2
+      (Ideal.algebraMap_eq_zero_iff_of_faithfulSMul_quotient _).2
         (hq.1.1.2 (Ideal.subset_span ⟨j, hj, rfl⟩))
     rw [sum_finsum_ord_eq hF fun x hx hxi ↦ ?_]
     · exact (φ q).finsum_degree_mul_ord_eq_neg_finsum_endDegree hF fun P hP ↦
