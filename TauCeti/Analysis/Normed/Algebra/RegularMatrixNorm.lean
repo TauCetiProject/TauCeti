@@ -19,9 +19,9 @@ normed commutative ring `K`. The largest norm of an entry of the matrix of left 
 `K` is a field, `A` is a normed algebra for it.
 
 So results on ultrametric normed algebras apply to every finite-dimensional algebra with the module
-topology over an ultrametric normed field. The norm depends on the basis, and is not an instance. For a normable
-algebra that need not be finite-dimensional, `TauCeti.normedRingOfNormable` is a submultiplicative
-norm, which need not be ultrametric.
+topology over an ultrametric normed field. The norm depends on the basis, and is not an instance.
+For a normable algebra that need not be finite-dimensional, `TauCeti.normedRingOfNormable` is a
+submultiplicative norm, which need not be ultrametric.
 
 ## Main definitions
 

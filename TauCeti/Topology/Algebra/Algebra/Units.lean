@@ -12,6 +12,7 @@ public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 public import TauCeti.Algebra.Algebra.Subalgebra.Units
 import TauCeti.Topology.Algebra.Field
 import TauCeti.Topology.Algebra.Group.Units.CompactQuotient
+import TauCeti.Topology.Algebra.Group.Units.Embedding
 import TauCeti.Topology.Algebra.IsOpenUnits
 import TauCeti.Topology.Algebra.Module.ModuleTopology
 import TauCeti.Topology.Instances.Matrix
@@ -140,11 +141,10 @@ theorem isOpenEmbedding_unitsHom [IsOpenUnits K] : IsOpenEmbedding E.unitsHom :=
     Set.ext fun _ ↦ E.isUnit_iff_exists_unitsHom_eq.symm
   exact hrange ▸ E.isOpenUnits.isOpenEmbedding_unitsVal.isOpen_range
 
-/-- The group of units of a subalgebra of a finite-dimensional algebra over a Hausdorff topological
-field is closed in the group of units of the algebra. -/
-theorem isClosed_units [T2Space K] : IsClosed (E.toSubmonoid.units : Set Aˣ) := by
-  have h : (E.toSubmonoid.units : Set Aˣ) = Units.val ⁻¹' (E.toSubmodule : Set A) :=
-    Set.ext fun _ ↦ E.mem_units_iff_val_mem
-  exact h ▸ E.toSubmodule.isClosed_of_isModuleTopology.preimage Units.continuous_val
+omit [FiniteDimensional K A] in
+/-- The group of units of a subalgebra of an algebra over a Hausdorff topological field is closed in
+the group of units of the algebra, for the module topology. -/
+theorem isClosed_units [T2Space K] : IsClosed (E.toSubmonoid.units : Set Aˣ) :=
+  Submonoid.isClosed_units (S := E.toSubmonoid) E.toSubmodule.isClosed_of_isModuleTopology
 
 end Subalgebra
