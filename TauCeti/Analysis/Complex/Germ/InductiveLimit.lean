@@ -526,18 +526,11 @@ topology of the germ maps `H^∞(U n) → A[K]` along any stage sequence. -/
 theorem topologicalSpace_eq :
     (instTopologicalSpace : TopologicalSpace (HolomorphicGermSpace K)) =
       finalLocallyConvexTopology fun n => (ofBoundedₗ (hU.subset n)).restrictScalars ℝ := by
-  refine le_antisymm ((FinalLocallyConvexTopology.le_iff _ _).2 fun W => ?_)
-    ((FinalLocallyConvexTopology.le_iff _ _).2 fun n => (ofBounded (hU.subset n)).continuous)
+  refine (FinalLocallyConvexTopology.comp_eq_of_factor
+    (fun W : {W : Opens V // K ⊆ W} => (ofBoundedₗ W.property).restrictScalars ℝ)
+    (fun n => ⟨U n, hU.subset n⟩) fun W => ?_).symm
   obtain ⟨n, hn⟩ := hU.exists_subset W.val.isOpen W.property
-  have hcomp : ⇑((ofBoundedₗ W.property).restrictScalars ℝ) =
-      (ofBoundedₗ (hU.subset n)).restrictScalars ℝ ∘ restrict (E := ℂ) (U' := U n) hn := by
-    ext f : 1
-    exact (ofBounded_restrict (hU.subset n) hn f).symm
-  rw [hcomp]
-  exact @Continuous.comp _ _ _ _ _ (finalLocallyConvexTopology _) _ _
-    (FinalLocallyConvexTopology.continuous
-      (fun n => (ofBoundedₗ (hU.subset n)).restrictScalars ℝ) n)
-    (restrict (E := ℂ) hn).continuous
+  exact ⟨n, _, (restrict (E := ℂ) hn).continuous, funext (ofBounded_restrict (hU.subset n) hn)⟩
 
 variable {G : Type*} [AddCommGroup G] [Module ℝ G] [TopologicalSpace G] [IsTopologicalAddGroup G]
   [ContinuousSMul ℝ G] [LocallyConvexSpace ℝ G] [Module ℂ G] [IsScalarTower ℝ ℂ G] in

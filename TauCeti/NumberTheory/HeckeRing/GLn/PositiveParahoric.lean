@@ -17,9 +17,9 @@ import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 /-!
 # The Hecke ring of the positive parahoric monoid
 
-Let `O` be a commutative ring, `L` a commutative `O`-algebra into which `O` embeds, `b : I → β` a
-ranking of the indices into blocks, `K` an ideal of `O` in its Jacobson radical and `ϖ` the image in
-`L` of an element `π` of `O`. Write `𝒬 ⊆ GL_I(L)` for the image of the parahoric
+Let `O` be a commutative ring, `L` a commutative `O`-algebra, `b : I → β` a ranking of the indices
+into blocks, `K` an ideal of `O` in its Jacobson radical and `ϖ` the image in `L` of an element `π`
+of `O`. Write `𝒬 ⊆ GL_I(L)` for the image of the parahoric
 `TauCeti.blockCongruenceSubgroup b ⊤ K` of integral matrices that are block upper triangular
 modulo `K`, and `Δ = TauCeti.positiveParahoricMonoid b K ϖ` for the monoid of the double cosets
 `𝒬 ν_a(ϖ) 𝒬` of the antitone block-central cocharacters `a`. When `(Δ, 𝒬)` is a Hecke pair, its
@@ -178,9 +178,11 @@ private theorem exists_eq_mul_of_mem_doubleCoset (hK : K ≤ Ring.jacobson O)
               GeneralLinearGroup.map (algebraMap O L) r := by
   obtain ⟨_, ⟨q₁, hq₁, rfl⟩, _, ⟨q₂, hq₂, rfl⟩, rfl⟩ := mem_doubleCoset.mp hy
   obtain ⟨_, ⟨q₃, hq₃, rfl⟩, _, ⟨q₄, hq₄, rfl⟩, rfl⟩ := mem_doubleCoset.mp hz
-  obtain ⟨u, hu, q, hq, hy⟩ := exists_map_mul_blockCocharacter_mul_map_eq hK hπ hq₁ hq₂ ha
+  obtain ⟨u, hu, q, hq, hy⟩ :=
+    exists_map_mul_blockCocharacter_mul_map_eq (inf_le_left.trans hK) hπ hq₁ hq₂ ha
   obtain ⟨w, hw, r, hr, hz⟩ :=
-    exists_map_mul_blockCocharacter_mul_map_eq (L := L) hK hπ (mul_mem hq hq₃) hq₄ ha'
+    exists_map_mul_blockCocharacter_mul_map_eq (L := L) (inf_le_left.trans hK) hπ
+      (mul_mem hq hq₃) hq₄ ha'
   refine ⟨u, hu, q, hq, w, hw, r, hr, hy, ?_⟩
   rw [map_mul] at hz
   calc _ = GeneralLinearGroup.map (algebraMap O L) u * blockCocharacter b ϖ a *
@@ -191,27 +193,28 @@ private theorem exists_eq_mul_of_mem_doubleCoset (hK : K ≤ Ring.jacobson O)
 /-- If `x` is block upper unitriangular over `L`, `a` is antitone and `ν_a(ϖ)⁻¹ x ν_a(ϖ) ∈ 𝒬`,
 then `x` is integral. -/
 private theorem mem_map_of_inv_blockCocharacter_mul_mul_mem
-    (hO : Function.Injective (algebraMap O L)) (hπ : algebraMap O L π = ϖ) (ha : Antitone a)
+    (hπ : algebraMap O L π = ϖ) (ha : Antitone a)
     {x : GL I L} (hx : x ∈ unitriangularSubgroup b L)
     (h : (blockCocharacter b ϖ a)⁻¹ * x * blockCocharacter b ϖ a ∈
       (blockCongruenceSubgroup b ⊤ K).map (GeneralLinearGroup.map (algebraMap O L))) :
     x ∈ (unitriangularSubgroup b O).map (GeneralLinearGroup.map (algebraMap O L)) := by
-  obtain ⟨q, -, hq⟩ := h
-  have hqU : q ∈ unitriangularSubgroup b O := by
-    rw [← comap_generalLinearGroupMap_unitriangularSubgroup b hO, Subgroup.mem_comap, hq]
-    exact conj_mem_unitriangularSubgroup
-      (leviSubgroup_le_blockTriangularGroup (blockCocharacter_mem_leviSubgroup _ _)) hx
+  have hy : (blockCocharacter b ϖ a)⁻¹ * x * blockCocharacter b ϖ a ∈
+      (unitriangularSubgroup b O).map (GeneralLinearGroup.map (algebraMap O L)) := by
+    rw [map_generalLinearGroupMap_unitriangularSubgroup]
+    exact ⟨conj_mem_unitriangularSubgroup
+      (leviSubgroup_le_blockTriangularGroup (blockCocharacter_mem_leviSubgroup _ _)) hx,
+      Subgroup.map_le_range _ _ h⟩
+  obtain ⟨q, hqU, hq⟩ := hy
   obtain ⟨u, hu, hueq⟩ := blockCocharacter_mul_map_mul_inv_mem hπ ha hqU
   refine ⟨u, hu, ?_⟩
   rw [hueq, hq]
   group
 
 /-- **The coset of a product determines the coset of the first factor.** Let `K` lie in the
-Jacobson radical, `O` embed in `L`, `ϖ` be the image of `π ∈ O` and `a`, `a'` be antitone. If
+Jacobson radical, `ϖ` be the image of `π ∈ O` and `a`, `a'` be antitone. If
 `y, y' ∈ 𝒬 ν_a(ϖ) 𝒬` and `z, z' ∈ 𝒬 ν_{a'}(ϖ) 𝒬` satisfy `y z 𝒬 = y' z' 𝒬`, then `y 𝒬 = y' 𝒬`. -/
 theorem mk_eq_mk_of_mk_mul_eq_mk_of_mem_doubleCoset_blockCocharacter
-    (hK : K ≤ Ring.jacobson O)
-    (hO : Function.Injective (algebraMap O L)) (hπ : algebraMap O L π = ϖ) (ha : Antitone a)
+    (hK : K ≤ Ring.jacobson O) (hπ : algebraMap O L π = ϖ) (ha : Antitone a)
     (ha' : Antitone a') {y y' z z' : GL I L}
     (hy : y ∈ doubleCoset (blockCocharacter b ϖ a)
       ((blockCongruenceSubgroup b ⊤ K).map (GeneralLinearGroup.map (algebraMap O L)))
@@ -245,8 +248,8 @@ theorem mk_eq_mk_of_mk_mul_eq_mk_of_mem_doubleCoset_blockCocharacter
   have hNQ {u : GL I O} (hu : u ∈ unitriangularSubgroup b O) : f u ∈ Q :=
     hQ (blockTriangularGroup_le_blockCongruenceSubgroup
       (unitriangularSubgroup_le_blockTriangularGroup b hu))
-  have hNL {u : GL I O} (hu : u ∈ unitriangularSubgroup b O) : f u ∈ unitriangularSubgroup b L := by
-    rwa [← Subgroup.mem_comap, comap_generalLinearGroupMap_unitriangularSubgroup b hO]
+  have hNL {u : GL I O} (hu : u ∈ unitriangularSubgroup b O) : f u ∈ unitriangularSubgroup b L :=
+    ((map_generalLinearGroupMap_unitriangularSubgroup b (algebraMap O L)).le ⟨u, hu, rfl⟩).1
   -- `x = ν⁻¹ u⁻¹ u' ν` is block upper unitriangular, and so is `w⁻¹ x w'`.
   set x := ν⁻¹ * (f u⁻¹ * f u') * ν
   have hx : x ∈ unitriangularSubgroup b L := conj_mem_unitriangularSubgroup
@@ -260,7 +263,7 @@ theorem mk_eq_mk_of_mk_mul_eq_mk_of_mem_doubleCoset_blockCocharacter
     convert this using 1
     simp only [x, map_inv]
     group
-  obtain ⟨m, hm, hmeq⟩ := mem_map_of_inv_blockCocharacter_mul_mul_mem hO hπ ha' hx' h'
+  obtain ⟨m, hm, hmeq⟩ := mem_map_of_inv_blockCocharacter_mul_mul_mem hπ ha' hx' h'
   rw [← hf] at hmeq
   have hxQ : x ∈ Q := by
     have := mul_mem (mul_mem (hNQ hw) (hNQ hm)) (hNQ (inv_mem hw'))
@@ -272,13 +275,12 @@ theorem mk_eq_mk_of_mk_mul_eq_mk_of_mem_doubleCoset_blockCocharacter
   simp only [x, map_inv]
   group
 
-/-- **Multiplicity one.** If `K` lies in the Jacobson radical, `O` embeds in `L`, `ϖ` is the image
-of `π ∈ O` and `a`, `a'` are antitone, then for `g ∈ 𝒬 ν_a(ϖ) 𝒬` and `h ∈ 𝒬 ν_{a'}(ϖ) 𝒬` no left
+/-- **Multiplicity one.** If `K` lies in the Jacobson radical, `ϖ` is the image of `π ∈ O` and
+`a`, `a'` are antitone, then for `g ∈ 𝒬 ν_a(ϖ) 𝒬` and `h ∈ 𝒬 ν_{a'}(ϖ) 𝒬` no left
 coset `d 𝒬` arises from more than one pair of left cosets of the decompositions of `𝒬 g 𝒬` and
 `𝒬 h 𝒬`: Shimura's multiplicity of `d` in the product is at most one. -/
 theorem doubleCosetMultiplicity_le_one_of_mem_doubleCoset_blockCocharacter
-    (hK : K ≤ Ring.jacobson O)
-    (hO : Function.Injective (algebraMap O L)) (hπ : algebraMap O L π = ϖ) (ha : Antitone a)
+    (hK : K ≤ Ring.jacobson O) (hπ : algebraMap O L π = ϖ) (ha : Antitone a)
     (ha' : Antitone a') {g h : GL I L}
     (hg : g ∈ doubleCoset (blockCocharacter b ϖ a)
       ((blockCongruenceSubgroup b ⊤ K).map (GeneralLinearGroup.map (algebraMap O L)))
@@ -299,7 +301,7 @@ theorem doubleCosetMultiplicity_le_one_of_mem_doubleCoset_blockCocharacter
     rintro ⟨⟨i₁, j₁⟩, hp₁⟩ ⟨⟨i₂, j₂⟩, hp₂⟩
     simp only [Set.mem_ofPred_eq] at hp₁ hp₂
     obtain rfl : i₁ = i₂ := mk_out_mul_injective _ _ g <|
-      mk_eq_mk_of_mk_mul_eq_mk_of_mem_doubleCoset_blockCocharacter hK hO hπ ha ha'
+      mk_eq_mk_of_mk_mul_eq_mk_of_mem_doubleCoset_blockCocharacter hK hπ ha ha'
         ((mul_mem_doubleCoset_iff i₁.out.property).mpr hg)
         ((mul_mem_doubleCoset_iff i₂.out.property).mpr hg)
         ((mul_mem_doubleCoset_iff j₁.out.property).mpr hh)
@@ -381,15 +383,14 @@ theorem positiveParahoricHeckeElem_zero :
   congr 1
   exact HeckeCoset.mk_congr_val (by simp)
 
-/-- **The Hecke ring is multiplicative in the cocharacter.** If `K` lies in the Jacobson radical,
-`O` embeds in `L` and `ϖ` is the image of `π ∈ O`, then `T_a * T_{a'} = T_{a + a'}` for antitone
-`a` and `a'`, in the Hecke ring of the Hecke pair `(Δ, 𝒬)`. -/
+/-- **The Hecke ring is multiplicative in the cocharacter.** If `K` lies in the Jacobson radical
+and `ϖ` is the image of `π ∈ O`, then `T_a * T_{a'} = T_{a + a'}` for antitone `a` and `a'`, in the
+Hecke ring of the Hecke pair `(Δ, 𝒬)`. -/
 theorem positiveParahoricHeckeElem_mul
     [IsHeckeTriple (positiveParahoricMonoid b K ϖ)
       ((blockCongruenceSubgroup b ⊤ K).map (GeneralLinearGroup.map (algebraMap O L)))
       ((blockCongruenceSubgroup b ⊤ K).map (GeneralLinearGroup.map (algebraMap O L)))]
-    (hK : K ≤ Ring.jacobson O) (hO : Function.Injective (algebraMap O L))
-    (hπ : algebraMap O L π = ϖ) (ha : Antitone a) (ha' : Antitone a') :
+    (hK : K ≤ Ring.jacobson O) (hπ : algebraMap O L π = ϖ) (ha : Antitone a) (ha' : Antitone a') :
     positiveParahoricHeckeElem b K R ϖ ha * positiveParahoricHeckeElem b K R ϖ ha' =
       positiveParahoricHeckeElem b K R ϖ (a := a + a') (ha.add ha') := by
   rw [positiveParahoricHeckeElem_def, positiveParahoricHeckeElem_def,
@@ -398,7 +399,7 @@ theorem positiveParahoricHeckeElem_mul
   · refine HeckeCoset.mulMap_eq_of_mul_subset_doubleCoset ?_ p
     simp only [HeckeCoset.doubleCoset_rep_mk]
     exact doubleCoset_blockCocharacter_mul_subset hK hπ ha ha'
-  · exact doubleCosetMultiplicity_le_one_of_mem_doubleCoset_blockCocharacter hK hO hπ ha ha'
+  · exact doubleCosetMultiplicity_le_one_of_mem_doubleCoset_blockCocharacter hK hπ ha ha'
       (HeckeCoset.rep_mk_mem_doubleCoset
         (⟨_, blockCocharacter_mem_positiveParahoricMonoid ϖ ha⟩ : positiveParahoricMonoid b K ϖ))
       (HeckeCoset.rep_mk_mem_doubleCoset
@@ -422,23 +423,22 @@ theorem span_range_positiveParahoricHeckeElem (hK : K ≤ Ring.jacobson O)
   exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨⟨a, ha⟩, rfl⟩)
 
 /-- **The Hecke ring of the positive parahoric monoid is commutative**, if `K` lies in the Jacobson
-radical, `O` embeds in `L` and `ϖ` is the image of `π ∈ O`: by
+radical and `ϖ` is the image of `π ∈ O`: by
 `TauCeti.positiveParahoricHeckeElem_mul`, the basis elements `T_a` multiply like the antitone
 cocharacters `a` add. -/
 theorem mul_comm_heckeRing_positiveParahoricMonoid (R : Type*) [CommSemiring R]
     [IsHeckeTriple (positiveParahoricMonoid b K ϖ)
       ((blockCongruenceSubgroup b ⊤ K).map (GeneralLinearGroup.map (algebraMap O L)))
       ((blockCongruenceSubgroup b ⊤ K).map (GeneralLinearGroup.map (algebraMap O L)))]
-    (hK : K ≤ Ring.jacobson O) (hO : Function.Injective (algebraMap O L))
-    (hπ : algebraMap O L π = ϖ)
+    (hK : K ≤ Ring.jacobson O) (hπ : algebraMap O L π = ϖ)
     (x y : HeckeRing (positiveParahoricMonoid b K ϖ)
       ((blockCongruenceSubgroup b ⊤ K).map (GeneralLinearGroup.map (algebraMap O L))) R) :
     x * y = y * x := by
   have hT (a a' : {a : β → ℤ // Antitone a}) :
       Commute (positiveParahoricHeckeElem b K R ϖ a.property)
         (positiveParahoricHeckeElem b K R ϖ a'.property) := by
-    rw [Commute, SemiconjBy, positiveParahoricHeckeElem_mul R ϖ hK hO hπ,
-      positiveParahoricHeckeElem_mul R ϖ hK hO hπ]
+    rw [Commute, SemiconjBy, positiveParahoricHeckeElem_mul R ϖ hK hπ,
+      positiveParahoricHeckeElem_mul R ϖ hK hπ]
     refine positiveParahoricHeckeElem_congr R ϖ _ _ ?_
     rw [add_comm a.val]
   have hspan := span_range_positiveParahoricHeckeElem (b := b) (K := K) R ϖ hK hπ

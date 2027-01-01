@@ -86,9 +86,13 @@ with compact open subgroups still have invertible pro-order.
 ## References
 
 * J. Bernstein, *Representations of p-adic groups*, Harvard lectures 1992, written by
-  K. Rumelhart, Chapter I, §5, Definition 12 and Proposition 11, pp. 22–26,
-  and Chapter II, §1.3, pp. 34–37.
-* The proof follows [`cpt_adm`](https://github.com/constantterm/gln/blob/2e2c0bfdd88ec0fd0bc137d3b503558aeb2d7474/Functoriality/SmallRank/PadicGroups/JacquetModules/CuspidalSupport.lean#L165-L185)
+  K. Rumelhart, Chapter I, §5, Definition 12 and Proposition 11, pp. 22–26. For the results
+  on compactness modulo the centre, see Chapter II, §1.3, pp. 34–37.
+* The proofs of
+  `HasCompactMatrixCoefficientsModCenter.finiteDimensional_span_smoothAverage_of_scalar` and
+  `HasCompactMatrixCoefficientsModCenter.isAdmissible_of_scalar` in the namespace
+  `Representation` follow
+  [`cpt_adm`](https://github.com/constantterm/gln/blob/2e2c0bfdd88ec0fd0bc137d3b503558aeb2d7474/Functoriality/SmallRank/PadicGroups/JacquetModules/CuspidalSupport.lean#L165-L185)
   in the repository `constantterm/gln` (anonymous authors, Apache License 2.0), commit
   `2e2c0bf`. We replace the uniformizer torus for complex matrix groups by the full centre
   and use smooth matrix coefficients over an arbitrary field in place of `Cpt`.

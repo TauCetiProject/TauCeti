@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.CommAlgCat.TrivSqZeroExt
+import Mathlib.RingTheory.DualNumber
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -24,7 +25,9 @@ ideal has square zero, but no generator is chosen.
 
 ## Main results
 
-* `CommAlgCat.isFirstOrderThickening_dualNumberFst`: the dual numbers.
+* `CommAlgCat.isFirstOrderThickening_dualNumberFst` and
+  `CommAlgCat.isFirstOrderThickening_fstHom`: the dual numbers, as the object
+  `CommAlgCat.dualNumber A` and as Mathlib's algebra `A[ε]`.
 * `CommAlgCat.IsFirstOrderThickening.exists_eq_add_mul`: if `f` has a section `s`, every element of
   `R` has the form `s a + e * s b`, with `a` its reduction.
 -/
@@ -55,6 +58,17 @@ theorem isFirstOrderThickening_dualNumberFst {k : Type u} [CommRing k] (A : Comm
   surjective a := ⟨(dualNumberInl A).hom a, dualNumberFst_dualNumberInl a⟩
   map_eq_zero_iff _ := dualNumberFst_eq_zero_iff
   mul_self := dualNumberEps_mul_dualNumberEps
+
+open TrivSqZeroExt DualNumber in
+/-- The reduction `A[ε] → A` of Mathlib's algebra of dual numbers is a first-order thickening with
+parameter `ε`. For the object `CommAlgCat.dualNumber A` this is
+`CommAlgCat.isFirstOrderThickening_dualNumberFst`. -/
+theorem isFirstOrderThickening_fstHom (k : Type w) [CommRing k] (A : Type u) [CommRing A]
+    [Algebra k A] :
+    IsFirstOrderThickening (ofHom (fstHom k A A) : of k A[ε] ⟶ of k A) ε where
+  surjective a := ⟨inl a, fst_inl A a⟩
+  map_eq_zero_iff _ := fst_eq_zero_iff_eps_dvd
+  mul_self := eps_mul_eps
 
 /-- The parameter of a first-order thickening reduces to zero. -/
 theorem IsFirstOrderThickening.map_eq_zero {k : Type w} [CommRing k] {R S : CommAlgCat.{u} k}

@@ -14,6 +14,8 @@ public import TauCeti.RepresentationTheory.FinitelyGenerated
 
 For a compact subgroup of invertible pro-order, averaging projects onto the fixed vectors.
 The averages of the translates of a finite generating set span this space.
+This is applied to compact representations, and to representations compact modulo the centre, in
+`TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients`.
 
 ## Main results
 
@@ -28,9 +30,6 @@ The averages of the translates of a finite generating set span this space.
 
 * J. Bernstein, *Representations of p-adic groups*, Harvard lectures 1992, written by
   K. Rumelhart, Chapter I, §5.1, proof of Proposition 11, p. 23 (compact representations).
-* The finite generation argument is extracted from the proof of
-  `Representation.HasCompactMatrixCoefficients.finiteDimensional_invariants`
-  in `TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients`.
 -/
 
 public section
