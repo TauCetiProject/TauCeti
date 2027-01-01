@@ -342,14 +342,9 @@ theorem compactSpace_compactifiedPlaneSpace {x : ω.periodicOrbitsIn H B}
     (hx : floerDegree hHs x + 1 = Module.finrank ℂ F) :
     CompactSpace (ω.CompactifiedPlaneSpace K J Je x) := by
   have := finite_brokenPlaneSpace hω hKH hH hB hJeq hL hnd hKs hKt hJ hJc hreg hregEnd hx
-  refine AdjoinPoints.compactSpace fun U hUo hU ↦ IsSeqCompact.isCompact fun w hw ↦ ?_
-  -- A sequence outside a member of each breaking filter cannot break.
-  obtain ⟨φ, hφ, ⟨v, hv⟩ | ⟨b, hb⟩⟩ := exists_subseq_tendsto_nhds_or_planeBreakingFilter hω hKH hH
-    hB hJeq hL hnd hKs hKt hJ hJc hreg hregEnd hx w
-  · exact ⟨v, (isOpen_iUnion hUo).isClosed_compl.mem_of_tendsto hv (.of_forall fun n ↦ hw (φ n)),
-      φ, hφ, hv⟩
-  · obtain ⟨n, hn⟩ := (hb.eventually (hU b)).exists
-    exact (hw (φ n) (mem_iUnion.2 ⟨b, hn⟩)).elim
+  exact AdjoinPoints.compactSpace_of_forall_exists_subseq
+    (exists_subseq_tendsto_nhds_or_planeBreakingFilter hω hKH hH hB hJeq hL hnd hKs hKt hJ hJc hreg
+      hregEnd hx)
 
 end Compactness
 

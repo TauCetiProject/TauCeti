@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct.Poi
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Conjugation.Tuple
 public import TauCeti.RingTheory.PiTensorProduct.Equiv
 import Mathlib.RingTheory.Spectrum.Maximal.Localization
+import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct.LocallyConstant
 import TauCeti.RingTheory.Idempotents.Connected.Spectrum
 
 /-!

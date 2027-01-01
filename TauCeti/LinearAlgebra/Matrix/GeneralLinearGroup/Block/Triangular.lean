@@ -43,8 +43,16 @@ standard subgroups of `GL n R` cut out by entry conditions.
 
 ## Main results
 
+* `TauCeti.unitriangularSubgroup_eq_upperUnitriangularGroup`: for a strictly increasing level
+  function, the block upper unitriangular matrices are the upper unitriangular ones.
 * `TauCeti.comap_generalLinearGroupMap_unitriangularSubgroup`: along an injective ring
   homomorphism, a matrix is block upper unitriangular exactly when its image is.
+* `TauCeti.map_generalLinearGroupMap_unitriangularSubgroup`: along any ring homomorphism, a block
+  upper unitriangular matrix in the image of `GL n R` is the image of a block upper unitriangular
+  matrix.
+* `TauCeti.map_generalLinearGroupMap_unitriangularSubgroup_of_surjective`: along a surjective ring
+  homomorphism, the block upper unitriangular matrices map onto the block upper unitriangular
+  matrices.
 * `TauCeti.unitriangularSubgroup_le_blockTriangularGroup`: block upper unitriangular matrices
   are block upper triangular.
 * `TauCeti.conj_mem_unitriangularSubgroup`,
@@ -171,6 +179,15 @@ theorem unitriangularSubgroup_le_blockTriangularGroup :
     unitriangularSubgroup lev R ≤ blockTriangularGroup R lev :=
   fun _ h ↦ mem_blockTriangularGroup_iff.2 h.blockTriangular
 
+/-- For a strictly increasing level function on a linear order, the block upper unitriangular
+subgroup is the upper unitriangular subgroup. -/
+theorem unitriangularSubgroup_eq_upperUnitriangularGroup {m : Type*} [Fintype m] [LinearOrder m]
+    {lev : m → α} (h : StrictMono lev) :
+    unitriangularSubgroup lev R = upperUnitriangularGroup m R := by
+  ext g
+  rw [mem_unitriangularSubgroup, UpperUnitriangularGroup.mem_iff,
+    blockUnitriangular_iff_isUpperUnitriangular h]
+
 /-- Along an injective ring homomorphism `f`, an invertible matrix is block upper unitriangular
 exactly when its image under `f` is: the preimage of the block upper unitriangular subgroup is the
 block upper unitriangular subgroup. -/
@@ -181,6 +198,52 @@ theorem comap_generalLinearGroupMap_unitriangularSubgroup {S : Type*} [CommRing 
   ext g
   simp only [Subgroup.mem_comap, mem_unitriangularSubgroup, GeneralLinearGroup.val_map_apply,
     blockUnitriangular_map_iff f hf]
+
+/-- Along any ring homomorphism `f : R →+* S`, the images of the block upper unitriangular matrices
+over `R` are the block upper unitriangular matrices over `S` that are images of invertible matrices
+over `R`. -/
+theorem map_generalLinearGroupMap_unitriangularSubgroup {S : Type*} [CommRing S] (f : R →+* S) :
+    (unitriangularSubgroup lev R).map (GeneralLinearGroup.map f) =
+      unitriangularSubgroup lev S ⊓ (GeneralLinearGroup.map f).range := by
+  refine le_antisymm ?_ ?_
+  · rintro _ ⟨u, hu, rfl⟩
+    exact ⟨by simpa using ((mem_unitriangularSubgroup lev).1 hu).map f, u, rfl⟩
+  rintro _ ⟨hq, q, rfl⟩
+  have hq' := blockUnitriangular_iff_forall_le.1 ((mem_unitriangularSubgroup lev).1 hq)
+  -- `q` need not be unitriangular, so replace its entries on and below the diagonal blocks by
+  -- those of `1`; the image is unchanged, as there the image of `q` agrees with `1` already
+  let U : Matrix n n R := of fun i j ↦ if lev i < lev j then q i j else (1 : Matrix n n R) i j
+  have hU : U.BlockUnitriangular lev :=
+    blockUnitriangular_iff_forall_le.2 fun i j hji ↦ by simp [U, not_lt.2 hji]
+  refine ⟨GeneralLinearGroup.mk'' U hU.isUnit_det, (mem_unitriangularSubgroup lev).2 hU, ?_⟩
+  ext i j
+  by_cases hij : lev i < lev j
+  · simp [U, hij]
+  · simpa [U, hij, Matrix.one_apply, apply_ite f] using (hq' i j (not_lt.1 hij)).symm
+
+/-- Along a surjective ring homomorphism, the block upper unitriangular subgroup maps onto the block
+upper unitriangular subgroup. -/
+theorem map_generalLinearGroupMap_unitriangularSubgroup_of_surjective {S : Type*} [CommRing S]
+    {f : R →+* S} (hf : Function.Surjective f) :
+    (unitriangularSubgroup lev R).map (GeneralLinearGroup.map f) = unitriangularSubgroup lev S := by
+  refine le_antisymm
+    ((map_generalLinearGroupMap_unitriangularSubgroup lev f).le.trans inf_le_left) fun g hg ↦ ?_
+  rw [mem_unitriangularSubgroup] at hg
+  -- Lift the entries above the diagonal blocks.
+  choose q hq using hf
+  let Z : Matrix n n R := unitDiagonalMatrixOfEntries (fun p ↦ lev p.1 < lev p.2)
+    fun p ↦ q (g p.val.1 p.val.2)
+  have hZ : Z.BlockUnitriangular lev :=
+    blockUnitriangular_unitDiagonalMatrixOfEntries (fun _ h ↦ h) _
+  refine ⟨GeneralLinearGroup.mk'' Z hZ.isUnit_det, ?_, GeneralLinearGroup.ext fun i j ↦ ?_⟩
+  · rwa [SetLike.mem_coe, mem_unitriangularSubgroup, GeneralLinearGroup.val_mk'']
+  rw [GeneralLinearGroup.val_map_apply, GeneralLinearGroup.val_mk'']
+  by_cases hij : lev i < lev j
+  · have hZij : Z i j = q (g i j) := unitDiagonalMatrixOfEntries_apply_of_mem
+      (fun p ↦ lev p.1 < lev p.2) _ (ne_of_apply_ne lev hij.ne) hij
+    rw [Matrix.map_apply, hZij, hq]
+  · rw [blockUnitriangular_iff_forall_le.mp (hZ.map f) i j (not_lt.mp hij),
+      blockUnitriangular_iff_forall_le.mp hg i j (not_lt.mp hij)]
 
 variable {lev}
 

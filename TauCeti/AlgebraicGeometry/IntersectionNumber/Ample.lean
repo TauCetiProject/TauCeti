@@ -15,6 +15,7 @@ import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Ample
 import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Finite
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.ContractedCurve
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Proper
+import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Basic
 import TauCeti.Topology.KrullDimension.Basic
 
 /-!
@@ -142,8 +143,6 @@ theorem IsAmple.intersectionNumber_pos_of_not_subsingleton_image {C Y : Scheme.{
   -- Hence `i` is proper, and so is its corestriction to the image curve, which is then finite.
   have : IsProper (i ≫ Y ↘ Spec (.of k)) := by rw [comp_over]; infer_instance
   have : IsProper i := .of_comp i (Y ↘ Spec (.of k))
-  have : IsProper (i.toImage ≫ i.imageι) := by rwa [i.toImage_imageι]
-  have : IsProper i.toImage := .of_comp i.toImage i.imageι
   have : IsFinite i.toImage := i.toImage.isFinite_of_isDominant hC.le
   have : IsFinite i := i.toImage_imageι ▸ inferInstanceAs (IsFinite (i.toImage ≫ i.imageι))
   exact ha.intersectionNumber_pos i hC
