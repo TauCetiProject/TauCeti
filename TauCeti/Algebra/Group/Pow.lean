@@ -54,10 +54,10 @@ import TauCeti.Data.Nat.Periodic.Basic
   `a * h ^ m = b * h ^ n`.
 * `TauCeti.zpow_sub_mul_zpow_sub_mul_zpow`: shifting an ordered integer-power product by an
   integer power of the right factor pulls the inverse power of the left factor outside.
-* `TauCeti.zpow_neg_natCast_mul` and `TauCeti.neg_natCast_mul_zsmul`: in a division monoid,
-  `x ^ (-(s * a)) = (x ^ (-a)) ^ s` for `s : ℕ` and `a : ℤ`.
 * `TauCeti.zpow_eq_zpow_of_modEq` and `TauCeti.zsmul_eq_zsmul_of_modEq`: in a division monoid,
   if `η ^ n = 1` and `l ≡ m [ZMOD n]`, then `η ^ l = η ^ m`.
+* `TauCeti.zpow_neg_natCast_mul` and `TauCeti.neg_natCast_mul_zsmul`: in a division monoid,
+  `x ^ (-(s * a)) = (x ^ (-a)) ^ s` for `s : ℕ` and `a : ℤ`.
 * `TauCeti.pow_mul_mul_pow_mul_eq`: the carry of `Nat.add_eq_mod_add_carry`, read in the
   powers of an `n`-th root of `a`.
 * `TauCeti.pow_two_pow_of_odd` and `TauCeti.nsmul_two_nsmul_of_odd`: for odd `n`, raising to the
@@ -246,14 +246,6 @@ theorem zpow_sub_mul_zpow_sub_mul_zpow {G : Type*} [Group G] (a b : G) (N i : �
     (a ^ (N - i) * b ^ (N - i)) * b ^ i = a ^ (-i) * (a ^ N * b ^ N) := by
   group
 
-/-- In a division monoid, the power `x ^ (-(s * a))` with `s : ℕ` is the `s`-th power of
-`x ^ (-a)`. -/
-@[to_additive neg_natCast_mul_zsmul /-- In a subtraction monoid, the multiple `(-(s * a)) • x`
-with `s : ℕ` is `s` times `(-a) • x`. -/]
-theorem zpow_neg_natCast_mul {M : Type*} [DivisionMonoid M] (x : M) (s : ℕ) (a : ℤ) :
-    x ^ (-(s * a)) = (x ^ (-a)) ^ s := by
-  rw [← Int.mul_neg, zpow_mul', zpow_natCast]
-
 /-- In a division monoid, integer powers of an `n`-th root of unity with exponents congruent
 modulo `n` agree. -/
 @[to_additive
@@ -271,6 +263,14 @@ theorem zpow_eq_zpow_of_modEq {M : Type*} [DivisionMonoid M] {n : ℕ} {η : M}
   calc η ^ l = ((u ^ l : Mˣ) : M) := (Units.val_zpow_eq_zpow_val u l).symm
     _ = ((u ^ m : Mˣ) : M) := by rw [hm, zpow_add, zpow_mul, zpow_natCast, hu, one_zpow, mul_one]
     _ = η ^ m := Units.val_zpow_eq_zpow_val u m
+
+/-- In a division monoid, the power `x ^ (-(s * a))` with `s : ℕ` is the `s`-th power of
+`x ^ (-a)`. -/
+@[to_additive neg_natCast_mul_zsmul /-- In a subtraction monoid, the multiple `(-(s * a)) • x`
+with `s : ℕ` is `s` times `(-a) • x`. -/]
+theorem zpow_neg_natCast_mul {M : Type*} [DivisionMonoid M] (x : M) (s : ℕ) (a : ℤ) :
+    x ^ (-(s * a)) = (x ^ (-a)) ^ s := by
+  rw [← Int.mul_neg, zpow_mul', zpow_natCast]
 
 /-- If `s * r * s⁻¹ = r ^ k`, then
 `(r ^ i * s) ^ n = r ^ (i * (1 + k + ⋯ + k ^ (n - 1))) * s ^ n`. -/
