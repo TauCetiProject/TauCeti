@@ -108,8 +108,7 @@ private theorem restrictCorner_associatedGradedCompress_bijective :
     exact Subtype.ext hx
   · obtain ⟨x, rfl⟩ := he.associatedGradedCompress_surjective hc F h₁ y
     refine ⟨(he.isIdempotentElem_symbol F h₁).compress x, ?_⟩
-    rw [restrictCorner_apply, val_compress, map_mul, map_mul,
-      associatedGradedCompress_symbol_self, one_mul, mul_one]
+    exact (he.isIdempotentElem_symbol F h₁).restrictCorner_compress _ _ x
 
 /-- **The associated graded of a central corner is a corner of the associated graded.** For a
 central idempotent `e` in filtration degree zero, compression identifies the corner at the
@@ -129,8 +128,7 @@ theorem associatedGradedCornerEquiv_apply (x : (he.isIdempotentElem_symbol F h�
 theorem associatedGradedCornerEquiv_compress (x : AssociatedGraded F h₁) :
     he.associatedGradedCornerEquiv hc F h₁ ((he.isIdempotentElem_symbol F h₁).compress x) =
       he.associatedGradedCompress hc F h₁ x := by
-  rw [associatedGradedCornerEquiv_apply, val_compress, map_mul, map_mul,
-    associatedGradedCompress_symbol_self, one_mul, mul_one]
+  rw [associatedGradedCornerEquiv, AlgEquiv.ofBijective_apply, restrictCorner_compress]
 
 /-- The inverse corner isomorphism sends the compression of `x` to the block component of `x`. -/
 @[simp]
