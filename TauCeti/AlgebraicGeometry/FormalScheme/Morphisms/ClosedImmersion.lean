@@ -14,6 +14,7 @@ public import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.ClosedImmersion
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pushforward.ClosedEmbedding
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.FinitePresentation
 import TauCeti.AlgebraicGeometry.FormalScheme.Spf.Morphism.Stalk
+import TauCeti.Topology.Maps.IsEmpty
 
 /-!
 # Closed immersions of formal schemes
@@ -165,11 +166,7 @@ instance (priority := 900) of_isIso (f : X ⟶ Y) [IsIso f] : IsClosedImmersion 
 
 /-- A morphism from the empty formal scheme is a closed immersion. -/
 instance (priority := low) of_isEmpty (f : X ⟶ Y) [IsEmpty X] : IsClosedImmersion f where
-  isClosedEmbedding := .of_continuous_injective_isClosedMap f.hom.base.hom.continuous
-    (fun x ↦ isEmptyElim (α := X) x) fun s _ ↦ by
-      rw [show s = ∅ from Set.eq_empty_of_forall_notMem fun x ↦ isEmptyElim (α := X) x,
-        Set.image_empty]
-      exact isClosed_empty
+  isClosedEmbedding := .of_isEmpty (X := X) _
   stalkMap_surjective x := isEmptyElim (α := X) x
   isFiniteType_ker := by
     rw [IdealSheafData.ker_eq_top_of_isEmpty]
