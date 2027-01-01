@@ -102,6 +102,7 @@ self-adjoint for the Hermitian form making the basis orthonormal.
   pair of finite bases, using `Matrix.repr_toLin`.
 * `Matrix.rank_left_factor_eq` and `Matrix.range_left_factor_eq`: an exact-rank
   factorization gives a full-column-rank left factor with the same column range.
+* `Matrix.rank_right_factor_eq`: an exact-rank factorization gives a full-row-rank right factor.
 * `Matrix.rank_mul_eq_right_of_rank_eq_card`: left multiplication by a full-column-rank matrix
   preserves rank.
 * `LinearMap.rank_toMatrix`: the rank of the matrix of a linear map is the dimension of its range.
@@ -695,6 +696,18 @@ theorem rank_left_factor_eq {ι : Type*} [Fintype ι]
   calc Fintype.card ι = M.rank := hM.symm
     _ = (L * C).rank := by rw [h]
     _ ≤ L.rank := rank_mul_le_left L C
+
+/-- If `M = L * C` has rank equal to the number of rows of `C`, then `C`
+has full row rank. This holds over a commutative semiring with the strong rank condition;
+the row index type of `M` need not be finite. -/
+theorem rank_right_factor_eq {ι : Type*} [Fintype ι]
+    {M : Matrix m n R} {L : Matrix m ι R}
+    {C : Matrix ι n R} (hM : M.rank = Fintype.card ι)
+    (h : M = L * C) : C.rank = Fintype.card ι := by
+  refine le_antisymm C.rank_le_card_height ?_
+  calc Fintype.card ι = M.rank := hM.symm
+    _ = (L * C).rank := by rw [h]
+    _ ≤ C.rank := rank_mul_le_right L C
 
 end ExactRankFactorization
 
