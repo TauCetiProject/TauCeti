@@ -326,6 +326,18 @@ theorem decompose_single (r d : ℤ) (a : M) :
   · simp
   · simp [h]
 
+variable {ℳ} in
+/-- An additive submonoid contains `v` if it contains the terms `t_r ⊗ a` with `a` a homogeneous
+component of the coefficient of `t_r` in `v`. -/
+theorem mem_of_forall_single_decompose_mem {P : Type*} [SetLike P (SingerModule M)]
+    [AddSubmonoidClass P (SingerModule M)] {U : P} {v : SingerModule M}
+    (h : ∀ r e, single r (DirectSum.decompose ℳ (coeff r v) e : M) ∈ U) : v ∈ U := by
+  classical
+  rw [← sum_single_coeff v]
+  refine sum_mem fun r _ ↦ ?_
+  rw [← DirectSum.sum_support_decompose ℳ (coeff r v), map_sum]
+  exact sum_mem fun e _ ↦ h r e
+
 end Decomposition
 
 end SingerModule

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors, Richard Eager
 module
 
 public import Mathlib.Algebra.Category.Grp.Basic
+public import Mathlib.Algebra.Group.Subgroup.Ker
 
 /-!
 # Universe lifts of groups
@@ -26,6 +27,14 @@ namespace GrpCat
 theorem uliftFunctor_map_apply {G H : GrpCat.{u}} (f : G ⟶ H) (x : ULift.{v} G) :
     uliftFunctor.{v, u}.map f x = ULift.up (f x.down) := by
   rfl
+
+/-- A lifted element has a preimage under the lifted homomorphism precisely when the
+original element lies in the range. -/
+theorem exists_ulift_map_eq_iff {A B : GrpCat.{u}} (φ : A ⟶ B) (b : B) :
+    (∃ a : ULift.{v} A, uliftFunctor.map φ a = ULift.up.{v} b) ↔
+      b ∈ φ.hom.range :=
+  ⟨fun ⟨a, ha⟩ ↦ ⟨a.down, congrArg ULift.down ha⟩,
+    fun ⟨a, ha⟩ ↦ ⟨⟨a⟩, congrArg ULift.up ha⟩⟩
 
 /-- Forgetting a universe-lifted group agrees with universe-lifting its underlying type. -/
 theorem uliftFunctor_comp_forget_eq_forget_comp_uliftFunctor :

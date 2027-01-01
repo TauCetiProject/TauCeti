@@ -57,7 +57,9 @@ along it, so no canonical sample space is imposed on users.
 * `TauCeti.Probability.markovChainLaw_map_eval_zero` — the chain starts from `ν`;
   `TauCeti.Probability.markovChainLaw_dirac_ae_apply_zero` — started at `a₀`, it is almost surely
   at `a₀` at time zero; `TauCeti.Probability.markovChainLaw_dirac_ae_apply_zero_mem_iff` is the
-  same statement read through a measurable set, without measurable singletons.
+  same statement read through a measurable set, without measurable singletons, and
+  `ProbabilityTheory.Kernel.markovChainLaw_dirac_setOf_apply_zero_mem_inter` is its measure form: a
+  condition on the state at time zero factors out of a probability as an indicator.
 * `MeasureTheory.Measure.markovChainLaw_eq_comp` — the path law with initial law `ν` is the path-law
   kernel integrated against `ν`. Consequently the path law is additive in a countable sum of initial
   measures (`MeasureTheory.Measure.markovChainLaw_sum`).
@@ -254,6 +256,21 @@ theorem markovChainLaw_dirac_ae_apply_zero_mem_iff {A : Set α} (hA : Measurable
   have h : ∀ᵐ y ∂(markovChainLaw (Measure.dirac x) κ).map (fun ω => ω 0), y ∈ A ↔ x ∈ A := by
     rw [markovChainLaw_map_eval_zero, ae_dirac_iff hset]
   exact ae_of_ae_map (measurable_pi_apply 0).aemeasurable h
+
+/-- For the chain started at `a`, the probability of an event `F` together with the state at time
+`0` being in `B` is the indicator of `B` at `a` times the probability of `F`. The event `F` need not
+be measurable. -/
+theorem _root_.ProbabilityTheory.Kernel.markovChainLaw_dirac_setOf_apply_zero_mem_inter
+    {B : Set α} (hB : MeasurableSet B) (a : α) (F : Set (ℕ → α)) :
+    markovChainLaw (Measure.dirac a) κ ({x | x 0 ∈ B} ∩ F) =
+      B.indicator 1 a * markovChainLaw (Measure.dirac a) κ F := by
+  have h0 := markovChainLaw_dirac_ae_apply_zero_mem_iff κ hB a
+  by_cases ha : a ∈ B
+  · rw [Set.indicator_of_mem ha, Pi.one_apply, one_mul]
+    exact measure_congr (inter_ae_eq_right_of_ae_eq_univ
+      (Filter.eventuallyEqSet_univ.2 (h0.mono fun x hx => hx.2 ha)))
+  · rw [Set.indicator_of_notMem ha, zero_mul]
+    exact measure_eq_zero_iff_ae_notMem.2 (h0.mono fun x hx hx' => ha (hx.1 hx'.1))
 
 /-- **The Markov property of the chain.** The joint law of the length-`n + 1` prefix
 `(X 0, …, X n)` and of the next state `X (n + 1)` is the prefix law extended by one `κ`-step out of

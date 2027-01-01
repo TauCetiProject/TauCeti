@@ -12,6 +12,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.Normed.Module.FiniteDimension
 import TauCeti.MeasureTheory.Measure.Haar.EuclideanSpace
 import TauCeti.MeasureTheory.Function.AreaFormula.Multiplicity
+import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
 
 /-!
 # Integrality of cones over codimension-one charts

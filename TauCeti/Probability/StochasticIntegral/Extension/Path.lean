@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Probability.Process.LeftLimProcess
 public import TauCeti.Probability.StochasticIntegral.Extension.Basic
 import TauCeti.Topology.Order.Cadlag.UniformLimit
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence.Order
@@ -41,6 +42,9 @@ topological left limits carry no information, the second form gives the incremen
   `TauCeti.IsElementaryIntegralExtension.ae_forall_tendsto_nhdsLT`.
 * `TauCeti.IsElementaryIntegralExtension.ae_forall_sub_leftLim_eq`: the **jump formula**, with
   `Function.leftLim`.
+* `TauCeti.IsElementaryIntegralExtension.ae_forall_sub_leftLimProcess_eq`: the **jump formula**,
+  with the left-limit process `MeasureTheory.leftLimProcess`, which also gives the increments in
+  discrete time.
 * `TauCeti.IsElementaryIntegralExtension.ae_forall_continuousWithinAt_Iio`: the integral jumps only
   when the integrator does.
 
@@ -190,6 +194,23 @@ theorem ae_forall_sub_leftLim_eq [TopologicalSpace ι] [OrderTopology ι]
   rcases eq_or_neBot (𝓝[<] t) with ht | ht
   · simp [leftLim_eq_of_eq_bot _ ht]
   · rw [leftLim_eq_of_tendsto (hω t _ (tendsto_leftLim_of_tendsto (hXω t)))]
+    abel
+
+/-- **Jumps of the integral, for the left-limit process.** If the paths of the integrator almost
+surely have left limits, in particular if they are almost surely càdlàg, then almost surely
+`I V t - I V t- = B (V t, X t - X t-)` at every time `t`, where the left value `X t-` is that of the
+left-limit process `MeasureTheory.leftLimProcess`. This is the value at the predecessor of `t` if
+there is one, so that the formula gives the increments of the integral in discrete time. -/
+theorem ae_forall_sub_leftLimProcess_eq [TopologicalSpace ι] [OrderTopology ι]
+    (hI : IsElementaryIntegralExtension B X 𝓕 P I S)
+    (hX : ∀ᵐ ω ∂P, ∀ t, ∃ l, Tendsto (X · ω) (𝓝[<] t) (𝓝 l))
+    (hV : IsStronglyPredictable 𝓕 V) (hVS : V ∈ S) :
+    ∀ᵐ ω ∂P, ∀ t, I V t ω - leftLimProcess (I V) t ω =
+      B (V t ω) (X t ω - leftLimProcess X t ω) := by
+  filter_upwards [hI.ae_forall_tendsto_coe_Iio_atTop hV hVS, hX] with ω hω hXω t
+  by_cases ht : IsMin t
+  · simp [leftLimProcess_of_isMin ht]
+  · rw [leftLimProcess_eq_of_tendsto ht (hω t _ (tendsto_coe_Iio_leftLimProcess (hXω t)))]
     abel
 
 /-- The paths of the integral of a predictable process are almost surely left-continuous at every

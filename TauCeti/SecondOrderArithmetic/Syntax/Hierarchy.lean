@@ -809,6 +809,31 @@ theorem IsArithLevel.isSigma00_boundExN {n s : ℕ} {φ : BoundedFormula L2 α �
 
 end BoundExN
 
+section LeastWitness
+
+open TauCeti.SecondOrderArithmetic
+
+variable {α : Type u'} {β : Type v'}
+
+/-- `leastWitness` preserves and reflects `IsSetQF`. -/
+@[simp] theorem isSetQF_leastWitness_iff {n s : ℕ} {φ : BoundedFormula L2 α β (n + 1) s} :
+    φ.leastWitness.IsSetQF ↔ φ.IsSetQF := by
+  simp only [leastWitness_def, isSetQF_inf_iff, isSetQF_allLtN_iff, isSetQF_not_iff]
+  exact ⟨And.left, fun h => ⟨h, h.insertN⟩⟩
+
+/-- `leastWitness` preserves and reflects `IsSigma00`. -/
+@[simp] theorem isSigma00_leastWitness_iff {n s : ℕ} {φ : BoundedFormula L2 α β (n + 1) s} :
+    φ.leastWitness.IsSigma00 ↔ φ.IsSigma00 := by
+  simp only [leastWitness_def, isSigma00_inf_iff, isSigma00_allLtN_iff, isSigma00_not_iff]
+  exact ⟨And.left, fun h => ⟨h, h.insertN⟩⟩
+
+/-- Applying `leastWitness` to a `Σ⁰₀` formula yields a `Σ⁰₀` formula. -/
+theorem IsSigma00.leastWitness {n s : ℕ} {φ : BoundedFormula L2 α β (n + 1) s}
+    (h : φ.IsSigma00) : φ.leastWitness.IsSigma00 :=
+  isSigma00_leastWitness_iff.mpr h
+
+end LeastWitness
+
 section Witnesses
 
 open TauCeti.SecondOrderArithmetic

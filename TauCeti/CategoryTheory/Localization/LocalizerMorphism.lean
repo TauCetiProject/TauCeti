@@ -10,7 +10,7 @@ public import Mathlib.CategoryTheory.Localization.LocalizerMorphism
 import Mathlib.CategoryTheory.Localization.CalculusOfFractions.Fractions
 
 /-!
-# Morphisms of localizers: opposites, composites and full subcategories
+# Morphisms of localizers: opposites, composites, change of localization, full subcategories
 
 A morphism of localizers `Φ : LocalizerMorphism W₁ W₂` induces an equivalence on localized
 categories if and only if its opposite localizer morphism `Φ.op` does
@@ -27,6 +27,10 @@ localization functors `L₁`, `L₂`, `L₃` for `W₁`, `W₂`, `W₃`, the com
 `Φ.localizedFunctor L₁ L₂ ⋙ Ψ.localizedFunctor L₂ L₃` lifts `(Φ.functor ⋙ Ψ.functor) ⋙ L₃`
 through `L₁`, by pasting the two commutative squares of the induced functors.
 
+The functor induced by `Φ` does not depend on the localization functors: for two choices of them,
+the induced functors agree up to the canonical equivalences between the localizations
+(`CategoryTheory.LocalizerMorphism.localizedFunctorUniqIso`).
+
 Let `P` be a full subcategory of `C`, and `W` a class of morphisms of `C` with a left calculus of
 fractions, such that every morphism in `W` that starts in `P` can be prolonged to a morphism in `W`
 that also ends in `P`. Then the localization of `P` at the morphisms in `W` is a full subcategory of
@@ -36,6 +40,10 @@ the localization of `C`.
 
 * `CategoryTheory.LocalizerMorphism.liftingCompLocalizedFunctor`: the composite of the induced
   functors lifts the composite of the functors of the morphisms of localizers.
+* `CategoryTheory.Localization.constLocalizerMorphism`: the constant-diagram functor, as a morphism
+  of localizers.
+* `CategoryTheory.LocalizerMorphism.localizedFunctorUniqIso`: the functors induced for two choices
+  of localization functors agree up to the canonical equivalences.
 * `CategoryTheory.ObjectProperty.localizerMorphism`: the inclusion of a full subcategory.
 
 ## Main results
@@ -104,7 +112,70 @@ noncomputable instance liftingCompLocalizedFunctor :
 
 end Comp
 
+section Uniq
+
+open Localization
+
+variable {C₁ C₂ D₁ D₂ D₁' D₂' : Type*} [Category* C₁] [Category* C₂]
+  [Category* D₁] [Category* D₂] [Category* D₁'] [Category* D₂']
+  {W₁ : MorphismProperty C₁} {W₂ : MorphismProperty C₂} (Φ : LocalizerMorphism W₁ W₂)
+  (L₁ : C₁ ⥤ D₁) [L₁.IsLocalization W₁] (L₁' : C₁ ⥤ D₁') [L₁'.IsLocalization W₁]
+  (L₂ : C₂ ⥤ D₂) [L₂.IsLocalization W₂] (L₂' : C₂ ⥤ D₂') [L₂'.IsLocalization W₂]
+
+/-- The functors induced by a morphism of localizers for two choices of localization functors are
+compatible with the canonical equivalences between the localizations. -/
+noncomputable def localizedFunctorUniqIso :
+    Φ.localizedFunctor L₁ L₂ ⋙ (uniq L₂ L₂' W₂).functor ≅
+      (uniq L₁ L₁' W₁).functor ⋙ Φ.localizedFunctor L₁' L₂' :=
+  liftNatIso L₁ W₁ ((Φ.functor ⋙ L₂) ⋙ (uniq L₂ L₂' W₂).functor)
+    (L₁' ⋙ Φ.localizedFunctor L₁' L₂') _ _
+    (Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft Φ.functor (compUniqFunctor L₂ L₂' W₂) ≪≫
+      (Lifting.iso L₁' W₁ (Φ.functor ⋙ L₂') (Φ.localizedFunctor L₁' L₂')).symm)
+
+/-- The comparison of the induced functors for two choices of localization functors, at an object
+coming from the source of the localization functors. -/
+lemma localizedFunctorUniqIso_hom_app (X : C₁) :
+    (Φ.localizedFunctorUniqIso L₁ L₁' L₂ L₂').hom.app (L₁.obj X) =
+      (uniq L₂ L₂' W₂).functor.map
+          ((Lifting.iso L₁ W₁ (Φ.functor ⋙ L₂) (Φ.localizedFunctor L₁ L₂)).hom.app X) ≫
+        (compUniqFunctor L₂ L₂' W₂).hom.app (Φ.functor.obj X) ≫
+        (Lifting.iso L₁' W₁ (Φ.functor ⋙ L₂') (Φ.localizedFunctor L₁' L₂')).inv.app X ≫
+        (Φ.localizedFunctor L₁' L₂').map ((compUniqFunctor L₁ L₁' W₁).inv.app X) := by
+  simp [localizedFunctorUniqIso, Lifting.iso]
+
+/-- The inverse of the comparison of the induced functors for two choices of localization functors,
+at an object coming from the source of the localization functors. -/
+lemma localizedFunctorUniqIso_inv_app (X : C₁) :
+    (Φ.localizedFunctorUniqIso L₁ L₁' L₂ L₂').inv.app (L₁.obj X) =
+      (Φ.localizedFunctor L₁' L₂').map ((compUniqFunctor L₁ L₁' W₁).hom.app X) ≫
+        (Lifting.iso L₁' W₁ (Φ.functor ⋙ L₂') (Φ.localizedFunctor L₁' L₂')).hom.app X ≫
+        (compUniqFunctor L₂ L₂' W₂).inv.app (Φ.functor.obj X) ≫
+        (uniq L₂ L₂' W₂).functor.map
+          ((Lifting.iso L₁ W₁ (Φ.functor ⋙ L₂) (Φ.localizedFunctor L₁ L₂)).inv.app X) := by
+  simp [localizedFunctorUniqIso, Lifting.iso]
+
+end Uniq
+
 end CategoryTheory.LocalizerMorphism
+
+namespace CategoryTheory.Localization
+
+variable (J : Type*) [Category* J] {C : Type*} [Category* C] (W : MorphismProperty C)
+
+/-- The constant-diagram functor, as a morphism of localizers from the morphisms in `W` to the
+objectwise morphisms in `W`. The body is exposed so that the functor is the constant-diagram functor
+by definition, also in the types of statements on the induced functors. -/
+@[expose]
+def constLocalizerMorphism : LocalizerMorphism W (W.functorCategory J) where
+  functor := Functor.const J
+  map _ _ _ hf := fun _ ↦ hf
+
+/-- The functor of `constLocalizerMorphism` is the constant-diagram functor. -/
+@[simp]
+lemma constLocalizerMorphism_functor : (constLocalizerMorphism J W).functor = Functor.const J :=
+  (rfl)
+
+end CategoryTheory.Localization
 
 /-! ### Full subcategories -/
 

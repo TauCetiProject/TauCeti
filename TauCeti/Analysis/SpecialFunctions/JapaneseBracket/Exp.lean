@@ -34,7 +34,7 @@ distance.
 
 The weights `exp(c √(b + ‖z‖²))` and `exp(-c √(b + ‖z‖²))` are reciprocal, so either can be moved
 across the `L²` pairing; this holds for the weights `exp(c φ)` of any real function `φ` and is
-proved in `TauCeti.MeasureTheory.Function.L2Space.ExpWeight`
+proved in `TauCeti.MeasureTheory.Function.L2Space.ExpWeight.Basic`
 (`TauCeti.eLpNorm_exp_mul_smul_le_of_sq_le_abs_inner`). By the same duality, an operator on `L²`
 that preserves decay at the rate `-c` has an adjoint that preserves decay at the rate `c`, with the
 same constant
