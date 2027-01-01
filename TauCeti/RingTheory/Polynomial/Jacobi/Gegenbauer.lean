@@ -31,13 +31,16 @@ These degree formulas allow the family to be used in polynomial completeness arg
 
 We also prove the derivative formula `d/dX C_{n+1}^{(λ)} = 2λ C_n^{(λ+1)}`
 (`Polynomial.derivative_gegenbauer`) and its iterates, the value `C_n^{(λ)}(1) = (2λ)_n / n!`
-(`Polynomial.eval_one_gegenbauer`), from the identity `X C_{n+1}' = (n + 1) C_{n+1} + C_n'`, and
+(`Polynomial.eval_one_gegenbauer`), from the identity `X C_{n+1}' = (n + 1) C_{n+1} + C_n'`
+(`Polynomial.X_mul_derivative_gegenbauer`), and
 the expansion about `1`,
 `C_n^{(λ)}(1 + u) = ∑_{k ≤ n} 2^k (λ)_k (2λ + 2k)_{n-k} uᵏ / (k! (n - k)!)`
 (`Polynomial.eval_one_add_gegenbauer`), the Taylor expansion of `C_n^{(λ)}` at `1`, which is the
 hypergeometric form `C_n^{(λ)}(x) = (2λ)_n / n! ₂F₁(-n, n + 2λ; λ + 1/2; (1 - x)/2)` with the
 Pochhammer symbols multiplied out.
 
+`Polynomial.derivative_gegenbauer_succ_eq` is the identity
+`C_{n+1}' = X C_n' + (n + 2λ) C_n`.
 The three-term recurrence (DLMF 18.9.1) is `Polynomial.gegenbauer_add_two`, and
 `Polynomial.map_gegenbauer` is the compatibility with ring homomorphisms.
 
@@ -253,7 +256,7 @@ theorem derivative_gegenbauer (lam : R) (n : ℕ) :
       coeff_gegenbauer_eq_zero_of_forall (lam + 1) h, zero_mul, mul_zero]
 
 /-- The Euler-type identity `X C_{n+1}' = (n + 1) C_{n+1} + C_n'`. -/
-private theorem X_mul_derivative_gegenbauer (lam : R) (n : ℕ) :
+theorem X_mul_derivative_gegenbauer (lam : R) (n : ℕ) :
     X * derivative (gegenbauer lam (n + 1)) =
       C ((n : R) + 1) * gegenbauer lam (n + 1) + derivative (gegenbauer lam n) := by
   ext m
@@ -286,7 +289,7 @@ private theorem X_mul_derivative_gegenbauer (lam : R) (n : ℕ) :
     ring
 
 /-- The identity `C_{n+1}' = X C_n' + (n + 2λ) C_n`. -/
-private theorem derivative_gegenbauer_succ_eq (lam : R) (n : ℕ) :
+theorem derivative_gegenbauer_succ_eq (lam : R) (n : ℕ) :
     derivative (gegenbauer lam (n + 1)) =
       X * derivative (gegenbauer lam n) + C ((n : R) + 2 * lam) * gegenbauer lam n := by
   rw [derivative_gegenbauer]
