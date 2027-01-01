@@ -9,6 +9,9 @@ public import TauCeti.Analysis.Distribution.Rectifiable.Integral.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousMap
 import Mathlib.Topology.ContinuousMap.SecondCountableSpace
+import Mathlib.Topology.MetricSpace.Closeds
+import Mathlib.Topology.MetricSpace.Polish
+import Mathlib.Topology.Sets.VietorisTopology
 import TauCeti.Analysis.Distribution.Mass.Measurable
 import TauCeti.Analysis.Distribution.Rectifiable.Integer.Series
 import TauCeti.Analysis.Distribution.Rectifiable.LipschitzPatch
@@ -16,7 +19,9 @@ import TauCeti.Analysis.Distribution.Rectifiable.OrientedPatch
 import TauCeti.Analysis.Normed.Module.Alternating.SecondCountable
 import TauCeti.Geometry.MeasureTheory.Rectifiable.Bilipschitz
 import TauCeti.MeasureTheory.MeasurableSpace.Projection
+import TauCeti.MeasureTheory.Measure.Regular.CompactPieces
 import TauCeti.Topology.Compactness.SigmaCompact
+import TauCeti.Topology.MetricSpace.Antilipschitz.Basic
 
 /-!
 # Measurability of integrality in families of currents
@@ -30,11 +35,11 @@ by several functions.
 
 An integer-rectifiable current is a limit, in mass on each relatively compact open set, of finite
 sums of integer multiples of integrals over bi-Lipschitz images `f(K)` of compact sets
-`K ⊆ ℝᵏ` (`Distribution.IsIntegerRectifiable.exists_localMass_sub_sum_lt`), and the
-integer-rectifiable currents are closed under such limits. The pairs `(K, f)` range over a Polish
-space, and the integral over `f(K)` depends measurably on `(K, f)`. So integer-rectifiability is
-described by projections along Polish spaces of measurable sets, which are null-measurable by the
-measurable projection theorem. No Borel measurability is claimed.
+`K ⊆ ℝᵏ`, and the integer-rectifiable currents are closed under such limits
+(`Distribution.IsIntegerRectifiable.of_forall_exists_localMass_sub_lt`). The pairs `(K, f)` range
+over a Polish space, and the integral over `f(K)` depends measurably on `(K, f)`. So
+integer-rectifiability is described by projections along Polish spaces of measurable sets, which are
+null-measurable by the measurable projection theorem. No Borel measurability is claimed.
 
 ## Main declarations
 
@@ -68,8 +73,9 @@ local notation "D" => EuclideanSpace ℝ (Fin k)
 /-- The pairs `(K, f)` of a compact set `K ⊆ ℝᵏ` and a Lipschitz map `f` that is bi-Lipschitz
 on `K`. -/
 private def bilipschitzPatches (V : Type*) [NormedAddCommGroup V] (k : ℕ) :
-    Set (Compacts D × C(D, V)) :=
-  {p | ∃ C L : ℕ, LipschitzWith C p.2 ∧ AntilipschitzWith L ((p.1 : Set D).domRestrict p.2)}
+    Set (Compacts (EuclideanSpace ℝ (Fin k)) × C(EuclideanSpace ℝ (Fin k), V)) :=
+  {p | ∃ C L : ℕ, LipschitzWith C p.2 ∧
+    AntilipschitzWith L ((p.1 : Set (EuclideanSpace ℝ (Fin k))).domRestrict p.2)}
 
 omit [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] in
 /-- For a fixed constant, the inverse Lipschitz bound of `f` on `K` is a closed condition on the
@@ -95,12 +101,9 @@ private theorem isClosed_setOf_antilipschitzWith_domRestrict (L : ℝ≥0) :
     hAB (show (q.2, x', y') ∈ A ×ˢ B from ⟨hqA, hXY ⟨hxX', hyY'⟩⟩)
   exact fun h ↦ not_le.2 hlt (antilipschitzWith_iff_le_mul_dist.1 h ⟨x', hx'⟩ ⟨y', hy'⟩)
 
-section Parameters
-
-variable [MeasurableSpace (Compacts D)] [BorelSpace (Compacts D)]
-
 omit [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] in
-private theorem measurableSet_bilipschitzPatches [SecondCountableTopology V] :
+private theorem measurableSet_bilipschitzPatches [SecondCountableTopology V]
+    [MeasurableSpace (Compacts D)] [BorelSpace (Compacts D)] :
     MeasurableSet (bilipschitzPatches V k) := by
   have hC (C : ℝ≥0) : IsClosed {p : Compacts D × C(D, V) | LipschitzWith C p.2} := by
     simp only [lipschitzWith_iff_dist_le_mul, ofPred_forall]
@@ -111,7 +114,8 @@ private theorem measurableSet_bilipschitzPatches [SecondCountableTopology V] :
     ((hC C).inter (isClosed_setOf_antilipschitzWith_domRestrict L)).measurableSet
 
 /-- The integral of a test form over the patch `f(K)` is measurable in `(K, f)`. -/
-private theorem measurable_integral_patch (φ : 𝓓(Ω, V [⋀^Fin k]→L[ℝ] ℝ)) :
+private theorem measurable_integral_patch [MeasurableSpace (Compacts D)] [BorelSpace (Compacts D)]
+    (φ : 𝓓(Ω, V [⋀^Fin k]→L[ℝ] ℝ)) :
     Measurable fun p : Compacts D × C(D, V) ↦
       ∫ u in (p.1 : Set D), φ (p.2 u) (fderiv ℝ p.2 u ∘ EuclideanSpace.basisFun (Fin k) ℝ) := by
   have hmem : MeasurableSet {q : (Compacts D × C(D, V)) × D | q.2 ∈ q.1.1} :=
@@ -121,18 +125,17 @@ private theorem measurable_integral_patch (φ : 𝓓(Ω, V [⋀^Fin k]→L[ℝ] 
     measurable_fderiv_with_param ℝ (f := fun p : Compacts D × C(D, V) ↦ p.2) (by fun_prop)
   have hv : Measurable fun q : (Compacts D × C(D, V)) × D ↦
       (fderiv ℝ q.1.2 q.2 ∘ EuclideanSpace.basisFun (Fin k) ℝ : Fin k → V) :=
-    measurable_pi_lambda _ fun j ↦ (ContinuousLinearMap.measurable_apply _).comp hd
+    Measurable.of_eval fun j ↦ (ContinuousLinearMap.measurable_apply _).comp hd
   have hφ : Continuous fun q : (Compacts D × C(D, V)) × D ↦ φ (q.1.2 q.2) :=
     φ.continuous.comp (by fun_prop)
   have hev : Continuous fun p : (V [⋀^Fin k]→L[ℝ] ℝ) × (Fin k → V) ↦ p.1 p.2 := by fun_prop
   have h := ((hev.comp_stronglyMeasurable
     (hφ.stronglyMeasurable.prodMk hv.stronglyMeasurable)).indicator hmem).integral_prod_right'
       (ν := (volume : Measure D))
-  refine h.measurable.congr (funext fun p ↦ ?_)
+  convert h.measurable using 2 with p
   rw [← integral_indicator p.1.isCompact.measurableSet]
-  rfl
-
-end Parameters
+  refine integral_congr_ae (.of_forall fun u ↦ ?_)
+  by_cases hu : u ∈ p.1 <;> simp [hu]
 
 /-- The current of integration over the patch `f(K)` with constant integer multiplicity, for the
 parameters `(m, K, f)`. It is zero if `f` is not bi-Lipschitz on `K`. -/
@@ -156,7 +159,7 @@ private theorem patchCurrent_apply {p : ℤ × Compacts D × C(D, V)}
     (h : p.2 ∈ bilipschitzPatches V k) (φ : 𝓓(Ω, V [⋀^Fin k]→L[ℝ] ℝ)) :
     patchCurrent Ω p φ = p.1 * ∫ u in (p.2.1 : Set D),
       φ (p.2.2 u) (fderiv ℝ p.2.2 u ∘ EuclideanSpace.basisFun (Fin k) ℝ) := by
-  rw [patchCurrent, dif_pos h, ContinuousLinearMap.smul_apply, zsmul_eq_mul,
+  rw [patchCurrent, dite_eq_left h, FunLike.coe_smul, Pi.smul_apply, zsmul_eq_mul,
     (exists_isIntegerRectifiable_of_bilipschitz h.choose_spec.choose_spec.1
       p.2.1.isCompact.measurableSet h.choose_spec.choose_spec.2).choose_spec.2 φ]
 
@@ -165,14 +168,15 @@ private theorem measurable_patchCurrent_apply [MeasurableSpace (Compacts D)]
     Measurable fun p : ℤ × Compacts D × C(D, V) ↦ patchCurrent Ω p φ := by
   classical
   have h : (fun p : ℤ × Compacts D × C(D, V) ↦ patchCurrent Ω p φ) =
-      (Prod.snd ⁻¹' bilipschitzPatches V k).indicator fun p ↦ (p.1 : ℝ) *
+      (Prod.snd ⁻¹' bilipschitzPatches V k).indicator
+        fun p : ℤ × Compacts D × C(D, V) ↦ (p.1 : ℝ) *
         ∫ u in (p.2.1 : Set D),
           φ (p.2.2 u) (fderiv ℝ p.2.2 u ∘ EuclideanSpace.basisFun (Fin k) ℝ) := by
     ext p
     by_cases hp : p.2 ∈ bilipschitzPatches V k
     · rw [indicator_of_mem (mem_preimage.2 hp), patchCurrent_apply hp]
-    · rw [indicator_of_notMem (by simpa using hp), patchCurrent, dif_neg hp,
-        ContinuousLinearMap.zero_apply]
+    · rw [indicator_of_notMem (by simpa using hp), patchCurrent, dite_eq_right hp,
+        _root_.zero_apply]
   rw [h]
   exact ((measurable_from_top.comp measurable_fst).mul
     ((measurable_integral_patch φ).comp measurable_snd)).indicator
@@ -201,7 +205,7 @@ private theorem exists_patchCurrent_eq_massRestrict {θ : V → ℤ} {τ : V →
     (((hiE.isInducing hf.continuous.continuousOn.domRestrict).isCompact_preimage_iff
       (by rwa [range_domRestrict])).2 hC).image continuous_subtypeVal
   set K₀ : Compacts D := ⟨Subtype.val '' (E.domRestrict f ⁻¹' C), hKc⟩
-  have hKE : (K₀ : Set D) ⊆ E := by rintro _ ⟨x, -, rfl⟩; exact x.2
+  have hKE : (K₀ : Set D) ⊆ E := by rintro _ ⟨x, -, rfl⟩; exact x.property
   have hfK : f '' K₀ = C := by
     ext y
     refine ⟨?_, fun hy ↦ ?_⟩
@@ -213,7 +217,7 @@ private theorem exists_patchCurrent_eq_massRestrict {θ : V → ℤ} {τ : V →
   obtain ⟨M, hM⟩ := exists_nat_ge K
   obtain ⟨N, hN⟩ := exists_nat_ge L
   have hp : (K₀, (⟨f, hf.continuous⟩ : C(D, V))) ∈ bilipschitzPatches V k :=
-    ⟨M, N, hf.weaken hM, fun x y ↦ (hiK x y).trans (by gcongr)⟩
+    ⟨M, N, hf.weaken hM, fun x y ↦ (hiK x y).trans (mul_le_mul' (by exact_mod_cast hN) le_rfl)⟩
   refine ⟨(j, K₀, ⟨f, hf.continuous⟩), ContinuousLinearMap.ext fun φ ↦ ?_⟩
   have hres := massRestrict_frameCurrent_image_apply (Ω := Ω) hτ hθi hτo
     K₀.isCompact.measurableSet hf (injOn_iff_injective.2 hiK.injective)
@@ -224,32 +228,73 @@ private theorem exists_patchCurrent_eq_massRestrict {θ : V → ℤ} {τ : V →
   exact setIntegral_congr_fun K₀.isCompact.measurableSet fun u hu ↦ by
     simp [show m u = j from (hKE hu).2]
 
-/-- The restrictions of a current of locally finite mass to finitely many disjoint sets `C i` sum to
-its restriction to their union; the rest of its mass is that of the complement. -/
+/-- **Decomposition into patches.** An integer-rectifiable current is carried by countably many
+disjoint measurable sets `A q`, such that its restriction to a compact subset of one of them is a
+patch current. -/
+private theorem IsIntegerRectifiable.exists_disjoint_patches
+    {T : 𝓓(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ} (hT : IsIntegerRectifiable T) :
+    ∃ A : ℕ × ℤ → Set V, (∀ q, MeasurableSet (A q)) ∧ Pairwise (Disjoint on A) ∧
+      (∀ᵐ x : Ω ∂massMeasure T, (x : V) ∈ ⋃ q, A q) ∧
+      ∀ q C, (hC : IsCompact C) → C ⊆ A q → ∃ p : ℤ × Compacts D × C(D, V),
+        patchCurrent Ω p =
+          Distribution.massRestrict T (hC.measurableSet.preimage measurable_subtypeVal) := by
+  obtain ⟨θ, τ, hθ, hτ, hS, hθi, hτo, ht, rfl⟩ := isIntegerRectifiable_iff.1 hT
+  have ho : ∀ y, (θ y : ℝ) ≠ 0 → Orthonormal ℝ (τ y) := fun y hy ↦ hτo y (by exact_mod_cast hy)
+  obtain ⟨B, f, K, L, hB, -, hf, hdis, hsub, hcov⟩ :=
+    (hS.mono inter_subset_left).exists_disjoint_measurable_bilipschitz_cover
+      (((hθ (measurableSet_singleton 0).compl).inter
+        Ω.isOpen.measurableSet).nullMeasurableSet (μ := μHE[k]))
+  have hinj (i : ℕ) : InjOn (f i) (B i) := injOn_iff_injective.2 (hf i).2.injective
+  choose m hm _habs hmω using fun i ↦ exists_integer_multiplicity_pullback_of_tangent_frame
+    (hθ.comp (hf i).1.continuous.measurable) (hτ.comp (hf i).1.continuous.measurable)
+    (hB i) (.of_forall fun u ↦ hτo (f i u)) (ht.mono fun y hy hyA hyθ ↦
+      (hy (hsub i hyA).2 hyθ).mono ((hsub i).trans inter_subset_left))
+  -- Divide each patch by the value of its signed multiplicity.
+  refine ⟨fun q ↦ f q.1 '' (B q.1 ∩ m q.1 ⁻¹' {q.2}), fun q ↦ ?_, ?_, ?_, fun q C hC hCA ↦
+    exists_patchCurrent_eq_massRestrict hτ hθi hτo (hf q.1).1 (hf q.1).2 (hmω q.1) q.2 hC hCA⟩
+  · exact ((hB _).inter (hm _ (measurableSet_singleton _))).image_of_continuousOn_injOn
+      (hf _).1.continuous.continuousOn ((hinj _).mono inter_subset_left)
+  · rintro ⟨i, a⟩ ⟨j, b⟩ hq
+    by_cases hij : i = j
+    · subst hij
+      have hab : a ≠ b := fun h ↦ hq (by rw [h])
+      exact (((disjoint_singleton.2 hab).preimage (m i)).mono inter_subset_right
+        inter_subset_right).image (hinj i) inter_subset_left inter_subset_left
+    · exact (hdis hij).mono (image_mono inter_subset_left) (image_mono inter_subset_left)
+  · filter_upwards [ae_ne_zero_massMeasure_frameCurrent_intCast hθ hθi hτ hτo,
+      (quasiMeasurePreserving_massMeasure_frameCurrent hθi hτ ho).ae
+        (eventuallyEqSet_iff.1 hcov)] with x hx hxS
+    obtain ⟨i, u, hu, hux⟩ := mem_iUnion.1 (hxS.2 ⟨hx, x.property⟩)
+    exact mem_iUnion.2 ⟨(i, m i u), u, ⟨hu, rfl⟩, hux⟩
+
+omit [FiniteDimensional ℝ V] in
+/-- If disjoint measurable sets `C i`, for `i` in a finite set `s`, are removed from a current of
+locally finite mass, then the local mass of the rest is at most the mass measure of the complement
+of their union. -/
 private theorem localMass_sub_sum_massRestrict_le {T : 𝓓(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ}
-    (hT : HasLocallyFiniteMass T) {C : ℕ → Set Ω} (hC : ∀ i, MeasurableSet (C i))
-    (hd : Pairwise (Disjoint on C)) (W : Opens V) (N : ℕ) :
-    localMass (T - ∑ i ∈ Finset.range N, massRestrict T (hC i)) W ≤
-      (massMeasure T).restrict ((↑) ⁻¹' (W : Set V)) (⋃ i ∈ Finset.range N, C i)ᶜ := by
-  have hU (N : ℕ) : MeasurableSet (⋃ i ∈ Finset.range N, C i) :=
-    Finset.measurableSet_biUnion _ fun i _ ↦ hC i
-  have hsum : ∑ i ∈ Finset.range N, massRestrict T (hC i) = massRestrict T (hU N) := by
-    induction N with
-    | zero => exact (massRestrict_eq_zero _ (by simp)).symm
-    | succ N ih =>
-      have hdis : Disjoint (⋃ i ∈ Finset.range N, C i) (C N) := by
-        simp only [disjoint_iUnion_left, Finset.mem_range]
-        exact fun i hi ↦ hd hi.ne
-      rw [Finset.sum_range_succ, ih, ← massRestrict_union (hU N) (hC N) hdis]
-      exact massRestrict_congr _ _ (by
-        rw [Finset.range_add_one, Finset.set_biUnion_insert, union_comm])
-  have hsub : T - ∑ i ∈ Finset.range N, massRestrict T (hC i) = massRestrict T (hU N).compl := by
+    (hT : HasLocallyFiniteMass T) {ι : Type*} {C : ι → Set Ω} (hC : ∀ i, MeasurableSet (C i))
+    (hd : Pairwise (Disjoint on C)) (W : Opens V) (s : Finset ι) :
+    localMass (T - ∑ i ∈ s, massRestrict T (hC i)) W ≤
+      (massMeasure T).restrict ((↑) ⁻¹' (W : Set V)) (⋃ i ∈ s, C i)ᶜ := by
+  classical
+  have hU (s : Finset ι) : MeasurableSet (⋃ i ∈ s, C i) :=
+    s.measurableSet_biUnion fun i _ ↦ hC i
+  have hsum : ∑ i ∈ s, massRestrict T (hC i) = massRestrict T (hU s) := by
+    induction s using Finset.induction_on with
+    | empty => exact (massRestrict_eq_zero _ (by simp)).symm
+    | insert i s hi ih =>
+      have hdis : Disjoint (C i) (⋃ j ∈ s, C j) := by
+        simp only [disjoint_iUnion_right]
+        exact fun j hj ↦ hd fun hij ↦ hi (hij ▸ hj)
+      rw [Finset.sum_insert hi, ih, ← massRestrict_union (hC i) (hU s) hdis]
+      exact massRestrict_congr _ _ (s.set_biUnion_insert i C).symm
+  have hsub : T - ∑ i ∈ s, massRestrict T (hC i) = massRestrict T (hU s).compl := by
     ext φ
-    rw [hsum, _root_.sub_apply, ← massRestrict_add_massRestrict_compl_apply hT (hU N) φ,
+    rw [hsum, _root_.sub_apply, ← massRestrict_add_massRestrict_compl_apply hT (hU s) φ,
       add_sub_cancel_left]
   rw [hsub, ← massMeasure_preimage_coe (hasLocallyFiniteMass_massRestrict _) W.isOpen,
     massMeasure_massRestrict hT, Measure.restrict_apply (W.isOpen.measurableSet.preimage
-      measurable_subtypeVal), Measure.restrict_apply (hU N).compl, inter_comm]
+      measurable_subtypeVal), Measure.restrict_apply (hU s).compl, inter_comm]
 
 /-- **Integer-rectifiable currents are limits in mass of sums of patches.** On a relatively compact
 open subset `W` of `Ω`, an integer-rectifiable current is approximated in mass by finite sums of
@@ -261,100 +306,40 @@ private theorem IsIntegerRectifiable.exists_localMass_sub_sum_lt
     ∃ (N : ℕ) (p : Fin N → ℤ × Compacts D × C(D, V)),
       localMass (T - ∑ i, patchCurrent Ω (p i)) W < ε := by
   have hTm := hT.hasLocallyFiniteMass
-  obtain ⟨θ, τ, hθ, hτ, hS, hθi, hτo, ht, hTeq⟩ := isIntegerRectifiable_iff.1 hT
-  have ho : ∀ y, (θ y : ℝ) ≠ 0 → Orthonormal ℝ (τ y) := fun y hy ↦ hτo y (by exact_mod_cast hy)
-  -- Cover the carrier by disjoint patches, on which the signed multiplicity is constant.
-  obtain ⟨B, f, K, L, hB, -, hf, hdis, hsub, hcov⟩ :=
-    (hS.mono inter_subset_left).exists_disjoint_measurable_bilipschitz_cover
-      (((hθ (measurableSet_singleton 0).compl).inter
-        Ω.isOpen.measurableSet).nullMeasurableSet (μ := μHE[k]))
-  have hinj (i : ℕ) : InjOn (f i) (B i) := injOn_iff_injective.2 (hf i).2.injective
-  choose m hm - hmω using fun i ↦ exists_integer_multiplicity_pullback_of_tangent_frame
-    (hθ.comp (hf i).1.continuous.measurable) (hτ.comp (hf i).1.continuous.measurable)
-    (hB i) (.of_forall fun u ↦ hτo (f i u)) (ht.mono fun y hy hyA hyθ ↦
-      (hy (hsub i hyA).2 hyθ).mono ((hsub i).trans inter_subset_left))
-  let e : ℕ ≃ ℕ × ℤ := (Denumerable.eqv (ℕ × ℤ)).symm
-  let A (q : ℕ) : Set V := f (e q).1 '' (B (e q).1 ∩ m (e q).1 ⁻¹' {(e q).2})
-  have hA (q : ℕ) : MeasurableSet (A q) :=
-    ((hB _).inter (hm _ (measurableSet_singleton _))).image_of_continuousOn_injOn
-      (hf _).1.continuous.continuousOn ((hinj _).mono inter_subset_left)
-  have hAd : Pairwise (Disjoint on A) := by
-    intro q q' hq
-    by_cases h1 : (e q).1 = (e q').1
-    · have h2 : (e q).2 ≠ (e q').2 := fun h2 ↦ hq (e.injective (Prod.ext h1 h2))
-      simp only [onFun, A, ← h1]
-      exact (((disjoint_singleton.2 h2).preimage (m _)).mono inter_subset_right
-        inter_subset_right).image (hinj _) inter_subset_left inter_subset_left
-    · exact (hdis h1).mono (image_mono inter_subset_left) (image_mono inter_subset_left)
-  have hAU : ⋃ q, A q = ⋃ i, f i '' B i := by
-    refine Subset.antisymm (iUnion_subset fun q ↦ (image_mono inter_subset_left).trans
-      (subset_iUnion (fun i ↦ f i '' B i) (e q).1)) (iUnion_subset fun i ↦ ?_)
-    rintro _ ⟨u, hu, rfl⟩
-    refine mem_iUnion.2 ⟨e.symm (i, m i u), ?_⟩
-    simp only [A, Equiv.apply_symm_apply]
-    exact ⟨u, ⟨hu, rfl⟩, rfl⟩
-  -- Replace the patches by compact subsets, losing little mass in `W`.
-  let ν : Measure V := ((massMeasure T).restrict ((↑) ⁻¹' (W : Set V))).map (↑)
-  have hνW : massMeasure T ((↑) ⁻¹' (W : Set V)) ≠ ∞ := by
+  obtain ⟨A, hA, hAd, hTA, hp⟩ := hT.exists_disjoint_patches
+  -- The image in `V` of the mass measure of `T` in `W` is a finite measure carried by the `A q`.
+  have : IsFiniteMeasure ((massMeasure T).restrict ((↑) ⁻¹' (W : Set V))) := by
+    refine isFiniteMeasure_restrict.2 ?_
     rw [massMeasure_preimage_coe hTm W.isOpen]
     exact ne_top_of_le_ne_top ((hasLocallyFiniteMass_iff_localMass_ne_top _).1 hTm _ hWc hWΩ)
       (localMass_mono subset_closure)
-  have : IsFiniteMeasure ((massMeasure T).restrict ((↑) ⁻¹' (W : Set V))) :=
-    isFiniteMeasure_restrict.2 hνW
+  let ν : Measure V := ((massMeasure T).restrict ((↑) ⁻¹' (W : Set V))).map (↑)
   have hνA : ν (⋃ q, A q)ᶜ = 0 := by
     rw [Measure.map_apply measurable_subtypeVal (MeasurableSet.iUnion hA).compl]
-    refine Measure.absolutelyContinuous_restrict (ae_iff.1 (p := fun x : Ω ↦ (x : V) ∈ ⋃ q, A q) ?_)
-    have h1 := ae_ne_zero_massMeasure_frameCurrent_intCast (n := ⊤) (Ω := Ω) hθ hθi hτ hτo
-    have h2 := (quasiMeasurePreserving_massMeasure_frameCurrent (n := ⊤) hθi hτ ho).ae
-      (eventuallyEqSet_iff.1 hcov)
-    rw [← hTeq] at h1 h2
-    filter_upwards [h1, h2] with x hx1 hx2
-    rw [hAU]
-    exact hx2.2 ⟨hx1, x.2⟩
-  obtain ⟨δ, hδ, hδε⟩ := ENNReal.exists_pos_sum_of_countable' hε ℕ
-  choose C hCA hCc hCδ using fun q ↦
-    (hA q).exists_isCompact_sdiff_lt (measure_ne_top ν _) (hδ q).ne'
-  have hCν : ν (⋃ q, C q)ᶜ < ε := by
-    have hle : (⋃ q, C q)ᶜ ⊆ (⋃ q, A q)ᶜ ∪ ⋃ q, A q \ C q := by
-      intro x hx
-      by_cases hxA : x ∈ ⋃ q, A q
-      · obtain ⟨q, hq⟩ := mem_iUnion.1 hxA
-        exact Or.inr (mem_iUnion.2 ⟨q, hq, fun h ↦ hx (mem_iUnion.2 ⟨q, h⟩)⟩)
-      · exact Or.inl hxA
-    calc ν (⋃ q, C q)ᶜ ≤ ν (⋃ q, A q)ᶜ + ν (⋃ q, A q \ C q) :=
-          (measure_mono hle).trans (measure_union_le _ _)
-      _ ≤ 0 + ∑' q, δ q := add_le_add hνA.le
-          ((measure_iUnion_le _).trans (ENNReal.tsum_le_tsum fun q ↦ (hCδ q).le))
-      _ < ε := by rwa [zero_add]
-  have hUm (N : ℕ) : MeasurableSet (⋃ q ∈ Finset.range N, C q) :=
-    Finset.measurableSet_biUnion _ fun q _ ↦ (hCc q).measurableSet
-  -- Finitely many of the compact pieces already suffice.
-  obtain ⟨N, hN⟩ : ∃ N, ν (⋃ q ∈ Finset.range N, C q)ᶜ < ε := by
-    have hlim := tendsto_measure_iInter_atTop (μ := ν)
-      (s := fun N : ℕ ↦ (⋃ q ∈ Finset.range N, C q)ᶜ)
-      (fun N ↦ (hUm N).compl.nullMeasurableSet)
-      (fun M N h ↦ compl_subset_compl.2 (biUnion_subset_biUnion_left
-        (Finset.range_subset_range.2 h))) ⟨0, measure_ne_top _ _⟩
-    have hInter : ⋂ N : ℕ, (⋃ q ∈ Finset.range N, C q)ᶜ = (⋃ q, C q)ᶜ := by
-      rw [← compl_iUnion]
-      congr 1
-      ext x
-      simp only [mem_iUnion, Finset.mem_range, exists_prop]
-      exact ⟨fun ⟨_, q, _, h⟩ ↦ ⟨q, h⟩, fun ⟨q, h⟩ ↦ ⟨q + 1, q, q.lt_succ_self, h⟩⟩
-    rw [hInter] at hlim
-    exact (hlim.eventually_lt_const hCν).exists
-  choose p hp using fun q : ℕ ↦ exists_patchCurrent_eq_massRestrict (Ω := Ω) hτ hθi hτo
-    (hf (e q).1).1 (hf (e q).1).2 (hmω (e q).1) (e q).2 (hCc q) (hCA q)
-  refine ⟨N, fun i ↦ p i, lt_of_le_of_lt ?_ hN⟩
-  have hsum : ∑ i : Fin N, patchCurrent Ω (p i) = ∑ i ∈ Finset.range N, massRestrict T
-      ((hCc i).measurableSet.preimage measurable_subtypeVal) := by
-    rw [Fin.sum_univ_eq_sum_range fun i ↦ patchCurrent Ω (p i)]
-    exact Finset.sum_congr rfl fun i _ ↦ by rw [hp i, hTeq]
-  rw [hsum, Measure.map_apply measurable_subtypeVal (hUm N).compl, preimage_compl,
-    preimage_iUnion₂]
-  exact localMass_sub_sum_massRestrict_le hTm
-    (fun q ↦ (hCc q).measurableSet.preimage measurable_subtypeVal)
-    (fun q q' h ↦ ((hAd h).mono (hCA q) (hCA q')).preimage _) W N
+    exact Measure.absolutelyContinuous_restrict (ae_iff.1 hTA)
+  obtain ⟨C, s, hC, hCA, hs⟩ :=
+    exists_finset_isCompact_measure_iUnion_sdiff_lt hA (measure_ne_top ν _) hε
+  choose p hp using fun q ↦ hp q (C q) (hC q) (hCA q)
+  have hsum : ∑ i, patchCurrent Ω (p (s.equivFin.symm i)) = ∑ q ∈ s, Distribution.massRestrict T
+      ((hC q).measurableSet.preimage measurable_subtypeVal) := by
+    rw [Equiv.sum_comp s.equivFin.symm fun q : s ↦ patchCurrent Ω (p q),
+      Finset.sum_coe_sort s fun q ↦ patchCurrent Ω (p q)]
+    exact Finset.sum_congr rfl fun q _ ↦ hp q
+  refine ⟨s.card, fun i ↦ p (s.equivFin.symm i), ?_⟩
+  rw [hsum]
+  calc localMass (T - ∑ q ∈ s, Distribution.massRestrict T
+          ((hC q).measurableSet.preimage measurable_subtypeVal)) W
+      ≤ ν (⋃ q ∈ s, C q)ᶜ := by
+        rw [Measure.map_apply measurable_subtypeVal
+          (s.measurableSet_biUnion fun q _ ↦ (hC q).measurableSet).compl, preimage_compl,
+          preimage_iUnion₂]
+        exact localMass_sub_sum_massRestrict_le hTm
+          (fun q ↦ (hC q).measurableSet.preimage measurable_subtypeVal)
+          (fun q q' h ↦ ((hAd h).mono (hCA q) (hCA q')).preimage _) W s
+    _ ≤ ν ((⋃ q, A q) \ ⋃ q ∈ s, C q) + ν (⋃ q, A q)ᶜ := by
+        refine (measure_mono fun x hx ↦ ?_).trans (measure_union_le _ _)
+        exact (em (x ∈ ⋃ q, A q)).imp (fun h ↦ ⟨h, hx⟩) id
+    _ < ε := by rwa [hνA, add_zero]
 
 /-! ### Null-measurability of integrality -/
 
@@ -366,8 +351,13 @@ measurable family of currents is integer-rectifiable form a null-measurable set.
 theorem nullMeasurableSet_isIntegerRectifiable (hT : ∀ φ, Measurable fun a ↦ T a φ) :
     NullMeasurableSet {a | IsIntegerRectifiable (T a)} μ := by
   borelize (Compacts D)
+  -- In steps, since instance search does not find the last of these instances directly.
+  have : StandardBorelSpace (Compacts D) := inferInstance
+  have : StandardBorelSpace C(D, V) := inferInstance
+  have : StandardBorelSpace (ℤ × Compacts D × C(D, V)) := inferInstance
+  have (N : ℕ) : StandardBorelSpace (Fin N → ℤ × Compacts D × C(D, V)) := inferInstance
   have : LocallyCompactSpace Ω := Ω.isOpen.locallyCompactSpace
-  obtain ⟨W, hWc, hWΩ, hWmono, hWU, -⟩ := Ω.exists_monotone_isCompact_closure_iUnion_eq
+  obtain ⟨W, hWc, -, hWΩ, hWU⟩ := Ω.exists_isCompact_closure_subset_succ_forall_exists_le
   let A (j i N : ℕ) : Set ((Fin N → ℤ × Compacts D × C(D, V)) × α) :=
     {q | localMass (T q.2 - ∑ l, patchCurrent Ω (q.1 l)) (W j) < (i : ℝ≥0∞)⁻¹}
   have hA (j i N : ℕ) : MeasurableSet (A j i N) := by
@@ -381,14 +371,12 @@ theorem nullMeasurableSet_isIntegerRectifiable (hT : ∀ φ, Measurable fun a �
     simp only [mem_ofPred_eq, mem_iInter, mem_iUnion, mem_image, Prod.exists, exists_eq_right, A]
     refine ⟨fun h j i ↦ h.exists_localMass_sub_sum_lt (hWc j) (hWΩ j) (by simp),
       fun h ↦ .of_forall_exists_localMass_sub_lt fun U hUc hUΩ ε hε ↦ ?_⟩
-    obtain ⟨j, hj⟩ := hUc.elim_directed_cover (fun j ↦ (W j : Set V)) (fun j ↦ (W j).isOpen)
-      (hUΩ.trans hWU.symm.subset)
-      (Monotone.directed_le fun _ _ h ↦ SetLike.coe_subset_coe.2 (hWmono h))
+    obtain ⟨j, hj⟩ := hWU U hUc hUΩ
     obtain ⟨i, hi⟩ := ENNReal.exists_inv_nat_lt hε
     obtain ⟨N, p, hp⟩ := h j i
-    exact ⟨_, sum_mem (S := integerRectifiableCurrents Ω ⊤ k)
-      fun l _ ↦ isIntegerRectifiable_patchCurrent (p l),
-      ((localMass_mono (subset_closure.trans hj)).trans_lt hp).trans hi⟩
+    exact ⟨_, mem_integerRectifiableCurrents.1 (sum_mem fun l _ ↦
+      mem_integerRectifiableCurrents.2 (isIntegerRectifiable_patchCurrent (p l))),
+      ((localMass_mono (SetLike.coe_subset_coe.2 hj)).trans_lt hp).trans hi⟩
   rw [heq]
   exact .iInter fun j ↦ .iInter fun i ↦ .iUnion fun N ↦ (hA j i N).nullMeasurableSet_image_snd
 

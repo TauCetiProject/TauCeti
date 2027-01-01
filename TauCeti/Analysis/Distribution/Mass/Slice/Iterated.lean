@@ -209,7 +209,7 @@ theorem ae_iteratedSlice_of_ae_slice {P : ∀ {m : ℕ}, (𝓓(Ω, E [⋀^Fin m]
     have hprod : ∀ᵐ p : ℝ × (Fin r → ℝ),
         P (iteratedSlice rfl (slice T (u 0) p.1) (Fin.tail u) p.2) := by
       refine (Measure.ae_prod_iff_ae_ae₀ hS).2 ?_
-      filter_upwards [hu 0 T hT] with t ht using ih ht fun i => hu i.succ
+      filter_upwards [hu 0 T hT] with t ht using ih (fun i => hu i.succ) ht
     filter_upwards [(volume_preserving_piFinSuccAbove (fun _ => ℝ) 0).quasiMeasurePreserving.ae
       hprod] with y hy
     rw [iteratedSlice_succ rfl]
