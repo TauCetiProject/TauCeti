@@ -43,6 +43,8 @@ General lemmas on `LinearPMap` that Mathlib does not provide.
   is zero on its domain.
 * `LinearPMap.exists_apply_eq_iff_mem_graph`: `x` lies in the domain with value `y` exactly when
   `(x, y)` lies in the graph.
+* `LinearPMap.coe_graph_eq_range`: the graph, as a set, is the range of `x ↦ (x, f x)` on the
+  domain.
 * `LinearPMap.exists_apply_eq_of_sub_mem_ker`: a vector differing from a vector of the domain by an
   element of the kernel lies in the domain, with the same value.
 * `LinearPMap.mem_graph_add_iff`: the graph of a sum `f + g`, defined on the intersection of the
@@ -225,6 +227,12 @@ lies in its graph. -/
 theorem exists_apply_eq_iff_mem_graph {M : Type*} [AddCommGroup M] [Module R M] (f : E →ₗ.[R] M)
     {x : E} {y : M} : (∃ hx : x ∈ f.domain, f ⟨x, hx⟩ = y) ↔ (x, y) ∈ f.graph := by
   simp only [mem_graph_iff, Subtype.exists, exists_and_left, exists_eq_left]
+
+/-- The graph of a partial linear map consists of its input-output pairs. -/
+theorem coe_graph_eq_range {M : Type*} [AddCommGroup M] [Module R M] (f : E →ₗ.[R] M) :
+    (f.graph : Set (E × M)) = Set.range (fun x : f.domain ↦ ((x : E), f x)) := by
+  ext p
+  exact f.mem_graph_iff'
 
 /-- A vector `q` differing from a vector `p` of the domain of a partial linear map `f` by an element
 of `ker f` lies in the domain, with the same value. -/

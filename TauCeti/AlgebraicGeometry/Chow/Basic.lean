@@ -53,8 +53,9 @@ dimension of each point's closure, which can give a different grading.
   Local finiteness is imposed on the supports `|W_j|`, not merely on the principal cycles: an
   infinite family of copies of one subscheme with `r_j = 1` is not allowed.
 * `Chow.ChowGroup X k`: the Chow group `CH_k(X) = Z_k(X) / RatEquiv X k`, with the class map
-  `Chow.cycleClass` and its universal property `Chow.ChowGroup.lift`. Chow groups in equal
-  dimensions are identified by `Chow.ChowGroup.congr`.
+  `Chow.cycleClass` and its universal property `Chow.ChowGroup.lift`. A surjective map out of the
+  cycles with kernel `RatEquiv X k` identifies its target with it (`Chow.ChowGroup.liftEquiv`).
+  Chow groups in equal dimensions are identified by `Chow.ChowGroup.congr`.
 
 No quasi-compactness or separation is imposed. For `X` locally of finite type over a field the
 dimension formula shows that every sum `Σ_j (i_j)_* div(r_j)` as above is itself a `k`-cycle, so
@@ -530,6 +531,31 @@ lemma hom_ext {k : ℤ} {A : Type*} [AddMonoid A] {f g : ChowGroup X k →+ A}
     (h : f.comp cycleClass = g.comp cycleClass) : f = g :=
   QuotientAddGroup.addMonoidHom_ext _ h
 
+/-- **The Chow group as the image of a class map.** A surjective additive map out of the `k`-cycles
+whose kernel consists of the cycles rationally equivalent to zero identifies its target with the
+Chow group. -/
+noncomputable def liftEquiv {k : ℤ} {A : Type*} [AddMonoid A] (f : cyclesOfDimension X k →+ A)
+    (hf : f.ker = RatEquiv X k) (hf' : Function.Surjective f) : ChowGroup X k ≃+ A :=
+  -- `lift` is by definition `QuotientAddGroup.lift`, so Mathlib's criteria for the latter apply
+  .ofBijective (lift f hf.ge) <| show Function.Bijective (lift f hf.ge) from
+    ⟨(QuotientAddGroup.injective_lift_iff _ f hf.ge).mpr hf.symm,
+      QuotientAddGroup.lift_surjective_of_surjective _ f hf' hf.ge⟩
+
+/-- The identification agrees with the original map on cycle classes. -/
+@[simp]
+lemma liftEquiv_cycleClass {k : ℤ} {A : Type*} [AddMonoid A] (f : cyclesOfDimension X k →+ A)
+    (hf : f.ker = RatEquiv X k) (hf' : Function.Surjective f) (α : cyclesOfDimension X k) :
+    liftEquiv f hf hf' (cycleClass α) = f α := by
+  rw [liftEquiv, AddEquiv.ofBijective_apply, lift_cycleClass]
+
+/-- The inverse of the identification sends the value of the original map at a cycle to the class of
+the cycle. -/
+@[simp]
+lemma liftEquiv_symm_apply {k : ℤ} {A : Type*} [AddMonoid A] (f : cyclesOfDimension X k →+ A)
+    (hf : f.ker = RatEquiv X k) (hf' : Function.Surjective f) (α : cyclesOfDimension X k) :
+    (liftEquiv f hf hf').symm (f α) = cycleClass α :=
+  (AddEquiv.symm_apply_eq _).mpr (liftEquiv_cycleClass f hf hf' α).symm
+
 /-- The identification of Chow groups in equal dimensions. It compares operations whose targets
 have dimensions that are equal but not syntactically so, such as `(m + n) + n'` and
 `m + (n + n')`. -/
@@ -630,6 +656,25 @@ coefficient at the point. -/
 lemma equivIntOfUnique_cycleClass [Unique X] (α : cyclesOfDimension X 0) :
     equivIntOfUnique X (cycleClass α) = (α : AlgebraicCycle X ℤ) default :=
   (rfl)
+
+/-- On a scheme with exactly one point there are no classes of dimension `k ≠ 0`: the point has
+dimension zero. -/
+lemma subsingleton_of_ne_zero [Unique X] {k : ℤ} (hk : k ≠ 0) :
+    Subsingleton (ChowGroup X k) := by
+  refine ⟨fun a b ↦ ?_⟩
+  obtain ⟨α, rfl⟩ := cycleClass_surjective a
+  obtain ⟨β, rfl⟩ := cycleClass_surjective b
+  have hempty : pointsOfDimension X k = ∅ :=
+    Set.eq_empty_iff_forall_notMem.mpr fun x hx ↦ by
+      obtain ⟨n, hn, hnk⟩ := mem_pointsOfDimension.mp hx
+      rw [height_eq_zero.mpr fun y _ ↦ (Subsingleton.elim x y).le] at hn
+      exact hk (by rw [← hnk]; exact_mod_cast hn.symm)
+  have hzero (γ : cyclesOfDimension X k) : γ = 0 := by
+    have hγ := γ.property
+    rw [mem_cyclesOfDimension_iff, hempty, Set.subset_empty_iff, Function.support_eq_empty_iff]
+      at hγ
+    exact Subtype.ext (DFunLike.coe_injective hγ)
+  rw [hzero α, hzero β]
 
 /-- `CH_0(Spec K) ≃ ℤ` for a field `K`. -/
 noncomputable example (K : Type u) [Field K] : ChowGroup (Spec (.of K)) 0 ≃+ ℤ :=

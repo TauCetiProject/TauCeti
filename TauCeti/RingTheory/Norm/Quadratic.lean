@@ -47,7 +47,7 @@ characterisation of the generators:
 * `exists_discrim_ne_zero` turns that into a choice principle: some `θ` has nonzero
   discriminant, hence generates. This is what a construction over `L/K` picks its generator by.
 
-Five results hold for a commutative quadratic algebra over any nontrivial commutative base
+Six results hold for a commutative quadratic algebra over any nontrivial commutative base
 ring `K`, including bases with zero divisors. `Algebra.IsQuadraticExtension K L` supplies
 freeness and rank two; module-finiteness follows from the positive rank. No Euclidean division,
 domain, or separability hypothesis is needed. This covers quadratic orders over `ℤ`, the split
@@ -57,6 +57,7 @@ algebra `K × K`, and the non-reduced `K[X]/(X²)`:
   trace and norm of `b + aθ` — the first by `K`-linearity of the trace, the second from the
   `2 × 2` identity `det (b • 1 + a • M) = b² + ab · tr M + a² · det M`. This is how a statement
   about one generator transfers to another;
+* `norm_sub_add_norm_add` is the parallelogram law for the norm;
 * `discrim_eq_zero_of_mem_range_algebraMap`, the easy half of the characterisation: a scalar
   `θ = c` has `t = 2c` and `n = c²`, so `t² - 4n = 0`;
 * `sq_two_mul_sub_trace` and `norm_two_mul_sub_trace`: the element `2θ - t`, the derivative at
@@ -200,6 +201,16 @@ theorem norm_algebraMap_add_algebraMap_mul (a b : K) (θ : L) :
     simp [Algebra.smul_def]
   rw [Algebra.norm_eq_matrix_det bs, Algebra.trace_eq_matrix_trace bs,
     Algebra.norm_eq_matrix_det bs, key, TauCeti.Matrix.det_smul_sub_smul_one_fin_two]
+  ring
+
+/-- **The parallelogram law** for the norm of a commutative quadratic algebra, which is a quadratic
+form: `N(x - y) + N(x + y) = 2 (N(x) + N(y))`. -/
+theorem norm_sub_add_norm_add (x y : L) :
+    Algebra.norm K (x - y) + Algebra.norm K (x + y) =
+      2 * (Algebra.norm K x + Algebra.norm K y) := by
+  let bs : Module.Basis (Fin 2) K L := Module.finBasisOfFinrankEq K L (finrank_eq_two K L)
+  simp only [Algebra.norm_eq_matrix_det bs, map_sub, map_add, Matrix.det_fin_two, Matrix.sub_apply,
+    Matrix.add_apply]
   ring
 
 /-- The discriminant vanishes on the image of the base ring in a commutative quadratic algebra:

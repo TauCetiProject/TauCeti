@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.MeanInequalities
 import TauCeti.MeasureTheory.Function.Lp.Duality.L2
+import TauCeti.MeasureTheory.Function.LpSeminorm.DominatedConvergence
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.HolderEquality
 
@@ -279,34 +280,19 @@ theorem tendsto_eLpNorm_tsum_compl_enorm_sq_rpow_atTop_zero [Countable ι] {ε :
   have hm (s : Finset ι) :
       AEMeasurable (fun x ↦ (∑' i : {i // i ∉ s}, ‖g i x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) μ :=
     (AEMeasurable.tsum fun i : {i // i ∉ s} ↦ (hg i).eNorm.pow_const 2).pow_const _
-  have hm' : AEMeasurable (fun x ↦ (∑' i, ‖g i x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) μ :=
-    (AEMeasurable.tsum fun i ↦ (hg i).eNorm.pow_const 2).pow_const _
   rcases eq_or_ne p 0 with rfl | hp0
   · simp [eLpNorm_exponent_zero (hm _).aestronglyMeasurable]
-  have hp : 0 < p.toReal := ENNReal.toReal_pos hp0 hp_top
-  have hfin' : ∫⁻ x, ((∑' i, ‖g i x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) ^ p.toReal ∂μ ≠ ∞ := by
-    simpa only [eNorm_eq_self] using
-      (lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top hp0 hp_top hfin.lt_top).ne
-  -- Dominated convergence for the `p`-th powers.
-  have hlim := tendsto_lintegral_filter_of_dominated_convergence' (μ := μ) (l := atTop)
-    (F := fun (s : Finset ι) x ↦ ((∑' i : {i // i ∉ s}, ‖g i x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) ^ p.toReal)
-    (f := fun _ ↦ 0) _ (.of_forall fun s ↦ (hm s).pow_const _)
-    (.of_forall fun s ↦ .of_forall fun x ↦ by
+  have h := tendsto_eLpNorm_of_ae_tendsto (l := atTop) (g := fun _ ↦ 0) hp_top hm hfin.lt_top
+    (fun s ↦ .of_forall fun x ↦ by
       gcongr
-      exact tsum_comp_le_tsum_of_injective Subtype.val_injective fun i ↦ ‖g i x‖ₑ ^ 2)
-    hfin' ?_
-  · have h := ((ENNReal.continuous_rpow_const (y := 1 / p.toReal)).tendsto _).comp hlim
-    simp only [lintegral_zero, ENNReal.zero_rpow_of_pos (one_div_pos.2 hp)] at h
-    refine h.congr fun s ↦ ?_
-    rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp_top (hm s).aestronglyMeasurable]
-    simp only [Function.comp_apply, eNorm_eq_self]
-  · filter_upwards [ae_lt_top' (hm'.pow_const _) hfin'] with x hx
-    have hx' : ∑' i, ‖g i x‖ₑ ^ 2 ≠ ∞ := fun h ↦ by
-      simp [h, ENNReal.top_rpow_of_pos hp] at hx
-    have h := (((ENNReal.continuous_rpow_const (y := 2⁻¹)).tendsto _).comp
-      (ENNReal.tendsto_tsum_compl_atTop_zero hx'))
-    simpa [Function.comp_def, hp] using ((ENNReal.continuous_rpow_const (y := p.toReal)).tendsto
-      _).comp h
+      exact tsum_comp_le_tsum_of_injective Subtype.val_injective fun i ↦ ‖g i x‖ₑ ^ 2) ?_
+  · simpa using h
+  · -- The square function is finite almost everywhere, and there its tails tend to zero.
+    have hmem := (memLp_iff_eLpNorm_of_ne_zero hp0).2 hfin.lt_top
+    filter_upwards [hmem.ae_enorm_lt_top hp0] with x hx
+    have hx' : ∑' i, ‖g i x‖ₑ ^ 2 ≠ ∞ := fun h ↦ by simp [h] at hx
+    simpa [Function.comp_def] using ((ENNReal.continuous_rpow_const (y := 2⁻¹)).tendsto _).comp
+      (ENNReal.tendsto_tsum_compl_atTop_zero hx')
 
 /-- **Unconditional convergence from a square function bound.** Let `1 ≤ p < ∞` and let `gᵢ` be
 countably many elements of `Lᵖ(μ, E)` whose finite sums satisfy

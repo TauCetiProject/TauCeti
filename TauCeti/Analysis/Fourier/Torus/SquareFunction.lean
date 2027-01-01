@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.DyadicPartition
+public import TauCeti.Analysis.Fourier.Torus.DyadicPartition
 public import TauCeti.Analysis.Fourier.Torus.LittlewoodPaley
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Torus
 import TauCeti.Analysis.Distribution.SchwartzSpace.CompactSupport
 import TauCeti.Analysis.Fourier.LittlewoodPaley
 import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 import TauCeti.Analysis.Fourier.Torus.Projection
+import TauCeti.Analysis.Fourier.Torus.TrigonometricSeries
 import TauCeti.Analysis.Fourier.Torus.Uniqueness
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 import TauCeti.MeasureTheory.Function.Holder
@@ -26,8 +28,8 @@ import TauCeti.MeasureTheory.Integral.HolderEquality
 Let `ψ₀, ψ₁, …` be a smooth inhomogeneous dyadic partition of `ℝᵈ = EuclideanSpace ℝ d`
 (`TauCeti.IsDyadicPartition`), for instance the partition `χ, χ (2⁻¹ ·) - χ, …` of a smooth
 compactly supported cutoff function `χ` equal to `1` near the origin
-(`TauCeti.isDyadicPartition_telescope`). On the torus `𝕋ᵈ = UnitAddTorus d` the blocks of a formal
-Fourier series `c : ℤᵈ → ℂ` are the trigonometric polynomials
+(`TauCeti.IsDyadicTelescope.isDyadicPartition`). On the torus `𝕋ᵈ = UnitAddTorus d` the blocks of a
+formal Fourier series `c : ℤᵈ → ℂ` are the trigonometric polynomials
 
 `ψⱼ(D) c = ∑ₙ ψⱼ(n) c(n) eₙ`,
 
@@ -38,13 +40,16 @@ function in `Lᵖ(𝕋ᵈ)` exactly when its square function has finite `Lᵖ` n
 (`TauCeti.IsDyadicPartition.exists_mFourierCoeff_eq_iff_eLpNorm_ne_top`). In that case
 `∑ⱼ ψⱼ(D) c` converges to the function unconditionally in `Lᵖ(𝕋ᵈ)`.
 
-The blocks are written as series over `ℤᵈ`. Only finitely many terms are nonzero, since `ψⱼ` has
-compact support (`TauCeti.IsDyadicFamily.finite_support_comp`). The properties of such series with a
-finitely supported real symbol, their Fourier coefficients
-(`TauCeti.UnitAddTorus.mFourierCoeff_tsum_ofReal_mul_mul_mFourier`), their membership in every
-`Lᵖ(𝕋ᵈ)` and their symmetry
-(`TauCeti.UnitAddTorus.integral_inner_tsum_ofReal_mul_mFourierCoeff_mul_mFourier_comm`), are in
-`TauCeti.Analysis.Fourier.Torus.FourierCoeff`.
+In the square functions the blocks are written as series over `ℤᵈ`, which are functions defined at
+every point. Only finitely many terms are nonzero, since `ψⱼ` has compact support
+(`TauCeti.IsDyadicFamily.finite_setOf_apply_latticePoint_ne_zero`). As elements of `Lᵖ(𝕋ᵈ)` they are
+the blocks `TauCeti.UnitAddTorus.dyadicBlockLp`
+(`TauCeti.UnitAddTorus.coeFn_dyadicBlockLp_ae_eq_tsum`). Trigonometric series lie in every `Lᵖ(𝕋ᵈ)`
+(`TauCeti.UnitAddTorus.memLp_tsum_mul_mFourier`, in
+`TauCeti.Analysis.Fourier.Torus.TrigonometricSeries`), and multipliers with a finitely supported
+real symbol are symmetric
+(`TauCeti.UnitAddTorus.integral_inner_tsum_ofReal_mul_mFourierCoeff_mul_mFourier_comm`, in
+`TauCeti.Analysis.Fourier.Torus.FourierCoeff`).
 
 ## The argument
 
@@ -98,8 +103,8 @@ For a dyadic partition `ψ`:
   reverse inequality, for every integrable function.
 * `TauCeti.IsDyadicPartition.exists_mFourierCoeff_eq_iff_eLpNorm_ne_top`: the characterization of
   `Lᵖ(𝕋ᵈ)`.
-* `TauCeti.IsDyadicPartition.hasSum_tsum_smul_mFourierLp`: `f = ∑ⱼ ψⱼ(D) f` unconditionally in
-  `Lᵖ(𝕋ᵈ)`.
+* `TauCeti.IsDyadicPartition.hasSum_dyadicBlockLp_mFourierCoeff`: `f = ∑ⱼ ψⱼ(D) f` unconditionally
+  in `Lᵖ(𝕋ᵈ)`.
 
 For the partition built from a smooth bump function `φ`, whose blocks are
 `TauCeti.UnitAddTorus.littlewoodPaleyBlock` on `L²(𝕋ᵈ)` and
@@ -517,7 +522,7 @@ private theorem exists_eLpNorm_sum_block_sq_rpow_le (hψ : IsDyadicFamily ψ) (h
         ‖∑' n, (ψ j (latticePoint n) : ℂ) * mFourierCoeff f n * mFourier n z‖ₑ ^ 2) ^
           (2⁻¹ : ℝ)) p volume ≤ K * eLpNorm f p volume := by
   obtain ⟨K, hK⟩ := exists_eLpNorm_sum_sum_sq_rpow_le hψ hp hp_top
-  have hfin := fun j ↦ hψ.finite_support_comp finite_setOf_norm_latticePoint_le j
+  have hfin := fun j ↦ hψ.finite_setOf_apply_latticePoint_ne_zero j
   refine ⟨K, fun f J ↦ ?_⟩
   have hf : f ∈ closure (Submodule.span ℂ (range (mFourierLp (d := d) p)) : Set _) := by
     rw [← Submodule.topologicalClosure_coe, span_mFourierLp_closure_eq_top hp_top]
@@ -610,7 +615,7 @@ theorem _root_.TauCeti.IsDyadicFamily.exists_eLpNorm_sum_tsum_mFourier_le
   have hq : 1 < q := (ENNReal.HolderConjugate.lt_top_iff_one_lt p q).1 hp_top.lt_top
   have hq_top : q ≠ (∞ : ℝ≥0∞) := (ENNReal.HolderConjugate.ne_top_iff_ne_one q p).2 hp.ne'
   obtain ⟨C, hC⟩ := hψ.exists_eLpNorm_tsum_enorm_tsum_mFourier_sq_rpow_le hq hq_top
-  have hfin := fun j ↦ hψ.finite_support_comp finite_setOf_norm_latticePoint_le j
+  have hfin := fun j ↦ hψ.finite_setOf_apply_latticePoint_ne_zero j
   have : IsProbabilityMeasure (volume : Measure (UnitAddTorus d)) := isProbabilityMeasure_volume
   refine ⟨C, fun s g hg ↦ ?_⟩
   have hS : AEMeasurable (fun z ↦ (∑ j ∈ s, ‖g j z‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) volume :=
@@ -668,20 +673,19 @@ theorem _root_.TauCeti.IsDyadicPartition.exists_mFourierCoeff_eq_and_hasSum_and_
       eLpNorm (fun z ↦ (∑' j, ‖∑' n, (ψ j (latticePoint n) : ℂ) * c n * mFourier n z‖ₑ ^ 2) ^
         (2⁻¹ : ℝ)) p volume ≠ ∞ →
       ∃ f : Lp ℂ p (volume : Measure (UnitAddTorus d)), mFourierCoeff f = c ∧
-        HasSum (fun j ↦ ∑' n, ((ψ j (latticePoint n) : ℂ) * c n) • mFourierLp p n) f ∧
+        HasSum (fun j ↦ dyadicBlockLp hψ.toIsDyadicFamily p j c) f ∧
         eLpNorm f p volume ≤ C * eLpNorm (fun z ↦ (∑' j, ‖∑' n, (ψ j (latticePoint n) : ℂ) * c n *
           mFourier n z‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p volume := by
   -- The enlarged cutoffs `Ψⱼ = 1` on the support of `ψⱼ` reproduce the blocks.
   obtain ⟨Ψ, hΨ, hΨψ⟩ := hψ.exists_isDyadicFamily_mul_eq
   obtain ⟨C, hC⟩ := hΨ.exists_eLpNorm_sum_tsum_mFourier_le hp hp_top
-  have hfin (j : ℕ) := hψ.finite_support_comp (finite_setOf_norm_latticePoint_le (ι := d)) j
   refine ⟨C, fun c hc ↦ ?_⟩
   set B : ℕ → Lp ℂ p (volume : Measure (UnitAddTorus d)) := fun j ↦
-    ∑' n, ((ψ j (latticePoint n) : ℂ) * c n) • mFourierLp p n
+    dyadicBlockLp hψ.toIsDyadicFamily p j c
   have hB (j : ℕ) : B j =ᵐ[volume] fun z ↦ ∑' n, (ψ j (latticePoint n) : ℂ) * c n * mFourier n z :=
-    coeFn_tsum_ofReal_mul_smul_mFourierLp (hfin j) p c
-  have hBcoeff (j : ℕ) : mFourierCoeff (B j) = fun n ↦ (ψ j (latticePoint n) : ℂ) * c n := by
-    rw [mFourierCoeff_congr_ae (hB j), mFourierCoeff_tsum_ofReal_mul_mul_mFourier (hfin j)]
+    coeFn_dyadicBlockLp_ae_eq_tsum _ j c
+  have hBcoeff (j : ℕ) : mFourierCoeff (B j) = fun n ↦ (ψ j (latticePoint n) : ℂ) * c n :=
+    funext (mFourierCoeff_dyadicBlockLp _ j c)
   have hsq : (fun z ↦ (∑' j, ‖B j z‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) =ᵐ[volume]
       fun z ↦ (∑' j, ‖∑' n, (ψ j (latticePoint n) : ℂ) * c n * mFourier n z‖ₑ ^ 2) ^ (2⁻¹ : ℝ) := by
     filter_upwards [ae_all_iff.2 hB] with z hz
@@ -769,10 +773,10 @@ theorem _root_.TauCeti.IsDyadicPartition.exists_mFourierCoeff_eq_iff_eLpNorm_ne_
 /-- **Littlewood–Paley reconstruction in `Lᵖ(𝕋ᵈ)`.** Let `ψ₀, ψ₁, …` be a smooth dyadic partition of
 `ℝᵈ` and let `1 < p < ∞`. For every `f ∈ Lᵖ(𝕋ᵈ)` the series `f = ∑ⱼ ψⱼ(D) f` of the trigonometric
 polynomials `ψⱼ(D) f = ∑ₙ ψⱼ(n) f̂(n) eₙ` converges unconditionally in `Lᵖ(𝕋ᵈ)`. -/
-theorem _root_.TauCeti.IsDyadicPartition.hasSum_tsum_smul_mFourierLp
+theorem _root_.TauCeti.IsDyadicPartition.hasSum_dyadicBlockLp_mFourierCoeff
     (hψ : IsDyadicPartition ψ) (hp : 1 < p) (hp_top : p ≠ ∞) [Fact (1 ≤ p)]
     (f : Lp ℂ p (volume : Measure (UnitAddTorus d))) :
-    HasSum (fun j ↦ ∑' n, ((ψ j (latticePoint n) : ℂ) * mFourierCoeff f n) • mFourierLp p n) f := by
+    HasSum (fun j ↦ dyadicBlockLp hψ.toIsDyadicFamily p j (mFourierCoeff f)) f := by
   obtain ⟨C, hC⟩ := hψ.exists_mFourierCoeff_eq_and_hasSum_and_eLpNorm_le (d := d) hp hp_top
   obtain ⟨g, hg, hsum, -⟩ :=
     hC _ ((hψ.exists_mFourierCoeff_eq_iff_eLpNorm_ne_top hp hp_top).1 ⟨f, rfl⟩)
@@ -795,9 +799,9 @@ private theorem eLpNorm_tsum_littlewoodPaleyBlockLp_eq [Fact (1 ≤ p)] (c : (d 
         mFourier n z‖ₑ ^ 2) ^
         (2⁻¹ : ℝ)) r volume := by
   refine eLpNorm_congr_ae ?_
-  filter_upwards [
-    ae_all_iff.2 fun j ↦ coeFn_littlewoodPaleyBlockLp_ae_eq_tsum (φ := φ) (p := p) j c] with z hz
-  simp only [hz]
+  filter_upwards [ae_all_iff.2 fun j ↦ coeFn_dyadicBlockLp_ae_eq_tsum (p := p)
+    φ.isDyadicPartition_inhomogeneousLittlewoodPaley.toIsDyadicFamily j c] with z hz
+  simp only [← dyadicBlockLp_inhomogeneousLittlewoodPaley, hz]
 
 /-- **The Littlewood–Paley square function inequality on the torus.** Let `φ` be a smooth bump
 function on `ℝᵈ`, let `Δⱼ` be the periodic Littlewood–Paley blocks on `L²(𝕋ᵈ)`, the Fourier

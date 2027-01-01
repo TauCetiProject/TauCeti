@@ -64,14 +64,9 @@ each Fourier coefficient is a continuous linear functional of norm at most one.
   a monomial `eₘ` preserves its `Lᵖ` norm.
 * `TauCeti.UnitAddTorus.norm_mFourierLp`: every monomial `eₙ` has norm `1` in `Lᵖ(𝕋ᵈ)`.
 * `TauCeti.UnitAddTorus.mFourierLp_zero`: the monomial `e₀` is the constant `1` in `Lᵖ(𝕋ᵈ)`.
-* `TauCeti.UnitAddTorus.continuous_tsum_mul_mFourier` and
-  `TauCeti.UnitAddTorus.memLp_tsum_mul_mFourier`: every scalar trigonometric series `∑ₙ b(n) eₙ` is
-  continuous and lies in every `Lᵖ(𝕋ᵈ)`, since its sum is `0` unless `b` is absolutely summable.
-* `TauCeti.UnitAddTorus.mFourierCoeff_tsum_ofReal_mul_mul_mFourier` and
-  `TauCeti.UnitAddTorus.coeFn_tsum_ofReal_mul_smul_mFourierLp`: multiplying a formal Fourier series
+* `TauCeti.UnitAddTorus.tsum_ofReal_mul_mul_mFourier_eq_sum`: multiplying a formal Fourier series
   `c` by a finitely supported real symbol `m` gives the trigonometric polynomial
-  `∑ₙ m(n) c(n) eₙ`, with Fourier coefficients `m(n) c(n)`;
-  `TauCeti.UnitAddTorus.tsum_ofReal_mul_mul_mFourier_eq_sum` writes it as a finite sum.
+  `∑ₙ m(n) c(n) eₙ`, a finite sum.
 * `TauCeti.UnitAddTorus.integral_inner_tsum_ofReal_mul_mul_mFourier` and
   `TauCeti.UnitAddTorus.integral_inner_tsum_ofReal_mul_mFourierCoeff_mul_mFourier_comm`: its
   pairing with an integrable function, and the symmetry `∫ ⟪m(D) f, g⟫ = ∫ ⟪f, m(D) g⟫`.
@@ -493,47 +488,8 @@ theorem tsum_ofReal_mul_mul_mFourier_eq_sum {s : Finset (d → ℤ)} (hs : ∀ n
     ∑' n, (m n : ℂ) * c n * mFourier n z = ∑ n ∈ s, (m n : ℂ) * c n * mFourier n z :=
   tsum_eq_sum fun n hn ↦ by simp [hs n hn]
 
-/-- A scalar trigonometric series `∑ₙ b(n) eₙ` is continuous, with no assumption on `b`: since
-`|b(n) eₙ(z)| = |b(n)|`, it converges absolutely and uniformly when `b` is absolutely summable, and
-otherwise its sum is `0` at every point. -/
-theorem continuous_tsum_mul_mFourier (b : (d → ℤ) → ℂ) :
-    Continuous fun z ↦ ∑' n, b n * mFourier n z := by
-  by_cases hb : Summable fun n ↦ ‖b n‖
-  · exact continuous_tsum (fun n ↦ by fun_prop) hb fun n z ↦ by simp [norm_mFourier_apply]
-  · have hz (z : UnitAddTorus d) : ¬ Summable fun n ↦ b n * mFourier n z := fun hs ↦
-      hb (by simpa [norm_mFourier_apply] using summable_norm_iff.2 hs)
-    exact (continuous_const (y := (0 : ℂ))).congr fun z ↦ (tsum_eq_zero_of_not_summable (hz z)).symm
-
-/-- A scalar trigonometric series `∑ₙ b(n) eₙ` lies in every `Lᵖ(𝕋ᵈ)`, with no assumption on `b`:
-it is continuous (`TauCeti.UnitAddTorus.continuous_tsum_mul_mFourier`). -/
-theorem memLp_tsum_mul_mFourier (b : (d → ℤ) → ℂ) (p : ℝ≥0∞) :
-    MemLp (fun z ↦ ∑' n, b n * mFourier n z) p volume :=
-  (continuous_tsum_mul_mFourier b).memLp_of_hasCompactSupport (.of_compactSpace _)
-
 variable (hm : (Function.support m).Finite)
 include hm
-
-/-- The Fourier coefficients of `∑ₙ m(n) c(n) eₙ`, for a finitely supported real symbol `m`, are
-`m(n) c(n)`. -/
-theorem mFourierCoeff_tsum_ofReal_mul_mul_mFourier (c : (d → ℤ) → ℂ) :
-    mFourierCoeff (fun z ↦ ∑' n, (m n : ℂ) * c n * mFourier n z) =
-      fun n ↦ (m n : ℂ) * c n := by
-  have hs : ∀ n ∉ hm.toFinset, m n = 0 := by simp
-  funext n
-  simp only [tsum_ofReal_mul_mul_mFourier_eq_sum hs, mFourierCoeff_sum_mul_mFourier]
-  split_ifs with hn
-  · rfl
-  · simp [hs n hn]
-
-/-- For a finitely supported real symbol `m`, the series `∑ₙ m(n) c(n) • eₙ` in `Lᵖ(𝕋ᵈ)` agrees
-almost everywhere with the function `z ↦ ∑ₙ m(n) c(n) eₙ(z)`. -/
-theorem coeFn_tsum_ofReal_mul_smul_mFourierLp (p : ℝ≥0∞) [Fact (1 ≤ p)] (c : (d → ℤ) → ℂ) :
-    (∑' n, ((m n : ℂ) * c n) • mFourierLp p n : Lp ℂ p (volume : Measure (UnitAddTorus d)))
-      =ᵐ[volume] fun z ↦ ∑' n, (m n : ℂ) * c n * mFourier n z := by
-  have hs : ∀ n ∉ hm.toFinset, m n = 0 := by simp
-  simp only [tsum_ofReal_mul_mul_mFourier_eq_sum hs]
-  rw [tsum_eq_sum (s := hm.toFinset) fun n hn ↦ by simp [hs n hn]]
-  exact coeFn_sum_smul_mFourierLp p hm.toFinset _
 
 /-- Pairing the trigonometric polynomial `∑ₙ m(n) c(n) eₙ` of a finitely supported real symbol `m`
 with an integrable `g` gives `∑ₙ m(n) conj (c(n)) ĝ(n)`. -/
