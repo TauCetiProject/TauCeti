@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.Jacobson.Radical
 public import Mathlib.RingTheory.SimpleModule.Basic
 public import Mathlib.RingTheory.Jacobson.Semiprimary
+import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Jacobson.Basic
 
 /-!
@@ -32,6 +33,17 @@ theorem RingEquiv.apply_mem_jacobson_iff {R S : Type*} [Ring R] [Ring S] (e : R 
   -- image.
   exact SetLike.ext_iff.mp
     (Module.comap_jacobson_of_bijective (f := (e : R →+* S).toSemilinearMap) e.bijective) x
+
+/-- A ring equivalence preserves membership in the powers of the Jacobson radical. -/
+@[simp]
+theorem RingEquiv.apply_mem_jacobson_pow_iff {R S : Type*} [Ring R] [Ring S] (e : R ≃+* S)
+    {x : R} {n : ℕ} : e x ∈ Ring.jacobson S ^ n ↔ x ∈ Ring.jacobson R ^ n := by
+  constructor
+  · intro h
+    simpa using Ideal.map_mem_pow_of_le_comap e.symm.toRingHom (J := Ring.jacobson R)
+      (fun _ hy ↦ Ideal.mem_comap.mpr (e.symm.apply_mem_jacobson_iff.mpr hy)) h
+  · exact Ideal.map_mem_pow_of_le_comap e.toRingHom (J := Ring.jacobson S)
+      fun _ hy ↦ Ideal.mem_comap.mpr (e.apply_mem_jacobson_iff.mpr hy)
 
 /-- A ring equivalence descends to an equivalence of the quotients by the Jacobson radicals. -/
 def RingEquiv.quotientJacobsonCongr {R S : Type*} [Ring R] [Ring S] (e : R ≃+* S) :
