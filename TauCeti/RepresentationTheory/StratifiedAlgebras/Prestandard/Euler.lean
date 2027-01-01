@@ -50,11 +50,14 @@ theorem extEuler_standardQuotient_properCostandard (i j : I) [Decidable (i = j)]
   split
   next hij =>
     subst i
-    rw [(standardProperCostandardHomLinearEquiv (hι j) k).finrank_eq,
+    have := (hι j).mono
+    rw [(standardProperCostandardHomLinearEquiv ι j k).finrank_eq,
       (ModuleCat.homLinearEquiv (S := k) (M := D.L j) (N := D.L j)).finrank_eq]
     simp
   next hij =>
-    have := subsingleton_of_forall_eq 0 (hom_standardQuotient_properCostandard_eq_zero hι hij)
+    have : Subsingleton (standardQuotient D.P i ⟶ properCostandard ι j) :=
+      subsingleton_of_forall_eq 0 (hom_standardQuotient_properCostandard_eq_zero
+        (fun _ ↦ ⟨ι i, (hι i).mono⟩) (fun _ ↦ inferInstance) (fun _ ↦ ⟨ι j, hι j⟩) hij)
     simp [Module.finrank_zero_of_subsingleton]
 
 end TauCeti.StratifiedAlgebras.IsPrestandardlyStratified
