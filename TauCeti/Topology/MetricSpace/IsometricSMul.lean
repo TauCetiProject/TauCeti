@@ -159,6 +159,7 @@ theorem dist_conj_smul {G Y : Type*} [Group G] [PseudoMetricSpace Y] [MulAction 
   rw [← dist_smul σ⁻¹, mul_smul, mul_smul, inv_smul_smul]
 
 /-- The displacement by a product is at most the sum of the two displacements. -/
+@[to_additive /-- The displacement by a sum is at most the sum of the two displacements. -/]
 theorem dist_mul_smul_le {G Y : Type*} [Semigroup G] [PseudoMetricSpace Y] [SemigroupAction G Y]
     [IsIsometricSMul G Y] (g h : G) (y : Y) :
     dist ((g * h) • y) y ≤ dist (g • y) y + dist (h • y) y := by
@@ -167,6 +168,8 @@ theorem dist_mul_smul_le {G Y : Type*} [Semigroup G] [PseudoMetricSpace Y] [Semi
 
 /-- For an isometric action, a product of `k` elements each moving `x` a distance at most `ε`
 moves `x` a distance at most `k ε`. -/
+@[to_additive /-- For an isometric additive action, a sum of `k` elements each moving `x` a distance
+at most `ε` moves `x` a distance at most `k ε`. -/]
 theorem dist_smul_le_of_mem_pow {M X : Type*} [Monoid M] [PseudoMetricSpace X] [MulAction M X]
     [IsIsometricSMul M X] {x : X} {ε : ℝ} {k : ℕ} {g : M}
     (hg : g ∈ {γ : M | dist (γ • x) x ≤ ε} ^ k) : dist (g • x) x ≤ k * ε := by

@@ -19,8 +19,8 @@ Let a group `G` act isometrically on a pseudometric space `X`, and fix `x₀ : X
 every point of `X` lies within distance `R` of the orbit of `x₀`, and that any two points `x, y`
 are joined by a chain of at most `L * dist x y + C` steps of length at most `r`, a coarse form of
 being a length space. Then the set `S` of elements moving `x₀` by at most `2 * R + r` generates
-`G`, and the word length of `g` for any generating family is bounded in terms of the number of
-steps of a chain from `x₀` to `g • x₀`.
+`G`, and, for any generating family in which the elements of `S` have word length at most `M`, the
+word length of `g` is at most `M * (n + 1)` if a chain from `x₀` to `g • x₀` has `n` steps.
 If the action is moreover metrically proper, `S` is finite, so `G` is finitely generated, and
 every orbit map from `G` with the word metric of a finite generating family is a quasi-isometry.
 
@@ -32,11 +32,12 @@ For example, `ℤ` acting on `ℝ` by translations is quasi-isometric to `ℝ`.
 
 ## Main results
 
-* `Group.Generators.dist_smul_le_mul_wordLength`: under an isometric action, the displacement of a
-  point is at most a constant multiple of the word length.
+* `Group.Generators.dist_smul_le_mul_wordLength`: under an isometric action, if each generator
+  moves a point by at most `K`, the displacement of the point is at most `K` times the word length.
 * `TauCeti.closure_setOf_dist_smul_le_eq_top`: the elements of small displacement generate `G`.
-* `Group.Generators.wordLength_le_mul_add_one_of_chain`: the word length of `g` is bounded in
-  terms of the number of steps of a chain from `x₀` to `g • x₀`.
+* `Group.Generators.wordLength_le_mul_add_one_of_chain`: for any generating family in which the
+  elements of `S` have word length at most `M`, the word length of `g` is at most `M * (n + 1)` if
+  a chain from `x₀` to `g • x₀` has `n` steps.
 * `TauCeti.IsMetricallyProperAction.isMulFG`: a group acting geometrically on such a space is
   finitely generated.
 * `TauCeti.IsMetricallyProperAction.exists_quasiIsometryWith_smul`: the Svarc–Milnor lemma, every
@@ -63,6 +64,8 @@ variable {G X : Type*} [Group G] [MulAction G X] [PseudoMetricSpace X]
 
 /-- Under an isometric action, the displacement of a point is at most `K` times the word length,
 if each generator moves it by at most `K`. -/
+@[to_additive /-- Under an isometric additive action, the displacement of a point is at most `K`
+times the word length, if each generator moves it by at most `K`. -/]
 theorem _root_.Group.Generators.dist_smul_le_mul_wordLength {ι : Type*}
     (P : Group.Generators G ι) [IsIsometricSMul G X] {x : X} {K : ℝ}
     (hP : ∀ i, dist (P.val i • x) x ≤ K) (g : G) : dist (g • x) x ≤ K * P.wordLength g := by
@@ -91,6 +94,9 @@ theorem _root_.Group.Generators.dist_smul_le_mul_wordLength {ι : Type*}
 /-- Following a chain from `x₀` to `g • x₀` with steps at most `r` by orbit points within `R`
 writes `g` as a product of one more element than the chain has steps, each moving `x₀` by at most
 `2 * R + r`. -/
+@[to_additive exists_list_sum_of_chain /-- Following a chain from `x₀` to `g +ᵥ x₀` with steps at
+most `r` by orbit points within `R` writes `g` as a sum of one more element than the chain has
+steps, each moving `x₀` by at most `2 * R + r`. -/]
 private theorem exists_list_of_chain [IsIsometricSMul G X] {x₀ : X} {R r : ℝ}
     (hR : ∀ x, ∃ g : G, dist (g • x₀) x ≤ R) (hr : 0 ≤ r) {n : ℕ} {c : ℕ → X}
     (hc0 : c 0 = x₀) (hc : ∀ i < n, dist (c i) (c (i + 1)) ≤ r) (g : G) (hcn : c n = g • x₀) :
@@ -122,6 +128,9 @@ private theorem exists_list_of_chain [IsIsometricSMul G X] {x₀ : X} {R r : ℝ
 /-- If every point is within `R` of the orbit of `x₀` and every point is reached from `x₀` by a
 chain with steps at most `r ≥ 0`, then the elements moving `x₀` by at most `2 * R + r` generate
 the group. -/
+@[to_additive /-- If every point is within `R` of the orbit of `x₀` and every point is reached from
+`x₀` by a chain with steps at most `r ≥ 0`, then the elements moving `x₀` by at most `2 * R + r`
+generate the additive group. -/]
 theorem closure_setOf_dist_smul_le_eq_top [IsIsometricSMul G X] {x₀ : X} {R r : ℝ}
     (hR : ∀ x, ∃ g : G, dist (g • x₀) x ≤ R) (hr : 0 ≤ r)
     (hX : ∀ y : X, ∃ (n : ℕ) (c : ℕ → X), c 0 = x₀ ∧ c n = y ∧
@@ -136,6 +145,10 @@ theorem closure_setOf_dist_smul_le_eq_top [IsIsometricSMul G X] {x₀ : X} {R r 
 /-- In the situation of `closure_setOf_dist_smul_le_eq_top`, if a chain from `x₀` to `g • x₀` has
 `n` steps, then `g` has word length at most `M * (n + 1)` for any generating family in which the
 elements moving `x₀` by at most `2 * R + r` have length at most `M`. -/
+@[to_additive _root_.AddGroup.Generators.wordLength_le_mul_add_one_of_chain /-- In the situation of
+`closure_setOf_dist_vadd_le_eq_top`, if a chain from `x₀` to `g +ᵥ x₀` has `n` steps, then `g` has
+word length at most `M * (n + 1)` for any generating family in which the elements moving `x₀` by at
+most `2 * R + r` have length at most `M`. -/]
 theorem _root_.Group.Generators.wordLength_le_mul_add_one_of_chain {ι : Type*}
     (P : Group.Generators G ι) [IsIsometricSMul G X] {x₀ : X} {R r : ℝ} {M n : ℕ} {c : ℕ → X}
     {g : G} (hR : ∀ x, ∃ g : G, dist (g • x₀) x ≤ R) (hr : 0 ≤ r) (hc0 : c 0 = x₀)
@@ -149,6 +162,9 @@ theorem _root_.Group.Generators.wordLength_le_mul_add_one_of_chain {ι : Type*}
 /-- For a cobounded, metrically proper isometric action with chains of steps at most `r` from
 `x₀`, some `R` bounds the distance to the orbit of `x₀`, and the finitely many elements moving
 `x₀` by at most `2 * R + max r 0` generate the group. -/
+@[to_additive /-- For a cobounded, metrically proper isometric additive action with chains of steps
+at most `r` from `x₀`, some `R` bounds the distance to the orbit of `x₀`, and the finitely many
+elements moving `x₀` by at most `2 * R + max r 0` generate the additive group. -/]
 private theorem exists_finite_closure_setOf_dist_smul_le_eq_top [IsIsometricSMul G X]
     (hp : IsMetricallyProperAction G X) (hc : IsCoboundedAction G X) {x₀ : X} {r : ℝ}
     (hX : ∀ y : X, ∃ (n : ℕ) (c : ℕ → X), c 0 = x₀ ∧ c n = y ∧
@@ -163,6 +179,9 @@ private theorem exists_finite_closure_setOf_dist_smul_le_eq_top [IsIsometricSMul
 
 /-- A group acting isometrically, metrically properly and coboundedly on a space in which every
 point is reached from `x₀` by a chain of uniformly short steps is finitely generated. -/
+@[to_additive /-- An additive group acting isometrically, metrically properly and coboundedly on a
+space in which every point is reached from `x₀` by a chain of uniformly short steps is finitely
+generated. -/]
 theorem IsMetricallyProperAction.isMulFG [IsIsometricSMul G X] (hp : IsMetricallyProperAction G X)
     (hc : IsCoboundedAction G X) {x₀ : X} {r : ℝ}
     (hX : ∀ y : X, ∃ (n : ℕ) (c : ℕ → X), c 0 = x₀ ∧ c n = y ∧
@@ -176,6 +195,10 @@ theorem IsMetricallyProperAction.isMulFG [IsIsometricSMul G X] (hp : IsMetricall
 at most `L * dist x y + C` steps of length at most `r`, then the orbit map of `x` is a
 quasi-isometric embedding for the word metric of the elements moving `x` by at most
 `2 * R + max r 0`. -/
+@[to_additive /-- If every point is within `R` of the orbit of `x` and any `y` is reached from `x`
+by a chain of at most `L * dist x y + C` steps of length at most `r`, then the orbit map of `x` is a
+quasi-isometric embedding for the word metric of the elements moving `x` by at most
+`2 * R + max r 0`. -/]
 private theorem exists_quasiIsometricEmbeddingWith_smul_ofSet [IsIsometricSMul G X] {x : X}
     {R r L C : ℝ} (hR : ∀ y, ∃ g : G, dist (g • x) y ≤ R)
     (hX : ∀ y : X, ∃ (n : ℕ) (c : ℕ → X), (n : ℝ) ≤ L * dist x y + C ∧ c 0 = x ∧ c n = y ∧
@@ -223,6 +246,10 @@ private theorem exists_quasiIsometricEmbeddingWith_smul_ofSet [IsIsometricSMul G
 and let any `y` be reached from `x` by a chain of at most `L * dist x y + C` steps of length at
 most `r`. Then for every finite generating family `P` of `G`, the orbit map `g ↦ g • x` is a
 quasi-isometry from `G` with the word metric of `P` to `X`. -/
+@[to_additive /-- **Svarc–Milnor lemma.** Let the additive group `G` act isometrically, metrically
+properly and coboundedly on `X`, and let any `y` be reached from `x` by a chain of at most
+`L * dist x y + C` steps of length at most `r`. Then for every finite generating family `P` of `G`,
+the orbit map `g ↦ g +ᵥ x` is a quasi-isometry from `G` with the word metric of `P` to `X`. -/]
 theorem IsMetricallyProperAction.exists_quasiIsometryWith_smul [IsIsometricSMul G X]
     (hp : IsMetricallyProperAction G X) (hc : IsCoboundedAction G X) {x : X} {r L C : ℝ}
     (hX : ∀ y : X, ∃ (n : ℕ) (c : ℕ → X), (n : ℝ) ≤ L * dist x y + C ∧ c 0 = x ∧ c n = y ∧
@@ -251,6 +278,9 @@ theorem IsMetricallyProperAction.exists_quasiIsometryWith_smul [IsIsometricSMul 
 /-- **Svarc–Milnor lemma** for geodesic spaces: for a group acting isometrically, metrically
 properly and coboundedly on a geodesic space, every orbit map is a quasi-isometry from the group
 with the word metric of any finite generating family. -/
+@[to_additive /-- **Svarc–Milnor lemma** for geodesic spaces: for an additive group acting
+isometrically, metrically properly and coboundedly on a geodesic space, every orbit map is a
+quasi-isometry from the group with the word metric of any finite generating family. -/]
 theorem IsMetricallyProperAction.exists_quasiIsometryWith_smul_of_isGeodesicSpace
     [IsIsometricSMul G X] [IsGeodesicSpace X] (hp : IsMetricallyProperAction G X)
     (hc : IsCoboundedAction G X) (x : X) {ι : Type*} [Finite ι] (P : Group.Generators G ι) :
