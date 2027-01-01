@@ -165,12 +165,13 @@ private theorem smoothDualTensorHom_surjective_of_forall [ρ.IsSmooth]
 /-- **Smooth operators out of an admissible representation have finite rank.** If `ρ` is admissible
 on a projective module, for instance over a field, and `G` has a compact open subgroup of invertible
 pro-order, every smooth operator `V → W` is a finite sum of rank-one operators `v ↦ l(v) • w` with
-`l` smooth: it factors through the averaging projector onto some finite projective `V^K`. If `W` is
-projective instead of `V`, see `Representation.smoothDualTensorHom_bijective`. -/
+`l` smooth. If `W` is projective instead of `V`, see
+`Representation.smoothDualTensorHom_bijective`. -/
 theorem smoothDualTensorHom_surjective [Module.Projective k V] [ρ.IsAdmissible]
     (hU₀ : IsCompact (U₀ : Set G)) (hA : HasUnitProOrder k U₀) :
     Function.Surjective (smoothDualTensorHom ρ σ) :=
   smoothDualTensorHom_surjective_of_forall hU₀ hA fun K hK ↦ by
+    -- `V^K` is finite, and it is projective as a direct summand of `V`.
     have hKc : IsCompact (K : Set G) := hU₀.of_isClosed_subset K.isClosed hK
     have : CompactSpace K := isCompact_iff_compactSpace.1 hKc
     have := IsAdmissible.finite_invariants (ρ := ρ) K hKc

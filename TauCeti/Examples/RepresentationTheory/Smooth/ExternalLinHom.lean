@@ -67,7 +67,7 @@ example (ρ : Representation k G PUnit) : (externalLinHom ρ ρ).smoothVectors.t
   Subsingleton.elim _ _
 
 /-- Every endomorphism of a trivial representation is smooth, in any dimension. -/
-example : (externalLinHom (trivial k G (ℕ →₀ k)) (trivial k G (ℕ →₀ k))).smoothVectors = ⊤ :=
+example : (externalLinHom (trivial k G V) (trivial k G V)).smoothVectors = ⊤ :=
   smoothVectors_externalLinHom_eq_top_of_isTrivial
 
 /-- A smooth linear form and a vector of a smooth representation define a smooth operator. -/

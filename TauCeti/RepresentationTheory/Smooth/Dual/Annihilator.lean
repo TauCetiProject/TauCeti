@@ -39,16 +39,17 @@ irreducible exactly when `V` is.
   Galois connection.
 * `Subrepresentation.smoothDualAnnihilator_smoothDualCoannihilator_eq`,
   `Subrepresentation.smoothDualCoannihilator_smoothDualAnnihilator_eq`: over a field, the two maps
-  are mutually inverse for admissible `V`.
+  are mutually inverse for admissible `V`, if the compact open subgroups of invertible pro-order
+  form a neighbourhood basis of `1`. The first identity needs only `V` smooth and one such subgroup.
 * `Representation.IsAdmissible.isIrreducible_smoothDual_iff`,
-  `Representation.IsIrreducible.smoothDual`: the smooth dual of an admissible representation is
-  irreducible exactly when the representation is.
+  `Representation.IsIrreducible.smoothDual`: under the same neighbourhood basis hypothesis, the
+  smooth dual of an admissible representation is irreducible exactly when the representation is.
 
-Under the same hypothesis on `G`, the smooth dual of an admissible representation is admissible by
-`Representation.IsAdmissible.smoothDual`, and the isomorphism `V ≅ V^∨∨` for admissible `V` is
-`Representation.smoothBidualEquiv`, with `TauCeti.SmoothRep.smoothBidualIso` for bundled smooth
-representations. The simplicity of `V^K` over the Hecke
-algebra of level `K` is `TauCeti.HeckeAlgebraLevel.isSimpleModule_invariants`.
+If the compact open subgroups of invertible pro-order form a neighbourhood basis of `1`, the smooth
+dual of an admissible representation is admissible by `Representation.IsAdmissible.smoothDual`, and
+the isomorphism `V ≅ V^∨∨` for admissible `V` is `Representation.smoothBidualEquiv`, with
+`TauCeti.SmoothRep.smoothBidualIso` for bundled smooth representations. The simplicity of `V^K` over
+the Hecke algebra of level `K` is `TauCeti.HeckeAlgebraLevel.isSimpleModule_invariants`.
 
 ## References
 
