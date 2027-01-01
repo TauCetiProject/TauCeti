@@ -56,11 +56,12 @@ theorem not_blockCovers_zero_left : ¬ BlockCovers f 0 b := by simp [blockCovers
 @[simp]
 theorem not_blockCovers_zero_right : ¬ BlockCovers f B 0 := by simp [blockCovers_iff]
 
-/-- Extending coefficients along an injection preserves and reflects covering. -/
-theorem blockCovers_centerMapRingHom_iff {φ : R →+* S} (hφ : Function.Injective φ) :
+/-- A coefficient map with trivial kernel preserves and reflects covering. -/
+theorem blockCovers_centerMapRingHom_iff {φ : R →+* S} (hφ : RingHom.ker φ = ⊥) :
     BlockCovers f (centerMapRingHom G φ B) (centerMapRingHom H φ b) ↔ BlockCovers f B b := by
-  simp only [blockCovers_iff, coe_centerMapRingHom, ← mapRingHom_mapDomain, ← map_mul,
-    map_ne_zero_iff _ (mapRingHom_injective hφ)]
+  simp only [blockCovers_iff, coe_centerMapRingHom, ← mapRingHom_mapDomain, ← map_mul]
+  apply not_congr
+  rw [← RingHom.mem_ker, ker_mapRingHom, hφ, Ideal.map_bot, Ideal.mem_bot]
 
 end Covering
 
