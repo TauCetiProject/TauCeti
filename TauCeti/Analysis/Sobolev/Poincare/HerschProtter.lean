@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
+public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+public import Mathlib.MeasureTheory.Group.Measure
 
 import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
-import Mathlib.Analysis.Calculus.FDeriv.Measurable
+import Mathlib.Analysis.Calculus.Rademacher
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Analysis.Calculus.FDeriv.InfDist
 import TauCeti.Analysis.Calculus.FDeriv.Integrable.Lipschitz
@@ -26,8 +27,8 @@ import TauCeti.Topology.MetricSpace.HausdorffDistance
 # The Hersch–Protter inequality
 
 Let `Ω` be an open convex set in a finite-dimensional real inner product space, and suppose that
-every open ball contained in `Ω` has radius at most `R`. Then every `C¹` function `φ` with compact
-support in `Ω` satisfies
+every open ball contained in `Ω` has radius at most `R`. Then every Lipschitz function `φ` with
+compact support in `Ω` satisfies
 `(π / (2 * R)) ^ 2 * ∫ φ² ≤ ∫ ‖Dφ‖²`
 for any additive Haar measure
 (`Convex.sq_pi_div_two_mul_mul_integral_sq_le_integral_sq_norm_fderiv`). This bounds the principal
@@ -106,7 +107,7 @@ private theorem sum_fderiv_clamped_le {Ω : Set E} {R α c : ℝ} {φ : E → �
     (hΩ : IsOpen Ω) (hne : Ωᶜ.Nonempty) (hR : ∀ y ∈ Ω, infDist y Ωᶜ ≤ R)
     (hpos : ∀ x ∈ tsupport φ, α < infDist x Ωᶜ)
     (hsin : ∀ x ∈ tsupport φ, Real.sin (c * infDist x Ωᶜ) ≠ 0)
-    (hφ : Differentiable ℝ φ) {x : E} (hd : DifferentiableAt ℝ (fun y ↦ infDist y Ωᶜ) x)
+    {x : E} (hφ : DifferentiableAt ℝ φ x) (hd : DifferentiableAt ℝ (fun y ↦ infDist y Ωᶜ) x)
     (hxΩ : x ∈ tsupport φ → x ∈ Ω) :
     ∑ k, fderiv ℝ (fun y ↦ c * Real.cot (c * min (max (infDist y Ωᶜ) α) R) * (φ y * φ y)) x
           (stdOrthonormalBasis ℝ E k) *
@@ -132,7 +133,7 @@ private theorem sum_fderiv_clamped_le {Ω : Set E} {R α c : ℝ} {φ : E → �
       -- Unfold the local definitions `g` and `d`; this is definitional.
       change _ = -c ^ 2 - (c * Real.cot (c * infDist x Ωᶜ)) ^ 2
       ring
-    rw [fderiv_clamped_comp_mul_sq hd (hφ x) hg
+    rw [fderiv_clamped_comp_mul_sq hd hφ hg
       (clamped_infDist_eventuallyEq hΩ hR (hxΩ hx) (hpos x hx))]
     have hA : ‖fderiv ℝ φ x‖ ^ 2 = ∑ k, fderiv ℝ φ x (b k) ^ 2 := b.norm_dual _
     have hB : ‖fderiv ℝ d x‖ ^ 2 = ∑ k, fderiv ℝ d x (b k) ^ 2 := b.norm_dual _
@@ -170,7 +171,7 @@ private theorem integral_sq_le_of_clamped {Ω : Set E} {R α c : ℝ} {φ : E �
     (hR : ∀ y ∈ Ω, infDist y Ωᶜ ≤ R)
     (hpos : ∀ x ∈ tsupport φ, α < infDist x Ωᶜ)
     (hsin : ∀ x ∈ tsupport φ, Real.sin (c * infDist x Ωᶜ) ≠ 0)
-    (hφ : Differentiable ℝ φ) (hφΩ : tsupport φ ⊆ Ω)
+    {K : ℝ≥0} (hφ : LipschitzWith K φ) (hφΩ : tsupport φ ⊆ Ω)
     (hI0 : Integrable (fun x ↦ φ x ^ 2) μ)
     (hI1 : Integrable (fun x ↦ ‖fderiv ℝ φ x‖ ^ 2) μ)
     {η : E → ℝ}
@@ -191,9 +192,10 @@ private theorem integral_sq_le_of_clamped {Ω : Set E} {R α c : ℝ} {φ : E �
       ∫ x, ‖fderiv ℝ φ x‖ ^ 2 - c ^ 2 * φ x ^ 2 ∂μ := by
     apply integral_mono_ae (integrable_finsetSum _ fun k _ ↦ hId k)
       (hI1.sub (hI0.const_mul _))
-    filter_upwards [hdL.ae_differentiableAt (μ := μ)] with x hx
+    filter_upwards [hφ.ae_differentiableAt (μ := μ), hdL.ae_differentiableAt (μ := μ)] with
+      x hxφ hxd
     subst hηdef
-    exact sum_fderiv_clamped_le hΩ hne hR hpos hsin hφ hx (fun h ↦ hφΩ h)
+    exact sum_fderiv_clamped_le hΩ hne hR hpos hsin hxφ hxd (fun h ↦ hφΩ h)
   rw [integral_sub hI1 (hI0.const_mul _), integral_const_mul] at hle
   linarith
 
@@ -201,20 +203,7 @@ end IntegralEstimate
 
 section Construction
 
-variable {E : Type*} [NormedAddCommGroup E]
-
-private theorem exists_lower_clamp {Ω : Set E} {R : ℝ} {φ : E → ℝ}
-    (hΩ : IsOpen Ω) (hne : Ωᶜ.Nonempty) (hφc : HasCompactSupport φ) (hφΩ : tsupport φ ⊆ Ω)
-    (hRpos : 0 < R) :
-    ∃ α, 0 < α ∧ α ≤ R ∧ ∀ x ∈ tsupport φ, α < infDist x Ωᶜ := by
-  obtain ⟨δ, hδ, hδK⟩ := IsCompact.exists_forall_le' (f := fun x ↦ infDist x Ωᶜ) (a := 0)
-    hφc (lipschitz_infDist_pt (s := Ωᶜ)).continuous.continuousOn
-    (fun x hx ↦ hΩ.infDist_compl_pos hne (hφΩ hx))
-  refine ⟨min δ R / 2, by positivity, ?_, fun x hx ↦ ?_⟩
-  · have := min_le_right δ R
-    linarith
-  · have h1 := min_le_left δ R
-    linarith [hδK x hx]
+variable {E : Type*} [PseudoMetricSpace E]
 
 private theorem lipschitzOnWith_mul_cot {R α : ℝ} (hR : 0 < R) (hα : 0 < α) :
     ∃ K, LipschitzOnWith K
@@ -230,8 +219,8 @@ private theorem lipschitzOnWith_mul_cot {R α : ℝ} (hR : 0 < R) (hα : 0 < α)
 
 /-- The cotangent weight `c cot(c d) φ²`, with `c = π / (2R)` and the distance `d` to `Ωᶜ`
 clamped to `[α, R]`, is a nonnegative Lipschitz function with compact support in `tsupport φ`. -/
-private theorem exists_lipschitzWith_cot_weight [NormedSpace ℝ E] {Ω : Set E} {R α : ℝ}
-    {φ η : E → ℝ} (hRpos : 0 < R) (hα : 0 < α) (hαR : α ≤ R) (hφ : ContDiff ℝ 1 φ)
+private theorem exists_lipschitzWith_cot_weight {Ω : Set E} {R α : ℝ} {Kφ : ℝ≥0}
+    {φ η : E → ℝ} (hRpos : 0 < R) (hα : 0 < α) (hαR : α ≤ R) (hφ : LipschitzWith Kφ φ)
     (hφc : HasCompactSupport φ)
     (hηdef : η = fun y ↦ Real.pi / (2 * R) *
       Real.cot (Real.pi / (2 * R) * min (max (infDist y Ωᶜ) α) R) * (φ y * φ y)) :
@@ -246,8 +235,7 @@ private theorem exists_lipschitzWith_cot_weight [NormedSpace ℝ E] {Ω : Set E}
   refine ⟨?_, hφc.of_isClosed_subset (isClosed_tsupport _) hsupp, hsupp, fun x ↦ ?_⟩
   · obtain ⟨K, hK⟩ := lipschitzOnWith_mul_cot hRpos hα
     obtain ⟨L, hL⟩ : ∃ L, LipschitzWith L (fun x ↦ φ x * φ x) :=
-      ContDiff.lipschitzWith_of_hasCompactSupport
-        (hφc.comp_left (g := fun t : ℝ ↦ t * t) (by simp)) (hφ.mul hφ) one_ne_zero
+      hφ.lipschitzOnWith.exists_lipschitzWith_mul_of_hasCompactSupport hφ hφc (subset_univ _)
     have he : LipschitzWith 1 e := ((lipschitz_infDist_pt (s := Ωᶜ)).max_const α).min_const R
     have hge : LipschitzOnWith K (fun x ↦ g (e x)) univ := by
       simpa [Function.comp_def] using
@@ -270,23 +258,25 @@ end TauCeti
 
 open TauCeti in
 /-- **The Hersch–Protter inequality.** Let `Ω` be an open convex set in which every open ball has
-radius at most `R`. Then for every `C¹` function `φ` with compact support in `Ω` and every additive
+radius at most `R`. Then for every Lipschitz function `φ` with compact support in `Ω` and every
+additive
 Haar measure `μ`, `((π / (2R))²) ∫ φ² dμ ≤ ∫ ‖Dφ‖² dμ`. -/
 theorem Convex.sq_pi_div_two_mul_mul_integral_sq_le_integral_sq_norm_fderiv
     {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
     {Ω : Set E} (hΩc : Convex ℝ Ω) (hΩ : IsOpen Ω) {R : ℝ}
     (hR : ∀ x r, ball x r ⊆ Ω → r ≤ R)
-    {φ : E → ℝ} (hφ : ContDiff ℝ 1 φ) (hφc : HasCompactSupport φ) (hφΩ : tsupport φ ⊆ Ω) :
+    {φ : E → ℝ} {K : ℝ≥0} (hφ : LipschitzWith K φ) (hφc : HasCompactSupport φ)
+    (hφΩ : tsupport φ ⊆ Ω) :
     (Real.pi / (2 * R)) ^ 2 * ∫ x, φ x ^ 2 ∂μ ≤ ∫ x, ‖fderiv ℝ φ x‖ ^ 2 ∂μ := by
-  have hφd : Differentiable ℝ φ := hφ.differentiable one_ne_zero
   have hI0 : Integrable (fun x ↦ φ x ^ 2) μ :=
     Continuous.integrable_of_hasCompactSupport (f := fun x ↦ φ x ^ 2) (hφ.continuous.pow 2)
       (hφc.comp_left (g := fun t : ℝ ↦ t ^ 2) (by simp))
-  have hI1 : Integrable (fun x ↦ ‖fderiv ℝ φ x‖ ^ 2) μ :=
-    Continuous.integrable_of_hasCompactSupport (f := fun x ↦ ‖fderiv ℝ φ x‖ ^ 2)
-      ((hφ.continuous_fderiv one_ne_zero).norm.pow 2)
-      ((hφc.fderiv (𝕜 := ℝ)).comp_left (g := fun L : E →L[ℝ] ℝ ↦ ‖L‖ ^ 2) (by simp))
+  have hI1 : Integrable (fun x ↦ ‖fderiv ℝ φ x‖ ^ 2) μ := by
+    have hs (k) := hφ.integrable_fderiv_apply_mul_fderiv_apply_of_hasCompactSupport
+      (μ := μ) hφc hφ (stdOrthonormalBasis ℝ E k)
+    simpa only [(stdOrthonormalBasis ℝ E).norm_dual, pow_two] using
+      (integrable_finsetSum Finset.univ fun k _ ↦ hs k)
   rcases (tsupport φ).eq_empty_or_nonempty with hempty | ⟨x₀, hx₀⟩
   · have h0 : ∀ x, φ x = 0 := fun x ↦ image_eq_zero_of_notMem_tsupport (by simp [hempty])
     have hl : (∫ x, φ x ^ 2 ∂μ) = 0 := by simp [h0]
@@ -300,10 +290,16 @@ theorem Convex.sq_pi_div_two_mul_mul_integral_sq_le_integral_sq_norm_fderiv
   have hdR : ∀ y ∈ Ω, infDist y Ωᶜ ≤ R := fun y _ ↦ hR y _ ball_infDist_compl_subset
   have hRpos : 0 < R := (hΩ.infDist_compl_pos hne (hφΩ hx₀)).trans_le (hdR x₀ (hφΩ hx₀))
   -- Clamp the distance below by some `α > 0` on `tsupport φ` and test with the cotangent weight.
-  obtain ⟨α, hα, hαR, hαK⟩ := exists_lower_clamp hΩ hne hφc hφΩ hRpos
+  obtain ⟨δ, hδ, hδK⟩ := hφc.isCompact.exists_pos_forall_le_infDist_compl hΩ hne hφΩ
+  let α := min δ R / 2
+  have hα : 0 < α := div_pos (lt_min hδ hRpos) (by norm_num)
+  have hαR : α ≤ R := by dsimp [α]; linarith [min_le_right δ R]
+  have hαK (x : E) (hx : x ∈ tsupport φ) : α < infDist x Ωᶜ := by
+    dsimp [α]
+    linarith [min_le_left δ R, hδK x hx]
   obtain ⟨⟨C, hηL⟩, hηc, hηsupp, hη0⟩ :=
     exists_lipschitzWith_cot_weight (Ω := Ω) hRpos hα hαR hφ hφc rfl
   have hsin : ∀ x ∈ tsupport φ, Real.sin (Real.pi / (2 * R) * infDist x Ωᶜ) ≠ 0 :=
     fun x hx ↦ (trig_bounds hRpos hα ⟨(hαK x hx).le, hdR x (hφΩ hx)⟩).1.ne'
-  exact integral_sq_le_of_clamped hΩc hΩ hne hdR hαK hsin hφd hφΩ hI0 hI1 rfl hηL hηc
+  exact integral_sq_le_of_clamped hΩc hΩ hne hdR hαK hsin hφ hφΩ hI0 hI1 rfl hηL hηc
     (hηsupp.trans hφΩ) hη0

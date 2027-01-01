@@ -143,6 +143,34 @@ theorem iteratedFDeriv_differenceQuotient {f : E → F} {e x : E} {t : 𝕜} (m 
   rw [iteratedFDeriv_const_smul_apply' (htrans.sub hf),
     fun_iteratedFDeriv_sub_apply htrans hf, iteratedFDeriv_comp_add_right]
 
+/-- Difference quotients along a line of a Lipschitz map are uniformly bounded. -/
+theorem _root_.LipschitzWith.norm_differenceQuotient_le {C : ℝ≥0} {u : E → F}
+    (hu : LipschitzWith C u) (t : 𝕜) (x v : E) :
+    ‖differenceQuotient u v t x‖ ≤ C * ‖v‖ := by
+  rcases eq_or_ne t 0 with rfl | ht
+  · rw [differenceQuotient_zero_step, Pi.zero_apply, norm_zero]
+    positivity
+  have h := hu.norm_sub_le (x + t • v) x
+  rw [add_sub_cancel_left] at h
+  rw [differenceQuotient_apply]
+  exact norm_inv_smul_le_of_le_mul_norm_smul ht h
+
+/-- A difference of a function under a translation by `t • v` with `‖t‖ ≤ 1` vanishes outside
+the closed `‖v‖`-thickening of its support. -/
+theorem apply_add_smul_sub_apply_eq_zero_of_notMem_cthickening {M : Type*} [AddGroup M]
+    {f : E → M} {t : 𝕜} (ht : ‖t‖ ≤ 1) {x v : E}
+    (hx : x ∉ cthickening ‖v‖ (tsupport f)) : f (x + t • v) - f x = 0 := by
+  have h1 : f x = 0 :=
+    image_eq_zero_of_notMem_tsupport fun h ↦ hx (self_subset_cthickening _ h)
+  have h2 : f (x + t • v) = 0 := by
+    apply image_eq_zero_of_notMem_tsupport
+    intro h
+    apply hx
+    refine mem_cthickening_of_dist_le x (x + t • v) ‖v‖ _ h ?_
+    rw [dist_eq_norm, sub_add_cancel_left, norm_neg, norm_smul]
+    exact mul_le_of_le_one_left (norm_nonneg v) ht
+  rw [h1, h2, sub_self]
+
 end General
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -162,36 +190,6 @@ theorem norm_differenceQuotient_le {U : Set E} (hconv : Convex ℝ U)
     rw [add_sub_cancel_left] at hbound
     rw [differenceQuotient_apply]
     exact norm_inv_smul_le_of_le_mul_norm_smul ht hbound
-
-/-- Difference quotients along a line of a Lipschitz map are uniformly bounded. -/
-theorem _root_.LipschitzWith.norm_differenceQuotient_le {C : ℝ≥0} {u : E → F}
-    (hu : LipschitzWith C u) (t : ℝ) (x v : E) :
-    ‖differenceQuotient u v t x‖ ≤ C * ‖v‖ := by
-  rcases eq_or_ne t 0 with rfl | ht
-  · rw [differenceQuotient_zero_step, Pi.zero_apply, norm_zero]
-    positivity
-  have ht' : ‖t‖ ≠ 0 := norm_ne_zero_iff.2 ht
-  have h := hu.dist_le_mul (x + t • v) x
-  rw [dist_eq_norm, dist_eq_norm, add_sub_cancel_left, norm_smul] at h
-  rw [differenceQuotient_apply, norm_smul, norm_inv]
-  calc ‖t‖⁻¹ * ‖u (x + t • v) - u x‖ ≤ ‖t‖⁻¹ * (C * (‖t‖ * ‖v‖)) := by gcongr
-    _ = C * ‖v‖ := by field_simp
-
-/-- A difference of a function under a translation by `t • v` with `‖t‖ ≤ 1` vanishes outside
-the closed `‖v‖`-thickening of its support. -/
-theorem apply_add_smul_sub_apply_eq_zero_of_notMem_cthickening {M : Type*} [AddGroup M]
-    {f : E → M} {t : ℝ} (ht : ‖t‖ ≤ 1) {x v : E}
-    (hx : x ∉ cthickening ‖v‖ (tsupport f)) : f (x + t • v) - f x = 0 := by
-  have h1 : f x = 0 :=
-    image_eq_zero_of_notMem_tsupport fun h ↦ hx (self_subset_cthickening _ h)
-  have h2 : f (x + t • v) = 0 := by
-    apply image_eq_zero_of_notMem_tsupport
-    intro h
-    apply hx
-    refine mem_cthickening_of_dist_le x (x + t • v) ‖v‖ _ h ?_
-    rw [dist_eq_norm, sub_add_cancel_left, norm_neg, norm_smul]
-    exact mul_le_of_le_one_left (norm_nonneg v) ht
-  rw [h1, h2, sub_self]
 
 /-- Hölder continuity of the derivative passes uniformly to directional difference quotients. -/
 theorem holderOnWith_differenceQuotient {U S : Set E}
