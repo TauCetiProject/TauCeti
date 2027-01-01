@@ -212,8 +212,8 @@ theorem weylCharacterProj_weylCharacter_mul_weylCharacter [Finite ι] {w : P.wey
     fun v hv ↦ ?_, h1, one_smul]
   have hq := hd.sum_sq_coroot'_smul_div_rootLevel (K := ℚ) (ℓ := ℓ) w (x - μ)
   simp only [algebraMap_int_eq, eq_intCast] at hq
-  exact (hd.sum_sq_coroot'_div_rootLevel_le_of_coeff_weylCharacter_ne_zero ℚ ℓ
-    (Finsupp.mem_support_iff.mp hv)).trans_eq hq
+  exact (sum_sq_coroot'_div_rootLevel_le_of_coeff_weylCharacter_ne_zero ℚ
+    (hd.rootLevel_reflectionPerm ℓ) (Finsupp.mem_support_iff.mp hv)).trans_eq hq
 
 end Wall
 
