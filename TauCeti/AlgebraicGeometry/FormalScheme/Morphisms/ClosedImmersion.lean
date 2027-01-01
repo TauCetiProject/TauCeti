@@ -290,12 +290,13 @@ theorem stalkPushforwardUnitEquiv_mk (y : Y) (a : Y.presheaf.stalk y) :
 
 /-- If `k : Z ⟶ Y` factors through the closed immersion `i : X ⟶ Y`, the inverse image along `k` of
 the structure map `𝒪_Y ⟶ i_* 𝒪_X` is an isomorphism: both sides become `𝒪_Z`. -/
-theorem isIso_pullback_map_unitToPushforward {p : Z ⟶ X} {k : Z ⟶ Y} (h : p ≫ i = k) :
-    IsIso ((pullback k).map (unitToPushforward i)) := by
+theorem isIso_pullback_map_unitToPushforwardObjUnit {p : Z ⟶ X} {k : Z ⟶ Y} (h : p ≫ i = k) :
+    IsIso ((pullback k).map (unitToPushforwardObjUnit i)) := by
   subst h
-  have hi : IsIso ((pullback i).map (unitToPushforward i)) := by
-    have h : (pullback i).map (unitToPushforward i) ≫ (pullbackPushforwardAdjunction i).counit.app
-        (SheafOfModules.unit X.ringCatSheaf) = (pullbackObjUnitIso i).hom := by
+  have hi : IsIso ((pullback i).map (unitToPushforwardObjUnit i)) := by
+    have h : (pullback i).map (unitToPushforwardObjUnit i) ≫
+        (pullbackPushforwardAdjunction i).counit.app (SheafOfModules.unit X.ringCatSheaf) =
+          (pullbackObjUnitIso i).hom := by
       refine (Adjunction.homEquiv_counit _ _ _ _).symm.trans ?_
       rw [← homEquiv_pullbackObjUnitIso_hom]
       exact Equiv.symm_apply_apply _ _

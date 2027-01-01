@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.FormalScheme.FormalSupport.Coherent
+public import TauCeti.AlgebraicGeometry.FormalScheme.FormalSupport
 public import TauCeti.AlgebraicGeometry.FormalScheme.Morphisms.ClosedImmersion
 
 /-!
@@ -60,10 +60,10 @@ variable {X Y Z W : FormalScheme.{u}} (i : Y ⟶ X) (j : Z ⟶ X)
 /-- The morphism `𝒪_X ⟶ i_* 𝒪_Y ⊗ j_* 𝒪_Z` given by the structure maps of `i` and `j`. -/
 noncomputable def unitToTensorPushforward : 𝟙_ X.Modules ⟶
     (pushforward i).obj (𝟙_ Y.Modules) ⊗ (pushforward j).obj (𝟙_ Z.Modules) :=
-  (λ_ (𝟙_ X.Modules)).inv ≫ (unitToPushforward i ⊗ₘ unitToPushforward j)
+  (λ_ (𝟙_ X.Modules)).inv ≫ (unitToPushforwardObjUnit i ⊗ₘ unitToPushforwardObjUnit j)
 
 theorem unitToTensorPushforward_eq : unitToTensorPushforward i j =
-    (λ_ (𝟙_ X.Modules)).inv ≫ (unitToPushforward i ⊗ₘ unitToPushforward j) :=
+    (λ_ (𝟙_ X.Modules)).inv ≫ (unitToPushforwardObjUnit i ⊗ₘ unitToPushforwardObjUnit j) :=
   (rfl)
 
 variable {i j} {p : W ⟶ Y} {q : W ⟶ Z} {k : W ⟶ X}
@@ -77,8 +77,8 @@ include hp hq in
 `𝒪_X ⟶ i_* 𝒪_Y ⊗ j_* 𝒪_Z` is an isomorphism. -/
 theorem isIso_pullback_map_unitToTensorPushforward :
     IsIso ((pullback k).map (unitToTensorPushforward i j)) := by
-  have := isIso_pullback_map_unitToPushforward i hp
-  have := isIso_pullback_map_unitToPushforward j hq
+  have := isIso_pullback_map_unitToPushforwardObjUnit i hp
+  have := isIso_pullback_map_unitToPushforwardObjUnit j hq
   rw [unitToTensorPushforward, Functor.map_comp, Functor.Monoidal.map_tensor]
   infer_instance
 
@@ -136,7 +136,7 @@ noncomputable def tensorPushforwardUnitIso :
 @[reassoc (attr := simp)]
 theorem unitToTensorPushforward_comp_tensorPushforwardUnitIso_hom :
     unitToTensorPushforward i j ≫ (tensorPushforwardUnitIso hW hp hq).hom =
-      unitToPushforward k := by
+      unitToPushforwardObjUnit k := by
   have hn := (pullbackPushforwardAdjunction k).unit.naturality (unitToTensorPushforward i j)
   dsimp at hn
   rw [← homEquiv_pullbackObjUnitIso_hom, Adjunction.homEquiv_unit, tensorPushforwardUnitIso]

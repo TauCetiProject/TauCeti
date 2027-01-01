@@ -290,17 +290,6 @@ private theorem exists_toStalkPushforwardUnit_eq (x : X) :
   rw [toStalkPushforwardUnit, h]
   exact congrArg (· ∘ₗ _) (PresheafOfModules.stalkMapCommRing_comp (S := 𝒪X.obj) x _ _)
 
-/-- If `g : M → N` has kernel `I M` and `R ≃ M`, then the composite `R ≃ M → N ≃ P` has
-kernel `I`. -/
-private theorem ker_comp_equiv_eq_of_ker_eq_smul_top {R M N P : Type*} [CommRing R]
-    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] [AddCommGroup P] [Module R P]
-    (u : R ≃ₗ[R] M) (g : M →ₗ[R] N) (e : N ≃ₗ[R] P) {I : Ideal R}
-    (hg : LinearMap.ker g = I • ⊤) :
-    LinearMap.ker (e.toLinearMap ∘ₗ g ∘ₗ u.toLinearMap) = I := by
-  rw [LinearEquiv.ker_comp, LinearMap.ker_comp, hg, ← LinearEquiv.range u, ← Submodule.map_top,
-    ← Submodule.map_smul'', Submodule.comap_map_eq_of_injective u.injective, smul_eq_mul,
-    Ideal.mul_top]
-
 variable {φ} {N : (SheafOfModules.unit (ringCatSheaf 𝒪X)).Submodule}
   (hN : ∀ (U : Opens X) (s : 𝒪X.obj.obj (op U)), s ∈ N.sections (op U) ↔ φ.hom.app (op U) s = 0)
   (hf : Topology.IsClosedEmbedding f) (hφ : ∀ y, Function.Surjective (ringStalkMap φ y))
@@ -321,9 +310,12 @@ kernel of `𝒪_{X,x} → (f_* 𝒪_Y)_x` is `N_x` at every point `x` of `X`. -/
 theorem ker_toStalkPushforwardUnit (x : X) :
     LinearMap.ker (toStalkPushforwardUnit φ x) = N.stalkIdeal x := by
   obtain ⟨e, he⟩ := exists_toStalkPushforwardUnit_eq φ x
-  rw [he]
-  exact ker_comp_equiv_eq_of_ker_eq_smul_top _ _ _
-    (ker_stalkMapCommRing_unit_app hN hf hφ (SheafOfModules.unit _) x)
+  rw [he, LinearEquiv.ker_comp]
+  -- the unit is a morphism from `𝟭.obj 𝒪_X`, which is `𝒪_X` by definition but not syntactically
+  refine (LinearMap.ker_comp _ _).trans ?_
+  refine (congrArg _ (ker_stalkMapCommRing_unit_app hN hf hφ (SheafOfModules.unit _) x)).trans ?_
+  refine (Submodule.comap_equiv_eq_map_symm _ _).trans ?_
+  rw [Submodule.map_smul'', Submodule.map_top, LinearEquiv.range, smul_eq_mul, Ideal.mul_top]
 
 /-- **The stalks of the structure sheaf of a closed subspace.** For a closed embedding `f` with
 surjective maps `𝒪_{X,f(y)} → 𝒪_{Y,y}` and kernel `N`, the stalk of `f_* 𝒪_Y` at any point `x` of

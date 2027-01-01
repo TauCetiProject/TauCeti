@@ -8,20 +8,18 @@ module
 public import TauCeti.AlgebraicGeometry.FormalScheme.FormalSupport.DerivedIntersection
 public import TauCeti.AlgebraicGeometry.FormalScheme.FormalSupport.StructureSheafTensor
 public import TauCeti.AlgebraicGeometry.FormalScheme.Morphisms.RegularImmersion
-import Mathlib.Tactic.ENatToNat
-import TauCeti.RingTheory.CohenMacaulay.RegularSequence
-import TauCeti.RingTheory.KrullDimension.Regular
 import TauCeti.RingTheory.Regular.Tor
 
 /-!
 # Intersections of the expected codimension have no higher Tor
 
-Let `i : Y ⟶ X` and `j : Z ⟶ X` be closed immersions into a formal scheme `X` with noetherian local
-rings, for instance a locally noetherian one, and let `W = Y ∩ Z`. If `Y` is a regular immersion at
-a point of `W`, then the codimension of `W` in `X` at this point is at most the sum of those of `Y`
-and `Z` (`TauCeti.FormalScheme.localCodim_le_localCodim_add_localCodim`). Suppose that equality
-holds at every point of `W`, so that `W` has the *expected codimension*, and that `Z` is
-Cohen–Macaulay at these points. Then
+Let `i : Y ⟶ X` and `j : Z ⟶ X` be closed immersions of formal schemes, and let `W = Y ∩ Z`. Suppose
+that the local rings of `X` at the points of `W` are noetherian, for instance that `X` is locally
+noetherian. If `Y` is a regular immersion at a point of `W`, then the codimension of `W` in `X` at
+this point is at most the sum of those of `Y` and `Z`
+(`TauCeti.FormalScheme.localCodim_le_localCodim_add_localCodim`). Suppose that equality holds at
+every point of `W`, so that `W` has the *expected codimension*, and that `Z` is Cohen–Macaulay at
+these points. Then
 
 * `Tor_n(i_* 𝒪_Y, j_* 𝒪_Z) = 0` for all `n > 0`;
 * `W ⟶ Z` is a regular immersion, of the same local codimensions as `Y ⟶ X`;
@@ -53,10 +51,6 @@ automatic.
 
 ## Main results
 
-* `TauCeti.FormalScheme.localCodim_le_localCodim_add_localCodim`: the inequality for codimensions.
-* `TauCeti.FormalScheme.IsRegularImmersionAt.of_localCodim_add_localCodim_le`,
-  `TauCeti.FormalScheme.localCodim_eq_of_localCodim_add_localCodim_eq`: in the expected codimension,
-  `Y ∩ Z ⟶ Z` is a regular immersion of the local codimension of `Y ⟶ X`.
 * `TauCeti.FormalScheme.isZero_derivedTor_succ_pushforward_unit`,
   `TauCeti.FormalScheme.Coh.isZero_tor_succ_pushforward_unit`: vanishing of the higher Tor sheaves.
 * `TauCeti.FormalScheme.sum_cohK0_of_pullback_tor_eq_of_tensorUnit`: if the higher Tor sheaves
@@ -64,8 +58,10 @@ automatic.
 * `TauCeti.FormalScheme.derivedIntersectionClass_eq_of_tensorUnit`: in the expected codimension, the
   class of the derived intersection is `[𝒪_W]`.
 
-The identification `i_* 𝒪_Y ⊗ j_* 𝒪_Z ≅ k_* 𝒪_W` is
-`TauCeti.FormalScheme.Modules.tensorPushforwardUnitIso`.
+That `W ⟶ Z` is a regular immersion of the local codimension of `Y ⟶ X` is
+`TauCeti.FormalScheme.IsRegularImmersionAt.of_localCodim_add_localCodim_le` and
+`TauCeti.FormalScheme.localCodim_eq_of_localCodim_add_localCodim_eq`. The identification
+`i_* 𝒪_Y ⊗ j_* 𝒪_Z ≅ k_* 𝒪_W` is `TauCeti.FormalScheme.Modules.tensorPushforwardUnitIso`.
 
 ## References
 
@@ -81,7 +77,6 @@ public section
 universe w w₁ u
 
 open CategoryTheory Limits MonoidalCategory AlgebraicGeometry IsLocalRing
-open RingTheory.Sequence (IsWeaklyRegular)
 open AlgebraicGeometry.LocallyRingedSpace.IsClosedImmersion (isClosedEmbedding stalkMap_surjective)
 
 namespace TauCeti.FormalScheme
@@ -89,166 +84,6 @@ namespace TauCeti.FormalScheme
 open IdealSheafData
 
 variable {X Y Z W : FormalScheme.{u}} {i : Y ⟶ X} {j : Z ⟶ X} {p : W ⟶ Y} {q : W ⟶ Z} {k : W ⟶ X}
-
-/-! ### Equations of the intersection -/
-
-section Codimension
-
-variable {w : W}
-
-/-- If the codimension of `Y ∩ Z` in `X` is the sum of those of `Y` and `Z`, then the codimension of
-`Y ∩ Z` in `Z` is that of `Y` in `X`. This only depends on the dimensions of the local rings, so `W`
-need not be the intersection. -/
-theorem localCodim_eq_of_localCodim_add_localCodim_eq [IsClosedImmersion j]
-    [IsNoetherianRing (X.presheaf.stalk (j.hom.base (q.hom.base w)))] (hq : q ≫ j = k)
-    (hd : localCodim i (p.hom.base w) + localCodim j (q.hom.base w) = localCodim k w) :
-    localCodim q w = localCodim i (p.hom.base w) := by
-  subst hq
-  have hle := ringKrullDim_le_of_surjective (j.hom.stalkMap (q.hom.base w)).hom
-    (stalkMap_surjective j.hom _)
-  rw [← maximalIdeal_height_eq_ringKrullDim, ← maximalIdeal_height_eq_ringKrullDim,
-    WithBot.coe_le_coe] at hle
-  have htop : (maximalIdeal (X.presheaf.stalk (j.hom.base (q.hom.base w)))).height ≠ ⊤ :=
-    Ideal.height_ne_top_of_isPrime
-  rw [localCodim_def (q ≫ j), localCodim_def j, InducedCategory.comp_hom,
-    LocallyRingedSpace.comp_base, TopCat.comp_app] at hd
-  rw [localCodim_def q]
-  generalize (maximalIdeal (X.presheaf.stalk (j.hom.base (q.hom.base w)))).height = a at *
-  generalize (maximalIdeal (Z.presheaf.stalk (q.hom.base w))).height = b at *
-  generalize (maximalIdeal (W.presheaf.stalk w)).height = c at *
-  generalize localCodim i (p.hom.base w) = n at *
-  enat_to_nat <;> grind
-
-/-- The equations `rs` of `Y ∩ Z` in `Z` lie in the maximal ideal. -/
-private theorem mem_maximalIdeal_of_ofList_eq_ker {rs : List (Z.presheaf.stalk (q.hom.base w))}
-    (h : Ideal.ofList rs = RingHom.ker (q.hom.stalkMap w).hom) :
-    ∀ r ∈ rs, r ∈ maximalIdeal (Z.presheaf.stalk (q.hom.base w)) := fun _ hr ↦
-  le_maximalIdeal (RingHom.ker_ne_top _) (h.le (Ideal.subset_span hr))
-
-variable [IsClosedImmersion j] [IsClosedImmersion k] (hq : q ≫ j = k)
-
-include hq
-
-/-- The morphism `Y ∩ Z ⟶ Z` is surjective on local rings. -/
-private theorem stalkMap_surjective_of_comp_eq (w : W) :
-    Function.Surjective (q.hom.stalkMap w).hom := by
-  subst hq
-  have : IsClosedImmersion q := .of_comp q j
-  exact stalkMap_surjective q.hom w
-
-/-- The codimension of `Y ∩ Z` in `X` is the sum of those of `Z` in `X` and of `Y ∩ Z` in `Z`. -/
-private theorem localCodim_eq_add :
-    localCodim k w = localCodim j (q.hom.base w) + localCodim q w := by
-  have h := ringKrullDim_le_of_surjective _ (stalkMap_surjective_of_comp_eq hq w)
-  subst hq
-  exact localCodim_comp q j w h
-    (ringKrullDim_le_of_surjective (j.hom.stalkMap (q.hom.base w)).hom
-      (stalkMap_surjective j.hom _))
-
-end Codimension
-
-section Local
-
-variable [∀ x : X, IsNoetherianRing (X.presheaf.stalk x)] [IsClosedImmersion i]
-  [IsClosedImmersion j] [IsClosedImmersion k]
-  (hp : p ≫ i = k) (hq : q ≫ j = k) (hW : ker k ≤ ker i ⊔ ker j) {w : W}
-
-include hp hq hW
-
-/-- **Equations of `Y ∩ Z` in `Z`.** If `Y` is a regular immersion at the point `p(w)`, its ideal in
-`X` at this point is generated by a regular sequence of length the local codimension of `Y`, whose
-image in `𝒪_{Z,q(w)}` generates the ideal of `Y ∩ Z` in `Z`. -/
-private theorem exists_isRegular_ker_stalkMap (hi : IsRegularImmersionAt i (p.hom.base w)) :
-    ∃ rs : List (X.presheaf.stalk (j.hom.base (q.hom.base w))),
-      RingTheory.Sequence.IsRegular (X.presheaf.stalk (j.hom.base (q.hom.base w))) rs ∧
-      Ideal.ofList rs = (ker i).stalkIdeal (R := X.sheaf) (j.hom.base (q.hom.base w)) ∧
-      localCodim i (p.hom.base w) = rs.length ∧
-      Ideal.ofList (rs.map (j.hom.stalkMap (q.hom.base w)).hom) =
-        RingHom.ker (q.hom.stalkMap w).hom := by
-  have hx : i.hom.base (p.hom.base w) = j.hom.base (q.hom.base w) :=
-    congrArg (fun f : W ⟶ X ↦ f.hom.base w) (hp.trans hq.symm)
-  obtain ⟨rs, hrs, hker, hlen⟩ :=
-    hi.exists_isRegular_ofList_eq_stalkIdeal_ker (isClosedEmbedding i.hom).isInducing hx
-  refine ⟨rs, hrs, hker, hlen, ?_⟩
-  have hsup : ker k = ker i ⊔ ker j :=
-    hW.antisymm (sup_le (hp ▸ ker_le_ker_comp p i) (hq ▸ ker_le_ker_comp q j))
-  -- the kernel of `𝒪_{X,x} → 𝒪_{Z,q(w)} → 𝒪_{W,w}` is generated by those of `Y` and of `Z`
-  have hk : RingHom.ker ((q.hom.stalkMap w).hom.comp (j.hom.stalkMap (q.hom.base w)).hom) =
-      Ideal.ofList rs ⊔ RingHom.ker (j.hom.stalkMap (q.hom.base w)).hom := by
-    subst hq
-    rw [hker, ← stalkIdeal_ker (isClosedEmbedding j.hom).isInducing,
-      ← SheafOfModules.Submodule.stalkIdeal_sup, ← hsup]
-    refine Eq.trans ?_
-      (stalkIdeal_ker (f := q ≫ j) (isClosedEmbedding (q ≫ j).hom).isInducing w).symm
-    exact congrArg (fun f ↦ RingHom.ker (CommRingCat.Hom.hom f))
-      (LocallyRingedSpace.stalkMap_comp q.hom j.hom w).symm
-  rw [← Ideal.map_comap_of_surjective _ (stalkMap_surjective j.hom (q.hom.base w))
-    (RingHom.ker (q.hom.stalkMap w).hom), RingHom.comap_ker, hk, Ideal.map_sup,
-    (Ideal.map_eq_bot_iff_le_ker _).2 le_rfl, sup_bot_eq, Ideal.map_ofList]
-
-/-- **The codimension of an intersection.** If `Y` is a regular immersion at a point of `Y ∩ Z`, the
-codimension of `Y ∩ Z` in `X` at this point is at most the sum of those of `Y` and `Z`: the ideal of
-`Y ∩ Z` in `Z` is generated by as many elements as the codimension of `Y`. -/
-theorem localCodim_le_localCodim_add_localCodim (hi : IsRegularImmersionAt i (p.hom.base w)) :
-    localCodim k w ≤ localCodim i (p.hom.base w) + localCodim j (q.hom.base w) := by
-  obtain ⟨rs, -, -, hlen, hker⟩ := exists_isRegular_ker_stalkMap hp hq hW hi
-  have : IsNoetherianRing (Z.presheaf.stalk (q.hom.base w)) :=
-    isNoetherianRing_of_surjective _ _ (j.hom.stalkMap (q.hom.base w)).hom
-      (stalkMap_surjective j.hom _)
-  have hle := Module.supportDim_le_supportDim_quotient_add_length
-    (M := Z.presheaf.stalk (q.hom.base w)) _ (mem_maximalIdeal_of_ofList_eq_ker hker)
-  rw [Module.supportDim_self_eq_ringKrullDim, smul_eq_mul, Ideal.mul_top,
-    Module.supportDim_quotient_eq_ringKrullDim, hker, ringKrullDim_eq_of_ringEquiv
-      (RingHom.quotientKerEquivOfSurjective (stalkMap_surjective_of_comp_eq hq w)),
-    List.length_map, ← maximalIdeal_height_eq_ringKrullDim,
-    ← maximalIdeal_height_eq_ringKrullDim] at hle
-  rw [localCodim_eq_add hq, add_comm (localCodim i _), hlen, localCodim_def q]
-  gcongr
-  rw [tsub_le_iff_left]
-  exact_mod_cast hle
-
-/-- **Expected codimension gives regular equations.** Let `Y` be a regular immersion at a point of
-`Y ∩ Z` and `Z` Cohen–Macaulay there. If the codimension of `Y ∩ Z` is at least the sum of those of
-`Y` and `Z`, the equations of `Y` form a regular sequence in the local ring of `Z`. -/
-private theorem exists_isRegular_map_stalkMap
-    [Ring.IsCohenMacaulay (Z.presheaf.stalk (q.hom.base w))]
-    (hi : IsRegularImmersionAt i (p.hom.base w))
-    (hd : localCodim i (p.hom.base w) + localCodim j (q.hom.base w) ≤ localCodim k w) :
-    ∃ rs : List (X.presheaf.stalk (j.hom.base (q.hom.base w))),
-      RingTheory.Sequence.IsRegular (X.presheaf.stalk (j.hom.base (q.hom.base w))) rs ∧
-      Ideal.ofList rs = (ker i).stalkIdeal (R := X.sheaf) (j.hom.base (q.hom.base w)) ∧
-      localCodim i (p.hom.base w) = rs.length ∧
-      Ideal.ofList (rs.map (j.hom.stalkMap (q.hom.base w)).hom) =
-        RingHom.ker (q.hom.stalkMap w).hom ∧
-      RingTheory.Sequence.IsRegular (Z.presheaf.stalk (q.hom.base w))
-        (rs.map (j.hom.stalkMap (q.hom.base w)).hom) := by
-  obtain ⟨rs, hrs, hrs', hlen, hker⟩ := exists_isRegular_ker_stalkMap hp hq hW hi
-  refine ⟨rs, hrs, hrs', hlen, hker, ?_⟩
-  have hsurj := stalkMap_surjective_of_comp_eq hq w
-  refine (Ring.isCohenMacaulay_iff_of_isLocalRing.1
-    inferInstance).isRegular_of_ringKrullDim_quotient_add_length_le _
-      (mem_maximalIdeal_of_ofList_eq_ker hker) ?_
-  rw [localCodim_eq_add hq, add_comm, hlen,
-    (ENat.addLECancellable_of_ne_top (localCodim_lt_top j _).ne).add_le_add_iff_left] at hd
-  rw [hker, ringKrullDim_eq_of_ringEquiv (RingHom.quotientKerEquivOfSurjective hsurj),
-    List.length_map, add_comm, ← coe_localCodim_add_ringKrullDim_stalk q w
-      (ringKrullDim_le_of_surjective _ hsurj)]
-  gcongr
-  exact_mod_cast hd
-
-/-- **Regular immersions in the expected codimension.** Let `Y` be a regular immersion at a point of
-`Y ∩ Z` and `Z` Cohen–Macaulay there. If the codimension of `Y ∩ Z` in `X` at this point is the sum
-of those of `Y` and `Z`, then `Y ∩ Z ⟶ Z` is a regular immersion there. Only the inequality `≤` has
-to be assumed, by `TauCeti.FormalScheme.localCodim_le_localCodim_add_localCodim`. -/
-theorem IsRegularImmersionAt.of_localCodim_add_localCodim_le
-    [Ring.IsCohenMacaulay (Z.presheaf.stalk (q.hom.base w))]
-    (hi : IsRegularImmersionAt i (p.hom.base w))
-    (hd : localCodim i (p.hom.base w) + localCodim j (q.hom.base w) ≤ localCodim k w) :
-    IsRegularImmersionAt q w := by
-  obtain ⟨rs, -, -, -, hker, hrs⟩ := exists_isRegular_map_stalkMap hp hq hW hi hd
-  exact isRegularImmersionAt_iff.2 ⟨stalkMap_surjective_of_comp_eq hq w, _, hrs, hker⟩
-
-end Local
 
 /-! ### Vanishing of the higher Tor sheaves -/
 
@@ -269,7 +104,8 @@ private theorem isZero_derivedTor_of_forall_isZero_Tor {n : ℕ}
       (((Tor _ n).mapIso (Modules.stalkPushforwardUnitEquiv i x).symm.toModuleIso).app _ ≪≫
         ((Tor _ n).obj _).mapIso (Modules.stalkPushforwardUnitEquiv j x).symm.toModuleIso)
 
-variable [IsClosedImmersion k] [∀ x : X, IsNoetherianRing (X.presheaf.stalk x)]
+variable [IsClosedImmersion k]
+  [∀ w, IsNoetherianRing (X.presheaf.stalk (j.hom.base (q.hom.base w)))]
   [∀ w, Ring.IsCohenMacaulay (Z.presheaf.stalk (q.hom.base w))] (hp : p ≫ i = k) (hq : q ≫ j = k)
   (hW : ker k ≤ ker i ⊔ ker j) (hi : ∀ w, IsRegularImmersionAt i (p.hom.base w))
   (hd : ∀ w, localCodim i (p.hom.base w) + localCodim j (q.hom.base w) ≤ localCodim k w)
@@ -277,9 +113,9 @@ variable [IsClosedImmersion k] [∀ x : X, IsNoetherianRing (X.presheaf.stalk x)
 include hp hq hW hi hd
 
 /-- **Tor vanishing in the expected codimension.** Let `Y` and `Z` be closed formal subschemes, with
-intersection `W`, of a formal scheme `X` with noetherian local rings, for instance a locally
-noetherian one. Suppose that at every point of `W` the formal subscheme `Z` is Cohen–Macaulay, `Y`
-is a regular immersion, and the codimension of `W` in `X` is the sum of those of `Y` and `Z`. Then
+intersection `W`, of a formal scheme `X`. Suppose that at every point of `W` the local ring of `X`
+is noetherian, for instance because `X` is locally noetherian, `Z` is Cohen–Macaulay, `Y` is a
+regular immersion, and the codimension of `W` in `X` is the sum of those of `Y` and `Z`. Then
 `Tor_n(i_* 𝒪_Y, j_* 𝒪_Z) = 0` for all `n > 0`. Only the inequality `≤` has to be assumed, by
 `TauCeti.FormalScheme.localCodim_le_localCodim_add_localCodim`. -/
 theorem isZero_derivedTor_succ_pushforward_unit (n : ℕ) :
@@ -291,7 +127,7 @@ theorem isZero_derivedTor_succ_pushforward_unit (n : ℕ) :
     obtain ⟨w, hw⟩ := hx
     obtain rfl : j.hom.base (q.hom.base w) = x :=
       (congrArg (fun f : W ⟶ X ↦ f.hom.base w) hq).trans hw
-    obtain ⟨rs, hrs, hrs', -, -, hreg⟩ := exists_isRegular_map_stalkMap hp hq hW (hi w) (hd w)
+    obtain ⟨rs, hrs, hrs', -, -, hreg⟩ := (hi w).exists_isRegular_map_stalkMap hp hq hW (hd w)
     rw [← hrs', stalkIdeal_ker (isClosedEmbedding j.hom).isInducing]
     refine ModuleCat.isZero_Tor_succ_quotient_ofList hrs.toIsWeaklyRegular ?_ n
     let e := RingHom.quotientKerEquivOfSurjective (stalkMap_surjective j.hom (q.hom.base w))
@@ -346,6 +182,7 @@ noncomputable def Coh.pullbackTorZeroPushforwardUnitIso [X.sheaf.IsCoherentRing]
 /-- The isomorphism `k^* Tor₀(i_* 𝒪_Y, j_* 𝒪_Z) ≅ 𝒪_W` is the inverse image of
 `Tor₀(i_* 𝒪_Y, j_* 𝒪_Z) ≅ i_* 𝒪_Y ⊗ j_* 𝒪_Z`, followed by the isomorphism of the inverse image of
 this tensor product with `𝒪_W`. -/
+@[simp]
 theorem Coh.pullbackTorZeroPushforwardUnitIso_hom_hom [X.sheaf.IsCoherentRing] :
     (Coh.pullbackTorZeroPushforwardUnitIso hp hq).hom.hom =
       (Modules.pullback k).map (((derivedTorZeroHom X.Modules).app

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.FormalScheme.Noetherian
+public import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.ClosedImmersion
 public import TauCeti.RingTheory.AdicRing.Quotient
 public import TauCeti.RingTheory.CohenMacaulay.Ring
 public import Mathlib.RingTheory.Ideal.Height
@@ -55,8 +56,8 @@ Without the Cohen–Macaulay hypothesis the inequality can be strict. In
   at most that of the target stalk, its dimension plus the local codimension equals the target
   stalk dimension.
 * `TauCeti.FormalScheme.localCodim_comp`: the local codimension of a composite of morphisms that do
-  not raise the dimensions of the local rings, such as closed immersions, is the sum of the local
-  codimensions.
+  not raise the dimensions of the local rings is the sum of the local codimensions;
+  `TauCeti.FormalScheme.localCodim_comp_of_isClosedImmersion` is the case of closed immersions.
 * `TauCeti.FormalScheme.codim_eq_top_iff`: over a locally noetherian formal scheme, the
   codimension is `⊤` exactly for an empty source.
 * `TauCeti.FormalScheme.codim_le_codim_comp`: precomposing with a morphism that is surjective on
@@ -170,6 +171,22 @@ theorem localCodim_comp (g : Z ⟶ Y) (f : Y ⟶ X) (z : Z)
   rw [localCodim_def, localCodim_def, localCodim_def, InducedCategory.comp_hom,
     LocallyRingedSpace.comp_base, TopCat.comp_app]
   exact (tsub_add_tsub_cancel hf hg).symm
+
+/-- A closed immersion does not raise the dimension of the local rings. -/
+theorem ringKrullDim_stalk_le_of_isClosedImmersion (f : Z ⟶ X)
+    [LocallyRingedSpace.IsClosedImmersion f.hom] (z : Z) :
+    ringKrullDim (Z.presheaf.stalk z) ≤ ringKrullDim (X.presheaf.stalk (f.hom.base z)) :=
+  ringKrullDim_le_of_surjective (f.hom.stalkMap z).hom
+    (LocallyRingedSpace.IsClosedImmersion.stalkMap_surjective f.hom z)
+
+/-- **Local codimensions add up along closed immersions.** For closed immersions `g : Z ⟶ Y` and
+`f : Y ⟶ X`, the local codimension of `Z` in `X` is the sum of those of `Y` in `X` and of `Z` in
+`Y`. -/
+theorem localCodim_comp_of_isClosedImmersion (g : Z ⟶ Y) (f : Y ⟶ X)
+    [LocallyRingedSpace.IsClosedImmersion g.hom] [LocallyRingedSpace.IsClosedImmersion f.hom]
+    (z : Z) : localCodim (g ≫ f) z = localCodim f (g.hom.base z) + localCodim g z :=
+  localCodim_comp g f z (ringKrullDim_stalk_le_of_isClosedImmersion g z)
+    (ringKrullDim_stalk_le_of_isClosedImmersion f _)
 
 /-- In a commuting square with vertical open immersions `j : Z' ⟶ Z` and `i : X' ⟶ X`,
 the local codimension of the top arrow at `z` equals that of the bottom arrow at `j(z)`. -/
