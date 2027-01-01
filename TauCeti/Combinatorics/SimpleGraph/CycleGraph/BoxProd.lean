@@ -9,9 +9,8 @@ public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 public import Mathlib.Combinatorics.SimpleGraph.Prod
 
-import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import TauCeti.Combinatorics.SimpleGraph.Matching.Numbers
-import TauCeti.Data.Finset.ProdSlice
+import TauCeti.Combinatorics.SimpleGraph.Prod
 
 /-!
 # The independence number of the box square of the pentagon
@@ -19,7 +18,7 @@ import TauCeti.Data.Finset.ProdSlice
 The box product `C₅ □ C₅` has independence number `10`. This is twice the independence number `5` of
 the strong product `C₅ ⊠ C₅`, which has more edges and whose independent sets are the zero-error
 codes of length two for the pentagon channel
-(`SimpleGraph.indepNum_strongPow_cycleGraph_five_two`).
+(`SimpleGraph.indepNum_strongProd_cycleGraph_five`).
 
 ## Main results
 
@@ -36,13 +35,8 @@ namespace SimpleGraph
 `(i, i + 2)`: an independent set meets each of the five copies of `C₅` in at most two vertices. -/
 theorem indepNum_boxProd_cycleGraph_five : (cycleGraph 5 □ cycleGraph 5).indepNum = 10 := by
   apply le_antisymm
-  · obtain ⟨s, hs⟩ := (cycleGraph 5 □ cycleGraph 5).exists_isNIndepSet_indepNum
-    rw [← hs.card_eq, ← sum_card_prodSlice]
-    refine (sum_le_card_nsmul univ _ 2 fun i _ ↦ ?_).trans (by simp)
-    have hi : (cycleGraph 5).IsIndepSet (s.prodSlice i : Set (Fin 5)) := by
-      rw [coe_prodSlice]
-      exact (boxProdRight _ _ i).toHom.isIndepSet_preimage hs.isIndepSet
-    exact hi.card_le_indepNum.trans_eq (indepNum_cycleGraph (by decide))
+  · simpa [indepNum_cycleGraph (n := 5) (by decide)] using
+      indepNum_boxProd_le (cycleGraph 5) (cycleGraph 5)
   · set f : Fin 5 × Fin 5 → Fin 5 × Fin 5 := fun p ↦ (p.2, p.2 + p.1)
     have hf : f.Injective := by
       rintro ⟨a, i⟩ ⟨b, j⟩ h

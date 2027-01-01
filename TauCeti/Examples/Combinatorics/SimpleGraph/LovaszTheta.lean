@@ -15,6 +15,7 @@ import TauCeti.Analysis.SpecialFunctions.Trigonometric.RootsOfUnity
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.BipartiteSpectrum
 import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
+import TauCeti.Combinatorics.SimpleGraph.CycleGraph.AdjSpectrum
 import TauCeti.Combinatorics.SimpleGraph.CycleGraph.BoxProd
 import TauCeti.Combinatorics.SimpleGraph.CycleGraph.StrongCube
 import TauCeti.Combinatorics.SimpleGraph.LovaszTheta.CycleGraph
@@ -154,7 +155,8 @@ theorem posSemidef_pentagonPrimal : pentagonPrimal.PosSemidef := by
   set v : Fin 5 → ℝ := ![1 / 5, 0, (√5 - 1) / 10, (√5 - 1) / 10, 0]
   have hM : (circulant fun i ↦ v i - √5 / 25).PosSemidef := by
     refine posSemidef_circulant_of_mulVec_eq_smul (κ := (5 - √5) / 10)
-      (fun i ↦ by fin_cases i <;> rfl) (by nlinarith [Real.sqrt_nonneg 5]) (funext fun i ↦ ?_)
+      (fun i ↦ by rw [star_trivial]; fin_cases i <;> rfl) (by nlinarith [Real.sqrt_nonneg 5])
+      (funext fun i ↦ ?_)
     fin_cases i <;>
     · simp [v, mulVec, dotProduct, Fin.sum_univ_five, circulant_apply]
       linarith
@@ -178,7 +180,8 @@ theorem posSemidef_sqrt_five_smul_one_sub_pentagonDual :
   rw [h]
   -- The eigenvalues of this circulant matrix are `0` and `(5 √5 - 5) / 2`.
   refine posSemidef_circulant_of_mulVec_eq_smul (κ := (5 * √5 - 5) / 2)
-    (fun i ↦ by fin_cases i <;> rfl) (by nlinarith [Real.sqrt_nonneg 5]) (funext fun i ↦ ?_)
+    (fun i ↦ by rw [star_trivial]; fin_cases i <;> rfl) (by nlinarith [Real.sqrt_nonneg 5])
+    (funext fun i ↦ ?_)
   fin_cases i <;>
   · simp [mulVec, dotProduct, Fin.sum_univ_five, circulant_apply]
     linarith
@@ -199,6 +202,18 @@ example : (cycleGraph 5).indepNum = 2 ∧ (2 : ℝ) < (cycleGraph 5).lovaszTheta
   rw [lovaszTheta_cycleGraph_five, Real.lt_sqrt (by norm_num), Real.sqrt_lt' (by norm_num),
     ← chromaticNumber_congr e, chromaticNumber_cycleGraph_of_odd 5 (by norm_num) (by decide)]
   exact ⟨indepNum_cycleGraph (by decide), by norm_num, by norm_num, rfl⟩
+
+-- The smallest adjacency eigenvalue of the pentagon is `-(1 + √5) / 2`, and the ratio bound
+-- `n (-λₙ) / (d - λₙ)` evaluates to `5 (1 + √5) / (5 + √5) = √5`, so it is attained.
+example : (cycleGraph 5).smallestEigenvalue = -(1 + √5) / 2 ∧
+    5 * (1 + √5) / (5 + √5) = (cycleGraph 5).lovaszTheta := by
+  have h5 : √5 * √5 = 5 := Real.mul_self_sqrt (by norm_num)
+  constructor
+  · rw [smallestEigenvalue_cycleGraph_of_odd (by decide) (by norm_num), Nat.cast_ofNat,
+      cos_pi_div_five]
+    ring
+  · rw [lovaszTheta_cycleGraph_five, div_eq_iff (by positivity)]
+    linear_combination -h5
 
 /-! ### The path on three vertices -/
 
@@ -340,15 +355,8 @@ example : (cycleGraph 5 ⊠ cycleGraph 5).IsRegularOfDegree 8 :=
 -- `{(i, 2i)}`. The box product `C₅ □ C₅` has the larger independence number `10`.
 example : (cycleGraph 5 ⊠ cycleGraph 5).lovaszTheta = 5 ∧
     (cycleGraph 5 ⊠ cycleGraph 5).indepNum = 5 ∧ (cycleGraph 5 □ cycleGraph 5).indepNum = 10 := by
-  have h : (cycleGraph 5 ⊠ cycleGraph 5).lovaszTheta = 5 := by
-    rw [lovaszTheta_strongProd, lovaszTheta_cycleGraph_five, Real.mul_self_sqrt (by norm_num)]
-  refine ⟨h, le_antisymm (by exact_mod_cast h ▸ indepNum_le_lovaszTheta _) ?_,
-    indepNum_boxProd_cycleGraph_five⟩
-  have hs : (cycleGraph 5 ⊠ cycleGraph 5).IsIndepSet
-      (univ.image fun i : Fin 5 ↦ (i, 2 * i) : Finset (Fin 5 × Fin 5)) := by decide
-  have hcard : #(univ.image fun i : Fin 5 ↦ (i, 2 * i)) = 5 := by
-    rw [card_image_of_injective _ fun _ _ h ↦ congrArg Prod.fst h, card_univ, Fintype.card_fin]
-  exact hcard ▸ hs.card_le_indepNum
+  refine ⟨?_, indepNum_strongProd_cycleGraph_five, indepNum_boxProd_cycleGraph_five⟩
+  rw [lovaszTheta_strongProd, lovaszTheta_cycleGraph_five, Real.mul_self_sqrt (by norm_num)]
 
 /-! ### The Shannon capacity -/
 
