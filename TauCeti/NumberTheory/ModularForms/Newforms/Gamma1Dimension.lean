@@ -17,6 +17,9 @@ the Möbius function. Substituting `CongruenceSubgroup.gamma1CuspDim` removes al
 lower-level vector spaces from that sum, including at the small divisors of N.
 This follows the trivial-character calculation in
 `TauCeti.NumberTheory.ModularForms.Newforms.Gamma0Dimension`.
+
+Using `Newform.finrank_cuspFormsNew`, we count normalized weight-two newforms across all
+characters at positive levels through twelve. There is exactly one, at level eleven.
 -/
 
 public section
@@ -43,7 +46,7 @@ theorem natCast_finrank_cuspFormsNew_eq_sum_gamma1CuspDim {N : ℕ} [NeZero N] {
 open HeckeRing.GL2 in
 /-- Among levels through twelve, only level eleven has a weight-two newform,
 and its normalized newform is unique across all characters. -/
-theorem card_newform_two_of_le_twelve {N : ℕ} [NeZero N] (hN : N ≤ 12) :
+theorem card_newform_weight_two_of_le_twelve {N : ℕ} [NeZero N] (hN : N ≤ 12) :
     Nat.card (Newform N 2) = if N = 11 then 1 else 0 := by
   rw [← Newform.finrank_cuspFormsNew]
   apply Nat.cast_injective (R := ℚ)

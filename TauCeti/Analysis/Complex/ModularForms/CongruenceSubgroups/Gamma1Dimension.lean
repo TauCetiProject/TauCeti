@@ -72,16 +72,16 @@ theorem gamma1CuspDim_of_le_two (k : ℤ) {N : ℕ} (hN : N ≤ 2) :
     gamma1CuspDim k N = gamma0CuspDim k N := by
   rw [gamma1CuspDim_def, ite_eq_left hN]
 
-@[simp] theorem gamma1CuspDim_one (k : ℤ) :
+@[simp] theorem gamma1CuspDim_level_one (k : ℤ) :
     gamma1CuspDim k 1 = gamma0CuspDim k 1 :=
   gamma1CuspDim_of_le_two k (by decide)
 
-@[simp] theorem gamma1CuspDim_two (k : ℤ) :
+@[simp] theorem gamma1CuspDim_level_two (k : ℤ) :
     gamma1CuspDim k 2 = gamma0CuspDim k 2 :=
   gamma1CuspDim_of_le_two k le_rfl
 
 /-- At level three the elliptic correction cancels the linear term. -/
-@[simp] theorem gamma1CuspDim_three (k : ℤ) :
+@[simp] theorem gamma1CuspDim_level_three (k : ℤ) :
     gamma1CuspDim k 3 =
       if k ≤ 0 then 0 else (↑(k / 3 : ℤ) : ℚ) + (if k = 2 then 1 else 0) - 1 := by
   norm_num [gamma1CuspDim_def, Nat.prime_three.primeFactors,
@@ -90,7 +90,7 @@ theorem gamma1CuspDim_of_le_two (k : ℤ) {N : ℕ} (hN : N ≤ 2) :
   split_ifs <;> ring
 
 /-- At level four the irregular cusp contributes only in even weight. -/
-@[simp] theorem gamma1CuspDim_four (k : ℤ) :
+@[simp] theorem gamma1CuspDim_level_four (k : ℤ) :
     gamma1CuspDim k 4 =
       if k ≤ 0 then 0 else
         (k - 1 : ℚ) / 2 + (if k = 2 then 1 else 0) - (if Even k then 3 / 2 else 1) := by
@@ -198,8 +198,8 @@ theorem finrank_cuspForm_eq_gamma1CuspDim (N : ℕ) [NeZero N] (hk : k ≠ 1) :
       simp only [h4, false_and, ↓reduceIte]
       split_ifs <;> ring
 
-/-- In weight two the full cusp space through level twelve has dimension zero
-except at level eleven, where it has dimension one. -/
+/-- For `0 < N ≤ 12`, the arithmetic formula `gamma1CuspDim 2 N` is zero except at level eleven,
+where it is one. By `finrank_cuspForm_eq_gamma1CuspDim`, this is the dimension of `S₂(Γ₁(N))`. -/
 theorem gamma1CuspDim_two_of_le_twelve (hN : N ≤ 12) :
     gamma1CuspDim 2 N = if N = 11 then 1 else 0 := by
   have := NeZero.pos N
@@ -213,7 +213,6 @@ theorem gamma1CuspDim_two_of_le_twelve (hN : N ≤ 12) :
   rw [gamma1CuspDim_of_five_le 2 (by omega)]
   have : 5 ≤ N := by omega
   interval_cases N <;>
-    norm_num [Nat.divisors_ofNat, Nat.totient_eq_mul_prod_factors, Nat.primeFactors,
-      -Nat.toFinset_factors]
+    norm_num [Nat.divisors_ofNat, Nat.totient_eq_mul_prod_factors, ← Nat.toFinset_factors]
 
 end CongruenceSubgroup
