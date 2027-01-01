@@ -10,11 +10,10 @@ public import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Ample
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Mumford.PointMap
 import TauCeti.AlgebraicGeometry.Fibers.MorphismProperties
 import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange.Group
-import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Surjective
 import TauCeti.AlgebraicGeometry.Morphisms.Integral.FieldPoints
 import TauCeti.AlgebraicGeometry.Normalization.SpecIntegralClosure
+import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Mumford.Surjective
 import TauCeti.AlgebraicGeometry.ResidueField.GeometricPoint
-import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Points
 import TauCeti.CategoryTheory.MorphismProperty.Limits
 
 /-!
@@ -348,9 +347,6 @@ theorem IsPolarization.app_mk_surjective [GeometricallyIntegral G.hom] (hφ : Is
     {Ω : Type u} [Field Ω] [IsAlgClosed Ω] (s : Spec (.of Ω) ⟶ S) :
     Function.Surjective (φ.app (op (Over.mk s))) := by
   intro y
-  obtain ⟨c, hc, hs⟩ := (isPolarization_iff.mp hφ).2 Ω s
-  have hy := (mem_rigidifiedPicardZeroSubgroup_mk_iff G s _).mp
-    (rigidifiedPicardZeroFunctorι_app_mem G y)
   let G' := Over.mk (pullback.fst s G.hom)
   have : IsProper G'.hom := by
     simp only [G', Over.mk_hom]
@@ -358,23 +354,22 @@ theorem IsPolarization.app_mk_surjective [GeometricallyIntegral G.hom] (hφ : Is
   have : GeometricallyIntegral G'.hom := by
     simp only [G', Over.mk_hom]
     infer_instance
-  obtain ⟨a, ha⟩ := exists_pairing_eq_of_mem_ker_mumfordClass
-    (G := G') hc (MonoidHom.mem_ker.mpr hy)
-  let a' : Over.mk s ⟶ G := Over.sectionsMulEquivOfIsPullback
-    (IsPullback.of_hasPullback s G.hom).flip (baseChangeMonObj_mul_left_snd s) a
-  -- The values of `Pic⁰ ⋙ forget` unfold to those of `Pic⁰` only at default transparency.
-  refine ⟨⟨a'⟩, toLineBundleClass_rigidifiedPicardZeroFunctorι_app_injective G _ ?_⟩
-  refine (toLineBundleClass_app_eq_pullback_pointMapClass φ a').trans (Eq.trans ?_ ha)
-  have hmap : (a' ▷ G).left = (lift (toUnit G' ≫ a) (𝟙 G')).left ≫
-      pullback.map (pullback.fst s G.hom) (pullback.fst s G.hom) G.hom G.hom
-        (pullback.snd s G.hom) (pullback.snd s G.hom) s pullback.condition pullback.condition := by
-    apply pullback.hom_ext
-    · refine (Over.whiskerRight_left_fst _).trans ?_
-      simp [a', G']
-    · refine (Over.whiskerRight_left_snd _).trans ?_
-      simp [G']
-  rw [hmap, ← LineBundleClass.pullback_comp, hs]
-  simp only [G', mumfordClass_eq_pairing, LineBundleClass.pullback_pairing, lift_fst, lift_snd]
+  obtain ⟨L, hc, ha, hL⟩ := isPolarization_iff_exists_eq_mumfordPicardZeroMap.mp (hφ.baseChange s)
+  -- `Spec Ω` as a scheme over itself, seen over `S`, is the point `s`.
+  let e : (Over.map s).obj (Over.mk (𝟙 (Spec (.of Ω)))) ≅ Over.mk s :=
+    Over.isoMk (Iso.refl _) (by simp)
+  let F := rigidifiedPicardZeroFunctorBaseChangeIso G s
+  obtain ⟨a, h⟩ := mumfordPicardZeroHom_surjective_of_isAmple (G := G') hc (𝟙 _)
+    ((LineBundleClass.isAmple_pullback_iff_of_isIso _ _).mpr ha)
+    (F.inv.app _ ((rigidifiedPicardZeroFunctor G).map e.hom.op y))
+  rw [mumfordPicardZeroHom_apply, ← hL, baseChangePointMap_app] at h
+  have h' := congrArg (F.hom.app _) h
+  simp only [F, Iso.inv_hom_id_app_apply] at h'
+  refine ⟨⟨e.inv ≫ baseChangePointToBase G.hom s a⟩,
+    (types_congr_hom (φ.naturality e.inv.op) ⟨baseChangePointToBase G.hom s a⟩).trans <|
+      (congrArg ((rigidifiedPicardZeroFunctor G).map e.inv.op) h').trans ?_⟩
+  rw [← ConcreteCategory.comp_apply, ← Functor.map_comp, ← op_comp, e.inv_hom_id, op_id,
+    CategoryTheory.Functor.map_id, ConcreteCategory.id_apply]
 
 end Group
 

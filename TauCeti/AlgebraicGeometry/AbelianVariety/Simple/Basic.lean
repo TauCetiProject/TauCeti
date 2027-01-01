@@ -48,6 +48,8 @@ factor is a closed immersion that is not an isomorphism.
 
 ## Main results
 
+* `AbelianVariety.exists_isSimple_isClosedImmersion`: an abelian variety of nonzero dimension has a
+  simple abelian subvariety.
 * `AbelianVariety.IsSimple.of_baseChange` shows that simplicity descends along field extensions.
 * `AbelianVariety.IsSimple.baseChange_of_isAlgClosed` transfers simplicity over an algebraically
   closed extension to every algebraic extension of the ground field.
@@ -70,6 +72,8 @@ factor is a closed immersion that is not an isomorphism.
 * `AbelianVariety.IsSimple.isUnit_iff_ne_zero`: the units of `End0 A` are exactly its nonzero
   elements.
 * `AbelianVariety.IsSimple.divisionRingEnd0`: `End0 A` is a division ring.
+* `AbelianVariety.IsSimple.isLocalRing_end_withCoefficients`: the endomorphism ring of a simple
+  abelian variety in the category of abelian varieties with rational homomorphisms is local.
 * `AbelianVariety.not_isSimple_of_comp_eq_id_piObj_const`: an abelian variety having a power with
   at least two factors of a positive-dimensional abelian variety as a retract with rational
   coefficients is not simple.
@@ -128,6 +132,21 @@ theorem dim_lt_of_isClosedImmersion_of_not_isIso (i : B ⟶ A)
     exact hi (isIso_of_isIso_toSchemeHom i)
   exact he.isInducing.topologicalKrullDim_lt hd
     (topologicalKrullDim_ne_top_of_locallyOfFiniteType B.toOver.hom)
+
+/-- An abelian variety of nonzero dimension has a simple abelian subvariety. -/
+theorem exists_isSimple_isClosedImmersion (hA : A.dim ≠ 0) :
+    ∃ (B : AbelianVariety K) (i : B ⟶ A), IsSimple B ∧ IsClosedImmersion (Hom.toSchemeHom i) := by
+  induction hd : A.dim using WellFoundedLT.induction generalizing A with
+  | ind d ih =>
+  by_cases h : IsSimple A
+  · exact ⟨A, 𝟙 A, h, by rw [Hom.toSchemeHom_id]; infer_instance⟩
+  -- Otherwise `A` has a proper abelian subvariety `C` of nonzero dimension.
+  obtain ⟨C, i, hi, hC, hiso⟩ : ∃ (C : AbelianVariety K) (i : C ⟶ A),
+      IsClosedImmersion (Hom.toSchemeHom i) ∧ C.dim ≠ 0 ∧ ¬ IsIso i := by
+    by_contra! h'
+    exact h ⟨hA, fun i hi ↦ or_iff_not_imp_left.mpr (h' _ i hi)⟩
+  obtain ⟨B, j, hB, hj⟩ := ih _ (hd ▸ dim_lt_of_isClosedImmersion_of_not_isIso i hiso) hC rfl
+  exact ⟨B, j ≫ i, hB, by rw [Hom.toSchemeHom_comp]; infer_instance⟩
 
 /-- Simplicity is preserved by isomorphisms over the ground field. -/
 theorem IsSimple.of_iso (hA : IsSimple A) (e : A ≅ B) : IsSimple B := by
@@ -247,31 +266,14 @@ multiple of an isogeny. -/
 theorem IsSimple.isIso_of_ne_zero {X Y : WithCoefficients ℚ K} (hY : IsSimple Y.toAbelianVariety)
     (hdim : X.toAbelianVariety.dim ≤ Y.toAbelianVariety.dim) {f : X ⟶ Y} (hf : f ≠ 0) :
     IsIso f := by
-  obtain ⟨A⟩ := X
-  obtain ⟨B⟩ := Y
   obtain ⟨n, g, hn, hg⟩ :=
-    CoefficientHom.exists_zsmul_eq_ofHom (WithCoefficients.homLinearEquiv _ _ f)
-  let u : ℚˣ := Units.mk0 n (Int.cast_ne_zero.mpr hn)
-  let G : (⟨A⟩ : WithCoefficients ℚ K) ⟶ ⟨B⟩ :=
-    (WithCoefficients.homLinearEquiv _ _).symm (CoefficientHom.ofHom ℚ g)
-  -- Clearing the denominator `n` turns `f` into the image of the integral homomorphism `g`.
-  have hfg : u • f = G := by
-    apply (WithCoefficients.homLinearEquiv _ _).injective
-    simpa only [G, u, Units.smul_def, Units.val_mk0, Int.cast_smul_eq_zsmul, map_zsmul,
-      LinearEquiv.apply_symm_apply] using hg
-  have hg1 : g ≠ 1 := by
-    rintro rfl
-    rw [show G = 0 by simp only [G, CoefficientHom.ofHom_one, map_zero],
-      smul_eq_zero_iff_eq] at hfg
-    exact hf hfg
-  have : IsIso G := by
-    have := ((hY.isIsogeny_iff_ne_one hdim).mpr hg1).isIso_coefficientFunctor_map ℚ
-    rw [show G = _ from (eqToHom_coefficientFunctor_map_eq ℚ g).symm]
-    infer_instance
-  rw [← inv_smul_smul u f, hfg]
-  refine ⟨u • inv G, ?_, ?_⟩ <;>
-    simp only [Linear.units_smul_comp, Linear.comp_units_smul, IsIso.hom_inv_id, IsIso.inv_hom_id,
-      smul_smul, mul_inv_cancel, inv_mul_cancel, one_smul]
+    CoefficientHom.exists_zsmul_eq_ofHom (WithCoefficients.homLinearEquiv X Y f)
+  refine (WithCoefficients.isIso_iff_isIsogeny_of_zsmul_eq_ofHom hn hg).mpr
+    ((hY.isIsogeny_iff_ne_one hdim).mpr ?_)
+  rintro rfl
+  rw [CoefficientHom.ofHom_one, ← map_zsmul, LinearEquiv.map_eq_zero_iff,
+    ← Int.cast_smul_eq_zsmul ℚ, smul_eq_zero_iff_right (Int.cast_ne_zero.mpr hn)] at hg
+  exact hf hg
 
 /-- Every nonzero element of the rational endomorphism algebra of a simple abelian variety is a
 unit. -/
@@ -325,6 +327,13 @@ noncomputable abbrev IsSimple.divisionRingEnd0 (hA : IsSimple A) : DivisionRing 
       rw [← Algebra.smul_def, ← smul_one_smul ℚ q a, NNRat.smul_def, mul_one]
     qsmul := (· • ·)
     qsmul_def q a := Algebra.smul_def q a }
+
+/-- In the category of abelian varieties with rational homomorphisms, the endomorphism ring of a
+simple abelian variety is local: it is a division ring. -/
+theorem IsSimple.isLocalRing_end_withCoefficients {X : WithCoefficients ℚ K}
+    (hX : IsSimple X.toAbelianVariety) : IsLocalRing (CategoryTheory.End X) := by
+  let := hX.divisionRingEnd0
+  exact (WithCoefficients.endAlgEquiv X).symm.toRingEquiv.isLocalRing
 
 /-! ### Invariance under isogeny -/
 

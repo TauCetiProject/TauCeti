@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Rotation
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.Regularity
 import TauCeti.Geometry.Symplectic.Floer.Cap.FramedCap
-import TauCeti.Geometry.Symplectic.Floer.Cap.FreeHomotopy
+import TauCeti.Geometry.Symplectic.Floer.Cap.Rotation.Cylinder
 import TauCeti.Geometry.Symplectic.Manifold.ConleyZehnder.Rotation
 import TauCeti.Topology.Instances.Real.Periodic
 
@@ -27,7 +26,8 @@ The rotation enters the graded commutativity of the pair-of-pants product: the e
 `w ↦ 1 - w` of the two inputs turns the output end by half a period.
 
 * The annulus runs inside the orbit, so it has no area, and the Hamiltonian term of the action is an
-  integral over one period. So the action is unchanged.
+  integral over one period. So the action is unchanged
+  (`TauCeti.Floer.SphericalCapClass.action_transportAlong_rotationHomotopy`).
 * In a symplectic frame over the disc, extended with period one along the orbit, the linearized flow
   along `x` is a path `A` of symplectic maps with `A(t + 1) = A(t) A(1)`, and the one along `x'` is
   `t ↦ A(t + θ) A(θ)⁻¹`. The two have the same Conley–Zehnder index
@@ -46,9 +46,14 @@ In the namespace `TauCeti.Floer.CappedOrbit`:
 
 * `action_rotate`, `conleyZehnderIndex_rotate` and `grading_rotate`: the action, the Conley–Zehnder
   index and the grading of a rotated capped orbit.
-* `rotateEquiv_vadd`: the rotation of capped orbits commutes with recapping.
+* `rotateEquiv_rotateEquiv`, `rotateEquiv_zero` and `rotateEquiv_vadd`: rotations of capped orbits
+  compose, the rotation by `0` is the identity, and rotation commutes with recapping.
 * `hamiltonianAction_hamiltonianRotateEquiv` and `hamiltonianGrading_hamiltonianRotateEquiv`: the
-  rotation preserves the action and the grading of the capped orbits of a Hamiltonian.
+  rotation preserves the action and the grading of the capped orbits of a Hamiltonian of period one
+  in time.
+* `hamiltonianAction_hamiltonianRotateEquiv_zero` and
+  `hamiltonianGrading_hamiltonianRotateEquiv_zero`: for the rotation by `0` this holds without
+  periodicity of the Hamiltonian in time.
 
 ## References
 
@@ -83,8 +88,8 @@ variable {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
 variable [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [SigmaCompactSpace M]
 
 /-- **The Conley–Zehnder index along a rotated disc.** Let `f` be a loop of period one, and let `Ψ`
-be a continuous family of linear maps `Ψ t : T_{f 0} M → T_{f t} M` preserving `σ`, with `Ψ 0 = 1`
-and `Ψ (t + 1) = Ψ t ∘ Ψ 1`, such as a linearized flow along a one-periodic orbit. The index of the
+be a continuous family of linear maps `Ψ t : T_{f 0} M → T_{f t} M` preserving `σ`, with
+`Ψ (t + 1) = Ψ t ∘ Ψ 1`, such as a linearized flow along a one-periodic orbit. The index of the
 path `t ↦ Ψ (t + θ) ∘ (Ψ θ)⁻¹` along the rotated loop `t ↦ f (t + θ)`, read in a disc of `f` with
 the annulus of the rotation glued to it, is the index of `Ψ` along `f`, read in the disc. The paths
 enter as `Φ'` and `Φ`, over the loops `γ'` and `γ` on the unit interval. -/
@@ -92,7 +97,7 @@ theorem RawCap.conleyZehnderIndex_transportAlong_rotationHomotopy (hσ : σ.IsNo
     (hf : Continuous f) (hp : Periodic f 1)
     (hΨ : Continuous fun q : ℝ × TangentSpace I (f 0) ↦
       (⟨f q.1, Ψ q.1 q.2⟩ : TangentBundle I M))
-    (hΨσ : ∀ t u v, σ.eval₂ (f t) (Ψ t u) (Ψ t v) = σ.eval₂ (f 0) u v) (hΨ₀ : ∀ v, Ψ 0 v = v)
+    (hΨσ : ∀ t u v, σ.eval₂ (f t) (Ψ t u) (Ψ t v) = σ.eval₂ (f 0) u v)
     (hΨ₁ : ∀ t v, Ψ (t + 1) v = Ψ t (Ψ 1 v)) (θ : ℝ) {x x' : M} {γ : Ω M x} {γ' : Ω M x'}
     (hγ : ∀ t : 𝕀, γ t = f t) (hγ' : ∀ t : 𝕀, γ' t = f (t + θ))
     (hcap : ∃ u, IsSmoothBasedCap I γ u) (hcap' : ∃ u, IsSmoothBasedCap I γ' u)
@@ -135,7 +140,7 @@ theorem RawCap.conleyZehnderIndex_transportAlong_rotationHomotopy (hσ : σ.IsNo
       (fun q ↦ by simp [G, hfP]) hD r t
   exact (congrArg _ (transportAlong_fromPath_mk_eq_transportPath _ d)).trans <|
     (conleyZehnderIndex_fromPath_mk_eq hσ hcap' (transportPath G D) hlift hγΓ' hΦ' hΦ'σ).trans <|
-      (frameConleyZehnderIndex_eq_of_apply_add hΨ hΨσ hΨ₀ hΨ₁
+      (frameConleyZehnderIndex_eq_of_apply_add hΨ hΨσ hΨ₁
         (SymplecticFrameSpace.isSymplecticFrame_of_point_eq hP hfP)
         (fun t ↦ SymplecticFrameSpace.frame_apply_congr (hPp t)) θ
         (SymplecticFrameSpace.isSymplecticFrame_of_point_eq (g := γ) Γ.continuous hγΓ)
@@ -176,38 +181,12 @@ theorem action_rotate {Ham Ham' : ℝ → M → ℝ} (hHam : Periodic Ham 1)
     (q : OrbitCapClass ω c x) :
     action hX' hσ hdσ hω Ham' ⟨x', OrbitCapClass.rotate hx q⟩ = action hX hσ hdσ hω Ham ⟨x, q⟩ := by
   have hxs := contractiblePeriodicSolutions_subset x.property
-  have hxp := periodic_of_mem_periodicSolutions hxs
-  have hxc : ContMDiff 𝓘(ℝ, ℝ) I ((⊤ : ℕ∞) : WithTop ℕ∞) x.val :=
-    contMDiff_of_contMDiff_of_forall_hasMFDerivAt_timeDependent hX (mem_periodicSolutions.1 hxs).1
-  have harea := SphericalCapClass.area_transportAlong_of_forall_apply_eq
-    (rotationHomotopy (continuous_of_mem_periodicSolutions hxs) hxp θ (orbitLoop_apply x)
-      fun t ↦ (orbitLoop_apply x' t).trans (hx t))
-    (f := x.val ∘ fun z : ℝ × ℝ ↦ z.2 + z.1 * θ)
-    (hxc.comp (by fun_prop : ContDiff ℝ _ fun z : ℝ × ℝ ↦ z.2 + z.1 * θ).contMDiff)
-    (fun z ↦ by simpa only [comp_apply, add_right_comm z.2] using hxp (z.2 + z.1 * θ))
-    (fun s t ↦ by simp) (hω _) (hω _)
-    (exists_isSmoothBasedCap_orbitLoop hX x) (exists_isSmoothBasedCap_orbitLoop hX' x')
-    (OrbitCapClass.toSphericalCapClass q)
-  rw [rectangleIntegral_comp_real σ (hxc.mdifferentiable (by simp)) (by fun_prop), sub_zero]
-    at harea
-  -- The Hamiltonian term is the integral of a function of period one over a shifted period.
-  have hper : Periodic (fun t ↦ Ham t (x.val t)) 1 := fun t ↦ by simp only [hHam t, hxp t]
-  have hham : ∫ t in 0..1, Ham' t ((orbitLoop x').extend t) =
-      ∫ t in 0..1, Ham t ((orbitLoop x).extend t) := by
-    have hext {Y : ℝ → (x : M) → TangentSpace I x} (y : contractiblePeriodicSolutions Y 1) {t : ℝ}
-        (ht : t ∈ uIcc 0 1) : (orbitLoop y).extend t = y.val t := by
-      rw [uIcc_of_le zero_le_one] at ht
-      rw [Path.extend_apply _ ht, orbitLoop_apply]
-    calc _ = ∫ t in 0..1, Ham (t + θ) (x.val (t + θ)) :=
-          intervalIntegral.integral_congr fun t ht ↦ by simp only [hext x' ht, hHam', hx]
-      _ = ∫ t in 0..1, Ham t (x.val t) := by
-          rw [intervalIntegral.integral_comp_add_right (fun t ↦ Ham t (x.val t)), zero_add,
-            add_comm 1 θ]
-          simpa only [zero_add] using hper.intervalIntegral_add_eq θ 0
-      _ = _ := intervalIntegral.integral_congr fun t ht ↦ by simp only [hext x ht]
-  rw [action_def, action_def, SphericalCapClass.action_eq_neg_area_add,
-    SphericalCapClass.action_eq_neg_area_add, OrbitCapClass.toSphericalCapClass_transportAlong,
-    harea, hham]
+  rw [action_def, action_def, OrbitCapClass.toSphericalCapClass_transportAlong]
+  exact SphericalCapClass.action_transportAlong_rotationHomotopy
+    (contMDiff_of_contMDiff_of_forall_hasMFDerivAt_timeDependent hX
+      (mem_periodicSolutions.1 hxs).1) (periodic_of_mem_periodicSolutions hxs)
+    (orbitLoop_apply x) (fun t ↦ (orbitLoop_apply x' t).trans (hx t)) _ _ hHam
+    (fun t ↦ funext (hHam' t)) _ _ _
 
 end Action
 
@@ -233,16 +212,6 @@ theorem conleyZehnderIndex_rotate (hXp : Periodic X 1) (hX'X : ∀ t y, X' t y =
   have hγ' := (mem_periodicSolutions.1 (contractiblePeriodicSolutions_subset x'.property)).1
   have hX₁ := hX.of_le (m := 1) (by simp)
   have hX'₁ := hX'.of_le (m := 1) (by simp)
-  -- The linearized flow along the orbit started at the time `θ`, for any field and curve.
-  have hrot {Y : ℝ → (x : M) → TangentSpace I x} (hY : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
-      (fun p : ℝ × M ↦ (⟨p.2, Y p.1 p.2⟩ : TangentBundle I M))) {δ : ℝ → M} {θ : ℝ}
-      (hYX : ∀ t y, Y t y = X (t + θ) y) (hδ : δ = fun t ↦ x.val (t + θ))
-      (hδY : ∀ u, HasMFDerivAt 𝓘(ℝ, ℝ) I δ u ((1 : ℝ →L[ℝ] ℝ).smulRight (Y u (δ u)))) (t : ℝ)
-      (v : TangentSpace I (x.val 0)) :
-      (linearizedFlowAlong hY hδY t (linearizedFlowAlong hX₁ hγ θ v) : E) =
-        linearizedFlowAlong hX₁ hγ (t + θ) v := by
-    subst hδ
-    exact linearizedFlowAlong_comp_add_right_apply hX₁ hγ hY hYX hδY t v
   rw [conleyZehnderIndex_def, conleyZehnderIndex_def,
     OrbitCapClass.toSphericalCapClass_transportAlong]
   generalize OrbitCapClass.toSphericalCapClass q = q
@@ -252,15 +221,11 @@ theorem conleyZehnderIndex_rotate (hXp : Periodic X 1) (hX'X : ∀ t y, X' t y =
   exact RawCap.conleyZehnderIndex_transportAlong_rotationHomotopy hσ.isNondegenerate _ _
     (continuous_linearizedFlowAlong hX₁ hγ)
     (fun t ↦ eval₂_linearizedFlowAlong hσ.isClosed hXH hHam (hX.of_le (by simp)) hγ t)
-    (linearizedFlowAlong_zero hX₁ hγ)
-    (fun t v ↦ (hrot hX₁ (fun t y ↦ by rw [hXp]) (funext fun t ↦
-      (periodic_of_mem_periodicSolutions hxs t).symm) hγ t v).symm) θ _ _ _ _
-    (Φ := orbitLinearizedFlow hX₁ x) _ _ (Φ' := orbitLinearizedFlow hX'₁ x') _ _
-    (fun t v ↦ (orbitLinearizedFlow_apply hX₁ x t v).trans
-      (linearizedFlowAlong_apply hX₁ hγ t v).symm)
-    (fun t v ↦ (orbitLinearizedFlow_apply hX'₁ x' t _).trans
-      ((linearizedFlowAlong_apply hX'₁ hγ' t _).symm.trans
-        (hrot hX'₁ hX'X (funext hx) hγ' t v))) D
+    (linearizedFlowAlong_add_period_apply hX₁ hγ hXp (periodic_of_mem_periodicSolutions hxs)) θ
+    _ _ _ _ (Φ := orbitLinearizedFlow hX₁ x) _ _ (Φ' := orbitLinearizedFlow hX'₁ x') _ _
+    (orbitLinearizedFlow_apply_eq_linearizedFlowAlong hX₁ x hγ)
+    (fun t v ↦ (orbitLinearizedFlow_apply_eq_linearizedFlowAlong hX'₁ x' hγ' t _).trans
+      (linearizedFlowAlong_comp_add_right_apply hX₁ hγ hX'₁ hX'X hx hγ' t v)) D
 
 /-- **The grading of a rotated capped orbit.** Let the field `X` have period one in time, and let
 `x'` be the orbit `x` rotated by `θ`, an orbit of the field `X' t = X (t + θ)`. The grading of `x'`
@@ -344,6 +309,28 @@ theorem rotateEquiv_mk {θ : ℝ} (hX'X : ∀ t, X' t = X (t + θ))
     Subtype.ext (funext fun t ↦ (hx t).trans (rotateEquiv_fst_val hX'X ⟨x, q⟩ t).symm)
   rfl
 
+/-- **Rotating twice is rotating by the sum of the angles.** -/
+@[simp]
+theorem rotateEquiv_rotateEquiv {X'' : ℝ → (x : M) → TangentSpace I x} {θ θ' : ℝ}
+    (hX'X : ∀ t, X' t = X (t + θ)) (hX''X' : ∀ t, X'' t = X' (t + θ')) (p : CappedOrbit ω c X) :
+    rotateEquiv θ' hX''X' (rotateEquiv θ hX'X p) =
+      rotateEquiv (θ + θ') (fun t ↦ by rw [hX''X', hX'X, add_assoc, add_comm θ']) p := by
+  obtain ⟨x, q⟩ := p
+  rw [rotateEquiv_mk hX'X (rotateEquiv_fst_val hX'X ⟨x, q⟩) q,
+    rotateEquiv_mk hX''X' (x' := (rotateEquiv (θ + θ')
+      (fun t ↦ by rw [hX''X', hX'X, add_assoc, add_comm θ']) ⟨x, q⟩).1)
+      (fun t ↦ by simp only [rotateEquiv_fst_val, add_assoc, add_comm θ']),
+    OrbitCapClass.rotate_rotate]
+  exact (rotateEquiv_mk _ _ q).symm
+
+/-- **Rotating by `0` is the identity.** -/
+@[simp]
+theorem rotateEquiv_zero (hX : ∀ t, X t = X (t + 0)) (p : CappedOrbit ω c X) :
+    rotateEquiv 0 hX p = p := by
+  obtain ⟨x, q⟩ := p
+  rw [rotateEquiv_mk hX (x' := x) (fun t ↦ by rw [add_zero]), OrbitCapClass.rotate_zero,
+    OrbitCapClass.congrOrbit_refl]
+
 /-- **The rotation of capped orbits commutes with recapping.** Rotating the capped orbit
 `⟨x, B +ᵥ q⟩` gives the rotated capped orbit of `⟨x, q⟩`, recapped by `B`. -/
 @[simp]
@@ -402,6 +389,28 @@ theorem hamiltonianGrading_hamiltonianRotateEquiv
   have hx := rotateEquiv_fst_val (fun t ↦ by rw [hH]) p
   (congrArg _ (rotateEquiv_mk _ hx p.2)).trans
     (grading_rotate _ _ _ _ _ _ _ _ (fun t ↦ by simp only [hHp t]) (fun t y ↦ by rw [hH]) hx p.2)
+
+/-- The rotation by `0` preserves the action for any time-dependent Hamiltonian, whether or not it
+is periodic in time. -/
+theorem hamiltonianAction_hamiltonianRotateEquiv_zero
+    (hω : ∀ y a, ω (hurewiczIntHom M y 1 a) = sphereIntegralHom y hσ₁ hdσ a)
+    (hH : ∀ t, Ham' t = Ham (t + 0))
+    (p : CappedOrbit ω c fun t ↦ σ.hamiltonianVectorField (Ham t)) :
+    hamiltonianAction hσ hω hHam' (hamiltonianRotateEquiv 0 hH p) =
+      hamiltonianAction hσ hω hHam p := by
+  obtain rfl : Ham' = Ham := funext fun t ↦ by rw [hH, add_zero]
+  rw [rotateEquiv_zero]
+
+/-- The rotation by `0` preserves the grading for any time-dependent Hamiltonian, whether or not it
+is periodic in time. -/
+theorem hamiltonianGrading_hamiltonianRotateEquiv_zero
+    (hc : ∀ y a, c (hurewiczIntHom M y 1 a) = hσ.isNondegenerate.firstChernHom y a)
+    (hH : ∀ t, Ham' t = Ham (t + 0))
+    (p : CappedOrbit ω c fun t ↦ σ.hamiltonianVectorField (Ham t)) :
+    hamiltonianGrading hσ hc hHam' (hamiltonianRotateEquiv 0 hH p) =
+      hamiltonianGrading hσ hc hHam p := by
+  obtain rfl : Ham' = Ham := funext fun t ↦ by rw [hH, add_zero]
+  rw [rotateEquiv_zero]
 
 end Hamiltonian
 

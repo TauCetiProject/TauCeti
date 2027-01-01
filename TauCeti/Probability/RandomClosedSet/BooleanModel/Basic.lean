@@ -41,6 +41,10 @@ nonempty compact sets carry the Borel σ-algebra of the Hausdorff metric,
   is hit by finitely many of the translated grains, the union set is closed.
 * `MeasureTheory.Measure.prod_smul_setOf_vadd_inter_nonempty` computes the intensity of
   germ-grain pairs whose translated grain hits a closed set `C` as `γ ∫⁻ λ_d(K - C) dQ`.
+* `TauCeti.IsBooleanModel.integrable_volume_real_add`,
+  `TauCeti.IsBooleanModel.toReal_lintegral_volume_add`: the parallel volume `λ_d(K + C)` of the
+  grain by a compact set `C` is integrable, and its lower integral, read as a real number, is its
+  Bochner integral.
 * `TauCeti.IsBooleanModel.hasLaw_hitCount`: the number of translated grains hitting a compact set
   `C` is Poisson with the finite mean `γ ∫⁻ λ_d(K - C) dQ`.
 * `TauCeti.IsBooleanModel.ae_isClosed_booleanSet`: the union set is almost surely closed.
@@ -239,6 +243,28 @@ theorem ofReal_mul_lintegral_volume_sub_lt_top (h : IsBooleanModel P κ X G γ Q
     ENNReal.ofReal γ * ∫⁻ K, volume ((K : Set (EuclideanSpace ℝ (Fin d))) - C) ∂Q < ∞ := by
   simp_rw [sub_eq_add_neg]
   exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top (h.meanVolume_lt_top _ hC.neg)
+
+/-- For a Boolean model and a compact set `C`, the parallel volume `λ_d(K + C)` of the grain is
+integrable. -/
+theorem integrable_volume_real_add (h : IsBooleanModel P κ X G γ Q)
+    {C : Set (EuclideanSpace ℝ (Fin d))} (hC : IsCompact C) :
+    Integrable (fun K : NonemptyCompacts (EuclideanSpace ℝ (Fin d)) ↦
+      volume.real ((K : Set (EuclideanSpace ℝ (Fin d))) + C)) Q := by
+  simp_rw [measureReal_def]
+  exact integrable_toReal_of_lintegral_ne_top
+    (volume.measurable_measure_coe_add (measurableSet_setOf_vadd_inter_nonempty
+      hC.isClosed.neg)).aemeasurable (h.meanVolume_lt_top C hC).ne
+
+/-- For a Boolean model and a compact set `C`, the mean parallel volume `∫⁻ λ_d(K + C) dQ`, read
+as a real number, is the Bochner integral of the real parallel volume. -/
+theorem toReal_lintegral_volume_add (h : IsBooleanModel P κ X G γ Q)
+    {C : Set (EuclideanSpace ℝ (Fin d))} (hC : IsCompact C) :
+    (∫⁻ K, volume ((K : Set (EuclideanSpace ℝ (Fin d))) + C) ∂Q).toReal =
+      ∫ K, volume.real ((K : Set (EuclideanSpace ℝ (Fin d))) + C) ∂Q := by
+  have hm := volume.measurable_measure_coe_add (E := EuclideanSpace ℝ (Fin d))
+    (measurableSet_setOf_vadd_inter_nonempty hC.isClosed.neg)
+  simp_rw [measureReal_def]
+  exact (integral_toReal hm.aemeasurable (ae_lt_top hm (h.meanVolume_lt_top C hC).ne)).symm
 
 /-- For a Boolean model, the intensity of the germ-grain pairs whose translated grain
 hits a compact set is finite. -/
