@@ -142,6 +142,7 @@ theorem mem_smoothLocus_of_disjoint_algebraMapSubmonoid {R A : Type*} [CommRing 
   have : FormallySmooth R Tq := .comp R T Tq
   let e := (algebraMapSubmonoid A M).algEquivAtPrimeOfLiesOver
     (Localization.AtPrime (q.asIdeal.under A)) Tq (q.asIdeal.under A) q.asIdeal
+  simp only [smoothLocus, Set.mem_ofPred_eq, PrimeSpectrum.comap_asIdeal]
   exact .of_equiv (e.symm.restrictScalars R)
 
 /-- **Smoothness spreads out from the generic fibre.** Let `A` be an algebra of finite type over a

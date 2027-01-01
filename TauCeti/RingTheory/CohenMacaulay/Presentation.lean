@@ -50,7 +50,7 @@ theorem isCohenMacaulay_localization_atMaximal
   have := P.finitePresentation_of_isFinite
   rcases lt_or_ge (Nat.card ι) (Nat.card σ) with hlt | hcard
   · have : IsNoetherianRing A := Algebra.FiniteType.isNoetherianRing k A
-    rw [show P.dimension = 0 from Nat.sub_eq_zero_of_le hlt.le] at hdim
+    rw [dimension, Nat.sub_eq_zero_of_le hlt.le] at hdim
     have : Ring.KrullDimLE 0 A := Ring.krullDimLE_iff.mpr (by exact_mod_cast hdim)
     have : Ring.KrullDimLE 0 (Localization.AtPrime m) :=
       .of_isLocalization m m.mem_minimalPrimes_of_krullDimLE_zero _

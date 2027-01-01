@@ -145,14 +145,16 @@ theorem exists_ringEquiv_localization_atPrime_prod {R₁ R₂ : Type*} [CommSemi
   obtain ⟨P, _, rfl⟩ | ⟨P, _, rfl⟩ := (ideal_prod_prime q).mp inferInstance
   · let := (RingHom.fst R₁ R₂).toAlgebra
     have hP : P.comap (RingHom.fst R₁ R₂) = P.prod ⊤ := by simp [Ideal.prod]
-    have : P.LiesOver (P.prod (⊤ : Ideal R₂)) := ⟨hP.symm⟩
+    have : P.LiesOver (P.prod (⊤ : Ideal R₂)) :=
+      ⟨by rw [under_def, RingHom.algebraMap_toAlgebra, hP]⟩
     let e := (Submonoid.powers ((1, 0) : R₁ × R₂)).algEquivAtPrimeOfLiesOver T
       (Localization.AtPrime P) (P.prod ⊤) P
     refine .inl ⟨P, inferInstance, hP, e.toRingEquiv, fun x ↦ (e.commutes x).trans ?_⟩
     rw [IsScalarTower.algebraMap_apply _ R₁, RingHom.algebraMap_toAlgebra, RingHom.coe_fst]
   · let := (RingHom.snd R₁ R₂).toAlgebra
     have hP : P.comap (RingHom.snd R₁ R₂) = Ideal.prod ⊤ P := by simp [Ideal.prod]
-    have : P.LiesOver (Ideal.prod (⊤ : Ideal R₁) P) := ⟨hP.symm⟩
+    have : P.LiesOver (Ideal.prod (⊤ : Ideal R₁) P) :=
+      ⟨by rw [under_def, RingHom.algebraMap_toAlgebra, hP]⟩
     let e := (Submonoid.powers ((0, 1) : R₁ × R₂)).algEquivAtPrimeOfLiesOver T
       (Localization.AtPrime P) (Ideal.prod ⊤ P) P
     refine .inr ⟨P, inferInstance, hP, e.toRingEquiv, fun x ↦ (e.commutes x).trans ?_⟩

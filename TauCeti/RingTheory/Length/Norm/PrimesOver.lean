@@ -77,7 +77,8 @@ theorem ordFrac_norm_eq_finprod_primesOver (r : L) :
   have : Module.Finite A B := Module.Finite.of_isLocalization A₀ B₀ p.primeCompl
   have : IsLocalRing A := IsLocalization.AtPrime.isLocalRing A p
   let _ : Algebra B L := (IsLocalization.lift hS).toAlgebra
-  have : IsScalarTower B₀ B L := .of_algebraMap_eq' (IsLocalization.lift_comp hS).symm
+  have : IsScalarTower B₀ B L := .of_algebraMap_eq' <| by
+    rw [RingHom.algebraMap_toAlgebra, IsLocalization.lift_comp]
   have : IsScalarTower A₀ B L := .to₁₃₄ A₀ B₀ B L
   have : IsScalarTower A B L := .of_algebraMap_eq' <| IsLocalization.ringHom_ext p.primeCompl <| by
     simp only [RingHom.comp_assoc, ← IsScalarTower.algebraMap_eq]

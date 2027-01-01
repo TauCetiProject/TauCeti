@@ -113,17 +113,15 @@ private lemma residueDegree_mul_toNat_ord_eq {U : Y.Opens} (hU : IsAffineOpen U)
     N.isLocalization_atPrime_of_liesOver _ q m.asIdeal
   let := X.presheaf.algebra_section_stalk ⟨y, g.mem_preimage.mpr hy⟩
   have := hV.isLocalization_stalk ⟨y, g.mem_preimage.mpr hy⟩
-  obtain ⟨_, hdeg⟩ := g.residueDegree_eq_finrank_of_isLocalization hU hV y hy
+  obtain ⟨_, hdeg⟩ := g.residueDegree_eq_finrank_of_isLocalization hU hV le_rfl y hy
     (T := Localization.AtPrime m.asIdeal) fun r ↦ by
-      rw [IsScalarTower.algebraMap_apply (Y.presheaf.stalk (g y)) B, hB,
+      rw [IsScalarTower.algebraMap_apply (Y.presheaf.stalk (g y)) B, hB, g.app_eq_appLE,
         ← IsScalarTower.algebraMap_apply]
-  rw [← show algebraMap Γ(X, g ⁻¹ᵁ U) (X.presheaf.stalk y) (g.app U f) =
-      X.presheaf.germ (g ⁻¹ᵁ U) y (g.mem_preimage.mpr hy) (g.app U f) from
-      congr($(X.presheaf.stalk_open_algebraMap ⟨y, g.mem_preimage.mpr hy⟩) (g.app U f)),
-    hdeg, ← m.toNat_length_quotient_eq_finrank_residueField
-    (S := Localization.AtPrime m.asIdeal), hB, ← IsScalarTower.algebraMap_apply, mul_comm,
-    ← TauCeti.Ring.ord_algebraMap_isLocalization q.primeCompl (Localization.AtPrime m.asIdeal)
-      (X.presheaf.stalk y)]
+  have hord := TauCeti.Ring.ord_algebraMap_isLocalization q.primeCompl
+    (Localization.AtPrime m.asIdeal) (X.presheaf.stalk y) (g.app U f)
+  rw [X.presheaf.stalk_open_algebraMap ⟨y, g.mem_preimage.mpr hy⟩] at hord
+  rw [hdeg, ← m.toNat_length_quotient_eq_finrank_residueField
+    (S := Localization.AtPrime m.asIdeal), hB, ← IsScalarTower.algebraMap_apply, mul_comm, ← hord]
 
 /-- **The local projection formula.** Let `g : X ⟶ Y` be a finite dominant morphism of integral
 schemes and `x` a point of `Y` whose local ring is noetherian of dimension at most one. For a
@@ -182,9 +180,9 @@ theorem finsum_residueDegree_mul_toNat_ord_eq_finrank_mul_toNat_ord (x : Y)
   rcases y with ⟨y, rfl⟩
   refine g.residueDegree_mul_toNat_ord_eq hW hV y hyV
     (Algebra.algebraMapSubmonoid Γ(X, g ⁻¹ᵁ W) p.primeCompl) (fun r ↦ ?_) hm _
-  rw [← show algebraMap Γ(Y, W) (Y.presheaf.stalk (g y)) r = Y.presheaf.germ W (g y) hxW r from
-    congr($(Y.presheaf.stalk_open_algebraMap ⟨g y, hxW⟩) r), ← IsScalarTower.algebraMap_apply,
-    IsScalarTower.algebraMap_apply Γ(Y, W) Γ(X, g ⁻¹ᵁ W) B, g.app_eq_appLE,
+  have hr := IsScalarTower.algebraMap_apply Γ(Y, W) (Y.presheaf.stalk (g y)) B r
+  rw [Y.presheaf.stalk_open_algebraMap ⟨g y, hxW⟩] at hr
+  rw [← hr, IsScalarTower.algebraMap_apply Γ(Y, W) Γ(X, g ⁻¹ᵁ W) B, g.app_eq_appLE,
     RingHom.algebraMap_toAlgebra]
 
 variable [IsLocallyNoetherian Y] in
