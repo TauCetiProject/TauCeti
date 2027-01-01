@@ -12,7 +12,6 @@ import TauCeti.FieldTheory.MilnorK.DifferentialSymbol.LeadingTerm
 import TauCeti.FieldTheory.MilnorK.FinitelyGenerated
 import TauCeti.FieldTheory.PrimeToClosure
 import TauCeti.RingTheory.Kaehler.DeRham.LogarithmicForms
-import TauCeti.RingTheory.MilnorK.Transfer.Splits
 
 /-!
 # Logarithmic forms of a field are differential symbols
@@ -91,36 +90,6 @@ section Norm
 variable {A F L : Type*} [CommRing A] [Field F] [Algebra A F] [Field L] [Algebra F L]
   [Algebra A L] [IsScalarTower A F L]
 
-/-- The norm argument for a finite separable extension `L / F`; see
-`exists_dlog_eq_finrank_nsmul`. -/
-private theorem exists_dlog_eq_finrank_nsmul_of_isSeparable [FiniteDimensional F L]
-    [Algebra.IsSeparable F L] {n : ℕ} {ω : ExteriorAlgebra F Ω[F⁄A]} {x : MilnorK L}
-    (hx : x ∈ degree L n) (h : dlog A x = KaehlerDeRham.map (IsScalarTower.toAlgHom A F L) ω) :
-    ∃ y ∈ degree F n, dlog A y = finrank F L • ω := by
-  classical
-  obtain ⟨a, ha⟩ := Field.exists_primitive_element F L
-  have hint : IsIntegral F a := .of_finite F a
-  -- Transport `x` to the simple extension `F⟮a⟯ = L`, and take its norm.
-  let e : L ≃ₐ[F] F⟮a⟯ := topEquiv.symm.trans (equivOfEq ha.symm)
-  have hx' : map (e.toAlgHom.restrictScalars A : L →+* F⟮a⟯) x ∈ degree F⟮a⟯ n :=
-    map_mem_degree _ hx
-  have h' : dlog A (map (e.toAlgHom.restrictScalars A : L →+* F⟮a⟯) x) =
-      KaehlerDeRham.map (IsScalarTower.toAlgHom A F F⟮a⟯) ω := by
-    rw [← map_dlog, h, KaehlerDeRham.map_restrictScalars_map_toAlgHom]
-  refine ⟨simpleTransfer hint n ⟨_, hx'⟩, (simpleTransfer hint n ⟨_, hx'⟩).property, ?_⟩
-  -- Over a separable closure `M` of `F`, the norm is the sum of the conjugates.
-  let M := SeparableClosure F
-  let : Algebra A M := ((algebraMap F M).comp (algebraMap A F)).toAlgebra
-  have : IsScalarTower A F M := .of_algebraMap_eq fun _ ↦ rfl
-  have hsplits (y : F⟮a⟯) : ((minpoly F y).map (algebraMap F M)).Splits :=
-    IsSepClosed.splits_codomain _ (Algebra.IsSeparable.isSeparable F y)
-  have key := congrArg Subtype.val (degreeMap_algebraMap_simpleTransfer_of_splits hint
-    (L := M) (IsSepClosed.splits_codomain _ (Algebra.IsSeparable.isSeparable F a)) ⟨_, hx'⟩)
-  simp only [Algebra.IsSeparable.finInsepDegree_eq, one_smul, finsum_eq_sum_of_fintype,
-    AddSubmonoidClass.coe_finsetSum, coe_degreeMap] at key
-  rw [e.toLinearEquiv.finrank_eq]
-  exact dlog_eq_finrank_nsmul_of_map_eq_sum hsplits h' key
-
 /-- **The norm argument for differential symbols.** Let `L / F` be a field extension and let `ω` be
 a differential form of `F` over `A`. If the pullback of `ω` to `L` is the differential symbol of a
 class of `K_nᴹ(L)`, then `[L : F] ω` is the differential symbol of a class of `K_nᴹ(F)`. Here
@@ -129,11 +98,19 @@ when `L / F` is finite separable, since otherwise `[L : F]` vanishes in `F`. -/
 theorem exists_dlog_eq_finrank_nsmul {n : ℕ} {ω : ExteriorAlgebra F Ω[F⁄A]} {x : MilnorK L}
     (hx : x ∈ degree L n) (h : dlog A x = KaehlerDeRham.map (IsScalarTower.toAlgHom A F L) ω) :
     ∃ y ∈ degree F n, dlog A y = finrank F L • ω := by
-  by_cases hfin : FiniteDimensional F L
-  swap
-  · exact ⟨0, zero_mem _, by rw [map_zero, finrank_of_not_finite hfin, zero_smul]⟩
   by_cases hsep : Algebra.IsSeparable F L
-  · exact exists_dlog_eq_finrank_nsmul_of_isSeparable hx h
+  · -- Replace `L` by its image in a separable closure of `F`, and take the transfer.
+    let φ : L →ₐ[F] SeparableClosure F := IsSepClosed.lift
+    let e : L ≃ₐ[F] φ.fieldRange := φ.equivFieldRange
+    have : Algebra.IsSeparable F φ.fieldRange := AlgEquiv.Algebra.isSeparable e
+    let : Algebra A φ.fieldRange := ((algebraMap F φ.fieldRange).comp (algebraMap A F)).toAlgebra
+    have : IsScalarTower A F φ.fieldRange := .of_algebraMap_eq fun _ ↦ rfl
+    have hx' : map (e.toAlgHom.restrictScalars A : L →+* φ.fieldRange) x ∈
+        degree φ.fieldRange n := map_mem_degree _ hx
+    refine ⟨transfer F φ.fieldRange n ⟨_, hx'⟩, SetLike.coe_mem _, ?_⟩
+    rw [dlog_transfer ⟨_, hx'⟩ (ω := ω) (by
+      rw [← map_dlog, h, KaehlerDeRham.map_restrictScalars_map_toAlgHom]),
+      e.toLinearEquiv.finrank_eq]
   · have h0 : (finrank F L : F) = 0 := by
       have h1 := Algebra.trace_algebraMap (S := L) (1 : F)
       rwa [Algebra.trace_eq_zero_of_not_isSeparable hsep, LinearMap.zero_apply, eq_comm,

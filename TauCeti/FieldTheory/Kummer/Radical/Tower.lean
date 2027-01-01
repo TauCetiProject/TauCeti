@@ -131,15 +131,6 @@ theorem le (hE : E.IsRadicalTower m)
   | sup_adjoin _ hℓ hm hd ih =>
     exact sup_le ih (adjoin_simple_le_iff.2 (hE' _ hℓ hm _ (ih hd)))
 
-/-- Finitely many elements that lie in radical towers lie in a common one. -/
-theorem exists_forall_mem {s : List K} (hs : ∀ x ∈ s, ∃ E : IntermediateField F K,
-    E.IsRadicalTower m ∧ x ∈ E) :
-    ∃ E : IntermediateField F K, E.IsRadicalTower m ∧ ∀ x ∈ s, x ∈ E := by
-  choose E hE h using hs
-  have := s.finite_toSet.to_subtype
-  exact ⟨⨆ x : {x | x ∈ s}, E x x.property, .iSup fun x ↦ hE x x.property,
-    fun x hx ↦ le_iSup (fun x : {x | x ∈ s} ↦ E x x.property) ⟨x, hx⟩ (h x hx)⟩
-
 end IsRadicalTower
 
 /-- An intermediate field is a radical tower exactly when its image under an `F`-algebra

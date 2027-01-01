@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Separable
-public import Mathlib.RingTheory.Smooth.Basic
 public import TauCeti.RingTheory.MilnorK.DifferentialSymbol
 public import TauCeti.RingTheory.MilnorK.Transfer.Finite
 import Mathlib.FieldTheory.Extension
@@ -17,21 +16,15 @@ import TauCeti.RingTheory.Kaehler.DeRham.FormallySmooth
 /-!
 # Descent of differential symbols
 
-Let `ω` be a differential form of a ring `F` over a base ring `A`. To show that `ω` is a
-differential symbol one may first pass to an extension `K` of `F` with many roots. This file has
-two general steps of the way back:
-
-* if the pullback of `ω` to `K` is the differential symbol of a class that is defined over a
-  subring `E` over which `K` is faithful and formally smooth, for instance a subfield over which `K`
-  is separable, then the pullback of `ω` to `E` is its differential symbol, since the forms on `E`
-  embed in those on `K`;
-* if `L / F` is a finite separable extension of fields and the pullback of `ω` to `L` is the
-  differential symbol of `x`, then `[L : F] ω` is that of the transfer of `x`, since the image of
-  the transfer in a splitting field is the sum of the conjugates of `x`.
+Let `ω` be a differential form of a field `F` over a base ring `A`. To show that `ω` is a
+differential symbol one may first pass to an extension of `F` with many roots. This file has the
+norm argument for the way back: if `L / F` is a finite separable extension and the pullback of `ω`
+to `L` is the differential symbol of `x`, then `[L : F] ω` is that of the transfer of `x`, since the
+image of the transfer in a splitting field is the sum of the conjugates of `x`. The descent from an
+infinite separable extension to a finite one is `TauCeti.MilnorK.dlog_eq_map_of_dlog_map_eq_map`.
 
 ## Main results
 
-* `TauCeti.MilnorK.dlog_eq_map_of_dlog_map_eq_map`: descent along a formally smooth extension.
 * `TauCeti.MilnorK.dlog_eq_finrank_nsmul_of_map_eq_sum`: the differential symbol of a class that
   becomes a sum of conjugates in a splitting field.
 * `TauCeti.MilnorK.dlog_transfer`: the differential symbol of a transfer.
@@ -42,25 +35,6 @@ public section
 open KaehlerDifferential
 
 namespace TauCeti.MilnorK
-
-/-- **Descent of differential symbols along a formally smooth extension.** Let `K` be a faithful
-formally smooth `E`-algebra over `F`, for instance a separable extension of fields, let `Ω[E⁄A]` be
-projective, and let `ω` be a form on `F`. If the differential symbol of the
-image of `y ∈ K_*ᴹ(E)` over `K` is the pullback of `ω` to `K`, then the differential symbol of `y`
-is the pullback of `ω` to `E`. -/
-theorem dlog_eq_map_of_dlog_map_eq_map {A F E K : Type*} [CommRing A] [CommRing F] [CommRing E]
-    [CommRing K] [Algebra A F] [Algebra A E] [Algebra A K] [Algebra F E] [Algebra F K] [Algebra E K]
-    [IsScalarTower A F E] [IsScalarTower A F K] [IsScalarTower A E K] [IsScalarTower F E K]
-    [Algebra.FormallySmooth E K] [FaithfulSMul E K] [Module.Projective E Ω[E⁄A]]
-    {ω : ExteriorAlgebra F Ω[F⁄A]} {y : MilnorK E}
-    (h : dlog A (map (algebraMap E K) y) = KaehlerDeRham.map (IsScalarTower.toAlgHom A F K) ω) :
-    dlog A y = KaehlerDeRham.map (IsScalarTower.toAlgHom A F E) ω := by
-  apply KaehlerDeRham.map_toAlgHom_injective_of_formallySmooth (R := A) (A := E) (B := K)
-  have hc : IsScalarTower.toAlgHom A E K = (IsScalarTower.toAlgHom F E K).restrictScalars A := by
-    ext; simp
-  rw [map_dlog, IsScalarTower.coe_toAlgHom, h, hc, KaehlerDeRham.map_restrictScalars_map_toAlgHom]
-
-section Norm
 
 variable {A : Type*} [CommRing A]
 
@@ -110,7 +84,5 @@ theorem dlog_transfer {E L : Type u} [Field E] [Field L] [Algebra A E] [Algebra 
   have key := congrArg Subtype.val (degreeMap_algebraMap_transfer_of_splits hM y)
   simpa only [Algebra.IsSeparable.finInsepDegree_eq, one_smul, AddSubmonoidClass.coe_finsetSum,
     coe_degreeMap] using key
-
-end Norm
 
 end TauCeti.MilnorK

@@ -15,7 +15,6 @@ import TauCeti.RingTheory.Valuation.Discrete.AddVal
 import TauCeti.RingTheory.Valuation.Discrete.HasExtension
 import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 import TauCeti.RingTheory.Valuation.UnitGroup
-import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # Transfers and principal units

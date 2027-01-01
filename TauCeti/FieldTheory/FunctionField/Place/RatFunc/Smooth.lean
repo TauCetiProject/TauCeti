@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Residue
+public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Basic
 public import Mathlib.RingTheory.EssentialFiniteness
 public import Mathlib.RingTheory.Smooth.Basic
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic

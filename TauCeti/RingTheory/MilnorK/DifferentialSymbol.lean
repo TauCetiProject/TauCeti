@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Smooth.Basic
 public import TauCeti.RingTheory.Derivation.LogDeriv
 public import TauCeti.RingTheory.Kaehler.DeRham.InverseCartier
 public import TauCeti.RingTheory.MilnorK.Grading
 import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.Algebra.Group.Coprime
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
+import TauCeti.RingTheory.Kaehler.DeRham.FormallySmooth
 import TauCeti.RingTheory.Kaehler.PBasis
 import TauCeti.RingTheory.Kaehler.UnramifiedBase
 
@@ -60,6 +62,7 @@ because the universal derivation of `k` over `A` has kernel `k ^ p`. Hence on
 * `TauCeti.MilnorK.dlog_mem_exteriorPower`: `dlog` maps `K_nᴹ(R)` into `⋀ⁿ_R Ω[R⁄A]`.
 * `TauCeti.MilnorK.extDeriv_dlog`: every differential symbol is closed.
 * `TauCeti.MilnorK.map_dlog`: naturality along `A`-algebra homomorphisms.
+* `TauCeti.MilnorK.dlog_eq_map_of_dlog_map_eq_map`: descent along a formally smooth extension.
 * `TauCeti.MilnorK.map_kaehlerDifferentialMap_dlog`: compatibility with a change of base ring.
 * `TauCeti.MilnorK.dlog_eq_zero_iff_dlog_eq_zero`: in characteristic `p`, the kernel of `dlog` is
   the same over all base rings whose image consists of `p`-th powers; hence so is injectivity of
@@ -165,6 +168,23 @@ theorem map_dlog (f : R →ₐ[A] S) (x : MilnorK R) :
         map_ofUnit]
       simp
   exact congr($h x)
+
+/-- **Descent of differential symbols along a formally smooth extension.** Let `K` be a faithful
+formally smooth `E`-algebra over `F`, for instance a separable extension of fields, let `Ω[E⁄A]` be
+projective, and let `ω` be a form on `F`. If the differential symbol of the
+image of `y ∈ K_*ᴹ(E)` over `K` is the pullback of `ω` to `K`, then the differential symbol of `y`
+is the pullback of `ω` to `E`. -/
+theorem dlog_eq_map_of_dlog_map_eq_map {A F E K : Type*} [CommRing A] [CommRing F] [CommRing E]
+    [CommRing K] [Algebra A F] [Algebra A E] [Algebra A K] [Algebra F E] [Algebra F K] [Algebra E K]
+    [IsScalarTower A F E] [IsScalarTower A F K] [IsScalarTower A E K] [IsScalarTower F E K]
+    [Algebra.FormallySmooth E K] [FaithfulSMul E K] [Module.Projective E Ω[E⁄A]]
+    {ω : ExteriorAlgebra F Ω[F⁄A]} {y : MilnorK E}
+    (h : dlog A (map (algebraMap E K) y) = KaehlerDeRham.map (IsScalarTower.toAlgHom A F K) ω) :
+    dlog A y = KaehlerDeRham.map (IsScalarTower.toAlgHom A F E) ω := by
+  apply KaehlerDeRham.map_toAlgHom_injective_of_formallySmooth (R := A) (A := E) (B := K)
+  have hc : IsScalarTower.toAlgHom A E K = (IsScalarTower.toAlgHom F E K).restrictScalars A := by
+    ext; simp
+  rw [map_dlog, IsScalarTower.coe_toAlgHom, h, hc, KaehlerDeRham.map_restrictScalars_map_toAlgHom]
 
 /-- **Change of base ring**: the canonical map from the forms over `A` to those over an
 `A`-algebra `B` sends the differential symbol over `A` to the differential symbol over `B`. -/

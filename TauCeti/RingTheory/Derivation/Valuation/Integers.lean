@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Derivation.Basic
+public import Mathlib.RingTheory.Valuation.Discrete.Basic
 public import Mathlib.RingTheory.Valuation.Integers
 public import TauCeti.RingTheory.Valuation.Discrete.Order
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.GroupWithZero.Range
 import TauCeti.RingTheory.Valuation.Basic
+import TauCeti.RingTheory.Valuation.Discrete.Basic
 
 /-!
 # Restricting derivations to rings of integers
@@ -36,8 +39,10 @@ For a discrete valuation and a uniformizer `t` these are all nonzero `x`. The el
 * `Derivation.algebraMap_restrictIntegers`: the restriction agrees with `D` on `O`.
 * `Derivation.valuation_apply_le_of_eq_zpow`: a derivation that preserves `O` and satisfies
   `v (D t) ≤ v t` satisfies `v (D x) ≤ v x` whenever `v x` is a power of `v t`.
+* `Derivation.valuation_apply_le_of_isUniformizer`: for a discrete valuation and a uniformizer `t`
+  the conclusion holds for every `x`.
 * `Derivation.valuation_apply_le_of_ord_eq_one`: the case of a valuation with values in `ℤᵐ⁰` and
-  an element `t` of order one, where the conclusion holds for every `x`.
+  an element `t` of order one.
 * `Derivation.valuation_apply_mul_le`, `Derivation.valuation_apply_inv_le`,
   `Derivation.valuation_apply_pow_le`, `Derivation.valuation_apply_le_of_pow`: the condition
   `v (D x) ≤ v x` is stable under products, inverses, powers, and `n`-th roots if `v n = 1`.
@@ -175,6 +180,19 @@ theorem valuation_apply_le_of_pow [LinearOrderedCommGroupWithZero Γ₀] {v : Va
   rw [Nat.succ_eq_add_one, hD, pow_succ, map_mul] at hx
   exact le_of_mul_le_mul_left hx hx0
 
+/-- Let `v` be a discrete valuation and `t` a uniformizer. If a derivation `D` maps elements of
+valuation at most `1` to elements of valuation at most `1` and `v (D t) ≤ v t`, then `v (D x) ≤ v x`
+for every `x`. -/
+theorem valuation_apply_le_of_isUniformizer [LinearOrderedCommGroupWithZero Γ₀]
+    {v : Valuation K Γ₀} [v.IsRankOneDiscrete] (D : Derivation R K K)
+    (hD : ∀ x, v x ≤ 1 → v (D x) ≤ 1) {t : K} (ht : v.IsUniformizer t) (htD : v (D t) ≤ v t)
+    (x : K) : v (D x) ≤ v x := by
+  rcases eq_or_ne x 0 with rfl | hx0
+  · simp
+  obtain ⟨_, ⟨n, rfl⟩, hn⟩ :=
+    (Valuation.IsRankOneDiscrete.generator_zpowers_eq_range K v).ge ⟨⟨x, rfl⟩, by simpa using hx0⟩
+  exact D.valuation_apply_le_of_eq_zpow hD htD (n := n) (by simp [← hn, ht.val])
+
 open scoped WithZero in
 /-- Let `v` be a valuation with values in `ℤᵐ⁰` and `t` an element of order one. If a derivation `D`
 maps elements of valuation at most `1` to elements of valuation at most `1` and `v (D t) ≤ v t`,
@@ -182,15 +200,14 @@ then `v (D x) ≤ v x` for every `x`. -/
 theorem valuation_apply_le_of_ord_eq_one {v : Valuation K ℤᵐ⁰} (D : Derivation R K K)
     (hD : ∀ x, v x ≤ 1 → v (D x) ≤ 1) {t : K} (ht : v.ord t = 1) (htD : v (D t) ≤ v t) (x : K) :
     v (D x) ≤ v x := by
-  rcases eq_or_ne x 0 with rfl | hx0
-  · simp
   have ht0 : t ≠ 0 := by
     rintro rfl
     simp at ht
-  refine D.valuation_apply_le_of_eq_zpow hD htD (n := v.ord x) ?_
-  rw [v.valuation_eq_exp_neg_ord (v.ne_zero_iff.2 hx0),
-    v.valuation_eq_exp_neg_ord (v.ne_zero_iff.2 ht0), ht, ← WithZero.exp_zsmul]
-  simp
+  have hv := v.surjective_iff_exists_ord_eq_one.2 ⟨Units.mk0 t ht0, ht⟩
+  have := Valuation.IsRankOneDiscrete.of_surjective hv
+  have ht' := (v.isUniformizer_iff_ord_eq_one_of_valueGroup_eq_top
+    (v.valueGroup_eq_top_of_surjective hv)).2 ht
+  exact D.valuation_apply_le_of_isUniformizer hD ht' htD x
 
 end Field
 

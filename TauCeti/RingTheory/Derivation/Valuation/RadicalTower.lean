@@ -14,15 +14,15 @@ import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.FieldTheory.Kummer.Cyclic
 import TauCeti.RingTheory.Derivation.Valuation.Kummer
 import TauCeti.RingTheory.Valuation.AlgebraicExtension
-import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # Logarithmic derivations along tame radical towers
 
 Let `K / F` be a field extension and `W` a valuation ring of `K`, with valuation `w`, whose
 restriction to `F` has an archimedean value group. Let `m` be a unit of `W`, and suppose that `F`
-contains a primitive `m`-th root of unity. If a derivation `δ` of `K` satisfies `w (δ x) ≤ w x` for
-all `x ∈ F`, then it does so on every radical tower of exponent `m` over `F`
+contains a primitive `ℓ`-th root of unity for every prime divisor `ℓ` of `m`. If a derivation `δ`
+of `K` satisfies `w (δ x) ≤ w x` for all `x ∈ F`, then it does so on every radical tower of exponent
+`m` over `F`
 (`IntermediateField.IsRadicalTower`): each step of the tower is a tame Kummer extension, to which
 `Derivation.valuation_apply_algebraMap_le_of_pow_eq` applies.
 
@@ -61,10 +61,12 @@ private theorem valuation_apply_le_of_eq_sup {E L : IntermediateField F K}
 
 /-- **Logarithmic derivations along tame radical towers.** Let `W` be a valuation ring of `K` whose
 restriction to the subfield `F` has an archimedean value group, and let `m` be a unit of `W` such
-that `F` contains a primitive `m`-th root of unity. If a derivation `δ` of `K` satisfies
-`w (δ x) ≤ w x` for all `x ∈ F`, then it does so on every radical tower of exponent `m` in `K`. -/
+that `F` contains a primitive `ℓ`-th root of unity for every prime divisor `ℓ` of `m`. If a
+derivation `δ` of `K` satisfies `w (δ x) ≤ w x` for all `x ∈ F`, then it does so on every radical
+tower of exponent `m` in `K`. For `m = 4`, for instance, only the root of unity `-1` is needed. -/
 theorem valuation_apply_le_of_isRadicalTower {m : ℕ}
-    [MulArchimedean (W.comap (algebraMap F K)).ValueGroup] {ζ : F} (hζ : IsPrimitiveRoot ζ m)
+    [MulArchimedean (W.comap (algebraMap F K)).ValueGroup]
+    (hζ : ∀ ℓ : ℕ, ℓ.Prime → ℓ ∣ m → ∃ ζ : F, IsPrimitiveRoot ζ ℓ)
     (hm : W.valuation (m : K) = 1)
     (hδ : ∀ x : F, W.valuation (δ (algebraMap F K x)) ≤ W.valuation (algebraMap F K x))
     {E : IntermediateField F K} (hE : E.IsRadicalTower m) :
@@ -79,14 +81,13 @@ theorem valuation_apply_le_of_isRadicalTower {m : ℕ}
         (algebraMap F ↥(E ⊔ F⟮d⟯))).ValueGroup := by
       rwa [ValuationSubring.comap_comap, ← IsScalarTower.algebraMap_eq]
     have := (W.comap (algebraMap ↥(E ⊔ F⟮d⟯) K)).mulArchimedean_valueGroup_of_isAlgebraic (K := F)
-    have hm0 : m ≠ 0 := by rintro rfl; simp at hm
+    obtain ⟨ζ, hζℓ⟩ := hζ ℓ hℓ hℓm
     obtain ⟨c, rfl⟩ := hℓm
     have hℓ1 : W.valuation (ℓ : K) = 1 := by
       have hle (a : ℕ) : W.valuation (a : K) ≤ 1 := (W.valuation_le_one_iff _).2 (natCast_mem W a)
       refine (hle ℓ).antisymm ?_
       rw [← hm, Nat.cast_mul, map_mul]
       exact mul_le_of_le_one_right' (hle c)
-    have hζℓ := hζ.pow (Nat.pos_of_ne_zero hm0) (mul_comm ℓ c)
     exact valuation_apply_le_of_eq_sup hζℓ hℓ1 hd rfl ih
 
 end Derivation

@@ -11,10 +11,10 @@ import Mathlib.FieldTheory.Galois.Basic
 import TauCeti.Data.Nat.GCD
 import TauCeti.FieldTheory.Finite.RootsOfUnity
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
-import TauCeti.FieldTheory.IntermediateField.Inclusion
 import TauCeti.FieldTheory.Kummer.Cyclic
 import TauCeti.FieldTheory.Kummer.Radical.Tower
 import TauCeti.FieldTheory.MilnorK.DifferentialSymbol.Descent
+import TauCeti.FieldTheory.MilnorK.PrincipalUnits
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.Basis
 import TauCeti.RingTheory.Derivation.Valuation.Integers
 import TauCeti.RingTheory.Derivation.Valuation.RadicalTower
@@ -197,54 +197,6 @@ private theorem exists_dlog_eq_nsmul_of_isRadicalTower {A : Type*} [CommRing A] 
     exact ⟨m * ℓ, hmp.mul_left (.of_dvd_sub_one (Fact.out : p.Prime).one_le hm), z, hz,
       by rw [hzω, mul_smul], hzV⟩
 
-omit hv in
-/-- A sum of symbols with principal unit entries over the union of radical towers comes from such a
-sum over one tower. -/
-private theorem exists_isRadicalTower_and_map_eq {m : ℕ} (O : ValuationSubring F)
-    (hK : ∀ x : K, ∃ E : IntermediateField F K, E.IsRadicalTower m ∧ x ∈ E) {n : ℕ}
-    {x : MilnorK K}
-    (hx : x ∈ principalUnitSymbolSubgroup {W | W.comap (algebraMap F K) = O} n) :
-    ∃ E : IntermediateField F K, E.IsRadicalTower m ∧
-      ∃ y ∈ principalUnitSymbolSubgroup {W : ValuationSubring E | W.comap (algebraMap F E) = O} n,
-        map (algebraMap E K) y = x := by
-  rw [principalUnitSymbolSubgroup_def] at hx
-  induction hx using AddSubgroup.closure_induction with
-  | mem x hx =>
-    obtain ⟨l, rfl, hl, rfl⟩ := hx
-    obtain ⟨E, hE, hlE⟩ := IsRadicalTower.exists_forall_mem (m := m)
-      (s := l.map Units.val) fun x _ ↦ hK x
-    obtain ⟨l, rfl⟩ : l ∈ Set.range (List.map (Units.map (algebraMap E K : E →* K))) := by
-      rw [Set.range_list_map]
-      intro u hu
-      have huE := hlE u (List.mem_map_of_mem hu)
-      exact ⟨Units.mk0 ⟨u, huE⟩ fun h ↦ u.ne_zero (congrArg Subtype.val h), Units.ext rfl⟩
-    refine ⟨E, hE, symbol l, ?_, map_symbol _ _⟩
-    rw [List.length_map]
-    refine symbol_mem_principalUnitSymbolSubgroup fun W hW ↦ ?_
-    obtain ⟨W', rfl⟩ := W.exists_comap_eq (algebraMap E K)
-    obtain ⟨u, hu, huW⟩ := hl W' (by
-      rwa [Set.mem_ofPred_eq, ValuationSubring.comap_comap, ← IsScalarTower.algebraMap_eq] at hW)
-    obtain ⟨u, hul, rfl⟩ := List.mem_map.1 hu
-    exact ⟨u, hul, ValuationSubring.mem_principalUnitGroup_comap_iff.2 huW⟩
-  | zero => exact ⟨⊥, .bot, 0, zero_mem _, map_zero _⟩
-  | add x x' _ _ hx hx' =>
-    obtain ⟨E, hE, y, hy, rfl⟩ := hx
-    obtain ⟨E', hE', y', hy', rfl⟩ := hx'
-    have key {E₁ : IntermediateField F K} (h : E₁ ≤ E ⊔ E') {z : MilnorK E₁}
-        (hz : z ∈ principalUnitSymbolSubgroup
-          {W : ValuationSubring E₁ | W.comap (algebraMap F E₁) = O} n) :
-        map (inclusion h : E₁ →+* ↥(E ⊔ E')) z ∈ principalUnitSymbolSubgroup
-          {W : ValuationSubring ↥(E ⊔ E') | W.comap (algebraMap F _) = O} n ∧
-          map (algebraMap _ K) (map (inclusion h : E₁ →+* ↥(E ⊔ E')) z) = map (algebraMap E₁ K) z :=
-      ⟨map_mem_principalUnitSymbolSubgroup _ (fun W hW ↦ by
-        rw [Set.mem_ofPred_eq, ValuationSubring.comap_comap]; exact hW) hz, by
-        rw [map_map, algebraMap_comp_inclusion]⟩
-    refine ⟨E ⊔ E', hE.sup hE', _, add_mem (key le_sup_left hy).1 (key le_sup_right hy').1, ?_⟩
-    rw [map_add, (key _ hy).2, (key _ hy').2]
-  | neg x _ hx =>
-    obtain ⟨E, hE, y, hy, rfl⟩ := hx
-    exact ⟨E, hE, -y, neg_mem hy, map_neg _ _⟩
-
 variable {A : Type*} [CommRing A] [Algebra A F] [Algebra A K] [IsScalarTower A F K] {n : ℕ}
   {ω : ExteriorAlgebra F Ω[F⁄A]}
 
@@ -274,13 +226,13 @@ private theorem exists_dlog_eq_map [Algebra.IsSeparable F K] {ι : Type*} [Linea
     (KaehlerDeRham.map_mem_logarithmicForms p (IsScalarTower.toAlgHom A F K) hω)
     fun W hW s ↦ ?_
   · obtain ⟨E, hE, hxE⟩ := hK x
-    obtain ⟨ζ, hζ⟩ := exists_isPrimitiveRoot_of_dvd_char_sub_one p F dvd_rfl
     have : MulArchimedean (W.comap (algebraMap F K)).ValueGroup := by
       rw [hW]
       have := v.mulArchimedean_valueGroup_units_valuationSubring
       exact Units.mulArchimedean_iff.1 inferInstance
     refine Derivation.valuation_apply_le_of_isRadicalTower (R := A)
-      (δ := algebraMap F K (b i) • BK.dualDerivation i) hζ
+      (δ := algebraMap F K (b i) • BK.dualDerivation i)
+      (fun _ _ ↦ exists_isPrimitiveRoot_of_dvd_char_sub_one p F)
       (W.valuation.map_natCast_eq_one_of_coprime
         (.of_dvd_sub_one (Fact.out : p.Prime).one_le dvd_rfl) (by simp)) (fun x ↦ ?_) hE x hxE
     rw [smul_apply, Module.Basis.dualDerivation_apply, ← map_D A A F K,
@@ -306,13 +258,18 @@ private theorem exists_dlog_eq_of_dlog_eq_map [Algebra.IsSeparable F K]
     ∃ x ∈ degree F n, dlog A x = ω ∧
       x ∈ TwoSidedIdeal.span (ofUnit '' (v.valuationSubring.principalUnitGroup : Set Fˣ)) := by
   -- The class is defined over a radical tower `E`, and we take its transfer to `F`.
-  obtain ⟨E, hE, y, hy, rfl⟩ := exists_isRadicalTower_and_map_eq _ hK hx
+  obtain ⟨E, hE, y, hy, rfl⟩ := exists_mem_principalUnitSymbolSubgroup_map_eq
+    (S := {E : IntermediateField F K | E.IsRadicalTower (p - 1)})
+    (fun E hE E' hE' ↦ ⟨E ⊔ E', hE.sup hE', le_sup_left, le_sup_right⟩) hK hx
   have : IsScalarTower A E K := ⟨fun a x y ↦ smul_assoc a (x : K) y⟩
   have : Algebra.FormallyEtale E K := .of_isSeparable E K
   have hyω := dlog_eq_map_of_dlog_map_eq_map hxω
   obtain ⟨m, hmp, z, hz, hzω, hzV⟩ := exists_dlog_eq_nsmul_of_isRadicalTower p hv hE
     (mem_degree_of_mem_principalUnitSymbolSubgroup hy) hyω
-    fun W hW ↦ mem_span_of_mem_principalUnitSymbolSubgroup hy hW
+    fun W hW ↦ by
+      obtain ⟨W, rfl⟩ := W.exists_comap_eq (algebraMap E K)
+      refine mem_span_of_mem_principalUnitSymbolSubgroup hy ⟨W, ?_, rfl⟩
+      rwa [ValuationSubring.comap_comap, ← IsScalarTower.algebraMap_eq] at hW
   obtain ⟨c, hc⟩ := exists_dlog_zsmul_eq_of_coprime p hmp hzω
   exact ⟨c • z, Submodule.smul_mem _ c hz, hc, TwoSidedIdeal.zsmul_mem _ _ hzV⟩
 
