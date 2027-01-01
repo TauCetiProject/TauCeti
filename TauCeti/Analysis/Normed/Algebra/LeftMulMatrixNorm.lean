@@ -25,13 +25,13 @@ submultiplicative norm, which need not be ultrametric.
 
 ## Main definitions
 
-* `Module.Basis.regularNormedRing`: the normed ring structure on `A` given by `b`.
-* `Module.Basis.regularNormedAlgebra`: over a normed field, it is a normed algebra.
+* `Module.Basis.leftMulMatrixNormedRing`: the normed ring structure on `A` given by `b`.
+* `Module.Basis.leftMulMatrixNormedAlgebra`: over a normed field, it is a normed algebra.
 
 ## Main results
 
-* `Module.Basis.isUltrametricDist_regularNormedRing`: the norm is ultrametric.
-* `Module.Basis.eq_topologicalSpace_regularNormedRing`: the norm induces the module topology.
+* `Module.Basis.isUltrametricDist_leftMulMatrixNormedRing`: the norm is ultrametric.
+* `Module.Basis.eq_topologicalSpace_leftMulMatrixNormedRing`: the norm induces the module topology.
 -/
 
 public section
@@ -51,40 +51,40 @@ variable [NormedCommRing K] [IsUltrametricDist K] [Algebra K A] (b : Module.Basi
 /-- The normed ring structure on an algebra with a finite basis `b` in which the norm of `a` is the
 largest norm of an entry of the matrix of left multiplication by `a`. Not declared as an instance
 because it depends on the basis. -/
-noncomputable abbrev regularNormedRing : NormedRing A :=
+noncomputable abbrev leftMulMatrixNormedRing : NormedRing A :=
   let _ : NormedRing (Matrix ι ι K) := Matrix.elementwiseNormedRing
   .induced A _ (Algebra.leftMulMatrix b) (Algebra.leftMulMatrix_injective b)
 
-theorem regularNormedRing_norm_def (a : A) :
-    letI := b.regularNormedRing
+theorem leftMulMatrixNormedRing_norm_def (a : A) :
+    letI := b.leftMulMatrixNormedRing
     ‖a‖ = ‖Algebra.leftMulMatrix b a‖ :=
   rfl
 
 /-- The norm given by a basis is ultrametric. -/
-theorem isUltrametricDist_regularNormedRing :
-    letI := b.regularNormedRing
+theorem isUltrametricDist_leftMulMatrixNormedRing :
+    letI := b.leftMulMatrixNormedRing
     IsUltrametricDist A :=
-  letI := b.regularNormedRing
+  letI := b.leftMulMatrixNormedRing
   IsUltrametricDist.isUltrametricDist_of_isNonarchimedean_norm fun x y ↦ by
-    simp only [regularNormedRing_norm_def, map_add]
+    simp only [leftMulMatrixNormedRing_norm_def, map_add]
     exact IsUltrametricDist.norm_add_le_max _ _
 
 /-- The norm given by a basis induces the module topology. -/
-theorem eq_topologicalSpace_regularNormedRing [TopologicalSpace A] [IsModuleTopology K A] :
-    ‹TopologicalSpace A› = b.regularNormedRing.toUniformSpace.toTopologicalSpace :=
+theorem eq_topologicalSpace_leftMulMatrixNormedRing [TopologicalSpace A] [IsModuleTopology K A] :
+    ‹TopologicalSpace A› = b.leftMulMatrixNormedRing.toUniformSpace.toTopologicalSpace :=
   (Algebra.isClosedEmbedding_leftMulMatrix b).isEmbedding.eq_induced
 
 end NormedCommRing
 
 /-- Over an ultrametric normed field, an algebra with a finite basis is a normed algebra for the
 norm given by the basis. -/
-noncomputable abbrev regularNormedAlgebra [NormedField K] [IsUltrametricDist K] [Algebra K A]
+noncomputable abbrev leftMulMatrixNormedAlgebra [NormedField K] [IsUltrametricDist K] [Algebra K A]
     (b : Module.Basis ι K A) :
-    letI := b.regularNormedRing
+    letI := b.leftMulMatrixNormedRing
     NormedAlgebra K A :=
-  letI := b.regularNormedRing
+  letI := b.leftMulMatrixNormedRing
   { norm_smul_le r a := by
-      simp only [regularNormedRing_norm_def, map_smul]
+      simp only [leftMulMatrixNormedRing_norm_def, map_smul]
       exact norm_smul_le r _ }
 
 end Module.Basis

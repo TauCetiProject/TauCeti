@@ -42,6 +42,7 @@ as `letI := normalizedNormedField K`; the theorems below are stated in that form
 * `TauCeti.normalizedNormedField_completeSpace`: `K` is complete for the norm.
 * `TauCeti.continuous_normalizedAbsoluteValue`: the normalized absolute value is continuous for
   the given topology of `K`.
+* `TauCeti.continuous_normalizedAbsoluteValue_nnreal`: the same with values in `ℝ≥0`.
 * `TauCeti.continuous_normalizedAbsoluteValue_rpow`: continuity of its real powers valued in
   `ℝ≥0∞`.
 
@@ -155,13 +156,18 @@ theorem continuous_normalizedAbsoluteValue :
   have h : @Continuous K ℝ (normalizedNormedFieldTopology K) _ fun x ↦ ‖x‖ := continuous_norm
   rwa [normalizedNormedField_topology_eq] at h
 
+/-- The normalized absolute value is continuous with values in `ℝ≥0`. -/
+@[fun_prop, continuity]
+theorem continuous_normalizedAbsoluteValue_nnreal :
+    Continuous fun x : K ↦ (normalizedAbsoluteValue K x : ℝ≥0) :=
+  NNReal.isEmbedding_coe.continuous_iff.2 continuous_normalizedAbsoluteValue
+
 /-- The `ℝ≥0∞`-valued real power of the `normalizedAbsoluteValue` is continuous
 for the given topology of a nonarchimedean local field. -/
 theorem continuous_normalizedAbsoluteValue_rpow (a : ℝ) :
-    Continuous (fun x : K ↦ ((normalizedAbsoluteValue K x : ℝ≥0) : ℝ≥0∞) ^ a) := by
-  have hAbs : Continuous (fun x : K ↦ (normalizedAbsoluteValue K x : ℝ≥0)) :=
-    NNReal.isEmbedding_coe.continuous_iff.2 continuous_normalizedAbsoluteValue
-  exact ENNReal.continuous_rpow_const.comp (ENNReal.continuous_coe.comp hAbs)
+    Continuous (fun x : K ↦ ((normalizedAbsoluteValue K x : ℝ≥0) : ℝ≥0∞) ^ a) :=
+  ENNReal.continuous_rpow_const.comp
+    (ENNReal.continuous_coe.comp continuous_normalizedAbsoluteValue_nnreal)
 
 variable (K) in
 /-- The normalized absolute value of a nonarchimedean local field `K`, as a nontrivially normed

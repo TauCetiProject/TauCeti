@@ -33,7 +33,8 @@ the Weyl integration formula for `Aˣ`. Replacing `Ad(t)⁻¹` by `Ad(t)` multip
 
 Let `K` be a field and `A ⧸ E` finite-dimensional. If `E` is commutative and `D(t) ≠ 0`, then `E` is
 the centralizer of `t`, and `A` is the direct sum of `E` and the image of `a ↦ t a - a t`, as a
-bimodule over `E`. The elements of `Aˣ` that conjugate `t` to an element of `T` are those that normalize `T`.
+bimodule over `E`. The elements of `Aˣ` that conjugate `t` to an element of `T` are those that
+normalize `T`.
 
 ## Main definitions
 
@@ -75,8 +76,11 @@ variable [CommRing K] [Algebra K A] (E : Subalgebra K A) (t : E.toSubmonoid.unit
 /-- For `t ∈ E` with inverse in `E`, the map `1 - Ad(t)⁻¹` preserves `E`. -/
 theorem le_comap_id_sub_mulLeftRight :
     E.toSubmodule ≤ E.toSubmodule.comap
-      (LinearMap.id - LinearMap.mulLeftRight K ((t : Aˣ)⁻¹.val, (t : Aˣ).val)) :=
-  fun _ ha ↦ E.sub_mem ha (E.mul_mem (E.mul_mem (E.inv_val_mem_of_mem_units t.property) ha)
+      (LinearMap.id - LinearMap.mulLeftRight K ((t : Aˣ)⁻¹.val, (t : Aˣ).val)) := fun a ha ↦ by
+  rw [mem_toSubmodule] at ha
+  rw [Submodule.mem_comap, mem_toSubmodule, LinearMap.sub_apply, LinearMap.id_apply,
+    LinearMap.mulLeftRight_apply]
+  exact E.sub_mem ha (E.mul_mem (E.mul_mem (E.inv_val_mem_of_mem_units t.property) ha)
     (E.val_mem_of_mem_units t.property))
 
 /-- The **Weyl discriminant** `det (1 - Ad(t)⁻¹ | A ⧸ E)` of a unit `t` of `A` that lies in the
@@ -120,7 +124,8 @@ theorem weylDiscriminant_ne_zero_iff [FiniteDimensional K (A ⧸ E.toSubmodule)]
     simpa using E.mul_mem (E.inv_val_mem_of_mem_units t.property) ha
   refine ⟨fun H a ha ↦ ?_, fun H a ha ↦ ?_⟩
   · refine (Submodule.Quotient.mk_eq_zero _).1 (H (Submodule.Quotient.mk a) ?_)
-    rw [Submodule.mapQ_apply, Submodule.Quotient.mk_eq_zero]
+    rw [Submodule.mapQ_apply, Submodule.Quotient.mk_eq_zero, LinearMap.sub_apply,
+      LinearMap.id_apply, LinearMap.mulLeftRight_apply, mem_toSubmodule]
     exact (key a).2 ha
   · induction a using Submodule.Quotient.induction_on with | _ a
     rw [Submodule.mapQ_apply, Submodule.Quotient.mk_eq_zero] at ha
@@ -149,17 +154,17 @@ theorem exists_bimodule_projection [FiniteDimensional K (A ⧸ E.toSubmodule)] [
   have hcomm (e : E) : (t : Aˣ).val * e = e * (t : Aˣ).val :=
     setLike_mul_comm (s := E) (E.val_mem_of_mem_units t.property) e.property
   have hδE {a : A} (ha : a ∈ E) : δ a = 0 := by rw [hδ, hcomm ⟨a, ha⟩, sub_self]
-  have hreg := (E.weylDiscriminant_ne_zero_iff t).1 ht
+  have hreg (a : A) (h : δ a ∈ E) : a ∈ E := (E.weylDiscriminant_ne_zero_iff t).1 ht a (hδ a ▸ h)
   have hdisj : Disjoint E.toSubmodule (LinearMap.range δ) := by
     rw [Submodule.disjoint_def]
     rintro _ h ⟨a, rfl⟩
-    exact hδE (hreg a h)
+    exact hδE (hreg a (E.mem_toSubmodule.1 h))
   -- The map that `δ` induces on `A ⧸ E` is injective, hence surjective.
   have hle : E.toSubmodule ≤ E.toSubmodule.comap δ := fun _ ha ↦
     Submodule.mem_comap.2 (hδE ha ▸ E.toSubmodule.zero_mem)
   have hinj : LinearMap.ker (E.toSubmodule.mapQ E.toSubmodule δ hle) = ⊥ := by
     rw [Submodule.ker_mapQ, ← LinearMap.le_ker_iff_map, Submodule.ker_mkQ]
-    exact hreg
+    exact fun a ha ↦ E.mem_toSubmodule.2 (hreg a (E.mem_toSubmodule.1 (Submodule.mem_comap.1 ha)))
   have h : IsCompl E.toSubmodule (LinearMap.range δ) := by
     refine ⟨hdisj, codisjoint_iff.2 ((Submodule.map_mkQ_eq_top _ _).1 ?_)⟩
     rw [← Submodule.range_mapQ _ _ δ hle, ← LinearMap.ker_eq_bot_iff_range_eq_top, hinj]
@@ -191,9 +196,15 @@ theorem det_add_mulLeft_sub_mulRight_mul_algebraNorm [FiniteDimensional K A] [Is
   have ht : (t : Aˣ).val ∈ E := E.val_mem_of_mem_units t.property
   have hle : E.toSubmodule ≤ E.toSubmodule.comap
       (LinearMap.mulLeft K (t : Aˣ).val - LinearMap.mulRight K (t : Aˣ).val) :=
-    fun _ ha ↦ E.sub_mem (E.mul_mem ht ha) (E.mul_mem ha ht)
+    fun a ha ↦ by
+      rw [mem_toSubmodule] at ha
+      rw [Submodule.mem_comap, mem_toSubmodule, LinearMap.sub_apply, LinearMap.mulLeft_apply,
+        LinearMap.mulRight_apply]
+      exact E.sub_mem (E.mul_mem ht ha) (E.mul_mem ha ht)
   have hmul : E.toSubmodule ≤ E.toSubmodule.comap (LinearMap.mulLeft K (t : Aˣ).val) :=
-    fun _ ↦ E.mul_mem ht
+    fun a ha ↦ by
+      rw [Submodule.mem_comap, mem_toSubmodule, LinearMap.mulLeft_apply]
+      exact E.mul_mem ht (E.mem_toSubmodule.1 ha)
   have hmapQ : E.toSubmodule.mapQ E.toSubmodule _ hle =
       E.toSubmodule.mapQ E.toSubmodule _ hmul ∘ₗ
         E.toSubmodule.mapQ E.toSubmodule _ (E.le_comap_id_sub_mulLeftRight t) := by
@@ -255,6 +266,8 @@ element of `T`, then conjugation by `n` stabilizes `E`. -/
 theorem mem_conjStabilizer_of_weylDiscriminant_ne_zero (ht : E.weylDiscriminant t ≠ 0)
     (hn : n * t * n⁻¹ = (t' : Aˣ)) : n ∈ E.toSubmodule.conjStabilizer := by
   have hle : E.toSubmodule ≤ E.toSubmodule.comap (Units.conjLinear K n⁻¹) := fun a ha ↦ by
+    rw [mem_toSubmodule] at ha
+    rw [Submodule.mem_comap, mem_toSubmodule]
     refine E.mem_of_commute_of_weylDiscriminant_ne_zero ht ?_
     have h : (n * t * n⁻¹ : Aˣ).val * a = a * (n * t * n⁻¹ : Aˣ).val :=
       hn ▸ setLike_mul_comm (s := E) (E.val_mem_of_mem_units t'.property) ha

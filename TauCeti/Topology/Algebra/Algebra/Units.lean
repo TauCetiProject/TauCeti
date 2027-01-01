@@ -214,36 +214,21 @@ namespace Subalgebra
 openly embedded in `E` if `E` has open units. -/
 theorem isOpenEmbedding_unitsHom {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
     [TopologicalSpace A] (E : Subalgebra R A) [IsOpenUnits E] : IsOpenEmbedding E.unitsHom := by
-  have hval : Subtype.val ∘ E.unitsHom = Units.val ∘ Subtype.val := funext E.coe_unitsHom
-  -- The map to the units of `E` is a topological embedding, since the map to `Aˣ` is one.
-  have : ContinuousInv E.toSubmonoid.units := IsInducing.subtypeVal.continuousInv fun _ ↦ rfl
-  have hcont : Continuous E.unitsHom.toHomUnits :=
-    (MonoidHom.continuous_iff_continuous_val _).2 <| continuous_induced_rng.2 <| by
-      simpa only [MonoidHom.coe_toHomUnits] using
-        hval ▸ Units.continuous_val.comp continuous_subtypeVal
-  have hemb : IsEmbedding E.unitsHom.toHomUnits := by
-    refine .of_comp hcont (Continuous.units_map E.val.toMonoidHom continuous_subtypeVal) ?_
-    convert IsEmbedding.subtypeVal (p := (· ∈ E.toSubmonoid.units)) using 1
-    exact funext fun t ↦ Units.ext (E.coe_unitsHom t)
-  have hopen := IsOpenUnits.isOpenEmbedding_unitsVal (M := E)
-  have hcomp : Units.val ∘ E.unitsHom.toHomUnits = E.unitsHom :=
-    funext fun t ↦ MonoidHom.coe_toHomUnits _ t
-  have hrange : Set.range E.unitsHom = Set.range (Units.val : Eˣ → E) :=
-    Set.ext fun _ ↦ E.isUnit_iff_exists_unitsHom_eq.symm
-  exact ⟨hcomp ▸ hopen.isEmbedding.comp hemb, hrange ▸ hopen.isOpen_range⟩
+  have h : ⇑E.unitsHom = Units.val ∘ E.toSubmonoid.unitsEquivUnitsType := funext fun t ↦
+    Subtype.ext <| by
+      rw [E.coe_unitsHom, Function.comp_apply, Submonoid.val_unitsEquivUnitsType_apply_coe,
+        Units.coeHom_apply]
+  -- `E` and `E.toSubmonoid` are the same topological monoid by definition.
+  exact h ▸ (IsOpenUnits.isOpenEmbedding_unitsVal (M := E)).comp
+    E.toSubmonoid.isHomeomorph_unitsEquivUnitsType.isOpenEmbedding
 
 /-- The group of units of a subalgebra of an algebra over a Hausdorff topological field is closed in
 the group of units of the algebra, for the module topology. -/
 theorem isClosed_units {K A : Type*} [Field K] [TopologicalSpace K] [IsTopologicalRing K]
     [T2Space K] [Ring A] [Algebra K A] [TopologicalSpace A] [IsModuleTopology K A]
-    (E : Subalgebra K A) : IsClosed (E.toSubmonoid.units : Set Aˣ) := by
-  have hE : IsClosed (E : Set A) := by
-    rw [← E.coe_toSubmodule]
+    (E : Subalgebra K A) : IsClosed (E.toSubmonoid.units : Set Aˣ) :=
+  Submonoid.isClosed_units (S := E.toSubmonoid) <| by
+    rw [E.coe_toSubmonoid, E.coe_toSubsemiring, ← E.coe_toSubmodule]
     exact E.toSubmodule.isClosed_of_isModuleTopology
-  have h : (E.toSubmonoid.units : Set Aˣ) =
-      Units.val ⁻¹' (E : Set A) ∩ (fun x : Aˣ ↦ (x⁻¹ : Aˣ).val) ⁻¹' (E : Set A) :=
-    Set.ext fun x ↦ E.toSubmonoid.mem_units_iff x
-  rw [h]
-  exact (hE.preimage Units.continuous_val).inter (hE.preimage Units.continuous_coe_inv)
 
 end Subalgebra

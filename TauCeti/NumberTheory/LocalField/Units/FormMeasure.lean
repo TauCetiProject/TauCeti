@@ -146,8 +146,7 @@ theorem integral_unitsFormMeasure (h : K → ℂ) :
       ∫ x, h x ∂μ := by
   have : NullSingletonClass μ := IsAddHaarMeasure.nullSingletonClass μ
   have hm : Measurable fun x : K ↦ ((normalizedAbsoluteValue K x : ℝ≥0) : ℝ≥0∞)⁻¹ :=
-    (NNReal.isEmbedding_coe.continuous_iff.2 continuous_normalizedAbsoluteValue :
-      Continuous fun x ↦ (normalizedAbsoluteValue K x : ℝ≥0)).measurable.coe_nnreal_ennreal.inv
+    continuous_normalizedAbsoluteValue_nnreal.measurable.coe_nnreal_ennreal.inv
   rw [← Units.measurableEmbedding_val₀.integral_map
       (g := fun x ↦ h x * ((normalizedAbsoluteValue K x : ℝ) : ℂ)),
     map_val_unitsFormMeasure, integral_withDensity_eq_integral_toReal_smul hm ?_]

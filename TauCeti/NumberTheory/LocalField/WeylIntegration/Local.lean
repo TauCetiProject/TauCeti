@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.LocalField.Haar.UnitGroup
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import TauCeti.Algebra.Algebra.Bilinear
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem.DomRestrict
-import TauCeti.Analysis.Normed.Algebra.RegularMatrixNorm
+import TauCeti.Analysis.Normed.Algebra.LeftMulMatrixNorm
 import TauCeti.LinearAlgebra.Determinant.Prod
 import TauCeti.NumberTheory.LocalField.NormedField
 import TauCeti.RingTheory.NormTrace.Prod
@@ -62,10 +62,8 @@ namespace Subalgebra
 theorem continuous_normalizedAbsoluteValue_weylDiscriminant {K A : Type*} [Field K]
     [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K] [Ring A] [Algebra K A]
     [FiniteDimensional K A] [TopologicalSpace A] [IsModuleTopology K A] (E : Subalgebra K A) :
-    Continuous fun t ↦ (normalizedAbsoluteValue K (E.weylDiscriminant t) : ℝ≥0) := by
-  have habs : Continuous fun a : K ↦ (normalizedAbsoluteValue K a : ℝ≥0) :=
-    NNReal.isEmbedding_coe.continuous_iff.2 continuous_normalizedAbsoluteValue
-  exact habs.comp E.continuous_weylDiscriminant
+    Continuous fun t ↦ (normalizedAbsoluteValue K (E.weylDiscriminant t) : ℝ≥0) :=
+  continuous_normalizedAbsoluteValue_nnreal.comp E.continuous_weylDiscriminant
 
 section Jacobian
 
@@ -330,11 +328,11 @@ private theorem conjProdFormula_of_normedField {K A : Type*} [NontriviallyNormed
     {E : Subalgebra K A} [IsMulCommutative E] {P : A →ₗ[K] E}
     (hPl : ∀ (e : E) (a : A), P (e * a) = e * P a) (g : A) : ConjProdFormula P g := by
   let b := Module.finBasis K A
-  let _ := b.regularNormedRing
-  let _ := b.regularNormedAlgebra
-  have hA := b.eq_topologicalSpace_regularNormedRing
+  let _ := b.leftMulMatrixNormedRing
+  let _ := b.leftMulMatrixNormedAlgebra
+  have hA := b.eq_topologicalSpace_leftMulMatrixNormedRing
   subst hA
-  have := b.isUltrametricDist_regularNormedRing
+  have := b.isUltrametricDist_leftMulMatrixNormedRing
   have : CompleteSpace A := FiniteDimensional.completeSpace K A
   exact conjProdFormula_of_normed hPl g
 

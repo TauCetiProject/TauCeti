@@ -132,10 +132,8 @@ theorem isHaarMeasure_comap_withDensity_inv_normalizedAbsoluteValue_algebraNorm 
   let v : H → ℝ≥0 := fun h ↦ (normalizedAbsoluteValue K (Algebra.norm K (ι h)) : ℝ≥0)⁻¹
   have hN (h : H) : (normalizedAbsoluteValue K (Algebra.norm K (ι h)) : ℝ≥0) ≠ 0 :=
     coe_normalizedAbsoluteValue_ne_zero (((Group.isUnit h).map ι).map (Algebra.norm K)).ne_zero
-  have hv : Continuous v := by
-    have habs : Continuous fun a : K ↦ (normalizedAbsoluteValue K a : ℝ≥0) :=
-      NNReal.isEmbedding_coe.continuous_iff.2 continuous_normalizedAbsoluteValue
-    exact (habs.comp ((continuous_algebraNorm K B).comp hι.continuous)).inv₀ hN
+  have hv : Continuous v := (continuous_normalizedAbsoluteValue_nnreal.comp
+    ((continuous_algebraNorm K B).comp hι.continuous)).inv₀ hN
   -- In terms of the pullback of `db`, the measure has the continuous positive density `v`.
   have : IsFiniteMeasureOnCompacts (lam.comap ι) := .comap' lam hι.continuous hm
   have : (lam.comap ι).IsOpenPosMeasure := .comap lam hι
