@@ -19,7 +19,7 @@ identified with `V`. This file shows that the identifications `e x : V ≃ W x` 
 grading of `P → V` onto the grading of the families by `-ind`
 (`TauCeti.map_piCongrRight_twistedTotalGrading_trivialGrading`). So whenever they also carry the
 twisted differential to an endomorphism `D` of `∀ x, W x`, the twisted complex is isomorphic to the
-complex of `D` graded by `-ind` (`TauCeti.twistedCochainComplexIsoOfEquiv`).
+complex of `D` graded by `-ind` (`TauCeti.twistedCochainComplexIsoOfLinearEquiv`).
 
 ## References
 

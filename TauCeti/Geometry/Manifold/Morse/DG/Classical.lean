@@ -324,7 +324,7 @@ theorem classicalAction_barraudCorneaCocycle_m (h : hX.IsMorseSmale) (hf : IsMor
     finsum_eq_sum_of_fintype, finsum_eq_sum_of_fintype, map_sum, Finset.unop_sum]
   refine Finset.sum_congr rfl fun z _ ↦ ?_
   -- A loop class acts on the fibre by the transport along the inverse class.
-  exact unop_lift_fiberRightAction_single_inv_fromPath L _ _
+  exact LocalCoefficientSystem.unop_lift_fiberRightAction_single_inv_fromPath L _ _
 
 /-- **Classical recovery.** Under the Morse–Smale condition, let the index of the twisting chain
 system `S` be the Morse index, and let `S` give each trajectory between critical points of
@@ -496,7 +496,7 @@ noncomputable def dgMorseComplexClassicalIso :
       h.twistedMorseComplex hf 𝔬 ((LocalCoefficientSystem.pullback (X := TopCat.of M) θ).obj L) :=
   -- The DG Morse complex is by definition the twisted complex of the Barraud–Cornea cocycle, and
   -- `twistedMorseComplex` the graded complex of the twisted Morse boundary.
-  twistedCochainComplexIsoOfEquiv (hX.barraudCorneaCocycle hf hdense hθ hc S).mem_graded
+  twistedCochainComplexIsoOfLinearEquiv (hX.barraudCorneaCocycle hf hdense hθ hc S).mem_graded
     (hX.barraudCorneaCocycle hf hdense hθ hc S).twisting (isDGRightModule_fiber L)
     (criticalPointsFiberTransportEquiv hθ L)
     (h.criticalPointsFiberTransportEquiv_twistedDifferential_eq_twistedMorseBoundary hf hdense hθ hc
@@ -518,7 +518,7 @@ theorem twistedMorseComplexXEquiv_dgMorseComplexClassicalIso_hom_f (n : ℤ)
           (hX.barraudCorneaCocycle hf hdense hθ hc S).twisting (isDGRightModule_fiber L) n g) :=
   -- `twistedMorseComplexXEquiv` is by definition `gradedCochainComplexXEquiv` of the twisted Morse
   -- complex.
-  gradedCochainComplexXEquiv_twistedCochainComplexIsoOfEquiv_hom_f _ _ _ _ _ _ n g
+  gradedCochainComplexXEquiv_twistedCochainComplexIsoOfLinearEquiv_hom_f _ _ _ _ _ _ n g
 
 /-- On the chains of degree `n`, the inverse of the isomorphism of the DG Morse complex with
 coefficients in a classical local system with the Morse complex with local coefficients is the
@@ -537,7 +537,7 @@ theorem twistedCochainComplexXEquiv_dgMorseComplexClassicalIso_inv_f (n : ℤ)
               (FundamentalGroupoid.mk (x : M))) :=
   -- `twistedMorseComplexXEquiv` is by definition `gradedCochainComplexXEquiv` of the twisted Morse
   -- complex.
-  twistedCochainComplexXEquiv_twistedCochainComplexIsoOfEquiv_inv_f _ _ _ _ _ _ n b
+  twistedCochainComplexXEquiv_twistedCochainComplexIsoOfLinearEquiv_inv_f _ _ _ _ _ _ n b
 
 open CategoryTheory in
 /-- **Classical recovery is natural in the local system.** For a morphism `η : L ⟶ L'` of local
@@ -558,7 +558,7 @@ theorem dgMorseComplexClassicalIso_hom_naturality {L' : LocalCoefficientSystem.{
   -- The functor's map is by definition `twistedCochainComplexMap` of `classicalDGLocalSystemMap η`,
   -- which applies `η` at `y₀` to every coefficient, and the map of Morse complexes applies `θ^* η`
   -- at every critical point. Transport of the fibres commutes with `η`.
-  twistedCochainComplexIsoOfEquiv_hom_naturality _ _ _ _ _ _ _ _ _ _
+  twistedCochainComplexIsoOfLinearEquiv_hom_naturality _ _ _ _ _ _ _ _ _ _
     (LinearMap.compLeft ((classicalDGLocalSystemMap η).toLinearMap.restrictScalars R) _)
     (LinearMap.piMap fun x : criticalPoints 𝓘(ℝ, E) f ↦
       (((LocalCoefficientSystem.pullback (X := TopCat.of M) θ).map η).app

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.FundamentalGroupoid.FundamentalGroup
+import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
 import TauCeti.AlgebraicTopology.FundamentalGroupoid.Basic
 public import Mathlib.RepresentationTheory.Rep.Basic
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
@@ -870,6 +871,19 @@ theorem fiberRightAction_lift_naturality {L L' : LocalCoefficientSystem.{u, v, w
   | add y z hy hz => simp [hy, hz]
   | single g r =>
     simp [MonoidAlgebra.lift_single]
+
+/-- **A loop class acts by transport.** In the group ring, the monomial `r · [p]⁻¹` of the inverse
+of the class of a loop `p` at `x` acts on the fiber at `x` as `r` times the transport along `p`. -/
+theorem unop_lift_fiberRightAction_single_inv_fromPath (L : LocalCoefficientSystem.{u, v, w} R X)
+    (p : Path.Homotopic.Quotient x x) (r : R) :
+    (MonoidAlgebra.lift R (Module.End R (L.obj (FundamentalGroupoid.mk x)))ᵐᵒᵖ
+        (FundamentalGroup X x) (fiberRightAction L)
+        (MonoidAlgebra.single (FundamentalGroup.fromPath p)⁻¹ r)).unop =
+      r • (transport L p).toLinearMap := by
+  ext a
+  rw [MonoidAlgebra.lift_single, unop_smul, fiberRightAction_apply, unop_op, inv_inv,
+    LinearMap.smul_apply, LinearMap.smul_apply, monodromyRepresentation_apply,
+    LinearEquiv.coe_toLinearMap, transport_apply, Path.Homotopic.Quotient.asHom_fromPath]
 
 end FiberRightAction
 

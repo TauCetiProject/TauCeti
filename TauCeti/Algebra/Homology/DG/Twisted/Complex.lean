@@ -44,11 +44,11 @@ Right modules are represented as left modules over `Aᵐᵒᵖ`, so `α · a` is
 * `TauCeti.twistedDifferential`: the differential `D` of the twisted complex of a matrix.
 * `TauCeti.twistedCochainComplex`: the twisted complex as a cochain complex of `R`-modules.
 * `TauCeti.TwistingCocycle.twistedCochainComplex`: the same for a twisting cocycle.
-* `TauCeti.twistedCochainComplexIsoOfEquiv`: a linear equivalence `(P → M) ≃ N` carrying the
+* `TauCeti.twistedCochainComplexIsoOfLinearEquiv`: a linear equivalence `(P → M) ≃ N` carrying the
   twisted differential to an endomorphism `D` of `N`, and the total degrees to a grading of `N`,
   identifies the twisted complex with the complex of `D`; `D` then squares to zero
   (`TauCeti.apply_apply_eq_zero_of_equiv_twistedDifferential`), and the identification is natural
-  (`TauCeti.twistedCochainComplexIsoOfEquiv_hom_naturality`).
+  (`TauCeti.twistedCochainComplexIsoOfLinearEquiv_hom_naturality`).
 * `TauCeti.TwistingCocycle.twistedCochainComplexCoeff`: the coefficient of a generator in a chain
   of the twisted complex of a twisting cocycle.
 * `TauCeti.TwistingCocycle.twistedCochainComplexGenerator`: the generator `x` of the twisted
@@ -583,7 +583,7 @@ theorem apply_apply_eq_zero_of_equiv_twistedDifferential (c : N) : D (D c) = 0 :
 carries the twisted differential to the endomorphism `D` of `N`, and the functions of each total
 degree `n` onto the submodule `G n`, then it gives an isomorphism from the twisted complex to the
 complex of `D` graded by `G`. -/
-noncomputable def twistedCochainComplexIsoOfEquiv :
+noncomputable def twistedCochainComplexIsoOfLinearEquiv :
     twistedCochainComplex hm htw hM ≅ gradedCochainComplex G D hdeg hsq :=
   -- The twisted complex is by definition the graded complex of the twisted differential.
   gradedCochainComplexIsoOfEquiv Φ
@@ -595,35 +595,36 @@ noncomputable def twistedCochainComplexIsoOfEquiv :
       exact hc)
     fun _ g ↦ (he g).symm
 
-/-- On the chains of degree `n`, the isomorphism `twistedCochainComplexIsoOfEquiv` is `Φ`. -/
+/-- On the chains of degree `n`, the isomorphism `twistedCochainComplexIsoOfLinearEquiv` is `Φ`. -/
 @[simp]
-theorem gradedCochainComplexXEquiv_twistedCochainComplexIsoOfEquiv_hom_f (n : ℤ)
+theorem gradedCochainComplexXEquiv_twistedCochainComplexIsoOfLinearEquiv_hom_f (n : ℤ)
     (g : (twistedCochainComplex hm htw hM).X n) :
     (gradedCochainComplexXEquiv n
-        (((twistedCochainComplexIsoOfEquiv (hdeg := hdeg) (hsq := hsq) hm htw hM Φ he hG).hom.f
-          n).hom g) : N) =
+        (((twistedCochainComplexIsoOfLinearEquiv (hdeg := hdeg) (hsq := hsq) hm htw hM Φ he
+          hG).hom.f n).hom g) : N) =
       Φ (twistedCochainComplexXEquiv hm htw hM n g) :=
   -- `twistedCochainComplexXEquiv` is by definition the identification of the terms of the graded
   -- complex of the twisted differential.
   gradedCochainComplexXEquiv_gradedCochainComplexIsoOfEquiv_hom_f_apply _ _ _ _ n g
 
-/-- On the chains of degree `n`, the inverse of the isomorphism `twistedCochainComplexIsoOfEquiv`
-is the inverse of `Φ`. -/
+/-- On the chains of degree `n`, the inverse of the isomorphism
+`twistedCochainComplexIsoOfLinearEquiv` is the inverse of `Φ`. -/
 @[simp]
-theorem twistedCochainComplexXEquiv_twistedCochainComplexIsoOfEquiv_inv_f (n : ℤ)
+theorem twistedCochainComplexXEquiv_twistedCochainComplexIsoOfLinearEquiv_inv_f (n : ℤ)
     (c : (gradedCochainComplex G D hdeg hsq).X n) :
     (twistedCochainComplexXEquiv hm htw hM n
-        (((twistedCochainComplexIsoOfEquiv hm htw hM Φ he hG).inv.f n).hom c) : P → M) =
+        (((twistedCochainComplexIsoOfLinearEquiv hm htw hM Φ he hG).inv.f n).hom c) : P → M) =
       Φ.symm (gradedCochainComplexXEquiv n c : N) :=
   -- `twistedCochainComplexXEquiv` is by definition the identification of the terms of the graded
   -- complex of the twisted differential.
   gradedCochainComplexXEquiv_gradedCochainComplexIsoOfEquiv_inv_f_apply _ _ _ _ n c
 
-/-- **Naturality of `twistedCochainComplexIsoOfEquiv`.** Let `α` be a morphism of twisted complexes
-of `m`, with coefficients in `M` and in `M'`, acting on the functions `P → M` as the linear map
-`a`, and `β` a morphism of graded complexes acting as the linear map `b`. If `b ∘ Φ = Φ' ∘ a`,
-then the isomorphisms `twistedCochainComplexIsoOfEquiv` of `Φ` and `Φ'` carry `α` to `β`. -/
-theorem twistedCochainComplexIsoOfEquiv_hom_naturality {M' : Type uM} [AddCommGroup M']
+/-- **Naturality of `twistedCochainComplexIsoOfLinearEquiv`.** Let `α` be a morphism of twisted
+complexes of `m`, with coefficients in `M` and in `M'`, acting on the functions `P → M` as the
+linear map `a`, and `β` a morphism of graded complexes acting as the linear map `b`. If
+`b ∘ Φ = Φ' ∘ a`, then the isomorphisms `twistedCochainComplexIsoOfLinearEquiv` of `Φ` and `Φ'`
+carry `α` to `β`. -/
+theorem twistedCochainComplexIsoOfLinearEquiv_hom_naturality {M' : Type uM} [AddCommGroup M']
     [Module R M'] [Module Aᵐᵒᵖ M'] [IsScalarTower R Aᵐᵒᵖ M'] [SMulCommClass R Aᵐᵒᵖ M']
     {ℳ' : ℤ → Submodule R M'} [DirectSum.Decomposition ℳ'] {dM' : M' →ₗ[R] M'}
     [SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece ℳ']
@@ -640,15 +641,15 @@ theorem twistedCochainComplexIsoOfEquiv_hom_naturality {M' : Type uM} [AddCommGr
     (hβ : ∀ n c, (gradedCochainComplexXEquiv n ((β.f n).hom c) : N') =
       b (gradedCochainComplexXEquiv n c))
     (hab : ∀ g, b (Φ g) = Φ' (a g)) :
-    α ≫ (twistedCochainComplexIsoOfEquiv hm htw hM' Φ' he' hG').hom =
-      (twistedCochainComplexIsoOfEquiv hm htw hM Φ he hG).hom ≫ β :=
+    α ≫ (twistedCochainComplexIsoOfLinearEquiv hm htw hM' Φ' he' hG').hom =
+      (twistedCochainComplexIsoOfLinearEquiv hm htw hM Φ he hG).hom ≫ β :=
   by
     ext n g
     refine (gradedCochainComplexXEquiv n).injective (Subtype.ext ?_)
     simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply]
     -- Both composites send `g` to `Φ' (a g) = b (Φ g)`.
-    rw [gradedCochainComplexXEquiv_twistedCochainComplexIsoOfEquiv_hom_f, hα, hβ,
-      gradedCochainComplexXEquiv_twistedCochainComplexIsoOfEquiv_hom_f, hab]
+    rw [gradedCochainComplexXEquiv_twistedCochainComplexIsoOfLinearEquiv_hom_f, hα, hβ,
+      gradedCochainComplexXEquiv_twistedCochainComplexIsoOfLinearEquiv_hom_f, hab]
 
 end IsoOfEquiv
 
