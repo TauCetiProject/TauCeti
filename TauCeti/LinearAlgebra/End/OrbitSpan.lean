@@ -345,7 +345,7 @@ theorem eq_zero_of_forall_dual_eventually_pow_apply_eq_zero {T : Module.End k V}
   rw [map_zero, sub_zero] at hq hqX
   have hqx : Polynomial.aeval T q x = 0 := by
     rw [hq, map_mul, map_pow, Polynomial.aeval_X, mul_apply_eq_comp] at hpx
-    exact (FunLike.coe_pow_eq_iterate T _ ▸ hT.iterate _) (hpx.trans (map_zero _).symm)
+    exact Module.End.iterate_injective hT _ (hpx.trans (map_zero _).symm)
   refine (Module.forall_dual_apply_eq_zero_iff k x).1 fun l ↦ ?_
   obtain ⟨n, hn⟩ := eventually_atTop.1 (h l)
   -- Then `X ^ n` is invertible modulo `q`, so `x` is a combination of the `T ^ m x` with `m ≥ n`.

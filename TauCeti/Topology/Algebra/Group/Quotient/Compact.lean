@@ -99,7 +99,8 @@ theorem tendsto_mk_cocompact_of_tendsto_conj {G ι : Type*} [Group G] [Topologic
     Tendsto (fun i ↦ (t i : G ⧸ Z)) f (cocompact (G ⧸ Z)) := by
   -- Conjugating `u` is a continuous function on `G ⧸ Z`, and it does not take the value `1`.
   let φ : G ⧸ Z → G := Z.conjugacyOrbitMap hZ ∘ (quotientRightRelHomeomorphQuotientLeftRel Z).symm
-  have hφ : Continuous φ := (Subgroup.continuous_conjugacyOrbitMap hZ).comp (Homeomorph.continuous _)
+  have hφ : Continuous φ :=
+    (Subgroup.continuous_conjugacyOrbitMap hZ).comp (Homeomorph.continuous _)
   have hφ_mk (g : G) : φ g = g * u * g⁻¹ := by simp [φ]
   refine hasBasis_cocompact.tendsto_right_iff.2 fun C hC ↦ ?_
   have h1 : (1 : G) ∉ φ '' C := by
