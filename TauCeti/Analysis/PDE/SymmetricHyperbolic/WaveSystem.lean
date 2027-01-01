@@ -158,19 +158,17 @@ theorem isClassicalSolution_waveSystem {w G : ℝ → EuclideanSpace ℝ (Fin n)
   have hU : HasFDerivAt (uncurry U) ((components n).comp H) (t, x) := by
     have h : uncurry U = fun p ↦ components n (fderivWithin ℝ (uncurry w) S p) := by
       ext1 ⟨s, y⟩
-      rw [components_apply]
-      rfl
+      simp only [U, uncurry_apply_pair, components_apply]
     rw [h]
     exact (components n).hasFDerivAt.comp (t, x) hH
   have hUt : deriv (fun s ↦ U s x) t = components n (H (1, 0)) := by
     have h := (hasDerivAt_slice_left hU.differentiableAt).deriv
-    rw [hU.fderiv] at h
-    exact h
+    simpa only [hU.fderiv, uncurry_apply_pair, ContinuousLinearMap.comp_apply] using h
   have hUx (j : Fin n) : fderiv ℝ (U t) x (EuclideanSpace.single j 1) =
       components n (H (0, EuclideanSpace.single j 1)) := by
     have h := hU.differentiableAt.fderiv_apply_zero_mk (EuclideanSpace.single j 1)
-    rw [hU.fderiv] at h
-    exact h.symm
+    rw [hU.fderiv, ContinuousLinearMap.comp_apply] at h
+    simpa only [uncurry_apply_pair] using h.symm
   have hsymm (v v' : ℝ × EuclideanSpace ℝ (Fin n)) : H v v' = H v' v :=
     (hw2.isSymmSndFDerivAt (by simp)).eq v v'
   have htt : H (1, 0) (1, 0) = deriv (fun s ↦ deriv (fun r ↦ w r x) s) t :=

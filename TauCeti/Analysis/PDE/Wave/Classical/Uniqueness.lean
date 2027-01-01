@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Wave.Classical.Forced
-import Mathlib.Analysis.Calculus.TangentCone.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.Calculus.ParametricFDeriv
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.PDE.SymmetricHyperbolic.FinitePropagation
@@ -165,23 +165,21 @@ theorem eq_of_deriv_deriv_eq_laplacian_add_of_mem_Icc {u v G : ℝ → E → F} 
       have h := ContDiffAt.laplacian_CLM_comp_left (f := u s - v s) (l := ℓ)
         ((hspace hu s hs (e y)).sub (hspace hv s hs (e y)))
       rw [comp_apply, (hspace hu s hs (e y)).laplacian_sub (hspace hv s hs (e y))] at h
-      rw [← h]
-      exact congrFun (laplacian_comp_linearIsometryEquiv_right e (ℓ ∘ (u s - v s))) y
+      rw [← h, ← comp_apply (f := Δ (ℓ ∘ (u s - v s))) (g := e),
+        ← laplacian_comp_linearIsometryEquiv_right]
+      simp only [comp_def, Pi.sub_apply]
     have hdd : deriv (fun s ↦ deriv (fun r ↦ ℓ (u r (e y) - v r (e y))) s) s =
         ℓ (deriv (fun s ↦ deriv (fun r ↦ u r (e y)) s) s -
           deriv (fun s ↦ deriv (fun r ↦ v r (e y)) s) s) := by
-      have h := ContDiffAt.laplacian_CLM_comp_left
-        (f := (fun r ↦ u r (e y)) - fun r ↦ v r (e y)) (l := ℓ)
-        ((htime hu s hs (e y)).sub (htime hv s hs (e y)))
-      rw [comp_apply, (htime hu s hs (e y)).laplacian_sub (htime hv s hs (e y))] at h
-      simp only [InnerProductSpace.laplacian_eq_iteratedDeriv_real, iteratedDeriv_succ,
-        iteratedDeriv_zero] at h
-      exact h
+      have h := ℓ.iteratedDeriv_comp_left
+        ((htime hu s hs (e y)).sub (htime hv s hs (e y))) le_rfl
+      rw [iteratedDeriv_fun_sub (htime hu s hs (e y)) (htime hv s hs (e y))] at h
+      simpa only [iteratedDeriv_succ, iteratedDeriv_zero, comp_def, Pi.sub_apply] using h
     rw [hlap, hdd, hwu s hs, hwv s hs, add_sub_add_right_eq_sub]
   · have h := ℓ.hasFDerivAt.comp_hasDerivWithinAt 0
       ((hdiff hu (e y)).hasDerivWithinAt.sub (hdiff hv (e y)).hasDerivWithinAt)
     rw [h1, sub_self, map_zero] at h
-    exact h.derivWithin (uniqueDiffOn_Icc hT 0 h0T)
+    simpa only [comp_def, Pi.sub_apply] using h.derivWithin (uniqueDiffOn_Icc hT 0 h0T)
 
 /-- **Uniqueness for the Cauchy problem.** Two `C²` solutions of `∂ₜ²u = Δu + G` on `ℝ × E` with the
 same initial displacement and the same initial velocity are equal. No growth condition at infinity
@@ -236,35 +234,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
   {f g : 𝓢(E, F)} {G : ℝ → 𝓢(E, F)}
 
-/-- **The constructed solution is classical**: for Schwartz data `f, g` and forcing `G` continuous
-into the Schwartz space, `waveSolution f g + waveForcedSolution G` is jointly `C²`. -/
-theorem contDiff_uncurry_waveSolution_add_waveForcedSolution (f g : 𝓢(E, F)) (hG : Continuous G) :
-    ContDiff ℝ 2 (uncurry (waveSolution f g + waveForcedSolution G)) :=
-  ((contDiff_waveSolution f g).of_le (by simp)).add
-    (contDiff_uncurry_waveForcedSolution hG)
-
-/-- `waveSolution f g + waveForcedSolution G` satisfies the forced wave equation at every point. -/
-theorem deriv_deriv_waveSolution_add_waveForcedSolution (f g : 𝓢(E, F)) (hG : Continuous G)
-    (t : ℝ) (x : E) :
-    deriv (fun s ↦ deriv (fun r ↦ (waveSolution f g + waveForcedSolution G) r x) s) t =
-      Δ ((waveSolution f g + waveForcedSolution G) t) x + G t x := by
-  have h (s : ℝ) := (hasDerivAt_waveSolution f g s x).fun_add (hasDerivAt_waveForcedSolution hG s x)
-  have hu : ContDiff ℝ 2 (waveSolution f g t) :=
-    ((contDiff_waveSolution f g).comp (contDiff_prodMk_right t)).of_le (by simp)
-  have hv : ContDiff ℝ 2 (waveForcedSolution G t) :=
-    (contDiff_waveForcedSolution hG t).of_le (by simp)
-  simp only [Pi.add_apply, (h _).deriv]
-  rw [hu.contDiffAt.laplacian_add hv.contDiffAt, add_assoc, laplacian_waveSolution]
-  exact ((hasDerivAt_waveSolution g (Δ f) t x).fun_add
-    (hasDerivAt_integral_waveSolution_sub hG t x)).deriv
-
-/-- `waveSolution f g + waveForcedSolution G` has the initial velocity `g`. -/
-theorem hasDerivAt_waveSolution_add_waveForcedSolution_zero (f g : 𝓢(E, F)) (hG : Continuous G)
-    (x : E) :
-    HasDerivAt (fun t ↦ (waveSolution f g + waveForcedSolution G) t x) (g x) 0 := by
-  simpa [waveSolution_time_zero] using
-    (hasDerivAt_waveSolution f g 0 x).fun_add (hasDerivAt_waveForcedSolution hG 0 x)
-
 /-- **Classical solutions are given by Duhamel's formula, on a slab.** Let `f, g` be Schwartz
 functions and `G` a forcing continuous into the Schwartz space. If `u` is `C²` on `[0, T] × E`,
 satisfies `∂ₜ²u = Δu + G` at the times `0 < t < T` and has the data `u(0) = f`, `∂ₜu(0) = g`, then
@@ -283,7 +252,7 @@ theorem eq_waveSolution_add_waveForcedSolution_of_mem_Icc (hG : Continuous G) {u
     (fun s _ ↦ deriv_deriv_waveSolution_add_waveForcedSolution f g hG s)
     (fun y ↦ by simp [h0, waveSolution_time_zero]) (fun y ↦ ?_) ht x
   rw [(h1 y).derivWithin (uniqueDiffOn_Icc hT 0 hmem),
-    (hasDerivAt_waveSolution_add_waveForcedSolution_zero f g hG y).hasDerivWithinAt.derivWithin
+    (hasDerivAt_waveSolution_add_waveForcedSolution_time_zero f g hG y).hasDerivWithinAt.derivWithin
       (uniqueDiffOn_Icc hT 0 hmem)]
 
 /-- **Classical solutions are given by Duhamel's formula.** Let `f, g` be Schwartz functions and `G`
@@ -298,7 +267,8 @@ theorem eq_waveSolution_add_waveForcedSolution (hG : Continuous G) {u : ℝ → 
     (contDiff_uncurry_waveSolution_add_waveForcedSolution f g hG) hwave
     (deriv_deriv_waveSolution_add_waveForcedSolution f g hG)
     (by simp [h0, waveSolution_time_zero])
-    fun x ↦ (h1 x).trans (hasDerivAt_waveSolution_add_waveForcedSolution_zero f g hG x).deriv.symm
+    fun x ↦ (h1 x).trans
+      (hasDerivAt_waveSolution_add_waveForcedSolution_time_zero f g hG x).deriv.symm
 
 /-- **Classical solutions of the free wave equation with Schwartz data.** Every `C²` solution of
 `∂ₜ²u = Δu` on `ℝ × E` whose data `u(0) = f` and `∂ₜu(0) = g` are Schwartz functions is
@@ -321,7 +291,7 @@ theorem existsUnique_contDiff_deriv_deriv_eq_laplacian_add (f g : 𝓢(E, F)) (h
   ⟨waveSolution f g + waveForcedSolution G,
     ⟨contDiff_uncurry_waveSolution_add_waveForcedSolution f g hG,
       deriv_deriv_waveSolution_add_waveForcedSolution f g hG, by simp [waveSolution_time_zero],
-      fun x ↦ (hasDerivAt_waveSolution_add_waveForcedSolution_zero f g hG x).deriv⟩,
+      fun x ↦ (hasDerivAt_waveSolution_add_waveForcedSolution_time_zero f g hG x).deriv⟩,
     fun _ ⟨hu, hwave, h0, h1⟩ ↦ eq_waveSolution_add_waveForcedSolution hG hu hwave h0 h1⟩
 
 end Schwartz
