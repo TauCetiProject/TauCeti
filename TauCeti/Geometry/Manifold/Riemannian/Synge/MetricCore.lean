@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.SmoothApprox.Noncontractible
-public import TauCeti.Geometry.Manifold.Riemannian.Synge.LocalReplacement.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.ClosedGeodesic
 public import TauCeti.Geometry.Manifold.Orientation.Cover.TangentCharacter
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Holonomy
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FixedNormal
@@ -22,13 +22,13 @@ connected orientable even-dimensional Riemannian manifold of positive sectional 
 simply connected, and a compact connected odd-dimensional Riemannian manifold of positive
 sectional curvature is orientable.
 
-The geometric inputs come from `TauCeti.Geometry.Manifold.Geodesic.FreeLoop.Minimizer`,
-`TauCeti.Geometry.Manifold.Geodesic.FixedNormal` and
-`TauCeti.Geometry.Manifold.SecondVariation.ClosedGeodesic`:
+The geometric inputs come from `TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.Minimizer`,
+`TauCeti.Geometry.Manifold.Riemannian.Geodesic.FixedNormal` and
+`TauCeti.Geometry.Manifold.Riemannian.SecondVariation.ClosedGeodesic`:
 
 * `TauCeti.Manifold.exists_smooth_closed_geodesic_of_noncontractible` (in
-  `LocalReplacement.Basic`) produces a shortest closed geodesic representative of a free-loop
-  class.
+  `Geodesic.FreeLoop.ClosedGeodesic`) produces a shortest closed geodesic representative of a
+  free-loop class.
 * `TauCeti.Manifold.exists_parallel_normal_field_of_even_of_tangentOrientationCharacter_eq_one`
   and `exists_parallel_normal_field_of_odd_of_tangentOrientationCharacter_eq_neg_one` supply a
   nowhere-zero parallel normal field with matching endpoints, according to the orientation
@@ -38,7 +38,10 @@ The geometric inputs come from `TauCeti.Geometry.Manifold.Geodesic.FreeLoop.Mini
 
 The private lemma `false_of_loopLift_of_parallel_normal_field` packages this last step once for
 both parities; `false_of_not_simplyConnected_of_even` and `false_of_not_orientable_of_odd` supply
-the orientation character and the fixed-normal field in the even and odd cases.
+the orientation character and the fixed-normal field in the even and odd cases. The free-loop
+form of the orientation-reversing loop is
+`exists_freeLoop_orientationCharacter_eq_neg_one_and_not_joined_const` in
+`Orientation/Cover/TangentCharacter.lean`.
 
 ## References
 
@@ -56,45 +59,6 @@ open scoped ContDiff Manifold Topology
 noncomputable section
 
 namespace TauCeti.Manifold.Synge
-
-section NonorientableLoop
-
-variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [FiniteDimensional ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-
-/-- On a connected non-orientable manifold there is a free loop with orientation character `-1`
-which is not freely homotopic to any constant loop. -/
-private lemma exists_freeLoop_orientationCharacter_eq_neg_one_and_not_joined_const
-    [ConnectedSpace M] (h : ¬ TauCeti.Orientable I M) (x : M) :
-    ∃ f : C(Circle, M),
-      TauCeti.VectorBundleOrientationCover.freeLoopOrientationCharacter E
-        (fun x : M => TangentSpace I x)
-        (Fintype.card_fin (Module.finrank ℝ E)) f = -1 ∧
-      ∀ y : M, ¬ Joined f (ContinuousMap.const Circle y) := by
-  have : IsManifold I 1 M := IsManifold.of_le (n := ∞) (by simp)
-  obtain ⟨g, hg⟩ :=
-    (not_orientable_iff_exists_tangentOrientationCharacter_eq_neg_one
-      (I := I) (M := M) x).mp h
-  let γ : Path x x := Quotient.out (FundamentalGroup.toPath g)
-  have hγ : FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk γ) = g :=
-    FundamentalGroup.fromPath_mk_out g
-  have hfchar : TauCeti.VectorBundleOrientationCover.freeLoopOrientationCharacter E
-      (fun x : M => TangentSpace I x)
-      (Fintype.card_fin (Module.finrank ℝ E)) γ.toCircle = -1 := by
-    rw [TauCeti.VectorBundleOrientationCover.freeLoopOrientationCharacter_toCircle
-      (F := E) (E := fun x : M => TangentSpace I x)
-      (Fintype.card_fin (Module.finrank ℝ E)) γ]
-    rw [hγ]
-    exact hg
-  refine ⟨γ.toCircle, hfchar, fun y hjoin ↦ ?_⟩
-  have h := TauCeti.VectorBundleOrientationCover.freeLoopOrientationCharacter_eq_of_joined
-    (F := E) (E := fun x : M => TangentSpace I x)
-    (Fintype.card_fin (Module.finrank ℝ E)) hjoin
-  rw [hfchar, TauCeti.VectorBundleOrientationCover.freeLoopOrientationCharacter_const] at h
-  exact neg_units_ne_self (1 : ℤˣ) h
-
-end NonorientableLoop
 
 section Contradiction
 
@@ -193,14 +157,10 @@ theorem false_of_not_orientable_of_odd [ConnectedSpace M] [CompactSpace M]
     (hnotO : ¬ TauCeti.Orientable I M) : False := by
   have : IsManifold I 1 M := IsManifold.of_le (n := ∞) (by simp)
   let x : M := Classical.choice (inferInstance : Nonempty M)
-  obtain ⟨f, hfchar, hfnotjoin⟩ :=
+  obtain ⟨f, hfchar, hfnotMem⟩ :=
     exists_freeLoop_orientationCharacter_eq_neg_one_and_not_joined_const (I := I) (M := M) hnotO x
-  have hnc : f ∉ TauCeti.contractibleLoops M := by
-    intro hmem
-    obtain ⟨y, hy⟩ := TauCeti.mem_contractibleLoops_iff.mp hmem
-    exact hfnotjoin y hy
   obtain ⟨γ, hγmem, _L, -, -, hgeod, -, hvelne0, -, hminJ, -⟩ :=
-    exists_smooth_closed_geodesic_of_noncontractible (I := I) (M := M) f hnc
+    exists_smooth_closed_geodesic_of_noncontractible (I := I) (M := M) f hfnotMem
   let Γ : ℝ → M := loopLift γ
   have hΓ1 : Γ 1 = Γ 0 := (loopLift_zero_eq_one γ).symm
   have hchar : tangentOrientationCharacter I (Γ 0)

@@ -21,16 +21,17 @@ consequence for compact connected Riemannian manifolds of positive sectional cur
 
 The proof route is: a noncontractible (respectively orientation-reversing) free loop has a
 length-minimizing representative, whose periodic lift is an all-time smooth closed geodesic
-(`LocalReplacement/Basic.lean`); the fixed-normal parallel field supplied by the closed-geodesic
-holonomy (`Geodesic.FixedNormal`, `Geodesic.Holonomy`) and the negative second variation of length
-(`SecondVariation.ClosedGeodesic`) then contradicts minimality (`MetricCore.lean`); this file
-installs the Riemannian metric and applies the contradiction.  This is the free-loop minimizer
-route to Synge's theorem, following Bishop's Theorem 7.9 for the even case and Problem 7.11 for
-the odd-dimensional orientability consequence.
+(`Geodesic/FreeLoop/ClosedGeodesic.lean`); the fixed-normal parallel field supplied by the
+closed-geodesic holonomy (`Riemannian.Geodesic.FixedNormal`, `Riemannian.Geodesic.Holonomy`) and
+the negative second variation of length (`Riemannian.SecondVariation.ClosedGeodesic`) then
+contradicts minimality (`MetricCore.lean`); this file installs the Riemannian metric and applies
+the contradiction.  This is the free-loop minimizer route to Synge's theorem, following Bishop's
+Theorem 7.9 for the even case and Problem 7.11 for the odd-dimensional orientability consequence.
 
 The two headline statements are `TauCeti.Manifold.synge` and
-`TauCeti.Manifold.synge_orientable_of_odd`; the proof layers live in the
-`TauCeti.Manifold.Synge` namespace.
+`TauCeti.Manifold.synge_orientable_of_odd`. The final contradictions are in
+`TauCeti.Manifold.Synge`, the local-replacement and closed-geodesic results are in
+`TauCeti.Manifold`, and the general free-loop API is in `TauCeti`.
 
 ## References
 

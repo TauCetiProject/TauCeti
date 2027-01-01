@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Group.Pointwise.Interval
+public import Mathlib.Topology.UnitInterval
 import Mathlib.Tactic.NoncommRing
 
 /-!
@@ -31,6 +32,11 @@ form the closed interval between the reciprocals of its endpoints, in reverse or
 (`Set.image_inv_uIcc_of_notMem`). Mathlib's `Set.image_inv_Icc` is the ordered-group version.
 For `c < 1` the fractional linear map `v ↦ v / (1 - c + c v)`, which fixes `0` and `1`, maps
 `(0, 1)` bijectively onto itself (`Set.bijOn_div_one_sub_add_mul_Ioo`).
+
+For real `a < b`, the normalization `t ↦ (t - a) / (b - a)` maps `[a, b]` into, onto and
+monotonically to `[0, 1]` (`TauCeti.mapsTo_sub_div_sub_Icc`,
+`TauCeti.monotoneOn_sub_div_sub_Icc` and `TauCeti.image_sub_div_sub_Icc`), matching the
+normalized-position theorem `TauCeti.sub_div_sub_mem_Icc`.
 -/
 
 public section
@@ -167,3 +173,38 @@ theorem Icc_mul_Icc_of_semilatticeSup {α : Type*} [CommMonoid α] [SemilatticeS
         ac_rfl⟩
 
 end Set
+
+namespace TauCeti
+
+open Set
+
+/-- The normalization `t ↦ (t - a) / (b - a)` maps `[a, b]` into `[0, 1]` when `a < b`. -/
+theorem mapsTo_sub_div_sub_Icc (a b : ℝ) (hab : a < b) :
+    MapsTo (fun t : ℝ ↦ (t - a) / (b - a)) (Icc a b) (Icc (0 : ℝ) 1) := by
+  intro t ht
+  simpa using (iccHomeoI a b hab ⟨t, ht⟩).property
+
+/-- The normalization `t ↦ (t - a) / (b - a)` is monotone on `[a, b]` when `a < b`. -/
+theorem monotoneOn_sub_div_sub_Icc (a b : ℝ) (hab : a < b) :
+    MonotoneOn (fun t : ℝ ↦ (t - a) / (b - a)) (Icc a b) := by
+  have hba : 0 < b - a := sub_pos.2 hab
+  intro s _ t _ hst
+  exact div_le_div_of_nonneg_right (sub_le_sub_right hst a) hba.le
+
+/-- The normalization `t ↦ (t - a) / (b - a)` maps `[a, b]` onto `[0, 1]` when `a < b`. -/
+theorem image_sub_div_sub_Icc (a b : ℝ) (hab : a < b) :
+    (fun t : ℝ ↦ (t - a) / (b - a)) '' Icc a b = Icc (0 : ℝ) 1 := by
+  ext u
+  constructor
+  · rintro ⟨t, ht, rfl⟩
+    exact mapsTo_sub_div_sub_Icc a b hab ht
+  · intro hu
+    let x : Icc a b := (iccHomeoI a b hab).symm ⟨u, hu⟩
+    have hxval : (x : ℝ) = (b - a) * u + a := by
+      rw [show x = (iccHomeoI a b hab).symm ⟨u, hu⟩ from rfl, iccHomeoI_symm_apply_coe]
+    refine ⟨(x : ℝ), x.property, ?_⟩
+    rw [hxval]
+    field_simp [(sub_pos.2 hab).ne']
+    ring
+
+end TauCeti

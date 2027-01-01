@@ -6,56 +6,40 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Convex
-public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Segment.Homotopy
-public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.MetricSegment
-public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Reparametrization
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.ConstantSpeed
+public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.MetricSegment
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Smoothness
-public import TauCeti.Geometry.Manifold.Riemannian.EVariationComparison
-public import TauCeti.Geometry.Manifold.Riemannian.ArcLength
+public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.Minimizer
+public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.LocalReplacement
 public import TauCeti.Topology.MappingSpace.FreeLoop.Length
 public import TauCeti.Topology.PathComponent
 public import TauCeti.Topology.Homotopy.Homotopic.With
-public import TauCeti.Topology.EMetricSpace.BoundedVariation
-public import Mathlib.Topology.ContinuousMap.Ordered
-public import Mathlib.Topology.Piecewise
-public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.Minimizer
-public import TauCeti.Geometry.Manifold.Riemannian.Synge.LocalReplacement.Auxiliary
 
 /-!
-# Local replacement: a minimizing loop is locally a geodesic
+# Closed geodesics from minimizing free loops
 
-Let `γ : C(Circle, M)` be a loop on a Riemannian manifold `M` which is length-minimizing in its
-free homotopy class, as formalized by the hypothesis
+Let `γ : C(Circle, M)` be a loop on a Riemannian manifold `M` which minimizes `freeLoopLength` in
+its free homotopy class and satisfies the constant-speed hypothesis: on every subinterval
+`[s, t] ⊆ [0, 1]`, the variation of its periodic lift `loopLift γ` is `L * (t - s)`.
 
-`hmin : ∀ δ : C(Circle, M), Joined γ δ → freeLoopLength γ ≤ freeLoopLength δ`,
+The local replacement theorem reduces a short subarc to the geodesic segment joining its
+endpoints, and therefore turns the constant-speed formula into the local distance formula
+`dist (loopLift γ s) (loopLift γ t) = |s - t| * L`. This file proves:
 
-where `freeLoopLength` is the minimizer's length functional (`eVariationOn (γ ∘ unitToCircle)`),
-which agrees with `eVariationOn (loopLift γ) (Icc 0 1)` for the periodic lift
-`loopLift γ : ℝ → M`, `t ↦ γ (exp (2π i t))`.
-
-The two main results are:
-
-* `TauCeti.Manifold.eVariationOn_loopLift_Icc_eq_edist_of_mapsTo`: if the image of a subinterval
-  `[a, b] ⊆ [0, 1]` of a finite-length minimizer lies in a strongly geodesically convex and
-  uniformly normal set `U`, then the variation of the subarc is the Riemannian distance between
-  its endpoints:
-  `eVariationOn (loopLift γ) (Icc a b) = edist (loopLift γ a) (loopLift γ b)`.
-  The proof replaces the subarc by a minimizing geodesic segment between its endpoints inside `U`;
-  the two arcs are homotopic relative to the endpoints because both lie in the uniformly normal set
-  `U` (`TauCeti.Manifold.homotopicRel_of_forall_mem_riemannianExp_image_ball`), so the
-  replacement loop is freely homotopic to `γ`; minimality then bounds the length of the subarc by
-  the distance, and the reverse inequality always holds.
-* `TauCeti.Manifold.isGeodesicCurve_loopLift_of_minimizer`: a length-minimizing loop whose
-  variation on every parameter subinterval is `L * (t - s)` (the constant-speed hypothesis) has a
-  periodic lift that is an all-time geodesic.
+* `TauCeti.Manifold.exists_forall_dist_loopLift_eq_abs_sub_mul`: the local distance formula near
+  an interior parameter of a minimizing constant-speed loop.
+* `TauCeti.Manifold.isGeodesicCurve_loopLift_of_minimizer`: a minimizing constant-speed loop has
+  an all-time smooth geodesic periodic lift.
+* `TauCeti.Manifold.norm_curveVelocity_eq_of_minimizer`: its speed is `L`.
+* `TauCeti.Manifold.pathELength_loopLift_eq_of_freeLoopLength_eq`: the Riemannian path length of
+  the periodic lift is its free-loop length.
 * `TauCeti.Manifold.exists_smooth_closed_geodesic_of_noncontractible`: on a compact Riemannian
-  manifold, a noncontractible free loop has a length-minimizing representative `γ` whose periodic
-  lift is an all-time smooth closed geodesic with nowhere-zero constant speed.  These closed
-  geodesics feed Synge's theorem (`TauCeti.Geometry.Manifold.Riemannian.Synge.MetricCore`).
+  manifold, a noncontractible free loop has a length-minimizing representative whose periodic
+  lift is an all-time smooth closed geodesic of constant positive speed `L`.
 
-The general free-loop API (periodic lifts, rotations, length and variation comparisons) lives in
-`TauCeti` namespace in `TauCeti.Geometry.Manifold.Riemannian.Synge.LocalReplacement.Auxiliary`.
+The general free-loop API is in `TauCeti.Topology.MappingSpace.FreeLoop.PeriodicLift` and
+`TauCeti.Topology.MappingSpace.FreeLoop.Length`; the local replacement step is in
+`TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.LocalReplacement`.
 
 ## References
 
@@ -67,175 +51,15 @@ The general free-loop API (periodic lifts, rotations, length and variation compa
 
 public section
 
-open Bundle CovariantDerivative Filter Manifold Set TauCeti.Manifold
+open Bundle CovariantDerivative Filter Manifold Set
+open TauCeti.Manifold
 open scoped ContDiff ENNReal Manifold Topology
 
 noncomputable section
 
-namespace TauCeti
+namespace TauCeti.Manifold
 
-section FreeLoopTopology
-
-variable {M : Type*} [TopologicalSpace M]
-
-/-- Integer translation invariance of the periodic lift. -/
-lemma loopLift_sub_int (γ : C(Circle, M)) (n : ℤ) (u : ℝ) :
-    loopLift γ (u - (n : ℝ)) = loopLift γ u := by
-  have h : loopLift γ (u - n * 1) = loopLift γ u :=
-    (loopLift_periodic γ).sub_int_mul_eq n
-  simpa using h
-
-/-- Rotating the base parameter of a loop gives a freely homotopic loop. -/
-theorem joined_rotateLoop (θ : ℝ) (γ : C(Circle, M)) : Joined γ (rotateLoop θ γ) := by
-  let Hfun : unitInterval × Circle → M := fun p ↦
-    γ (Circle.exp (2 * Real.pi * (p.1 : ℝ) * θ) * p.2)
-  have hHcont : Continuous Hfun := by
-    have harg : Continuous fun p : unitInterval × Circle ↦ 2 * Real.pi * (p.1 : ℝ) * θ := by
-      fun_prop
-    have hexp : Continuous fun p : unitInterval × Circle ↦
-        Circle.exp (2 * Real.pi * (p.1 : ℝ) * θ) := Circle.exp.continuous.comp harg
-    exact γ.continuous.comp (hexp.mul continuous_snd)
-  let H : ContinuousMap.Homotopy γ (rotateLoop θ γ) :=
-    { toFun := Hfun
-      continuous_toFun := hHcont
-      map_zero_left := by
-        intro z
-        simp [Hfun]
-      map_one_left := by
-        intro z
-        simp [Hfun, rotateLoop_apply] }
-  exact ContinuousMap.homotopic_iff_joined.mp ⟨H⟩
-
-/-- The loop obtained from the periodic lift using `loopOfClosedCurve` is the original loop. -/
-@[simp]
-theorem loopOfClosedCurve_loopLift_eq (γ : C(Circle, M)) :
-    loopOfClosedCurve (loopLift γ) (continuous_loopLift γ).continuousOn
-      (loopLift_zero_eq_one γ).symm = γ :=
-  (eq_loopOfClosedCurve_of_eqOn_unitToCircle _ _
-    fun t ↦ (loopLift_apply_unitInterval γ t).symm).symm
-
-end FreeLoopTopology
-
-section FreeLoopLength
-
-variable {M : Type*} [PseudoEMetricSpace M]
-
-/-- Rotating the base parameter of a loop preserves its free-loop length. -/
-@[simp]
-theorem freeLoopLength_rotateLoop (θ : ℝ) (γ : C(Circle, M)) :
-    freeLoopLength (rotateLoop θ γ) = freeLoopLength γ := by
-  rw [freeLoopLength_eq_eVariationOn_loopLift, freeLoopLength_eq_eVariationOn_loopLift,
-    eVariationOn_loopLift_rotateLoop_Icc, zero_add, add_comm (1 : ℝ) θ]
-  exact (loopLift_periodic γ).eVariationOn_Icc_add θ
-
-/-- If the variation on every subinterval of `[0, 1]` is `L * (t - s)`, then the free-loop length
-is `L`. -/
-lemma freeLoopLength_eq_of_eVariationOn_Icc_eq {γ : C(Circle, M)} {L : ℝ}
-    (hvar : ∀ s t : unitInterval, s ≤ t →
-      eVariationOn (loopLift γ) (Icc (s : ℝ) (t : ℝ)) =
-        ENNReal.ofReal (L * ((t : ℝ) - (s : ℝ)))) :
-    freeLoopLength γ = ENNReal.ofReal L := by
-  rw [freeLoopLength_eq_eVariationOn_loopLift]
-  have h := hvar 0 1 (by simp)
-  simpa using h
-
-/-- If `γ` minimizes the free-loop length in its free homotopy class, then so does every
-rotation of `γ`. -/
-theorem freeLoopLength_rotateLoop_le_of_joined (θ : ℝ) {γ : C(Circle, M)}
-    (hmin : ∀ δ : C(Circle, M), Joined γ δ → freeLoopLength γ ≤ freeLoopLength δ) :
-    ∀ δ : C(Circle, M), Joined (rotateLoop θ γ) δ →
-      freeLoopLength (rotateLoop θ γ) ≤ freeLoopLength δ := by
-  intro δ hδ
-  have hjoin : Joined γ δ := (joined_rotateLoop θ γ).trans hδ
-  have h := hmin δ hjoin
-  rwa [freeLoopLength_rotateLoop θ γ]
-
-/-- The constant-speed variation formula for the closed unit-interval path transfers to the
-periodic lift. -/
-private lemma variation_loopLift_of_unitInterval {γ : C(Circle, M)} {L : ℝ}
-    (hvar : ∀ s t : unitInterval, s ≤ t →
-      eVariationOn (γ.comp TauCeti.unitToCircle) (Icc s t) =
-        ENNReal.ofReal (L * ((t : ℝ) - (s : ℝ)))) :
-    ∀ s t : unitInterval, s ≤ t →
-      eVariationOn (loopLift γ) (Icc (s : ℝ) (t : ℝ)) =
-        ENNReal.ofReal (L * ((t : ℝ) - (s : ℝ))) := by
-  intro s t hst
-  rw [eVariationOn_loopLift_Icc_of_mem γ s.property t.property]
-  have hs : (⟨(s : ℝ), s.property⟩ : unitInterval) = s := rfl
-  have ht : (⟨(t : ℝ), t.property⟩ : unitInterval) = t := rfl
-  rw [hs, ht]
-  exact hvar s t hst
-
-end FreeLoopLength
-
-section FreeLoopEMetric
-
-variable {M : Type*} [EMetricSpace M]
-
-/-- A free loop of zero length is constant. -/
-theorem eq_const_of_freeLoopLength_eq_zero {γ : C(Circle, M)}
-    (hzero : freeLoopLength γ = 0) :
-    γ = ContinuousMap.const Circle (γ 1) := by
-  rw [TauCeti.freeLoopLength_def] at hzero
-  have hval : ∀ s t : unitInterval,
-      γ (TauCeti.unitToCircle s) = γ (TauCeti.unitToCircle t) := by
-    intro s t
-    have h := (eVariationOn.eq_zero_iff (γ.comp TauCeti.unitToCircle)).1 hzero s (mem_univ s) t
-      (mem_univ t)
-    rw [edist_eq_zero] at h
-    exact h
-  apply ContinuousMap.ext_unitToCircle
-  intro t
-  rw [ContinuousMap.const_apply]
-  simpa [TauCeti.unitToCircle_one] using hval t 1
-
-/-- A noncontractible free loop has positive length. -/
-theorem freeLoopLength_pos_of_notMem_contractibleLoops {γ : C(Circle, M)}
-    (hnc : γ ∉ TauCeti.contractibleLoops M) : 0 < freeLoopLength γ := by
-  by_contra hle
-  have hzero : freeLoopLength γ = 0 := le_antisymm (not_lt.mp hle) zero_le
-  have heq : γ = ContinuousMap.const Circle (γ 1) := eq_const_of_freeLoopLength_eq_zero hzero
-  have hnc' : ContinuousMap.const Circle (γ 1) ∉ TauCeti.contractibleLoops M := by
-    rwa [heq] at hnc
-  exact hnc' (TauCeti.const_mem_contractibleLoops (γ 1))
-
-end FreeLoopEMetric
-
-namespace Manifold
-
-section LocalReplacement
-
-variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
-  [MetricSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-  [IsRiemannianManifold I M]
-
-/-- **Local replacement.** Let `γ` be a loop minimizing `freeLoopLength` in its free homotopy class
-and assume it has finite length. If the image of a subinterval `[a,b] ⊆ [0,1]` lies in a set `U`
-which is strongly geodesically convex and uniformly normal, then the variation of the subarc is
-the distance between its endpoints. -/
-theorem eVariationOn_loopLift_Icc_eq_edist_of_mapsTo
-    {γ : C(Circle, M)}
-    (hmin : ∀ δ : C(Circle, M), Joined γ δ → freeLoopLength γ ≤ freeLoopLength δ)
-    (hfin : freeLoopLength γ < ⊤)
-    {a b : ℝ} (ha : 0 ≤ a) (hab : a < b) (hb : b ≤ 1)
-    {U : Set M} (hUconv : IsStronglyGeodesicallyConvex I U) (hUn : IsUniformlyNormal I U)
-    (hmaps : MapsTo (loopLift γ) (Icc a b) U) :
-    eVariationOn (loopLift γ) (Icc a b) = edist (loopLift γ a) (loopLift γ b) := by
-  classical
-  have hxU : loopLift γ a ∈ U := hmaps (left_mem_Icc.2 hab.le)
-  have hyU : loopLift γ b ∈ U := hmaps (right_mem_Icc.2 hab.le)
-  obtain ⟨g, hg_a, hg_b, _hg_geo, hg_cont, hg_maps, hg_len⟩ :=
-    exists_isGeodesicCurveOn_Icc_eVariationOn_eq_edist (I := I) (M := M) hab hUconv hxU hyU
-  obtain ⟨δ, hjoin, hδR_eq⟩ :=
-    exists_joined_replacementLoop (I := I) (M := M) ha hab hb hg_cont hg_a hg_b hUn hmaps hg_maps
-  exact eVariationOn_Icc_eq_edist_of_joined ha hab hb hmin hfin hg_a hg_b hg_len hjoin hδR_eq
-
-end LocalReplacement
-
-section MinimizingClosedGeodesic
+section MetricLocalReplacement
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
@@ -322,7 +146,7 @@ lemma exists_forall_dist_loopLift_eq_abs_sub_mul
     rcases eq_or_lt_of_le huv with rfl | huvlt
     · simp
     have hvar_uv : eVariationOn (loopLift γ) (Icc u v) = ENNReal.ofReal (L * (v - u)) :=
-      eVariationOn_loopLift_Icc_eq_of_subinterval γ hL hvar huvlt.le (by linarith [hu0.1, hv0.2])
+      hvar ⟨u, hu0⟩ ⟨v, hv0⟩ huvlt.le
     have hloc : eVariationOn (loopLift γ) (Icc u v) = edist (loopLift γ u) (loopLift γ v) :=
       eVariationOn_loopLift_Icc_eq_edist_of_mapsTo (I := I) (M := M) (γ := γ) hmin hfin hu0.1
         huvlt hv0.2 hUconv hUn (fun x hx ↦ hball (Icc_subset_Icc hu.1 hv.2 hx))
@@ -342,7 +166,7 @@ lemma exists_forall_dist_loopLift_eq_abs_sub_mul
 /-- A constant-speed minimizing loop is locally a geodesic on a neighbourhood of every interior
 parameter. -/
 private lemma exists_isGeodesicCurveOn_of_local_dist
-    {γ : C(Circle, M)} {L : ℝ} (hL : 0 < L)
+    {γ : C(Circle, M)} {L : ℝ} (hL : 0 ≤ L)
     (hmin : ∀ δ : C(Circle, M), Joined γ δ → freeLoopLength γ ≤ freeLoopLength δ)
     (hvar : ∀ s t : unitInterval, s ≤ t →
       eVariationOn (loopLift γ) (Icc (s : ℝ) (t : ℝ)) =
@@ -350,7 +174,7 @@ private lemma exists_isGeodesicCurveOn_of_local_dist
     {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) :
     ∃ ε > 0, IsGeodesicCurveOn I (loopLift γ) (Ioo (t - ε) (t + ε)) := by
   obtain ⟨ε, hε, -, hdist⟩ :=
-    exists_forall_dist_loopLift_eq_abs_sub_mul (I := I) (M := M) (γ := γ) hL.le hmin hvar ht
+    exists_forall_dist_loopLift_eq_abs_sub_mul (I := I) (M := M) (γ := γ) hL hmin hvar ht
   obtain ⟨U, hU, htU, hgeo⟩ :=
     exists_isOpen_isGeodesicCurveOn_of_dist_eq_mul_abs (I := I) (M := M) (γ := loopLift γ)
       hε hdist
@@ -359,24 +183,23 @@ private lemma exists_isGeodesicCurveOn_of_local_dist
   intro s hs
   exact hball (by simpa only [Real.ball_eq_Ioo] using hs)
 
-/-- A constant-speed minimizing loop is geodesic on a neighbourhood of every parameter; the
-neighbourhood is obtained by rotating the loop so that `t₀` moves to `1 / 2`, where the local
-distance formula gives a geodesic neighbourhood. -/
+/-- A constant-speed minimizing loop is geodesic on a neighbourhood of every parameter. -/
 private lemma exists_isGeodesicCurveOn_loopLift
-    {γ : C(Circle, M)} {L : ℝ} (hL : 0 < L)
+    {γ : C(Circle, M)} {L : ℝ} (hL : 0 ≤ L)
     (hmin : ∀ δ : C(Circle, M), Joined γ δ → freeLoopLength γ ≤ freeLoopLength δ)
     (hvar : ∀ s t : unitInterval, s ≤ t →
       eVariationOn (loopLift γ) (Icc (s : ℝ) (t : ℝ)) =
         ENNReal.ofReal (L * ((t : ℝ) - (s : ℝ)))) :
     ∀ t₀ : ℝ, ∃ ε > 0, IsGeodesicCurveOn I (loopLift γ) (Ioo (t₀ - ε) (t₀ + ε)) := by
   intro t₀
+  -- Rotate the loop so that `t₀` moves to `1 / 2`, where the local distance formula applies.
   let δ : C(Circle, M) := rotateLoop (t₀ - 1 / 2) γ
   have hminδ : ∀ η : C(Circle, M), Joined δ η → freeLoopLength δ ≤ freeLoopLength η :=
     freeLoopLength_rotateLoop_le_of_joined (t₀ - 1 / 2) hmin
   have hvarδ : ∀ s t : unitInterval, s ≤ t →
       eVariationOn (loopLift δ) (Icc (s : ℝ) (t : ℝ)) =
         ENNReal.ofReal (L * ((t : ℝ) - (s : ℝ))) :=
-    eVariationOn_loopLift_rotateLoop γ (t₀ - 1 / 2) hL.le hvar
+    eVariationOn_loopLift_rotateLoop_Icc_eq_ofReal_mul_sub γ (t₀ - 1 / 2) hL hvar
   obtain ⟨ε, hε, hgeo⟩ :=
     exists_isGeodesicCurveOn_of_local_dist (I := I) (M := M) hL hminδ hvarδ
       (t := (1 / 2 : ℝ)) ⟨by norm_num, by norm_num⟩
@@ -398,7 +221,7 @@ private lemma exists_isGeodesicCurveOn_loopLift
 
 /-- A constant-speed minimizing loop has constant speed `L`. -/
 lemma norm_curveVelocity_eq_of_minimizer {γ : C(Circle, M)} {L : ℝ}
-    (hL : 0 < L) (hmin : ∀ δ : C(Circle, M), Joined γ δ → freeLoopLength γ ≤ freeLoopLength δ)
+    (hL : 0 ≤ L) (hmin : ∀ δ : C(Circle, M), Joined γ δ → freeLoopLength γ ≤ freeLoopLength δ)
     (hvar : ∀ s t : unitInterval, s ≤ t →
       eVariationOn (loopLift γ) (Icc (s : ℝ) (t : ℝ)) =
         ENNReal.ofReal (L * ((t : ℝ) - (s : ℝ))))
@@ -407,31 +230,43 @@ lemma norm_curveVelocity_eq_of_minimizer {γ : C(Circle, M)} {L : ℝ}
   intro t
   have hhalf : ‖TauCeti.Manifold.curveVelocity I (loopLift γ) (1 / 2)‖ = L := by
     obtain ⟨ε, hε, -, hdist⟩ :=
-      exists_forall_dist_loopLift_eq_abs_sub_mul (I := I) (M := M) (γ := γ) hL.le hmin hvar
+      exists_forall_dist_loopLift_eq_abs_sub_mul (I := I) (M := M) (γ := γ) hL hmin hvar
         (t₀ := (1 / 2 : ℝ)) ⟨by norm_num, by norm_num⟩
-    exact TauCeti.Manifold.norm_curveVelocity_eq_of_dist_eq_mul_abs (I := I) hε hL.le hdist
+    exact TauCeti.Manifold.norm_curveVelocity_eq_of_dist_eq_mul_abs (I := I) hε hL hdist
   rw [← hGeoC.norm_curveVelocity_eq (1 / 2) t]
   exact hhalf
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] in
+end MetricLocalReplacement
+
+section PathLength
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  [PseudoEMetricSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  [IsRiemannianManifold I M]
+
 /-- The path length of the periodic lift is the free-loop length `L`. -/
 lemma pathELength_loopLift_eq_of_freeLoopLength_eq {γ : C(Circle, M)} {L : ℝ}
-    (hContMDiff : ContMDiff 𝓘(ℝ, ℝ) I ∞ (loopLift γ))
+    (hContMDiff : ContMDiffOn 𝓘(ℝ, ℝ) I 1 (loopLift γ) (Icc (0 : ℝ) 1))
     (hlen : freeLoopLength γ = ENNReal.ofReal L) :
     Manifold.pathELength I (loopLift γ) 0 1 = ENNReal.ofReal L := by
   have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (F := E)
       (V := fun x : M ↦ TangentSpace I x)
-  have hΓC1 : ContMDiffOn 𝓘(ℝ, ℝ) I 1 (loopLift γ) (Icc (0 : ℝ) 1) :=
-    (hContMDiff.of_le (by simp)).contMDiffOn
-  rw [← TauCeti.Manifold.eVariationOn_eq_pathELength (I := I) (M := M) hΓC1,
+  rw [← TauCeti.Manifold.eVariationOn_eq_pathELength (I := I) (M := M) hContMDiff,
     ← freeLoopLength_eq_eVariationOn_loopLift γ]
   exact hlen
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M]
-  [RiemannianBundle (fun x : M => TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M => TangentSpace I x)]
-  [IsRiemannianManifold I M] in
+end PathLength
+
+section PeriodicVelocity
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  [TopologicalSpace M] [ChartedSpace H M]
+
 /-- The endpoint velocity lifts of the periodic lift of any loop agree. -/
 lemma curveVelocityLift_loopLift_zero_eq_one {γ : C(Circle, M)} :
     TauCeti.Manifold.curveVelocityLift I (loopLift γ) 0 =
@@ -446,15 +281,26 @@ lemma curveVelocityLift_loopLift_zero_eq_one {γ : C(Circle, M)} :
   apply TotalSpace.ext hΓ10.symm
   exact (heq_of_eq hc).symm
 
+end PeriodicVelocity
+
+section MinimizingClosedGeodesic
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  [MetricSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  [IsRiemannianManifold I M]
+
 /-- **A smooth closed geodesic from a constant-speed minimizing loop.** If `γ` minimizes
-`freeLoopLength` in its free homotopy class and the variation on every subinterval `[s, t] ⊆ [0,1]`
-is `L * (t - s)` with `L > 0`, then the periodic lift `loopLift γ : ℝ → M` is an all-time
-geodesic (hence smooth). -/
+`freeLoopLength` in its free homotopy class and the variation of the periodic lift on every
+subinterval `[s, t] ⊆ [0,1]` is `L * (t - s)` with `L ≥ 0`, then the periodic lift
+`loopLift γ : ℝ → M` is an all-time geodesic (hence smooth). -/
 theorem isGeodesicCurve_loopLift_of_minimizer
-    {γ : C(Circle, M)} {L : ℝ} (hLpos : 0 < L)
+    {γ : C(Circle, M)} {L : ℝ} (hL : 0 ≤ L)
     (hmin : ∀ δ : C(Circle, M), Joined γ δ → freeLoopLength γ ≤ freeLoopLength δ)
     (hvar : ∀ s t : unitInterval, s ≤ t →
-      eVariationOn (γ.comp TauCeti.unitToCircle) (Icc s t) =
+      eVariationOn (loopLift γ) (Icc (s : ℝ) (t : ℝ)) =
         ENNReal.ofReal (L * ((t : ℝ) - (s : ℝ)))) :
     IsGeodesicCurve I (loopLift γ) := by
   classical
@@ -462,9 +308,8 @@ theorem isGeodesicCurve_loopLift_of_minimizer
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (F := E)
       (V := fun x : M ↦ TangentSpace I x)
   let Γ : ℝ → M := loopLift γ
-  have hvarLift := variation_loopLift_of_unitInterval hvar
   have hlocal_all :=
-    exists_isGeodesicCurveOn_loopLift (I := I) (M := M) hLpos hmin hvarLift
+    exists_isGeodesicCurveOn_loopLift (I := I) (M := M) hL hmin hvar
   have hacc : ∀ t : ℝ, acceleration (leviCivitaConnection I M) Γ t = 0 := by
     intro t
     obtain ⟨ε, hε, hgeo⟩ := hlocal_all t
@@ -552,19 +397,23 @@ theorem exists_smooth_closed_geodesic_of_noncontractible
   classical
   obtain ⟨γ, hγmem, Lr, hLpos, hlen', hminJ, hvar'⟩ :=
     exists_length_minimizer_of_notMem_contractibleLoops (I := I) (M := M) γ₀ hnc
+  have hvarLift : ∀ s t : unitInterval, s ≤ t →
+      eVariationOn (loopLift γ) (Icc (s : ℝ) (t : ℝ)) =
+        ENNReal.ofReal (Lr * ((t : ℝ) - (s : ℝ))) :=
+    (eVariationOn_loopLift_Icc_eq_comp_unitToCircle_iff (γ := γ) (L := Lr)).mpr hvar'
   have hgeo : IsGeodesicCurve I (loopLift γ) :=
-    isGeodesicCurve_loopLift_of_minimizer (I := I) (M := M) hLpos hminJ hvar'
+    isGeodesicCurve_loopLift_of_minimizer (I := I) (M := M) hLpos.le hminJ hvarLift
   have hsmooth : ContMDiff 𝓘(ℝ, ℝ) I ∞ (loopLift γ) := hgeo.contMDiff_infty
-  have hvarLift := variation_loopLift_of_unitInterval hvar'
   have hnorm : ∀ t : ℝ, ‖TauCeti.Manifold.curveVelocity I (loopLift γ) t‖ = Lr :=
-    norm_curveVelocity_eq_of_minimizer (I := I) (M := M) hLpos hminJ hvarLift hgeo
+    norm_curveVelocity_eq_of_minimizer (I := I) (M := M) hLpos.le hminJ hvarLift hgeo
   have hvelne : TauCeti.Manifold.curveVelocity I (loopLift γ) 0 ≠ 0 := by
     intro hzero
     have h := hnorm 0
     rw [hzero, norm_zero] at h
     linarith
   have hpath : Manifold.pathELength I (loopLift γ) 0 1 = ENNReal.ofReal Lr :=
-    pathELength_loopLift_eq_of_freeLoopLength_eq (I := I) (M := M) hsmooth hlen'
+    pathELength_loopLift_eq_of_freeLoopLength_eq (I := I) (M := M)
+      (hsmooth.of_le (by simp)).contMDiffOn hlen'
   have hminJ' : ∀ ℓ : C(Circle, M), Joined γ ℓ →
       Manifold.pathELength I (loopLift γ) 0 1 ≤
         eVariationOn (fun t : unitInterval ↦ ℓ (TauCeti.unitToCircle t)) univ := by
@@ -578,6 +427,4 @@ theorem exists_smooth_closed_geodesic_of_noncontractible
 
 end MinimizingClosedGeodesic
 
-end Manifold
-
-end TauCeti
+end TauCeti.Manifold
