@@ -26,7 +26,8 @@ public section
 namespace AlgHom
 
 /-- An `F`-algebra homomorphism `e : E →ₐ[F] L` takes all its values in an
-intermediate field `K` of `L/F` if it sends every element of an `F`-basis of `E` into `K`. -/
+intermediate field `K` of `L/F` if it sends every element of an `F`-basis of `E` into `K`.
+Here `E` is an `F`-algebra with an underlying semiring. -/
 theorem apply_mem_intermediateField_of_basis {F E L : Type*} [Field F] [Semiring E]
     [Algebra F E] [Field L] [Algebra F L] {ι : Type*} (e : E →ₐ[F] L)
     (b : Module.Basis ι F E) {K : IntermediateField F L} (hb : ∀ i, e (b i) ∈ K) (a : E) :

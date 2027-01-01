@@ -16,10 +16,10 @@ import Mathlib.FieldTheory.Minpoly.IsIntegrallyClosed
 
 Let `F` be a field and `E/F` a finite extension. The valuations `w` of `F` for which `E`
 embeds into the henselization of `F` at `w` form an open set for the patch topology on the
-valuation spectrum of `F`. This set is empty unless `E/F` is separable, and `E` embeds into one
-henselization exactly when it embeds into every henselian valued extension in the universe of
-`F`. The set is
-independent of the choice of henselization.
+valuation spectrum of `F`. This set is empty unless `E/F` is separable. At a fixed valuation
+`w`, an embedding into its henselization exists exactly when there is an embedding into every
+henselian valued extension in the universe of `F` whose valuation subring restricts to that of
+`w`. In particular, the locus is independent of the choice of henselization.
 
 ## Main results
 
@@ -49,26 +49,6 @@ namespace TauCeti.ValuationSpectrum
 variable {F : Type u} [Field F]
 
 variable {E : Type v} [Field E] [Algebra F E]
-
-/-- If the minimal polynomial of a generator has an approximate simple root at
-another valuation, then every extension embedded in the simple extension embeds into the
-henselization at that valuation. -/
-private theorem nonempty_algHom_of_approx {L : Type u} [Field L] [Algebra F L]
-    {η : L} (W : ValuationSubring F) (p : F[X]) (hp : p = minpoly F η)
-    (eK : E →ₐ[F] F⟮η⟯) (hcoeff : ∀ n, p.coeff n ∈ W) {x : F} (hx : x ∈ W)
-    (hpx : p.eval x ∈ W.nonunits)
-    (hdx : W.valuation ((derivative p).eval x) = 1) :
-    Nonempty (E →ₐ[F] W.HenselizationField) := by
-  obtain ⟨y, hy⟩ := ValuationSubring.exists_root_henselizationField_of_eval_mem_nonunits W p
-    hcoeff hx hpx hdx
-  have hη : IsIntegral F η := minpoly.ne_zero_iff.mp (by
-    rw [← hp]
-    intro h
-    simp [h] at hdx)
-  let g : F⟮η⟯ →ₐ[F] W.HenselizationField :=
-    (algHomAdjoinIntegralEquiv F hη).symm
-      ⟨y, Polynomial.mem_aroots.mpr ⟨minpoly.ne_zero hη, by rwa [← hp]⟩⟩
-  exact ⟨g.comp eK⟩
 
 /-- The locus where `p` has integral coefficients, `x` is integral, `p(x)` belongs to the
 maximal ideal, and `p′(x)` has valuation one is patch clopen. -/
@@ -124,6 +104,8 @@ theorem isOpen_patchTopology_setOf_nonempty_algHom_henselizationField [FiniteDim
   let eK : E →ₐ[F] K :=
     e.codRestrict K.toSubalgebra (e.apply_mem_intermediateField_of_basis b hb)
   have hint : IsIntegral V η := ⟨f, hf, h0⟩
+  have hη : IsIntegral F η' :=
+    (hint.map (IsScalarTower.toAlgHom V _ V.HenselizationField)).tower_top
   let pV := minpoly V η
   let p := pV.map (algebraMap V F)
   have hp : minpoly F η' = p := minpoly.isIntegrallyClosed_eq_field_fractions F _ hint
@@ -134,7 +116,6 @@ theorem isOpen_patchTopology_setOf_nonempty_algHom_henselizationField [FiniteDim
       (x : F) ∈ w'.valuation.valuationSubring ∧
       p.eval (x : F) ∈ w'.valuation.valuationSubring.nonunits ∧
       w'.valuation.valuationSubring.valuation ((derivative p).eval (x : F)) = 1}
-  have hopen : IsOpen N := (isClopen_patchTopology_setOf_approxSimpleRoot p (x : F)).isOpen
   have heval (r : V[X]) :
       (r.map (algebraMap V F)).eval (x : F) = algebraMap V F (r.eval x) := by
     rw [← ValuationSubring.algebraMap_apply V x, eval_map_apply]
@@ -145,11 +126,17 @@ theorem isOpen_patchTopology_setOf_nonempty_algHom_henselizationField [FiniteDim
         ValuationSubring.coe_mem_nonunits_iff] using hx
     · simpa only [p, derivative_map, heval, ValuationSubring.algebraMap_apply] using
         (ValuationSubring.valuation_eq_one_iff V _).mp hxd
-  refine Filter.mem_of_superset (hopen.mem_nhds hw) ?_
+  refine Filter.mem_of_superset
+    ((isClopen_patchTopology_setOf_approxSimpleRoot p (x : F)).isOpen.mem_nhds hw) ?_
   -- Hensel's lemma gives a root at every valuation in the neighbourhood.
   rintro w' ⟨h₁, h₂, h₃, h₄⟩
-  exact nonempty_algHom_of_approx w'.valuation.valuationSubring p hp.symm eK h₁ h₂ h₃ h₄
-
+  obtain ⟨y, hy⟩ :=
+    ValuationSubring.exists_root_henselizationField_of_eval_mem_nonunits
+      w'.valuation.valuationSubring p h₁ h₂ h₃ h₄
+  let g : K →ₐ[F] w'.valuation.valuationSubring.HenselizationField :=
+    (algHomAdjoinIntegralEquiv F hη).symm
+      ⟨y, Polynomial.mem_aroots.mpr ⟨minpoly.ne_zero hη, by rwa [hp]⟩⟩
+  exact ⟨g.comp eK⟩
 
 /-- If a field extension is not separable, its embedding locus is empty. -/
 theorem setOf_nonempty_algHom_henselizationField_eq_empty_of_not_isSeparable

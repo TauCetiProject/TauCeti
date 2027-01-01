@@ -21,7 +21,8 @@ quotients.
 The argument extends the fraction-field comparison in
 `minpoly.isIntegrallyClosed_eq_field_fractions`: Gauss's lemma descends the monic minimal
 polynomial from a fraction-field algebra, and torsion-freeness makes the localization injective.
-A simple root of a polynomial is also a simple root of its minimal polynomial
+In this setting, if an integral element is a root of a polynomial with unit derivative at that
+element, the derivative of its minimal polynomial there is also a unit
 (`TauCeti.minpoly.isUnit_aeval_derivative_of_aeval_eq_zero`).
 In particular, scaling an integral element by a nonzero scalar in `R` scales the roots of its
 minimal polynomial (`TauCeti.minpoly.isIntegrallyClosed_smul_of_isTorsionFree`). No irreducibility

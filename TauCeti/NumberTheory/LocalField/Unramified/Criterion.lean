@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.LocalRing.Etale
 public import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 public import TauCeti.NumberTheory.LocalField.Different.Basic
 import TauCeti.Algebra.CharP.LocalRing
+import TauCeti.FieldTheory.Minpoly.TorsionFree
 import TauCeti.NumberTheory.LocalField.FiniteExtension.Basic
 
 /-!
@@ -60,12 +61,7 @@ theorem isUnramified_of_adjoin_eq_top_of_isUnit_aeval_derivative {b : 𝒪[L]}
   have := finite_of_valuativeExtension K L
   have hbint : IsIntegral 𝒪[K] b := .of_finite 𝒪[K] b
   -- The derivative of the minimal polynomial of `b` over `𝒪[K]` divides `p'(b)` at `b`.
-  have hu' : IsUnit (aeval b (derivative (minpoly 𝒪[K] b))) := by
-    obtain ⟨q, rfl⟩ := minpoly.isIntegrallyClosed_dvd hbint hp
-    have h : aeval b (derivative (minpoly 𝒪[K] b * q)) =
-        aeval b (derivative (minpoly 𝒪[K] b)) * aeval b q := by
-      simp [derivative_mul]
-    exact isUnit_of_mul_isUnit_left (h ▸ hu)
+  have hu' := TauCeti.minpoly.isUnit_aeval_derivative_of_aeval_eq_zero hbint hp hu
   -- So `b` is separable over `K`, and hence so is `L = K(b)`.
   have : Algebra.IsSeparable K L := by
     have hsep : IsSeparable K (algebraMap 𝒪[L] L b) := by
