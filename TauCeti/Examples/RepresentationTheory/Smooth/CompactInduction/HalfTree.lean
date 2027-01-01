@@ -39,4 +39,6 @@ example {A : Type*} [CommRing A] :
     (ε.compactInductionLift (isOpen_withCenter_integralGL_integer F (Fin 2))).obstructionSpace
       (positiveHalfTree 𝒪[F] F) = ⊤ :=
   IntertwiningMap.obstructionSpace_positiveHalfTree_compactInductionLift_eq_top
-    (isOpen_withCenter_integralGL_integer F (Fin 2)) Function.surjective_id
+    (isOpen_withCenter_integralGL_integer F (Fin 2))
+    (mt IsFractionRing.surjective_iff_isField.1 (IsDiscreteValuationRing.not_isField 𝒪[F]))
+    Function.surjective_id
