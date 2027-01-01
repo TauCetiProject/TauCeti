@@ -126,10 +126,10 @@ theorem ker_baseChange_eq_iff (ρ : Representation R G V) :
   have hv : Module.IsUnimodular R ((1 - ρ g) v) :=
     Module.isUnimodular_of_apply_eq_one (f := ψ) hφ
   apply (hv.one_tmul (S := A)).ne_zero
-  let : Ring A := Algebra.semiringToRing R
+  let : AddCommGroup A := Module.addCommMonoidToAddCommGroup R
   rw [MonoidHom.mem_ker, baseChange_apply] at hg
-  rw [← LinearMap.baseChange_tmul, LinearMap.baseChange_sub, LinearMap.baseChange_one, hg,
-    sub_self, LinearMap.zero_apply]
+  rw [LinearMap.sub_apply, one_apply_eq_self, tmul_sub, sub_eq_zero]
+  simpa using (LinearMap.congr_fun hg (1 ⊗ₜ[R] v)).symm
 
 /-- **Scalar extension keeps the kernel when the group order is invertible.** In particular,
 reduction of a faithful action on a free module over a local ring to the residue field is
