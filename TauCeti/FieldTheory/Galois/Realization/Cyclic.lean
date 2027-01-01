@@ -11,6 +11,7 @@ public import TauCeti.FieldTheory.Galois.Realization
 import Mathlib.FieldTheory.KummerExtension
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import TauCeti.Algebra.Polynomial.XPow.SubC
+import TauCeti.Data.ZMod.OrderOf
 import TauCeti.FieldTheory.Galois.Cyclic.Basic
 import TauCeti.FieldTheory.GaloisGroups.Cubic
 import TauCeti.NumberTheory.Cyclotomic.Basic
@@ -215,19 +216,12 @@ theorem finrank_splittingField_X_pow_three_sub_three_mul_X_add_one :
 
 namespace CyclotomicFive
 
-/-- The residue class of `2` in `(ZMod 5)ˣ`. -/
-private def two : (ZMod 5)ˣ :=
-  ZMod.unitOfCoprime 2 (by norm_num)
-
-private theorem orderOf_two : orderOf two = 4 :=
-  (orderOf_eq_iff (by norm_num)).mpr ⟨by decide, by decide⟩
-
 variable (L) [IsCyclotomicExtension {5} K L] (h : Irreducible (cyclotomic 5 K))
 
 /-- The automorphism of a fifth cyclotomic extension `L/K` squaring every fifth root of unity,
 when `Φ₅` is irreducible over `K`. -/
 def squaring : L ≃ₐ[K] L :=
-  (IsCyclotomicExtension.autEquivPow L h).symm two
+  (IsCyclotomicExtension.autEquivPow L h).symm (ZMod.unitOfCoprime 2 (by norm_num))
 
 /-- `TauCeti.CyclotomicFive.squaring` squares every fifth root of unity. -/
 theorem squaring_apply_of_pow_eq_one {x : L} (hx : x ^ 5 = 1) : squaring L h x = x ^ 2 := by
@@ -238,7 +232,7 @@ theorem squaring_apply_of_pow_eq_one {x : L} (hx : x ^ 5 = 1) : squaring L h x =
 
 /-- Squaring has order four in the Galois group of the fifth cyclotomic extension. -/
 theorem orderOf_squaring : orderOf (squaring L h) = 4 := by
-  rw [squaring, MulEquiv.orderOf_eq, orderOf_two]
+  rw [squaring, MulEquiv.orderOf_eq, ZMod.orderOf_unitOfCoprime_two_five]
 
 /-- Squaring generates the Galois group of the fifth cyclotomic extension. -/
 theorem mem_zpowers_squaring (τ : L ≃ₐ[K] L) : τ ∈ Subgroup.zpowers (squaring L h) := by
