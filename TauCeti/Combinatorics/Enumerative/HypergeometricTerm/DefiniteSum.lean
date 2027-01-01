@@ -1,0 +1,59 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Polynomial.Eval.Defs
+public import TauCeti.Algebra.BigOperators.Finprod
+
+/-!
+# Recurrences for definite sums from telescoping relations
+
+In the method of creative telescoping, a recurrence for the definite sum `f(m) = ∑ₖ F(m, k)` over
+`k ∈ ℤ` comes from a relation `∑_{j ≤ J} aⱼ(n) F(n + j, k) = G(n, k + 1) - G(n, k)`. If
+`F(n + j, ·)`, for `j ≤ J`, and `G(n, ·)` have finite support, summation over `k` gives
+`∑_{j ≤ J} aⱼ(n) f(n + j) = 0`. The relation is needed at the given `n` only, but there at every
+`k ∈ ℤ`.
+
+## Main result
+
+* `TauCeti.sum_mul_finsum_eq_zero_of_telescoping`: the recurrence for the definite sum, with
+  polynomial coefficients `aⱼ`, via `TauCeti.sum_smul_finsum_eq_zero_of_telescoping`.
+
+## References
+
+* M. Petkovšek, H. S. Wilf, D. Zeilberger, *A = B*, A K Peters, 1996, (6.1.3)–(6.1.4),
+  pp. 104–105.
+
+The proof is adapted from B. Braams, `lean-COMB` (<https://github.com/bjbraams/lean-COMB>), file
+`COMB/Hypergeometric/Zeilberger.lean`, `COMB.sum_mul_finsum_eq_zero_of_telescoping`, where the
+relation is assumed for every `n`.
+
+A prior form with values in a module is in B. Braams, `lean-DLMF`
+(<https://github.com/bjbraams/lean-DLMF>), file
+`DLMFMathlib/Algebra/BigOperators/CreativeTelescoping.lean`,
+`Finset.sum_finsum_eq_zero_of_telescoping_certificate`, by the same argument.
+-/
+
+public section
+
+open Function
+
+namespace TauCeti
+
+/-- **The recurrence for a definite sum** (Petkovšek–Wilf–Zeilberger, (6.1.3)–(6.1.4),
+pp. 104–105). Let `a₀, …, a_J` be polynomials and let `n ∈ ℕ` be such that
+`∑_{j ≤ J} aⱼ(n) F(n + j, k) = G(n, k + 1) - G(n, k)` for every `k ∈ ℤ`. If `F(n + j, ·)`, for
+`j ≤ J`, and `G(n, ·)` have finite support, then the sums `f(m) = ∑ₖ F(m, k)` satisfy
+`∑_{j ≤ J} aⱼ(n) f(n + j) = 0`. -/
+theorem sum_mul_finsum_eq_zero_of_telescoping {R : Type*} [Ring R] {J : ℕ}
+    (a : Fin (J + 1) → Polynomial R) {F G : ℕ → ℤ → R} {n : ℕ}
+    (h : ∀ k : ℤ, ∑ j : Fin (J + 1), (a j).eval (n : R) * F (n + j) k = G n (k + 1) - G n k)
+    (hF : ∀ j ≤ J, (F (n + j)).HasFiniteSupport) (hG : (G n).HasFiniteSupport) :
+    ∑ j : Fin (J + 1), (a j).eval (n : R) * ∑ᶠ k, F (n + j) k = 0 := by
+  simp only [← smul_eq_mul] at h ⊢
+  exact sum_smul_finsum_eq_zero_of_telescoping h (fun j _ ↦ hF j j.is_le) hG
+
+end TauCeti

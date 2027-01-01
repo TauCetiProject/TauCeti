@@ -91,10 +91,7 @@ theorem IsShortExact.cotangentSpaceMap_injective_of_smooth {p : Q ⟶ G} {i : G 
     (h : IsShortExact p i) [Algebra.Smooth R N] :
     Function.Injective (Bialgebra.cotangentSpaceMap p.hom) := by
   -- The kernel of `G → Q` is `N`, so `G → Q` is smooth, in particular formally smooth.
-  have : Algebra.Smooth R (G ⧸ (kernelHopfIdeal p).toIdeal) :=
-    Algebra.Smooth.of_equiv (_root_.CommHopfAlgCat.ofIso h.kernelIso).toAlgEquiv.symm
-  have hp := (_root_.CommHopfAlgCat.smooth_iff_algebraSmooth_quotient_kernelHopfIdeal p
-    h.faithfullyFlat).mpr this
+  have hp := h.smooth_iff_algebraSmooth.mpr inferInstance
   exact p.hom.cotangentSpaceMap_injective_of_formallySmooth hp.formallySmooth
 
 end TauCeti.CommHopfAlgCat
