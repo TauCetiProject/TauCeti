@@ -49,7 +49,7 @@ instance : IsIdempotentComplete (RelativeHopfModuleCat.{w} R H A) where
       LinearMap.ext fun x ↦ LinearMap.congr_fun hri x
     have h : TensorProduct.map (i.restrictScalars R ∘ₗ r.restrictScalars R) .id ∘ₗ
         coact (R := R) (C := H) = coact ∘ₗ i.restrictScalars R ∘ₗ r.restrictScalars R := by
-      rw [hir']
+      rw [hir', ← LinearMap.rTensor_def]
       exact LinearMap.ext fun x ↦ (p.map_coact x).symm
     let := Comodule.ofRetract _ _ hri' h
     have hrc (x : X) :

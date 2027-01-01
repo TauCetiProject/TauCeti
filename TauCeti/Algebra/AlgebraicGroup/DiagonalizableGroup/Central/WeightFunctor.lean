@@ -79,6 +79,7 @@ of finitely generated comodules. -/
 noncomputable def centralWeightProj : CatCenter (FGComoduleCat.{u, v, w} R C) :=
   .of
     { app V := ofHom (weightProjHom V π hπ x)
+      -- On elements, a composite of morphisms is by definition the composite of the maps.
       naturality _ _ f := ConcreteCategory.hom_ext _ _ fun v ↦
         (weightProjHom_apply x (f v)).trans <| (f.hom.map_convolutionAction _ v).symm.trans
           (congrArg f (weightProjHom_apply x v)).symm }
@@ -89,6 +90,7 @@ variable {π hπ x} {V W Z : FGComoduleCat.{u, v, w} R C}
 @[simp]
 theorem centralWeightProj_app_apply (v : V) : (centralWeightProj π hπ x).app V v =
     Comodule.convolutionAction (π.convPrecomp (.toConv (Comodule.monoidCoeff R X x))) v :=
+  -- By definition, the component of `centralWeightProj` at `V` is `weightProjHom`.
   weightProjHom_apply x v
 
 variable (π hπ) in

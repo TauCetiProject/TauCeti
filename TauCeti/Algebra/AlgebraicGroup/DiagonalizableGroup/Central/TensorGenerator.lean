@@ -168,6 +168,7 @@ theorem exists_isIntegralTensorGenerator {U : FGComoduleCat.{u, v, u} R C}
   obtain ⟨K, ε, hε, hK, E, hE, hKE⟩ := hU.exists_isLeftResolution A ((corestrict j).obj V)
     ((j.isProjective_corestrict_obj_iff V).mpr hV)
   obtain ⟨r, hr⟩ := hA.exists_leftInverse
+  -- By definition, the terms of the complex of invariants are the invariants of the terms `K.X n`.
   refine ⟨(hA.invariantsFunctor.mapHomologicalComplex _).obj K,
     hA.invariantsFunctor.map ε ≫ (hA.corestrictCompInvariantsFunctorIso.app V).hom,
     (hε.map _ hA.exact_invariantsFunctor_map).comp_iso

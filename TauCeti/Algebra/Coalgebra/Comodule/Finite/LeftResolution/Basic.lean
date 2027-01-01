@@ -88,6 +88,7 @@ theorem IsLeftResolution.map {A : Type*} [CommRing A] {D : Type*} [AddCommMonoid
     {ε : K.X 0 ⟶ V} (h : IsLeftResolution ε) :
     IsLeftResolution (K := (F.mapHomologicalComplex _).obj K) (F.map ε) := by
   obtain ⟨h, h₀, h₁⟩ := isLeftResolution_iff.mp h
+  -- By definition, the differentials of the image of `K` are the morphisms `F.map (K.d i j)`.
   refine isLeftResolution_iff.mpr ⟨?_, exact h₀, fun n ↦ exact (h₁ n)⟩
   rw [← exact_zero_iff_surjective (Z := F.obj V), ← F.map_zero V V]
   exact exact (exact_zero_iff_surjective.mpr h)

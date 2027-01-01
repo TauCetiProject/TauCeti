@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Central.WeightF
 public import Mathlib.RingTheory.TensorProduct.IncludeLeftSubRight
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.CentralPoint
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Exact
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Central.Basic
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.GroupLike
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Points
@@ -49,6 +48,8 @@ The property of being such a quotient is stable under extension of scalars.
 ## Main results
 
 * `TauCeti.DiagonalizableGroup.IsCentralQuotient.of_isEffective`: a criterion on points.
+* `TauCeti.DiagonalizableGroup.IsCentralQuotient.mem_weightSpace_one_iff`: the functions on the
+  quotient are the functions on `G` of weight `1`.
 * `TauCeti.DiagonalizableGroup.IsCentralQuotient.baseChange`: stability under extension of scalars.
 * `TauCeti.DiagonalizableGroup.IsCentralQuotient.existsUnique_comp_iff`: the universal property.
 * `TauCeti.DiagonalizableGroup.IsCentralQuotient.exists_corestrict_iso`: a representation of `G` of
@@ -110,8 +111,10 @@ theorem of_isEffective {B C : Type v} [CommRing B] [HopfAlgebra R B] [CommRing C
   isCentralPoint := hπ
   injective := hi
   range_eq := by
-    refine le_antisymm ?_ fun c hc ↦ ?_
-    · rintro _ ⟨b, rfl⟩
+    ext c
+    simp only [LinearMap.mem_range, CoalgHom.coe_toLinearMap, BialgHom.coe_toCoalgHom]
+    refine ⟨?_, fun hc ↦ ?_⟩
+    · rintro ⟨b, rfl⟩
       exact comp_eq_unitBialgHom_comp_counitBialgHom_iff.mp htriv b
     · let f := _root_.CommHopfAlgCat.ofHom i
       have hc' : c ∈ (CommHopfAlgCat.kernelHopfIdeal f).coinvariants := by
@@ -120,12 +123,14 @@ theorem of_isEffective {B C : Type v} [CommRing B] [HopfAlgebra R B] [CommRing C
           ((CommHopfAlgCat.mapPointsFunctor_app_eq_one_iff f A n).mpr hn))
         exact ofConv_mul_mapDomain_apply_of_mem_weightSpace_one hc g t
       rw [CommHopfAlgCat.coinvariants_kernelHopfIdeal_eq_range_of_isEffective f heff] at hc'
-      -- Both ranges consist of the values of `i`.
-      obtain ⟨b, hb⟩ := hc'
-      exact ⟨b, hb⟩
+      simpa [f] using hc'
 
 variable {π : C →ₐc[R] MonoidAlgebra R X} {i : B →ₐc[R] C} (h : IsCentralQuotient π i)
 include h
+
+/-- The functions on `G` of weight `1` are the functions on the quotient. -/
+theorem mem_weightSpace_one_iff {c : C} : c ∈ weightSpace C π.toCoalgHom 1 ↔ ∃ b, i b = c := by
+  simp [← h.range_eq]
 
 /-- The two corestrictions along `π` of the comultiplication agree, because `D(X)` is central. This
 is the hypothesis of `weightFunctor`. -/
@@ -174,9 +179,8 @@ theorem baseChange (A : Type*) [CommRing A] [Algebra R A] :
 /-- The composite `D(X) → G → Q` is trivial. -/
 theorem comp_eq_unitBialgHom_comp_counitBialgHom : π.comp i =
     (Bialgebra.unitBialgHom R (MonoidAlgebra R X)).comp (Bialgebra.counitBialgHom R B) := by
-  refine comp_eq_unitBialgHom_comp_counitBialgHom_iff.mpr fun b ↦ ?_
-  rw [← h.range_eq]
-  exact ⟨b, rfl⟩
+  exact comp_eq_unitBialgHom_comp_counitBialgHom_iff.mpr fun b ↦
+    h.mem_weightSpace_one_iff.mpr ⟨b, rfl⟩
 
 /-- **The universal property of the quotient.** A homomorphism `G → H` factors through `G → Q`, and
 then uniquely, exactly when its restriction to `D(X)` is trivial. -/
@@ -194,9 +198,7 @@ theorem existsUnique_comp_iff {D : Type*} [Semiring D] [Bialgebra R D] {f : D �
     have hinj : Function.Injective (Algebra.TensorProduct.map (i : B →ₐ[R] C) (i : B →ₐ[R] C)) :=
       (Coalgebra.TensorProduct.leftInverse_map (i := i.toCoalgHom) (r := r) hr hr).injective
     have hfi (d : D) : f d ∈ (i : B →ₐ[R] C).range := by
-      -- Both ranges consist of the values of `i`.
-      obtain ⟨b, hb⟩ := h.range_eq.symm ▸ hf d
-      exact ⟨b, hb⟩
+      simpa using h.mem_weightSpace_one_iff.mp (hf d)
     exact ⟨f.codRestrictOfInjectiveTensor i hinj hfi,
       f.codRestrictOfInjectiveTensor_comp i hinj hfi,
       fun g hg ↦ BialgHom.eq_codRestrictOfInjectiveTensor hinj hfi hg⟩

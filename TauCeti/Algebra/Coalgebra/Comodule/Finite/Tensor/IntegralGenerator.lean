@@ -85,6 +85,7 @@ theorem _root_.BialgHom.exists_isLeftResolution_of_comp_eq_id (f : C →ₐc[R] 
     (congrArg BialgHom.toCoalgHom hgf)
   obtain ⟨K, ε, hε, hK, E, hE, hKE⟩ := h (F.obj V)
     ((f.toCoalgHom.isProjective_corestrict_obj_iff V).mpr hV)
+  -- By definition, the terms of the image of `K` are the comodules `G.obj (K.X n)`.
   refine ⟨(G.mapHomologicalComplex _).obj K, G.map ε ≫ i.hom.app V,
     (hε.corestrict g.toCoalgHom).comp_iso (incl.mapIso (i.app V)), fun n ↦ ?_,
     E.map g.toCoalgHom.toLinearMap, hE.map _, fun n ↦ ?_⟩
