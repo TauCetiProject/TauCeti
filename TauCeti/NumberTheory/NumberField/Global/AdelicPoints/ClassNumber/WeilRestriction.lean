@@ -108,8 +108,8 @@ private theorem finite_classSet_ringOfIntegers
   -- The results over `ℚ` use the finite adeles formed with `ℤ`, those on restriction of scalars
   -- use `𝓞 ℚ`.
   let i := finiteAdelicPointsExtensionContinuousMulEquiv ℤ ℚ (WeilRestriction ℚ F G) (𝓞 ℚ)
-  let V := U.comap f.toMulEquiv.toMonoidHom
-  let W := V.comap i.toMulEquiv.toMonoidHom
+  let V : Subgroup (FiniteAdelicPoints (𝓞 ℚ) ℚ (WeilRestriction ℚ F G)) := U.comap f.toMulEquiv
+  let W : Subgroup (FiniteAdelicPoints ℤ ℚ (WeilRestriction ℚ F G)) := V.comap i.toMulEquiv
   have hW : Finite (ClassSet W) := finite_classSet_of_isLinearlyReductive hH ha
     ((hU.preimage f.continuous).preimage i.continuous)
   have hV : Finite (ClassSet V) := .of_equiv (ClassSet W) <| ClassSet.extensionEquiv
@@ -134,7 +134,7 @@ theorem finite_classSet_of_linearlyReductive_of_weilRestriction
   -- `R` is the ring of integers of `F`, so the finite adeles may be formed with `𝓞 F`.
   obtain ⟨_, _, _⟩ := NumberField.exists_algebra_ringOfIntegers F R
   let j := finiteAdelicPointsExtensionContinuousMulEquiv R F G (𝓞 F)
-  let V := U.map j.toMulEquiv.toMonoidHom
+  let V : Subgroup (FiniteAdelicPoints (𝓞 F) F G) := U.map j.toMulEquiv
   have hV : Finite (ClassSet V) :=
     finite_classSet_ringOfIntegers hG ha (j.toHomeomorph.isOpenMap _ hU)
   exact .of_equiv (ClassSet V) (ClassSet.extensionEquiv (U := U) (V := V) rfl).symm

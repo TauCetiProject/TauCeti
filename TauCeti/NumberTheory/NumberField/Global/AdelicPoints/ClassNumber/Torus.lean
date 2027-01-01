@@ -262,9 +262,10 @@ theorem finiteIndex_range_finiteDiagonal_sup (hT : torusCommHopfAlgProperty F T)
   -- `R` is the ring of integers of `F`, so the finite adeles may be formed with `𝓞 F`.
   obtain ⟨_, _, _⟩ := NumberField.exists_algebra_ringOfIntegers F R
   let j := finiteAdelicPointsExtensionContinuousMulEquiv R F T.obj (𝓞 F)
-  have hU' : IsOpen (U.map j.toMulEquiv.toMonoidHom : Set (FiniteAdelicPoints (𝓞 F) F T.obj)) :=
+  let V : Subgroup (FiniteAdelicPoints (𝓞 F) F T.obj) := U.map j.toMulEquiv
+  have hV : IsOpen (V : Set (FiniteAdelicPoints (𝓞 F) F T.obj)) :=
     j.toHomeomorph.isOpenMap _ hU
-  have h := finiteIndex_range_finiteDiagonal_sup_ringOfIntegers hT hU'
+  have h := finiteIndex_range_finiteDiagonal_sup_ringOfIntegers hT hV
   rw [← map_range_finiteDiagonal_finiteAdelicPointsExtensionContinuousMulEquiv (R := R),
     ← Subgroup.map_sup] at h
   exact ⟨(Subgroup.index_map_equiv _ j.toMulEquiv).symm.trans_ne h.index_ne_zero⟩

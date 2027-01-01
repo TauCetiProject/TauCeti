@@ -63,21 +63,24 @@ private theorem star_mem_map_conj_scaling (hd : ∀ i, d i ≠ 0) {x : GL (Fin n
         rw [scaling, ← map_inv, GeneralLinearGroup.coe_diagonal_apply]
         simp
       simp only [s, D, ha, star_eq_conjTranspose, diagonal_conjTranspose, star_trivial,
-        diagonal_mul_diagonal, mul_right_comm _ _ (√_), Real.mul_self_sqrt (abs_nonneg _)]
+        diagonal_mul_diagonal]
+      refine congrArg diagonal (funext fun i ↦ ?_)
+      rw [mul_right_comm, Real.mul_self_sqrt (abs_nonneg _)]
     rw [hsd, diagonal_mul_diagonal, ← diagonal_one]
     refine congrArg diagonal (funext fun i ↦ ?_)
     grind [hd' i]
   have hmem (g : GL (Fin n) ℝ) :
-      g ∈ (GeneralLinear.hopfIdealPointsSubgroup n (detKernelHopfIdeal ℚ n (diagonal d)) ℝ).map
-        (MulAut.conj (scaling hd)).toMonoidHom ↔
-      g ∈ unitaryGroupOf s ∧ (g : Matrix (Fin n) (Fin n) ℝ).det = 1 := by
-    rw [Subgroup.mem_map_equiv, MulAut.conj_symm_apply,
-      mem_hopfIdealPointsSubgroup_detKernelHopfIdeal_iff, ← hDinv,
-      ← conjTranspose_eq_transpose_of_trivial, ← star_eq_conjTranspose,
-      ← mem_unitaryGroupOf_iff' hD, ← mem_unitaryGroupOf_star_inv_mul_mul_inv_iff_of_mul_eq_mul
-        (P := scaling hd) (g' := g) (by simp [mul_assoc]), Units.val_mul, Units.val_mul,
-      det_units_conj']
-  rw [hmem] at hx ⊢
+      g ∈ GeneralLinear.hopfIdealPointsSubgroup n (detKernelHopfIdeal ℚ n (diagonal d)) ℝ ↔
+        g ∈ unitaryGroupOf D ∧ (g : Matrix (Fin n) (Fin n) ℝ).det = 1 := by
+    rw [mem_hopfIdealPointsSubgroup_detKernelHopfIdeal_iff, mem_unitaryGroupOf_iff' hD, hDinv,
+      star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial]
+  have hconj (g : GL (Fin n) ℝ) :
+      (scaling hd)⁻¹ * g * scaling hd ∈ unitaryGroupOf D ↔ g ∈ unitaryGroupOf s :=
+    (mem_unitaryGroupOf_star_inv_mul_mul_inv_iff_of_mul_eq_mul (by simp [mul_assoc])).symm
+  have hdet (g : GL (Fin n) ℝ) : (((scaling hd)⁻¹ * g * scaling hd : GL (Fin n) ℝ) :
+      Matrix (Fin n) (Fin n) ℝ).det = (g : Matrix (Fin n) (Fin n) ℝ).det :=
+    det_units_conj' _ _
+  rw [Subgroup.mem_map_equiv, MulAut.conj_symm_apply, hmem, hconj, hdet] at hx ⊢
   refine ⟨(star_mem_unitaryGroupOf_iff_of_mul_self_eq_one hs).2 hx.1, ?_⟩
   rw [Units.coe_star, star_eq_conjTranspose, det_conjTranspose, hx.2, star_one]
 

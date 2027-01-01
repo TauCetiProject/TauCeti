@@ -788,7 +788,7 @@ variable {H' : Type*} [Semiring H'] [HopfAlgebra K H'] in
 rational points. -/
 theorem map_range_finiteDiagonal_finiteAdelicPointsExtensionContinuousMulEquiv :
     (finiteDiagonal R K H').range.map
-        (finiteAdelicPointsExtensionContinuousMulEquiv R K H' B).toMulEquiv.toMonoidHom =
+        (finiteAdelicPointsExtensionContinuousMulEquiv R K H' B).toMulEquiv =
       (finiteDiagonal B K H').range := by
   rw [MonoidHom.map_range]
   exact congrArg MonoidHom.range

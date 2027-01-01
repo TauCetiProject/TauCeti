@@ -264,9 +264,9 @@ variable {H' : Type*} [CommRing H'] [HopfAlgebra E H'] in
 `Res_{E/F} G` onto that of `G`. -/
 theorem map_range_finiteDiagonal_finiteAdelicPointsContinuousMulEquiv :
     (AdelicPoints.finiteDiagonal (𝓞 F) F (WeilRestriction F E H')).range.map
-        (finiteAdelicPointsContinuousMulEquiv F E H').toMonoidHom =
+        (finiteAdelicPointsContinuousMulEquiv F E H').toMulEquiv =
       (AdelicPoints.finiteDiagonal (𝓞 E) E H').range := by
-  have h : (finiteAdelicPointsContinuousMulEquiv F E H').toMonoidHom.comp
+  have h : ((finiteAdelicPointsContinuousMulEquiv F E H').toMulEquiv : _ →* _).comp
       (AdelicPoints.finiteDiagonal (𝓞 F) F (WeilRestriction F E H')) =
         (AdelicPoints.finiteDiagonal (𝓞 E) E H').comp (basePointsMulEquiv F E H').toMonoidHom :=
     MonoidHom.ext finiteAdelicPointsContinuousMulEquiv_finiteDiagonal

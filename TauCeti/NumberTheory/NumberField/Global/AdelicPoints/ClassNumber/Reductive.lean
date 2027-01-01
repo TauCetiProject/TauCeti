@@ -36,8 +36,8 @@ is a hypothesis here.
 
 ## Main results
 
-* `exists_finite_range_diagonal_mul_preimage_adelicDomain_eq_univ_of_isLinearlyReductive`, in the
-  namespace `TauCeti.AdelicPoints`: reduction theory for `G(𝔸)`.
+* `exists_finite_adelicDomain_mul_eq_univ_and_finite_inter_and_isCompact_of_isLinearlyReductive`,
+  in the namespace `TauCeti.AdelicPoints`: reduction theory for `G(𝔸)`.
 * `TauCeti.AdelicPoints.exists_isCompact_range_finiteDiagonal_mul_eq_univ_of_isLinearlyReductive`:
   the equality `G(𝔸_f) = G(ℚ) K`.
 * `TauCeti.AdelicPoints.finite_classSet_of_isLinearlyReductive`: finiteness of `G(ℚ)\G(𝔸_f)/U`.
@@ -78,7 +78,7 @@ that `a G(ℝ) a⁻¹` is stable under transposition for some `a` in `GLₙ(ℝ)
 in the union of the sets `c (Σₙ(u, t) a × GLₙ(ℤ̂))`, for `c` in `C`, has the following properties:
 `G(𝔸) = G(ℚ) Ω`, the set `γ Ω` meets `Ω` for only finitely many `γ` in `G(ℚ)`, and the finite
 components of the elements of `Ω` form a set with compact closure. -/
-theorem exists_finite_range_diagonal_mul_preimage_adelicDomain_eq_univ_of_isLinearlyReductive
+theorem exists_finite_adelicDomain_mul_eq_univ_and_finite_inter_and_isCompact_of_isLinearlyReductive
     {u t : ℝ} (hu : 1 / 2 ≤ u) (ht₀ : 0 < t) (ht : t ≤ (√2)⁻¹) :
     ∃ C : Set (GL (Fin e.dim) ℚ), C.Finite ∧
       letI Ω : Set (AdelicPoints ℤ ℚ H) := e.onPoints (AdeleRing ℤ ℚ) ⁻¹' (⋃ c ∈ C,
