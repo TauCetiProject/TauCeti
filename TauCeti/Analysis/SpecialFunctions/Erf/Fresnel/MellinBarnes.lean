@@ -7,8 +7,12 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import TauCeti.Analysis.SpecialFunctions.Erf.Fresnel.Basic
+import TauCeti.Analysis.Complex.Sector.RealPart
+import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Erf.Fresnel.Auxiliary
 import TauCeti.Analysis.SpecialFunctions.Gamma.MellinBarnes.Laplace
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Mellin–Barnes integrals for the auxiliary Fresnel functions
@@ -42,6 +46,9 @@ kernels are `t^{a - 1} / (1 + t²)` with `a = 1/2` and `a = 3/2`.
 ## References
 
 * NIST *Digital Library of Mathematical Functions*, 7.7.13–7.7.14, <https://dlmf.nist.gov/7.7.ii>.
+* B. Braams, [lean-DLMF](https://github.com/bjbraams/lean-DLMF),
+  `DLMF/ErrorFunctions/Integrals/FresnelMellinBarnes.lean`, formalizes both formulas by Mellin
+  inversion and analytic continuation. Here we use a Laplace-transform argument.
 -/
 
 public section
@@ -54,21 +61,15 @@ namespace TauCeti
 private theorem two_pi_cpow_three_halves :
     (2 * π : ℂ) ^ (3 / 2 : ℂ) = 2 * π * (√2 * √π) := by
   have h : ((2 * π : ℝ) : ℂ) ^ ((3 / 2 : ℝ) : ℂ) = ((2 * π * (√2 * √π) : ℝ) : ℂ) := by
-    rw [← ofReal_cpow (by positivity), show (3 / 2 : ℝ) = 1 + 1 / 2 by norm_num,
-      Real.rpow_add (by positivity), Real.rpow_one, ← Real.sqrt_eq_rpow,
+    rw [← ofReal_cpow (by positivity), Real.rpow_three_div_two_eq_mul_sqrt,
       Real.sqrt_mul zero_le_two]
   push_cast at h
   exact h
 
 private theorem re_pi_mul_sq_div_two_pos {z : ℂ} (hz : |z.im| < z.re) :
     0 < (π * z ^ 2 / 2 : ℂ).re := by
-  have h : (π * z ^ 2 / 2 : ℂ).re = π / 2 * (z.re ^ 2 - z.im ^ 2) := by
-    rw [div_ofNat_re, re_ofReal_mul, sq, mul_re]
-    ring
-  rw [h]
-  have := sq_lt_sq.2 (hz.trans_le (le_abs_self z.re))
-  have := Real.pi_pos
-  exact mul_pos (by positivity) (by linarith)
+  rw [div_ofNat_re, re_ofReal_mul]
+  exact div_pos (mul_pos Real.pi_pos ((sq_re_pos_iff ((abs_nonneg _).trans hz.le)).2 hz)) two_pos
 
 /-- The Laplace integral of `t^{a - 1} / (1 + t²)` at `πz² / 2`, divided by `π√2`, with the
 constants of DLMF 7.7.13 and 7.7.14. -/
@@ -112,8 +113,7 @@ theorem fresnelAuxF_eq_mellinBarnes {z : ℂ} (hz : |z.im| < z.re) {c : ℝ} (hc
   rw [fresnelAuxF_eq_integral hz.le, ← h.2]
   refine congrArg _ (setIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_)
   have hp : (t : ℂ) ^ (1 / 2 - 1 : ℂ) = (√t : ℂ)⁻¹ := by
-    rw [Real.sqrt_eq_rpow, ← ofReal_inv, ← Real.rpow_neg ht.le, ofReal_cpow ht.le]
-    norm_num
+    rw [show (1 / 2 - 1 : ℂ) = -1 / 2 by norm_num, ofReal_cpow_neg_one_half ht.le]
   rw [hp, add_comm (1 : ℂ), mul_div_right_comm]
   field_simp
 
@@ -137,8 +137,7 @@ theorem fresnelAuxG_eq_mellinBarnes {z : ℂ} (hz : |z.im| < z.re) {c : ℝ} (hc
   rw [fresnelAuxG_eq_integral hz.le, ← h.2]
   refine congrArg _ (setIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_)
   have hp : (t : ℂ) ^ (3 / 2 - 1 : ℂ) = (√t : ℂ) := by
-    rw [Real.sqrt_eq_rpow, ofReal_cpow ht.le]
-    norm_num
+    rw [show (3 / 2 - 1 : ℂ) = 1 / 2 by norm_num, ofReal_sqrt_eq_cpow ht.le]
   rw [hp, add_comm (1 : ℂ), show (π * z ^ 2 / 2 * t : ℂ) = π * z ^ 2 * t / 2 by ring]
   ring
 

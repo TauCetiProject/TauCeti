@@ -12,6 +12,7 @@ import TauCeti.Analysis.Complex.RealIdentity
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.MellinInversion
 import TauCeti.Analysis.MellinTransform
+import TauCeti.Analysis.MellinTransform.Basic
 import TauCeti.Analysis.SpecialFunctions.Beta.Substitution
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
@@ -154,18 +155,8 @@ theorem hasMellin_inv_one_add_sq {s : ℂ} (hs : 0 < s.re) (hs₂ : s.re < 2) :
     HasMellin (fun t : ℝ ↦ (1 + (t : ℂ) ^ 2)⁻¹) s (Gamma (s / 2) * Gamma (1 - s / 2) / 2) := by
   have h := hasMellin_one_add_cpow_neg (s := s / 2) (a := 1) (by simpa using hs)
     (by simp only [div_ofNat_re, one_re]; linarith)
-  have heq : (fun t : ℝ ↦ (1 + ((t ^ (2 : ℝ) : ℝ) : ℂ)) ^ (-1 : ℂ)) =
-      fun t : ℝ ↦ (1 + (t : ℂ) ^ 2)⁻¹ := by
-    ext t
-    rw [Real.rpow_two, ofReal_pow, cpow_neg_one]
-  have hcast : s / ((2 : ℝ) : ℂ) = s / 2 := by rw [ofReal_ofNat]
-  rw [← heq]
-  refine ⟨(MellinConvergent.comp_rpow (f := fun t : ℝ ↦ (1 + (t : ℂ)) ^ (-1 : ℂ))
-    (two_ne_zero' ℝ)).2 (hcast ▸ h.1), ?_⟩
-  rw [mellin_comp_rpow (fun t : ℝ ↦ (1 + (t : ℂ)) ^ (-1 : ℂ)) s 2, hcast, h.2, Gamma_one,
-    div_one, abs_two, real_smul]
-  push_cast
-  ring
+  simpa only [ofReal_pow, cpow_neg_one, Gamma_one, div_one, real_smul, ofReal_inv,
+    ofReal_ofNat, inv_mul_eq_div] using HasMellin.comp_sq h
 
 /-- The norm of the scaled Mellin integrand of `(1 + x t)^{-a}` integrates to
 `t^{-Re s} ‖Γ(Re s) Γ(Re a - Re s) / Γ(Re a)‖`, by the same Beta integral at the real parts. -/
