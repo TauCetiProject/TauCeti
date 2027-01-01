@@ -14,7 +14,7 @@ import TauCeti.LinearAlgebra.Dimension.Exact
 # The cohomology of a fibration over a finite CW complex is bounded by that of its fibres
 
 Let `p : E ⟶ B` be a Serre fibration over a finite CW complex, and for a cell `j` of `B` let
-`Fⱼ = p⁻¹(χⱼ(0))` be the fibre over its centre. Over a division ring `k`, if the cohomology of the
+`Fⱼ = p⁻¹(χⱼ(0))` be the fibre over its centre. Over a field `k`, if the cohomology of the
 fibres is finite-dimensional, then so is that of `E`, and
 
 `dim Hᵐ(E) ≤ ∑_{n + q = m} ∑_{j an n-cell} dim Hq(Fⱼ)`
@@ -62,7 +62,7 @@ open CategoryTheory Limits Module Set Topology Topology.RelCWComplex
 namespace TauCeti.TopCat
 
 variable {E B : _root_.TopCat.{u}} {p : E ⟶ B} [T2Space B]
-  (hp : serreFibrations p) (R : Type u) [Ring R] (k : Type*) [DivisionRing k]
+  (hp : serreFibrations p) (R : Type u) [Ring R] (k : Type*) [Field k]
   [Linear k (ModuleCat.{u} R)] (M : ModuleCat.{u} R)
 
 section Stage

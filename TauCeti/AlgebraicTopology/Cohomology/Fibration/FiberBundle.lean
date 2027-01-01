@@ -13,7 +13,8 @@ public import TauCeti.Topology.Homotopy.SerreFibration.FiberBundle
 # The cohomology of a fibre bundle over a finite CW complex
 
 Let `E → B` be a fibre bundle with fibre `F` over a finite CW complex `B`. Every fibre is
-homeomorphic to `F`, so the bounds on the cohomology of a Serre fibration over a finite complex
+homeomorphic to `F`, so over a field the bounds on the cohomology of a Serre fibration over a finite
+complex
 (`TauCeti.TopCat.finrank_singularCohomology_le_sum_of_mem_serreFibrations`) read
 
 `dim Hᵐ(E) ≤ ∑_{i + q = m} #(i-cells of B) · dim H^q(F)`
@@ -43,7 +44,7 @@ namespace TauCeti.TopCat
 
 variable {B F : Type u} [TopologicalSpace B] [TopologicalSpace F] {E : B → Type u}
   [TopologicalSpace (TotalSpace F E)] [∀ b, TopologicalSpace (E b)] [FiberBundle F E]
-  (R : Type u) [Ring R] (k : Type*) [DivisionRing k] [Linear k (ModuleCat.{u} R)]
+  (R : Type u) [Ring R] (k : Type*) [Field k] [Linear k (ModuleCat.{u} R)]
   (M : ModuleCat.{u} R)
 
 /-- The projection of the fibre bundle, as a morphism of `TopCat`. -/
