@@ -48,9 +48,9 @@ subset of `G`, where they satisfy the same growth estimate as at `g`.
 * `TauCeti.adelicSmoothFunctions.isBigO_representation_pow_mul_rpow_of_isContractedAt`: if `f` has
   uniform growth of exponent `a` and is cuspidal, and at each `x ∈ S` one of the subgroups `N i` is
   contracted into `r x • B`, then all derivatives of `f` are `O(r ^ m * H ^ a)` on `S`, for all `m`.
-* `TauCeti.adelicSmoothFunctions.isBigO_representation_rpow_of_isContractedAt`: for `r = H ^ (-ε)`
-  with `ε > 0`, all derivatives of `f` are `O(H ^ b)` on `S` for every real `b`.
-* `TauCeti.adelicSmoothFunctions.isBigO_representation_rpow_of_mem_cuspForms`: the same for cusp
+* `TauCeti.adelicSmoothFunctions.hasRapidDecay_representation_of_isContractedAt`: for
+  `r = H ^ (-ε)` with `ε > 0`, all derivatives of `f` have rapid decay on `S` with respect to `H`.
+* `TauCeti.adelicSmoothFunctions.hasRapidDecay_representation_of_mem_cuspForms`: the same for cusp
   forms.
 
 ## References
@@ -286,12 +286,12 @@ theorem isBigO_representation_pow_mul_rpow_of_isContractedAt (hJ : f.val.val ∈
   obtain ⟨A₀, hA₀⟩ := (mem_uniformGrowth_iff_exists_norm_le H.nonneg).mp hfH u
   have hlarge : (representation ℂ _ (adelicSmoothFunctions I G D) u f).val =O[𝓟 {x | 1 < |r x|}]
       fun x ↦ r x ^ m * H x ^ a := by
-    refine (IsBigO.of_bound A₀ (.of_forall fun x ↦ ?_)).trans
-      (.of_bound 1 (mem_principal.2 fun x (hx : 1 < |r x|) ↦ ?_)) (g := fun x ↦ H x ^ a)
+    refine (IsBigO.of_bound A₀ (.of_forall fun x ↦ ?_)).trans (.of_bound' ?_)
+      (g := fun x ↦ H x ^ a)
     · simpa only [Real.norm_of_nonneg (Real.rpow_nonneg (H.nonneg x) a)] using hA₀ x
-    · change ‖H x ^ a‖ ≤ 1 * ‖r x ^ m * H x ^ a‖
-      rw [one_mul, norm_mul, norm_pow, Real.norm_eq_abs (r x)]
-      exact le_mul_of_one_le_left (norm_nonneg _) (one_le_pow₀ hx.le)
+    · filter_upwards [mem_principal_self _] with x hx
+      rw [norm_mul, norm_pow, Real.norm_eq_abs (r x)]
+      exact le_mul_of_one_le_left (norm_nonneg _) (one_le_pow₀ (le_of_lt (mem_ofPred.1 hx)))
   refine .mono (.sup ?_ hlarge) (sup_principal.symm ▸ principal_mono.2 fun x hx ↦
     (le_or_gt |r x| 1).imp (⟨hx, ·⟩) id : 𝓟 S ≤ 𝓟 (S ∩ {x | |r x| ≤ 1}) ⊔ _)
   obtain ⟨T, Ω, C, hΩ, -, h⟩ :=
@@ -327,40 +327,51 @@ theorem isBigO_representation_pow_mul_rpow_of_isContractedAt (hJ : f.val.val ∈
 
 /-- **Rapid decay of cuspidal functions of uniform growth.** If at every point `x` of `S` one of the
 subgroups `N i` is contracted into `H x ^ (-ε) • B`, for a compact set `B` and some `ε > 0`, then
-every derivative of `f` is `O(H ^ b)` on `S`, for every real `b`. -/
-theorem isBigO_representation_rpow_of_isContractedAt (hJ : f.val.val ∈ level I G J)
+every derivative of `f` has rapid decay on `S` with respect to `H`. -/
+theorem hasRapidDecay_representation_of_isContractedAt (hJ : f.val.val ∈ level I G J)
     (hf : f ∈ cuspidalFunctions I Γ N) (hfH : f.val ∈ uniformGrowth I H a)
     {B : Set (GroupLieAlgebra I G)} (hB : IsCompact B) {ε : ℝ} (hε : 0 < ε)
     (hS : ∀ x ∈ S, ∃ i, IsContractedAt I Γ (N i) J (H x ^ (-ε) • B) x)
-    (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) (b : ℝ) :
-    (representation ℂ _ (adelicSmoothFunctions I G D) u f).val =O[𝓟 S] fun x ↦ H x ^ b := by
-  obtain ⟨m, hm⟩ := exists_nat_ge ((a - b) / ε)
-  refine (isBigO_representation_pow_mul_rpow_of_isContractedAt hJ hf hfH hB hS u m).trans
-    (.of_norm_le fun x ↦ ?_)
-  rw [← Real.rpow_mul_natCast (H.nonneg x), ← Real.rpow_add (H.pos x),
-    Real.norm_of_nonneg (Real.rpow_nonneg (H.nonneg x) _)]
-  refine Real.rpow_le_rpow_of_exponent_le (H.one_le x) ?_
+    (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) :
+    HasRapidDecay (fun x : S ↦ H x)
+      (S.domRestrict (representation ℂ _ (adelicSmoothFunctions I G D) u f).val) := by
+  refine hasRapidDecay_iff.2 fun k ↦ ?_
+  obtain ⟨m, hm⟩ := exists_nat_ge ((a + k) / ε)
   rw [div_le_iff₀ hε] at hm
-  linarith
+  obtain ⟨C, hC, h⟩ :=
+    (isBigO_representation_pow_mul_rpow_of_isContractedAt hJ hf hfH hB hS u m).exists_nonneg
+  refine ⟨C, fun x ↦ ?_⟩
+  rw [domRestrict_apply]
+  have hx := isBigOWith_principal.1 h x x.property
+  rw [← Real.rpow_mul_natCast (H.nonneg x), ← Real.rpow_add (H.pos x),
+    Real.norm_of_nonneg (Real.rpow_nonneg (H.nonneg x) _)] at hx
+  calc _ ≤ H x ^ k * (C * H x ^ (-ε * m + a)) :=
+        mul_le_mul_of_nonneg_left hx (pow_nonneg (H.nonneg x) k)
+    _ = C * H x ^ (k + (-ε * m + a)) := by
+        rw [Real.rpow_add (H.pos x) k, Real.rpow_natCast]
+        ring
+    _ ≤ C := mul_le_of_le_one_right hC
+        (Real.rpow_le_one_of_one_le_of_nonpos (H.one_le x) (by linarith))
 
 /-- **Rapid decay of cusp forms.** Suppose that for every open subgroup `J` of `D` there is a
 compact subset `B` of the Lie algebra such that at every point `x` of `S` one of the subgroups `N i`
-is contracted into `H x ^ (-ε) • B`, where `ε > 0`. Then every derivative of a cusp form is
-`O(H ^ b)` on `S`, for every real `b`. -/
-theorem isBigO_representation_rpow_of_mem_cuspForms (C : Lie.ReductiveCartanDatum I G)
+is contracted into `H x ^ (-ε) • B`, where `ε > 0`. Then every derivative of a cusp form has rapid
+decay on `S` with respect to `H`. -/
+theorem hasRapidDecay_representation_of_mem_cuspForms (C : Lie.ReductiveCartanDatum I G)
     {f : adelicSmoothFunctions I G D} (hf : f ∈ cuspForms I Γ C.fixedSubgroup N H.one_le)
     {ε : ℝ} (hε : 0 < ε)
     (hS : ∀ J : Subgroup D, IsOpen (J : Set D) → ∃ B : Set (GroupLieAlgebra I G), IsCompact B ∧
       ∀ x ∈ S, ∃ i, IsContractedAt I Γ (N i) J (H x ^ (-ε) • B) x)
-    (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) (b : ℝ) :
-    (representation ℂ _ (adelicSmoothFunctions I G D) u f).val =O[𝓟 S] fun x ↦ H x ^ b := by
+    (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) :
+    HasRapidDecay (fun x : S ↦ H x)
+      (S.domRestrict (representation ℂ _ (adelicSmoothFunctions I G D) u f).val) := by
   have hfa := (mem_cuspForms.mp hf).1
   obtain ⟨a, -, ha⟩ := hfa.growth.isBigO
   obtain ⟨J, hJ⟩ := mem_iff.mp f.property
   obtain ⟨B, hB, hSB⟩ := hS J.toSubgroup J.isOpen
-  exact isBigO_representation_rpow_of_isContractedAt (f := ⟨f, hfa.left⟩) hJ
+  exact hasRapidDecay_representation_of_isContractedAt (f := ⟨f, hfa.left⟩) hJ
     (coe_mem_cuspForms_iff (f := ⟨f, hfa.left⟩) |>.mp hf).2
-    (mem_uniformGrowth_of_isBigO C hfa.compactFinite hfa.centerFinite ha) hB hε hSB u b
+    (mem_uniformGrowth_of_isBigO C hfa.compactFinite hfa.centerFinite ha) hB hε hSB u
 
 end Decay
 

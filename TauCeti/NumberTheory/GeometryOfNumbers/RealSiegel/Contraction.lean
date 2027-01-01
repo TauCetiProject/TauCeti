@@ -66,47 +66,6 @@ private theorem exists_isCompact_diagonal_mul (n : ℕ) (u : ℝ) (ht : 0 < t) :
   · rw [div_eq_inv_mul]
     exact inv_mul_le_max_inv_pow_of_forall_covBy ht hat hij
 
-/-- Positive numbers `a i` with product `1` and with `a j / a i ≤ M` for `i ≤ j` are bounded above
-and below in terms of the largest quotient `a i / a j` of consecutive ones. -/
-private theorem exists_covBy_forall_le [Nontrivial (Fin n)] {a : Fin n → ℝ} {M : ℝ}
-    (ha : ∀ i, 0 < a i) (hprod : ∏ i, a i = 1) (hM : ∀ i j, i ≤ j → a j / a i ≤ M) :
-    ∃ i j, i ⋖ j ∧ ∀ l, a l ≤ M * (M * (a i / a j)) ^ n ∧ (a l)⁻¹ ≤ M * (M * (a i / a j)) ^ n := by
-  obtain ⟨x, y, hxy⟩ := exists_pair_lt (Fin n)
-  obtain ⟨z, hxz, -⟩ := exists_covBy_le_of_lt hxy
-  have : Nonempty {p : Fin n × Fin n // p.1 ⋖ p.2} := ⟨⟨(x, z), hxz⟩⟩
-  obtain ⟨⟨⟨i, j⟩, hij⟩, hmax⟩ :=
-    Finite.exists_max fun p : {p : Fin n × Fin n // p.1 ⋖ p.2} ↦ a p.val.1 / a p.val.2
-  have hM1 : 1 ≤ M := (div_self (ha x).ne').ge.trans (hM x x le_rfl)
-  set Q := M * (a i / a j) with hQ
-  have hQ1 : 1 ≤ Q := by
-    have h := hM i j hij.le
-    rw [div_le_iff₀ (ha i)] at h
-    rwa [hQ, ← mul_div_assoc, one_le_div (ha j)]
-  have key (l m : Fin n) : a l / a m ≤ M * Q ^ n := by
-    rcases le_total l m with h | h
-    · have h1 := inv_mul_le_max_inv_pow_of_forall_covBy (t := Q⁻¹) (a := fun i ↦ (a i)⁻¹)
-        (by positivity) (fun i' j' hij' ↦ ?_) h
-      · rw [inv_inv, inv_inv, max_eq_left hQ1, ← div_eq_mul_inv] at h1
-        exact h1.trans (le_mul_of_one_le_left (by positivity) hM1)
-      · rw [inv_div_inv, inv_le_comm₀ (by positivity) (div_pos (ha _) (ha _)), inv_div]
-        exact (hmax ⟨(i', j'), hij'⟩).trans
-          (le_mul_of_one_le_left (div_pos (ha i) (ha j)).le hM1)
-    · exact (hM m l h).trans (le_mul_of_one_le_right (by positivity) (one_le_pow₀ hQ1))
-  have hn : n ≠ 0 := (Fin.pos x).ne'
-  have hK : 0 ≤ M * Q ^ n := by positivity
-  -- compare the `n`-th powers, using that the product of all `a m` is `1`
-  refine ⟨i, j, hij, fun l ↦ ⟨?_, ?_⟩⟩
-  · rw [← pow_le_pow_iff_left₀ (ha l).le hK hn]
-    calc a l ^ n = ∏ m, a l / a m := by simp [Finset.prod_div_distrib, hprod]
-      _ ≤ ∏ _m : Fin n, M * Q ^ n :=
-          Finset.prod_le_prod₀ (fun m _ ↦ (div_pos (ha l) (ha m)).le) fun m _ ↦ key l m
-      _ = _ := by simp
-  · rw [← pow_le_pow_iff_left₀ (inv_pos.2 (ha l)).le hK hn]
-    calc (a l)⁻¹ ^ n = ∏ m, a m / a l := by simp [Finset.prod_div_distrib, hprod]
-      _ ≤ ∏ _m : Fin n, M * Q ^ n :=
-          Finset.prod_le_prod₀ (fun m _ ↦ (div_pos (ha m) (ha l)).le) fun m _ ↦ key m l
-      _ = _ := by simp
-
 /-- The norms of `a w` and its inverse, for a diagonal matrix `a` with bounded entries. -/
 private theorem one_add_norm_add_norm_inv_le {a : Fin n → ℝˣ} {w : GL (Fin n) ℝ} {A c₁ c₂ : ℝ}
     (hA : 0 ≤ A) (hc₂ : 0 ≤ c₂) (ha : ∀ i, 0 < (a i : ℝ))
@@ -180,7 +139,7 @@ theorem exists_isCompact_forall_conj_eq_smul [Nontrivial (Fin n)] (u : ℝ) (ht 
   refine ⟨_, M ^ n * (1 + M * c₁ + M * max c₂ 0), (hW.prod hB₀).image hcont, ?_⟩
   intro x hx hdet
   obtain ⟨a, w, hw, rfl, hprod, ha, hM⟩ := h x hx
-  obtain ⟨i, j, hij, hle⟩ := exists_covBy_forall_le ha (hprod.symm.trans hdet) hM
+  obtain ⟨i, j, hij, hle⟩ := exists_covBy_forall_le_and_inv_le ha (hprod.symm.trans hdet) hM
   -- the quotient `a i / a j` is the largest one of consecutive entries
   refine ⟨i, j, hij, a j / a i, div_pos (ha j) (ha i), ?_, fun Z hZ hZ0 ↦ ?_⟩
   · set A := M * (M * (a i / a j : ℝ)) ^ n with hA

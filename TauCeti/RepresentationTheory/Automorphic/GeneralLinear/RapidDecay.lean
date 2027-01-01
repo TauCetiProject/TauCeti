@@ -22,14 +22,15 @@ Write `𝔸_f` for the finite adeles of `ℚ` and `ℤ̂` for the integral ones,
 Siegel domain in `GLₙ(ℝ)`. Let `H` be a height on `GLₙ(ℝ) × GLₙ(𝔸_f)` and let `f` be a cusp form,
 with moderate growth measured by `H`. This file shows that on the points of `Σₙ(u, t) × GLₙ(ℤ̂)`
 with real component of determinant `±1`, for every `u` and every `t > 0`, the function `f` and all
-its derivatives decrease faster than every power of `H`. By reduction theory, for
-`u ≥ 1 / 2` and `t ≤ 1 / √2` every point of `GLₙ(ℝ) × GLₙ(𝔸_f)` is a translate, by a matrix in
-`GLₙ(ℚ)`, of a point of `Σₙ(u, t) × GLₙ(ℤ̂)`; multiplying the real component by a positive scalar
-then makes its determinant `±1`.
+its derivatives have rapid decay with respect to `H`. By reduction theory
+(`TauCeti.RealSiegel.rationalSubgroup_mul_standardDomain_prod_range_integralGL`), for `u ≥ 1 / 2`
+and `t ≤ 1 / √2` every point of `GLₙ(ℝ) × GLₙ(𝔸_f)` is a translate, by a matrix in `GLₙ(ℚ)`, of a
+point of `Σₙ(u, t) × GLₙ(ℤ̂)`; multiplying the real component by a positive scalar then makes its
+determinant `±1`.
 
 This follows from the general criterion of
-`TauCeti.adelicSmoothFunctions.isBigO_representation_rpow_of_mem_cuspForms`: at every such point the
-unipotent radical `N` of one of the standard maximal parabolic subgroups is contracted into
+`TauCeti.adelicSmoothFunctions.hasRapidDecay_representation_of_mem_cuspForms`: at every such point
+the unipotent radical `N` of one of the standard maximal parabolic subgroups is contracted into
 `H ^ (-ε) • B`, for a fixed compact set `B`. At the real place this is
 `TauCeti.RealSiegel.exists_isCompact_forall_conj_eq_smul`, for the elements of `N` with bounded real
 component. By strong approximation (`TauCeti.AdelicGL.exists_mul_mem_of_mem_unipotentRadical`)
@@ -40,7 +41,7 @@ finite component in a given open subgroup.
 
 * `TauCeti.AdelicGL.exists_forall_isContractedAt_unipotentRadical`: the contraction on Siegel
   domains.
-* `TauCeti.AdelicGL.isBigO_representation_rpow_of_mem_cuspForms`: the rapid decay of cusp forms.
+* `TauCeti.AdelicGL.hasRapidDecay_representation_of_mem_cuspForms`: the rapid decay of cusp forms.
 
 ## References
 
@@ -54,7 +55,7 @@ public section
 
 noncomputable section
 
-open Asymptotics Filter Matrix Set
+open Matrix Set
 open scoped ContDiff Manifold Matrix.Norms.L2Operator Pointwise TensorProduct
 
 namespace TauCeti
@@ -135,8 +136,8 @@ theorem exists_forall_isContractedAt_unipotentRadical [Nontrivial (Fin n)]
           |(x.1 : Matrix (Fin n) (Fin n) ℝ).det| = 1 →
             x.2 ∈ (integralGL (R := ℤ) ℚ (Fin n)).range →
               ∃ j : {j : Fin n // ¬ IsMin j},
-                IsContractedAt 𝓘(ℝ, Matrix (Fin n) (Fin n) ℝ) (rationalSubgroup n)
-                  (unipotentRadical j.val) J (H x ^ (-ε) • B) x := by
+                IsContractedAt 𝓘(ℝ, Matrix (Fin n) (Fin n) ℝ) (rationalSubgroup (Fin n))
+                  (unipotentRadical (· < j.val)) J (H x ^ (-ε) • B) x := by
   obtain ⟨ε, hε, hHε⟩ := exists_forall_mul_rpow_le (Fin.pos (Classical.arbitrary (Fin n))) H
   refine ⟨ε, hε, fun J hJ ↦ ?_⟩
   obtain ⟨L, hL⟩ := exists_mul_mem_of_mem_unipotentRadical hJ
@@ -151,8 +152,8 @@ theorem exists_forall_isContractedAt_unipotentRadical [Nontrivial (Fin n)]
   rintro ⟨y, κ⟩ hy hdet hκ
   obtain ⟨i, j, hij, r, hr, hrc, hZ⟩ := h y hy hdet
   refine ⟨⟨j, hij.lt.not_isMin⟩, isContractedAt_iff.2 fun g hg ↦ ?_⟩
-  obtain ⟨γ, hγ, hγJ, -, hγL⟩ := hL j g hg κ hκ
-  have hγg := mem_unipotentRadical_iff.1 ((unipotentRadical j).mul_mem hγ.2 hg)
+  obtain ⟨γ, hγ, hγJ, -, hγL⟩ := hL (· < j) g hg κ hκ
+  have hγg := mem_unipotentRadical_iff.1 ((unipotentRadical (· < j)).mul_mem hγ.2 hg)
   have hstrict : (((γ * g).1 : Matrix (Fin n) (Fin n) ℝ) - 1).StrictBlockTriangular
       fun l ↦ decide (¬ l < j) := by
     simpa using mem_strictBlockTriangularSubmodule.1
@@ -176,40 +177,42 @@ derivatives. Let `H` be a height on `GLₙ(ℝ) × GLₙ(𝔸_f)` and let `f` be
 automorphic form, for the maximal compact subgroup of a Cartan datum `C` of `GLₙ(ℝ)` and with
 moderate growth measured by `H`, whose constant terms along the standard maximal parabolic subgroups
 vanish. Then on the points of `Σₙ(u, t) × GLₙ(ℤ̂)` with real component of determinant `±1`, every
-derivative of `f` is `O(H ^ b)`, for the same height `H` and every real number `b`. For `n ≤ 1`
-there are no proper parabolic subgroups, and the statement holds because the set in question is
-compact.
+derivative of `f` has rapid decay with respect to the same height `H`. For `n ≤ 1` there are no
+proper parabolic subgroups, and the statement holds because the set in question is compact.
 
 For `u ≥ 1 / 2` and `t ≤ 1 / √2`, the translates of `Σₙ(u, t) × GLₙ(ℤ̂)` by `GLₙ(ℚ)` cover
-`GLₙ(ℝ) × GLₙ(𝔸_f)`; see `TauCeti.RealSiegel.range_map_mul_adelicDomain_standardDomain`. -/
-theorem isBigO_representation_rpow_of_mem_cuspForms
+`GLₙ(ℝ) × GLₙ(𝔸_f)`, by
+`TauCeti.RealSiegel.rationalSubgroup_mul_standardDomain_prod_range_integralGL`. -/
+theorem hasRapidDecay_representation_of_mem_cuspForms
     {H : GroupHeight (GL (Fin n) ℝ × GL (Fin n) 𝔸f)}
     (C : Lie.ReductiveCartanDatum 𝓘(ℝ, Matrix (Fin n) (Fin n) ℝ) (GL (Fin n) ℝ))
     {f : adelicSmoothFunctions 𝓘(ℝ, Matrix (Fin n) (Fin n) ℝ) (GL (Fin n) ℝ) (GL (Fin n) 𝔸f)}
-    (hf : f ∈ adelicSmoothFunctions.cuspForms 𝓘(ℝ, Matrix (Fin n) (Fin n) ℝ) (rationalSubgroup n)
-      C.fixedSubgroup (fun j : {j : Fin n // ¬ IsMin j} ↦ unipotentRadical j.val) H.one_le)
+    (hf : f ∈ adelicSmoothFunctions.cuspForms 𝓘(ℝ, Matrix (Fin n) (Fin n) ℝ)
+      (rationalSubgroup (Fin n)) C.fixedSubgroup
+      (fun j : {j : Fin n // ¬ IsMin j} ↦ unipotentRadical (· < j.val)) H.one_le)
     (u : ℝ) (ht : 0 < t)
     (X : UniversalEnvelopingAlgebra ℂ
-      (ℂ ⊗[ℝ] GroupLieAlgebra 𝓘(ℝ, Matrix (Fin n) (Fin n) ℝ) (GL (Fin n) ℝ))) (b : ℝ) :
-    (UniversalEnvelopingAlgebra.representation ℂ _ (adelicSmoothFunctions
-      𝓘(ℝ, Matrix (Fin n) (Fin n) ℝ) (GL (Fin n) ℝ) (GL (Fin n) 𝔸f)) X f).val
-        =O[𝓟 {x | x.1 ∈ RealSiegel.standardDomain n u t ∧
-          |(x.1 : Matrix (Fin n) (Fin n) ℝ).det| = 1 ∧
-            x.2 ∈ (integralGL (R := ℤ) ℚ (Fin n)).range}] fun x ↦ H x ^ b := by
+      (ℂ ⊗[ℝ] GroupLieAlgebra 𝓘(ℝ, Matrix (Fin n) (Fin n) ℝ) (GL (Fin n) ℝ))) :
+    HasRapidDecay (fun x : {x : GL (Fin n) ℝ × GL (Fin n) 𝔸f |
+        x.1 ∈ RealSiegel.standardDomain n u t ∧ |(x.1 : Matrix (Fin n) (Fin n) ℝ).det| = 1 ∧
+          x.2 ∈ (integralGL (R := ℤ) ℚ (Fin n)).range} ↦ H x)
+      (Set.domRestrict _ (UniversalEnvelopingAlgebra.representation ℂ _ (adelicSmoothFunctions
+        𝓘(ℝ, Matrix (Fin n) (Fin n) ℝ) (GL (Fin n) ℝ) (GL (Fin n) 𝔸f)) X f).val) := by
   rcases subsingleton_or_nontrivial (Fin n) with hn | hn
   · -- the set is contained in the product of two compact sets
     have hK := (GeneralLinearGroup.isCompact_setOf_abs_apply_le_and_le_abs_det (ι := Fin n) 1
       one_pos).prod (isCompact_range_integralGL (R := ℤ) ℚ (Fin n))
-    refine (((adelicSmoothFunctions.continuous _).continuousOn.isBigO_principal hK
-      (c := (1 : ℝ)) (by simp)).trans ((H.continuous.rpow_const fun x ↦
-        .inl (H.pos x).ne').continuousOn.isBigO_rev_principal hK
-          (fun x _ ↦ (Real.rpow_pos_of_pos (H.pos x) b).ne') 1)).mono (principal_mono.2 ?_)
-    rintro x ⟨-, hdet, hx⟩
-    refine ⟨⟨fun i j ↦ ?_, hdet.ge⟩, hx⟩
+    refine hasRapidDecay_iff.2 fun k ↦ ?_
+    obtain ⟨c, hc⟩ := hK.exists_bound_of_continuousOn
+      ((H.continuous.pow k).mul (adelicSmoothFunctions.continuous
+        (UniversalEnvelopingAlgebra.representation ℂ _ (adelicSmoothFunctions
+          𝓘(ℝ, Matrix (Fin n) (Fin n) ℝ) (GL (Fin n) ℝ) (GL (Fin n) 𝔸f)) X f)).norm).continuousOn
+    refine ⟨c, fun ⟨x, _, hdet, hx⟩ ↦ (le_abs_self _).trans
+      (hc x ⟨⟨fun i j ↦ ?_, hdet.ge⟩, hx⟩)⟩
     rw [← hdet, det_eq_elem_of_subsingleton _ i, Subsingleton.elim j i]
   obtain ⟨ε, hε, h⟩ := exists_forall_isContractedAt_unipotentRadical H u ht
-  refine adelicSmoothFunctions.isBigO_representation_rpow_of_mem_cuspForms C hf hε
-    (fun J hJ ↦ ?_) X b
+  refine adelicSmoothFunctions.hasRapidDecay_representation_of_mem_cuspForms C hf hε
+    (fun J hJ ↦ ?_) X
   obtain ⟨B, hB, hx⟩ := h J hJ
   exact ⟨B, hB, fun x hxS ↦ hx x hxS.1 hxS.2.1 hxS.2.2⟩
 

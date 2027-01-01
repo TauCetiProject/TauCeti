@@ -13,6 +13,7 @@ import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Geometry.Lie.Exponential.Units.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Basic
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.Topology.Algebra.UnitaryGroup
 
 /-!
@@ -127,9 +128,9 @@ private theorem exists_forall_expDiagonal_le (H : GroupHeight (GL (Fin n) 𝕜))
         rw [Real.rpow_add hC0, Real.rpow_two, Real.rpow_def_of_pos hC0,
           Real.rpow_def_of_pos (zero_lt_one.trans_le hy1), mul_comm (Real.log C)]
 
-/-- **Every height on `GLₙ(ℝ)` or `GLₙ(ℂ)` is polynomially dominated by the standard height**
-`1 + ‖x‖ + ‖x⁻¹‖`. -/
-theorem hasModerateGrowth_generalLinearGroup (H : GroupHeight (GL (Fin n) 𝕜)) :
+/-- The bound of `hasModerateGrowth_generalLinearGroup` for matrices indexed by `Fin n`, where the
+singular values can be listed in decreasing order. -/
+private theorem hasModerateGrowth_generalLinearGroup_fin (H : GroupHeight (GL (Fin n) 𝕜)) :
     HasModerateGrowth (fun x : GL (Fin n) 𝕜 ↦ 1 + ‖(x : Matrix (Fin n) (Fin n) 𝕜)‖ +
       ‖(↑x⁻¹ : Matrix (Fin n) (Fin n) 𝕜)‖) H := by
   -- the standard height is one, so that multiplication by unitary matrices changes it little
@@ -161,5 +162,19 @@ theorem hasModerateGrowth_generalLinearGroup (H : GroupHeight (GL (Fin n) 𝕜))
     _ = _ := by
         rw [Real.mul_rpow (by positivity) (N.nonneg _)]
         ring
+
+/-- **Every height on `GLₙ(ℝ)` or `GLₙ(ℂ)` is polynomially dominated by the standard height**
+`1 + ‖x‖ + ‖x⁻¹‖`. -/
+theorem hasModerateGrowth_generalLinearGroup {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (H : GroupHeight (GL ι 𝕜)) :
+    HasModerateGrowth (fun x : GL ι 𝕜 ↦ 1 + ‖(x : Matrix ι ι 𝕜)‖ + ‖(↑x⁻¹ : Matrix ι ι 𝕜)‖) H := by
+  let e := Fintype.equivFin ι
+  have h := (H.comp (e.symm.reindexGL 𝕜).toMonoidHom
+    Equiv.continuous_reindexGL).hasModerateGrowth_generalLinearGroup_fin
+  rw [← HasModerateGrowth.comp_surjective_iff (e.reindexGL 𝕜).surjective] at h
+  convert h using 2 with x x
+  · simp [← map_inv, -coe_units_inv, l2_opNorm_submatrix_equiv]
+  · ext x
+    simp
 
 end TauCeti.GroupHeight
