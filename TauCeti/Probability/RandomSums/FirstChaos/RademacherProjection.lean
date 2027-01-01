@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.BooleanCube.RademacherProjection
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 public import TauCeti.Probability.RandomSums.FirstChaos.Truncation
+import TauCeti.Analysis.Normed.Module.RademacherSum.Projection
 import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 import TauCeti.Probability.Distributions.Rademacher.Observation
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
@@ -68,10 +69,7 @@ theorem BiorthogonalAt.enorm_truncation_univ_toLp_eq_eLpNorm_rademacherProjectio
       _ = _ := by rw [integral_uniformOn_univ, walshCoeff_eq_inv_card_smul_sum]
   rw [h.enorm_truncation_apply_eq_eLpNorm]
   simp only [hcoeff]
-  rw [← eLpNorm_comp_measurePreserving (Continuous.aestronglyMeasurable (by fun_prop)) hφ]
-  congr 1
-  ext x
-  simp
+  rw [eLpNorm_rademacherProjection_eq_lawNorm, lawNorm_def]
 
 /-- A constant bounds the projection of `Lᵖ(E)` onto the sums `∑ i, z i • x i` in independent random
 signs `z i` exactly if it bounds the first-order Rademacher projection on `E`-valued functions on

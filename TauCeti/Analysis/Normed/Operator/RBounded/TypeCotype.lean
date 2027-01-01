@@ -182,8 +182,8 @@ private theorem familyBound_smulRight_image_closedBall_le (hν : MemLp id 2 ν)
       mul_le_of_le_one_right (norm_nonneg _) (mem_closedBall_zero_iff.1 (hy i))
   have hl : eLpNorm id 2 ν * ENNReal.ofReal ‖WithLp.toLp 2 (fun i ↦ l (x i))‖ ≤
       ‖l‖ₑ * lawNorm ν 2 x := by
-    rw [← lawNorm_two_eq hν h0, ← ofReal_norm]
-    exact l.toLinearMap.lawNorm_comp_le l.le_opNorm x
+    rw [← lawNorm_two_eq hν h0]
+    exact l.lawNorm_comp_le x
   calc lawNorm ν p (fun i ↦ l (x i) • y i)
       ≤ TypeCotype.tau Y ν 2 p * ENNReal.ofReal ‖WithLp.toLp 2 (fun i ↦ l (x i))‖ :=
         (TypeCotype.lawNorm_le_tau_mul _).trans (by gcongr)

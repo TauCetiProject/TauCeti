@@ -21,7 +21,6 @@ import TauCeti.MeasureTheory.Function.Lp.Operator.Extension
 import TauCeti.MeasureTheory.Function.Lp.Synthesis
 import TauCeti.MeasureTheory.Function.SimpleFunc.Norm
 import TauCeti.MeasureTheory.Integral.Bochner.OperatorField
-import TauCeti.Probability.Distributions.Rademacher.Realization
 import TauCeti.Probability.RandomSums.Norm.Orthogonal
 import TauCeti.Probability.RandomSums.Norm.Symmetric
 import TauCeti.Probability.RandomSums.Realization
@@ -239,11 +238,7 @@ theorem eLpNorm_one_mul_eLpNorm_rademacherProjection_le_tau_mul (f : (ι → ZMo
   have hy : lawNorm (gaussianReal 0 1) 2 (fun i ↦ walshCoeff f {i}) ≤
       tau E (gaussianReal 0 1) 2 2 * (1 : ℝ≥0) * eLpNorm f 2 (uniformOn Set.univ) :=
     hg.lawNorm_le_of_forall_dual_simpleFunc (.ofFinite f) .of_discrete hφ
-  have hP : eLpNorm (rademacherProjection f) 2 (uniformOn Set.univ) =
-      lawNorm Probability.rademacherMeasure 2 fun i ↦ walshCoeff f {i} := by
-    have h := eLpNorm_rademacherProjection_eq_ofReal_rademacherMoment two_pos f
-    rwa [← Measure.lawNorm_rademacherMeasure two_pos, ENNReal.ofReal_ofNat] at h
-  rw [hP]
+  rw [eLpNorm_rademacherProjection_eq_lawNorm]
   refine (eLpNorm_one_mul_lawNorm_le Measure.isUnitLaw_rademacherMeasure hg.symmetricLaw
     one_le_two _).trans ?_
   simpa only [ENNReal.coe_one, mul_one] using hy

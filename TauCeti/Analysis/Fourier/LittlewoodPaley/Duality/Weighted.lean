@@ -65,11 +65,7 @@ private theorem enorm_pairing_sum_weighted_fourierInv_le
       C * eLpNorm (fun x ↦ steinhausMoment p (fun j ↦ 𝓕⁻ (a j) x)) (.ofReal p) volume *
         eLpNorm (𝓕⁻ v) (.ofReal q) volume := by
   have : (ENNReal.ofReal p).HolderConjugate (.ofReal q) := hpq.ennrealOfReal
-  have hp1 : 1 ≤ p := (Real.holderConjugate_iff.1 hpq).1.le
   have hq1 : 1 ≤ q := (Real.holderConjugate_iff.1 hpq.symm).1.le
-  have hSa : AEStronglyMeasurable (fun x ↦ steinhausMoment p (fun j ↦ 𝓕⁻ (a j) x)) volume :=
-    ((continuous_steinhausMoment hp1 n).comp
-      (continuous_pi fun j ↦ (ha j).continuous_fourierInv)).aestronglyMeasurable
   -- Each weighted dual test belongs to the conjugate Lebesgue space.
   have hvK : ∀ᵐ ξ, ‖v ξ‖ ≤ ∫ x, ‖𝓕⁻ v x‖ := by
     filter_upwards [hv.fourier_fourierInv_ae_eq hvi] with ξ hξ
@@ -77,10 +73,6 @@ private theorem enorm_pairing_sum_weighted_fourierInv_le
     exact Real.norm_fourier_le_integral_norm _ _
   have hvw (j : Fin n) : Integrable (fun ξ ↦ w j (-ξ) • v ξ) :=
     hv.smul_of_top_right ((hw j).comp_measurePreserving (Measure.measurePreserving_neg volume))
-  have hSv : AEStronglyMeasurable
-      (fun x ↦ steinhausMoment q (fun j ↦ 𝓕⁻ (fun ξ ↦ w j (-ξ) • v ξ) x)) volume :=
-    ((continuous_steinhausMoment hq1 n).comp (continuous_pi fun j ↦
-      (hvw j).continuous_fourierInv)).aestronglyMeasurable
   have hBq (j : Fin n) : MemLp (𝓕⁻ (fun ξ ↦ w j (-ξ) • v ξ)) (.ofReal q) volume :=
     memLp_of_eLpNorm_steinhausMoment_lt_top hq1 (by simpa using zero_lt_one.trans_le hq1)
       (hvw j).continuous_fourierInv.aestronglyMeasurable
@@ -105,7 +97,7 @@ private theorem enorm_pairing_sum_weighted_fourierInv_le
     _ ≤ eLpNorm (fun x ↦ steinhausMoment q (fun j ↦ 𝓕⁻ (fun ξ ↦ w j (-ξ) • v ξ) x)) (.ofReal q)
           volume * eLpNorm (fun x ↦ steinhausMoment p (fun j ↦ 𝓕⁻ (a j) x)) (.ofReal p)
           volume :=
-        lintegral_enorm_mul_enorm_le hSv hSa
+        lintegral_enorm_mul_enorm_le
     _ ≤ C * eLpNorm (𝓕⁻ v) (.ofReal q) volume *
           eLpNorm (fun x ↦ steinhausMoment p (fun j ↦ 𝓕⁻ (a j) x)) (.ofReal p) volume :=
         mul_le_mul_left hdual _

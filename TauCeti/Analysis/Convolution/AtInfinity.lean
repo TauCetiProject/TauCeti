@@ -106,7 +106,6 @@ private theorem enorm_convolution_le_of_two_mul_lt_norm (hf : AEStronglyMeasurab
   have hg' : AEStronglyMeasurable g' μ := (hg.indicator measurableSet_closedBall).sub hg
   have hmp := μ.measurePreserving_sub_left x
   have hgx : AEStronglyMeasurable (fun t ↦ g (x - t)) μ := hg.comp_measurePreserving hmp
-  have hgx' : AEStronglyMeasurable (fun t ↦ g' (x - t)) μ := hg'.comp_measurePreserving hmp
   have hsplit (t : G) : ‖f t‖ₑ * ‖g (x - t)‖ₑ ≤
       ‖f' t‖ₑ * ‖g (x - t)‖ₑ + ‖f t‖ₑ * ‖g' (x - t)‖ₑ := by
     by_cases ht : t ∈ closedBall (0 : G) r
@@ -124,8 +123,7 @@ private theorem enorm_convolution_le_of_two_mul_lt_norm (hf : AEStronglyMeasurab
       lintegral_add_left' (hf'.eNorm.mul hgx.eNorm) _
     _ ≤ eLpNorm f' p μ * eLpNorm (fun t ↦ g (x - t)) q μ +
         eLpNorm f p μ * eLpNorm (fun t ↦ g' (x - t)) q μ :=
-      add_le_add (TauCeti.lintegral_enorm_mul_enorm_le hf' hgx)
-        (TauCeti.lintegral_enorm_mul_enorm_le hf hgx')
+      add_le_add TauCeti.lintegral_enorm_mul_enorm_le TauCeti.lintegral_enorm_mul_enorm_le
     _ = eLpNorm f' p μ * eLpNorm g q μ + eLpNorm f p μ * eLpNorm g' q μ :=
       congrArg₂ (fun a b ↦ eLpNorm f' p μ * a + eLpNorm f p μ * b)
         (eLpNorm_comp_measurePreserving hg hmp) (eLpNorm_comp_measurePreserving hg' hmp)

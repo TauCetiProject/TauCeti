@@ -72,7 +72,7 @@ integration-by-parts arguments:
   Hölder's inequality `‖h‖_r ≤ c ‖f‖_p ‖g‖_q` for a function `h` with `‖h‖ ≤ c ‖f‖ ‖g‖` almost
   everywhere.
 * `TauCeti.lintegral_enorm_mul_enorm_le`: Hölder's inequality `∫ ‖f‖ ‖g‖ ≤ ‖f‖_p ‖g‖_q` for
-  the lower integral of a product of norms, for `1/p + 1/q = 1`, and
+  the lower integral of a product of norms, for `1/p + 1/q = 1` and arbitrary functions, and
   `TauCeti.lintegral_ofReal_rpow_norm_mul_enorm_le`: `∫ ‖f‖ ^ t ‖g‖ ≤ ‖f‖_q ^ t ‖g‖_b` for
   `t/q + 1/b = 1`, including `t = 0`.
 * `TauCeti.lintegral_enorm_mul_enorm_mul_enorm_le`, its Bochner form
@@ -617,27 +617,32 @@ theorem eNorm_integral_smul_sub_integral_smul_le {α 𝕜 F : Type*} [Measurable
     _ = ‖b‖ₑ * (‖ψ x‖ₑ * ‖a x - f x‖ₑ) + ‖f‖ₑ * (‖ψ x‖ₑ * ‖b x - g x‖ₑ) := by ring
 
 /-- **Hölder's inequality** for the lower integral of a product of norms:
-`∫ ‖f‖ ‖g‖ ≤ ‖f‖_p ‖g‖_q` for `1/p + 1/q = 1`. -/
-theorem lintegral_enorm_mul_enorm_le {α E F : Type*} [MeasurableSpace α] {μ : Measure α}
-    [NormedAddCommGroup E] [NormedAddCommGroup F] {p q : ℝ≥0∞} [p.HolderTriple q 1]
-    {f : α → E} {g : α → F} (hf : AEStronglyMeasurable f μ) (hg : AEStronglyMeasurable g μ) :
+`∫ ‖f‖ ‖g‖ ≤ ‖f‖_p ‖g‖_q` for `1/p + 1/q = 1`. Either function may take values in `ℝ≥0∞`, and
+neither needs to be measurable. -/
+theorem lintegral_enorm_mul_enorm_le {α ε ε' : Type*} [MeasurableSpace α] {μ : Measure α}
+    [TopologicalSpace ε] [ENormedAddMonoid ε] [TopologicalSpace ε'] [ENormedAddMonoid ε']
+    {p q : ℝ≥0∞} [p.HolderTriple q 1] {f : α → ε} {g : α → ε'} :
     ∫⁻ x, ‖f x‖ₑ * ‖g x‖ₑ ∂μ ≤ eLpNorm f p μ * eLpNorm g q μ := by
-  have h := eLpNorm_smul_le_mul_eLpNorm (p := p) (q := q) (r := 1) hf.norm hg.norm (μ := μ)
-  rw [eLpNorm_norm _ hf, eLpNorm_norm _ hg,
-    eLpNorm_one_eq_lintegral_eNorm (hf.norm.smul hg.norm)] at h
-  simpa only [Pi.smul_apply', smul_eq_mul, eNorm_mul, eNorm_norm] using h
+  calc ∫⁻ x, ‖f x‖ₑ * ‖g x‖ₑ ∂μ ≤ eLpNorm (fun x ↦ ‖f x‖ₑ * ‖g x‖ₑ) 1 μ := by
+        simpa only [eNorm_eq_self] using
+          lintegral_eNorm_le_eLpNorm_one (f := fun x ↦ ‖f x‖ₑ * ‖g x‖ₑ) (μ := μ)
+    _ ≤ eLpNorm f p μ * eLpNorm g q μ := by
+        simpa only [one_mul] using
+          eLpNorm_le_eLpNorm_mul_eLpNorm_of_eNorm_of_pos (fun a b ↦ ‖a‖ₑ * ‖b‖ₑ) 1
+            (fun hf hg ↦ (hf.eNorm.mul hg.eNorm).aestronglyMeasurable) (by simp) one_pos
 
 /-- **Hölder's inequality** for a power of a norm times a norm: `∫ ‖f‖ ^ t ‖g‖ ≤ ‖f‖_q ^ t ‖g‖_b`
 for `0 ≤ t`, `0 < q` and `t/q + 1/b = 1`. For `t = 0` the first factor is the constant `1` in `L^∞`,
 and `b = 1`. -/
 theorem lintegral_ofReal_rpow_norm_mul_enorm_le {α E F : Type*} [MeasurableSpace α]
     {μ : Measure α} [NormedAddCommGroup E] [NormedAddCommGroup F] {f : α → E} {g : α → F}
-    (hf : AEStronglyMeasurable f μ) (hg : AEStronglyMeasurable g μ) {q t : ℝ} (hq : 0 < q)
-    (ht : 0 ≤ t) {b : ℝ≥0∞} [ENNReal.HolderTriple (ENNReal.ofReal (t / q))⁻¹ b 1] :
+    (hf : AEStronglyMeasurable f μ) {q t : ℝ} (hq : 0 < q) (ht : 0 ≤ t)
+    {b : ℝ≥0∞} [ENNReal.HolderTriple (ENNReal.ofReal (t / q))⁻¹ b 1] :
     ∫⁻ x, ENNReal.ofReal (‖f x‖ ^ t) * ‖g x‖ₑ ∂μ ≤
       eLpNorm f (ENNReal.ofReal q) μ ^ t * eLpNorm g b μ := by
   have hft := (hf.norm.aemeasurable.pow_const t).aestronglyMeasurable
-  have h := lintegral_enorm_mul_enorm_le (p := (ENNReal.ofReal (t / q))⁻¹) (q := b) hft hg
+  have h := lintegral_enorm_mul_enorm_le (f := fun x ↦ ‖f x‖ ^ t) (g := g) (μ := μ)
+    (p := (ENNReal.ofReal (t / q))⁻¹) (q := b)
   simp only [Real.eNorm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) t)] at h
   exact h.trans (by
     gcongr

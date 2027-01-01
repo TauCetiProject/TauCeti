@@ -159,8 +159,7 @@ theorem familyBound_image_comp_right_le [OpensMeasurableSpace 𝕜] [SecondCount
   rcases eq_or_ne L 0 with rfl | hL
   · simp [← Pi.zero_def]
   have hL0 : ‖L‖ₑ ≠ 0 := by simp [hL]
-  have hin : lawNorm ν q (fun i ↦ L (x i)) ≤ ‖L‖ₑ * lawNorm ν q x := by
-    simpa using L.toLinearMap.lawNorm_comp_le (ν := ν) (s := q) L.le_opNorm x
+  have hin : lawNorm ν q (fun i ↦ L (x i)) ≤ ‖L‖ₑ * lawNorm ν q x := L.lawNorm_comp_le x
   calc
     _ = ‖L‖ₑ * (lawNorm ν p (fun i ↦ T i (L (x i))) / (‖L‖ₑ * lawNorm ν q x)) := by
       rw [← mul_div_assoc, ENNReal.mul_div_mul_left _ _ hL0 eNorm_ne_top]

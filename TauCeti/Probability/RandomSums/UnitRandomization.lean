@@ -10,6 +10,7 @@ public import TauCeti.Probability.RandomSums.Norm
 public import TauCeti.Probability.RandomSums.Symmetry
 
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
+import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousComp
 import TauCeti.Probability.Independence.PhaseContraction
 
 /-!
@@ -24,7 +25,9 @@ random norm with law `g` as an iterated norm:
 `lawNorm g p y` is the `Lᵖ(g)` norm of `z ↦ lawNorm u p (fun i ↦ zᵢ • yᵢ)`
 (`MeasureTheory.Measure.lawNorm_eq_eLpNorm_lawNorm_smul`). This holds at every exponent,
 including `p = ∞`, and for every finite family of vectors in a normed space. The integrand
-depends measurably on the coefficients (`MeasureTheory.Measure.measurable_lawNorm_smul`).
+depends measurably on the coefficients (`MeasureTheory.Measure.measurable_lawNorm_smul`), also when
+these are measurable functions on another measure space
+(`MeasureTheory.Measure.aestronglyMeasurable_lawNorm_smul`).
 
 More generally, one unit may be shared by all coordinates in a fiber of a map `σ : ι → κ`.
 Then the inner random norm is that of the tuple of fiber sums `∑ i with σ i = j, zᵢ • yᵢ`
@@ -44,9 +47,11 @@ For a field-symmetric law `g` and `1 ≤ p ≤ ∞`, the contraction principle f
 the vectors by scalars of norm at most `M` multiplies the random norm by at most `M`
 (`MeasureTheory.Measure.lawNorm_smul_le_of_forall_norm_le`). In particular, the random norm of
 a weighted tuple is monotone in the modulus of each weight
-(`MeasureTheory.Measure.lawNorm_smul_mono`). Combined with conditioning, the contraction principle
-bounds the random norm with law `g` of a weighted tuple `aᵢ • yᵢ` by the `Lᵖ(g)` norm of the
-weighted maximum `maxᵢ |zᵢ aᵢ|` times the random norm of `y` with a field-symmetric unit law
+(`MeasureTheory.Measure.lawNorm_smul_mono`), and scalar functions in the ball of radius `M` of `L^∞`
+multiply the random norm by at most `M` almost everywhere
+(`MeasureTheory.Measure.eLpNorm_top_lawNorm_smul_le`). Combined with conditioning, the contraction
+principle bounds the random norm with law `g` of a weighted tuple `aᵢ • yᵢ` by the `Lᵖ(g)` norm of
+the weighted maximum `maxᵢ |zᵢ aᵢ|` times the random norm of `y` with a field-symmetric unit law
 (`MeasureTheory.Measure.lawNorm_smul_le_eLpNorm_mul_lawNorm`).
 
 ## References
@@ -131,6 +136,14 @@ theorem measurable_lawNorm_smul [SigmaFinite u] (y : ι → E) :
   funext z
   rw [lawNorm_def, eLpNorm_eNorm _ (by fun_prop)]
 
+omit [IsProbabilityMeasure u] in
+/-- The `u`-random norms of a tuple rescaled by almost everywhere measurable scalar functions form
+an almost everywhere strongly measurable function. -/
+theorem aestronglyMeasurable_lawNorm_smul [SigmaFinite u] {Ω : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} {f : ι → Ω → 𝕜} (hf : ∀ i, AEMeasurable (f i) μ) (y : ι → E) :
+    AEStronglyMeasurable (fun t ↦ lawNorm u p (fun i ↦ f i t • y i)) μ :=
+  ((measurable_lawNorm_smul y).comp_aemeasurable (AEMeasurable.of_eval hf)).aestronglyMeasurable
+
 /-- **Contraction principle.** For a field-symmetric coefficient law `g` and `1 ≤ p ≤ ∞`,
 multiplying the vectors of a tuple by scalars of norm at most `M` multiplies the random norm
 by at most `M`. No moment of `g` is needed. -/
@@ -156,6 +169,24 @@ theorem lawNorm_smul_le_of_forall_norm_le (hg : TauCeti.SymmetricLaw 𝕜 id g) 
   exact hind.eLpNorm_sum_smul_le_of_phase_invariant_except_one
     (fun i ↦ (by fun_prop : Continuous fun z : ι → 𝕜 ↦ z i • y i).aestronglyMeasurable) j
     (fun i _ ↦ hsym i) ha hp
+
+/-- **Contraction with bounded function coefficients.** For a field-symmetric coefficient law `g`
+and `1 ≤ p ≤ ∞`, multiplying the vectors of a tuple by scalar functions with `L^∞` seminorm at most
+`M` gives a function of random norms with `L^∞` seminorm at most `M` times the random norm of the
+tuple. No moment of `g` is needed. -/
+theorem eLpNorm_top_lawNorm_smul_le (hg : TauCeti.SymmetricLaw 𝕜 id g) (hp : 1 ≤ p) {Ω : Type*}
+    [MeasurableSpace Ω] {μ : Measure Ω} {f : ι → Ω → 𝕜} {M : ℝ≥0}
+    (hf : ∀ i, eLpNorm (f i) ∞ μ ≤ M) (y : ι → E) :
+    eLpNorm (fun t ↦ lawNorm g p (fun i ↦ f i t • y i)) ∞ μ ≤ M * lawNorm g p y := by
+  have hfm (i : ι) : MemLp (f i) ∞ μ :=
+    (memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero).2 ((hf i).trans_lt ENNReal.coe_lt_top)
+  rw [eLpNorm_exponent_top (aestronglyMeasurable_lawNorm_smul
+    (fun i ↦ (hfm i).aestronglyMeasurable.aemeasurable) y)]
+  refine eLpNormEssSup_le_of_ae_eNorm_bound ?_
+  filter_upwards [ae_all_iff.2 fun i ↦
+    (hfm i).ae_mem_closedBall_of_eLpNorm_top_le ENNReal.coe_ne_top (hf i)] with t ht
+  rw [eNorm_eq_self]
+  exact lawNorm_smul_le_of_forall_norm_le hg hp (fun i ↦ mem_closedBall_zero_iff.1 (ht i)) y
 
 /-- For a field-symmetric coefficient law and `1 ≤ p ≤ ∞`, the random norm of a weighted tuple
 is monotone in the modulus of each weight. Zero weights are allowed, and no moment of `g` is

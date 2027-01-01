@@ -15,6 +15,7 @@ import Mathlib.Analysis.Normed.Module.Completion
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Algebra.Order.BigOperators.Indicator
+import TauCeti.Topology.Instances.RealVectorSpace
 
 /-!
 # Bochner integrals of finite sums
@@ -32,10 +33,13 @@ measure it is integrable with integral `c μ(univ) + ∑ aⱼ μ(Sⱼ)`. Thus a 
 measurable events has mean `∑ᵢ μ(Aᵢ)`, and the product of two such counts has mean
 `∑ᵢ ∑ⱼ μ(Aᵢ ∩ Bⱼ)`. Under a probability measure the lower layer-cake step function
 `a + ∑_{j < k} h μ(a + (j + 1) h ≤ g)` of an integrable `g ≥ a` is at most `∫ g dμ`.
-For integrable scalar weights, finite sums satisfy Jensen's inequality even when the vector
-space is incomplete (`MeasureTheory.norm_sum_integral_smul_le_integral_norm`). Under a
-probability measure, `TauCeti.eNorm_sum_integral_smul_le` bounds the same norm by every moment
-from one through infinity. These two lemmas adapt Emiel Lorist's argument in
+For bounded operators `Lᵢ` and integrable vector functions `fᵢ`, the norm of `∑ Lᵢ (∫ fᵢ)` is at
+most the integral of the norm of `∑ Lᵢ (fᵢ)`, even when the vector spaces are incomplete
+(`MeasureTheory.enorm_sum_apply_integral_le`). The operators `Lᵢ a = a yᵢ` on the scalars give
+Jensen's inequality for finite sums of vectors `yᵢ` with integrable scalar weights
+(`MeasureTheory.norm_sum_integral_smul_le_integral_norm`). Under a probability measure,
+`TauCeti.eNorm_sum_integral_smul_le` bounds the same norm by every moment from one through infinity.
+These lemmas adapt Emiel Lorist's argument in
 [Tau Ceti PR #63439](https://github.com/TauCetiProject/TauCeti/pull/63439).
 -/
 
@@ -236,6 +240,28 @@ theorem add_sum_mul_measureReal_le_integral {Ω : Type*} [MeasurableSpace Ω] (�
   have := TauCeti.add_sum_mul_indicator_preimage_Ici_le g ω hh k a
   rwa [max_eq_left hω] at this
 
+/-- The norm of a finite sum of bounded operators applied to Bochner integrals is at most the
+integral of the norm of the sum of the values. Neither space is assumed complete: if the domain is
+not complete, its integrals vanish by convention. -/
+theorem enorm_sum_apply_integral_le {Ω ι 𝕜 E F : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace ℝ E]
+    [SeminormedAddCommGroup F] [NormedSpace 𝕜 F] {s : Finset ι} {f : ι → Ω → E}
+    (hf : ∀ i ∈ s, Integrable (f i) μ) (L : ι → E →L[𝕜] F) :
+    ‖∑ i ∈ s, L i (∫ ω, f i ω ∂μ)‖ₑ ≤ ∫⁻ ω, ‖∑ i ∈ s, L i (f i ω)‖ₑ ∂μ := by
+  by_cases hE : CompleteSpace E
+  · have := ContinuousSMul.isScalarTower_real 𝕜 E
+    -- `F` need not carry a Bochner integral: integrate in the completion.
+    let J := UniformSpace.Completion.toComplₗᵢ (𝕜 := 𝕜) (E := F)
+    let : NormedSpace ℝ (UniformSpace.Completion F) :=
+      NormedSpace.restrictScalars ℝ 𝕜 (UniformSpace.Completion F)
+    let M (i : ι) : E →L[𝕜] UniformSpace.Completion F := J.toContinuousLinearMap ∘L L i
+    have h := eNorm_integral_le_lintegral_eNorm (μ := μ) fun ω ↦ ∑ i ∈ s, M i (f i ω)
+    rw [integral_finsetSum _ fun i hi ↦ (M i).integrable_comp (hf i hi),
+      Finset.sum_congr rfl fun i hi ↦ (M i).integral_comp_comm (hf i hi)] at h
+    simpa only [M, ContinuousLinearMap.comp_apply, LinearIsometry.coe_toContinuousLinearMap,
+      ← map_sum, J.eNorm_map] using h
+  · simp [integral_of_not_completeSpace hE]
+
 /-- Jensen's inequality for finite sums with integrable scalar weights: the norm of the sum with
 the integrated weights is at most the integral of the norm. The vector space is not assumed
 complete. -/
@@ -243,15 +269,18 @@ theorem norm_sum_integral_smul_le_integral_norm {Ω ι 𝕜 E : Type*} [Measurab
     {μ : Measure Ω} [Fintype ι] [RCLike 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
     {w : ι → Ω → 𝕜} (hw : ∀ i, Integrable (w i) μ) (y : ι → E) :
     ‖∑ i, (∫ ω, w i ω ∂μ) • y i‖ ≤ ∫ ω, ‖∑ i, w i ω • y i‖ ∂μ := by
-  -- `E` need not carry a Bochner integral: apply `norm_integral_le_integral_norm` in the
-  -- completion.
-  let J := UniformSpace.Completion.toComplₗᵢ (𝕜 := 𝕜) (E := E)
-  let : NormedSpace ℝ (UniformSpace.Completion E) :=
-    NormedSpace.restrictScalars ℝ 𝕜 (UniformSpace.Completion E)
-  have h := norm_integral_le_integral_norm (μ := μ) fun ω ↦ ∑ i, w i ω • J (y i)
-  rw [integral_finsetSum _ fun i _ ↦ (hw i).smul_const _] at h
-  simp_rw [integral_smul_const, ← map_smul, ← map_sum, J.norm_map] at h
-  exact h
+  have hm : AEStronglyMeasurable (fun ω ↦ ∑ i, w i ω • y i) μ :=
+    Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦ (hw i).1.smul_const (y i)
+  have hint : Integrable (fun ω ↦ ‖∑ i, w i ω • y i‖) μ :=
+    (integrable_finsetSum Finset.univ fun i _ ↦ (hw i).norm.mul_const ‖y i‖).mono' hm.norm <|
+      ae_of_all _ fun ω ↦ by
+        rw [norm_norm]
+        exact (norm_sum_le _ _).trans_eq <| by simp [norm_smul]
+  rw [← ENNReal.ofReal_le_ofReal_iff (integral_nonneg fun _ ↦ norm_nonneg _),
+    ofReal_integral_eq_lintegral_ofReal hint (ae_of_all _ fun _ ↦ norm_nonneg _)]
+  simpa only [ofReal_norm, ContinuousLinearMap.toSpanSingleton_apply] using
+    enorm_sum_apply_integral_le (fun i _ ↦ hw i) fun i ↦
+      ContinuousLinearMap.toSpanSingleton 𝕜 (y i)
 
 end MeasureTheory
 
@@ -267,17 +296,9 @@ theorem eNorm_sum_integral_smul_le {Ω ι 𝕜 E : Type*} [MeasurableSpace Ω] [
     [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] {μ : Measure Ω} [IsProbabilityMeasure μ]
     {w : ι → Ω → 𝕜} (hw : ∀ i, Integrable (w i) μ) {p : ℝ≥0∞} (hp : 1 ≤ p) (x : ι → E) :
     ‖∑ i, (∫ ω, w i ω ∂μ) • x i‖ₑ ≤ eLpNorm (fun ω ↦ ∑ i, w i ω • x i) p μ := by
-  have hFm : AEStronglyMeasurable (fun ω ↦ ∑ i, w i ω • x i) μ :=
-    Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦ (hw i).1.smul_const (x i)
-  have hF : Integrable (fun ω ↦ ‖∑ i, w i ω • x i‖) μ :=
-    (integrable_finsetSum Finset.univ fun i _ ↦ (hw i).norm.mul_const ‖x i‖).mono' hFm.norm <|
-      ae_of_all _ fun ω ↦ by
-        rw [norm_norm]
-        exact (norm_sum_le _ _).trans_eq <| by simp [norm_smul]
-  refine le_trans ?_ (eLpNorm_le_eLpNorm_of_exponent_le hp)
-  rw [eLpNorm_one_eq_lintegral_eNorm hFm, ← ofReal_norm,
-    ← lintegral_congr fun _ ↦ ofReal_norm _,
-    ← ofReal_integral_eq_lintegral_ofReal hF (ae_of_all _ fun _ ↦ norm_nonneg _)]
-  exact ENNReal.ofReal_le_ofReal (norm_sum_integral_smul_le_integral_norm hw x)
+  refine le_trans ?_ (lintegral_eNorm_le_eLpNorm_one.trans (eLpNorm_le_eLpNorm_of_exponent_le hp))
+  simpa only [ContinuousLinearMap.toSpanSingleton_apply] using
+    enorm_sum_apply_integral_le (fun i _ ↦ hw i) fun i ↦
+      ContinuousLinearMap.toSpanSingleton 𝕜 (x i)
 
 end TauCeti

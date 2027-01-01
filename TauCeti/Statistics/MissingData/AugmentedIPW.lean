@@ -255,9 +255,6 @@ theorem abs_integral_aipwScore_sub_le {p q : ℝ≥0∞} [p.HolderConjugate q]
     ENNReal.ofReal |∫ w, aipwScore m π (observe w) ∂Q - ∫ w, w.2.2 ∂Q| ≤
       ENNReal.ofReal δ⁻¹ * eLpNorm (fun w : Bool × X × ℝ ↦ π w.2.1 - π₀ w.2.1) p Q *
         eLpNorm (fun w : Bool × X × ℝ ↦ m w.2.1 - m₀ w.2.1) q Q := by
-  have hπ₀m := hmar.measurable
-  have hmd : AEStronglyMeasurable (fun w : Bool × X × ℝ ↦ m w.2.1 - m₀ w.2.1) Q :=
-    (hm.sub hm₀i).aestronglyMeasurable
   rw [integral_aipwScore_sub Q π₀ m₀ m π hmar hY hreg hm hπm δ hδ hπ hm₀i,
     ← Real.eNorm_eq_ofReal_abs]
   calc ‖∫ w, (π₀ w.2.1 - π w.2.1) * (m₀ w.2.1 - m w.2.1) / π w.2.1 ∂Q‖ₑ
@@ -274,8 +271,7 @@ theorem abs_integral_aipwScore_sub_le {p q : ℝ≥0∞} [p.HolderConjugate q]
         eLpNorm (fun w : Bool × X × ℝ ↦ m w.2.1 - m₀ w.2.1) q Q) := by
         rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
         simp_rw [eNorm_mul]
-        exact mul_le_mul_right (lintegral_enorm_mul_enorm_le (p := p) (q := q)
-          (hπm.sub (hπ₀m.comp (by fun_prop)).aemeasurable).aestronglyMeasurable hmd) _
+        exact mul_le_mul_right lintegral_enorm_mul_enorm_le _
     _ = _ := by rw [mul_assoc]
 
 omit [MeasurableSpace X] in
