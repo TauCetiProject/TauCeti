@@ -12,6 +12,7 @@ import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.NumberTheory.ArithmeticFunction.Moebius
 import TauCeti.NumberTheory.Chebyshev.Mertens.Basic
+import TauCeti.NumberTheory.ArithmeticFunction.Rankin
 import TauCeti.NumberTheory.Mertens.Basic
 
 /-!
@@ -37,8 +38,6 @@ local densities of the twin-prime and Goldbach sieves) this is their denominator
 
 ## Main results
 
-* `TauCeti.sum_powerset_filter_lt_prod_le_exp_mul_prod`: Rankin's bound for the subsets of a
-  finite set of naturals whose product exceeds `z`.
 * `TauCeti.exists_pos_mul_prod_one_add_div_le_sum_moebius_sq_mul_div`: for every `k` there is
   `c > 0` with `c ∏_{p ≤ z} (1 + f(p) / p) ≤ ∑_{n ≤ z} μ(n)² f(n) / n` for every multiplicative `f`
   with prime values in `[0, k]` and every `z ≥ 1`.
@@ -59,34 +58,6 @@ open Finset
 open scoped ArithmeticFunction.Moebius
 
 namespace TauCeti
-
-/-- **Rankin's trick.** For a finite set `S` of naturals, nonnegative weights `a`, `z ≥ 0` and
-`σ ≥ 0`, the sum of `∏_{p ∈ T} a p` over the subsets `T ⊆ S` whose product exceeds `z` is at most
-`z^{-σ} ∏_{p ∈ S} (1 + a p p^σ)`, with the powers written through `exp` and `log`. -/
-theorem sum_powerset_filter_lt_prod_le_exp_mul_prod (S : Finset ℕ) {a : ℕ → ℝ}
-    (ha : ∀ p ∈ S, 0 ≤ a p) {z σ : ℝ} (hz : 0 ≤ z) (hσ : 0 ≤ σ) :
-    ∑ T ∈ S.powerset with z < ((∏ p ∈ T, p : ℕ) : ℝ), ∏ p ∈ T, a p ≤
-      Real.exp (-(σ * Real.log z)) * ∏ p ∈ S, (1 + a p * Real.exp (σ * Real.log p)) := by
-  rw [prod_one_add, mul_sum]
-  refine (sum_le_sum fun T hT ↦ ?_).trans
-    (sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun T hT _ ↦ ?_)
-  · obtain ⟨hTS, hzT⟩ := mem_filter.1 hT
-    have hT0 : ∀ p ∈ T, (p : ℝ) ≠ 0 := fun p hp h0 ↦ by
-      have : ∏ q ∈ T, q = 0 := prod_eq_zero hp (by exact_mod_cast h0)
-      rw [this, Nat.cast_zero] at hzT
-      exact hz.not_gt hzT
-    have hlog : Real.log z ≤ ∑ p ∈ T, Real.log p := by
-      rw [← Real.log_prod hT0, ← Nat.cast_prod]
-      rcases hz.eq_or_lt with rfl | hz
-      · exact Real.log_zero.trans_le (Real.log_natCast_nonneg _)
-      · exact Real.log_le_log hz hzT.le
-    have hone : 1 ≤ Real.exp (-(σ * Real.log z)) * Real.exp (σ * ∑ p ∈ T, Real.log p) := by
-      rw [← Real.exp_add, Real.one_le_exp_iff]
-      nlinarith
-    rw [prod_mul_distrib, ← Real.exp_sum, ← mul_sum, mul_left_comm]
-    exact le_mul_of_one_le_right (prod_nonneg fun p hp ↦ ha p (mem_powerset.1 hTS hp)) hone
-  · exact mul_nonneg (Real.exp_pos _).le
-      (prod_nonneg fun p hp ↦ mul_nonneg (ha p (mem_powerset.1 hT hp)) (Real.exp_pos _).le)
 
 /-- The subsets of a finite set of primes whose product is at most `z` contribute at most the
 squarefree logarithmic sum `∑_{n ≤ z} μ(n)² f(n) / n`. -/
