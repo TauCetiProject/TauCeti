@@ -20,9 +20,9 @@ determinant of the differential on the standard simplex and therefore counts mul
 The mass of a chain weights the mass of each simplex by the absolute value of its coefficient.
 
 The Jacobian form of the linear calibration inequality
-(`ContinuousAlternatingMap.le_opNorm_mul_normDet`) bounds the norm of the integral of a form of
-comass at most one by the mass of the chain. This applies to rank-deficient parametrizations and
-in degree zero.
+(`ContinuousAlternatingMap.le_opNorm_mul_normDet`) bounds the norm of the integral of a form by
+the product of a comass bound along the chain and the chain mass. This applies to rank-deficient
+parametrizations and in degree zero.
 -/
 
 public section
@@ -155,25 +155,25 @@ theorem mass_const {g : ContMDiffRiemannianMetric I n E (TangentSpace I : M → 
     (fun y ↦ (toContinuousMap_const_apply x y).symm)]
   simp [parametricAreaOn_const]
 
-/-- The norm of the integral of a form of comass at most one along a smooth simplex is
-bounded by the mass. Only the comass bound along the simplex is required. -/
-theorem norm_integral_le_mass_of_opNorm_le_one
-    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {φ : RoughForm I M F p}
+/-- The norm of the integral of a form along a smooth simplex is bounded by the product of a
+comass bound along the simplex and the simplex mass. -/
+theorem norm_integral_le_mul_mass_of_opNorm_le
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {φ : RoughForm I M F p} {C : ℝ}
     (hφ : ∀ x : fullSimplex p,
       letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
-      ‖φ (σ.toContinuousMap x)‖ ≤ 1) :
-    ‖σ.integral φ‖ ≤ σ.mass g := by
+      ‖φ (σ.toContinuousMap x)‖ ≤ C) :
+    ‖σ.integral φ‖ ≤ C * σ.mass g := by
   let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
-  rw [mass_eq_integral_normDet, integral_def]
+  rw [mass_eq_integral_normDet, ← integral_const_mul, integral_def]
   refine norm_integral_le_of_norm_le
-    ((σ.continuousOn_normDet_mfderivWithin_extension g).integrableOn_compact
-      (isCompact_fullSimplex p)) ?_
+    (((σ.continuousOn_normDet_mfderivWithin_extension g).integrableOn_compact
+      (isCompact_fullSimplex p)).const_mul C) ?_
   filter_upwards [ae_restrict_mem (isClosed_fullSimplex p).measurableSet] with x hx
   let L : EuclideanSpace ℝ (Fin p) →ₗ[ℝ] TangentSpace I (σ.extension x) :=
     (mfderivWithin 𝓘(ℝ, EuclideanSpace ℝ (Fin p)) I σ.extension (fullSimplex p) x).toLinearMap
   have heval := mpullbackWithin_apply (I := 𝓘(ℝ, EuclideanSpace ℝ (Fin p))) (I' := I)
     σ.extension (fullSimplex p) φ x (fun i ↦ EuclideanSpace.single i (1 : ℝ))
-  have hbound : ‖φ (σ.extension x)‖ ≤ 1 := by
+  have hbound : ‖φ (σ.extension x)‖ ≤ C := by
     rw [σ.extension_coe ⟨x, hx⟩]
     exact hφ ⟨x, hx⟩
   calc
@@ -185,7 +185,7 @@ theorem norm_integral_le_mass_of_opNorm_le_one
       simp only [heval, Function.comp_def, EuclideanSpace.basisFun_apply, hcoe]
     _ ≤ ‖φ (σ.extension x)‖ * L.normDet :=
       (φ (σ.extension x)).le_opNorm_mul_normDet L (EuclideanSpace.basisFun (Fin p) ℝ)
-    _ ≤ L.normDet := mul_le_of_le_one_left L.normDet_nonneg hbound
+    _ ≤ C * L.normDet := mul_le_mul_of_nonneg_right hbound L.normDet_nonneg
 
 end SmoothSimplex
 
@@ -254,20 +254,21 @@ theorem smoothChainMass_add_le {R : Type*} [SeminormedAddCommGroup R]
   rw [← add_mul]
   exact mul_le_mul_of_nonneg_right (norm_add_le _ _) (σ.mass_nonneg g)
 
-/-- The norm of the integral over a finite smooth chain is at most its mass if the form has
-comass at most one along every simplex in the chain's support. -/
-theorem norm_chainIntegral_le_smoothChainMass_of_opNorm_le_one
+/-- The norm of the integral over a finite smooth chain is bounded by its mass times a common
+comass bound along the simplices in the chain's support. -/
+theorem norm_chainIntegral_le_mul_smoothChainMass_of_opNorm_le
     {R F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     [SeminormedRing R] [Module R F] [IsBoundedSMul R F]
-    (c : SmoothSimplex I M p →₀ R) {φ : RoughForm I M F p}
+    (c : SmoothSimplex I M p →₀ R) {φ : RoughForm I M F p} {C : ℝ}
     (hφ : ∀ σ ∈ c.support, ∀ x : fullSimplex p,
       letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
-      ‖φ (σ.toContinuousMap x)‖ ≤ 1) :
-    ‖chainIntegral c φ‖ ≤ smoothChainMass g c := by
-  rw [chainIntegral_eq_sum, smoothChainMass_eq_sum]
+      ‖φ (σ.toContinuousMap x)‖ ≤ C) :
+    ‖chainIntegral c φ‖ ≤ C * smoothChainMass g c := by
+  rw [chainIntegral_eq_sum, smoothChainMass_eq_sum, Finsupp.mul_sum]
   simp only [Finsupp.sum]
   refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun σ hσ ↦ ?_)
+  rw [mul_left_comm C]
   refine (norm_smul_le _ _).trans (mul_le_mul_of_nonneg_left ?_ (norm_nonneg _))
-  exact σ.norm_integral_le_mass_of_opNorm_le_one g (hφ σ hσ)
+  exact σ.norm_integral_le_mul_mass_of_opNorm_le g (hφ σ hσ)
 
 end Bundle.ContMDiffRiemannianMetric

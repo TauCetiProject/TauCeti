@@ -37,7 +37,8 @@ theorem IsCalibration.abs_integrationCochain_le_smoothChainMass
     |(integrationCochain φ).hom c| ≤
       g.smoothChainMass ((smoothSingularSubcomplex I N : SSet).chainsLinearEquivFinsupp R p c) := by
   rw [integrationCochain_apply, ← Real.norm_eq_abs]
-  exact g.norm_chainIntegral_le_smoothChainMass_of_opNorm_le_one _
-    (fun σ _ x ↦ hφ.opNorm_le_one (σ.toContinuousMap x))
+  simpa only [one_mul] using
+    g.norm_chainIntegral_le_mul_smoothChainMass_of_opNorm_le _
+      (fun σ _ x ↦ hφ.opNorm_le_one (σ.toContinuousMap x))
 
 end TauCeti

@@ -460,12 +460,8 @@ theorem _root_.ContMDiffOn.continuousOn_normDet_mfderivWithin
   let b := stdOrthonormalBasis ℝ V
   have hsection (v : V) :
       ContinuousOn (fun x : V ↦ TotalSpace.mk' E (f x)
-        (mfderivWithin 𝓘(ℝ, V) I f s x v)) s := by
-    have hc : Continuous (fun x : V ↦ TotalSpace.mk' V x v : V → TangentBundle 𝓘(ℝ, V) V) :=
-      (contMDiff_tangentBundle_mk_modelSpace (n := 0) contMDiff_id contMDiff_const).continuous
-    refine ((hf.continuousOn_tangentMapWithin (by simp) hs.uniqueMDiffOn).comp
-      hc.continuousOn (fun _ hx ↦ hx)).congr fun x _ ↦ ?_
-    simp only [Function.comp_apply, tangentMapWithin]
+        (mfderivWithin 𝓘(ℝ, V) I f s x v)) s :=
+    (hf.contMDiffOn_totalSpaceMk_mfderivWithin_apply (m := 0) (by simp) hs v).continuousOn
   have hgram : ContinuousOn
       (fun x : V ↦ Matrix.gram ℝ (fun i ↦ mfderivWithin 𝓘(ℝ, V) I f s x (b i))) s :=
     continuousOn_pi.mpr fun i ↦ continuousOn_pi.mpr fun j ↦ by
