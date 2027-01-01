@@ -18,9 +18,12 @@ point to a section of `Spec H` over `Spec R`. The map preserves multiplication a
 and is bijective (`WithConv.toGroupSection_bijective`). For a Hopf algebra it also preserves
 inverses.
 
-For an arbitrary affine group scheme, the counit
-`TauCeti.AffineGroupSchemeCat.hopfSpecCoordinateHopfAlgebraIso` transports
-`CommHopfAlgCat.pointsFunctorIsoAlgebraPointsFunctor` to its coordinate Hopf algebra.
+For a group scheme `G` over `Spec R` with an isomorphism `e` from the Hopf spectrum of a
+commutative Hopf algebra `H`, `e` transports `CommHopfAlgCat.pointsFunctorIsoAlgebraPointsFunctor`
+to a natural isomorphism between the scheme points of `G` and the convolution points of `H`
+(`TauCeti.GroupScheme.algebraPointsFunctorIsoPointsFunctor`). For an arbitrary affine group scheme
+this applies to the counit `TauCeti.AffineGroupSchemeCat.hopfSpecCoordinateHopfAlgebraIso` and its
+coordinate Hopf algebra.
 The resulting natural isomorphism of group-valued functors on commutative algebras retains
 multiplication as well as naturality. Both component formulas are explicit: pass to the Hopf
 spectrum through that counit, then use the spectrum-points equivalence. No finite-type
@@ -160,19 +163,58 @@ theorem toGroupSection_inv [HopfAlgebra R H] (g : WithConv (H →ₐ[R] R)) :
 
 end WithConv
 
+namespace TauCeti.GroupScheme
+
+/-- Scheme points of a group scheme `G` over `Spec R`, identified by `e` with the Hopf spectrum of
+a commutative Hopf algebra `H`, are naturally the convolution points of `H`. -/
+noncomputable def algebraPointsFunctorIsoPointsFunctor (R : Type u) [CommRing R]
+    {H : _root_.CommHopfAlgCat.{u} R} {G : Grp (Over (Spec (CommRingCat.of R)))}
+    (e : (hopfSpec (CommRingCat.of R)).obj (op H) ≅ G) :
+    algebraPointsFunctor R G ≅ HopfAlgebra.pointsFunctor (R := R) (H := H) :=
+  (Functor.isoWhiskerLeft _ (yonedaGrp.mapIso e)).symm ≪≫
+    (_root_.CommHopfAlgCat.pointsFunctorIsoAlgebraPointsFunctor _).symm
+
+/-- To read a scheme point as a convolution point, first pass to the Hopf spectrum using `e⁻¹`. -/
+theorem algebraPointsFunctorIsoPointsFunctor_hom_app_apply (R : Type u) [CommRing R]
+    {H : _root_.CommHopfAlgCat.{u} R} {G : Grp (Over (Spec (CommRingCat.of R)))}
+    (e : (hopfSpec (CommRingCat.of R)).obj (op H) ≅ G) (A : CommAlgCat.{u} R)
+    (p : (Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of R)) ⟶ G.X) :
+    (algebraPointsFunctorIsoPointsFunctor R e).hom.app A p =
+      Spec.mapMulEquiv.symm (p ≫ e.inv.hom.hom) := by
+  rw [algebraPointsFunctorIsoPointsFunctor, Iso.trans_hom, NatTrans.comp_app]
+  -- Whiskering evaluates `yonedaGrp.mapIso e` at `Spec A`; its inverse component is
+  -- postcomposition by `e.inv`. Evaluation of the `GrpCat` composite reduces
+  -- definitionally to applying the spectrum-points comparison to that composite.
+  exact _root_.CommHopfAlgCat.pointsFunctorIsoAlgebraPointsFunctor_inv_app_apply _ A _
+
+/-- A convolution point defines a scheme point of the Hopf spectrum, transported along `e`. -/
+theorem algebraPointsFunctorIsoPointsFunctor_inv_app_apply (R : Type u) [CommRing R]
+    {H : _root_.CommHopfAlgCat.{u} R} {G : Grp (Over (Spec (CommRingCat.of R)))}
+    (e : (hopfSpec (CommRingCat.of R)).obj (op H) ≅ G) (A : CommAlgCat.{u} R)
+    (p : WithConv (H →ₐ[R] A)) :
+    (algebraPointsFunctorIsoPointsFunctor R e).inv.app A p =
+      Spec.mapMulEquiv p ≫ e.hom.hom.hom := by
+  rw [algebraPointsFunctorIsoPointsFunctor, Iso.trans_inv, NatTrans.comp_app]
+  -- The whiskered `yonedaGrp.mapIso e` component is postcomposition by `e.hom`;
+  -- evaluation of the `GrpCat` composite reduces definitionally to that operation.
+  exact congrArg (fun q ↦ q ≫ e.hom.hom.hom)
+    (_root_.CommHopfAlgCat.pointsFunctorIsoAlgebraPointsFunctor_hom_app_apply _ A p)
+
+end TauCeti.GroupScheme
+
 namespace TauCeti.AffineGroupSchemeCat
 
 /-- Scheme points of an affine group scheme are naturally the convolution points of the
-coordinate Hopf algebra supplied by the affine anti-equivalence. -/
+coordinate Hopf algebra supplied by the affine anti-equivalence. This is
+`TauCeti.GroupScheme.algebraPointsFunctorIsoPointsFunctor` for the counit
+`hopfSpecCoordinateHopfAlgebraIso R G`. -/
 noncomputable def algebraPointsFunctorIsoCoordinatePointsFunctor (R : Type u) [CommRing R]
     (G : AffineGroupSchemeCat (CommRingCat.of R)) :
     GroupScheme.algebraPointsFunctor R G.obj ≅
       HopfAlgebra.pointsFunctor (R := R)
         (H := ((commHopfAlgCatOpEquivAffineGroupSchemeCat
           (CommRingCat.of R)).inverse.obj G).unop) :=
-  (Functor.isoWhiskerLeft _
-    (yonedaGrp.mapIso (hopfSpecCoordinateHopfAlgebraIso R G))).symm ≪≫
-    (_root_.CommHopfAlgCat.pointsFunctorIsoAlgebraPointsFunctor _).symm
+  GroupScheme.algebraPointsFunctorIsoPointsFunctor R (hopfSpecCoordinateHopfAlgebraIso R G)
 
 /-- To read a scheme point as a coordinate point, first pass to the Hopf spectrum using the
 inverse counit of the affine anti-equivalence. -/
@@ -181,12 +223,8 @@ theorem algebraPointsFunctorIsoCoordinatePointsFunctor_hom_app_apply
     (A : CommAlgCat.{u} R)
     (p : (Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of R)) ⟶ G.obj.X) :
     (algebraPointsFunctorIsoCoordinatePointsFunctor R G).hom.app A p =
-      Spec.mapMulEquiv.symm (p ≫ (hopfSpecCoordinateHopfAlgebraIso R G).inv.hom.hom) := by
-  rw [algebraPointsFunctorIsoCoordinatePointsFunctor, Iso.trans_hom, NatTrans.comp_app]
-  -- Whiskering evaluates `yonedaGrp.mapIso` at `Spec A`; its inverse component is
-  -- postcomposition by the inverse counit. Evaluation of the `GrpCat` composite reduces
-  -- definitionally to applying the spectrum-points comparison to that composite.
-  exact _root_.CommHopfAlgCat.pointsFunctorIsoAlgebraPointsFunctor_inv_app_apply _ A _
+      Spec.mapMulEquiv.symm (p ≫ (hopfSpecCoordinateHopfAlgebraIso R G).inv.hom.hom) :=
+  GroupScheme.algebraPointsFunctorIsoPointsFunctor_hom_app_apply R _ A p
 
 /-- A coordinate point defines a scheme point through the counit of the affine
 anti-equivalence. -/
@@ -196,12 +234,8 @@ theorem algebraPointsFunctorIsoCoordinatePointsFunctor_inv_app_apply
     (p : WithConv (((commHopfAlgCatOpEquivAffineGroupSchemeCat
       (CommRingCat.of R)).inverse.obj G).unop →ₐ[R] A)) :
     (algebraPointsFunctorIsoCoordinatePointsFunctor R G).inv.app A p =
-      Spec.mapMulEquiv p ≫ (hopfSpecCoordinateHopfAlgebraIso R G).hom.hom.hom := by
-  rw [algebraPointsFunctorIsoCoordinatePointsFunctor, Iso.trans_inv, NatTrans.comp_app]
-  -- The whiskered `yonedaGrp.mapIso` component is postcomposition by the counit;
-  -- evaluation of the `GrpCat` composite reduces definitionally to that operation.
-  exact congrArg (fun q ↦ q ≫ (hopfSpecCoordinateHopfAlgebraIso R G).hom.hom.hom)
-    (_root_.CommHopfAlgCat.pointsFunctorIsoAlgebraPointsFunctor_hom_app_apply _ A p)
+      Spec.mapMulEquiv p ≫ (hopfSpecCoordinateHopfAlgebraIso R G).hom.hom.hom :=
+  GroupScheme.algebraPointsFunctorIsoPointsFunctor_inv_app_apply R _ A p
 
 end TauCeti.AffineGroupSchemeCat
 
