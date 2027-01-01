@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.PointProcess.Temporal.Compensator
+public import TauCeti.Probability.PointProcess.Temporal.Compensator.Basic
 import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Probability.RandomMeasure.PredictableUniqueness
 

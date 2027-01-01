@@ -21,7 +21,7 @@ compensator of `N` is a random marked locally finite measure `A` on `ℝ≥0 × 
 `𝔼 ∫ H dN = 𝔼 ∫ H dA` for every nonnegative predictable integrand `H(t, ω, z)`. When the
 compensator has a predictable density `lam` with respect to `dt ⊗ Q(dz)` for σ-finite `Q`, this
 density is a stochastic intensity of `N`. General existence is not treated here; uniqueness is in
-`TauCeti.Probability.PointProcess.Temporal.CompensatorUnique`.
+`TauCeti.Probability.PointProcess.Temporal.Compensator.Unique`.
 
 ## Main definitions
 
