@@ -207,6 +207,8 @@ intertwining map for `G`. The quotient map is `Representation.toCoinvariantsMkQ`
 noncomputable def toCoinvariantsKerSubtype {k G V : Type*} [CommRing k] [Group G] [AddCommGroup V]
     [Module k V] (ρ : Representation k G V) (S : Subgroup G) [S.Normal] :
     (ρ.toCoinvariantsKer S).IntertwiningMap ρ :=
+  -- `ρ.toCoinvariantsKer S` is the representation on this subrepresentation by definition, see
+  -- `Subrepresentation.toRepresentation_eq_subrepresentation`. The lemma below uses this as well.
   (⟨Coinvariants.ker (ρ.comp S.subtype), Coinvariants.le_comap_ker ρ S⟩ :
     Subrepresentation ρ).subtype
 
