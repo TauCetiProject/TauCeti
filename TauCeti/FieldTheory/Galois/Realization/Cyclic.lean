@@ -223,15 +223,22 @@ when `Φ₅` is irreducible over `K`. -/
 def squaring : L ≃ₐ[K] L :=
   (IsCyclotomicExtension.autEquivPow L h).symm (ZMod.unitOfCoprime 2 (by norm_num))
 
+/-- Under Mathlib's `IsCyclotomicExtension.autEquivPow`, `TauCeti.CyclotomicFive.squaring`
+corresponds to the unit `2` of `ZMod 5`. -/
+@[simp]
+theorem autEquivPow_squaring :
+    IsCyclotomicExtension.autEquivPow L h (squaring L h) = ZMod.unitOfCoprime 2 (by norm_num) :=
+  MulEquiv.apply_symm_apply ..
+
 /-- `TauCeti.CyclotomicFive.squaring` squares every fifth root of unity. -/
 theorem squaring_apply_of_pow_eq_one {x : L} (hx : x ^ 5 = 1) : squaring L h x = x ^ 2 := by
-  rw [IsCyclotomicExtension.autEquivPow_apply_of_pow_eq_one L h _ hx, squaring,
-    MulEquiv.apply_symm_apply, ZMod.coe_unitOfCoprime, ZMod.val_natCast,
-    Nat.mod_eq_of_lt (by norm_num)]
+  rw [IsCyclotomicExtension.autEquivPow_apply_of_pow_eq_one L h _ hx, autEquivPow_squaring,
+    ZMod.coe_unitOfCoprime, ZMod.val_natCast, Nat.mod_eq_of_lt (by norm_num)]
 
 /-- Squaring has order four in the Galois group of the fifth cyclotomic extension. -/
 theorem orderOf_squaring : orderOf (squaring L h) = 4 := by
-  rw [squaring, MulEquiv.orderOf_eq, ZMod.orderOf_unitOfCoprime_two_five]
+  rw [← MulEquiv.orderOf_eq (IsCyclotomicExtension.autEquivPow L h), autEquivPow_squaring,
+    ZMod.orderOf_unitOfCoprime_two_five]
 
 /-- Squaring generates the Galois group of the fifth cyclotomic extension. -/
 theorem mem_zpowers_squaring (τ : L ≃ₐ[K] L) : τ ∈ Subgroup.zpowers (squaring L h) := by

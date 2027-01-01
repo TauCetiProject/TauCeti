@@ -170,9 +170,10 @@ theorem IntermediateField.isCyclotomicExtension_sup_of_coprime {F E : Type*} [Fi
   exact isCyclotomicExtension_lcm_sup F E m n F₁ F₂
 
 /-- The splitting field of `Φ_n` over a field `K` in which `n` is nonzero is an `n`-th cyclotomic
-extension of `K`. This is Mathlib's instance `CyclotomicField.isCyclotomicExtension`, stated for the
-splitting field itself, which instance search does not identify with `CyclotomicField n K`. -/
-theorem Polynomial.isCyclotomicExtension_splittingField_cyclotomic (n : ℕ) (K : Type*) [Field K]
+extension of `K`. This is Mathlib's instance `CyclotomicField.isCyclotomicExtension`, restated as an
+instance on the splitting field itself, which instance search does not identify with
+`CyclotomicField n K`. -/
+instance Polynomial.isCyclotomicExtension_splittingField_cyclotomic (n : ℕ) (K : Type*) [Field K]
     [NeZero (n : K)] : IsCyclotomicExtension {n} K (cyclotomic n K).SplittingField :=
   have := NeZero.of_neZero_natCast K (n := n)
   -- `CyclotomicField n K` is by definition `(cyclotomic n K).SplittingField`.
