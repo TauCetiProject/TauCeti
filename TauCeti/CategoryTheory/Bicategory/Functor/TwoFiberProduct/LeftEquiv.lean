@@ -193,8 +193,8 @@ lemma sectionIso_hom_as_app_toNatTrans_app {z : B ⟶ H} (s : B ⟶ twoFiberProd
         ((s.app X).toFunctor.obj k).iso.hom := by
   -- `change` evaluates the five composed 2-cells: the unitor and the associators have identity
   -- components, and those of the whiskerings are given by `a.inv` and `iso z β`.
-  -- `Cat.Hom₂.comp_app` does not apply: after `leftUnitor_inv_as_app` the target of `(λ_ (z.app X)).inv` is `𝟙 _ ≫ z.app X`, which is
-  -- `(𝟙 B ≫ z).app X` only by definition.
+  -- `Cat.Hom₂.comp_app` does not apply: after `leftUnitor_inv_as_app` the target of
+  -- `(λ_ (z.app X)).inv` is `𝟙 _ ≫ z.app X`, which is `(𝟙 B ≫ z).app X` only by definition.
   change 𝟙 ((z.app X).toFunctor.obj k) ≫
     (z.app X).toFunctor.map ((a.inv.as.app X).toNatTrans.app k) ≫
       𝟙 ((z.app X).toFunctor.obj ((s.app X).toFunctor.obj k).fst) ≫
