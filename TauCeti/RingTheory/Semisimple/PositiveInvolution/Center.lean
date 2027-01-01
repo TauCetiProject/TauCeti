@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.NumberField.CMField
 public import TauCeti.Algebra.Central.Star
 public import TauCeti.RingTheory.Semisimple.PositiveInvolution
 
+import TauCeti.NumberTheory.NumberField.CMField.Trace
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.PositiveInvolution
 
 /-!
@@ -25,6 +26,9 @@ classification of positive involutions of number fields, `K` is totally real wit
 (`TauCeti.PositiveInvolution.center_classification`); in either case the fixed field `K₀` of `σ`
 is totally real (`TauCeti.PositiveInvolution.fixedCenter_totallyReal`).
 
+Conversely, complex conjugation of a CM field `K` is a positive involution of the `ℚ`-algebra `K`
+(`NumberField.IsCMField.semisimpleReducedTrace_mul_star_pos`).
+
 ## Main results
 
 * `TauCeti.PositiveInvolution.trace_mul_centerInvolution_pos`: `Tr_{K/ℚ}(x σ(x)) > 0` for
@@ -33,6 +37,8 @@ is totally real (`TauCeti.PositiveInvolution.fixedCenter_totallyReal`).
 * `TauCeti.PositiveInvolution.center_classification`: `K` is totally real and `σ = id`, or `K` is
   CM and `σ` is complex conjugation.
 * `TauCeti.PositiveInvolution.fixedCenter_totallyReal`: the fixed field of `σ` is totally real.
+* `NumberField.IsCMField.semisimpleReducedTrace_mul_star_pos`: `Trd_{K/ℚ}(x · conj x) > 0` for
+  `x ≠ 0` in a CM field `K`.
 
 ## References
 
@@ -43,6 +49,14 @@ is totally real (`TauCeti.PositiveInvolution.fixedCenter_totallyReal`).
 public section
 
 open NumberField
+
+/-- **Complex conjugation is a positive involution of a CM field**, for the reduced trace of the
+semisimple `ℚ`-algebra `K`. -/
+theorem NumberField.IsCMField.semisimpleReducedTrace_mul_star_pos {K : Type*} [Field K]
+    [NumberField K] [IsCMField K] {x : K} (hx : x ≠ 0) :
+    0 < TauCeti.Algebra.semisimpleReducedTrace ℚ K (x * star x) := by
+  rw [TauCeti.Algebra.semisimpleReducedTrace_eq_trace]
+  exact trace_mul_star_pos hx
 
 namespace TauCeti.PositiveInvolution
 

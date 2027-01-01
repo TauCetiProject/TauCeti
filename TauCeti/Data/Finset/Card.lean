@@ -63,7 +63,7 @@ import Mathlib.Data.Rat.Cast.Order
 * `Finset.subset_induction`: downward induction on `S ⊆ T`, from `T` itself and steps from
   `S ∪ {a}` to `S`. Mathlib's `Finset.induction_on'` is the upward analogue.
 * `Finset.card_sdiff_lt_of_card_eq_min`: if `F ⊆ U` has `min k #U` elements of a nonempty `U`
-  and `T ⊆ U` has fewer than `k`, then fewer elements of `T` lie outside `F` than in `F`.
+  and `T ⊆ U` has fewer than `k`, then the number of elements of `T` outside `F` is less than `#F`.
 * `Finset.card_lt_card_of_subset_sdiff`: a subset of `s \ u` has strictly smaller cardinality
   than `s` when `u` meets `s`.
 * `Finset.card_sdiff_lt_card_sdiff_of_ssubset_left` and
@@ -90,21 +90,21 @@ import Mathlib.Data.Rat.Cast.Order
 * `Finset.card_filter_eq_sub_one_lt_or_sum_sub_eq` and
   `Finset.card_filter_eq_add_one_lt_or_sum_sub_eq`: either some element below (above) `x` is not
   at `x - 1` (`x + 1`), or the total deficit (excess) of those elements is their number.
-* `Finset.card_filter_le_card_filter_of_subset_union`: trading elements of `s` for elements of a
-  set `u` lying below all of `s` leaves at least as many elements in every lower set.
+* `Finset.card_filter_le_card_filter_of_subset_union`: trading elements of `s` for at least as many
+  elements of a set `u` lying below all of `s` leaves at least as many elements in every lower set.
 * `Finset.card_filter_mul_right_eq` and `Finset.card_filter_add_right_eq`: right multiplication
   (translation) by an element under which a finset is invariant preserves the number of its
   elements satisfying a predicate.
 * `Finset.eq_pair_of_card_eq_two_of_mem`: a two-element finset containing two distinct points is
   the pair of them.
-* `Finset.even_card_of_subset_pair`: a subset of a pair `{a, b}` containing `a` exactly when it
-  contains `b` has even size.
+* `Finset.even_card_of_subset_pair`: for `a ≠ b`, a subset of the pair `{a, b}` containing `a`
+  exactly when it contains `b` has even size.
 * `Finset.even_card_filter_image_erase_eq` and `Finset.odd_card_filter_image_erase_eq_iff`:
   a self-map of a finite type has an odd number of points whose removal leaves exactly the values
   other than `b` exactly when it is injective. This is the door count of Sperner's lemma.
-* `Finset.card_filter_ne_and_not_disjoint_le`: if every element of `f a` lies in `f b` for at most
-  `t` elements `b ∈ s`, then at most `#(f a) * (t - 1)` elements `b ≠ a` of `s` have `f b`
-  meeting `f a`.
+* `Finset.card_filter_ne_and_not_disjoint_le`: if `a ∈ s` and every element of `f a` lies in `f b`
+  for at most `t` elements `b ∈ s`, then at most `#(f a) * (t - 1)` elements `b ≠ a` of `s` have
+  `f b` meeting `f a`.
 * `Finset.exists_inl_notMem_and_inr_notMem_of_card_lt`: a finset with fewer elements than there
   are disjoint pairs of points misses both points of some pair.
 * `TauCeti.mem_compl_map_univ_iff` and `TauCeti.card_compl_map_univ`: for an embedding
@@ -409,7 +409,8 @@ theorem subset_induction {T : Finset ι} {P : ∀ S, S ⊆ T → Prop}
       (ih _ h' (by have := card_sdiff_insert_add_one ha; omega))
 
 /-- If `F` has `min k #U` of the elements of a nonempty set `U`, and `T ⊆ U` has fewer than `k`
-elements, then fewer elements of `T` lie outside `F` than in `F`. -/
+elements, then the number of elements of `T` outside `F` is less than the number `#F` of all
+elements of `F`. -/
 theorem card_sdiff_lt_of_card_eq_min {F T U : Finset ι} {k : ℕ}
     (hFU : F ⊆ U) (hTU : T ⊆ U) (hU : U.Nonempty) (hF : #F = min k #U) (hT : #T < k) :
     #(T \ F) < #F := by
