@@ -21,8 +21,8 @@ transverse derivatives that can be nonzero when `g` *vanishes to order `k` on `C
 `L_u^j g = 0` on `C` for all `j < k`.
 
 The tangent space of `C` at a point is described by a covector: `ζ x` has value `1` on `u x`, and
-every vector of `ker (ζ x)` is a combination of tangent vectors of `C` at `x`. Then a map which
-vanishes on `C` has derivative `ζ x ⊗ L_u g x` at `x`. For maps vanishing to order `k` on `C`,
+the tangent vectors of `C` at `x` span `ker (ζ x)`. Then a map which vanishes on `C` has derivative
+`ζ x ⊗ L_u g x` at `x`. For maps vanishing to order `k` on `C`,
 
 * `L_u^k (A g) = A (L_u^k g)` and `L_u^(k+1) (A g) = A (L_u^(k+1) g) + (k+1) (L_u A) (L_u^k g)`,
 * `L_u^k (D g) = D (L_u^k g) - k (ζ ∘ D u) ⊗ L_u^k g`,
@@ -59,13 +59,14 @@ variable {E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {C s : Set E} {u : E → E} {ζ : E → E →L[ℝ] ℝ} {g h : E → F} {k : ℕ} {x : E}
 
 /-- The covectors `ζ x`, for `x ∈ C`, are conormal to `C` and normalized by the transverse field
-`u`: the value of `ζ x` on `u x` is `1`, and the kernel of `ζ x` is spanned by tangent vectors
-of `C`. -/
+`u`: the value of `ζ x` on `u x` is `1`, and the kernel of `ζ x` is the span of the tangent vectors
+of `C` at `x`. In particular `ζ x` annihilates the tangent vectors, and `u x` is not in their
+span. -/
 structure IsTransverseConormal (C : Set E) (u : E → E) (ζ : E → E →L[ℝ] ℝ) : Prop where
   /-- The covector has value `1` on the transverse field. -/
   apply_eq_one : ∀ x ∈ C, ζ x (u x) = 1
-  /-- The kernel of the covector is spanned by tangent vectors. -/
-  mem_span_tangentConeAt : ∀ x ∈ C, ∀ w, ζ x w = 0 → w ∈ Submodule.span ℝ (tangentConeAt ℝ C x)
+  /-- The tangent vectors span the kernel of the covector. -/
+  span_tangentConeAt : ∀ x ∈ C, Submodule.span ℝ (tangentConeAt ℝ C x) = (ζ x).ker
 
 namespace IsTransverseConormal
 
@@ -79,7 +80,7 @@ theorem fderivWithin_apply_eq_zero (hζ : IsTransverseConormal C u ζ) (hC : C �
     (hasFDerivWithinAt_const (0 : F) x C).congr hg (hg x hx)
   have hle : Submodule.span ℝ (tangentConeAt ℝ C x) ≤ (fderivWithin ℝ g s x).ker :=
     Submodule.span_le.2 fun v hv ↦ LinearMap.mem_ker.2 (h₁.unique_on h₂ hv)
-  exact LinearMap.mem_ker.1 (hle (hζ.mem_span_tangentConeAt x hx w hw))
+  exact LinearMap.mem_ker.1 (hle ((hζ.span_tangentConeAt x hx).ge hw))
 
 /-- **The derivative of a map which vanishes on `C`** is `ζ x ⊗ L_u g x`. -/
 theorem fderivWithin_eq_smulRight (hζ : IsTransverseConormal C u ζ) (hC : C ⊆ s)

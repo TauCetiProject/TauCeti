@@ -33,7 +33,7 @@ with an open set on one side of it.
 * `TauCeti.CompressibleEuler.characteristicEdge`,
   `TauCeti.CompressibleEuler.characteristicHypersurface`,
   `TauCeti.CompressibleEuler.characteristicWedge`: the sets `𝓔`, `C` and the wedge.
-* `TauCeti.CompressibleEuler.mem_span_tangentConeAt_characteristicHypersurface`: the tangent space
+* `TauCeti.CompressibleEuler.span_tangentConeAt_characteristicHypersurface`: the tangent space
   of `C` is `ker dφ`, also at points of the edge.
 * `TauCeti.CompressibleEuler.apply_eq_of_hasFDerivWithinAt_characteristicHypersurface`: derivatives
   within `C` are unique on `ker dφ`, also at points of the edge.
@@ -154,14 +154,21 @@ theorem exists_hasDerivAt_eventually_mem_characteristicHypersurface (hW : IsOpen
   rw [h0] at h₂'
   exact ⟨h₁, hp.2.1.trans h₂'.le, Eq.trans h₃ hp.2.2⟩
 
-/-- **The tangent space of the hypersurface.** If the spatial part of `dφ(p)` is nonzero, then
-`ker dφ(p)` is spanned by tangent vectors of the hypersurface at `p`. The point `p` may lie over the
-edge. -/
-theorem mem_span_tangentConeAt_characteristicHypersurface (hW : IsOpen W)
+/-- **The tangent space of the hypersurface.** If the spatial part of `dφ(p)` is nonzero, then the
+tangent vectors of the hypersurface at `p` span `ker dφ(p)`. The point `p` may lie over the edge. -/
+theorem span_tangentConeAt_characteristicHypersurface (hW : IsOpen W)
     (hφ : ContDiffOn ℝ 1 φ W) (hp : p ∈ characteristicHypersurface t₀ W φ)
-    (hd : (fderiv ℝ φ p).comp (ContinuousLinearMap.inr ℝ ℝ E) ≠ 0) {w : ℝ × E}
-    (hw : fderiv ℝ φ p w = 0) :
-    w ∈ Submodule.span ℝ (tangentConeAt ℝ (characteristicHypersurface t₀ W φ) p) := by
+    (hd : (fderiv ℝ φ p).comp (ContinuousLinearMap.inr ℝ ℝ E) ≠ 0) :
+    Submodule.span ℝ (tangentConeAt ℝ (characteristicHypersurface t₀ W φ) p) =
+      (fderiv ℝ φ p).ker := by
+  -- The function `φ` vanishes on the hypersurface, so `dφ(p)` annihilates the tangent vectors.
+  have hφ' := ((hφ.contDiffAt (hW.mem_nhds hp.1)).differentiableAt
+    one_ne_zero).hasFDerivAt.hasFDerivWithinAt (s := characteristicHypersurface t₀ W φ)
+  have h0 : HasFDerivWithinAt φ (0 : (ℝ × E) →L[ℝ] ℝ) (characteristicHypersurface t₀ W φ) p :=
+    (hasFDerivWithinAt_const (0 : ℝ) p _).congr (fun q hq ↦ hq.2.2) hp.2.2
+  refine le_antisymm (Submodule.span_le.2 fun v hv ↦ LinearMap.mem_ker.2 (hφ'.unique_on h0 hv))
+    fun w hw ↦ ?_
+  replace hw : fderiv ℝ φ p w = 0 := hw
   have hd' : fderiv ℝ φ p ≠ 0 := by
     intro h
     exact hd (by rw [h, ContinuousLinearMap.zero_comp])
@@ -195,7 +202,7 @@ theorem apply_eq_of_hasFDerivWithinAt_characteristicHypersurface (hW : IsOpen W)
     (hA' : HasFDerivWithinAt U A' (characteristicHypersurface t₀ W φ) p) {w : ℝ × E}
     (hw : fderiv ℝ φ p w = 0) : A w = A' w :=
   LinearMap.eqOn_span (f := A.toLinearMap) (g := A'.toLinearMap) (hA.unique_on hA')
-    (mem_span_tangentConeAt_characteristicHypersurface hW hφ hp hd hw)
+    ((span_tangentConeAt_characteristicHypersurface hW hφ hp hd).ge hw)
 
 end Tangent
 

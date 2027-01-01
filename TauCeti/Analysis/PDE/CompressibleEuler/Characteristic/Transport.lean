@@ -81,8 +81,7 @@ theorem isTransverseConormal_characteristicHypersurface {E : Type*} [NormedAddCo
     (hu : ∀ p ∈ characteristicHypersurface t₀ W φ, fderiv ℝ φ p (u p) = 1) :
     IsTransverseConormal (characteristicHypersurface t₀ W φ) u (fderiv ℝ φ) where
   apply_eq_one := hu
-  mem_span_tangentConeAt p hp _ hw :=
-    mem_span_tangentConeAt_characteristicHypersurface hW hφ hp (hd p hp) hw
+  span_tangentConeAt p hp := span_tangentConeAt_characteristicHypersurface hW hφ hp (hd p hp)
 
 namespace EquationOfState
 
