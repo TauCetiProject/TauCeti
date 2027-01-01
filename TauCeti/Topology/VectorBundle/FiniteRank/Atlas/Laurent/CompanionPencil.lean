@@ -90,6 +90,13 @@ theorem companionPencilHom_eq_linearPencilHom (hb : b.IsBilimit) (p : (End E)[X]
       linearPencilHom (-(hb.endRingEquivMatrix.symm (superdiagonalShift (d + 1))).asHom)
         (hb.endRingEquivMatrix.symm (companionPencil d p 0)).asHom := (rfl)
 
+/-- An invertible companion pencil is invertible when written as a linear pencil. -/
+instance isIso_linearPencilHom_companionPencil (hb : b.IsBilimit) (p : (End E)[X])
+    [IsIso (companionPencilHom hb p)] :
+    IsIso (linearPencilHom (-(hb.endRingEquivMatrix.symm (superdiagonalShift (d + 1))).asHom)
+      (hb.endRingEquivMatrix.symm (companionPencil d p 0)).asHom) := by
+  rwa [← companionPencilHom_eq_linearPencilHom]
+
 /-- The companion pencil is `B - z N`, where `B` has ones on the diagonal and last row
 `(p_d, …, p₀)`, and `N` has ones on the superdiagonal. -/
 theorem companionPencilHom_eq (hb : b.IsBilimit) (p : (End E)[X]) :

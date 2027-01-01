@@ -79,13 +79,6 @@ variable {X : Type u} [TopologicalSpace X] {E E' : FiniteRankAtlas ℂ X} {d : �
   {b : Bicone fun _ : Fin (d + 1) ↦ E} {b' : Bicone fun _ : Fin (d + 1) ↦ E'}
   {c : Bicone fun _ : Fin (d + 2) ↦ E}
 
-/-- The coefficients of an invertible companion pencil form an invertible linear pencil. -/
-private theorem isIso_linearPencilHom_of_companionPencilHom (hb : b.IsBilimit) (p : (End E)[X])
-    [IsIso (companionPencilHom hb p)] :
-    IsIso (linearPencilHom (-(hb.endRingEquivMatrix.symm (superdiagonalShift (d + 1))).asHom)
-      (hb.endRingEquivMatrix.symm (companionPencil d p 0)).asHom) := by
-  rwa [← companionPencilHom_eq_linearPencilHom]
-
 section IdempotentComplete
 
 variable [IsIdempotentComplete (FiniteRankAtlas ℂ X)]
@@ -96,16 +89,13 @@ subbundle of the companion pencil. If `p` has degree at most `d`, the hypothesis
 is invertible (`TauCeti.FiniteRankAtlas.isIso_companionPencilHom_iff`). -/
 noncomputable def companionPencilInner (hb : b.IsBilimit) (p : (End E)[X])
     [IsIso (companionPencilHom hb p)] : FiniteRankAtlas ℂ X :=
-  haveI := isIso_linearPencilHom_of_companionPencilHom hb p
   linearPencilInner (-(hb.endRingEquivMatrix.symm (superdiagonalShift (d + 1))).asHom)
     (hb.endRingEquivMatrix.symm (companionPencil d p 0)).asHom
 
 /-- The inner bundle of a polynomial is the inner spectral subbundle of its companion pencil,
 written as a linear pencil as in `TauCeti.FiniteRankAtlas.companionPencilHom_eq_linearPencilHom`. -/
 theorem companionPencilInner_eq_linearPencilInner (hb : b.IsBilimit) (p : (End E)[X])
-    [IsIso (companionPencilHom hb p)]
-    [IsIso (linearPencilHom (-(hb.endRingEquivMatrix.symm (superdiagonalShift (d + 1))).asHom)
-      (hb.endRingEquivMatrix.symm (companionPencil d p 0)).asHom)] :
+    [IsIso (companionPencilHom hb p)] :
     companionPencilInner hb p =
       linearPencilInner (-(hb.endRingEquivMatrix.symm (superdiagonalShift (d + 1))).asHom)
         (hb.endRingEquivMatrix.symm (companionPencil d p 0)).asHom := by
@@ -115,15 +105,14 @@ theorem companionPencilInner_eq_linearPencilInner (hb : b.IsBilimit) (p : (End E
 and the projection onto it. -/
 noncomputable def companionPencilInnerRetract (hb : b.IsBilimit) (p : (End E)[X])
     [IsIso (companionPencilHom hb p)] : Retract (companionPencilInner hb p) b.pt :=
-  haveI := isIso_linearPencilHom_of_companionPencilHom hb p
+  -- By definition the inner bundle is the inner spectral subbundle of the companion pencil.
   spectralRetract _
 
 /-- The projection onto the inner bundle of a polynomial, followed by the inclusion, is the spectral
 projector that defines the inner spectral subbundle of the companion pencil. -/
+@[reassoc (attr := simp)]
 theorem companionPencilInnerRetract_r_i (hb : b.IsBilimit) (p : (End E)[X])
-    [IsIso (companionPencilHom hb p)]
-    [IsIso (linearPencilHom (-(hb.endRingEquivMatrix.symm (superdiagonalShift (d + 1))).asHom)
-      (hb.endRingEquivMatrix.symm (companionPencil d p 0)).asHom)] :
+    [IsIso (companionPencilHom hb p)] :
     (companionPencilInnerRetract hb p).r ≫ (companionPencilInnerRetract hb p).i =
       spectralProjector
         (pencilOperator (-(hb.endRingEquivMatrix.symm (superdiagonalShift (d + 1))).asHom)
@@ -153,8 +142,7 @@ noncomputable def companionPencilInnerIsoOfIso (hb : b.IsBilimit) (hb' : b'.IsBi
     [IsIso (companionPencilHom hb' p')]
     (hp : ∀ k, (p.coeff k).asHom ≫ e.hom = e.hom ≫ (p'.coeff k).asHom) :
     companionPencilInner hb p ≅ companionPencilInner hb' p' :=
-  haveI := isIso_linearPencilHom_of_companionPencilHom hb p
-  haveI := isIso_linearPencilHom_of_companionPencilHom hb' p'
+  -- By definition both inner bundles are the inner spectral subbundles of their companion pencils.
   have h := companionPencil_coeff_comp hb hb' (G := (hb.mapIso hb' fun _ ↦ e).hom) (by simp) hp
   linearPencilInnerIsoOfIso (hb.mapIso hb' fun _ ↦ e) (hb.mapIso hb' fun _ ↦ e) h.1 h.2
 
@@ -167,8 +155,6 @@ theorem companionPencilInnerIsoOfIso_hom_i (hb : b.IsBilimit) (hb' : b'.IsBilimi
     (hp : ∀ k, (p.coeff k).asHom ≫ e.hom = e.hom ≫ (p'.coeff k).asHom) :
     (companionPencilInnerIsoOfIso hb hb' e hp).hom ≫ (companionPencilInnerRetract hb' p').i =
       (companionPencilInnerRetract hb p).i ≫ (hb.mapIso hb' fun _ ↦ e).hom :=
-  haveI := isIso_linearPencilHom_of_companionPencilHom hb p
-  haveI := isIso_linearPencilHom_of_companionPencilHom hb' p'
   -- By definition the isomorphism and the retracts are those of inner spectral subbundles.
   linearPencilInnerIsoOfIso_hom_i _ _ _ _
 
@@ -180,8 +166,6 @@ theorem companionPencilInnerRetract_r_companionPencilInnerIsoOfIso_hom (hb : b.I
     (hp : ∀ k, (p.coeff k).asHom ≫ e.hom = e.hom ≫ (p'.coeff k).asHom) :
     (companionPencilInnerRetract hb p).r ≫ (companionPencilInnerIsoOfIso hb hb' e hp).hom =
       (hb.mapIso hb' fun _ ↦ e).hom ≫ (companionPencilInnerRetract hb' p').r :=
-  haveI := isIso_linearPencilHom_of_companionPencilHom hb p
-  haveI := isIso_linearPencilHom_of_companionPencilHom hb' p'
   -- By definition the isomorphism and the retracts are those of inner spectral subbundles.
   spectralRetract_r_linearPencilInnerIsoOfIso_hom _ _ _ _
 
@@ -199,13 +183,11 @@ theorem nonempty_companionPencilInner_iso_biprod_of_splitting
     (hg : ∀ k, (p₂.coeff k).asHom ≫ S.g = S.g ≫ (p₃.coeff k).asHom) :
     Nonempty (companionPencilInner h₂ p₂ ≅
       companionPencilInner h₁ p₁ ⊞ companionPencilInner h₃ p₃) := by
-  have := isIso_linearPencilHom_of_companionPencilHom h₁ p₁
-  have := isIso_linearPencilHom_of_companionPencilHom h₂ p₂
-  have := isIso_linearPencilHom_of_companionPencilHom h₃ p₃
   have hF := companionPencil_coeff_comp h₁ h₂ (G := ∑ j, b₁.π j ≫ S.f ≫ b₂.ι j)
     (by classical simp [Preadditive.comp_sum, b₁.ι_π_assoc, ite_comp]) hf
   have hG := companionPencil_coeff_comp h₂ h₃ (G := ∑ j, b₂.π j ≫ S.g ≫ b₃.ι j)
     (by classical simp [Preadditive.comp_sum, b₂.ι_π_assoc, ite_comp]) hg
+  simp only [companionPencilInner_eq_linearPencilInner]
   exact nonempty_linearPencilInner_iso_biprod_of_splitting
     (ShortComplex.Splitting.ofBicone (fun _ ↦ s) h₁ h₂ h₃) hF.1 hF.2 hG.1 hG.2
 
@@ -226,9 +208,11 @@ noncomputable def companionPencilInnerPullbackIso {Y : Type w} [TopologicalSpace
     [IsIso (companionPencilHom hb p)] :
     companionPencilInner (pullbackBiconeIsBilimit h hb) (p.map (pullbackEnd E h)) ≅
       (companionPencilInner hb p).pullback h :=
-  haveI := isIso_linearPencilHom_of_companionPencilHom hb p
-  haveI := isIso_linearPencilHom_of_companionPencilHom (pullbackBiconeIsBilimit h hb)
+  -- Instance search does not find this, since it sees the point of the pulled-back bicone as a
+  -- pullback and not as the point of a bicone.
+  haveI := isIso_linearPencilHom_companionPencil (pullbackBiconeIsBilimit h hb)
     (p.map (pullbackEnd E h))
+  -- By definition both inner bundles are the inner spectral subbundles of their companion pencils.
   -- The pencils are maps between pullbacks along `fst` of pullbacks along `h`, which are literally
   -- pullbacks along `h × id` of pullbacks along `fst`. The equations between them are composed as
   -- terms because they are stated for different ones of these forms.
@@ -249,8 +233,8 @@ theorem companionPencilInnerPullbackIso_hom_pullbackMap_i {Y : Type w} [Topologi
     (companionPencilInnerPullbackIso h hb p).hom ≫
         pullbackMap h (companionPencilInnerRetract hb p).i =
       (companionPencilInnerRetract (pullbackBiconeIsBilimit h hb) (p.map (pullbackEnd E h))).i := by
-  have := isIso_linearPencilHom_of_companionPencilHom hb p
-  have := isIso_linearPencilHom_of_companionPencilHom (pullbackBiconeIsBilimit h hb)
+  -- As in `companionPencilInnerPullbackIso`, instance search does not find this.
+  have := isIso_linearPencilHom_companionPencil (pullbackBiconeIsBilimit h hb)
     (p.map (pullbackEnd E h))
   -- By definition the comparison is a composite of comparisons for inner spectral subbundles. The
   -- inner bundles are such subbundles only after unfolding, so the lemmas are applied as terms.
@@ -267,8 +251,8 @@ theorem companionPencilInnerRetract_r_companionPencilInnerPullbackIso_hom {Y : T
     (companionPencilInnerRetract (pullbackBiconeIsBilimit h hb) (p.map (pullbackEnd E h))).r ≫
         (companionPencilInnerPullbackIso h hb p).hom =
       pullbackMap h (companionPencilInnerRetract hb p).r := by
-  have := isIso_linearPencilHom_of_companionPencilHom hb p
-  have := isIso_linearPencilHom_of_companionPencilHom (pullbackBiconeIsBilimit h hb)
+  -- As in `companionPencilInnerPullbackIso`, instance search does not find this.
+  have := isIso_linearPencilHom_companionPencil (pullbackBiconeIsBilimit h hb)
     (p.map (pullbackEnd E h))
   -- As in `companionPencilInnerPullbackIso_hom_pullbackMap_i`, the lemmas are applied as terms.
   exact (Category.assoc _ _ _).symm.trans <|
@@ -291,11 +275,10 @@ private theorem nonempty_companionPencilInner_iso_biprod_of_succAbove (hc : c.Is
     (hB' : (companionPencil (d + 1) P 0).submatrix r.succAbove q.succAbove =
       companionPencil d p 0) :
     Nonempty (companionPencilInner hc P ≅ linearPencilInner a₁ b₁ ⊞ companionPencilInner hb p) := by
-  have := isIso_linearPencilHom_of_companionPencilHom hc P
-  have := isIso_linearPencilHom_of_companionPencilHom hb p
   have H {A : Matrix (Fin (d + 2)) (Fin (d + 2)) (End E)} (hA : ∀ i, A (r.succAbove i) q = 0) :
       ∀ i ≠ r, A i q = 0 :=
     (Fin.forall_iff_succAbove r).2 ⟨fun h ↦ absurd rfl h, fun i _ ↦ hA i⟩
+  simp only [companionPencilInner_eq_linearPencilInner]
   refine nonempty_linearPencilInner_iso_biprod_of_splitting
     (ShortComplex.Splitting.ofSuccAbove hc q hb) (f := c.ι r)
     (g := ∑ i, c.π (r.succAbove i) ≫ b.ι i) ?_ ?_ ?_ ?_
@@ -356,12 +339,12 @@ theorem nonempty_companionPencilInner_X_mul_iso (hc : c.IsBilimit) (hb : b.IsBil
 /-- For the degree bound zero, the inner bundle `V₀(p)` of any polynomial is zero. -/
 theorem isZero_companionPencilInner_zero {b : Bicone fun _ : Fin (0 + 1) ↦ E} (hb : b.IsBilimit)
     (p : (End E)[X]) [IsIso (companionPencilHom hb p)] : IsZero (companionPencilInner hb p) := by
-  have h := isIso_linearPencilHom_of_companionPencilHom hb p
   have hN : (superdiagonalShift (0 + 1) : Matrix _ _ (End E)) = 0 := by
     ext i j
     simp [superdiagonalShift_apply]
   have : IsIso (linearPencilHom 0 (hb.endRingEquivMatrix.symm (companionPencil 0 p 0)).asHom) := by
-    simpa [hN] using h
+    simpa [hN] using isIso_linearPencilHom_companionPencil hb p
+  rw [companionPencilInner_eq_linearPencilInner]
   exact (isZero_linearPencilInner_zero_left
     (hb.endRingEquivMatrix.symm (companionPencil 0 p 0)).asHom).of_iso
     (linearPencilInnerIsoOfIso (.refl _) (.refl _) (by simp [hN]) (by simp))

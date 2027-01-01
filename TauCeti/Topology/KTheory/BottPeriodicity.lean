@@ -172,7 +172,7 @@ is an automorphism `φ`, the class of the bundle clutched by `zᵏ p(z)` is
 `π₁*[E] (1 + k π₂* β) + π₁*[V] π₂* β`, where `V` is the inner bundle of `p`. -/
 theorem of_sphereClutchingFunctor_polynomialEnd [IsIdempotentComplete (FiniteRankAtlas ℂ X)]
     {E : FiniteRankAtlas ℂ X} {d : ℕ} {b : Bicone fun _ : Fin (d + 1) ↦ E} (hb : b.IsBilimit)
-    {p : (End E)[X]} (hp : p.natDegree ≤ d) [hb' : IsIso (companionPencilHom hb p)]
+    {p : (End E)[X]} (hp : p.natDegree ≤ d) [IsIso (companionPencilHom hb p)]
     {φ : E.pullback (ContinuousMap.fst : C(X × Circle, X)) ≅ E.pullback .fst}
     (hφ : φ.hom = (polynomialEnd E p).asHom) (k : ℤ) :
     SplitK0.of ((sphereClutchingFunctor ℂ X).obj ⟨E, E, φ ≪≫ circlePowIso _ k⟩) =
@@ -186,7 +186,6 @@ theorem of_sphereClutchingFunctor_polynomialEnd [IsIdempotentComplete (FiniteRan
     (asIso_hom (companionPencilHom hb p)) k
   have hψ := (asIso_hom (companionPencilHom hb p)).trans
     (companionPencilHom_eq_linearPencilHom hb p)
-  have : IsIso (linearPencilHom _ _) := companionPencilHom_eq_linearPencilHom hb p ▸ hb'
   have h₁ := of_sphereClutchingFunctor_linearPencil _ _ hψ k
   have h₂ : (SplitK0.of b.pt : TopologicalKZero ℂ X) = (d + 1) • SplitK0.of E := by
     rw [SplitK0.of_congr (biproduct.uniqueUpToIso _ hb), SplitK0.of_biproduct]
