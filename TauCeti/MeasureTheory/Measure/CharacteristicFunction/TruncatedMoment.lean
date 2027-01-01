@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Asymptotics.RegularVariation.TruncatedMoment
 import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Slope
 import TauCeti.Analysis.SpecialFunctions.Exp.ImaginaryTaylor
+import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
 import TauCeti.Probability.Distributions.Pareto.Basic
 import TauCeti.Probability.Moments.PowerTail
 
@@ -205,3 +206,37 @@ theorem _root_.Filter.Tendsto.charFun_sub_div_log [IsFiniteMeasure μ] {c : ℝ}
   ring_nf
 
 end TauCeti
+
+/-- For `t² = 2 + 4 / ε²`, the truncated second moment `E[X²; ε ≤ |X|]` is at most
+`t² / 2 * E[X²] - (1 - Re φ(t))`, where `φ` is the characteristic function of `X`. -/
+theorem MeasureTheory.MemLp.integral_indicator_sq_le_sub_one_sub_re_charFun
+    {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P] {X : Ω → ℝ}
+    (hX : MemLp X 2 P) {ε t : ℝ} (hε : 0 < ε)
+    (ht : t ^ 2 = 2 + 4 / ε ^ 2) :
+    ∫ ω, {ω | ε ≤ |X ω|}.indicator (fun ω ↦ X ω ^ 2) ω ∂P ≤
+      t ^ 2 / 2 * ∫ ω, X ω ^ 2 ∂P - (1 - (charFun (P.map X) t).re) := by
+  have hm : AEMeasurable X P := hX.aestronglyMeasurable.aemeasurable
+  have hcos : Integrable (fun ω ↦ Real.cos (t * X ω)) P :=
+    (TauCeti.integrable_cos_mul (μ := P.map X) t).comp_aemeasurable hm
+  have hre : (charFun (P.map X) t).re = ∫ ω, Real.cos (t * X ω) ∂P := by
+    rw [← TauCeti.integral_cos_mul_eq_re_charFun, integral_map hm (by fun_prop)]
+  have hone : ∫ ω, (1 - Real.cos (t * X ω)) ∂P = 1 - ∫ ω, Real.cos (t * X ω) ∂P := by
+    rw [integral_sub (integrable_const 1) hcos, integral_const, probReal_univ, one_smul]
+  have hsq := hX.integrable_sq.const_mul (t ^ 2 / 2)
+  have hcos' : Integrable (fun ω ↦ 1 - Real.cos (t * X ω)) P := (integrable_const 1).sub hcos
+  rw [hre, ← hone, ← integral_const_mul, ← integral_sub hsq hcos']
+  refine integral_mono (hX.integrable_indicator_sq ε) (hsq.sub hcos') fun ω ↦ ?_
+  by_cases hω : ε ≤ |X ω|
+  · rw [Set.indicator_of_mem (s := {ω | ε ≤ |X ω|}) hω]
+    have hsqle : ε ^ 2 ≤ X ω ^ 2 := by
+      rw [← sq_abs (X ω)]
+      gcongr
+    have h2 : 2 ≤ 2 / ε ^ 2 * X ω ^ 2 := by
+      rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
+      linarith
+    have := Real.neg_one_le_cos (t * X ω)
+    have hsplit : t ^ 2 / 2 * X ω ^ 2 = X ω ^ 2 + 2 / ε ^ 2 * X ω ^ 2 := by rw [ht]; ring
+    linarith
+  · rw [Set.indicator_of_notMem (s := {ω | ε ≤ |X ω|}) hω]
+    have := Real.one_sub_sq_div_two_le_cos (x := t * X ω)
+    linarith [mul_pow t (X ω) 2]
