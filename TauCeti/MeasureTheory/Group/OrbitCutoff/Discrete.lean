@@ -26,12 +26,13 @@ A proper action of a group `H` on a σ-compact Hausdorff space has an orbit cuto
 right invariant measure on `H` that is finite on compact sets
 (`MeasureTheory.hasOrbitCutoff_of_properSMul`). This applies to a closed subgroup of a σ-compact,
 second countable Hausdorff topological group acting by left multiplication
-(`MeasureTheory.Subgroup.hasOrbitCutoff_of_isClosed`), and to a subgroup of a countable group with
-counting measure (`MeasureTheory.Subgroup.hasOrbitCutoff_count`). In particular a discrete subgroup
-`Γ` of a σ-compact Hausdorff topological group `G`, with counting measure, acting on `G` by left
-multiplication has one, and `Γ.cutoffMeasure μ` computes integrals over `Γ \ G` for a left Haar
-measure `μ`: `∫_{Γ\G} ∑_{γ ∈ Γ} f (γ g) dg = ∫_G f dμ` (`Subgroup.integral_cutoffMeasure_tsum`),
-with right-translation invariance for bi-invariant `μ`
+(`MeasureTheory.Subgroup.hasOrbitCutoff_of_isClosed`), where left invariance is enough if the
+subgroup is commutative (`MeasureTheory.Subgroup.hasOrbitCutoff_of_isMulCommutative`), and to a
+subgroup of a countable group with counting measure (`MeasureTheory.Subgroup.hasOrbitCutoff_count`).
+In particular a discrete subgroup `Γ` of a σ-compact Hausdorff topological group `G`, with counting
+measure, acting on `G` by left multiplication has one, and `Γ.cutoffMeasure μ` computes integrals
+over `Γ \ G` for a left Haar measure `μ`: `∫_{Γ\G} ∑_{γ ∈ Γ} f (γ g) dg = ∫_G f dμ`
+(`Subgroup.integral_cutoffMeasure_tsum`), with right-translation invariance for bi-invariant `μ`
 (`Subgroup.integrable_cutoffMeasure_mul_right_iff` and `Subgroup.integral_cutoffMeasure_mul_right`).
 
 The total mass of `Γ.cutoffMeasure μ` is the covolume `vol(Γ \ G)`: for any fundamental domain `s`
@@ -219,6 +220,17 @@ theorem hasOrbitCutoff_of_isClosed {G : Type*} [Group G] [TopologicalSpace G]
     exact hasOrbitCutoff_of_properSMul
   obtain ⟨β, hβ, hβ_one⟩ := hb.exists_isOrbitCutoff
   exact ⟨β, hβ.mono OpensMeasurableSpace.borel_le le_rfl, hβ_one⟩
+
+/-- **Closed commutative subgroups act with orbit cutoffs** for every nonzero invariant measure that
+is finite on compact sets, such as a Haar measure. -/
+theorem hasOrbitCutoff_of_isMulCommutative {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [T2Space G] [SigmaCompactSpace G] [SecondCountableTopology G]
+    [MeasurableSpace G] [OpensMeasurableSpace G] {H : Subgroup G} [IsMulCommutative H]
+    (hH : IsClosed (H : Set G)) [MeasurableSpace H] [BorelSpace H] (ν : Measure H)
+    [ν.IsMulLeftInvariant] [IsFiniteMeasureOnCompacts ν] [NeZero ν] : HasOrbitCutoff ν G := by
+  have : SigmaCompactSpace H := hH.isClosedEmbedding_subtypeVal.sigmaCompactSpace
+  have : ν.IsMulRightInvariant := by open scoped IsMulCommutative in infer_instance
+  exact hasOrbitCutoff_of_isClosed ν
 
 /-- **Subgroups of a countable group act with orbit cutoffs.** The action of a subgroup of a
 countable group by left multiplication has an orbit cutoff for counting measure. No topology on the

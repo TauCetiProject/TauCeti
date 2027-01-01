@@ -17,11 +17,15 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ScalarUnipotent
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonSplitTorus.Basic
 -- `IsAlgClosed` occurs in the statement of `TauCeti.exists_isConj_diagGL_or_jordanGL_one`.
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+-- `Matrix.discr` occurs in the statement of `TauCeti.exists_isConj_diagGL_of_isSquare_discr`.
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Disc
 -- Proof-only: the characteristic polynomial has degree `2`, hence a root over an algebraically
 -- closed field.
 import Mathlib.Tactic.ComputeDegree
 -- Proof-only: a quadratic root in the extension, and its trace and norm, pin the elliptic form.
 import TauCeti.FieldTheory.Quadratic
+-- Proof-only: a monic quadratic with square discriminant has two roots.
+import TauCeti.Algebra.QuadraticDiscriminant
 import TauCeti.RingTheory.Norm.Quadratic
 -- Non-public: `Matrix.GeneralLinearGroup.center_eq_range_scalar` turns a scalar element of `GL₂`
 -- into the scalar matrix of a unit, in a proof only.
@@ -95,6 +99,8 @@ that `TauCeti.conjClassesGLFinTwoEquiv` supplies anonymously.
   `TauCeti.isConj_gl2NonSplitTorusHom_of_trace_of_det`: **the three non-central normal forms**, each
   characterized by the roots of its characteristic polynomial, read off the trace and the
   determinant.
+* `TauCeti.exists_isConj_diagGL_of_isSquare_discr`: in characteristic different from two, an element
+  whose discriminant is a nonzero square is conjugate to the split semisimple normal form.
 * `TauCeti.exists_isConj_diagGL_or_jordanGL_one`: over an algebraically closed field, every
   non-scalar element of `GL₂(F)` is conjugate to one of the two non-central split normal forms.
 * `TauCeti.exists_isConj_normalForm`: **every element of `GL₂(F)`, for `F` finite with a degree-`2`
@@ -196,6 +202,26 @@ theorem isConj_diagGL_of_trace_of_det {g : GL (Fin 2) F} {a b : Fˣ} (hab : a �
   refine (isConj_iff_of_notMem_range_scalar hg (notMem_range_scalar_diagGL_pair hab)).2 ⟨?_, ?_⟩
   · rw [htrace, trace_diagGL_pair]
   · rw [hdet, det_diagGL_pair]
+
+/-- In characteristic different from two, an element of `GL₂(F)` whose discriminant is a nonzero
+square is conjugate to `GeneralLinearGroup.diagonal ![a, b]` with `a ≠ b`. Over the real numbers
+these are the hyperbolic elements. -/
+theorem exists_isConj_diagGL_of_isSquare_discr [NeZero (2 : F)] {g : GL (Fin 2) F}
+    (hsq : IsSquare g.val.discr) (h0 : g.val.discr ≠ 0) :
+    ∃ a b : Fˣ, a ≠ b ∧ IsConj g (GeneralLinearGroup.diagonal ![a, b]) := by
+  obtain ⟨x, y, hs, hp⟩ := exists_add_eq_and_mul_eq_of_isSquare_discrim
+    (s := g.val.trace) (p := g.val.det) (by
+      rw [discr_fin_two] at hsq
+      simpa [discrim] using hsq)
+  have hxy : x ≠ y := by
+    rintro rfl
+    refine h0 ?_
+    rw [discr_fin_two]
+    linear_combination (-2 * x - g.val.trace) * hs + 4 * hp
+  have hdet : x * y ≠ 0 := hp.trans_ne g.det_ne_zero
+  exact ⟨.mk0 x (left_ne_zero_of_mul hdet), .mk0 y (right_ne_zero_of_mul hdet),
+    fun h ↦ hxy (congrArg Units.val h), isConj_diagGL_of_trace_of_det
+      (fun h ↦ hxy (congrArg Units.val h)) hs.symm hp.symm⟩
 
 /-- **The non-semisimple normal form.** A non-scalar element of `GL₂(F)` whose characteristic
 polynomial is `(X - a)²` is conjugate to the Jordan block `jordanGL a 1`. -/
