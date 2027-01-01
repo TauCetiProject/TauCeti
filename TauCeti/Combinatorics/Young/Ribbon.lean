@@ -41,6 +41,11 @@ the two. This is the word model of ribbon Schur polynomials.
 * `Composition.rowLen_ribbonOuter`, `Composition.rowLen_ribbonInner`,
   `Composition.colLen_zero_ribbonOuter`: the row lengths of the two diagrams, and the number of
   rows.
+* `Composition.rowLen_ribbonOuter_of_lt`, `Composition.rowLen_ribbonOuter_succ`,
+  `Composition.rowLen_ribbonOuter_eq_zero_of_length_le`,
+  `Composition.rowLen_ribbonInner_eq_zero_of_length_le`:
+  each row of the ribbon holds one block, consecutive rows overlap in exactly one column, and the
+  outer rows from `ℓ(c)` and the inner rows from `ℓ(c) - 1` on are empty.
 * `Composition.card_ribbonOuter_sub_card_ribbonInner`,
   `Composition.add_card_ribbonInner_eq_card_ribbonOuter`: the ribbon of a composition of `n` has
   `n` cells.
@@ -164,6 +169,37 @@ theorem rowLen_ribbonInner (r : ℕ) :
     · omega
     · rw [show c.length - 1 - r = 0 by omega, sizeUpTo_zero]
       omega
+
+/-- Row `r < ℓ(c)` of the ribbon of `c` holds the block `ℓ(c) - 1 - r` of `c`. -/
+theorem rowLen_ribbonOuter_of_lt {r : ℕ} (hr : r < c.length) :
+    c.ribbonOuter.rowLen r =
+      c.ribbonInner.rowLen r + c.blocks[c.length - 1 - r]'(by rw [blocks_length]; omega) := by
+  have hsucc := c.sizeUpTo_succ (i := c.length - 1 - r) (by omega)
+  have hlow := c.le_sizeUpTo (b := c.length - 1 - r) (by omega)
+  rw [rowLen_ribbonOuter, rowLen_ribbonInner, show c.length - r = c.length - 1 - r + 1 by omega,
+    hsucc]
+  omega
+
+/-- Consecutive rows of the ribbon of `c` overlap in exactly one column: row `r + 1` of the outer
+diagram ends one column after row `r` of the inner diagram. -/
+theorem rowLen_ribbonOuter_succ {r : ℕ} (hr : r + 1 < c.length) :
+    c.ribbonOuter.rowLen (r + 1) = c.ribbonInner.rowLen r + 1 := by
+  have hlow := c.le_sizeUpTo (b := c.length - 1 - r) (by omega)
+  rw [rowLen_ribbonOuter, rowLen_ribbonInner,
+    show c.length - (r + 1) = c.length - 1 - r by omega]
+  omega
+
+/-- The rows `r ≥ ℓ(c)` of the outer diagram of the ribbon are empty. -/
+theorem rowLen_ribbonOuter_eq_zero_of_length_le {r : ℕ} (hr : c.length ≤ r) :
+    c.ribbonOuter.rowLen r = 0 := by
+  rw [rowLen_ribbonOuter, Nat.sub_eq_zero_of_le hr, sizeUpTo_zero, Nat.zero_sub]
+
+/-- The inner diagram of the ribbon has at most `ℓ(c) - 1` rows: its rows `r` with
+`ℓ(c) - 1 ≤ r` are empty. -/
+theorem rowLen_ribbonInner_eq_zero_of_length_le {r : ℕ} (hr : c.length ≤ r + 1) :
+    c.ribbonInner.rowLen r = 0 := by
+  rw [rowLen_ribbonInner, Nat.sub_eq_zero_of_le (by omega : c.length - 1 ≤ r), sizeUpTo_zero,
+    Nat.zero_sub]
 
 /-- The outer diagram of the ribbon of `c` has `ℓ(c)` rows. -/
 @[simp]
