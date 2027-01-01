@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Lie.RealReductive.InvariantForm
 import TauCeti.Geometry.Lie.Haar.Exponential
 import TauCeti.Geometry.Lie.RealReductive.Polar
 import TauCeti.LinearAlgebra.BilinearForm.Isometry
+import TauCeti.LinearAlgebra.Determinant.Basic
 
 /-!
 # Real reductive groups are unimodular
@@ -59,22 +60,17 @@ theorem abs_det_tangentAd_eq_one (g : G) :
       (mem_nonZeroDivisors_of_ne_zero
         ((LinearMap.BilinForm.nondegenerate_iff_det_ne_zero b).1 C.nondegenerate_form))
       (TauCeti.BilinForm.isIsometry_iff.2 (C.form_Ad g))
-  have hconj : (tangentAd (I := I) g).toLinearEquiv.toLinearMap =
-      e.toLinearEquiv.toLinearMap ∘ₗ (Ad (I := I) g).toLinearEquiv.toLinearMap ∘ₗ
-        e.toLinearEquiv.symm.toLinearMap := by
-    refine LinearMap.ext fun X ↦ ?_
-    obtain ⟨Y, rfl⟩ := e.toLinearEquiv.surjective X
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
-    exact (leftInvariantDerivationLieEquivGroupLieAlgebra_Ad g Y).symm
-  rw [hconj, LinearMap.det_conj]
+  have hdet : LinearMap.det (Ad (I := I) g).toLinearEquiv.toLinearMap =
+      LinearMap.det (tangentAd (I := I) g).toLinearEquiv.toLinearMap :=
+    LinearMap.det_eq_of_comp_eq e.toLinearEquiv
+      (LinearMap.ext fun Y ↦ leftInvariantDerivationLieEquivGroupLieAlgebra_Ad g Y)
+  rw [← hdet]
   exact (pow_eq_one_iff_of_nonneg (abs_nonneg _) two_ne_zero).1 ((sq_abs _).trans hsq)
 
 /-- **Real reductive groups are unimodular**: a left Haar measure is right invariant. -/
 theorem isMulRightInvariant [MeasurableSpace G] [BorelSpace G] (μ : Measure G)
     [μ.IsHaarMeasure] : μ.IsMulRightInvariant :=
-  have := C.sigmaCompactSpace
-  have := I.secondCountableTopology
-  have := ChartedSpace.secondCountable_of_sigmaCompact H G
+  have := C.secondCountableTopology
   (isMulRightInvariant_iff_abs_det_tangentAd_eq_one I μ).2 C.abs_det_tangentAd_eq_one
 
 end TauCeti.Lie.ReductiveCartanDatum

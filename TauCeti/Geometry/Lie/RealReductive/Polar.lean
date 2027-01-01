@@ -87,6 +87,14 @@ theorem sigmaCompactSpace : SigmaCompactSpace G := by
   rw [← isSigmaCompact_univ_iff, ← D.cartanHomeomorph.surjective.range_eq]
   exact isSigmaCompact_range D.cartanHomeomorph.continuous
 
+omit [T2Space G] in
+include D in
+/-- A Lie group with a Cartan involution is second countable, since it is σ-compact. -/
+theorem secondCountableTopology : SecondCountableTopology G :=
+  have := D.sigmaCompactSpace
+  have := I.secondCountableTopology
+  ChartedSpace.secondCountable_of_sigmaCompact H G
+
 /-- The Cartan involution sends `k * exp X` to `k * (exp X)⁻¹`, for `k ∈ K` and `X ∈ 𝔭`. -/
 theorem θ_cartanHomeomorph (p : D.fixedSubgroup × D.differential.cartanP) :
     D.θ (D.cartanHomeomorph p) = p.1 * (lieExp (p.2 : LeftInvariantDerivation I G))⁻¹ := by

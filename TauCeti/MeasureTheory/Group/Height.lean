@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.MeasureTheory.Group.Defs
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import TauCeti.Topology.Algebra.Group.Height
+public import TauCeti.Topology.Algebra.Group.Subgroup
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Group.NormBall
@@ -35,6 +36,14 @@ the set `{H ≤ T}` is covered by `O(T ^ (2 * dim E))` left translates of a neig
 volume count in `E` (`MeasureTheory.exists_measure_setOf_le_le_of_isInducing`). The exponent
 `2 * dim E` is not sharp.
 
+If a negative power of `H` is integrable on a subgroup `Δ`, then the volume of `Δ ∩ g K g⁻¹`, for a
+compact set `K`, is bounded by a power of `H g`. This also holds for `Δ = Γ A` if a negative power
+of `H` is summable over `Γ`, the subgroup `A` is central, and some continuous homomorphism trivial
+on `Γ` restricts to a proper map on `A`. In the application to automorphic forms `G` is the group of
+adelic points of a reductive group over a number field, `Γ` the group of rational points, `A` the
+identity component of the group of real points of the largest central torus which is split over `ℚ`,
+and the homomorphism is given by the idele norms of the rational characters.
+
 The file also defines the space of measurable functions of moderate growth with respect to `H`.
 
 ## Main definitions
@@ -57,6 +66,9 @@ The file also defines the space of measurable functions of moderate growth with 
   height only up to polynomial equivalence.
 * `TauCeti.GroupHeight.hasIntegrableInvPow_iff_exists_measure_le`: some negative power of `H` is
   integrable exactly when the volume of `{H ≤ T}` grows at most polynomially in `T`.
+* `TauCeti.GroupHeight.HasIntegrableInvPow.exists_forall_measure_conj_mem_le`,
+  `TauCeti.GroupHeight.exists_forall_measure_conj_mem_le_of_eq_sup`: the volume of `Δ ∩ g K g⁻¹`
+  grows at most polynomially in `H g`, in the two cases above.
 * `TauCeti.GroupHeight.integrable_rpow_neg_of_isInducing`: integrability of negative powers for
   linear groups, with an explicit exponent.
 * `TauCeti.GroupHeight.hasIntegrableInvPow_ofMonoidHom`: the height `1 + ‖ρ x‖ + ‖ρ x⁻¹‖` of a
@@ -71,8 +83,8 @@ The file also defines the space of measurable functions of moderate growth with 
 
 public section
 
-open MeasureTheory Module Topology
-open scoped ENNReal
+open MeasureTheory Module Set Topology
+open scoped ENNReal Pointwise
 
 namespace TauCeti.GroupHeight
 
@@ -189,8 +201,8 @@ theorem HasIntegrableInvPow.discreteTopology [T1Space G]
   have := h.isLocallyFiniteMeasure
   refine discreteTopology_iff_isOpen_singleton.2 fun x ↦ ?_
   obtain ⟨s, hs, hfin⟩ := (Measure.count : Measure G).finiteAt_nhds x
-  rw [← measure_toMeasurable, Measure.count_apply_lt_top' (measurableSet_toMeasurable _ _)] at hfin
-  exact isOpen_singleton_of_finite_mem_nhds x hs (hfin.subset (subset_toMeasurable _ _))
+  exact isOpen_singleton_of_finite_mem_nhds x hs <| not_infinite.1 fun hinf ↦
+    hfin.ne (Measure.count_apply_infinite hinf)
 
 /-- **Independence of the height.** If `H` is polynomially dominated by `H'` and has an integrable
 negative power, then so has `H'`. -/
@@ -225,6 +237,99 @@ theorem hasIntegrableInvPow_iff_exists_measure_le :
     have hs : s < max s 0 + 1 := (le_max_left s 0).trans_lt (lt_add_one _)
     exact hasIntegrableInvPow_iff_exists_rpow.2 ⟨max s 0 + 1, integrable_rpow_neg_of_measure_le_rpow
       H.continuous.aemeasurable (.of_forall H.one_le) (by positivity) hs hC h⟩
+
+/-! ### Volumes of conjugates of a compact set in a subgroup -/
+
+omit [MeasurableSpace G] [OpensMeasurableSpace G] in
+/-- If a negative power of the height is integrable on a subgroup `Δ`, then the volume of
+`Δ ∩ g K g⁻¹`, for a compact set `K`, is bounded by a power of the height of `g`. -/
+theorem HasIntegrableInvPow.exists_forall_measure_conj_mem_le {Δ : Subgroup G}
+    [MeasurableSpace Δ] [OpensMeasurableSpace Δ] {ν : Measure Δ}
+    (hν : (H.comp Δ.subtype Δ.continuous_subtype).HasIntegrableInvPow ν) {K : Set G}
+    (hK : IsCompact K) :
+    ∃ (C : ℝ) (N : ℕ), ∀ g : G, ν {δ : Δ | g⁻¹ * δ * g ∈ K} ≤ ENNReal.ofReal (C * H g ^ N) := by
+  obtain ⟨s, c, hc, h⟩ := hasIntegrableInvPow_iff_exists_measure_le.1 hν
+  replace h (T : ℝ) (hT : 1 ≤ T) : ν {δ : Δ | H δ ≤ T} ≤ ENNReal.ofReal (T ^ s) * c := by
+    simpa using h T hT
+  obtain ⟨B, N, -, hconj⟩ := H.exists_forall_mem_conj_le hK
+  refine ⟨max B 1 ^ ⌈s⌉₊ * c.toReal, N * ⌈s⌉₊, fun g ↦ ?_⟩
+  have hT : 1 ≤ max B 1 * H g ^ N :=
+    one_le_mul_of_one_le_of_one_le (le_max_right _ _) (one_le_pow₀ (H.one_le g))
+  calc ν {δ : Δ | g⁻¹ * δ * g ∈ K}
+      ≤ ν {δ : Δ | H δ ≤ max B 1 * H g ^ N} := by
+        refine measure_mono fun δ (hδ : g⁻¹ * δ * g ∈ K) ↦ ?_
+        have := hconj _ hδ g
+        simp only [mul_assoc, mul_inv_cancel_left, mul_inv_cancel, mul_one] at this
+        refine this.trans ?_
+        gcongr
+        · exact pow_nonneg (H.nonneg g) N
+        · exact le_max_left _ _
+    _ ≤ ENNReal.ofReal ((max B 1 * H g ^ N) ^ s) * c := h _ hT
+    _ ≤ ENNReal.ofReal ((max B 1 * H g ^ N) ^ ⌈s⌉₊) * ENNReal.ofReal c.toReal := by
+        rw [ENNReal.ofReal_toReal hc, ← Real.rpow_natCast (max B 1 * H g ^ N) ⌈s⌉₊]
+        gcongr ENNReal.ofReal ?_ * _
+        exact Real.rpow_le_rpow_of_exponent_le hT (Nat.le_ceil s)
+    _ = _ := by
+        rw [← ENNReal.ofReal_mul (by positivity), mul_pow, ← pow_mul, mul_right_comm]
+
+omit [MeasurableSpace G] [OpensMeasurableSpace G] in
+/-- **The volume of `Δ ∩ g K g⁻¹` for `Δ = Γ A`.** Let `Γ` be a subgroup for which a negative power
+of the height is summable, and `A` a central subgroup. Suppose that a continuous homomorphism `π`
+which is trivial on `Γ` restricts to a proper map on `A`. Then the volume of `Δ ∩ g K g⁻¹`, for a
+compact set `K` and a right Haar measure on `Δ`, is bounded by a power of the height of `g`. -/
+theorem exists_forall_measure_conj_mem_le_of_eq_sup [IsTopologicalGroup G]
+    {Δ Γ A : Subgroup G} (hΔ : Δ = Γ ⊔ A) (hA : A ≤ Subgroup.center G) {M : Type*} [MulOneClass M]
+    [TopologicalSpace M] {π : G →* M} (hπ : Continuous π) (hΓπ : Γ ≤ π.ker)
+    (hAπ : IsProperMap fun a : A ↦ π a) [MeasurableSpace Γ] [BorelSpace Γ]
+    (hΓ : (H.comp Γ.subtype Γ.continuous_subtype).HasIntegrableInvPow (Measure.count : Measure Γ))
+    [MeasurableSpace Δ] [BorelSpace Δ] {ν : Measure Δ} [ν.IsMulRightInvariant]
+    [IsFiniteMeasureOnCompacts ν] {K : Set G} (hK : IsCompact K) :
+    ∃ (C : ℝ) (N : ℕ), ∀ g : G, ν {δ : Δ | g⁻¹ * δ * g ∈ K} ≤ ENNReal.ofReal (C * H g ^ N) := by
+  -- If `g⁻¹ γ a g ∈ K`, then `π a ∈ π K`, so that `a` lies in a compact set `B`, and hence
+  -- `g⁻¹ γ g ∈ K B⁻¹`. For a given `γ` the possible `γ a` have volume at most `ν B`.
+  have hAΔ : A ≤ Δ := hΔ ▸ le_sup_right
+  have hB₀ : IsCompact ((fun a : A ↦ π a) ⁻¹' (π '' K)) := hAπ.isCompact_preimage (hK.image hπ)
+  let B : Set G := Subtype.val '' ((fun a : A ↦ π a) ⁻¹' (π '' K))
+  have hB : IsCompact B := hB₀.image continuous_subtypeVal
+  have hνB : ν (Subtype.val ⁻¹' B) < ∞ := by
+    refine (measure_mono ?_).trans_lt
+      (hB₀.image (Subgroup.continuous_inclusion hAΔ)).measure_lt_top
+    rintro δ ⟨a, ha, haδ⟩
+    exact ⟨a, ha, Subtype.ext haδ⟩
+  obtain ⟨C, N, h⟩ := hΓ.exists_forall_measure_conj_mem_le (hK.mul hB.inv)
+  refine ⟨C * (ν (Subtype.val ⁻¹' B)).toReal, N, fun g ↦ ?_⟩
+  set F : Set Γ := {γ | g⁻¹ * γ * g ∈ K * B⁻¹}
+  have hF : F.Finite := not_infinite.1 fun hinf ↦
+    ((h g).trans_lt ENNReal.ofReal_lt_top).ne (Measure.count_apply_infinite hinf)
+  have hΓΔ (γ : Γ) : (γ : G) ∈ Δ := hΔ ▸ (le_sup_left : Γ ≤ Γ ⊔ A) γ.property
+  have hsub : {δ : Δ | g⁻¹ * δ * g ∈ K} ⊆
+      ⋃ γ ∈ hF.toFinset, (· * (⟨γ, hΓΔ γ⟩ : Δ)⁻¹) ⁻¹' (Subtype.val ⁻¹' B) := by
+    intro δ (hδ : g⁻¹ * δ * g ∈ K)
+    have : A.Normal := Subgroup.normal_of_le_center hA
+    have hδΔ : (δ : G) ∈ Γ ⊔ A := hΔ.le δ.property
+    obtain ⟨γ, hγ, a, ha, hγa⟩ := Subgroup.mem_sup_of_normal_right.1 hδΔ
+    have hcomm (x : G) : x * a = a * x := Subgroup.mem_center_iff.1 (hA ha) x
+    have hδa : g⁻¹ * δ * g = g⁻¹ * γ * g * a := by
+      rw [← hγa, hcomm γ, hcomm (g⁻¹ * γ * g)]
+      simp only [← mul_assoc, hcomm g⁻¹]
+    have hγg := MonoidHom.mem_ker.1 (π.normal_ker.conj_mem' γ (hΓπ hγ) g)
+    have haB : a ∈ B := ⟨⟨a, ha⟩, ⟨_, hδ, by rw [hδa, map_mul, hγg, one_mul]⟩, rfl⟩
+    refine mem_iUnion₂.2 ⟨⟨γ, hγ⟩, hF.mem_toFinset.2
+      ⟨_, hδ, _, Set.inv_mem_inv.2 haB, by simp [hδa]⟩, ?_⟩
+    simpa [← hγa, hcomm γ] using haB
+  calc ν {δ : Δ | g⁻¹ * δ * g ∈ K}
+      ≤ ∑ γ ∈ hF.toFinset, ν ((· * (⟨γ, hΓΔ γ⟩ : Δ)⁻¹) ⁻¹' (Subtype.val ⁻¹' B)) :=
+        (measure_mono hsub).trans (measure_biUnion_finset_le _ _)
+    _ ≤ Measure.count F * ν (Subtype.val ⁻¹' B) := by
+        simp only [measure_preimage_mul_right, Finset.sum_const, nsmul_eq_mul]
+        gcongr
+        have := hF.fintype
+        simpa [tsum_fintype, Set.toFinite_toFinset] using Measure.le_count_apply (s := F)
+    _ ≤ ENNReal.ofReal (C * H g ^ N) * ENNReal.ofReal (ν (Subtype.val ⁻¹' B)).toReal := by
+        rw [ENNReal.ofReal_toReal hνB.ne]
+        gcongr
+        exact h g
+    _ = _ := by rw [← ENNReal.ofReal_mul' ENNReal.toReal_nonneg, mul_right_comm]
 
 /-! ### Linear groups -/
 

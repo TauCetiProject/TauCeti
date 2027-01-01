@@ -20,8 +20,9 @@ invertible matrix `pointsMulEquiv n (BialgHom.mapDomain φ x)`, which we write `
 `r(x)` and of `r(x)⁻¹` are the values at `x` of a finite family of elements of `H`, the
 **entry family** `TauCeti.GeneralLinear.entryFamily φ`.
 
-When `r` is a closed immersion, that is when `φ` is surjective, this family generates `H`. Hence,
-when `A` is a topological ring whose topology is T1, the entries of `r(x)` and `r(x)⁻¹` embed `G(A)`
+When `r` is a closed immersion, that is when `φ` is surjective, this family generates `H`. Hence
+its values at `x` determine `x` (`TauCeti.GeneralLinear.injective_apply_entryFamily`), and when `A`
+is a topological ring whose topology is T1, the entries of `r(x)` and `r(x)⁻¹` embed `G(A)`
 as a closed subset of affine space
 (`TauCeti.GeneralLinear.isClosedEmbedding_entriesAndInv_mapDomain`). For every `R`-algebra `A`, the
 values at `x` of any elements of `H` are polynomials over `R`, independent of `x`, in the entries of
@@ -81,6 +82,14 @@ theorem adjoin_range_entryFamily {φ : coordinateHopfAlgebra R n →ₐc[R] H}
   simpa only [genericMatrix_apply, BialgHomClass.map_antipode] using
     BialgHomClass.adjoin_range_union_antipode_eq_top hφ
       (adjoin_coordinateHopfAlgebra_X_union_antipode_X R n)
+
+/-- If `r : G → GL_n` is a closed immersion, a point `x` of `G` is determined by the values at `x`
+of the entry family, that is, by the entries of `r(x)` and `r(x)⁻¹`. -/
+theorem injective_apply_entryFamily {φ : coordinateHopfAlgebra R n →ₐc[R] H}
+    (hφ : Function.Surjective φ) {A : Type w} [Semiring A] [Algebra R A] :
+    Function.Injective fun (x : WithConv (H →ₐ[R] A)) s ↦ x.ofConv (entryFamily φ s) :=
+  fun _ _ h ↦ WithConv.ofConv_injective <|
+    AlgHom.ext_of_adjoin_eq_top (adjoin_range_entryFamily hφ) fun _ ⟨s, hs⟩ ↦ hs ▸ congrFun h s
 
 /-- If `r : G → GL_n` is a closed immersion, the entries of `r(x)` and `r(x)⁻¹` embed the points of
 `G` over a T1 topological ring as a closed subset of affine space. -/

@@ -18,25 +18,29 @@ import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocallyCompact
 /-!
 # Square integrable cuspidal functions are cusp forms
 
-Let `G` be a connected reductive group over a number field `K`. Let `f` be a smooth function of
-finite level on `G(K) \ G(𝔸_K)` which is finite under the maximal compact subgroup `K_∞` and under
-the centre of the enveloping algebra, and which has a unitary central character under a central
-subgroup `A` of `G(𝔸_K)`. If `|f|` is in `Lᵖ(G(K) A \ G(𝔸_K))` for some `1 ≤ p ≤ ∞`, then `f` has
-moderate growth, so it is an automorphic form. If moreover the constant terms of `f` along the
-maximal proper parabolic subgroups vanish, then `f` is a cusp form. The case `p = 2` says that a
-square integrable cuspidal function is a cusp form, and the case `p = ∞` that a bounded one is.
+Let `G` be a connected reductive group over a number field `K`, and `K_∞` a maximal compact subgroup
+of `∏_w G(K_w)` satisfying the condition below. Let `f` be a smooth function of finite level on
+`G(K) \ G(𝔸_K)` which is finite under `K_∞` and under the centre of the enveloping algebra, and
+which has a unitary central character under a central subgroup `A` of `G(𝔸_K)`. If `|f|` is in
+`Lᵖ(G(K) A \ G(𝔸_K))` for some `1 ≤ p ≤ ∞`, then `f` has moderate growth, so it is an automorphic
+form. If moreover the constant terms of `f` along the maximal proper parabolic subgroups vanish,
+then `f` is a cusp form. The case `p = 2` says that a square integrable cuspidal function is a cusp
+form, and the case `p = ∞` that a bounded one is.
 
 The condition on `A` is that the idele norms `a ↦ (‖ψ(a)‖)_ψ` of the rational characters `ψ` of `G`
 form a proper map on `A`. It is meant for `A = A_∞`, the identity component of the group of real
 points of the largest central torus of `Res_{K/ℚ} G` that is split over `ℚ`, on which finitely many
 of these norms are coordinates. It also holds for `A = 1`, and then the quotient is
-`G(K) \ G(𝔸_K)`. It fails for the group of all adelic points of the centre if that group has a
-noncompact subgroup of elements of norm one.
+`G(K) \ G(𝔸_K)`. It fails for the group of all adelic points of the centre if the subgroup of its
+elements of norm one is not compact.
+
+Both theorems also assume that `K_∞` is the fixed subgroup of a Cartan involution of `∏_w G(K_w)`
+with a compatible invariant form, given as a `TauCeti.Lie.ReductiveCartanDatum`. This is a
+hypothesis on `G` and `K_∞`: the existence of such a datum is not derived here from the reductivity
+of `G`. That the norms form a proper map on `A_∞` is not proved here either.
 
 The results use no reduction theory. The converse, that cusp forms are bounded and square integrable
-modulo `A_∞`, does, and is not proved here. As for the other results that use differential equations
-on `∏_w G(K_w)`, the maximal compact subgroup is the fixed subgroup of a Cartan involution with a
-compatible invariant form, given as a `TauCeti.Lie.ReductiveCartanDatum`.
+modulo `A_∞`, does, and is not proved here.
 
 ## Main results
 
@@ -85,11 +89,13 @@ variable [MeasurableSpace (∀ w, InfiniteLocalPoints K G w)]
   {f : smoothFunctions K G} {p : ℝ≥0∞}
 
 /-- **Functions in `Lᵖ` modulo a central subgroup are automorphic forms.** Let `G` be connected
-reductive over the number field `K`, let `A` be a central subgroup of `G(𝔸_K)` on which the idele
-norms of the rational characters of `G` form a proper map, and let `ρ` be a nonzero right invariant
-measure on `G(K) A \ G(𝔸_K)`. Let `f` be a smooth function of finite level on `G(K) \ G(𝔸_K)`
-with a unitary character under `A`, finite under `K_∞` and the centre of the enveloping algebra. If
-`|f|` is in `Lᵖ(ρ)` for some `1 ≤ p ≤ ∞`, then `f` is an automorphic form. -/
+reductive over the number field `K`. Suppose that `K_∞` is the fixed subgroup of a Cartan involution
+of `∏_w G(K_w)` with a compatible invariant form, given by the datum `C`. Let `A` be a central
+subgroup of `G(𝔸_K)` on which the idele norms of the rational characters of `G` form a proper map,
+and let `ρ` be a nonzero right invariant measure on `G(K) A \ G(𝔸_K)`. Let `f` be a smooth function
+of finite level on `G(K) \ G(𝔸_K)` with a unitary character under `A`, finite under `K_∞` and the
+centre of the enveloping algebra. If `|f|` is in `Lᵖ(ρ)` for some `1 ≤ p ≤ ∞`, then `f` is an
+automorphic form. -/
 theorem mem_automorphicForms_of_memLp (hG : reductiveCommHopfAlgProperty K G)
     (C : Lie.ReductiveCartanDatum I (∀ w, InfiniteLocalPoints K G w))
     (hC : C.fixedSubgroup = d.compactSubgroupAtInfinity)
@@ -112,26 +118,33 @@ theorem mem_automorphicForms_of_memLp (hG : reductiveCommHopfAlgProperty K G)
   let π : (∀ w, InfiniteLocalPoints K G w) × FiniteAdelicPoints (𝓞 K) K G →*
       (GroupLike K G → ℝ≥0ˣ) := MonoidHom.pi fun ψ ↦
     (ideleNorm.comp (ψ.characterValue (AdeleRing (𝓞 K) K))).comp (φ).symm.toMonoidHom
+  have hπ_apply (g) (ψ : GroupLike K G) :
+      π g ψ = ideleNorm (ψ.characterValue (AdeleRing (𝓞 K) K) ((φ).symm g)) := by simp [π]
   have hπ : Continuous π := continuous_pi fun ψ ↦
     (continuous_ideleNorm.comp ψ.continuous_characterValue).comp (φ).symm.continuous
   have hΓπ : Γ ≤ π.ker := by
-    rw [rationalSubgroupOfInfinitePlacesFinite_def]
-    rintro _ ⟨_, ⟨γ, rfl⟩, rfl⟩
+    intro g hg
+    rw [← SetLike.mem_coe, coe_rationalSubgroupOfInfinitePlacesFinite] at hg
+    obtain ⟨_, ⟨γ, rfl⟩, rfl⟩ := hg
     refine MonoidHom.mem_ker.2 (funext fun ψ ↦ ?_)
-    have h := mem_normOne_iff.1 (diagonal_mem_normOne γ) ψ
-    rw [← (φ).symm_apply_apply (diagonal (𝓞 K) K G γ)] at h
-    exact h
+    rw [hπ_apply, ContinuousMulEquiv.symm_apply_apply, Pi.one_apply]
+    exact mem_normOne_iff.1 (diagonal_mem_normOne γ) ψ
+  have hAπ : IsProperMap fun a : A ↦ π a := by
+    convert hAnorm using 3 with a ψ
+    exact hπ_apply a.val ψ
   -- `G(𝔸_{K,f})` is unimodular.
   have hfin : (Measure.haar : Measure (FiniteAdelicPoints (𝓞 K) K G)).IsMulRightInvariant :=
     Measure.isMulRightInvariant_of_modularCharacter_eq_one _ <| DFunLike.congr_fun <|
       modularCharacter_finiteAdelicPoints_eq_one hG
   exact adelicSmoothFunctions.isAutomorphicForm_of_memLp_of_eq_sup C Measure.haar Measure.haar hΔ hA
-    d.hasIntegrableInvPow_groupHeight_comp_rationalSubgroup hπ hΓπ hAnorm hχ hf hfK hfZ hp hfp
+    d.hasIntegrableInvPow_groupHeight_comp_rationalSubgroupOfInfinitePlacesFinite
+    hπ hΓπ hAπ hχ hf hfK hfZ hp hfp
 
 /-- **Square integrable cuspidal functions are cusp forms.** Under the hypotheses of
-`mem_automorphicForms_of_memLp`, for instance if `|f|` is square integrable on
-`G(K) A \ G(𝔸_K)`, or bounded, suppose that the constant term of `f` along every maximal proper
-parabolic subgroup of `G` over `K` vanishes. Then `f` is a cusp form. -/
+`mem_automorphicForms_of_memLp`, which include a Cartan datum with fixed subgroup `K_∞`, for
+instance if `|f|` is square integrable on `G(K) A \ G(𝔸_K)`, or bounded, suppose that the constant
+term of `f` along every maximal proper parabolic subgroup of `G` over `K` vanishes. Then `f` is a
+cusp form. -/
 theorem mem_cuspForms_of_memLp (hG : reductiveCommHopfAlgProperty K G)
     (C : Lie.ReductiveCartanDatum I (∀ w, InfiniteLocalPoints K G w))
     (hC : C.fixedSubgroup = d.compactSubgroupAtInfinity)

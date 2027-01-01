@@ -53,7 +53,7 @@ against Schwartz functions, as in `TauCeti.AdelicSchwartzFunction.smoothing` and
   `G_∞`.
 * `TauCeti.AdelicPoints.AutomorphicData.integrableOn_height_rpow_neg_univ_prod`: integrability on
   `G_∞ × S`.
-* `TauCeti.AdelicPoints.AutomorphicData.hasIntegrableInvPow_groupHeight_comp_rationalSubgroup`:
+* `AutomorphicData.hasIntegrableInvPow_groupHeight_comp_rationalSubgroupOfInfinitePlacesFinite`:
   a negative power of the height is summable over the rational points `G(K)`.
 
 ## References
@@ -177,7 +177,7 @@ variable {K H : Type u} [Field K] [NumberField K] [CommRing H] [HopfAlgebra K H]
 /-- **The height is summable over the rational points**: the sum `∑ H(γ)⁻ᴺ` over `γ ∈ G(K)`
 converges for some `N`, because the number of rational points of height at most `T` is bounded by a
 power of `T`. -/
-theorem hasIntegrableInvPow_groupHeight_comp_rationalSubgroup
+theorem hasIntegrableInvPow_groupHeight_comp_rationalSubgroupOfInfinitePlacesFinite
     [MeasurableSpace (rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K H)]
     [BorelSpace (rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K H)] :
     (d.groupHeight.comp (rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K H).subtype

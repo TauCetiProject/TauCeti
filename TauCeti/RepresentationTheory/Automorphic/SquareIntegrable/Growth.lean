@@ -10,8 +10,11 @@ public import TauCeti.RepresentationTheory.Automorphic.SmoothForm.KFinite
 public import TauCeti.RepresentationTheory.Automorphic.SquareIntegrable.Basic
 import TauCeti.Geometry.Lie.RealReductive.Polar
 import TauCeti.Geometry.Lie.RealReductive.Unimodular
+import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
+import TauCeti.MeasureTheory.Group.Action
 import TauCeti.RepresentationTheory.Automorphic.ConvolutionIdentity
-import TauCeti.Topology.Algebra.Group.Subgroup.LocallyCompact
+import TauCeti.Topology.Algebra.Group.ClosedSubgroup
+import TauCeti.Topology.Algebra.GroupAction.CommutingAction
 
 /-!
 # Growth of functions in `Lᵖ(Δ \ (G × D))`
@@ -25,7 +28,7 @@ derivatives are bounded by multiples of one power of a height.
 
 By Harish-Chandra's theorem `f` is a convolution `f * α` with a test function `α` on `G`. So
 `|f(g)|` is bounded by the `Lᵖ` norm of `f` over a translate `g S` of a fixed compact set
-(`TauCeti.adelicSmoothFunctions.exists_isCompact_forall_enorm_le_eLpNorm`). That norm is at most the
+(`TauCeti.adelicSmoothFunctions.exists_isCompact_forall_eNorm_le_eLpNorm`). That norm is at most the
 norm of `f` in `Lᵖ(Δ \ (G × D))` times a power of the height of `g`, if the volume of
 `Δ ∩ g S S⁻¹ g⁻¹` is bounded by such a power
 (`TauCeti.GroupHeight.exists_forall_eLpNorm_comp_mk_mul_le`).
@@ -36,7 +39,7 @@ case `f` is an automorphic form for `Γ`.
 
 ## Main results
 
-* `TauCeti.adelicSmoothFunctions.exists_isCompact_forall_enorm_le_eLpNorm`: the value of `f` at `g`
+* `TauCeti.adelicSmoothFunctions.exists_isCompact_forall_eNorm_le_eLpNorm`: the value of `f` at `g`
   is bounded by an `Lᵖ` norm over `g S`.
 * `TauCeti.adelicSmoothFunctions.exists_mem_uniformGrowth_of_memLp`: functions in
   `Lᵖ(Δ \ (G × D))` have moderate growth, with all their derivatives.
@@ -73,9 +76,10 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 attribute [local instance 100] LieRing.ofAssociativeRing
 
-/-- The case `p = 1` of `exists_isCompact_forall_enorm_le_eLpNorm`. -/
-private theorem exists_isCompact_forall_enorm_le_setLIntegral (μ : Measure G) [μ.IsHaarMeasure]
-    (μ' : Measure D) [μ'.IsHaarMeasure]
+omit [SecondCountableTopology D] in
+/-- The case `p = 1` of `exists_isCompact_forall_eNorm_le_eLpNorm`. -/
+private theorem exists_isCompact_forall_eNorm_le_setLIntegral (μ : Measure G) [μ.IsHaarMeasure]
+    (μ' : Measure D) [SFinite μ'] [IsFiniteMeasureOnCompacts μ'] [μ'.IsOpenPosMeasure]
     (hfK : Representation.IsGFinite ((rightTranslate I G D).comp
       ((MonoidHom.inl G D).comp C.fixedSubgroup.subtype)) f)
     (hfZ : IsCenterFinite ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) f) :
@@ -84,8 +88,7 @@ private theorem exists_isCompact_forall_enorm_le_setLIntegral (μ : Measure G) [
   have := I.t2Space_of_lieGroup (G := G) ∞
   have := topologicalGroup_of_lieGroup (G := G) I ∞
   have := C.sigmaCompactSpace
-  have := I.secondCountableTopology
-  have := ChartedSpace.secondCountable_of_sigmaCompact M G
+  have := C.secondCountableTopology
   -- `f = f * α` for a test function `α` on `G`, and `f` is right invariant under an open subgroup
   -- `J` of `D`, which contains a compact neighbourhood `U` of `1`.
   obtain ⟨α, -, hα⟩ := exists_lieTestFunction_forall_integral_mul_eq C μ hfK hfZ
@@ -118,34 +121,28 @@ private theorem exists_isCompact_forall_enorm_le_setLIntegral (μ : Measure G) [
   rw [← ofReal_norm]
   exact ENNReal.ofReal_le_ofReal (hB y)
 
+omit [SecondCountableTopology D] in
 /-- **A local mean value inequality.** Let `f` be finite under `K` and the centre of the enveloping
 algebra, and `1 ≤ p`. There are a compact set `S` and a constant `c` such that the value of `f` at
 any point `g` is at most `c` times the `Lᵖ` norm over `S` of `z ↦ f (g z)`. -/
-theorem exists_isCompact_forall_enorm_le_eLpNorm (μ : Measure G) [μ.IsHaarMeasure]
-    (μ' : Measure D) [μ'.IsHaarMeasure]
+theorem exists_isCompact_forall_eNorm_le_eLpNorm (μ : Measure G) [μ.IsHaarMeasure]
+    (μ' : Measure D) [SFinite μ'] [IsFiniteMeasureOnCompacts μ'] [μ'.IsOpenPosMeasure]
     (hfK : Representation.IsGFinite ((rightTranslate I G D).comp
       ((MonoidHom.inl G D).comp C.fixedSubgroup.subtype)) f)
     (hfZ : IsCenterFinite ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) f) {p : ℝ≥0∞} (hp : 1 ≤ p) :
     ∃ (S : Set (G × D)) (c : ℝ≥0), IsCompact S ∧ ∀ g,
       ‖f.val g‖ₑ ≤ c * eLpNorm (fun z ↦ f.val (g * z)) p ((μ.prod μ').restrict S) := by
   have := topologicalGroup_of_lieGroup (G := G) I ∞
-  have := C.sigmaCompactSpace
-  have := I.secondCountableTopology
-  have := ChartedSpace.secondCountable_of_sigmaCompact M G
-  obtain ⟨S, c, hS, hc⟩ := exists_isCompact_forall_enorm_le_setLIntegral C μ μ' hfK hfZ
-  have hp' : 0 ≤ 1 / (1 : ℝ≥0∞).toReal - 1 / p.toReal := by
-    rcases eq_or_ne p ⊤ with rfl | hpt
-    · simp
-    · simpa using inv_le_one_of_one_le₀ (by simpa using ENNReal.toReal_mono hpt hp)
-  refine ⟨S, c * ((μ.prod μ') S ^ (1 / (1 : ℝ≥0∞).toReal - 1 / p.toReal)).toNNReal, hS,
-    fun g ↦ (hc g).trans ?_⟩
+  have := C.secondCountableTopology
+  obtain ⟨S, c, hS, hc⟩ := exists_isCompact_forall_eNorm_le_setLIntegral C μ μ' hfK hfZ
+  obtain ⟨c', hc'⟩ := exists_eLpNorm_restrict_le_mul_eLpNorm_restrict (μ := μ.prod μ') (E := ℂ)
+    hS.measure_lt_top.ne Subset.rfl hp
+  refine ⟨S, c * c', hS, fun g ↦ (hc g).trans ?_⟩
   have hcont : Continuous fun z ↦ f.val (g * z) :=
     (adelicSmoothFunctions.continuous f).comp (continuous_const_mul g)
-  rw [ENNReal.coe_mul, ENNReal.coe_toNNReal (ENNReal.rpow_ne_top_of_nonneg hp'
-      hS.measure_lt_top.ne), mul_assoc, ← eLpNorm_one_eq_lintegral_eNorm
-      hcont.aestronglyMeasurable, ← Measure.restrict_apply_univ S, mul_comm (_ ^ _)]
+  rw [ENNReal.coe_mul, mul_assoc, ← eLpNorm_one_eq_lintegral_eNorm hcont.aestronglyMeasurable]
   gcongr
-  exact eLpNorm_le_eLpNorm_mul_rpow_measure_univ hp hcont.aestronglyMeasurable
+  exact hc' _
 
 variable [T2Space D] {H : GroupHeight (G × D)} {Δ : Subgroup (G × D)} [IsClosed (Δ : Set (G × D))]
   {χ : Δ →* Circle}
@@ -171,19 +168,18 @@ theorem exists_mem_uniformGrowth_of_memLp (μ : Measure G) [μ.IsHaarMeasure]
   have := I.t2Space_of_lieGroup (G := G) ∞
   have := topologicalGroup_of_lieGroup (G := G) I ∞
   have := Manifold.locallyCompact_of_finiteDimensional (M := G) I
-  have := C.sigmaCompactSpace
-  have := I.secondCountableTopology
-  have := ChartedSpace.secondCountable_of_sigmaCompact M G
+  have := C.secondCountableTopology
   have := C.isMulRightInvariant μ
   -- If `f` is unbounded, then `ρ` is finite on compact sets.
   rcases exists_or_forall_not fun B : ℝ ↦ ∀ q : orbitRel.Quotient Δ (G × D), ‖f.val q.out‖ ≤ B with
     ⟨B, hB⟩ | hub
   · refine ⟨0, mem_uniformGrowth_of_isBigO C hfK hfZ <| isBigO_top.2 ⟨B, fun g ↦ ?_⟩⟩
     simpa [norm_apply_out_mk hf] using hB (Quotient.mk _ g)
-  have : IsLocallyFiniteMeasure ρ := hfp.isLocallyFiniteMeasure_of_unbounded
-    (one_pos.trans_le hp).ne' (continuous_norm_apply_out hf) fun B ↦ by
-      simpa using hub B
-  obtain ⟨S, c, hS, hc⟩ := exists_isCompact_forall_enorm_le_eLpNorm C μ μ' hfK hfZ hp
+  have : IsLocallyFiniteMeasure ρ := hfp.isLocallyFiniteMeasure_of_smulInvariant (G × D)ᵐᵒᵖ
+    (one_pos.trans_le hp).ne' (continuous_norm_apply_out hf).eNorm.lowerSemicontinuous fun B ↦ by
+      obtain ⟨q, hq⟩ := not_forall.1 (hub B)
+      exact ⟨q, by simpa [← NNReal.coe_lt_coe] using hq⟩
+  obtain ⟨S, c, hS, hc⟩ := exists_isCompact_forall_eNorm_le_eLpNorm C μ μ' hfK hfZ hp
   obtain ⟨A, N, hA0, hA⟩ :=
     GroupHeight.exists_forall_eLpNorm_comp_mk_mul_le Δ (μ.prod μ') ν ρ hν p hS ℝ
   set u : orbitRel.Quotient Δ (G × D) → ℝ := fun q ↦ ‖f.val q.out‖
@@ -213,7 +209,7 @@ theorem isAutomorphicForm_of_memLp_of_eq_sup (μ : Measure G) [μ.IsHaarMeasure]
     (μ' : Measure D) [μ'.IsHaarMeasure] [μ'.IsMulRightInvariant]
     {Γ A : Subgroup (G × D)} (hΔ : Δ = Γ ⊔ A) (hA : A ≤ Subgroup.center (G × D))
     (hΓ : (H.comp Γ.subtype Γ.continuous_subtype).HasIntegrableInvPow (Measure.count : Measure Γ))
-    {P : Type*} [Group P] [TopologicalSpace P] {π : G × D →* P} (hπ : Continuous π)
+    {P : Type*} [MulOneClass P] [TopologicalSpace P] {π : G × D →* P} (hπ : Continuous π)
     (hΓπ : Γ ≤ π.ker) (hAπ : IsProperMap fun a : A ↦ π a)
     {ρ : Measure (orbitRel.Quotient Δ (G × D))} [NeZero ρ]
     [SMulInvariantMeasure (G × D)ᵐᵒᵖ (orbitRel.Quotient Δ (G × D)) ρ]
@@ -226,15 +222,14 @@ theorem isAutomorphicForm_of_memLp_of_eq_sup (μ : Measure G) [μ.IsHaarMeasure]
   have := I.t2Space_of_lieGroup (G := G) ∞
   have := topologicalGroup_of_lieGroup (G := G) I ∞
   have := Manifold.locallyCompact_of_finiteDimensional (M := G) I
-  have := C.sigmaCompactSpace
-  have := I.secondCountableTopology
-  have := ChartedSpace.secondCountable_of_sigmaCompact M G
+  have := C.secondCountableTopology
   have := hΓ.discreteTopology
+  have := Subgroup.normal_of_le_center hA
   have hΔc : IsClosed (Δ : Set (G × D)) :=
-    hΔ ▸ Subgroup.isClosed_sup_of_isProperMap inferInstance hA hπ hΓπ hAπ
+    hΔ ▸ Subgroup.isClosed_sup_of_isProperMap inferInstance hπ hΓπ hAπ
   have : LocallyCompactSpace Δ := hΔc.locallyCompactSpace
   obtain ⟨N, hN⟩ := exists_mem_uniformGrowth_of_memLp (H := H) C μ μ' (Measure.haar : Measure Δ).inv
-    (fun S hS ↦ GroupHeight.exists_forall_measure_conj_mem_le_of_eq_sup hΔ hΔc hA hπ hΓπ hAπ hΓ hS)
+    (fun S hS ↦ GroupHeight.exists_forall_measure_conj_mem_le_of_eq_sup hΔ hA hπ hΓπ hAπ hΓ hS)
     hf hfK hfZ hp hfp
   have hleft := (mem_leftEquivariant_iff_of_eq_sup hΔ hA fun γ hγ ↦ by
     rw [MonoidHom.comp_apply, hχ γ hγ, map_one]).1 hf

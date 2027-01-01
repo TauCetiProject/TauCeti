@@ -205,14 +205,6 @@ theorem height_diagonal (φ : coordinateHopfAlgebra K n →ₐc[K] H) (γ : With
   rw [height_eq_adelicTupleHeight, entriesAndInv_pointsMulEquiv_mapDomain]
   simp only [comp_def, diagonal_apply_apply]
 
-omit [NumberField K] in
-/-- For a closed immersion `r`, a rational point `γ` is determined by the entries of `r(γ)` and
-`r(γ)⁻¹`. -/
-private theorem injective_apply_entryFamily (hφ : Surjective φ) :
-    Injective fun (γ : WithConv (H →ₐ[K] K)) s ↦ γ.ofConv (entryFamily φ s) := fun _ _ h ↦
-  WithConv.ofConv_injective <|
-    AlgHom.ext_of_adjoin_eq_top (adjoin_range_entryFamily hφ) fun _ ⟨s, hs⟩ ↦ hs ▸ congrFun h s
-
 /-- **Finitely many rational points of bounded height.** For a closed immersion `r`, only finitely
 many `γ ∈ G(K)` satisfy `‖γ‖_r ≤ t`. -/
 theorem finite_setOf_height_diagonal_le (hφ : Surjective φ) (t : ℝ) :

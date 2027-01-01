@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 public import Mathlib.MeasureTheory.Group.Action
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Measure.Prod
@@ -14,6 +15,7 @@ public import Mathlib.Topology.MetricSpace.IsometricSMul
 public import Mathlib.Probability.ConditionalProbability
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 public import TauCeti.Algebra.GroupAction.Prod
+import Mathlib.MeasureTheory.Function.LpSeminorm.ChebyshevMarkov
 import TauCeti.GroupTheory.GroupAction.Orbit.Basic
 
 /-!
@@ -32,6 +34,9 @@ Continuous scalar maps that preserve the measure also preserve its support
 (`Measure.orbit_subset_support`). If a subgroup orbit contains the support, each larger
 subgroup of symmetries acts transitively on it (`Measure.orbit_eq_support_of_support_subset_orbit`
 and `Measure.ae_orbit_eq_support_of_support_subset_orbit`).
+For a minimal action of a group by continuous maps, for instance a transitive one, an invariant
+measure is locally finite as soon as some unbounded continuous function is in `Lᵖ` for a `p ≠ 0`
+(`MemLp.isLocallyFiniteMeasure_of_smulInvariant`).
 For a countable group, pushing forward a measure without atoms to the orbit space gives a measure
 without atoms (`nullSingletonClass_map_quotientMk`). The product of two s-finite invariant
 measures is invariant under the diagonal action (`Measure.prod.instSMulInvariantMeasure`), the
@@ -69,7 +74,7 @@ public section
 
 open Metric Set
 
-open scoped Pointwise ProbabilityTheory
+open scoped ENNReal NNReal Pointwise ProbabilityTheory
 
 namespace MeasureTheory
 
@@ -252,6 +257,31 @@ theorem Measure.ae_orbit_eq_support_of_support_subset_orbit [HereditarilyLindelo
     (hUL : U ≤ L) (hx : μ.support ⊆ orbit U x) : ∀ᵐ y ∂μ, orbit L y = μ.support :=
   Filter.Eventually.mono Measure.support_mem_ae fun _ hy ↦
     Measure.orbit_eq_support_of_support_subset_orbit hUL hx hy
+
+/-- Let `μ` be an invariant measure for a minimal action of a group by continuous maps. If there is
+a function `u` in `Lᵖ(μ)` for some `p ≠ 0` whose norm is unbounded and lower semicontinuous, for
+instance an unbounded continuous function, then `μ` is locally finite. -/
+@[to_additive /-- Let `μ` be an invariant measure for a minimal action of an additive group by
+continuous maps. If there is a function `u` in `Lᵖ(μ)` for some `p ≠ 0` whose norm is unbounded and
+lower semicontinuous, for instance an unbounded continuous function, then `μ` is locally
+finite. -/]
+theorem MemLp.isLocallyFiniteMeasure_of_smulInvariant (G : Type*) {X ε : Type*} [Group G]
+    [TopologicalSpace X] [MeasurableSpace X] [MulAction G X] [ContinuousConstSMul G X]
+    [IsMinimal G X] [TopologicalSpace ε] [ContinuousENorm ε] {μ : Measure X}
+    [SMulInvariantMeasure G X μ] {u : X → ε} {p : ℝ≥0∞} (hup : MemLp u p μ) (hp : p ≠ 0)
+    (hu : LowerSemicontinuous fun x ↦ ‖u x‖ₑ) (hub : ∀ B : ℝ≥0, ∃ x, B < ‖u x‖ₑ) :
+    IsLocallyFiniteMeasure μ := by
+  -- Some set `{B < ‖u‖}` has finite measure. It is open and nonempty.
+  obtain ⟨B, hB⟩ : ∃ B : ℝ≥0, μ {x | B < ‖u x‖ₑ} ≠ ∞ := by
+    rcases eq_or_ne p ∞ with rfl | hp'
+    · have hsup : eLpNormEssSup u μ ≠ ∞ := by
+        simpa only [eLpNorm_exponent_top hup.aestronglyMeasurable] using hup.eLpNorm_ne_top
+      have h0 := ae_iff.1 (ae_le_eLpNormEssSup (f := u) (μ := μ))
+      simp only [not_le] at h0
+      exact ⟨(eLpNormEssSup u μ).toNNReal, by simp [ENNReal.coe_toNNReal hsup, h0]⟩
+    · exact ⟨1, ((measure_mono (ofPred_subset_ofPred.2 fun _ hx ↦ hx.le)).trans_lt
+        (hup.meas_ge_lt_top'_eNorm hp hp' (by simp) (by simp))).ne⟩
+  exact MeasureTheory.isLocallyFiniteMeasure_of_smulInvariant G (hu.isOpen_preimage B) (hub B) hB
 
 end Orbit
 

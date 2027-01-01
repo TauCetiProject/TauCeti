@@ -7,25 +7,18 @@ module
 
 public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.Topology.Compactness.LocallyCompact
-public import Mathlib.Topology.Maps.Proper.Basic
-import Mathlib.Topology.Algebra.Group.Pointwise
-import Mathlib.Topology.Maps.Proper.CompactlyGenerated
 
 /-!
-# Closed and locally compact subgroups
+# Local compactness of the intersection with a closed subgroup
 
 For subgroups `H` and `K` of a group with a topology, `H.subgroupOf K` is the intersection `H ⊓ K`,
 as a subgroup of `K`. If `H` is locally compact and `K` is closed, it is locally compact. For
 `H ≤ K` no assumption on `K` is needed (`Subgroup.locallyCompactSpace_subgroupOf`).
 
-In a locally compact Hausdorff group the product `Z A` of a closed subgroup `Z` and a central
-subgroup `A` is closed if a homomorphism trivial on `Z` restricts to a proper map on `A`.
-
 ## Main results
 
-* `Subgroup.locallyCompactSpace_subgroupOf_of_isClosed`: local compactness of the intersection.
-  There is an additive version.
-* `Subgroup.isClosed_sup_of_isProperMap`: closedness of the product.
+* `Subgroup.locallyCompactSpace_subgroupOf_of_isClosed`: the statement above. There is an additive
+  version.
 -/
 
 public section
@@ -53,30 +46,5 @@ theorem locallyCompactSpace_subgroupOf_of_isClosed {G : Type*} [Group G] [Topolo
           fun hu ↦ ⟨⟨⟨u, hu⟩, u.property⟩, rfl⟩⟩
       exact hr ▸ hK.preimage continuous_subtypeVal
   exact hf.locallyCompactSpace
-
-open scoped Pointwise in
-/-- **Closedness of a product with a central subgroup.** Let `Z` be a closed subgroup of a locally
-compact Hausdorff group `G` and `A` a central subgroup. If some continuous homomorphism that is
-trivial on `Z` restricts to a proper map on `A`, then `Z A` is closed. -/
-theorem isClosed_sup_of_isProperMap {G : Type*} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] [T2Space G] [LocallyCompactSpace G] {Z A : Subgroup G}
-    (hZ : IsClosed (Z : Set G)) (hA : A ≤ center G) {M : Type*} [Group M] [TopologicalSpace M]
-    {π : G →* M} (hπ : Continuous π) (hZπ : Z ≤ π.ker) (hAπ : IsProperMap fun a : A ↦ π a) :
-    IsClosed (↑(Z ⊔ A) : Set G) := by
-  -- The multiplication `Z × A → G` is proper: on the preimage of a compact set `K` the component in
-  -- `A` lies in a compact set `B`, and then that in `Z` lies in `K B⁻¹`.
-  have hproper : IsProperMap fun p : Z × A ↦ (p.1 * p.2 : G) := by
-    refine isProperMap_iff_isCompact_preimage.2 ⟨by fun_prop, fun K hK ↦ ?_⟩
-    have hB : IsCompact ((fun a : A ↦ π a) ⁻¹' (π '' K)) :=
-      hAπ.isCompact_preimage (hK.image hπ)
-    have hZ' := hZ.isClosedEmbedding_subtypeVal.isCompact_preimage
-      (hK.mul (hB.image continuous_subtypeVal).inv)
-    refine (hZ'.prod hB).of_isClosed_subset (hK.isClosed.preimage (by fun_prop)) fun ⟨z, a⟩ h ↦ ?_
-    have ha : π a ∈ π '' K := ⟨_, h, by rw [map_mul, hZπ z.property, one_mul]⟩
-    exact ⟨⟨_, h, _, Set.inv_mem_inv.2 ⟨a, ha, rfl⟩, mul_inv_cancel_right _ _⟩, ha⟩
-  have : A.Normal := normal_of_le_center hA
-  convert hproper.isClosedMap.isClosed_range
-  ext x
-  simp [Subgroup.mem_sup_of_normal_right]
 
 end Subgroup
