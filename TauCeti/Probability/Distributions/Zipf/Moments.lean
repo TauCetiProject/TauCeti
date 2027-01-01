@@ -13,6 +13,7 @@ import Mathlib.Analysis.PSeries
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import Mathlib.NumberTheory.LSeries.Dirichlet
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Integral.Entropy.Basic
 import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
 import TauCeti.Probability.Moments.IntegrableExpMul
 
@@ -34,6 +35,7 @@ function on `ℕ` under the law itself.
 * `integrable_pow_map_cast_zipfMeasure_iff`: the `m`-th moment exists exactly when `m < s - 1`;
 * `memLp_natCast_zipfMeasure_iff`: under the law on `ℕ`, the cast is in `Lᵐ` exactly when
   `m + 1 < s`;
+* `integrable_mul_log_zipfMeasure_iff`: the `L log L` moment exists exactly when `s > 2`;
 * `integral_pow_map_cast_zipfMeasure`: the raw moments `ζ(s - m) / ζ(s)`;
 * `integral_id_map_cast_zipfMeasure` and `variance_id_map_cast_zipfMeasure`: the mean and
   variance, with `integrable_id_map_cast_zipfMeasure_iff` and
@@ -102,6 +104,42 @@ theorem memLp_natCast_zipfMeasure_iff (hs : 1 < s) (m : ℕ) :
   have := isProbabilityMeasure_zipfMeasure hs
   exact ((zipfMeasure s).memLp_natCast_natCast_iff_integrable_pow m).trans
     ((integrable_pow_zipfMeasure_iff hs m).trans lt_sub_iff_add_lt)
+
+/-- A Zipf law has a finite `L log L` moment exactly when `s > 2`, that is, exactly when it has a
+finite mean. -/
+theorem integrable_mul_log_zipfMeasure_iff (hs : 1 < s) :
+    Integrable (fun k : ℕ => (k : ℝ) * log k) (zipfMeasure s) ↔ 2 < s := by
+  have := isProbabilityMeasure_zipfMeasure hs
+  constructor
+  · intro h
+    have hk : Integrable (fun k : ℕ => (k : ℝ)) (zipfMeasure s) :=
+      (measurable_of_countable _).aestronglyMeasurable.integrable_of_integrable_mul_log h
+    have := (integrable_pow_zipfMeasure_iff hs 1).1 (by simpa using hk)
+    norm_num at this
+    linarith
+  · intro hs2
+    have hε : 0 < (s - 2) / 2 := by linarith
+    rw [zipfMeasure_eq_sum_dirac hs, integrable_sum_dirac_iff (zipfWeight_ne_top s)]
+    -- Compare with the series of `k ^ (1 + ε - s)`, where `ε = (s - 2) / 2`.
+    refine Summable.of_nonneg_of_le (fun k => by positivity) (fun k => ?_)
+      ((summable_nat_rpow.2 (by linarith : -(s / 2) < -1)).mul_left
+        (((s - 2) / 2)⁻¹ / (riemannZeta s).re))
+    rw [zipfWeight_toReal hs, norm_mul, Real.norm_natCast,
+      Real.norm_of_nonneg (log_natCast_nonneg k)]
+    rcases k.eq_zero_or_pos with rfl | hk
+    · simp [zero_rpow (by linarith : -(s / 2) ≠ 0)]
+    have hk : (0 : ℝ) < k := Nat.cast_pos.2 hk
+    calc zipfWeightReal s k * (k * log k)
+        ≤ zipfWeightReal s k * (k * (k ^ ((s - 2) / 2) / ((s - 2) / 2))) := by
+          have := zipfWeightReal_nonneg hs k
+          gcongr
+          exact log_natCast_le_rpow_div k hε
+      _ = ((s - 2) / 2)⁻¹ / (riemannZeta s).re * (k ^ (-s) * k ^ (1 : ℝ) * k ^ ((s - 2) / 2)) := by
+          rw [zipfWeightReal_def, rpow_one]
+          ring
+      _ = ((s - 2) / 2)⁻¹ / (riemannZeta s).re * k ^ (-(s / 2)) := by
+          rw [← rpow_add hk, ← rpow_add hk]
+          ring_nf
 
 /-- The `m`-th moment of the real cast of a Zipf law is `ζ(s - m) / ζ(s)` whenever `m < s - 1`. -/
 theorem integral_pow_map_cast_zipfMeasure {m : ℕ} (hm : (m : ℝ) < s - 1) :
