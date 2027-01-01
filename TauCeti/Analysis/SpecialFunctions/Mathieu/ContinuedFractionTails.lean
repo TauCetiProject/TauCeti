@@ -10,6 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.Mathieu.Floquet.Fourier
 public import TauCeti.Analysis.SpecialFunctions.Mathieu.FourierSeries
 import TauCeti.Algebra.ContinuedFractions.DominantDenominators
 import TauCeti.Algebra.ContinuedFractions.Nested
+import TauCeti.Analysis.Asymptotics.Lemmas
 
 /-!
 # The continued-fraction tails of Mathieu's equation
@@ -24,8 +25,9 @@ equation, grows at most geometrically, and `x₀ ≠ 0`, then the nested quotien
 For the coefficients `c` of a solution `∑ₙ c(n) e^{i(ν + 2n)z}` this gives the ratios
 `-q c(m + 1)/c(m)` and, in the other direction, `-q c(m - 1)/c(m)`, whenever `c(m) ≠ 0`; adding them
 gives the continued-fraction equation for the parameter `a`. An even or odd solution of period or
-antiperiod `π` has `ν = 0` or `ν = 1`, and `c(m + 1)/c(m)` is the quotient of its consecutive
-Fourier coefficients `A` or `B`, except that `c(1)/c(0) = A₂/(2A₀)`.
+antiperiod `π` has `ν = 0` or `ν = 1`, respectively. At nonnegative frequencies with `c(m) ≠ 0`,
+`c(m + 1)/c(m)` is the quotient of consecutive cosine or sine coefficients `A` or `B`.
+The exception is the cosine expansion for `ν = 0` and `m = 0`, where `c(1)/c(0) = A₂/(2A₀)`.
 
 ## Main definitions
 
@@ -34,10 +36,10 @@ Fourier coefficients `A` or `B`, except that `c(1)/c(0) = A₂/(2A₀)`.
 ## Main results
 
 * `TauCeti.mathieuTail_eq_neg_convs'`, `TauCeti.mathieuTail_eq_neg_convs`: up to sign it is the
-  nested evaluation of a `TauCeti.contFrac`, and the convergent if no partial denominator vanishes.
-* `TauCeti.exists_forall_mathieuTail_partDen_ne_zero`,
-  `TauCeti.eventually_forall_mathieuTail_partDen_ne_zero`: no partial denominator vanishes if the
-  tail starts at a large index, or if there are sufficiently many levels.
+  nested evaluation of a `TauCeti.contFrac`, and the convergent if no nested denominator vanishes.
+* `TauCeti.exists_forall_mathieuTail_nestedDen_ne_zero`,
+  `TauCeti.eventually_forall_mathieuTail_nestedDen_ne_zero`: no nested denominator vanishes if the
+  tail starts at a large index, or if `q ≠ 0` and there are sufficiently many levels.
 * `TauCeti.tendsto_mathieuTail`: convergence for a solution of the recurrence.
 * `TauCeti.IsMathieuRecurrence.tendsto_mathieuTail`,
   `TauCeti.IsMathieuRecurrence.tendsto_mathieuTail_neg`: the two directions of a bounded solution
@@ -90,7 +92,8 @@ theorem mathieuTail_zero_right (a k : K) (n : ℕ) : mathieuTail a 0 k n = 0 := 
 
 /-- `mathieuTail` commutes with field homomorphisms, for example with the inclusion of `ℝ` in
 `ℂ`. -/
-theorem map_mathieuTail {L : Type*} [Field L] (φ : K →+* L) (a q k : K) (n : ℕ) :
+@[simp]
+theorem _root_.RingHom.map_mathieuTail {L : Type*} [Field L] (φ : K →+* L) (a q k : K) (n : ℕ) :
     φ (mathieuTail a q k n) = mathieuTail (φ a) (φ q) (φ k) n := by
   induction n generalizing k with
   | zero => simp
@@ -125,7 +128,7 @@ private lemma convs'_tail_eq (a q k : K) (m n : ℕ) :
   rw [hb, mathieuTail_eq_neg_convs', neg_neg]
 
 /-- The nested quotient `mathieuTail a q k n` is minus the `n`-th convergent of the continued
-fraction `-q²/(k² - a + -q²/((k + 2)² - a + ⋯))` if none of its partial denominators vanishes. -/
+fraction `-q²/(k² - a + -q²/((k + 2)² - a + ⋯))` if none of its nested denominators vanishes. -/
 theorem mathieuTail_eq_neg_convs {a q k : K} {n : ℕ}
     (h : ∀ j < n, (k + 2 * j) ^ 2 - a - mathieuTail a q (k + 2 * (j + 1)) (n - (j + 1)) ≠ 0) :
     mathieuTail a q k n =
@@ -141,21 +144,25 @@ section RCLike
 variable {𝕜 : Type*} [RCLike 𝕜] {a q k : 𝕜}
 
 /-- The partial denominators `(k + 2(i - 1))² - a` dominate the constant partial numerators. -/
-private lemma tendsto_norm_div (a q k : 𝕜) :
-    Tendsto (fun i : ℕ ↦ ‖(k + 2 * ((i : 𝕜) - 1)) ^ 2 - a‖ / (‖-q ^ 2‖ + 1)) atTop atTop := by
-  refine Tendsto.atTop_div_const (by positivity) (tendsto_norm_atTop_iff_cobounded.2 ?_)
+private lemma tendsto_norm_sub (a q k : 𝕜) :
+    Tendsto (fun i : ℕ ↦ ‖(k + 2 * ((i : 𝕜) - 1)) ^ 2 - a‖ - ‖-q ^ 2‖) atTop atTop := by
+  have hq : (fun _ : ℕ ↦ -q ^ 2) =O[atTop] fun _ ↦ (1 : ℝ) :=
+    .of_bound ‖-q ^ 2‖ (.of_forall fun _ ↦ by simp)
+  refine (hq.tendsto_norm_div_norm_add_one_atTop ?_).norm_sub_norm_atTop
+  refine tendsto_norm_atTop_iff_cobounded.2 ?_
   have h : Tendsto (fun i : ℕ ↦ (i : 𝕜)) atTop (Bornology.cobounded 𝕜) :=
     tendsto_norm_atTop_iff_cobounded.1 (by simpa using tendsto_natCast_atTop_atTop (R := ℝ))
   exact (tendsto_sub_const_cobounded a).comp ((tendsto_pow_cobounded_cobounded two_ne_zero).comp
     ((tendsto_const_add_cobounded k).comp ((tendsto_mul_left_cobounded two_ne_zero).comp
       ((tendsto_sub_const_cobounded 1).comp h))))
 
-/-- There is an `m₀` such that for `m ≥ m₀` no partial denominator of any finite tail
+/-- There is an `m₀` such that for `m ≥ m₀` no nested denominator of any finite tail
 `mathieuTail a q (k + 2m) n` vanishes. -/
-theorem exists_forall_mathieuTail_partDen_ne_zero (a q k : 𝕜) :
+theorem exists_forall_mathieuTail_nestedDen_ne_zero (a q k : 𝕜) :
     ∃ m₀ : ℕ, ∀ m ≥ m₀, ∀ n : ℕ, ∀ j < n, (k + 2 * m + 2 * j) ^ 2 - a -
       mathieuTail a q (k + 2 * m + 2 * (j + 1)) (n - (j + 1)) ≠ 0 := by
-  obtain ⟨m₀, h⟩ := exists_forall_contFrac_partDen_ne_zero (tendsto_norm_div a q k)
+  obtain ⟨m₀, h⟩ := ((tendsto_norm_sub a q k).eventually_ge_atTop 1).mono
+    (fun _ h ↦ le_sub_iff_add_le'.1 h) |>.exists_forall_contFrac_nestedDen_ne_zero
   refine ⟨m₀, fun m hm n j hj ↦ ?_⟩
   have h := h m hm n j hj
   simp only [add_assoc _ (j + 1) m] at h
@@ -164,12 +171,14 @@ theorem exists_forall_mathieuTail_partDen_ne_zero (a q k : 𝕜) :
   push_cast
   ring_nf
 
-/-- If `q ≠ 0`, no partial denominator of `mathieuTail a q k n` vanishes for large `n`. -/
-theorem eventually_forall_mathieuTail_partDen_ne_zero (hq : q ≠ 0) (a k : 𝕜) :
+/-- If `q ≠ 0`, no nested denominator of `mathieuTail a q k n` vanishes for large `n`. -/
+theorem eventually_forall_mathieuTail_nestedDen_ne_zero (hq : q ≠ 0) (a k : 𝕜) :
     ∀ᶠ n : ℕ in atTop, ∀ j < n, (k + 2 * j) ^ 2 - a -
       mathieuTail a q (k + 2 * (j + 1)) (n - (j + 1)) ≠ 0 := by
-  filter_upwards [eventually_forall_contFrac_partDen_ne_zero
-    (fun _ _ ↦ neg_ne_zero.2 (pow_ne_zero 2 hq)) (tendsto_norm_div a q k) 0] with n hn j hj
+  filter_upwards [eventually_forall_contFrac_nestedDen_ne_zero 0
+    (fun _ _ ↦ neg_ne_zero.2 (pow_ne_zero 2 hq))
+    (((tendsto_norm_sub a q k).eventually_ge_atTop 1).mono fun _ h ↦
+      le_sub_iff_add_le'.1 h)] with n hn j hj
   have h := hn j hj
   simp only [add_zero] at h
   rw [convs'_tail_eq] at h
@@ -197,7 +206,7 @@ theorem tendsto_mathieuTail {x : ℕ → 𝕜}
     simp only [mul_pow]
     exact (IsBigO.of_bound 1 (.of_forall fun n ↦ by simp)).mul hr
   have h := hf.tendsto_convs'_tail (fun _ _ ↦ neg_ne_zero.2 (pow_ne_zero 2 hq))
-    (tendsto_norm_div a q k) hO (k := 0) (by simpa using h₀)
+    (tendsto_norm_sub a q k) hO (k := 0) (by simpa using h₀)
   simp only [add_zero, zero_add, pow_one, pow_zero, one_mul] at h
   refine (h.neg.congr fun n ↦ (mathieuTail_eq_neg_convs' a q k n).symm).trans_eq ?_
   rw [neg_neg, neg_mul, neg_div]
@@ -212,6 +221,16 @@ variable {a q ν : ℂ} {c : ℤ → ℂ} {w : ℂ → ℂ}
 private lemma isBigO_one_pow {M : ℝ} (hM : ∀ n, ‖c n‖ ≤ M) (g : ℕ → ℤ) :
     (fun n ↦ c (g n)) =O[atTop] ((1 : ℝ) ^ ·) :=
   .of_bound M (.of_forall fun n ↦ by simpa using hM (g n))
+
+/-- Reflect the indices and negate the Floquet exponent. -/
+private lemma reflect_recurrence (h : IsMathieuRecurrence a q ν c) :
+    IsMathieuRecurrence a q (-ν) (fun n ↦ c (-n)) := by
+  refine isMathieuRecurrence_def.2 fun n ↦ ?_
+  have he := isMathieuRecurrence_def.1 h (-n)
+  rw [Int.cast_neg] at he
+  rw [show -(n - 1) = -n + 1 by omega, show -(n + 1) = -n - 1 by omega,
+    add_comm (c (-n + 1)), show -ν + 2 * n = -(ν + 2 * -(n : ℂ)) by ring, neg_sq]
+  exact he
 
 /-- For a bounded solution `c` of `(a - (ν + 2n)²) c(n) = q (c(n - 1) + c(n + 1))` with
 `c(m) ≠ 0`, the tails that start at the index `ν + 2(m + 1)` converge to `-q c(m + 1)/c(m)`. -/
@@ -235,16 +254,11 @@ theorem IsMathieuRecurrence.tendsto_mathieuTail (h : IsMathieuRecurrence a q ν 
 theorem IsMathieuRecurrence.tendsto_mathieuTail_neg (h : IsMathieuRecurrence a q ν c) {M : ℝ}
     (hM : ∀ n, ‖c n‖ ≤ M) {m : ℤ} (hm : c m ≠ 0) :
     Tendsto (mathieuTail a q (-(ν + 2 * (m - 1)))) atTop (𝓝 (-(q * c (m - 1) / c m))) := by
-  have hx (n : ℕ) : q * (c (m - n) + c (m - (n + 2 : ℕ))) =
-      (a - (-(ν + 2 * (m - 1)) + 2 * n) ^ 2) * c (m - (n + 1 : ℕ)) := by
-    have h := isMathieuRecurrence_def.1 h (m - (n + 1 : ℕ))
-    have h₁ : m - (n + 1 : ℕ) - 1 = m - (n + 2 : ℕ) := by push_cast; ring
-    have h₂ : m - (n + 1 : ℕ) + 1 = m - n := by push_cast; ring
-    rw [h₁, h₂] at h
-    push_cast at h ⊢
-    linear_combination -h
-  simpa using TauCeti.tendsto_mathieuTail (x := fun n : ℕ ↦ c (m - n)) hx
-    (isBigO_one_pow hM _) (by simpa using hm)
+  have ht := (reflect_recurrence h).tendsto_mathieuTail (fun n ↦ hM (-n))
+    (m := -m) (by simpa using hm)
+  rw [Int.cast_neg, neg_neg, show -(-m + 1) = m - 1 by omega,
+    show -ν + 2 * (-(m : ℂ) + 1) = -(ν + 2 * (m - 1)) by ring] at ht
+  exact ht
 
 /-- **The continued-fraction equation** (DLMF 28.15.2). For a bounded solution `c` of the recurrence
 with `c(m) ≠ 0`, the sum of the two continued fractions that start at the neighbours of `m` is
