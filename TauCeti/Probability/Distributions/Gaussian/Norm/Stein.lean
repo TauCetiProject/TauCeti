@@ -14,7 +14,7 @@ import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Prod
-import TauCeti.Analysis.Calculus.MeanValue.HalfLine
+import TauCeti.Analysis.Calculus.MeanValue.PolynomialGrowth.HalfLine
 import TauCeti.Analysis.Normed.Module.Seminorm.Basic
 import TauCeti.Analysis.Normed.Module.Seminorm.DirectionalDerivative
 import TauCeti.Analysis.Normed.Operator.Rotation.Basic
