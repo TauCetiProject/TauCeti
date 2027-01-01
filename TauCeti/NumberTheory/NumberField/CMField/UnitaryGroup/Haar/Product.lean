@@ -200,7 +200,7 @@ theorem integrable_inv_size_pow {A : ℕ} (hA : 4 * Fintype.card ι ^ 2 < A) :
       (‖((u : GL ι ℂ) : Matrix ι ι ℂ)‖ ^ A)⁻¹) haar := by
     have h := unitaryGroupOf.integrable_norm_rpow_neg haar
       (diagonal_intCast_units_mem_unitary s) (A := A)
-      (by rw [finrank_real_matrix_complex]; exact_mod_cast (by omega : 2 * (2 * _) < A))
+      (two_mul_finrank_real_matrix_complex_lt hA)
     simpa only [Real.rpow_neg (norm_nonneg _), Real.rpow_natCast] using h
   refine (Integrable.fintype_prod
     (f := fun _ (u : unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ))) ↦

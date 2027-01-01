@@ -11,6 +11,7 @@ public import Mathlib.Topology.Compactness.Compact
 public import Mathlib.Topology.Compactness.SigmaCompact
 public import Mathlib.Topology.Connected.Basic
 public import Mathlib.Topology.DiscreteSubset
+public import Mathlib.Topology.Order.OrderClosed
 public import Mathlib.Topology.Separation.Hausdorff
 public import TauCeti.Topology.Sets.Opens.SubtypeVal
 import Mathlib.Topology.Compactness.NhdsKer
@@ -84,7 +85,8 @@ set `K` has a common point in `K` if, of any two members with distinct indices, 
 closure of the other (`IsCompact.exists_forall_mem_of_isChain`).
 
 If two functions agree off a compact set, compactness of a closed sublevel passes from one to the
-other (`IsCompact.setOf_le_of_eqOn_compl`).
+other (`IsCompact.setOf_le_of_eqOn_compl`). A sublevel set `{x ∈ V | g x ≤ t}` contained in a
+compact subset of `V` on which `g` is continuous is compact (`IsCompact.sep_le_of_forall_mem`).
 
 In a space with a locally finite cover by compact open sets, every compact set has compact
 closure (`IsCompact.closure_of_locallyFinite_cover`).
@@ -501,6 +503,15 @@ theorem _root_.IsCompact.inter_preimage {Y : Type*} [TopologicalSpace Y] {C : Se
   have : CompactSpace C := isCompact_iff_compactSpace.1 hC
   rw [← Subtype.image_preimage_coe]
   exact (hK.preimage hΦ.domRestrict).isCompact.image continuous_subtypeVal
+
+/-- A sublevel set `{x ∈ V | g x ≤ t}` contained in a compact subset `S` of `V` on which `g` is
+continuous is compact. This transfers the compactness of sublevel sets from one function to another
+which bounds it. -/
+theorem _root_.IsCompact.sep_le_of_forall_mem {α : Type*} [TopologicalSpace α] [Preorder α]
+    [ClosedIicTopology α] {S V : Set X} {g : X → α} {t : α} (hS : IsCompact S) (hSV : S ⊆ V)
+    (hg : ContinuousOn g S) (h : ∀ x ∈ V, g x ≤ t → x ∈ S) : IsCompact {x ∈ V | g x ≤ t} := by
+  convert hS.inter_preimage hg isClosed_Iic using 1
+  exact Set.ext fun x ↦ ⟨fun hx ↦ ⟨h x hx.1 hx.2, hx.2⟩, fun hx ↦ ⟨hSV hx.1, hx.2⟩⟩
 
 /-- If a set `S` is given on a compact set `C` by the condition `Φ x ∈ K`, with `Φ` continuous on
 `C` and `K` closed, then the part of `S` in `C` is compact, as a subset of `S`. The set `S` need not

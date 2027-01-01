@@ -7,7 +7,9 @@ module
 
 public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.GroupTheory.SpecificGroups.Alternating
+public import TauCeti.GroupTheory.Perm.Table
 import Mathlib.Data.Fin.VecNotation
+import TauCeti.GroupTheory.SpecificGroups.Alternating.Basic
 
 /-!
 # The ATLAS permutation model of the first Janko group
@@ -19,6 +21,8 @@ The tables below subtract one from both the source points and their images, and 
 orders `2` and `3` and their product has order `7` (`J1.orderOf_a`, `J1.orderOf_b`,
 `J1.orderOf_a_mul_b`). Both generators are even permutations, so the model lies in the
 alternating group of degree `266` (`J1.le_alternatingGroup`).
+The instances of `Equiv.Perm.HasTable` for the generators and their inverses let the kernel check
+equations between words by comparing tables of images.
 No assertion about the order or simplicity of the group is made here.
 
 `Janko.One.Presentation.Hom` shows that the presented first Janko group maps onto this model.
@@ -138,18 +142,6 @@ theorem a_mem : a ∈ J1 := Subgroup.subset_closure (by simp)
 @[simp]
 theorem b_mem : b ∈ J1 := Subgroup.subset_closure (by simp)
 
-/- Each sign is a separate kernel evaluation over a few hundred points, kept in its own
-declaration so that the two evaluations do not share one heartbeat budget. -/
-private theorem sign_a : Equiv.Perm.sign a = 1 := by decide +kernel
-
-private theorem sign_b : Equiv.Perm.sign b = 1 := by decide +kernel
-
-/-- Both ATLAS generators of the model of `J₁` are even permutations, so every element of
-the model lies in the alternating group of degree `266`. -/
-theorem le_alternatingGroup : J1 ≤ alternatingGroup (Fin 266) :=
-  (J1_le_iff _).mpr
-    ⟨Equiv.Perm.mem_alternatingGroup.mpr sign_a, Equiv.Perm.mem_alternatingGroup.mpr sign_b⟩
-
 instance : Nontrivial J1 :=
   (Subgroup.nontrivial_iff_exists_ne_one J1).2 ⟨a, a_mem, by decide +kernel⟩
 
@@ -159,18 +151,47 @@ example : b⁻¹ 0 = 20 := by decide +kernel
 example : (a * b) 0 = 122 := by decide +kernel
 example : (b * a) 0 = 254 := by decide +kernel
 
+/-! ### Tables of the generators
+
+With these instances the kernel computes with words in the generators and their inverses through
+their tables, in `19` rows of `14` points. -/
+
+instance : Equiv.Perm.HasTable 9 14 19 a := .ofPerm a (by decide)
+
+instance : Equiv.Perm.HasTable 9 14 19 b := .ofPerm b (by decide)
+
+instance : Equiv.Perm.HasTable 9 14 19 a⁻¹ := .copy inferInstance a_inv
+
+instance : Equiv.Perm.HasTable 9 14 19 b⁻¹ :=
+  -- read from the table of `b`, which is faster than evaluating `b⁻¹` at each point
+  .copy (σ := b * b) inferInstance <| Equiv.ext fun i ↦ by
+    rw [b_inv_apply, Equiv.Perm.mul_apply, b_apply, b_apply]
+
+/-! ### Generator orders -/
+
 /-- The first file generator is an involution. -/
 theorem orderOf_a : orderOf a = 2 :=
   orderOf_eq_prime (by decide +kernel) (by decide +kernel)
 
 /-- The second file generator has order three. -/
 theorem orderOf_b : orderOf b = 3 :=
-  orderOf_eq_prime (by decide +kernel) (by decide +kernel)
+  orderOf_eq_prime (Equiv.Perm.eq_one_of_table (by decide +kernel)) (by decide +kernel)
 
 /-- The product of the file generators has order seven. -/
 theorem orderOf_a_mul_b : orderOf (a * b) = 7 :=
   have : Fact (Nat.Prime 7) := ⟨by decide⟩
-  orderOf_eq_prime (by decide +kernel) (by decide +kernel)
+  orderOf_eq_prime (Equiv.Perm.eq_one_of_table (by decide +kernel)) (by decide +kernel)
+
+/-! ### Parity -/
+
+/-- Both ATLAS generators of the model of `J₁` are even permutations, so every element of
+the model lies in the alternating group of degree `266`. -/
+theorem le_alternatingGroup : J1 ≤ alternatingGroup (Fin 266) := by
+  have hb : b ∈ alternatingGroup (Fin 266) :=
+    Equiv.Perm.mem_alternatingGroup_of_odd_orderOf (by rw [orderOf_b]; decide)
+  have hab : a * b ∈ alternatingGroup (Fin 266) :=
+    Equiv.Perm.mem_alternatingGroup_of_odd_orderOf (by rw [orderOf_a_mul_b]; decide)
+  exact (J1_le_iff _).mpr ⟨(Subgroup.mul_mem_cancel_right _ hb).mp hab, hb⟩
 
 end J1
 

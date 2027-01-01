@@ -9,6 +9,7 @@ public import Mathlib.RepresentationTheory.Coinduced
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Stable
 public import TauCeti.MeasureTheory.Measure.Haar.DistribChar.AbsDet
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
+public import TauCeti.RepresentationTheory.Whittaker.Model
 
 /-!
 # Whittaker functions on the general linear group
@@ -26,6 +27,8 @@ smoothness or growth.
 
 * `TauCeti.isWhittakerFunction_iff_mem_coindV`: for `ψ` with values in `ℂˣ`, the Whittaker functions
   are the elements of a coinduced representation.
+* `TauCeti.isWhittakerFunction_whittakerMap`: the functions `g ↦ ℓ (ρ g v)`, for a Whittaker
+  functional `ℓ` of a representation `ρ`, are Whittaker functions.
 * `TauCeti.IsWhittakerFunction.mul_apply_mul`: if the characters of `W` and `W'` are opposite, then
   `W(diag(g', I) g) W'(g')` depends only on the coset of `g'` modulo upper-unitriangular matrices.
 * `TauCeti.IsWhittakerFunction.absDet_cpow_mul`: over a locally compact commutative ring, twists of
@@ -67,6 +70,27 @@ theorem isWhittakerFunction_iff_mem_coindV {ψ : AddChar R ℂˣ} :
       W ∈ Representation.coindV (upperUnitriangularGroup (Fin (n + 1)) R).subtype
         (Representation.ofLinearCharacter (UpperUnitriangularGroup.adjacentChar ψ 1)) := by
   simp [isWhittakerFunction_iff, Representation.mem_coindV]
+
+/-- The function `g ↦ ℓ (ρ g v)`, for a Whittaker functional `ℓ` of a representation `ρ` and a
+vector `v`, is a Whittaker function. -/
+theorem isWhittakerFunction_whittakerMap {V : Type*} [AddCommGroup V] [Module ℂ V]
+    {ρ : Representation ℂ (GL (Fin (n + 1)) R) V} {ψ : AddChar R ℂˣ}
+    (ℓ : ρ.whittakerFunctionals ψ) (v : V) :
+    IsWhittakerFunction ((Units.coeHom ℂ).compAddChar ψ) (Representation.whittakerMap ℓ v).val :=
+  isWhittakerFunction_iff_mem_coindV.2 (Representation.whittakerMap ℓ v).property
+
+/-- For a Whittaker functional `ℓ` for `φ ∘ ψ⁻¹`, the function `g ↦ ℓ (ρ g v)` is a Whittaker
+function for the inverse of `φ ∘ ψ` as a character with values in `ℂ`. Here `ψ` has values in a
+commutative monoid `M` with a homomorphism `φ` to `ℂˣ`, for instance in `ℂˣ` or, for unitary `ψ`, in
+the unit circle. -/
+theorem isWhittakerFunction_inv_whittakerMap {V : Type*} [AddCommGroup V] [Module ℂ V]
+    {ρ : Representation ℂ (GL (Fin (n + 1)) R) V} {M : Type*} [CommMonoid M]
+    {φ : M →* ℂˣ} {ψ : AddChar R M} (ℓ : ρ.whittakerFunctionals (φ.compAddChar ψ⁻¹)) (v : V) :
+    IsWhittakerFunction ((Units.coeHom ℂ).compAddChar (φ.compAddChar ψ))⁻¹
+      (Representation.whittakerMap ℓ v).val := by
+  convert isWhittakerFunction_whittakerMap ℓ v using 1
+  ext x
+  simp [AddChar.inv_apply]
 
 /-- Right translates of a Whittaker function are Whittaker functions for the same character. -/
 theorem IsWhittakerFunction.comp_mul_right (hW : IsWhittakerFunction ψ W)

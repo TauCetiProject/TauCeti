@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Distribution.WaveFrontSet.Basic
 public import TauCeti.Analysis.Distribution.WaveFrontSet.EllipticRegularity
 public import TauCeti.Analysis.Distribution.WaveFrontSet.Sobolev.SingularSupport
+public import TauCeti.Analysis.Sobolev.BesselPotential.Local
 public import TauCeti.Geometry.Manifold.DifferentialOperator.Coordinates
 import TauCeti.Algebra.BigOperators.Pi
 import TauCeti.Analysis.Distribution.LineDeriv
@@ -29,9 +30,10 @@ multiplication operators (`TauCeti.differentialOperators`). For a distribution `
 microlocally smooth wherever `S` is
 (`Distribution.exists_forall_apply_eq_and_isMicrolocallySmoothAt_of_mem_differentialOperators`).
 It costs at most `m` orders of Sobolev regularity: it is microlocally `H^(s - m)` wherever `S` is
-microlocally `H^s`, so that `WF_(s - m)(S ∘ D) ⊆ WF_s(S)`, and `H^(s - m)` near every point near
-which `S` is `H^s`
-(`Distribution.exists_forall_apply_eq_and_isMicrolocallySobolevAt_of_mem_differentialOperators`).
+microlocally `H^s`, so that `WF_(s - m)(S ∘ D) ⊆ WF_s(S)`
+(`Distribution.exists_forall_apply_eq_and_isMicrolocallySobolevAt_of_mem_differentialOperators`),
+and `H^{s - m,p}` near every point near which `S` is `H^{s,p}`, for `1 < p < ∞`
+(`Distribution.exists_forall_apply_eq_and_isLocallyMemSobolevAt_of_mem_differentialOperators`).
 In coordinates `D = ∑_{|α| ≤ m} c_α ∂^α` (`Module.Basis.eq_coordinateOperator_coordinateCoeff`), so
 `φ ↦ S (D φ)` is built from `S` by multiplications by the smooth coefficients `c_α`, which enlarge
 neither wave front sets nor `H^s` wave front sets, and differentiations, which do not enlarge wave
@@ -68,7 +70,9 @@ frames, a differential operator between vector bundles is such a system.
   their wave front sets.
 * `Distribution.exists_forall_apply_eq_and_isMicrolocallySobolevAt_of_mem_differentialOperators`:
   a differential operator of order at most `m` on `C^∞(E)` acts on distributions by transposition,
-  costing at most `m` orders of microlocal and of local Sobolev regularity.
+  costing at most `m` orders of microlocal Sobolev regularity.
+* `Distribution.exists_forall_apply_eq_and_isLocallyMemSobolevAt_of_mem_differentialOperators`: it
+  costs at most `m` orders of local `H^{s,p}` regularity, for `1 < p < ∞`.
 * `Distribution.eq_of_forall_apply_eq_of_mem_differentialOperators`: this transpose is unique.
 * `Distribution.exists_eq_sum_smul_smulLeftCLM_iteratedLineDerivOp_of_mem_differentialOperators`:
   this action in coordinates, as an operator `∑ i, g i ∂^(v i)` with smooth coefficients whose
@@ -94,7 +98,7 @@ public section
 noncomputable section
 
 open Set Function TopologicalSpace LineDeriv
-open scoped ContDiff Manifold Distributions Topology RealInnerProductSpace
+open scoped ContDiff ENNReal Manifold Distributions Topology RealInnerProductSpace
 
 namespace Distribution
 
@@ -232,8 +236,8 @@ private theorem hasMicrolocalTranspose_of_mem_differentialOperators
 operator of order at most `m` on the smooth functions on `E`, in Grothendieck's sense of iterated
 commutators with multiplication operators. For every distribution `S` on an open set `Ω`, the
 functional `φ ↦ S (D φ)` on test functions on `Ω` is a distribution `R`, which is microlocally
-`H^(s - m)` at every point and direction at which `S` is microlocally `H^s`, and `H^(s - m)` near
-every point near which `S` is `H^s`. -/
+`H^(s - m)` at every point and direction at which `S` is microlocally `H^s`. For local regularity
+see `Distribution.exists_forall_apply_eq_and_isLocallyMemSobolevAt_of_mem_differentialOperators`. -/
 theorem exists_forall_apply_eq_and_isMicrolocallySobolevAt_of_mem_differentialOperators
     {D : C^∞⟮𝓘(ℝ, E), E; ℝ⟯ →ₗ[ℝ] C^∞⟮𝓘(ℝ, E), E; ℝ⟯} {m : ℕ}
     (hD : D ∈ TauCeti.differentialOperators ℝ C^∞⟮𝓘(ℝ, E), E; ℝ⟯ C^∞⟮𝓘(ℝ, E), E; ℝ⟯
@@ -241,13 +245,9 @@ theorem exists_forall_apply_eq_and_isMicrolocallySobolevAt_of_mem_differentialOp
     (S : 𝓓'(Ω, ℂ)) :
     ∃ R : 𝓓'(Ω, ℂ), (∀ (φ ψ : 𝓓(Ω, ℝ)) (f : C^∞⟮𝓘(ℝ, E), E; ℝ⟯), ⇑f = φ → ⇑ψ = D f →
       R φ = S ψ) ∧
-      (∀ s x ξ, S.IsMicrolocallySobolevAt s x ξ → R.IsMicrolocallySobolevAt (s - m) x ξ) ∧
-      ∀ s x, S.IsLocallySobolevAt s x → R.IsLocallySobolevAt (s - m) x := by
+      ∀ s x ξ, S.IsMicrolocallySobolevAt s x ξ → R.IsMicrolocallySobolevAt (s - m) x ξ := by
   obtain ⟨R, hR, -, hR'⟩ := (hasMicrolocalTranspose_of_mem_differentialOperators hD).2 S
-  refine ⟨R, hR, hR', fun s x hS ↦ ?_⟩
-  -- Local `H^s` regularity is microlocal `H^s` regularity in every nonzero direction.
-  exact (isLocallySobolevAt_iff_forall_isMicrolocallySobolevAt hS.mem).2 fun ξ _ ↦
-    hR' s x ξ (hS.isMicrolocallySobolevAt ξ)
+  exact ⟨R, hR, hR'⟩
 
 end Transpose
 
@@ -410,6 +410,28 @@ theorem exists_eq_sum_smul_smulLeftCLM_iteratedLineDerivOp_of_mem_differentialOp
     obtain ⟨ψ, hψ, hSψ⟩ := exists_apply_eq_sum_smulLeftCLM_iteratedLineDerivOp b m d S φ
       (f := ⟨φ, contMDiff_iff_contDiff.2 φ.contDiff⟩) rfl
     rw [hR φ ψ _ rfl (hDG ▸ hψ), hSψ]
+
+/-- **Differential operators shift `H^{s,p}` regularity by their order.** Let `1 < p < ∞` and let
+`D` be a differential operator of order at most `m` on the smooth functions on `E`, in
+Grothendieck's sense of iterated commutators with multiplication operators. For every distribution
+`S` on an open set `Ω`, the functional `φ ↦ S (D φ)` on test functions on `Ω` is a distribution `R`,
+which is `H^{s - m,p}` near every point near which `S` is `H^{s,p}`. -/
+theorem exists_forall_apply_eq_and_isLocallyMemSobolevAt_of_mem_differentialOperators
+    [MeasurableSpace E] [BorelSpace E] {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 1 < p)
+    (hp_top : p ≠ (∞ : ℝ≥0∞)) {D : C^∞⟮𝓘(ℝ, E), E; ℝ⟯ →ₗ[ℝ] C^∞⟮𝓘(ℝ, E), E; ℝ⟯} {m : ℕ}
+    (hD : D ∈ TauCeti.differentialOperators ℝ C^∞⟮𝓘(ℝ, E), E; ℝ⟯ C^∞⟮𝓘(ℝ, E), E; ℝ⟯
+      C^∞⟮𝓘(ℝ, E), E; ℝ⟯ m)
+    (S : 𝓓'(Ω, ℂ)) :
+    ∃ R : 𝓓'(Ω, ℂ), (∀ (φ ψ : 𝓓(Ω, ℝ)) (f : C^∞⟮𝓘(ℝ, E), E; ℝ⟯), ⇑f = φ → ⇑ψ = D f →
+      R φ = S ψ) ∧
+      ∀ s x, S.IsLocallyMemSobolevAt s p x → R.IsLocallyMemSobolevAt (s - m) p x := by
+  obtain ⟨R, hR, -⟩ :=
+    exists_forall_apply_eq_and_isMicrolocallySmoothAt_of_mem_differentialOperators hD S
+  -- In coordinates, `R = ∑ i ∈ t, g i ∂^(v i) S` with orders at most `m`.
+  obtain ⟨_, t, _, _, _, hg, hk, -, hRS⟩ :=
+    exists_eq_sum_smul_smulLeftCLM_iteratedLineDerivOp_of_mem_differentialOperators hD
+  exact ⟨R, hR, fun s x h ↦ hRS Ω S R hR ▸
+    h.sum_smul_smulLeftCLM_iteratedLineDerivOp hp hp_top t _ hg _ hk⟩
 
 /-- **Microlocal elliptic regularity for systems of differential operators on `C^∞(E)`**
 (Hörmander I, Theorem 8.3.1). Let `D i j`, for `i j` in a finite type `ι`, be differential

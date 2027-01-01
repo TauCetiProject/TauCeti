@@ -10,7 +10,9 @@ public import TauCeti.RepresentationTheory.AsModule
 public import TauCeti.RepresentationTheory.Charpoly
 public import TauCeti.RepresentationTheory.OfModule
 public import TauCeti.RingTheory.CompositionSeries.Semisimplification.Charpoly
+import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import Mathlib.LinearAlgebra.Eigenspace.Zero
+import TauCeti.RepresentationTheory.Subrepresentation.Eigenvector
 import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
@@ -38,6 +40,8 @@ and determinant on `V^ss` as on `V`.
   `Representation.trace_semisimplification_apply`, `Representation.char_semisimplification`,
   `Representation.det_semisimplification_apply`: `V^ss` and `V` have the same characteristic
   polynomials, traces, characters and determinants.
+* `Representation.hasEigenvalue_iff_exists_isIrreducible_semisimplification`: the eigenvalues of
+  `ρ g` are those of `g` on the irreducible subrepresentations of `V^ss`.
 * `Representation.nonempty_equiv_semisimplification_semisimplification`: `(V^ss)^ss ≅ V^ss`.
 * `Representation.nonempty_equiv_semisimplification_of_equiv`: equivalent representations have
   equivalent semisimplifications.
@@ -126,6 +130,14 @@ theorem charpoly_semisimplification_apply (g : G) :
     (ρ.semisimplification g).charpoly = (ρ g).charpoly := by
   rw [semisimplification_apply_eq_lsmul, ← charpoly_lsmul_asModule_of ρ g,
     TauCeti.charpoly_lsmul_semisimplification]
+
+/-- The eigenvalues of `ρ g` are the eigenvalues of `g` on the irreducible constituents of `ρ`,
+that is, on the irreducible subrepresentations of `V^ss`. -/
+theorem hasEigenvalue_iff_exists_isIrreducible_semisimplification {g : G} {α : k} :
+    Module.End.HasEigenvalue (ρ g) α ↔ ∃ τ : Subrepresentation ρ.semisimplification,
+      τ.toRepresentation.IsIrreducible ∧ Module.End.HasEigenvalue (τ.toRepresentation g) α := by
+  rw [← hasEigenvalue_iff_exists_isIrreducible, Module.End.hasEigenvalue_iff_isRoot_charpoly,
+    Module.End.hasEigenvalue_iff_isRoot_charpoly, charpoly_semisimplification_apply]
 
 /-- Semisimplification preserves the dimension of the representation space. -/
 @[simp]

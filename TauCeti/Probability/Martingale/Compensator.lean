@@ -11,6 +11,7 @@ public import TauCeti.Probability.Process.IntegrableVariation
 public import TauCeti.Probability.Process.Stieltjes.Doleans
 import TauCeti.MeasureTheory.Integral.Bochner.Cumulative
 import TauCeti.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Measure.Stieltjes.Variation
 import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Random
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Process.Predictable.Stieltjes

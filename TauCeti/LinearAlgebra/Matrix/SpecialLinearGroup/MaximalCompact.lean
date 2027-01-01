@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.Group.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MaximalCompact
+import TauCeti.Topology.Algebra.Group.Subgroup.MaximalCompact
 
 /-!
 # The maximal compact subgroups of the real and complex special linear groups

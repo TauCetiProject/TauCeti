@@ -7,7 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Measure.GiryMonad
 public import Mathlib.MeasureTheory.Measure.Stieltjes
-public import Mathlib.Topology.EMetricSpace.BoundedVariation
 public import TauCeti.MeasureTheory.Measure.Interval
 import TauCeti.Algebra.Order.Group.Indicator
 import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
@@ -53,10 +52,8 @@ not hold here, and the measure is described instead by its values on the interva
   positive multiples, constant shifts and stopping (`Monotone.stieltjesMeasureOfMono_comp_min`),
   the inequality between the measures of `f` and `g` when `g - f` is nondecreasing
   (`Monotone.stieltjesMeasureOfMono_le_of_monotone_sub`), and the measure of the jump function
-  `c 1_{[r, ∞)}`. The total mass is the total variation of `f`
-  (`Monotone.stieltjesMeasureOfMono_univ_eq_eVariationOn`). The upper bounds of the masses of
-  `(a, b]` and `(⊥, u)` hold for every function `f`, without compactness
-  (`TauCeti.stieltjesMeasureOfMono_Ioc_le`,
+  `c 1_{[r, ∞)}`. The upper bounds of the masses of `(a, b]` and `(⊥, u)` hold
+  for every function `f`, without compactness (`TauCeti.stieltjesMeasureOfMono_Ioc_le`,
   `TauCeti.stieltjesMeasureOfMono_setOf_bot_lt_coe_lt_le`).
 * `StieltjesFunction.measurable_toMeasure`, `TauCeti.measurable_stieltjesMeasureOfMono`: if the
   closed intervals of `R` are compact (`CompactIccSpace`), a family of Stieltjes functions whose
@@ -823,23 +820,6 @@ theorem stieltjesMeasureOfMono_univ [BoundedOrder R] (hf : Monotone f)
     (hf_rc : IsRightContinuous f) :
     stieltjesMeasureOfMono f univ = ofReal (f ⊤ - f ⊥) := by
   rw [← Iic_top, hf.stieltjesMeasureOfMono_Iic hf_rc]
-
-/-- The total mass of the Stieltjes measure of a monotone right-continuous function is its total
-variation. Both may be infinite. -/
-theorem stieltjesMeasureOfMono_univ_eq_eVariationOn (hf : Monotone f)
-    (hf_rc : IsRightContinuous f) :
-    stieltjesMeasureOfMono f univ = eVariationOn f univ := by
-  have h_Icc {a b : R} : eVariationOn f (univ ∩ Icc a b) = stieltjesMeasureOfMono f (Ioc a b) := by
-    rw [(hf.monotoneOn univ).eVariationOn_eq (mem_univ _) (mem_univ _),
-      hf.stieltjesMeasureOfMono_Ioc hf_rc]
-  refine le_antisymm ?_ ?_
-  · cases isEmpty_or_nonempty R
-    · simp [univ_eq_empty_iff.2 ‹_›]
-    obtain ⟨u, v, huv_mono, huv⟩ := exists_monotone_Ioc_iUnion_eq_compl_botSet (R := R)
-    rw [← measure_of_measure_compl_eq_zero (s := botSetᶜ) (by simp), ← huv, huv_mono.measure_iUnion]
-    exact iSup_le fun n ↦ h_Icc.symm.trans_le (eVariationOn.mono _ (subset_univ _))
-  · rw [eVariationOn.eq_biSup_inter_Icc]
-    exact iSup₂_le fun p _ ↦ h_Icc.trans_le (measure_mono (subset_univ _))
 
 /-- The Stieltjes measure of a monotone right-continuous function stopped at `c` is the restriction
 to `Iic c` of the Stieltjes measure of the function. -/

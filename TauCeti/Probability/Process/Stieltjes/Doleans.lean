@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Martingale.Basic
+public import Mathlib.Topology.EMetricSpace.BoundedVariation
 public import TauCeti.Probability.Kernel.Composition.Swap
 public import TauCeti.Probability.Kernel.Stieltjes
 public import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Measure.Domination
+import TauCeti.MeasureTheory.Measure.Stieltjes.Variation
 import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 import TauCeti.Probability.Martingale.Basic
 
@@ -52,13 +54,14 @@ increasing processes differ by a martingale, their Doléans measures agree on pr
   on `F`, the mass of `(a, b] × F` is `E[1_F (A b - A a)]`, with variants for `[⊥, b] × F` and
   `(a, ⊤] × F`. The increment is integrable if and only if `(a, b] × Ω` has finite mass
   (`integrable_sub_iff_doleansMeasureOfMono_ne_top`).
-* `MeasureTheory.Measure.doleansMeasureOfMono_univ_eq_lintegral_eVariationOn`: the total mass is
-  the expected total variation of the paths.
 * `MeasureTheory.Measure.doleansMeasureOfMono_sub_const`: the Doléans measure does not change when
   a process constant in time, for instance the initial value, is subtracted.
 * `MeasureTheory.Measure.doleansMeasureOfMono_univ_eq_iSup`,
   `isFiniteMeasure_doleansMeasureOfMono_of_integral_le`: the total mass is the supremum of the
   expectations of `A t - A ⊥`, so the measure is finite if these are bounded.
+* `MeasureTheory.Measure.doleansMeasureOfMono_univ_eq_lintegral_eVariationOn`: if the closed
+  intervals of `ι` are compact, the total mass is the expected total variation of the paths, finite
+  or not.
 * `MeasureTheory.Measure.trim_doleansMeasureOfMono_le_iff_setIntegral_le`: if `A` and `B` have
   nondecreasing right-continuous paths and integrable increments, the Doléans measure of `A` is at
   most the one of `B` on predictable sets if and only if `E[1_F (A t - A s)] ≤ E[1_F (B t - B s)]`
@@ -522,12 +525,14 @@ theorem doleansMeasureOfMono_univ_eq_iSup [OrderBot ι] :
     measurableSet_Iic .univ, setLIntegral_univ]
   simp only [(hA_mono _).stieltjesMeasureOfMono_Iic (hA_rc _)]
 
-/-- The total mass of the Doléans measure is the expected total variation of the paths, which may be
-infinite. -/
+/-- If the closed intervals of `ι` are compact and `P` is s-finite, the total mass of the Doléans
+measure of a process with measurable values and nondecreasing right-continuous paths is the expected
+total variation of the paths, which may be infinite. The process need not be adapted. -/
 theorem doleansMeasureOfMono_univ_eq_lintegral_eVariationOn :
     P.doleansMeasureOfMono A univ = ∫⁻ ω, eVariationOn (A · ω) univ ∂P := by
   rw [doleansMeasureOfMono_apply (measurable_stieltjesMeasureOfMono hA hA_mono hA_rc) .univ]
-  simp only [preimage_univ, (hA_mono _).stieltjesMeasureOfMono_univ_eq_eVariationOn (hA_rc _)]
+  exact lintegral_congr fun ω ↦
+    (hA_mono ω).stieltjesMeasureOfMono_univ_eq_eVariationOn (hA_rc ω)
 
 /-- If the expectations of the increments `A t - A ⊥` are at most `C`, then so is the total mass of
 the Doléans measure. -/

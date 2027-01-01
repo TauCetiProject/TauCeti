@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.MellinTransform
 public import Mathlib.Basic.Real.Sign
-public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.Generalized
+public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.Generalized.Basic
 import TauCeti.Analysis.Complex.HalfPlane.Identity
 import TauCeti.Basic.Real.Sign
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Values

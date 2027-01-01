@@ -52,19 +52,17 @@ private noncomputable def test (A : Set ℕ) (c d : Code) (σ : List Bool)
 private theorem computableIn_test (A : Set ℕ) :
     ComputableIn {A.oracle} fun p : ((Code × Code) × List Bool) × List Bool × ℕ × ℕ × ℕ =>
       test A p.1.1.1 p.1.1.2 p.1.2 p.2 := by
-  have hans : ComputableIn₂ {A.oracle} (fun (_ : ℕ) z => A.indicator 1 z) :=
-    A.computableIn_indicator.comp ComputableIn.snd
   let P := ((Code × Code) × List Bool) × List Bool × ℕ × ℕ × ℕ
-  have hargs : Primrec fun p : P => (0, p.2.2.2.1, p.1.1.1, p.2.2.1) := by
+  have hargs : Primrec fun p : P => (p.2.2.2.1, p.1.1.1, p.2.2.1) := by
     open Primrec in
-    exact (Primrec.const 0).pair <| (fst.comp (snd.comp (snd.comp snd))).pair <|
+    exact (fst.comp (snd.comp (snd.comp snd))).pair <|
       (fst.comp (fst.comp fst)).pair (fst.comp (snd.comp snd))
   have hleft : ComputableIn {A.oracle} fun p : P =>
-      evaln (setAnswers A) p.2.2.2.1 p.1.1.1 p.2.2.1 := by
-    rw [funext (setAnswers_apply A)]
-    have hrun := (computableIn_evaln (σ := fun (_ : ℕ) z => A.indicator 1 z) hans).comp
+      evaln (setAnswers A) p.2.2.2.1 p.1.1.1 p.2.2.1 :=
+    (computableIn_evaln_setAnswers A.computableIn_indicator).comp
+      (f := fun q => evaln (setAnswers A) q.1 q.2.1 q.2.2)
+      (g := fun p : P => (p.2.2.2.1, p.1.1.1, p.2.2.1))
       hargs.computableIn
-    exact hrun
   have hright : Primrec fun p : P =>
       evaln (bitAnswers (p.1.2 ++ p.2.1)) p.2.2.2.2 p.1.1.2 p.2.2.1 := by
     open Primrec in
@@ -84,30 +82,19 @@ private theorem computableIn_test (A : Set ℕ) :
 /-- Search for a suffix forcing a disagreement. -/
 private noncomputable def findDisagreement (A : Set ℕ) (c d : Code) (σ : List Bool) :
     Part (List Bool) :=
-  Nat.rfindOpt fun n => test A c d σ ((decode n).getD ([], 0, 0, 0))
+  Encodable.rfindOpt (test A c d σ)
 
 private theorem recursiveIn_findDisagreement (A : Set ℕ) :
     RecursiveIn {A.oracle} fun p : (Code × Code) × List Bool =>
-      findDisagreement A p.1.1 p.1.2 p.2 := by
-  -- Invalid codes repeat a fixed trial. Every potential witness has a valid code.
-  let candidate (n : ℕ) : List Bool × ℕ × ℕ × ℕ := (decode n).getD ([], 0, 0, 0)
-  unfold findDisagreement
-  refine RecursiveIn.rfindOpt (f := fun (p : (Code × Code) × List Bool) n =>
-    test A p.1.1 p.1.2 p.2 (candidate n)) ?_
-  have hcan : Primrec candidate :=
-    Primrec.option_getD.comp Primrec.decode (Primrec.const ([], 0, 0, 0))
-  have hargs : Primrec fun p : ((Code × Code) × List Bool) × ℕ => (p.1, candidate p.2) :=
-    Primrec.fst.pair (hcan.comp Primrec.snd)
-  have hcheck := (computableIn_test A).comp hargs.computableIn
-  exact hcheck
+      findDisagreement A p.1.1 p.1.2 p.2 :=
+  RecursiveIn.encodable_rfindOpt (f := fun (p : (Code × Code) × List Bool) w =>
+    test A p.1.1 p.1.2 p.2 w) (computableIn_test A)
 
 variable {A B X : Set ℕ} {c d : Code} {σ δ : List Bool}
 
 private theorem eval_ne_of_mem_findDisagreement (h : δ ∈ findDisagreement A c d σ)
     (hB : B.ExtendsBits (σ ++ δ)) : eval A.oracle c ≠ eval B.oracle d := by
-  obtain ⟨n, hn⟩ := Nat.rfindOpt_spec h
-  generalize (decode (α := List Bool × ℕ × ℕ × ℕ) n).getD ([], 0, 0, 0) = w at hn
-  obtain ⟨τ, x, k, j⟩ := w
+  obtain ⟨⟨τ, x, k, j⟩, hn⟩ := Encodable.rfindOpt_spec h
   simp only [Option.mem_def, Option.bind_eq_some_iff, test] at hn
   obtain ⟨a, ha, b, hb, hδ⟩ := hn
   split at hδ
@@ -141,7 +128,7 @@ private theorem computablePred_of_not_dom_findDisagreement
   -- A wrong answer would have supplied a witness to the failed search.
   by_contra hne
   apply h
-  refine Nat.rfindOpt_dom.2 ⟨encode (τ, x, k, j), τ, ?_⟩
+  refine Encodable.rfindOpt_dom.2 ⟨(τ, x, k, j), τ, ?_⟩
   simp [test, ha, hb, hout, Ne.symm hne]
 
 /-- Take the suffix found by the search, or the empty suffix if the search diverges. -/

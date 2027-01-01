@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Process.FiniteVariation
 public import TauCeti.Probability.Process.Stieltjes.Doleans
+import TauCeti.MeasureTheory.Measure.Stieltjes.Variation
 
 /-!
 # The Doléans measure of the variation process
