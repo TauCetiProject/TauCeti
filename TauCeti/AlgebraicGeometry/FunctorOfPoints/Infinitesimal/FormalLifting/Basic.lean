@@ -68,7 +68,7 @@ universe u v
 
 namespace TauCeti.FunctorOfPoints
 
-open CommAlgCat
+open _root_.CommAlgCat
 
 section Relative
 

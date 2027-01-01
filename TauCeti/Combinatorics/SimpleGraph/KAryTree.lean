@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.Data.List.TakeDrop
 import TauCeti.SetTheory.Descriptive.Tree
 
@@ -31,6 +32,8 @@ every length.
 
 * `TauCeti.reachable_nil_iff_isOpenWord`: in a subgraph of the tree, a word is joined to the root
   exactly when the edges on its path from the root are present.
+* `TauCeti.supp_connectedComponentMk_nil_eq`: in a subgraph of the tree, the connected component
+  of the root is the set of open words.
 * `TauCeti.infinite_setOf_isOpenWord_iff`: over a finite alphabet, there are infinitely many open
   words exactly when there are open words of every length.
 -/
@@ -113,6 +116,13 @@ theorem reachable_nil_iff_isOpenWord {G : SimpleGraph (List (Fin b))} (hG : G �
     | append_singleton u i ih =>
       obtain ⟨hu, hi⟩ := IsOpenWord.append_singleton_iff.1 h
       exact (ih hu).trans hi.reachable
+
+/-- In a subgraph of the `b`-ary tree, the connected component of the root consists of the open
+words for the set of edges of the subgraph. -/
+theorem supp_connectedComponentMk_nil_eq {G : SimpleGraph (List (Fin b))} (hG : G ≤ kAryTree b) :
+    (G.connectedComponentMk []).supp = {w | IsOpenWord {x | G.Adj x.1 (x.1 ++ [x.2])} w} :=
+  Set.ext fun _ ↦ SimpleGraph.ConnectedComponent.mem_supp_connectedComponentMk_iff.trans
+    (reachable_nil_iff_isOpenWord hG)
 
 /-- Over a finite alphabet, the set of open words is infinite exactly when there are open words of
 every length. -/

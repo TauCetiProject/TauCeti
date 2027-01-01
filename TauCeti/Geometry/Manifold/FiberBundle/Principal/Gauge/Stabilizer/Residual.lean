@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Center.Cohomology
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.IneffectiveKernel.LieAlgebra
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.LieAlgebra
-import TauCeti.Geometry.Manifold.DifferentialForm.ExtDeriv
+import TauCeti.Geometry.Manifold.DifferentialForm.DegreeZero
 
 /-!
 # The Lie algebra of the residual stabilizer of a connection: `H⁰_A(𝔨_ss, P)`
@@ -59,8 +59,9 @@ In particular, on the *regular semisimple locus* `H⁰_A(𝔨_ss, P) = 0` one ha
 every one-parameter group `exp(t ξ)` of gauge transformations fixing `A` lies in the ineffective
 kernel `I_P` (`TauCeti.PrincipalBundle.adDerivedCohomologyZero_eq_bot_iff`). For `K = U(1)` the
 derived algebra is zero and every connection lies in this locus
-(`TauCeti.PrincipalBundle.adDerivedCohomologyZero_eq_bot`); for `K = SO(3)` the centre is zero,
-`H⁰_A(ad P) = H⁰_A(𝔨_ss, P)`
+(`TauCeti.PrincipalBundle.adDerivedCohomologyZero_eq_bot`,
+`TauCeti.PrincipalBundle.ker_adCovariantDeriv_eq_adCenterClosedForms_zero`); for `K = SO(3)` the
+centre is zero, `H⁰_A(ad P) = H⁰_A(𝔨_ss, P)`
 (`TauCeti.PrincipalBundle.ker_adCovariantDeriv_eq_adDerivedCohomologyZero`), and the locus consists
 of the connections with `H⁰_A(ad P) = 0`.
 
@@ -136,12 +137,7 @@ theorem mem_adCenterClosedForms_zero_iff_isLocallyConstant {ξ : adTensorialForm
       IsLocallyConstant fun x ↦
         (ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0 := by
   set φ := (ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0)
-  -- `φ` is locally constant exactly when `dφ = 0`.
-  have hd : mextDerivₗ (IB.prod IG) 0 φ = 0 ↔ IsLocallyConstant fun x ↦ φ.val x 0 := by
-    rw [← Subtype.coe_inj, mextDerivₗ_apply, ZeroMemClass.coe_zero]
-    conv_lhs => rw [SmoothForm.eq_ofFunction φ, SmoothForm.coe_ofFunction]
-    exact mextDeriv_ofFunction_eq_zero_iff (φ.contMDiff_apply_zero.mdifferentiable (by simp))
-  rw [mem_adCenterClosedForms, hd, and_iff_right_iff_imp]
+  rw [mem_adCenterClosedForms, mextDerivₗ_zero_eq_zero_iff (IB.prod IG) φ, and_iff_right_iff_imp]
   -- A locally constant section takes central values.
   refine fun hc ↦ adCenterProjection_eq_self_iff.2 fun x v ↦ ?_
   rw [Subsingleton.elim v 0]
@@ -321,6 +317,13 @@ theorem adDerivedCohomologyZero_eq_bot [IsLieAbelian (GroupLieAlgebra IG G)] :
   refine (adCenterProjection_eq_self_iff.2 fun _ _ ↦ ?_).symm
   rw [hz]
   exact LieSubmodule.mem_top (R := ℝ) (L := GroupLieAlgebra IG G) (_ : GroupLieAlgebra IG G)
+
+/-- **For an abelian Lie algebra, `H⁰_A(ad P) = H⁰(B; 𝔷_P)`**: the parallel sections of the adjoint
+bundle for any connection form are the locally constant ones. -/
+theorem ker_adCovariantDeriv_eq_adCenterClosedForms_zero [IsLieAbelian (GroupLieAlgebra IG G)] :
+    LinearMap.ker (adCovariantDeriv hβ hA) = adCenterClosedForms G P IB IG 0 :=
+  (ker_adCovariantDeriv_eq_adCenterClosedForms_zero_iff hβ hA).2
+    (adDerivedCohomologyZero_eq_bot hβ hA)
 
 /-- **Centreless structure groups.** If the centre of `𝔨` is zero, for instance for `SO(3)`, the
 derived algebra is all of `𝔨`, the central projection vanishes, and every parallel section lies in

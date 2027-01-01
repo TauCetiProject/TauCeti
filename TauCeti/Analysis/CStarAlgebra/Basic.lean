@@ -10,6 +10,7 @@ public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Topology.Algebra.Star.Unitary
 public import Mathlib.Topology.MetricSpace.ProperSpace
 public import Mathlib.Analysis.Normed.Operator.Mul
+import TauCeti.Topology.Algebra.Module.Span
 
 /-!
 # Unit and unitary norms in C⋆-rings
@@ -27,9 +28,13 @@ is compact, are Mathlib's `CStarRing.norm_le_one_of_mem_unitary` and `isCompact_
 * `IsStarProjection.norm_eq_one`: a nonzero star projection of a C⋆-ring has norm `1`.
 * `CStarRing.norm_one_le`: `‖1‖ ≤ 1` in any unital C⋆-ring, including the trivial one, where
   Mathlib's `CStarRing.norm_one` (which needs `Nontrivial`) does not apply.
+* `CStarRing.norm_star_mul_sub_one_of_mem_unitary`: for unitary `u`, the distance from
+  `star u * x` to `1` equals the distance from `x` to `u`.
 * `CStarRing.norm_unitary_conj`: unitary conjugation preserves the norm in a C⋆-ring.
 * `CStarRing.norm_unitary_conj_sub`: unitary conjugation preserves the norm of a difference in a
   C⋆-ring.
+* `CStarRing.norm_star_mul_mul_sub_star_mul_mul_le`: the conjugates `star u * x * u` and
+  `star v * x * v` by unitary elements differ in norm by at most `2 * ‖x‖ * ‖u - v‖`.
 * `CStarRing.norm_average_unitary_conj_le`: an average of unitary conjugates is a contraction.
 * `CStarRing.norm_inv_norm_sq_smul_star_mul_self`: normalizing `x⋆ x` by `‖x‖ ^ 2` gives an
   element of norm `1`.
@@ -38,6 +43,8 @@ is compact, are Mathlib's `CStarRing.norm_le_one_of_mem_unitary` and `isCompact_
   `E ↦ a * E * a` is `‖a‖ ^ 2` in a C⋆-ring.
 * `TauCeti.norm_star_mul_self_sub_one_le`: `‖star a * a - 1‖ ≤ ‖a - 1‖ * (2 + ‖a - 1‖)` in any
   seminormed ring with isometric star.
+* `TauCeti.eq_zero_of_mul_eq_zero_of_dense_span`: in a C⋆-ring, an element which annihilates a set
+  with dense span is zero.
 -/
 
 public section
@@ -61,6 +68,18 @@ theorem TauCeti.norm_star_mul_self_sub_one_le {A : Type*} [SeminormedRing A] [St
         (norm_add₃_le).trans (by gcongr; exact norm_mul_le _ _)
     _ = ‖a - 1‖ * (2 + ‖a - 1‖) := by rw [norm_star]; ring
 
+/-- In a C⋆-ring, an element `a` with `a * s = 0` for all `s` in a set with dense span is zero. -/
+theorem TauCeti.eq_zero_of_mul_eq_zero_of_dense_span {R A : Type*} [Semiring R]
+    [NonUnitalNormedRing A] [StarRing A] [CStarRing A] [Module R A] [SMulCommClass R A A]
+    {S : Set A} (hS : Dense (Submodule.span R S : Set A)) {a : A} (h : ∀ s ∈ S, a * s = 0) :
+    a = 0 := by
+  have hc : Continuous (LinearMap.mulLeft R a) :=
+    (continuous_const_mul a).congr fun x ↦ (LinearMap.mulLeft_apply R a x).symm
+  have := hc.apply_mem_of_dense_span hS (p := ⊥) isClosed_singleton
+    (fun s hs ↦ by rw [LinearMap.mulLeft_apply, h s hs]; exact zero_mem _) (star a)
+  rw [LinearMap.mulLeft_apply, Submodule.mem_bot] at this
+  exact mul_star_self_eq_zero.1 this
+
 namespace CStarRing
 
 variable {E : Type*} [NormedRing E] [StarRing E] [CStarRing E]
@@ -70,6 +89,13 @@ theorem norm_one_le : ‖(1 : E)‖ ≤ 1 := by
   rcases subsingleton_or_nontrivial E with hE | hE
   · simp [Subsingleton.elim (1 : E) 0]
   · exact norm_one.le
+
+/-- For unitary `u`, left multiplication by `star u` takes the distance from `x` to `u` to
+the distance from `star u * x` to `1`. -/
+theorem norm_star_mul_sub_one_of_mem_unitary {u : E} (hu : u ∈ unitary E) (x : E) :
+    ‖star u * x - 1‖ = ‖x - u‖ := by
+  rw [← Unitary.star_mul_self_of_mem hu, ← mul_sub]
+  exact norm_mem_unitary_mul _ (Unitary.star_mem hu)
 
 /-- Conjugation by a unitary element in a C⋆-ring preserves the norm. -/
 @[simp]
@@ -82,6 +108,24 @@ theorem norm_unitary_conj (u : unitary E) (x : E) :
 theorem norm_unitary_conj_sub (u : unitary E) (x y : E) :
     ‖(u : E) * x * star (u : E) - (u : E) * y * star (u : E)‖ = ‖x - y‖ := by
   rw [← sub_mul, ← mul_sub, norm_unitary_conj]
+
+/-- In a C⋆-ring, the conjugates of `x` by unitary elements `u` and `v` differ in norm by at most
+`2 * ‖x‖ * ‖u - v‖`. -/
+theorem norm_star_mul_mul_sub_star_mul_mul_le {u v : E} (hu : u ∈ unitary E)
+    (hv : v ∈ unitary E) (x : E) :
+    ‖star u * x * u - star v * x * v‖ ≤ 2 * ‖x‖ * ‖u - v‖ := by
+  have h : star u * x * u - star v * x * v = star (u - v) * x * u + star v * (x * (u - v)) := by
+    rw [star_sub]
+    noncomm_ring
+  rw [h]
+  calc _ ≤ ‖star (u - v) * x‖ + ‖x * (u - v)‖ := by
+        refine (norm_add_le _ _).trans_eq ?_
+        rw [norm_mul_mem_unitary _ hu, norm_mem_unitary_mul _ (Unitary.star_mem hv)]
+    _ ≤ ‖u - v‖ * ‖x‖ + ‖x‖ * ‖u - v‖ := by
+        gcongr
+        · exact (norm_mul_le _ _).trans_eq (by rw [norm_star])
+        · exact norm_mul_le _ _
+    _ = 2 * ‖x‖ * ‖u - v‖ := by ring
 
 /-- In a C⋆-ring, an average of unitary conjugates is a contraction: it has norm at most `‖x‖`. -/
 theorem norm_average_unitary_conj_le {𝕜 ι : Type*} [RCLike 𝕜] [NormedAlgebra 𝕜 E] (x : E)
@@ -96,7 +140,8 @@ theorem norm_average_unitary_conj_le {𝕜 ι : Type*} [RCLike 𝕜] [NormedAlge
     _ = s.card * ‖x‖ := by simp only [norm_unitary_conj, Finset.sum_const, nsmul_eq_mul]
 
 /-- Normalizing `x⋆ x` by `‖x‖ ^ 2` gives an element of norm `1`. -/
-theorem norm_inv_norm_sq_smul_star_mul_self [NormedSpace ℝ E] {x : E} (hx : x ≠ 0) :
+theorem norm_inv_norm_sq_smul_star_mul_self {R : Type*} [NonUnitalNormedRing R] [StarRing R]
+    [CStarRing R] [NormedSpace ℝ R] {x : R} (hx : x ≠ 0) :
     ‖(‖x‖ ^ 2)⁻¹ • (star x * x)‖ = 1 := by
   simp [norm_smul, norm_star_mul_self, ← sq, hx]
 

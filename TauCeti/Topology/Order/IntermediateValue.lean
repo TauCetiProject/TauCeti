@@ -9,12 +9,14 @@ public import Mathlib.Algebra.Order.Archimedean.Defs
 public import Mathlib.Algebra.Ring.Periodic
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.Order.IntermediateValue
+public import Mathlib.Topology.Order.Lattice
 import Mathlib.Algebra.AddConstMap.Basic
 import Mathlib.Order.CompleteLatticeIntervals
 import Mathlib.Topology.MetricSpace.Lipschitz
 import Mathlib.Topology.Order.Compact
 import Mathlib.Topology.Order.MonotoneConvergence
 import TauCeti.Algebra.Order.Archimedean.Basic
+import TauCeti.Order.Interval.Set.Subdivision
 import TauCeti.Topology.Order.ProjIcc
 import TauCeti.Topology.Separation.InvFunOn
 
@@ -49,6 +51,15 @@ uniform order statements:
   space with empty interior has at most one point.
 * `IsPreconnected.subsingleton_image_of_interior_eq_empty`: a continuous function on `s` with values
   in a set with empty interior, for instance a null set of `ℝ`, is constant on `s`.
+* `TauCeti.isPreconnected_Ici_of_preconnectedSpace` and
+  `TauCeti.isPreconnected_Iic_of_preconnectedSpace`: the closed rays `[a, ∞)` and `(-∞, a]` of a
+  preconnected space are preconnected if the supremum, respectively the infimum, is continuous.
+* `IsUpperSet.isPreconnected` and `IsLowerSet.isPreconnected`: the same for every upper,
+  respectively lower, set. In particular the complement of a minimal, respectively maximal, element
+  is preconnected (`IsMin.isPreconnected_compl_singleton`, `IsMax.isPreconnected_compl_singleton`).
+* `IsPreconnected.isMin_or_isMax`: if the complement of a point of a linearly ordered space is
+  preconnected, then the point is the least or the greatest element. In a preconnected space the
+  converse holds as well (`TauCeti.isPreconnected_compl_singleton_iff_isMin_or_isMax`).
 * `TauCeti.isTotallyDisconnected_of_interior_eq_empty`: a subset of a linearly ordered space with
   empty interior is totally disconnected; `TauCeti.isTotallyDisconnected_iff_interior_eq_empty`:
   in a nontrivial densely ordered conditionally complete linear order, such as `ℝ`, the converse
@@ -103,14 +114,18 @@ On `[a, b]`, the inverse
 `invFunOn f (Icc a b)` of a continuous, strictly increasing `f` is continuous on `[f a, f b]`,
 `StrictMonoOn.continuousOn_invFunOn_Icc`. A left inverse `g` of such an `f` on `[a, b]` is also a
 right inverse just to the right of `f a`, and tends to `a` there,
-`StrictMonoOn.eventually_apply_and_tendsto_of_leftInvOn`. If `γ = Γ ∘ θ` on `[[a, b]]` with `θ`
+`StrictMonoOn.eventually_apply_and_tendsto_of_leftInvOn`. At an endpoint where a continuous
+function diverges, its left inverse approaches the endpoint from below,
+`ContinuousOn.tendsto_nhdsLT_of_leftInvOn`. If `γ = Γ ∘ θ` on `[[a, b]]` with `θ`
 continuous there, then `Γ` maps `[[θ a, θ b]]` into `γ '' [[a, b]]`,
 `Set.EqOn.image_uIcc_subset_image`.
 
 A continuous antiperiodic function, `f (x + c) = -f x`, vanishes somewhere on `[[a, a + c]]` for
 every `a`, `Function.Antiperiodic.exists_mem_uIcc_eq_zero`. A continuous function on the subtype
 `[a, b]` whose values at `p ≤ q` have a nonpositive product vanishes somewhere in `[p, q]`,
-`Continuous.exists_mem_Icc_eq_zero_of_mul_nonpos`.
+`Continuous.exists_mem_Icc_eq_zero_of_mul_nonpos`. If its values change sign strictly between
+consecutive points of a monotone family `x₀ ≤ ⋯ ≤ x_k`, it has `k` zeros `z₀ < ⋯ < z_{k-1}` with
+`xᵢ < zᵢ < xᵢ₊₁`, `Continuous.exists_strictMono_eq_zero_of_mul_neg`.
 
 A continuous map from a preconnected additive group to an Archimedean linearly ordered additive
 group that shifts by a nonzero constant over a fixed step is surjective,
@@ -376,6 +391,56 @@ theorem IsPreconnected.subsingleton_image_of_interior_eq_empty (hs : IsPreconnec
 
 namespace TauCeti
 
+/-- In a preconnected space with a continuous supremum, for instance in a preconnected linearly
+ordered space, the closed ray `[a, ∞)` is preconnected. Mathlib's `isPreconnected_Ici` is for a
+densely ordered conditionally complete linear order. -/
+@[to_dual /-- In a preconnected space with a continuous infimum, for instance in a preconnected
+linearly ordered space, the closed ray `(-∞, a]` is preconnected. Mathlib's `isPreconnected_Iic` is
+for a densely ordered conditionally complete linear order. -/]
+theorem isPreconnected_Ici_of_preconnectedSpace {L : Type*} [TopologicalSpace L]
+    [PreconnectedSpace L] [SemilatticeSup L] [ContinuousSup L] {a : L} :
+    IsPreconnected (Ici a) := by
+  have hr : range (a ⊔ ·) = Ici a :=
+    (range_subset_iff.2 fun _ ↦ le_sup_left).antisymm fun x hx ↦ ⟨x, sup_eq_right.2 hx⟩
+  exact hr ▸ isPreconnected_range (continuous_const.sup continuous_id)
+
+/-- In a preconnected space with a continuous supremum, for instance in a preconnected linearly
+ordered space, every upper set is preconnected. -/
+@[to_dual /-- In a preconnected space with a continuous infimum, for instance in a preconnected
+linearly ordered space, every lower set is preconnected. -/]
+theorem _root_.IsUpperSet.isPreconnected {L : Type*} [TopologicalSpace L] [PreconnectedSpace L]
+    [SemilatticeSup L] [ContinuousSup L] {t : Set L} (ht : IsUpperSet t) : IsPreconnected t :=
+  isPreconnected_of_forall_pair fun y hy z hz ↦
+    ⟨Ici y ∪ Ici z, union_subset (ht.Ici_subset hy) (ht.Ici_subset hz), .inl self_mem_Ici,
+      .inr self_mem_Ici, isPreconnected_Ici_of_preconnectedSpace.union (y ⊔ z) le_sup_left
+        le_sup_right isPreconnected_Ici_of_preconnectedSpace⟩
+
+/-- In a preconnected space with a continuous supremum, for instance in a preconnected linearly
+ordered space, the complement of a minimal element is preconnected. -/
+@[to_dual /-- In a preconnected space with a continuous infimum, for instance in a preconnected
+linearly ordered space, the complement of a maximal element is preconnected. -/]
+theorem _root_.IsMin.isPreconnected_compl_singleton {L : Type*} [TopologicalSpace L]
+    [PreconnectedSpace L] [SemilatticeSup L] [ContinuousSup L] {x : L} (hx : IsMin x) :
+    IsPreconnected {x}ᶜ :=
+  IsUpperSet.isPreconnected fun _ _ hyz hy hzx ↦ hy (hx.eq_of_le (hyz.trans_eq hzx))
+
+/-- If the complement of a point of a linearly ordered space is preconnected, then the point is the
+least or the greatest element. -/
+theorem _root_.IsPreconnected.isMin_or_isMax {x : α} (h : IsPreconnected {x}ᶜ) :
+    IsMin x ∨ IsMax x := by
+  by_contra! hx
+  obtain ⟨a, ha⟩ := not_isMin_iff.1 hx.1
+  obtain ⟨b, hb⟩ := not_isMax_iff.1 hx.2
+  exact h.ordConnected.out ha.ne hb.ne' ⟨ha.le, hb.le⟩ rfl
+
+/-- In a preconnected linearly ordered space, the points whose complement is preconnected are the
+least and the greatest element, if there are any. -/
+@[simp]
+theorem isPreconnected_compl_singleton_iff_isMin_or_isMax [PreconnectedSpace α] {x : α} :
+    IsPreconnected {x}ᶜ ↔ IsMin x ∨ IsMax x :=
+  ⟨IsPreconnected.isMin_or_isMax, fun h ↦ h.elim IsMin.isPreconnected_compl_singleton
+    IsMax.isPreconnected_compl_singleton⟩
+
 /-- A subset with empty interior of a linearly ordered space is totally disconnected. -/
 theorem isTotallyDisconnected_of_interior_eq_empty {t : Set α} (ht : interior t = ∅) :
     IsTotallyDisconnected t := fun _u hut hu ↦
@@ -560,6 +625,16 @@ theorem Function.Antiperiodic.exists_mem_uIcc_eq_zero [ConditionallyCompleteLine
     · exact .inl ⟨h', Left.nonneg_neg_iff.2 h'⟩
   exact intermediate_value_uIcc hf h0
 
+/-- A continuous function starting at or above a level and avoiding it on `[a, b)` stays
+at or above that level throughout `[a, b]`. -/
+theorem ContinuousOn.le_of_forall_Ico_ne [ConditionallyCompleteLinearOrder X] [OrderTopology X]
+    [DenselyOrdered X] {f : X → α} {a b x : X} {c : α} (hf : ContinuousOn f (Icc a b))
+    (ha : c ≤ f a) (hne : ∀ y ∈ Ico a b, f y ≠ c) (hx : x ∈ Icc a b) : c ≤ f x := by
+  by_contra! hneg
+  obtain ⟨y, hy, hfy⟩ := intermediate_value_Ico' hx.1 (hf.mono (Icc_subset_Icc_right hx.2))
+    ⟨hneg, ha⟩
+  exact hne y ⟨hy.1, hy.2.trans_le hx.2⟩ hfy
+
 /-- The intermediate value theorem on the subtype `[a, b]`: a continuous function on `[a, b]`
 whose values at `p ≤ q` have a nonpositive product vanishes somewhere in `[p, q]`. -/
 theorem Continuous.exists_mem_Icc_eq_zero_of_mul_nonpos [ConditionallyCompleteLinearOrder X]
@@ -578,6 +653,24 @@ theorem Continuous.exists_mem_Icc_eq_zero_of_mul_nonpos [ConditionallyCompleteLi
   have htab : t ∈ Icc a b := ⟨p.property.1.trans ht.1, ht.2.trans q.property.2⟩
   rw [Function.comp_apply, projIcc_of_mem hab htab] at ht0
   exact ⟨⟨t, htab⟩, ht, ht0⟩
+
+/-- If a continuous function on the subtype `[a, b]` changes sign strictly between consecutive
+points of a monotone family `x₀ ≤ x₁ ≤ ⋯ ≤ x_k`, then it has `k` zeros `z₀ < z₁ < ⋯ < z_{k-1}`,
+with `zᵢ` strictly between `xᵢ` and `xᵢ₊₁`. -/
+theorem Continuous.exists_strictMono_eq_zero_of_mul_neg [ConditionallyCompleteLinearOrder X]
+    [OrderTopology X] [DenselyOrdered X] [Ring α] [IsStrictOrderedRing α] {a b : X}
+    {g : Icc a b → α} (hg : Continuous g) {k : ℕ} {x : Fin (k + 1) → Icc a b} (hx : Monotone x)
+    (h : ∀ i : Fin k, g (x i.castSucc) * g (x i.succ) < 0) :
+    ∃ z : Fin k → Icc a b, StrictMono z ∧ (∀ i, z i ∈ Ioo (x i.castSucc) (x i.succ)) ∧
+      ∀ i, g (z i) = 0 := by
+  have hzero (i : Fin k) : ∃ z ∈ Ioo (x i.castSucc) (x i.succ), g z = 0 := by
+    obtain ⟨z, ⟨hz₁, hz₂⟩, hz⟩ :=
+      hg.exists_mem_Icc_eq_zero_of_mul_nonpos (hx (Fin.castSucc_le_succ i)) (h i).le
+    refine ⟨z, ⟨hz₁.lt_of_ne ?_, hz₂.lt_of_ne ?_⟩, hz⟩ <;> rintro rfl
+    · exact (h i).ne (by rw [hz, zero_mul])
+    · exact (h i).ne (by rw [hz, mul_zero])
+  choose z hz hz0 using hzero
+  exact ⟨z, fun i j hij ↦ hx.lt_of_lt_succ_of_castSucc_lt hij (hz i).2 (hz j).1, hz, hz0⟩
 
 /-- A continuous function from a preconnected additive group to an Archimedean linearly ordered
 additive group satisfying `f (x + T) = f x + a` with `a ≠ 0` is surjective. -/
@@ -704,6 +797,26 @@ theorem StrictMonoOn.continuousOn_invFunOn_Icc {α β : Type*} [ConditionallyCom
   · -- On an empty interval the inverse is constant.
     refine continuousOn_const.congr fun y _ ↦ Function.invFunOn_neg ?_
     simp [Icc_eq_empty hba.not_ge]
+
+/-- If a continuous function tends to positive infinity from the left at `T`,
+a left inverse on a left neighbourhood tends to `T` from below. -/
+theorem ContinuousOn.tendsto_nhdsLT_of_leftInvOn {α β : Type*}
+    [ConditionallyCompleteLinearOrder α] [TopologicalSpace α] [OrderTopology α] [DenselyOrdered α]
+    [LinearOrder β] [TopologicalSpace β] [OrderClosedTopology β]
+    {f : α → β} {g : β → α} {s : Set α} {T : α} [NeBot (𝓝[<] T)]
+    (hf : ContinuousOn f s) (hg : LeftInvOn g f s) (hs : s ∈ 𝓝[<] T)
+    (ht : Tendsto f (𝓝[<] T) atTop) : Tendsto g atTop (𝓝[<] T) := by
+  intro u hu
+  obtain ⟨x, hx⟩ := Filter.nonempty_of_mem (self_mem_nhdsWithin (a := T) (s := Iio T))
+  obtain ⟨a, ha, hau⟩ := (mem_nhdsLT_iff_exists_Ioo_subset' (mem_Iio.mp hx)).mp
+    (inter_mem hs hu)
+  obtain ⟨b, hab, hb⟩ := exists_between ha
+  have him := isPreconnected_Ioo.intermediate_value_Ici
+    (mem_Ioo.mpr ⟨hab, hb⟩) (le_principal_iff.mpr (Ioo_mem_nhdsLT ha))
+    (hf.mono (hau.trans inter_subset_left)) ht
+  have hmap := (hg.mono (hau.trans inter_subset_left)).mapsTo him
+  exact mem_map_iff_exists_image.mpr
+    ⟨_, Ici_mem_atTop _, hmap.image_subset.trans (hau.trans inter_subset_right)⟩
 
 /-- If `f` is continuous and strictly increasing on `[a, b]`, with `a < b`, and `g` is a left
 inverse of `f` there, then `g` is also a right inverse of `f` just to the right of `f a`, and

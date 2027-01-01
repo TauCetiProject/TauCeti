@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.Congruence.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
-import TauCeti.Algebra.AlgebraicGroup.SpecialOrthogonal.Reductive
-import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.ConstantForm.DetKernel.Reductive
 
 /-!
 # Reductivity of `SO_l^J`
@@ -19,12 +18,9 @@ preserving the antidiagonal form `J_l`, is isomorphic to that of the special ort
 `SO_l` of the identity form
 (`TauCeti.AntidiagonalSpecialOrthogonal.coordinateHopfAlgebraIsoSpecialOrthogonal`).
 
-Now let `k` be a field of characteristic different from two. Its algebraic closure `K` contains a
-square root of `-1`, so the geometric fibre of `SO_l^J` is isomorphic to `SO_l` over `K`, which
-is reductive
-(`TauCeti.SpecialOrthogonal.reductiveCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra`).
-Reductivity is tested on the geometric fibre, so `SO_l^J` is reductive over `k`, whether or not `k`
-itself contains a square root of `-1`.
+Over a field of characteristic different from two, `J_l` is symmetric and nonsingular.
+Reductivity of `SO_l^J` therefore follows from the general theorem for determinant-one
+groups of nonsingular symmetric forms, even when the field has no square root of `-1`.
 
 ## Main declarations
 
@@ -37,8 +33,6 @@ itself contains a square root of `-1`.
 public section
 
 open CategoryTheory
-
-open scoped TensorProduct
 
 namespace TauCeti.AntidiagonalSpecialOrthogonal
 
@@ -73,17 +67,15 @@ claimed here for odd `l` in characteristic two. -/
 theorem reductiveCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra (k : Type u) [Field k]
     [NeZero (2 : k)] (l : ℕ) :
     reductiveCommHopfAlgProperty k (finiteTypeCoordinateHopfAlgebra k l) := by
-  -- The algebraic closure `K` contains a square root of `-1`, so the geometric fibre of `SO_l^J`
-  -- is isomorphic to `SO_l` over `K`, which is reductive; reductivity then descends to `k`.
-  let K := AlgebraicClosure k
-  let _ : NeZero (2 : K) := ⟨by
-    simpa only [map_ofNat] using (map_ne_zero (algebraMap k K)).2 (NeZero.ne (2 : k))⟩
-  let _ : Invertible (2 : K) := invertibleOfNonzero (NeZero.ne _)
-  obtain ⟨i, hi⟩ := IsAlgClosed.exists_pow_nat_eq (-1 : K) two_pos
-  exact reductiveCommHopfAlgProperty.of_baseChange (K := K) <|
-    (reductiveCommHopfAlgProperty K).prop_of_iso
-      ((finiteTypeCoordinateHopfAlgebraIsoSpecialOrthogonal l (by rw [← hi, sq])).symm ≪≫
-        (finiteTypeCoordinateHopfAlgebraBaseChangeIso k l K).symm)
-      (SpecialOrthogonal.reductiveCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra K l)
+  have h : finiteTypeCoordinateHopfAlgebra k l =
+      ConstantForm.finiteTypeDetKernelCoordinateHopfAlgebra k l (formMatrix k l) := by
+    apply ObjectProperty.FullSubcategory.ext
+    rw [finiteTypeCoordinateHopfAlgebra_obj,
+      ConstantForm.finiteTypeDetKernelCoordinateHopfAlgebra_obj, coordinateHopfAlgebra,
+      ConstantForm.detKernelCoordinateHopfAlgebra,
+      definingHopfIdeal_def, ConstantForm.detKernelHopfIdeal_def]
+  rw [h]
+  exact ConstantForm.reductiveCommHopfAlgProperty_finiteTypeDetKernelCoordinateHopfAlgebra
+    (transpose_formMatrix k l) isUnit_det_formMatrix.ne_zero
 
 end TauCeti.AntidiagonalSpecialOrthogonal

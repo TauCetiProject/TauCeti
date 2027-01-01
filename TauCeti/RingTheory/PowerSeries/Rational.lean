@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.LinearRecurrence
 public import Mathlib.Algebra.Polynomial.Splits
 public import Mathlib.RingTheory.Algebraic.Defs
+public import Mathlib.RingTheory.PowerSeries.Catalan
 public import Mathlib.RingTheory.PowerSeries.Exp
 public import TauCeti.RingTheory.PowerSeries.Hadamard
 import Mathlib.Algebra.Polynomial.PartialFractions
@@ -19,8 +20,10 @@ import TauCeti.Algebra.LinearRecurrence.NatShift
 import TauCeti.Algebra.Polynomial.CommonXPower
 import TauCeti.RingTheory.PowerSeries.Algebraic.Basic
 import TauCeti.RingTheory.PowerSeries.Basic
+import TauCeti.RingTheory.PowerSeries.Catalan
 import TauCeti.RingTheory.PowerSeries.Exp.Transcendental
 import TauCeti.RingTheory.PowerSeries.Geometric.Basic
+import TauCeti.RingTheory.PowerSeries.LinearRecurrence
 
 /-!
 # Rational power series
@@ -56,9 +59,15 @@ combination of polynomials and of the series `∑ (m + n).choose m cⁿ Xⁿ = (
 * `PowerSeries.isRational_mk_coeff_add_iff`: a series is rational iff its `m`-th shift is.
 * `PowerSeries.IsRational.isAlgebraic`: over a nontrivial ring, rational series are algebraic over
   the polynomials; if it is a `ℚ`-algebra, `exp` is not rational (`PowerSeries.not_isRational_exp`).
+* `PowerSeries.not_isRational_map_catalanSeries`: the Catalan series is not rational over any
+  nontrivial commutative ring.
 * `PowerSeries.exists_eq_X_pow_mul_and_mul_eq`: over any semiring, a denominator `Q ≠ 0` of a
   rational series is `Xᵏ Q₀` for a denominator `Q₀` with nonzero constant coefficient.
 * `PowerSeries.isRational_iff_exists_ne_zero`: over a field, any nonzero denominator is allowed.
+* `PowerSeries.isRational_mk_of_sum_coeff_mul_eq_zero`: over a field, if the sequence `(aₙ)`
+  satisfies the recurrence read off from a nonzero polynomial, then `∑ aₙ Xⁿ` is rational.
+  `PowerSeries.isRational_mk_natCast_of_sum_coeff_mul_eq_zero`: the case of the restriction to `ℕ`
+  of a function on `ℤ`.
 * `PowerSeries.IsRational.map`, `PowerSeries.IsRational.rescale`: rationality is preserved by ring
   homomorphisms of the coefficients and by rescaling the variable.
 * `PowerSeries.IsRational.hadamard`: the Hadamard product of two rational series is rational.
@@ -78,6 +87,11 @@ combination of polynomials and of the series `∑ (m + n).choose m cⁿ Xⁿ = (
 * J. Berstel and C. Reutenauer, *Noncommutative Rational Series with Applications*, Cambridge
   University Press, 2011, Chapter 1, pp. 3–28 (description of such series, in noncommuting
   variables, by finitely generated stable submodules).
+* AxiomMath/EnumerativeCombinatorics (Colin Defant, Apache 2.0), commit
+  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`: the statement of
+  `PowerSeries.isRational_mk_natCast_of_sum_coeff_mul_eq_zero` is adapted from
+  `exists_isExpansion_mk_and_isExpansion_negSeries_neg_ratFuncInvX` in
+  `EnumerativeCombinatorics/RationalSeries/Reciprocity.lean`.
 
 Stanley proves the closure under Hadamard products over `ℂ`, writing the coefficients as sums of
 polynomials times exponentials, which needs the roots of the denominator. The proof here uses
@@ -219,6 +233,37 @@ theorem IsRational.isAlgebraic [Nontrivial R] (hf : IsRational f) : IsAlgebraic 
 @[simp]
 theorem not_isRational_exp [Nontrivial R] [Algebra ℚ R] : ¬ IsRational (exp R) :=
   fun h ↦ transcendental_exp R h.isAlgebraic
+
+variable (R) in
+/-- The Catalan series is not rational over any nontrivial commutative ring. -/
+@[simp]
+theorem not_isRational_map_catalanSeries [Nontrivial R] :
+    ¬ IsRational (map (Nat.castRingHom R) catalanSeries) := by
+  intro hR
+  -- Reduce modulo a maximal ideal, so that degrees are additive.
+  obtain ⟨m, hm⟩ := Ideal.exists_maximal R
+  obtain ⟨P, Q, hQ₀, h⟩ := hR.map (Ideal.Quotient.mk m)
+  rw [← RingHom.comp_apply, ← map_comp, RingHom.eq_natCast' (RingHom.comp _ _)] at h
+  have hQ : Q ≠ 0 := fun h0 ↦ hQ₀.ne_zero (by rw [h0, Polynomial.coeff_zero])
+  have hrel : Polynomial.X * P ^ 2 + Q ^ 2 = P * Q := by
+    apply Polynomial.coe_injective (R ⧸ m)
+    push_cast
+    rw [← h]
+    linear_combination (Q : (R ⧸ m)⟦X⟧) ^ 2 * X_mul_map_catalanSeries_sq_sub_add_one (R ⧸ m)
+  have hP : P ≠ 0 := by
+    rintro rfl
+    simp [hQ] at hrel
+  have h₁ : (Polynomial.X * P ^ 2).natDegree = 2 * P.natDegree + 1 := by
+    rw [Polynomial.natDegree_X_mul (pow_ne_zero 2 hP), Polynomial.natDegree_pow]
+  have h₂ : (Q ^ 2).natDegree = 2 * Q.natDegree := Polynomial.natDegree_pow Q 2
+  have h₃ : (P * Q).natDegree = P.natDegree + Q.natDegree := Polynomial.natDegree_mul hP hQ
+  rw [← hrel] at h₃
+  -- One of `X P²` and `Q²` has larger degree than the other and than `P Q`.
+  rcases le_or_gt Q.natDegree P.natDegree with hle | hlt
+  · rw [Polynomial.natDegree_add_eq_left_of_natDegree_lt (by omega)] at h₃
+    omega
+  · rw [Polynomial.natDegree_add_eq_right_of_natDegree_lt (by omega)] at h₃
+    omega
 
 /-! ### Linear recurrences -/
 
@@ -373,6 +418,24 @@ theorem isRational_iff_exists_ne_zero :
   refine ⟨fun ⟨P, Q, hQ, h⟩ ↦ ⟨P, Q, fun h0 ↦ by simp [h0] at hQ, h⟩, fun ⟨P, Q, hQ, h⟩ ↦ ?_⟩
   obtain ⟨-, Q₀, P₀, -, hQ₀, h₀⟩ := exists_eq_X_pow_mul_and_mul_eq hQ h
   exact ⟨P₀, Q₀, hQ₀.isUnit, h₀⟩
+
+/-- If a sequence `a` in a field satisfies the recurrence `∑_{i ≤ d} Qᵢ a(n + d - i) = 0` for all
+`n`, for a polynomial `Q ≠ 0` of degree at most `d`, then `∑ a(n) Xⁿ` is rational. The coefficients
+`Q₀` and `Q_d` may be zero. -/
+theorem isRational_mk_of_sum_coeff_mul_eq_zero {Q : K[X]} {d : ℕ} (hQ : Q.natDegree ≤ d)
+    (hQ0 : Q ≠ 0) {a : ℕ → K}
+    (ha : ∀ n, ∑ i ∈ Finset.range (d + 1), Q.coeff i * a (n + d - i) = 0) : IsRational (mk a) := by
+  obtain ⟨P, -, hP⟩ := (exists_coe_mul_mk_eq_iff hQ a).2 ha
+  exact isRational_iff_exists_ne_zero.2 ⟨P, Q, hQ0, by rw [mul_comm, hP]⟩
+
+/-- If `f : ℤ → K` satisfies the recurrence `∑_{i ≤ d} Qᵢ f(n + d - i) = 0` at every natural number
+`n`, for a polynomial `Q ≠ 0` of degree at most `d`, then `∑_{n ≥ 0} f(n) Xⁿ` is a rational series.
+This is `PowerSeries.isRational_mk_of_sum_coeff_mul_eq_zero` for the restriction of `f` to `ℕ`. -/
+theorem isRational_mk_natCast_of_sum_coeff_mul_eq_zero {Q : K[X]} {d : ℕ} (hQ : Q.natDegree ≤ d)
+    (hQ0 : Q ≠ 0) {f : ℤ → K}
+    (hf : ∀ n : ℕ, ∑ i ∈ Finset.range (d + 1), Q.coeff i * f (n + d - i) = 0) :
+    IsRational (mk fun n : ℕ ↦ f n) :=
+  isRational_mk_of_sum_coeff_mul_eq_zero hQ hQ0 (TauCeti.sum_coeff_mul_natCast_eq_zero hf)
 
 /-- The inverse of a rational series over a field is rational. This includes the value `f⁻¹ = 0`
 for a series `f` with constant coefficient `0`. -/

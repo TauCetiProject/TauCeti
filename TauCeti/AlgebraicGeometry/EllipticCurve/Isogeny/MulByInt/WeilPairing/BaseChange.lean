@@ -46,6 +46,9 @@ translation by `f S`,
   field.
 * `WeierstrassCurve.weilPairing_torsionByCongr_cast`: the Weil pairing is unchanged when the curve
   is transported along an equality.
+* `WeierstrassCurve.coe_weilPairing_torsionBaseChange`: the Weil pairing of a curve over a base ring
+  `k` is carried along a `k`-embedding `ψ : F → K`, `e_N(ψ P, ψ Q) = ψ (e_N(P, Q))`, for the map
+  `WeierstrassCurve.torsionBaseChange`.
 
 ## References
 
@@ -55,6 +58,7 @@ translation by `f S`,
 public section
 
 open TauCeti TauCeti.Isogeny AlgebraicGeometry
+open scoped WeierstrassCurve
 
 namespace WeierstrassCurve
 
@@ -81,8 +85,9 @@ theorem principal_map_eq_weilPairingDivisor {n : ℤ} (hchar : (n : F) ≠ 0)
   obtain ⟨R₀, hR₀⟩ := W.toAffine.exists_point_zsmul_eq_of_zsmul_eq_zero hchar hT
   -- write both divisors as sums over the `n`-torsion, `∑_{n • S = O} ((R₀ + S) - (S))`
   rw [weilPairingDivisor_eq_sum W hchar hR₀] at hg
-  rw [weilPairingDivisor_eq_sum (W.map f) hcharK
-    (R₀ := R₀.mapAlong f f.injective) (by rw [← Point.mapAlong_zsmul, hR₀])]
+  rw [← Point.mapAlongHom_apply, weilPairingDivisor_map_eq_sum W (W.map f) hchar hcharK
+    (Point.mapAlongHom f f.injective) (W.torsionMapAlong_bijective f hchar)
+    (fun S ↦ by simp) hR₀]
   set s₀ := (finite_setOf_zsmul_eq W (psiFunctionField_ne_zero W hchar) 0).toFinset
   -- present the divisor of `g` as the pushforward of a divisor on points, the form taken by
   -- `principal_map_eq_pushforward`
@@ -93,17 +98,7 @@ theorem principal_map_eq_weilPairingDivisor {n : ℤ} (hchar : (n : F) ≠ 0)
     simp [map_sum]
   rw [hpush] at hg
   rw [FunctionField.principal_map_eq_pushforward W.toAffine f hg]
-  simp only [map_sum, map_sub, WeilDivisor.pushforward_ofPoint, Point.mapAlong_add]
-  -- the `n`-torsion of `W` maps bijectively onto that of `W.map f`
-  refine Finset.sum_nbij (fun S ↦ S.mapAlong f f.injective) (fun S hS ↦ ?_)
-    (Point.mapAlong_injective f f.injective).injOn (fun S' hS' ↦ ?_) fun _ _ ↦ rfl
-  · simp only [s₀, Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at hS ⊢
-    rw [← Point.mapAlong_zsmul, hS, Point.mapAlong_zero]
-  · simp only [Set.Finite.coe_toFinset, Set.mem_ofPred_eq] at hS'
-    obtain ⟨S, hS⟩ := (W.torsionMapAlong_bijective f hchar).2
-      ⟨S', (Submodule.mem_torsionBy_iff _ _).mpr hS'⟩
-    refine ⟨S, ?_, by simpa using congrArg Subtype.val hS⟩
-    simp [s₀]
+  simp only [map_sum, map_sub, WeilDivisor.pushforward_ofPoint, Point.mapAlongHom_apply]
 
 /-- **The Weil pairing is functorial under change of field** (Silverman III.8.1): for a
 homomorphism `f` of separably closed fields and `N` invertible,
@@ -148,6 +143,31 @@ theorem weilPairing_torsionByCongr_cast {V₁ V₂ : WeierstrassCurve F} [V₁.I
         (AddEquiv.cast (M := fun V : WeierstrassCurve F ↦ V.toAffine.Point) rfl) N R = R :=
     Subtype.ext (by simp)
   rw [hc, hc]
+
+section AlgHom
+
+/-! ### Base changes of a curve along an embedding -/
+
+omit f
+
+variable {k : Type*} [CommRing k] [Algebra k F] [Algebra k K] (C : WeierstrassCurve k)
+  (ψ : F →ₐ[k] K)
+
+/-- **The Weil pairing of a curve over `k` is compatible with `k`-embeddings** (Silverman
+III.8.1): `e_N(ψ P, ψ Q) = ψ (e_N(P, Q))`. -/
+theorem coe_weilPairing_torsionBaseChange [(C⁄F).IsElliptic] [(C⁄K).IsElliptic] (N : ℕ)
+    [NeZero N] (hF : (N : F) ≠ 0) (hK : (N : K) ≠ 0)
+    (P Q : AddSubgroup.torsionBy (C⁄F).toAffine.Point (N : ℤ)) :
+    ((weilPairing (C⁄K) N hK (C.torsionBaseChange ψ N P) (C.torsionBaseChange ψ N Q)).toMul :
+      Kˣ) = ψ ((weilPairing (C⁄F) N hF P Q).toMul : Fˣ) := by
+  -- the lemmas on the Weil pairing are on `Submodule.torsionBy ℤ`, which is read as
+  -- `AddSubgroup.torsionBy` as in the definition of `torsionBaseChange`
+  rw [torsionBaseChange_apply, torsionBaseChange_apply,
+    weilPairing_torsionByCongr_cast (C.map_baseChange ψ) N hK,
+    weilPairing_torsionMapAlong (C⁄F) (ψ : F →+* K) N hF P Q, toMul_ofMul,
+    restrictRootsOfUnity_coe_apply, RingHom.coe_coe]
+
+end AlgHom
 
 end WeierstrassCurve
 

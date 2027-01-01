@@ -50,6 +50,10 @@ gives one direction of the criterion. For the other, if `Σ` lies in a proper su
 every `μ^{*t}` is carried by `H`, and if `Σ ⊆ g N` with `N` normal and proper then `μ^{*t}` is
 carried by `g^t N`; in both cases the distance stays at least `1/2`.
 
+If `μ` charges the identity, the coset condition follows from generation, so the walk converges
+exactly when `Σ` generates `G`
+(`MeasureTheory.Measure.tendsto_tvDist_mconvolutionPower_iff_closure_eq_top`).
+
 Normality cannot be dropped from the coset condition: on the symmetric group `S₃`, the set
 `{(1 2), (1 2 3)}` generates and lies in the coset `(1 2) H` of the non-normal subgroup
 `H = {1, (2 3)}`, yet the walk driven by the uniform law on it converges.
@@ -166,6 +170,19 @@ theorem tendsto_tvDist_mconvolutionPower_iff (μ : Measure G) [IsProbabilityMeas
     simp only [Measure.dirac_bind (Kernel.measurable _), tvDist_multiplicativeWalk_pow_apply]
       at hlim
     simpa using hlim.div_const 2
+
+/-- **Convergence of a walk that can stay in place.** If `μ` charges the identity, the convolution
+powers `μ^{*t}` converge to the uniform law in total variation exactly when the points charged by
+`μ` generate the group: a coset of a subgroup that contains `1` is the subgroup itself. -/
+theorem tendsto_tvDist_mconvolutionPower_iff_closure_eq_top (μ : Measure G)
+    [IsProbabilityMeasure μ] (h1 : μ {1} ≠ 0) :
+    Tendsto (fun t ↦ tvDist (μ.mconvolutionPower t) (uniformOfFinset Finset.univ) / 2) atTop
+        (𝓝 0) ↔ Subgroup.closure {g | μ {g} ≠ 0} = ⊤ := by
+  rw [tendsto_tvDist_mconvolutionPower_iff, and_iff_left_iff_imp]
+  refine fun hgen N _ hNt g hg ↦ hNt (top_le_iff.1 ?_)
+  have hgN : g ∈ N := by
+    simpa [Set.mem_smul_set_iff_inv_smul_mem] using hg h1
+  rwa [← hgen, Subgroup.closure_le, ← smul_coe_set hgN]
 
 end Fintype
 

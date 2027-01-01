@@ -316,8 +316,8 @@ theorem isSMulRegular_algebraMap (hS : IsCohenMacaulay S S) (hdim : ringKrullDim
     {x : R} (hx : ringKrullDim (R ⧸ span {x}) + 1 = ringKrullDim R) :
     IsSMulRegular S (algebraMap R S x) := by
   have :=
-    TauCeti.isLocalHom_of_ringKrullDim_eq_ringKrullDim_add_ringKrullDim_quotient_map_maximalIdeal
-      hdim
+    TauCeti.isLocalHom_of_ringKrullDim_le_ringKrullDim_add_ringKrullDim_quotient_map_maximalIdeal
+      hdim.le
   have hxm := TauCeti.mem_maximalIdeal_of_ringKrullDim_quotient_span_singleton_add_one_eq hx
   have hxS : algebraMap R S x ∈ maximalIdeal S := map_nonunit _ x hxm
   have : Nontrivial (R ⧸ span {x}) := Ideal.Quotient.nontrivial_iff.mpr
@@ -357,8 +357,8 @@ theorem quotient_map_span_singleton (hS : IsCohenMacaulay S S) (hdim : ringKrull
     IsCohenMacaulay (S ⧸ (span {x}).map (algebraMap R S))
       (S ⧸ (span {x}).map (algebraMap R S)) := by
   have :=
-    TauCeti.isLocalHom_of_ringKrullDim_eq_ringKrullDim_add_ringKrullDim_quotient_map_maximalIdeal
-      hdim
+    TauCeti.isLocalHom_of_ringKrullDim_le_ringKrullDim_add_ringKrullDim_quotient_map_maximalIdeal
+      hdim.le
   have hxS : algebraMap R S x ∈ maximalIdeal S :=
     map_nonunit _ x (TauCeti.mem_maximalIdeal_of_ringKrullDim_quotient_span_singleton_add_one_eq hx)
   have h := (isCohenMacaulay_quotSMulTop_iff (isSMulRegular_algebraMap hS hdim hx) hxS).2 hS
@@ -382,8 +382,8 @@ theorem ringKrullDim_quotient_map_span_singleton_eq (hS : IsCohenMacaulay S S)
         (maximalIdeal (R ⧸ span {x})).map
           (algebraMap (R ⧸ span {x}) (S ⧸ (span {x}).map (algebraMap R S)))) := by
   have :=
-    TauCeti.isLocalHom_of_ringKrullDim_eq_ringKrullDim_add_ringKrullDim_quotient_map_maximalIdeal
-      hdim
+    TauCeti.isLocalHom_of_ringKrullDim_le_ringKrullDim_add_ringKrullDim_quotient_map_maximalIdeal
+      hdim.le
   have hxS : algebraMap R S x ∈ maximalIdeal S :=
     map_nonunit _ x (TauCeti.mem_maximalIdeal_of_ringKrullDim_quotient_span_singleton_add_one_eq hx)
   have h := ringKrullDim_quotient_span_singleton_succ_eq_ringKrullDim
