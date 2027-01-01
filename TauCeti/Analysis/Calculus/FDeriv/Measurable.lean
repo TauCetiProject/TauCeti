@@ -44,7 +44,7 @@ difference quotients along a sequence of such parameters. Conversely, the deriva
 `t ↦ fderiv 𝕜 (f t) x` at a fixed point of a family of functions on a finite-dimensional space is
 almost everywhere strongly measurable in the parameter `t` whenever the values `f t y` are for `y`
 near `x` and almost every `f t` is differentiable at `x`: its values on a basis are such
-derivatives in a parameter.
+derivatives in a parameter. The derivative in one direction needs no finite dimension.
 Applied to translates, this makes the derivative `(t, x) ↦ fderiv 𝕜 (f t) x` jointly almost
 everywhere strongly measurable for every measure on the product, when `(t, x) ↦ f t x` is
 strongly measurable.
@@ -68,6 +68,9 @@ strongly measurable.
 * `TauCeti.aestronglyMeasurable_of_hasDerivAt_Ioi` gives the corresponding result on moving
   open rays, assuming measurability only for parameters arbitrarily close to the point, each slice
   on its own ray.
+* `TauCeti.aestronglyMeasurable_fderiv_apply_of_ae_differentiableAt`: a directional derivative at a
+  fixed point of a family of functions on a normed space is measurable in the parameter when the
+  values near that point are and almost every member is differentiable there.
 * `TauCeti.aestronglyMeasurable_fderiv_of_ae_differentiableAt`: the derivative at a fixed point
   of a family of functions on a finite-dimensional space is measurable in the parameter when the
   values near that point are and almost every member is differentiable there.
@@ -148,6 +151,30 @@ theorem aestronglyMeasurable_of_hasDerivAt_Ioi {E : Type*} [NormedAddCommGroup E
 
 open Filter in
 open scoped Topology in
+/-- The directional derivative `t ↦ fderiv 𝕜 (f t) x v` at a fixed point `x` of a family of
+functions on a normed space is almost everywhere strongly measurable in the parameter, when
+`t ↦ f t y` is for every `y` near `x` and almost every `f t` is differentiable at `x`. -/
+theorem aestronglyMeasurable_fderiv_apply_of_ae_differentiableAt {𝕜 α E F : Type*}
+    [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] [MeasurableSpace α] {μ : Measure α} {f : α → E → F} {x : E}
+    (hf : ∀ᶠ y in 𝓝 x, AEStronglyMeasurable (fun t ↦ f t y) μ)
+    (hd : ∀ᵐ t ∂μ, DifferentiableAt 𝕜 (f t) x) (v : E) :
+    AEStronglyMeasurable (fun t ↦ fderiv 𝕜 (f t) x v) μ := by
+  -- This is the derivative in `s` of `f t (x + s v)` at `0`.
+  have hl : HasDerivAt (fun s : 𝕜 ↦ x + s • v) v 0 := by
+    simpa using HasDerivAt.const_add x (HasDerivAt.smul_const (hasDerivAt_id (0 : 𝕜)) v)
+  have hline : Tendsto (fun s : 𝕜 ↦ x + s • v) (𝓝[≠] 0) (𝓝 x) := by
+    simpa using hl.continuousAt.tendsto.mono_left nhdsWithin_le_nhds
+  have h : ∀ᵐ t ∂μ, HasDerivAt (fun s : 𝕜 ↦ f t (x + s • v)) (fderiv 𝕜 (f t) x v) 0 := by
+    filter_upwards [hd] with t ht
+    exact HasFDerivAt.comp_hasDerivAt (0 : 𝕜) (by simpa using ht.hasFDerivAt) hl
+  refine (aestronglyMeasurable_deriv_of_ae_differentiableAt (f := fun s t ↦ f t (x + s • v))
+    (θ := 0) (hline.eventually hf).frequently (h.mono fun t ht ↦ ht.differentiableAt)).congr ?_
+  filter_upwards [h] with t ht
+  exact ht.deriv
+
+open Filter in
+open scoped Topology in
 /-- The derivative `t ↦ fderiv 𝕜 (f t) x` at a fixed point `x` of a family of functions on a
 finite-dimensional space is almost everywhere strongly measurable in the parameter, when
 `t ↦ f t y` is for every `y` near `x` and almost every `f t` is differentiable at `x`. No
@@ -159,19 +186,6 @@ theorem aestronglyMeasurable_fderiv_of_ae_differentiableAt {𝕜 α E F : Type*}
     (hf : ∀ᶠ y in 𝓝 x, AEStronglyMeasurable (fun t ↦ f t y) μ)
     (hd : ∀ᵐ t ∂μ, DifferentiableAt 𝕜 (f t) x) :
     AEStronglyMeasurable (fun t ↦ fderiv 𝕜 (f t) x) μ := by
-  -- Each directional derivative is the derivative in `s` of `f t (x + s v)` at `0`.
-  have happ (v : E) : AEStronglyMeasurable (fun t ↦ fderiv 𝕜 (f t) x v) μ := by
-    have hl : HasDerivAt (fun s : 𝕜 ↦ x + s • v) v 0 := by
-      simpa using HasDerivAt.const_add x (HasDerivAt.smul_const (hasDerivAt_id (0 : 𝕜)) v)
-    have hline : Tendsto (fun s : 𝕜 ↦ x + s • v) (𝓝[≠] 0) (𝓝 x) := by
-      simpa using hl.continuousAt.tendsto.mono_left nhdsWithin_le_nhds
-    have h : ∀ᵐ t ∂μ, HasDerivAt (fun s : 𝕜 ↦ f t (x + s • v)) (fderiv 𝕜 (f t) x v) 0 := by
-      filter_upwards [hd] with t ht
-      exact HasFDerivAt.comp_hasDerivAt (0 : 𝕜) (by simpa using ht.hasFDerivAt) hl
-    refine (aestronglyMeasurable_deriv_of_ae_differentiableAt (f := fun s t ↦ f t (x + s • v))
-      (θ := 0) (hline.eventually hf).frequently (h.mono fun t ht ↦ ht.differentiableAt)).congr ?_
-    filter_upwards [h] with t ht
-    exact ht.deriv
   -- A linear map on a finite-dimensional space is determined by its values on a basis.
   let b := Module.finBasis 𝕜 E
   have hsum : (fun t ↦ fderiv 𝕜 (f t) x) = fun t ↦ ∑ i,
@@ -186,7 +200,7 @@ theorem aestronglyMeasurable_fderiv_of_ae_differentiableAt {𝕜 α E F : Type*}
   exact Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
     (ContinuousLinearMap.smulRightL 𝕜 𝕜 𝕜 E F
       (LinearMap.toContinuousLinearMap (b.coord i))).continuous.comp_aestronglyMeasurable
-      (happ (b i))
+      (aestronglyMeasurable_fderiv_apply_of_ae_differentiableAt hf hd (b i))
 
 /-- The derivative `(t, x) ↦ fderiv 𝕜 (f t) x` of a family of functions on a finite-dimensional
 space is almost everywhere strongly measurable jointly in the parameter and the point, for every

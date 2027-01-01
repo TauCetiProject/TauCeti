@@ -40,6 +40,20 @@ lemma hasFiniteFlag.hom_eq_zero (hX : E.hasFiniteFlag P X)
   have hf := ih (S.f ≫ g)
   rw [← pair.g_desc g hf, h h₃ (pair.desc g hf), comp_zero]
 
+/-- To prove vanishing of maps into `Y`, it suffices to test the presenters `P j`
+of the nonzero factors `W j`. -/
+lemma hasFiniteFlag.hom_eq_zero_of_quotients {I : Type*} {P W : I → C} {s : Set I}
+    (hX : E.hasFiniteFlag (ObjectProperty.ofObjOn W s) X)
+    (hq : ∀ j ∈ s, ¬ IsZero (W j) → ∃ q : P j ⟶ W j, Epi q)
+    (h : ∀ j ∈ s, ¬ IsZero (W j) → ∀ f : P j ⟶ Y, f = 0) (f : X ⟶ Y) : f = 0 := by
+  refine hX.hom_eq_zero ?_ f
+  intro Z hZ g
+  obtain ⟨j, hj, ⟨e⟩⟩ := (ObjectProperty.ofObjOn_iff W).mp hZ
+  by_cases hz : IsZero (W j)
+  · exact (hz.of_iso e).eq_of_src g 0
+  obtain ⟨q, hq⟩ := hq j hj hz
+  exact (comp_eq_zero_iff_of_epi (q ≫ e.inv)).mp (h j hj hz _)
+
 /-- If every morphism from `X` to an allowed factor vanishes, so does every morphism from `X` to an
 object admitting a flag by those factors. -/
 lemma hasFiniteFlag.hom_eq_zero_of_tgt (hY : E.hasFiniteFlag P Y)
@@ -50,6 +64,20 @@ lemma hasFiniteFlag.hom_eq_zero_of_tgt (hY : E.hasFiniteFlag P Y)
   have pair := E.isKernelCokernelPair S hS
   have hg := h h₃ (g ≫ S.g)
   rw [← pair.lift_f g hg, ih (pair.lift g hg), zero_comp]
+
+/-- To prove vanishing of maps from `X`, it suffices to test objects `P j` into which the
+nonzero factors `W j` embed. -/
+lemma hasFiniteFlag.hom_eq_zero_of_subobjects {I : Type*} {P W : I → C} {s : Set I}
+    (hY : E.hasFiniteFlag (ObjectProperty.ofObjOn W s) Y)
+    (hi : ∀ j ∈ s, ¬ IsZero (W j) → ∃ i : W j ⟶ P j, Mono i)
+    (h : ∀ j ∈ s, ¬ IsZero (W j) → ∀ g : X ⟶ P j, g = 0) (f : X ⟶ Y) : f = 0 := by
+  refine hY.hom_eq_zero_of_tgt ?_ f
+  intro Z hZ g
+  obtain ⟨j, hj, ⟨e⟩⟩ := (ObjectProperty.ofObjOn_iff W).mp hZ
+  by_cases hz : IsZero (W j)
+  · exact (hz.of_iso e).eq_of_tgt g 0
+  obtain ⟨i, hi⟩ := hi j hj hz
+  exact (comp_eq_zero_iff_of_mono (e.hom ≫ i)).mp (h j hj hz _)
 
 /-- If all maps from `P` factors to `Q` factors vanish, every map from a
 `P`-filtered object to a `Q`-filtered object vanishes. -/

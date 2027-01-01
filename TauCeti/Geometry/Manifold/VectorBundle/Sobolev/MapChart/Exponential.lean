@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Homotopy.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential.GraphTube
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.MapChart.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Uniform
@@ -49,6 +50,9 @@ neighbourhood of `u(M)`
 * `TauCeti.SobolevSection.isOpen_expChart_source`: its source is open.
 * `TauCeti.SobolevSection.hasStrictFDerivAt_comp_expChart_apply`: the derivative at `ξ = 0` of
   `f (exp_u ξ (x))` is `ξ ↦ df (ξ x)`.
+* `TauCeti.SobolevSection.expChart_ofExponentLEL`,
+  `TauCeti.SobolevSection.ofExponentLEL_mem_expChart_source_iff`: it commutes with lowering the
+  exponent `p`.
 * `TauCeti.SobolevSection.tendsto_nhds_of_eventually_coe_eq_expChart`: it is continuous at the zero
   section for the topology of uniform convergence on the maps `M → N`.
 * `TauCeti.SobolevSection.contDiffOn_expChart_trans_symm`: the transition map between the
@@ -57,6 +61,8 @@ neighbourhood of `u(M)`
 * `TauCeti.SobolevSection.exists_bijOn_riemannianExp_toSection`: for some radius `r > 0`, the map
   `ξ ↦ (x ↦ exp_{u x} (ξ x))` is a bijection from the sections of pointwise norm less than `r` onto
   the Sobolev maps with graph in an open neighbourhood of the graph of `u`.
+* `TauCeti.SobolevSection.exists_contMDiff_homotopic_mem_expChart_target`: the exponential charts at
+  smooth maps cover all the `W^{1,p}` maps, for instance for `p` above the dimension of `M`.
 
 ## References
 
@@ -138,6 +144,28 @@ theorem expChart_source : (expChart hu h hU hr).source =
   rw [expChart, mapChart_source]
   exact Set.ext fun ξ ↦ forall_congr' fun x ↦
     Manifold.mem_riemannianExpGraphTube_source hr hu hU
+
+/-- **The exponential chart does not depend on the exponent.** For `p ≤ q`, the exponential chart on
+`W^{1,p}(u^* TN)` takes at the image of `ξ ∈ W^{1,q}(u^* TN)` the value of the exponential chart on
+`W^{1,q}(u^* TN)` at `ξ`. -/
+@[simp]
+theorem expChart_ofExponentLEL {q : ℝ≥0∞} [Fact (1 ≤ q)] (hpq : p ≤ q)
+    (ξ : SobolevSection A volume q 1) :
+    expChart hu h hU hr (A.sectionChartData.ofExponentLEL volume 1 hpq ξ) =
+      expChart hu (h.mono hpq le_rfl) hU hr ξ := by
+  have := contMDiffVectorBundle_one_pullback hu
+  have : IsManifold J 1 N := .of_le (n := ∞) (by simp)
+  rw [expChart_eq_mapChart, expChart_eq_mapChart, mapChart_ofExponentLEL]
+
+/-- For `p ≤ q`, an element of `W^{1,q}(u^* TN)` lies in the source of the exponential chart exactly
+when its image in `W^{1,p}(u^* TN)` does. -/
+theorem ofExponentLEL_mem_expChart_source_iff {q : ℝ≥0∞} [Fact (1 ≤ q)] (hpq : p ≤ q)
+    {ξ : SobolevSection A volume q 1} :
+    A.sectionChartData.ofExponentLEL volume 1 hpq ξ ∈ (expChart hu h hU hr).source ↔
+      ξ ∈ (expChart hu (h.mono hpq le_rfl) hU hr).source := by
+  have := contMDiffVectorBundle_one_pullback hu
+  have : IsManifold J 1 N := .of_le (n := ∞) (by simp)
+  rw [expChart_eq_mapChart, expChart_eq_mapChart, ofExponentLEL_mem_mapChart_source_iff]
 
 /-- If `u(M) ⊆ U`, then the source of the exponential chart consists of the elements of
 `W^{1,p}(u^* TN)` of pointwise norm less than `r`. -/
@@ -274,6 +302,26 @@ theorem tendsto_nhds_of_eventually_coe_eq_expChart [T2Space M] (huU : ∀ x, u x
   have : IsManifold J 1 N := .of_le (n := ∞) (by simp)
   exact tendsto_nhds_of_eventually_coe_eq_mapChart h _ _ (zero_mem_expChart_source hu h hU hr huU)
     hξ (expChart_zero hu h hU hr).symm hv
+
+/-- **The exponential charts cover.** Every continuous `W^{1,p}` map `f : M → N` from a closed
+manifold is homotopic to a smooth map `u` such that `f` lies in the image of an exponential chart at
+`u`, whenever the elements of `W^{1,p}(u^* TN)` have continuous representatives. For `p` above the
+dimension of `M` they always do
+(`TauCeti.SobolevSection.HasContinuousRepresentatives.of_finrank_lt`). -/
+theorem exists_contMDiff_homotopic_mem_expChart_target [IsManifold 𝓘(ℝ, E) ∞ M]
+    [T2Space M] [CompactSpace M] {f : C(M, N)} (hf : IsSobolevMap 𝓘(ℝ, E) J p f) :
+    ∃ (u : C(M, N)) (hu : ContMDiff 𝓘(ℝ, E) J ∞ u) (U : Set N) (hU : IsOpen U) (r : ℝ)
+      (hr : ∀ q ∈ U, Manifold.IsNormalDomain J N q (Metric.ball 0 r)),
+      f.Homotopic u ∧ (∀ x, u x ∈ U) ∧
+        ∀ (A : FiniteBundleAtlas E M E' ((u : M → N) *ᵖ (TangentSpace J : N → Type _)))
+          (h : HasContinuousRepresentatives A volume p 1), ⇑f ∈ (expChart hu h hU hr).target := by
+  obtain ⟨u, hu, U, hU, r, hr, hfu, huU, h⟩ :=
+    f.exists_contMDiff_homotopic_mem_riemannianExpGraphTube_target 𝓘(ℝ, E) J
+  refine ⟨u, hu, U, hU, r, hr, hfu, huU, fun A _ ↦ ?_⟩
+  have : ContMDiffVectorBundle ∞ E' ((u : M → N) *ᵖ (TangentSpace J : N → Type _)) 𝓘(ℝ, E) :=
+    Bundle.Pullback.contMDiffVectorBundle hu
+  rw [expChart_eq_mapChart, mapChart_target]
+  exact ⟨hf, h⟩
 
 section Transition
 

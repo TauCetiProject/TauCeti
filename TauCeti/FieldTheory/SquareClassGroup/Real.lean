@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Algebra.Ring.Subring.Units
+public import TauCeti.Algebra.Group.PowerClassGroup.Basic
 public import TauCeti.Algebra.Group.Units.Basic
 public import TauCeti.FieldTheory.SquareClassGroup.Multiplicative
 
@@ -43,6 +44,8 @@ form.
   class or the class of `-1`, in multiplicative notation.
 * `TauCeti.natCard_units_quotient_square_real`: the multiplicative real square-class group has two
   elements.
+* `TauCeti.natCard_powerClassQuotient_real_two`: the same group, written as the power-class group
+  `ℝˣ ⧸ (ℝˣ)²`, has two elements.
 * `TauCeti.natCard_squareClassGroup_real` and `TauCeti.finrank_squareClassGroup_real`: the
   additive real square-class group has two elements, so it is a line over `ZMod 2`.
 -/
@@ -134,6 +137,12 @@ theorem natCard_units_quotient_square_real : Nat.card (ℝˣ ⧸ Subgroup.square
   · rw [ne_comm, Ne, squareClassHom_eq_one_iff, Units.isSquare_iff_pos]
     norm_num
   · exact Set.eq_univ_of_forall fun x ↦ by simpa using eq_one_or_eq_squareClassHom_neg_one x
+
+/-- The group `ℝˣ ⧸ (ℝˣ)²` of real square classes, written as a power-class group, has two
+elements. (They are the classes of `1` and `-1`, by `eq_one_or_eq_squareClassHom_neg_one`.) -/
+theorem natCard_powerClassQuotient_real_two : Nat.card (powerClassQuotient ℝˣ 2) = 2 := by
+  rw [powerClassQuotient, powerSubgroup_eq_range_powMonoidHom, ← square_eq_range_powMonoidHom]
+  exact natCard_units_quotient_square_real
 
 /-- The real square-class group has exactly two elements, the trivial class and the class of
 `-1`. -/

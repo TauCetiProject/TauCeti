@@ -8,8 +8,11 @@ module
 public import Mathlib.Probability.Martingale.Basic
 public import Mathlib.Probability.Process.LocalProperty
 public import Mathlib.MeasureTheory.Function.UniformIntegrable
+public import TauCeti.Probability.Martingale.ClassD
 public import TauCeti.Probability.Process.StopIndicator
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
+import TauCeti.MeasureTheory.Function.UniformIntegrable
+import TauCeti.Probability.Martingale.CountableStopping
 import TauCeti.Probability.Martingale.LpLimit
 import TauCeti.Probability.Process.LocalProperty
 
@@ -31,6 +34,24 @@ limits alone do not imply literal adaptation on a raw filtration.
 Uniform integrability is required separately at every fixed time, not uniformly
 over the entire time axis. The conclusion does not assert class D or a terminal
 value at infinite time.
+
+There is also a version on a finite horizon: an adapted local martingale whose values at the
+stopping times bounded by `T` are uniformly integrable is a martingale up to time `T`. In particular
+an adapted local martingale of class DL is a martingale. No path regularity is needed here either.
+If the paths are almost surely right-continuous, it is enough to consider stopping times with
+countable range.
+
+## Main results
+
+* `MeasureTheory.StronglyAdapted.martingale_of_uniformIntegrable_stopIndicator`: the criterion in
+  terms of the stopped stages.
+* `MeasureTheory.StronglyAdapted.martingale_stoppedProcess_of_uniformIntegrable_stoppedValue`: the
+  criterion in terms of the values at stopping times bounded by `T`.
+* `martingale_stoppedProcess_of_uniformIntegrable_stoppedValue_of_countable_range`, in the namespace
+  `MeasureTheory.StronglyAdapted`: for right-continuous paths, the criterion in terms of the values
+  at countable-range stopping times bounded by `T`.
+* `TauCeti.IsClassDL.martingale_of_locally_martingale`: an adapted local martingale of class DL is a
+  martingale.
 
 ## References
 
@@ -87,5 +108,55 @@ theorem martingale_of_uniformIntegrable_stopIndicator
       Tendsto (fun n ↦ eLpNorm (Y n t - X t) 1 P) atTop (𝓝 0) :=
     MeasureTheory.tendsto_eLpNorm_zero_of_exponent_le hp (hconv t)
   exact martingale_of_tendsto_eLpNorm_one hM hX hconv₁
+
+/-- Let `X` be an adapted local martingale. If its values at the stopping times bounded by `T` are
+uniformly integrable in `Lᵖ`, for some `1 ≤ p < ∞`, then `X` stopped at `T` is a martingale. The
+paths need not be regular. -/
+theorem martingale_stoppedProcess_of_uniformIntegrable_stoppedValue {T : ι}
+    (hX : StronglyAdapted ℱ X) (hM : Locally (fun Y ↦ Martingale Y ℱ P) ℱ X P)
+    (hp : 1 ≤ p) (hp_top : p ≠ ∞)
+    (hUI : UniformIntegrable (fun τ : TauCeti.BoundedStoppingTime ℱ T ↦ stoppedValue X τ.val) p P) :
+    Martingale (MeasureTheory.stoppedProcess X fun _ ↦ T) ℱ P := by
+  obtain ⟨ρ, hρ, hρM⟩ := locally_iff_stopIndicator.1 hM
+  have hTc : (range fun _ : Ω ↦ (T : WithTop ι)).Countable :=
+    (countable_singleton _).mono range_const_subset
+  have hstage (n : ℕ) :
+      Martingale (stopIndicator (ρ n) (MeasureTheory.stoppedProcess X fun _ ↦ T)) ℱ P := by
+    rw [stopIndicator_stoppedProcess]
+    exact (hρM n).stoppedProcess_of_countable_range (isStoppingTime_const ℱ T) hTc
+  refine martingale_of_uniformIntegrable_stopIndicator
+    (hX.stoppedProcess_of_countable_range (isStoppingTime_const ℱ T) hTc)
+    hρ.toIsPreLocalizingSequence hstage hp hp_top fun t ↦ ?_
+  -- the stage at time `t` is dominated by the value of `X` at the time `t ∧ T ∧ ρ n`
+  let σ (n : ℕ) : TauCeti.BoundedStoppingTime ℱ T :=
+    ⟨fun ω ↦ min (min (t : WithTop ι) T) (ρ n ω),
+      ((isStoppingTime_const ℱ t).min (isStoppingTime_const ℱ T)).min (hρ.isStoppingTime n),
+      fun ω ↦ (min_le_left _ _).trans (min_le_right _ _)⟩
+  refine (hUI.comp σ).ae_mono (fun n ↦ ((hstage n).integrable t).aestronglyMeasurable)
+    fun n ↦ .of_forall fun ω ↦ ?_
+  rw [stopIndicator_stoppedProcess, stoppedProcess_stopIndicator_apply]
+  split_ifs
+  · simp only [Function.comp_apply, stoppedValue, σ, le_refl]
+  · simp
+
+/-- Let `X` be an adapted local martingale with almost surely right-continuous paths. If its values
+at the countable-range stopping times bounded by `T` are uniformly integrable in `Lᵖ`, for some
+`1 ≤ p < ∞`, then `X` stopped at `T` is a martingale. -/
+theorem martingale_stoppedProcess_of_uniformIntegrable_stoppedValue_of_countable_range
+    [SecondCountableTopology ι] {T : ι} (hX : StronglyAdapted ℱ X)
+    (hc : ∀ᵐ ω ∂P, IsRightContinuous (X · ω)) (hM : Locally (fun Y ↦ Martingale Y ℱ P) ℱ X P)
+    (hp : 1 ≤ p) (hp_top : p ≠ ∞)
+    (hUI : UniformIntegrable (fun τ : {τ : TauCeti.BoundedStoppingTime ℱ T //
+      (range τ.val).Countable} ↦ stoppedValue X τ.val.val) p P) :
+    Martingale (MeasureTheory.stoppedProcess X fun _ ↦ T) ℱ P :=
+  hX.martingale_stoppedProcess_of_uniformIntegrable_stoppedValue hM hp hp_top
+    (TauCeti.uniformIntegrable_stoppedValue_of_countable_range hc hUI)
+
+/-- An adapted local martingale of class DL is a martingale. The paths need not be regular. -/
+theorem _root_.TauCeti.IsClassDL.martingale_of_locally_martingale (hD : TauCeti.IsClassDL X ℱ P)
+    (hX : StronglyAdapted ℱ X) (hM : Locally (fun Y ↦ Martingale Y ℱ P) ℱ X P) :
+    Martingale X ℱ P :=
+  ⟨hX, fun {_ t} hst ↦ (hX.martingale_stoppedProcess_of_uniformIntegrable_stoppedValue hM le_rfl
+    ENNReal.one_ne_top (hD.uniformIntegrable t)).condExp_ae_eq_of_stoppedProcess_const_coe hst⟩
 
 end MeasureTheory.StronglyAdapted

@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.TitsSystem.Parabolic.Basic
+public import TauCeti.RepresentationTheory.Smooth.Averaging
 public import TauCeti.RepresentationTheory.Smooth.LocallyConstant
+import TauCeti.RepresentationTheory.Subrepresentation.Quotient
+import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
 # Generalized Steinberg representations
@@ -34,6 +37,7 @@ half-spaces (Schneider–Stuhler; Colmez–Dospinescu–Nizioł, *Cohomology of 
 * `TauCeti.TitsSystem.steinbergRelations T R M J`: the relation submodule
   `∑_{s ∉ J} LC(X_{J ∪ {s}}, M)` of `LC(X_J, M)`.
 * `TauCeti.TitsSystem.generalizedSteinberg T R M J`: the quotient representation `Sp_J(M)`.
+* `TauCeti.TitsSystem.generalizedSteinbergMk T R M J`: the projection `LC(X_J, M) → Sp_J(M)`.
 * `TauCeti.TitsSystem.generalizedSteinbergMap T J φ`: the intertwining map `Sp_J(M) → Sp_J(N)`
   induced by a linear map `φ : M → N` of coefficients.
 * `TauCeti.TitsSystem.generalizedSteinbergUnivEquiv T R M`: `Sp_J(M)` for `J` the set of all
@@ -49,8 +53,15 @@ half-spaces (Schneider–Stuhler; Colmez–Dospinescu–Nizioł, *Cohomology of 
   reflections, constant functions are relations.
 * `TauCeti.TitsSystem.steinbergRelations_compl_singleton`: when a single simple reflection is
   missing from `J`, the relations are exactly the constant functions, so `Sp_J(M) = LC(X_J, M) / M`.
+* `TauCeti.TitsSystem.exact_locallyConstantRepConst_generalizedSteinbergMk`: for the same `J`, the
+  sequence `0 → M → LC(X_J, M) → Sp_J(M) → 0` is exact in the middle.
+* `TauCeti.TitsSystem.generalizedSteinbergMk_empty_eq_zero_iff`: if there is exactly one simple
+  reflection, a function vanishes in `Sp_∅(M)` if and only if it is constant.
 * `TauCeti.TitsSystem.isSmooth_generalizedSteinberg`: when `G ⧸ B` is compact, `Sp_J(M)` is a
   smooth representation.
+* `TauCeti.TitsSystem.invariants_generalizedSteinberg_eq_bot`: for `J` not the set of all simple
+  reflections, a compact subgroup of invertible pro-order which is transitive on `X_J` has no
+  nonzero fixed vector in `Sp_J(M)`.
 
 ## References
 
@@ -179,6 +190,49 @@ theorem generalizedSteinberg_apply_mk (J : Set T.simple) (g : G)
       Submodule.Quotient.mk (locallyConstantRep R G _ M g f) :=
   (rfl)
 
+section Mk
+
+variable (T R M) in
+/-- The projection `LC(G ⧸ P_J, M) → Sp_J(M)` onto the generalized Steinberg representation. -/
+def generalizedSteinbergMk (J : Set T.simple) :
+    (locallyConstantRep R G (G ⧸ T.standardParabolic J) M).IntertwiningMap
+      (T.generalizedSteinberg R M J) :=
+  Subrepresentation.mkQ
+    ⟨T.steinbergRelations R M J, fun g _ h ↦ T.steinbergRelations_le_comap R M J g h⟩
+
+@[simp]
+theorem generalizedSteinbergMk_apply (J : Set T.simple)
+    (f : LocallyConstant (G ⧸ T.standardParabolic J) M) :
+    T.generalizedSteinbergMk R M J f = Submodule.Quotient.mk f :=
+  congrFun (Subrepresentation.coe_mkQ _) f
+
+theorem generalizedSteinbergMk_surjective (J : Set T.simple) :
+    Surjective (T.generalizedSteinbergMk R M J) :=
+  Subrepresentation.mkQ_surjective _
+
+/-- When a single simple reflection `s` is missing from `J`, the kernel of the projection
+`LC(G ⧸ P_J, M) → Sp_J(M)` consists of the constant functions. -/
+theorem exact_locallyConstantRepConst_generalizedSteinbergMk (s : T.simple) :
+    Exact (locallyConstantRepConst R G (G ⧸ T.standardParabolic {s}ᶜ) M)
+      (T.generalizedSteinbergMk R M {s}ᶜ) := fun f ↦ by
+  simp [Submodule.Quotient.mk_eq_zero, steinbergRelations_compl_singleton, LocallyConstant.ext_iff]
+
+/-- If there is exactly one simple reflection, a function on `G ⧸ B` vanishes in the Steinberg
+representation `Sp_∅(M)` if and only if it is constant. -/
+theorem generalizedSteinbergMk_empty_eq_zero_iff [Subsingleton T.simple] [Nonempty T.simple]
+    {f : LocallyConstant (G ⧸ T.standardParabolic ∅) M} :
+    T.generalizedSteinbergMk R M ∅ f = 0 ↔ ∃ m, LocallyConstant.const _ m = f := by
+  obtain ⟨s⟩ := ‹Nonempty T.simple›
+  -- `f` depends on `∅`, so prove the claim for every `J = {s}ᶜ`.
+  have key (J : Set T.simple) (hJ : J = {s}ᶜ) (f : LocallyConstant (G ⧸ T.standardParabolic J) M) :
+      T.generalizedSteinbergMk R M J f = 0 ↔ ∃ m, LocallyConstant.const _ m = f := by
+    subst hJ
+    exact (exact_locallyConstantRepConst_generalizedSteinbergMk s f).trans <| by
+      simp only [Set.mem_range, locallyConstantRepConst_apply]
+  exact key ∅ (Set.compl_empty_iff.2 (Set.eq_univ_of_forall fun _ ↦ Subsingleton.elim _ _)).symm f
+
+end Mk
+
 section Map
 
 variable {N P : Type*} [AddCommGroup N] [Module R N] [AddCommGroup P] [Module R P]
@@ -255,5 +309,34 @@ instance isSmooth_generalizedSteinberg [ContinuousMul G] [CompactSpace (G ⧸ T.
     (J : Set T.simple) : (T.generalizedSteinberg R M J).IsSmooth :=
   have := Subgroup.compactSpace_quotient_of_le (T.subgroupB_le_standardParabolic J)
   inferInstanceAs (Representation.IsSmooth ((locallyConstantRep R G _ M).quotient _ _))
+
+open Representation Pointwise in
+/-- **Generalized Steinberg representations have no vector fixed by a transitive compact subgroup.**
+Let `J` be a proper subset of the simple reflections, and `C` a compact subgroup of invertible
+pro-order with `C P_J = G`. Then `Sp_J(M)` has no nonzero `C`-fixed vector. -/
+theorem invariants_generalizedSteinberg_eq_bot {R : Type*} [CommRing R] [Module R M]
+    [ContinuousMul G] {J : Set T.simple} (hJ : J ≠ Set.univ) {C : Subgroup G} [CompactSpace C]
+    (hC : HasUnitProOrder R C) (hCJ : (C : Set G) * (T.standardParabolic J : Set G) = Set.univ) :
+    invariants ((T.generalizedSteinberg R M J).comp C.subtype) = ⊥ := by
+  have := QuotientGroup.compactSpace_of_isCompact_mul_eq_univ
+    (isCompact_iff_compactSpace.2 ‹CompactSpace C›) hCJ
+  refine (Submodule.eq_bot_iff _).2 fun x hx ↦ ?_
+  -- The average over `C` of a function on `G ⧸ P_J` is constant, hence a relation.
+  obtain ⟨f, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+  set f' := smoothAverage ((locallyConstantRep R G _ M).comp C.subtype) hC f
+  have h : Submodule.Quotient.mk f' = (Submodule.Quotient.mk f : _ ⧸ T.steinbergRelations R M J) :=
+    map_smoothAverage_of_forall_apply_eq _ hC (T.steinbergRelations R M J).mkQ fun c ↦ hx c
+  rw [← h, Submodule.Quotient.mk_eq_zero]
+  convert const_mem_steinbergRelations (R := R) hJ (f' (1 : G))
+  refine LocallyConstant.ext fun y ↦ ?_
+  induction y using QuotientGroup.induction_on with
+  | H g =>
+    obtain ⟨c, hc, p, hp, rfl⟩ := hCJ.ge (Set.mem_univ g)
+    have h1 := LocallyConstant.congr_fun (smoothAverage_apply_mem_invariants
+      ((locallyConstantRep R G _ M).comp C.subtype) hC f ⟨c, hc⟩) (c : G ⧸ T.standardParabolic J)
+    rw [MonoidHom.comp_apply, Subgroup.subtype_apply, locallyConstantRep_apply_mk,
+      inv_mul_cancel] at h1
+    rw [QuotientGroup.mk_mul_of_mem c hp, LocallyConstant.coe_const, Function.const_apply]
+    exact h1.symm
 
 end TauCeti.TitsSystem

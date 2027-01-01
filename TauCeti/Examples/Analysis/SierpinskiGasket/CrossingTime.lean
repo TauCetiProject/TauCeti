@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SierpinskiGasket.RandomWalk.Crossing.Time
+public import TauCeti.Analysis.SierpinskiGasket.RandomWalk.Crossing.Scaled
 
 import TauCeti.Probability.GaltonWatson.Process
 
@@ -21,6 +21,8 @@ walk started at `p₀`, from its description as generation `n` of a Galton–Wat
 * *Mean and variance.* `(1, 0)`, `(5, 12)`, `(25, 360)` and `(125, 9300)` for `n = 0, 1, 2, 3`. If
   the number of level-one crossings that make up `τ₂` were always equal to its mean `5`, the
   variance would be `60` and not `360` (`variance_gwKernel_crossingLaw_five`).
+* *Second moments of `τ_n / 5 ^ n`.* `1`, `37/25`, `197/125` and `997/625` for `n = 0, 1, 2, 3`,
+  below the limit `8/5` of `1 + (3/5) (1 - 5 ^ (-n))`.
 
 ## References
 
@@ -97,5 +99,14 @@ theorem variance_gwKernel_crossingLaw_five :
     Var[fun k : ℕ ↦ (k : ℝ); crossingLaw.gwKernel 5] = 60 := by
   rw [Measure.variance_gwKernel_apply (memLp_crossingLaw 2), variance_crossingLaw]
   norm_num
+
+/-- The second moments of the scaled crossing times of levels `0` to `3` are `1`, `37/25`,
+`197/125` and `997/625`. -/
+theorem integral_scaledCrossingTime_sq_values :
+    (fun n : Fin 4 ↦ ∫ ω, scaledCrossingTime n ω ^ 2 ∂walkLaw n (cornerVertex n 0)) =
+      ![1, 37 / 25, 197 / 125, 997 / 625] := by
+  ext n
+  rw [integral_scaledCrossingTime_sq]
+  fin_cases n <;> norm_num
 
 end TauCeti.Examples.SierpinskiGasketCrossingTime

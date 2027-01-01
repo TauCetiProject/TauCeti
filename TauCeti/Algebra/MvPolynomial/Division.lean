@@ -52,6 +52,8 @@ to variable elimination by minimal-exponent slicing in multihomogeneous polynomi
   `MvPolynomial.dvd_monomial_one_mul_iff_of_forall_not_X_dvd`: over `[CommSemiring R]
   [NoZeroDivisors R]`, `Xᵢ` divides a product iff it divides a factor, and factors prime to all
   variables cancel monic monomial multipliers.
+* `MvPolynomial.isRelPrime_X_X`: distinct variables are relatively prime, over any commutative
+  semiring.
 * `MvPolynomial.mem_support_modMonomial`, `MvPolynomial.support_modMonomial_subset`,
   `MvPolynomial.coeff_modMonomial_of_mem_support`: support and coefficient characterization of
   `modMonomial`.
@@ -275,6 +277,15 @@ theorem modMonomial_single_mul (i : σ) (p q : MvPolynomial σ R) :
       p.modMonomial (Finsupp.single i 1) * q.modMonomial (Finsupp.single i 1) := by
   classical
   simp only [← aeval_update_X_zero_eq_modMonomial, map_mul]
+
+/-- Distinct variables are relatively prime. -/
+theorem isRelPrime_X_X {i j : σ} (h : i ≠ j) : IsRelPrime (X i : MvPolynomial σ R) (X j) := by
+  rintro d ⟨e, he⟩ ⟨f, hf⟩
+  -- `X j * e = d * f * e = f * X i`, so `X i ∣ e`
+  have hXe : X i ^ 1 ∣ X j ^ 1 * e := ⟨f, by rw [pow_one, pow_one, hf, he, mul_right_comm]⟩
+  obtain ⟨g, rfl⟩ := pow_one (X i : MvPolynomial σ R) ▸ (X_pow_dvd_X_pow_mul_iff h).mp hXe
+  exact IsUnit.of_mul_eq_one g
+    (X_mul_cancel_left_iff.mp (by rw [mul_one, mul_left_comm]; exact he.symm))
 
 section NoZeroDivisors
 
