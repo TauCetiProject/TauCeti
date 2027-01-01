@@ -19,7 +19,7 @@ adjoint projection sums without assuming reflexivity.
 
 In particular the diagonal pairing of two finite families is bounded by the product of their
 Rademacher second moments. For the corresponding type and cotype inequalities, see
-`TauCeti.Analysis.Normed.Module.RademacherSum.DualCotype`.
+`TauCeti.Analysis.Normed.Module.RademacherSum.Dual.Cotype`.
 
 ## References
 

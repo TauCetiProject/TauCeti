@@ -108,6 +108,13 @@ theorem cot_dual_le_tau_of_unit (hconj : ν.map star = ν)
       integral_congr_ae (hunit.mono fun _ hz ↦ by simp [hz])
     _ = 1 := by simp
 
+/-- For a unit probability law, such as uniform signs or phases, the dual of a space with finite
+type constant has finite cotype constant at conjugate sequence and moment exponents, for the same
+law. -/
+theorem _root_.MeasureTheory.Measure.IsUnitLaw.cot_dual_lt_top (hν : IsUnitLaw ν)
+    (ht : tau E ν p r < ∞) : cot (StrongDual 𝕜 E) ν q s < ∞ :=
+  (cot_dual_le_tau_of_unit hν.map_star_eq hν.ae_norm_eq_one hν.integral_id).trans_lt ht
+
 end TauCeti.TypeCotype
 
 namespace TauCeti.TypeCotype
