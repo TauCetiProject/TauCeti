@@ -119,8 +119,9 @@ theorem addCircleDisplacement_eq_iff_homotopic (γ δ : Path x y) :
   · intro h
     have hrel : (γ.map (displacementTranslate x).continuous).toContinuousMap.HomotopicRel
         (δ.map (displacementTranslate x).continuous).toContinuousMap {0, 1} := by
-      simpa only [Path.Homotopic, Path.Homotopy, ContinuousMap.HomotopicRel] using
-        h.map (displacementTranslate x)
+      -- A path homotopy is a homotopy of the underlying continuous maps relative to {0, 1}.
+      obtain ⟨H⟩ := h.map (displacementTranslate x)
+      exact ⟨H⟩
     simp only [addCircleDisplacement, displacementLift]
     exact (isCoveringMap_coe p).liftPath_apply_one_eq_of_homotopicRel hrel 0
       (by simp [displacementTranslate]) (by simp [displacementTranslate])
