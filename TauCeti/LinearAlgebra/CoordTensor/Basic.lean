@@ -93,6 +93,8 @@ parties, even with no party, where a tensor is a scalar.
   coordinate of the Kronecker power `npowRec n t`.
 * `TauCeti.CoordTensor.coeff_npowRec_mem`: the coordinates of `npowRec n t` lie in every
   submonoid containing those of `t`.
+* `TauCeti.CoordTensor.npowRecIndex_bijective`: an index of `npowRec n t` is the same as `n`
+  indices of `t`.
 * `TauCeti.CoordTensor.coeff_npowRec_eq_prod`: a coordinate of `npowRec n t` is the product of the
   coordinates of `t` at the indices `TauCeti.CoordTensor.npowRecIndex` of the factors.
 * `TauCeti.CoordTensor.coeff_map_eq_zero_iff`: if `f` vanishes exactly at `0`, then `t.map f` is
@@ -381,6 +383,23 @@ theorem npowRecIndex_succ_last [One F] [Mul F] (t : CoordTensor F ι) (n : ℕ)
     (x : ∀ p, Fin ((npowRec (n + 1) t).dim p)) :
     t.npowRecIndex (n + 1) x (Fin.last n) = fun p => (x p).modNat := by
   rw [npowRecIndex, Fin.snoc_last]
+
+/-- An index of the Kronecker power `npowRec n t` is the same as `n` indices of `t`: every choice
+of an index for each factor comes from exactly one index of the power. -/
+theorem npowRecIndex_bijective [One F] [Mul F] (t : CoordTensor F ι) (n : ℕ) :
+    Function.Bijective (t.npowRecIndex n) := by
+  induction n with
+  | zero =>
+    -- `npowRec 0 t = 1` has dimension `1` at every party by definition.
+    exact ⟨fun _ _ _ => funext fun _ => Subsingleton.elim (α := Fin 1) _ _,
+      fun _ => ⟨fun _ => ⟨0, Nat.one_pos⟩, Subsingleton.elim _ _⟩⟩
+  | succ n ih =>
+    -- `npowRec (n + 1) t = npowRec n t * t` by definition, so `npowRecIndex (n + 1)` is the
+    -- composite of splitting every `x p` into a pair, splitting the first parts, and `Fin.snoc`.
+    exact (Fin.snocEquiv fun _ => ∀ p, Fin (t.dim p)).bijective.comp <|
+      (Function.bijective_id.prodMap ih).comp
+        (((Equiv.piCongrRight fun _ => finProdFinEquiv.symm).trans
+          (Equiv.arrowProdEquivProdArrow _ _ _)).trans (Equiv.prodComm _ _)).bijective
 
 /-- A coordinate of the Kronecker power `npowRec n t` is the product of the coordinates of `t` at
 the `n` indices that make up its index. -/

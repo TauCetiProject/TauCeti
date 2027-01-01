@@ -31,10 +31,10 @@ blocks of `h` copies of `V`. The word `z (f 0) ⊗ ⋯ ⊗ z (f (k - 1))` has th
 indices `TauCeti.CoordTensor.npowRecIndex` into which `x` splits. The alphabet, the letters and
 their prices do not depend on `k`.
 
-* *The trivial discount.* If `δ ≤ 0`, the single letter `V`, priced `cost 𝒱`, and the constant
-  words form a block discount with blocks of one copy, for every `p` and every `η ≥ 0`
-  (`TauCeti.isBlockDiscount_of_nonpos`): `UP(V) ≤ cost 𝒱` because `V` is the tensor of the wire
-  system, and the constant word of length `k` is exactly `V ^ k`.
+* *The trivial discount.* If `δ ≤ 0`, the single letter `V ^ h`, priced `h · cost 𝒱`, and the
+  constant words form a block discount with blocks of `h` copies, for every `h ≥ 1`, every `p` and
+  every `η ≥ 0` (`TauCeti.isBlockDiscount_of_nonpos`): `UP(V ^ h) ≤ h · cost 𝒱` because `V` is the
+  tensor of the wire system, and the constant word of length `k` is exactly `V ^ (k h)`.
 * *Powers of tables.* If the nonzero entries `z_ij` of a table with two exponents
   (`TauCeti.TwoExponentTable`) on the format of a tensor `W` have `UP(z_ij) ≤ c + α a_i + β d_j`,
   then every nonzero entry of its `k`-th power has upper price at most `k c + α a + β d`, where
@@ -119,28 +119,25 @@ theorem IsBlockDiscount.mono {𝒱 : WireSystem S} {δ δ' : ℝ} {p p' : ℕ} {
     exact ⟨F, fun f hf => (hF f hf).trans (mul_le_mul_of_nonneg_right (by linarith)
       (by positivity)), fun x => (hclose x).mono (Nat.mul_le_mul_right _ hp)⟩
 
-/-- **The trivial discount.** If `δ ≤ 0`, the single letter `V`, priced `cost 𝒱`, and the constant
-words form a block discount of `(𝒱, δ, p, η)` with blocks of one copy of `V`, for every `p` and
-every `η ≥ 0`. -/
+/-- **The trivial discount.** If `δ ≤ 0` and `h ≥ 1`, the single letter `V ^ h`, priced
+`h · cost 𝒱`, and the constant words form a block discount of `(𝒱, δ, p, η)` with blocks of `h`
+copies of `V`, for every `p` and every `η ≥ 0`. -/
 theorem isBlockDiscount_of_nonpos (𝒱 : WireSystem S) {δ : ℝ} (hδ : δ ≤ 0) (p : ℕ) {η : ℝ}
-    (hη : 0 ≤ η) :
-    IsBlockDiscount 𝒱 δ p η 1 (fun _ : Unit => (npowRec 1 (𝒱.tensor ℂ)).coeff)
-      fun _ => 𝒱.cost where
-  pos := one_pos
+    (hη : 0 ≤ η) {h : ℕ} (hh : 0 < h) :
+    IsBlockDiscount 𝒱 δ p η h (fun _ : Unit => (npowRec h (𝒱.tensor ℂ)).coeff)
+      fun _ => h * 𝒱.cost where
+  pos := hh
   nonempty := inferInstance
   card_le := by
     rw [Fintype.card_unit, Nat.cast_one]
     exact Real.one_le_rpow one_le_two (by positivity)
-  ne_zero _ := 𝒱.coeff_npowRec_tensor_ne_zero ℂ 1
-  upperPrice_le _ := by
-    refine (upperPrice_npowRec_le _ 1).trans ?_
-    rw [Nat.cast_one, one_mul]
-    exact 𝒱.upperPrice_tensor_le
+  ne_zero _ := 𝒱.coeff_npowRec_tensor_ne_zero ℂ h
+  upperPrice_le _ := (upperPrice_npowRec_le _ h).trans
+    (mul_le_mul_of_nonneg_left 𝒱.upperPrice_tensor_le (Nat.cast_nonneg h))
   exists_finset k := by
     refine ⟨univ, fun _ _ => ?_, fun x => ?_⟩
-    · rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, Nat.cast_one, mul_one,
-        mul_comm]
-      exact mul_le_mul_of_nonneg_right (by linarith) (Nat.cast_nonneg k)
+    · rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, ← mul_assoc, mul_comm]
+      exact mul_le_mul_of_nonneg_right (by linarith) (by positivity)
     · -- The constant word is exactly the power, so the goal closes by `IsPClose.refl`.
       rw [Fintype.sum_unique, ← coeff_npowRec_eq_prod]
 
