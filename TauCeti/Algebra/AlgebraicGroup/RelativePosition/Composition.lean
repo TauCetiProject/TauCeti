@@ -232,7 +232,7 @@ private theorem ratLE_sum_of_hasRelativePosition_list_prod_self [HopfAlgebra O H
   have hf (y : Y) (x : X) : f y x = P.toLinearMap x y := by simp [f]
   obtain ⟨c, hc, hsum⟩ := exists_nonneg_eq_add_sum_coroot'_of_forall_isHighestWeight
     (monoidAlgebraBaseChange_surjective K hπ) b
-    (fun i hi ↦ (hW i hi).imp fun _ h ↦ ⟨mem_weylGroup_monoidAlgebraBaseChange K hπ h.1, h.2⟩)
+    (fun i hi ↦ (hW i hi).imp fun _ h ↦ ⟨mem_weylGroup_of_baseChange hπ _ (by simp) h.1, h.2⟩)
     (ν := (Int.castAddHom ℚ).comp (f μ)) (ν' := (Int.castAddHom ℚ).comp (f μs.sum))
     fun ψ hψ V _ _ _ _ x hx ↦ by
       have hle := hx.pairing_le_sum_of_hasRelativePosition_list_prod (φ := P.coweightCocharacter μ)
@@ -280,7 +280,7 @@ theorem ratLE_sum_of_hasRelativePosition_list_prod {gs : List (WithConv (H →�
     exact hasRelativePosition_baseChangeCocharacter_iff O
   refine ratLE_sum_of_hasRelativePosition_list_prod_self (π := π.monoidAlgebraBaseChange O)
     (hπ := monoidAlgebraBaseChange_surjective O hπ) (gs := gs.map e) ?_
-    (fun i hi ↦ (hW i hi).imp fun _ h ↦ ⟨mem_weylGroup_monoidAlgebraBaseChange O hπ h.1, h.2⟩) ?_ ?_
+    (fun i hi ↦ (hW i hi).imp fun _ h ↦ ⟨mem_weylGroup_of_baseChange hπ _ (by simp) h.1, h.2⟩) ?_ ?_
   · rwa [nontrivialAdjointWeights_baseChange_of_preconnectedSpace π _ (by simp)]
   · simpa only [List.forall₂_map_left_iff, he] using h
   · rwa [← map_list_prod, he]

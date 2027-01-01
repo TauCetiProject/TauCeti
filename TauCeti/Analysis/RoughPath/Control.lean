@@ -33,6 +33,8 @@ The structure `ControlOn` and the power `ControlOn.rpow` follow the shape of Mat
 ## Main definitions
 
 * `TauCeti.ControlOn α s`: the controls on `s`.
+* `TauCeti.ControlOn.mono h ω`: the restriction of a control to a subset.
+* `c • ω`: the multiple of a control by a constant `c : ℝ≥0`.
 * `TauCeti.ControlOn.length s`: the control `(a, b) ↦ b - a` on a set of reals.
 * `TauCeti.ControlOn.rpow ω θ`: the power `ω ^ θ`, `θ ≥ 1`, of a control.
 * `TauCeti.ControlOn.rpowMulRpow ω₁ ω₂ a b`: the product `ω₁ ^ a * ω₂ ^ b`, `a, b ≥ 0`,
@@ -135,6 +137,39 @@ instance : Add (ControlOn α s) where
 theorem add_toFun (ω₁ ω₂ : ControlOn α s) (a b : α) :
     (ω₁ + ω₂).toFun a b = ω₁.toFun a b + ω₂.toFun a b :=
   rfl
+
+/-- A nonnegative multiple of a control is a control. -/
+instance : SMul ℝ≥0 (ControlOn α s) where
+  smul c ω :=
+    { toFun := fun a b ↦ c * ω.toFun a b
+      superadd := fun _ ha _ hb _ hc hab hbc ↦ by
+        rw [← mul_add]
+        exact mul_le_mul_right (ω.superadd ha hb hc hab hbc) c
+      zero_diag := fun a ↦ by rw [ω.zero_diag, mul_zero]
+      continuous := continuousOn_const.mul ω.continuous }
+
+@[simp]
+theorem smul_toFun (c : ℝ≥0) (ω : ControlOn α s) (a b : α) :
+    (c • ω).toFun a b = c * ω.toFun a b :=
+  rfl
+
+/-- For `θ ≠ 0`, a constant factor `c` of `ω ^ θ` can be absorbed into the control: the `θ`-th
+power of the control `c ^ θ⁻¹ • ω` is `c * ω ^ θ`. -/
+theorem rpow_inv_smul_toFun_rpow (c : ℝ≥0) (ω : ControlOn α s) {θ : ℝ} (hθ : θ ≠ 0) (a b : α) :
+    (c ^ θ⁻¹ • ω).toFun a b ^ θ = c * ω.toFun a b ^ θ := by
+  rw [smul_toFun, NNReal.mul_rpow, NNReal.rpow_inv_rpow hθ]
+
+/-- The restriction of a control on `s` to a subset `s'` of `s`. -/
+def mono {s' : Set α} (h : s' ⊆ s) (ω : ControlOn α s) : ControlOn α s' where
+  toFun := ω.toFun
+  superadd _ ha _ hb _ hc := ω.superadd (h ha) (h hb) (h hc)
+  zero_diag := ω.zero_diag
+  continuous := ω.continuous.mono fun _ hp ↦ ⟨⟨h hp.1.1, h hp.1.2⟩, hp.2⟩
+
+@[simp]
+theorem mono_toFun {s' : Set α} (h : s' ⊆ s) (ω : ControlOn α s) (a b : α) :
+    (ω.mono h).toFun a b = ω.toFun a b :=
+  (rfl)
 
 /-- The power `ω ^ θ` of a control `ω` with exponent `θ ≥ 1` is a control. -/
 def rpow (ω : ControlOn α s) (θ : ℝ) (hθ : 1 ≤ θ) : ControlOn α s where

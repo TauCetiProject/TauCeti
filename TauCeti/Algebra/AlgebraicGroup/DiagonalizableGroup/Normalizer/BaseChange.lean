@@ -26,9 +26,8 @@ normalizing points over `S` than over `R`. The corresponding comparison of the a
 
 ## Main results
 
-* `BialgHom.conj_mem_weylGroup_of_baseChange`: the Weyl group under base change and relabelling.
-* `BialgHom.mem_weylGroup_monoidAlgebraBaseChange`: the Weyl group under base change, for the same
-  characters.
+* `BialgHom.conj_mem_weylGroup_of_baseChange`: the Weyl group under base change and relabelling of
+  the characters. `BialgHom.mem_weylGroup_of_baseChange` is the case without relabelling.
 
 ## References
 
@@ -76,15 +75,15 @@ theorem conj_mem_weylGroup_of_baseChange
     AlgEquiv.coe_toAlgHom, Algebra.TensorProduct.includeRight_apply, ← map_inv,
     TauCeti.HopfAlgebra.pointConjugationAlgHom_pointsBaseChange_tmul, h, hx, hy]
 
-/-- **The Weyl group under base change.** An automorphism of `M` in the Weyl group of `π` lies in
-the Weyl group of the base change of `π` to `S`. -/
-theorem mem_weylGroup_monoidAlgebraBaseChange (S : Type*) [CommRing S] [Algebra R S]
-    [ConnectedSpace (PrimeSpectrum S)] {π : H →ₐc[R] MonoidAlgebra R M}
-    (hπ : Function.Surjective π) {w : MulAut M} (hw : w ∈ weylGroup π hπ) :
-    w ∈ weylGroup (π.monoidAlgebraBaseChange S) (monoidAlgebraBaseChange_surjective S hπ) := by
-  convert conj_mem_weylGroup_of_baseChange hπ (monoidAlgebraBaseChange_surjective S hπ)
-    (.refl _) (by simp) hw using 1
-  ext
-  simp
+/-- **The Weyl group under base change.** If `πS` is the base change of `π`, then every element of
+the Weyl group of `π` lies in the Weyl group of `πS`. -/
+theorem mem_weylGroup_of_baseChange
+    {π : H →ₐc[R] MonoidAlgebra R M} (hπ : Function.Surjective π)
+    {πS : S ⊗[R] H →ₐc[S] MonoidAlgebra S M} (hπS : Function.Surjective πS)
+    (h : ∀ x, πS (1 ⊗ₜ x) = MonoidAlgebra.mapAlgHom M (Algebra.ofId R S) (π x))
+    {w : MulAut M} (hw : w ∈ weylGroup π hπ) : w ∈ weylGroup πS hπS := by
+  have he : ((MulEquiv.refl M).symm.trans (MulEquiv.trans w (.refl M)) : MulAut M) = w :=
+    MulEquiv.ext fun x ↦ by simp
+  exact he ▸ conj_mem_weylGroup_of_baseChange hπ hπS (.refl M) (fun x ↦ by simp [h]) hw
 
 end BialgHom

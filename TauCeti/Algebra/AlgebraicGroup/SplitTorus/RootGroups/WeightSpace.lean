@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.RootSystem.Reduced
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Tangent
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.AdjointWeight
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Differential
@@ -48,6 +48,8 @@ central subgroup of `G` is contained in `T`.
   tangent vectors with values in the weight space of `α_i`, over an `R`-algebra.
 * `TauCeti.SplitMaximalTorus.RootGroups.nontrivialAdjointWeights_subset_range_root`: every
   nontrivial weight of `T` on `Lie G` is a root of `P`.
+* `TauCeti.SplitMaximalTorus.RootGroups.nontrivialAdjointWeights_baseChange_subset_range_root`: the
+  same after every base change.
 * `TauCeti.SplitMaximalTorus.RootGroups.nontrivialAdjointWeights_eq_range_root`: over a nonzero ring
   the nontrivial weights are exactly the roots.
 * `TauCeti.SplitMaximalTorus.RootGroups.finite_index`: over a nonzero ring `P` has finitely many
@@ -68,6 +70,7 @@ central subgroup of `G` is contained in `T`.
 public section
 
 open TauCeti.AdditiveGroup
+open scoped TensorProduct
 
 universe u v w
 
@@ -198,6 +201,16 @@ theorem nontrivialAdjointWeights_subset_range_root :
   by_contra h
   exact hα ((Derivation.iSup_adjointWeightSpace_eq_top_iff _ _).mp htop α
     fun h' ↦ h (h'.resolve_left hα1))
+
+include D in
+/-- **After every base change, the nontrivial weights of `T` on `Lie G` are roots of `P`**, if `T`
+has a system of root groups. -/
+theorem nontrivialAdjointWeights_baseChange_subset_range_root (S : Type u) [CommRing S]
+    [Algebra R S] :
+    Derivation.nontrivialAdjointWeights (T.baseChange S).coordinateMap.hom ⊆
+      Set.range fun i ↦ Multiplicative.ofAdd (P.root i) :=
+  (Derivation.nontrivialAdjointWeights_baseChange_subset _ _
+    (baseChange_coordinateMap_hom_one_tmul S T)).trans D.nontrivialAdjointWeights_subset_range_root
 
 include D in
 /-- **Over a nonzero ring the nontrivial weights of `T` on `Lie G` are the roots**, if `T` has a
