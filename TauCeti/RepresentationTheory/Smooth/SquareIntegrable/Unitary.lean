@@ -91,12 +91,14 @@ theorem conjCoeffMulMod_mk (l : Dual ℂ V) (v w : V) (g : G) :
   QuotientGroup.liftPeriodic_mk Z _ _ g
 
 /-- The product is additive in the first vector. -/
+@[simp]
 theorem conjCoeffMulMod_add_left (l : Dual ℂ V) (v v' w : V) (x : G ⧸ Z) :
     h.conjCoeffMulMod l (v + v') w x = h.conjCoeffMulMod l v w x + h.conjCoeffMulMod l v' w x := by
   induction x using QuotientGroup.induction_on with
   | H g => simp [add_mul]
 
 /-- The product is additive in the second vector. -/
+@[simp]
 theorem conjCoeffMulMod_add_right (l : Dual ℂ V) (v w w' : V) (x : G ⧸ Z) :
     h.conjCoeffMulMod l v (w + w') x = h.conjCoeffMulMod l v w x + h.conjCoeffMulMod l v w' x := by
   induction x using QuotientGroup.induction_on with

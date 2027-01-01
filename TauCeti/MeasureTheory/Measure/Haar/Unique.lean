@@ -60,7 +60,8 @@ a single set of positive finite measure are equal.
   `MeasureTheory.Measure.coe_addHaarScalarFactor_ne_zero`.
 * `MeasureTheory.Measure.lintegral_ofReal_eq_haarScalarFactor_mul_of_continuous`: the integrals of
   the positive part of a continuous function for two Haar measures, regular or not, differ by the
-  scalar factor.
+  scalar factor. The additive version is
+  `MeasureTheory.Measure.lintegral_ofReal_eq_addHaarScalarFactor_mul_of_continuous`.
 
 All of the `MeasureTheory.Measure` results above have additive versions.
 -/
@@ -256,9 +257,10 @@ theorem coe_haarScalarFactor_ne_zero {G : Type*} [Group G] [TopologicalSpace G]
 /-- On a locally compact group, the integrals of the positive part of a continuous function for two
 Haar measures differ by the scalar factor of the measures. The measures need not be regular, because
 the sets `{x | t < f x}` are open. -/
-@[to_additive /-- On a locally compact additive group, the integrals of the positive part of a
-continuous function for two additive Haar measures differ by the scalar factor of the measures. The
-measures need not be regular, because the sets `{x | t < f x}` are open. -/]
+@[to_additive lintegral_ofReal_eq_addHaarScalarFactor_mul_of_continuous /-- On a locally compact
+additive group, the integrals of the positive part of a continuous function for two additive Haar
+measures differ by the scalar factor of the measures. The measures need not be regular, because the
+sets `{x | t < f x}` are open. -/]
 theorem lintegral_ofReal_eq_haarScalarFactor_mul_of_continuous {G : Type*} [Group G]
     [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G] [MeasurableSpace G]
     [BorelSpace G] (μ ν : Measure G) [μ.IsHaarMeasure] [ν.IsHaarMeasure] {f : G → ℝ}
