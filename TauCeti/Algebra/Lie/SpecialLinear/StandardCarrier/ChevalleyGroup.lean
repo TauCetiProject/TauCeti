@@ -42,6 +42,8 @@ the input through which the explicit type-`A` models are compared with `G_sc(A_r
 * `TauCeti.SlStd.chevalleyGroupEquiv_symm_rootSubgroupPoints_simpleIndex`,
   `TauCeti.SlStd.chevalleyGroupEquiv_symm_rootSubgroupPoints_reflectionPerm_simpleIndex` and
   `TauCeti.SlStd.chevalleyGroupEquiv_symm_torusPoints`: the same equations for the inverse.
+* `TauCeti.SlStd.chevalleyGroupEquiv_map` and `TauCeti.SlStd.chevalleyGroupEquiv_frobenius`, with
+  their inverse forms: naturality in the value ring and compatibility with Frobenius.
 
 ## References
 
@@ -56,7 +58,7 @@ namespace TauCeti.SlStd
 
 open _root_.TauCeti.DynkinType
 
-universe v
+universe v v'
 
 noncomputable section
 
@@ -151,6 +153,50 @@ theorem chevalleyGroupEquiv_symm_torusPoints (s : Fin r → Aˣ) :
     (chevalleyGroupEquiv r ht A).symm (((DynkinType.A r).scChevalleyDatum ht).torusPoints A s) =
       weightTorusPoints r A s :=
   (MulEquiv.symm_apply_eq _).mpr (chevalleyGroupEquiv_weightTorusPoints r ht A s).symm
+
+/-! ## Functoriality in the value ring and Frobenius -/
+
+/-- **`chevalleyGroupEquiv` is natural in the value ring**: it commutes with the maps on points
+induced by a ring homomorphism `A →+* B`. -/
+theorem chevalleyGroupEquiv_map {A : Type v} {B : Type v'} [CommRing A] [CommRing B]
+    (f : A →+* B) (g : points r A) :
+    chevalleyGroupEquiv r ht B ((pointsPresentation r A).map (pointsPresentation r B) f g) =
+      (((DynkinType.A r).scChevalleyDatum ht).pointsPresentation A).map
+        (((DynkinType.A r).scChevalleyDatum ht).pointsPresentation B) f
+        (chevalleyGroupEquiv r ht A g) := by
+  obtain ⟨g, rfl⟩ := (chevalleyDatumPointsEquiv r ht A).surjective g
+  rw [← chevalleyDatumPointsEquiv_map, chevalleyGroupEquiv_apply, chevalleyGroupEquiv_apply,
+    MulEquiv.symm_apply_apply, MulEquiv.symm_apply_apply, ChevalleyDatum.comparisonPoints_map]
+
+/-- The inverse isomorphism is natural in the value ring. -/
+theorem chevalleyGroupEquiv_symm_map {A : Type v} {B : Type v'} [CommRing A] [CommRing B]
+    (f : A →+* B) (g : ((DynkinType.A r).scChevalleyDatum ht).points A) :
+    (chevalleyGroupEquiv r ht B).symm
+        ((((DynkinType.A r).scChevalleyDatum ht).pointsPresentation A).map
+          (((DynkinType.A r).scChevalleyDatum ht).pointsPresentation B) f g) =
+      (pointsPresentation r A).map (pointsPresentation r B) f
+        ((chevalleyGroupEquiv r ht A).symm g) :=
+  (MulEquiv.symm_apply_eq _).mpr <| ((chevalleyGroupEquiv_map r ht f _).trans
+    (congrArg _ (MulEquiv.apply_symm_apply _ g))).symm
+
+/-- **`chevalleyGroupEquiv` intertwines the Frobenius maps**: it carries the `p ^ k`-power
+Frobenius of the carrier to that of `G_sc(A_r)`. -/
+@[simp]
+theorem chevalleyGroupEquiv_frobenius (p k : ℕ) [ExpChar A p] (g : points r A) :
+    chevalleyGroupEquiv r ht A (frobenius r p k A g) =
+      ((DynkinType.A r).scChevalleyDatum ht).frobenius p k A (chevalleyGroupEquiv r ht A g) := by
+  rw [frobenius_eq_map, chevalleyGroupEquiv_map, ChevalleyDatum.frobenius_def]
+
+/-- The inverse isomorphism carries the `p ^ k`-power Frobenius of `G_sc(A_r)` to that of the
+carrier. -/
+@[simp]
+theorem chevalleyGroupEquiv_symm_frobenius (p k : ℕ) [ExpChar A p]
+    (g : ((DynkinType.A r).scChevalleyDatum ht).points A) :
+    (chevalleyGroupEquiv r ht A).symm
+        (((DynkinType.A r).scChevalleyDatum ht).frobenius p k A g) =
+      frobenius r p k A ((chevalleyGroupEquiv r ht A).symm g) :=
+  (MulEquiv.symm_apply_eq _).mpr <| ((chevalleyGroupEquiv_frobenius r ht A p k _).trans
+    (congrArg _ (MulEquiv.apply_symm_apply _ g))).symm
 
 end
 
