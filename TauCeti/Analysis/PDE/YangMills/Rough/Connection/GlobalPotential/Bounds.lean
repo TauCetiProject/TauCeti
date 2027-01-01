@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.SolidAlong
 public import TauCeti.Analysis.PDE.YangMills.Rough.Connection.LocalPotential
+import TauCeti.Analysis.InnerProductSpace.Continuous
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Sum
 import TauCeti.Analysis.InnerProductSpace.SolidAlong.Compression
 import TauCeti.Analysis.Normed.Affine.AddTorsor.TangentBall
@@ -96,15 +97,6 @@ private theorem HasBoundedPotentials.mono (h : HasBoundedPotentials 𝒟 Y) (hY 
   ⟨C, fun D hD => let ⟨T, A, hA, hAC⟩ := hC D hD
     ⟨T, A, hA.mono hY, (eLpNormW1_mono hY).trans hAC⟩⟩
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- On a bounded set, the coordinate `⟪e, x - c⟫` is bounded above. -/
-private theorem exists_forall_inner_sub_le {Z : Set E} (hZ : IsBounded Z) (c e : E) :
-    ∃ q : ℝ, ∀ x ∈ Z, ⟪e, x - c⟫ ≤ q := by
-  obtain ⟨r, hr⟩ := hZ.subset_closedBall c
-  exact ⟨‖e‖ * r, fun x hx => (real_inner_le_norm _ _).trans <| by
-    gcongr
-    exact mem_closedBall_iff_norm.1 (hr hx)⟩
-
 /-- **Patching across a slab.** If there are bounded potentials over the parts `{t < b'}` and
 `{a < t}` of a bounded set `Y`, where `t = ⟪e, x - c⟫` and `0 ≤ a < b'`, then there are bounded
 potentials over `Y`. -/
@@ -118,7 +110,7 @@ private theorem hasBoundedPotentials_of_halfSpace (hd : 3 ≤ finrank ℝ E) (hY
   obtain ⟨b, hab, hb⟩ := exists_between hab
   -- Compress the coordinate `t` by a map `Φ` which is the identity for `t < b`.
   obtain ⟨Φ, hΦ, hdet, hinj, hid, hΦmaps⟩ := hY.exists_contDiff_mapsTo
-    (exists_forall_inner_sub_le hYb c e) he ha hab.le hb
+    (hYb.exists_forall_inner_sub_le c e) he ha hab.le hb
   have hΦ₂ : ContDiff ℝ 2 Φ := contDiff_infty.1 hΦ 2
   have hΦmaps : MapsTo Φ (Y ⊓ affineOpenHalfSpace c (-e) (-a) : Opens E)
       (Y ⊓ affineOpenHalfSpace c e b' ⊓ (Y ⊓ affineOpenHalfSpace c (-e) (-a)) : Opens E) :=
@@ -183,7 +175,7 @@ private theorem hasBoundedPotentials_of_slabs (hd : 3 ≤ finrank ℝ E) (hYX : 
       convert h _ ha using 4
       push_cast
       ring
-  obtain ⟨q, hq⟩ := exists_forall_inner_sub_le hYb c e
+  obtain ⟨q, hq⟩ := hYb.exists_forall_inner_sub_le c e
   obtain ⟨m, hm⟩ := exists_nat_gt (q / (δ / 2))
   refine (key m).mono fun x hx => ⟨hx, mem_affineOpenHalfSpace.2 ?_⟩
   calc ⟪e, x - c⟫ ≤ q := hq x hx

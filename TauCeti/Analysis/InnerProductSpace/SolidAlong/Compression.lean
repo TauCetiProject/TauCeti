@@ -38,12 +38,12 @@ namespace TauCeti
 /-- **Compression of a solid set.** Let `Y` be a set, solid along the unit vector `e`, on which
 `t = ⟪e, x - c⟫` is bounded above. There is a smooth injective compression `Φ` along `e`, with
 invertible derivatives, which fixes the points with `t ≤ b` and maps the part `{a < t}` of `Y` into
-its part `{a < t < b'}`. -/
+its part `{a < t < b'}`. For a bounded set the hypothesis `hYb` is
+`Bornology.IsBounded.exists_forall_inner_sub_le`. -/
 theorem IsSolidAlong.exists_contDiff_mapsTo {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] {c e : E} {Y : Set E}
     (hY : IsSolidAlong c e Y) (hYb : ∃ q : ℝ, ∀ x ∈ Y, ⟪e, x - c⟫ ≤ q) (he : ‖e‖ = 1)
-    {a b b' : ℝ} (ha : 0 ≤ a)
-    (hab : a ≤ b) (hb : b < b') :
+    {a b b' : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) (hb : b < b') :
     ∃ Φ : E → E, ContDiff ℝ ∞ Φ ∧ (∀ x, (fderiv ℝ Φ x).det ≠ 0) ∧ Function.Injective Φ ∧
       (∀ x, ⟪e, x - c⟫ ≤ b → Φ x = x) ∧
       MapsTo Φ (Y ∩ {x | a < ⟪e, x - c⟫}) (Y ∩ {x | ⟪e, x - c⟫ ∈ Ioo a b'}) := by
