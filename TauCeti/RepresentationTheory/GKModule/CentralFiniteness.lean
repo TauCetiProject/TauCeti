@@ -303,16 +303,17 @@ private theorem exists_finset_step [FiniteDimensional k W] [FiniteDimensional k 
       IntertwiningMap.isIntertwining, map_sub, map_sum, tprod_smul _ g (hinv _)]
   have hDn : symmetrizationAction E.toSubmodule ((pr n).rTensor _ (D w)) ∈
       moduleFiltration k 𝔤 E.toSubmodule n := by
-    have h := symmetrizationAction_sub_rTensor_map_mem_moduleFiltration hE (n := n) (D w)
-    rwa [rTensor_map_eq_zero_of_forall E.toRepresentation r π hπ, map_zero, sub_zero] at h
     -- `S(r)` commutes with the projection onto the component of degree `n`.
     have hr : (SymmetricAlgebra.map k r).toLinearMap ∘ₗ (pr n) =
         GradedAlgebra.proj (homogeneousSubmodule k Q) n ∘ₗ (SymmetricAlgebra.map k r).toLinearMap :=
       LinearMap.ext fun p ↦ by simp [GradedAlgebra.proj_apply]
-    intro g
-    rw [← projIntertwiningMap_apply (Ad := Ad) E.toRepresentation,
-      ← IntertwiningMap.isIntertwining, ← hD, projIntertwiningMap_apply,
-      ← LinearMap.rTensor_comp_apply, hr, LinearMap.rTensor_comp_apply, hβF, map_zero]
+    have hz : (SymmetricAlgebra.map k π).toLinearMap.rTensor _ ((pr n).rTensor _ (D w)) = 0 :=
+      rTensor_map_eq_zero_of_forall E.toRepresentation r π hπ fun g ↦ by
+        rw [← projIntertwiningMap_apply (Ad := Ad) E.toRepresentation,
+          ← IntertwiningMap.isIntertwining, ← hD, projIntertwiningMap_apply,
+          ← LinearMap.rTensor_comp_apply, hr, LinearMap.rTensor_comp_apply, hβF, map_zero]
+    have h := symmetrizationAction_sub_rTensor_map_mem_moduleFiltration hE (n := n) (D w)
+    rwa [hz, map_zero, sub_zero] at h
   have key : φ w - ∑ p ∈ t, representation k 𝔤 V (u p) (Ψ.comp ((P p.1).comp p.2) w) =
       (φ w - Ψ.comp (P n) (F w)) + symmetrizationAction E.toSubmodule ((pr n).rTensor _ (D w)) +
         ∑ p ∈ t, (symmetrizationAction E.toSubmodule

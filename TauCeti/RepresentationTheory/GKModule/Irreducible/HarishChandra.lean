@@ -45,9 +45,6 @@ algebraically closed.
 * `TauCeti.GKModule.IsIrreducible.hasFiniteMultiplicities_of_isCompatible`,
   `TauCeti.GKModule.IsIrreducible.isHarishChandraModule_of_isCompatible`: the version for
   compatible modules over a compact Lie group.
-* `TauCeti.GKModule.IsCompatible.isHarishChandraModule_of_isPolarRestriction`:
-  a finitely generated compatible module finite over the centre is a Harish-Chandra module, given a
-  polar restriction.
 
 ## References
 
@@ -144,21 +141,6 @@ theorem IsIrreducible.isHarishChandraModule_of_isCompatible (hM : M.IsIrreducibl
     (hι : M.IsCompatible ι) (hAd : Ad.IsContinuousGFinite) (hr : IsPolarRestriction Ad r π)
     (hπ : ∀ x, x - π x ∈ Submodule.span k (Set.range ι)) : M.IsHarishChandraModule :=
   hM.isHarishChandraModule_iff.2 (hM.hasFiniteMultiplicities_of_isCompatible hι hAd hr hπ)
-
-/-- **Finitely generated compatible modules finite over the centre are Harish-Chandra modules, given
-a polar restriction** `r`, `π` such that every `x - π x` lies in the span of the image of `Lie K`,
-for a compact Lie group `K` acting continuously on `𝔤`. -/
-theorem IsCompatible.isHarishChandraModule_of_isPolarRestriction
-    (hι : M.IsCompatible ι) (hAd : Ad.IsContinuousGFinite) (hr : IsPolarRestriction Ad r π)
-    (hπ : ∀ x, x - π x ∈ Submodule.span k (Set.range ι)) {s : Finset V}
-    (hs : LieSubmodule.lieSpan k 𝔤 (s : Set V) = ⊤)
-    [FiniteDimensional k (Subalgebra.center k (UniversalEnvelopingAlgebra k 𝔤) ⧸
-      RingHom.ker (centralAction k 𝔤 V :
-        Subalgebra.center k (UniversalEnvelopingAlgebra k 𝔤) →+* Module.End k V))] :
-    M.IsHarishChandraModule :=
-  hr.isHarishChandraModule hs (fun E _ x _ he ↦ hι.lie_mem E (hπ x) he)
-    fun E _ ↦ (hAd.symmetricAlgebra.tprod
-      (hι.isContinuousGFinite.subrepresentation E)).isSemisimpleRepresentation
 
 end Compatible
 

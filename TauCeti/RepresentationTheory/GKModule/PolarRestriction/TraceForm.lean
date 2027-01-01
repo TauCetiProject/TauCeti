@@ -10,8 +10,8 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 public import TauCeti.RepresentationTheory.GKModule.PolarRestriction
 import TauCeti.Algebra.Lie.Dual
 import TauCeti.Algebra.Lie.TracePowerPolynomial
+import TauCeti.LinearAlgebra.BilinearForm.Restrict
 import TauCeti.LinearAlgebra.Matrix.Charpoly.IsIntegral
-import TauCeti.LinearAlgebra.Matrix.Congruence
 import TauCeti.LinearAlgebra.Matrix.Trace.IsIntegral
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Evaluation
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Functoriality
@@ -110,10 +110,9 @@ private theorem charpoly_coeff_mem_symmetricAlgebraInvariants [Infinite k] (hB :
     have hy (x) : B.toDual hB (Ad g y) (Ad g x) = B y x := by
       rw [LinearMap.BilinForm.toDual_def, hBinv]
     rw [genericMatrix_map_map_lift hB hBs hy, Matrix.map_mul, Matrix.map_mul, hU, hU',
-      Matrix.map_map_algebraMap, Matrix.map_map_algebraMap, Algebra.algebraMap_self, RingHom.coe_id,
-      Matrix.map_id, Matrix.map_id, genericMatrix_map_lift hB hBs (y := Ad g y)
-        fun x ↦ B.toDual_def hB, hu, ← mul_assoc, ← mul_assoc, Units.inv_mul, one_mul,
-      Units.inv_mul_cancel_right]
+      SymmetricAlgebra.map_algebraMap_map_lift, SymmetricAlgebra.map_algebraMap_map_lift,
+      genericMatrix_map_lift hB hBs (y := Ad g y) fun x ↦ B.toDual_def hB, hu]
+    simp [mul_assoc]
   rw [symmetricAlgebra_apply, ← AlgHom.coe_toRingHom, ← Polynomial.coeff_map,
     ← Matrix.charpoly_map, AlgHom.coe_toRingHom, h, Matrix.coe_units_inv,
     Matrix.charpoly_units_conj']
@@ -133,19 +132,6 @@ private theorem charpoly_coeff_mem_lieInvariants (hB : B.Nondegenerate)
     (charpoly_coeff_genericActionMatrix_mem_lieInvariants k 𝔤 (Pi.basisFun k n) i)
   rwa [he, ← AlgHom.coe_toRingHom, ← Polynomial.coeff_map, ← Matrix.charpoly_map] at h
 
-/-- If `r` is the orthogonal projection onto `𝔞`, then every linear form on `𝔞` is `B x` for some
-`x ∈ 𝔞`. -/
-private theorem exists_forall_eq_of_projection (hB : B.Nondegenerate) {𝔞 : Submodule k 𝔤}
-    {r : 𝔤 →ₗ[k] 𝔞} (hr : ∀ x ∈ 𝔞, ∀ y, B x (r y) = B x y) (f : Module.Dual k 𝔞) :
-    ∃ x ∈ 𝔞, ∀ y : 𝔞, f y = B x y := by
-  let b : 𝔞 →ₗ[k] Module.Dual k 𝔞 := B.compl₁₂ 𝔞.subtype 𝔞.subtype
-  have hb : Function.Injective b := (injective_iff_map_eq_zero b).2 fun x hx ↦
-    Subtype.ext <| (B.toDual hB).map_eq_zero_iff.1 <| LinearMap.ext fun y ↦ by
-      simpa [b, LinearMap.BilinForm.toDual_def, hr x x.property] using LinearMap.congr_fun hx (r y)
-  obtain ⟨x, rfl⟩ := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-    Subspace.dual_finrank_eq.symm).1 hb f
-  exact ⟨x, x.property, fun y ↦ rfl⟩
-
 /-- Let `𝔞` be an abelian subspace of `𝔤`, with orthogonal projection `r` for the trace form `B`. If
 the image `J` of a subalgebra of `S(𝔤)` contains the coefficients of the characteristic polynomial
 of the generic matrix, then the generators of `S(𝔞)` are integral over `J`. -/
@@ -158,6 +144,12 @@ private theorem isIntegral_ι_of_charpoly_coeff_mem [Infinite k] (hB : B.Nondege
   let J := S.map (SymmetricAlgebra.map k r)
   let A := (genericMatrix φ hB).map (SymmetricAlgebra.map k r)
   let C := (φ x).map (algebraMap k (SymmetricAlgebra k 𝔞))
+  -- Every linear form on `𝔞` is `B y` for some `y ∈ 𝔞`, since `B` is nondegenerate on `𝔞`.
+  have hdual (f : Module.Dual k 𝔞) : ∃ y ∈ 𝔞, ∀ z : 𝔞, f z = B y z := by
+    obtain ⟨g, rfl⟩ := f.exists_extend
+    obtain ⟨y, ⟨hy, hyg⟩, -⟩ := B.existsUnique_mem_forall_apply_eq 𝔞
+      (fun y hy h ↦ hB.1 y fun z ↦ by rw [← hr y hy, h _ (r z).property]) g
+    exact ⟨y, hy, fun z ↦ (hyg z z.property).symm⟩
   have hA {y} (hy : y ∈ 𝔞) {f : Module.Dual k 𝔞} (hf : ∀ z : 𝔞, f z = B y z) :
       A.map (SymmetricAlgebra.lift f) = φ y :=
     genericMatrix_map_map_lift hB (fun x y ↦ by rw [hφB, hφB, trace_mul_comm])
@@ -174,21 +166,19 @@ private theorem isIntegral_ι_of_charpoly_coeff_mem [Infinite k] (hB : B.Nondege
       (Algebra.ofId k (SymmetricAlgebra k 𝔞)).mapMatrix).tower_top
   -- `A` commutes with the constant matrix `C`, and `x` is the trace of the product.
   have hcomm : Commute A C := matrix_eq_of_forall_map_lift_eq fun f ↦ by
-    obtain ⟨y, hy, hfy⟩ := exists_forall_eq_of_projection hB hr f
+    obtain ⟨y, hy, hfy⟩ := hdual f
     have h := congr_arg φ (h𝔞 y hy x x.property)
     rw [LieHom.map_lie, LieRing.of_associative_ring_bracket, map_zero, sub_eq_zero] at h
-    rw [Matrix.map_mul, Matrix.map_mul, hA hy hfy, Matrix.map_map_algebraMap,
-      Algebra.algebraMap_self, RingHom.coe_id, Matrix.map_id, h]
+    rw [Matrix.map_mul, Matrix.map_mul, hA hy hfy, SymmetricAlgebra.map_algebraMap_map_lift, h]
   have hprod : IsIntegral J (A * C) :=
     IsIntegral.of_mem_of_fg _ (Set.Finite.fg_adjoin_of_pairwise_commute (s := {A, C})
       (by simp) (by simp [Set.pairwise_insert, hcomm, hcomm.symm]) (by simp [hAint, hCint])) _
       (mul_mem (Algebra.subset_adjoin (by simp)) (Algebra.subset_adjoin (by simp)))
   convert isIntegral_trace hprod
   refine eq_of_forall_lift_apply_eq fun f ↦ ?_
-  obtain ⟨y, hy, hfy⟩ := exists_forall_eq_of_projection hB hr f
+  obtain ⟨y, hy, hfy⟩ := hdual f
   rw [SymmetricAlgebra.lift_ι_apply, hfy, hφB, AddMonoidHom.map_trace, Matrix.map_mul,
-    hA hy hfy, Matrix.map_map_algebraMap, Algebra.algebraMap_self, RingHom.coe_id,
-    Matrix.map_id]
+    hA hy hfy, SymmetricAlgebra.map_algebraMap_map_lift]
 
 omit [FiniteDimensional k 𝔤] in
 /-- **Polar restrictions from a trace form.** Let `φ` be a matrix representation of `𝔤` with
@@ -210,12 +200,13 @@ theorem isPolarRestriction_of_trace [Infinite k]
   have hBs (x y) : B x y = B y x := by rw [hφB, hφB, trace_mul_comm]
   have hBinv (g x y) : B (Ad g x) (Ad g y) = B x y := by
     obtain ⟨u, hu⟩ := hAd g
-    rw [hφB, hφB, hu, hu, mul_assoc, mul_assoc, mul_assoc, Units.inv_mul_cancel_left,
-      ← mul_assoc (φ x), trace_mul_comm, mul_assoc, Units.inv_mul, mul_one]
+    have h : φ (Ad g x) * φ (Ad g y) = u * (φ x * φ y) * (↑u⁻¹ : Matrix n n k) := by
+      simp [hu, mul_assoc]
+    rw [hφB, hφB, h, trace_units_conj]
   have hBL : B.lieInvariant 𝔤 := fun x y z ↦ by
-    rw [hφB, hφB, LieHom.map_lie, LieHom.map_lie, LieRing.of_associative_ring_bracket,
-      LieRing.of_associative_ring_bracket, sub_mul, mul_sub, trace_sub, trace_sub, mul_assoc,
-      trace_mul_comm, mul_assoc (φ y), mul_assoc (φ y), neg_sub]
+    simp only [hφB, LieHom.map_lie, LieRing.of_associative_ring_bracket, sub_mul, mul_sub,
+      trace_sub, neg_sub, ← mul_assoc]
+    rw [trace_mul_cycle (φ y) (φ z) (φ x)]
   refine ⟨⟨fun p ↦ ?_⟩, fun p hp ↦ eq_of_forall_lift_apply_eq fun f ↦ ?_⟩
   · induction p using SymmetricAlgebra.induction with
     | algebraMap a => exact (isIntegral_algebraMap (R := k)).tower_top

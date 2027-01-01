@@ -40,7 +40,7 @@ centre has finite codimension. The converse is
 Two hypotheses on `M` say that `x - π x` preserves the finite-dimensional `K`-stable subspaces `E`,
 and that `S(𝔤) ⊗ E` is semisimple. They hold for modules compatible with a compact Lie group `K`
 whose Lie algebra contains the elements `x - π x`; see
-`TauCeti/RepresentationTheory/GKModule/Irreducible/HarishChandra.lean`.
+`TauCeti/RepresentationTheory/GKModule/PolarRestriction/Compatible.lean`.
 
 ## Main definitions
 

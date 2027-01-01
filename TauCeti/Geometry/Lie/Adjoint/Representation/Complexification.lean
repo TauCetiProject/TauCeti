@@ -26,6 +26,8 @@ that appears in the definition of a `(𝔤, K)`-module (`TauCeti.GKModule`).
 
 ## Main results
 
+* `TauCeti.Lie.complexAd_eq_baseChange`: `complexAd` as a representation obtained by extension of
+  scalars.
 * `TauCeti.Lie.toLieHom_complexAd`: `g` acts by the extension of scalars of the automorphism
   `tangentAd g` of `𝔤₀`.
 * `TauCeti.Lie.instIsTrivialComplexAd`: a commutative Lie group acts trivially.
@@ -55,6 +57,13 @@ extension of scalars of the adjoint representation. -/
 def complexAd : @Representation ℂ G (ℂ ⊗[ℝ] GroupLieAlgebra I G) _ _
     LieRing.toAddCommGroup.toAddCommMonoid LieAlgebra.toModule :=
   Representation.baseChange ℂ (adjointRepresentation ℝ I G)
+
+variable (I G) in
+/-- The complexified adjoint representation is the extension of scalars of the adjoint
+representation. -/
+theorem complexAd_eq_baseChange :
+    complexAd I G = Representation.baseChange ℂ (adjointRepresentation ℝ I G) :=
+  (rfl)
 
 @[simp]
 theorem complexAd_tmul (g : G) (c : ℂ) (Y : GroupLieAlgebra I G) :

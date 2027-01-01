@@ -62,21 +62,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
   (D : CartanInvolution I G) {K : Type*} [Group K]
 
-/-- The projection of `𝔤` onto `𝔭`. -/
-private noncomputable def projP :
-    LeftInvariantDerivation I G →ₗ[ℝ] LeftInvariantDerivation I G :=
-  (2⁻¹ : ℝ) • (LinearMap.id - D.differential.toLinearEquiv.toLinearMap)
-
-private theorem projP_apply (X : LeftInvariantDerivation I G) :
-    D.projP X = (2⁻¹ : ℝ) • (X - D.differential X) := rfl
-
-/-- `X - π X` is fixed by the Cartan involution. -/
-private theorem sub_projP_mem (X : LeftInvariantDerivation I G) :
-    X - D.projP X ∈ D.differential.toLieHom.fixedSubalgebra := by
-  have h : X - D.projP X = (2⁻¹ : ℝ) • (X + D.differential X) := by rw [projP_apply]; module
-  exact h ▸ LieSubalgebra.smul_mem _ _
-    (LieEquiv.add_apply_mem_fixedSubalgebra D.involutive_differential X)
-
 /-- **The polar restriction of a real reductive group.** Let `𝔞` be a maximal abelian subspace of
 `𝔭`, and let `j : K → G` be a homomorphism whose image contains the identity component of the fixed
 subgroup of the Cartan involution. The action of `K` on `𝔤₀` through `Ad` has a polar restriction
@@ -106,10 +91,12 @@ theorem exists_isPolarRestriction_adjointRepresentation [IsTopologicalGroup G] (
   -- `r` is the orthogonal projection onto `𝔞`, and `π` the projection onto `𝔭`.
   obtain ⟨r, hr⟩ := D.reductiveCartanDatum.exists_forall_form_apply_eq (𝔞 := 𝔞)
     (by simpa using h𝔞.le_cartanP)
+  have hkp := (D.differential.isCompl_fixedSubalgebra_cartanP two_ne_zero.isUnit
+    D.involutive_differential).symm
   refine ⟨(e.toLinearEquiv.submoduleMap 𝔞).toLinearMap ∘ₗ r ∘ₗ e.symm.toLinearEquiv.toLinearMap,
-    e.toLinearEquiv.toLinearMap ∘ₗ D.projP ∘ₗ e.symm.toLinearEquiv.toLinearMap,
+    e.toLinearEquiv.toLinearMap ∘ₗ Submodule.projection _ _ hkp ∘ₗ e.symm.toLinearEquiv.toLinearMap,
     GKModule.isPolarRestriction_of_trace (φ := φ) (B := B') ?_ (fun X Y ↦ ?_) (fun g ↦ ?_) ?_ ?_ ?_,
-    fun X ↦ ⟨_, D.sub_projP_mem (e.symm X), ?_⟩⟩
+    fun X ↦ ⟨_, Submodule.sub_projection_mem hkp (e.symm X), ?_⟩⟩
   · exact D.reductiveCartanDatum.nondegenerate_form.congr e.toLinearEquiv
   · exact D.form_reductiveCartanDatum_apply _ _
   · refine ⟨D.model.toGL (j g), fun X ↦ ?_⟩
@@ -126,10 +113,9 @@ theorem exists_isPolarRestriction_adjointRepresentation [IsTopologicalGroup G] (
       have horth := D.reductiveCartanDatum.orthogonal_fixedSubalgebra_eq_cartanP
       rw [toCartanInvolution_reductiveCartanDatum] at horth
       refine horth ▸ B.mem_orthogonal_iff.2 fun X hX ↦ ?_
-      rw [LieSubalgebra.mem_toSubmodule] at hX
+      rw [LieSubalgebra.mem_toSubmodule, LieHom.mem_fixedSubalgebra, LieEquiv.coe_toLieHom] at hX
       rw [D.reductiveCartanDatum.isSymm_form.eq]
-      rw [LieHom.mem_fixedSubalgebra, LieEquiv.coe_toLieHom] at hX
-      simpa [hB'e, B] using hY (e X) (by simp [projP_apply, hX])
+      simpa [hB'e, B] using hY (e X) (by simp [hX])
     obtain ⟨k, hk, hkY⟩ := exists_Ad_mem h𝔞 hYp
     obtain ⟨g, rfl⟩ := hj hk
     exact ⟨g, _, hkY, by rw [← hAde]; exact e.apply_symm_apply _⟩
@@ -154,13 +140,9 @@ theorem exists_isPolarRestriction_complexAd {E' H' : Type*} [NormedAddCommGroup 
   obtain ⟨𝔞, h𝔞⟩ := LieEquiv.exists_isMaximalAbelianInP D.differential
   obtain ⟨r, π, hr, hπ⟩ := D.exists_isPolarRestriction_adjointRepresentation D.fixedSubgroup.subtype
     (by simpa using D.fixedSubgroup.ambientConnectedComponentOfOne_le) h𝔞
-  have h : (complexAd I G).comp D.fixedSubgroup.subtype = Representation.baseChange ℂ
-      ((adjointRepresentation ℝ I G).comp D.fixedSubgroup.subtype) :=
-    MonoidHom.ext fun k ↦ TensorProduct.AlgebraTensorModule.ext fun c X ↦ by
-      rw [MonoidHom.comp_apply, complexAd_tmul, Representation.baseChange_apply,
-        LinearMap.baseChange_tmul, tangentAd_apply, MonoidHom.comp_apply,
-        adjointRepresentation_apply]
-  refine ⟨_, r.baseChange ℂ, π.baseChange ℂ, h ▸ hr.baseChange ℂ, fun x ↦ ?_⟩
+  have h := hr.baseChange ℂ
+  rw [Representation.baseChange_comp, ← complexAd_eq_baseChange] at h
+  refine ⟨_, r.baseChange ℂ, π.baseChange ℂ, h, fun x ↦ ?_⟩
   induction x with
   | add x y hx hy =>
     rw [map_add, add_sub_add_comm]

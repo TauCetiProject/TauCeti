@@ -12,6 +12,7 @@ import TauCeti.Geometry.Lie.Adjoint.LieMap
 import TauCeti.Geometry.Lie.Tangent.LeftInvariantDerivation
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.PosDef
+import TauCeti.LinearAlgebra.SesquilinearForm.Dual.Submodule
 
 /-!
 # Reductive Cartan data
@@ -184,12 +185,9 @@ theorem exists_forall_form_apply_eq {𝔞 : Submodule ℝ (LeftInvariantDerivati
   have h := D.form.isCompl_orthogonal_of_restrict_nondegenerate D.isSymm_form.isRefl
     (LinearMap.BilinForm.nondegenerate_of_anisotropic _ (D.posDef_form_restrict h𝔞).anisotropic)
   refine ⟨𝔞.projectionOnto _ h, fun X hX Y ↦ ?_⟩
-  have hY : Y - 𝔞.projectionOnto _ h Y ∈ D.form.orthogonal 𝔞 := by
-    rw [← Submodule.projectionOnto_apply_eq_zero_iff h, map_sub,
-      Submodule.projectionOnto_apply_left, sub_self]
-  have h0 : D.form X (Y - 𝔞.projectionOnto _ h Y) = 0 := D.form.mem_orthogonal_iff.1 hY X hX
-  rw [map_sub, sub_eq_zero] at h0
-  exact h0.symm
+  rw [Submodule.coe_projectionOnto_apply]
+  exact D.form.apply_projection_of_le_orthogonalBilin h
+    (fun Z hZ ↦ Submodule.mem_orthogonalBilin.2 (D.form.mem_orthogonal_iff.1 hZ)) hX Y
 
 /-- `B` is an invariant form of the adjoint representation of `G`. -/
 theorem isInvariantForm_form [T2Space G] :
