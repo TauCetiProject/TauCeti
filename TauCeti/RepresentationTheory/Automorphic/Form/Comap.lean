@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.AutomaticSmoothness
 public import TauCeti.RepresentationTheory.Automorphic.Comap
 public import TauCeti.RepresentationTheory.Automorphic.Form
 import TauCeti.Algebra.Lie.BaseChange.Hom
@@ -16,21 +15,17 @@ import TauCeti.Geometry.Lie.Tangent.ContinuousMulEquiv
 # Automorphic forms and a change of groups
 
 Let `φ : P → G` be a smooth homomorphism of Lie groups whose differential at the identity is
-bijective, and let `ψ : D' → D` be a continuous homomorphism of the finite variables. Pulling back
-along `φ × ψ` preserves each of the conditions that define an automorphic form: left invariance,
-finiteness under the compact subgroup, finiteness under the centre of the enveloping algebra and
-moderate growth.
+surjective, such as an isomorphism or the projection to a quotient, and let `ψ : D' → D` be a
+continuous homomorphism of the finite variables. Pulling back along `φ × ψ` preserves each of the
+conditions that define an automorphic form: left invariance, finiteness under the compact subgroup,
+finiteness under the centre of the enveloping algebra and moderate growth.
 
 If `φ` and `ψ` are isomorphisms of topological groups, then the pullback is an isomorphism of the
-algebras of smooth functions of finite level, and a function on `G × D` is an automorphic form
-exactly when its pullback is one, for the corresponding subgroups and height. By automatic
-smoothness nothing more than continuity is asked of `φ`. So the space of automorphic forms does not
-depend on the coordinates in which the group of adelic points is written.
-
-## Main definitions
-
-* `TauCeti.adelicSmoothFunctions.comapEquiv`: the pullback along isomorphisms of topological groups,
-  as an isomorphism of algebras.
+algebras of smooth functions of finite level (`TauCeti.adelicSmoothFunctions.comapEquiv`), and a
+function on `G × D` is an automorphic form exactly when its pullback is one, for the corresponding
+subgroups and height. By automatic smoothness nothing more than continuity is asked of `φ`. So the
+space of automorphic forms does not depend on the coordinates in which the group of adelic points is
+written.
 
 ## Main results
 
@@ -83,34 +78,40 @@ theorem isGFinite_comap [ContinuousConstSMul (ConjAct D) D]
       ((MonoidHom.inl G D).comp K.subtype)).comp p) k f) fun k ↦ ?_
   have h := comap_rightTranslate φ ψ (k.val, 1) f
   rw [map_one] at h
+  have hp : (p k : G) = φ k := rfl
+  simp only [MonoidHom.comp_apply, Subgroup.subtype_apply, MonoidHom.inl_apply,
+    AlgHom.toLinearMap_apply, hp]
   exact h.symm
 
-/-- **Pullback along a homomorphism with bijective differential preserves finiteness under the
+/-- **Pullback along a homomorphism with surjective differential preserves finiteness under the
 centre of the enveloping algebra.** -/
 theorem isCenterFinite_comap [CompleteSpace E] [CompleteSpace E']
-    (hφ : Function.Bijective (φ.toMonoidHom.groupLieAlgebraMap I' I))
+    (hφ : Function.Surjective (φ.toMonoidHom.groupLieAlgebraMap I' I))
     (hf : UniversalEnvelopingAlgebra.IsCenterFinite ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) f) :
     UniversalEnvelopingAlgebra.IsCenterFinite ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I' P) (comap φ ψ f) := by
-  let e : GroupLieAlgebra I' P ≃ₗ⁅ℝ⁆ GroupLieAlgebra I G :=
-    LieEquiv.ofBijective φ.groupLieAlgebraLieHom (by simpa using hφ)
-  have he : (e : GroupLieAlgebra I' P →ₗ[ℝ] GroupLieAlgebra I G) =
-      (φ.toMonoidHom.groupLieAlgebraMap I' I).toLinearMap := φ.toLinearMap_groupLieAlgebraLieHom
-  refine hf.map_of_map_lie (e.baseChange ℂ).symm (comap φ ψ).toLinearMap fun x v ↦ ?_
-  obtain ⟨y, rfl⟩ : ∃ y, e.baseChange ℂ y = x := ⟨_, (e.baseChange ℂ).apply_symm_apply x⟩
-  rw [LieEquiv.symm_apply_apply, LieEquiv.baseChange_apply, he]
-  exact comap_lie φ ψ y v
+  have hp (x : ℂ ⊗[ℝ] GroupLieAlgebra I' P) : φ.groupLieAlgebraLieHom.baseChange ℂ x =
+      (φ.toMonoidHom.groupLieAlgebraMap I' I).toLinearMap.baseChange ℂ x := by
+    rw [← φ.toLinearMap_groupLieAlgebraLieHom, ← LieHom.coe_baseChange, LieHom.coe_toLinearMap]
+  refine hf.map_of_surjective_of_map_lie (φ.groupLieAlgebraLieHom.baseChange ℂ) ?_
+    (comap φ ψ).toLinearMap fun x v ↦ ?_
+  · intro y
+    obtain ⟨x, hx⟩ := LinearMap.lTensor_surjective ℂ
+      (g := (φ.toMonoidHom.groupLieAlgebraMap I' I).toLinearMap) hφ y
+    exact ⟨x, (hp x).trans hx⟩
+  · rw [hp]
+    exact comap_lie φ ψ x v
 
 /-- **The pullback of an automorphic form is an automorphic form.** Let `φ : P → G` be a smooth
-homomorphism with bijective differential and `ψ : D' → D` a continuous homomorphism. If `φ × ψ` maps
-`Γ'` into `Γ` and `φ` maps `K'` into `K`, then the pullback of an automorphic form for `Γ`, `K` and
-`height` is an automorphic form for `Γ'`, `K'` and every nonnegative height in which the pullback of
-`height` has moderate growth. -/
+homomorphism with surjective differential and `ψ : D' → D` a continuous homomorphism. If `φ × ψ`
+maps `Γ'` into `Γ` and `φ` maps `K'` into `K`, then the pullback of an automorphic form for `Γ`, `K`
+and `height` is an automorphic form for `Γ'`, `K'` and every nonnegative height in which the
+pullback of `height` has moderate growth. -/
 theorem IsAutomorphicForm.comap [CompleteSpace E] [CompleteSpace E']
     [ContinuousConstSMul (ConjAct D) D] [ContinuousConstSMul (ConjAct D') D']
     {Γ : Subgroup (G × D)} {K : Subgroup G} {height : G × D → ℝ}
     {Γ' : Subgroup (P × D')} {K' : Subgroup P} {height' : P × D' → ℝ}
     (hf : IsAutomorphicForm Γ K height f)
-    (hφ : Function.Bijective (φ.toMonoidHom.groupLieAlgebraMap I' I))
+    (hφ : Function.Surjective (φ.toMonoidHom.groupLieAlgebraMap I' I))
     (hΓ : ∀ γ ∈ Γ', (φ γ.1, ψ γ.2) ∈ Γ) (hK : ∀ k ∈ K', φ k ∈ K) (h₀ : ∀ x, 0 ≤ height' x)
     (hh : HasModerateGrowth height' fun x ↦ height (φ x.1, ψ x.2)) :
     IsAutomorphicForm Γ' K' height' (comap φ ψ f) where
@@ -128,51 +129,24 @@ end Homomorphism
 
 section Equivalence
 
-variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] (e : P ≃ₜ* G) (ψ : D' ≃ₜ* D)
-
-variable (I I') in
-/-- **The pullback along isomorphisms of topological groups** `P ≃ G` and `D' ≃ D`, as an
-isomorphism of the algebras of smooth functions of finite level. The Lie group structures of `P` and
-`G` play no role beyond their topologies, by automatic smoothness. -/
-def comapEquiv : adelicSmoothFunctions I G D ≃ₐ[ℂ] adelicSmoothFunctions I' P D' :=
-  AlgEquiv.ofAlgHom
-    (comap ((ContinuousMonoidHom.ofClass e).toContMDiffMonoidMorphism I' I)
-      (ContinuousMonoidHom.ofClass ψ))
-    (comap ((ContinuousMonoidHom.ofClass e.symm).toContMDiffMonoidMorphism I I')
-      (ContinuousMonoidHom.ofClass ψ.symm))
-    (AlgHom.ext fun f ↦ Subtype.ext (funext fun x ↦ by simp))
-    (AlgHom.ext fun f ↦ Subtype.ext (funext fun x ↦ by simp))
-
-@[simp]
-theorem comapEquiv_apply (f : adelicSmoothFunctions I G D) (x : P × D') :
-    (comapEquiv I I' e ψ f).val x = f.val (e x.1, ψ x.2) := by
-  simp [comapEquiv]
-
-@[simp]
-theorem comapEquiv_symm :
-    (comapEquiv I I' e ψ).symm = comapEquiv I' I e.symm ψ.symm :=
-  (rfl)
-
-theorem comapEquiv_symm_apply (f : adelicSmoothFunctions I' P D') (x : G × D) :
-    ((comapEquiv I I' e ψ).symm f).val x = f.val (e.symm x.1, ψ.symm x.2) := by
-  simp
-
-variable [ContinuousConstSMul (ConjAct D) D] [ContinuousConstSMul (ConjAct D') D']
+variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ E']
+  [ContinuousConstSMul (ConjAct D) D] [ContinuousConstSMul (ConjAct D') D']
   {Γ : Subgroup (G × D)} {K : Subgroup G} {height : G × D → ℝ}
   {Γ' : Subgroup (P × D')} {K' : Subgroup P} {height' : P × D' → ℝ}
-  {e ψ} {f : adelicSmoothFunctions I G D}
+  {e : P ≃ₜ* G} {ψ : D' ≃ₜ* D} {f : adelicSmoothFunctions I G D}
 
 private theorem IsAutomorphicForm.comapEquiv (hf : IsAutomorphicForm Γ K height f)
     (hΓ : ∀ γ ∈ Γ', (e γ.1, ψ γ.2) ∈ Γ) (hK : ∀ k ∈ K', e k ∈ K) (h₀ : ∀ x, 0 ≤ height x)
     (hh : ∀ x, height (e x.1, ψ x.2) = height' x) :
     IsAutomorphicForm Γ' K' height' (comapEquiv I I' e ψ f) := by
-  have hd : Function.Bijective (((ContinuousMonoidHom.ofClass e).toContMDiffMonoidMorphism
+  have hd : Function.Surjective (((ContinuousMonoidHom.ofClass e).toContMDiffMonoidMorphism
       I' I).toMonoidHom.groupLieAlgebraMap I' I) := by
     have h : ((ContinuousMonoidHom.ofClass e).toContMDiffMonoidMorphism I' I).toMonoidHom =
         (e : P →* G) := MonoidHom.ext fun _ ↦ by simp
     rw [h, ← funext (e.groupLieAlgebraLieEquiv_apply (I := I') (I' := I))]
-    exact (e.groupLieAlgebraLieEquiv I' I).bijective
+    exact (e.groupLieAlgebraLieEquiv I' I).surjective
   have h₀' x : 0 ≤ height' x := hh x ▸ h₀ _
+  rw [comapEquiv_eq_comap]
   exact hf.comap _ _ hd (by simpa using hΓ) (by simpa using hK) h₀'
     (by simpa [hh] using HasModerateGrowth.height h₀')
 

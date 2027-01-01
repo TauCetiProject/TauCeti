@@ -25,9 +25,9 @@ the line through `m`, and the centre of `U(L)` preserves it.
 
 ## Main results
 
-* `TauCeti.exists_mem_centerEigenspace_of_sl2Casimir_eq_smul`: such a vector lies in an eigenspace
-  of the centre of the enveloping algebra.
-* `TauCeti.isCenterFinite_of_sl2Casimir_eq_smul`: it is finite under the centre.
+* `IsSl2Triple.exists_mem_centerEigenspace_of_sl2Casimir_eq_smul`: such a vector lies in an
+  eigenspace of the centre of the enveloping algebra.
+* `IsSl2Triple.isCenterFinite_of_sl2Casimir_eq_smul`: it is finite under the centre.
 -/
 
 public section
@@ -35,37 +35,6 @@ public section
 namespace TauCeti
 
 open LieModule Module
-
-section Strings
-
-variable {K : Type*} [Field K] [NeZero (2 : K)]
-variable {L : Type*} [LieRing L] [LieAlgebra K L]
-variable {M : Type*} [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M]
-variable {h e f : L} {m : M} {c l : K}
-
-/-- On a vector of weight `c` with Casimir eigenvalue `l`, the product `e f` acts by the scalar
-`(l + c - c² / 2) / 2`. -/
-theorem lie_e_lie_f_of_sl2Casimir_eq_smul (t : IsSl2Triple h e f) (hh : ⁅h, m⁆ = c • m)
-    (hC : sl2Casimir K h e f M m = l • m) :
-    ⁅e, ⁅f, m⁆⁆ = ((l + c - c ^ 2 / 2) / 2) • m := by
-  have h2 : (2 : K) ≠ 0 := two_ne_zero
-  have hfe : ⁅f, ⁅e, m⁆⁆ = ⁅e, ⁅f, m⁆⁆ - c • m := by
-    rw [leibniz_lie e f m, t.lie_e_f, hh, add_sub_cancel_left]
-  rw [sl2Casimir_apply, hfe, hh, lie_smul, hh] at hC
-  have key : (2 : K) • ⁅e, ⁅f, m⁆⁆ = (l + c - c ^ 2 / 2) • m := by
-    linear_combination (norm := module) hC
-  rw [div_eq_inv_mul, mul_smul, ← key, smul_smul, inv_mul_cancel₀ h2, one_smul]
-
-/-- On a vector of weight `c` with Casimir eigenvalue `l`, the product `f e` acts by the scalar
-`(l - c - c² / 2) / 2`. -/
-theorem lie_f_lie_e_of_sl2Casimir_eq_smul (t : IsSl2Triple h e f) (hh : ⁅h, m⁆ = c • m)
-    (hC : sl2Casimir K h e f M m = l • m) :
-    ⁅f, ⁅e, m⁆⁆ = ((l - c - c ^ 2 / 2) / 2) • m := by
-  have := lie_e_lie_f_of_sl2Casimir_eq_smul t.symm (m := m) (c := -c) (l := l)
-    (by rw [neg_lie, hh, neg_smul]) (by rwa [sl2Casimir_neg_swap])
-  rw [this, neg_sq, ← sub_eq_add_neg]
-
-end Strings
 
 section CenterFinite
 
@@ -131,6 +100,24 @@ private theorem lie_mem_stringSpan {x : L}
       exact hf n
   exact this hw
 
+omit [CharZero K] in
+private theorem stringSpan_swap : stringSpan K L f e m = stringSpan K L e f m := by
+  rw [stringSpan, stringSpan, Set.union_comm]
+
+/-- The raising operator preserves the span of the two strings. -/
+private theorem lie_e_mem_stringSpan (t : IsSl2Triple h e f)
+    (hh : ⁅h, m⁆ = c • m) (hC : sl2Casimir K h e f M m = l • m) {w : M}
+    (hw : w ∈ stringSpan K L e f m) : ⁅e, w⁆ ∈ stringSpan K L e f m := by
+  refine lie_mem_stringSpan (fun n ↦ ?_) (fun n ↦ ?_) hw
+  · simpa [pow_succ'] using pow_e_mem_stringSpan (K := K) (e := e) (f := f) (m := m) (n + 1)
+  · cases n with
+    | zero => simpa using pow_e_mem_stringSpan (K := K) (e := e) (f := f) (m := m) 1
+    | succ n =>
+      have hF := weight_casimir_pow_f t hh hC n
+      rw [pow_succ', mul_apply_eq_comp, toEnd_apply_apply,
+        t.lie_e_lie_f_of_sl2Casimir_eq_smul hF.1 hF.2]
+      exact Submodule.smul_mem _ _ (pow_f_mem_stringSpan n)
+
 /-- The span of the two strings is stable under `L`. -/
 private theorem forall_lie_mem_stringSpan (t : IsSl2Triple h e f) {S : Submodule K L}
     (hS : S ≤ (LieAlgebra.center K L).toSubmodule)
@@ -140,24 +127,12 @@ private theorem forall_lie_mem_stringSpan (t : IsSl2Triple h e f) {S : Submodule
     (hw : w ∈ stringSpan K L e f m) : ⁅x, w⁆ ∈ stringSpan K L e f m := by
   have hE n := weight_casimir_pow_e t hh hC n
   have hF n := weight_casimir_pow_f t hh hC n
-  have he : ⁅e, w⁆ ∈ stringSpan K L e f m := by
-    refine lie_mem_stringSpan (fun n ↦ ?_) (fun n ↦ ?_) hw
-    · simpa [pow_succ'] using pow_e_mem_stringSpan (K := K) (e := e) (f := f) (m := m) (n + 1)
-    · cases n with
-      | zero => simpa using pow_e_mem_stringSpan (K := K) (e := e) (f := f) (m := m) 1
-      | succ n =>
-        rw [pow_succ', mul_apply_eq_comp, toEnd_apply_apply,
-          lie_e_lie_f_of_sl2Casimir_eq_smul t (hF n).1 (hF n).2]
-        exact Submodule.smul_mem _ _ (pow_f_mem_stringSpan n)
+  have he := lie_e_mem_stringSpan t hh hC hw
+  -- The symmetry `(h, e, f) ↦ (-h, f, e)` exchanges the two strings.
   have hf : ⁅f, w⁆ ∈ stringSpan K L e f m := by
-    refine lie_mem_stringSpan (fun n ↦ ?_) (fun n ↦ ?_) hw
-    · cases n with
-      | zero => simpa using pow_f_mem_stringSpan (K := K) (e := e) (f := f) (m := m) 1
-      | succ n =>
-        rw [pow_succ', mul_apply_eq_comp, toEnd_apply_apply,
-          lie_f_lie_e_of_sl2Casimir_eq_smul t (hE n).1 (hE n).2]
-        exact Submodule.smul_mem _ _ (pow_e_mem_stringSpan n)
-    · simpa [pow_succ'] using pow_f_mem_stringSpan (K := K) (e := e) (f := f) (m := m) (n + 1)
+    rw [← stringSpan_swap] at hw ⊢
+    exact lie_e_mem_stringSpan t.symm (c := -c) (l := l) (by rw [neg_lie, hh, neg_smul])
+      (by rwa [sl2Casimir_neg_swap]) hw
   have hh' : ⁅h, w⁆ ∈ stringSpan K L e f m :=
     lie_mem_stringSpan (fun n ↦ (hE n).1 ▸ Submodule.smul_mem _ _ (pow_e_mem_stringSpan n))
       (fun n ↦ (hF n).1 ▸ Submodule.smul_mem _ _ (pow_f_mem_stringSpan n)) hw
@@ -176,6 +151,15 @@ private theorem forall_lie_mem_stringSpan (t : IsSl2Triple h e f) {S : Submodule
   exact add_mem (add_mem (add_mem (Submodule.smul_mem _ _ he) (Submodule.smul_mem _ _ hf))
     (Submodule.smul_mem _ _ hh')) hz'
 
+omit [CharZero K] in
+/-- A vector of a weight different from `c` lies in the sum of the line through `m` and the weight
+spaces of `h` for the weights different from `c`. -/
+private theorem mem_span_singleton_sup_iSup_eigenspace {μ : K} (hμ : μ ≠ c) {w : M}
+    (hw : ⁅h, w⁆ = μ • w) :
+    w ∈ (K ∙ m) ⊔ ⨆ μ : K, ⨆ _ : μ ≠ c, (toEnd K L M h).eigenspace μ :=
+  Submodule.mem_sup_right (Submodule.mem_iSup_of_mem μ
+    (Submodule.mem_iSup_of_mem hμ (End.mem_eigenspace_iff.2 hw)))
+
 /-- The span of the strings lies in the sum of the line through `m` and the weight spaces of `h` for
 the weights different from that of `m`. -/
 private theorem stringSpan_le (t : IsSl2Triple h e f)
@@ -183,23 +167,22 @@ private theorem stringSpan_le (t : IsSl2Triple h e f)
     stringSpan K L e f m ≤ (K ∙ m) ⊔ ⨆ μ : K, ⨆ _ : μ ≠ c, (toEnd K L M h).eigenspace μ := by
   have hne (n : ℕ) : (2 * ((n + 1 : ℕ) : K)) ≠ 0 :=
     mul_ne_zero two_ne_zero (Nat.cast_ne_zero.2 n.succ_ne_zero)
-  refine Submodule.span_le.2 (Set.union_subset ?_ ?_)
-  · rintro _ ⟨_ | n, rfl⟩
-    · exact Submodule.mem_sup_left (by simp [Submodule.mem_span_singleton_self])
-    · refine Submodule.mem_sup_right (Submodule.mem_iSup_of_mem (c + 2 * ((n + 1 : ℕ) : K))
-        (Submodule.mem_iSup_of_mem (by simpa using hne n) (End.mem_eigenspace_iff.2 ?_)))
-      exact (weight_casimir_pow_e t hh hC (n + 1)).1
-  · rintro _ ⟨_ | n, rfl⟩
-    · exact Submodule.mem_sup_left (by simp [Submodule.mem_span_singleton_self])
-    · refine Submodule.mem_sup_right (Submodule.mem_iSup_of_mem (c - 2 * ((n + 1 : ℕ) : K))
-        (Submodule.mem_iSup_of_mem (by simpa using hne n) (End.mem_eigenspace_iff.2 ?_)))
-      exact (weight_casimir_pow_f t hh hC (n + 1)).1
+  have h0 (x : L) : (toEnd K L M x ^ 0) m ∈
+      (K ∙ m) ⊔ ⨆ μ : K, ⨆ _ : μ ≠ c, (toEnd K L M h).eigenspace μ :=
+    Submodule.mem_sup_left (by simp [Submodule.mem_span_singleton_self])
+  refine Submodule.span_le.2 (Set.union_subset ?_ ?_) <;> rintro _ ⟨_ | n, rfl⟩
+  · exact h0 e
+  · exact mem_span_singleton_sup_iSup_eigenspace (by simpa using hne n)
+      (weight_casimir_pow_e t hh hC (n + 1)).1
+  · exact h0 f
+  · exact mem_span_singleton_sup_iSup_eigenspace (by simpa using hne n)
+      (weight_casimir_pow_f t hh hC (n + 1)).1
 
 /-- **A weight vector with a Casimir eigenvalue is an eigenvector of the enveloping centre.** Let
 `L` be spanned by an `sl₂` triple and a central subspace `S`, over a field of characteristic zero. A
 vector of an `L`-module that is an eigenvector of `h`, of the Casimir operator and of every element
 of `S` is an eigenvector of every element of the centre of `U(L)`. -/
-theorem exists_mem_centerEigenspace_of_sl2Casimir_eq_smul (t : IsSl2Triple h e f)
+theorem _root_.IsSl2Triple.exists_mem_centerEigenspace_of_sl2Casimir_eq_smul (t : IsSl2Triple h e f)
     {S : Submodule K L} (hS : S ≤ (LieAlgebra.center K L).toSubmodule)
     (htop : (t.toLieSubalgebra K).toSubmodule ⊔ S = ⊤)
     (hh : ⁅h, m⁆ = c • m) (hC : sl2Casimir K h e f M m = l • m)
@@ -236,13 +219,13 @@ theorem exists_mem_centerEigenspace_of_sl2Casimir_eq_smul (t : IsSl2Triple h e f
 /-- **A weight vector with a Casimir eigenvalue is finite under the enveloping centre**, for a Lie
 algebra spanned by an `sl₂` triple and a central subspace `S` whose elements have the vector as an
 eigenvector. -/
-theorem isCenterFinite_of_sl2Casimir_eq_smul (t : IsSl2Triple h e f)
+theorem _root_.IsSl2Triple.isCenterFinite_of_sl2Casimir_eq_smul (t : IsSl2Triple h e f)
     {S : Submodule K L} (hS : S ≤ (LieAlgebra.center K L).toSubmodule)
     (htop : (t.toLieSubalgebra K).toSubmodule ⊔ S = ⊤)
     (hh : ⁅h, m⁆ = c • m) (hC : sl2Casimir K h e f M m = l • m)
     (hm : ∀ z ∈ S, ∃ a : K, ⁅z, m⁆ = a • m) :
     UniversalEnvelopingAlgebra.IsCenterFinite K L m := by
-  obtain ⟨χ, hχ⟩ := exists_mem_centerEigenspace_of_sl2Casimir_eq_smul t hS htop hh hC hm
+  obtain ⟨χ, hχ⟩ := t.exists_mem_centerEigenspace_of_sl2Casimir_eq_smul hS htop hh hC hm
   exact .of_mem_centerEigenspace hχ
 
 end CenterFinite

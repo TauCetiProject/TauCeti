@@ -141,6 +141,15 @@ theorem onPoints_eq (x : WithConv (H →ₐ[k] R)) :
     e.onPoints R x = pointsMulEquiv e.dim (BialgHom.mapDomain e.coord x) :=
   (rfl)
 
+/-- The identity closed immersion of `GLₙ` takes a point to its matrix. -/
+@[simp]
+theorem onPoints_id (n : ℕ) (x : WithConv (coordinateHopfAlgebra k n →ₐ[k] R)) :
+    (ClosedImmersion.id k n).onPoints R x = pointsMulEquiv n x :=
+  -- The dimension of `ClosedImmersion.id k n` is `n` by definition. As it occurs in the type of the
+  -- coordinates, this is not a rewrite.
+  (onPoints_eq _ R x).trans
+    (congrArg (pointsMulEquiv n) (DFunLike.congr_fun BialgHom.mapDomain_id x))
+
 /-- Evaluating an arbitrary regular function on the matrix recovers the original
 point evaluated on its pullback. -/
 @[simp]

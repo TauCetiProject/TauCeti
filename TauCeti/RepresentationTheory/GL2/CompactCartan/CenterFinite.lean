@@ -41,7 +41,7 @@ theorem exists_mem_centerEigenspace_of_gl2Casimir_eq_smul
     (hone : ⁅(1 : Matrix (Fin 2) (Fin 2) ℂ), v⁆ = u • v) :
     ∃ χ, v ∈ UniversalEnvelopingAlgebra.centerEigenspace ℂ (Matrix (Fin 2) (Fin 2) ℂ) V χ := by
   have t := isSl2Triple_compactCartan
-  refine exists_mem_centerEigenspace_of_sl2Casimir_eq_smul (l := 2 * l) t
+  refine t.exists_mem_centerEigenspace_of_sl2Casimir_eq_smul (l := 2 * l)
     (S := ℂ ∙ (1 : Matrix (Fin 2) (Fin 2) ℂ)) ?_ (eq_top_iff.2 fun M _ ↦ ?_) hH ?_ fun z hz ↦ ?_
   · exact (Submodule.span_singleton_le_iff_mem _ _).2 (one_mem_center_matrix ℂ (Fin 2))
   · rw [eq_compactCoord M]

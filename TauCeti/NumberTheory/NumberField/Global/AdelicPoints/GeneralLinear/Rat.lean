@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Automorphic.GeneralLinear
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.Rat.Extension
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.GeneralLinear.Matrix
+public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
@@ -15,10 +15,9 @@ import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
 The field `ℚ` has one infinite place, with completion `ℝ`, so the points of `GLₙ` at the infinite
 places are the matrices in `GLₙ(ℝ)`. Under this isomorphism of topological groups, and the one of
-the finite adelic points with `GLₙ(𝔸_f)`, the diagonal rational points become the rational matrices,
-the standard maximal compact subgroup at infinity becomes `O(n)`, and the standard height becomes
-the height of the adelic matrix. The finite adeles are formed for any Dedekind domain `R` with
-fraction field `ℚ` over which `𝓞 ℚ` is integral, for example `ℤ`.
+the finite adelic points with `GLₙ(𝔸_f)`, the diagonal rational points become the rational matrices.
+The finite adeles are formed for any Dedekind domain `R` with fraction field `ℚ` over which `𝓞 ℚ` is
+integral, for example `ℤ`.
 
 ## Main definitions
 
@@ -28,10 +27,6 @@ fraction field `ℚ` over which `𝓞 ℚ` is integral, for example `ℤ`.
 
 * `TauCeti.AdelicPoints.mem_rationalSubgroupOfInfinitePlacesFinite_generalLinear_rat_iff`: the
   diagonal rational points are the rational matrices.
-* `TauCeti.AdelicPoints.mem_compactSubgroupAtInfinity_generalLinear_rat_iff`: the standard compact
-  subgroup at infinity is `O(n)`.
-* `TauCeti.AdelicPoints.height_generalLinear_eq_of_ratEquiv`: the standard height is the height of
-  the adelic matrix.
 -/
 
 public section
@@ -92,16 +87,6 @@ theorem ratInfinitePlacesGLEquiv_symm_apply (M : GL (Fin n) ℝ) :
           (ringEquivRealOfIsReal Rat.isReal_infinitePlace).symm.toRingHom M) :=
   (rfl)
 
-/-- **The standard maximal compact subgroup at infinity of `GLₙ` over `ℚ` is `O(n)`**, the unitary
-subgroup of `GLₙ(ℝ)`. -/
-theorem mem_compactSubgroupAtInfinity_generalLinear_rat_iff
-    {g : ∀ w, InfiniteLocalPoints ℚ (coordinateHopfAlgebra ℚ n) w} :
-    g ∈ (AutomorphicData.generalLinear ℚ n).compactSubgroupAtInfinity ↔
-      ratInfinitePlacesGLEquiv n g ∈ unitarySubgroup (GL (Fin n) ℝ) := by
-  rw [AutomorphicData.mem_compactSubgroupAtInfinity_generalLinear, ratInfinitePlacesGLEquiv_apply,
-    ← InfinitePlace.mem_maxCompact_iff_of_isReal]
-  exact Unique.forall_iff
-
 variable {R : Type*} [CommRing R] [IsDedekindDomain R] [Algebra R ℚ] [IsFractionRing R ℚ]
   [Algebra R (𝓞 ℚ)] [IsScalarTower R (𝓞 ℚ) ℚ] [Algebra.IsIntegral R (𝓞 ℚ)]
 
@@ -125,26 +110,5 @@ theorem mem_rationalSubgroupOfInfinitePlacesFinite_generalLinear_rat_iff
     ← GeneralLinearGroup.map_comp, Subsingleton.elim (algebraMap ℚ ℝ)
       ((extensionEmbeddingOfIsReal Rat.isReal_infinitePlace).comp
         (algebraMap ℚ Rat.infinitePlace.Completion))]
-
-/-- **The standard height on `GLₙ` over `ℚ` is the height of the adelic matrix.** If the real matrix
-and the finite adelic matrix of `g` are the two components of an invertible matrix `x` over the
-adeles for the ring of integers `R`, then the height of `g` is the height of `x`. -/
-theorem height_generalLinear_eq_of_ratEquiv
-    {g : (∀ w, InfiniteLocalPoints ℚ (coordinateHopfAlgebra ℚ n) w) ×
-      FiniteAdelicPoints (𝓞 ℚ) ℚ (coordinateHopfAlgebra ℚ n)} {x : GL (Fin n) (AdeleRing R ℚ)}
-    (h : ∀ i j, AdeleRing.ratEquiv (x i j) =
-      (ratInfinitePlacesGLEquiv n g.1 i j, finiteAdelicPointsGLEquiv R ℚ (𝓞 ℚ) n g.2 i j)) :
-    (AutomorphicData.generalLinear ℚ n).height g =
-      (GeneralLinearGroup.map (adeleExtension R ℚ (𝓞 ℚ) ℚ) x).dualAugmentedHeight := by
-  refine AutomorphicData.height_generalLinear_eq_of_forall_apply_eq (Unique.forall_iff.2 ?_) ?_ <;>
-    intro i j <;> rw [GeneralLinearGroup.map_apply]
-  · have hij := congrArg Prod.fst (h i j)
-    rw [AdeleRing.ratEquiv_fst, ← AdeleRing.ratRealComponent_adeleExtension (B := 𝓞 ℚ),
-      AdeleRing.ratRealComponent_apply, ratInfinitePlacesGLEquiv_apply,
-      GeneralLinearGroup.map_apply] at hij
-    exact (extensionEmbeddingOfIsReal Rat.isReal_infinitePlace).injective hij
-  · have hij := congrArg Prod.snd (h i j)
-    rw [AdeleRing.ratEquiv_snd, finiteAdelicPointsGLEquiv_apply_apply] at hij
-    rw [adeleExtension_snd, hij, finiteAdeleExtension_finiteAdeleExtensionEquiv_symm]
 
 end TauCeti.AdelicPoints
