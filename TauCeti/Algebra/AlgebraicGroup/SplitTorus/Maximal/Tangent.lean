@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.TangentVector
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ClosedSubgroup
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
@@ -104,12 +105,11 @@ noncomputable def ofAdjointWeightSpaceOneLe : SplitMaximalTorus k H r where
   coordinateMap := π
   surjective := hπ
   maximal K _ _ _ := by
-    let πK := CommHopfAlgCat.baseChangeMap (K := K) π ≫
-      (DiagonalizableGroup.baseChangeCoordinateHopfAlgebraIso k K
-        (SplitTorus.characterGroup (ULift.{u} (Fin r)))).hom
-    have hπK : Function.Surjective πK.hom :=
-      DiagonalizableGroup.baseChangeMap_comp_hom_surjective K π hπ
-    rw [← DiagonalizableGroup.kerOfSurjective_baseChangeMap_comp_hom K π hπ hπK]
+    let πK : CommHopfAlgCat.baseChange (K := K) H ⟶ (DiagonalizableGroup.coordinateRing K
+        (SplitTorus.characterGroup (ULift.{u} (Fin r)))).obj :=
+      CommHopfAlgCat.ofHom (π.hom.monoidAlgebraBaseChange K)
+    have hπK : Function.Surjective πK.hom := BialgHom.monoidAlgebraBaseChange_surjective K hπ
+    rw [BialgHom.baseChangeHopfIdeal_kerOfSurjective_monoidAlgebraBaseChange π.hom hπ K]
     refine HopfIdeal.isMaximalTorus_kerOfSurjective_of_adjointWeightSpace_one_le πK hπK ?_
     have hle : LinearMap.range (BialgHom.tangentVector (X := ULift.{u} (Fin r) →₀ ℤ) πK.hom) ≤
         Derivation.adjointWeightSpace πK.hom 1 := by
@@ -121,7 +121,7 @@ noncomputable def ofAdjointWeightSpaceOneLe : SplitMaximalTorus k H r where
     rw [LinearMap.finrank_range_of_inj (BialgHom.tangentVector_injective
       (X := ULift.{u} (Fin r) →₀ ℤ) _ hπK),
       Derivation.finrank_adjointWeightSpace_baseChange π.hom πK.hom
-        (DiagonalizableGroup.baseChangeMap_comp_hom_one_tmul K π)]
+        fun h ↦ by simp [πK]]
     refine (Submodule.finrank_mono hone).trans ((LinearMap.finrank_range_le _).trans ?_)
     rw [Module.finrank_linearMap_self, Module.finrank_linearMap_self]
 
