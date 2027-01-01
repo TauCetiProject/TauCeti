@@ -54,7 +54,7 @@ space into countably many pieces, each a countable union of closed sets because 
 perfectly normal. The step function equal to `ε k` on the pieces coming from the `k`-th interval
 is within `ε` of `f`, and it is continuous on every finite union of the closed sets making up the
 pieces, so by the Tietze extension theorem it is of the first Baire class. Thus `f` is a uniform
-limit of functions of the first Baire class. For the uniform limit, pass to a subsequence `uₖ` with
+limit of functions of the first Baire class. For the uniform limit, choose members `uₖ` with
 `|uₖ₊₁ - uₖ| ≤ 2 ⋅ 2⁻ᵏ`, approximate each `uₖ` by continuous functions, and sum the differences
 of the approximants truncated at `2 ⋅ 2⁻ᵏ`; Tannery's theorem gives the pointwise convergence.
 
@@ -128,7 +128,9 @@ theorem isBaireOne_of_continuousOn [NormalSpace X] {Y : Type v} [TopologicalSpac
   have hext (n : ℕ) : ∃ g : C(X, Y), ∀ x ∈ C n, g x = f x := by
     obtain ⟨g, hg⟩ :=
       ContinuousMap.exists_restrict_eq (hC n) ⟨(C n).domRestrict f, (hf n).domRestrict⟩
-    exact ⟨g, fun x hx ↦ congrArg (fun h : C(C n, Y) ↦ h ⟨x, hx⟩) hg⟩
+    exact ⟨g, fun x hx ↦ by
+      simpa only [ContinuousMap.restrict_apply, ContinuousMap.coe_mk, domRestrict_apply]
+        using DFunLike.congr_fun hg ⟨x, hx⟩⟩
   choose g hg using hext
   refine isBaireOne_iff.2 ⟨fun n ↦ g n, fun n ↦ (g n).continuous, fun x ↦ ?_⟩
   exact tendsto_const_nhds.congr' ((hmem x).mono fun n hn ↦ (hg n x hn).symm)
@@ -172,14 +174,15 @@ private theorem isBaireOne_of_tendsto_of_abs_sub_le {u : ℕ → X → ℝ} {f :
   simp_rw [← sum_eq_tsum_indicator, htel x] at hT
   simpa only [add_sub_cancel] using (hφlim 0 x).add hT
 
-/-- A uniform limit of real functions of the first Baire class is of the first Baire class. -/
-theorem _root_.TendstoUniformly.isBaireOne {F : ℕ → X → ℝ} {f : X → ℝ}
-    (h : TendstoUniformly F f atTop) (hF : ∀ n, IsBaireOne (F n)) : IsBaireOne f := by
-  -- a subsequence `F (n k)` within `2⁻ᵏ` of `f`
-  have hsub (k : ℕ) : ∃ n, ∀ x, dist (f x) (F n x) < (1 / 2 : ℝ) ^ k :=
-    (Metric.tendstoUniformly_iff.1 h _ (by positivity)).exists
-  choose n hn using hsub
-  refine isBaireOne_of_tendsto_of_abs_sub_le (u := fun k ↦ F (n k)) (fun k ↦ hF (n k))
+/-- A uniform limit, along any filter, of real functions that are frequently of the first Baire
+class is of the first Baire class. -/
+theorem _root_.TendstoUniformly.isBaireOne {ι : Type*} {p : Filter ι} {F : ι → X → ℝ} {f : X → ℝ}
+    (h : TendstoUniformly F f p) (hF : ∃ᶠ i in p, IsBaireOne (F i)) : IsBaireOne f := by
+  -- functions `F (n k)` of the first Baire class within `2⁻ᵏ` of `f`
+  have hsub (k : ℕ) : ∃ i, (∀ x, dist (f x) (F i x) < (1 / 2 : ℝ) ^ k) ∧ IsBaireOne (F i) :=
+    ((Metric.tendstoUniformly_iff.1 h _ (by positivity)).and_frequently hF).exists
+  choose n hn hnF using hsub
+  refine isBaireOne_of_tendsto_of_abs_sub_le (u := fun k ↦ F (n k)) hnF
     (summable_geometric_two.mul_left 2) (fun k x ↦ ?_) (fun x ↦ ?_)
   · have h1 := hn (k + 1) x
     have h2 := hn k x
@@ -206,7 +209,10 @@ private theorem isBaireOne_comp_of_isGδ_compl_preimage [NormalSpace X] {Y : Typ
     exact ⟨L, hLc, by rw [hLu, compl_compl]⟩
   choose L hLc hLu using hL
   have hLφ {i j : ℕ} {x : X} (hx : x ∈ L i j) : φ x = i := by
-    simpa using (hLu i ▸ subset_iUnion (L i) j) hx
+    have hx' : x ∈ φ ⁻¹' {i} := by
+      rw [← hLu i]
+      exact mem_iUnion.2 ⟨j, hx⟩
+    exact mem_singleton_iff.1 (mem_preimage.1 hx')
   -- `c ∘ φ` is continuous on each finite union `C N` of the closed sets `L i j`
   set L' : ℕ → Set X := fun p ↦ L (Nat.unpair p).1 (Nat.unpair p).2
   set C : ℕ → Set X := fun N ↦ ⋃ p ∈ Finset.range (N + 1), L' p
@@ -225,7 +231,10 @@ private theorem isBaireOne_comp_of_isGδ_compl_preimage [NormalSpace X] {Y : Typ
       by_contra hne
       exact hyB (mem_iUnion₂.2 ⟨q, Finset.mem_filter.2 ⟨hq, hne⟩, hyq⟩)
     simp only [Function.comp_apply, hLφ hyq, hqi]
-  · obtain ⟨j, hj⟩ := mem_iUnion.1 ((hLu (φ x)).symm ▸ rfl : x ∈ ⋃ j, L (φ x) j)
+  · have hx : x ∈ ⋃ j, L (φ x) j := by
+      rw [hLu]
+      exact mem_preimage.2 (mem_singleton _)
+    obtain ⟨j, hj⟩ := mem_iUnion.1 hx
     filter_upwards [eventually_ge_atTop (Nat.pair (φ x) j)] with N hN
     refine mem_iUnion₂.2 ⟨Nat.pair (φ x) j, Finset.mem_range.2 (Nat.lt_succ_of_le hN), ?_⟩
     simpa only [L', Nat.unpair_pair] using hj
@@ -277,7 +286,8 @@ theorem isBaireOne_of_isGδ_preimage [PerfectlyNormalSpace X] {f : X → ℝ}
     (hf : ∀ s : Set ℝ, IsClosed s → IsGδ (f ⁻¹' s)) : IsBaireOne f := by
   choose φ hφ hφf using fun k : ℕ ↦ exists_isBaireOne_abs_sub_lt hf (Nat.one_div_pos_of_nat
     (n := k) (α := ℝ))
-  refine TendstoUniformly.isBaireOne (F := φ) (Metric.tendstoUniformly_iff.2 fun ε hε ↦ ?_) hφ
+  refine TendstoUniformly.isBaireOne (p := atTop) (F := φ)
+    (Metric.tendstoUniformly_iff.2 fun ε hε ↦ ?_) (Frequently.of_forall hφ)
   obtain ⟨N, hN⟩ := exists_nat_one_div_lt hε
   filter_upwards [eventually_ge_atTop N] with k hk x
   rw [Real.dist_eq]
