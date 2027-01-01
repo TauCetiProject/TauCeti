@@ -190,6 +190,29 @@ theorem exists_normalizerCharacterHom_apply_eq_reflection (i : ι) :
   exact congrArg (fun y ↦ Multiplicative.ofAdd (M.characterEquiv y))
     (RootPairing.Equiv.reflection_smul P i x)
 
+/-- **The Weyl group of the torus in terms of the root datum**: it consists of the automorphisms of
+the characters which act through the identification with the weight lattice as elements of the Weyl
+group of the root datum. -/
+theorem mem_weylGroup_iff {w : MulAut (Multiplicative (ULift.{u} (Fin r) →₀ ℤ))} :
+    w ∈ BialgHom.weylGroup T.coordinateMap.hom T.surjective ↔
+      ∃ v : P.weylGroup, ∀ x,
+        w (.ofAdd (M.characterEquiv x)) = .ofAdd (M.characterEquiv (v • x)) := by
+  refine ⟨fun hw ↦ ⟨M.weylGroupEquiv ⟨w, hw⟩, fun x ↦ ?_⟩, fun ⟨v, hv⟩ ↦ ?_⟩
+  · exact congrArg Multiplicative.ofAdd (M.weylGroupEquiv_apply ⟨w, hw⟩ x).symm
+  · have h : w = (M.weylGroupEquiv.symm v).val := MulEquiv.ext fun χ ↦ by
+      obtain ⟨x, rfl⟩ := (M.characterEquiv.toEquiv.trans Multiplicative.ofAdd).surjective χ
+      exact (hv x).trans (M.weylGroupEquiv_symm_apply v x).symm
+    exact h ▸ (M.weylGroupEquiv.symm v).property
+
+/-- An automorphism of the characters which acts through the identification with the weight lattice
+as a root reflection is in the Weyl group of the torus. -/
+theorem mem_weylGroup_of_apply_eq_reflection (i : ι)
+    {w : MulAut (Multiplicative (ULift.{u} (Fin r) →₀ ℤ))}
+    (hw : ∀ x, w (.ofAdd (M.characterEquiv x)) = .ofAdd (M.characterEquiv (P.reflection i x))) :
+    w ∈ BialgHom.weylGroup T.coordinateMap.hom T.surjective :=
+  M.mem_weylGroup_iff.mpr ⟨RootPairing.weylGroup.ofIdx P i, fun x ↦ by
+    rw [hw, RootPairing.weylGroup.ofIdx_smul, RootPairing.Equiv.reflection_smul]⟩
+
 /-- The action of the automorphisms of the root datum on the characters of the torus, through the
 identification of the weight lattice with the character lattice. -/
 def characterAut : P.Aut →* MulAut (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) :=
