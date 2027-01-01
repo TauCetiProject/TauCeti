@@ -317,6 +317,18 @@ private theorem partner_eq_self_iff {C : PlumbingCube V} :
     refine ⟨not_not.2 h₁.ge, h₁.symm.trans ?_⟩
     rw [top, (erase_eq_empty_iff _ _).2 (subset_singleton_iff.1 h₂), cubeVertex_empty]
 
+/-- A low cube which is matched with a cube of larger dimension is matched with its coface in the
+direction `v`, for the direction `v = up y` of its base `y`, which is not a direction of the
+cube. -/
+private theorem partner_eq_of_isLow {D : PlumbingCube V} (hDl : A.IsLow D)
+    (hD : #D.directions < #(A.partner D).directions) :
+    A.up D.base ∉ D.directions ∧
+      A.partner D = ⟨D.base, insert (A.up D.base) D.directions⟩ := by
+  rw [A.partner_of_isLow hDl, flipLower_directions, card_lt_card_symmDiff_singleton_iff] at hD
+  rw [A.partner_of_isLow hDl]
+  exact ⟨hD, PlumbingCube.ext (flipLower_base _ _)
+    (by rw [flipLower_directions, symmDiff_singleton, ite_eq_right hD])⟩
+
 /-- A cube which is not low and is matched with a cube of larger dimension is matched with its
 coface in the direction `-v`, for the direction `v = down (top b D)`, which is not a direction of
 the cube. -/
@@ -404,15 +416,14 @@ private theorem base_lt_of_coface (hDl : A.IsLow D) (hCl : A.IsLow C) : C.base <
     rcases hC with rfl | rfl
     · rfl
     · exact sub_le_self _ (Pi.single_nonneg.2 zero_le_one)
-  rw [A.partner_of_isLow hDl, flipLower_directions, card_lt_card_symmDiff_singleton_iff] at hD
+  obtain ⟨hD₁, hD₂⟩ := A.partner_eq_of_isLow hDl hD
   rw [A.partner_of_isLow hCl, flipLower_directions, card_symmDiff_singleton_lt_card_iff, hdir,
     mem_insert] at hC'
   refine lt_of_le_of_ne hbase fun h ↦ hne ?_
   rw [h] at hC'
-  obtain rfl := hC'.resolve_right hD
-  rw [A.partner_of_isLow hDl]
-  exact PlumbingCube.ext (by rw [flipLower_base, h])
-    (by rw [flipLower_directions, symmDiff_singleton, ite_eq_right hD, hdir])
+  obtain rfl := hC'.resolve_right hD₁
+  rw [hD₂]
+  exact PlumbingCube.ext h hdir
 
 /-- A coface of a cube which is not low, in a direction other than `b`, which is matched downwards
 and is neither low nor the partner of the cube, has a larger vertex furthest from its base. -/
@@ -490,10 +501,8 @@ private theorem Descent.partner_eq_coface {P : PlumbingGraph V} {k : P.character
       A.partner D = ⟨D.base, insert u D.directions⟩ ∨
         A.partner D = ⟨D.base - Pi.single u 1, insert u D.directions⟩ := by
   by_cases hDl : A.IsLow D
-  · rw [A.partner_of_isLow hDl, flipLower_directions, card_lt_card_symmDiff_singleton_iff] at hD
-    rw [A.partner_of_isLow hDl]
-    exact ⟨_, hD, .inl (PlumbingCube.ext (flipLower_base _ _)
-      (by rw [flipLower_directions, symmDiff_singleton, ite_eq_right hD]))⟩
+  · obtain ⟨hD₁, hD₂⟩ := A.partner_eq_of_isLow hDl hD
+    exact ⟨_, hD₁, .inl hD₂⟩
   · obtain ⟨hD₁, hD₂⟩ := A.partner_eq_of_not_isLow hDl hD
     exact ⟨_, hD₁, .inr hD₂⟩
 

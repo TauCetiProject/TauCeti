@@ -455,86 +455,6 @@ private theorem mem_directions_and_eq_mk_add_erase_iff {C D : PlumbingCube V} {v
   · rintro ⟨hv, rfl⟩
     simp [Finset.erase_insert hv]
 
-section Cofaces
-
-variable [Finite V]
-
-/-- The cubes of which `D = (y, T)` can be a codimension-one face: `(y, T ∪ {v})` and
-`(y - E_v, T ∪ {v})` for `v ∉ T`. -/
-private noncomputable def cofaces (D : PlumbingCube V) : Finset (PlumbingCube V) := by
-  classical
-  have := Fintype.ofFinite V
-  exact (Finset.univ.filter (· ∉ D.directions)).biUnion fun v =>
-    {⟨D.base, insert v D.directions⟩, ⟨D.base - Pi.single v 1, insert v D.directions⟩}
-
-variable {R} in
-/-- A cube whose weighted boundary involves `D` is a coface of `D`. -/
-private theorem mem_cofaces_of_apply_ne_zero {w : PlumbingCube V → ℤ} {C D : PlumbingCube V}
-    (h : signedWeightedBoundaryOnGenerator R w C D ≠ 0) : C ∈ cofaces D := by
-  classical
-  have := Fintype.ofFinite V
-  rw [signedWeightedBoundaryOnGenerator_eq_sum, _root_.sum_apply] at h
-  obtain ⟨v, hv, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
-  simp only [cofaces, Finset.mem_biUnion, Finset.mem_filter, Finset.mem_univ, true_and,
-    Finset.mem_insert, Finset.mem_singleton]
-  by_cases h₁ : D = ⟨C.base, C.directions.erase v⟩
-  · obtain ⟨hvD, hC⟩ := mem_directions_and_eq_mk_erase_iff.1 ⟨hv, h₁⟩
-    exact ⟨v, hvD, Or.inl hC⟩
-  by_cases h₂ : D = ⟨C.base + Pi.single v 1, C.directions.erase v⟩
-  · obtain ⟨hvD, hC⟩ := mem_directions_and_eq_mk_add_erase_iff.1 ⟨hv, h₂⟩
-    exact ⟨v, hvD, Or.inr hC⟩
-  simp [h₁, h₂] at hne
-
-/-- **Every cube is a face of only finitely many cubes.** The cubes `C` whose oriented weighted
-boundary involves a given cube `D` form a finite set. This is what lets the boundary extend to
-the completed chains, which have arbitrary support. -/
-theorem finite_setOf_signedWeightedBoundaryOnGenerator_apply_ne_zero (w : PlumbingCube V → ℤ)
-    (D : PlumbingCube V) : {C | signedWeightedBoundaryOnGenerator R w C D ≠ 0}.Finite :=
-  (cofaces D).finite_toSet.subset fun _ hC => mem_cofaces_of_apply_ne_zero hC
-
-end Cofaces
-
-section Components
-
-variable [Fintype V]
-
-/-- **The coefficients of the oriented weighted boundary, from the cofaces.** The coefficient of a
-cube `D` in the oriented weighted boundary of a cube `C`, as a sum over all directions `v`: only the
-directions `v` not in `D` for which `C` is one of the two cofaces `(y, T ∪ {v})` and
-`(y - E_v, T ∪ {v})` of `D = (y, T)` in the direction `v` contribute. -/
-theorem signedWeightedBoundaryOnGenerator_apply_eq_sum (w : PlumbingCube V → ℤ)
-    (C D : PlumbingCube V) [DecidableEq (PlumbingCube V)] :
-    signedWeightedBoundaryOnGenerator R w C D =
-      ∑ v ∈ D.directionsᶜ, (-1) ^ C.directionIndex v *
-        ((if C = ⟨D.base, insert v D.directions⟩ then X ^ (w C - w D).toNat else 0) -
-          if C = ⟨D.base - Pi.single v 1, insert v D.directions⟩ then
-            X ^ (w C - w D).toNat else 0) := by
-  rw [signedWeightedBoundaryOnGenerator_eq_sum, _root_.sum_apply, ← Fintype.sum_ite_mem,
-    ← Fintype.sum_ite_mem D.directionsᶜ]
-  refine Finset.sum_congr rfl fun v _ ↦ ?_
-  simp only [smul_apply, sub_apply, Finsupp.single_apply, smul_eq_mul, Finset.mem_compl]
-  -- The nested conditions on the two sides agree by the description of the cofaces.
-  have key {p q r t : Prop} [Decidable p] [Decidable q] [Decidable r] [Decidable t]
-      {a b : R[X]} (h : p ∧ q ↔ r ∧ t) (hab : q → a = b) :
-      (if p then (if q then a else 0) else 0) = if r then (if t then b else 0) else 0 := by
-    grind
-  have h₁ := key (a := X ^ (w C - w ⟨C.base, C.directions.erase v⟩).toNat)
-    (b := X ^ (w C - w D).toNat)
-    (mem_directions_and_eq_mk_erase_iff (C := C) (D := D) (v := v)) fun h ↦ by rw [h]
-  have h₂ := key (a := X ^ (w C - w ⟨C.base + Pi.single v 1, C.directions.erase v⟩).toNat)
-    (b := X ^ (w C - w D).toNat)
-    (mem_directions_and_eq_mk_add_erase_iff (C := C) (D := D) (v := v)) fun h ↦ by rw [h]
-  have key' {p r : Prop} [Decidable p] [Decidable r] {a b a' b' s : R[X]}
-      (h₁ : (if p then a else 0) = if r then a' else 0)
-      (h₂ : (if p then b else 0) = if r then b' else 0) :
-      (if p then s * (a - b) else 0) = if r then s * (a' - b') else 0 := by
-    rw [← mul_ite_zero, ← mul_ite_zero]
-    congr 1
-    split_ifs at * <;> grind
-  exact key' h₁ h₂
-
-end Components
-
 section CofaceCoefficients
 
 variable {R} {w : PlumbingCube V → ℤ} {C D : PlumbingCube V}
@@ -588,23 +508,87 @@ theorem isUnit_coeff_signedWeightedBoundaryOnGenerator {u : V} (hu : u ∉ D.dir
     have hs : IsUnit (((-1 : R[X]) ^ C.directionIndex u).coeff 0) := by
       rcases neg_one_pow_eq_or R[X] (C.directionIndex u) with hs | hs <;> simp [hs]
     rcases hC with hC | hC <;> rw [hC] at hw hs ⊢
-    · rw [ite_eq_left rfl, ite_eq_right (hne D.base), sub_zero, hw, sub_self, Int.toNat_zero,
-        pow_zero, mul_one]
-      exact hs
+    · simpa [hne D.base, hw] using hs
     · have hne' : D ≠ ⟨D.base - Pi.single u 1, D.directions⟩ := fun h ↦ by
-        have := congrFun (congrArg PlumbingCube.base h) u
-        simp only [Pi.sub_apply, Pi.single_eq_same] at this
-        lia
-      rw [ite_eq_right hne', ite_eq_left (by simp),
-        zero_sub, sub_add_cancel, hw, sub_self, Int.toNat_zero, pow_zero, mul_neg, mul_one,
-        coeff_neg]
-      exact hs.neg
+        simpa [eq_sub_iff_add_eq] using congrFun (congrArg PlumbingCube.base h) u
+      simpa [hne', hw] using hs.neg
   · -- In any other direction, the faces of `C` still contain the direction `u`.
     have hne (b : V → ℤ) : D ≠ ⟨b, C.directions.erase v⟩ := fun h ↦
       hu (congrArg PlumbingCube.directions h ▸ Finset.mem_erase.2 ⟨Ne.symm hvu, hu'⟩)
     simp [hne]
 
 end CofaceCoefficients
+
+section Cofaces
+
+variable [Finite V]
+
+/-- The cubes of which `D = (y, T)` can be a codimension-one face: `(y, T ∪ {v})` and
+`(y - E_v, T ∪ {v})` for `v ∉ T`. -/
+private noncomputable def cofaces (D : PlumbingCube V) : Finset (PlumbingCube V) := by
+  classical
+  have := Fintype.ofFinite V
+  exact (Finset.univ.filter (· ∉ D.directions)).biUnion fun v =>
+    {⟨D.base, insert v D.directions⟩, ⟨D.base - Pi.single v 1, insert v D.directions⟩}
+
+variable {R} in
+/-- A cube whose weighted boundary involves `D` is a coface of `D`. -/
+private theorem mem_cofaces_of_apply_ne_zero {w : PlumbingCube V → ℤ} {C D : PlumbingCube V}
+    (h : signedWeightedBoundaryOnGenerator R w C D ≠ 0) : C ∈ cofaces D := by
+  classical
+  obtain ⟨i, hi⟩ := not_forall.1 fun h' ↦ h (by ext i; exact h' i)
+  obtain ⟨u, hu, hC, -⟩ := exists_of_coeff_signedWeightedBoundaryOnGenerator_ne_zero hi
+  simpa [cofaces] using ⟨u, hu, hC⟩
+
+/-- **Every cube is a face of only finitely many cubes.** The cubes `C` whose oriented weighted
+boundary involves a given cube `D` form a finite set. This is what lets the boundary extend to
+the completed chains, which have arbitrary support. -/
+theorem finite_setOf_signedWeightedBoundaryOnGenerator_apply_ne_zero (w : PlumbingCube V → ℤ)
+    (D : PlumbingCube V) : {C | signedWeightedBoundaryOnGenerator R w C D ≠ 0}.Finite :=
+  (cofaces D).finite_toSet.subset fun _ hC => mem_cofaces_of_apply_ne_zero hC
+
+end Cofaces
+
+section Components
+
+variable [Fintype V]
+
+/-- **The coefficients of the oriented weighted boundary, from the cofaces.** The coefficient of a
+cube `D` in the oriented weighted boundary of a cube `C`, as a sum over all directions `v`: only the
+directions `v` not in `D` for which `C` is one of the two cofaces `(y, T ∪ {v})` and
+`(y - E_v, T ∪ {v})` of `D = (y, T)` in the direction `v` contribute. -/
+theorem signedWeightedBoundaryOnGenerator_apply_eq_sum (w : PlumbingCube V → ℤ)
+    (C D : PlumbingCube V) [DecidableEq (PlumbingCube V)] :
+    signedWeightedBoundaryOnGenerator R w C D =
+      ∑ v ∈ D.directionsᶜ, (-1) ^ C.directionIndex v *
+        ((if C = ⟨D.base, insert v D.directions⟩ then X ^ (w C - w D).toNat else 0) -
+          if C = ⟨D.base - Pi.single v 1, insert v D.directions⟩ then
+            X ^ (w C - w D).toNat else 0) := by
+  rw [signedWeightedBoundaryOnGenerator_eq_sum, _root_.sum_apply, ← Fintype.sum_ite_mem,
+    ← Fintype.sum_ite_mem D.directionsᶜ]
+  refine Finset.sum_congr rfl fun v _ ↦ ?_
+  simp only [smul_apply, sub_apply, Finsupp.single_apply, smul_eq_mul, Finset.mem_compl]
+  -- The nested conditions on the two sides agree by the description of the cofaces.
+  have key {p q r t : Prop} [Decidable p] [Decidable q] [Decidable r] [Decidable t]
+      {a b : R[X]} (h : p ∧ q ↔ r ∧ t) (hab : q → a = b) :
+      (if p then (if q then a else 0) else 0) = if r then (if t then b else 0) else 0 := by
+    grind
+  have h₁ := key (a := X ^ (w C - w ⟨C.base, C.directions.erase v⟩).toNat)
+    (b := X ^ (w C - w D).toNat)
+    (mem_directions_and_eq_mk_erase_iff (C := C) (D := D) (v := v)) fun h ↦ by rw [h]
+  have h₂ := key (a := X ^ (w C - w ⟨C.base + Pi.single v 1, C.directions.erase v⟩).toNat)
+    (b := X ^ (w C - w D).toNat)
+    (mem_directions_and_eq_mk_add_erase_iff (C := C) (D := D) (v := v)) fun h ↦ by rw [h]
+  have key' {p r : Prop} [Decidable p] [Decidable r] {a b a' b' s : R[X]}
+      (h₁ : (if p then a else 0) = if r then a' else 0)
+      (h₂ : (if p then b else 0) = if r then b' else 0) :
+      (if p then s * (a - b) else 0) = if r then s * (a' - b') else 0 := by
+    rw [← mul_ite_zero, ← mul_ite_zero]
+    congr 1
+    split_ifs at * <;> grind
+  exact key' h₁ h₂
+
+end Components
 
 /-! ### Change of coefficients -/
 
