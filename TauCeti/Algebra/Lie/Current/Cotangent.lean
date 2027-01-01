@@ -123,8 +123,8 @@ theorem differentialCurrentDeriv_apply (A B : 𝒞) (ξ : Ω) :
 theorem equivFun_differentialCurrent (A : 𝒞) (ξ : Ω) :
     (b.baseChange k⸨X⸩).equivFun (differentialCurrent b κ A ξ) =
       CompletedDifferential.valueAt (connectionCoordinates b κ A)
-        (exists_isPoleBound_connectionCoordinates b κ A) ξ :=
-  (b.baseChange k⸨X⸩).equivFun.apply_symm_apply _
+        (exists_isPoleBound_connectionCoordinates b κ A) ξ := by
+  simp [differentialCurrent, -Basis.equivFun_symm_apply]
 
 /-- The components of the derivative of the current of `ξ` in the basis `b` are those of the
 derivative of the value of `ξ`. -/
@@ -132,8 +132,8 @@ theorem equivFun_differentialCurrentDeriv (A B : 𝒞) (ξ : Ω) :
     (b.baseChange k⸨X⸩).equivFun (differentialCurrentDeriv b κ A B ξ) =
       CompletedDifferential.valueDeriv (connectionCoordinates b κ A)
         (exists_isPoleBound_connectionCoordinates b κ A) (connectionCoordinates b κ B)
-        (exists_isPoleBound_connectionCoordinates b κ B) ξ :=
-  (b.baseChange k⸨X⸩).equivFun.apply_symm_apply _
+        (exists_isPoleBound_connectionCoordinates b κ B) ξ := by
+  simp [differentialCurrentDeriv, -Basis.equivFun_symm_apply]
 
 /-- The derivative of the current of a differential is additive in the direction. -/
 theorem differentialCurrentDeriv_add_direction (A B B' : 𝒞) (ξ : Ω) :

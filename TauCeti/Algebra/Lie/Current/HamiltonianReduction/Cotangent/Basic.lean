@@ -135,9 +135,10 @@ theorem coeff_d_restrictSlice [Fintype ι] (g : LaurentCoordinateAlgebra ι K) (
   let : Algebra (LaurentCoordinateAlgebra ι K) (LaurentCoordinateAlgebra ν K) :=
     (restrictSlice c κ f p).toAlgebra
   have halg (x : LaurentCoordinateAlgebra ι K) :
-      algebraMap _ (LaurentCoordinateAlgebra ν K) x = restrictSlice c κ f p x := rfl
+      algebraMap _ (LaurentCoordinateAlgebra ν K) x = restrictSlice c κ f p x := by
+    rw [RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
   have : IsScalarTower K (LaurentCoordinateAlgebra ι K) (LaurentCoordinateAlgebra ν K) :=
-    .of_algebraMap_eq fun x ↦ ((restrictSlice c κ f p).commutes x).symm
+    .of_algebraMap_eq fun x ↦ by rw [halg, AlgHom.commutes]
   let D₁ := ((CompletedDifferential.coeff (j, m)).compDer (d ν K)).compAlgebraMap
     (LaurentCoordinateAlgebra ι K)
   let D₂ := ∑ i, κ (p j) (c i) • (Algebra.linearMap (LaurentCoordinateAlgebra ι K)

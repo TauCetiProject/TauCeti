@@ -144,7 +144,9 @@ theorem restrictSlice_eq_hamiltonianMap : restrictSlice c κ f p =
   refine algHom_ext_of_continuous (continuous_restrictSlice c κ f p)
     (continuous_hamiltonianMap ..) fun i j ↦ ?_
   have h : (LinearMap.pi fun l ↦ κ (p l)) (c i) =
-      ∑ l, κ (p l) (c i) • Pi.basisFun K ν l := ((Pi.basisFun K ν).sum_repr _).symm
+      ∑ l, κ (p l) (c i) • Pi.basisFun K ν l := by
+    simpa only [Pi.basisFun_repr, LinearMap.pi_apply] using
+      ((Pi.basisFun K ν).sum_repr ((LinearMap.pi fun l ↦ κ (p l)) (c i))).symm
   rw [restrictSlice_coord, hamiltonianMap_coord, h, TensorProduct.tmul_sum, map_sum, add_comm]
   simp only [TensorProduct.tmul_smul, map_smul, hamiltonian_single_tmul]
 
@@ -199,9 +201,11 @@ orthogonal to `𝔫`. -/
 theorem restrictSlice_eq_zero_of_mem_levelIdeal (hp : ∀ j, ∀ x ∈ 𝔫, κ (p j) x = 0)
     {g : LaurentCoordinateAlgebra ι K} (hg : g ∈ levelIdeal c κ 𝔫 (1 ⊗ₜ f)) :
     restrictSlice c κ f p g = 0 := by
-  rw [restrictSlice_eq_hamiltonianMap]
-  exact RingHom.mem_ker.1
-    (levelIdeal_le_ker_hamiltonianMap c _ f (fun x hx ↦ funext fun j ↦ hp j x hx) hg)
+  have hq : ∀ x ∈ 𝔫, (LinearMap.pi fun j ↦ κ (p j)) x = 0 := fun x hx ↦ by
+    ext j
+    rw [LinearMap.pi_apply, hp j x hx, Pi.zero_apply]
+  simpa only [RingHom.mem_ker, RingHom.coe_coe, ← restrictSlice_eq_hamiltonianMap] using
+    levelIdeal_le_ker_hamiltonianMap c (Pi.basisFun K ν) f hq hg
 
 end Restrict
 

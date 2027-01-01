@@ -441,9 +441,12 @@ private theorem eval_coeff_eq_sum_residueProductPairing [Fintype ι] {ψ : Ω �
       ∑ i, LaurentSeries.residueProductPairing R (valueAt q hq ξ i) (u i) := by
   let : TopologicalSpace R := ⊥
   have : DiscreteTopology R := ⟨rfl⟩
-  exact apply_eq_sum_residueProductPairing hq
-    (φ := (eval (k := k) q hq : 𝒜 →+* R).toSemilinearMap.comp (coeff p ∘ₗ ψ))
-    ((LaurentCoordinateAlgebra.continuous_eval hq).comp ((continuous_coeff p).comp hψ)) hu ξ
+  let φ := (eval (k := k) q hq : 𝒜 →+* R).toSemilinearMap.comp (coeff p ∘ₗ ψ)
+  have hφ (ζ : Ω) : φ ζ = eval q hq (coeff p (ψ ζ)) := by simp [φ]
+  rw [← hφ]
+  refine apply_eq_sum_residueProductPairing hq ?_ (fun i j ↦ (hφ _).trans (hu i j)) ξ
+  exact ((LaurentCoordinateAlgebra.continuous_eval hq).comp
+    ((continuous_coeff p).comp hψ)).congr fun ζ ↦ (hφ ζ).symm
 
 /-- **A criterion for the value of the bracket at a tuple of Laurent series.** Let `r` and `s` be
 the values at `q` of the Hamiltonian vector fields of `ξ` and `η`. The value of `[ξ, η]` at `q` is
