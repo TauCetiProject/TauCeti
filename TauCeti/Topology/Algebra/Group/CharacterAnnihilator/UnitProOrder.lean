@@ -15,10 +15,10 @@ import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 # Character pairings and groups of invertible pro-order
 
 Let `X` and `Y` be commutative topological groups paired by `(x, y) ↦ ψ (L x y)`, where `ψ` is a
-character with values in the units of a commutative ring `A`, and suppose that the pairing has
-enough character-reflexive subgroups. Then the characters `x ↦ ψ (L x y)` are smooth. If moreover
-distinct values of `ψ` differ by units of `A`, then every compact subgroup of `X` has invertible
-pro-order in `A`.
+character with values in the units of a ring `A`, and suppose that the pairing has enough
+character-reflexive subgroups. Then the characters `x ↦ ψ (L x y)` are smooth. If moreover distinct
+values of `ψ` differ by units of `A`, then every compact subgroup of `X` has invertible pro-order in
+`A`.
 
 The second statement follows from `TauCeti.isUnit_card_quotient_of_forall_notMem`, since the
 points of sufficiently many finite quotients are separated by the characters.
@@ -55,7 +55,7 @@ theorem HasCharacterReflexiveSubgroups.isSmoothCharacter_pairingChar [Topologica
 /-- If a pairing has enough character-reflexive subgroups and distinct values of `ψ` differ by units
 of `A`, then every compact subgroup of `X` has invertible pro-order in `A`. -/
 theorem HasCharacterReflexiveSubgroups.hasUnitProOrder [TopologicalSpace X]
-    [IsTopologicalAddGroup X] [TopologicalSpace Y] {A : Type*} [CommRing A] {ψ : AddChar R Aˣ}
+    [SeparatelyContinuousAdd X] [TopologicalSpace Y] {A : Type*} [Ring A] {ψ : AddChar R Aˣ}
     (hL : L.HasCharacterReflexiveSubgroups ψ) (hψ : ∀ r, ψ r ≠ 1 → IsUnit ((ψ r : A) - 1))
     {C : AddSubgroup X} (hC : IsCompact (C : Set X)) : HasUnitProOrder A C.toSubgroup := by
   refine hasUnitProOrder_iff.2 fun N ↦ ?_

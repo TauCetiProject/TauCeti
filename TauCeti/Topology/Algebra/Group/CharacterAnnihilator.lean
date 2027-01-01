@@ -178,7 +178,7 @@ theorem eventually_sub_mem_characterAnnihilator [ContinuousSub W]
     (by simp)
 
 /-- For character-reflexive `U` and `U'`, the subquotients `U / U'` and `U'^⊥ / U^⊥` are finite. -/
-theorem finite_quotient [IsTopologicalAddGroup V] [IsTopologicalAddGroup W]
+theorem finite_quotient [SeparatelyContinuousAdd V] [SeparatelyContinuousAdd W]
     (hU : U.IsCharacterReflexive ψ L) (hU' : U'.IsCharacterReflexive ψ L) :
     Finite (U.toSubgroup ⧸ U'.toSubgroup.subgroupOf U.toSubgroup) ∧
       Finite ((U'.characterAnnihilator ψ L).toSubgroup ⧸

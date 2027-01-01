@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Coinvariants
 import TauCeti.RepresentationTheory.Coinvariants
 import TauCeti.RepresentationTheory.Intertwining.Conj
+import TauCeti.RepresentationTheory.Subrepresentation
 
 /-!
 # Coinvariants and restriction of the acting monoid
@@ -205,15 +206,15 @@ end Normal
 intertwining map for `G`. The quotient map is `Representation.toCoinvariantsMkQ`. -/
 noncomputable def toCoinvariantsKerSubtype {k G V : Type*} [CommRing k] [Group G] [AddCommGroup V]
     [Module k V] (ρ : Representation k G V) (S : Subgroup G) [S.Normal] :
-    (ρ.toCoinvariantsKer S).IntertwiningMap ρ where
-  toLinearMap := Submodule.subtype _
-  isIntertwining' _ := rfl
+    (ρ.toCoinvariantsKer S).IntertwiningMap ρ :=
+  (⟨Coinvariants.ker (ρ.comp S.subtype), Coinvariants.le_comap_ker ρ S⟩ :
+    Subrepresentation ρ).subtype
 
 @[simp]
 theorem toCoinvariantsKerSubtype_apply {k G V : Type*} [CommRing k] [Group G] [AddCommGroup V]
     [Module k V] (ρ : Representation k G V) (S : Subgroup G) [S.Normal]
     (v : Coinvariants.ker (ρ.comp S.subtype)) : ρ.toCoinvariantsKerSubtype S v = v :=
-  (rfl)
+  congrFun (Subrepresentation.coe_subtype ⟨_, Coinvariants.le_comap_ker ρ S⟩) v
 
 /-- If `N` is the union of a directed family of subgroups `K i`, then a vector lies in the
 coinvariant kernel of the restriction of `ρ` to `N` if and only if it lies in that of the
