@@ -10,11 +10,13 @@ public import Mathlib.RepresentationTheory.Subrepresentation
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
 public import TauCeti.RepresentationTheory.Subrepresentation
 public import TauCeti.Topology.ContinuousMap.Bounded.Normed
+public import TauCeti.Topology.ContinuousMap.Bounded.Translate
 
 /-!
 # Right translation of bounded continuous functions
 
-Right translation acts on bounded continuous functions by `R(g) f(x) = f(xg)`.
+Right translation acts on bounded continuous functions by `R(g) f(x) = f(xg)`. This is
+`BoundedContinuousFunction.rightTranslate` as a representation.
 Surjective right translations preserve the supremum norm. Right translation preserves the
 subspace of functions invariant under left translation by a set of elements.
 Restricting the translating monoid along a homomorphism
@@ -41,17 +43,22 @@ noncomputable def rightRegular : Representation 𝕜 G (G →ᵇ V) where
 variable {𝕜 V G}
 
 /-- The right regular action evaluates at the right translate of its argument. -/
-@[simp]
 theorem rightRegular_apply (g : G) (f : G →ᵇ V) (x : G) :
     rightRegular 𝕜 V G g f x = f (x * g) := by
   simp only [rightRegular, MonoidHom.coe_mk, OneHom.coe_mk, compContinuousₗ_apply,
     compContinuous_apply, ContinuousMap.coe_mulRight]
 
+/-- The right regular action of `g` on `f` is the right translate `rightTranslate g f`. -/
+@[simp]
+theorem rightRegular_apply_eq_rightTranslate (g : G) (f : G →ᵇ V) :
+    rightRegular 𝕜 V G g f = rightTranslate g f := by
+  ext; simp [rightRegular_apply]
+
 /-- A surjective right translation preserves the supremum norm. -/
 theorem norm_rightRegular_of_surjective (g : G) (hg : Function.Surjective (· * g))
     (f : G →ᵇ V) : ‖rightRegular 𝕜 V G g f‖ = ‖f‖ := by
-  simpa only [rightRegular, MonoidHom.coe_mk, OneHom.coe_mk, compContinuousₗ_apply] using
-    f.norm_compContinuous_eq_of_surjective (ContinuousMap.mulRight g) hg
+  rw [rightRegular_apply_eq_rightTranslate]
+  exact norm_rightTranslate_of_surjective g hg f
 
 private theorem mem_iInf_fixedSubmodule_mulLeft_iff (S : Set G) (f : G →ᵇ V) :
     f ∈ ⨅ γ : S,
@@ -88,7 +95,6 @@ section Group
 variable {𝕜 V} {G : Type*} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
 
 /-- Right translation preserves the supremum norm. -/
-@[simp]
 theorem norm_rightRegular (g : G) (f : G →ᵇ V) :
     ‖rightRegular 𝕜 V G g f‖ = ‖f‖ :=
   norm_rightRegular_of_surjective g (mul_right_surjective g) f
