@@ -25,7 +25,7 @@ open Set Topology
 
 open scoped ENNReal
 
-namespace TauCeti.MeanCurvatureFlow
+namespace Set
 
 variable {E : Type*} {W : Set (E × ℝ)} {x : E}
 
@@ -34,17 +34,27 @@ zero at points never visited. Negative times contribute zero. -/
 def arrivalTime (W : Set (E × ℝ)) (x : E) : ℝ≥0∞ :=
   ⨆ t : ℝ, ⨆ _ : (x, t) ∈ W, ENNReal.ofReal t
 
+/-- The defining supremum over all contacts at a point. -/
+theorem arrivalTime_def (W : Set (E × ℝ)) (x : E) :
+    W.arrivalTime x = ⨆ t : ℝ, ⨆ _ : (x, t) ∈ W, ENNReal.ofReal t := (rfl)
+
+/-- Every contact gives a lower bound for the arrival time. -/
+theorem ofReal_le_arrivalTime_of_mem {t : ℝ} (h : (x, t) ∈ W) :
+    ENNReal.ofReal t ≤ W.arrivalTime x := by
+  rw [arrivalTime_def]
+  exact le_iSup₂_of_le t h le_rfl
+
 /-- An upper bound on arrival time is equivalent to a bound at every positive contact. -/
 theorem arrivalTime_le_iff {a : ℝ≥0∞} :
-    arrivalTime W x ≤ a ↔ ∀ t : ℝ, (x, t) ∈ W → 0 < t → ENNReal.ofReal t ≤ a := by
-  simp only [arrivalTime, iSup_le_iff]
+    W.arrivalTime x ≤ a ↔ ∀ t : ℝ, (x, t) ∈ W → 0 < t → ENNReal.ofReal t ≤ a := by
+  simp only [arrivalTime_def, iSup_le_iff]
   refine ⟨fun h t ht _ => h t ht, fun h t ht => ?_⟩
   rcases le_or_gt t 0 with h' | h'
   · simp [ENNReal.ofReal_of_nonpos h']
   exact h t ht h'
 
-/-- For the explicit shrinking solid ball the last contact is the quadratic profile,
-including extinction at the centre. -/
+/-- The shrinking solid ball has the quadratic arrival profile truncated at zero.
+In a metric space its value at the centre is the extinction time. -/
 theorem arrivalTime_shrinkingBall [Dist E] (c x : E) (R : ℝ) {n : ℕ} (hn : 0 < n) :
     arrivalTime {p : E × ℝ | 0 ≤ p.2 ∧ dist p.1 c ^ 2 + 2 * n * p.2 ≤ R ^ 2} x =
       ENNReal.ofReal ((R ^ 2 - dist x c ^ 2) / (2 * n)) := by
@@ -56,21 +66,23 @@ theorem arrivalTime_shrinkingBall [Dist E] (c x : E) (R : ℝ) {n : ℕ} (hn : 0
     ENNReal.ofReal_le_ofReal ((contact t).mpr ht.2)) ?_
   rcases le_total ((R ^ 2 - dist x c ^ 2) / (2 * n)) 0 with h | h
   · simp [ENNReal.ofReal_of_nonpos h]
-  exact le_iSup₂_of_le _ ⟨h, (contact _).mp le_rfl⟩ le_rfl
+  exact ofReal_le_arrivalTime_of_mem ⟨h, (contact _).mp le_rfl⟩
 
-end TauCeti.MeanCurvatureFlow
-
-open TauCeti.MeanCurvatureFlow
+end Set
 
 namespace Set.AvoidsShrinkingSpheres
 
 variable {E : Type*} [PseudoMetricSpace E] {W : Set (E × ℝ)} {K : Set E} {n : ℕ}
 
 /-- If the initial set lies in a closed ball, the closed track arrives no later than
-the corresponding shrinking ball at each non-isolated point. -/
+the corresponding shrinking ball at each non-isolated point.
+
+This adapts the two-stage limit and the treatment of inseparable centres from
+`Set.AvoidsShrinkingSpheres.closure` and `Set.AvoidsShrinkingSpheres.exists_dist_sq`.
+Passing inequalities to the limit removes the need for compactness to extract witnesses. -/
 theorem arrivalTime_closure_le (h : W.AvoidsShrinkingSpheres K n) (hn : 0 < n)
     {c : E} {R : ℝ} (hK : K ⊆ Metric.closedBall c R) (x : E) [Filter.NeBot (𝓝[≠] x)] :
-    arrivalTime (_root_.closure W) x ≤ ENNReal.ofReal ((R ^ 2 - dist x c ^ 2) / (2 * n)) := by
+    (_root_.closure W).arrivalTime x ≤ ENNReal.ofReal ((R ^ 2 - dist x c ^ 2) / (2 * n)) := by
   refine arrivalTime_le_iff.mpr fun t hx ht => ENNReal.ofReal_le_ofReal ?_
   rw [le_div_iff₀ (by positivity : 0 < (2 : ℝ) * n), mul_comm t, le_sub_iff_add_le']
   let B (d : E) := {p : E × ℝ | dist p.1 d ^ 2 + 2 * n * p.2 ≤ (R + dist c d) ^ 2}
@@ -91,7 +103,7 @@ theorem arrivalTime_closure_le (h : W.AvoidsShrinkingSpheres K n) (hn : 0 < n)
     rintro ⟨z, s⟩ ⟨hs, hw⟩
     have bound (a : E) (ha : z ≠ a) : (z, s) ∈ B a := by
       obtain ⟨y, hy, he⟩ := avoidsShrinkingSpheres_iff.mp h hw hs a ha
-      change dist z a ^ 2 + 2 * n * s ≤ _
+      simp only [B, mem_ofPred_eq]
       rw [← he]
       exact pow_le_pow_left₀ dist_nonneg
         ((dist_triangle y c a).trans (add_le_add_left (Metric.mem_closedBall.mp (hK hy)) _)) 2
