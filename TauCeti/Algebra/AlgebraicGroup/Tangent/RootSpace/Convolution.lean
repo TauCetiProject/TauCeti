@@ -69,12 +69,13 @@ theorem mem_adjointWeightSpace_iff_forall_convPrecomp (π : H →ₐc[R] MonoidA
       Comodule.monoidCoeff_apply] at hm
   · refine Eq.congr (LinearMap.toConv_comp_convMul_of_forall φ fun x y ↦ ?_)
       (LinearMap.toConv_comp_convMul_of_forall φ fun x y ↦ ?_)
-    · rw [ofConv_toConv, LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, Derivation.coeFn_coe, hE,
-        ← Algebra.commutes, ← Algebra.smul_def, map_smul, smul_eq_mul, mul_comm]
+    · simp only [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply,
+        Derivation.coeFn_coe, hE]
+      rw [← Algebra.commutes, ← Algebra.smul_def, map_smul, smul_eq_mul, mul_comm]
       simp
-    · rw [ofConv_toConv, LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, Derivation.coeFn_coe,
-        algEquivSelf_derivation_smul_apply, hE, ← Algebra.commutes, mul_assoc, ← Algebra.smul_def,
-        map_smul, smul_eq_mul]
+    · simp only [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply,
+        Derivation.coeFn_coe, algEquivSelf_derivation_smul_apply, hE]
+      rw [← Algebra.commutes, mul_assoc, ← Algebra.smul_def, map_smul, smul_eq_mul]
       simp
 
 end BialgHom

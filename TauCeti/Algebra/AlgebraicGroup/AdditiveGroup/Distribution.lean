@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Distribution.HopfAlgebra
 import Mathlib.Algebra.Order.Interval.Set.SuccPred
 import TauCeti.Algebra.HopfAlgebra.SymmetricAlgebra.Augmentation
 import TauCeti.Algebra.MonoidAlgebra.Ideal
+import TauCeti.Algebra.WithConv
 import TauCeti.Data.Nat.Choose.Lucas
 
 /-!
@@ -59,9 +60,10 @@ vector act on the representations of `G`.
   `TauCeti.AdditiveGroup.toConv_coeff_one_pow`: the divided-power relations
   `γᵢ * γⱼ = (i + j choose i) γᵢ₊ⱼ` and `γ₁ ^ n = n! γₙ` in the convolution dual of `R[x]`.
 * `BialgHom.factorial_smul_convPrecomp_coeff` and `BialgHom.exists_equivPolynomial_eq_hasseDeriv`:
-  the
-  consequences for a homomorphism `x : 𝔾ₐ → G`. Its coefficients are divided powers of the linear
-  one, and the functions `a ∘ x` are stable under divided derivatives.
+  the consequences for a homomorphism `x : 𝔾ₐ → G`. Its coefficients are divided powers of the
+  linear one, and the functions `a ∘ x` are stable under divided derivatives.
+* `BialgHom.eq_iff_forall_coeff_one_eq`: a homomorphism `𝔾ₐ → G` is determined by its linear
+  coefficient, over a base ring without additive torsion.
 * `TauCeti.AdditiveGroup.toConv_coeff_mem_adjoin_iff`: `γₙ` is a polynomial in `γ₁` exactly when
   `n!` is invertible.
 * `TauCeti.AdditiveGroup.mem_distributions_iff_forall_ofConv_pow_eq_zero`: a functional is a
@@ -155,6 +157,23 @@ theorem _root_.BialgHom.factorial_smul_convPrecomp_coeff {H : Type*} [Semiring H
     n ! • x.toCoalgHom.convPrecomp (toConv (coeff R n)) =
       x.toCoalgHom.convPrecomp (toConv (coeff R 1)) ^ n := by
   rw [← map_pow, toConv_coeff_one_pow, map_nsmul]
+
+variable {R} in
+/-- A homomorphism `𝔾ₐ → G` is determined by its linear coefficient, if the additive group of the
+base ring has no torsion. -/
+theorem _root_.BialgHom.eq_iff_forall_coeff_one_eq [HasUniqueDiv R] {H : Type*} [Semiring H]
+    [Bialgebra R H] {x y : H →ₐc[R] SymmetricAlgebra R R} :
+    x = y ↔ ∀ a, coeff R 1 (x a) = coeff R 1 (y a) := by
+  refine ⟨fun h a ↦ h ▸ rfl, fun h ↦ BialgHom.ext fun a ↦ (monomialBasis R).ext_elem fun n ↦ ?_⟩
+  have h₁ : x.toCoalgHom.convPrecomp (toConv (coeff R 1)) =
+      y.toCoalgHom.convPrecomp (toConv (coeff R 1)) := by
+    ext a
+    simpa using h a
+  have h₂ : x.toCoalgHom.convPrecomp (toConv (coeff R n)) =
+      y.toCoalgHom.convPrecomp (toConv (coeff R n)) :=
+    smul_right_injective _ n.factorial_ne_zero <| by
+      simp only [BialgHom.factorial_smul_convPrecomp_coeff, h₁]
+  simpa [coeff_eq_coord] using congrArg (fun z ↦ z.ofConv a) h₂
 
 variable {R} in
 /-- **The functions on `𝔾ₐ` that extend to `G` are stable under divided derivatives**: for a

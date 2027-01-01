@@ -7,42 +7,36 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.ConjugationWeight
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Differential
-public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Distribution
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.AdjointWeight
+import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Distribution
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Unipotent
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Defs
 import TauCeti.Algebra.AlgebraicGroup.OneParameter.Exponential
 import TauCeti.Algebra.AlgebraicGroup.Representation.Tangent
-import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Convolution
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Values
 import TauCeti.LinearAlgebra.SymmetricAlgebra.RankOne
 
 /-!
 # Homomorphisms from the additive group in characteristic zero
 
-Let `G` be an affine group over a commutative ring `R` with coordinate Hopf algebra `H`, and let
-`x : 𝔾ₐ → G` be a homomorphism. Write `γₙ ∘ x` for the functional on `H` which sends a function `a`
-to the coefficient of degree `n` of `a ∘ x`. In the convolution algebra of `H` one has
-`n! (γₙ ∘ x) = (γ₁ ∘ x) ^ n`, and `γ₁ ∘ x` is the differential of `x` at the unit tangent vector of
-`𝔾ₐ`. So if the additive group of `R` has no torsion, then `x` is determined by this tangent vector,
-and properties of `x` can be read off from it. This file does so for the action of a diagonalizable
-group on `x`: if the tangent vector has weight `α`, then `t x(a) t⁻¹ = x(α(t) a)`.
+Let `G` be an affine group over a field of characteristic zero. A homomorphism `x : 𝔾ₐ → G` is
+determined by its tangent vector, the image of the unit tangent vector of `𝔾ₐ` under the
+differential of `x` (`BialgHom.eq_iff_derivationComp_gaTangentLinearEquiv_symm_one`). Conversely,
+let a diagonalizable group act on `G`, and let `α` be a character of it that has infinite order at
+some rational point. Then a vector `X` of `Lie G` of weight `α` acts locally nilpotently on the
+coordinate ring, so it is the tangent vector of the homomorphism `x(a) = exp(a X)`.
 
-Over a field of characteristic zero, a nontrivial homomorphism `x : 𝔾ₐ → G` is a closed immersion.
-Indeed, let `f = a ∘ x` be a nonconstant polynomial, of degree `d + 1`. The functions `a' ∘ x` are
-stable under the divided derivatives, and the divided derivative of `f` of order `d` is a
-polynomial of degree one.
+A nontrivial homomorphism `x : 𝔾ₐ → G` is a closed immersion. Indeed, let `f = a ∘ x` be a
+nonconstant polynomial, of degree `d + 1`. The functions `a' ∘ x` are stable under the divided
+derivatives, and the divided derivative of `f` of order `d` is a polynomial of degree one.
 
-Both statements fail in characteristic `p`: the Frobenius endomorphism of `𝔾ₐ` is nontrivial with
-differential zero, and its kernel is not trivial.
+In characteristic `p` a homomorphism `𝔾ₐ → G` is in general not determined by its tangent vector,
+and a nontrivial one need not be a closed immersion: the Frobenius endomorphism of `𝔾ₐ` is
+nontrivial with differential zero, and its kernel is not trivial.
 
 ## Main results
 
-* `BialgHom.eq_iff_derivationComp_gaTangentLinearEquiv_symm_one`: a homomorphism `𝔾ₐ → G` is
-  determined by its tangent vector, over a base ring without additive torsion.
-* `BialgHom.hasConjugationWeight_iff_mem_adjointWeightSpace`: a diagonalizable group acts on
-  `x : 𝔾ₐ → G` through the character `α` exactly when the tangent vector of `x` has weight `α`.
 * `BialgHom.surjective_of_ne_unitBialgHom_comp_counitBialgHom`: a nontrivial homomorphism
   `𝔾ₐ → G` is a closed immersion, over a field of characteristic zero.
 * `BialgHom.existsUnique_hasConjugationWeight`: over a field of characteristic zero, a vector of
@@ -62,82 +56,6 @@ open SymmetricAlgebra TauCeti TauCeti.AdditiveGroup WithConv
 
 namespace BialgHom
 
-section Semiring
-
-variable {R H : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H]
-
-/-- A homomorphism `𝔾ₐ → G` is determined by its linear coefficient, if the additive group of the
-base ring has no torsion. -/
-theorem eq_iff_forall_coeff_one_eq [HasUniqueDiv R] {x y : H →ₐc[R] SymmetricAlgebra R R} :
-    x = y ↔ ∀ a, coeff R 1 (x a) = coeff R 1 (y a) := by
-  refine ⟨fun h a ↦ h ▸ rfl, fun h ↦ BialgHom.ext fun a ↦ (monomialBasis R).ext_elem fun n ↦ ?_⟩
-  have h₁ : x.toCoalgHom.convPrecomp (toConv (coeff R 1)) =
-      y.toCoalgHom.convPrecomp (toConv (coeff R 1)) := by
-    ext a
-    simpa using h a
-  have h₂ := x.factorial_smul_convPrecomp_coeff n
-  rw [h₁, ← y.factorial_smul_convPrecomp_coeff n] at h₂
-  have h₃ := congrArg (fun z ↦ z.ofConv a) h₂
-  simp only [ofConv_smul, LinearMap.smul_apply] at h₃
-  simpa [coeff_eq_coord] using nsmul_right_injective n.factorial_ne_zero h₃
-
-/-- **A homomorphism from `𝔾ₐ` is determined by its tangent vector**, the image of the unit tangent
-vector of `𝔾ₐ`, if the additive group of the base ring has no torsion. -/
-theorem eq_iff_derivationComp_gaTangentLinearEquiv_symm_one {H : Type*} [CommSemiring H]
-    [Bialgebra R H] [HasUniqueDiv R] {x y : H →ₐc[R] SymmetricAlgebra R R} :
-    x = y ↔ derivationComp (B := R) x (gaTangentLinearEquiv.symm 1) =
-      derivationComp (B := R) y (gaTangentLinearEquiv.symm 1) := by
-  refine ⟨fun h ↦ h ▸ rfl, fun h ↦ eq_iff_forall_coeff_one_eq.mpr fun a ↦ ?_⟩
-  simpa only [algEquivSelf_derivationComp_apply, algEquivSelf_gaTangentLinearEquiv_symm_apply,
-    smul_eq_mul, mul_one, BialgHom.coe_toAlgHom] using
-    congrArg (fun d ↦ Bialgebra.CounitAlgebra.algEquivSelf R H R (d a)) h
-
-end Semiring
-
-section Tangent
-
-variable {R H : Type*} [CommRing R] [HasUniqueDiv R] [CommRing H]
-
-/-- **The weight of a homomorphism from `𝔾ₐ` is the weight of its tangent vector**, if the additive
-group of the base ring has no torsion. Let `D(X) → G` be a homomorphism from a diagonalizable
-group. Then `t x(a) t⁻¹ = x(α(t) a)` for the points `t` of `D(X)` and `a` of `𝔾ₐ` exactly when the
-image of the unit tangent vector of `𝔾ₐ` under the differential of `x` has weight `α`. -/
-theorem hasConjugationWeight_iff_mem_adjointWeightSpace {X : Type*} [HopfAlgebra R H] [CommGroup X]
-    [Module.Finite R (Bialgebra.CotangentSpace R H)]
-    [Module.Projective R (Bialgebra.CotangentSpace R H)]
-    {x : H →ₐc[R] SymmetricAlgebra R R} {π : H →ₐc[R] MonoidAlgebra R X} {α : X} :
-    x.HasConjugationWeight π α ↔ Derivation.cotangentLinearEquiv.symm
-      (derivationComp (B := R) x (gaTangentLinearEquiv.symm 1)) ∈
-        Derivation.adjointWeightSpace π α := by
-  set D := Derivation.cotangentLinearEquiv.symm
-    (derivationComp (B := R) x (gaTangentLinearEquiv.symm 1))
-  have hD : toConv (D ∘ₗ Bialgebra.cotangentMap R H) =
-      x.toCoalgHom.convPrecomp (toConv (coeff R 1)) := by
-    ext a
-    simp [D]
-  refine ⟨fun h ↦ pow_one α ▸ h.mem_adjointWeightSpace_pow
-    (cotangentLinearEquiv_symm_derivationComp_apply_cotangentMap x), fun h ↦ ?_⟩
-  rw [π.mem_adjointWeightSpace_iff_forall_convPrecomp, hD] at h
-  -- Iterate the commutation relation of `γ₁ ∘ x`, and divide by `n!`.
-  have hpow (n : ℕ) (φ : MonoidAlgebra R X →ₗ[R] R) :
-      π.toCoalgHom.convPrecomp (toConv φ) * x.toCoalgHom.convPrecomp (toConv (coeff R 1)) ^ n =
-        x.toCoalgHom.convPrecomp (toConv (coeff R 1)) ^ n * π.toCoalgHom.convPrecomp
-          (toConv (φ ∘ₗ LinearMap.mulLeft R (MonoidAlgebra.single (α ^ n) (1 : R)))) := by
-    induction n generalizing φ with
-    | zero => simp [← MonoidAlgebra.one_def]
-    | succ n ih =>
-      rw [pow_succ', ← mul_assoc, h, mul_assoc, ih, ← mul_assoc, LinearMap.comp_assoc,
-        ← LinearMap.mulLeft_mul, MonoidAlgebra.single_mul_single, one_mul, ← pow_succ', ← pow_succ']
-  refine hasConjugationWeight_iff_forall_convPrecomp_coeff.mpr fun φ n ↦ ?_
-  have hn := hpow n φ
-  rw [← factorial_smul_convPrecomp_coeff, mul_smul_comm, smul_mul_assoc] at hn
-  refine ofConv_injective (LinearMap.ext fun a ↦ ?_)
-  have ha := congrArg (fun z ↦ z.ofConv a) hn
-  simp only [ofConv_smul, LinearMap.smul_apply] at ha
-  exact nsmul_right_injective n.factorial_ne_zero ha
-
-end Tangent
-
 section Field
 
 variable {k H : Type*} [Field k] [CharZero k]
@@ -154,7 +72,8 @@ theorem surjective_of_coeff_ne_zero [Semiring H] [Bialgebra k H]
   -- The divided derivative of order `d` of the polynomial `a ∘ x` of degree `d + 1` is linear.
   obtain ⟨b, hb⟩ := x.exists_equivPolynomial_eq_hasseDeriv a d
   have hdeg : (equivPolynomial (x b)).natDegree = 1 := by
-    rw [hb, Polynomial.natDegree_hasseDeriv, hd, Nat.succ_sub (le_refl d), Nat.sub_self]
+    rw [hb, Polynomial.natDegree_hasseDeriv]
+    omega
   obtain ⟨c, hc, e, he⟩ := Polynomial.natDegree_eq_one.mp hdeg
   have hx : x b = c • ι k k 1 + algebraMap k _ e := by
     refine equivPolynomial.injective (he.symm.trans ?_)

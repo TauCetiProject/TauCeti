@@ -271,8 +271,11 @@ theorem corootVector_ne_zero (h2 : (2 : R) ≠ 0) (i : ι) : T.corootVector P i 
   have h' := T.cotangentLinearEquiv_symm_corootVector P i
   rw [h, map_zero, eq_comm, ← map_zero (BialgHom.tangentVector (X := ULift.{u} (Fin r) →₀ ℤ)
     T.coordinateMap.hom)] at h'
-  simpa using LinearMap.congr_fun
-    (BialgHom.tangentVector_injective (X := ULift.{u} (Fin r) →₀ ℤ) _ T.surjective h') (P.root i)
+  have h₀ : (Algebra.linearMap ℤ R ∘ₗ P.coroot' i) (P.root i) = 0 := by
+    rw [BialgHom.tangentVector_injective (X := ULift.{u} (Fin r) →₀ ℤ) _ T.surjective h',
+      LinearMap.zero_apply]
+  simpa only [LinearMap.comp_apply, RootPairing.root_coroot'_eq_pairing, P.pairing_same,
+    Algebra.linearMap_apply, map_ofNat] using h₀
 
 /-- The coroot vector `H_i` acts on the weight space of a character `χ` by `⟨χ, α_i^∨⟩`, if the
 cotangent space of `G` at the identity is projective. -/
@@ -287,8 +290,7 @@ theorem lie_corootVector [Module.Projective R (Bialgebra.CotangentSpace R H)] (i
   have h' := congrArg (Derivation.cotangentLinearEquiv (R := R) (A := H) (B := R)) h
   rw [Derivation.cotangentLinearEquiv_bracket, LinearEquiv.apply_symm_apply,
     LinearEquiv.apply_symm_apply] at h'
-  rw [h', LinearMap.comp_apply, Algebra.linearMap_apply, algebraMap_int_eq, eq_intCast,
-    Int.cast_smul_eq_zsmul, map_zsmul, LinearEquiv.apply_symm_apply]
+  simp [h', Int.cast_smul_eq_zsmul]
 
 /-- **Opposite root vectors whose bracket is the coroot vector form an `sl₂`-triple** with it, if
 `2 ≠ 0` in the base ring. -/

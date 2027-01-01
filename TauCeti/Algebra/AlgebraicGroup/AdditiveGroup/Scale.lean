@@ -103,9 +103,10 @@ variable {R : Type u} [CommSemiring R] {B : Type v} [CommSemiring B] [Algebra R 
 theorem derivationComp_scaleBialgHom (c : R) (b : B) :
     derivationComp (B := B) (scaleBialgHom c) (gaTangentLinearEquiv.symm b) =
       gaTangentLinearEquiv.symm (c • b) := by
-  rw [LinearEquiv.eq_symm_apply, gaTangentLinearEquiv_apply, algEquivSelf_derivationComp_apply,
-    BialgHom.coe_toAlgHom, scaleBialgHom_ι, ← smul_eq_mul, map_smul, Derivation.map_smul, map_smul,
-    ← gaTangentLinearEquiv_apply, LinearEquiv.apply_symm_apply]
+  have hι : ι R R c = c • ι R R 1 := by rw [← map_smul, smul_eq_mul, mul_one]
+  refine gaTangentLinearEquiv.injective ?_
+  simp only [map_smul, gaTangentLinearEquiv_apply, algEquivSelf_derivationComp_apply,
+    BialgHom.coe_toAlgHom, scaleBialgHom_ι, mul_one, hι, Derivation.map_smul]
 
 /-- Scaling the parameter of `x : 𝔾ₐ → G` by `c` multiplies its tangent vectors by `c`. -/
 theorem derivationComp_scaleBialgHom_comp {H : Type*} [CommSemiring H] [Bialgebra R H]

@@ -323,19 +323,9 @@ private theorem pairing_torus_mul_root (x : H →ₐc[R] SymmetricAlgebra R R)
           x.mapDomain (toConv Algebra.TensorProduct.includeRight)).ofConv.toLinearMap =
       (π.toCoalgHom.convPrecomp (toConv φ) *
         x.toCoalgHom.convPrecomp (toConv (coeff R n))).ofConv := by
-  have h : LinearMap.mul' R R ∘ₗ TensorProduct.map φ (coeff R n) ∘ₗ
-        LinearMap.mul' R (MonoidAlgebra R X ⊗[R] SymmetricAlgebra R R) ∘ₗ
-        TensorProduct.map
-          (π.mapDomain (toConv (Algebra.TensorProduct.includeLeft : MonoidAlgebra R X →ₐ[R]
-            MonoidAlgebra R X ⊗[R] SymmetricAlgebra R R))).ofConv.toLinearMap
-          (x.mapDomain (toConv Algebra.TensorProduct.includeRight)).ofConv.toLinearMap =
-      LinearMap.mul' R R ∘ₗ TensorProduct.map (π.toCoalgHom.convPrecomp (toConv φ)).ofConv
-        (x.toCoalgHom.convPrecomp (toConv (coeff R n))).ofConv :=
-    TensorProduct.ext' fun a b ↦ by simp
-  rw [← ofConv_toConv (AlgHom.toLinearMap _), AlgHom.toLinearMap_convMul, LinearMap.convMul_def,
-    LinearMap.convMul_def, ofConv_toConv, ofConv_toConv, ofConv_toConv]
-  simp only [← LinearMap.comp_assoc] at h ⊢
-  rw [h]
+  refine toConv_injective ?_
+  rw [← LinearMap.comp_assoc, ← ofConv_toConv (AlgHom.toLinearMap _), AlgHom.toLinearMap_convMul]
+  exact LinearMap.toConv_comp_convMul_of_forall _ fun a b ↦ by simp
 
 /-- The pairing of the product `x(α(t) a) · t` of the universal points with `φ ⊗ γₙ` is
 `γₙ * (αⁿ · φ)`. -/
@@ -348,30 +338,10 @@ private theorem pairing_root_mul_torus (x : H →ₐc[R] SymmetricAlgebra R R)
       (x.toCoalgHom.convPrecomp (toConv (coeff R n)) *
         π.toCoalgHom.convPrecomp
           (toConv (φ ∘ₗ LinearMap.mulLeft R (MonoidAlgebra.single (α ^ n) (1 : R))))).ofConv := by
-  have h : LinearMap.mul' R R ∘ₗ TensorProduct.map φ (coeff R n) ∘ₗ
-        LinearMap.mul' R (MonoidAlgebra R X ⊗[R] SymmetricAlgebra R R) ∘ₗ
-        TensorProduct.map
-          (x.mapDomain (gaPointsMulEquiv.symm (Multiplicative.ofAdd
-            (MonoidAlgebra.single α (1 : R) ⊗ₜ[R] ι R R 1)))).ofConv.toLinearMap
-          (π.mapDomain (toConv (Algebra.TensorProduct.includeLeft : MonoidAlgebra R X →ₐ[R]
-            MonoidAlgebra R X ⊗[R] SymmetricAlgebra R R))).ofConv.toLinearMap =
-      LinearMap.mul' R R ∘ₗ
-        TensorProduct.map (x.toCoalgHom.convPrecomp (toConv (coeff R n))).ofConv
-          (π.toCoalgHom.convPrecomp (toConv
-            (φ ∘ₗ LinearMap.mulLeft R (MonoidAlgebra.single (α ^ n) (1 : R))))).ofConv :=
-    TensorProduct.ext' fun a b ↦ by
-      -- Evaluating both sides at `a ⊗ b` leaves the pairing of `φ ⊗ γₙ` with the product of
-      -- the rescaled universal point at `x a` and `π b ⊗ 1` on the left, and
-      -- `γₙ (x a) * φ (αⁿ * π b)` on the right.
-      simp only [LinearMap.comp_apply, TensorProduct.map_tmul, LinearMap.mul'_apply,
-        AlgHom.toLinearMap_apply, mapDomain_apply, ofConv_toConv, AlgHom.comp_apply,
-        Algebra.TensorProduct.includeLeft_apply, CoalgHom.convPrecomp_apply_ofConv,
-        LinearMap.coe_ofClass, coe_toCoalgHom, LinearMap.mulLeft_apply]
-      exact mul'_map_coeff_scaledPoint_mul φ α n (π b) (x a)
-  rw [← ofConv_toConv (AlgHom.toLinearMap _), AlgHom.toLinearMap_convMul, LinearMap.convMul_def,
-    LinearMap.convMul_def, ofConv_toConv, ofConv_toConv, ofConv_toConv]
-  simp only [← LinearMap.comp_assoc] at h ⊢
-  rw [h]
+  refine toConv_injective ?_
+  rw [← LinearMap.comp_assoc, ← ofConv_toConv (AlgHom.toLinearMap _), AlgHom.toLinearMap_convMul]
+  exact LinearMap.toConv_comp_convMul_of_forall _ fun a b ↦ by
+    simpa using mul'_map_coeff_scaledPoint_mul φ α n (π b) (x a)
 
 /-- **Distributions of the additive group and of a diagonalizable monoid scheme commute up to a
 twist by the weight.** Let `D(X)` normalize `x : 𝔾ₐ → G` through `α`, let `φ` be a linear

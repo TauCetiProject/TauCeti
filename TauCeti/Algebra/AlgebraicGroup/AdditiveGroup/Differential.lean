@@ -142,9 +142,9 @@ theorem cotangentLinearEquiv_symm_derivationComp_apply_cotangentMap
     Derivation.cotangentLinearEquiv.symm
         (derivationComp (B := R) φ (gaTangentLinearEquiv.symm 1)) (Bialgebra.cotangentMap R H a) =
       coeff R 1 (φ a) := by
-  rw [← Derivation.algEquivSelf_cotangentLinearEquiv_apply, LinearEquiv.apply_symm_apply,
-    algEquivSelf_derivationComp_apply, algEquivSelf_gaTangentLinearEquiv_symm_apply, smul_eq_mul,
-    mul_one, BialgHom.coe_toAlgHom]
+  rw [← Derivation.algEquivSelf_cotangentLinearEquiv_apply]
+  simp only [LinearEquiv.apply_symm_apply, algEquivSelf_derivationComp_apply,
+    algEquivSelf_gaTangentLinearEquiv_symm_apply, smul_eq_mul, mul_one, BialgHom.coe_toAlgHom]
 
 /-- An injective additive one-parameter subgroup differential sends the unit tangent vector
 to a nonzero vector over every nontrivial coefficient algebra. -/

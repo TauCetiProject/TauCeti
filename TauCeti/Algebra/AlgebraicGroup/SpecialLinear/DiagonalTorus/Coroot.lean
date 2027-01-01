@@ -132,11 +132,10 @@ theorem hasOppositeRootRelation_simpleCorootCocharacter (i : Fin r) (A : Type v)
         (simpleCorootCocharacter r R i) (1 : A) := by
   refine BialgHom.hasOppositeRootRelation_one_iff.mpr fun a b p hp ↦ ?_
   apply (pointsMulEquiv (R := R) (A := A) (r + 1)).injective
-  rw [map_mul, map_mul, map_mul, pointsMulEquiv_mapDomain_rootSubgroupCoordinateMap,
-    pointsMulEquiv_mapDomain_rootSubgroupCoordinateMap,
-    pointsMulEquiv_mapDomain_rootSubgroupCoordinateMap,
-    pointsMulEquiv_mapDomain_rootSubgroupCoordinateMap,
-    pointsMulEquiv_pointsHom_simpleCorootCocharacter]
+  simp only [↓map_mul, ↓pointsMulEquiv_pointsHom_simpleCorootCocharacter]
+  -- `simp only` does not match this lemma here, since the coordinate algebra of `𝔾ₐ` occurs in the
+  -- goal as `SymmetricAlgebra R R` and in the lemma as the carrier of a bundled Hopf algebra.
+  iterate 4 rw [pointsMulEquiv_mapDomain_rootSubgroupCoordinateMap]
   refine Subtype.ext ?_
   simp only [Matrix.SpecialLinearGroup.coe_mul, Matrix.SpecialLinearGroup.transvection_coe,
     Matrix.SpecialLinearGroup.diag2nUnit_coe]
