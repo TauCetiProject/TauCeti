@@ -170,8 +170,8 @@ theorem transTransverse (h : IsSplittingChart π Φ θ) (h' : IsSplittingChart �
   have hθ' := congrArg₂ (fun a b ↦ θ' (Ψ (Φ x).2).2 ![a, b]) (hinr α) (hinr β)
   rw [mvfderiv_transTransverse e hx hxΨ, PartialDiffeomorph.transTransverse_apply, ← e.sum_comp,
     Fintype.sum_sum_type, add_assoc]
-  -- The sum over `ι ⊕ κ ≃ μ` is the sum over the pairs of `Φ`, from `h`, plus the sum over the pairs
-  -- of `Ψ`, which together with the term of `θ'` is the value of `θ`, from `h'`.
+  -- The sum over `ι ⊕ κ ≃ μ` is the sum over the pairs of `Φ`, from `h`, plus the sum over the
+  -- pairs of `Ψ`, which together with the term of `θ'` is the value of `θ`, from `h'`.
   refine (isSplittingChart_iff.1 h x hx (α.comp A) (β.comp A)).trans (congrArg₂ (· + ·) ?_
     (hθ.trans (congrArg₂ (· + ·) ?_ hθ')))
   · exact Finset.sum_congr rfl fun i _ ↦ by simp [A, C, hsingle]
