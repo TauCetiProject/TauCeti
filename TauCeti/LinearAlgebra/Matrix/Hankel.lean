@@ -619,7 +619,10 @@ theorem hankelDet_eq_zero_iff_exists_rieszFunctional_mul_X_pow_eq_zero [CommRing
       (hankelMatrix m n *ᵥ degreeLTEquiv R n p) i =
         rieszFunctional m ((p : R[X]) * X ^ (i : ℕ)) := by
     have hp : (p : R[X]) = ∑ j : Fin n, monomial j (degreeLTEquiv R n p j) :=
-      congrArg Subtype.val ((degreeLTEquiv R n).symm_apply_apply p).symm
+      -- Expand in coefficients below degree n; degreeLTEquiv gives exactly these coefficients.
+      by simpa [degreeLTEquiv, sum_monomial_eq] using
+        ((p : R[X]).sum_fin (fun i a ↦ monomial i a) (by simp)
+          (mem_degreeLT.1 p.property)).symm
     have hi : (∑ j : Fin n, monomial (j : ℕ) ((Pi.single i 1 : Fin n → R) j)) =
         (X ^ (i : ℕ) : R[X]) := by
       rw [Finset.sum_eq_single i]
