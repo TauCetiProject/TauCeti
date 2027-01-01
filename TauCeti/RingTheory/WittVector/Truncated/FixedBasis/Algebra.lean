@@ -76,12 +76,13 @@ theorem wittFrobeniusMul_def (A : Matrix ι ι (TruncatedWittVector p n R)) (a :
   (rfl)
 
 /-- The Witt Frobenius operator commutes with coefficient maps. -/
-theorem map_wittFrobeniusMul (A : Matrix ι ι (TruncatedWittVector p n R)) (a : ℕ)
+@[simp]
+theorem wittFrobeniusMul_map (A : Matrix ι ι (TruncatedWittVector p n R)) (a : ℕ)
     {S T : Type*} [CommRing S] [Algebra R S] [CommRing T] [Algebra R T]
     (f : S →ₐ[R] T) (Y : Matrix ι κ (TruncatedWittVector p n S)) :
-    (A.wittFrobeniusMul a Y).map (TruncatedWittVector.map (p := p) n f.toRingHom) =
-      A.wittFrobeniusMul a (Y.map (TruncatedWittVector.map (p := p) n f.toRingHom)) := by
-  rw [wittFrobeniusMul_def, Matrix.map_mul, wittFrobeniusMul_def]
+    A.wittFrobeniusMul a (Y.map (TruncatedWittVector.map (p := p) n (f : S →+* T))) =
+      (A.wittFrobeniusMul a Y).map (TruncatedWittVector.map (p := p) n (f : S →+* T)) := by
+  rw [wittFrobeniusMul_def, wittFrobeniusMul_def, Matrix.map_mul]
   congr 1
   · ext i j k
     simp
@@ -108,7 +109,8 @@ private theorem mapMatrix_wittFrobeniusMul
     (f : S →ₐ[R] T) (Y : Matrix ι ι (TruncatedWittVector p n S)) :
     (TruncatedWittVector.map (p := p) n f.toRingHom).mapMatrix (A.wittFrobeniusMul a Y) =
       A.wittFrobeniusMul a ((TruncatedWittVector.map (p := p) n f.toRingHom).mapMatrix Y) := by
-  simpa only [RingHom.mapMatrix_apply] using map_wittFrobeniusMul A a f Y
+  simpa only [RingHom.mapMatrix_apply, AlgHom.toRingHom_eq_coe] using
+    (wittFrobeniusMul_map A a f Y).symm
 
 local notation "P" => MvPolynomial (((ι × ι) ⊕ (ι × ι)) × Fin n) R
 local notation "U" => genericMatrix p n R ι ι Sum.inl
@@ -177,10 +179,10 @@ variable {S : Type*} [CommRing S] [Algebra R S]
 
 /-- An algebra map out of the fixed-basis algebra sends the tautological basis to a fixed basis. -/
 theorem wittFrobeniusMul_map_universalMatrix (f : B →ₐ[R] S) :
-    A.wittFrobeniusMul a ((TruncatedWittVector.map (p := p) n f.toRingHom).mapMatrix
+    A.wittFrobeniusMul a ((TruncatedWittVector.map (p := p) n (f : B →+* S)).mapMatrix
       (universalMatrix A a)) =
-      (TruncatedWittVector.map (p := p) n f.toRingHom).mapMatrix (universalMatrix A a) := by
-  rw [← mapMatrix_wittFrobeniusMul, wittFrobeniusMul_universalMatrix]
+      (TruncatedWittVector.map (p := p) n (f : B →+* S)).mapMatrix (universalMatrix A a) := by
+  simp only [RingHom.mapMatrix_apply, wittFrobeniusMul_map, wittFrobeniusMul_universalMatrix]
 
 /-- Maps out of the fixed-basis algebra are determined by the image of its tautological matrix. -/
 @[ext]
