@@ -35,13 +35,13 @@ variable {𝕜 E F Q : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜
 
 /-- **Parametrizations of analytic zero sets drop rank.** Let `f` be analytic on a preconnected
 set `G` and not identically zero there. If a map `Ψ` with strict derivative `Ψ'` at `q` sends `q`
-into `G`, and `f ∘ Ψ` vanishes near `q`, then `Ψ'` has rank less than `finrank 𝕜 E`: otherwise `Ψ`
-would be open at `q`, and `f` would vanish on a neighbourhood of a point of `G`. -/
+into `G`, and `f ∘ Ψ` vanishes near `q`, then `Ψ'` has rank less than `finrank 𝕜 E`. -/
 theorem AnalyticOnNhd.finrank_range_lt_of_comp_eventuallyEq_zero (hf : AnalyticOnNhd 𝕜 f G)
     (hG : IsPreconnected G) (hne : ∃ x ∈ G, f x ≠ 0) {Ψ : Q → E} {Ψ' : Q →L[𝕜] E} {q : Q}
     (hΨ : HasStrictFDerivAt Ψ Ψ' q) (hq : Ψ q ∈ G) (h0 : f ∘ Ψ =ᶠ[𝓝 q] 0) :
     finrank 𝕜 (LinearMap.range (Ψ' : Q →ₗ[𝕜] E)) < finrank 𝕜 E := by
   have : CompleteSpace E := FiniteDimensional.completeSpace 𝕜 E
+  -- Otherwise `Ψ` would be open at `q`, and `f` would vanish on a neighbourhood of a point of `G`.
   refine lt_of_le_of_ne (Submodule.finrank_le _) fun heq ↦ ?_
   have hsurj : Ψ'.range = ⊤ := by simpa using Submodule.eq_top_of_finrank_eq heq
   -- Restrict `Ψ` to the copy `e ↦ q + g e` of `E`, for a right inverse `g` of `Ψ'`.

@@ -164,7 +164,9 @@ private theorem isMeagre_image_snd_of_isAnalyticSubmanifold
   rw [isRegularPoint_iff_surjective_fderiv] at hreg
   have hlt := hf.finrank_range_fderiv_lt_of_eventually_apply_add_smul_eq_zero hGo hG hne
     (a := fun u ↦ (L (φ u)).1) (b := fun u ↦ (L (φ u)).2)
-    (analyticAt_fst.comp (hφa u hu)) (analyticAt_snd.comp (hφa u hu)) (hCZ _ (hφC u hu)).1
+    (b' := fderiv ℝ (fun u ↦ (L (φ u)).2) u)
+    (analyticAt_fst.comp (hφa u hu)).hasStrictFDerivAt
+    (analyticAt_snd.comp (hφa u hu)).hasStrictFDerivAt (hCZ _ (hφC u hu)).1
     (Filter.mem_of_superset (hVo.mem_nhds hu) fun y hy ↦ (hCZ _ (hφC y hy)).2)
   rw [LinearMap.range_eq_top.2 hreg, finrank_top] at hlt
   exact lt_irrefl _ hlt
@@ -294,7 +296,8 @@ theorem isMeagre_sphere_iUnion_setOf_exists_eventually_apply_add_smul_eq_zero
 /-- **Łojasiewicz's Lemma 4 on the space of directions, common nonsingular directions.** For
 countably many functions `f i`, each analytic on a preconnected set `G i` and not identically zero
 there, the vectors of the sphere of radius `r > 0` about the origin that are nonsingular for every
-`f i` at every point of `G i` form a dense, indeed residual, subset of that sphere. -/
+`f i` at every point of `G i` form a dense subset of that sphere. They are even residual, by
+`TauCeti.isMeagre_sphere_iUnion_setOf_exists_eventually_apply_add_smul_eq_zero`. -/
 theorem dense_sphere_setOf_forall_forall_mem_not_eventually_apply_add_smul_eq_zero
     (hf : ∀ i, AnalyticOnNhd ℝ (f i) (G i)) (hG : ∀ i, IsPreconnected (G i))
     (hne : ∀ i, ∃ x ∈ G i, f i x ≠ 0) {r : ℝ} (hr : 0 < r) :
