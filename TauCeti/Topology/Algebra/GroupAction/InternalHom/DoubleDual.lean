@@ -113,14 +113,11 @@ variable [Group G] [DistribMulAction G M] [DistribMulAction G N]
 /-- For a module `M` killed by `n ≠ 0`, evaluation into the double dual with values in any additive
 group `N ≃+ ZMod n` is injective: the homomorphisms `M →+ N` separate the points of `M`. -/
 theorem eval_injective_of_addEquiv_zmod (hM : ∀ x : M, n • x = 0) :
-    Function.Injective (eval G M N) := by
-  refine (injective_iff_map_eq_zero _).2 fun m hm => by_contra fun hne => ?_
-  obtain ⟨f, hf⟩ := exists_addMonoidHom_zmod_apply_ne_zero hM hne
-  refine hf ((AddEquiv.map_eq_zero_iff e.symm).1 ?_)
-  have := congrArg (fun χ : InternalHom G (InternalHom G M N) N =>
-    evalPairing G χ (of G (e.symm.toAddMonoidHom.comp f))) hm
-  simpa only [evalPairing_apply, toAddMonoidHom_eval, AddMonoidHom.flip_apply, map_zero,
-    zero_apply, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom] using this
+    Function.Injective (eval G M N) := fun m m' h ↦
+  AddMonoidHom.eval_injective_of_zmod_injective (i := e.symm.toAddMonoidHom) e.symm.injective hM <|
+    AddMonoidHom.ext fun f ↦ by
+      simpa using congrArg
+        (fun χ : InternalHom G (InternalHom G M N) N ↦ evalPairing G χ (of G f)) h
 
 /-- **Double duality.** For a finite module `M` killed by `n ≠ 0`, evaluation into the double dual
 with values in any additive group `N ≃+ ZMod n` is bijective: `M` is equivariantly its own double
