@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Data.Fintype.Fin
 public import Mathlib.Order.Lattice.Nat
-import TauCeti.Data.List.Sort
 
 /-!
 # Largest unions of chains of positions in a list
@@ -312,13 +311,19 @@ theorem le_maxUnionLength_one_iff :
   · rintro ⟨s, hs, hsr, rfl⟩
     exact (hsr.maxUnionLength_eq_length one_ne_zero).ge.trans (hs.maxUnionLength_le r 1)
 
-/-- In a list without repeated entries over a partial order, the longest weakly increasing
-subsequence and the longest strictly increasing subsequence have the same length. -/
-theorem Nodup.maxUnionLength_le_eq_maxUnionLength_lt [PartialOrder α] (hw : w.Nodup) :
-    w.maxUnionLength (· ≤ ·) 1 = w.maxUnionLength (· < ·) 1 := by
-  refine eq_of_forall_le_iff fun l => ?_
-  simp only [le_maxUnionLength_one_iff, ← sortedLE_iff_pairwise, ← sortedLT_iff_pairwise]
-  exact exists_congr fun s => and_congr_right fun hs =>
-    and_congr_left' (hw.sublist hs).sortedLT_iff_sortedLE.symm
+/-- In a list without repeated entries over a partial order, the largest union of `k` weakly
+increasing subsequences has the same length as the largest union of `k` strictly increasing
+subsequences. -/
+theorem Nodup.maxUnionLength_le_eq_maxUnionLength_lt [PartialOrder α] (hw : w.Nodup) (k : ℕ) :
+    w.maxUnionLength (· ≤ ·) k = w.maxUnionLength (· < ·) k := by
+  refine eq_of_forall_le_iff fun m => ?_
+  simp only [le_maxUnionLength_iff]
+  constructor
+  · rintro ⟨l, rfl, hl, hm⟩
+    refine ⟨l, rfl, (hl.and (pairwise_map.mp hw)).imp ?_, hm⟩
+    rintro a b ⟨hab, hne⟩ ha he
+    exact lt_of_le_of_ne (hab ha he) hne
+  · rintro ⟨l, rfl, hl, hm⟩
+    exact ⟨l, rfl, hl.imp fun hab ha he => (hab ha he).le, hm⟩
 
 end List

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Stable.Fundamental
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Skew.Ribbon
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.RingTheory.NoncommSymmetricFunction.Pairing
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.InverseDescent
 public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Stable.Schur
@@ -128,13 +129,15 @@ theorem _root_.Composition.toQuasisymmetricFunction_ribbonSchur {n : ℕ} (α : 
               Composition.ofDescentSet n (descentSet ⇑σ⁻¹) = α} : R) := by
     rw [hallInner_comm, hallInner_ribbonSchur_eq_natCard_perm_descentSet_eq_and_inv_eq,
       Nat.card_eq_fintype_card, Fintype.card_subtype]
-  simp_rw [of_ribbonSchur_apply, hcount, natCast_card_filter, Finset.sum_smul]
-  rw [sum_comm, sum_filter]
-  refine sum_congr rfl fun σ _ => ?_
-  simp only [Equiv.Perm.inv_def]
-  by_cases hα : Composition.ofDescentSet n (descentSet ⇑(Equiv.symm σ)) = α
-  · simp only [hα, and_true, ite_smul, one_smul, zero_smul, sum_ite_eq, mem_univ, ↓reduceIte]
-  · simp [hα]
+  simp_rw [of_ribbonSchur_apply, hcount, Nat.cast_smul_eq_nsmul]
+  simpa only [Finset.filter_filter, and_comm] using
+    (TauCeti.sum_card_filter_nsmul_eq_sum_comp
+      (s := {σ : Equiv.Perm (Fin n) | Composition.ofDescentSet n (descentSet ⇑σ⁻¹) = α})
+      (t := (univ : Finset (Composition n)))
+      (g := fun σ => Composition.ofDescentSet n (descentSet σ))
+      (fun _ _ => mem_univ _) fun β =>
+        of (fun d => ↥(stableQuasisymmetricSubmodule R d)) n
+          (stableFundamentalQuasisymmetric R β))
 
 open Finset _root_.DirectSum in
 open Classical in

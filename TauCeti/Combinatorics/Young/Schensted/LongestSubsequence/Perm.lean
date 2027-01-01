@@ -43,7 +43,7 @@ subsequence of length `2`, matching the shape `(2, 1)`.
 * `Equiv.Perm.longestIncreasingLength_eq_rowLen_zero`,
   `Equiv.Perm.longestDecreasingLength_eq_colLen_zero`: the two lengths are the first row and the
   first column of the Robinson–Schensted shape.
-* `TauCeti.card_perm_descentSet_pair_longest`: the refinement of the count of pairs of descent
+* `Nat.card_perm_descentSet_pair_longest`: the refinement of the count of pairs of descent
   sets by these two lengths.
 
 ## References
@@ -87,7 +87,7 @@ theorem longestDecreasingLength_def (σ : Equiv.Perm (Fin n)) :
 repeated values, so a weakly increasing subsequence is strictly increasing. -/
 theorem longestIncreasingLength_eq_maxUnionLength_lt (σ : Equiv.Perm (Fin n)) :
     σ.longestIncreasingLength = (ofFn σ).maxUnionLength (· < ·) 1 :=
-  (nodup_ofFn.2 σ.injective).maxUnionLength_le_eq_maxUnionLength_lt
+  (nodup_ofFn.2 σ.injective).maxUnionLength_le_eq_maxUnionLength_lt 1
 
 /-- `m ≤ σ.longestIncreasingLength` exactly when the one-line notation of `σ` has a strictly
 increasing subsequence of length `m`. -/
@@ -127,7 +127,7 @@ open Equiv.Perm
 with `Des(σ⁻¹) = S`, `Des(σ) = T`, longest increasing subsequence of length `p` and longest
 decreasing subsequence of length `q` number `∑ d_μ(S) d_μ(T)` over the partitions `μ` of `n`
 whose diagram has first row `p` and first column `q`. -/
-theorem card_perm_descentSet_pair_longest (n p q : ℕ) (S T : Finset ℕ) :
+theorem _root_.Nat.card_perm_descentSet_pair_longest (n p q : ℕ) (S T : Finset ℕ) :
     #{σ : Equiv.Perm (Fin n) |
         descentSet ⇑σ⁻¹ = S ∧ descentSet σ = T ∧
           σ.longestIncreasingLength = p ∧ σ.longestDecreasingLength = q} =

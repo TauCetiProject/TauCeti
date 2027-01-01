@@ -45,16 +45,16 @@ transposition.
 
 ## Main results
 
-* `TauCeti.SymmetricFunction.map_toQuasisymmetricFunction_map_lof_stableCauchy`:
+* `Nat.map_toQuasisymmetricFunction_map_lof_stableCauchy`:
   `(ι ⊗ ι)(C_n)` as a sum over permutations.
-* `TauCeti.SymmetricFunction.map_toQuasisymmetricFunction_map_lof_stableDualCauchy`:
+* `Nat.map_toQuasisymmetricFunction_map_lof_stableDualCauchy`:
   the corresponding expansion of `C'_n`.
 * `Nat.Partition.toQuasisymmetricFunction_of_stableSchur_tmul_self`:
   `ι(s_μ) ⊗ ι(s_μ)` as a sum over the permutations of Robinson–Schensted shape `μ`.
-* `TauCeti.SymmetricFunction.sum_toQuasisymmetricFunction_of_stableSchur_tmul_self_longestLength`:
+* `Nat.sum_toQuasisymmetricFunction_of_stableSchur_tmul_self_longestLength`:
   the expansion of `C_n` refined by longest increasing and decreasing subsequences.
-* `TauCeti.SymmetricFunction.map_toQuasisymmetricFunction_id_map_lof_stableCauchy` and
-  `TauCeti.SymmetricFunction.map_toQuasisymmetricFunction_map_lof_stableCauchy_eq_sum_hallInner`:
+* `Nat.map_toQuasisymmetricFunction_id_map_lof_stableCauchy` and
+  `Nat.map_toQuasisymmetricFunction_map_lof_stableCauchy_eq_sum_hallInner`:
   the mixed and fully quasisymmetric ribbon expansions of `C_n`.
 
 ## References
@@ -111,7 +111,7 @@ variable {R : Type*} [CommRing R]
 
 /-- **The quasisymmetric expansion of the Cauchy element**: `(ι ⊗ ι)(C_n)` is the sum, over the
 permutations `σ` of `Fin n`, of `F_(comp σ⁻¹) ⊗ F_(comp σ)`. -/
-theorem map_toQuasisymmetricFunction_map_lof_stableCauchy (n : ℕ) :
+theorem _root_.Nat.map_toQuasisymmetricFunction_map_lof_stableCauchy (n : ℕ) :
     Algebra.TensorProduct.map (toQuasisymmetricFunction R) (toQuasisymmetricFunction R)
         (TensorProduct.map (lof R ℕ (fun i => stableSymmetricSubmodule R i) n)
           (lof R ℕ (fun i => stableSymmetricSubmodule R i) n) (stableCauchy R n)) =
@@ -128,7 +128,7 @@ theorem map_toQuasisymmetricFunction_map_lof_stableCauchy (n : ℕ) :
 
 /-- Applying `id ⊗ κ` to `(ι ⊗ ι)(C_n)` gives `(ι ⊗ ι)(C'_n)`, since `κ` restricts to `ω` and
 `C'_n = (id ⊗ ω)(C_n)`. -/
-theorem map_complement_map_toQuasisymmetricFunction_map_lof_stableCauchy (n : ℕ) :
+theorem _root_.Nat.map_complement_map_toQuasisymmetricFunction_map_lof_stableCauchy (n : ℕ) :
     Algebra.TensorProduct.map (AlgHom.id R (QuasisymmetricFunction R))
         (QuasisymmetricFunction.complement R).toAlgHom
         (Algebra.TensorProduct.map (toQuasisymmetricFunction R) (toQuasisymmetricFunction R)
@@ -150,7 +150,7 @@ theorem map_complement_map_toQuasisymmetricFunction_map_lof_stableCauchy (n : �
 
 /-- **The quasisymmetric expansion of the dual Cauchy element**: `(ι ⊗ ι)(C'_n)` is the sum, over
 the permutations `σ` of `Fin n`, of `F_(comp σ⁻¹) ⊗ F_((comp σ)ᶜ)`. -/
-theorem map_toQuasisymmetricFunction_map_lof_stableDualCauchy (n : ℕ) :
+theorem _root_.Nat.map_toQuasisymmetricFunction_map_lof_stableDualCauchy (n : ℕ) :
     Algebra.TensorProduct.map (toQuasisymmetricFunction R) (toQuasisymmetricFunction R)
         (TensorProduct.map (lof R ℕ (fun i => stableSymmetricSubmodule R i) n)
           (lof R ℕ (fun i => stableSymmetricSubmodule R i) n) (stableDualCauchy R n)) =
@@ -159,8 +159,8 @@ theorem map_toQuasisymmetricFunction_map_lof_stableDualCauchy (n : ℕ) :
             (Composition.ofDescentSet n (descentSet ⇑σ⁻¹))) ⊗ₜ[R]
           of _ n (stableFundamentalQuasisymmetric R
             (Composition.ofDescentSet n (descentSet σ)).complement) := by
-  rw [← map_complement_map_toQuasisymmetricFunction_map_lof_stableCauchy,
-    map_toQuasisymmetricFunction_map_lof_stableCauchy, map_sum]
+  rw [← Nat.map_complement_map_toQuasisymmetricFunction_map_lof_stableCauchy,
+    Nat.map_toQuasisymmetricFunction_map_lof_stableCauchy, map_sum]
   refine sum_congr rfl fun σ _ => ?_
   simp [QuasisymmetricFunction.complement_of,
     stableQuasisymmetricComplement_stableFundamentalQuasisymmetric]
@@ -175,7 +175,7 @@ variable {R : Type*} [CommSemiring R]
 under `ι ⊗ ι` of `∑ s_λ ⊗ s_λ` over the partitions `λ` of `n` with first row `p` and first column
 `q` is the sum of `F_(comp σ⁻¹) ⊗ F_(comp σ)` over the permutations whose longest increasing and
 decreasing subsequences have those lengths. -/
-theorem sum_toQuasisymmetricFunction_of_stableSchur_tmul_self_longestLength (n p q : ℕ) :
+theorem _root_.Nat.sum_toQuasisymmetricFunction_of_stableSchur_tmul_self_longestLength (n p q : ℕ) :
     ∑ μ : n.Partition with
         (YoungDiagram.ofPartition μ).rowLen 0 = p ∧
           (YoungDiagram.ofPartition μ).colLen 0 = q,
@@ -203,7 +203,7 @@ section CommRing
 variable {R : Type*} [CommRing R]
 
 /-- The mixed expansion `(ι ⊗ id)(C_n) = ∑_α F_α ⊗ r_α`. -/
-theorem map_toQuasisymmetricFunction_id_map_lof_stableCauchy (n : ℕ) :
+theorem _root_.Nat.map_toQuasisymmetricFunction_id_map_lof_stableCauchy (n : ℕ) :
     Algebra.TensorProduct.map (toQuasisymmetricFunction R)
         (AlgHom.id R (SymmetricFunction R))
         (TensorProduct.map (lof R ℕ (fun i => stableSymmetricSubmodule R i) n)
@@ -223,7 +223,7 @@ theorem map_toQuasisymmetricFunction_id_map_lof_stableCauchy (n : ℕ) :
 
 /-- **The ribbon expansion of the Cauchy element**:
 `(ι ⊗ ι)(C_n) = ∑_{α, β} ⟨r_α, r_β⟩ F_α ⊗ F_β`. -/
-theorem map_toQuasisymmetricFunction_map_lof_stableCauchy_eq_sum_hallInner (n : ℕ) :
+theorem _root_.Nat.map_toQuasisymmetricFunction_map_lof_stableCauchy_eq_sum_hallInner (n : ℕ) :
     Algebra.TensorProduct.map (toQuasisymmetricFunction R) (toQuasisymmetricFunction R)
         (TensorProduct.map (lof R ℕ (fun i => stableSymmetricSubmodule R i) n)
           (lof R ℕ (fun i => stableSymmetricSubmodule R i) n) (stableCauchy R n)) =
@@ -238,7 +238,7 @@ theorem map_toQuasisymmetricFunction_map_lof_stableCauchy_eq_sum_hallInner (n : 
         (Algebra.TensorProduct.map (toQuasisymmetricFunction R)
           (AlgHom.id R (SymmetricFunction R))) := by
     rw [← Algebra.TensorProduct.map_comp, AlgHom.id_comp, AlgHom.comp_id]
-  rw [hmap, AlgHom.comp_apply, map_toQuasisymmetricFunction_id_map_lof_stableCauchy, map_sum]
+  rw [hmap, AlgHom.comp_apply, Nat.map_toQuasisymmetricFunction_id_map_lof_stableCauchy, map_sum]
   refine sum_congr rfl fun α _ => ?_
   rw [Algebra.TensorProduct.map_tmul, AlgHom.id_apply, ← of_ribbonSchur_apply α,
     toQuasisymmetricFunction_eq_sum_hallInner, TensorProduct.tmul_sum]
