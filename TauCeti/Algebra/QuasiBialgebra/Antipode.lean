@@ -337,7 +337,7 @@ def normalize (hΦ : q.Φ = 1) : QuasiAntipode q := a.changeBy (a.evalUnit hΦ)�
 @[simp] theorem normalize_β (hΦ : q.Φ = 1) : (a.normalize hΦ).β = 1 := by
   rw [normalize, changeBy_β, inv_inv, ← a.val_inv_evalUnit hΦ, Units.inv_mul]
 
-@[simp] theorem changeBy_evalUnit_normalize (hΦ : q.Φ = 1) :
+@[simp↓] theorem changeBy_evalUnit_normalize (hΦ : q.Φ = 1) :
     (a.normalize hΦ).changeBy (a.evalUnit hΦ) = a := by
   rw [normalize, changeBy_inv_changeBy]
 
