@@ -68,8 +68,7 @@ def contentRestrictColorsEquiv {ν : J →₀ ℕ} {μ : I →₀ ℕ} (hμ : ν
     (IsIdempotentElem.cornerAlgHom _ _ (restrictColors f hQ hΛ)
       (hμ ▸ restrictColors_mkAlgHom_contentIdempotent_embDomain f hQ hΛ _))
     ⟨IsIdempotentElem.cornerAlgHom_injective_of_injOn_corner _ _
-      (by rw [← map_mul, ← hμ, rangeIdempotent_mul_contentIdempotent_embDomain])
-      (by rw [← map_mul, ← hμ, contentIdempotent_embDomain_mul_rangeIdempotent]) _
+      (by rw [← map_mul, ← hμ, rangeIdempotent_mul_contentIdempotent_embDomain]) _
       (injOn_restrictColors_corner f hQ hΛ),
     IsIdempotentElem.cornerAlgHom_surjective _ _ _ (restrictColors_surjective f hQ hΛ)⟩
 

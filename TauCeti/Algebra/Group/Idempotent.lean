@@ -17,7 +17,8 @@ Passing to or from the multiplicative opposite preserves idempotents.
 
 An injective multiplicative map reflects idempotents (`IsIdempotentElem.map_iff`), and a pair of
 idempotents is an idempotent of the product (`IsIdempotentElem.prodMk`).
-A pair is idempotent exactly when both coordinates are idempotent (`Prod.isIdempotentElem_iff`).
+A pair or dependent family is idempotent exactly when every coordinate is idempotent
+(`Prod.isIdempotentElem_iff`, `Pi.isIdempotentElem_iff`).
 
 If `b * a = 1` in a monoid, then `a * e * b` is idempotent whenever `e` is. In particular,
 conjugating an idempotent by a unit gives an idempotent, as does conjugating by a one-sided
@@ -99,6 +100,12 @@ end IsIdempotentElem
 theorem Prod.isIdempotentElem_iff {M N : Type*} [Mul M] [Mul N] (x : M × N) :
     IsIdempotentElem x ↔ IsIdempotentElem x.1 ∧ IsIdempotentElem x.2 := by
   simp only [_root_.isIdempotentElem_iff, Prod.ext_iff, Prod.fst_mul, Prod.snd_mul]
+
+/-- An element of a product is idempotent exactly when each of its components is. -/
+@[simp]
+theorem Pi.isIdempotentElem_iff {ι : Type*} {A : ι → Type*} [∀ i, Mul (A i)] {e : ∀ i, A i} :
+    IsIdempotentElem e ↔ ∀ i, IsIdempotentElem (e i) := by
+  simp only [_root_.isIdempotentElem_iff, funext_iff, Pi.mul_apply]
 
 /-- If `f` and `g` differ from a family `e` of idempotents at finitely many places, so does
 `f * g`. -/

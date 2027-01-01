@@ -99,7 +99,8 @@ theorem compressAlgHom_comp_includeRight_bijective :
   · intro b c h
     have h' := congrArg (he.restrictCorner (productMap f (AlgHom.id R B))
       (by simp)) h
-    simp only [comp_apply, IsIdempotentElem.restrictCorner_compressAlgHom] at h'
+    simp only [comp_apply, IsIdempotentElem.compressAlgHom_apply,
+      IsIdempotentElem.restrictCorner_compress] at h'
     simpa only [← comp_apply, productMap_right, id_apply] using h'
   · intro y
     refine ⟨productMap f (AlgHom.id R B) y.val, Subtype.ext ?_⟩

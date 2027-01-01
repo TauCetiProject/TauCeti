@@ -62,6 +62,8 @@ A proper involution (`IsProperStar`) fixes every central idempotent `e`: `x = e 
   idempotent.
 * `AlgHom.exists_algHom_surjective_of_prod`: a surjection of algebras `A × A ↠ B` onto a simple
   ring restricts to a surjection along one of the two coordinates.
+* `CompleteOrthogonalIdempotents.val_center`: a complete orthogonal family of idempotents of the
+  centre of an algebra is one of the algebra.
 
 ## Implementation notes
 
@@ -292,3 +294,14 @@ theorem exists_algHom_surjective_of_prod [IsSimpleRing B] (φ : (A × A) →ₐ[
 end ProdSurjection
 
 end AlgHom
+
+namespace CompleteOrthogonalIdempotents
+
+/-- A complete orthogonal family of idempotents of the centre of an `R`-algebra `A` is a complete
+orthogonal family of idempotents of `A`. -/
+theorem val_center {R A ι : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [Fintype ι]
+    {b : ι → Subalgebra.center R A} (hb : CompleteOrthogonalIdempotents b) :
+    CompleteOrthogonalIdempotents fun i ↦ (b i : A) :=
+  hb.map (Subalgebra.center R A).val.toRingHom
+
+end CompleteOrthogonalIdempotents
