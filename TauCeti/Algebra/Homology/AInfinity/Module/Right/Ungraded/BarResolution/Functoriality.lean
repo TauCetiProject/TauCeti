@@ -145,6 +145,7 @@ theorem mapFamily_zero :
   LinearMap.restrictScalars_injective R (hom_ext fun n a m => by simp)
 
 /-- The map induced by a sum of families is the sum of the induced maps. -/
+@[simp]
 theorem mapFamily_add
     (ψ : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M')) :
     mapFamily (fun n => φ n + ψ n) = mapFamily φ + mapFamily ψ :=
@@ -152,6 +153,7 @@ theorem mapFamily_add
     (hom_ext fun n a m => by simp [compMap_apply, sum_add_distrib])
 
 /-- The map induced by a scalar multiple of a family is the scalar multiple of the induced map. -/
+@[simp]
 theorem mapFamily_smul (c : R) : mapFamily (fun n => c • φ n) = c • mapFamily φ :=
   LinearMap.restrictScalars_injective R (hom_ext fun n a m => by simp [compMap_apply, smul_sum])
 

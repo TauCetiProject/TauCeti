@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.AInfinity.Bimodule.Hom.StrictUnit
 public import TauCeti.Algebra.Homology.AInfinity.Bimodule.Hom.Ungraded
 
 /-!
@@ -16,9 +17,12 @@ of the underlying right modules. If `φ` commutes strictly with the operations w
 input, that is, for every `i ≥ 1` and `b₁, …, bᵢ` the composite terms in the right inputs of `φ`
 after `m_{i,1,•}(b₁, …, bᵢ, ·)` and of `m'_{i,1,•}(b₁, …, bᵢ, ·)` after `φ` agree, then `φ` is a
 morphism of bimodules whose components with a left input vanish
-(`TauCeti.UngradedAInfinityBimoduleHom.ofRightFamily`). Homotopies of bimodule morphisms arise in
-the same way (`TauCeti.UngradedAInfinityBimoduleHom.Homotopy.ofRightFamily`). The section and the
-homotopy of the bar resolution of an `A∞` bimodule are of this kind.
+(`TauCeti.UngradedAInfinityBimoduleHom.ofRightFamily`). A homotopy between bimodule morphisms `f`
+and `g` arises in a similar way, when for `i ≥ 1` the two kinds of composite terms sum to the
+components of `f` and `g`, instead of agreeing
+(`TauCeti.UngradedAInfinityBimoduleHom.Homotopy.ofRightFamily`). The section and the homotopy of the
+bar resolution of an `A∞` bimodule are constructed in these ways. Both constructions are strictly
+unital when `φ` vanishes on the units of `A`.
 
 ## Main definitions
 
@@ -32,6 +36,9 @@ homotopy of the bar resolution of an `A∞` bimodule are of this kind.
 * `TauCeti.UngradedAInfinityBimoduleHom.ofRightFamily_comp_map_apply` and
   `TauCeti.UngradedAInfinityBimoduleHom.comp_ofRightFamily_map_apply`: the components of the
   composites with a morphism with no left input are composite terms in the right inputs.
+* `TauCeti.UngradedAInfinityBimoduleHom.isStrictlyUnital_ofRightFamily` and
+  `TauCeti.UngradedAInfinityBimoduleHom.Homotopy.isStrictlyUnital_ofRightFamily`: a morphism or a
+  homotopy with no left input is strictly unital when its components vanish on the units of `A`.
 
 ## References
 
@@ -124,6 +131,19 @@ private theorem relationLHS_ofRightMap
     ungradedBimoduleComp_ofRightMap_left, ungradedBimoduleComp_ofRightMap_right, compMap_apply,
     compMap_apply]
 
+/-- A family with no left input vanishes on left units, having no component with a left input, and
+on right units when the given right-module components do. -/
+private theorem ofRightMap_apply_eq_zero {S T : Type*} {ιB : S → B} {ιA : T → A}
+    {φ : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M')}
+    (hu : ∀ n (a : Fin n → A) (l : Fin n) (t : T), a l = ιA t → φ n a = 0) {i j : ℕ}
+    (b : Fin i → B) (a : Fin j → A) (h : (∃ l s, b l = ιB s) ∨ ∃ l t, a l = ιA t) :
+    ofRightMap φ i j b a = 0 := by
+  rcases eq_or_ne i 0 with rfl | hi
+  · obtain ⟨l, -⟩ | ⟨l, t, hl⟩ := h
+    · exact l.elim0
+    · rw [ofRightMap_apply_of_eq_zero φ rfl, hu j a l t hl]
+  · exact LinearMap.ext fun m => ofRightMap_apply_of_ne_zero φ hi j b a m
+
 /-- **A bimodule morphism with no left input.** Over a ring of characteristic two, let `φ` be a
 family of components satisfying the relations of a morphism of the underlying right modules and
 commuting strictly with the operations which have a left input. Then `φ` is a morphism of bimodules:
@@ -160,6 +180,13 @@ theorem ofRightFamily_map_zero (j : ℕ) (b : Fin 0 → B) :
 @[simp]
 theorem ofRightFamily_map_add_one (i j : ℕ) : (ofRightFamily φ h0 hφ).map (i + 1) j = 0 :=
   (rfl)
+
+/-- A bimodule morphism with no left input is strictly unital, for any elements of `B`, when its
+components vanish on the units of `A`. -/
+theorem isStrictlyUnital_ofRightFamily {S T : Type*} {ιB : S → B} {ιA : T → A}
+    (hu : ∀ n (a : Fin n → A) (l : Fin n) (t : T), a l = ιA t → φ n a = 0) :
+    (ofRightFamily φ h0 hφ).IsStrictlyUnital ιB ιA :=
+  isStrictlyUnital_iff.mpr fun _ _ b a h => ofRightMap_apply_eq_zero hu b a h
 
 variable {N : Type*} [AddCommGroup N] [Module R N] {Nm : UngradedAInfinityBimodule dB dA N}
 
@@ -224,6 +251,13 @@ theorem Homotopy.ofRightFamily_map_zero (j : ℕ) (b : Fin 0 → B) :
 theorem Homotopy.ofRightFamily_map_add_one (i j : ℕ) :
     (Homotopy.ofRightFamily φ h0 hφ).map (i + 1) j = 0 :=
   (rfl)
+
+/-- A homotopy of bimodule morphisms with no left input is strictly unital, for any elements of `B`,
+when its components vanish on the units of `A`. -/
+theorem Homotopy.isStrictlyUnital_ofRightFamily {S T : Type*} {ιB : S → B} {ιA : T → A}
+    (hu : ∀ n (a : Fin n → A) (l : Fin n) (t : T), a l = ιA t → φ n a = 0) :
+    (Homotopy.ofRightFamily φ h0 hφ).IsStrictlyUnital ιB ιA :=
+  Homotopy.isStrictlyUnital_iff.mpr fun _ _ b a h => ofRightMap_apply_eq_zero hu b a h
 
 end
 

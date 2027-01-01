@@ -28,7 +28,8 @@ augmentation `ε : Bar M → M`. If `1 ∈ A` is a strict unit of `M` acting as 
 `ε ∘ s = id`, and `s ∘ ε` is homotopic to the identity through a strictly unital homotopy of
 bimodule morphisms. So `M` is homotopy equivalent, as an `A∞` bimodule, to a bimodule whose right
 structure is differential. The section and the homotopy have no component with a left input: they
-are those of the underlying right module, and commute strictly with the left operations.
+are those of the underlying right module. The section commutes strictly with the left operations,
+and the homotopy commutes with them up to the section after the augmentation.
 
 ## Main definitions
 
@@ -250,8 +251,8 @@ theorem isStrictlyUnital_normalizedBarResolution {T' : Type*} (κ : T' → A) :
 
 /-! ### The section -/
 
-/-- The section and the homotopy commute with the left operations on words: the components of the
-section commute with the maps induced by the left operations. -/
+/-- The section commutes with the left operations on words: its components after a left operation of
+`M` are the map induced by that operation applied to the word with last entry `1`. -/
 private theorem compMap_normalizedBarSection {i : ℕ} (hi : i ≠ 0) (b : Fin i → B) (j : ℕ)
     (a : Fin j → A) (m : M) :
     compMap (Mm.toRightModule.normalizedBarSection ιA hd).map (fun n => Mm.act i n b) j a m =
@@ -298,14 +299,8 @@ theorem normalizedBarSection_map_add_one (i j : ℕ) :
 /-- The section of the normalized bar resolution is strictly unital. -/
 theorem isStrictlyUnital_normalizedBarSection :
     (normalizedBarSection hMm hd).IsStrictlyUnital ιB ιA :=
-  UngradedAInfinityBimoduleHom.isStrictlyUnital_iff.mpr fun i j b a h => by
-    cases i with
-    | zero =>
-      obtain ⟨l, -⟩ | ⟨l, t, hl⟩ := h
-      · exact l.elim0
-      · rw [normalizedBarSection_map_zero]
-        exact (Mm.toRightModule.isStrictlyUnital_normalizedBarSection hd).map_eq_zero hl
-    | succ i => rw [normalizedBarSection_map_add_one]; rfl
+  UngradedAInfinityBimoduleHom.isStrictlyUnital_ofRightFamily _ _ fun _ _ _ _ hl =>
+    (Mm.toRightModule.isStrictlyUnital_normalizedBarSection hd).map_eq_zero hl
 
 /-! ### The augmentation -/
 
@@ -519,15 +514,9 @@ theorem normalizedBarHomotopy_map_add_one (i j : ℕ) :
 /-- The homotopy of the normalized bar resolution is strictly unital. -/
 theorem isStrictlyUnital_normalizedBarHomotopy :
     (normalizedBarHomotopy hMm hd).IsStrictlyUnital ιB ιA :=
-  UngradedAInfinityBimoduleHom.Homotopy.isStrictlyUnital_iff.mpr fun i j b a h => by
-    cases i with
-    | zero =>
-      obtain ⟨l, -⟩ | ⟨l, t, hl⟩ := h
-      · exact l.elim0
-      · rw [normalizedBarHomotopy_map_zero]
-        exact (UngradedAInfinityRightModule.isStrictlyUnital_normalizedBarHomotopy hd
-          hMm.toRightModule).map_eq_zero hl
-    | succ i => rw [normalizedBarHomotopy_map_add_one]; rfl
+  UngradedAInfinityBimoduleHom.Homotopy.isStrictlyUnital_ofRightFamily _ _ fun _ _ _ _ hl =>
+    (UngradedAInfinityRightModule.isStrictlyUnital_normalizedBarHomotopy hd
+      hMm.toRightModule).map_eq_zero hl
 
 end UngradedAInfinityBimodule
 
