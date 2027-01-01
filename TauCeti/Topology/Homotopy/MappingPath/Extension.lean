@@ -106,6 +106,7 @@ private theorem homotopicRel_of_boundary (l : Lift f k (c.comp i))
 theorem Homotopic.obstructionMap {l l' : Lift f k (c.comp i)} (h : l.Homotopic l') :
     l.obstructionMap.HomotopicRel l'.obstructionMap (Set.range (incl i)) := by
   obtain ⟨H, h₀, h₁⟩ := Homotopy.homotopic_iff_exists.mp (homotopic_iff.mp h)
+  -- The source of H and the restriction of (f.comp c).comp .snd both send (t, a) to f (c (i a)).
   exact l.homotopicRel_of_boundary ((f.comp c).comp .snd) H (by simp) (by simp)
     (fun t a ↦ (h₀ t a).trans (liftEquivHomotopy_apply l t a))
     (fun t a ↦ (h₁ t a).trans (by simp))
@@ -148,6 +149,7 @@ private theorem exists_homotopic_comp_of_homotopicRel_obstructionMap (l : Lift f
     { toFun p := mkCyl i (σ p.1, p.2)
       map_zero_left := fun a ↦ by simp
       map_one_left := fun a ↦ by simp [incl_apply] }
+  have hD (t : I) (a : A) : D (t, a) = mkCyl i (σ t, a) := rfl
   have hb : l.obstructionMap.comp ((mkBase i).comp i) = (f.comp c).comp i :=
     ContinuousMap.ext fun a ↦ l.obstructionMap_mkBase (i a)
   have he : l.obstructionMap.comp (incl i) = const A k :=
@@ -156,14 +158,16 @@ private theorem exists_homotopic_comp_of_homotopicRel_obstructionMap (l : Lift f
       liftEquivHomotopy f k _ l := by
     apply Homotopy.ext
     rintro ⟨t, a⟩
-    change l.obstructionMap (mkCyl i (σ t, a)) = _
-    simp
-  have hf : (H.toHomotopy.compContinuousMap (incl i)).cast he rfl =
-      Homotopy.refl (const A k) :=
-    Homotopy.ext fun p ↦ H.eq_snd p.1 ⟨p.2, rfl⟩
+    simp [hD]
+  have hf : (H.toHomotopy.compContinuousMap (incl i)).cast he (const_comp k (incl i)) =
+      Homotopy.refl (const A k) := by
+    apply Homotopy.ext
+    intro p
+    rw [Homotopy.cast_apply, Homotopy.compContinuousMap_apply, Homotopy.refl_apply]
+    exact H.eq_snd p.1 ⟨p.2, rfl⟩
   -- Casts preserve the tracks. The other two edges restrict G and the constant map.
   have hs : (((Homotopy.refl l.obstructionMap).comp D).cast hb he |>.trans
-      ((H.toHomotopy.compContinuousMap (incl i)).cast he rfl)).Homotopic
+      ((H.toHomotopy.compContinuousMap (incl i)).cast he (const_comp k (incl i)))).Homotopic
       ((G.compContinuousMap i).trans (Homotopy.refl (const A k))) :=
     (Homotopy.Homotopic.comp_trans_compContinuousMap H.toHomotopy D).cast hb rfl
   rw [hc, hf] at hs
@@ -223,6 +227,8 @@ theorem homotopicRel_obstructionMap_difference (L : Lift f k c) (l : Lift f k (c
     ((L.homotopicRel_appendLoops i α).trans (h.obstructionMap.trans ?_))
   have he : (obstructionMap (i := i) (c := ContinuousMap.id X) (E.symm F)) =
       MappingCylinder.lift F.symm.toContinuousMap (const X k) (fun a ↦ by simp) := by
+    rw [obstructionMap_def]
+    -- Composing const X k with id X or with (id X).comp i reduces to const X k or const A k.
     exact congrArg (fun P : Homotopy (const A k) (const A k) ↦
       MappingCylinder.lift (f := i) P.symm.toContinuousMap (const X k) (fun a ↦ by simp))
       (E.apply_symm_apply F)
