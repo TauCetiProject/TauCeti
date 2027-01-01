@@ -102,7 +102,9 @@ the class `(α ∘ σ)^* U` is the pull-back along `σ` of the relative Euler cl
 * `ContinuousMap.sectionZeroCharge_eq_of_homotopy`, `ContinuousMap.sectionZeroCharge_comp`,
   `ContinuousMap.sectionZeroCharge_eq_sum_of_isOpenEmbedding`: the homotopy, degree and additivity
   laws; `ContinuousMap.sectionZeroCharge_eq_sum` is additivity over round subdiscs.
-* `ContinuousMap.sectionZeroCharge_comp_discRetraction`: cutting a disc off outside its zeros.
+* `ContinuousMap.sectionZeroCharge_comp_discRetraction`: cutting a disc off outside its zeros;
+  `ContinuousMap.sectionZeroCharge_comp_discRetraction_eq_comp_subdisc` replaces the cut-off disc by
+  a subdisc.
 * `ContinuousMap.sectionZeroCharge_eq_degree_toBasedLoop`: the zero charge is the degree of a
   boundary loop of the section in a unit frame.
 * `ContinuousMap.exists_sectionZeroCharge_comp_eq_zeroCharge`: along a map from a contractible
@@ -330,6 +332,27 @@ theorem sectionZeroCharge_eq_sum {ι : Type} [Fintype ι] {σ : C(𝔻, Y)}
     (fun _ ↦ comap_coe_comp_subdisc_complexHomologicalOrientation)
     (fun _ _ hij ↦ disjoint_range_subdisc (hdisj hij)) fun z hz ↦
       (hcov z hz).imp fun _ ↦ mem_range_subdisc.2
+
+/-- **Cutting off is restriction to a subdisc.** If every zero of `α ∘ σ ∘ D_ρ` has norm less than
+`ρ`, where `D_ρ` is the radial retraction of `𝔻` onto the closed disc of radius `ρ`, the zero charge
+of `σ ∘ D_ρ` for `α` is that of the restriction of `σ` to the subdisc `B(0, ρ)`. -/
+theorem sectionZeroCharge_comp_discRetraction_eq_comp_subdisc {σ : C(𝔻, Y)} {ρ : ℝ}
+    (hρ : 0 < ρ) (hρ₁ : ρ < 1)
+    (hσ : ∀ z, (α (σ (discRetraction ρ hρ.le hρ₁ z))).snd = 0 → ‖(z : ℂ)‖ < ρ) :
+    α.sectionZeroCharge (σ.comp (discRetraction ρ hρ.le hρ₁)) =
+      α.sectionZeroCharge (σ.comp (subdisc 0 ρ (by simpa using hρ₁.le) hρ)) := by
+  have hα : IsCompact ((σ.comp (discRetraction ρ hρ.le hρ₁)) ⁻¹' {y | (α y).snd = 0}) :=
+    (Complex.UnitDisc.isCompact_setOf_norm_le hρ₁).of_isClosed_subset
+      ((α.continuous.isClosed_setOf_snd_eq_zero (𝕜 := ℂ)).preimage (ContinuousMap.continuous _))
+      fun z hz ↦ (hσ z hz).le
+  rw [α.sectionZeroCharge_eq_sum (ι := Unit) hα (fun _ ↦ 0) (fun _ ↦ ρ)
+    (fun _ ↦ by simpa using hρ₁.le) (fun _ ↦ hρ) (fun i j hij ↦ (hij rfl).elim)
+    fun z hz ↦ ⟨(), mem_ball_zero_iff.2 (hσ z hz)⟩,
+    Finset.univ_unique, Finset.sum_singleton, ContinuousMap.comp_assoc]
+  congr 2
+  ext1 z
+  refine discRetraction_apply_of_norm_le ?_
+  simpa [abs_of_pos hρ] using mul_le_of_le_one_right hρ.le z.norm_lt_one.le
 
 /-- **The zero charges along a map are those of a function.** Along a continuous map `G : B → Y`
 from a contractible paracompact R₁ space, for instance the disc `𝔻` or the cylinder

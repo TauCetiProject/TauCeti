@@ -15,7 +15,8 @@ Let `f : F → M` be a map from a normed space into a manifold. In an extended c
 contains `f x`, the derivative of the coordinate expression `extChartAt I α ∘ f` is the manifold
 derivative of `f` followed by the invertible derivative of the chart
 (`ContinuousAt.fderiv_extChartAt_comp_apply`), so the two vanish on the same vectors
-(`ContinuousAt.fderiv_extChartAt_comp_apply_eq_zero_iff`). The coordinate expression of a `C¹`
+(`ContinuousAt.fderiv_extChartAt_comp_apply_eq_zero_iff`), and one of them is zero exactly when the
+other is (`ContinuousAt.fderiv_extChartAt_comp_eq_zero_iff`). The coordinate expression of a `C¹`
 map is `C¹` on the preimage of the chart source (`ContMDiff.contDiffOn_extChartAt_comp`, in
 `TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic`). Hence, for a `C¹` map, the points where the
 derivative does not vanish on a given vector form an open set
@@ -41,6 +42,14 @@ theorem ContinuousAt.fderiv_extChartAt_comp_apply_eq_zero_iff [IsManifold I 1 M]
   rw [hf.fderiv_extChartAt_comp_apply hx]
   exact ⟨fun h ↦ (isInvertible_mfderiv_extChartAt hx).injective (h.trans (map_zero _).symm),
     fun h ↦ by rw [h]; exact map_zero _⟩
+
+/-- In an extended chart whose source contains `f x`, the derivative of the coordinate expression of
+`f` is zero exactly when the manifold derivative of `f` is. -/
+theorem ContinuousAt.fderiv_extChartAt_comp_eq_zero_iff [IsManifold I 1 M] {x : F} {α : M}
+    (hf : ContinuousAt f x) (hx : f x ∈ (extChartAt I α).source) :
+    fderiv 𝕜 (extChartAt I α ∘ f) x = 0 ↔ mfderiv 𝓘(𝕜, F) I f x = 0 := by
+  simp only [ContinuousLinearMap.ext_iff, zero_apply]
+  exact forall_congr' (hf.fderiv_extChartAt_comp_apply_eq_zero_iff hx)
 
 /-- **The derivative of a `C¹` map is nonzero on a vector on an open set.** For a `C¹` map `f`
 from a normed space into a manifold and a vector `v`, the points `x` with `df_x v ≠ 0` form an open
