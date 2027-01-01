@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Integral.RieszMarkovKakutani.Real
 import Mathlib.Topology.ContinuousMap.SecondCountableSpace
 import Mathlib.Topology.Metrizable.Urysohn
 import TauCeti.MeasureTheory.Integral.Bochner.Set
+import TauCeti.Topology.ContinuousMap.CompactConvergence.Dense
 
 /-!
 # Integrals of compactly supported functions: cutoffs and finite-rank approximation
@@ -74,6 +75,10 @@ soon as its integrals against all compactly supported continuous functions vanis
 * `TauCeti.exists_seq_compactlySupported_forall_integral_eq_imp_eq`: on a locally compact, second
   countable Hausdorff space, a single sequence of compactly supported continuous functions
   determines the measures that are finite on compact sets.
+* `TauCeti.exists_seq_compactlySupported_integral_approx`: the same sequence also controls masses
+  of compact sets and approximates the integrals of all compactly supported continuous functions.
+* `CompactlySupportedContinuousMap.abs_integral_sub_integral_le`: a bound on the difference of
+  two integrals of compactly supported continuous functions that agree off a compact set.
 * `TauCeti.integrable_smul_of_eqOn_compact`: `p • a` is integrable when `a` is continuous and
   vanishes off a compact set `K` on which `p` agrees with a continuous function; `p` itself need
   not be measurable.
@@ -181,6 +186,23 @@ theorem exists_integral_norm_sub_sum_smul_lt (f : C_c(X, E)) (μ : Measure X)
       rw [div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
       nlinarith [measureReal_nonneg (μ := μ) (s := K)]
 
+section IntegralSub
+
+variable {Y : Type*} [TopologicalSpace Y] [MeasurableSpace Y] [BorelSpace Y]
+/-- If two compactly supported continuous functions differ by at most `C` and agree off a compact
+set `K`, their integrals differ by at most `C` times the mass of `K`. -/
+theorem abs_integral_sub_integral_le {μ : Measure Y} [IsFiniteMeasureOnCompacts μ]
+    {f g : C_c(Y, ℝ)} {C : ℝ} {K : Set Y} (hK : IsCompact K)
+    (hC : ∀ x, |f x - g x| ≤ C) (hfg : ∀ x ∉ K, f x = g x) :
+    |∫ x, f x ∂μ - ∫ x, g x ∂μ| ≤ C * μ.real K := by
+  rw [← integral_sub f.integrable g.integrable,
+    ← setIntegral_eq_integral_of_forall_compl_eq_zero (s := K)
+      (fun x hx ↦ sub_eq_zero.2 (hfg x hx)), ← Real.norm_eq_abs]
+  exact norm_setIntegral_le_of_norm_le_const hK.measure_lt_top
+    (fun x _ ↦ by simpa only [Real.norm_eq_abs] using hC x)
+
+end IntegralSub
+
 end CompactlySupportedContinuousMap
 
 section Cutoff
@@ -273,6 +295,193 @@ theorem isFiniteMeasureOnCompacts_of_lintegral_lt_top {X : Type*} [TopologicalSp
     (Set.subset_univ K)
   exact (hg μ).trans_lt (h g)
 
+noncomputable section CompactTestSeqDefs
+
+
+variable {S : Type*} [TopologicalSpace S] [T2Space S] [LocallyCompactSpace S]
+  [SecondCountableTopology S]
+
+/-- The default compact exhaustion of `S`. -/
+private def exhaustion : CompactExhaustion S := default
+
+private theorem exists_cutoff (m : ℕ) :
+    ∃ χ : C(S, ℝ), EqOn χ 1 (exhaustion m) ∧ IsCompact (tsupport χ) ∧
+      ∀ x, 0 ≤ χ x ∧ χ x ≤ 1 := by
+  obtain ⟨χ, h1, hK, -, hχ⟩ :=
+    exists_continuousMap_one_of_isCompact_subset_isOpen ((exhaustion (S := S)).isCompact m)
+      isOpen_univ (subset_univ _)
+  exact ⟨χ, h1, hK, hχ⟩
+
+/-- The continuous function underlying the cut-off `cutoffCc m`. -/
+private def cutoff (m : ℕ) : C(S, ℝ) := (exists_cutoff (S := S) m).choose
+
+/-- The support of each cut-off of the compact exhaustion is compact. -/
+private theorem isCompact_tsupport_cutoff (m : ℕ) :
+  IsCompact (tsupport (cutoff (S := S) m)) := (exists_cutoff (S := S) m).choose_spec.2.1
+
+/-- The `m`-th cut-off equals `1` on the `m`-th set of the compact exhaustion. -/
+private theorem cutoff_eqOn_one (m : ℕ) : EqOn (cutoff (S := S) m) 1 (exhaustion m) :=
+  (exists_cutoff (S := S) m).choose_spec.1
+
+/-- Each cut-off of the compact exhaustion is nonnegative. -/
+private theorem cutoff_nonneg (m : ℕ) (x : S) : 0 ≤ cutoff (S := S) m x :=
+  ((exists_cutoff (S := S) m).choose_spec.2.2 x).1
+
+/-- Each cut-off of the compact exhaustion is at most `1`. -/
+private theorem cutoff_le_one (m : ℕ) (x : S) : cutoff (S := S) m x ≤ 1 :=
+  ((exists_cutoff (S := S) m).choose_spec.2.2 x).2
+
+/-- The cut-off of the `m`-th set of a compact exhaustion of `S`, as a compactly supported
+continuous function. It equals `1` on that set and takes values in `[0, 1]`. -/
+private def cutoffCc (m : ℕ) : C_c(S, ℝ) := ⟨cutoff m, isCompact_tsupport_cutoff m⟩
+
+private theorem cutoffCc_apply (m : ℕ) (x : S) :
+    cutoffCc (S := S) m x = cutoff m x := by
+  -- The compactly supported cut-off is bundled from the continuous cut-off.
+  rfl
+
+/-- The `n`-th test of a countable family of compactly supported continuous functions on `S`.
+Writing `n = Nat.pair m j`, the case `j = 0` gives the cut-off `cutoffCc m`; the case `j ≥ 1`
+gives the product of that cut-off and the `(j - 1)`-st term of a dense sequence in `C(S, ℝ)`. -/
+private def vagueTestSeq (n : ℕ) : C_c(S, ℝ) :=
+  let m := n.unpair.1
+  let j := n.unpair.2
+  if j = 0 then cutoffCc m
+  else TopologicalSpace.denseSeq C(S, ℝ) (j - 1) • cutoffCc m
+
+private theorem vagueTestSeq_pair_zero (m : ℕ) :
+    vagueTestSeq (S := S) (Nat.pair m 0) = cutoffCc m := by
+  simp [vagueTestSeq]
+
+private theorem vagueTestSeq_pair_succ_apply (m j : ℕ) (x : S) :
+    vagueTestSeq (S := S) (Nat.pair m (j + 1)) x =
+      cutoff m x * TopologicalSpace.denseSeq C(S, ℝ) j x := by
+  simp [vagueTestSeq, CompactlySupportedContinuousMap.smulc_apply, cutoffCc, mul_comm]
+
+/-- The mass of a set contained in the `m`-th exhaustion set is at most the integral of the
+corresponding cut-off. -/
+private theorem measureReal_le_integral_cutoff [MeasurableSpace S] [BorelSpace S]
+    {μ : Measure S} [IsFiniteMeasureOnCompacts μ]
+    {m : ℕ} {K : Set S} (hK : K ⊆ exhaustion m) :
+    μ.real K ≤ ∫ x, cutoffCc (S := S) m x ∂μ := by
+  have hnn (x : S) : 0 ≤ cutoffCc (S := S) m x := by
+    rw [cutoffCc_apply]
+    exact cutoff_nonneg m x
+  have h := (cutoffCc (S := S) m).integrable.measure_le_integral (μ := μ)
+    (ae_of_all _ hnn) (s := K)
+    (fun x hx ↦ by
+      rw [cutoffCc_apply]
+      exact (cutoff_eqOn_one (S := S) m (hK hx)).ge)
+  exact ENNReal.toReal_le_of_le_ofReal (integral_nonneg hnn) h
+
+/-- A function supported in the `m`-th exhaustion set vanishes off the support of the `m`-th
+cut-off. -/
+private theorem eq_zero_of_notMem_tsupport_cutoff {m : ℕ} {f : S → ℝ}
+    (hf : tsupport f ⊆ exhaustion m) {x : S} (hx : x ∉ tsupport (cutoff (S := S) m)) :
+    f x = 0 :=
+  image_eq_zero_of_notMem_tsupport fun hxf ↦
+    hx (subset_tsupport _ (by
+      have : cutoff (S := S) m x = 1 := cutoff_eqOn_one m (hf hxf)
+      simp [this]))
+
+/-- If `f` is supported in the `m`-th exhaustion set, then `f` and the corresponding cut-off
+multiple of any continuous function `g` agree off the support of the cut-off. -/
+private theorem eq_cutoff_mul_of_notMem_tsupport {m : ℕ} {f : S → ℝ} (g : C(S, ℝ))
+    (hf : tsupport f ⊆ exhaustion m) {x : S} (hx : x ∉ tsupport (cutoff (S := S) m)) :
+    f x = cutoff m x * g x := by
+  simp [eq_zero_of_notMem_tsupport_cutoff hf hx, image_eq_zero_of_notMem_tsupport hx]
+
+/-- Multiplying by a cut-off and a uniform approximation yields a nearby test function. -/
+private theorem abs_cutoff_mul_sub_le {m : ℕ} {f g : C(S, ℝ)} {ε : ℝ} (hε : 0 ≤ ε)
+    (hf : tsupport f ⊆ exhaustion m)
+    (hg : ∀ x ∈ tsupport (cutoff (S := S) m), |g x - f x| ≤ ε) :
+    ∀ x, |cutoff m x * g x - f x| ≤ ε := by
+  intro x
+  by_cases hx : x ∈ tsupport (cutoff (S := S) m)
+  · have hmul : cutoff m x * f x = f x := by
+      by_cases hxf : x ∈ tsupport f
+      · simp [cutoff_eqOn_one m (hf hxf)]
+      · simp [image_eq_zero_of_notMem_tsupport hxf]
+    have habs : |cutoff m x * g x - f x| = |cutoff m x| * |g x - f x| := by
+      conv_lhs => rw [← hmul]
+      rw [← mul_sub, abs_mul]
+    rw [habs]
+    have hcut : |cutoff (S := S) m x| ≤ 1 := by
+      rw [abs_of_nonneg (cutoff_nonneg m x)]
+      exact cutoff_le_one m x
+    exact (mul_le_mul hcut (hg x hx) (abs_nonneg _) zero_le_one).trans_eq (one_mul _)
+  · rw [← eq_cutoff_mul_of_notMem_tsupport g hf hx, sub_self, abs_zero]
+    exact hε
+
+/-- If `f` is supported in the `m`-th exhaustion set, it is uniformly close to a member of
+`vagueTestSeq` that agrees with it off the support of the corresponding cut-off. -/
+private theorem exists_vagueTestSeq_approx (f : C_c(S, ℝ)) {m : ℕ}
+    (hm : tsupport (f : S → ℝ) ⊆ exhaustion m) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ j, (∀ x, |f x - vagueTestSeq (Nat.pair m (j + 1)) x| ≤ δ) ∧
+      ∀ x ∉ tsupport (cutoff (S := S) m), f x = vagueTestSeq (Nat.pair m (j + 1)) x := by
+  obtain ⟨j, hj⟩ := (TopologicalSpace.denseRange_denseSeq C(S, ℝ)).exists_dist_lt_of_isCompact
+    f.toContinuousMap (isCompact_tsupport_cutoff (S := S) m) hδ
+  refine ⟨j, fun x ↦ ?_, fun x hx ↦ ?_⟩
+  · have := abs_cutoff_mul_sub_le (S := S) (m := m) (f := f.toContinuousMap)
+      (g := TopologicalSpace.denseSeq C(S, ℝ) j) hδ.le hm
+      (fun y hy ↦ by simpa only [Real.dist_eq] using (hj y hy).le)
+    simpa [vagueTestSeq_pair_succ_apply, abs_sub_comm] using this x
+  · rw [vagueTestSeq_pair_succ_apply]
+    exact eq_cutoff_mul_of_notMem_tsupport (TopologicalSpace.denseSeq C(S, ℝ) j) hm hx
+
+
+/-- **A countable family of tests for measures finite on compact sets.** There is a sequence
+`g` of compactly supported continuous functions whose integrals determine measures finite on
+compact sets and bound the masses of compact sets, and whose integrals approximate the integral
+of every compactly supported continuous function with an error controlled by the mass of a fixed
+compact set. -/
+theorem exists_seq_compactlySupported_integral_approx (S : Type*) [TopologicalSpace S]
+    [T2Space S] [LocallyCompactSpace S] [SecondCountableTopology S] [MeasurableSpace S]
+    [BorelSpace S] :
+    ∃ g : ℕ → C_c(S, ℝ),
+      (∀ ⦃μ ν : Measure S⦄ [IsFiniteMeasureOnCompacts μ] [IsFiniteMeasureOnCompacts ν],
+        (∀ n, ∫ y, g n y ∂μ = ∫ y, g n y ∂ν) → μ = ν) ∧
+      (∀ K : Set S, IsCompact K → ∃ p : ℕ,
+        ∀ (μ : Measure S) [IsFiniteMeasureOnCompacts μ], μ.real K ≤ ∫ y, g p y ∂μ) ∧
+      (∀ f : C_c(S, ℝ), ∃ K : Set S, IsCompact K ∧ ∀ δ : ℝ, 0 < δ → ∃ n : ℕ,
+        ∀ (μ : Measure S) [IsFiniteMeasureOnCompacts μ],
+          |∫ y, f y ∂μ - ∫ y, g n y ∂μ| ≤ δ * μ.real K) := by
+  refine ⟨vagueTestSeq, ?_, ?_, ?_⟩
+  · intro μ ν _ _ hg
+    refine Measure.ext_of_integral_eq_on_compactlySupported fun f ↦ ?_
+    obtain ⟨m, hm⟩ := (exhaustion (S := S)).exists_superset_of_isCompact
+      f.hasCompactSupport.isCompact
+    have hcont (ρ : Measure S) [IsFiniteMeasureOnCompacts ρ] :
+        Continuous fun h : C(S, ℝ) ↦ ∫ y, cutoff m y * h y ∂ρ :=
+      continuous_integral_of_compact_support ρ (isCompact_tsupport_cutoff m)
+        (((cutoff m).continuous.comp continuous_snd).mul continuous_eval)
+        fun _ _ hy ↦ subset_tsupport _ (left_ne_zero_of_mul hy)
+    have hEq := congrFun ((TopologicalSpace.denseRange_denseSeq C(S, ℝ)).equalizer
+      (hcont μ) (hcont ν)
+      (funext fun j ↦ by
+        have h := hg (Nat.pair m (j + 1))
+        simpa only [vagueTestSeq_pair_succ_apply, Function.comp_apply] using h))
+      f.toContinuousMap
+    have hχf (y : S) : cutoff m y * f y = f y := by
+      by_cases hy : y ∈ tsupport f
+      · simp [cutoff_eqOn_one m (hm hy)]
+      · simp [image_eq_zero_of_notMem_tsupport hy]
+    simpa [hχf] using hEq
+  · intro K hK
+    obtain ⟨p, hp⟩ := (exhaustion (S := S)).exists_superset_of_isCompact hK
+    exact ⟨Nat.pair p 0, fun μ _ ↦ by
+      simpa only [vagueTestSeq_pair_zero] using measureReal_le_integral_cutoff (μ := μ) hp⟩
+  · intro f
+    obtain ⟨m, hm⟩ := (exhaustion (S := S)).exists_superset_of_isCompact
+      f.hasCompactSupport.isCompact
+    refine ⟨tsupport (cutoff (S := S) m), isCompact_tsupport_cutoff m, fun δ hδ ↦ ?_⟩
+    obtain ⟨j, happrox, hfg⟩ := exists_vagueTestSeq_approx f hm hδ
+    exact ⟨Nat.pair m (j + 1), fun μ _ ↦
+      CompactlySupportedContinuousMap.abs_integral_sub_integral_le
+        (isCompact_tsupport_cutoff m) happrox hfg⟩
+
+end CompactTestSeqDefs
+
 /-- **Countably many test functions determine a measure finite on compact sets.** On a locally
 compact, second countable Hausdorff space there is a sequence of compactly supported continuous
 functions such that two measures finite on compact sets are equal as soon as they give these
@@ -281,27 +490,8 @@ theorem exists_seq_compactlySupported_forall_integral_eq_imp_eq (X : Type*) [Top
     [T2Space X] [LocallyCompactSpace X] [SecondCountableTopology X] [MeasurableSpace X]
     [BorelSpace X] : ∃ g : ℕ → C_c(X, ℝ), ∀ ⦃μ ν : Measure X⦄ [IsFiniteMeasureOnCompacts μ]
       [IsFiniteMeasureOnCompacts ν], (∀ n, ∫ y, g n y ∂μ = ∫ y, g n y ∂ν) → μ = ν := by
-  -- Multiply a dense sequence of `C(X, ℝ)` by cut-offs equal to one on a compact exhaustion.
-  let K : CompactExhaustion X := default
-  choose χ hχ₁ hχc _ _ using fun m ↦ exists_continuousMap_one_of_isCompact_subset_isOpen
-    (K.isCompact m) isOpen_univ (subset_univ _)
-  let g (m j : ℕ) : C_c(X, ℝ) :=
-    ⟨χ m * TopologicalSpace.denseSeq C(X, ℝ) j, HasCompactSupport.mul_right (hχc m)⟩
-  refine ⟨fun n ↦ g n.unpair.1 n.unpair.2, fun μ ν _ _ hg ↦
-    Measure.ext_of_integral_eq_on_compactlySupported fun f ↦ ?_⟩
-  obtain ⟨m, hm⟩ := K.exists_superset_of_isCompact f.hasCompactSupport.isCompact
-  have hcont (ρ : Measure X) [IsFiniteMeasureOnCompacts ρ] :
-      Continuous fun h : C(X, ℝ) ↦ ∫ y, χ m y * h y ∂ρ :=
-    continuous_integral_of_compact_support ρ (hχc m)
-      (((χ m).continuous.comp continuous_snd).mul continuous_eval)
-      fun _ _ hy ↦ subset_tsupport _ (left_ne_zero_of_mul hy)
-  have hχf (y : X) : χ m y * f y = f y := by
-    by_cases hy : y ∈ tsupport f
-    · simp [hχ₁ m (hm hy)]
-    · simp [image_eq_zero_of_notMem_tsupport hy]
-  have heq := congrFun ((TopologicalSpace.denseRange_denseSeq C(X, ℝ)).equalizer (hcont μ) (hcont ν)
-    (funext fun j ↦ by simpa [g] using hg (Nat.pair m j))) f.toContinuousMap
-  simpa [hχf] using heq
+  obtain ⟨g, hg, -⟩ := exists_seq_compactlySupported_integral_approx X
+  exact ⟨g, hg⟩
 
 /-- If every nonnegative compactly supported continuous function has finite lower integral against
 `μ`, then every continuous function of compact support is integrable against `μ`. -/
