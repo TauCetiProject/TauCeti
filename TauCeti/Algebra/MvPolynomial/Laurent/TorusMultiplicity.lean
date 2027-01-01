@@ -81,6 +81,8 @@ the finite sum of the multiplicities over the common zeros.
   minimal prime over the ideal of the system.
 * `TauCeti.LaurentRing.torusMultiplicity_ne_top_of_finite`: over an algebraically closed field, in
   finitely many variables, if the common zero set is finite, every multiplicity is finite.
+* `TauCeti.LaurentRing.torusRootCount_eq_zero_iff`: the root count vanishes exactly when there is no
+  common zero.
 * `TauCeti.LaurentRing.torusRootCount_eq_sum_of_finite`,
   `TauCeti.LaurentRing.isolatedTorusRootCount_eq_sum_of_finite`: if the common zero set is finite,
   the root counts are the sums over it of the multiplicities, respectively of the finite ones.
@@ -338,6 +340,12 @@ theorem isolatedTorusRootCount_eq_tsum (f : ι → LaurentRing k K) :
 theorem torusMultiplicity_le_torusRootCount (f : ι → LaurentRing k K) (x : K → kˣ) :
     torusMultiplicity f x ≤ torusRootCount f :=
   le_iSup_of_le {x} (by simp)
+
+/-- The root count vanishes exactly when the system has no common zero on the torus. -/
+@[simp]
+theorem torusRootCount_eq_zero_iff {f : ι → LaurentRing k K} :
+    torusRootCount f = 0 ↔ ¬∃ x : K → kˣ, ∀ j, aeval x (f j) = 0 := by
+  simp [torusRootCount_eq_tsum]
 
 /-- A common zero of infinite multiplicity makes the root count infinite. -/
 theorem torusRootCount_eq_top_of_torusMultiplicity_eq_top {f : ι → LaurentRing k K}
