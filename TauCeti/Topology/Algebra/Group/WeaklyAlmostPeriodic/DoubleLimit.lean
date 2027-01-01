@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.LocallyConvex.WeakSpace
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
 import TauCeti.Analysis.Normed.Module.WeakSpace.BoundedContinuousFunction
-import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 
 /-!
 # The double-limit criterion for weak almost periodicity
@@ -127,11 +126,8 @@ theorem isCompact_closure_toWeakSpace_range_mulLeft_mul {g : M →ᵇ 𝕜}
     (hg : IsCompact (closure (toWeakSpace 𝕜 (M →ᵇ 𝕜) ''
       range fun x : M ↦ g.compContinuous (ContinuousMap.mulLeft x)))) :
     IsCompact (closure (toWeakSpace 𝕜 (M →ᵇ 𝕜) ''
-      range fun x : M ↦ (f * g).compContinuous (ContinuousMap.mulLeft x))) := by
-  have h (x : M) : (f * g).compContinuous (ContinuousMap.mulLeft x) =
-      f.compContinuous (ContinuousMap.mulLeft x) * g.compContinuous (ContinuousMap.mulLeft x) := by
-    ext; simp
-  simpa only [h] using isCompact_closure_toWeakSpace_range_mul hf hg
+      range fun x : M ↦ (f * g).compContinuous (ContinuousMap.mulLeft x))) :=
+  isCompact_closure_toWeakSpace_range_compContinuous_mul _ hf hg
 
 end Mul
 
@@ -144,11 +140,8 @@ theorem isCompact_closure_toWeakSpace_range_addLeft_mul {M 𝕜 : Type*} [RCLike
     (hg : IsCompact (closure (toWeakSpace 𝕜 (M →ᵇ 𝕜) ''
       range fun x : M ↦ g.compContinuous (ContinuousMap.addLeft x)))) :
     IsCompact (closure (toWeakSpace 𝕜 (M →ᵇ 𝕜) ''
-      range fun x : M ↦ (f * g).compContinuous (ContinuousMap.addLeft x))) := by
-  have h (x : M) : (f * g).compContinuous (ContinuousMap.addLeft x) =
-      f.compContinuous (ContinuousMap.addLeft x) * g.compContinuous (ContinuousMap.addLeft x) := by
-    ext; simp
-  simpa only [h] using isCompact_closure_toWeakSpace_range_mul hf hg
+      range fun x : M ↦ (f * g).compContinuous (ContinuousMap.addLeft x))) :=
+  isCompact_closure_toWeakSpace_range_compContinuous_mul _ hf hg
 
 /-- On a group, or more generally a division monoid, the translates `y ↦ f ((x * y)⁻¹)` of the
 function `x ↦ f (x⁻¹)` form a relatively weakly compact set if and only if the translates

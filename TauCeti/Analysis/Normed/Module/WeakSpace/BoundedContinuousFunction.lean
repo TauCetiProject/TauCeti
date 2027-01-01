@@ -136,6 +136,20 @@ theorem isCompact_closure_toWeakSpace_range_mul {ι : Type*} {F G : ι → X →
     closure_mono <| image_mono <| range_subset_iff.2 fun i ↦
       mul_mem_mul (mem_range_self i) (mem_range_self i)
 
+/-- Let `φ` be a family of continuous maps `Y → X`. If the families of compositions `f ∘ φ i` and
+`g ∘ φ i` have relatively weakly compact ranges in `Y →ᵇ 𝕜`, then so does the family of compositions
+`(f * g) ∘ φ i`. -/
+theorem isCompact_closure_toWeakSpace_range_compContinuous_mul {ι : Type*} (φ : ι → C(Y, X))
+    {f g : X →ᵇ 𝕜}
+    (hf : IsCompact (closure (toWeakSpace 𝕜 (Y →ᵇ 𝕜) '' range fun i ↦ f.compContinuous (φ i))))
+    (hg : IsCompact (closure (toWeakSpace 𝕜 (Y →ᵇ 𝕜) '' range fun i ↦ g.compContinuous (φ i)))) :
+    IsCompact (closure (toWeakSpace 𝕜 (Y →ᵇ 𝕜) ''
+      range fun i ↦ (f * g).compContinuous (φ i))) := by
+  have h (i : ι) : (f * g).compContinuous (φ i) =
+      f.compContinuous (φ i) * g.compContinuous (φ i) := by
+    ext; simp
+  simpa only [h] using isCompact_closure_toWeakSpace_range_mul hf hg
+
 /-! ### Functions of two variables -/
 
 section Swap
