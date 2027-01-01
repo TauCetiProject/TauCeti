@@ -116,6 +116,14 @@ theorem replacementPullbackMap_ofComp (φ : C(D, D')) (θ₁ : C(D', X)) (p : C(
       ContinuousMap.mapPullbackFst φ (θ₁.coe_comp φ).symm (endpoint p) :=
   ContinuousMap.ext fun _ ↦ Pullback.ext (by simp) <| MooreReplacement.ext (by simp) (by simp)
 
+/-- For a map `φ` of parameter spaces, the map of homotopy pullbacks is the base change
+`(d, e) ↦ (φ d, e)` on the pullbacks of `p`, included by constant paths. -/
+theorem replacementPullbackMap_ofComp_comp_incl (φ : C(D, D')) (θ₁ : C(D', X)) (p : C(E, X)) :
+    ((ofComp φ θ₁).replacementPullbackMap p).comp (MooreReplacementPullback.incl p (θ₁.comp φ)) =
+      (MooreReplacementPullback.incl p θ₁).comp
+        (ContinuousMap.mapPullbackFst φ (θ₁.coe_comp φ).symm p) :=
+  ContinuousMap.ext fun _ ↦ Pullback.ext (by simp) <| MooreReplacement.ext (by simp) (by simp)
+
 /-- The map of homotopy pullbacks covers the map of parameter spaces. -/
 theorem pullbackFst_comp_replacementPullbackMap (f : MooreOverMap θ₀ θ₁) (p : C(E, X)) :
     (ContinuousMap.pullbackFst θ₁ (endpoint p)).comp (f.replacementPullbackMap p) =

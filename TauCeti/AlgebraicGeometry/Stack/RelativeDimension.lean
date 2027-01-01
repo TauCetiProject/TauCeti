@@ -112,9 +112,8 @@ private theorem IsRelDimAt.unique {y : (ofScheme T).toSchPseudofunctor ⟶ Y}
       ha₂ ▸ hψ.comp (hψ₁.baseChange_snd ψ₂)
   -- Both composites `W ⟶ T` are the structure map of `W` over `T ×_Y X`.
   have hcomp : a₁ ≫ h₁ = a₂ ≫ h₂ := by
-    apply ofSheafMap_yoneda_map_injective
-    refine (ofSheafMap_yoneda_map_comp a₁ h₁).trans (.trans ?_
-      (ofSheafMap_yoneda_map_comp a₂ h₂).symm)
+    apply ofSchemeMap_injective
+    refine (ofSchemeMap_comp a₁ h₁).trans (.trans ?_ (ofSchemeMap_comp a₂ h₂).symm)
     refine Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete ?_
     exact eqToIso (congrArg₂ (· ≫ ·) ha₁.symm e₁.symm) ≪≫ (α_ _ _ _) ≪≫
       whiskerLeftIso ψ ((α_ _ _ _).symm ≪≫
@@ -140,25 +139,26 @@ private theorem IsRelDimAt.baseChange
     (hf : RepresentableProperty Spaces.LocallyOfFiniteTypeSpace f) {B : Scheme.{u}}
     {y : (ofScheme T).toSchPseudofunctor ⟶ Y} (g : B ⟶ T) {n : WithBot ℕ∞}
     (r : pointSet (twoFiberProduct.{u + 1, u} (twoFiberProduct.fst.{u + 1, u} y f)
-      (show (ofScheme B).toSchPseudofunctor ⟶ (ofScheme T).toSchPseudofunctor from
-        ofSheafMap (Scheme.fppfTopology.yoneda.map g))))
+      (ofSchemeMap g)))
     (hn : IsRelDimAt (pointSetMap (twoFiberProduct.fst.{u + 1, u} _ _) r) n) :
     IsRelDimAt (pointSetMap (twoFiberProduct.pullbackLeftPullbackFst.{u + 1, u} y f _) r) n := by
   obtain ⟨W, h, ψ, w, hψ, e, hw, rfl⟩ := hn
   have := locallyOfFiniteType_of_chart hf hψ e
   let π := twoFiberProduct.fst.{u + 1, u} y f
-  let γ : (ofScheme B).toSchPseudofunctor ⟶ (ofScheme T).toSchPseudofunctor :=
-    ofSheafMap (Scheme.fppfTopology.yoneda.map g)
+  let γ := ofSchemeMap g
   -- The base change of `ψ` to `(T ×_Y X) ×_T B` is `W ×_T B`, a scheme `W'`.
-  obtain ⟨W', a, h', L, H, hL, hLa, hLh⟩ := exists_scheme_twoFiberProduct e g
+  obtain ⟨W', a, h', H⟩ : ∃ (W' : Scheme.{u}) (a : W' ⟶ W) (h' : W' ⟶ B), IsPullback a h' h g :=
+    ⟨_, _, _, .of_hasPullback h g⟩
+  have hW' := exists_isEquivalence_twoFiberProduct_ofSchemeMap H
+  rw [show ofSchemeMap h = _ from e.symm] at hW'
+  obtain ⟨L, hL, hLa, hLh⟩ := hW'
   let K := twoFiberProduct.pastingLift.{u + 1, u} π γ ψ L
   have hK (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : (K.app S).toFunctor.IsEquivalence :=
     inferInstance
   have hKfst : K ≫ twoFiberProduct.fst.{u + 1, u} ψ _ =
-      ofSheafMap (Scheme.fppfTopology.yoneda.map a) := by
-    rw [← hLa]
-    exact Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete
-      (twoFiberProduct.pastingLiftCompFst.{u + 1, u} π γ ψ L)
+      ofSchemeMap a :=
+    (Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete
+      (twoFiberProduct.pastingLiftCompFst.{u + 1, u} π γ ψ L)).trans hLa
   obtain ⟨z, hz₁, hz₂⟩ := exists_pointSetMap_fst_eq_pointSetMap_snd_eq ψ
     (twoFiberProduct.fst.{u + 1, u} π γ) (p := schemeEquivPointSet W w) (q := r)
     ((pointSetMap_schemeEquivPointSet ψ w).trans hw)
@@ -172,11 +172,10 @@ private theorem IsRelDimAt.baseChange
   refine ⟨W', h', (K ≫ twoFiberProduct.snd.{u + 1, u} ψ _) ≫
     twoFiberProduct.pullbackLeftPullbackFst.{u + 1, u} y f γ, w',
     hétale.comp_of_isEquivalence _, ?_, ?_, ?_⟩
-  · rw [← hLh]
-    exact Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete
+  · exact (Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete
       (α_ _ _ _ ≪≫ whiskerLeftIso _
         (twoFiberProduct.pullbackLeftPullbackFstCompFst.{u + 1, u} y f γ) ≪≫
-          twoFiberProduct.pastingLiftCompSndCompSnd.{u + 1, u} π γ ψ L)
+          twoFiberProduct.pastingLiftCompSndCompSnd.{u + 1, u} π γ ψ L)).trans hLh
   · rw [← pointSetMap_pointSetOfHom, ← pointSetMap_pointSetOfHom, hz₂]
   · rw [H.fiberDimAt_eq, hw']
 
@@ -417,7 +416,7 @@ private theorem exists_chart_comp {g : Y ⟶ Z} {V : Scheme.{u}}
           (twoFiberProduct.pastingLiftComp.{u + 1, u} q f ψ ψ')).2 hψ')
   refine ⟨(D ≫ twoFiberProduct.snd.{u + 1, u} ψ (twoFiberProduct.fst.{u + 1, u} q f)) ≫ A,
     (hD.comp (hψ.baseChange_snd _)).comp_of_isEquivalence A, ?_, ⟨?_⟩⟩
-  · refine .trans ?_ (ofSheafMap_yoneda_map_comp h' h).symm
+  · refine .trans ?_ (ofSchemeMap_comp h' h).symm
     refine Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete ?_
     -- The projection of `D` to `Y ×_Z T` factors through `ψ` by the 2-cell of `V ×_{Y ×_Z T} _`.
     let η : (D ≫ twoFiberProduct.snd.{u + 1, u} ψ (twoFiberProduct.fst.{u + 1, u} q f)) ≫

@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Stack.Representable.Diagonal
 public import TauCeti.AlgebraicGeometry.Stack.Representable.Property.Comp
 public import TauCeti.AlgebraicGeometry.Stack.TwoFiberProduct
+import TauCeti.CategoryTheory.Bicategory.Adjunction.Basic
 import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.Pasting
 
 /-!
@@ -160,9 +161,9 @@ theorem RepresentableProperty.of_postcomp {f : X ⟶ Y} {g : Y ⟶ Z} (hg : IsRe
     refine (representableProperty_comp_iff_of_isEquivalence E.inv).1
       (.of_comp_ofSheafMap hG (.yoneda_obj T) ζ
         ((representableProperty_iff_of_iso ?_).2 hcq))
-    -- `rfl` identifies `E.hom` with `γ`.
+    -- By definition, `E.hom` is `γ`.
     exact whiskerLeftIso _ (eqToIso hζ.symm) ≪≫ α_ _ _ _ ≪≫
-      whiskerLeftIso c ((α_ _ _ _).symm ≪≫ whiskerRightIso E.counit q ≪≫ λ_ q)
+      whiskerLeftIso c (E.invCompCompIso q)
   -- `y` factors as `T ⟶ Y_T ⟶ Y`, so `T ×_Y X ⟶ T` is a base change of `X ×_Y Y_T ⟶ Y_T`.
   have hp : RepresentableProperty P (twoFiberProduct.fst.{u + 1, u} p f) :=
     (representableProperty_iff_of_sourceEquiv (twoFiberProduct.swap.{u + 1, u} p f)
