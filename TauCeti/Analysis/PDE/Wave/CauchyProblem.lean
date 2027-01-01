@@ -33,7 +33,8 @@ is solved by Duhamel's formula (`TauCeti.waveDuhamelSolution`)
 `u(t) = cos(tD) f + D⁻¹ sin(tD) g + ∫₀ᵗ D⁻¹ sin((t - s)D) G(s) ds`,
 
 which satisfies the Strichartz estimate on `[0, T]` with the dyadic `ℓ¹` norms of the data and of
-the forcing on the right (`ContDiffBump.exists_eLpNorm_eLpNorm_waveDuhamelSolution_le_tsum`). This
+the forcing on the right
+(`TauCeti.IsHomogeneousDyadicPartition.exists_eLpNorm_eLpNorm_waveDuhamelSolution_le_tsum`). This
 file constructs the candidate solution, and proves its Strichartz estimate, when the data lie in the
 homogeneous Besov spaces themselves, `f ∈ \dot B^γ_{2,1}` and `g ∈ \dot B^{γ - 1}_{2,1}`
 (`TauCeti.HomogeneousBesovSpace`), and the forcing `F(s)` is a tempered distribution at every time
@@ -380,8 +381,9 @@ theorem exists_tendsto_eLpNorm_eLpNorm_sub_sum_waveDuhamelSolution_block {q : �
               ((Module.finrank ℝ E : ℝ) / 2 - Module.finrank ℝ E * (r₁⁻¹).toReal -
                 (q₁⁻¹).toReal) - 1)) *
             eLpNorm (fun s ↦ eLpNorm (G j s) r₁' volume) p₁ (volume.restrict (Set.Icc 0 T))) := by
-  obtain ⟨C, hC⟩ := φ.exists_eLpNorm_eLpNorm_waveDuhamelSolution_le_tsum (p₁ := p₁) (r₁' := r₁')
-    hq hqr hq2 hq₁ hqr₁ hq₁2
+  obtain ⟨C, hC⟩ := φ.isHomogeneousDyadicPartition_littlewoodPaley
+    |>.exists_eLpNorm_eLpNorm_waveDuhamelSolution_le_tsum (p₁ := p₁) (r₁' := r₁') hq hqr
+      hq2 hq₁ hqr₁ hq₁2
   exact φ.exists_tendsto_of_eLpNorm_eLpNorm_waveDuhamelSolution_le
     (by exact_mod_cast one_le_two.trans hq) (ENNReal.HolderConjugate.one_le r₁' r₁) hC
 
@@ -435,8 +437,9 @@ theorem exists_tendsto_eLpNorm_top_eLpNorm_sub_sum_waveDuhamelSolution_block {r 
               ((Module.finrank ℝ E : ℝ) / 2 - Module.finrank ℝ E * (r₁⁻¹).toReal -
                 (q₁⁻¹).toReal) - 1)) *
             eLpNorm (fun s ↦ eLpNorm (G j s) r₁' volume) p₁ (volume.restrict (Set.Icc 0 T))) := by
-  obtain ⟨C, hC⟩ := φ.exists_eLpNorm_top_eLpNorm_waveDuhamelSolution_le_tsum
-    (p₁ := p₁) (r₁' := r₁') hr hq₁ hr₁ hqr₁ hq₁2
+  obtain ⟨C, hC⟩ := φ.isHomogeneousDyadicPartition_littlewoodPaley
+    |>.exists_eLpNorm_top_eLpNorm_waveDuhamelSolution_le_tsum (p₁ := p₁) (r₁' := r₁') hr hq₁ hr₁
+      hqr₁ hq₁2
   exact φ.exists_tendsto_of_eLpNorm_eLpNorm_waveDuhamelSolution_le le_top
     (ENNReal.HolderConjugate.one_le r₁' r₁) hC
 
