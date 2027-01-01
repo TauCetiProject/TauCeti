@@ -24,9 +24,9 @@ Engel's theorem. So the upper central series of the `𝔫`-module `V` reaches `V
 ## A nilpotency criterion
 
 Let `c` be a Lie subalgebra of `L` that is a Noetherian module, and let `V` be a representation of
-`L` on which `c` acts faithfully. If every element of `c` is the sum of an element that acts nilpotently on `V`
-and one that commutes with `c`, then `c` is nilpotent. Indeed, the adjoint action of the sum on `c`
-is that of the first summand, so it is nilpotent, and Engel's theorem applies.
+`L` on which `c` acts faithfully. If every element of `c` is the sum of an element that acts
+nilpotently on `V` and one that commutes with `c`, then `c` is nilpotent. Indeed, the adjoint action
+of the sum on `c` is that of the first summand, so it is nilpotent, and Engel's theorem applies.
 
 ## Main results
 
