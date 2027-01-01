@@ -14,6 +14,7 @@ import Mathlib.Algebra.MvPolynomial.Equiv
 import Mathlib.RingTheory.MvPolynomial.Basic
 import Mathlib.RingTheory.TensorProduct.MvPolynomial
 import TauCeti.Algebra.MvPolynomial.Variables
+import TauCeti.RingTheory.Flat.FaithfullyFlat.Algebra
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
@@ -26,7 +27,8 @@ a module over its base ring, renaming variables along `f` defines a faithfully f
 homomorphism.
 
 If `S` is a faithfully flat `R`-algebra, then `MvPolynomial σ S` is a faithfully flat algebra over
-`MvPolynomial σ R`, being its base change along `R → S`.
+`MvPolynomial σ R`, being its base change along `R → S`. So divisibility of polynomials over `R`
+can be checked over `S`; for instance over a field `R` and any nontrivial `R`-algebra `S`.
 
 Substituting `X i ^ n + w` for one variable `X i`, where `0 < n` and `w` does not involve `X i`, is
 also faithfully flat. Through this substitution, `MvPolynomial σ R` is the algebra
@@ -39,6 +41,8 @@ Frobenius lifts of the shape `X i ↦ X i ^ p + p * X j`, as on free `δ`-rings.
 * `MvPolynomial.faithfullyFlat_C`: the inclusion of the constants is faithfully flat.
 * `MvPolynomial.faithfullyFlat_map`: applying a faithfully flat ring homomorphism to the
   coefficients is faithfully flat.
+* `MvPolynomial.map_dvd_map_iff`: divisibility of polynomials descends along a faithfully flat
+  algebra.
 * `MvPolynomial.faithfullyFlat_rename`, `MvPolynomial.flat_rename`: for any injective map
   `f : τ → σ`, renaming variables gives a faithfully flat ring homomorphism
   `MvPolynomial τ R →+* MvPolynomial σ R`.
@@ -71,6 +75,19 @@ theorem faithfullyFlat_map {R S : Type*} (σ : Type*) [CommRing R] [CommRing S] 
     .of_linearEquiv _ _ (Algebra.IsPushout.equiv R (MvPolynomial σ R) S
       (MvPolynomial σ S)).symm.toLinearEquiv
   exact RingHom.faithfullyFlat_algebraMap_iff.2 this
+
+attribute [local instance] algebraMvPolynomial in
+/-- **Divisibility descends along a faithfully flat extension of scalars.** For polynomials `f, g`
+over `R` and a faithfully flat `R`-algebra `S`, for instance a nontrivial algebra over a field `R`,
+`f` divides `g` over `S` exactly when it does over `R`. -/
+@[simp]
+theorem map_dvd_map_iff {R S σ : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    [Module.FaithfullyFlat R S] {f g : MvPolynomial σ R} :
+    map (algebraMap R S) f ∣ map (algebraMap R S) g ↔ f ∣ g := by
+  have : Module.FaithfullyFlat (MvPolynomial σ R) (MvPolynomial σ S) :=
+    RingHom.faithfullyFlat_algebraMap_iff.1
+      (faithfullyFlat_map σ (RingHom.faithfullyFlat_algebraMap_iff.2 inferInstance))
+  exact TauCeti.algebraMap_dvd_algebraMap_iff_of_faithfullyFlat
 
 /-- Renaming variables along an injective map `f : τ → σ` defines a faithfully flat ring
 homomorphism `MvPolynomial τ R →+* MvPolynomial σ R`. -/
