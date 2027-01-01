@@ -78,8 +78,9 @@ lemma ofIso_sdiv (α : G ≅ G') (P : Torsor G) {U : Cᵒᵖ} (p q : P.sheaf.obj
     (ofIso α P).sdiv p q = α.hom.hom.app U (P.sdiv p q) := by
   refine ((ofIso α P).eq_sdiv_of_smul_eq ((ofIso_smul α P _ q).trans ?_)).symm
   have h : α.inv.hom.app U (α.hom.hom.app U (P.sdiv p q)) = P.sdiv p q := by
-    simp [← ConcreteCategory.comp_apply, ← NatTrans.comp_app,
-      ← ObjectProperty.FullSubcategory.comp_hom]
+    simpa only [Functor.mapIso_hom, Functor.mapIso_inv, ObjectProperty.ι_obj,
+      ObjectProperty.ι_map] using
+        ((sheafToPresheaf J _).mapIso α).hom_inv_id_app_apply U (P.sdiv p q)
   rw [h]
   exact P.sdiv_smul p q
 
