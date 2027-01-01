@@ -9,7 +9,8 @@ public import Mathlib.LinearAlgebra.Dual.BaseChange
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Coproduct
 public import TauCeti.QuantumGroups.QuantumPlane.WeylComparison
 import Mathlib.LinearAlgebra.Basis.Bilinear
-import TauCeti.LinearAlgebra.BilinearForm.BasisToDual
+import Mathlib.LinearAlgebra.Dual.Basis
+import TauCeti.LinearAlgebra.BilinearForm.Dual.Family
 import TauCeti.QuantumGroups.QuantumPlane.InvariantForm
 import Mathlib.Tactic.Ring
 

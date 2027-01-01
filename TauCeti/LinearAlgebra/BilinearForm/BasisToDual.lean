@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 import TauCeti.Data.Int.SumSquares
+import TauCeti.LinearAlgebra.BilinearForm.Dual.Family
 import TauCeti.LinearAlgebra.PerfectPairing.Basis
 
 /-!
@@ -49,8 +50,6 @@ of the symmetric functions.
 
 ## Main results
 
-* `Module.Basis.flip_eq_smul_coord`: if a bilinear map `B` satisfies `B (b i) z = δ_ij a` for all
-  `i`, then `B.flip z = a • b.coord j`.
 * `Module.Basis.weightedToDual_apply`, `Module.Basis.weightedToDual_apply_left`: the basis vectors
   are orthogonal for the weighted form, with `⟨b i, b i⟩ = w i`, and `⟨x, b j⟩ = w j x_j`.
 * `Module.Basis.weightedToDual_apply_eq_finsuppSum`: the weighted form is the weighted dot product
@@ -97,15 +96,6 @@ namespace Module.Basis
 
 variable {R M ι : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [DecidableEq ι]
   (b : Basis ι R M)
-
-/-! ### Bilinear maps and coordinates -/
-
-/-- **A bilinear map which pairs only `b j` with `z` is a multiple of the coordinate at `b j`**: if
-`B (b i) z` is `a` for `i = j` and `0` otherwise, then `x ↦ B x z` is `a • b.coord j`. -/
-theorem flip_eq_smul_coord {N : Type*} [AddCommMonoid N] [Module R N] (B : M →ₗ[R] N →ₗ[R] R)
-    {z : N} {j : ι} {a : R} (h : ∀ i, B (b i) z = if i = j then a else 0) :
-    B.flip z = a • b.coord j :=
-  b.ext fun i => by simp [h, Finsupp.single_apply, eq_comm (a := j)]
 
 /-! ### The weighted bilinear form of a basis -/
 

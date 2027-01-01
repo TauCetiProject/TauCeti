@@ -452,32 +452,25 @@ theorem jacobson_baseChange_weylLattice_of_subsingleton :
   jacobson_eq_of_forall_ne_top_le h.1 fun _ hS => h.2 hS
 
 include hn in
-/-- **The specialized Weyl module `k ⊗_A V_A(λ)` is simple** if no `[n choose j]_(vᵢ)` with `j ≤ n`
-vanishes in the field `k`. -/
-theorem isSimpleModule_baseChange_weylLattice_of_subsingleton_of_ne_zero
-    (h : ∀ j ≤ n, algebraMap ℤ[T;T⁻¹] k (laurentQuantumBinomialAt D i n j) ≠ 0) :
-    IsSimpleModule (k ⊗[ℤ[T;T⁻¹]] integralForm D K) (k ⊗[ℤ[T;T⁻¹]] weylLattice D K lam) := by
-  set b := baseChangeWeylLatticeBasisOfSubsingleton (K := K) k i hn
-  have : Nontrivial (k ⊗[ℤ[T;T⁻¹]] weylLattice D K lam) := nontrivial_of_ne _ _ (b.ne_zero 0)
-  refine { eq_bot_or_eq_top := fun S => or_iff_not_imp_right.mpr fun hS => ?_ }
-  refine S.eq_bot_iff.mpr fun x hx => b.ext_elem fun j => ?_
-  have hx' := (mem_baseChangeWeylLatticeRadicalOfSubsingleton hn k).mp
-    ((isGreatest_baseChangeWeylLatticeRadicalOfSubsingleton hn k).2 hS hx) j
-  rw [(mul_eq_zero.mp hx').resolve_left (h j j.is_le), map_zero, zero_apply]
-
-include hn in
 /-- **Simplicity of the specialized Weyl modules in rank one**: `k ⊗_A V_A(λ)` is simple if and only
 if no `[n choose j]_(vᵢ)` with `j ≤ n` vanishes in the field `k`. -/
 theorem isSimpleModule_baseChange_weylLattice_iff_of_subsingleton :
     IsSimpleModule (k ⊗[ℤ[T;T⁻¹]] integralForm D K) (k ⊗[ℤ[T;T⁻¹]] weylLattice D K lam) ↔
       ∀ j ≤ n, algebraMap ℤ[T;T⁻¹] k (laurentQuantumBinomialAt D i n j) ≠ 0 := by
-  refine ⟨fun h j hj h0 => ?_, isSimpleModule_baseChange_weylLattice_of_subsingleton_of_ne_zero hn⟩
-  have hbot := (eq_bot_or_eq_top (baseChangeWeylLatticeRadicalOfSubsingleton (K := K) hn k)
-    ).resolve_right (isGreatest_baseChangeWeylLatticeRadicalOfSubsingleton hn k).1
-  have hmem := (basis_mem_baseChangeWeylLatticeRadicalOfSubsingleton_iff (K := K) hn k
-    (j := ⟨j, by omega⟩)).mpr h0
-  rw [hbot, Submodule.mem_bot] at hmem
-  exact (baseChangeWeylLatticeBasisOfSubsingleton (K := K) k i hn).ne_zero _ hmem
+  have hN := isGreatest_baseChangeWeylLatticeRadicalOfSubsingleton (K := K) hn k
+  set b := baseChangeWeylLatticeBasisOfSubsingleton (K := K) k i hn
+  refine ⟨fun h j hj h0 => ?_, fun h => ?_⟩
+  · have hbot := (eq_bot_or_eq_top (baseChangeWeylLatticeRadicalOfSubsingleton (K := K) hn k)
+      ).resolve_right hN.1
+    have hmem := (basis_mem_baseChangeWeylLatticeRadicalOfSubsingleton_iff (K := K) hn k
+      (j := ⟨j, by omega⟩)).mpr h0
+    rw [hbot, Submodule.mem_bot] at hmem
+    exact b.ne_zero _ hmem
+  · have : Nontrivial (k ⊗[ℤ[T;T⁻¹]] weylLattice D K lam) := nontrivial_of_ne _ _ (b.ne_zero 0)
+    refine { eq_bot_or_eq_top := fun S => or_iff_not_imp_right.mpr fun hS => ?_ }
+    refine S.eq_bot_iff.mpr fun x hx => b.ext_elem fun j => ?_
+    have hx' := (mem_baseChangeWeylLatticeRadicalOfSubsingleton hn k).mp (hN.2 hS hx) j
+    rw [(mul_eq_zero.mp hx').resolve_left (h j j.is_le), map_zero, zero_apply]
 
 include hn in
 /-- **The Weyl module of highest weight `λ` is simple when `⟨λ, hᵢ⟩ = n` is less than the order of
@@ -485,7 +478,7 @@ include hn in
 theorem isSimpleModule_baseChange_weylLattice_of_subsingleton_of_lt {l : ℕ}
     (hq : IsPrimitiveRoot ((laurentParameter k ^ D.symmetrizer i) ^ 2) l) (hl : n < l) :
     IsSimpleModule (k ⊗[ℤ[T;T⁻¹]] integralForm D K) (k ⊗[ℤ[T;T⁻¹]] weylLattice D K lam) := by
-  refine isSimpleModule_baseChange_weylLattice_of_subsingleton_of_ne_zero hn fun j hj => ?_
+  refine (isSimpleModule_baseChange_weylLattice_iff_of_subsingleton hn).mpr fun j hj => ?_
   rw [algebraMap_laurentQuantumBinomialAt]
   exact quantumBinomial_ne_zero_of_quantumFactorial_ne_zero
     ((quantumFactorial_ne_zero_iff_lt hq (by omega)).mpr hl) hj
