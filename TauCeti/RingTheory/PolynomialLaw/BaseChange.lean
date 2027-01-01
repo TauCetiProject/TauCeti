@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.PolynomialLaw.Multiplicative
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 import TauCeti.Algebra.TensorProduct.BaseChange
-import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Scalar extension of polynomial laws
@@ -75,7 +75,8 @@ private theorem rTensor_cancelBaseChange_symm_toFun (f : M →ₚₗ[R] N) {T T'
         (f.toFun T' (AlgebraTensorModule.cancelBaseChange R S T' T' M
           (φ.toLinearMap.rTensor (S ⊗[R] M) x))) := by
   rw [LinearEquiv.eq_symm_apply, AlgebraTensorModule.cancelBaseChange_rTensor T T',
-    AlgebraTensorModule.cancelBaseChange_rTensor T T', LinearEquiv.apply_symm_apply]
+    AlgebraTensorModule.cancelBaseChange_rTensor T T', LinearEquiv.apply_symm_apply,
+    ← AlgHom.toLinearMap_restrictScalars]
   exact isCompat_apply f (φ.restrictScalars R) _
 
 /-- The scalar extension `S ⊗[R] M →ₚₗ[S] S ⊗[R] N` of a polynomial law `f : M →ₚₗ[R] N` to a

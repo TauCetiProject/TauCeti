@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Dual.BaseChange
 public import TauCeti.LinearAlgebra.TensorProduct.Basis
 public import TauCeti.LinearAlgebra.TensorProduct.Intersection
 import TauCeti.LinearAlgebra.Dual.BaseChange
-import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Pulling back tensor products of subspaces

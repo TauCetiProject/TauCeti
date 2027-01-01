@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Dual.BaseChange
 public import Mathlib.RingTheory.Coalgebra.TensorProduct
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 public import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Base change of coalgebras

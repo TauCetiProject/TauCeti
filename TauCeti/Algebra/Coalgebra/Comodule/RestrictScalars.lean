@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.ScalarExtension
 public import Mathlib.CategoryTheory.Adjunction.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Restriction of scalars for comodules over a base-changed coalgebra
