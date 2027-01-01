@@ -118,7 +118,8 @@ private theorem exists_crossedCocycle_forall_apply_eq {n : ℕ} {δ : Fin n → 
       c₀ (FreeGroup.lift (Fin.append δ ε) w) = CrossedCocycle.ofFreeGroup
         (α := (φ (.of k k)).comp (η.comp (FreeGroup.lift (Fin.append δ ε))))
         (Fin.append x (y m ε)) w :=
-    (congrFun (hyu 1 _ _ ((hy m ε).append_ofFreeGroup
+    (congrFun (hyu 1 _ _ (isClosedRepresentative_append_ofFreeGroup
+      (isClosedRepresentative_iff.1 (hy m ε)).2
       ((isClosedRepresentative_iff_hasClosedGaugeOrbit_and_forall_eval_eq rfl).1 hx).1
         (hstab ε) w)) 0).symm
   have hcε {m : ℕ} (ε : Fin m → Γ) (j : Fin m) : c₀ (ε j) = y m ε j := by
