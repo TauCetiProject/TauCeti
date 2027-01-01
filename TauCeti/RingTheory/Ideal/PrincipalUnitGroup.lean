@@ -7,11 +7,13 @@ module
 
 public import Mathlib.Algebra.Group.Subgroup.Defs
 public import Mathlib.Data.Nat.Prime.Defs
+public import Mathlib.GroupTheory.Index
 public import Mathlib.RingTheory.Ideal.Defs
 public import Mathlib.RingTheory.Jacobson.Radical
 public import Mathlib.RingTheory.LocalRing.Defs
 public import Mathlib.Topology.Algebra.Constructions
 public import Mathlib.Topology.Algebra.Group.Defs
+import Mathlib.Algebra.GroupWithZero.Units.Fintype
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.LinearAlgebra.SModEq.Pow
 import Mathlib.RingTheory.LocalRing.RingHom.Basic
@@ -71,6 +73,8 @@ so `1 + I` is an iterated extension of additive groups.
   for ideals contained in the Jacobson radical.
 * `Ideal.principalUnitGroup_ker`: the principal unit group of the kernel of a ring homomorphism
   is the kernel of the induced map on units.
+* `Ideal.finiteIndex_principalUnitGroup`: a two-sided ideal with finite quotient ring
+  has a finite-index principal unit group.
 * `Ideal.normal_principalUnitGroup`: the principal unit group of a two-sided ideal is normal.
 * `Ideal.unitsMap_quotientMk_surjective`: reduction of units modulo a two-sided ideal in the
   Jacobson radical is surjective.
@@ -205,6 +209,12 @@ theorem principalUnitGroup_eq_ker_unitsMap (I : Ideal R) [I.IsTwoSided] :
 units modulo the ideal. -/
 instance normal_principalUnitGroup (I : Ideal R) [I.IsTwoSided] : I.principalUnitGroup.Normal :=
   I.principalUnitGroup_eq_ker_unitsMap ▸ inferInstance
+
+/-- The principal units of a two-sided ideal with finite quotient ring have finite index. -/
+instance finiteIndex_principalUnitGroup (I : Ideal R) [I.IsTwoSided] [Finite (R ⧸ I)] :
+    I.principalUnitGroup.FiniteIndex := by
+  rw [I.principalUnitGroup_eq_ker_unitsMap]
+  infer_instance
 
 /-- Reduction of units modulo a two-sided ideal contained in the Jacobson radical is
 surjective. -/
