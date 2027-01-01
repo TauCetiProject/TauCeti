@@ -26,8 +26,8 @@ The total variation is the sum of the absolute values of the coefficients of the
 `(1 - X) (1 + X) ^ n` other than its two extreme ones `1` and `-X ^ (n + 1)`, which is how it enters
 Reusken's smoothing estimate. Since
 `C(n + 1, k + 1) |2(k + 1) - (n + 1)| = (n + 1) |C(n, k + 1) - C(n, k)|`, the total variation of
-row `n` also gives the absolute first central moment of row `n + 1`, once the two endpoint terms,
-each `n + 1`, are added. Stated for row `n`, this is
+row `n` also gives twice the unnormalized absolute first central moment of row `n + 1`, once the
+two endpoint terms, each `n + 1`, are added. Stated for row `n`, this is
 `∑_{k ≤ n} C(n, k) |2k - n| = 2n C(n - 1, ⌊(n - 1) / 2⌋)`
 (`Nat.sum_range_choose_mul_abs_two_mul_sub`).
 
@@ -67,8 +67,8 @@ theorem sum_range_abs_choose_succ_sub_choose (n : ℕ) :
   simp only [choose_zero_right, choose_self, cast_one]
   ring
 
-/-- The absolute first central moment of the binomial row `C(n, 0), …, C(n, n)` is
-`∑_{k ≤ n} C(n, k) |2k - n| = 2n C(n - 1, ⌊(n - 1) / 2⌋)`. For `n = 0` both sides are `0`. -/
+/-- Twice the unnormalized absolute first central moment of the binomial row `C(n, 0), …, C(n, n)`
+is `∑_{k ≤ n} C(n, k) |2k - n| = 2n C(n - 1, ⌊(n - 1) / 2⌋)`. For `n = 0` both sides are `0`. -/
 theorem sum_range_choose_mul_abs_two_mul_sub (n : ℕ) :
     ∑ k ∈ range (n + 1), (n.choose k : ℤ) * |2 * (k : ℤ) - n| =
       2 * n * (n - 1).choose ((n - 1) / 2) := by
