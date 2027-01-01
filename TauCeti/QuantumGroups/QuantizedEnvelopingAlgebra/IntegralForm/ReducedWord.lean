@@ -58,6 +58,9 @@ In the namespace `TauCeti.QuantizedEnvelopingAlgebra`:
 
 * `integralFormNegativeWord_eq_span`, `integralFormPositiveWord_eq_span`: `U_A^±(ω)` is the span of
   the products of divided powers along `ω`.
+* `map_chevalleyInvolution_integralFormNegativeWord`,
+  `map_chevalleyInvolution_integralFormPositiveWord`: the Chevalley involution exchanges `U_A^-(ω)`
+  and `U_A^+(ω)`.
 * `map_toSpanSingleton_integralFormNegativeWord`: `U_A^-(ω) u = U_A^+ u_ω` for a reduced word `ω`.
 * `map_toSpanSingleton_integralFormNegativeWord_eq_normalizedExtremalMonomial`: the same for
   Kashiwara's normalization of `u_ω`.
@@ -102,6 +105,12 @@ variable (D K) in
 as a product of submodules of `U`. -/
 noncomputable def integralFormNegativeWord (ω : List ι) : Submodule ℤ[T;T⁻¹] U :=
   (ω.map fun i => Submodule.span ℤ[T;T⁻¹] (Set.range fun n => F^(i, n))).prod
+
+variable (D K) in
+/-- `U_A^-(i₁ ⋯ i_r)` is the product of the spans of the `F_(i_k)^(n)`, `n ≥ 0`. -/
+theorem integralFormNegativeWord_def (ω : List ι) : integralFormNegativeWord D K ω =
+    (ω.map fun i => Submodule.span ℤ[T;T⁻¹] (Set.range fun n => F^(i, n))).prod :=
+  (rfl)
 
 variable (D K) in
 @[simp]
@@ -407,6 +416,12 @@ noncomputable def integralFormPositiveWord (ω : List ι) : Submodule ℤ[T;T⁻
   (ω.map fun i => Submodule.span ℤ[T;T⁻¹] (Set.range fun n => E^(i, n))).prod
 
 variable (D K) in
+/-- `U_A^+(i₁ ⋯ i_r)` is the product of the spans of the `E_(i_k)^(n)`, `n ≥ 0`. -/
+theorem integralFormPositiveWord_def (ω : List ι) : integralFormPositiveWord D K ω =
+    (ω.map fun i => Submodule.span ℤ[T;T⁻¹] (Set.range fun n => E^(i, n))).prod :=
+  (rfl)
+
+variable (D K) in
 @[simp]
 theorem integralFormPositiveWord_nil : integralFormPositiveWord D K [] = 1 := by
   rw [integralFormPositiveWord, List.map_nil, List.prod_nil]
@@ -417,11 +432,13 @@ theorem integralFormPositiveWord_cons (i : ι) (ω : List ι) :
   rw [integralFormPositiveWord, List.map_cons, List.prod_cons, integralFormPositiveWord]
 
 variable (D K) in
-/-- The Chevalley involution maps `U_A^-(ω)` onto `U_A^+(ω)`. -/
+/-- **The Chevalley involution maps `U_A^-(ω)` onto `U_A^+(ω)`.** -/
+@[simp]
 theorem map_chevalleyInvolution_integralFormNegativeWord (ω : List ι) :
     (integralFormNegativeWord D K ω).map
-        ((chevalleyInvolution D v).toAlgHom.restrictScalars ℤ[T;T⁻¹]).toLinearMap =
+        ((chevalleyInvolution D v).toLinearEquiv.toLinearMap.restrictScalars ℤ[T;T⁻¹]) =
       integralFormPositiveWord D K ω := by
+  rw [← AlgEquiv.toAlgHom_toLinearMap, ← AlgHom.toLinearMap_restrictScalars]
   induction ω with
   | nil => rw [integralFormNegativeWord_nil, integralFormPositiveWord_nil, Submodule.map_one]
   | cons i ω ih =>
@@ -429,6 +446,19 @@ theorem map_chevalleyInvolution_integralFormNegativeWord (ω : List ι) :
       Submodule.map_span, ← Set.range_comp]
     refine congrArg (fun s => Submodule.span ℤ[T;T⁻¹] (Set.range s) * _) (funext fun n => ?_)
     simp
+
+variable (D K) in
+/-- **The Chevalley involution maps `U_A^+(ω)` onto `U_A^-(ω)`.** -/
+@[simp]
+theorem map_chevalleyInvolution_integralFormPositiveWord (ω : List ι) :
+    (integralFormPositiveWord D K ω).map
+        ((chevalleyInvolution D v).toLinearEquiv.toLinearMap.restrictScalars ℤ[T;T⁻¹]) =
+      integralFormNegativeWord D K ω := by
+  have h : ((chevalleyInvolution D v).toLinearEquiv.toLinearMap.restrictScalars ℤ[T;T⁻¹]) ∘ₗ
+      ((chevalleyInvolution D v).toLinearEquiv.toLinearMap.restrictScalars ℤ[T;T⁻¹]) =
+        LinearMap.id := LinearMap.ext fun x => by simp
+  rw [← map_chevalleyInvolution_integralFormNegativeWord, ← Submodule.map_comp, h,
+    Submodule.map_id]
 
 variable (D K) in
 theorem integralFormPositiveWord_append (ω ω' : List ι) :
@@ -459,7 +489,8 @@ theorem _root_.List.prod_quantumDividedPower_e_mem_integralFormPositiveWord
 theorem _root_.List.integralFormPositiveWord_le (ω : List ι) :
     integralFormPositiveWord D K ω ≤ Subalgebra.toSubmodule (integralFormPositive D K) := by
   rw [← map_chevalleyInvolution_integralFormNegativeWord,
-    ← map_chevalleyInvolution_integralFormNegative, Subalgebra.map_toSubmodule]
+    ← map_chevalleyInvolution_integralFormNegative, Subalgebra.map_toSubmodule,
+    AlgHom.toLinearMap_restrictScalars, AlgEquiv.toAlgHom_toLinearMap]
   exact Submodule.map_mono ω.integralFormNegativeWord_le
 
 /-- If `σ` is a subword of `ω`, then `U_A^+(σ) ⊆ U_A^+(ω)`, since `Eᵢ^(0) = 1`. -/
@@ -478,8 +509,9 @@ theorem integralFormPositiveWord_eq_of_forall_isLeftDescent
     (hω₀ : ∀ i, D.weylCoxeterSystem.IsLeftDescent (D.weylCoxeterSystem.wordProd ω) i) :
     integralFormPositiveWord D K ω = Subalgebra.toSubmodule (integralFormPositive D K) := by
   rw [← map_chevalleyInvolution_integralFormNegativeWord,
-    integralFormNegativeWord_eq_of_forall_isLeftDescent hv hω₀, ← Subalgebra.map_toSubmodule,
-    map_chevalleyInvolution_integralFormNegative]
+    integralFormNegativeWord_eq_of_forall_isLeftDescent hv hω₀,
+    ← AlgEquiv.toAlgHom_toLinearMap, ← AlgHom.toLinearMap_restrictScalars,
+    ← Subalgebra.map_toSubmodule, map_chevalleyInvolution_integralFormNegative]
 
 /-- **The positive part of the integral form is spanned by the monomials along a word of the longest
 element**: `U_A^+ = U_A^+(ω)` for generic `v` and every word `ω` whose product is the longest
