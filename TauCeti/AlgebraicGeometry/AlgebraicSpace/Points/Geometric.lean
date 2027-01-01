@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Basic
-import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.GeometricPoint
+import TauCeti.AlgebraicGeometry.RationalPoint.Image
 
 /-!
 # Lifting geometric points along representable surjections
@@ -43,7 +43,8 @@ theorem exists_comp_eq_of_presheaf_surjective_inf_locallyOfFiniteType
     (s : yoneda.obj (Spec (.of Ω)) ⟶ G) :
     ∃ s' : yoneda.obj (Spec (.of Ω)) ⟶ E, s' ≫ b = s := by
   obtain ⟨_, _⟩ := hb.property_snd s
-  obtain ⟨y, hy⟩ := (hb.rep.snd s).exists_comp_eq_of_locallyOfFiniteType (𝟙 (Spec (.of Ω)))
+  obtain ⟨y, hy⟩ := ((hb.rep.snd s).exists_comp_eq_iff_mem_range (𝟙 (Spec (.of Ω)))).mpr
+    ((hb.rep.snd s).surjective _)
   exact ⟨yoneda.map y ≫ hb.rep.fst s, by
     rw [Category.assoc, hb.rep.w, ← Functor.map_comp_assoc, hy, CategoryTheory.Functor.map_id,
       Category.id_comp]⟩
