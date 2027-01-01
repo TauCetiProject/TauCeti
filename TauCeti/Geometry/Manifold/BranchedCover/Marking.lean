@@ -53,31 +53,13 @@ variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] {p : X → Y}
 /-- A branched cover is a local homeomorphism along `S` exactly when its exponents there are `1`. -/
 theorem isLocalHomeomorphOn_iff_local_degree_one (hp : IsBranchedCover p B e) {S : Set X} :
     IsLocalHomeomorphOn p S ↔ ∀ x ∈ S, e x = 1 := by
-  constructor
-  · intro h x hx
+  have hpoint (x : X) : IsLocalHomeomorphOn p {x} ↔ e x = 1 := by
     rcases (𝓡∂ 2).isInteriorPoint_or_isBoundaryPoint x with hxi | hxb
-    · obtain ⟨φ, hxφ, hφ⟩ := h x hx
-      refine (hp.local_power x hxi).eq_one_iff_exists_injOn.2
-        ⟨φ.source, φ.open_source.mem_nhds hxφ, ?_⟩
-      rw [hφ]
-      exact φ.injOn
-    · exact hp.local_degree_one_boundary x hxb
-  · intro h
-    refine IsLocalHomeomorphOn.mk p S fun x hx ↦ ?_
-    rcases (𝓡∂ 2).isInteriorPoint_or_isBoundaryPoint x with hxi | hxb
-    · obtain ⟨φ, ψ, hxφ, hmaps, -, -, hpow⟩ := isLocalPowerAt_iff.1 (hp.local_power x hxi)
-      rw [h x hx] at hpow
-      have hmodel {z : X} (hz : z ∈ φ.source) : ψ (p z) = φ z := by
-        simpa only [φ.left_inv hz, pow_one] using hpow _ (φ.map_source hz)
-      refine ⟨φ.trans ψ.symm, ?_, ?_⟩
-      · rw [OpenPartialHomeomorph.trans_source, OpenPartialHomeomorph.symm_source]
-        exact ⟨hxφ, mem_preimage.2 (hmodel hxφ ▸ ψ.map_source (hmaps hxφ))⟩
-      · intro z hz
-        rw [OpenPartialHomeomorph.trans_source, OpenPartialHomeomorph.symm_source] at hz
-        rw [OpenPartialHomeomorph.trans_apply]
-        exact (ψ.eq_symm_apply (hmaps hz.1) (mem_preimage.1 hz.2)).2 (hmodel hz.1)
-    · obtain ⟨φ, hxφ, hφ⟩ := hp.boundary_unramified x hxb
-      exact ⟨φ, hxφ, fun z _ ↦ congrFun hφ z⟩
+    · exact (hp.local_power x hxi).eq_one_iff_isLocalHomeomorphOn.symm
+    · exact iff_of_true (hp.boundary_unramified.mono (singleton_subset_iff.2 hxb))
+        (hp.local_degree_one_boundary x hxb)
+  exact ⟨fun h x hx ↦ (hpoint x).1 (h.mono (singleton_subset_iff.2 hx)),
+    fun h x hx ↦ (hpoint x).2 (h x hx) x (mem_singleton x)⟩
 
 /-- A branched cover is a covering map on the complement of its marking, in the ambient spaces. -/
 theorem isCoveringMapOn_compl_marking (hp : IsBranchedCover p B e) :
