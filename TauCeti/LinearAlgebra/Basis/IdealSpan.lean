@@ -48,3 +48,44 @@ theorem mem_smul_span_iff_repr_mem (I : Ideal R) (m : M) :
       Submodule.smul_mem_smul ha (Submodule.subset_span (Set.mem_range_self i))
 
 end Module.Basis
+
+namespace Module.Basis
+
+variable {R A ι γ : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+
+/-- Over the base semiring, an ideal is spanned by the products of its generators with the
+elements of an algebra basis. -/
+theorem span_range_mul_eq_restrictScalars_idealSpan (b : Basis ι R A) (f : γ → A) :
+    Submodule.span R (Set.range fun ji : γ × ι ↦ b ji.2 * f ji.1) =
+      (Ideal.span (Set.range f)).restrictScalars R := by
+  classical
+  let S := Submodule.span R (Set.range fun ji : γ × ι ↦ b ji.2 * f ji.1)
+  have hm (a : A) (j : γ) : a * f j ∈ S := by
+    have hrepr : (∑ i ∈ (b.repr a).support, (b.repr a i) • b i) = a := by
+      simpa only [Finsupp.linearCombination_apply, Finsupp.sum] using b.linearCombination_repr a
+    rw [← hrepr, Finset.sum_mul]
+    refine S.sum_mem ?_
+    intro i _
+    rw [smul_mul_assoc]
+    exact S.smul_mem _ (Submodule.subset_span ⟨(j, i), rfl⟩)
+  apply le_antisymm
+  · refine Submodule.span_le.mpr ?_
+    rintro _ ⟨⟨j, i⟩, rfl⟩
+    exact Ideal.mul_mem_left _ _ (Ideal.subset_span (Set.mem_range_self j))
+  · intro y hy
+    have hmem : y ∈ Ideal.span (Set.range f) := hy
+    have h : ∀ a : A, a * y ∈ S := by
+      refine Submodule.span_induction
+        (p := fun z _ ↦ ∀ a : A, a * z ∈ S) ?_ ?_ ?_ ?_ hmem
+      · rintro _ ⟨j, rfl⟩ a
+        exact hm a j
+      · intro a
+        simpa only [mul_zero] using S.zero_mem
+      · intro y z _ _ hy hz a
+        rw [mul_add]
+        exact S.add_mem (hy a) (hz a)
+      · intro c y _ hy a
+        exact (mul_assoc a c y) ▸ hy (a * c)
+    simpa only [one_mul] using h 1
+
+end Module.Basis

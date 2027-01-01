@@ -213,6 +213,34 @@ theorem localQuotientHilbertSamuel_map_of_surjective {B : Type*} [CommRing B] [I
   rw [localQuotientHilbertSamuel_def, localQuotientHilbertSamuel_def, ← mk_ker (I := _ ^ (n + 1)),
     ← hB, map_map, hA, hker']
 
+/-- A ring isomorphism of local rings preserves the Hilbert–Samuel function. -/
+theorem localQuotientHilbertSamuel_map_ringEquiv {B : Type*} [CommRing B] [IsLocalRing B]
+    (I : Ideal A) (e : A ≃+* B) (n : ℕ) :
+    (I.map e.toRingHom).localQuotientHilbertSamuel n = I.localQuotientHilbertSamuel n := by
+  refine localQuotientHilbertSamuel_map_of_surjective e.toRingHom
+    (Quotient.mk_surjective.comp e.surjective) ?_ I
+  have he : (maximalIdeal B).comap e.toRingHom = maximalIdeal A := by
+    ext a
+    simp only [Ideal.mem_comap, IsLocalRing.mem_maximalIdeal, RingEquiv.coe_toRingHom]
+    constructor
+    · intro h ha
+      exact h (ha.map e.toRingHom)
+    · intro h hb
+      exact h (by simpa using hb.map e.symm.toRingHom)
+  rw [← he]
+  have hk : RingHom.ker e.toRingHom = ⊥ := by
+    ext a
+    rw [RingHom.mem_ker, Ideal.mem_bot]
+    constructor
+    · intro ha
+      exact e.injective (ha.trans e.map_zero.symm)
+    · rintro rfl
+      exact map_zero _
+  have hp : (maximalIdeal B ^ (n + 1)).comap e.toRingHom =
+      ((maximalIdeal B).comap e.toRingHom) ^ (n + 1) ⊔ RingHom.ker e.toRingHom :=
+    Ideal.comap_pow_of_surjective (f := e.toRingHom) e.surjective (maximalIdeal B) (n + 1)
+  rwa [hk, sup_bot_eq] at hp
+
 /-- **Completion preserves the Hilbert–Samuel function.** For an ideal `I` of a noetherian local
 ring `A` with `𝔪`-adic completion `Â`, the Hilbert–Samuel function of the extended ideal `I Â`
 agrees with that of `I`: both measure `A ⧸ (I + 𝔪 ^ (n + 1)) ≃ Â ⧸ (I Â + 𝔪_Â ^ (n + 1))`. -/

@@ -121,6 +121,23 @@ theorem samuelMinors_top_of_lt [Finite σ] {k p : ℕ}
 
 end CommRing
 
+/-- The Samuel jet ideal is the sum of the degreewise ideals of minors whose sizes are one
+more than the selected ranks. -/
+noncomputable def samuelJetIdealFromRank {R : Type*} [CommRing R]
+    (minors : ℕ → ℕ → Ideal R) (rank : ℕ → ℕ) (k : ℕ) : Ideal R :=
+  ⨆ j ≤ k, minors j (rank j + 1)
+
+/-- The cumulative Samuel jet ideal is the supremum of its lower-degree conditions. -/
+theorem samuelJetIdealFromRank_def {R : Type*} [CommRing R]
+    (minors : ℕ → ℕ → Ideal R) (rank : ℕ → ℕ) (k : ℕ) :
+    samuelJetIdealFromRank minors rank k = ⨆ j ≤ k, minors j (rank j + 1) :=
+  (rfl)
+
+/-- Cumulative Samuel jet ideals increase with truncation degree. -/
+theorem samuelJetIdealFromRank_monotone {R : Type*} [CommRing R]
+    (minors : ℕ → ℕ → Ideal R) (rank : ℕ → ℕ) : Monotone (samuelJetIdealFromRank minors rank) :=
+  fun _ _ h ↦ biSup_mono fun _ hj ↦ hj.trans h
+
 section Field
 
 variable [Field K]
@@ -134,7 +151,7 @@ at least that at `a` in every degree `j ≤ k`
 (`Ideal.mem_zeroLocus_samuelJetIdeal_iff_le_localQuotientHilbertSamuel`). -/
 noncomputable def samuelJetIdeal (I : Ideal (MvPolynomial σ K)) (a : σ → K) (k : ℕ) :
     Ideal (MvPolynomial σ K) :=
-  ⨆ j ≤ k, I.samuelMinors j (Module.finrank K (jetImage I a j) + 1)
+  samuelJetIdealFromRank I.samuelMinors (fun j ↦ Module.finrank K (jetImage I a j)) k
 
 theorem samuelJetIdeal_def (I : Ideal (MvPolynomial σ K)) (a : σ → K) (k : ℕ) :
     I.samuelJetIdeal a k = ⨆ j ≤ k, I.samuelMinors j (Module.finrank K (jetImage I a j) + 1) :=
@@ -144,7 +161,7 @@ theorem samuelJetIdeal_def (I : Ideal (MvPolynomial σ K)) (a : σ → K) (k : �
 persist. -/
 theorem samuelJetIdeal_monotone (I : Ideal (MvPolynomial σ K)) (a : σ → K) :
     Monotone (I.samuelJetIdeal a) :=
-  fun _ _ hk ↦ biSup_mono fun _ hj ↦ hj.trans hk
+  samuelJetIdealFromRank_monotone _ _
 
 /-- The zero ideal has zero Samuel jet ideal: its zero locus is all of affine space. -/
 @[simp]
@@ -156,6 +173,7 @@ theorem samuelJetIdeal_bot (a : σ → K) (k : ℕ) :
 @[simp]
 theorem samuelJetIdeal_top [Finite σ] (a : σ → K) (k : ℕ) :
     (⊤ : Ideal (MvPolynomial σ K)).samuelJetIdeal a k = ⊥ := by
+  rw [samuelJetIdeal_def]
   refine le_bot_iff.mp (iSup₂_le fun j _ ↦ (samuelMinors_top_of_lt ?_).le)
   let := Fintype.ofFinite {d : σ →₀ ℕ // d.degree ≤ j}
   rw [jetImage_top, finrank_top, Module.finrank_pi, Nat.card_eq_fintype_card]

@@ -282,3 +282,41 @@ theorem formallyEtale_iff_existsUnique_lift_quotient.{t, u₀, v, w} {R : Type u
       simpa [f'] using AlgHom.congr_fun this (e x)
 
 end AlgHom
+
+namespace AlgHom
+
+variable {R S A B C : Type*} [CommRing R] [CommRing S] [CommRing A]
+  [CommRing B] [CommRing C] [Algebra R S] [Algebra R A] [Algebra R B] [Algebra R C]
+
+/-- A formally étale map uniquely lifts an algebra map through a nilpotent surjection
+when a lift of the source map has been fixed. -/
+theorem existsUnique_lift_of_surjective_of_formallyEtale
+    (μ : S →ₐ[R] A) (hμ : μ.toRingHom.FormallyEtale)
+    (π : B →ₐ[R] C) (hπ : Function.Surjective π)
+    (hn : IsNilpotent (RingHom.ker π.toRingHom))
+    (g : S →ₐ[R] B) (f : A →ₐ[R] C) (h : f.comp μ = π.comp g) :
+    ∃! k : A →ₐ[R] B, π.comp k = f ∧ k.comp μ = g := by
+  let : Algebra S A := μ.toRingHom.toAlgebra
+  let : Algebra S B := g.toRingHom.toAlgebra
+  let : Algebra S C := (π.comp g).toRingHom.toAlgebra
+  let : Algebra.FormallyEtale S A := hμ
+  let πS : B →ₐ[S] C := { toRingHom := π.toRingHom, commutes' := fun _ ↦ rfl }
+  let fS : A →ₐ[S] C :=
+    { toRingHom := f.toRingHom, commutes' := fun s ↦ AlgHom.congr_fun h s }
+  obtain ⟨kS, hkS, huniq⟩ :=
+    Algebra.FormallyEtale.existsUnique_lift_of_surjective πS hπ hn fS
+  let k : A →ₐ[R] B :=
+    { toRingHom := kS.toRingHom
+      commutes' := fun r ↦ calc
+        kS (algebraMap R A r) = kS (μ (algebraMap R S r)) := by rw [μ.commutes]
+        _ = g (algebraMap R S r) := kS.commutes _
+        _ = algebraMap R B r := g.commutes r }
+  refine ⟨k, ⟨AlgHom.ext (fun a ↦ AlgHom.congr_fun hkS a),
+    AlgHom.ext (fun s ↦ kS.commutes s)⟩, ?_⟩
+  intro j hj
+  let jS : A →ₐ[S] B :=
+    { toRingHom := j.toRingHom, commutes' := fun s ↦ AlgHom.congr_fun hj.2 s }
+  have hjS : πS.comp jS = fS := AlgHom.ext (fun a ↦ AlgHom.congr_fun hj.1 a)
+  exact AlgHom.ext (fun a ↦ AlgHom.congr_fun (huniq jS hjS) a)
+
+end AlgHom

@@ -147,21 +147,24 @@ private theorem exists_localQuotientHilbertSamuel_eq_ncard_sdiff {σ K : Type*} 
   exact ⟨⟨_, MonomialOrder.degLex.isUpperSet_initialDiagram I⟩,
     funext (Ideal.localQuotientHilbertSamuel_eq_ncard_diff_initialDiagram I)⟩
 
-/-- **Lexicographic well-foundedness of Hilbert–Samuel functions.** In finitely many variables
-over a field, the Hilbert–Samuel functions `ℓ ↦ ℓ(K[[X]] ⧸ (I + 𝔪 ^ (ℓ + 1)))` of the ideals `I`
-of `K[[X]]` form a well-founded subset of `Lex (ℕ → ℕ∞)`. -/
-theorem isWF_range_toLex_localQuotientHilbertSamuel (σ K : Type*) [Finite σ] [Field K] :
-    (Set.range fun I : Ideal (MvPowerSeries σ K) ↦ toLex I.localQuotientHilbertSamuel).IsWF := by
-  -- Coercing the values from `ℕ` to `ℕ∞` is strictly monotone for the lexicographic orders.
-  -- Mathlib has no unfolding lemma for `<` on `Lex (ℕ → β)`, which is `Pi.Lex` by definition, so
-  -- the first difference is destructured directly.
+/-- Lexicographic well-foundedness of Hilbert–Samuel functions of power series quotients
+with finitely many variables, allowing the coefficient field to vary. -/
+theorem isWF_range_toLex_localQuotientHilbertSamuel_family {σ : Type*} [Finite σ]
+    {ι : Type*} (K : ι → Type*) [∀ i, Field (K i)] (I : ∀ i, Ideal (MvPowerSeries σ (K i))) :
+    (Set.range fun i ↦ toLex (I i).localQuotientHilbertSamuel).IsWF := by
   let g : Lex (ℕ → ℕ) → Lex (ℕ → ℕ∞) := fun c ↦ toLex fun ℓ ↦ (ofLex c ℓ : ℕ∞)
   have hg : Monotone g := StrictMono.monotone fun c c' ⟨i, hi, hlt⟩ ↦
     ⟨i, fun j hj ↦ congrArg ((↑) : ℕ → ℕ∞) (hi j hj), Nat.cast_lt.2 hlt⟩
   refine ((TauCeti.isWF_range_toLex_ncard_sdiff (σ := σ)).isPWO.image_of_monotone hg).isWF.mono ?_
-  rintro _ ⟨I, rfl⟩
-  obtain ⟨D, hD⟩ := exists_localQuotientHilbertSamuel_eq_ncard_sdiff I
+  rintro _ ⟨i, rfl⟩
+  obtain ⟨D, hD⟩ := exists_localQuotientHilbertSamuel_eq_ncard_sdiff (I i)
   exact ⟨_, ⟨D, rfl⟩, by simp only [hD, g, ofLex_toLex]⟩
+
+/-- In finitely many variables over a field, Hilbert–Samuel functions of power series
+quotients form a well-founded subset of the lexicographic order. -/
+theorem isWF_range_toLex_localQuotientHilbertSamuel (σ K : Type*) [Finite σ] [Field K] :
+    (Set.range fun I : Ideal (MvPowerSeries σ K) ↦ toLex I.localQuotientHilbertSamuel).IsWF :=
+  isWF_range_toLex_localQuotientHilbertSamuel_family (fun _ ↦ K) id
 
 /-- **Lexicographic stabilization of Hilbert–Samuel functions.** In finitely many variables over a
 field, a sequence of ideals `I j` of `K[[X]]` whose Hilbert–Samuel functions are lexicographically

@@ -133,3 +133,55 @@ theorem SmoothOfRelativeDimension.exists_isOpenImmersion_etale_aeval {R : Type u
   rwa [← MvPolynomial.aeval_unique g]
 
 end AlgebraicGeometry
+
+namespace AlgebraicGeometry
+
+open CategoryTheory
+
+universe u
+
+/-- A smooth scheme over a field admits affine étale coordinate charts whose section rings
+are finite-type algebras over the field. -/
+theorem Smooth.exists_isAffineOpen_etale_aeval {k : Type u} [Field k]
+    {X : Scheme.{u}} (f : X ⟶ Spec (.of k)) [Smooth f] (x : X) :
+    ∃ (V : X.affineOpens) (n : ℕ) (z : Fin n → Γ(X, V)), x ∈ V.val ∧
+      let := f.sectionsAlgebra V.val
+      Algebra.FiniteType k Γ(X, V) ∧ (MvPolynomial.aeval (R := k) z).toRingHom.FormallyEtale := by
+  obtain ⟨U, hU, V, hV, hx, e, hf⟩ := (Smooth.iff_forall_exists_isStandardSmooth f).mp ‹_› x
+  have htop : U = ⊤ := by
+    apply top_unique
+    intro y _
+    have hy : y = f x := Subsingleton.elim _ _
+    simpa [hy] using e hx
+  subst U
+  let : Algebra k Γ(X, V) := f.sectionsAlgebra V
+  obtain ⟨n, φ, hφC, hφ⟩ := hf.exists_etale_mvPolynomial
+  let r := (Scheme.ΓSpecIso (.of k)).commRingCatIsoToRingEquiv.symm
+  let rP := MvPolynomial.mapEquiv (Fin n) r
+  let ψ := φ.comp rP.toRingHom
+  have hψ : ψ.Etale := RingHom.Etale.respectsIso.2 φ rP hφ
+  have hψC : ψ.comp MvPolynomial.C = algebraMap k Γ(X, V) := by
+    rw [f.algebraMap_sections]
+    apply RingHom.ext
+    intro a
+    have hr : r a = (Scheme.ΓSpecIso (.of k)).inv a := (rfl)
+    simpa [ψ, rP, hr] using RingHom.congr_fun hφC (r a)
+  let : Algebra (MvPolynomial (Fin n) k) Γ(X, V) := ψ.toAlgebra
+  let : IsScalarTower k (MvPolynomial (Fin n) k) Γ(X, V) :=
+    IsScalarTower.of_algebraMap_eq' hψC.symm
+  let : Algebra.Etale (MvPolynomial (Fin n) k) Γ(X, V) := hψ
+  let z : Fin n → Γ(X, V) := ψ ∘ MvPolynomial.X
+  have he : (MvPolynomial.aeval (R := k) z).toRingHom = ψ := by
+    apply MvPolynomial.ringHom_ext
+    · intro a
+      simpa using (RingHom.congr_fun hψC a).symm
+    · intro i
+      simp [z]
+  have hft : Algebra.FiniteType k Γ(X, V) := Algebra.FiniteType.trans
+    (inferInstance : Algebra.FiniteType k (MvPolynomial (Fin n) k))
+    (inferInstance : Algebra.FiniteType (MvPolynomial (Fin n) k) Γ(X, V))
+  refine ⟨⟨V, hV⟩, n, z, hx, hft, ?_⟩
+  rw [he]
+  exact hψ.formallyEtale
+
+end AlgebraicGeometry
