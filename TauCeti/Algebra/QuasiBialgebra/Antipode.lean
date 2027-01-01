@@ -23,7 +23,10 @@ and respects identities, composition and inverses.
 with transport. The mixed dual triangle recovers its parameter. For a trivial
 associator the two elements are mutual inverses and normalization is invariant
 under unit changes. If the data also satisfy `IsQuasiBialgebra`, normalization
-gives an ordinary Hopf algebra. On ordinary Hopf algebra data,
+gives an ordinary Hopf algebra. `QuasiAntipode.ofHopfAlgebra_toHopfAlgebra`
+recovers the normalization, which is independent of the chosen quasi-antipode
+by `QuasiAntipode.normalize_eq`. Then `QuasiAntipode.existsUnique_changeBy`
+gives a unique unit relating any two quasi-antipodes. On ordinary Hopf algebra data,
 `QuasiAntipode.toHopfAlgebra_ofBialgebra` recovers the original Hopf algebra and
 `QuasiAntipode.existsUnique_changeBy_ofHopfAlgebra` classifies the quasi-antipodes
 on an ordinary Hopf algebra by its units.
@@ -358,6 +361,29 @@ abbrev toHopfAlgebra (hq : IsQuasiBialgebra q) (hΦ : q.Φ = 1) : HopfAlgebra k 
       a.β * (a.S x).unop * a.α :=
   congrArg unop (a.normalize_S_apply hΦ x)
 
+/-- On a quasi-bialgebra with trivial associator all quasi-antipodes normalize to the same one. -/
+theorem normalize_eq (b : QuasiAntipode q) (hq : IsQuasiBialgebra q) (hΦ : q.Φ = 1) :
+    a.normalize hΦ = b.normalize hΦ := by
+  have h : a.toHopfAlgebra hq hΦ = b.toHopfAlgebra hq hΦ :=
+    HopfAlgebra.toBialgebra_injective rfl
+  ext x
+  · have hx := congrArg (fun p : HopfAlgebra k H =>
+      @HopfAlgebra.antipode k H _ _ p.toHopfAlgebraStruct x) h
+    simpa using congrArg op hx
+  · simp
+  · simp
+
+/-- For a trivial associator the ratio of evaluation units gives the change from `a` to `b`. -/
+theorem changeBy_evalUnit_mul_inv (b : QuasiAntipode q) (hq : IsQuasiBialgebra q)
+    (hΦ : q.Φ = 1) : a.changeBy (b.evalUnit hΦ * (a.evalUnit hΦ)⁻¹) = b := by
+  rw [changeBy_mul, ← normalize, a.normalize_eq b hq hΦ, normalize_changeBy_evalUnit]
+
+/-- Any two quasi-antipodes on a quasi-bialgebra with trivial associator differ by a unique unit. -/
+theorem existsUnique_changeBy (b : QuasiAntipode q) (hq : IsQuasiBialgebra q) (hΦ : q.Φ = 1) :
+    ∃! t : Hˣ, a.changeBy t = b := by
+  have h := a.changeBy_evalUnit_mul_inv b hq hΦ
+  exact ⟨_, h, fun _ hu => a.changeBy_injective (hu.trans h.symm)⟩
+
 section Ordinary
 
 open HopfAlgebra
@@ -398,21 +424,26 @@ variable {k H} (b : QuasiAntipode (QuasiData.ofBialgebra k H))
 /-- Normalization on an ordinary Hopf algebra recovers its given antipode. -/
 @[simp] theorem normalize_eq_ofHopfAlgebra :
     b.normalize (QuasiData.ofBialgebra_Φ k H) = ofHopfAlgebra k H := by
-  ext x
-  · have h := congrArg (fun p : HopfAlgebra k H =>
-      @HopfAlgebra.antipode k H _ _ p.toHopfAlgebraStruct x) b.toHopfAlgebra_ofBialgebra
-    simpa using congrArg op h
-  · simp
-  · simp
+  rw [b.normalize_eq (ofHopfAlgebra k H) (QuasiData.isQuasiBialgebra_ofBialgebra k H)]
+  ext x <;> simp
 
 /-- All quasi-antipodes on an ordinary Hopf algebra arise by a unique change of unit. -/
 theorem existsUnique_changeBy_ofHopfAlgebra :
-    ∃! t : Hˣ, (ofHopfAlgebra k H).changeBy t = b := by
-  have h := b.normalize_changeBy_evalUnit (QuasiData.ofBialgebra_Φ k H)
-  rw [normalize_eq_ofHopfAlgebra] at h
-  exact ⟨_, h, fun _ hu => (ofHopfAlgebra k H).changeBy_injective (hu.trans h.symm)⟩
+    ∃! t : Hˣ, (ofHopfAlgebra k H).changeBy t = b :=
+  (ofHopfAlgebra k H).existsUnique_changeBy b (QuasiData.isQuasiBialgebra_ofBialgebra k H)
+    (QuasiData.ofBialgebra_Φ k H)
 
 end Ordinary
+
+/-- The ordinary antipode of the constructed Hopf algebra recovers the normalized
+quasi-antipode after identifying its underlying data with `q`. -/
+@[simp] theorem ofHopfAlgebra_toHopfAlgebra (hq : IsQuasiBialgebra q) (hΦ : q.Φ = 1) :
+    letI := a.toHopfAlgebra hq hΦ
+    (QuasiData.ofBialgebra_toBialgebra hq hΦ ▸ ofHopfAlgebra k H : QuasiAntipode q) =
+      a.normalize hΦ := by
+  refine ext_of_eq _ ?_ (by simp) (by simp)
+  ext x
+  simp
 
 end QuasiAntipode
 
