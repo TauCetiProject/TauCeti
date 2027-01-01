@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Cogeodesic
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Hamilton
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
-import Mathlib.Analysis.Calculus.Deriv.Prod
 import TauCeti.Geometry.Manifold.Flow.Diffeomorph
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
 import TauCeti.Geometry.Manifold.IntegralCurve.Prod

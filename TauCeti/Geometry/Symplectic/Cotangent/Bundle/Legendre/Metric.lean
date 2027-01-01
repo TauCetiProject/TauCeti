@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Gradien
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Riesz
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Cogeodesic
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Hyperregular
+import TauCeti.Geometry.Manifold.Riemannian.Gradient.Nondegenerate
 import TauCeti.Geometry.Manifold.VectorBundle.ZeroSection
 
 /-!
@@ -253,14 +254,6 @@ open _root_.TauCeti.Manifold
 variable [FiniteDimensional ℝ E] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
-/-- The sharp of a covector for a Riemannian metric is its Riesz dual. -/
-theorem sharp_ofRiemannianBundle (x : M) (φ : TangentSpace I x →L[ℝ] ℝ) :
-    (ContMDiffNondegenerateMetric.ofRiemannianBundle I M).sharp x φ =
-      Riemannian.Tensor.rieszDual (I := I) x φ :=
-  ((ContMDiffNondegenerateMetric.eq_sharp_iff _ _ _ _).2 fun w ↦ by
-    rw [ContMDiffNondegenerateMetric.ofRiemannianBundle_apply, Riemannian.Tensor.inner_rieszDual,
-      ContinuousLinearMap.coe_coe]).symm
-
 /-- **The Legendre map of a Riemannian mechanical Lagrangian inverts the Riesz isomorphism:** it
 sends the Riesz dual of a covector `p` back to `p`. -/
 @[simp]
@@ -268,7 +261,7 @@ theorem legendreMap_mechanicalLagrangian_ofRiemannianBundle_rieszDual (V : M →
     (p : CotangentBundle I M) :
     legendreMap (mechanicalLagrangian (ContMDiffNondegenerateMetric.ofRiemannianBundle I M) V)
         (TotalSpace.mk' E p.proj (Riemannian.Tensor.rieszDual (I := I) p.proj p.snd)) = p := by
-  rw [← sharp_ofRiemannianBundle]
+  rw [← ContMDiffNondegenerateMetric.sharp_ofRiemannianBundle]
   exact (ContMDiffNondegenerateMetric.ofRiemannianBundle I M).legendreMap_mechanicalLagrangian_sharp
     V p
 
@@ -296,8 +289,9 @@ theorem kineticHamiltonian_ofRiemannianBundle :
     (ContMDiffNondegenerateMetric.ofRiemannianBundle I M).kineticHamiltonian =
       CotangentBundle.kineticEnergy I M := by
   funext p
-  rw [ContMDiffNondegenerateMetric.kineticHamiltonian_eq_apply_sharp, sharp_ofRiemannianBundle,
-    CotangentBundle.kineticEnergy_apply, Riemannian.Tensor.norm_sq_eq_apply_rieszDual]
+  rw [ContMDiffNondegenerateMetric.kineticHamiltonian_eq_apply_sharp,
+    ContMDiffNondegenerateMetric.sharp_ofRiemannianBundle, CotangentBundle.kineticEnergy_apply,
+    Riemannian.Tensor.norm_sq_eq_apply_rieszDual]
   ring
 
 end Riemannian
