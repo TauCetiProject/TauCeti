@@ -475,6 +475,14 @@ theorem flagBundleπ_toBase (i : Fin n) :
     rw [flagBundleι_flagBundleπ_assoc, grassmannianι_toBase, flagSchemeπ_toSpec_assoc,
       flagBundleι_toBase]
 
+variable {E q} in
+/-- The `i`th step of a morphism `F` to the flag bundle over `g` is a morphism to the relative
+Grassmannian over `g`. -/
+theorem comp_flagBundleπ_toBase {T : Scheme.{u}} {g : T ⟶ X} {F : T ⟶ E.flagBundle q}
+    (hF : F ≫ E.flagBundleToBase q = g) (i : Fin n) :
+    (F ≫ E.flagBundleπ q i) ≫ E.grassmannianToBase (q i) = g := by
+  rw [Category.assoc, flagBundleπ_toBase, hF]
+
 /-- **The projection over an affine open.** For an affine open `U` of `X`, the part of the flag
 bundle over the part of the relative Grassmannian of the `i`th step over `U` is the flag scheme of
 `Γ(E, U)`, mapping to the Grassmannian of `Γ(E, U)` by `flagSchemeπ`. -/
