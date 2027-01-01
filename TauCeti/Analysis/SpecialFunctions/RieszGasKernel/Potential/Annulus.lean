@@ -33,13 +33,15 @@ open scoped Pointwise Topology
 
 namespace TauCeti
 
-variable {E : Type*} [NormedAddCommGroup E]
+variable {E : Type*}
 
 /-- The annulus with inner radius `R` and outer radius `2 * R`. -/
 private def gasAnnulus (E : Type*) [Norm E] (R : ℝ) : Set E :=
   (fun x : E ↦ ‖x‖) ⁻¹' Ioo R (2 * R)
 
-variable [NormedSpace ℝ E] {s : ℝ}
+section Seminormed
+
+variable [SeminormedAddCommGroup E] [NormedSpace ℝ E] {s : ℝ}
 
 private theorem smul_gasAnnulus_one {R : ℝ} (hR : 0 < R) :
     R • gasAnnulus E 1 = gasAnnulus E R := by
@@ -67,13 +69,12 @@ private theorem continuousAt_setIntegral_annulus_toReal_gasKernel_sub (hs : 0 < 
   refine (hk.continuousOn.rpow_const fun p hp ↦ Or.inl ?_).div_const s
   have ha := mem_ball_zero_iff.mp hp.1
   have hx : 1 ≤ ‖p.2‖ := (closure_preimage_norm_Ioo_subset hp.2).1
-  refine norm_ne_zero_iff.mpr (sub_ne_zero.mpr fun h ↦ ?_)
-  rw [← h] at ha
-  exact (not_lt_of_ge hx) ha
+  exact ((sub_pos.mpr (ha.trans_le hx)).trans_le (norm_sub_norm_le p.2 p.1)).ne'
 
 /-- The integral of the positive-exponent gas kernel over an open annulus with radii `0 < a < b`
 is positive for a measure finite on compact sets and positive on nonempty open sets. -/
-theorem setIntegral_annulus_toReal_gasKernel_pos [Nontrivial E] [ρ.IsOpenPosMeasure] (hs : 0 < s)
+theorem setIntegral_annulus_toReal_gasKernel_pos [NontrivialTopology E] [ρ.IsOpenPosMeasure]
+    (hs : 0 < s)
     {a b : ℝ} (ha : 0 < a) (hab : a < b) :
     0 < ∫ x in {x : E | a < ‖x‖ ∧ ‖x‖ < b}, (gasKernel s x).toReal ∂ρ := by
   let A := {x : E | a < ‖x‖ ∧ ‖x‖ < b}
@@ -94,6 +95,9 @@ theorem setIntegral_annulus_toReal_gasKernel_pos [Nontrivial E] [ρ.IsOpenPosMea
 
 end
 
+end Seminormed
+
+variable [NormedAddCommGroup E] [NormedSpace ℝ E] {s : ℝ}
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
     {ρ : Measure E} [ρ.IsAddHaarMeasure]
 

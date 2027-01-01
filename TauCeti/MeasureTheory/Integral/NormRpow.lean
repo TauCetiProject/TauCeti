@@ -779,8 +779,8 @@ theorem integrable_norm_sub_rpow_mul_norm_and_integral_le {F : Type*} [NormedAdd
   ring
 
 /-- Every real power of the distance to `x` is integrable on the open annulus `a < ‖x - y‖ < b`
-with inner radius `a > 0` for a measure finite on compact sets in a proper normed group. -/
-theorem integrableOn_annulus_norm_sub_rpow {E : Type*} [NormedAddCommGroup E] [ProperSpace E]
+with inner radius `a > 0` for a measure finite on compact sets in a proper seminormed group. -/
+theorem integrableOn_annulus_norm_sub_rpow {E : Type*} [SeminormedAddCommGroup E] [ProperSpace E]
     [MeasurableSpace E] [OpensMeasurableSpace E] {mu : Measure E} [IsFiniteMeasureOnCompacts mu]
     (s : ℝ) (x : E) {a : ℝ} (ha : 0 < a) (b : ℝ) :
     IntegrableOn (fun y : E => ‖x - y‖ ^ s) (ball x b \ closedBall x a) mu := by
@@ -789,7 +789,8 @@ theorem integrableOn_annulus_norm_sub_rpow {E : Type*} [NormedAddCommGroup E] [P
       fun y hy => Or.inl ?_
     have hy : a ≤ ‖x - y‖ := by simpa [dist_eq_norm, norm_sub_rev] using hy.2
     exact (ha.trans_le hy).ne'
-  exact (hcont.integrableOn_compact ((isCompact_closedBall x b).diff isOpen_ball)).mono_set
+  exact (hcont.integrableOn_compact' ((isCompact_closedBall x b).diff isOpen_ball)
+    (measurableSet_closedBall.diff measurableSet_ball)).mono_set
     (sdiff_subset_sdiff ball_subset_closedBall ball_subset_closedBall)
 
 /-- The integral of the critical kernel `x ↦ ‖x‖ ^ (-dim E)` over the open annulus
