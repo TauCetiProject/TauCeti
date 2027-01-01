@@ -129,8 +129,7 @@ theorem totalTameHom_surjective (he : Function.Surjective e)
         refine absurd ?_ (DFinsupp.mem_support_iff.1 hw)
         rw [DirectSum.sub_apply, totalTameHom_apply, sub_eq_zero]
         obtain rfl | hwe := eq_or_ne w (e m)
-        · rw [DirectSum.of_eq_same]
-          exact congrArg Additive.ofMul hy
+        · rw [DirectSum.of_eq_same, toMul_ofMul, hy, ofMul_toMul]
         · rw [DirectSum.of_eq_of_ne _ _ _ hwe, toMul_ofMul, (w.algebraicK2TameHom_eq_one_iff).2
             (algebraicK2TameSymbolHom_eq_one_of_mem_tateFiltration (by simp [hwe, hwm]) hx),
             ofMul_one]

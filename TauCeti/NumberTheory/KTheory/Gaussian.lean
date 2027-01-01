@@ -80,10 +80,10 @@ namespace TauCeti.AlgebraicK2
 variable {K : Type*} [Field K] [NumberField K] [IsCyclotomicExtension {4} ℚ K]
 
 variable (K) in
-/-- The Steinberg symbols of the units of `ℤ[i]` are trivial in `K₂(ℤ[i])`: the units are the
-powers of `i`, and `{i, i} = 1`. -/
+/-- The Steinberg symbols of the units of `ℤ[i]` are trivial in `K₂(ℤ[i])`. -/
 theorem symbolSubgroup_ringOfIntegers_eq_bot_of_four : symbolSubgroup (𝓞 K) = ⊥ := by
   have hζ := IsCyclotomicExtension.zeta_spec 4 ℚ K
+  -- the units are the powers of `i`, and `{i, i} = 1`
   rw [symbolSubgroup_eq_zpowers hζ.mem_zpowers_unit_toInteger_of_four,
     steinbergSymbol_self_eq_one_of_sq_eq_neg_one, Subgroup.zpowers_one_eq_bot]
   exact Units.ext (by simpa using hζ.toInteger_isPrimitiveRoot.sq_eq_neg_one)
@@ -158,19 +158,6 @@ private theorem unitResidue_image_smallUnits_two
   rw [Set.coe_unitResidue_of_algebraMap_eq hv hyc,
     ← (Ideal.Quotient.mk_eq_mk_iff_sub_mem _ _).2 hxy, hx, RingEquiv.apply_symm_apply]
 
-variable (S v) in
-/-- Since `ℤ[i]` is principal, some unit away from `S ∪ {v}` has order one at `v`. -/
-private theorem exists_mem_unit_insert_and_ord_eq_one :
-    ∃ π : Kˣ, π ∈ (insert v S).unit K ∧ (v.valuation K).ord (π : K) = 1 := by
-  have := isPrincipalIdealRing_ringOfIntegers_four K
-  obtain ⟨p, hp⟩ := IsPrincipalIdealRing.principal v.asIdeal
-  rw [submodule_span_eq] at hp
-  have hpK : algebraMap (𝓞 K) K p ≠ 0 :=
-    (map_ne_zero_iff _ (FaithfulSMul.algebraMap_injective (𝓞 K) K)).2
-      fun h ↦ v.ne_bot (by simpa [h] using hp)
-  exact ⟨_, Set.mem_unit_insert_and_ord_eq_one_of_span_singleton_eq hp.symm
-    (π := Units.mk0 _ hpK) rfl⟩
-
 /-- The prime `v = (1 + i)` of norm `2` is the first one: no other prime has norm at most `2`. -/
 private theorem eq_empty_of_absNorm_eq_two
     (hS' : ∀ w ∈ S, absNorm w.asIdeal ≤ absNorm v.asIdeal) (hv : v ∉ S)
@@ -185,8 +172,7 @@ private theorem eq_empty_of_absNorm_eq_two
     le_antisymm (hq ▸ hS' w hw) (one_lt_absNorm w.ne_bot w.isPrime.ne_top)
   rwa [← HeightOneSpectrum.ext ((hspan hw2).trans (hspan hq).symm)]
 
-/-- If `v = (1 + i)`, then Tate's subgroup of the units of `ℤ[i]` contains `i`, since `i - 1`
-generates `v`. So it contains all units. -/
+/-- If `v` has norm `2`, then Tate's subgroup of the units of `ℤ[i]` is the whole group. -/
 private theorem tateUnitSubgroup_empty_eq_top (hq : absNorm v.asIdeal = 2) {π : Kˣ}
     (hπ : π ∈ (insert v ∅ : Set (HeightOneSpectrum (𝓞 K))).unit K)
     (hπv : (v.valuation K).ord (π : K) = 1) :
@@ -195,6 +181,7 @@ private theorem tateUnitSubgroup_empty_eq_top (hq : absNorm v.asIdeal = 2) {π :
   let i := (hζ.toInteger_isPrimitiveRoot.isUnit four_ne_zero).unit
   let u : (∅ : Set (HeightOneSpectrum (𝓞 K))).unit K :=
     ⟨Units.map (algebraMap (𝓞 K) K) i, (Set.mem_unit_empty_iff K).2 ⟨i, rfl⟩⟩
+  -- Tate's subgroup contains `i`, since `i - 1 ∈ v` has norm `2 < 2²`
   have hu : u / 1 ∈ tateUnitSubgroup (∅ : Set (HeightOneSpectrum (𝓞 K))) π := by
     have hi : hζ.toInteger - 1 = ((-1 : ℤ) : 𝓞 K) + (1 : ℤ) * hζ.toInteger := by push_cast; ring
     refine div_mem_tateUnitSubgroup_of_absNorm_lt_sq (fun w hw ↦ ?_) hπ hπv (x := hζ.toInteger)
@@ -224,7 +211,10 @@ theorem tateGradedResidue_bijective_of_four
     (hS : ∀ w : HeightOneSpectrum (𝓞 K), absNorm w.asIdeal < absNorm v.asIdeal → w ∈ S)
     (hS' : ∀ w ∈ S, absNorm w.asIdeal ≤ absNorm v.asIdeal) (hv : v ∉ S) :
     Function.Bijective (tateGradedResidue K hv) := by
-  obtain ⟨π, hπ, hπv⟩ := exists_mem_unit_insert_and_ord_eq_one S v
+  have := isPrincipalIdealRing_ringOfIntegers_four K
+  obtain ⟨-, π, -, -, hπ, hπv⟩ :=
+    Set.exists_mem_unit_insert_and_ord_eq_one_of_isPrincipal (K := K) S
+      (IsPrincipalIdealRing.principal v.asIdeal)
   have himage := unitResidue_image_smallUnits_two hS hv
   have h1 := one_lt_absNorm v.ne_bot v.isPrime.ne_top
   have h3 := absNorm_mod_four_ne_three_of_four v.asIdeal

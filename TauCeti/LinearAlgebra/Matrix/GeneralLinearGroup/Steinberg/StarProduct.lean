@@ -397,10 +397,10 @@ theorem steinbergSymbol_zpow_right {u v : Rˣ} (h : Commute u v) (n : ℤ) :
   rw [← steinbergSymbol_inv (h.symm.zpow_left n), steinbergSymbol_zpow_left h.symm, ← inv_zpow,
     steinbergSymbol_inv]
 
-/-- The Steinberg symbol `{u, u}` of a square root `u` of `-1` is trivial: it equals
-`{u, -1} = {u, u²} = {u, u}²`. -/
+/-- The Steinberg symbol `{u, u}` of a square root `u` of `-1` is trivial. -/
 theorem steinbergSymbol_self_eq_one_of_sq_eq_neg_one {u : Rˣ} (hu : u ^ 2 = -1) :
     steinbergSymbol u u (Commute.refl u) = 1 := by
+  -- `{u, u} = {u, -1} = {u, u²} = {u, u}²`
   have h := steinbergSymbol_self u
   simp only [← hu, sq, steinbergSymbol_mul_right (Commute.refl u) (Commute.refl u)
     (Commute.refl u)] at h

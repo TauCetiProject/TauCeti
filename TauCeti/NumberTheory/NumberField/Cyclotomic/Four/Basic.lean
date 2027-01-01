@@ -27,10 +27,11 @@ import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
 # Basic facts about the Gaussian integers as a ring of integers
 
 Let `K = ℚ(i)` be given as a number field with `IsCyclotomicExtension {4} ℚ K`, so that
-`𝓞 K = ℤ[i]` for a primitive fourth root of unity `i`. This file records the elementary facts
-about `ℤ[i]` that the primary normalisation of quartic reciprocity is computed with. The
-coordinates of `ℤ[i]` in the basis `1, i` are described for every quadratic cyclotomic field in
-`TauCeti.NumberTheory.NumberField.Cyclotomic.Quadratic`.
+`𝓞 K = ℤ[i]` for a primitive fourth root of unity `i`. This file records elementary facts about
+`ℤ[i]`: coordinates, norms, units, division with remainder, and the behaviour of rational primes.
+They are used for the primary normalisation of quartic reciprocity and for the tame kernel of
+`ℚ(i)`. The coordinates of `ℤ[i]` in the basis `1, i` are described for every quadratic cyclotomic
+field in `TauCeti.NumberTheory.NumberField.Cyclotomic.Quadratic`.
 
 * `TauCeti.one_add_pow_four_of_sq_eq_neg_one`: for a square root `x` of `-1` in a commutative
   ring, `(1 + x)⁴ = -4`;
@@ -428,9 +429,9 @@ namespace Ideal
 
 variable {K : Type*} [Field K] [NumberField K] [IsCyclotomicExtension {4} ℚ K]
 
-/-- The absolute norm of an ideal of `𝓞 K = ℤ[i]` is not `3` modulo `4`: an ideal of odd norm has
-norm `1` modulo `4`, by `NumberField.absNorm_modEq_one`. -/
+/-- The absolute norm of an ideal of `𝓞 K = ℤ[i]` is not `3` modulo `4`. -/
 theorem absNorm_mod_four_ne_three_of_four (I : Ideal (𝓞 K)) : absNorm I % 4 ≠ 3 := fun h ↦ by
+  -- an ideal of odd norm has norm `1` modulo `4`
   have h1 := NumberField.absNorm_modEq_one (n := 4) (𝔞 := I) (by
     rw [Nat.Coprime, Nat.gcd_comm, Nat.gcd_rec, h]
     rfl)
