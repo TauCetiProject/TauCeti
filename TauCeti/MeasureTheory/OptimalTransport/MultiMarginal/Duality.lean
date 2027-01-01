@@ -338,8 +338,9 @@ a continuous real cost `c` on their product, the infimum of the costs `∫ c dγ
 multi-marginal couplings `γ` is the least upper bound of the values `∑ i, ∫ φ i dμ i` of the
 families of continuous potentials with `∑ i, φ i (x i) ≤ c x` for every configuration `x`.
 
-The index type is nonempty: with no marginals the dual has no variables, and its value `0` misses
-a positive cost on the one-point product. -/
+The index type is nonempty, so that every multi-coupling is a probability measure. With no
+marginals, every measure on the one-point product is a multi-coupling; for a negative cost the
+primal values of the finite measures are then unbounded below, while no family is feasible. -/
 theorem exists_isGLB_integral_isLUB_sum_integral_continuous [Nonempty ι] (hc : Continuous c) :
     ∃ V : ℝ, IsGLB {r | ∃ γ, Measure.IsMultiCoupling γ μ ∧ ∫ x, c x ∂γ = r} V ∧
       IsLUB {r | ∃ φ : ∀ i, X i → ℝ, (∀ i, Continuous (φ i)) ∧ (∀ x, ∑ i, φ i (x i) ≤ c x) ∧
