@@ -66,7 +66,7 @@ theorem isCocharacterLattice_cocharacterTangent
     (Module.forall_dual_apply_eq_zero_iff ℤ (x - x')).mp (fun y ↦ by
       simpa [sub_eq_zero] using congrFun h y) |> sub_eq_zero.mp
   have hspan : LinearMap.range (BialgHom.tangentVector π) ≤ Submodule.span k (Set.range d) :=
-    π.range_tangentVector_le_span
+    π.range_tangentVector_eq_span.le
   suffices hd : IsCocharacterLattice k d by
     convert hd.map Derivation.cotangentDualLieEquiv
     exact AddMonoidHom.ext fun y ↦ (BialgHom.cocharacterTangent_apply π y).trans

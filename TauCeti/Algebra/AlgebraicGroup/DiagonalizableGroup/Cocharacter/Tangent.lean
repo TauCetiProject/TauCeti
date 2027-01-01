@@ -38,8 +38,9 @@ vectors of all weights congruent to `n` modulo `p`.
 * `BialgHom.cocharacterTangent_injective`: in characteristic zero, `y` is determined by the
   derivative of `λ_y`, if `D(X)` is a closed subgroup.
 * `BialgHom.lie_cocharacterTangent_cocharacterTangent`: these derivatives commute.
-* `BialgHom.range_tangentVector_le_span`: these derivatives span the image of the differential of
-  `π`, if `X` is finitely generated and free.
+* `BialgHom.span_range_cocharacterTangent`: these derivatives span the image of the differential of
+  `π`, if `X` is finitely generated and free. `BialgHom.range_tangentVector_eq_span` is the same
+  statement in the dual of the cotangent space.
 * `BialgHom.iSup_eigenspace_cocharacterTangent`: on a representation, the eigenspaces of the
   derivative of `λ_y` at the integers span.
 * `BialgHom.cocharacterWeightSpace_eq_eigenspace_cocharacterTangent`: over a domain of
@@ -107,11 +108,13 @@ theorem lie_cocharacterTangent_cocharacterTangent (y y' : Dual ℤ X) :
   rw [cocharacterTangent_apply, cocharacterTangent_apply, ← Derivation.cotangentLinearEquiv_bracket,
     lie_tangentVector_tangentVector, map_zero]
 
-/-- The image of the differential of `π : D(X) → G` is spanned by the derivatives of the
-cocharacters, if `X` is a finitely generated free group. This holds in every characteristic. -/
-theorem range_tangentVector_le_span [Module.Free ℤ X] [Module.Finite ℤ X] :
-    LinearMap.range (tangentVector π) ≤ Submodule.span R
+/-- The image of the differential of `π : D(X) → G`, in the dual of the cotangent space, is spanned
+by the derivatives of the cocharacters, if `X` is a finitely generated free group. This holds in
+every characteristic. -/
+theorem range_tangentVector_eq_span [Module.Free ℤ X] [Module.Finite ℤ X] :
+    LinearMap.range (tangentVector π) = Submodule.span R
       (Set.range fun y : Dual ℤ X ↦ tangentVector π (Algebra.linearMap ℤ R ∘ₗ y)) := by
+  refine le_antisymm ?_ (Submodule.span_le.mpr (by rintro _ ⟨y, rfl⟩; exact ⟨_, rfl⟩))
   rintro _ ⟨c, rfl⟩
   let b := Free.chooseBasis ℤ X
   have hc : c = ∑ i, c (b i) • (Algebra.linearMap ℤ R ∘ₗ b.coord i) := b.ext fun j ↦ by
@@ -120,6 +123,22 @@ theorem range_tangentVector_le_span [Module.Free ℤ X] [Module.Finite ℤ X] :
   exact Submodule.sum_mem _ fun i _ ↦ by
     rw [map_smul]
     exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨b.coord i, rfl⟩)
+
+/-- The derivatives of the cocharacters through `D(X)` span the image of the differential of
+`π : D(X) → G`, if `X` is a finitely generated free group. This holds in every characteristic. -/
+theorem span_range_cocharacterTangent [Module.Free ℤ X] [Module.Finite ℤ X] :
+    Submodule.span R (Set.range (cocharacterTangent π)) =
+      LinearMap.range (derivationComp (B := R) π) := by
+  have h := congrArg (Submodule.map (Derivation.cotangentLinearEquiv (R := R) (A := H)
+    (B := R)).toLinearMap) (range_tangentVector_eq_span π)
+  rw [Submodule.map_span, ← Set.range_comp] at h
+  refine (congrArg (fun f ↦ Submodule.span R (Set.range f))
+    (funext (cocharacterTangent_apply π))).trans (h.symm.trans (Submodule.ext fun d ↦ ?_))
+  simp only [Submodule.mem_map, LinearMap.mem_range, exists_exists_eq_and,
+    LinearEquiv.coe_toLinearMap, cotangentLinearEquiv_tangentVector]
+  rw [← (DiagonalizableGroup.tangentLinearEquiv R X R).symm.surjective.exists
+    (p := fun c ↦ derivationComp (B := R) π c = d)]
+  exact LinearMap.mem_range.symm
 
 variable (V : Type*) [AddCommGroup V] [Module R V] [Comodule R H V]
 

@@ -67,8 +67,8 @@ action. This is how a weight is read off a coordinate of a vector in an explicit
 * `TauCeti.lie_mem_biSup_iInf_eigenspace_toEnd_intCast`: the same for integral eigenvalues in an
   additive subsemigroup.
 * `TauCeti.lie_mem_iSup_iInf_eigenspace_toEnd`: the same for all integral eigenvalues.
-* `TauCeti.lie_mem_iSup_eigenspace_toEnd_add_one`: a sum of `ad h`-eigenvectors with positive
-  integer eigenvalues raises the filtration of a module by the integer eigenvalues of `h`.
+* `TauCeti.lie_mem_iSup_eigenspace_toEnd_add`: the bracket adds the degrees of the filtrations of
+  `L` and of a module by the integer eigenvalues of `h`.
 * `TauCeti.mem_iSup_eigenspace_of_lie_add_eq_smul`: over a field, perturbing `h`, diagonalizable
   with integer eigenvalues, by such a sum moves its eigenvectors up in this filtration.
 * `LieEquiv.apply_mem_iInf_eigenspace_of_symm_apply`: an automorphism whose inverse acts on the
@@ -198,23 +198,21 @@ theorem lie_mem_iSup_iInf_eigenspace_toEnd {x : L} {m : M}
   simpa using lie_mem_biSup_iInf_eigenspace_toEnd_intCast (S := ⊤) (by simpa using hx)
     (by simpa using hm)
 
-/-- **An element of positive degree raises the filtration by integer eigenvalues.** If `x` is a sum
-of eigenvectors of `ad h` with positive integer eigenvalues, and `m` is a sum of eigenvectors of `h`
-with integer eigenvalues at least `n`, then `⁅x, m⁆` is a sum of eigenvectors of `h` with integer
-eigenvalues at least `n + 1`. -/
-theorem lie_mem_iSup_eigenspace_toEnd_add_one {h x : L} {m : M} {n : ℤ}
-    (hx : x ∈ ⨆ (j : ℤ) (_ : 0 < j), (ad R L h).eigenspace (j : R))
+/-- **The bracket adds degrees in the filtrations by integer eigenvalues.** If `x` is a sum of
+eigenvectors of `ad h` with integer eigenvalues at least `a`, and `m` is a sum of eigenvectors of
+`h` with integer eigenvalues at least `n`, then `⁅x, m⁆` is a sum of eigenvectors of `h` with
+integer eigenvalues at least `a + n`. -/
+theorem lie_mem_iSup_eigenspace_toEnd_add {h x : L} {m : M} {a n : ℤ}
+    (hx : x ∈ ⨆ (j : ℤ) (_ : a ≤ j), (ad R L h).eigenspace (j : R))
     (hm : m ∈ ⨆ (i : ℤ) (_ : n ≤ i), (toEnd R L M h).eigenspace (i : R)) :
-    ⁅x, m⁆ ∈ ⨆ (i : ℤ) (_ : n + 1 ≤ i), (toEnd R L M h).eigenspace (i : R) := by
+    ⁅x, m⁆ ∈ ⨆ (i : ℤ) (_ : a + n ≤ i), (toEnd R L M h).eigenspace (i : R) := by
   rw [iSup_subtype'] at hx hm
   induction hx using Submodule.iSup_induction' with
   | mem j x hx =>
     induction hm using Submodule.iSup_induction' with
     | mem i m hm =>
       refine Submodule.mem_iSup_of_mem (j + i : ℤ) (Submodule.mem_iSup_of_mem ?_ ?_)
-      · have := j.property
-        have := i.property
-        omega
+      · exact add_le_add j.property i.property
       · simpa only [Int.cast_add] using lie_mem_eigenspace_toEnd_add hx hm
     | zero => simp
     | add m₁ m₂ _ _ h₁ h₂ => rw [lie_add]; exact add_mem h₁ h₂
@@ -244,6 +242,8 @@ theorem mem_iSup_eigenspace_of_lie_add_eq_smul {k L V : Type*} [Field k] [LieRin
     · rw [sub_self, zero_smul]
       exact zero_mem _
     · exact Submodule.smul_mem _ _ (Submodule.mem_iSup_of_mem m (Submodule.mem_iSup_of_mem hm hv))
+  have hu' : u ∈ ⨆ (j : ℤ) (_ : 1 ≤ j), (ad k L h).eigenspace (j : k) := by
+    simpa only [Int.lt_iff_add_one_le, zero_add] using hu
   have hmono : Antitone F := fun a b hab ↦ iSup₂_le fun m hm ↦
     le_iSup₂_of_le (f := fun (m : ℤ) (_ : a ≤ m) ↦ (toEnd k L V h).eigenspace (m : k)) m
       (hab.trans hm) le_rfl
@@ -262,7 +262,8 @@ theorem mem_iSup_eigenspace_of_lie_add_eq_smul {k L V : Type*} [Field k] [LieRin
       rw [← add_assoc] at hj ⊢
       have hwj := ih (by omega)
       have h₁ : ((n : k) - ((a + j : ℤ) : k)) • w ∈ F (a + j + 1) := by
-        have := add_mem (hF _ hwj) (lie_mem_iSup_eigenspace_toEnd_add_one hu hwj)
+        have := add_mem (hF _ hwj) (add_comm 1 (a + j : ℤ) ▸
+          lie_mem_iSup_eigenspace_toEnd_add hu' hwj)
         rwa [sub_add_eq_add_sub, ← add_lie, hw, ← sub_smul] at this
       refine (Submodule.smul_mem_iff _ ?_).mp h₁
       rw [sub_ne_zero, Int.cast_injective.ne_iff]

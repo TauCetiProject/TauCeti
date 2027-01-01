@@ -42,9 +42,10 @@ The first statement is the case of the top ideal in
   acts nilpotently.
 * `TauCeti.exists_ne_zero_forall_lie_lie_eq_zero`: a nonzero finite-dimensional module has a nonzero
   vector that all brackets kill.
-* `TauCeti.derivedSeries_le_nilradical_of_isSolvable`: it is contained in the nilradical.
-* `TauCeti.isSolvable_of_forall_lie_mem_of_isNilpotent`: a Lie algebra stabilizing every submodule
-  stable under a nilpotently acting one is solvable.
+* `TauCeti.derivedSeries_le_nilradical_of_isSolvable`: the derived algebra of a finite-dimensional
+  solvable Lie algebra is contained in the nilradical.
+* `TauCeti.isSolvable_of_forall_lie_mem_of_isNilpotent`: a Lie algebra acting faithfully and
+  stabilizing every submodule stable under a nilpotently acting subalgebra is solvable.
 * `IsNilpotent.traceForm_eq_zero_of_isSolvable`: in characteristic zero, an element acting
   nilpotently is orthogonal to a solvable Lie algebra for the trace form.
 
@@ -98,16 +99,15 @@ theorem derivedSeries_le_nilradical_of_isSolvable [IsSolvable L] [FiniteDimensio
 
 /-- Let `L` act faithfully on `V`, let `U` be a Lie subalgebra of `L` such that `V` is a nilpotent
 `U`-module, and let `M` be a Lie subalgebra which stabilizes every submodule of `V` that `U`
-stabilizes. Then `M` is solvable.
-
-Let `W i` be the lower central series of `V` as a `U`-module. Modulo `W (i + 1)`, every vector of
-`W i` is an eigenvector of `M`. So the derived algebra of `M` maps `W i` into `W (i + 1)`, and by
-induction the `(j + 1)`-st derived algebra maps `W i` into `W (i + j + 1)`. -/
+stabilizes. Then `M` is solvable. -/
 theorem isSolvable_of_forall_lie_mem_of_isNilpotent {R L V : Type*} [CommRing R] [LieRing L]
     [LieAlgebra R L] [AddCommGroup V] [Module R V] [LieRingModule L V] [LieModule R L V]
     [IsFaithful R L V] {U M : LieSubalgebra R L} [LieModule.IsNilpotent U V]
     (h : ∀ W : Submodule R V, (∀ u ∈ U, ∀ w ∈ W, ⁅u, w⁆ ∈ W) → ∀ m ∈ M, ∀ w ∈ W, ⁅m, w⁆ ∈ W) :
     IsSolvable M := by
+  -- Let `W i` be the lower central series of `V` as a `U`-module. Modulo `W (i + 1)`, every vector
+  -- of `W i` is an eigenvector of `M`. So the derived algebra of `M` maps `W i` into `W (i + 1)`,
+  -- and by induction the `(j + 1)`-st derived algebra maps `W i` into `W (i + j + 1)`.
   let W (i : ℕ) : Submodule R V := (lowerCentralSeries R U V i).toSubmodule
   have hW : Antitone W := fun _ _ hij ↦ antitone_lowerCentralSeries R U V hij
   have hU (i : ℕ) {u : L} (hu : u ∈ U) {w : V} (hw : w ∈ W i) : ⁅u, w⁆ ∈ W (i + 1) := by
@@ -159,22 +159,22 @@ theorem isSolvable_of_forall_lie_mem_of_isNilpotent {R L V : Type*} [CommRing R]
   simpa [W, hn] using this
 
 /-- **A nilpotently acting element of a solvable Lie algebra is orthogonal to the whole algebra**
-for the trace form of a representation in characteristic zero. If the representation is
-finite-dimensional, the element spans together with the derived algebra an ideal acting nilpotently.
-Otherwise all traces are zero by convention. -/
+for the trace form of a representation in characteristic zero. On an infinite-dimensional
+representation all traces are zero by convention. -/
 theorem _root_.IsNilpotent.traceForm_eq_zero_of_isSolvable [IsSolvable L] {M : Type*}
     [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M] {x : L}
     (hx : IsNilpotent (toEnd K L M x)) (y : L) :
     traceForm K L M x y = 0 := by
   by_cases hM : Module.Finite K M; swap
   · rw [traceForm_apply_apply, LinearMap.trace_eq_zero_of_not_finite hM, LinearMap.zero_apply]
+  -- The element spans together with the derived algebra `D` an ideal `I` acting nilpotently.
   let D : LieIdeal K L := ⁅(⊤ : LieIdeal K L), (⊤ : LieIdeal K L)⁆
   let I : LieIdeal K L :=
     { (K ∙ x) ⊔ D.toSubmodule with
       lie_mem := fun {z m} _ ↦ Submodule.mem_sup_right
         (LieSubmodule.lie_mem_lie (LieSubmodule.mem_top z) (LieSubmodule.mem_top m)) }
   have : IsSolvable (⊤ : LieIdeal K L) := inferInstance
-  refine traceForm_eq_zero_of_mem_lieIdeal (I := I) (fun z hz ↦ ?_)
+  refine traceForm_eq_zero_of_forall_isNilpotent_of_mem_lieIdeal (I := I) (fun z hz ↦ ?_)
     (Submodule.mem_sup_left (Submodule.mem_span_singleton_self x)) y
   exact D.isNilpotent_toEnd_of_mem_span_singleton_sup
     (fun z hz ↦ LieIdeal.isNilpotent_toEnd_of_mem_lie_solvable _ M hz) hx hz

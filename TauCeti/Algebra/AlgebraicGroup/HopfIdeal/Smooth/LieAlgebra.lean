@@ -123,6 +123,16 @@ theorem _root_.TauCeti.FiniteTypeCommHopfAlgCat.derivationComp_identityComponent
         (H.identityComponentLieEquiv.symm d) = d := by
   rw [← FiniteTypeCommHopfAlgCat.identityComponentLieEquiv_apply, LieEquiv.apply_symm_apply]
 
+/-- A tangent vector `d` of the identity component is the one attached to its image in the Lie
+algebra of the group. -/
+@[simp]
+theorem _root_.TauCeti.FiniteTypeCommHopfAlgCat.identityComponentLieEquiv_symm_derivationComp
+    (d : Derivation k (FiniteTypeCommHopfAlgCat.identityComponent H) (Bialgebra.CounitAlgebra k
+      (FiniteTypeCommHopfAlgCat.identityComponent H) k)) :
+    H.identityComponentLieEquiv.symm (derivationComp (B := k) (Bialgebra.Quotient.mkBialgHom
+      (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H)).toIdeal) d) = d := by
+  rw [← FiniteTypeCommHopfAlgCat.identityComponentLieEquiv_apply, LieEquiv.symm_apply_apply]
+
 /-- A homomorphism from an affine group of finite type over a field and its restriction to the
 identity component have the same image on Lie algebras. -/
 theorem _root_.CommHopfAlgCat.Hom.range_derivationCompLieHom_comp_mkQuotient_identityComponent

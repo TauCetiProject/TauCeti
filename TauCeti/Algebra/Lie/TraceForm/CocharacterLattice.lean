@@ -154,8 +154,7 @@ private theorem le_span_setOf_forall_lie_eq_smul [FiniteDimensional k L]
 variable [FiniteDimensional k V]
 
 /-- If `d y` is diagonalizable with integer eigenvalues on a finite-dimensional faithful
-representation, then `B (d y) (d y)` is a natural
-number, and it vanishes only if `d y = 0`. -/
+representation, then `B (d y) (d y)` is a natural number, and it vanishes only if `d y = 0`. -/
 private theorem exists_natCast_eq_traceForm_self [CharZero k] [IsFaithful k L V]
     (hV : ∀ y, ⨆ n : ℤ, (toEnd k L V (d y)).eigenspace (n : k) = ⊤) (y : Y) :
     ∃ m : ℕ, (m : k) = traceForm k L V (d y) (d y) ∧ (m = 0 → d y = 0) := by
@@ -187,12 +186,13 @@ private theorem exists_intCast_eq_two_mul_traceForm [CharZero k] [IsFaithful k L
 
 /-- **Finite freeness of a lattice.** Let `V` be a finite-dimensional faithful representation of `L`
 in characteristic zero. An abelian group `Y` which embeds in `L`, and whose elements act on `V`
-diagonalizably with integer eigenvalues, is free of finite rank. Indeed, `y ↦ 2 B (d y) (d yᵢ)`
-embeds it in a group `ℤ ^ r`, if the elements `d yᵢ` span the same subspace as the image of `d`. -/
+diagonalizably with integer eigenvalues, is free of finite rank. -/
 theorem _root_.Function.Injective.free_and_finite_of_iSup_eigenspace_toEnd_eq_top [CharZero k]
     [IsFaithful k L V] (hd : Function.Injective d)
     (hV : ∀ y, ⨆ n : ℤ, (toEnd k L V (d y)).eigenspace (n : k) = ⊤) :
     Module.Free ℤ Y ∧ Module.Finite ℤ Y := by
+  -- The map `y ↦ 2 B (d y) (d yᵢ)` embeds `Y` in a group `ℤ ^ r`, if the elements `d yᵢ` span the
+  -- same subspace as the image of `d`.
   have : FiniteDimensional k L := finite_of_isFaithful k L V
   obtain ⟨b, hbd, hbs, hb⟩ := exists_linearIndependent k (Set.range d)
   have : Finite b := hb.finite
@@ -325,14 +325,13 @@ theorem _root_.Function.Injective.exists_forall_traceForm_eq_natCast_mul [IsFait
 
 /-- **Nondegeneracy of the trace form.** Let `L` be a Lie algebra with a cocharacter lattice, and
 let `V` be a finite-dimensional faithful representation in characteristic zero, on which the lattice
-acts diagonalizably with integer eigenvalues. Then the trace form of `V` is nondegenerate.
-
-Its radical `I` is an ideal. If `I` contains a root vector `e`, with `sl₂` triple `(h, e, f)`, then
-it contains the element `h = ⁅e, f⁆` of the span of the lattice, on which the form is nondegenerate.
-So `I` is contained in this span, and hence it is zero. -/
+acts diagonalizably with integer eigenvalues. Then the trace form of `V` is nondegenerate. -/
 theorem nondegenerate_traceForm [CharZero k] [IsFaithful k L V] (hd : IsCocharacterLattice k d)
     (hV : ∀ y, ⨆ n : ℤ, (toEnd k L V (d y)).eigenspace (n : k) = ⊤) :
     (traceForm k L V).Nondegenerate := by
+  -- The radical `I` is an ideal. If `I` contains a root vector `e`, with `sl₂` triple `(h, e, f)`,
+  -- then it contains the element `h = ⁅e, f⁆` of the span of the lattice, on which the form is
+  -- nondegenerate. So `I` is contained in this span, and hence it is zero.
   suffices H : LinearMap.ker (traceForm k L V) = ⊥ by
     have H' (x) (hx : ∀ y, traceForm k L V x y = 0) : x = 0 :=
       LinearMap.ker_eq_bot'.mp H x (LinearMap.ext hx)
@@ -378,6 +377,8 @@ private theorem exists_forall_mem_normalizer_traceForm_eq [CharZero k]
   let τ : U.normalizer →ₗ[k] k := LinearMap.trace k W ∘ₗ (toEnd k U.normalizer W : _ →ₗ[k] End k W)
   have hτ (x : U.normalizer) : τ x = LinearMap.trace k U.toSubmodule ((toEnd k L L x).restrict
       fun _ hu ↦ LieSubalgebra.ideal_in_normalizer x.property hu) := by
+    -- `W` has the underlying submodule `U.toSubmodule` by construction, so the two traces are taken
+    -- on the same space and it suffices to compare the endomorphisms.
     refine congrArg (LinearMap.trace k W) (LinearMap.ext fun u ↦ Subtype.ext ?_)
     rw [LieHom.coe_toLinearMap, toEnd_apply_apply, LieSubmodule.coe_bracket,
       LieSubalgebra.coe_bracket_of_module]
@@ -397,8 +398,10 @@ private theorem exists_forall_mem_normalizer_traceForm_eq [CharZero k]
   obtain ⟨y₀, N, hN, hy₀⟩ := hd.injective.exists_forall_traceForm_eq_natCast_mul (V := V) hV χ'
   refine ⟨y₀, N, hN, fun x hx ↦ ?_⟩
   let F : U.normalizer →ₗ[k] k :=
-    (traceForm k L V (d y₀)) ∘ₗ U.normalizer.toSubmodule.subtype - (N : k) • τ
-  have hF (x : U.normalizer) : F x = traceForm k L V (d y₀) x - N * τ x := rfl
+    (traceForm k L V (d y₀)) ∘ₗ (U.normalizer.incl : U.normalizer →ₗ[k] L) - (N : k) • τ
+  have hF (x : U.normalizer) : F x = traceForm k L V (d y₀) x - N * τ x := by
+    simp only [F, LinearMap.sub_apply, LinearMap.comp_apply, LieHom.coe_toLinearMap,
+      LieSubalgebra.coe_incl, LinearMap.smul_apply, smul_eq_mul]
   -- It suffices to compare the two sides on joint eigenvectors of the lattice.
   suffices h : U.normalizer.toSubmodule ≤ (LinearMap.ker F).map U.normalizer.toSubmodule.subtype by
     obtain ⟨x', hx', rfl⟩ := h hx
@@ -502,9 +505,7 @@ theorem exists_le_iSup_eigenspace_forall_mem (hd : IsCocharacterLattice k d)
   obtain _ | ⟨p, _, _⟩ := CharP.exists' k; swap
   · simp only [End.iSup_eigenspace_intCast_ge_eq p, hV, Submodule.mem_top, implies_true, and_true]
     refine ⟨0, le_top.trans ((hd.iSup_eigenspace_ad 0).ge.trans ?_)⟩
-    rw [← End.iSup_eigenspace_intCast_ge_eq p _ 1]
-    -- For integers `0 < n` is by definition `1 ≤ n`.
-    exact le_rfl
+    simp only [Int.lt_iff_add_one_le, End.iSup_eigenspace_intCast_ge_eq p, le_refl]
   have : FiniteDimensional k L := finite_of_isFaithful k L V
   obtain ⟨y₀, N, hN, hy₀⟩ := hd.exists_forall_mem_normalizer_traceForm_eq hV hUN
   have hpos := hd.toSubmodule_le_iSup_eigenspace_ad hV hUN
@@ -512,9 +513,7 @@ theorem exists_le_iSup_eigenspace_forall_mem (hd : IsCocharacterLattice k d)
   refine ⟨y₀, hpos, fun φ g hg hφ n ↦ ?_⟩
   have hmap := φ.toLinearEquiv.map_eq_self_of_map_le (S := U.toSubmodule)
     (Submodule.map_le_iff_le_comap.mpr hφ)
-  have hNmap : U.normalizer.map (φ : L →ₗ⁅k⁆ L) = U.normalizer := by
-    rw [← LieSubalgebra.normalizer_map_lieEquiv,
-      show U.map (φ : L →ₗ⁅k⁆ L) = U from LieSubalgebra.toSubmodule_injective hmap]
+  have hNmap := LieSubalgebra.map_normalizer_eq_self_of_forall_mem hφ
   -- The form is invariant under `φ`, and so is the character represented by `d y₀`.
   have hBφ := g.traceForm_apply_apply_of_forall_lie_eq hg
   have hτφ {x : L} (hx : x ∈ U.normalizer) :

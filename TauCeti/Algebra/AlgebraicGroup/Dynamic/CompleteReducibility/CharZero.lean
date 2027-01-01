@@ -23,6 +23,7 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent.Zero
 import TauCeti.Algebra.AlgebraicGroup.LinearlyReductive.IdentityComponent
 import TauCeti.Algebra.AlgebraicGroup.Reductive.IdentityComponent
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.GeometricPoints
 
 /-!
 # Complete reducibility in characteristic zero
@@ -88,7 +89,8 @@ theorem IsGCompletelyReducible.unipotentRadical_vanishingIdeal
   have : Algebra.Smooth k H :=
     (smoothCommHopfAlgProperty_iff _).mp (smoothCommHopfAlgProperty_of_charZero k H.obj)
   obtain ⟨l, hl, hlg⟩ := exists_unipotentDefiningHopfIdeal_le_forall_mem_parabolic hH
-    I.smoothUnipotent_unipotentRadical
+    ((smoothUnipotentCommHopfAlgProperty_iff_smooth_and_unipotent _).mp
+      I.smoothUnipotent_unipotentRadical).2
   obtain ⟨p, hp, hpΓ⟩ := isGCompletelyReducible_iff.mp hΓ l fun g hg ↦ hlg g <| by
     rw [← HopfIdeal.unipotentRadical_conjugate,
       HopfIdeal.conjugate_eq_self_of_mem_quotientPointsSubgroup]

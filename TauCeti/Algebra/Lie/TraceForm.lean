@@ -41,8 +41,10 @@ centraliser. Over a field of characteristic zero the same holds when `x` only ki
 `⁅x, ⁅x, y⁆⁆ = 0`: then `x` acts by an endomorphism commuting with the commutator of the two
 actions, and `LinearMap.trace_mul_eq_zero_of_isNilpotent_of_lie_lie_eq_zero` applies.
 
-By Engel's theorem, an ideal acting nilpotently on a Noetherian representation over a reduced ring
-is orthogonal to all of `L`.
+Over a reduced ring, an ideal `I` of `L` for which `M` is a nilpotent `I`-module is orthogonal to
+all of `L`: the composite of the actions of `x ∈ I` and `y ∈ L` moves each term of the chain
+`M ⊇ I M ⊇ I (I M) ⊇ ⋯ ⊇ 0` of `L`-submodules into the next. If `M` is Noetherian then by Engel's
+theorem it is enough that each element of `I` acts nilpotently.
 
 A representation with a nonzero trace form has a finite basis, because on a module with no finite
 basis every trace vanishes. This is what makes a Lie algebra with nondegenerate Killing form finite
@@ -67,10 +69,12 @@ of a perfect Lie subalgebra `L` of `𝔤𝔩(V)` has trace zero on each `L`-subm
   for `x` acting nilpotently and `⁅x, ⁅x, y⁆⁆ = 0`.
 * `LinearMap.BilinForm.Nondegenerate.isFaithful_of_traceForm`: a representation with nondegenerate
   trace form is faithful.
-* `LinearEquiv.traceForm_apply_apply_of_forall_lie_eq`: invariance of the trace form under a map of
-  `L` implemented by an automorphism of the representation.
-* `TauCeti.traceForm_eq_zero_of_mem_lieIdeal`: an ideal whose elements act nilpotently on a
-  Noetherian representation over a reduced ring is orthogonal to the whole Lie algebra.
+* `LinearEquiv.traceForm_apply_apply_of_forall_lie_eq`: transport of the trace form along a map of
+  Lie algebras implemented by an isomorphism of the representations.
+* `TauCeti.traceForm_eq_zero_of_mem_lieIdeal_of_isNilpotent`: over a reduced ring, an ideal `I` is
+  orthogonal to the whole Lie algebra if the representation is a nilpotent `I`-module.
+* `TauCeti.traceForm_eq_zero_of_forall_isNilpotent_of_mem_lieIdeal`: the same for an ideal whose
+  elements act nilpotently on a Noetherian representation.
 * `LieSubalgebra.trace_restrict_eq_zero_of_mem`: an element of a perfect Lie subalgebra of `𝔤𝔩(V)`
   has trace zero on each of its submodules.
 
@@ -174,27 +178,25 @@ theorem _root_.LinearMap.BilinForm.Nondegenerate.isFaithful_of_traceForm
     rw [traceForm_apply_apply, hx, LinearMap.zero_comp, map_zero]
 
 omit [IsReduced R] in
-/-- **The trace form is invariant under automorphisms implemented on the representation.** If a map
-`φ` of `L` and an automorphism `g` of `M` satisfy `φ x • g m = g (x • m)`, then `φ` preserves the
-trace form of `M`. -/
-theorem _root_.LinearEquiv.traceForm_apply_apply_of_forall_lie_eq {φ : L → L} (g : M ≃ₗ[R] M)
-    (hg : ∀ x m, ⁅φ x, g m⁆ = g ⁅x, m⁆) (x y : L) :
-    traceForm R L M (φ x) (φ y) = traceForm R L M x y := by
-  have hc (x : L) : toEnd R L M (φ x) = g.conj (toEnd R L M x) :=
+/-- **Transport of the trace form.** Let `M` and `M'` be representations of `L` and `L'`. If a map
+`φ : L → L'` and a linear equivalence `g : M ≃ M'` satisfy `⁅φ x, g m⁆ = g ⁅x, m⁆`, then `φ` takes
+the trace form of `M` to that of `M'`. -/
+theorem _root_.LinearEquiv.traceForm_apply_apply_of_forall_lie_eq {L' M' : Type*} [LieRing L']
+    [LieAlgebra R L'] [AddCommGroup M'] [Module R M'] [LieRingModule L' M'] [LieModule R L' M']
+    {φ : L → L'} (g : M ≃ₗ[R] M') (hg : ∀ x m, ⁅φ x, g m⁆ = g ⁅x, m⁆) (x y : L) :
+    traceForm R L' M' (φ x) (φ y) = traceForm R L M x y := by
+  have hc (x : L) : toEnd R L' M' (φ x) = g.conj (toEnd R L M x) :=
     LinearMap.ext fun m ↦ by simpa using hg x (g.symm m)
   rw [traceForm_apply_apply, traceForm_apply_apply, hc, hc, ← LinearEquiv.conj_comp,
     LinearMap.trace_conj']
 
 /-- **An ideal acting nilpotently is orthogonal to the whole Lie algebra** for the trace form of a
-Noetherian representation over a reduced commutative ring. By Engel's theorem the ideal `I` acts on
-`M` through a finite chain `M ⊇ I M ⊇ I (I M) ⊇ ⋯ ⊇ 0` of `L`-submodules, and the composite of the
-actions of `x ∈ I` and `y ∈ L` moves each term into the next. -/
-theorem traceForm_eq_zero_of_mem_lieIdeal [IsNoetherian R M] {I : LieIdeal R L}
-    (hI : ∀ x ∈ I, IsNilpotent (toEnd R L M x)) {x : L} (hx : x ∈ I) (y : L) :
-    traceForm R L M x y = 0 := by
-  have hn : LieModule.IsNilpotent I M :=
-    (isNilpotent_iff_forall' (R := R)).mpr fun z ↦ hI z z.property
-  obtain ⟨n, hn⟩ := (LieModule.isNilpotent_iff R I M).mp hn
+representation `M` over a reduced commutative ring. Here `M` is assumed to be a nilpotent module
+over the ideal. -/
+theorem traceForm_eq_zero_of_mem_lieIdeal_of_isNilpotent {I : LieIdeal R L}
+    [LieModule.IsNilpotent I M] {x : L} (hx : x ∈ I) (y : L) : traceForm R L M x y = 0 := by
+  obtain ⟨n, hn⟩ := (LieModule.isNilpotent_iff R I M).mp inferInstance
+  -- The composite of the two actions moves each term of the lower central series into the next.
   have key (i : ℕ) (m : M) : ((toEnd R L M x ∘ₗ toEnd R L M y) ^ i) m ∈ I.lcs M i := by
     induction i with
     | zero => simp
@@ -205,6 +207,15 @@ theorem traceForm_eq_zero_of_mem_lieIdeal [IsNoetherian R M] {I : LieIdeal R L}
   refine (LinearMap.isNilpotent_trace_of_isNilpotent ⟨n, LinearMap.ext fun m ↦ ?_⟩).eq_zero
   have := key n m
   rwa [← LieSubmodule.mem_toSubmodule, LieIdeal.coe_lcs_eq, hn] at this
+
+/-- An ideal whose elements act nilpotently on a Noetherian representation over a reduced
+commutative ring is orthogonal to the whole Lie algebra for the trace form. -/
+theorem traceForm_eq_zero_of_forall_isNilpotent_of_mem_lieIdeal [IsNoetherian R M]
+    {I : LieIdeal R L} (hI : ∀ x ∈ I, IsNilpotent (toEnd R L M x)) {x : L} (hx : x ∈ I) (y : L) :
+    traceForm R L M x y = 0 :=
+  have : LieModule.IsNilpotent I M :=
+    (isNilpotent_iff_forall' (R := R)).mpr fun z ↦ hI z z.property
+  traceForm_eq_zero_of_mem_lieIdeal_of_isNilpotent hx y
 
 end Nilpotent
 

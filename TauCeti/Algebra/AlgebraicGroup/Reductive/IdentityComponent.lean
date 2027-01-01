@@ -70,7 +70,7 @@ theorem reductive_identityComponent_of_unipotentRadicalDefiningIdeal_eq_augmenta
       HopfAlgebra.isNormal_identityComponentHopfIdeal
       ((unipotentRadicalDefiningIdeal_baseChange_eq_augmentation_iff H).mpr h)⟩
 
-/-- **The formation of the reductive identity component commutes with extension of the base field.**
+/-- **Reductivity of the identity component is invariant under extension of the base field.**
 The identity component of `G` is reductive if and only if that of `G_K` is. -/
 theorem reductive_identityComponent_baseChange_iff {k K : Type u} [Field k] [Field K] [Algebra k K]
     (H : FiniteTypeCommHopfAlgCat.{u, u} k) :

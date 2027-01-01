@@ -595,15 +595,14 @@ theorem finrank_inf_eigenspace_neg_lt (t : IsSl2TripleOrZero h e f) {W : Submodu
 /-- **Positivity of the trace of `h` on a subspace.** Let an `sl₂` triple act on a
 finite-dimensional module, and let `W` be a subspace stable under `h` and `e`. Suppose that some
 vector `v ∉ W` of weight `-j`, with `j : ℕ`, satisfies `e ^ j v ∈ W`. Then the trace of `h` on `W`
-is a nonzero natural number.
-
-For `n : ℕ` the injective map `eⁿ : M_(-n) → M_n` embeds the part of `W` of weight `-n` in that of
-weight `n`, so the trace is a sum of nonnegative integers, and that for `n = j` is positive. -/
+is a nonzero natural number. -/
 theorem exists_natCast_eq_trace_toEnd_h_restrict (t : IsSl2TripleOrZero h e f) {W : Submodule K M}
     (hh : ∀ w ∈ W, toEnd K L M h w ∈ W) (he : ∀ w ∈ W, toEnd K L M e w ∈ W) {j : ℕ}
     {v : M} (hv : v ∈ (toEnd K L M h).eigenspace (-(j : K))) (hvW : v ∉ W)
     (hev : (toEnd K L M e ^ j) v ∈ W) :
     ∃ m : ℕ, (m : K) ≠ 0 ∧ (m : K) = LinearMap.trace K W ((toEnd K L M h).restrict hh) := by
+  -- The injective map `eⁿ : M_(-n) → M_n` embeds the part of `W` of weight `-n` in that of weight
+  -- `n`, so the trace is a sum of nonnegative integers, and that for `n = j` is positive.
   have hj : j ≠ 0 := fun h ↦ hvW (by simpa [h] using hev)
   have hh₀ : h ≠ 0 := by
     rintro rfl

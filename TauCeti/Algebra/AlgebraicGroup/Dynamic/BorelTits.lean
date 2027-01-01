@@ -12,7 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Connected.GroupScheme
-public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Comodule
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Differential
 import TauCeti.Algebra.AlgebraicGroup.Borel.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Weights
@@ -21,6 +21,8 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Adjoint.Stabilizer
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
 import TauCeti.Algebra.AlgebraicGroup.Reductive.CocharacterLattice
 import TauCeti.Algebra.AlgebraicGroup.Representation.Kernel
+import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
+import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation.Equivariance
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Connected
@@ -165,18 +167,6 @@ private theorem exists_cocharacter_le_lieSubalgebra_unipotentDefiningHopfIdeal
   · rw [hl] at hv ⊢
     exact hg φ g hφg (hAU' φ hφ) n v hv
 
-omit [IsAlgClosed k] [CharZero k] in
-/-- The action of a rational point of `G` on `V`, as a linear automorphism. -/
-private noncomputable def pointLinearEquiv (g : WithConv (H →ₐ[k] k)) : V ≃ₗ[k] V :=
-  LinearMap.GeneralLinearGroup.toLinearEquiv
-    (Representation.asGroupHom (Comodule.basePointsRepresentation (H := H) V) g)
-
-omit [IsAlgClosed k] [CharZero k] in
-private theorem pointLinearEquiv_apply (g : WithConv (H →ₐ[k] k)) (v : V) :
-    pointLinearEquiv g v = Comodule.basePointsRepresentation (H := H) V g v :=
-  LinearMap.congr_fun (Representation.asGroupHom_apply
-    (Comodule.basePointsRepresentation (H := H) V) g) v
-
 /-- **The Borel–Tits theorem in characteristic zero.** Let `G` be an affine group of finite type
 over an algebraically closed field of characteristic zero, with reductive identity component. For
 every unipotent closed subgroup `U` of `G`, cut out by the Hopf ideal `I`, there is a cocharacter
@@ -185,7 +175,7 @@ every unipotent closed subgroup `U` of `G`, cut out by the Hopf ideal `I`, there
 theorem exists_unipotentDefiningHopfIdeal_le_forall_mem_parabolic
     (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.identityComponent H))
     {I : HopfIdeal k H}
-    (hunip : smoothUnipotentCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H I)) :
+    (hunip : unipotentCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H I).obj) :
     ∃ l : H →ₐc[k] LaurentPolynomial k, l.unipotentDefiningHopfIdeal ≤ I ∧
       ∀ g : WithConv (H →ₐ[k] k), I.conjugate g = I → g ∈ Cocharacter.parabolic k l := by
   obtain ⟨V, hV⟩ := Comodule.exists_isFaithful (k := k) (H := H)
@@ -204,8 +194,8 @@ theorem exists_unipotentDefiningHopfIdeal_le_forall_mem_parabolic
     LinearMap.ext fun v ↦ (Comodule.differential_corestrict V q x v).trans (by rw [he])
   let Ad (g : WithConv (H →ₐ[k] k)) := Derivation.adDerivationLieEquiv k
     ((Bialgebra.CounitAlgebra.pointsMulEquiv k H k).symm g)
-  let ρ (g : WithConv (H →ₐ[k] k)) : V ≃ₗ[k] V := pointLinearEquiv g
-  have hρ (g) (v : V) : ρ g v = _ := pointLinearEquiv_apply g v
+  let ρ (g : WithConv (H →ₐ[k] k)) : V ≃ₗ[k] V := Comodule.basePointsAction V g
+  have hρ (g) (v : V) : ρ g v = _ := Comodule.basePointsAction_apply g v
   have hAd (g x) (v : V) : Comodule.differential (R := k) (H := E) (M := V)
       (((e.trans (Ad g)).trans e.symm) x) (ρ g v) =
         ρ g (Comodule.differential (R := k) (H := E) (M := V) x v) := by
@@ -221,14 +211,17 @@ theorem exists_unipotentDefiningHopfIdeal_le_forall_mem_parabolic
     (fun x hx ↦ by
       rw [hdiff]
       exact unipotentCommHopfAlgProperty.isNilpotent_differential_of_mem_lieSubalgebra
-        ((smoothUnipotentCommHopfAlgProperty_iff_smooth_and_unipotent _).mp hunip).2
-        V ((hU x).mp hx))
+        hunip V ((hU x).mp hx))
     (by
       rintro _ ⟨g, hg, rfl⟩ x hx
       rw [hU, LieEquiv.trans_apply, LieEquiv.trans_apply, LieEquiv.apply_symm_apply]
       exact HopfIdeal.adDerivationLieEquiv_mem_lieSubalgebra hg.ge ((hU x).mp hx))
-  refine ⟨l.comp q, HopfIdeal.le_of_lieSubalgebra_le_of_geometricallyConnected
-    hunip.geometricallyConnected fun x hx ↦ ?_, fun g hg ↦ ?_⟩
+  -- Groups of finite type in characteristic zero are smooth, and smooth unipotent ones connected.
+  have hconn := ((smoothUnipotentCommHopfAlgProperty_iff_smooth_and_unipotent _).mpr
+    ⟨(smoothCommHopfAlgProperty_iff _).mp (smoothCommHopfAlgProperty_of_charZero k _),
+      hunip⟩).geometricallyConnected
+  refine ⟨l.comp q, HopfIdeal.le_of_lieSubalgebra_le_of_geometricallyConnected hconn
+    fun x hx ↦ ?_, fun g hg ↦ ?_⟩
   · have hx' := hl ((hU (e.symm x)).mpr (by rwa [e.apply_symm_apply]))
     rw [← e.apply_symm_apply x, he]
     refine (BialgHom.derivationComp_mem_lieSubalgebra_unipotentDefiningHopfIdeal_iff
@@ -236,7 +229,8 @@ theorem exists_unipotentDefiningHopfIdeal_le_forall_mem_parabolic
     rw [LieEquiv.coe_toLieHom, he, he, hab]
   · refine (hV.mem_parabolic_iff_mapsTo_basePointsRepresentation_weightFiltration _).mpr
       fun n v hv ↦ ?_
-    rw [SetLike.mem_coe, ← hρ, ← BialgHom.weightFiltration_corestrict] at *
+    rw [SetLike.mem_coe, ← BialgHom.weightFiltration_corestrict] at hv ⊢
+    rw [← hρ]
     exact hlg _ ⟨g, hg, rfl⟩ (ρ g) (hAd g) n v hv
 
 end TauCeti

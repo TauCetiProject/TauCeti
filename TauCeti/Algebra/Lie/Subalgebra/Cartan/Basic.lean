@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.CartanSubalgebra
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import TauCeti.Algebra.Lie.Basic
+import TauCeti.LinearAlgebra.FiniteDimensional.Stabilizer
 
 /-!
 # Cartan subalgebras, equivalences and ideals
@@ -15,6 +17,10 @@ An equivalence of Lie algebras `e : L ≃ₗ⁅R⁆ L'` carries the normalizer o
 the normalizer of its image (`LieSubalgebra.normalizer_map_lieEquiv`), and `H` to an isomorphic
 Lie algebra. Hence `H` is a Cartan subalgebra exactly when its image is
 (`LieSubalgebra.isCartanSubalgebra_map_lieEquiv_iff`).
+
+An automorphism of a Lie algebra over a field that maps a finite-dimensional subalgebra `H` into
+itself maps `H` onto itself (`LieSubalgebra.map_eq_self_of_forall_mem`), and hence also the
+normalizer of `H` (`LieSubalgebra.map_normalizer_eq_self_of_forall_mem`).
 
 A Cartan subalgebra `H` also detects the direct factors of `L`: if `L` is the direct sum of two
 ideals `J` and `J'` and `J` meets `H` trivially, then `J` is zero
@@ -42,6 +48,25 @@ theorem normalizer_map_lieEquiv :
   refine ⟨fun h y hy ↦ ?_, fun h y hy ↦ ?_⟩
   · simpa [LieEquiv.map_lie] using h (e y) (by simpa using hy)
   · simpa [LieEquiv.map_lie] using h _ hy
+
+section Automorphism
+
+variable {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L] {φ : L ≃ₗ⁅K⁆ L}
+  {U : LieSubalgebra K L} [FiniteDimensional K U]
+
+/-- An automorphism that maps a finite-dimensional Lie subalgebra into itself maps it onto
+itself. -/
+theorem map_eq_self_of_forall_mem (h : ∀ u ∈ U, φ u ∈ U) : U.map (φ : L →ₗ⁅K⁆ L) = U :=
+  toSubmodule_injective
+    (φ.toLinearEquiv.map_eq_self_of_map_le (Submodule.map_le_iff_le_comap.mpr h))
+
+/-- An automorphism that maps a finite-dimensional Lie subalgebra into itself maps its normalizer
+onto itself. -/
+theorem map_normalizer_eq_self_of_forall_mem (h : ∀ u ∈ U, φ u ∈ U) :
+    U.normalizer.map (φ : L →ₗ⁅K⁆ L) = U.normalizer := by
+  rw [← normalizer_map_lieEquiv, map_eq_self_of_forall_mem h]
+
+end Automorphism
 
 /-- **Cartan subalgebras are preserved by Lie algebra equivalences.** The image of a Lie subalgebra
 `H` under an equivalence of Lie algebras is a Cartan subalgebra exactly when `H` is. -/
