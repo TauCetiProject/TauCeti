@@ -96,7 +96,7 @@ theorem contDiff_logisticField (r K : ℝ) {n : WithTop ℕ∞} : ContDiff ℝ n
 
 /-- The explicit solution `t ↦ K x₀ / (x₀ + (K - x₀) exp (-r t))` of the logistic equation with
 initial value `x₀`. Its denominator equals `K` at `t = 0`; it is positive for all `t ≥ 0` when
-`r ≥ 0`, `K > 0` and `x₀ ≥ 0`. -/
+`r ≥ 0`, `K > 0` and `x₀ ≥ 0`, and when `r ≤ 0`, `K > 0` and `x₀ ≤ K`. -/
 noncomputable def logisticSolution (r K x₀ t : ℝ) : ℝ :=
   K * x₀ / (x₀ + (K - x₀) * Real.exp (-(r * t)))
 
@@ -142,12 +142,18 @@ theorem logisticSolution_pos {r K x₀ t : ℝ} (hr : 0 ≤ r) (hK : 0 < K) (hx�
     (ht : 0 ≤ t) : 0 < logisticSolution r K x₀ t :=
   div_pos (mul_pos hK hx₀) (logisticSolution_denom_pos hr hK hx₀.le ht)
 
+/-- For `r ≤ 0`, `K > 0` and `x₀ ≤ K` the denominator of the logistic solution is positive at
+every `t ≥ 0`: it is at least `K`, because `K - x₀ ≥ 0` and `exp (-r t) ≥ 1`. -/
+theorem logisticSolution_denom_pos_of_nonpos {r K x₀ t : ℝ} (hr : r ≤ 0) (hK : 0 < K)
+    (hx₀ : x₀ ≤ K) (ht : 0 ≤ t) : 0 < x₀ + (K - x₀) * Real.exp (-(r * t)) := by
+  have hexp : 1 ≤ Real.exp (-(r * t)) := Real.one_le_exp (by nlinarith)
+  nlinarith [mul_nonneg (sub_nonneg.2 hx₀) (sub_nonneg.2 hexp)]
+
 /-- For `r ≤ 0`, `K < 0` and `K ≤ x₀` the denominator of the logistic solution is negative at
 every `t ≥ 0`: it is at most `K`, because `K - x₀ ≤ 0` and `exp (-r t) ≥ 1`. -/
 private theorem logisticSolution_denom_neg {r K x₀ t : ℝ} (hr : r ≤ 0) (hK : K < 0)
     (hx₀ : K ≤ x₀) (ht : 0 ≤ t) : x₀ + (K - x₀) * Real.exp (-(r * t)) < 0 := by
-  have hexp : 1 ≤ Real.exp (-(r * t)) := Real.one_le_exp (by nlinarith)
-  nlinarith [mul_nonneg (sub_nonneg.2 hx₀) (sub_nonneg.2 hexp)]
+  linarith [logisticSolution_denom_pos_of_nonpos hr (neg_pos.2 hK) (neg_le_neg hx₀) ht]
 
 /-- For `r ≥ 0` and `x₀ ≤ K` the denominator of the logistic solution is nonincreasing in time. -/
 private theorem logisticSolution_denom_anti {r K x₀ s t : ℝ} (hr : 0 ≤ r) (hx₀K : x₀ ≤ K)

@@ -61,6 +61,30 @@ open Filter Metric Set Topology
 
 namespace TauCeti.LyapunovStabilityExample
 
+/-! ### Blow-up for the fields `-c x + x ^ 2` -/
+
+/-- For `0 ≤ c` and the scalar field `x′ = -c x + x ^ 2` there is no forward solution from a point
+`a > c`, the larger of the two equilibria `0` and `c`: a solution would blow up in finite time. -/
+theorem forwardSolutions_neg_mul_add_sq_eq_empty {c a : ℝ} (hc : 0 ≤ c) (ha : c < a) :
+    forwardSolutions (fun x : ℝ ↦ -c * x + x ^ 2) a = ∅ := by
+  refine eq_empty_iff_forall_notMem.2 fun γ hγ ↦ ?_
+  obtain ⟨h₀, hγ⟩ := mem_forwardSolutions_iff.1 hγ
+  have ha' : 0 < a - c := sub_pos.2 ha
+  -- `w t = exp (-c t) * (γ t - c)` has derivative `exp (c t) * w t ^ 2`, so the Riccati comparison
+  -- bounds the lifespan of a solution from `a` by `1 / (a - c)`.
+  have hw (s : ℝ) (hs : 0 ≤ s) : HasDerivWithinAt (fun t ↦ Real.exp (-c * t) * (γ t - c))
+      (Real.exp (-c * s) * (γ s - c) ^ 2) (Ici 0) s :=
+    ((hasDerivAt_const_mul (-c)).exp.hasDerivWithinAt.mul ((hγ s hs).sub_const c)).congr_deriv
+      (by ring)
+  have h := mul_sub_lt_of_sq_le_mul_hasDerivAt (inv_nonneg.2 ha'.le) one_pos
+    (fun t ht ↦ (hw t ht.1).continuousWithinAt.mono Icc_subset_Ici_self)
+    (fun s hs ↦ (hw s hs.1.le).hasDerivAt (Ici_mem_nhds hs.1)) fun s hs ↦ by
+      rw [one_mul, mul_pow]
+      gcongr
+      exact pow_le_of_le_one (Real.exp_pos _).le
+        (Real.exp_le_one_iff.2 (by nlinarith [mul_nonneg hc hs.1.le])) two_ne_zero
+  simp [h₀, ha'.ne'] at h
+
 /-! ### The field `x ^ 2` -/
 
 /-- Where `1 - a t ≠ 0`, the curve `t ↦ a / (1 - a t)` solves `x′ = x ^ 2`. -/
@@ -101,14 +125,7 @@ theorem mem_Icc_of_mem_forwardSolutions_sq {a : ℝ} {γ : ℝ → ℝ} (ha : a 
 solution `a / (1 - a t)` from `a` blows up at time `1 / a`. -/
 theorem forwardSolutions_sq_eq_empty {a : ℝ} (ha : 0 < a) :
     forwardSolutions (fun x : ℝ ↦ x ^ 2) a = ∅ := by
-  refine eq_empty_iff_forall_notMem.2 fun γ hγ ↦ ?_
-  obtain ⟨h₀, hγ⟩ := mem_forwardSolutions_iff.1 hγ
-  -- The Riccati comparison bounds the lifespan of a solution from `a` by `1 / a`.
-  have h := mul_sub_lt_of_sq_le_mul_hasDerivAt (inv_nonneg.2 ha.le) one_pos
-    (fun t ht ↦ (hγ t ht.1).continuousWithinAt.mono Icc_subset_Ici_self)
-    (fun s hs ↦ (hγ s hs.1.le).hasDerivAt (Ici_mem_nhds hs.1)) fun s _ ↦ (one_mul _).ge
-  rw [h₀, sub_zero, mul_inv_cancel₀ ha.ne'] at h
-  exact lt_irrefl _ h
+  simpa using forwardSolutions_neg_mul_add_sq_eq_empty le_rfl ha
 
 /-- Every forward solution of `x′ = x ^ 2`, from any initial point, tends to `0`: from `a ≤ 0`
 it is `t ↦ a / (1 - a t)`, and from `a > 0` there is none. -/
@@ -201,41 +218,18 @@ private theorem logisticField_neg_one_one : logisticField (-1) 1 = fun x ↦ -x 
   rw [logisticField_def]
   ring
 
-/-- For `a ≤ 1` the denominator of the logistic solution of rate `-1` and capacity `1` from `a` does
-not vanish at nonnegative times. -/
-private theorem logisticSolution_neg_one_one_denom_ne_zero {a : ℝ} (ha : a ≤ 1) :
-    ∀ t ∈ Ici (0 : ℝ), a + (1 - a) * Real.exp (-(-1 * t)) ≠ 0 := fun t ht ↦ by
-  have : 1 ≤ Real.exp (-(-1 * t)) := Real.one_le_exp (by simpa using ht)
-  nlinarith
-
 /-- For `a ≤ 1`, the logistic solution `t ↦ a / (a + (1 - a) exp t)` is a forward solution of
 `x′ = -x + x ^ 2` from `a`. -/
 theorem logisticSolution_mem_forwardSolutions_neg_add_sq {a : ℝ} (ha : a ≤ 1) :
     logisticSolution (-1) 1 a ∈ forwardSolutions (fun x : ℝ ↦ -x + x ^ 2) a :=
   mem_forwardSolutions_iff.2 ⟨logisticSolution_apply_zero _ one_ne_zero a,
     logisticField_neg_one_one ▸ isIntegralCurveOn_logisticSolution_of_denom_ne_zero
-      (logisticSolution_neg_one_one_denom_ne_zero ha)⟩
+      fun _ ht ↦ (logisticSolution_denom_pos_of_nonpos neg_one_lt_zero.le one_pos ha ht).ne'⟩
 
 /-- For the scalar field `x′ = -x + x ^ 2` there is no forward solution from a point `a > 1`. -/
 theorem forwardSolutions_neg_add_sq_eq_empty {a : ℝ} (ha : 1 < a) :
     forwardSolutions (fun x : ℝ ↦ -x + x ^ 2) a = ∅ := by
-  refine eq_empty_iff_forall_notMem.2 fun γ hγ ↦ ?_
-  obtain ⟨h₀, hγ⟩ := mem_forwardSolutions_iff.1 hγ
-  have ha' : 0 < a - 1 := sub_pos.2 ha
-  -- `w t = exp (-t) * (γ t - 1)` has derivative `exp t * w t ^ 2`, so the Riccati comparison bounds
-  -- the lifespan of a solution from `a` by `1 / (a - 1)`.
-  have hw (s : ℝ) (hs : 0 ≤ s) : HasDerivWithinAt (fun t ↦ Real.exp (-t) * (γ t - 1))
-      (Real.exp (-s) * (γ s - 1) ^ 2) (Ici 0) s :=
-    ((hasDerivAt_neg s).exp.hasDerivWithinAt.mul ((hγ s hs).sub_const 1)).congr_deriv (by ring)
-  have h := mul_sub_lt_of_sq_le_mul_hasDerivAt (inv_nonneg.2 ha'.le) one_pos
-    (fun t ht ↦ (hw t ht.1).continuousWithinAt.mono Icc_subset_Ici_self)
-    (fun s hs ↦ (hw s hs.1.le).hasDerivAt (Ici_mem_nhds hs.1)) fun s hs ↦ by
-      rw [one_mul, mul_pow]
-      gcongr
-      exact pow_le_of_le_one (Real.exp_pos _).le (Real.exp_le_one_iff.2 (by linarith [hs.1]))
-        two_ne_zero
-  rw [h₀, neg_zero, Real.exp_zero, one_mul, sub_zero, mul_inv_cancel₀ ha'.ne'] at h
-  exact lt_irrefl _ h
+  simpa using forwardSolutions_neg_mul_add_sq_eq_empty zero_le_one ha
 
 /-- Every forward solution of `x′ = -x + x ^ 2` from a point `a ≠ 1` tends to `0`: from `a < 1` it
 is `t ↦ a / (a + (1 - a) exp t)`, and from `a > 1` there is none. -/
