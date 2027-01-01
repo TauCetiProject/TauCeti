@@ -54,7 +54,7 @@ theorem comap_isMaximal_of_isAlgebraic {A : Type*} [Ring A] [Algebra K A] (φ : 
 /-- The contravariant map on maximal spectra induced by a `K`-algebra map `φ : A → B`, when every
 residue field of `B` at a maximal ideal is algebraic over `K`: a maximal ideal of `B` is sent to its
 contraction along `φ`. -/
-@[expose] def maximalSpectrumComap (φ : A →ₐ[K] B)
+def maximalSpectrumComap (φ : A →ₐ[K] B)
     [∀ y : MaximalSpectrum B, Algebra.IsAlgebraic K (B ⧸ y.asIdeal)] :
     MaximalSpectrum B → MaximalSpectrum A :=
   fun y ↦ ⟨y.asIdeal.comap (φ : A →+* B), φ.comap_isMaximal_of_isAlgebraic y.asIdeal⟩

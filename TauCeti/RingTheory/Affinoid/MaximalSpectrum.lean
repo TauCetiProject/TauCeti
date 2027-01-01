@@ -75,15 +75,23 @@ theorem comap_isMaximal (hB : IsAffinoidAlgebra K B) (f : A →ₐ[K] B) (m : Id
 
 /-- The contravariant map on maximal spectra induced by an algebra map whose target is
 affinoid: `AlgHom.maximalSpectrumComap`, for the residue fields of `B` algebraic over `K`. -/
-@[expose] def maximalSpectrumComap (hB : IsAffinoidAlgebra K B) (f : A →ₐ[K] B) :
+def maximalSpectrumComap (hB : IsAffinoidAlgebra K B) (f : A →ₐ[K] B) :
     MaximalSpectrum B → MaximalSpectrum A :=
   have := hB.isAlgebraic_quotient
   f.maximalSpectrumComap
 
+/-- The affinoid map on maximal spectra is `AlgHom.maximalSpectrumComap`, with the residue fields
+of `B` algebraic over `K` by `IsAffinoidAlgebra.isAlgebraic_quotient`. -/
+theorem maximalSpectrumComap_eq (hB : IsAffinoidAlgebra K B) (f : A →ₐ[K] B) :
+    hB.maximalSpectrumComap f = (have := hB.isAlgebraic_quotient; f.maximalSpectrumComap) :=
+  (rfl)
+
 @[simp]
 theorem maximalSpectrumComap_asIdeal (hB : IsAffinoidAlgebra K B) (f : A →ₐ[K] B)
     (x : MaximalSpectrum B) :
-    (hB.maximalSpectrumComap f x).asIdeal = x.asIdeal.comap (f : A →+* B) := (rfl)
+    (hB.maximalSpectrumComap f x).asIdeal = x.asIdeal.comap (f : A →+* B) :=
+  have := hB.isAlgebraic_quotient
+  f.maximalSpectrumComap_asIdeal x
 
 @[simp]
 theorem maximalSpectrumComap_id (hA : IsAffinoidAlgebra K A) :
@@ -108,7 +116,7 @@ theorem maximalSpectrumComap_injective (hB : IsAffinoidAlgebra K B) (f : A →�
   intro x y hxy
   apply MaximalSpectrum.ext
   exact Ideal.comap_injective_of_surjective (f : A →+* B) hf
-    (congrArg MaximalSpectrum.asIdeal hxy)
+    (by simpa using congrArg MaximalSpectrum.asIdeal hxy)
 
 /-- An integral injective algebra map into an affinoid algebra induces a surjective map on maximal
 spectra. -/
@@ -125,6 +133,7 @@ theorem maximalSpectrumComap_surjective (hB : IsAffinoidAlgebra K B) (f : A →�
     exact bot_le)
   refine ⟨⟨m, hm⟩, ?_⟩
   apply MaximalSpectrum.ext
+  rw [maximalSpectrumComap_asIdeal]
   exact hmcomap
 
 /-- The residue field of a maximal ideal of `A` is finite over the ground field when `A` maps
@@ -134,7 +143,8 @@ theorem finite_quotient_of_isIntegral (hB : IsAffinoidAlgebra K B) (f : A →ₐ
     (hf : f.toRingHom.IsIntegral) (hfi : Function.Injective f) (m : Ideal A) [m.IsMaximal] :
     Module.Finite K (A ⧸ m) := by
   obtain ⟨y, hy⟩ := hB.maximalSpectrumComap_surjective f hf hfi ⟨m, inferInstance⟩
-  obtain rfl : y.asIdeal.comap (f : A →+* B) = m := congrArg MaximalSpectrum.asIdeal hy
+  obtain rfl : y.asIdeal.comap (f : A →+* B) = m := by
+    simpa using congrArg MaximalSpectrum.asIdeal hy
   have := hB.finite_quotient_of_isMaximal y.asIdeal
   exact Module.Finite.of_injective (Ideal.quotientMapₐ y.asIdeal f le_rfl).toLinearMap
     Ideal.quotientMap_injective

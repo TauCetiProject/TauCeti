@@ -161,17 +161,20 @@ algebra map into an algebra whose residue fields at maximal ideals are algebraic
 theorem pointNorm_maximalSpectrumComap
     [∀ y : MaximalSpectrum B, Algebra.IsAlgebraic K (B ⧸ y.asIdeal)] (φ : A →ₐ[K] B)
     (x : MaximalSpectrum B) (a : A) :
-    pointNorm K (φ.maximalSpectrumComap x) a = pointNorm K x (φ a) :=
-  pointNorm_comap φ x _ a
+    pointNorm K (φ.maximalSpectrumComap x) a = pointNorm K x (φ a) := by
+  rw [← pointNorm_comap φ x (φ.comap_isMaximal_of_isAlgebraic x.asIdeal)]
+  congr 1
+  exact MaximalSpectrum.ext (φ.maximalSpectrumComap_asIdeal x)
 
 /-- The absolute value at a classical point is unchanged by pulling the point back along an
 algebra map into an affinoid algebra. -/
 @[simp]
 theorem IsAffinoidAlgebra.pointNorm_maximalSpectrumComap [IsUltrametricDist K] [CompleteSpace K]
     (hB : IsAffinoidAlgebra K B) (φ : A →ₐ[K] B) (x : MaximalSpectrum B)
-    (a : A) : pointNorm K (hB.maximalSpectrumComap φ x) a = pointNorm K x (φ a) :=
+    (a : A) : pointNorm K (hB.maximalSpectrumComap φ x) a = pointNorm K x (φ a) := by
   have := hB.isAlgebraic_quotient
-  _root_.TauCeti.pointNorm_maximalSpectrumComap φ x a
+  rw [hB.maximalSpectrumComap_eq]
+  exact _root_.TauCeti.pointNorm_maximalSpectrumComap φ x a
 
 @[simp]
 theorem _root_.MaximalSpectrum.pointNorm_neg [IsUltrametricDist K] (x : MaximalSpectrum A) (f : A) :
