@@ -6,304 +6,307 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Bicategory.Span.Correspondence
-public import Mathlib.CategoryTheory.Monoidal.Cartesian.Basic
+public import TauCeti.CategoryTheory.Monoidal.Cartesian.MorphismProperty
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Pullback
 
 /-!
-# Symmetric tensor on isomorphism classes of spans
+# The symmetric tensor product of correspondences
 
-For unrestricted correspondences in a category with finite limits, the tensor takes
-products of objects, apices and legs. The tensor unit is the terminal object of the
-base category. The coherence isomorphisms are the graphs of the cartesian ones.
+Let `C` be a cartesian monoidal category, and let `Wₗ` and `Wᵣ` be classes of morphisms of `C` such
+that the category of correspondences `CorrespondenceCat C Wₗ Wᵣ` is defined. If both classes are
+monoidal, this category has a monoidal structure. It takes the products in `C` of objects and of
+spans, and its unit is the terminal object `𝟙_ C`. The associator and the unitors are the
+correspondences of the ones of `C`. If `C` is braided, the structure is symmetric.
+
+A multiplicative class that is stable under base change is monoidal. So for a category with
+pullbacks and such a class `E` the structure exists on `CorrespondenceCat C ⊤ E`.
+
+## Main definitions
+
+All names are in the namespace `TauCeti.CategoryTheory.Bicategory.CorrespondenceCat`.
+
+* `instMonoidalCategory`: the monoidal structure on correspondences.
+* `instSymmetricCategory`: its symmetry, if `C` is braided.
+
+## Main results
+
+* `homMk_tensorHom_homMk`: the tensor product of two spans is the span of the products.
+* `ofHom_tensorHom_ofHom`, `ofHomRev_tensorHom_ofHomRev`: the correspondence and the reversed
+  correspondence of a morphism are compatible with tensor products.
+* `associator_eq_ofIso`, `leftUnitor_eq_ofIso`, `rightUnitor_eq_ofIso`, `braiding_eq_ofIso`:
+  the coherence isomorphisms are the correspondences of the ones of `C`.
 
 ## References
 
 * C. Heyer and L. Mann, *6-Functor Formalisms and Smooth Representations*,
-  Proposition 2.3.3, at the level of the ordinary homotopy category.
+  [arXiv:2410.13038](https://arxiv.org/abs/2410.13038), Proposition 2.3.3, at the level of the
+  ordinary homotopy category.
 -/
 
 public section
 
 noncomputable section
 
-open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory
-  CategoryTheory.BraidedCategory CategoryTheory.CartesianMonoidalCategory
+open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory CategoryTheory.Span
 
 namespace TauCeti.CategoryTheory.Bicategory.CorrespondenceCat
 
 universe v u
 
-variable {C : Type u} [Category.{v} C]
-
-section
-
-variable [CartesianMonoidalCategory C]
-
-private theorem tensorSquare {A B D P A' B' D' P' : C}
-    {a : P ⟶ A} {b : P ⟶ B} {f : A ⟶ D} {g : B ⟶ D}
-    {a' : P' ⟶ A'} {b' : P' ⟶ B'} {f' : A' ⟶ D'} {g' : B' ⟶ D'}
-    (s : IsPullback a b f g) (t : IsPullback a' b' f' g') :
-    IsPullback (a ⊗ₘ a') (b ⊗ₘ b') (f ⊗ₘ f') (g ⊗ₘ g') := by
-  have w : (a ⊗ₘ a') ≫ (f ⊗ₘ f') = (b ⊗ₘ b') ≫ (g ⊗ₘ g') := by
-    rw [tensorHom_comp_tensorHom, tensorHom_comp_tensorHom, s.w, t.w]
-  refine IsPullback.of_isLimit' ⟨w⟩ (PullbackCone.IsLimit.mk w (fun c ↦
-    lift (s.lift (c.fst ≫ fst _ _) (c.snd ≫ fst _ _) (by
-      simpa only [Category.assoc, tensorHom_fst] using
-        congrArg (fun k ↦ k ≫ fst D D') c.condition))
-      (t.lift (c.fst ≫ snd _ _) (c.snd ≫ snd _ _) (by
-        simpa only [Category.assoc, tensorHom_snd] using
-          congrArg (fun k ↦ k ≫ snd D D') c.condition))) ?_ ?_ ?_)
-  · intro c
-    apply CartesianMonoidalCategory.hom_ext <;> simp
-  · intro c
-    apply CartesianMonoidalCategory.hom_ext <;> simp
-  · intro c m hm hn
-    apply CartesianMonoidalCategory.hom_ext
-    · apply s.hom_ext
-      · simpa only [Category.assoc, tensorHom_fst, lift_fst_assoc, IsPullback.lift_fst] using
-          congrArg (fun k ↦ k ≫ fst A A') hm
-      · simpa only [Category.assoc, tensorHom_fst, lift_fst_assoc, IsPullback.lift_snd] using
-          congrArg (fun k ↦ k ≫ fst B B') hn
-    · apply t.hom_ext
-      · simpa only [Category.assoc, tensorHom_snd, lift_snd_assoc, IsPullback.lift_fst] using
-          congrArg (fun k ↦ k ≫ snd A A') hm
-      · simpa only [Category.assoc, tensorHom_snd, lift_snd_assoc, IsPullback.lift_snd] using
-          congrArg (fun k ↦ k ≫ snd B B') hn
-
-end
-
-variable [HasFiniteLimits C]
-
-attribute [local instance] CartesianMonoidalCategory.ofHasFiniteProducts
-attribute [local instance] BraidedCategory.ofCartesianMonoidalCategory
-
--- The next four abbreviations only shorten the private calculations of this file.
-private abbrev point (X : C) := mk (⊤ : MorphismProperty C) ⊤ X
-
-private abbrev spanHom {X Y M : C} (l : M ⟶ X) (r : M ⟶ Y) : point X ⟶ point Y :=
-  homMk (Wₗ := ⊤) (Wᵣ := ⊤) l trivial r trivial
-
-private abbrev graph {X Y : C} (f : X ⟶ Y) : point X ⟶ point Y :=
-  ofHom (Wₗ := ⊤) (Wᵣ := ⊤) f trivial
-
-private abbrev graphIso {X Y : C} (e : X ≅ Y) : point X ≅ point Y :=
-  ofIso (Wₗ := ⊤) (Wᵣ := ⊤) e
+variable {C : Type u} [Category.{v} C] [CartesianMonoidalCategory C]
+  {Wₗ Wᵣ : MorphismProperty C} [Wₗ.IsMonoidal] [Wᵣ.IsMonoidal] [Wₗ.HasPullbacksAgainst Wᵣ]
+  [Wₗ.IsStableUnderBaseChangeAgainst Wᵣ] [Wᵣ.IsStableUnderBaseChangeAgainst Wₗ]
 
 variable {X Y Z X' Y' Z' M N : C}
 
-private def pairRight (l : M ⟶ X) (r : M ⟶ Y) :
-    (point X' ⟶ point Y') → (point (X ⊗ X') ⟶ point (Y ⊗ Y')) :=
-  homLift (Wₗ := ⊤) (Wᵣ := ⊤)
-    (fun _ a _ b _ ↦ spanHom (l ⊗ₘ a) (r ⊗ₘ b)) (by
-      intro A B e a _ b _ a' _ b' _ ha hb
-      refine homMk_eq_homMk_iff.mpr ⟨Iso.refl M ⊗ᵢ e, ?_, ?_⟩
-      · change (𝟙 M ⊗ₘ e.hom) ≫ _ = _
-        rw [tensorHom_comp_tensorHom, Category.id_comp, ha]
-      · change (𝟙 M ⊗ₘ e.hom) ≫ _ = _
-        rw [tensorHom_comp_tensorHom, Category.id_comp, hb])
+/-- The tensor product of two correspondences, on objects of the form `mk Wₗ Wᵣ X`. This is the
+implementation of `⊗ₘ`, which is the simp normal form. -/
+def tensorSpanHom : (mk Wₗ Wᵣ X ⟶ mk Wₗ Wᵣ Y) → (mk Wₗ Wᵣ X' ⟶ mk Wₗ Wᵣ Y') →
+    (mk Wₗ Wᵣ (X ⊗ X') ⟶ mk Wₗ Wᵣ (Y ⊗ Y')) :=
+  Truncation.homMap₂
+    (fun S T ↦ SpanBicat.mkHom (S.l ⊗ₘ T.l) (S.r ⊗ₘ T.r)
+      (Wₗ.tensorHom_mem _ _ S.wl T.wl) (Wᵣ.tensorHom_mem _ _ S.wr T.wr))
+    fun _ _ e _ _ e' ↦ ⟨SpanBicat.mkIso₂ (SpanBicat.apexIso e ⊗ᵢ SpanBicat.apexIso e')
+      ((tensorHom_comp_tensorHom _ _ _ _).trans (congrArg₂ _ e.hom.hom_l e'.hom.hom_l))
+      ((tensorHom_comp_tensorHom _ _ _ _).trans (congrArg₂ _ e.hom.hom_r e'.hom.hom_r))⟩
 
-private theorem pairRight_mk (l : M ⟶ X) (r : M ⟶ Y) (a : N ⟶ X') (b : N ⟶ Y') :
-    pairRight l r (spanHom a b) = spanHom (l ⊗ₘ a) (r ⊗ₘ b) := by
-  simp only [pairRight, spanHom, homLift_homMk]
-
-/-- The tensor product of two correspondences: the product of the apices and of the legs. -/
-def tensorSpanHom :
-    (mk (⊤ : MorphismProperty C) ⊤ X ⟶ mk ⊤ ⊤ Y) → (mk ⊤ ⊤ X' ⟶ mk ⊤ ⊤ Y') →
-      (mk ⊤ ⊤ (X ⊗ X') ⟶ mk ⊤ ⊤ (Y ⊗ Y')) :=
-  homLift (Wₗ := ⊤) (Wᵣ := ⊤) (fun _ l _ r _ ↦ pairRight l r) (by
-    intro A B e l _ r _ l' _ r' _ hl hr
-    funext g
-    obtain ⟨P, a, _, b, _, rfl⟩ := homMk_surjective g
-    change pairRight l r (spanHom a b) = pairRight l' r' (spanHom a b)
-    rw [pairRight_mk, pairRight_mk]
-    refine homMk_eq_homMk_iff.mpr ⟨e ⊗ᵢ Iso.refl P, ?_, ?_⟩
-    · change (e.hom ⊗ₘ 𝟙 P) ≫ _ = _
-      rw [tensorHom_comp_tensorHom, Category.id_comp, hl]
-    · change (e.hom ⊗ₘ 𝟙 P) ≫ _ = _
-      rw [tensorHom_comp_tensorHom, Category.id_comp, hr])
-
-/-- The tensor of two correspondences given by spans is the span of the products. -/
-@[simp]
-theorem tensorSpanHom_homMk (l : M ⟶ X) (r : M ⟶ Y) (a : N ⟶ X') (b : N ⟶ Y') :
-    tensorSpanHom (homMk (Wₗ := ⊤) (Wᵣ := ⊤) l trivial r trivial)
-      (homMk (Wₗ := ⊤) (Wᵣ := ⊤) a trivial b trivial) =
-      homMk (Wₗ := ⊤) (Wᵣ := ⊤) (l ⊗ₘ a) trivial (r ⊗ₘ b) trivial := by
-  unfold tensorSpanHom
-  exact (congrFun (homLift_homMk _ _ _ _ _ _) _).trans (pairRight_mk l r a b)
-
--- In the proofs below, `change` states the goal for representatives: the abbreviations and the
--- instance fields are equal to these terms by definition, so a rewrite does not find them.
-private theorem tensorSpanHom_comp (f : point X ⟶ point Y) (g : point X' ⟶ point Y')
-    (i : point Y ⟶ point Z) (j : point Y' ⟶ point Z') :
-    tensorSpanHom f g ≫ tensorSpanHom i j = tensorSpanHom (f ≫ i) (g ≫ j) := by
-  obtain ⟨_, l, _, r, _, rfl⟩ := homMk_surjective f
-  obtain ⟨_, a, _, b, _, rfl⟩ := homMk_surjective g
-  obtain ⟨_, c, _, d, _, rfl⟩ := homMk_surjective i
-  obtain ⟨_, e, _, k, _, rfl⟩ := homMk_surjective j
-  have s := IsPullback.of_hasPullback r c
-  have t := IsPullback.of_hasPullback b e
-  change tensorSpanHom (spanHom l r) (spanHom a b) ≫ tensorSpanHom (spanHom c d) (spanHom e k) =
-    tensorSpanHom (spanHom l r ≫ spanHom c d) (spanHom a b ≫ spanHom e k)
-  rw [tensorSpanHom_homMk, tensorSpanHom_homMk]
-  unfold spanHom
-  rw [homMk_comp_homMk _ _ _ _ (tensorSquare s t), homMk_comp_homMk _ _ _ _ s,
-    homMk_comp_homMk _ _ _ _ t, tensorHom_comp_tensorHom, tensorHom_comp_tensorHom]
-  exact (tensorSpanHom_homMk _ _ _ _).symm
-
-private theorem graph_eq_spanHom (f : X ⟶ Y) : graph f = spanHom (𝟙 X) f :=
-  (homMk_id_left _ _ _).symm
-
-private theorem tensorSpanHom_graph (f : X ⟶ Y) (g : X' ⟶ Y') :
-    tensorSpanHom (graph f) (graph g) = graph (f ⊗ₘ g) := by
-  rw [graph_eq_spanHom f, graph_eq_spanHom g, tensorSpanHom_homMk, id_tensorHom_id,
-    graph_eq_spanHom]
-
-private theorem graph_comp (f : X ⟶ Y) (g : Y ⟶ Z) :
-    graph f ≫ graph g = graph (f ≫ g) :=
-  (ofHom_comp (Wₗ := ⊤) (Wᵣ := ⊤) (f := f) trivial (g := g) trivial).symm
-
-private theorem graph_id (X : C) : graph (𝟙 X) = 𝟙 (point X) :=
-  ofHom_id (Wₗ := ⊤) (Wᵣ := ⊤) X
-
-private theorem tensorSpanHom_ids (X Y : C) :
-    tensorSpanHom (𝟙 (point X)) (𝟙 (point Y)) = 𝟙 (point (X ⊗ Y)) := by
-  rw [← graph_id X, ← graph_id Y, tensorSpanHom_graph, id_tensorHom_id, graph_id]
-
-private theorem naturality {l : M ⟶ X} {r : M ⟶ Y}
-    {a : N ⟶ X'} {b : N ⟶ Y'} {i : X ≅ X'} {j : Y ≅ Y'} (e : M ≅ N)
-    (hl : l ≫ i.hom = e.hom ≫ a) (hr : r ≫ j.hom = e.hom ≫ b) :
-    spanHom l r ≫ (graphIso j).hom = (graphIso i).hom ≫ spanHom a b := by
-  unfold spanHom graphIso
-  rw [← ofHomRev_inv i, ofIso_hom, homMk_comp_ofHom, ofHomRev_comp_homMk]
-  refine homMk_eq_homMk_iff.mpr ⟨e, ?_, hr.symm⟩
-  rw [← Category.assoc, ← hl, Category.assoc, Iso.hom_inv_id, Category.comp_id]
-
-private theorem tensorSpanHom_assoc {X₁ X₂ X₃ Y₁ Y₂ Y₃ : C}
-    (f : point X₁ ⟶ point Y₁) (g : point X₂ ⟶ point Y₂) (h : point X₃ ⟶ point Y₃) :
-    tensorSpanHom (tensorSpanHom f g) h ≫ (graphIso (α_ Y₁ Y₂ Y₃)).hom =
-      (graphIso (α_ X₁ X₂ X₃)).hom ≫ tensorSpanHom f (tensorSpanHom g h) := by
-  obtain ⟨A, l, _, r, _, rfl⟩ := homMk_surjective f
-  obtain ⟨B, a, _, b, _, rfl⟩ := homMk_surjective g
-  obtain ⟨D, c, _, d, _, rfl⟩ := homMk_surjective h
-  change tensorSpanHom (tensorSpanHom (spanHom l r) (spanHom a b)) (spanHom c d) ≫ _ =
-    _ ≫ tensorSpanHom (spanHom l r) (tensorSpanHom (spanHom a b) (spanHom c d))
-  rw [tensorSpanHom_homMk, tensorSpanHom_homMk, tensorSpanHom_homMk, tensorSpanHom_homMk]
-  exact naturality (α_ A B D) (associator_naturality l a c) (associator_naturality r b d)
-
-private theorem tensorSpanHom_swap (f : point X ⟶ point Y) (g : point X' ⟶ point Y') :
-    tensorSpanHom f g ≫ (graphIso (β_ Y Y')).hom = (graphIso (β_ X X')).hom ≫
-      tensorSpanHom g f := by
-  obtain ⟨A, l, _, r, _, rfl⟩ := homMk_surjective f
-  obtain ⟨B, a, _, b, _, rfl⟩ := homMk_surjective g
-  change tensorSpanHom (spanHom l r) (spanHom a b) ≫ _ = _ ≫
-    tensorSpanHom (spanHom a b) (spanHom l r)
-  rw [tensorSpanHom_homMk, tensorSpanHom_homMk]
-  exact naturality (β_ A B) (braiding_naturality l a) (braiding_naturality r b)
-
-private theorem tensorSpanHom_left (f : point X ⟶ point Y) :
-    tensorSpanHom (𝟙 (point (𝟙_ C))) f ≫ (graphIso (λ_ Y)).hom = (graphIso (λ_ X)).hom ≫ f := by
-  obtain ⟨A, l, _, r, _, rfl⟩ := homMk_surjective f
-  rw [← graph_id]
-  rw [graph_eq_spanHom]
-  rw [tensorSpanHom_homMk, id_tensorHom, id_tensorHom]
-  exact naturality (λ_ A) (leftUnitor_naturality l) (leftUnitor_naturality r)
-
-private theorem tensorSpanHom_right (f : point X ⟶ point Y) :
-    tensorSpanHom f (𝟙 (point (𝟙_ C))) ≫ (graphIso (ρ_ Y)).hom = (graphIso (ρ_ X)).hom ≫ f := by
-  obtain ⟨A, l, _, r, _, rfl⟩ := homMk_surjective f
-  rw [← graph_id]
-  rw [graph_eq_spanHom]
-  rw [tensorSpanHom_homMk, tensorHom_id, tensorHom_id]
-  exact naturality (ρ_ A) (rightUnitor_naturality l) (rightUnitor_naturality r)
-
-private theorem tensorSpanHom_graph_left (X : C) (f : Y ⟶ Z) :
-    tensorSpanHom (𝟙 (point X)) (graph f) = graph (X ◁ f) := by
-  rw [← graph_id X, tensorSpanHom_graph, id_tensorHom]
-
-private theorem tensorSpanHom_graph_right (f : X ⟶ Y) (Z : C) :
-    tensorSpanHom (graph f) (𝟙 (point Z)) = graph (f ▷ Z) := by
-  rw [← graph_id Z, tensorSpanHom_graph, tensorHom_id]
-
-private theorem graphIso_hom (e : X ≅ Y) : (graphIso e).hom = graph e.hom := by
-  simp [graphIso, graph]
-private theorem graphIso_inv (e : X ≅ Y) : (graphIso e).inv = graph e.inv := by
-  simp [graphIso, graph]
-
-/-- The product of spans descends to a tensor on the ordinary correspondence category. -/
-instance instMonoidalCategory : MonoidalCategory (CorrespondenceCat C ⊤ ⊤) where
-  tensorObj X Y := mk ⊤ ⊤ (X.obj ⊗ Y.obj)
-  tensorUnit := mk ⊤ ⊤ (𝟙_ C)
+/-- The tensor product of objects, morphisms and coherence isomorphisms of correspondences. -/
+instance instMonoidalCategoryStruct : MonoidalCategoryStruct (CorrespondenceCat C Wₗ Wᵣ) where
+  tensorObj X Y := mk Wₗ Wᵣ (X.obj ⊗ Y.obj)
+  tensorUnit := mk Wₗ Wᵣ (𝟙_ C)
   tensorHom f g := tensorSpanHom f g
   whiskerLeft X _ _ g := tensorSpanHom (𝟙 X) g
   whiskerRight f Y := tensorSpanHom f (𝟙 Y)
   associator X Y Z := ofIso (α_ X.obj Y.obj Z.obj)
   leftUnitor X := ofIso (λ_ X.obj)
   rightUnitor X := ofIso (ρ_ X.obj)
-  tensorHom_def := by
-    intro X Y U V f g
-    change tensorSpanHom f g = tensorSpanHom f (𝟙 U) ≫ tensorSpanHom (𝟙 Y) g
-    rw [tensorSpanHom_comp, Category.comp_id, Category.id_comp]
-  id_tensorHom_id X Y := by exact tensorSpanHom_ids X.obj Y.obj
-  tensorHom_comp_tensorHom f g i j := by exact tensorSpanHom_comp f g i j
-  whiskerLeft_id X Y := by exact tensorSpanHom_ids X.obj Y.obj
-  id_whiskerRight X Y := by exact tensorSpanHom_ids X.obj Y.obj
-  associator_naturality f g h := by exact tensorSpanHom_assoc f g h
-  leftUnitor_naturality f := by exact tensorSpanHom_left f
-  rightUnitor_naturality f := by exact tensorSpanHom_right f
+
+/-- The implementation `tensorSpanHom` is the tensor product `⊗ₘ` of morphisms. -/
+@[simp]
+theorem tensorSpanHom_eq_tensorHom (f : mk Wₗ Wᵣ X ⟶ mk Wₗ Wᵣ Y) (g : mk Wₗ Wᵣ X' ⟶ mk Wₗ Wᵣ Y') :
+    tensorSpanHom f g = f ⊗ₘ g :=
+  rfl
+
+/-- The object of `C` underlying a tensor product is the product of the underlying objects. -/
+@[simp]
+theorem tensorObj_obj (A B : CorrespondenceCat C Wₗ Wᵣ) : (A ⊗ B).obj = A.obj ⊗ B.obj :=
+  rfl
+
+/-- The object of `C` underlying the tensor unit is the terminal object. -/
+@[simp]
+theorem tensorUnit_obj : (𝟙_ (CorrespondenceCat C Wₗ Wᵣ)).obj = 𝟙_ C :=
+  rfl
+
+/-- The associator is the correspondence of the associator of `C`. -/
+@[simp]
+theorem associator_eq_ofIso (A B D : CorrespondenceCat C Wₗ Wᵣ) :
+    α_ A B D = ofIso (α_ A.obj B.obj D.obj) :=
+  rfl
+
+/-- The left unitor is the correspondence of the left unitor of `C`. -/
+@[simp]
+theorem leftUnitor_eq_ofIso (A : CorrespondenceCat C Wₗ Wᵣ) : λ_ A = ofIso (λ_ A.obj) :=
+  rfl
+
+/-- The right unitor is the correspondence of the right unitor of `C`. -/
+@[simp]
+theorem rightUnitor_eq_ofIso (A : CorrespondenceCat C Wₗ Wᵣ) : ρ_ A = ofIso (ρ_ A.obj) :=
+  rfl
+
+/-- **The tensor product of two spans** is the span of the products of the legs. -/
+@[simp]
+theorem homMk_tensorHom_homMk (l : M ⟶ X) (hl : Wₗ l) (r : M ⟶ Y) (hr : Wᵣ r)
+    (a : N ⟶ X') (ha : Wₗ a) (b : N ⟶ Y') (hb : Wᵣ b) :
+    homMk l hl r hr ⊗ₘ homMk a ha b hb =
+      homMk (l ⊗ₘ a) (Wₗ.tensorHom_mem _ _ hl ha) (r ⊗ₘ b) (Wᵣ.tensorHom_mem _ _ hr hb) := by
+  have h {U V P : C} (p : P ⟶ U) (hp : Wₗ p) (q : P ⟶ V) (hq : Wᵣ q) :
+      homMk p hp q hq =
+        Truncation.homMk (SpanBicat.mkHom (X := ⟨U⟩) (Y := ⟨V⟩) p q hp hq) :=
+    (truncationHomMk_eq_homMk (X := ⟨U⟩) (Y := ⟨V⟩) (SpanBicat.mkHom p q hp hq)).symm
+  rw [← tensorSpanHom_eq_tensorHom, h l, h a, h]
+  exact Truncation.homMap₂_homMk _ _ _ _
+
+/-- Whiskering a span on the left whiskers both legs. -/
+@[simp]
+theorem whiskerLeft_homMk (A : CorrespondenceCat C Wₗ Wᵣ) (l : M ⟶ X) (hl : Wₗ l) (r : M ⟶ Y)
+    (hr : Wᵣ r) :
+    A ◁ homMk l hl r hr =
+      homMk (A.obj ◁ l) (Wₗ.whiskerLeft_mem _ _ hl) (A.obj ◁ r) (Wᵣ.whiskerLeft_mem _ _ hr) := by
+  have h : A ◁ homMk l hl r hr = 𝟙 (mk Wₗ Wᵣ A.obj) ⊗ₘ homMk l hl r hr := rfl
+  rw [h, ← homMk_id, homMk_tensorHom_homMk]
+  simp only [id_tensorHom]
+
+/-- Whiskering a span on the right whiskers both legs. -/
+@[simp]
+theorem homMk_whiskerRight (l : M ⟶ X) (hl : Wₗ l) (r : M ⟶ Y) (hr : Wᵣ r)
+    (A : CorrespondenceCat C Wₗ Wᵣ) :
+    homMk l hl r hr ▷ A =
+      homMk (l ▷ A.obj) (Wₗ.whiskerRight_mem _ hl _) (r ▷ A.obj) (Wᵣ.whiskerRight_mem _ hr _) := by
+  have h : homMk l hl r hr ▷ A = homMk l hl r hr ⊗ₘ 𝟙 (mk Wₗ Wᵣ A.obj) := rfl
+  rw [h, ← homMk_id, homMk_tensorHom_homMk]
+  simp only [tensorHom_id]
+
+/-- The correspondence of a morphism is compatible with tensor products. -/
+@[simp]
+theorem ofHom_tensorHom_ofHom (f : X ⟶ Y) (hf : Wᵣ f) (g : X' ⟶ Y') (hg : Wᵣ g) :
+    (ofHom f hf : mk Wₗ Wᵣ X ⟶ _) ⊗ₘ (ofHom g hg : mk Wₗ Wᵣ X' ⟶ _) =
+      ofHom (f ⊗ₘ g) (Wᵣ.tensorHom_mem _ _ hf hg) := by
+  rw [← homMk_id_left (Wₗ.id_mem X), ← homMk_id_left (Wₗ.id_mem X'), homMk_tensorHom_homMk]
+  simp only [id_tensorHom_id, homMk_id_left]
+
+/-- The reversed correspondence of a morphism is compatible with tensor products. -/
+@[simp]
+theorem ofHomRev_tensorHom_ofHomRev (f : X ⟶ Y) (hf : Wₗ f) (g : X' ⟶ Y') (hg : Wₗ g) :
+    (ofHomRev f hf : mk Wₗ Wᵣ Y ⟶ _) ⊗ₘ (ofHomRev g hg : mk Wₗ Wᵣ Y' ⟶ _) =
+      ofHomRev (f ⊗ₘ g) (Wₗ.tensorHom_mem _ _ hf hg) := by
+  rw [← homMk_id_right _ _ (Wᵣ.id_mem X), ← homMk_id_right _ _ (Wᵣ.id_mem X'),
+    homMk_tensorHom_homMk]
+  simp only [id_tensorHom_id, homMk_id_right]
+
+/-- Whiskering the correspondence of a morphism on the left whiskers the morphism. -/
+@[simp]
+theorem whiskerLeft_ofHom (A : CorrespondenceCat C Wₗ Wᵣ) (f : X ⟶ Y) (hf : Wᵣ f) :
+    A ◁ (ofHom f hf : mk Wₗ Wᵣ X ⟶ _) = ofHom (A.obj ◁ f) (Wᵣ.whiskerLeft_mem _ _ hf) := by
+  rw [← homMk_id_left (Wₗ.id_mem X), whiskerLeft_homMk]
+  simp only [whiskerLeft_id, homMk_id_left]
+
+/-- Whiskering the correspondence of a morphism on the right whiskers the morphism. -/
+@[simp]
+theorem ofHom_whiskerRight (f : X ⟶ Y) (hf : Wᵣ f) (A : CorrespondenceCat C Wₗ Wᵣ) :
+    (ofHom f hf : mk Wₗ Wᵣ X ⟶ _) ▷ A = ofHom (f ▷ A.obj) (Wᵣ.whiskerRight_mem _ hf _) := by
+  rw [← homMk_id_left (Wₗ.id_mem X), homMk_whiskerRight]
+  simp only [id_whiskerRight, homMk_id_left]
+
+/-- Whiskering the reversed correspondence of a morphism on the left whiskers the morphism. -/
+@[simp]
+theorem whiskerLeft_ofHomRev (A : CorrespondenceCat C Wₗ Wᵣ) (f : X ⟶ Y) (hf : Wₗ f) :
+    A ◁ (ofHomRev f hf : mk Wₗ Wᵣ Y ⟶ _) = ofHomRev (A.obj ◁ f) (Wₗ.whiskerLeft_mem _ _ hf) := by
+  rw [← homMk_id_right _ _ (Wᵣ.id_mem X), whiskerLeft_homMk]
+  simp only [whiskerLeft_id, homMk_id_right]
+
+/-- Whiskering the reversed correspondence of a morphism on the right whiskers the morphism. -/
+@[simp]
+theorem ofHomRev_whiskerRight (f : X ⟶ Y) (hf : Wₗ f) (A : CorrespondenceCat C Wₗ Wᵣ) :
+    (ofHomRev f hf : mk Wₗ Wᵣ Y ⟶ _) ▷ A = ofHomRev (f ▷ A.obj) (Wₗ.whiskerRight_mem _ hf _) := by
+  rw [← homMk_id_right _ _ (Wᵣ.id_mem X), homMk_whiskerRight]
+  simp only [id_whiskerRight, homMk_id_right]
+
+/-- An isomorphism of apices over isomorphisms of the end objects gives a commutative square of
+correspondences. -/
+private theorem homMk_comp_ofIso_hom {l : M ⟶ X} {hl : Wₗ l} {r : M ⟶ Y} {hr : Wᵣ r}
+    {a : N ⟶ X'} {ha : Wₗ a} {b : N ⟶ Y'} {hb : Wᵣ b} {i : X ≅ X'} {j : Y ≅ Y'} (e : M ≅ N)
+    (h : l ≫ i.hom = e.hom ≫ a) (h' : r ≫ j.hom = e.hom ≫ b) :
+    homMk l hl r hr ≫ (ofIso j).hom = (ofIso i).hom ≫ homMk a ha b hb := by
+  rw [← ofHomRev_inv i, ofIso_hom, homMk_comp_ofHom, ofHomRev_comp_homMk]
+  refine homMk_eq_homMk_iff.mpr ⟨e, ?_, h'.symm⟩
+  rw [← Category.assoc, ← h, Category.assoc, Iso.hom_inv_id, Category.comp_id]
+
+/-- The interchange law, by the pullback square that is the product of the two pullbacks. -/
+private theorem tensorHom_comp_tensorHom_aux (f : mk Wₗ Wᵣ X ⟶ mk Wₗ Wᵣ Y)
+    (g : mk Wₗ Wᵣ X' ⟶ mk Wₗ Wᵣ Y') (i : mk Wₗ Wᵣ Y ⟶ mk Wₗ Wᵣ Z)
+    (j : mk Wₗ Wᵣ Y' ⟶ mk Wₗ Wᵣ Z') : (f ⊗ₘ g) ≫ (i ⊗ₘ j) = (f ≫ i) ⊗ₘ (g ≫ j) := by
+  obtain ⟨_, l, hl, r, hr, rfl⟩ := homMk_surjective f
+  obtain ⟨_, a, ha, b, hb, rfl⟩ := homMk_surjective g
+  obtain ⟨_, c, hc, d, hd, rfl⟩ := homMk_surjective i
+  obtain ⟨_, p, hp, q, hq, rfl⟩ := homMk_surjective j
+  have := hasPullback_ofHasPullbacksAgainst hc hr
+  have := hasPullback_ofHasPullbacksAgainst hp hb
+  have s := (IsPullback.of_hasPullback c r).flip
+  have t := (IsPullback.of_hasPullback p b).flip
+  simp only [homMk_tensorHom_homMk]
+  rw [homMk_comp_homMk hl hr hc hd s, homMk_comp_homMk ha hb hp hq t, homMk_tensorHom_homMk]
+  refine (homMk_comp_homMk _ _ _ _ (s.tensorHom t)).trans ?_
+  simp only [tensorHom_comp_tensorHom]
+
+/-- The monoidal structure on correspondences given by the products of `C`. -/
+instance instMonoidalCategory : MonoidalCategory (CorrespondenceCat C Wₗ Wᵣ) where
+  tensorHom_def {X₁ Y₁ X₂ Y₂} f g := by
+    have h := tensorHom_comp_tensorHom_aux f (𝟙 (mk Wₗ Wᵣ X₂.obj)) (𝟙 (mk Wₗ Wᵣ Y₁.obj)) g
+    rw [Category.comp_id, Category.id_comp] at h
+    exact h.symm
+  id_tensorHom_id := by
+    rintro ⟨⟨X⟩⟩ ⟨⟨Y⟩⟩
+    refine Eq.trans ?_ (ofHom_id (X ⊗ Y))
+    rw [← ofHom_id X, ← ofHom_id Y, ofHom_tensorHom_ofHom]
+    simp only [id_tensorHom_id]
+  tensorHom_comp_tensorHom f g i j := by exact tensorHom_comp_tensorHom_aux f g i j
+  whiskerLeft_id := by
+    rintro ⟨⟨X⟩⟩ ⟨⟨Y⟩⟩
+    refine Eq.trans ?_ (ofHom_id (X ⊗ Y))
+    rw [← ofHom_id Y, whiskerLeft_ofHom]
+    simp only [whiskerLeft_id]
+  id_whiskerRight := by
+    rintro ⟨⟨X⟩⟩ ⟨⟨Y⟩⟩
+    refine Eq.trans ?_ (ofHom_id (X ⊗ Y))
+    rw [← ofHom_id X, ofHom_whiskerRight]
+    simp only [id_whiskerRight]
+  associator_naturality := by
+    rintro ⟨⟨X₁⟩⟩ ⟨⟨X₂⟩⟩ ⟨⟨X₃⟩⟩ ⟨⟨Y₁⟩⟩ ⟨⟨Y₂⟩⟩ ⟨⟨Y₃⟩⟩ f g h
+    obtain ⟨A, l, hl, r, hr, rfl⟩ := homMk_surjective f
+    obtain ⟨B, a, ha, b, hb, rfl⟩ := homMk_surjective g
+    obtain ⟨D, c, hc, d, hd, rfl⟩ := homMk_surjective h
+    simp only [homMk_tensorHom_homMk]
+    exact homMk_comp_ofIso_hom (α_ A B D) (associator_naturality l a c)
+      (associator_naturality r b d)
+  leftUnitor_naturality := by
+    rintro ⟨⟨X⟩⟩ ⟨⟨Y⟩⟩ f
+    obtain ⟨A, l, hl, r, hr, rfl⟩ := homMk_surjective f
+    rw [whiskerLeft_homMk]
+    exact homMk_comp_ofIso_hom (λ_ A) (leftUnitor_naturality l) (leftUnitor_naturality r)
+  rightUnitor_naturality := by
+    rintro ⟨⟨X⟩⟩ ⟨⟨Y⟩⟩ f
+    obtain ⟨A, l, hl, r, hr, rfl⟩ := homMk_surjective f
+    rw [homMk_whiskerRight]
+    exact homMk_comp_ofIso_hom (ρ_ A) (rightUnitor_naturality l) (rightUnitor_naturality r)
   pentagon := by
-    intro W X Y Z
-    change tensorSpanHom (graphIso (α_ W.obj X.obj Y.obj)).hom (𝟙 (point Z.obj)) ≫
-        (graphIso (α_ W.obj (X.obj ⊗ Y.obj) Z.obj)).hom ≫
-        tensorSpanHom (𝟙 (point W.obj)) (graphIso (α_ X.obj Y.obj Z.obj)).hom =
-      (graphIso (α_ (W.obj ⊗ X.obj) Y.obj Z.obj)).hom ≫
-        (graphIso (α_ W.obj X.obj (Y.obj ⊗ Z.obj))).hom
-    simp only [graphIso_hom, tensorSpanHom_graph_left, tensorSpanHom_graph_right, graph_comp]
-    exact congrArg graph (pentagon W.obj X.obj Y.obj Z.obj)
+    rintro ⟨⟨W⟩⟩ ⟨⟨X⟩⟩ ⟨⟨Y⟩⟩ ⟨⟨Z⟩⟩
+    simp only [associator_eq_ofIso, ofIso_hom, ofHom_whiskerRight, whiskerLeft_ofHom,
+      ← ofHom_comp]
+    exact ofHom_inj.2 (pentagon W X Y Z)
   triangle := by
-    intro X Y
-    change (graphIso (α_ X.obj (𝟙_ C) Y.obj)).hom ≫
-        tensorSpanHom (𝟙 (point X.obj)) (graphIso (λ_ Y.obj)).hom =
-      tensorSpanHom (graphIso (ρ_ X.obj)).hom (𝟙 (point Y.obj))
-    simp only [graphIso_hom, tensorSpanHom_graph_left, tensorSpanHom_graph_right, graph_comp]
-    exact congrArg graph (triangle X.obj Y.obj)
+    rintro ⟨⟨X⟩⟩ ⟨⟨Y⟩⟩
+    simp only [associator_eq_ofIso, leftUnitor_eq_ofIso, rightUnitor_eq_ofIso, ofIso_hom,
+      ofHom_whiskerRight, whiskerLeft_ofHom, ← ofHom_comp]
+    exact ofHom_inj.2 (triangle X Y)
 
-/-- The symmetry is the graph of the exchange of factors in the base. -/
-instance instSymmetricCategory : SymmetricCategory (CorrespondenceCat C ⊤ ⊤) where
-  braiding X Y := ofIso (β_ X.obj Y.obj)
-  braiding_naturality_right X _ _ f := by exact tensorSpanHom_swap (𝟙 (point X.obj)) f
-  braiding_naturality_left f Z := by exact tensorSpanHom_swap f (𝟙 (point Z.obj))
+variable [BraidedCategory C]
+
+/-- The braiding of correspondences is the correspondence of the exchange of factors in `C`. -/
+instance instBraidedCategory : BraidedCategory (CorrespondenceCat C Wₗ Wᵣ) where
+  braiding A B := ofIso (β_ A.obj B.obj)
+  braiding_naturality_right := by
+    rintro ⟨⟨X⟩⟩ ⟨⟨Y⟩⟩ ⟨⟨Z⟩⟩ f
+    obtain ⟨A, l, hl, r, hr, rfl⟩ := homMk_surjective f
+    rw [whiskerLeft_homMk, homMk_whiskerRight]
+    exact homMk_comp_ofIso_hom (β_ X A) (BraidedCategory.braiding_naturality_right X l)
+      (BraidedCategory.braiding_naturality_right X r)
+  braiding_naturality_left := by
+    rintro ⟨⟨X⟩⟩ ⟨⟨Y⟩⟩ f ⟨⟨Z⟩⟩
+    obtain ⟨A, l, hl, r, hr, rfl⟩ := homMk_surjective f
+    rw [whiskerLeft_homMk, homMk_whiskerRight]
+    exact homMk_comp_ofIso_hom (β_ A Z) (BraidedCategory.braiding_naturality_left l Z)
+      (BraidedCategory.braiding_naturality_left r Z)
   hexagon_forward := by
-    intro X Y Z
-    change (graphIso (α_ X.obj Y.obj Z.obj)).hom ≫
-        (graphIso (β_ X.obj (Y.obj ⊗ Z.obj))).hom ≫
-        (graphIso (α_ Y.obj Z.obj X.obj)).hom =
-      tensorSpanHom (graphIso (β_ X.obj Y.obj)).hom (𝟙 (point Z.obj)) ≫
-        (graphIso (α_ Y.obj X.obj Z.obj)).hom ≫
-        tensorSpanHom (𝟙 (point Y.obj)) (graphIso (β_ X.obj Z.obj)).hom
-    simp only [graphIso_hom, tensorSpanHom_graph_left, tensorSpanHom_graph_right, graph_comp]
-    exact congrArg graph (hexagon_forward X.obj Y.obj Z.obj)
+    rintro ⟨⟨X⟩⟩ ⟨⟨Y⟩⟩ ⟨⟨Z⟩⟩
+    simp only [associator_eq_ofIso, ofIso_hom, ofHom_whiskerRight, whiskerLeft_ofHom,
+      ← ofHom_comp]
+    exact ofHom_inj.2 (BraidedCategory.hexagon_forward X Y Z)
   hexagon_reverse := by
-    intro X Y Z
-    change (graphIso (α_ X.obj Y.obj Z.obj)).inv ≫
-        (graphIso (β_ (X.obj ⊗ Y.obj) Z.obj)).hom ≫
-        (graphIso (α_ Z.obj X.obj Y.obj)).inv =
-      tensorSpanHom (𝟙 (point X.obj)) (graphIso (β_ Y.obj Z.obj)).hom ≫
-        (graphIso (α_ X.obj Z.obj Y.obj)).inv ≫
-        tensorSpanHom (graphIso (β_ X.obj Z.obj)).hom (𝟙 (point Y.obj))
-    simp only [graphIso_hom, graphIso_inv, tensorSpanHom_graph_left, tensorSpanHom_graph_right,
-      graph_comp]
-    exact congrArg graph (hexagon_reverse X.obj Y.obj Z.obj)
-  symmetry := by
-    intro X Y
-    change (graphIso (β_ X.obj Y.obj)).hom ≫ (graphIso (β_ Y.obj X.obj)).hom =
-      𝟙 (point (X.obj ⊗ Y.obj))
-    rw [graphIso_hom, graphIso_hom, graph_comp, SymmetricCategory.symmetry, graph_id]
+    rintro ⟨⟨X⟩⟩ ⟨⟨Y⟩⟩ ⟨⟨Z⟩⟩
+    simp only [associator_eq_ofIso, ofIso_hom, ofIso_inv, ofHom_whiskerRight, whiskerLeft_ofHom,
+      ← ofHom_comp]
+    exact ofHom_inj.2 (BraidedCategory.hexagon_reverse X Y Z)
 
-/-- On representatives, tensor takes the binary product of both legs. -/
-theorem homMk_tensorHom_homMk (l : M ⟶ X) (r : M ⟶ Y) (a : N ⟶ X') (b : N ⟶ Y') :
-    (homMk (Wₗ := ⊤) (Wᵣ := ⊤) l trivial r trivial ⊗ₘ
-      homMk (Wₗ := ⊤) (Wᵣ := ⊤) a trivial b trivial) =
-      homMk (Wₗ := ⊤) (Wᵣ := ⊤) (l ⊗ₘ a) trivial (r ⊗ₘ b) trivial :=
-  by exact tensorSpanHom_homMk l r a b
+/-- The braiding is the correspondence of the braiding of `C`. -/
+@[simp]
+theorem braiding_eq_ofIso (A B : CorrespondenceCat C Wₗ Wᵣ) : β_ A B = ofIso (β_ A.obj B.obj) :=
+  rfl
+
+/-- The braiding of correspondences is symmetric, since `C` is cartesian monoidal. -/
+instance instSymmetricCategory : SymmetricCategory (CorrespondenceCat C Wₗ Wᵣ) where
+  symmetry := by
+    rintro ⟨⟨X⟩⟩ ⟨⟨Y⟩⟩
+    simp only [braiding_eq_ofIso, ofIso_hom, ← ofHom_comp]
+    exact (ofHom_inj.2 (SymmetricCategory.symmetry X Y)).trans (ofHom_id _)
 
 end TauCeti.CategoryTheory.Bicategory.CorrespondenceCat
-

@@ -38,6 +38,12 @@ If `f` and `g` are lower semicontinuous on a compact set `K`, with `f ≥ 0` on 
 the zeros of `f` in `K`, then `t f + g` is positive on `K` for every sufficiently large `t`
 (`IsCompact.eventually_forall_mul_add_pos`).
 
+If a function with values in a linear order is lower semicontinuous at `x`, then `f x ≤ f y` for
+every `y` which specializes to `x` (`LowerSemicontinuousAt.le_of_specializes`). Hence a lower
+semicontinuous function takes the same value at inseparable points
+(`LowerSemicontinuous.eq_of_inseparable`), so it descends to the separation quotient, and
+the induced function is lower semicontinuous (`LowerSemicontinuous.separationQuotient_lift`).
+
 An upper semicontinuous extended-real function that never takes the value `⊤` on a compact set is
 bounded above there by a real number (`UpperSemicontinuousOn.exists_forall_le_coe`), since it
 attains its supremum. On a compact space, an upper semicontinuous function into a
@@ -60,6 +66,30 @@ theorem UpperSemicontinuous.isOpen_lt {X β : Type*} [TopologicalSpace X] [Linea
   refine isOpen_iff_eventually.2 fun x hx ↦ ?_
   obtain ⟨a, ha, b, hb, hlt⟩ := (Set.mem_ofPred.1 hx).exists_disjoint_Iio_Ioi
   filter_upwards [hf x a ha, hg x b hb] with y hy hy' using hlt _ hy _ hy'
+
+/-- If `y` specializes to `x`, so that `y` lies in every neighbourhood of `x`, then a function with
+values in a linear order which is lower semicontinuous at `x` satisfies `f x ≤ f y`. -/
+theorem LowerSemicontinuousAt.le_of_specializes {X β : Type*} [TopologicalSpace X] [LinearOrder β]
+    {f : X → β} {x y : X} (hf : LowerSemicontinuousAt f x) (h : y ⤳ x) : f x ≤ f y :=
+  le_of_forall_lt fun c hc ↦
+    Filter.eventually_pure.1 ((hf c hc).filter_mono (specializes_iff_pure.1 h))
+
+/-- A lower semicontinuous function with values in a linear order takes the same value at
+inseparable points. -/
+theorem LowerSemicontinuous.eq_of_inseparable {X β : Type*} [TopologicalSpace X] [LinearOrder β]
+    {f : X → β} (hf : LowerSemicontinuous f) {x y : X} (h : Inseparable x y) : f x = f y :=
+  ((hf.lowerSemicontinuousAt x).le_of_specializes h.specializes').antisymm
+    ((hf.lowerSemicontinuousAt y).le_of_specializes h.specializes)
+
+/-- The function induced on the separation quotient by a lower semicontinuous function with values
+in a linear order is lower semicontinuous. -/
+theorem LowerSemicontinuous.separationQuotient_lift {X β : Type*} [TopologicalSpace X]
+    [LinearOrder β] {f : X → β} (hf : LowerSemicontinuous f) :
+    LowerSemicontinuous (SeparationQuotient.lift f fun _ _ ↦ hf.eq_of_inseparable) :=
+  lowerSemicontinuous_iff_isOpen_preimage.2 fun a ↦
+    SeparationQuotient.isQuotientMap_mk.isOpen_preimage.1 <| by
+      rw [← Set.preimage_comp, SeparationQuotient.lift_comp_mk]
+      exact hf.isOpen_preimage a
 
 /-- A function lower semicontinuous on a closed set becomes lower semicontinuous everywhere when
 it is redefined to be `⊤` off that set. -/

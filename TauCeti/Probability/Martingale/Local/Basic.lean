@@ -296,10 +296,7 @@ theorem IsLocalMartingale.locally_martingale_uniformIntegrable (hX : IsLocalMart
   rw [hstage]
   generalize stopIndicator (τ n) X = M at hM
   by_cases hbot : ⊥ < T n
-  · have hstop : stopIndicator (fun _ ↦ T n) M = fun t ↦ M (min w t) := by
-      ext t ω
-      rw [stopIndicator_apply, ite_eq_left hbot, hw t, WithTop.untopA, WithTop.untopD_coe]
-    rw [hstop]
+  · rw [stopIndicator_const_of_min_eq hbot hw]
     -- The martingale frozen at time `w` is closed by its value `M w`.
     exact ⟨hM.const_min w, (hM.uniformIntegrable_Iic le_rfl ENNReal.one_ne_top
       (memLp_one_iff_integrable.2 (hM.integrable w))).comp fun t ↦ ⟨min w t, min_le_left w t⟩⟩

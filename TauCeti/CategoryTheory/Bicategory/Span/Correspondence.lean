@@ -100,6 +100,13 @@ noncomputable def homMk (l : M ⟶ X) (hl : Wₗ l) (r : M ⟶ Y) (hr : Wᵣ r) 
     mk Wₗ Wᵣ X ⟶ mk Wₗ Wᵣ Y :=
   Truncation.homMk (SpanBicat.mkHom (X := ⟨X⟩) (Y := ⟨Y⟩) l r hl hr)
 
+/-- The class of a span in the truncation of `SpanBicat C Wₗ Wᵣ` is the correspondence of its two
+legs. -/
+@[simp]
+theorem truncationHomMk_eq_homMk {X Y : SpanBicat C Wₗ Wᵣ} (S : X ⟶ Y) :
+    Truncation.homMk S = homMk S.l S.wl S.r S.wr :=
+  (rfl)
+
 /-- Every correspondence is represented by a span. -/
 theorem homMk_surjective (f : mk Wₗ Wᵣ X ⟶ mk Wₗ Wᵣ Y) :
     ∃ (M : C) (l : M ⟶ X) (hl : Wₗ l) (r : M ⟶ Y) (hr : Wᵣ r), homMk l hl r hr = f := by
