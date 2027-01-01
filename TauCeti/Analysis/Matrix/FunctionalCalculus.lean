@@ -21,6 +21,7 @@ import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
 import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 import TauCeti.Topology.Instances.Matrix
@@ -79,6 +80,8 @@ with a measurable random matrix `ω ↦ A ω` gives measurability of `ω ↦ cfc
 * `Matrix.cfc_sqrt_mul_cfc_mul_cfc_sqrt`, `Matrix.cfc_inv_sqrt_mul_cfc_mul_cfc_inv_sqrt` —
   congruence by `A^(1/2)` or `A^(-1/2)` multiplies or divides the scalar function by the identity;
 * `Matrix.IsHermitian.cfc_mul_eq_mul_cfc` — `A * V = V * B` implies `cfc f A * V = V * cfc f B`;
+* `Matrix.cfc_map_starAlgHom` — the functional calculus commutes with the entrywise
+  action of a real star-algebra homomorphism between `ℝ` and `ℂ`;
 * `Matrix.cfc_transpose`, `Matrix.cfc_reindex` — the functional calculus commutes with
   transposition and with reindexing;
 * `Matrix.cfc_mul_mul_conjTranspose` — `cfc f (V * X * Vᴴ) = V * cfc f X * Vᴴ` for an isometry `V`
@@ -200,6 +203,26 @@ theorem IsHermitian.cfc_mul_eq_mul_cfc {m : Type*} [Fintype m] [DecidableEq m]
     rw [aeval_map_algebraMap, ← cfc_polynomial q B hB.isSelfAdjoint]
     exact cfc_congr fun t ht ↦ (hq t (by simp [s, ht])).symm
   rw [hA', hB', aeval_mul_eq_mul_aeval h]
+
+/-- **The functional calculus commutes with the entrywise action of a real star-algebra
+homomorphism** `φ : 𝕜 →⋆ₐ[ℝ] 𝕜'`, for instance the embedding of `ℝ` into `ℂ`. -/
+theorem cfc_map_starAlgHom {𝕜' : Type*} [RCLike 𝕜'] (φ : 𝕜 →⋆ₐ[ℝ] 𝕜') (f : ℝ → ℝ)
+    (A : Matrix n n 𝕜) : cfc f (A.map φ) = (cfc f A).map φ := by
+  by_cases hA : A.IsHermitian
+  swap
+  · -- The homomorphism is injective, so that neither matrix is Hermitian and both sides vanish.
+    have hφ : Function.Injective φ := (φ : 𝕜 →+* 𝕜').injective
+    have hA' : ¬ IsSelfAdjoint (A.map φ) := fun h ↦ hA (Matrix.ext fun i j ↦ hφ (by
+      simpa only [star_eq_conjTranspose, conjTranspose_apply, map_apply, map_star] using
+        congrFun₂ h.star_eq i j))
+    rw [cfc_apply_of_not_predicate _ hA', cfc_apply_of_not_predicate (p := IsSelfAdjoint) A hA]
+    exact (Matrix.map_zero φ (map_zero φ)).symm
+  let Φ : Matrix n n 𝕜 →⋆ₐ[ℝ] Matrix n n 𝕜' := { φ.toAlgHom.mapMatrix with map_star' := star_map φ }
+  have hΦ : Continuous Φ := LinearMap.continuous_of_finiteDimensional Φ.toAlgHom.toLinearMap
+  have hΦ' (M : Matrix n n 𝕜) : Φ M = M.map φ := AlgHom.mapMatrix_apply φ.toAlgHom M
+  have h := Φ.map_cfc f A (A.finite_real_spectrum.continuousOn f) hΦ hA.isSelfAdjoint
+    (hA.isSelfAdjoint.map Φ)
+  simpa only [hΦ'] using h.symm
 
 /-- **The functional calculus commutes with transposition**: `cfc f Aᵀ = (cfc f A)ᵀ`. -/
 @[simp]

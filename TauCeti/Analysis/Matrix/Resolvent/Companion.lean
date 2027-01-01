@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.SpectralMeasure.Basic
-public import TauCeti.Analysis.Matrix.SampleSecondMoment
+public import TauCeti.Analysis.Matrix.SampleCovariance.Companion
 public import TauCeti.MeasureTheory.Measure.ResolventTransform.WeakConvergence
 import TauCeti.Analysis.Matrix.Resolvent.SampleCovariance
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
@@ -30,17 +30,18 @@ a nonempty index type, while the formula and the trace do not.
 
 ## Main results
 
-* `Matrix.resolventTransform_spectralMeasure_sampleCovariance_companion`: the transform of the
+* `Matrix.resolventTransform_spectralMeasure_sampleCovarianceCompanion`: the transform of the
   companion spectrum in terms of the transform of the sample covariance spectrum.
-* `Matrix.companionTransform_eq_resolventTransform_conjTranspose_mul_self`,
+* `Matrix.companionTransform_eq_resolventTransform_sampleCovarianceCompanion`,
   `Matrix.companionTransform_eq_normalizedResolventTrace`: for non-real `z`, `s_Y(z)` is the
   resolvent transform of the spectral measure of `Yᴴ Y / n`, and the normalized trace of its
   resolvent.
 * `Matrix.card_mul_mul_companionTransform`: `-z s_Y(z)` as an average over the columns.
+* `Matrix.norm_companionTransform_add_inv_le`: `s_Y(z)` is close to `-z⁻¹` if `p / n` is small.
 * `Matrix.norm_companionTransform_le`, `Matrix.im_companionTransform_nonneg` and
   `Matrix.im_mul_companionTransform_nonneg`: `|s_Y(z)| ≤ 1 / |Im z|`, and for `Im z > 0` both
   `s_Y(z)` and `z s_Y(z)` lie in the closed upper half-plane.
-* `TauCeti.tendsto_resolventTransform_sampleCovariance_companion`: the limit of companion
+* `TauCeti.tendsto_resolventTransform_sampleCovarianceCompanion`: the limit of companion
   transforms along a sequence of data matrices.
 
 ## References
@@ -60,13 +61,13 @@ namespace Matrix
 
 section Gram
 
-variable {p n : Type*} [Fintype p] [DecidableEq p] [Fintype n] [DecidableEq n]
+variable {𝕜 p n : Type*} [RCLike 𝕜] [Fintype p] [DecidableEq p] [Fintype n] [DecidableEq n]
   [Nonempty p] [Nonempty n]
 
 /-- The difference in the masses at zero of the two Gram spectra gives a signed dimension
 correction in their resolvent transforms. The two Gram matrices have a common real scale. -/
 theorem card_mul_resolventTransform_spectralMeasure_smul_conjTranspose_mul_self
-    (X : Matrix p n ℂ) (c : ℝ) (z : ℂ) :
+    (X : Matrix p n 𝕜) (c : ℝ) (z : ℂ) :
     let A := c • (X * Xᴴ)
     let B := c • (Xᴴ * X)
     let hA : A.IsHermitian := (isHermitian_mul_conjTranspose_self X).smul (by simp [IsSelfAdjoint])
@@ -97,13 +98,10 @@ theorem card_mul_resolventTransform_spectralMeasure_smul_conjTranspose_mul_self
 /-- The companion transform of a sample covariance matrix is the original transform times
 the aspect ratio, plus the signed correction at zero. The companion uses the original column
 count as its divisor. -/
-theorem resolventTransform_spectralMeasure_sampleCovariance_companion
-    (X : Matrix p n ℂ) (z : ℂ) :
+theorem resolventTransform_spectralMeasure_sampleCovarianceCompanion (X : Matrix p n 𝕜) (z : ℂ) :
     let y := (Fintype.card p : ℂ) / Fintype.card n
-    let B := (1 / (Fintype.card n : ℝ)) • (Xᴴ * X)
-    let hB : B.IsHermitian :=
-      (isHermitian_conjTranspose_mul_self X).smul (by simp [IsSelfAdjoint])
-    resolventTransform (B.spectralMeasure hB : Measure ℝ) z =
+    resolventTransform ((sampleCovarianceCompanion X).spectralMeasure
+        (isHermitian_sampleCovarianceCompanion X) : Measure ℝ) z =
       y * resolventTransform
         ((sampleCovariance X).spectralMeasure (isHermitian_sampleCovariance X) : Measure ℝ) z -
       (1 - y) * z⁻¹ := by
@@ -112,7 +110,7 @@ theorem resolventTransform_spectralMeasure_sampleCovariance_companion
   apply mul_left_cancel₀ hn
   have h := card_mul_resolventTransform_spectralMeasure_smul_conjTranspose_mul_self X
     (1 / (Fintype.card n : ℝ)) z
-  simp only [sampleCovariance_def]
+  simp only [sampleCovariance_def, sampleCovarianceCompanion_def]
   rw [h]
   field_simp
 
@@ -154,37 +152,34 @@ theorem companionTransform_eq_resolventTransform [Nonempty p] [Nonempty n] (Y : 
 
 /-- For non-real `z` the companion transform of `Y` is the resolvent transform of the empirical
 spectral measure of the companion matrix `Yᴴ Y / n`. The dimension `p` may be zero. -/
-theorem companionTransform_eq_resolventTransform_conjTranspose_mul_self [DecidableEq n]
+theorem companionTransform_eq_resolventTransform_sampleCovarianceCompanion [DecidableEq n]
     [Nonempty n] (Y : Matrix p n ℂ) {z : ℂ} (hz : z.im ≠ 0) :
-    companionTransform Y z = resolventTransform
-      (((1 / (Fintype.card n : ℝ)) • (Yᴴ * Y)).spectralMeasure
-        ((isHermitian_conjTranspose_mul_self Y).smul (by simp [IsSelfAdjoint])) : Measure ℝ) z := by
-  have hB : ((1 / (Fintype.card n : ℝ)) • (Yᴴ * Y)).IsHermitian :=
-    (isHermitian_conjTranspose_mul_self Y).smul (by simp [IsSelfAdjoint])
+    companionTransform Y z = resolventTransform ((sampleCovarianceCompanion Y).spectralMeasure
+      (isHermitian_sampleCovarianceCompanion Y) : Measure ℝ) z := by
+  have hspec := (isHermitian_sampleCovarianceCompanion Y).notMem_spectrum_of_im_ne_zero (z := z)
+    (by simpa only [RCLike.im_eq_complex_im] using hz)
   rcases isEmpty_or_nonempty p with hp | hp
-  · have h0 : (1 / (Fintype.card n : ℝ)) • (Yᴴ * Y) = 0 := by
-      rw [Subsingleton.elim Y 0, Matrix.mul_zero, smul_zero]
+  · have h0 : sampleCovarianceCompanion Y = 0 := by
+      rw [sampleCovarianceCompanion_def, Subsingleton.elim Y 0, Matrix.mul_zero, smul_zero]
     have hz0 : -z ≠ 0 := neg_ne_zero.2 fun h ↦ hz (by simp [h])
     have hinv : (0 - z • (1 : Matrix n n ℂ))⁻¹ = (-z)⁻¹ • 1 := inv_eq_right_inv <| by
       rw [zero_sub, ← neg_smul, smul_mul_smul_comm, mul_inv_cancel₀ hz0, one_smul, Matrix.one_mul]
-    rw [resolventTransform_spectralMeasure _ _ (hB.notMem_spectrum_of_im_ne_zero hz),
-      normalizedResolventTrace_def, h0, hinv]
+    rw [resolventTransform_spectralMeasure _ _ hspec, normalizedResolventTrace_def, h0, hinv]
     simp [companionTransform_def, mul_comm z⁻¹]
   · rw [companionTransform_eq_resolventTransform Y hz]
-    exact (resolventTransform_spectralMeasure_sampleCovariance_companion Y z).symm
+    exact (resolventTransform_spectralMeasure_sampleCovarianceCompanion Y z).symm
 
 /-- For non-real `z` the companion transform of `Y` is the normalized resolvent trace of the
 companion matrix `Yᴴ Y / n`. The dimensions may be zero. -/
 theorem companionTransform_eq_normalizedResolventTrace [DecidableEq n] (Y : Matrix p n ℂ) {z : ℂ}
     (hz : z.im ≠ 0) :
-    companionTransform Y z =
-      ((1 / (Fintype.card n : ℝ)) • (Yᴴ * Y)).normalizedResolventTrace z := by
+    companionTransform Y z = (sampleCovarianceCompanion Y).normalizedResolventTrace z := by
   rcases isEmpty_or_nonempty n with hn | hn
   · simp [companionTransform_def, normalizedResolventTrace_def]
-  have hB : ((1 / (Fintype.card n : ℝ)) • (Yᴴ * Y)).IsHermitian :=
-    (isHermitian_conjTranspose_mul_self Y).smul (by simp [IsSelfAdjoint])
-  rw [companionTransform_eq_resolventTransform_conjTranspose_mul_self Y hz,
-    resolventTransform_spectralMeasure _ _ (hB.notMem_spectrum_of_im_ne_zero hz)]
+  rw [companionTransform_eq_resolventTransform_sampleCovarianceCompanion Y hz,
+    resolventTransform_spectralMeasure _ _
+      ((isHermitian_sampleCovarianceCompanion Y).notMem_spectrum_of_im_ne_zero
+        (by simpa only [RCLike.im_eq_complex_im] using hz))]
 
 /-- For non-real `z`, `-z s_Y(z)` is the average of the column weights `(1 + n⁻¹ yₖᴴ Rₖ yₖ)⁻¹`. -/
 theorem card_mul_mul_companionTransform [DecidableEq n] (Y : Matrix p n ℂ) {z : ℂ} (hz : z.im ≠ 0) :
@@ -208,9 +203,24 @@ theorem norm_companionTransform_le (Y : Matrix p n ℂ) {z : ℂ} (hz : z.im ≠
   classical
   rcases isEmpty_or_nonempty n with hn | hn
   · simp [companionTransform_def]
-  rw [companionTransform_eq_resolventTransform_conjTranspose_mul_self Y hz]
+  rw [companionTransform_eq_resolventTransform_sampleCovarianceCompanion Y hz]
   refine (norm_resolventTransform_le hz).trans_eq ?_
   rw [probReal_univ, mul_one]
+
+/-- For non-real `z`, the companion transform of a data matrix with few rows in comparison with the
+number of columns is close to `-z⁻¹`, its value for a data matrix without rows. -/
+theorem norm_companionTransform_add_inv_le [Nonempty n] (Y : Matrix p n ℂ) {z : ℂ}
+    (hz : z.im ≠ 0) : ‖companionTransform Y z + z⁻¹‖ ≤
+      (Fintype.card p : ℝ) / Fintype.card n * (|z.im|⁻¹ + ‖z‖⁻¹) := by
+  rcases isEmpty_or_nonempty p with hp | hp
+  · simp [companionTransform_def]
+  have hm := norm_resolventTransform_le (μ := ((sampleCovariance Y).spectralMeasure
+    (isHermitian_sampleCovariance Y) : Measure ℝ)) hz
+  rw [probReal_univ, mul_one] at hm
+  have hadd (c a b : ℂ) : c * a - (1 - c) * b + b = c * (a + b) := by ring
+  rw [companionTransform_eq_resolventTransform Y hz, hadd, norm_mul]
+  refine mul_le_mul (by simp) ((norm_add_le _ _).trans ?_) (norm_nonneg _) (by positivity)
+  exact add_le_add hm (norm_inv z).le
 
 /-- For `Im z > 0` the companion transform lies in the closed upper half-plane. -/
 theorem im_companionTransform_nonneg (Y : Matrix p n ℂ) {z : ℂ} (hz : 0 < z.im) :
@@ -218,7 +228,7 @@ theorem im_companionTransform_nonneg (Y : Matrix p n ℂ) {z : ℂ} (hz : 0 < z.
   classical
   rcases isEmpty_or_nonempty n with hn | hn
   · simp [companionTransform_def]
-  rw [companionTransform_eq_resolventTransform_conjTranspose_mul_self Y hz.ne']
+  rw [companionTransform_eq_resolventTransform_sampleCovarianceCompanion Y hz.ne']
   exact (im_resolventTransform_pos (IsProbabilityMeasure.ne_zero _) hz).le
 
 open scoped ComplexOrder in
@@ -259,23 +269,21 @@ namespace TauCeti
 /-- A weak limit of sample covariance spectra and a limit of the aspect ratios determine
 the limit of the companion transforms at every nonreal parameter. The companion at each
 index uses the same divisor as the sample covariance itself. -/
-theorem tendsto_resolventTransform_sampleCovariance_companion
-    {ι : Type*} {l : Filter ι} {p n : ι → ℕ} [∀ i, NeZero (p i)] [∀ i, NeZero (n i)]
-    (X : (i : ι) → Matrix (Fin (p i)) (Fin (n i)) ℂ)
-    {y : ℝ} (hy : Tendsto (fun i ↦ (p i : ℝ) / n i) l (𝓝 y))
+theorem tendsto_resolventTransform_sampleCovarianceCompanion
+    {𝕜 ι : Type*} [RCLike 𝕜] {l : Filter ι} {p n : ι → Type*}
+    [∀ i, Fintype (p i)] [∀ i, DecidableEq (p i)] [∀ i, Nonempty (p i)]
+    [∀ i, Fintype (n i)] [∀ i, DecidableEq (n i)] [∀ i, Nonempty (n i)]
+    (X : ∀ i, Matrix (p i) (n i) 𝕜) {y : ℝ}
+    (hy : Tendsto (fun i ↦ (Fintype.card (p i) : ℝ) / Fintype.card (n i)) l (𝓝 y))
     {μ : ProbabilityMeasure ℝ}
     (hμ : Tendsto (fun i ↦ (sampleCovariance (X i)).spectralMeasure
       (isHermitian_sampleCovariance _)) l (𝓝 μ))
     {z : ℂ} (hz : z.im ≠ 0) :
-    Tendsto (fun i ↦
-      let B := (1 / (n i : ℝ)) • ((X i)ᴴ * X i)
-      let hB : B.IsHermitian :=
-        (isHermitian_conjTranspose_mul_self _).smul (by simp [IsSelfAdjoint])
-      resolventTransform (B.spectralMeasure hB : Measure ℝ) z) l
+    Tendsto (fun i ↦ resolventTransform ((sampleCovarianceCompanion (X i)).spectralMeasure
+      (isHermitian_sampleCovarianceCompanion _) : Measure ℝ) z) l
       (𝓝 ((y : ℂ) * resolventTransform (μ : Measure ℝ) z - (1 - (y : ℂ)) * z⁻¹)) := by
   have hcomp (i : ι) :=
-    resolventTransform_spectralMeasure_sampleCovariance_companion (X i) z
-  simp only [Fintype.card_fin] at hcomp
+    resolventTransform_spectralMeasure_sampleCovarianceCompanion (X i) z
   have hθ := (Complex.continuous_ofReal.tendsto y).comp hy
   have hm := ProbabilityMeasure.tendsto_resolventTransform_of_tendsto hμ hz
   simp_rw [hcomp]

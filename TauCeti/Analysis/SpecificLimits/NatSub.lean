@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Instances.Real.Lemmas
-import Mathlib.Order.Filter.AtTopBot.Archimedean
+import Mathlib.Analysis.SpecificLimits.Basic
 
 /-!
 # The complement of a proportion of the first `n` integers
@@ -20,6 +20,11 @@ filter.
 Subtracting from `m i` does not destroy an upper bound on a product: if `m i * x i → c` with
 `x i ≥ 0`, then `(m i - k i) * x i` is eventually at most `d`, for every `d > c`.
 
+If `k n / n → a`, then subtracting a constant `r` from `k n` does not change the limit of the
+proportion, and neither does replacing `k n - r` by the positive number `max (k n - r) 1`. For
+`a > 0` we have `k n → ∞`, so that `max (k n - r) 1` is equal to `k n - r` for large `n`. More
+generally, a sequence with a positive limiting proportion is eventually equal to a positive one.
+
 ## Main results
 
 * `Filter.Tendsto.eventually_lt_of_natCast_div`: if `k i / m i → a` with `a < 1`, and `m i ≠ 0`
@@ -28,6 +33,11 @@ Subtracting from `m i` does not destroy an upper bound on a product: if `m i * x
 * `Filter.Tendsto.sub_atTop_of_natCast_div`: `n - k n → ∞`, if `a < 1`.
 * `Filter.Tendsto.eventually_natCast_sub_mul_le`: if `m i * x i → c < d` and `x i ≥ 0` eventually,
   then eventually `(m i - k i) * x i ≤ d`.
+* `Filter.Tendsto.atTop_of_natCast_div`: if `k i / m i → a > 0` and `m i → ∞`, then `k i → ∞`.
+* `Filter.Tendsto.exists_neZero_and_eventually_eq_of_natCast_div`: if `k i / m i → a` with `a > 0`,
+  then `k` is eventually equal to a family of positive integers with the same limiting proportion.
+* `Filter.Tendsto.eventually_max_sub_one_add_eq`: `max (k i - r) 1 + r = k i` for large `k i`.
+* `Filter.Tendsto.natCast_max_sub_one_div`: `max (k i - r) 1 / m i → lim (k i / m i)` if `m i → ∞`.
 -/
 
 public section
@@ -72,12 +82,57 @@ theorem natCast_sub_div (hk : Tendsto (fun n : ℕ ↦ (k n : ℝ) / n) atTop (�
   · rw [Nat.cast_sub hkn, max_eq_left (sub_nonneg.2 (Nat.cast_le.2 hkn))]
   · rw [Nat.sub_eq_zero_of_le hkn, Nat.cast_zero, max_eq_right (sub_nonpos.2 (Nat.cast_le.2 hkn))]
 
+/-- For natural numbers `k i` and `m i`, if `k i / m i → a > 0` and `m i → ∞`, then `k i → ∞`. -/
+theorem atTop_of_natCast_div {ι 𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+    [Archimedean 𝕜] [TopologicalSpace 𝕜] [OrderTopology 𝕜] {l : Filter ι} {k m : ι → ℕ} {a : 𝕜}
+    (hk : Tendsto (fun i ↦ (k i : 𝕜) / m i) l (𝓝 a)) (ha : 0 < a) (hm : Tendsto m l atTop) :
+    Tendsto k l atTop := tendsto_natCast_atTop_iff.1 ((tendsto_natCast_atTop_iff.2 hm).num ha hk)
+
+/-- If `k i / m i → a` with `a > 0`, for natural numbers `k i` and `m i`, then `k` is eventually
+equal to a family `k'` of positive integers with `k' i / m i → a`. This reduces limit theorems for
+objects of size `k i` to nonempty ones. -/
+theorem exists_neZero_and_eventually_eq_of_natCast_div {ι 𝕜 : Type*} [Semifield 𝕜] [LinearOrder 𝕜]
+    [TopologicalSpace 𝕜] [ClosedIicTopology 𝕜] {l : Filter ι} {k m : ι → ℕ} {a : 𝕜}
+    (hk : Tendsto (fun i ↦ (k i : 𝕜) / m i) l (𝓝 a)) (ha : 0 < a) :
+    ∃ k' : ι → ℕ, (∀ i, NeZero (k' i)) ∧ (∀ᶠ i in l, k' i = k i) ∧
+      Tendsto (fun i ↦ (k' i : 𝕜) / m i) l (𝓝 a) := by
+  have h : ∀ᶠ i in l, max (k i) 1 = k i := by
+    filter_upwards [hk.eventually_const_lt ha] with i hi
+    refine max_eq_left (Nat.one_le_iff_ne_zero.2 fun h ↦ hi.ne' ?_)
+    rw [h, Nat.cast_zero, zero_div]
+  exact ⟨fun i ↦ max (k i) 1, fun _ ↦ .of_pos (lt_max_of_lt_right one_pos), h,
+    hk.congr' (h.mono fun i hi ↦ by simp only [hi])⟩
+
 /-- If `k n / n → a` with `a < 1`, then `n - k n → ∞`. -/
 theorem sub_atTop_of_natCast_div (hk : Tendsto (fun n : ℕ ↦ (k n : ℝ) / n) atTop (𝓝 a))
-    (ha : a < 1) : Tendsto (fun n ↦ n - k n) atTop atTop := by
-  refine tendsto_natCast_atTop_iff.1 (((hk.natCast_sub_div ha.le).pos_mul_atTop (sub_pos.2 ha)
-    tendsto_natCast_atTop_atTop).congr' ?_)
-  filter_upwards [eventually_ne_atTop 0] with n hn
-  exact div_mul_cancel₀ _ (Nat.cast_ne_zero.2 hn)
+    (ha : a < 1) : Tendsto (fun n ↦ n - k n) atTop atTop :=
+  (hk.natCast_sub_div ha.le).atTop_of_natCast_div (sub_pos.2 ha) tendsto_id
+
+/-- If `k i → ∞`, then eventually `max (k i - r) 1` is `k i - r`, and `r ≤ k i`. -/
+theorem eventually_max_sub_one_add_eq {ι : Type*} {l : Filter ι} {k : ι → ℕ}
+    (hk : Tendsto k l atTop) (r : ℕ) : ∀ᶠ i in l, max (k i - r) 1 + r = k i := by
+  filter_upwards [hk.eventually_ge_atTop (r + 1)] with i hi
+  omega
+
+/-- If `k i / m i → a` for natural numbers with `m i → ∞`, then `max (k i - r) 1 / m i → a`. -/
+theorem natCast_max_sub_one_div {ι 𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+    [Archimedean 𝕜] [TopologicalSpace 𝕜] [OrderTopology 𝕜] {l : Filter ι} {k m : ι → ℕ} {a : 𝕜}
+    (hk : Tendsto (fun i ↦ (k i : 𝕜) / m i) l (𝓝 a)) (hm : Tendsto m l atTop) (r : ℕ) :
+    Tendsto (fun i ↦ ((max (k i - r) 1 : ℕ) : 𝕜) / m i) l (𝓝 a) := by
+  have hm' : Tendsto (fun i ↦ (m i : 𝕜)) l atTop := tendsto_natCast_atTop_atTop.comp hm
+  have hlow := hk.sub (hm'.const_div_atTop (r : 𝕜))
+  have hup := hk.add (hm'.const_div_atTop (1 : 𝕜))
+  rw [sub_zero] at hlow
+  rw [add_zero] at hup
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le hlow hup (fun i ↦ ?_) fun i ↦ ?_
+  · dsimp only
+    rw [← sub_div]
+    gcongr
+    rw [sub_le_iff_le_add]
+    exact_mod_cast (by omega : k i ≤ max (k i - r) 1 + r)
+  · dsimp only
+    rw [← add_div]
+    gcongr
+    exact_mod_cast (by omega : max (k i - r) 1 ≤ k i + 1)
 
 end Filter.Tendsto

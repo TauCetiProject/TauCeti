@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.Analysis.Matrix.Eigenvalues.Gram
-public import TauCeti.Analysis.Matrix.SampleSecondMoment
+public import TauCeti.Analysis.Matrix.SampleCovariance.Companion
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.SampleCovariance.Rank
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
@@ -19,12 +19,14 @@ The square roots of the ordered eigenvalues of the sample covariance of a data m
 are its ordered singular values divided by the square root of the sample size. This
 gives a perturbation bound directly in the Euclidean operator norm of the data, including
 near a zero eigenvalue. Applying the same identity to the adjoint compares the two
-covariance matrices with their distinct normalizations.
+covariance matrices with their distinct normalizations. The ordered eigenvalues of the sample
+covariance `X Xᴴ / N` and of its companion `Xᴴ X / N` agree at every index below both sizes, and are
+zero beyond them, so both matrices have equally many eigenvalues above every level `t ≥ 0`.
 -/
 
 public section
 
-open Filter
+open Filter Finset
 open scoped Matrix.Norms.L2Operator NNReal Topology
 
 namespace Matrix
@@ -38,6 +40,14 @@ theorem sampleCovariance_eq_mul_conjTranspose_self_inv_sqrt_smul (X : Matrix m n
       ((√(Fintype.card n : ℝ))⁻¹ • X) * ((√(Fintype.card n : ℝ))⁻¹ • X)ᴴ := by
   simp [sampleCovariance_def, conjTranspose_smul, smul_mul, Matrix.mul_smul, smul_smul,
     ← sq, inv_pow, Real.sq_sqrt, one_div]
+
+/-- The companion `Xᴴ X / N` of the sample covariance is the column Gram matrix of the data scaled
+by the reciprocal square root of the sample size `N`. Both sides are zero for an empty sample. -/
+theorem sampleCovarianceCompanion_eq_conjTranspose_mul_self_inv_sqrt_smul [Fintype m]
+    (X : Matrix m n 𝕜) : sampleCovarianceCompanion X =
+      ((√(Fintype.card n : ℝ))⁻¹ • X)ᴴ * ((√(Fintype.card n : ℝ))⁻¹ • X) := by
+  simp [sampleCovarianceCompanion_def, conjTranspose_smul, smul_mul, Matrix.mul_smul, smul_smul,
+    ← sq, inv_pow, Real.sq_sqrt]
 
 variable [Fintype m] [DecidableEq m] [DecidableEq n]
 
@@ -81,6 +91,51 @@ theorem eigenvalues₀_sampleCovariance_eq_div_mul_eigenvalues₀_sampleCovarian
   rw [eigenvalues₀_sampleCovariance, eigenvalues₀_sampleCovariance,
     toEuclideanLin_conjTranspose_eq_adjoint, LinearMap.singularValues_adjoint, hij]
   field_simp
+
+/-- The `i`-th largest eigenvalue of the sample covariance `X Xᴴ / N` is that of its companion
+`Xᴴ X / N` if `i` is less than the sample size `N`, and `0` otherwise. -/
+theorem eigenvalues₀_sampleCovariance_eq_dite (X : Matrix m n 𝕜) (i : Fin (Fintype.card m)) :
+    (isHermitian_sampleCovariance X).eigenvalues₀ i = if hi : (i : ℕ) < Fintype.card n then
+      (isHermitian_sampleCovarianceCompanion X).eigenvalues₀ ⟨i, hi⟩ else 0 := by
+  rw [congrFun (IsHermitian.eigenvalues₀_congr
+    (sampleCovariance_eq_mul_conjTranspose_self_inv_sqrt_smul X) (isHermitian_sampleCovariance X)
+    (isHermitian_mul_conjTranspose_self _)) i, eigenvalues₀_mul_conjTranspose_self_eq_dite,
+    IsHermitian.eigenvalues₀_congr
+      (sampleCovarianceCompanion_eq_conjTranspose_mul_self_inv_sqrt_smul X)
+      (isHermitian_sampleCovarianceCompanion X) (isHermitian_conjTranspose_mul_self _)]
+
+/-- The `j`-th largest eigenvalue of the companion `Xᴴ X / N` is that of the sample covariance
+`X Xᴴ / N` if `j` is less than the number of rows, and `0` otherwise. -/
+theorem eigenvalues₀_sampleCovarianceCompanion_eq_dite (X : Matrix m n 𝕜)
+    (j : Fin (Fintype.card n)) : (isHermitian_sampleCovarianceCompanion X).eigenvalues₀ j =
+      if hj : (j : ℕ) < Fintype.card m then
+        (isHermitian_sampleCovariance X).eigenvalues₀ ⟨j, hj⟩ else 0 := by
+  split_ifs with hj
+  · rw [eigenvalues₀_sampleCovariance_eq_dite, dite_eq_left j.isLt]
+  · rw [congrFun (IsHermitian.eigenvalues₀_congr
+      (sampleCovarianceCompanion_eq_conjTranspose_mul_self_inv_sqrt_smul X)
+      (isHermitian_sampleCovarianceCompanion X) (isHermitian_conjTranspose_mul_self _)) j,
+      eigenvalues₀_conjTranspose_mul_self_eq_sq_singularValues, sq_eq_zero_iff]
+    exact LinearMap.singularValues_of_finrank_le_right _ (by simpa using hj)
+
+/-- Above every level `t ≥ 0` the sample covariance and its companion have equally many eigenvalues,
+counted with multiplicity. -/
+theorem card_lt_eigenvalues₀_sampleCovariance (X : Matrix m n 𝕜) {t : ℝ} (ht : 0 ≤ t) :
+    #{i | t < (isHermitian_sampleCovariance X).eigenvalues₀ i} =
+      #{j | t < (isHermitian_sampleCovarianceCompanion X).eigenvalues₀ j} := by
+  rw [← card_map Fin.valEmbedding, ← card_map
+    (s := {j | t < (isHermitian_sampleCovarianceCompanion X).eigenvalues₀ j}) Fin.valEmbedding]
+  refine congrArg card (Finset.ext fun k ↦ ?_)
+  simp only [Finset.mem_map, mem_filter_univ, Fin.valEmbedding_apply]
+  constructor
+  · rintro ⟨i, hi, rfl⟩
+    rw [eigenvalues₀_sampleCovariance_eq_dite] at hi
+    split_ifs at hi with hin
+    exacts [⟨⟨i, hin⟩, hi, rfl⟩, absurd hi ht.not_gt]
+  · rintro ⟨j, hj, rfl⟩
+    rw [eigenvalues₀_sampleCovarianceCompanion_eq_dite] at hj
+    split_ifs at hj with hjm
+    exacts [⟨⟨j, hjm⟩, hj, rfl⟩, absurd hj ht.not_gt]
 
 omit [DecidableEq n] in
 /-- Every ordered covariance eigenvalue at or beyond the number of samples is zero. -/
