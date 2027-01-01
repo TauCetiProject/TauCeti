@@ -78,7 +78,7 @@ namespace Sl2Std
 
 section Weights
 
-variable {K : Type*} [Field K] {n : ℕ}
+variable {K : Type*} [CommRing K] {n : ℕ}
 
 /-- **The coordinate vector `vᵢ` of `V(n)` is a weight vector of weight `n - 2i`** for the
 diagonal Cartan. -/
@@ -99,7 +99,12 @@ instance isTriangularizable_slTwoDiagonalCartan :
     IsTriangularizable K (slTwoDiagonalCartan K) (Sl2Std K n) :=
   (basis K n).isTriangularizable_of_weight_basis fun i x ↦ lie_basis_of_slTwoDiagonalCartan x i
 
-variable (K n) in
+end Weights
+
+section FormalCharacter
+
+variable (K : Type*) [Field K] (n : ℕ)
+
 /-- **The formal character of `V(n)`** for the diagonal Cartan is
 `e^{n} + e^{n-2} + ⋯ + e^{-n}`, one term for each coordinate vector. -/
 theorem formalCharacter_eq_sum :
@@ -108,7 +113,7 @@ theorem formalCharacter_eq_sum :
   (basis K n).formalCharacter_eq_sum_single_of_weight_basis fun i x ↦
     lie_basis_of_slTwoDiagonalCartan x i
 
-end Weights
+end FormalCharacter
 
 /-! ### `V(n)` is the irreducible highest weight module `L(n)` -/
 
