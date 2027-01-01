@@ -158,10 +158,11 @@ theorem continuous_coordinateCompletedEnvelopingAut_symm (σ : K⟦X⟧ ≃ₐ[K
     Continuous (coordinateCompletedEnvelopingAut Φ hΦ hΦs a σ).symm :=
   continuous_completedEnvelopingAutHom_symm _ _ σ
 
-/-- Precomposing a continuous character of the center of `Û` with the inverse of a coordinate change
-gives a continuous character. -/
+/-- Precomposing a continuous character of the center of `Û`, with values in any `K`-algebra, with
+the inverse of a coordinate change gives a continuous character. -/
 theorem continuous_comp_centerCongr_coordinateCompletedEnvelopingAut_symm
-    [TopologicalSpace K] {χ : Subalgebra.center K (CompletedEnveloping Φ hΦ hΦs a) →ₐ[K] K}
+    {A : Type*} [Semiring A] [Algebra K A] [TopologicalSpace A]
+    {χ : Subalgebra.center K (CompletedEnveloping Φ hΦ hΦs a) →ₐ[K] A}
     (hχ : Continuous χ) (σ : K⟦X⟧ ≃ₐ[K] K⟦X⟧) :
     Continuous (χ.comp (Subalgebra.centerCongr
       (coordinateCompletedEnvelopingAut Φ hΦ hΦs a σ).symm).toAlgHom) := by

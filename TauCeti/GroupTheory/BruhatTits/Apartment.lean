@@ -215,6 +215,13 @@ theorem val_transport (b x : Apartment φ) : (transport b x).val = x.val := by
   simp only [val_def, displacement_transport, Valuation.shift_shift]
   rw [add_sub_cancel]
 
+/-- Filtration inclusion is equivalent to the implication between depth tests at every jump. -/
+theorem filtration_le_iff {x y : Apartment φ} {i : ι} {r s : ℝ} :
+    x.val.filtration i r ≤ y.val.filtration i s ↔
+      ∀ k ∈ φ.valueSet i, r ≤ P.root' i x.displacement + k →
+        s ≤ P.root' i y.displacement + k := by
+  simp only [filtration_val, φ.filtration_le_iff, sub_le_iff_le_add']
+
 end Apartment
 
 /-! ### Compatibility and the action of `T` -/
