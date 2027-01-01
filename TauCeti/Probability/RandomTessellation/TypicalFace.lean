@@ -14,7 +14,6 @@ import Mathlib.Analysis.Convex.Measure
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.MeasureTheory.Integral.Lebesgue.Markov
 import TauCeti.MeasureTheory.Measure.AEMeasurable
-import TauCeti.Probability.RandomMeasure.SFinite
 import TauCeti.Probability.ConditionalProbability
 import TauCeti.Topology.Algebra.Module.SecondCountable
 
@@ -80,9 +79,10 @@ intensity of a stationary random tessellation is positive exactly for `k ≤ d`
 * `TauCeti.IsRandomTessellation.sFinite_intensity_faceMeasure`: the intensity measure of the
   `k`-faces is s-finite, for an s-finite measure `P`.
 * `TauCeti.IsStationaryTessellation.sigmaFinite_of_lintegral_intensity_faceMeasure_ne_top`:
-  a test for σ-finiteness of the base measure using translates of a cell function.
+  a test for σ-finiteness of the base measure using translates of a face function.
 * `TauCeti.IsStationaryTessellation.sigmaFinite_of_centredFaceMeasure_ne_top`: if the mean number of
-  cells with centre in some window with nonempty interior is finite, then `P` is σ-finite.
+  `k`-faces with centre in a window with nonempty interior is finite and `k` does not exceed the
+  dimension, then `P` is σ-finite.
 * `TauCeti.faceIntensity_smul_typicalFace`: for a finite intensity, the centred face measure over
   the unit cube is the intensity times the law of the typical face.
 * `TauCeti.IsRandomTessellation.centredFaceMeasure_apply_eq_zero`: the centred `k`-face measure is
@@ -276,7 +276,8 @@ theorem IsRandomTessellation.ae_interior_nonempty_intensity_faceMeasure
     (hX.measurable_faceMeasure _).aemeasurable.intensity_apply_eq_zero_iff
       hA.compl.nullMeasurableSet]
   filter_upwards [hX.ae_isTessellation] with ω hω
-  exact hω.faceMeasure_finrank_eq_zero_iff.2 fun K hK h ↦ h (hω.interior_nonempty K hK)
+  rw [hω.faceMeasure_eq_zero_iff, hω.tessFaces_finrank]
+  exact fun K hK h ↦ h (hω.interior_nonempty K hK)
 
 /-- Under an s-finite base measure the intensity of the `k`-faces is s-finite, even if the mean
 number of faces meeting a compact set is infinite. -/
@@ -303,16 +304,16 @@ theorem IsRandomTessellation.sFinite_intensity_faceMeasure [SFinite P]
     obtain ⟨n, hn⟩ := exists_mem_compactCovering x
     exact mem_iUnion.2 ⟨n, x, hx, hn⟩
 
-/-- If an a.e. measurable function has finite integral against the cell intensity and is
-nonzero on the translates of each compact set with nonempty interior by some nonempty open
-set of vectors, then the base measure is σ-finite. -/
+/-- A finite integral against the `k`-face intensity implies σ-finiteness of the base measure
+if almost surely some `k`-face has a nonempty open set of translations on which the integrand
+is nonzero. -/
 theorem IsStationaryTessellation.sigmaFinite_of_lintegral_intensity_faceMeasure_ne_top
     (hs : IsStationaryTessellation P X) (hX : IsRandomTessellation P X)
-    {g : NonemptyCompacts E → ℝ≥0∞}
-    (hg : AEMeasurable g (Measure.intensity P fun ω ↦ faceMeasure (finrank ℝ E) (X ω)))
-    (hpos : ∀ K : NonemptyCompacts E, (interior (K : Set E)).Nonempty →
+    {k : ℕ} {g : NonemptyCompacts E → ℝ≥0∞}
+    (hg : AEMeasurable g (Measure.intensity P fun ω ↦ faceMeasure k (X ω)))
+    (hpos : ∀ᵐ ω ∂P, ∃ K ∈ tessFaces k (X ω),
       ∃ V : Set E, IsOpen V ∧ V.Nonempty ∧ ∀ x ∈ V, g (NonemptyCompacts.shift (x, K)) ≠ 0)
-    (hfin : ∫⁻ K, g K ∂(Measure.intensity P fun ω ↦ faceMeasure (finrank ℝ E) (X ω)) ≠ ∞) :
+    (hfin : ∫⁻ K, g K ∂(Measure.intensity P fun ω ↦ faceMeasure k (X ω)) ≠ ∞) :
     SigmaFinite P := by
   obtain rfl | _ := hX.eq_zero_or_finiteDimensional
   · infer_instance
@@ -324,34 +325,40 @@ theorem IsStationaryTessellation.sigmaFinite_of_lintegral_intensity_faceMeasure_
   have hgs (x : E) : Measurable fun K ↦ f (NonemptyCompacts.shift (x, K)) :=
     hf.comp (NonemptyCompacts.measurable_shift_left x)
   refine sigmaFinite_of_ae_exists_ne_zero (f := fun (n : ℕ) ω ↦
-    ∫⁻ K, f (NonemptyCompacts.shift (denseSeq E n, K)) ∂faceMeasure (finrank ℝ E) (X ω))
+    ∫⁻ K, f (NonemptyCompacts.shift (denseSeq E n, K)) ∂faceMeasure k (X ω))
     (fun n ↦ ((Measure.measurable_lintegral (hgs _)).comp
       (hX.measurable_faceMeasure _)).aemeasurable) (fun n ↦ ?_) ?_
   · rwa [← Measure.lintegral_intensity (hX.measurable_faceMeasure _).aemeasurable
       (hgs _).aemeasurable, ← lintegral_map hf (NonemptyCompacts.measurable_shift_left _),
       hs.map_shift_intensity_faceMeasure hX]
-  · filter_upwards [hX.ae_isTessellation] with ω hω
-    obtain ⟨K, hK, -⟩ := hω.exists_mem 0
-    obtain ⟨V, hV, hne, h⟩ := hpos K (hω.interior_nonempty K hK)
+  · filter_upwards [hX.ae_isTessellation, hpos] with ω hω hposω
+    obtain ⟨K, hK, V, hV, hne, h⟩ := hposω
     obtain ⟨n, hn⟩ := (denseRange_denseSeq E).exists_mem_open hV hne
     refine ⟨n, fun hz ↦ ?_⟩
     rw [lintegral_eq_zero_iff (hgs _), Filter.EventuallyEq, ae_iff,
-      hω.faceMeasure_finrank_eq_zero_iff] at hz
+      hω.faceMeasure_eq_zero_iff] at hz
     exact hz K hK (ne_of_gt (lt_of_lt_of_le (pos_of_ne_zero (h _ hn)) (hgf _)))
 
 variable [MeasurableSpace E] [OpensMeasurableSpace E] {c : NonemptyCompacts E → E}
 
-/-- If, for some window with nonempty interior, the mean number of cells of a stationary random
-tessellation with centre in the window is finite, then the measure `P` is σ-finite. -/
+/-- For `k` at most the dimension, a finite mean number of `k`-faces with centre in a window
+with nonempty interior implies that the base measure is σ-finite. -/
 theorem IsStationaryTessellation.sigmaFinite_of_centredFaceMeasure_ne_top
     (hs : IsStationaryTessellation P X) (hX : IsRandomTessellation P X) (hc : IsCentreFunction c)
-    {U : Set E} (hU : (interior U).Nonempty)
-    (hfin : centredFaceMeasure P X c (finrank ℝ E) U univ ≠ ∞) : SigmaFinite P := by
+    {k : ℕ} (hk : k ≤ finrank ℝ E) {U : Set E} (hU : (interior U).Nonempty)
+    (hfin : centredFaceMeasure P X c k U univ ≠ ∞) : SigmaFinite P := by
   let A := c ⁻¹' interior U
   have hA : MeasurableSet A := hc.measurable isOpen_interior.measurableSet
-  refine hs.sigmaFinite_of_lintegral_intensity_faceMeasure_ne_top hX
-    (measurable_one.indicator hA).aemeasurable (fun K _ ↦ ?_) ?_
-  · refine ⟨(c K + ·) ⁻¹' interior U, isOpen_interior.preimage (continuous_const_add _),
+  refine hs.sigmaFinite_of_lintegral_intensity_faceMeasure_ne_top hX (k := k)
+    (measurable_one.indicator hA).aemeasurable ?_ ?_
+  · filter_upwards [hX.ae_isTessellation] with ω hω
+    -- Apply the normed-space face existence theorem in finite-dimensional coordinates.
+    have := hω.finiteDimensional
+    let e := (Module.finBasis ℝ E).equivFunL.toContinuousAffineEquiv
+    have hfaces := (hω.image_map e).tessFaces_nonempty_iff (k := k)
+    rw [tessFaces_image_map, image_nonempty, finrank_pi] at hfaces
+    obtain ⟨K, hK⟩ := hfaces.2 (by simpa using hk)
+    refine ⟨K, hK, (c K + ·) ⁻¹' interior U, isOpen_interior.preimage (continuous_const_add _),
       hU.preimage (add_left_surjective _), fun x hx ↦ ?_⟩
     have hmem : NonemptyCompacts.shift (x, K) ∈ A := by
       rwa [mem_preimage, hc.apply_shift]
@@ -725,13 +732,14 @@ theorem faceIntensity_smul_typicalFace (hfin : faceIntensity P X c k ≠ ∞) :
   rw [faceIntensity_def] at hfin ⊢
   rw [h, ProbabilityTheory.measure_smul_cond hfin, Measure.restrict_univ]
 
-/-- A stationary random tessellation of `ℝ^d` with finite cell intensity lives on a σ-finite measure
-space. -/
+/-- A stationary random tessellation of `ℝ^d` with finite `k`-face intensity for `k ≤ d` lives on a
+σ-finite measure space. -/
 theorem IsStationaryTessellation.sigmaFinite_of_faceIntensity_ne_top
     (hs : IsStationaryTessellation P X) (hX : IsRandomTessellation P X) (hc : IsCentreFunction c)
-    (hfin : faceIntensity P X c d ≠ ∞) : SigmaFinite P :=
-  hs.sigmaFinite_of_centredFaceMeasure_ne_top hX hc (interior_unitCube_nonempty d)
-    (by rwa [finrank_euclideanSpace_fin, ← faceIntensity_def])
+    (hk : k ≤ d) (hfin : faceIntensity P X c k ≠ ∞) : SigmaFinite P :=
+  hs.sigmaFinite_of_centredFaceMeasure_ne_top hX hc (k := k)
+    (by rwa [finrank_euclideanSpace_fin]) (interior_unitCube_nonempty d)
+    (by rwa [← faceIntensity_def])
 
 end Euclidean
 

@@ -61,8 +61,8 @@ translated by a uniform random variable on `[0, 1)`, is an instance
 * `TauCeti.faceMeasure_image_shift`: the same for translations.
 * `TauCeti.IsTessellation.faceMeasure_finrank`: the top-dimensional face counting measure of a
   tessellation is the counting measure of its cells.
-* `TauCeti.IsTessellation.faceMeasure_finrank_eq_zero_iff`: that measure of a set vanishes
-  exactly when the set contains no cell.
+* `TauCeti.IsTessellation.faceMeasure_eq_zero_iff`: a set has zero `k`-face measure exactly
+  when it contains no `k`-face.
 * `TauCeti.IsTessellation.sFinite_faceMeasure`: the face counting measures of a tessellation are
   s-finite.
 * `TauCeti.isRandomTessellation_const`: a deterministic face-to-face tessellation is a random
@@ -200,13 +200,13 @@ theorem IsTessellation.faceMeasure_finrank [IsTopologicalAddGroup E] [Continuous
     faceMeasure (finrank ℝ E) T = Measure.count.restrict T := by
   rw [faceMeasure_def, hT.tessFaces_finrank]
 
-/-- The top-dimensional face counting measure of a tessellation gives mass zero to a set exactly
-when no cell belongs to the set. -/
-theorem IsTessellation.faceMeasure_finrank_eq_zero_iff [IsTopologicalAddGroup E]
+/-- The `k`-face counting measure gives mass zero to a set exactly when it contains no `k`-face. -/
+theorem IsTessellation.faceMeasure_eq_zero_iff [IsTopologicalAddGroup E]
     [ContinuousSMul ℝ E] [T2Space E] {T : Set (NonemptyCompacts E)} (hT : IsTessellation T)
-    {A : Set (NonemptyCompacts E)} : faceMeasure (finrank ℝ E) T A = 0 ↔ ∀ K ∈ T, K ∉ A := by
+    {k : ℕ} {A : Set (NonemptyCompacts E)} :
+    faceMeasure k T A = 0 ↔ ∀ K ∈ tessFaces k T, K ∉ A := by
   have := borelSpace_nonemptyCompacts E
-  rw [hT.faceMeasure_finrank, Measure.restrict_apply' hT.countable.measurableSet,
+  rw [faceMeasure_def, Measure.restrict_apply' (hT.countable_tessFaces k).measurableSet,
     Measure.count_eq_zero_iff, ← disjoint_iff_inter_eq_empty, disjoint_right]
 
 /-- The face counting measures of a tessellation of a Hausdorff real topological vector space are
