@@ -12,6 +12,8 @@ import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IntegralPoints
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactorization.Contraction
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactorization.Topology
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.LocalField
+import TauCeti.Topology.Algebra.PointTopology.Dynamic.Basic
+import TauCeti.Topology.Algebra.ValuativeRel.AdicTopology
 
 /-!
 # Congruence subgroups are contracting levels
@@ -73,8 +75,16 @@ theorem isContractingLevel_map_congruenceSubgroup [IsValuativeTopology E]
       (IsFractionRing.injective 𝒪[E] E) ht hn,
     fun _ hn ↦ inv_conj_mem_map_congruenceSubgroup_inf_unipotent_oppositeCocharacter_self
       (IsFractionRing.injective 𝒪[E] E) ht hn⟩
-  exists_pow_mul_mul_inv_mem _ hn :=
-    ((tendsto_pow_conj_nhds_one hϖ ht hn).eventually
+  exists_pow_mul_mul_inv_mem _ hn := by
+    -- The powers of `t` tend to `0`, as `ϖ ^ k` lies in the `k`-th power of the maximal ideal.
+    have h₀ : Tendsto (fun k : ℕ ↦ ((t ^ k : Eˣ) : E)) atTop (𝓝 0) := by
+      refine (hasBasis_nhds_zero_maximalIdeal_pow E).tendsto_right_iff.mpr fun m _ ↦ ?_
+      filter_upwards [eventually_ge_atTop m] with k hk
+      exact ⟨ϖ ^ k, Ideal.pow_le_pow_right hk (Ideal.pow_mem_pow hϖ k), by
+        rw [Units.val_pow_eq_pow_val, ← ht]; rfl⟩
+    have h := tendsto_pointsHom_conj_nhds_one h₀ hn
+    simp only [map_pow] at h
+    exact (h.eventually
       ((isOpen_map_mapValue_of_congruenceSubgroup_le le_rfl).mem_nhds (one_mem _))).exists.imp
       fun k hk ↦ ⟨hk, conj_mem_unipotent
         (levi_le_parabolic (pow_mem (pointsHom_mem_levi t) k)) hn⟩

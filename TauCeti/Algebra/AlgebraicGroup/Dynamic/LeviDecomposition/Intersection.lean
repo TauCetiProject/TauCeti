@@ -27,6 +27,10 @@ The key observation is that Levi decomposition restricts to any subgroup preserv
 the limit. First split inside `Q` using the first cocharacter, then split inside `L`
 and `U` using the second. Stability of the defining ideals ensures that these restrictions
 work even on points over nonreduced rings.
+
+If `U(l) ≤ U(m)` on points, the limit for `m` of a point of `P(l) ∩ P(m)` can be taken in stages,
+first for `l` and then for `m`. This is the case of two nested parabolic subgroups `P(m) ≤ P(l)` of
+a reductive group.
 -/
 
 public section
@@ -36,6 +40,35 @@ open WithConv
 namespace TauCeti.Cocharacter
 
 universe u v w
+
+section Nested
+
+variable {R H A : Type*} [CommSemiring R] [Semiring H] [HopfAlgebra R H] [CommSemiring A]
+  [Algebra R A] {l m : H →ₐc[R] LaurentPolynomial R}
+
+/-- **Limits in stages.** If `U(l)(A) ≤ U(m)(A)`, the limit of a point for `m` is the limit for `m`
+of its limit for `l`. -/
+theorem limit_limit_of_unipotent_le (h : unipotent A l ≤ unipotent A m) (g : parabolic A l)
+    (hg : g.val ∈ parabolic A m) :
+    limit A m ⟨limit A l g,
+      (limit_mem_iff_of_unipotent_le (h.trans unipotent_le_parabolic) g).2 hg⟩ =
+        limit A m ⟨g, hg⟩ := by
+  -- The point `g` is the product of a point `u` of `U(l)` and of its limit for `l`, and the limit
+  -- of `u` for `m` is trivial.
+  obtain ⟨hu, hu₁⟩ := mem_unipotent_iff.1 (h (mul_limit_inv_mem_unipotent g.property))
+  have hg' : (⟨g, hg⟩ : parabolic A m) = ⟨_, hu⟩ * ⟨limit A l g,
+      (limit_mem_iff_of_unipotent_le (h.trans unipotent_le_parabolic) g).2 hg⟩ :=
+    Subtype.ext (by simp)
+  rw [hg', map_mul, hu₁, one_mul]
+
+variable (l m) in
+/-- `P(m) ∩ Z(l)` normalizes `U(m) ∩ Z(l)` in `Z(l)`. -/
+theorem _root_.BialgHom.parabolic_subgroupOf_levi_le_normalizer :
+    (parabolic A m).subgroupOf (levi A l) ≤
+      Subgroup.normalizer ((unipotent A m).subgroupOf (levi A l) : Set (levi A l)) :=
+  (Subgroup.comap_mono parabolic_le_normalizer_unipotent).trans (Subgroup.le_normalizer_comap _)
+
+end Nested
 
 variable {R : Type u} {H : Type v} [CommRing R] [CommRing H] [HopfAlgebra R H]
   {A : Type w} [CommRing A] [Algebra R A] {l m : H →ₐc[R] LaurentPolynomial R}

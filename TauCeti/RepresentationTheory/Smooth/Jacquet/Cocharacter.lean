@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LocalField.Haar.DynamicParabolicModulus
+public import TauCeti.NumberTheory.LocalField.Haar.Dynamic.ParabolicModulus
 public import TauCeti.RepresentationTheory.HeckeOperator.Basic
 public import TauCeti.RepresentationTheory.Jacquet
 public import TauCeti.RepresentationTheory.Smooth.Admissible
@@ -15,7 +15,7 @@ import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactorization.Lo
 import TauCeti.RepresentationTheory.HeckeOperator.Jacquet.Modulus
 import TauCeti.RepresentationTheory.Smooth.Admissible.Stable
 import TauCeti.RepresentationTheory.Smooth.Jacquet.StableRange
-import TauCeti.Topology.Algebra.PointTopology.Dynamic
+import TauCeti.Topology.Algebra.PointTopology.Dynamic.Basic
 
 /-!
 # Jacquet modules along a cocharacter over a local field

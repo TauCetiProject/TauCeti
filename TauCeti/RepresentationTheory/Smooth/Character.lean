@@ -43,6 +43,9 @@ the line of `χ ∘ φ` (`TauCeti.IsSmoothCharacter.resSmoothRepIso`).
 * `TauCeti.IsSmoothCharacter.isAdmissible_charTwist`,
   `TauCeti.IsSmoothCharacter.isAdmissible_charTwist_iff`: over a noetherian ring, the same for
   admissibility.
+* `TauCeti.IsSmoothCharacter.isAdmissible_charTwist_of_forall_le_ker`,
+  `TauCeti.IsSmoothCharacter.isAdmissible_charTwist_iff_of_forall_le_ker`: over every commutative
+  ring, the same for admissibility if the character is trivial on compact open subgroups.
 
 ## References
 
@@ -140,8 +143,35 @@ end Semiring
 
 section Admissible
 
-variable {A G V : Type*} [CommRing A] [IsNoetherianRing A] [Group G] [TopologicalSpace G]
+variable {A G V : Type*} [CommRing A] [Group G] [TopologicalSpace G]
   [SeparatelyContinuousMul G] [AddCommGroup V] [Module A V]
+
+/-- The twist of an admissible representation by a smooth character that is trivial on every compact
+open subgroup, such as the modulus character of a parabolic subgroup, is admissible: it has the same
+invariants under these subgroups. The coefficient ring need not be noetherian. For other characters
+the invariants of the twist are isotypic parts of the representation, and
+`TauCeti.IsSmoothCharacter.isAdmissible_charTwist` assumes that the ring is noetherian. -/
+theorem IsSmoothCharacter.isAdmissible_charTwist_of_forall_le_ker {χ : G →* Aˣ}
+    (hχ : IsSmoothCharacter χ)
+    (h : ∀ U : OpenSubgroup G, IsCompact (U : Set G) → (U : Subgroup G) ≤ χ.ker)
+    (ρ : Representation A G V) [IsAdmissible ρ] : IsAdmissible (charTwist χ ρ) where
+  __ := hχ.isSmooth_charTwist ρ
+  finite_invariants U hU := by
+    rw [charTwist_comp_subtype_of_le_ker χ ρ (h U hU)]
+    exact IsAdmissible.finite_invariants U hU
+
+/-- Over every commutative ring, twisting by a smooth character that is trivial on every compact
+open subgroup preserves and reflects admissibility. -/
+theorem IsSmoothCharacter.isAdmissible_charTwist_iff_of_forall_le_ker {χ : G →* Aˣ}
+    (hχ : IsSmoothCharacter χ)
+    (h : ∀ U : OpenSubgroup G, IsCompact (U : Set G) → (U : Subgroup G) ≤ χ.ker)
+    (ρ : Representation A G V) : IsAdmissible (charTwist χ ρ) ↔ IsAdmissible ρ := by
+  refine ⟨fun _ ↦ ?_, fun _ ↦ hχ.isAdmissible_charTwist_of_forall_le_ker h ρ⟩
+  have := hχ.inv.isAdmissible_charTwist_of_forall_le_ker (fun U hU ↦ by simpa using h U hU)
+    (charTwist χ ρ)
+  rwa [charTwist_inv_charTwist] at this
+
+variable [IsNoetherianRing A]
 
 /-- Over a noetherian ring, the twist of an admissible representation by a smooth character is
 admissible: it has the same invariants under every subgroup of the kernel of the character. -/
