@@ -40,6 +40,8 @@ needed here.
 * `HeckeRing.GLn.ofIntMatrix_diagonal_natCast`, `HeckeRing.GLn.ofIntMatrix_natCast_smul_one`: the
   diagonal matrix of a tuple of naturals is sent to `HeckeRing.GLn.natDiagGL`, and the scalar
   matrix `d • 1` to the constant diagonal.
+* `HeckeRing.GLn.eq_natDiagGL_const_mul_ofIntMatrix`: a common factor `d` of an integral
+  representative splits off as the constant diagonal.
 * `HeckeRing.GLn.ofIntMatrix_coe_SL`: on `SL_n(ℤ)` it is `mapGL ℚ`.
 * `HeckeRing.GLn.ofIntMatrix_coe_SL_mul`, `HeckeRing.GLn.ofIntMatrix_mul_coe_SL`,
   `HeckeRing.GLn.ofIntMatrix_eq_mapGL_mul_iff`: multiplication by `SL_n(ℤ)` on either side of a
@@ -117,6 +119,23 @@ every `d`. -/
 theorem ofIntMatrix_natCast_smul_one (d : ℕ) :
     ofIntMatrix n ((d : ℤ) • 1) = natDiagGL n fun _ ↦ d := by
   rw [smul_one_eq_diagonal, ofIntMatrix_diagonal_natCast]
+
+/-- **Splitting a common factor off an integral representative.** If `d • A₀` represents `g`, then
+`g` is the constant diagonal `d` times the image of `A₀`. Neither `d ≠ 0` nor `det A₀ ≠ 0` is
+assumed: both follow from the invertibility of `g`, except in rank zero, where the group is
+trivial. -/
+theorem eq_natDiagGL_const_mul_ofIntMatrix {g : GL (Fin n) ℚ} {A A₀ : Matrix (Fin n) (Fin n) ℤ}
+    {d : ℕ} (hg : (g : Matrix (Fin n) (Fin n) ℚ) = A.map (Int.cast : ℤ → ℚ))
+    (hA : A = (d : ℤ) • A₀) :
+    g = natDiagGL n (fun _ ↦ d) * ofIntMatrix n A₀ := by
+  have hdet : A.det ≠ 0 := by
+    have h := GeneralLinearGroup.det_ne_zero g
+    rwa [hg, ← Int.cast_det, Int.cast_ne_zero] at h
+  have hmul : A = ((d : ℤ) • 1) * A₀ := by rw [hA, smul_mul_assoc, one_mul]
+  have hdet' := hmul ▸ hdet
+  rw [det_mul, mul_ne_zero_iff] at hdet'
+  rw [← ofIntMatrix_natCast_smul_one, ← ofIntMatrix_mul hdet'.1 hdet'.2, ← hmul]
+  exact Units.ext (hg.trans (coe_ofIntMatrix hdet).symm)
 
 /-- `ofIntMatrix n` is injective on nonsingular matrices. -/
 theorem ofIntMatrix_injOn :

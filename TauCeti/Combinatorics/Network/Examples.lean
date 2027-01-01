@@ -12,7 +12,7 @@ import Mathlib.Data.Fin.VecNotation
 import Mathlib.Tactic.FinCases
 import TauCeti.Algebra.Order.Ring.Cast
 import TauCeti.Combinatorics.Network.Acyclic
-import TauCeti.Combinatorics.Network.Coefficients
+import TauCeti.Combinatorics.Network.Coefficients.Basic
 import TauCeti.Combinatorics.Network.Cycle.Adjustment
 public import TauCeti.Combinatorics.Network.ShortestAugmentation
 

@@ -55,7 +55,8 @@ bicollar.
 
 * M. Brown, *Locally flat imbeddings of topological manifolds*, Annals of Mathematics 75
   (1962), 331–341.
-* A. Hatcher, *Algebraic Topology*, Section 2.B, Corollary 2B.2 (Jordan–Brouwer separation).
+* A. Hatcher, *Algebraic Topology*, Section 2.B, Proposition 2B.1(b) and the paragraph after it
+  (Jordan–Brouwer separation).
 -/
 
 public section

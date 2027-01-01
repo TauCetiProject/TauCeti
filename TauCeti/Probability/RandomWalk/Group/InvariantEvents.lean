@@ -92,7 +92,9 @@ private theorem real_mul_le_of_eq_integral_succ {E : ℕ → M → ℝ} (hE0 : �
     (k n : ℕ) (z a : M) : (μ.mconvolutionPower k).real {a} * E (n + k) (z * a) ≤ E n z := by
   have : MeasurableMul₂ M := ⟨measurable_of_countable _⟩
   have hm (n : ℕ) : Measurable (E n) := measurable_of_countable _
-  rw [Kernel.eq_integral_pow_of_eq_integral_succ hm hC hE k n z, multiplicativeWalk_pow_apply,
+  have hint : Integrable (E (n + k)) ((multiplicativeWalk μ ^ k) z) :=
+    .of_bound (hm _).aestronglyMeasurable C (ae_of_all _ fun y => by simpa using hC _ y)
+  rw [Kernel.eq_integral_pow_of_eq_integral_succ hE hint, multiplicativeWalk_pow_apply,
     integral_map (by fun_prop) (hm _).aestronglyMeasurable]
   exact measureReal_singleton_mul_le_integral (g := fun g => E (n + k) (z * g))
     (ae_of_all _ fun g => hE0 _ _) (.of_bound (measurable_of_countable _).aestronglyMeasurable C

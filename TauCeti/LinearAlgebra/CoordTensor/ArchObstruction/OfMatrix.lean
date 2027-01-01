@@ -53,7 +53,8 @@ The proofs go through the minors of the flattening of `T^⊗k` across `a`.
   of the matching submatrix `Z'` of `Z_v`, of rank `q ≤ θ^k N`, so `|μ|_v ≤ 2^(k β_v (N - q))`
   (`TauCeti.GlobalNumberFields.normAbs_inl_det_le_pow_of_rank_le`). At the infinite places,
   Hadamard's inequality gives `w (μ) ≤ (‖T‖_w^k / √N)^N`
-  (`NumberField.InfinitePlace.apply_det_le_archNorm_div_sqrt_pow`). The product formula then gives
+  (`NumberField.InfinitePlace.apply_det_le_archNorm_div_sqrt_pow`), summed over the infinite places
+  in `TauCeti.sum_logb_normAbs_inr_det_le`. The product formula then gives
   `-(arch T - (1/2) log₂ r) ≤ (1 - θ^k) ∑_(v ∈ s) min(β_v, 0)` for infinitely many `k`, and
   letting `θ^k → 0` gives the bound.
 
@@ -109,33 +110,6 @@ variable {S : Finset X} {T : CoordTensor K S} (A : Finset S) (k : ℕ) {N : ℕ}
   {ρ : Fin N ↪ ∀ p : {p // p ∈ A}, Fin ((npowRec k T).dim p)}
   {γ : Fin N ↪ ∀ p : {p // p ∉ A}, Fin ((npowRec k T).dim p)}
 
-/-- **Hadamard's inequality for a minor of a power.** If `B` is an `N × N` submatrix, with nonzero
-determinant, of a flattening of the power `T^⊗k` of a nonzero tensor `T`, then the logarithms
-`log₂ |det B|_w` at the infinite places sum to at most `N (k arch T - (1/2) log₂ N)`. -/
-private theorem sum_logb_normAbs_inr_det_submatrix_le [NumberField K] (hT0 : T.coeff ≠ 0)
-    (hdet : (((npowRec k T).flattening A).submatrix ρ γ).det ≠ 0) :
-    ∑ w : InfinitePlace K,
-        logb 2 (normAbs (.inr w) (((npowRec k T).flattening A).submatrix ρ γ).det) ≤
-      N * k * arch T.coeff + -(N * (1 / 2 * logb 2 N)) := by
-  obtain rfl | hN := N.eq_zero_or_pos
-  · simp
-  have hN0 : (0 : ℝ) < N := Nat.cast_pos.2 hN
-  refine sum_logb_normAbs_inr_le_mul_arch_add T.coeff (N * k) _ fun w => ?_
-  have hbound := InfinitePlace.apply_det_le_archNorm_div_sqrt_pow w
-    (((npowRec k T).flattening A).submatrix ρ γ)
-  rw [Fintype.card_fin] at hbound
-  have hBw := (archNorm_submatrix_flattening_le w _ _ ρ.injective γ.injective).trans_eq
-    (archNorm_coeff_npowRec w T k)
-  have hT0w : 0 < w.archNorm T.coeff := InfinitePlace.archNorm_pos_iff.2 hT0
-  refine (logb_le_logb_of_le one_lt_two (InfinitePlace.pos_iff.2 hdet :
-    0 < w (((npowRec k T).flattening A).submatrix ρ γ).det)
-    (hbound.trans (pow_le_pow_left₀
-      (div_nonneg (InfinitePlace.archNorm_nonneg _ _) (sqrt_nonneg _))
-      (div_le_div_of_nonneg_right hBw (sqrt_nonneg _)) _))).trans_eq ?_
-  rw [logb_pow, logb_div (pow_pos hT0w _).ne' (sqrt_pos.2 hN0).ne', logb_pow,
-    sqrt_eq_rpow, logb_rpow_eq_mul_logb_of_pos hN0]
-  ring
-
 /-- **A minor of a power near a low-rank matrix at an infinite place.** If `B` is an `N × N`
 submatrix, with nonzero determinant, of a flattening of the power `T^⊗k` of a nonzero tensor `T`,
 and `Z` is a matrix of rank `q` with `‖B - Z‖_w ≤ e` at an infinite place `w`, then
@@ -186,7 +160,6 @@ private theorem mul_neg_arch_sub_le_of_rank_submatrix_flattening_le [NumberField
         ∀ x, normAbs (.inl v) ((npowRec k (ofMatrix hab M)).coeff x - Z x) ≤ (2 : ℝ) ^ (k * β v)) :
     k * -(arch (ofMatrix hab M).coeff - 1 / 2 * logb 2 M.rank) ≤
       k * ((1 - θ ^ k) * ∑ v ∈ s, min (β v) 0) := by
-  have hT0 : (ofMatrix hab M).coeff ≠ 0 := by simpa using hM
   have hr : 0 < M.rank := Nat.pos_of_ne_zero fun h => hM (Matrix.rank_eq_zero_iff.1 h)
   set T := ofMatrix hab M
   -- A nonzero minor `μ` of size `N = r ^ k` of the flattening of `T^⊗k` across `a`.
@@ -199,7 +172,9 @@ private theorem mul_neg_arch_sub_le_of_rank_submatrix_flattening_le [NumberField
     rw [hN]
     positivity
   -- The infinite places: `∑_w log₂ |μ|_w ≤ N k (arch T - (1/2) log₂ r)` by Hadamard.
-  have hinf := sum_logb_normAbs_inr_det_submatrix_le _ k hT0 hdet
+  have hinf := sum_logb_normAbs_inr_det_le hdet (npowRec k T).coeff fun w =>
+    archNorm_submatrix_flattening_le w _ _ ρ.injective γ.injective
+  rw [arch_coeff_npowRec, Fintype.card_fin] at hinf
   have hlogN : logb 2 (N : ℝ) = k * logb 2 M.rank := by rw [hN, Nat.cast_pow, logb_pow]
   rw [hlogN] at hinf
   -- The places `v ∈ s`: `log₂ |μ|_v ≤ N k (1 - θ ^ k) min(β_v, 0)`.

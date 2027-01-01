@@ -153,7 +153,8 @@ private lemma cocycle_overlap_of_pullback {κ : Type*} {U : κ → Z.Opens}
     (Z.homOfLE (inf_le_left : U a ⊓ U b ≤ U a)).appTop (uZ a).val * c.valInf a b =
       (Z.homOfLE (inf_le_right : U a ⊓ U b ≤ U b)).appTop (uZ b).val := by
   apply Limits.Types.ext_of_isPullback
-    ((forget CommRingCat.{u}).map_isPullback (h.isPullback_appTop_restrict _ (hp (U a ⊓ U b))))
+    ((forget CommRingCat.{u}).map_isPullback
+      ((h.isPullback_appTop_restrict_iff _).mpr (hp (U a ⊓ U b))))
   · simp only [TypeCat.ofHom_apply]
     rw [map_mul, appTop_morphismRestrict_homOfLE_apply, appTop_morphismRestrict_homOfLE_apply,
       (hspec a).1, (hspec b).1, ← c.pull_valInf_eq_appTop f a b]
@@ -201,7 +202,8 @@ theorem _root_.CategoryTheory.CommSq.nonempty_iso_of_pullback_iso
   have hagree (z : Z) : (i ∣_ f ⁻¹ᵁ U z).appTop (uX z).val =
       (j.resLE (g ⁻¹ᵁ U z) (i ⁻¹ᵁ f ⁻¹ᵁ U z) (h.preimage_preimage_eq (U z)).le).appTop
         (uY z).val :=
-    units_agree_of_isCompatibleGluing h αX αY hα z ((ObjectProperty.ι _).mapIso (σQ z))
+    units_agree_of_isCompatibleGluing h αX αY hα z
+      ((QuasicoherentSheaf.toModules (U z).toScheme).mapIso (σQ z))
       ((huX z).trans (descentDataComparisonIso_hom_app
         fZ (fun a ↦ (f ⁻¹ᵁ U a).ι) f (fun a ↦ f ∣_ U a)
         (fun a ↦ morphismRestrict_ι f (U a)) Q₁ Q₂ hinv αX σQ z))
@@ -209,7 +211,8 @@ theorem _root_.CategoryTheory.CommSq.nonempty_iso_of_pullback_iso
         fZ (fun a ↦ (g ⁻¹ᵁ U a).ι) g (fun a ↦ g ∣_ U a)
         (fun a ↦ morphismRestrict_ι g (U a)) Q₁ Q₂ hinv αY σQ z))
   have hunit (z : Z) :=
-    (h.isPullback_appTop_restrict _ (hp (U z))).existsUnique_unit_of_commRingCat (uX z) (uY z)
+    ((h.isPullback_appTop_restrict_iff _).mpr (hp (U z))).existsUnique_unit_of_commRingCat
+      (uX z) (uY z)
   choose uZ huZ_spec _ using fun z ↦ hunit z (hagree z)
   let ψZ : D₂ ⟶ c.twist D₂ := c.smulToTwistHom D₂ (fun z ↦ (uZ z).val)
       (cocycle_overlap_of_pullback h hp c huZ_spec hovX hovY)
@@ -218,7 +221,7 @@ theorem _root_.CategoryTheory.CommSq.nonempty_iso_of_pullback_iso
     rw [UnitCocycle.smulToTwistHom_hom_hom]
     exact isIso_globalSectionsSmul_units _ (uZ z)
   let eD₂ : D₂ ≅ c.twist D₂ := Pseudofunctor.DescentData.isoMk (fun z ↦ asIso (ψZ.hom z)) ψZ.comm
-  exact ⟨(ObjectProperty.ι (SheafOfModules.isQuasicoherent Z.ringCatSheaf)).mapIso
+  exact ⟨(QuasicoherentSheaf.toModules Z).mapIso
     ((qcohPseudofunctor.fullyFaithfulToDescentData fZ
       (Scheme.ofArrows_opens_mem_fpqcTopology U hcov)).preimageIso
         (UnitCocycle.isoTwistOfIso D₁ D₂ σQ hinv ≪≫ eD₂.symm))⟩

@@ -23,6 +23,7 @@ import TauCeti.Algebra.AlgebraicGroup.Tangent.Equivariance
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
 import TauCeti.Algebra.Polynomial.Degree.Map
+import TauCeti.LinearAlgebra.Eigenspace.AlgHom
 
 /-!
 # The nilpotent cone of an affine group
@@ -91,17 +92,21 @@ cone, with values in any semiring, acts on `M` by a matrix with `d`-th power zer
 
 The characteristic coefficients of `A` are Lie invariants as well, and all but the leading one
 vanish at the origin, so they lie in the ideal of the cone directly, without Newton's identities.
-Hence at every point of the cone with values in any commutative ring, not only a `ℚ`-algebra, the
-matrix of the point acting on `M` has characteristic polynomial `T ^ d`.
+Hence at every point of the cone with values in a commutative ring, the matrix of the point acting
+on `M` has characteristic polynomial `T ^ d`. (Such a ring is always a `ℚ`-algebra, through `k`.)
 
 ## Main declarations
+
+In this list a *connected group* is a connected affine group of finite type over an algebraically
+closed field of characteristic zero, and the statements about orbit closures are for affine groups
+of finite type over an algebraically closed field.
 
 * `TauCeti.adjointPolynomialComoduleAlgebra`: the action of `G` on the polynomial functions on `𝔤`,
   with coaction on linear functions `TauCeti.adjointPolynomialComoduleAlgebra_coact_ι`.
 * `TauCeti.adjointInvariantPolynomials`: the invariant polynomial functions `O(𝔤)^G`.
 * `TauCeti.adjointInvariantPolynomials_le_lieInvariants` and
-  `TauCeti.adjointInvariantPolynomials_eq_lieInvariants`: they are Lie invariants, and for
-  connected `G` over an algebraically closed field of characteristic zero they are all of them.
+  `TauCeti.adjointInvariantPolynomials_eq_lieInvariants`: they are Lie invariants, and for a
+  connected group they are all of them.
 * `TauCeti.lift_eval_basePointsRepresentation_of_mem_adjointInvariantPolynomials` and
   `TauCeti.lift_eval_basePointsRepresentation_of_mem_lieInvariants`: invariant polynomial
   functions (and, for connected `G`, Lie-invariant polynomial functions) are constant on rational
@@ -130,18 +135,25 @@ matrix of the point acting on `M` has characteristic polynomial `T ^ d`.
   polynomials and stability of the nilpotent cone along the adjoint orbit closure order.
 * `TauCeti.nilpotentConeIdeal_le_ker_lift_eval_basePointsRepresentation_iff`: the `k`-points of
   the nilpotent cone are stable under the adjoint action of rational points.
+* `TauCeti.isNilpotent_ad_of_basePointsRepresentation_eq_smul`: an element scaled by the adjoint
+  action of a rational point, by a factor that is not a root of unity, is nilpotent.
+* `TauCeti.Comodule.VectorOrbit.charpoly_ad_eq_of_mk_le_mk` and
+  `TauCeti.Comodule.VectorOrbit.isNilpotentAd_iff_of_le`: the characteristic polynomial of `ad`, and
+  so nilpotency, is constant on adjoint orbit closures.
 * `TauCeti.Comodule.VectorOrbit.IsNilpotentAd`, `TauCeti.Comodule.VectorOrbit.IsNilpotentAd.of_le`,
   and `TauCeti.Comodule.VectorOrbit.setOf_mk_le_eq_union_biUnion_of_isNilpotentAd`: nilpotent
   rational adjoint orbits, downward closure in the closure order, and decomposition of the
   `k`-rational vectors `{y : 𝔤 | mk y ≤ O}` whose orbit lies in the closure of a nilpotent orbit
   `O`.
-* `TauCeti.nilpotentConeIdeal_le_ker_lift_eval_iff`: its `k`-points are the `ad`-nilpotent
-  elements, with the two inclusions `TauCeti.nilpotentConeIdeal_le_ker_lift_eval_of_isNilpotent`
-  and `TauCeti.isNilpotent_ad_of_nilpotentConeIdeal_le_ker_lift_eval`, and for a connected Killing
-  group their rational orbits are the nilpotent `G`-orbits
-  (`TauCeti.image_vectorOrbit_mk_setOf_nilpotentConeIdeal_le_ker_lift_eval`). More generally,
-  points of the cone act nilpotently on every finite-dimensional module
-  (`TauCeti.isNilpotent_toEnd_of_nilpotentConeIdeal_le_ker_lift_eval`).
+* `TauCeti.nilpotentConeIdeal_le_ker_lift_eval_iff`: for a connected group whose Lie algebra has
+  nondegenerate Killing form, the `k`-points of the cone are the `ad`-nilpotent elements, and their
+  rational orbits are the nilpotent `G`-orbits
+  (`TauCeti.image_vectorOrbit_mk_setOf_nilpotentConeIdeal_le_ker_lift_eval`). One inclusion,
+  `TauCeti.nilpotentConeIdeal_le_ker_lift_eval_of_isNilpotent`, needs only characteristic zero and
+  the nondegenerate Killing form; the other,
+  `TauCeti.isNilpotent_ad_of_nilpotentConeIdeal_le_ker_lift_eval`, needs only a connected group.
+  More generally, for a connected group the `k`-points of the cone act nilpotently on every
+  finite-dimensional module (`TauCeti.isNilpotent_toEnd_of_nilpotentConeIdeal_le_ker_lift_eval`).
 * `TauCeti.ι_mem_nilpotentConeIdeal`: for a connected group, the linear functions vanishing on
   `⁅𝔤, 𝔤⁆` lie in the ideal of the cone, so the cone lies in the derived ideal `⁅𝔤, 𝔤⁆`, and so do
   its `k`-points (`TauCeti.mem_derivedSeries_of_nilpotentConeIdeal_le_ker_lift_eval`). When `𝔤` is
@@ -444,7 +456,8 @@ theorem nilpotentConeIdeal_le_ker_lift_eval_basePointsRepresentation_iff
   exact forall₂_congr fun p hp ↦ by
     rw [lift_eval_basePointsRepresentation_of_mem_adjointInvariantPolynomials g x hp]
 
-/-- **Adjoint-invariant polynomials are constant on adjoint orbit closures.** -/
+/-- **Adjoint-invariant polynomials are constant on adjoint orbit closures**, for an affine group of
+finite type over an algebraically closed field. -/
 theorem lift_eval_eq_of_mk_le_mk_of_mem_adjointInvariantPolynomials [IsAlgClosed k]
     [Algebra.FiniteType k H] {x y : 𝔤}
     (h : (Comodule.VectorOrbit.mk y : Comodule.VectorOrbit k H 𝔤) ≤ Comodule.VectorOrbit.mk x)
@@ -454,8 +467,9 @@ theorem lift_eval_eq_of_mk_le_mk_of_mem_adjointInvariantPolynomials [IsAlgClosed
   let _ := Comodule.dual k H 𝔤
   exact Comodule.VectorOrbit.lift_eval_eq_of_mk_le_mk_of_mem_coinvariants h hp
 
-/-- **The nilpotent cone is closed under adjoint orbit specialization.** If the adjoint orbit of `y`
-lies below that of `x` in the closure order and `x` lies on the nilpotent cone, so does `y`. -/
+/-- **The nilpotent cone is closed under adjoint orbit specialization.** For an affine group of
+finite type over an algebraically closed field, if the adjoint orbit of `y` lies below that of `x`
+in the closure order and `x` lies on the nilpotent cone, so does `y`. -/
 theorem nilpotentConeIdeal_le_ker_lift_eval_of_mk_le_mk [IsAlgClosed k] [Algebra.FiniteType k H]
     {x y : 𝔤}
     (h : (Comodule.VectorOrbit.mk y : Comodule.VectorOrbit k H 𝔤) ≤ Comodule.VectorOrbit.mk x)
@@ -834,7 +848,7 @@ variable {k : Type u} [Field k] [CharZero k] [IsAlgClosed k]
 local notation "𝔤" => Module.Dual k (Bialgebra.CotangentSpace k H)
 
 /-- **Lie-invariant polynomial functions are constant on rational adjoint orbits of a connected
-group.** -/
+group** of finite type over an algebraically closed field of characteristic zero. -/
 theorem lift_eval_basePointsRepresentation_of_mem_lieInvariants
     {p : SymmetricAlgebra k (Module.Dual k 𝔤)}
     (hp : p ∈ SymmetricAlgebra.lieInvariants k 𝔤 (Module.Dual k 𝔤))
@@ -845,6 +859,25 @@ theorem lift_eval_basePointsRepresentation_of_mem_lieInvariants
     (by rwa [adjointInvariantPolynomials_eq_lieInvariants (H := FiniteTypeCommHopfAlgCat.of k H)])
 
 end ConnectedUnbundled
+
+section Scaled
+
+variable {k : Type u} {H : Type v} [CommRing k] [IsDomain k] [CommRing H] [HopfAlgebra k H]
+  [Module.Finite k (Bialgebra.CotangentSpace k H)]
+  [Module.Projective k (Bialgebra.CotangentSpace k H)]
+
+/-- Suppose the cotangent module of an affine group over a domain is finite projective.
+If `Ad(g) x = c • x` for a point `g` and `c` is not a root of unity, then `ad x` is nilpotent. -/
+theorem isNilpotent_ad_of_basePointsRepresentation_eq_smul {g : WithConv (H →ₐ[k] k)}
+    {x : Module.Dual k (Bialgebra.CotangentSpace k H)} {c : k} (hc : ¬IsOfFinOrder c)
+    (h : Comodule.basePointsRepresentation _ g x = c • x) :
+    IsNilpotent (LieAlgebra.ad k _ x) := by
+  refine (Algebra.IsIntegral.isIntegral (R := k) _).isAlgebraic.isNilpotent_of_mul_eq_smul_mul
+    ((Group.isUnit g).map (Comodule.basePointsRepresentation (H := H) _)) hc ?_
+  ext y
+  simp [h]
+
+end Scaled
 
 namespace Comodule.VectorOrbit
 
@@ -880,40 +913,44 @@ variable {k H : Type u} [Field k] [IsAlgClosed k] [CommRing H] [HopfAlgebra k H]
 
 local notation "𝔤" => Module.Dual k (Bialgebra.CotangentSpace k H)
 
+/-- **The characteristic polynomial of `ad` is constant on adjoint orbit closures.** The base field
+is algebraically closed, of any characteristic, and the group is of finite type. -/
+theorem charpoly_ad_eq_of_mk_le_mk {x y : 𝔤} (hle : (mk y : VectorOrbit k H 𝔤) ≤ mk x) :
+    (LieAlgebra.ad k 𝔤 y).charpoly = (LieAlgebra.ad k 𝔤 x).charpoly := by
+  classical
+  let c := Module.Free.chooseBasis k 𝔤
+  -- The coefficients of `charpoly (ad z)` are polynomial functions of `z`.
+  have hcoeff (z : 𝔤) (i : ℕ) : (LieAlgebra.ad k 𝔤 z).charpoly.coeff i =
+      SymmetricAlgebra.lift (Module.Dual.eval k 𝔤 z)
+        ((genericActionMatrix k 𝔤 c).charpoly.coeff i) := by
+    rw [← LinearMap.charpoly_toMatrix _ c, LieAlgebra.ad, ← map_lift_eval_genericActionMatrix,
+      ← RingHom.coe_coe (SymmetricAlgebra.lift (Module.Dual.eval k 𝔤 z)), Matrix.charpoly_map,
+      Polynomial.coeff_map]
+  ext i
+  rw [← sub_eq_zero]
+  have key := lift_eval_eq_zero_of_mk_le_mk_of_forall_lift_eval_basePointsRepresentation_eq_zero hle
+    (p := (genericActionMatrix k 𝔤 c).charpoly.coeff i -
+      algebraMap k _ ((LieAlgebra.ad k 𝔤 x).charpoly.coeff i)) fun g ↦ by
+    rw [map_sub, AlgHom.commutes, Algebra.algebraMap_self_apply, ← hcoeff,
+      ← Derivation.basePointsAdjointLieEquiv_apply, ← LieAlgebra.conj_ad_apply,
+      LinearEquiv.charpoly_conj, sub_self]
+  rwa [map_sub, AlgHom.commutes, Algebra.algebraMap_self_apply, ← hcoeff] at key
+
+/-- For an affine group of finite type over an algebraically closed field, two adjoint orbits that
+are comparable in the closure order are both nilpotent or both not nilpotent. -/
+theorem isNilpotentAd_iff_of_le {O O' : VectorOrbit k H 𝔤} (hle : O' ≤ O) :
+    O'.IsNilpotentAd ↔ O.IsNilpotentAd := by
+  induction O using VectorOrbit.ind with | h x =>
+  induction O' using VectorOrbit.ind with | h y =>
+  rw [isNilpotentAd_mk_iff, isNilpotentAd_mk_iff, LinearMap.isNilpotent_iff_charpoly,
+    LinearMap.isNilpotent_iff_charpoly, charpoly_ad_eq_of_mk_le_mk hle]
+
 /-- **Nilpotent orbits are downward closed in the closure order.** For any finite-type affine group
 over an algebraically closed field, any rational adjoint orbit in the closure of a nilpotent orbit
 is again nilpotent. -/
 theorem IsNilpotentAd.of_le {O O' : VectorOrbit k H 𝔤} (hle : O' ≤ O)
-    (hO : O.IsNilpotentAd) : O'.IsNilpotentAd := by
-  classical
-  induction O using VectorOrbit.ind with | h x =>
-  induction O' using VectorOrbit.ind with | h y =>
-  rw [isNilpotentAd_mk_iff] at hO ⊢
-  obtain ⟨n, hn⟩ := hO
-  refine ⟨n, ?_⟩
-  let c := Module.Free.chooseBasis k 𝔤
-  have hmat (z : 𝔤) :
-      LinearMap.toMatrix c c (LieAlgebra.ad k 𝔤 z ^ n) =
-        (genericActionMatrix k 𝔤 c ^ n).map (SymmetricAlgebra.lift (Module.Dual.eval k 𝔤 z)) := by
-    rw [← LinearMap.toMatrix_pow, ← AlgHom.mapMatrix_apply, map_pow, AlgHom.mapMatrix_apply,
-      map_lift_eval_genericActionMatrix]
-    rfl
-  apply (LinearMap.toMatrix c c).injective
-  rw [map_zero, hmat y]
-  ext p q
-  rw [Matrix.map_apply, Matrix.zero_apply]
-  refine lift_eval_eq_zero_of_mk_le_mk_of_forall_lift_eval_basePointsRepresentation_eq_zero hle
-    fun g ↦ ?_
-  have hgn : (LieAlgebra.ad k 𝔤 (basePointsRepresentation 𝔤 g x)) ^ n = 0 := by
-    ext z
-    rw [LinearMap.zero_apply, ← Derivation.basePointsAdjointLieEquiv_apply]
-    have hmap := LieHom.map_ad_pow (Derivation.basePointsAdjointLieEquiv g).toLieHom x n
-      ((Derivation.basePointsAdjointLieEquiv g).symm z)
-    rw [LieEquiv.coe_toLieHom, LieEquiv.apply_symm_apply] at hmap
-    rw [← hmap, hn, LinearMap.zero_apply, map_zero]
-  have h0 := congrArg (fun M ↦ M p q) (hmat (basePointsRepresentation 𝔤 g x))
-  rw [hgn, map_zero, Matrix.zero_apply, Matrix.map_apply] at h0
-  exact h0.symm
+    (hO : O.IsNilpotentAd) : O'.IsNilpotentAd :=
+  (isNilpotentAd_iff_of_le hle).mpr hO
 
 /-- **Decomposition of the `k`-rational vectors below a nilpotent orbit.** The `k`-rational vectors
 `{y : 𝔤 | mk y ≤ O}` whose orbit lies in the closure of a nilpotent orbit `O` decompose into `O`
@@ -945,8 +982,9 @@ variable {k : Type u} [Field k] [CharZero k] [IsAlgClosed k]
   [ConnectedSpace (PrimeSpectrum H)]
   [LieAlgebra.IsKilling k (Module.Dual k (Bialgebra.CotangentSpace k H))]
 
-/-- **Rational `G`-orbits on the nilpotent cone.** For a connected Killing group, the rational
-orbits of `k`-points of the nilpotent cone are the nilpotent `G`-orbits. -/
+/-- **Rational `G`-orbits on the nilpotent cone.** For a connected affine group of finite type over
+an algebraically closed field of characteristic zero whose Lie algebra has nondegenerate Killing
+form, the rational orbits of `k`-points of the nilpotent cone are the nilpotent `G`-orbits. -/
 theorem image_vectorOrbit_mk_setOf_nilpotentConeIdeal_le_ker_lift_eval :
     Comodule.VectorOrbit.mk (k := k) (H := H) ''
         {x : Module.Dual k (Bialgebra.CotangentSpace k H) |

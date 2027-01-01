@@ -210,12 +210,7 @@ theorem isNLSSolution_iff_exists_duhamel_of_mul_le_four
     (ENNReal.HolderConjugate.conjExponent (one_le_two.trans hr.le)).symm
   constructor
   · intro hu S hS
-    have hc : ContinuousOn u (Ioc 0 S) :=
-      hu.continuousOn.mono fun _ ht ↦ ⟨ht.1.le, ht.2.trans_lt hS⟩
-    have hmix := hu.eLpNorm_eLpNorm_lt_top S hS
-    rw [restrict_Ico_eq_restrict_Ioc] at hmix
-    obtain ⟨Φ, hΦ⟩ := exists_ae_eq_powerNonlinearity μ hα hE hd
-      (fun _ ↦ measure_ne_top _ _) (hc.aestronglyMeasurable measurableSet_Ioc) hmix
+    obtain ⟨Φ, hΦ⟩ := hu.exists_ae_eq_powerNonlinearity hα hE hd hS
     exact ⟨Φ, hΦ, hu.eqOn_schrodingerPropagator_sub_smul_schrodingerRetardedL
       hE hq.le hn hqr hS hΦ⟩
   · intro h

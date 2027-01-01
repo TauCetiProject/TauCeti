@@ -9,16 +9,25 @@ public import Mathlib.Topology.Algebra.IsUniformGroup.Defs
 public import Mathlib.Topology.UniformSpace.Uniformizable
 
 /-!
-# Complete regularity of topological groups
+# Separation and complete regularity of groups
+
+A group with separately continuous multiplication is Hausdorff as soon as one point has a
+Hausdorff neighborhood (`SeparatelyContinuousMul.t2Space_of_mem_nhds`). This applies to groups
+charted over a Hausdorff model space, even without continuous inversion.
 
 The right uniformity of a topological group induces its original topology. Uniformizability
 therefore makes every topological group completely regular, and a T0 topological group is T35.
 The additive counterparts use the corresponding right uniformity.
 
+A group with a topology for which the translations and the inversion are continuous is an R₀ space
+(`SeparatelyContinuousMul.r0Space`).
+
 A topological group is also Hausdorff as soon as some map to a `T1` space, continuous at `1`,
 separates `1` from the points near it
 (`IsTopologicalGroup.t2Space_of_continuousAt_of_eventually_ne`), for instance a map with a left
-inverse near `1` (`IsTopologicalGroup.t2Space_of_continuousAt_of_eventually_eq`).
+inverse near `1` (`IsTopologicalGroup.t2Space_of_continuousAt_of_eventually_eq`). It is Hausdorff,
+too, as soon as every element of the closure of `1` has a conjugate in a fixed T0 subset
+(`IsTopologicalGroup.t2Space_of_forall_mem_closure_exists_conj_mem`).
 
 In a Hausdorff group, any finitely many distinct elements translate a suitable open neighbourhood
 of `1` to pairwise disjoint sets
@@ -33,6 +42,41 @@ of `1` to pairwise disjoint sets
 public section
 
 open Topology
+
+/-- A group with separately continuous multiplication is Hausdorff if one point has a
+Hausdorff neighborhood. Continuity of inversion is not required. -/
+@[to_additive /-- An additive group with separately continuous addition is Hausdorff if one point
+has a Hausdorff neighborhood. Continuity of negation is not required. -/]
+theorem SeparatelyContinuousMul.t2Space_of_mem_nhds {G : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] {U : Set G} [T2Space U] {c : G} (hU : U ∈ 𝓝 c) : T2Space G := by
+  refine t2Space_iff_disjoint_nhds.mpr fun x y hxy ↦ ?_
+  by_contra h
+  -- A common point of these neighborhoods lets us translate both points into the interior of U.
+  have hV (g : G) : {z | c * (g⁻¹ * z) ∈ interior U} ∈ 𝓝 g :=
+    ((continuous_id.const_mul g⁻¹).const_mul c).continuousAt.preimage_mem_nhds
+      (by simpa using interior_mem_nhds.mpr hU)
+  obtain ⟨z, hx, hy⟩ := Set.not_disjoint_iff.mp
+    (fun hd ↦ h (Filter.disjoint_of_disjoint_of_mem hd (hV x) (hV y)))
+  -- This homeomorphism takes x and y to the two points of U found above, in reverse order.
+  let e := (Homeomorph.mulRight (y⁻¹ * z)).trans (Homeomorph.mulLeft (c * x⁻¹))
+  have h₁ : e x ∈ interior U := by simpa [e, ← mul_assoc] using hy
+  have h₂ : e y ∈ interior U := by simpa [e, mul_assoc] using hx
+  have hd : Disjoint (𝓝 (⟨e x, interior_subset h₁⟩ : U)) (𝓝 (⟨e y, interior_subset h₂⟩ : U)) :=
+    disjoint_nhds_nhds.mpr fun he ↦ hxy (e.injective (congrArg Subtype.val he))
+  rw [← Filter.disjoint_map Subtype.val_injective,
+    map_nhds_subtypeVal, nhdsWithin_eq_nhds.mpr (mem_interior_iff_mem_nhds.mp h₁),
+    map_nhds_subtypeVal, nhdsWithin_eq_nhds.mpr (mem_interior_iff_mem_nhds.mp h₂)] at hd
+  exact h ((Filter.disjoint_map e.injective).mp (by rwa [e.map_nhds_eq, e.map_nhds_eq]))
+
+/-- A group whose multiplication is separately continuous and whose inversion is continuous is an
+R₀ space. -/
+@[to_additive /-- An additive group whose addition is separately continuous and whose negation is
+continuous is an R₀ space. -/]
+theorem SeparatelyContinuousMul.r0Space {G : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] [ContinuousInv G] : R0Space G where
+  specializes_symm := ⟨fun x y h ↦ by
+    -- The map `z ↦ x * z⁻¹ * y` exchanges `x` and `y`.
+    simpa using h.map ((continuous_inv.const_mul x).mul_const y)⟩
 
 namespace IsTopologicalGroup
 
@@ -61,6 +105,24 @@ theorem t2Space_of_continuousAt_of_eventually_eq {X : Type*} [TopologicalSpace X
     T2Space G :=
   t2Space_of_continuousAt_of_eventually_ne hφ <|
     h.mono fun x hx hx1 he ↦ hx1 (by rw [← hx, he, h.self_of_nhds])
+
+/-- A topological group is Hausdorff if every element of the closure of `1` has a conjugate in a
+fixed T0 subset. -/
+@[to_additive /-- A topological additive group is Hausdorff if every element of the closure of `0`
+has a conjugate in a fixed T0 subset. -/]
+theorem t2Space_of_forall_mem_closure_exists_conj_mem {J : Set G} [T0Space J]
+    (h : ∀ x ∈ closure ({1} : Set G), ∃ s : G, s * x * s⁻¹ ∈ J) : T2Space G := by
+  have : T1Space G := IsTopologicalGroup.t1Space G <| isClosed_of_closure_subset fun x hx ↦ by
+    obtain ⟨s, hs⟩ := h x hx
+    obtain ⟨r, hr⟩ := h 1 (subset_closure rfl)
+    have h1 : (1 : G) ∈ J := by simpa using hr
+    -- `x` is inseparable from `1`, hence so is its conjugate, also as a point of `J`.
+    have hx1 : Inseparable 1 x := (specializes_iff_mem_closure.mpr hx).inseparable
+    have hc : Inseparable 1 (s * x * s⁻¹) := by
+      simpa using hx1.map ((continuous_const_mul s).mul_const s⁻¹)
+    have heq : (⟨1, h1⟩ : J) = ⟨s * x * s⁻¹, hs⟩ := ((subtype_inseparable_iff _ _).mpr hc).eq
+    exact conj_eq_one_iff.mp (congrArg Subtype.val heq).symm
+  infer_instance
 
 /-- A topological group is completely regular for its given topology. -/
 @[to_additive /-- A topological additive group is completely regular for its given topology. -/]

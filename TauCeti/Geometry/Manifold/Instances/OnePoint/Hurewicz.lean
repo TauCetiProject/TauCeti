@@ -7,17 +7,20 @@ module
 
 public import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.Basic
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.Tangent.Clutching
+import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.Absolute
 import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.Sphere
+import TauCeti.AlgebraicTopology.Sphere.SimplyConnected
 
 /-!
-# The standard sphere generates the second homology of the Riemann sphere
+# The standard sphere generates `H₂` and `π₂` of the Riemann sphere
 
 The standard sphere `TauCeti.riemannSphereSquare` of the Riemann sphere `OnePoint ℂ` maps the open
 square bijectively onto `ℂ` and its boundary to `∞`. So it covers everything but the base point
 and identifies only boundary points, and its integral Hurewicz class is an isomorphism
 `ℤ ≅ H₂(OnePoint ℂ; ℤ)` (`GenLoop.isIso_hurewicz_of_forall_ne`,
 `TauCeti.isIso_hurewicz_riemannSphereSquare`): its class generates `H₂(OnePoint ℂ; ℤ)`
-(`TauCeti.zmultiples_hurewiczIntHom_riemannSphereSquare`).
+(`TauCeti.zmultiples_hurewiczIntHom_riemannSphereSquare`). By the Hurewicz theorem it also generates
+`π₂(OnePoint ℂ, ∞)` freely (`TauCeti.bijective_zmultiplesHom_riemannSphereSquare`).
 
 The standard sphere is the sphere on which the clutching number of the tangent bundle, the first
 Chern number, is computed (`TauCeti.clutchingNumber_tangentSpace_riemannSphereSquare`), and on which
@@ -30,6 +33,8 @@ values on it.
   is an isomorphism `ℤ ≅ H₂(OnePoint ℂ; ℤ)`.
 * `TauCeti.zmultiples_hurewiczIntHom_riemannSphereSquare`: its class generates
   `H₂(OnePoint ℂ; ℤ)`.
+* `TauCeti.bijective_zmultiplesHom_riemannSphereSquare`: its class generates `π₂(OnePoint ℂ, ∞)`
+  freely.
 
 ## References
 
@@ -71,5 +76,15 @@ theorem zmultiples_hurewiczIntHom_riemannSphereSquare :
   have := isIso_hurewicz_riemannSphereSquare
   rw [hurewiczIntHom_mk]
   exact GenLoop.zmultiples_hurewicz_of_isIso _
+
+/-- **The second homotopy group of the Riemann sphere is free on the standard sphere**: every class
+of `π₂(OnePoint ℂ, ∞)` is a unique integer multiple of the class of
+`TauCeti.riemannSphereSquare`. -/
+theorem bijective_zmultiplesHom_riemannSphereSquare :
+    Function.Bijective (zmultiplesHom (Additive (π_ 2 (OnePoint ℂ) ∞))
+      (.ofMul ⟦riemannSphereSquare⟧)) :=
+  (isIso_hurewicz_iff_bijective_zmultiplesHom (n := 0)
+    (fun _ ↦ subsingleton_homotopyGroup_of_lt_two _) riemannSphereSquare).1
+    isIso_hurewicz_riemannSphereSquare
 
 end TauCeti

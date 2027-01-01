@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Fintype.Option
 public import Mathlib.Data.Multiset.Fintype
+import TauCeti.Data.Finset.Option
 
 /-!
 # Multisets and finite types
@@ -15,12 +17,16 @@ together with an occurrence index below its multiplicity. When `m` has no duplic
 occurs once, so an element is determined by its value: this file records that the coercion to
 the ambient type is injective exactly when `m` has no duplicates
 (`Multiset.nodup_iff_injective_coe`). It also records that the occurrence index of an element is
-below the multiplicity of its value.
+below the multiplicity of its value. Filtering the type by a predicate on values counts each
+matching occurrence once (`Multiset.card_filter_univ_coe`).
 
 The file also records that reindexing a family along a bijection preserves the multiset of its
 values (`Multiset.map_univ_val_eq_of_equiv`, and `Multiset.coe_ofFn_comp_perm` for a permutation of
 the positions of a list), and that every multiset of cardinality `n` is the
 multiset of values of a family indexed by `Fin n` (`Multiset.exists_fin_univ_val_map_eq`).
+One value of a family can be split off the multiset of its values
+(`Multiset.map_univ_val_eq_cons_erase`), for a family indexed by `Option α` the value at `none`
+(`Multiset.map_univ_val_option`).
 -/
 
 public section
@@ -35,6 +41,21 @@ theorem map_univ_val_eq_of_equiv {α β γ : Type*} [Fintype α] [Fintype β]
     Finset.univ.val.map f = Finset.univ.val.map g := by
   have hf : f = g ∘ e := funext h
   rw [hf, ← Multiset.map_map, Multiset.map_univ_val_equiv]
+
+/-- The multiset of values of a family `f` consists of `f a` and the values at the other
+indices. -/
+theorem map_univ_val_eq_cons_erase {α β : Type*} [Fintype α] [DecidableEq α] (f : α → β) (a : α) :
+    Finset.univ.val.map f = f a ::ₘ (Finset.univ.erase a).val.map f := by
+  rw [Finset.erase_val, ← map_cons, cons_erase (Finset.mem_univ_val a)]
+
+/-- The multiset of values of a family indexed by `Option α` consists of its value at `none` and
+its values on `α`. -/
+@[simp]
+theorem map_univ_val_option {α β : Type*} [Fintype α] (f : Option α → β) :
+    Finset.univ.val.map f = f none ::ₘ Finset.univ.val.map (f ∘ some) := by
+  classical
+  rw [map_univ_val_eq_cons_erase f none, univ_option, Finset.insertNone_erase_none, Finset.map_val,
+    map_map, Function.Embedding.some_apply]
 
 /-- Permuting the positions of a list `List.ofFn f` does not change its multiset of entries. The
 left-hand side is the form to which `simp` brings `Finset.univ.val.map (f ∘ σ)`. -/
@@ -53,6 +74,15 @@ theorem exists_fin_univ_val_map_eq {α : Type*} {s : Multiset α} {n : ℕ} (hs 
   exact ⟨fun j ↦ l[j.val], by rw [Fin.univ_val_map, List.ofFn_getElem]⟩
 
 variable {α : Type*} [DecidableEq α] {m : Multiset α}
+
+/-- Filtering the finite type of occurrences by a predicate on values counts the elements
+of the filtered multiset with multiplicity. -/
+@[simp]
+theorem card_filter_univ_coe (s : Multiset α) (p : α → Prop) [DecidablePred p] :
+    (Finset.univ.filter fun x : s ↦ p (x : α)).card = (s.filter p).card := by
+  conv_rhs => rw [← map_univ_coe s, filter_map, card_map]
+  rw [Finset.card_def, Finset.filter_val]
+  rfl
 
 /-- The occurrence index `j` of an element `⟨a, j⟩` of a multiset is below the multiplicity of
 `a`. -/

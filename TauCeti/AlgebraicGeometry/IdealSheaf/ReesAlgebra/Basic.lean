@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.Modules.GradedAlgebra.DegreeOne
 public import TauCeti.AlgebraicGeometry.Modules.GradedAlgebra.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.GradedAlgebra.Basic
 public import TauCeti.RingTheory.ReesAlgebra.Grading
+public import TauCeti.RingTheory.ReesAlgebra.Map
 
 /-!
 # The Rees algebra of an ideal sheaf
@@ -62,6 +63,8 @@ relative `Proj` of the Rees algebra with the blowups of affine schemes.
 * `Scheme.IdealSheafData.coe_reesAlgebraSectionsEquiv_of` and
   `Scheme.IdealSheafData.reesAlgebraSectionsEquiv_mem_grade_iff`: the isomorphism
   `reesAlgebraSectionsEquiv` sends a section `x` of `Iⁿ` to `x tⁿ`, and matches the gradings.
+* `Scheme.IdealSheafData.reesAlgebraSectionsEquiv_restrictGradedSections`: this isomorphism is
+  compatible with restriction to a smaller affine open.
 * `Scheme.IdealSheafData.isGeneratedInDegreeOne_reesAlgebra`: the Rees algebra is generated in
   degree one.
 
@@ -128,12 +131,8 @@ as morphisms to the monoidal unit. -/
 @[reassoc]
 lemma reesMul_sheafιUnit (i j : ℕ) :
     I.reesMul i j ≫ (I ^ (i + j)).sheafιUnit =
-      ((I ^ i).sheafιUnit ⊗ₘ (I ^ j).sheafιUnit) ≫ (λ_ (𝟙_ X.Modules)).hom :=
-  (Category.assoc _ _ _).trans
-    ((congrArg (sheafMul (I ^ i) (I ^ j) ≫ ·) (eqToHom_sheafιUnit (pow_add I i j).symm)).trans
-      (by
-        rw [sheafιUnit_def, sheafιUnit_def, sheafιUnit_def]
-        exact sheafMul_sheafι (I ^ i) (I ^ j)))
+      ((I ^ i).sheafιUnit ⊗ₘ (I ^ j).sheafιUnit) ≫ (λ_ (𝟙_ X.Modules)).hom := by
+  rw [reesMul_def, Category.assoc, eqToHom_sheafιUnit (pow_add I i j).symm, sheafMul_sheafιUnit]
 
 /-- The multiplication of the Rees algebra, followed by the inclusion `Iⁱ⁺ʲ ⟶ 𝒪_X`, is the
 inclusion `Iⁱ ⊗ Iʲ ⟶ 𝒪_X ⊗ 𝒪_X` followed by the multiplication of `𝒪_X`. -/
@@ -260,6 +259,59 @@ instance isIso_one_reesAlgebra : IsIso I.reesAlgebra.obj.toMon.one := by
   exact (asIso I.reesOne ≪≫ eqToIso (congrFun I.reesAlgebra_obj_X 0).symm).isIso_hom
 
 /-! ### The sections of the Rees algebra -/
+
+section Comparison
+
+variable {I} {J K : X.IdealSheafData} (h : I ≤ J)
+
+private theorem reesOne_sheafHomOfLE :
+    I.reesOne ≫ (I ^ 0).sheafHomOfLE (pow_le_pow_left₀ bot_le h 0) = J.reesOne := by
+  rw [← cancel_mono (J ^ 0).sheafιUnit, Category.assoc, sheafHomOfLE_sheafιUnit,
+    reesOne_sheafιUnit, reesOne_sheafιUnit]
+
+private theorem reesMul_sheafHomOfLE (i j : ℕ) :
+    ((I ^ i).sheafHomOfLE (pow_le_pow_left₀ bot_le h i) ⊗ₘ
+      (I ^ j).sheafHomOfLE (pow_le_pow_left₀ bot_le h j)) ≫ J.reesMul i j =
+      I.reesMul i j ≫ (I ^ (i + j)).sheafHomOfLE (pow_le_pow_left₀ bot_le h (i + j)) := by
+  simp only [← cancel_mono (J ^ (i + j)).sheafιUnit, Category.assoc,
+    sheafHomOfLE_sheafιUnit, reesMul_sheafιUnit, tensorHom_comp_tensorHom_assoc]
+
+/-- Inclusion of ideal sheaves induces a map on Rees algebras by inclusion in every degree. -/
+def reesAlgebraHomOfLE : I.reesAlgebra ⟶ J.reesAlgebra :=
+  GradedQuasicoherentAlgebra.homMkOfEq I.reesAlgebra_obj_X J.reesAlgebra_obj_X
+    I.one_reesAlgebra J.one_reesAlgebra I.mul_reesAlgebra J.mul_reesAlgebra
+    (fun n ↦ (I ^ n).sheafHomOfLE (pow_le_pow_left₀ bot_le h n))
+    (reesOne_sheafHomOfLE h) (reesMul_sheafHomOfLE h)
+
+/-- The degree-`n` component of the Rees comparison is the inclusion `Iⁿ ⊆ Jⁿ`. -/
+@[simp]
+theorem reesAlgebraHomOfLE_hom_hom_hom (n : ℕ) :
+    (reesAlgebraHomOfLE h).hom.hom.hom n =
+      eqToHom (congrFun I.reesAlgebra_obj_X n) ≫
+        (I ^ n).sheafHomOfLE (pow_le_pow_left₀ bot_le h n) ≫
+        eqToHom (congrFun J.reesAlgebra_obj_X n).symm :=
+  GradedQuasicoherentAlgebra.homMkOfEq_hom_hom_hom _ _ _ _ _ _ _ _ _ n
+
+/-- The graded Rees comparison for a reflexive inclusion is the identity. -/
+@[simp]
+theorem reesAlgebraHomOfLE_refl :
+    reesAlgebraHomOfLE (le_rfl : I ≤ I) = 𝟙 _ := by
+  unfold reesAlgebraHomOfLE
+  apply GradedQuasicoherentAlgebra.homMkOfEq_id
+  intro n
+  exact (I ^ n).sheafHomOfLE_refl
+
+/-- Graded Rees comparisons compose in the direction of the ideal inclusions. -/
+@[simp, reassoc (attr := simp)]
+theorem reesAlgebraHomOfLE_comp (h' : J ≤ K) :
+    reesAlgebraHomOfLE h ≫ reesAlgebraHomOfLE h' = reesAlgebraHomOfLE (h.trans h') := by
+  symm
+  unfold reesAlgebraHomOfLE
+  apply GradedQuasicoherentAlgebra.homMkOfEq_comp
+  intro n
+  exact (I ^ n).sheafHomOfLE_comp _ _
+
+end Comparison
 
 section Sections
 
@@ -463,6 +515,33 @@ theorem reesAlgebraSectionsEquiv_mem_grade_iff {n : ℕ} {x : ⨁ n, Γ(I.reesAl
     exact reesAlgebra.mem_grade_iff.mpr ⟨_, by
       rw [← SetLike.mem_coe, ← range_reesSec I ⟨U, hU⟩]; exact Set.mem_range_self y,
       (I.toPolynomial_of U n y).symm⟩
+
+/-- The isomorphism `reesAlgebraSectionsEquiv` is compatible with restriction to a smaller affine
+open: restricting sections of the powers of `I` corresponds to restricting the coefficients of the
+Rees algebra. -/
+theorem reesAlgebraSectionsEquiv_restrictGradedSections {V : X.Opens} (hV : IsAffineOpen V)
+    (h : U ≤ V) (y : ⨁ n, Γ(I.reesAlgebra.obj.X n, V)) :
+    I.reesAlgebraSectionsEquiv hU (I.reesAlgebra.obj.restrictGradedSections (homOfLE h) y) =
+      reesAlgebra.map (X.presheaf.map (homOfLE h).op).hom
+        (I.ideal_le_comap_ideal (U := ⟨U, hU⟩) (V := ⟨V, hV⟩) h)
+        (I.reesAlgebraSectionsEquiv hV y) := by
+  induction y using DirectSum.induction_on with
+  | zero => simp only [map_zero]
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | of n x =>
+    -- The inclusion of `Iⁿ` into `𝒪_X`, which commutes with restriction.
+    let g := eqToHom (congrFun I.reesAlgebra_obj_X n) ≫ (I ^ n).sheafι
+    have hg : g.app U ((I.reesAlgebra.obj.X n).presheaf.map (homOfLE h).op x) =
+        X.presheaf.map (homOfLE h).op (g.app V x) :=
+      PresheafOfModules.naturality_apply g.val (homOfLE h).op x
+    rw [CommMon.restrictGradedSections_of]
+    -- Composed as terms, since `rw` does not identify the ideals `I.ideal ⟨U, hU⟩` in the goal and
+    -- in `reesAlgebra.coe_map`.
+    refine Subtype.ext ((I.coe_reesAlgebraSectionsEquiv_of hU n _).trans
+      (Eq.trans ?_ (reesAlgebra.coe_map _ _ _).symm))
+    refine Eq.trans ?_ (congrArg _ (I.coe_reesAlgebraSectionsEquiv_of hV n x)).symm
+    exact (congrArg (fun a : Γ(X, U) ↦ Polynomial.monomial n a) hg).trans
+      (Polynomial.map_monomial _).symm
 
 end Affine
 
