@@ -21,11 +21,11 @@ import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.SMulAdd
 # The dimensions and Hausdorff measures of Cantor sets
 
 For `0 < c ≤ 1/2`, the symmetric Cantor set of ratio `c` is the nonempty compact set `K ⊆ ℝ` with
-`K = c • K ∪ (c • K + (1 - c))`: it is obtained from `[0, 1]` by keeping, at each step, the
-two outer intervals of proportion `c` of each interval. This file proves that its Hausdorff measure
-in the dimension `s = log 2 / log (1 / c)` is exactly `1`, so that its Hausdorff dimension and both
-of its box-counting dimensions equal `s`. For Mathlib's middle-thirds `cantorSet`, which is the case
-`c = 1/3`, the dimension is `log 2 / log 3`.
+`K = c • K ∪ (c • K + (1 - c))`: it is obtained from `[0, 1]` by keeping, at each step, the two
+outer intervals of proportion `c` of each interval. This file proves that its Hausdorff measure in
+the dimension `s = log 2 / log (1 / c)` is exactly `1`, so that its Hausdorff dimension is `s`. Both
+of its box-counting dimensions equal `s` as well. For Mathlib's middle-thirds `cantorSet`, which is
+the case `c = 1/3`, the three dimensions are `log 2 / log 3`.
 
 ## Main definitions
 
@@ -35,7 +35,7 @@ of its box-counting dimensions equal `s`. For Mathlib's middle-thirds `cantorSet
 
 * `TauCeti.hausdorffMeasure_symmetricCantor`, `TauCeti.hausdorffMeasure_cantorSet`: the Hausdorff
   measure of the symmetric Cantor set in its dimension is `1`.
-* `TauCeti.hausdorffMeasure_symmetricCantor_inter_le`: in this measure, the part of the symmetric
+* `TauCeti.hausdorffMeasure_inter_symmetricCantor_le`: in this measure, the part of the symmetric
   Cantor set in any set `t` has mass at most `(diam t) ^ s`.
 * `TauCeti.IFS.IsSelfSimilarMeasure.eq_hausdorffMeasure_restrict_symmetricCantor`: the self-similar
   measure with equal weights is the restriction of the Hausdorff measure.
@@ -51,16 +51,21 @@ of its box-counting dimensions equal `s`. For Mathlib's middle-thirds `cantorSet
 ## Implementation notes
 
 The set `K` is the attractor of `symmetricCantorIFS c`, and `s` is the solution of `2 c ^ s = 1`.
-The upper bound `μH[s] K ≤ 1` holds for the attractor of every system in its similarity dimension,
-because `K ⊆ [0, 1]`. For the lower bound let `μ` be the self-similar probability measure of the
-system with equal weights. It suffices that `μ [u, v] ≤ (v - u) ^ s` for all `u ≤ v`. If `[u, v]`
-meets at most one of `[0, c]` and `[1 - c, 1]`, the invariance of `μ` rescales it to an interval
-that is longer by the factor `1 / c`, and halves the excess of the mass over the `s`-th power of the
-length. If `[u, v]` meets both, it consists of end pieces of lengths `a, b ≤ c` and of a gap of
-length `1 - 2 c`. The mass is then at most `a ^ s + b ^ s`, by the bound for intervals with an end
-at `0` or `1`, and this is at most `(a + b + 1 - 2 c) ^ s` by concavity. For `c = 1/3` these are the
-classical statements that the Cantor function is Hölder continuous with exponent `log 2 / log 3` and
-constant `1`, and that the Cantor set has Hausdorff measure `1`.
+The attractor of every system satisfies `μH[s] K ≤ (diam K) ^ s` in its similarity dimension
+(`TauCeti.IFS.IsAttractor.hausdorffMeasure_le`), and here `diam K ≤ 1` because `K ⊆ [0, 1]`. This is
+the upper bound `μH[s] K ≤ 1`. For the lower bound let `μ` be the self-similar probability measure
+of the system with equal weights. It suffices that `μ [u, v] ≤ (v - u) ^ s` for all `u ≤ v`. If
+`[u, v]` meets at most one of `[0, c]` and `[1 - c, 1]`, the invariance of `μ` rescales it to an
+interval that is longer by the factor `1 / c`, and halves the excess of the mass over the `s`-th
+power of the length. If `[u, v]` meets both, it consists of end pieces of lengths `a, b ≤ c` and of
+a gap of length `1 - 2 c`. The mass is then at most `a ^ s + b ^ s`, by the bound for intervals with
+an end at `0` or `1`, and this is at most `(a + b + 1 - 2 c) ^ s` by concavity. For `c = 1/3` these
+are the classical statements that the Cantor function is Hölder continuous with exponent
+`log 2 / log 3` and constant `1`, and that the Cantor set has Hausdorff measure `1`.
+
+Since `μH[s] K` is positive and finite, `dimH K = s`. The upper box-counting dimension is at most
+`s`, again by a bound for the attractor of every system (`TauCeti.IFS.IsAttractor.upperBoxDim_le`),
+and both box-counting dimensions are at least `dimH K`, so they equal `s`.
 
 ## References
 
@@ -247,15 +252,11 @@ weights. -/
 private theorem isSelfSimilarMeasure_map_one_sub {hc₀ : 0 < c} {hc₁ : c < 1}
     (hμ : (symmetricCantorIFS c hc₀ hc₁).IsSelfSimilarMeasure (fun _ ↦ 2⁻¹) μ) :
     (symmetricCantorIFS c hc₀ hc₁).IsSelfSimilarMeasure (fun _ ↦ 2⁻¹) (μ.map (1 - ·)) := by
-  refine IFS.isSelfSimilarMeasure_iff.2 fun A hA ↦ ?_
-  have hm : Measurable fun x : ℝ ↦ 1 - x := by fun_prop
-  have hF (b : Bool) : MeasurableSet (symmetricCantorIFS c hc₀ hc₁ b ⁻¹' A) :=
-    ((symmetricCantorIFS c hc₀ hc₁).continuous b).measurable hA
-  have h₀ (x : ℝ) : 1 - c * x = c * (1 - x) + (1 - c) := by ring
-  have h₁ (x : ℝ) : 1 - (c * x + (1 - c)) = c * (1 - x) := by ring
-  rw [Measure.map_apply hm hA, hμ.measure_eq (hm hA), Fintype.sum_bool, Fintype.sum_bool,
-    Measure.map_apply hm (hF _), Measure.map_apply hm (hF _), add_comm]
-  simp only [symmetricCantorIFS_false, symmetricCantorIFS_true, preimage_preimage, h₀, h₁]
+  refine hμ.map (π := Bool.not) (by fun_prop) (fun b x ↦ ?_) fun b ↦ ?_
+  · cases b <;> simp only [Bool.not_false, Bool.not_true, symmetricCantorIFS_false,
+      symmetricCantorIFS_true] <;> ring
+  · rw [Finset.sum_filter, Fintype.sum_bool]
+    cases b <;> simp
 
 /-- The mass of `[1 - x, 1]` is at most `x ^ s`. -/
 private theorem measureReal_Icc_one_sub_le {hc₀ : 0 < c} {hc₁ : c < 1} (hc : c ≤ 1 / 2)
@@ -407,17 +408,13 @@ theorem IFS.IsSelfSimilarMeasure.eq_hausdorffMeasure_restrict_symmetricCantor {�
 `K ⊆ ℝ` be a compact set equal to the union of its images under `x ↦ c x` and `x ↦ c x + (1 - c)`.
 Then the part of `K` in any set `t` has `s`-dimensional Hausdorff measure at most `(diam t) ^ s`.
 For `c ≤ 1/2` and `t = K` this is an equality. For `c > 1/2` the measure is `0`, since `s > 1`. -/
-theorem hausdorffMeasure_symmetricCantor_inter_le (hc₀ : 0 < c) (hc₁ : c < 1) (hK : IsCompact K)
+theorem hausdorffMeasure_inter_symmetricCantor_le (hc₀ : 0 < c) (hc₁ : c < 1) (hK : IsCompact K)
     (heq : (fun x ↦ c * x) '' K ∪ (fun x ↦ c * x + (1 - c)) '' K = K) (t : Set ℝ) :
     μH[Real.log 2 / Real.log c⁻¹] (t ∩ K) ≤ ediam t ^ (Real.log 2 / Real.log c⁻¹) := by
   rcases K.eq_empty_or_nonempty with rfl | hne
   · simp
-  have hA := (isAttractor_symmetricCantorIFS_iff hc₀ hc₁).2 ⟨hK, hne, heq⟩
-  -- The single set `t` covers `t ∩ K`.
-  refine (hA.hausdorffMeasure_le_tsum (sum_symmetricCantorIFS_ratio_rpow hc₀ hc₁) inter_subset_right
-    (t := fun _ : Unit ↦ t) (subset_iUnion_of_subset () inter_subset_left)).trans ?_
-  rw [tsum_fintype, Fintype.sum_unique]
-  exact iSup_le fun _ ↦ le_rfl
+  exact ((isAttractor_symmetricCantorIFS_iff hc₀ hc₁).2 ⟨hK, hne, heq⟩).hausdorffMeasure_inter_le
+    (sum_symmetricCantorIFS_ratio_rpow hc₀ hc₁) t
 
 /-! ### Dimensions -/
 

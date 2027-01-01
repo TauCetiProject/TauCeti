@@ -42,6 +42,9 @@ interval in `[0, 1]`.
   `max p (1 - p) ^ n`.
 * `TauCeti.nullSingletonClass_biasedBinary`: for `0 < p < 1` the law has no atoms.
 * `TauCeti.biasedBinary_half`: for `p = 1 / 2` the law is the uniform distribution on `[0, 1]`.
+* `TauCeti.map_infinitePi_bernoulliMeasure_ofDigits`: the law in terms of independent coin tosses
+  with values in `Bool`. For a fair coin the number they code is uniformly distributed in `[0, 1]`
+  (`TauCeti.map_infinitePi_bernoulliMeasure_half_ofDigits`).
 
 ## References
 
@@ -214,5 +217,26 @@ theorem biasedBinary_half : biasedBinary unitInterval.half = volume.restrict (Ic
     rw [Probability.uniformOn_univ_singleton]
     fin_cases i <;> simp
   rw [biasedBinary_def, h, measurePreserving_ofDigits.map_eq, restrict_Ico_eq_restrict_Icc]
+
+/-- The binary number coded by independent tosses of a coin, with `true` read as the digit `1` and
+`false` as the digit `0`, follows a biased binary law. If `true` has probability `p`, the digit `0`
+has probability `1 - p`. -/
+theorem map_infinitePi_bernoulliMeasure_ofDigits (p : I) :
+    (Measure.infinitePi fun _ : ℕ ↦ Ber(true, false, p)).map
+      (fun ω ↦ Real.ofDigits fun i ↦ cond (ω i) (1 : Fin 2) 0) = biasedBinary (σ p) := by
+  have he : Ber(true, false, p).map (fun b ↦ cond b (1 : Fin 2) 0) = Ber((0 : Fin 2), 1, σ p) := by
+    rw [map_bernoulliMeasure, bernoulliMeasure_def, bernoulliMeasure_def, unitInterval.symm_symm,
+      add_comm, Bool.cond_true, Bool.cond_false]
+  rw [biasedBinary_def, ← he,
+    ← Measure.infinitePi_map_pi (fun _ : ℕ ↦ Ber(true, false, p))
+      (f := fun _ b ↦ cond b (1 : Fin 2) 0) (fun _ ↦ .of_discrete),
+    Measure.map_map Real.continuous_ofDigits.measurable (by fun_prop), Function.comp_def]
+
+/-- The binary number coded by independent tosses of a fair coin is uniformly distributed in
+`[0, 1]`. -/
+theorem map_infinitePi_bernoulliMeasure_half_ofDigits :
+    (Measure.infinitePi fun _ : ℕ ↦ Ber(true, false, unitInterval.half)).map
+      (fun ω ↦ Real.ofDigits fun i ↦ cond (ω i) (1 : Fin 2) 0) = volume.restrict (Icc 0 1) := by
+  rw [map_infinitePi_bernoulliMeasure_ofDigits, unitInterval.symm_half, biasedBinary_half]
 
 end TauCeti

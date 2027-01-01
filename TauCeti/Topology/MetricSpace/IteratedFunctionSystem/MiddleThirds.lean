@@ -10,6 +10,7 @@ public import Mathlib.Probability.Distributions.Bernoulli
 public import Mathlib.Probability.ProductMeasure
 public import Mathlib.Topology.MetricSpace.Holder
 public import TauCeti.Analysis.SpecialFunctions.CantorFunction
+public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.CantorSet
 public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.CodingMap
 public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.SelfSimilarMeasure
 public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.Basic
@@ -19,7 +20,6 @@ import TauCeti.Probability.Distributions.Bernoulli.Basic
 import TauCeti.Probability.Distributions.BiasedBinary
 import TauCeti.Probability.Distributions.Uniform.Basic
 import TauCeti.Topology.Instances.CantorSet
-import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.CantorSet
 
 /-!
 # The middle-thirds system and the Cantor measure
@@ -76,25 +76,31 @@ ratios equal to `1/3`. Its attractor is the middle-thirds Cantor set. -/
 noncomputable def cantorIFS : IFS Bool ℝ :=
   symmetricCantorIFS (1 / 3) (by norm_num) (by norm_num)
 
+/-- The middle-thirds system is the symmetric Cantor system of ratio `1/3`, in its normal form
+`x ↦ 1 / 3 * x`, `x ↦ 1 / 3 * x + (1 - 1 / 3)`. -/
+theorem cantorIFS_def :
+    cantorIFS = symmetricCantorIFS (1 / 3) (by norm_num) (by norm_num) := (rfl)
+
 @[simp]
 theorem cantorIFS_false : cantorIFS false = fun x ↦ x / 3 := by
   ext x
-  rw [cantorIFS, symmetricCantorIFS_false]
+  rw [cantorIFS_def, symmetricCantorIFS_false]
   ring
 
 @[simp]
 theorem cantorIFS_true : cantorIFS true = fun x ↦ (2 + x) / 3 := by
   ext x
-  rw [cantorIFS, symmetricCantorIFS_true]
+  rw [cantorIFS_def, symmetricCantorIFS_true]
   ring
 
 @[simp]
 theorem cantorIFS_ratio (b : Bool) : cantorIFS.ratio b = 3⁻¹ := by
-  rw [cantorIFS, symmetricCantorIFS_ratio, one_div, Real.toNNReal_inv, Real.toNNReal_ofNat]
+  rw [cantorIFS_def, symmetricCantorIFS_ratio, one_div, Real.toNNReal_inv, Real.toNNReal_ofNat]
 
 /-- The maps `x ↦ x / 3` and `x ↦ (2 + x) / 3` form a similarity system. -/
-theorem isSimilarity_cantorIFS : cantorIFS.IsSimilarity :=
-  isSimilarity_symmetricCantorIFS _ _
+theorem isSimilarity_cantorIFS : cantorIFS.IsSimilarity := by
+  rw [cantorIFS_def]
+  exact isSimilarity_symmetricCantorIFS _ _
 
 /-- The attractor of `cantorIFS` is the middle-thirds Cantor set. -/
 theorem isAttractor_cantorIFS : cantorIFS.IsAttractor cantorSet where
@@ -121,19 +127,6 @@ theorem isCodingMap_cantorIFS :
 
 /-! ### The Cantor measure -/
 
-/-- The law of the binary number coded by the tosses of a fair coin is uniform on `[0, 1]`. -/
-private theorem map_infinitePi_ofDigits_two :
-    (Measure.infinitePi fun _ : ℕ ↦ Ber(true, false, unitInterval.half)).map
-      (fun ω ↦ Real.ofDigits fun i ↦ cond (ω i) (1 : Fin 2) 0) = volume.restrict (Icc 0 1) := by
-  have he : Ber(true, false, unitInterval.half).map (fun b ↦ cond b (1 : Fin 2) 0) =
-      Ber((0 : Fin 2), 1, unitInterval.half) := by
-    rw [map_bernoulliMeasure, bernoulliMeasure_def, bernoulliMeasure_def,
-      unitInterval.symm_half, add_comm, Bool.cond_true, Bool.cond_false]
-  rw [← biasedBinary_half, biasedBinary_def, ← he,
-    ← Measure.infinitePi_map_pi (fun _ : ℕ ↦ Ber(true, false, unitInterval.half))
-      (f := fun _ b ↦ cond b (1 : Fin 2) 0) (fun _ ↦ .of_discrete),
-    Measure.map_map Real.continuous_ofDigits.measurable (by fun_prop), Function.comp_def]
-
 /-- **The Cantor measure as the law of random ternary digits.** The Cantor measure is the law of the
 number whose ternary digits are chosen independently and uniformly from `{0, 2}`. -/
 theorem map_infinitePi_cantorSetEquivNatToBool_symm :
@@ -148,7 +141,7 @@ theorem map_infinitePi_cantorSetEquivNatToBool_symm :
     cantorFunction_cantorSetEquivNatToBool_symm ω
   have hPD {A : Set ℝ} (hA : MeasurableSet A) :
       P (D ⁻¹' A) = volume.restrict (Icc (0 : ℝ) 1) A := by
-    rw [← Measure.map_apply hD hA, map_infinitePi_ofDigits_two]
+    rw [← Measure.map_apply hD hA, map_infinitePi_bernoulliMeasure_half_ofDigits]
   have hU (x : ℝ) : volume.restrict (Icc (0 : ℝ) 1) (Iic (cantorFunction x)) =
       ENNReal.ofReal (cantorFunction x) := by
     rw [← ofReal_cdf, Probability.cdf_volume_restrict_Icc_zero_one
@@ -182,17 +175,20 @@ middle-thirds Cantor set of the Hausdorff measure of dimension `log 2 / log 3`. 
 theorem cantorStieltjesFunction_measure_eq_hausdorffMeasure_restrict :
     cantorStieltjesFunction.measure = (μH[Real.log 2 / Real.log 3]).restrict cantorSet := by
   have h := isSelfSimilarMeasure_cantorStieltjesFunction_measure
-  rw [cantorIFS] at h
-  simpa using h.eq_hausdorffMeasure_restrict_symmetricCantor (by norm_num) isAttractor_cantorIFS
+  have hK := isAttractor_cantorIFS
+  rw [cantorIFS_def] at h hK
+  simpa using h.eq_hausdorffMeasure_restrict_symmetricCantor (by norm_num) hK
 
 /-- **Sharp mass bound for the Cantor measure.** The Cantor measure of any set is at most the power
 `log 2 / log 3` of its diameter, with equality for the Cantor set. -/
 theorem cantorStieltjesFunction_measure_le_ediam_rpow (t : Set ℝ) :
     cantorStieltjesFunction.measure t ≤ ediam t ^ (Real.log 2 / Real.log 3) := by
+  have hK := isAttractor_cantorIFS
+  rw [cantorIFS_def, isAttractor_symmetricCantorIFS_iff] at hK
   rw [cantorStieltjesFunction_measure_eq_hausdorffMeasure_restrict,
     Measure.restrict_apply' isCompact_cantorSet.measurableSet]
-  simpa using hausdorffMeasure_symmetricCantor_inter_le (c := 1 / 3) (by norm_num) (by norm_num)
-    isCompact_cantorSet (((isAttractor_symmetricCantorIFS_iff _ _).1 isAttractor_cantorIFS).2.2) t
+  simpa using hausdorffMeasure_inter_symmetricCantor_le (c := 1 / 3) (by norm_num) (by norm_num)
+    hK.1 hK.2.2 t
 
 /-- The Cantor measure satisfies the ball condition of the mass distribution principle in the
 dimension `s = log 2 / log 3`: a closed ball of radius `r` has mass at most `2 r ^ s`. -/
