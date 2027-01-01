@@ -97,6 +97,13 @@ theorem diagonalizableAction_single (γ : Γ) (g : G) (r : R) :
   rw [diagonalizableAction, comp_apply]
   exact (monoidAlgebraAut_single R (MulAut G) G (β γ) g r).trans (by rw [MulAut.smul_def])
 
+/-- The automorphism given by `γ` is induced by the automorphism `β γ` of `G`. -/
+theorem diagonalizableAction_asIso_hom (γ : Γ) :
+    (β.diagonalizableAction R γ).asIso.hom =
+      _root_.CommHopfAlgCat.ofHom (MonoidAlgebra.mapDomainBialgHom R (β γ).toMonoidHom) := by
+  ext g
+  simp
+
 /-- The trivial action on characters gives the trivial action on `R[G]`. -/
 @[simp]
 theorem diagonalizableAction_one : (1 : Γ →* MulAut G).diagonalizableAction R = 1 := by

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.Bijective
 
 /-!
 # A split torus as its own split maximal torus
@@ -38,24 +39,17 @@ variable (R : Type u) [CommRing R] (n : ℕ)
 
 /-- **The split torus of rank `n` as a split maximal torus of itself.** -/
 noncomputable def splitMaximalTorus : SplitMaximalTorus R
-    (DiagonalizableGroup.coordinateRing R (characterGroup (ULift.{u} (Fin n)))).obj n where
-  coordinateMap := 𝟙 _
-  surjective := (ConcreteCategory.bijective_of_isIso (𝟙 _)).2
-  maximal k _ _ _ := by
-    rw [(HopfIdeal.kerOfSurjective_eq_bot_iff _ _).2 (ConcreteCategory.bijective_of_isIso (𝟙 _)).1,
-      CommHopfAlgCat.baseChangeHopfIdeal_bot]
-    exact HopfIdeal.isMaximalTorus_bot (splitTorusCommHopfAlgProperty.torus _ _
-      (((splitTorusCommHopfAlgProperty_iff _ _).2 ⟨n, ⟨Iso.refl _⟩⟩).baseChange k))
+    (DiagonalizableGroup.coordinateRing R (characterGroup (ULift.{u} (Fin n)))).obj n :=
+  .ofBijective (𝟙 _) (ConcreteCategory.bijective_of_isIso _)
 
 /-- The coordinate map of the split torus as its own maximal torus is the identity. -/
 @[simp]
 theorem splitMaximalTorus_coordinateMap : (splitMaximalTorus R n).coordinateMap = 𝟙 _ :=
-  (rfl)
+  SplitMaximalTorus.ofBijective_coordinateMap ..
 
 /-- The split torus is defined in itself by the zero ideal. -/
 @[simp]
 theorem definingIdeal_splitMaximalTorus : (splitMaximalTorus R n).definingIdeal = ⊥ :=
-  (SplitMaximalTorus.definingIdeal_eq_kerOfSurjective _).trans <|
-    (HopfIdeal.kerOfSurjective_eq_bot_iff _ _).2 (ConcreteCategory.bijective_of_isIso (𝟙 _)).1
+  SplitMaximalTorus.definingIdeal_ofBijective ..
 
 end TauCeti.SplitTorus

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.DualAction
 
@@ -25,6 +26,8 @@ if `G` is a torus, then this is the dual group of the maximal torus of `G` with 
 * `TauCeti.AbsoluteRootData.dualTorusAction`: the Galois action on the dual torus.
 * `TauCeti.AbsoluteRootData.dualTorusSplittingAction`: the action of the Galois group of the
   splitting field.
+* `TauCeti.AbsoluteRootData.dualCharacterMulEquiv`: the characters of the maximal torus of the dual
+  group are the cocharacters of the maximal torus of `G`.
 
 ## Main results
 
@@ -116,8 +119,29 @@ theorem dualTorusAction_hom_comp_mapDomain_cocharacterEquiv {Y : Type u} [AddCom
         R D.cocharacterEquiv.toLinearMap.toAddMonoidHom.toMultiplicative) ≫
         (D.torusObj.dualAction R σ).asIso.hom := by
   refine MonoidHom.diagonalizableAction_hom_comp_mapDomain R fun y ↦ ?_
-  have hy := D.cocharacterEquiv_dualGaloisAction_torusGaloisAction_smul σ y.toAdd
-  rw [← D.galoisAction_eq_torusGaloisAction h] at hy
-  simpa using hy
+  simpa using D.cocharacterEquiv_dualGaloisAction_galoisAction_smul (h σ) y.toAdd
+
+section DualGroup
+
+open TorusCommHopfAlgCat
+
+variable {G : FiniteTypeCommHopfAlgCat.{u, u} k} (D : AbsoluteRootData G ι X Y)
+  {R : Type u} [CommRing R] [ConnectedSpace (PrimeSpectrum R)] {H : _root_.CommHopfAlgCat.{u} R}
+  [Algebra.FiniteType R H] [Algebra.Smooth R H] {r : ℕ} {p : Pinning R H r}
+  (N : p.torus.RootModel p.borel D.base.flip)
+
+/-- The characters of the maximal torus of the dual group of `G` are the cocharacters of the maximal
+torus of `G`. -/
+noncomputable def dualCharacterMulEquiv : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) ≃*
+    Multiplicative (MultiplicativeTypeCommHopfAlgCat.cocharacterLattice
+      (toMultiplicativeTypeCommHopfAlgCat D.torusObj)) :=
+  AddEquiv.toMultiplicative (N.characterEquiv.symm.trans D.cocharacterEquiv).toAddEquiv
+
+@[simp]
+theorem dualCharacterMulEquiv_ofAdd_characterEquiv (y : Y) :
+    D.dualCharacterMulEquiv N (.ofAdd (N.characterEquiv y)) = .ofAdd (D.cocharacterEquiv y) := by
+  simp [dualCharacterMulEquiv]
+
+end DualGroup
 
 end TauCeti.AbsoluteRootData

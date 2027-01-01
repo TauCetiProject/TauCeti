@@ -12,6 +12,7 @@ import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Functorial
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Specialization
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Iso
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Character.Lattice
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.Bijective
 import TauCeti.Algebra.AlgebraicGroup.Torus.AlgebraicallyClosed
 import TauCeti.Algebra.AlgebraicGroup.Torus.Existence
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.BaseChange
@@ -134,15 +135,10 @@ theorem torusCommHopfAlgProperty.splitTorusCommHopfAlgProperty_iff_exists_splitM
     rintro ⟨r, ⟨i⟩⟩
     let e := (ObjectProperty.ι _).mapIso i
     have he : Function.Bijective e.inv.hom := ConcreteCategory.bijective_of_isIso e.inv
-    refine ⟨r, ⟨⟨e.inv, he.2, fun K _ _ _ ↦ ?_⟩⟩⟩
-    rw [(HopfIdeal.kerOfSurjective_eq_bot_iff _ he.2).mpr he.1]
-    exact HopfIdeal.isMaximalTorus_baseChangeHopfIdeal_bot hT K
+    exact ⟨r, ⟨.ofBijective e.inv he⟩⟩
   · rintro ⟨r, ⟨S⟩⟩
-    have hbot : S.definingIdeal = ⊥ := le_bot_iff.mp
-      (((HopfIdeal.isMaximalTorus_iff _ _ _).mp S.isMaximalTorus_definingIdeal).2 ⊥
-        (HopfIdeal.isMaximalTorus_bot hT).torus bot_le)
     have hS := S.splitTorus_quotient
-    rw [hbot] at hS
+    rw [S.isMaximalTorus_definingIdeal.eq_bot hT] at hS
     exact (splitTorusCommHopfAlgProperty k).prop_of_iso
       (FiniteTypeCommHopfAlgCat.quotientBotIso T) hS
 

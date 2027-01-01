@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Cocharacter
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Functoriality
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.Bijective
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 
 /-!
@@ -15,6 +16,8 @@ import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 
 This gives the torus maps used both to compare Galois actions and
 to evaluate cocharacters of the dual group in Buzzard–Gee §2.1.
+The torus embedding is injective on points, and bijective if the torus is the whole group
+(`SplitMaximalTorus.RootModel.torusPoints_bijective`).
 Each coweight gives an algebraic cocharacter over the original base ring, and distinct coweights
 give distinct cocharacters (`SplitMaximalTorus.RootModel.cocharacter_injective`).
 The torus embedding is compatible with transport of the root model along an
@@ -132,6 +135,19 @@ theorem range_torusPoints :
 from the character lattice to `Rˣ` give distinct points of the ambient group. -/
 theorem torusPoints_injective : Function.Injective (M.torusPoints (R := R)) :=
   (BialgHom.mapDomain_injective_of_surjective _ T.surjective).comp M.torusPointsMulEquiv.injective
+
+/-- The inclusion of the torus is bijective on points if the torus is the whole group. -/
+theorem torusPoints_bijective (hT : T.definingIdeal = ⊥) :
+    Function.Bijective (M.torusPoints (R := R)) := by
+  let e := BialgEquiv.ofBijective T.coordinateMap.hom (T.bijective_coordinateMap_iff.mpr hT)
+  refine ⟨M.torusPoints_injective, MonoidHom.range_eq_top.mp ?_⟩
+  rw [range_torusPoints, MonoidHom.range_eq_top]
+  intro g
+  obtain ⟨f, hf⟩ := (e.mapDomainMulEquiv (A := R)).surjective g
+  refine ⟨f, ?_⟩
+  rw [← hf, BialgEquiv.mapDomainMulEquiv_apply]
+  -- Both sides are `f` composed with the coordinate map, since `e` is that map by definition.
+  rfl
 
 /-- The inclusion is natural in the coefficient ring. -/
 theorem mapValue_torusPoints (f : R →ₐ[k] S) (t : Multiplicative X →* Rˣ) :

@@ -27,6 +27,7 @@ is split.
 ## Main definitions
 
 * `TauCeti.TorusCommHopfAlgCat.dualAction`: the Galois action on the dual group of a torus.
+* `TauCeti.TorusCommHopfAlgCat.dualGroupIso`: the isomorphism of dual groups of isomorphic tori.
 * `TauCeti.TorusCommHopfAlgCat.dualSign`: the determinant of the Galois action on the cocharacter
   lattice, a character with values `±1`.
 
@@ -147,5 +148,52 @@ theorem dualAction_hom_comp_mapDomain {S : TorusCommHopfAlgCat k} (f : S ⟶ T)
         (S.dualAction R σ).asIso.hom :=
   MonoidHom.diagonalizableAction_hom_comp_mapDomain R fun y ↦ by
     simp
+
+/-- **Isomorphic tori have isomorphic dual groups.** By `dualAction_hom_comp_dualGroupIso_hom` the
+isomorphism commutes with the Galois actions. -/
+noncomputable def dualGroupIso {S : TorusCommHopfAlgCat k} (i : S ≅ T) :
+    _root_.CommHopfAlgCat.of R (MonoidAlgebra R
+        (Multiplicative (cocharacterLattice (toMultiplicativeTypeCommHopfAlgCat T)))) ≅
+      _root_.CommHopfAlgCat.of R (MonoidAlgebra R
+        (Multiplicative (cocharacterLattice (toMultiplicativeTypeCommHopfAlgCat S)))) where
+  hom := _root_.CommHopfAlgCat.ofHom (MonoidAlgebra.mapDomainBialgHom R
+    (cocharacterMap (toMultiplicativeTypeMap i.hom)).toAddMonoidHom.toMultiplicative)
+  inv := _root_.CommHopfAlgCat.ofHom (MonoidAlgebra.mapDomainBialgHom R
+    (cocharacterMap (toMultiplicativeTypeMap i.inv)).toAddMonoidHom.toMultiplicative)
+  hom_inv_id := by
+    have h : toMultiplicativeTypeMap i.inv ≫ toMultiplicativeTypeMap i.hom = 𝟙 _ :=
+      congrArg toMultiplicativeTypeMap i.inv_hom_id
+    ext y
+    simp [← LinearMap.comp_apply, ← cocharacterMap_comp, h]
+  inv_hom_id := by
+    have h : toMultiplicativeTypeMap i.hom ≫ toMultiplicativeTypeMap i.inv = 𝟙 _ :=
+      congrArg toMultiplicativeTypeMap i.hom_inv_id
+    ext y
+    simp [← LinearMap.comp_apply, ← cocharacterMap_comp, h]
+
+/-- The isomorphism of dual groups is induced by the map on cocharacters. -/
+-- Not `@[simp]`, and neither is the formula for the inverse: they would keep `simp` from cancelling
+-- the isomorphism with its inverse.
+theorem dualGroupIso_hom {S : TorusCommHopfAlgCat k} (i : S ≅ T) :
+    (dualGroupIso R i).hom = _root_.CommHopfAlgCat.ofHom (MonoidAlgebra.mapDomainBialgHom R
+      (cocharacterMap (toMultiplicativeTypeMap i.hom)).toAddMonoidHom.toMultiplicative) := (rfl)
+
+/-- The inverse of the isomorphism of dual groups is induced by the inverse map on cocharacters. -/
+theorem dualGroupIso_inv {S : TorusCommHopfAlgCat k} (i : S ≅ T) :
+    (dualGroupIso R i).inv = _root_.CommHopfAlgCat.ofHom (MonoidAlgebra.mapDomainBialgHom R
+      (cocharacterMap (toMultiplicativeTypeMap i.inv)).toAddMonoidHom.toMultiplicative) := (rfl)
+
+/-- The inverse of the isomorphism of dual groups is that of the inverse. -/
+@[simp]
+theorem dualGroupIso_symm {S : TorusCommHopfAlgCat k} (i : S ≅ T) :
+    (dualGroupIso R i).symm = dualGroupIso R i.symm := (rfl)
+
+/-- The isomorphism of dual groups of isomorphic tori commutes with the Galois actions. -/
+theorem dualAction_hom_comp_dualGroupIso_hom {S : TorusCommHopfAlgCat k} (i : S ≅ T)
+    (σ : Field.absoluteGaloisGroup k) :
+    (T.dualAction R σ).asIso.hom ≫ (dualGroupIso R i).hom =
+      (dualGroupIso R i).hom ≫ (S.dualAction R σ).asIso.hom := by
+  rw [dualGroupIso_hom]
+  exact dualAction_hom_comp_mapDomain R i.hom σ
 
 end TauCeti.TorusCommHopfAlgCat
