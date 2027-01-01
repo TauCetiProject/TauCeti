@@ -33,7 +33,8 @@ degree `4` (`RatFunc.linearIndependent_algebraMap_X_pow`).
 * `TauCeti.HolonomicSpanCounterexample.coe_X_notMem_integralHolonomicSpan_adjoin`: hence
   `X ∉ W`, so `W ≠ V`. Consequently `χ` does not have integral coefficients
   (`TauCeti.HolonomicSpanCounterexample.not_integralSeries_quarticInv`): for integral `χ` the spans
-  agree (`TauCeti.toSubring_integralHolonomicSpan_adjoin_eq`).
+  agree (`TauCeti.toSubring_integralHolonomicSpan_adjoin_eq`). Explicitly, `χ = X - X⁴ / 32 + ⋯`
+  (`TauCeti.HolonomicSpanCounterexample.coeff_four_quarticInv`).
 
 ## References
 
@@ -90,6 +91,23 @@ theorem integralSeries_subst_quarticInv :
     IntegralSeries ℤ ((quartic : ℚ⟦X⟧).subst quarticInv) := by
   rw [subst_quarticInv]
   exact integralSeries_int_iff.2 fun n ↦ ⟨if n = 1 then 1 else 0, by simp [coeff_X]⟩
+
+/-- The inverse `χ` of `X + X⁴ / 32` for composition has coefficient `-1 / 32` in degree `4`: it
+starts `χ = X - X⁴ / 32 + ⋯`. -/
+theorem coeff_four_quarticInv : coeff 4 quarticInv = -32⁻¹ := by
+  have h := subst_quarticInv
+  rw [subst_coe hasSubst_quarticInv] at h
+  obtain ⟨χ', hχ'⟩ : X ∣ quarticInv := X_dvd_iff.2 (constantCoeff_substInvOfIsUnit _ _)
+  have h1 : constantCoeff χ' = 1 := by
+    have := coeff_one_quarticInv
+    rwa [hχ', coeff_succ_X_mul, coeff_zero_eq_constantCoeff_apply] at this
+  -- The coefficient of `X⁴` in `χ + χ⁴ / 32 = X`.
+  have h4 := congrArg (coeff 4) h
+  simp only [quartic, map_add, map_mul, Polynomial.aeval_X, Polynomial.aeval_C, map_pow] at h4
+  rw [hχ', mul_pow, ← Algebra.smul_def, LinearMap.map_smul_of_tower, coeff_X_pow_mul'] at h4
+  simp [coeff_X, h1] at h4
+  rw [hχ', coeff_succ_X_mul]
+  linear_combination h4
 
 /-- The map `ℙ¹ → ℙ¹` defined by `X + X⁴ / 32` has degree `4`. -/
 theorem mapDegree_quartic : (quartic : RatFunc ℚ).mapDegree = 4 := by
