@@ -179,6 +179,16 @@ theorem mem_unipotentRadicalPointsOfInfinitePlacesFinite_iff {P : HopfIdeal K G}
   rintro ⟨x, hx, rfl⟩
   rwa [ContinuousMulEquiv.symm_apply_apply]
 
+/-- The rational points of a closed subgroup `P` of `G` normalise the adelic points of the unipotent
+radical of `P`, in the coordinates over the infinite places and the finite adeles. -/
+theorem infinitePlacesFiniteContinuousMulEquiv_diagonal_mem_normalizer {P : HopfIdeal K G}
+    {γ : WithConv (G →ₐ[K] K)} (hγ : γ ∈ quotientPointsSubgroup G.obj P (CommAlgCat.of K K)) :
+    infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K G (diagonal (𝓞 K) K G γ) ∈
+      Subgroup.normalizer (unipotentRadicalPointsOfInfinitePlacesFinite P : Set _) := by
+  rw [unipotentRadicalPointsOfInfinitePlacesFinite_def]
+  exact Subgroup.le_normalizer_map _ (Subgroup.mem_map_of_mem _
+    (map_diagonal_quotientPointsSubgroup_le_normalizer P (Subgroup.mem_map_of_mem _ hγ)))
+
 theorem isClosed_unipotentRadicalPointsOfInfinitePlacesFinite (P : HopfIdeal K G) :
     IsClosed (unipotentRadicalPointsOfInfinitePlacesFinite P : Set
       ((∀ w, InfiniteLocalPoints K G w) × FiniteAdelicPoints (𝓞 K) K G)) := by

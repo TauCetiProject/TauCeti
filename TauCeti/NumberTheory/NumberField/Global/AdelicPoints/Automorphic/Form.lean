@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.InfinitePoint
 public import TauCeti.RepresentationTheory.Automorphic.Comap
 public import TauCeti.RepresentationTheory.Automorphic.Form
 import TauCeti.Algebra.Group.Subgroup.Conjugates
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # Automorphic forms on the adelic points of a smooth affine group
@@ -105,8 +106,8 @@ theorem comapSmoothFunctions_apply (φ : H →ₐc[K] H') (f : smoothFunctions K
     (comapSmoothFunctions φ f).val (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H' x) =
       f.val (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H (BialgHom.mapDomain φ x)) := by
   rw [infinitePlacesFiniteContinuousMulEquiv_mapDomain, comapSmoothFunctions_def,
-    adelicSmoothFunctions.comap_apply]
-  exact congrArg f.val (Prod.ext (funext fun w ↦ mapInfinitePlaces_apply φ _ w) rfl)
+    adelicSmoothFunctions.comap_apply, ContinuousMonoidHom.coe_mk]
+  exact congrArg (fun y ↦ f.val (y, _)) (funext fun w ↦ mapInfinitePlaces_apply φ _ w)
 
 @[simp]
 theorem comapSmoothFunctions_id :
@@ -121,6 +122,18 @@ theorem comapSmoothFunctions_comp {H'' : Type*} [CommRing H''] [HopfAlgebra K H'
   AlgHom.ext fun f ↦ Subtype.ext <| funext <|
     (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H'').surjective.forall.2 fun x ↦ by
       simp [BialgHom.mapDomain_comp]
+
+/-- Pullback intertwines right translation by the image of `y` in `G(𝔸_K)` with right translation by
+`y`. -/
+theorem comapSmoothFunctions_rightTranslate (φ : H →ₐc[K] H')
+    (y : (∀ w, InfiniteLocalPoints K H' w) × FiniteAdelicPoints (𝓞 K) K H')
+    (f : smoothFunctions K H) :
+    comapSmoothFunctions φ (adelicSmoothFunctions.rightTranslate (infinitePointsModel K H) _ _
+        (mapInfinitePlaces φ y.1, BialgHom.mapDomain φ y.2) f) =
+      adelicSmoothFunctions.rightTranslate (infinitePointsModel K H') _ _ y
+        (comapSmoothFunctions φ f) := by
+  rw [comapSmoothFunctions_def, ← adelicSmoothFunctions.comap_rightTranslate,
+    ContinuousMonoidHom.coe_mk]
 
 end
 
