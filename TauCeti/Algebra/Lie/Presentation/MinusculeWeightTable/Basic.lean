@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Lie.Sl2
 public import Mathlib.Data.Matrix.PEquiv
+public import Mathlib.LinearAlgebra.Matrix.IsDiag
 public import TauCeti.Algebra.Lie.Presentation.Serre
 import TauCeti.Algebra.Lie.Matrix.Diagonal
 import TauCeti.Algebra.Lie.Sl2.WeightString
@@ -853,6 +854,12 @@ theorem cartanGeneratorMatrix_apply (i : B) (a b : ι) :
     rfl
   · rfl
 
+/-- The simple Cartan generator matrices are diagonal. -/
+@[simp]
+theorem isDiag_cartanGeneratorMatrix (i : B) : (T.cartanGeneratorMatrix i).IsDiag := by
+  rw [cartanGeneratorMatrix]
+  exact Matrix.isDiag_diagonal _
+
 namespace Symmetry
 
 variable (S : T.Symmetry)
@@ -979,10 +986,8 @@ private theorem lie_cartanGeneratorMatrix_eq_smul_of_apply (i j : B) (M : Matrix
     (hM : ∀ a b, M a b = if T.weight b j = s ∧ a = T.reflection j b then 1 else 0) :
     ⁅T.cartanGeneratorMatrix i, M⁆ = (-s * T.cartanMatrix i j) • M := by
   ext a b
-  rw [cartanGeneratorMatrix]
-  rw [(Matrix.isDiag_diagonal fun b ↦ T.weight b i).lie_apply]
-  rw [hM a b, Matrix.smul_apply, hM a b]
-  simp only [Matrix.diagonal_apply_eq]
+  rw [(T.isDiag_cartanGeneratorMatrix i).lie_apply, hM a b, Matrix.smul_apply, hM a b]
+  simp only [T.cartanGeneratorMatrix_apply, ite_true]
   split_ifs with h
   · obtain ⟨hb, rfl⟩ := h
     rw [T.weight_reflection, hb]

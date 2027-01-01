@@ -107,6 +107,7 @@ theorem typeBDiagonalMatrix_apply (d : ι → K) (i j : Unit ⊕ ι ⊕ ι) :
   (rfl)
 
 /-- Every `diag(0, d, -d)` is a diagonal matrix. -/
+@[simp]
 theorem isDiag_typeBDiagonalMatrix (d : ι → K) : (typeBDiagonalMatrix d).IsDiag := by
   rw [typeBDiagonalMatrix]
   exact isDiag_diagonal _
@@ -210,7 +211,8 @@ def typeBDiagonalCartan : LieSubalgebra K (LieAlgebra.Orthogonal.typeB ι K) whe
     change (⁅(A : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K),
       (B : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K)⁆ :
         Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K) = typeBDiagonalMatrix 0
-    rw [Matrix.IsDiag.lie_eq_zero (hd ▸ isDiag_diagonal _) (he ▸ isDiag_diagonal _),
+    rw [Matrix.IsDiag.lie_eq_zero (hd ▸ isDiag_typeBDiagonalMatrix d)
+      (he ▸ isDiag_typeBDiagonalMatrix e),
       typeBDiagonalMatrix_zero]
 
 variable {K ι}
@@ -278,7 +280,8 @@ instance : IsLieAbelian (typeBDiagonalCartan K ι) where
     obtain ⟨e, he⟩ := B.property
     apply Subtype.ext
     apply Subtype.ext
-    exact Matrix.IsDiag.lie_eq_zero (hd ▸ isDiag_diagonal _) (he ▸ isDiag_diagonal _)
+    exact Matrix.IsDiag.lie_eq_zero (hd ▸ isDiag_typeBDiagonalMatrix d)
+      (he ▸ isDiag_typeBDiagonalMatrix e)
 
 /-! ### Self-normalization -/
 
@@ -343,7 +346,7 @@ theorem mem_typeBDiagonalCartan_iff_isDiag (h2 : IsRegular (2 : K))
       (A : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K).IsDiag := by
   constructor
   · rintro ⟨d, hd⟩
-    exact hd ▸ isDiag_diagonal _
+    exact hd ▸ isDiag_typeBDiagonalMatrix d
   · intro hdiag
     refine mem_typeBDiagonalCartan_iff.mpr ⟨fun i =>
       (A : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K)
@@ -381,7 +384,7 @@ theorem typeBDiagonalCartan_normalizer_eq_self (h2 : IsRegular (2 : K)) :
       ((⁅X, (typeBDiagonalEquiv (K := K) (ι := ι) d : typeBDiagonalCartan K ι)⁆ :
           LieAlgebra.Orthogonal.typeB ι K) : Matrix _ _ K) a b = 0 := by
     rw [he]
-    exact (isDiag_diagonal (typeBDiagonalValue e)) hab
+    exact isDiag_typeBDiagonalMatrix e hab
   rw [lie_typeBDiagonalEquiv_apply] at hzero
   apply hd.left
   simpa using hzero

@@ -104,6 +104,12 @@ theorem typeDDiagonalMatrix_apply (d : ι → K) (i j : ι ⊕ ι) :
     typeDDiagonalMatrix d i j = if i = j then typeDDiagonalValue d i else 0 :=
   (rfl)
 
+/-- Every `diag(d, -d)` is a diagonal matrix. -/
+@[simp]
+theorem isDiag_typeDDiagonalMatrix (d : ι → K) : (typeDDiagonalMatrix d).IsDiag := by
+  rw [typeDDiagonalMatrix]
+  exact isDiag_diagonal _
+
 end NegZero
 
 section NegZeroClass
@@ -163,8 +169,8 @@ theorem typeDDiagonalMatrix_lie_apply (d : ι → K) (X : Matrix (ι ⊕ ι) (ι
     (a b : ι ⊕ ι) :
     ⁅typeDDiagonalMatrix d, X⁆ a b =
       (typeDDiagonalValue d a - typeDDiagonalValue d b) * X a b := by
-  simpa only [typeDDiagonalMatrix, diagonal_apply_eq] using
-    (isDiag_diagonal (typeDDiagonalValue d)).lie_apply X a b
+  simpa only [typeDDiagonalMatrix_apply, ite_true] using
+    (isDiag_typeDDiagonalMatrix d).lie_apply X a b
 
 /-- Bracketing in the reverse order with the matrix `diag(d, -d)` scales each matrix entry by the
 reverse weight difference. -/
@@ -173,8 +179,8 @@ theorem lie_typeDDiagonalMatrix_apply (X : Matrix (ι ⊕ ι) (ι ⊕ ι) K) (d 
     (a b : ι ⊕ ι) :
     ⁅X, typeDDiagonalMatrix d⁆ a b =
       (typeDDiagonalValue d b - typeDDiagonalValue d a) * X a b := by
-  simpa only [typeDDiagonalMatrix, diagonal_apply_eq] using
-    (isDiag_diagonal (typeDDiagonalValue d)).lie_apply_right X a b
+  simpa only [typeDDiagonalMatrix_apply, ite_true] using
+    (isDiag_typeDDiagonalMatrix d).lie_apply_right X a b
 
 end Commutator
 

@@ -353,6 +353,7 @@ theorem glHeightMatrix_apply (i j : n) :
 
 variable (R n) in
 /-- The height operator is diagonal. -/
+@[simp]
 theorem isDiag_glHeightMatrix : (glHeightMatrix R n).IsDiag := by
   rw [glHeightMatrix]
   exact isDiag_diagonal _

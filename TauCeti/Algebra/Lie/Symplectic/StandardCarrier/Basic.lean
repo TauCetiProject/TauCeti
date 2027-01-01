@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Lie.Classical
 public import Mathlib.Algebra.Lie.Sl2
 public import Mathlib.LinearAlgebra.Matrix.Cartan.Basic
+public import Mathlib.LinearAlgebra.Matrix.IsDiag
 public import TauCeti.Algebra.Lie.Presentation.Serre
 public import TauCeti.Algebra.Lie.Symplectic.Basic
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.CoordinateLattice
@@ -176,6 +177,12 @@ def cartanGeneratorMatrix (i : Fin (n + 1)) :
     cartanGeneratorMatrix n i a b = if a = b then (weight n a i : ℚ) else 0 := by
   rw [cartanGeneratorMatrix, diagonal_apply]
 
+/-- The matrix of a Cartan generator is diagonal. -/
+@[simp] theorem isDiag_cartanGeneratorMatrix (i : Fin (n + 1)) :
+    (cartanGeneratorMatrix n i).IsDiag := by
+  rw [cartanGeneratorMatrix]
+  exact isDiag_diagonal _
+
 theorem cartanGeneratorMatrix_mem_sp (i : Fin (n + 1)) :
     cartanGeneratorMatrix n i ∈ sp (Fin (n + 1)) ℚ := by
   rw [mem_symplecticLieAlgebra_iff]
@@ -209,9 +216,8 @@ def cartanGenerator (i : Fin (n + 1)) : sp (Fin (n + 1)) ℚ :=
         cartanGeneratorMatrix n i := (rfl)
 
 private theorem lie_cartanGeneratorMatrix_cartanGeneratorMatrix (i j : Fin (n + 1)) :
-    ⁅cartanGeneratorMatrix n i, cartanGeneratorMatrix n j⁆ = 0 := by
-  rw [cartanGeneratorMatrix, cartanGeneratorMatrix]
-  exact Matrix.IsDiag.lie_eq_zero (isDiag_diagonal _) (isDiag_diagonal _)
+    ⁅cartanGeneratorMatrix n i, cartanGeneratorMatrix n j⁆ = 0 :=
+  (isDiag_cartanGeneratorMatrix n i).lie_eq_zero (isDiag_cartanGeneratorMatrix n j)
 
 /-- The standard representation of the symplectic Lie algebra, extended to its enveloping
 algebra. -/
@@ -405,8 +411,8 @@ private theorem lie_cartanGeneratorMatrix_single (j : Fin (n + 1))
     (a b : Fin (n + 1) ⊕ Fin (n + 1)) :
     ⁅cartanGeneratorMatrix n j, single a b (1 : ℚ)⁆ =
       ((weight n a j - weight n b j : ℤ) : ℚ) • single a b (1 : ℚ) := by
-  rw [cartanGeneratorMatrix, Matrix.IsDiag.lie_single (isDiag_diagonal _),
-    diagonal_apply_eq, diagonal_apply_eq, Int.cast_sub]
+  rw [(isDiag_cartanGeneratorMatrix n j).lie_single]
+  simp only [cartanGeneratorMatrix_apply, ite_true, Int.cast_sub]
 
 /-- The matrix commutator of a Cartan generator with a raising generator. -/
 private theorem lie_cartanGeneratorMatrix_positiveRootMatrix (i j : Fin (n + 1)) :
