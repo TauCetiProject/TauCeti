@@ -12,11 +12,15 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Polynomial.EnoughFree
 # Resolutions of representations of powers of `GLₙ^κ ⋊ Γ`
 
 Let a finite group `Γ` act on a finite set `κ`, and so on `GLₙ^κ` by permutations of the factors,
-over a commutative ring `R`. Let `L = GLₙ^κ ⋊ Γ`. This is the L-group of the Weil restriction of
-`GLₙ` along a finite separable extension of fields, for a finite quotient `Γ` of the Galois group.
-We construct left resolutions of the representations of the powers `L^I` over every `R`-algebra by
-finite sums of exterior products of representations of `L`, in which only finitely many weights
-occur. The order of `Γ` is not assumed to be invertible in `R`.
+over a commutative ring `R`. Let `L = GLₙ^κ ⋊ Γ`. For example, let `F'/F` be a finite separable
+extension of fields, let `κ` be the set of embeddings of `F'` over `F` in a splitting field `K`, and
+let `Γ` be the Galois group of `K/F`. Then `L` is the L-group of the Weil restriction of `GLₙ` from
+`F'` to `F`.
+
+Let `I` be a finite set and `A` an `R`-algebra in the universe of `R`. We construct left resolutions
+of the representations of the power `L^I` on finite projective `A`-modules by finite sums of
+exterior products of representations of `L`, in which only finitely many weights occur. The order of
+`Γ` is not assumed to be invertible in `R`.
 
 ## Main results
 

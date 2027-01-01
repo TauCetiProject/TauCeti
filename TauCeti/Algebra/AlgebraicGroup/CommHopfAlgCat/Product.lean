@@ -29,6 +29,8 @@ isomorphisms of group schemes.
 
 * `CommHopfAlgCat.tensorProductDesc` and `CommHopfAlgCat.tensorProduct_hom_ext`: a map out of
   the tensor product is uniquely determined by the maps on its two factors.
+* `CommHopfAlgCat.map_tensorProductDesc_range_mapIncl`: the image of `S ⊗ T` under this map is the
+  product of the images of `S` and `T`.
 
 * `CommHopfAlgCat.swapEnd`, `swapEnd_comp_swapEnd`, `swapEnd_comp_mulBialgHom`: the factor-swap
   endomorphism, its involutivity, and its invariance on multiplication `H ⊗[R] H ⟶ H`.
@@ -103,6 +105,18 @@ theorem tensorProductDesc_hom (f : H ⟶ L) (g : K ⟶ L) :
     (tensorProductDesc f g).hom (x ⊗ₜ[R] y) = f.hom x * g.hom y := by
   rw [tensorProductDesc_hom, BialgHom.comp_apply]
   simp
+
+/-- The morphism out of `H ⊗ K` given by `f` and `g` maps the image of `S ⊗ T` to the product of
+the images of `S` and `T`. -/
+theorem map_tensorProductDesc_range_mapIncl (f : H ⟶ L) (g : K ⟶ L) (S : Submodule R H)
+    (T : Submodule R K) :
+    (LinearMap.range (TensorProduct.mapIncl S T)).map
+        (tensorProductDesc f g).hom.toAlgHom.toLinearMap =
+      S.map f.hom.toAlgHom.toLinearMap * T.map g.hom.toAlgHom.toLinearMap := by
+  rw [TensorProduct.range_mapIncl, Submodule.map_map₂, Submodule.mul_eq_map₂,
+    Submodule.map₂_map_map]
+  exact congrArg (Submodule.map₂ · S T) <| LinearMap.ext₂ fun x y ↦
+    tensorProductDesc_apply_tmul f g x y
 
 /-- Restriction of the induced morphism to the left factor. -/
 @[reassoc (attr := simp)] theorem includeLeft_tensorProductDesc (f : H ⟶ L) (g : K ⟶ L) :

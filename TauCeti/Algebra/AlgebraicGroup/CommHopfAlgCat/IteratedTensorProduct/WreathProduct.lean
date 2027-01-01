@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Finprod
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Action
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.IteratedTensorProduct
 public import TauCeti.GroupTheory.Perm.WreathProduct.Basic
@@ -28,6 +29,9 @@ element `(a, σ)` acts by `(a, σ) • p = (k ↦ a k • p (σ⁻¹ k))`.
 
 * `CommHopfAlgCat.includeFactor_wreathTensorPower`: the action on the factors of the coordinate
   ring.
+* `CommHopfAlgCat.map_wreathTensorPower_finprod_le`: the product of the copies of a submodule `S` of
+  `H` is stable under the permutations of the factors, and under those automorphisms of the factors
+  which preserve `S`.
 * `TauCeti.CommHopfAlgCat.iteratedTensorProductPointsMulEquiv_pointsAction_wreathTensorPower`: the
   action on points.
 * `CommHopfAlgCat.wreathTensorPower_injective`: the action is faithful if `R → H` is not
@@ -77,6 +81,25 @@ theorem includeFactor_wreathTensorPower (a : WreathProduct (Aut H) κ) (k : κ) 
       (a.left (a.right k)).asIso.hom ≫ includeFactor R (fun _ : κ ↦ H) (a.right k) := by
   rw [wreathTensorPower_hom, includeFactor_iteratedTensorProductMap_assoc,
     includeFactor_iteratedTensorProductReindex R (fun _ : κ ↦ H)]
+
+/-- Let `S` be a submodule of the coordinate ring of `G`, and let `(a, σ)` be an element of
+`Aut H ≀ Sym(κ)` such that all `a k` preserve `S`. Then `(a, σ)` preserves the submodule of the
+coordinate ring of `G ^ κ` which is the product of the copies of `S`. -/
+theorem map_wreathTensorPower_finprod_le {S : Submodule R H} (a : WreathProduct (Aut H) κ)
+    (h : ∀ k, S.map (a.left k).asIso.hom.hom.toAlgHom.toLinearMap ≤ S) :
+    (∏ᶠ k, S.map (includeFactor R (fun _ : κ ↦ H) k).hom.toAlgHom.toLinearMap).map
+        (wreathTensorPower R H κ a).asIso.hom.hom.toAlgHom.toLinearMap ≤
+      ∏ᶠ k, S.map (includeFactor R (fun _ : κ ↦ H) k).hom.toAlgHom.toLinearMap := by
+  let F := (Submodule.mapHom (wreathTensorPower R H κ a).asIso.hom.hom.toAlgHom).toMonoidHom
+  have hF (k : κ) : F (S.map (includeFactor R (fun _ : κ ↦ H) k).hom.toAlgHom.toLinearMap) ≤
+      S.map (includeFactor R (fun _ : κ ↦ H) (a.right k)).hom.toAlgHom.toLinearMap := by
+    rintro - ⟨-, ⟨x, hx, rfl⟩, rfl⟩
+    exact ⟨_, h (a.right k) ⟨x, hx, rfl⟩,
+      congr(($(includeFactor_wreathTensorPower a k)).hom x).symm⟩
+  let := Fintype.ofFinite κ
+  rw [finprod_eq_prod_of_fintype]
+  exact (map_prod F _ _).trans_le <| (Finset.prod_le_prod fun k _ ↦ hF k).trans_eq <|
+    Equiv.prod_comp a.right fun k ↦ S.map (includeFactor R (fun _ ↦ H) k).hom.toAlgHom.toLinearMap
 
 /-- **The wreath product acts faithfully on a power of a nontrivial affine group.** The group
 `G = Spec H` is trivial exactly when the structure map `R → H` is surjective. -/

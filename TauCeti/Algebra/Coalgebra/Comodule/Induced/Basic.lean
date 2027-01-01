@@ -278,6 +278,8 @@ theorem rTensor_inducedEval_coact (t : induced f M) :
     LinearMap.comp_id, Hom.id_apply] using ht
 
 /-- The lift of `g` followed by evaluation at the identity is `g`. -/
+-- This takes precedence over `inducedEval_apply`, which unfolds the evaluation.
+@[simp high]
 theorem inducedEval_inducedLift (g : letI := Corestrict (M := N) f; Hom R D N M) (n : N) :
     letI := Corestrict (M := induced f M) f
     inducedEval f (inducedLift f g n) = g n := by

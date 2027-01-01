@@ -7,7 +7,9 @@ module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Pi
 public import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
+import TauCeti.LinearAlgebra.Pi.Map
 import TauCeti.LinearAlgebra.TensorProduct.Finiteness
+import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 
 /-!
 # The image of scalar extension on products
@@ -16,6 +18,11 @@ For an infinite product, the coordinates of a tuple in the image of
 `TensorProduct.piScalarRightHom` must all lie in a *single* finitely generated submodule.
 This condition is also sufficient. Over a Noetherian base it gives an integrality test
 for a sequence of powers, hence an obstruction to surjectivity for transcendental extensions.
+
+For a finite product, the image of a tensor product of linear maps, one of which acts on each
+component of a family, is described by the components:
+`TensorProduct.mem_range_map_iff_forall_lTensor_proj` and, for the other order of the factors,
+`TensorProduct.mem_range_map_iff_forall_rTensor_proj`.
 -/
 
 public section
@@ -98,3 +105,58 @@ theorem piScalarRightHom_surjective_iff_finite_of_notMem_range
       (piScalarRight R S N ι).surjective
 
 end TauCeti
+
+namespace TensorProduct
+
+variable {R M M' N N' : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+  [AddCommMonoid M'] [Module R M'] [AddCommMonoid N] [Module R N] [AddCommMonoid N'] [Module R N']
+
+/-- Exchanging the factors maps the image of `f ⊗ g` onto the image of `g ⊗ f`. -/
+@[simp]
+theorem comm_mem_range_map_iff (f : M →ₗ[R] M') (g : N →ₗ[R] N') {t : M' ⊗[R] N'} :
+    TensorProduct.comm R M' N' t ∈ LinearMap.range (map g f) ↔ t ∈ LinearMap.range (map f g) := by
+  rw [LinearMap.mem_range, LinearMap.mem_range, (TensorProduct.comm R M N).surjective.exists]
+  simp only [map_comm, EmbeddingLike.apply_eq_iff_eq]
+
+variable {ι : Type*} [Finite ι] {P P' : ι → Type*} [∀ i, AddCommMonoid (P i)] [∀ i, Module R (P i)]
+  [∀ i, AddCommMonoid (P' i)] [∀ i, Module R (P' i)]
+
+/-- **The image of a tensor product of linear maps, componentwise.** Let `e` and `e'` identify `N`
+and `N'` with finite products, such that `f : N → N'` applies `g i` to the component at `i`. An
+element of `M' ⊗ N'` lies in the image of `p ⊗ f`, for a linear map `p : M → M'`, if and only if its
+components lie in the images of the `p ⊗ g i`. -/
+theorem mem_range_map_iff_forall_lTensor_proj (e : N ≃ₗ[R] ∀ i, P i) (e' : N' ≃ₗ[R] ∀ i, P' i)
+    {f : N →ₗ[R] N'} {g : ∀ i, P i →ₗ[R] P' i} (h : ∀ x i, e' (f x) i = g i (e x i))
+    (p : M →ₗ[R] M') {t : M' ⊗[R] N'} :
+    t ∈ LinearMap.range (map p f) ↔
+      ∀ i, (LinearMap.proj i ∘ₗ e'.toLinearMap).lTensor M' t ∈ LinearMap.range (map p (g i)) := by
+  classical
+  let := Fintype.ofFinite ι
+  let E := e.lTensor M ≪≫ₗ piRight R R M P
+  let E' := e'.lTensor M' ≪≫ₗ piRight R R M' P'
+  have hE : E'.toLinearMap ∘ₗ map p f = LinearMap.piMap (fun i ↦ map p (g i)) ∘ₗ E.toLinearMap :=
+    TensorProduct.ext' fun m x ↦ funext fun i ↦ by simp [E, E', h]
+  have hE' (i : ι) : E' t i = (LinearMap.proj i ∘ₗ e'.toLinearMap).lTensor M' t := by
+    rw [LinearMap.lTensor_comp_apply, ← LinearEquiv.coe_lTensor, LinearEquiv.coe_toLinearMap,
+      ← piRightHom_apply_eq_lTensor_proj R]
+    simp [E']
+  calc
+    _ ↔ E' t ∈ LinearMap.range (E'.toLinearMap ∘ₗ map p f) := by simp
+    _ ↔ _ := by
+      rw [hE, LinearMap.range_comp_of_range_eq_top _ E.range, LinearMap.range_piMap,
+        Submodule.mem_pi]
+      simp only [Set.mem_univ, true_imp_iff, hE']
+
+/-- The image of a tensor product of linear maps, componentwise, for the other order of the
+factors, see `TensorProduct.mem_range_map_iff_forall_lTensor_proj`: an element of `N' ⊗ M'` lies in
+the image of `f ⊗ p` if and only if its components lie in the images of the `g i ⊗ p`. -/
+theorem mem_range_map_iff_forall_rTensor_proj (e : N ≃ₗ[R] ∀ i, P i) (e' : N' ≃ₗ[R] ∀ i, P' i)
+    {f : N →ₗ[R] N'} {g : ∀ i, P i →ₗ[R] P' i} (h : ∀ x i, e' (f x) i = g i (e x i))
+    (p : M →ₗ[R] M') {t : N' ⊗[R] M'} :
+    t ∈ LinearMap.range (map f p) ↔
+      ∀ i, (LinearMap.proj i ∘ₗ e'.toLinearMap).rTensor M' t ∈ LinearMap.range (map (g i) p) := by
+  rw [← comm_mem_range_map_iff, mem_range_map_iff_forall_lTensor_proj e e' h]
+  refine forall_congr' fun i ↦ ?_
+  rw [← comm_mem_range_map_iff (g i), LinearMap.lTensor_def, map_comm, LinearMap.rTensor_def]
+
+end TensorProduct

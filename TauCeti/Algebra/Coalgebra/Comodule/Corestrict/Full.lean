@@ -27,8 +27,6 @@ of the coalgebras or of the comodules is needed.
 * `TauCeti.ComoduleCat.exists_corestrict_iso_of_map_injective`,
   `TauCeti.ComoduleCat.exists_corestrict_iso_of_leftInverse`: sufficient conditions for a comodule
   to lie in the essential image.
-* `CoalgHom.corestrictCoact_mem_range_lTensor`: conversely, the coaction of the corestriction of `M`
-  takes values in `M ⊗ f(C)`.
 
 ## References
 
@@ -39,18 +37,6 @@ public section
 
 open CategoryTheory
 open scoped TensorProduct
-
-/-- The corestriction of a coaction along a coalgebra map `f : C → D` takes values in the image of
-`M ⊗ g`, for every linear map `g : P → D` whose image contains the image of `f`. -/
-theorem CoalgHom.corestrictCoact_mem_range_lTensor {R C D P M : Type*} [CommSemiring R]
-    [AddCommMonoid C] [Module R C] [Coalgebra R C] [AddCommMonoid D] [Module R D] [Coalgebra R D]
-    [AddCommMonoid P] [Module R P] [AddCommMonoid M] [Module R M] [TauCeti.Comodule R C M]
-    (f : C →ₗc[R] D) {g : P →ₗ[R] D}
-    (h : LinearMap.range f.toLinearMap ≤ LinearMap.range g) (m : M) :
-    TauCeti.Comodule.corestrictCoact f m ∈ LinearMap.range (g.lTensor M) :=
-  TensorProduct.range_map_mono le_rfl h
-    (LinearMap.congr_fun (TauCeti.Comodule.corestrictCoact_eq_lTensor f).symm m ▸
-      LinearMap.mem_range_self _ _)
 
 namespace TauCeti.ComoduleCat
 

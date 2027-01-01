@@ -17,6 +17,7 @@ public import TauCeti.RepresentationTheory.Intertwining
 import Mathlib.LinearAlgebra.TensorProduct.Pi
 import TauCeti.LinearAlgebra.Dimension.Pi
 import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Pi.Range
 
 /-!
 # Cotensor induction from a subgroup of finite index
@@ -52,6 +53,8 @@ representation `M` of `H`. Its elements are the `M`-valued functions `F` on `G` 
 
 * `TauCeti.Comodule.mem_induced_iff_lTensor_restrictMulRight`: the induced functions are those
   that are `h ↦ h • F(s i)` on each coset `H s i`.
+* `TauCeti.Comodule.inducedEquivPi_eq_inducedEval`: the value at `s i` is the value at the identity
+  of the translate by `s i`.
 * `TauCeti.Comodule.rTensor_inducedEquivPi_ext`: the elements of `Ind M ⊗ X` are determined by their
   values in `M ⊗ X` at the `s i`.
 * `TauCeti.Comodule.mem_range_lTensor_induced_iff`: the image of `Ind M ⊗ X'` in `Ind M ⊗ X` is
@@ -103,6 +106,21 @@ theorem inducedEquivPi_apply (F : induced f.toCoalgHom M) (i : ι) :
   induction (F : M ⊗[R] C) with
   | add x y hx hy => simp only [map_add, Pi.add_apply, hx, hy]
   | tmul m c => simp
+
+/-- The component of `inducedEquivPi` at `i` is the value at the identity of the translate by
+`s i`. -/
+theorem inducedEquivPi_eq_inducedEval (F : induced f.toCoalgHom M) (i : ι) :
+    letI := Corestrict (M := induced f.toCoalgHom M) f.toCoalgHom
+    inducedEquivPi M hs F i =
+      inducedEval f.toCoalgHom (basePointsRepresentation (H := C) _ (s i) F) := by
+  rw [inducedEquivPi_apply, inducedEval_basePointsRepresentation]
+
+/-- If `s i` is the identity of `G`, then the component of `inducedEquivPi` at `i` is the value at
+the identity. -/
+theorem inducedEquivPi_of_eq_one (F : induced f.toCoalgHom M) {i : ι} (hi : s i = 1) :
+    letI := Corestrict (M := induced f.toCoalgHom M) f.toCoalgHom
+    inducedEquivPi M hs F i = inducedEval f.toCoalgHom F := by
+  rw [inducedEquivPi_eq_inducedEval, hi, map_one, one_apply_eq_self]
 
 /-- The induced function with the values `m i` has the value `m i` at `s i`. -/
 @[simp]
@@ -165,20 +183,9 @@ theorem mem_range_lTensor_induced_iff {X' : Type*} [AddCommMonoid X'] [Module R 
     t ∈ LinearMap.range (p.lTensor (induced f.toCoalgHom M)) ↔
       ∀ i, (LinearMap.proj i ∘ₗ (inducedEquivPi M hs).toLinearMap).rTensor X t ∈
         LinearMap.range (p.lTensor M) := by
-  classical
-  let := Fintype.ofFinite ι
-  let e := (inducedEquivPi M hs).rTensor X' ≪≫ₗ TensorProduct.piLeft R X' fun _ : ι ↦ M
-  have he (z) (i : ι) : (LinearMap.proj i ∘ₗ (inducedEquivPi M hs).toLinearMap).rTensor X
-      (p.lTensor (induced f.toCoalgHom M) z) = p.lTensor M (e z i) := by
-    induction z with
-    | add x y hx hy => simp only [map_add, Pi.add_apply, hx, hy]
-    | tmul F x => simp [e]
-  refine ⟨?_, fun h ↦ ?_⟩
-  · rintro ⟨z, rfl⟩ i
-    exact ⟨_, (he z i).symm⟩
-  · choose u hu using h
-    exact ⟨e.symm u, rTensor_inducedEquivPi_ext hs fun i ↦ by
-      rw [he, LinearEquiv.apply_symm_apply, hu]⟩
+  rw [LinearMap.lTensor_def, LinearMap.lTensor_def]
+  exact TensorProduct.mem_range_map_iff_forall_rTensor_proj (inducedEquivPi M hs)
+    (inducedEquivPi M hs) (fun _ _ ↦ by rw [LinearMap.id_apply, LinearMap.id_apply]) p
 
 variable (M) in
 include hs in

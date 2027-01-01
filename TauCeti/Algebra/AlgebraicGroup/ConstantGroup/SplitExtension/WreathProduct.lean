@@ -80,10 +80,10 @@ theorem exists_containsEnoughFreeComodules_tensorThickHull_wreathTensorPower
   have := HasSplitFiniteSubcoalgebras.flat R H
   let φ := (wreathTensorPower R H κ).comp ψ
   let ρ : Representation R Γ (tensorPower R H κ) :=
-    { toFun γ := (φ γ).asIso.hom.hom.toAlgHom.toLinearMap
-      map_one' := by rw [map_one]; rfl
-      map_mul' γ δ := by rw [map_mul]; rfl }
-  have hL := isSplitExtension_semidirectProduct φ ρ fun _ _ ↦ rfl
+    (AlgEquiv.toLinearMapHom R _).comp ((autToAlgEquiv (tensorPower R H κ)).comp φ)
+  have hρ (γ : Γ) (x : tensorPower R H κ) : ρ γ x = (φ γ).asIso.hom.hom x :=
+    autToAlgEquiv_apply _ (φ γ) x
+  have hL := isSplitExtension_semidirectProduct φ ρ hρ
   let W : FGComoduleCat.{u, u, u} R (tensorPower R H κ) :=
     ⨁ fun k ↦ (corestrict (includeFactor R (fun _ : κ ↦ H) k).hom.toCoalgHom).obj U
   let Ind := FGComoduleCat.inducedFunctor.{u, u, u, u} hL.isRightTransversal
@@ -97,9 +97,11 @@ theorem exists_containsEnoughFreeComodules_tensorThickHull_wreathTensorPower
   · obtain ⟨M, hM, hTM⟩ := exists_fg_le_finprod_map_includeFactor R (fun _ : κ ↦ H) hT
     obtain ⟨S, hMS, hψ, hS⟩ := h (⨆ k, M k) (Submodule.fg_iSup _ hM)
     refine ⟨_, hTM.trans (finprod_map_includeFactor_mono fun k ↦ (le_iSup M k).trans hMS),
-      fun γ ↦ Submodule.map_le_iff_le_comap.mp (map_wreathTensorPower_finprod_le (ψ γ) (hψ γ)),
+      fun γ x hx ↦ ?_,
       (ContainsFreeComodulesOver.sumsOfExternalTensors fun _ ↦ hS).mono
         (sumsOfExternalTensors_le_tensorThickHull fun _ ↦ le_rfl)⟩
+    rw [Submodule.mem_comap, hρ]
+    exact map_wreathTensorPower_finprod_le (ψ γ) (hψ γ) (Submodule.mem_map_of_mem hx)
 
 /-- **Tensor generation for permuted powers.** Let the finite group `Γ` act on the finite set `κ`,
 and so on `G ^ κ` by permutations of the factors. Let `U` be a representation of `G` on a finite
@@ -114,6 +116,7 @@ theorem exists_containsEnoughFreeComodules_tensorThickHull_permutedPower [MulAct
   exists_containsEnoughFreeComodules_tensorThickHull_wreathTensorPower _ hU fun T hT ↦ by
     obtain ⟨S, hTS, hS⟩ :=
       containsEnoughFreeComodules_iff_exists_containsFreeComodulesOver.mp h T hT
-    exact ⟨S, hTS, fun _ _ ↦ S.map_id.le, hS⟩
+    refine ⟨S, hTS, fun γ k ↦ le_of_eq ?_, hS⟩
+    simp [TauCeti.CommHopfAlgCat.hom_id_eq_bialgHom_id]
 
 end TauCeti.ConstantGroup

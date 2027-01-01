@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.IteratedTensorProduct.WreathProduct
+public import Mathlib.Algebra.BigOperators.Finprod
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.IteratedTensorProduct
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.LinearAlgebra.TensorProduct.Finiteness
 
@@ -22,9 +23,10 @@ submodules of an algebra.
 
 * `CommHopfAlgCat.exists_fg_le_finprod_map_includeFactor`: every finitely generated submodule lies
   in such a product with finitely generated `S i`.
-* `CommHopfAlgCat.map_wreathTensorPower_finprod_le`: for a power `G ^ κ` and a single submodule `S`,
-  the product is stable under the permutations of the factors, and under those automorphisms of the
-  factors which preserve `S`.
+* `CommHopfAlgCat.finprod_map_includeFactor_mono`: the product is monotone in the `S i`.
+
+For a power `G ^ κ` and copies of a single submodule, the stability of the product under the wreath
+product is `CommHopfAlgCat.map_wreathTensorPower_finprod_le`.
 -/
 
 public section
@@ -36,23 +38,7 @@ namespace CommHopfAlgCat
 
 universe u w
 
-variable (R : Type u) [CommRing R]
-
-variable {R} in
-/-- The morphism out of `H ⊗ H'` given by `f` and `g` maps the image of `S ⊗ T` to the product of
-the images of `S` and `T`. -/
-theorem map_tensorProductDesc_range_mapIncl {H H' L : CommHopfAlgCat.{w} R} (f : H ⟶ L) (g : H' ⟶ L)
-    (S : Submodule R H) (T : Submodule R H') :
-    (LinearMap.range (TensorProduct.mapIncl S T)).map
-        (tensorProductDesc f g).hom.toAlgHom.toLinearMap =
-      S.map f.hom.toAlgHom.toLinearMap * T.map g.hom.toAlgHom.toLinearMap := by
-  rw [TensorProduct.range_mapIncl, Submodule.map_map₂, Submodule.mul_eq_map₂,
-    Submodule.map₂_map_map]
-  congr 1
-  ext x y
-  exact tensorProductDesc_apply_tmul f g x y
-
-variable {ι : Type*} [Finite ι] (H : ι → CommHopfAlgCat.{max u w} R)
+variable (R : Type u) [CommRing R] {ι : Type*} [Finite ι] (H : ι → CommHopfAlgCat.{max u w} R)
 
 /-- Every finitely generated submodule of the coordinate ring of the product of the `G i` lies in a
 product of finitely generated submodules of the coordinate rings of the `G i`. -/
@@ -67,10 +53,10 @@ theorem exists_fg_le_finprod_map_includeFactor {N : Submodule R (iteratedTensorP
     (fun X g e N _ ↦ ⟨⊥, fun _ ↦ Submodule.fg_bot, ?_⟩) (fun i l Y g hi hY N hN ↦ ?_)
   · obtain ⟨l, hl, hl', key⟩ := key
     obtain ⟨M, hM, hNM⟩ := key N hN
-    have hid : iteratedTensorProductDesc R H (includeFactor R H) = 𝟙 _ :=
-      iteratedTensorProductDesc_includeFactor R H
-    rw [hl.prod_map_eq_finprod hl', hid] at hNM
-    exact ⟨M, hM, N.map_id.ge.trans hNM⟩
+    rw [hl.prod_map_eq_finprod fun i _ ↦ hl' i, iteratedTensorProductDesc_includeFactor,
+      TauCeti.CommHopfAlgCat.hom_id_eq_bialgHom_id, BialgHom.id_toAlgHom,
+      AlgHom.toLinearMap_id, Submodule.map_id] at hNM
+    exact ⟨M, hM, hNM⟩
   · have he := (bijective_algebraMap_of_linearEquiv e.symm.toLinearEquiv).surjective
     have h₁ : (1 : Submodule R X) = ⊤ :=
       Submodule.one_eq_range.trans (LinearMap.range_eq_top.mpr he)
@@ -95,26 +81,5 @@ theorem finprod_map_includeFactor_mono {S T : ∀ i, Submodule R (H i)} (h : ∀
   let := Fintype.ofFinite ι
   rw [finprod_eq_prod_of_fintype, finprod_eq_prod_of_fintype]
   exact Finset.prod_le_prod fun i _ ↦ Submodule.map_mono (h i)
-
-variable {H : CommHopfAlgCat.{max u w} R} {κ : Type*} [Finite κ]
-
-/-- Let `S` be a submodule of the coordinate ring of `G`, and let `(a, σ)` be an element of
-`Aut H ≀ Sym(κ)` such that all `a k` preserve `S`. Then `(a, σ)` preserves the submodule of the
-coordinate ring of `G ^ κ` which is the product of the copies of `S`. -/
-theorem map_wreathTensorPower_finprod_le {S : Submodule R H} (a : WreathProduct (Aut H) κ)
-    (h : ∀ k, S.map (a.left k).asIso.hom.hom.toAlgHom.toLinearMap ≤ S) :
-    (∏ᶠ k, S.map (includeFactor R (fun _ : κ ↦ H) k).hom.toAlgHom.toLinearMap).map
-        (wreathTensorPower R H κ a).asIso.hom.hom.toAlgHom.toLinearMap ≤
-      ∏ᶠ k, S.map (includeFactor R (fun _ : κ ↦ H) k).hom.toAlgHom.toLinearMap := by
-  let F := (Submodule.mapHom (wreathTensorPower R H κ a).asIso.hom.hom.toAlgHom).toMonoidHom
-  have hF (k : κ) : F (S.map (includeFactor R (fun _ : κ ↦ H) k).hom.toAlgHom.toLinearMap) ≤
-      S.map (includeFactor R (fun _ : κ ↦ H) (a.right k)).hom.toAlgHom.toLinearMap := by
-    rintro - ⟨-, ⟨x, hx, rfl⟩, rfl⟩
-    exact ⟨_, h (a.right k) ⟨x, hx, rfl⟩,
-      congr(($(includeFactor_wreathTensorPower a k)).hom x).symm⟩
-  let := Fintype.ofFinite κ
-  rw [finprod_eq_prod_of_fintype]
-  exact (map_prod F _ _).trans_le <| (Finset.prod_le_prod fun k _ ↦ hF k).trans_eq <|
-    Equiv.prod_comp a.right fun k ↦ S.map (includeFactor R (fun _ ↦ H) k).hom.toAlgHom.toLinearMap
 
 end CommHopfAlgCat

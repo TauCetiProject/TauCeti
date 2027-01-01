@@ -369,12 +369,12 @@ end Coset
 /-- **Evaluation of a translate.** The value at the identity of the translate of an induced function
 `F` by a point `g` is the value of `F` at `g`. -/
 theorem inducedEval_basePointsRepresentation [Semiring C] [HopfAlgebra R C] [Module.Flat R C]
-    [Semiring D] [Bialgebra R D] [Comodule R D M] (f : C →ₐc[R] D) (g : WithConv (C →ₐ[R] R))
-    (F : induced f.toCoalgHom M) :
-    letI := Corestrict (M := induced f.toCoalgHom M) f.toCoalgHom
-    inducedEval f.toCoalgHom (basePointsRepresentation (H := C) (induced f.toCoalgHom M) g F) =
+    [AddCommMonoid D] [Module R D] [Coalgebra R D] [Comodule R D M] (f : C →ₗc[R] D)
+    (g : WithConv (C →ₐ[R] R)) (F : induced f M) :
+    letI := Corestrict (M := induced f M) f
+    inducedEval f (basePointsRepresentation (H := C) (induced f M) g F) =
       TensorProduct.lid R M (pointCochain M g.ofConv F) := by
-  let := Corestrict (M := induced f.toCoalgHom M) f.toCoalgHom
+  let := Corestrict (M := induced f M) f
   rw [basePointsRepresentation_apply_eq_tensorComponent, ← Hom.coe_toLinearMap,
     ← LinearMap.tensorComponent_rTensor, rTensor_inducedEval_coact, LinearMap.tensorComponent_def,
     pointCochain_apply, TensorProduct.lid_comm, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]

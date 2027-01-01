@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SplitExtension.Subcoa
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Induced
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.LeftResolution.EnoughFree
 import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SplitExtension.Induced
-import TauCeti.Algebra.Coalgebra.Comodule.Corestrict.Full
 
 /-!
 # Enough free comodules for a split extension
@@ -22,13 +21,15 @@ The order of `Γ` is not assumed to be invertible in `R`.
 
 Let `S` be a split finite subcoalgebra of the coordinate ring of `N` which is stable under `Γ`. Then
 the functions on `L` whose restrictions to the translates of `N` lie in `S` form a split finite
-subcoalgebra `S'` (`TauCeti.ConstantGroup.cosetSubmodule`). Let `F` be a finite free comodule over
+subcoalgebra `S'` (`BialgHom.cosetSubmodule`). Let `F` be a finite free comodule over
 `S'`. Its restriction to `N` is a comodule over `S`, so it is a quotient of a finite free comodule
-`W` over `S`. Since induction is left adjoint to restriction, `F` is a quotient of `Ind W`. Both are
-comodules over `S'`, and `F` is projective over `S'`. So `F` is a retract of `Ind W`.
+`W` over `S`. The quotient map extends to a surjective morphism `Ind W → F`
+(`TauCeti.ConstantGroup.IsSplitExtension.inducedDesc`). Both are comodules over `S'`, and `F` is
+projective over `S'`. So `F` is a retract of `Ind W`.
 
-Suppose that the free comodules over such `S` lie in the thick tensor hull of a representation `U`
-of `N`. Since `Ind (X ⊗ Y)` is a retract of `Ind X ⊗ Ind Y`, induction maps this hull to the thick
+Suppose that every finitely generated submodule of the coordinate ring of `N` lies in such an `S`
+for which the free comodules over `S` lie in the thick tensor hull of a representation `U` of `N`.
+Since `Ind (X ⊗ Y)` is a retract of `Ind X ⊗ Ind Y`, induction maps this hull to the thick
 tensor hull of `Ind U ⊞ Ind 𝟙`, which therefore contains enough free comodules.
 
 The hypothesis that the subcoalgebras `S` are stable under `Γ` is essential for this argument. It
@@ -57,7 +58,7 @@ The names are in the namespace `TauCeti.ConstantGroup.IsSplitExtension`.
 
 public section
 
-open CategoryTheory CategoryTheory.ObjectProperty MonoidalCategory Limits WithConv
+open BialgHom CategoryTheory CategoryTheory.ObjectProperty MonoidalCategory Limits WithConv
   TauCeti.Comodule TauCeti.FGComoduleCat
 open scoped TensorProduct
 
@@ -75,14 +76,16 @@ variable {R C D Γ : Type*} [CommRing R] [CommSemiring C] [HopfAlgebra R C] [Mod
 include h in
 /-- **Matrix coefficients of an induced representation.** Let `S` be a submodule of the
 coordinate ring of `N` which is stable under `Γ`. If the coaction of `M` takes values in `M ⊗ S`,
-then the coaction of `Ind M` takes values in `Ind M ⊗ cosetSubmodule f s S`. -/
+then the coaction of `Ind M` takes values in `Ind M ⊗ f.cosetSubmodule s S`. -/
 theorem coact_induced_mem_range_lTensor_cosetSubmodule (hρ : ∀ γ, S ≤ S.comap (ρ γ))
     (hM : ∀ m : M, coact m ∈ LinearMap.range (S.subtype.lTensor M)) (F : induced f.toCoalgHom M) :
     coact (R := R) (C := C) F ∈
-      LinearMap.range ((cosetSubmodule f s S).subtype.lTensor (induced f.toCoalgHom M)) := by
+      LinearMap.range ((f.cosetSubmodule s S).subtype.lTensor (induced f.toCoalgHom M)) := by
   have hs := h.isRightTransversal
-  refine (mem_range_map_subtype_cosetSubmodule_iff hs _).mpr fun δ ↦
-    (mem_range_lTensor_induced_iff hs _).mpr fun γ ↦ ?_
+  rw [LinearMap.lTensor_def]
+  refine (hs.mem_range_map_subtype_cosetSubmodule_iff _).mpr fun δ ↦ ?_
+  rw [← LinearMap.lTensor_def]
+  refine (mem_range_lTensor_induced_iff hs _).mpr fun γ ↦ ?_
   obtain ⟨t, ht⟩ := hM (inducedEquivPi M hs (basePointsRepresentation (H := C) _ (s δ) F) γ)
   refine ⟨((ρ γ⁻¹).restrict (hρ γ⁻¹)).lTensor M t, ?_⟩
   rw [f.lTensor_restrictMulRight_coact, h.rTensor_inducedEquivPi_corestrictCoact, ← ht,
@@ -91,17 +94,19 @@ theorem coact_induced_mem_range_lTensor_cosetSubmodule (hρ : ∀ γ, S ≤ S.co
 
 end Coefficients
 
-universe u
+universe u v w x
 
-variable {R : Type u} [CommRing R] {C D : Type u} [CommSemiring C] [HopfAlgebra R C]
-  [Module.Flat R C] [CommSemiring D] [Bialgebra R D] {Γ : Type*} [Group Γ] [Finite Γ]
-  {f : C →ₐc[R] D} {s : Γ →* WithConv (C →ₐ[R] R)} {ρ : Representation R Γ D}
-  (h : IsSplitExtension f s ρ)
+section Free
+
+variable {R : Type u} [CommRing R] {C : Type v} [CommSemiring C] [HopfAlgebra R C]
+  [Module.Flat R C] {Γ : Type*} [Group Γ] [Finite Γ] {s : Γ →* WithConv (C →ₐ[R] R)}
 
 /-- Let `q : W → V` be a surjective morphism of representations of `N`, where `V` is a
 representation of `L`. Then `V` is a quotient of the representation induced from `W`. -/
-theorem exists_inducedFunctor_obj_surjective {W : FGComoduleCat.{u, u, u} R D}
-    {V : FGComoduleCat.{u, u, u} R C} {q : W ⟶ (corestrict f.toCoalgHom).obj V}
+theorem exists_inducedFunctor_obj_surjective {D : Type w} [CommSemiring D] [Bialgebra R D]
+    {f : C →ₐc[R] D} {ρ : Representation R Γ D} (h : IsSplitExtension f s ρ)
+    {W : FGComoduleCat.{u, w, max v x} R D} {V : FGComoduleCat.{u, v, max v x} R C}
+    {q : W ⟶ (corestrict f.toCoalgHom).obj V}
     (hq : Function.Surjective q) :
     ∃ p : (FGComoduleCat.inducedFunctor h.isRightTransversal).obj W ⟶ V,
       Function.Surjective p :=
@@ -111,17 +116,20 @@ theorem exists_inducedFunctor_obj_surjective {W : FGComoduleCat.{u, u, u} R D}
   ⟨ObjectProperty.homMk (ComoduleCat.ofHom (R := R) (C := C) (h.inducedDesc q')),
     h.inducedDesc_surjective (q := q') hq⟩
 
+variable {D : Type v} [CommSemiring D] [Bialgebra R D] {f : C →ₐc[R] D} {ρ : Representation R Γ D}
+  (h : IsSplitExtension f s ρ)
+
 /-- **Free comodules over the coordinate ring of a split extension.** Let `𝒲` be a class of
 representations of `N` which contains the free comodules over a split finite subcoalgebra `S` of the
 coordinate ring, and let `S` be stable under `Γ`. Then a class of representations of `L` which is
-closed under retracts contains the free comodules over `cosetSubmodule f s S`, if it contains the
+closed under retracts contains the free comodules over `f.cosetSubmodule s S`, if it contains the
 representations induced from the objects of `𝒲`. -/
 theorem containsFreeComodulesOver_cosetSubmodule {S : Submodule R D}
-    (hρ : ∀ γ, S ≤ S.comap (ρ γ)) {𝒲 : ObjectProperty (FGComoduleCat.{u, u, u} R D)}
-    (hS : 𝒲.ContainsFreeComodulesOver S) {𝒲' : ObjectProperty (FGComoduleCat.{u, u, u} R C)}
+    (hρ : ∀ γ, S ≤ S.comap (ρ γ)) {𝒲 : ObjectProperty (FGComoduleCat.{u, v, max u v} R D)}
+    (hS : 𝒲.ContainsFreeComodulesOver S) {𝒲' : ObjectProperty (FGComoduleCat.{u, v, max u v} R C)}
     [𝒲'.IsStableUnderRetracts]
-    (hInd : 𝒲 ≤ 𝒲'.inverseImage (FGComoduleCat.inducedFunctor h.isRightTransversal)) :
-    𝒲'.ContainsFreeComodulesOver (cosetSubmodule f s S) := by
+    (hInd : 𝒲 ≤ 𝒲'.inverseImage (FGComoduleCat.inducedFunctor.{u, v, v, max u v} h.isRightTransversal)) :
+    𝒲'.ContainsFreeComodulesOver (f.cosetSubmodule s S) := by
   obtain ⟨E, _, _, _, _, _, i, r, hr, rfl, hE⟩ := containsFreeComodulesOver_iff.mp hS
   obtain ⟨E', _, _, _, _, _, j, r', hr', hj⟩ := h.exists_split_range_eq_cosetSubmodule hr hρ
   rw [← hj]
@@ -155,11 +163,11 @@ theorem containsFreeComodulesOver_cosetSubmodule {S : Submodule R D}
 which contains the free comodules over arbitrarily large `Γ`-stable submodules of the coordinate
 ring. Then a class of representations of `L` which is closed under retracts contains enough free
 comodules, if it contains the representations induced from the objects of `𝒲`. -/
-theorem containsEnoughFreeComodules {𝒲 : ObjectProperty (FGComoduleCat.{u, u, u} R D)}
+theorem containsEnoughFreeComodules {𝒲 : ObjectProperty (FGComoduleCat.{u, v, max u v} R D)}
     (h𝒲 : ∀ T : Submodule R D, T.FG →
       ∃ S, T ≤ S ∧ (∀ γ, S ≤ S.comap (ρ γ)) ∧ 𝒲.ContainsFreeComodulesOver S)
-    {𝒲' : ObjectProperty (FGComoduleCat.{u, u, u} R C)} [𝒲'.IsStableUnderRetracts]
-    (hInd : 𝒲 ≤ 𝒲'.inverseImage (FGComoduleCat.inducedFunctor h.isRightTransversal)) :
+    {𝒲' : ObjectProperty (FGComoduleCat.{u, v, max u v} R C)} [𝒲'.IsStableUnderRetracts]
+    (hInd : 𝒲 ≤ 𝒲'.inverseImage (FGComoduleCat.inducedFunctor.{u, v, v, max u v} h.isRightTransversal)) :
     𝒲'.ContainsEnoughFreeComodules :=
   containsEnoughFreeComodules_iff_exists_containsFreeComodulesOver.mpr fun N hN ↦ by
     obtain ⟨T, hT, hNT⟩ := exists_fg_le_cosetSubmodule f s hN
@@ -167,7 +175,14 @@ theorem containsEnoughFreeComodules {𝒲 : ObjectProperty (FGComoduleCat.{u, u,
     exact ⟨_, hNT.trans (cosetSubmodule_mono hTS),
       h.containsFreeComodulesOver_cosetSubmodule hρ hS hInd⟩
 
+end Free
+
 section ThickHull
+
+variable {R : Type u} [CommRing R] {C D : Type u} [CommSemiring C] [HopfAlgebra R C]
+  [Module.Flat R C] [CommSemiring D] [Bialgebra R D] {Γ : Type*} [Group Γ] [Finite Γ]
+  {f : C →ₐc[R] D} {s : Γ →* WithConv (C →ₐ[R] R)} {ρ : Representation R Γ D}
+  (h : IsSplitExtension f s ρ)
 
 attribute [local instance] TauCeti.Comodule.tensor in
 /-- The representation induced from a tensor product is a retract of the tensor product of the
@@ -185,7 +200,7 @@ theorem nonempty_retract_inducedFunctor_obj_tensorObj (X Y : FGComoduleCat.{u, u
 which is closed under tensor products contains the representations induced from the thick tensor
 hull of `U`, if it contains those induced from `U` and from the trivial representation. -/
 theorem tensorThickHull_le_inverseImage_inducedFunctor {U : FGComoduleCat.{u, u, u} R D}
-    {P : ObjectProperty (FGComoduleCat.{u, u, u} R C)} [P.IsLinearlySplitThick] [P.IsMonoidal]
+    {P : ObjectProperty (FGComoduleCat.{u, u, u} R C)} [P.IsLinearlySplitThick] [TensorLE P P P]
     (hU : P ((FGComoduleCat.inducedFunctor h.isRightTransversal).obj U))
     (h₁ : P ((FGComoduleCat.inducedFunctor h.isRightTransversal).obj (𝟙_ _))) :
     tensorThickHull U ≤ P.inverseImage (FGComoduleCat.inducedFunctor h.isRightTransversal) := by

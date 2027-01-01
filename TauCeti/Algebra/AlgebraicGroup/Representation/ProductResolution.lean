@@ -238,11 +238,12 @@ theorem _root_.CategoryTheory.ObjectProperty.ContainsFreeComodulesOver.sumsOfExt
         (corestrict g.hom.toCoalgHom)).ContainsFreeComodulesOver T)
     (fun X g e ↦ ?_) (fun i l Y g hi hY ↦ ?_)
   · obtain ⟨l, hl, hl', T, hT, key⟩ := key
-    rw [iteratedTensorProductDesc_includeFactor] at hT key
-    rw [hl.prod_map_eq_finprod hl'] at hT
-    rw [← hT]
-    rw [TauCeti.CommHopfAlgCat.hom_id_eq_bialgHom_id, BialgHom.id_toCoalgHom] at key
-    exact (T.map_id.symm ▸ key).mono fun M hM ↦
+    rw [iteratedTensorProductDesc_includeFactor,
+      TauCeti.CommHopfAlgCat.hom_id_eq_bialgHom_id] at hT key
+    rw [BialgHom.id_toAlgHom, AlgHom.toLinearMap_id, Submodule.map_id,
+      hl.prod_map_eq_finprod fun i _ ↦ hl' i] at hT
+    rw [BialgHom.id_toCoalgHom] at key
+    exact (hT ▸ key).mono fun M hM ↦
       ⟨l, hl, hl', (sumsOfListTensor 𝒰 l).prop_of_iso ((corestrictId R _).app M) hM⟩
   · have : Module.Finite R X := .equiv e.symm.toLinearEquiv
     have : Module.Free R X := .of_equiv e.symm.toLinearEquiv
