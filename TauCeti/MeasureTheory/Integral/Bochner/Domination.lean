@@ -25,6 +25,8 @@ of the second variable as soon as it is almost everywhere strongly measurable.
   above.
 * `MeasureTheory.integrable_setIntegral_of_forall_norm_le`: integrability of a dominated parametric
   integral over a set of finite measure.
+* `MeasureTheory.norm_sub_integral_le_integral_of_ae_le`: a bound on the norm of the
+  difference from a constant integrates to a bound on the difference of the integral.
 -/
 
 public section
@@ -61,3 +63,33 @@ theorem integrable_setIntegral_of_forall_norm_le {ι Ω E : Type*} [MeasurableSp
     (hHD.mono fun _ h ↦ norm_setIntegral_le_of_norm_le_const hS.lt_top h)
 
 end MeasureTheory
+
+section
+open MeasureTheory Set Filter Topology
+open scoped ENNReal
+
+public section
+
+namespace MeasureTheory
+
+variable {E : Type*} [MeasurableSpace E]
+
+/-- On a probability space, take an a.e. strongly measurable function `g` with values in a
+complete real normed vector space. If an integrable function `w` bounds `‖a - g y‖` almost
+  everywhere,
+then `∫ y, w y ∂μ` bounds the distance from `a` to the integral of `g`. -/
+theorem norm_sub_integral_le_integral_of_ae_le {μ : Measure E} [IsProbabilityMeasure μ]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+    {g : E → F} {w : E → ℝ} {a : F} (hg : AEStronglyMeasurable g μ) (hw : Integrable w μ)
+    (hgw : ∀ᵐ y ∂μ, ‖a - g y‖ ≤ w y) : ‖a - ∫ y, g y ∂μ‖ ≤ ∫ y, w y ∂μ := by
+  have hgi := integrable_of_norm_sub_le hg (integrable_const a) hw hgw
+  calc ‖a - ∫ y, g y ∂μ‖ = ‖∫ y, (a - g y) ∂μ‖ := by
+        rw [integral_sub (integrable_const a) hgi]
+        simp
+    _ ≤ ∫ y, w y ∂μ := norm_integral_le_of_norm_le hw hgw
+
+end MeasureTheory
+
+end
+
+end
