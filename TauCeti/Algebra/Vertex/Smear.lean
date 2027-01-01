@@ -36,6 +36,8 @@ Fields form a module over the Laurent series, and `B{f}` is the zeroth mode of t
 * `VertexOperator.smear_apply_eq_sum_Ico`: on a vector, `B{f}` is a finite sum of modes.
 * `VertexOperator.eq_smear_apply`: smearing is determined by its values on the monomials.
 * `VertexOperator.nthProduct_smul_right`: the product `A₍ₙ₎ B` is linear over Laurent series in `B`.
+  Its forms for `n : ℕ` and `n = -1` are `VertexOperator.nonnegResidueProduct_smul_right` and
+  `VertexOperator.normalOrder_laurentSeries_smul_right`.
 
 ## References
 
@@ -219,5 +221,19 @@ theorem nthProduct_smul_right (n : ℤ) (f : R⸨X⸩) (A B : VertexOperator R V
   refine sum_congr rfl fun k _ ↦ ?_
   rw [add_right_comm m k, ← add_assoc n m k, add_sub_right_comm (n + m) k]
   simp only [map_smul, smul_sub, Units.smul_def, smul_comm _ (f.coeff k)]
+
+/-- The products `A₍ₙ₎ B` with `n : ℕ` are linear over Laurent series in `B`. This is
+`VertexOperator.nthProduct_smul_right` in the simp normal form at natural numbers. -/
+@[simp]
+theorem nonnegResidueProduct_smul_right (n : ℕ) (f : R⸨X⸩) (A B : VertexOperator R V) :
+    nonnegResidueProduct n A (f • B) = f • nonnegResidueProduct n A B := by
+  simpa only [nthProduct_natCast] using nthProduct_smul_right n f A B
+
+/-- The normally ordered product is linear over Laurent series in its second argument. This is
+`VertexOperator.nthProduct_smul_right` in the simp normal form at `-1`. -/
+@[simp]
+theorem normalOrder_laurentSeries_smul_right (f : R⸨X⸩) (A B : VertexOperator R V) :
+    normalOrder A (f • B) = f • normalOrder A B := by
+  simpa only [nthProduct_neg_one, normalOrderₗ_apply] using nthProduct_smul_right (-1) f A B
 
 end VertexOperator

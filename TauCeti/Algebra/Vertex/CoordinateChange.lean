@@ -45,6 +45,9 @@ expanded in `|w| > |z|`. For functions `F` of `w` alone `ρₙ(F)` is the smeare
 * `VertexOperator.smear_coordinateChange`: `(φ*B){f} = B{f ∘ φ}`.
 * `VertexOperator.coordinateChange_smul`, `VertexOperator.coordinateChange_mul`: linearity over
   Laurent series and functoriality.
+* `VertexOperator.coordinateChange_inv_coordinateChange`,
+  `VertexOperator.coordinateChange_coordinateChange_inv`: the inverse coordinate gives the inverse
+  transformation.
 * `VertexOperator.coordinateChange_derivative_smul_idField`: `φ*(φ' id) = id`.
 * `VertexOperator.coordinateChange_derivative`: the chain rule `φ*(∂B) = ∂(φ*(φ' B))`.
 * `VertexOperator.nthProduct_coordinateChange`: the products of transformed fields.
@@ -124,6 +127,18 @@ theorem coordinateChange_one (B : VertexOperator R V) : coordinateChange 1 B = B
 theorem coordinateChange_mul (φ ψ : FormalCoordinate R) (B : VertexOperator R V) :
     coordinateChange (φ * ψ) B = coordinateChange φ (coordinateChange ψ B) :=
   ext_ncoeff fun n ↦ by simp
+
+/-- The inverse coordinate undoes the transformation of a field. -/
+@[simp]
+theorem coordinateChange_inv_coordinateChange (φ : FormalCoordinate R) (B : VertexOperator R V) :
+    coordinateChange φ⁻¹ (coordinateChange φ B) = B := by
+  rw [← coordinateChange_mul, inv_mul_cancel, coordinateChange_one]
+
+/-- The transformation of a field undoes the one by the inverse coordinate. -/
+@[simp]
+theorem coordinateChange_coordinateChange_inv (φ : FormalCoordinate R) (B : VertexOperator R V) :
+    coordinateChange φ (coordinateChange φ⁻¹ B) = B := by
+  rw [← coordinateChange_mul, mul_inv_cancel, coordinateChange_one]
 
 /-- **Naturality.** A linear map which intertwines two fields intertwines their transforms. -/
 theorem comp_ncoeff_coordinateChange (φ : FormalCoordinate R) (T : V →ₗ[R] W)
