@@ -70,6 +70,9 @@ which needs the error `F(w_R)` to be small. This file proves that it is.
   and `v` bound that of `w_R` uniformly in `R` (`TauCeti.Floer.norm_fderiv_preglue_apply_le`); in
   particular it is bounded independently of `R` when the `t`-derivatives of `u` and `v` are bounded
   and `x` is a periodic orbit (`TauCeti.SymplecticForm.exists_forall_norm_fderiv_preglue_apply_le`).
+* **Reflection.** The point reflection `z ↦ -z` exchanges the two pieces: it turns the pre-glued map
+  of `u` and `v` over `x` into that of `v(-z)` and `u(-z)` over `x(-t)`
+  (`TauCeti.Floer.preglue_neg`).
 * **Locality.** For `s < -1` the Floer operator of `w_R` is that of `u` at `(s + R, t)`, and for
   `s > 1` that of `v` at `(s - R, t)`
   (`TauCeti.SymplecticForm.floerOperator_preglue_of_lt_neg_one`,
@@ -290,6 +293,17 @@ theorem preglue_of_le_neg_one (hz : z.1 ≤ -1) : preglue x u v R z = u (z + (R,
 theorem preglue_of_one_le (hz : 1 ≤ z.1) : preglue x u v R z = v (z - (R, 0)) := by
   rw [preglue, pregluingCutoff_of_one_le hz, pregluingCutoff_of_le_neg_one (by linarith)]
   simp
+
+/-- **Pre-gluing and the point reflection.** The reflection `z ↦ -z` exchanges the two pieces of a
+pre-glued map: `w_R(-z)` is the pre-glued map of the reflected pieces `v(-z)` and `u(-z)`, in this
+order, over the reversed loop `x(-t)`. -/
+theorem preglue_neg (x : ℝ → V) (u v : ℝ × ℝ → V) (R : ℝ) (z : ℝ × ℝ) :
+    preglue x u v R (-z) =
+      preglue (fun t ↦ x (-t)) (fun z ↦ v (-z)) (fun z ↦ u (-z)) R z := by
+  have h₁ : -(z + (R, 0)) = -z - (R, 0) := neg_add' _ _
+  have h₂ : -(z - (R, 0)) = -z + (R, 0) := by rw [neg_sub', sub_neg_eq_add]
+  simp only [preglue, h₁, h₂, Prod.fst_neg, Prod.snd_neg, neg_neg]
+  abel
 
 /-- The pre-glued map of an orbit `x` and of maps `u` and `v` of period one in `t` has period one
 in `t`. -/

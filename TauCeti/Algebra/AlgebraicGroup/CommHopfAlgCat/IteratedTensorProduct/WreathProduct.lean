@@ -126,11 +126,10 @@ theorem iteratedTensorProductPointsMulEquiv_mapDomain_wreathTensorPower
       BialgHom.mapDomain (a.left (a.right k)).asIso.hom.hom
         (iteratedTensorProductPointsMulEquiv R (CommAlgCat.of R A) (fun _ : κ ↦ H) p
           (a.right k)) := by
-  rw [wreathTensorPower_hom, mapDomain_eq_pointsFunctor_map _ (.of R A),
-    mapDomain_eq_pointsFunctor_map _ (.of R A), pointsFunctor_map_comp_app_apply]
-  exact (iteratedTensorProductPointsMulEquiv_map R (.of R A) (H := fun _ : κ ↦ H) _ _ k).trans
-    (congrArg _
-      (iteratedTensorProductPointsMulEquiv_reindex R (.of R A) (fun _ : κ ↦ H) a.right p k))
+  rw [wreathTensorPower_hom, _root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp,
+    MonoidHom.comp_apply,
+    iteratedTensorProductPointsMulEquiv_mapDomain_iteratedTensorProductMap,
+    iteratedTensorProductPointsMulEquiv_mapDomain_iteratedTensorProductReindex R _ fun _ : κ ↦ H]
 
 /-- **The action of the wreath product on the points of a power.** The component at `k` of
 `(a, σ) • p` is `a k • p (σ⁻¹ k)`. -/

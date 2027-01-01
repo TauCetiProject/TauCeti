@@ -15,6 +15,9 @@ its transform at `s` and the conjugate of its transform at `conj s`. The same fo
 finitely supported real weights, without any sign condition. This is the averaging used for the
 real-valued family remainder in L. Alpöge's `Deduction.Gm`
 (<https://github.com/leanprover-community/riemann-hypothesis>).
+
+If the Laplace integrand of a complex-valued function has positive real part on `(0, ∞)`, so has
+the transform (`TauCeti.HasLaplace.re_pos`).
 -/
 
 public section
@@ -48,5 +51,17 @@ theorem _root_.Finsupp.hasLaplace_sum_ofReal_re {ι : Type*} (w : ι →₀ ℝ)
   simpa only [Finsupp.sum, Complex.ofReal_sum, Complex.ofReal_mul, smul_eq_mul] using
     (hasLaplace_sum (u := w.support) fun i hi ↦ ((hs i hi).ofReal_re (hc i hi)).fun_const_smul
       (w i : ℂ))
+
+/-- **Positivity of a Laplace transform.** If the Laplace integrand `e^{−st} f(t)` of `f` has
+positive real part for every `t > 0`, then the transform of `f` at `s` has positive real part. -/
+theorem HasLaplace.re_pos {f : ℝ → ℂ} {s z : ℂ} (hf : HasLaplace f s z)
+    (hpos : ∀ t : ℝ, 0 < t → 0 < (Complex.exp (-s * t) • f t).re) : 0 < z.re := by
+  rw [← hf.integral_eq, ← RCLike.re_to_complex, ← integral_re hf.integrable]
+  refine (setIntegral_pos_iff_support_of_nonneg_ae ?_ hf.integrable.re).2 ?_
+  · filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t)
+    exact (hpos t ht).le
+  · refine lt_of_lt_of_le ?_ (measure_mono (s := Set.Ioi (0 : ℝ)) fun t (ht : 0 < t) ↦
+      ⟨(hpos t ht).ne', ht⟩)
+    simp
 
 end TauCeti

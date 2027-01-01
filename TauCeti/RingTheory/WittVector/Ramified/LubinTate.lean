@@ -15,11 +15,12 @@ import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
 # The Lubin–Tate Teichmüller lift
 
 Let `O` be a discrete valuation ring with uniformizer `π` and residue field with `q` elements, and
-let `A` be an `O`-algebra with `π = 0` in which every element has exactly one `q`-th root. Give `A`
-the `ϖ`-adic and `W_O(A)` the `(π, [ϖ])`-adic topology, and suppose that both are complete and
-Hausdorff. For a Lubin–Tate formal `O`-module, the points over `W_O(A)` reduce to the points over
-`A` by the zeroth Witt coordinate, and this reduction has exactly one `O`-linear section
-`x ↦ [x]_LT`. It is the limit of `[πⁿ]_LT([x ^ (q⁻ⁿ)])`.
+let `A` be an `O`-algebra with `π = 0`. Give `A` the `ϖ`-adic and `W_O(A)` the `(π, [ϖ])`-adic
+topology, and suppose that both are complete and Hausdorff, and that every topologically nilpotent
+element of `A` has exactly one topologically nilpotent `q`-th root, for example that `A` is perfect.
+For a Lubin–Tate formal `O`-module, the points over `W_O(A)` reduce to the points over `A` by the
+zeroth Witt coordinate, and this reduction has exactly one `O`-linear section `x ↦ [x]_LT`.
+It is the limit of `[πⁿ]_LT([x ^ (q⁻ⁿ)])`.
 
 ## Main definitions
 
@@ -73,18 +74,20 @@ variable [IsDomain O] [IsDiscreteValuationRing O] [Finite (ResidueField O)]
   (hI : IsAdic (span {algebraMap O (RamifiedWittVector π A) π, teichmuller ϖ}))
   (hϖ : IsAdic (span {ϖ}))
   (hπA : algebraMap O A π = 0)
-  (hA : Function.Bijective fun x : A ↦ x ^ Nat.card (ResidueField O))
+  (hinj : Set.InjOn (fun x : A ↦ x ^ Nat.card (ResidueField O)) {x | IsTopologicallyNilpotent x})
+  (hroot : ∀ x : A, IsTopologicallyNilpotent x → ∃ y, y ^ Nat.card (ResidueField O) = x)
 
 local notation "hπ" => Iff.mpr (IsDiscreteValuationRing.irreducible_iff_uniformizer π) Fact.out
 
 /-- The **Lubin–Tate Teichmüller lift** `x ↦ [x]_LT`: the `O`-linear section of the reduction of
-points of a Lubin–Tate formal module along `W_O(A) → A`, where `π = 0` in `A`, the `q`-power map of
-`A` is bijective, and `W_O(A)` and `A` are complete and Hausdorff for the `(π, [ϖ])`-adic and the
-`ϖ`-adic topology. -/
+points of a Lubin–Tate formal module along `W_O(A) → A`, where `π = 0` in `A`, every topologically
+nilpotent element of `A` has exactly one topologically nilpotent `q`-th root, and `W_O(A)` and `A`
+are complete and Hausdorff for the `(π, [ϖ])`-adic and the `ϖ`-adic topology. -/
 def teichmullerLift
     (hI : IsAdic (span {algebraMap O (W A) π, teichmuller ϖ})) (hϖ : IsAdic (span {ϖ}))
     (hπA : algebraMap O A π = 0)
-    (hA : Function.Bijective fun x : A ↦ x ^ Nat.card (ResidueField O)) :
+    (hinj : Set.InjOn (fun x : A ↦ x ^ Nat.card (ResidueField O)) {x | IsTopologicallyNilpotent x})
+    (hroot : ∀ x : A, IsTopologicallyNilpotent x → ∃ y, y ^ Nat.card (ResidueField O) = x) :
     letI := (hg.formalModule hπ).isComm
     letI := (hg.formalModule hπ).topNilpotentPointModule A
     letI := (hg.formalModule hπ).topNilpotentPointModule (W A)
@@ -102,7 +105,7 @@ def teichmullerLift
       rw [coe_ghostComponentZeroContinuousAlgHom]
       exact exists_ker_ghostComponent_zero_pow_subset hI hU)
     hf.isOpenMap hf.surjective
-    (hg.bijective_act_uniformizer hπ hπA hA)
+    (hg.bijective_act_uniformizer hπ hπA hinj hroot)
 
 /-- The Lubin–Tate lift is the unique linear section of the zeroth coordinate. -/
 theorem eq_teichmullerLift
@@ -111,7 +114,7 @@ theorem eq_teichmullerLift
       letI := (hg.formalModule hπ).topNilpotentPointModule (W A)
       (hg.formalGroup hπ).TopNilpotentPoint A →ₗ[O] (hg.formalGroup hπ).TopNilpotentPoint (W A))
     (hs : ∀ x, (s x).val.coeff 0 = x.val) :
-    s = hg.teichmullerLift hI hϖ hπA hA := by
+    s = hg.teichmullerLift hI hϖ hπA hinj hroot := by
   rw [teichmullerLift]
   refine (hg.formalModule hπ).eq_topNilpotentPointLift _ _ _ _ _ _ s fun x ↦
     TopNilpotentPoint.ext ?_
@@ -120,7 +123,7 @@ theorem eq_teichmullerLift
 /-- The zeroth Witt coordinate of `[x]_LT` is `x`. -/
 @[simp]
 theorem coeff_zero_val_teichmullerLift (x : (hg.formalGroup hπ).TopNilpotentPoint A) :
-    (hg.teichmullerLift hI hϖ hπA hA x).val.coeff 0 = x.val := by
+    (hg.teichmullerLift hI hϖ hπA hinj hroot x).val.coeff 0 = x.val := by
   rw [← ghostComponentZeroContinuousAlgHom_apply hI hϖ hπA,
     ← TopNilpotentPoint.val_map]
   rw [teichmullerLift]
@@ -128,7 +131,8 @@ theorem coeff_zero_val_teichmullerLift (x : (hg.formalGroup hπ).TopNilpotentPoi
     ((hg.formalModule hπ).map_topNilpotentPointLift _ _ _ _ _ _ x)
 
 /-- The Lubin–Tate Teichmüller lift is injective. -/
-theorem teichmullerLift_injective : Function.Injective (hg.teichmullerLift hI hϖ hπA hA) := by
+theorem teichmullerLift_injective :
+    Function.Injective (hg.teichmullerLift hI hϖ hπA hinj hroot) := by
   rw [teichmullerLift]
   exact (hg.formalModule hπ).topNilpotentPointLift_injective _ _ _ _ _ _
 
@@ -139,7 +143,7 @@ theorem tendsto_pow_smul_teichmullerLift {x : (hg.formalGroup hπ).TopNilpotentP
     (ht : ∀ n, (t n).val.coeff 0 ^ q ^ n = x.val) :
     letI := (hg.formalModule hπ).isComm
     letI := (hg.formalModule hπ).topNilpotentPointModule (W A)
-    Tendsto (fun n ↦ π ^ n • t n) atTop (𝓝 (hg.teichmullerLift hI hϖ hπA hA x)) := by
+    Tendsto (fun n ↦ π ^ n • t n) atTop (𝓝 (hg.teichmullerLift hI hϖ hπA hinj hroot x)) := by
   let _ := (hg.formalModule hπ).isComm
   let _ := (hg.formalModule hπ).topNilpotentPointModule A
   let _ := (hg.formalModule hπ).topNilpotentPointModule (W A)
@@ -156,14 +160,18 @@ theorem tendsto_pow_smul_teichmullerLift {x : (hg.formalGroup hπ).TopNilpotentP
 /-- All Witt coordinates of `[x]_LT` are topologically nilpotent. -/
 theorem isTopologicallyNilpotent_coeff_val_teichmullerLift
     (x : (hg.formalGroup hπ).TopNilpotentPoint A) (n : ℕ) :
-    IsTopologicallyNilpotent ((hg.teichmullerLift hI hϖ hπA hA x).val.coeff n) := by
+    IsTopologicallyNilpotent ((hg.teichmullerLift hI hϖ hπA hinj hroot x).val.coeff n) := by
   let _ := (hg.formalModule hπ).isComm
   let _ := (hg.formalModule hπ).topNilpotentPointModule (W A)
-  have hroot (k : ℕ) : ∃ y : A, y ^ q ^ k = x.val := by
-    simpa only [pow_iterate] using hA.surjective.iterate k x.val
-  choose y hy using hroot
-  have hyn (k : ℕ) : IsTopologicallyNilpotent (y k) :=
-    (isTopologicallyNilpotent_pow_iff (pow_ne_zero k Nat.card_pos.ne')).1 (hy k ▸ x.hasEval)
+  have hroots (k : ℕ) : ∃ y : A, IsTopologicallyNilpotent y ∧ y ^ q ^ k = x.val := by
+    induction k with
+    | zero => exact ⟨x.val, x.hasEval, by simp⟩
+    | succ k ih =>
+      obtain ⟨y, hy, hyx⟩ := ih
+      obtain ⟨z, rfl⟩ := hroot y hy
+      exact ⟨z, (isTopologicallyNilpotent_pow_iff Nat.card_pos.ne').1 hy, by
+        rw [pow_succ', pow_mul, hyx]⟩
+  choose y hyn hy using hroots
   let t (k : ℕ) : (hg.formalGroup hπ).TopNilpotentPoint (W A) := ⟨teichmuller (y k),
     (isTopologicallyNilpotent_iff_coeff_zero hI hϖ hπA).2 (by simpa using hyn k)⟩
   let J : Ideal A := topologicalNilradical A
@@ -178,7 +186,7 @@ theorem isTopologicallyNilpotent_coeff_val_teichmullerLift
             (IsTopologicallyNilpotent.mem_topologicalNilradical_iff.2 (hyn k)), teichmuller_zero]
   have hlim := ((continuous_coeff hI hϖ hπA n).comp
     TopNilpotentPoint.continuous_val).tendsto _ |>.comp
-      (hg.tendsto_pow_smul_teichmullerLift hI hϖ hπA hA (x := x) (t := t)
+      (hg.tendsto_pow_smul_teichmullerLift hI hϖ hπA hinj hroot (x := x) (t := t)
         (by simpa [t] using hy))
   apply IsTopologicallyNilpotent.mem_topologicalNilradical_iff.1
   apply TauCeti.isClosed_topologicalNilradical.mem_of_tendsto hlim
@@ -194,7 +202,7 @@ theorem val_teichmullerLift_eq_twistedTeichmuller {Q : Polynomial O}
     [Fact (Q.map (Ideal.Quotient.mk (span {π})) = Polynomial.X ^ q)]
     (hQ : IsLubinTateSeries π q (Q : PowerSeries O))
     (x : (hQ.formalGroup hπ).TopNilpotentPoint A) :
-    (hQ.teichmullerLift hI hϖ hπA hA x).val = twistedTeichmuller Q x.val := by
+    (hQ.teichmullerLift hI hϖ hπA hinj hroot x).val = twistedTeichmuller Q x.val := by
   -- FormalGroupHom.val_toTopNilpotentPointHom evaluates the series with discrete coefficients.
   let _ : UniformSpace O := ⊥
   let _ := (hQ.formalModule hπ).isComm
@@ -202,7 +210,7 @@ theorem val_teichmullerLift_eq_twistedTeichmuller {Q : Polynomial O}
   let _ := (hQ.formalModule hπ).topNilpotentPointModule (W A)
   have hX := hQ.map_formalModule_act_uniformizer hπ hπA
   obtain ⟨y, rfl⟩ := ((hQ.formalModule hπ).universalCoverProj_zero_bijective
-    (hQ.bijective_act_uniformizer hπ hπA hA)).surjective x
+    (hQ.bijective_act_uniformizer hπ hπA hinj hroot)).surjective x
   let c (n : ℕ) : (hQ.formalGroup hπ).TopNilpotentPoint (W A) :=
     ⟨twistedTeichmuller Q ((y : ℕ → (hQ.formalGroup hπ).TopNilpotentPoint A) n).val,
       (isTopologicallyNilpotent_iff_coeff_zero hI hϖ hπA).2 (by
@@ -217,7 +225,7 @@ theorem val_teichmullerLift_eq_twistedTeichmuller {Q : Polynomial O}
       rw [FormalModule.smul_topNilpotentPoint, FormalGroupHom.val_toTopNilpotentPointHom,
         hQ.formalModule_act_uniformizer, PowerSeries.eval₂_coe, ← Polynomial.aeval_def]
       exact h
-  have h : hQ.teichmullerLift hI hϖ hπA hA
+  have h : hQ.teichmullerLift hI hϖ hπA hinj hroot
       (TopNilpotentPoint.map _ (ghostComponentZeroContinuousAlgHom hI hϖ hπA) (c 0)) = c 0 := by
     rw [teichmullerLift]
     exact (hQ.formalModule hπ).topNilpotentPointLift_map_coe_zero _ _ _ _ _ _ ⟨c, hc⟩

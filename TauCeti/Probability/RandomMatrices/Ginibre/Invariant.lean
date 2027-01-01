@@ -7,20 +7,28 @@ module
 
 public import TauCeti.Probability.RandomMatrices.Ginibre.Basic
 import Mathlib.LinearAlgebra.Matrix.Vec
+import TauCeti.Probability.Distributions.MatrixNormal.Independence
+import TauCeti.Probability.Distributions.MatrixNormal.Transport
 
 /-!
-# Symmetries of Ginibre and complex Gaussian Gram laws
+# Linear images of Ginibre matrices and symmetries of complex Gaussian Gram laws
 
 A rectangular standard complex Ginibre matrix is invariant under multiplication by deterministic
 unitaries on either side. More generally, rectangular matrices with orthonormal rows on the left
 and orthonormal columns on the right send it to the standard law in the target shape. Its Gram
 matrix therefore has a unitary-conjugation-invariant law and obeys orthonormal compression.
+The real Ginibre law has the same invariance under real matrices with orthonormal rows on the left
+and orthonormal columns on the right. More generally, for a real Ginibre matrix `Ω`, the product
+`D * Ω` is matrix normal with row covariance `D * Dᵀ` and identity column covariance. The images
+`D * Ω` and `C * Ω` are independent when `D * Cᵀ = 0`. These real results follow from matrix normal
+transport and independence.
+
 Transpose swaps the dimensions of the real and of the complex Ginibre law, and so does conjugate
 transpose in the complex case; the companion Gram matrix
 `Xᴴ * X` has the Gaussian Gram law with dimension and sample size exchanged.
-The proofs use the proper complex Gaussian covariance transformation under the vectorized
-matrix map `X ↦ U * X * V`. The invariance is stated both as equality of pushforward measures
-and for random matrices with the prescribed law.
+The complex invariance proofs use the proper complex Gaussian covariance transformation under the
+vectorized matrix map `X ↦ U * X * V`. The invariance is stated both as equality of pushforward
+measures and for random matrices with the prescribed law.
 
 ## References
 
@@ -108,6 +116,33 @@ theorem map_mul_mul_ginibreComplex_of_mul_conjTranspose_eq_one_of_conjTranspose_
   rw [he]
   exact h'
 
+/-- Multiplication by rectangular matrices with orthonormal rows on the left and
+orthonormal columns on the right sends a real Ginibre law to the smaller shape. -/
+theorem _root_.Matrix.map_mul_mul_ginibreReal_of_mul_transpose_eq_one_of_transpose_mul_eq_one
+    {m n m' n' : ℕ} (U : Matrix (Fin m') (Fin m) ℝ) (V : Matrix (Fin n) (Fin n') ℝ)
+    (hU : U * Uᵀ = 1) (hV : Vᵀ * V = 1) :
+    (ginibreReal m n).map (fun X ↦ U * X * V) = ginibreReal m' n' := by
+  simpa [ginibreReal_def, hU, hV] using map_mul_mul_add_matrixNormalMeasure
+    (0 : Matrix (Fin m) (Fin n) ℝ) Matrix.PosSemidef.one Matrix.PosSemidef.one U V 0
+
+/-- Left multiplication by `D` gives independent Gaussian columns of covariance `D * Dᵀ`. -/
+theorem _root_.Matrix.hasLaw_mul_ginibreReal {m : Type*} [Fintype m] [DecidableEq m]
+    {n l : ℕ} (D : Matrix m (Fin n) ℝ) :
+    HasLaw (fun Ω ↦ D * Ω) (matrixNormalMeasure 0 (D * Dᵀ) 1) (ginibreReal n l) := by
+  have h := HasLaw.id (μ := matrixNormalMeasure (0 : Matrix (Fin n) (Fin l) ℝ) 1 1)
+  simpa [ginibreReal_def] using h.matrixNormal_mul_mul_add
+      Matrix.PosSemidef.one Matrix.PosSemidef.one D (1 : Matrix (Fin l) (Fin l) ℝ) 0
+
+/-- Left images of a real Ginibre matrix are independent when the two row spaces are
+orthogonal. -/
+theorem indepFun_mul_mul_ginibreReal_of_mul_transpose_eq_zero {m r : Type*} [Finite m]
+    [Finite r] {n l : ℕ} {D : Matrix m (Fin n) ℝ} {C : Matrix r (Fin n) ℝ}
+    (h : D * Cᵀ = 0) : IndepFun (fun Ω ↦ D * Ω) (fun Ω ↦ C * Ω) (ginibreReal n l) := by
+  simpa [ginibreReal_def] using
+    (Matrix.indepFun_mul_mul_matrixNormalMeasure_iff (0 : Matrix (Fin n) (Fin l) ℝ)
+      Matrix.PosSemidef.one Matrix.PosSemidef.one D (1 : Matrix (Fin l) (Fin l) ℝ) C
+      (1 : Matrix (Fin l) (Fin l) ℝ)).2 (.inl (by simpa using h))
+
 /-- Left and right unitary multiplication preserve the rectangular complex Ginibre law. -/
 theorem map_unitary_mul_mul_ginibreComplex (m n : ℕ)
     (U : Matrix (Fin m) (Fin m) ℂ) (V : Matrix (Fin n) (Fin n) ℂ)
@@ -146,6 +181,27 @@ namespace ProbabilityTheory
 open TauCeti.Probability
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {m n : ℕ}
+
+/-- Orthonormal rows on the left and orthonormal columns on the right preserve the real
+Ginibre law in the target shape. -/
+theorem HasLaw.mul_mul_ginibreReal_of_mul_transpose_eq_one_of_transpose_mul_eq_one
+    {m' n' : ℕ}
+    {X : Ω → Matrix (Fin m) (Fin n) ℝ} (hX : HasLaw X (ginibreReal m n) P)
+    (U : Matrix (Fin m') (Fin m) ℝ) (V : Matrix (Fin n) (Fin n') ℝ)
+    (hU : U * Uᵀ = 1) (hV : Vᵀ * V = 1) :
+    HasLaw (fun ω ↦ U * X ω * V) (ginibreReal m' n') P :=
+  (HasLaw.mk (by fun_prop)
+    (map_mul_mul_ginibreReal_of_mul_transpose_eq_one_of_transpose_mul_eq_one
+      U V hU hV)).comp hX
+
+/-- Projecting the columns of a real Ginibre matrix onto an orthonormal frame gives a real
+Ginibre matrix in the frame coordinates. -/
+theorem _root_.TauCeti.Probability.hasLaw_transpose_mul_ginibreReal {n r l : ℕ}
+    {V : Matrix (Fin n) (Fin r) ℝ}
+    (hV : Vᵀ * V = 1) :
+    HasLaw (fun Ω ↦ Vᵀ * Ω) (ginibreReal r l) (ginibreReal n l) := by
+  simpa using HasLaw.id.mul_mul_ginibreReal_of_mul_transpose_eq_one_of_transpose_mul_eq_one
+    Vᵀ (1 : Matrix (Fin l) (Fin l) ℝ) (by rwa [Matrix.transpose_transpose]) (by simp)
 
 /-- Transposing a complex Ginibre random matrix swaps its row and column dimensions. -/
 theorem HasLaw.transpose_ginibreComplex {X : Ω → Matrix (Fin m) (Fin n) ℂ}

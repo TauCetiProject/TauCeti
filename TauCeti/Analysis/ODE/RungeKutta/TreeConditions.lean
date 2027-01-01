@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.ODE.RungeKutta.ElementaryWeights
 public import TauCeti.Analysis.ODE.RungeKutta.SimplifyingAssumptions
+import Mathlib.LinearAlgebra.Vandermonde
 
 /-!
 # The tree conditions of a Runge–Kutta method
@@ -45,6 +46,10 @@ bushy trees give the quadrature conditions `B(p)`, and the tall trees give
 * `TauCeti.ButcherTableau.TreeConditions.simplifyingB`,
   `TauCeti.ButcherTableau.quadrature_of_treeConditions`: under `c = A 𝟙`, the tree conditions
   through `p` give `B(p)` and `bᵀ A^(k - 1) 𝟙 = 1 / k!` for `1 ≤ k ≤ p`.
+* `TauCeti.ButcherTableau.TreeConditions.sum_b_mul_sum_pow_mul_sum`: the condition of the tree
+  whose root has `k` leaves and one child with `q` leaves.
+* `TauCeti.ButcherTableau.TreeConditions.simplifyingC`: for nodes `c = A 𝟙` and `η ≥ s - 1`, the
+  tree conditions through `s + η` give `C(η)`.
 
 ## References
 
@@ -56,7 +61,7 @@ bushy trees give the quadrature conditions `B(p)`, and the tall trees give
 
 public section
 
-open Matrix
+open Finset Matrix
 
 namespace TauCeti
 
@@ -214,6 +219,57 @@ theorem quadrature_of_treeConditions (hc : ∀ i, T.c i = ∑ j, T.A i j)
   refine ⟨simplifyingB_iff.1 (hp.simplifyingB hc), fun k hk hkp ↦ ?_⟩
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hk
   exact hp.dotProduct_pow_mulVec_one (Nat.lt_of_succ_le hkp)
+
+/-- The condition of the tree whose root has `k` leaves and one child with `q` leaves: the tree
+conditions through `p` give
+`∑ i, b i * (∑ l, A i l) ^ k * ∑ j, A i j * (∑ l, A j l) ^ q = 1 / ((q + 1) * (k + q + 2))` for
+`k + q + 2 ≤ p`. -/
+theorem TreeConditions.sum_b_mul_sum_pow_mul_sum (hT : T.TreeConditions p) {k q : ℕ}
+    (hkq : k + q + 2 ≤ p) :
+    ∑ i, T.b i * (∑ l, T.A i l) ^ k * ∑ j, T.A i j * (∑ l, T.A j l) ^ q =
+      1 / (((q : ℝ) + 1) * (k + q + 2)) := by
+  let t : ButcherTree :=
+    ButcherTree.node (ButcherTree.bushy q ::ₘ Multiset.replicate k (ButcherTree.node 0))
+  have horder : t.order = k + q + 2 := by
+    simp [t]
+    ring
+  have hdensity : (t.density : ℝ) = (q + 1) * (k + q + 2) := by
+    simp [t]
+    ring
+  have hweight : t.weight T =
+      ∑ i, T.b i * (∑ l, T.A i l) ^ k * ∑ j, T.A i j * (∑ l, T.A j l) ^ q := by
+    rw [ButcherTree.weight_node]
+    refine sum_congr rfl fun i _ ↦ ?_
+    simp only [Multiset.map_cons, Multiset.prod_cons, ButcherTree.stageWeight_out_bushy,
+      Multiset.map_replicate, Multiset.prod_replicate, ButcherTree.stageWeight_out_node,
+      Multiset.map_zero, Multiset.prod_zero, mul_one]
+    ring
+  rw [← hweight, treeConditions_iff.1 hT t (horder.trans_le hkq), hdensity]
+
+/-- **The tree conditions give the simplifying assumption `C(η)`.** If an `s`-stage tableau with
+nodes `c = A 𝟙` satisfies the tree conditions through `s + η` with `η ≥ s - 1`, then it satisfies
+`C(η)`: order `2 s` gives `C(s)`, and order `2 s - 1` gives `C(s - 1)`. -/
+theorem TreeConditions.simplifyingC {η : ℕ} (hT : T.TreeConditions (s + η)) (hη : s ≤ η + 1)
+    (hc : ∀ i, T.c i = ∑ j, T.A i j) : T.SimplifyingC η := by
+  -- The quadrature conditions make the nodes distinct and the weights positive.
+  have hB : T.SimplifyingB (2 * s - 1) := (hT.simplifyingB hc).mono (by omega)
+  refine simplifyingC_iff.2 fun q hq i ↦ ?_
+  have hzero : (fun i ↦ T.b i * (∑ j, T.A i j * T.c j ^ q - T.c i ^ (q + 1) / (q + 1))) = 0 := by
+    refine Matrix.eq_zero_of_forall_pow_sum_mul_pow_eq_zero hB.injective_c fun k ↦ ?_
+    have h₁ := hT.sum_b_mul_sum_pow_mul_sum (k := k) (q := q) (by omega)
+    have h₂ := simplifyingB_iff.1 (hT.simplifyingB hc) (k + (q + 1)) (by omega)
+    simp only [← hc] at h₁
+    calc ∑ i, T.b i * (∑ j, T.A i j * T.c j ^ q - T.c i ^ (q + 1) / (q + 1)) * T.c i ^ (k : ℕ)
+        = ∑ i, T.b i * T.c i ^ (k : ℕ) * ∑ j, T.A i j * T.c j ^ q -
+            (∑ i, T.b i * T.c i ^ ((k : ℕ) + (q + 1))) / (q + 1) := by
+          rw [sum_div, ← sum_sub_distrib]
+          exact sum_congr rfl fun i _ ↦ by ring
+      _ = 0 := by
+          rw [h₁, h₂]
+          push_cast
+          field_simp
+          ring
+  exact sub_eq_zero.1 ((mul_eq_zero.1 (congrFun hzero i)).resolve_left (hB.b_pos i).ne')
 
 end ButcherTableau
 

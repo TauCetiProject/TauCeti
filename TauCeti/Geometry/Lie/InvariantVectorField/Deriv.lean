@@ -217,6 +217,15 @@ theorem invariantDeriv_cons_left (X : GroupLieAlgebra I G) (w v : List (GroupLie
   simp [invariantDeriv_def]
 
 omit [LieGroup I ∞ G] in
+/-- With no left derivatives, `R_{Y :: v} f = R_Y (R_v f)` for every function `f`; compare
+`TauCeti.invariantDeriv_cons_right`, which allows left derivatives but needs `f` smooth. -/
+theorem invariantDeriv_nil_cons (Y : GroupLieAlgebra I G) (v : List (GroupLieAlgebra I G))
+    (f : G → F) :
+    invariantDeriv [] (Y :: v) f =
+      frameDeriv I mulInvariantVectorField Y (invariantDeriv [] v f) := by
+  simp [invariantDeriv_def]
+
+omit [LieGroup I ∞ G] in
 /-- The derivative `L_w R_v` of a right derivative `R_X f`. -/
 theorem invariantDeriv_frameDeriv_mulInvariantVectorField (w v : List (GroupLieAlgebra I G))
     (X : GroupLieAlgebra I G) (f : G → F) :

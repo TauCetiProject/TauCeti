@@ -64,6 +64,8 @@ solutions of the KdV equation.
 
 * `IsSl2Triple.miura_mem_ker_ad_e` and `IsSl2Triple.map_miura`: on the elements of nonnegative
   weight its values are canonical representatives, and it is natural in the differential algebra.
+* `IsSl2Triple.miura_eq_sum_normalFormCoordinates`: its values in the coordinates of a basis of
+  `ker (ad e)`.
 * `IsSl2Triple.miura_eq_miura_iff_existsUnique`: for `u` of nonnegative weight, `u` and `u'` have
   the same Miura transform exactly when a unique exponential gauge transformation relates their
   connections.
@@ -161,6 +163,19 @@ theorem map_miura {δ} {B' : Type*} [CommRing B'] [Algebra K B'] {δ' : Derivati
   simp only [miura_def, map_sub, t.map_normalForm g hg (a := 1 ⊗ₜ f + u)
     (by rwa [add_sub_cancel_left]), map_add, ExtendScalars.map_apply_tmul, map_one,
     LieHom.id_apply]
+
+/-- **The Miura transform in coordinates.** For a family `a` of nonnegative weight, the coordinates
+of the Miura transform of `∑ j, y j ⊗ a j` in a basis `p` of `ker (ad e)` are the coordinates of the
+normal form of the connection `δ + f + ∑ j, y j ⊗ a j`. -/
+theorem miura_eq_sum_normalFormCoordinates {μ ν : Type*} [Fintype μ] [Fintype ν]
+    (p : Module.Basis ν K (ad K 𝔤 e).ker) {a : μ → 𝔤}
+    (ha : ∀ j, a j ∈ (LieFiltration.ofEigenspaceAd K h).layer 0) (y : μ → B) :
+    t.miura δ (∑ j, y j ⊗ₜ a j) =
+      ∑ j, t.normalFormCoordinates δ p (sliceConnection f a y) j ⊗ₜ (p j : 𝔤) := by
+  refine add_left_cancel (a := (1 : B) ⊗ₜ[K] f) ?_
+  rw [t.one_tmul_f_add_miura, ← sliceConnection_def, ← sliceConnection_def]
+  exact (t.sliceConnection_normalFormCoordinates δ p
+    (sliceConnection_sub_mem_baseChange f ha y)).symm
 
 /-! ### The fibres of the Miura transformation -/
 
@@ -376,10 +391,8 @@ theorem miura_add_smul_one_tmul_coroot (i : b.support) (u : B ⊗[K] H) {s : B}
   obtain ⟨x, hx, hxf⟩ := t.exists_mem_rootSpace_lie_eq_coroot i
   have hlie (y : H) : ⁅(y : 𝔤), x⁆ = (rootSystem H).root i y • x := by
     simpa using lie_eq_smul_of_mem_rootSpace hx y
-  have hx2 : x ∈ (LieFiltration.ofEigenspaceAd K
-      ((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤)).layer 2 :=
-    LieFiltration.eigenspace_ad_le_ofEigenspaceAd_layer _ le_rfl
-      (by simp [hlie, root_apply_twoWeylVector_flip b i.property])
+  have hx2 := b.mem_ofEigenspaceAd_twoWeylVector_flip_layer_two_of_mem_rootSpace
+    (support_subset_posRoots _ b i.property) hx
   rw [← hxf]
   refine t.miura_add_smul_one_tmul_lie δ hx2 ?_ ?_ (H.baseChange_subtype_lie_one_tmul hlie u) hs
   · have h2 := (rootSystem H).root_coroot_two i

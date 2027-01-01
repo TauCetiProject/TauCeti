@@ -5,13 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.Real.PositiveZero
+public import TauCeti.Analysis.SpecialFunctions.Bessel.J.Normalized
 public import TauCeti.Analysis.SpecialFunctions.Bessel.J.Real
 import TauCeti.Analysis.Analytic.IsolatedZeros
 import TauCeti.Analysis.ODE.Sturm
 import TauCeti.Analysis.SpecialFunctions.Bessel.Basic
 import TauCeti.Analysis.SpecialFunctions.Bessel.ContinuedFraction
 import TauCeti.Analysis.SpecialFunctions.Bessel.J.Basic
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
 # The positive zeros of the Bessel function `J_ν`
@@ -37,6 +40,8 @@ them. This includes the orders `ν < 0`, where `J_ν` itself need not be bounded
 
 * `Complex.besselJ_add_one_ne_zero_of_eq_zero`: `J_ν` and `J_{ν+1}` have no common zero `z ≠ 0`.
 * `Complex.deriv_besselJ_ne_zero_of_eq_zero`: the zeros of `J_ν` in the slit plane are simple.
+* `TauCeti.deriv_besselJNormalized_ne_zero_of_eq_zero` proves simplicity for `𝔧_ν` whenever
+  the complex order `ν` is not a negative integer.
 * `Complex.finite_setOf_norm_le_and_besselJ_eq_zero`: a disc contains finitely many zeros of `J_ν`.
 * `Real.exists_mem_Ioo_eq_zero_of_bessel_ode`, `Real.infinite_setOf_eq_zero_of_bessel_ode`: a zero
   in `(a, e^π a)`, and infinitely many positive zeros, for every real solution of Bessel's
@@ -86,6 +91,31 @@ theorem deriv_besselJ_ne_zero_of_eq_zero {ν z : ℂ} (hz : z ∈ slitPlane) (h 
   rw [deriv_besselJ ν hz, h, mul_zero, zero_sub, neg_ne_zero]
   exact besselJ_add_one_ne_zero_of_eq_zero (slitPlane_ne_zero hz) h
 
+end Complex
+
+namespace TauCeti
+
+open Complex
+
+/-- The zeros of `𝔧_ν` are simple, for every complex `ν` that is not a negative integer. -/
+theorem deriv_besselJNormalized_ne_zero_of_eq_zero {ν z : ℂ} (hν : Gamma (ν + 1) ≠ 0)
+    (h : besselJNormalized ν z = 0) : deriv (besselJNormalized ν) z ≠ 0 := by
+  have hz : z ≠ 0 := by
+    rintro rfl
+    exact one_ne_zero ((besselJNormalized_zero_right hν).symm.trans h)
+  have hν1 : ν + 1 ≠ 0 := fun h0 ↦ hν (by rw [h0, Gamma_zero])
+  have hν2 : Gamma (ν + 1 + 1) ≠ 0 := by
+    rw [Gamma_add_one _ hν1]
+    exact mul_ne_zero hν1 hν
+  have hJ := besselJ_add_one_ne_zero_of_eq_zero hz ((besselJNormalized_eq_zero_iff hν hz).1 h)
+  rw [deriv_besselJNormalized]
+  exact mul_ne_zero (neg_ne_zero.2 (div_ne_zero hz (mul_ne_zero two_ne_zero hν1)))
+    ((besselJNormalized_eq_zero_iff hν2 hz).not.2 hJ)
+
+end TauCeti
+
+namespace Complex
+
 /-- A disc contains only finitely many zeros of `J_ν`, for every complex order `ν`. -/
 theorem finite_setOf_norm_le_and_besselJ_eq_zero (ν : ℂ) (R : ℝ) :
     {z | ‖z‖ ≤ R ∧ besselJ ν z = 0}.Finite := by
@@ -102,6 +132,21 @@ theorem finite_setOf_norm_le_and_besselJ_eq_zero (ν : ℂ) (R : ℝ) :
   have hJ := hz.2
   rw [besselJ_eq_cpow_mul_besselJEntire] at hJ
   exact (mul_eq_zero.1 hJ).resolve_left (by simp [cpow_eq_zero_iff, hz₀])
+
+open MeasureTheory in
+/-- For `z ≠ 0`, the integral `∫₀¹ t |J_ν(zt)|² dt` is positive when it converges. -/
+theorem integral_mul_norm_besselJ_sq_pos {ν z : ℂ} (hz : z ≠ 0)
+    (hi : IntervalIntegrable (fun t : ℝ ↦ t * ‖besselJ ν (z * t)‖ ^ 2) volume 0 1) :
+    0 < ∫ t in (0 : ℝ)..1, t * ‖besselJ ν (z * t)‖ ^ 2 := by
+  -- The integrand vanishes at finitely many points of `(0, 1)` only.
+  have hfin : {t : ℝ | t ∈ Ioo 0 1 ∧ besselJ ν (z * t) = 0}.Finite := by
+    refine ((finite_setOf_norm_le_and_besselJ_eq_zero ν ‖z‖).preimage
+      ((mul_right_injective₀ hz).comp ofReal_injective).injOn).subset fun t ht ↦ ⟨?_, ht.2⟩
+    rw [Function.comp_apply, norm_mul, norm_real, Real.norm_of_nonneg ht.1.1.le]
+    exact mul_le_of_le_one_right (norm_nonneg z) ht.1.2.le
+  apply TauCeti.intervalIntegral.integral_pos_of_ae_pos (by simp [Real.volume_Ioo]) hi
+  filter_upwards [ae_restrict_mem measurableSet_Ioo, hfin.countable.ae_notMem _] with t ht hn
+  exact mul_pos ht.1 (pow_pos (norm_pos_iff.mpr fun h ↦ hn ⟨ht, h⟩) 2)
 
 end Complex
 

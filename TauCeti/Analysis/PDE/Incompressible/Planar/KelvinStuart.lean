@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.PlaneWave
 
@@ -31,11 +34,16 @@ The stream function grows like the absolute vertical coordinate plus a constant.
 along every approach to either end of the strip, even when the horizontal coordinate varies
 without a limit.
 
+For `ε² < 1`, differentiating the stream function gives a velocity field whose
+squared speed is at most `1 / (1 - ε²)` everywhere on the plane.
+
 ## Main results
 
 * `TauCeti.contDiff_kelvinStuart`: `ψ_ε` is smooth, indeed analytic, on the plane.
 * `TauCeti.hasGradientAt_kelvinStuart`: `∇ψ_ε = (-ε sin x, sinh y) / (cosh y + ε cos x)`.
 * `TauCeti.norm_gradient_kelvinStuart_le`: the velocity is bounded by `(1 + |ε|) / (1 - |ε|)`.
+* `TauCeti.kelvinStuart_velocity`: the velocity components as coordinate derivatives.
+* `Real.kelvinStuart_speed_sq_le`: `(1 - ε²) |u|² ≤ 1` for the velocity `u`, for every `ε`.
 * `TauCeti.laplacian_kelvinStuart`: `Δψ_ε = (1 - ε²) / (cosh y + ε cos x)²`.
 * `TauCeti.neg_laplacian_kelvinStuart`: the Liouville equation `-Δψ_ε = -exp (-2 ψ_ε)`.
 * `TauCeti.periodic_kelvinStuart`: `ψ_ε` is `2π`-periodic in the horizontal coordinate.
@@ -274,4 +282,38 @@ theorem neg_laplacian_kelvinStuart (hε : ε ^ 2 < 1) (p : EuclideanSpace ℝ (F
     -Δ (kelvinStuart ε) p = -exp (-2 * kelvinStuart ε p) := by
   rw [laplacian_kelvinStuart hε, exp_neg_two_mul_kelvinStuart hε]
 
+/-- The steady velocity components of the Kelvin–Stuart row, in the convention
+`(∂y ψ, -∂x ψ)`. The normalization factor cancels from both derivatives. -/
+theorem kelvinStuart_velocity (hε : ε ^ 2 < 1) (x y : ℝ) :
+    deriv (fun t => kelvinStuart ε !₂[x, t]) y = sinh y / (cosh y + ε * cos x) ∧
+    -deriv (fun t => kelvinStuart ε !₂[t, y]) x = ε * sin x / (cosh y + ε * cos x) := by
+  have hs := (sqrt_pos.2 (sub_pos.mpr hε)).ne'
+  have hn := div_ne_zero (cosh_add_mul_cos_pos hε x y).ne' hs
+  simp only [kelvinStuart_def, Matrix.cons_val_zero, Matrix.cons_val_one]
+  constructor
+  · rw [((((hasDerivAt_cosh y).add_const (ε * cos x)).div_const √(1 - ε ^ 2)).log hn).deriv]
+    field_simp
+  · rw [(((((hasDerivAt_cos x).const_mul ε).const_add (cosh y)).div_const
+        √(1 - ε ^ 2)).log hn).deriv]
+    field_simp
+
 end TauCeti
+
+namespace Real
+
+/-- A uniform bound on the squared speed of the Kelvin–Stuart flow. -/
+theorem kelvinStuart_speed_sq_le (ε x y : ℝ) :
+    (1 - ε ^ 2) * ((deriv (fun t => kelvinStuart ε !₂[x, t]) y) ^ 2 +
+      (-deriv (fun t => kelvinStuart ε !₂[t, y]) x) ^ 2) ≤ 1 := by
+  by_cases hε : ε ^ 2 < 1
+  · obtain ⟨hu, hv⟩ := TauCeti.kelvinStuart_velocity hε x y
+    rw [hu, hv, div_pow, div_pow, ← add_div, ← mul_div_assoc]
+    refine div_le_one_of_le₀ ?_ (sq_nonneg _)
+    have h := add_nonneg (sq_nonneg (ε * cosh y + cos x))
+      (sq_nonneg ((1 - ε ^ 2) * sin x))
+    linear_combination h - (1 - ε ^ 2) * cosh_sq_sub_sinh_sq y +
+      (1 - ε ^ 2) * sin_sq_add_cos_sq x
+  · exact (mul_nonpos_of_nonpos_of_nonneg (sub_nonpos.mpr (le_of_not_gt hε))
+      (by positivity)).trans zero_le_one
+
+end Real

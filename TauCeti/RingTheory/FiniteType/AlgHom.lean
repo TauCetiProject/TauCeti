@@ -6,8 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.FinitePresentation
+public import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
+public import Mathlib.Topology.Defs.Basic
+import Mathlib.RingTheory.Adjoin.Tower
 import Mathlib.RingTheory.FiniteStability
 import Mathlib.RingTheory.TensorProduct.IncludeLeftSubRight
+import Mathlib.Topology.Basic
+import TauCeti.RingTheory.Finiteness.Range
 
 /-!
 # Algebra homomorphisms and finite-type algebras
@@ -17,10 +22,16 @@ on a finite generating set. So when the target `B` is finite there are only fini
 them, and at most `|B| ^ n` of them for a generating set with `n` elements. Applied to the
 coordinate algebra of an affine scheme of finite type over a finite field `𝔽_q`, this says that
 the scheme has finitely many `𝔽_q`-points, and more generally finitely many points over any
-finite `𝔽_q`-algebra.
+finite `𝔽_q`-algebra. For a family of homomorphisms out of `A` indexed by a topological space, it
+also says that equality with a given homomorphism is an open condition if equality at each element
+of `A` is one.
 
 An algebra homomorphism from a Noetherian algebra to an algebra of finite type over the base ring
 is of finite presentation, since its target is of finite type over its source.
+
+An integral algebra homomorphism `f : A → B` to an algebra of finite type over the base ring is
+finite, for the same reason. If the base ring is Noetherian, the range of `f` is then of finite type
+by the Artin–Tate lemma, although `A` need not be.
 
 Let `A` be a commutative algebra of finite type over a Noetherian ring, and let `S` be a set of
 elements of `A`. Whether two points of `Spec A` agree on `S` is decided by finitely many elements of
@@ -29,8 +40,14 @@ invariants.
 
 ## Main declarations
 
+* `AlgHom.isOpen_setOf_eq_of_finiteType`: in a family `f γ : A →ₐ[R] B` with `A` of finite type, the
+  condition `f γ = φ` is open if `f γ a = φ a` is an open condition for each `a`.
 * `AlgHom.finitePresentation_of_isNoetherianRing`: an algebra homomorphism from a Noetherian
   algebra to an algebra of finite type over the base ring is of finite presentation.
+* `AlgHom.finite_of_isIntegral`: an integral algebra homomorphism to an algebra of finite type over
+  the base ring is finite.
+* `AlgHom.finiteType_range_of_isIntegral`: over a Noetherian base ring, the range of such a
+  homomorphism is of finite type.
 * `Set.exists_finset_subset_forall_eqOn`: homomorphisms from an algebra of finite type over a
   Noetherian ring agree on a set if they agree on a suitable finite subset.
 * `Algebra.FiniteType.finite_algHom`: `A →ₐ[R] B` is finite when `A` is of finite type over `R`
@@ -61,6 +78,20 @@ theorem Algebra.natCard_algHom_le {R A B : Type*} [CommSemiring R] [Semiring A] 
     fun φ ψ h => AlgHom.ext_of_adjoin_eq_top hs fun x hx => congrFun h ⟨x, hx⟩
   simpa [Nat.card_fun] using this
 
+/-- **Equality with a point of an algebra of finite type is an open condition.** Let `f γ` be a
+family of points `A →ₐ[R] B` of an algebra `A` of finite type, indexed by a topological space, and
+let `φ` be a point. If for each `a` the condition `f γ a = φ a` is open, then so is `f γ = φ`,
+because a point is determined by its values at finitely many generators of `A`. -/
+theorem AlgHom.isOpen_setOf_eq_of_finiteType {R A B Γ : Type*} [CommSemiring R] [Semiring A]
+    [Algebra R A] [Algebra.FiniteType R A] [Semiring B] [Algebra R B] [TopologicalSpace Γ]
+    (φ : A →ₐ[R] B) {f : Γ → A →ₐ[R] B} (h : ∀ a, IsOpen {γ | f γ a = φ a}) :
+    IsOpen {γ | f γ = φ} := by
+  obtain ⟨s, hs⟩ := Algebra.FiniteType.out (R := R) (A := A)
+  convert isOpen_biInter_finset (s := s) fun a _ ↦ h a using 1
+  ext γ
+  simp only [Set.mem_iInter, Set.mem_ofPred_eq]
+  exact ⟨fun hγ a _ ↦ DFunLike.congr_fun hγ a, fun hγ ↦ AlgHom.ext_of_adjoin_eq_top hs hγ⟩
+
 /-- An algebra homomorphism from a Noetherian algebra to an algebra of finite type over the base
 ring is of finite presentation. -/
 theorem AlgHom.finitePresentation_of_isNoetherianRing {k A B : Type*} [CommRing k] [CommRing A]
@@ -69,6 +100,22 @@ theorem AlgHom.finitePresentation_of_isNoetherianRing {k A B : Type*} [CommRing 
   FinitePresentation.of_finiteType.mp <|
     RingHom.FiniteType.of_comp_finiteType (f := algebraMap k A) (g := f.toRingHom)
       (f.comp_algebraMap.symm ▸ RingHom.finiteType_algebraMap.mpr inferInstance)
+
+/-- An integral algebra homomorphism to an algebra of finite type over the base ring is finite. -/
+theorem AlgHom.finite_of_isIntegral {k A B : Type*} [CommRing k] [CommRing A] [Algebra k A]
+    [CommRing B] [Algebra k B] [Algebra.FiniteType k B] (f : A →ₐ[k] B)
+    (hf : f.toRingHom.IsIntegral) : f.Finite :=
+  hf.to_finite <| RingHom.FiniteType.of_comp_finiteType (f := algebraMap k A)
+    (f.comp_algebraMap.symm ▸ RingHom.finiteType_algebraMap.mpr inferInstance)
+
+/-- **Artin–Tate for integral homomorphisms.** The range of an integral algebra homomorphism to an
+algebra of finite type over a Noetherian base ring is of finite type. -/
+theorem AlgHom.finiteType_range_of_isIntegral {k A B : Type*} [CommRing k] [IsNoetherianRing k]
+    [CommRing A] [Algebra k A] [CommRing B] [Algebra k B] [Algebra.FiniteType k B] (f : A →ₐ[k] B)
+    (hf : f.toRingHom.IsIntegral) : Algebra.FiniteType k f.range := by
+  have : Module.Finite f.range B := f.finite_iff_finite_range.1 (f.finite_of_isIntegral hf)
+  exact ⟨fg_of_fg_of_fg k f.range B Algebra.FiniteType.out Module.Finite.fg_top
+    Subtype.val_injective⟩
 
 open scoped TensorProduct in
 /-- **Finitely many elements decide agreement on a set.** Let `A` be a commutative algebra of finite

@@ -249,8 +249,9 @@ theorem memLp_and_exists_hasSemiFredholmEstimate_floerJetCoeff_of_mem_floerCylin
       ∃ C T : ℝ, CylinderSobolev.HasSemiFredholmEstimate
         (ω.floerJetCoeff (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt v) C T := by
   have hJt (z : ℝ × ℝ) (x : V) (hx : x ∈ B) : ω.Tames (J z x) := (hJc z x hx).tames
-  have hcv := isCylindricalNearEnds_of_contDiff hcyl (hJ.of_le (by simp)) (hKs.of_le (by simp))
-    (hKt.of_le (by simp)) v
+  obtain ⟨hcv, hδm, hδp, -⟩ :=
+    isCylindricalNearEnds_and_tendstoUniformlyOn_and_periodic_of_mem_floerCylinderSet hcyl hKs hKt
+      hJ hKsper hKtper hB hJt hv hxm hxp hvm hvp
   have hv₁ := contDiff_of_mem_floerCylinderSet (n := 1) hv
   have hxmB := mem_of_tendsto_of_mem_floerCylinderSet hB.isClosed hv hvm.tendsto_at
   have hxpB := mem_of_tendsto_of_mem_floerCylinderSet hB.isClosed hv hvp.tendsto_at
@@ -258,10 +259,6 @@ theorem memLp_and_exists_hasSemiFredholmEstimate_floerJetCoeff_of_mem_floerCylin
     (hKt.of_le (by simp) : ContDiff ℝ 2 _)
   obtain ⟨hJp, hHp⟩ := hcyl.contDiff_endData_pos (hJ.of_le (by simp) : ContDiff ℝ 1 _)
     (hKt.of_le (by simp) : ContDiff ℝ 2 _)
-  have hδm := tendstoUniformlyOn_sliceDefect_atBot_of_mem_floerCylinderSet hcyl hKs hKt hJ hKsper
-    hKtper hB hJt hv hxm hvm
-  have hδp := tendstoUniformlyOn_sliceDefect_atTop_of_mem_floerCylinderSet hcyl hKs hKt hJ hKsper
-    hKtper hB hJt hv hxp hvp
   exact ⟨ω.memLp_floerJetCoeff_of_cylindrical hcv hv₁ hHm hJm hvm.tendstoUniformlyOn hδm hHp hJp
       hvp.tendstoUniformlyOn hδp,
     ω.exists_hasSemiFredholmEstimate_floerJetCoeff_of_cylindrical hcv hv₁

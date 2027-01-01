@@ -345,6 +345,14 @@ theorem summatory_id_eq_sum_Icc {M : Type*} [AddCommMonoid M] {w : ℕ → M} (h
       obtain rfl : n = 0 := by omega
       exact hw0
 
+/-- For any weight `c` on `ℕ`, with its value at `0` suppressed, the summatory function along the
+identity height is the partial sum of `c` over `Finset.Icc 1 ⌊x⌋₊`. -/
+theorem summatory_id_ite_eq_sum_Icc {M : Type*} [AddCommMonoid M] (c : ℕ → M) (x : ℝ) :
+    summatory (fun n : ℕ ↦ n) (fun n ↦ if n = 0 then 0 else c n) x =
+      ∑ n ∈ Finset.Icc 1 ⌊x⌋₊, c n := by
+  rw [summatory_id_eq_sum_Icc (by simp)]
+  exact Finset.sum_congr rfl fun n hn ↦ by grind
+
 end TauCeti
 
 namespace Northcott
