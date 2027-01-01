@@ -98,9 +98,9 @@ isomorphisms to the exchange of the two tensor factors. -/
 theorem _root_.TensorProduct.comap_swap_locallyConstantTensorAlgEquiv
     [CompactSpace X] [CompactSpace Y]
     (z : LocallyConstant Y R ⊗[R] LocallyConstant X R) :
-    (locallyConstantTensorAlgEquiv R Y X z).comap ⟨Prod.swap, continuous_swap⟩ =
+    (locallyConstantTensorAlgEquiv R Y X z).comap ContinuousMap.prodSwap =
       locallyConstantTensorAlgEquiv R X Y (TensorProduct.comm R _ _ z) := by
-  have h : LocallyConstant.comapₗ R ⟨Prod.swap, continuous_swap⟩ ∘ₗ
+  have h : LocallyConstant.comapₗ R ContinuousMap.prodSwap ∘ₗ
         (locallyConstantTensorAlgEquiv R Y X).toLinearMap =
       (locallyConstantTensorAlgEquiv R X Y).toLinearMap ∘ₗ
         (TensorProduct.comm R _ _).toLinearMap :=

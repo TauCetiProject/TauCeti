@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.ConjInvariant
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.TwistedConj.RelativeInvariant
 public import TauCeti.Algebra.AlgebraicGroup.Torus.StronglyRegular
-public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet
-import TauCeti.Algebra.Group.Conj
-import TauCeti.NumberTheory.LocalField.Unramified.ResidueField
+public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet.GaloisCohomology
+public import TauCeti.NumberTheory.LocalField.Unramified.Points
 
 /-!
 # Relative invariants of stably conjugate elements in Kottwitz's set
@@ -31,6 +31,10 @@ group `J_b(E)` is the group of `E`-points of the affine group
 `TauCeti.MaxUnramifiedCompletion.sigmaCentralizer b`. The statements do not assume that `b` is basic
 or that `G` is reductive, and `Ω` can be any nonzero `Breve E`-algebra.
 
+For `b = 1` the group `J_b(E)` is `G(E)`. If `g'` in `G(E)` is conjugate to `g` over the maximal
+unramified extension `E^{ur}`, its relative invariant comes from a class in the cohomology of
+`Gal(E^{ur}/E)`, for an arbitrary element `g` of `G(E)`.
+
 ## Main definitions
 
 * `WithConv.IsStronglyRegular.relativeInvariantEquiv`: the bijection from the classes of `J_b(E)`
@@ -42,6 +46,9 @@ or that `G` is reductive, and `Ω` can be any nonzero `Breve E`-algebra.
   conjugate to `g` over `Ω` is conjugate to `g` over `Breve E`.
 * `WithConv.IsStronglyRegular.coe_relativeInvariantEquiv_mk`: the bijection is the relative
   invariant.
+* `TauCeti.MaxUnramifiedCompletion.nonabelianH1ToKottwitzSet_conjInvariant`: for `b = 1` and
+  elements that are conjugate over `E^{ur}`, the relative invariant is the image of the invariant
+  `WithConv.conjInvariant` in Galois cohomology.
 
 ## References
 
@@ -53,6 +60,45 @@ or that `G` is reductive, and `Ω` can be any nonzero `Breve E`-algebra.
 public section
 
 open AlgHom TauCeti TauCeti.HopfIdeal TauCeti.MaxUnramifiedCompletion ValuativeRel WithConv
+
+namespace TauCeti.MaxUnramifiedCompletion
+
+variable {E H : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E]
+  [IsNonarchimedeanLocalField E] [CommRing H] [HopfAlgebra E H]
+  [ContinuousSMul Gal(Unramified E/E) (GaloisPoints E H (Unramified E))]
+  {g g' : WithConv (H →ₐ[E] E)}
+
+/-- **The invariant over `E^{ur}` and the relative invariant.** Let `g` and `g'` in `G(E)` be
+conjugate over `E^{ur}`. The map from the cohomology of `Gal(E^{ur}/E)` to `B(Z)`, for the
+centralizer `Z` of `g`, sends the invariant `inv(g, g')` to the relative invariant for `b = 1`. The
+action of `Gal(E^{ur}/E)` on `G(E^{ur})` is assumed to be continuous, which holds if `G` is of
+finite type. -/
+theorem nonabelianH1ToKottwitzSet_conjInvariant
+    (h : IsConj (mapValue (Algebra.ofId E (Unramified E)) g)
+      (mapValue (Algebra.ofId E (Unramified E)) g')) :
+    nonabelianH1ToKottwitzSet E (CommHopfAlgCat.quotient (.of E H) (pointCentralizer {g}))
+      (g.conjInvariant g' h) =
+        relativeInvariant (rationalPointsEquivTwistedCentralizer E H g') (by
+          simpa only [mapValue_mapValue_ofId, coe_rationalPointsEquivTwistedCentralizer_apply] using
+            (mapValue (IsScalarTower.toAlgHom E (Unramified E) (Breve E))).map_isConj h) := by
+  obtain ⟨y, hy⟩ := isConj_iff.1 h
+  obtain ⟨c, hc⟩ := GaloisPoints.exists_cocycle_map_mkPointCentralizer_eq hy
+  rw [conjInvariant_eq_mk h hy hc, nonabelianH1ToKottwitzSet_mk]
+  refine (relativeInvariant_eq_mk _
+    (y := mapValue (IsScalarTower.toAlgHom E (Unramified E) (Breve E)) y) ?_ ?_).symm
+  · simpa only [map_mul, map_inv, mapValue_mapValue_ofId,
+      coe_rationalPointsEquivTwistedCentralizer_apply] using
+      congrArg (mapValue (IsScalarTower.toAlgHom E (Unramified E) (Breve E))) hy
+  · have hc' : BialgHom.mapDomain (mkPointCentralizer {g})
+        ((GaloisPoints.equiv E _ (Unramified E)).symm (c (unramifiedFrobenius E))) =
+          y⁻¹ * mapValue (unramifiedFrobenius E : Unramified E →ₐ[E] Unramified E) y :=
+      (GaloisPoints.equiv E H (Unramified E)).injective <| by
+        simp only [← GaloisPoints.map_equiv, MulEquiv.apply_symm_apply, hc,
+          GaloisPoints.smul_equiv, map_mul, map_inv]
+    rw [BialgHom.mapDomain_mapValue_apply, hc', map_mul, map_inv,
+      mul_one (M := WithConv (H →ₐ[E] Breve E)), mapValue_frobenius_mapValue_unramified]
+
+end TauCeti.MaxUnramifiedCompletion
 
 namespace WithConv.IsStronglyRegular
 

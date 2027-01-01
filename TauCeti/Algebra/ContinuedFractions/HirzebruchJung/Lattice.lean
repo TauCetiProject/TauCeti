@@ -9,14 +9,13 @@ public import TauCeti.Algebra.ContinuedFractions.HirzebruchJung.Multiplier
 
 import Mathlib.Algebra.Algebra.Hom.Rat
 import Mathlib.Algebra.Order.Archimedean.Basic
-import Mathlib.RingTheory.SimpleRing.Basic
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Positivity
 import TauCeti.Algebra.CharZero.RatCast
 import TauCeti.Data.Fin.Tuple.Basic
-import TauCeti.FieldTheory.Quadratic
 import TauCeti.LinearAlgebra.Span.Basic
+import TauCeti.RingTheory.Algebraic.LinearIndependent
 
 /-!
 # Hirzebruch–Jung periods of lattices

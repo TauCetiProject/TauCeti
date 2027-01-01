@@ -176,7 +176,7 @@ theorem braiding_hom_comp_locallyConstantDualExternalProduct (S T : Profinite.{u
         locallyConstantDualExternalProduct R T S =
       locallyConstantDualExternalProduct R S T ≫
         ((locallyConstantDual R).map
-          (CompHausLike.ofHom _ ⟨Prod.swap, continuous_swap⟩ :
+          (CompHausLike.ofHom _ ContinuousMap.prodSwap :
             Profinite.of (S × T) ⟶ Profinite.of (T × S))).hom := by
   ext X : 2
   simp only [NatTrans.comp_app]
@@ -186,7 +186,7 @@ theorem braiding_hom_comp_locallyConstantDualExternalProduct (S T : Profinite.{u
     ModuleCat.MonoidalCategory.braiding_hom_apply L M
   simp only [CategoryTheory.comp_apply, hβ]
   refine locallyConstantDualSections_prod_ext R fun a b ↦ ?_
-  have h : LocallyConstant.comapₗ R (CompHausLike.ofHom _ ⟨Prod.swap, continuous_swap⟩ :
+  have h : LocallyConstant.comapₗ R (CompHausLike.ofHom _ ContinuousMap.prodSwap :
         Profinite.of (S × T) ⟶ Profinite.of (T × S)).hom.hom
       (locallyConstantTensorAlgEquiv R T S (a ⊗ₜ[R] b)) =
       locallyConstantTensorAlgEquiv R S T (b ⊗ₜ[R] a) :=
