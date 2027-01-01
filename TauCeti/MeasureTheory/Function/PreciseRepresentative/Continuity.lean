@@ -17,9 +17,6 @@ No rate is needed, and the convergence need not be uniform in `x`.
 ## Main declarations
 
 * `TauCeti.MeasureTheory.continuousOn_preciseRepresentative`: the criterion.
-* `TauCeti.MeasureTheory.mapsTo_of_continuousOn_of_ae_mem`: a function continuous on an open set
-  with values almost everywhere in a closed set has all its values there. So the continuous
-  representative of a function keeps constraints such as having values in a compact group.
 
 ## References
 
@@ -60,20 +57,5 @@ theorem continuousOn_preciseRepresentative (hU : IsOpen U) (hf : LocallyIntegrab
   have h1 := mem_closedBall.1 (hmem w hw hwr)
   have h2 := mem_closedBall'.1 (hmem x hx (mem_ball_self hr))
   linarith [dist_triangle (preciseRepresentative μ f w) c (preciseRepresentative μ f x)]
-
-/-- **Closed constraints hold everywhere for continuous functions.** Let `g` be continuous on the
-open set `U`. If `g x` lies in the closed set `K` for almost every `x ∈ U`, then it does for every
-`x ∈ U`. Here `μ` is positive on open sets. -/
-theorem mapsTo_of_continuousOn_of_ae_mem {X Y : Type*} [TopologicalSpace X] [MeasurableSpace X]
-    [OpensMeasurableSpace X] [TopologicalSpace Y] {μ : Measure X} [μ.IsOpenPosMeasure] {g : X → Y}
-    {U : Set X} {K : Set Y} (hU : IsOpen U) (hg : ContinuousOn g U) (hK : IsClosed K)
-    (h : ∀ᵐ x ∂μ.restrict U, g x ∈ K) : MapsTo g U K := by
-  rw [ae_restrict_iff' hU.measurableSet] at h
-  have hnull : μ (U ∩ g ⁻¹' Kᶜ) = 0 :=
-    measure_mono_null (t := {x | ¬ (x ∈ U → g x ∈ K)}) (fun x hx hc ↦ hx.2 (hc hx.1)) (ae_iff.1 h)
-  have hempty := ((hg.isOpen_inter_preimage hU hK.isOpen_compl).measure_eq_zero_iff μ).1 hnull
-  intro x hx
-  by_contra hxK
-  exact (Set.eq_empty_iff_forall_notMem.1 hempty) x ⟨hx, hxK⟩
 
 end TauCeti.MeasureTheory

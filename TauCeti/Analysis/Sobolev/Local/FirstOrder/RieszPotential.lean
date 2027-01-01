@@ -8,12 +8,11 @@ module
 public import TauCeti.Analysis.Sobolev.Local.FirstOrder
 public import TauCeti.MeasureTheory.Function.PreciseRepresentative
 public import TauCeti.MeasureTheory.Integral.RieszPotential.Basic
-import Mathlib.Analysis.LConvolution
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
-import TauCeti.Analysis.Sobolev.Local.FirstOrder.Mollification.Oscillation
 import TauCeti.Analysis.Sobolev.Mollification.Interior
 import TauCeti.Analysis.Sobolev.Poincare.Potential
 import TauCeti.MeasureTheory.Function.PreciseRepresentative.Continuity
+import TauCeti.MeasureTheory.Group.Convolution.Basic
 
 /-!
 # Continuity of weakly differentiable functions from Riesz potentials of the derivative
@@ -34,7 +33,7 @@ potential of `‖Du‖`.
 
 ## Main declarations
 
-* `TauCeti.HasWeakFDerivOn.ae_ae_enorm_sub_le_iSup_rieszPotential`: the oscillation estimate.
+* `TauCeti.HasWeakFDerivOn.ae_ae_eNorm_sub_le_iSup_rieszPotential`: the oscillation estimate.
 * `TauCeti.HasWeakFDerivOn.continuousOn_preciseRepresentative_of_rieszPotential`: the precise
   representative is continuous if the potentials of `Du` over small balls are small.
 
@@ -60,7 +59,7 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 
 /-- The oscillation of a `C¹` function on a ball is controlled by the potentials of its derivative
 at the two points. -/
-private theorem enorm_sub_le_of_contDiff [CompleteSpace F] {v : E → F} (hv : ContDiff ℝ 1 v)
+private theorem eNorm_sub_le_of_contDiff [CompleteSpace F] {v : E → F} (hv : ContDiff ℝ 1 v)
     {z x y : E} {t : ℝ} (hx : x ∈ ball z t) (hy : y ∈ ball z t) {S : ℝ≥0∞}
     (hS : ∀ w ∈ ball z t,
       ∫⁻ y in ball z t, ‖fderiv ℝ v y‖ₑ * ‖w - y‖ₑ ^ (1 - (finrank ℝ E : ℝ)) ∂μ ≤ S) :
@@ -94,46 +93,9 @@ private theorem enorm_sub_le_of_contDiff [CompleteSpace F] {v : E → F} (hv : C
     _ ≤ _ := add_le_add (key x hx) (key y hy)
     _ = _ := by rw [mul_assoc, two_mul]
 
-omit [NormedSpace ℝ F] in
-/-- The potential of an average of translates of `g` is at most the supremum of the potentials of
-`g`. -/
-private theorem lintegral_lconvolution_mul_le {ρ g K : E → ℝ≥0∞} (hρ : AEMeasurable ρ μ)
-    (hg : AEMeasurable g μ) (hK : AEMeasurable K μ) (hρ1 : ∫⁻ h, ρ h ∂μ ≤ 1) {x : E} {S : ℝ≥0∞}
-    (hS : ∀ h, ρ h ≠ 0 → ∫⁻ y, g y * K (x - h - y) ∂μ ≤ S) :
-    ∫⁻ y, (ρ ⋆ₗ[μ] g) y * K (x - y) ∂μ ≤ S := by
-  have hassoc := congrFun (lconvolution_assoc₀ hρ hg hK) x
-  simp only [lconvolution_def (f := ρ ⋆ₗ[μ] g), lconvolution_def (f := ρ) (g := g ⋆ₗ[μ] K),
-    lconvolution_def (f := g) (g := K), neg_add_eq_sub] at hassoc
-  rw [← hassoc]
-  calc ∫⁻ h, ρ h * ∫⁻ y, g y * K (x - h - y) ∂μ ∂μ ≤ ∫⁻ h, ρ h * S ∂μ := by
-        refine lintegral_mono fun h ↦ ?_
-        rcases eq_or_ne (ρ h) 0 with h0 | h0
-        · simp [h0]
-        · gcongr
-          exact hS h h0
-    _ = (∫⁻ h, ρ h ∂μ) * S := lintegral_mul_const'' _ hρ
-    _ ≤ S := mul_le_of_le_one_left' hρ1
-
-/-- The mollification of `f` at `y` is at most the average of the translates of `‖f‖` by the bump,
-which sees only the values of `f` near `y`. -/
-private theorem enorm_normed_convolution_le_lconvolution {G : Type*} [NormedAddCommGroup G]
-    [NormedSpace ℝ G] (ψ : ContDiffBump (0 : E)) (f : E → G) {B : Set E} {y : E}
-    (hB : closedBall y ψ.rOut ⊆ B) :
-    ‖(ψ.normed μ ⋆[lsmul ℝ ℝ, μ] f) y‖ₑ ≤
-      ((fun h ↦ ‖ψ.normed μ h‖ₑ) ⋆ₗ[μ] B.indicator fun w ↦ ‖f w‖ₑ) y := by
-  rw [lconvolution_def, convolution_def]
-  refine (eNorm_integral_le_lintegral_eNorm _).trans (lintegral_mono fun w ↦ ?_)
-  rcases eq_or_ne (ψ.normed μ w) 0 with h0 | h0
-  · simp [h0]
-  · have hw : w ∈ Function.support (ψ.normed μ) := h0
-    rw [ψ.support_normed_eq, mem_ball_zero_iff] at hw
-    have hmem : y - w ∈ B := hB (by simpa [mem_closedBall] using hw.le)
-    simp only [lsmul_apply, eNorm_smul, neg_add_eq_sub, indicator_of_mem hmem]
-    exact le_rfl
-
 /-- The potential over `ball z t` of the derivative of a mollification of `u` is at most the
 supremum over `ball z r` of the potentials of `Du`. -/
-private theorem HasWeakFDerivOn.setLIntegral_enorm_fderiv_normed_convolution_le
+private theorem HasWeakFDerivOn.setLIntegral_eNorm_fderiv_normed_convolution_le
     (h : HasWeakFDerivOn μ Ω u Du) {z x : E} {r t : ℝ} (hz : ball z r ⊆ Ω)
     (ψ : ContDiffBump (0 : E)) (hψ : ψ.rOut ≤ (r - t) / 2) (hx : x ∈ ball z t) :
     ∫⁻ y in ball z t, ‖fderiv ℝ (ψ.normed μ ⋆[lsmul ℝ ℝ, μ]
@@ -142,8 +104,7 @@ private theorem HasWeakFDerivOn.setLIntegral_enorm_fderiv_normed_convolution_le
   have hψ0 := ψ.rOut_pos
   have h' : HasWeakFDerivOn μ ⟨ball z ((r + t) / 2), isOpen_ball⟩
       ((ball z ((r + t) / 2)).indicator u) Du :=
-    (h.mono (Ω' := ⟨_, isOpen_ball⟩) ((ball_subset_ball (by linarith)).trans hz)).congr_ae
-      (ae_restrict_of_forall_mem measurableSet_ball fun w hw ↦ (indicator_of_mem hw u).symm)
+    h.indicator_of_le ((ball_subset_ball (by linarith)).trans hz)
   set ρ : E → ℝ≥0∞ := fun h ↦ ‖ψ.normed μ h‖ₑ
   set g : E → ℝ≥0∞ := (ball z r).indicator fun y ↦ ‖Du y‖ₑ
   set K : E → ℝ≥0∞ := fun y ↦ ‖y‖ₑ ^ (1 - (finrank ℝ E : ℝ))
@@ -158,7 +119,8 @@ private theorem HasWeakFDerivOn.setLIntegral_enorm_fderiv_normed_convolution_le
       rw [mem_ball] at hy ⊢
       linarith [dist_triangle w y z]
     rw [h'.fderiv_normed_convolution ψ (hsub _ (by linarith))]
-    exact enorm_normed_convolution_le_lconvolution ψ Du (hsub r (by linarith))
+    exact ψ.eNorm_normed_convolution_le_lconvolution Du (hsub r (by linarith))
+  have hρm : AEMeasurable ρ μ := ψ.continuous_normed.measurable.eNorm.aemeasurable
   have hgm : AEMeasurable g μ := (aemeasurable_indicator_iff measurableSet_ball).2
     (h.locallyIntegrableOn_deriv.aestronglyMeasurable.mono_measure
       (Measure.restrict_mono hz le_rfl)).eNorm
@@ -169,16 +131,19 @@ private theorem HasWeakFDerivOn.setLIntegral_enorm_fderiv_normed_convolution_le
   calc _ ≤ ∫⁻ y in ball z t, (ρ ⋆ₗ[μ] g) y * K (x - y) ∂μ :=
         setLIntegral_mono' measurableSet_ball fun y hy ↦ by gcongr; exact hfd y hy
     _ ≤ ∫⁻ y, (ρ ⋆ₗ[μ] g) y * K (x - y) ∂μ := setLIntegral_le_lintegral _ _
+    _ = (ρ ⋆ₗ[μ] g ⋆ₗ[μ] K) x := by
+      rw [lconvolution_assoc₀ hρm hgm (by fun_prop), lconvolution_def]
+      simp only [neg_add_eq_sub]
     _ ≤ _ := by
-      refine lintegral_lconvolution_mul_le ψ.continuous_normed.measurable.eNorm.aemeasurable hgm
-        (by fun_prop) hρ1 fun w hw ↦ ?_
+      refine lconvolution_apply_le_of_forall_le hρ1 fun w hw ↦ ?_
       have hmem : x - w ∈ ball z r := by
         have h1 : dist (x - w) x = ‖w‖ := by simp
         have h2 := hρ w hw
         rw [mem_ball] at hx
         exact mem_ball.2 (by linarith [dist_triangle (x - w) x z])
       refine le_trans (le_of_eq ?_) (le_iSup₂ (x - w) hmem)
-      rw [rieszPotential_def, ← lintegral_indicator measurableSet_ball]
+      rw [lconvolution_def, rieszPotential_def, ← lintegral_indicator measurableSet_ball]
+      simp only [neg_add_eq_sub]
       refine lintegral_congr fun y ↦ ?_
       by_cases hy : y ∈ ball z r
       · simp [g, K, hy, mul_comm]
@@ -188,22 +153,16 @@ private theorem HasWeakFDerivOn.setLIntegral_enorm_fderiv_normed_convolution_le
 `Ω`, and let `ball z r ⊆ Ω`. For almost all `x, y ∈ ball z r`, the distance `‖u x - u y‖` is at most
 `2 · 2ⁿ / (n μ(ball 0 1))` times the supremum over `w ∈ ball z r` of the integral of
 `‖w - y‖ ^ (1 - n) ‖Du y‖` over `ball z r`, where `n` is the dimension of `E`. -/
-theorem HasWeakFDerivOn.ae_ae_enorm_sub_le_iSup_rieszPotential (h : HasWeakFDerivOn μ Ω u Du)
+theorem HasWeakFDerivOn.ae_ae_eNorm_sub_le_iSup_rieszPotential (h : HasWeakFDerivOn μ Ω u Du)
     {z : E} {r : ℝ} (hz : ball z r ⊆ Ω) :
     ∀ᵐ x ∂μ.restrict (ball z r), ∀ᵐ y ∂μ.restrict (ball z r), ‖u x - u y‖ₑ ≤
       2 * (ENNReal.ofReal (2 ^ finrank ℝ E / finrank ℝ E) / μ (ball 0 1)) *
         ⨆ w ∈ ball z r, rieszPotential (μ.restrict (ball z r)) 1 Du w := by
   have := h.completeSpace
-  refine ae_ae_enorm_sub_le_of_forall_normed_convolution h.locallyIntegrableOn hz
-    fun ψ t hψ x hx y hy ↦ ?_
-  have hψ0 := ψ.rOut_pos
-  have hloc : LocallyIntegrable ((ball z ((r + t) / 2)).indicator u) μ :=
-    ((integrable_indicator_iff measurableSet_ball).2
-      ((h.locallyIntegrableOn.integrableOn_compact_subset
-        ((closedBall_subset_ball (by linarith)).trans hz)
-        (isCompact_closedBall _ _)).mono_set ball_subset_closedBall)).locallyIntegrable
-  exact enorm_sub_le_of_contDiff (ψ.contDiff_normed_convolution (n := 1) hloc) hx hy
-    fun w hw ↦ h.setLIntegral_enorm_fderiv_normed_convolution_le hz ψ hψ hw
+  refine h.locallyIntegrableOn.ae_ae_eNorm_sub_le_of_forall_normed_convolution hz
+    fun ψ t hψ hloc x hx y hy ↦ ?_
+  exact eNorm_sub_le_of_contDiff (ψ.contDiff_normed_convolution (n := 1) hloc) hx hy
+    fun w hw ↦ h.setLIntegral_eNorm_fderiv_normed_convolution_le hz ψ hψ hw
 
 /-- **Continuity from small potentials of the derivative.** Let `u` have weak derivative `Du` on the
 open set `Ω`. Suppose that for every `x ∈ Ω` the supremum over `w ∈ ball x r` of the integral of
@@ -226,7 +185,7 @@ theorem HasWeakFDerivOn.continuousOn_preciseRepresentative_of_rieszPotential
     (Ioo_mem_nhdsGT hδ)).exists
   have : (ae (μ.restrict (ball x r))).NeBot :=
     ae_restrict_neBot.2 (measure_ball_pos μ x hr.1).ne'
-  obtain ⟨a, ha⟩ := (h.ae_ae_enorm_sub_le_iSup_rieszPotential
+  obtain ⟨a, ha⟩ := (h.ae_ae_eNorm_sub_le_iSup_rieszPotential
     ((ball_subset_ball hr.2.le).trans hsub)).exists
   refine ⟨r, hr.1, u a, ha.mono fun y hy ↦ ?_⟩
   rw [mem_closedBall', dist_eq_norm, ← ENNReal.ofReal_le_ofReal_iff hε.le, ofReal_norm]

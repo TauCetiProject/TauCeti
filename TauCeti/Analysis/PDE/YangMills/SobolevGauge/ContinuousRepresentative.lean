@@ -9,7 +9,8 @@ public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Restriction.Lp
 public import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Basic
 public import TauCeti.Analysis.Sobolev.Local.FirstOrder
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Restriction.Continuity
-import TauCeti.MeasureTheory.Function.PreciseRepresentative.Continuity
+import TauCeti.MeasureTheory.Function.PreciseRepresentative
+import TauCeti.MeasureTheory.Measure.OpenPos
 
 /-!
 # Gauge transformations with Maurer–Cartan form in `ℓ¹W^{1,d/2}` are continuous
@@ -26,7 +27,7 @@ of `dO` itself.
 
 ## Main declarations
 
-* `ClosedSubgroup.exists_continuousOn_ae_eq_of_rightMaurerCartan_mem_besov`: the criterion for
+* `ClosedSubgroup.exists_continuousOn_ae_eq_of_rightMaurerCartan_memBesov`: the criterion for
   `O;x ∈ B^s_{p,1}(Ω)` with `1 < d / p ≤ s + 1`.
 * `ClosedSubgroup.MemWkpLoc.exists_continuousOn_ae_eq_of_rightMaurerCartan`: the case `s = 1`,
   `p = d / 2`, for gauge transformations of class `G^{2,d/2}_loc(Ω)`.
@@ -60,7 +61,7 @@ variable {n E : Type*} [Fintype n] [DecidableEq n] [NormedAddCommGroup E]
 `1 < d / p ≤ s + 1`, where `d` is the dimension of `E`. If the one-form `v ↦ (∂ᵥO) O⁻¹` is an
 element of `B^s_{p,1}(Ω)`, then `O` agrees almost everywhere on `Ω` with a function
 continuous on `Ω` whose values on `Ω` lie in `G`. -/
-theorem exists_continuousOn_ae_eq_of_rightMaurerCartan_mem_besov (hs : 0 < s)
+theorem exists_continuousOn_ae_eq_of_rightMaurerCartan_memBesov (hs : 0 < s)
     (hp : 1 < finrank ℝ E * p.toReal⁻¹) (hsp : finrank ℝ E * p.toReal⁻¹ ≤ s + 1)
     (hO : ∀ᵐ x ∂volume.restrict Ω, O x ∈ ((↑) : Matrix.unitaryGroup n ℂ → Matrix n n ℂ) '' G)
     {D} (hD : TauCeti.HasWeakFDerivOn volume Ω O D)
@@ -92,8 +93,8 @@ theorem exists_continuousOn_ae_eq_of_rightMaurerCartan_mem_besov (hs : 0 < s)
     hbound
   have hae := TauCeti.MeasureTheory.ae_eq_restrict_preciseRepresentative (μ := volume) Ω.isOpen
     hD.locallyIntegrableOn
-  refine ⟨_, hcont, TauCeti.MeasureTheory.mapsTo_of_continuousOn_of_ae_mem (μ := volume)
-    Ω.isOpen hcont G.isCompact_image_coe_matrix.isClosed ?_, hae⟩
+  refine ⟨_, hcont, ContinuousOn.mapsTo_of_ae_mem (μ := volume) Ω.isOpen hcont
+    G.isCompact_image_coe_matrix.isClosed ?_, hae⟩
   filter_upwards [hae, hO] with x hx hOx
   rwa [← hx]
 
@@ -121,7 +122,7 @@ theorem MemWkpLoc.exists_continuousOn_ae_eq_of_rightMaurerCartan
   have hexp : finrank ℝ E * ((finrank ℝ E / 2 : ℝ≥0∞)).toReal⁻¹ = (2 : ℝ) := by
     rw [ENNReal.toReal_div, ENNReal.toReal_natCast, ENNReal.toReal_ofNat]
     field_simp
-  exact exists_continuousOn_ae_eq_of_rightMaurerCartan_mem_besov one_pos (by rw [hexp]; norm_num)
+  exact exists_continuousOn_ae_eq_of_rightMaurerCartan_memBesov one_pos (by rw [hexp]; norm_num)
     (by rw [hexp]; norm_num) hO.ae_mem hD a ha
 
 end ClosedSubgroup

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Distribution.TemperedDistribution.TestFunction
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.ChangeOfBump
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.DyadicPartition
+import TauCeti.Analysis.Normed.Module.Quotient
 import TauCeti.Topology.Algebra.Module.Quotient
 
 /-!
@@ -37,7 +38,8 @@ not lie in the Besov space on `E`.
 * `TauCeti.BesovSpaceOn.norm_eq_iInf` and `TauCeti.BesovSpaceOn.exists_restrict_eq_and_norm_lt`:
   the norm is the infimum of the norms of the extensions.
 * `TauCeti.BesovSpaceOn.toDistribution`: the injective map to distributions on `Ω`.
-* `TauCeti.BesovSpaceOn.restrictOfLE`: restriction to a smaller open set, of norm at most `1`.
+* `TauCeti.BesovSpaceOn.restrictOfLE`: restriction to a smaller open set, of norm at most `1`. It
+  restricts the distributions (`TauCeti.BesovSpaceOn.toDistribution_restrictOfLE`).
 * `TauCeti.BesovSpaceOn.bumpEquiv`: the spaces built from two bump functions contain the same
   distributions on `Ω`, with equivalent norms.
 * `TauCeti.BesovSpaceOn.exists_iInf_norm_weightedDyadicBlocks_le_and_norm_le`: every smooth dyadic
@@ -149,15 +151,8 @@ theorem exists_restrict_eq_and_norm_lt (x : BesovSpaceOn F φ s p q Ω) {ε : �
 /-- The norm on `B^s_{p,q}(Ω)` is the infimum of the norms of the extensions to `E`. -/
 theorem norm_eq_iInf (x : BesovSpaceOn F φ s p q Ω) :
     ‖x‖ = ⨅ u : {u : BesovSpace F φ s p q // restrict F φ s p q Ω u = x}, ‖u.val‖ := by
-  obtain ⟨u₀, hu₀⟩ := restrict_surjective x
-  have : Nonempty {u : BesovSpace F φ s p q // restrict F φ s p q Ω u = x} := ⟨⟨u₀, hu₀⟩⟩
-  have hbdd : BddBelow (Set.range fun u : {u : BesovSpace F φ s p q //
-      restrict F φ s p q Ω u = x} ↦ ‖u.val‖) :=
-    ⟨0, Set.forall_mem_range.2 fun _ ↦ norm_nonneg _⟩
-  refine le_antisymm (le_ciInf fun u ↦ ?_) (le_of_forall_pos_le_add fun ε hε ↦ ?_)
-  · exact (congrArg norm u.property).symm.trans_le (norm_restrict_apply_le _)
-  · obtain ⟨u, hu, hlt⟩ := exists_restrict_eq_and_norm_lt x hε
-    exact (ciInf_le hbdd ⟨u, hu⟩).trans hlt.le
+  have h := (BesovSpace.vanishingOn F φ s p q Ω).isQuotient_toNormedAddGroupHom_mkQL.norm_eq_iInf x
+  rwa [ContinuousLinearMap.coe_toNormedAddGroupHom] at h
 
 /-- A bound `‖f u‖ ≤ C ‖u‖` on `B^s_{p,q}(E)` passes to `B^s_{p,q}(Ω)` when the left side depends
 only on the restriction. -/
@@ -219,6 +214,31 @@ def restrictOfLE (h : Ω' ≤ Ω) : BesovSpaceOn F φ s p q Ω →L[ℂ] BesovSp
 theorem restrictOfLE_restrict (h : Ω' ≤ Ω) (u : BesovSpace F φ s p q) :
     restrictOfLE F φ s p q h (restrict F φ s p q Ω u) = restrict F φ s p q Ω' u :=
   (rfl)
+
+/-- The distribution of the restriction to a smaller open set is the restriction of the
+distribution. -/
+@[simp]
+theorem toDistribution_restrictOfLE (h : Ω' ≤ Ω) (x : BesovSpaceOn F φ s p q Ω) :
+    toDistribution F φ s p q Ω' (restrictOfLE F φ s p q h x) =
+      Distribution.restrictCLM (toDistribution F φ s p q Ω x) := by
+  obtain ⟨u, rfl⟩ := restrict_surjective x
+  simp [TemperedDistribution.restrictCLM_toDistribution h]
+
+/-- Restriction to the same open set is the identity. -/
+@[simp]
+theorem restrictOfLE_refl (x : BesovSpaceOn F φ s p q Ω) :
+    restrictOfLE F φ s p q le_rfl x = x := by
+  obtain ⟨u, rfl⟩ := restrict_surjective x
+  simp
+
+/-- Restricting twice is restricting to the smaller open set. -/
+@[simp]
+theorem restrictOfLE_restrictOfLE {Ω'' : Opens E} (h : Ω' ≤ Ω) (h' : Ω'' ≤ Ω')
+    (x : BesovSpaceOn F φ s p q Ω) :
+    restrictOfLE F φ s p q h' (restrictOfLE F φ s p q h x) =
+      restrictOfLE F φ s p q (h'.trans h) x := by
+  obtain ⟨u, rfl⟩ := restrict_surjective x
+  simp
 
 /-- Restriction to a smaller open set does not increase the norm. -/
 theorem norm_restrictOfLE_apply_le (h : Ω' ≤ Ω) (x : BesovSpaceOn F φ s p q Ω) :

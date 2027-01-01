@@ -12,7 +12,6 @@ import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.Mollification
-import TauCeti.Analysis.Sobolev.Local.FirstOrder.Mollification.Oscillation
 import TauCeti.Analysis.Sobolev.Morrey.Basic
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.LpSeminorm.Cauchy
@@ -111,15 +110,9 @@ private theorem ae_ae_enorm_sub_le (h : HasWeakFDerivOn μ Ω u Du) {z : E} {r :
   rcases le_or_gt r 0 with hr | _
   · simp [ball_eq_empty.2 hr]
   have := h.completeSpace
-  refine ae_ae_enorm_sub_le_of_forall_normed_convolution h.locallyIntegrableOn hz
-    fun ψ t hψ x hxt y hyt => ?_
+  refine h.locallyIntegrableOn.ae_ae_eNorm_sub_le_of_forall_normed_convolution hz
+    fun ψ t hψ hloc x hxt y hyt => ?_
   have hψ0 := ψ.rOut_pos
-  have hclosed : closedBall z ((r + t) / 2) ⊆ (Ω : Set E) :=
-    (closedBall_subset_ball (by linarith)).trans hz
-  have hloc : LocallyIntegrable ((ball z ((r + t) / 2)).indicator u) μ :=
-    ((integrable_indicator_iff measurableSet_ball).2
-      ((h.locallyIntegrableOn.integrableOn_compact_subset hclosed
-        (isCompact_closedBall _ _)).mono_set ball_subset_closedBall)).locallyIntegrable
   have hsmooth : ContDiff ℝ 1 (ψ.normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ]
       (ball z ((r + t) / 2)).indicator u) :=
     ψ.contDiff_normed_convolution (n := 1) hloc
@@ -131,10 +124,9 @@ private theorem ae_ae_enorm_sub_le (h : HasWeakFDerivOn μ Ω u Du) {z : E} {r :
   have hD : eLpNorm (fderiv ℝ (ψ.normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ]
       (ball z ((r + t) / 2)).indicator u)) q (μ.restrict (ball z t)) ≤
         eLpNorm Du q (μ.restrict (ball z r)) :=
-    (((h.mono (Ω' := ⟨_, isOpen_ball⟩) (ball_subset_closedBall.trans hclosed)).congr_ae
-      (ae_restrict_of_forall_mem measurableSet_ball fun w hw =>
-        (indicator_of_mem hw u).symm)).eLpNorm_fderiv_normed_convolution_ball_le ψ subset_rfl
-          (mod_cast hq1) (by linarith)).trans
+    ((h.indicator_of_le (Ω' := ⟨_, isOpen_ball⟩)
+      ((ball_subset_ball (by linarith)).trans hz)).eLpNorm_fderiv_normed_convolution_ball_le ψ
+        subset_rfl (mod_cast hq1) (by linarith)).trans
       (eLpNorm_mono_measure _ (Measure.restrict_mono
         (ball_subset_ball (by linarith)) le_rfl))
   have hpos : 0 ≤ t := dist_nonneg.trans hxt.le

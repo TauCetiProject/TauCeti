@@ -73,6 +73,16 @@ private theorem exists_eLpNorm_top_block_le :
   rw [eLpNorm_congr_ae hae, ← Lp.eNorm_def, ← ofReal_norm]
   exact ENNReal.ofReal_le_ofReal (by simpa using hgn)
 
+/-- The powers in the interpolation between the bound `C 2ᵃ N` for the supremum norm of a block and
+its `Lᵖ` norm `N`. -/
+private theorem mul_two_rpow_mul_rpow_mul_rpow {C N : ℝ} (hC : 0 ≤ C) (hN : 0 ≤ N) (a θ : ℝ) :
+    (C * 2 ^ a * N) ^ (1 - θ) * N ^ θ = C ^ (1 - θ) * (2 ^ (a * (1 - θ)) * N) := by
+  have h : N ^ (1 - θ) * N ^ θ = N := by
+    rw [← Real.rpow_add' hN (by simp), sub_add_cancel, Real.rpow_one]
+  rw [Real.mul_rpow (by positivity) hN, Real.mul_rpow hC (by positivity),
+    ← Real.rpow_mul zero_le_two]
+  linear_combination C ^ (1 - θ) * 2 ^ (a * (1 - θ)) * h
+
 omit [Fact (1 ≤ q)] in
 variable (F φ s p q) in
 /-- **The Riesz potential of a block.** For `0 < α < n / p`, the Riesz potential of order `α` of the
@@ -115,11 +125,9 @@ theorem exists_rieszPotential_block_le (hα : 0 < α) (hαp : α < finrank ℝ E
     _ = K * ENNReal.ofReal (C ^ (1 - θ) *
           (2 ^ ((finrank ℝ E * (P : ℝ)⁻¹ - α) * j) * ‖u.block j‖)) := by
       rw [ENNReal.ofReal_rpow_of_nonneg (by positivity) (by linarith),
-        ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hθ0.le, mul_assoc (K : ℝ≥0∞),
-        ← ENNReal.ofReal_mul (by positivity), Real.mul_rpow (by positivity) (norm_nonneg _),
-        Real.mul_rpow (by positivity) (by positivity), ← Real.rpow_mul zero_le_two, hexp,
-        mul_assoc, ← Real.rpow_add' (norm_nonneg _) (by simp), sub_add_cancel, Real.rpow_one,
-        mul_assoc]
+        ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hθ0.le, mul_assoc,
+        ← ENNReal.ofReal_mul (by positivity),
+        mul_two_rpow_mul_rpow_mul_rpow C.coe_nonneg (norm_nonneg _), hexp]
     _ = _ := by
       rw [ENNReal.ofReal_mul (by positivity), ← mul_assoc, ENNReal.coe_mul,
         ← ENNReal.ofReal_coe_nnreal (p := C ^ (1 - θ)), NNReal.coe_rpow, ENNReal.coe_toReal]

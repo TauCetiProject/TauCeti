@@ -606,13 +606,19 @@ theorem HasWeakLineDerivOn.indicator (h : HasWeakLineDerivOn μ Ω u u' v) :
   (h.congr_ae (indicator_ae_eq_restrict hΩ).symm).congr_ae_deriv
     (indicator_ae_eq_restrict hΩ).symm
 
+/-- Cutting a function off to zero outside a smaller open set `Ω'` keeps its weak Fréchet derivative
+on `Ω'`. -/
+theorem HasWeakFDerivOn.indicator_of_le {U : E → E →L[ℝ] F} {Ω' : Opens E}
+    (h : HasWeakFDerivOn μ Ω u U) (hΩ : Ω' ≤ Ω) :
+    HasWeakFDerivOn μ Ω' ((Ω' : Set E).indicator u) U :=
+  (h.mono hΩ).congr_ae (indicator_ae_eq_restrict Ω'.isOpen.measurableSet.nullMeasurableSet).symm
+
 /-- Extending a function and its weak Fréchet derivative field by zero preserves the weak
 derivative on the original domain `Ω`. -/
 theorem HasWeakFDerivOn.indicator {U : E → E →L[ℝ] F} (h : HasWeakFDerivOn μ Ω u U) :
     HasWeakFDerivOn μ Ω ((Ω : Set E).indicator u) ((Ω : Set E).indicator U) :=
-  have hΩ : NullMeasurableSet (Ω : Set E) μ := Ω.isOpen.measurableSet.nullMeasurableSet
-  (h.congr_ae (indicator_ae_eq_restrict hΩ).symm).congr_ae_deriv
-    (indicator_ae_eq_restrict hΩ).symm
+  (h.indicator_of_le le_rfl).congr_ae_deriv
+    (indicator_ae_eq_restrict Ω.isOpen.measurableSet.nullMeasurableSet).symm
 
 end Integrability
 
