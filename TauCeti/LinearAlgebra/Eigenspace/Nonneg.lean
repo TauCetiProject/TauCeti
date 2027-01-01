@@ -31,7 +31,8 @@ algebra acting diagonalizably with real eigenvalues, these are the parabolic sub
 * Over a linearly ordered ring every eigenvalue is either non-negative or non-positive, so the
   two sums together span the sum of all the eigenspaces
   (`Module.End.nonnegEigenspaces_sup_nonnegEigenspaces_neg`), the whole space when `f` is
-  diagonalizable.
+  diagonalizable. An eigenvector lies in the sum for `f` exactly when its eigenvalue is
+  non-negative (`Module.End.mem_nonnegEigenspaces_iff_of_hasEigenvector`).
 * On a subspace `p` stable under `f`, in finite dimension, the part of the sum lying in `p` is the
   sum for the restriction of `f` to `p` (`Submodule.inf_nonnegEigenspaces`). For `ad Y` this
   computes the sum on a Lie subalgebra of matrices containing `Y`.
@@ -140,6 +141,20 @@ theorem nonnegEigenspaces_sup_nonnegEigenspaces_neg (f : End R M) :
   rcases le_total 0 μ with h | h
   · exact le_sup_of_le_left (eigenspace_le_nonnegEigenspaces f h)
   · exact le_sup_of_le_right (le_iSup₂_of_le μ h le_rfl)
+
+/-- An eigenvector of `f` lies in the sum of the eigenspaces with non-negative eigenvalue exactly
+when its own eigenvalue is non-negative. -/
+theorem mem_nonnegEigenspaces_iff_of_hasEigenvector [IsDomain R] [IsTorsionFree R M]
+    {f : End R M} {μ : R} {x : M} (hx : f.HasEigenvector μ x) :
+    x ∈ f.nonnegEigenspaces ↔ 0 ≤ μ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ eigenspace_le_nonnegEigenspaces f h hx.1⟩
+  by_contra! hμ
+  -- Otherwise `x` lies in the two sums for `f` and `-f`, so in the kernel of `f`.
+  have h0 : x ∈ LinearMap.ker f := by
+    rw [← nonnegEigenspaces_inf_nonnegEigenspaces_neg, nonnegEigenspaces_neg]
+    exact ⟨h, Submodule.mem_iSup_of_mem μ (Submodule.mem_iSup_of_mem hμ.le hx.1)⟩
+  rw [LinearMap.mem_ker, hx.apply_eq_smul] at h0
+  exact (smul_ne_zero hμ.ne hx.2) h0
 
 end LinearOrder
 

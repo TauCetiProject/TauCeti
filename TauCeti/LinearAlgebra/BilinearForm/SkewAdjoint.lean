@@ -27,6 +27,12 @@ zero. These trace criteria apply without choosing a norm or an inner-product-spa
 * `LinearMap.BilinForm.trace_mul_self_nonpos_of_posDef`: the trace of the square of a
   skew-adjoint endomorphism is nonpositive.
 * `LinearMap.BilinForm.trace_mul_self_eq_zero_iff_of_posDef`: equality holds exactly at zero.
+* `LinearMap.BilinForm.exists_isIdempotentElem_isAdjointPair`: every subspace is the range of a
+  self-adjoint idempotent.
+* `LinearMap.BilinForm.trace_mul_commutator_nonneg` and
+  `LinearMap.BilinForm.trace_mul_commutator_eq_zero_iff`: on a subspace stable under `A`, the
+  commutator `A A^* - A^* A` has nonnegative trace, equal to `0` exactly when the subspace is stable
+  under `A^*` too.
 
 ## References
 
@@ -166,6 +172,85 @@ theorem trace_mul_self_eq_zero_iff_of_posDef (B : LinearMap.BilinForm F V)
     (A := A) (A' := -A)
     ((LinearMap.mem_skewAdjointSubmodule A).mp hA)
   rwa [mul_neg, map_neg, neg_eq_zero] at h
+
+/-! ### Commutators of adjoint pairs on an invariant subspace -/
+
+omit [IsStrictOrderedRing F] in
+/-- **Orthogonal projections exist** for a symmetric positive-definite form: every subspace `U` is
+the set of fixed points of a self-adjoint idempotent, which maps the whole space into `U`. -/
+theorem exists_isIdempotentElem_isAdjointPair (B : LinearMap.BilinForm F V)
+    (hsymm : LinearMap.BilinForm.IsSymm B) (hpos : B.toQuadraticMap.PosDef) (U : Submodule F V) :
+    ∃ p : Module.End F V, IsIdempotentElem p ∧ IsAdjointPair B B p p ∧ (∀ x, p x ∈ U) ∧
+      ∀ x ∈ U, p x = x := by
+  have hU : IsCompl U (B.orthogonal U) :=
+    (isCompl_orthogonal_iff_disjoint hsymm.isRefl).2 <| Submodule.disjoint_def.2 fun x hx hx' ↦ by
+      by_contra h0
+      exact (hpos x h0).ne' (hx' x hx)
+  refine ⟨U.projection _ hU, Submodule.isIdempotentElem_projection hU, fun x y ↦ ?_,
+    Submodule.projection_apply_mem hU, fun x ↦ Submodule.projection_apply_of_mem_left hU⟩
+  -- `B (p x) (y - p y) = 0 = B (x - p x) (p y)`.
+  have h1 := Submodule.sub_projection_mem hU y _ (Submodule.projection_apply_mem hU x)
+  have h2 := Submodule.sub_projection_mem hU x _ (Submodule.projection_apply_mem hU y)
+  rw [map_sub, sub_eq_zero] at h1 h2
+  rw [h1, hsymm.eq x, h2, hsymm.eq]
+
+omit [LinearOrder F] [IsStrictOrderedRing F] [FiniteDimensional F V] in
+/-- For `p` a self-adjoint idempotent whose range is stable under `f`, the trace of `f g - g f` on
+that range is the trace of an endomorphism times its adjoint. -/
+private theorem trace_mul_commutator_eq {p f g : Module.End F V} (hpi : IsIdempotentElem p)
+    (hf : p * f * p = f * p) :
+    LinearMap.trace F V (p * (f * g - g * f)) =
+      LinearMap.trace F V (p * f * (1 - p) * ((1 - p) * g * p)) := by
+  have hpp (x : Module.End F V) : p * (p * x) = p * x := by rw [← mul_assoc, hpi.eq]
+  have hf' (x : Module.End F V) : p * (f * (p * x)) = f * (p * x) := by
+    simpa only [mul_assoc] using congrArg (· * x) hf
+  have hcomm (x y : Module.End F V) : LinearMap.trace F V (x * y) = LinearMap.trace F V (y * x) :=
+    LinearMap.trace_mul_comm F x y
+  have h1 : LinearMap.trace F V (p * (g * f)) = LinearMap.trace F V (f * (p * (g * p))) := by
+    calc LinearMap.trace F V (p * (g * f)) = LinearMap.trace F V (p * (p * (g * f))) := by rw [hpp]
+      _ = LinearMap.trace F V (p * g * (f * p)) := by rw [hcomm]; simp only [mul_assoc]
+      _ = LinearMap.trace F V (p * (f * (p * g))) := by rw [hcomm, hf']; simp only [mul_assoc, hpp]
+      _ = _ := by rw [hcomm]; simp only [mul_assoc]
+  have h2 : LinearMap.trace F V (p * (f * g)) = LinearMap.trace F V (p * (f * (g * p))) := by
+    rw [← hpp, hcomm p]
+    simp only [mul_assoc]
+  have h3 : p * f * (1 - p) * ((1 - p) * g * p) = p * (f * (g * p)) - f * (p * (g * p)) := by
+    simp only [mul_assoc, sub_mul, mul_sub, one_mul, hpp, hf', sub_self, sub_zero]
+  rw [h3, mul_sub, map_sub, map_sub, h1, h2]
+
+omit [LinearOrder F] [IsStrictOrderedRing F] [FiniteDimensional F V] in
+private theorem isAdjointPair_mul_one_sub {B : LinearMap.BilinForm F V} {p f g : Module.End F V}
+    (hp : IsAdjointPair B B p p) (hfg : IsAdjointPair B B f g) :
+    IsAdjointPair B B (p * f * (1 - p)) ((1 - p) * g * p) := by
+  have h1 : IsAdjointPair B B (1 - p : Module.End F V) (1 - p : Module.End F V) := fun x y ↦ by
+    simp only [LinearMap.sub_apply, one_apply_eq_self, map_sub, hp x y]
+  rw [mul_assoc (1 - p)]
+  exact (hp.mul hfg).mul h1
+
+/-- **The commutator of an adjoint pair has nonnegative trace on a subspace stable under the first
+factor**: let `g` be adjoint to `f` for a symmetric positive-definite form, and let `p` be a
+self-adjoint idempotent whose range is stable under `f`. Then `p * (f * g - g * f)`, which has the
+trace of the compression of `f * g - g * f` to the range of `p`, has nonnegative trace. -/
+theorem trace_mul_commutator_nonneg (B : LinearMap.BilinForm F V)
+    (hsymm : LinearMap.BilinForm.IsSymm B) (hpos : B.toQuadraticMap.PosDef)
+    {p f g : Module.End F V} (hpi : IsIdempotentElem p) (hp : IsAdjointPair B B p p)
+    (hfg : IsAdjointPair B B f g) (hf : p * f * p = f * p) :
+    0 ≤ LinearMap.trace F V (p * (f * g - g * f)) := by
+  rw [trace_mul_commutator_eq hpi hf]
+  exact trace_mul_nonneg_of_isAdjointPair B hsymm hpos (isAdjointPair_mul_one_sub hp hfg)
+
+/-- In `LinearMap.BilinForm.trace_mul_commutator_nonneg`, the trace vanishes exactly when the range
+of `p` is stable under `g` too. -/
+theorem trace_mul_commutator_eq_zero_iff (B : LinearMap.BilinForm F V)
+    (hsymm : LinearMap.BilinForm.IsSymm B) (hpos : B.toQuadraticMap.PosDef)
+    {p f g : Module.End F V} (hpi : IsIdempotentElem p) (hp : IsAdjointPair B B p p)
+    (hfg : IsAdjointPair B B f g) (hf : p * f * p = f * p) :
+    LinearMap.trace F V (p * (f * g - g * f)) = 0 ↔ p * g * p = g * p := by
+  have h := isAdjointPair_mul_one_sub hp hfg
+  rw [trace_mul_commutator_eq hpi hf, LinearMap.trace_mul_comm,
+    trace_mul_eq_zero_iff_of_isAdjointPair B hsymm hpos (A' := p * f * (1 - p)) fun x y ↦
+      (hsymm.eq _ _).trans ((h y x).symm.trans (hsymm.eq _ _)),
+    mul_assoc, sub_mul, one_mul, sub_eq_zero, eq_comm, mul_assoc]
 
 end OrderedField
 

@@ -51,6 +51,8 @@ action of `N_K(𝔞)` can be larger than `W(Σ)` when `G` is not connected.
 
 * `Subgroup.reTraceForm_orthogonalNormalizerRepresentation`: `N_K(𝔞)` acts on `𝔞` by isometries of
   the trace form.
+* `Subgroup.IsMaximalAbelianSymmetric.mul_transpose_sub_mem`: `X * Xᵀ - Xᵀ * X ∈ 𝔞` for a root
+  vector `X`.
 * `Subgroup.IsMaximalAbelianSymmetric.exists_orthogonalNormalizerRepresentation_eq_reflection`: the
   reflection in a restricted root with root vector `X` is the action of an element
   `exp (c (X - Xᵀ))` of `N_K(𝔞) ∩ K⁰`.
@@ -153,8 +155,9 @@ namespace IsMaximalAbelianSymmetric
 variable (h𝔞 : G.IsMaximalAbelianSymmetric 𝔞)
 include h𝔞
 
-/-- For a root vector `X`, the matrix `T = X * Xᵀ - Xᵀ * X` lies in `𝔞`. -/
-private theorem mul_transpose_sub_mem {μ : Dual ℝ 𝔞} {X : Matrix m m ℝ}
+/-- For a root vector `X` of the Lie algebra of `G` whose transpose lies in this Lie algebra too,
+the matrix `X * Xᵀ - Xᵀ * X` lies in `𝔞`. -/
+theorem mul_transpose_sub_mem {μ : Dual ℝ 𝔞} {X : Matrix m m ℝ}
     (hX : X ∈ G.linearLieAlgebra) (hXT : Xᵀ ∈ G.linearLieAlgebra)
     (hXμ : ∀ H : 𝔞, (H : Matrix m m ℝ) * X - X * H = μ H • X) : X * Xᵀ - Xᵀ * X ∈ 𝔞 := by
   -- `X` and `Xᵀ` are root vectors for `μ` and `-μ`, so their bracket commutes with `𝔞`.
