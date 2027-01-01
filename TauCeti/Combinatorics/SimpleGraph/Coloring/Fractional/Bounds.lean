@@ -6,12 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
+public import Mathlib.NumberTheory.Harmonic.Defs
 public import TauCeti.Combinatorics.SimpleGraph.Coloring.Fractional.Basic
 public import TauCeti.Combinatorics.SimpleGraph.Transitive.Basic
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Group.Action.Pointwise.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Data.ENat.Basic
+import TauCeti.Combinatorics.SetFamily.GreedyCover
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
+import TauCeti.Combinatorics.SimpleGraph.Coloring.Fractional.Attainment
 import TauCeti.GroupTheory.GroupAction.Transitive
 import TauCeti.Order.RelIso.Finite
 
@@ -25,6 +29,12 @@ and so has at most `α` vertices. A proper colouring with `k` colours is a homom
 complete graph on `k` vertices, so homomorphism monotonicity and the vertex-count bound give
 `χ_f ≤ k`.
 
+Conversely, the greedy set-cover rule gives `χ ≤ H_α χ_f`, where `H_α` is the `α`-th harmonic
+number and every coclique has at most `α` vertices. An optimal fractional colouring of a graph
+is a fractional cover of its family of cocliques.
+A complete greedy list covers every vertex, because each singleton is a coclique, and colouring
+each vertex by the first coclique of the list that contains it is a proper colouring.
+
 ## Main results
 
 * `SimpleGraph.IsFractionalColoring.card_le_indepNum_mul_sum`: `n ≤ α Σ_s w s` for every
@@ -35,13 +45,21 @@ complete graph on `k` vertices, so homomorphism monotonicity and the vertex-coun
 * `SimpleGraph.card_div_indepNum_le_fractionalChromaticNumber`: `n / α ≤ χ_f ≤ χ`.
 * `SimpleGraph.IsVertexTransitive.fractionalChromaticNumber_eq`: `χ_f = n / α` for
   vertex-transitive graphs, by weighting the automorphic translates of a maximum coclique.
+* `SimpleGraph.chromaticNumber_toNat_le_harmonic_mul`: `χ(G) ≤ H_α χ_f(G)`, where `α` is the
+  independence number.
 
 ## References
 
 * C. Godsil, G. Royle, *Algebraic Graph Theory*, Springer GTM 207, 2001, §7.1, p. 136, and
   Corollaries 7.5.2 and 7.5.3, p. 142.
 
-The bounds are adapted from lean-ASGT, <https://github.com/bjbraams/lean-ASGT>, file
+* D. S. Johnson, *Approximation algorithms for combinatorial problems*, J. Comput. System Sci.
+  9 (1974), 256-278.
+* L. Lovász, *On the ratio of optimal integral and fractional covers*, Discrete Math. 13 (1975),
+  383-390.
+
+The lower bounds and the bound for vertex-transitive graphs are adapted from lean-ASGT,
+<https://github.com/bjbraams/lean-ASGT>, file
 `ASGT/CocliquesColouringsAndTheta/Colouring.lean`
 (`card_div_indepNum_le_sum_of_fractionalColouring`,
 `card_div_indepNum_le_fractionalChromaticNumber`,
@@ -138,5 +156,71 @@ theorem IsVertexTransitive.fractionalChromaticNumber_eq (hG : G.IsVertexTransiti
   refine (fractionalChromaticNumber_le_sum hw).trans_eq ?_
   rw [hsum, sum_const, card_univ, nsmul_eq_mul, hc]
   field_simp
+
+section GreedyBound
+
+open TauCeti
+
+omit [Fintype V] in
+/-- Colouring each vertex by the first coclique of a complete greedy list that contains it is a
+proper colouring. -/
+private theorem colorable_length_of_gain_eq_zero
+    {L : List {s : Finset V // G.IsIndepSet (s : Set V)}}
+    (hgain : ∀ C,
+      gain (fun s : {s : Finset V // G.IsIndepSet (s : Set V)} ↦ (s : Finset V)) L C = 0) :
+    G.Colorable L.length := by
+  classical
+  have hcover (v : V) : ∃ C ∈ L, v ∈ (C : Finset V) := by
+    have hsing : G.IsIndepSet ↑({v} : Finset V) := by
+      rw [Finset.coe_singleton]
+      exact Set.pairwise_singleton v _
+    have hv := hgain ⟨{v}, hsing⟩
+    rw [gain_eq_zero_iff] at hv
+    exact hv v (mem_singleton_self v)
+  let p (v : V) (C : {s : Finset V // G.IsIndepSet (s : Set V)}) : Bool :=
+    decide (v ∈ (C : Finset V))
+  have hp (v : V) : ∃ C ∈ L, p v C := by
+    obtain ⟨C, hC, hv⟩ := hcover v
+    exact ⟨C, hC, by simp [p, hv]⟩
+  have hlt (v : V) : L.findIdx (p v) < L.length := List.findIdx_lt_length.2 (hp v)
+  refine ⟨Coloring.mk (fun v ↦ (⟨L.findIdx (p v), hlt v⟩ : Fin L.length)) fun {v w} hadj ↦ ?_⟩
+  intro heq
+  have hidx : L.findIdx (p v) = L.findIdx (p w) := congrArg Fin.val heq
+  let C := L[L.findIdx (p v)]'(hlt v)
+  have hvmem : v ∈ (C : Finset V) := by
+    simpa [p, C] using List.findIdx_getElem (xs := L) (p := p v) (w := hlt v)
+  have hwmem : w ∈ (C : Finset V) := by
+    simpa [p, C, hidx] using List.findIdx_getElem (xs := L) (p := p w) (w := hlt w)
+  exact C.property hvmem hwmem hadj.ne hadj
+
+variable (G) in
+/-- **The greedy chromatic bound** (Johnson–Lovász). For a finite graph `G` with independence
+number `α`, `χ(G) ≤ H_α χ_f(G)`, where `H_α = 1 + 1/2 + ⋯ + 1/α`. Applied to the complement, this
+bounds the clique cover number by `H_ω` times the fractional clique cover number, where `ω` is the
+clique number. On the empty vertex type both sides are `0`. -/
+theorem chromaticNumber_toNat_le_harmonic_mul :
+    (G.chromaticNumber.toNat : ℝ) ≤
+      harmonic G.indepNum * G.fractionalChromaticNumber := by
+  classical
+  let S := fun s : {s : Finset V // G.IsIndepSet (s : Set V)} ↦ (s : Finset V)
+  obtain ⟨w, hw, -, hsum⟩ := G.exists_isFractionalColoring_sum_eq
+  obtain ⟨L, -, hgreedy, hgain⟩ :=
+    (isGreedy_nil (c := fun _ : {s : Finset V // G.IsIndepSet (s : Set V)} ↦ (1 : ℝ))
+      (S := S)).exists_extension_cover
+      (Set.toFinite _) fun _ ↦ zero_le_one
+  have hχ : G.chromaticNumber ≤ L.length :=
+    chromaticNumber_le_iff_colorable.2 (colorable_length_of_gain_eq_zero hgain)
+  have hweight : ∑ s : {s : Finset V // G.IsIndepSet (s : Set V)}, w s = ∑ s, w s := by
+    simpa using hw.sum_isIndepSet_filter (fun _ ↦ True)
+  have hlen : (L.length : ℝ) ≤ harmonic G.indepNum * ∑ C, w C := by
+    have hcard : ∀ C, #(S C) ≤ G.indepNum := fun C ↦ C.property.card_le_indepNum
+    simpa [hweight] using hgreedy.sum_cost_le_harmonic_mul (fun _ ↦ zero_le_one) hcard
+      hw.isFractionalCover_isIndepSet
+  have htoNat : G.chromaticNumber.toNat ≤ L.length :=
+    ENat.toNat_le_toNat hχ (ENat.natCast_ne_top _)
+  refine (Nat.cast_le.2 htoNat).trans ?_
+  simpa [hsum] using hlen
+
+end GreedyBound
 
 end SimpleGraph
