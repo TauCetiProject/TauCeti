@@ -557,7 +557,7 @@ theorem pullbackTensorModulesIsoOfEq_tensor (L L' : InvertibleSheaf X) (M : Q.Mo
       Category.assoc]
     -- The two sides differ in how the module underlying `L_P` is written.
     rfl
-  rw [δ_pullbackToModules, δ_pullbackToModules,
+  rw [pullbackToFiniteLocallyFree_comp_ι_δ, pullbackToFiniteLocallyFree_comp_ι_δ,
     ← pullbackTensorModulesIsoOfEq_hom_eq_tensorObjHom,
     ← pullbackTensorModulesIsoOfEq_hom_eq_tensorObjHom] at h
   -- As above, `h` differs from the goal in how the modules underlying the pullbacks are written.
@@ -570,7 +570,7 @@ theorem pullbackTensorModulesIsoOfEq_unit (M : Q.Modules) :
       (Scheme.Modules.pullback g).map ((η (pullback q)).hom ▷ M ≫ (λ_ M).hom) := by
   have h := Functor.tensorObjHom_id_app_unit (pullbackToModulesCompIsoOfEq w).hom
     (𝟙 ((Scheme.Modules.pullback g).obj M))
-  rw [η_pullbackToModules, η_pullbackToModules, Category.comp_id,
+  rw [pullbackToFiniteLocallyFree_comp_ι_η, pullbackToFiniteLocallyFree_comp_ι_η, Category.comp_id,
     ← pullbackTensorModulesIsoOfEq_hom_eq_tensorObjHom] at h
   -- As in `pullbackTensorModulesIsoOfEq_tensor`, `h` differs from the goal in how the modules
   -- underlying the pullbacks are written.

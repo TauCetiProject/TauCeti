@@ -19,8 +19,9 @@ finite locally free sheaves. This file gives the same comparison for the underly
 
 * `InvertibleSheaf.pullbackToModulesCompIsoOfEq`: the isomorphism `g^* q^* L ≅ p^* L` of modules, as
   an isomorphism of monoidal functors in `L`;
-* `InvertibleSheaf.δ_pullbackToModules`, `InvertibleSheaf.η_pullbackToModules`: the monoidal
-  comparisons of pullback of line bundles, as a functor to modules.
+* `InvertibleSheaf.pullbackToFiniteLocallyFree_comp_ι_δ`,
+  `InvertibleSheaf.pullbackToFiniteLocallyFree_comp_ι_η`: the monoidal comparisons of pullback of
+  line bundles, as a functor to modules.
 -/
 
 public section
@@ -44,7 +45,7 @@ variable {X P Q : Scheme.{u}}
 composites of monoidal functors. -/
 
 /-- The tensor comparison of pullback of line bundles, as a functor to modules. -/
-theorem δ_pullbackToModules (p : P ⟶ X) (L L' : InvertibleSheaf X) :
+theorem pullbackToFiniteLocallyFree_comp_ι_δ (p : P ⟶ X) (L L' : InvertibleSheaf X) :
     δ (pullbackToFiniteLocallyFree p ⋙ (Scheme.Modules.isFiniteLocallyFree P).ι) L L' =
       (δ (pullback p) L L').hom := by
   rw [comp_δ, comp_δ, toFiniteLocallyFree_δ, Category.comp_id, ObjectProperty.ι_δ]
@@ -52,7 +53,7 @@ theorem δ_pullbackToModules (p : P ⟶ X) (L L' : InvertibleSheaf X) :
   exact Category.comp_id _
 
 /-- The unit comparison of pullback of line bundles, as a functor to modules. -/
-theorem η_pullbackToModules (p : P ⟶ X) :
+theorem pullbackToFiniteLocallyFree_comp_ι_η (p : P ⟶ X) :
     η (pullbackToFiniteLocallyFree p ⋙ (Scheme.Modules.isFiniteLocallyFree P).ι) =
       (η (pullback p)).hom := by
   rw [comp_η, comp_η, toFiniteLocallyFree_η, Category.comp_id, ObjectProperty.ι_η]
