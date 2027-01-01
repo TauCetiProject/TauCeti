@@ -73,8 +73,9 @@ theorem hasSphericalCharacter_comp_mulEquiv_dualCharacter_iff (τ : G ≃* G)
     (hτ : ∀ g, ∃ a ∈ K, ∃ b ∈ K, τ g⁻¹ = a * g * b) :
     HasSphericalCharacter K (π.comp (τ : G →* G)) (dualCharacter χ) ↔
       π.HasSphericalCharacter K χ := by
-  have hK : K.comap (τ : G →* G) = K :=
-    Subgroup.ext (K.map_mem_iff_of_inv_mem_doubleCoset hτ)
+  have hK : K.comap (τ : G →* G) = K := by
+    ext g
+    simpa using K.map_mem_iff_of_inv_mem_doubleCoset hτ g
   -- The two representations have the same fixed vectors.
   have hfix : weightSpace ((π.comp (τ : G →* G)).comp K.subtype) 1 =
       weightSpace (π.comp K.subtype) 1 := by
@@ -187,29 +188,29 @@ theorem hasSphericalCharacter_smoothDual_comp_dualCharacter_iff (hK : IsCompact 
   refine hasSphericalCharacter_dualCharacter_iff_of_pairing
     (W := ρ.dual.smoothVectors.toSubmodule) (σ := ρ.smoothDual.comp ι) hdeg B
     (fun g v l ↦ ?_) (fun v hv h0 ↦ ?_) (fun l hl h0 ↦ ?_)
-  · rw [hB, hB, MonoidHom.comp_apply, MonoidHom.comp_apply, smoothDual_apply_coe,
-      ← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one, one_apply_eq_self]
+  · rw [hB, hB, MonoidHom.comp_apply, MonoidHom.comp_apply, smoothDual_apply_coe, inv_self_apply]
   · -- Averaging a smooth functional over `ι(K)` does not change its value at a fixed vector.
-    rw [mem_weightSpace_comp_subgroup_subtype_one_iff] at hv
+    simp only [mem_weightSpace_comp_subgroup_subtype_one_iff, MonoidHom.comp_apply] at hv
     by_contra hv0
     obtain ⟨l, hl⟩ := ρ.exists_smoothDual_apply_ne_zero hU hUA hv0
     refine hl ((map_smoothAverage_of_forall_apply_eq (V := ρ.dual.smoothVectors.toSubmodule) σ hKA
       (B v) (v := l) ?_).symm.trans <| h0 _ <|
-        mem_weightSpace_comp_subgroup_subtype_one_iff.2 fun k hk ↦
-          smoothAverage_apply_mem_invariants (V := ρ.dual.smoothVectors.toSubmodule) σ hKA l
-            ⟨ι k, Subgroup.mem_map_of_mem ι hk⟩)
+        mem_weightSpace_comp_subgroup_subtype_one_iff.2 fun k hk ↦ by
+          simpa [σ] using apply_smoothAverage_apply (V := ρ.dual.smoothVectors.toSubmodule) σ hKA
+            ⟨ι k, Subgroup.mem_map_of_mem ι hk⟩ l)
     rintro ⟨_, k, hk, rfl⟩
-    rw [hB, hB, MonoidHom.comp_apply, smoothDual_apply_coe, Subgroup.subtype_apply, ← map_inv]
-    exact congrArg l.val (hv _ (inv_mem hk))
+    rw [hB, hB, MonoidHom.comp_apply, smoothDual_apply_coe, Subgroup.subtype_apply, ← map_inv,
+      hv _ (inv_mem hk)]
   · -- A functional fixed by `ι(K)` does not change when its argument is averaged over `ι(K)`.
-    rw [mem_weightSpace_comp_subgroup_subtype_one_iff] at hl
+    simp only [mem_weightSpace_comp_subgroup_subtype_one_iff, MonoidHom.comp_apply] at hl
     refine Subtype.ext <| LinearMap.ext fun v ↦ ?_
     rw [← map_smoothAverage_of_forall_apply_eq (ρ.comp (K.map ι).subtype) hKA l.val (v := v) (by
       rintro ⟨_, k, hk, rfl⟩
       exact mem_stabilizer_smoothDual_iff.1 (mem_stabilizer.2 (hl k hk)) v)]
-    exact h0 _ <| mem_weightSpace_comp_subgroup_subtype_one_iff.2 fun k hk ↦
-      smoothAverage_apply_mem_invariants (ρ.comp (K.map ι).subtype) hKA v
-        ⟨ι k, Subgroup.mem_map_of_mem ι hk⟩
+    rw [← hB, Submodule.coe_zero, LinearMap.zero_apply]
+    exact h0 _ <| mem_weightSpace_comp_subgroup_subtype_one_iff.2 fun k hk ↦ by
+      simpa using apply_smoothAverage_apply (ρ.comp (K.map ι).subtype) hKA
+        ⟨ι k, Subgroup.mem_map_of_mem ι hk⟩ v
 
 end SmoothDual
 

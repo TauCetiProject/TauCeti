@@ -108,10 +108,9 @@ private theorem HasSatakeParameter.inverseTranspose_of_dualCharacter (h : ρ.Has
     (hone (dualCharacter θ))
   refine eq_of_monic_of_associated hmonic (charpoly_monic _) <|
     (IsAlgClosed.associated_iff_roots_eq_roots hmonic.ne_zero (charpoly_monic _).ne_zero).2 ?_
-  rw [hroots, hP ϖ π hϖ hπ, charpoly_smul_eq_scaleRoots, charpoly_smul_eq_scaleRoots,
-    roots_scaleRoots _ hc0.isUnit, roots_scaleRoots _ hc0.isUnit,
-    GeneralLinearGroup.coe_inverseTranspose, charpoly_transpose, hinv, Multiset.map_map,
-    Multiset.map_map, hc2]
+  rw [hroots, hP ϖ π hϖ hπ]
+  simp only [charpoly_smul_eq_scaleRoots, roots_scaleRoots _ hc0.isUnit,
+    GeneralLinearGroup.coe_inverseTranspose, charpoly_transpose, hinv, Multiset.map_map, hc2]
   refine Multiset.map_congr rfl fun x _ ↦ ?_
   simp only [Function.comp_apply]
   field_simp
@@ -195,7 +194,7 @@ theorem hasSatakeParameterAt_comp_inverseTranspose_iff :
         (FiniteAdeleRing.ofAdicCompletionGL (ι := Fin n) F v).comp
           ↑(GeneralLinearGroup.inverseTranspose (n := Fin n) (A := v.adicCompletion F)) := by
     ext1 g
-    exact FiniteAdeleRing.inverseTranspose_ofAdicCompletionGL v g
+    simp
   rw [hasSatakeParameterAt_iff, hasSatakeParameterAt_iff, MonoidHom.comp_assoc, h,
     ← MonoidHom.comp_assoc]
   exact hasSatakeParameter_comp_inverseTranspose_iff
