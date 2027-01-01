@@ -415,6 +415,11 @@ theorem IsArithLevel.substBoundN {b : Bool} {k m n s : ℕ} {φ : BoundedFormula
   | exN _ ih => simpa using .exN (ih (Term.liftSubst σ))
   | allN _ ih => simpa using .allN (ih (Term.liftSubst σ))
 
+/-- Exchanging the last two bound number variables preserves the arithmetical hierarchy level. -/
+theorem IsArithLevel.swapLast {b : Bool} {k n s : ℕ} {φ : BoundedFormula L2 α β (n + 2) s}
+    (h : φ.IsArithLevel b k) : φ.swapLast.IsArithLevel b k := by
+  rw [swapLast_def]; exact h.substBoundN _
+
 /-- Substituting a term for `Fin.last n` preserves `IsArithLevel`. -/
 theorem IsArithLevel.substLast {b : Bool} {k n s : ℕ} {φ : BoundedFormula L2 α β (n + 1) s}
     (h : φ.IsArithLevel b k) (t : L2.Term (α ⊕ Fin n)) :

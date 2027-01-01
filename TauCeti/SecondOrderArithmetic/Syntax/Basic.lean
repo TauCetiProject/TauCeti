@@ -655,6 +655,16 @@ theorem swapLast_def {n s : ℕ} (φ : BoundedFormula L α β (n + 2) s) :
         (&(Fin.last n).castSucc)) :=
   (rfl)
 
+/-- Exchanging the last two bound number variables twice restores the original formula. -/
+@[simp] theorem swapLast_swapLast {n s : ℕ} (φ : BoundedFormula L α β (n + 2) s) :
+    φ.swapLast.swapLast = φ := by
+  rw [swapLast_def, swapLast_def, substBoundN_substBoundN]
+  refine Eq.trans (congrArg (fun σ => φ.substBoundN σ) ?_) (substBoundN_var φ)
+  funext i
+  cases i using Fin.lastCases with
+  | last => simp
+  | cast j => cases j using Fin.lastCases <;> simp
+
 /-- Substitute `t` for the most recently bound number variable (`Fin.last n`). -/
 def substLast {n s : ℕ} (t : L.Term (α ⊕ Fin n)) (φ : BoundedFormula L α β (n + 1) s) :
     BoundedFormula L α β n s :=
@@ -991,6 +1001,11 @@ theorem IsSetQF.subst {n s : ℕ} {φ : BoundedFormula L α β n s} (h : φ.IsSe
 theorem IsSetQF.substBoundN {m n s : ℕ} {φ : BoundedFormula L α β m s} (h : φ.IsSetQF)
     (σ : Fin m → L.Term (α ⊕ Fin n)) : (φ.substBoundN σ).IsSetQF := by
   induction h generalizing n <;> simp [*]
+
+/-- Exchanging the last two bound number variables preserves `IsSetQF`. -/
+theorem IsSetQF.swapLast {n s : ℕ} {φ : BoundedFormula L α β (n + 2) s} (h : φ.IsSetQF) :
+    φ.swapLast.IsSetQF := by
+  rw [swapLast_def]; exact h.substBoundN _
 
 /-- Substituting a term for `Fin.last n` preserves `IsSetQF`. -/
 theorem IsSetQF.substLast {n s : ℕ} {φ : BoundedFormula L α β (n + 1) s} (h : φ.IsSetQF)
