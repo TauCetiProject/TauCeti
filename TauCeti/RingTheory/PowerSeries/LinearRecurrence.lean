@@ -45,6 +45,9 @@ the coefficient of `X ^ (n + d)` in this product. No condition on the coefficien
 * `PowerSeries.aeval_funLeft_succ_reflect_tail_eq_zero_iff`: if `(∑ f(n) Xⁿ) * Q = P`, then the
   recurrence read off from `Q` holds from index `k` on if and only if `P` has degree less than
   `d + k`.
+* `PowerSeries.aeval_funLeft_succ_reverse_eq_zero_iff`: if `(∑ f(n) Xⁿ) * Q = P` with `Q ≠ 0`, then
+  the reversed polynomial `Q.reverse`, evaluated at the shift, annihilates `f` if and only if
+  `deg P < deg Q`.
 * `Finset.aeval_funLeft_succ_prod_X_sub_C_pow_eq_zero_iff_exists_degree_lt`: over a commutative
   ring, `∏ i ∈ s, (X - a i) ^ m i`, evaluated at the shift, annihilates `f` if and only if
   `(∑ f(n) Xⁿ) * ∏ i ∈ s, (1 - a i X) ^ m i` is a polynomial of degree less than `∑ i ∈ s, m i`.
@@ -218,6 +221,15 @@ theorem aeval_funLeft_succ_reflect_tail_eq_zero_iff {P Q : R[X]} {d : ℕ} (hQ :
   rw [aeval_funLeft_succ_tail_eq_zero_iff_exists_degree_lt
     (Polynomial.natDegree_reflect_le_of_natDegree_le hQ), Polynomial.reflect_reflect, mul_comm, hf]
   simp
+
+/-- Let `(∑ f(n) Xⁿ) * Q = P` with `Q ≠ 0`. The reversed polynomial `Q.reverse`, evaluated at the
+shift of sequences, annihilates `f` if and only if `deg P < deg Q`. Here `P` and `Q` need not be
+coprime. -/
+theorem aeval_funLeft_succ_reverse_eq_zero_iff {P Q : R[X]} (hQ : Q ≠ 0) {f : ℕ → R}
+    (hf : mk f * (Q : R⟦X⟧) = P) :
+    Polynomial.aeval (LinearMap.funLeft R R Nat.succ) Q.reverse f = 0 ↔ P.degree < Q.degree := by
+  simpa [Polynomial.reverse, ← Polynomial.degree_eq_natDegree hQ] using
+    aeval_funLeft_succ_reflect_tail_eq_zero_iff le_rfl hf 0
 
 end CommSemiring
 

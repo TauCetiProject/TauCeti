@@ -7,7 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 public import Mathlib.AlgebraicGeometry.Sites.Etale
-public import TauCeti.AlgebraicGeometry.Descent.Fppf
+public import TauCeti.AlgebraicGeometry.Descent.Fppf.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Basic
 public import TauCeti.AlgebraicGeometry.Sites.MorphismProperty
 import Mathlib.AlgebraicGeometry.Morphisms.Separated

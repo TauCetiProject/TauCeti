@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Compactness.Paracompact
 public import Mathlib.Topology.Homeomorph.Lemmas
+public import Mathlib.Topology.Sets.Compacts
 import TauCeti.Topology.Compactness.SigmaCompact
 
 /-!
@@ -23,7 +24,10 @@ can occur.
 
 The file also records that a universe lift of a paracompact space is paracompact
 (`TauCeti.paracompactSpace_ulift`), and that in a weakly locally compact R₁ space every compact set
-has a paracompact open neighborhood (`IsCompact.exists_isOpen_paracompactSpace_superset`).
+has a paracompact open neighborhood (`IsCompact.exists_isOpen_paracompactSpace_superset`, and
+`TopologicalSpace.Compacts.exists_paracompactSpace_superset_of_weaklyLocallyCompactSpace` in the
+form of an open set `W : Opens X`; on a paracompact space `W` can be the whole space,
+`TopologicalSpace.Compacts.exists_paracompactSpace_superset_of_paracompactSpace`).
 
 ## References
 
@@ -94,3 +98,23 @@ theorem IsCompact.exists_isOpen_paracompactSpace_superset {X : Type*} [Topologic
   have : SigmaCompactSpace U := isSigmaCompact_iff_sigmaCompactSpace.1 hσ
   have : LocallyCompactSpace U := hU.locallyCompactSpace
   exact ⟨U, hU, hKU, inferInstance⟩
+
+namespace TopologicalSpace.Compacts
+
+/-- In a weakly locally compact R₁ space, in particular a locally compact Hausdorff space, every
+compact set has a paracompact open neighborhood. -/
+theorem exists_paracompactSpace_superset_of_weaklyLocallyCompactSpace {X : Type*}
+    [TopologicalSpace X] [WeaklyLocallyCompactSpace X] [R1Space X] (K : Compacts X) :
+    ∃ W : Opens X, (K : Set X) ⊆ W ∧ ParacompactSpace W :=
+  let ⟨V, hV, hKV, hpc⟩ := K.isCompact.exists_isOpen_paracompactSpace_superset
+  ⟨⟨V, hV⟩, hKV, hpc⟩
+
+/-- On a paracompact space, the whole space is a paracompact open neighborhood of every compact
+set. -/
+theorem exists_paracompactSpace_superset_of_paracompactSpace {X : Type*} [TopologicalSpace X]
+    [ParacompactSpace X] (K : Compacts X) :
+    ∃ W : Opens X, (K : Set X) ⊆ W ∧ ParacompactSpace W :=
+  ⟨⊤, fun _ _ ↦ trivial,
+    (isClosed_univ (X := X)).isClosedEmbedding_subtypeVal.paracompactSpace⟩
+
+end TopologicalSpace.Compacts

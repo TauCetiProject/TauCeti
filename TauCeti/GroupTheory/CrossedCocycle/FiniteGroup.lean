@@ -8,8 +8,8 @@ module
 public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.GroupTheory.CrossedCocycle.Basic
-import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.GroupTheory.CrossedCocycle.Averaging
+import TauCeti.GroupTheory.CrossedCocycle.Lift
 
 /-!
 # Crossed cocycles of a finite group and uniquely `|Γ|`-divisible kernels
@@ -21,8 +21,8 @@ equivariant homomorphism. Assume that the kernel of `f` is commutative and that 
 
 * Rigidity: two crossed cocycles with values in `H` and the same image in `H'` differ by the gauge
   action of an element of the kernel.
-* Lifting: if `f` is surjective, then each crossed cocycle with values in `H'` is the image of a
-  crossed cocycle with values in `H`.
+* Lifting: each crossed cocycle with values in `H'` whose values are in the range of `f` is the
+  image of a crossed cocycle with values in `H`.
 * Gauge lifting: if `f` is surjective, then each element of `H'` that carries the image of `c` to
   the image of `c'` lifts to an element of `H` that carries `c` to `c'`.
 
@@ -81,22 +81,15 @@ theorem exists_mem_ker_smul_eq_of_map_eq (hf : ∀ γ x, f (α γ x) = α' γ (f
   simp [mul_assoc]
 
 /-- **Lifting of crossed cocycles of a finite group.** Assume that the equivariant homomorphism `f`
-is surjective, that its kernel is commutative and that the power map of the order of `Γ` is
-bijective on the kernel. Then each crossed cocycle with values in the target of `f` lifts to a
-crossed cocycle with values in the source. -/
+has a commutative kernel and that the power map of the order of `Γ` is bijective on the kernel. Then
+each crossed cocycle whose values are in the range of `f` lifts to a crossed cocycle with values in
+the source. -/
 theorem exists_map_eq_of_bijective_pow (hf : ∀ γ x, f (α γ x) = α' γ (f x))
-    (hK : Function.Bijective fun x : f.ker ↦ x ^ Nat.card Γ) (hsurj : Function.Surjective f)
-    (c : CrossedCocycle α') : ∃ c' : CrossedCocycle α, c'.map f hf = c := by
-  choose s hs using fun γ ↦ hsurj (c γ)
-  obtain ⟨t, ht⟩ := hK.exists_mul_mul_eq_of_bijective_pow_card
-    (fun γ ↦ MonoidHom.kerConj f hf γ (s γ))
-    (fun γ δ ↦ ⟨s γ * α γ (s δ) * (s (γ * δ))⁻¹, by
-      simp [MonoidHom.mem_ker, hf, hs, c.apply_mul]⟩)
-    fun γ δ ε ↦ Subtype.ext (by simp [MonoidHom.coe_kerConj_apply, mul_assoc])
-  refine ⟨{ toFun γ := t γ * s γ, map_mul' γ δ := ?_ }, ext fun γ ↦ ?_⟩
-  · rw [← ht γ δ]
-    simp [MonoidHom.coe_kerConj_apply, mul_assoc]
-  · simp [hs, MonoidHom.mem_ker.mp (t γ).property]
+    (hK : Function.Bijective fun x : f.ker ↦ x ^ Nat.card Γ) (c : CrossedCocycle α')
+    (hc : ∀ γ, ∃ x, f x = c γ) : ∃ c' : CrossedCocycle α, c'.map f hf = c := by
+  choose s hs using hc
+  exact exists_map_eq_of_forall_factorSystem hf c hs fun F _ hF ↦
+    hK.exists_mul_mul_eq_of_bijective_pow_card (fun γ ↦ MonoidHom.kerConj f hf γ (s γ)) F hF
 
 /-- **Lifting of gauge transformations.** Assume that the equivariant homomorphism `f` is
 surjective, that its kernel is commutative and that the power map of the order of `Γ` is bijective
