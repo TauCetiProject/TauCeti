@@ -6,18 +6,22 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 
 /-!
-# The components of the derivative of a product map
+# The components of the derivatives of product maps and slices
 
 `TauCeti.Manifold.mfderiv_prodMap_apply` computes the derivative of `Prod.map f g` on a tangent
 vector of `M × N` given by its two components. This file states the same formula for an arbitrary
-tangent vector of `M × N`, in terms of the components of the vector and of its image.
+tangent vector of `M × N`, in terms of the components of the vector and of its image. It also gives
+the components of the derivative of the slice inclusion `z ↦ (x, z)`.
 
 ## Main results
 
 * `TauCeti.Manifold.tangentSpaceProdEquiv_mfderiv_prodMap_apply`: the components of
   `d(f × g) v` are `df v₁` and `dg v₂`.
+* `TauCeti.Manifold.tangentSpaceProdEquiv_mfderiv_prod_right_apply`: the components of
+  `d(z ↦ (x, z)) v` are `0` and `v`.
 -/
 
 public section
@@ -53,5 +57,12 @@ theorem tangentSpaceProdEquiv_mfderiv_prodMap_apply {f : M → M'} {g : N → N'
   have h := mfderiv_prodMap_apply hf hg (tangentSpaceProdEquiv p v)
   rw [ContinuousLinearEquiv.symm_apply_apply] at h
   exact (congrArg _ h).trans (ContinuousLinearEquiv.apply_symm_apply _ _)
+
+/-- The components of the image of a tangent vector `v` of `N` under the differential of the slice
+inclusion `z ↦ (x, z)` are `0` and `v`. -/
+theorem tangentSpaceProdEquiv_mfderiv_prod_right_apply (x : M) (y : N) (v : TangentSpace J y) :
+    tangentSpaceProdEquiv (x, y) (mfderiv J (I.prod J) (fun z ↦ (x, z)) y v) =
+      ((0 : TangentSpace I x), v) := by
+  rw [tangentSpaceProdEquiv_apply, mfderiv_prod_right_apply]
 
 end TauCeti.Manifold
