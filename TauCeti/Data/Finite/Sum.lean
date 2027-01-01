@@ -20,6 +20,7 @@ public section
 namespace TauCeti
 
 /-- A disjoint union is finite exactly when both parts are finite. -/
+@[simp]
 theorem finite_sum_iff {α β : Type*} : Finite (α ⊕ β) ↔ Finite α ∧ Finite β :=
   ⟨fun _ ↦ ⟨.sum_left β, .sum_right α⟩, fun ⟨_, _⟩ ↦ inferInstance⟩
 

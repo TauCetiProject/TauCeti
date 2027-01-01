@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Count.Differential
 public import TauCeti.AlgebraicTopology.ThricePuncturedSphere.PuncturedNeighborhoods
+import TauCeti.Data.Finite.Sigma
 import TauCeti.Data.Finite.Sum
 import TauCeti.SetTheory.Cardinal.Finite
 
@@ -187,11 +188,6 @@ theorem finite_onceBrokenSolution (hσ : σ.IsSymplectic)
     (p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .one t))
     (p₂ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .inf t)) :
     Finite (OnceBrokenSolution hσ hc hHs Jq N p₀ p₁ p₂) := by
-  -- A sigma type with finite fibres, of which finitely many are nonempty, is finite.
-  have key {ι : Type} {β : ι → Type _} [∀ i, Finite (β i)] {s : Set ι} (hs : s.Finite)
-      (h : ∀ i, β i → i ∈ s) : Finite (Σ i, β i) :=
-    have := hs.to_subtype
-    .of_surjective (fun x : Σ i : s, β i ↦ ⟨x.1, x.2⟩) fun x ↦ ⟨⟨⟨x.1, h x.1 x.2⟩, x.2⟩, rfl⟩
   have htraj' (q p p') := (htraj q p p').to_subtype
   have hfin (q) := finite_setOf_nonempty_rigidFloerTrajectorySpace_and_le_hamiltonianAction hσ ha hc
     (hHs q) (hH q) (hJq q) (hJqper q) (hJqt q) (hnd q)
@@ -200,16 +196,16 @@ theorem finite_onceBrokenSolution (hσ : σ.IsSymplectic)
   let A₂ := CappedOrbit.hamiltonianAction hσ ha (hHs .inf) p₂
   have hinf : Finite (Σ p, N p₀ p₁ p ×
       rigidFloerTrajectorySpace hσ hc (hHs .inf) (Jq .inf) p₂.2 p.2 0) :=
-    key (hN p₀ p₁ A₂) fun p ⟨u, v⟩ ↦ ⟨⟨u⟩, by
+    (hN p₀ p₁ A₂).finite_sigma_of_forall_mem fun p ⟨u, v⟩ ↦ ⟨⟨u⟩, by
       simpa using (hamiltonianAction_lt_add_area_of_nonempty_rigidFloerTrajectorySpace ha
         (hH .inf) (hJq .inf) (hJqper .inf) (hJqt .inf) ⟨_, v.property⟩).le⟩
   have hzero : Finite (Σ p, rigidFloerTrajectorySpace hσ hc (hHs .zero) (Jq .zero) p.2 p₀.2 0 ×
       N p p₁ p₂) :=
-    key (hfin .zero p₀ (A₂ - A₁ - D)) fun p ⟨v, u⟩ ↦
+    (hfin .zero p₀ (A₂ - A₁ - D)).finite_sigma_of_forall_mem fun p ⟨v, u⟩ ↦
       ⟨⟨_, v.property⟩, by linarith [hD _ _ _ ⟨u⟩]⟩
   have hone : Finite (Σ p, rigidFloerTrajectorySpace hσ hc (hHs .one) (Jq .one) p.2 p₁.2 0 ×
       N p₀ p p₂) :=
-    key (hfin .one p₁ (A₂ - A₀ - D)) fun p ⟨v, u⟩ ↦
+    (hfin .one p₁ (A₂ - A₀ - D)).finite_sigma_of_forall_mem fun p ⟨v, u⟩ ↦
       ⟨⟨_, v.property⟩, by linarith [hD _ _ _ ⟨u⟩]⟩
   infer_instance
 
