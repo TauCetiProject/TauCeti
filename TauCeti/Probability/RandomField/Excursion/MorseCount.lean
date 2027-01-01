@@ -33,8 +33,10 @@ Gaussian field is computed by the Kac–Rice formula. This file sets up the voca
   (`TauCeti.disjoint_boxFace_of_free_ne`, `TauCeti.disjoint_boxFace_of_end_ne`).
 * The partial derivatives are the coordinate derivatives
   `TauCeti.coordinateDeriv [i] g t = Dg(t) eᵢ` of `ℝⁿ = TauCeti.CoordinateSpace n`, and the second
-  ones `TauCeti.coordinateDeriv [i, j] g t = ∂ᵢ ∂ⱼ g(t)`. As for `fderiv`, they vanish where `g`
-  is not differentiable, and the first ones are the coordinates of the gradient
+  ones `TauCeti.coordinateDeriv [i, j] g t = ∂ᵢ ∂ⱼ g(t)`. As for `fderiv`,
+  `coordinateDeriv [i] g t` is `0` where `g` is not differentiable at `t`, and
+  `coordinateDeriv [i, j] g t` is `0` where `coordinateDeriv [j] g` is not differentiable at `t`.
+  The first ones are the coordinates of the gradient
   (`TauCeti.gradient_apply_eq_fderiv_apply_single`).
 * The index of a critical point is `Matrix.negIndex` of the Hessian along the face, the number of
   its negative eigenvalues.
