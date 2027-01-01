@@ -80,6 +80,10 @@ All names are in the namespace `AlgebraicGeometry.Scheme`.
   `E₂` of `L / k`, each of them the fixed field of the automorphisms of `L` over it, meet in `k`,
   then for the last three statements it is enough to have invariance, respectively equivariance,
   under the automorphisms fixing `E₁` and those fixing `E₂`.
+* `existsUnique_comp_eq_and_isPullback_of_isInvariant`: let `K` be the fixed field of a group `G`
+  acting on `L`, and `k` a commutative ring with a compatible map to `K`, for instance a subfield.
+  If `P` is the base change of a scheme over `k` and of a scheme over `K`, compatibly with the
+  action of `G`, then the second scheme is the base change of the first.
 
 ## References
 
@@ -393,5 +397,43 @@ theorem existsUnique_iso_comp_eq_and_comp_eq_comp_of_inf_eq_bot {Y Q : Scheme.{u
       he₂).exists.imp fun _ h ↦ h.2)
 
 end IntermediateField
+
+section IntermediateModel
+
+/-- **Models over an intermediate field.** Let `L / K` be a field extension, `G` a group acting
+on `L` with fixed field `K` and `k` a commutative ring with a map to `K`, for instance a subfield.
+Let `P` be a scheme over `L` with endomorphisms `σ g` over the action of `G`, let `X₀` be a scheme
+over `K` and `X` a scheme over `k`, and suppose that `P` is the base change of both, with
+projections invariant under all `σ g`. Then the projection to `X` factors through a unique morphism
+`q : X₀ ⟶ X`, and `q` exhibits `X₀` as the base change of `X` to `K`. -/
+theorem existsUnique_comp_eq_and_isPullback_of_isInvariant
+    {k K L : Type u} [CommRing k] [Field K] [Field L] [Algebra k K] [Algebra K L] [Algebra k L]
+    [IsScalarTower k K L] {G : Type v} [Group G] [MulSemiringAction G L]
+    [Algebra.IsInvariant K L G] {P : Scheme.{u}} {s : P ⟶ Spec (.of L)} {σ : G → (P ⟶ P)}
+    (hσs : ∀ g, σ g ≫ s = s ≫ specComap L G g) {X₀ : Scheme.{u}}
+    {f₀ : X₀ ⟶ Spec (.of K)} {π₀ : P ⟶ X₀} (hP₀ : IsPullback π₀ s f₀ (Spec.algebraMap K L))
+    (hσπ₀ : ∀ g, σ g ≫ π₀ = π₀) {X : Scheme.{u}} {f : X ⟶ Spec (.of k)} {π : P ⟶ X}
+    (hP : IsPullback π s f (Spec.algebraMap k L)) (hσπ : ∀ g, σ g ≫ π = π) :
+    ∃! q : X₀ ⟶ X, π₀ ≫ q = π ∧ IsPullback q f₀ f (Spec.algebraMap k K) := by
+  have hkK : Spec.algebraMap k L = Spec.algebraMap K L ≫ Spec.algebraMap k K := by
+    rw [← Spec.map_comp, ← CommRingCat.ofHom_comp, ← IsScalarTower.algebraMap_eq]
+  have hsK (g : G) : s ≫ specComap L G g ≫ Spec.algebraMap K L = s ≫ Spec.algebraMap K L := by
+    rw [← reassoc_of% hσs g, ← hP₀.w, reassoc_of% hσπ₀ g]
+  -- Compare `X₀` with the base change of `X` to `K`.
+  let πY : P ⟶ pullback f (Spec.algebraMap k K) :=
+    pullback.lift π (s ≫ Spec.algebraMap K L) (by rw [hP.w, hkK, Category.assoc])
+  have hY : IsPullback πY s (pullback.snd f (Spec.algebraMap k K)) (Spec.algebraMap K L) :=
+    .of_right (by simpa [πY, ← hkK] using hP) (by simp [πY]) (.of_hasPullback _ _)
+  obtain ⟨e, ⟨he, heπ⟩, -⟩ := existsUnique_iso_comp_eq_and_comp_eq_comp_of_isInvariant hP₀ hσπ₀ hσs
+    hY (σY := σ) (fun g ↦ by ext <;> simp [πY, hσπ, reassoc_of% (hσs g), hY.w, hsK])
+    (Iso.refl P) (by simp) (by simp)
+  have heq : π₀ ≫ e.hom ≫ pullback.fst _ _ = π := by
+    rw [reassoc_of% heπ]; simp [πY]
+  refine ⟨e.hom ≫ pullback.fst _ _, ⟨heq, ?_⟩, fun q hq ↦ ?_⟩
+  · exact (IsPullback.of_hasPullback f (Spec.algebraMap k K)).of_iso e.symm (Iso.refl _)
+      (Iso.refl _) (Iso.refl _) (by simp) (by simp [← he]) (by simp) (by simp)
+  · exact (existsUnique_comp_eq_of_isInvariant hP₀ hσπ₀ hσs π hσπ).unique hq.1 heq
+
+end IntermediateModel
 
 end AlgebraicGeometry.Scheme

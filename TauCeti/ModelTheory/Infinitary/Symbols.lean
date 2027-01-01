@@ -148,6 +148,13 @@ theorem functionsIn_exsLast {k : ℕ} (φ : L.BoundedFormulaInf ι α (n + k)) :
   | succ k ih => rw [exsLast_succ, ih, functionsIn_ex]
 
 @[simp]
+theorem functionsIn_allsLast {k : ℕ} (φ : L.BoundedFormulaInf ι α (n + k)) :
+    (allsLast φ).functionsIn = φ.functionsIn := by
+  induction k with
+  | zero => rw [allsLast_zero]
+  | succ k ih => rw [allsLast_succ, ih, functionsIn_all]
+
+@[simp]
 theorem relationsIn_falsum :
     (falsum : L.BoundedFormulaInf ι α n).relationsIn = ∅ := (rfl)
 
@@ -230,6 +237,13 @@ theorem relationsIn_exsLast {k : ℕ} (φ : L.BoundedFormulaInf ι α (n + k)) :
   induction k with
   | zero => rw [exsLast_zero]
   | succ k ih => rw [exsLast_succ, ih, relationsIn_ex]
+
+@[simp]
+theorem relationsIn_allsLast {k : ℕ} (φ : L.BoundedFormulaInf ι α (n + k)) :
+    (allsLast φ).relationsIn = φ.relationsIn := by
+  induction k with
+  | zero => rw [allsLast_zero]
+  | succ k ih => rw [allsLast_succ, ih, relationsIn_all]
 
 /-- At a countable branching carrier the set of occurring function symbols is countable. -/
 theorem functionsIn_countable [Countable ι] (φ : L.BoundedFormulaInf ι α n) :

@@ -7,18 +7,16 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Basic
-import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Normal
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Constant
-import TauCeti.Algebra.AlgebraicGroup.Parabolic.LinearlyReductive
+import TauCeti.Algebra.AlgebraicGroup.Parabolic.Coinvariants
 
 /-!
 # Normal subgroups containing a Borel subgroup
 
 Let `G` be a reduced connected affine group of finite type over an algebraically closed field, and
-let `N` be a normal closed subgroup that contains a Borel subgroup of `G`. Then `N = G`. Indeed the
-quotient `G/N` is affine, represented by the spectrum of the algebra of `N`-invariant functions, and
-these functions are constant because `N` contains a Borel subgroup. A normal subgroup with only
-constant invariant functions is the whole group.
+let `N` be a normal closed subgroup that contains a Borel subgroup of `G`. Then `N = G`. Indeed
+the functions on `G` invariant under `N` are constant because `N` contains a Borel subgroup. A
+normal subgroup with only constant invariant functions is the whole group.
 
 In Hopf coordinates the order is reversed: `I ≤ B` says that the subgroup cut out by `I` contains
 the subgroup cut out by `B`, and `I = ⊥` says that it is the whole group.
@@ -55,8 +53,6 @@ a Borel subgroup. -/
 theorem IsBorelOverAlgClosed.eq_bot_of_le_of_isNormal [ConnectedSpace (PrimeSpectrum G)]
     {B : HopfIdeal k G} (hB : IsBorelOverAlgClosed k G B) (hIB : I ≤ B) (hI : I.IsNormal) :
     I = ⊥ := by
-  have : IsIso (I.fppfHomogeneousQuotientToCoinvariantsPoints (H := G.obj)) :=
-    IsNormal.isIso_fppfHomogeneousQuotientToCoinvariantsPoints (H := G.obj) hI
   have : IsNoetherianRing G := Algebra.FiniteType.isNoetherianRing k G
   exact hI.eq_bot_of_coinvariants_eq_bot (IsNoetherian.noetherian _)
     (hB.coinvariants_eq_bot_of_le hIB)

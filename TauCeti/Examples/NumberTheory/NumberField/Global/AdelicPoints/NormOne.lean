@@ -45,9 +45,6 @@ open AdelicPoints
 /-- **`SL_n` has no rational characters,** so its norm-one adelic subgroup is everything. -/
 theorem normOne_specialLinear (K : Type*) [Field K] [NumberField K] (n : ℕ) :
     normOne K (SpecialLinear.coordinateHopfAlgebra K n) = ⊤ :=
-  have : Subsingleton (GroupLike K (SpecialLinear.coordinateHopfAlgebra K n)) :=
-    ⟨fun χ ψ ↦ (SpecialLinear.groupLike_eq_one K n χ).trans
-      (SpecialLinear.groupLike_eq_one K n ψ).symm⟩
   normOne_eq_top _ _
 
 /-- The principal idele `2` of `ℚ`, the image of the rational point `2` of `𝔾ₘ`, lies in the

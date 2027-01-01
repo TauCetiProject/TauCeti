@@ -79,6 +79,8 @@ its infinite coordinate is the identity point, not zero.
 * `TauCeti.AdelicPoints.localProjection`, `TauCeti.AdelicPoints.infinitePlaceProjection`: the
   components at a finite and at an infinite place, factoring through
   `TauCeti.AdelicPoints.finiteLocalProjection` and `TauCeti.AdelicPoints.infiniteLocalProjection`.
+* `TauCeti.AdelicPoints.exists_finiteLocalProjection_eq_and_forall_ne`: the component of a finite
+  adelic point at one finite place can be replaced by any point of `G(K_v)`.
 * `TauCeti.AdelicPoints.localProjection_diagonal`,
   `TauCeti.AdelicPoints.infinitePlaceProjection_diagonal`: the local components of a rational point
   are its images in the local points.
@@ -93,6 +95,11 @@ its infinite coordinate is the identity point, not zero.
 * `TauCeti.AdelicPoints.exists_finiteEmbed_eq_iff`, `TauCeti.AdelicPoints.mrange_finiteEmbed`,
   `TauCeti.AdelicPoints.isEmbedding_finiteEmbed`: `finiteEmbed` is a topological embedding onto
   the adelic points with trivial infinite component.
+* `TauCeti.AdelicPoints.infinitePlacesEmbed`, with
+  `TauCeti.AdelicPoints.exists_infinitePlacesEmbed_eq_iff`,
+  `TauCeti.AdelicPoints.mrange_infinitePlacesEmbed` and
+  `TauCeti.AdelicPoints.isEmbedding_infinitePlacesEmbed`: the topological embedding of `∏_w G(K_w)`
+  onto the adelic points with trivial finite component.
 * `TauCeti.AdelicPoints.finiteAdelicPointsExtensionContinuousMulEquiv`: the finite adelic points
   of `G` do not change when `R` is replaced by an integral extension with the same fraction field,
   for example `ℤ` by `𝓞 ℚ`. The isomorphism preserves the rational diagonal by
@@ -420,6 +427,25 @@ theorem localProjection_diagonal (v : HeightOneSpectrum R) (g : WithConv (H →�
       (AlgHom.mapValue (Algebra.ofId K (v.adicCompletion K)) g : LocalPoints R K H v) := by
   rw [localProjection_apply, finiteProjection_diagonal, finiteLocalProjection_finiteDiagonal]
 
+/-- **The component of a finite adelic point at one place can be replaced.** For a finite adelic
+point `y` and a point `g` of `G(K_v)` there is a finite adelic point whose component at `v` is `g`
+and whose components at all other finite places are those of `y`. -/
+theorem exists_finiteLocalProjection_eq_and_forall_ne (y : FiniteAdelicPoints R K H)
+    (v : HeightOneSpectrum R) (g : LocalPoints R K H v) :
+    ∃ x : FiniteAdelicPoints R K H, finiteLocalProjection R K H v x = g ∧
+      ∀ w ≠ v, finiteLocalProjection R K H w x = finiteLocalProjection R K H w y := by
+  -- With `e` the idempotent of `𝔸_{K,f}` at `v`, the point sends `h` to `e (g h) + (1 - e) (y h)`.
+  let a : H →ₗ[K] FiniteAdeleRing R K :=
+    (FiniteAdeleRing.single K v).toLinearMap ∘ₗ g.ofConv.toLinearMap +
+      LinearMap.mulRight K (1 - FiniteAdeleRing.single K v 1) ∘ₗ y.ofConv.toLinearMap
+  have hv (h : H) : a h v = g h := by simp [a]
+  have hw (w) (hw : w ≠ v) (h : H) : a h w = y h w := by simp [a, hw]
+  let f : H →ₐ[K] FiniteAdeleRing R K := .ofLinearMap a
+    (FiniteAdeleRing.ext K fun w ↦ by obtain rfl | h := eq_or_ne w v <;> simp [*])
+    fun x y ↦ FiniteAdeleRing.ext K fun w ↦ by obtain rfl | h := eq_or_ne w v <;> simp [*]
+  exact ⟨toConv f, WithConv.ext <| AlgHom.ext fun h ↦ by simpa [f] using hv h,
+    fun w h ↦ WithConv.ext <| AlgHom.ext fun x ↦ by simpa [f] using hw w h x⟩
+
 /-- The component at an infinite place `w` of the infinite diagonal image of a rational point
 is its image in `G(K_w)`. -/
 @[simp]
@@ -628,6 +654,86 @@ theorem exists_finiteEmbed_eq_iff {y : AdelicPoints R K H} :
 theorem isEmbedding_finiteEmbed : Topology.IsEmbedding (finiteEmbed R K H) :=
   Function.LeftInverse.isEmbedding finiteProjection_finiteEmbed continuous_finiteProjection
     continuous_finiteEmbed
+
+variable (R K H)
+
+/-- The embedding `∏_w G(K_w) → G(𝔸_K)`, `x ↦ (x, 1)`, of a family of points at the infinite places
+as the adelic point with these infinite components and trivial finite component, through the
+splitting `TauCeti.AdelicPoints.infinitePlacesFiniteContinuousMulEquiv`. -/
+noncomputable def infinitePlacesEmbed : (∀ w, InfiniteLocalPoints K H w) →* AdelicPoints R K H :=
+  (infinitePlacesFiniteContinuousMulEquiv R K H).symm.toMonoidHom.comp (MonoidHom.inl _ _)
+
+variable {R K H}
+
+theorem infinitePlacesEmbed_apply (x : ∀ w, InfiniteLocalPoints K H w) :
+    infinitePlacesEmbed R K H x = (infinitePlacesFiniteContinuousMulEquiv R K H).symm (x, 1) :=
+  (rfl)
+
+/-- The splitting sends `infinitePlacesEmbed x` to `(x, 1)`. -/
+@[simp]
+theorem infinitePlacesFiniteContinuousMulEquiv_infinitePlacesEmbed
+    (x : ∀ w, InfiniteLocalPoints K H w) :
+    infinitePlacesFiniteContinuousMulEquiv R K H (infinitePlacesEmbed R K H x) = (x, 1) := by
+  rw [infinitePlacesEmbed_apply, ContinuousMulEquiv.apply_symm_apply]
+
+/-- The component of `infinitePlacesEmbed x` at an infinite place `w` is `x w`. -/
+@[simp]
+theorem infinitePlaceProjection_infinitePlacesEmbed (x : ∀ w, InfiniteLocalPoints K H w)
+    (w : InfinitePlace K) :
+    infinitePlaceProjection R K H w (infinitePlacesEmbed R K H x) = x w := by
+  rw [infinitePlacesEmbed_apply,
+    infinitePlaceProjection_infinitePlacesFiniteContinuousMulEquiv_symm]
+
+/-- The finite component of `infinitePlacesEmbed x` is the identity point. -/
+@[simp]
+theorem finiteProjection_infinitePlacesEmbed (x : ∀ w, InfiniteLocalPoints K H w) :
+    finiteProjection R K H (infinitePlacesEmbed R K H x) = 1 := by
+  rw [infinitePlacesEmbed_apply, finiteProjection_infinitePlacesFiniteContinuousMulEquiv_symm]
+
+/-- The component of `infinitePlacesEmbed x` at a finite place `v` is the identity point. -/
+@[simp]
+theorem localProjection_infinitePlacesEmbed (v : HeightOneSpectrum R)
+    (x : ∀ w, InfiniteLocalPoints K H w) :
+    localProjection R K H v (infinitePlacesEmbed R K H x) = 1 := by
+  rw [localProjection_apply, finiteProjection_infinitePlacesEmbed, map_one]
+
+/-- The embedding of the points at the infinite places into the adelic points is continuous. -/
+@[fun_prop]
+theorem continuous_infinitePlacesEmbed : Continuous (infinitePlacesEmbed R K H) := by
+  simp only [funext infinitePlacesEmbed_apply]
+  fun_prop
+
+/-- `infinitePlacesEmbed` is a topological embedding: the projections to the infinite places give a
+continuous left inverse. -/
+theorem isEmbedding_infinitePlacesEmbed : Topology.IsEmbedding (infinitePlacesEmbed R K H) :=
+  Function.LeftInverse.isEmbedding (f := fun y w ↦ infinitePlaceProjection R K H w y)
+    (fun x ↦ funext (infinitePlaceProjection_infinitePlacesEmbed x))
+    (continuous_pi continuous_infinitePlaceProjection) continuous_infinitePlacesEmbed
+
+/-- `infinitePlacesEmbed` is injective. -/
+theorem infinitePlacesEmbed_injective : Function.Injective (infinitePlacesEmbed R K H) :=
+  isEmbedding_infinitePlacesEmbed.injective
+
+/-- The image of `infinitePlacesEmbed` consists of the adelic points with trivial finite
+component. -/
+theorem mrange_infinitePlacesEmbed :
+    MonoidHom.mrange (infinitePlacesEmbed R K H) = MonoidHom.mker (finiteProjection R K H) := by
+  ext y
+  rw [MonoidHom.mem_mker]
+  constructor
+  · rintro ⟨x, rfl⟩
+    exact finiteProjection_infinitePlacesEmbed x
+  · intro h
+    refine ⟨(infinitePlacesFiniteContinuousMulEquiv R K H y).1, ?_⟩
+    rw [infinitePlacesEmbed_apply, ContinuousMulEquiv.symm_apply_eq]
+    exact Prod.ext rfl (by rw [infinitePlacesFiniteContinuousMulEquiv_apply_snd, h])
+
+/-- An adelic point is in the image of `infinitePlacesEmbed` exactly when its finite component is
+the identity point. -/
+@[simp]
+theorem exists_infinitePlacesEmbed_eq_iff {y : AdelicPoints R K H} :
+    (∃ x, infinitePlacesEmbed R K H x = y) ↔ finiteProjection R K H y = 1 := by
+  rw [← MonoidHom.mem_mrange, mrange_infinitePlacesEmbed, MonoidHom.mem_mker]
 
 section ChangeOfIntegers
 

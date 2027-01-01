@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.LaurentSeries
 public import Mathlib.Topology.Algebra.Valued.WithZeroMulInt
 public import TauCeti.RingTheory.Huber.Basic
+import TauCeti.Topology.Algebra.Valued.Nonarchimedean
 
 /-!
 # The formal Laurent series field is a Tate ring
@@ -40,8 +41,9 @@ Laurent series has valuation at most one exactly when it is a power series, so M
 `Valued.isOpen_integer`.
 
 The neighbourhood API of a `Valued` ring is phrased in the value group `ValueGroup₀ v` rather
-than in `Γ₀`, so the two `private` lemmas below convert once, in each direction, between that
-form and the `ℤᵐ⁰` bounds the rest of the file uses.
+than in `Γ₀`. The `private` lemma `ball_mem_nhds` below and, in the other direction,
+`Valued.exists_forall_valued_sub_lt_mem` convert between that form and the `ℤᵐ⁰` bounds the rest of
+the file uses.
 
 ## Provenance
 
@@ -131,13 +133,6 @@ private theorem ball_mem_nhds (n : ℕ) :
     ⟨Units.mk0 (Valued.v.restrict (((PowerSeries.X : K⟦X⟧) : K⸨X⸩) ^ n)) (by simp), ?_⟩
   exact fun _ hx ↦ Valued.v.restrict_lt_iff.mp hx
 
-/-- Conversely every neighbourhood of zero contains a valuation ball with a bound in `ℤᵐ⁰`. -/
-private theorem exists_ball_subset {s : Set K⸨X⸩} (hs : s ∈ 𝓝 (0 : K⸨X⸩)) :
-    ∃ c : ℤᵐ⁰, c ≠ 0 ∧ {x : K⸨X⸩ | Valued.v x < c} ⊆ s := by
-  obtain ⟨γ, hγ⟩ := Valued.mem_nhds_zero.mp hs
-  exact ⟨MonoidWithZeroHom.ValueGroup₀.embedding γ.val, by simp,
-    fun x hx ↦ hγ (Valued.v.restrict_lt_iff_lt_embedding.mpr hx)⟩
-
 /-- The subspace topology on `K⟦X⟧ ⊆ K⸨X⸩` is the `X`-adic topology. -/
 theorem isAdic_idealOfDefinition : IsAdic (idealOfDefinition K) := by
   rw [isAdic_iff]
@@ -154,8 +149,9 @@ theorem isAdic_idealOfDefinition : IsAdic (idealOfDefinition K) := by
     exact AddSubgroup.isOpen_of_mem_nhds _ hmem
   · rw [IsInducing.subtypeVal.nhds_eq_comap, ZeroMemClass.coe_zero, Filter.mem_comap] at hs
     obtain ⟨t, ht, hts⟩ := hs
-    obtain ⟨c, hc, hct⟩ := exists_ball_subset K ht
-    refine ⟨(1 - log c).toNat, fun f hf ↦ hts (hct ?_)⟩
+    obtain ⟨c, hc, hct⟩ := Valued.exists_forall_valued_sub_lt_mem ht
+    refine ⟨(1 - log c).toNat, fun f hf ↦ hts (hct _ ?_)⟩
+    rw [sub_zero]
     refine lt_of_le_of_lt ((mem_idealOfDefinition_pow_iff _ f).mp hf) ?_
     rw [← lt_log_iff_exp_lt hc]
     omega

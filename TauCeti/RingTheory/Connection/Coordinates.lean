@@ -63,7 +63,7 @@ theorem isHorizontal_iff_contract_coord {R A Ω M N : Type*} [CommSemiring R] [C
   apply (TensorProduct.equivFinsuppOfBasisRight b (M := N)).injective
   ext i
   simp only [TensorProduct.equivFinsuppOfBasisRight_apply_eq_tensorComponent, ← contract_apply,
-    LinearMap.rTensor, LinearMap.tensorComponent_map, LinearMap.comp_id]
+    LinearMap.tensorComponent_rTensor]
   exact h i m
 
 /-- Two connections on `M` are equal precisely when their contractions against the coordinate

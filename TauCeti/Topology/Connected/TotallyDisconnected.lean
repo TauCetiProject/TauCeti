@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Group.Action.Faithful
 public import Mathlib.Topology.Connected.LocallyConnected
 public import Mathlib.Topology.Connected.TotallyDisconnected
-public import Mathlib.Topology.Separation.Basic
 
 /-!
 # Total disconnectedness of discrete sets and of a universe lift
@@ -21,7 +20,11 @@ In a `T₁` space every finite set is discrete (`Set.Finite.isDiscrete`), which 
 discrete space is constant, so it is the constant map at its limit along any nontrivial filter
 (`Continuous.eq_const_of_tendsto`). On a locally connected space, a function that is continuous near
 a point with values in a totally disconnected space is constant near that point
-(`ContinuousOn.eventually_eq_of_locallyConnectedSpace`). Two functions to a totally disconnected
+(`ContinuousOn.eventually_eq_of_locallyConnectedSpace`). So a function on a product `X × Y`, with
+`Y` locally connected, that is continuous in the second variable near a point does not depend on
+that variable near the point (`Filter.Eventually.eventually_eq_of_continuousAt_prodMk`), and its
+continuity is continuity in the first variable
+(`Filter.Eventually.eventually_continuousAt_prodMk_iff`). Two functions to a totally disconnected
 space, each continuous on one of two open sets covering a preconnected set, take one and the same
 value there if they agree on the overlap (`IsPreconnected.eq_of_eqOn_inter`). In a totally
 disconnected space every connected component is a single point, so the projection to the connected
@@ -79,6 +82,39 @@ theorem ContinuousOn.eventually_eq_of_locallyConnectedSpace {X Y : Type*} [Topol
   exact (isPreconnected_connectedComponentIn.image f
     (hf.mono (connectedComponentIn_subset s x))).subsingleton (Set.mem_image_of_mem f hy)
       (Set.mem_image_of_mem f (mem_connectedComponentIn (mem_of_mem_nhds hs)))
+
+section Prod
+
+open Set Topology
+
+variable {X Y Z : Type*} [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace Z]
+  [LocallyConnectedSpace Y] [TotallyDisconnectedSpace Z] {f : X × Y → Z} {x : X} {y : Y}
+
+/-- Let `Y` be locally connected and `Z` totally disconnected. If a function `f : X × Y → Z` is
+continuous in the second variable at every point near `(x, y)`, then near `(x, y)` it does not
+depend on the second variable. -/
+theorem Filter.Eventually.eventually_eq_of_continuousAt_prodMk
+    (hf : ∀ᶠ p : X × Y in 𝓝 (x, y), ContinuousAt (fun y' ↦ f (p.fst, y')) p.snd) :
+    ∀ᶠ p : X × Y in 𝓝 (x, y), f p = f (p.fst, y) := by
+  rw [nhds_prod_eq, Filter.eventually_prod_iff] at hf
+  obtain ⟨P, hP, Q, hQ, hPQ⟩ := hf
+  filter_upwards [hP.prodMk_nhds (connectedComponentIn_mem_nhds hQ)] with ⟨x', y'⟩ ⟨hx', hy'⟩
+  exact (isPreconnected_connectedComponentIn.image (fun w ↦ f (x', w)) fun w hw ↦
+    (hPQ hx' (connectedComponentIn_subset _ _ hw)).continuousWithinAt).subsingleton
+      (mem_image_of_mem _ hy') (mem_image_of_mem _ (mem_connectedComponentIn hQ.self_of_nhds))
+
+/-- Let `Y` be locally connected and `Z` totally disconnected. If a function `f : X × Y → Z` is
+continuous in the second variable at every point near `(x, y)`, then for `y'` near `y` it is
+continuous at `(x, y')` if and only if it is continuous in the first variable at `(x, y)`. -/
+theorem Filter.Eventually.eventually_continuousAt_prodMk_iff
+    (hf : ∀ᶠ p : X × Y in 𝓝 (x, y), ContinuousAt (fun y' ↦ f (p.fst, y')) p.snd) :
+    ∀ᶠ y' in 𝓝 y, ContinuousAt f (x, y') ↔ ContinuousAt (fun x' ↦ f (x', y)) x := by
+  filter_upwards [(Continuous.prodMk_right x).continuousAt.eventually
+    hf.eventually_eq_of_continuousAt_prodMk.eventually_nhds] with y' hy'
+  exact (continuousAt_congr hy').trans
+    ⟨fun h ↦ h.comp (f := fun x' ↦ (x', y')) (by fun_prop), fun h ↦ h.fst'⟩
+
+end Prod
 
 open Set in
 /-- Let two open sets `U` and `V` cover a preconnected set `s`, and let `f` and `g` be functions to
