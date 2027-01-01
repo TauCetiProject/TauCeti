@@ -99,8 +99,8 @@ open scoped Classical in
 /-- **The fibration comparison of the free loop space**, over every commutative ring. For a map
 `p : Z → 𝓛M`, this is the map from the DG Morse homology of the free loop space, with coefficients
 in the DG local system of `p` at `γ₀`, to the homology of `Z`. On a finite approximation it is the
-comparison with the homology of the homotopy pullback of `p` along the closed broken geodesics,
-followed by the projection to `Z`. This and the naturality in `Z` are the lemmas
+map `TauCeti.DGMorseRegionDatum.CellChains.totalSpaceHomologyMap` of the DG Morse datum to the
+homology of `Z`. This and the naturality in `Z` are the lemmas
 `toDirectLimitHomology_app_directLimitFibrationHomologyMap` and
 `directLimitHomology_map_directLimitFibrationHomologyMap` in the namespace
 `TauCeti.DGMorseRegionDatum.CellChains`. -/

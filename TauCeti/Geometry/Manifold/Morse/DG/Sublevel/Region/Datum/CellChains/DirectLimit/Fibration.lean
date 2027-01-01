@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.CellChains.DirectLimit
-public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.CellChains.DirectMap.Fibration
+public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.Fibration.TotalSpace
 public import TauCeti.Topology.PathSpace.Moore.OverMap.Sequence
 import TauCeti.CategoryTheory.Limits.Sequential
+import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.CellChains.DirectMap.Fibration
 
 /-!
 # The fibration comparison on direct limits of the DG Morse homology of regions
@@ -28,7 +29,8 @@ maps of homotopy pullbacks, which lie over `Z`. So the composites
 
 `HMₘ(Wₙ; C_*(fibre of p)) → Hₘ(Wₙ ×_Y Z') → Hₘ(Z)`
 
-induce a map from the direct limit to `Hₘ(Z)`, the **fibration comparison**
+(`TauCeti.DGMorseRegionDatum.CellChains.totalSpaceHomologyMap`) induce a map from the direct limit
+to `Hₘ(Z)`, the **fibration comparison**
 `TauCeti.DGMorseRegionDatum.CellChains.directLimitFibrationHomologyMap`. It is natural in `Z` and
 compatible with the maps induced by maps over `Y` between two sequences of regions; in particular it
 does not depend on the DG Morse data and the cell chains.
@@ -86,32 +88,22 @@ variable {Y : Type} [TopologicalSpace Y] {y₀ : Y} {k : Type} [CommRing k]
 
 /-- **The fibration comparison of a sequence of regions.** For a map `p : Z → Y`, this is the map
 from the direct limit of the DG Morse homologies of the regions, with coefficients in the DG local
-system of `p`, to the homology of `Z`. On a region `W n` it is the comparison with the homology of
-the homotopy pullback of `p` along `φ n`, followed by the projection to `Z`
+system of `p`, to the homology of `Z`. On a region `W n` it is the map
+`TauCeti.DGMorseRegionDatum.CellChains.totalSpaceHomologyMap` of the DG Morse datum
 (`toDirectLimitHomology_app_directLimitFibrationHomologyMap`). -/
 def directLimitFibrationHomologyMap :
     (directLimitHomology Γ h j (-m)).obj (fibrationLocalSystem k p y₀) ⟶
       ((normalizedCubicalChainComplex k).obj (TopCat.of Z)).homology m :=
-  directLimitHomologyDescApp
-    (fun n ↦ (Γ n).homotopyPullbackHomologyMap p m ≫
-      homologyMap ((normalizedCubicalChainComplex k).map (TopCat.ofHom
-        ((MooreReplacement.proj p).comp
-          (ContinuousMap.pullbackSnd _ (MooreReplacement.endpoint p))))) m)
-    fun n ↦ by
-      rw [directHomologyMap_app_homotopyPullbackHomologyMap_assoc, ← homologyMap_comp,
-        ← Functor.map_comp, ← TopCat.ofHom_comp,
-        MooreOverMap.proj_comp_pullbackSnd_comp_replacementPullbackMap]
+  directLimitHomologyDescApp (fun n ↦ (Γ n).totalSpaceHomologyMap p m)
+    fun n ↦ (Γ n).directHomologyMap_app_totalSpaceHomologyMap (Γ (n + 1)) (h (n + 1)) (j n) p m
 
-/-- On a region, the fibration comparison of a sequence is the comparison of the DG Morse datum with
-the homology of the homotopy pullback, followed by the map induced by the projection to `Z`. -/
+/-- On a region, the fibration comparison of a sequence is the map from the DG Morse homology of the
+datum to the homology of the total space `Z`. -/
 @[reassoc (attr := simp)]
 theorem toDirectLimitHomology_app_directLimitFibrationHomologyMap (n : ℕ) :
     (toDirectLimitHomology Γ h j (-m) n).app (fibrationLocalSystem k p y₀) ≫
         directLimitFibrationHomologyMap Γ h j p m =
-      (Γ n).homotopyPullbackHomologyMap p m ≫
-        homologyMap ((normalizedCubicalChainComplex k).map (TopCat.ofHom
-          ((MooreReplacement.proj p).comp
-            (ContinuousMap.pullbackSnd _ (MooreReplacement.endpoint p))))) m :=
+      (Γ n).totalSpaceHomologyMap p m :=
   toDirectLimitHomology_app_descApp _ _ n
 
 /-- **Naturality in maps over `Y`** of the fibration comparison: for a map `l : Z → Z'` over `Y`,
@@ -128,16 +120,9 @@ theorem directLimitHomology_map_directLimitFibrationHomologyMap {Z' : Type} [Top
   have H := (toDirectLimitHomology Γ h j (-m) n).naturality_assoc
     (fibrationLocalSystemMap k (b := y₀) l hl) (directLimitFibrationHomologyMap Γ h j q m)
   rw [Functor.comp_map, homologyFunctor_map] at H
-  have hl' : ((MooreReplacement.proj q).comp (ContinuousMap.pullbackSnd _
-      (MooreReplacement.endpoint q))).comp (MooreReplacementPullback.mapOver (φ n) l hl) =
-      l.comp ((MooreReplacement.proj p).comp
-        (ContinuousMap.pullbackSnd _ (MooreReplacement.endpoint p))) :=
-    ContinuousMap.ext fun y ↦ by simp
   rw [← H, toDirectLimitHomology_app_directLimitFibrationHomologyMap,
     toDirectLimitHomology_app_directLimitFibrationHomologyMap_assoc,
-    homologyMap_complexFunctor_map_homotopyPullbackHomologyMap_assoc]
-  simp only [← homologyMap_comp, ← Functor.map_comp, ← TopCat.ofHom_comp]
-  rw [hl']
+    homologyMap_complexFunctor_map_totalSpaceHomologyMap]
 
 /-! ### Maps between two sequences of regions -/
 
@@ -168,9 +153,7 @@ theorem directLimitHomologyMap_app_directLimitFibrationHomologyMap
   rw [← Category.assoc, ← NatTrans.comp_app, toDirectLimitHomology_comp_map, NatTrans.comp_app,
     Category.assoc, toDirectLimitHomology_app_directLimitFibrationHomologyMap,
     toDirectLimitHomology_app_directLimitFibrationHomologyMap,
-    directHomologyMap_app_homotopyPullbackHomologyMap_assoc, ← homologyMap_comp,
-    ← Functor.map_comp, ← TopCat.ofHom_comp,
-    MooreOverMap.proj_comp_pullbackSnd_comp_replacementPullbackMap]
+    directHomologyMap_app_totalSpaceHomologyMap]
 
 end Map
 
@@ -193,8 +176,9 @@ theorem isIso_directLimitFibrationHomologyMap_iff :
       (fun n ↦ @asIso _ _ _ _ ((Γ n).homotopyPullbackHomologyMap p m)
         ((Γ n).isIso_homotopyPullbackHomologyMap (h n) p m)) (fun n ↦ ?_)
       (directLimitFibrationHomologyMap Γ h j p m)
-      (fun n ↦ (eq_whisker (directLimitHomologyCocone_ι_app n) _).trans
-        (toDirectLimitHomology_app_directLimitFibrationHomologyMap Γ h j p m n))
+      (fun n ↦ ((eq_whisker (directLimitHomologyCocone_ι_app n) _).trans
+        (toDirectLimitHomology_app_directLimitFibrationHomologyMap Γ h j p m n)).trans
+          ((Γ n).homotopyPullbackHomologyMap_comp_homologyMap_proj_comp_pullbackSnd p m).symm)
   -- The maps of the two sequences are the direct map and the map of homotopy pullbacks by
   -- `Functor.ofSequence_map_homOfLE_succ`, whose types mention the objects of the sequences.
   refine (eq_whisker (NatTrans.congr_app (directHomologySequence_map_succ Γ h j (-m) n) _) _).trans

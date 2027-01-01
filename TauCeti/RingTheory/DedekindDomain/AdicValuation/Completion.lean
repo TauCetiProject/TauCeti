@@ -14,6 +14,7 @@ import TauCeti.RingTheory.Valuation.ValuationSubring
 public import TauCeti.Topology.Algebra.ValuationSubring
 import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.RingTheory.Ideal.Quotient.Coprime
+import TauCeti.Topology.Algebra.Valued.Nonarchimedean
 
 /-!
 # The ring of integers of a single adic completion
@@ -65,6 +66,8 @@ Everything here concerns one completion. The comparison of two completions along
   ideal contains a nonzero element whose valuation is below two prescribed nonzero bounds.
 * `IsDedekindDomain.HeightOneSpectrum.isOpen_setOf_valued_le`: a closed valuation ball of `K_v`
   around the origin is open.
+* `IsDedekindDomain.HeightOneSpectrum.exists_forall_valuation_sub_lt_algebraMap_mem`: a
+  neighbourhood in `K_v` of an element of `K` contains a `v`-adic ball of `K` around it.
 * `IsDedekindDomain.HeightOneSpectrum.isAdic_maximalIdeal_adicCompletionIntegers`: the subspace
   topology on `𝒪_v` is the `𝔪`-adic one. The instances
   `isLinearTopology_adicCompletionIntegers` and `fact_isAdic_maximalIdeal_adicCompletionIntegers`
@@ -488,6 +491,15 @@ theorem isOpen_setOf_valued_le {γ : ℤᵐ⁰} (hγ : γ ≠ 0) :
   rw [h]
   exact Valued.isOpen_closedBall _ hr0
 
+/-- Every neighbourhood in `K_v` of the image of an element `a` of `K` contains the images of all
+`x` in `K` with `v (x - a) < ε`, for some `ε ≠ 0`. -/
+theorem exists_forall_valuation_sub_lt_algebraMap_mem {a : K} {V : Set (v.adicCompletion K)}
+    (hV : V ∈ nhds (algebraMap K (v.adicCompletion K) a)) :
+    ∃ ε : ℤᵐ⁰, ε ≠ 0 ∧
+      ∀ x : K, v.valuation K (x - a) < ε → algebraMap K (v.adicCompletion K) x ∈ V := by
+  obtain ⟨ε, hε, hV⟩ := Valued.exists_forall_valued_sub_lt_mem hV
+  exact ⟨ε, hε, fun x hx ↦ hV _ (by rwa [← map_sub, valuedAdicCompletion_algebraMap])⟩
+
 /-- **Each power of the maximal ideal of `𝒪_v` is open**: `𝔪 ^ n` is the preimage under the
 inclusion `𝒪_v → K_v` of a closed valuation ball, and those are open. -/
 theorem isOpen_maximalIdeal_pow_adicCompletionIntegers (n : ℕ) :
@@ -509,16 +521,16 @@ theorem exists_maximalIdeal_pow_subset_of_mem_nhds {s : Set (v.adicCompletionInt
       Ideal (v.adicCompletionIntegers K)) : Set (v.adicCompletionIntegers K)) ⊆ s := by
   obtain ⟨t, ht, hts⟩ := mem_nhds_subtype _ _ _ |>.mp hs
   rw [ZeroMemClass.coe_zero] at ht
-  obtain ⟨γ, hγ⟩ := Valued.mem_nhds_zero.mp ht
-  obtain ⟨m, hm⟩ : ∃ m : ℤ, exp m < MonoidWithZeroHom.ValueGroup₀.embedding γ.val := by
-    refine ⟨log (MonoidWithZeroHom.ValueGroup₀.embedding γ.val) - 1, ?_⟩
-    conv_rhs => rw [← exp_log (MonoidWithZeroHom.ValueGroup₀.embedding_unit_ne_zero γ)]
+  obtain ⟨γ, hγ0, hγ⟩ := Valued.exists_forall_valued_sub_lt_mem ht
+  obtain ⟨m, hm⟩ : ∃ m : ℤ, exp m < γ := by
+    refine ⟨log γ - 1, ?_⟩
+    conv_rhs => rw [← exp_log hγ0]
     exact exp_lt_exp.mpr (by lia)
   refine ⟨(-m).toNat, fun x hx ↦ hts ?_⟩
-  refine Set.mem_preimage.mpr (hγ ?_)
   have h1 := v.mem_maximalIdeal_pow_iff (K := K) |>.mp hx
-  refine Set.mem_ofPred.mpr ((Valuation.restrict_lt_iff_lt_embedding (v := Valued.v)).mpr
-    (h1.trans_lt ?_))
+  refine Set.mem_preimage.mpr (hγ _ ?_)
+  rw [sub_zero]
+  refine h1.trans_lt ?_
   calc exp (-(((-m).toNat : ℤ))) ≤ exp m := exp_le_exp.mpr (by lia)
     _ < _ := hm
 

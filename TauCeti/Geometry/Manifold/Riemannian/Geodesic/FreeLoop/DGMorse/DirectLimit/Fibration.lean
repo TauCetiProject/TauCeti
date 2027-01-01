@@ -34,7 +34,8 @@ limit of the DG Morse homologies of the approximations. On `Wₙ` the comparison
 where `Z'` is the Moore-path replacement of `p` by a fibration, `Wₙ` maps to `𝓛M` by closed broken
 geodesics, the first map is the fibration comparison of the DG Morse datum on `Wₙ`
 (`TauCeti.DGMorseRegionDatum.CellChains.homotopyPullbackHomologyMap`) for the chosen cell chains
-(`TauCeti.DGMorseRegionDatum.latourCellChains`), and the second is induced by the projection.
+(`TauCeti.DGMorseRegionDatum.latourCellChains`), and the second is induced by the projection. The
+composite is the map `TauCeti.DGMorseRegionDatum.CellChains.totalSpaceHomologyMap` of the datum.
 
 These statements are deduced from those for DG Morse cell systems, which hold over every commutative
 ring (`TauCeti.Manifold.FreeLoopDGMorseCellSystem.fibrationHomologyMap`,
@@ -96,9 +97,9 @@ variable
 
 /-- **The fibration comparison of the free loop space.** For a map `p : Z → 𝓛M`, this is the map
 from the DG Morse homology of the free loop space, with coefficients in the DG local system of `p`
-at `γ₀`, to the homology of `Z`. On a finite approximation `Wₙ` it is the comparison with the
-homology of the homotopy pullback of `p` along the closed broken geodesics, followed by the
-projection to `Z` (`TauCeti.Manifold.FreeLoopDGMorseSystem.toHomology_app_fibrationHomologyMap`). -/
+at `γ₀`, to the homology of `Z`. On a finite approximation `Wₙ` it is the map to the homology of `Z`
+of the DG Morse datum on `Wₙ`
+(`TauCeti.Manifold.FreeLoopDGMorseSystem.toHomology_app_fibrationHomologyMap`). -/
 def fibrationHomologyMap :
     (S.homologyFunctor m).obj (fibrationLocalSystem k p γ₀) ⟶
       ((normalizedCubicalChainComplex k).obj (TopCat.of Z)).homology m :=
@@ -113,16 +114,13 @@ theorem homologyFunctorIsoCellSystem_hom_app_fibrationHomologyMap :
   (rfl)
 
 open scoped Classical in
-/-- On a finite approximation, the fibration comparison of the free loop space is the comparison of
-the DG Morse datum with the homology of the homotopy pullback of `p` along the closed broken
-geodesics, followed by the map induced by the projection to `Z`. -/
+/-- On a finite approximation, the fibration comparison of the free loop space is the map from the
+DG Morse homology of the datum to the homology of the total space `Z`
+(`TauCeti.DGMorseRegionDatum.CellChains.totalSpaceHomologyMap`). -/
 @[reassoc (attr := simp)]
 theorem toHomology_app_fibrationHomologyMap (n : ℕ) :
     (S.toHomology n m).app (fibrationLocalSystem k p γ₀) ≫ S.fibrationHomologyMap p m =
-      (S.datum n).latourCellChains.homotopyPullbackHomologyMap p m ≫
-        homologyMap ((normalizedCubicalChainComplex k).map (TopCat.ofHom
-          ((MooreReplacement.proj p).comp
-            (ContinuousMap.pullbackSnd _ (MooreReplacement.endpoint p))))) m := by
+      (S.datum n).latourCellChains.totalSpaceHomologyMap p m := by
   rw [fibrationHomologyMap, ← Category.assoc, ← NatTrans.comp_app,
     toHomology_comp_homologyFunctorIsoCellSystem_hom,
     DGMorseRegionDatum.CellChains.toDirectLimitHomology_app_directLimitFibrationHomologyMap]
