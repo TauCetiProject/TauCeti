@@ -489,6 +489,12 @@ variable (h : J.IsTorsor G X)
 lemma toTorsor_sheaf : h.toTorsor.sheaf = J.uliftYoneda.{w}.obj X :=
   (rfl)
 
+/-- The action on the torsor of points agrees with the action on the sheaf of points. -/
+lemma toTorsor_toMulActionSheaf :
+    (Sheaf.Torsor.toMulActionSheaf _).obj (h.toTorsor.{w}) =
+      J.uliftYonedaMulActionSheaf.{w} G X :=
+  (rfl)
+
 /-- The sections over `T` of the torsor of points of `X` are the morphisms `T ⟶ X`. -/
 noncomputable def toTorsorSectionEquiv (T : Cᵒᵖ) :
     (toTorsor.{w} h).sheaf.obj.obj T ≃ (unop T ⟶ X) :=
