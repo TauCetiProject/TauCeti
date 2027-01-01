@@ -187,7 +187,7 @@ theorem exists_mapOfEq_cellularClassifyingSpace {Z : Type u} [TopologicalSpace Z
   obtain ⟨f₀, hf₀, hf₀π⟩ := PresentationComplex.exists_mapOfEq_comp_fundamentalGroupHom
     (fπ.comp e.symm.toMonoidHom)
   subst z
-  obtain ⟨f, hf, hfπ⟩ := exists_mapOfEq_comp_killHomotopyGroupsFundamentalGroupMulEquiv
+  obtain ⟨f, hf, -, hfπ⟩ := exists_mapOfEq_comp_killHomotopyGroupsFundamentalGroupMulEquiv
     (x := PresentationComplex.basepoint R) one_lt_two (TopCat.ofHom f₀) hZ
   refine ⟨f.hom, hf, MonoidHom.ext fun g ↦ ?_⟩
   obtain ⟨g, rfl⟩ := e.symm.surjective g

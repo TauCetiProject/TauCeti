@@ -9,8 +9,9 @@ public import Mathlib.NumberTheory.Padics.RingHoms
 public import Mathlib.RingTheory.DividedPowers.Padic
 public import Mathlib.RingTheory.DividedPowers.SubDPIdeal
 import TauCeti.Data.ZMod.Nilpotent
+import TauCeti.NumberTheory.Padics.FractionField
 public import TauCeti.RingTheory.DividedPowers.Compatibility
-import TauCeti.RingTheory.DividedPowers.SubDPIdeal
+public import TauCeti.RingTheory.Localization.Away.Basic
 
 /-!
 # Canonical divided powers on `ZMod (p ^ e)` and `p`-adic valuations
@@ -42,6 +43,9 @@ PD-nilpotence classification of `PadicInt.dividedPowers p` and `ZMod.dividedPowe
 * `PadicInt.valuation_dpow_p`: `((dividedPowers p).dpow n p).valuation = n - multiplicity p n!`.
 * `PadicInt.sub_one_mul_valuation_dpow_p`: Legendre identity
   `(p - 1) * ((dividedPowers p).dpow n p).valuation = (p - 2) * n + (p.digits n).sum`.
+* `PadicInt.exists_dpow_succ_natCast_eq_natCast_mul`: `p` divides `γₙ(p)` for `n ≥ 1`.
+* `PadicInt.inverse_factorial_mul_pow_eq`: `x ^ n / n! = γₙ(p) (x / p) ^ n` in `A[1/p]`, for a
+  `ℤ_[p]`-algebra `A`.
 * `PadicInt.isSubDPIdeal_ker_toZModPow_inf`:
   `RingHom.ker (toZModPow e) ⊓ Ideal.span {(p : ℤ_[p])}` is a sub-dp-ideal.
 * `PadicInt.valuation_dpow_two`: for `p = 2`, the `2`-adic valuation of `γₙ(2)` is the binary
@@ -70,6 +74,32 @@ namespace PadicInt
 section GeneralPrime
 
 variable (p : ℕ) [hp : Fact p.Prime]
+
+/-- The divided powers of `p` in `ℤ_p` of positive degree are multiples of `p`:
+`γ_(n + 1)(p) = p g n` with `g 0 = 1`. -/
+theorem exists_dpow_succ_natCast_eq_natCast_mul : ∃ g : ℕ → ℤ_[p], g 0 = 1 ∧
+    ∀ n, (dividedPowers p).dpow (n + 1) (p : ℤ_[p]) = p * g n := by
+  have hmem := Ideal.mem_span_singleton_self (p : ℤ_[p])
+  choose g hg using fun n : ℕ ↦ Ideal.mem_span_singleton.mp
+    ((dividedPowers p).dpow_mem n.succ_ne_zero hmem)
+  refine ⟨g, (mul_eq_left₀ (Nat.cast_ne_zero.mpr hp.out.ne_zero)).mp ?_, hg⟩
+  rw [← hg 0, Nat.succ_eq_add_one, zero_add, (dividedPowers p).dpow_one hmem]
+
+/-- In `A[1/p]`, the fraction `x ^ n / n!` is `(p ^ n / n!) (x / p) ^ n`, with `p ^ n / n!` a
+`p`-adic integer. -/
+theorem inverse_factorial_mul_pow_eq {A : Type*} [CommRing A] [Algebra ℤ_[p] A] (x : A) (n : ℕ) :
+    Ring.inverse (n.factorial : Localization.Away (p : A)) * algebraMap A _ x ^ n =
+      algebraMap ℤ_[p] _ ((dividedPowers p).dpow n (p : ℤ_[p])) *
+        TauCeti.Localization.divBy x (p : A) ^ n := by
+  have hu := isUnit_factorial_localizationAway p A n
+  have hc := congrArg (algebraMap ℤ_[p] (Localization.Away (p : A)))
+    ((dividedPowers p).factorial_mul_dpow_eq_pow (Ideal.mem_span_singleton_self (p : ℤ_[p]))
+      (n := n))
+  simp only [map_mul, map_pow, map_natCast] at hc
+  have hx := TauCeti.Localization.algebraMap_mul_divBy (S := Localization.Away (p : A)) x (p : A)
+  rw [map_natCast] at hx
+  apply hu.mul_left_cancel
+  rw [Ring.mul_inverse_cancel_left _ _ hu, ← mul_assoc, hc, ← mul_pow, hx]
 
 /-- Coercion of `(PadicInt.dividedPowers p).dpow n p` to `ℚ_[p]`. -/
 theorem coe_dpow_p (n : ℕ) :

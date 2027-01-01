@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.Hessian.VanishingMeanOscillation.Regularity
 import TauCeti.Analysis.Matrix.Contraction
+import TauCeti.Analysis.PDE.Ellipticity.MeanOscillation
 import TauCeti.Analysis.PDE.Regularity.Hessian.Bootstrap
 import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.Interpolation
 import TauCeti.Analysis.Sobolev.Wkp.Interpolation
@@ -32,11 +33,11 @@ for some `u ∈ W^{2,p}(Ω)`, where `B_R ⊆ Ω`, `1 < p, q < ∞` and `f ∈ L^
 `R² ‖D²u‖_{L^q(B_{θR})} + R ‖∇u‖_{L^q(B_{θR})} + ‖u‖_{L^q(B_{θR})}
   ≤ C (R² ‖f‖_{L^q(B_R)} / λ + |B_R|^(1/q - 1/p) ‖u‖_{Lᵖ(B_R)})`,
 
-provided that `a` is uniformly elliptic on `B_{2R}` with constants `λ ≤ Λ`, that its VMO modulus
-satisfies `η_a(16 R) ≤ λ δ`, and that `R ‖b‖ ≤ B λ` and `R² |c| ≤ G λ` on `B_R`. The constants `C`
-and `δ > 0` depend only on `n`, `p`, `q`, `θ`, `B`, `G` and a bound for `Λ / λ`. For `a` of
-vanishing mean oscillation the smallness holds below a radius `r₀` that depends on `a`, and `C`
-does not.
+provided that `a` is uniformly elliptic with constants `λ ≤ Λ` at almost every point of `B_R`, that
+its VMO modulus satisfies `η_a(16 R) ≤ λ δ`, and that `R ‖b‖ ≤ B λ` and `R² |c| ≤ G λ` on `B_R`.
+The constants `C` and `δ > 0` depend only on `n`, `p`, `q`, `θ`, `B`, `G` and a bound for `Λ / λ`.
+For `a` of vanishing mean oscillation the smallness holds below a radius `r₀` that depends on `a`,
+and `C` does not.
 
 The solution is not assumed to have second derivatives in `L^q`, and its norm on the right is the
 one in `Lᵖ`. The interior estimate of `Hessian/VanishingMeanOscillation/Normalized.lean` bounds
@@ -47,9 +48,9 @@ of vanishing mean oscillation; here a small modulus at the one radius `16 R` is 
 
 ## The argument
 
-* **Integrability.** On `B_R` the coefficient agrees with one that is elliptic everywhere and has
-  small mean oscillation on all balls
-  (`TauCeti.PDE.UniformlyEllipticOn.exists_bmoSeminorm_le_and_eqOn_ball`). The bootstrap
+* **Integrability.** Almost everywhere on `B_R` the coefficient agrees with one that is elliptic
+  everywhere and has small mean oscillation on all balls
+  (`TauCeti.PDE.exists_forall_bmoSeminorm_le_and_forall_eq`). The bootstrap
   `PDE.exists_finset_forall_exists_wkp_value_ae_eq_and_ae_traceCLM_comp_add_inner_add_mul_eq`
   passes from `p` to `q` through finitely many exponents known in advance. Each asks for its own
   bound of the mean oscillation, and `δ` is the smallest of them.
@@ -151,7 +152,8 @@ private theorem exists_sq_mul_lpNorm_ball_mul_le (hq : 1 < q) (hq_top : q ≠ �
       ∀ {lam Lam : ℝ} {a : 𝔼 → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {b : 𝔼 → 𝔼} {c : 𝔼 → ℝ}
         {x₀ : 𝔼} {R : ℝ}, 0 < R →
         LocallyIntegrable (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume →
-        UniformlyEllipticOn (ball x₀ (2 * R)) a lam Lam → Lam ≤ ratio * lam →
+        (∀ᵐ x ∂volume.restrict (ball x₀ R), UniformlyEllipticOn {x} a lam Lam) →
+        Lam ≤ ratio * lam →
         vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume (16 * R) ≤
           ENNReal.ofReal (lam * δ) →
         AEStronglyMeasurable b (volume.restrict (ball x₀ R)) →
@@ -180,14 +182,15 @@ private theorem exists_sq_mul_lpNorm_ball_mul_le (hq : 1 < q) (hq_top : q ≠ �
   have hM : 1 ≤ M ^ 2 := one_le_pow₀ (by linarith)
   refine ⟨C * M ^ 2, by positivity, δ, hδ, fun {lam Lam a b c x₀ R} hR hloc hell hratio hη hb hbB hc
     hcG {Omega} hball u {f} hf heq {σ τ} hσ hστ hτ => ?_⟩
-  have hlam : 0 < lam := hell.pos
+  obtain ⟨hlam, -⟩ :=
+    pos_and_le_of_ae_restrict_uniformlyEllipticOn (measure_ball_pos volume x₀ hR).ne' hell
   have hτ0 : 0 < τ := hσ.trans hστ
   have hτR : τ * R ≤ R := mul_le_of_le_one_left hR.le hτ
   have hsub : ball x₀ (τ * R) ⊆ ball x₀ R := ball_subset_ball hτR
   have hres : volume.restrict (ball x₀ (τ * R)) ≤ volume.restrict (ball x₀ R) :=
     Measure.restrict_mono hsub le_rfl
   have h := H (β := max B 0 / R) (γ := max G 0 / R ^ 2) hloc
-    (hell.mono_set (ball_subset_ball (by linarith))) hratio
+    (ae_mono hres hell) hratio
     ((monotone_vmoModulus _ volume (by linarith)).trans hη) (hb.mono_measure hres)
     (hbB.mono fun x hx hxτ => by
       rw [div_mul_eq_mul_div, le_div_iff₀' hR]
@@ -225,8 +228,8 @@ private theorem exists_sq_mul_lpNorm_ball_mul_le (hq : 1 < q) (hq_top : q ≠ �
 on `n`, `p`, `q`, `θ`, `ratio`, `B` and `G`, with the following property. Let
 `0 < λ ≤ Λ ≤ ratio · λ`, and let `a` be a coefficient matrix on `ℝ^{n+1}`, neither symmetric nor
 continuous in general, whose operators `a(x)` are locally integrable, uniformly elliptic with the
-constants `λ, Λ` on `B(x₀, 2 R)`, and of VMO modulus `η_a(16 R) ≤ λ δ`, `R > 0`. Let
-`b` and `c` be measurable with `R ‖b(x)‖ ≤ B λ` and `R² |c(x)| ≤ G λ` for almost every
+constants `λ, Λ` at almost every point of `B(x₀, R)`, and of VMO modulus `η_a(16 R) ≤ λ δ`, `R > 0`.
+Let `b` and `c` be measurable with `R ‖b(x)‖ ≤ B λ` and `R² |c(x)| ≤ G λ` for almost every
 `x ∈ B_R = B(x₀, R) ⊆ Ω`, and let `f ∈ L^q(B_R)`. Then every `u ∈ W^{2,q}(Ω)` with `u ∈ Lᵖ(B_R)` and
 `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu + ⟪b, ∇u⟫ + c u = f` almost everywhere on `B_R` satisfies
 
@@ -241,7 +244,8 @@ theorem exists_lpNorm_ball_le_of_add_inner_add_mul_eq_of_vmoModulus_le_of_le_mul
       ∀ {lam Lam : ℝ} {a : 𝔼 → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {b : 𝔼 → 𝔼} {c : 𝔼 → ℝ}
         {x₀ : 𝔼} {R : ℝ}, 0 < R →
         LocallyIntegrable (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume →
-        UniformlyEllipticOn (ball x₀ (2 * R)) a lam Lam → Lam ≤ ratio * lam →
+        (∀ᵐ x ∂volume.restrict (ball x₀ R), UniformlyEllipticOn {x} a lam Lam) →
+        Lam ≤ ratio * lam →
         vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume (16 * R) ≤
           ENNReal.ofReal (lam * δ) →
         AEStronglyMeasurable b (volume.restrict (ball x₀ R)) →
@@ -271,7 +275,8 @@ theorem exists_lpNorm_ball_le_of_add_inner_add_mul_eq_of_vmoModulus_le_of_le_mul
     (N := finrank ℝ 𝔼 ^ 2) (C₃ := C₃) (m := m) hA hc₀ (by positivity) hC₃ hm hθ.le hθ1
   refine ⟨⟨C, hC⟩, δ, hδ, fun {lam Lam a b c x₀ R} hR hloc hell hratio hη hb hbB hc hcG {Omega}
     hball u {f} hup hf heq => ?_⟩
-  have hlam : 0 < lam := hell.pos
+  obtain ⟨hlam, -⟩ :=
+    pos_and_le_of_ae_restrict_uniformlyEllipticOn (measure_ball_pos volume x₀ hR).ne' hell
   have hsub {τ : ℝ} (hτ : τ ≤ 1) : ball x₀ (τ * R) ⊆ ball x₀ R :=
     ball_subset_ball (mul_le_of_le_one_left hR.le hτ)
   -- The norms over `B_{σR}` are monotone in `σ`.
@@ -331,27 +336,29 @@ private theorem exists_forall_mem_finset_exists_wkp_value_ae_eq (hp : 1 < p) (hp
   refine ⟨δ₀, hδ₀, fun t ht _ {lam Lam a} hloc hell hratio hbmo {V} w {g} hg hw hgw heq x hx => ?_⟩
   have hlam : 0 < lam := hell.pos
   obtain ⟨B, hxB, hBV, hBc⟩ := Opens.exists_mem_and_isCompact_closure hx
-  obtain ⟨v, hv, -⟩ := H ⟨t, ht⟩ hloc hell hratio one_pos ((vmoModulus_le_bmoSeminorm _ _ _).trans
-    (hbmo.trans (ENNReal.ofReal_le_ofReal (by gcongr; exact hle _ (hδ _)))))
-    w hg hw hgw heq hBc hBV
+  obtain ⟨v, hv, -⟩ := H ⟨t, ht⟩ hloc hratio one_pos
+    ((vmoModulus_le_bmoSeminorm _ _ _).trans (hbmo.trans (ENNReal.ofReal_le_ofReal
+      (by gcongr; exact hle _ (hδ _)))))
+    hell.ae w hg hw hgw heq hBc hBV
   exact ⟨B, hxB, subset_closure.trans hBV, v, hv⟩
 
 /-- **Interior `W^{2,q}` regularity on balls for coefficients of small mean oscillation.** Let
 `1 < p < ∞`, `1 ≤ q < ∞` and `ratio ∈ ℝ`. There is `δ > 0`, depending only on `n`, `p`, `q` and
 `ratio`, with the following property. Let `0 < λ ≤ Λ ≤ ratio · λ`, and let `a` be a coefficient
 matrix on `ℝ^{n+1}`, neither symmetric nor continuous in general, whose operators `a(x)` are locally
-integrable, uniformly elliptic with the constants `λ, Λ` on `B(x₀, 2 R)`, and of VMO modulus
-`η_a(16 R) ≤ λ δ`, `R > 0`. Let `b` and `c` be measurable and bounded on `B_R = B(x₀, R) ⊆ Ω`, and
-let `f ∈ L^q(B_R)`. If
-`u ∈ W^{2,p}(Ω)` solves `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu + ⟪b, ∇u⟫ + c u = f` almost everywhere on `B_R`, then for
-every `r < R` it agrees almost everywhere on `B(x₀, r)` with some `v ∈ W^{2,q}(B(x₀, r))`. -/
+integrable, uniformly elliptic with the constants `λ, Λ` at almost every point of `B(x₀, R)`, and of
+VMO modulus `η_a(16 R) ≤ λ δ`, `R > 0`. Let `b` and `c` be measurable and bounded on
+`B_R = B(x₀, R) ⊆ Ω`, and let `f ∈ L^q(B_R)`. If `u ∈ W^{2,p}(Ω)` solves
+`∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu + ⟪b, ∇u⟫ + c u = f` almost everywhere on `B_R`, then for every `r < R` it agrees
+almost everywhere on `B(x₀, r)` with some `v ∈ W^{2,q}(B(x₀, r))`. -/
 theorem exists_wkp_value_ae_eq_ball_of_vmoModulus_le_of_le_mul (hp : 1 < p) (hp_top : p ≠ ⊤)
     (hq_top : q ≠ ⊤) (ratio : ℝ) :
     ∃ δ : ℝ, 0 < δ ∧
       ∀ {lam Lam : ℝ} {a : 𝔼 → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {b : 𝔼 → 𝔼} {c : 𝔼 → ℝ}
         {x₀ : 𝔼} {R β γ : ℝ}, 0 < R →
         LocallyIntegrable (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume →
-        UniformlyEllipticOn (ball x₀ (2 * R)) a lam Lam → Lam ≤ ratio * lam →
+        (∀ᵐ x ∂volume.restrict (ball x₀ R), UniformlyEllipticOn {x} a lam Lam) →
+        Lam ≤ ratio * lam →
         vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume (16 * R) ≤
           ENNReal.ofReal (lam * δ) →
         AEStronglyMeasurable b (volume.restrict (ball x₀ R)) →
@@ -374,18 +381,15 @@ theorem exists_wkp_value_ae_eq_ball_of_vmoModulus_le_of_le_mul (hp : 1 < p) (hp_
       (p := p) (q := q) hq_top
   obtain ⟨δ, hδ, Hδ⟩ := exists_forall_mem_finset_exists_wkp_value_ae_eq (n := n) hp hp_top ratio S
     fun t ht => ⟨(hS t ht).1, ne_top_of_le_ne_top hq_top (hS t ht).2⟩
-  set D : ℝ := 2 + 20 * 8 ^ finrank ℝ 𝔼 with hD
-  have hD0 : 0 < D := by positivity
-  refine ⟨δ / D, div_pos hδ hD0, fun {lam Lam a b c x₀ R β γ} hR hloc hell hratio hη hb hbβ hc hcγ
+  obtain ⟨D, hD, hext⟩ := exists_forall_bmoSeminorm_le_and_forall_eq (Fin (n + 1))
+  refine ⟨δ / D, div_pos hδ hD, fun {lam Lam a b c x₀ R β γ} hR hloc hell hratio hη hb hbβ hc hcγ
     {Omega} hball u {f} hf heq {r} hr => ?_⟩
-  -- A coefficient `a'` elliptic everywhere, of small mean oscillation, equal to `a` on `B_R`.
-  obtain ⟨a', hloc', hell', hbmo, haa'⟩ := hell.exists_bmoSeminorm_le_and_eqOn_ball hR hloc
-  have hbmo' : bmoSeminorm (fun x => toEuclideanCLM (𝕜 := ℝ) (a' x)) volume ≤
-      ENNReal.ofReal (lam * δ) := by
-    refine (hbmo.trans (mul_le_mul_right hη _)).trans_eq ?_
-    have e : lam * δ = D * (lam * (δ / D)) := by field_simp
-    rw [e, ENNReal.ofReal_mul hD0.le, hD]
-    norm_cast
+  obtain ⟨hlam, hle⟩ :=
+    pos_and_le_of_ae_restrict_uniformlyEllipticOn (measure_ball_pos volume x₀ hR).ne' hell
+  -- A coefficient `a'` elliptic everywhere, of small mean oscillation, equal to `a` almost
+  -- everywhere on `B_R`.
+  obtain ⟨a', hloc', hell', hbmo', haa'⟩ := hext hlam hle hR x₀ hloc hη
+  rw [show D * (lam * (δ / D)) = lam * δ by field_simp] at hbmo'
   set B : Opens 𝔼 := ⟨ball x₀ R, isOpen_ball⟩
   have hB : B ≤ Omega := hball
   have hsum (w : 𝔼 → 𝔼 →L[ℝ] 𝔼) (y : 𝔼) : traceCLM ℝ 𝔼 (toEuclideanCLM (𝕜 := ℝ) (a' y) ∘L w y) =
@@ -401,10 +405,10 @@ theorem exists_wkp_value_ae_eq_ball_of_vmoModulus_le_of_le_mul (hp : 1 < p) (hp_
     (fun x hx => ⟨B, hx, Wkp.restrictL hB 2 u, Wkp.value_restrictL_ae hB 2 u, by
       have h1 := Wkp.iteratedGradient_restrictL_ae hB 0 (Wkp.lowerOrder 1 u)
       rw [← Wkp.lowerOrder_restrictL] at h1
-      filter_upwards [heq, Wkp.value_restrictL_ae hB 2 u, h1,
+      filter_upwards [heq, hell, Wkp.value_restrictL_ae hB 2 u, h1,
         Wkp.iteratedGradient_restrictL_ae hB 1 u, ae_restrict_mem measurableSet_ball]
-        with y hy h₀ h₁ h₂ hyB
-      rw [hsum, h₀, h₁, h₂, haa' hyB, hy]⟩)
+        with y hy hay h₀ h₁ h₂ hyB
+      rw [hsum, h₀, h₁, h₂, haa' y hyB hay, hy]⟩)
     (U := ⟨ball x₀ r, isOpen_ball⟩)
     ((isCompact_closedBall x₀ r).of_isClosed_subset isClosed_closure closure_ball_subset_closedBall)
     (closure_ball_subset_closedBall.trans (closedBall_subset_ball hr))
@@ -453,8 +457,8 @@ oscillation.** Let `1 < p, q < ∞`, `0 < θ < 1` and `ratio, B, G ∈ ℝ`. The
 `δ > 0`, depending only on `n`, `p`, `q`, `θ`, `ratio`, `B` and `G`, with the following property.
 Let `0 < λ ≤ Λ ≤ ratio · λ`, and let `a` be a coefficient matrix on `ℝ^{n+1}`, neither symmetric nor
 continuous in general, whose operators `a(x)` are locally integrable, uniformly elliptic with the
-constants `λ, Λ` on `B(x₀, 2 R)`, and of VMO modulus `η_a(16 R) ≤ λ δ`, `R > 0`. Let
-`b` and `c` be measurable with `R ‖b(x)‖ ≤ B λ` and `R² |c(x)| ≤ G λ` for almost every
+constants `λ, Λ` at almost every point of `B(x₀, R)`, and of VMO modulus `η_a(16 R) ≤ λ δ`, `R > 0`.
+Let `b` and `c` be measurable with `R ‖b(x)‖ ≤ B λ` and `R² |c(x)| ≤ G λ` for almost every
 `x ∈ B_R = B(x₀, R) ⊆ Ω`, and let `f ∈ L^q(B_R)`. If `u ∈ W^{2,p}(Ω)` solves
 `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu + ⟪b, ∇u⟫ + c u = f` almost everywhere on `B_R`, then some `v ∈ W^{2,q}(B_{θR})` has
 the value and the weak Hessian of `u` on `B_{θR}`, and
@@ -468,7 +472,8 @@ theorem exists_wkp_value_ae_eq_and_lpNorm_ball_le_of_vmoModulus_le_of_le_mul (hp
       ∀ {lam Lam : ℝ} {a : 𝔼 → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {b : 𝔼 → 𝔼} {c : 𝔼 → ℝ}
         {x₀ : 𝔼} {R : ℝ}, 0 < R →
         LocallyIntegrable (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume →
-        UniformlyEllipticOn (ball x₀ (2 * R)) a lam Lam → Lam ≤ ratio * lam →
+        (∀ᵐ x ∂volume.restrict (ball x₀ R), UniformlyEllipticOn {x} a lam Lam) →
+        Lam ≤ ratio * lam →
         vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume (16 * R) ≤
           ENNReal.ofReal (lam * δ) →
         AEStronglyMeasurable b (volume.restrict (ball x₀ R)) →
@@ -505,7 +510,8 @@ theorem exists_wkp_value_ae_eq_and_lpNorm_ball_le_of_vmoModulus_le_of_le_mul (hp
       hq hq_top ratio B G (div_pos hθ hρ0) ((div_lt_one hρ0).2 hθρ)
   refine ⟨4 * C * 2 ^ (n + 1), min δ₁ δ₂, lt_min hδ₁ hδ₂, fun {lam Lam a b c x₀ R} hR hloc hell
     hratio hη hb hbB hc hcG {Omega} hball u {f} hf heq => ?_⟩
-  have hlam : 0 < lam := hell.pos
+  obtain ⟨hlam, -⟩ :=
+    pos_and_le_of_ae_restrict_uniformlyEllipticOn (measure_ball_pos volume x₀ hR).ne' hell
   have hρR : ρ * R < R := mul_lt_of_lt_one_left hR hρ1
   have hsubθ : ball x₀ (θ * R) ⊆ ball x₀ (ρ * R) := ball_subset_ball (by gcongr)
   have hsub := ball_subset_ball (x := x₀) hρR.le
@@ -522,8 +528,7 @@ theorem exists_wkp_value_ae_eq_and_lpNorm_ball_le_of_vmoModulus_le_of_le_mul (hp
     (u := Wkp.lowerOrder 1 u) (v := Wkp.lowerOrder 1 v)
     (by rwa [Wkp.value_succ 1, Wkp.value_succ 1] at hv)
   have hvH := Wkp.iteratedGradient_ae_eq_of_value_ae_eq_of_le le_rfl hB 1 hv
-  have hle := H₂ (mul_pos hρ0 hR) hloc
-    (hell.mono_set (ball_subset_ball (by linarith))) hratio
+  have hle := H₂ (mul_pos hρ0 hR) hloc (ae_mono hres hell) hratio
     ((monotone_vmoModulus _ volume (by linarith)).trans
       (hη.trans (ENNReal.ofReal_le_ofReal (by gcongr; exact min_le_right _ _))))
     (hb.mono_measure hres) (hbB.mono fun x hx hxρ => le_trans (by gcongr) (hx (hsub hxρ)))
@@ -552,13 +557,14 @@ a coefficient matrix on `ℝ^{n+1}` whose operators `a(x)` have vanishing mean o
 `0 < λ` and `Λ ≤ ratio · λ`. Then there is a radius `r₀ > 0` such that the conclusion of
 `TauCeti.PDE.exists_wkp_value_ae_eq_and_lpNorm_ball_le_of_vmoModulus_le_of_le_mul` holds on every
 ball `B_R = B(x₀, R) ⊆ Ω` with `R ≤ r₀` for which `a` is uniformly elliptic with the constants
-`λ, Λ` on `B(x₀, 2 R)`. The radius `r₀` depends on `a`; the constant `C` does not. -/
+`λ, Λ` at almost every point of `B(x₀, R)`. The radius `r₀` depends on `a`; the constant `C` does
+not. -/
 theorem exists_wkp_value_ae_eq_and_lpNorm_ball_le_of_memVMO_of_le_mul (hp : 1 < p) (hp_top : p ≠ ⊤)
     (hq : 1 < q) (hq_top : q ≠ ⊤) (ratio B G : ℝ) {θ : ℝ} (hθ : 0 < θ) (hθ1 : θ < 1) :
     ∃ C : ℝ≥0, ∀ {lam Lam : ℝ} {a : 𝔼 → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ},
       MemVMO (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume → 0 < lam → Lam ≤ ratio * lam →
       ∃ r₀ : ℝ, 0 < r₀ ∧ ∀ {b : 𝔼 → 𝔼} {c : 𝔼 → ℝ} {x₀ : 𝔼} {R : ℝ}, 0 < R → R ≤ r₀ →
-        UniformlyEllipticOn (ball x₀ (2 * R)) a lam Lam →
+        (∀ᵐ x ∂volume.restrict (ball x₀ R), UniformlyEllipticOn {x} a lam Lam) →
         AEStronglyMeasurable b (volume.restrict (ball x₀ R)) →
         (∀ᵐ x, x ∈ ball x₀ R → R * ‖b x‖ ≤ B * lam) →
         AEStronglyMeasurable c (volume.restrict (ball x₀ R)) →

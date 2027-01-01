@@ -139,9 +139,6 @@ set of the earlier ones.
   right to left somewhere or never leaves the right summand once it has entered it.
 * `Fin.existsUnique_isLeft_castSucc_and_isRight_succ`: a tuple in `α ⊕ β` from the left summand to
   the right one that never steps back steps from left to right exactly once.
-* `Fin.comp_succ_succAbove_comp_predAbove`: when adjacent entries at `p.castSucc` and `p.succ`
-  agree, deleting `p.succ` via `p.succ.succAbove` and pulling back along `p.predAbove` recovers the
-  tuple.
 * `Fin.insertNth_comp_succAbove_eq_comp_swap`: inserting `f i.castSucc` at `i.succ.succ` and
   deleting `i.castSucc.castSucc` swaps the entries of `f` at `i.castSucc` and `i.succ`.
 * `Fin.ofFn_drop_eq_drop_ofFn`: dropping the first `s` entries of a tuple is `List.drop s` of
@@ -785,16 +782,11 @@ position holds an entry of `s` other than `a` and an entry of `t` other than `b`
 theorem _root_.Function.Injective.exists_ne_and_ne {α β : Sort*} {n : ℕ} {s : Fin n → α}
     {t : Fin n → β} (hs : Function.Injective s) (ht : Function.Injective t) (hn : 2 < n) (a : α)
     (b : β) : ∃ i, s i ≠ a ∧ t i ≠ b := by
-  have ⟨i₁, hi₁⟩ : ∃ i₁ : Fin n, ∀ i, s i = a → i = i₁ := by
-    by_cases h : ∃ i, s i = a
-    · obtain ⟨i₁, rfl⟩ := h; exact ⟨i₁, fun i hi ↦ hs hi⟩
-    · exact ⟨⟨0, by omega⟩, fun i hi ↦ absurd ⟨i, hi⟩ h⟩
-  have ⟨i₂, hi₂⟩ : ∃ i₂ : Fin n, ∀ i, t i = b → i = i₂ := by
-    by_cases h : ∃ i, t i = b
-    · obtain ⟨i₂, rfl⟩ := h; exact ⟨i₂, fun i hi ↦ ht hi⟩
-    · exact ⟨⟨0, by omega⟩, fun i hi ↦ absurd ⟨i, hi⟩ h⟩
-  obtain ⟨i, hia, hib⟩ := exists_ne_and_ne_of_two_lt i₁ i₂ hn
-  exact ⟨i, fun h ↦ hia (hi₁ i h), fun h ↦ hib (hi₂ i h)⟩
+  have : NeZero n := ⟨by omega⟩
+  obtain ⟨i, hia, hib⟩ :=
+    exists_ne_and_ne_of_two_lt (Function.invFun s a) (Function.invFun t b) hn
+  exact ⟨i, fun h ↦ hia (h ▸ (Function.leftInverse_invFun hs i).symm),
+    fun h ↦ hib (h ▸ (Function.leftInverse_invFun ht i).symm)⟩
 
 /-- If deleting the entry at `q` leaves an injective tuple, two positions other than `q` holding
 the same entry are equal. -/
@@ -886,17 +878,6 @@ theorem existsUnique_isLeft_castSucc_and_isRight_succ {α β : Type*} {n : ℕ}
     have hle := hmono (castSucc_lt_iff_succ_le.mp (castSucc_lt_castSucc_iff.mpr h))
     simp_all [Sum.not_isRight.mpr, Bool.le_iff_imp]
 
-/-- When `f` takes equal values at the adjacent indices `p.castSucc` and `p.succ`, deleting
-`p.succ` via `p.succ.succAbove` and pulling back along `p.predAbove` recovers `f`. -/
-theorem comp_succ_succAbove_comp_predAbove {n : ℕ} {f : Fin (n + 1) → α} {p : Fin n}
-    (hf : f p.castSucc = f p.succ) :
-    (f ∘ p.succ.succAbove) ∘ p.predAbove = f := by
-  funext i
-  by_cases hi : i = p.succ
-  · subst hi
-    simp [hf]
-  · simp [Function.comp_apply, Fin.succ_succAbove_predAbove hi]
-
 /-- Inserting `f i.castSucc` at position `i.succ.succ` into a tuple `f : Fin (n + 1) → α` and then
 deleting position `i.castSucc.castSucc` swaps the entries at `i.castSucc` and `i.succ`. -/
 theorem insertNth_comp_succAbove_eq_comp_swap {n : ℕ} (i : Fin n) (f : Fin (n + 1) → α) :
@@ -920,9 +901,10 @@ theorem insertNth_comp_succAbove_eq_comp_swap {n : ℕ} (i : Fin n) (f : Fin (n 
         split_ifs <;> omega
     rw [h, insertNth_apply_succAbove]
 
-/-- Finite dependent choice along `Fin N`: if every valid partial tuple `p` of length less than `N`
-admits a next entry `a` satisfying `Q (range p) a`, then there is a tuple `p : Fin N → α` each of
-whose entries `p j` satisfies `Q` relative to the set of the earlier entries. -/
+/-- Finite dependent choice along `Fin N`: suppose that every tuple `p` of length less than `N`,
+each of whose entries satisfies `Q` relative to the set of the earlier entries, has a next entry `a`
+satisfying `Q (range p) a`. Then there is a tuple `p : Fin N → α` each of whose entries `p j`
+satisfies `Q` relative to the set of the earlier entries. -/
 theorem exists_tuple_forall_image_Iio {α : Type*} {Q : Set α → α → Prop} {N : ℕ}
     (h : ∀ m < N, ∀ p : Fin m → α, (∀ i, Q (p '' Set.Iio i) (p i)) → ∃ a, Q (Set.range p) a) :
     ∃ p : Fin N → α, ∀ j, Q (p '' Set.Iio j) (p j) := by

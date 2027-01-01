@@ -9,8 +9,10 @@ public import Mathlib.Analysis.Normed.Affine.MazurUlam
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Distance
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Action
 public import TauCeti.Analysis.Normed.Affine.Isometry.SemidirectProduct
+public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
 import TauCeti.Analysis.Normed.Affine.Isometry.Basic
 import TauCeti.Analysis.Normed.Operator.LinearIsometryEquiv.Determinant
+import TauCeti.Geometry.Manifold.Riemannian.Basic
 
 /-!
 # The isometry group of Euclidean space
@@ -45,6 +47,8 @@ geometry `(𝔼³, Isom(𝔼³))`, one of Thurston's eight three-dimensional geo
 
 ## Main results
 
+* `TauCeti.inner_mfderiv_smul_of_isIsometricSMul`: the differentials of a group action by isometries
+  on a real inner product space preserve the inner product.
 * `TauCeti.RiemannianIsometry.isPretransitive_innerProductSpace`: the isometry group of a real
   inner product space acts transitively on it.
 * `TauCeti.RiemannianIsometry.real_eq_id_or_pointReflection_of_involutive`: an involutive
@@ -89,6 +93,28 @@ def toRiemannianIsometry (f : F ≃ᵃⁱ[ℝ] G) :
 theorem coe_toRiemannianIsometry (f : F ≃ᵃⁱ[ℝ] G) : ⇑f.toRiemannianIsometry = f := (rfl)
 
 end AffineIsometryEquiv
+
+namespace TauCeti
+
+/-- The differentials of a group action by isometries on a real inner product space preserve the
+inner product. -/
+@[to_additive /-- The differentials of an additive group action by isometries on a real inner
+product space preserve the inner product. -/]
+theorem inner_mfderiv_smul_of_isIsometricSMul {Γ : Type*} [Group Γ] [MulAction Γ F]
+    [IsIsometricSMul Γ F] (γ : Γ) (x : F) (v w : TangentSpace 𝓘(ℝ, F) x) :
+    ((riemannianMetricVectorSpace F).ofLE (m := ∞) le_top).inner (γ • x)
+        (mfderiv 𝓘(ℝ, F) 𝓘(ℝ, F) (γ • ·) x v) (mfderiv 𝓘(ℝ, F) 𝓘(ℝ, F) (γ • ·) x w) =
+      ((riemannianMetricVectorSpace F).ofLE (m := ∞) le_top).inner x v w := by
+  -- `γ • ·` is an affine isometry, hence a Riemannian isometry of the flat metric.
+  let f : F ≃ᵃⁱ[ℝ] F := (IsometryEquiv.constSMul γ : F ≃ᵢ F).toRealAffineIsometryEquiv
+  have hf : ⇑f.toRiemannianIsometry = (γ • ·) := funext fun x ↦ by simp [f]
+  have h := f.toRiemannianIsometry.inner_mfderiv x v w
+  rw [hf, Manifold.inner_tangentSpace_vectorSpace, Manifold.inner_tangentSpace_vectorSpace] at h
+  rw [ContMDiffRiemannianMetric.ofLE_inner, riemannianMetricVectorSpace_inner,
+    riemannianMetricVectorSpace_inner]
+  exact h
+
+end TauCeti
 
 namespace TauCeti.RiemannianIsometry
 

@@ -203,7 +203,8 @@ theorem volume_setOf_exists_mem_complexProjectiveZeroLocus_mem_range_vecMul_eq_z
     volume_setOf_exists_vecMul_jacobiMatrixAt_insertNth_eq_zero hp hrank i)
   obtain ⟨i, hi⟩ := Projectivization.exists_mem_affineOpen L
   have hmk : Projectivization.mk ℂ L.rep L.rep_ne_zero = Projectivization.mk ℂ
-      (i.insertNth 1 (Projectivization.affineChart i L)) (Fin.insertNth_one_ne_zero i _) := by
+      (i.insertNth 1 (Projectivization.affineChart i L))
+      (Fin.insertNth_ne_zero_of_ne_zero one_ne_zero) := by
     rw [Projectivization.mk_rep, ← Projectivization.affineChart_symm_apply (K := ℂ),
       (Projectivization.affineChart i).left_inv
         ((Projectivization.affineChart_source (K := ℂ) i).symm ▸ hi)]

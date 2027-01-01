@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Lie.Current.Congruence.Tangent
 import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Exponential.BCH
 import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Exponential.Gauge
 import TauCeti.Algebra.Lie.AdjointAction.Basic
+import TauCeti.Algebra.Lie.Current.PairingTopology
 import TauCeti.Algebra.Lie.InvariantForm.Basic
 import Mathlib.Topology.Algebra.InfiniteSum.Module
 
@@ -227,7 +228,7 @@ private theorem ad_pow_succ_ofProd (u w : C) (z : Z) (n : ℕ) :
   | succ n ih =>
     simp only [pow_succ' _ (n + 1), mul_apply_eq_comp, ih, LieAlgebra.ad_apply, hone]
 
-include hΦ hΦs in
+include hΦ in
 /-- The central coordinate of the action of `exp d` on the central extension, as a series. -/
 private theorem hasSum_residuePairing_ad_pow [TopologicalSpace R] [NeZero N] (d : 𝔩[N]) (w : C) :
     HasSum (fun n ↦ algebraMap ℚ R ((n + 1)! : ℚ)⁻¹ * residuePairing R 𝔤 Φ (tangentToCurrent R H d)
@@ -247,8 +248,7 @@ private theorem hasSum_residuePairing_ad_pow [TopologicalSpace R] [NeZero N] (d 
   convert h.map (LinearMap.flip (residueProductPairing R 𝔤 Φ) w)
     (isLocallyConstant_residueProductPairing_left R 𝔤 Φ w).continuous using 1
   funext n
-  rw [residuePairing_eq_neg_swap R 𝔤 hΦs, residuePairing_eq_residueProductPairing,
-    (isSymm_residueProductPairing R 𝔤 hΦs).eq]
+  rw [← neg_neg (residuePairing R 𝔤 Φ _ _), ← residueProductPairing_vectorFieldDerivation_one_left]
   simp only [Function.comp_apply, LinearMap.flip_apply, map_smul, smul_eq_mul]
   rw [(lieInvariant_residueProductPairing R 𝔤 hΦ).apply_ad_pow_apply]
   simp only [LieSubmodule.coe_neg, map_neg, neg_neg, LinearMap.neg_apply]
@@ -270,7 +270,7 @@ theorem hasSum_lift_loopMaurerCartanAction_congruenceLoopExpEquiv [NeZero N] (d 
   let : TopologicalSpace Z := ⊥
   have : DiscreteTopology Z := ⟨rfl⟩
   have h1 := hasSum_loopAdjoint_congruenceLoopExpEquiv (NeZero.ne N) d w
-  have h2 := ((hasSum_residuePairing_ad_pow hΦ hΦs d w).map (TrivialLieModule.equiv R C R).symm
+  have h2 := ((hasSum_residuePairing_ad_pow hΦ d w).map (TrivialLieModule.equiv R C R).symm
     continuous_of_discreteTopology)
   rw [MaurerCartanAction.lift_ofProd, loopMaurerCartanAction_toMonoidHom_apply,
     loopMaurerCartanAction_logDeriv, coe_positiveLoopHom, Subgroup.coe_inclusion,

@@ -38,6 +38,8 @@ is already known to determine the measure.
 ## Main declarations
 
 * `TauCeti.RepresentsLaplaceOnIoi.unique`: at most one measure represents a given function.
+* `TauCeti.RepresentsLaplaceOnIoi.representsLaplace_comp_add_const`: for `0 < a` the finite
+  measure `e^{-a p} dμ(p)` represents the shift `t ↦ f (t + a)` on `[0, ∞)`.
 * `TauCeti.exists_representsLaplaceOnIoi_of_isCompletelyMonotoneOnIoi`: the existence half.
 * `TauCeti.hausdorff_bernstein_widder_onIoi`,
   `TauCeti.hausdorff_bernstein_widder_onIoi_existsUnique`: the headline equivalence.
@@ -154,30 +156,35 @@ private lemma isFiniteMeasure_expTilt_of_nonpos (μ : Measure ℝ≥0) [IsFinite
 
 /-! ## Uniqueness -/
 
-/-- Tilting a representing measure by `e^{-p}` produces a finite measure. -/
-private lemma isFiniteMeasure_expTilt_neg_one (h : RepresentsLaplaceOnIoi μ f) :
-    IsFiniteMeasure (expTilt (-1) μ) := by
-  have hint : Integrable (fun _ : ℝ≥0 => (1 : ℝ)) (expTilt (-1) μ) := by
-    rw [integrable_expTilt_iff]
-    simpa using h.integrable one_pos
-  rcases integrable_const_iff.mp hint with h' | h'
-  · exact absurd h' one_ne_zero
-  · exact h'
+/-- Tilting a representing measure by `e^{-a p}` with `0 < a` produces a finite measure. -/
+private lemma isFiniteMeasure_expTilt_neg (h : RepresentsLaplaceOnIoi μ f) {a : ℝ} (ha : 0 < a) :
+    IsFiniteMeasure (expTilt (-a) μ) := by
+  simpa only [expTilt, expWeight, neg_mul, ENNReal.ofReal] using
+    isFiniteMeasure_withDensity_ofReal (h.integrable ha).hasFiniteIntegral
+
+/-- **Shifting an open-half-line representation.** If `μ` represents `f` on `(0, ∞)` and `0 < a`,
+the measure `e^{-a p} dμ(p)` is finite and represents the shift `t ↦ f (t + a)` on `[0, ∞)`. In
+particular its total mass is `f a`, by `TauCeti.RepresentsLaplace.apply_zero`. -/
+theorem RepresentsLaplaceOnIoi.representsLaplace_comp_add_const (h : RepresentsLaplaceOnIoi μ f)
+    {a : ℝ} (ha : 0 < a) :
+    RepresentsLaplace (μ.withDensity fun p => ENNReal.ofReal (Real.exp (-(a * p))))
+      fun t => f (t + a) := by
+  have hμ : (μ.withDensity fun p => ENNReal.ofReal (Real.exp (-(a * p)))) = expTilt (-a) μ := by
+    simp only [expTilt, expWeight, neg_mul, ENNReal.ofReal]
+  rw [hμ]
+  refine representsLaplace_iff.mpr ⟨isFiniteMeasure_expTilt_neg h ha, fun t ht => ?_⟩
+  rw [laplaceTransform_expTilt, sub_neg_eq_add]
+  exact h.eq_laplaceTransform (by linarith)
 
 /-- **A function has at most one open-half-line representing measure.** Tilting by `e^{-p}`
 reduces the statement to the finite-measure uniqueness theorem
 `TauCeti.Measure.ext_of_forall_laplaceTransform_natCast_eq`. -/
 protected lemma RepresentsLaplaceOnIoi.unique
     (hμ : RepresentsLaplaceOnIoi μ f) (hν : RepresentsLaplaceOnIoi ν f) : μ = ν := by
-  have _ := isFiniteMeasure_expTilt_neg_one hμ
-  have _ := isFiniteMeasure_expTilt_neg_one hν
   have hkey : expTilt (-1) μ = expTilt (-1) ν := by
-    refine Measure.ext_of_forall_laplaceTransform_natCast_eq fun n => ?_
-    have hpos : (0 : ℝ) < (n : ℝ) - -1 := by
-      simp only [sub_neg_eq_add]
-      positivity
-    rw [laplaceTransform_expTilt, laplaceTransform_expTilt,
-      ← hμ.eq_laplaceTransform hpos, ← hν.eq_laplaceTransform hpos]
+    simpa only [expTilt, expWeight, neg_mul, ENNReal.ofReal] using
+      (hμ.representsLaplace_comp_add_const one_pos).unique
+        (hν.representsLaplace_comp_add_const one_pos)
   calc
     μ = expTilt 1 (expTilt (-1) μ) := by rw [expTilt_expTilt]; norm_num [expTilt_zero]
     _ = expTilt 1 (expTilt (-1) ν) := by rw [hkey]

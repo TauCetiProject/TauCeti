@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Dimension.LinearMap
 public import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
+import TauCeti.LinearAlgebra.Dimension.LinearMap
 
 /-!
 # Continuous endomorphisms of a finite-dimensional topological vector space
@@ -28,6 +30,8 @@ Mathlib's `ContinuousLinearMap.isUnit_iff_isUnit_toLinearMap` and
 * `ContinuousLinearMap.isUnit_iff_isUnit_toLinearMap_of_finiteDimensional` and
   `ContinuousLinearMap.spectrum_eq_of_finiteDimensional`: the corresponding equivalence and the
   equality of the spectra of `T` and of its underlying linear map.
+* `ContinuousLinearMap.rank_lt_finrank_iff_not_isUnit`: a continuous linear map has rank less than
+  the dimension exactly when it is not invertible.
 * `ContinuousLinearMap.finite_spectrum`: a continuous linear map has finite spectrum, also over
   subfields of the scalars such as `ℝ ⊆ ℂ`.
 * `ContinuousLinearMap.mem_spectrum_iff_mem_roots_charpoly`: the spectrum of a continuous linear
@@ -65,6 +69,13 @@ only if it is invertible as a linear map. -/
 theorem isUnit_iff_isUnit_toLinearMap_of_finiteDimensional {u : V →L[𝕜] V} :
     IsUnit u ↔ IsUnit (u : Module.End 𝕜 V) :=
   ⟨IsUnit.map toLinearMapRingHom, isUnit_of_isUnit_toLinearMap_of_finiteDimensional⟩
+
+/-- On a finite-dimensional topological vector space, a continuous linear map has rank less than
+the dimension exactly when it is not invertible. -/
+theorem rank_lt_finrank_iff_not_isUnit {u : V →L[𝕜] V} :
+    u.rank < Module.finrank 𝕜 V ↔ ¬IsUnit u := by
+  rw [isUnit_iff_isUnit_toLinearMap_of_finiteDimensional]
+  exact LinearMap.rank_lt_finrank_iff_not_isUnit
 
 /-- On a finite-dimensional topological vector space, the spectrum of a continuous linear map is
 the spectrum of its underlying linear map. -/

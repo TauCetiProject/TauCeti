@@ -116,7 +116,7 @@ theorem mulVec_surjective_jacobiMatrixAt_rep_of_sumElim_X
   have h := (mulVec_surjective_jacobiMatrixAt_dehomogenize_iff i hp ha).1
     (hrank _ (mem_affineZeroLocus.2 ha))
   refine (mulVec_surjective_jacobiMatrixAt_iff_of_mk_eq_mk hp L.rep_ne_zero
-    (Fin.insertNth_one_ne_zero i _) ?_).2 h
+    (Fin.insertNth_ne_zero_of_ne_zero one_ne_zero) ?_).2 h
   rw [Projectivization.mk_rep, ← Projectivization.affineChart_symm_apply,
     (Projectivization.affineChart i).left_inv
       (by rwa [Projectivization.affineChart_source])]

@@ -49,7 +49,7 @@ noncomputable def affineParam (i : Fin 2) (t : ℂ) : ℙ ℂ (Fin 2 → ℂ) :=
 `i = 0`. -/
 theorem affineParam_eq (i : Fin 2) (t : ℂ) :
     affineParam i t = mk ℂ (Fin.insertNth (α := fun _ ↦ ℂ) i 1 fun _ ↦ t)
-      (Fin.insertNth_one_ne_zero i _) :=
+      (Fin.insertNth_ne_zero_of_ne_zero one_ne_zero) :=
   affineChart_symm_apply i _
 
 /-- The two affine coordinates are related by `s = 1 / t` on their overlap. -/

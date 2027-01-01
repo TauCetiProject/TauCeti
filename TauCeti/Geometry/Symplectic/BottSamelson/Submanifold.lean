@@ -167,7 +167,7 @@ private theorem normalizedRep_self (i : Fin 3) (x : ℙ ℂ (Fin 3 → ℂ)) : n
   simp [normalizedRep]
 
 private theorem normalizedRep_ne_zero (i : Fin 3) (x : ℙ ℂ (Fin 3 → ℂ)) : normalizedRep i x ≠ 0 :=
-  Fin.insertNth_one_ne_zero i _
+  Fin.insertNth_ne_zero_of_ne_zero one_ne_zero
 
 /-- The local equations of the variety on the product of the standard affine opens of `i`, `j`
 and `k`: the incidence equations evaluated on the normalized homogeneous coordinates. -/
@@ -188,9 +188,13 @@ theorem mem_variety_iff_of_mem_affineOpen {i j k : Fin 3}
       Fin.insertNth (α := fun _ ↦ ℂ) j 1 (affineChart j p.2.1) ⬝ᵥ
         Fin.insertNth (α := fun _ ↦ ℂ) k 1 (affineChart k p.2.2) = 0 := by
   obtain ⟨h₁, h₂, h₃⟩ := hp
-  have hp' : p = (mk ℂ _ (Fin.insertNth_one_ne_zero i (affineChart i p.1)),
-      mk ℂ _ (Fin.insertNth_one_ne_zero j (affineChart j p.2.1)),
-      mk ℂ _ (Fin.insertNth_one_ne_zero k (affineChart k p.2.2))) := by
+  have hp' : p =
+      (mk ℂ (Fin.insertNth (α := fun _ ↦ ℂ) i 1 (affineChart i p.1))
+          (Fin.insertNth_ne_zero_of_ne_zero one_ne_zero),
+       mk ℂ (Fin.insertNth (α := fun _ ↦ ℂ) j 1 (affineChart j p.2.1))
+          (Fin.insertNth_ne_zero_of_ne_zero one_ne_zero),
+       mk ℂ (Fin.insertNth (α := fun _ ↦ ℂ) k 1 (affineChart k p.2.2))
+          (Fin.insertNth_ne_zero_of_ne_zero one_ne_zero)) := by
     rw [mk_insertNth_affineChart h₁, mk_insertNth_affineChart h₂, mk_insertNth_affineChart h₃]
   conv_lhs => rw [hp']
   rw [mk_mem_variety_iff]

@@ -78,23 +78,6 @@ private noncomputable def isoOfBaseAlgIso {k : Type u} [CommRing k]
   inv_hom_id := hom_ext e.inv_hom_id fun _ ↦ rfl
 
 /-- If a morphism of Hodge pairs on the same underlying ring and index set acts as the identity on
-both components, then `exteriorAddCommGrp.map` acts as the identity. -/
-private theorem exteriorAddCommGrp_map_of_eq_id {k : Type u} [CommRing k]
-    {R : Type u} [CommRing R] {alg₁ alg₂ : Algebra k R}
-    {ι : Type u} [Fintype ι] [LinearOrder ι]
-    (φ : ({ baseAlg := @_root_.CommAlgCat.of k _ R _ alg₁, Index := ι } : HodgePair.{u} k) ⟶
-      { baseAlg := @_root_.CommAlgCat.of k _ R _ alg₂, Index := ι })
-    (halg : ∀ a : R, φ.alg.hom a = a) (hmod : ∀ v : ι → R, φ.mod v = v)
-    (x : ExteriorAlgebra R (ι → R)) :
-    exteriorAddCommGrp.map φ x = x := by
-  rw [exteriorAddCommGrp_map_apply]
-  have h : ExteriorAlgebra.semilinearMap φ.mod = RingHom.id _ :=
-    ExteriorAlgebra.ringHom_ext
-      (fun r ↦ (ExteriorAlgebra.semilinearMap_algebraMap _ r).trans (congrArg _ (halg r)))
-      (fun v ↦ (ExteriorAlgebra.semilinearMap_ι _ v).trans (congrArg _ (hmod v)))
-  exact RingHom.congr_fun h x
-
-/-- If a morphism of Hodge pairs on the same underlying ring and index set acts as the identity on
 both components, then `sqZeroExt.map` acts as the identity. -/
 private theorem sqZeroExt_map_hom_of_eq_id {k : Type u} [CommRing k]
     {R : Type u} [CommRing R] {alg₁ alg₂ : Algebra k R}
@@ -382,7 +365,7 @@ theorem whiskerRight_hodgePairRestrictScalarsComp_exteriorAddCommGrp {L : Type u
   rw [hodgePairRestrictScalarsExteriorAddCommGrpIso_hom_app_apply,
     hodgePairRestrictScalarsExteriorAddCommGrpIso_hom_app_apply,
     hodgePairRestrictScalarsExteriorAddCommGrpIso_hom_app_apply]
-  exact HodgePair.exteriorAddCommGrp_map_of_eq_id
+  exact HodgePair.exteriorAddCommGrp_map_apply_eq_self
     ((f.hodgePairRestrictScalarsComp g gf hgf).inv.app X)
     (f.commAlgCatRestrictScalarsComp_inv_app_hom_apply g gf hgf X.baseAlg)
     (f.hodgePairRestrictScalarsComp_inv_app_mod_apply g gf hgf X) y
@@ -459,7 +442,7 @@ theorem whiskerRight_hodgePairRestrictScalarsId_exteriorAddCommGrp (f : k →+* 
   refine NatTrans.ext (funext fun X ↦ AddCommGrpCat.hom_ext (AddMonoidHom.ext fun y ↦ ?_))
   simp only [Functor.whiskerRight_app]
   rw [hodgePairRestrictScalarsExteriorAddCommGrpIso_hom_app_apply]
-  exact HodgePair.exteriorAddCommGrp_map_of_eq_id ((f.hodgePairRestrictScalarsId hf).hom.app X)
+  exact HodgePair.exteriorAddCommGrp_map_apply_eq_self ((f.hodgePairRestrictScalarsId hf).hom.app X)
     (f.commAlgCatRestrictScalarsId_hom_app_hom_apply hf X.baseAlg)
     (f.hodgePairRestrictScalarsId_hom_app_mod_apply hf X) y
 

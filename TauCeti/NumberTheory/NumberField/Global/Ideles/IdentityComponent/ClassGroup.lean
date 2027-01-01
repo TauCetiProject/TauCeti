@@ -9,10 +9,11 @@ public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.One
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Ray.Subgroup
 public import TauCeti.Topology.Algebra.Group.Connected
 
-import Mathlib.Topology.Algebra.ClopenNhdofOne
 import TauCeti.NumberTheory.NumberField.Global.Ideles.IdentityComponent.Basic
+import TauCeti.NumberTheory.NumberField.Global.Ideles.LocallyCompact
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Compact
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Ray.OpenSubgroup
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 
 /-!
 # The identity component of the idele class group
@@ -29,8 +30,9 @@ group.
 * `D_K` is a closed normal subgroup, so `C_K / D_K` is Hausdorff, and the quotient of a
   topological group by its identity component is totally disconnected.  Together with
   compactness, these instances make `C_K / D_K` a profinite group (`ProfiniteGrp.of` applies).
-* Since the open subgroups of the profinite group `C_K / D_K` separate its points, and every open
-  subgroup of `C_K` contains a ray subgroup, `D_K` is the intersection of all ray subgroups.
+* Since the identity component of a locally compact group is the intersection of its open
+  subgroups, and every open subgroup of `C_K` contains a ray subgroup, `D_K` is the intersection of
+  all ray subgroups.
 
 ## Main results
 
@@ -121,18 +123,10 @@ end IdeleClassGroup
 theorem iInf_raySubgroup :
     ⨅ 𝔪 : Modulus K, raySubgroup 𝔪 =
       Subgroup.connectedComponentOfOne (IdeleClassGroup (𝓞 K) K) := by
-  set D := Subgroup.connectedComponentOfOne (IdeleClassGroup (𝓞 K) K)
-  refine le_antisymm (fun c hc ↦ ?_) (le_iInf connectedComponentOfOne_le_raySubgroup)
-  by_contra hcD
-  -- An idele class outside `D` is separated from it by an open subgroup of the profinite
-  -- quotient. Its preimage is an open subgroup of the idele class group and contains a ray
-  -- subgroup.
-  have hne : (1 : IdeleClassGroup (𝓞 K) K ⧸ D) ∈ ({(c : IdeleClassGroup (𝓞 K) K ⧸ D)}ᶜ) :=
-    Set.mem_compl_singleton_iff.mpr fun h ↦ hcD ((QuotientGroup.eq_one_iff c).mp h.symm)
-  obtain ⟨H, hH⟩ := ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one
-    isOpen_compl_singleton hne
-  obtain ⟨𝔪, h𝔪⟩ := exists_raySubgroup_le_of_isOpen (H.toSubgroup.comap (QuotientGroup.mk' D))
-    (H.isOpen.preimage QuotientGroup.continuous_mk)
-  exact hH (h𝔪 (Subgroup.mem_iInf.mp hc 𝔪)) rfl
+  refine le_antisymm (fun c hc ↦
+    Subgroup.mem_connectedComponentOfOne_iff_forall_openSubgroup.2 fun U ↦ ?_)
+    (le_iInf connectedComponentOfOne_le_raySubgroup)
+  obtain ⟨𝔪, h𝔪⟩ := exists_raySubgroup_le_of_isOpen U.toSubgroup U.isOpen
+  exact h𝔪 (Subgroup.mem_iInf.mp hc 𝔪)
 
 end TauCeti.GlobalNumberFields

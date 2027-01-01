@@ -11,10 +11,8 @@ public import TauCeti.SetTheory.Descriptive.WellFoundedTree
 import Mathlib.Data.Set.Finite.List
 import Mathlib.Order.Ideal
 import TauCeti.Computability.Hierarchy.Closure
-import TauCeti.Computability.Primrec.List
-import TauCeti.Computability.SingleOracle.Agreement
-import TauCeti.Computability.SingleOracle.BitString
-import TauCeti.Data.List.Sections
+import TauCeti.Computability.SingleOracle.FiniteStem
+import TauCeti.SecondOrderArithmetic.OmegaModels.Tree
 
 /-!
 # The Relativized Simultaneous Cone Avoidance Basis Theorem
@@ -29,11 +27,11 @@ binary tree `T` to an infinite `X`-computable subtree `T' ≤ T` and an input `k
 given oracle program `e` fails to output `C.indicator 1 k` along every branch of `T'`. It works by
 forming avoidance subtrees `avoidTree X T e k v` that remove nodes on which `e` agrees with `v` on
 `k` within fuel `w.length` against `X.joinBits w`; if every avoidance subtree for
-`C.indicator 1 k` were finite, its node lengths would be bounded, giving a `Δ⁰₁(X)` definition of
-`C` and contradicting `¬ (C ≤_T X)`. Iterating this step via `Order.sequenceOfCofinals` yields a
-decreasing sequence of infinite `X`-computable subtrees, and compactness
-(`Descriptive.Tree.nonempty_iInter_body_of_antitone_infinite`) extracts a common infinite branch
-avoiding every cone `C i` simultaneously.
+`C.indicator 1 k` were finite, uniform tree finiteness (`isSigma_succ_finite_tree`) and uniqueness
+of forced values give a `Δ⁰₁(X)` definition of `C`, contradicting `¬ (C ≤_T X)`. Iterating this
+step via `Order.sequenceOfCofinals` yields a decreasing sequence of infinite `X`-computable
+subtrees, and compactness (`Descriptive.Tree.nonempty_iInter_body_of_antitone_infinite`) extracts a
+common infinite branch avoiding every cone `C i` simultaneously.
 
 ## Main results
 
@@ -66,24 +64,7 @@ namespace TauCeti.SecondOrderArithmetic
 
 open TauCeti.Oracle.Single TauCeti.ArithmeticalHierarchy
 
-/-! ### Bounded agreement against partial joins and avoidance subtrees -/
-
-private theorem isSigma_zero_agreesAt_joinBits (X : Set ℕ) (e : Code) :
-    IsSigma X 0 (fun p : List Bool × ℕ × ℕ × ℕ =>
-      Code.AgreesAt (Code.bitAnswers (X.joinBits p.1)) p.2.1 e (fun _ => p.2.2.2) p.2.2.1) := by
-  have hprim : PrimrecPred fun q : ((List Bool × ℕ) × ℕ × Code) × ℕ =>
-      Code.AgreesAt (Code.bitAnswers q.1.1.1) q.1.2.1 q.1.2.2 (fun _ => q.1.1.2) q.2 :=
-    Code.primrecPred_agreesAt (Code.primrec₂_bitAnswers.comp (Primrec.fst.comp Primrec.fst)
-      Primrec.snd).to₂ (Primrec.snd.comp Primrec.fst).to₂
-  have hdec := hprim.decide
-  have hargs : ComputableIn {X.oracle}
-      (fun p : List Bool × ℕ × ℕ × ℕ =>
-        (((X.joinBits p.1, p.2.2.2), p.2.1, e), p.2.2.1)) :=
-    (((X.computableIn_joinBits.comp ComputableIn.fst).pair
-      (ComputableIn.snd.comp (ComputableIn.snd.comp ComputableIn.snd))).pair
-        ((ComputableIn.fst.comp ComputableIn.snd).pair (ComputableIn.const e))).pair
-      (ComputableIn.fst.comp (ComputableIn.snd.comp ComputableIn.snd))
-  exact isSigma_zero_iff.2 ⟨_, hdec.computableIn.comp hargs, fun _ => decide_eq_true_iff⟩
+/-! ### Avoidance subtrees -/
 
 /-- The avoidance subtree of `T` removing nodes `w` where `e` agrees with output `v` on input `k`
 within fuel `w.length` against `X.joinBits w`. -/
@@ -103,47 +84,43 @@ private theorem mem_avoidTree {X : Set ℕ} {T : Descriptive.tree Bool} {e : Cod
       w ∈ T ∧ ¬ Code.AgreesAt (Code.bitAnswers (X.joinBits w)) w.length e (fun _ => v) k :=
   Iff.rfl
 
--- Adapts `Code.exists_append_evaln_bitAnswers_of_mem_eval_oracle` to interleaved parity joins.
 private theorem not_mem_eval_of_branch_avoidTree {X : Set ℕ} {T : Descriptive.tree Bool}
     {e : Code} {k v : ℕ} {f : ℕ → Bool}
     (hf : f ∈ Descriptive.Tree.body (avoidTree X T e k v)) :
     v ∉ Code.eval ({n | f n = true}.join X).oracle e k := by
   intro hv
-  let A : Set ℕ := {n | f n = true}
-  obtain ⟨δ, fuel, d, hδ, hd, hout⟩ :=
-    Code.exists_append_evaln_bitAnswers_of_mem_eval_oracle (A := A.join X) (σ := [])
-      (Set.extendsBits_nil _) hv
-  rw [List.nil_append] at hδ hd
-  let m := max fuel δ.length
-  let w := Descriptive.Tree.initialSegment f m
-  have hw : A.ExtendsBits w := by
-    rw [Set.extendsBits_iff_getElem]
-    intro i hi
-    simp [A, w, Descriptive.Tree.initialSegment_def]
-  have hpre : δ <+: X.joinBits w :=
-    hδ.prefix_of_length_le hw.join_joinBits (by simp [w, m]; omega)
-  have hagree : Code.AgreesAt (Code.bitAnswers (X.joinBits w)) w.length e (fun _ => v) k :=
-    Code.agreesAt_bitAnswers_of_prefix_of_le hpre (by simp [w, m])
-      ((Code.agreesAt_iff_of_evaln_eq_some hd).2 hout)
-  exact (mem_avoidTree.1 (Descriptive.Tree.mem_body.1 hf m)).2 hagree
+  obtain ⟨m, -, hag⟩ := Code.exists_le_forall_agreesAt_joinBits_of_mem_eval hv 0
+  have hw : ({n | f n = true} : Set ℕ).ExtendsBits (Descriptive.Tree.initialSegment f m) :=
+    Set.extendsBits_iff_getElem.2 fun _ _ => by simp [Descriptive.Tree.initialSegment_def]
+  have hlen : (Descriptive.Tree.initialSegment f m).length = m :=
+    Descriptive.Tree.length_initialSegment f m
+  have hmem := (mem_avoidTree.1 (Descriptive.Tree.mem_body.1 hf m)).2
+  rw [hlen] at hmem
+  exact hmem (hag _ hlen hw)
+
+private theorem isSigma_zero_notMem_avoidTree {X : Set ℕ} {T : Descriptive.tree Bool}
+    (hTc : TuringReducible (Encodable.encode '' (T : Set (List Bool))).oracle X.oracle)
+    (e : Code) (v : ℕ) :
+    IsSigma X 0 fun p : ℕ × List Bool => p.2 ∉ avoidTree X T e p.1 v := by
+  have hnotT : IsSigma X 0 fun p : ℕ × List Bool => p.2 ∉ T :=
+    isPi_zero_iff.1 (isPi_not_iff.2
+      ((isSigma_zero_mem_iff_turingReducible_image_encode.2 hTc).preimage ComputableIn.snd))
+  have hev : IsSigma X 0 fun p : ℕ × List Bool =>
+      Code.AgreesAt (Code.bitAnswers (X.joinBits p.2)) p.2.length e (fun _ => v) p.1 :=
+    X.isSigma_zero_agreesAt_joinBits.preimage
+      (ComputableIn.snd.pair ((Primrec.list_length.computableIn.comp ComputableIn.snd).pair
+        ((ComputableIn.const e).pair (ComputableIn.fst.pair (ComputableIn.const v)))))
+  exact (hnotT.or hev).of_eq fun _ => by simp only [mem_avoidTree]; tauto
 
 private theorem turingReducible_encode_avoidTree {X : Set ℕ} {T : Descriptive.tree Bool}
     (hTc : TuringReducible (Encodable.encode '' (T : Set (List Bool))).oracle X.oracle)
     (e : Code) (k v : ℕ) :
     TuringReducible (Encodable.encode '' (avoidTree X T e k v : Set (List Bool))).oracle
-      X.oracle := by
-  have hmemT : IsSigma X 0 (fun w : List Bool => w ∈ T) :=
-    isSigma_zero_mem_iff_turingReducible_image_encode.2 hTc
-  have hev : IsSigma X 0 (fun w : List Bool =>
-      Code.AgreesAt (Code.bitAnswers (X.joinBits w)) w.length e (fun _ => v) k) :=
-    (isSigma_zero_agreesAt_joinBits X e).preimage
-      (ComputableIn.id.pair (Primrec.list_length.computableIn.pair
-        ((ComputableIn.const k).pair (ComputableIn.const v))))
-  have hnot : IsSigma X 0 (fun w : List Bool =>
-      ¬ Code.AgreesAt (Code.bitAnswers (X.joinBits w)) w.length e (fun _ => v) k) :=
-    isSigma_not_iff.2 (isPi_zero_iff.2 hev)
-  exact isSigma_zero_mem_iff_turingReducible_image_encode.1
-    ((hmemT.and hnot).of_eq fun _ => mem_avoidTree.symm)
+      X.oracle :=
+  isSigma_zero_mem_iff_turingReducible_image_encode.1 <|
+    (isPi_zero_iff.1 (isPi_not_iff.2
+      ((isSigma_zero_notMem_avoidTree hTc e v).preimage
+        ((ComputableIn.const k).pair ComputableIn.id)))).of_eq fun _ => not_not
 
 /-! ### Level forcing and the `Δ⁰₁(X)` dichotomy -/
 
@@ -183,47 +160,6 @@ private theorem eq_of_levelForces {X : Set ℕ} {T : Descriptive.tree Bool}
   have hout := congrArg Code.Halt.output (Option.some.inj (hd₀.symm.trans hd₁))
   exact hout₀.symm.trans (hout.trans hout₁)
 
-private theorem isSigma_one_exists_levelForces {X : Set ℕ} {T : Descriptive.tree Bool}
-    (hTc : TuringReducible (Encodable.encode '' (T : Set (List Bool))).oracle X.oracle)
-    (e : Code) (v : ℕ) :
-    IsSigma X 1 (fun k : ℕ => ∃ L : ℕ, levelForces X T e k v L) := by
-  let words (L : ℕ) : List (List Bool) := (List.replicate L [false, true]).sections
-  have hwords : Primrec words :=
-    Primrec.list_sections.comp
-      (Primrec.list_replicate.comp Primrec.id (Primrec.const [false, true]))
-  have hget : ComputableIn {X.oracle} fun p : (ℕ × ℕ) × ℕ => (words p.1.2).getD p.2 [] :=
-    ((Primrec.list_getD ([] : List Bool)).comp
-      (hwords.comp (Primrec.snd.comp Primrec.fst)) Primrec.snd).computableIn
-  have hmemT : IsSigma X 0 (fun p : (ℕ × ℕ) × ℕ => (words p.1.2).getD p.2 [] ∈ T) :=
-    (isSigma_zero_mem_iff_turingReducible_image_encode.2 hTc).preimage hget
-  have hev : IsSigma X 0 (fun p : (ℕ × ℕ) × ℕ =>
-      Code.AgreesAt (Code.bitAnswers (X.joinBits ((words p.1.2).getD p.2 [])))
-        p.1.2 e (fun _ => v) p.1.1) :=
-    (isSigma_zero_agreesAt_joinBits X e).preimage
-      (hget.pair ((ComputableIn.snd.comp ComputableIn.fst).pair
-        ((ComputableIn.fst.comp ComputableIn.fst).pair (ComputableIn.const v))))
-  have hbound : ComputableIn {X.oracle} (fun p : ℕ × ℕ => (words p.2).length) :=
-    (Primrec.list_length.comp (hwords.comp Primrec.snd)).computableIn
-  have hbody : IsSigma X 0 (fun p : ℕ × ℕ =>
-      ∀ i < (words p.2).length, (words p.2).getD i [] ∈ T →
-        Code.AgreesAt (Code.bitAnswers (X.joinBits ((words p.2).getD i [])))
-          p.2 e (fun _ => v) p.1) :=
-    (IsSigma.imp (isPi_zero_iff.2 hmemT) hev).forall_lt hbound
-  refine (hbody.one_of_zero.exists_nat).of_eq fun k => exists_congr fun L => ?_
-  constructor
-  · intro hall w hlen hwT
-    have hwmem : w ∈ words L :=
-      List.mem_sections_replicate.2 ⟨hlen, fun b _ => by cases b <;> simp⟩
-    obtain ⟨i, hi, hget_eq⟩ := List.getElem_of_mem hwmem
-    have hd : (words L).getD i [] = w := by simp [List.getD, hi, hget_eq]
-    have h := hall i hi (hd.symm ▸ hwT)
-    rwa [hd] at h
-  · intro hlev i hi hwT
-    have hmem : (words L)[i] ∈ words L := List.getElem_mem hi
-    have hlen : ((words L).getD i []).length = L := by
-      simpa [List.getD, hi] using (List.mem_sections_replicate.1 hmem).1
-    exact hlev _ hlen hwT
-
 /-! ### Cone avoidance basis theorems -/
 
 /-- **Single forcing step for cone avoidance.** If `C` is not Turing reducible to `X`, then for
@@ -246,16 +182,17 @@ theorem exists_infinite_subtree_avoiding_code {X C : Set ℕ}
     exact hnone ⟨avoidTree X T e k (C.indicator 1 k), fun _ hw => (mem_avoidTree.1 hw).1, hinfk,
       turingReducible_encode_avoidTree hTc e k (C.indicator 1 k), k,
       fun _ hf => not_mem_eval_of_branch_avoidTree hf⟩
-  have hiff (k v : ℕ) : (∃ L : ℕ, levelForces X T e k v L) ↔ C.indicator 1 k = v := by
-    obtain ⟨L, hL⟩ := exists_levelForces_of_finite_avoidTree (hfin k)
-    exact ⟨fun ⟨_, hLv⟩ => eq_of_levelForces hinf hL hLv, fun h => ⟨L, h ▸ hL⟩⟩
-  have h1 : IsSigma X 1 (· ∈ C) :=
-    (isSigma_one_exists_levelForces hTc e 1).of_eq fun k => by
-      rw [hiff]; by_cases hk : k ∈ C <;> simp [hk]
-  have h0 : IsPi X 1 (· ∈ C) :=
-    isSigma_not_iff.1 ((isSigma_one_exists_levelForces hTc e 0).of_eq fun k => by
-      rw [hiff]; by_cases hk : k ∈ C <;> simp [hk])
-  exact hCX (isDelta_one_mem_iff_turingReducible.1 (isDelta_iff.2 ⟨h1, h0⟩))
+  have hsig : ∀ v : ℕ,
+      IsSigma X 1 fun k : ℕ => (avoidTree X T e k v : Set (List Bool)).Finite := fun v =>
+    isSigma_succ_finite_tree (n := 0) (fun k => avoidTree X T e k v)
+      (isSigma_zero_notMem_avoidTree hTc e v).one_of_zero
+  exact hCX (turingReducible_of_isSigma_one_indicator
+    (R := fun k v => (avoidTree X T e k v : Set (List Bool)).Finite)
+    (hsig 1) (hsig 0) hfin fun k hfin_v => by
+      obtain ⟨L, hL⟩ := exists_levelForces_of_finite_avoidTree (hfin k)
+      obtain ⟨Lv, hLv⟩ := exists_levelForces_of_finite_avoidTree hfin_v
+      have heq := eq_of_levelForces hinf hL hLv
+      by_cases hk : k ∈ C <;> simp [hk] at heq)
 
 /-- **Relativized Simultaneous Cone Avoidance Basis Theorem** (Jockusch–Soare; related to the
 Gandy–Kreisel–Tait basis argument in Simpson Lemma VIII.2.23, from which Theorem VIII.2.24 derives

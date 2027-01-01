@@ -72,9 +72,10 @@ pay for `f x`. Since `E (x)` is at most a tail of the convergent series, this gi
 ## References
 
 * N. G. de Bruijn and P. Erdős, Some linear and some quadratic recursion formulas II,
-  Indag. Math. 14 (1952), 152–163.
+  Indag. Math. 14 (1952), 152–163, Theorem 23 (p. 162).
 * H. Chen, Convergence des polygones de Harder–Narasimhan, Mém. Soc. Math. Fr. 120 (2010),
-  Prop. 3.1.
+  Corollaire 1.3.6 (p. 25), a variant with the error `f n + f m`, for sequences with `a n ≤ c n`
+  and `f` with `∑ₖ f (2 ^ k) / 2 ^ k < ∞`.
 * O. Kallenberg, Foundations of Modern Probability, 3rd ed., Springer, 2021, Lemma 25.19
   (for the unbounded `EReal` statement `Subadditive.tendsto_div_ereal`).
 * M. Viana, Lectures on Lyapunov Exponents, Cambridge University Press, 2014, Lemma 3.4

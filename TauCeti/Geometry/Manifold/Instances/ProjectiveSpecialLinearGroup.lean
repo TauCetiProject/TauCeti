@@ -179,7 +179,7 @@ private theorem exists_contMDiffAt_lift (g₀ : ProjectiveSpecialLinearGroup n �
   · exact ((contMDiffOn_insertNth_affineChart i ω).contMDiffAt
       ((isOpen_affineOpen i).mem_nhds hi)).comp g₀ (contMDiff_toProjectiveSpace ω).contMDiffAt
   · filter_upwards [hU] with g hg
-    refine ⟨Fin.insertNth_one_ne_zero i _, ?_⟩
+    refine ⟨Fin.insertNth_ne_zero_of_ne_zero one_ne_zero, ?_⟩
     rw [← affineChart_symm_apply, (affineChart i).left_inv (by rwa [affineChart_source])]
 
 omit [DecidableEq n] in

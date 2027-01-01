@@ -29,7 +29,9 @@ difference identities coincide, so these formulas do not determine the individua
 
 ## Main definitions
 
-* `Representation.tensorSquareEquivSymmetricExterior` is the natural representation equivalence.
+* `Representation.tensorSquareEquivSymmetricExterior` splits the second tensor power.
+* `Representation.tprodSelfEquivSymmetricExterior` splits the binary tensor product
+  of a representation with itself.
 
 ## Main results
 
@@ -102,6 +104,44 @@ theorem tensorSquareEquivSymmetricExterior_toLinearEquiv (ρ : Representation R 
     ρ.tensorSquareEquivSymmetricExterior.toLinearEquiv =
       TauCeti.tensorSquareEquivSymmetricExterior R M :=
   (rfl)
+
+variable (ρ : Representation R G M)
+
+/-- The symmetric and alternating quotient maps split the binary tensor square
+of a representation when `2` is invertible. -/
+noncomputable def tprodSelfEquivSymmetricExterior :
+    (ρ.tprod ρ).Equiv ((ρ.symmetricPower 2).prod (ρ.exteriorPower 2)) :=
+  .trans (.mk (TauCeti.tensorProductEquivTensorSquare R M) fun g ↦ by
+    simpa only [tprod_apply, tensorPower_apply] using
+      TauCeti.tensorProductEquivTensorSquare_comp_map R M (ρ g))
+    ρ.tensorSquareEquivSymmetricExterior
+
+/-- The underlying linear map uses the binary tensor comparison followed by the
+canonical splitting of the second tensor power. -/
+@[simp]
+theorem tprodSelfEquivSymmetricExterior_toLinearEquiv :
+    ρ.tprodSelfEquivSymmetricExterior.toLinearEquiv =
+      TauCeti.tensorProductEquivTensorSquare R M ≪≫ₗ
+        TauCeti.tensorSquareEquivSymmetricExterior R M :=
+  (rfl)
+
+/-- A pure tensor maps to its symmetric class and its wedge. -/
+@[simp]
+theorem tprodSelfEquivSymmetricExterior_tmul (x y : M) :
+    ρ.tprodSelfEquivSymmetricExterior (x ⊗ₜ[R] y) =
+      (SymmetricPower.tprod R ![x, y], exteriorPower.ιMulti R 2 ![x, y]) := by
+  rw [← Equiv.coe_toIntertwiningMap, ← Equiv.toLinearEquiv_apply,
+    tprodSelfEquivSymmetricExterior_toLinearEquiv, LinearEquiv.trans_apply,
+    TauCeti.tensorProductEquivTensorSquare_tmul, TauCeti.tensorSquareEquivSymmetricExterior_tprod]
+
+/-- The inverse splitting adds the symmetric and antisymmetric representatives. -/
+@[simp]
+theorem tprodSelfEquivSymmetricExterior_symm_apply (z : (Sym[R]^2M) × (⋀[R]^2 M)) :
+    ρ.tprodSelfEquivSymmetricExterior.symm z =
+      (TauCeti.tensorProductEquivTensorSquare R M).symm
+        (SymmetricPower.toTensorSquare R M z.1 + exteriorPower.toTensorSquare R M z.2) := by
+  rw [← Equiv.coe_symm, tprodSelfEquivSymmetricExterior_toLinearEquiv,
+    LinearEquiv.symm_trans_apply, TauCeti.tensorSquareEquivSymmetricExterior_symm_apply]
 
 end Splitting
 

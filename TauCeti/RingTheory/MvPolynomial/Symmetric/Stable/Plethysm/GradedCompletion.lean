@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.LambdaRing.Graded.Completion
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Plethysm.Degree
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Plethysm.Degree.Basic
 
 /-!
 # Plethysm in the completion of a graded ring
