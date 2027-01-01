@@ -6,14 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.FormalGroup.Basic
+import TauCeti.RingTheory.MvPowerSeries.Substitution
 
 /-!
 # Base change of formal group laws
 
 Mathlib constructs the base change `F.map f` of a formal group law by applying `f` to every
 coefficient. This file supplies its basic functorial API: identity and composition laws,
-preservation and reflection of commutativity, descent along injective coefficient maps, and
-compatibility with the additive and multiplicative formal group laws.
+preservation and reflection of commutativity, descent along jointly injective families of
+coefficient maps, and compatibility with the additive and multiplicative formal group laws.
+
+Descent along a jointly injective family glues formal group laws over the targets that come from a
+common series over `R`; for a pair of maps out of a fibre product this is the gluing step of
+Schlessinger's criterion for deformation functors. Descent along a single injective map is the
+case of a one-element family.
 
 ## Main definitions and results
 
@@ -21,6 +27,10 @@ compatibility with the additive and multiplicative formal group laws.
 * `FormalGroup.map_injective`: base change along an injective homomorphism is injective.
 * `FormalGroup.isComm_map` and `FormalGroup.isComm_of_map`: preservation and reflection of
   commutativity.
+* `MvPowerSeries.eq_of_forall_map_eq` and `PowerSeries.eq_of_forall_map_eq`: series are
+  determined by their coefficient extensions along a jointly injective family of maps.
+* `FormalGroup.ofJointlyInjective`: descend a series whose coefficient extensions along a jointly
+  injective family of maps are formal group laws.
 * `FormalGroup.ofMap`: descend a law whose coefficients lift along an injective map.
 * `FormalGroup.map_𝔾ₐ` and `FormalGroup.map_𝔾ₘ`: the standard laws are stable under base change.
 * `FormalGroup.subst_map_toPowerSeries_map`: a power series additive along `F` stays additive along
@@ -64,15 +74,7 @@ theorem map_comp (F : FormalGroup R) (f : R →+* S) (g : S →+* T) :
 instance isComm_map (F : FormalGroup R) [F.IsComm] (f : R →+* S) : (F.map f).IsComm where
   comm := by
     have h := congrArg (MvPowerSeries.map f) (IsComm.comm (F := F))
-    rw [MvPowerSeries.map_subst HasSubst.X_X] at h
-    rw [map_toPowerSeries]
-    calc
-      _ = subst (fun i ↦ MvPowerSeries.map f (![X 1, X 0] i))
-          (MvPowerSeries.map f F.toPowerSeries) := h
-      _ = _ := by
-        congr 1
-        funext i
-        fin_cases i <;> simp
+    rwa [map_subst_finTwo f HasSubst.X_X, map_X, map_X] at h
 
 /-- An injective coefficient map reflects commutativity. -/
 theorem isComm_of_map {F : FormalGroup R} {f : R →+* S} (hf : Function.Injective f)
@@ -81,36 +83,71 @@ theorem isComm_of_map {F : FormalGroup R} {f : R →+* S} (hf : Function.Injecti
     ext d
     apply hf
     have h := congrArg (coeff d) (IsComm.comm (F := F.map f))
-    rw [map_toPowerSeries] at h
-    rw [← coeff_map, ← coeff_map, MvPowerSeries.map_subst HasSubst.X_X]
-    convert h using 2
-    congr 2
-    funext i
-    fin_cases i <;> simp
+    rwa [map_toPowerSeries, ← map_X f 1, ← map_X f 0, ← map_subst_finTwo f HasSubst.X_X,
+      coeff_map, coeff_map] at h
 
-/-- Descend a formal group law along an injective coefficient map, given a power series
-whose coefficient extension is that law. -/
-def ofMap (f : R →+* S) (hf : Function.Injective f) (g : MvPowerSeries (Fin 2) R)
-    (F : FormalGroup S) (hg : g.map f = F.toPowerSeries) : FormalGroup R where
+section JointlyInjective
+
+variable {ι : Type*} {S' : ι → Type*} [∀ i, CommRing (S' i)]
+
+/-- Series over `R` are determined by their coefficient extensions along a jointly injective
+family of maps. -/
+theorem _root_.MvPowerSeries.eq_of_forall_map_eq {σ A : Type*} [Semiring A] {B : ι → Type*}
+    [∀ i, Semiring (B i)] {f : ∀ i, A →+* B i} (hf : Function.Injective (RingHom.pi f))
+    {P Q : MvPowerSeries σ A} (h : ∀ i, P.map (f i) = Q.map (f i)) : P = Q := by
+  ext d
+  exact hf (funext fun i ↦ by simpa using congrArg (coeff d) (h i))
+
+/-- One-variable series over `R` are determined by their coefficient extensions along a jointly
+injective family of maps. -/
+theorem _root_.PowerSeries.eq_of_forall_map_eq {A : Type*} [Semiring A] {B : ι → Type*}
+    [∀ i, Semiring (B i)] {f : ∀ i, A →+* B i} (hf : Function.Injective (RingHom.pi f))
+    {P Q : PowerSeries A} (h : ∀ i, P.map (f i) = Q.map (f i)) : P = Q := by
+  ext n
+  exact hf (funext fun i ↦ by simpa using congrArg (PowerSeries.coeff n) (h i))
+
+/-- **Descent of formal group laws along a jointly injective family of maps** `f i : R →+* S' i`:
+a series `g` over `R` whose coefficient extension along every `f i` is a formal group law `F i`
+is a formal group law over `R`. For a pair of maps out of a fibre product, this glues two laws
+that agree over the common quotient. -/
+def ofJointlyInjective (f : ∀ i, R →+* S' i) (hf : Function.Injective (RingHom.pi f))
+    (g : MvPowerSeries (Fin 2) R) (F : ∀ i, FormalGroup (S' i))
+    (hg : ∀ i, g.map (f i) = (F i).toPowerSeries) : FormalGroup R where
   toPowerSeries := g
-  zero_constantCoeff := hf (by rw [← constantCoeff_map, hg, F.zero_constantCoeff, map_zero])
-  lin_coeff_X := hf (by rw [← coeff_map, hg, F.lin_coeff_X, map_one])
-  lin_coeff_Y := hf (by rw [← coeff_map, hg, F.lin_coeff_Y, map_one])
+  zero_constantCoeff := hf (funext fun i ↦ by simpa [← hg] using (F i).zero_constantCoeff)
+  lin_coeff_X := hf (funext fun i ↦ by simpa [← hg] using (F i).lin_coeff_X)
+  lin_coeff_Y := hf (funext fun i ↦ by simpa [← hg] using (F i).lin_coeff_Y)
   assoc := by
     have h₀ : constantCoeff g = 0 :=
-      hf (by rw [← constantCoeff_map, hg, F.zero_constantCoeff, map_zero])
-    have hv (a b : MvPowerSeries (Fin 3) R) :
-        (fun i ↦ (![a, b] i).map f) = ![a.map f, b.map f] := by
-      funext i
-      fin_cases i <;> rfl
-    have hmap : ((g.subst ![g.subst ![X 0, X 1], X 2]).map f :
-        MvPowerSeries (Fin 3) S) = (g.subst ![X 0, g.subst ![X 1, X 2]]).map f := by
-      simp only [MvPowerSeries.map_subst (HasSubst.cons_subst_zero_left (0 : Fin 3) 1 2 h₀),
-        MvPowerSeries.map_subst (HasSubst.cons_subst_zero_right (0 : Fin 3) 1 2 h₀), hv,
-        MvPowerSeries.map_subst HasSubst.X_X, map_X, hg, F.assoc]
-    ext d
-    apply hf
-    simpa only [coeff_map] using congrArg (coeff d) hmap
+      hf (funext fun i ↦ by simpa [← hg] using (F i).zero_constantCoeff)
+    refine MvPowerSeries.eq_of_forall_map_eq hf fun i ↦ ?_
+    simp only [map_subst_finTwo (f i) (HasSubst.cons_subst_zero_left (0 : Fin 3) 1 2 h₀),
+      map_subst_finTwo (f i) (HasSubst.cons_subst_zero_right (0 : Fin 3) 1 2 h₀),
+      map_subst_finTwo (f i) HasSubst.X_X, map_X, hg, (F i).assoc]
+
+/-- The underlying series of the descended formal group is the given series. -/
+@[simp]
+theorem ofJointlyInjective_toPowerSeries (f : ∀ i, R →+* S' i)
+    (hf : Function.Injective (RingHom.pi f)) (g : MvPowerSeries (Fin 2) R)
+    (F : ∀ i, FormalGroup (S' i)) (hg : ∀ i, g.map (f i) = (F i).toPowerSeries) :
+    (ofJointlyInjective f hf g F hg).toPowerSeries = g := (rfl)
+
+/-- Extending coefficients of the descended formal group along `f i` recovers `F i`. -/
+@[simp]
+theorem map_ofJointlyInjective (f : ∀ i, R →+* S' i) (hf : Function.Injective (RingHom.pi f))
+    (g : MvPowerSeries (Fin 2) R) (F : ∀ i, FormalGroup (S' i))
+    (hg : ∀ i, g.map (f i) = (F i).toPowerSeries) (i : ι) :
+    (ofJointlyInjective f hf g F hg).map (f i) = F i := FormalGroup.ext (hg i)
+
+end JointlyInjective
+
+/-- Descend a formal group law along an injective coefficient map, given a power series
+whose coefficient extension is that law: the case of `FormalGroup.ofJointlyInjective` for a
+one-element family. -/
+def ofMap (f : R →+* S) (hf : Function.Injective f) (g : MvPowerSeries (Fin 2) R)
+    (F : FormalGroup S) (hg : g.map f = F.toPowerSeries) : FormalGroup R :=
+  ofJointlyInjective (fun _ : Unit ↦ f) (fun _ _ h ↦ hf (congrFun h ())) g (fun _ ↦ F)
+    fun _ ↦ hg
 
 /-- The underlying series of the descended formal group is the given series. -/
 @[simp]

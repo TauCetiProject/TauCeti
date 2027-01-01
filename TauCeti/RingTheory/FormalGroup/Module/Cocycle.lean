@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.TrivSqZeroExt.Basic
 public import TauCeti.RingTheory.FormalGroup.Module.Deformation
 public import TauCeti.RingTheory.MvPowerSeries.BaseChange
+public import TauCeti.RingTheory.PowerSeries.Coordinate.TrivSqZeroExt
+import TauCeti.RingTheory.MvPowerSeries.Substitution
 
 /-!
 # Deformation cocycles of formal modules
@@ -25,28 +27,34 @@ pairs are the *deformation cocycles* `TauCeti.FormalModuleLaw.cocycles L M`. The
 A change of coordinate over `R ⊕ M` reducing to the identity is `X (1 + ψ)` for a series `ψ`
 with coefficients in `M` (`TauCeti.FormalCoordinate.firstOrder`). Transporting a lift by it adds
 to its cocycle the *coboundary* of `ψ`, the cocycle of the transport of the constant lift
-(`TauCeti.FormalModuleLaw.sndPart_firstOrder_smul`); the coboundary map is `R`-linear. The
-quotient `H²(L; M)` of cocycles by coboundaries (`TauCeti.FormalModuleLaw.H2`) classifies the
+(`TauCeti.FormalModuleLaw.sndPart_firstOrder_smul`). Since these changes of coordinate compose by
+adding corrections (`TauCeti.FormalCoordinate.firstOrder_add`), the coboundary map is `R`-linear.
+The quotient `H²(L; M)` of cocycles by coboundaries (`TauCeti.FormalModuleLaw.H2`) classifies the
 first-order deformations: marked deformations of `L` along the projection `R ⊕ M → R` correspond
-to `H²(L; M)` (`TauCeti.FormalModuleLaw.deformationEquivH2`). Everything is functorial in `M`.
+to `H²(L; M)` (`TauCeti.FormalModuleLaw.deformationEquivH2`). An `R`-linear map `M → N` induces
+maps on cocycles, coboundaries and `H²`, compatibly with identities and composition, and the
+classification is natural with respect to it.
 
-For a formal module `G₀` over a field `k` and a small extension of local artinian rings with kernel
-`I` annihilated by the maximal ideal, `I` is a `k`-vector space and `H²(G₀; I)` is the space in
-which the obstructions and the torsor of lifts along the extension live. The coboundaries come
-from corrections `X ψ` of arbitrary linear coefficient, not only from strict ones: without them a
-cocycle such as the one transporting the constant lift by `(1 + ε) X` would define a nonzero
+For a formal module `G₀` of finite height over a field `k` and a small extension of local artinian
+rings with kernel `I` annihilated by the maximal ideal, `I` is a `k`-vector space, and once a lift
+of a given deformation along the extension exists, the marked isomorphism classes of such lifts
+form a torsor under `H²(G₀; I)`. So `H²` measures the difference of two lifts; the obstruction to
+the existence of a lift is a class of one degree higher. The coboundaries come from corrections
+`X ψ` of arbitrary linear coefficient, not only from strict ones. For the multiplicative
+`ℤ₂`-module over `𝔽₂` and the extension `𝔽₂[ε]/(ε²) → 𝔽₂`, transporting the constant lift by
+`(1 + ε) X` gives a nonzero cocycle that is the coboundary of a correction with nonzero linear
+coefficient but of no strict correction, so without such corrections it would define a nonzero
 class.
 
 ## Main definitions
 
 * `TauCeti.FormalModuleLaw.sndPart`: the first-order part `(Δ, δ)` of a law over `R ⊕ M`.
 * `TauCeti.FormalModuleLaw.cocycles L M`: the `R`-module of deformation cocycles.
-* `TauCeti.FormalCoordinate.firstOrder R ψ`: the change of coordinate `X (1 + ψ)` over `R ⊕ M`.
 * `TauCeti.FormalModuleLaw.coboundary L M`: the linear map `ψ ↦` the cocycle of the transport of
   the constant lift by `X (1 + ψ)`.
 * `TauCeti.FormalModuleLaw.coboundaries L M` and `TauCeti.FormalModuleLaw.H2 L M`.
-* `TauCeti.FormalModuleLaw.cocyclesMap` and `TauCeti.FormalModuleLaw.H2Map`: functoriality in
-  `M`.
+* `TauCeti.FormalModuleLaw.cocyclesMap` and `TauCeti.FormalModuleLaw.H2Map`: the maps induced by
+  an `R`-linear map `M → N`.
 * `TauCeti.MarkedFormalModuleLift.toCocycle` and `TauCeti.MarkedFormalModuleLift.ofCocycle`: the
   cocycle of a marked lift over `R ⊕ M`, and the lift of a cocycle.
 
@@ -54,13 +62,21 @@ class.
 
 * `TauCeti.FormalModuleLaw.eq_of_map_fstHom_eq_of_sndPart_eq`: a law over `R ⊕ M` is determined
   by its reduction and its first-order part.
-* `TauCeti.FormalModuleLaw.liftEquivCocycles`: cocycles are the laws over `R ⊕ M` reducing to `L`.
+* `TauCeti.FormalModuleLaw.liftEquivCocycles`: cocycles are the laws over `R ⊕ M` reducing to `L`;
+  the lift of a cocycle `(Δ, δ)` has law `L + Δ` and action series `[a] + δ_a`
+  (`TauCeti.FormalModuleLaw.formalGroup_liftEquivCocycles_symm_apply_toPowerSeries`,
+  `TauCeti.FormalModuleLaw.act_liftEquivCocycles_symm_apply_toPowerSeries`).
+* `TauCeti.FormalModuleLaw.fst_apply_swap_of_mem_cocycles`: the law correction of a cocycle is
+  symmetric.
 * `TauCeti.FormalModuleLaw.sndPart_firstOrder_smul`: first-order changes of coordinate act by
   adding coboundaries.
-* `TauCeti.FormalCoordinate.eq_firstOrder_of_map_fstHom_eq_one`: every change of coordinate over
-  `R ⊕ M` reducing to the identity is first-order.
+* `TauCeti.FormalModuleLaw.exists_sndPart_smul_eq_add_coboundary`: every change of coordinate
+  over `R ⊕ M` reducing to the identity acts by adding a coboundary.
+* `TauCeti.FormalModuleLaw.cocyclesMap_id`, `TauCeti.FormalModuleLaw.cocyclesMap_comp`,
+  `TauCeti.FormalModuleLaw.H2Map_id` and `TauCeti.FormalModuleLaw.H2Map_comp`: functoriality in
+  `M`.
 * `TauCeti.FormalModuleLaw.deformationEquivH2`: first-order marked deformations are classified by
-  `H²(L; M)`.
+  `H²(L; M)`, naturally in `M` (`TauCeti.FormalModuleLaw.deformationEquivH2_map`).
 
 ## References
 
@@ -78,120 +94,6 @@ noncomputable section
 open TrivSqZeroExt
 
 namespace TauCeti
-
-/-! ### Coefficients as function values
-
-Series with coefficients in a module `M` are functions on exponents, without
-`MvPowerSeries.coeff`; these restate coefficient lemmas in that form. -/
-
-/-- The coefficient of `X ^ n` of a one-variable series is its value at the exponent `n`. -/
-private theorem powerSeries_coeff_eq_apply {A : Type*} [Semiring A] (P : PowerSeries A) (n : ℕ) :
-    PowerSeries.coeff n P = P (Finsupp.single () n) :=
-  (rfl)
-
-/-- `MvPowerSeries.coeff_map` stated with function application, the coefficient access shared
-with series whose coefficients lie in a module. -/
-private theorem mvPowerSeries_map_apply {σ A B : Type*} [CommRing A] [CommRing B] (f : A →+* B)
-    (P : MvPowerSeries σ A) (n : σ →₀ ℕ) : MvPowerSeries.map f P n = f (P n) :=
-  MvPowerSeries.coeff_map f n P
-
-/-- `MvPowerSeries.coeff_map` for one-variable series, stated with function application. -/
-private theorem powerSeries_map_apply {A B : Type*} [CommRing A] [CommRing B] (f : A →+* B)
-    (P : PowerSeries A) (n : Unit →₀ ℕ) : PowerSeries.map f P n = f (P n) :=
-  MvPowerSeries.coeff_map f n P
-
-/-! ### First-order changes of coordinate -/
-
-namespace FormalCoordinate
-
-section FirstOrder
-
-variable {O R M N : Type*} [CommRing O] [CommRing R] [Algebra O R]
-  [AddCommGroup M] [Module R M] [Module Rᵐᵒᵖ M] [IsCentralScalar R M]
-  [AddCommGroup N] [Module R N] [Module Rᵐᵒᵖ N] [IsCentralScalar R N]
-
-variable (R) in
-/-- The *first-order change of coordinate* `X (1 + ψ) = X + X ψ` over the trivial square-zero
-extension `R ⊕ M`, for a series `ψ` with coefficients in `M`. It reduces to the identity
-coordinate over `R`, and every change of coordinate over `R ⊕ M` that does is of this form
-(`TauCeti.FormalCoordinate.eq_firstOrder_of_map_fstHom_eq_one`). -/
-def firstOrder (ψ : PowerSeries M) : FormalCoordinate (TrivSqZeroExt R M) where
-  toPowerSeries := PowerSeries.X + PowerSeries.X * MvPowerSeries.mapLinearMap Unit (inrHom R M) ψ
-  constantCoeff_toPowerSeries := by simp
-  isUnit_coeff_one := by
-    rw [isUnit_iff_isUnit_fst, map_add, PowerSeries.coeff_one_X,
-      PowerSeries.coeff_succ_X_mul 0, powerSeries_coeff_eq_apply]
-    simp
-
-@[simp]
-theorem toPowerSeries_firstOrder (ψ : PowerSeries M) :
-    (firstOrder R ψ).toPowerSeries =
-      PowerSeries.X + PowerSeries.X * MvPowerSeries.mapLinearMap Unit (inrHom R M) ψ :=
-  (rfl)
-
-/-- The coefficients of a first-order change of coordinate above the constant one. -/
-theorem coeff_succ_firstOrder_toPowerSeries (ψ : PowerSeries M) (n : ℕ) :
-    PowerSeries.coeff (n + 1)
-        (firstOrder R ψ).toPowerSeries =
-      PowerSeries.coeff (n + 1) PowerSeries.X +
-        PowerSeries.coeff n (MvPowerSeries.mapLinearMap Unit (inrHom R M) ψ) := by
-  rw [toPowerSeries_firstOrder, map_add, PowerSeries.coeff_succ_X_mul]
-
-/-- A first-order change of coordinate reduces to the identity coordinate over `R`. -/
-@[simp]
-theorem map_fstHom_firstOrder [Module O M] [IsScalarTower O R M] (ψ : PowerSeries M) :
-    map (fstHom O R M : TrivSqZeroExt R M →+* R) (firstOrder R ψ) = 1 := by
-  refine FormalCoordinate.ext (PowerSeries.ext fun n ↦ ?_)
-  rw [toPowerSeries_map, PowerSeries.coeff_map, toPowerSeries_one]
-  rcases n with _ | n
-  · simp
-  · rw [coeff_succ_firstOrder_toPowerSeries,
-      powerSeries_coeff_eq_apply (MvPowerSeries.mapLinearMap _ _ _),
-      PowerSeries.coeff_X, PowerSeries.coeff_X]
-    split_ifs <;> simp
-
-/-- Base change along the map `R ⊕ M → R ⊕ N` induced by `f` applies `f` to the correction. -/
-theorem map_map_firstOrder [Module O M] [IsScalarTower O R M] [Module O N] [IsScalarTower O R N]
-    (f : M →ₗ[R] N) (ψ : PowerSeries M) :
-    map ((TrivSqZeroExt.map f).restrictScalars O : TrivSqZeroExt R M →+* TrivSqZeroExt R N)
-        (firstOrder R ψ) =
-      firstOrder R (MvPowerSeries.mapLinearMap Unit f ψ) := by
-  refine FormalCoordinate.ext (PowerSeries.ext fun n ↦ ?_)
-  rw [toPowerSeries_map, PowerSeries.coeff_map]
-  rcases n with _ | n
-  · simp
-  · rw [coeff_succ_firstOrder_toPowerSeries, coeff_succ_firstOrder_toPowerSeries,
-      powerSeries_coeff_eq_apply (MvPowerSeries.mapLinearMap _ _ _),
-      powerSeries_coeff_eq_apply (MvPowerSeries.mapLinearMap _ _ _), PowerSeries.coeff_X,
-      PowerSeries.coeff_X]
-    split_ifs <;> ext <;> simp
-
-/-- The first-order change of coordinate with correction `0` is the identity. -/
-@[simp]
-theorem firstOrder_zero : firstOrder R (0 : PowerSeries M) = 1 :=
-  FormalCoordinate.ext (by simp)
-
-/-- A change of coordinate over `R ⊕ M` that reduces to the identity over `R` is first-order:
-it is `X (1 + ψ)`, where `ψ` collects the `M`-components of its coefficients, shifted by one. -/
-theorem eq_firstOrder_of_map_fstHom_eq_one [Module O M] [IsScalarTower O R M]
-    {φ : FormalCoordinate (TrivSqZeroExt R M)}
-    (h : map (fstHom O R M : TrivSqZeroExt R M →+* R) φ = 1) :
-    φ = firstOrder R (PowerSeries.mk fun n ↦ (PowerSeries.coeff (n + 1) φ.toPowerSeries).snd) := by
-  refine FormalCoordinate.ext (PowerSeries.ext fun n ↦ ?_)
-  have hn := congrArg (fun φ ↦ PowerSeries.coeff n (toPowerSeries φ)) h
-  simp only [toPowerSeries_map, PowerSeries.coeff_map, toPowerSeries_one] at hn
-  rcases n with _ | n
-  · simp
-  · rw [coeff_succ_firstOrder_toPowerSeries,
-      powerSeries_coeff_eq_apply (MvPowerSeries.mapLinearMap _ _ _)]
-    rw [PowerSeries.coeff_X] at hn ⊢
-    ext
-    · split_ifs at hn ⊢ <;> simpa using hn
-    · split_ifs <;> simp [PowerSeries.mk]
-
-end FirstOrder
-
-end FormalCoordinate
 
 namespace FormalModuleLaw
 
@@ -285,7 +187,7 @@ part. -/
 theorem sndPart_map (L : FormalModuleLaw O (TrivSqZeroExt R M)) (f : M →ₗ[R] N) :
     (L.map ((TrivSqZeroExt.map f).restrictScalars O)).sndPart = cochainMap O f L.sndPart := by
   refine Prod.ext (funext fun d ↦ ?_) (funext fun a ↦ funext fun n ↦ ?_) <;>
-  simp [mvPowerSeries_map_apply, powerSeries_map_apply]
+  simp [MvPowerSeries.map_apply, PowerSeries.map_apply]
 
 /-- Base change along `R ⊕ M → R ⊕ N` does not change the reduction to `R`. -/
 theorem map_fstHom_map (L : FormalModuleLaw O (TrivSqZeroExt R M)) (f : M →ₗ[R] N) :
@@ -300,7 +202,7 @@ theorem map_fstHom_map (L : FormalModuleLaw O (TrivSqZeroExt R M)) (f : M →ₗ
 theorem sndPart_map_inlAlgHom (L : FormalModuleLaw O R) :
     (L.map (inlAlgHom O R M)).sndPart = 0 := by
   refine Prod.ext (funext fun d ↦ ?_) (funext fun a ↦ funext fun n ↦ ?_) <;>
-  simp [mvPowerSeries_map_apply, powerSeries_map_apply] <;> rfl
+  simp [MvPowerSeries.map_apply, PowerSeries.map_apply]
 
 /-- The law `L` over `R`, viewed over `R ⊕ M`, reduces to `L`. -/
 theorem map_fstHom_map_inlAlgHom (L : FormalModuleLaw O R) :
@@ -345,12 +247,21 @@ variable {O R M N : Type*} [CommRing O] [CommRing R] [Algebra O R]
   [IsScalarTower O R M] [AddCommGroup N] [Module R N] [Module Rᵐᵒᵖ N] [IsCentralScalar R N]
   [Module O N] [IsScalarTower O R N]
 
+variable (O R M) in
+/-- The two projections `R ⊕ (M × M) → R ⊕ M`. -/
+private def projections : Fin 2 → (TrivSqZeroExt R (M × M) →ₐ[O] TrivSqZeroExt R M) :=
+  ![(TrivSqZeroExt.map (LinearMap.fst R M M)).restrictScalars O,
+    (TrivSqZeroExt.map (LinearMap.snd R M M)).restrictScalars O]
+
 /-- The two projections `R ⊕ (M × M) → R ⊕ M` are jointly injective. -/
-private theorem map_fst_map_snd_jointlyInjective (x y : TrivSqZeroExt R (M × M))
-    (h₁ : (TrivSqZeroExt.map (LinearMap.fst R M M)).restrictScalars O x =
-      (TrivSqZeroExt.map (LinearMap.fst R M M)).restrictScalars O y)
-    (h₂ : (TrivSqZeroExt.map (LinearMap.snd R M M)).restrictScalars O x =
-      (TrivSqZeroExt.map (LinearMap.snd R M M)).restrictScalars O y) : x = y := by
+private theorem projections_jointlyInjective :
+    Function.Injective (RingHom.pi fun i ↦
+      (projections O R M i : TrivSqZeroExt R (M × M) →+* TrivSqZeroExt R M)) := by
+  intro x y h
+  have h₁ := congrFun h 0
+  have h₂ := congrFun h 1
+  simp only [RingHom.pi_apply, projections, Matrix.cons_val_zero, Matrix.cons_val_one,
+    Matrix.cons_val_fin_one, RingHom.coe_coe] at h₁ h₂
   refine TrivSqZeroExt.ext (by simpa using congrArg fst h₁) (Prod.ext ?_ ?_)
   · simpa using congrArg snd h₁
   · simpa using congrArg snd h₂
@@ -365,7 +276,7 @@ private theorem map_fst_pairSeries {σ : Type*} (P Q : MvPowerSeries σ (TrivSqZ
     MvPowerSeries.map ((TrivSqZeroExt.map (LinearMap.fst R M M)).restrictScalars O : _ →+* _)
       (pairSeries P Q) = P := by
   funext d
-  rw [mvPowerSeries_map_apply]
+  rw [MvPowerSeries.map_apply]
   ext <;> simp [pairSeries]
 
 private theorem map_snd_pairSeries {σ : Type*} {P Q : MvPowerSeries σ (TrivSqZeroExt R M)}
@@ -375,8 +286,8 @@ private theorem map_snd_pairSeries {σ : Type*} {P Q : MvPowerSeries σ (TrivSqZ
       (pairSeries P Q) = Q := by
   funext d
   have hd := congrFun h d
-  simp only [mvPowerSeries_map_apply] at hd
-  rw [mvPowerSeries_map_apply]
+  simp only [MvPowerSeries.map_apply] at hd
+  rw [MvPowerSeries.map_apply]
   ext
   · simpa [pairSeries] using hd
   · simp [pairSeries]
@@ -386,28 +297,29 @@ first-order part has the first-order parts of the two laws as components. -/
 private def pairLaw (L₁ L₂ : FormalModuleLaw O (TrivSqZeroExt R M))
     (h : L₁.map (fstHom O R M) = L₂.map (fstHom O R M)) :
     FormalModuleLaw O (TrivSqZeroExt R (M × M)) :=
-  ofJointlyInjective _ _ map_fst_map_snd_jointlyInjective L₁ L₂
+  ofJointlyInjective (projections O R M) projections_jointlyInjective ![L₁, L₂]
     (pairSeries L₁.formalGroup.toPowerSeries L₂.formalGroup.toPowerSeries)
     (fun a ↦ pairSeries (L₁.formalModule.act a).toPowerSeries
       (L₂.formalModule.act a).toPowerSeries)
-    (map_fst_pairSeries _ _)
-    (map_snd_pairSeries (by simpa using congrArg (·.formalGroup.toPowerSeries) h))
-    (fun _ ↦ map_fst_pairSeries _ _)
-    (fun a ↦ map_snd_pairSeries (by
+    (Fin.forall_fin_two.mpr ⟨map_fst_pairSeries _ _,
+      map_snd_pairSeries (by simpa using congrArg (·.formalGroup.toPowerSeries) h)⟩)
+    (Fin.forall_fin_two.mpr ⟨fun _ ↦ by
+      rw [PowerSeries.map_eq_mvPowerSeries_map]
+      exact map_fst_pairSeries _ _, fun a ↦ by
       have h' := congrArg (fun L ↦ (L.formalModule.act a).toPowerSeries) h
-      simp only [act_map_toPowerSeries] at h'
-      -- `PowerSeries.map` is `MvPowerSeries.map` on the unit index type.
-      exact h'))
+      simp only [act_map_toPowerSeries, PowerSeries.map_eq_mvPowerSeries_map] at h'
+      rw [PowerSeries.map_eq_mvPowerSeries_map]
+      exact map_snd_pairSeries h'⟩)
 
 private theorem map_fst_pairLaw (L₁ L₂ : FormalModuleLaw O (TrivSqZeroExt R M))
     (h : L₁.map (fstHom O R M) = L₂.map (fstHom O R M)) :
     (pairLaw L₁ L₂ h).map ((TrivSqZeroExt.map (LinearMap.fst R M M)).restrictScalars O) = L₁ :=
-  map_ofJointlyInjective_left ..
+  map_ofJointlyInjective (i := 0) ..
 
 private theorem map_snd_pairLaw (L₁ L₂ : FormalModuleLaw O (TrivSqZeroExt R M))
     (h : L₁.map (fstHom O R M) = L₂.map (fstHom O R M)) :
     (pairLaw L₁ L₂ h).map ((TrivSqZeroExt.map (LinearMap.snd R M M)).restrictScalars O) = L₂ :=
-  map_ofJointlyInjective_right ..
+  map_ofJointlyInjective (i := 1) ..
 
 /-- The first-order part of a law over `R ⊕ (M × M)`, pushed forward along the sum map, is the
 sum of the first-order parts of its two projections. -/
@@ -443,8 +355,7 @@ def cocycles (L : FormalModuleLaw O R) :
     rintro r _ ⟨L', h, rfl⟩
     refine ⟨L'.map ((TrivSqZeroExt.map (r • LinearMap.id : M →ₗ[R] M)).restrictScalars O),
       by rw [map_fstHom_map, h], ?_⟩
-    rw [sndPart_map, cochainMap_smul, cochainMap_id]
-    rfl
+    rw [sndPart_map, cochainMap_smul, cochainMap_id, LinearMap.smul_apply, LinearMap.id_apply]
 
 theorem mem_cocycles_iff {L : FormalModuleLaw O R}
     {c : MvPowerSeries (Fin 2) M × (O → PowerSeries M)} :
@@ -487,6 +398,40 @@ theorem sndPart_liftEquivCocycles_symm_apply (L : FormalModuleLaw O R) (c : L.co
     ((L.liftEquivCocycles M).symm c).val.sndPart = c :=
   congrArg Subtype.val ((L.liftEquivCocycles M).apply_symm_apply c)
 
+/-- The law of the lift defined by a cocycle `(Δ, δ)` is `L + Δ`. -/
+theorem formalGroup_liftEquivCocycles_symm_apply_toPowerSeries (L : FormalModuleLaw O R)
+    (c : L.cocycles M) :
+    ((L.liftEquivCocycles M).symm c).val.formalGroup.toPowerSeries =
+      L.formalGroup.toPowerSeries.map (inlHom R M) +
+        MvPowerSeries.mapLinearMap (Fin 2) (inrHom R M)
+          (c : MvPowerSeries (Fin 2) M × (O → PowerSeries M)).1 := by
+  funext d
+  have h₁ := congrArg (fun L ↦ L.formalGroup.toPowerSeries d)
+    (L.map_fstHom_liftEquivCocycles_symm_apply c)
+  have h₂ := congrFun (congrArg Prod.fst (L.sndPart_liftEquivCocycles_symm_apply c)) d
+  simp only [formalGroup_map, FormalGroup.map_toPowerSeries, MvPowerSeries.map_apply] at h₁
+  simp only [fst_sndPart, MvPowerSeries.mapLinearMap_apply, sndHom_apply] at h₂
+  ext
+  · simpa [MvPowerSeries.map_apply] using h₁
+  · simpa [MvPowerSeries.map_apply] using h₂
+
+/-- The action series `[a]` of the lift defined by a cocycle `(Δ, δ)` is `[a] + δ_a`. -/
+theorem act_liftEquivCocycles_symm_apply_toPowerSeries (L : FormalModuleLaw O R)
+    (c : L.cocycles M) (a : O) :
+    (((L.liftEquivCocycles M).symm c).val.formalModule.act a).toPowerSeries =
+      (L.formalModule.act a).toPowerSeries.map (inlHom R M) +
+        MvPowerSeries.mapLinearMap Unit (inrHom R M)
+          ((c : MvPowerSeries (Fin 2) M × (O → PowerSeries M)).2 a) := by
+  funext n
+  have h₁ := congrArg (fun L ↦ (L.formalModule.act a).toPowerSeries n)
+    (L.map_fstHom_liftEquivCocycles_symm_apply c)
+  have h₂ := congrFun (congrFun (congrArg Prod.snd (L.sndPart_liftEquivCocycles_symm_apply c)) a) n
+  simp only [act_map_toPowerSeries, PowerSeries.map_apply] at h₁
+  simp only [snd_sndPart, MvPowerSeries.mapLinearMap_apply, sndHom_apply] at h₂
+  ext
+  · simpa [PowerSeries.map_apply] using h₁
+  · simpa [PowerSeries.map_apply] using h₂
+
 /-- The law correction of a cocycle has zero constant coefficient. -/
 theorem fst_apply_zero_of_mem_cocycles {L : FormalModuleLaw O R}
     {c : MvPowerSeries (Fin 2) M × (O → PowerSeries M)} (hc : c ∈ L.cocycles M) : c.1 0 = 0 := by
@@ -503,6 +448,16 @@ theorem fst_apply_single_one_of_mem_cocycles {L : FormalModuleLaw O R}
   · simpa [← MvPowerSeries.coeff_apply] using congrArg snd L'.formalGroup.lin_coeff_X
   · simpa [← MvPowerSeries.coeff_apply] using congrArg snd L'.formalGroup.lin_coeff_Y
 
+/-- The law correction `Δ` of a cocycle is symmetric: its coefficient of `Xⁱ Yʲ` is that of
+`Xʲ Yⁱ`. This is the linearisation of the commutativity of the lifted law. -/
+theorem fst_apply_swap_of_mem_cocycles {L : FormalModuleLaw O R}
+    {c : MvPowerSeries (Fin 2) M × (O → PowerSeries M)} (hc : c ∈ L.cocycles M)
+    (d : Fin 2 →₀ ℕ) : c.1 (Finsupp.single 0 (d 1) + Finsupp.single 1 (d 0)) = c.1 d := by
+  obtain ⟨L', -, rfl⟩ := hc
+  have h := congrArg (fun g ↦ (MvPowerSeries.coeff d g).snd) L'.formalModule.isComm.comm
+  simp only [MvPowerSeries.coeff_subst_X_one_X_zero] at h
+  simpa [MvPowerSeries.coeff_apply] using h.symm
+
 /-- The action corrections of a cocycle have zero linear coefficient: the tangent action of `O`
 is not deformed. -/
 theorem snd_apply_single_one_of_mem_cocycles {L : FormalModuleLaw O R}
@@ -510,7 +465,7 @@ theorem snd_apply_single_one_of_mem_cocycles {L : FormalModuleLaw O R}
     c.2 a (Finsupp.single () 1) = 0 := by
   obtain ⟨L', -, rfl⟩ := hc
   have h := congrArg snd (L'.formalModule.coeff_one_act a)
-  rw [powerSeries_coeff_eq_apply, algebraMap_eq_inl', snd_inl] at h
+  rw [PowerSeries.coeff_eq_apply_single, algebraMap_eq_inl', snd_inl] at h
   simpa using h
 
 /-- The action correction of `1` in a cocycle vanishes, since `[1] = X` over `R ⊕ M`. -/
@@ -519,9 +474,8 @@ theorem snd_one_of_mem_cocycles {L : FormalModuleLaw O R}
   obtain ⟨L', -, rfl⟩ := hc
   funext n
   rw [snd_sndPart, L'.formalModule.act_one, FormalGroupHom.id_toPowerSeries,
-    ← PowerSeries.map_X (inlHom R M), MvPowerSeries.mapLinearMap_apply, powerSeries_map_apply]
-  simp only [sndHom_apply, inlHom_apply, snd_inl]
-  rfl
+    ← PowerSeries.map_X (inlHom R M), MvPowerSeries.mapLinearMap_apply, PowerSeries.map_apply]
+  simp only [sndHom_apply, inlHom_apply, snd_inl, MvPowerSeries.zero_apply]
 
 variable (M) in
 /-- An `R`-linear map `f : M →ₗ[R] N` transports cocycles with values in `M` to cocycles with
@@ -535,6 +489,21 @@ def cocyclesMap (L : FormalModuleLaw O R) (f : M →ₗ[R] N) : L.cocycles M →
 theorem coe_cocyclesMap_apply (L : FormalModuleLaw O R) (f : M →ₗ[R] N) (c : L.cocycles M) :
     (L.cocyclesMap M f c : MvPowerSeries (Fin 2) N × (O → PowerSeries N)) = cochainMap O f c :=
   (rfl)
+
+/-- The identity of `M` induces the identity on cocycles. -/
+@[simp]
+theorem cocyclesMap_id (L : FormalModuleLaw O R) : L.cocyclesMap M LinearMap.id = LinearMap.id :=
+  LinearMap.ext fun c ↦ Subtype.ext (by
+    rw [coe_cocyclesMap_apply, cochainMap_id, LinearMap.id_apply, LinearMap.id_apply])
+
+/-- The map on cocycles induced by a composite is the composite of the induced maps. -/
+theorem cocyclesMap_comp {P : Type*} [AddCommGroup P] [Module R P] [Module Rᵐᵒᵖ P]
+    [IsCentralScalar R P] [Module O P] [IsScalarTower O R P] (L : FormalModuleLaw O R)
+    (g : N →ₗ[R] P) (f : M →ₗ[R] N) :
+    L.cocyclesMap M (g ∘ₗ f) = L.cocyclesMap N g ∘ₗ L.cocyclesMap M f :=
+  LinearMap.ext fun c ↦ Subtype.ext (by
+    rw [coe_cocyclesMap_apply, cochainMap_comp, LinearMap.comp_apply, LinearMap.comp_apply,
+      coe_cocyclesMap_apply, coe_cocyclesMap_apply])
 
 end Cocycles
 
@@ -589,18 +558,10 @@ theorem sndPart_firstOrder_smul (L' : FormalModuleLaw O (TrivSqZeroExt R M))
     rw [map_firstOrder_smul, map_map_map, MvPowerSeries.mapLinearMap_comp, LinearMap.comp_apply]
   have key := sndPart_map_fst_add_snd X
   rw [hX, hX, hX] at key
-  have e₁ : LinearMap.fst R M M ∘ₗ LinearMap.inl R M M = LinearMap.id := LinearMap.fst_comp_inl ..
-  have e₂ : LinearMap.snd R M M ∘ₗ LinearMap.inr R M M = LinearMap.id := LinearMap.snd_comp_inr ..
-  have e₃ : LinearMap.fst R M M ∘ₗ LinearMap.inr R M M = 0 := LinearMap.fst_comp_inr ..
-  have e₄ : LinearMap.snd R M M ∘ₗ LinearMap.inl R M M = 0 := LinearMap.snd_comp_inl ..
-  have e₅ : (LinearMap.fst R M M + LinearMap.snd R M M) ∘ₗ LinearMap.inl R M M = LinearMap.id := by
-    rw [LinearMap.add_comp, e₁, e₄, add_zero]
-  have e₆ : (LinearMap.fst R M M + LinearMap.snd R M M) ∘ₗ LinearMap.inr R M M = LinearMap.id := by
-    rw [LinearMap.add_comp, e₂, e₃, zero_add]
-  rw [e₁, e₂, e₃, e₄, e₅, e₆, map_map_id, map_map_zero, MvPowerSeries.mapLinearMap_id,
-    MvPowerSeries.mapLinearMap_zero, LinearMap.id_apply, LinearMap.zero_apply, firstOrder_zero,
-    one_smul] at key
-  exact key
+  simpa only [LinearMap.add_comp, LinearMap.fst_comp_inl, LinearMap.snd_comp_inr,
+    LinearMap.fst_comp_inr, LinearMap.snd_comp_inl, add_zero, zero_add, map_map_id, map_map_zero,
+    MvPowerSeries.mapLinearMap_id, MvPowerSeries.mapLinearMap_zero, LinearMap.id_apply,
+    LinearMap.zero_apply, firstOrder_zero, one_smul] using key
 
 variable (M) in
 /-- The *coboundary* map of the formal module law `L` over `R` with values in `M`: a series `ψ`
@@ -611,23 +572,12 @@ def coboundary (L : FormalModuleLaw O R) : PowerSeries M →ₗ[R] L.cocycles M 
   toFun ψ := ⟨(firstOrder R ψ • L.map (inlAlgHom O R M)).sndPart, _,
     by rw [map_fstHom_firstOrder_smul, map_fstHom_map_inlAlgHom], rfl⟩
   map_add' ψ₁ ψ₂ := Subtype.ext <| by
-    -- Put the two corrections in the two copies of `M`, over `R ⊕ (M × M)`.
-    set X := firstOrder R (MvPowerSeries.mapLinearMap Unit (LinearMap.inl R M M) ψ₁ +
-      MvPowerSeries.mapLinearMap Unit (LinearMap.inr R M M) ψ₂) • L.map (inlAlgHom O R (M × M))
-    have hX (g : M × M →ₗ[R] M) :
-        X.map ((TrivSqZeroExt.map g).restrictScalars O) =
-          firstOrder R (MvPowerSeries.mapLinearMap Unit (g ∘ₗ LinearMap.inl R M M) ψ₁ +
-            MvPowerSeries.mapLinearMap Unit (g ∘ₗ LinearMap.inr R M M) ψ₂) •
-              L.map (inlAlgHom O R M) := by
-      rw [map_firstOrder_smul, map_map_inlAlgHom, map_add, MvPowerSeries.mapLinearMap_comp,
-        MvPowerSeries.mapLinearMap_comp, LinearMap.comp_apply, LinearMap.comp_apply]
-    have key := sndPart_map_fst_add_snd X
-    rw [hX, hX, hX, LinearMap.fst_comp_inl, LinearMap.fst_comp_inr, LinearMap.snd_comp_inl,
-      LinearMap.snd_comp_inr, LinearMap.add_comp, LinearMap.add_comp, LinearMap.fst_comp_inl,
-      LinearMap.fst_comp_inr, LinearMap.snd_comp_inl, LinearMap.snd_comp_inr, add_zero, zero_add,
-      MvPowerSeries.mapLinearMap_id, MvPowerSeries.mapLinearMap_zero, LinearMap.id_apply,
-      LinearMap.id_apply, LinearMap.zero_apply, LinearMap.zero_apply, add_zero, zero_add] at key
-    exact key
+    -- `X (1 + ψ₁ + ψ₂)` is `X (1 + ψ₁) ∘ X (1 + ψ₂)`, and each factor adds its coboundary.
+    change (firstOrder R (ψ₁ + ψ₂) • L.map (inlAlgHom O R M)).sndPart =
+      (firstOrder R ψ₁ • L.map (inlAlgHom O R M)).sndPart +
+        (firstOrder R ψ₂ • L.map (inlAlgHom O R M)).sndPart
+    rw [firstOrder_add, mul_smul, sndPart_firstOrder_smul, map_fstHom_firstOrder_smul,
+      map_fstHom_map_inlAlgHom, add_comm]
   map_smul' r ψ := Subtype.ext <| by
     have h := congrArg sndPart
       (map_firstOrder_smul (L.map (inlAlgHom O R M)) (r • LinearMap.id) ψ)
@@ -681,6 +631,22 @@ theorem H2Map_mk (L : FormalModuleLaw O R) (f : M →ₗ[R] N) (c : L.cocycles M
     L.H2Map M f (Submodule.Quotient.mk c) = Submodule.Quotient.mk (L.cocyclesMap M f c) :=
   (rfl)
 
+/-- The identity of `M` induces the identity on `H²(L; M)`. -/
+@[simp]
+theorem H2Map_id (L : FormalModuleLaw O R) : L.H2Map M LinearMap.id = LinearMap.id :=
+  Submodule.linearMap_qext _ <| LinearMap.ext fun c ↦ by
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, Submodule.mkQ_apply, H2Map_mk,
+      cocyclesMap_id, LinearMap.id_apply, LinearMap.id_apply]
+
+/-- The map on `H²` induced by a composite is the composite of the induced maps. -/
+theorem H2Map_comp {P : Type*} [AddCommGroup P] [Module R P] [Module Rᵐᵒᵖ P]
+    [IsCentralScalar R P] [Module O P] [IsScalarTower O R P] (L : FormalModuleLaw O R)
+    (g : N →ₗ[R] P) (f : M →ₗ[R] N) :
+    L.H2Map M (g ∘ₗ f) = L.H2Map N g ∘ₗ L.H2Map M f :=
+  Submodule.linearMap_qext _ <| LinearMap.ext fun c ↦ by
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply, Submodule.mkQ_apply,
+      H2Map_mk, H2Map_mk, H2Map_mk, cocyclesMap_comp, LinearMap.comp_apply]
+
 end Coboundaries
 
 /-! ### First-order deformations -/
@@ -707,13 +673,6 @@ theorem exists_sndPart_smul_eq_add_coboundary {L : FormalModuleLaw O R}
   calc (φ • L').sndPart = (firstOrder R ψ • L').sndPart := by
         rw [← eq_firstOrder_of_map_fstHom_eq_one h]
     _ = _ := sndPart_firstOrder_smul L' ψ
-
-/-- The lift of a formal coordinate over `R` to `R ⊕ M` reduces to it. -/
-private theorem map_fstHom_map_inlAlgHom_coordinate (φ : FormalCoordinate R) :
-    FormalCoordinate.map (fstHom O R M : TrivSqZeroExt R M →+* R)
-      (FormalCoordinate.map (inlAlgHom O R M : R →+* TrivSqZeroExt R M) φ) = φ := by
-  rw [← FormalCoordinate.map_comp]
-  exact FormalCoordinate.ext (PowerSeries.ext fun n ↦ by simp)
 
 end Deformation
 
@@ -792,8 +751,8 @@ theorem toCocycle_sub_toCocycle_mem_coboundaries {E E' : MarkedFormalModuleLift 
   set m' := FormalCoordinate.map (inlAlgHom O R M : R →+* TrivSqZeroExt R M) E'.marking
   have hχ :
       FormalCoordinate.map (fstHom O R M : TrivSqZeroExt R M →+* R) (m' * φ * m⁻¹) = 1 := by
-    rw [map_mul, map_mul, map_inv, map_fstHom_map_inlAlgHom_coordinate,
-      map_fstHom_map_inlAlgHom_coordinate, hmark, mul_inv_cancel]
+    rw [map_mul, map_mul, map_inv, FormalCoordinate.map_fstHom_map_inlAlgHom,
+      FormalCoordinate.map_fstHom_map_inlAlgHom, hmark, mul_inv_cancel]
   obtain ⟨ψ, hψ⟩ :=
     exists_sndPart_smul_eq_add_coboundary E.map_fstHom_map_marking_smul_law hχ
   have hE' : (E'.toCocycle : MvPowerSeries (Fin 2) M × (O → PowerSeries M)) =
@@ -833,7 +792,7 @@ def deformationEquivH2 (L : FormalModuleLaw O R) :
         eq_of_map_fstHom_eq_of_sndPart_eq
           (by rw [map_fstHom_law_ofCocycle, E.map_fstHom_map_marking_smul_law])
           (by rw [sndPart_law_ofCocycle, coe_toCocycle]),
-        by rw [marking_ofCocycle, one_mul, map_fstHom_map_inlAlgHom_coordinate]⟩).symm
+        by rw [marking_ofCocycle, one_mul, FormalCoordinate.map_fstHom_map_inlAlgHom]⟩).symm
   right_inv x := Quotient.inductionOn x fun c ↦
     congrArg Submodule.Quotient.mk (toCocycle_ofCocycle c)
 
@@ -847,6 +806,28 @@ theorem deformationEquivH2_mk (L : FormalModuleLaw O R)
 theorem deformationEquivH2_symm_mk (L : FormalModuleLaw O R) (c : L.cocycles M) :
     (L.deformationEquivH2 M).symm (Submodule.Quotient.mk c) = ⟦ofCocycle c⟧ :=
   (rfl)
+
+/-- **Naturality of the classification**: base change of marked deformations along the map
+`R ⊕ M → R ⊕ N` induced by an `R`-linear map `f` corresponds to the induced map on `H²`. -/
+theorem deformationEquivH2_map {N : Type*} [AddCommGroup N] [Module R N] [Module Rᵐᵒᵖ N]
+    [IsCentralScalar R N] [Module O N] [IsScalarTower O R N] (L : FormalModuleLaw O R)
+    (f : M →ₗ[R] N)
+    (hf : (fstHom O R N).comp ((TrivSqZeroExt.map f).restrictScalars O) = fstHom O R M)
+    (x : MarkedFormalModuleDeformation (fstHom O R M) L) :
+    L.deformationEquivH2 N
+        (MarkedFormalModuleDeformation.map ((TrivSqZeroExt.map f).restrictScalars O) hf x) =
+      L.H2Map M f (L.deformationEquivH2 M x) :=
+  Quotient.inductionOn x fun E ↦ by
+    have hinl : ((TrivSqZeroExt.map f).restrictScalars O :
+        TrivSqZeroExt R M →+* TrivSqZeroExt R N).comp (inlAlgHom O R M : R →+* _) =
+          (inlAlgHom O R N : R →+* TrivSqZeroExt R N) :=
+      RingHom.ext fun r ↦ by simp
+    rw [MarkedFormalModuleDeformation.map_mk, deformationEquivH2_mk, deformationEquivH2_mk,
+      H2Map_mk]
+    refine congrArg Submodule.Quotient.mk (Subtype.ext ?_)
+    rw [coe_toCocycle, coe_cocyclesMap_apply, coe_toCocycle, ← sndPart_map, map_smul,
+      MarkedFormalModuleLift.law_map, MarkedFormalModuleLift.marking_map,
+      ← FormalCoordinate.map_comp, hinl]
 
 end FormalModuleLaw
 
