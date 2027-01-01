@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Flat.Localization
 public import Mathlib.RingTheory.RingHom.Flat
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import TauCeti.Algebra.Module.LocalizedModule.BaseChange
+import TauCeti.Algebra.TensorProduct.Module
 import TauCeti.RingTheory.Flat.Tower
 import TauCeti.RingTheory.IsTensorProduct.Pushout
 import TauCeti.RingTheory.LocalRing.Localization
@@ -122,13 +123,10 @@ theorem flat [Module R M] [SMulCommClass R S M]
     .of_algebraMap_smul (R := S) (A := R ⊗[ℕ] S) fun s m ↦ by
       simp [Algebra.TensorProduct.right_algebraMap_apply, TensorProduct.Algebra.smul_def]
   let g : M →ₗ[R ⊗[ℕ] S] M' :=
-    { toFun := f
-      map_add' := map_add f
-      map_smul' a m := by
-        induction a using TensorProduct.inductionOn with
-        | tmul r s => simp [TensorProduct.Algebra.smul_def, hf]
-        | add a b ha hb => simp_all [add_smul] }
-  have hg : g.restrictScalars S = f := LinearMap.ext fun _ ↦ rfl
+    TauCeti.Algebra.TensorProduct.linearMapOfFactors M f.toAddMonoidHom.toNatLinearMap
+      (fun r m ↦ by simp [TensorProduct.Algebra.smul_def, hf])
+      (fun s m ↦ by simp [TensorProduct.Algebra.smul_def])
+  have hg : g.restrictScalars S = f := LinearMap.ext fun m ↦ by simp [g]
   have : IsLocalizedModule T (g.restrictScalars S) := by rwa [hg]
   have : IsLocalizedModule (Algebra.algebraMapSubmonoid (R ⊗[ℕ] S) T) g := .of_restrictScalars T g
   rw [Module.Flat.iff_lTensor_injectiveₛ]
