@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Module.WeightedMaxNorm
 public import TauCeti.Probability.StochasticApproximation.Noise
+import TauCeti.Analysis.SpecificLimits.DoublingGrowth
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.Topology.Algebra.InfiniteSum.Real
 
@@ -53,8 +54,10 @@ grow with the iterates, so it is first divided by the running maximum
 `∑ α t i * (w t i / G t)` converge almost surely by `TauCeti.exists_ae_tendsto_sum_range_mul`. On
 almost every path, from a late time on the steps are at most `1` and these partial sums hardly move,
 so the noise adds at most a small multiple of `G t` to the bound of the next iterate
-(`TauCeti.norm_succ_le_add_of_norm_sum_range_smul_sub_le`). The factor `β < 1` absorbs this, and `G`
-stays below a level that depends on the path.
+(`TauCeti.norm_succ_le_add_of_norm_sum_range_smul_sub_le`). The factor `β < 1` absorbs this: since
+`G t` is at most `1` plus the norm of some `x m` with `m ≤ t`, the norm of `x (t + 1)` is at most a
+constant that depends on the path plus a factor below `1` times the norm of `x m`. A sequence with
+this property is bounded (`TauCeti.bddAbove_range_of_forall_exists_le_add_mul`).
 
 The second main result, `TauCeti.ae_tendsto_asyncSA`, says that if `F` contracts towards a point
 `xstar` with a factor `β < 1` in a weighted max norm, then under `TauCeti.IsAsyncSA` on a finite
@@ -170,109 +173,91 @@ variable {ξ : ι → ℝ} {F : (ι → ℝ) → ι → ℝ} {β : ℝ} {xstar :
   {x α w : ℕ → ι → ℝ} {τ : ℕ → ι → ι → ℕ}
 
 /-- **The boundedness step.** Along a path of the asynchronous iteration of a map of at most linear
-growth with a factor `1 - ε` and a constant `D` in the weighted max norm of weights `ξ` with no zero
-entry, where `0 < ε ≤ 1`, with nonnegative steps that are at most `1` from the time `T` on, let
-`G t > 0` be a nondecreasing bound of the weighted max norms of the iterates up to time `t`. Let the
-level `g ≥ G T` satisfy `(1 - ε) * ((1 + ε) * g) + D ≤ g`, and let the partial sums of the noise
-series of the coordinate `i` normalized by `G` stay within `|ξ i| * ε / (2 * (1 + ε))` of a point
-`L i` from the time `T` on. If `G ≤ (1 + ε) * g` up to time `T + n`, then the next iterate has
-weighted max norm at most `(1 + ε) * g`. -/
-private lemma weightedMaxNorm_succ_le (hξ : ∀ i, ξ i ≠ 0) {ε D g : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1)
-    (hF : ∀ y, weightedMaxNorm ξ (F y) ≤ (1 - ε) * weightedMaxNorm ξ y + D)
+growth with a factor `β ≥ 0` and a constant `D` in the weighted max norm of weights `ξ` with no zero
+entry, with nonnegative steps that are at most `1` from the time `T` on, let `G t > 0` be a
+nondecreasing bound of the weighted max norms of the iterates up to time `t`. If, from the time `T`
+on, the partial sums of the noise series of every coordinate `i` normalized by `G` stay within
+`|ξ i| * δ` of a point `L i`, where `δ ≥ 0`, then the iterate at time `T + (n + 1)` has weighted max
+norm at most `max (G T) (β * G (T + n) + D) + 2 * (G (T + n) * δ)`. -/
+private lemma weightedMaxNorm_succ_le (hξ : ∀ i, ξ i ≠ 0) (hβ : 0 ≤ β) {D δ : ℝ} (hδ : 0 ≤ δ)
+    (hF : ∀ y, weightedMaxNorm ξ (F y) ≤ β * weightedMaxNorm ξ y + D)
     (hα0 : ∀ t i, 0 ≤ α t i) (hτ : ∀ t i j, τ t i j ≤ t)
     {G : ℕ → ℝ} (hG : Monotone G) (hGpos : ∀ t, 0 < G t)
-    (hxG : ∀ t, weightedMaxNorm ξ (x t) ≤ G t) {L : ι → ℝ} {T n : ℕ}
+    (hxG : ∀ t, weightedMaxNorm ξ (x t) ≤ G t) {L : ι → ℝ} {T : ℕ}
     (hα1 : ∀ t ≥ T, ∀ i, α t i ≤ 1)
-    (hT : ∀ t ≥ T, ∀ i, dist (∑ s ∈ range t, α s i * (w s i / G s)) (L i) ≤
-      |ξ i| * ε / (2 * (1 + ε)))
+    (hT : ∀ t ≥ T, ∀ i, dist (∑ s ∈ range t, α s i * (w s i / G s)) (L i) ≤ |ξ i| * δ)
     (hx : ∀ t i, x (t + 1) i = x t i + α t i * (F (fun j ↦ x (τ t i j) j) i - x t i + w t i))
-    (hg : G T ≤ g) (hgD : (1 - ε) * ((1 + ε) * g) + D ≤ g)
-    (hGn : ∀ s ≤ n, G (T + s) ≤ (1 + ε) * g) :
-    weightedMaxNorm ξ (x (T + (n + 1))) ≤ (1 + ε) * g := by
-  have hg0 : 0 < g := (hGpos T).trans_le hg
+    (n : ℕ) :
+    weightedMaxNorm ξ (x (T + (n + 1))) ≤
+      max (G T) (β * G (T + n) + D) + 2 * (G (T + n) * δ) := by
+  set b := max (G T) (β * G (T + n) + D)
+  have hb : 0 ≤ b := (hGpos T).le.trans (le_max_left _ _)
+  have hGn := hGpos (T + n)
   refine (weightedMaxNorm_le_iff hξ (by positivity)).2 fun i ↦ ?_
-  -- The delayed vectors have norm at most `(1 + ε) * g`, so the inputs of the averaging in the
-  -- coordinate `i` are at most `|ξ i| * g`.
-  have hin (s : ℕ) (hs : s ≤ n) : ‖F (fun j ↦ x (τ (T + s) i j) j) i‖ ≤ |ξ i| * g := by
-    have hy : weightedMaxNorm ξ (fun j ↦ x (τ (T + s) i j) j) ≤ (1 + ε) * g :=
-      (weightedMaxNorm_le_iff hξ (by positivity)).2 fun j ↦
-        (weightedMaxNorm_le_iff hξ (by positivity)).1
-          (((hxG _).trans (hG (hτ _ i j))).trans (hGn s hs)) j
-    exact (weightedMaxNorm_le_iff hξ hg0.le).1 ((hF _).trans
-      ((add_le_add_left (mul_le_mul_of_nonneg_left hy (sub_nonneg.2 hε1)) D).trans hgD)) i
-  have hbound := norm_succ_le_add_of_norm_sum_range_smul_sub_le (t := n)
+  -- The delayed vectors have norm at most `G (T + n)`, so the inputs of the averaging in the
+  -- coordinate `i` are at most `|ξ i| * b`.
+  have hin (s : ℕ) (hs : s ≤ n) : ‖F (fun j ↦ x (τ (T + s) i j) j) i‖ ≤ |ξ i| * b := by
+    have hy : weightedMaxNorm ξ (fun j ↦ x (τ (T + s) i j) j) ≤ G (T + n) :=
+      (weightedMaxNorm_le_iff hξ hGn.le).2 fun j ↦ (weightedMaxNorm_le_iff hξ hGn.le).1
+        ((hxG _).trans (hG ((hτ _ i j).trans (Nat.add_le_add_left hs T)))) j
+    exact (weightedMaxNorm_le_iff hξ hb).1 ((hF _).trans
+      ((add_le_add_left (mul_le_mul_of_nonneg_left hy hβ) D).trans (le_max_right _ _))) i
+  refine (norm_succ_le_add_of_norm_sum_range_smul_sub_le (t := n)
     (α := fun s ↦ α (T + s) i) (G := fun s ↦ G (T + s)) (z := fun s ↦ x (T + s) i)
     (v := fun s ↦ w (T + s) i / G (T + s)) (L := L i - ∑ r ∈ range T, α r i * (w r i / G r))
-    (δ := |ξ i| * ε / (2 * (1 + ε))) (fun s _ ↦ hα0 _ i) (fun s _ ↦ hα1 _ (Nat.le_add_right T s) i)
+    (δ := |ξ i| * δ) (fun s _ ↦ hα0 _ i) (fun s _ ↦ hα1 _ (Nat.le_add_right T s) i)
     (hGpos _).le (fun a _ b _ hab ↦ hG (Nat.add_le_add_left hab T)) hin
-    ((weightedMaxNorm_le_iff hξ hg0.le).1 ((hxG T).trans hg) i)
-    (fun s _ ↦ by
-      have h := hT (T + s) (Nat.le_add_right T s) i
-      rw [Real.dist_eq, sum_range_add] at h
-      rw [Real.norm_eq_abs]
-      simp only [smul_eq_mul]
-      convert h using 2
-      ring)
-    (fun s _ ↦ by
-      have := (hGpos (T + s)).ne'
-      simp only [smul_eq_mul, ← add_assoc, hx]
-      field_simp
-      ring)
-  refine hbound.trans ?_
-  calc |ξ i| * g + 2 * (G (T + n) * (|ξ i| * ε / (2 * (1 + ε))))
-      ≤ |ξ i| * g + 2 * ((1 + ε) * g * (|ξ i| * ε / (2 * (1 + ε)))) := by
-        gcongr
-        exact hGn n le_rfl
-    _ = |ξ i| * ((1 + ε) * g) := by field_simp
+    ((weightedMaxNorm_le_iff hξ hb).1 ((hxG T).trans (le_max_left _ _)) i)
+    (fun s _ ↦ ?_) fun s _ ↦ ?_).trans_eq (by ring)
+  · have h := hT (T + s) (Nat.le_add_right T s) i
+    rw [Real.dist_eq, sum_range_add] at h
+    rw [Real.norm_eq_abs]
+    simp only [smul_eq_mul]
+    convert h using 2
+    ring
+  · have := (hGpos (T + s)).ne'
+    simp only [smul_eq_mul, ← add_assoc, hx]
+    field_simp
+    ring
 
 /-- Along a path of the asynchronous iteration of a map of at most linear growth with a factor
 `β < 1` in the weighted max norm of weights `ξ` with no zero entry, with nonnegative steps that are
 eventually at most `1`, let `G t > 0` be a nondecreasing bound of the weighted max norms of the
-iterates up to time `t`, which increases at most to the norm of the new iterate. If the noise series
-normalized by `G` converge, then `G` is bounded. -/
+iterates up to time `t`, which exceeds one of these norms by at most `1`. If the noise series
+normalized by `G` converge, then the weighted max norms of the iterates are bounded. -/
 private lemma bddAbove_of_update (hξ : ∀ i, ξ i ≠ 0) (hβ1 : β < 1) {D : ℝ}
     (hF : ∀ y, weightedMaxNorm ξ (F y) ≤ β * weightedMaxNorm ξ y + D)
     (hα0 : ∀ t i, 0 ≤ α t i) (hα1 : ∀ i, ∀ᶠ t in atTop, α t i ≤ 1)
     (hτ : ∀ t i j, τ t i j ≤ t)
     {G : ℕ → ℝ} (hG : Monotone G) (hGpos : ∀ t, 0 < G t)
     (hxG : ∀ t, weightedMaxNorm ξ (x t) ≤ G t)
-    (hGx : ∀ t, G (t + 1) ≤ max (G t) (weightedMaxNorm ξ (x (t + 1))))
+    (hGx : ∀ t, ∃ m ≤ t, G t ≤ 1 + weightedMaxNorm ξ (x m))
     (hw : ∀ i, ∃ L, Tendsto (fun t ↦ ∑ s ∈ range t, α s i * (w s i / G s)) atTop (𝓝 L))
     (hx : ∀ t i, x (t + 1) i = x t i + α t i * (F (fun j ↦ x (τ t i j) j) i - x t i + w t i)) :
-    BddAbove (Set.range G) := by
+    BddAbove (Set.range fun t ↦ weightedMaxNorm ξ (x t)) := by
   -- A factor `β < 0` can be replaced by `0`.
   obtain ⟨β, hβ0, hβ1, hF⟩ : ∃ β' : ℝ, 0 ≤ β' ∧ β' < 1 ∧
       ∀ y, weightedMaxNorm ξ (F y) ≤ β' * weightedMaxNorm ξ y + D :=
     ⟨max β 0, le_max_right _ _, max_lt hβ1 zero_lt_one, fun y ↦ (hF y).trans (add_le_add_left
       (mul_le_mul_of_nonneg_right (le_max_left _ _) (weightedMaxNorm_nonneg _ _)) D)⟩
-  -- Let `ε = 1 - β`, so that `β * (1 + ε) = 1 - ε ^ 2`.
-  obtain ⟨ε, rfl⟩ : ∃ ε, β = 1 - ε := ⟨1 - β, by ring⟩
-  have hε : 0 < ε := by linarith
+  have hδ : 0 < (1 - β) / 4 := by linarith
   choose L hL using hw
   -- From a late time `T` on, the noise series hardly move and the steps are at most `1`.
-  obtain ⟨T, hT⟩ := eventually_atTop.1 <| (eventually_all.2 fun i ↦
-    (hL i).eventually (Metric.closedBall_mem_nhds _
-      (div_pos (mul_pos (abs_pos.2 (hξ i)) hε) (by positivity : 0 < 2 * (1 + ε))))).and
-    (eventually_all.2 hα1)
-  -- The level `g` absorbs the constant `D`.
-  set g := max (G T) (D / ε ^ 2)
-  have hg0 : 0 < g := (hGpos T).trans_le (le_max_left _ _)
-  have hgD : (1 - ε) * ((1 + ε) * g) + D ≤ g := by
-    have := (div_le_iff₀ (by positivity)).1 (le_max_right (G T) (D / ε ^ 2))
-    linarith
-  have key (n : ℕ) : G (T + n) ≤ (1 + ε) * g := by
-    induction n using Nat.strong_induction_on with
-    | _ n ih =>
-    cases n with
-    | zero => exact (le_max_left _ _).trans (le_mul_of_one_le_left hg0.le (by linarith))
-    | succ n =>
-      exact (hGx (T + n)).trans (max_le (ih n n.lt_succ_self)
-        (weightedMaxNorm_succ_le (T := T) (n := n) hξ hε (by linarith) hF hα0 hτ hG hGpos hxG
-          (fun t ht ↦ (hT t ht).2) (fun t ht ↦ (hT t ht).1) hx (le_max_left _ _) hgD
-          fun s hs ↦ ih s (Nat.lt_succ_of_le hs)))
-  refine ⟨(1 + ε) * g, ?_⟩
-  rintro _ ⟨t, rfl⟩
-  exact (hG (Nat.le_add_left t T)).trans (key t)
+  obtain ⟨T, hT⟩ := eventually_atTop.1 <| (eventually_all.2 fun i ↦ (hL i).eventually
+    (Metric.closedBall_mem_nhds _ (mul_pos (abs_pos.2 (hξ i)) hδ))).and (eventually_all.2 hα1)
+  -- The noise then raises the factor `β` to at most `(1 + β) / 2 < 1`.
+  refine bddAbove_range_of_forall_exists_le_add_mul (N := T + 1) (c := (1 + β) / 2)
+    (B := G T + |D| + (1 + β) / 2) (by linarith) (by linarith) fun t ht ↦ ?_
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le ht
+  obtain ⟨m, hm, hGm⟩ := hGx (T + n)
+  refine ⟨m, by omega, ?_⟩
+  have hstep := weightedMaxNorm_succ_le hξ hβ0 hδ.le hF hα0 hτ hG hGpos hxG (fun t ht ↦ (hT t ht).2)
+    (fun t ht ↦ (hT t ht).1) hx n
+  have hmax : max (G T) (β * G (T + n) + D) ≤ G T + |D| + β * G (T + n) :=
+    max_le (by linarith [abs_nonneg D, mul_nonneg hβ0 (hGpos (T + n)).le])
+      (by linarith [le_abs_self D, hGpos T])
+  rw [show T + 1 + n = T + (n + 1) by ring]
+  linarith [mul_le_mul_of_nonneg_left hGm (by linarith : 0 ≤ (1 + β) / 2)]
 
 /-- **The box step.** Along a path of the asynchronous iteration of a map contracting towards
 `xstar` with a factor `β ≥ 0` in the weighted max norm of weights `ξ` with no zero entry, with
@@ -387,9 +372,12 @@ private lemma runningMax_mono (ξ : ι → ℝ) (x : ℕ → Ω → ι → ℝ) 
     Monotone fun t ↦ runningMax ξ x t ω :=
   monotone_const.max (partialSups_monotone _)
 
-private lemma runningMax_add_one (ξ : ι → ℝ) (x : ℕ → Ω → ι → ℝ) (t : ℕ) (ω : Ω) :
-    runningMax ξ x (t + 1) ω = max (runningMax ξ x t ω) (weightedMaxNorm ξ (x (t + 1) ω)) := by
-  rw [runningMax, runningMax, partialSups_add_one, max_assoc]
+private lemma exists_runningMax_le_one_add (ξ : ι → ℝ) (x : ℕ → Ω → ι → ℝ) (t : ℕ) (ω : Ω) :
+    ∃ m ≤ t, runningMax ξ x t ω ≤ 1 + weightedMaxNorm ξ (x m ω) := by
+  obtain ⟨m, hm, h⟩ := exists_partialSups_eq (fun s ↦ weightedMaxNorm ξ (x s ω)) t
+  refine ⟨m, hm, ?_⟩
+  rw [runningMax, h]
+  exact max_le_add_of_nonneg zero_le_one (weightedMaxNorm_nonneg _ _)
 
 private lemma measurable_runningMax (ξ : ι → ℝ) {x : ℕ → Ω → ι → ℝ} (hx : Adapted ℱ x) (t : ℕ) :
     Measurable[ℱ t] (runningMax ξ x t) := by
@@ -482,11 +470,11 @@ theorem ae_bddAbove_asyncSA [IsFiniteMeasure P] {ξ : ι → ℝ} (hξ : ∀ i, 
     (fun t i ↦ h.step_nonneg t ω i) hα1 (fun t i j ↦ h.delay_le t ω i j)
     (runningMax_mono ξ x ω) (fun t ↦ one_pos.trans_le (one_le_runningMax ξ x t ω))
     (fun t ↦ weightedMaxNorm_le_runningMax ξ x le_rfl ω)
-    (fun t ↦ (runningMax_add_one ξ x t ω).le) hω (fun t i ↦ h.update t ω i)
+    (fun t ↦ exists_runningMax_le_one_add ξ x t ω) hω (fun t i ↦ h.update t ω i)
   refine ⟨K * ‖ξ‖, ?_⟩
   rintro _ ⟨t, rfl⟩
-  exact (norm_le_weightedMaxNorm_mul hξ _).trans <| mul_le_mul_of_nonneg_right
-    ((weightedMaxNorm_le_runningMax ξ x le_rfl ω).trans (hK ⟨t, rfl⟩)) (norm_nonneg _)
+  exact (norm_le_weightedMaxNorm_mul hξ _).trans
+    (mul_le_mul_of_nonneg_right (hK ⟨t, rfl⟩) (norm_nonneg _))
 
 /-- Almost surely bounded iterates converge. Let `F` contract towards
 `xstar` with a factor `β < 1` in the weighted max norm of weights `ξ` with no zero entry:
