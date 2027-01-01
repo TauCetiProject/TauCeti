@@ -49,6 +49,10 @@ Neither `R → R₁` nor `R → R₂` is assumed to be flat.
   exact on the right.
 * `TauCeti.ExactSquare.exact_patchingDiagonal_patchingDifference`: the patching sequence of any
   module is exact in the middle, again by right exactness of tensor products.
+* `TauCeti.exact_patchingDiagonal_patchingDifference_of_flat`: for a flat module this needs only
+  exactness of `R → R₁ × R₂ → L`, without surjectivity onto `L`.
+* `TauCeti.existsUnique_one_tmul_eq_and_one_tmul_eq`: elements of a flat module are patched over
+  every fibre-product square of commutative rings.
 * `TauCeti.ExactSquare.surjOn_torsion'`: when `R₂` is a localization away from `f`, the map
   `M → R₁ ⊗[R] M` is surjective on `f`-power torsion.
 * `TauCeti.ExactSquare.injective_patchingDiagonal`: for a flat module `M` the diagonal is also
@@ -223,6 +227,48 @@ private theorem injective_patchingDiagonal_of_injective_rTensor
   rw [hd]
   exact (TensorProduct.prodLeft R R R₁ R₂ M).injective.comp <|
     hM.comp (TensorProduct.lid R M).symm.injective
+
+/-- For a flat module the patching sequence is exact in the middle as soon as the square is: no
+surjectivity onto the overlap is needed. For arbitrary modules over an exact square see
+`TauCeti.ExactSquare.exact_patchingDiagonal_patchingDifference`. -/
+theorem exact_patchingDiagonal_patchingDifference_of_flat [Module.Flat R M]
+    (h : Function.Exact (fun r : R ↦ (algebraMap R R₁ r, algebraMap R R₂ r))
+      fun x : R₁ × R₂ ↦ algebraMap R₁ L x.1 - algebraMap R₂ L x.2) :
+    Function.Exact (patchingDiagonal R R₁ R₂ M) (patchingDifference R R₁ R₂ L M) := by
+  have he : Function.Exact (squareDiagonal (R := R) (R₁ := R₁) (R₂ := R₂))
+      (squareDifference (R := R) (R₁ := R₁) (R₂ := R₂) (L := L)) := h
+  exact (Function.Exact.iff_of_ladder_linearEquiv patchingDiagonal_comp_lid
+    patchingDifference_comp_prodLeft).mpr (Module.Flat.rTensor_exact M he)
+
+/-- **Patching elements of a flat module.** Over a fibre-product square, in which every pair
+`(a, b)` with the same image in `L` comes from exactly one element of `R`, a pair of elements of
+the two scalar extensions of a flat module `M` with the same image in `L ⊗[R] M` comes from
+exactly one element of `M`. -/
+theorem existsUnique_one_tmul_eq_and_one_tmul_eq [Module.Flat R M]
+    (h : ∀ (a : R₁) (b : R₂), algebraMap R₁ L a = algebraMap R₂ L b →
+      ∃! r : R, algebraMap R R₁ r = a ∧ algebraMap R R₂ r = b)
+    {x : R₁ ⊗[R] M} {y : R₂ ⊗[R] M}
+    (hxy : (IsScalarTower.toAlgHom R R₁ L).toLinearMap.rTensor M x =
+      (IsScalarTower.toAlgHom R R₂ L).toLinearMap.rTensor M y) :
+    ∃! m : M, (1 : R₁) ⊗ₜ[R] m = x ∧ (1 : R₂) ⊗ₜ[R] m = y := by
+  have hcomm (r : R) :
+      algebraMap R₁ L (algebraMap R R₁ r) = algebraMap R₂ L (algebraMap R R₂ r) := by
+    rw [← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply]
+  have hinj : Function.Injective fun r : R ↦ (algebraMap R R₁ r, algebraMap R R₂ r) :=
+    fun r s hrs ↦ (h _ _ (hcomm s)).unique (Prod.ext_iff.mp hrs) ⟨rfl, rfl⟩
+  have hex : Function.Exact (fun r : R ↦ (algebraMap R R₁ r, algebraMap R R₂ r))
+      fun x : R₁ × R₂ ↦ algebraMap R₁ L x.1 - algebraMap R₂ L x.2 := fun ab ↦ by
+    refine ⟨fun hab ↦ ?_, ?_⟩
+    · obtain ⟨r, hr, -⟩ := h ab.1 ab.2 (sub_eq_zero.mp hab)
+      exact ⟨r, Prod.ext hr.1 hr.2⟩
+    · rintro ⟨r, rfl⟩
+      exact sub_eq_zero.mpr (hcomm r)
+  obtain ⟨m, hm⟩ := (exact_patchingDiagonal_patchingDifference_of_flat hex (x, y)).mp
+    ((patchingDifference_apply _).trans (sub_eq_zero.mpr hxy))
+  refine ⟨m, Prod.ext_iff.mp ((patchingDiagonal_apply m).symm.trans hm), fun m' hm' ↦ ?_⟩
+  exact injective_patchingDiagonal_of_injective_rTensor M
+    (Module.Flat.rTensor_preserves_injective_linearMap _ hinj)
+    (((patchingDiagonal_apply m').trans (Prod.ext hm'.1 hm'.2)).trans hm.symm)
 
 end Modules
 

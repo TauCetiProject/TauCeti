@@ -40,6 +40,7 @@ function supported on `H * K` with value `σ h v` on `h * K`.
   `A` (`TauCeti.SmoothRep.linear_indFunctor`).
 * `TauCeti.SmoothRep.resIndHomEquiv π σ`: Frobenius reciprocity
   `Hom_H(π|_H, σ) ≃ Hom_G(π, Ind_H^G σ)`.
+* `TauCeti.SmoothRep.indEval H σ g`: evaluation at `g`, a linear map `Ind_H^G σ → σ`.
 * `TauCeti.SmoothRep.indEvalOne H σ`: evaluation at `1`, the `H`-map `Ind_H^G σ → σ`.
 * `TauCeti.SmoothRep.resIndAdjunction A H`: Frobenius reciprocity as the adjunction
   `Res_H^G ⊣ Ind_H^G`, whose counit is evaluation at `1`
@@ -141,6 +142,17 @@ theorem indFunctor_obj_ρ_apply_val_val (X : SmoothRep.{max v w} A H) (g : G)
     (f : ((indFunctor A H).obj X).obj) (x : G) :
     ((((indFunctor A H).obj X).obj.ρ g) f).val.val x = f.val.val (x * g) := (rfl)
 
+/-- The vectors of `Ind_H^G σ` are equivariant for left multiplication by `H`. -/
+theorem indFunctor_obj_apply_mul (X : SmoothRep.{max v w} A H) (f : ((indFunctor A H).obj X).obj)
+    (h : H) (g : G) : f.val.val (h * g) = X.obj.ρ h (f.val.val g) :=
+  Representation.mem_coindV.1 f.val.property h g
+
+/-- A vector `f` of `Ind_H^G σ` with `f 1 = 0` vanishes on `H`. -/
+theorem indFunctor_obj_apply_eq_zero_of_mem {X : SmoothRep.{max v w} A H}
+    {f : ((indFunctor A H).obj X).obj} (hf : f.val.val 1 = 0) {g : G} (hg : g ∈ H) :
+    f.val.val g = 0 := by
+  simpa [hf] using indFunctor_obj_apply_mul X f ⟨g, hg⟩ 1
+
 /-- A morphism `φ` to a smooth induction is determined by its values at `1`: the value of `φ x` at
 `g` is the value of `φ (π g x)` at `1`. -/
 theorem hom_hom_apply_val_val_eq_hom_hom_ρ_apply_val_val_one {X : SmoothRep.{max v w} A G}
@@ -153,6 +165,21 @@ theorem hom_hom_apply_val_val_eq_hom_hom_ρ_apply_val_val_one {X : SmoothRep.{ma
 theorem indFunctor_obj_ext {X : SmoothRep.{max v w} A H} {f f' : ((indFunctor A H).obj X).obj}
     (h : ∀ g, f.val.val g = f'.val.val g) : f = f' :=
   Subtype.ext (Subtype.ext (funext h))
+
+variable (H) in
+/-- **Evaluation at `g`** on `Ind_H^G σ`, as a linear map. For `g = 1` it is the `H`-map
+`indEvalOne`. -/
+noncomputable def indEval (X : SmoothRep.{max v w} A H) (g : G) :
+    ((indFunctor A H).obj X).obj →ₗ[A] X.obj where
+  toFun f := f.val.val g
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+/-- Evaluation at `g` sends `f` to `f g`. -/
+@[simp]
+theorem indEval_apply (X : SmoothRep.{max v w} A H) (g : G) (f : ((indFunctor A H).obj X).obj) :
+    indEval H X g f = f.val.val g :=
+  (rfl)
 
 variable (A H)
 
@@ -181,6 +208,11 @@ variable {A H}
 theorem indEvalOne_hom_apply (Y : SmoothRep.{max v w} A H)
     (f : ((indFunctor A H).obj Y).obj) : (indEvalOne H Y).hom f = f.val.val 1 := by
   simp [indEvalOne]
+
+/-- The linear map underlying evaluation at `1` is `indEval H Y 1`. -/
+theorem indEvalOne_hom_toLinearMap (Y : SmoothRep.{max v w} A H) :
+    (indEvalOne H Y).hom.toLinearMap = indEval H Y 1 :=
+  LinearMap.ext (indEvalOne_hom_apply Y)
 
 /-- **Evaluation at `1` is nonzero on every nonzero subrepresentation of `Ind_H^G σ`.** -/
 theorem eq_bot_of_forall_mem_indEvalOne_eq_zero (Y : SmoothRep.{max v w} A H)
