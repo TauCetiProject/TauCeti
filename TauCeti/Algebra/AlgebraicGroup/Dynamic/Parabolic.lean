@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
 import Mathlib.Algebra.Group.End
 import Mathlib.Tactic.Group
 import TauCeti.Algebra.Algebra.Tower
+import TauCeti.Algebra.Polynomial.Laurent.Scale
 
 /-!
 # The dynamic parabolic, unipotent and Levi subgroups of a cocharacter
@@ -502,22 +503,6 @@ private theorem prodSubst_apply (p : LaurentPolynomial A) :
     prodSubst R A p = LaurentPolynomial.comulRingHom A p :=
   rfl
 
-variable (R A) in
-/-- The substitution `X ↦ T · X`, as an `R`-algebra homomorphism `A[X] → A[X][T;T⁻¹]`. -/
-private noncomputable def scaleSubst :
-    Polynomial A →ₐ[R] LaurentPolynomial (Polynomial A) :=
-  (Polynomial.aeval (R := A)
-    (LaurentPolynomial.C (Polynomial.X : Polynomial A) * LaurentPolynomial.T 1)).restrictScalars R
-
-private theorem scaleSubst_C (a : A) :
-    scaleSubst R A (Polynomial.C a) = LaurentPolynomial.C (Polynomial.C a) := by
-  simp [scaleSubst]
-
-private theorem scaleSubst_X :
-    scaleSubst R A Polynomial.X =
-      LaurentPolynomial.C (Polynomial.X : Polynomial A) * LaurentPolynomial.T 1 := by
-  simp [scaleSubst]
-
 private theorem map_prodSubst_genericUnit :
     Units.map (prodSubst R A).toMonoidHom (LaurentPolynomial.genericUnit A) =
       LaurentPolynomial.genericUnit (LaurentPolynomial A) *
@@ -535,17 +520,20 @@ private theorem prodSubst_comp_const :
 
 private theorem prodSubst_comp_toLaurent :
     (prodSubst R A).comp (Polynomial.toLaurentAlg.restrictScalars R) =
-      (AddMonoidAlgebra.mapAlgHom ℤ
-        (Polynomial.toLaurentAlg.restrictScalars R)).comp (scaleSubst R A) := by
-  ext a <;>
-    simp [prodSubst_apply, scaleSubst_C, scaleSubst_X]
+      (AddMonoidAlgebra.mapAlgHom ℤ (Polynomial.toLaurentAlg.restrictScalars R)).comp
+        ((Polynomial.scaleAlgHom A).restrictScalars R) :=
+  AlgHom.ext fun p => by
+    ext n : 1
+    simp only [AlgHom.comp_apply, prodSubst_apply, AlgHom.restrictScalars_apply,
+      Polynomial.toLaurentAlg_apply, ← Polynomial.mapRingHom_toLaurent_scaleAlgHom,
+      AddMonoidAlgebra.coeff_mapAlgHom, AddMonoidAlgebra.coeff_mapRingHom]
 
-private theorem mapAlgHom_evalZero_comp_scaleSubst :
+private theorem mapAlgHom_evalZero_comp_scaleAlgHom :
     (AddMonoidAlgebra.mapAlgHom ℤ ((Polynomial.aeval (0 : A)).restrictScalars R)).comp
-        (scaleSubst R A) =
+        ((Polynomial.scaleAlgHom A).restrictScalars R) =
       (IsScalarTower.toAlgHom R A (LaurentPolynomial A)).comp
         ((Polynomial.aeval (0 : A)).restrictScalars R) := by
-  ext a <;> simp [scaleSubst_C, scaleSubst_X]
+  ext a <;> simp
 
 /-- **The cocycle identity for generic conjugation**: conjugating by `l(T)` and then by `l(T')`
 is conjugating by `l(T · T')`. -/
@@ -587,7 +575,7 @@ theorem limit_mem_levi (g : parabolic A l) : limit A l g ∈ levi A l := by
     rw [AlgHom.mapValue_apply, ← ofPolyPoint_apply, ofPolyPoint_extend]
   -- The generic identity `l(T) · F(X) · l(T)⁻¹ = F(T · X)` over `A[X][T;T⁻¹]`.
   have key : conjugate (Polynomial A) l (extend A l g) =
-      AlgHom.mapValue (scaleSubst R A) (extend A l g) := by
+      AlgHom.mapValue ((Polynomial.scaleAlgHom A).restrictScalars R) (extend A l g) := by
     have hinj : Function.Injective (AddMonoidAlgebra.mapAlgHom ℤ
         (Polynomial.toLaurentAlg.restrictScalars R : Polynomial A →ₐ[R] LaurentPolynomial A)) :=
       AddMonoidAlgebra.map_injective _ Polynomial.toLaurent_injective
@@ -599,7 +587,7 @@ theorem limit_mem_levi (g : parabolic A l) : limit A l g ∈ levi A l := by
       rw [mapValue_conjugate_mapAlgHom, hF]
     have hr : AlgHom.mapValue (AddMonoidAlgebra.mapAlgHom ℤ
           (Polynomial.toLaurentAlg.restrictScalars R))
-          (AlgHom.mapValue (scaleSubst R A) (extend A l g)) =
+          (AlgHom.mapValue ((Polynomial.scaleAlgHom A).restrictScalars R) (extend A l g)) =
         AlgHom.mapValue (prodSubst R A) (conjugate A l (g : WithConv (H →ₐ[R] A))) := by
       rw [← MonoidHom.comp_apply, ← AlgHom.mapValue_comp, ← prodSubst_comp_toLaurent,
         AlgHom.mapValue_comp, MonoidHom.comp_apply, hF]
@@ -609,7 +597,7 @@ theorem limit_mem_levi (g : parabolic A l) : limit A l g ∈ levi A l := by
   rw [mem_levi_iff, limit_apply]
   simp only [evalZeroPoint_apply, constPoint_apply, ← AlgHom.mapValue_apply]
   rw [← mapValue_conjugate_mapAlgHom, key,
-    ← MonoidHom.comp_apply, ← AlgHom.mapValue_comp, mapAlgHom_evalZero_comp_scaleSubst,
+    ← MonoidHom.comp_apply, ← AlgHom.mapValue_comp, mapAlgHom_evalZero_comp_scaleAlgHom,
     AlgHom.mapValue_comp, MonoidHom.comp_apply]
 
 end LeviRetraction
