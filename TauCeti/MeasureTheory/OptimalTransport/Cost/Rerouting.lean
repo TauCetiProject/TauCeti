@@ -13,8 +13,9 @@ import TauCeti.MeasureTheory.OptimalTransport.Cost.Mixture
 /-!
 # Cost savings under finite rerouting
 
-Take a joint sample of pairs, each with law `π`. Permuting their targets when this improves the
-total cost, and retaining the original pairs otherwise, preserves the aggregate marginals.
+Take a joint sample of pairs, each with law `π` of finite cost. Permuting their targets when
+this improves the total cost, and retaining the original pairs otherwise, preserves the
+aggregate marginals.
 Consequently the expected saving is at most the number of sampled pairs times the gap between
 the cost of `π` and the optimal transport value. The joint law can correlate the pairs arbitrarily.
 
@@ -34,27 +35,6 @@ namespace TauCeti
 variable {ι X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
   {c : X × Y → ℝ≥0∞} {κ : Measure (ι → X × Y)} {π : Measure (X × Y)}
   {μ : Measure X} {ν : Measure Y}
-
-/-- Rerouting the targets on a measurable set of tuples preserves the aggregate marginals.
-Outside this set the original pairing is retained. -/
-private theorem isCoupling_sum_map_restrict_add (κ : Measure (ι → X × Y))
-    (σ : Equiv.Perm ι) {s : Set (ι → X × Y)} (hs : MeasurableSet s) :
-    IsCoupling
-      ((Measure.sum fun i ↦ (κ.restrict s).map fun w ↦ ((w i).1, (w (σ i)).2)) +
-        (Measure.sum fun i ↦ (κ.restrict sᶜ).map (Function.eval i)))
-      (Measure.sum fun i ↦ κ.map (Function.eval i)).fst
-      (Measure.sum fun i ↦ κ.map (Function.eval i)).snd := by
-  have hsplit :
-      (Measure.sum fun i ↦ (κ.restrict s).map (Function.eval i)) +
-        (Measure.sum fun i ↦ (κ.restrict sᶜ).map (Function.eval i)) =
-          Measure.sum fun i ↦ κ.map (Function.eval i) := by
-    rw [Measure.sum_add_sum]
-    simp_rw [← Measure.map_add _ _ (measurable_pi_apply _), Measure.restrict_add_restrict_compl hs]
-  let rest := Measure.sum fun i ↦ (κ.restrict sᶜ).map (Function.eval i)
-  have hrest : IsCoupling rest rest.fst rest.snd := ⟨rfl, rfl⟩
-  have h := (isCoupling_sum_map_permute (κ.restrict s) σ).add hrest
-  dsimp only [rest] at h
-  rwa [← Measure.fst_add, ← Measure.snd_add, hsplit] at h
 
 variable [Fintype ι]
 
@@ -85,7 +65,7 @@ theorem IsCoupling.lintegral_rerouting_gain_le (hπ : IsCoupling π μ ν) (hc :
   have hscaled := hπ.smul (Fintype.card ι : ℝ≥0∞)
   have hρ : IsCoupling ρ ((Fintype.card ι : ℝ≥0∞) • μ) ((Fintype.card ι : ℝ≥0∞) • ν) := by
     simpa only [ρ, f, hsum, hscaled.fst_eq, hscaled.snd_eq] using
-      isCoupling_sum_map_restrict_add κ σ hs
+      κ.isCoupling_sum_map_restrict_add σ hs
   have hlintegral (η : Measure (ι → X × Y)) (g : ι → (ι → X × Y) → X × Y)
       (hg : ∀ i, Measurable (g i)) :
       ∫⁻ z, c z ∂(Measure.sum fun i ↦ η.map (g i)) = ∫⁻ w, ∑ i, c (g i w) ∂η := by
