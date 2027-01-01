@@ -46,6 +46,8 @@ fields `K` over `R`:
   change.
 * `TauCeti.AlgebraicGeometry.projectiveHypersurface.smoothOfRelativeDimension`: the Jacobian
   criterion.
+* `TauCeti.AlgebraicGeometry.projectiveHypersurface.smoothOfRelativeDimension_of_field`: the same
+  over a field, where one algebraically closed extension suffices.
 * `TauCeti.AlgebraicGeometry.projectiveHypersurface.isIntegral`: over a unique factorization
   domain, the hypersurface of an irreducible polynomial in at least two variables is integral.
 * `TauCeti.AlgebraicGeometry.projectiveHypersurface.geometricallyIntegral_of_irreducible` and
@@ -89,6 +91,11 @@ theorem projectiveHypersurface.toIdeal_ideal (hG : G.IsHomogeneous d) :
   (rfl)
 
 namespace projectiveHypersurface
+
+/-- Equal homogeneous polynomials generate the same ideal, whatever degrees they are given. -/
+theorem ideal_congr {G' : MvPolynomial σ R} {d' : ℕ} (hG : G.IsHomogeneous d)
+    (hG' : G'.IsHomogeneous d') (h : G = G') : ideal hG = ideal hG' :=
+  HomogeneousIdeal.toIdeal_injective (by rw [toIdeal_ideal, toIdeal_ideal, h])
 
 /-- The ideal of `G = 0` consists of the multiples of `G`. -/
 @[simp]
@@ -135,7 +142,18 @@ variable (hG : G.IsHomogeneous d)
 /-- The hypersurfaces of equal homogeneous polynomials are isomorphic. -/
 noncomputable def isoOfEq {G' : MvPolynomial σ R} {d' : ℕ} (hG' : G'.IsHomogeneous d')
     (h : G = G') : projectiveHypersurface hG ≅ projectiveHypersurface hG' :=
-  eqToIso (by subst h; rfl)
+  eqToIso (congrArg (fun I ↦ Proj I.quotientGrading) (ideal_congr hG hG' h))
+
+private theorem eqToHom_over {I J : HomogeneousIdeal (homogeneousSubmodule σ R)} (h : I = J) :
+    eqToHom (congrArg (fun I ↦ Proj I.quotientGrading) h) ≫
+      (Proj J.quotientGrading ↘ Spec (.of R)) = Proj I.quotientGrading ↘ Spec (.of R) := by
+  subst h
+  rw [eqToHom_refl, Category.id_comp]
+
+private theorem eqToHom_projι {I J : HomogeneousIdeal (homogeneousSubmodule σ R)} (h : I = J) :
+    eqToHom (congrArg (fun I ↦ Proj I.quotientGrading) h) ≫ J.projι = I.projι := by
+  subst h
+  rw [eqToHom_refl, Category.id_comp]
 
 /-- The isomorphism between the hypersurfaces of equal polynomials lies over the base. -/
 @[reassoc (attr := simp)]
@@ -143,16 +161,14 @@ theorem isoOfEq_hom_over {G' : MvPolynomial σ R} {d' : ℕ} (hG' : G'.IsHomogen
     (h : G = G') :
     (isoOfEq hG hG' h).hom ≫ (projectiveHypersurface hG' ↘ Spec (.of R)) =
       projectiveHypersurface hG ↘ Spec (.of R) := by
-  subst h
-  exact Category.id_comp _
+  rw [isoOfEq, eqToIso.hom, eqToHom_over (ideal_congr hG hG' h)]
 
 /-- The isomorphism between the hypersurfaces of equal polynomials is the identity on the ambient
 projective space: it commutes with the closed immersions. -/
 @[reassoc (attr := simp)]
 theorem isoOfEq_hom_projι {G' : MvPolynomial σ R} {d' : ℕ} (hG' : G'.IsHomogeneous d')
     (h : G = G') : (isoOfEq hG hG' h).hom ≫ (ideal hG').projι = (ideal hG).projι := by
-  subst h
-  exact Category.id_comp _
+  rw [isoOfEq, eqToIso.hom, eqToHom_projι (ideal_congr hG hG' h)]
 
 section BaseChange
 
@@ -247,6 +263,16 @@ theorem smoothOfRelativeDimension
   smoothOfRelativeDimension_of_span_eq_top hG fun i ↦
     hG.span_insert_range_pderiv_dehomogenize_eq_top_of_forall_field i fun K _ _ _ a ↦
       hsm K _ fun h ↦ (one_ne_zero : (1 : K) ≠ 0) (by simpa using congrFun h i)
+
+/-- **The Jacobian criterion for a projective hypersurface over a field.** Let `K` be an
+algebraically closed extension of the field `k`. If at every nonzero zero of `G` over `K` some
+partial derivative of `G` is nonzero, then the hypersurface `G = 0` in `ℙⁿ` is smooth of relative
+dimension `n - 1` over `k`. The characteristic may divide the degree. -/
+theorem smoothOfRelativeDimension_of_field {k : Type u} [Field k] {K : Type*} [Field K]
+    [Algebra k K] [IsAlgClosed K] {G : MvPolynomial (Fin (n + 1)) k} (hG : G.IsHomogeneous d)
+    (hsm : ∀ b : Fin (n + 1) → K, b ≠ 0 → aeval b G = 0 → ∃ j, aeval b (pderiv j G) ≠ 0) :
+    SmoothOfRelativeDimension (n - 1) (projectiveHypersurface hG ↘ Spec (.of k)) :=
+  smoothOfRelativeDimension_of_span_eq_top hG (hG.forall_exists_aeval_pderiv_ne_zero_iff.mp hsm)
 
 end Smooth
 

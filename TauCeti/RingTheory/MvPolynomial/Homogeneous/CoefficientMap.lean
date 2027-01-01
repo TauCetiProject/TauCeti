@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Maps
 public import Mathlib.RingTheory.IsTensorProduct
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient
+public import TauCeti.RingTheory.MvPolynomial.Ideal
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Ideal
 import TauCeti.RingTheory.MvPolynomial.Flat
@@ -94,17 +95,6 @@ theorem isBaseChange_gradedCoeffMap :
       toRingHom_gradedCoeffMap]
   rw [← h]
   exact _root_.MvPolynomial.isBaseChange_mapAlgHom σ K L
-
-/-- Extending the coefficients of an ideal of a polynomial ring along `φ` and then along `ψ` is
-extending them along the composite `χ = ψ ∘ φ`. -/
-theorem _root_.Ideal.eq_map_mvPolynomialMap_of_comp_eq {σ R S T : Type*} [CommSemiring R]
-    [CommSemiring S] [CommSemiring T] {φ : R →+* S} {ψ : S →+* T} {χ : R →+* T}
-    {I : Ideal (MvPolynomial σ R)} {J : Ideal (MvPolynomial σ S)} {K : Ideal (MvPolynomial σ T)}
-    (hJ : J = I.map (map φ)) (hK : K = J.map (map ψ)) (h : ψ.comp φ = χ) :
-    K = I.map (map χ) := by
-  rw [hK, hJ, Ideal.map_map, ← h]
-  congr 1
-  exact RingHom.ext fun p ↦ map_map φ ψ p
 
 end CoefficientMap
 

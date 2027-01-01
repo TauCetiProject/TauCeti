@@ -58,6 +58,9 @@ that field, and for `t = 0` it is the Fermat hypersurface `∑ Xᵢᴺ = 0`.
 * `TauCeti.Dwork.isPullback_relativeHypersurfaceToPencil`: the pullback of the pencil along any
   morphism `T ⟶ T₀`.
 * `TauCeti.Dwork.isPullback_hypersurfaceToPencil`: the fibre at a ring-valued parameter.
+* `TauCeti.Dwork.isPullback_hypersurfaceToRelativeHypersurface`: the fibre of a family over a scheme
+  `T` at a ring-valued point of `T`, compatibly with the projections to the pencil
+  (`TauCeti.Dwork.hypersurfaceToRelativeHypersurface_comp_eq_hypersurfaceToPencil`).
 * `TauCeti.Dwork.hypersurfaceZeroIso` and `TauCeti.Dwork.isPullback_fermatToPencil`: the fibre at
   `t = 0` is the Fermat hypersurface.
 
@@ -152,8 +155,10 @@ theorem isPullback_hypersurfaceMap (φ : R →+* S) {t : R} {s : S} (h : φ t = 
 /-- The projection covering the identity of the coefficient ring is the identity. -/
 @[simp]
 theorem hypersurfaceMap_id {t : R} (h : RingHom.id R t = t) :
-    hypersurfaceMap N (RingHom.id R) h = 𝟙 _ :=
-  (projectiveHypersurface.ideal _).projCoeffMap_id _
+    hypersurfaceMap N (RingHom.id R) h = 𝟙 _ := by
+  let := (RingHom.id R).toAlgebra
+  rw [hypersurfaceMap_def,
+    HomogeneousIdeal.projCoeffMap_eq_id _ (RingHom.algebraMap_toAlgebra _)]
 
 /-- The projections covering `ψ : S →+* R'` and `φ : R →+* S` compose to the projection covering
 `ψ.comp φ`. -/
@@ -514,13 +519,89 @@ theorem isPullback_relativeHypersurfaceToPencil (f : T ⟶ pencilBase N A) {t : 
 
 /-- The projections to the Dwork pencil from the families over `T` and over `T'`, for a morphism
 `g : T' ⟶ T`, are compatible. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem relativeHypersurfaceMap_relativeHypersurfaceToPencil (g : T' ⟶ T) (f : T ⟶ pencilBase N A)
     {t : Γ(T, ⊤)} {t' : Γ(T', ⊤)} (hg : g.appTop t = t') (h : pencilBaseParameter f = t) :
     relativeHypersurfaceMap g hg ≫ relativeHypersurfaceToPencil f h =
       relativeHypersurfaceToPencil (g ≫ f) (by rw [pencilBaseParameter_comp, h, hg]) := by
   simp only [relativeHypersurfaceToPencil_def, Scheme.Hom.comp_specHomRingHom]
   exact HomogeneousIdeal.relativeProjMap_relativeProjToProjOfHom _ _ _ _ _ _ _
+
+/-! ### Fibres of the families over ring-valued points -/
+
+section Points
+
+variable {R : Type u} [CommRing R] {g : Spec (.of R) ⟶ T} (φ : Γ(T, ⊤) →+* R)
+  (hg : g ≫ T.toSpecΓ = Spec.map (CommRingCat.ofHom φ)) {t : Γ(T, ⊤)} {s : R} (h : φ t = s)
+
+/-- For a point `g : Spec R ⟶ T` with values in a ring `R`, lying over `φ : Γ(T, ⊤) →+* R`, the
+projection to the family of Dwork hypersurfaces over `T` with parameter `t` from the Dwork
+hypersurface over `R` at the value `s` of `t` at `g`. -/
+noncomputable def hypersurfaceToRelativeHypersurface :
+    hypersurface N s ⟶ relativeHypersurface N t :=
+  (projectiveHypersurface.ideal _).projToRelativeProj φ _
+    (toIdeal_ideal_pencilPolynomial_map N φ h) hg
+
+theorem hypersurfaceToRelativeHypersurface_def :
+    hypersurfaceToRelativeHypersurface (N := N) φ hg h =
+      (projectiveHypersurface.ideal _).projToRelativeProj φ _
+        (toIdeal_ideal_pencilPolynomial_map N φ h) hg :=
+  (rfl)
+
+/-- **The fibre of a family of Dwork hypersurfaces at a ring-valued point** `g : Spec R ⟶ T` is the
+Dwork hypersurface over `R` at the value of the parameter at `g`. -/
+theorem isPullback_hypersurfaceToRelativeHypersurface :
+    IsPullback (hypersurfaceToRelativeHypersurface (N := N) φ hg h)
+      (hypersurface N s ↘ Spec (.of R)) (relativeHypersurface N t ↘ T) g :=
+  (projectiveHypersurface.ideal _).isPullback_projToRelativeProj _ _ _ _
+
+/-- The projection from the fibre over a point of `T`, followed by the projection to the Dwork
+pencil along `f : T ⟶ T₀`, is the projection between Dwork hypersurfaces covering the composite
+homomorphism of coefficient rings. -/
+@[reassoc (attr := simp)]
+theorem hypersurfaceToRelativeHypersurface_relativeHypersurfaceToPencil
+    (f : T ⟶ pencilBase N A) (ht : pencilBaseParameter f = t) :
+    hypersurfaceToRelativeHypersurface φ hg h ≫ relativeHypersurfaceToPencil f ht =
+      hypersurfaceMap N (φ.comp f.specHomRingHom)
+        (by rw [RingHom.comp_apply, ← pencilBaseParameter_def, ht, h]) := by
+  rw [hypersurfaceToRelativeHypersurface_def, relativeHypersurfaceToPencil_def,
+    HomogeneousIdeal.projToRelativeProj_relativeProjToProjOfHom, hypersurfaceMap_def]
+
+/-- For an `A`-algebra `R` and a point `Spec R ⟶ T` over `A`, the fibre of the pulled back family is
+the fibre of the Dwork pencil compatibly with the projections: the projection from the fibre over
+the point, followed by the projection to the pencil, is the projection
+`TauCeti.Dwork.hypersurfaceToPencil` at the value `s` of the parameter. -/
+theorem hypersurfaceToRelativeHypersurface_comp_eq_hypersurfaceToPencil [Algebra A R]
+    (f : T ⟶ pencilBase N A) (ht : pencilBaseParameter f = t)
+    (hA : (φ.comp f.specHomRingHom).comp (algebraMap A (ParameterRing N A)) = algebraMap A R) :
+    hypersurfaceToRelativeHypersurface φ hg h ≫ relativeHypersurfaceToPencil f ht =
+      hypersurfaceToPencil s (by simpa using (isUnit_natCast_of_hom_pencilBase f).map φ)
+        (by simpa [ht, h] using (isUnit_one_sub_pencilBaseParameter_pow f).map φ) := by
+  let χ : ParameterRing N A →ₐ[A] R :=
+    { φ.comp f.specHomRingHom with commutes' := DFunLike.congr_fun hA }
+  have hχ : χ.toRingHom = φ.comp f.specHomRingHom := rfl
+  have hs : χ (ParameterRing.parameter N A) = s := by
+    change φ (f.specHomRingHom _) = s
+    rw [← pencilBaseParameter_def, ht, h]
+  rw [hypersurfaceToRelativeHypersurface_relativeHypersurfaceToPencil, hypersurfaceToPencil_def]
+  congr 1
+  rw [← hχ]
+  exact congrArg AlgHom.toRingHom (ParameterRing.algHom_ext (by simpa using hs))
+
+/-- The projection from the fibre over a point `g` of `T`, followed by the projection covering
+`f : T ⟶ T'`, is the projection from the fibre over the point `g ≫ f` of `T'`. -/
+@[reassoc (attr := simp)]
+theorem hypersurfaceToRelativeHypersurface_relativeHypersurfaceMap (f : T ⟶ T')
+    {t' : Γ(T', ⊤)} (ht : f.appTop t' = t) :
+    hypersurfaceToRelativeHypersurface (N := N) φ hg h ≫ relativeHypersurfaceMap f ht =
+      hypersurfaceToRelativeHypersurface (φ.comp f.appTop.hom) (g := g ≫ f)
+        (by rw [Category.assoc, Scheme.toSpecΓ_naturality, reassoc_of% hg, ← Spec.map_comp,
+          CommRingCat.ofHom_comp, CommRingCat.ofHom_hom])
+        (by rw [RingHom.comp_apply, ht, h]) := by
+  rw [hypersurfaceToRelativeHypersurface_def, relativeHypersurfaceMap_def,
+    HomogeneousIdeal.projToRelativeProj_relativeProjMap, hypersurfaceToRelativeHypersurface_def]
+
+end Points
 
 end BaseChange
 

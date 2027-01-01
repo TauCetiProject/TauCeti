@@ -44,6 +44,9 @@ by global equations, directly in terms of polynomials.
   `HomogeneousIdeal.isPullback_projToRelativeProj`: the base change squares.
 * `HomogeneousIdeal.relativeProjMap_id` and `HomogeneousIdeal.relativeProjMap_comp`: functoriality
   in the base scheme.
+* `HomogeneousIdeal.projToRelativeProj_relativeProjToProjOfHom` and
+  `HomogeneousIdeal.projToRelativeProj_relativeProjMap`: compatibility of the projections over
+  ring-valued points with the other two.
 * `HomogeneousIdeal.isHProjective_relativeProj`: for finitely many variables, `relativeProj I` is a
   closed subscheme of a projective space over `S`.
 
@@ -121,12 +124,14 @@ theorem relativeProjToProjOfHom_def :
       J.relativeProjToProj ≫ I.projCoeffMap J hJ :=
   (rfl)
 
-private theorem relativeProjToProjOfHom_id
-    (I : HomogeneousIdeal (homogeneousSubmodule σ Γ(S, ⊤))) (φ : Γ(S, ⊤) →+* Γ(S, ⊤))
-    (hφ : φ = RingHom.id _) (hI : I.toIdeal = I.toIdeal.map (MvPolynomial.map φ)) :
-    I.relativeProjToProjOfHom φ I hI = I.relativeProjToProj := by
-  subst hφ
-  exact (congrArg (I.relativeProjToProj ≫ ·) (I.projCoeffMap_id hI)).trans (Category.comp_id _)
+/-- For the identity of `Γ(S, ⊤)`, the projection is the one defining the relative `Proj`. -/
+@[simp]
+theorem relativeProjToProjOfHom_id (I : HomogeneousIdeal (homogeneousSubmodule σ Γ(S, ⊤)))
+    (hI : I.toIdeal = I.toIdeal.map (MvPolynomial.map (RingHom.id Γ(S, ⊤)))) :
+    I.relativeProjToProjOfHom (RingHom.id _) I hI = I.relativeProjToProj := by
+  let := (RingHom.id Γ(S, ⊤)).toAlgebra
+  rw [relativeProjToProjOfHom_def, I.projCoeffMap_eq_id (RingHom.algebraMap_toAlgebra _),
+    Category.comp_id]
 
 /-- **A family `Proj (R[X] ⧸ I)` over an affine base pulls back to the family of the pulled back
 equations**, along any morphism `g : T ⟶ Spec R` from an arbitrary scheme `T`. Here
@@ -178,12 +183,11 @@ theorem relativeProjMap_id
     (hI : I.toIdeal = I.toIdeal.map (MvPolynomial.map (𝟙 S : S ⟶ S).appTop.hom)) :
     I.relativeProjMap (𝟙 S) I hI = 𝟙 _ := by
   refine I.isPullback_relativeProjToProj.hom_ext ?_ (by simp)
-  rw [relativeProjMap_relativeProjToProj, Category.id_comp]
-  exact I.relativeProjToProjOfHom_id _ (by simp) hI
+  simp
 
 /-- The projection covering `g : T ⟶ S`, followed by the projection to a family over an affine base
 `Spec R`, is the projection covering the composite. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem relativeProjMap_relativeProjToProjOfHom {R : Type (max u v)} [CommRing R]
     (K : HomogeneousIdeal (homogeneousSubmodule σ R)) (φ : R →+* Γ(S, ⊤))
     (hK : I.toIdeal = K.toIdeal.map (MvPolynomial.map φ)) :
@@ -254,6 +258,39 @@ theorem isPullback_projToRelativeProj :
   refine .of_right ?_ (I.projToRelativeProj_over φ J hJ hg) I.isPullback_relativeProjToProj
   rw [projToRelativeProj, IsPullback.lift_fst, hg]
   exact I.isPullback_projCoeffMap J hJ
+
+/-- The projection over a point `Spec A ⟶ S`, followed by the projection to a family over an affine
+base `Spec R`, is the projection for the composite homomorphism `R →+* A`. -/
+@[reassoc (attr := simp)]
+theorem projToRelativeProj_relativeProjToProjOfHom {R : Type (max u v)} [CommRing R]
+    (K : HomogeneousIdeal (homogeneousSubmodule σ R)) (ψ : R →+* Γ(S, ⊤))
+    (hK : I.toIdeal = K.toIdeal.map (MvPolynomial.map ψ)) :
+    I.projToRelativeProj φ J hJ hg ≫ K.relativeProjToProjOfHom ψ I hK =
+      letI := (φ.comp ψ).toAlgebra
+      K.projCoeffMap J (Ideal.eq_map_mvPolynomialMap_of_comp_eq hK hJ rfl) := by
+  let := ψ.toAlgebra
+  let := φ.toAlgebra
+  let := (φ.comp ψ).toAlgebra
+  have : IsScalarTower R Γ(S, ⊤) A := .of_algebraMap_eq' rfl
+  rw [relativeProjToProjOfHom_def, projToRelativeProj_relativeProjToProj_assoc,
+    K.projCoeffMap_comp I hK J hJ]
+
+/-- The projection over a point `g : Spec A ⟶ S`, followed by the projection covering a morphism
+`f : S ⟶ S'`, is the projection over the point `g ≫ f` of `S'`. -/
+@[reassoc (attr := simp)]
+theorem projToRelativeProj_relativeProjMap {S' : Scheme.{max u v}} (f : S ⟶ S')
+    (K : HomogeneousIdeal (homogeneousSubmodule σ Γ(S', ⊤)))
+    (hK : I.toIdeal = K.toIdeal.map (MvPolynomial.map f.appTop.hom)) :
+    I.projToRelativeProj φ J hJ hg ≫ K.relativeProjMap f I hK =
+      K.projToRelativeProj (φ.comp f.appTop.hom) J
+        (Ideal.eq_map_mvPolynomialMap_of_comp_eq hK hJ rfl) (g := g ≫ f) (by
+          rw [Category.assoc, Scheme.toSpecΓ_naturality, reassoc_of% hg, ← Spec.map_comp,
+            CommRingCat.ofHom_comp, CommRingCat.ofHom_hom]) := by
+  refine K.isPullback_relativeProjToProj.hom_ext ?_ ?_
+  · rw [Category.assoc, relativeProjMap_relativeProjToProj,
+      projToRelativeProj_relativeProjToProjOfHom, projToRelativeProj_relativeProjToProj]
+  · rw [Category.assoc, relativeProjMap_over, projToRelativeProj_over_assoc,
+      projToRelativeProj_over]
 
 end Points
 

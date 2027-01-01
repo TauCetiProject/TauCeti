@@ -81,6 +81,14 @@ theorem projCoeffMap_id (hI : I.toIdeal = I.toIdeal.map (MvPolynomial.map (algeb
   rw [projCoeffMap_def, ← Proj.map_id]
   exact Proj.map_congr (I.quotientCoeffMap_id hI) _ _
 
+/-- The projection of an unchanged coefficient ring is the identity, for any algebra structure of
+`R` over itself whose structure map is the identity, such as `(RingHom.id R).toAlgebra`. -/
+theorem projCoeffMap_eq_id [inst : Algebra R R] (h : algebraMap R R = RingHom.id R)
+    (hI : I.toIdeal = I.toIdeal.map (MvPolynomial.map (algebraMap R R))) :
+    I.projCoeffMap I hI = 𝟙 _ := by
+  obtain rfl : inst = Algebra.id R := Algebra.algebra_ext _ _ fun r ↦ DFunLike.congr_fun h r
+  exact I.projCoeffMap_id hI
+
 /-- For a tower `R → S → T` of coefficient rings, the successive projections compose to the
 projection from `T` to `R`. -/
 @[reassoc]

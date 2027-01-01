@@ -35,10 +35,8 @@ or restriction on the degree or characteristic is needed.
 * W. Fulton, *Algebraic Curves*, Chapter 5, Section 1.
 * Stacks Project, Tag 00T7.
 
-Smoothness is the Jacobian criterion
-`TauCeti.AlgebraicGeometry.projectiveHypersurface.smoothOfRelativeDimension_of_span_eq_top`, applied
-to the affine gradient criterion
-`MvPolynomial.IsHomogeneous.forall_exists_aeval_pderiv_ne_zero_iff`.
+Smoothness is the three-variable case of the Jacobian criterion
+`TauCeti.AlgebraicGeometry.projectiveHypersurface.smoothOfRelativeDimension_of_field`.
 -/
 
 public section
@@ -62,8 +60,7 @@ one.** Nonsingularity is tested over any algebraically closed extension of the b
 The characteristic may divide the degree. -/
 theorem smoothOfRelativeDimension :
     SmoothOfRelativeDimension 1 (projectivePlaneCurve hG ↘ Spec (.of k)) :=
-  projectiveHypersurface.smoothOfRelativeDimension_of_span_eq_top hG
-    (hG.forall_exists_aeval_pderiv_ne_zero_iff.mp hsm)
+  projectiveHypersurface.smoothOfRelativeDimension_of_field hG hsm
 
 /-- All local rings of a nonsingular projective plane curve over a field are regular. -/
 theorem isRegularLocalRing_stalk (x : projectivePlaneCurve hG) :
