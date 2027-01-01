@@ -116,13 +116,16 @@ theorem disjointHits_succ_of_eq (h : disjointHits A ω k = t) :
     disjointHits A ω (k + 1) = hittingAfter ω (A \ {ω t}) (t + 1) := by
   rw [disjointHits, h, WithTop.recTopCoe_natCast]
 
+/-- A path starting in `A` makes its initial disjoint hit at time zero. -/
+theorem disjointHits_zero_of_mem (h0 : ω 0 ∈ A) : disjointHits A ω 0 = 0 := by
+  rw [disjointHits_zero, hittingAfter_eq_start h0, WithTop.coe_zero]
+
 /-- For a path starting in `A`, the second disjoint hit of `A` is the first visit to a point of
 `A` other than the starting point. -/
 theorem disjointHits_one_of_mem (h0 : ω 0 ∈ A) :
     disjointHits A ω 1 = hittingAfter ω (A \ {ω 0}) 0 := by
   have hz : disjointHits A ω 0 = ((0 : ℕ) : WithTop ℕ) := by
-    rw [disjointHits_zero, Nat.cast_zero]
-    exact hittingAfter_eq_start h0
+    simpa only [Nat.cast_zero] using disjointHits_zero_of_mem h0
   rw [disjointHits_succ_of_eq hz, Nat.zero_add]
   exact MeasureTheory.hittingAfter_succ_of_notMem (u := fun k (η : ℕ → S) ↦ η k) (by simp)
 
@@ -525,6 +528,11 @@ theorem durations_eq_one (hA : ∀ k, ω k ∈ A) (hω : ∀ k, ω (k + 1) ≠ �
   rw [durations_of_eq (disjointHits_eq_natCast hA hω k) (disjointHits_eq_natCast hA hω (k + 1)),
     Nat.add_sub_cancel_left]
 /-! ### Finiteness -/
+
+/-- At a finite disjoint hit of `A`, the path is in `A`. -/
+theorem mem_of_disjointHits_eq_natCast (h : disjointHits A ω k = t) : ω t ∈ A := by
+  rw [← skeleton_of_eq h]
+  exact skeleton_mem (by rw [h]; exact WithTop.natCast_ne_top t)
 
 /-- If a path is in `A` away from each given point infinitely often, then every disjoint hit of
 `A` occurs in finite time. -/

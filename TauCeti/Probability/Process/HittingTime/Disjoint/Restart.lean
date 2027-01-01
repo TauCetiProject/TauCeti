@@ -45,19 +45,17 @@ variable {S : Type*} {A : Set S} {ω : ℕ → S} {k t : ℕ}
 
 /-- If a path is in `A` at time `t`, the second disjoint hit of the path restarted at time `t`,
 plus `t`, is the first later visit to a point of `A` other than `ω t`. -/
-theorem disjointHits_one_shift_iterate_add (ht : ω t ∈ A) :
+theorem disjointHits_one_shift_iterate_add_eq_hittingAfter (ht : ω t ∈ A) :
     disjointHits A ((shift S)^[t] ω) 1 + t = hittingAfter ω (A \ {ω t}) (t + 1) := by
   have hθ0 : (shift S)^[t] ω 0 = ω t := by simp [shift_iterate_apply]
   have hz : disjointHits A ((shift S)^[t] ω) 0 = ((0 : ℕ) : WithTop ℕ) := by
-    rw [disjointHits_zero, Nat.cast_zero]
-    exact hittingAfter_eq_start (hθ0 ▸ ht)
+    simpa only [Nat.cast_zero] using disjointHits_zero_of_mem (hθ0 ▸ ht)
   rw [disjointHits_succ_of_eq hz, Nat.zero_add, hθ0]
   simpa [add_comm t 1] using (hittingAfter_coord_add (α := S) (A \ {ω t}) 1 t ω).symm
 
 /-- The path remaining after `k` successive restarts, where each restart occurs at the second
-disjoint hit of `A` by the current path. If a restart time is `⊤`, the shift is by the arbitrary
-value that `WithTop.untopA` gives, so the definition is meaningful only while the restart times
-are finite. -/
+disjoint hit of `A` by the current path. At a missing hit, `WithTop.untopA` supplies the shift,
+so the resulting path is unspecified. All subsequent restart times are also `⊤`. -/
 def disjointRestart (A : Set S) (ω : ℕ → S) (k : ℕ) : ℕ → S :=
   (stoppedValue (fun m ↦ (shift S)^[m]) (fun η ↦ disjointHits A η 1))^[k] ω
 
@@ -99,12 +97,11 @@ theorem disjointRestart_succ_eq_shift_iterate (h : disjointHits A ω (k + 1) = t
     have hk : disjointHits A ω (k + 1) ≠ ⊤ := ne_top_of_le_ne_top
       (by rw [h]; exact WithTop.natCast_ne_top t) (monotone_disjointHits A ω (k + 1).le_succ)
     obtain ⟨s, hs⟩ := WithTop.exists_eq_natCast hk
-    have hmem : ω s ∈ A := by
-      rw [← skeleton_of_eq hs]
-      exact skeleton_mem hk
+    have hmem := mem_of_disjointHits_eq_natCast hs
     have hθ : disjointRestart A ω (k + 1) = (shift S)^[s] ω := ih hs
     have hd : disjointHits A (disjointRestart A ω (k + 1)) 1 + s = t := by
-      rw [hθ, disjointHits_one_shift_iterate_add hmem, ← disjointHits_succ_of_eq hs, h]
+      rw [hθ, disjointHits_one_shift_iterate_add_eq_hittingAfter hmem,
+        ← disjointHits_succ_of_eq hs, h]
     obtain ⟨d, u, hd', hu, hsum⟩ := (WithTop.add_eq_coe (c := t)).mp hd
     have hu' : u = s := WithTop.coe_eq_coe.mp hu
     subst u
@@ -114,25 +111,21 @@ theorem disjointRestart_succ_eq_shift_iterate (h : disjointHits A ω (k + 1) = t
 the path after `k` restarts is the path shifted by `t`. -/
 theorem disjointRestart_eq_shift_iterate (h0 : ω 0 ∈ A) (h : disjointHits A ω k = t) :
     disjointRestart A ω k = (shift S)^[t] ω := by
-  induction k generalizing t with
+  cases k with
   | zero =>
-    have h' : ((0 : ℕ) : WithTop ℕ) = t := by
-      rw [← h, disjointHits_zero, Nat.cast_zero]
-      exact (hittingAfter_eq_start h0).symm
-    obtain rfl := Nat.cast_inj.1 h'
+    rw [disjointHits_zero_of_mem h0, ← Nat.cast_zero] at h
+    obtain rfl := Nat.cast_inj.1 h
     rw [disjointRestart_zero, iterate_zero_apply]
-  | succ k _ => exact disjointRestart_succ_eq_shift_iterate h
+  | succ k => exact disjointRestart_succ_eq_shift_iterate h
 
 /-- For a path starting in `A`, if the `k`-th disjoint hit of `A` is at the finite time `t`, the
 next one is the second disjoint hit of the path after `k` restarts, plus `t`. -/
 theorem disjointHits_succ_eq_disjointHits_one_disjointRestart_add (h0 : ω 0 ∈ A)
     (h : disjointHits A ω k = t) :
     disjointHits A ω (k + 1) = disjointHits A (disjointRestart A ω k) 1 + t := by
-  have hmem : ω t ∈ A := by
-    rw [← skeleton_of_eq h]
-    exact skeleton_mem (by rw [h]; exact WithTop.natCast_ne_top t)
+  have hmem := mem_of_disjointHits_eq_natCast h
   rw [disjointHits_succ_of_eq h, disjointRestart_eq_shift_iterate h0 h,
-    disjointHits_one_shift_iterate_add hmem]
+    disjointHits_one_shift_iterate_add_eq_hittingAfter hmem]
 
 /-- If a path never makes a second disjoint hit of `A`, neither does the path after any forward
 shift. -/
@@ -143,9 +136,7 @@ theorem disjointHits_one_shift_iterate_eq_top (h : disjointHits A ω 1 = ⊤) (t
   have hu' : disjointHits A ((shift S)^[t] ω) (0 + 1) = u := hu
   obtain ⟨s, -, hs, huA, hune, -⟩ := disjointHits_succ_eq_natCast_iff.1 hu'
   have hsA : ω (s + t) ∈ A := by
-    have hm := skeleton_mem (A := A) (ω := (shift S)^[t] ω) (k := 0)
-      (by rw [hs]; exact WithTop.natCast_ne_top s)
-    rwa [skeleton_of_eq hs, shift_iterate_apply] at hm
+    simpa only [shift_iterate_apply] using mem_of_disjointHits_eq_natCast hs
   have hsame : ∀ j, ω j ∈ A → ω j = skeleton A ω 0 := by
     intro j hj
     apply apply_eq_skeleton _ _ hj
@@ -159,7 +150,8 @@ theorem disjointHits_one_shift_iterate_eq_top (h : disjointHits A ω 1 = ⊤) (t
 
 /-- The path after `k` restarts misses its second disjoint hit exactly when the original path
 misses the disjoint hit with index `k + 1`. -/
-theorem disjointHits_one_disjointRestart_eq_top :
+@[simp]
+theorem disjointHits_one_disjointRestart_eq_top_iff :
     disjointHits A (disjointRestart A ω k) 1 = ⊤ ↔ disjointHits A ω (k + 1) = ⊤ := by
   induction k with
   | zero => rw [disjointRestart_zero]
@@ -170,10 +162,8 @@ theorem disjointHits_one_disjointRestart_eq_top :
         exact disjointHits_one_shift_iterate_eq_top (ih.mpr hk) _
       rw [hrestart, disjointHits_succ_of_eq_top hk]
     · obtain ⟨t, ht⟩ := WithTop.exists_eq_natCast hk
-      have hmem : ω t ∈ A := by
-        rw [← skeleton_of_eq ht]
-        exact skeleton_mem hk
-      have hadd := disjointHits_one_shift_iterate_add (A := A) hmem
+      have hmem := mem_of_disjointHits_eq_natCast ht
+      have hadd := disjointHits_one_shift_iterate_add_eq_hittingAfter (A := A) hmem
       rw [← disjointRestart_succ_eq_shift_iterate ht, ← disjointHits_succ_of_eq ht] at hadd
       rw [← hadd, Nat.cast_withTop, WithTop.add_coe_eq_top_iff]
 
@@ -190,7 +180,7 @@ theorem durations_eq_disjointRestart (h0 : ω 0 ∈ A) :
     durations A ω k = (disjointHits A (disjointRestart A ω k) 1).untopD 0 := by
   rcases eq_or_ne (disjointHits A ω k) ⊤ with hk | h
   · have hsucc := disjointHits_succ_of_eq_top hk
-    rw [durations_of_eq_top hsucc, disjointHits_one_disjointRestart_eq_top.mpr hsucc,
+    rw [durations_of_eq_top hsucc, disjointHits_one_disjointRestart_eq_top_iff.mpr hsucc,
       WithTop.untopD_top]
   · obtain ⟨t, ht⟩ := WithTop.exists_eq_natCast h
     have hsucc := disjointHits_succ_eq_disjointHits_one_disjointRestart_add h0 ht
@@ -209,7 +199,7 @@ theorem disjointHits_one_disjointRestart_ne_top {i : ℕ}
     disjointHits A (disjointRestart A ω i) 1 ≠ ⊤ := by
   have hi1 : disjointHits A ω (i + 1) ≠ ⊤ :=
     ne_top_of_le_ne_top h (monotone_disjointHits A ω hi)
-  exact fun htop ↦ hi1 (disjointHits_one_disjointRestart_eq_top.mp htop)
+  exact fun htop ↦ hi1 (disjointHits_one_disjointRestart_eq_top_iff.mp htop)
 
 /-- If the path starts in `A` and its `k`-th disjoint hit of `A` is finite, then the `k`-th
 disjoint hit is the sum of the first `k` restart times. -/

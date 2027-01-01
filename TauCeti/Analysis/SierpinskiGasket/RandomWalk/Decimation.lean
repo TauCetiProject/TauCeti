@@ -56,7 +56,7 @@ variable {n : ℕ}
 /-! ### The one-step joint law -/
 
 /-- The probability that an excursion from a vertex `x` of level `n` ends after `k + 2` steps
-at `y`: every excursion from a vertex of level `n` takes at least two steps. -/
+at `y`. -/
 private theorem markovChainLaw_hittingAfter_add_two_and_apply_eq (x : ↥(vertices n))
     (y : ↥(vertices (n + 1))) (k : ℕ) :
     markovChainLaw (Measure.dirac (Set.inclusion
@@ -80,11 +80,10 @@ private theorem markovChainLaw_hittingAfter_add_two_and_apply_eq (x : ↥(vertic
   have hpre : Set.inclusion (Finset.coe_subset.mpr (vertices_subset_vertices_succ n)) ⁻¹' {y} =
       {w : ↥(vertices n) | (w : Plane) = (y : Plane)} := by
     ext w
-    -- Unfold membership in the preimage and in the set of vertices with coordinate y.
-    change Set.inclusion (Finset.coe_subset.mpr (vertices_subset_vertices_succ n)) w = y ↔
-      (w : Plane) = (y : Plane)
-    rw [← Subtype.coe_inj, Set.coe_inclusion
-        (Finset.coe_subset.mpr (vertices_subset_vertices_succ n)) w]
+    rw [Set.mem_preimage, Set.mem_singleton_iff, ← Subtype.coe_inj,
+      Set.coe_inclusion (Finset.coe_subset.mpr (vertices_subset_vertices_succ n)) w]
+    -- The bare membership rewrite does not match the elaborated set builder here.
+    exact Iff.rfl
   have hxeq : (⟨x', hx⟩ : ↥(vertices n)) = x := by
     apply Subtype.ext
     exact Set.coe_inclusion (Finset.coe_subset.mpr (vertices_subset_vertices_succ n)) x
@@ -107,10 +106,10 @@ private theorem walkLaw_hittingAfter_eq_and_stoppedValue (x : ↥(vertices n))
       ((levelNetwork n).walk x) (Set.inclusion
           (Finset.coe_subset.mpr (vertices_subset_vertices_succ n)) ⁻¹' {y}) *
         (crossingLaw.map WithTop.some) {t} := by
-  let x' := Set.inclusion (Finset.coe_subset.mpr (vertices_subset_vertices_succ n)) x
+  set x' := Set.inclusion (Finset.coe_subset.mpr (vertices_subset_vertices_succ n)) x with hx'
   have hx : (x' : Plane) ∈ vertices n := mem_levelSet.1 (inclusion_mem_levelSet x)
-  let τ : (ℕ → ↥(vertices (n + 1))) → WithTop ℕ :=
-    fun ω ↦ hittingAfter ω (levelSet n (n + 1) \ {x'}) 0
+  set τ : (ℕ → ↥(vertices (n + 1))) → WithTop ℕ :=
+    fun ω ↦ hittingAfter ω (levelSet n (n + 1) \ {x'}) 0 with hτ
   have hμ : walkLaw (n + 1) x' =
       markovChainLaw (Measure.dirac x') (levelNetwork (n + 1)).walk := walkLaw_def _ _
   rw [Measure.map_apply (measurable_of_countable _) (measurableSet_singleton _)]
@@ -122,16 +121,13 @@ private theorem walkLaw_hittingAfter_eq_and_stoppedValue (x : ↥(vertices n))
       ext k
       simp
     rw [hsome, measure_empty, mul_zero]
-    exact measure_mono_null (fun _ h ↦ not_not.2 h.1) (ae_iff.1 hfin)
+    refine measure_mono_null (fun ω h ↦ not_not.2 ?_) (ae_iff.1 hfin)
+    simpa only [hτ] using h.1
   | coe m =>
     rw [← Nat.cast_withTop]
     have hsome : WithTop.some ⁻¹' ({(m : WithTop ℕ)} : Set (WithTop ℕ)) = {m} := by
       ext k
       simp
-    -- Express the goal using the local abbreviation τ for the excursion time.
-    change (walkLaw (n + 1) x')
-      {ω | τ ω = (m : WithTop ℕ) ∧
-        stoppedValue (fun k (ω : ℕ → ↥(vertices (n + 1))) ↦ ω k) τ ω = y} = _
     have hstop : {ω | τ ω = (m : WithTop ℕ) ∧
         stoppedValue (fun k (ω : ℕ → ↥(vertices (n + 1))) ↦ ω k) τ ω = y} =
         {ω | τ ω = m ∧ ω m = y} := by
@@ -144,13 +140,16 @@ private theorem walkLaw_hittingAfter_eq_and_stoppedValue (x : ↥(vertices n))
     · rw [crossingLaw_singleton_of_lt_two hm, mul_zero]
       have htwo := ae_two_le_hittingAfter_vertices_sdiff_singleton (n := n) (x := x') hx
       rw [← levelSet_def] at htwo
-      refine measure_mono_null (fun ω hω ↦ ?_) (ae_iff.1 htwo)
+      have htwoτ : ∀ᵐ ω ∂markovChainLaw (Measure.dirac x') (levelNetwork (n + 1)).walk,
+          (2 : WithTop ℕ) ≤ τ ω := by
+        simpa only [hτ] using htwo
+      refine measure_mono_null (fun ω hω ↦ ?_) (ae_iff.1 htwoτ)
+      simp only [Set.mem_ofPred_eq] at hω ⊢
       intro h
-      have ht : τ ω = m := hω.1
-      have h' : (2 : WithTop ℕ) ≤ τ ω := h
-      rw [ht] at h'
-      exact (not_le.2 hm) (by exact_mod_cast h')
+      rw [hω.1] at h
+      exact (not_le.2 hm) (by exact_mod_cast h)
     · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' (Nat.not_lt.1 hm)
+      rw [hτ, hx']
       exact markovChainLaw_hittingAfter_add_two_and_apply_eq x y k
 
 /-- The joint law of the exit point and the duration of an excursion, as a product measure. -/
@@ -163,18 +162,20 @@ private theorem map_stoppedValue_disjointHits_one_eq_prod (x : ↥(vertices n)) 
       (((levelNetwork n).walk x).map
         (Set.inclusion (Finset.coe_subset.mpr (vertices_subset_vertices_succ n)))).prod
         (crossingLaw.map WithTop.some) := by
-  let x' := Set.inclusion (Finset.coe_subset.mpr (vertices_subset_vertices_succ n)) x
+  set x' := Set.inclusion (Finset.coe_subset.mpr (vertices_subset_vertices_succ n)) x with hx'
   let A : Set ↥(vertices (n + 1)) := levelSet n (n + 1) \ {x'}
   let τ : (ℕ → ↥(vertices (n + 1))) → WithTop ℕ := fun ω ↦ hittingAfter ω A 0
-  let σ : (ℕ → ↥(vertices (n + 1))) → WithTop ℕ :=
-    fun ω ↦ disjointHits (levelSet n (n + 1)) ω 1
-  let μ := walkLaw (n + 1) x'
+  set σ : (ℕ → ↥(vertices (n + 1))) → WithTop ℕ :=
+    fun ω ↦ disjointHits (levelSet n (n + 1)) ω 1 with hσ
+  set μ := walkLaw (n + 1) x' with hμ
   have hA : MeasurableSet A := (toFinite _).measurableSet
   have hτ : Measurable τ := measurable_hittingAfter_coord hA 0
   have hY : Measurable (stoppedValue (fun k (ω : ℕ → ↥(vertices (n + 1))) ↦ ω k) τ) :=
     measurable_stoppedValue_of_countable (fun k ↦ measurable_pi_apply k) hτ
   have haeτ : σ =ᵐ[μ] τ := by
+    rw [hμ]
     filter_upwards [ae_walkLaw_apply_zero x'] with ω hω
+    simp only [hσ, τ, A]
     exact (disjointHits_one_of_mem (hω ▸ inclusion_mem_levelSet x)).trans (by rw [hω])
   have haeY :
       stoppedValue (fun k (ω : ℕ → ↥(vertices (n + 1))) ↦ ω k) σ =ᵐ[μ]
@@ -186,9 +187,6 @@ private theorem map_stoppedValue_disjointHits_one_eq_prod (x : ↥(vertices n)) 
           σ ω, σ ω)) =
         μ.map (fun ω ↦ (stoppedValue (fun k (ω : ℕ → ↥(vertices (n + 1))) ↦ ω k) τ ω, τ ω)) :=
     Measure.map_congr (haeY.prodMk haeτ)
-  -- Rewrite the left-hand side in terms of the local abbreviations σ and μ.
-  change μ.map (fun ω ↦
-    (stoppedValue (fun k (ω : ℕ → ↥(vertices (n + 1))) ↦ ω k) σ ω, σ ω)) = _
   rw [hmap]
   refine Measure.ext_of_singleton fun p ↦ ?_
   obtain ⟨y, t⟩ := p
@@ -206,7 +204,7 @@ private theorem map_stoppedValue_disjointHits_one_eq_prod (x : ↥(vertices n)) 
     ext ω
     simp [and_comm]
   rw [hpre]
-  exact walkLaw_hittingAfter_eq_and_stoppedValue x y t
+  simpa only [hμ, τ, A, hx'] using walkLaw_hittingAfter_eq_and_stoppedValue x y t
 
 /-! ### Identification of the skeleton with the iterated restarts -/
 
